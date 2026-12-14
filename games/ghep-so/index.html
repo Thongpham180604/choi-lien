@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Ghép Số</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <div class="modes" role="group" aria-label="Độ khó">
+      <button data-mode="easy">Dễ 5×5</button><button data-mode="normal">Thường</button><button data-mode="hard">Khó</button>
+    </div>
+    <div class="scores">
+      <div class="sbox"><span data-t="score">Điểm</span><b id="score">0</b></div>
+      <div class="sbox"><span data-t="best">Kỷ lục</span><b id="best">0</b></div>
+    </div>
+    <div class="acts">
+      <button id="undo" aria-label="Hoàn tác">↶ <span data-t="undo">Hoàn tác</span></button>
+      <button id="newg" aria-label="Ván mới">＋ <span data-t="new">Ván mới</span></button>
+    </div>
+  </div>
+  <div class="board-wrap"><div class="board" id="board" aria-label="Bàn chơi" role="grid"></div></div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

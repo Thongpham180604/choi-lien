@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dò Mìn</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="seg" id="modes" role="group" aria-label="Độ khó">
+    <button data-mode="easy">Dễ</button><button data-mode="medium">Vừa</button><button data-mode="hard">Khó</button><button data-mode="daily">📅 Hằng ngày</button>
+  </div>
+  <div class="bar">
+    <div class="pill" aria-label="Số mìn còn lại">💣 <b id="left">0</b></div>
+    <button id="face" class="face" aria-label="Ván mới">🙂</button>
+    <div class="pill" aria-label="Thời gian">⏱ <b id="time">0</b></div>
+    <button id="flagMode" class="tool" aria-pressed="false" aria-label="Chế độ cắm cờ">🚩</button>
+    <button id="zoomOut" class="tool" aria-label="Thu nhỏ">－</button>
+    <button id="zoomIn" class="tool" aria-label="Phóng to">＋</button>
+  </div>
+  <div class="scroller" id="scroller"><div class="board" id="board" role="grid" aria-label="Bàn mìn"></div></div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

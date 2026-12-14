@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chơi Liền – Cổng game nhỏ, mở là chơi</title>
+<meta name="description" content="Nhiều game nhỏ tự làm: không cài đặt, không đăng ký, không quảng cáo. Chơi được trên điện thoại, máy tính và cả khi không có mạng.">
+<meta name="theme-color" content="#e8513a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preload" href="fonts/bvp-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/app.css">
+<script src="js/core.js"></script>
+<script src="js/theme-boot.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Bỏ qua tới nội dung</a>
+<header class="topbar" id="topbar">
+  <a class="logo" href="#/" aria-label="Chơi Liền – trang chủ">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="13" fill="#e8513a"/><path d="M19 15 L35 24 L19 33 Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="37" cy="11" r="5" fill="#ffc93c"/></svg>
+    <span>Chơi Liền</span>
+  </a>
+  <label class="search">
+    <span class="sr" data-i18n="search">Tìm game</span>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M16.5 16.5 21 21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    <input id="q" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Tìm game… (gõ không dấu cũng được)">
+  </label>
+  <button class="icon-btn" id="themeBtn" aria-label="Đổi chủ đề sáng/tối" data-i18n-aria="theme"><span aria-hidden="true">🌓</span></button>
+  <a class="icon-btn" href="#/cai-dat" aria-label="Cài đặt" data-i18n-aria="settings"><span aria-hidden="true">⚙️</span></a>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer class="foot" id="foot">
+  <nav>
+    <a href="#/thanh-tich" data-i18n="achievements">Thành tích</a>
+    <a href="#/thong-ke" data-i18n="stats">Thống kê</a>
+    <a href="#/cai-dat" data-i18n="settings">Cài đặt</a>
+    <a href="#/gioi-thieu" data-i18n="about">Giới thiệu</a>
+    <a href="#/giay-phep" data-i18n="licenses">Giấy phép</a>
+    <a href="#/rieng-tu" data-i18n="privacy">Quyền riêng tư</a>
+  </nav>
+  <p data-i18n="footNote">Không quảng cáo · Không theo dõi · Dữ liệu chỉ nằm trên máy bạn</p>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

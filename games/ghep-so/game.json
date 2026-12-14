@@ -1,0 +1,40 @@
+{
+  "name": "Ghép Số",
+  "name_en": "Number Merge",
+  "desc": "Trượt các ô số trên lưới, ghép hai ô giống nhau thành một ô gấp đôi. Mục tiêu: chạm tới ô 2048!",
+  "desc_en": "Slide numbered tiles on the grid and merge equal tiles to double them. Reach the 2048 tile!",
+  "cat": "puzzle",
+  "tags": ["so", "number", "2048", "ghep", "truot"],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": true,
+  "order": 1,
+  "added": "2026-12-14",
+  "cardMode": "_best",
+  "help": "Mỗi lượt, mọi ô số trượt hết cỡ theo hướng bạn chọn. Hai ô cùng số chạm nhau sẽ ghép thành một ô có giá trị gấp đôi và bạn được cộng điểm bằng giá trị đó. Sau mỗi lượt, một ô 2 (thỉnh thoảng là 4) xuất hiện. Hết chỗ trống và không còn cặp nào ghép được là thua.\n\nDễ: lưới 5×5. Thường: lưới 4×4. Khó: 4×4, ô 4 xuất hiện nhiều hơn và không có hoàn tác.",
+  "help_en": "Each turn every tile slides as far as possible. Two equal tiles that touch merge into one with double the value, and you score that value. A new 2 (sometimes 4) appears after each move. When the grid is full and nothing can merge, the game ends.\n\nEasy: 5×5 grid. Normal: 4×4. Hard: 4×4, more 4s and no undo.",
+  "controls": {
+    "keyboard": "Phím mũi tên hoặc W A S D để trượt · U để hoàn tác · N để chơi ván mới",
+    "keyboard_en": "Arrow keys or WASD to slide · U to undo · N for a new game",
+    "touch": "Vuốt lên / xuống / trái / phải trên bàn chơi",
+    "touch_en": "Swipe up / down / left / right on the board"
+  },
+  "modes": [
+    { "id": "easy", "name": "Dễ 5×5", "name_en": "Easy 5×5" },
+    { "id": "normal", "name": "Thường 4×4", "name_en": "Normal 4×4" },
+    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+  ],
+  "achievements": [
+    { "id": "t128", "icon": "🌱", "name": "Mầm số", "name_en": "Sprout", "desc": "Tạo được ô 128", "desc_en": "Make a 128 tile" },
+    { "id": "t512", "icon": "🌿", "name": "Lá non", "name_en": "Leaf", "desc": "Tạo được ô 512", "desc_en": "Make a 512 tile" },
+    { "id": "t1024", "icon": "🌳", "name": "Cây cao", "name_en": "Tall tree", "desc": "Tạo được ô 1024", "desc_en": "Make a 1024 tile" },
+    { "id": "t2048", "icon": "🏆", "name": "Đỉnh 2048", "name_en": "Summit 2048", "desc": "Tạo được ô 2048", "desc_en": "Make the 2048 tile" },
+    { "id": "s10k", "icon": "💯", "name": "Mười nghìn", "name_en": "Ten thousand", "desc": "Đạt 10.000 điểm trong một ván", "desc_en": "Score 10,000 in one game" },
+    { "id": "combo", "icon": "✨", "name": "Ghép đôi kép", "name_en": "Double merge", "desc": "Ghép 3 cặp trở lên trong một lượt", "desc_en": "Merge 3+ pairs in one move" },
+    { "id": "hard512", "icon": "🔥", "name": "Gan dạ", "name_en": "Brave", "desc": "Tạo ô 512 ở chế độ Khó", "desc_en": "Make 512 on Hard" },
+    { "id": "noundo", "icon": "🎯", "name": "Không quay đầu", "name_en": "No looking back", "desc": "Tạo ô 512 mà không dùng hoàn tác", "desc_en": "Make 512 without undo" }
+  ]
+}

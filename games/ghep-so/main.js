@@ -1,0 +1,194 @@
+// Ghép Số – giao diện. Logic nằm trong logic.js.
+import { spawn, move, canMove, maxTile, setNextId } from './logic.js';
+
+const Hub = window.Hub;
+const T = (vi, en) => Hub.t(vi, en);
+const MODES = {
+  easy: { n: 5, p4: 0.1, undo: true },
+  normal: { n: 4, p4: 0.1, undo: true },
+  hard: { n: 4, p4: 0.25, undo: false }
+};
+const boardEl = document.getElementById('board');
+const wrap = document.querySelector('.board-wrap');
+const scoreEl = document.getElementById('score');
+const bestEl = document.getElementById('best');
+const undoBtn = document.getElementById('undo');
+
+let st = null;      // trạng thái ván: { mode, tiles, score, won, over, usedUndo, prev }
+let tileEls = new Map();
+let busy = false;
+
+function labels() {
+  document.querySelectorAll('[data-t]').forEach((e) => {
+    const k = e.dataset.t;
+    e.textContent = { score: T('Điểm', 'Score'), best: T('Kỷ lục', 'Best'), undo: T('Hoàn tác', 'Undo'), new: T('Ván mới', 'New') }[k];
+  });
+  const names = { easy: T('Dễ 5×5', 'Easy 5×5'), normal: T('Thường', 'Normal'), hard: T('Khó', 'Hard') };
+  document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = names[b.dataset.mode]; });
+}
+
+function newGame(mode) {
+  if (st && st.score > 0 && !st.over) Hub.saveScore(st.score, { mode: st.mode }); // lưu điểm ván bỏ dở
+  mode = mode || (st && st.mode) || Hub.get('mode', 'normal');
+  Hub.set('mode', mode);
+  const cfg = MODES[mode];
+  st = { mode, tiles: [], score: 0, won: false, over: false, usedUndo: false, prev: null };
+  spawn(st.tiles, cfg.n, Math.random, cfg.p4);
+  spawn(st.tiles, cfg.n, Math.random, cfg.p4);
+  Hub.started();
+  buildBoard();
+  render();
+  persist();
+}
+
+function persist() {
+  if (st.over) { Hub.clearSave(); return; }
+  Hub.save({ mode: st.mode, tiles: st.tiles.map(({ id, v, r, c }) => ({ id, v, r, c })), score: st.score, won: st.won, usedUndo: st.usedUndo, prev: st.prev });
+}
+
+function buildBoard() {
+  const n = MODES[st.mode].n;
+  boardEl.style.setProperty('--n', n);
+  boardEl.innerHTML = '';
+  tileEls = new Map();
+  for (let i = 0; i < n * n; i++) { const c = document.createElement('div'); c.className = 'cell'; boardEl.appendChild(c); }
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === st.mode));
+  layout();
+}
+
+let geo = { cell: 0, gap: 0 };
+function layout() {
+  const n = MODES[st.mode].n;
+  const size = Math.max(160, Math.min(wrap.clientWidth, wrap.clientHeight));
+  boardEl.style.width = size + 'px';
+  const gap = Math.max(6, Math.round(size * (n === 5 ? 0.022 : 0.028)));
+  boardEl.style.setProperty('--gap', gap + 'px');
+  const cell = (size - gap * (n + 1)) / n;
+  geo = { cell, gap };
+  [...boardEl.querySelectorAll('.cell')].forEach((c, i) => {
+    const r = Math.floor(i / n), col = i % n;
+    Object.assign(c.style, { width: cell + 'px', height: cell + 'px', left: (gap + col * (cell + gap)) + 'px', top: (gap + r * (cell + gap)) + 'px' });
+  });
+  tileEls.forEach((el, id) => { const t = st.tiles.find((x) => x.id === id); if (t) place(el, t); });
+}
+function place(el, t) {
+  const { cell, gap } = geo;
+  el.style.width = el.style.height = cell + 'px';
+  el.style.transform = `translate(${gap + t.c * (cell + gap)}px, ${gap + t.r * (cell + gap)}px)`;
+  const digits = String(t.v).length;
+  el.style.fontSize = (cell * (digits <= 2 ? 0.45 : digits === 3 ? 0.36 : digits === 4 ? 0.29 : 0.24)) + 'px';
+}
+function setVal(el, v) {
+  el.className = 'tile ' + (v <= 2048 ? 'v' + v : 'vbig');
+  el.querySelector('.in').textContent = v;
+  el.setAttribute('aria-label', String(v));
+}
+
+function render(consumed = []) {
+  const alive = new Set(st.tiles.map((t) => t.id));
+  for (const t of st.tiles) {
+    let el = tileEls.get(t.id);
+    if (!el) {
+      el = document.createElement('div');
+      el.innerHTML = '<div class="in"></div>';
+      tileEls.set(t.id, el);
+      setVal(el, t.v);
+      el.classList.add('new');
+      place(el, t);
+      boardEl.appendChild(el);
+    } else {
+      place(el, t);
+      if (t.merged) {
+        setTimeout(() => { setVal(el, t.v); el.classList.add('pop'); }, Hub.reducedMotion ? 0 : 100);
+      } else el.classList.remove('new', 'pop');
+    }
+  }
+  for (const c of consumed) {
+    const el = tileEls.get(c.id);
+    if (el) { el.style.zIndex = 1; place(el, { ...c, v: +el.textContent }); setTimeout(() => el.remove(), Hub.reducedMotion ? 0 : 120); tileEls.delete(c.id); }
+  }
+  tileEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); tileEls.delete(id); } });
+  scoreEl.textContent = st.score;
+  const best = Math.max(Hub.best(st.mode) || 0, st.score);
+  bestEl.textContent = best;
+  undoBtn.disabled = !MODES[st.mode].undo || !st.prev;
+  undoBtn.hidden = !MODES[st.mode].undo;
+}
+
+function doMove(dir) {
+  if (!st || st.over || busy || Hub.paused) return;
+  const cfg = MODES[st.mode];
+  const snapshot = { tiles: st.tiles.map(({ id, v, r, c }) => ({ id, v, r, c })), score: st.score };
+  const res = move(st.tiles.map(({ id, v, r, c }) => ({ id, v, r, c })), cfg.n, dir);
+  if (!res.moved) { Hub.sound.play('error'); return; }
+  st.prev = snapshot;
+  st.tiles = res.tiles;
+  st.score += res.gained;
+  spawn(st.tiles, cfg.n, Math.random, cfg.p4);
+  busy = true;
+  setTimeout(() => { busy = false; }, Hub.reducedMotion ? 0 : 90);
+  render(res.consumed);
+  st.tiles.forEach((t) => { delete t.merged; delete t.fresh; });
+  if (res.merged.length) { Hub.sound.play('merge', Math.log2(Math.max(...res.merged))); Hub.vibrate(10); }
+  else Hub.sound.play('move');
+  checkAchievements(res);
+  if (!canMove(st.tiles, cfg.n)) {
+    st.over = true;
+    persist();
+    Hub.gameOver({ score: st.score, mode: st.mode, won: st.won, title: T('Hết nước đi!', 'No moves left!'), lines: [T('Ô lớn nhất', 'Biggest tile') + ': ' + maxTile(st.tiles)] });
+    return;
+  }
+  persist();
+}
+
+function checkAchievements(res) {
+  const m = maxTile(st.tiles);
+  if (m >= 128) Hub.unlock('t128');
+  if (m >= 512) Hub.unlock('t512');
+  if (m >= 1024) Hub.unlock('t1024');
+  if (m >= 2048) Hub.unlock('t2048');
+  if (st.score >= 10000) Hub.unlock('s10k');
+  if (res.merged.length >= 3) Hub.unlock('combo');
+  if (m >= 512 && st.mode === 'hard') Hub.unlock('hard512');
+  if (m >= 512 && !st.usedUndo) Hub.unlock('noundo');
+  if (m >= 2048 && !st.won) {
+    st.won = true;
+    Hub.sound.play('win');
+    Hub.toast('🏆 ' + T('Bạn đã đạt 2048! Chơi tiếp để phá kỷ lục.', 'You reached 2048! Keep going for a record.'), 4000);
+  }
+}
+
+function undo() {
+  if (!st.prev || !MODES[st.mode].undo || st.over) return;
+  st.tiles = st.prev.tiles; st.score = st.prev.score; st.prev = null; st.usedUndo = true;
+  tileEls.forEach((el) => el.remove()); tileEls = new Map();
+  render();
+  persist();
+  Hub.sound.play('click');
+}
+
+// ---- sự kiện ----
+Hub.input.onDir(doMove);
+Hub.input.swipe(wrap, 22);
+undoBtn.onclick = undo;
+document.getElementById('newg').onclick = () => newGame();
+document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { if (b.dataset.mode !== st.mode) newGame(b.dataset.mode); }; });
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyU') undo();
+  if (e.code === 'KeyN') newGame();
+});
+Hub.on('restart', () => newGame());
+Hub.on('settings', labels);
+new ResizeObserver(() => st && layout()).observe(wrap);
+
+// ---- khởi động: tiếp tục ván cũ nếu có ----
+labels();
+const saved = Hub.load();
+if (saved && saved.tiles && MODES[saved.mode]) {
+  st = { mode: saved.mode, tiles: saved.tiles, score: saved.score || 0, won: !!saved.won, over: false, usedUndo: !!saved.usedUndo, prev: saved.prev || null };
+  setNextId(Math.max(0, ...st.tiles.map((t) => t.id), ...(st.prev ? st.prev.tiles.map((t) => t.id) : [0])) + 1);
+  Hub.started();
+  buildBoard();
+  render();
+  if (!canMove(st.tiles, MODES[st.mode].n)) newGame();
+} else newGame();

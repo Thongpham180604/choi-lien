@@ -1,0 +1,519 @@
+/* Chơi Liền – SDK cho từng game (chạy bên trong iframe của game).
+   Dùng: <script src="../../js/core.js"></script><script src="../../sdk/hub.js"></script>
+   API chính: Hub.on, Hub.started, Hub.loop, Hub.fitCanvas, Hub.sound, Hub.music, Hub.vibrate,
+   Hub.saveScore, Hub.best, Hub.unlock, Hub.save, Hub.load, Hub.clearSave, Hub.settings, Hub.daily,
+   Hub.gameOver, Hub.input, Hub.toast, Hub.share, Hub.t */
+(function (root) {
+  'use strict';
+  var Core = root.HubCore;
+  var doc = root.document;
+  var m = /\/games\/([^/]+)\//.exec(root.location.pathname);
+  var slug = m ? m[1] : 'unknown';
+  var inFrame = root.parent && root.parent !== root;
+  var meta = { slug: slug, name: slug, achievements: [] };
+  var listeners = {};
+  var paused = false;
+  var sessionUnlocks = [];
+
+  function emit(evt, data) { (listeners[evt] || []).forEach(function (fn) { try { fn(data); } catch (e) { reportError(e); } }); }
+  function on(evt, fn) { (listeners[evt] = listeners[evt] || []).push(fn); }
+  function post(type, data) {
+    if (!inFrame) return;
+    try { root.parent.postMessage({ hub: 1, type: type, slug: slug, data: data }, root.location.origin); } catch (e) { /* */ }
+  }
+  function lang() { return Core.settings().lang === 'en' ? 'en' : 'vi'; }
+  function t(vi, en) { return lang() === 'en' && en != null ? en : vi; }
+
+  Core.applyTheme(doc);
+
+  // ---------- Lớp phủ (overlay) dùng chung ----------
+  var layer = doc.createElement('div');
+  layer.className = 'hub-layer';
+  function ready(fn) { if (doc.body) fn(); else doc.addEventListener('DOMContentLoaded', fn); }
+  ready(function () { doc.body.appendChild(layer); doc.body.classList.add('hub-body'); });
+
+  function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var overlay = null;
+  function closeOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
+  function showOverlay(node) { closeOverlay(); overlay = node; layer.appendChild(node); var b = node.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ } }
+
+  // ---------- Tạm dừng / tiếp tục ----------
+  function pause(silent) {
+    if (paused || gameIsOver) return;
+    paused = true;
+    emit('pause');
+    music.duck(true);
+    post('pausestate', true);
+    if (!silent) {
+      var box = el('div', 'hub-ov', '<div class="hub-card"><div class="hub-big">⏸</div><h2>' + t('Tạm dừng', 'Paused') + '</h2>' +
+        '<div class="hub-row"><button class="hub-btn hub-primary" data-a="resume">' + t('Tiếp tục', 'Resume') + '</button>' +
+        '<button class="hub-btn" data-a="restart">' + t('Chơi lại', 'Restart') + '</button></div></div>');
+      box.addEventListener('click', function (e) {
+        var a = e.target.closest('[data-a]'); if (!a) return;
+        if (a.dataset.a === 'resume') resume(); else restart();
+      });
+      showOverlay(box);
+    }
+  }
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    closeOverlay();
+    music.duck(false);
+    emit('resume');
+    post('pausestate', false);
+    lastTick = performance.now();
+  }
+  function restart() {
+    paused = false; gameIsOver = false;
+    closeOverlay();
+    music.duck(false);
+    post('pausestate', false);
+    emit('restart');
+  }
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden) pause(); });
+  root.addEventListener('blur', function () { if (Hub.autoPauseOnBlur) pause(); });
+
+  // ---------- Thời gian chơi ----------
+  var activeSince = performance.now();
+  function flushTime() {
+    var now = performance.now();
+    if (!paused && !doc.hidden) Core.addTime(slug, Math.round((now - activeSince) / 1000));
+    activeSince = now;
+  }
+  setInterval(flushTime, 15000);
+  root.addEventListener('pagehide', flushTime);
+
+  // ---------- Vòng lặp bước thời gian cố định ----------
+  var lastTick = performance.now();
+  function loop(update, render, hz) {
+    var step = 1 / (hz || 60);
+    var acc = 0, running = false, raf = 0;
+    function frame(now) {
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      var dt = Math.min(0.25, (now - lastTick) / 1000);
+      lastTick = now;
+      pollGamepad();
+      if (!paused) {
+        acc += dt;
+        while (acc >= step) { update(step); acc -= step; }
+      } else acc = 0;
+      render(acc / step);
+    }
+    return {
+      start: function () { if (running) return; running = true; lastTick = performance.now(); acc = 0; raf = requestAnimationFrame(frame); },
+      stop: function () { running = false; cancelAnimationFrame(raf); }
+    };
+  }
+
+  // ---------- Canvas sắc nét, giữ tỷ lệ ----------
+  function fitCanvas(canvas, w, h, onResize) {
+    var ctx = canvas.getContext('2d');
+    var box = canvas.parentElement;
+    var info = { ctx: ctx, scale: 1, w: w, h: h };
+    function resize() {
+      var bw = box.clientWidth, bh = box.clientHeight;
+      if (!bw || !bh) return;
+      var s = Math.min(bw / w, bh / h);
+      var cw = Math.floor(w * s), ch = Math.floor(h * s);
+      var dpr = Math.min(root.devicePixelRatio || 1, 3);
+      canvas.style.width = cw + 'px';
+      canvas.style.height = ch + 'px';
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      info.scale = s * dpr;
+      ctx.setTransform(info.scale, 0, 0, info.scale, 0, 0);
+      if (onResize) onResize(info);
+    }
+    info.resize = resize;
+    if (root.ResizeObserver) new ResizeObserver(resize).observe(box);
+    root.addEventListener('resize', resize);
+    root.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
+    resize();
+    return info;
+  }
+
+  // ---------- Âm thanh tự tạo bằng Web Audio ----------
+  var actx = null, master = null, sfxGain = null, musicGain = null;
+  function ensureAudio() {
+    if (actx) { if (actx.state === 'suspended') actx.resume(); return actx; }
+    var AC = root.AudioContext || root.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      actx = new AC();
+      master = actx.createGain(); master.connect(actx.destination);
+      sfxGain = actx.createGain(); sfxGain.connect(master);
+      musicGain = actx.createGain(); musicGain.connect(master);
+      applyVolumes();
+    } catch (e) { actx = null; }
+    return actx;
+  }
+  function isMuted() { var s = Core.settings(); return !!s.muted[slug]; }
+  function applyVolumes() {
+    if (!actx) return;
+    var s = Core.settings();
+    var mute = isMuted();
+    master.gain.value = mute ? 0 : 1;
+    sfxGain.gain.value = s.sfx;
+    musicGain.gain.value = s.music * 0.5;
+  }
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+    root.addEventListener(ev, function () { ensureAudio(); }, { capture: true, passive: true });
+  });
+  function tone(freq, dur, type, vol, slideTo, delay, dest) {
+    if (!actx || isMuted()) return;
+    var t0 = actx.currentTime + (delay || 0);
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.3, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(dest || sfxGain);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function noise(dur, vol, delay) {
+    if (!actx || isMuted()) return;
+    var t0 = actx.currentTime + (delay || 0);
+    var len = Math.floor(actx.sampleRate * dur);
+    var buf = actx.createBuffer(1, len, actx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = actx.createBufferSource(), g = actx.createGain(), f = actx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 1200;
+    src.buffer = buf; g.gain.value = vol || 0.4;
+    src.connect(f); f.connect(g); g.connect(sfxGain);
+    src.start(t0);
+  }
+  var SFX = {
+    click: function () { tone(660, 0.05, 'square', 0.12); },
+    move: function () { tone(320, 0.06, 'triangle', 0.15, 260); },
+    merge: function (n) { var f = 300 + Math.min(12, n || 1) * 40; tone(f, 0.1, 'sine', 0.25, f * 1.5); },
+    eat: function () { tone(520, 0.08, 'square', 0.15, 880); },
+    bonus: function () { [660, 880, 1100].forEach(function (f, i) { tone(f, 0.08, 'square', 0.15, null, i * 0.06); }); },
+    open: function () { tone(880, 0.03, 'triangle', 0.12); },
+    flag: function () { tone(440, 0.07, 'square', 0.15, 660); },
+    boom: function () { noise(0.6, 0.6); tone(120, 0.5, 'sawtooth', 0.3, 40); },
+    lose: function () { [392, 330, 262, 196].forEach(function (f, i) { tone(f, 0.18, 'triangle', 0.25, null, i * 0.14); }); },
+    win: function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, 0.16, 'square', 0.18, null, i * 0.1); }); },
+    record: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { tone(f, 0.2, 'triangle', 0.25, null, i * 0.09); }); },
+    unlock: function () { tone(988, 0.1, 'sine', 0.2); tone(1319, 0.25, 'sine', 0.2, null, 0.1); },
+    error: function () { tone(200, 0.15, 'square', 0.15, 150); }
+  };
+  var sound = {
+    play: function (name, arg) { if (!actx) return; try { applyVolumes(); (SFX[name] || SFX.click)(arg); } catch (e) { /* */ } },
+    tone: function (f, d, type, v) { tone(f, d, type, v); },
+    get muted() { return isMuted(); }
+  };
+
+  // Nhạc nền đơn giản tự sinh (vòng hợp âm ngũ cung).
+  var music = (function () {
+    var timer = 0, step = 0, on = false, ducked = false;
+    var scale = [0, 2, 4, 7, 9, 12, 14, 16];
+    function tick() {
+      if (!actx || ducked || isMuted()) return;
+      var base = 220 * Math.pow(2, [0, 5, 3, 4][Math.floor(step / 8) % 4] / 12);
+      var n = scale[(step * 3 + (step >> 2)) % scale.length];
+      tone(base * Math.pow(2, n / 12), 0.22, 'triangle', 0.12, null, 0, musicGain);
+      if (step % 4 === 0) tone(base / 2, 0.5, 'sine', 0.16, null, 0, musicGain);
+      step++;
+    }
+    return {
+      start: function (bpm) { if (on) return; on = true; timer = setInterval(tick, 60000 / (bpm || 120) / 2); },
+      stop: function () { on = false; clearInterval(timer); },
+      duck: function (v) { ducked = v; }
+    };
+  })();
+
+  function vibrate(p) {
+    try { if (Core.settings().vibrate && navigator.vibrate) navigator.vibrate(p || 20); } catch (e) { /* */ }
+  }
+
+  // ---------- Điều khiển: bàn phím, vuốt, nút ảo, tay cầm ----------
+  var dirCbs = [], actCbs = [];
+  var KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+  function fireDir(d) { if (paused || gameIsOver) return; dirCbs.forEach(function (f) { f(d); }); }
+  function fireAct(a) { if (paused || gameIsOver) return; actCbs.forEach(function (f) { f(a); }); }
+  root.addEventListener('keydown', function (e) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    var d = KEYMAP[e.code];
+    if (d) { e.preventDefault(); fireDir(d); return; }
+    if (e.code === 'Space' || e.code === 'Enter') { if (overlay) return; e.preventDefault(); fireAct('a'); }
+    else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') fireAct('b');
+    else if (e.code === 'KeyP' || e.code === 'Escape') { if (paused) resume(); else pause(); }
+    else if (e.code === 'KeyR' && !overlay) restart();
+  });
+  function swipe(target, minDist) {
+    var sx = 0, sy = 0, active = false, min = minDist || 24;
+    target.addEventListener('touchstart', function (e) { var t0 = e.touches[0]; sx = t0.clientX; sy = t0.clientY; active = true; }, { passive: true });
+    target.addEventListener('touchmove', function (e) {
+      if (!active) return;
+      e.preventDefault();
+      var t0 = e.touches[0], dx = t0.clientX - sx, dy = t0.clientY - sy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) >= min) {
+        fireDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+        active = false;
+      }
+    }, { passive: false });
+    target.addEventListener('touchend', function () { active = false; }, { passive: true });
+  }
+  var isTouch = (function () { try { return root.matchMedia('(pointer: coarse)').matches; } catch (e) { return 'ontouchstart' in root; } })();
+  function pad(opts) {
+    opts = opts || {};
+    if (!isTouch && !opts.always) return null;
+    var p = el('div', 'hub-pad');
+    if (opts.dpad !== false) {
+      var dp = el('div', 'hub-dpad');
+      ['up', 'left', 'right', 'down'].forEach(function (d) {
+        var b = el('button', 'hub-dbtn hub-d-' + d, { up: '▲', down: '▼', left: '◀', right: '▶' }[d]);
+        b.setAttribute('aria-label', d);
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); fireDir(d); vibrate(8); });
+        dp.appendChild(b);
+      });
+      p.appendChild(dp);
+    }
+    if (opts.buttons && opts.buttons.length) {
+      var ab = el('div', 'hub-ab');
+      opts.buttons.forEach(function (b) {
+        var btn = el('button', 'hub-abtn', esc(b.label || b.id.toUpperCase()));
+        btn.addEventListener('pointerdown', function (e) { e.preventDefault(); fireAct(b.id); vibrate(8); });
+        ab.appendChild(btn);
+      });
+      p.appendChild(ab);
+    }
+    (opts.parent || doc.body).appendChild(p);
+    doc.body.classList.add('hub-has-pad');
+    return p;
+  }
+  var gpPrev = {};
+  function pollGamepad() {
+    if (!navigator.getGamepads) return;
+    var pads; try { pads = navigator.getGamepads(); } catch (e) { return; }
+    for (var i = 0; pads && i < pads.length; i++) {
+      var g = pads[i]; if (!g) continue;
+      var st = {
+        up: (g.buttons[12] && g.buttons[12].pressed) || g.axes[1] < -0.6,
+        down: (g.buttons[13] && g.buttons[13].pressed) || g.axes[1] > 0.6,
+        left: (g.buttons[14] && g.buttons[14].pressed) || g.axes[0] < -0.6,
+        right: (g.buttons[15] && g.buttons[15].pressed) || g.axes[0] > 0.6,
+        a: g.buttons[0] && g.buttons[0].pressed, b: g.buttons[1] && g.buttons[1].pressed,
+        start: g.buttons[9] && g.buttons[9].pressed
+      };
+      var prev = gpPrev[i] || {};
+      ['up', 'down', 'left', 'right'].forEach(function (d) { if (st[d] && !prev[d]) fireDir(d); });
+      if (st.a && !prev.a) { if (paused) resume(); else fireAct('a'); }
+      if (st.b && !prev.b) fireAct('b');
+      if (st.start && !prev.start) { if (paused) resume(); else pause(); }
+      gpPrev[i] = st;
+    }
+  }
+  // Game không dùng Hub.loop vẫn nhận tay cầm.
+  setInterval(function () { if (!Hub._looping) pollGamepad(); }, 50);
+
+  // ---------- Điểm, thành tích, lưu tiến độ ----------
+  function saveScore(score, opts) {
+    opts = opts || {};
+    var r = Core.saveScore(slug, opts.mode || 'default', score, opts);
+    post('score', { score: score, mode: opts.mode });
+    return r;
+  }
+  function unlock(id) {
+    var isNew = Core.unlock(slug, id);
+    if (isNew) {
+      var a = (meta.achievements || []).filter(function (x) { return x.id === id; })[0] || { id: id, name: id, icon: '🏅' };
+      sessionUnlocks.push(a);
+      toast((a.icon || '🏅') + ' ' + t('Thành tích mới: ', 'Achievement: ') + esc(achName(a)));
+      sound.play('unlock');
+      post('unlock', { id: id });
+    }
+    return isNew;
+  }
+  function achName(a) { return (lang() === 'en' && a.name_en) ? a.name_en : a.name; }
+  function save(state) { return Core.set('save:' + slug, { t: Date.now(), state: state }); }
+  function load() { var s = Core.get('save:' + slug, null); return s ? s.state : null; }
+  function clearSave() { Core.del('save:' + slug); }
+
+  // ---------- Thông báo nhỏ ----------
+  function toast(html, ms) {
+    var tEl = el('div', 'hub-toast', html);
+    layer.appendChild(tEl);
+    setTimeout(function () { tEl.classList.add('out'); }, ms || 2600);
+    setTimeout(function () { tEl.remove(); }, (ms || 2600) + 400);
+  }
+  function share(text) {
+    try {
+      if (navigator.share) return navigator.share({ text: text }).catch(function () { /* */ });
+    } catch (e) { /* */ }
+    try {
+      navigator.clipboard.writeText(text).then(function () { toast(t('Đã chép kết quả – dán để chia sẻ!', 'Copied – paste to share!')); });
+    } catch (e) { toast(esc(text)); }
+  }
+
+  // ---------- Màn hình kết thúc ----------
+  var gameIsOver = false;
+  function confetti() {
+    if (Core.reducedMotion()) return;
+    var c = el('div', 'hub-confetti');
+    var colors = ['#ff6b4a', '#ffc93c', '#2ec4b6', '#5b8def', '#c77dff'];
+    for (var i = 0; i < 40; i++) {
+      var s = el('i');
+      s.style.left = (Math.random() * 100) + '%';
+      s.style.background = colors[i % colors.length];
+      s.style.animationDelay = (Math.random() * 0.4) + 's';
+      s.style.animationDuration = (1.2 + Math.random()) + 's';
+      c.appendChild(s);
+    }
+    layer.appendChild(c);
+    setTimeout(function () { c.remove(); }, 2800);
+  }
+  function gameOver(o) {
+    o = o || {};
+    gameIsOver = true;
+    flushTime();
+    var r = null;
+    if (o.score != null && o.record !== false && (o.lower || o.score > 0)) r = saveScore(o.score, { mode: o.mode, lower: o.lower });
+    var isRecord = r && r.best;
+    if (isRecord) { sound.play('record'); confetti(); vibrate([30, 40, 30]); }
+    else if (o.won) { sound.play('win'); }
+    else sound.play('lose');
+    var bestV = o.score != null ? Core.best(slug, o.mode || 'default') : null;
+    var fmt = o.format || function (v) { return v; };
+    var html = '<div class="hub-card hub-end">' +
+      '<div class="hub-big">' + (isRecord ? '🏆' : o.won ? '🎉' : '💫') + '</div>' +
+      '<h2>' + esc(o.title || (o.won ? t('Chiến thắng!', 'You win!') : t('Kết thúc', 'Game over'))) + '</h2>';
+    if (o.score != null) {
+      html += '<div class="hub-score">' + esc(fmt(o.score)) + '</div>';
+      html += isRecord ? '<div class="hub-rec">' + t('Kỷ lục mới!', 'New record!') + '</div>'
+        : (bestV != null ? '<div class="hub-sub">' + t('Kỷ lục', 'Best') + ': ' + esc(fmt(bestV)) + '</div>' : '');
+    }
+    (o.lines || []).forEach(function (l) { html += '<div class="hub-sub">' + esc(l) + '</div>'; });
+    if (sessionUnlocks.length) {
+      html += '<div class="hub-achs">' + sessionUnlocks.map(function (a) { return '<span>' + (a.icon || '🏅') + ' ' + esc(achName(a)) + '</span>'; }).join('') + '</div>';
+    }
+    if (isRecord && !Core.settings().name) {
+      html += '<label class="hub-name">' + t('Tên của bạn trên bảng điểm', 'Your name for the scoreboard') +
+        '<input maxlength="16" data-name placeholder="' + t('Nhập tên', 'Enter name') + '"></label>';
+    }
+    html += '<div class="hub-row"><button class="hub-btn hub-primary" data-a="again">' + t('Chơi lại', 'Play again') + '</button>' +
+      (inFrame ? '<button class="hub-btn" data-a="other">' + t('Game khác', 'Other games') + '</button>' : '') +
+      (o.share ? '<button class="hub-btn" data-a="share">' + t('Chia sẻ', 'Share') + '</button>' : '') + '</div></div>';
+    var box = el('div', 'hub-ov', html);
+    sessionUnlocks = [];
+    function saveName() {
+      var inp = box.querySelector('[data-name]');
+      if (inp && inp.value.trim()) {
+        var name = inp.value.trim().slice(0, 16);
+        Core.setSettings({ name: name });
+        Core.update('scores', function (all) {
+          var l = all && all[slug] && all[slug][o.mode || 'default'];
+          if (l && l[0]) l[0].n = name;
+          return all;
+        }, {});
+      }
+    }
+    box.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return;
+      if (a.dataset.a === 'again') { saveName(); restart(); }
+      else if (a.dataset.a === 'other') { saveName(); post('other'); }
+      else if (a.dataset.a === 'share') share(typeof o.share === 'function' ? o.share() : o.share);
+    });
+    setTimeout(function () { showOverlay(box); }, o.delay != null ? o.delay : 500);
+    post('gameover', { score: o.score, won: !!o.won, record: !!isRecord });
+    return r;
+  }
+
+  function started() {
+    gameIsOver = false;
+    Core.recordPlay(slug);
+    post('started');
+  }
+
+  // ---------- Thử thách hằng ngày ----------
+  var dKey = Core.dayKey();
+  var daily = {
+    key: dKey,
+    seed: Core.hashStr(slug + ':' + dKey),
+    rng: function () { return Core.rng(Core.hashStr(slug + ':' + dKey)); },
+    done: function () { return Core.get('daily:' + slug + ':' + dKey, null); },
+    complete: function (result) { Core.set('daily:' + slug + ':' + dKey, result || true); post('daily'); },
+    label: function () { var p = dKey.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  };
+
+  // ---------- Lỗi: hiện thông báo trong khung game, không ảnh hưởng cổng ----------
+  var errShown = false;
+  function reportError(err) {
+    if (errShown) return;
+    errShown = true;
+    try { console.error('[Hub] game error', err); } catch (e) { /* */ }
+    post('error', String(err && err.message || err));
+    var box = el('div', 'hub-ov', '<div class="hub-card"><div class="hub-big">🛠️</div><h2>' + t('Ối, game gặp lỗi', 'Oops, the game crashed') + '</h2>' +
+      '<p class="hub-sub">' + t('Các game khác vẫn chơi bình thường.', 'Other games still work fine.') + '</p>' +
+      '<div class="hub-row"><button class="hub-btn hub-primary" data-a="reload">' + t('Tải lại game', 'Reload game') + '</button>' +
+      (inFrame ? '<button class="hub-btn" data-a="other">' + t('Game khác', 'Other games') + '</button>' : '') + '</div></div>');
+    box.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return;
+      if (a.dataset.a === 'reload') root.location.reload(); else post('other');
+    });
+    ready(function () { showOverlay(box); });
+  }
+  root.addEventListener('error', function (e) { reportError(e.error || e.message); });
+  root.addEventListener('unhandledrejection', function (e) { reportError(e.reason); });
+
+  // ---------- Lệnh từ cổng game ----------
+  root.addEventListener('message', function (e) {
+    if (e.origin !== root.location.origin || !e.data || e.data.hub !== 1 || !e.data.cmd) return;
+    var c = e.data.cmd;
+    if (c === 'pause') pause();
+    else if (c === 'resume') resume();
+    else if (c === 'toggle-pause') { if (paused) resume(); else pause(); }
+    else if (c === 'restart') restart();
+    else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
+    else if (c === 'help') { pause(true); showHelp(); }
+  });
+  function showHelp() {
+    var h = meta.help || {};
+    var txt = (lang() === 'en' && h.en) ? h.en : (h.vi || '');
+    var box = el('div', 'hub-ov', '<div class="hub-card hub-help"><h2>' + t('Hướng dẫn', 'How to play') + '</h2><p>' + esc(txt) + '</p>' +
+      '<div class="hub-row"><button class="hub-btn hub-primary" data-a="ok">' + t('Đã hiểu', 'Got it') + '</button></div></div>');
+    box.addEventListener('click', function (e) { if (e.target.closest('[data-a]')) { closeOverlay(); paused = true; resume(); } });
+    showOverlay(box);
+  }
+
+  // Tải game.json để biết tên thành tích.
+  try {
+    fetch('game.json').then(function (r) { return r.json(); }).then(function (j) { for (var k in j) meta[k] = j[k]; emit('meta', meta); }).catch(function () { /* */ });
+  } catch (e) { /* */ }
+
+  // Chặn phóng to bằng chạm đúp / cử chỉ trong khung game.
+  var lastTouch = 0;
+  doc.addEventListener('touchend', function (e) {
+    var now = Date.now();
+    if (now - lastTouch < 300 && !(e.target.closest && e.target.closest('input,select,textarea'))) e.preventDefault();
+    lastTouch = now;
+  }, { passive: false });
+  doc.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  var Hub = root.Hub = {
+    slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
+    on: on, started: started, pause: pause, resume: resume, restart: restart,
+    get paused() { return paused; }, get over() { return gameIsOver; },
+    loop: function (u, r, hz) { Hub._looping = true; return loop(u, r, hz); },
+    fitCanvas: fitCanvas, sound: sound, music: music, vibrate: vibrate,
+    input: { onDir: function (f) { dirCbs.push(f); }, onAction: function (f) { actCbs.push(f); }, swipe: swipe, pad: pad },
+    saveScore: saveScore, best: function (mode) { return Core.best(slug, mode || 'default'); },
+    scores: function (mode) { return Core.scores(slug, mode || 'default'); },
+    unlock: unlock, unlocked: function () { return Core.unlocked(slug); },
+    save: save, load: load, clearSave: clearSave,
+    get settings() { return Core.settings(); },
+    get reducedMotion() { return Core.reducedMotion(); },
+    get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
+    set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
+    daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
+    error: reportError, _looping: false
+  };
+  post('ready');
+})(window);

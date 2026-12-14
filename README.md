@@ -1,0 +1,154 @@
+# Chơi Liền – web tổng hợp game nhỏ
+
+Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng cáo, không theo dõi. Chơi được trên điện thoại, máy tính và cả khi mất mạng (PWA).
+
+Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
+
+## Game hiện có (Giai đoạn 1)
+
+| Game | Thư mục | Thể loại | Ghi chú |
+|---|---|---|---|
+| Ghép Số | `games/ghep-so` | Giải đố | 3 mức: Dễ 5×5, Thường 4×4, Khó; hoàn tác 1 bước; tự lưu ván |
+| Rắn Săn Mồi | `games/ran-san-moi` | Hành động | 3 chế độ (Có tường, Xuyên tường, Vật cản) × 3 độ khó; nút ảo, vuốt, tay cầm |
+| Dò Mìn | `games/do-min` | Giải đố | Dễ/Vừa/Khó + thử thách hằng ngày; lượt đầu không bao giờ trúng mìn; nhấn giữ cắm cờ |
+
+## Cấu trúc thư mục
+
+```
+src/                 Cổng game (trang chủ, trang game, cài đặt, PWA)
+  index.html         Trang chính (điều hướng bằng #/...)
+  404.html           Trang 404 có mini game "Bắt đom đóm"
+  js/core.js         Lưu trữ, cài đặt, điểm, thành tích, thống kê (dùng chung)
+  js/app.js          Giao diện cổng game
+  js/i18n.js         Chuỗi tiếng Việt / English, danh sách thể loại
+  sdk/hub.js         SDK cho từng game (Hub.*)
+  sdk/hub.css        Giao diện chung trong khung game (màn kết thúc, tạm dừng, nút ảo…)
+  sw.js              Service worker (build tự điền phiên bản)
+games/<ten-game>/    Mỗi game một thư mục độc lập
+scripts/build.mjs    Dựng dist/ (gắn mã băm, sinh games.json, service worker, kiểm tra dung lượng)
+scripts/serve.mjs    Máy chủ thử trên máy
+scripts/package.sh   Tạo source.zip và dist.zip
+tests/               Kiểm thử tự động (node --test)
+netlify.toml         Cấu hình Netlify: header bảo mật, cache, bỏ qua lần dựng không cần thiết
+```
+
+## Chạy thử trên máy
+
+Cần Node.js 18 trở lên, **không cần cài thư viện nào**.
+
+```bash
+npm run dev      # dựng dist/ rồi mở http://localhost:8080
+npm test         # chạy kiểm thử tự động
+npm run zip      # tạo source.zip và dist.zip
+```
+
+## Thêm game mới
+
+Thêm game = thêm một thư mục, **không phải sửa mã cổng game**.
+
+1. Tạo `games/<ten-game>/` (chỉ dùng chữ thường không dấu, số và dấu `-`), gồm:
+   - `game.json` – thông tin game (xem mẫu bên dưới)
+   - `index.html` – trang game, nạp SDK
+   - `cover.svg` – ảnh bìa 320×240
+   - mã game (`main.js`, `logic.js`, `style.css`…)
+2. `index.html` tối thiểu:
+
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tên game</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+  <canvas id="cv"></canvas>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
+```
+
+3. `game.json` mẫu:
+
+```json
+{
+  "name": "Tên tiếng Việt", "name_en": "English name",
+  "desc": "Mô tả ngắn", "desc_en": "Short description",
+  "cat": "puzzle",
+  "duration": "1–3",
+  "touch": true, "keyboard": true, "gamepad": false, "players": [1],
+  "featured": false, "order": 10, "added": "2026-12-20",
+  "help": "Hướng dẫn chơi", "help_en": "How to play",
+  "controls": { "keyboard": "…", "touch": "…" },
+  "modes": [{ "id": "default", "name": "Thường" }],
+  "achievements": [{ "id": "first", "icon": "🏅", "name": "Lần đầu", "desc": "Thắng ván đầu tiên" }]
+}
+```
+
+   - `cat`: `puzzle` (Giải đố), `action` (Hành động), `board` (Bài và cờ), `memory` (Trí nhớ và phản xạ), `quiz` (Đố vui), `relax` (Thư giãn), `duo` (Hai người cùng máy).
+   - `scoreFormat: "time"` nếu điểm là thời gian (ít hơn là tốt hơn), `orientation: "landscape"` nếu cần xoay ngang.
+   - Đặt `"hidden": true` để tạm ẩn game.
+4. Chạy `npm run build`. Build sẽ báo lỗi nếu thiếu trường, sai thể loại, thiếu `cover.svg` hoặc game nặng quá 1 MB.
+
+### SDK `Hub` dùng trong game
+
+| Hàm | Công dụng |
+|---|---|
+| `Hub.started()` | Gọi khi bắt đầu một ván (tính lượt chơi, chuỗi ngày) |
+| `Hub.gameOver({ score, mode, won, lower, title, lines, share })` | Hiện màn kết thúc, lưu điểm top 10, ăn mừng kỷ lục |
+| `Hub.saveScore(score, { mode, lower })`, `Hub.best(mode)` | Lưu / đọc điểm cao |
+| `Hub.unlock(id)` | Mở khóa thành tích (id khai báo trong `game.json`) |
+| `Hub.save(state)`, `Hub.load()`, `Hub.clearSave()` | Lưu và tiếp tục ván đang chơi |
+| `Hub.on('pause' / 'resume' / 'restart' / 'settings', fn)` | Nhận lệnh từ thanh điều khiển chung |
+| `Hub.loop(update, render)` | Vòng lặp bước thời gian cố định 60 Hz (đúng tốc độ trên màn 120 Hz) |
+| `Hub.fitCanvas(canvas, w, h)` | Canvas sắc nét theo `devicePixelRatio`, giữ tỷ lệ khi đổi kích thước |
+| `Hub.input.onDir(fn)`, `onAction(fn)`, `swipe(el)`, `pad({ dpad, buttons })` | Bàn phím, vuốt, nút ảo, tay cầm (Gamepad API) |
+| `Hub.sound.play('eat' / 'win' / …)`, `Hub.music.start()` | Âm thanh tự tạo, chỉ phát sau thao tác đầu tiên |
+| `Hub.vibrate(ms)`, `Hub.toast(text)`, `Hub.share(text)` | Rung, thông báo nhỏ, chia sẻ kết quả |
+| `Hub.daily.rng()`, `Hub.daily.complete(result)` | Thử thách hằng ngày (hạt giống theo ngày) |
+| `Hub.settings`, `Hub.t(vi, en)` | Cài đặt chung, chọn chuỗi theo ngôn ngữ |
+
+Game lỗi chỉ hiện thông báo trong khung của nó; cổng game và các game khác không bị ảnh hưởng. Mọi đọc/ghi lưu trữ đều có try/catch, nên khi trình duyệt chặn lưu trữ game vẫn chơi được.
+
+Nên tách luật chơi vào `logic.js` (không đụng tới DOM) và viết kiểm thử trong `tests/<ten-game>.test.js`.
+
+## Đăng lên Netlify
+
+### Cách 1 – Qua GitHub (tự cập nhật mỗi khi đẩy code) – khuyên dùng
+
+1. Đăng nhập [app.netlify.com](https://app.netlify.com) (nên dùng **tài khoản Netlify riêng cho web game** để không ảnh hưởng credit của các web công việc).
+2. **Add new project → Import an existing project → GitHub**, cấp quyền cho Netlify đọc repo này.
+3. Chọn repo, nhánh **main**. Netlify tự đọc `netlify.toml`: lệnh dựng `node scripts/build.mjs`, thư mục đăng `dist`. Bấm **Deploy**.
+4. Trong **Project configuration → Build & deploy → Branches and deploy contexts**:
+   - Production branch: `main`
+   - Branch deploys: **Let me add individual branches** → thêm `dev` (để xem trước)
+   - Deploy Previews: **Don't deploy pull requests** (tiết kiệm credit)
+5. Đổi tên miền trong **Domain management** (ví dụ `choi-lien.netlify.app`).
+
+Từ giờ mỗi lần đẩy code lên `main`, Netlify tự dựng và cập nhật web. Đẩy lên `dev` để xem trước ở `dev--<ten-web>.netlify.app`.
+
+Tiết kiệm credit (mỗi lần đăng ~15 credit):
+- Gộp nhiều thay đổi vào một lần đẩy lên `main`; làm việc hằng ngày trên `dev` hoặc nhánh khác.
+- `scripts/netlify-ignore.sh` tự **bỏ qua** lần dựng khi: là Deploy Preview, là nhánh khác `main`/`dev`, hoặc chỉ sửa README/kiểm thử.
+- Muốn tạm dừng tự đăng: **Deploys → Stop auto publishing**.
+
+### Cách 2 – Kéo thả
+
+Chạy `npm run build` (hoặc dùng `dist.zip` đã giải nén), rồi kéo thư mục `dist/` vào trang **Deploys** của Netlify. Khi kéo thả, Netlify không đọc `netlify.toml`, nên build tự sinh file `dist/_headers` chứa cùng các header bảo mật và cache.
+
+## Kiểm thử
+
+- `npm test`: luật Ghép Số (ghép đúng, mỗi ô chỉ ghép một lần, phát hiện hết nước), Dò Mìn (lượt đầu không trúng mìn – chạy 3.000 bàn, đếm số đúng, mở lan, mở nhanh, đề hằng ngày), Rắn Săn Mồi (tường, xuyên tường, tự cắn, vật cản).
+- Build tự kiểm tra: trang chủ < 300 KB, mỗi game < 1 MB.
+
+## Quyền riêng tư
+
+Không thu thập dữ liệu. Điểm, thành tích, cài đặt chỉ nằm trong `localStorage` của trình duyệt. Người chơi có thể xuất/nhập file sao lưu JSON trong mục Cài đặt.
+
+## Giấy phép
+
+- Mã nguồn, đồ họa, âm thanh: tự làm cho dự án này.
+- Phông Be Vietnam Pro: SIL Open Font License 1.1 (`src/fonts/OFL.txt`).

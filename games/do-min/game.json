@@ -1,0 +1,40 @@
+{
+  "name": "Dò Mìn",
+  "name_en": "Mine Finder",
+  "desc": "Mở hết các ô an toàn mà không đụng phải mìn. Mỗi con số cho biết có bao nhiêu mìn quanh ô đó.",
+  "desc_en": "Open every safe square without touching a mine. Each number tells how many mines surround it.",
+  "cat": "puzzle",
+  "tags": ["min", "mine", "do min", "logic", "hang ngay", "daily"],
+  "duration": "1–10",
+  "touch": true,
+  "keyboard": false,
+  "players": [1],
+  "featured": true,
+  "order": 3,
+  "added": "2026-12-14",
+  "scoreFormat": "time",
+  "cardMode": "easy",
+  "help": "Bấm vào một ô để mở. Lượt mở đầu tiên không bao giờ trúng mìn. Con số trên ô cho biết có bao nhiêu mìn trong 8 ô xung quanh. Dùng suy luận để cắm cờ lên các ô chắc chắn có mìn, rồi mở hết những ô còn lại để thắng.\n\nMẹo: bấm vào một ô số đã đủ cờ xung quanh để mở nhanh các ô còn lại.\nThử thách hằng ngày: mọi người cùng một bàn, bắt đầu từ ô có vòng xanh.",
+  "help_en": "Tap a square to open it. Your first tap is never a mine. A number shows how many mines are in the 8 surrounding squares. Use logic to flag squares that must hold mines, then open everything else to win.\n\nTip: tap a number that already has enough flags around it to open the rest quickly.\nDaily challenge: everyone gets the same board; start from the square with the green ring.",
+  "controls": {
+    "keyboard": "Chuột trái để mở · chuột phải để cắm cờ",
+    "keyboard_en": "Left click to open · right click to flag",
+    "touch": "Chạm để mở · nhấn giữ để cắm cờ (hoặc bật nút 🚩)",
+    "touch_en": "Tap to open · long-press to flag (or switch on the 🚩 button)"
+  },
+  "modes": [
+    { "id": "easy", "name": "Dễ 9×9", "name_en": "Easy 9×9" },
+    { "id": "medium", "name": "Vừa 16×16", "name_en": "Medium 16×16" },
+    { "id": "hard", "name": "Khó 30×16", "name_en": "Hard 30×16" },
+    { "id": "daily", "name": "Hằng ngày", "name_en": "Daily" }
+  ],
+  "achievements": [
+    { "id": "win_easy", "icon": "🙂", "name": "Khởi đầu", "name_en": "First steps", "desc": "Thắng một ván Dễ", "desc_en": "Win an Easy game" },
+    { "id": "win_medium", "icon": "😎", "name": "Thợ dò", "name_en": "Sweeper", "desc": "Thắng một ván Vừa", "desc_en": "Win a Medium game" },
+    { "id": "win_hard", "icon": "🧠", "name": "Chuyên gia", "name_en": "Expert", "desc": "Thắng một ván Khó", "desc_en": "Win a Hard game" },
+    { "id": "fast", "icon": "⚡", "name": "Nhanh tay", "name_en": "Quick hands", "desc": "Thắng ván Dễ dưới 30 giây", "desc_en": "Win Easy in under 30 seconds" },
+    { "id": "noflag", "icon": "🏳️", "name": "Không cần cờ", "name_en": "No flags", "desc": "Thắng ván Vừa trở lên mà không cắm cờ", "desc_en": "Win Medium or harder without flags" },
+    { "id": "daily", "icon": "📅", "name": "Thử thách ngày", "name_en": "Daily done", "desc": "Hoàn thành thử thách hằng ngày", "desc_en": "Complete a daily challenge" },
+    { "id": "wins10", "icon": "🎖️", "name": "Mười trận thắng", "name_en": "Ten wins", "desc": "Thắng tổng cộng 10 ván", "desc_en": "Win 10 games in total" }
+  ]
+}
