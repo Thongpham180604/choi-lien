@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luyện Gõ Phím</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <section class="cfg" id="cfg" aria-label="Tùy chọn bài gõ">
+    <div class="row">
+      <div class="seg" id="g-lang" role="group" aria-label="Ngôn ngữ"></div>
+      <div class="seg" id="g-type" role="group" aria-label="Kiểu bài"></div>
+    </div>
+    <div class="row">
+      <div class="seg" id="g-sub" role="group" aria-label="Độ dài"></div>
+      <div class="seg toggles" id="g-opt" role="group" aria-label="Tùy chọn thêm"></div>
+    </div>
+  </section>
+
+  <section class="test" id="test">
+    <div class="live" aria-live="off">
+      <span class="big" id="l-main">30</span>
+      <span class="chip" id="l-wpm">0 <small>WPM</small></span>
+      <span class="chip" id="l-acc">100%</span>
+      <span class="chip hint" id="l-hint"></span>
+    </div>
+    <div class="words" id="words"><div class="track" id="track"></div></div>
+    <div class="typing">
+      <input id="inp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="Ô gõ">
+      <button class="icon" id="again" type="button" aria-label="Làm lại bài mới">↻</button>
+    </div>
+    <p class="tip" id="tip"></p>
+  </section>
+
+  <section class="res" id="res" hidden>
+    <div class="headline">
+      <div class="score"><span id="r-wpm">0</span><small>WPM</small></div>
+      <div class="rank"><span id="r-rank-ic">🙂</span><b id="r-rank">—</b><span id="r-pb" class="pb"></span><span id="r-cfg" class="cfgtxt"></span></div>
+    </div>
+    <div class="grid" id="r-grid"></div>
+    <canvas id="chart" aria-label="Biểu đồ tốc độ theo thời gian"></canvas>
+    <p class="weak" id="r-weak"></p>
+    <div class="acts">
+      <button class="btn primary" id="b-next" type="button"></button>
+      <button class="btn" id="b-repeat" type="button"></button>
+      <button class="btn" id="b-weak" type="button"></button>
+      <button class="btn" id="b-share" type="button"></button>
+    </div>
+  </section>
+
+  <section class="hist" id="hist"></section>
+
+  <dialog id="dlg" class="dlg">
+    <form method="dialog">
+      <h2 id="dlg-t">Tự nhập văn bản</h2>
+      <textarea id="dlg-txt" rows="7" aria-labelledby="dlg-t"></textarea>
+      <div class="acts"><button class="btn" value="cancel" id="dlg-cancel">Hủy</button><button class="btn primary" value="ok" id="dlg-ok">Dùng văn bản này</button></div>
+    </form>
+  </dialog>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

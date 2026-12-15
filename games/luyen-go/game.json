@@ -1,0 +1,37 @@
+{
+  "name": "Luyện Gõ Phím",
+  "name_en": "Typing Practice",
+  "desc": "Kiểm tra và luyện tốc độ gõ phím bằng tiếng Việt hoặc tiếng Anh: gõ theo thời gian, số từ, câu, đoạn văn hoặc văn bản của bạn. Đo WPM, độ chính xác, độ đều tay, có biểu đồ và lịch sử.",
+  "desc_en": "Test and train your typing speed in Vietnamese or English: timed, word count, sentences, paragraphs or your own text. Measures WPM, accuracy and consistency, with charts and history.",
+  "cat": "quiz",
+  "cats": ["relax"],
+  "tags": ["luyen go", "go phim", "typing", "toc do go", "wpm", "danh may", "10 ngon", "typing test"],
+  "duration": "1–5",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": true, "order": 26, "added": "2026-12-15",
+  "cardMode": "vi-tg",
+  "help": "Gõ đúng các từ hiện trên khung, nhấn dấu cách để sang từ mới. Đồng hồ chỉ chạy khi bạn bắt đầu gõ.\n\nChọn kiểu bài:\n• ⏱ Thời gian: 15, 30, 60 hoặc 120 giây.\n• 🔤 Số từ: 10, 25, 50 hoặc 100 từ.\n• 💬 Câu và 📄 Đoạn văn: tục ngữ, ca dao và câu thường ngày (tiếng Anh: câu tự viết).\n• 🎯 Phím hay sai: bài tạo từ những ký tự bạn hay gõ sai.\n• ✍️ Tự nhập: dán văn bản bất kỳ để luyện.\nTùy chọn thêm: dấu câu, số, và gõ không dấu (chỉ cần đúng chữ cái).\n\nCách tính: WPM (từ/phút) = số ký tự của các từ gõ đúng (kể cả dấu cách) ÷ 5 ÷ số phút. Tốc độ thô tính cả từ sai. Độ chính xác = phím đúng / tổng số phím. Độ đều tay càng cao thì tốc độ càng ổn định.\n\nGõ sai thì có thể xóa lùi để quay lại sửa từ trước.",
+  "help_en": "Type the words shown and press space to move on. The clock starts when you start typing.\n\nTest types:\n• ⏱ Time: 15, 30, 60 or 120 seconds.\n• 🔤 Words: 10, 25, 50 or 100 words.\n• 💬 Sentences and 📄 Paragraphs: Vietnamese proverbs and everyday sentences, original English sentences.\n• 🎯 Weak keys: words built from the characters you miss most.\n• ✍️ Custom: paste any text.\nExtra options: punctuation, numbers, and ignoring Vietnamese diacritics.\n\nWPM (words per minute) = characters in correctly typed words (spaces included) ÷ 5 ÷ minutes. Raw speed also counts wrong words. Accuracy = correct keystrokes / all keystrokes. Higher consistency means a steadier pace.\n\nYou can backspace into the previous word to fix it.",
+  "controls": { "keyboard": "Gõ chữ · Dấu cách: từ mới · Esc: bài mới · Tab rồi Enter: làm lại", "keyboard_en": "Type · Space: next word · Esc: new test · Tab then Enter: restart", "touch": "Chạm vào khung chữ rồi gõ bằng bàn phím điện thoại", "touch_en": "Tap the text, then type on your phone keyboard" },
+  "modes": [
+    { "id": "vi-tg", "name": "Việt · thời gian", "name_en": "VI · time" },
+    { "id": "vi-tu", "name": "Việt · số từ", "name_en": "VI · words" },
+    { "id": "vi-cau", "name": "Việt · câu", "name_en": "VI · sentences" },
+    { "id": "en-tg", "name": "Anh · thời gian", "name_en": "EN · time" },
+    { "id": "en-tu", "name": "Anh · số từ", "name_en": "EN · words" },
+    { "id": "en-cau", "name": "Anh · câu", "name_en": "EN · sentences" }
+  ],
+  "achievements": [
+    { "id": "wpm30", "icon": "🙂", "name": "30 WPM", "name_en": "30 WPM", "desc": "Gõ đạt 30 từ/phút", "desc_en": "Reach 30 WPM" },
+    { "id": "wpm50", "icon": "👍", "name": "50 WPM", "name_en": "50 WPM", "desc": "Gõ đạt 50 từ/phút", "desc_en": "Reach 50 WPM" },
+    { "id": "wpm70", "icon": "⚡", "name": "70 WPM", "name_en": "70 WPM", "desc": "Gõ đạt 70 từ/phút", "desc_en": "Reach 70 WPM" },
+    { "id": "wpm100", "icon": "🚀", "name": "100 WPM", "name_en": "100 WPM", "desc": "Gõ đạt 100 từ/phút", "desc_en": "Reach 100 WPM" },
+    { "id": "acc100", "icon": "🎯", "name": "Không sai phím nào", "name_en": "Perfect accuracy", "desc": "Chính xác 100% với ít nhất 20 từ", "desc_en": "100% accuracy over 20+ words" },
+    { "id": "vi40", "icon": "🇻🇳", "name": "Gõ tiếng Việt có dấu", "name_en": "Full Vietnamese", "desc": "40 WPM tiếng Việt khi không bật gõ không dấu", "desc_en": "40 WPM in Vietnamese with diacritics" },
+    { "id": "marathon", "icon": "🏃", "name": "Bền bỉ", "name_en": "Marathon", "desc": "Hoàn thành bài 120 giây", "desc_en": "Finish a 120-second test" },
+    { "id": "para", "icon": "📄", "name": "Đoạn văn dài", "name_en": "Long paragraph", "desc": "Gõ xong đoạn văn dài", "desc_en": "Finish a long paragraph" },
+    { "id": "symbols", "icon": "#️⃣", "name": "Dấu câu và số", "name_en": "Symbols", "desc": "30 WPM khi bật cả dấu câu và số", "desc_en": "30 WPM with punctuation and numbers" },
+    { "id": "tests10", "icon": "📈", "name": "Chăm luyện", "name_en": "Dedicated", "desc": "Hoàn thành 10 bài gõ", "desc_en": "Finish 10 tests" },
+    { "id": "tests50", "icon": "🏅", "name": "Siêng năng", "name_en": "Diligent", "desc": "Hoàn thành 50 bài gõ", "desc_en": "Finish 50 tests" }
+  ]
+}

@@ -4,7 +4,7 @@ Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng 
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (25 game)
+## Game hiện có (26 game)
 
 | Game | Thư mục | Thể loại | Ghi chú |
 |---|---|---|---|
@@ -33,6 +33,7 @@ Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi ga
 | Bông Chạy Đường Dài | `games/bong-chay` | Hành động | Chạy vô tận với Bông: nhảy đôi, ong bay cao/thấp, lá chắn, ngày/đêm, đường chạy Hôm nay |
 | Gõ Phím Nhanh | `games/go-phim` | Hành động, Đố vui | Gõ từ đang rơi; tiếng Việt gõ không dấu cũng được, tiếng Anh, trộn; đo từ/phút |
 | Tô Màu Lan Tỏa | `games/to-mau` | Giải đố | Loang màu từ góc phủ kín bàn 12/14/18 trong giới hạn lượt, có hoàn tác, gợi ý, thử thách Hôm nay |
+| Luyện Gõ Phím | `games/luyen-go` | Đố vui, Thư giãn | Kiểm tra tốc độ gõ tiếng Việt/Anh: theo thời gian (15–120 giây), số từ, câu, đoạn văn, phím hay sai, văn bản tự nhập; dấu câu, số, gõ không dấu; đo WPM, tốc độ thô, độ chính xác, độ đều tay, biểu đồ, lịch sử, kỷ lục |
 
 Cổng game còn có: **Thử thách hôm nay** (4 game có đề hằng ngày), **Game của ngày**, **cấp người chơi** (XP từ thành tích, lượt chơi, chuỗi ngày), nhãn **Đang chơi dở**, nút **Chia sẻ** game, phím tắt `/` để tìm game.
 
