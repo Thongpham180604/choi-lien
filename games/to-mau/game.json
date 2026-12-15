@@ -1,0 +1,31 @@
+{
+  "name": "Tô Màu Lan Tỏa",
+  "name_en": "Colour Flood",
+  "desc": "Chọn màu để vùng từ góc trên trái loang ra, nuốt các ô cùng màu. Phủ kín cả bàn trong số lượt cho phép. Có thử thách mới mỗi ngày.",
+  "desc_en": "Pick colours so the area from the top-left corner spreads and swallows matching squares. Fill the whole board within the move limit. New challenge every day.",
+  "cat": "puzzle",
+  "tags": ["to mau", "flood", "loang mau", "mau sac", "logic"],
+  "duration": "2–5",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": false, "order": 25, "added": "2026-12-15",
+  "scoreFormat": "moves", "cardMode": "s14",
+  "daily": true,
+  "help": "Vùng của bạn bắt đầu từ ô góc trên bên trái (có viền đậm). Mỗi lượt chọn một màu: cả vùng đổi sang màu đó và gộp thêm mọi ô cùng màu nằm sát bên.\n\nPhủ kín cả bàn một màu trước khi hết lượt là thắng. Giới hạn lượt được đặt dựa trên lời giải của máy, nên luôn có cách thắng; dùng ít lượt hơn máy là giỏi!\n\n• Chạm vào một ô trên bàn cũng là chọn màu của ô đó.\n• Hoàn tác và Gợi ý luôn có sẵn.\n• Chế độ Hôm nay: cùng một bàn cho mọi người trong ngày.",
+  "help_en": "Your area starts at the top-left square (bold outline). Each move, pick a colour: the whole area changes to it and absorbs every touching square of that colour.\n\nFill the board with one colour before you run out of moves. The limit comes from the computer's own solution, so a win is always possible; use fewer moves than the computer to shine!\n\n• Tapping a square on the board picks its colour.\n• Undo and Hint are always available.\n• Today mode: the same board for everyone today.",
+  "controls": { "keyboard": "1–6 chọn màu · Z hoàn tác · H gợi ý", "keyboard_en": "1–6 pick a colour · Z undo · H hint", "touch": "Chạm ô màu bên dưới hoặc chạm thẳng lên bàn", "touch_en": "Tap a swatch below or tap the board" },
+  "modes": [
+    { "id": "s12", "name": "12×12", "name_en": "12×12" },
+    { "id": "s14", "name": "14×14", "name_en": "14×14" },
+    { "id": "s18", "name": "18×18", "name_en": "18×18" },
+    { "id": "daily", "name": "Hôm nay", "name_en": "Today" }
+  ],
+  "achievements": [
+    { "id": "win_s12", "icon": "🎨", "name": "Tô bàn nhỏ", "name_en": "Small board", "desc": "Phủ kín bàn 12×12", "desc_en": "Fill a 12×12 board" },
+    { "id": "win_s14", "icon": "🖌️", "name": "Tô bàn vừa", "name_en": "Medium board", "desc": "Phủ kín bàn 14×14", "desc_en": "Fill a 14×14 board" },
+    { "id": "win_s18", "icon": "🌈", "name": "Tô bàn lớn", "name_en": "Big board", "desc": "Phủ kín bàn 18×18", "desc_en": "Fill an 18×18 board" },
+    { "id": "spare", "icon": "⏳", "name": "Dư dả", "name_en": "To spare", "desc": "Thắng khi còn dư từ 3 lượt", "desc_en": "Win with 3+ moves left" },
+    { "id": "beat", "icon": "🧠", "name": "Hơn cả máy", "name_en": "Beat the computer", "desc": "Thắng với ít lượt hơn lời giải của máy", "desc_en": "Win in fewer moves than the computer" },
+    { "id": "nohint18", "icon": "🦉", "name": "Tự lực", "name_en": "Self-made", "desc": "Thắng bàn 18×18 không dùng gợi ý", "desc_en": "Win 18×18 without hints" },
+    { "id": "daily", "icon": "📅", "name": "Tô màu mỗi ngày", "name_en": "Daily painter", "desc": "Hoàn thành thử thách Hôm nay", "desc_en": "Finish today's challenge" }
+  ]
+}

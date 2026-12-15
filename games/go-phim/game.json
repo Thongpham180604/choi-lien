@@ -1,0 +1,27 @@
+{
+  "name": "Gõ Phím Nhanh",
+  "name_en": "Speed Typing",
+  "desc": "Từ ngữ rơi từ trên xuống, gõ thật nhanh để xóa trước khi chạm đáy. Có tiếng Việt (gõ không dấu cũng được), tiếng Anh và chế độ trộn.",
+  "desc_en": "Words fall from the top: type them fast to clear them before they hit the bottom. Vietnamese (diacritics optional), English or mixed.",
+  "cat": "action",
+  "cats": ["quiz"],
+  "tags": ["go phim", "typing", "danh may", "tu vung", "ban phim"],
+  "duration": "2–5",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": false, "order": 24, "added": "2026-12-15",
+  "help": "Các từ rơi dần xuống. Gõ đúng một từ vào ô gõ là từ đó biến mất và bạn được điểm; không cần nhấn Enter.\n\n• Tiếng Việt gõ có dấu hay không dấu đều được (\"da nang\" = \"Đà Nẵng\").\n• Từ đang khớp với chữ bạn gõ sẽ được tô vàng. Viền đỏ là từ sắp chạm đáy.\n• Gõ liên tiếp không sai để tăng chuỗi 🔥, điểm càng cao. Nhấn Enter với chữ sai thì mất chuỗi.\n• Để một từ chạm đáy là mất 1 ❤️. Hết 3 mạng là kết thúc.\n\nCứ 8 từ lên một mức: từ rơi nhanh hơn, dày hơn và dài hơn.",
+  "help_en": "Words drift down. Type a word into the box and it vanishes for points; no need to press Enter.\n\n• Vietnamese words can be typed with or without diacritics (\"da nang\" = \"Đà Nẵng\").\n• The word that matches what you have typed turns yellow. A red outline means it is about to land.\n• Keep typing without mistakes to build a 🔥 streak for more points. Pressing Enter on a wrong word breaks it.\n• A word that hits the bottom costs a ❤️. Lose all 3 and the game ends.\n\nEvery 8 words is a new level: faster, denser, longer words.",
+  "controls": { "keyboard": "Gõ chữ · Enter: bắt đầu / bỏ chữ sai · Esc: xóa ô gõ", "keyboard_en": "Type · Enter: start / discard · Esc: clear box", "touch": "Gõ bằng bàn phím điện thoại", "touch_en": "Use your phone keyboard" },
+  "modes": [
+    { "id": "vi", "name": "Tiếng Việt", "name_en": "Vietnamese" },
+    { "id": "en", "name": "Tiếng Anh", "name_en": "English" },
+    { "id": "mix", "name": "Trộn", "name_en": "Mixed" }
+  ],
+  "achievements": [
+    { "id": "w50", "icon": "⌨️", "name": "50 từ", "name_en": "50 words", "desc": "Gõ đúng 50 từ trong một ván", "desc_en": "Type 50 words in one game" },
+    { "id": "w150", "icon": "🏆", "name": "Tay gõ cừ khôi", "name_en": "Typing ace", "desc": "Gõ đúng 150 từ trong một ván", "desc_en": "Type 150 words in one game" },
+    { "id": "combo", "icon": "🔥", "name": "Không trượt phát nào", "name_en": "Flawless", "desc": "Chuỗi 15 từ liên tiếp", "desc_en": "A 15-word streak" },
+    { "id": "lv10", "icon": "🚀", "name": "Mức 10", "name_en": "Level 10", "desc": "Lên tới mức 10", "desc_en": "Reach level 10" },
+    { "id": "wpm40", "icon": "⚡", "name": "40 từ/phút", "name_en": "40 WPM", "desc": "Đạt tốc độ 40 từ/phút sau 30 giây chơi", "desc_en": "Reach 40 WPM after 30 seconds of play" }
+  ]
+}

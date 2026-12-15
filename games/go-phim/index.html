@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Gõ Phím Nhanh</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <div class="seg" role="group" aria-label="Ngôn ngữ"><button data-mode="vi">Tiếng Việt</button><button data-mode="en">Tiếng Anh</button><button data-mode="mix">Trộn</button></div>
+  <div class="bar">
+    <span class="stat"><b id="score">0</b></span>
+    <span class="stat" id="lives" aria-label="Mạng">❤️❤️❤️</span>
+    <span class="stat" id="lvl">Mức 1</span>
+    <span class="stat combo" id="combo" aria-live="polite"></span>
+  </div>
+  <div class="typebox">
+    <input id="inp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Ô gõ từ" placeholder="Gõ từ đang rơi…">
+    <p class="tip" id="tip"></p>
+  </div>
+  <div class="field" id="field">
+    <button class="start" id="start" type="button">Bắt đầu</button>
+  </div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

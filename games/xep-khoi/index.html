@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xếp Khối 10×10</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <div class="bar">
+    <div class="stat"><span data-vi="Điểm" data-en="Score">Điểm</span> <b id="score">0</b></div>
+    <div class="stat"><span data-vi="Kỷ lục" data-en="Best">Kỷ lục</span> <b id="best">0</b></div>
+    <div class="stat streak" id="streak" aria-live="polite"></div>
+  </div>
+  <div class="area" id="area"><canvas id="cv" aria-label="Bàn xếp khối 10×10. Kéo khối từ khay xuống bàn; hoặc phím 1, 2, 3 chọn khối, mũi tên di chuyển, Enter đặt."></canvas></div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

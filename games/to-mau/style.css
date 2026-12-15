@@ -1,0 +1,24 @@
+.app { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 8px 8px 12px; gap: 8px; }
+.seg { display: flex; background: var(--surface-2); border-radius: 99px; padding: 3px; max-width: 100%; overflow-x: auto; flex: none; }
+.seg button { border: 0; background: none; min-height: 40px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; flex: none; }
+.stat { font-weight: 700; background: var(--surface); padding: 6px 12px; border-radius: 12px; box-shadow: var(--shadow); color: var(--muted); min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+.stat b { color: var(--primary); font-size: 1.1rem; }
+.stat.low b { color: #d63d5c; }
+.tool { min-height: 40px; border-radius: 12px; border: 2px solid var(--surface-2); background: var(--surface); font-weight: 700; padding: 0 12px; }
+.tool:disabled { opacity: .45; }
+.area { flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; }
+canvas { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
+.pal { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; flex: none; }
+.sw { position: relative; width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--surface); box-shadow: var(--shadow); display: grid; place-items: center; font-size: 1.3rem; color: rgba(0,0,0,.55); transition: transform .12s; }
+.sw:hover:not(:disabled) { transform: translateY(-3px); }
+.sw:active:not(:disabled) { transform: scale(.92); }
+.sw.cur { outline: 3px solid var(--text); outline-offset: 2px; }
+.sw:disabled { cursor: default; }
+.sw:disabled:not(.cur) { opacity: .4; }
+.sw kbd { position: absolute; right: -4px; bottom: -4px; font: 800 .7rem/1 system-ui, sans-serif; background: var(--surface); color: var(--text); border-radius: 6px; padding: 3px 5px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+.sw.hint { animation: bump .5s 3; }
+@keyframes bump { 50% { transform: translateY(-8px) scale(1.08); } }
+@media (pointer: coarse) { .sw kbd { display: none; } }
+@media (max-width: 460px) { .tool .lbl { display: none; } .tool { min-width: 44px; font-size: 1.1rem; } .bar { gap: 6px; } }

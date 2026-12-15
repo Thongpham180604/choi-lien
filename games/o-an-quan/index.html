@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ô Ăn Quan</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <div class="seg" role="group" aria-label="Đối thủ"><button data-mode="easy">Máy dễ</button><button data-mode="medium">Máy vừa</button><button data-mode="hard">Máy khó</button><button data-mode="duo">👥 2 người</button></div>
+  <div class="area">
+    <div class="score top" id="sb"></div>
+    <div class="board" id="board"></div>
+    <div class="score" id="sa"></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

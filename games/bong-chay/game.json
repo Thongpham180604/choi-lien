@@ -1,0 +1,26 @@
+{
+  "name": "Bông Chạy Đường Dài",
+  "name_en": "Bông's Long Run",
+  "desc": "Chạy vô tận cùng Bông: chạm để nhảy, chạm lần nữa để nhảy đôi. Né đá, khúc gỗ, hàng rào và đàn ong, nhặt xu, càng chạy càng nhanh qua ngày và đêm.",
+  "desc_en": "An endless run with Bông: tap to jump, tap again to double-jump. Dodge rocks, logs, fences and bees, grab coins and speed up through day and night.",
+  "cat": "action",
+  "tags": ["chay", "runner", "vo tan", "bong", "nhay"],
+  "duration": "1–5",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": true, "order": 23, "added": "2026-12-15",
+  "daily": true,
+  "help": "Bông tự chạy, càng lúc càng nhanh. Bạn chỉ cần nhảy:\n• Chạm màn hình (hoặc Space / ↑) để nhảy. Nhấn nhẹ thì nhảy thấp, giữ lâu thì nhảy cao.\n• Đang trên không chạm thêm lần nữa để nhảy đôi.\n\nNé đá, khúc gỗ, hàng rào. Ong bay thấp thì nhảy qua; ong bay cao thì cứ chạy bên dưới, đừng nhảy.\nLá 🍃 cho bạn lá chắn đỡ được 1 lần va chạm.\n\nĐiểm = số mét chạy được + 5 điểm mỗi xu. Chế độ Hôm nay: đường chạy giống nhau cho mọi người trong ngày.",
+  "help_en": "Bông runs on its own and keeps speeding up. You only jump:\n• Tap the screen (or Space / ↑) to jump. A short tap is a low hop; hold for a high jump.\n• Tap again in the air to double-jump.\n\nDodge rocks, logs and fences. Jump over low bees; run under high bees and don't jump.\nA 🍃 leaf gives a shield that blocks one hit.\n\nScore = metres run + 5 per coin. Today mode: the same course for everyone today.",
+  "controls": { "keyboard": "Space / ↑ / W: nhảy (giữ để nhảy cao), nhấn lần nữa trên không: nhảy đôi", "keyboard_en": "Space / ↑ / W: jump (hold to go higher), press again in the air to double-jump", "touch": "Chạm để nhảy, chạm lần nữa để nhảy đôi", "touch_en": "Tap to jump, tap again to double-jump" },
+  "modes": [
+    { "id": "endless", "name": "Vô tận", "name_en": "Endless" },
+    { "id": "daily", "name": "Hôm nay", "name_en": "Today" }
+  ],
+  "achievements": [
+    { "id": "m500", "icon": "🏃", "name": "500 mét", "name_en": "500 metres", "desc": "Chạy được 500 m", "desc_en": "Run 500 m" },
+    { "id": "m2000", "icon": "🏅", "name": "Đường dài", "name_en": "Long distance", "desc": "Chạy được 2.000 m", "desc_en": "Run 2,000 m" },
+    { "id": "coins100", "icon": "🪙", "name": "Túi đầy xu", "name_en": "Full pockets", "desc": "Nhặt 100 xu trong một lượt", "desc_en": "Collect 100 coins in one run" },
+    { "id": "shield", "icon": "🍃", "name": "Thoát hiểm", "name_en": "Close call", "desc": "Lá chắn đỡ được một lần va", "desc_en": "Your shield blocks a hit" },
+    { "id": "daily", "icon": "📅", "name": "Chạy mỗi ngày", "name_en": "Daily runner", "desc": "Chạy xong đường chạy Hôm nay", "desc_en": "Finish today's run" }
+  ]
+}
