@@ -1,15 +1,15 @@
-/* Chơi Liền – giao diện dùng chung trong khung game */
+/* GameGame – giao diện dùng chung trong khung game */
 @import url('../css/fonts.css');
 :root {
-  --bg: #fff8f0; --surface: #ffffff; --surface-2: #fff0e2; --text: #2b2140; --muted: #6a5f7d;
-  --primary: #e8513a; --primary-ink: #ffffff; --accent: #138a80; --ring: #2b2140;
-  --good: #1f8a3c; --bad: #c62828; --shadow: 0 8px 24px rgba(43, 33, 64, .14);
+  --bg: #fcf8f5; --surface: #ffffff; --surface-2: #f3eefb; --text: #352d5c; --muted: #655e85;
+  --primary: #6c58bf; --primary-ink: #ffffff; --accent: #2f78ad; --ring: #352d5c; --sun: #fde3a0;
+  --good: #2f8a5a; --bad: #c73a5c; --shadow: 0 8px 24px rgba(108, 88, 191, .16);
   --radius: 18px; --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 [data-theme="dark"] {
-  --bg: #17131f; --surface: #231d30; --surface-2: #2e2640; --text: #f4eefc; --muted: #b9add0;
-  --primary: #ff7a5c; --primary-ink: #1a1222; --accent: #3fd1c2; --ring: #f4eefc;
-  --good: #5fd27a; --bad: #ff7676; --shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  --bg: #1b1730; --surface: #252040; --surface-2: #2f294f; --text: #f3effc; --muted: #bcb4d9;
+  --primary: #b3a5f0; --primary-ink: #1b1730; --accent: #8cc4ef; --ring: #f3effc; --sun: #f4d48a;
+  --good: #8fd6a8; --bad: #ff9bb5; --shadow: 0 8px 24px rgba(0, 0, 0, .45);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hub-card h2 { margin: 4px 0 8px; font-size: 1.4rem; font-weight: 800; }
 .hub-big { font-size: 2.6rem; line-height: 1; }
 .hub-score { font-size: 2.6rem; font-weight: 800; color: var(--primary); }
-.hub-rec { display: inline-block; background: #ffc93c; color: #3a2a00; font-weight: 800; padding: 4px 12px; border-radius: 99px; margin: 4px 0; animation: hubPop .5s ease; }
+.hub-rec { display: inline-block; background: #fde3a0; color: #4a3500; font-weight: 800; padding: 4px 12px; border-radius: 99px; margin: 4px 0; animation: hubPop .5s ease; }
 .hub-sub { color: var(--muted); margin: 4px 0; }
 .hub-help p { text-align: left; line-height: 1.55; white-space: pre-line; }
 .hub-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }

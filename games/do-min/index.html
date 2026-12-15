@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dò Mìn</title>
 <link rel="stylesheet" href="../../sdk/hub.css">
 <link rel="stylesheet" href="style.css">
@@ -10,7 +10,7 @@
 <script src="../../sdk/hub.js"></script>
 </head>
 <body>
-<div class="app">
+<main class="app">
   <div class="seg" id="modes" role="group" aria-label="Độ khó">
     <button data-mode="easy">Dễ</button><button data-mode="medium">Vừa</button><button data-mode="hard">Khó</button><button data-mode="daily">📅 Hằng ngày</button>
   </div>
@@ -22,8 +22,8 @@
     <button id="zoomOut" class="tool" aria-label="Thu nhỏ">－</button>
     <button id="zoomIn" class="tool" aria-label="Phóng to">＋</button>
   </div>
-  <div class="scroller" id="scroller"><div class="board" id="board" role="grid" aria-label="Bàn mìn"></div></div>
-</div>
+  <div class="scroller" id="scroller"><div class="board" id="board" role="group" aria-label="Bàn mìn"></div></div>
+</main>
 <script type="module" src="main.js"></script>
 </body>
 </html>

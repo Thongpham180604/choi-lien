@@ -1,24 +1,25 @@
 @import url('fonts.css');
-/* Chơi Liền – giao diện cổng game. Màu định nghĩa bằng biến CSS, tương phản đạt WCAG AA. */
+/* GameGame – giao diện cổng game. Màu định nghĩa bằng biến CSS, tương phản đạt WCAG AA. */
 :root {
-  --bg: #fff8f0; --surface: #ffffff; --surface-2: #fff0e2; --line: #f1dfcc;
-  --text: #2b2140; --muted: #625775; --primary: #d9432c; --primary-ink: #ffffff;
-  --accent: #0f7a71; --sun: #ffc93c; --grape: #7b4fd6;
-  --shadow: 0 6px 20px rgba(43, 33, 64, .10); --shadow-lg: 0 14px 34px rgba(43, 33, 64, .18);
+  /* Bảng màu pastel theo logo: tím oải hương, xanh mây, vàng trăng, lá non */
+  --bg: #fcf8f5; --surface: #ffffff; --surface-2: #f3eefb; --line: #e7e0f5;
+  --text: #352d5c; --muted: #655e85; --primary: #6c58bf; --primary-ink: #ffffff;
+  --accent: #2f78ad; --sun: #fde3a0; --grape: #7b68c8; --sky: #dbe7fb; --mint: #c9eedc; --peach: #fde0c8; --pink: #fbd7e6; --leaf: #b5d98a;
+  --shadow: 0 6px 20px rgba(108, 88, 191, .10); --shadow-lg: 0 14px 34px rgba(108, 88, 191, .20);
   --radius: 22px; --pad: 16px; --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light;
 }
 [data-theme="dark"] {
-  --bg: #17131f; --surface: #221c2f; --surface-2: #2d253f; --line: #3a3150;
-  --text: #f4eefc; --muted: #bcb1d2; --primary: #ff7a5c; --primary-ink: #1a1222;
-  --accent: #3fd1c2; --sun: #ffd45c; --grape: #b494ff;
+  --bg: #1b1730; --surface: #252040; --surface-2: #2f294f; --line: #3d3562;
+  --text: #f3effc; --muted: #bcb4d9; --primary: #b3a5f0; --primary-ink: #1b1730;
+  --accent: #8cc4ef; --sun: #f4d48a; --grape: #b3a5f0; --sky: #2a3557; --mint: #234238; --peach: #4a3428; --pink: #4a2a3c; --leaf: #8fbf68;
   --shadow: 0 6px 20px rgba(0, 0, 0, .35); --shadow-lg: 0 14px 34px rgba(0, 0, 0, .5);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); line-height: 1.45; overflow-x: hidden; min-height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; outline: none; }
+main { flex: 1; outline: none; min-height: calc(100vh - 60px); }
 a { color: var(--accent); }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -36,7 +37,7 @@ h1, h2, h3 { line-height: 1.2; font-weight: 800; }
   border-bottom: 1px solid var(--line);
 }
 .logo { display: flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-weight: 800; font-size: 1.15rem; flex-shrink: 0; }
-.logo svg { width: 36px; height: 36px; }
+.logo img { width: 40px; height: 40px; display: block; }
 .search { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 2px solid var(--line); border-radius: 99px; padding: 0 14px; min-height: 44px; max-width: 520px; margin-left: auto; color: var(--muted); }
 .search:focus-within { border-color: var(--accent); }
 .search svg { width: 18px; height: 18px; flex-shrink: 0; }
@@ -48,8 +49,14 @@ h1, h2, h3 { line-height: 1.2; font-weight: 800; }
 .wrap { max-width: 1280px; margin: 0 auto; padding: 0 var(--pad); }
 
 /* Phần đầu trang chủ */
-.hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 18px 0 8px; padding: 20px; border-radius: 28px; background: linear-gradient(120deg, #ffe2cf, #ffe9a8 55%, #c8f1e9); color: #2b2140; position: relative; overflow: hidden; }
-[data-theme="dark"] .hero { background: linear-gradient(120deg, #3b2337, #3a3320 55%, #173b38); color: var(--text); }
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 22px; margin: 18px 0 8px; padding: 22px; border-radius: 30px; background: radial-gradient(circle at 92% 12%, #fff3c9 0 70px, transparent 71px), linear-gradient(125deg, #ece6fb 0%, #dfeafc 55%, #e4f5ea 100%); color: #352d5c; position: relative; overflow: hidden; box-shadow: var(--shadow); }
+.hero::after { content: ''; position: absolute; right: -40px; bottom: -60px; width: 260px; height: 140px; border-radius: 120px; background: rgba(255,255,255,.55); box-shadow: -120px 30px 0 -20px rgba(255,255,255,.45); pointer-events: none; }
+.hero > * { position: relative; z-index: 1; }
+.hero-logo { width: 104px; height: 104px; flex-shrink: 0; filter: drop-shadow(0 6px 10px rgba(108,88,191,.18)); }
+.hero-text { flex: 1 1 260px; }
+[data-theme="dark"] .hero { background: radial-gradient(circle at 92% 12%, rgba(244,212,138,.18) 0 70px, transparent 71px), linear-gradient(125deg, #2c2550 0%, #23305a 55%, #1f3a36 100%); color: var(--text); }
+[data-theme="dark"] .hero::after { background: rgba(255,255,255,.05); box-shadow: -120px 30px 0 -20px rgba(255,255,255,.04); }
+@media (max-width: 520px) { .hero-logo { width: 76px; height: 76px; } }
 .hero h1 { margin: 0 0 4px; font-size: clamp(1.5rem, 4vw, 2.2rem); }
 .hero p { margin: 0; max-width: 46ch; }
 .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -58,7 +65,7 @@ h1, h2, h3 { line-height: 1.2; font-weight: 800; }
 .btn.ghost { background: transparent; border-color: var(--line); box-shadow: none; }
 .btn:hover { transform: translateY(-1px); }
 .btn:disabled { opacity: .6; cursor: default; transform: none; }
-.notice { background: #fff3c4; color: #4a3800; border-radius: 14px; padding: 10px 14px; margin: 12px 0; }
+.notice { background: #fff1c9; color: #4a3800; border-radius: 14px; padding: 10px 14px; margin: 12px 0; }
 [data-theme="dark"] .notice { background: #4a3a10; color: #ffeaa6; }
 
 /* Các hàng game */
@@ -72,13 +79,15 @@ h1, h2, h3 { line-height: 1.2; font-weight: 800; }
 
 .card { position: relative; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); text-decoration: none; color: var(--text); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; border: 2px solid transparent; }
 .card:hover, .card:focus-visible { transform: translateY(-3px); box-shadow: var(--shadow-lg); border-color: var(--accent); }
-.card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--surface-2); }
+.card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: var(--surface-2); transition: transform .3s ease; }
+.card:hover img { transform: scale(1.04); }
 .card-body { padding: 10px 12px 12px; display: grid; gap: 4px; }
 .card-title { font-weight: 800; font-size: 1.02rem; }
 .card-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: .8rem; color: var(--muted); align-items: center; }
 .chip-s { background: var(--surface-2); border-radius: 99px; padding: 2px 8px; }
+.cat-puzzle { background: var(--sky); } .cat-action { background: var(--peach); } .cat-board { background: var(--mint); } .cat-memory { background: var(--pink); } .cat-quiz { background: #fdf0c6; } [data-theme="dark"] .cat-quiz { background: #463c22; } .cat-relax, .cat-duo { background: var(--surface-2); }
 .card-best { font-size: .82rem; font-weight: 700; color: var(--accent); }
-.badge-new { position: absolute; top: 8px; left: 8px; background: var(--sun); color: #3a2a00; font-weight: 800; font-size: .75rem; padding: 3px 9px; border-radius: 99px; }
+.badge-new { position: absolute; top: 8px; left: 8px; background: #fde3a0; color: #4a3500; font-weight: 800; font-size: .75rem; padding: 3px 9px; border-radius: 99px; }
 .fav-dot { position: absolute; top: 8px; right: 8px; background: var(--surface); border-radius: 50%; width: 30px; height: 30px; display: grid; place-items: center; font-size: .9rem; box-shadow: var(--shadow); }
 
 /* Thể loại & bộ lọc */
@@ -146,7 +155,7 @@ table.scores th { color: var(--muted); font-size: .8rem; }
 .stat b { display: block; font-size: 1.6rem; color: var(--primary); }
 .stat span { color: var(--muted); font-size: .85rem; }
 .progress { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin: 6px 0 14px; }
-.progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--primary), var(--sun)); border-radius: 99px; }
+.progress i { display: block; height: 100%; background: linear-gradient(90deg, #7b68c8, #8cc4ef, #a6e0c6); border-radius: 99px; }
 
 .foot { border-top: 1px solid var(--line); padding: 18px var(--pad) calc(18px + env(safe-area-inset-bottom)); text-align: center; color: var(--muted); font-size: .9rem; }
 .foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-bottom: 6px; }

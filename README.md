@@ -1,16 +1,23 @@
-# Chơi Liền – web tổng hợp game nhỏ
+# GameGame – web tổng hợp game nhỏ
 
 Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng cáo, không theo dõi. Chơi được trên điện thoại, máy tính và cả khi mất mạng (PWA).
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (Giai đoạn 1)
+## Game hiện có (Đợt 1 – 10 game)
 
 | Game | Thư mục | Thể loại | Ghi chú |
 |---|---|---|---|
-| Ghép Số | `games/ghep-so` | Giải đố | 3 mức: Dễ 5×5, Thường 4×4, Khó; hoàn tác 1 bước; tự lưu ván |
-| Rắn Săn Mồi | `games/ran-san-moi` | Hành động | 3 chế độ (Có tường, Xuyên tường, Vật cản) × 3 độ khó; nút ảo, vuốt, tay cầm |
-| Dò Mìn | `games/do-min` | Giải đố | Dễ/Vừa/Khó + thử thách hằng ngày; lượt đầu không bao giờ trúng mìn; nhấn giữ cắm cờ |
+| Ghép Số | `games/ghep-so` | Giải đố | Dễ 5×5, Thường 4×4, Khó; hoàn tác 1 bước; tự lưu ván |
+| Rắn Săn Mồi | `games/ran-san-moi` | Hành động | Có tường / Xuyên tường / Vật cản × 3 độ khó; vuốt, nút ảo, tay cầm |
+| Dò Mìn | `games/do-min` | Giải đố | Dễ/Vừa/Khó + hằng ngày; lượt đầu không trúng mìn; nhấn giữ cắm cờ |
+| Xếp Gạch Rơi | `games/xep-gach` | Hành động | Túi 7 khối, ô Giữ, xem trước 3 khối, bóng rơi, lên cấp tăng tốc |
+| Sudoku | `games/sudoku` | Giải đố | 4 mức + hằng ngày; đề luôn có đúng một lời giải; bút chì, kiểm tra lỗi, gợi ý |
+| Cờ Caro | `games/co-caro` | Bài và cờ | 15×15, 5 quân thắng; máy 3 mức chạy trong Web Worker; 2 người cùng máy |
+| Lật Thẻ Trí Nhớ | `games/lat-the` | Trí nhớ | 4×3, 4×4, 6×4; tính giờ và số lượt |
+| Phi Thuyền Né Thiên Thạch | `games/phi-thuyen` | Hành động | Kéo/giữ phím để né; sao, khiên, làm chậm thời gian |
+| Đố Vui Kiến Thức | `games/do-vui` | Đố vui | 75 câu, 5 chủ đề, có giải thích và nguồn; 3 mức thời gian |
+| Đoán Chữ Hằng Ngày | `games/doan-chu` | Giải đố | 5 chữ cái, 6 lượt; tiếng Việt không dấu và tiếng Anh; chia sẻ ô emoji |
 
 ## Cấu trúc thư mục
 
@@ -126,7 +133,7 @@ Nên tách luật chơi vào `logic.js` (không đụng tới DOM) và viết ki
    - Production branch: `main`
    - Branch deploys: **Let me add individual branches** → thêm `dev` (để xem trước)
    - Deploy Previews: **Don't deploy pull requests** (tiết kiệm credit)
-5. Đổi tên miền trong **Domain management** (ví dụ `choi-lien.netlify.app`).
+5. Đổi tên miền trong **Domain management** (ví dụ `gamegame.netlify.app`).
 
 Từ giờ mỗi lần đẩy code lên `main`, Netlify tự dựng và cập nhật web. Đẩy lên `dev` để xem trước ở `dev--<ten-web>.netlify.app`.
 
@@ -141,7 +148,7 @@ Chạy `npm run build` (hoặc dùng `dist.zip` đã giải nén), rồi kéo th
 
 ## Kiểm thử
 
-- `npm test`: luật Ghép Số (ghép đúng, mỗi ô chỉ ghép một lần, phát hiện hết nước), Dò Mìn (lượt đầu không trúng mìn – chạy 3.000 bàn, đếm số đúng, mở lan, mở nhanh, đề hằng ngày), Rắn Săn Mồi (tường, xuyên tường, tự cắn, vật cản).
+- `npm test` (45 bài): Ghép Số, Dò Mìn (3.000 bàn không trúng mìn lượt đầu), Rắn, Xếp Gạch (va chạm, xoay, xóa hàng), Sudoku (1.000 đề đều đúng một lời giải), Cờ Caro (luật thắng, máy luôn thắng/chặn, máy dễ thắng được, máy khó < 2 giây), Lật Thẻ, Đố Vui, Đoán Chữ (chấm chữ lặp, danh sách từ).
 - Build tự kiểm tra: trang chủ < 300 KB, mỗi game < 1 MB.
 
 ## Quyền riêng tư
@@ -152,3 +159,5 @@ Không thu thập dữ liệu. Điểm, thành tích, cài đặt chỉ nằm tr
 
 - Mã nguồn, đồ họa, âm thanh: tự làm cho dự án này.
 - Phông Be Vietnam Pro: SIL Open Font License 1.1 (`src/fonts/OFL.txt`).
+- Danh sách từ tiếng Anh (an-array-of-english-words): MIT (`games/doan-chu/LICENSE-words.txt`).
+- Logo GameGame: do chủ web cung cấp.

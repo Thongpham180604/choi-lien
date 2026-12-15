@@ -48,7 +48,7 @@ function build() {
     const e = document.createElement('div');
     e.className = 'c';
     e.dataset.i = i;
-    e.setAttribute('role', 'gridcell');
+    
     boardEl.appendChild(e);
     return e;
   });
@@ -145,7 +145,7 @@ function win() {
     Hub.unlock('daily');
     if (!Hub.daily.done()) Hub.daily.complete({ time: secs });
     const blocks = secs < 60 ? '🟩🟩🟩🟩🟩' : secs < 120 ? '🟩🟩🟩🟩⬜' : secs < 240 ? '🟩🟩🟩⬜⬜' : '🟩🟩⬜⬜⬜';
-    share = `Chơi Liền · ${T('Dò Mìn hằng ngày', 'Daily Mine Finder')} ${Hub.daily.label()}\n${blocks}\n⏱ ${fmt(secs)} · 💣 ${b.mines}${usedFlag ? '' : ' · 🏳️'}`;
+    share = `GameGame · ${T('Dò Mìn hằng ngày', 'Daily Mine Finder')} ${Hub.daily.label()}\n${blocks}\n⏱ ${fmt(secs)} · 💣 ${b.mines}${usedFlag ? '' : ' · 🏳️'}`;
   }
   Hub.gameOver({ won: true, score: secs, mode, lower: true, format: fmt, title: T('Dọn sạch bãi mìn!', 'Field cleared!'), share });
 }

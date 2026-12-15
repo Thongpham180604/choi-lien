@@ -1,0 +1,33 @@
+{
+  "name": "Phi Thuyền Né Thiên Thạch",
+  "name_en": "Meteor Dodge",
+  "desc": "Lái phi thuyền né mưa thiên thạch, nhặt sao và vật phẩm hỗ trợ. Càng bay xa, thiên thạch rơi càng nhanh!",
+  "desc_en": "Steer your ship through a meteor shower, grab stars and power-ups. The longer you fly, the faster they fall!",
+  "cat": "action",
+  "tags": ["phi thuyen", "thien thach", "ne", "space", "vu tru"],
+  "duration": "1–3",
+  "touch": true, "keyboard": true, "gamepad": true, "players": [1],
+  "featured": true, "order": 8, "added": "2026-12-15",
+  "cardMode": "_best",
+  "help": "Di chuyển phi thuyền sang trái/phải để né thiên thạch. Điểm tăng theo quãng đường bay. Nhặt ⭐ được thêm 25 điểm, 🛡 khiên chắn được một lần va chạm, ⏳ làm chậm thời gian trong 5 giây. Va vào thiên thạch khi không có khiên là thua.",
+  "help_en": "Move the ship left/right to dodge meteors. Your score grows with distance. ⭐ gives 25 points, 🛡 shield absorbs one hit, ⏳ slows time for 5 seconds. Hitting a meteor without a shield ends the run.",
+  "controls": {
+    "keyboard": "← → hoặc A D để di chuyển (giữ phím)",
+    "keyboard_en": "← → or A D to move (hold)",
+    "touch": "Chạm và kéo ngang ở bất kỳ đâu trên màn hình – phi thuyền đi theo ngón tay",
+    "touch_en": "Touch and drag anywhere – the ship follows your finger"
+  },
+  "modes": [
+    { "id": "easy", "name": "Dễ", "name_en": "Easy" },
+    { "id": "normal", "name": "Vừa", "name_en": "Normal" },
+    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+  ],
+  "achievements": [
+    { "id": "s500", "icon": "🚀", "name": "Cất cánh", "name_en": "Lift-off", "desc": "Đạt 500 điểm", "desc_en": "Score 500" },
+    { "id": "s2000", "icon": "🌌", "name": "Ngoài không gian", "name_en": "Deep space", "desc": "Đạt 2.000 điểm", "desc_en": "Score 2,000" },
+    { "id": "stars10", "icon": "⭐", "name": "Nhặt sao", "name_en": "Stargazer", "desc": "Nhặt 10 ngôi sao trong một lượt", "desc_en": "Collect 10 stars in one run" },
+    { "id": "t60", "icon": "⏱️", "name": "Một phút", "name_en": "One minute", "desc": "Sống sót 60 giây", "desc_en": "Survive 60 seconds" },
+    { "id": "shield", "icon": "🛡️", "name": "Thoát hiểm", "name_en": "Close call", "desc": "Khiên đỡ được một thiên thạch", "desc_en": "Let a shield absorb a hit" },
+    { "id": "hard1k", "icon": "🔥", "name": "Phi công gan dạ", "name_en": "Ace pilot", "desc": "Đạt 1.000 điểm ở mức Khó", "desc_en": "Score 1,000 on Hard" }
+  ]
+}

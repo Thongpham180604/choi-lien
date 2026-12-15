@@ -1,8 +1,8 @@
 {
-  "name": "choi-lien",
+  "name": "gamegame",
   "version": "1.0.0",
   "private": true,
-  "description": "Chơi Liền – web tổng hợp game nhỏ, tĩnh hoàn toàn, chạy trên Netlify",
+  "description": "GameGame – web tổng hợp game nhỏ, tĩnh hoàn toàn, chạy trên Netlify",
   "type": "module",
   "license": "UNLICENSED",
   "engines": { "node": ">=18" },

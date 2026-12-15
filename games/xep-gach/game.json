@@ -1,0 +1,35 @@
+{
+  "name": "Xếp Gạch Rơi",
+  "name_en": "Falling Bricks",
+  "desc": "Các khối 4 ô rơi xuống. Xoay và xếp cho kín hàng để xóa, càng xóa nhiều hàng một lúc càng được nhiều điểm.",
+  "desc_en": "Four-square blocks fall from the top. Rotate and fit them to complete rows; clear several rows at once for bigger points.",
+  "cat": "action",
+  "cats": ["puzzle"],
+  "tags": ["xep gach", "gach", "khoi", "blocks"],
+  "duration": "3–10",
+  "touch": true, "keyboard": true, "gamepad": true, "players": [1],
+  "featured": true, "order": 4, "added": "2026-12-15",
+  "cardMode": "_best",
+  "help": "Khối rơi dần xuống. Di chuyển sang trái/phải, xoay khối và thả xuống sao cho lấp kín một hàng ngang: hàng đó biến mất. Xóa 1/2/3/4 hàng cùng lúc được 100/300/500/800 điểm × cấp. Cứ 10 hàng lên một cấp và khối rơi nhanh hơn. Ô bên phải cho xem trước 3 khối tiếp theo. Bạn có thể cất một khối vào ô Giữ để dùng sau. Khối chồng lên tới đỉnh là thua.\n\nDễ bắt đầu ở cấp 1, Vừa ở cấp 4, Khó ở cấp 8.",
+  "help_en": "Blocks fall slowly. Move left/right, rotate and drop them to fill a whole row, which then disappears. Clearing 1/2/3/4 rows at once scores 100/300/500/800 × level. Every 10 rows the level goes up and blocks fall faster. The panel shows the next 3 blocks, and you can store one block in Hold. If the stack reaches the top, the game ends.\n\nEasy starts at level 1, Normal at 4, Hard at 8.",
+  "controls": {
+    "keyboard": "← → di chuyển · ↓ rơi nhanh · ↑ xoay phải · Z xoay trái · Space thả thẳng · C, X hoặc Shift giữ khối",
+    "keyboard_en": "← → move · ↓ soft drop · ↑ rotate right · Z rotate left · Space hard drop · C, X or Shift hold",
+    "touch": "Nút ◀ ▶ di chuyển, ▼ rơi nhanh, ▲ xoay, nút THẢ thả thẳng, nút GIỮ cất khối. Chạm vào bàn để xoay.",
+    "touch_en": "◀ ▶ move, ▼ soft drop, ▲ rotate, DROP for hard drop, HOLD to store. Tap the board to rotate."
+  },
+  "modes": [
+    { "id": "easy", "name": "Dễ", "name_en": "Easy" },
+    { "id": "normal", "name": "Vừa", "name_en": "Normal" },
+    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+  ],
+  "achievements": [
+    { "id": "first", "icon": "🧱", "name": "Hàng đầu tiên", "name_en": "First row", "desc": "Xóa hàng đầu tiên", "desc_en": "Clear your first row" },
+    { "id": "four", "icon": "💥", "name": "Bốn hàng một lúc", "name_en": "Four at once", "desc": "Xóa 4 hàng cùng lúc", "desc_en": "Clear 4 rows at once" },
+    { "id": "l40", "icon": "📏", "name": "Bốn mươi hàng", "name_en": "Forty rows", "desc": "Xóa 40 hàng trong một ván", "desc_en": "Clear 40 rows in one game" },
+    { "id": "lv10", "icon": "🚀", "name": "Cấp 10", "name_en": "Level 10", "desc": "Đạt cấp 10", "desc_en": "Reach level 10" },
+    { "id": "s20k", "icon": "💯", "name": "Hai mươi nghìn", "name_en": "Twenty thousand", "desc": "Đạt 20.000 điểm", "desc_en": "Score 20,000 points" },
+    { "id": "hold", "icon": "✋", "name": "Biết để dành", "name_en": "Saver", "desc": "Dùng ô Giữ 10 lần trong một ván", "desc_en": "Use Hold 10 times in one game" },
+    { "id": "clean", "icon": "✨", "name": "Sạch bàn", "name_en": "All clear", "desc": "Xóa sạch toàn bộ bàn", "desc_en": "Clear the whole board" }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "Đố Vui Kiến Thức",
+  "name_en": "Trivia Time",
+  "desc": "10 câu hỏi mỗi lượt về lịch sử, địa lý, kinh tế, khoa học và tiếng Anh, kèm giải thích sau mỗi câu.",
+  "desc_en": "10 questions per round on history, geography, economics, science and English, with an explanation after each answer.",
+  "cat": "quiz",
+  "tags": ["do vui", "cau hoi", "trivia", "kien thuc", "lich su", "dia ly", "kinh te", "khoa hoc", "tieng anh"],
+  "duration": "2–5",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": true, "order": 9, "added": "2026-12-15",
+  "cardMode": "_best",
+  "help": "Chọn chủ đề và độ khó, rồi trả lời 10 câu hỏi. Mỗi câu đúng được 100 điểm, cộng thưởng nếu trả lời nhanh và nếu đúng liên tiếp. Sau mỗi câu có giải thích để bạn học thêm.\n\nDễ: không giới hạn thời gian. Vừa: 20 giây mỗi câu. Khó: 10 giây mỗi câu.",
+  "help_en": "Pick a topic and difficulty, then answer 10 questions. Each correct answer scores 100 points, plus bonuses for speed and streaks. An explanation follows every question.\n\nEasy: no time limit. Normal: 20 seconds per question. Hard: 10 seconds.",
+  "controls": {
+    "keyboard": "Phím 1–4 hoặc A–D để chọn đáp án · Enter sang câu tiếp",
+    "keyboard_en": "Keys 1–4 or A–D to answer · Enter for next",
+    "touch": "Chạm vào đáp án",
+    "touch_en": "Tap an answer"
+  },
+  "modes": [
+    { "id": "easy", "name": "Dễ", "name_en": "Easy" },
+    { "id": "normal", "name": "Vừa", "name_en": "Normal" },
+    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+  ],
+  "achievements": [
+    { "id": "first", "icon": "💡", "name": "Ham học hỏi", "name_en": "Curious", "desc": "Hoàn thành lượt đố đầu tiên", "desc_en": "Finish your first round" },
+    { "id": "perfect", "icon": "🏆", "name": "Mười trên mười", "name_en": "Perfect ten", "desc": "Trả lời đúng cả 10 câu", "desc_en": "Answer all 10 correctly" },
+    { "id": "streak5", "icon": "🔥", "name": "Chuỗi năm", "name_en": "Five streak", "desc": "Đúng 5 câu liên tiếp", "desc_en": "5 correct in a row" },
+    { "id": "allTopics", "icon": "🌐", "name": "Bách khoa", "name_en": "Polymath", "desc": "Chơi đủ 5 chủ đề", "desc_en": "Play all 5 topics" },
+    { "id": "hard8", "icon": "⚡", "name": "Phản xạ nhanh", "name_en": "Quick thinker", "desc": "Đúng ít nhất 8 câu ở mức Khó", "desc_en": "Get 8+ right on Hard" },
+    { "id": "s1500", "icon": "💯", "name": "Điểm cao", "name_en": "High score", "desc": "Đạt 1.500 điểm trong một lượt", "desc_en": "Score 1,500 in one round" }
+  ]
+}

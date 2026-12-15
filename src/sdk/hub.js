@@ -1,4 +1,4 @@
-/* Chơi Liền – SDK cho từng game (chạy bên trong iframe của game).
+/* GameGame – SDK cho từng game (chạy bên trong iframe của game).
    Dùng: <script src="../../js/core.js"></script><script src="../../sdk/hub.js"></script>
    API chính: Hub.on, Hub.started, Hub.loop, Hub.fitCanvas, Hub.sound, Hub.music, Hub.vibrate,
    Hub.saveScore, Hub.best, Hub.unlock, Hub.save, Hub.load, Hub.clearSave, Hub.settings, Hub.daily,
@@ -244,8 +244,8 @@
     if (d) { e.preventDefault(); fireDir(d); return; }
     if (e.code === 'Space' || e.code === 'Enter') { if (overlay) return; e.preventDefault(); fireAct('a'); }
     else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') fireAct('b');
-    else if (e.code === 'KeyP' || e.code === 'Escape') { if (paused) resume(); else pause(); }
-    else if (e.code === 'KeyR' && !overlay) restart();
+    else if (e.code === 'Escape' || (e.code === 'KeyP' && !Hub.textInput)) { if (paused) resume(); else pause(); }
+    else if (e.code === 'KeyR' && !overlay && !Hub.textInput) restart();
   });
   function swipe(target, minDist) {
     var sx = 0, sy = 0, active = false, min = minDist || 24;
@@ -271,7 +271,13 @@
       ['up', 'left', 'right', 'down'].forEach(function (d) {
         var b = el('button', 'hub-dbtn hub-d-' + d, { up: '▲', down: '▼', left: '◀', right: '▶' }[d]);
         b.setAttribute('aria-label', d);
-        b.addEventListener('pointerdown', function (e) { e.preventDefault(); fireDir(d); vibrate(8); });
+        var rt = 0;
+        function stop() { clearTimeout(rt); clearInterval(rt); rt = 0; }
+        b.addEventListener('pointerdown', function (e) {
+          e.preventDefault(); fireDir(d); vibrate(8);
+          if (opts.repeat && opts.repeat.indexOf(d) >= 0) { stop(); rt = setTimeout(function () { rt = setInterval(function () { fireDir(d); }, 55); }, 170); }
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { b.addEventListener(ev, stop); });
         dp.appendChild(b);
       });
       p.appendChild(dp);
@@ -358,7 +364,7 @@
   function confetti() {
     if (Core.reducedMotion()) return;
     var c = el('div', 'hub-confetti');
-    var colors = ['#ff6b4a', '#ffc93c', '#2ec4b6', '#5b8def', '#c77dff'];
+    var colors = ['#b3a5f0', '#fde3a0', '#a6e0c6', '#8cc4ef', '#f6a6c5', '#fbbf8c'];
     for (var i = 0; i < 40; i++) {
       var s = el('i');
       s.style.left = (Math.random() * 100) + '%';
@@ -513,7 +519,7 @@
     get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
     set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
     daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
-    error: reportError, _looping: false
+    error: reportError, _looping: false, textInput: false
   };
   post('ready');
 })(window);

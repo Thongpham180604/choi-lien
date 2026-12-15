@@ -1,0 +1,170 @@
+// Cờ Caro – giao diện Canvas. Máy suy nghĩ trong Web Worker (ai.js).
+import { N, emptyBoard, winLine, isFull, bestMove } from './logic.js';
+
+const Hub = window.Hub;
+const T = (vi, en) => Hub.t(vi, en);
+const CS = 32, SIZE = N * CS;
+const cv = document.getElementById('cv');
+const turnEl = document.getElementById('turn');
+const undoBtn = document.getElementById('undo');
+const view = Hub.fitCanvas(cv, SIZE, SIZE);
+
+let mode = Hub.get('mode', 'easy');
+let board, turn, moves, over, win, thinking, preview = -1, hover = -1, usedUndo, reqId = 0;
+
+// Web Worker cho AI; nếu trình duyệt không hỗ trợ module worker thì tính ở luồng chính.
+let worker = null;
+try {
+  worker = new Worker(new URL('./ai.js', import.meta.url), { type: 'module' });
+  worker.onmessage = (e) => { if (e.data.id === reqId) aiPlay(e.data.move); };
+  worker.onerror = () => { worker = null; };
+} catch (e) { worker = null; }
+
+function reset() {
+  board = emptyBoard(); turn = 1; moves = []; over = false; win = null; thinking = false; preview = -1; usedUndo = false;
+  reqId++;
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  Hub.started();
+  status(); persist();
+}
+function vsAI() { return mode !== 'duo'; }
+function status() {
+  if (over) turnEl.textContent = win ? (turn === 1 ? '❌ ' : '⭕ ') + T('thắng!', 'wins!') : T('Hòa', 'Draw');
+  else if (thinking) turnEl.textContent = '🤔 ' + T('Máy đang nghĩ…', 'CPU thinking…');
+  else if (vsAI()) turnEl.textContent = '❌ ' + T('Lượt của bạn', 'Your turn');
+  else turnEl.textContent = (turn === 1 ? '❌ X' : '⭕ O') + ' – ' + T('đến lượt', 'to move');
+  undoBtn.disabled = !moves.length || thinking || over;
+}
+
+function place(i) {
+  board[i] = turn; moves.push(i); preview = -1;
+  Hub.sound.play(turn === 1 ? 'click' : 'open');
+  const line = winLine(board, i);
+  if (line) { win = line; over = true; finish(); return; }
+  if (isFull(board)) { over = true; finish(); return; }
+  turn = 3 - turn;
+  status(); persist();
+  if (vsAI() && turn === 2) think();
+}
+function think() {
+  thinking = true; status();
+  const id = ++reqId;
+  if (worker) worker.postMessage({ board, me: 2, level: mode, id });
+  else setTimeout(() => { if (id === reqId) aiPlay(bestMove(board, 2, mode)); }, 30);
+}
+function aiPlay(i) {
+  if (!thinking || over) return;
+  // chờ tối thiểu một chút cho tự nhiên
+  setTimeout(() => { thinking = false; if (!over && board[i] === 0) place(i); }, 250);
+}
+function finish() {
+  status(); Hub.clearSave();
+  const myMoves = Math.ceil(moves.length / 2);
+  if (!vsAI()) {
+    Hub.unlock('duo');
+    Hub.gameOver({ won: true, record: false, title: win ? (turn === 1 ? 'X ' : 'O ') + T('thắng!', 'wins!') : T('Hòa!', 'Draw!'), lines: [T('Số nước', 'Moves') + ': ' + moves.length], delay: 1000 });
+    return;
+  }
+  if (win && turn === 1) {
+    Hub.unlock(mode);
+    if (myMoves <= 12) Hub.unlock('quick');
+    if (mode === 'hard' && !usedUndo) Hub.unlock('noundo');
+    const w = (Hub.get('wins', 0) || 0) + 1; Hub.set('wins', w); if (w >= 10) Hub.unlock('wins10');
+    Hub.gameOver({ won: true, score: myMoves, mode, lower: true, format: (v) => v + ' ' + T('nước', 'moves'), title: T('Bạn thắng!', 'You win!'), delay: 1000 });
+  } else {
+    Hub.gameOver({ won: false, record: false, title: win ? T('Máy thắng rồi!', 'The CPU wins!') : T('Hòa!', 'Draw!'), lines: [T('Thử lại hoặc chọn mức dễ hơn nhé.', 'Try again or pick an easier level.')], delay: 1000 });
+  }
+}
+function undo() {
+  if (!moves.length || thinking || over) return;
+  const n = vsAI() ? Math.min(2, moves.length) : 1;
+  for (let k = 0; k < n; k++) board[moves.pop()] = 0;
+  if (!vsAI()) turn = 3 - turn; else turn = 1;
+  usedUndo = true; preview = -1;
+  Hub.sound.play('move'); status(); persist();
+}
+
+function cellAt(e) {
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * N), y = Math.floor((e.clientY - r.top) / r.height * N);
+  return x >= 0 && y >= 0 && x < N && y < N ? y * N + x : -1;
+}
+cv.addEventListener('pointerdown', (e) => {
+  if (over || thinking || Hub.paused) return;
+  if (vsAI() && turn !== 1) return;
+  const i = cellAt(e);
+  if (i < 0 || board[i]) return;
+  if (e.pointerType === 'mouse' || preview === i) place(i);
+  else { preview = i; Hub.sound.play('click'); }
+});
+cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') hover = cellAt(e); });
+cv.addEventListener('pointerleave', () => { hover = -1; });
+
+function drawMark(ctx, i, p, alpha = 1) {
+  const x = (i % N) * CS + CS / 2, y = Math.floor(i / N) * CS + CS / 2, r = CS * 0.3;
+  ctx.globalAlpha = alpha; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+  if (p === 1) {
+    ctx.strokeStyle = Hub.settings.colorblind ? '#d55e00' : '#e0679a';
+    ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
+  } else {
+    ctx.strokeStyle = Hub.settings.colorblind ? '#0072b2' : '#6c58bf';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function render() {
+  const ctx = view.ctx;
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  ctx.fillStyle = dark ? '#252040' : '#fffefb'; ctx.fillRect(0, 0, SIZE, SIZE);
+  ctx.strokeStyle = dark ? '#3d3562' : '#e3e9f7'; ctx.lineWidth = 1;
+  for (let k = 1; k < N; k++) {
+    ctx.beginPath(); ctx.moveTo(k * CS, 0); ctx.lineTo(k * CS, SIZE); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, k * CS); ctx.lineTo(SIZE, k * CS); ctx.stroke();
+  }
+  if (moves.length) {
+    const last = moves[moves.length - 1];
+    ctx.fillStyle = dark ? 'rgba(244,212,138,.18)' : 'rgba(253,227,160,.6)';
+    ctx.fillRect((last % N) * CS + 1, Math.floor(last / N) * CS + 1, CS - 2, CS - 2);
+  }
+  if (win) {
+    ctx.fillStyle = 'rgba(143,216,182,.45)';
+    for (const i of win) ctx.fillRect((i % N) * CS + 1, Math.floor(i / N) * CS + 1, CS - 2, CS - 2);
+  }
+  for (let i = 0; i < N * N; i++) if (board[i]) drawMark(ctx, i, board[i]);
+  const ghost = preview >= 0 ? preview : hover;
+  if (!over && !thinking && ghost >= 0 && !board[ghost] && (!vsAI() || turn === 1)) {
+    drawMark(ctx, ghost, turn, 0.35);
+    if (preview >= 0) { ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2; ctx.strokeRect((preview % N) * CS + 2, Math.floor(preview / N) * CS + 2, CS - 4, CS - 4); }
+  }
+}
+
+function persist() {
+  if (over) return;
+  Hub.save({ mode, moves, usedUndo });
+}
+
+undoBtn.onclick = undo;
+window.addEventListener('keydown', (e) => { if (e.code === 'KeyU') undo(); });
+document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; Hub.set('mode', mode); reset(); }; });
+Hub.on('restart', reset);
+function labels() {
+  const m = { easy: T('Máy dễ', 'CPU easy'), medium: T('Máy vừa', 'CPU medium'), hard: T('Máy khó', 'CPU hard'), duo: '👥 ' + T('2 người', '2 players') };
+  document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; });
+  document.querySelector('[data-t="undo"]').textContent = T('Đi lại', 'Undo');
+  if (board) status();
+}
+Hub.on('settings', labels);
+labels();
+
+const saved = Hub.load();
+if (saved && Array.isArray(saved.moves) && saved.moves.length) {
+  mode = saved.mode || mode;
+  reset();
+  saved.moves.forEach((i, k) => { board[i] = k % 2 ? 2 : 1; });
+  moves = saved.moves.slice(); usedUndo = !!saved.usedUndo;
+  turn = moves.length % 2 ? 2 : 1;
+  status();
+  if (vsAI() && turn === 2) think();
+} else reset();
+
+(function frame() { render(); requestAnimationFrame(frame); })();

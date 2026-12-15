@@ -1,0 +1,23 @@
+.app { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+.topbar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.seg { display: flex; background: var(--surface-2); border-radius: 99px; padding: 3px; }
+.seg button { border: 0; background: none; min-height: 40px; padding: 0 14px; border-radius: 99px; font-weight: 700; font-size: .85rem; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.board { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(6, 1fr); gap: 6px; aspect-ratio: 5 / 6; max-width: 100%; max-height: 420px; }
+.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.row.shake { animation: shake .4s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+.tile { border: 2px solid var(--surface-2); border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: clamp(1.1rem, 5vh, 2rem); text-transform: uppercase; background: var(--surface); aspect-ratio: 1; }
+.tile.f { border-color: var(--muted); animation: pop .1s; }
+@keyframes pop { 50% { transform: scale(1.08); } }
+.tile.g, .key.g { background: #3a9d5d; border-color: #3a9d5d; color: #fff; }
+.tile.y, .key.y { background: #d4a72c; border-color: #d4a72c; color: #fff; }
+.tile.b, .key.b { background: #7a7488; border-color: #7a7488; color: #fff; }
+[data-cb="1"] .tile.g, [data-cb="1"] .key.g { background: #e66a1f; border-color: #e66a1f; }
+[data-cb="1"] .tile.y, [data-cb="1"] .key.y { background: #3a8fd6; border-color: #3a8fd6; }
+.tile.flip { animation: flip .45s ease backwards; }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+.kb { width: min(520px, 100%); display: grid; gap: 6px; flex-shrink: 0; }
+.kr { display: flex; gap: 5px; justify-content: center; }
+.key { flex: 1; min-width: 0; max-width: 46px; height: 52px; border: 0; border-radius: 8px; background: var(--surface-2); font-weight: 800; text-transform: uppercase; padding: 0; font-size: .95rem; }
+.key.wide { max-width: 72px; flex: 1.6; font-size: .75rem; }

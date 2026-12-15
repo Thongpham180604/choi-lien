@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ghép Số</title>
 <link rel="stylesheet" href="../../sdk/hub.css">
 <link rel="stylesheet" href="style.css">
@@ -10,7 +10,7 @@
 <script src="../../sdk/hub.js"></script>
 </head>
 <body>
-<div class="app">
+<main class="app">
   <div class="top">
     <div class="modes" role="group" aria-label="Độ khó">
       <button data-mode="easy">Dễ 5×5</button><button data-mode="normal">Thường</button><button data-mode="hard">Khó</button>
@@ -24,8 +24,8 @@
       <button id="newg" aria-label="Ván mới">＋ <span data-t="new">Ván mới</span></button>
     </div>
   </div>
-  <div class="board-wrap"><div class="board" id="board" aria-label="Bàn chơi" role="grid"></div></div>
-</div>
+  <div class="board-wrap"><div class="board" id="board" aria-label="Bàn chơi" role="group"></div></div>
+</main>
 <script type="module" src="main.js"></script>
 </body>
 </html>

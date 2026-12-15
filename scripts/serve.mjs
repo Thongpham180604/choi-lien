@@ -1,5 +1,6 @@
 // Máy chủ tĩnh đơn giản để thử dist/ trên máy: node scripts/serve.mjs [cổng]
 import http from 'node:http';
+import zlib from 'node:zlib';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +15,11 @@ http.createServer(async (req, res) => {
   const file = path.join(DIST, path.normalize(p));
   if (!file.startsWith(DIST)) { res.writeHead(403); return res.end(); }
   try {
-    const data = await fs.readFile(file);
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP });
+    let data = await fs.readFile(file);
+    const headers = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'Content-Security-Policy': CSP };
+    // nén gzip như Netlify để đo hiệu năng sát thực tế
+    if (/\.(html|js|css|json|svg|txt|webmanifest)$/.test(file) && /gzip/.test(req.headers['accept-encoding'] || '')) { data = zlib.gzipSync(data); headers['Content-Encoding'] = 'gzip'; }
+    res.writeHead(200, headers);
     res.end(data);
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });

@@ -1,4 +1,4 @@
-/* Chơi Liền – lõi dùng chung giữa cổng game và các game (classic script, gán window.HubCore).
+/* GameGame – lõi dùng chung giữa cổng game và các game (classic script, gán window.HubCore).
    Mọi thao tác lưu trữ đều nằm trong try/catch: nếu trình duyệt chặn lưu trữ, mọi thứ vẫn chạy, chỉ không lưu. */
 (function (root) {
   'use strict';

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đoán Chữ Hằng Ngày</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <div class="topbar">
+    <div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">🇻🇳 Việt</button><button data-lang="en">🇬🇧 English</button></div>
+    <div class="seg" role="group" aria-label="Chế độ"><button data-kind="daily">📅 Hôm nay</button><button data-kind="practice">🔁 Luyện tập</button></div>
+  </div>
+  <div class="board" id="board" aria-live="polite"></div>
+  <div class="kb" id="kb"></div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

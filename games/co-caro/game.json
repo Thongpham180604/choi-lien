@@ -1,0 +1,35 @@
+{
+  "name": "Cờ Caro",
+  "name_en": "Five in a Row",
+  "desc": "Hai bên lần lượt đặt quân X và O trên bàn 15×15. Ai có 5 quân liên tiếp theo hàng ngang, dọc hoặc chéo trước sẽ thắng.",
+  "desc_en": "Take turns placing X and O on a 15×15 board. The first to get 5 in a row – horizontally, vertically or diagonally – wins.",
+  "cat": "board",
+  "cats": ["duo"],
+  "tags": ["caro", "co caro", "gomoku", "x o", "5 quan"],
+  "duration": "3–10",
+  "touch": true, "keyboard": false, "players": [1, 2],
+  "featured": false, "order": 6, "added": "2026-12-15",
+  "scoreFormat": "moves", "cardMode": "medium",
+  "help": "Bạn cầm quân X và đi trước. Lần lượt đặt quân vào ô trống; ai xếp được 5 quân (hoặc hơn) liền nhau theo hàng ngang, dọc hoặc chéo trước là thắng. Hãy vừa tấn công vừa chặn đường của đối thủ, đặc biệt là hàng 3 và hàng 4 không bị chặn hai đầu.\n\nTrên điện thoại: chạm một lần để chọn ô (hiện quân mờ), chạm lần nữa vào đúng ô đó để đặt. Kỷ lục tính bằng số nước bạn cần để thắng máy – càng ít càng giỏi.",
+  "help_en": "You play X and move first. Take turns placing a mark on an empty square; the first to line up 5 (or more) in a row horizontally, vertically or diagonally wins. Attack and block at the same time, especially open rows of 3 and 4.\n\nOn phones: tap once to preview, tap the same square again to place. Your record is the number of your moves needed to beat the computer – fewer is better.",
+  "controls": {
+    "keyboard": "Bấm chuột vào ô để đặt quân · U để đi lại",
+    "keyboard_en": "Click a square to place · U to undo",
+    "touch": "Chạm để chọn ô, chạm lần nữa để đặt",
+    "touch_en": "Tap to preview, tap again to place"
+  },
+  "modes": [
+    { "id": "easy", "name": "Máy dễ", "name_en": "CPU easy" },
+    { "id": "medium", "name": "Máy vừa", "name_en": "CPU medium" },
+    { "id": "hard", "name": "Máy khó", "name_en": "CPU hard" }
+  ],
+  "achievements": [
+    { "id": "easy", "icon": "🙂", "name": "Thắng máy dễ", "name_en": "Beat easy", "desc": "Thắng máy ở mức Dễ", "desc_en": "Beat the easy CPU" },
+    { "id": "medium", "icon": "😎", "name": "Thắng máy vừa", "name_en": "Beat medium", "desc": "Thắng máy ở mức Vừa", "desc_en": "Beat the medium CPU" },
+    { "id": "hard", "icon": "🧠", "name": "Thắng máy khó", "name_en": "Beat hard", "desc": "Thắng máy ở mức Khó", "desc_en": "Beat the hard CPU" },
+    { "id": "quick", "icon": "⚡", "name": "Tốc chiến", "name_en": "Blitz", "desc": "Thắng máy trong 12 nước trở xuống", "desc_en": "Beat the CPU in 12 moves or fewer" },
+    { "id": "noundo", "icon": "🎯", "name": "Không đi lại", "name_en": "No take-backs", "desc": "Thắng máy Khó mà không đi lại", "desc_en": "Beat hard CPU without undo" },
+    { "id": "duo", "icon": "👥", "name": "Bạn cờ", "name_en": "Friendly match", "desc": "Chơi hết một ván 2 người cùng máy", "desc_en": "Finish a two-player game" },
+    { "id": "wins10", "icon": "🏆", "name": "Mười trận thắng", "name_en": "Ten wins", "desc": "Thắng máy tổng cộng 10 ván", "desc_en": "Beat the CPU 10 times" }
+  ]
+}

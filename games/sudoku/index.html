@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sudoku</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <div class="seg" role="group" aria-label="Độ khó">
+    <button data-mode="easy">Dễ</button><button data-mode="medium">Vừa</button><button data-mode="hard">Khó</button><button data-mode="expert">Rất khó</button><button data-mode="daily">📅</button>
+  </div>
+  <div class="bar">
+    <span class="pill">⏱ <b id="time">0:00</b></span>
+    <span class="pill">❌ <b id="miss">0</b></span>
+    <button class="tool" id="check" aria-pressed="false">🔍 <span data-t="check">Kiểm tra lỗi</span></button>
+  </div>
+  <div class="grid" id="grid" role="group" aria-label="Lưới Sudoku"></div>
+  <div class="pad" id="pad"></div>
+  <div class="tools">
+    <button class="tool" id="pencil" aria-pressed="false">✏️ <span data-t="pencil">Bút chì</span></button>
+    <button class="tool" id="erase">⌫ <span data-t="erase">Xóa</span></button>
+    <button class="tool" id="undo">↶ <span data-t="undo">Hoàn tác</span></button>
+    <button class="tool" id="hint">💡 <span data-t="hint">Gợi ý</span></button>
+  </div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

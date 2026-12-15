@@ -54,6 +54,14 @@ async function main() {
     let size = 0;
     for (const f of files) size += (await fs.stat(path.join(dir, f))).size;
     if (size > GAME_BUDGET) fail(`games/${slug} nặng ${(size / 1024).toFixed(0)} KB, vượt giới hạn 1 MB`);
+    // thêm thẻ mô tả cho trang game nếu chưa có
+    const ih = path.join(DIST, 'games', slug, 'index.html');
+    let html = await fs.readFile(ih, 'utf8');
+    if (!/name="description"/.test(html)) {
+      const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      html = html.replace('</title>', `</title>\n<meta name="description" content="${esc(meta.desc)}">\n<link rel="icon" href="../../icons/favicon-48.png" type="image/png">`);
+      await fs.writeFile(ih, html);
+    }
     games.push({ slug, ...meta, files, size });
   }
   games.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));

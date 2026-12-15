@@ -1,4 +1,4 @@
-/* Chơi Liền – cổng game (trang chủ, trang game, trang phụ). Không thư viện ngoài. */
+/* GameGame – cổng game (trang chủ, trang game, trang phụ). Không thư viện ngoài. */
 (function () {
   'use strict';
   var Core = window.HubCore, I = window.I18N, t = I.t;
@@ -11,7 +11,7 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtTime(sec) { sec = Math.round(sec); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
-  function fmtScore(g, v) { if (v == null) return '–'; return g.scoreFormat === 'time' ? fmtTime(v) : Number(v).toLocaleString(I.lang() === 'en' ? 'en' : 'vi'); }
+  function fmtScore(g, v) { if (v == null) return '–'; if (g.scoreFormat === 'moves') return v + ' ' + (I.lang() === 'en' ? 'moves' : 'nước'); return g.scoreFormat === 'time' ? fmtTime(v) : Number(v).toLocaleString(I.lang() === 'en' ? 'en' : 'vi'); }
   function fmtDur(sec) { var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? h + ' ' + t('hours') + ' ' + m + ' ' + t('mins') : m + ' ' + t('mins'); }
   function fmtBytes(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; }
   function fmtDate(ms) { try { return new Date(ms).toLocaleDateString(I.lang() === 'en' ? 'en-GB' : 'vi-VN'); } catch (e) { return ''; } }
@@ -46,7 +46,7 @@
       (fresh ? '<span class="badge-new">' + t('new') + '</span>' : '') +
       (isFav(g.slug) ? '<span class="fav-dot" aria-hidden="true">❤️</span>' : '') +
       '<div class="card-body"><div class="card-title">' + esc(gName(g)) + '</div>' +
-      '<div class="card-meta"><span class="chip-s">' + (I.CATS[g.cat] ? I.CATS[g.cat].icon + ' ' : '') + esc(catName(g.cat)) + '</span>' +
+      '<div class="card-meta"><span class="chip-s cat-' + g.cat + '">' + (I.CATS[g.cat] ? I.CATS[g.cat].icon + ' ' : '') + esc(catName(g.cat)) + '</span>' +
       '<span class="chip-s">⏱ ' + esc(g.duration) + ' ' + t('minutes') + '</span>' +
       (g.touch ? '<span title="' + t('touch') + '" aria-label="' + t('touch') + '">📱</span>' : '') +
       (g.keyboard ? '<span title="' + t('keyboard') + '" aria-label="' + t('keyboard') + '">⌨️</span>' : '') + '</div>' +
@@ -121,7 +121,7 @@
     var html = '<div class="wrap">';
     if (!Core.storageOK) html += '<p class="notice">⚠️ ' + t('storageOff') + '</p>';
     if (!ui.q) {
-      html += '<div class="hero"><div><h1>' + t('heroTitle') + '</h1><p>' + t('heroSub') + '</p></div><div class="hero-actions">' +
+      html += '<div class="hero"><img class="hero-logo" src="icons/logo-240.webp" alt="" width="104" height="104"><div class="hero-text"><h1>' + t('heroTitle') + '</h1><p>' + t('heroSub') + '</p></div><div class="hero-actions">' +
         '<button class="btn primary" id="randomBtn">' + t('random') + '</button>' +
         (offline ? '<button class="btn" id="offlineBtn">⬇️ ' + t('offlineBtn') + (TOTAL_SIZE ? ' (' + fmtBytes(TOTAL_SIZE) + ')' : '') + '</button>' : '') +
         (installEvt ? '<button class="btn ghost" id="installBtn">📲 ' + t('install') + '</button>' : '') + '</div></div>';
@@ -162,7 +162,7 @@
       '<div class="game-page"><div class="ctrlbar" role="toolbar" aria-label="' + esc(gName(g)) + '">' +
       '<a class="cbtn" href="#/" aria-label="' + t('exit') + '">✕<span class="lbl">' + t('exit') + '</span></a>' +
       '<h1>' + esc(gName(g)) + '</h1>' +
-      '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '"><span data-pi>⏸</span><span class="lbl" data-pl>' + t('pause') + '</span></button>' +
+      '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '"><span data-pi>❚❚</span><span class="lbl" data-pl>' + t('pause') + '</span></button>' +
       '<button class="cbtn" data-c="restart" aria-label="' + t('restart') + '">↻<span class="lbl">' + t('restart') + '</span></button>' +
       '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '"><span data-mi>' + (muted ? '🔇' : '🔊') + '</span><span class="lbl">' + t('sound') + '</span></button>' +
       '<button class="cbtn" data-c="help" aria-label="' + t('help') + '">?<span class="lbl">' + t('help') + '</span></button>' +
@@ -264,7 +264,7 @@
     if (!currentSlug || d.slug !== currentSlug) return;
     if (d.type === 'pausestate') {
       var pi = $('[data-pi]'), pl = $('[data-pl]');
-      if (pi) pi.textContent = d.data ? '▶' : '⏸';
+      if (pi) pi.textContent = d.data ? '▶' : '❚❚';
       if (pl) pl.textContent = d.data ? t('resume') : t('pause');
     } else if (d.type === 'other') { location.hash = '#/'; }
     else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var g = BY[currentSlug]; if (g) renderInfo(g); }
@@ -344,7 +344,7 @@
     $('#sCB').onchange = function () { save({ colorblind: this.checked }); };
     $('#expBtn').onclick = function () {
       var blob = new Blob([JSON.stringify(Core.exportAll(), null, 1)], { type: 'application/json' });
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'choi-lien-sao-luu-' + Core.dayKey() + '.json';
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'gamegame-sao-luu-' + Core.dayKey() + '.json';
       document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
     };
     $('#impFile').onchange = function () {
@@ -368,13 +368,14 @@
   function page(title, html) { main.innerHTML = '<div class="page"><a href="#/">' + t('back') + '</a><h1>' + title + '</h1>' + html + '</div>'; }
   function renderAbout() {
     page(t('about'), I.lang() === 'en'
-      ? '<p><b>Chơi Liền</b> ("play right away") is a collection of small, home-made web games. No install, no sign-up, no ads, no tracking.</p><p>Every game, picture and sound was made from scratch: graphics are drawn with SVG/Canvas, sounds are synthesised with the Web Audio API.</p><p>After the first visit the site works offline. You can also install it to your home screen.</p><p>Currently ' + GAMES.length + ' games.</p>'
-      : '<p><b>Chơi Liền</b> là bộ sưu tập game nhỏ chạy ngay trên trình duyệt: không cài đặt, không đăng ký, không quảng cáo, không theo dõi.</p><p>Mọi game, hình ảnh và âm thanh đều tự làm: đồ họa vẽ bằng SVG/Canvas, âm thanh tạo bằng Web Audio API. Tên game là tên tiếng Việt tự đặt cho thể loại tương ứng.</p><p>Sau lần mở đầu tiên, web chơi được cả khi không có mạng. Bạn có thể cài lên màn hình chính như một ứng dụng.</p><p>Hiện có ' + GAMES.length + ' game. Game mới sẽ được thêm dần.</p>');
+      ? '<p><b>GameGame</b> is a collection of small, home-made web games. No install, no sign-up, no ads, no tracking.</p><p>Every game, picture and sound was made from scratch: graphics are drawn with SVG/Canvas, sounds are synthesised with the Web Audio API.</p><p>After the first visit the site works offline. You can also install it to your home screen.</p><p>Currently ' + GAMES.length + ' games.</p>'
+      : '<p><b>GameGame</b> là bộ sưu tập game nhỏ chạy ngay trên trình duyệt: không cài đặt, không đăng ký, không quảng cáo, không theo dõi.</p><p>Mọi game, hình ảnh và âm thanh đều tự làm: đồ họa vẽ bằng SVG/Canvas, âm thanh tạo bằng Web Audio API. Tên game là tên tiếng Việt tự đặt cho thể loại tương ứng.</p><p>Sau lần mở đầu tiên, web chơi được cả khi không có mạng. Bạn có thể cài lên màn hình chính như một ứng dụng.</p><p>Hiện có ' + GAMES.length + ' game. Game mới sẽ được thêm dần.</p>');
   }
   function renderLicenses() {
     page(t('licenses'), '<div class="panel"><h2>Be Vietnam Pro</h2><p>' + (I.lang() === 'en' ? 'Font' : 'Phông chữ') + ' · Copyright 2021 The Be Vietnam Pro Project Authors · SIL Open Font License 1.1. <a href="fonts/OFL.txt">OFL.txt</a></p></div>' +
+      '<div class="panel" style="margin-top:16px"><h2>an-array-of-english-words</h2><p>' + (I.lang() === 'en' ? 'English word list used by Daily Word' : 'Danh sách từ tiếng Anh dùng trong Đoán Chữ') + ' · Copyright (c) 2014 Zeke Sikelianos · MIT License. <a href="games/doan-chu/LICENSE-words.txt">LICENSE</a></p></div>' +
       '<div class="panel" style="margin-top:16px"><h2>' + (I.lang() === 'en' ? 'Everything else' : 'Phần còn lại') + '</h2><p>' +
-      (I.lang() === 'en' ? 'All code, game graphics and sounds were written for this site and use no third-party libraries.' : 'Toàn bộ mã nguồn, đồ họa và âm thanh game được viết riêng cho web này, không dùng thư viện bên thứ ba.') + '</p></div>');
+      (I.lang() === 'en' ? 'All other code, game graphics, sounds and quiz questions were written for this site and use no third-party libraries.' : 'Toàn bộ mã nguồn, đồ họa, âm thanh và câu hỏi đố vui còn lại được viết riêng cho web này, không dùng thư viện bên thứ ba.') + '</p></div>');
   }
   function renderPrivacy() {
     page(t('privacy'), I.lang() === 'en'

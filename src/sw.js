@@ -1,4 +1,4 @@
-/* Chơi Liền – service worker có đánh phiên bản (build tự điền VERSION và PRECACHE). */
+/* GameGame – service worker có đánh phiên bản (build tự điền VERSION và PRECACHE). */
 'use strict';
 var VERSION = '__VERSION__';
 var SHELL = 'cl-shell-' + VERSION;
