@@ -1,0 +1,26 @@
+{
+  "name": "Quán Cà Phê Nhỏ",
+  "name_en": "Little Café",
+  "desc": "Mở một quán cà phê nhỏ trong 30 ngày: nhập nguyên liệu, đặt giá, xem dự báo thời tiết, mở món mới, nâng cấp máy pha và thuê nhân viên. Xem quán bạn kiếm được bao nhiêu!",
+  "desc_en": "Run a little café for 30 days: stock up, set prices, check the weather, unlock new drinks, upgrade your machine and hire staff. How much can you earn?",
+  "cat": "relax",
+  "tags": ["quan ca phe", "kinh doanh", "quan ly", "cafe", "tycoon", "mo phong"],
+  "duration": "10–20",
+  "touch": true, "keyboard": false, "players": [1],
+  "featured": true, "order": 20, "added": "2026-12-15",
+  "scoreFormat": "money",
+  "help": "Mỗi buổi sáng: nhập nguyên liệu (nút 🛒 nhập nhanh đủ dùng cả ngày), chỉnh giá từng món và chọn món bán. Trời nóng khách thích đồ lạnh (trà đào, sinh tố), trời mưa ít khách hơn và thích đồ nóng. Đặt giá cao hơn giá gốc thì lãi nhiều hơn nhưng dễ bị chê đắt; uy tín càng cao khách càng chịu chi.\n\nKhách hết nguyên liệu hoặc phải chờ lâu (vượt công suất phục vụ) sẽ bỏ về và làm giảm uy tín. Nâng cấp máy pha, thuê nhân viên để phục vụ nhiều ly hơn; thêm bàn ghế, biển hiệu để có nhiều khách hơn. Bơ tươi chỉ dùng được trong ngày.\n\nTrong ngày, chạm vào đồng 🪙 để nhặt tiền boa. Sau 30 ngày, số tiền trong két là điểm của bạn.",
+  "help_en": "Every morning: buy stock, adjust each drink's price and choose what to sell. Hot days favour cold drinks (peach tea, smoothies); rainy days bring fewer customers who prefer hot drinks. Pricing above base earns more but risks 'too pricey' – higher reputation lets you charge more.\n\nCustomers leave when you're out of stock or over capacity, which hurts reputation. Upgrade the machine and hire staff to serve more; add seats and a sign to attract more people. Avocado only lasts one day.\n\nDuring the day, tap 🪙 to collect tips. After 30 days, the money in the till is your score.",
+  "controls": { "keyboard": "Dùng chuột", "keyboard_en": "Use the mouse", "touch": "Chạm", "touch_en": "Tap" },
+  "achievements": [
+    { "id": "profit", "icon": "📈", "name": "Ngày có lãi", "name_en": "In the black", "desc": "Có lãi trong một ngày", "desc_en": "Make a profit in a day" },
+    { "id": "newdrink", "icon": "🍑", "name": "Món mới", "name_en": "New on the menu", "desc": "Mở khóa một món mới", "desc_en": "Unlock a new drink" },
+    { "id": "million", "icon": "💵", "name": "Triệu phú nhỏ", "name_en": "First million", "desc": "Có 1.000.000đ trong két", "desc_en": "Have 1,000,000đ in the till" },
+    { "id": "five", "icon": "💰", "name": "Ông chủ", "name_en": "Big boss", "desc": "Có 5.000.000đ trong két", "desc_en": "Have 5,000,000đ in the till" },
+    { "id": "busy", "icon": "🔥", "name": "Đông khách", "name_en": "Packed house", "desc": "Bán 60 ly trong một ngày", "desc_en": "Sell 60 cups in one day" },
+    { "id": "famous", "icon": "🌟", "name": "Nổi tiếng", "name_en": "Famous", "desc": "Đạt uy tín tối đa", "desc_en": "Reach maximum reputation" },
+    { "id": "allup", "icon": "🏗️", "name": "Quán xịn", "name_en": "Fully upgraded", "desc": "Mua hết các nâng cấp", "desc_en": "Buy every upgrade" },
+    { "id": "tips", "icon": "🪙", "name": "Hũ tiền boa", "name_en": "Tip jar", "desc": "Nhặt 20 lần tiền boa", "desc_en": "Collect 20 tips" },
+    { "id": "month", "icon": "🗓️", "name": "Tròn tháng", "name_en": "One month", "desc": "Kinh doanh đủ 30 ngày", "desc_en": "Run the café for 30 days" }
+  ]
+}

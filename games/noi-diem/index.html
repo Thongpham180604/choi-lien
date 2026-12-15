@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nối Điểm</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <section id="menu" class="menu">
+    <div class="seg" id="packs" role="group" aria-label="Kích thước"></div>
+    <p class="progress" id="progress"></p>
+    <div class="levels" id="levels"></div>
+    <button class="tool daily" id="daily">📅 <span data-t="daily">Thử thách hằng ngày</span></button>
+  </section>
+  <section id="play" class="play" hidden>
+    <div class="bar">
+      <button class="tool" id="back" aria-label="Chọn màn">☰</button>
+      <span class="pill" id="title"></span>
+      <span class="pill">🔗 <b id="flows">0/0</b></span>
+      <span class="pill">💧 <b id="fill">0%</b></span>
+    </div>
+    <div class="area"><canvas id="cv" aria-label="Bảng nối điểm"></canvas></div>
+    <div class="bar">
+      <button class="tool" id="reset">↺ <span data-t="reset">Xóa hết</span></button>
+      <button class="tool" id="hint">💡 <span data-t="hint">Gợi ý</span></button>
+      <button class="tool primary" id="next" disabled>➜ <span data-t="next">Màn tiếp</span></button>
+    </div>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

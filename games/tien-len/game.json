@@ -1,0 +1,30 @@
+{
+  "name": "Tiến Lên",
+  "name_en": "Tien Len",
+  "desc": "Bài Tiến Lên Miền Nam đấu với 3 máy: đánh lẻ, đôi, sảnh, đôi thông, tứ quý chặt heo. Ai hết bài trước thắng.",
+  "desc_en": "Vietnamese 'Tien Len' card game against 3 computer players: singles, pairs, straights, bombs that chop 2s. First to empty their hand wins.",
+  "cat": "board",
+  "tags": ["tien len", "bai", "danh bai", "tien len mien nam", "card", "heo"],
+  "duration": "5–10",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": true, "order": 13, "added": "2026-12-15",
+  "scoreFormat": "points",
+  "help": "Mỗi người 13 lá. Thứ tự lá: 3 < 4 < … < K < A < 2 (heo). Cùng số thì so chất: ♠ bích < ♣ chuồn < ♦ rô < ♥ cơ.\n\nVán đầu, người có 3♠ đi trước và phải đánh kèm 3♠. Các ván sau, người về Nhất ván trước đi trước.\n\nCác bộ: lẻ, đôi, ba, sảnh (từ 3 lá liên tiếp, không có 2), đôi thông (từ 3 đôi liên tiếp), tứ quý. Phải đè bằng bộ cùng loại, cùng số lá và lớn hơn (so lá lớn nhất). Đã bỏ lượt thì phải chờ vòng mới.\n\nChặt: 3 đôi thông chặt được 1 heo; tứ quý chặt được heo, đôi heo, 3 đôi thông; 4 đôi thông chặt được heo, đôi heo, 3 đôi thông và tứ quý.\n\nĐiểm: Nhất +3, Nhì +1, Ba −1, Bét −3. Kỷ lục là tổng điểm cao nhất.",
+  "help_en": "Everyone gets 13 cards. Order: 3 < 4 < … < K < A < 2. Same rank: ♠ < ♣ < ♦ < ♥.\n\nIn the first game, whoever holds 3♠ leads and must include it. Afterwards, the previous winner leads.\n\nCombos: single, pair, triple, straight (3+ in a row, no 2s), consecutive pairs (3+ pairs in a row), four of a kind. Beat with the same type and size and a higher top card. Once you pass you wait for a new round.\n\nChops: 3 consecutive pairs beat a single 2; four of a kind beats a 2, a pair of 2s or 3 consecutive pairs; 4 consecutive pairs beat all of those and four of a kind.\n\nPoints: 1st +3, 2nd +1, 3rd −1, 4th −3. Your record is your highest total.",
+  "controls": {
+    "keyboard": "Bấm lá để chọn · Enter đánh · B bỏ lượt · H gợi ý",
+    "keyboard_en": "Click cards to select · Enter play · B pass · H hint",
+    "touch": "Chạm lá để chọn rồi bấm Đánh",
+    "touch_en": "Tap cards to select, then Play"
+  },
+  "achievements": [
+    { "id": "win", "icon": "🥇", "name": "Về Nhất", "name_en": "First place", "desc": "Về Nhất một ván", "desc_en": "Finish first in a game" },
+    { "id": "win5", "icon": "🏅", "name": "Tay bài cứng", "name_en": "Card shark", "desc": "Về Nhất 5 ván", "desc_en": "Finish first 5 times" },
+    { "id": "win20", "icon": "👑", "name": "Vua bài", "name_en": "Card king", "desc": "Về Nhất 20 ván", "desc_en": "Finish first 20 times" },
+    { "id": "chop", "icon": "🪓", "name": "Chặt heo", "name_en": "Chop!", "desc": "Chặt heo (hoặc chặt chồng) của máy", "desc_en": "Chop a 2 (or a chop)" },
+    { "id": "quad", "icon": "💣", "name": "Tứ quý", "name_en": "Bomb", "desc": "Đánh ra một tứ quý", "desc_en": "Play four of a kind" },
+    { "id": "dseq", "icon": "🔗", "name": "Đôi thông", "name_en": "Chain", "desc": "Đánh ra đôi thông", "desc_en": "Play consecutive pairs" },
+    { "id": "sweep", "icon": "🧹", "name": "Áp đảo", "name_en": "Sweep", "desc": "Về Nhất khi cả 3 máy còn từ 7 lá trở lên", "desc_en": "Win while every CPU still holds 7+ cards" },
+    { "id": "pts20", "icon": "💰", "name": "20 điểm", "name_en": "20 points", "desc": "Đạt tổng 20 điểm", "desc_en": "Reach a total of 20 points" }
+  ]
+}

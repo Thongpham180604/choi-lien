@@ -1,0 +1,29 @@
+{
+  "name": "Nhảy Vượt Ải",
+  "name_en": "Cloud Hopper",
+  "desc": "Cùng Bông – chú mây nhỏ đội lá – chạy nhảy qua 10 ải: gai nhọn, lò xo, ván trôi, nấm tím và ong vàng. Nhặt đủ xu, không ngã để lấy 3 sao.",
+  "desc_en": "Help Bông the little leaf-topped cloud run and jump through 10 stages of spikes, springs, moving platforms, grumpy mushrooms and bees. Grab every coin without falling for 3 stars.",
+  "cat": "action",
+  "tags": ["nhay", "di canh", "platformer", "phieu luu", "may", "bong"],
+  "duration": "2–6",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": true, "order": 16, "added": "2026-12-15",
+  "scoreFormat": "points",
+  "help": "Chạy sang trái/phải và nhảy để tới lá cờ tím cuối ải. Giữ nút nhảy lâu để nhảy cao hơn. Nhảy lên đầu nấm tím hoặc ong để hạ chúng; chạm từ bên cạnh sẽ bị ngã. Tránh gai và vực. Lò xo đỏ bật rất cao. Cờ xanh là điểm hồi sinh.\n\nMỗi ải có 3 sao: qua ải · nhặt đủ xu · không ngã lần nào. Qua ải sẽ mở ải kế tiếp.",
+  "help_en": "Run left/right and jump to reach the purple flag at the end. Hold jump for a higher jump. Land on mushrooms and bees to stomp them; touching them from the side knocks you out. Avoid spikes and pits. Red springs launch you high. Green flags are checkpoints.\n\nEach stage has 3 stars: clear it · collect every coin · never fall. Clearing a stage unlocks the next.",
+  "controls": {
+    "keyboard": "← → hoặc A D chạy · Space / ↑ / W nhảy (giữ để nhảy cao)",
+    "keyboard_en": "← → or A D to run · Space / ↑ / W to jump (hold for higher)",
+    "touch": "Nút ◀ ▶ để chạy, nút ⤒ để nhảy",
+    "touch_en": "◀ ▶ buttons to run, ⤒ to jump"
+  },
+  "achievements": [
+    { "id": "first", "icon": "☁️", "name": "Bước đầu", "name_en": "First hop", "desc": "Qua ải đầu tiên", "desc_en": "Clear your first stage" },
+    { "id": "coins", "icon": "🪙", "name": "Nhặt sạch", "name_en": "Coin collector", "desc": "Nhặt đủ xu trong một ải", "desc_en": "Collect every coin in a stage" },
+    { "id": "nodeath", "icon": "💎", "name": "Không ngã", "name_en": "Untouchable", "desc": "Qua một ải mà không ngã lần nào", "desc_en": "Clear a stage without falling" },
+    { "id": "speed", "icon": "⚡", "name": "Chạy như gió", "name_en": "Speedrunner", "desc": "Qua một ải dưới 40 giây", "desc_en": "Clear a stage in under 40 seconds" },
+    { "id": "stomp20", "icon": "🍄", "name": "Dẫm nấm", "name_en": "Stomper", "desc": "Hạ tổng cộng 20 quái", "desc_en": "Stomp 20 enemies in total" },
+    { "id": "castle", "icon": "🏰", "name": "Tới lâu đài mây", "name_en": "Sky castle", "desc": "Qua ải 10", "desc_en": "Clear stage 10" },
+    { "id": "allstars", "icon": "🌟", "name": "Ba mươi sao", "name_en": "Thirty stars", "desc": "Đạt đủ 3 sao ở cả 10 ải", "desc_en": "Get 3 stars on all 10 stages" }
+  ]
+}

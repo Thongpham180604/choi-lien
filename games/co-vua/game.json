@@ -1,0 +1,36 @@
+{
+  "name": "Cờ Vua",
+  "name_en": "Chess",
+  "desc": "Cờ vua đủ luật: nhập thành, bắt tốt qua đường, phong cấp, chiếu hết và các luật hòa. Đấu máy 3 mức hoặc 2 người.",
+  "desc_en": "Full-rules chess: castling, en passant, promotion, checkmate and every draw rule. Play the computer at 3 levels or a friend.",
+  "cat": "board",
+  "cats": ["duo"],
+  "tags": ["co vua", "chess", "vua", "hau", "co"],
+  "duration": "10–30",
+  "touch": true, "keyboard": false, "players": [1, 2],
+  "featured": true, "order": 12, "added": "2026-12-15",
+  "scoreFormat": "moves", "cardMode": "medium",
+  "help": "Mục tiêu: chiếu hết Vua đối phương.\n\n• Vua đi 1 ô mọi hướng. Hậu đi thẳng và chéo bao xa cũng được. Xe đi thẳng, Tượng đi chéo, Mã nhảy chữ L (không bị cản).\n• Tốt đi thẳng 1 ô (nước đầu được 2 ô), ăn chéo. Tới hàng cuối được phong cấp thành Hậu, Xe, Tượng hoặc Mã.\n• Nhập thành: Vua đi 2 ô về phía Xe, Xe nhảy qua Vua – khi cả hai chưa di chuyển, đường trống và Vua không bị chiếu/đi qua ô bị khống chế.\n• Bắt tốt qua đường: tốt đối phương vừa đi 2 ô đứng cạnh tốt của bạn thì có thể ăn chéo ngay nước sau.\n• Hòa: hết nước đi mà không bị chiếu, 50 nước không ăn quân hay đi tốt, lặp lại thế cờ 3 lần, hoặc không đủ quân để chiếu hết.\n\nChạm (hoặc kéo) quân để đi. Kỷ lục tính bằng số nước bạn cần để thắng máy.",
+  "help_en": "Goal: checkmate the enemy king.\n\n• King: 1 square any direction. Queen: any distance straight or diagonal. Rook straight, Bishop diagonal, Knight jumps in an L.\n• Pawns move 1 forward (2 on their first move) and capture diagonally. On the last rank they promote to Queen, Rook, Bishop or Knight.\n• Castling: the king moves 2 squares toward a rook and the rook hops over – if neither has moved, the path is empty and the king is not in or passing through check.\n• En passant: a pawn that just moved 2 squares next to yours can be captured diagonally on the very next move.\n• Draws: stalemate, 50 moves without a capture or pawn move, threefold repetition, or insufficient material.\n\nTap (or drag) a piece to move. Your record is your number of moves to beat the computer.",
+  "controls": {
+    "keyboard": "Bấm hoặc kéo thả quân · U để đi lại",
+    "keyboard_en": "Click or drag pieces · U to undo",
+    "touch": "Chạm quân rồi chạm ô đích, hoặc kéo thả",
+    "touch_en": "Tap a piece then a target, or drag"
+  },
+  "modes": [
+    { "id": "easy", "name": "Máy dễ", "name_en": "CPU easy" },
+    { "id": "medium", "name": "Máy vừa", "name_en": "CPU medium" },
+    { "id": "hard", "name": "Máy khó", "name_en": "CPU hard" }
+  ],
+  "achievements": [
+    { "id": "easy", "icon": "♟", "name": "Nước đi đầu", "name_en": "First steps", "desc": "Thắng máy mức Dễ", "desc_en": "Beat the easy CPU" },
+    { "id": "medium", "icon": "♞", "name": "Kỳ thủ", "name_en": "Player", "desc": "Thắng máy mức Vừa", "desc_en": "Beat the medium CPU" },
+    { "id": "hard", "icon": "♛", "name": "Kiện tướng", "name_en": "Master", "desc": "Thắng máy mức Khó", "desc_en": "Beat the hard CPU" },
+    { "id": "black", "icon": "⚫", "name": "Cầm quân đen", "name_en": "Black wins", "desc": "Thắng máy khi cầm quân Đen", "desc_en": "Beat the CPU playing Black" },
+    { "id": "quick", "icon": "⚡", "name": "Chớp nhoáng", "name_en": "Blitz", "desc": "Thắng máy trong 25 nước trở xuống", "desc_en": "Beat the CPU in 25 moves or fewer" },
+    { "id": "noundo", "icon": "🎯", "name": "Không hối", "name_en": "No regrets", "desc": "Thắng máy Vừa trở lên không đi lại", "desc_en": "Beat medium+ without undo" },
+    { "id": "draw", "icon": "🤝", "name": "Bắt tay", "name_en": "Handshake", "desc": "Cầm hòa máy", "desc_en": "Draw against the CPU" },
+    { "id": "duo", "icon": "👥", "name": "Đấu bạn bè", "name_en": "Friendly match", "desc": "Chơi hết một ván 2 người", "desc_en": "Finish a 2-player game" }
+  ]
+}

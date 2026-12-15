@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nhảy Vượt Ải</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <section id="menu" class="menu">
+    <h2 class="mt" data-t="pick">Chọn ải</h2>
+    <div class="levels" id="levels"></div>
+    <p class="total" id="total"></p>
+  </section>
+  <section id="play" class="play" hidden>
+    <div class="area" id="area"><canvas id="cv" aria-label="Màn chơi"></canvas></div>
+    <div class="touch" id="touch">
+      <div class="lr"><button id="bl" aria-label="Sang trái">◀</button><button id="br" aria-label="Sang phải">▶</button></div>
+      <button id="bj" class="jump" aria-label="Nhảy">⤒</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

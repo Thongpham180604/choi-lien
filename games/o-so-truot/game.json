@@ -1,0 +1,33 @@
+{
+  "name": "Ô Số Trượt",
+  "name_en": "Sliding Tiles",
+  "desc": "Trượt các ô số về đúng thứ tự 1, 2, 3… với ô trống ở góc. Ba cỡ 3×3, 4×4 (trò 15 kinh điển), 5×5 và chế độ ghép tranh.",
+  "desc_en": "Slide the tiles back into order 1, 2, 3… with the gap in the corner. Three sizes – 3×3, the classic 4×4 fifteen puzzle and 5×5 – plus a picture mode.",
+  "cat": "puzzle",
+  "tags": ["o so truot", "15", "puzzle 15", "sliding", "xep so", "ghep tranh"],
+  "duration": "1–10",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": false, "order": 18, "added": "2026-12-15",
+  "scoreFormat": "time", "cardMode": "4",
+  "help": "Chạm một ô nằm cùng hàng hoặc cùng cột với ô trống để trượt (có thể trượt nhiều ô một lúc). Xếp các ô theo thứ tự từ trái sang phải, trên xuống dưới, ô trống ở góc dưới bên phải. Ô đã đúng chỗ chuyển màu xanh.\n\nBật 🖼️ Tranh để ghép thành bức tranh; giữ 👁️ Xem mẫu để nhìn bức tranh gốc. Mọi đề đều chắc chắn giải được.",
+  "help_en": "Tap a tile in the same row or column as the gap to slide it (several tiles can move at once). Put the tiles in order left to right, top to bottom, with the gap bottom-right. Tiles in the right place turn green.\n\nTurn on 🖼️ Picture to rebuild an image; hold 👁️ Peek to see the original. Every puzzle is guaranteed solvable.",
+  "controls": {
+    "keyboard": "Phím mũi tên trượt ô vào ô trống · chuột bấm ô",
+    "keyboard_en": "Arrow keys slide a tile into the gap · click tiles",
+    "touch": "Chạm ô hoặc vuốt",
+    "touch_en": "Tap tiles or swipe"
+  },
+  "modes": [
+    { "id": "3", "name": "3×3", "name_en": "3×3" },
+    { "id": "4", "name": "4×4", "name_en": "4×4" },
+    { "id": "5", "name": "5×5", "name_en": "5×5" }
+  ],
+  "achievements": [
+    { "id": "s3", "icon": "🟩", "name": "Khởi động", "name_en": "Warm-up", "desc": "Giải xong 3×3", "desc_en": "Solve 3×3" },
+    { "id": "s4", "icon": "🔢", "name": "Trò 15", "name_en": "Fifteen", "desc": "Giải xong 4×4", "desc_en": "Solve 4×4" },
+    { "id": "s5", "icon": "🧩", "name": "Cao thủ 24", "name_en": "Twenty-four", "desc": "Giải xong 5×5", "desc_en": "Solve 5×5" },
+    { "id": "fast3", "icon": "⚡", "name": "Chớp mắt", "name_en": "Blink", "desc": "Giải 3×3 trong 30 giây", "desc_en": "Solve 3×3 within 30 seconds" },
+    { "id": "fast4", "icon": "🚀", "name": "Tay nhanh", "name_en": "Quick hands", "desc": "Giải 4×4 trong 2 phút", "desc_en": "Solve 4×4 within 2 minutes" },
+    { "id": "picture", "icon": "🖼️", "name": "Họa sĩ", "name_en": "Artist", "desc": "Ghép xong một bức tranh", "desc_en": "Complete a picture" }
+  ]
+}

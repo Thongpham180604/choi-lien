@@ -346,6 +346,9 @@
   // ---------- Thông báo nhỏ ----------
   function toast(html, ms) {
     var tEl = el('div', 'hub-toast', html);
+    // xếp chồng các thông báo cùng lúc để không đè lên nhau
+    var n = layer.querySelectorAll('.hub-toast:not(.out)').length;
+    tEl.style.top = (12 + n * 50) + 'px';
     layer.appendChild(tEl);
     setTimeout(function () { tEl.classList.add('out'); }, ms || 2600);
     setTimeout(function () { tEl.remove(); }, (ms || 2600) + 400);

@@ -1,0 +1,38 @@
+.app { height: 100%; display: flex; flex-direction: column; padding: 8px; gap: 8px; max-width: 720px; margin: 0 auto; }
+.hud { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.hud span { background: var(--surface); padding: 7px 11px; border-radius: 12px; box-shadow: var(--shadow); font-weight: 800; font-size: .9rem; }
+.panel { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.panel[hidden], .dayview[hidden] { display: none; }
+.card { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 12px 14px; }
+.card h3 { margin: 0 0 8px; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.card h3 small { color: var(--muted); font-weight: 700; font-size: .8rem; }
+.line { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--surface-2); }
+.line:first-of-type { border-top: 0; }
+.line .nm { font-weight: 700; }
+.line .nm small { display: block; color: var(--muted); font-weight: 600; font-size: .78rem; }
+.qty { font-weight: 800; min-width: 44px; text-align: right; }
+.price { display: flex; align-items: center; gap: 4px; }
+.price b { min-width: 42px; text-align: center; }
+.sm { min-width: 40px; min-height: 40px; border-radius: 10px; border: 2px solid var(--surface-2); background: var(--surface-2); font-weight: 800; padding: 0 10px; white-space: nowrap; }
+.sm.buy { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.sm:disabled { opacity: .4; }
+.sw { width: 50px; height: 30px; border-radius: 99px; border: 0; background: var(--surface-2); position: relative; }
+.sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: left .15s; }
+.sw[aria-pressed="true"] { background: #3fb47a; }
+.sw[aria-pressed="true"]::after { left: 23px; }
+.open { min-height: 56px; border-radius: 18px; border: 0; background: linear-gradient(135deg, #7b68c8, #6c58bf); color: #fff; font-weight: 800; font-size: 1.15rem; box-shadow: var(--shadow); }
+.forecast { display: flex; gap: 6px; overflow-x: auto; }
+.forecast div { flex: none; text-align: center; background: var(--surface-2); border-radius: 12px; padding: 6px 8px; font-size: .78rem; font-weight: 700; }
+.forecast div.today { background: var(--sun); color: #4a3500; }
+.forecast div i { display: block; font-style: normal; font-size: 1.3rem; }
+.dayview { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.area { flex: 1; min-height: 0; display: grid; place-items: center; }
+canvas { border-radius: 18px; box-shadow: var(--shadow); touch-action: manipulation; }
+.row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.pill { background: var(--surface); padding: 9px 12px; border-radius: 12px; box-shadow: var(--shadow); font-weight: 800; }
+.tool { min-height: 44px; border-radius: 12px; border: 2px solid var(--surface-2); background: var(--surface); font-weight: 800; padding: 0 14px; }
+.rep table { width: 100%; border-collapse: collapse; }
+.rep td { padding: 6px 2px; border-top: 1px solid var(--surface-2); }
+.rep td:last-child { text-align: right; font-weight: 800; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+.tipbar { font-size: .85rem; color: var(--muted); text-align: center; }

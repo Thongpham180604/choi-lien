@@ -4,7 +4,7 @@ Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng 
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (Đợt 1 – 10 game)
+## Game hiện có (20 game)
 
 | Game | Thư mục | Thể loại | Ghi chú |
 |---|---|---|---|
@@ -18,6 +18,18 @@ Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi ga
 | Phi Thuyền Né Thiên Thạch | `games/phi-thuyen` | Hành động | Kéo/giữ phím để né; sao, khiên, làm chậm thời gian |
 | Đố Vui Kiến Thức | `games/do-vui` | Đố vui | 75 câu, 5 chủ đề, có giải thích và nguồn; 3 mức thời gian |
 | Đoán Chữ Hằng Ngày | `games/doan-chu` | Giải đố | 5 chữ cái, 6 lượt; tiếng Việt không dấu và tiếng Anh; chia sẻ ô emoji |
+| Cờ Tướng | `games/co-tuong` | Bài và cờ | Luật đầy đủ (cản chân mã, mắt tượng, ngòi pháo, lộ mặt tướng); máy 3 mức trong Web Worker; cầm Đỏ/Đen; 2 người |
+| Cờ Vua | `games/co-vua` | Bài và cờ | Nhập thành, bắt tốt qua đường, phong cấp, mọi luật hòa; perft khớp số chuẩn; kéo thả; biên bản SAN |
+| Tiến Lên | `games/tien-len` | Bài và cờ | Tiến Lên Miền Nam đấu 3 máy; đôi thông, tứ quý chặt heo; gợi ý; tính điểm Nhất/Nhì/Ba/Bét |
+| Nối Điểm | `games/noi-diem` | Giải đố | 150 màn 5×5 → 9×9 luôn có lời giải + đề hằng ngày; 3 sao; gợi ý |
+| Bóng Phá Gạch | `games/pha-gach` | Hành động | 12 màn, gạch nhiều lớp và gạch thép; 6 loại quà (vợt dài, nhân bóng, laser, bóng lửa…) |
+| Nhảy Vượt Ải | `games/nhay-vuot-ai` | Hành động | Game đi cảnh 10 ải với nhân vật Bông; lò xo, ván trôi, quái; 3 sao mỗi ải |
+| Bắn Bong Bóng | `games/ban-bong` | Giải đố | Lưới lục giác, ghép 3, bóng rơi; đường ngắm nảy tường; 3 mức |
+| Ô Số Trượt | `games/o-so-truot` | Giải đố | 3×3, 4×4, 5×5; chế độ ghép tranh; đề luôn giải được |
+| Phản Xạ Nhanh | `games/phan-xa` | Trí nhớ | 5 bài thử: phản xạ, ngắm bắn, nhớ dãy số, nhớ thứ tự, tinh tinh; xếp hạng S–D |
+| Quán Cà Phê Nhỏ | `games/quan-ca-phe` | Thư giãn | Kinh doanh 30 ngày: nhập hàng, đặt giá, thời tiết, nâng cấp, thuê nhân viên |
+
+Cổng game còn có: **Thử thách hôm nay** (4 game có đề hằng ngày), **Game của ngày**, **cấp người chơi** (XP từ thành tích, lượt chơi, chuỗi ngày), nhãn **Đang chơi dở**, nút **Chia sẻ** game, phím tắt `/` để tìm game.
 
 ## Cấu trúc thư mục
 
@@ -96,7 +108,7 @@ Thêm game = thêm một thư mục, **không phải sửa mã cổng game**.
 ```
 
    - `cat`: `puzzle` (Giải đố), `action` (Hành động), `board` (Bài và cờ), `memory` (Trí nhớ và phản xạ), `quiz` (Đố vui), `relax` (Thư giãn), `duo` (Hai người cùng máy).
-   - `scoreFormat: "time"` nếu điểm là thời gian (ít hơn là tốt hơn), `orientation: "landscape"` nếu cần xoay ngang.
+   - `scoreFormat`: `"time"` (giây, ít hơn là tốt hơn), `"moves"` (số nước), `"ms"`, `"money"` hoặc bỏ trống (điểm). Mỗi chế độ trong `modes` có thể có `format` riêng. `daily: true` để game hiện trong mục Thử thách hôm nay. `orientation: "landscape"` nếu cần xoay ngang.
    - Đặt `"hidden": true` để tạm ẩn game.
 4. Chạy `npm run build`. Build sẽ báo lỗi nếu thiếu trường, sai thể loại, thiếu `cover.svg` hoặc game nặng quá 1 MB.
 

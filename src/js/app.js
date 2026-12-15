@@ -11,7 +11,28 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fmtTime(sec) { sec = Math.round(sec); var m = Math.floor(sec / 60), s = sec % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
-  function fmtScore(g, v) { if (v == null) return '–'; if (g.scoreFormat === 'moves') return v + ' ' + (I.lang() === 'en' ? 'moves' : 'nước'); return g.scoreFormat === 'time' ? fmtTime(v) : Number(v).toLocaleString(I.lang() === 'en' ? 'en' : 'vi'); }
+  function fmtScore(g, v, mode) {
+    if (v == null) return '–';
+    var m = mode && (g.modes || []).filter(function (x) { return x.id === mode; })[0];
+    var f = (m && m.format) || g.scoreFormat, en = I.lang() === 'en';
+    if (f === 'moves') return v + ' ' + (en ? 'moves' : 'nước');
+    if (f === 'time') return fmtTime(v);
+    if (f === 'ms') return v + ' ms';
+    if (f === 'money') return (v * 1000).toLocaleString('vi-VN') + 'đ';
+    return Number(v).toLocaleString(en ? 'en' : 'vi');
+  }
+  // Cấp người chơi: điểm kinh nghiệm từ thành tích, lượt chơi, thời gian và thử thách hằng ngày
+  function playerLevel() {
+    var st = Core.stats(), all = Core.unlocked(), ach = 0, plays = 0, time = 0;
+    Object.keys(all || {}).forEach(function (s) { ach += Object.keys(all[s] || {}).length; });
+    Object.keys(st.games || {}).forEach(function (s) { plays += st.games[s].plays || 0; time += st.games[s].time || 0; });
+    var xp = ach * 40 + plays * 5 + Math.floor(time / 60) * 2 + (st.days || 0) * 15;
+    var lv = Math.floor(Math.sqrt(xp / 60)) + 1, cur = 60 * (lv - 1) * (lv - 1), next = 60 * lv * lv;
+    return { lv: lv, xp: xp, pct: Math.round((xp - cur) * 100 / (next - cur)), toNext: next - xp, ach: ach };
+  }
+  function hasSave(slug) { return !!Core.get('save:' + slug, null); }
+  function dailyDone(slug) { return !!Core.get('daily:' + slug + ':' + Core.dayKey(), null); }
+  function gameOfDay() { var pool = GAMES.filter(function (g) { return !g.hidden; }); return pool.length ? pool[Core.hashStr('gotd:' + Core.dayKey()) % pool.length] : null; }
   function fmtDur(sec) { var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? h + ' ' + t('hours') + ' ' + m + ' ' + t('mins') : m + ' ' + t('mins'); }
   function fmtBytes(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; }
   function fmtDate(ms) { try { return new Date(ms).toLocaleDateString(I.lang() === 'en' ? 'en-GB' : 'vi-VN'); } catch (e) { return ''; } }
@@ -41,16 +62,17 @@
   function card(g) {
     var best = Core.best(g.slug, g.cardMode || '_best');
     var fresh = g.added && (Date.now() - Date.parse(g.added)) < 21 * 86400000;
-    return '<a class="card" href="#/g/' + g.slug + '" aria-label="' + esc(gName(g)) + '">' +
+    return '<a class="card" href="#/g/' + g.slug + '">' +
       '<img src="games/' + g.slug + '/cover.svg" alt="" loading="lazy" width="320" height="240">' +
-      (fresh ? '<span class="badge-new">' + t('new') + '</span>' : '') +
+      (fresh ? '<span class="badge-new" aria-hidden="true">' + t('new') + '</span>' : '') +
       (isFav(g.slug) ? '<span class="fav-dot" aria-hidden="true">❤️</span>' : '') +
       '<div class="card-body"><div class="card-title">' + esc(gName(g)) + '</div>' +
       '<div class="card-meta"><span class="chip-s cat-' + g.cat + '">' + (I.CATS[g.cat] ? I.CATS[g.cat].icon + ' ' : '') + esc(catName(g.cat)) + '</span>' +
       '<span class="chip-s">⏱ ' + esc(g.duration) + ' ' + t('minutes') + '</span>' +
       (g.touch ? '<span title="' + t('touch') + '" aria-label="' + t('touch') + '">📱</span>' : '') +
       (g.keyboard ? '<span title="' + t('keyboard') + '" aria-label="' + t('keyboard') + '">⌨️</span>' : '') + '</div>' +
-      (best != null ? '<div class="card-best">🏆 ' + t('best') + ': ' + esc(fmtScore(g, best)) + '</div>' : '') +
+      (hasSave(g.slug) ? '<div class="card-save">▶ ' + t('inProgress') + '</div>' : '') +
+      (best != null ? '<div class="card-best">🏆 ' + t('best') + ': ' + esc(fmtScore(g, best, g.cardMode)) + '</div>' : '') +
       '</div></a>';
   }
   function row(title, list, extra) {
@@ -98,7 +120,7 @@
   function allSection() {
     var cats = Object.keys(I.CATS);
     var chips = '<div class="chips" role="group" aria-label="' + t('byCat') + '"><button class="chip" data-cat="all" aria-pressed="' + (ui.cat === 'all') + '">' + t('catAll') + '</button>' +
-      cats.map(function (c) { return '<button class="chip" data-cat="' + c + '" aria-pressed="' + (ui.cat === c) + '">' + I.CATS[c].icon + ' ' + esc(catName(c)) + '</button>'; }).join('') + '</div>';
+      cats.map(function (c) { var n = GAMES.filter(function (g) { return g.cat === c || (g.cats || []).indexOf(c) >= 0; }).length; return '<button class="chip" data-cat="' + c + '" aria-pressed="' + (ui.cat === c) + '">' + I.CATS[c].icon + ' ' + esc(catName(c)) + (c !== 'all' && n ? ' <small>' + n + '</small>' : '') + '</button>'; }).join('') + '</div>';
     var f = '<div class="filters">' +
       sel('dur', t('duration'), [['any', t('any')], ['short', '≤ 3 ' + t('minutes')], ['mid', '3–10 ' + t('minutes')], ['long', '> 10 ' + t('minutes')]], ui.dur) +
       sel('ctl', t('control'), [['any', t('any')], ['touch', '📱 ' + t('touch')], ['keyboard', '⌨️ ' + t('keyboard')]], ui.ctl) +
@@ -124,7 +146,8 @@
       html += '<div class="hero"><img class="hero-logo" src="icons/logo-240.webp" alt="" width="104" height="104"><div class="hero-text"><h1>' + t('heroTitle') + '</h1><p>' + t('heroSub') + '</p></div><div class="hero-actions">' +
         '<button class="btn primary" id="randomBtn">' + t('random') + '</button>' +
         (offline ? '<button class="btn" id="offlineBtn">⬇️ ' + t('offlineBtn') + (TOTAL_SIZE ? ' (' + fmtBytes(TOTAL_SIZE) + ')' : '') + '</button>' : '') +
-        (installEvt ? '<button class="btn ghost" id="installBtn">📲 ' + t('install') + '</button>' : '') + '</div></div>';
+        (installEvt ? '<button class="btn ghost" id="installBtn">📲 ' + t('install') + '</button>' : '') + '</div>' + heroExtra() + '</div>';
+      html += dailySection();
       html += row('▶️ ' + t('continue'), r);
       html += row('❤️ ' + t('favorites'), fv);
       html += row('⭐ ' + t('featured'), ft);
@@ -132,6 +155,21 @@
     html += allSection() + '</div>';
     main.innerHTML = html;
     bindHome();
+  }
+  function heroExtra() {
+    var p = playerLevel(), st = Core.stats(), g = gameOfDay();
+    return '<div class="hero-stats">' +
+      '<a class="lvl" href="#/thanh-tich"><span class="lvl-n">' + p.lv + '</span><span class="lvl-t"><b>' + t('level') + ' ' + p.lv + '</b><span class="lvl-bar"><i style="width:' + p.pct + '%"></i></span><small>' + p.ach + ' ' + t('achShort') + ' · ' + (st.currentStreak || 0) + ' ' + t('dayStreak') + ' 🔥</small></span></a>' +
+      (g ? '<a class="gotd" href="#/g/' + g.slug + '"><img src="games/' + g.slug + '/cover.svg" alt="" width="64" height="48"><span><small>🌟 ' + t('gotd') + '</small><b>' + esc(gName(g)) + '</b></span></a>' : '') +
+      '</div>';
+  }
+  function dailySection() {
+    var list = GAMES.filter(function (g) { return g.daily; });
+    if (!list.length) return '';
+    var done = list.filter(function (g) { return dailyDone(g.slug); }).length;
+    return '<section class="section daily"><div class="section-head"><h2>📅 ' + t('todayChallenges') + '</h2><span class="muted">' + done + '/' + list.length + (done === list.length ? ' 🎉' : '') + '</span></div><div class="daily-row">' +
+      list.map(function (g) { var d = dailyDone(g.slug); return '<a class="daily-card' + (d ? ' done' : '') + '" href="#/g/' + g.slug + '"><img src="games/' + g.slug + '/cover.svg" alt="" loading="lazy" width="80" height="60"><span><b>' + esc(gName(g)) + '</b><small>' + (d ? '✅ ' + t('dailyDone') : '▶ ' + t('dailyPlay')) + '</small></span></a>'; }).join('') +
+      '</div></section>';
   }
   function bindHome() {
     main.querySelectorAll('[data-cat]').forEach(function (b) {
@@ -236,7 +274,8 @@
     info.innerHTML =
       '<div style="display:grid;gap:16px">' +
       '<div class="panel"><h2>' + t('howTo') + '</h2><p>' + esc(I.pick(g, 'desc')) + '</p><p style="white-space:pre-line">' + esc(help) + '</p>' +
-      '<button class="btn ' + (fav ? '' : 'primary') + '" id="favBtn">' + (fav ? '💔 ' + t('unfav') : '❤️ ' + t('fav')) + '</button></div>' +
+      '<button class="btn ' + (fav ? '' : 'primary') + '" id="favBtn">' + (fav ? '💔 ' + t('unfav') : '❤️ ' + t('fav')) + '</button>' +
+      '<button class="btn" id="shareBtn">🔗 ' + t('share') + '</button></div>' +
       '<div class="panel"><h2>' + t('controls') + '</h2>' +
       (ctl.keyboard ? '<p>⌨️ ' + esc(I.pick(ctl, 'keyboard')) + '</p>' : '') + (ctl.touch ? '<p>📱 ' + esc(I.pick(ctl, 'touch')) + '</p>' : '') +
       (g.gamepad ? '<p>🎮 ' + (I.lang() === 'en' ? 'Gamepad supported' : 'Hỗ trợ tay cầm chơi game') + '</p>' : '') + '</div>' +
@@ -246,12 +285,17 @@
       '<div class="panel"><h2>🏆 ' + t('topScores') + '</h2>' +
       (modes.length > 1 ? '<div class="tabs">' + modes.map(function (m) { return '<button data-mode="' + m.id + '" aria-pressed="' + (m.id === curMode) + '">' + esc(I.pick(m, 'name')) + '</button>'; }).join('') + '</div>' : '') +
       (list.length ? '<table class="scores"><thead><tr><th>#</th><th>' + (I.lang() === 'en' ? 'Name' : 'Tên') + '</th><th>' + (I.lang() === 'en' ? 'Score' : 'Điểm') + '</th><th>' + (I.lang() === 'en' ? 'Date' : 'Ngày') + '</th></tr></thead><tbody>' +
-        list.map(function (s, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.n) + '</td><td><b>' + esc(fmtScore(g, s.s)) + '</b></td><td>' + fmtDate(s.d) + '</td></tr>'; }).join('') + '</tbody></table>'
+        list.map(function (s, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(s.n) + '</td><td><b>' + esc(fmtScore(g, s.s, curMode)) + '</b></td><td>' + fmtDate(s.d) + '</td></tr>'; }).join('') + '</tbody></table>'
         : '<p class="card-meta">' + t('noScores') + '</p>') + '</div>' +
       '<div class="panel"><h2>' + t('similar') + '</h2><div class="grid">' + similar.slice(0, 4).map(card).join('') + '</div></div></div>';
     info.dataset.mode = curMode;
     info.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { info.dataset.mode = b.dataset.mode; renderInfo(g); }; });
     $('#favBtn').onclick = function () { toggleFav(g.slug); renderInfo(g); };
+    $('#shareBtn').onclick = function () {
+      var url = location.origin + location.pathname + '#/g/' + g.slug, text = gName(g) + ' – GameGame';
+      try { if (navigator.share) { navigator.share({ title: text, url: url }).catch(function () { /* */ }); return; } } catch (e) { /* */ }
+      try { navigator.clipboard.writeText(url).then(function () { toast(t('linkCopied')); }); } catch (e) { toast(url); }
+    };
   }
   function achHtml(a, when) {
     return '<div class="ach' + (when ? '' : ' locked') + '"><span class="ic" aria-hidden="true">' + esc(a.icon || '🏅') + '</span><div><b>' + esc(I.pick(a, 'name')) + '</b><small>' +
@@ -274,7 +318,9 @@
   function renderAchievements() {
     var all = Core.unlocked();
     var total = 0, got = 0;
-    var html = '<div class="page"><a href="#/">' + t('back') + '</a><h1>🏅 ' + t('achievements') + '</h1>';
+    var pl = playerLevel();
+    var html = '<div class="page"><a href="#/">' + t('back') + '</a><h1>🏅 ' + t('achievements') + '</h1>' +
+      '<div class="lvl big"><span class="lvl-n">' + pl.lv + '</span><span class="lvl-t"><b>' + t('level') + ' ' + pl.lv + ' · ' + pl.xp + ' XP</b><span class="lvl-bar"><i style="width:' + pl.pct + '%"></i></span><small>' + t('xpHint').replace('{n}', pl.toNext) + '</small></span></div>';
     var body = '';
     GAMES.forEach(function (g) {
       var achs = g.achievements || [], un = all[g.slug] || {};
@@ -307,7 +353,7 @@
       '<div class="stat"><b>' + (st.bestStreak || 0) + '</b><span>' + t('bestStreak') + '</span></div>' +
       '<div class="stat"><b>' + (st.days || 0) + '</b><span>' + t('daysPlayed') + '</span></div></div>' +
       '<div class="panel"><h2>' + t('perGame') + '</h2><table class="scores"><thead><tr><th>Game</th><th>' + t('totalPlays') + '</th><th>' + t('totalTime') + '</th><th>' + t('best') + '</th></tr></thead><tbody>' +
-      rows.map(function (r) { return '<tr><td><a href="#/g/' + r.g.slug + '">' + esc(gName(r.g)) + '</a></td><td>' + (r.s.plays || 0) + '</td><td>' + fmtDur(r.s.time || 0) + '</td><td>' + esc(fmtScore(r.g, Core.best(r.g.slug, r.g.cardMode || '_best'))) + '</td></tr>'; }).join('') +
+      rows.map(function (r) { return '<tr><td><a href="#/g/' + r.g.slug + '">' + esc(gName(r.g)) + '</a></td><td>' + (r.s.plays || 0) + '</td><td>' + fmtDur(r.s.time || 0) + '</td><td>' + esc(fmtScore(r.g, Core.best(r.g.slug, r.g.cardMode || '_best'), r.g.cardMode)) + '</td></tr>'; }).join('') +
       '</tbody></table></div></div>';
   }
 
@@ -414,6 +460,10 @@
       renderHome();
       q.focus();
     }, 120);
+  });
+  // Phím tắt "/" để tìm game (như các cổng game lớn)
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') && !document.body.classList.contains('in-game')) { e.preventDefault(); q.focus(); }
   });
   $('#themeBtn').onclick = function () {
     var cur = document.documentElement.getAttribute('data-theme');

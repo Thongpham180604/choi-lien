@@ -27,7 +27,9 @@
       unlocked: 'đã mở', totalPlays: 'Lượt chơi', totalTime: 'Thời gian chơi', streak: 'Chuỗi ngày', bestStreak: 'Chuỗi dài nhất', daysPlayed: 'Số ngày đã chơi',
       perGame: 'Theo từng game', hours: 'giờ', mins: 'phút', days: 'ngày', back: '← Trang chủ', notFound: 'Không tìm thấy trang này.',
       loadErr: 'Không tải được game. Kiểm tra mạng rồi thử lại nhé.', tryAgain: 'Thử lại', daily: 'Thử thách hằng ngày',
-      catAll: 'Tất cả'
+      catAll: 'Tất cả', inProgress: 'Đang chơi dở', level: 'Cấp', achShort: 'thành tích', dayStreak: 'ngày liên tiếp',
+      gotd: 'Game của ngày', todayChallenges: 'Thử thách hôm nay', dailyDone: 'Đã xong', dailyPlay: 'Chơi ngay',
+      share: 'Chia sẻ', linkCopied: 'Đã chép đường dẫn!', xpHint: 'Còn {n} XP nữa để lên cấp. Nhận XP khi mở thành tích, chơi game và quay lại mỗi ngày.'
     },
     en: {
       search: 'Search games', searchPh: 'Search games…', theme: 'Toggle light/dark', settings: 'Settings',
@@ -54,7 +56,9 @@
       unlocked: 'unlocked', totalPlays: 'Plays', totalTime: 'Time played', streak: 'Day streak', bestStreak: 'Best streak', daysPlayed: 'Days played',
       perGame: 'Per game', hours: 'h', mins: 'min', days: 'days', back: '← Home', notFound: 'Page not found.',
       loadErr: 'Could not load the game. Check your connection and try again.', tryAgain: 'Try again', daily: 'Daily challenge',
-      catAll: 'All'
+      catAll: 'All', inProgress: 'In progress', level: 'Level', achShort: 'achievements', dayStreak: 'day streak',
+      gotd: 'Game of the day', todayChallenges: "Today's challenges", dailyDone: 'Done', dailyPlay: 'Play now',
+      share: 'Share', linkCopied: 'Link copied!', xpHint: '{n} XP to the next level. Earn XP from achievements, plays and daily visits.'
     }
   };
   var CATS = {

@@ -1,0 +1,26 @@
+{
+  "name": "Bóng Phá Gạch",
+  "name_en": "Brick Breaker",
+  "desc": "Điều khiển vợt đỡ bóng phá tan các bức tường gạch. 12 màn thiết kế sẵn, gạch nhiều lớp, gạch thép và 6 loại quà: vợt dài, nhân bóng, laser, bóng lửa…",
+  "desc_en": "Bounce the ball off your paddle to smash brick walls. 12 hand-made levels, multi-hit and steel bricks, and 6 power-ups: wide paddle, multi-ball, laser, fireball…",
+  "cat": "action",
+  "tags": ["pha gach", "breakout", "arkanoid", "bong", "vot", "gach"],
+  "duration": "3–15",
+  "touch": true, "keyboard": true, "players": [1],
+  "featured": true, "order": 15, "added": "2026-12-15",
+  "help": "Di chuyển vợt để đỡ bóng, đập vỡ hết gạch (trừ gạch thép xám) để qua màn. Gạch màu đậm cần đập nhiều lần. Gạch có ★ chắc chắn rơi quà.\n\nQuà: W vợt dài · M nhân bóng · S bóng chậm · L laser (bấm để bắn) · F bóng lửa xuyên gạch · + thêm mạng.\n\nPhá liên tiếp nhiều gạch mà bóng chưa chạm vợt sẽ được điểm thưởng. Hết mạng là thua.",
+  "help_en": "Move the paddle to keep the ball in play and break every brick (except grey steel) to clear the level. Darker bricks need several hits. Bricks with ★ always drop a power-up.\n\nPower-ups: W wide paddle · M multi-ball · S slow ball · L laser (tap to fire) · F fireball goes through bricks · + extra life.\n\nBreak several bricks before the ball returns to the paddle for a combo bonus. Lose all lives and it's game over.",
+  "controls": {
+    "keyboard": "← → hoặc A D (hoặc chuột) di chuyển vợt · Space phóng bóng / bắn laser",
+    "keyboard_en": "← → or A D (or mouse) to move · Space to launch / fire",
+    "touch": "Kéo ngón tay để di chuyển vợt · chạm để phóng bóng / bắn",
+    "touch_en": "Drag to move · tap to launch / fire"
+  },
+  "achievements": [
+    { "id": "lv3", "icon": "🧱", "name": "Thợ phá", "name_en": "Wrecker", "desc": "Qua màn 3", "desc_en": "Clear level 3" },
+    { "id": "lv6", "icon": "🔨", "name": "Búa tạ", "name_en": "Sledgehammer", "desc": "Qua màn 6", "desc_en": "Clear level 6" },
+    { "id": "all", "icon": "🏰", "name": "Phá hết thành", "name_en": "Castle crusher", "desc": "Qua cả 12 màn", "desc_en": "Clear all 12 levels" },
+    { "id": "clean", "icon": "💎", "name": "Không mất mạng", "name_en": "Flawless", "desc": "Qua một màn mà không mất mạng nào", "desc_en": "Clear a level without losing a life" },
+    { "id": "s5000", "icon": "🌟", "name": "5.000 điểm", "name_en": "5,000 points", "desc": "Đạt 5.000 điểm trong một lượt", "desc_en": "Score 5,000 in one run" }
+  ]
+}

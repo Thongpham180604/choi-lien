@@ -1,0 +1,35 @@
+{
+  "name": "Cờ Tướng",
+  "name_en": "Xiangqi",
+  "desc": "Cờ tướng đầy đủ luật: mã cản chân, tượng cản mắt, pháo ăn cách quân, tướng không được đối mặt. Đấu máy 3 mức hoặc 2 người.",
+  "desc_en": "Full-rules Chinese chess: blocked horses and elephants, cannon screens, no facing generals. Play the computer at 3 levels or a friend.",
+  "cat": "board",
+  "cats": ["duo"],
+  "tags": ["co tuong", "tuong", "xiangqi", "chinese chess", "co"],
+  "duration": "10–30",
+  "touch": true, "keyboard": false, "players": [1, 2],
+  "featured": true, "order": 11, "added": "2026-12-15",
+  "scoreFormat": "moves", "cardMode": "medium",
+  "help": "Mục tiêu: chiếu bí Tướng đối phương (đối phương không còn nước đi hợp lệ nào).\n\n• Tướng: đi 1 ô ngang/dọc trong cung. Hai Tướng không được nhìn thẳng mặt nhau trên một cột trống.\n• Sĩ: đi chéo 1 ô trong cung.\n• Tượng: đi chéo 2 ô, không qua sông, bị cản nếu có quân ở giữa (mắt tượng).\n• Mã: đi chữ L, bị cản nếu có quân sát cạnh theo hướng đi (chân mã).\n• Xe: đi thẳng bao xa cũng được.\n• Pháo: đi như Xe, nhưng muốn ăn phải nhảy qua đúng một quân (ngòi).\n• Tốt: đi thẳng 1 ô; qua sông được đi thêm ngang.\n\nChạm quân để thấy các nước đi được (chấm tròn), chạm ô đích để đi. Kỷ lục tính bằng số nước của bạn để thắng máy.",
+  "help_en": "Goal: checkmate the enemy general (they have no legal move).\n\n• General: 1 step orthogonally inside the palace. The two generals may not face each other on an open file.\n• Advisor: 1 step diagonally inside the palace.\n• Elephant: 2 steps diagonally, never crosses the river, blocked by a piece in between.\n• Horse: L-shape, blocked by a piece right next to it in the moving direction.\n• Chariot: any distance orthogonally.\n• Cannon: moves like a chariot, but captures by jumping exactly one piece.\n• Soldier: 1 step forward; after crossing the river it may also step sideways.\n\nTap a piece to see its moves (dots), tap a target to move. Your record is your number of moves to beat the computer.",
+  "controls": {
+    "keyboard": "Bấm chuột vào quân rồi bấm ô đích · U để đi lại",
+    "keyboard_en": "Click a piece then a target · U to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then a target"
+  },
+  "modes": [
+    { "id": "easy", "name": "Máy dễ", "name_en": "CPU easy" },
+    { "id": "medium", "name": "Máy vừa", "name_en": "CPU medium" },
+    { "id": "hard", "name": "Máy khó", "name_en": "CPU hard" }
+  ],
+  "achievements": [
+    { "id": "easy", "icon": "🙂", "name": "Nhập môn", "name_en": "Beginner", "desc": "Thắng máy mức Dễ", "desc_en": "Beat the easy CPU" },
+    { "id": "medium", "icon": "😎", "name": "Kỳ thủ", "name_en": "Player", "desc": "Thắng máy mức Vừa", "desc_en": "Beat the medium CPU" },
+    { "id": "hard", "icon": "🐉", "name": "Đại kiện tướng", "name_en": "Grandmaster", "desc": "Thắng máy mức Khó", "desc_en": "Beat the hard CPU" },
+    { "id": "black", "icon": "⚫", "name": "Cầm quân đen", "name_en": "Black wins", "desc": "Thắng máy khi cầm quân Đen", "desc_en": "Beat the CPU playing Black" },
+    { "id": "quick", "icon": "⚡", "name": "Tốc chiến", "name_en": "Blitz", "desc": "Thắng máy trong 30 nước trở xuống", "desc_en": "Beat the CPU in 30 moves or fewer" },
+    { "id": "noundo", "icon": "🎯", "name": "Không hối", "name_en": "No regrets", "desc": "Thắng máy Vừa trở lên không đi lại", "desc_en": "Beat medium+ without undo" },
+    { "id": "duo", "icon": "👥", "name": "Đấu bạn bè", "name_en": "Friendly match", "desc": "Chơi hết một ván 2 người", "desc_en": "Finish a 2-player game" }
+  ]
+}

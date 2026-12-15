@@ -167,3 +167,33 @@ table.scores th { color: var(--muted); font-size: .8rem; }
 
 [data-rm="1"] *, [data-rm="1"] *::before, [data-rm="1"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Cấp người chơi, game của ngày, thử thách hôm nay */
+.hero-stats { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+.lvl { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.7); border-radius: 18px; padding: 8px 14px 8px 8px; text-decoration: none; color: inherit; flex: 1 1 240px; min-width: 0; }
+[data-theme="dark"] .lvl { background: rgba(255,255,255,.07); }
+.lvl-n { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 1.25rem; color: #fff; background: linear-gradient(135deg, #9d8ce0, #6c58bf); box-shadow: 0 4px 10px rgba(108,88,191,.3); }
+.lvl-t { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.lvl-t small { color: var(--muted); font-weight: 600; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lvl-bar { height: 7px; border-radius: 99px; background: rgba(108,88,191,.15); overflow: hidden; }
+.lvl-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8cc4ef, #6c58bf); }
+.lvl.big { background: var(--surface); box-shadow: var(--shadow); margin: 6px 0 14px; padding: 12px 18px 12px 12px; }
+.lvl.big .lvl-n { width: 60px; height: 60px; font-size: 1.6rem; }
+.lvl.big small { white-space: normal; }
+.gotd { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.7); border-radius: 18px; padding: 8px 14px 8px 8px; text-decoration: none; color: inherit; flex: 1 1 200px; }
+[data-theme="dark"] .gotd { background: rgba(255,255,255,.07); }
+.gotd img { width: 64px; height: 48px; border-radius: 10px; object-fit: cover; flex: none; }
+.gotd span { display: grid; }
+.gotd small { color: var(--muted); font-weight: 700; font-size: .78rem; }
+.daily-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.daily-card { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 8px; text-decoration: none; color: inherit; box-shadow: var(--shadow); transition: transform .15s, border-color .15s; }
+.daily-card:hover { transform: translateY(-2px); border-color: var(--primary); }
+.daily-card img { width: 80px; height: 60px; border-radius: 12px; object-fit: cover; flex: none; }
+.daily-card span { display: grid; gap: 2px; }
+.daily-card small { color: var(--primary); font-weight: 800; }
+.daily-card.done { background: color-mix(in srgb, var(--mint) 55%, var(--surface)); }
+.daily-card.done small { color: var(--muted); }
+.muted { color: var(--muted); font-weight: 700; }
+.card-save { font-size: .8rem; font-weight: 800; color: var(--accent); margin-top: 4px; }
+.chip small { background: var(--surface-2); color: var(--muted); border-radius: 99px; padding: 0 7px; font-size: .75rem; }
+.chip[aria-pressed="true"] small { background: rgba(255,255,255,.2); color: inherit; }

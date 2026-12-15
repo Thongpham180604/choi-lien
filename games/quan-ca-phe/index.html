@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quán Cà Phê Nhỏ</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <header class="hud" id="hud"></header>
+  <section id="morning" class="panel"></section>
+  <section id="dayview" class="dayview" hidden>
+    <div class="area" id="area"><canvas id="cv" aria-label="Quán cà phê"></canvas></div>
+    <div class="row"><span class="pill" id="live"></span><button class="tool" id="speed">⏩ ×1</button><button class="tool" id="skip">⏭</button></div>
+  </section>
+  <section id="report" class="panel" hidden></section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

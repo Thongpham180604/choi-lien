@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tiến Lên</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <div class="table" id="table">
+    <div class="opp o2" data-p="2"></div>
+    <div class="opp o3" data-p="3"></div>
+    <div class="opp o1" data-p="1"></div>
+    <div class="pile" id="pile" aria-live="polite"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="me">
+    <div class="meinfo"><span id="meName">🙂 Bạn</span> <span class="pts" id="pts"></span><span class="bubble" id="meBubble"></span></div>
+    <div class="hand" id="hand" role="group" aria-label="Bài của bạn"></div>
+    <div class="actions">
+      <button class="tool" id="sort">⇅ <span data-t="sort">Xếp</span></button>
+      <button class="tool" id="hint">💡 <span data-t="hint">Gợi ý</span></button>
+      <button class="tool" id="pass">✋ <span data-t="pass">Bỏ lượt</span></button>
+      <button class="tool primary" id="play">🃏 <span data-t="play">Đánh</span></button>
+    </div>
+  </div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

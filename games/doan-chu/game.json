@@ -4,11 +4,27 @@
   "desc": "Đoán từ bí mật 5 chữ cái trong 6 lượt. Màu ô cho biết chữ nào đúng chỗ, chữ nào có trong từ. Có từ tiếng Việt (không dấu) và tiếng Anh.",
   "desc_en": "Guess the secret 5-letter word in 6 tries. Tile colours show which letters are in place or in the word. Vietnamese (no accents) and English.",
   "cat": "puzzle",
-  "cats": ["quiz"],
-  "tags": ["doan chu", "tu", "word", "hang ngay", "daily", "tieng viet", "tieng anh"],
+  "cats": [
+    "quiz"
+  ],
+  "tags": [
+    "doan chu",
+    "tu",
+    "word",
+    "hang ngay",
+    "daily",
+    "tieng viet",
+    "tieng anh"
+  ],
   "duration": "2–5",
-  "touch": true, "keyboard": true, "players": [1],
-  "featured": true, "order": 10, "added": "2026-12-15",
+  "touch": true,
+  "keyboard": true,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 10,
+  "added": "2026-12-15",
   "cardMode": "vi",
   "help": "Gõ một từ 5 chữ cái rồi bấm Enter. Sau mỗi lượt:\n🟩 xanh: chữ đúng và đúng vị trí\n🟨 vàng: chữ có trong từ nhưng sai vị trí\n⬜ xám: chữ không có trong từ\nTừ tiếng Việt viết không dấu, ví dụ NGUOI là “người”, KHONG là “không”. Mỗi ngày có một từ chung cho mọi người; chơi xong có thể chia sẻ kết quả hoặc luyện tập thêm.",
   "help_en": "Type a 5-letter word and press Enter. After each guess:\n🟩 green: right letter, right spot\n🟨 yellow: letter is in the word but elsewhere\n⬜ grey: letter is not in the word\nVietnamese words are written without accents (NGUOI = “người”). One shared word per day; share your result or keep practising.",
@@ -19,16 +35,74 @@
     "touch_en": "Use the on-screen keyboard"
   },
   "modes": [
-    { "id": "vi", "name": "Tiếng Việt", "name_en": "Vietnamese" },
-    { "id": "en", "name": "English", "name_en": "English" }
+    {
+      "id": "vi",
+      "name": "Tiếng Việt",
+      "name_en": "Vietnamese"
+    },
+    {
+      "id": "en",
+      "name": "English",
+      "name_en": "English"
+    }
   ],
   "achievements": [
-    { "id": "first", "icon": "🔤", "name": "Từ đầu tiên", "name_en": "First word", "desc": "Đoán đúng từ đầu tiên", "desc_en": "Solve your first word" },
-    { "id": "three", "icon": "🎯", "name": "Đoán giỏi", "name_en": "Sharp", "desc": "Đoán đúng trong 3 lượt trở xuống", "desc_en": "Solve in 3 guesses or fewer" },
-    { "id": "two", "icon": "🔮", "name": "Thần đoán", "name_en": "Mind reader", "desc": "Đoán đúng trong 2 lượt", "desc_en": "Solve in 2 guesses" },
-    { "id": "dailyVi", "icon": "🇻🇳", "name": "Từ Việt hôm nay", "name_en": "Daily Vietnamese", "desc": "Giải từ tiếng Việt hằng ngày", "desc_en": "Solve the daily Vietnamese word" },
-    { "id": "dailyEn", "icon": "🇬🇧", "name": "Từ Anh hôm nay", "name_en": "Daily English", "desc": "Giải từ tiếng Anh hằng ngày", "desc_en": "Solve the daily English word" },
-    { "id": "streak3", "icon": "🔥", "name": "Ba ngày liền", "name_en": "Three-day streak", "desc": "Giải từ hằng ngày 3 ngày liên tiếp", "desc_en": "Solve the daily word 3 days in a row" },
-    { "id": "wins10", "icon": "📚", "name": "Mười từ", "name_en": "Ten words", "desc": "Đoán đúng tổng cộng 10 từ", "desc_en": "Solve 10 words in total" }
-  ]
+    {
+      "id": "first",
+      "icon": "🔤",
+      "name": "Từ đầu tiên",
+      "name_en": "First word",
+      "desc": "Đoán đúng từ đầu tiên",
+      "desc_en": "Solve your first word"
+    },
+    {
+      "id": "three",
+      "icon": "🎯",
+      "name": "Đoán giỏi",
+      "name_en": "Sharp",
+      "desc": "Đoán đúng trong 3 lượt trở xuống",
+      "desc_en": "Solve in 3 guesses or fewer"
+    },
+    {
+      "id": "two",
+      "icon": "🔮",
+      "name": "Thần đoán",
+      "name_en": "Mind reader",
+      "desc": "Đoán đúng trong 2 lượt",
+      "desc_en": "Solve in 2 guesses"
+    },
+    {
+      "id": "dailyVi",
+      "icon": "🇻🇳",
+      "name": "Từ Việt hôm nay",
+      "name_en": "Daily Vietnamese",
+      "desc": "Giải từ tiếng Việt hằng ngày",
+      "desc_en": "Solve the daily Vietnamese word"
+    },
+    {
+      "id": "dailyEn",
+      "icon": "🇬🇧",
+      "name": "Từ Anh hôm nay",
+      "name_en": "Daily English",
+      "desc": "Giải từ tiếng Anh hằng ngày",
+      "desc_en": "Solve the daily English word"
+    },
+    {
+      "id": "streak3",
+      "icon": "🔥",
+      "name": "Ba ngày liền",
+      "name_en": "Three-day streak",
+      "desc": "Giải từ hằng ngày 3 ngày liên tiếp",
+      "desc_en": "Solve the daily word 3 days in a row"
+    },
+    {
+      "id": "wins10",
+      "icon": "📚",
+      "name": "Mười từ",
+      "name_en": "Ten words",
+      "desc": "Đoán đúng tổng cộng 10 từ",
+      "desc_en": "Solve 10 words in total"
+    }
+  ],
+  "daily": true
 }

@@ -1,0 +1,3 @@
+.app { height: 100%; display: flex; flex-direction: column; padding: 6px; }
+.area { flex: 1; min-height: 0; display: grid; place-items: center; touch-action: none; cursor: none; }
+canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }

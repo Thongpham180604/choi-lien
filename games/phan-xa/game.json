@@ -1,0 +1,125 @@
+{
+  "name": "Phản Xạ Nhanh",
+  "name_en": "Quick Reflex",
+  "desc": "Năm bài thử nhỏ đo phản xạ và trí nhớ: thời gian phản ứng, ngắm bắn, nhớ dãy số, nhớ thứ tự và thử thách tinh tinh. Xếp hạng S–D cho từng bài.",
+  "desc_en": "Five quick tests of reflexes and memory: reaction time, aim, number memory, sequence memory and the chimp test. Graded S to D.",
+  "cat": "memory",
+  "tags": [
+    "phan xa",
+    "reaction",
+    "tri nho",
+    "memory",
+    "aim",
+    "test",
+    "chimp"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 19,
+  "added": "2026-12-15",
+  "cardMode": "reaction",
+  "scoreFormat": "ms",
+  "help": "Chọn một bài thử:\n• Phản xạ: chờ màn hình chuyển xanh rồi chạm thật nhanh (5 lượt, bỏ lượt nhanh nhất và chậm nhất). Chạm sớm phải làm lại lượt đó.\n• Ngắm bắn: chạm trúng 20 hồng tâm, tính thời gian trung bình mỗi mục tiêu.\n• Nhớ dãy số: dãy dài thêm một chữ số mỗi cấp.\n• Nhớ thứ tự: các ô sáng lên theo thứ tự, bấm lại đúng thứ tự.\n• Tinh tinh: nhớ vị trí các số; bấm số 1 thì các số khác bị che, bấm tiếp theo thứ tự. Được sai 3 lần.\n\nMỗi bài lưu kỷ lục riêng và xếp hạng S, A, B, C, D.",
+  "help_en": "Pick a test:\n• Reaction: wait for green, then tap fast (5 tries, best and worst dropped). Tapping early repeats that try.\n• Aim: hit 20 targets; scored as average time per target.\n• Number memory: the number gets one digit longer each level.\n• Sequence memory: squares light up in order; repeat the order.\n• Chimp test: remember where the numbers are; after you tap 1 the rest are hidden, tap them in order. 3 strikes allowed.\n\nEach test keeps its own record and grade S, A, B, C, D.",
+  "controls": {
+    "keyboard": "Chuột bấm · Space trong bài Phản xạ · gõ số và Enter trong bài Nhớ dãy số",
+    "keyboard_en": "Click · Space in Reaction · type digits and Enter in Number memory",
+    "touch": "Chạm",
+    "touch_en": "Tap"
+  },
+  "modes": [
+    {
+      "id": "reaction",
+      "name": "Phản xạ",
+      "name_en": "Reaction",
+      "format": "ms"
+    },
+    {
+      "id": "aim",
+      "name": "Ngắm bắn",
+      "name_en": "Aim",
+      "format": "ms"
+    },
+    {
+      "id": "number",
+      "name": "Nhớ dãy số",
+      "name_en": "Number memory",
+      "format": "points"
+    },
+    {
+      "id": "sequence",
+      "name": "Nhớ thứ tự",
+      "name_en": "Sequence",
+      "format": "points"
+    },
+    {
+      "id": "chimp",
+      "name": "Tinh tinh",
+      "name_en": "Chimp",
+      "format": "points"
+    }
+  ],
+  "achievements": [
+    {
+      "id": "all",
+      "icon": "🧪",
+      "name": "Thử hết",
+      "name_en": "All-rounder",
+      "desc": "Thử đủ cả 5 bài",
+      "desc_en": "Try all 5 tests"
+    },
+    {
+      "id": "quick",
+      "icon": "⚡",
+      "name": "Nhanh tay",
+      "name_en": "Quick",
+      "desc": "Phản xạ trung bình dưới 250 ms",
+      "desc_en": "Average reaction under 250 ms"
+    },
+    {
+      "id": "lightning",
+      "icon": "🌩️",
+      "name": "Tia chớp",
+      "name_en": "Lightning",
+      "desc": "Phản xạ trung bình dưới 200 ms",
+      "desc_en": "Average reaction under 200 ms"
+    },
+    {
+      "id": "sniper",
+      "icon": "🎯",
+      "name": "Xạ thủ",
+      "name_en": "Sharpshooter",
+      "desc": "Ngắm bắn dưới 450 ms mỗi mục tiêu",
+      "desc_en": "Aim under 450 ms per target"
+    },
+    {
+      "id": "memory",
+      "icon": "🔢",
+      "name": "Trí nhớ vàng",
+      "name_en": "Golden memory",
+      "desc": "Nhớ được dãy 9 chữ số",
+      "desc_en": "Remember 9 digits"
+    },
+    {
+      "id": "sequence",
+      "icon": "🟪",
+      "name": "Không sót nhịp",
+      "name_en": "In sequence",
+      "desc": "Nhớ thứ tự dài 10",
+      "desc_en": "Repeat a sequence of 10"
+    },
+    {
+      "id": "chimp",
+      "icon": "🐵",
+      "name": "Hơn cả tinh tinh",
+      "name_en": "Smarter than a chimp",
+      "desc": "Nhớ được 12 số trong bài tinh tinh",
+      "desc_en": "Reach 12 in the chimp test"
+    }
+  ]
+}
