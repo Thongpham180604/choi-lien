@@ -1,29 +1,142 @@
 {
   "name": "Nhảy Vượt Ải",
   "name_en": "Cloud Hopper",
-  "desc": "Cùng Bông – chú mây nhỏ đội lá – chạy nhảy qua 10 ải: gai nhọn, lò xo, ván trôi, nấm tím và ong vàng. Nhặt đủ xu, không ngã để lấy 3 sao.",
-  "desc_en": "Help Bông the little leaf-topped cloud run and jump through 10 stages of spikes, springs, moving platforms, grumpy mushrooms and bees. Grab every coin without falling for 3 stars.",
+  "desc": "Cuộc phiêu lưu đầy đủ của Bông – chú mây nhỏ đội lá: 8 thế giới, 32 màn, mỗi thế giới kết thúc bằng một lâu đài có trùm. Hộp bí ẩn, lá chắn, hạt gió bắn được, ngôi sao bất tử, và trận chung kết với Vua Bão để phá đảo.",
+  "desc_en": "Bông's full adventure: 8 worlds, 32 stages, each world ending in a castle with a boss. Mystery boxes, leaf shields, shootable wind seeds, star power and a final showdown with the Storm King to finish the game.",
   "cat": "action",
-  "tags": ["nhay", "di canh", "platformer", "phieu luu", "may", "bong"],
-  "duration": "2–6",
-  "touch": true, "keyboard": true, "players": [1],
-  "featured": true, "order": 16, "added": "2026-12-15",
+  "tags": [
+    "nhay",
+    "di canh",
+    "platformer",
+    "phieu luu",
+    "may",
+    "bong",
+    "trum",
+    "lau dai",
+    "the gioi"
+  ],
+  "duration": "5–90",
+  "touch": true,
+  "keyboard": true,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 16,
+  "added": "2026-12-15",
   "scoreFormat": "points",
-  "help": "Chạy sang trái/phải và nhảy để tới lá cờ tím cuối ải. Giữ nút nhảy lâu để nhảy cao hơn. Nhảy lên đầu nấm tím hoặc ong để hạ chúng; chạm từ bên cạnh sẽ bị ngã. Tránh gai và vực. Lò xo đỏ bật rất cao. Cờ xanh là điểm hồi sinh.\n\nMỗi ải có 3 sao: qua ải · nhặt đủ xu · không ngã lần nào. Qua ải sẽ mở ải kế tiếp.",
-  "help_en": "Run left/right and jump to reach the purple flag at the end. Hold jump for a higher jump. Land on mushrooms and bees to stomp them; touching them from the side knocks you out. Avoid spikes and pits. Red springs launch you high. Green flags are checkpoints.\n\nEach stage has 3 stars: clear it · collect every coin · never fall. Clearing a stage unlocks the next.",
+  "help": "Chạy, nhảy và tới lá cờ tím cuối mỗi màn. Giữ nút nhảy để nhảy cao hơn. Cờ xanh là điểm hồi sinh.\n\nHộp ? cho xu, hộp ! cho vật phẩm: 🍃 lá chắn (chịu thêm một đòn), 🌬️ hạt gió (bắn bằng X hoặc nút ✦), ⭐ ngôi sao (bất tử 8 giây). Gạch có thể húc vỡ.\n\nDẫm lên nấm, ong, hạt dẻ bay. Dẫm ốc sên thì vỏ ốc nằm im – đá vỏ để hạ cả hàng quái. Nhím gai không dẫm được, hãy né hoặc bắn. Tránh gai, vực, dung nham, thanh lửa xoay và ván rơi.\n\nMàn 4 của mỗi thế giới là lâu đài có trùm Tướng Mây Giông: đợi trùm lao xuống đất rồi mệt, nhảy lên đầu nó (hoặc bắn hạt gió). Hạ trùm thì cờ mới mở. Thế giới 8-4 là trận cuối với Vua Bão – thắng là phá đảo và xem cảnh kết.\n\nMỗi màn có 3 sao: qua màn · nhặt đủ xu · không ngã lần nào.",
+  "help_en": "Run, jump and reach the purple flag at the end of each stage. Hold jump to jump higher. Green flags are checkpoints.\n\n? boxes hold coins, ! boxes hold items: 🍃 leaf shield (take one extra hit), 🌬️ wind seeds (shoot with X or the ✦ button), ⭐ star (8 s invincibility). Bricks can be smashed from below.\n\nStomp mushrooms, bees and flying chestnuts. Stomping a snail leaves its shell: kick it to bowl over enemies. Hedgehogs can't be stomped – dodge or shoot them. Avoid spikes, pits, lava, spinning fire bars and falling platforms.\n\nStage 4 of every world is a castle with a Thundercloud boss: wait for it to slam down and tire, then jump on its head (or shoot it). Beat it to open the flag. 8-4 is the final battle with the Storm King – win to finish the game and see the ending.\n\nEach stage has 3 stars: clear it · collect every coin · never fall.",
   "controls": {
-    "keyboard": "← → hoặc A D chạy · Space / ↑ / W nhảy (giữ để nhảy cao)",
-    "keyboard_en": "← → or A D to run · Space / ↑ / W to jump (hold for higher)",
-    "touch": "Nút ◀ ▶ để chạy, nút ⤒ để nhảy",
-    "touch_en": "◀ ▶ buttons to run, ⤒ to jump"
+    "keyboard": "← → hoặc A D chạy · Space / ↑ / W nhảy (giữ để nhảy cao) · X / J / Shift bắn hạt gió",
+    "keyboard_en": "← → or A D to run · Space / ↑ / W to jump (hold for higher) · X / J / Shift to shoot wind seeds",
+    "touch": "Nút ◀ ▶ để chạy, ⤒ để nhảy, ✦ để bắn (khi có hạt gió)",
+    "touch_en": "◀ ▶ to run, ⤒ to jump, ✦ to shoot (with wind seeds)"
   },
   "achievements": [
-    { "id": "first", "icon": "☁️", "name": "Bước đầu", "name_en": "First hop", "desc": "Qua ải đầu tiên", "desc_en": "Clear your first stage" },
-    { "id": "coins", "icon": "🪙", "name": "Nhặt sạch", "name_en": "Coin collector", "desc": "Nhặt đủ xu trong một ải", "desc_en": "Collect every coin in a stage" },
-    { "id": "nodeath", "icon": "💎", "name": "Không ngã", "name_en": "Untouchable", "desc": "Qua một ải mà không ngã lần nào", "desc_en": "Clear a stage without falling" },
-    { "id": "speed", "icon": "⚡", "name": "Chạy như gió", "name_en": "Speedrunner", "desc": "Qua một ải dưới 40 giây", "desc_en": "Clear a stage in under 40 seconds" },
-    { "id": "stomp20", "icon": "🍄", "name": "Dẫm nấm", "name_en": "Stomper", "desc": "Hạ tổng cộng 20 quái", "desc_en": "Stomp 20 enemies in total" },
-    { "id": "castle", "icon": "🏰", "name": "Tới lâu đài mây", "name_en": "Sky castle", "desc": "Qua ải 10", "desc_en": "Clear stage 10" },
-    { "id": "allstars", "icon": "🌟", "name": "Ba mươi sao", "name_en": "Thirty stars", "desc": "Đạt đủ 3 sao ở cả 10 ải", "desc_en": "Get 3 stars on all 10 stages" }
+    {
+      "id": "first",
+      "icon": "☁️",
+      "name": "Bước đầu",
+      "name_en": "First hop",
+      "desc": "Qua màn đầu tiên",
+      "desc_en": "Clear your first stage"
+    },
+    {
+      "id": "coins",
+      "icon": "🪙",
+      "name": "Nhặt sạch",
+      "name_en": "Coin collector",
+      "desc": "Nhặt đủ xu trong một màn",
+      "desc_en": "Collect every coin in a stage"
+    },
+    {
+      "id": "nodeath",
+      "icon": "💎",
+      "name": "Không ngã",
+      "name_en": "Untouchable",
+      "desc": "Qua một màn mà không ngã lần nào",
+      "desc_en": "Clear a stage without falling"
+    },
+    {
+      "id": "speed",
+      "icon": "⚡",
+      "name": "Chạy như gió",
+      "name_en": "Speedrunner",
+      "desc": "Qua một màn dưới 40 giây",
+      "desc_en": "Clear a stage in under 40 seconds"
+    },
+    {
+      "id": "stomp20",
+      "icon": "🍄",
+      "name": "Dẫm nấm",
+      "name_en": "Stomper",
+      "desc": "Hạ tổng cộng 20 quái",
+      "desc_en": "Defeat 20 enemies in total"
+    },
+    {
+      "id": "star",
+      "icon": "⭐",
+      "name": "Bất tử",
+      "name_en": "Star power",
+      "desc": "Nhặt một ngôi sao",
+      "desc_en": "Grab a star"
+    },
+    {
+      "id": "wind",
+      "icon": "🌬️",
+      "name": "Gió lốc",
+      "name_en": "Wind caller",
+      "desc": "Nhặt hạt gió",
+      "desc_en": "Grab wind seeds"
+    },
+    {
+      "id": "castle",
+      "icon": "🏰",
+      "name": "Phá thành",
+      "name_en": "Castle breaker",
+      "desc": "Hạ trùm đầu tiên",
+      "desc_en": "Defeat your first boss"
+    },
+    {
+      "id": "world1",
+      "icon": "🌱",
+      "name": "Qua Đồi Cỏ Non",
+      "name_en": "Grassy hills cleared",
+      "desc": "Phá lâu đài 1-4",
+      "desc_en": "Clear castle 1-4"
+    },
+    {
+      "id": "world4",
+      "icon": "💠",
+      "name": "Qua Hang Pha Lê",
+      "name_en": "Crystal caves cleared",
+      "desc": "Phá lâu đài 4-4",
+      "desc_en": "Clear castle 4-4"
+    },
+    {
+      "id": "world8",
+      "icon": "👑",
+      "name": "Phá đảo",
+      "name_en": "Game complete",
+      "desc": "Hạ Vua Bão ở 8-4",
+      "desc_en": "Defeat the Storm King in 8-4"
+    },
+    {
+      "id": "ending",
+      "icon": "🌈",
+      "name": "Trời lại xanh",
+      "name_en": "Clear skies",
+      "desc": "Xem cảnh kết thúc",
+      "desc_en": "See the ending"
+    },
+    {
+      "id": "allstars",
+      "icon": "🌟",
+      "name": "Chín mươi sáu sao",
+      "name_en": "All 96 stars",
+      "desc": "Đạt đủ 3 sao ở cả 32 màn",
+      "desc_en": "Get 3 stars on all 32 stages"
+    }
   ]
 }

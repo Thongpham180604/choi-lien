@@ -23,7 +23,7 @@ Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi ga
 | Tiến Lên | `games/tien-len` | Bài và cờ | Tiến Lên Miền Nam đấu 3 máy; đôi thông, tứ quý chặt heo; gợi ý; tính điểm Nhất/Nhì/Ba/Bét |
 | Nối Điểm | `games/noi-diem` | Giải đố | 150 màn 5×5 → 9×9 luôn có lời giải + đề hằng ngày; 3 sao; gợi ý |
 | Bóng Phá Gạch | `games/pha-gach` | Hành động | 12 màn, gạch nhiều lớp và gạch thép; 6 loại quà (vợt dài, nhân bóng, laser, bóng lửa…) |
-| Nhảy Vượt Ải | `games/nhay-vuot-ai` | Hành động | Game đi cảnh 10 ải với nhân vật Bông; lò xo, ván trôi, quái; 3 sao mỗi ải |
+| Nhảy Vượt Ải | `games/nhay-vuot-ai` | Hành động | Game đi cảnh 8 thế giới × 4 màn (32 màn) với nhân vật Bông: hộp bí ẩn, lá chắn, hạt gió, ngôi sao, 8 lâu đài có trùm, trận cuối với Vua Bão và cảnh kết; 3 sao mỗi màn |
 | Bắn Bong Bóng | `games/ban-bong` | Giải đố | Lưới lục giác, ghép 3, bóng rơi; đường ngắm nảy tường; 3 mức |
 | Ô Số Trượt | `games/o-so-truot` | Giải đố | 3×3, 4×4, 5×5; chế độ ghép tranh; đề luôn giải được |
 | Phản Xạ Nhanh | `games/phan-xa` | Trí nhớ | 5 bài thử: phản xạ, ngắm bắn, nhớ dãy số, nhớ thứ tự, tinh tinh; xếp hạng S–D |

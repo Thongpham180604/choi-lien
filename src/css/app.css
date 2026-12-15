@@ -105,6 +105,7 @@ body.in-game .foot { display: none; }
 .ctrlbar a.cbtn { text-decoration: none; color: var(--text); }
 .game-page { display: flex; flex-direction: column; }
 .stage { position: relative; height: calc(100dvh - 64px - 58px); min-height: 320px; background: var(--surface-2); }
+@media (max-height: 520px) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100dvh - 58px); min-height: 240px; } }
 .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
 .stage.fs { position: fixed; inset: 0; height: 100%; z-index: 60; }
 .stage .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-weight: 700; }

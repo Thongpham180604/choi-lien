@@ -11,7 +11,7 @@ test('các đoạn màn có đủ 12 hàng, cùng độ rộng', () => {
 // Kiểm tra gần đúng: từ chỗ xuất phát có thể tới đích bằng các cú nhảy trong giới hạn vật lý.
 function reachable(lv) {
   const stand = new Map();
-  const free = (c, r) => !solid(tileAt(lv, c, r)) && tileAt(lv, c, r) !== '^';
+  const free = (c, r) => !solid(tileAt(lv, c, r)) && tileAt(lv, c, r) !== '^' && tileAt(lv, c, r) !== '~';
   for (let r = 0; r < ROWS - 1; r++) for (let c = 0; c < lv.w; c++) {
     const below = tileAt(lv, c, r + 1);
     if (free(c, r) && (solid(below) || below === '-')) stand.set(c + ',' + r, { c, r, spring: false });
@@ -19,6 +19,7 @@ function reachable(lv) {
   for (const e of lv.ents) {
     if (e.t === 'S') { const k = e.x + ',' + e.y; if (stand.has(k)) stand.get(k).spring = true; }
     if (e.t === 'M') for (let c = e.x - 2; c <= e.x + 6; c++) stand.set(c + ',' + (e.y - 1), { c, r: e.y - 1, spring: false });
+    if (e.t === 'F') for (let c = e.x; c <= e.x + 2; c++) stand.set(c + ',' + (e.y - 1), { c, r: e.y - 1, spring: false });
   }
   const H = 87 / TILE, g = PHYS.g, v = PHYS.jump, run = PHYS.run;
   const reachX = (dy, vy) => { // thời gian lâu nhất còn ở trên độ cao dy ô → số ô ngang
@@ -42,11 +43,17 @@ function reachable(lv) {
   }
   return seen.has(lv.goal.x + ',' + lv.goal.y);
 }
+test('32 màn, 8 thế giới, màn cuối là trận trùm cuối', () => {
+  assert.equal(LEVELS.length, 32);
+  assert.ok(LEVELS[31].boss && LEVELS[31].boss.final);
+  assert.equal(LEVELS.filter((l) => l.castle).length, 8);
+});
 test('mọi màn có điểm đầu, đích và tới được đích', () => {
   for (let i = 0; i < LEVELS.length; i++) {
     const lv = buildLevel(i);
     assert.ok(lv.start && lv.goal, 'màn ' + i);
-    assert.ok(lv.coins >= 10, 'màn ' + i + ' xu');
+    assert.ok(lv.coins >= (LEVELS[i].castle ? 6 : 10), 'màn ' + i + ' xu');
+    if (LEVELS[i].castle) assert.ok(lv.ents.some((e) => e.t === 'K'), 'thành ' + i + ' có trùm');
     assert.ok(reachable(lv), 'màn ' + (i + 1) + ' không tới được đích');
   }
 });

@@ -12,15 +12,25 @@
 <body>
 <main class="app">
   <section id="menu" class="menu">
-    <h2 class="mt" data-t="pick">Chọn ải</h2>
-    <div class="levels" id="levels"></div>
+    <h2 class="mt" data-t="pick">Bản đồ phiêu lưu</h2>
     <p class="total" id="total"></p>
+    <div class="worlds" id="levels"></div>
   </section>
   <section id="play" class="play" hidden>
     <div class="area" id="area"><canvas id="cv" aria-label="Màn chơi"></canvas></div>
     <div class="touch" id="touch">
       <div class="lr"><button id="bl" aria-label="Sang trái">◀</button><button id="br" aria-label="Sang phải">▶</button></div>
-      <button id="bj" class="jump" aria-label="Nhảy">⤒</button>
+      <div class="lr"><button id="bf" class="fire" aria-label="Bắn hạt gió">✦</button><button id="bj" class="jump" aria-label="Nhảy">⤒</button></div>
+    </div>
+  </section>
+  <section id="ending" class="ending" hidden>
+    <canvas id="ecv" aria-hidden="true"></canvas>
+    <div class="etext">
+      <h2 id="e-title">Bầu trời đã trong xanh trở lại!</h2>
+      <p id="e-story"></p>
+      <div class="estats" id="e-stats"></div>
+      <div class="credits" id="e-credits"></div>
+      <div class="eacts"><button class="btn primary" id="e-map" type="button">Về bản đồ</button><button class="btn" id="e-again" type="button">Đấu lại trận cuối</button></div>
     </div>
   </section>
 </main>

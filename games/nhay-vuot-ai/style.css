@@ -3,8 +3,15 @@
 .menu[hidden], .play[hidden] { display: none; }
 .menu { overflow-y: auto; padding: 4px 4px 14px; }
 .mt { margin: 4px 0 0; font-size: 1.3rem; }
-.levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; width: min(100%, 720px); }
-.levels button { border: 2px solid var(--surface-2); background: var(--surface); border-radius: 18px; padding: 12px 10px; text-align: left; display: grid; gap: 4px; box-shadow: var(--shadow); min-height: 92px; position: relative; overflow: hidden; }
+.worlds { display: flex; flex-direction: column; gap: 14px; width: min(100%, 760px); }
+.world h3 { margin: 0 0 6px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.world h3 small { color: var(--muted); font-weight: 700; }
+.world.locked h3 { color: var(--muted); }
+.levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 560px) { .levels { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.levels button { border: 2px solid var(--surface-2); background: var(--surface); border-radius: 16px; padding: 10px; text-align: left; display: grid; gap: 3px; box-shadow: var(--shadow); min-height: 84px; position: relative; overflow: hidden; color: var(--text); }
+.levels button.castle { border-color: #8a77d9; }
+.levels button.next { outline: 3px solid var(--sun); outline-offset: 1px; }
 .levels button .no { font-size: .75rem; font-weight: 800; color: var(--muted); }
 .levels button b { font-size: 1rem; position: relative; }
 .levels button .st { font-size: .9rem; letter-spacing: 1px; position: relative; }
@@ -16,7 +23,33 @@
 canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; image-rendering: auto; }
 .touch { display: none; width: 100%; justify-content: space-between; align-items: center; padding: 0 6px 6px; touch-action: none; }
 .touch.on { display: flex; }
-.touch button { width: 74px; height: 74px; border-radius: 50%; border: 0; background: var(--surface); box-shadow: var(--shadow); font-size: 1.7rem; font-weight: 800; color: var(--primary); touch-action: none; -webkit-user-select: none; user-select: none; }
+.touch button { width: 74px; height: 74px; border-radius: 50%; border: 0; background: var(--surface); box-shadow: var(--shadow); font-size: 1.7rem; font-weight: 800; color: var(--primary); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .touch button.on { background: var(--primary); color: var(--primary-ink); transform: scale(.95); }
 .touch .lr { display: flex; gap: 14px; }
 .touch .jump { width: 88px; height: 88px; background: var(--sun); color: #4a3500; }
+.touch .fire { width: 64px; height: 64px; background: #a6e0c6; color: #1d5a40; font-size: 1.5rem; }
+.touch .fire.off { opacity: .35; }
+.ending { position: absolute; inset: 0; z-index: 5; overflow-y: auto; display: flex; flex-direction: column; align-items: center; background: linear-gradient(#bfe6ff, #fdf3e7); color: #352d5c; }
+.ending[hidden] { display: none; }
+#ecv { width: min(100%, 720px); height: 220px; flex: none; }
+.etext { width: min(100%, 640px); padding: 8px 16px 30px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.etext h2 { margin: 0; font-size: 1.5rem; }
+.etext p { margin: 0; line-height: 1.6; font-weight: 600; }
+.estats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.estats span { background: rgba(255,255,255,.8); border-radius: 12px; padding: 6px 12px; font-weight: 800; }
+.credits { font-size: .9rem; color: #655e85; line-height: 1.7; }
+.credits b { color: #352d5c; }
+.eacts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2px solid #e2dbf5; background: #fff; font-weight: 800; color: #352d5c; }
+.btn.primary { background: #6c58bf; border-color: #6c58bf; color: #fff; }
+.app { position: relative; }
+/* Điện thoại xoay ngang / màn thấp: nút cảm ứng nổi trên khung chơi để không bị che mất */
+@media (max-height: 520px) {
+  .play { position: relative; gap: 0; }
+  .touch.on { position: absolute; left: 0; right: 0; bottom: 4px; padding: 0 10px; pointer-events: none; z-index: 3; }
+  .touch button { pointer-events: auto; width: 58px; height: 58px; font-size: 1.4rem; opacity: .82; }
+  .touch .jump { width: 70px; height: 70px; }
+  .touch .fire { width: 52px; height: 52px; }
+  .touch .lr { gap: 10px; }
+  #ecv { height: 150px; }
+}
