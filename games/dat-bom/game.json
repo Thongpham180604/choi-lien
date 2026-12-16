@@ -1,0 +1,103 @@
+{
+  "name": "Đặt Bom",
+  "name_en": "Bomb Arena",
+  "desc": "Game đặt bom kiểu máy thùng: đặt bom phá thùng gỗ, nhặt vật phẩm tăng số bom, lửa và tốc độ, rồi đánh bại 3 đối thủ máy trong đấu trường. Thắng 3 hiệp để giành cúp.",
+  "desc_en": "Arcade bomb battle: drop bombs to blast crates, grab power-ups for more bombs, bigger blasts and speed, then outlast 3 computer rivals in the arena. Win 3 rounds to take the cup.",
+  "cat": "action",
+  "tags": [
+    "dat bom",
+    "boom",
+    "bomb",
+    "may thung",
+    "arcade",
+    "retro",
+    "dau truong",
+    "co dien"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 32,
+  "added": "2026-12-16",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Vừa",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    }
+  ],
+  "help": "Bạn là Bông (màu trắng) ở góc trên trái. Đặt bom rồi chạy ra chỗ khác: bom nổ sau khoảng 2 giây, lửa lan theo 4 hướng, phá thùng gỗ nhưng không phá được cột đá. Đứng trong lửa là bị loại, kể cả lửa của chính mình. Bom trúng lửa sẽ nổ dây chuyền.\n\nThùng gỗ có thể giấu vật phẩm: 💣 thêm một quả bom, 🔥 lửa dài hơn, 👟 chạy nhanh hơn.\n\nAi còn trụ lại cuối cùng thắng hiệp. Hết 100 giây, đấu trường thu hẹp dần từ ngoài vào. Người đầu tiên thắng 3 hiệp giành cúp.",
+  "help_en": "You are Bông (white) in the top-left corner. Drop a bomb and get away: it blows up after about 2 seconds, sending flames in 4 directions that smash crates but not stone pillars. Standing in flames knocks you out, even your own. Bombs caught in a blast go off in a chain.\n\nCrates may hide power-ups: 💣 one more bomb, 🔥 longer flames, 👟 more speed.\n\nThe last one standing wins the round. After 100 seconds the arena starts closing in from the edges. First to win 3 rounds takes the cup.",
+  "controls": {
+    "keyboard": "Mũi tên hoặc W A S D để chạy · Space / X để đặt bom",
+    "keyboard_en": "Arrows or W A S D to move · Space / X to drop a bomb",
+    "touch": "Giữ nút hướng để chạy · nút 💣 để đặt bom",
+    "touch_en": "Hold the d-pad to move · 💣 to drop a bomb"
+  },
+  "achievements": [
+    {
+      "id": "round1",
+      "icon": "🎉",
+      "name": "Trụ lại cuối cùng",
+      "name_en": "Last one standing",
+      "desc": "Thắng một hiệp",
+      "desc_en": "Win a round"
+    },
+    {
+      "id": "kill1",
+      "icon": "💥",
+      "name": "Trúng đích",
+      "name_en": "Direct hit",
+      "desc": "Hạ một đối thủ bằng bom của bạn",
+      "desc_en": "Knock out a rival with your bomb"
+    },
+    {
+      "id": "chain",
+      "icon": "⛓️",
+      "name": "Nổ dây chuyền",
+      "name_en": "Chain reaction",
+      "desc": "Gây nổ dây chuyền 3 quả bom trở lên",
+      "desc_en": "Set off a chain of 3 or more bombs"
+    },
+    {
+      "id": "maxfire",
+      "icon": "🔥",
+      "name": "Biển lửa",
+      "name_en": "Inferno",
+      "desc": "Nâng lửa lên 5 ô",
+      "desc_en": "Reach a blast range of 5"
+    },
+    {
+      "id": "cup",
+      "icon": "🏆",
+      "name": "Vô địch đấu trường",
+      "name_en": "Arena champion",
+      "desc": "Giành cúp (thắng 3 hiệp)",
+      "desc_en": "Win the cup (3 rounds)"
+    },
+    {
+      "id": "hardcup",
+      "icon": "👑",
+      "name": "Vua đặt bom",
+      "name_en": "Bomb royalty",
+      "desc": "Giành cúp ở mức Khó",
+      "desc_en": "Win the cup on Hard"
+    }
+  ]
+}

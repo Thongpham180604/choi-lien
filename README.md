@@ -4,7 +4,7 @@ Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng 
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (26 game)
+## Game hiện có (32 game)
 
 | Game | Thư mục | Thể loại | Ghi chú |
 |---|---|---|---|
@@ -34,6 +34,12 @@ Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi ga
 | Gõ Phím Nhanh | `games/go-phim` | Hành động, Đố vui | Gõ từ đang rơi; tiếng Việt gõ không dấu cũng được, tiếng Anh, trộn; đo từ/phút |
 | Tô Màu Lan Tỏa | `games/to-mau` | Giải đố | Loang màu từ góc phủ kín bàn 12/14/18 trong giới hạn lượt, có hoàn tác, gợi ý, thử thách Hôm nay |
 | Luyện Gõ Phím | `games/luyen-go` | Đố vui, Thư giãn | Kiểm tra tốc độ gõ tiếng Việt/Anh: theo thời gian (15–120 giây), số từ, câu, đoạn văn, phím hay sai, văn bản tự nhập; dấu câu, số, gõ không dấu; đo WPM, tốc độ thô, độ chính xác, độ đều tay, biểu đồ, lịch sử, kỷ lục |
+| Xe Tăng Giữ Thành | `games/xe-tang` | Hành động | Bắn xe tăng kiểu máy thùng: bảo vệ viên ngọc căn cứ, 8 màn chiến dịch + vô tận, 4 loại xe địch, 6 vật phẩm, chơi 1 hoặc 2 người cùng máy |
+| Phi Đội Bầu Trời | `games/phi-doi` | Hành động | Bắn máy bay: đàn bọ bay vào đội hình rồi bổ nhào, súng nâng cấp 5 tia, bom gió, 4 trùm, 20 đợt phá đảo |
+| Mê Cung Đậu Sao | `games/me-cung` | Hành động | Ăn đậu trong mê cung, né 4 đám mây giông mỗi đám một tính nết, mặt trời để phản công, trái cây thưởng, 3 mê cung, 8 màn |
+| Vịt Con Qua Đường | `games/qua-duong` | Hành động | Qua đường kiểu máy thùng: né xe, nhảy khúc gỗ và lá sen (có lá chìm), 5 tổ, bướm thưởng, 8 màn |
+| Bóng Bàn | `games/bong-ban` | 2 người | Đỡ bóng cắt góc theo điểm chạm, bóng nhanh dần; đấu máy 3 mức hoặc 2 người cùng điện thoại/máy tính, 11 điểm cách 2 |
+| Đặt Bom | `games/dat-bom` | Hành động | Đấu trường đặt bom với 3 đối thủ máy: phá thùng, vật phẩm bom/lửa/tốc độ, nổ dây chuyền, đấu trường thu hẹp, thắng 3 hiệp giành cúp |
 
 Cổng game còn có: **Thử thách hôm nay** (4 game có đề hằng ngày), **Game của ngày**, **cấp người chơi** (XP từ thành tích, lượt chơi, chuỗi ngày), nhãn **Đang chơi dở**, nút **Chia sẻ** game, phím tắt `/` để tìm game.
 

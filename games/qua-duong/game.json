@@ -1,0 +1,85 @@
+{
+  "name": "Vịt Con Qua Đường",
+  "name_en": "Duckling Crossing",
+  "desc": "Game qua đường kiểu máy thùng: giúp vịt con né xe cộ, nhảy lên khúc gỗ và lá sen để băng qua sông về tổ. Đưa đủ 5 vịt về tổ để qua màn, 8 màn phá đảo.",
+  "desc_en": "Arcade road-crossing classic: help the duckling dodge traffic, then hop on logs and lily pads across the river to reach the nests. Get all 5 ducklings home to clear a level; beat 8 levels.",
+  "cat": "action",
+  "tags": [
+    "qua duong",
+    "vit",
+    "may thung",
+    "arcade",
+    "retro",
+    "co dien",
+    "song",
+    "xe"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 30,
+  "added": "2026-12-16",
+  "help": "Mỗi lần bấm, vịt con nhảy một ô. Băng qua 5 làn xe (đừng để xe đâm), nghỉ ở bãi cỏ giữa, rồi nhảy lên khúc gỗ và lá sen để qua sông: rơi xuống nước hoặc bị trôi ra khỏi màn hình là mất lượt. Lá sen có hoa đôi khi chìm xuống, nhìn kỹ trước khi nhảy!\n\nNhảy vào một trong 5 tổ trên cùng (đâm vào bụi cây giữa các tổ là thua). Mỗi lượt có 30 giây. Bướm đậu ở tổ nào thì vào tổ đó được thêm 200 điểm. Đủ 5 tổ là qua màn, xe chạy nhanh hơn. Đạt 10.000 điểm được thêm một mạng.",
+  "help_en": "Each press hops the duckling one square. Cross 5 lanes of traffic, rest on the middle grass, then ride logs and lily pads over the river: falling in the water or drifting off screen costs a life. Some lily pads sink now and then, so look before you leap!\n\nLand in one of the 5 nests at the top (the bushes between them are deadly). You have 30 seconds per try. A butterfly in a nest is worth 200 bonus points. Fill all 5 nests to clear the level; traffic speeds up. 10,000 points gives an extra life.",
+  "controls": {
+    "keyboard": "Mũi tên hoặc W A S D để nhảy",
+    "keyboard_en": "Arrows or W A S D to hop",
+    "touch": "Chạm để nhảy lên, vuốt để nhảy theo hướng, hoặc dùng nút hướng",
+    "touch_en": "Tap to hop forward, swipe to hop in a direction, or use the d-pad"
+  },
+  "achievements": [
+    {
+      "id": "clear1",
+      "icon": "🏠",
+      "name": "Về tổ",
+      "name_en": "Home sweet home",
+      "desc": "Đưa đủ 5 vịt về tổ",
+      "desc_en": "Get all 5 ducklings home"
+    },
+    {
+      "id": "butterfly",
+      "icon": "🦋",
+      "name": "Bắt bướm",
+      "name_en": "Butterfly catcher",
+      "desc": "Vào tổ có bướm",
+      "desc_en": "Land in a nest with a butterfly"
+    },
+    {
+      "id": "quick",
+      "icon": "⚡",
+      "name": "Nhanh như gió",
+      "name_en": "Speedy",
+      "desc": "Về tổ trong vòng 8 giây",
+      "desc_en": "Reach a nest within 8 seconds"
+    },
+    {
+      "id": "flawless",
+      "icon": "💎",
+      "name": "Không sứt mẻ",
+      "name_en": "Flawless",
+      "desc": "Qua một màn mà không mất lượt",
+      "desc_en": "Clear a level without losing a life"
+    },
+    {
+      "id": "s20k",
+      "icon": "🎯",
+      "name": "Vịt đầu đàn",
+      "name_en": "Lead duck",
+      "desc": "Đạt 20.000 điểm",
+      "desc_en": "Score 20,000"
+    },
+    {
+      "id": "campaign",
+      "icon": "🏆",
+      "name": "Phá đảo",
+      "name_en": "Game complete",
+      "desc": "Qua cả 8 màn",
+      "desc_en": "Clear all 8 levels"
+    }
+  ]
+}

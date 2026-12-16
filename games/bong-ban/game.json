@@ -1,0 +1,96 @@
+{
+  "name": "Bóng Bàn",
+  "name_en": "Table Tennis",
+  "desc": "Game bóng bàn kiểu máy thùng cổ điển: đỡ bóng bằng vợt, cắt góc theo điểm chạm, bóng nhanh dần sau mỗi cú đánh. Đấu với máy 3 mức hoặc 2 người cùng một máy, kể cả trên điện thoại.",
+  "desc_en": "Classic arcade table tennis: return the ball with your paddle, angle shots by where you hit, and the ball speeds up every rally. Play the computer at 3 levels or 2 players on one device, even on a phone.",
+  "cat": "duo",
+  "tags": [
+    "bong ban",
+    "pong",
+    "may thung",
+    "arcade",
+    "2 nguoi",
+    "retro",
+    "co dien",
+    "the thao"
+  ],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": true,
+  "order": 31,
+  "added": "2026-12-16",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Vừa",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    }
+  ],
+  "help": "Di chuyển vợt để đỡ bóng. Bóng chạm gần mép vợt sẽ bay xéo mạnh hơn, đang di chuyển vợt khi chạm bóng sẽ tạo xoáy. Mỗi cú đánh bóng nhanh thêm một chút.\n\nBên nào để bóng lọt qua thì đối thủ được 1 điểm. Ai đạt 11 điểm và hơn đối thủ 2 điểm là thắng.\n\nChế độ 2 người: trên điện thoại, mỗi người chạm và kéo ở nửa sân của mình. Trên máy tính, người dưới dùng ← →, người trên dùng A D.",
+  "help_en": "Move your paddle to return the ball. Hitting near the edge sends it at a sharper angle, and moving while you hit adds spin. The ball speeds up with every hit.\n\nLet the ball past you and your opponent scores. First to 11, winning by 2, takes the game.\n\n2-player mode: on a phone each player touches and drags in their own half. On a computer the bottom player uses ← → and the top player A D.",
+  "controls": {
+    "keyboard": "← → hoặc A D (hoặc rê chuột) · 2 người: dưới ← →, trên A D · Space bắt đầu",
+    "keyboard_en": "← → or A D (or the mouse) · 2 players: bottom ← →, top A D · Space to start",
+    "touch": "Chạm và kéo ngang để di chuyển vợt; 2 người mỗi người một nửa sân",
+    "touch_en": "Touch and drag to move; in 2-player mode each player uses their own half"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🏓",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy",
+      "desc_en": "Beat the computer"
+    },
+    {
+      "id": "hard",
+      "icon": "🔥",
+      "name": "Cao thủ",
+      "name_en": "Champion",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the computer on Hard"
+    },
+    {
+      "id": "shutout",
+      "icon": "🧊",
+      "name": "Trắng tay",
+      "name_en": "Shutout",
+      "desc": "Thắng 11–0",
+      "desc_en": "Win 11–0"
+    },
+    {
+      "id": "rally20",
+      "icon": "🔁",
+      "name": "Loạt đánh dài",
+      "name_en": "Long rally",
+      "desc": "Đánh qua lại 20 lần liền",
+      "desc_en": "Keep a 20-hit rally going"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu tay đôi",
+      "name_en": "Head to head",
+      "desc": "Chơi hết một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    }
+  ]
+}

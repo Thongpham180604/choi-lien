@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xe Tăng Giữ Thành</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <section class="menu" id="menu">
+    <h2 id="m-title">Xe Tăng Giữ Thành</h2>
+    <p class="sub" id="m-sub">Bảo vệ căn cứ, hạ 20 xe địch mỗi màn</p>
+    <div class="seg" role="group" id="modes"><button data-mode="1p">1 người</button><button data-mode="2p">2 người</button></div>
+    <p class="lbl" id="m-stage">Chọn màn</p>
+    <div class="stages" id="stages"></div>
+    <button class="go" id="go">Bắt đầu</button>
+    <p class="keys" id="m-keys"></p>
+  </section>
+  <section class="play" id="play" hidden>
+    <div class="area" id="area"><canvas id="cv" aria-label="Chiến trường"></canvas></div>
+  </section>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

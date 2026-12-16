@@ -1,0 +1,111 @@
+{
+  "name": "Phi Đội Bầu Trời",
+  "name_en": "Sky Squadron",
+  "desc": "Game bắn máy bay kiểu máy thùng: đàn bọ bay vào thành đội hình rồi bổ nhào tấn công. Nâng cấp súng, thả bom gió, hạ 4 Bọ Mây Khổng Lồ và vượt 20 đợt để giành lại bầu trời.",
+  "desc_en": "Arcade-style shoot-'em-up: swarms of bugs fly into formation and dive at you. Power up your guns, drop wind bombs, defeat 4 Giant Cloud Beetles and clear 20 waves to win back the sky.",
+  "cat": "action",
+  "tags": [
+    "ban may bay",
+    "shooter",
+    "may thung",
+    "arcade",
+    "phi co",
+    "retro",
+    "ban sung",
+    "co dien"
+  ],
+  "duration": "3–20",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 28,
+  "added": "2026-12-16",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Vừa",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    }
+  ],
+  "help": "Máy bay tự động bắn. Bay né đạn và bắn hạ cả đàn bọ để qua đợt. Bọ đang bổ nhào cho gấp đôi điểm. Chỉ chấm tròn nhỏ giữa máy bay là chỗ bị trúng đạn.\n\nVật phẩm rơi ra: P nâng cấp súng (tối đa 5 tia), S khiên đỡ một phát, B thêm bom gió, ♥ thêm mạng. Bom gió xóa sạch đạn trên màn và gây sát thương lớn.\n\nĐợt 5, 10, 15, 20 là trùm Bọ Mây Khổng Lồ với 3 kiểu bắn: quạt đạn, vòng tròn và xoắn ốc. Vượt cả 20 đợt là phá đảo.",
+  "help_en": "Your plane fires automatically. Dodge bullets and shoot down the whole swarm to clear each wave. Diving bugs are worth double. Only the small dot in the middle of your plane can be hit.\n\nDrops: P upgrades your gun (up to 5 shots), S shield blocks one hit, B extra wind bomb, ♥ extra life. A wind bomb wipes every bullet off the screen and deals heavy damage.\n\nWaves 5, 10, 15 and 20 are Giant Cloud Beetle bosses with fan, ring and spiral attacks. Clear all 20 waves to beat the game.",
+  "controls": {
+    "keyboard": "Mũi tên hoặc W A S D để bay · X / B / Shift thả bom gió · Space bắt đầu",
+    "keyboard_en": "Arrows or W A S D to fly · X / B / Shift for a wind bomb · Space to start",
+    "touch": "Kéo ngón tay ở bất kỳ đâu để bay (máy bay đi theo) · nút 💥 thả bom",
+    "touch_en": "Drag anywhere to fly (the plane follows) · 💥 drops a bomb"
+  },
+  "achievements": [
+    {
+      "id": "boss1",
+      "icon": "🐞",
+      "name": "Hạ trùm",
+      "name_en": "Boss down",
+      "desc": "Hạ Bọ Mây Khổng Lồ đầu tiên",
+      "desc_en": "Defeat the first Giant Cloud Beetle"
+    },
+    {
+      "id": "boss2",
+      "icon": "🌩️",
+      "name": "Thợ săn trùm",
+      "name_en": "Boss hunter",
+      "desc": "Hạ trùm ở đợt 10",
+      "desc_en": "Defeat the wave-10 boss"
+    },
+    {
+      "id": "clean",
+      "icon": "✨",
+      "name": "Không trầy xước",
+      "name_en": "Untouched",
+      "desc": "Qua một đợt mà không bị trúng",
+      "desc_en": "Clear a wave without getting hit"
+    },
+    {
+      "id": "maxpower",
+      "icon": "⚡",
+      "name": "Hỏa lực tối đa",
+      "name_en": "Full power",
+      "desc": "Nâng súng lên 5 tia",
+      "desc_en": "Upgrade to the 5-way gun"
+    },
+    {
+      "id": "s20k",
+      "icon": "🎯",
+      "name": "Xạ thủ",
+      "name_en": "Sharpshooter",
+      "desc": "Đạt 20.000 điểm",
+      "desc_en": "Score 20,000"
+    },
+    {
+      "id": "allwaves",
+      "icon": "🌈",
+      "name": "Bầu trời bình yên",
+      "name_en": "Peaceful skies",
+      "desc": "Vượt cả 20 đợt",
+      "desc_en": "Clear all 20 waves"
+    },
+    {
+      "id": "hardwin",
+      "icon": "🏆",
+      "name": "Át chủ bài",
+      "name_en": "Ace",
+      "desc": "Phá đảo ở mức Khó",
+      "desc_en": "Beat the game on Hard"
+    }
+  ]
+}
