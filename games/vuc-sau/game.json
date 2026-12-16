@@ -1,0 +1,38 @@
+{
+  "name": "Vực Sâu Huyền Thoại",
+  "name_en": "Legend of the Abyss",
+  "desc": "Game nhập vai cày đồ chiều sâu: Bông tự chiến đấu qua 60 màn và vực sâu vô tận. Săn vũ khí, giáp 6 độ hiếm, bộ set, sức mạnh huyền thoại, cường hóa +15, tẩy luyện, khảm ngọc, chuyển sinh. Có thưởng khi vắng mặt.",
+  "desc_en": "Deep loot-grind RPG: Bông fights on through 60 stages and an endless abyss. Hunt weapons and armor in 6 rarities, sets and legendary powers, upgrade to +15, reforge, socket gems and rebirth. Earns rewards while you're away.",
+  "cat": "action",
+  "tags": ["nhap vai", "rpg", "cay do", "loot", "idle", "trang bi", "vu khi", "giap", "nang cap", "cuong hoa", "huyen thoai", "chuyen sinh"],
+  "duration": "5–∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [1],
+  "featured": true,
+  "order": 33,
+  "added": "2026-12-16",
+  "help": "Bông tự động đánh quái. Mỗi màn có 10 quái, màn chia hết cho 10 là trùm (phải hạ trong 30 giây). Qua màn 60 là phá đảo chiến dịch, sau đó là Vực Sâu vô tận.\n\nQuái rơi vàng, kinh nghiệm và trang bị 6 độ hiếm: Thường, Tốt, Hiếm, Sử thi, Huyền thoại, Thần thoại (từ màn 25). Đồ Huyền thoại có sức mạnh đặc biệt hoặc thuộc một trong 3 bộ set (2 món và 4 món có thưởng). Mũi tên ▲ xanh nghĩa là món đó mạnh hơn đồ đang mặc. Cứ 120 món không ra Huyền thoại thì món tiếp theo chắc chắn là Huyền thoại.\n\nLò rèn: cường hóa tới +15 bằng vàng và bụi phép (phân giải đồ để có bụi). Thất bại không bao giờ làm mất đồ, còn cộng thêm may mắn cho lần sau; từ +10 thất bại sẽ tụt 1 cấp, trừ khi dùng bùa bảo hộ. Tẩy luyện đổi giá trị hoặc đổi hẳn một dòng chỉ số. Đồ Hiếm trở lên có lỗ khảm ngọc; ghép 3 ngọc cùng cấp thành 1 ngọc cấp cao hơn.\n\nNếu thua, Bông lùi về màn trước và cày ở đó. Lên cấp được điểm kỹ năng. Khi kẹt, hãy chuyển sinh (từ màn 30): về màn 1 nhưng giữ nguyên trang bị và nhận Hồn Tinh để mua thiên phú vĩnh viễn.\n\nGame tự lưu. Khi bạn rời đi, Bông vẫn cày tiếp tối đa 8 giờ. Mỗi ngày có một Hầm ngục với phần thưởng Huyền thoại.",
+  "help_en": "Bông fights automatically. Each stage has 10 monsters; every 10th stage is a boss that must fall within 30 seconds. Clear stage 60 to finish the campaign, then descend into the endless Abyss.\n\nMonsters drop gold, experience and gear in 6 rarities: Common, Uncommon, Rare, Epic, Legendary and Mythic (from stage 25). Legendaries carry a special power or belong to one of 3 sets (2- and 4-piece bonuses). A green ▲ means the item beats what you are wearing. After 120 drops without a Legendary, the next one is guaranteed.\n\nForge: upgrade to +15 with gold and arcane dust (salvage items for dust). Failing never destroys an item and adds luck to your next try; from +10 a failure drops one level unless you use a protection charm. Reforge rerolls a value or a whole affix. Rare and better items have gem sockets; combine 3 gems of a level into 1 of the next.\n\nIf you lose, Bông steps back a stage and farms there. Levels give skill points. When stuck, rebirth (from stage 30): back to stage 1 keeping all gear, earning Soul Shards for permanent talents.\n\nThe game saves itself. While you're away Bông keeps farming for up to 8 hours. A daily Dungeon gives a Legendary reward.",
+  "controls": {
+    "keyboard": "1 2 3 4 dùng kỹ năng · A bật/tắt tự dùng kỹ năng · F cày màn này / tiến lên · Tab chuyển thẻ",
+    "keyboard_en": "1 2 3 4 use skills · A toggle auto skills · F farm / push · Tab switches panels",
+    "touch": "Chạm nút kỹ năng dưới màn hình chiến đấu, chạm trang bị để xem và rèn",
+    "touch_en": "Tap skill buttons under the battle view, tap gear to inspect and forge"
+  },
+  "achievements": [
+    { "id": "boss1", "icon": "👑", "name": "Hạ trùm đầu tiên", "name_en": "First boss", "desc": "Vượt màn 10", "desc_en": "Clear stage 10" },
+    { "id": "legend", "icon": "🟠", "name": "Đồ huyền thoại", "name_en": "Legendary!", "desc": "Nhặt được món Huyền thoại", "desc_en": "Find a Legendary item" },
+    { "id": "mythic", "icon": "🔴", "name": "Thần thoại", "name_en": "Mythic", "desc": "Nhặt được món Thần thoại", "desc_en": "Find a Mythic item" },
+    { "id": "set4", "icon": "🧩", "name": "Trọn bộ", "name_en": "Full set", "desc": "Kích hoạt thưởng 4 món của một bộ set", "desc_en": "Activate a 4-piece set bonus" },
+    { "id": "plus10", "icon": "🔨", "name": "Thợ rèn", "name_en": "Blacksmith", "desc": "Cường hóa một món lên +10", "desc_en": "Upgrade an item to +10" },
+    { "id": "plus15", "icon": "⚒️", "name": "Bậc thầy rèn", "name_en": "Master smith", "desc": "Cường hóa một món lên +15", "desc_en": "Upgrade an item to +15" },
+    { "id": "stage30", "icon": "💎", "name": "Hang pha lê", "name_en": "Crystal depths", "desc": "Vượt màn 30", "desc_en": "Clear stage 30" },
+    { "id": "campaign", "icon": "🏆", "name": "Phá đảo", "name_en": "Campaign cleared", "desc": "Hạ Chúa Tể Vực Sâu ở màn 60", "desc_en": "Defeat the Abyss Lord at stage 60" },
+    { "id": "abyss80", "icon": "🌌", "name": "Đáy vực", "name_en": "Into the deep", "desc": "Tới màn 80 trong Vực Sâu", "desc_en": "Reach stage 80 in the Abyss" },
+    { "id": "rebirth", "icon": "🌱", "name": "Tái sinh", "name_en": "Reborn", "desc": "Chuyển sinh lần đầu", "desc_en": "Rebirth for the first time" },
+    { "id": "daily", "icon": "🗝️", "name": "Thám hiểm hầm ngục", "name_en": "Dungeon diver", "desc": "Vượt Hầm ngục hôm nay", "desc_en": "Clear today's Dungeon" },
+    { "id": "lvl50", "icon": "⭐", "name": "Cấp 50", "name_en": "Level 50", "desc": "Đạt cấp 50", "desc_en": "Reach level 50" }
+  ]
+}
