@@ -73,7 +73,8 @@
     post('pausestate', false);
     emit('restart');
   }
-  doc.addEventListener('visibilitychange', function () { if (doc.hidden) pause(); });
+  // Game treo máy (Hub.idle = true) không tự dừng khi chuyển tab
+  doc.addEventListener('visibilitychange', function () { if (doc.hidden && !Hub.idle) pause(); });
   root.addEventListener('blur', function () { if (Hub.autoPauseOnBlur) pause(); });
 
   // ---------- Thời gian chơi ----------
@@ -205,8 +206,8 @@
     error: function () { tone(200, 0.15, 'square', 0.15, 150); }
   };
   var sound = {
-    play: function (name, arg) { if (!actx) return; try { applyVolumes(); (SFX[name] || SFX.click)(arg); } catch (e) { /* */ } },
-    tone: function (f, d, type, v) { tone(f, d, type, v); },
+    play: function (name, arg) { if (!actx || doc.hidden) return; try { applyVolumes(); (SFX[name] || SFX.click)(arg); } catch (e) { /* */ } },
+    tone: function (f, d, type, v) { if (!doc.hidden) tone(f, d, type, v); },
     get muted() { return isMuted(); }
   };
 
@@ -522,7 +523,7 @@
     get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
     set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
     daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
-    error: reportError, _looping: false, textInput: false
+    error: reportError, _looping: false, textInput: false, idle: false
   };
   post('ready');
 })(window);

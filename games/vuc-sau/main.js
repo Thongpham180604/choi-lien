@@ -467,6 +467,7 @@ function refreshBar() {
 const TABS = [['gear', '🎒', 'Trang bị', 'Gear'], ['forge', '🔨', 'Lò rèn', 'Forge'], ['skills', '✨', 'Kỹ năng', 'Skills'], ['map', '🗺️', 'Bản đồ', 'Map'], ['rebirth', '🌱', 'Chuyển sinh', 'Rebirth'], ['log', '📜', 'Nhật ký', 'Journal']];
 let tab = 'gear', invSlot = 'all', forgeId = null, forgeMsg = '', protect = true, gemPick = -1;
 function refreshTabs() {
+  if (document.hidden) return;
   const dots = { gear: newGear && tab !== 'gear', skills: st.sp > 0 && tab !== 'skills', rebirth: soulGain() > 0 && tab !== 'rebirth' };
   $('tabs').innerHTML = TABS.map(([id, ic, vi, en]) => '<button role="tab" data-tab="' + id + '" aria-selected="' + (tab === id) + '"><span class="ti">' + ic + '</span> <span>' + T(vi, en) + '</span>' + (dots[id] ? '<span class="dot"></span>' : '') + '</button>').join('');
 }
@@ -743,6 +744,7 @@ function renderLog() {
 }
 
 function renderPanel() {
+  if (document.hidden) return; // vẽ lại khi quay về tab
   const p = $('panel'), top = p.scrollTop;
   p.innerHTML = tab === 'gear' ? renderGear() : tab === 'forge' ? renderForge() : tab === 'skills' ? renderSkills() : tab === 'map' ? renderMap() : tab === 'rebirth' ? renderRebirth() : renderLog();
   p.scrollTop = top;
@@ -875,8 +877,21 @@ Hub.started();
 const loop = Hub.loop(update, render, 30); loop.start();
 let acc = 0;
 setInterval(() => { refreshBar(); refreshTabsLazy(); if (++acc % 60 === 0) save(); }, 250);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { offline(); refreshBar(); renderPanel(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); bgLast = Date.now(); } else { bgRun(true); offline(); refreshBar(); renderPanel(); } });
 window.addEventListener('pagehide', save);
+// ---------- Chạy nền khi chuyển sang tab/cửa sổ khác ----------
+// Trình duyệt ngừng vẽ khi tab bị ẩn, nên mỗi giây (hoặc mỗi phút nếu trình duyệt hãm đồng hồ) ta tự chạy bù phần thời gian đã trôi.
+Hub.idle = true;
+let bgLast = Date.now();
+function bgRun(final) {
+  const now = Date.now();
+  if ((!document.hidden && !final) || Hub.paused) { bgLast = now; return; }
+  const real = (now - bgLast) / 1000, sim = Math.min(900, real); bgLast = now;
+  for (let i = 0, n = Math.floor(sim * 30); i < n; i++) update(1 / 30);
+  st.seen = now - (real - sim) * 1000;
+}
+setInterval(bgRun, 1000);
+
 Hub.on('restart', () => { startStage(false); });
 Hub.on('settings', () => { barKey = ''; tabsKey = ''; refreshTabs(); renderPanel(); refreshBar(); });
 // móc kiểm thử

@@ -334,6 +334,7 @@ function renderStats() {
   return h;
 }
 function renderPanel() {
+  if (document.hidden) return; // vẽ lại khi quay về tab
   const p = $('panel'), top = p.scrollTop;
   p.innerHTML = tab === 'shop' ? renderShop() : tab === 'areas' ? renderAreas() : tab === 'dex' ? renderDex() : renderStats();
   p.scrollTop = top;
@@ -383,7 +384,20 @@ Hub.started();
 Hub.loop(update, render, 30).start();
 let n = 0;
 setInterval(() => { refreshBar(); refreshShopLazy(); if (++n % 40 === 0) save(); }, 250);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else { offline(); refreshBar(); renderPanel(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); bgLast = Date.now(); } else { bgRun(true); offline(); refreshBar(); renderPanel(); } });
 window.addEventListener('pagehide', save);
+// ---------- Chạy nền khi chuyển sang tab/cửa sổ khác ----------
+// Trình duyệt ngừng vẽ khi tab bị ẩn, nên mỗi giây (hoặc mỗi phút nếu trình duyệt hãm đồng hồ) ta tự chạy bù phần thời gian đã trôi.
+Hub.idle = true;
+let bgLast = Date.now();
+function bgRun(final) {
+  const now = Date.now();
+  if ((!document.hidden && !final) || Hub.paused) { bgLast = now; return; }
+  const real = (now - bgLast) / 1000, sim = Math.min(900, real); bgLast = now;
+  for (let i = 0, n = Math.floor(sim * 30); i < n; i++) update(1 / 30);
+  st.seen = now - (real - sim) * 1000;
+}
+setInterval(bgRun, 1000);
+
 Hub.on('settings', () => { barKey = ''; shopKey = ''; refreshTabs(); renderPanel(); refreshBar(); });
 window.__cc = { get st() { return st; }, get mode() { return mode; }, get prog() { return prog; }, get zone() { return zone; }, get fishY() { return fishY; }, zs: () => zoneSize(st.up.rod), press, release: () => { holding = false; }, save, offline, setTab: (t) => { tab = t; refreshTabs(); renderPanel(); }, give: (c) => { st.coins += c; } };
