@@ -4,7 +4,7 @@ Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng 
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (33 game)
+## Game hiện có (35 game)
 
 | Game | Thư mục | Thể loại | Ghi chú |
 |---|---|---|---|
@@ -41,6 +41,8 @@ Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi ga
 | Bóng Bàn | `games/bong-ban` | 2 người | Đỡ bóng cắt góc theo điểm chạm, bóng nhanh dần; đấu máy 3 mức hoặc 2 người cùng điện thoại/máy tính, 11 điểm cách 2 |
 | Đặt Bom | `games/dat-bom` | Hành động | Đấu trường đặt bom với 3 đối thủ máy: phá thùng, vật phẩm bom/lửa/tốc độ, nổ dây chuyền, đấu trường thu hẹp, thắng 3 hiệp giành cúp |
 | Vực Sâu Huyền Thoại | `games/vuc-sau` | Hành động | RPG cày đồ chiều sâu: 60 màn chiến dịch + Vực Sâu vô tận, 6 độ hiếm, 8 ô trang bị, 16 dòng chỉ số, 10 sức mạnh huyền thoại, 3 bộ set, cường hóa +15 (không mất đồ, có may mắn tích lũy và bùa bảo hộ), tẩy luyện, khảm và ghép ngọc, 4 kỹ năng, chuyển sinh với 8 thiên phú, hầm ngục mỗi ngày, cày khi vắng mặt tối đa 8 giờ. Cân bằng được kiểm thử bằng mô phỏng (`games/vuc-sau/sim.js`) |
+| Hồ Câu Bình Yên | `games/cau-ca` | Thư giãn | Câu cá treo máy: 6 vùng nước, 48 loài, ngày đêm và mưa, kéo cá giữ trong vùng xanh, nâng cần/mồi/cuộn dây/thuyền, thuê mèo câu hộ cả khi tắt game (tối đa 8 giờ), sổ tay sưu tập có thưởng |
+| Bảo Tàng Nhỏ | `games/bao-tang` | Thư giãn | Xây bảo tàng treo máy: cử đoàn thám hiểm tìm 48 hiện vật, 6 phòng trưng bày, đồ trùng lên cấp, trang trí 10 cấp, khách tham quan mua vé và boa, hiện vật nổi bật mỗi ngày |
 
 Cổng game còn có: **Thử thách hôm nay** (4 game có đề hằng ngày), **Game của ngày**, **cấp người chơi** (XP từ thành tích, lượt chơi, chuỗi ngày), nhãn **Đang chơi dở**, nút **Chia sẻ** game, phím tắt `/` để tìm game.
 

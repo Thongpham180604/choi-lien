@@ -1,0 +1,37 @@
+{
+  "name": "Bảo Tàng Nhỏ",
+  "name_en": "Tiny Museum",
+  "desc": "Xây bảo tàng của riêng bạn: cử đoàn thám hiểm tìm 48 cổ vật, khủng long, tranh, đá quý, đồ vũ trụ, đồ chơi xưa; bày vào 6 phòng, trang trí, đón khách mua vé. Chill, treo máy được.",
+  "desc_en": "Build your own museum: send explorers to find 48 artifacts (dinosaurs, paintings, gems, space relics, vintage toys), fill 6 halls, decorate them and welcome ticket-buying visitors. Chill and idle-friendly.",
+  "cat": "relax",
+  "tags": ["bao tang", "museum", "trung bay", "suu tap", "chill", "idle", "treo may", "xay dung", "co vat", "khung long"],
+  "duration": "3–∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [1],
+  "featured": true,
+  "order": 35,
+  "added": "2026-12-16",
+  "help": "Bảo tàng kiếm tiền vé mỗi giây từ các hiện vật đang trưng bày, kể cả khi bạn tắt game (tối đa 8 giờ).\n\nThám hiểm: cử đoàn tới điểm đến của từng phòng. Chuyến càng dài càng mang về nhiều cổ vật và dễ gặp đồ Quý, Huyền thoại. Đồ trùng nhau làm hiện vật lên cấp (2, 4, 8... bản sao), thu hút nhiều khách hơn.\n\nPhòng trưng bày: xây 6 phòng (Hóa Thạch, Cổ Vật, Tranh, Đá Quý, Vũ Trụ, Đồ Chơi Xưa), mỗi phòng 8 hiện vật. Đủ bộ 8 món thì thu nhập phòng ×2. Trang trí 10 cấp: thảm đỏ, đèn rọi, cây xanh, khung vàng, đèn chùm, sàn đá hoa... mỗi cấp +25% thu nhập phòng.\n\nChạm vào khách để nhận tiền boa, chạm hiện vật để đọc câu chuyện của nó. Mỗi ngày có một hiện vật nổi bật ★ thu nhập ×3. Dùng ◀ ▶ hoặc phím mũi tên để đi qua các phòng.",
+  "help_en": "Your museum earns ticket money every second from the exhibits on display, even while the game is closed (up to 8 hours).\n\nExplore: send teams to each hall's destination. Longer trips bring more artifacts and better odds of Rare and Legendary finds. Duplicates level up an exhibit (2, 4, 8... copies), drawing more visitors.\n\nHalls: build 6 halls (Fossils, Relics, Art, Gems, Space, Toys) with 8 exhibits each. A complete set doubles that hall's income. Decorate in 10 steps (red carpet, spotlights, plants, gold frames, chandelier, marble floor...), each +25% hall income.\n\nTap visitors for tips and tap exhibits to read their stories. One featured exhibit ★ earns ×3 each day. Use ◀ ▶ or the arrow keys to walk between halls.",
+  "controls": {
+    "keyboard": "Mũi tên trái/phải: đổi phòng · chuột: chạm khách, hiện vật, nút",
+    "keyboard_en": "Left/right arrows: switch hall · mouse: click visitors, exhibits and buttons",
+    "touch": "Chạm khách để nhận tiền boa, chạm hiện vật để xem, ◀ ▶ để đổi phòng",
+    "touch_en": "Tap visitors for tips, exhibits to inspect, ◀ ▶ to switch hall"
+  },
+  "achievements": [
+    { "id": "trip1", "icon": "🧭", "name": "Chuyến đi đầu tiên", "name_en": "First expedition", "desc": "Nhận cổ vật từ đoàn thám hiểm", "desc_en": "Collect finds from an expedition" },
+    { "id": "found10", "icon": "🏺", "name": "Bộ sưu tập nhỏ", "name_en": "Small collection", "desc": "Có 10 loại hiện vật", "desc_en": "Own 10 different exhibits" },
+    { "id": "legend", "icon": "🌟", "name": "Báu vật", "name_en": "Treasure", "desc": "Tìm được hiện vật Huyền thoại", "desc_en": "Find a Legendary exhibit" },
+    { "id": "hall2", "icon": "🏛️", "name": "Mở rộng", "name_en": "Expansion", "desc": "Xây thêm một phòng", "desc_en": "Build a second hall" },
+    { "id": "hall6", "icon": "🏰", "name": "Bảo tàng lớn", "name_en": "Grand museum", "desc": "Xây đủ 6 phòng", "desc_en": "Build all 6 halls" },
+    { "id": "done1", "icon": "🧩", "name": "Đủ bộ", "name_en": "Complete set", "desc": "Hoàn thành 8 hiện vật của một phòng", "desc_en": "Complete a hall's 8 exhibits" },
+    { "id": "all", "icon": "📚", "name": "Bảo tàng hoàn hảo", "name_en": "Perfect museum", "desc": "Có đủ 48 hiện vật", "desc_en": "Own all 48 exhibits" },
+    { "id": "lv10", "icon": "⭐", "name": "Kiệt tác", "name_en": "Masterpiece", "desc": "Một hiện vật đạt cấp 10", "desc_en": "Raise an exhibit to level 10" },
+    { "id": "decor10", "icon": "✨", "name": "Kiến trúc sư", "name_en": "Architect", "desc": "Trang trí một phòng tới cấp 10", "desc_en": "Decorate a hall to level 10" },
+    { "id": "tips", "icon": "💝", "name": "Được yêu mến", "name_en": "Beloved", "desc": "Nhận 100 lần tiền boa", "desc_en": "Receive 100 tips" },
+    { "id": "rich", "icon": "💰", "name": "Triệu phú", "name_en": "Millionaire", "desc": "Kiếm tổng cộng 1 triệu xu", "desc_en": "Earn 1 million coins in total" }
+  ]
+}

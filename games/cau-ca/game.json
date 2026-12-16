@@ -1,0 +1,39 @@
+{
+  "name": "Hồ Câu Bình Yên",
+  "name_en": "Peaceful Fishing",
+  "desc": "Câu cá thư giãn, treo máy được: 6 vùng nước từ ao làng tới biển sâu, 48 loài cá, ngày đêm và mưa, sổ tay sưu tập. Mua cần, mồi, cuộn dây, thuyền, thuê mèo câu hộ cả khi tắt game.",
+  "desc_en": "Relaxing idle fishing: 6 spots from a village pond to the starlit deep, 48 species, day, night and rain, a fishdex, rod/bait/reel/boat upgrades and cats that fish for you even while you're away.",
+  "cat": "relax",
+  "tags": ["cau ca", "fishing", "thu gian", "chill", "idle", "treo may", "meo", "suu tap", "nang cap"],
+  "duration": "3–∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [1],
+  "featured": true,
+  "order": 34,
+  "added": "2026-12-16",
+  "help": "Chạm mặt hồ hoặc nút Thả câu để quăng phao. Khi phao giật và hiện dấu ! thì chạm ngay để giật cần.\n\nLúc kéo cá: giữ để nâng vùng xanh lên, thả ra để vùng xanh rơi xuống. Giữ con cá nằm trong vùng xanh để thanh tiến trình đầy là câu được. Để cá ra ngoài lâu quá thì cá sổng.\n\nBật Tự câu để Bông tự câu (kéo chậm hơn một chút). Cá bán ngay lấy xu. Mua cần câu (vùng xanh to, cá nặng hơn, giá cao hơn), mồi (cá cắn nhanh, gặp cá hiếm), cuộn dây (kéo nhanh), thuyền (giá cá cao hơn) và thuê mèo câu hộ. Mèo vẫn câu khi bạn tắt game, tối đa 8 giờ.\n\nCó 6 vùng câu, mỗi vùng 8 loài. Một ngày trong game dài 8 phút: có loài chỉ xuất hiện ban đêm 🌙 hoặc khi trời mưa 🌧️. Mỗi loài mới trong sổ tay tăng 2% giá bán mọi con cá, đủ bộ một vùng tăng thêm 10%.",
+  "help_en": "Tap the water or Cast to throw your bobber. When it dips and a ! appears, tap right away to hook the fish.\n\nWhile reeling: hold to raise the green bar, release to let it fall. Keep the fish inside the green bar until the progress meter fills. Leave it outside too long and it escapes.\n\nTurn on Auto fish and Bông fishes by itself (reeling a little slower). Fish sell instantly for coins. Buy rods (bigger bar, heavier fish, higher value), bait (faster bites, rarer fish), reels (faster reeling), boats (better prices) and hire cats that fish for you, even with the game closed, for up to 8 hours.\n\nThere are 6 spots with 8 species each. A game day lasts 8 minutes: some species only appear at night 🌙 or in the rain 🌧️. Every new species adds 2% to all fish value, and completing a spot adds 10%.",
+  "controls": {
+    "keyboard": "Space hoặc Enter: thả câu, giật cần, giữ để kéo · A: bật/tắt tự câu",
+    "keyboard_en": "Space or Enter: cast, hook, hold to reel · A: toggle auto fishing",
+    "touch": "Chạm để thả câu và giật cần, giữ ngón tay để kéo cá",
+    "touch_en": "Tap to cast and hook, hold your finger to reel"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🐟", "name": "Mẻ đầu tiên", "name_en": "First catch", "desc": "Câu được con cá đầu tiên", "desc_en": "Catch your first fish" },
+    { "id": "c100", "icon": "🪣", "name": "Đầy giỏ", "name_en": "Full bucket", "desc": "Câu 100 con cá", "desc_en": "Catch 100 fish" },
+    { "id": "c1000", "icon": "🛥️", "name": "Ngư dân thực thụ", "name_en": "True angler", "desc": "Câu 1000 con cá", "desc_en": "Catch 1000 fish" },
+    { "id": "night", "icon": "🌙", "name": "Cú đêm", "name_en": "Night owl", "desc": "Câu cá vào ban đêm", "desc_en": "Catch a fish at night" },
+    { "id": "legend", "icon": "🌟", "name": "Huyền thoại mặt nước", "name_en": "Legend of the water", "desc": "Câu được cá Huyền thoại", "desc_en": "Catch a Legendary fish" },
+    { "id": "big", "icon": "🐋", "name": "Cá khủng", "name_en": "Monster catch", "desc": "Câu cá nặng trên 500 kg", "desc_en": "Land a fish over 500 kg" },
+    { "id": "cat1", "icon": "🐱", "name": "Bạn đồng hành", "name_en": "Fishing buddy", "desc": "Thuê con mèo đầu tiên", "desc_en": "Hire your first cat" },
+    { "id": "cats8", "icon": "😸", "name": "Hội mèo câu", "name_en": "Cat club", "desc": "Có đủ 8 con mèo", "desc_en": "Have all 8 cats" },
+    { "id": "rodmax", "icon": "🎣", "name": "Cần sao trời", "name_en": "Starlight rod", "desc": "Nâng cần câu tối đa", "desc_en": "Max out your rod" },
+    { "id": "deep", "icon": "🌌", "name": "Biển sâu", "name_en": "Into the deep", "desc": "Mở vùng Biển Sâu Ánh Sao", "desc_en": "Unlock the Starlit Deep" },
+    { "id": "dex1", "icon": "📗", "name": "Nhà sưu tầm", "name_en": "Collector", "desc": "Đủ 8 loài của một vùng", "desc_en": "Complete a spot's 8 species" },
+    { "id": "dexall", "icon": "📚", "name": "Bách khoa cá", "name_en": "Fish encyclopedia", "desc": "Câu đủ 48 loài", "desc_en": "Catch all 48 species" },
+    { "id": "rich", "icon": "💰", "name": "Triệu phú", "name_en": "Millionaire", "desc": "Kiếm tổng cộng 1 triệu xu", "desc_en": "Earn 1 million coins in total" }
+  ]
+}
