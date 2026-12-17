@@ -242,8 +242,8 @@ export class Scene {
     if (v.trail.length > 2 && !f.beast) this.drawTrail(ctx, v, WX, WY, f);
     // quay người: lật dần qua ~0.13 s thay vì lật tức thì
     if (v.face == null) v.face = f.face;
-    if (v.face !== f.face) { v.face = f.face; v.turn = v.rag || f.dead ? 0 : 0.13; }
-    let fx = f.face; if (v.turn > 0) { v.turn -= dt; const u = 1 - Math.max(0, v.turn) / 0.13, cc = -Math.cos(Math.PI * u); fx = f.face * Math.sign(cc || 1) * Math.max(0.22, Math.abs(cc)); }
+    if (v.face !== f.face) { v.face = f.face; v.turn = v.rag || f.dead ? 0 : 0.08; }
+    let fx = f.face; if (v.turn > 0) { v.turn -= dt; const u = 1 - Math.max(0, v.turn) / 0.08, cc = -Math.cos(Math.PI * u); fx = f.face * Math.sign(cc || 1) * Math.max(0.22, Math.abs(cc)); }
     if (v.tw != null) { const cc = Math.cos(Math.PI * 2 * v.tw); fx *= Math.sign(cc || 1) * Math.max(0.2, Math.abs(cc)); }
     ctx.save(); ctx.translate(x, y - (v.hop || 0) * s); ctx.scale(s * fx, s);
     if (f.clone) ctx.globalAlpha = 0.72; if (f.inv > 0 && f.st === 'dodge') ctx.globalAlpha = 0.6;

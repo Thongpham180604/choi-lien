@@ -108,9 +108,16 @@ function stepFighter(b, f, dt) {
       if (f.t >= m.dur) { setSt(f, f.ground ? 'idle' : 'air'); f.mv = null; f.chainT = 0.35; } break; }
     case 'shoot': if (f.t > 0.14) setSt(f, f.ground ? 'idle' : 'air'); break;
     case 'cast': if (f.t >= f.castT) { setSt(f, f.ground ? 'idle' : 'air'); const fn = f.castFn; f.castFn = null; if (fn) fn(); } break;
-    case 'chan': if (f.dash) f.vx = f.dash; if (f.t >= f.castT) { f.dash = 0; setSt(f, f.ground ? 'idle' : 'air'); if (f.chanEnd) { const e = f.chanEnd; f.chanEnd = null; e(); } } break;
+    case 'chan': if (f.dash) { if (f.ctrl !== 'ai') f.dash = Math.abs(f.dash) * f.face; f.vx = f.dash; } if (f.t >= f.castT) { f.dash = 0; setSt(f, f.ground ? 'idle' : 'air'); if (f.chanEnd) { const e = f.chanEnd; f.chanEnd = null; e(); } } break;
   }
   f.chainT -= dt;
+  // người chơi: quay mặt cả khi đang gồng chiêu, đang tung chiêu, đang chém; trong lúc gồng vẫn nhích chậm theo phím
+  if (f.ctrl !== 'ai' && !(fx.root > 0) && Math.abs(inp.mx) > 0.2) {
+    if (f.st === 'cast' || f.st === 'chan' || f.st === 'atk') f.face = sgn(inp.mx);
+    if (f.st === 'cast' && (f.ground || f.fly)) { const want = inp.mx * RUN * 0.32 * spd, acc = 2400 * dt; f.vx += clamp(want - f.vx, -acc, acc); }
+    // đang thu đòn mà bấm di chuyển thì huỷ phần thu đòn, chạy ngay
+    if (f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 + 0.02 && f.ground) { f.mv = null; f.chainT = 0.35; setSt(f, 'run'); }
+  }
   if (fx.root > 0 && free(f)) { f.vx = 0; inp.mx = 0; }
   // điều khiển
   if (canAct(f) && !(fx.root > 0 && f.st !== 'atk')) {
@@ -213,11 +220,11 @@ export function useSkill(b, f, id, tgt) {
   const lv = skillLv(f, id), lm = 1 + 0.15 * (lv - 1), P = S.p;
   f.en -= S.cost; f.cd[id] = S.cd * (1 - 0.06 * (lv - 1)); f.castT = S.cast; f.skillId = id; setSt(f, 'cast'); f.vx *= 0.3; f.mv = null;
   b.emit({ k: 'cast', id, x: f.x, y: f.y - 80, c: S.c, f: f.id, t: S.cast }); b.emit({ k: 'sfx', s: 'cast' });
-  const T = f.ctrl === 'ai' ? (tgt || b.nearestEnemy(f)) : b.aimEnemy(f), face = f.face, pw = power(f) * lm, D = (v) => v * pw;
+  let T = f.ctrl === 'ai' ? (tgt || b.nearestEnemy(f)) : b.aimEnemy(f), face = f.face; const pw = power(f) * lm, D = (v) => v * pw;
   const hx = () => f.x + f.face * 40 * f.sc, hy = () => f.y - 88 * f.sc, tx = () => (T && !T.dead ? clamp(T.x + T.vx * 0.2, -b.W + 50, b.W - 50) : clamp(f.x + face * 300, -b.W + 50, b.W - 50));
   const chan = (dur, end) => { setSt(f, 'chan'); f.castT = dur; f.chanEnd = end || null; };
   const mark = (x, t, w, k) => b.marks.push({ k: k || S.t, x, t, w, c: S.c });
-  const go = (fn) => { f.castFn = fn; };
+  const go = (fn) => { f.castFn = () => { if (f.ctrl !== 'ai' && f.face !== face) { face = f.face; T = b.aimEnemy(f); } fn(); }; }; // người chơi quay người lúc gồng chiêu: chiêu bắn theo hướng mới
   const base = { team: f.team, owner: f, c: S.c, hit: new Set(), sk: id };
   switch (S.t) {
     case 'beam': go(() => { chan(P.dur); b.p.push({ ...base, k: P.w > 80 ? 'omega' : 'beam', x: hx(), y: hy(), len: 0, w: P.w, life: P.dur, tick: 0, dmg: D(P.dmg), anchor: true, face }); b.emit({ k: 'shake', v: P.w > 80 ? 9 : 4 }); b.emit({ k: 'sfx', s: 'beam' }); }); break;
