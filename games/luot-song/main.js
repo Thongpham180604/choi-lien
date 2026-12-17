@@ -3,7 +3,7 @@ import { arcade, Hub, T, text, bong, rand, clamp } from './arcade.js';
 const W = 360, H = 600, G = 520, SX = 110, BASE = H * 0.64;
 const amp = (x) => 50 + Math.min(95, x / 450);
 const hy = (x) => BASE - amp(x) * (0.62 * Math.sin(x * 0.0105) + 0.38 * Math.sin(x * 0.0221 + 1.3));
-const ISLE = 12000;
+const ISLE = 12000, TY = new Float32Array(61);
 arcade({
   perks: [['sun', '☀️', 'Hoàng hôn dài', 'Long sunset', 'Thêm 3 giây mỗi ván', '+3 s per run', 3, 60], ['board', '🏄', 'Ván trơn', 'Slick board', 'Mất ít tốc độ hơn khi trượt', 'Lose less speed while riding', 3, 50], ['perfect', '✨', 'Tiếp nước khéo', 'Smooth landing', 'Vùng "Hoàn hảo" rộng hơn', 'Wider "Perfect" landing window', 3, 70]],
   coins: (s) => s / 10,
@@ -25,13 +25,13 @@ arcade({
     for (const s of g.shells) if (!s.got && Math.hypot(s.x - g.x, s.y - g.y) < 24) { s.got = true; g.got++; Hub.sound.tone(990, 0.04, 'triangle', 0.06); }
     g.shells = g.shells.filter((s) => !s.got && s.x > g.x - SX - 30);
     if (g.time <= 0) { g.time = 0; return api.end(g.score, { title: T('Mặt trời đã lặn', 'The sun has set'), lines: [T('Quãng đường: ', 'Distance: ') + Math.floor(m) + ' m · 🏝️ ' + (g.isle - 1), T('Tiếp nước hoàn hảo: ', 'Perfect landings: ') + g.perfects + ' · 🐚 ' + g.got] }); } },
-  draw(ctx, g, api) { const cx = g.x - SX, dusk = clamp(1 - g.time / 40, 0, 1), sky = ctx.createLinearGradient(0, 0, 0, H);
+  draw(ctx, g, api) { const cx = g.x - SX; for (let i = 0; i < TY.length; i++) TY[i] = Y(g, i * 6 + cx); const dusk = clamp(1 - g.time / 40, 0, 1), sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, mix('#8fd0ff', '#5a4f8a', dusk)); sky.addColorStop(0.7, mix('#e6f6ff', '#f6a6c5', dusk)); sky.addColorStop(1, mix('#fff', '#f29c3c', dusk)); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     const sy = 80 + (1 - clamp(g.time / 40, 0, 1)) * 330; ctx.fillStyle = mix('#ffe58a', '#ff9a5a', dusk); ctx.beginPath(); ctx.arc(270, sy, 34, 0, 7); ctx.fill();
     ctx.fillStyle = mix('#b9d8f2', '#8a7ab8', dusk); for (let k = 0; k < 3; k++) { const ix = ((k * 500 - cx * 0.15) % 1500 + 1500) % 1500 - 200; ctx.beginPath(); ctx.ellipse(ix, BASE - 30, 90, 26, 0, Math.PI, 0); ctx.fill(); }
-    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, Y(g, x + cx) - 10); ctx.lineTo(W, H); ctx.fill();
-    const sea = ctx.createLinearGradient(0, BASE - 150, 0, H); sea.addColorStop(0, mix('#5ab8ea', '#4a6fb0', dusk)); sea.addColorStop(1, mix('#2f7fc0', '#2c3f7a', dusk)); ctx.fillStyle = sea; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 6) ctx.lineTo(x, Y(g, x + cx)); ctx.lineTo(W, H); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 0; x <= W; x += 6) (x ? ctx.lineTo(x, Y(g, x + cx) + 2) : ctx.moveTo(x, Y(g, x + cx) + 2)); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(0, H); for (let i = 0; i < TY.length; i++) ctx.lineTo(i * 6, TY[i] - 10); ctx.lineTo(W, H); ctx.fill();
+    const sea = ctx.createLinearGradient(0, BASE - 150, 0, H); sea.addColorStop(0, mix('#5ab8ea', '#4a6fb0', dusk)); sea.addColorStop(1, mix('#2f7fc0', '#2c3f7a', dusk)); ctx.fillStyle = sea; ctx.beginPath(); ctx.moveTo(0, H); for (let i = 0; i < TY.length; i++) ctx.lineTo(i * 6, TY[i]); ctx.lineTo(W, H); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < TY.length; i++) (i ? ctx.lineTo(i * 6, TY[i] + 2) : ctx.moveTo(0, TY[0] + 2)); ctx.stroke();
     for (const s of g.shells) { const x = s.x - cx; ctx.fillStyle = '#f6a6c5'; ctx.beginPath(); ctx.arc(x, s.y, 9, Math.PI, 0); ctx.lineTo(x, s.y + 8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e8869f'; ctx.lineWidth = 1.5; for (const a of [-0.6, 0, 0.6]) { ctx.beginPath(); ctx.moveTo(x, s.y + 6); ctx.lineTo(x + Math.sin(a) * 9, s.y - Math.cos(a) * 9); ctx.stroke(); } }
     ctx.save(); ctx.translate(SX, g.y); ctx.rotate(g.rot); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.ellipse(0, -2, 26, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-14, -4, 28, 2); ctx.restore();
     bong(ctx, SX - Math.sin(g.rot) * 18, g.y - Math.cos(g.rot) * 18 - 2, 13, { rot: g.rot * 0.6, sq: g.hold ? 0.12 : 0 });
