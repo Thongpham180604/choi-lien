@@ -32,7 +32,7 @@ boardGame({
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { const b = new Array(N * N).fill(0); for (let i = 0; i < 12; i++) { b[i] = 2; b[N * N - 1 - i] = 1; } return { b, p: 1, n: 0, k: [0, 0], loops: 0 }; },
   turn: (s) => s.p, moves, play, winner,
-  extra: (s) => count(s, 1) + ' – ' + count(s, 2) + T(' quân · lượt ', ' pieces · move ') + s.n + '/' + LIMIT,
+  extra: (s) => count(s, 1) + ' – ' + count(s, 2) + ' · ' + s.n + '/' + LIMIT,
   click(x, y, s, ui) { const c = near(x, y); if (c == null) { ui.sel = null; return null; } if (s.b[c] === s.p) { ui.sel = ui.sel === c ? null : c; return null; } if (ui.sel == null) return null; const m = moves(s).find((q) => q[0] === ui.sel && q[1] === c); if (!m) { ui.sel = null; return null; } return m; },
   hoverAt: (x, y) => near(x, y),
   onMove(m, a, b, ui, P, by) { const [x, y] = pos(m[1]); if (a.b[m[1]]) { ui.anim = { pts: trail(a.b, m[0], m[1]), t: 0, p: a.p }; P.burst(x, y, '#f2c14e', 20, 160, 220); Hub.sound.tone(300, 0.15, 'sawtooth', 0.08); if (by === 1 && ui.mode !== 'duo' && m[2] >= 2) Hub.unlock('loop2'); } else Hub.sound.tone(by === 1 ? 560 : 440, 0.05, 'triangle', 0.08); },

@@ -1,0 +1,101 @@
+{
+  "name": "Thắp Đèn",
+  "name_en": "Light Up",
+  "desc": "Đặt bóng đèn để chiếu sáng mọi ô trắng. Đèn chiếu thẳng tới tường, hai đèn không được rọi vào nhau, số trên tường đếm đèn kề bên. 90 màn.",
+  "desc_en": "Place bulbs to light every white cell. Light shines straight until a wall, no two bulbs may see each other, and wall numbers count adjacent bulbs. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "thap den",
+    "akari",
+    "light up",
+    "den",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 149,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    },
+    {
+      "id": "s9",
+      "name": "9×9",
+      "name_en": "9×9"
+    },
+    {
+      "id": "s10",
+      "name": "10×10",
+      "name_en": "10×10"
+    }
+  ],
+  "help": "Chạm một ô trắng để đặt đèn. Đèn chiếu sáng cả hàng và cột của nó cho tới khi gặp ô tường tối.\n\nLuật:\n• Mọi ô trắng đều phải được chiếu sáng.\n• Hai đèn không được chiếu vào nhau (cùng hàng/cột mà không có tường chắn giữa).\n• Ô tường có số cho biết đúng bấy nhiêu đèn nằm ở 4 ô kề (trên, dưới, trái, phải).\n\nChạm lần 2 đổi thành dấu chấm – đánh dấu ô bạn chắc chắn không đặt đèn. Chạm lần 3 để xoá.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Tap a white cell to place a bulb. It lights its whole row and column until a dark wall blocks it.\n\nRules:\n• Every white cell must be lit.\n• No two bulbs may shine on each other (same row/column with no wall between).\n• A numbered wall has exactly that many bulbs in its 4 neighbouring cells.\n\nTap again for a dot – mark cells you are sure stay dark of bulbs. A third tap clears.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đặt/đổi · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm ô: đèn → chấm → trống",
+    "touch_en": "Tap: bulb → dot → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "bright",
+      "icon": "💡",
+      "name": "Rực rỡ",
+      "name_en": "Brilliant",
+      "desc": "Giải màn 20 bảng 10×10",
+      "desc_en": "Solve 10×10 level 20"
+    },
+    {
+      "id": "all_s7",
+      "icon": "👑",
+      "name": "Phá đảo bảng 7×7",
+      "name_en": "Complete 7×7",
+      "desc": "Giải hết mọi màn bảng 7×7",
+      "desc_en": "Solve every 7×7 level"
+    },
+    {
+      "id": "all_s10",
+      "icon": "👑",
+      "name": "Phá đảo bảng 10×10",
+      "name_en": "Complete 10×10",
+      "desc": "Giải hết mọi màn bảng 10×10",
+      "desc_en": "Solve every 10×10 level"
+    }
+  ]
+}

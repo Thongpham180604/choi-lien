@@ -1,0 +1,101 @@
+{
+  "name": "Nối Số",
+  "name_en": "Number Trail",
+  "desc": "Vẽ một con đường đi qua mọi ô theo thứ tự 1, 2, 3… tới số cuối cùng, khớp với những số cho sẵn. Kéo ngón tay để viết số. 90 màn.",
+  "desc_en": "Draw one path through every cell in order 1, 2, 3… up to the last number, matching the given numbers. Drag to write the numbers. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "noi so",
+    "numbrix",
+    "hidato",
+    "duong di",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 151,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    }
+  ],
+  "help": "Bảng có một vài số cho sẵn. Hãy điền mọi ô trống để các số từ 1 tới số lớn nhất tạo thành một đường liền: mỗi số nằm kề (trên, dưới, trái, phải – không chéo) với số tiếp theo.\n\nKéo từ một số sang ô trống bên cạnh: ô đó sẽ được viết số kế tiếp (hoặc số liền trước nếu số kế tiếp đã có). Cứ kéo tiếp để viết cả đoạn. Chạm hai lần vào số bạn đã viết để xoá nó.\n\nNét tím nối các số liên tiếp giúp bạn nhìn thấy đường đi.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "A few numbers are given. Fill every empty cell so the numbers from 1 to the largest form one connected trail: each number sits next to (up, down, left, right – no diagonals) the following one.\n\nDrag from a number into an empty neighbour to write the next number (or the previous one if the next is already placed). Keep dragging to write a whole run. Tap a number you wrote twice to erase it.\n\nPurple lines join consecutive numbers so you can see the trail.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Dùng chuột kéo từ số sang ô trống · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Drag from a number into an empty cell · Z undo · [ ] change level",
+    "touch": "Kéo từ số sang ô trống",
+    "touch_en": "Drag from a number into an empty cell"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "snake",
+      "icon": "🐍",
+      "name": "Đường dài",
+      "name_en": "Long trail",
+      "desc": "Giải màn 20 bảng 7×7",
+      "desc_en": "Solve 7×7 level 20"
+    },
+    {
+      "id": "all_s5",
+      "icon": "👑",
+      "name": "Phá đảo bảng 5×5",
+      "name_en": "Complete 5×5",
+      "desc": "Giải hết mọi màn bảng 5×5",
+      "desc_en": "Solve every 5×5 level"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s7",
+      "icon": "👑",
+      "name": "Phá đảo bảng 7×7",
+      "name_en": "Complete 7×7",
+      "desc": "Giải hết mọi màn bảng 7×7",
+      "desc_en": "Solve every 7×7 level"
+    }
+  ]
+}

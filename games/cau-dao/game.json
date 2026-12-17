@@ -1,0 +1,101 @@
+{
+  "name": "Cầu Nối Đảo",
+  "name_en": "Island Bridges",
+  "desc": "Bắc cầu nối mọi hòn đảo thành một quần đảo liền mạch. Số trên đảo là số cây cầu của nó – không thừa, không thiếu, không cắt nhau. 90 màn.",
+  "desc_en": "Build bridges that link every island into one archipelago. Each island's number is its bridge count – no more, no less, no crossings. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "cau noi dao",
+    "hashi",
+    "bridges",
+    "dao",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 155,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    },
+    {
+      "id": "s9",
+      "name": "9×9",
+      "name_en": "9×9"
+    },
+    {
+      "id": "s11",
+      "name": "11×11",
+      "name_en": "11×11"
+    }
+  ],
+  "help": "Kéo từ một đảo sang đảo kế bên theo hàng ngang hoặc dọc (hoặc chạm đảo này rồi chạm đảo kia) để bắc cầu. Làm lại lần nữa để có 2 cầu, lần thứ ba để gỡ cầu.\n\nLuật:\n• Số trên mỗi đảo là tổng số cây cầu nối vào nó.\n• Giữa hai đảo có tối đa 2 cầu.\n• Cầu chỉ đi thẳng và không được cắt nhau.\n• Cuối cùng mọi đảo phải nối thành một khối.\n\nĐảo đủ cầu chuyển xanh, thừa cầu chuyển đỏ.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Drag from an island to its neighbour in the same row or column (or tap one, then the other) to build a bridge. Repeat for a double bridge, once more to remove it.\n\nRules:\n• An island's number is how many bridges touch it.\n• At most 2 bridges between two islands.\n• Bridges run straight and never cross.\n• In the end every island must be connected.\n\nFinished islands turn green, overbuilt ones red.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên chọn đảo, Space rồi mũi tên để bắc cầu · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows pick an island, Space then an arrow builds · Z undo · [ ] change level",
+    "touch": "Kéo hoặc chạm 2 đảo",
+    "touch_en": "Drag or tap two islands"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "architect",
+      "icon": "🌉",
+      "name": "Kiến trúc sư",
+      "name_en": "Architect",
+      "desc": "Giải màn 20 bảng 11×11",
+      "desc_en": "Solve 11×11 level 20"
+    },
+    {
+      "id": "all_s7",
+      "icon": "👑",
+      "name": "Phá đảo bảng 7×7",
+      "name_en": "Complete 7×7",
+      "desc": "Giải hết mọi màn bảng 7×7",
+      "desc_en": "Solve every 7×7 level"
+    },
+    {
+      "id": "all_s9",
+      "icon": "👑",
+      "name": "Phá đảo bảng 9×9",
+      "name_en": "Complete 9×9",
+      "desc": "Giải hết mọi màn bảng 9×9",
+      "desc_en": "Solve every 9×9 level"
+    },
+    {
+      "id": "all_s11",
+      "icon": "👑",
+      "name": "Phá đảo bảng 11×11",
+      "name_en": "Complete 11×11",
+      "desc": "Giải hết mọi màn bảng 11×11",
+      "desc_en": "Solve every 11×11 level"
+    }
+  ]
+}

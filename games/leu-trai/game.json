@@ -1,0 +1,101 @@
+{
+  "name": "Lều Trại",
+  "name_en": "Tents & Trees",
+  "desc": "Dựng lều cho khu cắm trại: mỗi cây một lều ngay cạnh, lều không chạm nhau, và số lều mỗi hàng/cột phải khớp. 90 màn.",
+  "desc_en": "Pitch tents for the campsite: one tent beside each tree, tents never touch, and each row/column count must match. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "leu trai",
+    "tents",
+    "cam trai",
+    "cay",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 154,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    },
+    {
+      "id": "s10",
+      "name": "10×10",
+      "name_en": "10×10"
+    }
+  ],
+  "help": "Mỗi cây cần đúng một chiếc lều ở ô kề bên (trên, dưới, trái hoặc phải), và mỗi lều thuộc về đúng một cây.\n\nLều không được chạm nhau, kể cả theo đường chéo. Số ở đầu mỗi hàng và cột là số lều trên hàng/cột đó (chuyển xanh khi đủ, đỏ khi thừa).\n\nChạm ô để dựng ⛺, chạm lần nữa để trải cỏ (đánh dấu ô chắc chắn trống), lần nữa để xoá.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Each tree needs exactly one tent in a neighbouring cell (up, down, left or right), and each tent belongs to exactly one tree.\n\nTents may not touch each other, not even diagonally. The numbers beside each row and column give how many tents it holds (green when met, red when over).\n\nTap a cell to pitch ⛺, again for grass (surely empty), again to clear.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đặt/đổi · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm ô: lều → cỏ → trống",
+    "touch_en": "Tap: tent → grass → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "ranger",
+      "icon": "🏕️",
+      "name": "Kiểm lâm",
+      "name_en": "Park ranger",
+      "desc": "Giải màn 20 bảng 10×10",
+      "desc_en": "Solve 10×10 level 20"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s10",
+      "icon": "👑",
+      "name": "Phá đảo bảng 10×10",
+      "name_en": "Complete 10×10",
+      "desc": "Giải hết mọi màn bảng 10×10",
+      "desc_en": "Solve every 10×10 level"
+    }
+  ]
+}

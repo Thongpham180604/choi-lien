@@ -1,0 +1,101 @@
+{
+  "name": "Ngôi Sao",
+  "name_en": "Star Zones",
+  "desc": "Mỗi hàng, mỗi cột và mỗi vùng màu cần đúng một ngôi sao – và các ngôi sao không bao giờ được chạm nhau. 90 màn, mỗi màn đúng một lời giải.",
+  "desc_en": "Every row, column and colour zone needs exactly one star – and stars may never touch. 90 levels, each with exactly one solution.",
+  "cat": "puzzle",
+  "tags": [
+    "ngoi sao",
+    "star battle",
+    "nu hoang",
+    "vung mau",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 152,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    }
+  ],
+  "help": "Bảng n×n chia thành n vùng màu. Đặt n ngôi sao sao cho:\n• Mỗi hàng có đúng 1 sao.\n• Mỗi cột có đúng 1 sao.\n• Mỗi vùng màu có đúng 1 sao.\n• Hai sao không được nằm kề nhau, kể cả theo đường chéo.\n\nChạm ô để đặt ⭐, chạm lần nữa để đánh dấu × (ô chắc chắn trống), lần nữa để xoá. Sao phạm luật chuyển đỏ.\n\nMẹo: bắt đầu từ vùng nhỏ nhất, và đánh dấu × quanh mỗi ngôi sao.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "An n×n board split into n colour zones. Place n stars so that:\n• each row has exactly 1 star,\n• each column has exactly 1 star,\n• each colour zone has exactly 1 star,\n• no two stars touch, not even diagonally.\n\nTap a cell for ⭐, again for × (surely empty), again to clear. Stars breaking a rule turn red.\n\nTip: start with the smallest zone and mark × around every star.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đặt/đổi · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm ô: ⭐ → × → trống",
+    "touch_en": "Tap: ⭐ → × → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "galaxy",
+      "icon": "🌌",
+      "name": "Dải ngân hà",
+      "name_en": "Galaxy",
+      "desc": "Giải màn 20 bảng 8×8",
+      "desc_en": "Solve 8×8 level 20"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    }
+  ]
+}

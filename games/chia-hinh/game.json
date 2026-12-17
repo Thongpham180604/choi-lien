@@ -1,0 +1,101 @@
+{
+  "name": "Chia Hình",
+  "name_en": "Rectangle Split",
+  "desc": "Cắt bảng thành những hình chữ nhật, mỗi hình chứa đúng một con số bằng diện tích của nó. Kéo để vẽ, nhanh và cuốn! 90 màn.",
+  "desc_en": "Cut the board into rectangles, each holding exactly one number equal to its area. Drag to draw – quick and addictive! 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "chia hinh",
+    "shikaku",
+    "hinh chu nhat",
+    "dien tich",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 153,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    },
+    {
+      "id": "s10",
+      "name": "10×10",
+      "name_en": "10×10"
+    }
+  ],
+  "help": "Kéo từ một ô tới ô khác để vẽ hình chữ nhật (khi kéo sẽ hiện kích thước, ví dụ 2×3 = 6). Chạm vào một hình đã vẽ để xoá nó. Vẽ đè lên hình cũ sẽ thay thế hình đó.\n\nQua màn khi cả bảng được phủ kín, và mỗi hình chứa đúng một số bằng số ô của hình. Hình hợp lệ có màu, hình sai có viền đỏ.\n\nSố nước chuẩn là số hình cần vẽ.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Drag from one cell to another to draw a rectangle (its size shows while dragging, e.g. 2×3 = 6). Tap a rectangle to remove it. Drawing over old rectangles replaces them.\n\nClear the level when the whole board is covered and every rectangle holds exactly one number equal to its cell count. Valid rectangles are coloured, wrong ones get a red outline.\n\nPar is the number of rectangles needed.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space chọn góc đầu rồi góc cuối · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space marks first then last corner · Z undo · [ ] change level",
+    "touch": "Kéo để vẽ, chạm để xoá",
+    "touch_en": "Drag to draw, tap to remove"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "carpenter",
+      "icon": "🔨",
+      "name": "Thợ mộc",
+      "name_en": "Carpenter",
+      "desc": "Giải màn 20 bảng 10×10",
+      "desc_en": "Solve 10×10 level 20"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s10",
+      "icon": "👑",
+      "name": "Phá đảo bảng 10×10",
+      "name_en": "Complete 10×10",
+      "desc": "Giải hết mọi màn bảng 10×10",
+      "desc_en": "Solve every 10×10 level"
+    }
+  ]
+}

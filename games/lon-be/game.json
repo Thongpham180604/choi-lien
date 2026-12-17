@@ -1,0 +1,101 @@
+{
+  "name": "Lớn Bé",
+  "name_en": "Greater Than",
+  "desc": "Điền số sao cho mỗi hàng, mỗi cột không lặp và đúng mọi dấu lớn bé giữa các ô. 90 màn, mỗi màn đúng một lời giải.",
+  "desc_en": "Fill the grid so no row or column repeats a number and every greater/less sign holds. 90 levels, each with exactly one solution.",
+  "cat": "puzzle",
+  "tags": [
+    "lon be",
+    "futoshiki",
+    "dau lon be",
+    "so hoc",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 147,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "n4",
+      "name": "4×4",
+      "name_en": "4×4"
+    },
+    {
+      "id": "n5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "n6",
+      "name": "6×6",
+      "name_en": "6×6"
+    }
+  ],
+  "help": "Bảng n×n: điền các số từ 1 đến n sao cho mỗi hàng và mỗi cột có đủ mọi số, không lặp.\n\nDấu > hoặc < giữa hai ô (∧ ∨ theo chiều dọc) cho biết ô nào lớn hơn – đầu nhọn chỉ vào số bé hơn.\n\nChạm ô rồi chạm số ở bàn phím bên dưới (hoặc gõ phím số). ⌫ để xoá. Số sai luật sẽ chuyển đỏ.\n\nCàng về sau, số cho sẵn càng ít và bạn phải suy luận chuỗi dấu nhiều hơn.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "An n×n grid: fill in 1 to n so every row and column contains each number once.\n\nA > or < sign between two cells (∧ ∨ vertically) shows which is bigger – the point faces the smaller number.\n\nTap a cell, then a number on the pad below (or type a digit). ⌫ erases. Numbers that break a rule turn red.\n\nLater levels give fewer starting numbers, so you must chain the signs together.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên chọn ô, phím số để điền, Delete xoá · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows select, digits fill, Delete erases · Z undo · [ ] change level",
+    "touch": "Chạm ô rồi chạm số",
+    "touch_en": "Tap a cell, then a number"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "sharp",
+      "icon": "🔍",
+      "name": "Mắt tinh",
+      "name_en": "Sharp eye",
+      "desc": "Giải màn 20 bảng 6×6",
+      "desc_en": "Solve 6×6 level 20"
+    },
+    {
+      "id": "all_n4",
+      "icon": "👑",
+      "name": "Phá đảo bảng 4×4",
+      "name_en": "Complete 4×4",
+      "desc": "Giải hết mọi màn bảng 4×4",
+      "desc_en": "Solve every 4×4 level"
+    },
+    {
+      "id": "all_n5",
+      "icon": "👑",
+      "name": "Phá đảo bảng 5×5",
+      "name_en": "Complete 5×5",
+      "desc": "Giải hết mọi màn bảng 5×5",
+      "desc_en": "Solve every 5×5 level"
+    },
+    {
+      "id": "all_n6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    }
+  ]
+}

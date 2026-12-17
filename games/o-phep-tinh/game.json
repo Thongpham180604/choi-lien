@@ -1,0 +1,101 @@
+{
+  "name": "Ô Phép Tính",
+  "name_en": "Math Cages",
+  "desc": "Sudoku gặp phép tính: mỗi vùng viền đậm phải cho đúng kết quả cộng, trừ, nhân hoặc chia ghi ở góc. 90 màn từ dễ tới khó.",
+  "desc_en": "Sudoku meets arithmetic: every bold cage must reach the sum, difference, product or quotient in its corner. 90 levels from easy to tough.",
+  "cat": "puzzle",
+  "tags": [
+    "o phep tinh",
+    "kenken",
+    "calcudoku",
+    "toan",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 148,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "n4",
+      "name": "4×4",
+      "name_en": "4×4"
+    },
+    {
+      "id": "n5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "n6",
+      "name": "6×6",
+      "name_en": "6×6"
+    }
+  ],
+  "help": "Điền số 1…n sao cho mỗi hàng, mỗi cột không lặp số.\n\nBảng được chia thành các vùng viền đậm. Góc mỗi vùng ghi kết quả và phép tính: ví dụ \"12×\" nghĩa là tích các số trong vùng bằng 12; \"2−\" nghĩa là hiệu hai số bằng 2 (lấy số lớn trừ số bé); \"3÷\" là thương bằng 3. Vùng một ô chỉ có một con số – điền luôn số đó!\n\nVùng làm đúng sẽ chuyển xanh, sai chuyển đỏ. Màn sau có vùng lớn hơn và ít vùng một ô hơn.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Fill in 1…n so no row or column repeats a number.\n\nThe grid is split into bold cages. Each cage corner shows a target and operation: \"12×\" means the cage multiplies to 12; \"2−\" means the two numbers differ by 2 (larger minus smaller); \"3÷\" means one divided by the other is 3. A one-cell cage just shows its number – fill it in!\n\nCorrect cages turn green, wrong ones red. Later levels use bigger cages and fewer freebies.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên chọn ô, phím số để điền, Delete xoá · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows select, digits fill, Delete erases · Z undo · [ ] change level",
+    "touch": "Chạm ô rồi chạm số",
+    "touch_en": "Tap a cell, then a number"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "math",
+      "icon": "➗",
+      "name": "Thần toán",
+      "name_en": "Math wizard",
+      "desc": "Giải màn 20 bảng 6×6",
+      "desc_en": "Solve 6×6 level 20"
+    },
+    {
+      "id": "all_n4",
+      "icon": "👑",
+      "name": "Phá đảo bảng 4×4",
+      "name_en": "Complete 4×4",
+      "desc": "Giải hết mọi màn bảng 4×4",
+      "desc_en": "Solve every 4×4 level"
+    },
+    {
+      "id": "all_n5",
+      "icon": "👑",
+      "name": "Phá đảo bảng 5×5",
+      "name_en": "Complete 5×5",
+      "desc": "Giải hết mọi màn bảng 5×5",
+      "desc_en": "Solve every 5×5 level"
+    },
+    {
+      "id": "all_n6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "name": "Tính Ra Số",
+  "name_en": "Make the Number",
+  "desc": "Trò chơi tính nhẩm kinh điển: dùng cả bốn lá số với cộng, trừ, nhân, chia để ra đúng 24 – rồi tới những số đích khác và bộ 5 lá. 90 màn.",
+  "desc_en": "The classic mental-maths game: use all four number cards with + − × ÷ to make 24 – then other targets and five-card sets. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "tinh ra so",
+    "24",
+    "tro choi 24",
+    "cong tru nhan chia",
+    "toan",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 156,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "c24",
+      "name": "Ra 24",
+      "name_en": "Make 24"
+    },
+    {
+      "id": "muc",
+      "name": "Số đích",
+      "name_en": "Target"
+    },
+    {
+      "id": "nam",
+      "name": "5 lá",
+      "name_en": "5 cards"
+    }
+  ],
+  "help": "Chạm một lá số, chạm phép tính, rồi chạm lá số thứ hai: hai lá gộp thành một lá mới mang kết quả. Cứ thế cho tới khi còn một lá – nếu bằng số đích là qua màn!\n\nPhải dùng hết mọi lá, mỗi lá đúng một lần. Kết quả có thể là phân số (hiện màu đỏ, ví dụ 8/3) – đôi khi đó lại là chìa khoá. Bấm ↶ Đi lại để thử cách khác.\n\n• Ra 24: bốn lá, đích luôn là 24.\n• Số đích: bốn lá, đích thay đổi mỗi màn.\n• 5 lá: năm lá với đích lớn hơn.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Tap a card, tap an operation, then tap a second card: the two merge into a new card holding the result. Keep going until one card is left – if it equals the target, you win!\n\nYou must use every card exactly once. Results can be fractions (shown in red, like 8/3) – sometimes that is the key. Press ↶ Undo to try another way.\n\n• Make 24: four cards, the target is always 24.\n• Target: four cards, a new target each level.\n• 5 cards: five cards and bigger targets.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Phím 1–5 chọn lá, + − x / chọn phép tính · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Keys 1–5 pick cards, + − x / pick operations · Z undo · [ ] change level",
+    "touch": "Chạm lá số, phép tính, lá số",
+    "touch_en": "Tap card, operation, card"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "frac",
+      "icon": "½",
+      "name": "Phân số thần kỳ",
+      "name_en": "Fraction magic",
+      "desc": "Qua màn nhờ dùng một phân số",
+      "desc_en": "Solve a level using a fraction"
+    },
+    {
+      "id": "genius",
+      "icon": "🧮",
+      "name": "Thần đồng",
+      "name_en": "Prodigy",
+      "desc": "Giải màn 20 chế độ 5 lá",
+      "desc_en": "Solve 5-card level 20"
+    },
+    {
+      "id": "all_c24",
+      "icon": "👑",
+      "name": "Phá đảo chế độ Ra 24",
+      "name_en": "Complete Make 24",
+      "desc": "Giải hết mọi màn chế độ Ra 24",
+      "desc_en": "Solve every Make 24 level"
+    },
+    {
+      "id": "all_muc",
+      "icon": "👑",
+      "name": "Phá đảo chế độ Số đích",
+      "name_en": "Complete Target",
+      "desc": "Giải hết mọi màn chế độ Số đích",
+      "desc_en": "Solve every Target level"
+    },
+    {
+      "id": "all_nam",
+      "icon": "👑",
+      "name": "Phá đảo chế độ 5 lá",
+      "name_en": "Complete 5-card",
+      "desc": "Giải hết mọi màn chế độ 5 lá",
+      "desc_en": "Solve every 5-card level"
+    }
+  ]
+}

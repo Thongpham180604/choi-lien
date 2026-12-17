@@ -1,0 +1,101 @@
+{
+  "name": "Gương Laser",
+  "name_en": "Laser Mirrors",
+  "desc": "Xoay những tấm gương để bẻ cong tia laser, thắp sáng mọi viên pha lê trên bảng. Càng về sau càng nhiều gương mồi và đá chắn. 90 màn.",
+  "desc_en": "Flip the mirrors to bend the laser beam and light up every crystal. Later levels add decoy mirrors and blocking rocks. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "guong laser",
+    "laser",
+    "phan xa",
+    "guong",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 150,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    }
+  ],
+  "help": "Tia laser bắn ra từ khối đỏ ở mép bảng. Gương nghiêng (/ hoặc \\) làm tia bẻ góc 90°.\n\nChạm một tấm gương sáng màu để lật hướng của nó. Gương xám là gương cố định, không lật được. Ô đá chặn tia lại.\n\nQua màn khi tia đi qua mọi viên pha lê ◆ (pha lê sáng lên khi được chiếu). Số nước chuẩn là số lần lật ít nhất – cố gắng đạt chuẩn ⭐!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "The laser fires from the red block on the board edge. Angled mirrors (/ or \\) turn the beam 90°.\n\nTap a bright mirror to flip it. Grey mirrors are fixed. Rocks stop the beam.\n\nClear the level when the beam passes through every crystal ◆ (they glow when lit). Par is the fewest flips needed – go for ⭐!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space lật gương · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space flips · Z undo · [ ] change level",
+    "touch": "Chạm gương để lật",
+    "touch_en": "Tap a mirror to flip it"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "prism",
+      "icon": "🔮",
+      "name": "Bậc thầy ánh sáng",
+      "name_en": "Light master",
+      "desc": "Giải màn 20 bảng 8×8",
+      "desc_en": "Solve 8×8 level 20"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    }
+  ]
+}
