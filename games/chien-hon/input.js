@@ -16,10 +16,10 @@ const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowR
 // Bộ phím. solo: gộp cả hai bên cho một người chơi
 const MAP1 = { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], atk: ['KeyF'], hvy: ['KeyG'], dodge: ['KeyH'], s: [['Digit1'], ['Digit2'], ['Digit3'], ['Digit4']] };
 const MAP2 = { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], atk: ['Comma', 'Numpad1'], hvy: ['Period', 'Numpad2'], dodge: ['Slash', 'Numpad3', 'ShiftRight'], s: [['KeyK', 'Numpad4'], ['KeyL', 'Numpad5'], ['Semicolon', 'Numpad6'], ['Quote', 'Numpad7']] };
-// 1 người trên máy tính: chiêu Q W E R như game MOBA; chuột trái đánh, chuột phải đòn nặng
-const MAPS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['Space', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], atk: ['KeyJ', 'Mouse0', 'Numpad1'], hvy: ['KeyK', 'Mouse2', 'Numpad2'], dodge: ['KeyL', 'ShiftLeft', 'ShiftRight', 'Numpad3'], s: [['KeyQ', 'KeyU', 'Digit1'], ['KeyW', 'KeyI', 'Digit2'], ['KeyE', 'KeyO', 'Digit3'], ['KeyR', 'KeyP', 'Digit4']] };
+// 1 người trên máy tính: W A S D di chuyển (W/Space nhảy, S đỡ), chuột trái đánh, chuột phải đòn nặng, chiêu Q E R F
+const MAPS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'Space', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], atk: ['Mouse0', 'KeyJ', 'Numpad1'], hvy: ['Mouse2', 'KeyK', 'Numpad2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL', 'Numpad3'], s: [['KeyQ', 'KeyU', 'Digit1'], ['KeyE', 'KeyI', 'Digit2'], ['KeyR', 'KeyO', 'Digit3'], ['KeyF', 'KeyP', 'Digit4']] };
 export const KEYHELP = {
-  solo: { move: 'A D / ← →', jump: 'Space / ↑', block: 'S / ↓ (giữ)', atk: 'J / chuột trái', hvy: 'K / chuột phải', dodge: 'L / Shift', skills: 'Q W E R (hoặc 1 2 3 4)' },
+  solo: { move: 'A D (tự chọn hướng nhìn)', jump: 'W / Space', block: 'S (giữ, khoá hướng)', atk: 'Chuột trái / J', hvy: 'Chuột phải / K', dodge: 'Shift / L', skills: 'Q E R F (hoặc 1 2 3 4)' },
   p1: { move: 'A D', jump: 'W', block: 'S', atk: 'F', hvy: 'G', dodge: 'H', skills: '1 2 3 4' },
   p2: { move: '← →', jump: '↑', block: '↓', atk: ', (Num1)', hvy: '. (Num2)', dodge: '/ (Num3)', skills: 'K L ; \' (Num4–7)' }
 };
@@ -80,7 +80,7 @@ export const Input = {
     const M = who === 'p1' ? MAP1 : who === 'p2' ? MAP2 : MAPS, inp = f.in, side = who === 'p2' ? 1 : 0;
     let mx = (any(M.right) ? 1 : 0) - (any(M.left) ? 1 : 0);
     let jump = tap(M.up), down = any(M.down), atk = tap(M.atk), atkH = any(M.atk), hvy = tap(M.hvy), dodge = tap(M.dodge), block = any(M.down);
-    const s = [0, 1, 2, 3].map((i) => tap(M.s[i]));
+    const s = [0, 1, 2, 3].map((i) => tap(M === MAPS && i === 3 && Input.nearAct ? M.s[i].filter((k) => k !== 'KeyF') : M.s[i]));
     // cảm ứng
     if (Touch.on) { const st = Touch.sticks[Touch.sides === 1 ? 0 : side];
       if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy; if (Math.abs(dx) > 12) mx = Math.max(-1, Math.min(1, dx / 50)); if (dy > 40) down = true; }
@@ -94,5 +94,6 @@ export const Input = {
   },
   interact() { const r = tap(['KeyF', 'Enter']) || Touch.tapped.has('0act'); return r; },
   key(code) { return pressed.has(code); },
-  endFrame() { pressed.clear(); Touch.tapped.clear(); }
+  nearAct: false,
+  endFrame() { pressed.clear(); Touch.tapped.clear(); Input.nearAct = false; }
 };

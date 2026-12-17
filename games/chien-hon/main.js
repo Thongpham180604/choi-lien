@@ -249,7 +249,7 @@ function drawHUD(dt) {
   // combo
   for (const f of [p1, k === 'duo' ? G.p2 : null]) { if (!f) continue; const foe = b.f.find((o) => o.team !== f.team && o.combo >= 2 && o.lastBy && (o.lastBy === f || o.lastBy.team === f.team)); if (foe) { const x = f === p1 ? 30 : VW - 30; ctx.textAlign = f === p1 ? 'left' : 'right'; ctx.font = '900 34px system-ui'; ctx.strokeStyle = 'rgba(10,6,24,0.85)'; ctx.lineWidth = 6; ctx.fillStyle = '#ffd34e'; const s = foe.combo + ' HIT'; ctx.strokeText(s, x, 120); ctx.fillText(s, x, 120); ctx.font = '800 13px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(foe.combo >= 10 ? T('KHỦNG KHIẾP!', 'BRUTAL!') : foe.combo >= 6 ? T('TUYỆT VỜI!', 'GREAT!') : T('COMBO', 'COMBO'), x, 138); } }
   // thanh chiêu
-  if (!touch && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, 16, VH - 56, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - 16 - G.p2.skills.length * 48, VH - 56, ['K', 'L', ';', "'"], true); } else skillBar(p1, VW / 2 - (p1.skills.length * 58 - 8) / 2, VH - 64, ['Q', 'W', 'E', 'R']); }
+  if (!touch && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, 16, VH - 56, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - 16 - G.p2.skills.length * 48, VH - 56, ['K', 'L', ';', "'"], true); } else skillBar(p1, VW / 2 - (p1.skills.length * 58 - 8) / 2, VH - 64, ['Q', 'E', 'R', 'F']); }
   if (touch) drawTouch();
   // chữ lớn giữa màn
   if (G.phase === 'intro' && k !== 'surv') { const t = G.phaseT, s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH!', 'FIGHT!'); big(s, t < 0.9 ? '#fff' : '#ffd34e', 1 + Math.max(0, 0.2 - (t % 0.9)) * 2); }
@@ -276,6 +276,7 @@ cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touc
 bindTouch(cv, toLogical, () => G && G.kind !== 'demo' && G.phase !== 'end');
 
 Hub.on('restart', () => { if (G && G.kind !== 'demo' && G.kind !== 'adv') API.retry(); });
+Hub.on('exit', () => { if (G && G.kind === 'adv') persist(true); });
 Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTimeout(() => { const row = document.querySelector('.hub-ov .hub-row'); if (!row || row.querySelector('.dsq-menu')) return; const bt = document.createElement('button'); bt.className = 'hub-btn dsq-menu'; bt.textContent = T('Về menu', 'Main menu'); bt.onclick = () => { Hub.resume(); if (G && G.kind === 'adv') persist(true); toMenu(); }; row.appendChild(bt); if (G && G.kind === 'adv') { const r = row.querySelector('[data-a="restart"]'); if (r) r.remove(); } }, 0); });
 Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(true, { bpm: 132 }); });
 

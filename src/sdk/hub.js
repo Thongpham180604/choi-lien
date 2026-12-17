@@ -49,14 +49,16 @@
     if (!silent) {
       var box = el('div', 'hub-ov', '<div class="hub-card"><div class="hub-big">⏸</div><h2>' + t('Tạm dừng', 'Paused') + '</h2>' +
         '<div class="hub-row"><button class="hub-btn hub-primary" data-a="resume">' + t('Tiếp tục', 'Resume') + '</button>' +
-        '<button class="hub-btn" data-a="restart">' + t('Chơi lại', 'Restart') + '</button></div></div>');
+        '<button class="hub-btn" data-a="restart">' + t('Chơi lại', 'Restart') + '</button>' +
+        (inFrame ? '<button class="hub-btn hub-exit" data-a="exit">🚪 ' + t('Thoát game', 'Exit game') + '</button>' : '') + '</div></div>');
       box.addEventListener('click', function (e) {
         var a = e.target.closest('[data-a]'); if (!a) return;
-        if (a.dataset.a === 'resume') resume(); else restart();
+        if (a.dataset.a === 'resume') resume(); else if (a.dataset.a === 'exit') exitGame(); else restart();
       });
       showOverlay(box);
     }
   }
+  function exitGame() { emit('exit'); post('other'); }
   function resume() {
     if (!paused) return;
     paused = false;
@@ -509,7 +511,7 @@
 
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
-    on: on, started: started, pause: pause, resume: resume, restart: restart,
+    on: on, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
     get paused() { return paused; }, get over() { return gameIsOver; },
     loop: function (u, r, hz) { Hub._looping = true; return loop(u, r, hz); },
     fitCanvas: fitCanvas, sound: sound, music: music, vibrate: vibrate,

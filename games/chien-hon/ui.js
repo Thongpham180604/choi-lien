@@ -68,8 +68,10 @@ function home() {
     <button class="btn" data-a="load">🎽 ${T('Trang bị', 'Loadout')}</button>
     <button class="btn" data-a="cat">📖 ${T('Phụ lục', 'Catalog')}</button>
     <button class="btn" data-a="opts">⚙️ ${T('Cài đặt & phím', 'Settings & keys')}</button>
+    ${window.parent !== window ? `<button class="btn" data-a="quit">🚪 ${T('Thoát ra trang chủ', 'Exit to site')}</button>` : ''}
   </div>`, 'home');
 }
+handlers.quit = () => { if (window.Hub && Hub.exit) Hub.exit(); };
 handlers.home = () => { sfx('ui'); home(); };
 handlers.adv = () => API.start('adv', {});
 handlers.camp = () => campaign();

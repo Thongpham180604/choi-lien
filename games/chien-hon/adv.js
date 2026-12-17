@@ -78,6 +78,7 @@ export class Adventure {
     this.near = null; for (const s of this.stalls) if (Math.abs(p.x - s.x) < 70 && p.y > -60) { if ((s.k === 'altar' || s.k === 'portal') && (!st || this.bossF)) continue; this.near = s; break; }
     const btn = Touch.btns.find((x) => x.id === 'act'); if (this.near && !btn) Touch.btns.push({ id: 'act', side: 0, x: this.api.vw() / 2, y: this.api.vh() - 150, r: 40, label: '💬' }); if (!this.near && btn) Touch.btns.splice(Touch.btns.indexOf(btn), 1);
     if (btn) { btn.x = this.api.vw() / 2; btn.y = this.api.vh() - 150; }
+    Input.nearAct = !!this.near;
     if (this.near && Input.interact()) this.open(this.near);
   }
   postStep(dt) {
@@ -180,7 +181,7 @@ export class Adventure {
     c.fillStyle = '#7cf29a'; c.beginPath(); c.arc(X(p.x), my + 1, 5, 0, 7); c.fill();
     // thanh máu trùm
     if (this.bossF && !this.bossF.dead) { const f = this.bossF, bw = Math.min(520, VW * 0.6); c.textAlign = 'center'; c.font = '900 15px system-ui'; c.fillStyle = '#ffd34e'; c.strokeStyle = 'rgba(10,6,24,0.8)'; c.lineWidth = 4; c.strokeText(f.lvTag, VW / 2, VH - (H.touch ? 330 : 96)); c.fillText(f.lvTag, VW / 2, VH - (H.touch ? 330 : 96)); H.bar(VW / 2 - bw / 2, VH - (H.touch ? 322 : 88), bw, 12, f.hp, f.maxHp, '#ff5a6a', null, f); }
-    if (!H.touch && p.skills.length) H.skillBar(p, VW / 2 - (p.skills.length * 58 - 8) / 2, VH - 64, ['Q', 'W', 'E', 'R']);
+    if (!H.touch && p.skills.length) H.skillBar(p, VW / 2 - (p.skills.length * 58 - 8) / 2, VH - 64, ['Q', 'E', 'R', 'F']);
     if (this.msgT > 0) { c.save(); c.globalAlpha = Math.min(1, this.msgT * 2); c.textAlign = 'center'; c.font = '900 26px system-ui'; c.lineWidth = 6; c.strokeStyle = 'rgba(10,6,24,0.85)'; c.strokeText(this.msg, VW / 2, VH * 0.3); c.fillStyle = '#fff'; c.fillText(this.msg, VW / 2, VH * 0.3); c.restore(); }
     if (p.dead) { c.textAlign = 'center'; c.font = '900 40px system-ui'; c.fillStyle = '#ff5a6a'; c.fillText(T('GỤC NGÃ', 'DEFEATED'), VW / 2, VH * 0.42); }
   }

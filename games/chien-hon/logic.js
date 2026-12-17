@@ -111,7 +111,9 @@ function stepFighter(b, f, dt) {
   if (fx.root > 0 && free(f)) { f.vx = 0; inp.mx = 0; }
   // điều khiển
   if (canAct(f) && !(fx.root > 0 && f.st !== 'atk')) {
-    if (tgt && free(f)) f.face = sgn(tgt.x - f.x);
+    // máy tự quay về đối thủ; người chơi tự chọn hướng bằng phím di chuyển (giữ đỡ thì khoá hướng)
+    if (f.ctrl === 'ai') { if (tgt && free(f)) f.face = sgn(tgt.x - f.x); }
+    else if (free(f) && f.st !== 'block' && Math.abs(inp.mx) > 0.2) f.face = sgn(inp.mx);
     let acted = false;
     for (let i = 0; i < f.skills.length && !acted; i++) if (bf.s[i] > 0) { bf.s[i] = 0; if (useSkill(b, f, f.skills[i], tgt)) acted = true; }
     if (!acted && bf.dodge > 0 && f.dodgeCd <= 0 && (f.ground || f.airDash < 1) && !f.beast) { bf.dodge = 0; acted = true; const dir = inp.mx ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.inv = 0.26; f.dodgeCd = 0.65; f.vx = dir * 760; if (!f.ground) { f.airDash++; f.vy = Math.min(f.vy, -120); } f.dodgeDir = dir; b.emit({ k: 'dash', x: f.x, y: f.y - 70, d: dir, c: f.col }); b.emit({ k: 'sfx', s: 'dash' }); }
@@ -125,8 +127,8 @@ function stepFighter(b, f, dt) {
     if (!acted && bf.jump > 0 && f.st !== 'atk' && !f.fly) { if (f.ground) { if (inp.down && onPlat(b, f)) { f.drop = 0.25; f.ground = false; f.y += 2; } else { f.vy = -JUMP * f.jumpMul; f.ground = false; f.jumps = 0; b.emit({ k: 'jump', x: f.x, y: f.y }); b.emit({ k: 'sfx', s: 'jump' }); } bf.jump = 0; setSt(f, 'air'); }
       else if (f.jumps < 1) { f.vy = -AIRJ * f.jumpMul; f.jumps++; bf.jump = 0; b.emit({ k: 'jump2', x: f.x, y: f.y - 40, c: f.col }); b.emit({ k: 'sfx', s: 'jump' }); } }
     if (free(f) && !f.beast) { if (inp.block && f.ground && f.st !== 'block') setSt(f, 'block'); else if (!inp.block && f.st === 'block') setSt(f, 'idle'); }
-    if (f.st === 'block') { if (inp.mx && sgn(inp.mx) === f.face) f.vx = f.face * RUN * 0.38 * spd; else f.vx *= Math.pow(0.001, dt); }
-    else if (free(f) || f.st === 'shoot') { const back = inp.mx && tgt && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (f.st === 'shoot' ? 0.6 : 1), acc = (f.ground || f.fly ? 3400 * b.map.fr : 1700) * dt;
+    if (f.st === 'block') { if (inp.mx && (sgn(inp.mx) === f.face || f.ctrl !== 'ai')) f.vx = sgn(inp.mx) * RUN * 0.38 * spd; else f.vx *= Math.pow(0.001, dt); }
+    else if (free(f) || f.st === 'shoot') { const back = inp.mx && tgt && f.ctrl === 'ai' && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (f.st === 'shoot' ? 0.6 : 1), acc = (f.ground || f.fly ? 3400 * b.map.fr : 1700) * dt;
       f.vx += clamp(want - f.vx, -acc, acc); if (f.ground && f.st !== 'shoot') setSt2(f, Math.abs(inp.mx) > 0.1 ? 'run' : 'idle'); }
   }
   if (!f.ground && (f.st === 'idle' || f.st === 'run')) setSt(f, 'air');

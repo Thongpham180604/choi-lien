@@ -273,7 +273,7 @@
       '<div class="ps-actions"><button class="btn primary ps-go" id="psFs">⛶ ' + t('playFs') + '</button><button class="btn" id="psWin">▶ ' + t('playWin') + '</button></div>' +
       '<a class="ps-back" href="#/">← ' + t('backHome') + '</a></div></div></div>' +
       '<div class="prem-bar" role="toolbar" aria-label="' + esc(gName(g)) + '" hidden><button class="cbtn pb-t" data-c="menu" aria-label="Menu" aria-expanded="false">⋮</button>' +
-      '<a class="cbtn" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">✕</a>' +
+      '<a class="cbtn pb-x" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">✕</a>' +
       '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '" title="' + t('sound') + '"><span data-mi>' + (muted ? '🔇' : '🔊') + '</span></button>' +
       '<button class="cbtn" data-c="help" aria-label="' + t('help') + '" title="' + t('help') + '">?</button>' +
       '<button class="cbtn" data-c="fs" aria-label="' + t('fullscreen') + '" title="' + t('fullscreen') + '"><span data-fi>⛶</span></button></div></div>';
