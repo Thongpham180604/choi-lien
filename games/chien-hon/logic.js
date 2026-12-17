@@ -147,6 +147,8 @@ function stepFighter(b, f, dt) {
     else if (free(f) || f.st === 'shoot') { const back = inp.mx && tgt && f.ctrl === 'ai' && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (f.st === 'shoot' ? 0.6 : 1), acc = (f.ground || f.fly ? (f.ctrl === 'ai' ? 3400 : 5600) * b.map.fr : f.ctrl === 'ai' ? 1700 : 2600) * dt;
       f.vx += clamp(want - f.vx, -acc, acc); if (f.ground && f.st !== 'shoot') setSt2(f, Math.abs(inp.mx) > 0.1 ? 'run' : 'idle'); }
   }
+  // máy tính: nhân vật luôn quay mặt về phía con trỏ chuột
+  if (f.mouseAim && f.ctrl !== 'ai' && f.mouseX != null && !(fx.root > 0 && free(f))) { const dx = f.mouseX - f.x; if (Math.abs(dx) > 14 && (free(f) || f.st === 'atk' || f.st === 'cast' || f.st === 'chan' || f.st === 'shoot')) f.face = sgn(dx); }
   if (!f.ground && (f.st === 'idle' || f.st === 'run')) setSt(f, 'air');
   physics(b, f, dt);
 }

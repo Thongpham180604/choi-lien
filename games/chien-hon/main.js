@@ -131,7 +131,9 @@ function update(dt) {
     if (G.kind === 'duo') { Input.apply(G.p1, 'p1', 0); Input.apply(G.p2, 'p2', 1); }
     else if (G.p1 && !G.p1.dead) Input.apply(G.p1, 'solo', 0);
   }
-  { const lk = S.opt.aim !== 'free'; for (const f of [G.p1, G.p2]) if (f) f.lockOn = lk && G.kind !== 'demo'; }
+  { const aim = S.opt.aim || 'auto', mouseOn = G.kind !== 'duo' && G.kind !== 'demo' && (aim === 'mouse' || (aim === 'auto' && mouseL && mouseT > touchT)), lk = !mouseOn && aim !== 'free';
+    for (const f of [G.p1, G.p2]) if (f) { f.lockOn = lk && G.kind !== 'demo'; f.mouseAim = false; }
+    if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
   if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
@@ -294,6 +296,10 @@ function drawTouch() {
 }
 // chạm nút tạm dừng
 cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 26) { e.stopImmediatePropagation(); Hub.pause(); } });
+// chuột: nhân vật quay theo con trỏ
+let mouseL = null, mouseT = 0, touchT = 0;
+cv.addEventListener('mousemove', (e) => { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; mouseL = toLogical(e.clientX, e.clientY); mouseT = performance.now(); });
+cv.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') touchT = performance.now(); }, true);
 // khoá mục tiêu: bấm/chạm vào kẻ địch để chọn; Tab đổi mục tiêu
 function cycleTarget(p, b) { const L = b.f.filter((o) => o.team !== p.team && !o.dead && Math.abs(o.x - p.x) < 1100).sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x)); if (!L.length) return; const i = L.indexOf(p.lt); p.target = L[(i + 1) % L.length]; }
 cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !G.b || !G.p1 || !G.p1.lockOn) return; const [sx, sy] = toLogical(e.clientX, e.clientY), [wx, wy] = scene.toWorld(sx, sy); let best = null, bd = 1e9;

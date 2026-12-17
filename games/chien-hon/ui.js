@@ -183,7 +183,7 @@ function card(kind, it, on, grp) {
   // chế độ tự do: mở hết, không hiện giá; Chiến dịch/Phiêu lưu: chỉ đồ đã sở hữu
   const lock = loProg && !own;
   const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : loProg ? '<em class="own">✓</em>' : '') : loProg ? '<em class="buy">💰' + it.price + ' · ' + esc(regionName(it.r)) + '</em>' : '';
-  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
+  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
   if (grp) return `<button class="card grp ${on ? 'on' : ''}" data-a="${grp.a}" data-v="${grp.v}">${icon(kind, it)}<span class="ct"><b>${esc(grp.name)}</b><small>${desc}</small>${grp.extra}</span></button>`;
   return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-a="pick${kind}" data-v="${it.id}" ${lock ? 'aria-disabled="true"' : ''}>${icon(kind, it)}<span class="ct">${own && !lvl ? '' : tag}<b>${esc(L(it))}</b><small>${desc}</small></span>${own && !lvl ? tag : ''}</button>`;
 }
@@ -232,13 +232,13 @@ function catalog(tab) {
   show(hdr(T('Phụ lục', 'Catalog')) + `<nav class="tabs">${tabs.map(([k, l]) => `<button class="${catTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${l}</button>`).join('')}</nav>` + body, 'cat');
 }
 function gentries(kind, list) { let h = ''; for (const [k, arr] of groupsOf(kind, list)) { if (arr.length === 1) { h += entry(kind, arr[0]); continue; } const r0 = arr.find((x) => !x.el && !x.base) || arr[0];
-    const desc = kind === 'w' ? wStats(r0) + (r0.d && !r0.el ? '<br>' + esc(L({ vi: r0.d, en: r0.de })) : '') : (r0.el ? esc(L({ vi: r0.d, en: r0.de })).replace(/[^.]*\.\s*$/, '') : esc(L({ vi: r0.d, en: r0.de })) + inspTxt(r0));
+    const desc = kind === 'w' ? wStats(r0) + (r0.d && !r0.el ? '<br>' + esc(L({ vi: r0.d, en: r0.de })) : '') + inspTxt(r0) : (r0.el ? esc(L({ vi: r0.d, en: r0.de })).replace(/[^.]*\.\s*$/, '') : esc(L({ vi: r0.d, en: r0.de })) + inspTxt(r0));
     h += `<button class="card grp" data-a="cvgrp" data-v="${kind}|${k}">${icon(kind, r0)}<span class="ct"><b>${esc(groupName(kind, arr))}</b><small>${desc}</small>${vdots(arr)}</span></button>`; }
   return h; }
 handlers.cvgrp = (v) => { const [kind, key] = v.split('|'), arr = groupList(kind, key); show(hdr(groupName(kind, arr), 'cvback') + '<div class="grid wide">' + arr.map((it) => entry(kind, it)).join('') + '</div>', 'cat'); };
 handlers.cvback = () => catalog();
 function entry(kind, it) { const own = owns(kind, it.id); const where = it.price ? T('Bán ở ', 'Sold in ') + esc(regionName(it.r)) + ' · 💰' + it.price : T('Có sẵn', 'Starter');
-  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
+  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
   return `<div class="card">${icon(kind, it)}<span class="ct"><b>${esc(L(it))}</b><small>${desc}</small><small class="where">${where}${own ? ' · <b class="okc">' + T('Đã có', 'Owned') + (kind === 's' ? ' Lv' + skLv(it.id) : kind === 'w' && wLv(it.id) ? ' +' + wLv(it.id) : '') + '</b>' : ''}</small></span></div>`; }
 handlers.ctab = (v) => { catTab = v; catGroup = 'all'; catEl = 'all'; catalog(); };
 handlers.cgrp = (v) => { catGroup = v; catalog(); };
@@ -261,7 +261,7 @@ function howto() {
 // ---------- cài đặt ----------
 function options() {
   show(hdr(T('Cài đặt', 'Settings')) + `<h3>${T('Đồ họa', 'Graphics')}</h3><div class="chips"><button class="chip ${S.opt.quality ? 'on' : ''}" data-a="q" data-v="1">${T('Đẹp nhất', 'Best')}</button><button class="chip ${!S.opt.quality ? 'on' : ''}" data-a="q" data-v="0">${T('Nhẹ (máy yếu)', 'Light (low-end)')}</button><button class="chip ${S.opt.fps ? 'on' : ''}" data-a="fps">FPS</button></div>
-  <h3>${T('Điều khiển', 'Controls')}</h3><div class="chips"><button class="chip ${S.opt.aim !== 'free' ? 'on' : ''}" data-a="aim" data-v="lock">${T('Khoá mục tiêu, tự quay', 'Target lock, auto-face')}</button><button class="chip ${S.opt.aim === 'free' ? 'on' : ''}" data-a="aim" data-v="free">${T('Tự chọn hướng', 'Manual facing')}</button></div><p class="note">${T('Khoá mục tiêu: bấm hoặc chạm vào kẻ địch để chọn (Tab để đổi), đánh và chiêu tự quay về phía nó. Chạy thì nhân vật quay theo hướng chạy.', 'Target lock: click or tap an enemy to select it (Tab cycles); attacks and skills turn toward it. Running faces where you run.')}</p>
+  <h3>${T('Điều khiển', 'Controls')}</h3><div class="chips"><button class="chip ${!S.opt.aim || S.opt.aim === 'auto' ? 'on' : ''}" data-a="aim" data-v="auto">${T('Tự động (chuột trên máy tính, khoá mục tiêu trên điện thoại)', 'Auto (mouse on PC, target lock on touch)')}</button><button class="chip ${S.opt.aim === 'mouse' ? 'on' : ''}" data-a="aim" data-v="mouse">${T('Theo chuột', 'Follow mouse')}</button><button class="chip ${S.opt.aim === 'lock' ? 'on' : ''}" data-a="aim" data-v="lock">${T('Khoá mục tiêu', 'Target lock')}</button><button class="chip ${S.opt.aim === 'free' ? 'on' : ''}" data-a="aim" data-v="free">${T('Tự chọn hướng', 'Manual facing')}</button></div><p class="note">${T('Theo chuột: nhân vật luôn nhìn về phía con trỏ, đánh và chiêu bay theo hướng đó. Khoá mục tiêu: bấm hoặc chạm vào kẻ địch để chọn (Tab để đổi), đánh và chiêu tự quay về phía nó.', 'Follow mouse: your fighter always faces the cursor. Target lock: click or tap an enemy (Tab cycles); attacks and skills turn toward it.')}</p>
   <h3>${T('Tên của bạn', 'Your name')}</h3><input id="nm" maxlength="14" value="${esc(S.name || '')}" placeholder="${T('Bạn', 'You')}">
   ${howto()}
   <h3>${T('Thống kê', 'Stats')}</h3><p class="note">${T('Trận đã chơi', 'Matches')}: ${S.stats.played} · ${T('Thắng', 'Wins')}: ${S.stats.wins} · ${T('Hạ gục', 'KOs')}: ${S.stats.kills} · ${T('Đỡ hoàn hảo', 'Parries')}: ${S.stats.parries} · ${T('Combo cao nhất', 'Best combo')}: ${S.stats.maxCombo}</p>

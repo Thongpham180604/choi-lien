@@ -12,7 +12,7 @@ Trang chủ có khu **Siêu phẩm** riêng cho các game chiều sâu, chơi l�
 
 | Game | Thư mục | Ghi chú |
 |---|---|---|
-| Chiến Hồn: Võ Đài Huyền Thoại | `games/chien-hon` | Đối kháng võ thuật: 539 vũ khí (10 hệ nguyên tố) (tay không, kiếm, thương, vũ khí nặng, khiên, súng, bom), 281 tuyệt chiêu, 29 món giáp, 8 đấu trường. Chiến dịch 6 chương × 5 trận (3 sao), đấu đơn 5 độ khó, 1 chọi đội (2–5 kẻ), sinh tồn theo đợt, 2 người cùng máy. Phiêu lưu 8 vùng đất: đi bộ qua trại với lò rèn, tàng kinh các, tiệm giáp, võ đường, bảng truy nã, đá dịch chuyển; quái thường, quái tinh anh, trùm từng vùng và thách đấu trùm nhiều bậc. Phụ lục tra cứu toàn bộ. Phím, cảm ứng, tay cầm; tự hạ độ phân giải khi máy yếu |
+| Chiến Hồn: Võ Đài Huyền Thoại | `games/chien-hon` | Đối kháng võ thuật: 133 loại vũ khí (1463 bản theo 10 hệ nguyên tố) (tay không, kiếm, thương, vũ khí nặng, khiên, súng, bom), 392 tuyệt chiêu, 29 món giáp, 8 đấu trường. Chiến dịch 6 chương × 5 trận (3 sao), đấu đơn 5 độ khó, 1 chọi đội (2–5 kẻ), sinh tồn theo đợt, 2 người cùng máy. Phiêu lưu 8 vùng đất: đi bộ qua trại với lò rèn, tàng kinh các, tiệm giáp, võ đường, bảng truy nã, đá dịch chuyển; quái thường, quái tinh anh, trùm từng vùng và thách đấu trùm nhiều bậc. Phụ lục tra cứu toàn bộ. Phím, cảm ứng, tay cầm; tự hạ độ phân giải khi máy yếu |
 | Vực Sâu Huyền Thoại | `games/vuc-sau` | Nhập vai cày đồ |
 | Nhảy Vượt Ải | `games/nhay-vuot-ai` | Phiêu lưu đi cảnh 8 thế giới |
 | Hồ Câu Bình Yên | `games/cau-ca` | Câu cá thư giãn, treo máy |
