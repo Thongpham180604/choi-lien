@@ -4,7 +4,7 @@ Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng 
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (177 game)
+## Game hiện có (227 game)
 
 ### 💎 Siêu phẩm
 
@@ -209,6 +209,56 @@ Mọi game mới đều có tiến trình lâu dài: thang 10 bậc khi đấu m
 | Bánh Kẹp Nhanh Tay | `games/banh-kep` | Hành động | 1 người | Khách xếp hàng gọi bánh kẹp, bạn xếp nguyên liệu đúng thứ tự thật nhanh để nhận tiền boa |
 | Máy Gắp Thú | `games/gap-thu` | Hành động | 1 người | Máy gắp thú đầy thú bông dễ thương! Kéo để chỉnh móc, thả tay để gắp |
 | Leo Bậc Thang | `games/leo-bac` | Hành động | 1 người | Cầu thang vô tận rẽ trái rẽ phải lên tận vũ trụ |
+| Đấu Con Quay | `games/dau-quay` | Hành động | 1–2 người | Hai con quay xoay tít trong lòng chảo. Lao vào húc nhau, giữ vòng quay lâu hơn và đẩy đối thủ văng khỏi chảo! |
+| Thả Diều Chọi | `games/tha-dieu` | Hành động | 1–2 người | Trò chọi diều ngày Tết: lượn diều thật nhanh cắt ngang dây diều đối thủ. Gió đổi chiều liên tục, diều chạm đất là thua! |
+| Ếch Đớp Ruồi | `games/ech-dop-ruoi` | Hành động | 1–2 người | Hai chú ếch trên lá sen thi phóng lưỡi đớp ruồi. Ruồi vàng 3 điểm, đớp nhầm ong thì bị choáng. 25 giây mỗi hiệp! |
+| Vật Tay | `games/vat-tay` | Hành động | 1–2 người | Vật tay căng não: chạm đúng lúc kim lực vào vùng xanh để ép tay đối thủ, gồng chống đỡ khi bị dồn. Vùng xanh hẹp dần theo thời gian! |
+| Cầu Lông Đôi | `games/cau-long` | Hành động | 1–2 người | Cầu lông nhìn ngang: chạy, nhảy, vụt cầu qua lưới. Nhảy lên kéo xuống để đập cầu cực mạnh, kéo lên để bỏ cầu cao. 7 điểm là thắng! |
+| Xe Điện Đụng | `games/xe-dung` | Hành động | 1–2 người | Xe điện đụng hội chợ! Húc vào hông hoặc đuôi xe đối thủ để làm vỡ 3 quả bóng bay của họ. Húc đầu thì cả hai bật ngược ra. |
+| Đua Thuyền Rồng | `games/thuyen-rong` | Hành động | 1–2 người | Đua thuyền rồng theo nhịp trống! Chạm đúng nhịp để cả đội chèo mạnh, nối chuỗi nhịp hoàn hảo, né khúc gỗ trôi sông. Nhịp trống nhanh dần! |
+| Súng Nước | `games/sung-nuoc` | Hành động | 1–2 người | Trận súng nước mùa hè: nấp sau thùng gỗ, xịt nước khi đối thủ hở sườn, ném bóng nước bay qua đầu. Ướt sũng là thua! |
+| Đua Trượt Tuyết | `games/truot-tuyet` | Hành động | 1–2 người | Hai làn trượt tuyết giống hệt nhau: lách qua các cặp cờ, né cây thông, cúi người lao vút xuống dốc. Ai về đích trước? |
+| Đánh Gối Cầu Khỉ | `games/goi-cau-khi` | Hành động | 1–2 người | Đánh gối trên khúc gỗ bắc qua suối! Giữ thăng bằng, vụt gối cao thấp, cúi né và nhảy tránh. Ai rơi xuống nước trước? |
+| Hạt Nhân | `games/hat-nhan` | Bài và cờ | 1–2 người | Một hạt nhân xanh nằm giữa bàn, ai cũng đẩy được. Mỗi lượt trượt hạt nhân rồi trượt một quân của mình – đưa hạt nhân về hàng nhà bạn trước! |
+| Nhảy Trại | `games/nhay-trai` | Bài và cờ | 1–2 người | Đưa cả 10 quân từ trại góc của mình sang trại đối diện. Nhảy liên tiếp qua mọi quân để vượt bàn trong một nước – và đừng để mở đường cho đối thủ! |
+| Vây Vua | `games/vay-vua` | Bài và cờ | 1–2 người | Trận chiến không cân sức: nhà vua và 8 vệ binh mở đường thoát ra mép bàn, trong khi 16 thợ săn siết vòng vây. Bạn cầm phe Vua – chạy thoát! |
+| Tướng Kỳ Mini | `games/tuong-ky-mini` | Bài và cờ | 1–2 người | Cờ tướng kiểu Nhật thu gọn trên bàn 5×5: quân ăn được sẽ đổi phe và thả lại xuống bàn bất cứ lúc nào. Thế cờ đảo chiều liên tục – chiếu bí vua để thắng! |
+| Kim Tự Tháp | `games/kim-tu-thap` | Bài và cờ | 1–2 người | Cùng xếp một kim tự tháp 30 viên bi, mỗi bên chỉ có 15 viên. Tiết kiệm bằng cách nâng bi và khép ô vuông để lấy lại bi – ai đặt viên đỉnh là thắng! |
+| Bốn Đặc Điểm | `games/bon-dac-diem` | Bài và cờ | 1–2 người | 16 quân, mỗi quân có 4 đặc điểm. Bạn không tự chọn quân để đặt – đối thủ chọn cho bạn! Xếp 4 quân chung một đặc điểm thẳng hàng để thắng. |
+| Caro Lồng Nhau | `games/caro-long` | Bài và cờ | 1–2 người | Caro 3×3 nhưng quân có ba cỡ: quân lớn úp chụp lên quân nhỏ, và quân trên bàn được nhấc đi chỗ khác. Nhấc nhầm là lộ quân bên dưới! |
+| Cờ Trượt | `games/co-truot` | Bài và cờ | 1–2 người | Bàn 4×4, mỗi bên 4 quân trượt đi tới khi gặp vật cản. Xếp 4 quân thẳng hàng, thành ô vuông hoặc chiếm cả 4 góc – nhưng bị dồn vào góc là thua! |
+| Đèn Giao Thông | `games/den-giao-thong` | Bài và cờ | 1–2 người | Caro mà không ai có màu riêng: mỗi lượt thêm đèn xanh hoặc đổi xanh → vàng → đỏ. Ai làm hiện 3 đèn cùng màu thẳng hàng là thắng! |
+| Trật Tự & Hỗn Loạn | `games/trat-tu` | Bài và cờ | 1–2 người | Cả hai cùng đặt X và O lên bàn 6×6. Phe Trật Tự cần 5 ký hiệu giống nhau thẳng hàng, phe Hỗn Loạn phá mọi hàng cho tới khi bàn đầy. |
+| Bi-a Lỗ | `games/bi-a` | Hai người cùng máy | 1–2 người | Bàn bi-a 6 lỗ: Tím 7 bi, Hồng 7 bi và bi đen số 8. Kéo cơ, canh góc nảy, đưa hết bi của mình vào lỗ rồi hạ bi 8 để thắng! |
+| Phi Tiêu 301 | `games/phi-tieu` | Hai người cùng máy | 1–2 người | Bảng phi tiêu chuẩn: mỗi lượt 3 phi tiêu, trừ dần từ 301. Ô nhân ba, nhân đôi, hồng tâm 50 – về đúng 0 trước là thắng, trừ lố là mất lượt! |
+| Lăn Ki | `games/lan-ki` | Hai người cùng máy | 1–2 người | Bowling 5 khung trên làn gỗ bóng loáng: chọn chỗ đứng, độ xoáy, rồi lăn bóng. Strike, spare và điểm thưởng tính như thật! |
+| Bi Đá Băng | `games/bi-da-bang` | Hai người cùng máy | 1–2 người | Đẩy những viên đá nặng trượt trên băng vào hồng tâm, đánh bật đá đối thủ, và giữ màn hình để chà băng cho đá đi xa, đi thẳng hơn! |
+| Bắn Bi Vòng | `games/ban-bi` | Hai người cùng máy | 1–2 người | Trò bắn bi tuổi thơ: 13 viên bi xếp chữ thập giữa vòng đất. Búng bi cái đẩy bi văng ra ngoài – còn nằm trong vòng thì được bắn tiếp! |
+| Bi Sắt | `games/bi-sat` | Hai người cùng máy | 1–2 người | Ném những quả bi sắt lăn sát bi mục tiêu màu vàng – hoặc ném bổng để hất bi đối thủ ra xa. Bên đang thua thế phải ném tiếp! |
+| Ném Túi Đậu | `games/nem-tui` | Hai người cùng máy | 1–2 người | Tung túi đậu lên tấm ván nghiêng: lọt lỗ 3 điểm, nằm trên ván 1 điểm, và điểm hai bên trừ nhau mỗi lượt. Gió đổi chiều liên tục – canh cho khéo! |
+| Ném Vòng | `games/nem-vong` | Hai người cùng máy | 1–2 người | Trò ném vòng hội chợ: 9 cọc gỗ, cọc xa nhiều điểm, cọc vàng 5 điểm. Hiệp cuối các cọc xa chạy qua lại – canh thời điểm mà tung! |
+| Ném Thia Lia | `games/thia-lia` | Hai người cùng máy | 1–2 người | Ném hòn đá dẹt lướt trên mặt hồ hoàng hôn: góc thấp, lực mạnh, và chạm màn hình đúng lúc đá chạm nước để có cú nảy hoàn hảo. Né vịt, nảy qua lá sen! |
+| Pháo Binh Đồi | `games/phao-binh` | Hai người cùng máy | 1–2 người | Hai xe pháo đối đầu trên những ngọn đồi: chỉnh góc, lực, tính gió và chọn loại đạn. Nổ làm sập đất – xe trượt xuống theo. Ai cạn máu trước thua! |
+| Lăn Cầu Tuyết | `games/lan-tuyet` | Hành động | 1 người | Quả cầu tuyết lăn xuống dốc, càng lăn càng to. To hơn vật cản thì nghiền nát nó, nhỏ hơn thì vỡ mất một mảng – lăn được bao xa? |
+| Vòng Đom Đóm | `games/vong-dom-dom` | Hành động | 1 người | Vẽ một vòng khép kín quanh đàn đom đóm để bắt chúng. Bắt càng nhiều trong một vòng càng nhiều điểm – nhưng đừng để dơi cắt ngang nét vẽ! |
+| Tiệm Bắn Bóng Bay | `games/ban-bong-bay` | Hành động | 1 người | Bóng bay lơ lửng bay lên – chạm để bắn nổ! Giữ chuỗi để nhân điểm, bóng vàng nhiều điểm, bóng băng làm chậm, tránh bóng bom. |
+| Xe Đồi Dốc | `games/xe-doi-doc` | Hành động | 1 người | Lái chiếc xe nhỏ băng qua đồi núi trập trùng. Giữ ga để leo, phanh để giữ thăng bằng khi bay, nhặt can xăng kẻo hết xăng – và đừng để lật ngửa! |
+| Nhảy Hành Tinh | `games/nhay-hanh-tinh` | Hành động | 1 người | Bông bay vòng quanh hành tinh – chạm để phóng đi theo hướng đang bay. Đáp xuống hành tinh kế tiếp, nhặt sao, né lỗ đen. Bay được bao xa giữa vũ trụ? |
+| Lô Cốt Xoay | `games/lo-cot-xoay` | Hành động | 1 người | Tháp pháo xoay 360° giữa màn hình, quái kéo tới từ mọi phía. Hết mỗi đợt chọn 1 trong 3 nâng cấp, cứ 5 đợt lại có trùm – trụ được bao nhiêu đợt? |
+| Bẻ Ghi Tàu | `games/be-ghi-tau` | Hành động | 1 người | Chạm vào các ghi để đổi hướng đường ray, đưa mỗi đoàn tàu về đúng ga cùng màu. Tàu càng lúc càng nhanh, càng đông và có thêm ga mới! |
+| Bồi Bàn Thăng Bằng | `games/boi-ban` | Hành động | 1 người | Bông bưng chồng tách trên khay – di chuyển khéo để chồng tách không đổ, phục vụ khách kịp lúc. Mỗi lần phục vụ chồng tách lại cao thêm! |
+| Nhảy Dù | `games/nhay-du` | Hành động | 1 người | Rơi tự do xuyên qua các vòng, tránh chim và mây giông, bung dù càng muộn càng nhiều điểm rồi đáp trúng hồng tâm! |
+| Lặn Ngọc | `games/lan-ngoc` | Hành động | 1 người | Lặn xuống đáy biển nhặt vỏ sò, ngọc trai, rương báu. Càng sâu càng quý nhưng tốn dưỡng khí – phải ngoi lên thuyền mới tính điểm! |
+| Tòa Nhà | `games/toa-nha` | Giải đố | 1 người | Xây một khu phố: mỗi hàng, mỗi cột có đủ các tòa cao 1…n. Số bên lề cho biết đứng đó nhìn vào thấy bao nhiêu tòa – tòa cao che khuất tòa thấp. 90 màn. |
+| Xoá Số Trùng | `games/xoa-trung` | Giải đố | 1 người | Tô đen vài ô để không hàng, cột nào còn số lặp lại. Ô đen không được kề nhau và các ô trắng phải liền một khối. 90 màn. |
+| Tổng Vị Trí | `games/tong-vi-tri` | Giải đố | 1 người | Tô ô sao cho cộng số thứ tự cột của các ô tô trong mỗi hàng ra đúng số bên phải, và cộng số thứ tự hàng trong mỗi cột ra đúng số bên dưới. 90 màn. |
+| Nhiệt Kế | `games/nhiet-ke` | Giải đố | 1 người | Đổ thuỷ ngân vào các nhiệt kế sao cho mỗi hàng, mỗi cột có đúng số ô đầy như gợi ý. Thuỷ ngân luôn dâng liền từ bầu lên. 90 màn. |
+| Hải Quân | `games/hai-quan` | Giải đố | 1 người | Giải đố tìm hạm đội bằng suy luận: số bên lề là số ô tàu trong hàng/cột, các tàu không bao giờ chạm nhau, kể cả chéo góc. Không phải đoán mò! 90 màn. |
+| Tô Theo Số | `games/to-diem` | Giải đố | 1 người | Mỗi con số cho biết có bao nhiêu ô được tô trong khối 3×3 quanh nó. Suy luận đúng hết, một bức tranh pixel sẽ hiện ra! 90 màn. |
+| Lăn Khối | `games/lan-khoi` | Giải đố | 1 người | Lật lăn khối hộp dài 1×1×2 trên những hòn đảo gạch lơ lửng để nó đứng thẳng lọt vào lỗ đích. Cẩn thận mép vực và ô gạch mỏng! 90 màn. |
+| Ô Vùng | `games/o-vung` | Giải đố | 1 người | Bảng chia thành nhiều vùng: vùng có k ô phải chứa đủ các số 1…k. Hai ô chạm nhau, kể cả chéo góc, không được trùng số. 90 màn. |
+| Tổng Ô | `games/tong-o` | Giải đố | 1 người | Ô chữ bằng số: điền 1…9 để mỗi dải ngang, dọc cộng lại đúng số ghi ở ô đen đầu dải, trong một dải không có số lặp. 90 màn. |
+| Nam Châm | `games/nam-cham` | Giải đố | 1 người | Mỗi thanh 2 ô là một nam châm (+ và −) hoặc thanh trơ. Khớp số cực + và − ở mỗi hàng, cột và đừng để hai cực cùng dấu chạm nhau. 90 màn. |
 
 ## Cấu trúc thư mục
 

@@ -7,10 +7,14 @@ window.addEventListener('keydown', (e) => {
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 // chuột trên khung đấu (chỉ chuột thật, không phải chạm)
-window.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || !Input.active || !e.target || e.target.id !== 'cv') return; const c = 'Mouse' + e.button; if (!keys.has(c)) pressed.add(c); keys.add(c); });
-window.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') keys.delete('Mouse' + e.button); });
+// mousedown/mouseup bắn cho từng nút riêng (pointerdown bỏ qua nút thứ hai khi đang giữ nút khác)
+window.addEventListener('mousedown', (e) => { if (!Input.active || !e.target || e.target.id !== 'cv' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return; const c = 'Mouse' + e.button; if (!keys.has(c)) pressed.add(c); keys.add(c); e.preventDefault(); });
+window.addEventListener('mouseup', (e) => keys.delete('Mouse' + e.button));
 window.addEventListener('contextmenu', (e) => { if (Input.active && e.target && e.target.id === 'cv') e.preventDefault(); });
 window.addEventListener('blur', () => keys.clear());
+document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
+// macOS: khi giữ Cmd, phím nhả ra không có keyup → xoá để khỏi bị kẹt phím
+window.addEventListener('keyup', (e) => { if (e.key === 'Meta') keys.clear(); });
 const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
 
 // Bộ phím. solo: gộp cả hai bên cho một người chơi
@@ -19,7 +23,7 @@ const MAP2 = { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down
 // 1 người trên máy tính: W A S D di chuyển (W/Space nhảy, S đỡ), chuột trái đánh, chuột phải đòn nặng, chiêu Q E R F
 const MAPS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'Space', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], atk: ['Mouse0', 'KeyJ', 'Numpad1'], hvy: ['Mouse2', 'KeyK', 'Numpad2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL', 'Numpad3'], s: [['KeyQ', 'KeyU', 'Digit1'], ['KeyE', 'KeyI', 'Digit2'], ['KeyR', 'KeyO', 'Digit3'], ['KeyF', 'KeyP', 'Digit4']] };
 export const KEYHELP = {
-  solo: { move: 'A D (tự chọn hướng nhìn)', jump: 'W / Space', block: 'S (giữ, khoá hướng)', atk: 'Chuột trái / J', hvy: 'Chuột phải / K', dodge: 'Shift / L', skills: 'Q E R F (hoặc 1 2 3 4)' },
+  solo: { move: 'A D (tự chọn hướng nhìn)', jump: 'W / Space', block: 'S (giữ)', atk: 'Chuột trái / J', hvy: 'Chuột phải / K', dodge: 'Shift / L', skills: 'Q E R F (hoặc 1 2 3 4)' },
   p1: { move: 'A D', jump: 'W', block: 'S', atk: 'F', hvy: 'G', dodge: 'H', skills: '1 2 3 4' },
   p2: { move: '← →', jump: '↑', block: '↓', atk: ', (Num1)', hvy: '. (Num2)', dodge: '/ (Num3)', skills: 'K L ; \' (Num4–7)' }
 };

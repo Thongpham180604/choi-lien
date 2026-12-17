@@ -91,9 +91,10 @@ function stepFighter(b, f, dt) {
   if (f.st !== 'block') f.guard = Math.min(100, f.guard + 22 * dt);
   if (f.reload > 0) { f.reload -= dt; if (f.reload <= 0) { f.ammo = f.w.fire.mag; b.emit({ k: 'sfx', s: 'reload' }); } }
   // bộ đệm phím: nhấn sớm một chút vẫn ra đòn
-  bf.atk = inp.atk ? 0.18 : bf.atk - dt; inp.atk = false; bf.hvy = inp.hvy ? 0.18 : bf.hvy - dt; inp.hvy = false;
-  bf.jump = inp.jump ? 0.18 : bf.jump - dt; inp.jump = false; bf.dodge = inp.dodge ? 0.18 : bf.dodge - dt; inp.dodge = false;
-  for (let i = 0; i < 5; i++) { bf.s[i] = inp.s[i] ? 0.18 : bf.s[i] - dt; inp.s[i] = false; }
+  const BW = f.ctrl === 'ai' ? 0.18 : 0.3; // người chơi: đệm dài hơn để bấm sớm vẫn ăn
+  bf.atk = inp.atk ? BW : bf.atk - dt; inp.atk = false; bf.hvy = inp.hvy ? BW : bf.hvy - dt; inp.hvy = false;
+  bf.jump = inp.jump ? BW : bf.jump - dt; inp.jump = false; bf.dodge = inp.dodge ? BW : bf.dodge - dt; inp.dodge = false;
+  for (let i = 0; i < 5; i++) { bf.s[i] = inp.s[i] ? BW : bf.s[i] - dt; inp.s[i] = false; }
   const spd = (fx.gold ? 1.3 : fx.aura ? 1.25 : 1) * (fx.slow ? 0.55 : 1) * (1 - f.w.wt * 0.1) * f.spdMul;
   const tgt = b.nearestEnemy(f);
   switch (f.st) {
@@ -113,23 +114,23 @@ function stepFighter(b, f, dt) {
   if (fx.root > 0 && free(f)) { f.vx = 0; inp.mx = 0; }
   // điều khiển
   if (canAct(f) && !(fx.root > 0 && f.st !== 'atk')) {
-    // máy tự quay về đối thủ; người chơi tự chọn hướng bằng phím di chuyển (giữ đỡ thì khoá hướng)
+    // máy tự quay về đối thủ; người chơi tự chọn hướng bằng phím di chuyển
     if (f.ctrl === 'ai') { if (tgt && free(f)) f.face = sgn(tgt.x - f.x); }
-    else if (free(f) && f.st !== 'block' && Math.abs(inp.mx) > 0.2) f.face = sgn(inp.mx);
+    else if (Math.abs(inp.mx) > 0.2 && (free(f) || f.st === 'block' || canAct(f))) f.face = sgn(inp.mx); // người chơi quay mặt bất cứ lúc nào có thể hành động (cả lúc đỡ, lúc thu đòn)
     let acted = false;
     for (let i = 0; i < f.skills.length && !acted; i++) if (bf.s[i] > 0) { bf.s[i] = 0; if (useSkill(b, f, f.skills[i], tgt)) acted = true; }
     if (!acted && bf.dodge > 0 && f.dodgeCd <= 0 && (f.ground || f.airDash < 1) && !f.beast) { bf.dodge = 0; acted = true; const dir = inp.mx ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.inv = 0.26; f.dodgeCd = 0.65; f.vx = dir * 760; if (!f.ground) { f.airDash++; f.vy = Math.min(f.vy, -120); } f.dodgeDir = dir; b.emit({ k: 'dash', x: f.x, y: f.y - 70, d: dir, c: f.col }); b.emit({ k: 'sfx', s: 'dash' }); }
-    if (!acted && bf.hvy > 0 && f.st !== 'atk') { bf.hvy = 0; acted = true; startMove(b, f, f.ground || f.beast ? f.w.heavy : 'dive'); }
+    if (!acted && bf.hvy > 0 && (f.st !== 'atk' || (f.ctrl !== 'ai' && f.mv && f.t >= f.mv.a1 + 0.02))) { bf.hvy = 0; acted = true; startMove(b, f, f.ground || f.beast ? f.w.heavy : 'dive'); }
     const gun = f.w.kind === 'gun';
     if (gun) { if (inp.atkH || bf.atk > 0) f.spin = Math.min(1.5, f.spin + dt); else f.spin = Math.max(0, f.spin - dt * 1.5); }
     if (!acted && (bf.atk > 0 || (inp.atkH && gun))) {
       if (gun) { const F = f.w.fire; if (f.fireCd <= 0 && f.st !== 'atk' && f.spin >= (F.spin || 0)) { if (f.ammo > 0 && f.reload <= 0) { fire(b, f, f.ctrl === 'ai' ? tgt : b.aimEnemy(f)); bf.atk = 0; acted = true; } else if (f.reload <= 0) { f.reload = F.reload; b.emit({ k: 'sfx', s: 'click' }); } } }
       else if (f.st !== 'atk' || f.t >= f.mv.a1 + 0.02) { bf.atk = 0; acted = true; if (f.beast) startMove(b, f, f.w.chain[0]); else if (!f.ground) startMove(b, f, 'air'); else { if (f.chainT <= 0 && f.st !== 'atk') f.chain = 0; const id = f.w.chain[f.chain % f.w.chain.length]; f.chain++; startMove(b, f, id); } }
     }
-    if (!acted && bf.jump > 0 && f.st !== 'atk' && !f.fly) { if (f.ground) { if (inp.down && onPlat(b, f)) { f.drop = 0.25; f.ground = false; f.y += 2; } else { f.vy = -JUMP * f.jumpMul; f.ground = false; f.jumps = 0; b.emit({ k: 'jump', x: f.x, y: f.y }); b.emit({ k: 'sfx', s: 'jump' }); } bf.jump = 0; setSt(f, 'air'); }
+    if (!acted && bf.jump > 0 && (f.st !== 'atk' || (f.ctrl !== 'ai' && f.mv && f.t >= f.mv.a1 + 0.02)) && !f.fly) { if (f.ground) { if (inp.down && onPlat(b, f)) { f.drop = 0.25; f.ground = false; f.y += 2; } else { f.vy = -JUMP * f.jumpMul; f.ground = false; f.jumps = 0; b.emit({ k: 'jump', x: f.x, y: f.y }); b.emit({ k: 'sfx', s: 'jump' }); } bf.jump = 0; setSt(f, 'air'); }
       else if (f.jumps < 1) { f.vy = -AIRJ * f.jumpMul; f.jumps++; bf.jump = 0; b.emit({ k: 'jump2', x: f.x, y: f.y - 40, c: f.col }); b.emit({ k: 'sfx', s: 'jump' }); } }
     if (free(f) && !f.beast) { if (inp.block && f.ground && f.st !== 'block') setSt(f, 'block'); else if (!inp.block && f.st === 'block') setSt(f, 'idle'); }
-    if (f.st === 'block') { if (inp.mx && (sgn(inp.mx) === f.face || f.ctrl !== 'ai')) f.vx = sgn(inp.mx) * RUN * 0.38 * spd; else f.vx *= Math.pow(0.001, dt); }
+    if (f.st === 'block') { if (inp.mx && sgn(inp.mx) === f.face) f.vx = sgn(inp.mx) * RUN * 0.38 * spd; else f.vx *= Math.pow(0.001, dt); }
     else if (free(f) || f.st === 'shoot') { const back = inp.mx && tgt && f.ctrl === 'ai' && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (f.st === 'shoot' ? 0.6 : 1), acc = (f.ground || f.fly ? 3400 * b.map.fr : 1700) * dt;
       f.vx += clamp(want - f.vx, -acc, acc); if (f.ground && f.st !== 'shoot') setSt2(f, Math.abs(inp.mx) > 0.1 ? 'run' : 'idle'); }
   }
@@ -314,8 +315,8 @@ export function hit(b, a, d, o) {
   const fromFront = sgn((o.from != null ? o.from : d.x + d.face) - d.x) === d.face;
   if (d.st === 'block' && fromFront && !o.unblock) {
     const bk = d.w.block || 0;
-    if (d.t < 0.16 && o.melee && a) { b.emit({ k: 'parry', x: x + d.face * 20, y, c: '#fff' }); b.emit({ k: 'sfx', s: 'parry' }); setSt(a, 'hit'); a.stun = 0.7; a.vx = -a.face * 260; a.mv = null; d.en = Math.min(100, d.en + 12); b.hitstop = 0.1; d.parries++; return 'parry'; }
-    d.guard -= (o.dmg * 0.5 * (o.guardDmg || 1) + 6) * (1 - bk * 0.6); const chip = o.dmg * 0.1 * (1 - bk); d.hp -= chip; d.taken += chip; d.vx = -d.face * (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)); b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff' }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, 0.035);
+    if (d.t < 0.16 && o.melee && a) { b.emit({ k: 'parry', x: x + d.face * 20, y, c: '#fff' }); b.emit({ k: 'sfx', s: 'parry' }); setSt(a, 'hit'); a.stun = 0.7; a.vx = -a.face * 260; a.mv = null; d.en = Math.min(100, d.en + 12); b.hitstop = 0.07; d.parries++; return 'parry'; }
+    d.guard -= (o.dmg * 0.5 * (o.guardDmg || 1) + 6) * (1 - bk * 0.6); const chip = o.dmg * 0.1 * (1 - bk); d.hp -= chip; d.taken += chip; d.vx = -d.face * (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)); b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff' }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, 0.02);
     if (d.guard <= 0) { setSt(d, 'hit'); d.stun = 1.1; b.emit({ k: 'text', s: 'PHÁ THỦ!', en: 'GUARD BREAK!', x, y: y - 60, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'break' }); d.guard = 40; }
     if (d.hp < 1) d.hp = 1; return 'block';
   }
@@ -325,7 +326,7 @@ export function hit(b, a, d, o) {
   d.en = Math.min(100, d.en + 2.5); d.combo++; d.comboT = 1.1; if (o.melee) d.lock = (d.lock || 0) + (o.lockW || 1); if (a) a.maxCombo = Math.max(a.maxCombo, d.combo);
   if (o.burn) { d.fx.burn = Math.max(d.fx.burn, o.burn); d.fx.burnDps = Math.max(o.burnDps || 14, d.fx.burn > 0 ? d.fx.burnDps : 0); } if (o.slow) d.fx.slow = Math.max(d.fx.slow, o.slow); if (o.root) d.fx.root = Math.max(d.fx.root, d.boss ? o.root * 0.5 : o.root);
   b.emit({ k: 'hit', x: x - d.face * 4, y: y + (b.rand() - 0.5) * 30, c: o.c || '#fff', big: !!o.big, dmg, combo: d.combo, f: d.id, team: d.team, dir: sgn(o.kb[0] || 1), w: o.w });
-  b.emit({ k: 'sfx', s: o.big ? 'hitBig' : o.w && WEAPON[o.w] && WEAPON[o.w].g === 'blade' ? 'cut' : 'hit' }); b.hitstop = Math.max(b.hitstop, o.big ? 0.085 : 0.045); if (o.big || o.shake) b.emit({ k: 'shake', v: o.shake || 5 });
+  b.emit({ k: 'sfx', s: o.big ? 'hitBig' : o.w && WEAPON[o.w] && WEAPON[o.w].g === 'blade' ? 'cut' : 'hit' }); b.hitstop = Math.max(b.hitstop, o.big ? 0.06 : 0.028); if (o.big || o.shake) b.emit({ k: 'shake', v: o.shake || 5 });
   const heavyArmor = d.st === 'atk' && d.mv && (d.mv.id === 'smash' || d.mv.id === 'slam') && d.w.wt >= 0.6 && !o.big && dmg < 90;
   const armor = heavyArmor || (d.boss && !o.big && (d.st === 'atk' || d.st === 'cast' || d.st === 'chan') && dmg < 70) || (d.fx.titan && !o.big) || (d.beast === 'golem' && !o.big && dmg < 60);
   if (d.hp <= 0) { d.hp = 0; d.dead = true; setSt(d, 'dead'); d.vx = o.kb[0] * 1.3 || sgn(d.x - (o.from || 0)) * 400; d.vy = Math.min(-420, o.kb[1] - 200); d.ground = false; d.mv = null; d.fly = false;

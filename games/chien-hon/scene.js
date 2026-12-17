@@ -89,7 +89,7 @@ export class Scene {
   frame(b, focus, vw, vh, dt, adv) {
     const c = this.cam; let x0 = 1e9, x1 = -1e9, ytop = 0;
     const list = focus && focus.length ? focus : b.f.filter((f) => f.main && !f.dead);
-    for (const f of list) { x0 = Math.min(x0, f.x); x1 = Math.max(x1, f.x); ytop = Math.min(ytop, f.y); }
+    for (const f of list) { const fx = f.rx != null ? f.rx : f.x, fy = f.ry != null ? f.ry : f.y; x0 = Math.min(x0, fx); x1 = Math.max(x1, fx); ytop = Math.min(ytop, fy); }
     if (x0 > x1) { x0 = -100; x1 = 100; }
     const spanW = Math.max(adv ? 1050 : 0, x1 - x0 + 420), zW = vw / spanW, zH = (vh * 0.78) / (Math.max(0, -ytop) + 260);
     c.tz = Math.max(adv ? 0.62 : 0.5, Math.min(vw < 700 ? 0.92 : 1.08, Math.min(zW, zH))); c.tx = (x0 + x1) / 2; c.ty = Math.min(0, ytop + 120) * 0.55;
