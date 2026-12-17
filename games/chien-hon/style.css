@@ -130,3 +130,8 @@ button.card:hover { border-color: rgba(255,255,255,.3); }
   .home { padding-top: 0; gap: 6px; } .logo h1 { font-size: 2.2rem; } .logo .sub { display: none; } .modes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mode { min-height: 62px; padding: 10px; } .mode.hero { grid-column: span 1; min-height: 62px; } .mode small { display: none; } .mode.hero b { font-size: 1.12rem; }
   .lo { grid-template-columns: 200px 1fr; } .pv canvas { width: 150px; height: 175px; }
 }
+.node .rw { font-style: normal; font-size: .7rem; color: #ffe08a; background: rgba(255,224,138,.14); border-radius: 8px; padding: 2px 6px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.node .rw.got { color: #7affc8; background: rgba(122,255,200,.12); }
+.reward.unlock { font-size: 1.05rem; display: flex; align-items: center; justify-content: center; gap: 8px; color: #ffe08a; }
+.reward.unlock .th, .reward.unlock .ic { width: 40px; height: 40px; display: inline-grid; place-items: center; }
+.mapc.boss span { display: grid; gap: 2px; } .mapc.boss small { font-size: .7rem; font-weight: 600; opacity: .9; }

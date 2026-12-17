@@ -5,7 +5,9 @@
   var main = document.getElementById('main');
   var GAMES = [], BY = {}, TOTAL_SIZE = 0, VERSION = '';
   var ui = { cat: 'all', dur: 'any', ctl: 'any', ply: 'any', sort: 'new', q: '' };
-  var currentSlug = null, frameEl = null;
+  var currentSlug = null, frameEl = null, prevHash = location.hash, backHome = false;
+  // thoát game: nếu trang trước là trang chủ thì lùi lịch sử (để vuốt quay lại không nhảy vào game lần nữa)
+  function goHome() { if (backHome) { backHome = false; history.back(); } else location.hash = '#/'; }
 
   // ---------- tiện ích ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -389,7 +391,7 @@
       var pi = $('[data-pi]'), pl = $('[data-pl]');
       if (pi) pi.textContent = d.data ? '▶' : '❚❚';
       if (pl) pl.textContent = d.data ? t('resume') : t('pause');
-    } else if (d.type === 'other') { location.hash = '#/'; }
+    } else if (d.type === 'other') { goHome(); }
     else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var g = BY[currentSlug]; if (g) renderInfo(g); }
   });
 
@@ -512,6 +514,8 @@
 
   // ---------- điều hướng ----------
   function route() {
+    var nh = location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#';
+    backHome = /^#\/g\//.test(nh) && wasHome; prevHash = nh;
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     currentSlug = null; frameEl = null;
@@ -530,6 +534,8 @@
     if (parts[0] !== 'g') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
+  // nút ✕ / "về trang chủ" trong trang game
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href="#/"]'); if (a && currentSlug) { e.preventDefault(); goHome(); } });
 
   // Tìm kiếm trực tiếp từ thanh trên cùng.
   var q = $('#q'), qTimer = 0;
@@ -604,6 +610,10 @@
     GAMES = j.games || [];
     if (j.sets) GAMES.forEach(function (g) { ['modes', 'files'].forEach(function (k) { if (typeof g[k] === 'number') g[k] = j.sets[g[k]]; }); });
     GAMES.forEach(function (g) { BY[g.slug] = g; });
+    // mở thẳng link một game: chèn trang chủ phía sau để vuốt/bấm "quay lại" về trang chủ chứ không rời trang
+    if (/^#\/g\//.test(location.hash) && history.replaceState && !(history.state && history.state.gg)) {
+      var gh = location.hash; history.replaceState({ gg: 1 }, '', location.pathname + location.search + '#/'); history.pushState({ gg: 1 }, '', location.pathname + location.search + gh); prevHash = '#/';
+    }
     if (I.lang() === 'en') loadEn(route); else route();
   }).catch(function () {
     main.innerHTML = '<div class="page"><p class="empty">' + t('loadErr') + '</p><p style="text-align:center"><button class="btn" id="reloadBtn">' + t('tryAgain') + '</button></p></div>';

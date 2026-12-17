@@ -1,11 +1,11 @@
 // Chiến Hồn – vòng lặp chính, các chế độ đấu, HUD.
 import { Battle, fighter, rng } from './logic.js';
-import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEASTS } from './data.js';
+import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEASTS, REGIONS } from './data.js';
 import { Scene } from './scene.js';
 import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
 import { sfx, music } from './audio.js';
-import { S, persist, addGold, validLoad, playerSpec } from './state.js';
+import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
 import { UI } from './ui.js';
 import { Adventure } from './adv.js';
 
@@ -42,9 +42,24 @@ function randomFoe(lv, hp, extra) {
   const w = pick(WEAPONS).id, n = 1 + Math.floor(Math.random() * 3), s = []; while (s.length < n) { const k = pick(SKILLS).id; if (!s.includes(k)) s.push(k); }
   return { w, s, lv, hp: hp || 1, col: pick(COLORS), name: pick(NAMES1) + ' ' + pick(NAMES2), ...extra };
 }
+// ---------- chế độ Đấu trùm (tự do): 8 trùm vùng đất + các trùm chiến dịch ----------
+const BGEAR = [['h0', 'b1', 'f1'], ['h1', 'b1', 'f1'], ['h2', 'b2', 'f2'], ['h3', 'b3', 'f3'], ['h4', 'b4', 'f3'], ['h5', 'b5', 'f5'], ['h6', 'b6', 'f5'], ['h7', 'b7', 'f7']];
+function bossList() {
+  const L = REGIONS.map((R, i) => ({ id: 'r' + i, vi: R.boss[3], en: R.boss[4], w: R.boss[1], s: R.boss[2], map: R.map, col: MAP[R.map].sky[2], where: [R.vi, R.en], i }));
+  CAMPAIGN.forEach((ch, ci) => ch.fights.forEach((e, fi) => { if (e.boss && !L.some((b) => b.vi === e.name)) L.push({ id: 'c' + ci + '-' + fi, vi: e.name, en: e.en, w: e.w, s: e.s, map: ch.map, col: e.col, where: [ch.vi, ch.en], e }); }));
+  return L;
+}
+function bossSpec(B, d) {
+  const lvUp = d - 2, name = T(B.vi, B.en);
+  if (B.e) { const e = B.e, lv = Math.max(1, Math.min(10, e.lv + lvUp)); return { w: e.w, s: e.s, lv, hp: e.hp * HMUL[d], sc: e.sc || 1.15, col: e.col, name, boss: true, slv: Object.fromEntries(e.s.map((k) => [k, Math.min(5, 1 + Math.floor(lv / 3))])), dmgMul: (0.85 + lv * 0.035) * DMUL[d] }; }
+  const i = B.i, lv = Math.max(1, Math.min(10, 3 + i + lvUp));
+  return { w: B.w, s: B.s, lv, hp: (2.2 + i * 0.32) * HMUL[d], dmgMul: (0.5 + i * 0.075) * DMUL[d], sc: 1.2, boss: true, col: B.col, name, slv: Object.fromEntries(B.s.map((k) => [k, Math.min(5, 1 + Math.floor((i + Math.max(0, lvUp)) / 2))])),
+    look: { skin: '#e8b98f', hair: ['mohawk', 'long', 'swept', 'spiky'][i % 4], hairC: ['#ffffff', '#e8536f', '#1e1a2a', '#f2d16a'][i % 4], outfit: B.col, pants: '#1a1626' }, gear: BGEAR[i] };
+}
 function mkFighter(spec, team, x, face, ctrl) { const f = fighter({ ...spec, team, x, face, ctrl: ctrl || 'ai' }); return f; }
 
 export const API = {
+  bossList,
   get S() { return S; }, T, scene,
   start(kind, cfg) { startMode(kind, cfg || {}); },
   menu() { toMenu(); },
@@ -62,7 +77,7 @@ function startMode(kind, cfg) {
 }
 function setupRound() {
   const k = G.kind, c = G.cfg, map = c.map || S.opt.map; G.phase = 'intro'; G.phaseT = 0;
-  const own = k === 'camp'; const L1 = validLoad(S.load, own);
+  const own = k === 'camp'; const L1 = own ? validLoad(S.loadP, true) : validLoad(S.load, false);
   const p1spec = playerSpec(L1, { progress: true, name: S.name || T('Bạn', 'You') });
   if (k === 'duo') {
     G.b = newBattle(map); const L2 = validLoad(S.load2, false);
@@ -76,6 +91,9 @@ function setupRound() {
   if (k === 'camp') {
     const ch = CAMPAIGN[c.ch], e = ch.fights[c.fi];
     G.b.map = MAP[ch.map]; G.foe = G.b.add(mkFighter({ w: e.w, s: e.s, lv: e.lv, hp: e.hp, sc: e.sc || 1, col: e.col, name: T(e.name, e.en), boss: !!e.boss, slv: Object.fromEntries(e.s.map((s) => [s, Math.min(5, 1 + Math.floor(e.lv / 3))])), dmgMul: 0.85 + e.lv * 0.035 }, 1, 260, -1));
+  } else if (k === 'boss') {
+    const d = c.diff != null ? c.diff : S.opt.diff, B = bossList().find((x) => x.id === c.boss) || bossList()[0];
+    G.b.map = MAP[B.map]; G.foe = G.b.add(mkFighter(bossSpec(B, d), 1, 260, -1)); G.foe.en = 60;
   } else if (k === 'squad') {
     const d = c.diff != null ? c.diff : S.opt.diff, n = c.n || S.opt.squadN, lv = DLV[d];
     for (let i = 0; i < n; i++) G.b.add(mkFighter(randomFoe(Math.max(1, lv - 1), 0.42 * HMUL[d], { dmgMul: 0.7 * DMUL[d] }), 1, 160 + i * 110, -1));
@@ -141,7 +159,7 @@ function onEvent(e) {
   if (e.k === 'ko') {}
 }
 function endRound(winner) {
-  const need = G.kind === 'camp' || G.kind === 'squad' ? 1 : (G.cfg.rounds || S.opt.rounds) === 1 ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
+  const need = G.kind === 'camp' || G.kind === 'squad' || G.kind === 'boss' ? 1 : (G.cfg.rounds || S.opt.rounds) === 1 ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
   if (winner === 0) G.wins[0]++; else if (winner === 1) G.wins[1]++;
   collect();
   if (G.wins[0] >= need || G.wins[1] >= need) { endMatch(G.wins[0] >= need); return; }
@@ -157,9 +175,10 @@ function endMatch(win) {
     if (win) S.stats.wins++; else S.stats.losses++;
     const hpPct = G.p1.hp / G.p1.maxHp;
     if (k === 'camp') { const key = G.cfg.ch + '-' + G.cfg.fi, stars = win ? (hpPct >= 0.75 ? 3 : hpPct >= 0.4 ? 2 : 1) : 0, prev = S.camp.stars[key] || 0; res.stars = stars;
-      if (win) { res.gold = prev ? 20 + G.cfg.ch * 5 : 80 + G.cfg.ch * 45 + (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].boss ? 150 + G.cfg.ch * 60 : 0); S.camp.stars[key] = Math.max(prev, stars); if (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].final) Hub.unlock('champion'); if (G.cfg.fi === 4) Hub.unlock('ch' + (G.cfg.ch + 1)); }
+      if (win) { res.gold = prev ? 20 + G.cfg.ch * 5 : 80 + G.cfg.ch * 45 + (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].boss ? 150 + G.cfg.ch * 60 : 0); S.camp.stars[key] = Math.max(prev, stars); if (!prev) { const rw = campReward(campIndex(CAMPAIGN, G.cfg.ch, G.cfg.fi), campTotal(CAMPAIGN)); if (rw) { if (!owns(rw.k, rw.id)) grant(rw.k, rw.id); res.unlock = rw; } } if (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].final) Hub.unlock('champion'); if (G.cfg.fi === 4) Hub.unlock('ch' + (G.cfg.ch + 1)); }
       const total = Object.values(S.camp.stars).reduce((a, b) => a + b, 0); if (total >= 90) Hub.unlock('allstars'); }
     else if (k === 'squad') { if (win) { res.gold = 40 * (G.cfg.n || S.opt.squadN) * (1 + (G.cfg.diff ?? S.opt.diff) * 0.5); if ((G.cfg.n || S.opt.squadN) >= 5 && (G.cfg.diff ?? S.opt.diff) >= 3) Hub.unlock('squad5'); } }
+    else if (k === 'boss') { if (win) { res.gold = 60 + (G.cfg.diff ?? S.opt.diff) * 45; S.stats.bosses = (S.stats.bosses || 0) + 1; } }
     else { if (win) { res.gold = 30 + (G.cfg.diff ?? S.opt.diff) * 30; if ((G.cfg.diff ?? S.opt.diff) >= 4) Hub.unlock('legend'); } res.score = G.wins.join(' – '); }
     res.title = win ? T('CHIẾN THẮNG!', 'VICTORY!') : T('THẤT BẠI', 'DEFEAT');
     if (win && hpPct >= 0.999) Hub.unlock('flawless');

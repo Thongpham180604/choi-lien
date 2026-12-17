@@ -1,6 +1,6 @@
 // Chiến Hồn – vẽ nhân vật, quái thú và vũ khí (vector, không ảnh).
 import { ragLocal, secondary } from './rag.js';
-import { POSE, N, solve, J, lerpP, ease, easeOut, STYLE, follow, castPose } from './pose.js';
+import { POSE, N, solve, J, lerpP, ease, easeOut, STYLE, follow, castPose, pickVar } from './pose.js';
 import { SKILL } from './data.js';
 import { ARMOR, BEASTS } from './data.js';
 
@@ -45,17 +45,26 @@ function styleOf(f) { const d = f.w.draw || {}, t = d.t, id = f.w.id;
   if (d.shield) return 'shield'; return null; }
 export function targetPose(f, v, dt) {
   const out = v.tgt, st = f.st;
+  v.tw = null; v.hop = 0;
   let k = 22;
   if (f.dead) { lerpP(out, POSE.down, POSE.down, 0); k = 10; }
   else if (st === 'atk' && f.mv) {
-    const m = f.mv, t = f.t, st3 = STYLE[styleOf(f)], tri = st3 && st3[m.pose], pp = tri || POSE[m.pose] || POSE.punch, fo = tri ? tri[2] : follow(pp);
+    const m = f.mv, t = f.t;
+    if (v.mvRef !== m || t < v.lastT) { v.mvRef = m; v.vr = f.beast || f.w.kind === 'gun' ? null : pickVar(m.pose, f.w.g === 'hand', Math.random()); }
+    v.lastT = t;
+    const vr = v.vr, st3 = STYLE[styleOf(f)], tri = vr ? vr.tri : st3 && st3[m.pose], pp = tri || POSE[m.pose] || POSE.punch, fo = tri ? tri[2] : follow(pp);
     const rec = m.a1 + (m.dur - m.a1) * 0.38;
     if (t < m.a0) lerpP(out, guardPose(f), pp[0], easeOut(t / Math.max(0.01, m.a0) * 1.15));
     else if (t < m.a1) lerpP(out, pp[0], pp[1], easeOut((t - m.a0) / Math.max(0.01, m.a1 - m.a0)));
     else if (t < rec) lerpP(out, pp[1], fo, easeOut((t - m.a1) / Math.max(0.01, rec - m.a1)));
     else lerpP(out, fo, guardPose(f), ease((t - rec) / Math.max(0.01, m.dur - rec)));
     k = 80;
-  } else if (st === 'block') { out.set(POSE.block); k = 40; }
+    if (vr) { const u = ease(t / Math.max(0.02, m.a1)), hu = Math.min(1, t / Math.max(0.02, rec));
+      if (vr.rot) out[12] = t < rec ? vr.rot * u : 0;
+      if (vr.tw) v.tw = t < m.a1 + 0.02 ? vr.tw * u : null;
+      if (vr.hop && (f.ground || f.fly)) v.hop = vr.hop * Math.sin(Math.PI * hu); }
+  } else if (st === 'block') { out.set(POSE.block); k = 40;
+    if (Math.abs(f.vx) > 15) { v.run += Math.abs(f.vx) * dt / (60 * (f.sc || 1)) * Math.PI; const s = Math.sin(v.run), c = Math.cos(v.run); out[6] = 22 + s * 18; out[7] = out[6] - 10 - Math.max(0, c) * 40; out[8] = -22 - s * 18; out[9] = out[8] - 10 - Math.max(0, -c) * 40; out[10] += Math.abs(s) * 3; } }
   else if (st === 'hit') { if (f.air && !f.ground) lerpP(out, POSE.hit, POSE.fall, 0.5); else out.set(POSE.hit); k = 40; }
   else if (st === 'down') { out.set(POSE.down); k = 18; }
   else if (st === 'getup') { lerpP(out, POSE.down, guardPose(f), ease(f.t / 0.35)); k = 60; }
@@ -65,15 +74,19 @@ export function targetPose(f, v, dt) {
   else if (st === 'shoot') { const fp = f.w.fire.p; out.set(fp === 'arrow' && f.w.draw.t === 'bow' ? POSE.bowAim : (f.w.draw.t === 'none' ? POSE.throwW[1] : POSE.shoot)); out[0] -= 4; k = 60; }
   else if (!f.ground && !f.fly) { lerpP(out, POSE.air, POSE.fall, f.vy > 0 ? Math.min(1, f.vy / 700) : 0); k = 14; }
   else if (st === 'run') {
-    const sp = Math.min(1.2, Math.abs(f.vx) / 340); v.run += dt * (8 + 5 * sp) * (f.vx * f.face >= 0 ? 1 : -1);
-    const s = Math.sin(v.run), c = Math.cos(v.run), g = guardPose(f), gun = f.w.kind === 'gun';
+    // nhịp bước theo quãng đường thật (chân không trượt), đi chậm bước ngắn, chạy nhanh bước dài + nhún hông
+    const spd = Math.abs(f.vx), sp = Math.min(1.15, spd / 340), back = f.vx * f.face < 0 ? -1 : 1, stride = (70 + 60 * Math.min(1, sp)) * (f.sc || 1);
+    v.run += (spd * dt / stride) * Math.PI * back;
+    const s = Math.sin(v.run), c = Math.cos(v.run), g = guardPose(f), gun = f.w.kind === 'gun', a = 0.45 + 0.55 * Math.min(1, sp);
     out.set(g);
-    out[0] = 12 * sp + 4; out[10] = 4 + Math.abs(c) * 4 * sp;
-    out[6] = 10 + s * 42 * sp; out[7] = out[6] - 20 - Math.max(0, -c) * 70 * sp;
-    out[8] = 10 - s * 42 * sp; out[9] = out[8] - 20 - Math.max(0, c) * 70 * sp;
-    if (!gun && f.w.g === 'hand') { out[2] = 30 - s * 40 * sp; out[3] = out[2] + 100; out[4] = 20 + s * 40 * sp; out[5] = out[4] + 100; }
-    else if (!gun) { out[4] = 10 + s * 45 * sp; out[5] = out[4] + 80; }
-    k = 30;
+    out[0] = (back > 0 ? 4 + 13 * sp : -4) + c * 1.5 * sp; out[1] = -out[0] * 0.35;
+    out[10] = 3 + Math.abs(s) * 6 * a - (sp > 0.8 ? 2 : 0);
+    out[6] = 6 + s * 40 * a; out[7] = out[6] - 12 - Math.max(0, c) * 78 * a;
+    out[8] = 6 - s * 40 * a; out[9] = out[8] - 12 - Math.max(0, -c) * 78 * a;
+    if (!gun && f.w.g === 'hand') { out[2] = 30 - s * 42 * a; out[3] = out[2] + 95 + sp * 10; out[4] = 22 + s * 42 * a; out[5] = out[4] + 95 + sp * 10; }
+    else if (!gun) { out[4] = 8 + s * 44 * a; out[5] = out[4] + 70; out[2] = g[2] - s * 6 * a; out[3] = g[3] - s * 6 * a; }
+    else { out[4] = g[4] + s * 6 * a; out[5] = g[5] + s * 6 * a; }
+    k = 26;
   } else { out.set(guardPose(f)); const br = Math.sin(performance.now() / 420 + v.seed); out[10] += br * 1.5; out[3] += br * 3; out[0] += br; k = 12; }
   if (v.rel > 0 && st !== 'cast') { v.rel -= dt; if (st === 'idle' || st === 'run' || st === 'air' || st === 'chan') { lerpP(out, out, v.relP, Math.min(1, v.rel / 0.26)); k = Math.max(k, 24); } else v.rel = 0; }
   return k;
