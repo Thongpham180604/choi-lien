@@ -195,7 +195,9 @@ export class Scene {
     if (opt && opt.over) opt.over(ctx, WX, WY, z);
     if (this.flash > 0) { ctx.fillStyle = rgba(this.flashC, Math.min(0.6, this.flash * 4)); ctx.fillRect(0, 0, vw, vh); this.flash -= dt; }
     // viền tối nhẹ
-    if (this.quality) { const vg = ctx.createRadialGradient(cx, vh * 0.55, vh * 0.45, cx, vh * 0.55, vh * 1.05); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,6,24,0.38)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, vw, vh); }
+    if (this.quality) { // ảnh viền tối vẽ sẵn ở độ phân giải thấp rồi phóng to: rẻ hơn tô gradient toàn màn hình mỗi khung
+      const k = vw / vh; if (!this.vig || this.vigK !== k) { const h = 90, w = Math.round(h * k), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), g = x.createRadialGradient(w / 2, h * 0.55, h * 0.45, w / 2, h * 0.55, h * 1.05); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,24,0.38)'); x.fillStyle = g; x.fillRect(0, 0, w, h); this.vig = c; this.vigK = k; }
+      ctx.drawImage(this.vig, 0, 0, vw, vh); }
   }
   drawGround(ctx, b, vw, vh, WX, WY, z, gy) {
     const m = this.map, id = this.mapId; ctx.fillStyle = m.ground; ctx.fillRect(0, gy, vw, vh - gy);
