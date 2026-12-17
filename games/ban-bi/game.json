@@ -1,0 +1,96 @@
+{
+  "name": "Bắn Bi Vòng",
+  "name_en": "Marble Ring",
+  "desc": "Trò bắn bi tuổi thơ: 13 viên bi xếp chữ thập giữa vòng đất. Búng bi cái đẩy bi văng ra ngoài – còn nằm trong vòng thì được bắn tiếp!",
+  "desc_en": "The childhood marble game: 13 marbles in a cross inside a dirt ring. Flick your shooter to knock them out – stay inside and you shoot again!",
+  "cat": "duo",
+  "tags": [
+    "ban bi",
+    "marbles",
+    "bi ve",
+    "tro choi dan gian",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 202,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt bạn búng bi cái (to, màu của bạn) từ mép vòng tròn.\n\n• Chạm vào mép vòng (hoặc Q/E) để đổi chỗ đứng bắn trước khi ngắm.\n• Kéo lùi để chọn hướng và lực, thả tay để búng.\n• Mỗi viên bi văng hẳn ra ngoài vòng = 1 điểm cho bạn.\n• Nếu bắn ra được bi VÀ bi cái vẫn nằm trong vòng, bạn bắn tiếp ngay từ chỗ bi cái dừng.\n• Ai được 7 bi trước (hoặc nhiều hơn khi hết bi) thắng.\n\nMẹo: búng vừa lực để bi cái dừng lại trong vòng và giữ lượt.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each turn flick your shooter (the big marble in your colour) from the edge of the ring.\n\n• Tap the ring edge (or Q/E) to move your shooting spot before aiming.\n• Pull back to choose direction and power, release to flick.\n• Every marble knocked fully out of the ring = 1 point.\n• Knock one out AND keep your shooter inside, and you shoot again from where it stopped.\n• First to 7 marbles (or most when they run out) wins.\n\nTip: use just enough power so your shooter stays in the ring and keeps the turn.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · Q/E dời chỗ bắn quanh vòng",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · Q/E move around the ring",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "double",
+      "icon": "✌️",
+      "name": "Một phát hai bi",
+      "name_en": "Two at once",
+      "desc": "Bắn văng 2 bi trong một cú búng",
+      "desc_en": "Knock out 2 marbles with one flick"
+    },
+    {
+      "id": "streak",
+      "icon": "🔥",
+      "name": "Giữ lượt",
+      "name_en": "On a roll",
+      "desc": "Bắn được 4 bi liên tiếp không mất lượt",
+      "desc_en": "Knock out 4 marbles in one turn streak"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

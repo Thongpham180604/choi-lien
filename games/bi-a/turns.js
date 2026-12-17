@@ -1,0 +1,81 @@
+// Khung game thể thao/tiệc theo lượt cho GameGame: 2 người thay phiên trên cùng một máy hoặc đấu máy (thang 10 bậc).
+// Ngắm: 'pull' = kéo lùi rồi thả (góc + lực) · 'point' = rê/chạm điểm ngắm rồi thả. Bàn phím: ←→ ↑↓ (hoặc A D W S) chỉnh, Space/Enter thả.
+import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT } from './kit.js';
+export { Hub, T, $, text, panel, particles };
+const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
+const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+export const COLS = ['#7b68c8', '#e8536f'];
+export function turns(cfg) {
+  const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H, mode0 = cfg.aimMode || 'pull';
+  const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
+  let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
+  let g, state = 'ready', cur = 0, tg = 0, msg = '', sub = '', banner = 0, startedOnce = false, aiT = 0, aiFrom = null, aiTo = null, nextP = 0, holding = false, ptrHeld = false, drag = null, aim = {};
+  let lv = Hub.get('lv', 1);
+  const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
+  const cpu = () => mode !== 'duo', human = () => !cpu() || cur === 0;
+  const name = (i) => (cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1));
+  const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter'].includes(c)) return begin(); if (state === 'aim' && human() && ['Space', 'Enter'].includes(c)) fire(); if (cfg.key) cfg.key(c, g, api); });
+  const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const lift = (e) => (e.pointerType === 'touch' ? (cfg.touchLift ?? 46) : 0);
+  C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') return begin(); ptrHeld = true; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
+    if (state !== 'aim' || !human()) return; const p = at(e);
+    if (cfg.tapAt && cfg.tapAt(p.x, p.y, g, api)) return;
+    if (mode0 === 'point') { drag = { pt: true }; aim.x = p.x; aim.y = p.y - lift(e); clampAim(); } else drag = { x0: p.x, y0: p.y, on: false }; });
+  C.cv.addEventListener('pointermove', (e) => { if (!drag || state !== 'aim') return; const p = at(e);
+    if (mode0 === 'point') { aim.x = p.x; aim.y = p.y - lift(e); clampAim(); return; }
+    const vx = drag.x0 - p.x, vy = drag.y0 - p.y, m = Math.hypot(vx, vy); if (m > 9) { drag.on = true; aim.ang = Math.atan2(vy, vx); aim.pow = Math.min(1, m / (cfg.pull || 130)); clampAim(); } });
+  const up = () => { ptrHeld = false; if (!drag) return; const d = drag; drag = null; if (state !== 'aim' || !human()) return; if (mode0 === 'point' || (d.on && aim.pow > 0.06)) fire(); };
+  C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', () => { ptrHeld = false; drag = null; });
+  function clampAim() { if (cfg.clamp) cfg.clamp(aim, g, cur, api); }
+  function reset() { g = cfg.init(mode, api); state = 'ready'; cur = 0; P.clear(); msg = ''; drag = null; }
+  function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } startTurn(cfg.first ? cfg.first(g) : 0); }
+  function startTurn(i) { cur = i; state = 'aim'; aim = Object.assign({}, cfg.aim0 ? cfg.aim0(g, i, api) : { ang: -Math.PI / 2, pow: 0.5 }); clampAim(); if (cfg.start) cfg.start(g, i, api); aiT = 0; aiTo = null; Hub.sound.tone(i ? 460 : 560, 0.06, 'sine', 0.08); }
+  function fire() { if (state !== 'aim') return; state = 'fly'; drag = null; cfg.fire(g, cur, Object.assign({}, aim), api); }
+  function next(i, m, s) { if (state === 'over') return; nextP = i; if (m) { state = 'msg'; msg = m; sub = s || ''; banner = cfg.bannerTime || 1.3; } else startTurn(i); }
+  function end(w, lines) { if (state === 'over') return; state = 'over'; msg = w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'); banner = 99; setTimeout(() => finish(w, lines || []), 1100); Hub.sound.play(w < 0 ? 'click' : cpu() && w === 1 ? 'lose' : 'bonus'); }
+  function finish(w, lines) {
+    const won = w >= 0 && (!cpu() || w === 0); if (cfg.onEnd) cfg.onEnd(w, mode, g, api);
+    const extra = lines.slice();
+    if (cpu()) { if (w === 0) { if (lv < 10) { lv++; Hub.set('lv', lv); extra.push(T('Lên ', 'Promoted: ') + rk() + ' 🎉'); } else extra.push(T('Bạn đã hạ Huyền thoại! 👑', 'You beat the Legend! 👑')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); } else extra.push(rk() + T(' – thử lại để lên bậc', ' – try again to climb')); }
+    else if (w >= 0) { const t = Hub.get('tally', [0, 0]); t[w]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1]); }
+    Hub.sound.play(won ? 'win' : 'lose');
+    const n = cpu() && w === 0 ? Hub.get('wins', 0) + 1 : Hub.get('wins', 0); if (cpu() && w === 0) Hub.set('wins', n);
+    Hub.gameOver({ score: cpu() && w === 0 ? n : 0, mode, won, title: cpu() ? (w === 0 ? T('Bạn thắng!', 'You win!') : w < 0 ? T('Hòa!', 'Draw!') : T('Máy thắng rồi', 'The CPU wins')) : w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'), lines: extra, delay: 200, format: cpu() && w === 0 ? (v) => v + T(' trận thắng', ' wins') : () => (cfg.score ? cfg.score(g).join(' – ') : '') });
+  }
+  function update(dt) {
+    tg += dt; P.update(dt); holding = ptrHeld || held.has('Space') || held.has('Enter');
+    if (state === 'aim') {
+      if (human()) { const k = (a, b) => (held.has(a) || held.has(b) ? 1 : 0); const ax = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), ay = k('ArrowDown', 'KeyS') - k('ArrowUp', 'KeyW');
+        if (ax || ay) { if (mode0 === 'point') { aim.x += ax * dt * (cfg.keySpeed || 160); aim.y += ay * dt * (cfg.keySpeed || 160); } else { aim.ang += ax * dt * (cfg.angSpeed || 1.1); aim.pow = Math.max(0.05, Math.min(1, aim.pow - ay * dt * 0.7)); } clampAim(); } }
+      else { aiT += dt; if (!aiTo && aiT > (cfg.aiWait || 0.55)) { const best = cfg.ai(g, cur, api); const e = cfg.aiErr ? cfg.aiErr(g, api) : {}; const k = Math.max(0.12, 1.5 - lv * 0.135); aiTo = Object.assign({}, best);
+          for (const key of Object.keys(e)) if (typeof aiTo[key] === 'number') aiTo[key] += gauss() * e[key] * k; if (aiTo.pow != null) aiTo.pow = Math.max(0.05, Math.min(1, aiTo.pow)); aiFrom = Object.assign({}, aim); aiT = 0; }
+        if (aiTo) { const u = Math.min(1, aiT / 0.7), s = u * u * (3 - 2 * u); for (const key of Object.keys(aiTo)) if (typeof aiTo[key] === 'number' && typeof aiFrom[key] === 'number') aim[key] = aiFrom[key] + (aiTo[key] - aiFrom[key]) * s; if (u >= 1 && aiT > 0.95) { Object.assign(aim, aiTo); fire(); } } }
+      if (cfg.aimTick) cfg.aimTick(dt, g, cur, api);
+    }
+    if (state === 'fly') { if (cfg.update(dt, g, api)) { state = 'settle'; cfg.settle(g, cur, api); } }
+    else if (cfg.idle) cfg.idle(dt, g, api);
+    if (state === 'msg') { banner -= dt; if (banner <= 0) startTurn(nextP); }
+  }
+  function big(s, s2) { const ctx = C.ctx; ctx.fillStyle = 'rgba(53,45,92,.42)'; ctx.fillRect(0, H / 2 - 46, W, s2 ? 92 : 70); text(ctx, s, W / 2, H / 2 + (s2 ? -2 : 8), 26, '#fff', 'center', 900); if (s2) text(ctx, s2, W / 2, H / 2 + 28, 13, '#fff', 'center', 800); }
+  function render() {
+    const ctx = C.ctx; cfg.draw(ctx, g, tg, api); P.draw(ctx);
+    if (!cfg.noHud) { const sc = cfg.score ? cfg.score(g) : null; ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillRect(0, 0, W, 30);
+      for (const i of [0, 1]) { const x = i ? W - 10 : 10, a = i ? 'right' : 'left'; text(ctx, (cur === i && state !== 'ready' ? '▶ ' : '') + name(i) + (sc ? '  ' + sc[i] : ''), x, 20, 14, COLS[i], a, 900); }
+      if (cfg.status) text(ctx, cfg.status(g, api), W / 2, 20, 11.5, '#655e85', 'center', 800); }
+    if (state === 'ready') { const s2 = cpu() ? rk() : Hub.get('tally', [0, 0])[0] + Hub.get('tally', [0, 0])[1] ? T('Tổng tỉ số: ', 'Overall: ') + Hub.get('tally', [0, 0]).join(' – ') : ''; big(T('Chạm để bắt đầu', 'Tap to start'), s2 || (cfg.hint ? cfg.hint(mode) : '')); }
+    else if (state === 'msg' || state === 'over') big(msg, sub || (state === 'msg' ? T('Tiếp theo: ', 'Next: ') + name(nextP) : ''));
+    else if (state === 'aim' && human() && cfg.aimHint !== false && !drag && tg % 6 < 3 && g.shots0 !== false) text(ctx, mode0 === 'point' ? T('Rê/chạm để ngắm · thả tay (hoặc Space) để ném', 'Drag to aim · release (or Space) to throw') : T('Kéo lùi để ngắm & lấy lực · thả tay (hoặc Space)', 'Pull back to aim & power · release (or Space)'), W / 2, H - 10, 11, '#655e85', 'center', 700);
+  }
+  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, W, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; } };
+  seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+  Hub.on('restart', reset);
+  reset(); Hub.loop(update, render, 120).start();
+  window.__t = api; return api;
+}
+// Vật lý bi nhìn từ trên xuống (bi-a, bắn bi, bi đá, bowling…)
+export function collide(a, b, e = 0.95) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), r = a.r + b.r; if (d >= r || d === 0) return false; const nx = dx / d, ny = dy / d, ov = r - d, ma = a.m || 1, mb = b.m || 1, im = 1 / ma + 1 / mb;
+  a.x -= nx * ov * (1 / ma) / im; a.y -= ny * ov * (1 / ma) / im; b.x += nx * ov * (1 / mb) / im; b.y += ny * ov * (1 / mb) / im;
+  const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv > 0) return false; const j = -(1 + e) * rv / im; a.vx -= j * nx / ma; a.vy -= j * ny / ma; b.vx += j * nx / mb; b.vy += j * ny / mb; return -rv; }
+export function friction(b, dt, k, lin = 0) { const v = Math.hypot(b.vx, b.vy); if (!v) return; const nv = Math.max(0, v - (k + lin * v) * dt); b.vx *= nv / v; b.vy *= nv / v; if (nv < 2) { b.vx = b.vy = 0; } }
+export const moving = (arr) => arr.some((b) => !b.out && (Math.abs(b.vx) > 0.5 || Math.abs(b.vy) > 0.5));

@@ -1,0 +1,96 @@
+{
+  "name": "Bi Đá Băng",
+  "name_en": "Ice Stones",
+  "desc": "Đẩy những viên đá nặng trượt trên băng vào hồng tâm, đánh bật đá đối thủ, và giữ màn hình để chà băng cho đá đi xa, đi thẳng hơn!",
+  "desc_en": "Slide heavy stones down the ice into the house, knock your rival's stones away, and hold the screen to sweep your stone further and straighter!",
+  "cat": "duo",
+  "tags": [
+    "bi da bang",
+    "curling",
+    "cha bang",
+    "truot bang",
+    "2 nguoi"
+  ],
+  "duration": "6–12",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 201,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Trận 4 ván, mỗi ván mỗi bên ném 4 viên đá xen kẽ về phía hồng tâm (vòng tròn xanh-hồng ở đầu sân).\n\n• Nút ↺ ↻ chọn hướng xoáy – đá sẽ cong dần về phía đó khi chậm lại.\n• Kéo lùi để chọn hướng và lực, thả tay để đẩy. Đường chấm là quãng trượt dự kiến khi không chà băng.\n• Khi đá đang trượt, GIỮ màn hình (hoặc Space) để chà băng: đá đi xa hơn và ít cong hơn.\n• Đá dừng trước vạch đỏ hoặc vượt vạch cuối/ra biên bị loại.\n\nTính điểm cuối ván: bên có viên gần tâm nhất được 1 điểm cho mỗi viên của mình gần tâm hơn viên tốt nhất của đối thủ (chỉ tính đá trong vòng). Bên vừa ghi điểm sẽ ném trước ở ván sau (bên kia giữ \"viên cuối\").\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "4 ends; in each end both sides alternate 4 stones towards the house (the blue-pink rings at the far end).\n\n• The ↺ ↻ buttons set the curl – the stone bends that way as it slows.\n• Pull back to choose direction and power, release to deliver. The dotted line previews the slide without sweeping.\n• While your stone slides, HOLD the screen (or Space) to sweep: it travels further and curls less.\n• Stones that stop before the red hog line, pass the back line or touch the side are removed.\n\nScoring after each end: the side with the stone closest to the centre gets 1 point for every stone closer than the opponent's best (inside the house only). The scoring side throws first next end (the other keeps the last stone).\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · Q/E xoáy · giữ Space khi đá trượt để chà băng",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · Q/E curl · hold Space while it slides to sweep",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "button",
+      "icon": "🎯",
+      "name": "Chính giữa",
+      "name_en": "On the button",
+      "desc": "Dừng đá ngay tâm hồng tâm",
+      "desc_en": "Stop a stone right on the button"
+    },
+    {
+      "id": "three",
+      "icon": "🧊",
+      "name": "Ván đậm",
+      "name_en": "Big end",
+      "desc": "Ghi 3 điểm trở lên trong một ván",
+      "desc_en": "Score 3+ points in one end"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

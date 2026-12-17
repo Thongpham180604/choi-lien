@@ -1,0 +1,96 @@
+{
+  "name": "Pháo Binh Đồi",
+  "name_en": "Hill Artillery",
+  "desc": "Hai xe pháo đối đầu trên những ngọn đồi: chỉnh góc, lực, tính gió và chọn loại đạn. Nổ làm sập đất – xe trượt xuống theo. Ai cạn máu trước thua!",
+  "desc_en": "Two cannons face off across the hills: set the angle and power, read the wind and choose your ammo. Blasts carve the ground – tanks slide down with it. First to run out of health loses!",
+  "cat": "duo",
+  "tags": [
+    "phao binh",
+    "artillery",
+    "xe phao",
+    "ban phao",
+    "2 nguoi"
+  ],
+  "duration": "4–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 207,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi xe có 150 máu. Hai bên thay phiên bắn.\n\n• Kéo lùi để chọn góc và lực (chỉ thấy đoạn đầu đường bay), thả tay để bắn.\n• Gió đổi mỗi lượt (xem góc trên): gió đẩy đạn khi bay.\n• Chọn đạn ở dưới (hoặc phím 1–4): 💣 Thường (không giới hạn), 🔱 Ba nòng (3 viên toả ra), ⛏️ Đào đất (khoét hố to dưới chân đối thủ), ☄️ Hạng nặng (sát thương lớn, chỉ 1 viên).\n• Nổ gần xe gây sát thương, trúng thẳng mạnh hơn. Đất bị khoét làm xe trượt xuống.\n\nMẹo: ghi nhớ góc/lực lần trước rồi chỉnh nhẹ theo gió.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each tank has 150 health. Players take turns firing.\n\n• Pull back to set angle and power (you only see the start of the arc), release to fire.\n• The wind changes every turn (see the top bar) and pushes your shell in flight.\n• Pick ammo below (or keys 1–4): 💣 Shell (unlimited), 🔱 Triple (3 spread shots), ⛏️ Digger (carves a huge crater under the enemy), ☄️ Heavy (big damage, just 1).\n• Blasts near a tank deal damage; direct hits deal more. Carved ground makes tanks slide down.\n\nTip: remember last turn's angle and power, then adjust for the wind.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · 1–4 chọn đạn",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · 1–4 pick ammo",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "direct",
+      "icon": "💥",
+      "name": "Trúng phóc",
+      "name_en": "Direct hit",
+      "desc": "Gây 45+ sát thương trong một lượt",
+      "desc_en": "Deal 45+ damage in one turn"
+    },
+    {
+      "id": "flawless",
+      "icon": "🛡️",
+      "name": "Không trầy xước",
+      "name_en": "Flawless",
+      "desc": "Thắng mà xe còn nguyên máu",
+      "desc_en": "Win without taking damage"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

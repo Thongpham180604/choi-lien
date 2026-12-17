@@ -1,0 +1,112 @@
+{
+  "name": "Lăn Ki",
+  "name_en": "Pin Roll",
+  "desc": "Bowling 5 khung trên làn gỗ bóng loáng: chọn chỗ đứng, độ xoáy, rồi lăn bóng. Strike, spare và điểm thưởng tính như thật!",
+  "desc_en": "Five-frame bowling on a polished lane: pick your spot and spin, then roll. Strikes, spares and bonuses score just like the real thing!",
+  "cat": "duo",
+  "tags": [
+    "lan ki",
+    "bowling",
+    "strike",
+    "spare",
+    "2 nguoi"
+  ],
+  "duration": "4–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 200,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người chơi 5 khung, thay phiên từng khung. Mỗi khung có 2 lần lăn để hạ 10 ki.\n\n• Chạm vào làn ở vạch xuất phát để chọn chỗ đứng; nút ↶ ↷ để bóng xoáy cong sang trái/phải.\n• Kéo lùi để chọn hướng và lực, thả tay để lăn. Đường chấm cho thấy đường bóng dự kiến.\n• Strike (hạ hết ở lần đầu) = 10 + điểm 2 lần lăn tiếp theo. Spare (hạ hết sau 2 lần) = 10 + lần lăn tiếp theo.\n• Khung cuối được lăn thêm nếu strike hoặc spare. Điểm tối đa 150.\n\nMẹo: bóng chạm \"túi\" giữa ki số 1 và số 2/3 dễ strike nhất.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each player bowls 5 frames, alternating by frame. You get 2 rolls per frame to topple 10 pins.\n\n• Tap the lane at the start line to choose your position; the ↶ ↷ buttons add hook to the left/right.\n• Pull back to choose direction and power, release to roll. The dotted line previews the path.\n• Strike (all 10 on the first roll) = 10 + your next 2 rolls. Spare (all 10 in 2 rolls) = 10 + your next roll.\n• The last frame gives bonus rolls for a strike or spare. Perfect game: 150.\n\nTip: hitting the \"pocket\" between pin 1 and pins 2/3 strikes most often.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · Z/C dời chỗ đứng · Q/E xoáy",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · Z/C move · Q/E spin",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "strike",
+      "icon": "🎳",
+      "name": "Strike!",
+      "name_en": "Strike!",
+      "desc": "Hạ cả 10 ki ở lần lăn đầu",
+      "desc_en": "Topple all 10 pins on the first roll"
+    },
+    {
+      "id": "spare",
+      "icon": "✨",
+      "name": "Spare",
+      "name_en": "Spare",
+      "desc": "Hạ hết ki trong 2 lần lăn",
+      "desc_en": "Clear the pins in 2 rolls"
+    },
+    {
+      "id": "turkey",
+      "icon": "🦃",
+      "name": "Gà tây",
+      "name_en": "Turkey",
+      "desc": "3 strike trong một trận",
+      "desc_en": "3 strikes in one game"
+    },
+    {
+      "id": "big",
+      "icon": "🏆",
+      "name": "Cao thủ làn",
+      "name_en": "Lane master",
+      "desc": "Ghi từ 120 điểm trở lên",
+      "desc_en": "Score 120 or more"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

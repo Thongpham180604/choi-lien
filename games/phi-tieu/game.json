@@ -1,0 +1,104 @@
+{
+  "name": "Phi Tiêu 301",
+  "name_en": "Darts 301",
+  "desc": "Bảng phi tiêu chuẩn: mỗi lượt 3 phi tiêu, trừ dần từ 301. Ô nhân ba, nhân đôi, hồng tâm 50 – về đúng 0 trước là thắng, trừ lố là mất lượt!",
+  "desc_en": "A classic dartboard: 3 darts a turn, counting down from 301. Trebles, doubles, the 50 bull – hit exactly 0 first, and going under busts your turn!",
+  "cat": "duo",
+  "tags": [
+    "phi tieu",
+    "darts",
+    "301",
+    "nem phi tieu",
+    "2 nguoi"
+  ],
+  "duration": "4–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 199,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người bắt đầu từ 301 điểm. Mỗi lượt ném 3 phi tiêu, điểm trúng được trừ vào số còn lại.\n\n• Vòng ngoài hẹp ×2, vòng giữa hẹp ×3, tâm xanh 25, hồng tâm đỏ 50.\n• Tâm ngắm hơi rung theo tay – canh lúc nó đứng gần đích rồi thả.\n• Ai về đúng 0 trước thắng. Nếu trừ quá 0, cả lượt bị huỷ (về lại số trước lượt).\n\nMẹo: đầu trận nhắm ô ×3 của số 20; cuối trận tính trước ô cần ném.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Both players start on 301. Each turn throw 3 darts; whatever you hit is subtracted.\n\n• Thin outer ring ×2, thin middle ring ×3, green centre 25, red bull 50.\n• The sight sways with your hand – release when it drifts over the target.\n• First to hit exactly 0 wins. Going below 0 busts the whole turn (back to where it started).\n\nTip: aim for treble 20 early; plan your finish late.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Mũi tên/W A S D di chuyển tâm ngắm · Space/Enter ném · chuột: rê rồi thả",
+    "keyboard_en": "Arrows/W A S D move the sight · Space/Enter throws · mouse: drag and release",
+    "touch": "Rê ngón tay để đặt tâm ngắm (tâm nằm phía trên ngón tay), thả tay để ném",
+    "touch_en": "Drag to place the sight (it sits above your finger), release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "bull",
+      "icon": "🎯",
+      "name": "Hồng tâm",
+      "name_en": "Bullseye",
+      "desc": "Ném trúng hồng tâm 50",
+      "desc_en": "Hit the 50 bull"
+    },
+    {
+      "id": "ton",
+      "icon": "💯",
+      "name": "Trăm điểm",
+      "name_en": "The ton",
+      "desc": "Ghi 100+ điểm trong một lượt",
+      "desc_en": "Score 100+ in one turn"
+    },
+    {
+      "id": "max",
+      "icon": "🏹",
+      "name": "Một trăm tám mươi",
+      "name_en": "One-eighty",
+      "desc": "Ghi 180 điểm trong một lượt",
+      "desc_en": "Score 180 in one turn"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "name": "Bi Sắt",
+  "name_en": "Iron Boules",
+  "desc": "Ném những quả bi sắt lăn sát bi mục tiêu màu vàng – hoặc ném bổng để hất bi đối thủ ra xa. Bên đang thua thế phải ném tiếp!",
+  "desc_en": "Toss iron boules to land close to the little yellow jack – or lob one in to blast your rival's away. Whoever is losing the point throws next!",
+  "cat": "duo",
+  "tags": [
+    "bi sat",
+    "petanque",
+    "boules",
+    "nem bi",
+    "2 nguoi"
+  ],
+  "duration": "6–12",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 203,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi ván, bi mục tiêu vàng nằm ngẫu nhiên trên sân; mỗi bên có 3 quả bi sắt.\n\n• Chọn kiểu ném: \"Lăn\" (bay thấp, lăn xa) hoặc \"Bổng\" (bay cao, rơi gần như dừng ngay).\n• Kéo lùi để chọn hướng và lực, thả tay để ném. Vòng elip cho thấy chỗ bi rơi.\n• Luật luân phiên: bên KHÔNG có bi gần mục tiêu nhất sẽ ném tiếp, đến khi hết bi.\n• Cuối ván, bên gần nhất được 1 điểm cho mỗi quả gần hơn quả tốt nhất của đối thủ.\n• Ai đủ 9 điểm trước thắng. Bi mục tiêu bị hất văng khỏi sân thì ván đó không tính.\n\nMẹo: ném bổng trúng thẳng bi đối thủ (carreau) để đẩy nó đi và chiếm chỗ!\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each round the yellow jack sits somewhere on the court; each side has 3 iron boules.\n\n• Pick a throw: \"Roll\" (low, rolls far) or \"Lob\" (high, lands almost dead).\n• Pull back to choose direction and power, release to throw. The ellipse marks the landing spot.\n• Turn rule: the side NOT holding the closest boule throws next, until their boules run out.\n• At the end, the closest side scores 1 point for every boule closer than the opponent's best.\n• First to 9 wins. If the jack is knocked off the court the round scores nothing.\n\nTip: lob straight onto an enemy boule (a carreau) to knock it away and take its place!\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · Q lăn / E bổng",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · Q roll / E lob",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "carreau",
+      "icon": "💥",
+      "name": "Carreau!",
+      "name_en": "Carreau!",
+      "desc": "Ném bổng hất bi đối thủ mà bi mình nằm lại gần mục tiêu",
+      "desc_en": "Lob onto an enemy boule and stay near the jack"
+    },
+    {
+      "id": "kiss",
+      "icon": "😘",
+      "name": "Hôn bi",
+      "name_en": "Kiss the jack",
+      "desc": "Dừng bi sát chạm bi mục tiêu",
+      "desc_en": "Stop a boule touching the jack"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

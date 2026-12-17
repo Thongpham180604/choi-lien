@@ -1,0 +1,97 @@
+{
+  "name": "Bi-a Lỗ",
+  "name_en": "Pocket Pool",
+  "desc": "Bàn bi-a 6 lỗ: Tím 7 bi, Hồng 7 bi và bi đen số 8. Kéo cơ, canh góc nảy, đưa hết bi của mình vào lỗ rồi hạ bi 8 để thắng!",
+  "desc_en": "A 6-pocket table: 7 purple balls, 7 pink and the black 8. Line up your cue, read the angles, sink your set and then the 8 to win!",
+  "cat": "duo",
+  "tags": [
+    "bi a",
+    "bida",
+    "billiards",
+    "pool",
+    "8 ball",
+    "2 nguoi"
+  ],
+  "duration": "5–12",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 198,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Tím đánh bi tím, Hồng đánh bi hồng. Kéo lùi để ngắm và lấy lực, thả tay để đánh bi cái (trắng). Đường chấm cho thấy bi cái sẽ chạm bi nào, vạch vàng là hướng bi bị chạm sẽ lăn.\n\n• Đưa bi của mình vào lỗ (không phạm lỗi) → được đánh tiếp.\n• Phạm lỗi: bi cái rơi lỗ, chạm bi đối thủ trước, hoặc không chạm bi nào → mất lượt.\n• Khi đã hết bi của mình, phải đánh bi 8 vào lỗ để thắng. Bi 8 rơi sớm hoặc rơi kèm lỗi là thua ngay!\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Purple shoots purple balls, Pink shoots pink. Pull back to aim and set power, release to strike the white cue ball. The dotted line shows what the cue ball will hit; the gold line shows where that ball will roll.\n\n• Sink one of yours (without a foul) → shoot again.\n• Fouls: scratching the cue ball, hitting an enemy ball first, or hitting nothing → lose your turn.\n• Once your set is cleared, sink the 8 to win. Sinking the 8 early or with a foul loses instantly!\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "double",
+      "icon": "🎱",
+      "name": "Một cơ hai bi",
+      "name_en": "Two in one",
+      "desc": "Đưa 2 bi vào lỗ trong một cú đánh",
+      "desc_en": "Sink 2 balls in one shot"
+    },
+    {
+      "id": "run",
+      "icon": "🔥",
+      "name": "Dọn bàn",
+      "name_en": "Table run",
+      "desc": "Thắng sau chuỗi 3+ bi liên tiếp",
+      "desc_en": "Win after a run of 3+ balls"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

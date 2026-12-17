@@ -1,0 +1,104 @@
+{
+  "name": "Ném Thia Lia",
+  "name_en": "Stone Skipper",
+  "desc": "Ném hòn đá dẹt lướt trên mặt hồ hoàng hôn: góc thấp, lực mạnh, và chạm màn hình đúng lúc đá chạm nước để có cú nảy hoàn hảo. Né vịt, nảy qua lá sen!",
+  "desc_en": "Skim a flat stone across a sunset lake: low angle, strong arm, and tap as it meets the water for a perfect skip. Dodge the ducks, bounce off lily pads!",
+  "cat": "duo",
+  "tags": [
+    "nem thia lia",
+    "skipping stones",
+    "nem da",
+    "mat ho",
+    "2 nguoi"
+  ],
+  "duration": "3–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 206,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người 4 lần ném xen kẽ, tổng quãng đường xa hơn thắng.\n\n• Kéo lùi để chọn góc và lực, thả tay để ném. Góc càng thấp (khoảng 10–15°) đá càng dễ nảy.\n• Khi đá sắp chạm nước, chạm màn hình (hoặc Space) đúng lúc để có cú nảy HOÀN HẢO – giữ được nhiều tốc độ hơn. Bấm liên tục không có tác dụng.\n• Lá sen giúp đá nảy cao mà gần như không mất tốc độ. Trúng vịt thì đá chìm luôn!\n• Mỗi vòng ném, mặt hồ gợn sóng mạnh hơn.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each player gets 4 throws, alternating; the longest total distance wins.\n\n• Pull back to set angle and power, release to throw. Low angles (about 10–15°) skip best.\n• As the stone meets the water, tap the screen (or Space) right on time for a PERFECT skip that keeps more speed. Mashing doesn't work.\n• Lily pads bounce the stone high with almost no speed loss. Hit a duck and it sinks!\n• Every round the lake gets choppier.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · khi đá bay: bấm Space đúng lúc chạm nước",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · in flight: press Space as it touches the water",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném. Khi đá bay, chạm màn hình đúng lúc đá chạm nước.",
+    "touch_en": "Pull your finger back to aim and set power, release to throw. In flight, tap the screen as the stone meets the water."
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "ten",
+      "icon": "🌊",
+      "name": "Mười lần nảy",
+      "name_en": "Ten skips",
+      "desc": "Một hòn đá nảy 10 lần",
+      "desc_en": "Skip one stone 10 times"
+    },
+    {
+      "id": "perfect",
+      "icon": "✨",
+      "name": "Tay hoàn hảo",
+      "name_en": "Perfect touch",
+      "desc": "5 cú nảy hoàn hảo trong một lần ném",
+      "desc_en": "5 perfect skips in one throw"
+    },
+    {
+      "id": "far",
+      "icon": "🏞️",
+      "name": "Qua bờ bên kia",
+      "name_en": "Across the lake",
+      "desc": "Ném xa 200m trở lên",
+      "desc_en": "Throw 200m or more"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

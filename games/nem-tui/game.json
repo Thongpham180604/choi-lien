@@ -1,0 +1,96 @@
+{
+  "name": "Ném Túi Đậu",
+  "name_en": "Bean Bag Toss",
+  "desc": "Tung túi đậu lên tấm ván nghiêng: lọt lỗ 3 điểm, nằm trên ván 1 điểm, và điểm hai bên trừ nhau mỗi lượt. Gió đổi chiều liên tục – canh cho khéo!",
+  "desc_en": "Toss bean bags onto a slanted board: through the hole scores 3, on the board 1, and each inning the scores cancel out. The wind keeps shifting – aim smart!",
+  "cat": "duo",
+  "tags": [
+    "nem tui dau",
+    "cornhole",
+    "nem tui",
+    "tro choi tiec",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 204,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt (inning) hai bên ném xen kẽ, mỗi bên 4 túi.\n\n• Kéo lùi để chọn hướng và lực, thả tay để tung. Vòng elip là chỗ túi rơi khi không có gió.\n• Nhìn lá cờ: gió sẽ đẩy túi lệch khi bay – hãy ngắm bù.\n• Túi rơi lên ván sẽ trượt tiếp lên dốc và có thể lọt lỗ. Túi sau có thể đẩy túi trước vào lỗ (hoặc hất văng túi đối thủ).\n• Cuối lượt: lỗ = 3, trên ván = 1. Chỉ bên cao hơn được cộng phần CHÊNH LỆCH.\n• Ai đủ 15 điểm trước thắng. Gió mạnh dần theo bậc đấu máy.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each inning both players alternate, 4 bags each.\n\n• Pull back to choose direction and power, release to toss. The ellipse shows where it lands with no wind.\n• Watch the flag: wind pushes the bag sideways in flight – aim off to compensate.\n• Bags landing on the board slide up the slope and may drop in. Later bags can push earlier ones in (or knock enemy bags off).\n• End of inning: hole = 3, board = 1. Only the higher side scores, and only the DIFFERENCE.\n• First to 15 wins. The wind grows stronger as you climb the CPU ladder.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả",
+    "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release",
+    "touch": "Kéo lùi ngón tay để ngắm và lấy lực, thả tay để ném",
+    "touch_en": "Pull your finger back to aim and set power, release to throw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "hole",
+      "icon": "🕳️",
+      "name": "Lọt lỗ",
+      "name_en": "Cornhole!",
+      "desc": "Ném túi lọt lỗ",
+      "desc_en": "Sink a bag through the hole"
+    },
+    {
+      "id": "four",
+      "icon": "🍀",
+      "name": "Tứ quý",
+      "name_en": "Four bagger",
+      "desc": "Cả 4 túi trong một lượt đều lọt lỗ",
+      "desc_en": "All 4 bags in the hole in one inning"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}
