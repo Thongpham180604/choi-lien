@@ -1,7 +1,7 @@
 // Vòng Cung – cờ ăn quân qua các vòng cung ở 4 góc (lối chơi kiểu cờ Surakarta). Đi thường: 1 bước sang điểm trống kề bên (cả chéo). Ăn quân: chạy dọc một đường vòng, đi qua ít nhất một vòng cung rồi đáp lên quân đối thủ.
 import { boardGame, Hub, T, text } from './board.js';
 import { piece, ring } from './grid.js';
-const N = 6, SP = 40, W = 360, OX = 80, OY = 112, H = OY + (N - 1) * SP + 90, LIMIT = 160;
+const N = 6, SP = 40, W = 360, OX = 80, OY = 112, H = OY + (N - 1) * SP + 112, LIMIT = 160;
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function circuit(k) { const o = []; for (let x = 0; x < N; x++) o.push(k * N + x); for (let y = 0; y < N; y++) o.push(y * N + (N - 1 - k)); for (let x = N - 1; x >= 0; x--) o.push((N - 1 - k) * N + x); for (let y = N - 1; y >= 0; y--) o.push(y * N + k); return o; }
 const CIR = [circuit(1), circuit(2)];
@@ -52,6 +52,6 @@ boardGame({
       ctx.strokeStyle = 'rgba(242,193,78,.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(A.pts[0][0], A.pts[0][1]); for (let i = 1; i <= n; i++) ctx.lineTo(A.pts[i][0], A.pts[i][1]); ctx.stroke(); if (A.t > 1.1) ui.anim = null; }
     if (ui.sel != null && s.b[ui.sel] === s.p) { const [x, y] = pos(ui.sel); ring(ctx, x, y, 19); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); if (s.b[m[1]]) ring(ctx, a, b, 18, '#f2c14e', 3.5); else { ctx.fillStyle = 'rgba(123,104,200,.4)'; ctx.beginPath(); ctx.arc(a, b, 6, 0, 7); ctx.fill(); } } }
     else if (human && ui.hover != null && s.b[ui.hover] === s.p) { const [x, y] = pos(ui.hover); ring(ctx, x, y, 19, '#c9bfe0', 2); }
-    const k1 = 12 - count(s, 2), k2 = 12 - count(s, 1); text(ctx, T('Tím ăn ', 'Purple took ') + k1 + T('  ·  Hồng ăn ', '  ·  Pink took ') + k2, W / 2, H - 16, 13, '#655e85', 'center', 800);
+    const k1 = 12 - count(s, 2), k2 = 12 - count(s, 1); text(ctx, T('Tím ăn ', 'Purple took ') + k1 + T('  ·  Hồng ăn ', '  ·  Pink took ') + k2, W / 2, H - 10, 13, '#655e85', 'center', 800);
   }
 });

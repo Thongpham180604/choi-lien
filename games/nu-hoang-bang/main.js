@@ -19,7 +19,7 @@ function rolloutMove(s) { const qs = []; for (let i = 0; i < N * N; i++) if (s.b
   for (let k = qs.length - 1; k > 0; k--) { const r = (Math.random() * (k + 1)) | 0; [qs[k], qs[r]] = [qs[r], qs[k]]; }
   for (const i of qs) { const to = slide(s.b, i, -1, []); if (!to.length) continue; const j = to[(Math.random() * to.length) | 0]; const ar = slide(s.b, j, i, []); return [i, j, ar[(Math.random() * ar.length) | 0]]; } return null; }
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
-function crown(ctx, x, y, r, p, t) { piece(ctx, x, y, r, p); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - r * 0.5, y + r * 0.25); ctx.lineTo(x - r * 0.55, y - r * 0.3); ctx.lineTo(x - r * 0.22, y - r * 0.02); ctx.lineTo(x, y - r * 0.45); ctx.lineTo(x + r * 0.22, y - r * 0.02); ctx.lineTo(x + r * 0.55, y - r * 0.3); ctx.lineTo(x + r * 0.5, y + r * 0.25); ctx.closePath(); ctx.fill(); }
+function crown(ctx, x, y, r, p, t, faded) { piece(ctx, x, y, r, p, faded); if (faded) ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - r * 0.5, y + r * 0.25); ctx.lineTo(x - r * 0.55, y - r * 0.3); ctx.lineTo(x - r * 0.22, y - r * 0.02); ctx.lineTo(x, y - r * 0.45); ctx.lineTo(x + r * 0.22, y - r * 0.02); ctx.lineTo(x + r * 0.55, y - r * 0.3); ctx.lineTo(x + r * 0.5, y + r * 0.25); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
 function ice(ctx, x, y, r) { ctx.fillStyle = '#bfe3f5'; ctx.beginPath(); ctx.roundRect(x - r, y - r, 2 * r, 2 * r, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(x - r * 0.6, y + r * 0.3); ctx.lineTo(x - r * 0.1, y - r * 0.6); ctx.lineTo(x + r * 0.1, y - r * 0.6); ctx.lineTo(x - r * 0.4, y + r * 0.3); ctx.fill(); ctx.strokeStyle = '#8cc8e6'; ctx.lineWidth = 2; ctx.strokeRect(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2); }
 boardGame({
   W, H, ai: { easy: [300, 400], hard: [1500, 5000] }, maxDepth: 10, rolloutMove, judge,
@@ -47,7 +47,7 @@ boardGame({
     const sel = ui.sel != null && s.b[ui.sel] === s.p ? ui.sel : null, to = sel != null && ui.to != null && !s.b[ui.to] ? ui.to : null;
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); if (s.b[i] === ICE) ice(ctx, x, y, CS * 0.38); else if (s.b[i] && i !== sel) crown(ctx, x, y + (human && s.b[i] === s.p && sel == null ? Math.sin(t * 3 + i) * 1.2 : 0), CS * 0.36, s.b[i], t); }
     if (sel != null && to == null) { const [x, y] = pos(sel); crown(ctx, x, y, CS * 0.36, s.b[sel], t); ring(ctx, x, y, CS * 0.45); for (const j of slide(s.b, sel, -1, [])) { const [a, b] = pos(j); ctx.fillStyle = 'rgba(123,104,200,.35)'; ctx.beginPath(); ctx.arc(a, b, 7, 0, 7); ctx.fill(); } }
-    if (to != null) { const [x0, y0] = pos(sel); ctx.globalAlpha = 0.3; crown(ctx, x0, y0, CS * 0.36, s.b[sel], t); ctx.globalAlpha = 1; const [x, y] = pos(to); crown(ctx, x, y, CS * 0.36, s.b[sel], t); ring(ctx, x, y, CS * 0.45);
+    if (to != null) { const [x0, y0] = pos(sel); crown(ctx, x0, y0, CS * 0.36, s.b[sel], t, true); const [x, y] = pos(to); crown(ctx, x, y, CS * 0.36, s.b[sel], t); ring(ctx, x, y, CS * 0.45);
       for (const j of slide(s.b, to, sel, [])) { const [a, b] = pos(j); ctx.strokeStyle = '#5fb3dc'; ctx.lineWidth = 2.5; ctx.strokeRect(a - 9, b - 9, 18, 18); } }
     else if (ui.hover != null && s.b[ui.hover] === s.p && sel == null && human) { const [x, y] = pos(ui.hover); ring(ctx, x, y, CS * 0.45, '#c9bfe0', 2); }
   }

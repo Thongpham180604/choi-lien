@@ -34,6 +34,6 @@ boardGame({
     if (ui.sel != null && s.b[ui.sel] === s.p) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.45);
       for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); const bd = s.b.slice(); bd[m[1]] = bd[m[0]]; bd[m[0]] = 0; const hit = caught(bd, m[1], s.p).length; ctx.fillStyle = hit ? 'rgba(232,83,111,.55)' : 'rgba(123,104,200,.35)'; ctx.beginPath(); ctx.arc(a, b, hit ? 9 : 6, 0, 7); ctx.fill(); } }
     else if (human && ui.hover != null && s.b[ui.hover] === s.p) { const [x, y] = pos(ui.hover); ring(ctx, x, y, CS * 0.45, '#c9bfe0', 2); }
-    for (let p = 1; p <= 2; p++) for (let k = 0; k < NEED; k++) { const x = p === 1 ? 30 + k * 22 : W - 30 - k * 22; ctx.globalAlpha = k < s.k[p - 1] ? 1 : 0.18; piece(ctx, x, H - 22, 8, 3 - p); } ctx.globalAlpha = 1;
+    for (let p = 1; p <= 2; p++) for (let k = 0; k < NEED; k++) { const x = p === 1 ? 30 + k * 22 : W - 30 - k * 22; piece(ctx, x, H - 22, 8, 3 - p, k >= s.k[p - 1]); }
   }
 });
