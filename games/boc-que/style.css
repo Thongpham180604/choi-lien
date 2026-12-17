@@ -1,0 +1,18 @@
+[hidden] { display: none !important; }
+.app { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px; }
+.top { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; max-width: 100%; }
+.top:empty { display: none; }
+.seg { display: flex; flex-wrap: wrap; justify-content: center; background: var(--surface-2); border-radius: 22px; padding: 3px; }
+.seg:empty { display: none; }
+.seg button { border: 0; background: none; min-height: 38px; padding: 0 14px; border-radius: 99px; font-weight: 700; color: var(--text); font-size: .9rem; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.lvbar { display: flex; align-items: center; gap: 6px; background: var(--surface-2); border-radius: 99px; padding: 3px; font-weight: 800; }
+.lvbar span { padding: 0 10px; min-width: 70px; text-align: center; }
+.ib { border: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--surface); color: var(--primary); font-weight: 900; font-size: 1.1rem; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+.ib:disabled { opacity: .4; }
+.area { flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; touch-action: none; }
+canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; display: block; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (max-height: 520px) { .app { flex-direction: row; } .top { flex-direction: column; max-width: 34%; } }
+.status { display: flex; align-items: center; gap: 8px; font-weight: 800; background: var(--surface); border-radius: 99px; padding: 6px 14px; box-shadow: 0 2px 8px rgba(108,88,191,.12); min-height: 36px; font-size: .92rem; }
+.status .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
+.status .dot.p1 { background: #7b68c8; } .status .dot.p2 { background: #e8536f; } .status .dot.p3 { background: #3fb47a; } .status .dot.p4 { background: #f2c14e; }

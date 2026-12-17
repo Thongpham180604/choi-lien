@@ -1,0 +1,88 @@
+{
+  "name": "Cờ Tổ Ong",
+  "name_en": "Hex",
+  "desc": "Bàn lục giác 9×9: Tím nối cạnh trên với cạnh dưới, Hồng nối cạnh trái với cạnh phải. Luật đơn giản, không bao giờ hòa, chiến thuật cực sâu.",
+  "desc_en": "A 9×9 board of hexagons: Purple links top to bottom, Pink links left to right. Simple rules, never a draw, surprisingly deep.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "hex",
+    "to ong",
+    "noi",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 61,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Lần lượt tô một ô lục giác trống bằng màu của mình. Tím (bạn) thắng khi có một chuỗi ô tím liền nhau nối cạnh trên với cạnh dưới. Hồng thắng khi nối cạnh trái với cạnh phải.\n\nMẹo: hai ô cách nhau một \"cầu\" (có hai ô chung kề bên) gần như chắc chắn nối được, vì đối thủ chặn một ô thì bạn đi ô còn lại.",
+  "help_en": "Take turns colouring an empty hexagon. Purple (you) wins with a connected chain from the top edge to the bottom edge; Pink wins by joining left and right.\n\nTip: two cells forming a \"bridge\" (sharing two common neighbours) are almost sure to connect – if blocked on one, take the other.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Đường tắt",
+      "name_en": "Shortcut",
+      "desc": "Thắng máy trong 25 nước",
+      "desc_en": "Beat the CPU within 25 moves"
+    }
+  ]
+}

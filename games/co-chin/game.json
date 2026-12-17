@@ -1,0 +1,96 @@
+{
+  "name": "Cờ Chín Quân",
+  "name_en": "Nine Men's Morris",
+  "desc": "Trò cờ cổ hàng nghìn năm: đặt 9 quân, di chuyển theo đường kẻ, xếp 3 quân thẳng hàng tạo \"cối xay\" để bắt quân đối thủ. Còn 3 quân thì được bay.",
+  "desc_en": "A game thousands of years old: place 9 pieces, slide them along the lines, and make three-in-a-row \"mills\" to remove enemy pieces. Down to three, you can fly.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co chin quan",
+    "morris",
+    "mill",
+    "co co",
+    "2 nguoi"
+  ],
+  "duration": "5–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 64,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Giai đoạn 1: lần lượt đặt 9 quân lên các điểm trống. Giai đoạn 2: di chuyển một quân sang điểm kề bên theo đường kẻ.\n\nMỗi khi xếp được 3 quân thẳng hàng trên một đường (cối xay), bạn được bắt một quân đối thủ – ưu tiên quân không nằm trong cối xay. Khi chỉ còn 3 quân, quân của bạn được bay tới bất kỳ điểm trống nào.\n\nĐối thủ còn dưới 3 quân hoặc không đi được là bạn thắng.",
+  "help_en": "Phase 1: take turns placing your 9 pieces on empty points. Phase 2: slide a piece to an adjacent point along a line.\n\nWhenever you form three in a row on a line (a mill), remove one enemy piece – one that is not in a mill if possible. With only three pieces left, your pieces may fly to any empty point.\n\nYou win when your opponent has fewer than three pieces or cannot move.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "mill",
+      "icon": "⚙️",
+      "name": "Cối xay",
+      "name_en": "Mill",
+      "desc": "Tạo một cối xay",
+      "desc_en": "Form a mill"
+    },
+    {
+      "id": "clean",
+      "icon": "🛡️",
+      "name": "Vững như bàn thạch",
+      "name_en": "Rock solid",
+      "desc": "Thắng máy khi còn ít nhất 7 quân",
+      "desc_en": "Beat the CPU with 7+ pieces left"
+    }
+  ]
+}

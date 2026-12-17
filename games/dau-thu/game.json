@@ -1,0 +1,96 @@
+{
+  "name": "Đấu Thú",
+  "name_en": "Animal Chess",
+  "desc": "Cờ thú dân gian: 8 con vật từ chuột tới voi, con lớn ăn con nhỏ nhưng chuột ăn được voi. Sư tử và hổ nhảy qua sông, bẫy làm yếu thú địch. Vào hang đối thủ là thắng!",
+  "desc_en": "A folk board game with 8 animals from rat to elephant: bigger eats smaller, yet the rat can take the elephant. Lions and tigers leap the river, traps weaken enemies. Enter the enemy den to win!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co thu",
+    "jungle",
+    "dong vat",
+    "co dan gian",
+    "2 nguoi"
+  ],
+  "duration": "5–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 65,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt đi một con thú một ô ngang hoặc dọc. Sức mạnh: Chuột 1, Mèo 2, Chó 3, Sói 4, Báo 5, Hổ 6, Sư tử 7, Voi 8. Thú ăn được thú bằng hoặc yếu hơn; riêng Chuột ăn được Voi còn Voi không ăn được Chuột.\n\nChỉ Chuột bơi được dưới sông (ô xanh); Chuột dưới nước không ăn được con trên bờ. Sư tử và Hổ nhảy thẳng qua sông nếu không có Chuột chắn. Thú địch đứng trong bẫy (ô ✕ quanh hang bạn) mất hết sức mạnh. Không được vào hang của mình; đưa một con vào hang đối thủ là thắng.",
+  "help_en": "Move one animal one square orthogonally per turn. Strength: Rat 1, Cat 2, Dog 3, Wolf 4, Leopard 5, Tiger 6, Lion 7, Elephant 8. An animal captures equal or weaker ones; the Rat can capture the Elephant but not the other way round.\n\nOnly the Rat swims in the river (blue squares) and cannot capture onto land from the water. Lions and Tigers jump straight across the river unless a Rat blocks. Enemies standing in your traps (✕ around your den) lose all strength. You cannot enter your own den; reach the enemy den to win.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "mouse",
+      "icon": "🐭",
+      "name": "Chuột hạ voi",
+      "name_en": "Mouse beats giant",
+      "desc": "Dùng chuột ăn voi",
+      "desc_en": "Capture an elephant with the rat"
+    },
+    {
+      "id": "den",
+      "icon": "🏠",
+      "name": "Vào hang",
+      "name_en": "Den raider",
+      "desc": "Thắng bằng cách vào hang máy",
+      "desc_en": "Win by entering the CPU den"
+    }
+  ]
+}

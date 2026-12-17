@@ -1,0 +1,80 @@
+{
+  "name": "Bốc Que",
+  "name_en": "Last Stick",
+  "desc": "Trò bốc que kinh điển: mỗi lượt bốc bao nhiêu que tùy ý trong một hàng, ai phải bốc que cuối cùng thì thua. Có chiến thuật toán học giúp thắng chắc!",
+  "desc_en": "The classic matchstick game: take any number of sticks from a single row; whoever takes the last stick loses. There is a mathematical trick to always win!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "boc que",
+    "nim",
+    "diem que",
+    "toan hoc",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 66,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt chọn một hàng và bốc ít nhất 1 que (bao nhiêu cũng được) trong hàng đó: chạm vào một que để bốc que đó cùng các que bên phải nó. Ai phải bốc que cuối cùng trên bàn thì thua.\n\nMáy dễ đôi khi đi sai. Máy khó chơi hoàn hảo nhưng ván luôn được xếp sao cho người đi trước có đường thắng – hãy tìm ra bí quyết (gợi ý: viết số que mỗi hàng ở hệ nhị phân).",
+  "help_en": "On your turn pick one row and take at least one stick from it: tap a stick to take it and every stick to its right. Whoever takes the very last stick loses.\n\nThe easy CPU makes mistakes. The hard CPU plays perfectly, but games are always set up so the first player can win – find the trick (hint: write each row in binary).",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    }
+  ]
+}

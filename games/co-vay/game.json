@@ -1,0 +1,97 @@
+{
+  "name": "Cờ Vây 9×9",
+  "name_en": "Go 9×9",
+  "desc": "Cờ vây trên bàn 9×9: đặt quân để vây đất, bao kín nhóm quân đối thủ để bắt. Tính điểm khu vực, Trắng được 6,5 điểm bù.",
+  "desc_en": "Go on a 9×9 board: place stones to surround territory and capture enemy groups by taking their last liberty. Area scoring, 6.5 komi for White.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co vay",
+    "go",
+    "baduk",
+    "weiqi",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "10–20",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 60,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Đen (bạn) đi trước. Mỗi lượt đặt một quân vào giao điểm trống. Một nhóm quân bị bao kín, không còn khí (giao điểm trống kề bên) thì bị bắt khỏi bàn. Không được đặt quân tự sát, và không được bắt lại ngay một quân vừa bắt mình (luật cướp cờ).\n\nHai bên lần lượt bỏ lượt thì ván kết thúc. Điểm = số quân trên bàn + số giao điểm trống chỉ do mình bao quanh; Trắng được cộng 6,5. Hãy bắt hết các quân \"chết\" trong đất mình trước khi bỏ lượt.",
+  "help_en": "Black (you) plays first. Place a stone on an empty point each turn. A group with no liberties (adjacent empty points) is captured. Suicide is illegal, and you may not immediately recapture a single stone (ko).\n\nThe game ends after two passes in a row. Score = your stones on the board + empty points surrounded only by you; White gets 6.5 extra. Capture dead stones inside your territory before passing.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "capture",
+      "icon": "⚫",
+      "name": "Bắt quân",
+      "name_en": "Capture",
+      "desc": "Bắt được quân đối thủ",
+      "desc_en": "Capture stones"
+    },
+    {
+      "id": "big",
+      "icon": "🌐",
+      "name": "Thắng đậm",
+      "name_en": "Big win",
+      "desc": "Thắng máy cách biệt 20 điểm",
+      "desc_en": "Beat the CPU by 20 points"
+    }
+  ]
+}

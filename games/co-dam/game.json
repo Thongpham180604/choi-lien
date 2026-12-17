@@ -1,0 +1,96 @@
+{
+  "name": "Cờ Đam",
+  "name_en": "Checkers",
+  "desc": "Cờ đam 8×8 cổ điển: đi chéo, nhảy qua để ăn quân, bắt buộc ăn và ăn liên tiếp. Quân tới hàng cuối thành Vua đi được cả hai chiều.",
+  "desc_en": "Classic 8×8 checkers: move diagonally, jump to capture, captures are compulsory and can chain. Reach the far row to crown a King that moves both ways.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co dam",
+    "checkers",
+    "draughts",
+    "co",
+    "2 nguoi"
+  ],
+  "duration": "5–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 58,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Quân thường đi chéo một ô về phía trước. Nếu ô chéo có quân đối thủ và ô sau nó trống thì nhảy qua để ăn; sau khi ăn, nếu còn ăn tiếp được thì phải ăn tiếp. Khi có thể ăn thì bắt buộc phải ăn.\n\nQuân tới hàng cuối cùng phía đối thủ thành Vua (♛), đi và ăn được cả tiến lẫn lùi. Hết quân hoặc hết nước đi là thua. 60 nước liền không ai ăn quân thì bên nhiều quân hơn thắng.\n\nChạm quân để chọn (quân đi được có viền), chạm chấm tím để đi. Với nước ăn nhiều quân, chạm thẳng ô đích cuối cùng.",
+  "help_en": "Men move one square diagonally forward. If an enemy piece is diagonally adjacent with an empty square behind it, jump to capture; keep jumping if you can. Captures are compulsory.\n\nA man reaching the far row becomes a King (♛) and moves and captures backwards too. No pieces or no moves means you lose. After 60 moves without a capture, the side with more pieces wins.\n\nTap a piece (movable ones are outlined), then a purple dot. For multi-jumps tap the final square.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "king",
+      "icon": "👑",
+      "name": "Phong vương",
+      "name_en": "Crowned",
+      "desc": "Có một quân Vua",
+      "desc_en": "Crown a King"
+    },
+    {
+      "id": "triple",
+      "icon": "🔥",
+      "name": "Ăn ba",
+      "name_en": "Triple jump",
+      "desc": "Ăn 3 quân trong một nước",
+      "desc_en": "Capture 3 pieces in one move"
+    }
+  ]
+}

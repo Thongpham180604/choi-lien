@@ -1,0 +1,96 @@
+{
+  "name": "Mancala",
+  "name_en": "Mancala",
+  "desc": "Trò rải hạt cổ xưa nhất thế giới: bốc hạt trong một hố, rải từng hạt quanh bàn, gom hạt vào kho. Hạt cuối vào kho thì đi tiếp, vào hố trống thì ăn hạt đối diện.",
+  "desc_en": "One of the world's oldest games: scoop the seeds from a pit and sow them one by one around the board into your store. Land in your store to go again; land in an empty pit to capture the seeds opposite.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "mancala",
+    "kalah",
+    "rai hat",
+    "co dan gian",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 63,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bạn sở hữu 6 hố hàng dưới và kho bên phải. Chọn một hố có hạt: bốc hết rồi rải mỗi hố một hạt theo chiều ngược kim đồng hồ (qua cả kho mình, bỏ qua kho đối thủ).\n\nHạt cuối rơi vào kho mình: được đi thêm lượt. Hạt cuối rơi vào hố trống bên mình: ăn hạt đó cùng toàn bộ hạt ở hố đối diện. Khi một bên hết sạch hạt, bên kia gom hết hạt còn lại vào kho. Kho nhiều hạt hơn thắng.",
+  "help_en": "You own the 6 pits on the bottom row and the store on the right. Pick a pit: scoop all its seeds and sow one per pit counter-clockwise (including your store, skipping your opponent's).\n\nLast seed in your store: take another turn. Last seed in an empty pit on your side: capture it plus every seed in the opposite pit. When one side runs out, the other side banks its remaining seeds. Most seeds wins.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
+    "keyboard_en": "Mouse: click to play · Z to undo",
+    "touch": "Chạm để chọn và đi",
+    "touch_en": "Tap to select and move"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "steal",
+      "icon": "🫘",
+      "name": "Mẻ lớn",
+      "name_en": "Big haul",
+      "desc": "Ăn 6 hạt trở lên một lần",
+      "desc_en": "Capture 6+ seeds at once"
+    },
+    {
+      "id": "big",
+      "icon": "🏺",
+      "name": "Kho đầy",
+      "name_en": "Full store",
+      "desc": "Thắng với ít nhất 30 hạt",
+      "desc_en": "Win with 30+ seeds"
+    }
+  ]
+}

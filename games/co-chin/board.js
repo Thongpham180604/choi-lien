@@ -1,0 +1,86 @@
+// Khung game cờ/bàn theo lượt cho GameGame: chế độ đấu máy (dễ/khó) hoặc 2 người cùng máy, AI tìm kiếm cây Monte Carlo chạy từng phần nhỏ để không giật.
+import { Hub, T, $, canvas, pointer, keys, particles, text, seg } from './kit.js';
+export { Hub, T, $, text, particles };
+// MCTS tổng quát: g = { moves(s), play(s,m), winner(s) (0 chưa, 1/2 thắng, 3 hòa), turn(s), rollout?(s) }
+export function mcts(g, s0, budgetMs, maxIter, done) {
+  const me = g.turn(s0), root = { s: s0, m: null, p: null, kids: null, n: 0, w: 0, todo: null, pl: 3 - me };
+  const t0 = performance.now(); let it = 0, cancelled = false;
+  function expandable(nd) { if (!nd.todo) { nd.todo = g.winner(nd.s) ? [] : g.moves(nd.s).slice(); nd.kids = []; } return nd.todo.length > 0; }
+  function step() {
+    const tEnd = performance.now() + 12;
+    while (performance.now() < tEnd && it < maxIter) {
+      it++; let nd = root;
+      while (!expandable(nd) && nd.kids.length) { let best = null, bv = -1; const ln = Math.log(nd.n + 1); for (const k of nd.kids) { const v = k.w / (k.n + 1e-9) + 1.25 * Math.sqrt(ln / (k.n + 1e-9)); if (v > bv) { bv = v; best = k; } } nd = best; }
+      if (expandable(nd)) { const i = Math.floor(Math.random() * nd.todo.length), m = nd.todo.splice(i, 1)[0], s = g.play(nd.s, m); const k = { s, m, p: nd, kids: null, n: 0, w: 0, todo: null, pl: g.turn(nd.s) }; nd.kids.push(k); nd = k; }
+      let s = nd.s, w = g.winner(s), depth = 0;
+      while (!w && depth < (g.maxDepth || 300)) { let m; if (g.rolloutMove) { m = g.rolloutMove(s); if (m == null) break; } else { const ms = g.moves(s); if (!ms.length) { w = 3; break; } m = g.rollout ? g.rollout(s, ms) : ms[Math.floor(Math.random() * ms.length)]; } s = g.play(s, m); w = g.winner(s); depth++; }
+      if (!w) w = g.judge ? g.judge(s) : 3;
+      for (let x = nd; x; x = x.p) { x.n++; if (w === 3) x.w += 0.5; else if (w === x.pl) x.w += 1; }
+    }
+    if (cancelled) return;
+    if (it < maxIter && performance.now() - t0 < budgetMs) return void setTimeout(step, 0);
+    if (!root.kids || !root.kids.length) { const ms = g.moves(s0); return done(ms[Math.floor(Math.random() * ms.length)]); }
+    let best = root.kids[0]; for (const k of root.kids) if (k.n > best.n) best = k; done(best.m, it);
+  }
+  setTimeout(step, 0);
+  return () => { cancelled = true; };
+}
+/*
+ cfg: { W, H, modes?, init(), moves(s), play(s,m), winner(s), turn(s), draw(ctx,s,ui), click(x,y,s,ui) -> move|null (ui.sel cho nước 2 bước),
+        ai?: {easy:[ms,iter], hard:[ms,iter]}, aiMove?(s, level, cb), names?: [p1,p2], label(s,mode) ?, onEnd?(w, mode, s), canUndo?, rollout?, judge?, maxDepth?, score?(s)->[a,b] }
+*/
+export function boardGame(cfg) {
+  const C = canvas(cfg.W, cfg.H), P = particles();
+  const MODES = cfg.modes || [['easy', 'Máy dễ', 'Easy CPU'], ['hard', 'Máy khó', 'Hard CPU'], ['duo', '2 người', '2 players']];
+  let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
+  let s, hist, ui, over, cancel = null, started = false, thinking = false, tg = 0;
+  const duo = () => mode === 'duo' || mode === 'duo4';
+  const human = (pl) => duo() || pl === 1;
+  const st = $('status');
+  function say() {
+    if (!st) return; if (over) return;
+    const pl = cfg.turn(s), nm = cfg.names ? cfg.names(pl, mode) : (duo() ? T('Người ', 'Player ') + pl : pl === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
+    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra ? ' · ' + cfg.extra(s, mode) : '');
+  }
+  function reset() { if (cancel) cancel(); cancel = null; thinking = false; s = cfg.init(mode); hist = []; ui = { sel: null, last: null, hover: null, t: 0, mode, flash: [] }; over = false; P.clear(); say(); next(); }
+  function apply(m, by) {
+    if (over) return; hist.push(s); s = cfg.play(s, m); ui.last = m; ui.sel = null; ui.t = 0;
+    if (!started) { started = true; Hub.started(); }
+    if (cfg.onMove) cfg.onMove(m, hist[hist.length - 1], s, ui, P, by); else Hub.sound.tone(by === 1 ? 520 : 400, 0.05, 'triangle', 0.1);
+    const w = cfg.winner(s); if (w) return end(w); say(); next();
+  }
+  function next() {
+    const pl = cfg.turn(s); if (human(pl)) return;
+    if (!cfg.moves(s).length) { if (cfg.pass) { s = cfg.pass(s); say(); return next(); } return end(3); }
+    thinking = true; say();
+    const lv = mode === 'hard' ? 'hard' : 'easy', [ms, it] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lv], t0 = performance.now();
+    const go = (m) => { const wait = Math.max(0, 380 - (performance.now() - t0)); setTimeout(() => { thinking = false; cancel = null; if (!over && !Hub.paused) apply(m, 2); else if (!over) { const iv = setInterval(() => { if (!Hub.paused) { clearInterval(iv); apply(m, 2); } }, 200); } }, wait); };
+    if (cfg.aiMove) cfg.aiMove(s, lv, go); else cancel = mcts(cfg, s, ms, it, go);
+  }
+  function end(w) {
+    over = true; thinking = false; ui.sel = null;
+    const pl = w === 3 ? 0 : w, sc = cfg.score ? cfg.score(s) : null;
+    let title, won;
+    if (w === 3) { title = T('Hòa!', 'Draw!'); won = false; Hub.sound.play('click'); }
+    else if (duo()) { title = (cfg.names ? cfg.names(w, mode) : T('Người ', 'Player ') + w) + T(' thắng!', ' wins!'); won = true; Hub.sound.play('win'); }
+    else { won = w === 1; title = won ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins'); Hub.sound.play(won ? 'win' : 'lose'); }
+    if (st) st.innerHTML = '<span class="dot p' + pl + '"></span>' + title;
+    if (cfg.onEnd) cfg.onEnd(w, mode, s);
+    const points = !duo() && won ? (mode === 'hard' ? 3 : 1) : 0;
+    if (points) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); }
+    Hub.gameOver({ score: points ? Hub.get('wins', 0) : 0, mode, won, title, lines: points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : [], delay: 900, format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : (w === 3 ? '½ – ½' : '🏁')) });
+  }
+  function undo() { if (thinking || over || !hist.length) return; if (cfg.canUndo === false) return; s = hist.pop(); if (!duo()) while (hist.length && !human(cfg.turn(s))) s = hist.pop(); ui.sel = null; ui.last = null; say(); Hub.sound.play('click'); }
+  pointer(C.cv, cfg.W, cfg.H, {
+    down(x, y) { if (over || thinking || Hub.paused || !human(cfg.turn(s))) return; const m = cfg.click(x, y, s, ui); if (m != null) { const ok = cfg.moves(s).find((q) => cfg.same ? cfg.same(q, m) : JSON.stringify(q) === JSON.stringify(m)); if (ok !== undefined) apply(ok, cfg.turn(s)); else { ui.sel = null; Hub.sound.tone(200, 0.05, 'square', 0.05); } } },
+    move(x, y) { ui.hover = cfg.hoverAt ? cfg.hoverAt(x, y, s) : null; }
+  });
+  keys((c, e) => { if ((c === 'KeyZ' || c === 'Backspace') && !e.ctrlKey) undo(); if (cfg.key) cfg.key(c, s, ui, (m) => { if (!over && !thinking && human(cfg.turn(s)) && cfg.moves(s).some((q) => JSON.stringify(q) === JSON.stringify(m))) apply(m, cfg.turn(s)); }); });
+  const ub = $('undo'); if (ub) ub.onclick = undo;
+  seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+  Hub.on('restart', reset);
+  Hub.loop((dt) => { tg += dt; ui.t += dt; P.update(dt); if (cfg.tick) cfg.tick(dt, s, ui); }, () => { const ctx = C.ctx; cfg.draw(ctx, s, ui, tg); P.draw(ctx); }, 60).start();
+  reset();
+  const api = { get s() { return s; }, get over() { return over; }, get thinking() { return thinking; }, get mode() { return mode; }, apply: (m) => apply(m, cfg.turn(s)), moves: () => cfg.moves(s), setMode(m) { mode = m; reset(); }, reset, undo, P, ui: () => ui };
+  window.__t = api; return api;
+}
