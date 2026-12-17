@@ -1,0 +1,72 @@
+{
+  "name": "Oẳn Tù Tì",
+  "name_en": "Rock Paper Scissors",
+  "desc": "Kéo, búa, bao – chọn cùng lúc, lật cùng lúc! Đọc vị đối thủ để thắng 5 ván trước.",
+  "desc_en": "Rock, paper, scissors – pick together, reveal together! Read your opponent and win 5 rounds first.",
+  "cat": "duo",
+  "tags": [
+    "oan tu ti",
+    "keo bua bao",
+    "rock paper scissors",
+    "tiec",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 103,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người bí mật chọn Búa, Bao hoặc Kéo. Búa thắng Kéo, Kéo thắng Bao, Bao thắng Búa. Khi cả hai đã chọn, kết quả được lật cùng lúc. Ai thắng 5 ván trước thắng trận.\n\nMáy có thói quen riêng – để ý xem nó hay ra gì!\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
+  "help_en": "Each player secretly picks Rock, Paper or Scissors. Rock beats Scissors, Scissors beats Paper, Paper beats Rock. Once both have chosen, the result is revealed. First to 5 rounds wins.\n\nThe CPU has habits – watch what it likes to play!\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "controls": {
+    "keyboard": "P1: A S D (hoặc 1 2 3) · P2: J K L (hoặc ← ↓ →)",
+    "keyboard_en": "P1: A S D (or 1 2 3) · P2: J K L (or ← ↓ →)",
+    "touch": "Chạm một trong ba nút ở nửa màn hình của bạn",
+    "touch_en": "Tap one of three buttons on your half"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "streak",
+      "icon": "✊",
+      "name": "Đọc vị",
+      "name_en": "Mind reader",
+      "desc": "Thắng máy 3 ván liên tiếp",
+      "desc_en": "Beat the CPU 3 rounds in a row"
+    }
+  ]
+}

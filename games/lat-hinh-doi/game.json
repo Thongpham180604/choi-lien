@@ -1,0 +1,96 @@
+{
+  "name": "Lật Hình Tay Đôi",
+  "name_en": "Memory Duel",
+  "desc": "Thử thách trí nhớ đối đầu: lần lượt lật hai thẻ, trùng hình thì được giữ và đi tiếp. Ai gom nhiều cặp hơn thắng.",
+  "desc_en": "Head-to-head memory: take turns flipping two cards; a match scores and goes again. Most pairs wins.",
+  "cat": "memory",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "lat hinh",
+    "tri nho",
+    "cap doi",
+    "memory",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 102,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn có 15 cặp thẻ úp. Mỗi lượt lật 2 thẻ: nếu trùng hình, bạn giữ cặp đó và được lật tiếp; nếu không, thẻ úp lại và đến lượt đối thủ (chạm để tiếp tục).\n\nHãy nhớ những thẻ đối thủ đã lật! Hết thẻ, ai nhiều cặp hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.",
+  "help_en": "There are 15 face-down pairs. Each turn flip 2 cards: a match is yours and you go again; otherwise they flip back and it is your rival's turn (tap to continue).\n\nRemember what your rival revealed! When all are gone, most pairs wins.\n\n2-player mode: take turns on the same device.",
+  "controls": {
+    "keyboard": "Nhấn thẻ để lật",
+    "keyboard_en": "Click a card to flip",
+    "touch": "Chạm thẻ để lật",
+    "touch_en": "Tap a card to flip"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Cao thủ",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "streak",
+      "icon": "🔥",
+      "name": "Liên hoàn",
+      "name_en": "Combo",
+      "desc": "Gom 3 cặp liên tiếp",
+      "desc_en": "Find 3 pairs in a row"
+    },
+    {
+      "id": "sweep",
+      "icon": "🧠",
+      "name": "Trí nhớ siêu phàm",
+      "name_en": "Super memory",
+      "desc": "Thắng máy với từ 11 cặp",
+      "desc_en": "Beat the CPU with 11+ pairs"
+    }
+  ]
+}

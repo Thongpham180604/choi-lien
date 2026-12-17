@@ -1,0 +1,75 @@
+{
+  "name": "Toán Nhanh Tay",
+  "name_en": "Math Duel",
+  "desc": "Phép tính hiện ra, ai chạm đáp án đúng trước ghi điểm. Sai là bị khóa cả câu! Thắng 7 câu trước là vô địch.",
+  "desc_en": "A sum appears – first to tap the right answer scores. A wrong tap locks you out of that question! First to 7 wins.",
+  "cat": "quiz",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "toan nhanh",
+    "tinh nham",
+    "math",
+    "phan xa",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 104,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi câu hiện một phép tính cộng, trừ hoặc nhân cùng 4 đáp án ở nửa màn hình của mỗi người. Chạm đáp án đúng nhanh hơn đối thủ để ghi điểm. Chọn sai thì bị khóa tới câu sau.\n\nAi được 7 điểm trước thắng.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
+  "help_en": "Each question shows an addition, subtraction or multiplication with 4 answers on each player's half. Tap the right one before your rival to score. A wrong answer locks you out until the next question.\n\nFirst to 7 points wins.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "controls": {
+    "keyboard": "P1: phím 1 2 3 4 · P2: phím 7 8 9 0",
+    "keyboard_en": "P1: keys 1 2 3 4 · P2: keys 7 8 9 0",
+    "touch": "Chạm đáp án ở nửa màn hình của bạn",
+    "touch_en": "Tap an answer on your half"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Nhanh như chớp",
+      "name_en": "Lightning",
+      "desc": "Trả lời đúng dưới 1,5 giây",
+      "desc_en": "Answer correctly in under 1.5 s"
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "name": "Năm Xúc Xắc",
+  "name_en": "Five Dice",
+  "desc": "Tung 5 xúc xắc, giữ lại những viên đẹp, tung tiếp tối đa 3 lần rồi ghi vào một trong 13 ô điểm. Cù lũ, sảnh, năm con giống nhau – ai tổng cao hơn thắng.",
+  "desc_en": "Roll five dice, keep the good ones, reroll up to 3 times, then score in one of 13 boxes. Full house, straights, five of a kind – highest total wins.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "nam xuc xac",
+    "yacht",
+    "dice poker",
+    "xuc xac",
+    "tinh diem",
+    "2 nguoi"
+  ],
+  "duration": "10–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 98,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt được tung tối đa 3 lần. Sau mỗi lần tung, chạm vào xúc xắc để giữ lại (viền sáng), rồi tung tiếp những viên còn lại. Cuối lượt chọn một ô trong bảng điểm còn trống để ghi (có thể ghi 0).\n\nPhần trên (1–6): cộng các mặt tương ứng; đạt 63 điểm trở lên được thưởng 35. Phần dưới: Ba con (tổng), Bốn con (tổng), Cù lũ 25, Sảnh nhỏ 30, Sảnh lớn 40, Năm con 50, Tự do (tổng). Sau 13 lượt, ai nhiều điểm hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.",
+  "help_en": "You get up to 3 rolls per turn. After each roll tap dice to keep them (glowing), then reroll the rest. End the turn by scoring in an empty box (zero is allowed).\n\nUpper (1–6): sum of that face; 63+ earns a 35 bonus. Lower: Three of a kind (sum), Four of a kind (sum), Full house 25, Small straight 30, Large straight 40, Five of a kind 50, Chance (sum). After 13 turns the higher total wins.\n\n2-player mode: take turns on the same device.",
+  "controls": {
+    "keyboard": "Space tung · 1–5 giữ xúc xắc · nhấn ô điểm để ghi",
+    "keyboard_en": "Space roll · 1–5 keep dice · click a box to score",
+    "touch": "Chạm xúc xắc để giữ, chạm nút Tung, chạm ô điểm để ghi",
+    "touch_en": "Tap dice to keep, tap Roll, tap a box to score"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Cao thủ",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "five",
+      "icon": "🎲",
+      "name": "Năm con!",
+      "name_en": "Five of a kind!",
+      "desc": "Ghi được ô Năm con",
+      "desc_en": "Score Five of a kind"
+    },
+    {
+      "id": "bonus",
+      "icon": "➕",
+      "name": "Thưởng phần trên",
+      "name_en": "Upper bonus",
+      "desc": "Đạt 63 điểm phần trên",
+      "desc_en": "Reach 63 in the upper section"
+    },
+    {
+      "id": "s250",
+      "icon": "🌟",
+      "name": "Hai trăm rưỡi",
+      "name_en": "Two-fifty",
+      "desc": "Thắng máy với 250 điểm trở lên",
+      "desc_en": "Beat the CPU with 250+ points"
+    }
+  ]
+}

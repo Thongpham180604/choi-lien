@@ -1,0 +1,97 @@
+{
+  "name": "Tám Điên",
+  "name_en": "Crazy Eights",
+  "desc": "Đánh lá cùng chất hoặc cùng số với lá trên cùng. Lá 8 là quân bài “điên” – đổi sang chất nào cũng được. Ai hết bài trước thắng.",
+  "desc_en": "Play a card matching the suit or rank on top. Eights are wild – change to any suit you like. First to empty their hand wins.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "tam dien",
+    "crazy eights",
+    "danh bai",
+    "bai",
+    "la bai",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 100,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người có 7 lá. Đến lượt, đánh một lá cùng chất hoặc cùng số với lá trên chồng bài. Lá 8 đánh lúc nào cũng được và bạn chọn chất mới.\n\nKhông có lá hợp lệ thì rút một lá từ chồng rút; nếu vẫn không đánh được thì bỏ lượt. Ai đánh hết bài trước thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Khi đổi lượt, màn hình che bài lại để người kia không nhìn trộm – chạm để mở.",
+  "help_en": "Each player gets 7 cards. On your turn play a card of the same suit or rank as the top card. An 8 can be played any time and you pick the new suit.\n\nNo playable card? Draw one from the stock; if still stuck, pass. First to empty their hand wins.\n\n2-player mode: take turns on the same device. Between turns the screen hides the cards so nobody peeks – tap to reveal.",
+  "controls": {
+    "keyboard": "Nhấn lá bài để đánh · nhấn chồng rút (hoặc Space/D) để rút hay bỏ lượt",
+    "keyboard_en": "Click a card to play · click the stock (or Space/D) to draw or pass",
+    "touch": "Chạm lá bài để đánh, chạm chồng rút để rút",
+    "touch_en": "Tap a card to play, tap the stock to draw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Cao thủ",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "crazy",
+      "icon": "🎱",
+      "name": "Điên thật rồi",
+      "name_en": "Gone crazy",
+      "desc": "Đánh 3 lá 8 trong một ván",
+      "desc_en": "Play three 8s in one game"
+    },
+    {
+      "id": "crush",
+      "icon": "🃏",
+      "name": "Bỏ xa",
+      "name_en": "Crushing",
+      "desc": "Thắng khi máy còn từ 8 lá",
+      "desc_en": "Win while the CPU holds 8+ cards"
+    }
+  ]
+}

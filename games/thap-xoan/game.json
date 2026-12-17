@@ -1,0 +1,59 @@
+{
+  "name": "Tháp Xoắn Ốc",
+  "name_en": "Helix Drop",
+  "desc": "Quả bóng nảy tưng tưng trên đỉnh tháp xoắn. Xoay tháp để bóng rơi qua khe hở xuống tầng dưới, tránh những ô đỏ chết người. Rơi liền 3 tầng để phá xuyên!",
+  "desc_en": "A ball bounces on top of a spiral tower. Spin the tower so it drops through the gaps, avoiding the deadly red tiles. Fall three floors in a row to smash through!",
+  "cat": "action",
+  "tags": [
+    "thap xoan",
+    "helix",
+    "xoay",
+    "roi",
+    "bong nay"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 89,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Kéo ngang (hoặc ← →) để xoay tháp. Quả bóng tự nảy liên tục; khi khe hở xoay tới ngay dưới bóng, bóng rơi xuống tầng tiếp theo và được cộng điểm (rơi liên tiếp được cộng nhiều hơn).\n\nChạm ô đỏ là thua. Rơi liền 3 tầng trở lên, bóng chuyển màu cam và phá xuyên được tầng tiếp theo – kể cả ô đỏ.",
+  "help_en": "Drag sideways (or ← →) to spin the tower. The ball keeps bouncing; when a gap turns underneath it, it drops to the next floor and scores (consecutive drops score more).\n\nTouching a red tile ends the game. Drop 3 or more floors in a row and the ball turns orange and smashes through the next floor – red tiles included.",
+  "controls": {
+    "keyboard": "← → để xoay tháp (hoặc giữ chuột kéo ngang)",
+    "keyboard_en": "← → to spin the tower (or drag with the mouse)",
+    "touch": "Kéo ngang để xoay tháp",
+    "touch_en": "Drag sideways to spin the tower"
+  },
+  "achievements": [
+    {
+      "id": "smash",
+      "icon": "💥",
+      "name": "Phá xuyên",
+      "name_en": "Smash",
+      "desc": "Phá xuyên một tầng",
+      "desc_en": "Smash through a floor"
+    },
+    {
+      "id": "s100",
+      "icon": "🌀",
+      "name": "Lốc xoáy",
+      "name_en": "Whirlwind",
+      "desc": "Đạt 100 điểm",
+      "desc_en": "Score 100"
+    },
+    {
+      "id": "f50",
+      "icon": "🏆",
+      "name": "Đáy tháp",
+      "name_en": "Rock bottom",
+      "desc": "Xuống tới tầng 50",
+      "desc_en": "Reach floor 50"
+    }
+  ]
+}

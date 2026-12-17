@@ -1,0 +1,91 @@
+{
+  "name": "Rắn và Thang",
+  "name_en": "Snakes & Ladders",
+  "desc": "Trò cờ gia đình kinh điển: tung xúc xắc, leo thang vọt lên, gặp rắn thì tụt xuống. Tối đa 4 người chơi chung một máy.",
+  "desc_en": "The classic family board game: roll, climb ladders, slide down snakes. Up to 4 players on one device.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "ran thang",
+    "cau thang",
+    "xuc xac",
+    "tre em",
+    "gia dinh",
+    "4 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "featured": false,
+  "order": 99,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu 3 máy",
+      "name_en": "vs 3 CPUs"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    },
+    {
+      "id": "duo4",
+      "name": "4 người",
+      "name_en": "4 players"
+    }
+  ],
+  "help": "Lần lượt tung xúc xắc và đi quân theo số chấm. Dừng ở chân thang thì leo lên đầu thang, dừng ở đầu rắn thì tụt xuống đuôi rắn. Ra mặt 6 được tung thêm lần nữa.\n\nAi tới ô 100 trước thắng. Phải tung vừa khít: nếu dư, quân sẽ bật ngược lại.\n\nChế độ 2 hoặc 4 người: mọi người lần lượt chơi trên cùng một máy.",
+  "help_en": "Take turns rolling and moving your token. Land at the foot of a ladder to climb it; land on a snake's head to slide to its tail. A 6 rolls again.\n\nFirst to square 100 wins. You need the exact number: overshoot and you bounce back.\n\n2- or 4-player mode: everyone takes turns on the same device.",
+  "controls": {
+    "keyboard": "Space/Enter hoặc nhấn để tung",
+    "keyboard_en": "Space/Enter or click to roll",
+    "touch": "Chạm để tung xúc xắc",
+    "touch_en": "Tap to roll"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Về đích",
+      "name_en": "Finish line",
+      "desc": "Thắng 3 máy",
+      "desc_en": "Beat the 3 CPUs"
+    },
+    {
+      "id": "ladder",
+      "icon": "🪜",
+      "name": "Thang dài",
+      "name_en": "Long ladder",
+      "desc": "Leo một chiếc thang dài từ 40 ô",
+      "desc_en": "Climb a ladder of 40+ squares"
+    },
+    {
+      "id": "snake",
+      "icon": "🐍",
+      "name": "Cú trượt",
+      "name_en": "The big slide",
+      "desc": "Bị rắn kéo tụt từ 60 ô",
+      "desc_en": "Slide down 60+ squares on a snake"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Cả nhà cùng chơi",
+      "name_en": "Family game",
+      "desc": "Chơi xong một ván nhiều người",
+      "desc_en": "Finish a multiplayer game"
+    }
+  ]
+}

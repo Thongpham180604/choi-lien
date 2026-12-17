@@ -1,0 +1,80 @@
+{
+  "name": "Bom Nóng",
+  "name_en": "Hot Bomb",
+  "desc": "Quả bom đang cháy ngòi! Chạm liên tục để chuyền nó sang đối thủ – không ai biết khi nào bom nổ. Ai cầm bom lúc nổ là thua ván.",
+  "desc_en": "The fuse is lit! Tap fast to pass the bomb across – nobody knows when it blows. Whoever holds it when it explodes loses the round.",
+  "cat": "duo",
+  "tags": [
+    "bom nong",
+    "hot potato",
+    "chuyen bom",
+    "tiec",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 105,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Khi bom ở phía bạn, chạm liên tục vào nửa màn hình của mình đủ số lần hiển thị để ném bom sang đối thủ. Ngòi nổ có thời gian ngẫu nhiên và số lần chạm cần thiết tăng dần.\n\nNgười đang cầm bom khi nổ thua ván. Thắng 3 ván trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
+  "help_en": "While the bomb is on your side, tap your half as many times as shown to throw it to your rival. The fuse length is random and the taps needed keep rising.\n\nWhoever holds the bomb when it explodes loses the round. First to 3 rounds wins.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "controls": {
+    "keyboard": "P1: Space (hoặc W) · P2: Enter (hoặc ↑)",
+    "keyboard_en": "P1: Space (or W) · P2: Enter (or ↑)",
+    "touch": "Chạm liên tục nửa màn hình của bạn",
+    "touch_en": "Tap rapidly on your half"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "close",
+      "icon": "😅",
+      "name": "Thoát hiểm",
+      "name_en": "Close call",
+      "desc": "Ném bom đi ngay trước khi nổ",
+      "desc_en": "Throw the bomb away just before it blows"
+    },
+    {
+      "id": "hot",
+      "icon": "🔥",
+      "name": "Nóng bỏng tay",
+      "name_en": "Too hot",
+      "desc": "10 lần chuyền bom trong một ván",
+      "desc_en": "10 passes in one round"
+    }
+  ]
+}

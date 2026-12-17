@@ -1,0 +1,88 @@
+{
+  "name": "Domino",
+  "name_en": "Dominoes",
+  "desc": "Nối những quân domino có số chấm khớp nhau vào hai đầu dãy. Hết quân trước thắng; nếu kẹt cả hai bên, ai ít chấm hơn thắng.",
+  "desc_en": "Match pips to extend the line of dominoes at either end. Empty your hand first to win; if everyone is stuck, the lowest pips wins.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "domino",
+    "co domino",
+    "quan bai",
+    "noi so",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 101,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người có 7 quân. Đến lượt, đặt một quân có một nửa khớp số chấm với một trong hai đầu dãy. Nếu quân đặt được ở cả hai đầu, chọn bên bằng nút mũi tên.\n\nKhông đặt được thì rút từ kho; kho hết thì bỏ lượt. Ai hết quân trước thắng. Nếu không ai đi được nữa (ván kẹt), người có tổng chấm trên tay ít hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Khi đổi lượt, màn hình che bài lại để người kia không nhìn trộm – chạm để mở.",
+  "help_en": "Each player gets 7 tiles. On your turn place a tile with one half matching an open end. If it fits both ends, choose the side with the arrow buttons.\n\nIf you cannot play, draw from the boneyard; when it is empty, pass. First to play every tile wins. If nobody can move (blocked game), the lower pip total wins.\n\n2-player mode: take turns on the same device. Between turns the screen hides the cards so nobody peeks – tap to reveal.",
+  "controls": {
+    "keyboard": "Nhấn quân để đặt · nhấn kho để rút",
+    "keyboard_en": "Click a tile to play · click the boneyard to draw",
+    "touch": "Chạm quân để đặt, chạm kho để rút",
+    "touch_en": "Tap a tile to play, tap the boneyard to draw"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Cao thủ",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "block",
+      "icon": "🧱",
+      "name": "Ván kẹt",
+      "name_en": "Blocked",
+      "desc": "Thắng máy trong một ván kẹt",
+      "desc_en": "Beat the CPU in a blocked game"
+    }
+  ]
+}

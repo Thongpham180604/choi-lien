@@ -1,0 +1,72 @@
+// Khung game đối kháng thời gian thực 2 người cho GameGame: 2 người cùng máy (bàn phím chia đôi hoặc mỗi người nửa màn hình cảm ứng) hoặc đấu máy.
+// Điều khiển trả về { x, y } trong khoảng -1..1 và a (nút hành động). P1: W A S D + Space/F · P2: mũi tên + Enter/L (đấu máy: P1 dùng được cả hai).
+import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT } from './kit.js';
+export { Hub, T, $, text, panel, particles };
+export function duel(cfg) {
+  // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
+  const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H;
+  const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
+  let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
+  let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
+  const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter', 'KeyF', 'KeyL'].includes(c)) begin(); press(c); if (state === 'play' && cfg.key) cfg.key(c, g, api); });
+  const tap = [false, false], touch = [null, null], tapPos = [null, null];
+  function press(c) { if (['Space', 'KeyF'].includes(c) || (cpu() && c === 'Enter')) tap[0] = true; if (!cpu() && ['Enter', 'KeyL', 'ShiftRight'].includes(c)) tap[1] = true; }
+  const cpu = () => mode !== 'duo';
+  function ctl(i) {
+    const o = { x: 0, y: 0, a: false, hold: false };
+    const K = i === 0 ? (cpu() ? { l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], a: ['Space', 'KeyF', 'Enter'] } : { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], a: ['Space', 'KeyF'] }) : { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], a: ['Enter', 'KeyL', 'ShiftRight'] };
+    const h = (a) => a.some((k) => held.has(k));
+    o.x = (h(K.r) ? 1 : 0) - (h(K.l) ? 1 : 0); o.y = (h(K.d) ? 1 : 0) - (h(K.u) ? 1 : 0); o.hold = h(K.a);
+    const t = touch[i]; if (t) { const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); if (m > 6) { const k = Math.min(1, m / 40); o.x = dx / m * k; o.y = dy / m * k; } o.hold = true; o.pos = { x: t.x, y: t.y }; }
+    if (tap[i]) { o.a = true; tap[i] = false; o.tap = tapPos[i]; tapPos[i] = null; }
+    if (cfg.split === 'tb' && i === 0 && t) { /* nửa dưới: giữ nguyên hướng */ }
+    if (cfg.split === 'tb' && i === 1 && t) { o.x = -o.x; o.y = -o.y; } // người phía trên ngồi đối diện
+    return o;
+  }
+  const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const owner = new Map();
+  const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
+  C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
+  C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
+  const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
+  C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
+  function reset() { wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
+  function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
+  function newRound() { cfg.round(g, mode); state = 'count'; cd = 2.4; Hub.sound.tone(440, 0.08, 'sine', 0.1); }
+  function point(i, why) {
+    if (state !== 'play') return; wins[i]++; state = 'point'; banner = 1.6; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
+    Hub.sound.play(cpu() && i === 1 ? 'lose' : 'bonus'); Hub.vibrate && Hub.vibrate(40);
+    if (wins[i] >= (cfg.rounds || 3)) { state = 'over'; setTimeout(() => finish(i), 900); }
+  }
+  function tie(why) { if (state !== 'play') return; state = 'point'; banner = 1.4; msg = why || T('Hòa hiệp này!', 'Round drawn!'); Hub.sound.play('click'); }
+  function name(i) { return cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1); }
+  function finish(i) {
+    const won = !cpu() || i === 0; if (cfg.onEnd) cfg.onEnd(i, mode, wins, g);
+    Hub.sound.play(won ? 'win' : 'lose');
+    const n = cpu() && i === 0 ? Hub.get('wins', 0) + 1 : Hub.get('wins', 0); if (cpu() && i === 0) Hub.set('wins', n);
+    Hub.gameOver({ score: cpu() && i === 0 ? n : 0, mode, won, title: cpu() ? (i === 0 ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins')) : name(i) + T(' thắng!', ' wins!'), lines: cpu() && i === 0 ? [wins[0] + ' – ' + wins[1]] : [], delay: 300, format: cpu() && i === 0 ? (v) => v + T(' trận thắng', ' wins') : () => wins[0] + ' – ' + wins[1] });
+  }
+  function update(dt) {
+    tg += dt; P.update(dt);
+    if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
+    if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
+    if (state === 'play') { const a = ctl(0), b = cpu() ? cfg.ai(g, dt) : ctl(1); cfg.update(dt, g, [a, b], api); }
+    else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }
+  }
+  function render() {
+    const ctx = C.ctx; cfg.draw(ctx, g, tg, api); P.draw(ctx);
+    // điểm
+    const top = cfg.scoreY ?? 26;
+    if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 18, H / 2); text(ctx, String(wins[0]), 0, 34, 26, '#6c58bf', 'center', 900); ctx.rotate(Math.PI); text(ctx, String(wins[1]), 0, 34, 26, '#e8536f', 'center', 900); ctx.restore(); }
+    else { text(ctx, name(0) + ' ' + wins[0], 12, top, 15, '#6c58bf', 'left', 900); text(ctx, wins[1] + ' ' + name(1), W - 12, top, 15, '#e8536f', 'right', 900); }
+    const big = (s, sub) => { ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H / 2 - 50, W, 100); text(ctx, s, W / 2, H / 2 + 6, 30, '#fff', 'center', 900); if (sub) { ctx.font = '700 13px ' + FONT; let L = [sub]; if (ctx.measureText(sub).width > W - 24) { const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } L = [w.slice(0, best).join(' '), w.slice(best).join(' ')]; } const fs = Math.min(13, 13 * (W - 24) / Math.max(...L.map((l) => ctx.measureText(l).width))); L.forEach((l, k) => text(ctx, l, W / 2, H / 2 + (L.length > 1 ? 28 : 34) + k * 15, fs, '#fff', 'center', 700)); } };
+    if (state === 'ready') big(T('Chạm để bắt đầu', 'Tap to start'), cfg.split === 'lr' && Hub.isTouch && innerHeight > innerWidth ? T('📱↻ Xoay ngang điện thoại để chơi thoải mái hơn', '📱↻ Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + (cfg.rounds || 3) + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter')));
+    else if (state === 'count') big(String(Math.ceil(cd / 0.8)), T('Thắng ', 'First to ') + (cfg.rounds || 3));
+    else if (state === 'point' || state === 'over') big(msg.length > 28 ? name(wins[0] > wins[1] ? 0 : 1) + ' ★' : msg);
+  }
+  const api = { held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, W, H, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
+  seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+  Hub.on('restart', reset);
+  reset(); Hub.loop(update, render, 120).start();
+  window.__t = api; return api;
+}
