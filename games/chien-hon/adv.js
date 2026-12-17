@@ -2,7 +2,7 @@
 import { Battle, fighter } from './logic.js';
 import { REGIONS, MAP, BEASTS, WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX } from './data.js';
 import { S, persist, owns, grant, addGold, skLv, wLv, wUpCost, validLoad, playerSpec } from './state.js';
-import { UI, weaponThumb, icon, regionName, wStats, sStats, statTxt, esc, inspTxt } from './ui.js';
+import { UI, weaponThumb, icon, regionName, wStats, sStats, statTxt, esc, inspTxt, gshop } from './ui.js';
 import { drawHuman, visOf, rgba, LOOKS } from './paint.js';
 import { Input, Touch } from './input.js';
 import { sfx } from './audio.js';
@@ -109,12 +109,14 @@ export class Adventure {
     if (s.k === 'altar') { this.paused = false; Input.active = true; const tier = A.boss[i] || 1; this.spawnBoss(tier); return; }
     const gold = () => S.gold; let o = null;
     if (s.k === 'smith') o = { title: '⚒ ' + T('Lò Rèn', 'Smithy') + ' · ' + regionName(i), note: T('Vũ khí đặc trưng của vùng này. Rèn vũ khí đang cầm để tăng 6% sát thương mỗi cấp (vùng càng sâu rèn được càng cao).', 'Weapons unique to this land. Forge your current weapon for +6% damage per level (deeper lands forge higher).'), equip: true,
-      items: () => { const list = WEAPONS.filter((w) => w.r === i && w.price).map((w) => { const own = owns('w', w.id); return { icon: icon('w', w), name: L(w), desc: wStats(w) + (w.d ? '<br>' + esc(L({ vi: w.d, en: w.de })) : ''), label: own ? T('Đã có', 'Owned') : '💰 ' + w.price, done: own, can: gold() >= w.price, buy: () => { addGold(-w.price); grant('w', w.id); S.loadP.w = w.id; Hub.toast(T('Đã trang bị ', 'Equipped ') + L(w)); if (S.owned.w.length >= 15) Hub.unlock('arsenal'); } }; });
+      items: () => { const build = () => WEAPONS.filter((w) => w.r === i && w.price).map((w) => { const own = owns('w', w.id); return { it: w, icon: icon('w', w), name: L(w), desc: wStats(w) + (w.d ? '<br>' + esc(L({ vi: w.d, en: w.de })) : ''), label: own ? T('Đã có', 'Owned') : '💰 ' + w.price, done: own, can: gold() >= w.price, buy: () => { addGold(-w.price); grant('w', w.id); S.loadP.w = w.id; Hub.toast(T('Đã trang bị ', 'Equipped ') + L(w)); if (S.owned.w.length >= 15) Hub.unlock('arsenal'); } }; });
+        const list = gshop('w', build, () => o);
         const cw = validLoad(S.loadP, true).w, lv = wLv(cw), cap = Math.min(10, 3 + i), w = WEAPON[cw], cost = wUpCost(w, lv);
         list.unshift({ icon: icon('w', w), name: T('Rèn: ', 'Forge: ') + L(w) + ' +' + lv + ' → +' + (lv + 1), desc: T('Sát thương +6%. Giới hạn ở vùng này: +', 'Damage +6%. Limit in this land: +') + cap, label: lv >= cap ? T('Tối đa', 'Max') : '💰 ' + cost, done: lv >= cap, can: gold() >= cost, buy: () => { addGold(-cost); S.wlv[cw] = lv + 1; if (lv + 1 >= 10) Hub.unlock('forge10'); } });
         return list; } };
     if (s.k === 'scroll') o = { title: '📜 ' + T('Tàng Kinh Các', 'Scroll Hall') + ' · ' + regionName(i), note: T('Bí kíp chiêu thức của vùng này, và nâng cấp chiêu đã học (+15% sát thương, −6% hồi chiêu mỗi cấp).', 'Skill scrolls of this land, plus upgrades for learned skills (+15% damage, −6% cooldown per level).'), equip: true,
-      items: () => { const cap = Math.min(SKILL_MAX, 2 + Math.floor(i / 2)); const list = SKILLS.filter((k) => k.r === i && k.price).map((k) => { const own = owns('s', k.id); return { icon: icon('s', k), name: L(k), desc: esc(L({ vi: k.d, en: k.de })) + '<br><i>' + sStats(k) + '</i>' + inspTxt(k), label: own ? T('Đã học', 'Learned') : '💰 ' + k.price, done: own, can: gold() >= k.price, buy: () => { addGold(-k.price); grant('s', k.id); if (S.loadP.s.length < 4) S.loadP.s.push(k.id); Hub.toast(T('Đã học ', 'Learned ') + L(k)); } }; });
+      items: () => { const cap = Math.min(SKILL_MAX, 2 + Math.floor(i / 2)); const build = () => SKILLS.filter((k) => k.r === i && k.price).map((k) => { const own = owns('s', k.id); return { it: k, icon: icon('s', k), name: L(k), desc: esc(L({ vi: k.d, en: k.de })) + '<br><i>' + sStats(k) + '</i>' + inspTxt(k), label: own ? T('Đã học', 'Learned') : '💰 ' + k.price, done: own, can: gold() >= k.price, buy: () => { addGold(-k.price); grant('s', k.id); if (S.loadP.s.length < 4) S.loadP.s.push(k.id); Hub.toast(T('Đã học ', 'Learned ') + L(k)); } }; });
+        const list = gshop('s', build, () => o);
         for (const id of S.owned.s) { const k = SKILL[id], lv = skLv(id), cost = skillUpCost(k, lv); list.push({ icon: icon('s', k), name: T('Luyện: ', 'Train: ') + L(k) + ' Lv' + lv + ' → ' + (lv + 1), desc: T('Giới hạn ở vùng này: Lv', 'Limit in this land: Lv') + cap, label: lv >= cap ? T('Tối đa', 'Max') : '💰 ' + cost, done: lv >= cap, can: gold() >= cost, buy: () => { addGold(-cost); S.slv[id] = lv + 1; if (lv + 1 >= 5) Hub.unlock('skill5'); } }); }
         return list; } };
     if (s.k === 'armor') o = { title: '🛡 ' + T('Tiệm Giáp', 'Armory') + ' · ' + regionName(i), note: T('Giáp của vùng này. Mua xong sẽ tự mặc vào ô tương ứng.', 'Armor from this land. Bought pieces are worn automatically.'), equip: true,

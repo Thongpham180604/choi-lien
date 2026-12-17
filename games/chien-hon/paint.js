@@ -37,7 +37,7 @@ function guardPose(f) { const w = f.w; if (w.kind === 'gun') return POSE.guardGu
 // Chọn tư thế đích từ trạng thái lõi
 const CASTG = Float32Array.from([18, -4, 70, 90, 70, 90, 46, -2, -44, -54, 12, 90, 0]);
 // nhóm vũ khí → bộ đòn riêng
-function styleOf(f) { const d = f.w.draw || {}, t = d.t, id = f.w.base || f.w.id;
+function styleOf(f) { const d = f.w.draw || {}, t = d.t, id = f.w.tpl || f.w.base || f.w.id;
   if (id === 'rapier') return 'rapier'; if (id === 'katana' || id === 'energy') return 'katana';
   if (t === 'none' || t === 'gaunt' || t === 'tonfa') return f.w.g === 'hand' ? 'fist' : null;
   if (t === 'claw' || d.twin || t === 'katar') return 'claw';

@@ -139,6 +139,12 @@ handlers.cfight = (v) => { const [ch, fi] = v.split('-').map(Number); API.start(
 // ---------- trang bị ----------
 let loEl = 'all', catEl = 'all';
 const elOk = (it, sel) => sel === 'all' || (sel === 'base' ? !it.el && !it.base : sel === 'var' ? !!it.base && !it.el : it.el === sel);
+const gkey = (kind, it) => kind === 'w' ? (it.base || it.id) : it.base || (it.form ? 'f:' + it.form : it.id);
+function groupsOf(kind, list) { const m = new Map(); for (const it of list) { const k = gkey(kind, it); if (!m.has(k)) m.set(k, []); m.get(k).push(it); } return m; }
+const ALLW = () => WEAPONS, ALLS = () => SKILLS;
+function groupList(kind, key) { return (kind === 'w' ? WEAPONS : SKILLS).filter((it) => gkey(kind, it) === key); }
+function groupName(kind, arr) { const a = arr[0]; return a.form && !a.base ? L({ vi: a.fvi, en: a.fen }) : L(arr.find((x) => !x.el && !x.base) || a); }
+function vdots(arr) { const els = arr.filter((x) => x.el), vs = arr.filter((x) => x.base && !x.el); return '<span class="vdots">' + els.map((x) => `<i style="--ec:${(ELEMS.find((e) => e.id === x.el) || {}).c}"></i>`).join('') + (vs.length ? `<i class="vx">${vs.length}</i>` : '') + ' <b>' + arr.length + ' ' + T('bản ▸', 'versions ▸') + '</b></span>'; }
 function chipsEl(cur, act, kind) { return '<div class="chips filt el">' + [['all', T('Mọi hệ', 'All elements')], ['base', T('Gốc', 'Base')], ...(kind === 's' ? [['var', T('Cực Hạn / Thần Tốc', 'Max / Swift')]] : []), ...ELEMS.map((e) => [e.id, Hub.lang() === 'en' ? e.se : e.vi, e.c])].map(([k, l, c]) => `<button class="chip ${cur === k ? 'on' : ''}" data-a="${act}" data-v="${k}"${c ? ` style="--ec:${c}"` : ''}>${c ? '<i class="dot"></i>' : ''}${l}</button>`).join('') + '</div>'; }
 let LO = null, loTab = 'w', loGroup = 'all', loWho = 1, loFoe = false, loBack = null, loProg = false;
 function loadout(o) {
@@ -149,8 +155,8 @@ function loadout(o) {
 function renderLoad() {
   const tabs = [['w', '🗡 ' + T('Vũ khí', 'Weapon')], ['s', '✨ ' + T('Chiêu (4)', 'Skills (4)')], ['a', '🛡 ' + T('Giáp', 'Armor')], ['l', '🎨 ' + T('Ngoại hình', 'Look')]].filter((t) => !(loFoe && (t[0] === 'a')));
   let body = '';
-  if (loTab === 'w') { body = chipsGroups(WGROUP) + chipsEl(loEl, 'lel', 'w') + '<div class="grid">' + WEAPONS.filter((w) => (loGroup === 'all' || w.g === loGroup) && elOk(w, loEl)).map((w) => card('w', w, LO.w === w.id)).join('') + '</div>'; }
-  else if (loTab === 's') { body = `<div class="slots">${[0, 1, 2, 3].map((i) => { const id = LO.s[i]; return id ? `<button class="slot on" data-a="unsk" data-v="${id}" style="--c:${SKILL[id].c}"><span>${SKILL[id].icon}</span><small>${esc(L(SKILL[id]))}</small><i>✕</i></button>` : '<div class="slot empty">' + (i + 1) + '</div>'; }).join('')}</div>` + chipsGroups(SGROUP) + chipsEl(loEl, 'lel', 's') + '<div class="grid">' + SKILLS.filter((s) => (loGroup === 'all' || s.g === loGroup) && elOk(s, loEl)).map((s) => card('s', s, LO.s.includes(s.id))).join('') + '</div>'; }
+  if (loTab === 'w') { body = chipsGroups(WGROUP) + '<div class="grid">' + gcards('w', WEAPONS.filter((w) => loGroup === 'all' || w.g === loGroup)) + '</div>'; }
+  else if (loTab === 's') { body = `<div class="slots">${[0, 1, 2, 3].map((i) => { const id = LO.s[i]; return id ? `<button class="slot on" data-a="unsk" data-v="${id}" style="--c:${SKILL[id].c}"><span>${SKILL[id].icon}</span><small>${esc(L(SKILL[id]))}</small><i>✕</i></button>` : '<div class="slot empty">' + (i + 1) + '</div>'; }).join('')}</div>` + chipsGroups(SGROUP) + '<div class="grid">' + gcards('s', SKILLS.filter((s) => loGroup === 'all' || s.g === loGroup)) + '</div>'; }
   else if (loTab === 'a') { const gs = gearStats(LO.gear); body = `<p class="note">${loProg ? T('Chiến dịch & Phiêu lưu: chỉ mặc được giáp đã có. Mỗi ô một món.', 'Campaign & Adventure: owned armor only. One per slot.') : T('Chế độ tự do: mặc thử mọi món giáp. Mỗi ô một món.', 'Free modes: try any armor. One per slot.')}<br><b>${statTxt(Object.fromEntries(Object.entries(gs).filter(([, v]) => v))) || T('Chưa mặc giáp', 'No armor')}</b></p>` + SLOTS.map(([sl, vi, en]) => '<h3>' + (Hub.lang() === 'en' ? en : vi) + '</h3><div class="grid">' + ARMORS.filter((a) => a.slot === sl).map((a) => card('a', a, LO.gear.includes(a.id))).join('') + '</div>').join(''); }
   else { body = `<h3>${T('Màu áo', 'Outfit')}</h3><div class="chips">${COLORS.map((c) => `<button class="sw ${LO.col === c ? 'on' : ''}" style="--c:${c}" data-a="col" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
     <h3>${T('Kiểu tóc', 'Hair')}</h3><div class="chips">${LOOKS.HAIRS.map((h) => `<button class="chip ${LO.look.hair === h ? 'on' : ''}" data-a="hair" data-v="${h}">${{ spiky: T('Dựng', 'Spiky'), short: T('Ngắn', 'Short'), tied: T('Buộc', 'Tied'), long: T('Dài', 'Long'), mohawk: 'Mohawk', swept: T('Vuốt', 'Swept') }[h]}</button>`).join('')}</div>
@@ -162,12 +168,23 @@ function renderLoad() {
   startPreview(s.querySelector('#pv'));
 }
 function chipsGroups(G) { return '<div class="chips filt"><button class="chip ' + (loGroup === 'all' ? 'on' : '') + '" data-a="lgrp" data-v="all">' + T('Tất cả', 'All') + '</button>' + G.map(([k, vi, en]) => `<button class="chip ${loGroup === k ? 'on' : ''}" data-a="lgrp" data-v="${k}">${Hub.lang() === 'en' ? en : vi}</button>`).join('') + '</div>'; }
-function card(kind, it, on) {
+// danh sách gom nhóm: mỗi loại 1 thẻ, bấm vào mới hiện các bản hệ / Cực Hạn / Thần Tốc
+function gcards(kind, list) { let h = ''; for (const [k, arr] of groupsOf(kind, list)) { const sel = kind === 'w' ? arr.find((x) => x.id === LO.w) : arr.find((x) => LO.s.includes(x.id));
+    if (arr.length === 1) { h += card(kind, arr[0], kind === 'w' ? LO.w === arr[0].id : LO.s.includes(arr[0].id)); continue; }
+    const rep = sel || arr.find((x) => !x.el && !x.base) || arr[0]; h += card(kind, rep, !!sel, { a: 'vgrp', v: kind + '|' + k, name: sel ? L(sel) : groupName(kind, arr), extra: vdots(arr) }); }
+  return h; }
+let vgKey = null;
+function variants() { const [kind, key] = vgKey.split('|'), arr = groupList(kind, key);
+  show(hdr(groupName(kind, arr) + ' · ' + T('chọn bản', 'pick a version'), 'vback') + '<p class="note">' + T('Mỗi hệ có hiệu ứng riêng khi đánh trúng. Bấm để chọn.', 'Each element adds its own on-hit effect. Tap to choose.') + '</p><div class="grid">' + arr.map((it) => card(kind, it, kind === 'w' ? LO.w === it.id : LO.s.includes(it.id))).join('') + '</div>', 'load'); }
+handlers.vgrp = (v) => { vgKey = v; variants(); };
+handlers.vback = () => renderLoad();
+function card(kind, it, on, grp) {
   const own = kind === 'w' ? owns('w', it.id) : kind === 's' ? owns('s', it.id) : owns('a', it.id), lvl = kind === 's' && own ? skLv(it.id) : kind === 'w' && own ? wLv(it.id) : 0;
   // chế độ tự do: mở hết, không hiện giá; Chiến dịch/Phiêu lưu: chỉ đồ đã sở hữu
   const lock = loProg && !own;
   const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : loProg ? '<em class="own">✓</em>' : '') : loProg ? '<em class="buy">💰' + it.price + ' · ' + esc(regionName(it.r)) + '</em>' : '';
   const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
+  if (grp) return `<button class="card grp ${on ? 'on' : ''}" data-a="${grp.a}" data-v="${grp.v}">${icon(kind, it)}<span class="ct"><b>${esc(grp.name)}</b><small>${desc}</small>${grp.extra}</span></button>`;
   return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-a="pick${kind}" data-v="${it.id}" ${lock ? 'aria-disabled="true"' : ''}>${icon(kind, it)}<span class="ct">${own && !lvl ? '' : tag}<b>${esc(L(it))}</b><small>${desc}</small></span>${own && !lvl ? tag : ''}</button>`;
 }
 handlers.ltab = (v) => { loTab = v; loGroup = 'all'; loEl = 'all'; renderLoad(); };
@@ -207,14 +224,19 @@ function catalog(tab) {
   let body = '';
   const G = catTab === 'w' ? WGROUP : catTab === 's' ? SGROUP : null;
   if (G) body += '<div class="chips filt"><button class="chip ' + (catGroup === 'all' ? 'on' : '') + '" data-a="cgrp" data-v="all">' + T('Tất cả', 'All') + '</button>' + G.map(([k, vi, en]) => `<button class="chip ${catGroup === k ? 'on' : ''}" data-a="cgrp" data-v="${k}">${Hub.lang() === 'en' ? en : vi}</button>`).join('') + '</div>';
-  if (G) body += chipsEl(catEl, 'cel', catTab);
-  if (catTab === 'w') body += '<div class="grid wide">' + WEAPONS.filter((w) => (catGroup === 'all' || w.g === catGroup) && elOk(w, catEl)).map((w) => entry('w', w)).join('') + '</div>';
-  else if (catTab === 's') body += '<div class="grid wide">' + SKILLS.filter((s) => (catGroup === 'all' || s.g === catGroup) && elOk(s, catEl)).map((s) => entry('s', s)).join('') + '</div>';
+    if (catTab === 'w') body += '<div class="grid wide">' + gentries('w', WEAPONS.filter((w) => catGroup === 'all' || w.g === catGroup)) + '</div>';
+  else if (catTab === 's') body += '<div class="grid wide">' + gentries('s', SKILLS.filter((s) => catGroup === 'all' || s.g === catGroup)) + '</div>';
   else if (catTab === 'a') body += SLOTS.map(([sl, vi, en]) => '<h3>' + (Hub.lang() === 'en' ? en : vi) + '</h3><div class="grid wide">' + ARMORS.filter((a) => a.slot === sl).map((a) => entry('a', a)).join('') + '</div>').join('');
   else if (catTab === 'm') body += '<h3>' + T('Quái thú', 'Monsters') + '</h3><div class="grid wide">' + Object.entries(BEASTS).map(([k, b]) => `<div class="card"><span class="ic" style="--c:#7a6ab0">${{ slime: '🟢', wolf: '🐺', bat: '🦇', golem: '🗿', spirit: '👻' }[k]}</span><span class="ct"><b>${esc(L(b))}</b><small>${T('Máu', 'HP')} ×${b.hp} · ${T('Tốc', 'Speed')} ×${b.sp}${b.fly ? ' · ' + T('Bay', 'Flies') : ''}${b.cast ? ' · ' + T('Bắn cầu khí', 'Casts orbs') : ''}${k === 'golem' ? ' · ' + T('Không bị khựng bởi đòn nhẹ', 'Shrugs off light hits') : ''}</small></span></div>`).join('') + '</div><h3>' + T('Trùm các vùng', 'Region bosses') + '</h3><div class="grid wide">' + REGIONS.map((r, i) => `<div class="card"><span class="ic" style="--c:${MAP[r.map].sky[2]}">♛</span><span class="ct"><b>${esc(Hub.lang() === 'en' ? r.boss[4] : r.boss[3])}</b><small>${regionName(i)} · ${L(WEAPON[r.boss[1]])} + ${r.boss[2].map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(', ')}</small></span></div>`).join('') + '</div>';
   else body += howto();
   show(hdr(T('Phụ lục', 'Catalog')) + `<nav class="tabs">${tabs.map(([k, l]) => `<button class="${catTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${l}</button>`).join('')}</nav>` + body, 'cat');
 }
+function gentries(kind, list) { let h = ''; for (const [k, arr] of groupsOf(kind, list)) { if (arr.length === 1) { h += entry(kind, arr[0]); continue; } const r0 = arr.find((x) => !x.el && !x.base) || arr[0];
+    const desc = kind === 'w' ? wStats(r0) + (r0.d && !r0.el ? '<br>' + esc(L({ vi: r0.d, en: r0.de })) : '') : (r0.el ? esc(L({ vi: r0.d, en: r0.de })).replace(/[^.]*\.\s*$/, '') : esc(L({ vi: r0.d, en: r0.de })) + inspTxt(r0));
+    h += `<button class="card grp" data-a="cvgrp" data-v="${kind}|${k}">${icon(kind, r0)}<span class="ct"><b>${esc(groupName(kind, arr))}</b><small>${desc}</small>${vdots(arr)}</span></button>`; }
+  return h; }
+handlers.cvgrp = (v) => { const [kind, key] = v.split('|'), arr = groupList(kind, key); show(hdr(groupName(kind, arr), 'cvback') + '<div class="grid wide">' + arr.map((it) => entry(kind, it)).join('') + '</div>', 'cat'); };
+handlers.cvback = () => catalog();
 function entry(kind, it) { const own = owns(kind, it.id); const where = it.price ? T('Bán ở ', 'Sold in ') + esc(regionName(it.r)) + ' · 💰' + it.price : T('Có sẵn', 'Starter');
   const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
   return `<div class="card">${icon(kind, it)}<span class="ct"><b>${esc(L(it))}</b><small>${desc}</small><small class="where">${where}${own ? ' · <b class="okc">' + T('Đã có', 'Owned') + (kind === 's' ? ' Lv' + skLv(it.id) : kind === 'w' && wLv(it.id) ? ' +' + wLv(it.id) : '') + '</b>' : ''}</small></span></div>`; }
@@ -270,7 +292,13 @@ function shop(o) {
   shopO = o; const items = o.items().map((it, i) => `<div class="card shopi ${it.done ? 'on' : ''}">${it.icon}<span class="ct"><b>${esc(it.name)}</b><small>${it.desc}</small></span><button class="btn ${it.can ? 'primary' : ''}" data-a="sbuy" data-v="${i}" ${it.done ? 'disabled' : ''}>${it.label}</button></div>`).join('');
   show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${T('Rời cửa hàng', 'Leave shop')}</button>${o.equip ? '<button class="btn" data-a="sequip">🎽 ' + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
 }
-handlers.sbuy = (v) => { const it = shopO.items()[+v]; if (!it || it.done) return; if (!it.can) { sfx('err'); Hub.toast(it.why || T('Không đủ vàng', 'Not enough gold')); return; } it.buy(); sfx('buy'); persist(); shop(shopO); };
+handlers.sbuy = (v) => { const it = shopO.items()[+v]; if (it && it.open) { sfx('ui'); it.open(); return; } if (!it || it.done) return; if (!it.can) { sfx('err'); Hub.toast(it.why || T('Không đủ vàng', 'Not enough gold')); return; } it.buy(); sfx('buy'); persist(); shop(shopO); };
 handlers.sclose = () => { const o = shopO; shopO = null; UI.hide(); o && o.close && o.close(); };
 handlers.sequip = () => { const o = shopO; loadout({ prog: true, back: () => shop(o) }); };
-export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt };
+// gom hàng trong cửa hàng: nhiều bản của cùng một loại → 1 dòng, bấm vào mở danh sách con
+function gshop(kind, build, parent) { const list = build(), out = [], seen = new Set();
+  for (const x of list) { if (!x.it) { out.push(x); continue; } const k = gkey(kind, x.it); if (seen.has(k)) continue; seen.add(k); const rows = list.filter((y) => y.it && gkey(kind, y.it) === k); if (rows.length === 1) { out.push(x); continue; }
+    const nOwn = rows.filter((y) => y.done).length, nm = groupName(kind, groupList(kind, k));
+    out.push({ icon: x.icon, name: nm + ' · ' + rows.length + T(' bản', ' versions'), desc: vdots(rows.map((y) => y.it)) + '<br>' + T('Đã có ', 'Owned ') + nOwn + '/' + rows.length, label: T('Xem ▸', 'View ▸'), can: true, open: () => { const P = parent(); shop({ title: P.title + ' · ' + nm, note: P.note, items: () => build().filter((y) => y.it && gkey(kind, y.it) === k), close: () => shop(P) }); } }); }
+  return out; }
+export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };

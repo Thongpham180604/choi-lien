@@ -171,7 +171,7 @@ function startMove(b, f, id) {
   f.mv = { id, ...base, dur: base.dur * k, a0: base.a[0] * k, a1: base.a[1] * k, hitIds: new Set(), tick: 0 };
   setSt(f, 'atk'); if (base.dive) { f.vy = 900; f.vx = f.face * 260; } else if (!f.ground && !f.fly) f.vy = Math.min(f.vy, 60);
   b.emit({ k: 'swing', f: f.id, w: f.w.id, mv: id, heavy: id === 'smash' || id === 'uppercut' || id === 'slam' });
-  b.emit({ k: 'sfx', s: f.w.kind === 'gun' || (f.w.base || f.w.id) === 'fist' || f.beast ? 'whiff' : 'swing' });
+  b.emit({ k: 'sfx', s: f.w.kind === 'gun' || (f.w.tpl || f.w.base || f.w.id) === 'fist' || f.beast ? 'whiff' : 'swing' });
 }
 export function hitbox(f, m) {
   const reach = f.w.reach * f.sc * (f.fx.titan ? 1.5 : 1), [ox, oy, lm, hh] = m.hb, L = reach * lm + 18, ys = f.fx.titan ? 1.3 : 1;
@@ -185,7 +185,7 @@ function meleeCheck(b, f, m, dt) {
   if (again) { m.hitIds.clear(); m.tick = (m.a1 - m.a0) / m.multi; }
   for (const o of b.f) { if (o.team === f.team || o.dead || m.hitIds.has(o.id)) continue; if (!over(hb, hurtbox(o))) continue;
     m.hitIds.add(o.id); const heavy = m.id === 'smash' || m.id === 'uppercut' || m.id === 'dive' || m.id === 'slam';
-    hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * m.dmg * power(f) / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun, down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: heavy ? 2.6 : 1, c: f.col, big: heavy, shake: m.shake, w: f.w.id }); }
+    hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * m.dmg * power(f) / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.tpl || f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun, down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: heavy ? 2.6 : 1, c: f.col, big: heavy, shake: m.shake, w: f.w.id }); }
   m.tick -= dt;
 }
 function divesLand(b, f) { b.emit({ k: 'shock', x: f.x, y: f.y, c: f.col }); b.emit({ k: 'shake', v: 7 }); b.emit({ k: 'sfx', s: 'slam' });
