@@ -1,0 +1,93 @@
+{
+  "name": "Tổng Ô",
+  "name_en": "Cross Sums",
+  "desc": "Ô chữ bằng số: điền 1…9 để mỗi dải ngang, dọc cộng lại đúng số ghi ở ô đen đầu dải, trong một dải không có số lặp. 90 màn.",
+  "desc_en": "A crossword made of numbers: fill 1…9 so every across and down run adds up to the clue in its black cell, with no digit repeated in a run. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "tong o",
+    "kakuro",
+    "cong so",
+    "o chu so",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 226,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    }
+  ],
+  "help": "Chạm một ô trắng rồi chạm số (hoặc gõ phím số) để điền.\n\nLuật:\n• Ô đen có đường chéo chứa gợi ý: số trên-phải là tổng của dải ngang bên phải nó, số dưới-trái là tổng của dải dọc bên dưới nó.\n• Mỗi dải chỉ dùng các số 1…9, không lặp lại.\n• Vài ô xám cho sẵn để mở đầu.\n\nMẹo: tổng 3 trong 2 ô chắc chắn là 1+2; tổng 17 trong 2 ô là 8+9. Gợi ý chuyển xanh khi dải đúng, đỏ khi sai.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap a white cell then a number (or type it) to fill it.\n\nRules:\n• Black cells with a diagonal hold clues: the top-right number is the sum of the run to its right, the bottom-left number is the sum of the run below it.\n• A run uses digits 1…9 with no repeats.\n• A few grey digits are given to get you started.\n\nTips: 3 in two cells must be 1+2; 17 in two cells is 8+9. Clues turn green when their run is right, red when wrong.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên chọn ô, phím số để điền · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows pick a cell, number keys fill · Z undo · [ ] change level",
+    "touch": "Chạm ô rồi chạm số",
+    "touch_en": "Tap a cell, then a number"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "summit",
+      "icon": "➕",
+      "name": "Thần cộng",
+      "name_en": "Sum master",
+      "desc": "Giải màn 20 bảng 8×8",
+      "desc_en": "Solve 8×8 level 20"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    }
+  ]
+}

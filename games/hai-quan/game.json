@@ -1,0 +1,93 @@
+{
+  "name": "Hải Quân",
+  "name_en": "Fleet Finder",
+  "desc": "Giải đố tìm hạm đội bằng suy luận: số bên lề là số ô tàu trong hàng/cột, các tàu không bao giờ chạm nhau, kể cả chéo góc. Không phải đoán mò! 90 màn.",
+  "desc_en": "A logic hunt for the hidden fleet: edge numbers count ship cells per row/column, and ships never touch – not even diagonally. No guessing needed! 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "hai quan",
+    "bimaru",
+    "tau chien",
+    "battleships",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 222,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    },
+    {
+      "id": "s10",
+      "name": "10×10",
+      "name_en": "10×10"
+    }
+  ],
+  "help": "Chạm ô để đánh dấu nước 〰; chạm lần nữa thành ô tàu; lần ba để xoá. Ô tàu tự nối thành thân tàu.\n\nLuật:\n• Hạm đội cần tìm hiện ở dưới bảng (tàu 4, 3, 2, 1 ô). Tàu nằm thẳng ngang hoặc dọc.\n• Số bên phải/bên dưới = số ô tàu trong hàng/cột đó.\n• Hai tàu không được chạm nhau, kể cả chéo góc.\n• Một số ô cho sẵn (tàu hoặc nước) không đổi được.\n\nTàu đã tìm đủ và được bao kín bằng nước sẽ mờ đi trong danh sách hạm đội.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap a cell to mark water 〰; tap again for a ship cell; a third tap clears it. Ship cells join up into hulls.\n\nRules:\n• The fleet to find is shown below the board (ships of 4, 3, 2 and 1 cells), placed straight across or down.\n• Right/bottom numbers = ship cells in that row/column.\n• Ships never touch each other, not even diagonally.\n• Some cells are given (ship or water) and cannot change.\n\nShips you have fully found and walled in with water fade out of the fleet list.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đổi trạng thái · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm: nước → tàu → trống",
+    "touch_en": "Tap: water → ship → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "admiral",
+      "icon": "⚓",
+      "name": "Đô đốc",
+      "name_en": "Admiral",
+      "desc": "Giải màn 20 bảng 10×10",
+      "desc_en": "Solve 10×10 level 20"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s10",
+      "icon": "👑",
+      "name": "Phá đảo bảng 10×10",
+      "name_en": "Complete 10×10",
+      "desc": "Giải hết mọi màn bảng 10×10",
+      "desc_en": "Solve every 10×10 level"
+    }
+  ]
+}

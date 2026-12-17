@@ -1,0 +1,92 @@
+{
+  "name": "Nhiệt Kế",
+  "name_en": "Thermometers",
+  "desc": "Đổ thuỷ ngân vào các nhiệt kế sao cho mỗi hàng, mỗi cột có đúng số ô đầy như gợi ý. Thuỷ ngân luôn dâng liền từ bầu lên. 90 màn.",
+  "desc_en": "Fill the thermometers so each row and column has exactly the clued number of filled cells. Mercury always rises from the bulb without gaps. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "nhiet ke",
+    "thermometers",
+    "thuy ngan",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 221,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    }
+  ],
+  "help": "Chạm một ô của nhiệt kế để dâng thuỷ ngân từ bầu tới ô đó; chạm lại đúng ô cao nhất để hạ xuống một nấc.\n\nLuật:\n• Mỗi nhiệt kế được đổ liền từ bầu (đầu tròn), có thể rỗng, đầy một phần hoặc đầy hẳn.\n• Số bên phải = số ô đầy trong hàng; số bên dưới = số ô đầy trong cột.\n• Vài màn có ô gợi ý: vòng tròn đậm = chắc chắn đầy, vòng nét đứt ✕ = chắc chắn trống.\n\nSố gợi ý chuyển xanh khi khớp, đỏ khi vượt.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap a thermometer cell to fill from the bulb up to that cell; tap the top filled cell again to lower it one step.\n\nRules:\n• Each thermometer fills continuously from its bulb (the round end) – empty, partly or fully.\n• Right-hand numbers = filled cells in that row; bottom numbers = filled cells in that column.\n• Some levels give hints: a solid ring = surely filled, a dashed ring with ✕ = surely empty.\n\nClues turn green when met, red when exceeded.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đổi trạng thái · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm ô: dâng tới đó / hạ một nấc",
+    "touch_en": "Tap: fill up to it / lower one step"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "fever",
+      "icon": "🌡️",
+      "name": "Sốt cao",
+      "name_en": "High fever",
+      "desc": "Giải màn 20 bảng 8×8",
+      "desc_en": "Solve 8×8 level 20"
+    },
+    {
+      "id": "all_s5",
+      "icon": "👑",
+      "name": "Phá đảo bảng 5×5",
+      "name_en": "Complete 5×5",
+      "desc": "Giải hết mọi màn bảng 5×5",
+      "desc_en": "Solve every 5×5 level"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "name": "Nam Châm",
+  "name_en": "Magnets",
+  "desc": "Mỗi thanh 2 ô là một nam châm (+ và −) hoặc thanh trơ. Khớp số cực + và − ở mỗi hàng, cột và đừng để hai cực cùng dấu chạm nhau. 90 màn.",
+  "desc_en": "Each two-cell bar is either a magnet (+ and −) or blank. Match the + and − counts in every row and column, and never let like poles touch. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "nam cham",
+    "magnets",
+    "cuc duong am",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 227,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s4",
+      "name": "4×4",
+      "name_en": "4×4"
+    },
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    }
+  ],
+  "help": "Chạm một nửa thanh: nửa đó thành +, nửa kia thành −. Chạm lần nữa để đảo chiều, lần ba thành thanh trơ ✕, lần bốn để xoá.\n\nLuật:\n• Mỗi thanh hoặc là nam châm (một đầu +, một đầu −) hoặc trơ (không dấu).\n• Số bên trái và phía trên = số đầu + trong hàng/cột; số bên phải và phía dưới = số đầu −. Ô lề trống là không có gợi ý.\n• Hai đầu cùng dấu không được nằm kề cạnh nhau (chéo góc thì được).\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap half of a bar: that half becomes + and the other −. Tap again to flip it, a third time for a blank bar ✕, a fourth to clear.\n\nRules:\n• Each bar is either a magnet (one + end, one − end) or blank.\n• Left and top numbers = + ends in that row/column; right and bottom numbers = − ends. An empty edge spot means no clue.\n• Like poles may not sit side by side (diagonal is fine).\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đổi trạng thái · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm: + → − → trơ → trống",
+    "touch_en": "Tap: + → − → blank → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "polar",
+      "icon": "🧲",
+      "name": "Từ trường",
+      "name_en": "Magnetic field",
+      "desc": "Giải màn 20 bảng 8×8",
+      "desc_en": "Solve 8×8 level 20"
+    },
+    {
+      "id": "all_s4",
+      "icon": "👑",
+      "name": "Phá đảo bảng 4×4",
+      "name_en": "Complete 4×4",
+      "desc": "Giải hết mọi màn bảng 4×4",
+      "desc_en": "Solve every 4×4 level"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Lăn Khối",
+  "name_en": "Roll the Block",
+  "desc": "Lật lăn khối hộp dài 1×1×2 trên những hòn đảo gạch lơ lửng để nó đứng thẳng lọt vào lỗ đích. Cẩn thận mép vực và ô gạch mỏng! 90 màn.",
+  "desc_en": "Tip and roll a 1×1×2 block across floating tile islands until it drops upright into the goal hole. Mind the edges and the thin tiles! 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "lan khoi",
+    "rolling block",
+    "khoi hop",
+    "lat khoi",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 224,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "mid",
+      "name": "Vừa",
+      "name_en": "Medium"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    }
+  ],
+  "help": "Vuốt (hoặc chạm cạnh khối, hoặc dùng phím mũi tên / WASD) để lật khối sang hướng đó.\n\n• Khối đứng lật sang thì nằm xuống chiếm 2 ô; khối nằm lật theo chiều dài thì dựng đứng lại; lăn theo chiều ngang thì vẫn nằm.\n• Mọi ô khối chiếm phải là gạch – lật ra ngoài là rơi (nước đi đó không tính).\n• Ô gạch cam mỏng: khối nằm thì được, dựng đứng lên là vỡ.\n• Qua màn khi khối đứng thẳng trên ô lỗ đích.\n\nSố nước chuẩn là lời giải ngắn nhất – giải đúng số nước để nhận ⭐.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Swipe (or tap beside the block, or use arrows / WASD) to tip the block that way.\n\n• A standing block tips over to lie across 2 cells; a lying block rolled lengthwise stands back up; rolled sideways it stays lying.\n• Every cell under the block must be a tile – tipping off the edge falls (that move is cancelled).\n• Thin orange tiles hold a lying block but break under a standing one.\n• Win by standing upright on the goal hole.\n\nPar is the shortest solution – match it to earn ⭐.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "← ↑ → ↓ / WASD lật khối · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows / WASD tip the block · Z undo · [ ] change level",
+    "touch": "Vuốt hoặc chạm cạnh khối",
+    "touch_en": "Swipe or tap beside the block"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "roller",
+      "icon": "🧱",
+      "name": "Bậc thầy lăn",
+      "name_en": "Roll master",
+      "desc": "Giải màn 20 chế độ Khó",
+      "desc_en": "Solve Hard level 20"
+    },
+    {
+      "id": "all_easy",
+      "icon": "👑",
+      "name": "Phá đảo chế độ Dễ",
+      "name_en": "Complete Easy",
+      "desc": "Giải hết mọi màn chế độ Dễ",
+      "desc_en": "Solve every Easy level"
+    },
+    {
+      "id": "all_hard",
+      "icon": "👑",
+      "name": "Phá đảo chế độ Khó",
+      "name_en": "Complete Hard",
+      "desc": "Giải hết mọi màn chế độ Khó",
+      "desc_en": "Solve every Hard level"
+    }
+  ]
+}

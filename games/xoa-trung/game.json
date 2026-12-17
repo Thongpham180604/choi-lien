@@ -1,0 +1,93 @@
+{
+  "name": "Xoá Số Trùng",
+  "name_en": "Shade the Twins",
+  "desc": "Tô đen vài ô để không hàng, cột nào còn số lặp lại. Ô đen không được kề nhau và các ô trắng phải liền một khối. 90 màn.",
+  "desc_en": "Shade some cells so no row or column repeats a number. Shaded cells may not touch, and the white cells must stay connected. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "xoa so trung",
+    "hitori",
+    "to den",
+    "logic",
+    "so",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 219,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    }
+  ],
+  "help": "Chạm ô để tô đen; chạm lần nữa để khoanh tròn (đánh dấu ô chắc chắn giữ lại); lần ba để xoá.\n\nLuật:\n• Sau khi tô, mỗi hàng và mỗi cột không còn số nào xuất hiện hai lần trong các ô trắng.\n• Hai ô đen không được kề cạnh nhau (chéo góc thì được).\n• Mọi ô trắng phải nối liền thành một khối.\n\nMẹo: ô kẹp giữa hai số giống nhau (A ? A) chắc chắn trắng; cạnh một ô đen thì mọi ô kề đều trắng.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap a cell to shade it; tap again to circle it (a cell you are sure stays white); a third tap clears it.\n\nRules:\n• After shading, no number appears twice among the white cells of any row or column.\n• Shaded cells may not share an edge (diagonal is fine).\n• All white cells must form one connected area.\n\nTip: a cell sandwiched between two equal numbers (A ? A) must be white; every neighbour of a shaded cell is white.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đổi trạng thái · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm: tô đen → khoanh tròn → trống",
+    "touch_en": "Tap: shade → circle → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "eagle",
+      "icon": "🦅",
+      "name": "Mắt đại bàng",
+      "name_en": "Eagle eye",
+      "desc": "Giải màn 20 bảng 8×8",
+      "desc_en": "Solve 8×8 level 20"
+    },
+    {
+      "id": "all_s5",
+      "icon": "👑",
+      "name": "Phá đảo bảng 5×5",
+      "name_en": "Complete 5×5",
+      "desc": "Giải hết mọi màn bảng 5×5",
+      "desc_en": "Solve every 5×5 level"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    }
+  ]
+}

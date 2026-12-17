@@ -1,0 +1,93 @@
+{
+  "name": "Tô Theo Số",
+  "name_en": "Pixel Clues",
+  "desc": "Mỗi con số cho biết có bao nhiêu ô được tô trong khối 3×3 quanh nó. Suy luận đúng hết, một bức tranh pixel sẽ hiện ra! 90 màn.",
+  "desc_en": "Each number tells how many cells are shaded in the 3×3 block around it. Deduce them all and a pixel picture appears! 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "to theo so",
+    "fill a pix",
+    "tranh",
+    "pixel",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 223,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    },
+    {
+      "id": "s10",
+      "name": "10×10",
+      "name_en": "10×10"
+    },
+    {
+      "id": "s12",
+      "name": "12×12",
+      "name_en": "12×12"
+    }
+  ],
+  "help": "Chạm ô để tô; chạm lần nữa để đánh ✕ (chắc chắn trắng); lần ba để xoá. Giữ và kéo để tô (hoặc đánh ✕) liền nhiều ô.\n\nLuật: mỗi số = số ô được tô trong khối 3×3 có tâm là chính ô đó (tính cả nó, ô ở mép thì khối nhỏ hơn).\n\nMẹo: số 0 → cả khối trắng; số 9 → cả khối tô; số 4 ở góc hay 6 ở mép → tô hết. Số đã đủ sẽ mờ đi, số bị sai chuyển đỏ.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap a cell to shade it; tap again for ✕ (surely blank); a third tap clears it. Press and drag to paint (or ✕) many cells at once.\n\nRule: each number = shaded cells in the 3×3 block centred on it (itself included; blocks are smaller at the edges).\n\nTips: 0 → the whole block is blank; 9 → all shaded; a 4 in a corner or a 6 on an edge → all shaded. Completed numbers fade, broken ones turn red.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space đổi trạng thái · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
+    "touch": "Chạm/kéo: tô → ✕ → trống",
+    "touch_en": "Tap/drag: shade → ✕ → empty"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "artist",
+      "icon": "🎨",
+      "name": "Hoạ sĩ điểm",
+      "name_en": "Pixel artist",
+      "desc": "Giải màn 20 bảng 12×12",
+      "desc_en": "Solve 12×12 level 20"
+    },
+    {
+      "id": "all_s8",
+      "icon": "👑",
+      "name": "Phá đảo bảng 8×8",
+      "name_en": "Complete 8×8",
+      "desc": "Giải hết mọi màn bảng 8×8",
+      "desc_en": "Solve every 8×8 level"
+    },
+    {
+      "id": "all_s12",
+      "icon": "👑",
+      "name": "Phá đảo bảng 12×12",
+      "name_en": "Complete 12×12",
+      "desc": "Giải hết mọi màn bảng 12×12",
+      "desc_en": "Solve every 12×12 level"
+    }
+  ]
+}

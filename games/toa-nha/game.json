@@ -1,0 +1,93 @@
+{
+  "name": "Tòa Nhà",
+  "name_en": "Skyline",
+  "desc": "Xây một khu phố: mỗi hàng, mỗi cột có đủ các tòa cao 1…n. Số bên lề cho biết đứng đó nhìn vào thấy bao nhiêu tòa – tòa cao che khuất tòa thấp. 90 màn.",
+  "desc_en": "Build a city block: every row and column holds towers of height 1…n. Edge numbers tell how many towers you can see from there – taller ones hide shorter ones. 90 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "toa nha",
+    "skyscrapers",
+    "nha cao tang",
+    "logic",
+    "so",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 218,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s4",
+      "name": "4×4",
+      "name_en": "4×4"
+    },
+    {
+      "id": "s5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    }
+  ],
+  "help": "Chạm một ô rồi chạm số (hoặc gõ phím số) để đặt chiều cao tòa nhà.\n\nLuật:\n• Mỗi hàng và mỗi cột có đủ các số 1…n, không lặp.\n• Số bên lề = số tòa nhà nhìn thấy khi đứng ở đó nhìn vào hàng/cột: tòa cao hơn che khuất mọi tòa thấp hơn phía sau.\n\nVí dụ: số 1 nghĩa là tòa cao nhất đứng ngay sát lề; số n nghĩa là các tòa xếp tăng dần 1, 2, …, n. Số lề chuyển xanh khi đúng, đỏ khi sai.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.",
+  "help_en": "Tap a cell then a number (or type it) to set a tower height.\n\nRules:\n• Each row and column holds 1…n exactly once.\n• An edge number is how many towers you see looking in from that edge: a taller tower hides every shorter one behind it.\n\nExample: a 1 means the tallest tower stands right at the edge; n means the towers rise 1, 2, …, n. Edge numbers turn green when met, red when broken.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.",
+  "controls": {
+    "keyboard": "Mũi tên chọn ô, phím số để điền · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows pick a cell, number keys fill · Z undo · [ ] change level",
+    "touch": "Chạm ô rồi chạm số",
+    "touch_en": "Tap a cell, then a number"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "skyline",
+      "icon": "🏙️",
+      "name": "Kiến trúc sư",
+      "name_en": "City planner",
+      "desc": "Giải màn 20 bảng 6×6",
+      "desc_en": "Solve 6×6 level 20"
+    },
+    {
+      "id": "all_s4",
+      "icon": "👑",
+      "name": "Phá đảo bảng 4×4",
+      "name_en": "Complete 4×4",
+      "desc": "Giải hết mọi màn bảng 4×4",
+      "desc_en": "Solve every 4×4 level"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    }
+  ]
+}
