@@ -198,3 +198,66 @@ table.scores th { color: var(--muted); font-size: .8rem; }
 .card-save { font-size: .8rem; font-weight: 800; color: var(--accent); margin-top: 4px; }
 .chip small { background: var(--surface-2); color: var(--muted); border-radius: 99px; padding: 0 7px; font-size: .75rem; }
 .chip[aria-pressed="true"] small { background: rgba(255,255,255,.2); color: inherit; }
+
+/* ---------- Siêu phẩm: khu riêng cho game chiều sâu ---------- */
+.prem { position: relative; padding: 18px; margin: 22px 0; border-radius: calc(var(--radius) + 6px); background: radial-gradient(120% 140% at 0% 0%, #3b2a78 0%, #1d1640 55%, #120e28 100%); color: #f3effc; box-shadow: var(--shadow-lg); overflow: hidden; }
+.prem::before { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 80% at 100% 0%, rgba(255, 211, 78, .16), transparent 60%); pointer-events: none; }
+.prem .section-head h2 { color: #fff; letter-spacing: .02em; }
+.prem .section-head .muted { color: #cfc6f0; }
+.prem-row { position: relative; display: grid; grid-template-columns: 1.6fr 1fr 1fr; grid-auto-rows: 200px; gap: 14px; }
+.pcard { position: relative; display: block; border-radius: 20px; overflow: hidden; color: #fff; text-decoration: none; background: #120e28; border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 10px 28px rgba(0, 0, 0, .35); transition: transform .18s, box-shadow .18s, border-color .18s; isolation: isolate; }
+.pcard.first { grid-row: span 2; }
+.pcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .35s; z-index: -2; }
+.pc-shade { position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10, 6, 24, 0) 25%, rgba(10, 6, 24, .92) 88%); }
+.pcard:hover, .pcard:focus-visible { transform: translateY(-3px); border-color: var(--pc); box-shadow: 0 14px 34px rgba(0, 0, 0, .45), 0 0 0 2px var(--pc); }
+.pcard:hover img { transform: scale(1.05); }
+.pc-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px; display: grid; gap: 4px; }
+.pc-tag { justify-self: start; font-size: .68rem; font-weight: 800; letter-spacing: .12em; padding: 3px 9px; border-radius: 99px; background: linear-gradient(90deg, #ffd34e, #ff9a5a); color: #2a1638; }
+.pc-name { font-size: 1.15rem; line-height: 1.15; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.pcard.first .pc-name { font-size: 1.7rem; }
+.pc-line { color: #e4ddff; font-size: .84rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pc-meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: .78rem; color: #cfc6f0; }
+.pc-save { color: #ffd34e; font-weight: 700; }
+.pc-play { position: absolute; right: 14px; bottom: 14px; padding: 8px 14px; border-radius: 99px; background: var(--pc); color: #fff; font-weight: 800; font-size: .85rem; box-shadow: 0 6px 16px rgba(0, 0, 0, .35); }
+.pcard:not(.first) .pc-play { display: none; }
+.pcard.first .pc-body { padding-right: 110px; }
+@media (max-width: 860px) {
+  .prem { padding: 14px; margin-left: -4px; margin-right: -4px; }
+  .prem-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding-bottom: 6px; scrollbar-width: none; }
+  .prem-row::-webkit-scrollbar { display: none; }
+  .pcard, .pcard.first { flex: 0 0 82%; height: 230px; scroll-snap-align: start; }
+  .pcard.first .pc-name { font-size: 1.4rem; }
+  .pc-play { display: none; } .pcard.first .pc-body { padding-right: 16px; } .prem .section-head .muted { display: none; }
+}
+
+/* trang chơi Siêu phẩm: chiếm trọn màn hình, có màn chờ riêng */
+body.in-prem .topbar, body.in-prem .foot { display: none; }
+body.in-prem main { min-height: 0; }
+.prem-page { position: fixed; inset: 0; z-index: 50; background: #0d0a1f; color: #f3effc; }
+.prem-page iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #0d0a1f; }
+.ps { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; padding: 20px; }
+.ps-bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(28px) saturate(1.3) brightness(.45); transform: scale(1.1); }
+.ps::after { content: ''; position: absolute; inset: 0; background: radial-gradient(80% 80% at 50% 40%, transparent, rgba(10, 6, 24, .75)); }
+.ps-box { position: relative; z-index: 1; display: flex; align-items: center; gap: 28px; max-width: 900px; animation: psIn .5s ease-out both; }
+@keyframes psIn { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.ps-cover { width: min(42vw, 380px); height: auto; border-radius: 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6), 0 0 0 2px var(--pc); }
+.ps-text { display: grid; gap: 10px; justify-items: start; }
+.ps-text h1 { margin: 0; font-size: clamp(1.6rem, 4.2vw, 2.8rem); color: #fff; text-shadow: 0 4px 18px rgba(0, 0, 0, .6); }
+.ps-text p { margin: 0; color: #e4ddff; max-width: 34em; }
+.ps-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.ps-actions .btn { min-height: 48px; padding: 0 20px; border-radius: 99px; font-weight: 800; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .1); color: #fff; }
+.ps-actions .ps-go { background: var(--pc); border-color: transparent; box-shadow: 0 8px 24px rgba(0, 0, 0, .4); font-size: 1.05rem; }
+.ps-back { color: #cfc6f0; font-size: .9rem; }
+@media (max-width: 700px), (max-height: 480px) {
+  .ps-box { flex-direction: column; text-align: center; gap: 16px; }
+  .ps-text { justify-items: center; }
+  .ps-actions { justify-content: center; }
+  .ps-cover { width: min(70vw, 300px); }
+}
+@media (max-height: 480px) and (orientation: landscape) { .ps-box { flex-direction: row; text-align: left; } .ps-text { justify-items: start; } .ps-cover { width: 34vw; } }
+.prem-bar { position: absolute; left: max(0px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%); z-index: 3; display: flex; flex-direction: column; gap: 6px; padding: 5px; border-radius: 0 16px 16px 0; background: rgba(13, 10, 31, .6); backdrop-filter: blur(6px); }
+.prem-bar .cbtn { min-width: 36px; min-height: 36px; width: 36px; height: 36px; padding: 0; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #fff; border: 0; display: none; place-items: center; text-decoration: none; font-size: .95rem; }
+.prem-bar .pb-t { display: grid; width: 22px; min-width: 22px; height: 44px; background: transparent; font-size: 1.1rem; opacity: .7; }
+.prem-bar.open .cbtn { display: grid; }
+.prem-bar.open .pb-t { width: 36px; opacity: 1; }
+.prem-bar[hidden] { display: none; }

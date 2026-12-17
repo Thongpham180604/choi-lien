@@ -1,0 +1,251 @@
+// Chiến Hồn – giao diện DOM: menu, trang bị, phụ lục, thiết lập trận, chiến dịch, kết quả, cửa hàng.
+import { WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats } from './data.js';
+import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad } from './state.js';
+import { drawWeapon, drawHuman, stepPose, LOOKS } from './paint.js';
+import { fighter } from './logic.js';
+import { KEYHELP } from './input.js';
+import { sfx } from './audio.js';
+
+const Hub = window.Hub;
+const T = (vi, en) => Hub.t(vi, en);
+const L = (o) => (Hub.lang() === 'en' ? o.en || o.vi : o.vi);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const root = document.getElementById('ui');
+let API = null, onClose = null, previewRAF = 0;
+const regionName = (r) => L(REGIONS[r] || REGIONS[0]);
+
+// ---------- ảnh thu nhỏ vũ khí ----------
+const thumbs = new Map();
+export function weaponThumb(id) {
+  if (thumbs.has(id)) return thumbs.get(id);
+  const w = WEAPON[id], c = document.createElement('canvas'); c.width = 168; c.height = 84; const x = c.getContext('2d'); x.scale(2, 2);
+  const f = { st: 'idle', spin: 0, w, fx: {}, vx: 0 }, d = w.draw || {};
+  if (d.t === 'none') { x.font = '34px system-ui'; x.textAlign = 'center'; x.fillText(w.id === 'fist' ? '👊' : w.fire && w.fire.p === 'star' ? '✴️' : w.fire && w.fire.p === 'bomb' ? '💣' : w.fire && w.fire.p === 'boomerang' ? '🪃' : '🗡️', 42, 32); }
+  else if (['gaunt', 'claw', 'katar', 'tonfa'].includes(d.t)) { x.translate(30, 26); x.lineCap = 'round'; x.strokeStyle = '#14101f'; x.lineWidth = 10; x.beginPath(); x.moveTo(-14, 6); x.lineTo(8, 0); x.stroke(); x.fillStyle = d.t === 'gaunt' ? d.c : '#f3d2b5'; x.beginPath(); x.arc(10, 0, d.t === 'gaunt' ? 9 : 6, 0, 7); x.fill(); x.lineWidth = 2; x.stroke(); x.strokeStyle = d.c; x.lineWidth = d.t === 'tonfa' ? 5 : 3; x.beginPath(); if (d.t === 'claw') { for (const o of [-4, 0, 4]) { x.moveTo(12, o); x.lineTo(36, o * 1.6); } } else if (d.t === 'katar') { x.moveTo(12, 0); x.lineTo(40, 0); } else if (d.t === 'tonfa') { x.moveTo(-20, 3); x.lineTo(22, 3); } x.stroke(); }
+  else { const len = (d.len || 40) + (d.t === 'pole' ? 0 : 10), s = Math.min(1, 70 / len); x.translate(d.t === 'pole' ? 14 : 12, 26); x.scale(s, s); drawWeapon(x, w, d.t === 'pole' ? len * 0.2 : 0, 0, 90, f, d.t === 'whip', 0.3); }
+  const url = c.toDataURL(); thumbs.set(id, url); return url;
+}
+function icon(kind, it) {
+  if (kind === 'w') return '<img class="th" alt="" src="' + weaponThumb(it.id) + '">';
+  if (kind === 's') return '<span class="ic" style="--c:' + it.c + '">' + it.icon + '</span>';
+  const g = { head: '⛑', body: '🥋', feet: '🥾', charm: '📿' }[it.slot]; return '<span class="ic" style="--c:' + it.look.c + '">' + g + '</span>';
+}
+const statTxt = (st) => Object.entries(st).map(([k, v]) => ({ hp: T('Máu', 'HP'), def: T('Giáp', 'Def'), spd: T('Tốc', 'Spd'), jump: T('Nhảy', 'Jump'), en: T('Khí', 'Ki'), dmg: T('Công', 'Atk') }[k] + ' ' + (v > 0 ? '+' : '') + v + '%')).join(' · ');
+function wStats(w) { if (w.fire) { const F = w.fire; return T('Sát thương', 'Damage') + ' ' + Math.round(F.dmg * F.n * 0.4) + ' · ' + T('Tốc bắn', 'Rate') + ' ' + (1 / F.rate).toFixed(1) + '/s · ' + (F.reload ? T('Băng đạn ', 'Mag ') + F.mag : T('Không cần nạp', 'No reload')); }
+  return T('Sát thương', 'Damage') + ' ' + Math.round(w.dmg * 100) + ' · ' + T('Tầm', 'Reach') + ' ' + w.reach + ' · ' + T('Tốc độ', 'Speed') + ' ' + Math.round(w.spd * 100) + (w.block ? ' · ' + T('Đỡ +', 'Block +') + Math.round(w.block * 100) + '%' : ''); }
+function sStats(s) { const P = s.p; const parts = []; if (P.dmg) parts.push(T('Sát thương ', 'Damage ') + Math.round(P.dmg * (P.n || 1) * (s.t === 'beam' ? P.dur / 0.085 : s.t === 'gatling' ? P.dur / P.every : 1))); parts.push(T('Khí ', 'Ki ') + s.cost); parts.push(T('Hồi ', 'CD ') + s.cd + 's'); parts.push(T('Vận ', 'Cast ') + s.cast + 's'); return parts.join(' · '); }
+
+// ---------- khung màn hình ----------
+function show(html, cls) { stopPreview(); root.innerHTML = '<div class="scr ' + (cls || '') + '">' + html + '</div>'; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); return s; }
+const handlers = {};
+function clickHandler(e) { const a = e.target.closest('[data-a]'); if (!a) return; const h = handlers[a.dataset.a]; if (h) { sfx('ui'); h(a.dataset.v, a, e); } }
+function hdr(title, back) { return '<header class="hd"><button class="back" data-a="' + (back || 'home') + '" aria-label="' + T('Quay lại', 'Back') + '">‹</button><h2>' + title + '</h2><span class="gold">💰 ' + S.gold.toLocaleString() + '</span></header>'; }
+
+export const UI = {
+  init(api) { API = api; },
+  hide() { root.hidden = true; root.innerHTML = ''; stopPreview(); },
+  home() { home(); },
+  result(r) { result(r); },
+  shop(o) { shop(o); },
+  loadout(o) { loadout(o || {}); },
+  pauseExtra() {}
+};
+
+// ---------- trang chủ ----------
+function home() {
+  const st = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), adv = S.adv;
+  show(`<div class="logo"><div class="kicker">${T('Võ đài huyền thoại', 'Legendary arena')}</div><h1>CHIẾN HỒN</h1><div class="sub">${WEAPONS.length} ${T('vũ khí', 'weapons')} · ${SKILLS.length} ${T('chiêu thức', 'skills')} · ${ARMORS.length} ${T('món giáp', 'armors')} · ${MAPS.length} ${T('đấu trường', 'arenas')}</div></div>
+  <div class="gold big">💰 ${S.gold.toLocaleString()}</div>
+  <div class="modes">
+    <button class="mode hero" data-a="adv"><b>🗺️ ${T('Phiêu lưu', 'Adventure')}</b><small>${adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + regionName(adv.region) : T('Đi qua 8 vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel 8 lands, hunt monsters, shop in each town, defeat bosses')}</small></button>
+    <button class="mode" data-a="camp"><b>📜 ${T('Chiến dịch', 'Campaign')}</b><small>${st}/90 ★</small></button>
+    <button class="mode" data-a="solo"><b>⚔️ ${T('Đấu đơn', 'Duel')}</b><small>${T('1 đấu 1 với máy', '1 vs CPU')}</small></button>
+    <button class="mode" data-a="squad"><b>👥 ${T('Một chọi đội', '1 vs Squad')}</b><small>${T('Hạ cả nhóm máy', 'Beat a whole squad')}</small></button>
+    <button class="mode" data-a="surv"><b>🔥 ${T('Sinh tồn', 'Survival')}</b><small>${T('Kỷ lục: ', 'Best: ')}${S.best.surv} ${T('đợt', 'waves')}</small></button>
+    <button class="mode" data-a="duo"><b>🎮 ${T('2 người', '2 Players')}</b><small>${T('Chung một máy', 'Same device')}</small></button>
+  </div>
+  <div class="row">
+    <button class="btn" data-a="load">🎽 ${T('Trang bị', 'Loadout')}</button>
+    <button class="btn" data-a="cat">📖 ${T('Phụ lục', 'Catalog')}</button>
+    <button class="btn" data-a="opts">⚙️ ${T('Cài đặt & phím', 'Settings & keys')}</button>
+  </div>`, 'home');
+}
+handlers.home = () => { sfx('ui'); home(); };
+handlers.adv = () => API.start('adv', {});
+handlers.camp = () => campaign();
+handlers.solo = () => setup('solo');
+handlers.squad = () => setup('squad');
+handlers.surv = () => setup('surv');
+handlers.duo = () => setup('duo');
+handlers.load = () => loadout({});
+handlers.cat = () => catalog('w');
+handlers.opts = () => options();
+
+// ---------- thiết lập trận ----------
+let setupKind = 'solo', foeCfg = null;
+function setup(kind) {
+  setupKind = kind; const o = S.opt;
+  const maps = MAPS.map((m) => `<button class="mapc ${o.map === m.id ? 'on' : ''}" data-a="map" data-v="${m.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>${L(m)}</span>${m.hz ? '<i>' + ({ ice: '❄', lava: '🌋', storm: '⚡', wind: '🍃', void: '🌌' }[m.hz]) + '</i>' : ''}</button>`).join('');
+  const diff = DIFF.map((d, i) => `<button class="chip ${o.diff === i ? 'on' : ''}" data-a="diff" data-v="${i}">${Hub.lang() === 'en' ? d[1] : d[0]}</button>`).join('');
+  const title = { solo: T('Đấu đơn', 'Duel'), squad: T('Một chọi đội', '1 vs Squad'), surv: T('Sinh tồn', 'Survival'), duo: T('2 người', '2 Players') }[kind];
+  let extra = '';
+  if (kind === 'solo' || kind === 'duo') extra += `<h3>${T('Số hiệp', 'Rounds')}</h3><div class="chips">${[1, 3, 5].map((n) => `<button class="chip ${o.rounds === n ? 'on' : ''}" data-a="rounds" data-v="${n}">${n === 1 ? T('1 hiệp', '1 round') : T('Thắng ', 'Best of ') + n}</button>`).join('')}</div>`;
+  if (kind === 'squad') extra += `<h3>${T('Số kẻ địch', 'Enemies')}</h3><div class="chips">${[2, 3, 4, 5].map((n) => `<button class="chip ${o.squadN === n ? 'on' : ''}" data-a="sqn" data-v="${n}">${n}</button>`).join('')}</div>`;
+  if (kind === 'solo') extra += `<h3>${T('Đối thủ', 'Opponent')}</h3><div class="chips"><button class="chip ${!foeCfg ? 'on' : ''}" data-a="foe" data-v="rand">🎲 ${T('Ngẫu nhiên', 'Random')}</button><button class="chip ${foeCfg ? 'on' : ''}" data-a="foe" data-v="pick">🛠 ${T('Tự chọn đồ cho máy', 'Pick CPU gear')}</button></div>${foeCfg ? '<p class="note">' + L(WEAPON[foeCfg.w]) + ' + ' + foeCfg.s.map((s) => L(SKILL[s])).join(', ') + '</p>' : ''}`;
+  show(hdr(title) + `<h3>${T('Đấu trường', 'Arena')}</h3><div class="maps">${maps}</div>${kind !== 'duo' ? '<h3>' + T('Độ khó', 'Difficulty') + '</h3><div class="chips">' + diff + '</div>' : ''}${extra}
+  <div class="loadrow">${loadChip(S.load, 'P1')}${kind === 'duo' ? loadChip(S.load2, 'P2') : ''}</div>
+  <p class="note">${T('Chế độ tự do: dùng được mọi vũ khí và chiêu. Cấp nâng cấp chiêu và rèn vũ khí bạn đã mua vẫn được tính.', 'Free mode: every weapon and skill is allowed. Your skill and weapon upgrades still apply.')}${kind === 'duo' ? '<br>' + keyLine('p1') + '<br>' + keyLine('p2') : ''}</p>
+  <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')} ▶</button></div>`, 'setup');
+}
+function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>✎</em></button>`; }
+function keyLine(who) { const k = KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('đánh', 'atk')} ${k.atk} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills}`; }
+handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind); };
+handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind); };
+handlers.rounds = (v) => { S.opt.rounds = +v; persist(); setup(setupKind); };
+handlers.sqn = (v) => { S.opt.squadN = +v; persist(); setup(setupKind); };
+handlers.foe = (v) => { if (v === 'rand') { foeCfg = null; setup(setupKind); } else loadout({ foe: true }); };
+handlers.loadfor = (v) => loadout({ who: v === 'P2' ? 2 : 1, back: () => setup(setupKind) });
+handlers.go = () => API.start(setupKind, { map: S.opt.map, diff: S.opt.diff, rounds: S.opt.rounds, n: S.opt.squadN, foe: setupKind === 'solo' ? foeCfg : null });
+
+// ---------- chiến dịch ----------
+function campaign() {
+  let unlocked = true, html = '';
+  CAMPAIGN.forEach((ch, ci) => {
+    const nodes = ch.fights.map((e, fi) => { const key = ci + '-' + fi, st = S.camp.stars[key] || 0, open = unlocked; if (!st) unlocked = false;
+      return `<button class="node ${e.boss ? 'boss' : ''} ${open ? '' : 'lock'}" ${open ? 'data-a="cfight" data-v="' + key + '"' : 'disabled'}><span class="nm">${open ? esc(L({ vi: e.name, en: e.en })) : '🔒'}</span><span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span><small>${open ? L(WEAPON[e.w]) + (e.s.length ? ' + ' + e.s.map((s) => SKILL[s].icon).join('') : '') : ''}</small></button>`; }).join('');
+    html += `<section class="chap" style="--a:${MAP[ch.map].sky[0]};--b:${MAP[ch.map].sky[2]}"><h3>${L(ch)}</h3><div class="nodes">${nodes}</div></section>`;
+  });
+  const Lo = validLoad(S.load, true), warn = Lo.w !== S.load.w || Lo.s.length !== S.load.s.length;
+  show(hdr(T('Chiến dịch', 'Campaign')) + `<p class="note">${T('Chiến dịch dùng đồ bạn đã sở hữu (mua ở chế độ Phiêu lưu). Thắng càng ít mất máu càng nhiều sao.', 'The campaign uses gear you own (bought in Adventure). Lose less health for more stars.')}${warn ? '<br><b class="warn">' + T('Một số đồ trong bộ trang bị chưa sở hữu, sẽ được thay bằng đồ có sẵn.', 'Some loadout items are not owned yet and will be replaced.') + '</b>' : ''}</p>
+  <div class="loadrow">${loadChip(Lo, T('Bộ đồ', 'Loadout'))}</div>${html}`, 'camp');
+}
+handlers.cfight = (v) => { const [ch, fi] = v.split('-').map(Number); API.start('camp', { ch, fi }); };
+
+// ---------- trang bị ----------
+let LO = null, loTab = 'w', loGroup = 'all', loWho = 1, loFoe = false, loBack = null;
+function loadout(o) {
+  loWho = o.who || 1; loFoe = !!o.foe; loBack = o.back || null; LO = loFoe ? JSON.parse(JSON.stringify(foeCfg || { w: 'katana', s: ['fire', 'blink'], gear: [], col: '#5ad8ff', look: { skin: '#e8b98f', hair: 'short', hairC: '#3a2a20' } })) : (loWho === 2 ? S.load2 : S.load);
+  LO.look = LO.look || { skin: '#f3d2b5', hair: 'spiky', hairC: '#1e1a2a' }; LO.gear = LO.gear || [];
+  renderLoad();
+}
+function renderLoad() {
+  const tabs = [['w', '🗡 ' + T('Vũ khí', 'Weapon')], ['s', '✨ ' + T('Chiêu (4)', 'Skills (4)')], ['a', '🛡 ' + T('Giáp', 'Armor')], ['l', '🎨 ' + T('Ngoại hình', 'Look')]].filter((t) => !(loFoe && (t[0] === 'a')));
+  let body = '';
+  if (loTab === 'w') { body = chipsGroups(WGROUP) + '<div class="grid">' + WEAPONS.filter((w) => loGroup === 'all' || w.g === loGroup).map((w) => card('w', w, LO.w === w.id)).join('') + '</div>'; }
+  else if (loTab === 's') { body = `<div class="slots">${[0, 1, 2, 3].map((i) => { const id = LO.s[i]; return id ? `<button class="slot on" data-a="unsk" data-v="${id}" style="--c:${SKILL[id].c}"><span>${SKILL[id].icon}</span><small>${esc(L(SKILL[id]))}</small><i>✕</i></button>` : '<div class="slot empty">' + (i + 1) + '</div>'; }).join('')}</div>` + chipsGroups(SGROUP) + '<div class="grid">' + SKILLS.filter((s) => loGroup === 'all' || s.g === loGroup).map((s) => card('s', s, LO.s.includes(s.id))).join('') + '</div>'; }
+  else if (loTab === 'a') { const gs = gearStats(LO.gear); body = `<p class="note">${T('Chỉ mặc được giáp đã mua (ở cửa hàng giáp trong Phiêu lưu). Mỗi ô một món.', 'Only owned armor can be worn (buy at Adventure armorers). One per slot.')}<br><b>${statTxt(Object.fromEntries(Object.entries(gs).filter(([, v]) => v))) || T('Chưa mặc giáp', 'No armor')}</b></p>` + SLOTS.map(([sl, vi, en]) => '<h3>' + (Hub.lang() === 'en' ? en : vi) + '</h3><div class="grid">' + ARMORS.filter((a) => a.slot === sl).map((a) => card('a', a, LO.gear.includes(a.id))).join('') + '</div>').join(''); }
+  else { body = `<h3>${T('Màu áo', 'Outfit')}</h3><div class="chips">${COLORS.map((c) => `<button class="sw ${LO.col === c ? 'on' : ''}" style="--c:${c}" data-a="col" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
+    <h3>${T('Kiểu tóc', 'Hair')}</h3><div class="chips">${LOOKS.HAIRS.map((h) => `<button class="chip ${LO.look.hair === h ? 'on' : ''}" data-a="hair" data-v="${h}">${{ spiky: T('Dựng', 'Spiky'), short: T('Ngắn', 'Short'), tied: T('Buộc', 'Tied'), long: T('Dài', 'Long'), mohawk: 'Mohawk', swept: T('Vuốt', 'Swept') }[h]}</button>`).join('')}</div>
+    <h3>${T('Màu tóc', 'Hair colour')}</h3><div class="chips">${LOOKS.HAIRC.map((c) => `<button class="sw ${LO.look.hairC === c ? 'on' : ''}" style="--c:${c}" data-a="hairc" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
+    <h3>${T('Màu da', 'Skin')}</h3><div class="chips">${LOOKS.SKINS.map((c) => `<button class="sw ${LO.look.skin === c ? 'on' : ''}" style="--c:${c}" data-a="skin" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`; }
+  const title = loFoe ? T('Đồ cho máy', 'CPU gear') : T('Trang bị', 'Loadout') + (loWho === 2 ? ' · P2' : S.opt && setupKind === 'duo' ? ' · P1' : '');
+  const s = show(hdr(title, 'lback') + `<div class="lo"><div class="pv"><canvas id="pv" width="360" height="420" aria-label="${T('Xem trước nhân vật', 'Character preview')}"></canvas><div class="pvinfo"><b>${esc(L(WEAPON[LO.w]))}</b><small>${wStats(WEAPON[LO.w])}</small><div>${LO.s.map((id) => '<span class="mini" style="--c:' + SKILL[id].c + '">' + SKILL[id].icon + '</span>').join('')}</div></div>${loFoe ? '<button class="btn primary" data-a="foedone">' + T('Xong', 'Done') + '</button>' : ''}</div>
+  <div class="lom"><nav class="tabs">${tabs.map(([k, l]) => `<button class="${loTab === k ? 'on' : ''}" data-a="ltab" data-v="${k}">${l}</button>`).join('')}</nav>${body}</div></div>`, 'load');
+  startPreview(s.querySelector('#pv'));
+}
+function chipsGroups(G) { return '<div class="chips filt"><button class="chip ' + (loGroup === 'all' ? 'on' : '') + '" data-a="lgrp" data-v="all">' + T('Tất cả', 'All') + '</button>' + G.map(([k, vi, en]) => `<button class="chip ${loGroup === k ? 'on' : ''}" data-a="lgrp" data-v="${k}">${Hub.lang() === 'en' ? en : vi}</button>`).join('') + '</div>'; }
+function card(kind, it, on) {
+  const own = kind === 'w' ? owns('w', it.id) : kind === 's' ? owns('s', it.id) : owns('a', it.id), lvl = kind === 's' && own ? skLv(it.id) : kind === 'w' && own ? wLv(it.id) : 0;
+  const lock = kind === 'a' && !own;
+  const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : '<em class="own">✓</em>') : '<em class="buy">💰' + it.price + ' · ' + esc(regionName(it.r)) + '</em>';
+  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' : statTxt(it.st);
+  return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-a="pick${kind}" data-v="${it.id}" ${lock ? 'aria-disabled="true"' : ''}>${icon(kind, it)}<span class="ct"><b>${esc(L(it))}</b><small>${desc}</small></span>${tag}</button>`;
+}
+handlers.ltab = (v) => { loTab = v; loGroup = 'all'; renderLoad(); };
+handlers.lgrp = (v) => { loGroup = v; renderLoad(); };
+handlers.pickw = (v) => { LO.w = v; save(); renderLoad(); };
+handlers.picks = (v) => { const i = LO.s.indexOf(v); if (i >= 0) LO.s.splice(i, 1); else { if (LO.s.length >= 4) LO.s.shift(); LO.s.push(v); } save(); renderLoad(); };
+handlers.unsk = (v) => { LO.s = LO.s.filter((s) => s !== v); save(); renderLoad(); };
+handlers.picka = (v) => { if (!owns('a', v)) { Hub.toast(T('Mua món này ở cửa hàng giáp vùng ', 'Buy this at the armorer in ') + regionName(ARMOR[v].r)); sfx('err'); return; } const sl = ARMOR[v].slot; if (LO.gear.includes(v)) LO.gear = LO.gear.filter((g) => g !== v); else LO.gear = LO.gear.filter((g) => ARMOR[g].slot !== sl).concat(v); save(); renderLoad(); };
+handlers.col = (v) => { LO.col = v; save(); renderLoad(); };
+handlers.hair = (v) => { LO.look.hair = v; save(); renderLoad(); };
+handlers.hairc = (v) => { LO.look.hairC = v; save(); renderLoad(); };
+handlers.skin = (v) => { LO.look.skin = v; save(); renderLoad(); };
+handlers.foedone = () => { foeCfg = LO; setup('solo'); };
+handlers.lback = () => { if (loFoe) { foeCfg = LO; setup('solo'); } else if (loBack) loBack(); else if (API.current() && API.current().kind === 'adv') { UI.hide(); API.current().adv.resumeFromMenu(); } else home(); };
+function save() { if (!loFoe) persist(); }
+function startPreview(c) {
+  if (!c) return; const x = c.getContext('2d'); const f = fighter({ w: LO.w, gear: LO.gear, col: LO.col, look: { ...LO.look, outfit: LO.col, pants: '#2a2638' }, name: 'pv' }); f.ground = true; const vis = { p: null };
+  const v = { p: new Float32Array(13), tgt: new Float32Array(13), run: 0, trail: [], seed: 1, flash: 0 }; let last = performance.now(), t = 0, sw = 0;
+  const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; sw += dt;
+    if (sw > 2.2) { sw = 0; f.st = 'atk'; f.t = 0; const id = f.w.kind === 'gun' ? null : f.w.chain[0]; if (id) { f.mv = { id, ...MOVESL(id), }; } else { f.st = 'shoot'; } }
+    if (f.st === 'atk') { f.t += dt; if (f.t > f.mv.dur) { f.st = 'idle'; f.mv = null; } } else if (f.st === 'shoot') { f.t += dt; if (f.t > 0.4) f.st = 'idle'; }
+    stepPose(f, v, dt); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.fillStyle = 'rgba(0,0,0,0.25)'; x.beginPath(); x.ellipse(180, 380, 70, 12, 0, 0, 7); x.fill();
+    x.translate(170, 380); x.scale(2, 2); drawHuman(x, f, v, t, {}); previewRAF = requestAnimationFrame(loop); };
+  previewRAF = requestAnimationFrame(loop);
+}
+import { MOVES } from './data.js';
+function MOVESL(id) { const m = MOVES[id]; return { ...m, a0: m.a[0], a1: m.a[1] }; }
+function stopPreview() { cancelAnimationFrame(previewRAF); previewRAF = 0; }
+
+// ---------- phụ lục ----------
+let catTab = 'w', catGroup = 'all';
+function catalog(tab) {
+  catTab = tab || catTab; const tabs = [['w', T('Vũ khí', 'Weapons') + ' (' + WEAPONS.length + ')'], ['s', T('Chiêu thức', 'Skills') + ' (' + SKILLS.length + ')'], ['a', T('Giáp', 'Armor') + ' (' + ARMORS.length + ')'], ['m', T('Quái & trùm', 'Monsters & bosses')], ['k', T('Cách chơi', 'How to play')]];
+  let body = '';
+  const G = catTab === 'w' ? WGROUP : catTab === 's' ? SGROUP : null;
+  if (G) body += '<div class="chips filt"><button class="chip ' + (catGroup === 'all' ? 'on' : '') + '" data-a="cgrp" data-v="all">' + T('Tất cả', 'All') + '</button>' + G.map(([k, vi, en]) => `<button class="chip ${catGroup === k ? 'on' : ''}" data-a="cgrp" data-v="${k}">${Hub.lang() === 'en' ? en : vi}</button>`).join('') + '</div>';
+  if (catTab === 'w') body += '<div class="grid wide">' + WEAPONS.filter((w) => catGroup === 'all' || w.g === catGroup).map((w) => entry('w', w)).join('') + '</div>';
+  else if (catTab === 's') body += '<div class="grid wide">' + SKILLS.filter((s) => catGroup === 'all' || s.g === catGroup).map((s) => entry('s', s)).join('') + '</div>';
+  else if (catTab === 'a') body += SLOTS.map(([sl, vi, en]) => '<h3>' + (Hub.lang() === 'en' ? en : vi) + '</h3><div class="grid wide">' + ARMORS.filter((a) => a.slot === sl).map((a) => entry('a', a)).join('') + '</div>').join('');
+  else if (catTab === 'm') body += '<h3>' + T('Quái thú', 'Monsters') + '</h3><div class="grid wide">' + Object.entries(BEASTS).map(([k, b]) => `<div class="card"><span class="ic" style="--c:#7a6ab0">${{ slime: '🟢', wolf: '🐺', bat: '🦇', golem: '🗿', spirit: '👻' }[k]}</span><span class="ct"><b>${esc(L(b))}</b><small>${T('Máu', 'HP')} ×${b.hp} · ${T('Tốc', 'Speed')} ×${b.sp}${b.fly ? ' · ' + T('Bay', 'Flies') : ''}${b.cast ? ' · ' + T('Bắn cầu khí', 'Casts orbs') : ''}${k === 'golem' ? ' · ' + T('Không bị khựng bởi đòn nhẹ', 'Shrugs off light hits') : ''}</small></span></div>`).join('') + '</div><h3>' + T('Trùm các vùng', 'Region bosses') + '</h3><div class="grid wide">' + REGIONS.map((r, i) => `<div class="card"><span class="ic" style="--c:${MAP[r.map].sky[2]}">♛</span><span class="ct"><b>${esc(Hub.lang() === 'en' ? r.boss[4] : r.boss[3])}</b><small>${regionName(i)} · ${L(WEAPON[r.boss[1]])} + ${r.boss[2].map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(', ')}</small></span></div>`).join('') + '</div>';
+  else body += howto();
+  show(hdr(T('Phụ lục', 'Catalog')) + `<nav class="tabs">${tabs.map(([k, l]) => `<button class="${catTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${l}</button>`).join('')}</nav>` + body, 'cat');
+}
+function entry(kind, it) { const own = owns(kind, it.id); const where = it.price ? T('Bán ở ', 'Sold in ') + esc(regionName(it.r)) + ' · 💰' + it.price : T('Có sẵn', 'Starter');
+  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' : statTxt(it.st);
+  return `<div class="card">${icon(kind, it)}<span class="ct"><b>${esc(L(it))}</b><small>${desc}</small><small class="where">${where}${own ? ' · <b class="okc">' + T('Đã có', 'Owned') + (kind === 's' ? ' Lv' + skLv(it.id) : kind === 'w' && wLv(it.id) ? ' +' + wLv(it.id) : '') + '</b>' : ''}</small></span></div>`; }
+handlers.ctab = (v) => { catTab = v; catGroup = 'all'; catalog(); };
+handlers.cgrp = (v) => { catGroup = v; catalog(); };
+function howto() {
+  const k = KEYHELP.solo;
+  return `<div class="howto"><h3>${T('Điều khiển', 'Controls')}</h3><ul>
+  <li>⌨️ ${T('Di chuyển', 'Move')}: <b>${k.move}</b> · ${T('Nhảy (2 lần)', 'Jump (double)')}: <b>${k.jump}</b> · ${T('Đỡ', 'Block')}: <b>${k.block}</b></li>
+  <li>${T('Đánh thường (liên hoàn)', 'Attack (combo)')}: <b>${k.atk}</b> · ${T('Đòn nặng (phá thủ)', 'Heavy (guard breaker)')}: <b>${k.hvy}</b> · ${T('Lướt né (bất tử ngắn)', 'Dodge (brief i-frames)')}: <b>L / Shift</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b></li>
+  <li>📱 ${T('Điện thoại: kéo nửa trái để đi, nút bên phải để đánh, đỡ, lướt, nhảy và 4 chiêu.', 'Phone: drag the left half to move; buttons on the right to attack, block, dodge, jump and use 4 skills.')}</li>
+  <li>🎮 ${T('Tay cầm: X đánh, Y đòn nặng, A nhảy, B lướt, LB đỡ, RB/RT/LT/R3 chiêu.', 'Gamepad: X attack, Y heavy, A jump, B dodge, LB block, RB/RT/LT/R3 skills.')}</li></ul>
+  <h3>${T('Mẹo chiến đấu', 'Combat tips')}</h3><ul>
+  <li>${T('Đỡ đúng lúc đòn sắp trúng (0,16 giây đầu) sẽ <b>đỡ hoàn hảo</b>: đối thủ bị choáng, bạn được thêm khí.', 'Block right as a hit lands (first 0.16 s) for a <b>perfect parry</b>: the attacker is stunned and you gain ki.')}</li>
+  <li>${T('Giữ đỡ quá lâu sẽ cạn thanh thủ (vàng) và bị phá thủ. Đòn nặng phá thủ nhanh hơn.', 'Blocking too long drains the guard bar (gold) and breaks your guard. Heavy attacks break guards faster.')}</li>
+  <li>${T('Đánh thường trúng liên tiếp để tạo combo; đòn hất tung cho phép đánh tiếp trên không.', 'Chain basic attacks into combos; launchers let you keep juggling in the air.')}</li>
+  <li>${T('Chiêu tốn khí (xanh) và có thời gian hồi. Khí tăng dần, tăng nhanh khi đánh trúng hoặc bị đánh.', 'Skills cost ki (blue) and have cooldowns. Ki regenerates, faster when you hit or get hit.')}</li>
+  <li>${T('Vũ khí nặng chậm nhưng không bị khựng giữa đòn đập; súng mạnh ở xa nhưng phải nạp đạn.', 'Heavy weapons are slow but keep swinging through light hits; guns rule at range but must reload.')}</li>
+  <li>${T('Trùm không bị khựng bởi đòn nhẹ khi đang ra chiêu: hãy né rồi phản đòn.', 'Bosses shrug off light hits while attacking: dodge, then punish.')}</li></ul></div>`;
+}
+
+// ---------- cài đặt ----------
+function options() {
+  show(hdr(T('Cài đặt', 'Settings')) + `<h3>${T('Đồ họa', 'Graphics')}</h3><div class="chips"><button class="chip ${S.opt.quality ? 'on' : ''}" data-a="q" data-v="1">${T('Đẹp nhất', 'Best')}</button><button class="chip ${!S.opt.quality ? 'on' : ''}" data-a="q" data-v="0">${T('Nhẹ (máy yếu)', 'Light (low-end)')}</button><button class="chip ${S.opt.fps ? 'on' : ''}" data-a="fps">FPS</button></div>
+  <h3>${T('Tên của bạn', 'Your name')}</h3><input id="nm" maxlength="14" value="${esc(S.name || '')}" placeholder="${T('Bạn', 'You')}">
+  ${howto()}
+  <h3>${T('Thống kê', 'Stats')}</h3><p class="note">${T('Trận đã chơi', 'Matches')}: ${S.stats.played} · ${T('Thắng', 'Wins')}: ${S.stats.wins} · ${T('Hạ gục', 'KOs')}: ${S.stats.kills} · ${T('Đỡ hoàn hảo', 'Parries')}: ${S.stats.parries} · ${T('Combo cao nhất', 'Best combo')}: ${S.stats.maxCombo}</p>
+  <h3>${T('Dữ liệu', 'Data')}</h3><button class="btn danger" data-a="wipe">${T('Xoá toàn bộ tiến trình', 'Erase all progress')}</button>`, 'opts');
+  const nm = root.querySelector('#nm'); nm.addEventListener('change', () => { S.name = nm.value.trim().slice(0, 14); persist(); });
+}
+handlers.q = (v) => { API.setQuality(+v); options(); };
+handlers.fps = () => { S.opt.fps = !S.opt.fps; persist(); options(); };
+let wipeArm = 0;
+handlers.wipe = (v, el) => { if (Date.now() - wipeArm > 4000) { wipeArm = Date.now(); el.textContent = T('Bấm lần nữa để xoá vĩnh viễn', 'Tap again to erase permanently'); return; } Hub.set('save', null); location.reload(); };
+
+// ---------- kết quả ----------
+function result(r) {
+  const s = r.stats || {}; const stars = r.stars != null ? '<div class="stars">' + '★'.repeat(r.stars) + '<span>' + '☆'.repeat(3 - r.stars) + '</span></div>' : '';
+  show(`<div class="res ${r.win ? 'win' : 'lose'}"><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}
+  <div class="stats"><div><b>${Math.round(s.dealt || 0)}</b><small>${T('Sát thương gây ra', 'Damage dealt')}</small></div><div><b>${Math.round(s.taken || 0)}</b><small>${T('Sát thương nhận', 'Damage taken')}</small></div><div><b>${s.combo || 0}</b><small>${T('Combo cao nhất', 'Best combo')}</small></div><div><b>${s.parries || 0}</b><small>${T('Đỡ hoàn hảo', 'Parries')}</small></div>${r.kind === 'surv' || r.kind === 'squad' ? '<div><b>' + (s.kills || 0) + '</b><small>' + T('Hạ gục', 'KOs') + '</small></div>' : ''}</div>
+  ${r.gold ? '<div class="reward">+💰 ' + r.gold + '</div>' : ''}${r.best != null ? '<p class="note">' + T('Kỷ lục: ', 'Best: ') + r.best + '</p>' : ''}
+  <div class="row">${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button><button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button></div></div>`, 'result');
+}
+handlers.rnext = () => API.next();
+handlers.rretry = () => API.retry();
+handlers.rmenu = () => API.menu();
+
+// ---------- cửa hàng (phiêu lưu) ----------
+let shopO = null;
+function shop(o) {
+  shopO = o; const items = o.items().map((it, i) => `<div class="card shopi ${it.done ? 'on' : ''}">${it.icon}<span class="ct"><b>${esc(it.name)}</b><small>${it.desc}</small></span><button class="btn ${it.can ? 'primary' : ''}" data-a="sbuy" data-v="${i}" ${it.done ? 'disabled' : ''}>${it.label}</button></div>`).join('');
+  show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${T('Rời cửa hàng', 'Leave shop')}</button>${o.equip ? '<button class="btn" data-a="sequip">🎽 ' + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
+}
+handlers.sbuy = (v) => { const it = shopO.items()[+v]; if (!it || it.done) return; if (!it.can) { sfx('err'); Hub.toast(it.why || T('Không đủ vàng', 'Not enough gold')); return; } it.buy(); sfx('buy'); persist(); shop(shopO); };
+handlers.sclose = () => { const o = shopO; shopO = null; UI.hide(); o && o.close && o.close(); };
+handlers.sequip = () => { const o = shopO; loadout({ back: () => shop(o) }); };
+export { esc, icon, regionName, wStats, sStats, statTxt };

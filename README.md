@@ -4,7 +4,23 @@ Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng 
 
 Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
-## Game hiện có (176 game)
+## Game hiện có (177 game)
+
+### 💎 Siêu phẩm
+
+Trang chủ có khu **Siêu phẩm** riêng cho các game chiều sâu, chơi lâu dài: thẻ banner lớn, bấm vào mở màn chờ riêng (ảnh bìa, giới thiệu) với nút **Chơi toàn màn hình** hoặc **Chơi trong trang**. Khi chơi, game chiếm trọn màn hình, thanh trên cùng của cổng game ẩn đi; menu nhỏ ⋮ ở mép trái có nút thoát, âm thanh, hướng dẫn, phóng to/thu nhỏ.
+
+| Game | Thư mục | Ghi chú |
+|---|---|---|
+| Chiến Hồn: Võ Đài Huyền Thoại | `games/chien-hon` | Đối kháng võ thuật: 49 vũ khí (tay không, kiếm, thương, vũ khí nặng, khiên, súng, bom), 47 tuyệt chiêu, 29 món giáp, 8 đấu trường. Chiến dịch 6 chương × 5 trận (3 sao), đấu đơn 5 độ khó, 1 chọi đội (2–5 kẻ), sinh tồn theo đợt, 2 người cùng máy. Phiêu lưu 8 vùng đất: đi bộ qua trại với lò rèn, tàng kinh các, tiệm giáp, võ đường, bảng truy nã, đá dịch chuyển; quái thường, quái tinh anh, trùm từng vùng và thách đấu trùm nhiều bậc. Phụ lục tra cứu toàn bộ. Phím, cảm ứng, tay cầm; tự hạ độ phân giải khi máy yếu |
+| Vực Sâu Huyền Thoại | `games/vuc-sau` | Nhập vai cày đồ |
+| Nhảy Vượt Ải | `games/nhay-vuot-ai` | Phiêu lưu đi cảnh 8 thế giới |
+| Hồ Câu Bình Yên | `games/cau-ca` | Câu cá thư giãn, treo máy |
+| Bảo Tàng Nhỏ | `games/bao-tang` | Xây bảo tàng, treo máy |
+
+Muốn đưa một game vào khu này: thêm vào `game.json` các trường `"premium": <thứ tự>`, `"tagline"`, `"tagline_en"` (một dòng giới thiệu ngắn) và `"accent"` (màu nút, ví dụ `"#ff4a6a"`).
+
+### Tất cả game
 
 | Game | Thư mục | Thể loại | Ghi chú |
 |---|---|---|---|

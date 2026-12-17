@@ -155,6 +155,7 @@
         '<button class="btn primary" id="randomBtn">' + t('random') + '</button>' +
         (offline ? '<button class="btn" id="offlineBtn">⬇️ ' + t('offlineBtn') + (TOTAL_SIZE ? ' (' + fmtBytes(TOTAL_SIZE) + ')' : '') + '</button>' : '') +
         (installEvt ? '<button class="btn ghost" id="installBtn">📲 ' + t('install') + '</button>' : '') + '</div>' + heroExtra() + '</div>';
+      html += premiumSection();
       html += dailySection();
       html += row('▶️ ' + t('continue'), r);
       html += row('❤️ ' + t('favorites'), fv);
@@ -170,6 +171,19 @@
       '<a class="lvl" href="#/thanh-tich"><span class="lvl-n">' + p.lv + '</span><span class="lvl-t"><b>' + t('level') + ' ' + p.lv + '</b><span class="lvl-bar"><i style="width:' + p.pct + '%"></i></span><small>' + p.ach + ' ' + t('achShort') + ' · ' + (st.currentStreak || 0) + ' ' + t('dayStreak') + ' 🔥</small></span></a>' +
       (g ? '<a class="gotd" href="#/g/' + g.slug + '"><img src="games/' + g.slug + '/cover.svg" alt="" width="64" height="48"><span><small>🌟 ' + t('gotd') + '</small><b>' + esc(gName(g)) + '</b></span></a>' : '') +
       '</div>';
+  }
+  function premiumSection() {
+    var list = GAMES.filter(function (g) { return g.premium; }).sort(function (a, b) { return a.premium - b.premium; });
+    if (!list.length) return '';
+    return '<section class="section prem"><div class="section-head"><h2>💎 ' + t('premium') + '</h2><span class="muted">' + t('premiumSub') + '</span></div><div class="prem-row">' + list.map(premCard).join('') + '</div></section>';
+  }
+  function premCard(g, i) {
+    var pl = (g.players || [1]).indexOf(2) >= 0 ? '👥 1–2' : '👤 1';
+    return '<a class="pcard' + (i === 0 ? ' first' : '') + '" href="#/g/' + g.slug + '" style="--pc:' + esc(g.accent || '#7b68c8') + '">' +
+      '<img src="games/' + g.slug + '/cover.svg" alt="" loading="lazy" width="320" height="240"><span class="pc-shade"></span>' +
+      '<span class="pc-body"><span class="pc-tag">💎 ' + t('premTag') + '</span><b class="pc-name">' + esc(gName(g)) + '</b><small class="pc-line">' + esc(I.pick(g, 'tagline') || '') + '</small>' +
+      '<span class="pc-meta"><span>' + pl + '</span><span>⏱ ' + esc(g.duration) + '</span>' + (g.touch ? '<span>📱</span>' : '') + (g.keyboard ? '<span>⌨️</span>' : '') + (g.gamepad ? '<span>🎮</span>' : '') + (hasSave(g.slug) ? '<span class="pc-save">▶ ' + t('inProgress') + '</span>' : '') + '</span>' +
+      '<span class="pc-play">▶ ' + t('play') + '</span></span></a>';
   }
   function dailySection() {
     var list = GAMES.filter(function (g) { return g.daily; });
@@ -200,6 +214,7 @@
   function renderGame(slug) {
     var g = BY[slug];
     if (!g) return renderNotFound();
+    if (g.premium) return renderPremium(g);
     document.body.classList.add('in-game');
     currentSlug = slug;
     pushRecent(slug);
@@ -244,6 +259,59 @@
     renderInfo(g);
     window.scrollTo(0, 0);
   }
+  // ---------- trang riêng cho Siêu phẩm: màn chờ rồi vào toàn màn hình ----------
+  function renderPremium(g) {
+    var slug = g.slug;
+    document.body.classList.add('in-game', 'in-prem');
+    currentSlug = slug;
+    pushRecent(slug);
+    var muted = !!Core.settings().muted[slug];
+    main.innerHTML = '<div class="prem-page" id="stage" style="--pc:' + esc(g.accent || '#7b68c8') + '">' +
+      '<div class="ps" id="ps"><div class="ps-bg" style="background-image:url(games/' + slug + '/cover.svg)"></div>' +
+      '<div class="ps-box"><img class="ps-cover" src="games/' + slug + '/cover.svg" alt="" width="320" height="240">' +
+      '<div class="ps-text"><span class="pc-tag">💎 ' + t('premTag') + '</span><h1>' + esc(gName(g)) + '</h1><p>' + esc(I.pick(g, 'tagline') || '') + '</p>' +
+      '<div class="ps-actions"><button class="btn primary ps-go" id="psFs">⛶ ' + t('playFs') + '</button><button class="btn" id="psWin">▶ ' + t('playWin') + '</button></div>' +
+      '<a class="ps-back" href="#/">← ' + t('backHome') + '</a></div></div></div>' +
+      '<div class="prem-bar" role="toolbar" aria-label="' + esc(gName(g)) + '" hidden><button class="cbtn pb-t" data-c="menu" aria-label="Menu" aria-expanded="false">⋮</button>' +
+      '<a class="cbtn" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">✕</a>' +
+      '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '" title="' + t('sound') + '"><span data-mi>' + (muted ? '🔇' : '🔊') + '</span></button>' +
+      '<button class="cbtn" data-c="help" aria-label="' + t('help') + '" title="' + t('help') + '">?</button>' +
+      '<button class="cbtn" data-c="fs" aria-label="' + t('fullscreen') + '" title="' + t('fullscreen') + '"><span data-fi>⛶</span></button></div></div>';
+    var stage = $('#stage'), bar = stage.querySelector('.prem-bar');
+    function start(fs) {
+      if (fs) toggleFs(stage);
+      var ps = $('#ps'); if (ps) ps.remove();
+      bar.hidden = false;
+      frameEl = document.createElement('iframe');
+      frameEl.title = gName(g);
+      frameEl.setAttribute('allow', 'fullscreen; gamepad; autoplay');
+      frameEl.src = 'games/' + slug + '/index.html';
+      frameEl.onload = function () { try { frameEl.contentWindow.focus(); } catch (e) { /* */ } };
+      stage.insertBefore(frameEl, bar);
+    }
+    $('#psFs').onclick = function () { start(true); };
+    $('#psWin').onclick = function () { start(false); };
+    bar.onclick = function (e) {
+      var b = e.target.closest('[data-c]'); if (!b) return;
+      var c = b.dataset.c;
+      clearTimeout(barT);
+      if (c === 'menu') { var o = !bar.classList.contains('open'); bar.classList.toggle('open', o); b.setAttribute('aria-expanded', o); if (o) barT = setTimeout(close, 5000); return; }
+      if (c === 'help') send('help');
+      else if (c === 'mute') {
+        var m = Core.settings().muted; m[slug] = !m[slug]; Core.setSettings({ muted: m });
+        b.setAttribute('aria-pressed', !!m[slug]); b.querySelector('[data-mi]').textContent = m[slug] ? '🔇' : '🔊';
+        send('settings');
+      } else if (c === 'fs') toggleFs(stage);
+      close();
+      try { frameEl.contentWindow.focus(); } catch (er) { /* */ }
+    };
+    var barT = 0;
+    function close() { bar.classList.remove('open'); bar.querySelector('.pb-t').setAttribute('aria-expanded', 'false'); }
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('fullscreenchange', function () {
+    var fi = $('.prem-bar [data-fi]'); if (fi) fi.textContent = document.fullscreenElement ? '🗗' : '⛶';
+  });
   function send(cmd) { if (frameEl && frameEl.contentWindow) frameEl.contentWindow.postMessage({ hub: 1, cmd: cmd }, location.origin); }
   function toggleFs(stage) {
     var d = document;
@@ -255,6 +323,7 @@
     fakeFs(stage);
   }
   function fakeFs(stage) {
+    if (stage.classList.contains('prem-page')) return;
     var on = !stage.classList.contains('fs');
     stage.classList.toggle('fs', on);
     var x = stage.querySelector('.fs-exit');
@@ -314,6 +383,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.hub !== 1) return;
     var d = e.data;
+    if (d.type === 'fs' && currentSlug && $('#stage')) { toggleFs($('#stage')); return; }
     if (!currentSlug || d.slug !== currentSlug) return;
     if (d.type === 'pausestate') {
       var pi = $('[data-pi]'), pl = $('[data-pl]');
@@ -447,6 +517,7 @@
     currentSlug = null; frameEl = null;
     if (document.fullscreenElement) try { document.exitFullscreen(); } catch (e) { /* */ }
     document.body.classList.toggle('in-game', parts[0] === 'g');
+    document.body.classList.remove('in-prem');
     if (!h) renderHome();
     else if (parts[0] === 'g') renderGame(parts[1]);
     else if (parts[0] === 'thanh-tich') renderAchievements();
