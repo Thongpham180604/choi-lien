@@ -1,0 +1,104 @@
+{
+  "name": "Xếp Gạch Đối Đầu",
+  "name_en": "Brick Clash",
+  "desc": "Một bên xếp gạch đứng, một bên xếp gạch nằm trên cùng bàn 8×8. Ai không còn chỗ đặt viên gạch của mình là thua – hãy chiếm chỗ thật khôn!",
+  "desc_en": "One side places vertical bricks, the other horizontal ones on the same 8×8 board. Whoever has nowhere left to place a brick loses – claim space wisely!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "xep gach doi dau",
+    "domineering",
+    "domino",
+    "chiem cho",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 139,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Tím đặt gạch đứng (chiếm 2 ô dọc), Hồng đặt gạch nằm (chiếm 2 ô ngang). Chạm một ô trống: viên gạch sẽ phủ ô đó và ô bên dưới (Tím) hoặc bên phải (Hồng).\n\nLần lượt đặt gạch. Đến lượt mà không còn chỗ trống phù hợp thì thua.\n\nMẹo: chừa sẵn những \"ô dự trữ\" chỉ mình đặt được, và chặn những khe mà đối thủ cần.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Purple places vertical bricks (2 cells tall), Pink places horizontal bricks (2 cells wide). Tap an empty cell: the brick covers it and the cell below (Purple) or to the right (Pink).\n\nTake turns. If you have nowhere to place your brick on your turn, you lose.\n\nTip: save spots only you can use, and block the gaps your opponent needs.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô để đặt viên gạch · Z hoàn tác",
+    "keyboard_en": "Mouse: click a cell to place a brick · Z to undo",
+    "touch": "Chạm ô để đặt viên gạch",
+    "touch_en": "Tap a cell to place a brick"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "spare",
+      "icon": "🧱",
+      "name": "Kho dự trữ",
+      "name_en": "Spare room",
+      "desc": "Thắng máy khi vẫn còn 3+ chỗ đặt gạch",
+      "desc_en": "Beat the CPU with 3+ spots still free for you"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

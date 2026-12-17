@@ -1,0 +1,87 @@
+{
+  "name": "Hầm Ngục Bông",
+  "name_en": "Bông Dungeon",
+  "desc": "Nhập vai theo lượt kiểu rogue: mỗi tầng là một bản đồ ngẫu nhiên phủ sương mù, quái vật săn bạn, rương trang bị, bình máu và cuộn phép. Trùm mỗi 5 tầng. Ngã xuống thì mang vàng về trại nâng cấp vĩnh viễn rồi đi sâu hơn!",
+  "desc_en": "A turn-based roguelike: every floor is a random fog-covered map with monsters on the hunt, gear chests, potions and scrolls. A boss every 5 floors. When you fall, bring your gold back to camp for permanent upgrades and go deeper!",
+  "cat": "action",
+  "cats": [
+    "puzzle"
+  ],
+  "tags": [
+    "ham nguc",
+    "roguelike",
+    "nhap vai",
+    "rpg",
+    "theo luot",
+    "bong"
+  ],
+  "duration": "10–30",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 131,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Mỗi lần bạn đi một ô, mọi quái cũng đi một bước. Đi vào quái để tấn công. Tìm cầu thang ⬇️ để xuống tầng sau (tầng có trùm phải hạ trùm trước). Nhặt 🪙 vàng, 🧪 bình máu (hồi 50%), 📜 cuộn phép lửa (đốt mọi quái trong tầm nhìn), 🍙 đồ ăn, 🎁 rương có kiếm hoặc giáp.\n\nLên cấp tăng máu và sức mạnh. Khi ngã hoặc rút lui, vàng mang về trại để mua nâng cấp vĩnh viễn: máu, tấn công, phòng thủ, bình máu khởi đầu, may mắn. Cứ mỗi 5 tầng mở một điểm xuất phát sâu hơn.",
+  "help_en": "Every step you take, every monster takes one too. Walk into a monster to attack it. Find the stairs ⬇️ to descend (on boss floors you must defeat the boss first). Collect 🪙 gold, 🧪 potions (heal 50%), 📜 fire scrolls (burn every monster in sight), 🍙 snacks and 🎁 chests with swords or armor.\n\nLevelling up raises HP and attack. When you fall or retreat, your gold goes back to camp for permanent upgrades: HP, attack, defense, starting potions and luck. Every 5 floors unlocks a deeper starting point.",
+  "controls": {
+    "keyboard": "Mũi tên / W A S D đi · Q uống thuốc · E phép lửa · Space chờ",
+    "keyboard_en": "Arrows / W A S D move · Q potion · E fire scroll · Space wait",
+    "touch": "Vuốt hoặc chạm về phía muốn đi",
+    "touch_en": "Swipe or tap toward where you want to go"
+  },
+  "achievements": [
+    {
+      "id": "f10",
+      "icon": "🕯️",
+      "name": "Tầng 10",
+      "name_en": "Floor 10",
+      "desc": "Xuống tới tầng 10",
+      "desc_en": "Reach floor 10"
+    },
+    {
+      "id": "f25",
+      "icon": "🔥",
+      "name": "Tầng 25",
+      "name_en": "Floor 25",
+      "desc": "Xuống tới tầng 25",
+      "desc_en": "Reach floor 25"
+    },
+    {
+      "id": "f50",
+      "icon": "👑",
+      "name": "Tầng 50",
+      "name_en": "Floor 50",
+      "desc": "Xuống tới tầng 50",
+      "desc_en": "Reach floor 50"
+    },
+    {
+      "id": "boss",
+      "icon": "🐉",
+      "name": "Diệt trùm",
+      "name_en": "Boss slayer",
+      "desc": "Hạ gục một con trùm",
+      "desc_en": "Defeat a boss"
+    },
+    {
+      "id": "rich",
+      "icon": "💰",
+      "name": "Giàu có",
+      "name_en": "Wealthy",
+      "desc": "Mang về tổng cộng 10.000 vàng",
+      "desc_en": "Bring back 10,000 gold in total"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛡️",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Nâng mọi chỉ số ở trại lên tối đa",
+      "desc_en": "Max every camp upgrade"
+    }
+  ]
+}

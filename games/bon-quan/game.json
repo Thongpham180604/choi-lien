@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Giai đoạn đặt: lần lượt đặt 4 quân của bạn vào ô trống bất kỳ. Giai đoạn đi: chọn một quân và di chuyển sang ô trống kề bên (8 hướng).\n\nThắng ngay khi 4 quân của bạn nằm thẳng hàng (ngang, dọc, chéo) hoặc tạo thành một ô vuông 2×2.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
-  "help_en": "Placing phase: take turns placing your 4 stones on any empty cell. Moving phase: move one stone to an adjacent empty cell (8 directions).\n\nYou win as soon as your 4 stones are in a row (horizontal, vertical or diagonal) or form a 2×2 square.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "help": "Giai đoạn đặt: lần lượt đặt 4 quân của bạn vào ô trống bất kỳ. Giai đoạn đi: chọn một quân và di chuyển sang ô trống kề bên (8 hướng).\n\nThắng ngay khi 4 quân của bạn nằm thẳng hàng (ngang, dọc, chéo) hoặc tạo thành một ô vuông 2×2.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Placing phase: take turns placing your 4 stones on any empty cell. Moving phase: move one stone to an adjacent empty cell (8 directions).\n\nYou win as soon as your 4 stones are in a row (horizontal, vertical or diagonal) or form a 2×2 square.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
@@ -83,6 +83,22 @@
       "name_en": "Square",
       "desc": "Thắng máy bằng ô vuông 2×2",
       "desc_en": "Beat the CPU with a 2×2 square"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

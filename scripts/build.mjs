@@ -103,10 +103,17 @@ async function main() {
   const HEAVY = ['help', 'help_en', 'controls', 'achievements'], details = {};
   const light = games.map((g) => { const o = { ...g }; details[g.slug] = {}; for (const k of HEAVY) { if (o[k] !== undefined) details[g.slug][k] = o[k]; delete o[k]; } o.achN = (g.achievements || []).length; return o; });
   await fs.writeFile(path.join(DIST, 'details.json'), JSON.stringify(details));
-  await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, games: light }));
+  // Gom các danh sách lặp lại (chế độ chơi, danh sách file) thành bảng dùng chung để games.json gọn hơn; app.js bung lại khi tải
+  const sets = [], setIdx = new Map();
+  const share = (v) => { const k = JSON.stringify(v); if (!setIdx.has(k)) { setIdx.set(k, sets.length); sets.push(v); } return setIdx.get(k); };
+  for (const g of light) for (const k of ['modes', 'files']) if (Array.isArray(g[k])) g[k] = share(g[k]);
+  // Mô tả tiếng Anh tách ra games.en.json, chỉ tải khi chọn English
+  const en = {}; for (const g of light) { if (g.desc_en) en[g.slug] = g.desc_en; delete g.desc_en; }
+  await fs.writeFile(path.join(DIST, 'games.en.json'), JSON.stringify(en));
+  await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, sets, games: light }));
 
   // 4) Service worker
-  const precache = ['./', 'index.html', '404.html', 'games.json', 'details.json', 'manifest.webmanifest',
+  const precache = ['./', 'index.html', '404.html', 'games.json', 'games.en.json', 'details.json', 'manifest.webmanifest',
     ...(await walk(DIST)).filter((f) => /^(css|js|sdk|fonts|icons)\//.test(f))];
   const swTpl = await fs.readFile(path.join(DIST, 'sw.js'), 'utf8');
   await fs.writeFile(path.join(DIST, 'sw.js'), swTpl.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)));

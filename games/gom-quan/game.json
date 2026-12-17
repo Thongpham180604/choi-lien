@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Tím xếp ở hàng trên và dưới, Hồng ở cột trái và phải. Mỗi lượt chọn một quân và đi theo hàng ngang, dọc hoặc chéo, đúng bằng số quân (cả hai màu) đang nằm trên cả đường thẳng đó.\n\nĐược nhảy qua quân mình nhưng không được nhảy qua quân đối thủ. Đáp lên quân đối thủ là ăn quân đó. Thắng khi toàn bộ quân bạn nối liền thành một khối (tính cả kề chéo).\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
-  "help_en": "Purple starts on the top and bottom rows, Pink on the left and right columns. Move a piece along a row, column or diagonal exactly as many squares as there are pieces (of both colours) on that whole line.\n\nYou may jump over your own pieces but not over enemy pieces. Landing on an enemy captures it. Win when all your pieces form one connected group (diagonals count).\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "help": "Tím xếp ở hàng trên và dưới, Hồng ở cột trái và phải. Mỗi lượt chọn một quân và đi theo hàng ngang, dọc hoặc chéo, đúng bằng số quân (cả hai màu) đang nằm trên cả đường thẳng đó.\n\nĐược nhảy qua quân mình nhưng không được nhảy qua quân đối thủ. Đáp lên quân đối thủ là ăn quân đó. Thắng khi toàn bộ quân bạn nối liền thành một khối (tính cả kề chéo).\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Purple starts on the top and bottom rows, Pink on the left and right columns. Move a piece along a row, column or diagonal exactly as many squares as there are pieces (of both colours) on that whole line.\n\nYou may jump over your own pieces but not over enemy pieces. Landing on an enemy captures it. Win when all your pieces form one connected group (diagonals count).\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
@@ -83,6 +83,22 @@
       "name_en": "Full squad",
       "desc": "Thắng máy khi còn ít nhất 10 quân",
       "desc_en": "Beat the CPU with 10+ pieces"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

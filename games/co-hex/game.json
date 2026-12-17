@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Lần lượt tô một ô lục giác trống bằng màu của mình. Tím (bạn) thắng khi có một chuỗi ô tím liền nhau nối cạnh trên với cạnh dưới. Hồng thắng khi nối cạnh trái với cạnh phải.\n\nMẹo: hai ô cách nhau một \"cầu\" (có hai ô chung kề bên) gần như chắc chắn nối được, vì đối thủ chặn một ô thì bạn đi ô còn lại.",
-  "help_en": "Take turns colouring an empty hexagon. Purple (you) wins with a connected chain from the top edge to the bottom edge; Pink wins by joining left and right.\n\nTip: two cells forming a \"bridge\" (sharing two common neighbours) are almost sure to connect – if blocked on one, take the other.",
+  "help": "Lần lượt tô một ô lục giác trống bằng màu của mình. Tím (bạn) thắng khi có một chuỗi ô tím liền nhau nối cạnh trên với cạnh dưới. Hồng thắng khi nối cạnh trái với cạnh phải.\n\nMẹo: hai ô cách nhau một \"cầu\" (có hai ô chung kề bên) gần như chắc chắn nối được, vì đối thủ chặn một ô thì bạn đi ô còn lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Take turns colouring an empty hexagon. Purple (you) wins with a connected chain from the top edge to the bottom edge; Pink wins by joining left and right.\n\nTip: two cells forming a \"bridge\" (sharing two common neighbours) are almost sure to connect – if blocked on one, take the other.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",
@@ -83,6 +83,22 @@
       "name_en": "Shortcut",
       "desc": "Thắng máy trong 25 nước",
       "desc_en": "Beat the CPU within 25 moves"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

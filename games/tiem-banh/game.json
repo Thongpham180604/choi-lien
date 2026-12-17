@@ -1,0 +1,71 @@
+{
+  "name": "Tiệm Bánh Bông",
+  "name_en": "Bông Bakery",
+  "desc": "Nướng bánh mì, bánh quy, cupcake… tới bánh trung thu! Mua thêm lò, thuê thợ để tiệm tự chạy cả khi bạn vắng mặt, mở nâng cấp và đổi danh tiếng lấy sao vĩnh viễn.",
+  "desc_en": "Bake baguettes, cookies, cupcakes… all the way to mooncakes! Buy ovens, hire bakers so the shop runs even while you are away, unlock upgrades and trade fame for permanent stars.",
+  "cat": "relax",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "tiem banh",
+    "idle",
+    "treo may",
+    "bakery",
+    "kinh doanh",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 127,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm vào chiếc bánh để nướng một mẻ và nhận xu. Dùng xu mua thêm lò (mỗi lò tăng doanh thu) và mở loại bánh mới. Thuê thợ (👩‍🍳) để dòng bánh tự nướng mãi – kể cả khi bạn sang tab khác hay tắt máy (tối đa 8 giờ).\n\nĐủ 25, 50, 100, 200, 300, 400 lò của một loại bánh: tốc độ nướng gấp đôi. Thẻ ✨ Nâng cấp nhân doanh thu. Thẻ ⭐ Danh tiếng: mở tiệm mới để đổi tổng xu đã kiếm lấy sao, mỗi sao +5% doanh thu mãi mãi. Nút \"Mua ×\" đổi giữa mua 1, 10 hoặc tối đa.",
+  "help_en": "Tap a pastry to bake a batch and earn coins. Spend coins on more ovens (each one raises income) and to unlock new pastries. Hire a baker (👩‍🍳) and that line bakes forever – even when you switch tabs or close the game (up to 8 hours).\n\nAt 25, 50, 100, 200, 300 and 400 ovens of one pastry its speed doubles. The ✨ Upgrades tab multiplies income. The ⭐ Fame tab: reopen the shop to trade lifetime coins for stars, each +5% income forever. The \"Buy ×\" button switches between buying 1, 10 or max.",
+  "controls": {
+    "keyboard": "1–8 nướng bánh · B đổi số lượng mua · chuột để bấm",
+    "keyboard_en": "1–8 bake · B change buy amount · mouse to click",
+    "touch": "Chạm bánh để nướng · chạm nút để mua",
+    "touch_en": "Tap a pastry to bake · tap buttons to buy"
+  },
+  "achievements": [
+    {
+      "id": "moon",
+      "icon": "🥮",
+      "name": "Bánh trung thu",
+      "name_en": "Mooncakes",
+      "desc": "Mở dòng bánh trung thu",
+      "desc_en": "Unlock mooncakes"
+    },
+    {
+      "id": "staff",
+      "icon": "👩‍🍳",
+      "name": "Đủ thợ",
+      "name_en": "Full staff",
+      "desc": "Thuê thợ cho cả 8 loại bánh",
+      "desc_en": "Hire a baker for all 8 pastries"
+    },
+    {
+      "id": "ovens",
+      "icon": "🔥",
+      "name": "Nghìn lò",
+      "name_en": "A thousand ovens",
+      "desc": "Sở hữu tổng cộng 1000 lò",
+      "desc_en": "Own 1000 ovens in total"
+    },
+    {
+      "id": "fame",
+      "icon": "⭐",
+      "name": "Nổi tiếng",
+      "name_en": "Famous",
+      "desc": "Mở tiệm mới lần đầu để nhận sao",
+      "desc_en": "Reopen the shop for stars the first time"
+    }
+  ]
+}

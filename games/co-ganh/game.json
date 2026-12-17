@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi bên 8 quân. Lần lượt đi một quân sang điểm trống kề bên theo đường kẻ (có điểm đi chéo được).\n\nGánh: nếu quân vừa đi đứng giữa hai quân đối thủ thẳng hàng thì cả hai quân đó đổi sang màu bạn.\nChẹt (vây): quân hoặc nhóm quân đối thủ không còn đường đi nào thì cũng đổi sang màu bạn.\n\nAi biến hết quân đối thủ thành quân mình là thắng. Quá 160 nước thì bên nhiều quân hơn thắng.",
-  "help_en": "Each side has 8 pieces. Move one piece to an adjacent empty point along a line (some points have diagonals).\n\nCarry: if your moved piece ends up between two enemy pieces in a line, both turn into your colour.\nTrap: any enemy piece or group with no move left also turns into your colour.\n\nConvert every enemy piece to win. After 160 moves the side with more pieces wins.",
+  "help": "Mỗi bên 8 quân. Lần lượt đi một quân sang điểm trống kề bên theo đường kẻ (có điểm đi chéo được).\n\nGánh: nếu quân vừa đi đứng giữa hai quân đối thủ thẳng hàng thì cả hai quân đó đổi sang màu bạn.\nChẹt (vây): quân hoặc nhóm quân đối thủ không còn đường đi nào thì cũng đổi sang màu bạn.\n\nAi biến hết quân đối thủ thành quân mình là thắng. Quá 160 nước thì bên nhiều quân hơn thắng.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each side has 8 pieces. Move one piece to an adjacent empty point along a line (some points have diagonals).\n\nCarry: if your moved piece ends up between two enemy pieces in a line, both turn into your colour.\nTrap: any enemy piece or group with no move left also turns into your colour.\n\nConvert every enemy piece to win. After 160 moves the side with more pieces wins.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",
@@ -91,6 +91,22 @@
       "name_en": "Mass convert",
       "desc": "Đổi 4 quân trở lên trong một nước",
       "desc_en": "Convert 4+ pieces in one move"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

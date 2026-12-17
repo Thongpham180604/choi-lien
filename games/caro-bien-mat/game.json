@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Lần lượt đánh X và O vào ô trống, 3 dấu thẳng hàng là thắng. Điểm khác biệt: mỗi bên chỉ giữ tối đa 3 dấu trên bàn. Khi bạn đã có 3 dấu, dấu cũ nhất của bạn hiện mờ và sẽ biến mất ngay khi bạn đánh dấu tiếp theo (không được đánh lại vào chính ô đó).\n\nHãy tính trước dấu nào sắp biến mất – của mình lẫn của đối thủ!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
-  "help_en": "Take turns placing X and O; three in a row wins. The twist: each side keeps at most 3 marks. Once you have 3, your oldest mark fades and disappears as soon as you play your next one (you cannot play into that same cell).\n\nPlan ahead for which marks are about to vanish – yours and your rival's!\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "help": "Lần lượt đánh X và O vào ô trống, 3 dấu thẳng hàng là thắng. Điểm khác biệt: mỗi bên chỉ giữ tối đa 3 dấu trên bàn. Khi bạn đã có 3 dấu, dấu cũ nhất của bạn hiện mờ và sẽ biến mất ngay khi bạn đánh dấu tiếp theo (không được đánh lại vào chính ô đó).\n\nHãy tính trước dấu nào sắp biến mất – của mình lẫn của đối thủ!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Take turns placing X and O; three in a row wins. The twist: each side keeps at most 3 marks. Once you have 3, your oldest mark fades and disappears as soon as you play your next one (you cannot play into that same cell).\n\nPlan ahead for which marks are about to vanish – yours and your rival's!\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn ô để đánh · Z hoàn tác",
     "keyboard_en": "Mouse: click a cell · Z to undo",
@@ -83,6 +83,22 @@
       "name_en": "Patience",
       "desc": "Thắng máy trong một ván dài từ 15 nước",
       "desc_en": "Beat the CPU in a game of 15+ moves"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

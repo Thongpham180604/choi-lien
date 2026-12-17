@@ -1,0 +1,104 @@
+{
+  "name": "Đẩy Hàng",
+  "name_en": "Push Row",
+  "desc": "Rút một khối gỗ ở viền, khắc ký hiệu của bạn rồi đẩy nó vào lại từ đầu khác – cả hàng trượt theo. Năm khối thẳng hàng là thắng!",
+  "desc_en": "Take a wooden cube from the edge, carve your mark on it and push it back in from another end – the whole row slides. Five in a line wins!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "day hang",
+    "quixo",
+    "day khoi",
+    "caro day",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 146,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 5×5 khối gỗ, ban đầu đều trống.\n\nMỗi lượt:\n1. Chọn một khối ở viền bàn – khối trống hoặc khối mang ký hiệu của bạn (không được lấy khối của đối thủ).\n2. Chọn một đầu khác của cùng hàng hoặc cùng cột (mũi tên vàng). Khối được khắc ký hiệu của bạn và đẩy vào từ đầu đó, cả hàng trượt lấp chỗ trống.\n\nAi có 5 khối thẳng hàng (ngang, dọc, chéo) là thắng. Cẩn thận: nếu cú đẩy của bạn tạo hàng 5 cho đối thủ thì đối thủ thắng! Sau 120 lượt, bên có thế cờ tốt hơn thắng, ngang nhau thì hòa.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 5×5 board of wooden cubes, all blank at the start.\n\nEach turn:\n1. Pick a cube on the edge – blank or showing your mark (never your opponent's).\n2. Pick another end of the same row or column (gold arrows). The cube gets your mark and is pushed in from that end, sliding the line along.\n\nFive of your marks in a line (row, column, diagonal) wins. Careful: if your push completes a line for your opponent, they win! After 120 moves the stronger position wins; level means a draw.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: chọn khối ở viền rồi chọn đầu hàng để đẩy vào · Z hoàn tác",
+    "keyboard_en": "Mouse: pick an edge cube, then an end to push it in · Z to undo",
+    "touch": "Chạm khối ở viền, rồi chạm đầu hàng (mũi tên)",
+    "touch_en": "Tap an edge cube, then an end (arrow)"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Đẩy thần tốc",
+      "name_en": "Speed push",
+      "desc": "Thắng máy trong 15 lượt của bạn",
+      "desc_en": "Beat the CPU within 15 of your moves"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

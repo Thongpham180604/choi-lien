@@ -1,0 +1,92 @@
+{
+  "name": "Nông Trại Bông",
+  "name_en": "Bông Farm",
+  "desc": "Gieo hạt, chờ cây lớn theo thời gian thực, thu hoạch rồi giao đơn cho khách. Lên cấp mở 12 loại cây, mua thêm ô đất, vòi tưới, phân bón và thuê Bông tự thu hoạch cả khi bạn vắng mặt.",
+  "desc_en": "Plant seeds, let them grow in real time, harvest and ship orders to customers. Level up to unlock 12 crops, buy more plots, sprinklers and fertilizer, and hire Bông to harvest even while you are away.",
+  "cat": "relax",
+  "tags": [
+    "nong trai",
+    "farm",
+    "trong cay",
+    "idle",
+    "treo may",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 128,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chọn hạt giống ở dưới rồi chạm ô đất trống để gieo (lúa mì miễn phí). Cây lớn theo thời gian thực – khi ô sáng viền vàng, chạm để thu hoạch vào kho. \"Gieo hết\" và \"Thu hết\" giúp làm nhanh. Muốn đổi cây đang trồng: chọn hạt khác rồi chạm ô hai lần.\n\nThẻ Đơn hàng: giao đủ nông sản để nhận nhiều xu và kinh nghiệm hơn bán thẳng. Lên cấp mở cây mới và thêm chỗ đơn hàng. Thẻ Cửa hàng: vòi tưới (cây lớn nhanh), phân bón (thu gấp đôi), kho lớn hơn, và Bông phụ việc tự thu hoạch – gieo lại cả khi bạn tắt game.",
+  "help_en": "Pick a seed below and tap an empty plot to plant (wheat is free). Crops grow in real time – when a plot glows gold, tap it to harvest into the barn. \"Plant all\" and \"Harvest all\" speed things up. To change a growing crop: pick another seed and tap the plot twice.\n\nOrders tab: ship the requested crops for more coins and XP than selling directly. Levels unlock new crops and order slots. Shop tab: sprinklers (faster growth), fertilizer (double harvests), a bigger barn and Bông the helper, who harvests and replants even while the game is closed.",
+  "controls": {
+    "keyboard": "Chuột · P gieo hết · H thu hết · 1 2 3 đổi thẻ",
+    "keyboard_en": "Mouse · P plant all · H harvest all · 1 2 3 tabs",
+    "touch": "Chạm để gieo, thu hoạch và mua",
+    "touch_en": "Tap to plant, harvest and buy"
+  },
+  "achievements": [
+    {
+      "id": "lv10",
+      "icon": "🌱",
+      "name": "Nhà nông",
+      "name_en": "Farmer",
+      "desc": "Đạt cấp 10",
+      "desc_en": "Reach level 10"
+    },
+    {
+      "id": "lv25",
+      "icon": "🚜",
+      "name": "Chủ trang trại",
+      "name_en": "Rancher",
+      "desc": "Đạt cấp 25",
+      "desc_en": "Reach level 25"
+    },
+    {
+      "id": "orders",
+      "icon": "📦",
+      "name": "Trăm đơn",
+      "name_en": "Hundred orders",
+      "desc": "Giao 100 đơn hàng",
+      "desc_en": "Ship 100 orders"
+    },
+    {
+      "id": "all",
+      "icon": "🧺",
+      "name": "Đủ mùa",
+      "name_en": "Full harvest",
+      "desc": "Thu hoạch đủ cả 12 loại cây",
+      "desc_en": "Harvest all 12 crops"
+    },
+    {
+      "id": "helper",
+      "icon": "☁️",
+      "name": "Có Bông giúp",
+      "name_en": "Helping hand",
+      "desc": "Thuê Bông phụ việc",
+      "desc_en": "Hire Bông the helper"
+    },
+    {
+      "id": "land",
+      "icon": "🗺️",
+      "name": "Đất rộng",
+      "name_en": "Wide lands",
+      "desc": "Mở đủ 12 ô đất",
+      "desc_en": "Open all 12 plots"
+    },
+    {
+      "id": "tools",
+      "icon": "💧",
+      "name": "Đồ nghề xịn",
+      "name_en": "Top tools",
+      "desc": "Vòi tưới và phân bón cấp tối đa",
+      "desc_en": "Max sprinklers and fertilizer"
+    }
+  ]
+}

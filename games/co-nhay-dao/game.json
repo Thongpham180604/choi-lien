@@ -1,0 +1,104 @@
+{
+  "name": "Cờ Nhảy Đảo",
+  "name_en": "Island Leap",
+  "desc": "Trò cờ nhảy của những hòn đảo: nhảy qua quân đối thủ để ăn, nhảy liên tiếp theo một hướng. Ai không còn bước nhảy nào là thua.",
+  "desc_en": "A leaping game from the islands: jump enemy pieces to capture them, chaining jumps in one direction. No jump left means you lose.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co nhay dao",
+    "konane",
+    "nhay quan",
+    "co chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 138,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 6×6 phủ kín quân hai màu xen kẽ.\n\nMở màn: Tím nhấc một quân của mình ở góc hoặc giữa bàn, rồi Hồng nhấc một quân kề ô trống đó.\n\nSau đó mỗi lượt bạn phải nhảy: chọn một quân, nhảy qua một quân đối thủ kề bên (ngang/dọc) vào ô trống phía sau để ăn nó. Có thể nhảy tiếp nhiều lần nhưng chỉ theo cùng một hướng – chạm ô đích xa hơn để nhảy liên tiếp.\n\nĐến lượt mà không nhảy được là thua.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 6×6 board packed with alternating colours.\n\nOpening: Purple lifts one of its pieces from a corner or the centre, then Pink lifts a piece next to that hole.\n\nAfter that every move is a jump: hop one piece over an orthogonally adjacent enemy into the empty square beyond, capturing it. You may keep jumping, but only in the same direction – tap the farther target to chain jumps.\n\nIf you cannot jump on your turn, you lose.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "double",
+      "icon": "🦘",
+      "name": "Nhảy đôi",
+      "name_en": "Double hop",
+      "desc": "Ăn 2 quân trong một nước nhảy",
+      "desc_en": "Capture 2 pieces in one move"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

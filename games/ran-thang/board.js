@@ -29,18 +29,23 @@ export function mcts(g, s0, budgetMs, maxIter, done) {
  cfg: { W, H, modes?, init(), moves(s), play(s,m), winner(s), turn(s), draw(ctx,s,ui), click(x,y,s,ui) -> move|null (ui.sel cho nước 2 bước),
         ai?: {easy:[ms,iter], hard:[ms,iter]}, aiMove?(s, level, cb), names?: [p1,p2], label(s,mode) ?, onEnd?(w, mode, s), canUndo?, rollout?, judge?, maxDepth?, score?(s)->[a,b] }
 */
+export const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
+const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function boardGame(cfg) {
   const C = canvas(cfg.W, cfg.H), P = particles();
   const MODES = cfg.modes || [['easy', 'Máy dễ', 'Easy CPU'], ['hard', 'Máy khó', 'Hard CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let s, hist, ui, over, cancel = null, started = false, thinking = false, tg = 0;
   const duo = () => mode === 'duo' || mode === 'duo4';
+  let lv = Hub.get('lv', 1); // bậc thang đấu máy khó 1..10: máy mạnh dần
+  const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + ' · ' + T(...RANKS[lv - 1]);
+  const tally = () => Hub.get('tally', [0, 0, 0]);
   const human = (pl) => duo() || pl === 1;
   const st = $('status');
   function say() {
     if (!st) return; if (over) return;
     const pl = cfg.turn(s), nm = cfg.names ? cfg.names(pl, mode) : (duo() ? T('Người ', 'Player ') + pl : pl === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
-    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra && cfg.extra(s, mode) ? ' · ' + cfg.extra(s, mode) : '');
+    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra && cfg.extra(s, mode) ? ' · ' + cfg.extra(s, mode) : '') + (mode === 'hard' && !hist.length ? ' · ' + rk() : '') + (mode === 'duo' && !hist.length && tally()[0] + tally()[1] ? ' · ' + tally()[0] + '–' + tally()[1] : '');
   }
   function reset() { if (cancel) cancel(); cancel = null; thinking = false; s = cfg.init(mode); hist = []; ui = { sel: null, last: null, hover: null, t: 0, mode, flash: [] }; over = false; P.clear(); say(); next(); }
   function apply(m, by) {
@@ -53,9 +58,11 @@ export function boardGame(cfg) {
     const pl = cfg.turn(s); if (human(pl)) return;
     if (!cfg.moves(s).length) { if (cfg.pass) { s = cfg.pass(s); say(); return next(); } return end(3); }
     thinking = true; say();
-    const lv = mode === 'hard' ? 'hard' : 'easy', [ms, it] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lv], t0 = performance.now();
-    const go = (m) => { const wait = Math.max(0, 380 - (performance.now() - t0)); setTimeout(() => { thinking = false; cancel = null; if (!over && !Hub.paused) apply(m, 2); else if (!over) { const iv = setInterval(() => { if (!Hub.paused) { clearInterval(iv); apply(m, 2); } }, 200); } }, wait); };
-    if (cfg.aiMove) cfg.aiMove(s, lv, go); else cancel = mcts(cfg, s, ms, it, go);
+    const lvl = mode === 'hard' ? 'hard' : 'easy', [ms0, it0] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lvl], f = mode === 'hard' ? 0.3 + 0.08 * lv : 1, ms = ms0 * Math.min(1.1, f), it = Math.round(it0 * f), t0 = performance.now();
+    const blunder = mode === 'hard' ? Math.max(0, 0.3 - 0.033 * lv) : 0;
+    const go0 = (m) => { const wait = Math.max(0, 380 - (performance.now() - t0)); setTimeout(() => { thinking = false; cancel = null; if (!over && !Hub.paused) apply(m, 2); else if (!over) { const iv = setInterval(() => { if (!Hub.paused) { clearInterval(iv); apply(m, 2); } }, 200); } }, wait); };
+    const go = (m) => { if (blunder && Math.random() < blunder) { const all = cfg.moves(s); if (all.length) m = all[Math.floor(Math.random() * all.length)]; } go0(m); };
+    if (cfg.aiMove) cfg.aiMove(s, lvl, go); else cancel = mcts(cfg, s, ms, it, go);
   }
   function end(w) {
     over = true; thinking = false; ui.sel = null;
@@ -68,7 +75,11 @@ export function boardGame(cfg) {
     if (cfg.onEnd) cfg.onEnd(w, mode, s);
     const points = !duo() && won ? (mode === 'hard' ? 3 : 1) : 0;
     if (points) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); }
-    Hub.gameOver({ score: points ? Hub.get('wins', 0) : 0, mode, won, title, lines: points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : [], delay: 900, format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : (w === 3 ? '½ – ½' : '🏁')) });
+    const extra = [];
+    if (mode === 'hard' && won) { if (lv < 10) { lv++; Hub.set('lv', lv); extra.push(T('Lên ', 'Promoted: ') + rk() + ' 🎉'); } else extra.push(T('Bạn đã hạ Huyền thoại! 👑', 'You beat the Legend! 👑')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); }
+    else if (mode === 'hard') extra.push(rk() + T(' – thử lại nhé!', ' – try again!'));
+    if (duo() && mode === 'duo') { const t = tally(); t[w === 3 ? 2 : w - 1]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1] + (t[2] ? T(' (hòa ', ' (draws ') + t[2] + ')' : '')); }
+    Hub.gameOver({ score: points ? Hub.get('wins', 0) : 0, mode, won, title, lines: (points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : []).concat(extra), delay: 900, format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : (w === 3 ? '½ – ½' : '🏁')) });
   }
   function undo() { if (thinking || over || !hist.length) return; if (cfg.canUndo === false) return; s = hist.pop(); if (!duo()) while (hist.length && !human(cfg.turn(s))) s = hist.pop(); ui.sel = null; ui.last = null; say(); Hub.sound.play('click'); }
   pointer(C.cv, cfg.W, cfg.H, {
@@ -81,6 +92,6 @@ export function boardGame(cfg) {
   Hub.on('restart', reset);
   Hub.loop((dt) => { tg += dt; ui.t += dt; P.update(dt); if (cfg.tick) cfg.tick(dt, s, ui); }, () => { const ctx = C.ctx; cfg.draw(ctx, s, ui, tg); P.draw(ctx); }, 60).start();
   reset();
-  const api = { get s() { return s; }, get over() { return over; }, get thinking() { return thinking; }, get mode() { return mode; }, apply: (m) => apply(m, cfg.turn(s)), moves: () => cfg.moves(s), setMode(m) { mode = m; reset(); }, reset, undo, P, ui: () => ui };
+  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, get s() { return s; }, get over() { return over; }, get thinking() { return thinking; }, get mode() { return mode; }, apply: (m) => apply(m, cfg.turn(s)), moves: () => cfg.moves(s), setMode(m) { mode = m; reset(); }, reset, undo, P, ui: () => ui };
   window.__t = api; return api;
 }

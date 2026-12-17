@@ -1,0 +1,87 @@
+{
+  "name": "Vườn Ghép Bông",
+  "name_en": "Bông Merge Garden",
+  "desc": "Chạm máy tạo đồ để ra vật phẩm, kéo hai món giống nhau chồng lên nhau để ghép thành món xịn hơn – 4 chuỗi đồ, mỗi chuỗi 8 bậc. Giao đơn cho khách, lên cấp mở chuỗi mới, nâng cấp máy và bình năng lượng.",
+  "desc_en": "Tap generators to make items, then drag two identical items together to merge them into something better – 4 chains of 8 tiers each. Fill customer orders, level up to unlock new chains, and upgrade generators and your energy tank.",
+  "cat": "puzzle",
+  "cats": [
+    "relax"
+  ],
+  "tags": [
+    "ghep",
+    "merge",
+    "vuon",
+    "garden",
+    "don hang",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 130,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm máy tạo đồ (ô viền màu) để ra một món bậc 1 – tốn 1 ⚡. Kéo một món thả lên món giống hệt để ghép lên bậc cao hơn (viền xanh gợi ý chỗ ghép được). Kéo vào ô trống để dời chỗ, kéo xuống ô \"🗑️\" để bán.\n\nKhách ở trên cùng cần những món cụ thể – có đủ trên bàn thì bấm \"Giao\" để nhận xu và kinh nghiệm. Lên cấp: đầy năng lượng, nhận quà và mở chuỗi đồ mới (Trái cây cấp 3, Bánh cấp 6, Đá quý cấp 10). Năng lượng tự hồi kể cả khi bạn vắng mặt; cửa hàng 🛒 bán bình lớn hơn, hồi nhanh hơn và nâng máy để ra đồ bậc cao.",
+  "help_en": "Tap a generator (outlined tile) to make a tier-1 item – it costs 1 ⚡. Drag an item onto an identical one to merge it into the next tier (green outlines show matches). Drag to an empty tile to move it, or onto \"🗑️\" to sell.\n\nCustomers at the top want specific items – when you have them, tap \"Deliver\" for coins and XP. Levelling up refills energy, gives a gift and unlocks new chains (Fruit at 3, Bakes at 6, Gems at 10). Energy refills even while you are away; the 🛒 shop sells a bigger tank, faster regen and generator upgrades for higher-tier drops.",
+  "controls": {
+    "keyboard": "Kéo thả bằng chuột · Space dùng máy tạo · 1 2 3 giao đơn · S cửa hàng",
+    "keyboard_en": "Drag with the mouse · Space uses a generator · 1 2 3 deliver · S shop",
+    "touch": "Chạm máy tạo đồ · kéo thả để ghép",
+    "touch_en": "Tap generators · drag to merge"
+  },
+  "achievements": [
+    {
+      "id": "lv10",
+      "icon": "🌷",
+      "name": "Vườn xinh",
+      "name_en": "Pretty garden",
+      "desc": "Đạt cấp 10",
+      "desc_en": "Reach level 10"
+    },
+    {
+      "id": "lv25",
+      "icon": "🏡",
+      "name": "Vườn mơ ước",
+      "name_en": "Dream garden",
+      "desc": "Đạt cấp 25",
+      "desc_en": "Reach level 25"
+    },
+    {
+      "id": "orders",
+      "icon": "📦",
+      "name": "Trăm đơn",
+      "name_en": "Hundred orders",
+      "desc": "Giao 100 đơn hàng",
+      "desc_en": "Deliver 100 orders"
+    },
+    {
+      "id": "top",
+      "icon": "🏆",
+      "name": "Bậc tối thượng",
+      "name_en": "Top tier",
+      "desc": "Ghép ra một món bậc 8",
+      "desc_en": "Merge a tier-8 item"
+    },
+    {
+      "id": "book",
+      "icon": "📖",
+      "name": "Bộ sưu tập",
+      "name_en": "Collector",
+      "desc": "Khám phá đủ 32 món",
+      "desc_en": "Discover all 32 items"
+    },
+    {
+      "id": "gens",
+      "icon": "⚡",
+      "name": "Máy xịn",
+      "name_en": "Super generators",
+      "desc": "Nâng mọi máy tạo đồ lên tối đa",
+      "desc_en": "Max every generator"
+    }
+  ]
+}

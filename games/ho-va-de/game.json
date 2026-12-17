@@ -1,0 +1,104 @@
+{
+  "name": "Hổ và Dê",
+  "name_en": "Tigers & Goats",
+  "desc": "Trò cờ dân gian vùng núi: 20 chú dê hợp sức vây 4 con hổ, còn hổ nhảy qua để bắt dê. Bạn cầm phe dê – nhốt hết hổ trước khi mất 5 con!",
+  "desc_en": "A mountain folk game: 20 goats team up to trap 4 tigers while the tigers pounce on them. You lead the goats – trap every tiger before you lose 5!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "ho va de",
+    "bagh chal",
+    "co dan gian",
+    "vay bat",
+    "2 nguoi"
+  ],
+  "duration": "8–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 141,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 5×5 điểm với các đường ngang, dọc và chéo. 4 con hổ đứng ở 4 góc; 20 con dê chờ ngoài bàn. Dê đi trước.\n\nGiai đoạn 1: mỗi lượt dê thả một con vào điểm trống bất kỳ. Khi đã thả đủ 20 con, dê mới được di chuyển 1 bước theo đường kẻ.\n\nHổ: đi 1 bước theo đường kẻ, hoặc nhảy qua một con dê kề bên tới điểm trống ngay sau nó (theo đường thẳng) để ăn con dê đó.\n\nHổ thắng khi ăn được 5 dê. Dê thắng khi không con hổ nào còn đi được. Quá 160 lượt là hòa.\n\nMẹo: luôn thả dê thành khối kín và đặt ở mép trước, đừng để dê đứng một mình có ô trống phía sau.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 5×5 grid of points joined by straight and diagonal lines. Four tigers start on the corners; twenty goats wait off the board. Goats move first.\n\nPhase 1: each goat turn places a new goat on any empty point. Once all 20 are placed, goats move one step along a line.\n\nTigers step one point along a line, or jump over an adjacent goat to the empty point right behind it, eating that goat.\n\nTigers win by eating 5 goats. Goats win when no tiger can move. After 160 moves it is a draw.\n\nTip: build solid blocks from the edges and never leave a lone goat with an empty point behind it.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "flock",
+      "icon": "🐐",
+      "name": "Đủ cả đàn",
+      "name_en": "Whole flock",
+      "desc": "Thắng máy mà không mất con dê nào",
+      "desc_en": "Beat the CPU without losing a goat"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "name": "Nhà Máy Bông",
+  "name_en": "Bông Factory",
+  "desc": "Dựng dây chuyền sản xuất 7 bước: quặng → thép → bánh răng, cát → chip, rồi rô-bốt và tàu vũ trụ. Cân bằng số máy để không nghẽn, bán hàng, nhận hợp đồng lớn, nghiên cứu tăng tốc. Nhà máy chạy cả khi bạn vắng mặt.",
+  "desc_en": "Build a 7-step production line: ore → steel → gears, sand → chips, then robots and rockets. Balance your machines so nothing starves, sell goods, take big contracts and research speed boosts. The factory runs even while you are away.",
+  "cat": "relax",
+  "cats": [
+    "puzzle"
+  ],
+  "tags": [
+    "nha may",
+    "factory",
+    "day chuyen",
+    "idle",
+    "treo may",
+    "quan ly",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 136,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Mỗi máy cần nguyên liệu từ máy trước (xem dòng \"3🪨 → 1🧱\"). Máy hiện đỏ là đang thiếu nguyên liệu – xây thêm máy ở bước trước. Nút Bán/Giữ: bật Bán thì hàng thừa được bán tự động (giữ lại một ít cho bước sau), tắt thì cất hết trong kho. Lúc đầu bấm \"Đào tay\" để có quặng nhanh.\n\nNghiên cứu làm từng loại máy nhanh hơn 60% mỗi cấp. Hợp đồng: giao đủ số hàng trước hạn để nhận thưởng gấp 3 và tăng sức chứa kho. \"Mở nhà máy mới\" đổi tổng thu nhập lấy sao, mỗi sao +10% tốc độ và giá bán mãi mãi.",
+  "help_en": "Every machine needs input from the step before (see \"3🪨 → 1🧱\"). A red machine is starved – build more machines at the previous step. Sell/Keep: with Sell on, extra goods are sold automatically (a little is kept for the next step); with Keep, everything stays in storage. Early on, tap \"Dig\" for quick ore.\n\nResearch makes each machine type 60% faster per level. Contracts: deliver the goods in time for a triple reward and more storage. \"New factory\" trades lifetime earnings for stars, each +10% speed and price forever.",
+  "controls": {
+    "keyboard": "Chuột · Space đào tay · 1 2 3 đổi thẻ",
+    "keyboard_en": "Mouse · Space to dig · 1 2 3 tabs",
+    "touch": "Chạm nút để xây, bán và nghiên cứu",
+    "touch_en": "Tap buttons to build, sell and research"
+  },
+  "achievements": [
+    {
+      "id": "rocket",
+      "icon": "🚀",
+      "name": "Bay vào vũ trụ",
+      "name_en": "Lift-off",
+      "desc": "Xây xưởng tàu vũ trụ",
+      "desc_en": "Build a rocket yard"
+    },
+    {
+      "id": "m100",
+      "icon": "🏭",
+      "name": "Trăm máy",
+      "name_en": "Hundred machines",
+      "desc": "Sở hữu 100 máy",
+      "desc_en": "Own 100 machines"
+    },
+    {
+      "id": "contracts",
+      "icon": "📦",
+      "name": "Đối tác tin cậy",
+      "name_en": "Trusted partner",
+      "desc": "Hoàn thành 25 hợp đồng",
+      "desc_en": "Complete 25 contracts"
+    },
+    {
+      "id": "renew",
+      "icon": "⭐",
+      "name": "Mở rộng",
+      "name_en": "Expansion",
+      "desc": "Mở nhà máy mới lần đầu",
+      "desc_en": "Open a new factory for the first time"
+    }
+  ]
+}

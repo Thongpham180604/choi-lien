@@ -35,8 +35,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi người bí mật chọn Búa, Bao hoặc Kéo. Búa thắng Kéo, Kéo thắng Bao, Bao thắng Búa. Khi cả hai đã chọn, kết quả được lật cùng lúc. Ai thắng 5 ván trước thắng trận.\n\nMáy có thói quen riêng – để ý xem nó hay ra gì!\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
-  "help_en": "Each player secretly picks Rock, Paper or Scissors. Rock beats Scissors, Scissors beats Paper, Paper beats Rock. Once both have chosen, the result is revealed. First to 5 rounds wins.\n\nThe CPU has habits – watch what it likes to play!\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "help": "Mỗi người bí mật chọn Búa, Bao hoặc Kéo. Búa thắng Kéo, Kéo thắng Bao, Bao thắng Búa. Khi cả hai đã chọn, kết quả được lật cùng lúc. Ai thắng 5 ván trước thắng trận.\n\nMáy có thói quen riêng – để ý xem nó hay ra gì!\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each player secretly picks Rock, Paper or Scissors. Rock beats Scissors, Scissors beats Paper, Paper beats Rock. Once both have chosen, the result is revealed. First to 5 rounds wins.\n\nThe CPU has habits – watch what it likes to play!\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "P1: A S D (hoặc 1 2 3) · P2: J K L (hoặc ← ↓ →)",
     "keyboard_en": "P1: A S D (or 1 2 3) · P2: J K L (or ← ↓ →)",
@@ -67,6 +67,22 @@
       "name_en": "Mind reader",
       "desc": "Thắng máy 3 ván liên tiếp",
       "desc_en": "Beat the CPU 3 rounds in a row"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

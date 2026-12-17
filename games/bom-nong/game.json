@@ -35,8 +35,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Khi bom ở phía bạn, chạm liên tục vào nửa màn hình của mình đủ số lần hiển thị để ném bom sang đối thủ. Ngòi nổ có thời gian ngẫu nhiên và số lần chạm cần thiết tăng dần.\n\nNgười đang cầm bom khi nổ thua ván. Thắng 3 ván trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
-  "help_en": "While the bomb is on your side, tap your half as many times as shown to throw it to your rival. The fuse length is random and the taps needed keep rising.\n\nWhoever holds the bomb when it explodes loses the round. First to 3 rounds wins.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "help": "Khi bom ở phía bạn, chạm liên tục vào nửa màn hình của mình đủ số lần hiển thị để ném bom sang đối thủ. Ngòi nổ có thời gian ngẫu nhiên và số lần chạm cần thiết tăng dần.\n\nNgười đang cầm bom khi nổ thua ván. Thắng 3 ván trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "While the bomb is on your side, tap your half as many times as shown to throw it to your rival. The fuse length is random and the taps needed keep rising.\n\nWhoever holds the bomb when it explodes loses the round. First to 3 rounds wins.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "P1: Space (hoặc W) · P2: Enter (hoặc ↑)",
     "keyboard_en": "P1: Space (or W) · P2: Enter (or ↑)",
@@ -75,6 +75,22 @@
       "name_en": "Too hot",
       "desc": "10 lần chuyền bom trong một ván",
       "desc_en": "10 passes in one round"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

@@ -38,8 +38,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi câu hiện một phép tính cộng, trừ hoặc nhân cùng 4 đáp án ở nửa màn hình của mỗi người. Chạm đáp án đúng nhanh hơn đối thủ để ghi điểm. Chọn sai thì bị khóa tới câu sau.\n\nAi được 7 điểm trước thắng.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
-  "help_en": "Each question shows an addition, subtraction or multiplication with 4 answers on each player's half. Tap the right one before your rival to score. A wrong answer locks you out until the next question.\n\nFirst to 7 points wins.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "help": "Mỗi câu hiện một phép tính cộng, trừ hoặc nhân cùng 4 đáp án ở nửa màn hình của mỗi người. Chạm đáp án đúng nhanh hơn đối thủ để ghi điểm. Chọn sai thì bị khóa tới câu sau.\n\nAi được 7 điểm trước thắng.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each question shows an addition, subtraction or multiplication with 4 answers on each player's half. Tap the right one before your rival to score. A wrong answer locks you out until the next question.\n\nFirst to 7 points wins.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "P1: phím 1 2 3 4 · P2: phím 7 8 9 0",
     "keyboard_en": "P1: keys 1 2 3 4 · P2: keys 7 8 9 0",
@@ -70,6 +70,22 @@
       "name_en": "Lightning",
       "desc": "Trả lời đúng dưới 1,5 giây",
       "desc_en": "Answer correctly in under 1.5 s"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

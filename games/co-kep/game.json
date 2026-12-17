@@ -1,0 +1,112 @@
+{
+  "name": "Cờ Kẹp",
+  "name_en": "Pincer",
+  "desc": "Quân đi như xe, và cách duy nhất để ăn là kẹp quân đối thủ giữa hai quân mình. Ăn đủ 5 quân trước là thắng.",
+  "desc_en": "Pieces move like rooks, and the only way to capture is to sandwich enemies between two of yours. First to capture 5 wins.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co kep",
+    "hasami",
+    "kep quan",
+    "co chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "5–12",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 143,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi bên 7 quân trên hàng cuối bàn 7×7.\n\nMỗi lượt đi một quân theo hàng ngang hoặc dọc, bao nhiêu ô trống cũng được (như quân xe).\n\nĂn quân: sau khi đi, nếu một hoặc cả dãy quân đối thủ nằm kẹp giữa quân vừa đi và một quân khác của bạn (ngang hoặc dọc) thì cả dãy bị ăn. Quân đối thủ ở góc bàn bị ăn khi bạn chặn cả hai ô cạnh nó. Đi vào giữa hai quân đối thủ thì an toàn.\n\nĂn 5 quân trước là thắng. Sau 150 lượt, bên ăn nhiều hơn thắng. Chấm đỏ khi chọn quân là những ô đi vào sẽ ăn được quân.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Seven pieces each on the back rows of a 7×7 board.\n\nMove one piece any number of empty squares horizontally or vertically (like a rook).\n\nCapture: after your move, any enemy piece or line of enemy pieces sandwiched between the moved piece and another of yours (horizontally or vertically) is captured. An enemy in a corner is captured when you block both squares beside it. Moving between two enemies yourself is safe.\n\nFirst to capture 5 wins. After 150 moves, whoever captured more wins. Red dots show moves that capture.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "multi",
+      "icon": "🥢",
+      "name": "Kẹp đôi",
+      "name_en": "Double pinch",
+      "desc": "Ăn 2 quân trong một nước",
+      "desc_en": "Capture 2 pieces in one move"
+    },
+    {
+      "id": "clean",
+      "icon": "🛡️",
+      "name": "Không sứt mẻ",
+      "name_en": "Untouched",
+      "desc": "Thắng máy mà không mất quân nào",
+      "desc_en": "Beat the CPU without losing a piece"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

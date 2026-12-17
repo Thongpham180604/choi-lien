@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Bạn sở hữu 6 hố hàng dưới và kho bên phải. Chọn một hố có hạt: bốc hết rồi rải mỗi hố một hạt theo chiều ngược kim đồng hồ (qua cả kho mình, bỏ qua kho đối thủ).\n\nHạt cuối rơi vào kho mình: được đi thêm lượt. Hạt cuối rơi vào hố trống bên mình: ăn hạt đó cùng toàn bộ hạt ở hố đối diện. Khi một bên hết sạch hạt, bên kia gom hết hạt còn lại vào kho. Kho nhiều hạt hơn thắng.",
-  "help_en": "You own the 6 pits on the bottom row and the store on the right. Pick a pit: scoop all its seeds and sow one per pit counter-clockwise (including your store, skipping your opponent's).\n\nLast seed in your store: take another turn. Last seed in an empty pit on your side: capture it plus every seed in the opposite pit. When one side runs out, the other side banks its remaining seeds. Most seeds wins.",
+  "help": "Bạn sở hữu 6 hố hàng dưới và kho bên phải. Chọn một hố có hạt: bốc hết rồi rải mỗi hố một hạt theo chiều ngược kim đồng hồ (qua cả kho mình, bỏ qua kho đối thủ).\n\nHạt cuối rơi vào kho mình: được đi thêm lượt. Hạt cuối rơi vào hố trống bên mình: ăn hạt đó cùng toàn bộ hạt ở hố đối diện. Khi một bên hết sạch hạt, bên kia gom hết hạt còn lại vào kho. Kho nhiều hạt hơn thắng.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "You own the 6 pits on the bottom row and the store on the right. Pick a pit: scoop all its seeds and sow one per pit counter-clockwise (including your store, skipping your opponent's).\n\nLast seed in your store: take another turn. Last seed in an empty pit on your side: capture it plus every seed in the opposite pit. When one side runs out, the other side banks its remaining seeds. Most seeds wins.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",
@@ -91,6 +91,22 @@
       "name_en": "Full store",
       "desc": "Thắng với ít nhất 30 hạt",
       "desc_en": "Win with 30+ seeds"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

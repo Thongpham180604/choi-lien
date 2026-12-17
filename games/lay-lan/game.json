@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Chọn một quân của bạn rồi chọn ô trống đích:\n• Ô kề bên (sáng): quân nhân bản, quân cũ vẫn ở lại.\n• Ô cách 2 bước (vòng mờ): quân nhảy sang, ô cũ bỏ trống.\nSau khi đáp, mọi quân đối thủ ở 8 ô xung quanh đổi sang màu bạn. Hai ô đá ở giữa không đi vào được.\n\nVán kết thúc khi bàn đầy hoặc một bên không còn nước đi (ô trống còn lại thuộc về bên kia). Nhiều quân hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
-  "help_en": "Pick one of your pieces, then an empty target:\n• Adjacent cell (bright): the piece clones and the original stays.\n• Two cells away (faint ring): the piece jumps and leaves its square.\nAfter landing, every enemy piece in the 8 surrounding cells turns your colour. The two rocks in the middle are blocked.\n\nThe game ends when the board is full or a player has no move (the remaining empty cells go to the other side). Most pieces wins.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "help": "Chọn một quân của bạn rồi chọn ô trống đích:\n• Ô kề bên (sáng): quân nhân bản, quân cũ vẫn ở lại.\n• Ô cách 2 bước (vòng mờ): quân nhảy sang, ô cũ bỏ trống.\nSau khi đáp, mọi quân đối thủ ở 8 ô xung quanh đổi sang màu bạn. Hai ô đá ở giữa không đi vào được.\n\nVán kết thúc khi bàn đầy hoặc một bên không còn nước đi (ô trống còn lại thuộc về bên kia). Nhiều quân hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Pick one of your pieces, then an empty target:\n• Adjacent cell (bright): the piece clones and the original stays.\n• Two cells away (faint ring): the piece jumps and leaves its square.\nAfter landing, every enemy piece in the 8 surrounding cells turns your colour. The two rocks in the middle are blocked.\n\nThe game ends when the board is full or a player has no move (the remaining empty cells go to the other side). Most pieces wins.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
@@ -91,6 +91,22 @@
       "name_en": "Wipe out",
       "desc": "Thắng máy khi máy không còn quân nào",
       "desc_en": "Beat the CPU leaving it no pieces"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

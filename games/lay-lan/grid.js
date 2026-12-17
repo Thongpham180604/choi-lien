@@ -24,3 +24,19 @@ export function pick2(c, s, ui, mine, moves) {
   const m = moves.find((q) => q[0] === ui.sel && q[1] === c); if (!m) { ui.sel = null; return null; }
   return m;
 }
+// Xúc xắc
+const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+export function die(ctx, x, y, s, v, o = {}) {
+  ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot);
+  ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(-s / 2 + 2, -s / 2 + 4, s, s, s * 0.2); ctx.fill();
+  ctx.fillStyle = o.bg || '#fff'; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.2); ctx.fill();
+  if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); }
+  ctx.fillStyle = o.pip || (v === 1 ? '#e8536f' : '#352d5c');
+  for (const [a, b] of PIPS[v] || []) { ctx.beginPath(); ctx.arc(a * s * 0.26, b * s * 0.26, s * (v === 1 ? 0.12 : 0.09), 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+export function button(ctx, x, y, w, h, label, o = {}) {
+  ctx.globalAlpha = o.disabled ? 0.4 : 1; ctx.fillStyle = o.bg || '#7b68c8'; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
+  ctx.font = '800 ' + (o.size || 15) + 'px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = o.fg || '#fff'; ctx.fillText(label, x + w / 2, y + h / 2 + (o.size || 15) * 0.36); ctx.globalAlpha = 1;
+}
+export const inRect = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];

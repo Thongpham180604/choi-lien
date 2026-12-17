@@ -1,0 +1,87 @@
+{
+  "name": "Thị Trấn Bông",
+  "name_en": "Bông Town",
+  "desc": "Xây thị trấn trên lưới 8×8: nhà ở sinh dân, cửa hàng thu tiền theo dân quanh nó, công viên làm dân vui, nhà máy kiếm đậm nhưng ồn. Xếp đặt khéo léo, khai hoang, nâng cấp tới cấp 10 và đưa Xóm nhỏ thành Kỳ quan!",
+  "desc_en": "Build a town on an 8×8 grid: houses bring people, shops earn from the people around them, parks keep folks happy and factories pay well but are noisy. Plan smart, clear land, upgrade to level 10 and grow a Hamlet into a Wonder city!",
+  "cat": "relax",
+  "cats": [
+    "puzzle"
+  ],
+  "tags": [
+    "thi tran",
+    "xay dung",
+    "city builder",
+    "idle",
+    "treo may",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 134,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm ô trống để xây, chạm công trình để nâng cấp hoặc phá dỡ, chạm ô rừng 🌲 để khai hoang. Vị trí rất quan trọng: nhà gần công viên/đài phun nước thì vui (♥) và đông dân hơn; nhà cạnh nhà máy thì buồn; cửa hàng thu tiền theo số dân ở 8 ô quanh nó, trung tâm thương mại theo bán kính 2.\n\nDân số tăng thì thị trấn lên hạng và mở công trình mới (trường học, đài phun nước, bệnh viện, sân vận động, Tháp Bông). Thuế vẫn thu khi bạn vắng mặt. Nút \"⭐ Xây lại\": bắt đầu thị trấn mới để nhận sao, mỗi sao +10% thu nhập mãi mãi.",
+  "help_en": "Tap an empty tile to build, tap a building to upgrade or demolish it, tap forest 🌲 to clear land. Placement matters: houses near parks/fountains are happy (♥) and hold more people; houses next to factories are glum; shops earn from the people in the 8 tiles around them, malls within 2 tiles.\n\nAs population grows your town ranks up and unlocks new buildings (school, fountain, hospital, stadium, Bông Tower). Taxes keep coming while you are away. \"⭐ Rebuild\": start a new town for stars, each +10% income forever.",
+  "controls": {
+    "keyboard": "Chuột để xây và nâng cấp · Esc đóng bảng",
+    "keyboard_en": "Mouse to build and upgrade · Esc closes panels",
+    "touch": "Chạm ô để xây · chạm công trình để nâng cấp",
+    "touch_en": "Tap tiles to build · tap buildings to upgrade"
+  },
+  "achievements": [
+    {
+      "id": "pop1000",
+      "icon": "👥",
+      "name": "Nghìn dân",
+      "name_en": "A thousand people",
+      "desc": "Đạt 1000 dân",
+      "desc_en": "Reach 1000 people"
+    },
+    {
+      "id": "city",
+      "icon": "🏙️",
+      "name": "Thành phố",
+      "name_en": "City",
+      "desc": "Lên hạng Thành phố",
+      "desc_en": "Reach City rank"
+    },
+    {
+      "id": "land",
+      "icon": "🗺️",
+      "name": "Khai hoang",
+      "name_en": "Pioneer",
+      "desc": "Khai hoang toàn bộ 64 ô",
+      "desc_en": "Clear all 64 tiles"
+    },
+    {
+      "id": "lv5",
+      "icon": "⭐",
+      "name": "Công trình cấp 5",
+      "name_en": "Level 5",
+      "desc": "Nâng một công trình lên cấp 5",
+      "desc_en": "Upgrade a building to level 5"
+    },
+    {
+      "id": "tower",
+      "icon": "🗼",
+      "name": "Biểu tượng",
+      "name_en": "Landmark",
+      "desc": "Xây Tháp Bông",
+      "desc_en": "Build the Bông Tower"
+    },
+    {
+      "id": "renew",
+      "icon": "🌟",
+      "name": "Khởi đầu mới",
+      "name_en": "Fresh start",
+      "desc": "Xây lại thị trấn để nhận sao",
+      "desc_en": "Rebuild your town for stars"
+    }
+  ]
+}

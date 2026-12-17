@@ -44,8 +44,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi lượt được tung tối đa 3 lần. Sau mỗi lần tung, chạm vào xúc xắc để giữ lại (viền sáng), rồi tung tiếp những viên còn lại. Cuối lượt chọn một ô trong bảng điểm còn trống để ghi (có thể ghi 0).\n\nPhần trên (1–6): cộng các mặt tương ứng; đạt 63 điểm trở lên được thưởng 35. Phần dưới: Ba con (tổng), Bốn con (tổng), Cù lũ 25, Sảnh nhỏ 30, Sảnh lớn 40, Năm con 50, Tự do (tổng). Sau 13 lượt, ai nhiều điểm hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.",
-  "help_en": "You get up to 3 rolls per turn. After each roll tap dice to keep them (glowing), then reroll the rest. End the turn by scoring in an empty box (zero is allowed).\n\nUpper (1–6): sum of that face; 63+ earns a 35 bonus. Lower: Three of a kind (sum), Four of a kind (sum), Full house 25, Small straight 30, Large straight 40, Five of a kind 50, Chance (sum). After 13 turns the higher total wins.\n\n2-player mode: take turns on the same device.",
+  "help": "Mỗi lượt được tung tối đa 3 lần. Sau mỗi lần tung, chạm vào xúc xắc để giữ lại (viền sáng), rồi tung tiếp những viên còn lại. Cuối lượt chọn một ô trong bảng điểm còn trống để ghi (có thể ghi 0).\n\nPhần trên (1–6): cộng các mặt tương ứng; đạt 63 điểm trở lên được thưởng 35. Phần dưới: Ba con (tổng), Bốn con (tổng), Cù lũ 25, Sảnh nhỏ 30, Sảnh lớn 40, Năm con 50, Tự do (tổng). Sau 13 lượt, ai nhiều điểm hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "You get up to 3 rolls per turn. After each roll tap dice to keep them (glowing), then reroll the rest. End the turn by scoring in an empty box (zero is allowed).\n\nUpper (1–6): sum of that face; 63+ earns a 35 bonus. Lower: Three of a kind (sum), Four of a kind (sum), Full house 25, Small straight 30, Large straight 40, Five of a kind 50, Chance (sum). After 13 turns the higher total wins.\n\n2-player mode: take turns on the same device.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Space tung · 1–5 giữ xúc xắc · nhấn ô điểm để ghi",
     "keyboard_en": "Space roll · 1–5 keep dice · click a box to score",
@@ -100,6 +100,22 @@
       "name_en": "Two-fifty",
       "desc": "Thắng máy với 250 điểm trở lên",
       "desc_en": "Beat the CPU with 250+ points"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

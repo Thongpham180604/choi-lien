@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Bàn có 15 cặp thẻ úp. Mỗi lượt lật 2 thẻ: nếu trùng hình, bạn giữ cặp đó và được lật tiếp; nếu không, thẻ úp lại và đến lượt đối thủ (chạm để tiếp tục).\n\nHãy nhớ những thẻ đối thủ đã lật! Hết thẻ, ai nhiều cặp hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.",
-  "help_en": "There are 15 face-down pairs. Each turn flip 2 cards: a match is yours and you go again; otherwise they flip back and it is your rival's turn (tap to continue).\n\nRemember what your rival revealed! When all are gone, most pairs wins.\n\n2-player mode: take turns on the same device.",
+  "help": "Bàn có 15 cặp thẻ úp. Mỗi lượt lật 2 thẻ: nếu trùng hình, bạn giữ cặp đó và được lật tiếp; nếu không, thẻ úp lại và đến lượt đối thủ (chạm để tiếp tục).\n\nHãy nhớ những thẻ đối thủ đã lật! Hết thẻ, ai nhiều cặp hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "There are 15 face-down pairs. Each turn flip 2 cards: a match is yours and you go again; otherwise they flip back and it is your rival's turn (tap to continue).\n\nRemember what your rival revealed! When all are gone, most pairs wins.\n\n2-player mode: take turns on the same device.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Nhấn thẻ để lật",
     "keyboard_en": "Click a card to flip",
@@ -91,6 +91,22 @@
       "name_en": "Super memory",
       "desc": "Thắng máy với từ 11 cặp",
       "desc_en": "Beat the CPU with 11+ pairs"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

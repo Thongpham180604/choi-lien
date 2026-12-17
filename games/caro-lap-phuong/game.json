@@ -1,0 +1,104 @@
+{
+  "name": "Caro Lập Phương",
+  "name_en": "Cube Four",
+  "desc": "Caro trong không gian ba chiều: khối 4×4×4 chia làm 4 tầng với 76 đường thắng. Nhìn xuyên tầng để thấy những đường chéo ẩn!",
+  "desc_en": "Tic-tac-toe in 3D: a 4×4×4 cube split into 4 layers with 76 winning lines. Look through the layers to spot the hidden diagonals!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "caro lap phuong",
+    "tic tac toe 3d",
+    "caro 3d",
+    "4x4x4",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 145,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Khối lập phương 4×4×4 được vẽ thành 4 tầng (tầng 1 → tầng 4). Lần lượt đặt quân vào ô trống bất kỳ.\n\nAi có 4 quân thẳng hàng trước là thắng. Đường thắng có thể nằm trong một tầng (ngang, dọc, chéo), hoặc xuyên qua cả 4 tầng: cùng vị trí ở mọi tầng, hoặc lệch dần từng ô (chéo tầng, chéo khối).\n\nKhi rê chuột/chạm vào một ô, các đường bạn đã có 2 quân trở lên qua ô đó sẽ sáng vàng. Dòng trạng thái đếm số \"hàng 3 chờ\" của mỗi bên.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "The 4×4×4 cube is drawn as 4 layers (layer 1 → layer 4). Take turns placing a piece on any empty cell.\n\nFirst to get 4 in a line wins. A line can lie within one layer (row, column, diagonal) or run through all 4 layers: the same spot on every layer, or shifting one cell per layer (layer diagonals and space diagonals).\n\nHover or tap a cell to light up lines through it where you already have 2+ pieces. The status line counts each side's open threes.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô trên một tầng để đặt quân · Z hoàn tác",
+    "keyboard_en": "Mouse: click a cell on any layer · Z to undo",
+    "touch": "Chạm ô trên một tầng để đặt quân",
+    "touch_en": "Tap a cell on any layer"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "deep",
+      "icon": "🧊",
+      "name": "Xuyên tầng",
+      "name_en": "Through the cube",
+      "desc": "Thắng máy bằng một đường xuyên cả 4 tầng",
+      "desc_en": "Beat the CPU with a line through all 4 layers"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

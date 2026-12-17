@@ -1,0 +1,76 @@
+{
+  "name": "Mây Cưng",
+  "name_en": "Cloud Pet",
+  "desc": "Nuôi một bé mây từ quả trứng: cho ăn, tắm, ru ngủ và chơi trò bắt sao để kiếm xu. Bé lớn dần qua 5 giai đoạn, mua mũ, hình nền, đổi màu, nhận quà mỗi ngày. Bé nhớ bạn cả khi bạn tắt máy!",
+  "desc_en": "Raise a little cloud from an egg: feed it, bathe it, put it to bed and play the star-catching game to earn coins. It grows through 5 stages; buy hats and backgrounds, change its color and collect a daily gift. It misses you even when the game is closed!",
+  "cat": "relax",
+  "tags": [
+    "nuoi thu",
+    "thu cung",
+    "pet",
+    "cham soc",
+    "treo may",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 135,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Bốn chỉ số: no 🍙, vui 🎈, sạch 🧼, ngủ 💤 – giảm dần theo thời gian thực, cả khi bạn tắt game (bé không bao giờ bỏ đi, chỉ buồn thôi). Cho ăn bằng đồ trong túi, chà lên người bé để tắm, ru ngủ để hồi năng lượng. \"Chơi\": bắt sao ⭐ và kim cương 💎 rơi xuống, né mây mưa 🌧️ – điểm đổi thành xu.\n\nChăm sóc cho kinh nghiệm: bé lên cấp, lớn từ Trứng mây → Bé mây → Thiếu niên → Trưởng thành → Mây cầu vồng, mở thêm đồ ăn, mũ và hình nền trong cửa hàng. Ghé mỗi ngày nhận quà – giữ chuỗi ngày để quà to hơn.",
+  "help_en": "Four needs: food 🍙, fun 🎈, clean 🧼 and sleep 💤 – they drop in real time, even with the game closed (your cloud never leaves, it just gets sad). Feed it from your bag, scrub it to give a bath and put it to bed to recover. \"Play\": catch falling stars ⭐ and gems 💎, dodge rain clouds 🌧️ – points become coins.\n\nCare earns XP: your cloud levels up and grows from Cloud egg → Baby → Teen → Grown → Rainbow cloud, unlocking more food, hats and backgrounds in the shop. Visit daily for a gift – keep the streak going for bigger gifts.",
+  "controls": {
+    "keyboard": "Chuột · ← → khi chơi bắt sao",
+    "keyboard_en": "Mouse · ← → in the star game",
+    "touch": "Chạm nút · chà lên bé để tắm · kéo khi chơi",
+    "touch_en": "Tap buttons · scrub to bathe · drag to play"
+  },
+  "achievements": [
+    {
+      "id": "lv10",
+      "icon": "☁️",
+      "name": "Lớn rồi",
+      "name_en": "Growing up",
+      "desc": "Bé đạt cấp 10",
+      "desc_en": "Reach level 10"
+    },
+    {
+      "id": "lv20",
+      "icon": "🌈",
+      "name": "Trưởng thành",
+      "name_en": "All grown up",
+      "desc": "Bé đạt cấp 20",
+      "desc_en": "Reach level 20"
+    },
+    {
+      "id": "hats",
+      "icon": "🎩",
+      "name": "Tủ mũ",
+      "name_en": "Hat collection",
+      "desc": "Có 6 chiếc mũ",
+      "desc_en": "Own 6 hats"
+    },
+    {
+      "id": "streak",
+      "icon": "📅",
+      "name": "Bạn thân",
+      "name_en": "Best friends",
+      "desc": "Ghé thăm 7 ngày liền",
+      "desc_en": "Visit 7 days in a row"
+    },
+    {
+      "id": "catch",
+      "icon": "⭐",
+      "name": "Bắt sao giỏi",
+      "name_en": "Star catcher",
+      "desc": "Đạt 60 điểm trò bắt sao",
+      "desc_en": "Score 60 in the star game"
+    }
+  ]
+}

@@ -391,7 +391,7 @@
       '<p class="card-meta">v' + esc(VERSION) + '</p></div></div>';
     function save(patch) { Core.setSettings(patch); Core.applyTheme(document); }
     $('#sTheme').onchange = function () { save({ theme: this.value }); };
-    $('#sLang').onchange = function () { save({ lang: this.value }); I.apply(); renderSettings(); };
+    $('#sLang').onchange = function () { save({ lang: this.value }); I.apply(); renderSettings(); if (this.value === 'en') loadEn(); };
     $('#sName').oninput = function () { save({ name: this.value.trim().slice(0, 16) }); };
     $('#sMusic').oninput = function () { save({ music: +this.value }); };
     $('#sSfx').oninput = function () { save({ sfx: +this.value }); };
@@ -519,13 +519,21 @@
     }).catch(function () { btn.disabled = false; btn.textContent = label; toast(t('loadErr')); });
   }
 
+  // Mô tả tiếng Anh nằm ở games.en.json (chỉ tải khi cần) để trang chủ tiếng Việt nhẹ hơn
+  var enLoaded = false;
+  function loadEn(cb) {
+    if (enLoaded) return cb && cb();
+    fetch('games.en.json').then(function (r) { return r.json(); }).then(function (m) { enLoaded = true; Object.keys(m).forEach(function (k) { if (BY[k]) BY[k].desc_en = m[k]; }); }).catch(function () {}).then(function () { if (cb) cb(); });
+  }
+
   // ---------- khởi động ----------
   I.apply();
   fetch('games.json').then(function (r) { return r.json(); }).then(function (j) {
     VERSION = j.version; TOTAL_SIZE = j.totalSize || 0;
     GAMES = j.games || [];
+    if (j.sets) GAMES.forEach(function (g) { ['modes', 'files'].forEach(function (k) { if (typeof g[k] === 'number') g[k] = j.sets[g[k]]; }); });
     GAMES.forEach(function (g) { BY[g.slug] = g; });
-    route();
+    if (I.lang() === 'en') loadEn(route); else route();
   }).catch(function () {
     main.innerHTML = '<div class="page"><p class="empty">' + t('loadErr') + '</p><p style="text-align:center"><button class="btn" id="reloadBtn">' + t('tryAgain') + '</button></p></div>';
     $('#reloadBtn').onclick = function () { location.reload(); };

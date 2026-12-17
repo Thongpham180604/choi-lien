@@ -1,0 +1,103 @@
+{
+  "name": "Đấu Bài Phiêu Lưu",
+  "name_en": "Card Quest",
+  "desc": "Xây bộ bài kiểu rogue: mỗi lượt 3 năng lượng để đánh lá tấn công, phòng thủ, kỹ năng; đọc ý định của quái để ra đòn đúng lúc. Chọn đường qua 3 màn, nhặt cổ vật, hạ 3 trùm. Thắng mở độ khó mới và lá bài mới.",
+  "desc_en": "A roguelike deck builder: 3 energy per turn to play attacks, blocks and skills while reading the monsters' intents. Choose your path through 3 acts, collect relics and topple 3 bosses. Wins unlock harder difficulties and new cards.",
+  "cat": "board",
+  "cats": [
+    "puzzle"
+  ],
+  "tags": [
+    "the bai",
+    "deck builder",
+    "roguelike",
+    "bai",
+    "chien thuat",
+    "bong"
+  ],
+  "duration": "20–40",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 133,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Đầu mỗi lượt bạn có 3 ⚡ và rút 5 lá. Chạm lá để đánh (số trên góc là năng lượng cần). Ký hiệu trên đầu quái cho biết lượt tới nó sẽ làm gì: 🗡️ tấn công (kèm sát thương), 🛡️ thủ, 💪 tăng sức, 🌀 gây hiệu ứng xấu, ☠️ độc. Khiên 🛡️ của bạn đỡ sát thương và mất vào lượt sau. Bấm \"Hết lượt\" khi xong.\n\nCó nhiều quái thì chạm quái để chọn mục tiêu. Sau mỗi trận chọn 1 lá mới. Bản đồ: ⚔️ đánh quái, 💀 tinh anh (cho cổ vật), 🔥 nghỉ (hồi máu hoặc nâng cấp lá), 🛒 cửa hàng (mua lá, bỏ lá), ❓ sự kiện. Mỗi màn kết thúc bằng một trùm.",
+  "help_en": "Each turn you get 3 ⚡ and draw 5 cards. Tap a card to play it (the corner number is its cost). The icon above each monster shows its next move: 🗡️ attack (with damage), 🛡️ block, 💪 buff, 🌀 debuff, ☠️ poison. Your 🛡️ block absorbs damage and fades next turn. Tap \"End turn\" when done.\n\nWith several monsters, tap one to target it. After each fight pick a new card. Map: ⚔️ fight, 💀 elite (drops a relic), 🔥 rest (heal or upgrade a card), 🛒 shop (buy or remove cards), ❓ event. Each act ends with a boss.",
+  "controls": {
+    "keyboard": "1–0 đánh lá · E hết lượt · T đổi mục tiêu · chuột",
+    "keyboard_en": "1–0 play a card · E end turn · T switch target · mouse",
+    "touch": "Chạm lá bài để đánh · chạm quái để chọn mục tiêu",
+    "touch_en": "Tap cards to play · tap a monster to target"
+  },
+  "achievements": [
+    {
+      "id": "act1",
+      "icon": "🐲",
+      "name": "Màn 1",
+      "name_en": "Act 1",
+      "desc": "Hạ trùm màn 1",
+      "desc_en": "Defeat the act 1 boss"
+    },
+    {
+      "id": "act2",
+      "icon": "🐙",
+      "name": "Màn 2",
+      "name_en": "Act 2",
+      "desc": "Hạ trùm màn 2",
+      "desc_en": "Defeat the act 2 boss"
+    },
+    {
+      "id": "act3",
+      "icon": "😈",
+      "name": "Màn 3",
+      "name_en": "Act 3",
+      "desc": "Hạ Vua Bóng Tối",
+      "desc_en": "Defeat the Shadow King"
+    },
+    {
+      "id": "win",
+      "icon": "🏆",
+      "name": "Phá đảo",
+      "name_en": "Victory",
+      "desc": "Hoàn thành cả 3 màn",
+      "desc_en": "Beat all 3 acts"
+    },
+    {
+      "id": "asc5",
+      "icon": "🔥",
+      "name": "Lửa thử vàng",
+      "name_en": "Trial by fire",
+      "desc": "Thắng ở độ khó 5",
+      "desc_en": "Win on difficulty 5"
+    },
+    {
+      "id": "asc10",
+      "icon": "🌋",
+      "name": "Bất khả chiến bại",
+      "name_en": "Unstoppable",
+      "desc": "Thắng ở độ khó 10",
+      "desc_en": "Win on difficulty 10"
+    },
+    {
+      "id": "deck30",
+      "icon": "🂠",
+      "name": "Bộ bài dày",
+      "name_en": "Thick deck",
+      "desc": "Có 30 lá trong bộ bài",
+      "desc_en": "Have 30 cards in your deck"
+    },
+    {
+      "id": "relics",
+      "icon": "🏺",
+      "name": "Sưu tầm",
+      "name_en": "Collector",
+      "desc": "Có 6 cổ vật trong một lượt",
+      "desc_en": "Hold 6 relics in one run"
+    }
+  ]
+}

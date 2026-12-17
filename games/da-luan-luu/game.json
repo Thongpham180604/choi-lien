@@ -38,8 +38,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Hai đội lần lượt sút. Người sút chọn một trong 6 vị trí trong khung thành; thủ môn cùng lúc chọn bay Trái, Giữa hoặc Phải. Đoán đúng hướng thì thủ môn cản phá – nhưng cú sút vào góc cao khó cản hơn nhiều!\n\nSau 5 lượt mỗi bên, đội ghi nhiều bàn hơn thắng; nếu hòa thì đá luân lưu từng lượt tới khi có đội thắng.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).",
-  "help_en": "Teams take turns. The shooter picks one of 6 spots in the goal while the keeper picks Left, Centre or Right. Guess right and the keeper saves – but top corners are much harder to stop!\n\nAfter 5 kicks each, the higher score wins; if level, it goes to sudden death.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).",
+  "help": "Hai đội lần lượt sút. Người sút chọn một trong 6 vị trí trong khung thành; thủ môn cùng lúc chọn bay Trái, Giữa hoặc Phải. Đoán đúng hướng thì thủ môn cản phá – nhưng cú sút vào góc cao khó cản hơn nhiều!\n\nSau 5 lượt mỗi bên, đội ghi nhiều bàn hơn thắng; nếu hòa thì đá luân lưu từng lượt tới khi có đội thắng.\n\nChế độ 2 người: hai bạn chơi chung một máy. Đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình (trên/dưới).\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Teams take turns. The shooter picks one of 6 spots in the goal while the keeper picks Left, Centre or Right. Guess right and the keeper saves – but top corners are much harder to stop!\n\nAfter 5 kicks each, the higher score wins; if level, it goes to sudden death.\n\n2-player mode: two friends share one device. Lay it between you; each player uses the half of the screen on their side (top/bottom).\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Sút – P1: 1–6 · P2: 7 8 9 U I O. Bắt – P1: A S D · P2: J K L",
     "keyboard_en": "Shoot – P1: 1–6 · P2: 7 8 9 U I O. Save – P1: A S D · P2: J K L",
@@ -78,6 +78,22 @@
       "name_en": "Spider keeper",
       "desc": "Cản phá một cú sút",
       "desc_en": "Save a penalty"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

@@ -1,0 +1,104 @@
+{
+  "name": "Đẩy Đổ",
+  "name_en": "Knock Off",
+  "desc": "Bàn cờ kín quân hai màu xen kẽ. Đẩy quân của mình vào quân đối thủ đứng sát bên để hất văng nó – ai hết nước đẩy trước là thua.",
+  "desc_en": "A board packed with alternating pieces. Push one of yours onto an adjacent enemy to knock it off – whoever runs out of pushes first loses.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "day do",
+    "clobber",
+    "co chien thuat",
+    "an quan",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 137,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 6×6 phủ kín quân Tím và Hồng xen kẽ.\n\nMỗi lượt chọn một quân của bạn và đẩy nó sang ô kề bên (trên, dưới, trái, phải) đang có quân đối thủ: quân đối thủ bị loại, quân bạn đứng vào chỗ đó, ô cũ bỏ trống. Không được đi vào ô trống.\n\nĐến lượt mà không còn nước đẩy nào là thua. Mẹo: giữ quân của mình thành cụm sát quân đối thủ, đừng để chúng bị cô lập.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 6×6 board fully packed with alternating Purple and Pink pieces.\n\nOn your turn push one of your pieces onto an orthogonally adjacent enemy piece: the enemy is removed, your piece takes its square and leaves an empty one behind. You can never move into an empty square.\n\nIf you have no push on your turn, you lose. Tip: keep your pieces in contact with the enemy and avoid getting isolated.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "army",
+      "icon": "🪖",
+      "name": "Đội quân đông",
+      "name_en": "Big army",
+      "desc": "Thắng máy khi còn ít nhất 8 quân",
+      "desc_en": "Beat the CPU with 8+ pieces left"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -38,8 +38,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Rắn của bạn màu tím. Vuốt (hoặc W A S D / mũi tên) để rẽ. Ăn táo để dài thêm. Đâm vào tường, thân mình hoặc thân đối thủ là thua hiệp; hai đầu đâm nhau thì hòa.\n\nMỗi hiệp có 90 giây, hết giờ rắn dài hơn thắng. Thắng 3 hiệp trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
-  "help_en": "Your snake is purple. Swipe (or W A S D / arrows) to turn. Eat apples to grow. Hitting a wall, yourself or the other snake loses the round; a head-on crash is a draw.\n\nEach round lasts 90 seconds – the longer snake wins at time-up. First to 3 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "help": "Rắn của bạn màu tím. Vuốt (hoặc W A S D / mũi tên) để rẽ. Ăn táo để dài thêm. Đâm vào tường, thân mình hoặc thân đối thủ là thua hiệp; hai đầu đâm nhau thì hòa.\n\nMỗi hiệp có 90 giây, hết giờ rắn dài hơn thắng. Thắng 3 hiệp trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Your snake is purple. Swipe (or W A S D / arrows) to turn. Eat apples to grow. Hitting a wall, yourself or the other snake loses the round; a head-on crash is a draw.\n\nEach round lasts 90 seconds – the longer snake wins at time-up. First to 3 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
     "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
@@ -70,6 +70,22 @@
       "name_en": "Friendly match",
       "desc": "Chơi xong một trận 2 người",
       "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

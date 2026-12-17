@@ -44,8 +44,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi người có 7 lá. Đến lượt, đánh một lá cùng chất hoặc cùng số với lá trên chồng bài. Lá 8 đánh lúc nào cũng được và bạn chọn chất mới.\n\nKhông có lá hợp lệ thì rút một lá từ chồng rút; nếu vẫn không đánh được thì bỏ lượt. Ai đánh hết bài trước thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Khi đổi lượt, màn hình che bài lại để người kia không nhìn trộm – chạm để mở.",
-  "help_en": "Each player gets 7 cards. On your turn play a card of the same suit or rank as the top card. An 8 can be played any time and you pick the new suit.\n\nNo playable card? Draw one from the stock; if still stuck, pass. First to empty their hand wins.\n\n2-player mode: take turns on the same device. Between turns the screen hides the cards so nobody peeks – tap to reveal.",
+  "help": "Mỗi người có 7 lá. Đến lượt, đánh một lá cùng chất hoặc cùng số với lá trên chồng bài. Lá 8 đánh lúc nào cũng được và bạn chọn chất mới.\n\nKhông có lá hợp lệ thì rút một lá từ chồng rút; nếu vẫn không đánh được thì bỏ lượt. Ai đánh hết bài trước thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Khi đổi lượt, màn hình che bài lại để người kia không nhìn trộm – chạm để mở.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each player gets 7 cards. On your turn play a card of the same suit or rank as the top card. An 8 can be played any time and you pick the new suit.\n\nNo playable card? Draw one from the stock; if still stuck, pass. First to empty their hand wins.\n\n2-player mode: take turns on the same device. Between turns the screen hides the cards so nobody peeks – tap to reveal.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Nhấn lá bài để đánh · nhấn chồng rút (hoặc Space/D) để rút hay bỏ lượt",
     "keyboard_en": "Click a card to play · click the stock (or Space/D) to draw or pass",
@@ -92,6 +92,22 @@
       "name_en": "Crushing",
       "desc": "Thắng khi máy còn từ 8 lá",
       "desc_en": "Win while the CPU holds 8+ cards"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
     }
   ]
 }

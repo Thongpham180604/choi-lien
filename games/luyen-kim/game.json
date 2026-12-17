@@ -1,0 +1,71 @@
+{
+  "name": "Lò Giả Kim Bông",
+  "name_en": "Bông Alchemy",
+  "desc": "Bắt đầu chỉ với Nước, Lửa, Đất, Gió. Trộn hai thứ với nhau để khám phá hơi nước, núi lửa, sự sống, thành phố, tên lửa… tổng cộng 110 thứ – và bí mật cuối cùng là chính Bông!",
+  "desc_en": "Start with just Water, Fire, Earth and Air. Mix two things together to discover steam, volcanoes, life, cities, rockets… 110 things in all – and the final secret is Bông itself!",
+  "cat": "puzzle",
+  "cats": [
+    "relax"
+  ],
+  "tags": [
+    "gia kim",
+    "alchemy",
+    "tron",
+    "kham pha",
+    "nguyen to",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 132,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm hai thứ trong thư viện để cho vào nồi trộn. Nếu chúng phản ứng, bạn khám phá ra thứ mới và nó được thêm vào thư viện. Thứ đã có rồi vẫn hiện kết quả nhưng không tính thêm.\n\nCứ 3 thứ mới bạn nhận 1 điểm gợi ý 💡 – gợi ý cho biết hai thứ nào trộn ra một khám phá mới. Sổ công thức 📒 cho xem bạn đã tìm được những gì. Dấu chấm đỏ là thứ bạn chưa thử dùng lần nào.",
+  "help_en": "Tap two things in your library to put them in the cauldron. If they react, you discover something new and it joins your library. Mixing into something you already have just shows the result.\n\nEvery 3 discoveries earns a hint 💡 that shows two things which make something new. The recipe book 📒 shows what you have found. A red dot marks things you have never tried yet.",
+  "controls": {
+    "keyboard": "Chuột · H gợi ý · ← → lật trang · Esc hủy",
+    "keyboard_en": "Mouse · H hint · ← → pages · Esc cancel",
+    "touch": "Chạm hai thứ để trộn",
+    "touch_en": "Tap two things to mix"
+  },
+  "achievements": [
+    {
+      "id": "d25",
+      "icon": "⚗️",
+      "name": "Học trò",
+      "name_en": "Apprentice",
+      "desc": "Khám phá 25 thứ",
+      "desc_en": "Discover 25 things"
+    },
+    {
+      "id": "d60",
+      "icon": "🧪",
+      "name": "Nhà giả kim",
+      "name_en": "Alchemist",
+      "desc": "Khám phá 60 thứ",
+      "desc_en": "Discover 60 things"
+    },
+    {
+      "id": "all",
+      "icon": "🌌",
+      "name": "Bậc thầy",
+      "name_en": "Grand master",
+      "desc": "Khám phá đủ 110 thứ",
+      "desc_en": "Discover all 110 things"
+    },
+    {
+      "id": "bong",
+      "icon": "☁️",
+      "name": "Bí mật",
+      "name_en": "The secret",
+      "desc": "Tạo ra chính Bông",
+      "desc_en": "Create Bông itself"
+    }
+  ]
+}

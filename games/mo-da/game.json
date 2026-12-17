@@ -1,0 +1,88 @@
+{
+  "name": "Mỏ Sâu Bông",
+  "name_en": "Bông Deep Mine",
+  "desc": "Gõ vỡ từng khối đá để đào sâu xuống lòng đất, nhặt 8 loại quặng từ đồng tới pha lê sao. Nâng cấp cuốc, lắp máy khoan tự đào cả khi vắng mặt, ném bom, đổi độ sâu lấy Đá Sao vĩnh viễn. Mỏ sâu vô tận!",
+  "desc_en": "Smash blocks to dig deep underground and collect 8 ores, from copper to star crystal. Upgrade your pickaxe, install drills that dig while you are away, throw bombs and trade depth for permanent Star Stones. The mine never ends!",
+  "cat": "action",
+  "cats": [
+    "relax"
+  ],
+  "tags": [
+    "mo",
+    "dao",
+    "mining",
+    "idle",
+    "treo may",
+    "quang",
+    "bong"
+  ],
+  "duration": "∞",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 129,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm vào khối đá nằm cạnh đường hầm đã đào để gõ (khối viền sáng cứng gấp 3). Khối có quặng lấp lánh cho xu khi vỡ – càng sâu quặng càng quý và đá càng cứng. Bom 💣 phá cả vùng 3×3.\n\nNâng cấp: cuốc mạnh hơn, máy khoan tự đào khối sâu nhất mỗi giây (chạy cả khi bạn tắt game, tối đa 8 giờ), đèn dò quặng. Thẻ Đá sao: lên mặt đất để bắt đầu mỏ mới, mỗi viên đá sao tăng 15% sát thương, khoan và giá quặng mãi mãi.",
+  "help_en": "Tap a block next to your tunnel to hit it (outlined blocks are 3× tougher). Sparkly ore blocks pay coins when they break – the deeper you go, the richer the ore and the harder the rock. Bombs 💣 clear a 3×3 area.\n\nUpgrades: a stronger pickaxe, drills that dig the deepest block every second (even with the game closed, up to 8 hours) and an ore lamp. Stars tab: return to the surface to start a new mine; every Star Stone adds 15% damage, drilling and ore value forever.",
+  "controls": {
+    "keyboard": "Chuột để gõ · Space gõ khối sâu nhất · B bom · 1 2 3 đổi thẻ",
+    "keyboard_en": "Mouse to hit · Space hits the deepest block · B bomb · 1 2 3 tabs",
+    "touch": "Chạm khối đá để gõ",
+    "touch_en": "Tap blocks to hit them"
+  },
+  "achievements": [
+    {
+      "id": "d100",
+      "icon": "⛏️",
+      "name": "Trăm mét",
+      "name_en": "100 meters",
+      "desc": "Đào sâu 100 m",
+      "desc_en": "Dig to 100 m"
+    },
+    {
+      "id": "d500",
+      "icon": "🌋",
+      "name": "Lòng đất",
+      "name_en": "Underworld",
+      "desc": "Đào sâu 500 m",
+      "desc_en": "Dig to 500 m"
+    },
+    {
+      "id": "d1000",
+      "icon": "🌌",
+      "name": "Vực thẳm",
+      "name_en": "The abyss",
+      "desc": "Đào sâu 1000 m",
+      "desc_en": "Dig to 1000 m"
+    },
+    {
+      "id": "diamond",
+      "icon": "💎",
+      "name": "Kim cương",
+      "name_en": "Diamonds",
+      "desc": "Tìm thấy kim cương",
+      "desc_en": "Find a diamond"
+    },
+    {
+      "id": "drills",
+      "icon": "⚙️",
+      "name": "Đội khoan",
+      "name_en": "Drill team",
+      "desc": "Nâng máy khoan lên cấp 25",
+      "desc_en": "Upgrade drills to level 25"
+    },
+    {
+      "id": "star",
+      "icon": "⭐",
+      "name": "Đá sao",
+      "name_en": "Star stone",
+      "desc": "Lên mặt đất lần đầu để nhận đá sao",
+      "desc_en": "Return to the surface for Star Stones"
+    }
+  ]
+}
