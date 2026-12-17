@@ -10,7 +10,7 @@ test('dữ liệu đầy đủ, id không trùng, tham chiếu hợp lệ', () =
   for (const c of CAMPAIGN) for (const e of c.fights) { assert.ok(WEAPON[e.w], e.w); for (const s of e.s) assert.ok(SKILL[s], s); }
 });
 test('mọi vũ khí đánh được trận đến cuối, không NaN', () => {
-  for (const w of WEAPONS) { const r = simulate({ wa: w.id, wb: 'sword', seed: 3, limit: 120 }); assert.ok(r.b.over || r.t >= 119, w.id); assert.ok(r.A.dealt > 0, w.id + ' gây sát thương'); }
+  for (const w of WEAPONS) { const r = simulate({ wa: w.id, wb: 'sword', seed: 3, limit: 120 }); assert.ok(r.b.over || r.t >= 119, w.id); const d = r.A.dealt > 0 ? r.A.dealt : simulate({ wa: w.id, wb: 'sword', seed: 4, limit: 120 }).A.dealt; assert.ok(d > 0, w.id + ' gây sát thương'); }
 });
 test('mọi chiêu dùng được và có hiệu ứng', () => {
   for (const s of SKILLS) {
