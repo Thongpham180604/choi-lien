@@ -18,17 +18,20 @@ function hit(g) { const b = g.b;
   return false; }
 arcade({
   W, H, startOnTap: false,
+  perks: [['shield', '🛡️', 'Khiên màu', 'Colour shield', 'Va sai màu 1 lần không thua', 'Survive one wrong colour', 2, 150], ['slow', '🐢', 'Vòng chậm', 'Slow rings', 'Vòng quay chậm hơn 7%', 'Rings spin 7% slower', 3, 60]],
+  coins: (score) => score * 2,
   sub: () => T('Chạm để nảy lên · chỉ đi qua phần cùng màu', 'Tap to hop · pass only through your colour'),
-  init() { const g = { b: { y: H - 120, vy: 0, c: 0 }, cam: 0, obs: [], sw: [], topY: H - 160, score: 0 }; for (let k = 0; k < 4; k++) addObs(g); g.b.c = segColor(-Math.PI / 2 + Math.PI, g.obs[0].a); return g; },
+  init(mode, api) { const g = { shield: api.perk('shield'), slowK: 1 - api.perk('slow') * 0.07, inv: 0, b: { y: H - 120, vy: 0, c: 0 }, cam: 0, obs: [], sw: [], topY: H - 160, score: 0 }; for (let k = 0; k < 4; k++) addObs(g); g.b.c = segColor(-Math.PI / 2 + Math.PI, g.obs[0].a); return g; },
   update(dt, g, api) {
     const b = g.b; b.vy += 1250 * dt; b.y += b.vy * dt;
-    for (const o of g.obs) o.a += o.sp * dt;
+    for (const o of g.obs) o.a += o.sp * dt * (g.slowK || 1);
     const want = b.y - H * 0.55; if (want < g.cam) g.cam = want;
     while (g.topY > g.cam - 400) addObs(g);
     g.obs = g.obs.filter((o) => o.y - g.cam < H + 200); g.sw = g.sw.filter((s) => s.y - g.cam < H + 100 && !s.got);
     for (const o of g.obs) if (!o.scored && b.y < o.y - o.r) { o.scored = true; g.score++; api.P.text(W / 2 + 40, b.y - g.cam, '+1', '#fff'); Hub.sound.tone(600 + (g.score % 8) * 50, 0.05, 'triangle', 0.1); if (g.score >= 10) Hub.unlock('s10'); if (g.score >= 30) Hub.unlock('s30'); if (g.score >= 60) Hub.unlock('s60'); }
     for (const s of g.sw) if (!s.got && Math.abs(b.y - s.y) < 18) { s.got = true; let c; do c = Math.floor(Math.random() * 4); while (c === b.c); b.c = c; api.P.burst(W / 2, b.y - g.cam, COL[c], 12, 140, 0); Hub.sound.tone(990, 0.06, 'sine', 0.1); }
-    if (hit(g) || b.y - g.cam > H + 20) { api.P.burst(W / 2, b.y - g.cam, COL[b.c], 40, 260, 300); api.shake(8); Hub.vibrate(80); api.end(g.score, { title: T('Va phải màu khác!', 'Wrong colour!') }); }
+    g.inv = Math.max(0, g.inv - dt); if (hit(g) && g.inv <= 0 && g.shield > 0 && !(b.y - g.cam > H + 20)) { g.shield--; g.inv = 1.2; Hub.sound.play('boom'); Hub.toast(T('🛡️ Khiên đỡ được!', '🛡️ Shield saved you!')); }
+    else if ((hit(g) && g.inv <= 0) || b.y - g.cam > H + 20) { api.P.burst(W / 2, b.y - g.cam, COL[b.c], 40, 260, 300); api.shake(8); Hub.vibrate(80); api.end(g.score, { title: T('Va phải màu khác!', 'Wrong colour!') }); }
   },
   down(x, y, g) { g.b.vy = -420; Hub.sound.tone(420, 0.03, 'sine', 0.06); },
   key(c, g) { if (c === 'Space' || c === 'ArrowUp' || c === 'Enter') g.b.vy = -420; },

@@ -1,0 +1,79 @@
+{
+  "name": "Cung Thủ",
+  "name_en": "Archer",
+  "desc": "Kéo dây cung, tính gió và khoảng cách, thả tay – phập! 10 mũi tên, mỗi lần bia đổi chỗ. Bạn bắn trúng hồng tâm được mấy lần?",
+  "desc_en": "Draw the string, read the wind and distance, release – thwack! Ten arrows, a new target spot each time. How many bullseyes can you land?",
+  "cat": "action",
+  "tags": [
+    "cung thu",
+    "ban cung",
+    "archery",
+    "nham ban",
+    "the thao"
+  ],
+  "duration": "2",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 120,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "still",
+      "name": "Bia đứng yên",
+      "name_en": "Still target"
+    },
+    {
+      "id": "move",
+      "name": "Bia di động",
+      "name_en": "Moving target"
+    }
+  ],
+  "help": "Đặt ngón tay ở bất kỳ đâu rồi kéo lùi về phía sau (ngược hướng muốn bắn) – kéo càng xa lực càng mạnh. Thả tay để bắn. Vệt chấm cho thấy đường bay ban đầu (chưa tính gió).\n\nGió (hiện ở trên) đẩy mũi tên sang trái/phải trong lúc bay. Vòng ngoài 1 điểm, hồng tâm vàng 10 điểm. Mỗi ván 10 mũi tên.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Put your finger anywhere and drag backwards (away from where you aim) – the further you pull, the stronger the shot. Release to fire. The dotted line shows the initial path (without wind).\n\nWind (shown at the top) pushes the arrow left or right in flight. The outer ring is 1 point, the yellow bullseye 10. Ten arrows per game.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "↑↓ chỉnh góc · ←→ chỉnh lực · Space bắn · hoặc kéo chuột",
+    "keyboard_en": "↑↓ angle · ←→ power · Space to shoot · or drag the mouse",
+    "touch": "Kéo lùi rồi thả",
+    "touch_en": "Drag back and release"
+  },
+  "achievements": [
+    {
+      "id": "bull",
+      "icon": "🎯",
+      "name": "Hồng tâm",
+      "name_en": "Bullseye",
+      "desc": "Bắn trúng hồng tâm",
+      "desc_en": "Hit a bullseye"
+    },
+    {
+      "id": "triple",
+      "icon": "🏹",
+      "name": "Ba phát liền",
+      "name_en": "Hat-trick",
+      "desc": "3 hồng tâm liên tiếp",
+      "desc_en": "3 bullseyes in a row"
+    },
+    {
+      "id": "s80",
+      "icon": "🏆",
+      "name": "Xạ thủ",
+      "name_en": "Marksman",
+      "desc": "Đạt 80 điểm một ván",
+      "desc_en": "Score 80 in one game"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

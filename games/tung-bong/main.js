@@ -1,0 +1,35 @@
+// Tung Bóng – chạm vào quả bóng để hất nó lên, đừng để chạm đất! Càng lâu càng nhiều bóng.
+import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
+const W = 360, H = 600, GROUND = H - 40, R = 30, GR = 760;
+const COLS = ['#f29c3c', '#4a8fe0', '#e8536f', '#3fb47a'];
+function addBall(g) { g.balls.push({ x: rand(80, W - 80), y: 120, vx: rand(-40, 40), vy: -100, r: g.rr || R, spin: 0, rot: 0, c: COLS[g.balls.length % COLS.length], flash: 0 }); }
+arcade({
+  perks: [['big', '⚽', 'Bóng to', 'Big ball', 'Bóng to hơn 8%', 'Balls 8% bigger', 3, 50], ['soft', '🪶', 'Rơi chậm', 'Floaty', 'Bóng rơi chậm hơn 6%', 'Balls fall 6% slower', 3, 60], ['save', '🛟', 'Cứu thua', 'Rescue', 'Bóng chạm đất được nảy lại 1 lần', 'A ball that lands bounces back once', 2, 150]],
+  coins: (score) => score / 2,
+  W, H, modes: [['normal', 'Bóng đá', 'Football'], ['feather', 'Lông vũ', 'Feather']],
+  sub: (m) => T('Chạm vào bóng để hất lên · chạm lệch bên để đẩy sang ngang', 'Tap a ball to kick it up · tap off-centre to send it sideways'),
+  init: (mode, api) => { const g = { balls: [], score: 0, next: 15, mode, combo: 0, t: 0, rr: R * (1 + api.perk('big') * 0.08), gk: 1 - api.perk('soft') * 0.06, saves: api.perk('save') }; addBall(g); return g; },
+  down(x, y, g, api) { if (api.state !== 'run') return; let best = null, bd = 1e9; for (const b of g.balls) { const d = Math.hypot(b.x - x, b.y - y); if (d < b.r + 26 && d < bd) { bd = d; best = b; } }
+    if (!best) { g.combo = 0; return; } const off = clamp((best.x - x) / best.r, -1.2, 1.2); best.vy = -(g.mode === 'feather' ? 520 : 610) - Math.random() * 40; best.vx = clamp(best.vx * 0.3 + off * 220, -300, 300); best.spin = off * 8; best.flash = 0.15;
+    g.score++; g.combo++; Hub.sound.tone(260 + Math.min(600, g.combo * 12), 0.05, 'triangle', 0.1); api.P.burst(x, y, '#fff', 5, 100, 200); if (g.combo >= 10 && g.combo % 10 === 0) api.P.text(best.x, best.y - 40, 'x' + g.combo, '#f2c14e');
+    if (g.score >= g.next && g.balls.length < 4) { g.next += 20 + g.balls.length * 15; addBall(g); Hub.toast(T('Thêm một quả bóng!', 'Another ball!')); }
+    if (g.score >= 50) Hub.unlock('s50'); if (g.score >= 150) Hub.unlock('s150'); if (g.balls.length >= 3) Hub.unlock('three'); },
+  key(c, g, api) { if (c !== 'Space' && c !== 'ArrowUp') return; let low = null; for (const b of g.balls) if (!low || b.y > low.y) low = b; if (low && low.y > H * 0.45) this.down(low.x + rand(-6, 6), low.y + 6, g, api); },
+  update(dt, g, api) { g.t += dt; const grav = (g.mode === 'feather' ? GR * 0.55 : GR) * g.gk;
+    for (const b of g.balls) { b.vy += grav * dt; if (g.mode === 'feather') b.vy = Math.min(b.vy, 260); b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt; b.spin *= 0.99; b.flash = Math.max(0, b.flash - dt);
+      if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.8; } if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.8; } if (b.y < b.r + 40) { b.y = b.r + 40; b.vy = Math.abs(b.vy) * 0.4; }
+      if (b.y > GROUND - b.r && g.saves > 0) { g.saves--; b.y = GROUND - b.r; b.vy = -640; g.combo = 0; Hub.sound.play('bonus'); Hub.toast(T('🛟 Cứu thua! Còn ', '🛟 Rescued! Left: ') + g.saves); continue; }
+      if (b.y > GROUND - b.r) { b.y = GROUND - b.r; api.shake(5); Hub.vibrate(60); return api.end(g.score, { title: T('Bóng chạm đất!', 'The ball hit the ground!'), lines: [T('Số bóng cùng lúc: ', 'Balls at once: ') + g.balls.length], format: (v) => v + T(' lần chạm', ' touches') }); } }
+    for (let i = 0; i < g.balls.length; i++) for (let j = i + 1; j < g.balls.length; j++) { const a = g.balls[i], b = g.balls[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = a.r + b.r; if (d > 0 && d < m) { const nx = dx / d, ny = dy / d, p = (m - d) / 2; a.x -= nx * p; a.y -= ny * p; b.x += nx * p; b.y += ny * p; const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv < 0) { a.vx += rv * nx; a.vy += rv * ny; b.vx -= rv * nx; b.vy -= rv * ny; } } } },
+  draw(ctx, g, api) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#bfe6ff'); sky.addColorStop(1, '#fff6e3'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#9ed8a8'; ctx.fillRect(0, GROUND, W, H - GROUND); ctx.fillStyle = '#8bc996'; for (let x = 0; x < W; x += 30) ctx.fillRect(x, GROUND, 15, H - GROUND);
+    for (const b of g.balls) { const hgt = clamp((GROUND - b.y) / 500, 0, 1); ctx.fillStyle = 'rgba(53,45,92,' + (0.25 - hgt * 0.18) + ')'; ctx.beginPath(); ctx.ellipse(b.x, GROUND + 4, b.r * (1 - hgt * 0.5), 6, 0, 0, 7); ctx.fill(); }
+    for (const b of g.balls) { ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+      if (g.mode === 'feather') { ctx.fillStyle = b.c; ctx.beginPath(); ctx.ellipse(0, 6, 12, 26, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-1, -20, 2, 46); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 24, 10, 0, 7); ctx.fill(); }
+      else { ctx.fillStyle = b.flash > 0 ? '#fff' : '#fff'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = b.c; for (let k = 0; k < 5; k++) { const a = k * 1.2566; ctx.beginPath(); ctx.arc(Math.cos(a) * b.r * 0.62, Math.sin(a) * b.r * 0.62, b.r * 0.24, 0, 7); ctx.fill(); } ctx.beginPath(); ctx.arc(0, 0, b.r * 0.28, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.2)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.stroke(); }
+      ctx.restore(); if (b.y < 70) { ctx.fillStyle = b.c; ctx.beginPath(); ctx.moveTo(b.x, 46); ctx.lineTo(b.x - 7, 58); ctx.lineTo(b.x + 7, 58); ctx.fill(); } }
+    text(ctx, String(g.score), W / 2, 110, 54, 'rgba(53,45,92,.18)', 'center', 900);
+    if (g.combo >= 5) text(ctx, T('Chuỗi ', 'Combo ') + g.combo, W / 2, 140, 14, '#6c58bf', 'center', 800);
+  }
+});

@@ -1,0 +1,54 @@
+// Thuyền Giấy – lái chiếc thuyền giấy xuôi dòng suối, lượn qua các cổng phao để ghi điểm, né đá và khúc gỗ.
+import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
+const W = 360, H = 600, BY = H - 120;
+function riverAt(g, y) { const s = g.dist + (BY - y); const c = W / 2 + Math.sin(s / 260) * 60 + Math.sin(s / 97) * 22, w = Math.max(170, 270 - g.dist / 120); return [c - w / 2, c + w / 2]; }
+arcade({
+  W, H,
+  perks: [['life', '❤️', 'Thuyền bền', 'Sturdy boat', '+1 tim', '+1 heart', 2, 120], ['steer', '🧭', 'Lái mượt', 'Smooth steering', 'Lái nhạy hơn 15%', '15% sharper steering', 3, 50], ['gate', '🚩', 'Cổng rộng', 'Wide gates', 'Cổng phao rộng hơn 8%', 'Gates 8% wider', 3, 60]],
+  coins: (score) => score / 15,
+  sub: () => T('Kéo ngang (hoặc ← →) để lái · qua cổng phao để ghi điểm', 'Drag sideways (or ← →) to steer · pass through buoy gates'),
+  init: (mode, api) => ({ steer: 1 + api.perk('steer') * 0.15, gw: 1 + api.perk('gate') * 0.08, x: W / 2, vx: 0, dist: 0, sp: 150, obs: [], nextObs: 200, gates: 0, streak: 0, best: 0, lives: 3 + api.perk('life'), inv: 0, drag: null, tilt: 0, ripples: [] }),
+  down(x, y, g) { g.drag = [x, g.x]; },
+  move(x, y, d, g) { if (d && g.drag) g.tx = g.drag[1] + (x - g.drag[0]) * 1.3; },
+  up(x, y, g) { g.drag = null; g.tx = null; },
+  update(dt, g, api) {
+    g.sp = Math.min(380, 150 + g.dist / 45); const dy = g.sp * dt; g.dist += dy;
+    const h = api.held, k = (h.has('ArrowRight') || h.has('KeyD') ? 1 : 0) - (h.has('ArrowLeft') || h.has('KeyA') ? 1 : 0);
+    if (g.tx != null) g.vx = clamp((g.tx - g.x) * 8, -330, 330); else g.vx += (k * 900 * g.steer - g.vx * 4) * dt;
+    g.x += g.vx * dt; g.tilt = g.vx / 330;
+    const [l, r] = riverAt(g, BY); if (g.x < l + 14 || g.x > r - 14) { g.x = clamp(g.x, l + 14, r - 14); bump(g, api, T('Đụng bờ!', 'Hit the bank!')); }
+    // sinh vật cản/cổng
+    g.nextObs -= dy; if (g.nextObs <= 0) { g.nextObs = rand(120, 200) * (1 - Math.min(0.35, g.dist / 30000)); const [a, b] = riverAt(g, -40), r0 = Math.random();
+      if (r0 < 0.45) { const gw = Math.max(70, 110 - g.dist / 400) * g.gw, cx = rand(a + gw / 2 + 12, b - gw / 2 - 12); g.obs.push({ t: 'gate', x: cx, y: -40, w: gw }); }
+      else if (r0 < 0.8) g.obs.push({ t: 'rock', x: rand(a + 20, b - 20), y: -40, r: rand(14, 22) });
+      else { const w = rand(70, 110); g.obs.push({ t: 'log', x: rand(a + w / 2, b - w / 2), y: -40, w, vx: rand(-30, 30) }); } }
+    for (const o of g.obs) { o.y += dy; if (o.vx) { o.x += o.vx * dt; const [a, b] = riverAt(g, o.y); if (o.x - o.w / 2 < a || o.x + o.w / 2 > b) o.vx *= -1; }
+      if (o.done) continue;
+      if (o.t === 'gate' && o.y > BY) { o.done = true; if (Math.abs(g.x - o.x) < o.w / 2 - 6) { g.gates++; g.streak++; const pts = 10 * Math.min(5, 1 + Math.floor(g.streak / 5)); g.bonus = (g.bonus || 0) + pts; api.P.text(o.x, BY - 30, '+' + pts, '#3fb47a'); Hub.sound.play('bonus'); if (g.streak >= 20) Hub.unlock('streak'); } else { g.streak = 0; Hub.sound.tone(220, 0.08, 'sine', 0.06); } }
+      if (o.t === 'gate' && Math.abs(o.y - BY) < 10 && (Math.abs(g.x - (o.x - o.w / 2)) < 16 || Math.abs(g.x - (o.x + o.w / 2)) < 16)) { o.done = true; g.streak = 0; bump(g, api, T('Va phao!', 'Hit a buoy!')); }
+      if (o.t === 'rock' && Math.hypot(o.x - g.x, o.y - BY) < o.r + 12) { o.done = true; bump(g, api, T('Va đá!', 'Hit a rock!')); }
+      if (o.t === 'log' && Math.abs(o.y - BY) < 16 && Math.abs(g.x - o.x) < o.w / 2 + 8) { o.done = true; bump(g, api, T('Va khúc gỗ!', 'Hit a log!')); } }
+    g.obs = g.obs.filter((o) => o.y < H + 50); g.inv = Math.max(0, g.inv - dt);
+    if (Math.random() < dt * 8) g.ripples.push({ x: g.x + rand(-6, 6), y: BY + 18, t: 0 }); for (const r of g.ripples) { r.t += dt; r.y += dy; } g.ripples = g.ripples.filter((r) => r.t < 1);
+    if (g.dist >= 10000) Hub.unlock('d10k');
+  },
+  draw(ctx, g, api) {
+    ctx.fillStyle = '#8bd096'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#6fc286'; for (let i = 0; i < 26; i++) { const y = ((i * 131 + g.dist) % (H + 40)) - 20, x = (i * 71) % W; ctx.beginPath(); ctx.arc(x, y, 6 + (i % 3) * 3, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#7cc3e8'; ctx.beginPath(); for (let y = -10; y <= H + 10; y += 10) { const [a] = riverAt(g, y); y === -10 ? ctx.moveTo(a, y) : ctx.lineTo(a, y); } for (let y = H + 10; y >= -10; y -= 10) ctx.lineTo(riverAt(g, y)[1], y); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 2; for (let i = 0; i < 14; i++) { const y = ((i * 97 + g.dist * 1.1) % (H + 20)) - 10, [a, b] = riverAt(g, y), x = a + ((i * 53) % 100) / 100 * (b - a); ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.quadraticCurveTo(x, y - 4, x + 10, y); ctx.stroke(); }
+    for (const r of g.ripples) { ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 - r.t * 0.5) + ')'; ctx.beginPath(); ctx.arc(r.x, r.y, 4 + r.t * 14, 0, Math.PI); ctx.stroke(); }
+    for (const o of g.obs) {
+      if (o.t === 'gate') { for (const s of [-1, 1]) { const x = o.x + s * o.w / 2; ctx.fillStyle = o.done ? '#c9bff0' : '#e8536f'; ctx.beginPath(); ctx.arc(x, o.y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 9, o.y - 2, 18, 4); } ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(o.x - o.w / 2 + 10, o.y); ctx.lineTo(o.x + o.w / 2 - 10, o.y); ctx.stroke(); ctx.setLineDash([]); }
+      if (o.t === 'rock') { ctx.fillStyle = '#8b86a3'; ctx.beginPath(); ctx.ellipse(o.x, o.y, o.r, o.r * 0.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#aaa5c0'; ctx.beginPath(); ctx.ellipse(o.x - o.r * 0.2, o.y - o.r * 0.25, o.r * 0.6, o.r * 0.4, 0, 0, 7); ctx.fill(); }
+      if (o.t === 'log') { ctx.fillStyle = '#8a6440'; ctx.beginPath(); ctx.roundRect(o.x - o.w / 2, o.y - 9, o.w, 18, 9); ctx.fill(); ctx.fillStyle = '#c99a6a'; ctx.beginPath(); ctx.ellipse(o.x + o.w / 2 - 4, o.y, 5, 8, 0, 0, 7); ctx.fill(); } }
+    if (!(g.inv > 0 && Math.floor(g.inv * 12) % 2)) { ctx.save(); ctx.translate(g.x, BY); ctx.rotate(g.tilt * 0.4);
+      ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.ellipse(2, 6, 18, 24, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(14, 6); ctx.lineTo(8, 20); ctx.lineTo(-8, 20); ctx.lineTo(-14, 6); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e6e0f5'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, 20); ctx.lineTo(-8, 20); ctx.lineTo(-14, 6); ctx.fill(); ctx.strokeStyle = '#c9bff0'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, 20); ctx.stroke(); ctx.restore(); }
+    panel(ctx, 8, 8, W - 16, 36, 12, 'rgba(255,255,255,.85)');
+    text(ctx, '🚩 ' + score(g), 20, 32, 16, '#352d5c', 'left', 900); text(ctx, Math.floor(g.dist / 10) + ' m', W / 2, 32, 13, '#655e85', 'center', 800); text(ctx, '❤'.repeat(g.lives), W - 20, 32, 14, '#e8536f', 'right', 400);
+    if (g.streak >= 5) text(ctx, '×' + Math.min(5, 1 + Math.floor(g.streak / 5)), W - 20, 64, 15, '#3fb47a', 'right', 900);
+  }
+});
+const score = (g) => Math.floor(g.dist / 10) + (g.bonus || 0);
+function bump(g, api, why) { if (g.inv > 0) return; g.lives--; g.inv = 1.4; g.streak = 0; api.shake(6); Hub.vibrate(60); Hub.sound.play('error'); api.P.text(g.x, BY - 40, why, '#e8536f'); if (g.lives <= 0) api.end(score(g), { title: T('Thuyền ướt sũng rồi!', 'The boat is soaked!'), lines: [T('Quãng đường ', 'Distance ') + Math.floor(g.dist / 10) + ' m', T('Qua cổng: ', 'Gates: ') + g.gates] }); }

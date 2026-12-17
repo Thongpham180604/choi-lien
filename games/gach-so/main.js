@@ -9,8 +9,10 @@ function launch(g) { if (g.phase !== 'aim') return; g.phase = 'fire'; g.queue = 
 const aim = (g, x, y) => { g.ang = Math.max(0.12, Math.min(Math.PI - 0.12, Math.atan2(g.sx === undefined ? 0 : FLOOR - y, x - g.sx))); };
 arcade({
   W, H,
+  perks: [['ball', '⚪', 'Thêm bóng', 'Extra ball', 'Bắt đầu với thêm 1 bóng', 'Start with 1 more ball', 4, 70], ['bonus', '➕', 'Bóng thưởng', 'Bonus balls', 'Thỉnh thoảng nhặt được 2 bóng', 'Pickups sometimes give 2 balls', 3, 80]],
+  coins: (score) => score * 1.5,
   sub: () => T('Kéo để ngắm, thả để bắn · ← → và Space', 'Drag to aim, release to fire · ← → and Space'),
-  init() { const g = { blk: [], items: [], balls: [], n: 1, turn: 0, sx: W / 2, ang: Math.PI / 2, phase: 'aim', queue: 0, fireT: 0, first: null, aiming: false, fast: 0, broke: 0 }; addRow(g); for (const b of g.blk) b.r = 1; for (const i of g.items) i.r = 1; addRow(g); return g; },
+  init(mode, api) { const g = { dbl: api.perk('bonus') * 0.12, blk: [], items: [], balls: [], n: 1 + api.perk('ball'), turn: 0, sx: W / 2, ang: Math.PI / 2, phase: 'aim', queue: 0, fireT: 0, first: null, aiming: false, fast: 0, broke: 0 }; addRow(g); for (const b of g.blk) b.r = 1; for (const i of g.items) i.r = 1; addRow(g); return g; },
   update(dt, g, api) {
     if (api.held.has('ArrowLeft')) g.ang = Math.min(Math.PI - 0.12, g.ang + dt * 1.5); if (api.held.has('ArrowRight')) g.ang = Math.max(0.12, g.ang - dt * 1.5);
     if (g.phase !== 'fire') return;
@@ -41,7 +43,7 @@ function step(dt, g, api) {
     for (const bl of g.blk) { if (bl.hp <= 0) continue; const x0 = bl.c * CS + 2, y0 = TOP + bl.r * CS + 2, x1 = x0 + CS - 4, y1 = y0 + CS - 4; const nx = Math.max(x0, Math.min(b.x, x1)), ny = Math.max(y0, Math.min(b.y, y1)), dx = b.x - nx, dy = b.y - ny;
       if (dx * dx + dy * dy < BR * BR) { if (Math.abs(dx) > Math.abs(dy)) { b.vx = Math.sign(dx || -b.vx) * Math.abs(b.vx); b.x = nx + Math.sign(dx || -b.vx) * BR; } else { b.vy = Math.sign(dy || -b.vy) * Math.abs(b.vy); b.y = ny + Math.sign(dy || -b.vy) * BR; }
         bl.hp--; bl.t = 0.12; Hub.sound.tone(300 + Math.min(600, bl.hp * 8), 0.02, 'square', 0.03); if (bl.hp <= 0) { g.broke++; api.P.burst(x0 + CS / 2, y0 + CS / 2, '#c9b8ff', 10, 120, 200); if (g.broke >= 100) Hub.unlock('b100'); } break; } }
-    for (const it of g.items) if (!it.got && Math.hypot(b.x - (it.c * CS + CS / 2), b.y - (TOP + it.r * CS + CS / 2)) < 16) { it.got = true; g.n++; api.P.text(b.x, b.y - 10, '+1', '#5ad8d0'); Hub.sound.tone(880, 0.05, 'triangle', 0.1); if (g.n >= 50) Hub.unlock('n50'); }
+    for (const it of g.items) if (!it.got && Math.hypot(b.x - (it.c * CS + CS / 2), b.y - (TOP + it.r * CS + CS / 2)) < 16) { it.got = true; g.n += Math.random() < (g.dbl || 0) ? 2 : 1; api.P.text(b.x, b.y - 10, '+1', '#5ad8d0'); Hub.sound.tone(880, 0.05, 'triangle', 0.1); if (g.n >= 50) Hub.unlock('n50'); }
     if (b.y > FLOOR - BR && b.vy > 0) { b.done = true; if (g.first == null) g.first = b.x; break; } } }
   for (const bl of g.blk) bl.t -= dt; g.blk = g.blk.filter((b) => b.hp > 0); g.items = g.items.filter((i) => !i.got);
   g.balls = g.balls.filter((b) => !b.done);

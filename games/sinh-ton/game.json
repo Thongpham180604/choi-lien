@@ -1,0 +1,75 @@
+{
+  "name": "Bông Sinh Tồn",
+  "name_en": "Bông Survivors",
+  "desc": "Bầy quái kéo tới từ mọi phía! Bông tự bắn, bạn chỉ cần né và nhặt ngọc để lên cấp, chọn sức mạnh: đạn chùm, lá xoay, xuyên thấu… Trụ đủ 5 phút và hạ Vua Quái.",
+  "desc_en": "Monsters swarm from every side! Bông fires on its own – you dodge, grab gems to level up and pick powers: spread shot, leaf orbit, pierce… Last 5 minutes and topple the Monster King.",
+  "cat": "action",
+  "tags": [
+    "sinh ton",
+    "survivors",
+    "ban tu dong",
+    "nhap vai",
+    "bong"
+  ],
+  "duration": "5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 117,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Kéo ngón tay ở bất kỳ đâu như cần điều khiển (hoặc W A S D / mũi tên) để di chuyển. Bông tự động bắn vào con quái gần nhất.\n\nQuái chết rơi ngọc kinh nghiệm – nhặt đủ để lên cấp và chọn 1 trong 3 sức mạnh. Quái mạnh dần theo thời gian; phút thứ 4 Vua Quái xuất hiện. Bạn có 5 tim, bị chạm mất 1 tim. Trụ đủ 5 phút là thắng!\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Drag anywhere like a joystick (or W A S D / arrows) to move. Bông automatically shoots the nearest monster.\n\nDefeated monsters drop XP gems – collect enough to level up and choose 1 of 3 powers. Monsters grow stronger over time; at minute 4 the Monster King arrives. You have 5 hearts and lose one per touch. Survive 5 minutes to win!\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "W A S D / mũi tên · 1 2 3 chọn sức mạnh",
+    "keyboard_en": "W A S D / arrows · 1 2 3 to choose a power",
+    "touch": "Kéo như cần điều khiển · chạm thẻ để chọn sức mạnh",
+    "touch_en": "Drag like a joystick · tap a card to pick a power"
+  },
+  "achievements": [
+    {
+      "id": "survive",
+      "icon": "🏆",
+      "name": "Sống sót",
+      "name_en": "Survivor",
+      "desc": "Trụ đủ 5 phút",
+      "desc_en": "Survive 5 minutes"
+    },
+    {
+      "id": "king",
+      "icon": "👑",
+      "name": "Hạ bệ",
+      "name_en": "Kingslayer",
+      "desc": "Hạ gục Vua Quái",
+      "desc_en": "Defeat the Monster King"
+    },
+    {
+      "id": "lv15",
+      "icon": "⭐",
+      "name": "Cấp 15",
+      "name_en": "Level 15",
+      "desc": "Đạt cấp 15 trong một ván",
+      "desc_en": "Reach level 15 in one run"
+    },
+    {
+      "id": "k500",
+      "icon": "☠️",
+      "name": "Năm trăm",
+      "name_en": "Five hundred",
+      "desc": "Hạ 500 quái trong một ván",
+      "desc_en": "Defeat 500 monsters in one run"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

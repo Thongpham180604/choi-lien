@@ -1,0 +1,67 @@
+{
+  "name": "Sâu Ánh Trăng",
+  "name_en": "Moon Worms",
+  "desc": "Lái chú sâu phát sáng ăn hạt ánh trăng để dài ra. Đầu chạm thân sâu khác là thua – nhưng nếu khiến chúng đâm vào bạn, cả thân chúng hóa thành hạt cho bạn hốt!",
+  "desc_en": "Guide a glowing worm, eat moonlight seeds and grow. Touch another worm's body with your head and you are out – but trick them into hitting you and they burst into seeds for you!",
+  "cat": "action",
+  "tags": [
+    "sau",
+    "slither",
+    "ran",
+    "an hat",
+    "tang truong"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 126,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chỉ/kéo ngón tay về hướng muốn đi (sâu xoay theo, hoặc dùng ← → để rẽ). Giữ hai ngón tay hoặc Space để tăng tốc (mất dần độ dài).\n\nĐầu bạn chạm vào thân sâu khác hoặc ra khỏi mép mặt trăng là thua. Sâu khác đâm đầu vào thân bạn sẽ bị hạ gục và rơi ra rất nhiều hạt.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Point/drag towards where you want to go (the worm turns to follow, or use ← → to turn). Hold two fingers or Space to boost (costs length).\n\nIf your head touches another worm's body or you leave the moon's edge, you lose. Worms that crash into your body are knocked out and drop lots of seeds.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Chuột để chỉ hướng · ← → rẽ · Space tăng tốc",
+    "keyboard_en": "Mouse to point · ← → to turn · Space to boost",
+    "touch": "Kéo để lái · 2 ngón để tăng tốc",
+    "touch_en": "Drag to steer · two fingers to boost"
+  },
+  "achievements": [
+    {
+      "id": "l100",
+      "icon": "🐛",
+      "name": "Dài một trăm",
+      "name_en": "Length 100",
+      "desc": "Đạt độ dài 100",
+      "desc_en": "Reach length 100"
+    },
+    {
+      "id": "l250",
+      "icon": "🐉",
+      "name": "Rồng trăng",
+      "name_en": "Moon dragon",
+      "desc": "Đạt độ dài 250",
+      "desc_en": "Reach length 250"
+    },
+    {
+      "id": "k3",
+      "icon": "💥",
+      "name": "Bẫy khéo",
+      "name_en": "Trapper",
+      "desc": "Hạ gục 3 sâu trong một ván",
+      "desc_en": "Knock out 3 worms in one game"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

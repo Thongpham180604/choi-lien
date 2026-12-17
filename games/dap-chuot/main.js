@@ -6,7 +6,7 @@ const KIND = { mole: { p: 10 }, gold: { p: 30 }, helm: { p: 25, hp: 2 }, bomb: {
 function spawn(g) {
   const free = g.h.map((h, i) => i).filter((i) => !g.h[i].k); if (!free.length) return;
   const i = pick(free), el = TIME - g.time, r = Math.random();
-  const k = r < 0.08 + el * 0.002 ? 'bomb' : r < 0.16 + el * 0.002 ? 'friend' : r < 0.26 ? 'gold' : r < 0.4 ? 'helm' : 'mole';
+  const k = r < (0.08 + el * 0.002) * g.safe ? 'bomb' : r < 0.16 + el * 0.002 ? 'friend' : r < 0.26 + (g.goldP || 0) ? 'gold' : r < 0.4 ? 'helm' : 'mole';
   const life = Math.max(0.55, 1.5 - el * 0.014) * (k === 'gold' ? 0.6 : 1);
   g.h[i] = { k, t: 0, life, hp: KIND[k].hp || 1, hit: 0 };
 }
@@ -36,8 +36,10 @@ function mole(ctx, x, y, k, hp, hit) {
 }
 arcade({
   W, H,
+  perks: [['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi ván', '+5 s per game', 3, 60], ['gold', '✨', 'Hang vàng', 'Gold rush', 'Chuột vàng xuất hiện nhiều hơn', 'More golden moles', 3, 70], ['safe', '🛡️', 'Mũ bảo hộ', 'Hard hat', 'Bom bớt xuất hiện', 'Fewer bombs', 3, 60]],
+  coins: (score) => score / 15,
   sub: () => T('Đập chuột, tránh bom 💣 và bạn Bông ☁️', 'Whack moles, avoid bombs 💣 and Bông ☁️'),
-  init() { return { h: HOLES.map(() => ({ k: null })), time: TIME, score: 0, combo: 0, hits: 0, gold: 0, next: 0.6, hammer: null }; },
+  init(mode, api) { return { goldP: api.perk('gold') * 0.04, safe: 1 - api.perk('safe') * 0.2, h: HOLES.map(() => ({ k: null })), time: TIME + api.perk('time') * 5, score: 0, combo: 0, hits: 0, gold: 0, next: 0.6, hammer: null }; },
   update(dt, g, api) {
     g.time -= dt; g.next -= dt;
     if (g.next <= 0) { spawn(g); if (TIME - g.time > 20 && Math.random() < 0.35) spawn(g); g.next = Math.max(0.3, 0.85 - (TIME - g.time) * 0.009); }

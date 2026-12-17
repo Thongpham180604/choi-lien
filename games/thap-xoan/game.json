@@ -22,8 +22,8 @@
   "order": 89,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Kéo ngang (hoặc ← →) để xoay tháp. Quả bóng tự nảy liên tục; khi khe hở xoay tới ngay dưới bóng, bóng rơi xuống tầng tiếp theo và được cộng điểm (rơi liên tiếp được cộng nhiều hơn).\n\nChạm ô đỏ là thua. Rơi liền 3 tầng trở lên, bóng chuyển màu cam và phá xuyên được tầng tiếp theo – kể cả ô đỏ.",
-  "help_en": "Drag sideways (or ← →) to spin the tower. The ball keeps bouncing; when a gap turns underneath it, it drops to the next floor and scores (consecutive drops score more).\n\nTouching a red tile ends the game. Drop 3 or more floors in a row and the ball turns orange and smashes through the next floor – red tiles included.",
+  "help": "Kéo ngang (hoặc ← →) để xoay tháp. Quả bóng tự nảy liên tục; khi khe hở xoay tới ngay dưới bóng, bóng rơi xuống tầng tiếp theo và được cộng điểm (rơi liên tiếp được cộng nhiều hơn).\n\nChạm ô đỏ là thua. Rơi liền 3 tầng trở lên, bóng chuyển màu cam và phá xuyên được tầng tiếp theo – kể cả ô đỏ.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Drag sideways (or ← →) to spin the tower. The ball keeps bouncing; when a gap turns underneath it, it drops to the next floor and scores (consecutive drops score more).\n\nTouching a red tile ends the game. Drop 3 or more floors in a row and the ball turns orange and smashes through the next floor – red tiles included.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
   "controls": {
     "keyboard": "← → để xoay tháp (hoặc giữ chuột kéo ngang)",
     "keyboard_en": "← → to spin the tower (or drag with the mouse)",
@@ -54,6 +54,14 @@
       "name_en": "Rock bottom",
       "desc": "Xuống tới tầng 50",
       "desc_en": "Reach floor 50"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
     }
   ]
 }

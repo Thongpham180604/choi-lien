@@ -1,0 +1,79 @@
+{
+  "name": "Tung Bóng",
+  "name_en": "Keep It Up",
+  "desc": "Chạm để hất quả bóng lên, đừng để nó chạm đất! Càng tung lâu càng có thêm bóng – bạn giữ được mấy quả cùng lúc?",
+  "desc_en": "Tap the ball to knock it up and never let it land! Keep going and more balls join in – how many can you juggle?",
+  "cat": "action",
+  "tags": [
+    "tung bong",
+    "tang bong",
+    "keepy uppy",
+    "phan xa",
+    "the thao"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 123,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bóng đá",
+      "name_en": "Football"
+    },
+    {
+      "id": "feather",
+      "name": "Lông vũ",
+      "name_en": "Feather"
+    }
+  ],
+  "help": "Chạm vào quả bóng để hất nó lên. Chạm lệch sang trái thì bóng bay sang phải và ngược lại. Mỗi lần chạm được 1 điểm; cứ thêm một mốc điểm lại có thêm một quả bóng (tối đa 4).\n\nBóng nào chạm đất là hết ván. Chế độ Lông vũ rơi chậm hơn nhưng dễ trôi.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Tap a ball to kick it up. Tap its left side to send it right and vice versa. Each touch scores 1; at score milestones another ball joins (up to 4).\n\nIf any ball touches the ground, the game ends. Feather mode falls slower but drifts more.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Chuột · Space hất quả thấp nhất",
+    "keyboard_en": "Mouse · Space kicks the lowest ball",
+    "touch": "Chạm vào bóng",
+    "touch_en": "Tap the balls"
+  },
+  "achievements": [
+    {
+      "id": "s50",
+      "icon": "⚽",
+      "name": "Năm mươi",
+      "name_en": "Fifty",
+      "desc": "50 lần chạm",
+      "desc_en": "50 touches"
+    },
+    {
+      "id": "s150",
+      "icon": "🏆",
+      "name": "Nghệ sĩ tâng bóng",
+      "name_en": "Freestyler",
+      "desc": "150 lần chạm",
+      "desc_en": "150 touches"
+    },
+    {
+      "id": "three",
+      "icon": "🤹",
+      "name": "Tung hứng",
+      "name_en": "Juggler",
+      "desc": "Giữ 3 quả bóng cùng lúc",
+      "desc_en": "Keep 3 balls up at once"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

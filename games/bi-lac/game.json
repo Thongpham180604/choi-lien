@@ -1,0 +1,59 @@
+{
+  "name": "Bi Lắc",
+  "name_en": "Pinball",
+  "desc": "Bàn bắn bi neon với hai cần gạt, ba nấm nảy và cạnh bật. Thắp sáng ba làn trên cùng để tăng hệ số nhân. Giữ bi càng lâu, điểm càng khủng!",
+  "desc_en": "A neon pinball table with two flippers, three pop bumpers and slingshots. Light all three top lanes to raise the multiplier. Keep the ball alive for huge scores!",
+  "cat": "action",
+  "tags": [
+    "bi lac",
+    "pinball",
+    "ban bi",
+    "can gat",
+    "arcade"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 125,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Giữ rồi thả (hoặc giữ Space/↓ rồi thả) để kéo lò xo bắn bi. Chạm nửa trái/phải màn hình để bật cần gạt bên đó (hoặc ← →, Z M, Shift trái/phải).\n\nNấm nảy +50, cạnh bật +10, mỗi làn trên cùng +100. Thắp đủ 3 làn: hệ số nhân +1 (tối đa ×5). 6 giây đầu mỗi bi có “Cứu bi”. Mỗi ván 3 viên.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Hold and release (or hold Space/↓) to pull the plunger. Tap the left/right half of the screen for that flipper (or ← →, Z M, left/right Shift).\n\nBumpers +50, slingshots +10, each top lane +100. Light all 3 lanes: multiplier +1 (up to ×5). The first 6 seconds of each ball have Ball Save. Three balls per game.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "← → / Z M cần gạt · Space bắn bi",
+    "keyboard_en": "← → / Z M flippers · Space to launch",
+    "touch": "Chạm nửa trái/phải",
+    "touch_en": "Tap left/right half"
+  },
+  "achievements": [
+    {
+      "id": "mult3",
+      "icon": "✖️",
+      "name": "Nhân ba",
+      "name_en": "Triple",
+      "desc": "Đạt hệ số ×3",
+      "desc_en": "Reach a ×3 multiplier"
+    },
+    {
+      "id": "s10k",
+      "icon": "🏆",
+      "name": "Mười nghìn",
+      "name_en": "Ten grand",
+      "desc": "Đạt 10.000 điểm",
+      "desc_en": "Score 10,000"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

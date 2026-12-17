@@ -10,11 +10,13 @@ function level(n) {
   return { pts: pts.filter((p, i) => i === 0 || p[0] > pts[i - 1][0] - 0.1).sort((a, b) => a[0] - b[0]), pad, grav: 32 + n * 3, wind: n >= 3 ? (r() - 0.5) * (6 + n * 2) : 0, fuel: Math.max(60, 120 - n * 5) };
 }
 function groundY(lv, x) { const p = lv.pts; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const a = p[i - 1], b = p[i], t = (x - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * t; } return p[p.length - 1][1]; }
-function spawn(g) { g.lv = level(g.n); g.s = { x: 60 + (g.n % 3) * 100, y: 70, vx: 20 * (g.n % 2 ? -1 : 1), vy: 0, a: 0, fuel: g.lv.fuel, thrust: false }; g.res = null; g.resT = 0; }
+function spawn(g) { g.lv = level(g.n); g.s = { x: 60 + (g.n % 3) * 100, y: 70, vx: 20 * (g.n % 2 ? -1 : 1), vy: 0, a: 0, fuel: g.lv.fuel * (g.fuelK || 1), thrust: false }; g.res = null; g.resT = 0; }
 arcade({
   W, H,
+  perks: [['fuel', '⛽', 'Bình lớn', 'Big tank', '+10% nhiên liệu', '+10% fuel', 4, 50], ['life', '🚀', 'Tàu dự phòng', 'Spare lander', '+1 tàu đổ bộ', '+1 lander', 2, 120], ['gear', '🦿', 'Chân đế êm', 'Soft legs', 'Chịu va chạm mạnh hơn 10%', 'Tolerates 10% harder landings', 3, 70]],
+  coins: (score) => score / 40,
   sub: () => T('Giữ để đẩy, kéo ngang để nghiêng · ↑ đẩy, ← → nghiêng', 'Hold to thrust, drag sideways to tilt · ↑ thrust, ← → tilt'),
-  init() { const g = { n: 1, lives: 3, score: 0, touch: null, landed: 0 }; spawn(g); return g; },
+  init(mode, api) { const g = { fuelK: 1 + api.perk('fuel') * 0.1, gearK: 1 + api.perk('gear') * 0.1, n: 1, lives: 3 + api.perk('life'), score: 0, touch: null, landed: 0 }; spawn(g); return g; },
   update(dt, g, api) {
     if (g.res) { g.resT -= dt; if (g.resT <= 0) { if (g.res === 'ok') { g.n++; spawn(g); } else if (g.lives <= 0) api.end(g.score, { title: T('Hết tàu đổ bộ', 'Out of landers'), lines: [T('Đáp thành công ', 'Landings: ') + g.landed] }); else spawn(g); } return; }
     const s = g.s, k = api.held, lv = g.lv;
@@ -28,7 +30,7 @@ arcade({
     if (s.y < -200) s.vy = Math.max(s.vy, 0);
     const foot = s.y + 14, gy = Math.min(groundY(lv, s.x - 10), groundY(lv, s.x + 10), groundY(lv, s.x));
     if (foot >= gy) {
-      const onPad = s.x - 10 >= lv.pad.x1 - 2 && s.x + 10 <= lv.pad.x2 + 2, soft = Math.abs(s.vy) < 42 && Math.abs(s.vx) < 26 && Math.abs(s.a) < 0.22;
+      const onPad = s.x - 10 >= lv.pad.x1 - 2 && s.x + 10 <= lv.pad.x2 + 2, soft = Math.abs(s.vy) < 42 * (g.gearK || 1) && Math.abs(s.vx) < 26 * (g.gearK || 1) && Math.abs(s.a) < 0.22 * (g.gearK || 1);
       if (onPad && soft) { s.y = lv.pad.y - 14; const pts = 100 + Math.round(s.fuel * 3) + (Math.abs(s.vy) < 15 ? 100 : 0); g.score += pts * (1 + Math.floor(g.n / 4)); g.landed++; g.res = 'ok'; g.resT = 1.8; Hub.sound.play('win'); api.P.text(s.x, s.y - 40, '+' + pts, '#3fb47a'); if (Math.abs(s.vy) < 15) Hub.unlock('feather'); if (g.n >= 5) Hub.unlock('l5'); if (g.n >= 10) Hub.unlock('l10'); }
       else { g.lives--; g.res = 'crash'; g.resT = 1.8; api.P.burst(s.x, s.y, '#f29c3c', 40, 220, 300); api.shake(10); Hub.vibrate(100); Hub.sound.play('lose'); g.why = !onPad ? T('Trượt bãi đáp', 'Missed the pad') : Math.abs(s.a) >= 0.22 ? T('Nghiêng quá', 'Too tilted') : T('Rơi quá nhanh', 'Too fast'); }
     }

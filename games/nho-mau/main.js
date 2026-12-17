@@ -8,17 +8,20 @@ function flash(g, i, dur) { g.lit = i; g.litT = dur; Hub.sound.tone(PADS[i].f, d
 function press(g, api, i) {
   if (g.phase !== 'input') return; flash(g, i, 0.22);
   const want = g.mode === 'rev' ? g.seq[g.seq.length - 1 - g.inp] : g.seq[g.inp];
+  if (i !== want && g.retry > 0) { g.retry--; api.shake(4); Hub.sound.play('error'); Hub.toast(T('🔁 Xem lại chuỗi màu! Còn ', '🔁 Watch again! Left: ') + g.retry); g.show = 0.9; g.idx = 0; g.phase = 'show'; g.inp = 0; return; }
   if (i !== want) { g.phase = 'over'; api.shake(8); Hub.vibrate(150); g.wrong = want; const r = g.seq.length - 1; if (g.mode === 'rev' && r >= 10) Hub.unlock('rev10'); return api.end(r, { title: T('Sai rồi!', 'Wrong!'), lines: [T('Nhớ được ', 'Remembered ') + r + T(' nốt', ' notes')] }); }
   g.inp++; if (g.inp >= g.seq.length) { g.phase = 'wait'; g.wait = 0.8; const r = g.seq.length; api.P.text(CX, CY + 6, '✓ ' + r, '#3fb47a'); if (r >= 10) Hub.unlock('r10'); if (r >= 20) Hub.unlock('r20'); }
 }
 arcade({
+  perks: [['slow', '🐢', 'Chậm rãi', 'Slow show', 'Chuỗi màu phát chậm hơn 10%', 'Sequence plays 10% slower', 3, 40], ['retry', '🔁', 'Cơ hội 2', 'Second chance', 'Sai 1 lần vẫn được xem lại', 'One mistake replays the sequence', 2, 150]],
+  coins: (score) => score * 2,
   W, H, modes: [['classic', 'Cổ điển', 'Classic'], ['rev', 'Đảo ngược', 'Reverse']],
   sub: (m) => (m === 'rev' ? T('Xem rồi bấm lại theo thứ tự NGƯỢC', 'Watch, then repeat it BACKWARDS') : T('Xem rồi bấm lại đúng thứ tự', 'Watch, then repeat the order')),
-  init(mode) { return { mode, seq: [], phase: 'idle', lit: -1, litT: 0, show: 0, idx: 0, inp: 0, wait: 0, wrong: -1 }; },
+  init(mode, api) { return { slowK: 1 + api.perk('slow') * 0.1, retry: api.perk('retry'), mode, seq: [], phase: 'idle', lit: -1, litT: 0, show: 0, idx: 0, inp: 0, wait: 0, wrong: -1 }; },
   onStart(g) { next(g); },
   update(dt, g) {
     if (g.litT > 0) { g.litT -= dt; if (g.litT <= 0) g.lit = -1; }
-    const sp = Math.max(0.22, 0.55 - g.seq.length * 0.018);
+    const sp = Math.max(0.22, 0.55 - g.seq.length * 0.018) * (g.slowK || 1);
     if (g.phase === 'show') { g.show -= dt; if (g.show <= 0) { if (g.idx < g.seq.length) { flash(g, g.seq[g.idx], sp); g.idx++; g.show = sp + 0.12; } else { g.phase = 'input'; g.inp = 0; } } }
     if (g.phase === 'wait') { g.wait -= dt; if (g.wait <= 0) next(g); }
   },

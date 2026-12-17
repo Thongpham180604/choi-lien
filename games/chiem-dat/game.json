@@ -1,0 +1,95 @@
+{
+  "name": "Chiếm Đất",
+  "name_en": "Land Grab",
+  "desc": "Rời vùng đất của mình để vẽ một vòng, quay về là chiếm trọn phần bên trong. Cắt đuôi đối thủ để hạ gục họ – nhưng coi chừng đuôi của chính bạn! Chiếm 50% bản đồ để thắng.",
+  "desc_en": "Leave your land to draw a loop – return home to claim everything inside. Cut rivals' trails to knock them out – but guard your own! Own 50% of the map to win.",
+  "cat": "action",
+  "tags": [
+    "chiem dat",
+    "territory",
+    "paper",
+    "lanh tho",
+    "ve vong"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 118,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ (2 máy)",
+      "name_en": "Easy (2 bots)"
+    },
+    {
+      "id": "hard",
+      "name": "Khó (3 máy)",
+      "name_en": "Hard (3 bots)"
+    }
+  ],
+  "help": "Ô vuông tím là bạn. Vuốt (hoặc mũi tên) để đổi hướng – bạn luôn di chuyển. Khi ra khỏi vùng đất của mình bạn để lại một vệt đuôi; quay về vùng đất là toàn bộ phần được vòng quanh thành của bạn.\n\nNếu ai chạm vào đuôi của bạn khi bạn đang ở ngoài, bạn thua. Ngược lại, chạm đuôi đối thủ để hạ gục họ. Không được tự cắt đuôi mình hay đâm vào tường. Chiếm 50% bản đồ là thắng.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "The purple square is you. Swipe (or arrows) to turn – you never stop. Outside your land you leave a trail; get back home and everything you looped becomes yours.\n\nIf anyone touches your trail while you are out, you lose. Touch a rival's trail to knock them out. Do not cross your own trail or hit the wall. Own 50% of the map to win.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Mũi tên / W A S D",
+    "keyboard_en": "Arrows / W A S D",
+    "touch": "Vuốt để đổi hướng",
+    "touch_en": "Swipe to turn"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🗺️",
+      "name": "Lãnh chúa",
+      "name_en": "Landlord",
+      "desc": "Chiếm 50% bản đồ (dễ)",
+      "desc_en": "Own 50% of the map (easy)"
+    },
+    {
+      "id": "winhard",
+      "icon": "🏰",
+      "name": "Đế vương",
+      "name_en": "Emperor",
+      "desc": "Chiếm 50% bản đồ (khó)",
+      "desc_en": "Own 50% of the map (hard)"
+    },
+    {
+      "id": "quarter",
+      "icon": "¼",
+      "name": "Một phần tư",
+      "name_en": "A quarter",
+      "desc": "Chiếm 25% bản đồ",
+      "desc_en": "Own 25% of the map"
+    },
+    {
+      "id": "big",
+      "icon": "🌀",
+      "name": "Vòng lớn",
+      "name_en": "Big loop",
+      "desc": "Chiếm 150 ô trong một lần",
+      "desc_en": "Claim 150 cells at once"
+    },
+    {
+      "id": "hunter",
+      "icon": "✂️",
+      "name": "Thợ cắt đuôi",
+      "name_en": "Trail cutter",
+      "desc": "Hạ gục 3 đối thủ trong một ván",
+      "desc_en": "Knock out 3 rivals in one game"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

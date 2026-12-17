@@ -7,10 +7,12 @@ function sprite(e) { if (SPR[e]) return SPR[e]; const c = document.createElement
 function world() { const o = []; for (let i = 0; i < 210; i++) { const k = KINDS[Math.min(KINDS.length - 1, Math.floor(Math.pow(Math.random(), 2.1) * KINDS.length))]; o.push({ x: rand(30, MW - 30), y: rand(30, MH - 30), e: k[0], r: k[1], v: k[2], a: 0, eat: 0 }); } return o; }
 arcade({
   W, H, startOnTap: false,
+  perks: [['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi ván', '+5 s per game', 4, 60], ['size', '🕳️', 'Hố lớn', 'Big start', 'Bắt đầu với hố to hơn', 'Start with a bigger hole', 3, 80], ['speed', '💨', 'Lướt nhanh', 'Swift', 'Di chuyển nhanh hơn 8%', 'Move 8% faster', 3, 50]],
+  coins: (score) => score / 20,
   sub: () => T('Kéo để di chuyển hố đen · phím mũi tên / WASD', 'Drag to move the hole · arrows / WASD'),
-  init() { return { x: MW / 2, y: MH / 2, r: 16, o: world(), score: 0, time: TIME, tgt: null, eaten: 0, big: 0 }; },
+  init(mode, api) { return { spK: 1 + api.perk('speed') * 0.08, x: MW / 2, y: MH / 2, r: 16 + api.perk('size') * 3, o: world(), score: 0, time: TIME + api.perk('time') * 5, tgt: null, eaten: 0, big: 0 }; },
   update(dt, g, api) {
-    g.time -= dt; const sp = 150 + g.r * 1.5; let dx = 0, dy = 0; const k = api.held;
+    g.time -= dt; const sp = (150 + g.r * 1.5) * (g.spK || 1); let dx = 0, dy = 0; const k = api.held;
     if (k.has('ArrowLeft') || k.has('KeyA')) dx--; if (k.has('ArrowRight') || k.has('KeyD')) dx++; if (k.has('ArrowUp') || k.has('KeyW')) dy--; if (k.has('ArrowDown') || k.has('KeyS')) dy++;
     if (g.tgt) { dx = g.tgt.dx; dy = g.tgt.dy; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } }
     const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }

@@ -2,13 +2,15 @@
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
 const W = 360, H = 600, GY = H - 50, BASE = { x: W / 2, y: GY - 18 };
 const HOUSES = [40, 90, 140, 220, 270, 320];
-function wave(g) { g.wave++; g.toSpawn = 8 + g.wave * 3; g.spawnT = 1; g.ammo = Math.min(30, 14 + g.wave * 2); g.banner = 2; }
+function wave(g) { g.wave++; g.toSpawn = 8 + g.wave * 3; g.spawnT = 1; g.ammo = Math.min(30, 14 + g.wave * 2) + (g.ammoP || 0); g.banner = 2; }
 function spawnRock(g) { const tgt = pick(g.h.map((h, i) => i).filter((i) => g.h[i]).concat([-1])); const tx = tgt >= 0 ? HOUSES[tgt] : BASE.x, x = rand(10, W - 10), sp = 34 + g.wave * 7 + rand(0, 14);
   const d = Math.hypot(tx - x, GY + 20); g.r.push({ x, y: -10, sx: x, sy: -10, vx: (tx - x) / d * sp, vy: (GY + 20) / d * sp, split: g.wave >= 3 && Math.random() < 0.18, ufo: false }); }
 arcade({
   W, H,
+  perks: [['ammo', '🚀', 'Kho đạn', 'Arsenal', '+3 tên lửa mỗi đợt', '+3 missiles per wave', 3, 60], ['blast', '💥', 'Nổ to', 'Big blast', 'Vụ nổ rộng hơn 12%', 'Blasts 12% wider', 3, 70]],
+  coins: (score) => score / 30,
   sub: () => T('Chạm lên trời để nổ tên lửa chặn thiên thạch', 'Tap the sky to detonate interceptors'),
-  init() { const g = { h: HOUSES.map(() => 1), r: [], m: [], ex: [], score: 0, wave: 0, toSpawn: 0, spawnT: 0, ammo: 0, banner: 0, kills: 0, between: 0 }; wave(g); return g; },
+  init(mode, api) { const g = { ammoP: api.perk('ammo') * 3, blastK: 1 + api.perk('blast') * 0.12, h: HOUSES.map(() => 1), r: [], m: [], ex: [], score: 0, wave: 0, toSpawn: 0, spawnT: 0, ammo: 0, banner: 0, kills: 0, between: 0 }; wave(g); return g; },
   update(dt, g, api) {
     g.banner = Math.max(0, g.banner - dt);
     if (g.toSpawn > 0) { g.spawnT -= dt; if (g.spawnT <= 0) { spawnRock(g); g.toSpawn--; g.spawnT = Math.max(0.35, rand(0.6, 1.4) - g.wave * 0.05); } }
@@ -16,7 +18,7 @@ arcade({
       if (r.split && r.y > 180 && !r.done) { r.done = true; for (const s of [-1, 1]) { const tx = HOUSES[Math.floor(Math.random() * 6)], d = Math.hypot(tx - r.x, GY - r.y), sp = Math.hypot(r.vx, r.vy); g.r.push({ x: r.x, y: r.y, sx: r.x, sy: r.y, vx: (tx - r.x) / d * sp + s * 6, vy: (GY - r.y) / d * sp, split: false }); } } }
     for (const m of g.m) { const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), st = 520 * dt; if (d <= st) { m.dead = true; g.ex.push({ x: m.tx, y: m.ty, r: 0, t: 0 }); Hub.sound.tone(180, 0.12, 'sawtooth', 0.08); } else { m.x += dx / d * st; m.y += dy / d * st; } }
     g.m = g.m.filter((m) => !m.dead);
-    for (const e of g.ex) { e.t += dt; e.r = e.t < 0.4 ? 34 * e.t / 0.4 : Math.max(0, 34 * (1 - (e.t - 0.4) / 0.5)); }
+    for (const e of g.ex) { e.t += dt; e.r = (e.t < 0.4 ? 34 * e.t / 0.4 : Math.max(0, 34 * (1 - (e.t - 0.4) / 0.5))) * g.blastK; }
     for (const r of g.r) for (const e of g.ex) if (!r.dead && Math.hypot(r.x - e.x, r.y - e.y) < e.r + 3) { r.dead = true; g.kills++; g.score += 25 * (1 + Math.floor(g.wave / 3)); api.P.burst(r.x, r.y, '#f29c3c', 10, 100, 100); g.ex.push({ x: r.x, y: r.y, r: 0, t: 0.15, chain: true }); }
     g.ex = g.ex.filter((e) => e.t < 0.9);
     for (const r of g.r) if (!r.dead && r.y >= GY - 6) { r.dead = true; api.P.burst(r.x, GY - 8, '#e8536f', 20, 160, 200); api.shake(6); Hub.vibrate(50); Hub.sound.play('lose');
