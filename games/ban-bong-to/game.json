@@ -1,0 +1,91 @@
+{
+  "name": "Bắn Bóng Khổng Lồ",
+  "name_en": "Giant Ball Push",
+  "desc": "Quả bóng to nằm giữa sân, hai bên bắn đạn bông để đẩy nó qua vạch đối thủ. Đạn chạm nhau thì triệt tiêu, bắn liên tục sẽ quá nhiệt!",
+  "desc_en": "A giant ball sits mid-field and both sides fire puffs to push it over the rival's line. Shots cancel each other out, and spamming overheats your cannon!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "ban bong",
+    "day bong",
+    "ban dan",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 166,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo sang trái/phải để di chuyển dọc vạch nhà, chạm nhanh để bắn. Mỗi viên đạn đẩy quả bóng một chút, bắn lệch tâm để đẩy chéo. Đạn hai bên va nhau thì cùng tan.\n\nThanh nhiệt đầy thì súng phải nghỉ – bắn có nhịp! Đẩy bóng qua vạch phía đối thủ được 1 điểm; ai thắng 5 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag left/right to slide along your line, quick tap to fire. Every puff nudges the ball; hit it off-centre to push it at an angle. Opposing shots cancel out.\n\nWhen the heat bar fills, your cannon must cool down – pace yourself! Push the ball over your rival's line to win the round; first to 5 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "blitz",
+      "icon": "⚡",
+      "name": "Chớp nhoáng",
+      "name_en": "Blitz",
+      "desc": "Đẩy bóng qua vạch máy trong dưới 12 giây",
+      "desc_en": "Score against the CPU in under 12 s"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

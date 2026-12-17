@@ -24,7 +24,7 @@ export function duel(cfg) {
     const t = touch[i]; if (t) { const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); if (m > 6) { const k = Math.min(1, m / 40); o.x = dx / m * k; o.y = dy / m * k; } o.hold = true; o.pos = { x: t.x, y: t.y }; }
     if (tap[i]) { o.a = true; tap[i] = false; o.tap = tapPos[i]; tapPos[i] = null; }
     if (cfg.split === 'tb' && i === 0 && t) { /* nửa dưới: giữ nguyên hướng */ }
-    if (cfg.split === 'tb' && i === 1 && t) { o.x = -o.x; o.y = -o.y; } // người phía trên ngồi đối diện
+    // Kéo theo đúng hướng ngón tay trên màn hình (cả người ngồi đối diện phía trên) – điều khiển trực quan nhất khi dùng chung một máy
     return o;
   }
   const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };

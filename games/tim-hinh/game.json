@@ -1,0 +1,99 @@
+{
+  "name": "Tìm Hình Nhanh",
+  "name_en": "Shape Snap",
+  "desc": "Hình mẫu hiện giữa bàn – ai chạm đúng nút cùng HÌNH và cùng MÀU trước thì ghi điểm. Chạm sai bị khoá 1 giây. Đủ 7 điểm thắng hiệp.",
+  "desc_en": "A target appears in the middle – first to tap the button with the same SHAPE and COLOUR scores. Wrong taps lock you for 1 s. First to 7 wins the round.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "tim hinh",
+    "mau sac",
+    "phan xa",
+    "quan sat",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 164,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Nhìn hình mẫu ở giữa, rồi tìm trong các nút phía bạn nút có cùng hình và cùng màu. Có nhiều nút gây nhiễu: cùng hình khác màu, cùng màu khác hình.\n\nChạm đúng trước được 1 điểm, chạm sai bị khoá 1 giây. Ai đủ 7 điểm trước thắng hiệp; thắng 2 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Look at the target in the middle, then find the button on your side with the same shape AND colour. Decoys share only the shape or only the colour.\n\nFirst correct tap scores 1; a wrong tap locks you for 1 s. First to 7 wins the round; first to 2 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "eagle",
+      "icon": "🦅",
+      "name": "Mắt đại bàng",
+      "name_en": "Eagle eye",
+      "desc": "Chạm đúng trong chưa đầy 0,7 giây",
+      "desc_en": "Tap the match in under 0.7 s"
+    },
+    {
+      "id": "perfect",
+      "icon": "💯",
+      "name": "Hoàn hảo",
+      "name_en": "Perfect",
+      "desc": "Thắng hiệp 7–0 trước máy",
+      "desc_en": "Win a round 7–0 against the CPU"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

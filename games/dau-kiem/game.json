@@ -1,0 +1,99 @@
+{
+  "name": "Đấu Kiếm",
+  "name_en": "Fencing Duel",
+  "desc": "Hai kiếm sĩ trên đường đấu: đâm tới thật nhanh, lùi đúng lúc để gạt kiếm và khiến đối thủ choáng. Bị dồn khỏi vạch cuối cũng thua hiệp.",
+  "desc_en": "Two fencers on the piste: lunge fast, step back at the right moment to parry and stun your rival. Get pushed off the end and you lose the touch.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "dau kiem",
+    "fencing",
+    "kiem si",
+    "phan xa",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 159,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo lên/xuống để tiến lùi, chạm nhanh để đâm. Nếu bạn lùi lại đúng lúc đối thủ đâm tới, bạn gạt được kiếm và họ bị choáng – thời cơ phản đòn!\n\nĐâm trúng hoặc dồn đối thủ ra khỏi vạch cuối được 1 điểm. Ai thắng 5 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag up/down to advance or retreat, quick tap to lunge. Step back just as your rival lunges to parry and stun them – time to counter!\n\nLand a touch or push your rival off the end to score. First to 5 touches wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "parry",
+      "icon": "🛡️",
+      "name": "Gạt kiếm",
+      "name_en": "Parry",
+      "desc": "Gạt được một cú đâm của máy",
+      "desc_en": "Parry a CPU lunge"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Không tì vết",
+      "name_en": "Flawless",
+      "desc": "Thắng máy mà không mất hiệp nào",
+      "desc_en": "Beat the CPU without dropping a touch"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "name": "Đập Chuột Tranh Tài",
+  "name_en": "Mole Bash Duel",
+  "desc": "Mỗi người một vườn 9 hang, chuột thò lên ở cả hai bên. Đập nhanh hơn để ghi điểm: chuột vàng +3, chuột ôm bom −2. Chuột ngày càng nhanh!",
+  "desc_en": "Each player gets a 9-hole garden and moles pop up on both sides. Bash faster to score: gold moles +3, bomb moles −2. They keep getting quicker!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "dap chuot",
+    "whack",
+    "phan xa",
+    "nhanh tay",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 163,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Chạm vào chuột trong vườn của bạn (nửa màn hình phía bạn). Bàn phím: P1 dùng Q W E / A S D / Z X C, P2 dùng U I O / J K L / M , ..\n\nMỗi hiệp 30 giây, chuột thò lên càng lúc càng nhanh. Đập liên tục không trượt để giữ combo. Ai nhiều điểm hơn thắng hiệp; thắng 2 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Tap the moles in your garden (your half of the screen). Keyboard: P1 uses Q W E / A S D / Z X C, P2 uses U I O / J K L / M , ..\n\nEach round lasts 30 s and moles speed up. Keep hitting without a miss to hold your combo. Higher score wins the round; first to 2 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "combo",
+      "icon": "🔥",
+      "name": "Combo 15",
+      "name_en": "Combo 15",
+      "desc": "Đập 15 con liên tiếp không trượt",
+      "desc_en": "Bash 15 moles in a row without a miss"
+    },
+    {
+      "id": "forty",
+      "icon": "🔨",
+      "name": "Búa vàng",
+      "name_en": "Golden hammer",
+      "desc": "Thắng hiệp với 40 điểm trở lên",
+      "desc_en": "Win a round with 40+ points"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

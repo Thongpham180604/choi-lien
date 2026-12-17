@@ -1,0 +1,99 @@
+{
+  "name": "Săn Sao",
+  "name_en": "Star Grab",
+  "desc": "Sao rơi khắp sân, hai người tranh nhau nhặt. Lao vào đối thủ làm rơi sao của họ, nhặt nam châm để hút sao, sao băng đáng 5. Ai đủ 20 sao thắng.",
+  "desc_en": "Stars rain down and you both scramble for them. Ram your rival to spill their stars, grab a magnet to pull stars in, comets are worth 5. First to 20 wins.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "san sao",
+    "nhat sao",
+    "tranh tai",
+    "hon loan",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 165,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo để chạy khắp sân (cả hai nửa). Chạm nhanh để lao tới – lao trúng đối thủ làm họ đánh rơi một phần số sao đang có.\n\nSao thường +1, sao băng +5. 🧲 nam châm hút sao quanh bạn trong vài giây. Ai gom đủ 20 sao trước thắng hiệp; thắng 3 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag to run anywhere on the field (both halves). Quick tap to dash – dash into your rival to knock some of their stars loose.\n\nStars +1, comets +5. 🧲 magnet pulls nearby stars to you for a few seconds. First to 20 stars wins the round; first to 3 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "sweep",
+      "icon": "🧹",
+      "name": "Quét sạch",
+      "name_en": "Clean sweep",
+      "desc": "Đủ 20 sao khi máy chưa có sao nào",
+      "desc_en": "Reach 20 while the CPU has none"
+    },
+    {
+      "id": "thief",
+      "icon": "💫",
+      "name": "Siêu trộm",
+      "name_en": "Star thief",
+      "desc": "Lao trúng máy làm rơi sao",
+      "desc_en": "Knock stars out of the CPU"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

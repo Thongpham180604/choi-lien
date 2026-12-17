@@ -1,0 +1,107 @@
+{
+  "name": "Chiến Xa Tí Hon",
+  "name_en": "Tiny Tanks",
+  "desc": "Hai xe tăng đồ chơi đấu súng giữa mê cung khối gỗ. Đạn nảy tường, hộp quà cho khiên, đạn ba và tăng tốc. Mỗi hiệp một bản đồ mới.",
+  "desc_en": "Two toy tanks duel in a maze of wooden blocks. Shots bounce off walls; gift boxes give shields, triple shots and speed. A new map every round.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "xe tang",
+    "tank",
+    "me cung",
+    "ban dan",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 157,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo để lái xe tăng tím ở phía dưới, chạm nhanh (hoặc Space) để bắn theo hướng nòng súng. Đạn nảy tường 2 lần rồi tan – cẩn thận kẻo trúng đạn của chính mình!\n\nHộp quà xuất hiện giữa sân: 🛡️ khiên đỡ một phát, ✳️ bắn ba tia, ⚡ chạy nhanh. Bắn trúng đối thủ được 1 điểm, ai thắng 5 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag to drive the purple tank at the bottom, quick tap (or Space) to fire where the barrel points. Shots bounce twice off walls – watch out for your own!\n\nGift boxes appear mid-field: 🛡️ shield blocks one hit, ✳️ triple shot, ⚡ speed. Hit your rival to win the round; first to 5 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "loot",
+      "icon": "🎁",
+      "name": "Săn quà",
+      "name_en": "Looter",
+      "desc": "Nhặt một hộp quà khi đấu máy",
+      "desc_en": "Grab a gift box against the CPU"
+    },
+    {
+      "id": "bank",
+      "icon": "🎱",
+      "name": "Đạn nảy thần sầu",
+      "name_en": "Bank shot",
+      "desc": "Hạ máy bằng đạn đã nảy tường",
+      "desc_en": "Hit the CPU with a bounced shot"
+    },
+    {
+      "id": "oops",
+      "icon": "🙈",
+      "name": "Gậy ông đập lưng ông",
+      "name_en": "Backfire",
+      "desc": "Thấy máy tự trúng đạn của nó",
+      "desc_en": "See the CPU hit by its own bounce"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

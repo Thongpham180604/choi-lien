@@ -1,0 +1,99 @@
+{
+  "name": "Cướp Cờ",
+  "name_en": "Flag Raid",
+  "desc": "Lẻn sang sân đối thủ, giật lá cờ và chạy về nhà. Ở sân nhà bạn có thể chạm bắt kẻ đột nhập. Bụi cây che lối, bứt tốc đúng lúc là thắng.",
+  "desc_en": "Sneak into the enemy half, grab their flag and run it home. On your own side you can tag intruders. Bushes block the way – sprint at the right time.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "cuop co",
+    "capture the flag",
+    "tron tim",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 161,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo để chạy, chạm nhanh để bứt tốc (hồi 2 giây). Cầm cờ thì chạy chậm hơn một chút.\n\nKhi đối thủ ở sân bạn, chạm vào họ để bắt – họ về vạch xuất phát và đánh rơi cờ. Không được đứng chắn sát lá cờ nhà mình (vòng tròn nét đứt). Mang cờ địch về sân nhà được 1 điểm; ai thắng 3 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag to run, quick tap to sprint (2 s cooldown). You run a little slower while carrying the flag.\n\nWhen your rival is in your half, touch them to tag them – they go back to the start and drop the flag. You can't camp right on your own flag (dashed circle). Bring the enemy flag home to win the round; first to 3 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "sneak",
+      "icon": "🥷",
+      "name": "Ninja",
+      "name_en": "Ninja",
+      "desc": "Cướp cờ mà không bị bắt lần nào trong hiệp",
+      "desc_en": "Capture a flag without being tagged that round"
+    },
+    {
+      "id": "tag",
+      "icon": "✋",
+      "name": "Bắt được rồi!",
+      "name_en": "Tagged!",
+      "desc": "Bắt máy trong sân nhà",
+      "desc_en": "Tag the CPU on your side"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

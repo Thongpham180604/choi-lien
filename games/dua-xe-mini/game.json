@@ -1,0 +1,91 @@
+{
+  "name": "Đua Xe Mini",
+  "name_en": "Mini Racers",
+  "desc": "Hai xe đồ chơi đua 3 vòng trên đường đua nhìn từ trên xuống. Vào cua khéo, đừng lao ra cỏ. Mỗi chặng một đường đua mới.",
+  "desc_en": "Two toy cars race 3 laps on a top-down track. Take the corners clean and stay off the grass. A new track every leg.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "dua xe",
+    "racing",
+    "xe do choi",
+    "toc do",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 162,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo theo hướng bạn muốn xe chạy – kéo càng xa ga càng mạnh. Bàn phím: W A S D (P1) hoặc mũi tên (P2). Ra khỏi đường nhựa xe chậm hẳn, va nhau thì bị đẩy lệch.\n\nAi về đích 3 vòng trước thắng chặng; ai thắng 2 chặng trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag in the direction you want to drive – the farther you drag, the more throttle. Keyboard: W A S D (P1) or arrows (P2). Leaving the tarmac slows you right down; bumping pushes you aside.\n\nFirst to finish 3 laps wins the leg; first to 2 legs wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "speed",
+      "icon": "🏁",
+      "name": "Tay lái lụa",
+      "name_en": "Speed demon",
+      "desc": "Về đích 3 vòng dưới 40 giây khi đấu máy",
+      "desc_en": "Finish 3 laps in under 40 s against the CPU"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}
