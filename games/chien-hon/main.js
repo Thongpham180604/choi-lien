@@ -299,6 +299,6 @@ window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v
   d.addEventListener('fullscreenchange', sync); d.addEventListener('webkitfullscreenchange', sync); sync();
   let dismissed = false;
   $('rotok').onclick = () => { dismissed = true; rot.hidden = true; };
-  const checkRot = () => { const portrait = innerHeight > innerWidth * 1.1; rot.hidden = dismissed || !Hub.isTouch || !portrait || !G || G.kind === 'demo'; };
+  const checkRot = () => { const portrait = innerHeight > innerWidth * 1.1; rot.hidden = dismissed || !Hub.isTouch || !portrait || !G || G.kind === 'demo' || !$('ui').hidden; };
   setInterval(() => { checkRot(); $('app').classList.toggle('fight', !!G && G.kind !== 'demo' && $('ui').hidden && Touch.on); }, 250); addEventListener('resize', checkRot);
 })();

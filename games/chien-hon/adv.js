@@ -158,7 +158,7 @@ export class Adventure {
     else if (s.k === 'altar') { c.fillStyle = '#5a4a7a'; c.beginPath(); c.moveTo(-50, 0); c.lineTo(-40, -50); c.lineTo(40, -50); c.lineTo(50, 0); c.closePath(); c.fill(); c.stroke(); c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,90,110,' + (0.4 + Math.sin(T2 * 4) * 0.2) + ')'; c.beginPath(); c.arc(0, -78, 20, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; c.font = '22px system-ui'; c.textAlign = 'center'; c.fillText('♛', 0, -70); }
     else if (s.k === 'portal') { const nx = this.ri + 1 <= this.A.unlocked && this.ri + 1 < REGIONS.length; c.globalCompositeOperation = 'lighter'; for (let k = 0; k < 4; k++) { c.strokeStyle = nx ? 'rgba(160,120,255,' + (0.6 - k * 0.12) + ')' : 'rgba(120,120,140,0.3)'; c.lineWidth = 6; c.beginPath(); c.ellipse(0, -90, 40 - k * 7, 90 - k * 14, 0, T2 * (2 + k), T2 * (2 + k) + 5); c.stroke(); } c.globalCompositeOperation = 'source-over'; }
     // tên
-    c.font = '700 13px system-ui'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,6,24,0.7)'; const nm = Hub.lang() === 'en' ? s.en : s.vi; c.strokeText(nm, 0, 18); c.fillStyle = '#fff'; c.fillText(nm, 0, 18);
+    c.font = '700 13px system-ui'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,6,24,0.7)'; const nm = Hub.lang() === 'en' ? s.en : s.vi; const ly = s.k === 'way' || s.k === 'bounty' || s.k === 'portal' || s.k === 'altar' ? -178 : -174; c.strokeText(nm, 0, ly); c.fillStyle = '#fff'; c.fillText(nm, 0, ly);
     c.restore();
   }
   drawOver(c, WX, WY, z) {

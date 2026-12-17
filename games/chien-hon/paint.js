@@ -1,5 +1,7 @@
 // Chiến Hồn – vẽ nhân vật, quái thú và vũ khí (vector, không ảnh).
-import { POSE, N, solve, J, lerpP, ease, easeOut } from './pose.js';
+import { ragLocal, secondary } from './rag.js';
+import { POSE, N, solve, J, lerpP, ease, easeOut, STYLE, follow, castPose } from './pose.js';
+import { SKILL } from './data.js';
 import { ARMOR, BEASTS } from './data.js';
 
 const R = Math.PI / 180;
@@ -33,23 +35,33 @@ export function visOf(vis, f) {
 function guardPose(f) { const w = f.w; if (w.kind === 'gun') return POSE.guardGun; if (w.draw && w.draw.t === 'pole') return POSE.guardPole; if (w.draw && w.draw.shield) return POSE.guardShield; if (w.g === 'hand') return POSE.guardFist; return POSE.guard; }
 
 // Chọn tư thế đích từ trạng thái lõi
+const CASTG = Float32Array.from([18, -4, 70, 90, 70, 90, 46, -2, -44, -54, 12, 90, 0]);
+// nhóm vũ khí → bộ đòn riêng
+function styleOf(f) { const d = f.w.draw || {}, t = d.t, id = f.w.id;
+  if (id === 'rapier') return 'rapier'; if (id === 'katana' || id === 'energy') return 'katana';
+  if (t === 'none' || t === 'gaunt' || t === 'tonfa') return f.w.g === 'hand' ? 'fist' : null;
+  if (t === 'claw' || d.twin || t === 'katar') return 'claw';
+  if (f.w.g === 'heavy') return 'heavy'; if (f.w.g === 'pole' && t !== 'whip') return 'pole';
+  if (d.shield) return 'shield'; return null; }
 export function targetPose(f, v, dt) {
   const out = v.tgt, st = f.st;
   let k = 22;
   if (f.dead) { lerpP(out, POSE.down, POSE.down, 0); k = 10; }
   else if (st === 'atk' && f.mv) {
-    const m = f.mv, pp = POSE[m.pose] || POSE.punch, t = f.t;
+    const m = f.mv, t = f.t, st3 = STYLE[styleOf(f)], tri = st3 && st3[m.pose], pp = tri || POSE[m.pose] || POSE.punch, fo = tri ? tri[2] : follow(pp);
+    const rec = m.a1 + (m.dur - m.a1) * 0.38;
     if (t < m.a0) lerpP(out, guardPose(f), pp[0], easeOut(t / Math.max(0.01, m.a0) * 1.15));
     else if (t < m.a1) lerpP(out, pp[0], pp[1], easeOut((t - m.a0) / Math.max(0.01, m.a1 - m.a0)));
-    else lerpP(out, pp[1], guardPose(f), ease((t - m.a1) / Math.max(0.01, m.dur - m.a1)) * 0.85);
+    else if (t < rec) lerpP(out, pp[1], fo, easeOut((t - m.a1) / Math.max(0.01, rec - m.a1)));
+    else lerpP(out, fo, guardPose(f), ease((t - rec) / Math.max(0.01, m.dur - rec)));
     k = 80;
   } else if (st === 'block') { out.set(POSE.block); k = 40; }
   else if (st === 'hit') { if (f.air && !f.ground) lerpP(out, POSE.hit, POSE.fall, 0.5); else out.set(POSE.hit); k = 40; }
   else if (st === 'down') { out.set(POSE.down); k = 18; }
   else if (st === 'getup') { lerpP(out, POSE.down, guardPose(f), ease(f.t / 0.35)); k = 60; }
   else if (st === 'dodge') { if (f.dodgeDir === f.face) { out.set(POSE.roll); out[12] = 360 * ease(f.t / 0.3); } else out.set(POSE.backstep); k = 60; }
-  else if (st === 'cast') { out.set(POSE.cast); k = 30; }
-  else if (st === 'chan') { out.set(f.dash ? POSE.dashsk : POSE.chan); k = 30; }
+  else if (st === 'cast') { const cp = castPose(SKILL[f.skillId]), u = f.castT > 0 ? Math.min(1, f.t / f.castT) : 1; lerpP(out, cp[0], cp[1], u < 0.7 ? 0 : ease((u - 0.7) / 0.3)); v.rel = 0.26; v.relP = cp[1]; k = u < 0.7 ? 26 : 70; }
+  else if (st === 'chan') { const sk = SKILL[f.skillId]; if (f.dash) out.set(POSE.dashsk); else if (sk && sk.t === 'gatling') { const a = Math.sin(f.t * 42); out.set(CASTG); out[2] = 70 + a * 25; out[3] = 90 + a * 10; out[4] = 70 - a * 25; out[5] = 90 - a * 10; out[0] = 18 + a * 4; } else { out.set(castPose(sk)[1]); const tr = Math.sin(f.t * 60) * 1.2; out[0] += tr; out[2] += tr; out[4] -= tr; } k = 40; }
   else if (st === 'shoot') { const fp = f.w.fire.p; out.set(fp === 'arrow' && f.w.draw.t === 'bow' ? POSE.bowAim : (f.w.draw.t === 'none' ? POSE.throwW[1] : POSE.shoot)); out[0] -= 4; k = 60; }
   else if (!f.ground && !f.fly) { lerpP(out, POSE.air, POSE.fall, f.vy > 0 ? Math.min(1, f.vy / 700) : 0); k = 14; }
   else if (st === 'run') {
@@ -63,13 +75,14 @@ export function targetPose(f, v, dt) {
     else if (!gun) { out[4] = 10 + s * 45 * sp; out[5] = out[4] + 80; }
     k = 30;
   } else { out.set(guardPose(f)); const br = Math.sin(performance.now() / 420 + v.seed); out[10] += br * 1.5; out[3] += br * 3; out[0] += br; k = 12; }
-  if (f.fx && f.fx.titan) out[10] += 0;
+  if (v.rel > 0 && st !== 'cast') { v.rel -= dt; if (st === 'idle' || st === 'run' || st === 'air' || st === 'chan') { lerpP(out, out, v.relP, Math.min(1, v.rel / 0.26)); k = Math.max(k, 24); } else v.rel = 0; }
   return k;
 }
 export function stepPose(f, v, dt) {
   const k = targetPose(f, v, dt), a = 1 - Math.exp(-k * dt), p = v.p, t = v.tgt;
   for (let i = 0; i < N; i++) { let d = t[i] - p[i]; if (i === 12 && Math.abs(d) > 180 && t[i] === 0) { p[i] = 0; continue; } p[i] += d * a; }
   if (f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.01 && f.t <= f.mv.a1 + 0.03) for (let i = 0; i < N; i++) p[i] += (t[i] - p[i]) * 0.6;
+  secondary(f, v, dt);
 }
 
 // ---------- vẽ một chi (2 đoạn) ----------
@@ -209,14 +222,19 @@ function drawHeadgear(ctx, lk, hx, hy, t, vx) {
 
 // Vẽ nhân vật hình người. ctx đã dịch tới chân nhân vật, đã lật theo hướng nhìn.
 export function drawHuman(ctx, f, v, time, opt) {
-  const p = v.p; let foot = solve(p);
+  const p = v.dp || v.p; let foot = solve(p);
+  const rag = v.rag;
+  if (rag) { // ngã vật lý: lấy khớp từ mô phỏng, trộn dần về tư thế khi đứng dậy
+    const L = ragLocal(f, v, f.rx != null ? f.rx : f.x, f.ry != null ? f.ry : f.y), u = rag.blend > 0 ? ease(Math.min(1, rag.blend)) : 0;
+    for (let i = 0; i < 26; i++) J[i] = L[i] + (J[i] - L[i]) * u;
+  }
   const look = lookFor(f), skin = look.skin, gear = f.gear || [];
   let body = null, head = null, feet = null, charm = null; for (const id of gear) { const a = ARMOR[id]; if (!a) continue; if (a.slot === 'body') body = a.look; else if (a.slot === 'head') head = a.look; else if (a.slot === 'feet') feet = a.look; else charm = a; }
   const top = body ? body.c : look.outfit, pants = body && (body.t === 'plate' || body.t === 'regalia') ? shade(body.c, -0.45) : look.pants || '#2a2638';
   const white = opt && opt.flash, sil = opt && opt.sil;
   const C = (c) => (white ? '#ffffff' : sil ? sil : c), O = white ? '#ffffff' : sil ? sil : OUT;
   ctx.save();
-  const rot = p[12]; const lift = f.ground || f.dead ? -foot : 0; ctx.translate(0, lift > 0 ? 0 : lift);
+  const rot = rag ? 0 : p[12]; const lift = !rag && (f.ground || f.dead) ? -foot : 0; ctx.translate(0, lift > 0 ? 0 : lift);
   if (rot) { const cy = J[1]; ctx.translate(0, cy + (f.st === 'down' || f.dead ? 62 : 0)); ctx.rotate(rot * R); ctx.translate(0, -cy); }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const tc = (k) => C(shade(top, k));
@@ -273,7 +291,8 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (!sil) { const lk = f.fx && f.fx.gold ? { ...look, hairC: '#ffd34e', hair: 'spiky' } : look; if (!(head && (head.t === 'hood' || head.t === 'horns' || head.t === 'kabuto'))) drawHair(ctx, white ? { ...lk, hairC: '#fff' } : lk, hx, hy, 1, time); if (!white) drawHeadgear(ctx, head, hx, hy, time, f.vx); }
   // tay trước + vũ khí
   const armF = tc(-0.08), wt = dw.t || 'none';
-  const tip = (opt && opt.noWeapon) || white ? null : drawWeapon(ctx, f.w, J[8], J[9], p[11], f, f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.02 && f.t <= f.mv.a1 + 0.05, time);
+  const wAng = rag ? Math.atan2(J[8] - J[6], J[9] - J[7]) / R + 10 : p[11];
+  const tip = (opt && opt.noWeapon) || white ? null : drawWeapon(ctx, f.w, J[8], J[9], wAng, f, f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.02 && f.t <= f.mv.a1 + 0.05, time);
   seg2(ctx, J[22], J[23], J[6], J[7], J[8], J[9], 10, 8.5, armF, O);
   if (body && (body.t === 'plate' || body.t === 'regalia' || body.t === 'mail' || body.t === 'fur')) { ctx.fillStyle = tc(0.15); ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(J[22] + 2, J[23] + 3, 9, 7.5, 0.3, 0, 7); ctx.fill(); ctx.stroke(); }
   // bàn tay / găng

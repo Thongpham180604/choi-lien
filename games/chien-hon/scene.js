@@ -1,4 +1,5 @@
 // Chiến Hồn – bối cảnh, camera, đạn/chiêu, hiệu ứng.
+import { ragWanted, ragStart, ragStep, flinch } from './rag.js';
 import { MAP, BEASTS, SKILL } from './data.js';
 import { drawHuman, drawBeast, visOf, stepPose, rgba, shade } from './paint.js';
 
@@ -99,7 +100,7 @@ export class Scene {
   event(e, b) {
     const P = this.parts;
     switch (e.k) {
-      case 'hit': { const n = e.big ? 14 : 7; for (let i = 0; i < n; i++) { const a = (Math.random() - 0.5) * 2.2 + (e.dir > 0 ? 0 : Math.PI), s = 260 + Math.random() * (e.big ? 700 : 400); P.push({ t: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22 + Math.random() * 0.15, l0: 0.3, c: i % 3 ? '#fff' : e.c }); }
+      case 'hit': { if (b && e.f != null) { const tf = b.f.find((q) => q.id === e.f); if (tf && !tf.beast) flinch(visOf(this.vis, tf), e.big ? 2 : 1, e.dir, tf.face); } const n = e.big ? 14 : 7; for (let i = 0; i < n; i++) { const a = (Math.random() - 0.5) * 2.2 + (e.dir > 0 ? 0 : Math.PI), s = 260 + Math.random() * (e.big ? 700 : 400); P.push({ t: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22 + Math.random() * 0.15, l0: 0.3, c: i % 3 ? '#fff' : e.c }); }
         this.fx.push({ t: 'ring', x: e.x, y: e.y, life: e.big ? 0.32 : 0.2, l0: e.big ? 0.32 : 0.2, r: e.big ? 70 : 38, c: e.c });
         if (e.big) this.fx.push({ t: 'slash', x: e.x, y: e.y, life: 0.16, l0: 0.16, a: (Math.random() - 0.5) * 1.2, c: '#fff', s: 1.2 });
         this.nums.push({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 30, v: e.dmg, life: 0.85, big: e.big, c: e.team === 0 ? '#ff7a8a' : '#fff4b0', combo: e.combo });
@@ -178,7 +179,7 @@ export class Scene {
     this.drawFx(ctx, b, WX, WY, z, dt, 0);
     // đấu sĩ
     const order = b.f.slice().sort((a, c2) => (a.main ? 1 : 0) - (c2.main ? 1 : 0));
-    for (const f of order) this.drawFighter(ctx, f, WX, WY, z, dt, opt);
+    this._b = b; for (const f of order) this.drawFighter(ctx, f, WX, WY, z, dt, opt);
     // đạn/chiêu
     for (const p of b.p) this.drawProj(ctx, p, WX, WY, z, T);
     this.drawFx(ctx, b, WX, WY, z, dt, 1);
@@ -229,7 +230,11 @@ export class Scene {
   }
   drawFighter(ctx, f, WX, WY, z, dt, opt) {
     const v = visOf(this.vis, f); if (f.dead && f.deadT > 2.5 && !f.main) return;
-    if (!f.beast) stepPose(f, v, dt); v.flash -= dt;
+    if (!f.beast) { stepPose(f, v, dt);
+      const b = this._b;
+      if (ragWanted(f)) { if (!v.rag || v.rag.blend > 0) ragStart(f, v, b ? b.grav : 1); ragStep(f, v, dt, b && b.W); }
+      else if (v.rag) { v.rag.blend += dt / 0.3; ragStep(f, v, dt, b && b.W); if (v.rag.blend >= 1) v.rag = null; } }
+    v.flash -= dt;
     const x = WX(f.rx != null ? f.rx : f.x), y = WY(f.ry != null ? f.ry : f.y), s = f.sc * z * (f.fx.titan ? 1.12 : 1);
     // hào quang
     if (f.fx.aura || f.fx.gold || f.fx.titan) this.drawAura(ctx, f, x, y, s);

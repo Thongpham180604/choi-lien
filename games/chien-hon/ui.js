@@ -149,7 +149,7 @@ function card(kind, it, on) {
   const lock = kind === 'a' && !own;
   const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : '<em class="own">✓</em>') : '<em class="buy">💰' + it.price + ' · ' + esc(regionName(it.r)) + '</em>';
   const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' : statTxt(it.st);
-  return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-a="pick${kind}" data-v="${it.id}" ${lock ? 'aria-disabled="true"' : ''}>${icon(kind, it)}<span class="ct"><b>${esc(L(it))}</b><small>${desc}</small></span>${tag}</button>`;
+  return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-a="pick${kind}" data-v="${it.id}" ${lock ? 'aria-disabled="true"' : ''}>${icon(kind, it)}<span class="ct">${own && !lvl ? '' : tag}<b>${esc(L(it))}</b><small>${desc}</small></span>${own && !lvl ? tag : ''}</button>`;
 }
 handlers.ltab = (v) => { loTab = v; loGroup = 'all'; renderLoad(); };
 handlers.lgrp = (v) => { loGroup = v; renderLoad(); };
