@@ -1,0 +1,87 @@
+{
+  "name": "Lướt Sóng",
+  "name_en": "Wave Rider",
+  "desc": "Bông lướt ván trên những con sóng trước khi mặt trời lặn. Giữ để nặng người lao dốc, thả để bay qua đỉnh sóng, tiếp nước êm để được thưởng tốc độ và thêm giờ. Vượt qua từng hòn đảo!",
+  "desc_en": "Bông surfs the waves before the sun goes down. Hold to get heavy on the way down, release to fly off the crests, land smoothly for a speed and time bonus. Pass island after island!",
+  "cat": "action",
+  "tags": [
+    "luot song",
+    "surf",
+    "song bien",
+    "vat ly",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 173,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bình thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "storm",
+      "name": "Biển động",
+      "name_en": "Stormy"
+    }
+  ],
+  "help": "Giữ (chuột, ngón tay hoặc Space) khiến Bông nặng hơn: lao xuống dốc nhanh hơn nhưng lên dốc cũng chậm hơn. Mẹo: giữ khi xuống dốc, thả khi bắt đầu lên dốc để bay qua đỉnh sóng.\n\nKhi đáp xuống, nếu hướng bay khớp với chiều dốc bạn được \"Hoàn hảo!\": tăng tốc và +1,5 giây. Đáp ngược dốc thì bị chậm lại. Mỗi lần qua một hòn đảo được +12 giây. Hết giờ khi mặt trời lặn.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Holding (mouse, finger or Space) makes Bông heavier: faster down the slopes but slower climbing them. Tip: hold on the way down, release as you start climbing to launch off the crest.\n\nLand with your flight matching the slope for a \"Perfect!\": a speed boost and +1.5 s. Landing against the slope slows you down. Each island passed gives +12 s. The run ends when the sun sets.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Giữ Space / ↓",
+    "keyboard_en": "Hold Space / ↓",
+    "touch": "Giữ khi xuống dốc, thả khi lên dốc",
+    "touch_en": "Hold going down, release going up"
+  },
+  "achievements": [
+    {
+      "id": "d1000",
+      "icon": "🏄",
+      "name": "Nghìn mét",
+      "name_en": "1000 m",
+      "desc": "Lướt xa 1000 m",
+      "desc_en": "Surf 1000 m"
+    },
+    {
+      "id": "d3000",
+      "icon": "🌅",
+      "name": "Lướt tới hoàng hôn",
+      "name_en": "Into the sunset",
+      "desc": "Lướt xa 3000 m",
+      "desc_en": "Surf 3000 m"
+    },
+    {
+      "id": "isle2",
+      "icon": "🏝️",
+      "name": "Hai hòn đảo",
+      "name_en": "Island hopper",
+      "desc": "Vượt qua 2 hòn đảo",
+      "desc_en": "Pass 2 islands"
+    },
+    {
+      "id": "streak5",
+      "icon": "✨",
+      "name": "Chuỗi hoàn hảo",
+      "name_en": "Perfect streak",
+      "desc": "5 lần tiếp nước hoàn hảo liên tiếp",
+      "desc_en": "5 perfect landings in a row"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

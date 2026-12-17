@@ -1,0 +1,87 @@
+{
+  "name": "Máy Bay Giấy",
+  "name_en": "Paper Plane",
+  "desc": "Phóng chiếc máy bay giấy bay thật xa! Giữ để ngóc lên, thả để chúc xuống lấy đà, chui qua vòng gió để tăng tốc. Né cây, đàn chim và khinh khí cầu.",
+  "desc_en": "Launch a paper plane as far as it will go! Hold to pitch up, release to dive for speed, fly through wind rings for a boost. Dodge trees, birds and hot-air balloons.",
+  "cat": "action",
+  "tags": [
+    "may bay giay",
+    "paper plane",
+    "luot gio",
+    "bay xa",
+    "thu gian"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 169,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "calm",
+      "name": "Trời lặng",
+      "name_en": "Calm"
+    },
+    {
+      "id": "wind",
+      "name": "Gió giật",
+      "name_en": "Gusty"
+    }
+  ],
+  "help": "Giữ chuột/ngón tay (hoặc Space) để ngóc mũi lên, thả ra để chúc xuống. Chúc xuống thì tăng tốc, ngóc lên thì mất tốc – bay theo nhịp lượn sóng để giữ độ cao. Nếu quá chậm máy bay sẽ chòng chành và tự chúc mũi.\n\nVòng gió 🌀 tăng tốc mạnh và +10 điểm, ⭐ +2 điểm. Chạm đất, cây, chim hay khinh khí cầu là kết thúc (trừ khi có băng dính 🩹). Thanh bên phải là tốc độ.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Hold the mouse/finger (or Space) to pitch up, release to dive. Diving builds speed, climbing burns it – fly in gentle waves to hold altitude. Too slow and the plane stalls and noses down.\n\nWind rings 🌀 give a big speed boost and +10 points, ⭐ +2. Touching the ground, a tree, a bird or a balloon ends the flight (unless you have tape 🩹). The bar on the right shows your speed.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Giữ Space / ↑",
+    "keyboard_en": "Hold Space / ↑",
+    "touch": "Giữ để ngóc lên, thả để chúc xuống",
+    "touch_en": "Hold to climb, release to dive"
+  },
+  "achievements": [
+    {
+      "id": "d500",
+      "icon": "✈️",
+      "name": "Năm trăm mét",
+      "name_en": "500 m",
+      "desc": "Bay xa 500 m",
+      "desc_en": "Fly 500 m"
+    },
+    {
+      "id": "d2000",
+      "icon": "🌍",
+      "name": "Vượt đồi",
+      "name_en": "Over the hills",
+      "desc": "Bay xa 2000 m",
+      "desc_en": "Fly 2000 m"
+    },
+    {
+      "id": "ring20",
+      "icon": "🌀",
+      "name": "Thuận gió",
+      "name_en": "Tailwind",
+      "desc": "Chui qua 20 vòng gió trong một chuyến bay",
+      "desc_en": "Fly through 20 rings in one flight"
+    },
+    {
+      "id": "star50",
+      "icon": "⭐",
+      "name": "Hái sao",
+      "name_en": "Stargazer",
+      "desc": "Nhặt 50 sao trong một chuyến bay",
+      "desc_en": "Collect 50 stars in one flight"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

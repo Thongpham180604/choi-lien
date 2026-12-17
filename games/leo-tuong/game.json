@@ -1,0 +1,87 @@
+{
+  "name": "Bông Leo Tường",
+  "name_en": "Wall Hopper",
+  "desc": "Bông bám tường mà leo lên trời! Chạm để bật sang tường đối diện, chạm giữa không trung để quay đầu. Né gai, né chim, nhặt xu – leo được bao nhiêu mét?",
+  "desc_en": "Bông clings to the walls and climbs to the sky! Tap to leap across, tap mid-air to turn back. Dodge spikes and birds, grab coins – how high can you go?",
+  "cat": "action",
+  "tags": [
+    "leo tuong",
+    "wall jump",
+    "ninja",
+    "phan xa",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 168,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "day",
+      "name": "Ban ngày",
+      "name_en": "Day"
+    },
+    {
+      "id": "night",
+      "name": "Ban đêm",
+      "name_en": "Night"
+    }
+  ],
+  "help": "Bông tự leo lên. Chạm (hoặc Space) để bật sang tường bên kia; trong lúc bay, chạm thêm lần nữa để quay đầu về tường cũ – rất hữu ích để né chim hay chờ dãy gai trôi qua.\n\nGai đỏ trên tường chỉ nguy hiểm khi bạn đang bám bức tường đó. Chim bay ngang giữa hai tường. Nhặt ⭐ để có thêm khiên. Càng lên cao tốc độ càng nhanh.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Bông climbs automatically. Tap (or Space) to leap to the other wall; tap again mid-air to turn back – handy for dodging birds or waiting out a row of spikes.\n\nRed spikes only hurt while you cling to that wall. Birds fly between the walls. Grab ⭐ for an extra shield. The higher you climb, the faster it gets.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Space / chuột",
+    "keyboard_en": "Space / mouse",
+    "touch": "Chạm màn hình",
+    "touch_en": "Tap the screen"
+  },
+  "achievements": [
+    {
+      "id": "m200",
+      "icon": "🧗",
+      "name": "Hai trăm mét",
+      "name_en": "200 m",
+      "desc": "Leo cao 200 m",
+      "desc_en": "Climb 200 m"
+    },
+    {
+      "id": "m800",
+      "icon": "🏔️",
+      "name": "Chạm mây",
+      "name_en": "Cloud toucher",
+      "desc": "Leo cao 800 m",
+      "desc_en": "Climb 800 m"
+    },
+    {
+      "id": "flip",
+      "icon": "🔄",
+      "name": "Lộn ngược",
+      "name_en": "Turnabout",
+      "desc": "Quay đầu giữa không trung 10 lần trong một ván",
+      "desc_en": "Turn back mid-air 10 times in one run"
+    },
+    {
+      "id": "c50",
+      "icon": "🪙",
+      "name": "Túi đầy xu",
+      "name_en": "Coin pouch",
+      "desc": "Nhặt 50 xu trong một ván",
+      "desc_en": "Pick up 50 coins in one run"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

@@ -99,8 +99,8 @@ async function main() {
   const d = new Date();
   const version = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}-${content.digest('hex').slice(0, 6)}`;
   const totalSize = games.reduce((s, g) => s + g.size, 0);
-  // Trang chủ chỉ cần thông tin để hiện thẻ game; hướng dẫn, điều khiển, thành tích để riêng ở details.json (tải khi mở trang game)
-  const HEAVY = ['help', 'help_en', 'controls', 'achievements'], details = {};
+  // Trang chủ chỉ cần thông tin để hiện thẻ game; mô tả, hướng dẫn, điều khiển, thành tích để riêng ở details.json (tải khi mở trang game)
+  const HEAVY = ['desc', 'help', 'help_en', 'controls', 'achievements'], details = {};
   const light = games.map((g) => { const o = { ...g }; details[g.slug] = {}; for (const k of HEAVY) { if (o[k] !== undefined) details[g.slug][k] = o[k]; delete o[k]; } o.achN = (g.achievements || []).length; return o; });
   await fs.writeFile(path.join(DIST, 'details.json'), JSON.stringify(details));
   // Gom các danh sách lặp lại (chế độ chơi, danh sách file) thành bảng dùng chung để games.json gọn hơn; app.js bung lại khi tải

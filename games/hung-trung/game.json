@@ -1,0 +1,87 @@
+{
+  "name": "Hứng Trứng",
+  "name_en": "Egg Catcher",
+  "desc": "Năm cô gà mái đẻ trứng liên tục – kéo giỏ hứng thật khéo! Trứng vàng nhiều điểm, trứng xanh có thưởng, né quả bom. Hứng liền 20 quả để vào chế độ Sốt điểm x2.",
+  "desc_en": "Five busy hens keep laying – slide your basket to catch every egg! Golden eggs are worth more, blue ones give a bonus, dodge the bombs. Catch 20 in a row for double-point Fever.",
+  "cat": "action",
+  "tags": [
+    "hung trung",
+    "egg",
+    "ga mai",
+    "phan xa",
+    "nong trai"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 167,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bình thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "rush",
+      "name": "Tăng tốc",
+      "name_en": "Rush"
+    }
+  ],
+  "help": "Kéo giỏ (hoặc dùng ← →) để hứng trứng rơi. Trứng trắng +1, trứng xanh +3, trứng vàng +5. Để rơi trứng xuống đất hoặc hứng phải bom sẽ mất 1 tim; thỉnh thoảng có ❤️ rơi để hồi tim.\n\nHứng liền 20 quả không trượt để vào chế độ Sốt: điểm x2 trong 6 giây. Trứng rơi nhanh và dày dần theo điểm. Chế độ Tăng tốc: rơi nhanh gấp rưỡi, chỉ 1 tim nhưng điểm x2 (để rơi trứng trắng không mất tim).\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Drag the basket (or use ← →) to catch falling eggs. White +1, blue +3, golden +5. Letting an egg hit the ground or catching a bomb costs a heart; the odd ❤️ falls to heal you.\n\nCatch 20 in a row for Fever: double points for 6 seconds. Eggs fall faster and thicker as you score. Rush mode: 1.5× speed, 1 heart, double points (missing a white egg is free).\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "← → / A D",
+    "keyboard_en": "← → / A D",
+    "touch": "Kéo giỏ",
+    "touch_en": "Drag the basket"
+  },
+  "achievements": [
+    {
+      "id": "s100",
+      "icon": "🥚",
+      "name": "Trăm trứng",
+      "name_en": "Hundred",
+      "desc": "Đạt 100 điểm",
+      "desc_en": "Score 100"
+    },
+    {
+      "id": "s300",
+      "icon": "🧺",
+      "name": "Giỏ đầy",
+      "name_en": "Full basket",
+      "desc": "Đạt 300 điểm",
+      "desc_en": "Score 300"
+    },
+    {
+      "id": "gold10",
+      "icon": "🌟",
+      "name": "Trứng vàng",
+      "name_en": "Golden touch",
+      "desc": "Hứng 10 trứng vàng trong một ván",
+      "desc_en": "Catch 10 golden eggs in one run"
+    },
+    {
+      "id": "fever",
+      "icon": "🔥",
+      "name": "Lên cơn sốt",
+      "name_en": "Fever",
+      "desc": "Vào chế độ Sốt",
+      "desc_en": "Trigger Fever"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

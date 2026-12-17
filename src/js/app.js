@@ -467,8 +467,8 @@
     qTimer = setTimeout(function () {
       ui.q = q.value.trim();
       if (location.hash && location.hash !== '#/') { location.hash = '#/'; return; }
-      renderHome();
-      q.focus();
+      // mô tả game nằm trong details.json: tải khi bắt đầu tìm để tìm được cả theo mô tả
+      details(function () { renderHome(); q.focus(); });
     }, 120);
   });
   // Phím tắt "/" để tìm game (như các cổng game lớn)

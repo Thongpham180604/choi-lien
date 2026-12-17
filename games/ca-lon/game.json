@@ -1,0 +1,87 @@
+{
+  "name": "Cá Lớn Nuốt Cá Bé",
+  "name_en": "Big Fish",
+  "desc": "Bơi giữa đại dương, ăn cá nhỏ hơn để lớn dần, né cá to và sứa. Đủ lớn thì tiến vào vùng biển mới – sâu hơn, đông cá dữ hơn. Bạn tới được Đáy Đại Dương không?",
+  "desc_en": "Swim the ocean, eat smaller fish to grow and dodge the big ones and jellyfish. Grow big enough to enter a new, deeper and wilder zone. Can you reach the Ocean Floor?",
+  "cat": "action",
+  "tags": [
+    "ca lon",
+    "big fish",
+    "an ca",
+    "dai duong",
+    "lon dan"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 170,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "3 mạng",
+      "name_en": "3 lives"
+    },
+    {
+      "id": "hard",
+      "name": "1 mạng",
+      "name_en": "1 life"
+    }
+  ],
+  "help": "Kéo ngón tay (hoặc W A S D / mũi tên) để bơi. Ăn được cá nhỏ hơn mình; cá viền đỏ to hơn bạn – tránh xa! Sứa chích bất kể bạn to cỡ nào. Bị cắn mất 1 mạng và hồi sinh ở phía trên.\n\nThanh xanh góc phải là kích thước. Đầy thanh thì sang vùng biển mới (+100 điểm × số vùng), bạn nhỏ lại nhưng cá ở vùng mới nhiều điểm hơn và nhanh hơn. Cá mập xám bám theo bạn!\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Drag (or use W A S D / arrows) to swim. You can eat fish smaller than you; fish outlined in red are bigger – keep away! Jellyfish sting whatever your size. A bite costs a life and you respawn near the top.\n\nThe green bar shows your size. Fill it to enter a new zone (+100 × zone points); you shrink again but fish there are worth more and swim faster. Grey sharks chase you!\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "W A S D / mũi tên",
+    "keyboard_en": "W A S D / arrows",
+    "touch": "Kéo để bơi",
+    "touch_en": "Drag to swim"
+  },
+  "achievements": [
+    {
+      "id": "zone3",
+      "icon": "🌊",
+      "name": "Ra khơi",
+      "name_en": "Open water",
+      "desc": "Tới vùng biển thứ 4",
+      "desc_en": "Reach zone 4"
+    },
+    {
+      "id": "zone6",
+      "icon": "🐋",
+      "name": "Chúa tể đại dương",
+      "name_en": "Ocean lord",
+      "desc": "Tới vùng biển thứ 7",
+      "desc_en": "Reach zone 7"
+    },
+    {
+      "id": "eat100",
+      "icon": "🍽️",
+      "name": "Ăn hoài không no",
+      "name_en": "Bottomless",
+      "desc": "Ăn 100 con cá trong một ván",
+      "desc_en": "Eat 100 fish in one run"
+    },
+    {
+      "id": "big",
+      "icon": "🦈",
+      "name": "Miếng to",
+      "name_en": "Big bite",
+      "desc": "Nuốt một con cá rất lớn",
+      "desc_en": "Swallow a really big fish"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

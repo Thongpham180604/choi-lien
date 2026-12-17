@@ -1,0 +1,87 @@
+{
+  "name": "Đu Dây",
+  "name_en": "Rope Swing",
+  "desc": "Bông đu dây qua sông! Giữ để móc dây vào cái móc gần nhất, thả tay đúng lúc để bay vút lên cao. Càng xa móc càng thưa, có móc còn lắc qua lại.",
+  "desc_en": "Bông swings across the river! Hold to hook onto the nearest anchor, release at the right moment to soar. The farther you go, the sparser the hooks – and some of them sway.",
+  "cat": "action",
+  "tags": [
+    "du day",
+    "swing",
+    "mo neo",
+    "vat ly",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 171,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bình thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "far",
+      "name": "Móc thưa",
+      "name_en": "Sparse hooks"
+    }
+  ],
+  "help": "Giữ chuột/ngón tay (hoặc Space) để móc dây vào móc xanh lá (móc gần nhất phía trước, trong tầm dây). Thả tay để buông dây và bay theo đà. Thả khi đang đu lên phía trước để bay xa và cao nhất.\n\nRơi xuống sông là hết ván (trừ khi có phao 🛟). Từ 500 m xuất hiện móc màu cam lắc qua lại. Nhặt xu trên đường bay.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Hold the mouse/finger (or Space) to hook onto the green anchor (the nearest one ahead within rope range). Let go to release and fly. Release while swinging forward and up to go farthest.\n\nFalling into the river ends the run (unless you have a float 🛟). From 500 m on, orange hooks sway side to side. Grab coins along the way.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "controls": {
+    "keyboard": "Giữ Space / ↑",
+    "keyboard_en": "Hold Space / ↑",
+    "touch": "Giữ để móc, thả để bay",
+    "touch_en": "Hold to hook, release to fly"
+  },
+  "achievements": [
+    {
+      "id": "d300",
+      "icon": "🪢",
+      "name": "Ba trăm mét",
+      "name_en": "300 m",
+      "desc": "Đu xa 300 m",
+      "desc_en": "Swing 300 m"
+    },
+    {
+      "id": "d1000",
+      "icon": "🏞️",
+      "name": "Qua sông",
+      "name_en": "River crosser",
+      "desc": "Đu xa 1000 m",
+      "desc_en": "Swing 1000 m"
+    },
+    {
+      "id": "chain",
+      "icon": "🔗",
+      "name": "Dây chuyền",
+      "name_en": "Chain",
+      "desc": "Móc 30 cái móc trong một ván",
+      "desc_en": "Use 30 hooks in one run"
+    },
+    {
+      "id": "c30",
+      "icon": "🪙",
+      "name": "Nhặt xu",
+      "name_en": "Coin swing",
+      "desc": "Nhặt 30 xu trong một ván",
+      "desc_en": "Pick up 30 coins in one run"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}
