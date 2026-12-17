@@ -143,3 +143,17 @@ button.card:hover { border-color: rgba(255,255,255,.3); }
 .vdots i.vx { width: auto; height: auto; padding: 0 5px; border-radius: 6px; background: rgba(255,255,255,.2); box-shadow: none; font-style: normal; }
 .vdots b { margin-left: 4px; color: var(--acc2, #ffd34e); }
 .card.grp { text-align: left; }
+.labbar { position: absolute; left: 50%; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); z-index: 35; max-width: min(760px, 70vw); }
+.labbar[hidden] { display: none; }
+.labbar .lbody { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.labbar .ltog { display: none; }
+.labbar button { min-height: 34px; padding: 0 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,.35); background: rgba(40,28,90,.78); color: #fff; font: 600 .82rem system-ui, sans-serif; }
+.labbar button.on { background: #ffd34e; color: #2a1a00; border-color: #ffd34e; }
+@media (max-width: 700px), (max-height: 500px) {
+  .labbar { top: max(4px, env(safe-area-inset-top)); max-width: 46vw; display: flex; flex-direction: column; align-items: center; }
+  .labbar .ltog { display: block; min-height: 28px; font-size: .74rem; }
+  .labbar .lbody { display: none; margin-top: 6px; padding: 8px; border-radius: 14px; background: rgba(20,12,50,.9); display: none; grid-template-columns: 1fr 1fr; gap: 6px; width: min(320px, 46vw); }
+  .labbar.open .lbody { display: grid; }
+  .labbar.open .ltog { background: #ffd34e; color: #2a1a00; }
+  .labbar .lbody button { min-height: 32px; padding: 0 8px; font-size: .72rem; }
+}

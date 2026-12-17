@@ -73,6 +73,7 @@ function startMode(kind, cfg) {
   G = { kind, cfg, round: 1, wins: [0, 0], phase: 'intro', phaseT: 0, wave: 0, stats: { dealt: 0, taken: 0, combo: 0, parries: 0, kills: 0 }, t0: performance.now() };
   touchLayout(VW, VH, kind === 'duo' ? 2 : 1);
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1 }); Hub.started(); return; }
+  if (kind === 'lab') { setupLab(); music(false); Hub.started(); return; }
   setupRound(); music(true, { bpm: kind === 'surv' ? 140 : 132, key: Math.floor(Math.random() * 3) }); Hub.started(); S.stats.played++; persist();
 }
 function setupRound() {
@@ -104,6 +105,48 @@ function setupRound() {
     if (!G.foeSpec) G.foeSpec = spec; G.foe = G.b.add(mkFighter({ ...G.foeSpec, hp: (G.foeSpec.hp || 1) * HMUL[d], dmgMul: (G.foeSpec.dmgMul || 1) * DMUL[d], slv: Object.fromEntries(G.foeSpec.s.map((s) => [s, 1 + Math.floor(d / 2)])) }, 1, 260, -1));
   }
 }
+// ---------- phòng tập ----------
+const LAB = { n: 1, beh: 'stand', inf: true, nocd: true, map: null };
+const BEH = [['stand', 'Đứng yên', 'Stand'], ['block', 'Đỡ đòn', 'Block'], ['walk', 'Đi lại', 'Walk'], ['fight', 'Đánh trả', 'Fight back']];
+function setupLab() {
+  const map = LAB.map || S.opt.map; G.b = newBattle(map, { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; G.lab = { log: [], combo: 0, last: 0, lastT: -9, best: 0 };
+  labPlayer(-220); labDummies(); labBar(true);
+}
+function labPlayer(x) { const b = G.b; if (G.p1) b.f.splice(b.f.indexOf(G.p1), 1); const L1 = validLoad(S.load, false); G.p1 = b.add(mkFighter({ ...playerSpec(L1, { progress: false, name: S.name || T('Bạn', 'You') }), train: {} }, 0, x, 1, 'human')); }
+function labDummies() { const b = G.b; b.f = b.f.filter((f) => f.team === 0); for (let i = 0; i < LAB.n; i++) { const d = b.add(mkFighter({ w: LAB.beh === 'fight' ? 'sword' : 'fist', s: LAB.beh === 'fight' ? ['fire'] : [], lv: 4, hp: 30, name: T('Hình nộm ', 'Dummy ') + (i + 1), col: '#c9a46a', look: { skin: '#d8b07a', hair: 'short', hairC: '#6b4f3a', outfit: '#c9a46a', pants: '#6b4f3a' }, dmgMul: 0.4 }, 1, 160 + i * 150, -1, LAB.beh === 'fight' ? 'ai' : 'none')); d.dummy = true; d.home = d.x; } }
+function labStep(dt) {
+  const b = G.b, p = G.p1, L = G.lab; if (!p) return;
+  if (LAB.inf) p.en = 100; if (LAB.nocd) for (const k in p.cd) p.cd[k] = 0; if (p.dead || p.hp < p.maxHp * 0.25) { p.dead = false; p.hp = p.maxHp; if (p.st === 'dead') p.st = 'idle'; }
+  for (const d of b.f) { if (!d.dummy) continue;
+    if (d.dead) { d.deadT = (d.deadT || 0) + dt; if (d.deadT > 1.2) { d.dead = false; d.hp = d.maxHp; d.st = 'idle'; d.x = d.home; d.y = 0; d.vx = d.vy = 0; d.deadT = 0; d.fx.burn = d.fx.slow = d.fx.root = 0; } continue; }
+    if (b.t - L.lastT > 2.5 && d.hp < d.maxHp) d.hp = d.maxHp;
+    if (d.ctrl === 'none') { const inp = d.in; inp.atk = inp.hvy = inp.jump = false; inp.s.fill(false); inp.block = LAB.beh === 'block'; inp.mx = 0;
+      if (LAB.beh === 'walk') { d.wt = (d.wt || 0) + dt; inp.mx = Math.sin(d.wt * 0.9 + d.home) > 0 ? 0.6 : -0.6; }
+      else if (Math.abs(d.x - d.home) > 30 && d.st !== 'hit' && d.st !== 'down' && b.t - L.lastT > 1.5) inp.mx = Math.sign(d.home - d.x) * 0.5;
+      if (LAB.beh === 'block' || LAB.beh === 'stand') d.face = Math.sign(p.x - d.x) || -1; } }
+  L.log = L.log.filter((h) => b.t - h[0] < 3);
+}
+function labHit(e) { const L = G.lab, b = G.b; if (!L || e.team !== 1) return; if (b.t - L.lastT > 2) L.combo = 0; L.combo += e.dmg; L.last = e.dmg; L.lastT = b.t; L.log.push([b.t, e.dmg]); L.best = Math.max(L.best, L.combo); }
+function labHUD() { const L = G.lab; if (!L) return; const b = G.b, sum = L.log.reduce((a, h) => a + h[1], 0), span = L.log.length ? Math.max(1, b.t - L.log[0][0]) : 1;
+  const lines = [T('Đòn vừa rồi: ', 'Last hit: ') + Math.round(L.last), T('Chuỗi: ', 'Chain: ') + Math.round(L.combo) + '  (' + T('cao nhất ', 'best ') + Math.round(L.best) + ')', 'DPS: ' + Math.round(sum / span)];
+  const x = VW - 148, y = 30; ctx.font = '700 ' + (VW < 700 ? 12 : 14) + 'px system-ui'; ctx.textAlign = 'center'; const w = 260, h = 58; ctx.fillStyle = 'rgba(20,14,40,0.55)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 16, w, h, 10) : ctx.rect(x - w / 2, y - 16, w, h); ctx.fill();
+  ctx.fillStyle = '#ffe08a'; lines.forEach((s, i) => ctx.fillText(s, x, y + i * 17)); }
+let labEl = null;
+function labBar(on) {
+  if (!labEl) { labEl = document.createElement('div'); labEl.className = 'labbar'; document.getElementById('app').appendChild(labEl);
+    labEl.addEventListener('click', (e) => { const bt = e.target.closest('button'); if (!bt || !G || G.kind !== 'lab') return; const a = bt.dataset.l; e.stopPropagation(); sfx('ui');
+      if (a === 'gear') { G.labPaused = true; Input.active = false; labBar(false); UI.loadout({ back: () => { UI.hide(); Input.active = true; G.labPaused = false; labPlayer(G.p1 ? G.p1.x : -220); labBar(true); } }); return; }
+      if (a === 'beh') { const i = BEH.findIndex((x) => x[0] === LAB.beh); LAB.beh = BEH[(i + 1) % BEH.length][0]; labDummies(); }
+      if (a === 'n') { LAB.n = LAB.n % 3 + 1; labDummies(); }
+      if (a === 'inf') LAB.inf = !LAB.inf; if (a === 'cd') LAB.nocd = !LAB.nocd;
+      if (a === 'map') { const i = MAPS.findIndex((m) => m.id === (LAB.map || G.b.map.id)); LAB.map = MAPS[(i + 1) % MAPS.length].id; G.p1 = null; setupLab(); return; }
+      if (a === 'reset') { G.p1 = null; setupLab(); return; }
+      if (a === 'quit') { labBar(false); toMenu(); return; }
+      if (a === 'tog') { labEl.classList.toggle('open'); return; }
+      labBar(true); }); }
+  labEl.hidden = !on; if (!on) return; const b = BEH.find((x) => x[0] === LAB.beh);
+  labEl.innerHTML = `<button data-l="tog" class="ltog">🧪 ${T('Phòng tập', 'Lab')} ▾</button><div class="lbody"><button data-l="gear">🎒 ${T('Đổi vũ khí & chiêu', 'Weapon & skills')}</button><button data-l="beh">🎯 ${T(b[1], b[2])}</button><button data-l="n">👥 ×${LAB.n}</button><button data-l="inf" class="${LAB.inf ? 'on' : ''}">⚡ ${T('Khí vô hạn', 'Infinite ki')}</button><button data-l="cd" class="${LAB.nocd ? 'on' : ''}">⏱ ${T('Không hồi chiêu', 'No cooldown')}</button><button data-l="map">🗺</button><button data-l="reset">↺</button><button data-l="quit">✕ ${T('Thoát', 'Quit')}</button></div>`;
+}
 function nextWave() {
   const b = G.b; G.wave++; const w = G.wave, lv = Math.min(10, 1 + Math.floor(w / 2)), n = Math.min(4, 1 + Math.floor((w - 1) / 3));
   for (let i = 0; i < n; i++) { const side = i % 2 ? -1 : 1, x = Math.max(-b.W + 80, Math.min(b.W - 80, G.p1.x + side * (420 + i * 60)));
@@ -115,7 +158,7 @@ function nextWave() {
 }
 
 function toMenu() {
-  music(false); Input.active = false; G = null; demo(); UI.home();
+  labBar(false); music(false); Input.active = false; G = null; demo(); UI.home();
 }
 // trận minh hoạ chạy sau menu
 function demo() {
@@ -136,6 +179,7 @@ function update(dt) {
     if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
   if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
+  if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
@@ -144,7 +188,7 @@ function update(dt) {
   Input.endFrame();
   if (G.kind === 'demo') { for (const f of b.f) if (f.dead && f.deadT > 2) { f.dead = false; f.hp = f.maxHp; f.st = 'idle'; f.x = -f.face * 200; f.y = 0; f.vx = f.vy = 0; } return; }
   if (G.kind === 'surv') { if (G.p1.dead) { if ((G.phaseT += dt) > 2.2 && G.phase !== 'end') endMatch(false); } else if (!b.f.some((f) => f.team === 1 && f.main && !f.dead)) { G.phaseT += dt; if (G.phaseT > 1.6) { G.phaseT = 0; S.best.surv = Math.max(S.best.surv, G.wave); b.f = b.f.filter((f) => f.team === 0 || !f.dead); nextWave(); } } return; }
-  if (G.kind === 'adv') return;
+  if (G.kind === 'adv' || G.kind === 'lab') return;
   if (b.over && G.phase === 'fight') { G.phase = 'ko'; G.phaseT = 0; sfx('ko'); }
   if (G.phase === 'ko') { G.phaseT += dt; if (G.phaseT > 2.4) endRound(b.winner); }
 }
@@ -158,6 +202,7 @@ function onEvent(e) {
   if (e.k === 'sfx') { sfx(e.s); return; }
   if (G.kind === 'demo') return;
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
+  if (e.k === 'hit' && G.kind === 'lab') labHit(e);
   if (e.k === 'parry' && G.p1) { G.stats.parries++; S.stats.parries++; }
   if (e.k === 'die') { if (G.p1 && e.by === G.p1.id) { G.stats.kills++; S.stats.kills++; } if (G.kind === 'adv') G.adv.onDie(e); }
   if (e.k === 'ko') {}
@@ -215,7 +260,7 @@ function render(alpha) {
   if (!paused) scene.frame(b, focus, VW, VH, dt, G.kind === 'adv');
   scene.draw(ctx, b, VW, VH, paused ? 0 : dt, { lt: G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null, en: Hub.lang() === 'en', scale: SC, bars: G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || G.kind === 'adv' ? 1 : 0, names: G.kind === 'adv', under: G.kind === 'adv' ? G.adv.under : null, over: G.kind === 'adv' ? G.adv.over : null });
   if (G.kind === 'demo') { ctx.fillStyle = 'rgba(12,8,30,0.35)'; ctx.fillRect(0, 0, VW, VH); return; }
-  drawHUD(dt);
+  drawHUD(dt); if (G.kind === 'lab') labHUD();
   if (S.opt.fps) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8, VH - 8); }
 }
 
@@ -257,6 +302,7 @@ function drawHUD(dt) {
   const k = G.kind, b = G.b, p1 = G.p1, touch = Touch.on;
   ctx.save();
   if (k === 'adv') G.adv.hud(ctx, VW, VH, { panel, bar, rr, skillBar, touch });
+  else if (k === 'lab') panel(p1, 14, 12, Math.min(380, VW * 0.4), false);
   else if (k === 'squad' || k === 'surv') {
     panel(p1, 14, 12, Math.min(380, VW * 0.4), false);
     const foes = b.f.filter((f) => f.team === 1 && f.main && !f.dead); ctx.textAlign = 'right'; ctx.font = '800 16px system-ui'; ctx.fillStyle = '#fff';

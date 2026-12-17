@@ -69,6 +69,7 @@ function home() {
     <button class="mode" data-a="squad"><b>👥 ${T('Một chọi đội', '1 vs Squad')}</b><small>${T('Hạ cả nhóm máy', 'Beat a whole squad')}</small></button>
     <button class="mode" data-a="surv"><b>🔥 ${T('Sinh tồn', 'Survival')}</b><small>${T('Kỷ lục: ', 'Best: ')}${S.best.surv} ${T('đợt', 'waves')}</small></button>
     <button class="mode" data-a="bossm"><b>👑 ${T('Đấu trùm', 'Boss Rush')}</b><small>${T('Chọn trùm bất kỳ, đồ mở hết', 'Pick any boss, all gear')}</small></button>
+    <button class="mode" data-a="lab"><b>🧪 ${T('Phòng tập', 'Training room')}</b><small>${T('Thử mọi vũ khí, chiêu trên hình nộm', 'Try any weapon and skill on dummies')}</small></button>
     <button class="mode" data-a="duo"><b>🎮 ${T('2 người', '2 Players')}</b><small>${T('Chung một máy', 'Same device')}</small></button>
   </div>
   <div class="row">
@@ -81,6 +82,7 @@ function home() {
 handlers.quit = () => { if (window.Hub && Hub.exit) Hub.exit(); };
 handlers.home = () => { sfx('ui'); home(); };
 handlers.adv = () => API.start('adv', {});
+handlers.lab = () => API.start('lab', {});
 handlers.camp = () => campaign();
 handlers.solo = () => setup('solo');
 handlers.bossm = () => setup('boss');
