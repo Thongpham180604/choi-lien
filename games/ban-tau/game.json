@@ -81,5 +81,8 @@
       "desc": "Chơi xong một ván 2 người",
       "desc_en": "Finish a 2-player game"
     }
+  ],
+  "cats": [
+    "duo"
   ]
 }

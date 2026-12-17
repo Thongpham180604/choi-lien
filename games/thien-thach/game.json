@@ -85,5 +85,8 @@
       "desc": "Chơi xong một ván hợp tác",
       "desc_en": "Finish a co-op game"
     }
+  ],
+  "cats": [
+    "duo"
   ]
 }

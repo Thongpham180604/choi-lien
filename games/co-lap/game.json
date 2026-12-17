@@ -1,0 +1,88 @@
+{
+  "name": "Cô Lập",
+  "name_en": "Isolation",
+  "desc": "Mỗi bên chỉ có một quân hậu. Ô bạn vừa rời đi sẽ vỡ vụn – bàn cờ nhỏ dần cho tới khi ai đó bị nhốt không còn đường đi.",
+  "desc_en": "Each side has a single queen. Every square you leave crumbles – the board shrinks until someone is trapped with nowhere to go.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co lap",
+    "isolation",
+    "quan hau",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 78,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt di chuyển quân hậu của bạn theo hàng ngang, dọc hoặc chéo, bao nhiêu ô cũng được, nhưng không được vượt qua ô đã vỡ hay quân đối thủ. Ô bạn vừa rời đi sẽ vỡ và không ai đi vào được nữa.\n\nĐến lượt mà không còn nước đi là thua. Mẹo: giữ mình ở vùng rộng, cắt đối thủ vào góc hẹp.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Move your queen any distance horizontally, vertically or diagonally, but never across a broken square or the other queen. The square you leave breaks for good.\n\nIf you have no move on your turn, you lose. Tip: stay in open space and cut your rival into a corner.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a target cell · Z to undo",
+    "touch": "Chạm ô đích (chấm tròn)",
+    "touch_en": "Tap a target cell (dot)"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Nhốt gọn",
+      "name_en": "Quick trap",
+      "desc": "Thắng máy trong 16 nước",
+      "desc_en": "Beat the CPU within 16 moves"
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "name": "Bốn Quân",
+  "name_en": "Four Stones",
+  "desc": "Mỗi bên chỉ có 4 quân trên bàn 5×5: đặt hết rồi di chuyển. Xếp 4 quân thẳng hàng hoặc thành hình vuông 2×2 là thắng. Nhỏ gọn mà đầy mưu mẹo.",
+  "desc_en": "Just four stones each on a 5×5 board: place them all, then move. Four in a row or a 2×2 square wins. Tiny yet full of tricks.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "bon quan",
+    "teeko",
+    "4 hang",
+    "co nho",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 83,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Giai đoạn đặt: lần lượt đặt 4 quân của bạn vào ô trống bất kỳ. Giai đoạn đi: chọn một quân và di chuyển sang ô trống kề bên (8 hướng).\n\nThắng ngay khi 4 quân của bạn nằm thẳng hàng (ngang, dọc, chéo) hoặc tạo thành một ô vuông 2×2.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Placing phase: take turns placing your 4 stones on any empty cell. Moving phase: move one stone to an adjacent empty cell (8 directions).\n\nYou win as soon as your 4 stones are in a row (horizontal, vertical or diagonal) or form a 2×2 square.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "square",
+      "icon": "🟪",
+      "name": "Hình vuông",
+      "name_en": "Square",
+      "desc": "Thắng máy bằng ô vuông 2×2",
+      "desc_en": "Beat the CPU with a 2×2 square"
+    }
+  ]
+}

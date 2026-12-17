@@ -1,0 +1,88 @@
+{
+  "name": "Gom Quân",
+  "name_en": "Gather Up",
+  "desc": "Một trò cờ chiến thuật độc đáo: quân đi đúng bằng số quân nằm trên đường đó. Ai gom được toàn bộ quân mình thành một khối liền trước là thắng.",
+  "desc_en": "A unique strategy game: a piece moves exactly as many squares as there are pieces on its line. First to gather all their pieces into one connected group wins.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "gom quan",
+    "lines of action",
+    "ket noi",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "10–20",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 85,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Tím xếp ở hàng trên và dưới, Hồng ở cột trái và phải. Mỗi lượt chọn một quân và đi theo hàng ngang, dọc hoặc chéo, đúng bằng số quân (cả hai màu) đang nằm trên cả đường thẳng đó.\n\nĐược nhảy qua quân mình nhưng không được nhảy qua quân đối thủ. Đáp lên quân đối thủ là ăn quân đó. Thắng khi toàn bộ quân bạn nối liền thành một khối (tính cả kề chéo).\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Purple starts on the top and bottom rows, Pink on the left and right columns. Move a piece along a row, column or diagonal exactly as many squares as there are pieces (of both colours) on that whole line.\n\nYou may jump over your own pieces but not over enemy pieces. Landing on an enemy captures it. Win when all your pieces form one connected group (diagonals count).\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "full",
+      "icon": "🧲",
+      "name": "Đủ đội hình",
+      "name_en": "Full squad",
+      "desc": "Thắng máy khi còn ít nhất 10 quân",
+      "desc_en": "Beat the CPU with 10+ pieces"
+    }
+  ]
+}

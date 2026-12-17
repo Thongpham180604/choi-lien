@@ -1,0 +1,88 @@
+{
+  "name": "Thỏ và Chó Săn",
+  "name_en": "Hare and Hounds",
+  "desc": "Ba chú chó săn chỉ được tiến, không được lùi, phải dồn chú thỏ nhanh nhẹn vào thế hết đường. Bạn cầm phe chó săn – một câu đố chiến thuật nhỏ mà khó!",
+  "desc_en": "Three hounds that can never step back must corner a nimble hare. You command the hounds – a small but tricky tactical puzzle!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "tho va cho",
+    "hare and hounds",
+    "co dan gian",
+    "san duoi",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 84,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Chó săn (bạn) đi trước: mỗi lượt di chuyển một con chó sang điểm trống kề bên theo đường kẻ, được đi sang phải hoặc lên/xuống nhưng không được lùi sang trái. Thỏ đi một bước theo mọi hướng.\n\nChó thắng khi thỏ hết đường đi. Thỏ thắng nếu lẻn được ra phía sau (bên trái) cả ba con chó, hoặc nếu chó đi dọc liên tiếp 10 nước (câu giờ).\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Hounds (you) move first: move one hound to an adjacent empty point along a line – right, up or down, but never left. The hare steps one point in any direction.\n\nThe hounds win when the hare cannot move. The hare wins by getting behind (to the left of) all three hounds, or if the hounds make 10 vertical moves in a row (stalling).\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "🐕",
+      "name": "Bắt gọn",
+      "name_en": "Swift catch",
+      "desc": "Thắng máy trong 16 nước",
+      "desc_en": "Beat the CPU within 16 moves"
+    }
+  ]
+}

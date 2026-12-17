@@ -40,7 +40,7 @@ export function boardGame(cfg) {
   function say() {
     if (!st) return; if (over) return;
     const pl = cfg.turn(s), nm = cfg.names ? cfg.names(pl, mode) : (duo() ? T('Người ', 'Player ') + pl : pl === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
-    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra ? ' · ' + cfg.extra(s, mode) : '');
+    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra && cfg.extra(s, mode) ? ' · ' + cfg.extra(s, mode) : '');
   }
   function reset() { if (cancel) cancel(); cancel = null; thinking = false; s = cfg.init(mode); hist = []; ui = { sel: null, last: null, hover: null, t: 0, mode, flash: [] }; over = false; P.clear(); say(); next(); }
   function apply(m, by) {

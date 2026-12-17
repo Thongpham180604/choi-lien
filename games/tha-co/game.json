@@ -94,5 +94,8 @@
       "desc": "Thắng máy 10 ván",
       "desc_en": "Beat the computer 10 times"
     }
+  ],
+  "cats": [
+    "duo"
   ]
 }

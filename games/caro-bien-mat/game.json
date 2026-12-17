@@ -1,0 +1,88 @@
+{
+  "name": "Caro Biến Mất",
+  "name_en": "Vanishing Tic-Tac-Toe",
+  "desc": "Caro 3×3 nhưng mỗi bên chỉ giữ được 3 dấu: đánh dấu thứ tư thì dấu cũ nhất biến mất. Không còn những ván hòa nhàm chán!",
+  "desc_en": "Tic-tac-toe where each side keeps only 3 marks: play a fourth and your oldest disappears. No more boring draws!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "caro",
+    "tic tac toe",
+    "x o",
+    "bien mat",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 86,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Lần lượt đánh X và O vào ô trống, 3 dấu thẳng hàng là thắng. Điểm khác biệt: mỗi bên chỉ giữ tối đa 3 dấu trên bàn. Khi bạn đã có 3 dấu, dấu cũ nhất của bạn hiện mờ và sẽ biến mất ngay khi bạn đánh dấu tiếp theo (không được đánh lại vào chính ô đó).\n\nHãy tính trước dấu nào sắp biến mất – của mình lẫn của đối thủ!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Take turns placing X and O; three in a row wins. The twist: each side keeps at most 3 marks. Once you have 3, your oldest mark fades and disappears as soon as you play your next one (you cannot play into that same cell).\n\nPlan ahead for which marks are about to vanish – yours and your rival's!\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô để đánh · Z hoàn tác",
+    "keyboard_en": "Mouse: click a cell · Z to undo",
+    "touch": "Chạm ô để đánh",
+    "touch_en": "Tap a cell to play"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "long",
+      "icon": "⏳",
+      "name": "Kiên nhẫn",
+      "name_en": "Patience",
+      "desc": "Thắng máy trong một ván dài từ 15 nước",
+      "desc_en": "Beat the CPU in a game of 15+ moves"
+    }
+  ]
+}

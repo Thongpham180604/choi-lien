@@ -1,0 +1,88 @@
+{
+  "name": "Xoay Góc",
+  "name_en": "Twist Five",
+  "desc": "Caro 5 hàng có biến: sau khi đặt bi, bạn phải xoay một trong bốn góc bàn 90°. Một cú xoay có thể phá thế đối thủ hoặc lật ngược cả ván!",
+  "desc_en": "Five-in-a-row with a twist: after placing a marble you must rotate one of the four quarters by 90°. One twist can wreck your rival's line or turn the game around!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "xoay goc",
+    "5 hang",
+    "caro xoay",
+    "bi",
+    "2 nguoi"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 82,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 6×6 chia làm 4 góc 3×3. Mỗi lượt có hai bước: (1) chạm một ô trống để đặt bi, (2) chạm một nút mũi tên để xoay một góc bàn 90° theo chiều kim đồng hồ ↻ hoặc ngược chiều ↺ (góc nào cũng được, kể cả góc không chứa bi vừa đặt).\n\nAi có 5 bi thẳng hàng (ngang, dọc, chéo) sau khi xoay là thắng. Nếu cả hai cùng có 5 hàng hoặc bàn đầy thì hòa.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "The 6×6 board is made of four 3×3 quarters. Each turn has two steps: (1) tap an empty cell to place a marble, (2) tap an arrow to rotate one quarter 90° clockwise ↻ or anticlockwise ↺ (any quarter, not just the one you played in).\n\nFive in a row (any direction) after the twist wins. If both players get five at once, or the board fills up, it is a draw.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô trống rồi nhấn nút mũi tên để xoay · Z hoàn tác",
+    "keyboard_en": "Mouse: click an empty cell, then an arrow to rotate · Z to undo",
+    "touch": "Chạm ô trống, rồi chạm nút mũi tên xoay",
+    "touch_en": "Tap an empty cell, then a rotate arrow"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Xoay chớp nhoáng",
+      "name_en": "Quick twist",
+      "desc": "Thắng máy trong 7 lượt của bạn",
+      "desc_en": "Beat the CPU within 7 of your turns"
+    }
+  ]
+}

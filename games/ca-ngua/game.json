@@ -89,5 +89,8 @@
       "desc": "Thắng khi đấu 3 máy",
       "desc_en": "Beat 3 computers"
     }
+  ],
+  "cats": [
+    "duo"
   ]
 }

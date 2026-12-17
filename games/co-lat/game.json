@@ -102,5 +102,8 @@
       "desc": "Thắng với hơn 40 quân",
       "desc_en": "Win with over 40 pieces"
     }
+  ],
+  "cats": [
+    "duo"
   ]
 }

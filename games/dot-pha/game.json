@@ -1,0 +1,88 @@
+{
+  "name": "Đột Phá",
+  "name_en": "Breakthrough",
+  "desc": "Mỗi bên 14 quân trên bàn 7×7, chỉ tiến không lùi. Ai đưa được một quân xuyên thủng hàng phòng ngự tới hàng cuối trước là thắng.",
+  "desc_en": "Fourteen pieces each on a 7×7 board, forward only. Be the first to break through the enemy lines and reach the far row.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "dot pha",
+    "breakthrough",
+    "co chien thuat",
+    "co",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 77,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi lượt đi một quân lên trước một ô: thẳng hoặc chéo vào ô trống. Chỉ được ăn quân đối thủ theo đường chéo (không ăn thẳng).\n\nThắng khi đưa một quân tới hàng cuối cùng phía đối thủ, hoặc ăn hết quân đối thủ. Mẹo: giữ đội hình sát nhau để quân này bảo vệ quân kia.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Move one piece one step forward per turn: straight or diagonally onto an empty square. Captures are diagonal only.\n\nWin by reaching the far row or capturing every enemy piece. Tip: keep your pieces together so they protect each other.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "clean",
+      "icon": "🛡️",
+      "name": "Phòng tuyến thép",
+      "name_en": "Iron line",
+      "desc": "Thắng máy khi còn ít nhất 10 quân",
+      "desc_en": "Beat the CPU with 10+ pieces left"
+    }
+  ]
+}

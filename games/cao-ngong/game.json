@@ -1,0 +1,88 @@
+{
+  "name": "Cáo và Ngỗng",
+  "name_en": "Fox and Geese",
+  "desc": "Trò cờ dân gian châu Âu: 13 chú ngỗng hợp sức vây con cáo, còn cáo nhảy qua để bắt ngỗng. Bạn cầm phe ngỗng.",
+  "desc_en": "A European folk game: 13 geese team up to trap the fox while the fox jumps to catch them. You lead the geese.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "cao va ngong",
+    "fox and geese",
+    "co dan gian",
+    "vay",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 79,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Ngỗng (bạn) đi trước. Mỗi lượt đi một con ngỗng sang điểm trống kề bên theo đường kẻ: lên trên hoặc sang ngang, không được lùi xuống.\n\nCáo đi một bước theo mọi hướng, hoặc nhảy qua một con ngỗng kề bên tới điểm trống phía sau để bắt nó. Ngỗng thắng khi cáo hết đường đi. Cáo thắng nếu bắt được 8 con ngỗng hoặc ngỗng hết đường đi.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Geese (you) go first. Move one goose to an adjacent empty point along a line: up or sideways, never down.\n\nThe fox steps in any direction, or jumps over an adjacent goose to the empty point behind to capture it. The geese win by leaving the fox with no move. The fox wins by capturing 8 geese or leaving the geese without a move.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "perfect",
+      "icon": "🪿",
+      "name": "Đàn ngỗng đủ mặt",
+      "name_en": "Full flock",
+      "desc": "Thắng máy mà không mất con ngỗng nào",
+      "desc_en": "Beat the CPU without losing a goose"
+    }
+  ]
+}

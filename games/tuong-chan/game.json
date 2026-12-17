@@ -1,0 +1,88 @@
+{
+  "name": "Tường Chắn",
+  "name_en": "Wall Race",
+  "desc": "Chạy đua sang bờ bên kia bàn 7×7. Mỗi lượt chọn: tiến một bước hay đặt bức tường để bắt đối thủ đi đường vòng. Mỗi bên chỉ có 6 bức tường!",
+  "desc_en": "Race to the far side of a 7×7 board. Each turn: step forward, or place a wall to send your rival the long way round. Only 6 walls each!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "tuong chan",
+    "me cung",
+    "chan duong",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 80,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Quân Tím (bạn) cần chạm hàng trên cùng, quân Hồng cần chạm hàng dưới cùng. Mỗi lượt chọn một trong hai:\n• Đi quân một ô (lên, xuống, trái, phải). Nếu đối thủ đứng chắn ngay trước mặt, bạn được nhảy qua đầu.\n• Đặt một bức tường dài 2 ô vào khe giữa các ô (mỗi bên có 6 bức). Tường không được chặn kín hoàn toàn đường về đích của bất kỳ ai.\n\nTrên điện thoại, chạm khe một lần để xem trước, chạm lần nữa để đặt.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Purple (you) must reach the top row, Pink the bottom row. Each turn choose one:\n• Move one square (up, down, left, right). If your rival stands directly in front, you may jump over them.\n• Place a two-square wall in a groove between cells (6 each). A wall may never cut off anyone's path to their goal completely.\n\nOn touch screens tap a groove once to preview and again to place.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô để đi · nhấn khe giữa các ô để đặt tường · Z hoàn tác",
+    "keyboard_en": "Mouse: click a cell to move · click a groove to place a wall · Z to undo",
+    "touch": "Chạm ô để đi · chạm khe 2 lần để đặt tường",
+    "touch_en": "Tap a cell to move · tap a groove twice to place a wall"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "nowall",
+      "icon": "🏃",
+      "name": "Chạy thuần",
+      "name_en": "Pure runner",
+      "desc": "Thắng máy mà không đặt bức tường nào",
+      "desc_en": "Beat the CPU without placing a wall"
+    }
+  ]
+}

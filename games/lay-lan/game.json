@@ -1,0 +1,96 @@
+{
+  "name": "Lây Lan",
+  "name_en": "Spread",
+  "desc": "Nhân bản sang ô bên cạnh hoặc nhảy xa hai ô – quân đáp xuống biến mọi quân đối thủ xung quanh thành màu của bạn. Chiếm nhiều ô nhất để thắng!",
+  "desc_en": "Clone into a neighbouring cell or leap two cells away – wherever you land, every adjacent enemy piece turns your colour. Own the most cells to win!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "lay lan",
+    "ataxx",
+    "nhan ban",
+    "chiem o",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 81,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Chọn một quân của bạn rồi chọn ô trống đích:\n• Ô kề bên (sáng): quân nhân bản, quân cũ vẫn ở lại.\n• Ô cách 2 bước (vòng mờ): quân nhảy sang, ô cũ bỏ trống.\nSau khi đáp, mọi quân đối thủ ở 8 ô xung quanh đổi sang màu bạn. Hai ô đá ở giữa không đi vào được.\n\nVán kết thúc khi bàn đầy hoặc một bên không còn nước đi (ô trống còn lại thuộc về bên kia). Nhiều quân hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.",
+  "help_en": "Pick one of your pieces, then an empty target:\n• Adjacent cell (bright): the piece clones and the original stays.\n• Two cells away (faint ring): the piece jumps and leaves its square.\nAfter landing, every enemy piece in the 8 surrounding cells turns your colour. The two rocks in the middle are blocked.\n\nThe game ends when the board is full or a player has no move (the remaining empty cells go to the other side). Most pieces wins.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "wave",
+      "icon": "🌊",
+      "name": "Làn sóng",
+      "name_en": "Tidal wave",
+      "desc": "Đổi màu 5 quân trong một nước",
+      "desc_en": "Convert 5 pieces in one move"
+    },
+    {
+      "id": "wipe",
+      "icon": "🧽",
+      "name": "Sạch bóng",
+      "name_en": "Wipe out",
+      "desc": "Thắng máy khi máy không còn quân nào",
+      "desc_en": "Beat the CPU leaving it no pieces"
+    }
+  ]
+}
