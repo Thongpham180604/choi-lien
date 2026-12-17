@@ -1,0 +1,59 @@
+{
+  "name": "Phá Gạch Số",
+  "name_en": "Number Bricks",
+  "desc": "Ngắm một góc thật hiểm rồi bắn cả loạt bóng nảy khắp nơi. Mỗi khối gạch mang một con số – chạm đủ số lần thì vỡ. Đừng để gạch tụt xuống đáy!",
+  "desc_en": "Pick a sneaky angle and fire a whole volley of bouncing balls. Every brick shows a number – hit it that many times to break it. Don't let the bricks reach the bottom!",
+  "cat": "action",
+  "tags": [
+    "pha gach",
+    "bricks",
+    "bong",
+    "ngam ban",
+    "so"
+  ],
+  "duration": "5–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 94,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Kéo để ngắm (đường chấm có tính bật tường), thả để bắn toàn bộ số bóng bạn có. Mỗi lần bóng chạm khối gạch, số trên khối giảm 1; về 0 thì vỡ. Bóng chạm vòng ⊕ được thêm 1 quả cho lượt sau.\n\nSau mỗi lượt, mọi khối tụt xuống một hàng và hàng mới xuất hiện với số lớn hơn. Lượt bắn sau xuất phát từ chỗ quả bóng đầu tiên rơi về. Gạch chạm đáy là thua. Loạt bắn tự tua nhanh sau vài giây.",
+  "help_en": "Drag to aim (the dotted line includes bounces), release to fire all your balls. Each hit lowers a brick's number by 1; at 0 it breaks. Touching a ⊕ ring gives you one more ball next turn.\n\nAfter each turn every brick moves down a row and a new row appears with bigger numbers. Your next shot starts where the first ball landed. If a brick reaches the bottom, the game ends. Volleys fast-forward after a few seconds.",
+  "controls": {
+    "keyboard": "Chuột: rê để ngắm, nhấn để bắn · ← → ngắm, Space bắn",
+    "keyboard_en": "Mouse: move to aim, click to fire · ← → aim, Space fire",
+    "touch": "Kéo để ngắm, thả để bắn",
+    "touch_en": "Drag to aim, release to fire"
+  },
+  "achievements": [
+    {
+      "id": "t50",
+      "icon": "🧱",
+      "name": "Bền bỉ",
+      "name_en": "Enduring",
+      "desc": "Trụ được 50 lượt",
+      "desc_en": "Survive 50 turns"
+    },
+    {
+      "id": "b100",
+      "icon": "💥",
+      "name": "Phá trăm gạch",
+      "name_en": "Hundred bricks",
+      "desc": "Phá 100 khối trong một ván",
+      "desc_en": "Break 100 bricks in one game"
+    },
+    {
+      "id": "n50",
+      "icon": "⚪",
+      "name": "Năm mươi bóng",
+      "name_en": "Fifty balls",
+      "desc": "Có 50 quả bóng",
+      "desc_en": "Own 50 balls"
+    }
+  ]
+}

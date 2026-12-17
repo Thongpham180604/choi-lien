@@ -1,0 +1,39 @@
+// Nhớ Màu – xem các ô sáng lên kèm nốt nhạc rồi lặp lại đúng thứ tự. Mỗi vòng dài thêm một nốt. Chế độ Đảo ngược: lặp lại từ cuối về đầu!
+import { arcade, Hub, T, text, panel } from './arcade.js';
+const W = 360, H = 560, PADS = [{ c: '#3fb47a', f: 392, k: ['KeyQ', 'ArrowUp', 'Digit1'] }, { c: '#e8536f', f: 330, k: ['KeyW', 'ArrowRight', 'Digit2'] }, { c: '#f2c14e', f: 262, k: ['KeyA', 'ArrowLeft', 'Digit3'] }, { c: '#4a8fe0', f: 196, k: ['KeyS', 'ArrowDown', 'Digit4'] }];
+const CX = W / 2, CY = 300, RO = 150, RI = 58;
+function padAt(x, y) { const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy); if (d < RI || d > RO + 10) return -1; return (dy < 0 ? 0 : 2) + (dx < 0 ? 0 : 1); }
+function next(g) { g.seq.push(Math.floor(Math.random() * 4)); g.show = 0.7; g.idx = 0; g.phase = 'show'; g.inp = 0; }
+function flash(g, i, dur) { g.lit = i; g.litT = dur; Hub.sound.tone(PADS[i].f, dur * 0.9, 'sine', 0.18); }
+function press(g, api, i) {
+  if (g.phase !== 'input') return; flash(g, i, 0.22);
+  const want = g.mode === 'rev' ? g.seq[g.seq.length - 1 - g.inp] : g.seq[g.inp];
+  if (i !== want) { g.phase = 'over'; api.shake(8); Hub.vibrate(150); g.wrong = want; const r = g.seq.length - 1; if (g.mode === 'rev' && r >= 10) Hub.unlock('rev10'); return api.end(r, { title: T('Sai rồi!', 'Wrong!'), lines: [T('Nhớ được ', 'Remembered ') + r + T(' nốt', ' notes')] }); }
+  g.inp++; if (g.inp >= g.seq.length) { g.phase = 'wait'; g.wait = 0.8; const r = g.seq.length; api.P.text(CX, CY + 6, '✓ ' + r, '#3fb47a'); if (r >= 10) Hub.unlock('r10'); if (r >= 20) Hub.unlock('r20'); }
+}
+arcade({
+  W, H, modes: [['classic', 'Cổ điển', 'Classic'], ['rev', 'Đảo ngược', 'Reverse']],
+  sub: (m) => (m === 'rev' ? T('Xem rồi bấm lại theo thứ tự NGƯỢC', 'Watch, then repeat it BACKWARDS') : T('Xem rồi bấm lại đúng thứ tự', 'Watch, then repeat the order')),
+  init(mode) { return { mode, seq: [], phase: 'idle', lit: -1, litT: 0, show: 0, idx: 0, inp: 0, wait: 0, wrong: -1 }; },
+  onStart(g) { next(g); },
+  update(dt, g) {
+    if (g.litT > 0) { g.litT -= dt; if (g.litT <= 0) g.lit = -1; }
+    const sp = Math.max(0.22, 0.55 - g.seq.length * 0.018);
+    if (g.phase === 'show') { g.show -= dt; if (g.show <= 0) { if (g.idx < g.seq.length) { flash(g, g.seq[g.idx], sp); g.idx++; g.show = sp + 0.12; } else { g.phase = 'input'; g.inp = 0; } } }
+    if (g.phase === 'wait') { g.wait -= dt; if (g.wait <= 0) next(g); }
+  },
+  down(x, y, g, api) { const i = padAt(x, y); if (i >= 0) press(g, api, i); },
+  key(c, g, api) { PADS.forEach((p, i) => { if (p.k.includes(c)) press(g, api, i); }); },
+  draw(ctx, g, api) {
+    ctx.fillStyle = '#2b2546'; ctx.fillRect(0, 0, W, H);
+    text(ctx, g.phase === 'input' ? T('Lượt bạn', 'Your turn') + (g.mode === 'rev' ? ' ↺' : '') : g.phase === 'show' ? T('Xem kỹ…', 'Watch…') : '', CX, 70, 20, '#fff', 'center', 900);
+    text(ctx, T('Vòng ', 'Round ') + Math.max(1, g.seq.length), CX, 100, 14, '#c9b8ff', 'center', 800);
+    PADS.forEach((p, i) => { const a0 = [Math.PI, -Math.PI / 2, Math.PI / 2, 0][i], on = g.lit === i, bad = g.phase === 'over' && g.wrong === i && Math.sin(api.t * 12) > 0;
+      ctx.save(); ctx.translate(CX, CY); ctx.fillStyle = p.c; ctx.globalAlpha = on || bad ? 1 : 0.45; if (on) { ctx.shadowColor = p.c; ctx.shadowBlur = 30; }
+      ctx.beginPath(); ctx.arc(0, 0, on ? RO + 6 : RO, a0 + 0.05, a0 + Math.PI / 2 - 0.05); ctx.arc(0, 0, RI + 6, a0 + Math.PI / 2 - 0.1, a0 + 0.1, true); ctx.closePath(); ctx.fill(); ctx.restore(); });
+    ctx.fillStyle = '#3d3560'; ctx.beginPath(); ctx.arc(CX, CY, RI, 0, 7); ctx.fill();
+    text(ctx, String(Math.max(0, g.phase === 'input' || g.phase === 'over' ? g.inp : g.seq.length)), CX, CY + 10, 28, '#fff', 'center', 900);
+    if (g.phase === 'input') { const n = g.seq.length; for (let k = 0; k < Math.min(n, 30); k++) { ctx.fillStyle = k < g.inp ? '#3fb47a' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(CX - (Math.min(n, 30) - 1) * 5 + k * 10, CY + RO + 40, 3.5, 0, 7); ctx.fill(); } }
+    text(ctx, T('Phím: Q W A S hoặc ↑ → ← ↓', 'Keys: Q W A S or ↑ → ← ↓'), CX, H - 20, 11, 'rgba(255,255,255,.5)', 'center', 700);
+  }
+});

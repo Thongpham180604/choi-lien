@@ -1,0 +1,59 @@
+{
+  "name": "Hạ Cánh Mặt Trăng",
+  "name_en": "Moon Lander",
+  "desc": "Đưa tàu đổ bộ xuống bãi đáp thật nhẹ nhàng trên địa hình mặt trăng gồ ghề. Mỗi màn trọng lực mạnh hơn, bãi đáp hẹp hơn và có cả gió!",
+  "desc_en": "Guide your lander gently onto the pad across rugged lunar terrain. Each level brings stronger gravity, narrower pads and even wind!",
+  "cat": "action",
+  "tags": [
+    "ha canh",
+    "lunar lander",
+    "tau vu tru",
+    "mat trang",
+    "vat ly"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 91,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Giữ ↑ (hoặc giữ ngón tay) để bật động cơ đẩy theo hướng tàu đang nghiêng; ← → (hoặc kéo ngang) để nghiêng tàu. Động cơ tốn nhiên liệu (thanh vàng).\n\nĐáp thành công khi cả hai chân nằm trên bãi đáp sáng, tốc độ rơi dưới 42, trôi ngang dưới 26 và nghiêng dưới 12° – các chỉ số chuyển xanh khi an toàn. Đáp càng nhẹ và còn càng nhiều nhiên liệu thì càng nhiều điểm. Bạn có 3 tàu.",
+  "help_en": "Hold ↑ (or hold your finger) to fire the engine in the direction the ship points; ← → (or drag sideways) to tilt. Thrust burns fuel (yellow bar).\n\nA landing counts when both legs are on the lit pad, falling speed is below 42, drift below 26 and tilt below 12° – the readouts turn green when safe. Softer landings with more fuel left score more. You have 3 landers.",
+  "controls": {
+    "keyboard": "↑ / W / Space: đẩy · ← → / A D: nghiêng",
+    "keyboard_en": "↑ / W / Space: thrust · ← → / A D: tilt",
+    "touch": "Giữ để đẩy, kéo ngang để nghiêng",
+    "touch_en": "Hold to thrust, drag sideways to tilt"
+  },
+  "achievements": [
+    {
+      "id": "feather",
+      "icon": "🪶",
+      "name": "Nhẹ như lông",
+      "name_en": "Feather touch",
+      "desc": "Đáp với tốc độ rơi dưới 15",
+      "desc_en": "Land at under 15 fall speed"
+    },
+    {
+      "id": "l5",
+      "icon": "🌙",
+      "name": "Phi hành gia",
+      "name_en": "Astronaut",
+      "desc": "Đáp thành công màn 5",
+      "desc_en": "Land on level 5"
+    },
+    {
+      "id": "l10",
+      "icon": "🚀",
+      "name": "Chỉ huy",
+      "name_en": "Commander",
+      "desc": "Đáp thành công màn 10",
+      "desc_en": "Land on level 10"
+    }
+  ]
+}

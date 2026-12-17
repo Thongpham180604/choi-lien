@@ -1,0 +1,71 @@
+{
+  "name": "Nhớ Màu",
+  "name_en": "Echo Colours",
+  "desc": "Bốn ô màu lần lượt sáng lên kèm nốt nhạc. Nhớ và bấm lại đúng thứ tự – mỗi vòng dài thêm một nốt và nhanh hơn. Thử chế độ Đảo ngược nếu dám!",
+  "desc_en": "Four pads light up with musical notes. Remember and repeat the order – each round adds a note and plays faster. Try Reverse mode if you dare!",
+  "cat": "memory",
+  "tags": [
+    "nho mau",
+    "simon",
+    "tri nho",
+    "am nhac",
+    "thu thach"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 93,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "classic",
+      "name": "Cổ điển",
+      "name_en": "Classic"
+    },
+    {
+      "id": "rev",
+      "name": "Đảo ngược",
+      "name_en": "Reverse"
+    }
+  ],
+  "help": "Xem các ô sáng lên theo thứ tự, rồi bấm lại đúng thứ tự đó. Đúng hết thì sang vòng mới dài thêm một nốt. Sai một nốt là kết thúc; điểm là số nốt dài nhất bạn nhớ được.\n\nĐảo ngược: bấm lại dãy theo thứ tự từ cuối về đầu.",
+  "help_en": "Watch the pads light up, then press them in the same order. Get it right and the next round adds one note. One mistake ends the game; your score is the longest sequence you remembered.\n\nReverse: repeat the sequence from last to first.",
+  "controls": {
+    "keyboard": "Q W A S hoặc ↑ → ← ↓ (hay 1 2 3 4)",
+    "keyboard_en": "Q W A S or ↑ → ← ↓ (or 1 2 3 4)",
+    "touch": "Chạm các ô màu",
+    "touch_en": "Tap the colour pads"
+  },
+  "achievements": [
+    {
+      "id": "r10",
+      "icon": "🎵",
+      "name": "Trí nhớ tốt",
+      "name_en": "Good memory",
+      "desc": "Nhớ được 10 nốt",
+      "desc_en": "Remember 10 notes"
+    },
+    {
+      "id": "r20",
+      "icon": "🧠",
+      "name": "Trí nhớ siêu phàm",
+      "name_en": "Super memory",
+      "desc": "Nhớ được 20 nốt",
+      "desc_en": "Remember 20 notes"
+    },
+    {
+      "id": "rev10",
+      "icon": "↺",
+      "name": "Ngược dòng",
+      "name_en": "Backwards",
+      "desc": "Nhớ 10 nốt ở chế độ Đảo ngược",
+      "desc_en": "Remember 10 notes in Reverse"
+    }
+  ]
+}

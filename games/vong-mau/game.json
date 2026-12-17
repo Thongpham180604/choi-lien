@@ -1,0 +1,59 @@
+{
+  "name": "Vòng Màu",
+  "name_en": "Colour Hop",
+  "desc": "Chạm để quả bóng nảy lên qua những vòng quay bốn màu. Chỉ được đi xuyên qua đoạn trùng màu với bóng – canh nhịp thật chuẩn!",
+  "desc_en": "Tap to hop your ball through spinning four-colour obstacles. You may only pass through the part matching your colour – timing is everything!",
+  "cat": "action",
+  "tags": [
+    "vong mau",
+    "color",
+    "nhay",
+    "mot cham",
+    "phan xa"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 95,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Mỗi lần chạm (hoặc Space), bóng nảy lên một đoạn rồi rơi xuống. Vòng tròn, thanh ngang và chữ thập quay liên tục; bóng chỉ được chạm vào phần cùng màu với nó. Ngôi sao 4 màu đổi màu bóng ngẫu nhiên.\n\nMỗi chướng ngại vượt qua +1 điểm. Rơi khỏi đáy màn hình cũng thua.",
+  "help_en": "Each tap (or Space) hops the ball up before it falls again. Rings, bars and crosses keep spinning; the ball may only touch the part that matches its colour. The four-colour star switches your colour at random.\n\nEach obstacle passed +1. Falling off the bottom also ends the game.",
+  "controls": {
+    "keyboard": "Space / chuột",
+    "keyboard_en": "Space / mouse",
+    "touch": "Chạm màn hình",
+    "touch_en": "Tap the screen"
+  },
+  "achievements": [
+    {
+      "id": "s10",
+      "icon": "🌈",
+      "name": "Khởi động",
+      "name_en": "Warm-up",
+      "desc": "Đạt 10 điểm",
+      "desc_en": "Score 10"
+    },
+    {
+      "id": "s30",
+      "icon": "🎯",
+      "name": "Canh nhịp",
+      "name_en": "Timing",
+      "desc": "Đạt 30 điểm",
+      "desc_en": "Score 30"
+    },
+    {
+      "id": "s60",
+      "icon": "🏆",
+      "name": "Cầu vồng",
+      "name_en": "Rainbow",
+      "desc": "Đạt 60 điểm",
+      "desc_en": "Score 60"
+    }
+  ]
+}

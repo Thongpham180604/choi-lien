@@ -1,0 +1,59 @@
+{
+  "name": "Phòng Thủ Thành Phố",
+  "name_en": "City Shield",
+  "desc": "Mưa thiên thạch đang trút xuống sáu ngôi nhà nhỏ. Chạm lên trời để bắn tên lửa nổ chặn đường – vụ nổ dây chuyền ăn điểm gấp bội!",
+  "desc_en": "Meteors rain down on six little houses. Tap the sky to launch interceptors that explode in their path – chain reactions score big!",
+  "cat": "action",
+  "tags": [
+    "phong thu",
+    "ten lua",
+    "thien thach",
+    "missile",
+    "ban"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 90,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm vào bầu trời: tên lửa từ tháp bắn tới điểm đó rồi nổ thành quả cầu lửa. Thiên thạch bay vào quả cầu lửa sẽ nổ tung và tạo thêm vụ nổ nhỏ (có thể dây chuyền). Hãy bắn chờ sẵn phía trước đường bay.\n\nMỗi đợt có số tên lửa giới hạn. Hết đợt được thưởng theo số nhà còn lại và tên lửa chưa dùng. Thiên thạch hồng sẽ tách đôi giữa chừng. Mất hết 6 ngôi nhà là thua.",
+  "help_en": "Tap the sky: an interceptor flies there and bursts into a fireball. Meteors that touch a fireball explode and create a small blast of their own (chains are possible). Aim ahead of their path.\n\nEach wave has limited interceptors. Surviving a wave earns a bonus for houses left and unused interceptors. Pink meteors split in two. Lose all 6 houses and it is over.",
+  "controls": {
+    "keyboard": "Chuột: nhấn lên bầu trời để bắn",
+    "keyboard_en": "Mouse: click the sky to fire",
+    "touch": "Chạm lên bầu trời để bắn",
+    "touch_en": "Tap the sky to fire"
+  },
+  "achievements": [
+    {
+      "id": "w5",
+      "icon": "🛡️",
+      "name": "Lá chắn",
+      "name_en": "Shield",
+      "desc": "Sống sót tới đợt 6",
+      "desc_en": "Reach wave 6"
+    },
+    {
+      "id": "w10",
+      "icon": "🏙️",
+      "name": "Người hùng thành phố",
+      "name_en": "City hero",
+      "desc": "Sống sót tới đợt 11",
+      "desc_en": "Reach wave 11"
+    },
+    {
+      "id": "perfect",
+      "icon": "✨",
+      "name": "Không sứt mẻ",
+      "name_en": "Untouched",
+      "desc": "Xong một đợt mà đủ cả 6 nhà",
+      "desc_en": "Finish a wave with all 6 houses"
+    }
+  ]
+}

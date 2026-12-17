@@ -1,0 +1,67 @@
+{
+  "name": "Hố Đen Tham Ăn",
+  "name_en": "Hungry Hole",
+  "desc": "Bạn là một hố đen nhỏ giữa thị trấn. Nuốt kẹo, bóng, cây, xe, rồi cả nhà cửa – càng nuốt càng to. 90 giây để nuốt trọn thị trấn!",
+  "desc_en": "You are a tiny hole in the middle of town. Swallow sweets, balls, trees, cars and even houses – the more you eat, the bigger you grow. 90 seconds to devour the town!",
+  "cat": "action",
+  "tags": [
+    "ho den",
+    "hole",
+    "nuot",
+    "lon dan",
+    "thu gian"
+  ],
+  "duration": "2",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 96,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Giữ ngón tay và kéo theo hướng muốn đi (hoặc dùng phím mũi tên). Hố đen nuốt được mọi thứ nhỏ hơn mình – chỉ cần lướt qua. Đồ vật quá to sẽ rung rinh khi bạn chạm vào; hãy lớn thêm rồi quay lại.\n\nMỗi món có giá trị điểm riêng, đồ càng to càng nhiều điểm. Góc dưới cho biết món tiếp theo bạn sắp nuốt được.",
+  "help_en": "Hold and drag in the direction you want to go (or use the arrow keys). The hole swallows anything smaller than itself – just glide over it. Objects that are too big wobble when touched; grow first, then come back.\n\nEvery object has its own value, bigger ones score more. The bottom line shows what you can swallow next.",
+  "controls": {
+    "keyboard": "Mũi tên / W A S D để di chuyển (hoặc giữ chuột và kéo)",
+    "keyboard_en": "Arrows / W A S D to move (or hold the mouse and drag)",
+    "touch": "Giữ và kéo theo hướng muốn đi",
+    "touch_en": "Hold and drag in the direction to move"
+  },
+  "achievements": [
+    {
+      "id": "house",
+      "icon": "🏠",
+      "name": "Nuốt cả nhà",
+      "name_en": "House eater",
+      "desc": "Nuốt một ngôi nhà, đài phun hoặc tòa nhà",
+      "desc_en": "Swallow a house, fountain or tower"
+    },
+    {
+      "id": "wheel",
+      "icon": "🎡",
+      "name": "Đu quay",
+      "name_en": "Ferris wheel",
+      "desc": "Nuốt vòng đu quay",
+      "desc_en": "Swallow the Ferris wheel"
+    },
+    {
+      "id": "s500",
+      "icon": "🕳️",
+      "name": "Đói meo",
+      "name_en": "Starving",
+      "desc": "Đạt 500 điểm",
+      "desc_en": "Score 500"
+    },
+    {
+      "id": "s2000",
+      "icon": "🌌",
+      "name": "Hố đen vũ trụ",
+      "name_en": "Cosmic hole",
+      "desc": "Đạt 2000 điểm",
+      "desc_en": "Score 2000"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "Trực Thăng Hang Động",
+  "name_en": "Cave Copter",
+  "desc": "Giữ để bay lên, thả để hạ xuống. Luồn lách chiếc trực thăng nhỏ qua hang đá ngày càng hẹp và nhanh. Đi được bao xa?",
+  "desc_en": "Hold to climb, let go to drop. Thread a tiny copter through a cave that gets narrower and faster. How far can you go?",
+  "cat": "action",
+  "tags": [
+    "truc thang",
+    "hang dong",
+    "helicopter",
+    "giu de bay",
+    "mot cham"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 92,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Giữ ngón tay (hoặc Space) để trực thăng bay lên, thả ra để nó hạ xuống. Đừng chạm vách hang hay khối đá chắn giữa đường. Hang sẽ hẹp dần và tốc độ tăng dần.\n\nNhặt ngôi sao ★ để được cộng thêm 25 m.",
+  "help_en": "Hold (or Space) to climb, release to drop. Do not touch the cave walls or the rocks in the middle. The cave narrows and speeds up as you go.\n\nGrab stars ★ for an extra 25 m.",
+  "controls": {
+    "keyboard": "Space / chuột",
+    "keyboard_en": "Space / mouse",
+    "touch": "Chạm màn hình",
+    "touch_en": "Tap the screen"
+  },
+  "achievements": [
+    {
+      "id": "m500",
+      "icon": "🚁",
+      "name": "Phi công",
+      "name_en": "Pilot",
+      "desc": "Bay được 500 m",
+      "desc_en": "Fly 500 m"
+    },
+    {
+      "id": "m1500",
+      "icon": "🏆",
+      "name": "Át chủ bài",
+      "name_en": "Ace",
+      "desc": "Bay được 1500 m",
+      "desc_en": "Fly 1500 m"
+    },
+    {
+      "id": "coins",
+      "icon": "⭐",
+      "name": "Săn sao",
+      "name_en": "Star hunter",
+      "desc": "Nhặt 10 ngôi sao trong một chuyến",
+      "desc_en": "Collect 10 stars in one flight"
+    }
+  ]
+}

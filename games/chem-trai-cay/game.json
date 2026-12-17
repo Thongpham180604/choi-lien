@@ -1,0 +1,70 @@
+{
+  "name": "Chém Trái Cây",
+  "name_en": "Fruit Slash",
+  "desc": "Trái cây bay vèo vèo – vuốt thật nhanh để chém đôi chúng. Một nhát chém nhiều quả được thưởng combo. Coi chừng quả bom lẫn trong đó!",
+  "desc_en": "Fruit flies through the air – swipe fast to slice it in half. Hit several in one stroke for a combo bonus. Watch out for bombs!",
+  "cat": "action",
+  "tags": [
+    "chem trai cay",
+    "fruit",
+    "vuot",
+    "cat"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 88,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "classic",
+      "name": "Cổ điển",
+      "name_en": "Classic"
+    },
+    {
+      "id": "time",
+      "name": "60 giây",
+      "name_en": "60 seconds"
+    }
+  ],
+  "help": "Vuốt (hoặc giữ chuột rồi kéo) qua trái cây để chém. Mỗi quả +1 điểm, ngôi sao 🌟 +10. Chém từ 3 quả trở lên trong một nhát được thưởng combo.\n\nCổ điển: để rơi mất 3 quả hoặc chém trúng bom 💣 là kết thúc. 60 giây: chém thoải mái trong 60 giây, bom chỉ trừ 10 điểm.",
+  "help_en": "Swipe (or hold the mouse and drag) through fruit to slice it. Each fruit +1, stars 🌟 +10. Slicing 3+ in one stroke earns a combo bonus.\n\nClassic: dropping 3 fruit or slicing a bomb 💣 ends the game. 60 seconds: slice freely for 60 seconds; bombs only cost 10 points.",
+  "controls": {
+    "keyboard": "Giữ chuột và kéo để chém",
+    "keyboard_en": "Hold the mouse button and drag to slice",
+    "touch": "Vuốt ngón tay để chém",
+    "touch_en": "Swipe to slice"
+  },
+  "achievements": [
+    {
+      "id": "combo5",
+      "icon": "🔪",
+      "name": "Năm quả một nhát",
+      "name_en": "Five in one",
+      "desc": "Chém 5 quả trong một nhát",
+      "desc_en": "Slice 5 in one stroke"
+    },
+    {
+      "id": "s100",
+      "icon": "🍉",
+      "name": "Đầu bếp",
+      "name_en": "Chef",
+      "desc": "Đạt 100 điểm",
+      "desc_en": "Score 100"
+    },
+    {
+      "id": "s250",
+      "icon": "🥇",
+      "name": "Bậc thầy dao",
+      "name_en": "Blade master",
+      "desc": "Đạt 250 điểm",
+      "desc_en": "Score 250"
+    }
+  ]
+}
