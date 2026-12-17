@@ -227,6 +227,7 @@ function howto() {
 // ---------- cài đặt ----------
 function options() {
   show(hdr(T('Cài đặt', 'Settings')) + `<h3>${T('Đồ họa', 'Graphics')}</h3><div class="chips"><button class="chip ${S.opt.quality ? 'on' : ''}" data-a="q" data-v="1">${T('Đẹp nhất', 'Best')}</button><button class="chip ${!S.opt.quality ? 'on' : ''}" data-a="q" data-v="0">${T('Nhẹ (máy yếu)', 'Light (low-end)')}</button><button class="chip ${S.opt.fps ? 'on' : ''}" data-a="fps">FPS</button></div>
+  <h3>${T('Điều khiển', 'Controls')}</h3><div class="chips"><button class="chip ${S.opt.aim !== 'free' ? 'on' : ''}" data-a="aim" data-v="lock">${T('Khoá mục tiêu, tự quay', 'Target lock, auto-face')}</button><button class="chip ${S.opt.aim === 'free' ? 'on' : ''}" data-a="aim" data-v="free">${T('Tự chọn hướng', 'Manual facing')}</button></div><p class="note">${T('Khoá mục tiêu: bấm hoặc chạm vào kẻ địch để chọn (Tab để đổi), đánh và chiêu tự quay về phía nó. Chạy thì nhân vật quay theo hướng chạy.', 'Target lock: click or tap an enemy to select it (Tab cycles); attacks and skills turn toward it. Running faces where you run.')}</p>
   <h3>${T('Tên của bạn', 'Your name')}</h3><input id="nm" maxlength="14" value="${esc(S.name || '')}" placeholder="${T('Bạn', 'You')}">
   ${howto()}
   <h3>${T('Thống kê', 'Stats')}</h3><p class="note">${T('Trận đã chơi', 'Matches')}: ${S.stats.played} · ${T('Thắng', 'Wins')}: ${S.stats.wins} · ${T('Hạ gục', 'KOs')}: ${S.stats.kills} · ${T('Đỡ hoàn hảo', 'Parries')}: ${S.stats.parries} · ${T('Combo cao nhất', 'Best combo')}: ${S.stats.maxCombo}</p>
@@ -234,6 +235,7 @@ function options() {
   const nm = root.querySelector('#nm'); nm.addEventListener('change', () => { S.name = nm.value.trim().slice(0, 14); persist(); });
 }
 handlers.q = (v) => { API.setQuality(+v); options(); };
+handlers.aim = (v) => { S.opt.aim = v; persist(); options(); };
 handlers.fps = () => { S.opt.fps = !S.opt.fps; persist(); options(); };
 let wipeArm = 0;
 handlers.wipe = (v, el) => { if (Date.now() - wipeArm > 4000) { wipeArm = Date.now(); el.textContent = T('Bấm lần nữa để xoá vĩnh viễn', 'Tap again to erase permanently'); return; } Hub.set('save', null); location.reload(); };

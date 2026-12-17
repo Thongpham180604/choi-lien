@@ -145,6 +145,7 @@ export class Scene {
   }
   dustC() { const id = this.mapId; return id === 'snow' ? '#ffffff' : id === 'volcano' ? '#5a3a3a' : id === 'void' ? '#8a7ad8' : id === 'sakura' ? '#e8c0d0' : '#c8b8a8'; }
 
+  toWorld(sx, sy) { const v = this.view; return v ? [(sx - v.cx) / v.z + v.x, (sy - v.gy) / v.z + v.y] : [0, 0]; }
   // ---------- vẽ toàn cảnh ----------
   draw(ctx, b, vw, vh, dt, opt) {
     this.time += dt; const T = this.time, c = this.cam, m = this.map || MAP.temple;
@@ -152,6 +153,7 @@ export class Scene {
     const shx = sh ? (Math.random() - 0.5) * sh * 1.6 : 0, shy = sh ? (Math.random() - 0.5) * sh * 1.6 : 0;
     const z = c.z, gy = vh > vw ? vh * 0.62 : vh * 0.86, cx = vw / 2;
     const WX = (x) => (x - c.x) * z + cx + shx, WY = (y) => gy + (y - c.y) * z + shy;
+    this.view = { z, gy, cx, x: c.x, y: c.y };
     // trời
     const g = ctx.createLinearGradient(0, 0, 0, gy); g.addColorStop(0, m.sky[0]); g.addColorStop(0.65, m.sky[1]); g.addColorStop(1, m.sky[2]); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh);
     if (this.bolt > 0) { this.bolt -= dt; ctx.fillStyle = 'rgba(230,235,255,' + this.bolt * 3 + ')'; ctx.fillRect(0, 0, vw, vh); }
@@ -180,6 +182,10 @@ export class Scene {
     // đấu sĩ
     const order = b.f.slice().sort((a, c2) => (a.main ? 1 : 0) - (c2.main ? 1 : 0));
     this._b = b; for (const f of order) this.drawFighter(ctx, f, WX, WY, z, dt, opt);
+    // dấu mục tiêu đang khoá
+    if (opt && opt.lt && !opt.lt.dead) { const f = opt.lt, x = WX(f.rx != null ? f.rx : f.x), yb = WY(f.ry != null ? f.ry : f.y), top = yb - ((f.hh || 150) * f.sc + 34) * z - Math.abs(Math.sin(T * 5)) * 6 * z, k = Math.max(0.7, z);
+      ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,0.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, yb + 2, 38 * f.sc * z, 9 * z, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = '#ffd65a'; ctx.strokeStyle = 'rgba(60,30,0,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top + 12 * k); ctx.lineTo(x - 9 * k, top); ctx.lineTo(x + 9 * k, top); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
     // đạn/chiêu
     for (const p of b.p) this.drawProj(ctx, p, WX, WY, z, T);
     this.drawFx(ctx, b, WX, WY, z, dt, 1);

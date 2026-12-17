@@ -131,6 +131,8 @@ function update(dt) {
     if (G.kind === 'duo') { Input.apply(G.p1, 'p1', 0); Input.apply(G.p2, 'p2', 1); }
     else if (G.p1 && !G.p1.dead) Input.apply(G.p1, 'solo', 0);
   }
+  { const lk = S.opt.aim !== 'free'; for (const f of [G.p1, G.p2]) if (f) f.lockOn = lk && G.kind !== 'demo'; }
+  if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
@@ -209,7 +211,7 @@ function render(alpha) {
   for (const f of b.f) { if (f.px != null && !paused) { f.rx = f.px + (f.x - f.px) * alpha; f.ry = f.py + (f.y - f.py) * alpha; } else { f.rx = f.x; f.ry = f.y; } }
   const focus = G.kind === 'adv' ? G.adv.focus() : G.kind === 'demo' ? null : b.f.filter((f) => f.main && !f.dead && (f.team === 0 || Math.abs(f.x - G.p1.x) < 900));
   if (!paused) scene.frame(b, focus, VW, VH, dt, G.kind === 'adv');
-  scene.draw(ctx, b, VW, VH, paused ? 0 : dt, { en: Hub.lang() === 'en', scale: SC, bars: G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || G.kind === 'adv' ? 1 : 0, names: G.kind === 'adv', under: G.kind === 'adv' ? G.adv.under : null, over: G.kind === 'adv' ? G.adv.over : null });
+  scene.draw(ctx, b, VW, VH, paused ? 0 : dt, { lt: G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null, en: Hub.lang() === 'en', scale: SC, bars: G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || G.kind === 'adv' ? 1 : 0, names: G.kind === 'adv', under: G.kind === 'adv' ? G.adv.under : null, over: G.kind === 'adv' ? G.adv.over : null });
   if (G.kind === 'demo') { ctx.fillStyle = 'rgba(12,8,30,0.35)'; ctx.fillRect(0, 0, VW, VH); return; }
   drawHUD(dt);
   if (S.opt.fps) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8, VH - 8); }
@@ -292,6 +294,11 @@ function drawTouch() {
 }
 // chạm nút tạm dừng
 cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 26) { e.stopImmediatePropagation(); Hub.pause(); } });
+// khoá mục tiêu: bấm/chạm vào kẻ địch để chọn; Tab đổi mục tiêu
+function cycleTarget(p, b) { const L = b.f.filter((o) => o.team !== p.team && !o.dead && Math.abs(o.x - p.x) < 1100).sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x)); if (!L.length) return; const i = L.indexOf(p.lt); p.target = L[(i + 1) % L.length]; }
+cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !G.b || !G.p1 || !G.p1.lockOn) return; const [sx, sy] = toLogical(e.clientX, e.clientY), [wx, wy] = scene.toWorld(sx, sy); let best = null, bd = 1e9;
+  for (const o of G.b.f) { if (o.team === G.p1.team || o.dead) continue; const dx = Math.abs(o.x - wx), top = o.y - (o.hh || 150) * o.sc - 30; if (dx < 70 * o.sc && wy > top && wy < o.y + 30 && dx < bd) { bd = dx; best = o; } }
+  if (best) G.p1.target = best; }, true);
 bindTouch(cv, toLogical, () => G && G.kind !== 'demo' && G.phase !== 'end');
 
 Hub.on('restart', () => { if (G && G.kind !== 'demo' && G.kind !== 'adv') API.retry(); });

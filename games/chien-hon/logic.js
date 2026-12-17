@@ -42,7 +42,7 @@ export class Battle {
   emit(e) { if (this.ev.length < 500) this.ev.push(e); }
   enemies(f) { const r = []; for (const o of this.f) if (o.team !== f.team && !o.dead) r.push(o); return r; }
   // người chơi không tự nhắm: chỉ nhắm kẻ địch phía trước mặt (hoặc đang sát người)
-  aimEnemy(f) { if (f.ctrl === 'ai') return this.nearestEnemy(f); let b = null, d = 1e9; for (const o of this.f) { if (o.team === f.team || o.dead) continue; const dx = o.x - f.x; if (Math.sign(dx) !== f.face && Math.abs(dx) > 40) continue; const k = Math.abs(dx) + Math.abs(o.y - f.y) * 0.5 + (o.main ? 0 : 120); if (k < d) { d = k; b = o; } } return b; }
+  aimEnemy(f) { if (f.ctrl === 'ai') return this.nearestEnemy(f); if (f.lockOn && f.lt && !f.lt.dead) return f.lt; let b = null, d = 1e9; for (const o of this.f) { if (o.team === f.team || o.dead) continue; const dx = o.x - f.x; if (Math.sign(dx) !== f.face && Math.abs(dx) > 40) continue; const k = Math.abs(dx) + Math.abs(o.y - f.y) * 0.5 + (o.main ? 0 : 120); if (k < d) { d = k; b = o; } } return b; }
   nearestEnemy(f) { let b = null, d = 1e9; for (const o of this.f) { if (o.team === f.team || o.dead) continue; const k = Math.abs(o.x - f.x) + Math.abs(o.y - f.y) * 0.5 + (o.main ? 0 : 120); if (k < d) { d = k; b = o; } } return b; }
   step(dt) {
     for (const e of this.marks) e.t -= dt; if (this.marks.length) this.marks = this.marks.filter((m) => m.t > -0.3);
@@ -97,6 +97,10 @@ function stepFighter(b, f, dt) {
   for (let i = 0; i < 5; i++) { bf.s[i] = inp.s[i] ? BW : bf.s[i] - dt; inp.s[i] = false; }
   const spd = (fx.gold ? 1.3 : fx.aura ? 1.25 : 1) * (fx.slow ? 0.55 : 1) * (1 - f.w.wt * 0.1) * f.spdMul;
   const tgt = b.nearestEnemy(f);
+  // khoá mục tiêu (người chơi): mục tiêu đang chọn, hoặc kẻ địch gần nhất
+  const lock = f.lockOn && f.ctrl !== 'ai';
+  if (lock) { if (f.target && (f.target.dead || f.target.team === f.team)) f.target = null; const n = f.target || tgt; f.lt = n && Math.abs(n.x - f.x) < 1100 ? n : null; } else f.lt = null;
+  const faceT = () => { const n = f.lt; if (n && Math.abs(n.x - f.x) > 6) f.face = sgn(n.x - f.x); };
   switch (f.st) {
     case 'hit': if (f.t >= f.stun && (f.ground || f.fly)) { setSt(f, f.ground ? 'idle' : 'air'); f.combo = 0; } break;
     case 'down': f.inv = 0.2; if (f.t > 0.65) { setSt(f, 'getup'); f.inv = 0.45; } break;
@@ -112,8 +116,9 @@ function stepFighter(b, f, dt) {
   }
   f.chainT -= dt;
   // người chơi: quay mặt cả khi đang gồng chiêu, đang tung chiêu, đang chém; trong lúc gồng vẫn nhích chậm theo phím
+  if (lock && (f.st === 'cast' || f.st === 'chan')) faceT(); // khoá mục tiêu: gồng/tung chiêu luôn quay về phía địch
   if (f.ctrl !== 'ai' && !(fx.root > 0) && Math.abs(inp.mx) > 0.2) {
-    if (f.st === 'cast' || f.st === 'chan' || f.st === 'atk') f.face = sgn(inp.mx);
+    if (!lock && (f.st === 'cast' || f.st === 'chan' || f.st === 'atk')) f.face = sgn(inp.mx);
     if (f.st === 'cast' && (f.ground || f.fly)) { const want = inp.mx * RUN * 0.32 * spd, acc = 2400 * dt; f.vx += clamp(want - f.vx, -acc, acc); }
     // đang thu đòn mà bấm di chuyển thì huỷ phần thu đòn, chạy ngay
     if (f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 + 0.02 && f.ground) { f.mv = null; f.chainT = 0.35; setSt(f, 'run'); }
@@ -124,6 +129,7 @@ function stepFighter(b, f, dt) {
     // máy tự quay về đối thủ; người chơi tự chọn hướng bằng phím di chuyển
     if (f.ctrl === 'ai') { if (tgt && free(f)) f.face = sgn(tgt.x - f.x); }
     else if (Math.abs(inp.mx) > 0.2 && (free(f) || f.st === 'block' || canAct(f))) f.face = sgn(inp.mx); // người chơi quay mặt bất cứ lúc nào có thể hành động (cả lúc đỡ, lúc thu đòn)
+    if (lock && (bf.atk > 0 || bf.hvy > 0 || (inp.atkH && f.w.kind === 'gun') || bf.s.some((v, i) => v > 0 && i < f.skills.length))) faceT(); // ra đòn là tự quay về mục tiêu
     let acted = false;
     for (let i = 0; i < f.skills.length && !acted; i++) if (bf.s[i] > 0) { bf.s[i] = 0; if (useSkill(b, f, f.skills[i], tgt)) acted = true; }
     if (!acted && bf.dodge > 0 && f.dodgeCd <= 0 && (f.ground || f.airDash < 1) && !f.beast) { bf.dodge = 0; acted = true; const dir = inp.mx ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.inv = 0.26; f.dodgeCd = 0.65; f.vx = dir * 760; if (!f.ground) { f.airDash++; f.vy = Math.min(f.vy, -120); } f.dodgeDir = dir; b.emit({ k: 'dash', x: f.x, y: f.y - 70, d: dir, c: f.col }); b.emit({ k: 'sfx', s: 'dash' }); }
@@ -224,7 +230,7 @@ export function useSkill(b, f, id, tgt) {
   const hx = () => f.x + f.face * 40 * f.sc, hy = () => f.y - 88 * f.sc, tx = () => (T && !T.dead ? clamp(T.x + T.vx * 0.2, -b.W + 50, b.W - 50) : clamp(f.x + face * 300, -b.W + 50, b.W - 50));
   const chan = (dur, end) => { setSt(f, 'chan'); f.castT = dur; f.chanEnd = end || null; };
   const mark = (x, t, w, k) => b.marks.push({ k: k || S.t, x, t, w, c: S.c });
-  const go = (fn) => { f.castFn = () => { if (f.ctrl !== 'ai' && f.face !== face) { face = f.face; T = b.aimEnemy(f); } fn(); }; }; // người chơi quay người lúc gồng chiêu: chiêu bắn theo hướng mới
+  const go = (fn) => { f.castFn = () => { if (f.ctrl !== 'ai') { if (f.lockOn && f.lt && !f.lt.dead) { if (Math.abs(f.lt.x - f.x) > 6) f.face = sgn(f.lt.x - f.x); T = f.lt; } if (f.face !== face) { face = f.face; T = b.aimEnemy(f); } } fn(); }; }; // người chơi quay người lúc gồng chiêu: chiêu bắn theo hướng mới
   const base = { team: f.team, owner: f, c: S.c, hit: new Set(), sk: id };
   switch (S.t) {
     case 'beam': go(() => { chan(P.dur); b.p.push({ ...base, k: P.w > 80 ? 'omega' : 'beam', x: hx(), y: hy(), len: 0, w: P.w, life: P.dur, tick: 0, dmg: D(P.dmg), anchor: true, face }); b.emit({ k: 'shake', v: P.w > 80 ? 9 : 4 }); b.emit({ k: 'sfx', s: 'beam' }); }); break;

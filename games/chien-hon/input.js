@@ -23,7 +23,7 @@ const MAP2 = { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down
 // 1 người trên máy tính: W A S D di chuyển (W/Space nhảy, S đỡ), chuột trái đánh, chuột phải đòn nặng, chiêu Q E R F
 const MAPS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'Space', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], atk: ['Mouse0', 'KeyJ', 'Numpad1'], hvy: ['Mouse2', 'KeyK', 'Numpad2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL', 'Numpad3'], s: [['KeyQ', 'KeyU', 'Digit1'], ['KeyE', 'KeyI', 'Digit2'], ['KeyR', 'KeyO', 'Digit3'], ['KeyF', 'KeyP', 'Digit4']] };
 export const KEYHELP = {
-  solo: { move: 'A D (tự chọn hướng nhìn)', jump: 'W / Space', block: 'S (giữ)', atk: 'Chuột trái / J', hvy: 'Chuột phải / K', dodge: 'Shift / L', skills: 'Q E R F (hoặc 1 2 3 4)' },
+  solo: { move: 'A D (Tab: đổi mục tiêu)', jump: 'W / Space', block: 'S (giữ)', atk: 'Chuột trái / J', hvy: 'Chuột phải / K', dodge: 'Shift / L', skills: 'Q E R F (hoặc 1 2 3 4)' },
   p1: { move: 'A D', jump: 'W', block: 'S', atk: 'F', hvy: 'G', dodge: 'H', skills: '1 2 3 4' },
   p2: { move: '← →', jump: '↑', block: '↓', atk: ', (Num1)', hvy: '. (Num2)', dodge: '/ (Num3)', skills: 'K L ; \' (Num4–7)' }
 };
