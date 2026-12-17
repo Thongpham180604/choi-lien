@@ -134,7 +134,7 @@ export const CAST = {
 };
 const CAST_BY_ID = { quake: 'stomp', push: 'palms', haki: 'roar', flare: 'roar', wall: 'stomp', ice: 'ground', gravity: 'press', sand: 'press', freeze: 'sky', grimoire: 'sky', ball: 'throwUp', meteor: 'throwUp', breath: 'palms', windcut: 'throw', getsu: 'throw', sword3: 'throw', chain: 'throw' };
 const CAST_BY_T = { beam: 'beam', dash: 'orb', meteor: 'throwUp', proj: 'throw', wave: 'palms', dragon: 'dragon', strike: 'sky', rain: 'rain', line: 'ground', wall: 'stomp', well: 'press', blink: 'crouch', omni: 'omni', fist: 'bigFist', gatling: 'bigFist', clone: 'seal', counter: 'counter', buff: 'buff' };
-export function castPose(sk) { if (!sk) return CAST.palms; return CAST[CAST_BY_ID[sk.id] || CAST_BY_T[sk.t] || 'palms']; }
+export function castPose(sk) { if (!sk) return CAST.palms; return CAST[CAST_BY_ID[sk.base || sk.id] || CAST_BY_T[sk.t] || 'palms']; }
 
 // ---------- biến thể đòn đánh (chỉ hình ảnh, không đổi khung giờ trúng đòn) ----------
 // mỗi biến thể: tri = [khởi, ra đòn, theo đà], rot = độ lộn cả người, tw = số vòng xoay ngang, hop = nhảy lên (px), g = nhóm: 'hand' | 'wpn' | 'all'

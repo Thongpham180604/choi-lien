@@ -37,7 +37,7 @@ function guardPose(f) { const w = f.w; if (w.kind === 'gun') return POSE.guardGu
 // Chọn tư thế đích từ trạng thái lõi
 const CASTG = Float32Array.from([18, -4, 70, 90, 70, 90, 46, -2, -44, -54, 12, 90, 0]);
 // nhóm vũ khí → bộ đòn riêng
-function styleOf(f) { const d = f.w.draw || {}, t = d.t, id = f.w.id;
+function styleOf(f) { const d = f.w.draw || {}, t = d.t, id = f.w.base || f.w.id;
   if (id === 'rapier') return 'rapier'; if (id === 'katana' || id === 'energy') return 'katana';
   if (t === 'none' || t === 'gaunt' || t === 'tonfa') return f.w.g === 'hand' ? 'fist' : null;
   if (t === 'claw' || d.twin || t === 'katar') return 'claw';
@@ -167,6 +167,10 @@ export function drawWeapon(ctx, w, hx, hy, a, f, active, time) {
     case 'bow': { ctx.save(); ctx.translate(hx, hy); ctx.rotate(-a * R + Math.PI / 2); ctx.strokeStyle = OUT; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(-8, 0, 30, -1.15, 1.15); ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke(); const pull = f.st === 'shoot' ? 0 : 6; ctx.strokeStyle = '#eee'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-8 + Math.cos(-1.15) * 30, Math.sin(-1.15) * 30); ctx.lineTo(-8 - pull, 0); ctx.lineTo(-8 + Math.cos(1.15) * 30, Math.sin(1.15) * 30); ctx.stroke(); ctx.restore(); break; }
     case 'xbow': drawGun(ctx, { len: 30, c, t: 'xbow' }, hx, hy, a, ux, uy, nx, ny, time, f); break;
   }
+  // hào quang hệ nguyên tố
+  if (d.glow) { const pu = Math.round(Math.sin((time || 0) * 9) * 4) / 4, none = d.t === 'none' || d.t === 'gaunt' || d.t === 'claw' || d.t === 'katar' || d.t === 'tonfa'; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    if (!none) { ctx.strokeStyle = rgba(d.glow, 0.26 + pu * 0.1); ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(hx + ux * 6, hy + uy * 6); ctx.lineTo(tipOut[0], tipOut[1]); ctx.stroke(); }
+    ctx.fillStyle = rgba(d.glow, 0.45 + pu * 0.15); ctx.beginPath(); ctx.arc(none ? hx : tipOut[0], none ? hy : tipOut[1], none ? 11 + pu * 2 : 5 + pu * 2, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
   return tipOut;
 }
 function drawTwin() {}

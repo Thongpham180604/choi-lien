@@ -2,6 +2,8 @@
 // Tên và thiết kế đều của riêng game; chiêu thức mang phong cách các kiểu chiêu quen thuộc của thể loại anime đối kháng.
 
 // Đòn cận chiến cơ bản (giây ở tốc độ 1). a: khung gây sát thương · hb: [x, y trên, hệ số tầm với, cao] · kb: đẩy [ngang, dọc]
+import { expand } from './gen.js';
+export { ELEMS, ELEM } from './gen.js';
 export const MOVES = {
   jab:      { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.8, kb: [110, 0], stun: 0.24, pose: 'punch', lunge: 60 },
   jab2:     { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.85, kb: [120, 0], stun: 0.24, pose: 'punch2', lunge: 60 },
@@ -183,6 +185,10 @@ export const ARMORS = [
 ];
 export const SLOTS = [['head', 'Mũ', 'Head'], ['body', 'Áo giáp', 'Body'], ['feet', 'Giày', 'Feet'], ['charm', 'Bùa', 'Charm']];
 
+// Ghi chú riêng của chủ game: chiêu gốc lấy ý tưởng từ đâu (chỉ để nhận diện)
+const INSP = {"beam": "Kamehameha – Goku (Dragon Ball)", "orb": "Rasengan – Naruto (Naruto)", "bigorb": "Odama Rasengan – Naruto (Naruto)", "ball": "Genki Dama – Goku (Dragon Ball)", "disc": "Kienzan – Krillin (Dragon Ball)", "ki": "Khí đạn liên hoàn – Vegeta (Dragon Ball)", "flare": "Taiyoken – Thiên Xin Hăng, Krillin (Dragon Ball)", "fire": "Katon: Gokakyu – Sasuke (Naruto)", "firefist": "Hiken – Ace (One Piece)", "dragon": "Katon: Ryuka – Sasuke (Naruto)", "breath": "Hỏa Long Gầm – Natsu (Fairy Tail)", "blackfire": "Amaterasu – Itachi, Sasuke (Naruto)", "thunder": "Kirin – Sasuke (Naruto)", "raikiri": "Chidori / Raikiri – Kakashi, Sasuke (Naruto)", "storm": "Gọi bão sét – Enel (One Piece)", "tornado": "Thuật gió – Temari (Naruto)", "windcut": "Phong nhận – Temari (Naruto)", "sword3": "Tam kiếm lưu: Tatsumaki – Zoro (One Piece)", "ice": "Gai băng – Aokiji (One Piece)", "water": "Suiryudan – Zabuza, Kakashi (Naruto)", "freeze": "Ice Age – Aokiji (One Piece)", "grimoire": "Phép ma thư – Black Clover", "sand": "Sabaku Kyu – Gaara (Naruto)", "wall": "Doton: tường đất – Kakashi (Naruto)", "quake": "Trái rung chấn – Râu Trắng (One Piece)", "chain": "Kagemane – Shikamaru (Naruto)", "gravity": "Hố trọng lực – Fujitora (One Piece)", "push": "Shinra Tensei – Pain (Naruto)", "anti": "Kiếm phản ma pháp – Asta (Black Clover)", "getsu": "Getsuga Tensho – Ichigo (Bleach)", "blades": "Mưa kiếm – Gilgamesh (Fate)", "blink": "Shunpo – Bleach", "omni": "Omnislash – Cloud (Final Fantasy VII)", "fist": "Gomu Gomu no Pistol – Luffy (One Piece)", "gatling": "Gomu Gomu no Gatling – Luffy (One Piece)", "rush": "Tatsumaki Senpukyaku – Ryu, Ken (Street Fighter)", "haki": "Haki Bá Vương – Luffy, Shanks (One Piece)", "clone": "Kage Bunshin – Naruto (Naruto)", "sub": "Kawarimi – Naruto", "aura": "Kaioken – Goku (Dragon Ball)", "gold": "Super Saiyan – Goku (Dragon Ball)", "titan": "Susanoo – Itachi, Sasuke (Naruto)", "meteor": "Tengai Shinsei – Madara (Naruto)", "starfall": "Mưa thiên thạch – Madara (Naruto)", "omega": "Final Flash – Vegeta (Dragon Ball)"};
+for (const s of SKILLS) if (INSP[s.id]) s.insp = INSP[s.id];
+expand(WEAPONS, SKILLS, WGROUP, SGROUP);
 export const SKILL = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 export const WEAPON = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 export const ARMOR = Object.fromEntries(ARMORS.map((a) => [a.id, a]));

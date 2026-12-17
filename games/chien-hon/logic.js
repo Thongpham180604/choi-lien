@@ -107,7 +107,7 @@ function stepFighter(b, f, dt) {
     case 'getup': if (f.t > 0.35) setSt(f, 'idle'); break;
     case 'dodge': if (f.t > 0.3) setSt(f, f.ground ? 'idle' : 'air'); break;
     case 'atk': { const m = f.mv; if (m.dive) { if (f.ground && f.t > 0.08) { divesLand(b, f); setSt(f, 'idle'); f.mv = null; } else meleeCheck(b, f, m, dt); break; }
-      if (f.t < m.a0 && m.lunge && (f.ground || f.fly)) f.vx = f.face * m.lunge * 1.6 * (f.beast ? f.spdMul : 1);
+      if (f.t < m.a0 && m.lunge && (f.ground || f.fly)) f.vx = f.face * m.lunge * 1.6 * (f.beast ? f.spdMul : 1) * (f.ctrl !== 'ai' && f.in.mx && sgn(f.in.mx) !== f.face ? 0.3 : 1);
       if (f.t >= m.a0 && f.t <= m.a1) meleeCheck(b, f, m, dt);
       if (f.t >= m.dur) { setSt(f, f.ground ? 'idle' : 'air'); f.mv = null; f.chainT = 0.35; } break; }
     case 'shoot': if (f.t > 0.14) setSt(f, f.ground ? 'idle' : 'air'); break;
@@ -121,7 +121,7 @@ function stepFighter(b, f, dt) {
     if (!lock && (f.st === 'cast' || f.st === 'chan' || f.st === 'atk')) f.face = sgn(inp.mx);
     if (f.st === 'cast' && (f.ground || f.fly)) { const want = inp.mx * RUN * 0.32 * spd, acc = 2400 * dt; f.vx += clamp(want - f.vx, -acc, acc); }
     // đang thu đòn mà bấm di chuyển thì huỷ phần thu đòn, chạy ngay
-    if (f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 + 0.02 && f.ground) { f.mv = null; f.chainT = 0.35; setSt(f, 'run'); }
+    if (f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 && f.ground) { f.mv = null; f.chainT = 0.35; setSt(f, 'run'); f.vx = inp.mx * RUN * spd * 0.75; }
   }
   if (fx.root > 0 && free(f)) { f.vx = 0; inp.mx = 0; }
   // điều khiển
@@ -144,7 +144,7 @@ function stepFighter(b, f, dt) {
       else if (f.jumps < 1) { f.vy = -AIRJ * f.jumpMul; f.jumps++; bf.jump = 0; b.emit({ k: 'jump2', x: f.x, y: f.y - 40, c: f.col }); b.emit({ k: 'sfx', s: 'jump' }); } }
     if (free(f) && !f.beast) { if (inp.block && f.ground && f.st !== 'block') setSt(f, 'block'); else if (!inp.block && f.st === 'block') setSt(f, 'idle'); }
     if (f.st === 'block') { if (inp.mx && sgn(inp.mx) === f.face) f.vx = sgn(inp.mx) * RUN * 0.38 * spd; else f.vx *= Math.pow(0.001, dt); }
-    else if (free(f) || f.st === 'shoot') { const back = inp.mx && tgt && f.ctrl === 'ai' && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (f.st === 'shoot' ? 0.6 : 1), acc = (f.ground || f.fly ? 3400 * b.map.fr : 1700) * dt;
+    else if (free(f) || f.st === 'shoot') { const back = inp.mx && tgt && f.ctrl === 'ai' && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (f.st === 'shoot' ? 0.6 : 1), acc = (f.ground || f.fly ? (f.ctrl === 'ai' ? 3400 : 5600) * b.map.fr : f.ctrl === 'ai' ? 1700 : 2600) * dt;
       f.vx += clamp(want - f.vx, -acc, acc); if (f.ground && f.st !== 'shoot') setSt2(f, Math.abs(inp.mx) > 0.1 ? 'run' : 'idle'); }
   }
   if (!f.ground && (f.st === 'idle' || f.st === 'run')) setSt(f, 'air');
@@ -171,7 +171,7 @@ function startMove(b, f, id) {
   f.mv = { id, ...base, dur: base.dur * k, a0: base.a[0] * k, a1: base.a[1] * k, hitIds: new Set(), tick: 0 };
   setSt(f, 'atk'); if (base.dive) { f.vy = 900; f.vx = f.face * 260; } else if (!f.ground && !f.fly) f.vy = Math.min(f.vy, 60);
   b.emit({ k: 'swing', f: f.id, w: f.w.id, mv: id, heavy: id === 'smash' || id === 'uppercut' || id === 'slam' });
-  b.emit({ k: 'sfx', s: f.w.kind === 'gun' || f.w.id === 'fist' || f.beast ? 'whiff' : 'swing' });
+  b.emit({ k: 'sfx', s: f.w.kind === 'gun' || (f.w.base || f.w.id) === 'fist' || f.beast ? 'whiff' : 'swing' });
 }
 export function hitbox(f, m) {
   const reach = f.w.reach * f.sc * (f.fx.titan ? 1.5 : 1), [ox, oy, lm, hh] = m.hb, L = reach * lm + 18, ys = f.fx.titan ? 1.3 : 1;
@@ -185,7 +185,7 @@ function meleeCheck(b, f, m, dt) {
   if (again) { m.hitIds.clear(); m.tick = (m.a1 - m.a0) / m.multi; }
   for (const o of b.f) { if (o.team === f.team || o.dead || m.hitIds.has(o.id)) continue; if (!over(hb, hurtbox(o))) continue;
     m.hitIds.add(o.id); const heavy = m.id === 'smash' || m.id === 'uppercut' || m.id === 'dive' || m.id === 'slam';
-    hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * m.dmg * power(f) / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * (f.w.id === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun, down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: heavy ? 2.6 : 1, c: f.col, big: heavy, shake: m.shake, w: f.w.id }); }
+    hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * m.dmg * power(f) / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun, down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: heavy ? 2.6 : 1, c: f.col, big: heavy, shake: m.shake, w: f.w.id }); }
   m.tick -= dt;
 }
 function divesLand(b, f) { b.emit({ k: 'shock', x: f.x, y: f.y, c: f.col }); b.emit({ k: 'shake', v: 7 }); b.emit({ k: 'sfx', s: 'slam' });
@@ -201,7 +201,7 @@ function fire(b, f, T) {
     const a = aim - (F.aimUp || 0) + (F.n > 1 ? (i / (F.n - 1) - 0.5) * F.spread * 2 : 0) + (b.rand() - 0.5) * F.spread * (F.n > 1 ? 0.5 : 1);
     const big = F.p === 'rocket' ? 11 : F.p === 'grenade' || F.p === 'bomb' ? 10 : F.p === 'star' || F.p === 'boomerang' ? 11 : F.p === 'flame' ? 14 : F.p === 'plasma' ? 10 : F.p === 'frost' ? 9 : 5;
     b.p.push({ k: F.p, team: f.team, owner: f, x: hx, y: hy + (F.alt ? (f.alt ^= 1) * 10 - 5 : 0), vx: Math.cos(a) * F.spd * f.face, vy: Math.sin(a) * F.spd, r: big, dmg: F.dmg * pw * GUN_MUL, kb: [F.kb || 120, -40], stun: 0.22, life: F.life, life0: F.life,
-      flinch: F.dmg < 60 && !F.boom, grav: F.grav || 0, pierce: F.pierce || F.p === 'flame', boom: F.boom, burn: F.burn, slow: F.slow, back: F.back, fuse: F.fuse, hit: new Set(), c: f.col, ang: 0 });
+      flinch: F.dmg < 60 && !F.boom, grav: F.grav || 0, pierce: F.pierce || F.p === 'flame', boom: F.boom, burn: F.burn, slow: F.slow, back: F.back, fuse: F.fuse, hit: new Set(), c: f.w.draw && f.w.draw.glow || f.col, won: 1, ang: 0 });
   }
   f.ammo--; f.fireCd = F.rate * (f.fx.gold ? 0.75 : 1); if (f.ammo <= 0 && F.reload) f.reload = F.reload; if (!F.reload) f.ammo = F.mag; setSt(f, 'shoot'); f.vx -= f.face * (F.kb || 60) * 0.4;
   b.emit({ k: 'muzzle', x: hx, y: hy, d: f.face, w: f.w.id, p: F.p, f: f.id });
@@ -235,31 +235,31 @@ export function useSkill(b, f, id, tgt) {
   switch (S.t) {
     case 'beam': go(() => { chan(P.dur); b.p.push({ ...base, k: P.w > 80 ? 'omega' : 'beam', x: hx(), y: hy(), len: 0, w: P.w, life: P.dur, tick: 0, dmg: D(P.dmg), anchor: true, face }); b.emit({ k: 'shake', v: P.w > 80 ? 9 : 4 }); b.emit({ k: 'sfx', s: 'beam' }); }); break;
     case 'dash': go(() => { f.dash = face * P.spd; f.inv = Math.max(f.inv, 0.1); chan(P.dur); b.p.push({ ...base, k: P.k, x: hx(), y: hy(), r: P.r, life: P.dur + 0.02, dmg: D(P.dmg), kb: P.kb, stun: 0.7, down: !P.multi, anchor: true, once: !P.multi, every: P.multi, multi: !!P.multi, dashStop: !P.multi, big: P.big, boomOnHit: P.big ? 120 : 0 }); b.emit({ k: 'sfx', s: P.k === 'raikiri' ? 'zap' : 'whoosh' }); }); break;
-    case 'meteor': go(() => { const x = tx(); mark(x, P.fall, P.boom); b.p.push({ ...base, k: P.k, x: x - face * 420, y: -900, vx: face * 420 / P.fall, vy: 900 / P.fall, r: P.r, life: P.fall, dmg: D(P.dmg), boom: P.boom, kb: P.kb, noHit: true, unblock: true }); b.emit({ k: 'sfx', s: 'meteor' }); }); break;
+    case 'meteor': go(() => { const x = tx(); mark(x, P.fall, P.boom); b.p.push({ ...base, tint: P.tint, k: P.k, x: x - face * 420, y: -900, vx: face * 420 / P.fall, vy: 900 / P.fall, r: P.r, life: P.fall, dmg: D(P.dmg), boom: P.boom, kb: P.kb, noHit: true, unblock: true }); b.emit({ k: 'sfx', s: 'meteor' }); }); break;
     case 'proj': go(() => { const n = P.n || 1; for (let i = 0; i < n; i++) b.later.push({ t: i * (P.gap || 0), fn: () => { if (f.dead) return; const a = (n > 1 && P.spread ? (b.rand() - 0.5) * P.spread * 2 : 0) + (n > 1 && !P.spread && P.k === 'fireball' ? (i - 1) * 0.06 : 0);
       b.p.push({ ...base, hit: new Set(), k: P.k, x: hx(), y: hy() + (P.h ? -10 : 0), vx: Math.cos(a) * P.spd * face, vy: Math.sin(a) * P.spd, r: P.r || 0, w: P.w || 0, h: P.h || 0, life: P.life, life0: P.life, dmg: D(P.dmg), kb: P.kb || [120, -40], stun: P.root ? 0.3 : 0.35,
-        pierce: P.pierce, burn: P.burn, slow: P.slow, root: P.root, pull: P.pull, lift: P.lift, multi: !!P.multi, every: P.multi, anti: P.anti, down: P.down, sx: hx() }); if (i % 3 === 0) b.emit({ k: 'sfx', s: P.k === 'flame' || P.k === 'fireball' ? 'fire' : P.k === 'tornado' || P.k === 'twister' || P.k === 'crescent' ? 'wind' : P.k === 'chain' ? 'chain' : 'shot2' }); } });
+        pierce: P.pierce, burn: P.burn, slow: P.slow, root: P.root, pull: P.pull, lift: P.lift, multi: !!P.multi, every: P.multi, anti: P.anti, down: P.down, boom: P.boom, sx: hx() }); if (i % 3 === 0) b.emit({ k: 'sfx', s: P.k === 'flame' || P.k === 'fireball' ? 'fire' : P.k === 'tornado' || P.k === 'twister' || P.k === 'crescent' ? 'wind' : P.k === 'chain' ? 'chain' : 'shot2' }); } });
       if (n > 3) chan((n - 1) * (P.gap || 0) + 0.05); }); break;
     case 'wave': go(() => { b.emit({ k: 'wave', x: f.x, y: f.y - 70, r: P.r, c: S.c, kind: P.k }); b.emit({ k: 'shake', v: P.ground ? 10 : 6 }); b.emit({ k: 'sfx', s: P.k === 'quake' ? 'slam' : P.k === 'flash' ? 'flash' : 'wave' });
       if (P.clear) for (const p of b.p) if (p.team !== f.team && !p.anchor && Math.abs(p.x - f.x) < P.r) { p.dead = true; b.emit({ k: 'pop', x: p.x, y: p.y, c: S.c }); }
       for (const o of b.enemies(f)) { const dx = o.x - f.x; if (Math.abs(dx) > P.r || Math.abs(o.y - f.y) > (P.ground ? 20 : 260)) continue; if (P.ground && !o.ground) continue;
-        hit(b, f, o, { dmg: D(P.dmg), kb: P.kb ? [sgn(dx) * P.kb[0], P.kb[1]] : [sgn(dx) * 60, 0], stun: P.stun, from: f.x, unblock: true, c: S.c, big: !!P.kb, down: !!P.kb }); } }); break;
-    case 'dragon': go(() => { b.p.push({ ...base, k: P.k || 'dragon', x: hx(), y: hy(), vx: face * 760, vy: 0, y0: hy(), r: 34, life: 1.7, dmg: D(P.dmg), kb: [480, -300], stun: 0.6, burn: P.burn, slow: P.slow, pierce: 1, ph: 0, seg: [] }); b.emit({ k: 'sfx', s: P.k === 'water' ? 'water' : 'dragon' }); }); break;
+        hit(b, f, o, { sk: id, dmg: D(P.dmg), kb: P.kb ? [sgn(dx) * P.kb[0], P.kb[1]] : [sgn(dx) * 60, 0], stun: P.stun, from: f.x, unblock: true, c: S.c, big: !!P.kb, down: !!P.kb }); } }); break;
+    case 'dragon': go(() => { b.p.push({ ...base, tint: P.tint, k: P.k || 'dragon', x: hx(), y: hy(), vx: face * 760, vy: 0, y0: hy(), r: 34, life: 1.7, dmg: D(P.dmg), kb: [480, -300], stun: 0.6, burn: P.burn, slow: P.slow, pierce: 1, ph: 0, seg: [] }); b.emit({ k: 'sfx', s: P.k === 'water' ? 'water' : 'dragon' }); }); break;
     case 'strike': go(() => { const x = tx(); mark(x, P.delay, P.w, P.k); b.later.push({ t: P.delay, fn: () => { b.emit({ k: P.k, x, c: S.c, w: P.w }); b.emit({ k: 'shake', v: 7 }); b.emit({ k: 'sfx', s: P.k === 'bolt' ? 'thunder' : P.k === 'coffin' ? 'frost' : P.k === 'blackfire' ? 'fire' : 'slam' });
-      for (const o of b.enemies(f)) if (Math.abs(o.x - x) < P.w / 2 + 14 && o.y > (P.k === 'bolt' ? -700 : -200)) { hit(b, f, o, { dmg: D(P.dmg), kb: P.kb ? [face * P.kb[0], P.kb[1]] : [sgn(o.x - x) * 160, P.down ? -520 : -60], stun: P.stun || 0.6, from: x, unblock: true, c: S.c, big: true, down: P.down, launch: P.launch, root: P.root, burn: P.burn, burnDps: P.burnDps, slow: P.slow });
-        if (P.crush) b.later.push({ t: P.root || 1, fn: () => { if (!o.dead) { b.emit({ k: 'crush', x: o.x, c: S.c }); hit(b, f, o, { dmg: D(P.crush), kb: [0, -300], stun: 0.6, from: o.x, unblock: true, c: S.c, big: true, down: true }); } } }); } } }); }); break;
+      for (const o of b.enemies(f)) if (Math.abs(o.x - x) < P.w / 2 + 14 && o.y > (P.k === 'bolt' ? -700 : -200)) { hit(b, f, o, { sk: id, dmg: D(P.dmg), kb: P.kb ? [face * P.kb[0], P.kb[1]] : [sgn(o.x - x) * 160, P.down ? -520 : -60], stun: P.stun || 0.6, from: x, unblock: true, c: S.c, big: true, down: P.down, launch: P.launch, root: P.root, burn: P.burn, burnDps: P.burnDps, slow: P.slow });
+        if (P.crush) b.later.push({ t: P.root || 1, fn: () => { if (!o.dead) { b.emit({ k: 'crush', x: o.x, c: S.c }); hit(b, f, o, { sk: id, dmg: D(P.crush), kb: [0, -300], stun: 0.6, from: o.x, unblock: true, c: S.c, big: true, down: true }); } } }); } } }); }); break;
     case 'rain': go(() => { const cx = tx(); chan(0.3); for (let i = 0; i < P.n; i++) b.later.push({ t: i * P.gap, fn: () => { const x = clamp(cx + (b.rand() - 0.5) * P.spread, -b.W + 30, b.W - 30);
-      if (P.k === 'bolt') { mark(x, P.delay, P.w, 'bolt'); b.later.push({ t: P.delay, fn: () => { b.emit({ k: 'bolt', x, c: S.c }); b.emit({ k: 'shake', v: 4 }); b.emit({ k: 'sfx', s: 'thunder' }); for (const o of b.enemies(f)) if (Math.abs(o.x - x) < P.w / 2 + 10) hit(b, f, o, { dmg: D(P.dmg), kb: [sgn(o.x - x) * 120, -360], stun: 0.45, from: x, unblock: true, c: S.c, big: true }); } }); }
-      else b.p.push({ ...base, hit: new Set(), k: P.k, x, y: -620, vx: 0, vy: P.k === 'rock' ? 1100 : 1500, w: P.k === 'sword' ? 16 : 0, h: P.k === 'sword' ? 70 : 0, r: P.k === 'rock' ? 26 : 0, life: 1, dmg: D(P.dmg), kb: [0, -140], stun: 0.3, unblock: true, boom: P.boom, fall: 1 }); } }); }); break;
+      if (P.k === 'bolt') { mark(x, P.delay, P.w, 'bolt'); b.later.push({ t: P.delay, fn: () => { b.emit({ k: 'bolt', x, c: S.c }); b.emit({ k: 'shake', v: 4 }); b.emit({ k: 'sfx', s: 'thunder' }); for (const o of b.enemies(f)) if (Math.abs(o.x - x) < P.w / 2 + 10) hit(b, f, o, { sk: id, dmg: D(P.dmg), kb: [sgn(o.x - x) * 120, -360], stun: 0.45, from: x, unblock: true, c: S.c, big: true }); } }); }
+      else b.p.push({ ...base, hit: new Set(), k: P.k, x, y: -620, vx: 0, vy: P.k === 'rock' ? 1100 : 1500, w: P.k === 'sword' ? 16 : 0, h: P.k === 'sword' ? 70 : 0, r: P.k === 'rock' ? 26 : (P.r || 0), life: 1, dmg: D(P.dmg), kb: [0, -140], stun: 0.3, unblock: true, boom: P.boom, fall: 1 }); } }); }); break;
     case 'line': go(() => { for (let i = 0; i < P.n; i++) b.later.push({ t: 0.05 + i * 0.06, fn: () => { const x = f.x + face * (70 + i * P.gap); if (Math.abs(x) > b.W) return; if (blockedByWall(b, f.team, f.x, x)) return; b.emit({ k: 'spike', x, c: S.c }); if (i % 2 === 0) b.emit({ k: 'sfx', s: 'frost' });
-      for (const o of b.enemies(f)) if (Math.abs(o.x - x) < 36 && o.y > -110) hit(b, f, o, { dmg: D(P.dmg), kb: [face * 80, -360], stun: 0.5, from: f.x, slow: P.slow, unblock: true, c: S.c, once: 'ln' + id + Math.floor(f.cd[id] * 10) }); } }); }); break;
+      for (const o of b.enemies(f)) if (Math.abs(o.x - x) < 36 && o.y > -110) hit(b, f, o, { sk: id, dmg: D(P.dmg), kb: [face * 80, -360], stun: 0.5, from: f.x, slow: P.slow, unblock: true, c: S.c, once: 'ln' + id + Math.floor(f.cd[id] * 10) }); } }); }); break;
     case 'wall': go(() => { const x = clamp(f.x + face * 90, -b.W + 40, b.W - 40); b.walls.push({ team: f.team, x, hp: P.hp * lm, max: P.hp * lm, t: P.dur, c: S.c, h: 190 }); b.emit({ k: 'rise', x, c: S.c }); b.emit({ k: 'sfx', s: 'slam' }); b.emit({ k: 'shake', v: 4 }); }); break;
     case 'well': go(() => { const x = tx(); b.p.push({ ...base, k: 'well', x, y: -100, r: 26, life: P.dur, dmg: D(P.dmg), boom: P.boom, kb: [560, -560], noHit: true, pull: 1, unblock: true }); b.emit({ k: 'sfx', s: 'gravity' }); }); break;
     case 'blink': f.castT = 0.08; go(() => { if (!T) { b.emit({ k: 'after', x: f.x, y: f.y, c: f.col, face: f.face, f: f.id }); f.x = clamp(f.x + face * 260, -b.W + 30, b.W - 30); f.inv = 0.18; b.emit({ k: 'sfx', s: 'blink' }); return; } b.emit({ k: 'after', x: f.x, y: f.y, c: f.col, face: f.face, f: f.id }); const side = T.face ? -T.face : -sgn(f.x - T.x); f.x = clamp(T.x + side * 70, -b.W + 30, b.W - 30); f.y = T.y; f.vy = 0; f.face = sgn(T.x - f.x); f.inv = 0.18; f.ground = T.ground;
-      b.emit({ k: 'sfx', s: 'blink' }); b.later.push({ t: 0.05, fn: () => { if (f.dead || T.dead) return; if (Math.abs(T.x - f.x) < 150 && Math.abs(T.y - f.y) < 130) hit(b, f, T, { dmg: D(P.dmg), kb: [f.face * 300, -200], stun: 0.5, from: f.x, melee: true, c: S.c, big: true }); b.emit({ k: 'slashfx', x: f.x + f.face * 40, y: f.y - 80, c: S.c, d: f.face }); } }); }); break;
+      b.emit({ k: 'sfx', s: 'blink' }); b.later.push({ t: 0.05, fn: () => { if (f.dead || T.dead) return; if (Math.abs(T.x - f.x) < 150 && Math.abs(T.y - f.y) < 130) hit(b, f, T, { sk: id, dmg: D(P.dmg), kb: [f.face * 300, -200], stun: 0.5, from: f.x, melee: true, c: S.c, big: true }); b.emit({ k: 'slashfx', x: f.x + f.face * 40, y: f.y - 80, c: S.c, d: f.face }); } }); }); break;
     case 'omni': go(() => { if (!T) return; const n = P.n; chan(n * 0.11 + 0.15); f.inv = n * 0.11 + 0.2;
       for (let i = 0; i < n; i++) b.later.push({ t: i * 0.11, fn: () => { if (f.dead || T.dead) return; const side = i % 2 ? 1 : -1; b.emit({ k: 'after', x: f.x, y: f.y, c: S.c, face: f.face, f: f.id }); f.x = clamp(T.x + side * 90, -b.W + 30, b.W - 30); f.y = T.y; f.vy = 0; f.face = -side;
-        b.emit({ k: 'slashfx', x: T.x, y: T.y - 80, c: S.c, d: f.face, big: i === n - 1 }); b.emit({ k: 'sfx', s: 'slash' }); hit(b, f, T, { dmg: D(P.dmg), kb: i === n - 1 ? [f.face * 520, -420] : [0, -40], stun: 0.5, from: f.x, unblock: true, c: S.c, big: i === n - 1, down: i === n - 1 }); } }); }); break;
+        b.emit({ k: 'slashfx', x: T.x, y: T.y - 80, c: S.c, d: f.face, big: i === n - 1 }); b.emit({ k: 'sfx', s: 'slash' }); hit(b, f, T, { sk: id, dmg: D(P.dmg), kb: i === n - 1 ? [f.face * 520, -420] : [0, -40], stun: 0.5, from: f.x, unblock: true, c: S.c, big: i === n - 1, down: i === n - 1 }); } }); }); break;
     case 'fist': go(() => { chan(0.45); b.p.push({ ...base, k: 'fist', x: hx(), y: hy(), len: 0, max: P.len, w: P.w, life: 0.45, dmg: D(P.dmg), kb: [720, -260], stun: 0.7, down: true, anchor: true, once: true, face }); b.emit({ k: 'sfx', s: 'whoosh' }); }); break;
     case 'gatling': go(() => { chan(P.dur); b.p.push({ ...base, k: 'gatling', x: hx(), y: hy(), len: P.len, w: 80, life: P.dur, dmg: D(P.dmg), every: P.every, anchor: true, face, hitAt: {} }); b.emit({ k: 'sfx', s: 'gatling' }); }); break;
     case 'clone': go(() => { for (let i = 0; i < P.n; i++) { const d = i % 2 ? 1 : -1; const c = fighter({ team: f.team, x: clamp(f.x + d * (50 + i * 20), -b.W + 30, b.W - 30), w: f.w.id, s: [], lv: Math.max(5, f.lv), hp: 0.17 * f.maxHp / 1000 * lm, sc: f.sc * 0.95, col: f.col, main: false, clone: true, life: P.life, dmgMul: 0.55 * f.atkMul, name: f.name, gear: f.gear, look: f.look });
@@ -301,13 +301,13 @@ function stepProj(b, p, dt) {
     else if (p.w) touch = over({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - p.h / 2, y1: p.y + p.h / 2 }, hb);
     else touch = p.x + p.r > hb.x0 && p.x - p.r < hb.x1 && p.y + p.r > hb.y0 && p.y - p.r < hb.y1;
     if (!touch) continue;
-    if (p.k === 'beam' || p.k === 'omega') { if (p.tick > 0) continue; hit(b, o, e, { dmg: p.dmg, kb: [p.face * 120, -30], stun: 0.25, from: o.x, c: p.c, guardDmg: 0.7, proj: true }); continue; }
+    if (p.k === 'beam' || p.k === 'omega') { if (p.tick > 0) continue; hit(b, o, e, { sk: p.sk, dmg: p.dmg, kb: [p.face * 120, -30], stun: 0.25, from: o.x, c: p.c, guardDmg: 0.7, proj: true }); continue; }
     if (p.multi || p.k === 'gatling') { const hA = p.hitAt || (p.hitAt = {}); if (hA[e.id] > b.t) continue; hA[e.id] = b.t + p.every;
-      if (p.k === 'gatling') { hit(b, o, e, { dmg: p.dmg, kb: [p.face * 50, -20], stun: 0.2, from: o.x, c: p.c, proj: true }); continue; }
-      hit(b, o, e, { dmg: p.dmg, kb: p.lift ? [sgn(p.vx || p.face) * 60, -520] : [sgn(p.vx || p.face || 1) * 160, -120], stun: 0.35, from: p.x - (p.vx || 0), c: p.c, unblock: !!p.lift, proj: true }); if (p.lift) e.vy = Math.min(e.vy, -480); continue; }
+      if (p.k === 'gatling') { hit(b, o, e, { sk: p.sk, dmg: p.dmg, kb: [p.face * 50, -20], stun: 0.2, from: o.x, c: p.c, proj: true }); continue; }
+      hit(b, o, e, { sk: p.sk, dmg: p.dmg, kb: p.lift ? [sgn(p.vx || p.face) * 60, -520] : [sgn(p.vx || p.face || 1) * 160, -120], stun: 0.35, from: p.x - (p.vx || 0), c: p.c, unblock: !!p.lift, proj: true }); if (p.lift) e.vy = Math.min(e.vy, -480); continue; }
     if (p.hit.has(e.id)) continue; p.hit.add(e.id);
     if (p.boom && !p.boomOnHit) { explode(b, p); p.dead = true; return; }
-    const r = hit(b, o, e, { dmg: p.dmg, kb: [sgn(p.vx || p.face || 1) * p.kb[0], p.kb[1]], stun: p.stun || 0.25, from: p.x - (p.vx || (p.face || 0) * 50), down: p.down, burn: p.burn, slow: p.slow, root: p.root, c: p.c,
+    const r = hit(b, o, e, { sk: p.sk, won: p.won, dmg: p.dmg, kb: [sgn(p.vx || p.face || 1) * p.kb[0], p.kb[1]], stun: p.stun || 0.25, from: p.x - (p.vx || (p.face || 0) * 50), down: p.down, burn: p.burn, slow: p.slow, root: p.root, c: p.c,
       big: p.k === 'orb' || p.k === 'fist' || p.k === 'dragon' || p.k === 'water' || p.k === 'rail' || p.k === 'raikiri' || p.k === 'flamefist', unblock: p.unblock, proj: true, flinch: p.flinch });
     if (p.pull && r === true) e.vx = -sgn(p.vx) * 320;
     if (p.dashStop && r) { p.used = true; if (p.boomOnHit) { p.boom = p.boomOnHit; explode(b, p); } if (o.st === 'chan') { o.t = o.castT; o.dash = 0; o.vx = -o.face * 120; } p.dead = true; return; }
@@ -317,7 +317,7 @@ function stepProj(b, p, dt) {
 }
 function wallAhead(b, p) { let best = null, bd = 1e9; for (const w of b.walls) { if (w.team === p.team) continue; const d = (w.x - p.x) * p.face; if (d > 0 && d < bd && Math.abs(p.y) < w.h) { bd = d; best = w; } } return best; }
 function explode(b, p) { b.emit({ k: 'boom', x: p.x, y: Math.min(p.y, -10), r: p.boom, c: p.c, kind: p.k }); b.emit({ k: 'shake', v: p.boom > 150 ? 14 : 9 }); b.emit({ k: 'sfx', s: p.boom > 150 ? 'bigboom' : 'boom' });
-  for (const e of b.f) { if (e.team === p.team || e.dead) continue; const d = Math.hypot(e.x - p.x, (e.y - 70) - p.y); if (d < p.boom + 20) hit(b, p.owner, e, { dmg: p.dmg * (1 - Math.min(0.5, d / (p.boom * 2))), kb: [sgn(e.x - p.x) * p.kb[0], p.kb[1]], stun: p.sk ? 0.7 : 0.45, from: p.x, down: !!p.sk, unblock: !!p.unblock, c: p.c, big: true, proj: true }); } }
+  for (const e of b.f) { if (e.team === p.team || e.dead) continue; const d = Math.hypot(e.x - p.x, (e.y - 70) - p.y); if (d < p.boom + 20) hit(b, p.owner, e, { sk: p.sk, won: p.won, dmg: p.dmg * (1 - Math.min(0.5, d / (p.boom * 2))), kb: [sgn(e.x - p.x) * p.kb[0], p.kb[1]], stun: p.sk ? 0.7 : 0.45, from: p.x, down: !!p.sk, unblock: !!p.unblock, c: p.c, big: true, proj: true }); } }
 
 // Xử lý trúng đòn. Trả về true (trúng), 'block', 'parry', 'sub' hoặc false
 export function hit(b, a, d, o) {
@@ -325,6 +325,10 @@ export function hit(b, a, d, o) {
   const x = d.x, y = d.y - d.hh * 0.6 * d.sc;
   // Thế thân khúc gỗ
   if (d.fx.sub > 0 && a && !a.dead) { d.fx.sub = 0; b.emit({ k: 'log', x: d.x, y: d.y, c: '#b98a5a' }); b.emit({ k: 'sfx', s: 'poof' }); d.x = clamp(a.x - a.face * 80, -b.W + 30, b.W - 30); d.y = a.y; d.vy = 0; d.face = sgn(a.x - d.x); d.inv = 0.4; setSt(d, d.ground ? 'idle' : 'air'); d.mv = null; b.emit({ k: 'poof', x: d.x, y: d.y - 70, c: '#fff' }); return 'sub'; }
+  // hiệu ứng hệ nguyên tố của chiêu (o.sk) hoặc vũ khí (đòn cận chiến / đạn của súng)
+  const E = o.sk ? (SKILL[o.sk] && SKILL[o.sk].on) : a && !a.beast && (o.melee || o.won) && a.w ? a.w.on : null;
+  if (E) { o = { ...o }; if (E.guard) o.guardDmg = (o.guardDmg || 1) * E.guard; if (E.kb && o.kb) o.kb = [o.kb[0] * E.kb, o.kb[1] * (E.kb > 1.2 ? 1.15 : 1)]; if (E.burn) { o.burn = Math.max(o.burn || 0, E.burn); o.burnDps = Math.max(o.burnDps || 0, E.burnDps); } if (E.slow) o.slow = Math.max(o.slow || 0, E.slow); if (E.root) o.root = Math.max(o.root || 0, E.root);
+    if (E.crit && b.rand() < E.crit) { o.dmg *= 1.8; o.crit = b.t - (d._crt || -9) > 0.4; if (o.crit) d._crt = b.t; } if (E.shock && b.t - (d._shk || -9) > 0.7 && b.rand() < E.shock) { d._shk = b.t; o.stun = (o.stun || 0.3) + 0.35; o.shock = 1; } }
   const fromFront = sgn((o.from != null ? o.from : d.x + d.face) - d.x) === d.face;
   if (d.st === 'block' && fromFront && !o.unblock) {
     const bk = d.w.block || 0;
@@ -335,7 +339,8 @@ export function hit(b, a, d, o) {
   }
   let dmg = o.dmg * d.defMul * (d.fx.titan ? 0.75 : 1);
   if (d.fx.shieldHp > 0) { const ab = Math.min(d.fx.shieldHp, dmg); d.fx.shieldHp -= ab; dmg -= ab; b.emit({ k: 'ward', x, y, c: '#7affc8', f: d.id }); if (d.fx.shieldHp <= 0) d.fx.shield = 0; if (dmg <= 0) return 'block'; }
-  dmg = Math.max(1, Math.round(dmg)); d.hp -= dmg; d.taken += dmg; d.lastBy = a; if (a) { a.dealt += dmg; a.hits++; if (!a.clone) a.en = Math.min(100, a.en + 4); }
+  dmg = Math.max(1, Math.round(dmg)); d.hp -= dmg; d.taken += dmg; d.lastBy = a;
+  if (E) { if (E.leech && a && !a.dead) a.hp = Math.min(a.maxHp, a.hp + dmg * E.leech); if (o.crit) b.emit({ k: 'text', s: 'CHÍ MẠNG!', en: 'CRIT!', x, y: y - 50, c: '#fff6a8' }); if (o.shock) b.emit({ k: 'bolt', x: d.x, c: '#f2e14e' }); } if (a) { a.dealt += dmg; a.hits++; if (!a.clone) a.en = Math.min(100, a.en + 4); }
   d.en = Math.min(100, d.en + 2.5); d.combo++; d.comboT = 1.1; if (o.melee) d.lock = (d.lock || 0) + (o.lockW || 1); if (a) a.maxCombo = Math.max(a.maxCombo, d.combo);
   if (o.burn) { d.fx.burn = Math.max(d.fx.burn, o.burn); d.fx.burnDps = Math.max(o.burnDps || 14, d.fx.burn > 0 ? d.fx.burnDps : 0); } if (o.slow) d.fx.slow = Math.max(d.fx.slow, o.slow); if (o.root) d.fx.root = Math.max(d.fx.root, d.boss ? o.root * 0.5 : o.root);
   b.emit({ k: 'hit', x: x - d.face * 4, y: y + (b.rand() - 0.5) * 30, c: o.c || '#fff', big: !!o.big, dmg, combo: d.combo, f: d.id, team: d.team, dir: sgn(o.kb[0] || 1), w: o.w });

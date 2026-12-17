@@ -52,6 +52,9 @@ h3 { font-size: .82rem; letter-spacing: .12em; text-transform: uppercase; color:
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.15); font-weight: 600; font-size: .9rem; }
 .chip.on { background: var(--acc2); color: #2a1a00; border-color: var(--acc2); }
+.insp { color: #ffe08a; font-style: normal; }
+.chip .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--ec, #fff); margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 6px var(--ec, #fff); }
+.filt.el { margin-top: -4px; }
 .sw { width: 38px; height: 38px; border-radius: 50%; border: 3px solid rgba(255,255,255,.15); background: var(--c); }
 .sw.on { border-color: #fff; box-shadow: 0 0 0 3px var(--acc2); }
 .filt { margin-bottom: 10px; }
