@@ -1,0 +1,79 @@
+{
+  "name": "Nhảy Dù",
+  "name_en": "Sky Dive",
+  "desc": "Rơi tự do xuyên qua các vòng, tránh chim và mây giông, bung dù càng muộn càng nhiều điểm rồi đáp trúng hồng tâm!",
+  "desc_en": "Free-fall through rings, dodge birds and thunderclouds, open your chute as late as you dare and land on the bullseye!",
+  "cat": "action",
+  "tags": [
+    "nhay du",
+    "skydive",
+    "parachute",
+    "bay",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 216,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Trời quang",
+      "name_en": "Clear sky"
+    },
+    {
+      "id": "storm",
+      "name": "Giông bão",
+      "name_en": "Storm"
+    }
+  ],
+  "help": "Kéo ngang (hoặc ← →) để lượn. Chui qua vòng để ghi điểm, chui liên tiếp tăng hệ số; vòng vàng nhỏ hơn nhưng nhiều điểm. Chim 🐦 và mây giông ⚡ làm bạn chao đảo và mất chuỗi.\n\nChạm nhanh (hoặc Space / ↓) để bung dù. Bung càng gần mặt đất càng được thưởng, nhưng quá muộn thì đáp mạnh và mất nửa số điểm. Sau khi bung dù, lái về hồng tâm để lấy điểm đáp (trúng tâm +150).\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Drag sideways (or ← →) to steer. Fly through rings to score, chains raise the multiplier; golden rings are smaller but worth more. Birds 🐦 and thunderclouds ⚡ knock you around and break your chain.\n\nQuick tap (or Space / ↓) opens the chute. The closer to the ground, the bigger the late-open bonus – but too late means a hard landing and half your points. Under the canopy, steer to the target for landing points (bullseye +150).\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "← → lượn · Space bung dù",
+    "keyboard_en": "← → steer · Space chute",
+    "touch": "Kéo để lượn · chạm nhanh bung dù",
+    "touch_en": "Drag to steer · tap for chute"
+  },
+  "achievements": [
+    {
+      "id": "r30",
+      "icon": "⭕",
+      "name": "Xuyên vòng",
+      "name_en": "Ring runner",
+      "desc": "Qua 30 vòng trong một lần nhảy",
+      "desc_en": "Pass 30 rings in one jump"
+    },
+    {
+      "id": "bull",
+      "icon": "🎯",
+      "name": "Hồng tâm",
+      "name_en": "Bullseye",
+      "desc": "Đáp trúng tâm",
+      "desc_en": "Land on the bullseye"
+    },
+    {
+      "id": "low",
+      "icon": "🪂",
+      "name": "Gan lì",
+      "name_en": "Daredevil",
+      "desc": "Bung dù ở độ cao cực thấp mà vẫn an toàn",
+      "desc_en": "Open the chute extremely low and still land safely"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

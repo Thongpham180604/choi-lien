@@ -1,0 +1,79 @@
+{
+  "name": "Nhảy Hành Tinh",
+  "name_en": "Planet Hop",
+  "desc": "Bông bay vòng quanh hành tinh – chạm để phóng đi theo hướng đang bay. Đáp xuống hành tinh kế tiếp, nhặt sao, né lỗ đen. Bay được bao xa giữa vũ trụ?",
+  "desc_en": "Bông orbits a planet – tap to launch along your current heading. Land on the next planet, grab stars, dodge black holes. How far into space can you go?",
+  "cat": "action",
+  "tags": [
+    "hanh tinh",
+    "planet",
+    "vu tru",
+    "quy dao",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 212,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bình thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "chaos",
+      "name": "Hỗn loạn",
+      "name_en": "Chaos"
+    }
+  ],
+  "help": "Bông tự quay quanh hành tinh. Chạm (hoặc Space) để phóng thẳng theo hướng tiếp tuyến lúc đó. Bay vào vùng hút của hành tinh khác để bám quỹ đạo mới. Bay lạc ra ngoài màn hình hoặc rơi vào lỗ đen là thua.\n\nMỗi hành tinh mới +1 điểm, sao ⭐ cộng thêm. Chế độ Hỗn loạn: hành tinh trôi di chuyển, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Bông circles the planet automatically. Tap (or Space) to launch along the tangent. Fly into another planet's pull to enter its orbit. Drifting off screen or into a black hole ends the run.\n\nEach new planet scores +1, stars ⭐ add more. Chaos mode: planets drift around, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "Space",
+    "keyboard_en": "Space",
+    "touch": "Chạm màn hình",
+    "touch_en": "Tap the screen"
+  },
+  "achievements": [
+    {
+      "id": "p50",
+      "icon": "🪐",
+      "name": "Du hành",
+      "name_en": "Voyager",
+      "desc": "Ghé 50 hành tinh trong một ván",
+      "desc_en": "Visit 50 planets in one run"
+    },
+    {
+      "id": "p150",
+      "icon": "🚀",
+      "name": "Phi hành gia",
+      "name_en": "Astronaut",
+      "desc": "Ghé 150 hành tinh trong một ván",
+      "desc_en": "Visit 150 planets in one run"
+    },
+    {
+      "id": "star100",
+      "icon": "⭐",
+      "name": "Gom sao",
+      "name_en": "Stargazer",
+      "desc": "Nhặt 100 ngôi sao trong một ván",
+      "desc_en": "Collect 100 stars in one run"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

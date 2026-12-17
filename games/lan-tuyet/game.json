@@ -1,0 +1,87 @@
+{
+  "name": "Lăn Cầu Tuyết",
+  "name_en": "Snowball Roll",
+  "desc": "Quả cầu tuyết lăn xuống dốc, càng lăn càng to. To hơn vật cản thì nghiền nát nó, nhỏ hơn thì vỡ mất một mảng – lăn được bao xa?",
+  "desc_en": "A snowball rolls down the slope, growing as it goes. Bigger than an obstacle? Smash it. Smaller? Lose a chunk. How far can you roll?",
+  "cat": "action",
+  "tags": [
+    "lan tuyet",
+    "snowball",
+    "cau tuyet",
+    "doc",
+    "mua dong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 208,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Dốc tuyết",
+      "name_en": "Snowy slope"
+    },
+    {
+      "id": "storm",
+      "name": "Bão tuyết",
+      "name_en": "Blizzard"
+    }
+  ],
+  "help": "Kéo ngang (hoặc ← →) để lái quả cầu. Lăn qua đống tuyết trắng để to thêm. Mỗi vật cản có kích cỡ: nếu cầu của bạn lớn hơn thì nghiền nát và được điểm, nhỏ hơn thì cầu vỡ bớt. Cầu nhỏ quá sẽ tan hết.\n\nCàng xuống sâu vật cản càng to: cây, người tuyết, rồi cả nhà gỗ. Chế độ Bão tuyết có gió đẩy ngang nhưng điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Drag sideways (or ← →) to steer. Roll over white snow piles to grow. Every obstacle has a size: if you are bigger you smash it for points, if smaller your ball breaks a little. Shrink too far and it melts away.\n\nObstacles grow further down: trees, snowmen, even log cabins. Blizzard mode adds side winds but scores ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "← → / A D",
+    "keyboard_en": "← → / A D",
+    "touch": "Kéo ngang",
+    "touch_en": "Drag sideways"
+  },
+  "achievements": [
+    {
+      "id": "smash",
+      "icon": "💥",
+      "name": "Máy ủi tuyết",
+      "name_en": "Snowplough",
+      "desc": "Nghiền 100 vật cản trong một ván",
+      "desc_en": "Smash 100 obstacles in one run"
+    },
+    {
+      "id": "cabin",
+      "icon": "🏠",
+      "name": "Nghiền cả nhà",
+      "name_en": "House crusher",
+      "desc": "Nghiền nát một ngôi nhà gỗ",
+      "desc_en": "Smash a log cabin"
+    },
+    {
+      "id": "big",
+      "icon": "⛄",
+      "name": "Cầu khổng lồ",
+      "name_en": "Giant ball",
+      "desc": "Cầu tuyết đạt cỡ 60",
+      "desc_en": "Grow the ball to size 60"
+    },
+    {
+      "id": "d1000",
+      "icon": "🏔️",
+      "name": "Ngàn mét",
+      "name_en": "Thousand metres",
+      "desc": "Lăn được 1000 m",
+      "desc_en": "Roll 1000 m"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

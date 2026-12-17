@@ -1,0 +1,79 @@
+{
+  "name": "Vòng Đom Đóm",
+  "name_en": "Firefly Loops",
+  "desc": "Vẽ một vòng khép kín quanh đàn đom đóm để bắt chúng. Bắt càng nhiều trong một vòng càng nhiều điểm – nhưng đừng để dơi cắt ngang nét vẽ!",
+  "desc_en": "Draw a closed loop around fireflies to catch them. The more in one loop, the bigger the score – but don't let a bat cut your trail!",
+  "cat": "action",
+  "tags": [
+    "dom dom",
+    "firefly",
+    "ve vong",
+    "dem he",
+    "thu gian"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 209,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "night",
+      "name": "Đêm hè",
+      "name_en": "Summer night"
+    },
+    {
+      "id": "storm",
+      "name": "Đêm giông",
+      "name_en": "Stormy night"
+    }
+  ],
+  "help": "Rê ngón tay (hoặc chuột) vẽ một vòng quanh đom đóm, nối về gần điểm bắt đầu để khép vòng. Mọi con đom đóm trong vòng bị bắt; bắt nhiều con cùng lúc nhân điểm. Nét vẽ có độ dài giới hạn.\n\nDơi bay ngang: chạm vào nét vẽ là nét bị xoá. Đom đóm vàng to, bay nhanh, nhiều điểm và cộng thêm 3 giây. Bàn phím: giữ Space và dùng phím mũi tên để vẽ.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Drag your finger (or mouse) around fireflies and return near the start to close the loop. Every firefly inside is caught; catching many at once multiplies the score. The trail has a limited length.\n\nBats fly across: touching your trail erases it. Golden fireflies are bigger, faster, worth more and add 3 seconds. Keyboard: hold Space and use the arrows to draw.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "Giữ Space + phím mũi tên",
+    "keyboard_en": "Hold Space + arrows",
+    "touch": "Rê ngón tay vẽ vòng",
+    "touch_en": "Drag to draw loops"
+  },
+  "achievements": [
+    {
+      "id": "n10",
+      "icon": "🫙",
+      "name": "Hũ đầy sao",
+      "name_en": "Jar of stars",
+      "desc": "Bắt 10 con trong một vòng",
+      "desc_en": "Catch 10 in one loop"
+    },
+    {
+      "id": "s500",
+      "icon": "✨",
+      "name": "Đêm lung linh",
+      "name_en": "Glowing night",
+      "desc": "Đạt 500 điểm",
+      "desc_en": "Score 500"
+    },
+    {
+      "id": "s2000",
+      "icon": "🌌",
+      "name": "Dải ngân hà",
+      "name_en": "Milky Way",
+      "desc": "Đạt 2000 điểm",
+      "desc_en": "Score 2000"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "name": "Lặn Ngọc",
+  "name_en": "Pearl Diver",
+  "desc": "Lặn xuống đáy biển nhặt vỏ sò, ngọc trai, rương báu. Càng sâu càng quý nhưng tốn dưỡng khí – phải ngoi lên thuyền mới tính điểm!",
+  "desc_en": "Dive to the seabed for shells, pearls and treasure chests. Deeper finds are worth more but burn air – and only loot you bring back to the boat counts!",
+  "cat": "action",
+  "tags": [
+    "lan ngoc",
+    "dive",
+    "bien",
+    "ngoc trai",
+    "kho bau",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 217,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Ban ngày",
+      "name_en": "Daytime"
+    },
+    {
+      "id": "night",
+      "name": "Lặn đêm",
+      "name_en": "Night dive"
+    }
+  ],
+  "help": "Giữ ngón tay (hoặc phím mũi tên / WASD) theo hướng muốn bơi. Chạm vào món đồ để nhặt; con hàu 🦪 chỉ nhặt được khi đang mở. Túi có giới hạn, túi đầy thì món quý hơn sẽ thay món rẻ nhất. Rương 🧰 chiếm 3 chỗ.\n\nThanh 🫧 là dưỡng khí, càng sâu hao càng nhanh; sứa và lươn làm mất khí. Hết khí sẽ mất toàn bộ đồ đang mang. Mỗi ngày có 3 lần lặn. Ở dưới sâu trời tối dần, đèn lặn giúp nhìn xa hơn. Chế độ Lặn đêm: tối hơn, nhiều sứa, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Hold your finger (or arrows / WASD) in the direction you want to swim. Touch items to collect them; oysters 🦪 only while open. The bag is limited – when full, a better find replaces your cheapest item. Chests 🧰 take 3 slots.\n\nThe 🫧 bar is your air; it drains faster the deeper you go, and jellyfish and eels cost air. Running out loses everything you carry. You get 3 dives per day. It gets dark down deep – the dive lamp lets you see further. Night dive: darker, more jellyfish, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "Mũi tên / WASD",
+    "keyboard_en": "Arrows / WASD",
+    "touch": "Giữ ngón tay theo hướng bơi",
+    "touch_en": "Hold towards where to swim"
+  },
+  "achievements": [
+    {
+      "id": "deep",
+      "icon": "🌊",
+      "name": "Đáy đại dương",
+      "name_en": "Ocean floor",
+      "desc": "Lặn sâu tới đáy biển",
+      "desc_en": "Reach the deep seabed"
+    },
+    {
+      "id": "rich",
+      "icon": "💰",
+      "name": "Mẻ lớn",
+      "name_en": "Big haul",
+      "desc": "Thu 1000 trong một ngày",
+      "desc_en": "Bank 1000 in one day"
+    },
+    {
+      "id": "pearl",
+      "icon": "🦪",
+      "name": "Thợ ngọc",
+      "name_en": "Pearl hunter",
+      "desc": "Nhặt 10 ngọc trai trong một ngày",
+      "desc_en": "Collect 10 pearls in one day"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

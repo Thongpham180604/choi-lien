@@ -1,0 +1,79 @@
+{
+  "name": "Lô Cốt Xoay",
+  "name_en": "Spin Fort",
+  "desc": "Tháp pháo xoay 360° giữa màn hình, quái kéo tới từ mọi phía. Hết mỗi đợt chọn 1 trong 3 nâng cấp, cứ 5 đợt lại có trùm – trụ được bao nhiêu đợt?",
+  "desc_en": "A 360° turret stands in the middle while monsters close in from every side. Pick 1 of 3 upgrades after each wave, face a boss every 5 waves – how long can you hold?",
+  "cat": "action",
+  "tags": [
+    "lo cot",
+    "thap phao",
+    "turret",
+    "phong thu",
+    "ban"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 213,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Phòng thủ",
+      "name_en": "Defense"
+    },
+    {
+      "id": "swarm",
+      "name": "Bầy đàn",
+      "name_en": "Swarm"
+    }
+  ],
+  "help": "Kéo hoặc di chuột để xoay nòng; tháp tự bắn liên tục. Bàn phím: ← → để xoay. Quái chạm vào lô cốt sẽ trừ máu (quái to trừ nhiều hơn).\n\nHết đợt, chọn một nâng cấp (chạm thẻ hoặc phím 1 2 3): đạn mạnh, bắn nhanh, đạn chùm, xuyên thấu, vòng băng, vệ tinh tự bắn, chí mạng, hồi máu... Mỗi 5 đợt có trùm 👑. Quái xanh lá chết sẽ tách thành 2 con nhỏ. Chế độ Bầy đàn: đông và nhanh hơn, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Drag or move the mouse to aim; the turret fires on its own. Keyboard: ← → to rotate. Monsters touching the fort cost HP (big ones cost more).\n\nAfter each wave pick an upgrade (tap a card or press 1 2 3): heavy rounds, rapid fire, spread shot, piercing, frost ring, drones, criticals, repairs... Every 5th wave brings a boss 👑. Green monsters split in two. Swarm mode: more and faster enemies, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "← → xoay · 1 2 3 chọn thẻ",
+    "keyboard_en": "← → rotate · 1 2 3 pick",
+    "touch": "Kéo để ngắm · chạm thẻ",
+    "touch_en": "Drag to aim · tap cards"
+  },
+  "achievements": [
+    {
+      "id": "w10",
+      "icon": "🏰",
+      "name": "Giữ thành",
+      "name_en": "Holding out",
+      "desc": "Vượt qua đợt 10",
+      "desc_en": "Clear wave 10"
+    },
+    {
+      "id": "w25",
+      "icon": "👑",
+      "name": "Pháo đài thép",
+      "name_en": "Iron fortress",
+      "desc": "Vượt qua đợt 25",
+      "desc_en": "Clear wave 25"
+    },
+    {
+      "id": "kill500",
+      "icon": "💥",
+      "name": "Năm trăm",
+      "name_en": "Five hundred",
+      "desc": "Hạ 500 quái trong một ván",
+      "desc_en": "Defeat 500 monsters in one run"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

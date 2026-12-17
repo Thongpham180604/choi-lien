@@ -1,0 +1,79 @@
+{
+  "name": "Xe Đồi Dốc",
+  "name_en": "Hill Rider",
+  "desc": "Lái chiếc xe nhỏ băng qua đồi núi trập trùng. Giữ ga để leo, phanh để giữ thăng bằng khi bay, nhặt can xăng kẻo hết xăng – và đừng để lật ngửa!",
+  "desc_en": "Drive a little car over rolling hills. Hold gas to climb, brake to balance in the air, grab fuel cans before you run dry – and don't flip over!",
+  "cat": "action",
+  "tags": [
+    "xe doi doc",
+    "hill",
+    "lai xe",
+    "vat ly",
+    "xang"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 211,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "hills",
+      "name": "Đồi xanh",
+      "name_en": "Green hills"
+    },
+    {
+      "id": "moon",
+      "name": "Mặt trăng",
+      "name_en": "The Moon"
+    }
+  ],
+  "help": "Giữ nửa phải màn hình (hoặc → / D) để tăng ga, nửa trái (← / A) để phanh/lùi. Khi xe bay trên không: ga làm đầu xe ngóc lên, phanh làm đầu xe chúi xuống – chỉnh để đáp bằng bánh.\n\nXăng hao dần, nhặt can ⛽ để đổ đầy. Nhặt xu dọc đường. Bay trên không lâu được thưởng thêm xu. Xe lật ngửa hoặc hết xăng là kết thúc. Chế độ Mặt trăng: trọng lực thấp, bay rất cao.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Hold the right half (or → / D) for gas, the left half (← / A) to brake/reverse. In the air: gas tilts the nose up, brake tilts it down – line up to land on your wheels.\n\nFuel drains; grab ⛽ cans to refill. Collect coins along the way. Long airtime earns bonus coins. Flipping over or running out of fuel ends the run. Moon mode: low gravity, huge jumps.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "→ ga · ← phanh",
+    "keyboard_en": "→ gas · ← brake",
+    "touch": "Giữ nửa phải / nửa trái",
+    "touch_en": "Hold right / left half"
+  },
+  "achievements": [
+    {
+      "id": "air",
+      "icon": "🦅",
+      "name": "Bay bổng",
+      "name_en": "Big air",
+      "desc": "Bay trên không hơn 2 giây",
+      "desc_en": "Stay airborne over 2 seconds"
+    },
+    {
+      "id": "d1000",
+      "icon": "🛣️",
+      "name": "Ngàn mét",
+      "name_en": "1 km",
+      "desc": "Đi được 1000 m",
+      "desc_en": "Drive 1000 m"
+    },
+    {
+      "id": "d3000",
+      "icon": "🏁",
+      "name": "Tay lái lụa",
+      "name_en": "Road master",
+      "desc": "Đi được 3000 m",
+      "desc_en": "Drive 3000 m"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

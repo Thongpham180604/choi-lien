@@ -1,0 +1,58 @@
+// Lặn Ngọc – lặn xuống đáy biển nhặt vỏ sò, ngọc trai, rương báu. Càng sâu càng quý nhưng tốn dưỡng khí; phải ngoi lên thuyền mới tính điểm. Mỗi ngày 3 lần lặn.
+import { arcade, Hub, T, text, panel, bong, rand, clamp } from './arcade.js';
+const W = 360, H = 600, SURF = 120, DEPTH = 3200, SY = 230;
+const ITEM = { shell: { v: 5, w: 1, e: '🐚' }, star: { v: 12, w: 1, e: '⭐' }, coin: { v: 20, w: 1, e: '🪙' }, oyster: { v: 45, w: 1, e: '🦪' }, gem: { v: 70, w: 1, e: '💎' }, chest: { v: 220, w: 3, e: '🧰' } };
+function world(g) { g.items = []; g.mobs = []; g.rocks = [];
+  for (let y = SURF + 200; y < DEPTH; y += rand(55, 90)) { const d = y / DEPTH, r = Math.random(); let k = 'shell'; if (d > 0.75 && r < 0.08) k = 'chest'; else if (d > 0.5 && r < 0.22) k = 'gem'; else if (d > 0.3 && r < 0.42) k = 'oyster'; else if (r < 0.6) k = 'coin'; else if (r < 0.8) k = 'star'; g.items.push({ k, x: rand(24, W - 24), y, ph: rand(0, 6) }); }
+  for (let y = SURF + 500; y < DEPTH; y += rand(120, 200) / (g.mode === 'night' ? 1.3 : 1)) { const d = y / DEPTH; g.mobs.push({ k: Math.random() < 0.65 - d * 0.3 ? 'jelly' : 'eel', x: rand(30, W - 30), y, by: y, vx: (Math.random() < 0.5 ? -1 : 1) * rand(30, 60) * (1 + d), ph: rand(0, 6), hit: 0 }); }
+  for (let y = SURF + 300; y < DEPTH; y += rand(160, 260)) g.rocks.push({ x: Math.random() < 0.5 ? rand(-10, 40) : rand(W - 40, W + 10), y, r: rand(20, 36) }); }
+arcade({
+  perks: [['tank', '🫧', 'Bình dưỡng khí', 'Air tank', '+5 giây dưỡng khí', '+5 seconds of air', 5, 40], ['fins', '🦶', 'Chân vịt', 'Fins', 'Bơi nhanh hơn', 'Swim faster', 4, 45], ['bag', '🎒', 'Túi lưới', 'Net bag', '+2 chỗ trong túi', '+2 bag slots', 4, 50], ['lamp', '🔦', 'Đèn lặn', 'Dive lamp', 'Nhìn xa hơn chỗ tối', 'See further in the dark', 3, 60]],
+  coins: (s) => s / 30,
+  W, H, modes: [['normal', 'Ban ngày', 'Daytime'], ['night', 'Lặn đêm', 'Night dive']],
+  sub: (m) => (m === 'night' ? T('Tối hơn, nhiều sứa · điểm ×1.5', 'Darker, more jellyfish · score ×1.5') : T('Giữ chạm/phím để bơi · lên thuyền để cất đồ', 'Hold touch/keys to swim · surface to bank loot')),
+  startOnTap: false,
+  init: (mode, api) => { const air = 35 + api.perk('tank') * 5; const g = { mode, x: W / 2, y: SURF - 10, vx: 0, vy: 0, air, airMax: air, dive: 1, dives: 3, bag: [], cap: 6 + api.perk('bag') * 2, sp: 150 * (1 + api.perk('fins') * 0.1), light: 150 + api.perk('lamp') * 50, banked: 0, pearls: 0, maxD: 0, fx: [], t: 0, ptr: null, onBoat: 1, drown: 0, inv: 0, face: 1 }; world(g); return g; },
+  down(x, y, g) { g.ptr = [x, y]; },
+  move(x, y, isDown, g) { if (isDown) g.ptr = [x, y]; },
+  up(x, y, g) { g.ptr = null; },
+  update(dt, g, api) { g.t += dt; for (const f of g.fx) f.t += dt; g.fx = g.fx.filter((f) => f.t < 1.2); g.inv = Math.max(0, g.inv - dt);
+    if (g.drown) { g.drown += dt; g.y -= 60 * dt; if (g.drown > 1.5) { g.drown = 0; nextDive(g, api); } return; }
+    const k = api.held; let ax = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0), ay = (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0) - (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0);
+    if (g.ptr) { const cam = camY(g), dx = g.ptr[0] - g.x, dy = g.ptr[1] - (g.y - cam), d = Math.hypot(dx, dy); if (d > 12) { ax = dx / d; ay = dy / d; } }
+    const n = Math.hypot(ax, ay) || 1, load = 1 - Math.min(0.35, bagW(g) * 0.025); g.vx += (ax / n * g.sp * load - g.vx) * Math.min(1, dt * 4); g.vy += (ay / n * g.sp * load - g.vy) * Math.min(1, dt * 4); if (!ax && !ay) g.vy -= 14 * dt;
+    if (ax) g.face = Math.sign(ax); g.x = clamp(g.x + g.vx * dt, 14, W - 14); g.y = clamp(g.y + g.vy * dt, SURF - 14, DEPTH + 30);
+    for (const r of g.rocks) { const d = Math.hypot(g.x - r.x, g.y - r.y); if (d < r.r + 12) { const ux = (g.x - r.x) / d, uy = (g.y - r.y) / d; g.x = r.x + ux * (r.r + 12); g.y = r.y + uy * (r.r + 12); } }
+    const under = g.y > SURF + 4; if (under) { g.onBoat = 0; const depth = (g.y - SURF) / (DEPTH - SURF); g.air -= dt * (1 + depth * 1.2); g.maxD = Math.max(g.maxD, g.y); if (g.y - SURF > (DEPTH - SURF) * 0.85) Hub.unlock('deep'); }
+    else if (!g.onBoat) { g.onBoat = 1; bank(g, api); }
+    else g.air = Math.min(g.airMax, g.air + dt * 12);
+    for (const it of g.items) { if (it.got) continue; it.ph += dt; const open = it.k !== 'oyster' || Math.sin(it.ph * 1.4) > -0.2; if (Math.abs(it.x - g.x) < 18 && Math.abs(it.y - g.y) < 18) { const I = ITEM[it.k]; if (!open) continue; const v = val(g, it); if (bagW(g) + I.w > g.cap) { const ch = g.bag.reduce((a, b) => (!a || b.v < a.v ? b : a), null); if (I.w === 1 && ch && ch.v < v && ITEM[ch.k].w === 1) { g.bag.splice(g.bag.indexOf(ch), 1); g.bagV -= ch.v; g.fx.push({ x: g.x, y: g.y + 22, s: T('Bỏ ', 'Drop ') + ITEM[ch.k].e, t: 0, c: '#bfe6ff' }); } else { if (!g.fullT || g.t - g.fullT > 1.5) { g.fullT = g.t; g.fx.push({ x: g.x, y: g.y - 26, s: T('Túi đầy!', 'Bag full!'), t: 0, c: '#e8536f' }); } continue; } }
+      it.got = 1; g.bag.push({ k: it.k, v }); if (it.k === 'oyster') g.pearls++; if (g.pearls >= 10) Hub.unlock('pearl'); g.bagV = (g.bagV || 0) + v; g.fx.push({ x: it.x, y: it.y - 10, s: I.e + ' ' + v, t: 0, c: '#fff' }); Hub.sound.tone(700 + I.v * 3, 0.06, 'triangle', 0.06); api.P.burst(it.x, it.y - camY(g), '#bfe6ff', 8, 80, 140); } }
+    for (const m of g.mobs) { m.ph += dt; if (m.k === 'jelly') { m.y = m.by + Math.sin(m.ph * 1.2) * 30; m.x += m.vx * 0.4 * dt; } else { m.x += m.vx * dt; m.y = m.by + Math.sin(m.ph * 3) * 8; } if (m.x < 16 || m.x > W - 16) m.vx *= -1;
+      if (g.inv <= 0 && Math.abs(m.x - g.x) < (m.k === 'eel' ? 26 : 18) && Math.abs(m.y - g.y) < 16) { g.inv = 1.2; g.air -= m.k === 'eel' ? 5 : 3.5; api.shake(5); Hub.vibrate(40); Hub.sound.tone(160, 0.2, 'sawtooth', 0.07); g.fx.push({ x: g.x, y: g.y - 26, s: (m.k === 'eel' ? '-5' : '-3.5') + T('s khí', 's air'), t: 0, c: '#e8536f' }); } }
+    if (g.air <= 0) { g.air = 0; g.drown = 0.01; const lost = g.bag.length; g.bag = []; g.bagV = 0; g.fx.push({ x: g.x, y: g.y - 30, s: T('Hết khí! Mất ', 'Out of air! Lost ') + lost + T(' món', ' items'), t: 0, c: '#e8536f' }); Hub.sound.tone(110, 0.5, 'sawtooth', 0.09); Hub.vibrate(90); } },
+  idle(dt, g) { g.t += dt; },
+  draw(ctx, g, api) { const cam = camY(g), dark = clamp((g.y - SURF) / DEPTH, 0, 1) * (g.mode === 'night' ? 1.4 : 1);
+    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, mix('#7fd0e6', '#1d4f7a', clamp((cam) / DEPTH, 0, 1))); bg.addColorStop(1, mix('#4aa6cf', '#0d2645', clamp((cam + H) / DEPTH, 0, 1))); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const sy = SURF - cam; if (sy > -60) { ctx.fillStyle = g.mode === 'night' ? '#20264a' : '#ffe9c4'; ctx.fillRect(0, 0, W, Math.max(0, sy)); ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let x = 0; x < W; x += 24) { ctx.beginPath(); ctx.arc(x + (g.t * 20) % 24, sy, 10, Math.PI, 0); ctx.fill(); } panel(ctx, W / 2 - 60, sy - 26, 120, 22, 10, '#a0704f'); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(W / 2, sy - 90); ctx.lineTo(W / 2, sy - 30); ctx.lineTo(W / 2 + 40, sy - 34); ctx.fill(); }
+    ctx.fillStyle = '#d8c79a'; const by = DEPTH + 40 - cam; if (by < H) ctx.fillRect(0, by, W, H - by);
+    for (const r of g.rocks) { const y = r.y - cam; if (y < -50 || y > H + 50) continue; ctx.fillStyle = '#5b5f7a'; ctx.beginPath(); ctx.arc(r.x, y, r.r, 0, 7); ctx.fill(); ctx.fillStyle = '#3fb47a'; ctx.fillRect(r.x - 2, y - r.r - 14, 3, 14); }
+    for (const it of g.items) { if (it.got) continue; const y = it.y - cam; if (y < -30 || y > H + 30) continue; const open = it.k !== 'oyster' || Math.sin(it.ph * 1.4) > -0.2; ctx.globalAlpha = open ? 1 : 0.5; text(ctx, ITEM[it.k].e, it.x, y + 8 + Math.sin(it.ph * 2) * 2, it.k === 'chest' ? 26 : 20, '#000', 'center', 900); ctx.globalAlpha = 1; }
+    for (const m of g.mobs) { const y = m.y - cam; if (y < -30 || y > H + 30) continue; if (m.k === 'jelly') { ctx.fillStyle = 'rgba(246,166,197,.85)'; ctx.beginPath(); ctx.arc(m.x, y, 13, Math.PI, 0); ctx.fill(); ctx.strokeStyle = 'rgba(246,166,197,.8)'; ctx.lineWidth = 2; for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(m.x + i * 6, y); ctx.quadraticCurveTo(m.x + i * 6 + Math.sin(m.ph * 4 + i) * 5, y + 10, m.x + i * 6, y + 20); ctx.stroke(); } } else { ctx.strokeStyle = '#6b8a3a'; ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i < 6; i++) { const xx = m.x - Math.sign(m.vx) * i * 7, yy = y + Math.sin(m.ph * 6 - i) * 4; i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(m.x + Math.sign(m.vx) * 2, y - 2, 2, 0, 7); ctx.fill(); } }
+    const dy = g.y - cam; ctx.globalAlpha = g.inv > 0 && (g.t * 12 | 0) % 2 ? 0.5 : 1; bong(ctx, g.x, dy, 13, { rot: g.y > SURF ? Math.atan2(g.vy, Math.abs(g.vx) + 30) * g.face * 0.5 : 0, look: g.face }); panel(ctx, g.x - 9 + g.face * 2, dy - 6, 18, 7, 3, 'rgba(74,143,224,.75)'); ctx.globalAlpha = 1;
+    if (g.y > SURF && !g.drown && (g.t * 2 | 0) % 2) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(g.x + g.face * 6, dy - 20 - (g.t * 30) % 20, 3, 0, 7); ctx.fill(); }
+    if (dark > 0.25) { const a = clamp((dark - 0.25) * 1.25, 0, 0.92), gr = ctx.createRadialGradient(g.x, dy, g.light * 0.35, g.x, dy, g.light); gr.addColorStop(0, 'rgba(5,12,30,0)'); gr.addColorStop(1, 'rgba(5,12,30,' + a + ')'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
+    for (const f of g.fx) text(ctx, f.s, f.x, f.y - cam - f.t * 30, 14, f.c, 'center', 900);
+    panel(ctx, 0, 0, W, 56, 0, 'rgba(255,255,255,.85)'); text(ctx, '💰 ' + Math.floor(g.banked * (g.mode === 'night' ? 1.5 : 1)), 12, 24, 16, '#352d5c', 'left', 900); text(ctx, T('Lần ', 'Dive ') + Math.min(g.dive, g.dives) + '/' + g.dives, W - 12, 24, 14, '#352d5c', 'right', 900);
+    text(ctx, '🎒 ' + bagW(g) + '/' + g.cap + ' · ' + bagV(g), W / 2, 24, 14, '#352d5c', 'center', 900); text(ctx, Math.max(0, Math.round((g.y - SURF) / 50)) + ' m', W - 12, 46, 12, '#6b6490', 'right', 800);
+    const f = g.air / g.airMax; panel(ctx, 12, 36, 200, 10, 5, 'rgba(0,0,0,.12)'); panel(ctx, 12, 36, 200 * f, 10, 5, f > 0.5 ? '#5ad8d0' : f > 0.25 ? '#f2c14e' : '#e8536f'); text(ctx, '🫧', 222, 46, 12, '#000', 'left', 900);
+    if (f < 0.25 && g.y > SURF && (g.t * 3 | 0) % 2) text(ctx, T('Ngoi lên!', 'Surface!'), W / 2, 90, 20, '#e8536f', 'center', 900); }
+});
+function camY(g) { return clamp(g.y - SY, -60, DEPTH + 60 - H + 40); }
+function bagW(g) { return g.bag.reduce((s, b) => s + ITEM[b.k].w, 0); }
+function mix(a, b, f) { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = p(a), B = p(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * f)).join(',') + ')'; }
+function val(g, it) { return Math.round(ITEM[it.k].v * (1.2 + (it.y - SURF) / DEPTH * 1.5)); }
+function bagV(g) { return g.bagV || 0; }
+function bank(g, api) { const n = g.bag.length; if (!n) { if (g.maxD > SURF + 60) nextDive(g, api, true); return; } const v = g.bagV; g.banked += v; g.bag = []; g.bagV = 0; g.fx.push({ x: W / 2, y: SURF - 60, s: '+' + v + ' 💰', t: 0, c: '#f2a93c' }); Hub.sound.tone(880, 0.25, 'triangle', 0.09); if (g.banked * (g.mode === 'night' ? 1.5 : 1) >= 1000) Hub.unlock('rich'); nextDive(g, api, true); }
+function nextDive(g, api, surfaced) { g.dive++; g.air = g.airMax; g.maxD = 0; if (!surfaced) { g.x = W / 2; g.y = SURF - 10; g.vx = g.vy = 0; g.onBoat = 1; }
+  if (g.dive > g.dives) { const tot = Math.floor(g.banked * (g.mode === 'night' ? 1.5 : 1)); api.end(tot, { title: T('Hết ngày lặn!', 'Dive day over!'), lines: [T('Ngọc trai: ', 'Pearls: ') + g.pearls, T('Tổng thu: ', 'Total haul: ') + tot] }); } else g.fx.push({ x: W / 2, y: SURF - 90, s: T('Lần lặn ', 'Dive ') + g.dive, t: 0, c: '#352d5c' }); }

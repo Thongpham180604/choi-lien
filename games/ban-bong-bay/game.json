@@ -1,0 +1,87 @@
+{
+  "name": "Tiệm Bắn Bóng Bay",
+  "name_en": "Balloon Pop Stall",
+  "desc": "Bóng bay lơ lửng bay lên – chạm để bắn nổ! Giữ chuỗi để nhân điểm, bóng vàng nhiều điểm, bóng băng làm chậm, tránh bóng bom.",
+  "desc_en": "Balloons float up – tap to pop them! Keep a chain going to multiply points; golden balloons pay big, ice balloons slow time, and avoid the bombs.",
+  "cat": "action",
+  "tags": [
+    "ban bong",
+    "balloon",
+    "hoi cho",
+    "nham ban",
+    "phan xa"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 210,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bình thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "sniper",
+      "name": "Bóng nhỏ",
+      "name_en": "Tiny balloons"
+    }
+  ],
+  "help": "Chạm vào bóng để bắn. Mỗi 5 quả liên tiếp tăng hệ số nhân; bắn trượt hoặc để bóng thường bay mất sẽ giảm chuỗi. ★ bóng vàng 50 điểm, ❄️ làm chậm 4 giây, ⏱️ cộng 4 giây, 💣 bị trừ 5 giây và mất chuỗi.\n\nBàn phím: dùng phím mũi tên di chuyển tâm ngắm, Space để bắn. Chế độ Bóng nhỏ: bóng bé hơn nhưng điểm ×2.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Tap balloons to pop them. Every 5 in a row raises your multiplier; misses or escaped balloons cut the chain. ★ golden = 50 points, ❄️ slows for 4 s, ⏱️ adds 4 s, 💣 costs 5 s and your chain.\n\nKeyboard: move the crosshair with the arrows, Space to shoot. Tiny mode: smaller balloons, double points.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "Mũi tên + Space",
+    "keyboard_en": "Arrows + Space",
+    "touch": "Chạm vào bóng",
+    "touch_en": "Tap balloons"
+  },
+  "achievements": [
+    {
+      "id": "gold20",
+      "icon": "🌟",
+      "name": "Săn bóng vàng",
+      "name_en": "Gold hunter",
+      "desc": "Bắn 20 bóng vàng trong một ván",
+      "desc_en": "Pop 20 golden balloons in one run"
+    },
+    {
+      "id": "combo30",
+      "icon": "🔗",
+      "name": "Tay súng",
+      "name_en": "Sharpshooter",
+      "desc": "Chuỗi 30 quả",
+      "desc_en": "30-pop chain"
+    },
+    {
+      "id": "s1000",
+      "icon": "🎈",
+      "name": "Nghìn điểm",
+      "name_en": "Thousand",
+      "desc": "Đạt 1000 điểm",
+      "desc_en": "Score 1000"
+    },
+    {
+      "id": "s3000",
+      "icon": "🏆",
+      "name": "Vua hội chợ",
+      "name_en": "Fair champion",
+      "desc": "Đạt 3000 điểm",
+      "desc_en": "Score 3000"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "name": "Bẻ Ghi Tàu",
+  "name_en": "Rail Switch",
+  "desc": "Chạm vào các ghi để đổi hướng đường ray, đưa mỗi đoàn tàu về đúng ga cùng màu. Tàu càng lúc càng nhanh, càng đông và có thêm ga mới!",
+  "desc_en": "Tap the switches to flip the tracks and send every train to the station of its colour. Trains get faster and busier, and new stations open up!",
+  "cat": "action",
+  "tags": [
+    "be ghi",
+    "tau hoa",
+    "train",
+    "duong ray",
+    "phan xa",
+    "mau sac"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 214,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Bình thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "rush",
+      "name": "Giờ cao điểm",
+      "name_en": "Rush hour"
+    }
+  ],
+  "help": "Tàu chạy từ trên xuống, tới mỗi ghi (vòng tròn có mũi tên) sẽ rẽ theo hướng mũi tên. Chạm vào ghi để đổi hướng. Đưa tàu vào ga cùng màu được điểm, sai ga mất 1 mạng.\n\nBắt đầu với 3 ga mở, cứ 8 chuyến đúng mở thêm 1 ga (tối đa 8). Giao đúng liên tiếp được cộng điểm chuỗi. Bàn phím: mũi tên chọn ghi, Space để bẻ, hoặc phím 1–7.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
+  "help_en": "Trains run downwards and turn at each switch (circle with an arrow) the way it points. Tap a switch to flip it. Right station = points, wrong station = lose a life.\n\nYou start with 3 open stations; every 8 deliveries opens another (up to 8). Correct deliveries in a row add streak points. Keyboard: arrows to select a switch, Space to flip, or keys 1–7.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "controls": {
+    "keyboard": "Mũi tên + Space · 1–7",
+    "keyboard_en": "Arrows + Space · 1–7",
+    "touch": "Chạm vào ghi",
+    "touch_en": "Tap switches"
+  },
+  "achievements": [
+    {
+      "id": "t50",
+      "icon": "🚂",
+      "name": "Trưởng ga",
+      "name_en": "Station master",
+      "desc": "Giao 50 chuyến trong một ván",
+      "desc_en": "Deliver 50 trains in one run"
+    },
+    {
+      "id": "t200",
+      "icon": "🛤️",
+      "name": "Tổng điều phối",
+      "name_en": "Rail boss",
+      "desc": "Giao 200 chuyến trong một ván",
+      "desc_en": "Deliver 200 trains in one run"
+    },
+    {
+      "id": "perfect20",
+      "icon": "🎯",
+      "name": "Không sai một ly",
+      "name_en": "Flawless",
+      "desc": "Giao đúng 20 chuyến liên tiếp",
+      "desc_en": "20 correct deliveries in a row"
+    },
+    {
+      "id": "maxed",
+      "icon": "🛒",
+      "name": "Trang bị tận răng",
+      "name_en": "Fully upgraded",
+      "desc": "Mua mọi nâng cấp tới mức tối đa",
+      "desc_en": "Max out every upgrade"
+    }
+  ]
+}
