@@ -1,0 +1,75 @@
+{
+  "name": "Tháp Hà Nội",
+  "name_en": "Tower of Hanoi",
+  "desc": "Câu đố kinh điển: chuyển cả chồng đĩa sang cọc bên phải, mỗi lần một đĩa, không bao giờ đặt đĩa lớn lên đĩa nhỏ. Từ 3 tới 9 đĩa.",
+  "desc_en": "The classic puzzle: move the whole stack to the right peg, one disc at a time, never a larger disc on a smaller one. From 3 to 9 discs.",
+  "cat": "puzzle",
+  "tags": [
+    "thap ha noi",
+    "hanoi",
+    "xep dia",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 107,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm một cọc để nhấc đĩa trên cùng, rồi chạm cọc khác để đặt xuống. Đĩa lớn không được nằm trên đĩa nhỏ hơn.\n\nChuyển hết đĩa sang cọc ĐÍCH (bên phải) để qua màn. Số nước ít nhất với n đĩa là 2ⁿ − 1 – thử đạt chuẩn nhé!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Tap a peg to lift its top disc, then tap another peg to drop it. A disc may never sit on a smaller one.\n\nMove every disc to the GOAL peg (right) to clear the level. The minimum for n discs is 2ⁿ − 1 moves – try to hit par!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Phím 1 2 3 (hoặc A S D) chọn cọc · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Keys 1 2 3 (or A S D) pick a peg · Z undo · [ ] change level",
+    "touch": "Chạm cọc nguồn rồi cọc đích",
+    "touch_en": "Tap the source peg, then the target"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "six",
+      "icon": "🗼",
+      "name": "Tháp cao",
+      "name_en": "Tall tower",
+      "desc": "Giải màn 6 đĩa",
+      "desc_en": "Solve the 6-disc level"
+    },
+    {
+      "id": "master",
+      "icon": "🧠",
+      "name": "Bậc thầy",
+      "name_en": "Grand master",
+      "desc": "Giải 9 đĩa trong đúng 511 nước",
+      "desc_en": "Solve 9 discs in exactly 511 moves"
+    },
+    {
+      "id": "all_normal",
+      "icon": "👑",
+      "name": "Phá đảo Tháp Hà Nội",
+      "name_en": "Complete Tower",
+      "desc": "Giải hết mọi màn Tháp Hà Nội",
+      "desc_en": "Solve every Tower level"
+    }
+  ]
+}

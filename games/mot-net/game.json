@@ -1,0 +1,67 @@
+{
+  "name": "Một Nét Vẽ",
+  "name_en": "One Stroke",
+  "desc": "Kéo một đường liền từ ngôi sao đi qua mọi ô trống, mỗi ô đúng một lần. Dễ hiểu, khó buông! 40 màn.",
+  "desc_en": "Draw one continuous line from the star through every empty cell, each exactly once. Easy to learn, hard to put down! 40 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "mot net",
+    "one line",
+    "noi duong",
+    "ve",
+    "logic"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 115,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Bắt đầu kéo từ ô có ngôi sao. Đường đi chỉ đi ngang hoặc dọc sang ô kề bên và không được đi lại ô cũ. Kéo lùi để xóa bớt, hoặc chạm một ô trên đường để cắt từ đó.\n\nPhủ kín mọi ô trống là qua màn. Mẹo: để ý những ô chỉ có một lối vào – chúng thường là điểm cuối.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Start dragging from the star. The line moves horizontally or vertically to neighbouring cells and may not revisit a cell. Drag back to erase, or tap a cell on the line to cut it there.\n\nCover every empty cell to win. Tip: watch for cells with only one way in – they are usually the end.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên kéo dài đường · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows extend the line · Z undo · [ ] change level",
+    "touch": "Kéo ngón tay để vẽ",
+    "touch_en": "Drag to draw"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "big",
+      "icon": "✏️",
+      "name": "Nét dài",
+      "name_en": "Long stroke",
+      "desc": "Giải màn 28",
+      "desc_en": "Solve level 28"
+    },
+    {
+      "id": "all_normal",
+      "icon": "👑",
+      "name": "Phá đảo Một Nét Vẽ",
+      "name_en": "Complete One Stroke",
+      "desc": "Giải hết mọi màn Một Nét Vẽ",
+      "desc_en": "Solve every One Stroke level"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+// Tháp Hà Nội – chuyển cả chồng đĩa sang cọc đích, mỗi lần một đĩa, đĩa lớn không được đè lên đĩa nhỏ.
+import { puzzle, Hub, T, text, panel, TOP, BOT } from './puzzle.js';
+const W = 360, H = 600, LV = [3, 4, 5, 6, 7, 8, 9], COLS = ['#e8536f', '#f29c3c', '#f2c14e', '#3fb47a', '#5ad8d0', '#4a8fe0', '#7b68c8', '#c26ad8', '#f6a6c5'];
+const PX = [W / 6, W / 2, W * 5 / 6], BASE = 440;
+const pegAt = (x) => (x < W / 3 ? 0 : x < W * 2 / 3 ? 1 : 2);
+puzzle({
+  W, H, count: () => LV.length,
+  label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + LV.length + ' · ' + LV[i] + T(' đĩa', ' discs'),
+  level(m, i) { const n = LV[i], pegs = [[], [], []]; for (let k = n; k >= 1; k--) pegs[0].push(k); return { n, pegs, sel: null }; },
+  par: (s) => 2 ** s.n - 1,
+  down(x, y, s, ui) { if (y < TOP || y > H - BOT) return null; const p = pegAt(x); return ['tap', p]; },
+  key(c, s, ui, go) { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(c); if (i >= 0) go(['tap', i]); const j = ['KeyA', 'KeyS', 'KeyD'].indexOf(c); if (j >= 0) go(['tap', j]); },
+  apply(s, m, ui) {
+    if (m[0] === 'mv') { const [, a, b] = m; const d = s.pegs[a].at(-1); if (!d || (s.pegs[b].length && s.pegs[b].at(-1) < d)) return null; s.pegs[b].push(s.pegs[a].pop()); s.sel = null; Hub.sound.tone(260 + d * 40, 0.07, 'triangle', 0.1); return s; }
+    const p = m[1];
+    if (ui.sel == null) { if (!s.pegs[p].length) return null; ui.sel = p; Hub.sound.play('click'); return null; }
+    const a = ui.sel; ui.sel = null; if (a === p) return null;
+    const d = s.pegs[a].at(-1); if (s.pegs[p].length && s.pegs[p].at(-1) < d) { Hub.sound.play('error'); ui.flash = 0.4; ui.bad = p; return null; }
+    s.pegs[p].push(s.pegs[a].pop()); Hub.sound.tone(260 + d * 40, 0.07, 'triangle', 0.1); return s;
+  },
+  solved: (s) => s.pegs[2].length === s.n,
+  onSolve(mode, i, moves, s) { if (s.n >= 6) Hub.unlock('six'); if (s.n >= 9 && moves === 511) Hub.unlock('master'); },
+  hint: (s) => T('Chạm cọc để nhấc đĩa, chạm cọc khác để đặt · đích: cọc phải', 'Tap a peg to lift, another to drop · goal: right peg'),
+  draw(ctx, s, ui) {
+    const n = s.n, maxW = W / 3 - 14, minW = 34, dh = Math.min(30, 300 / n);
+    panel(ctx, 10, BASE, W - 20, 16, 8, '#b98a5a'); panel(ctx, 10, BASE + 12, W - 20, 6, 3, '#8a6440');
+    text(ctx, T('ĐÍCH', 'GOAL'), PX[2], BASE + 46, 12, '#3fb47a', 'center', 900);
+    for (let p = 0; p < 3; p++) {
+      if (ui.sel === p) { ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.beginPath(); ctx.roundRect(PX[p] - W / 6 + 6, TOP + 30, W / 3 - 12, BASE - TOP - 26, 16); ctx.fill(); }
+      if (ui.flash > 0 && ui.bad === p) { ctx.fillStyle = 'rgba(232,83,111,' + ui.flash + ')'; ctx.beginPath(); ctx.roundRect(PX[p] - W / 6 + 6, TOP + 30, W / 3 - 12, BASE - TOP - 26, 16); ctx.fill(); }
+      panel(ctx, PX[p] - 5, BASE - n * dh - 50, 10, n * dh + 52, 5, p === 2 ? '#9ed8a8' : '#d8cdef');
+      s.pegs[p].forEach((d, k) => { const w = minW + (maxW - minW) * (d - 1) / Math.max(1, n - 1); let y = BASE - (k + 1) * dh; const top = k === s.pegs[p].length - 1 && ui.sel === p; if (top) y = BASE - n * dh - 90 + Math.sin(ui.t * 6) * 4;
+        ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2, y + 3, w, dh - 3, (dh - 3) / 2); ctx.fill();
+        ctx.fillStyle = COLS[(d - 1) % COLS.length]; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2, y, w, dh - 3, (dh - 3) / 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2 + 6, y + 3, w - 12, (dh - 3) * 0.3, 4); ctx.fill(); });
+      text(ctx, String(p + 1), PX[p], BASE + 30, 13, '#8a83a8', 'center', 800);
+    }
+  }
+});

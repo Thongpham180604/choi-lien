@@ -1,0 +1,75 @@
+{
+  "name": "Giải Cứu Xe",
+  "name_en": "Car Escape",
+  "desc": "Bãi đỗ xe kẹt cứng! Trượt các xe tới lui để mở đường cho xe đỏ ra cổng. 35 màn từ dễ tới cực khó, màn nào cũng có số nước tối ưu.",
+  "desc_en": "The car park is jammed! Slide cars back and forth to clear a path for the red car. 35 levels from easy to fiendish, each with an optimal move count.",
+  "cat": "puzzle",
+  "tags": [
+    "giai cuu xe",
+    "unblock",
+    "ket xe",
+    "bai do xe",
+    "logic"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 113,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Mỗi xe chỉ chạy được theo hướng thân xe (xe nằm ngang chạy ngang, xe nằm dọc chạy dọc) và không đi xuyên xe khác. Kéo xe để trượt.\n\nĐưa xe đỏ có ngôi sao tới cổng bên phải để qua màn. Số \"chuẩn\" là số nước ít nhất có thể – mỗi lần trượt một xe (dù xa bao nhiêu) tính là một nước.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Cars move only along their length (horizontal cars sideways, vertical cars up and down) and cannot pass through each other. Drag a car to slide it.\n\nGet the red star car to the exit on the right. \"Par\" is the fewest possible moves – each slide of one car (any distance) counts as one move.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Q / E chọn xe, mũi tên đẩy · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Q / E pick a car, arrows push · Z undo · [ ] change level",
+    "touch": "Kéo xe để trượt",
+    "touch_en": "Drag a car to slide"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "hard",
+      "icon": "🚗",
+      "name": "Tài xế lão luyện",
+      "name_en": "Expert driver",
+      "desc": "Giải màn 20",
+      "desc_en": "Solve level 20"
+    },
+    {
+      "id": "all",
+      "icon": "👑",
+      "name": "Thông xe",
+      "name_en": "All clear",
+      "desc": "Giải hết 35 màn",
+      "desc_en": "Solve all 35 levels"
+    }
+  ]
+}

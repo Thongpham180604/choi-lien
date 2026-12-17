@@ -1,0 +1,75 @@
+{
+  "name": "Nhảy Bi",
+  "name_en": "Peg Jump",
+  "desc": "Bi nhảy qua viên bên cạnh vào lỗ trống, viên bị nhảy qua bị loại. Chỉ để lại đúng một viên! 30 màn từ dễ tới bàn đầy 32 viên.",
+  "desc_en": "Jump a marble over its neighbour into an empty hole; the jumped one is removed. Leave just one! 30 levels up to the full 32-marble board.",
+  "cat": "puzzle",
+  "tags": [
+    "nhay bi",
+    "peg solitaire",
+    "co nhay",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 109,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm một viên bi rồi chạm lỗ trống cách nó đúng 2 ô (theo hàng ngang hoặc dọc) – viên ở giữa phải có bi và sẽ bị loại. Nếu bi chỉ có một hướng nhảy, nó tự nhảy luôn.\n\nQua màn khi trên bàn chỉ còn một viên. Mọi màn đều chắc chắn có lời giải.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Tap a marble, then an empty hole exactly 2 spaces away (straight line) – the marble in between is removed. If there is only one jump, it happens automatically.\n\nClear the level with a single marble left. Every level is guaranteed solvable.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Chuột: chọn bi rồi chọn lỗ · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Mouse: pick a marble, then a hole · Z undo · [ ] change level",
+    "touch": "Chạm bi rồi chạm lỗ trống",
+    "touch_en": "Tap a marble, then a hole"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "center",
+      "icon": "🎯",
+      "name": "Hồng tâm",
+      "name_en": "Bullseye",
+      "desc": "Kết thúc với viên bi cuối ở chính giữa",
+      "desc_en": "Finish with the last marble in the centre"
+    },
+    {
+      "id": "full",
+      "icon": "🏆",
+      "name": "Bàn đầy",
+      "name_en": "Full board",
+      "desc": "Giải màn 30 (32 viên)",
+      "desc_en": "Solve level 30 (32 marbles)"
+    },
+    {
+      "id": "all_normal",
+      "icon": "👑",
+      "name": "Phá đảo Nhảy Bi",
+      "name_en": "Complete Peg Jump",
+      "desc": "Giải hết mọi màn Nhảy Bi",
+      "desc_en": "Solve every Peg Jump level"
+    }
+  ]
+}

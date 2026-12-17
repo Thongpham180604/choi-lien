@@ -1,0 +1,92 @@
+{
+  "name": "Ô Nhị Phân",
+  "name_en": "Sun & Moon",
+  "desc": "Tô mỗi ô Mặt Trời hoặc Mặt Trăng theo 3 luật đơn giản. Thuần logic như Sudoku, mỗi màn chỉ có một đáp án. 60 màn.",
+  "desc_en": "Fill each cell with a Sun or a Moon following 3 simple rules. Pure logic like Sudoku, one answer per puzzle. 60 levels.",
+  "cat": "puzzle",
+  "tags": [
+    "nhi phan",
+    "takuzu",
+    "binairo",
+    "logic",
+    "sudoku"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 111,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s8",
+      "name": "8×8",
+      "name_en": "8×8"
+    },
+    {
+      "id": "s10",
+      "name": "10×10",
+      "name_en": "10×10"
+    }
+  ],
+  "help": "Luật:\n• Không có quá 2 ô giống nhau đứng liền nhau (ngang hoặc dọc).\n• Mỗi hàng và mỗi cột có số Mặt Trời bằng số Mặt Trăng.\n• Không có hai hàng giống hệt nhau, cũng không có hai cột giống hệt nhau.\n\nChạm ô trống để đổi: trống → ☀ → ☾. Ô có chấm nhỏ là ô cho sẵn. Chỗ vi phạm luật sẽ được tô đỏ.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Rules:\n• No more than 2 identical cells side by side (row or column).\n• Each row and column has as many Suns as Moons.\n• No two rows are identical, nor two columns.\n\nTap a cell to cycle: empty → ☀ → ☾. Cells with a small dot are given. Broken rules are shown in red.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển · 1 ☀ · 2 ☾ · 0 xóa · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move · 1 ☀ · 2 ☾ · 0 clear · Z undo · [ ] change level",
+    "touch": "Chạm ô để đổi",
+    "touch_en": "Tap to cycle"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "big",
+      "icon": "🌗",
+      "name": "Ngày và đêm",
+      "name_en": "Day and night",
+      "desc": "Giải một màn 10×10",
+      "desc_en": "Solve a 10×10 puzzle"
+    },
+    {
+      "id": "all_s6",
+      "icon": "👑",
+      "name": "Phá đảo bảng 6×6",
+      "name_en": "Complete 6×6",
+      "desc": "Giải hết mọi màn bảng 6×6",
+      "desc_en": "Solve every 6×6 level"
+    },
+    {
+      "id": "all_s10",
+      "icon": "👑",
+      "name": "Phá đảo bảng 10×10",
+      "name_en": "Complete 10×10",
+      "desc": "Giải hết mọi màn bảng 10×10",
+      "desc_en": "Solve every 10×10 level"
+    }
+  ]
+}

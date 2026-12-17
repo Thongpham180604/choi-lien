@@ -1,0 +1,67 @@
+{
+  "name": "Đẩy Thùng",
+  "name_en": "Box Pusher",
+  "desc": "Bông làm thủ kho: đẩy từng thùng gỗ vào ô đích. Chỉ đẩy được, không kéo được – một bước sai là kẹt góc! 40 màn, mọi màn đều được máy kiểm chứng có lời giải.",
+  "desc_en": "Bông runs the warehouse: push every crate onto a target. You can push but never pull – one wrong step and a crate is stuck! 40 levels, every one verified solvable.",
+  "cat": "puzzle",
+  "tags": [
+    "day thung",
+    "sokoban",
+    "kho hang",
+    "logic",
+    "bong"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 114,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Vuốt, dùng mũi tên, hoặc chạm ô cạnh Bông để đi; chạm ô xa để Bông tự đi tới (nếu không cần đẩy thùng). Đi vào thùng sẽ đẩy nó tới một ô, miễn phía sau trống.\n\nĐưa mọi thùng vào ô đích (vòng tròn xanh) để qua màn. Thùng bị đẩy vào góc tường sẽ không kéo ra được – hãy dùng Đi lại!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Swipe, use the arrow keys, or tap a square next to Bông to step; tap a far square to walk there (when no pushing is needed). Walking into a crate pushes it if the space behind is free.\n\nPut every crate on a target (green circle) to clear the level. A crate pushed into a corner cannot be pulled out – use Undo!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên hoặc W A S D · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows or W A S D · Z undo · [ ] change level",
+    "touch": "Vuốt hoặc chạm ô để đi",
+    "touch_en": "Swipe or tap to move"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "hard",
+      "icon": "📦",
+      "name": "Thủ kho giỏi",
+      "name_en": "Master stocker",
+      "desc": "Giải màn 20",
+      "desc_en": "Solve level 20"
+    },
+    {
+      "id": "all",
+      "icon": "👑",
+      "name": "Kho gọn gàng",
+      "name_en": "Tidy warehouse",
+      "desc": "Giải hết 40 màn",
+      "desc_en": "Solve all 40 levels"
+    }
+  ]
+}

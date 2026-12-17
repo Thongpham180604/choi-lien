@@ -1,0 +1,75 @@
+{
+  "name": "Xoay Ống Nước",
+  "name_en": "Pipe Twist",
+  "desc": "Xoay từng khúc ống để nước từ bồn chảy tới mọi chậu cây, không rò rỉ giọt nào. 36 màn, bảng lớn dần tới 9×9.",
+  "desc_en": "Rotate pipe pieces so water flows from the tank to every plant without a single leak. 36 levels growing to 9×9.",
+  "cat": "puzzle",
+  "tags": [
+    "xoay ong",
+    "ong nuoc",
+    "pipes",
+    "noi ong",
+    "logic"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 110,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm một khúc ống để xoay 90°. Ống được nối nước sẽ chuyển màu xanh. Qua màn khi mọi ô đều có nước và không có đầu ống nào hở ra ngoài.\n\nMẹo: bắt đầu từ các góc và mép bảng – ở đó ống chỉ có ít hướng xoay hợp lệ.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Tap a pipe to rotate it 90°. Connected pipes turn blue. Clear the level when every tile has water and no pipe end is left open.\n\nTip: start at corners and edges – pipes there have few valid orientations.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space xoay · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space rotates · Z undo · [ ] change level",
+    "touch": "Chạm ống để xoay",
+    "touch_en": "Tap a pipe to rotate"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "big",
+      "icon": "🚰",
+      "name": "Thợ ống nước",
+      "name_en": "Plumber",
+      "desc": "Giải màn 24",
+      "desc_en": "Solve level 24"
+    },
+    {
+      "id": "all_normal",
+      "icon": "👑",
+      "name": "Phá đảo Xoay Ống",
+      "name_en": "Complete Pipe Twist",
+      "desc": "Giải hết mọi màn Xoay Ống",
+      "desc_en": "Solve every Pipe Twist level"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "name": "Tắt Đèn",
+  "name_en": "Lights Off",
+  "desc": "Chạm một chiếc đèn, nó và 4 đèn kề bên đều đảo trạng thái. Tắt hết cả bảng đèn! 90 màn trên 3 cỡ bảng.",
+  "desc_en": "Tap a lamp and it flips along with its 4 neighbours. Switch off the whole board! 90 levels on 3 board sizes.",
+  "cat": "puzzle",
+  "tags": [
+    "tat den",
+    "lights out",
+    "den",
+    "logic",
+    "tri tue"
+  ],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 108,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "s5",
+      "name": "5×5",
+      "name_en": "5×5"
+    },
+    {
+      "id": "s6",
+      "name": "6×6",
+      "name_en": "6×6"
+    },
+    {
+      "id": "s7",
+      "name": "7×7",
+      "name_en": "7×7"
+    }
+  ],
+  "help": "Mỗi lần chạm, chiếc đèn đó cùng các đèn ở trên, dưới, trái, phải sẽ đảo trạng thái (sáng ↔ tắt). Tắt hết mọi đèn để qua màn.\n\nMẹo: thứ tự chạm không quan trọng, và chạm hai lần một đèn coi như chưa chạm. Thử \"đuổi đèn\" từng hàng từ trên xuống!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
+  "help_en": "Each tap flips that lamp and the ones above, below, left and right (on ↔ off). Switch every lamp off to win.\n\nTip: the order of taps does not matter, and tapping a lamp twice cancels out. Try \"chasing\" the lights down row by row!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "controls": {
+    "keyboard": "Mũi tên di chuyển, Space chạm đèn · Z đi lại · [ ] đổi màn",
+    "keyboard_en": "Arrows move, Space toggles · Z undo · [ ] change level",
+    "touch": "Chạm đèn",
+    "touch_en": "Tap a lamp"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧩",
+      "name": "Màn đầu tiên",
+      "name_en": "First solve",
+      "desc": "Giải xong một màn",
+      "desc_en": "Solve a level"
+    },
+    {
+      "id": "ten",
+      "icon": "🔟",
+      "name": "Mười màn",
+      "name_en": "Ten down",
+      "desc": "Giải xong 10 màn",
+      "desc_en": "Solve 10 levels"
+    },
+    {
+      "id": "par",
+      "icon": "⭐",
+      "name": "Chuẩn chỉnh",
+      "name_en": "On par",
+      "desc": "Giải một màn trong số nước chuẩn",
+      "desc_en": "Solve a level within par"
+    },
+    {
+      "id": "big",
+      "icon": "💡",
+      "name": "Thợ điện",
+      "name_en": "Electrician",
+      "desc": "Giải màn 10 bảng 7×7",
+      "desc_en": "Solve 7×7 level 10"
+    },
+    {
+      "id": "all_s5",
+      "icon": "👑",
+      "name": "Phá đảo bảng 5×5",
+      "name_en": "Complete 5×5",
+      "desc": "Giải hết mọi màn bảng 5×5",
+      "desc_en": "Solve every 5×5 level"
+    },
+    {
+      "id": "all_s7",
+      "icon": "👑",
+      "name": "Phá đảo bảng 7×7",
+      "name_en": "Complete 7×7",
+      "desc": "Giải hết mọi màn bảng 7×7",
+      "desc_en": "Solve every 7×7 level"
+    }
+  ]
+}
