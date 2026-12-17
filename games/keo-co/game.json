@@ -1,0 +1,75 @@
+{
+  "name": "Kéo Co",
+  "name_en": "Tug of War",
+  "desc": "Trò kéo co dân gian phiên bản ngón tay: chạm liên tục để kéo dây về phía mình. Chạm đúng nhịp vùng xanh để kéo mạnh gấp ba!",
+  "desc_en": "Folk tug of war for your fingertips: tap fast to pull the rope your way. Tap when the beat marker is in the green zone for a triple-strength pull!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "keo co",
+    "tro choi dan gian",
+    "cham nhanh",
+    "nhip",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 70,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Chạm liên tục vào nửa màn hình của bạn (hoặc nhấn Space) để kéo dây. Khi vạch nhịp đang nằm trong vùng xanh, mỗi lần chạm kéo mạnh gấp ba. Kéo dấu đỏ giữa dây qua vạch phía bạn là thắng hiệp.\n\nThắng 3 hiệp trước là thắng trận. Chạm đều tay, đúng nhịp mạnh hơn bấm loạn xạ!\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
+  "help_en": "Tap your half of the screen repeatedly (or press Space) to pull. While the beat marker is in the green zone each tap pulls three times harder. Drag the red rope mark past your line to win the round.\n\nFirst to 3 rounds wins. Steady, on-beat taps beat frantic mashing!\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "controls": {
+    "keyboard": "P1: Space · P2: Enter",
+    "keyboard_en": "P1: Space · P2: Enter",
+    "touch": "Mỗi người chạm nửa màn hình của mình",
+    "touch_en": "Each player taps their own half"
+  },
+  "achievements": [
+    {
+      "id": "rhythm",
+      "icon": "🥁",
+      "name": "Đúng nhịp",
+      "name_en": "On the beat",
+      "desc": "10 lần kéo chuẩn trong một hiệp",
+      "desc_en": "10 perfect pulls in one round"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ]
+}

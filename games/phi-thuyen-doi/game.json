@@ -1,0 +1,75 @@
+{
+  "name": "Phi Thuyền Đối Đầu",
+  "name_en": "Star Duel",
+  "desc": "Hai phi thuyền đấu súng giữa bãi thiên thạch. Nhặt khiên và đạn ba để lật ngược thế trận. Bắn hạ đối thủ 3 lần để thắng.",
+  "desc_en": "Two starships duel among drifting asteroids. Grab shields and triple-shot to turn the tide. Shoot your rival down 3 times to win.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "phi thuyen",
+    "ban sung",
+    "vu tru",
+    "space",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 76,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo (hoặc W A S D / mũi tên) để bay – phi thuyền tự quay theo hướng bạn kéo. Chạm nhanh (hoặc Space) để bắn. Mỗi hiệp mỗi bên có 3 máu; đạn cũng va vào thiên thạch.\n\nVật phẩm rơi giữa trận: ⛨ khiên chặn một phát bắn, ✦ đạn ba tỏa rộng. Thắng 3 hiệp trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
+  "help_en": "Drag (or W A S D / arrows) to fly – the ship turns toward where you drag. Quick tap (or Space) to fire. Each side has 3 HP per round; shots also hit asteroids.\n\nPick-ups: ⛨ shield blocks one shot, ✦ triple-shot spreads wide. First to 3 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "flawless",
+      "icon": "🛡️",
+      "name": "Không tì vết",
+      "name_en": "Flawless",
+      "desc": "Hạ máy khi vẫn đủ 3 máu",
+      "desc_en": "Shoot down the CPU at full HP"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ]
+}

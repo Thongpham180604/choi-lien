@@ -1,0 +1,83 @@
+{
+  "name": "Khúc Côn Cầu Đĩa",
+  "name_en": "Air Hockey",
+  "desc": "Đẩy đĩa trượt vun vút vào khung thành đối thủ. Đập mạnh, bật thành, phòng thủ chặt – ai ghi 5 bàn trước thắng.",
+  "desc_en": "Smash a sliding puck into your opponent's goal. Bank shots off the walls, defend hard – first to 5 goals wins.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "khuc con cau",
+    "air hockey",
+    "dia truot",
+    "the thao",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 67,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bạn điều khiển gậy tím ở nửa sân dưới. Kéo ngón tay (hoặc dùng W A S D / mũi tên) để di chuyển gậy, chạm vào đĩa để đánh. Gậy di chuyển càng nhanh, cú đánh càng mạnh.\n\nĐưa đĩa vào khung thành phía trên để ghi bàn. Gậy không được qua vạch giữa sân. Ai ghi 5 bàn trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
+  "help_en": "You control the purple mallet in the lower half. Drag (or use W A S D / arrows) to move it and hit the puck – the faster the mallet moves, the harder the shot.\n\nGet the puck into the top goal to score. Mallets cannot cross the centre line. First to 5 goals wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "goal",
+      "icon": "🥅",
+      "name": "Bàn đầu tiên",
+      "name_en": "First goal",
+      "desc": "Ghi bàn vào lưới máy",
+      "desc_en": "Score against the CPU"
+    },
+    {
+      "id": "smash",
+      "icon": "💥",
+      "name": "Cú đập sấm sét",
+      "name_en": "Thunder smash",
+      "desc": "Đánh đĩa cực mạnh",
+      "desc_en": "Hit the puck at very high speed"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ]
+}

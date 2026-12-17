@@ -1,0 +1,75 @@
+{
+  "name": "Rắn Đôi",
+  "name_en": "Snake Duel",
+  "desc": "Hai chú rắn cùng săn táo trên một sân. Ăn táo để dài ra và chặn đường đối thủ – đâm vào ai là thua hiệp!",
+  "desc_en": "Two snakes hunt apples in the same field. Grow longer and cut off your rival – crash into anything and you lose the round!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "ran san moi",
+    "snake",
+    "ran",
+    "co dien",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 75,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Rắn của bạn màu tím. Vuốt (hoặc W A S D / mũi tên) để rẽ. Ăn táo để dài thêm. Đâm vào tường, thân mình hoặc thân đối thủ là thua hiệp; hai đầu đâm nhau thì hòa.\n\nMỗi hiệp có 90 giây, hết giờ rắn dài hơn thắng. Thắng 3 hiệp trước là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
+  "help_en": "Your snake is purple. Swipe (or W A S D / arrows) to turn. Eat apples to grow. Hitting a wall, yourself or the other snake loses the round; a head-on crash is a draw.\n\nEach round lasts 90 seconds – the longer snake wins at time-up. First to 3 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "long",
+      "icon": "🐍",
+      "name": "Trăn khổng lồ",
+      "name_en": "Giant python",
+      "desc": "Dài 20 đốt khi đấu máy",
+      "desc_en": "Reach length 20 vs CPU"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ]
+}

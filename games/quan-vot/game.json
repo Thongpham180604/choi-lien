@@ -1,0 +1,83 @@
+{
+  "name": "Quần Vợt Mini",
+  "name_en": "Mini Tennis",
+  "desc": "Chạy đón bóng, vợt tự vung khi bóng tới gần. Đánh bằng mép vợt để bóng đi chéo hiểm hóc. Ai được 5 điểm trước thắng.",
+  "desc_en": "Run to the ball and the racket swings by itself. Hit with the edge of the racket for sharp angles. First to 5 points wins.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "quan vot",
+    "tennis",
+    "the thao",
+    "vot",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 73,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bạn ở cuối sân dưới. Kéo (hoặc W A S D / mũi tên) để chạy; khi bóng tới gần, vợt tự động đánh. Bóng chạm giữa vợt đi thẳng, chạm mép vợt đi chéo mạnh.\n\nĐể bóng vượt qua cuối sân mình là mất điểm. Ai được 5 điểm trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
+  "help_en": "You are at the bottom baseline. Drag (or W A S D / arrows) to run; the racket swings automatically when the ball is close. Centre hits go straight, edge hits angle sharply.\n\nLet the ball past your baseline and you lose the point. First to 5 points wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình của mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "rally",
+      "icon": "🎾",
+      "name": "Loạt đánh dài",
+      "name_en": "Long rally",
+      "desc": "Một pha bóng 16 lần chạm vợt",
+      "desc_en": "A 16-hit rally"
+    },
+    {
+      "id": "ace",
+      "icon": "🎯",
+      "name": "Ăn điểm trực tiếp",
+      "name_en": "Ace",
+      "desc": "Ăn điểm ngay sau cú đánh đầu tiên",
+      "desc_en": "Win a point straight off the first hit"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ]
+}

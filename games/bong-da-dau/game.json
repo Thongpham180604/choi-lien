@@ -1,0 +1,75 @@
+{
+  "name": "Bóng Đá Đầu To",
+  "name_en": "Big Head Football",
+  "desc": "Hai cầu thủ đầu to chạy, nhảy, đánh đầu và sút bóng vào khung thành đối thủ. Ai ghi 5 bàn trước thắng.",
+  "desc_en": "Two big-headed players run, jump, head and kick the ball into the other goal. First to 5 goals wins.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "bong da",
+    "soccer",
+    "football",
+    "the thao",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 72,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Cầu thủ của bạn ở bên trái, tấn công khung thành bên phải. A D (hoặc ← →) để chạy, W / ↑ để nhảy, Space để sút. Bóng chạm đầu sẽ bật đi theo hướng va chạm.\n\nĐưa bóng vào khung thành đối thủ để ghi bàn. Ai ghi 5 bàn trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.",
+  "help_en": "Your player is on the left, attacking the right goal. A D (or ← →) to run, W / ↑ to jump, Space to kick. The ball bounces off your head in the direction of impact.\n\nPut the ball in the other goal to score. First to 5 goals wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.",
+  "controls": {
+    "keyboard": "P1: A D di chuyển, W nhảy, Space hành động · P2: ← → , ↑ , Enter",
+    "keyboard_en": "P1: A D move, W jump, Space action · P2: ← →, ↑, Enter",
+    "touch": "Nửa trái là P1, nửa phải là P2: kéo ngang để chạy, vuốt lên để nhảy, chạm nhanh để hành động",
+    "touch_en": "Left half is P1, right half is P2: drag sideways to run, swipe up to jump, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "header",
+      "icon": "🤸",
+      "name": "Đánh đầu",
+      "name_en": "Header",
+      "desc": "Ghi bàn khi đang ở trên không",
+      "desc_en": "Score while airborne"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ]
+}
