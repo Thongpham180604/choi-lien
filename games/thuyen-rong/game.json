@@ -1,0 +1,99 @@
+{
+  "name": "Đua Thuyền Rồng",
+  "name_en": "Dragon Boat Race",
+  "desc": "Đua thuyền rồng theo nhịp trống! Chạm đúng nhịp để cả đội chèo mạnh, nối chuỗi nhịp hoàn hảo, né khúc gỗ trôi sông. Nhịp trống nhanh dần!",
+  "desc_en": "Race dragon boats to the drum! Tap on the beat so your crew rows hard, chain perfect strokes and dodge drifting logs. The drum speeds up!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "thuyen rong",
+    "dragon boat",
+    "dua thuyen",
+    "nhip trong",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 184,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người một làn sông (P1 làn dưới, P2 làn trên). Chạm đúng lúc trống đánh (vòng tròn co lại chạm trống) để chèo: đúng nhịp tuyệt đối là HOÀN HẢO và tăng chuỗi, chuỗi càng dài thuyền càng lướt. Chạm lệch nhịp hoặc chạm 2 lần một nhịp làm thuyền chững lại.\n\nKéo lên/xuống (W S hoặc ↑ ↓) để né khúc gỗ. Về đích trước thắng hiệp; thắng 2 hiệp là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each player has a lane (P1 bottom, P2 top). Tap when the drum hits (the shrinking ring meets the drum) to row: dead-on is PERFECT and builds a streak – the longer the streak the faster you glide. Off-beat taps or double taps stall the boat.\n\nDrag up/down (W S or ↑ ↓) to dodge logs. First across the line wins the round; win 2 rounds to take the match.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "drum",
+      "icon": "🥁",
+      "name": "Chuỗi 20 nhịp",
+      "name_en": "Drum streak",
+      "desc": "Nối 20 nhịp chèo liên tiếp khi đấu máy",
+      "desc_en": "Chain 20 strokes against the CPU"
+    },
+    {
+      "id": "clean",
+      "icon": "🌊",
+      "name": "Không vướng gỗ",
+      "name_en": "Clean run",
+      "desc": "Về đích thắng máy mà không đâm gỗ",
+      "desc_en": "Beat the CPU without hitting a log"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

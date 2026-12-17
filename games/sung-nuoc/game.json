@@ -1,0 +1,99 @@
+{
+  "name": "Súng Nước",
+  "name_en": "Water Fight",
+  "desc": "Trận súng nước mùa hè: nấp sau thùng gỗ, xịt nước khi đối thủ hở sườn, ném bóng nước bay qua đầu. Ướt sũng là thua!",
+  "desc_en": "A summer water fight: hide behind crates, spray when your rival is exposed and lob water balloons over cover. Get soaked and you lose!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "sung nuoc",
+    "water gun",
+    "ban nuoc",
+    "mua he",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 185,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo để chạy trong nửa sân của mình. Nhấn giữ yên một chỗ (bàn phím: giữ Space / Enter) để xịt nước về phía đối thủ – bình nước cạn dần và tự nạp lại khi bạn ngừng xịt. Thùng gỗ chặn tia nước.\n\nNhặt bóng nước 💧 xuất hiện trên sân rồi chạm nhanh để ném – bóng bay qua đầu thùng và nổ tung làm ướt nhiều. Ướt sũng 100% là thua hiệp; thắng 5 hiệp là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag to run in your half. Press and hold still (keyboard: hold Space / Enter) to spray at your rival – the tank drains and refills when you stop. Crates block the stream.\n\nPick up water balloons 💧 that appear on the field, then quick-tap to throw – balloons fly over cover and burst for big splashes. Reach 100% soaked and you lose the round; first to 5 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "balloon",
+      "icon": "💦",
+      "name": "Bóng nước trúng đích",
+      "name_en": "Direct hit",
+      "desc": "Ném bóng nước trúng máy",
+      "desc_en": "Hit the CPU with a water balloon"
+    },
+    {
+      "id": "dry",
+      "icon": "😎",
+      "name": "Khô ráo",
+      "name_en": "Bone dry",
+      "desc": "Thắng một hiệp mà độ ướt dưới 20%",
+      "desc_en": "Win a round under 20% wet"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

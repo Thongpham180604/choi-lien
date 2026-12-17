@@ -1,0 +1,99 @@
+{
+  "name": "Đánh Gối Cầu Khỉ",
+  "name_en": "Pillow Fight Bridge",
+  "desc": "Đánh gối trên khúc gỗ bắc qua suối! Giữ thăng bằng, vụt gối cao thấp, cúi né và nhảy tránh. Ai rơi xuống nước trước?",
+  "desc_en": "A pillow fight on a log over a stream! Keep your balance, swing high and low, duck and hop to dodge. Who takes the plunge first?",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "danh goi",
+    "pillow fight",
+    "cau khi",
+    "thang bang",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 187,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Trái/phải: nghiêng người giữ thăng bằng (thước nhỏ phía trên – đừng để chấm chạy ra mép). Chạm nhanh để vụt gối: kéo lên khi vụt = đòn cao, kéo xuống = đòn thấp, không kéo = đòn giữa.\n\nGiữ xuống để cúi (né đòn cao), giữ lên để nhảy (né đòn thấp). Hai đòn cùng độ cao chạm nhau thì gạt nhau ra. Vụt hụt sẽ làm bạn chúi người. Ai rơi xuống suối thua hiệp; thắng 5 hiệp là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Left/right: lean to keep your balance (small gauge on top – keep the dot off the edges). Quick tap to swing: pull up while swinging = high, pull down = low, neither = middle.\n\nHold down to duck (dodges high swings), hold up to hop (dodges low swings). Swings at the same height clash and cancel. A whiff throws you off balance. Fall in the stream and you lose the round; first to 5 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trái/phải): kéo để di chuyển, chạm nhanh để hành động. Nên xoay ngang điện thoại.",
+    "touch_en": "Each player uses their own half (left/right): drag to move, quick tap for action. Turn your phone sideways."
+  },
+  "achievements": [
+    {
+      "id": "dodge",
+      "icon": "🙃",
+      "name": "Né đẹp",
+      "name_en": "Slick dodge",
+      "desc": "Làm máy vụt hụt vì bạn cúi/nhảy đúng lúc",
+      "desc_en": "Make the CPU whiff by ducking or hopping"
+    },
+    {
+      "id": "quick",
+      "icon": "💦",
+      "name": "Hất xuống suối",
+      "name_en": "Quick splash",
+      "desc": "Đẩy máy rơi xuống suối trong 6 giây đầu",
+      "desc_en": "Knock the CPU in within 6 seconds"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

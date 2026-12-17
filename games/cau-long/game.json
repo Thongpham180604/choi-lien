@@ -1,0 +1,99 @@
+{
+  "name": "Cầu Lông Đôi",
+  "name_en": "Badminton Duel",
+  "desc": "Cầu lông nhìn ngang: chạy, nhảy, vụt cầu qua lưới. Nhảy lên kéo xuống để đập cầu cực mạnh, kéo lên để bỏ cầu cao. 7 điểm là thắng!",
+  "desc_en": "Side-view badminton: run, jump and hit the shuttle over the net. Jump and pull down to smash, pull up to lob. First to 7 wins!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "cau long",
+    "badminton",
+    "the thao",
+    "vot",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 182,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo trái/phải để chạy, kéo lên để nhảy, chạm nhanh để vụt. Khi vụt: kéo lên = bỏ cầu cao sâu, kéo xuống = bỏ nhỏ sát lưới; đang nhảy mà cầu còn cao thì kéo xuống để ĐẬP CẦU.\n\nCầu chạm đất bên sân ai thì người kia được điểm. Đến lượt bạn phát cầu thì chạm để phát (để lâu cầu tự phát). Ai được 7 điểm trước thắng.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag left/right to run, drag up to jump, quick tap to swing. While swinging: pull up = high deep lob, pull down = soft drop shot; in the air with the shuttle high, pull down to SMASH.\n\nWhen the shuttle lands on your side, your rival scores. On your serve, tap to serve (it serves itself if you wait). First to 7 points wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trái/phải): kéo để di chuyển, chạm nhanh để hành động. Nên xoay ngang điện thoại.",
+    "touch_en": "Each player uses their own half (left/right): drag to move, quick tap for action. Turn your phone sideways."
+  },
+  "achievements": [
+    {
+      "id": "smash",
+      "icon": "💥",
+      "name": "Cú đập sấm sét",
+      "name_en": "Smash!",
+      "desc": "Đập cầu khi đấu máy",
+      "desc_en": "Land a smash against the CPU"
+    },
+    {
+      "id": "rally",
+      "icon": "🏸",
+      "name": "Loạt cầu 20",
+      "name_en": "Rally of 20",
+      "desc": "Đánh qua lại 20 lần trong một điểm",
+      "desc_en": "Keep a 20-hit rally going"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "name": "Xe Điện Đụng",
+  "name_en": "Bumper Cars",
+  "desc": "Xe điện đụng hội chợ! Húc vào hông hoặc đuôi xe đối thủ để làm vỡ 3 quả bóng bay của họ. Húc đầu thì cả hai bật ngược ra.",
+  "desc_en": "Fairground bumper cars! Ram your rival's side or back to pop their 3 balloons. Head-on hits just bounce you both away.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "xe dien dung",
+    "bumper cars",
+    "dung xe",
+    "hoi cho",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 183,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo theo hướng bạn muốn xe chạy (bàn phím: W A S D / mũi tên), chạm nhanh để bật tăng tốc (hồi 2 giây).\n\nHúc trúng hông hoặc đuôi xe đối thủ khi đang chạy nhanh sẽ làm vỡ 1 quả bóng và xe họ xoay vòng. Hai xe húc đầu vào nhau thì không ai mất bóng. Làm vỡ cả 3 quả bóng để thắng hiệp.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag in the direction you want to drive (keyboard: W A S D / arrows), quick tap for a turbo burst (2 s cooldown).\n\nHitting your rival's side or back at speed pops one of their balloons and spins them out. Head-on crashes pop nothing. Pop all 3 balloons to win the round.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "turbo",
+      "icon": "🚀",
+      "name": "Húc tăng tốc",
+      "name_en": "Turbo ram",
+      "desc": "Làm vỡ bóng máy khi đang tăng tốc",
+      "desc_en": "Pop a CPU balloon during turbo"
+    },
+    {
+      "id": "clean",
+      "icon": "🎈",
+      "name": "Còn nguyên bóng",
+      "name_en": "Untouched",
+      "desc": "Thắng một hiệp mà không mất quả bóng nào",
+      "desc_en": "Win a round without losing a balloon"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

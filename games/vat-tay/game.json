@@ -1,0 +1,99 @@
+{
+  "name": "Vật Tay",
+  "name_en": "Arm Wrestling",
+  "desc": "Vật tay căng não: chạm đúng lúc kim lực vào vùng xanh để ép tay đối thủ, gồng chống đỡ khi bị dồn. Vùng xanh hẹp dần theo thời gian!",
+  "desc_en": "A tense arm-wrestling duel: tap when your power needle hits the green to push, brace when you're losing. The green zone keeps shrinking!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "vat tay",
+    "arm wrestling",
+    "suc manh",
+    "nhip",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 181,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kim lực của bạn chạy qua lại. Chạm khi kim nằm trong vùng xanh để ép tay: giữa vùng xanh đậm là HOÀN HẢO (ép mạnh nhất), vàng là ép nhẹ, đỏ là trượt tay (bị lùi và khựng lại).\n\nGiữ ngón tay (hoặc giữ phím) để gồng – đòn ép của đối thủ chỉ còn một nửa nhưng tốn sức gồng. Ép tay đối thủ chạm bàn là thắng hiệp; thắng 5 hiệp là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Your power needle sweeps back and forth. Tap while it's in the green to push: the dark centre is PERFECT (strongest), yellow is a weak push, red is a slip (you lose ground and freeze).\n\nHold your finger (or a key) to brace – the rival's pushes are halved but it drains your brace meter. Pin their hand to win the round; first to 5 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "perfect",
+      "icon": "🎯",
+      "name": "Năm lần hoàn hảo",
+      "name_en": "Perfect five",
+      "desc": "5 cú HOÀN HẢO trong một hiệp khi đấu máy",
+      "desc_en": "5 PERFECT pushes in one round vs CPU"
+    },
+    {
+      "id": "iron",
+      "icon": "💪",
+      "name": "Cánh tay thép",
+      "name_en": "Iron arm",
+      "desc": "Thắng máy mà không thua hiệp nào",
+      "desc_en": "Beat the CPU without losing a round"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "name": "Ếch Đớp Ruồi",
+  "name_en": "Frog Snap",
+  "desc": "Hai chú ếch trên lá sen thi phóng lưỡi đớp ruồi. Ruồi vàng 3 điểm, đớp nhầm ong thì bị choáng. 25 giây mỗi hiệp!",
+  "desc_en": "Two frogs on lily pads race to snap flies with their tongues. Gold flies score 3, snap a bee and you're stunned. 25 seconds a round!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "ech",
+    "frog",
+    "dop ruoi",
+    "phan xa",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 180,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo (hoặc A D / ← →) để xoay hướng ngắm, chạm nhanh để phóng lưỡi. Trên màn hình cảm ứng, chạm thẳng vào chỗ con ruồi để ngắm và phóng luôn.\n\nRuồi đen 1 điểm, ruồi vàng 3 điểm. Ong làm bạn choáng 1,2 giây và mất 1 điểm. Hết 25 giây ai nhiều điểm hơn thắng hiệp; thắng 2 hiệp là thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag (or A D / ← →) to turn your aim, quick tap to flick your tongue. On touch screens, tap right on a fly to aim and snap at once.\n\nBlack flies are worth 1, gold flies 3. Bees stun you for 1.2 s and cost 1 point. After 25 seconds the higher score takes the round; win 2 rounds to win the match.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trái/phải): kéo để di chuyển, chạm nhanh để hành động. Nên xoay ngang điện thoại.",
+    "touch_en": "Each player uses their own half (left/right): drag to move, quick tap for action. Turn your phone sideways."
+  },
+  "achievements": [
+    {
+      "id": "gold",
+      "icon": "✨",
+      "name": "Ruồi vàng",
+      "name_en": "Golden snack",
+      "desc": "Đớp được một con ruồi vàng khi đấu máy",
+      "desc_en": "Snap a gold fly against the CPU"
+    },
+    {
+      "id": "glutton",
+      "icon": "🐸",
+      "name": "Ếch phàm ăn",
+      "name_en": "Glutton",
+      "desc": "Đạt 15 điểm trong một hiệp",
+      "desc_en": "Score 15 in one round"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

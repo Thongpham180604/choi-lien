@@ -1,0 +1,99 @@
+{
+  "name": "Thả Diều Chọi",
+  "name_en": "Kite Fight",
+  "desc": "Trò chọi diều ngày Tết: lượn diều thật nhanh cắt ngang dây diều đối thủ. Gió đổi chiều liên tục, diều chạm đất là thua!",
+  "desc_en": "A classic kite fight: swoop fast across your rival's line to cut it. The wind keeps shifting, and a kite that hits the ground loses!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "tha dieu",
+    "kite",
+    "dieu choi",
+    "cat day",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 179,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo để lượn diều, chạm nhanh để giật dây – diều lao vút theo hướng bạn đang kéo. Lướt thật nhanh cắt ngang dây đối thủ (không phải đâm vào diều) là cắt đứt dây và thắng hiệp. Nếu bạn lướt chậm hơn, dây chỉ bật diều bạn ra.\n\nDiều luôn bị kéo nhẹ xuống và gió thổi ngang thay đổi theo thời gian. Diều chạm đất thì thua hiệp. Ai thắng 5 hiệp trước thắng trận.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag to steer your kite, quick tap to jerk the line – the kite darts the way you're dragging. Sweep fast across your rival's LINE (not their kite) to cut it and win the round. Too slow and the line just bounces you away.\n\nKites sink slowly and the crosswind keeps changing. Hit the ground and you lose the round. First to 5 rounds wins.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trái/phải): kéo để di chuyển, chạm nhanh để hành động. Nên xoay ngang điện thoại.",
+    "touch_en": "Each player uses their own half (left/right): drag to move, quick tap for action. Turn your phone sideways."
+  },
+  "achievements": [
+    {
+      "id": "quick",
+      "icon": "✂️",
+      "name": "Nhát cắt chớp nhoáng",
+      "name_en": "Lightning cut",
+      "desc": "Cắt dây máy trong 8 giây đầu hiệp",
+      "desc_en": "Cut the CPU's line within 8 seconds"
+    },
+    {
+      "id": "ground",
+      "icon": "🌱",
+      "name": "Ép rơi",
+      "name_en": "Grounded",
+      "desc": "Khiến diều máy rơi xuống đất",
+      "desc_en": "Make the CPU's kite crash"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

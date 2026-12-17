@@ -1,0 +1,107 @@
+{
+  "name": "Đấu Con Quay",
+  "name_en": "Spin Top Battle",
+  "desc": "Hai con quay xoay tít trong lòng chảo. Lao vào húc nhau, giữ vòng quay lâu hơn và đẩy đối thủ văng khỏi chảo!",
+  "desc_en": "Two spinning tops whirl in a bowl. Ram each other, outlast their spin and knock your rival out of the arena!",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "con quay",
+    "spinning top",
+    "dau quay",
+    "va cham",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 178,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Kéo để lái con quay, chạm nhanh để lao thẳng tới (tốn một ít vòng quay). Va chạm càng mạnh thì đối thủ càng mất nhiều vòng quay; con quay đang quay khoẻ thì đẩy mạnh hơn.\n\nThắng hiệp khi đối thủ văng khỏi mép chảo hoặc hết vòng quay (thanh 🌀). Lòng chảo kéo nhẹ về giữa – đánh từ phía ngoài để đẩy họ ra mép.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Drag to steer your top, quick tap to dash straight ahead (costs a little spin). Harder hits drain more of your rival's spin; a healthy top pushes harder.\n\nWin the round when your rival flies out of the bowl or runs out of spin (🌀 bar). The bowl pulls gently toward the middle – hit from the outside to push them to the edge.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
+    "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
+    "touch": "Mỗi người dùng nửa màn hình phía mình (trên/dưới): kéo để di chuyển, chạm nhanh để hành động",
+    "touch_en": "Each player uses their own half (top/bottom): drag to move, quick tap for action"
+  },
+  "achievements": [
+    {
+      "id": "ringout",
+      "icon": "💥",
+      "name": "Văng khỏi chảo",
+      "name_en": "Ring out",
+      "desc": "Đẩy con quay của máy văng ra ngoài",
+      "desc_en": "Knock the CPU's top out of the bowl"
+    },
+    {
+      "id": "smash",
+      "icon": "⚡",
+      "name": "Cú húc sấm sét",
+      "name_en": "Thunder ram",
+      "desc": "Húc máy với tốc độ cực cao",
+      "desc_en": "Ram the CPU at top speed"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Không tì vết",
+      "name_en": "Flawless",
+      "desc": "Thắng máy mà không thua hiệp nào",
+      "desc_en": "Beat the CPU without dropping a round"
+    },
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}
