@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thử Thách Trí Tuệ</title>
+<link rel="stylesheet" href="../../sdk/hub.css">
+<link rel="stylesheet" href="style.css">
+<script src="../../js/core.js"></script>
+<script src="../../sdk/hub.js"></script>
+</head>
+<body>
+<main class="app">
+  <section id="home" class="home">
+    <header class="hh"><h2 id="h-title">Thử Thách Trí Tuệ</h2><p class="sub" id="h-sub"></p></header>
+    <div class="cats" id="cats"></div>
+  </section>
+  <section id="levels" class="levels" hidden>
+    <div class="bar"><button class="back" id="lv-back" type="button" aria-label="Quay lại">‹</button><h3 id="lv-title"></h3><span class="pill" id="lv-stars"></span></div>
+    <p class="sub" id="lv-desc"></p>
+    <div class="seg" id="diff" role="group"></div>
+    <div class="grid30" id="grid30"></div>
+  </section>
+  <section id="play" class="play" hidden>
+    <div class="bar"><button class="back" id="pl-back" type="button" aria-label="Quay lại">‹</button><h3 id="pl-title"></h3><button class="hint" id="pl-hint" type="button">💡 <span id="hint-lbl">Gợi ý</span></button></div>
+    <p class="ask" id="pl-ask"></p>
+    <div class="board" id="board"></div>
+    <p class="msg" id="pl-msg" aria-live="polite"></p>
+  </section>
+  <div class="win" id="win" hidden>
+    <div class="card">
+      <div class="st" id="w-stars"></div>
+      <h3 id="w-title"></h3>
+      <p class="sub" id="w-sub"></p>
+      <div class="btns"><button class="ghost" id="w-list" type="button"></button><button class="go" id="w-next" type="button"></button></div>
+    </div>
+  </div>
+</main>
+<script type="module" src="main.js"></script>
+</body>
+</html>

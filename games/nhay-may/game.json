@@ -1,0 +1,67 @@
+{
+  "name": "Bông Nhảy Mây",
+  "name_en": "Puff Jump",
+  "desc": "Bông tự bật nhảy, bạn nghiêng trái phải để đáp lên những đám mây ngày càng cao. Lò xo bật xa, mây bão phải tránh.",
+  "desc_en": "Puff bounces on its own; steer left and right to land on clouds higher and higher. Springs launch you, storm clouds must be avoided.",
+  "cat": "action",
+  "tags": [
+    "nhay",
+    "doodle",
+    "vo tan",
+    "bong",
+    "len cao"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 42,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Bông tự nhảy khi chạm mây. Giữ trái/phải (hoặc chạm nửa màn hình) để di chuyển; đi ra mép này sẽ hiện ở mép kia.\n\nMây mờ vỡ khi đáp, mây xanh nhạt di chuyển qua lại, lò xo bật cao gấp nhiều lần. Mây bão nguy hiểm, nhưng nhảy từ trên xuống sẽ dẫm bẹp được. Rơi khỏi màn là thua.",
+  "help_en": "Puff bounces whenever it lands on a cloud. Hold left/right (or touch a half of the screen) to move; leave one edge to appear on the other.\n\nFaded clouds break, pale blue clouds drift sideways, springs launch you much higher. Storm clouds hurt, but landing on top squashes them. Fall off the screen and it is over.",
+  "controls": {
+    "keyboard": "← → hoặc A D",
+    "keyboard_en": "← → or A D",
+    "touch": "Giữ nửa trái/phải màn hình",
+    "touch_en": "Hold the left/right half"
+  },
+  "achievements": [
+    {
+      "id": "spring",
+      "icon": "🌀",
+      "name": "Lò xo",
+      "name_en": "Boing",
+      "desc": "Bật lò xo",
+      "desc_en": "Use a spring"
+    },
+    {
+      "id": "stomp",
+      "icon": "⛈️",
+      "name": "Dẹp bão",
+      "name_en": "Storm stomper",
+      "desc": "Dẫm bẹp một đám mây bão",
+      "desc_en": "Stomp a storm cloud"
+    },
+    {
+      "id": "h500",
+      "icon": "☁️",
+      "name": "Trên mây",
+      "name_en": "Above the clouds",
+      "desc": "Lên cao 500",
+      "desc_en": "Reach 500"
+    },
+    {
+      "id": "h2000",
+      "icon": "🌙",
+      "name": "Chạm trăng",
+      "name_en": "Moon reach",
+      "desc": "Lên cao 2000",
+      "desc_en": "Reach 2000"
+    }
+  ]
+}

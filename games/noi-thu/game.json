@@ -1,0 +1,67 @@
+{
+  "name": "Nối Thú Cưng",
+  "name_en": "Pet Link",
+  "desc": "Nối hai ô thú giống nhau bằng đường gấp không quá 2 khúc. Dọn sạch bàn trước khi hết giờ; màn sau các ô trượt theo nhiều hướng.",
+  "desc_en": "Link two matching pets with a path of at most two turns. Clear the board before time runs out; later levels slide tiles in different directions.",
+  "cat": "puzzle",
+  "tags": [
+    "pikachu",
+    "noi hinh",
+    "onet",
+    "cap",
+    "thu cung"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 39,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chọn hai ô cùng hình. Nếu nối được bằng đường thẳng gấp tối đa 2 lần (được đi vòng ra ngoài viền) thì cả hai biến mất.\n\nCàng nối nhanh liên tiếp càng nhiều điểm. Dùng 💡 để được gợi ý, 🔀 để xáo bàn khi bí. Từ màn 2 các ô sẽ trượt lên, xuống, trái, phải hoặc vào giữa sau mỗi lần nối.",
+  "help_en": "Pick two matching tiles. If they can be joined by a line with at most two bends (it may go round the outside) they vanish.\n\nQuick consecutive links score more. Use 💡 for a hint and 🔀 to shuffle when stuck. From level 2 tiles slide up, down, left, right or to the centre after each link.",
+  "controls": {
+    "keyboard": "Nhấn chuột vào 2 ô · H gợi ý · S xáo bàn",
+    "keyboard_en": "Click two tiles · H hint · S shuffle",
+    "touch": "Chạm 2 ô",
+    "touch_en": "Tap two tiles"
+  },
+  "achievements": [
+    {
+      "id": "combo",
+      "icon": "🔥",
+      "name": "Liên hoàn",
+      "name_en": "Combo",
+      "desc": "Nối 5 cặp liên tiếp thật nhanh",
+      "desc_en": "Make a 5 quick-link combo"
+    },
+    {
+      "id": "lv3",
+      "icon": "🐾",
+      "name": "Bạn của muôn loài",
+      "name_en": "Animal friend",
+      "desc": "Qua màn 3",
+      "desc_en": "Clear level 3"
+    },
+    {
+      "id": "lv10",
+      "icon": "🏅",
+      "name": "Bậc thầy nối",
+      "name_en": "Link master",
+      "desc": "Qua màn 10",
+      "desc_en": "Clear level 10"
+    },
+    {
+      "id": "s2000",
+      "icon": "💯",
+      "name": "Điểm cao",
+      "name_en": "High score",
+      "desc": "Đạt 2000 điểm",
+      "desc_en": "Score 2000"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "name": "Đua Xe Phố",
+  "name_en": "Street Racer",
+  "desc": "Lách qua dòng xe trên đường cao tốc ngày càng nhanh, nhặt xu và bình nitro để húc bay mọi thứ. Chế độ 2 người chia đôi màn hình, cùng một dòng xe công bằng.",
+  "desc_en": "Weave through ever-faster highway traffic, grab coins and nitro to smash through anything. 2-player split screen with identical traffic for a fair race.",
+  "cat": "action",
+  "tags": [
+    "dua xe",
+    "racing",
+    "ne",
+    "2 nguoi",
+    "chia man hinh"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 52,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "solo",
+      "name": "Một mình",
+      "name_en": "Solo"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Giữ trái/phải để lái. Đâm vào xe khác là thua. Xu vàng cộng 10 điểm; bình N cho nitro 3 giây: xe chạy nhanh hơn và húc bay xe chắn đường. Lách sát xe khác được thưởng.\n\n2 người: mỗi người một làn đường, dòng xe giống hệt nhau. Ai đâm trước thua. Bàn phím: P1 A/D, P2 ←/→. Cảm ứng: mỗi người chạm nửa màn của mình (nửa trái/phải của làn để rẽ).",
+  "help_en": "Hold left/right to steer. Hitting a car ends the run. Coins are 10 points; N gives 3 s of nitro: faster, and you smash through cars. Close passes earn praise.\n\n2 players: each gets a road with identical traffic. First to crash loses. Keyboard: P1 A/D, P2 ←/→. Touch: each player touches their own half (left/right side of the road to steer).",
+  "controls": {
+    "keyboard": "← → hoặc A D · 2 người: P1 A/D, P2 ←/→",
+    "keyboard_en": "← → or A D · 2 players: P1 A/D, P2 ←/→",
+    "touch": "Giữ nửa trái/phải của làn đường",
+    "touch_en": "Hold the left/right side of your road"
+  },
+  "achievements": [
+    {
+      "id": "nitro",
+      "icon": "🚀",
+      "name": "Nitro!",
+      "name_en": "Nitro!",
+      "desc": "Dùng bình nitro",
+      "desc_en": "Use nitro"
+    },
+    {
+      "id": "near",
+      "icon": "😮",
+      "name": "Sát nút",
+      "name_en": "Close call",
+      "desc": "Lách sát 10 xe trong một lượt",
+      "desc_en": "10 close passes in one run"
+    },
+    {
+      "id": "km1",
+      "icon": "🛣️",
+      "name": "Một cây số",
+      "name_en": "One kilometre",
+      "desc": "Chạy được 1000 m",
+      "desc_en": "Drive 1000 m"
+    },
+    {
+      "id": "km3",
+      "icon": "🏁",
+      "name": "Đường dài",
+      "name_en": "Long haul",
+      "desc": "Chạy được 3000 m",
+      "desc_en": "Drive 3000 m"
+    },
+    {
+      "id": "coin50",
+      "icon": "💰",
+      "name": "Túi đầy xu",
+      "name_en": "Coin purse",
+      "desc": "Nhặt 50 xu trong một lượt",
+      "desc_en": "50 coins in one run"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "So tài",
+      "name_en": "Head to head",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player race"
+    }
+  ]
+}

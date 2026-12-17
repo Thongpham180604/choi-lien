@@ -30,6 +30,14 @@
     var lv = Math.floor(Math.sqrt(xp / 60)) + 1, cur = 60 * (lv - 1) * (lv - 1), next = 60 * lv * lv;
     return { lv: lv, xp: xp, pct: Math.round((xp - cur) * 100 / (next - cur)), toNext: next - xp, ach: ach };
   }
+  // Chi tiết game (hướng dẫn, điều khiển, thành tích) tải riêng khi cần để trang chủ luôn nhẹ
+  var DET = null, detWait = [];
+  function details(cb) {
+    if (DET) return cb();
+    detWait.push(cb); if (detWait.length > 1) return;
+    fetch('details.json').then(function (r) { return r.json(); }).then(function (j) { DET = j; Object.keys(j).forEach(function (s) { if (BY[s]) for (var k in j[s]) BY[s][k] = j[s][k]; }); })
+      .catch(function () { DET = {}; }).then(function () { var w = detWait; detWait = []; w.forEach(function (f) { f(); }); });
+  }
   function hasSave(slug) { return !!Core.get('save:' + slug, null); }
   function dailyDone(slug) { return !!Core.get('daily:' + slug + ':' + Core.dayKey(), null); }
   function gameOfDay() { var pool = GAMES.filter(function (g) { return !g.hidden; }); return pool.length ? pool[Core.hashStr('gotd:' + Core.dayKey()) % pool.length] : null; }
@@ -259,6 +267,7 @@
   }
   function renderInfo(g) {
     var info = $('#info'); if (!info) return;
+    if (!DET) return details(function () { if (currentSlug === g.slug) renderInfo(g); });
     var help = I.pick(g, 'help') || '';
     var ctl = g.controls || {};
     var modes = g.modes && g.modes.length ? g.modes : [{ id: 'default', name: '' }];
@@ -316,6 +325,7 @@
 
   // ---------- thành tích ----------
   function renderAchievements() {
+    if (!DET) return details(function () { if (/thanh-tich/.test(location.hash)) renderAchievements(); });
     var all = Core.unlocked();
     var total = 0, got = 0;
     var pl = playerLevel();

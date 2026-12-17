@@ -1,0 +1,66 @@
+{
+  "name": "Xếp Tháp Cao",
+  "name_en": "Stack Tower",
+  "desc": "Chạm đúng lúc để thả tầng đang trượt lên đỉnh tháp. Phần thừa rơi mất; đặt khít liên tục để tầng nở rộng lại.",
+  "desc_en": "Tap at the right moment to drop the sliding block onto the tower. Overhangs fall off; perfect drops in a row grow the block again.",
+  "cat": "action",
+  "tags": [
+    "stack",
+    "xep thap",
+    "mot cham",
+    "can bang"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 41,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Tầng mới trượt qua lại phía trên tháp. Chạm (hoặc Space) để thả. Phần không chồng lên tầng dưới sẽ rơi, tầng nhỏ dần. Trượt hẳn ra ngoài là thua.\n\nĐặt khít hoàn hảo được thêm điểm; 3 lần khít liên tiếp tầng sẽ rộng ra.",
+  "help_en": "The new block slides back and forth above the tower. Tap (or Space) to drop it. Any overhang falls away and the block shrinks. Miss entirely and the game ends.\n\nPerfect drops give bonus points; three in a row widen the block.",
+  "controls": {
+    "keyboard": "Space / Enter / ↓",
+    "keyboard_en": "Space / Enter / ↓",
+    "touch": "Chạm màn hình",
+    "touch_en": "Tap the screen"
+  },
+  "achievements": [
+    {
+      "id": "perfect5",
+      "icon": "🎯",
+      "name": "Khít tuyệt đối",
+      "name_en": "Pixel perfect",
+      "desc": "5 lần đặt khít liên tiếp",
+      "desc_en": "5 perfect drops in a row"
+    },
+    {
+      "id": "h25",
+      "icon": "🏠",
+      "name": "Nhà cao tầng",
+      "name_en": "High-rise",
+      "desc": "Xếp 25 tầng",
+      "desc_en": "Stack 25 floors"
+    },
+    {
+      "id": "h50",
+      "icon": "🏙️",
+      "name": "Tòa tháp",
+      "name_en": "Skyscraper",
+      "desc": "Xếp 50 tầng",
+      "desc_en": "Stack 50 floors"
+    },
+    {
+      "id": "h100",
+      "icon": "🚀",
+      "name": "Chạm mây",
+      "name_en": "Cloud scraper",
+      "desc": "Xếp 100 tầng",
+      "desc_en": "Stack 100 floors"
+    }
+  ]
+}

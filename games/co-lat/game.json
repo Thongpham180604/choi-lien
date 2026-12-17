@@ -1,0 +1,106 @@
+{
+  "name": "Cờ Lật",
+  "name_en": "Flip Chess",
+  "desc": "Cờ lật trên bàn 8×8: kẹp quân đối thủ giữa hai quân của mình để lật màu. Đấu máy 3 mức hoặc 2 người cùng máy.",
+  "desc_en": "Reversi on an 8×8 board: trap opponent pieces between two of yours to flip them. Play the computer at 3 levels or a friend on one device.",
+  "cat": "board",
+  "tags": [
+    "othello",
+    "reversi",
+    "co lat",
+    "co",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 46,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Vừa",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Đặt quân sao cho kẹp được ít nhất một hàng quân đối thủ (ngang, dọc hoặc chéo) giữa quân mới và một quân của bạn. Mọi quân bị kẹp sẽ lật sang màu bạn.\n\nÔ đặt được có chấm gợi ý. Không có nước đi thì mất lượt. Hết ván, bên nhiều quân hơn thắng. Mẹo: chiếm 4 góc!",
+  "help_en": "Place a piece so that one or more lines of opponent pieces (across, down or diagonal) are trapped between it and another of yours. Trapped pieces flip to your colour.\n\nLegal squares show a dot. No move means you pass. The player with more pieces at the end wins. Tip: take the corners!",
+  "controls": {
+    "keyboard": "Nhấn chuột vào ô",
+    "keyboard_en": "Click a square",
+    "touch": "Chạm ô",
+    "touch_en": "Tap a square"
+  },
+  "achievements": [
+    {
+      "id": "flip6",
+      "icon": "🔄",
+      "name": "Lật hàng loạt",
+      "name_en": "Mass flip",
+      "desc": "Lật 6 quân trong một nước",
+      "desc_en": "Flip 6 pieces in one move"
+    },
+    {
+      "id": "win_easy",
+      "icon": "🌱",
+      "name": "Khởi đầu",
+      "name_en": "Beginner",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat Easy"
+    },
+    {
+      "id": "win_normal",
+      "icon": "🌿",
+      "name": "Vững vàng",
+      "name_en": "Steady",
+      "desc": "Thắng máy vừa",
+      "desc_en": "Beat Normal"
+    },
+    {
+      "id": "win_hard",
+      "icon": "🌳",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat Hard"
+    },
+    {
+      "id": "win_duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "crush",
+      "icon": "💥",
+      "name": "Áp đảo",
+      "name_en": "Crushing",
+      "desc": "Thắng với hơn 40 quân",
+      "desc_en": "Win with over 40 pieces"
+    }
+  ]
+}

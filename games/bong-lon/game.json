@@ -1,0 +1,78 @@
+{
+  "name": "Bóng Lớn Dần",
+  "name_en": "Blob Grow",
+  "desc": "Điều khiển quả bóng ăn hạt màu và bóng nhỏ hơn để lớn lên, né những quả to hơn. Bot có tính cách riêng: kẻ săn mồi, kẻ nhút nhát, kẻ lang thang.",
+  "desc_en": "Steer your blob to eat dots and smaller blobs to grow, while dodging bigger ones. Bots have personalities: hunters, shy ones and wanderers.",
+  "cat": "action",
+  "tags": [
+    "agar",
+    "an de lon",
+    "bong",
+    "sinh ton"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 55,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "classic",
+      "name": "Sinh tồn",
+      "name_en": "Survival"
+    },
+    {
+      "id": "rush",
+      "name": "3 phút",
+      "name_en": "3 minutes"
+    }
+  ],
+  "help": "Bóng đi theo chuột hoặc ngón tay (hoặc phím mũi tên). Ăn hạt màu để lớn dần. Lớn hơn bóng khác ít nhất 15% thì nuốt được nó; bóng to hơn bạn sẽ nuốt bạn.\n\nCàng lớn càng chậm và hơi teo dần, nên phải ăn liên tục. Bảng xếp hạng ở góc phải. Điểm là khối lượng lớn nhất đạt được.",
+  "help_en": "Your blob follows the mouse or your finger (or arrow keys). Eat dots to grow. Be at least 15% bigger than another blob to swallow it; bigger blobs will swallow you.\n\nBig blobs are slower and slowly shrink, so keep eating. The leaderboard is top right. Score is your peak mass.",
+  "controls": {
+    "keyboard": "Di chuột hoặc mũi tên / W A S D",
+    "keyboard_en": "Move the mouse or arrows / W A S D",
+    "touch": "Chạm và giữ nơi muốn đi",
+    "touch_en": "Touch and hold where to go"
+  },
+  "achievements": [
+    {
+      "id": "eat10",
+      "icon": "😋",
+      "name": "Ăn khỏe",
+      "name_en": "Big appetite",
+      "desc": "Nuốt 10 quả bóng trong một lượt",
+      "desc_en": "Swallow 10 blobs in one run"
+    },
+    {
+      "id": "m200",
+      "icon": "🎈",
+      "name": "Bóng bay",
+      "name_en": "Balloon",
+      "desc": "Đạt khối lượng 200",
+      "desc_en": "Reach mass 200"
+    },
+    {
+      "id": "m600",
+      "icon": "🪐",
+      "name": "Hành tinh",
+      "name_en": "Planet",
+      "desc": "Đạt khối lượng 600",
+      "desc_en": "Reach mass 600"
+    },
+    {
+      "id": "top",
+      "icon": "👑",
+      "name": "Số một",
+      "name_en": "Number one",
+      "desc": "Đứng đầu bảng xếp hạng",
+      "desc_en": "Top the leaderboard"
+    }
+  ]
+}

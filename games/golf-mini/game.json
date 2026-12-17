@@ -1,0 +1,75 @@
+{
+  "name": "Golf Mini",
+  "name_en": "Mini Golf",
+  "desc": "Sân golf mini 18 lỗ với tường, cát, nước và cánh quạt quay. Kéo ngược để canh lực, đưa bóng vào lỗ với ít gậy nhất.",
+  "desc_en": "An 18-hole mini golf course with walls, sand, water and spinning bars. Drag back to set power and sink the ball in as few strokes as possible.",
+  "cat": "puzzle",
+  "tags": [
+    "golf",
+    "vat ly",
+    "ngam",
+    "chill"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 49,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "scoreFormat": "moves",
+  "help": "Kéo ngược từ bất kỳ đâu (như kéo ná) rồi thả để đánh; kéo càng xa càng mạnh. Bóng nảy khi chạm tường.\n\nCát làm bóng chậm lại. Rơi xuống nước bị phạt 1 gậy và đặt lại chỗ cũ. Thanh tím quay sẽ đẩy bóng. Tổng số gậy càng ít càng tốt; par là số gậy chuẩn của lỗ.",
+  "help_en": "Drag back from anywhere (like a slingshot) and release to putt; longer drags hit harder. The ball bounces off walls.\n\nSand slows the ball. Water costs a stroke and puts you back. Purple bars spin and push the ball. Fewer total strokes is better; par is the expected strokes for the hole.",
+  "controls": {
+    "keyboard": "Chuột: kéo ngược và thả",
+    "keyboard_en": "Mouse: drag back and release",
+    "touch": "Kéo ngược và thả",
+    "touch_en": "Drag back and release"
+  },
+  "achievements": [
+    {
+      "id": "ace",
+      "icon": "⛳",
+      "name": "Một gậy ăn ngay",
+      "name_en": "Hole-in-one",
+      "desc": "Vào lỗ chỉ với 1 gậy",
+      "desc_en": "Sink a hole in one stroke"
+    },
+    {
+      "id": "birdie",
+      "icon": "🐦",
+      "name": "Birdie",
+      "name_en": "Birdie",
+      "desc": "Vào lỗ dưới par",
+      "desc_en": "Beat par on a hole"
+    },
+    {
+      "id": "half",
+      "icon": "🏌️",
+      "name": "Nửa sân",
+      "name_en": "Front nine",
+      "desc": "Xong 9 lỗ đầu",
+      "desc_en": "Finish the first 9 holes"
+    },
+    {
+      "id": "all18",
+      "icon": "🏆",
+      "name": "Trọn sân",
+      "name_en": "Full course",
+      "desc": "Xong cả 18 lỗ",
+      "desc_en": "Finish all 18 holes"
+    },
+    {
+      "id": "underpar",
+      "icon": "💎",
+      "name": "Dưới chuẩn",
+      "name_en": "Under par",
+      "desc": "Xong 18 lỗ bằng hoặc dưới par",
+      "desc_en": "Finish 18 holes at or under par"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "name": "Xếp Bài Kiên Nhẫn",
+  "name_en": "Patience Solitaire",
+  "desc": "Trò xếp bài một người kinh điển: dời bài theo thứ tự giảm dần, xen kẽ đỏ đen, đưa hết lên 4 ô đích từ A tới K. Có hoàn tác và tự hoàn thành.",
+  "desc_en": "The classic one-player card game: build down in alternating colours and move every card to the four foundations, Ace to King. Undo and auto-finish included.",
+  "cat": "board",
+  "tags": [
+    "solitaire",
+    "xep bai",
+    "klondike",
+    "bai la",
+    "kien nhan"
+  ],
+  "duration": "5–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 38,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "scoreFormat": "time",
+  "modes": [
+    {
+      "id": "d1",
+      "name": "Rút 1 lá",
+      "name_en": "Draw 1"
+    },
+    {
+      "id": "d3",
+      "name": "Rút 3 lá",
+      "name_en": "Draw 3"
+    }
+  ],
+  "help": "Mục tiêu: đưa cả 52 lá lên 4 ô đích theo từng chất, từ A đến K.\n\nTrên bàn, xếp lá thấp hơn 1 bậc và khác màu (đỏ trên đen, đen trên đỏ). Có thể kéo cả chuỗi đã xếp. Ô trống chỉ đặt được K. Chạm bộ bài úp để rút; hết bài thì lật lại.\n\nChạm đúp (hoặc chạm một lần) vào lá bài để tự đưa lên ô đích nếu được. Nút hoàn tác ở góc. Thời gian càng ngắn càng tốt.",
+  "help_en": "Goal: move all 52 cards to the four foundations by suit, Ace to King.\n\nOn the table, stack cards one rank lower in the opposite colour. Whole runs can be dragged. Only a King goes into an empty column. Tap the stock to draw; when empty it flips back.\n\nTap a card to send it to a foundation when possible. Undo is in the corner. Faster is better.",
+  "controls": {
+    "keyboard": "Chuột: kéo thả lá bài, nhấn để tự đưa lên · Z hoàn tác · Space rút bài",
+    "keyboard_en": "Mouse: drag and drop, click to auto-move · Z undo · Space draws",
+    "touch": "Kéo thả hoặc chạm lá bài",
+    "touch_en": "Drag or tap cards"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🃏",
+      "name": "Ván đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng một ván",
+      "desc_en": "Win a game"
+    },
+    {
+      "id": "win3",
+      "icon": "♠️",
+      "name": "Rút ba",
+      "name_en": "Draw three",
+      "desc": "Thắng ở chế độ rút 3 lá",
+      "desc_en": "Win in Draw 3"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Tay nhanh",
+      "name_en": "Quick hands",
+      "desc": "Thắng trong dưới 3 phút",
+      "desc_en": "Win in under 3 minutes"
+    },
+    {
+      "id": "win10",
+      "icon": "👑",
+      "name": "Cao thủ kiên nhẫn",
+      "name_en": "Patience pro",
+      "desc": "Thắng 10 ván",
+      "desc_en": "Win 10 games"
+    }
+  ]
+}

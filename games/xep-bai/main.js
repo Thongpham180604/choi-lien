@@ -1,0 +1,102 @@
+// Xếp Bài Solitaire – kéo thả bài, rút 1 hoặc 3 lá, hoàn tác, tự lên bài.
+import { Hub, T, canvas, pointer, keys, particles, text, panel, seg } from './kit.js';
+import { deal, canTab, canFound, validRun, won, canAuto, red } from './logic.js';
+const W = 360, H = 600, CW = 46, CH = 64, GAP = 4, TY = 92;
+const C = canvas(W, H), P = particles();
+const SU = ['♠', '♥', '♦', '♣'], RK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+let mode = Hub.get('mode', 'd1'), g, hist, moves, t0, time, state, drag = null, auto = false, autoT = 0, tg = 0;
+const px = (i) => GAP + i * (CW + GAP);
+function reset() { g = deal(Math.random); hist = []; moves = 0; time = 0; t0 = 0; state = 'ready'; drag = null; auto = false; P.clear(); }
+const snap = () => { hist.push(JSON.stringify(g)); if (hist.length > 300) hist.shift(); };
+function undo() { if (!hist.length || state === 'over') return; g = JSON.parse(hist.pop()); moves++; Hub.sound.play('move'); }
+function begin() { if (state === 'ready') { state = 'play'; t0 = performance.now(); Hub.started(); } }
+function flipTops() { for (const p of g.tab) if (p.length && !p[p.length - 1].up) { p[p.length - 1].up = true; } }
+function drawStock() {
+  begin(); snap(); moves++;
+  if (!g.stock.length) { g.stock = g.waste.reverse().map((c) => ({ ...c, up: false })); g.waste = []; Hub.sound.play('move'); return; }
+  const n = mode === 'd3' ? 3 : 1; for (let i = 0; i < n && g.stock.length; i++) { const c = g.stock.pop(); c.up = true; g.waste.push(c); }
+  Hub.sound.play('open');
+}
+function tabY(p, i) { let y = TY; const pile = g.tab[p]; const down = pile.filter((c) => !c.up).length, upN = pile.length - down; const room = H - TY - CH - 8; let du = 22, dd = 10; if (down * dd + (upN - 1) * du > room) du = Math.max(12, (room - down * dd) / Math.max(1, upN - 1)); for (let k = 0; k < i; k++) y += pile[k].up ? du : dd; return y; }
+function pileAt(x, y) {
+  const i = Math.floor((x - GAP / 2) / (CW + GAP)); if (i < 0 || i > 6) return null;
+  if (y < TY - 6) return i === 0 ? { k: 'stock' } : i === 1 ? { k: 'waste' } : i >= 3 ? { k: 'found', i: i - 3 } : null;
+  return { k: 'tab', i };
+}
+function take(x, y) {
+  const p = pileAt(x, y); if (!p) return null;
+  if (p.k === 'waste' && g.waste.length) return { from: p, cards: [g.waste[g.waste.length - 1]], n: 1 };
+  if (p.k === 'found' && g.found[p.i].length) return { from: p, cards: [g.found[p.i][g.found[p.i].length - 1]], n: 1 };
+  if (p.k === 'tab') { const pile = g.tab[p.i]; for (let k = pile.length - 1; k >= 0; k--) { const cy = tabY(p.i, k); if (y >= cy && pile[k].up) { const cards = pile.slice(k); if (validRun(cards)) return { from: p, cards, n: cards.length, k }; return null; } } }
+  return null;
+}
+function remove(d) { if (d.from.k === 'waste') g.waste.pop(); else if (d.from.k === 'found') g.found[d.from.i].pop(); else g.tab[d.from.i].splice(g.tab[d.from.i].length - d.n, d.n); }
+function place(d, to) {
+  const c = d.cards[0];
+  if (to.k === 'found' && d.n === 1 && canFound(c, g.found[to.i])) { snap(); remove(d); g.found[to.i].push(c); after(true, px(to.i + 3) + CW / 2, 40, c); return true; }
+  if (to.k === 'tab' && !(d.from.k === 'tab' && d.from.i === to.i) && canTab(c, g.tab[to.i])) { snap(); remove(d); g.tab[to.i].push(...d.cards); after(false); return true; }
+  return false;
+}
+function after(f, x, y, c) { moves++; flipTops(); Hub.sound.play(f ? 'flag' : 'move'); if (f) P.burst(x, y, red(c) ? '#e8536f' : '#7b68c8', 8, 80); if (won(g)) finish(); else if (canAuto(g) && !auto) { auto = true; Hub.toast(T('Tự động lên bài...', 'Auto-finishing...')); } }
+function autoMove(d) {
+  for (let i = 0; i < 4; i++) if (d.n === 1 && place(d, { k: 'found', i })) return true;
+  for (let i = 0; i < 7; i++) if (place(d, { k: 'tab', i })) return true;
+  return false;
+}
+function autoStep() {
+  for (const [k, pile, i] of [['waste', g.waste], ...g.tab.map((p, i) => ['tab', p, i])]) { if (!pile.length) continue; const d = { from: { k, i }, cards: [pile[pile.length - 1]], n: 1 }; for (let f = 0; f < 4; f++) if (place(d, { k: 'found', i: f })) return; }
+}
+function finish() {
+  state = 'over'; auto = false; const secs = Math.round(time);
+  Hub.unlock('win1'); if (mode === 'd3') Hub.unlock('win3'); if (secs < 180) Hub.unlock('fast'); Hub.set('wins', Hub.get('wins', 0) + 1); if (Hub.get('wins', 0) >= 10) Hub.unlock('win10');
+  P.burst(W / 2, H / 2, '#f2c14e', 40, 200);
+  Hub.gameOver({ score: secs, mode, lower: true, won: true, title: T('Thắng rồi!', 'You win!'), lines: [moves + T(' nước đi', ' moves')], format: (v) => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'), delay: 600 });
+}
+function card(ctx, c, x, y) {
+  ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(x, y + 1.5, CW, CH, 6); ctx.fill();
+  if (!c.up) { panel(ctx, x, y, CW, CH, 6, '#7b68c8'); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x + 4, y + 4, CW - 8, CH - 8, 4); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x + CW / 2, y + CH / 2, 8, 0, 7); ctx.fill(); return; }
+  panel(ctx, x, y, CW, CH, 6, '#ffffff'); ctx.strokeStyle = '#e6e0f5'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, CW - 1, CH - 1, 6); ctx.stroke();
+  const col = red(c) ? '#d8384f' : '#352d5c';
+  text(ctx, RK[c.r], x + 4, y + 15, 14, col, 'left', 900); text(ctx, SU[c.s], x + CW - 4, y + 15, 13, col, 'right', 700);
+  text(ctx, SU[c.s], x + CW / 2, y + CH - 12, 26, col, 'center', 700);
+}
+function slot(ctx, x, y, s) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, CW - 2, CH - 2, 6); ctx.stroke(); if (s) text(ctx, s, x + CW / 2, y + CH / 2 + 8, 22, 'rgba(255,255,255,.55)'); }
+function update(dt) { tg += dt; P.update(dt); if (state === 'play') time = (performance.now() - t0) / 1000; if (auto && state === 'play') { autoT -= dt; if (autoT <= 0) { autoT = 0.09; autoStep(); } } }
+function render() {
+  const ctx = C.ctx; ctx.fillStyle = '#3f8f6a'; ctx.fillRect(0, 0, W, H);
+  const gr = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 420); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.15)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  const hide = (c) => drag && drag.cards.includes(c);
+  g.stock.length ? card(ctx, g.stock[0], px(0), 14) : slot(ctx, px(0), 14, '↻');
+  slot(ctx, px(1), 14); const ws = g.waste.slice(mode === 'd3' ? -3 : -1);
+  ws.forEach((c, i) => { if (!hide(c)) card(ctx, c, px(1) + i * 10, 14); });
+  for (let i = 0; i < 4; i++) { const f = g.found[i]; f.length && !hide(f[f.length - 1]) ? card(ctx, f[f.length - 1], px(i + 3), 14) : f.length > 1 ? card(ctx, f[f.length - 2], px(i + 3), 14) : slot(ctx, px(i + 3), 14, SU[i]); }
+  for (let p = 0; p < 7; p++) { if (!g.tab[p].length) slot(ctx, px(p), TY, 'K'); g.tab[p].forEach((c, k) => { if (!hide(c)) card(ctx, c, px(p), tabY(p, k)); }); }
+  if (drag) drag.cards.forEach((c, i) => card(ctx, c, drag.x - drag.dx, drag.y - drag.dy + i * 20));
+  P.draw(ctx);
+  text(ctx, '⏱ ' + Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0') + '   ↔ ' + moves, px(2) + CW / 2, 50, 11, 'rgba(255,255,255,.9)', 'center', 800);
+  text(ctx, '↶', px(2) + CW / 2, 78, 18, hist.length ? '#fff' : 'rgba(255,255,255,.35)', 'center', 900);
+}
+let downAt = null;
+pointer(C.cv, W, H, {
+  down(x, y) {
+    if (state === 'over' || auto) return;
+    if (x > px(2) && x < px(2) + CW && y > 60 && y < 90) { undo(); return; }
+    const p = pileAt(x, y); if (p && p.k === 'stock') { drawStock(); return; }
+    const d = take(x, y); if (!d) return; begin();
+    const ox = d.from.k === 'tab' ? px(d.from.i) : d.from.k === 'waste' ? px(1) + (Math.min(g.waste.length, mode === 'd3' ? 3 : 1) - 1) * 10 : px(d.from.i + 3);
+    const oy = d.from.k === 'tab' ? tabY(d.from.i, d.k) : 14;
+    drag = { ...d, x, y, dx: x - ox, dy: y - oy, moved: false }; downAt = [x, y];
+  },
+  move(x, y) { if (!drag) return; drag.x = x; drag.y = y; if (Math.hypot(x - downAt[0], y - downAt[1]) > 6) drag.moved = true; },
+  up(x, y) {
+    if (!drag) return; const d = drag; drag = null;
+    if (!d.moved) { if (!autoMove(d)) Hub.sound.play('error'); return; }
+    const cx = x - d.dx + CW / 2, cy = y - d.dy + 10, to = pileAt(cx, cy);
+    if (!to || !place(d, to)) { if (!(to && to.k === 'tab') || !place(d, { k: 'tab', i: to.i })) Hub.sound.play('error'); }
+  }
+});
+keys((c) => { if (c === 'KeyZ' || c === 'Backspace') undo(); if (c === 'Space') drawStock(); });
+seg([['d1', 'Rút 1 lá', 'Draw 1'], ['d3', 'Rút 3 lá', 'Draw 3']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+Hub.on('restart', reset);
+reset(); Hub.loop(update, render, 60).start();
+window.__t = { get g() { return g; }, get state() { return state; }, finish, autoStep, setG: (x) => { g = x; } };

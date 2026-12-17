@@ -1,0 +1,85 @@
+{
+  "name": "Bắn Tàu",
+  "name_en": "Sea Battle",
+  "desc": "Hải chiến trên lưới 10×10: đoán vị trí và bắn chìm 5 chiến thuyền của đối thủ. Đấu máy dễ, khó (máy biết tính xác suất) hoặc 2 người chuyền máy.",
+  "desc_en": "Naval battle on a 10×10 grid: guess where the enemy ships are and sink all five. Play an easy or hard computer (it uses probabilities) or a friend passing the device.",
+  "cat": "board",
+  "tags": [
+    "battleship",
+    "ban tau",
+    "hai chien",
+    "chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "5–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 51,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy AI"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard AI"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi bên có 5 tàu dài 5, 4, 3, 3 và 2 ô, đặt ngẫu nhiên. Chạm một ô ở vùng biển đối thủ để bắn: ✕ đỏ là trúng, chấm trắng là trượt. Trúng thì được bắn tiếp.\n\nTàu bị trúng hết các ô sẽ chìm (chuyển màu tím). Ai đánh chìm cả hạm đội đối thủ trước thắng. Chế độ 2 người có màn che để không nhìn trộm khi chuyền máy.",
+  "help_en": "Each side has 5 ships of length 5, 4, 3, 3 and 2, placed at random. Tap a square in enemy waters to fire: red ✕ is a hit, white dot a miss. A hit lets you fire again.\n\nA ship sinks when every square is hit (it turns purple). Sink the whole enemy fleet first to win. 2-player mode shows a cover screen when passing the device.",
+  "controls": {
+    "keyboard": "Nhấn chuột vào ô",
+    "keyboard_en": "Click a square",
+    "touch": "Chạm ô",
+    "touch_en": "Tap a square"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "⚓",
+      "name": "Đô đốc",
+      "name_en": "Admiral",
+      "desc": "Thắng máy",
+      "desc_en": "Beat the computer"
+    },
+    {
+      "id": "hard",
+      "icon": "🎖️",
+      "name": "Đại đô đốc",
+      "name_en": "Grand admiral",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard computer"
+    },
+    {
+      "id": "sharp",
+      "icon": "🎯",
+      "name": "Thiện xạ",
+      "name_en": "Sharpshooter",
+      "desc": "Thắng với tối đa 45 phát",
+      "desc_en": "Win in 45 shots or fewer"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Hải chiến bạn bè",
+      "name_en": "Friendly fleet",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    }
+  ]
+}

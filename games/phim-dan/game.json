@@ -1,0 +1,79 @@
+{
+  "name": "Phím Đàn Nhanh",
+  "name_en": "Tile Tapper",
+  "desc": "Chạm các phím đen theo thứ tự, tránh ô trắng. Chơi 50 phím tính giờ hoặc chế độ vô tận ngày càng nhanh, mỗi phím vang một nốt nhạc.",
+  "desc_en": "Tap the black tiles in order and avoid the white ones. Race 50 tiles against the clock or play endless as it speeds up; every tile plays a note.",
+  "cat": "action",
+  "tags": [
+    "piano",
+    "phim dan",
+    "nhanh tay",
+    "am nhac"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 45,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "classic",
+      "name": "50 phím",
+      "name_en": "50 tiles",
+      "format": "ms"
+    },
+    {
+      "id": "endless",
+      "name": "Vô tận",
+      "name_en": "Endless"
+    }
+  ],
+  "help": "Mỗi hàng có một phím đen. Chạm đúng phím đen thấp nhất để tiếp tục; chạm nhầm ô trắng là thua.\n\n50 phím: chạm hết 50 phím nhanh nhất có thể. Vô tận: phím tự chạy xuống ngày càng nhanh, để phím đen trôi qua là thua. Bàn phím: D F J K cho 4 cột.",
+  "help_en": "Each row has one black tile. Tap the lowest black tile to go on; tapping white ends the game.\n\n50 tiles: clear them as fast as you can. Endless: tiles scroll down faster and faster; letting one pass ends the game. Keyboard: D F J K for the 4 columns.",
+  "controls": {
+    "keyboard": "D F J K cho 4 cột",
+    "keyboard_en": "D F J K for the 4 columns",
+    "touch": "Chạm phím đen",
+    "touch_en": "Tap the black tiles"
+  },
+  "achievements": [
+    {
+      "id": "classic",
+      "icon": "🎹",
+      "name": "Bản nhạc trọn vẹn",
+      "name_en": "Full song",
+      "desc": "Hoàn thành 50 phím",
+      "desc_en": "Finish 50 tiles"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Ngón tay thần tốc",
+      "name_en": "Lightning fingers",
+      "desc": "Hoàn thành 50 phím dưới 18 giây",
+      "desc_en": "Finish 50 tiles in under 18 s"
+    },
+    {
+      "id": "t100",
+      "icon": "🎶",
+      "name": "Trăm nốt",
+      "name_en": "Hundred notes",
+      "desc": "Đạt 100 phím ở chế độ vô tận",
+      "desc_en": "100 tiles in endless"
+    },
+    {
+      "id": "t300",
+      "icon": "🎼",
+      "name": "Nghệ sĩ",
+      "name_en": "Virtuoso",
+      "desc": "Đạt 300 phím ở chế độ vô tận",
+      "desc_en": "300 tiles in endless"
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "name": "Thử Thách Trí Tuệ",
+  "name_en": "Brain Challenge",
+  "desc": "720 câu đố trong 8 thể loại: mật mã chữ, mã két sắt, dãy số, phép tính hình, quy luật hình, tắt đèn, tranh ô số và nối ống nước. Mỗi thể loại 3 độ khó × 30 màn, có gợi ý và sao.",
+  "desc_en": "720 puzzles across 8 types: letter codes, safe cracking, number series, picture maths, shape logic, lights out, picture cross and pipe connect. Each type has 3 difficulties × 30 levels, with hints and stars.",
+  "cat": "puzzle",
+  "tags": [
+    "giai do",
+    "mat ma",
+    "day so",
+    "logic",
+    "nonogram",
+    "tat den",
+    "ong nuoc",
+    "mastermind",
+    "iq"
+  ],
+  "duration": "1–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 56,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chọn thể loại, độ khó rồi chọn màn. Giải xong một màn sẽ mở màn tiếp theo. Không dùng gợi ý và ít sai sẽ được 3 sao.\n\n🔐 Mật mã chữ: giải mã theo quy tắc (A=1, dịch chữ, bảng gương…) rồi gõ từ ra.\n🧰 Mã két sắt: đoán mã số; chấm xanh là đúng số đúng chỗ, chấm vàng là đúng số sai chỗ.\n🔢 Dãy số và 🍎 Phép tính hình: tìm quy luật, chọn đáp án.\n🔷 Quy luật hình: tìm ô còn thiếu trong bảng 3×3.\n💡 Tắt đèn: bấm một ô đổi trạng thái ô đó và 4 ô kề.\n🖼️ Tranh ô số: số gợi ý là độ dài các đoạn ô tô liền nhau.\n🚰 Nối ống nước: xoay ống cho nước tới mọi ô.",
+  "help_en": "Pick a type, a difficulty and a level. Solving a level unlocks the next. No hints and few mistakes earn 3 stars.\n\n🔐 Letter codes: decode with the rule (A=1, shifts, mirror alphabet…) and type the word.\n🧰 Safe cracker: guess the code; green dots are right digit right place, yellow right digit wrong place.\n🔢 Number series and 🍎 Picture maths: find the rule, pick the answer.\n🔷 Shape logic: find the missing tile of the 3×3 grid.\n💡 Lights out: a tap flips that cell and its 4 neighbours.\n🖼️ Picture cross: clues are the lengths of filled runs.\n🚰 Pipe connect: rotate pipes so water reaches every tile.",
+  "controls": {
+    "keyboard": "Chuột + gõ chữ/số trực tiếp · Enter để xác nhận",
+    "keyboard_en": "Mouse + type letters/digits · Enter to confirm",
+    "touch": "Chạm; bàn phím ảo có sẵn",
+    "touch_en": "Tap; on-screen keyboard included"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🧠",
+      "name": "Khởi động",
+      "name_en": "Warm-up",
+      "desc": "Giải câu đố đầu tiên",
+      "desc_en": "Solve your first puzzle"
+    },
+    {
+      "id": "allcats",
+      "icon": "🧩",
+      "name": "Đa tài",
+      "name_en": "All-rounder",
+      "desc": "Giải ít nhất một màn ở cả 8 thể loại",
+      "desc_en": "Solve a level in all 8 types"
+    },
+    {
+      "id": "hard1",
+      "icon": "🔥",
+      "name": "Dám thử thách",
+      "name_en": "Daredevil",
+      "desc": "Giải một màn khó",
+      "desc_en": "Solve a hard level"
+    },
+    {
+      "id": "codebreaker",
+      "icon": "🔐",
+      "name": "Phá mã",
+      "name_en": "Codebreaker",
+      "desc": "Giải 10 màn mật mã khó",
+      "desc_en": "Solve 10 hard letter codes"
+    },
+    {
+      "id": "star100",
+      "icon": "⭐",
+      "name": "Trăm sao",
+      "name_en": "Hundred stars",
+      "desc": "Đạt 100 sao",
+      "desc_en": "Earn 100 stars"
+    },
+    {
+      "id": "star500",
+      "icon": "🌟",
+      "name": "Bầu trời sao",
+      "name_en": "Starry sky",
+      "desc": "Đạt 500 sao",
+      "desc_en": "Earn 500 stars"
+    },
+    {
+      "id": "master",
+      "icon": "🏆",
+      "name": "Thiên tài",
+      "name_en": "Genius",
+      "desc": "Giải hết 30 màn khó của một thể loại",
+      "desc_en": "Clear all 30 hard levels of a type"
+    }
+  ]
+}

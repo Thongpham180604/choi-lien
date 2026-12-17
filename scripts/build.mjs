@@ -99,10 +99,14 @@ async function main() {
   const d = new Date();
   const version = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}-${content.digest('hex').slice(0, 6)}`;
   const totalSize = games.reduce((s, g) => s + g.size, 0);
-  await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, games }));
+  // Trang chủ chỉ cần thông tin để hiện thẻ game; hướng dẫn, điều khiển, thành tích để riêng ở details.json (tải khi mở trang game)
+  const HEAVY = ['help', 'help_en', 'controls', 'achievements'], details = {};
+  const light = games.map((g) => { const o = { ...g }; details[g.slug] = {}; for (const k of HEAVY) { if (o[k] !== undefined) details[g.slug][k] = o[k]; delete o[k]; } o.achN = (g.achievements || []).length; return o; });
+  await fs.writeFile(path.join(DIST, 'details.json'), JSON.stringify(details));
+  await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, games: light }));
 
   // 4) Service worker
-  const precache = ['./', 'index.html', '404.html', 'games.json', 'manifest.webmanifest',
+  const precache = ['./', 'index.html', '404.html', 'games.json', 'details.json', 'manifest.webmanifest',
     ...(await walk(DIST)).filter((f) => /^(css|js|sdk|fonts|icons)\//.test(f))];
   const swTpl = await fs.readFile(path.join(DIST, 'sw.js'), 'utf8');
   await fs.writeFile(path.join(DIST, 'sw.js'), swTpl.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)));

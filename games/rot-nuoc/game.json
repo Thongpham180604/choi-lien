@@ -1,0 +1,75 @@
+{
+  "name": "Rót Nước Màu",
+  "name_en": "Colour Pour",
+  "desc": "Rót nước giữa các ống để mỗi ống chỉ còn một màu. Màn chơi không giới hạn, khó dần, có hoàn tác và thêm ống phụ.",
+  "desc_en": "Pour between tubes until each holds a single colour. Endless levels that get harder, with undo and a spare tube.",
+  "cat": "puzzle",
+  "tags": [
+    "water sort",
+    "rot nuoc",
+    "phan loai",
+    "mau",
+    "chill"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 40,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm một ống để nhấc lên, chạm ống khác để rót. Chỉ rót được khi ống đích còn chỗ và lớp trên cùng cùng màu (hoặc ống rỗng).\n\nMỗi ống chứa 4 lớp. Hoàn thành khi mọi ống chỉ có một màu hoặc rỗng. Dùng ↶ để hoàn tác, ➕ để thêm một ống trống (một lần mỗi màn).",
+  "help_en": "Tap a tube to lift it, tap another to pour. You can pour onto the same colour or into an empty tube, if there is room.\n\nEach tube holds 4 layers. Solve when every tube is one colour or empty. ↶ undoes, ➕ adds an empty tube (once per level).",
+  "controls": {
+    "keyboard": "Chuột: nhấn ống · Z hoàn tác",
+    "keyboard_en": "Mouse: click tubes · Z to undo",
+    "touch": "Chạm ống để nhấc và rót",
+    "touch_en": "Tap tubes to lift and pour"
+  },
+  "achievements": [
+    {
+      "id": "lv1",
+      "icon": "🧪",
+      "name": "Giọt đầu tiên",
+      "name_en": "First drop",
+      "desc": "Qua màn 1",
+      "desc_en": "Clear level 1"
+    },
+    {
+      "id": "lv10",
+      "icon": "🌈",
+      "name": "Cầu vồng",
+      "name_en": "Rainbow",
+      "desc": "Qua màn 10",
+      "desc_en": "Clear level 10"
+    },
+    {
+      "id": "clean",
+      "icon": "✨",
+      "name": "Gọn gàng",
+      "name_en": "Neat",
+      "desc": "Qua màn không hoàn tác, không thêm ống",
+      "desc_en": "Clear a level with no undo or extra tube"
+    },
+    {
+      "id": "lv50",
+      "icon": "🏺",
+      "name": "Nhà giả kim",
+      "name_en": "Alchemist",
+      "desc": "Qua màn 50",
+      "desc_en": "Clear level 50"
+    },
+    {
+      "id": "lv100",
+      "icon": "👑",
+      "name": "Bậc thầy màu",
+      "name_en": "Colour master",
+      "desc": "Qua màn 100",
+      "desc_en": "Clear level 100"
+    }
+  ]
+}

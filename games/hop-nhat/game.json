@@ -1,0 +1,67 @@
+{
+  "name": "Hợp Nhất Trái Cây",
+  "name_en": "Fruit Merge",
+  "desc": "Thả trái cây vào hộp, hai quả giống nhau chạm nhau sẽ hợp thành quả lớn hơn. Từ quả nho nhỏ tới quả dưa hấu khổng lồ!",
+  "desc_en": "Drop fruit into the box; two identical fruits that touch merge into a bigger one. From a tiny grape to a giant watermelon!",
+  "cat": "puzzle",
+  "tags": [
+    "merge",
+    "trai cay",
+    "hop nhat",
+    "vat ly",
+    "chill"
+  ],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 43,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Di chuyển rồi chạm/nhấn để thả quả. Hai quả giống nhau chạm nhau sẽ hợp thành quả tiếp theo trong chuỗi 11 loại.\n\nTrái cây chất quá vạch đỏ quá lâu là thua. Quả tiếp theo hiện ở góc trên.",
+  "help_en": "Move and tap/click to drop. Two identical fruits merge into the next of 11 kinds.\n\nIf fruit stays above the red line too long, the game ends. The next fruit is shown at the top.",
+  "controls": {
+    "keyboard": "← → di chuyển, Space thả · hoặc dùng chuột",
+    "keyboard_en": "← → to move, Space to drop · or use the mouse",
+    "touch": "Kéo để ngắm, thả tay để rơi",
+    "touch_en": "Drag to aim, release to drop"
+  },
+  "achievements": [
+    {
+      "id": "apple",
+      "icon": "🍎",
+      "name": "Táo đỏ",
+      "name_en": "Red apple",
+      "desc": "Hợp thành quả táo",
+      "desc_en": "Merge an apple"
+    },
+    {
+      "id": "pine",
+      "icon": "🍍",
+      "name": "Dứa thơm",
+      "name_en": "Pineapple",
+      "desc": "Hợp thành quả dứa",
+      "desc_en": "Merge a pineapple"
+    },
+    {
+      "id": "water",
+      "icon": "🍉",
+      "name": "Dưa hấu khổng lồ",
+      "name_en": "Giant watermelon",
+      "desc": "Hợp thành quả dưa hấu",
+      "desc_en": "Merge a watermelon"
+    },
+    {
+      "id": "double",
+      "icon": "✨",
+      "name": "Hợp đôi",
+      "name_en": "Double merge",
+      "desc": "Hai lần hợp nhất từ một lần thả",
+      "desc_en": "Two merges from one drop"
+    }
+  ]
+}

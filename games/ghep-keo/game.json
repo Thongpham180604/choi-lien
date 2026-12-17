@@ -1,0 +1,74 @@
+{
+  "name": "Ghép Kẹo Ngọt",
+  "name_en": "Sweet Swap",
+  "desc": "Đổi chỗ hai viên kẹo cạnh nhau để xếp 3 viên cùng màu. 40 màn với mục tiêu riêng, kẹo sọc và bom màu.",
+  "desc_en": "Swap neighbouring sweets to line up 3 of a colour. 40 levels with their own goals, striped sweets and colour bombs.",
+  "cat": "puzzle",
+  "tags": [
+    "match 3",
+    "ghep 3",
+    "keo",
+    "man choi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 37,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Kéo hoặc chạm 2 viên kẹo kề nhau để đổi chỗ. Xếp 3 viên trở lên cùng màu theo hàng/cột để ăn.\n\nXếp 4 viên tạo kẹo sọc (nổ cả hàng hoặc cột). Xếp 5 viên tạo bom màu (ăn hết một màu). Đạt điểm mục tiêu trước khi hết lượt để qua màn; càng nhiều điểm càng nhiều sao.",
+  "help_en": "Drag or tap two neighbouring sweets to swap. Line up 3+ of a colour to clear them.\n\n4 in a row makes a striped sweet (clears a row or column). 5 makes a colour bomb (clears a whole colour). Hit the target score before you run out of moves; more points, more stars.",
+  "controls": {
+    "keyboard": "Dùng chuột: kéo hoặc nhấn 2 viên kẹo",
+    "keyboard_en": "Mouse: drag or click two sweets",
+    "touch": "Vuốt hoặc chạm 2 viên kẹo kề nhau",
+    "touch_en": "Swipe or tap two adjacent sweets"
+  },
+  "achievements": [
+    {
+      "id": "combo",
+      "icon": "✨",
+      "name": "Phản ứng dây chuyền",
+      "name_en": "Chain reaction",
+      "desc": "Ăn liên hoàn 4 lần trong một nước",
+      "desc_en": "Make a 4-cascade move"
+    },
+    {
+      "id": "bomb",
+      "icon": "💣",
+      "name": "Bom màu",
+      "name_en": "Colour bomb",
+      "desc": "Tạo một quả bom màu",
+      "desc_en": "Make a colour bomb"
+    },
+    {
+      "id": "star3",
+      "icon": "⭐",
+      "name": "Ba sao",
+      "name_en": "Three stars",
+      "desc": "Qua một màn với 3 sao",
+      "desc_en": "Clear a level with 3 stars"
+    },
+    {
+      "id": "lv10",
+      "icon": "🍬",
+      "name": "Thợ kẹo",
+      "name_en": "Candy maker",
+      "desc": "Qua màn 10",
+      "desc_en": "Clear level 10"
+    },
+    {
+      "id": "lv40",
+      "icon": "🏆",
+      "name": "Vua kẹo ngọt",
+      "name_en": "Sweet king",
+      "desc": "Qua cả 40 màn",
+      "desc_en": "Clear all 40 levels"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+{
+  "name": "Thả Cờ 4",
+  "name_en": "Drop Four",
+  "desc": "Thả quân vào cột, ai xếp được 4 quân liền nhau trước (ngang, dọc, chéo) sẽ thắng. Đấu máy 3 mức hoặc 2 người.",
+  "desc_en": "Drop discs into columns; first to line up four (across, down or diagonal) wins. Play the computer at 3 levels or a friend.",
+  "cat": "board",
+  "tags": [
+    "connect 4",
+    "tha co",
+    "bon quan",
+    "co",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 47,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Vừa",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Chạm vào một cột để thả quân, quân rơi xuống ô trống thấp nhất. Xếp 4 quân cùng màu liền nhau theo hàng ngang, dọc hoặc chéo để thắng. Bàn đầy mà không ai thắng là hòa.",
+  "help_en": "Tap a column to drop a disc; it falls to the lowest empty slot. Connect four of your colour across, down or diagonally to win. A full board with no winner is a draw.",
+  "controls": {
+    "keyboard": "Phím 1–7 hoặc ← → và Enter",
+    "keyboard_en": "Keys 1–7 or ← → and Enter",
+    "touch": "Chạm cột",
+    "touch_en": "Tap a column"
+  },
+  "achievements": [
+    {
+      "id": "win_easy",
+      "icon": "🟡",
+      "name": "Bốn đầu tiên",
+      "name_en": "First four",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat Easy"
+    },
+    {
+      "id": "win_normal",
+      "icon": "🟠",
+      "name": "Chiến lược",
+      "name_en": "Strategist",
+      "desc": "Thắng máy vừa",
+      "desc_en": "Beat Normal"
+    },
+    {
+      "id": "win_hard",
+      "icon": "🔴",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat Hard"
+    },
+    {
+      "id": "win_duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Thắng ván 2 người",
+      "desc_en": "Win a 2-player game"
+    },
+    {
+      "id": "win10",
+      "icon": "🏆",
+      "name": "Mười trận thắng",
+      "name_en": "Ten wins",
+      "desc": "Thắng máy 10 ván",
+      "desc_en": "Beat the computer 10 times"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "name": "Thủ Thành Bông",
+  "name_en": "Puff Defense",
+  "desc": "Đặt và nâng cấp tháp dọc con đường để chặn quái tiến về làng của Bông. 3 bản đồ, 30 đợt, 4 loại tháp, trùm mỗi 10 đợt.",
+  "desc_en": "Build and upgrade towers along the road to stop monsters reaching Puff's village. 3 maps, 30 waves, 4 tower types, a boss every 10 waves.",
+  "cat": "action",
+  "tags": [
+    "tower defense",
+    "thu thanh",
+    "chien thuat",
+    "thap"
+  ],
+  "duration": "10–20",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 44,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "0",
+      "name": "Đồng cỏ",
+      "name_en": "Meadow"
+    },
+    {
+      "id": "1",
+      "name": "Sa mạc",
+      "name_en": "Desert"
+    },
+    {
+      "id": "2",
+      "name": "Tuyết",
+      "name_en": "Snow"
+    }
+  ],
+  "help": "Chạm ô cỏ trống để xây tháp: 🏹 cung (nhanh), 💣 pháo (nổ lan), ❄️ băng (làm chậm), ⚡ sét (bắn xuyên chuỗi). Chạm tháp đã xây để nâng cấp (tối đa cấp 3) hoặc bán.\n\nHạ quái được vàng. Quái lọt vào làng mất tim; hết tim là thua. Bấm nút gọi đợt ở dưới để quái tới sớm, chạm thanh trên cùng hoặc nút ×1/×2/×3 để tăng tốc. Mỗi 10 đợt có trùm.",
+  "help_en": "Tap an empty grass tile to build: 🏹 archer (fast), 💣 cannon (splash), ❄️ frost (slows), ⚡ storm (chains). Tap a tower to upgrade (max level 3) or sell.\n\nKills earn gold. Monsters reaching the village cost hearts; lose them all and it is over. Use the bottom button to call the next wave; tap the top bar or the ×1/×2/×3 button to speed up. A boss comes every 10 waves.",
+  "controls": {
+    "keyboard": "Chuột: chọn ô và tháp · Space / Enter gọi đợt · Esc bỏ chọn",
+    "keyboard_en": "Mouse: pick tiles and towers · Space / Enter next wave · Esc to deselect",
+    "touch": "Chạm ô và nút",
+    "touch_en": "Tap tiles and buttons"
+  },
+  "achievements": [
+    {
+      "id": "w10",
+      "icon": "🛡️",
+      "name": "Trụ vững",
+      "name_en": "Holding on",
+      "desc": "Vượt đợt 10",
+      "desc_en": "Survive wave 10"
+    },
+    {
+      "id": "boss",
+      "icon": "👹",
+      "name": "Hạ trùm",
+      "name_en": "Boss down",
+      "desc": "Hạ một con trùm",
+      "desc_en": "Defeat a boss"
+    },
+    {
+      "id": "t10",
+      "icon": "🏰",
+      "name": "Pháo đài",
+      "name_en": "Fortress",
+      "desc": "Có 10 tháp cùng lúc",
+      "desc_en": "Have 10 towers at once"
+    },
+    {
+      "id": "max",
+      "icon": "⭐",
+      "name": "Cấp tối đa",
+      "name_en": "Maxed out",
+      "desc": "Nâng một tháp lên cấp 3",
+      "desc_en": "Upgrade a tower to level 3"
+    },
+    {
+      "id": "win0",
+      "icon": "🌿",
+      "name": "Giữ đồng cỏ",
+      "name_en": "Meadow saved",
+      "desc": "Thắng bản đồ Đồng cỏ",
+      "desc_en": "Win the Meadow map"
+    },
+    {
+      "id": "win1",
+      "icon": "🏜️",
+      "name": "Giữ sa mạc",
+      "name_en": "Desert saved",
+      "desc": "Thắng bản đồ Sa mạc",
+      "desc_en": "Win the Desert map"
+    },
+    {
+      "id": "win2",
+      "icon": "❄️",
+      "name": "Giữ xứ tuyết",
+      "name_en": "Snowland saved",
+      "desc": "Thắng bản đồ Tuyết",
+      "desc_en": "Win the Snow map"
+    },
+    {
+      "id": "perfect",
+      "icon": "💖",
+      "name": "Không mất tim",
+      "name_en": "Flawless",
+      "desc": "Thắng một bản đồ không mất tim nào",
+      "desc_en": "Win a map without losing a heart"
+    }
+  ]
+}

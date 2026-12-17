@@ -1,0 +1,93 @@
+{
+  "name": "Cờ Cá Ngựa",
+  "name_en": "Horse Race Ludo",
+  "desc": "Cờ cá ngựa 4 màu: tung xúc xắc, đưa 4 chú ngựa đi hết vòng về chuồng. Đá ngựa đối thủ về chuồng! Đấu máy hoặc 2–4 người cùng máy.",
+  "desc_en": "Four-colour horse race: roll the die and bring all four horses round the board and home. Knock rivals back to their stable! Play the computer or 2–4 friends on one device.",
+  "cat": "board",
+  "tags": [
+    "ca ngua",
+    "ludo",
+    "xuc xac",
+    "co",
+    "2 nguoi",
+    "4 nguoi"
+  ],
+  "duration": "10–25",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "featured": false,
+  "order": 48,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "b3",
+      "name": "Đấu 3 máy",
+      "name_en": "vs 3 CPU"
+    },
+    {
+      "id": "b1",
+      "name": "Đấu 1 máy",
+      "name_en": "vs 1 CPU"
+    },
+    {
+      "id": "h2",
+      "name": "2 người",
+      "name_en": "2 players"
+    },
+    {
+      "id": "h4",
+      "name": "4 người",
+      "name_en": "4 players"
+    }
+  ],
+  "help": "Chạm xúc xắc để tung. Tung được 1 hoặc 6 mới đưa ngựa ra khỏi chuồng. Tung 6 được tung thêm lượt.\n\nChạm ngựa sáng lên để đi. Đi vào đúng ô có ngựa đối thủ sẽ đá nó về chuồng và được thêm lượt; ô có ngôi sao là ô an toàn. Đi đủ một vòng rồi vào đường về đích màu của mình. Ai đưa cả 4 ngựa về đích trước thắng.",
+  "help_en": "Tap the die to roll. A 1 or 6 brings a horse out of the stable. A 6 rolls again.\n\nTap a glowing horse to move it. Landing on a rival sends it home and gives you another roll; star squares are safe. Go once round the board, then up your coloured home lane. First to bring all four horses home wins.",
+  "controls": {
+    "keyboard": "Space tung xúc xắc · 1–4 chọn ngựa",
+    "keyboard_en": "Space to roll · 1–4 to pick a horse",
+    "touch": "Chạm xúc xắc rồi chạm ngựa",
+    "touch_en": "Tap the die, then a horse"
+  },
+  "achievements": [
+    {
+      "id": "kick",
+      "icon": "🐴",
+      "name": "Đá ngựa",
+      "name_en": "Kick back",
+      "desc": "Đá một ngựa đối thủ về chuồng",
+      "desc_en": "Send a rival home"
+    },
+    {
+      "id": "home1",
+      "icon": "🏁",
+      "name": "Về đích",
+      "name_en": "Home run",
+      "desc": "Đưa một ngựa về đích",
+      "desc_en": "Bring a horse home"
+    },
+    {
+      "id": "win",
+      "icon": "🥇",
+      "name": "Nhà vô địch",
+      "name_en": "Champion",
+      "desc": "Thắng máy",
+      "desc_en": "Beat the computer"
+    },
+    {
+      "id": "win3",
+      "icon": "🏆",
+      "name": "Vua đường đua",
+      "name_en": "Race king",
+      "desc": "Thắng khi đấu 3 máy",
+      "desc_en": "Beat 3 computers"
+    }
+  ]
+}

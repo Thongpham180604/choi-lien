@@ -1,0 +1,80 @@
+{
+  "name": "Ném Bóng Rổ",
+  "name_en": "Hoop Shot",
+  "desc": "Vuốt lên để ném bóng vào rổ. 60 giây ghi điểm, vào liên tiếp nhân điểm, rổ bắt đầu di chuyển. Thách bạn bè 2 người, mỗi người 10 quả.",
+  "desc_en": "Swipe up to shoot hoops. Score as much as you can in 60 seconds; streaks multiply points and the hoop starts moving. Challenge a friend, 10 shots each.",
+  "cat": "action",
+  "tags": [
+    "bong ro",
+    "basketball",
+    "vuot",
+    "the thao",
+    "2 nguoi"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 54,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "time",
+      "name": "60 giây",
+      "name_en": "60 seconds"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Vuốt từ dưới lên: hướng vuốt là hướng ném, vuốt nhanh và dài thì ném mạnh hơn. Bóng vào rổ được 1 điểm; vào liên tiếp được 2 rồi 3 điểm mỗi quả; không chạm vành (swish) thêm 1.\n\nSau 5 quả, rổ bắt đầu trượt qua lại. Bàn phím: Space để ném tự động (có sai số nhỏ).",
+  "help_en": "Swipe upward: the direction aims, a longer, quicker swipe throws harder. A basket is 1 point; streaks make it 2 then 3; a clean swish adds 1.\n\nAfter 5 shots the hoop starts sliding. Keyboard: Space throws automatically (with a little error).",
+  "controls": {
+    "keyboard": "Chuột: kéo lên và thả · Space ném nhanh",
+    "keyboard_en": "Mouse: drag up and release · Space quick shot",
+    "touch": "Vuốt lên",
+    "touch_en": "Swipe up"
+  },
+  "achievements": [
+    {
+      "id": "swish",
+      "icon": "🏀",
+      "name": "Swish!",
+      "name_en": "Swish!",
+      "desc": "Ném vào không chạm vành",
+      "desc_en": "Score without touching the rim"
+    },
+    {
+      "id": "streak10",
+      "icon": "🔥",
+      "name": "Tay nóng",
+      "name_en": "On fire",
+      "desc": "Vào 10 quả liên tiếp",
+      "desc_en": "10 baskets in a row"
+    },
+    {
+      "id": "s40",
+      "icon": "🏆",
+      "name": "Ngôi sao bóng rổ",
+      "name_en": "All-star",
+      "desc": "Đạt 40 điểm trong 60 giây",
+      "desc_en": "Score 40 in 60 seconds"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu tay đôi",
+      "name_en": "One on one",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "name": "Bông Bay Lượn",
+  "name_en": "Flappy Puff",
+  "desc": "Chạm để Bông vỗ cánh bay qua khe giữa các cột mây. Càng xa cột càng dày và di chuyển, có xu để nhặt và thử thách hằng ngày.",
+  "desc_en": "Tap to flap Puff through gaps between cloud pillars. Pillars get tighter and start moving; grab coins and try the daily run.",
+  "cat": "action",
+  "tags": [
+    "bay",
+    "flappy",
+    "vo tan",
+    "mot cham",
+    "bong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 36,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "daily": true,
+  "modes": [
+    {
+      "id": "endless",
+      "name": "Vô tận",
+      "name_en": "Endless"
+    },
+    {
+      "id": "daily",
+      "name": "Hôm nay",
+      "name_en": "Today"
+    }
+  ],
+  "help": "Chạm màn hình, Space hoặc ↑ để Bông bay lên. Đừng chạm cột hay mặt đất. Mỗi cột vượt qua được 1 điểm, xu vàng cộng thêm điểm. Từ điểm 25 một số cột bắt đầu trượt lên xuống.\n\nChế độ Hôm nay: mọi người cùng một đường bay, chỉ tính lần chơi đầu tiên trong ngày.",
+  "help_en": "Tap, Space or ↑ to flap. Avoid pillars and the ground. Each pillar passed is 1 point, coins add more. From 25 points some pillars start sliding.\n\nToday mode: everyone gets the same course; only your first run of the day counts.",
+  "controls": {
+    "keyboard": "Space / ↑ / W để bay",
+    "keyboard_en": "Space / ↑ / W to flap",
+    "touch": "Chạm bất kỳ đâu",
+    "touch_en": "Tap anywhere"
+  },
+  "achievements": [
+    {
+      "id": "s10",
+      "icon": "🐣",
+      "name": "Cất cánh",
+      "name_en": "Lift-off",
+      "desc": "Đạt 10 điểm",
+      "desc_en": "Score 10"
+    },
+    {
+      "id": "s50",
+      "icon": "🕊️",
+      "name": "Lướt gió",
+      "name_en": "Wind rider",
+      "desc": "Đạt 50 điểm",
+      "desc_en": "Score 50"
+    },
+    {
+      "id": "s100",
+      "icon": "🦅",
+      "name": "Chúa tể bầu trời",
+      "name_en": "Sky master",
+      "desc": "Đạt 100 điểm",
+      "desc_en": "Score 100"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Chuyến bay hôm nay",
+      "name_en": "Daily flight",
+      "desc": "Hoàn thành thử thách hôm nay",
+      "desc_en": "Finish the daily run"
+    }
+  ]
+}

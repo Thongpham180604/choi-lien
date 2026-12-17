@@ -1,0 +1,66 @@
+{
+  "name": "Phi Dao Gỗ",
+  "name_en": "Knife Hit",
+  "desc": "Phóng dao vào khúc gỗ đang quay, cắm hết dao để qua màn và tránh chạm dao đã cắm. Nhặt táo, mỗi 5 màn gặp một trùm quay khó lường.",
+  "desc_en": "Throw knives into a spinning log; land them all to clear the stage without hitting a knife already stuck. Grab apples, and face a tricky boss every 5 stages.",
+  "cat": "action",
+  "tags": [
+    "phi dao",
+    "knife",
+    "mot cham",
+    "trum"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 50,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "help": "Chạm (hoặc Space) để phóng dao. Cắm hết số dao ở góc trái để phá khúc gỗ và qua màn. Dao chạm vào dao đã cắm là thua.\n\nCắm trúng quả táo để được thêm điểm. Từ màn 4 gỗ quay đổi chiều, giật cục; màn thứ 5 mỗi chặng là trùm.",
+  "help_en": "Tap (or Space) to throw. Land all the knives shown on the left to break the log and clear the stage. Hitting another knife ends the run.\n\nHit apples for bonus points. From stage 4 the log reverses and stutters; every 5th stage is a boss.",
+  "controls": {
+    "keyboard": "Space / Enter / ↑",
+    "keyboard_en": "Space / Enter / ↑",
+    "touch": "Chạm màn hình",
+    "touch_en": "Tap the screen"
+  },
+  "achievements": [
+    {
+      "id": "boss",
+      "icon": "🪵",
+      "name": "Hạ trùm",
+      "name_en": "Boss down",
+      "desc": "Thắng một màn trùm",
+      "desc_en": "Beat a boss stage"
+    },
+    {
+      "id": "s10",
+      "icon": "🗡️",
+      "name": "Tay dao",
+      "name_en": "Knife hand",
+      "desc": "Tới màn 10",
+      "desc_en": "Reach stage 10"
+    },
+    {
+      "id": "s25",
+      "icon": "⚔️",
+      "name": "Bậc thầy phi dao",
+      "name_en": "Blade master",
+      "desc": "Tới màn 25",
+      "desc_en": "Reach stage 25"
+    },
+    {
+      "id": "apple20",
+      "icon": "🍎",
+      "name": "Vườn táo",
+      "name_en": "Orchard",
+      "desc": "Cắm trúng 20 quả táo trong một lượt",
+      "desc_en": "Hit 20 apples in one run"
+    }
+  ]
+}
