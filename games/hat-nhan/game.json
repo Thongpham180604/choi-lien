@@ -1,0 +1,104 @@
+{
+  "name": "Hạt Nhân",
+  "name_en": "Neutron",
+  "desc": "Một hạt nhân xanh nằm giữa bàn, ai cũng đẩy được. Mỗi lượt trượt hạt nhân rồi trượt một quân của mình – đưa hạt nhân về hàng nhà bạn trước!",
+  "desc_en": "A green neutron sits in the middle and both sides push it. Each turn slide the neutron, then one of your pieces – bring the neutron home first!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "hat nhan",
+    "neutron",
+    "co truot",
+    "co chien thuat",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 188,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 5×5. Mỗi bên 5 quân trên hàng nhà (Tím ở dưới, Hồng ở trên), hạt nhân ⚛ ở giữa.\n\nMỗi lượt gồm hai bước:\n1. Trượt hạt nhân theo 8 hướng, đi tới khi gặp quân khác hoặc mép bàn (lượt đầu tiên của Tím bỏ qua bước này).\n2. Trượt một quân của bạn theo cùng cách.\n\nHạt nhân dừng ở hàng nhà của ai thì người đó thắng – kể cả khi chính đối thủ đẩy nó vào! Đến lượt mà hạt nhân bị kẹt không trượt được thì bạn thua.\n\nChấm vàng = ô đưa hạt nhân về nhà bạn, chấm đỏ = ô của đối thủ. Mẹo: sau bước 2, đừng chừa đường thẳng cho hạt nhân lăn về nhà đối thủ.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 5×5 board. Five pieces each on their home row (Purple bottom, Pink top), with the neutron ⚛ in the centre.\n\nEach turn has two steps:\n1. Slide the neutron in any of 8 directions until it hits a piece or the edge (Purple skips this on the very first turn).\n2. Slide one of your own pieces the same way.\n\nWhoever's home row the neutron stops on wins – even if the opponent pushed it there! If the neutron is stuck at the start of your turn, you lose.\n\nGold dots = squares that bring the neutron home for you, red = for your opponent. Tip: after step 2, never leave the neutron a clear line to the enemy home.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: chạm ô để trượt hạt nhân, rồi chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click where the neutron slides, then a piece and its target · Z to undo",
+    "touch": "Chạm ô cho hạt nhân trượt tới, rồi chạm quân và ô đích",
+    "touch_en": "Tap where the neutron goes, then a piece and its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Phản ứng dây chuyền",
+      "name_en": "Chain reaction",
+      "desc": "Thắng máy trong 7 lượt của bạn",
+      "desc_en": "Beat the CPU within 7 of your turns"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

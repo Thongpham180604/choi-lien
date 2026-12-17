@@ -1,0 +1,104 @@
+{
+  "name": "Caro Lồng Nhau",
+  "name_en": "Nesting Tic-Tac-Toe",
+  "desc": "Caro 3×3 nhưng quân có ba cỡ: quân lớn úp chụp lên quân nhỏ, và quân trên bàn được nhấc đi chỗ khác. Nhấc nhầm là lộ quân bên dưới!",
+  "desc_en": "Tic-tac-toe with pieces in three sizes: big ones gobble smaller ones, and pieces on the board can move. Lift the wrong one and you reveal what's underneath!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "caro long nhau",
+    "gobblet",
+    "caro 3x3",
+    "up quan",
+    "2 nguoi"
+  ],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 194,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi bên có 6 quân: 2 nhỏ, 2 vừa, 2 lớn (khay của bạn ở dưới bàn).\n\nMỗi lượt chọn một:\n• Đặt một quân từ khay vào ô trống, hoặc úp lên quân NHỎ HƠN (của ai cũng được), hoặc\n• Nhấc một quân trên cùng của bạn trên bàn sang ô khác theo cùng luật.\n\nChỉ quân trên cùng mỗi ô mới tính. Ai có 3 quân trên cùng thẳng hàng là thắng. Cẩn thận: nhấc quân lên có thể làm lộ quân đối thủ bên dưới và trao chiến thắng cho họ!\n\nSau 60 lượt mà chưa ai thắng thì hòa.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each side has 6 pieces: 2 small, 2 medium, 2 large (your tray is below the board).\n\nEach turn, either:\n• Place a piece from your tray on an empty square, or on top of a SMALLER piece (anyone's), or\n• Move one of your top pieces on the board to another square by the same rule.\n\nOnly the top piece of each square counts. Three of your top pieces in a line wins. Careful: lifting a piece may reveal an enemy piece underneath and hand them the win!\n\nAfter 60 turns without a winner it is a draw.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: chọn quân trong khay hoặc trên bàn, rồi chọn ô · Z hoàn tác",
+    "keyboard_en": "Mouse: pick a piece from your tray or the board, then a square · Z to undo",
+    "touch": "Chạm quân trong khay hoặc trên bàn, rồi chạm ô",
+    "touch_en": "Tap a piece in your tray or on the board, then a square"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "tower",
+      "icon": "🗼",
+      "name": "Tháp ba tầng",
+      "name_en": "Triple stack",
+      "desc": "Thắng máy khi có một ô chồng đủ 3 quân",
+      "desc_en": "Beat the CPU with a 3-piece stack on the board"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

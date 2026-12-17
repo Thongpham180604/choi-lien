@@ -1,0 +1,105 @@
+{
+  "name": "Tướng Kỳ Mini",
+  "name_en": "Mini General",
+  "desc": "Cờ tướng kiểu Nhật thu gọn trên bàn 5×5: quân ăn được sẽ đổi phe và thả lại xuống bàn bất cứ lúc nào. Thế cờ đảo chiều liên tục – chiếu bí vua để thắng!",
+  "desc_en": "Japanese-style chess shrunk to 5×5: captured pieces switch sides and can be dropped back in any time. Every game swings back and forth – checkmate the king to win!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "tuong ky mini",
+    "minishogi",
+    "shogi",
+    "co tuong nhat",
+    "tha quan",
+    "2 nguoi"
+  ],
+  "duration": "8–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 191,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi bên có Vua, Kim, Ngân, Tượng, Xe và một Tốt. Quân hình ngũ giác, mũi nhọn chỉ về phía đối thủ.\n\nCách đi:\n• Vua: 1 ô mọi hướng.\n• Kim: 1 ô ngang, dọc, hoặc chéo về phía trước.\n• Ngân: 1 ô thẳng tiến hoặc chéo bất kỳ.\n• Tượng: chéo bao xa cũng được. Xe: ngang dọc bao xa cũng được.\n• Tốt: 1 ô thẳng tiến, ăn cũng thẳng tiến.\n\nPhong cấp (chữ đỏ ★): Ngân, Tốt, Tượng, Xe đi vào hoặc rời hàng cuối của đối phương sẽ tự phong. Ngân★ và Tốt★ đi như Kim; Tượng★ thêm 1 ô ngang dọc; Xe★ thêm 1 ô chéo.\n\nThả quân: quân bạn ăn được vào \"tay\" (khay dưới bàn). Thay cho nước đi, bạn chạm quân trong tay rồi chạm ô trống để thả nó xuống. Không được thả Tốt vào hàng cuối, vào cột đã có Tốt của mình, hoặc thả Tốt để chiếu bí ngay.\n\nChiếu bí vua đối thủ là thắng (không được tự đi vào thế bị chiếu).\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each side has a King, Gold, Silver, Bishop, Rook and one Pawn. Pieces are pentagons pointing at the opponent.\n\nMoves:\n• King: one square any direction.\n• Gold: one square orthogonally or diagonally forward.\n• Silver: one square straight forward or any diagonal.\n• Bishop: any distance diagonally. Rook: any distance orthogonally.\n• Pawn: one square straight forward, capturing the same way.\n\nPromotion (red ★): a Silver, Pawn, Bishop or Rook moving into or out of the far row promotes automatically. Silver★ and Pawn★ move like a Gold; Bishop★ adds one orthogonal step; Rook★ adds one diagonal step.\n\nDrops: pieces you capture go to your \"hand\" (the tray below the board). Instead of moving, tap a piece in hand and then an empty square to drop it. No Pawn drop on the far row, in a column with your own Pawn, or to give immediate checkmate.\n\nCheckmate the enemy king to win (you can never move into check).\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: chọn quân (hoặc quân trong tay) rồi chọn ô · Z hoàn tác",
+    "keyboard_en": "Mouse: pick a piece (or one in hand), then a square · Z to undo",
+    "touch": "Chạm quân hoặc quân trong tay, rồi chạm ô",
+    "touch_en": "Tap a piece or one in hand, then a square"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "hoard",
+      "icon": "🎒",
+      "name": "Túi đầy quân",
+      "name_en": "Full pockets",
+      "desc": "Thắng máy khi trong tay có 4+ quân",
+      "desc_en": "Beat the CPU with 4+ pieces in hand"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

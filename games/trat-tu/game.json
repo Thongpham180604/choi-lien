@@ -1,0 +1,104 @@
+{
+  "name": "Trật Tự & Hỗn Loạn",
+  "name_en": "Order & Chaos",
+  "desc": "Cả hai cùng đặt X và O lên bàn 6×6. Phe Trật Tự cần 5 ký hiệu giống nhau thẳng hàng, phe Hỗn Loạn phá mọi hàng cho tới khi bàn đầy.",
+  "desc_en": "Both players place X and O on a 6×6 board. Order needs five matching symbols in a line; Chaos breaks every line until the board fills.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "trat tu hon loan",
+    "order and chaos",
+    "caro xo",
+    "bat doi xung",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 197,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Hai phe không cân xứng trên bàn 6×6:\n• Trật Tự (Tím, đi trước) thắng khi có 5 ký hiệu GIỐNG NHAU (5 X hoặc 5 O) liền thẳng hàng ngang, dọc hoặc chéo.\n• Hỗn Loạn (Hồng) thắng nếu bàn đầy mà không có hàng 5 nào.\n\nMỗi lượt bạn được chọn đặt X hoặc O (nút ở dưới bàn) – cả hai phe đều dùng chung hai ký hiệu.\n\nMẹo Trật Tự: xây \"hàng 4 hai đầu mở\" – Hỗn Loạn khó chặn cả hai. Mẹo Hỗn Loạn: đặt ký hiệu ngược lại vào giữa các hàng đang dài.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Two unequal sides on a 6×6 board:\n• Order (Purple, moves first) wins with 5 MATCHING symbols (five X or five O) in a row, column or diagonal.\n• Chaos (Pink) wins if the board fills with no line of five.\n\nEach turn you choose to place an X or an O (buttons below the board) – both sides share both symbols.\n\nOrder tip: build an open four with both ends free – Chaos can't stop both. Chaos tip: drop the opposite symbol into the middle of growing lines.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: chọn X hoặc O rồi nhấn ô · Z hoàn tác",
+    "keyboard_en": "Mouse: choose X or O, then click a cell · Z to undo",
+    "touch": "Chạm X hoặc O, rồi chạm ô",
+    "touch_en": "Tap X or O, then a cell"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Trật tự chớp nhoáng",
+      "name_en": "Swift order",
+      "desc": "Thắng máy trong 7 lượt của bạn",
+      "desc_en": "Beat the CPU within 7 of your turns"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "name": "Đèn Giao Thông",
+  "name_en": "Traffic Lights",
+  "desc": "Caro mà không ai có màu riêng: mỗi lượt thêm đèn xanh hoặc đổi xanh → vàng → đỏ. Ai làm hiện 3 đèn cùng màu thẳng hàng là thắng!",
+  "desc_en": "Tic-tac-toe where nobody owns a colour: each turn add a green light or upgrade green → yellow → red. Whoever makes 3 of a colour in a row wins!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "den giao thong",
+    "traffic lights",
+    "caro mau",
+    "xep hang",
+    "2 nguoi"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 196,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 3×4 dùng chung, không ai sở hữu màu nào.\n\nMỗi lượt chạm một ô:\n• Ô trống → đèn xanh 🟢\n• Đèn xanh → đèn vàng 🟡\n• Đèn vàng → đèn đỏ 🔴\nĐèn đỏ không đổi được nữa.\n\nAi tạo ra 3 đèn cùng màu thẳng hàng (ngang, dọc, chéo) là thắng. Khi bàn đầy đèn đỏ mà chưa ai thắng thì hòa.\n\nMẹo: đếm số \"lượt đổi đèn\" còn lại để biết ai sẽ bị buộc mở đường thắng cho đối thủ.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A shared 3×4 board – nobody owns a colour.\n\nEach turn tap one cell:\n• Empty → green 🟢\n• Green → yellow 🟡\n• Yellow → red 🔴\nRed lights can't change.\n\nWhoever makes 3 lights of the same colour in a line (row, column, diagonal) wins. If the board fills with reds and nobody has won, it is a draw.\n\nTip: count the light changes left to see who will be forced to set up the other's win.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn ô để thêm/đổi đèn · Z hoàn tác",
+    "keyboard_en": "Mouse: click a cell to add or upgrade a light · Z to undo",
+    "touch": "Chạm ô để thêm/đổi đèn",
+    "touch_en": "Tap a cell to add or upgrade a light"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "red",
+      "icon": "🚦",
+      "name": "Đèn đỏ",
+      "name_en": "Red light",
+      "desc": "Thắng máy bằng 3 đèn đỏ",
+      "desc_en": "Beat the CPU with three reds"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

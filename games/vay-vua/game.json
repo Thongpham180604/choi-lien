@@ -1,0 +1,105 @@
+{
+  "name": "Vây Vua",
+  "name_en": "King's Siege",
+  "desc": "Trận chiến không cân sức: nhà vua và 8 vệ binh mở đường thoát ra mép bàn, trong khi 16 thợ săn siết vòng vây. Bạn cầm phe Vua – chạy thoát!",
+  "desc_en": "An uneven battle: the king and 8 guards break for the edge while 16 hunters tighten the ring. You lead the king – escape!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "vay vua",
+    "tablut",
+    "hnefatafl",
+    "co bac au",
+    "vay bat",
+    "2 nguoi"
+  ],
+  "duration": "8–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 190,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 9×9 kiểu cờ Bắc Âu cổ. Phe Tím: vua 👑 trên ngai ♛ giữa bàn và 8 vệ binh. Phe Hồng: 16 thợ săn ở 4 mép, đi trước.\n\nMọi quân đi như xe: ngang hoặc dọc, bao nhiêu ô trống cũng được. Chỉ vua được đứng lên ngai; quân khác đi ngang qua ngai trống được.\n\nĂn quân: kẹp một quân đối thủ giữa quân vừa đi và một quân của mình (ngang hoặc dọc). Ngai trống cũng tính như quân kẹp. Vua cũng giúp kẹp được.\n\nPhe Vua thắng khi vua chạm mép bàn bất kỳ (đường vàng nét đứt là lối thoát đang mở). Phe thợ săn thắng khi bắt được vua: vua ở trên hoặc sát ngai phải bị vây đủ 4 phía (ngai tính một phía), ra xa ngai thì chỉ cần kẹp 2 bên. Hết nước đi là thua.\n\nMẹo phe Vua: mở cùng lúc hai lối thoát – đối thủ chỉ chặn được một.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 9×9 board in the old Nordic style. Purple: the king 👑 on the central throne ♛ and 8 guards. Pink: 16 hunters on the four edges, moving first.\n\nEvery piece moves like a rook: any number of empty squares straight. Only the king may stop on the throne; others may pass over it when empty.\n\nCapture by sandwiching an enemy piece between the piece you moved and another of yours (horizontally or vertically). The empty throne also counts as a capturing partner, and the king helps capture.\n\nThe king's side wins when the king reaches any edge (dashed gold lines show open escape routes). The hunters win by capturing the king: on or next to the throne he must be surrounded on all 4 sides (the throne counts as one), elsewhere 2 sides are enough. No legal move means a loss.\n\nKing's tip: open two escape routes at once – they can only block one.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "guard",
+      "icon": "🛡️",
+      "name": "Đội cận vệ",
+      "name_en": "Royal guard",
+      "desc": "Thắng máy khi còn ít nhất 6 vệ binh",
+      "desc_en": "Beat the CPU with 6+ guards left"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

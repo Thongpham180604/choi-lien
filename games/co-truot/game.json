@@ -1,0 +1,104 @@
+{
+  "name": "Cờ Trượt",
+  "name_en": "Slide Four",
+  "desc": "Bàn 4×4, mỗi bên 4 quân trượt đi tới khi gặp vật cản. Xếp 4 quân thẳng hàng, thành ô vuông hoặc chiếm cả 4 góc – nhưng bị dồn vào góc là thua!",
+  "desc_en": "A 4×4 board with 4 pieces each that slide until blocked. Line up 4, form a square or take all 4 corners – but get cornered and you lose!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "co truot",
+    "dao",
+    "truot quan",
+    "xep hang",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 195,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi bên 4 quân xếp theo hai đường chéo.\n\nMỗi lượt trượt một quân theo 8 hướng: quân đi mãi cho tới khi gặp quân khác hoặc mép bàn – không dừng giữa chừng được.\n\nThắng khi 4 quân của bạn:\n• thẳng một hàng ngang hoặc dọc, hoặc\n• tạo thành ô vuông 2×2 ở bất kỳ đâu, hoặc\n• chiếm cả 4 góc bàn.\n\nThua khi một quân của bạn nằm ở góc và bị 3 quân đối thủ vây kín 3 ô xung quanh. Sau 120 nước là hòa.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Four pieces each, set out along the two diagonals.\n\nEach turn slide one piece in any of 8 directions: it keeps going until it hits a piece or the edge – it cannot stop halfway.\n\nYou win when your 4 pieces:\n• fill a row or column, or\n• form a 2×2 square anywhere, or\n• occupy all four corners.\n\nYou lose if one of your pieces sits in a corner and the 3 squares around it are all enemy pieces. After 120 moves it is a draw.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "corners",
+      "icon": "🔲",
+      "name": "Bốn góc trời",
+      "name_en": "Four corners",
+      "desc": "Thắng máy bằng cách chiếm 4 góc",
+      "desc_en": "Beat the CPU by taking all 4 corners"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

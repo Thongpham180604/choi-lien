@@ -1,0 +1,104 @@
+{
+  "name": "Nhảy Trại",
+  "name_en": "Camp Hop",
+  "desc": "Đưa cả 10 quân từ trại góc của mình sang trại đối diện. Nhảy liên tiếp qua mọi quân để vượt bàn trong một nước – và đừng để mở đường cho đối thủ!",
+  "desc_en": "March all 10 pieces from your corner camp to the opposite one. Chain jumps over any piece to cross the board in one move – without opening a road for your rival!",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "nhay trai",
+    "halma",
+    "co nhay",
+    "chinese checkers",
+    "2 nguoi"
+  ],
+  "duration": "8–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 189,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Bàn 8×8. Mỗi bên 10 quân xếp tam giác trong trại góc: Tím ở góc dưới-trái, Hồng ở góc trên-phải.\n\nMỗi lượt đi một quân:\n• Bước 1 ô sang ô trống kề bên (8 hướng), hoặc\n• Nhảy qua một quân bất kỳ (của ai cũng được) đứng sát bên tới ô trống ngay sau nó – và có thể nhảy tiếp liên tục nhiều lần. Chấm tím cho thấy mọi ô quân đã chọn tới được.\n\nQuân không bị ăn. Ai đưa đủ 10 quân vào trại đối diện trước là thắng. Từ nước thứ 30 của mỗi bên, nếu trại đích đã kín chỗ vì đối thủ để quân nằm lì trong đó, chỉ cần có một quân của bạn trong trại là thắng. Quân có chấm trắng là đã vào trại đích. Sau 300 nước, bên ở gần đích hơn thắng.\n\nMẹo: xếp quân thành \"cầu thang\" để nhảy xa, và đừng bỏ quân lẻ phía sau.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "An 8×8 board. Ten pieces each in a triangular corner camp: Purple bottom-left, Pink top-right.\n\nMove one piece per turn:\n• Step one square to any adjacent empty square (8 directions), or\n• Jump over any adjacent piece (either colour) to the empty square right behind it – and keep chaining jumps. Purple dots show every square the selected piece can reach.\n\nNothing is ever captured. First to get all 10 pieces into the opposite camp wins. From each side's 30th move on, if the goal camp is full because the rival left pieces parked there, one of yours inside is enough. A white dot marks a piece already home. After 300 moves the side closer to its goal wins.\n\nTip: build \"ladders\" for long jumps and never leave a straggler behind.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
+    "keyboard_en": "Mouse: click a piece, then a target · Z to undo",
+    "touch": "Chạm quân rồi chạm ô đích",
+    "touch_en": "Tap a piece, then its target"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "fast",
+      "icon": "🐇",
+      "name": "Chân thỏ",
+      "name_en": "Rabbit feet",
+      "desc": "Thắng máy trong 45 nước của bạn",
+      "desc_en": "Beat the CPU within 45 of your moves"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}

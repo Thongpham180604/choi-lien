@@ -1,0 +1,104 @@
+{
+  "name": "Bốn Đặc Điểm",
+  "name_en": "Four Traits",
+  "desc": "16 quân, mỗi quân có 4 đặc điểm. Bạn không tự chọn quân để đặt – đối thủ chọn cho bạn! Xếp 4 quân chung một đặc điểm thẳng hàng để thắng.",
+  "desc_en": "16 pieces, each with 4 traits. You never choose what you place – your opponent does! Line up 4 pieces sharing any trait to win.",
+  "cat": "board",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "bon dac diem",
+    "quarto",
+    "chon quan cho doi thu",
+    "thang hang",
+    "2 nguoi"
+  ],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 193,
+  "added": "2026-12-17",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Máy dễ",
+      "name_en": "Easy CPU"
+    },
+    {
+      "id": "hard",
+      "name": "Máy khó",
+      "name_en": "Hard CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi quân có 4 đặc điểm: cao/thấp, tím/cam, tròn/vuông, rỗng/đặc. Không quân nào giống hệt nhau.\n\nMỗi lượt gồm hai bước:\n1. Đặt quân mà đối thủ vừa giao cho bạn vào một ô trống trên bàn 4×4.\n2. Chọn một quân còn lại để giao cho đối thủ đặt ở lượt sau.\n\nAi đặt quân hoàn thành 4 quân thẳng hàng (ngang, dọc, chéo) có chung ít nhất một đặc điểm là thắng – dù những quân kia do ai đặt. Hết quân mà chưa ai thắng là hòa.\n\nMẹo: trước khi giao quân, kiểm tra mọi hàng có 3 quân – đừng trao cho đối thủ món quà chiến thắng!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Every piece has 4 traits: tall/short, purple/orange, round/square, hollow/solid. No two are identical.\n\nEach turn has two steps:\n1. Place the piece your opponent just handed you on any empty square of the 4×4 board.\n2. Choose one of the remaining pieces for your opponent to place next.\n\nWhoever places a piece completing a line of 4 (row, column, diagonal) that shares at least one trait wins – no matter who placed the others. If the pieces run out, it is a draw.\n\nTip: before handing over a piece, check every line of three – never gift your opponent the win!\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "controls": {
+    "keyboard": "Chuột: đặt quân được giao, rồi chọn quân giao cho đối thủ · Z hoàn tác",
+    "keyboard_en": "Mouse: place the piece you were given, then pick one for your rival · Z to undo",
+    "touch": "Chạm ô để đặt, rồi chạm quân giao cho đối thủ",
+    "touch_en": "Tap a square to place, then tap a piece to hand over"
+  },
+  "achievements": [
+    {
+      "id": "win",
+      "icon": "🎉",
+      "name": "Chiến thắng đầu tiên",
+      "name_en": "First win",
+      "desc": "Thắng máy dễ",
+      "desc_en": "Beat the easy CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Kiện tướng",
+      "name_en": "Master",
+      "desc": "Thắng máy khó",
+      "desc_en": "Beat the hard CPU"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Đấu bạn bè",
+      "name_en": "Friendly match",
+      "desc": "Chơi xong một ván 2 người",
+      "desc_en": "Finish a 2-player game"
+    },
+    {
+      "id": "last",
+      "icon": "⏳",
+      "name": "Phút chót",
+      "name_en": "Last minute",
+      "desc": "Thắng máy khi bàn đã có từ 13 quân",
+      "desc_en": "Beat the CPU with 13+ pieces on the board"
+    },
+    {
+      "id": "lv5",
+      "icon": "🥇",
+      "name": "Bậc 5",
+      "name_en": "Tier 5",
+      "desc": "Leo lên bậc 5 khi đấu máy",
+      "desc_en": "Reach tier 5 against the CPU"
+    },
+    {
+      "id": "lv10",
+      "icon": "👑",
+      "name": "Huyền thoại",
+      "name_en": "Legend",
+      "desc": "Leo lên bậc 10 – Huyền thoại",
+      "desc_en": "Reach tier 10 – Legend"
+    }
+  ]
+}
