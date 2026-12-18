@@ -7,13 +7,13 @@ import { ARMOR, BEASTS } from './data.js';
 const R = Math.PI / 180;
 const shadeCache = new Map();
 export function shade(hex, k) {
-  const key = hex + k; let v = shadeCache.get(key); if (v) return v;
+  const key = hex + k; let v = shadeCache.get(key); if (v) return v; if (shadeCache.size > 6000) shadeCache.clear();
   let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
   let r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
   if (k < 0) { r *= 1 + k; g *= 1 + k; b *= 1 + k; } else { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
   v = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; shadeCache.set(key, v); return v;
 }
-export function rgba(hex, a) { const key = hex + '@' + a; let v = shadeCache.get(key); if (v) return v; let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; v = 'rgba(' + parseInt(c.slice(0, 2), 16) + ',' + parseInt(c.slice(2, 4), 16) + ',' + parseInt(c.slice(4, 6), 16) + ',' + a + ')'; shadeCache.set(key, v); return v; }
+export function rgba(hex, a) { const key = hex + '@' + a; let v = shadeCache.get(key); if (v) return v; if (shadeCache.size > 6000) shadeCache.clear(); let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; v = 'rgba(' + parseInt(c.slice(0, 2), 16) + ',' + parseInt(c.slice(2, 4), 16) + ',' + parseInt(c.slice(4, 6), 16) + ',' + a + ')'; shadeCache.set(key, v); return v; }
 const OUT = '#14101f', OL = 'rgba(16,10,22,0.86)';
 const SKINS = ['#f3d2b5', '#e8b98f', '#c98d63', '#8d5a3b', '#f6e0c8'];
 const HAIRS = ['spiky', 'short', 'tied', 'long', 'mohawk', 'swept'];
