@@ -12,7 +12,10 @@
   var inFrame = root.parent && root.parent !== root;
   var meta = { slug: slug, name: slug, achievements: [] };
   var listeners = {};
-  var paused = false;
+  var paused = false, hasStarted = false, backFns = [];
+  // nút quay lại của trình duyệt / vuốt lùi: game tự lùi một bước (onBack trả true; trả false = thoát luôn; không trả gì = mặc định), mặc định đang chơi thì tạm dừng; còn lại mới thoát
+  function onBack(fn) { backFns.push(fn); }
+  function handleBack() { for (var i = backFns.length - 1; i >= 0; i--) { try { var r = backFns[i](); if (r === true) return true; if (r === false) return false; } catch (e) { /* */ } } if (hasStarted && !paused && !gameIsOver) { pause(); return true; } return false; }
   var sessionUnlocks = [];
 
   function emit(evt, data) { (listeners[evt] || []).forEach(function (fn) { try { fn(data); } catch (e) { reportError(e); } }); }
@@ -439,7 +442,7 @@
   }
 
   function started() {
-    gameIsOver = false;
+    gameIsOver = false; hasStarted = true;
     Core.recordPlay(slug);
     post('started');
   }
@@ -485,6 +488,7 @@
     else if (c === 'restart') restart();
     else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
     else if (c === 'help') { pause(true); showHelp(); }
+    else if (c === 'back') post('backres', handleBack());
   });
   function showHelp() {
     var h = meta.help || {};
@@ -511,7 +515,7 @@
 
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
-    on: on, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
+    on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
     get paused() { return paused; }, get over() { return gameIsOver; },
     loop: function (u, r, hz) { Hub._looping = true; return loop(u, r, hz); },
     fitCanvas: fitCanvas, sound: sound, music: music, vibrate: vibrate,

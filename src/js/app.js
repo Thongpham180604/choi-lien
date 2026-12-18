@@ -7,7 +7,16 @@
   var ui = { cat: 'all', dur: 'any', ctl: 'any', ply: 'any', sort: 'new', q: '' };
   var currentSlug = null, frameEl = null, prevHash = location.hash, backHome = false;
   // thoát game: nếu trang trước là trang chủ thì lùi lịch sử (để vuốt quay lại không nhảy vào game lần nữa)
-  function goHome() { if (backHome) { backHome = false; history.back(); } else location.hash = '#/'; }
+  function goHome() { var g = history.state && history.state.guard ? 1 : 0; if (backHome) { backHome = false; history.go(-1 - g); } else location.hash = '#/'; }
+  // chặn nút quay lại khi đang trong game: hỏi game lùi một bước trước, game không lùi được mới thoát ra
+  var backCb = null;
+  function pushGuard() { if (history.pushState && !(history.state && history.state.guard)) history.pushState({ gg: 1, guard: 1 }, '', location.href); }
+  window.addEventListener('popstate', function (e) {
+    if (!currentSlug || !frameEl || location.hash !== '#/g/' + currentSlug || (e.state && e.state.guard)) return;
+    var done = false, to = setTimeout(function () { if (!done) { done = true; backCb = null; goHome(); } }, 400);
+    backCb = function (handled) { if (done) return; done = true; clearTimeout(to); backCb = null; if (handled) pushGuard(); else goHome(); };
+    send('back');
+  });
 
   // ---------- tiện ích ----------
   function $(s, r) { return (r || document).querySelector(s); }
@@ -243,7 +252,7 @@
       if (!navigator.onLine) stage.querySelector('.loading').innerHTML = '<div style="text-align:center">' + t('loadErr') + '<br><br><button class="btn" id="retry">' + t('tryAgain') + '</button></div>';
       var rr = $('#retry'); if (rr) rr.onclick = function () { renderGame(slug); };
     }, 8000);
-    frameEl.onload = function () { clearTimeout(loadTimer); var l = stage.querySelector('.loading'); if (l) l.remove(); try { frameEl.contentWindow.focus(); } catch (e) { /* */ } };
+    frameEl.onload = function () { pushGuard(); clearTimeout(loadTimer); var l = stage.querySelector('.loading'); if (l) l.remove(); try { frameEl.contentWindow.focus(); } catch (e) { /* */ } };
     stage.appendChild(frameEl);
     main.querySelector('.ctrlbar').onclick = function (e) {
       var b = e.target.closest('[data-c]'); if (!b) return;
@@ -288,7 +297,7 @@
       frameEl.title = gName(g);
       frameEl.setAttribute('allow', 'fullscreen; gamepad; autoplay');
       frameEl.src = 'games/' + slug + '/index.html';
-      frameEl.onload = function () { try { frameEl.contentWindow.focus(); } catch (e) { /* */ } };
+      frameEl.onload = function () { pushGuard(); try { frameEl.contentWindow.focus(); } catch (e) { /* */ } };
       stage.insertBefore(frameEl, bar);
     }
     $('#psFs').onclick = function () { start(true); };
@@ -391,7 +400,8 @@
       var pi = $('[data-pi]'), pl = $('[data-pl]');
       if (pi) pi.textContent = d.data ? '▶' : '❚❚';
       if (pl) pl.textContent = d.data ? t('resume') : t('pause');
-    } else if (d.type === 'other') { goHome(); }
+    } else if (d.type === 'backres') { if (backCb) backCb(!!d.data); }
+    else if (d.type === 'other') { goHome(); }
     else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var g = BY[currentSlug]; if (g) renderInfo(g); }
   });
 
