@@ -2,7 +2,7 @@
 import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats } from './data.js';
 import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad, campReward, campIndex, campTotal } from './state.js';
 import { drawWeapon, drawHuman, stepPose, LOOKS } from './paint.js';
-import { fighter } from './logic.js';
+import { fighter, GUN_MUL } from './logic.js';
 import { KEYHELP } from './input.js';
 import { daily, qText, qInfo, qReady, qClaim, claimStreak, streakGold, mStars, mPts, mNext, mStarTxt, TIERS, tierOf, rankPts } from './quests.js';
 import { sfx } from './audio.js';
@@ -37,7 +37,7 @@ function icon(kind, it) {
   const g = { head: '⛑', body: '🥋', feet: '🥾', charm: '📿' }[it.slot]; return '<span class="ic" style="--c:' + it.look.c + '">' + g + '</span>';
 }
 const statTxt = (st) => Object.entries(st).map(([k, v]) => ({ hp: T('Máu', 'HP'), def: T('Giáp', 'Def'), spd: T('Tốc', 'Spd'), jump: T('Nhảy', 'Jump'), en: T('Khí', 'Ki'), dmg: T('Công', 'Atk') }[k] + ' ' + (v > 0 ? '+' : '') + v + '%')).join(' · ');
-function wStats(w) { if (w.fire) { const F = w.fire; return T('Sát thương', 'Damage') + ' ' + Math.round(F.dmg * F.n * 0.4) + ' · ' + T('Tốc bắn', 'Rate') + ' ' + (1 / F.rate).toFixed(1) + '/s · ' + (F.reload ? T('Băng đạn ', 'Mag ') + F.mag : T('Không cần nạp', 'No reload')); }
+function wStats(w) { if (w.fire) { const F = w.fire; return T('Sát thương', 'Damage') + ' ' + Math.round(F.dmg * F.n * GUN_MUL) + ' · ' + T('Tốc bắn', 'Rate') + ' ' + (1 / F.rate).toFixed(1) + '/s · ' + (F.reload ? T('Băng đạn ', 'Mag ') + F.mag : T('Không cần nạp', 'No reload')); }
   return T('Sát thương', 'Damage') + ' ' + Math.round(w.dmg * 100) + ' · ' + T('Tầm', 'Reach') + ' ' + w.reach + ' · ' + T('Tốc độ', 'Speed') + ' ' + Math.round(w.spd * 100) + (w.block ? ' · ' + T('Đỡ +', 'Block +') + Math.round(w.block * 100) + '%' : ''); }
 const inspTxt = (s) => s.insp ? '<br><span class="insp">💡 ' + T('Ý tưởng từ: ', 'Inspired by: ') + esc(s.insp) + '</span>' : '';
 function sStats(s) { const P = s.p; const parts = []; if (P.dmg) parts.push(T('Sát thương ', 'Damage ') + Math.round(P.dmg * (P.n || 1) * (s.t === 'beam' ? P.dur / 0.085 : s.t === 'gatling' ? P.dur / P.every : 1))); parts.push(T('Khí ', 'Ki ') + s.cost); parts.push(T('Hồi ', 'CD ') + s.cd + 's'); parts.push(T('Vận ', 'Cast ') + s.cast + 's'); return parts.join(' · '); }

@@ -214,7 +214,7 @@ function onEvent(e) {
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
   if (e.k === 'hit' && G.kind === 'lab') labHit(e);
   const QK = G.kind !== 'lab' && G.kind !== 'duo';
-  if (e.k === 'parry' && G.p1) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
+  if (e.k === 'parry' && G.p1 && (e.f == null || e.f === G.p1.id)) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
   if (e.k === 'pdodge' && G.p1 && e.f === G.p1.id) { S.stats.pdodges = (S.stats.pdodges || 0) + 1; if (QK) qAdd('pdodge'); }
   if (e.k === 'rage' && G.p1 && e.f === G.p1.id && QK) qAdd('rage');
   if (e.k === 'die') { if (G.p1 && e.by === G.p1.id) { G.stats.kills++; S.stats.kills++; if (QK) { qAdd('kill'); if (G.kind === 'adv') { if (!e.main || e.beast) qAdd('mob'); if (e.boss) qAdd('boss'); if (mAdd(G.p1.w.id, e.boss ? 2 : 0.1)) starToast(); } } } if (G.kind === 'adv') G.adv.onDie(e); }
