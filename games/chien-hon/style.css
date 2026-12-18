@@ -171,3 +171,41 @@ button.card:hover { border-color: rgba(255,255,255,.3); }
 .tier b { display: block; color: var(--c); } .tier small { opacity: .7; }
 .tier.done { opacity: .55; } .tier.on { border-color: var(--c); box-shadow: 0 0 16px var(--c); background: rgba(255,255,255,.12); }
 .mst { color: #ffd34e; letter-spacing: 1px; }
+
+/* ===== Giao diện "võ đài": tông thép – vàng đồng – đỏ thẫm, góc vát, chữ in hoa (ghi đè giao diện cũ) ===== */
+:root { --ink: #f4efe6; --mut: #c9c1d6; --bg0: #1a1726; --bg1: #241f36; --bg2: #2e2845; --acc: #c8283c; --acc2: #e0b45a; --cy: #5ab8ff; --line: rgba(224,180,90,.28); --gold: #e0b45a; }
+html, body, .app { background: #1a1726 !important; }
+.ui { background: radial-gradient(90% 70% at 50% -10%, rgba(224,180,90,.22), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgba(200,40,60,.18), transparent 60%), linear-gradient(180deg, rgba(30,26,46,.86), rgba(20,17,32,.94)); }
+.logo .kicker { color: var(--gold); letter-spacing: .5em; }
+.logo h1 { background: linear-gradient(180deg, #fffaf0 0%, #f1d9a0 45%, #b8862e 70%, #7a1a24 100%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 0 #2a0a10) drop-shadow(0 10px 26px rgba(200,40,60,.35)); letter-spacing: .08em; }
+h2 { text-transform: uppercase; letter-spacing: .08em; font-style: italic; font-weight: 900; }
+h3 { color: var(--gold); letter-spacing: .18em; }
+.gold { color: var(--gold); }
+.gold.big { border-radius: 4px; background: rgba(224,180,90,.08); border-color: rgba(224,180,90,.4); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding: 6px 22px; }
+.mode { border-radius: 4px; border: 1px solid rgba(224,180,90,.22); background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); position: relative; }
+.mode::before { content: ''; position: absolute; left: 0; top: 14px; bottom: 0; width: 3px; background: linear-gradient(180deg, var(--gold), transparent); opacity: .7; }
+.mode b { text-transform: uppercase; letter-spacing: .05em; font-style: italic; font-weight: 900; }
+.mode:hover, .mode:focus-visible { border-color: var(--gold); background: linear-gradient(160deg, rgba(224,180,90,.16), rgba(255,255,255,.04)); }
+.mode.hero { background: linear-gradient(110deg, rgba(200,40,60,.42), rgba(60,40,90,.5) 55%, rgba(224,180,90,.18)); border-color: rgba(224,180,90,.5); }
+.btn { border-radius: 3px; background: rgba(255,255,255,.07); border: 1px solid rgba(224,180,90,.3); text-transform: uppercase; letter-spacing: .06em; font-size: .86rem; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding: 0 24px; }
+.btn:hover { background: rgba(224,180,90,.14); }
+.btn.primary { background: linear-gradient(180deg, #d8344a, #8e1626); border-color: #e0b45a; box-shadow: none; color: #fff6e8; }
+.hd .back { border-radius: 3px !important; }
+.card { border-radius: 4px !important; border-color: rgba(224,180,90,.2) !important; background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.025)) !important; }
+.card.on { border-color: var(--gold) !important; box-shadow: inset 3px 0 0 var(--gold), 0 0 18px rgba(224,180,90,.18) !important; }
+.chip { border-radius: 3px !important; text-transform: uppercase; letter-spacing: .04em; font-size: .78rem; }
+.chip.on { background: var(--gold) !important; color: #1a1208 !important; border-color: var(--gold) !important; }
+.quest, .tier { border-radius: 4px; }
+.quest { background: rgba(255,255,255,.05); border-color: rgba(224,180,90,.2); }
+.badge { background: #c8283c; border-radius: 3px; }
+.labbar button { border-radius: 3px; background: rgba(20,17,32,.86); border-color: rgba(224,180,90,.35); }
+.labbar button.on { background: var(--gold); color: #1a1208; border-color: var(--gold); }
+.hd { background: linear-gradient(180deg, rgba(22,19,34,.97) 70%, transparent) !important; }
+.hd h2 { color: #f4efe6; }
+.fs { background: rgba(20,17,32,.8) !important; border-color: rgba(224,180,90,.35) !important; border-radius: 4px !important; }
+.res { border-radius: 4px !important; background: linear-gradient(180deg, rgba(30,26,46,.94), rgba(16,14,26,.96)) !important; border-color: rgba(224,180,90,.4) !important; clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+.res h1 { font-style: italic; letter-spacing: .06em; text-transform: uppercase; }
+.res.win h1 { background: linear-gradient(180deg, #fffaf0, #e0b45a 60%, #9a6a1e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.res.lose h1 { color: #c8283c; }
+.res .stats > div { border-radius: 3px !important; }
+.node, .ic { border-radius: 4px !important; }

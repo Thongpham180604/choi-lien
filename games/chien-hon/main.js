@@ -279,39 +279,61 @@ function render(alpha) {
 
 // ---------- HUD ----------
 const lag = new Map();
-function bar(x, y, w, h, v, max, col, back, f, flip) {
+// thanh vát chéo kiểu game đối kháng: khung kim loại, vạch chia, phần máu vừa mất nhạt dần
+const shCache = new Map();
+function shadeHex(hex, k) { const key = hex + k; let v = shCache.get(key); if (v) return v; let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; let r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16); if (k < 0) { r *= 1 + k; g *= 1 + k; b *= 1 + k; } else { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } v = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; shCache.set(key, v); return v; }
+function slant(x, y, w, h, sk, flip) { ctx.beginPath(); if (w <= 0) { ctx.rect(x, y, 0, 0); return; } if (!flip) { ctx.moveTo(x + sk, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - sk, y + h); ctx.lineTo(x, y + h); } else { ctx.moveTo(x, y); ctx.lineTo(x + w - sk, y); ctx.lineTo(x + w, y + h); ctx.lineTo(x + sk, y + h); } ctx.closePath(); }
+function bar(x, y, w, h, v, max, col, back, f, flip, seg) {
   const k = Math.max(0, Math.min(1, v / max)); let L = lag.get(f ? f.id + col : col); if (L == null || L < k) L = k; L += (k - L) * 0.04; lag.set(f ? f.id + col : col, L);
-  ctx.fillStyle = 'rgba(10,6,24,0.75)'; rr(x - 2, y - 2, w + 4, h + 4, h / 2 + 2); ctx.fill();
-  ctx.fillStyle = back || 'rgba(255,255,255,0.08)'; rr(x, y, w, h, h / 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'; const lw = w * L; rr(flip ? x + w - lw : x, y, lw, h, h / 2); ctx.fill();
-  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, col); g.addColorStop(1, rgba(col.length === 7 ? col : '#ff5a6a', 0.75)); ctx.fillStyle = g; const kw = w * k; rr(flip ? x + w - kw : x, y, kw, h, h / 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.25)'; rr(flip ? x + w - kw : x, y + 1, kw, h * 0.35, h / 3); ctx.fill();
+  const sk = Math.min(h * 0.9, 12);
+  ctx.fillStyle = 'rgba(6,5,12,0.82)'; slant(x - 3, y - 3, w + 6, h + 6, sk + 2, flip); ctx.fill(); ctx.strokeStyle = 'rgba(217,178,90,0.55)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = back || 'rgba(255,255,255,0.06)'; slant(x, y, w, h, sk, flip); ctx.fill();
+  ctx.save(); slant(x, y, w, h, sk, flip); ctx.clip();
+  const lw = w * L; ctx.fillStyle = 'rgba(255,236,200,0.75)'; ctx.fillRect(flip ? x + w - lw : x, y, lw, h);
+  const kw = w * k, g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shadeHex(col, 0.35)); g.addColorStop(0.45, col); g.addColorStop(1, shadeHex(col, -0.45)); ctx.fillStyle = g; ctx.fillRect(flip ? x + w - kw : x, y, kw, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(flip ? x + w - kw : x, y + 1, kw, Math.max(1, h * 0.28));
+  const n = seg || (h >= 10 ? 10 : 0); if (n) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; for (let i = 1; i < n; i++) { const sx = x + (w * i) / n; ctx.fillRect(sx, y, 1.5, h); } }
+  ctx.restore();
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); r = Math.min(r, w / 2, h / 2); if (w <= 0) { ctx.rect(x, y, 0, 0); return; } ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function panel(f, x, y, w, flip, label) {
-  ctx.save(); const hpC = f.hp / f.maxHp < 0.3 ? '#ff5a6a' : '#7cf29a';
-  // chân dung
-  const px = flip ? x + w - 30 : x + 30; ctx.fillStyle = 'rgba(10,6,24,0.8)'; ctx.beginPath(); ctx.arc(px, y + 26, 28, 0, 7); ctx.fill(); ctx.strokeStyle = f.col; ctx.lineWidth = 3; ctx.stroke();
-  ctx.save(); ctx.beginPath(); ctx.arc(px, y + 26, 25, 0, 7); ctx.clip(); ctx.translate(px - (flip ? -6 : 6), y + 128); ctx.scale(flip ? -0.95 : 0.95, 0.95); if (f.beast) { ctx.translate(0, -30); } else drawHuman(ctx, f, visOf(scene.vis, f), scene.time, { noWeapon: true }); ctx.restore();
-  const bx = flip ? x : x + 64, bw = w - 66;
-  ctx.font = '800 15px system-ui, sans-serif'; ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(10,6,24,0.8)'; ctx.lineWidth = 4;
-  const nm = (label || f.name || '') + (f.boss ? ' ♛' : ''); ctx.strokeText(nm, flip ? bx + bw : bx, y + 12); ctx.fillText(nm, flip ? bx + bw : bx, y + 12);
-  bar(bx, y + 20, bw, 14, f.hp, f.maxHp, hpC, null, f, flip);
-  bar(flip ? bx + bw * 0.35 : bx, y + 39, bw * 0.65, 7, f.en, 100, '#5ad8ff', null, null, flip);
-  bar(flip ? bx : bx + bw * 0.72, y + 50, bw * 0.28, 4, f.guard, 100, '#ffd34e', null, null, flip);
-  if (!f.beast) { const rg = f.fx.rage > 0, full = f.rage >= 100; bar(flip ? bx + bw * 0.31 : bx, y + 50, bw * 0.69, 4, rg ? f.fx.rage : f.rage, rg ? 8 : 100, rg ? '#ff9a3a' : full ? (Math.sin(scene.time * 9) > 0 ? '#ff3a4a' : '#ffd0d0') : '#e8536f', null, null, flip);
-    if (full && !rg && f.ctrl !== 'ai') { ctx.font = '800 10px system-ui'; ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#ff8a8a'; ctx.fillText(T('NỘ ĐẦY', 'RAGE') + (Touch.on ? ' 🔥' : (G && G.kind === 'duo' ? '' : ' [V]')), flip ? bx + bw : bx, y + 66); } }
-  ctx.font = '700 11px system-ui'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.textAlign = flip ? 'left' : 'right'; ctx.fillText(Math.ceil(f.hp) + '', flip ? bx + 6 : bx + bw - 6, y + 31);
-  if (f.w.kind === 'gun' && f.w.fire.reload) { ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = f.reload > 0 ? '#ffd34e' : '#fff'; ctx.fillText(f.reload > 0 ? T('Nạp đạn…', 'Reloading…') : '▮ ' + f.ammo + '/' + f.w.fire.mag, flip ? bx + bw * 0.33 - 6 : bx + bw * 0.67 + 6, y + 47); }
+  ctx.save(); const r = f.hp / f.maxHp, hpC = r < 0.25 ? '#e8303f' : r < 0.5 ? '#f29a3a' : '#e9c54a';
+  // chân dung trong khung lục giác
+  const px = flip ? x + w - 30 : x + 30, py = y + 30, hex = (R) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(px + Math.cos(a) * R, py + Math.sin(a) * R); } ctx.closePath(); };
+  hex(31); ctx.fillStyle = '#0b0912'; ctx.fill(); ctx.strokeStyle = '#d9b25a'; ctx.lineWidth = 2; ctx.stroke();
+  hex(27); const pg = ctx.createLinearGradient(0, py - 27, 0, py + 27); pg.addColorStop(0, shadeHex(f.col || '#888888', -0.2)); pg.addColorStop(1, '#120e1c'); ctx.fillStyle = pg; ctx.fill();
+  ctx.save(); hex(27); ctx.clip(); ctx.translate(px - (flip ? -6 : 6), py + 104); ctx.scale(flip ? -0.95 : 0.95, 0.95); if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, { noWeapon: true }); ctx.restore();
+  hex(27); ctx.strokeStyle = f.col || '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+  const bx = flip ? x : x + 68, bw = w - 70;
+  // tên: chữ in hoa nghiêng, có nền vát
+  const nm = ((label || f.name || '') + (f.boss ? ' ♛' : '')).toUpperCase(); ctx.font = 'italic 900 14px system-ui, sans-serif'; const tw = Math.min(bw * 0.7, ctx.measureText(nm).width + 26);
+  ctx.fillStyle = 'rgba(6,5,12,0.75)'; slant(flip ? bx + bw - tw : bx, y, tw, 17, 8, flip); ctx.fill(); ctx.fillStyle = '#d9b25a'; ctx.fillRect(flip ? bx + bw - 3 : bx, y, 3, 17);
+  ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#f4efe6'; ctx.fillText(nm, flip ? bx + bw - 12 : bx + 12, y + 13);
+  if (f.ctrl === 'ai' && f.lv) { ctx.font = '800 10px system-ui'; ctx.fillStyle = '#d9b25a'; ctx.textAlign = flip ? 'right' : 'left'; ctx.fillText('LV ' + f.lv, flip ? bx + bw - tw - 8 : bx + tw + 8, y + 13); }
+  bar(bx, y + 21, bw, 15, f.hp, f.maxHp, hpC, null, f, flip, 10);
+  ctx.font = 'italic 800 11px system-ui'; ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.textAlign = flip ? 'left' : 'right'; ctx.fillText(Math.ceil(f.hp) + '', flip ? bx + 14 : bx + bw - 14, y + 33);
+  // khí (xanh) chia 4 nấc, thủ (vàng nhạt) ngắn
+  bar(flip ? bx + bw * 0.3 : bx, y + 41, bw * 0.7, 7, f.en, 100, '#3fb8ff', null, null, flip, 4);
+  bar(flip ? bx : bx + bw * 0.74, y + 41, bw * 0.26, 7, f.guard, 100, '#cfc6a8', null, null, flip, 0);
+  if (!f.beast) { const rg = f.fx.rage > 0, full = f.rage >= 100, segs = 4, gw = (bw * 0.7 - (segs - 1) * 4) / segs, v = rg ? f.fx.rage / 8 : f.rage / 100;
+    for (let i = 0; i < segs; i++) { const sx = flip ? bx + bw - (i + 1) * gw - i * 4 : bx + i * (gw + 4), fill = Math.max(0, Math.min(1, v * segs - i));
+      ctx.fillStyle = 'rgba(6,5,12,0.82)'; slant(sx - 1, y + 52, gw + 2, 7, 5, flip); ctx.fill();
+      if (fill > 0) { ctx.fillStyle = rg ? '#ff8a2a' : full ? (Math.sin(scene.time * 9) > 0 ? '#ff2a3a' : '#ff9aa0') : '#b8222f'; const fw = gw * fill; slant(flip ? sx + gw - fw : sx, y + 53, fw, 5, 4, flip); ctx.fill(); } }
+    if (full && !rg && f.ctrl !== 'ai') { ctx.font = 'italic 900 10px system-ui'; ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#ff6a6a'; ctx.fillText(T('NỘ HỒN SẴN SÀNG', 'SOUL RAGE READY') + (Touch.on ? ' 🔥' : (G && G.kind === 'duo' ? '' : ' [V]')), flip ? bx + bw - bw * 0.72 - 6 : bx + bw * 0.72 + 6, y + 59); } }
+  if (f.w.kind === 'gun' && f.w.fire.reload) { ctx.font = 'italic 800 11px system-ui'; ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = f.reload > 0 ? '#e9c54a' : '#f4efe6'; ctx.fillText(f.reload > 0 ? T('NẠP ĐẠN…', 'RELOADING…') : '▮ ' + f.ammo + '/' + f.w.fire.mag, flip ? bx + bw : bx, y + 74); }
   ctx.restore();
 }
+function oct(x, y, sz, c) { ctx.beginPath(); ctx.moveTo(x + c, y); ctx.lineTo(x + sz - c, y); ctx.lineTo(x + sz, y + c); ctx.lineTo(x + sz, y + sz - c); ctx.lineTo(x + sz - c, y + sz); ctx.lineTo(x + c, y + sz); ctx.lineTo(x, y + sz - c); ctx.lineTo(x, y + c); ctx.closePath(); }
 function skillBar(f, x, y, keys, small) {
-  const n = f.skills.length, sz = small ? 40 : 50, gap = 8;
-  for (let i = 0; i < n; i++) { const id = f.skills[i], s = SKILL[id], cx = x + i * (sz + gap), cd = Math.max(0, f.cd[id] || 0), full = s.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1)), okE = f.en >= s.cost;
-    ctx.fillStyle = 'rgba(10,6,24,0.78)'; rr(cx, y, sz, sz, 10); ctx.fill(); ctx.strokeStyle = cd <= 0 && okE ? s.c : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.font = (small ? 20 : 24) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = cd <= 0 && okE ? '#fff' : 'rgba(255,255,255,0.35)'; ctx.fillText(s.icon, cx + sz / 2, y + sz / 2 + 8);
-    if (cd > 0) { ctx.fillStyle = 'rgba(10,6,24,0.6)'; ctx.beginPath(); ctx.moveTo(cx + sz / 2, y + sz / 2); ctx.arc(cx + sz / 2, y + sz / 2, sz * 0.62, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (cd / full)); ctx.closePath(); ctx.save(); rr(cx, y, sz, sz, 10); ctx.clip(); ctx.fill(); ctx.restore(); ctx.fillStyle = '#fff'; ctx.font = '800 14px system-ui'; ctx.fillText(Math.ceil(cd), cx + sz / 2, y + sz / 2 + 5); }
-    ctx.font = '700 10px system-ui'; ctx.fillStyle = '#9fe3ff'; ctx.fillText(s.cost, cx + sz - 9, y + sz - 4); if (keys) { ctx.fillStyle = '#ffd34e'; ctx.fillText(keys[i], cx + 8, y + 11); } }
+  const n = f.skills.length, sz = small ? 42 : 52, gap = 8, c = sz * 0.2;
+  for (let i = 0; i < n; i++) { const id = f.skills[i], s = SKILL[id], cx = x + i * (sz + gap), cd = Math.max(0, f.cd[id] || 0), full = s.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1)), okE = f.en >= s.cost, rdy = cd <= 0 && okE, sc = s.c.length === 7 ? s.c : '#ffffff';
+    oct(cx - 2, y - 2, sz + 4, c + 1); ctx.fillStyle = 'rgba(6,5,12,0.85)'; ctx.fill(); ctx.strokeStyle = rdy ? '#d9b25a' : 'rgba(217,178,90,0.3)'; ctx.lineWidth = 1.2; ctx.stroke();
+    oct(cx, y, sz, c); const g = ctx.createLinearGradient(0, y, 0, y + sz); g.addColorStop(0, rdy ? rgba(sc, 0.45) : 'rgba(255,255,255,0.06)'); g.addColorStop(1, 'rgba(10,8,18,0.9)'); ctx.fillStyle = g; ctx.fill(); if (rdy) { ctx.strokeStyle = sc; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.font = (small ? 20 : 24) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = rdy ? '#fff' : 'rgba(255,255,255,0.32)'; ctx.fillText(s.icon, cx + sz / 2, y + sz / 2 + 8);
+    if (cd > 0) { ctx.save(); oct(cx, y, sz, c); ctx.clip(); ctx.fillStyle = 'rgba(6,5,12,0.62)'; ctx.beginPath(); ctx.moveTo(cx + sz / 2, y + sz / 2); ctx.arc(cx + sz / 2, y + sz / 2, sz, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (cd / full)); ctx.closePath(); ctx.fill(); ctx.restore();
+      ctx.font = 'italic 900 ' + (small ? 13 : 15) + 'px system-ui'; ctx.fillStyle = '#f4efe6'; ctx.fillText(cd < 1 ? cd.toFixed(1) : Math.ceil(cd) + '', cx + sz / 2, y + sz / 2 + 5); }
+    ctx.font = '800 10px system-ui'; ctx.textAlign = 'right'; ctx.fillStyle = okE ? '#7fd0ff' : '#ff7a7a'; ctx.fillText(s.cost, cx + sz - 6, y + sz - 4);
+    if (keys) { ctx.textAlign = 'left'; ctx.fillStyle = '#d9b25a'; ctx.fillText(keys[i], cx + 6, y + 12); } }
 }
 function drawHUD(dt) {
   const k = G.kind, b = G.b, p1 = G.p1, touch = Touch.on;
@@ -326,9 +348,9 @@ function drawHUD(dt) {
   } else {
     const w = Math.min(400, VW * 0.42); panel(p1, 14, 12, w, false, k === 'duo' ? 'P1' : null); const foe = k === 'duo' ? G.p2 : G.foe; if (foe) panel(foe, VW - 14 - w, 12, w, true, k === 'duo' ? 'P2' : null);
     // số hiệp thắng
-    const need = k === 'camp' ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
-    if (need > 1) for (let t = 0; t < 2; t++) for (let i = 0; i < need; i++) { const x = t ? VW / 2 + 28 + i * 18 : VW / 2 - 28 - i * 18; ctx.fillStyle = i < G.wins[t] ? '#ffd34e' : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(x, 24, 6, 0, 7); ctx.fill(); }
-    ctx.textAlign = 'center'; ctx.font = '800 13px system-ui'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(k === 'camp' ? CAMPAIGN[G.cfg.ch].fights[G.cfg.fi][Hub.lang() === 'en' ? 'en' : 'name'] : T('Hiệp ', 'Round ') + G.round, VW / 2, 50);
+    const need = k === 'camp' || k === 'boss' ? 1 : k === 'rank' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
+    if (need > 1) for (let t = 0; t < 2; t++) for (let i = 0; i < need; i++) { const x = t ? VW / 2 + 28 + i * 18 : VW / 2 - 28 - i * 18; ctx.fillStyle = i < G.wins[t] ? '#e9c54a' : 'rgba(6,5,12,0.7)'; ctx.strokeStyle = '#d9b25a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, 17); ctx.lineTo(x + 6, 24); ctx.lineTo(x, 31); ctx.lineTo(x - 6, 24); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.textAlign = 'center'; ctx.font = 'italic 900 13px system-ui'; ctx.fillStyle = '#f4efe6'; ctx.fillText(k === 'camp' ? CAMPAIGN[G.cfg.ch].fights[G.cfg.fi][Hub.lang() === 'en' ? 'en' : 'name'] : T('Hiệp ', 'Round ') + G.round, VW / 2, 50);
   }
   // combo
   for (const f of [p1, k === 'duo' ? G.p2 : null]) { if (!f) continue; const foe = b.f.find((o) => o.team !== f.team && o.combo >= 2 && o.lastBy && (o.lastBy === f || o.lastBy.team === f.team)); if (foe) { const x = f === p1 ? 30 : VW - 30; ctx.textAlign = f === p1 ? 'left' : 'right'; ctx.font = '900 34px system-ui'; ctx.strokeStyle = 'rgba(10,6,24,0.85)'; ctx.lineWidth = 6; ctx.fillStyle = '#ffd34e'; const s = foe.combo + ' HIT'; ctx.strokeText(s, x, 120); ctx.fillText(s, x, 120); ctx.font = '800 13px system-ui'; ctx.fillStyle = '#fff'; ctx.fillText(foe.combo >= 10 ? T('KHỦNG KHIẾP!', 'BRUTAL!') : foe.combo >= 6 ? T('TUYỆT VỜI!', 'GREAT!') : T('COMBO', 'COMBO'), x, 138); } }
@@ -348,11 +370,11 @@ function drawTouch() {
   const fs = [G.p1, G.kind === 'duo' ? G.p2 : null];
   for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(st.ox, st.oy, 70, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.arc(st.x, st.y, 30, 0, 7); ctx.fill(); }
   if (Touch.sticks[0].id == null && Touch.sides === 1) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.font = '600 13px system-ui'; ctx.textAlign = 'center'; ctx.fillText(T('Chạm & kéo để di chuyển', 'Touch & drag to move'), VW * (VH > VW ? 0.28 : 0.2), VH - (VH > VW ? 90 : 30)); }
-  for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.side + bt.id); let label = bt.label, col = 'rgba(255,255,255,0.14)', cdK = 0;
+  for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.side + bt.id); let label = bt.label, col = 'rgba(20,17,32,0.42)', cdK = 0;
     if (bt.id[0] === 's') { const id = f.skills[+bt.id[1]]; if (!id) continue; const s = SKILL[id]; label = s.icon; const cd = Math.max(0, f.cd[id] || 0); cdK = cd / (s.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1))); col = cd <= 0 && f.en >= s.cost ? rgba(s.c.length === 7 ? s.c : '#ffffff', 0.35) : 'rgba(255,255,255,0.08)'; }
-    if (bt.id === 'atk') col = 'rgba(255,90,106,0.35)';
+    if (bt.id === 'atk') col = 'rgba(168,30,48,0.55)';
     if (bt.id === 'rage') { if (f.rage < 100 || f.fx.rage > 0) { col = 'rgba(255,255,255,0.06)'; cdK = f.fx.rage > 0 ? 0 : 1 - f.rage / 100; } else col = 'rgba(255,70,70,' + (0.45 + Math.sin(performance.now() / 150) * 0.2).toFixed(2) + ')'; }
-    ctx.fillStyle = held ? 'rgba(255,255,255,0.4)' : col; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, bt.r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = held ? 'rgba(224,180,90,0.45)' : col; ctx.strokeStyle = 'rgba(224,180,90,0.6)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(bt.x, bt.y, bt.r, 0, 7); ctx.fill(); ctx.stroke();
     if (cdK > 0) { ctx.fillStyle = 'rgba(10,6,24,0.55)'; ctx.beginPath(); ctx.moveTo(bt.x, bt.y); ctx.arc(bt.x, bt.y, bt.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdK); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = (bt.r * 0.8 | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(label, bt.x, bt.y + bt.r * 0.28); }
 }
