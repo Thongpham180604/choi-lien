@@ -1,7 +1,7 @@
 // Chiến Hồn – vẽ nhân vật, quái thú và vũ khí (vector, không ảnh).
 import { ragLocal, secondary } from './rag.js';
-import { POSE, N, solve, J, lerpP, ease, easeOut, STYLE, follow, castPose, castKey, CAST, CAST_TW, pickVar } from './pose.js';
-import { SKILL } from './data.js';
+import { POSE, N, solve, J, lerpP, ease, easeOut, STYLE, follow, castPose, castKey, CAST, CAST_TW, pickVar, track } from './pose.js';
+import { SKILL, weaponClass, MOVES } from './data.js';
 import { ARMOR, BEASTS } from './data.js';
 
 const R = Math.PI / 180;
@@ -221,6 +221,38 @@ function hitPose(f, v, out, g) {
     out[8] -= 12 * p1 * e + 6 * b1; out[9] -= 12 * p1 * e + 16 * b1; out[6] -= 14 * p2 * e - 12 * b2; out[7] -= 14 * p2 * e + 16 * b2; }
   return 46;
 }
+// ---------- đòn đặc biệt: nội suy theo chuỗi khung (pose.js TRK) ----------
+const TKA = new Float32Array(N), TKB = new Float32Array(N);
+const KEZ = { e: ease, o: outQ, l: (u) => u };
+// góc vũ khí của một khung theo cách cầm (wp)
+function kW(k, P, g) { return k.wp === 'rel' ? P[3] + (g[11] - g[3]) : k.wp === 'fore' ? P[3] : k.wp === 'pick' && !k.g ? P[3] - 90 : k.wp === 'pick' ? g[11] : P[11]; }
+// thời điểm của khung: phần trước a1 co giãn theo tốc độ vũ khí, phần thu đòn giãn theo thời lượng thật (vũ khí nặng thu lâu hơn – logic.js startMove)
+function kT(v, m, u) { const n = v.tkA1n; return u <= n ? u / n * m.a1 : m.a1 + (u - n) / (1 - n) * (m.dur - m.a1); }
+function trackSetup(f, v, m, K) { const b = MOVES[m.id]; v.tkA1n = b ? b.a[1] / b.dur : m.a1 / m.dur; let ts = 0, rec = m.a1;
+  for (let i = 0; i < K.length; i++) if (kT(v, m, K[i].u) >= m.a0 - 1e-4) { ts = i ? kT(v, m, K[i - 1].u) : 0; break; }
+  for (let i = 0; i < K.length; i++) if (kT(v, m, K[i].u) > m.a1 + 1e-4) { rec = kT(v, m, K[i].u); break; }
+  v.tkTs = ts; v.tkRec = rec; v.tkL0 = v.lunge || 0; v.tkW0 = v.twist || 0;
+  // đòn lướt xa / trên không: chân không bám đất tại chỗ
+  if (m.id === 'iai' || m.id === 'backstab' || m.id === 'poke' || m.id === 'crush' || m.id === 'grab' || m.id === 'grabT') v.plant = null; }
+function trackPose(f, v, m, K, t, out, g, heavyW, wpn) {
+  let i = 0; while (i < K.length && t >= kT(v, m, K[i].u)) i++;
+  const org = v.org || g;
+  if (i >= K.length) { const k = K[K.length - 1], P = k.g ? g : k.p; out.set(P); out[11] = kW(k, P, g); v.lungeT = k.L; v.twT = k.tw; return; }
+  const kb = K[i], ka = i ? K[i - 1] : null, uA = ka ? kT(v, m, ka.u) : 0, s = clamp01((t - uA) / Math.max(0.005, kT(v, m, kb.u) - uA)), fn = KEZ[kb.e] || ease;
+  const A = ka ? (ka.g ? g : ka.p) : org, B = kb.g ? g : kb.p;
+  chain(out, A, B, s, fn);
+  const wA = ka ? kW(ka, A, g) : org[11], wB0 = kW(kb, B, g); let dW = wB0 - wA;
+  if (!ka || kb.g) { dW = wrapA(dW); if (kb.g && heavyW && dW < -120) dW += 360; }
+  const wl = clamp01((s - LAG[11]) / (1 - LAG[11])); out[11] = wA + dW * (kb.e === 'o' && wpn ? accW(wl) : fn(wl));
+  const e = fn(s), L0 = ka ? ka.L : v.tkL0, W0 = ka ? ka.tw : v.tkW0;
+  v.lungeT = L0 + (kb.L - L0) * e; v.twT = W0 + (kb.tw - W0) * e;
+  const h0 = ka ? ka.hop : 0; if (f.ground && (h0 || kb.hop)) v.hop = h0 + (kb.hop - h0) * e;
+  // đứng lặng sau nhát bạt đao: run rất nhẹ, như nín thở
+  if (kb.trem) { const n = Math.sin(t * 31 + v.seed) * 0.6; out[2] += n; out[3] += n * 1.4; out[11] += n * 1.6; out[1] += n * 0.4; } }
+// thế bạt đao (đao trong vỏ) – gồng đòn nặng của nhóm đao dần thu về thế này
+let IAI0 = null;
+function iaiCoil(out, q) { if (!IAI0) IAI0 = track('iai', 'd')[0].p; const k = ease(clamp01((q - 0.25) / 0.6)); if (k <= 0) return;
+  for (let i = 0; i < 11; i++) out[i] += (IAI0[i] - out[i]) * k; out[11] += wrapA(IAI0[11] - out[11]) * k; }
 export function targetPose(f, v, dt) {
   const out = v.tgt, st = f.st;
   v.tw = null; v.hop = 0; v.twT = 0; v.lungeT = 0;
@@ -237,23 +269,26 @@ export function targetPose(f, v, dt) {
   else if (st === 'atk' && f.mv) {
     const m = f.mv, t = f.t;
     // đòn mới: chụp tư thế hiện tại làm điểm khởi lấy đà (nối liền từ thế thủ / chạy / đỡ / theo đà đòn trước – không giật về thế thủ rồi mới vung)
-    if (v.mvRef !== m || t < v.lastT) { v.mvRef = m; v.vr = f.beast || f.w.kind === 'gun' ? null : pickVar(m.pose, f.w.g === 'hand', Math.random()); (v.org || (v.org = new Float32Array(N))).set(v.p); v.org[12] = 0; plantStart(f, v); }
+    const trk = f.beast || f.w.kind === 'gun' ? null : track(m.id, styleOf(f));
+    if (v.mvRef !== m || t < v.lastT) { v.mvRef = m; v.vr = trk || f.beast || f.w.kind === 'gun' ? null : pickVar(m.pose, f.w.g === 'hand', Math.random()); (v.org || (v.org = new Float32Array(N))).set(v.p); v.org[12] = 0; plantStart(f, v); if (trk) trackSetup(f, v, m, trk); }
     v.lastT = t;
+    if (trk) { const g = guardPose(f), heavyW = f.w.g === 'heavy' || styleOf(f) === 'great'; trackPose(f, v, m, trk, t, out, g, heavyW, f.w.g !== 'hand'); v.ts = v.tkTs; v.rec = v.tkRec; k = 80; } else {
     const vr = v.vr, st3 = STYLE[styleOf(f)], tri = vr ? vr.tri : st3 && st3[m.pose], pp = tri || POSE[m.pose] || POSE.punch, fo = tri ? tri[2] : follow(pp);
     const a0 = m.a0, a1 = m.a1, rec = a1 + (m.dur - a1) * 0.38, g = guardPose(f), wpn = f.w.kind !== 'gun' && f.w.g !== 'hand', heavyW = f.w.g === 'heavy' || styleOf(f) === 'great';
     // khung giờ hình ảnh khớp khung trúng đòn: lấy đà [0,ts) → vung [ts,a0) chạm đích đúng lúc a0 (lúc sát thương được tính) → xuyên qua [a0,a1) → theo đà → thu về
     let S = Math.min(0.15, Math.max(0.38 * a0, 0.03)); if (m.chgOk) S = Math.min(S, 0.39 * a0); S = Math.min(S, a0); const ts = a0 - S; v.ts = ts; v.rec = rec;
     // gồng đòn nặng (giữ phím): siết thêm đà, run tay theo lực gồng
     if (m.chgOk && f.chgT > 0 && f.in && f.in.hvyH && t <= a0 * 0.6 + 1e-4) v.chgM = m;
-    const coiled = v.chgM === m;
+    const coiled = v.chgM === m, kat = coiled && f.ground && weaponClass(f.w) === 'katana';
     const o = v.org || g, dW = pp[0][11] - o[11], dWs = Math.abs(dW) > 200 ? wrapA(dW) : dW;
     if (coiled && t < ts) { const q = Math.min(1, (f.chgT || 0) / 0.6), n = Math.sin(performance.now() / 1000 * 57 + v.seed) * (0.6 + q) * (m.full ? 1.4 : 1);
       for (let i = 0; i < N; i++) out[i] = pp[0][i] + (i <= 5 || i === 0 ? (pp[0][i] - g[i]) * 0.14 * q : 0);
       out[11] = o[11] + dWs * (1 + 0.12 * q); out[10] += 5 * q; out[6] += 6 * q; out[7] -= 7 * q; out[8] += 5 * q; out[9] -= 6 * q; out[1] += 4 * q;
+      if (kat) iaiCoil(out, q);
       out[2] += n * 1.6; out[4] -= n * 1.4; out[3] += n * 2; out[11] += n * 2.4; out[0] += n * 0.5; k = 34; }
     else if (t < ts) { const u = Math.min(1, t / Math.max(0.01, ts) * 1.2); chain(out, o, pp[0], u, ease); if (wpn) out[11] = o[11] + dWs * ease(u) + dWs * 0.1 * Math.sin(Math.PI * Math.min(1, t / Math.max(0.01, ts))); else out[11] = o[11] + dWs * ease(u); }
     else if (t < a0) { const us = (t - ts) / S; let src = pp[0];
-      if (coiled) { const q = Math.min(1, (f.chgT || 0) / 0.6); for (let i = 0; i < N; i++) TMPP[i] = pp[0][i] + (i <= 5 ? (pp[0][i] - g[i]) * 0.14 * q : 0); TMPP[10] += 5 * q; src = TMPP; }
+      if (coiled) { const q = Math.min(1, (f.chgT || 0) / 0.6); for (let i = 0; i < N; i++) TMPP[i] = pp[0][i] + (i <= 5 ? (pp[0][i] - g[i]) * 0.14 * q : 0); TMPP[10] += 5 * q; if (kat) { TMPP[11] = o[11] + dWs * (1 + 0.12 * q); TMPP[6] += 6 * q; TMPP[7] -= 7 * q; TMPP[8] += 5 * q; TMPP[9] -= 6 * q; TMPP[1] += 4 * q; iaiCoil(TMPP, q); } src = TMPP; }
       chain(out, src, pp[1], us, outQ); const w0 = pp[0][11], wl = clamp01((us - LAG[11]) / (1 - LAG[11])); out[11] = w0 + (pp[1][11] - w0) * (wpn ? accW(wl) : outQ(wl)); }
     else if (t < a1) { const u = (t - a0) / Math.max(0.01, a1 - a0), kk = (m.multi ? 0.8 : 0.55) * outQ(u); lerpP(out, pp[1], fo, kk);
       if (m.id === 'saw') { const j = Math.sin(t * 95); out[2] += j * 2; out[4] += j * 2; out[11] += j * 2.5; out[0] += j * 0.8; } }
@@ -274,6 +309,7 @@ export function targetPose(f, v, dt) {
       if (vr.rot) out[12] = t < rec ? vr.rot * u : 0;
       if (vr.tw) v.tw = t < m.a1 + 0.02 ? vr.tw * u : null;
       if (vr.hop && (f.ground || f.fly)) v.hop = vr.hop * Math.sin(Math.PI * hu); }
+    }
   } else if (st === 'block') { blockPose(f, out); k = 40; if (v.bk > 0) { const q = v.bk / 0.14; out[0] -= 8 * q; out[2] -= 10 * q; out[4] -= 8 * q; out[1] += 6 * q; out[11] -= 6 * q; }
     if (Math.abs(f.vx) > 15) { gait(f, v, TMPP, dt, POSE.block, true); for (let i = 6; i <= 10; i++) out[i] = TMPP[i]; }
     // gạt đỡ đúng lúc: hất vũ khí đối thủ lệch ra, nhích chân tới
@@ -305,13 +341,26 @@ export function targetPose(f, v, dt) {
       out[2] += 10 * r; out[3] += 16 * r; out[11] += 14 * r; out[0] -= 6 * r; out[1] -= 4 * r; out[4] += 8 * r; out[5] += 10 * r; v.lungeT = -5 * r; k = 120; } }
   else if (!f.ground && !f.fly) { // bật nhảy duỗi người, lên đỉnh co gối, rơi xuống duỗi chân đón đất
     const apex = 1 - Math.min(1, Math.abs(f.vy) / 420); if (f.vy > 250) lerpP(out, POSE.air, POSE.fall, Math.min(1, (f.vy - 250) / 450)); else lerpP(out, POSE.air, POSE.tuck, apex * 0.85); k = 16;
+    out[11] += wrapA(guardPose(f)[11] - POSE.guard[11]); // giữ cách cầm của thế thủ (dao cầm ngược, búa vác vai…)
     // nhảy vượt qua đầu (đà chạy mạnh): ôm gối lộn một vòng trên không, mở người trước khi chạm đất
     if (v.jo) { v.joP = Math.max(v.joP, clamp01((f.vy + v.joV) / (2 * v.joV))); const u = clamp01((v.joP - 0.06) / 0.74), tk = Math.sin(Math.PI * Math.min(1, u * 1.05));
       lerpP(out, out, POSE.jumpOver, tk); out[12] = 360 * ease(u) * v.jo * f.face; k = 40; } }
   else if (st === 'run') { gait(f, v, out, dt, guardPose(f), false); v.runBl = Math.min(1, (v.runBl || 0) + dt / 0.15); k = 26; }
   else { k = idlePose(f, v, out, dt); }
   if (st !== 'run') v.runBl = 0;
-  if (v.rel > 0 && st !== 'cast') { v.rel -= dt; if (st === 'chan') v.rel = 0.3; else if (st === 'idle' || st === 'run' || st === 'air') { const r = Math.min(1, v.rel / 0.3); lerpP(out, out, v.relP, r); v.twT = (v.relTw || 0) * r; k = Math.max(k, 24); } else v.rel = 0; }
+  if (f.ground && !f.dead && (st === 'run' || st === 'idle')) {
+    // bước lướt: hạ thấp, đổ người theo hướng lướt, tay giữ thế thủ gọn (không vung như chạy)
+    if (f.stepT > 0) { const e = clamp01(1 - f.stepT / 0.2), w = Math.min(1, e / 0.25, f.stepT / 0.06), fw = (f.stepDir || f.face) === f.face, S = fw ? POSE.stepF : POSE.stepB, g = guardPose(f);
+      out[0] += (S[0] - out[0]) * w; out[1] += (S[1] - out[1]) * w; for (let i = 6; i <= 10; i++) out[i] += (S[i] - out[i]) * w;
+      for (let i = 2; i <= 5; i++) out[i] += (g[i] - out[i]) * w; out[11] += wrapA(g[11] - out[11]) * w; v.twT = (fw ? 0.3 : -0.25) * w; v.runBl = 0; k = Math.max(k, 50); }
+    // chạm đất mạnh (landT): khuỵu đỡ lực, hạ tay, rồi đứng lên
+    if (f.landT > 0) { const w = Math.min(1, f.landT / 0.08), S = POSE.landC;
+      for (let i = 6; i <= 10; i++) out[i] += (S[i] - out[i]) * w; out[0] += (S[0] - out[0]) * w * 0.7; out[1] -= 4 * w; out[2] -= 10 * w; out[4] -= 8 * w; out[3] -= 6 * w; out[5] -= 6 * w; v.runBl = 0; k = Math.max(k, 36); } }
+  if (v.rel > 0 && st !== 'cast') { v.rel -= dt; if (st === 'chan') v.rel = 0.3; else if (st === 'idle' || st === 'run' || st === 'air') { const r = Math.min(1, v.rel / 0.3), rp = v.relP;
+      // nhả thế xuất chiêu: tay đi đường ngắn nhất về thế thủ (tay vung ra sau qua đầu thì hạ về phía sau, không quét vòng qua trước mặt)
+      for (let i = 0; i < N; i++) if (i !== 2 && i !== 3 && i !== 4 && i !== 5) out[i] += (rp[i] - out[i]) * r;
+      for (let i = 2; i <= 4; i += 2) { const sh = 360 * Math.round((rp[i] - out[i]) / 360); out[i] += (rp[i] - sh - out[i]) * r; out[i + 1] += (rp[i + 1] - sh - out[i + 1]) * r; }
+      v.twT = (v.relTw || 0) * r; k = Math.max(k, 24); } else v.rel = 0; }
   return k;
 }
 export function stepPose(f, v, dt) {
@@ -329,6 +378,8 @@ export function stepPose(f, v, dt) {
   if (v.land > 0) { v.land -= dt; const d = Math.sin(Math.max(0, v.land) / 0.2 * Math.PI) * 12; t[6] += d; t[7] -= d * 1.3; t[8] += d; t[9] -= d * 1.2; t[0] += d * 0.5; }
   // góc vũ khí: luôn đuổi theo đích bằng đường ngắn nhất (đường vung dài của đòn đã nằm sẵn trong đích từng khung)
   p[11] = t[11] - wrapA(t[11] - p[11]);
+  // tay: nếu đích lệch quá nửa vòng (vd. tay vung ra sau qua đầu) thì quy cả cánh tay về cùng vòng – xoay đường ngắn, không quét qua trước
+  for (let i = 2; i <= 5; i++) { const d = t[i] - p[i]; if (d > 180 || d < -180) p[i] += 360 * Math.round(d / 360); }
   const rb = f.st === 'run' ? v.runBl || 0 : 0, al = a + (1 - a) * rb * 0.85;
   for (let i = 0; i < N; i++) { let d = t[i] - p[i]; if (i === 12 && Math.abs(d) > 180 && t[i] === 0) { p[i] = 0; continue; } p[i] += d * (i >= 6 && i <= 10 ? al : a); }
   // lúc vung → xuyên qua: bám sát đích để chạm đúng khung trúng đòn
@@ -1134,7 +1185,9 @@ export function drawHuman(ctx, f, v, time, opt) {
     ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = RIMS; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(hx - 0.8, hy - 1.6, 11.6, 12.6, 0, Math.PI * 0.55, Math.PI * 0.95); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
   const ht = head && head.t, maskLow = ht === 'mask' || ht === 'oni';
   if (!white && !sil) drawFace(ctx, f, look, e, hx, hy, skin, maskLow);
-  if (!sil) { const lk = f.fx && f.fx.gold ? { ...look, hairC: '#ffd34e', hair: 'spiky' } : look; if (!(ht === 'hood' || ht === 'horns' || ht === 'kabuto' || ht === 'cowl' || ht === 'helm' || (ht === 'wrap' && lk.hair !== 'long' && lk.hair !== 'tied' && lk.hair !== 'braid'))) drawHair(ctx, white ? { ...lk, hairC: '#fff' } : lk, hx, hy, 1, time, flat); if (!white) drawHeadgear(ctx, head, hx, hy, time, f.vx, flat); }
+  if (!sil) { const lk = f.fx && f.fx.gold ? { ...look, hairC: '#ffd34e', hair: 'spiky' } : look; const hl = white ? { ...lk, hairC: '#fff' } : lk; if (!(ht === 'hood' || ht === 'horns' || ht === 'kabuto' || ht === 'cowl' || ht === 'helm' || (ht === 'wrap' && lk.hair !== 'long' && lk.hair !== 'tied' && lk.hair !== 'braid'))) drawHair(ctx, hl, hx, hy, 1, time, flat);
+    // mũ sắt/mũ trùm: tóc dài, đuôi ngựa, bím, tết lọn vẫn thò ra dưới vành sau gáy (cắt phần trên đầu)
+    else if (ht !== 'cowl' && (lk.hair === 'long' || lk.hair === 'ponytail' || lk.hair === 'braid' || lk.hair === 'dreads' || lk.hair === 'tied')) { ctx.save(); ctx.beginPath(); ctx.rect(hx - 40, hy + (ht === 'hood' ? 6 : 2), 33, 44); ctx.clip(); drawHair(ctx, hl, hx, hy, 1, time, flat); ctx.restore(); } if (!white) drawHeadgear(ctx, head, hx, hy, time, f.vx, flat); }
   ctx.restore();
   // tay trước + vũ khí
   const armF = C(shade(slC, -0.06)), wt = dw.t || 'none';
