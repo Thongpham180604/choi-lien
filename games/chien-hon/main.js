@@ -16,16 +16,24 @@ const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 let VW = 960, VH = 540, SC = 1, DPR = 1, resK = 1, slowN = 0;
 const scene = new Scene();
-scene.quality = S.opt.quality;
+// đồ họa: tự động (máy yếu → nhẹ, tụt khung → hạ dần) / cao / thấp; S.opt.quality giữ 0|1 cho mã cũ
+const gfxMode = () => S.opt.gfx || (S.opt.quality === 0 ? 'low' : 'auto');
+const weakDev = () => (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+function gfxQ() { const m = gfxMode(); return m === 'low' ? 0 : m === 'high' ? 1 : weakDev() ? 0 : 1; }
+if (!S.opt.gfx) S.opt.gfx = S.opt.quality === 0 ? 'low' : 'auto';
+scene.quality = S.opt.quality = gfxQ();
 
+// nút cảm ứng theo cài đặt: phóng to/thu nhỏ quanh góc màn hình (S.opt.tbSz), độ đậm vẽ ở drawTouch (S.opt.tbA)
+function layoutTouch(sides) { touchLayout(VW, VH, sides); const k = S.opt.tbSz || 1; if (k === 1) return;
+  for (const b of Touch.btns) { const ox = sides === 1 || b.side === 1 ? VW : 0; b.x = ox + (b.x - ox) * k; b.y = VH - (VH - b.y) * k; b.r *= k; } }
 // ---------- canvas thích ứng mọi màn hình ----------
 function resize() {
   const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
   const asp = w / h; if (asp >= 1.5) { VH = 540; VW = Math.round(Math.min(1500, 540 * asp)); } else if (asp >= 1) { VW = 960; VH = Math.round(960 / asp); } else { VW = 560; VH = Math.round(Math.min(1300, 560 / asp)); }
-  DPR = Math.min(window.devicePixelRatio || 1, S.opt.quality ? 2 : 1.25) ; DPR = Math.max(1, DPR * resK);
+  DPR = Math.min(window.devicePixelRatio || 1, scene.quality ? 2 : 1.25) ; DPR = Math.max(1, DPR * resK);
   cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); SC = cv.width / VW;
   if (scene.map) scene.setMap(scene.mapId, SC);
-  touchLayout(VW, VH, G && G.kind === 'duo' ? 2 : 1);
+  layoutTouch(G && G.kind === 'duo' ? 2 : 1);
 }
 const toLogical = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * VW, (cy - r.top) / r.height * VH]; };
 toLogical.vw = () => VW;
@@ -65,14 +73,16 @@ export const API = {
   start(kind, cfg) { startMode(kind, cfg || {}); },
   menu() { toMenu(); },
   resize, sc: () => SC, vw: () => VW, vh: () => VH,
-  setQuality(q) { S.opt.quality = q; scene.quality = q; persist(); resize(); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); }
+  setQuality(q) { S.opt.gfx = q ? 'high' : 'low'; API.setGfx(S.opt.gfx); },
+  setGfx(m) { S.opt.gfx = m; const q = gfxQ(); S.opt.quality = q; scene.quality = q; resK = 1; persist(); resize(); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); },
+  gfxMode, touchRelayout() { layoutTouch(G && G.kind === 'duo' ? 2 : 1); }
 };
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); return b; }
 function startMode(kind, cfg) {
   UI.hide(); hudReset(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
   G = { kind, cfg, round: 1, wins: [0, 0], phase: 'intro', phaseT: 0, wave: 0, stats: { dealt: 0, taken: 0, combo: 0, parries: 0, kills: 0 }, t0: performance.now() };
-  touchLayout(VW, VH, kind === 'duo' ? 2 : 1);
+  layoutTouch(kind === 'duo' ? 2 : 1);
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1, map: G.b.map && G.b.map.id }); Hub.started(); return; }
   if (kind === 'lab') { setupLab(); music(false); Hub.started(); return; }
   setupRound(); music(true, { bpm: kind === 'surv' ? 140 : 132, key: Math.floor(Math.random() * 3), map: G.b.map && G.b.map.id }); Hub.started(); S.stats.played++; persist();
@@ -176,7 +186,7 @@ function demo() {
 // ---------- cập nhật ----------
 function update(dt) {
   if (!G) return; const b = G.b;
-  if (G.phase === 'intro') { G.phaseT += dt; if (G.phaseT > 1.5) { G.phase = 'fight'; G.phaseT = 0; } Input.endFrame(); return; }
+  if (G.phase === 'intro') { G.phaseT += dt; if (G.phaseT > introLen()) { G.phase = 'fight'; G.phaseT = 0; } Input.endFrame(); return; }
   if (G.kind !== 'demo') {
     if (G.kind === 'duo') { Input.apply(G.p1, 'p1', 0); Input.apply(G.p2, 'p2', 1); }
     else if (G.p1 && !G.p1.dead) Input.apply(G.p1, 'solo', 0);
@@ -274,7 +284,13 @@ function autoRes(f) {
   if (document.hidden || !G || G.kind === 'demo' || Hub.paused) { slowN = 0; return; }
   if (f < 48) slowN++; else slowN = Math.max(0, slowN - 1);
   if (slowN >= 4 && DPR > 1.01) { resK = Math.max(0.4, resK - 0.15); slowN = 0; resize(); }
+  else if (slowN >= 6 && scene.quality && gfxMode() === 'auto') { scene.quality = 0; slowN = 0; resize(); }
 }
+// tuỳ chọn hiệu ứng: tắt số sát thương, giảm/tăng độ rung (chỉ co giãn phần rung mới phát sinh)
+let shPrev = 0, kPrev = 0;
+function fxPrefs() { if (S.opt.nums === 0) scene.nums.length = 0; const k = S.opt.shake == null ? 1 : S.opt.shake; if (k === 1) return;
+  if (scene.shake > shPrev) scene.shake = shPrev + (scene.shake - shPrev) * k;
+  const kk = Math.hypot(scene.kx, scene.ky); if (kk > kPrev + 0.01) { const m = (kPrev + (kk - kPrev) * k) / kk; scene.kx *= m; scene.ky *= m; } }
 function render(alpha) {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; autoRes(fps); }
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
@@ -283,7 +299,9 @@ function render(alpha) {
   for (const f of b.f) { if (f.px != null && !paused) { f.rx = f.px + (f.x - f.px) * alpha; f.ry = f.py + (f.y - f.py) * alpha; } else { f.rx = f.x; f.ry = f.y; } }
   const focus = G.kind === 'adv' ? G.adv.focus() : G.kind === 'demo' ? null : b.f.filter((f) => f.main && !f.dead && (f.team === 0 || Math.abs(f.x - G.p1.x) < 900));
   if (!paused) scene.frame(b, focus, VW, VH, dt, G.kind === 'adv');
+  fxPrefs();
   scene.draw(ctx, b, VW, VH, paused ? 0 : dt, { lt: G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null, en: Hub.lang() === 'en', scale: SC, bars: G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || G.kind === 'adv' ? 1 : 0, names: G.kind === 'adv', under: G.kind === 'adv' ? G.adv.under : null, over: G.kind === 'adv' ? G.adv.over : null });
+  shPrev = scene.shake; kPrev = Math.hypot(scene.kx, scene.ky);
   if (G.kind === 'demo') { ctx.fillStyle = 'rgba(12,8,30,0.35)'; ctx.fillRect(0, 0, VW, VH); return; }
   drawHUD(dt); if (G.kind === 'lab') labHUD();
   if (S.opt.fps) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8, VH - 8); }
@@ -403,6 +421,7 @@ function drawHUD(dt) {
   const k = G.kind, b = G.b, p1 = G.p1, touch = Touch.on, narrow = VW < 700;
   ctx.save();
   if (k !== 'duo') lowHP(p1);
+  if (G.phase === 'ko') { const t = G.phaseT, lb = Math.min(1, t / 0.35) * (1 - Math.max(0, (t - 2.1) / 0.3)) * VH * 0.07; ctx.fillStyle = 'rgba(4,3,8,0.9)'; ctx.fillRect(0, 0, VW, lb); ctx.fillRect(0, VH - lb, VW, lb); }
   if (k === 'adv') G.adv.hud(ctx, VW, VH, { panel, bar, rr, skillBar, touch });
   else if (k === 'lab') panel(p1, 14, 12, Math.min(380, VW * 0.4), false);
   else if (k === 'squad' || k === 'surv') {
@@ -425,22 +444,79 @@ function drawHUD(dt) {
   if (!touch && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, 16, VH - 56, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - 16 - G.p2.skills.length * 50, VH - 56, ['K', 'L', ';', "'"], true); } else skillBar(p1, VW / 2 - (p1.skills.length * 60 - 8) / 2, VH - 64, ['Q', 'E', 'R', 'F']); }
   if (touch) drawTouch();
   // chữ lớn giữa màn
-  if (G.phase === 'intro' && k !== 'surv') { const t = G.phaseT, s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH!', 'FIGHT!'); big(s, t < 0.9 ? '#fff' : '#ffd34e', 1 + Math.max(0, 0.2 - (t % 0.9)) * 2, t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6); }
-  if (G.phase === 'ko') big(b.winner === -1 ? T('HÒA', 'DRAW') : 'K.O.', '#ff5a6a', 1 + Math.max(0, 0.3 - G.phaseT) * 2, G.phaseT / 2.4);
+  if (G.phase === 'intro' && k !== 'surv') { const vs = vsOn(), t = G.phaseT - (vs ? VS_T : 0);
+    if (vs && G.phaseT < VS_T + 0.25) vsSplash(G.phaseT);
+    if (t >= 0) { const s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH!', 'FIGHT!'); big(s, t < 0.9 ? '#fff' : '#ffd34e', 1 + Math.max(0, 0.2 - (t % 0.9)) * 2, t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6); } }
+  if (G.phase === 'ko') koHUD(b);
   // nút menu (cảm ứng)
   if (touch) { const [px, py] = pausePos(); ctx.fillStyle = 'rgba(8,6,16,0.6)'; ctx.strokeStyle = 'rgba(224,180,90,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(px, py, 18, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f4efe6'; ctx.fillRect(px - 6, py - 6, 4, 12); ctx.fillRect(px + 2, py - 6, 4, 12); }
   ctx.restore();
 }
+// ---------- màn VS trước trận: chân dung, tên, danh hiệu, đấu trường ----------
+const VS_T = 1.9;
+function vsOn() { return G && G.round === 1 && (G.foe || G.p2) && (G.kind === 'solo' || G.kind === 'camp' || G.kind === 'boss' || G.kind === 'rank' || G.kind === 'duo'); }
+function introLen() { return vsOn() ? VS_T + 1.5 : 1.5; }
+function vsTitle(f, me) { const k = G.kind, c = G.cfg || {}, wn = f.w ? T(f.w.vi, f.w.en || f.w.vi) : '';
+  if (k === 'duo') return [me ? T('Người chơi 1', 'Player 1') : T('Người chơi 2', 'Player 2'), wn];
+  if (me) return [k === 'rank' ? T(TIERS[tierOf()].vi, TIERS[tierOf()].en || TIERS[tierOf()].vi) : T('Võ sĩ', 'Fighter'), wn];
+  if (k === 'camp') { const ch = CAMPAIGN[c.ch]; return [(f.boss ? T('Trùm · ', 'Boss · ') : '') + T(ch.vi, ch.en), wn]; }
+  if (k === 'boss') return [T('Trùm', 'Boss') + ' · LV ' + f.lv, wn];
+  if (k === 'rank') { const t = c.tier != null ? c.tier : tierOf(); return [T('Đối thủ ', 'Rival · ') + T(TIERS[t].vi, TIERS[t].en || TIERS[t].vi) , wn]; }
+  const d = DIFF[c.diff != null ? c.diff : S.opt.diff] || DIFF[2]; return [T(d[0], d[1]) + ' · LV ' + f.lv, wn]; }
+function fitText(s, max) { if (ctx.measureText(s).width <= max) return s; while (s.length > 2 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
+function vsSplash(t) {
+  const A = G.p1, B = G.kind === 'duo' ? G.p2 : G.foe; if (!A || !B) return;
+  const ease = (u) => 1 - Math.pow(1 - Math.max(0, Math.min(1, u)), 3), inK = ease(t / 0.38), outK = ease((t - VS_T + 0.3) / 0.3), a = 1 - outK, tall = VH > VW * 1.1, cx = VW / 2, sk = tall ? 40 : 70;
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(6,4,12,0.82)'; ctx.fillRect(0, 0, VW, VH);
+  const side = (f, me) => { const dir = me ? -1 : 1, off = (1 - inK) * VW * 0.6 * dir - outK * VW * 0.2 * dir;
+    ctx.save(); ctx.translate(off, 0); ctx.beginPath();
+    if (me) { ctx.moveTo(0, 0); ctx.lineTo(cx + sk - 4, 0); ctx.lineTo(cx - sk - 4, VH); ctx.lineTo(0, VH); } else { ctx.moveTo(VW, 0); ctx.lineTo(cx + sk + 4, 0); ctx.lineTo(cx - sk + 4, VH); ctx.lineTo(VW, VH); }
+    ctx.closePath(); const col = f.col || '#888888', g = ctx.createLinearGradient(me ? 0 : VW, 0, cx, 0); g.addColorStop(0, shadeHex(col, -0.55)); g.addColorStop(1, shadeHex(col, -0.82)); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip();
+    // vệt sáng chéo + chân dung lớn
+    ctx.globalAlpha = a * 0.12; ctx.fillStyle = '#fff'; for (let i = 0; i < 5; i++) { const x0 = (me ? 0.05 : 0.55) * VW + i * VW * 0.09 + ((scene.time * 60) % (VW * 0.09)); ctx.fillRect(x0, 0, 2, VH); } ctx.globalAlpha = a;
+    const fx = me ? VW * 0.26 : VW * 0.74, fy = tall ? VH * 0.63 : VH * 0.94, fs = (tall ? VH * 0.36 : VH * 0.66) / ((f.hh || 150) * (f.sc || 1) * 1.15) * (f.sc || 1);
+    ctx.translate(fx, fy); ctx.scale(fs * (me ? 1 : -1), fs); if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, {}); ctx.restore();
+    ctx.strokeStyle = '#d9b25a'; ctx.lineWidth = 2; ctx.beginPath(); if (me) { ctx.moveTo(cx + sk - 4, 0); ctx.lineTo(cx - sk - 4, VH); } else { ctx.moveTo(cx + sk + 4, 0); ctx.lineTo(cx - sk + 4, VH); } ctx.stroke();
+    // tên + danh hiệu
+    const [ti, wn] = vsTitle(f, me), nfs = tall ? 30 : VW < 1000 ? 36 : 46, ny = tall ? VH * 0.71 : VH * 0.74, nx = me ? (tall ? 18 : VW * 0.06) : VW - (tall ? 18 : VW * 0.06), mw = tall ? VW * 0.46 : VW * 0.36;
+    ctx.textAlign = me ? 'left' : 'right'; ctx.lineJoin = 'round'; const raw = ((f.name || '') + (f.boss ? ' ♛' : '')).toUpperCase(); let fz = nfs; ctx.font = 'italic 900 ' + fz + 'px system-ui, sans-serif'; const nw = ctx.measureText(raw).width; if (nw > mw) { fz = Math.max(nfs * 0.6, nfs * mw / nw) | 0; ctx.font = 'italic 900 ' + fz + 'px system-ui, sans-serif'; } const nm = fitText(raw, mw);
+    ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(6,4,12,0.9)'; ctx.strokeText(nm, nx, ny); ctx.fillStyle = '#f4efe6'; ctx.fillText(nm, nx, ny);
+    ctx.font = '800 ' + (tall ? 12 : 14) + 'px system-ui, sans-serif'; const tl = fitText(ti.toUpperCase(), mw); ctx.fillStyle = '#e9c54a'; ctx.strokeText(tl, nx, ny + 24); ctx.fillText(tl, nx, ny + 24);
+    ctx.font = '600 ' + (tall ? 12 : 13) + 'px system-ui, sans-serif'; ctx.fillStyle = 'rgba(244,239,230,0.85)'; const wl = fitText(wn, mw); ctx.strokeText(wl, nx, ny + 44); ctx.fillText(wl, nx, ny + 44);
+    ctx.fillStyle = col; ctx.fillRect(me ? nx : nx - 64, ny + 54, 64, 3);
+    ctx.restore(); };
+  side(A, true); side(B, false);
+  // chữ VS đập xuống giữa
+  const u = Math.max(0, Math.min(1, (t - 0.3) / 0.22)), vsS = (tall ? 70 : 110) * (1 + (1 - u) * 1.6), vy = tall ? VH * 0.44 : VH * 0.45;
+  if (u > 0) { ctx.save(); ctx.globalAlpha = a * u; ctx.translate(cx, vy); ctx.transform(1, 0, -0.16, 1, 0, 0); ctx.textAlign = 'center'; ctx.font = '900 ' + vsS + 'px system-ui, sans-serif'; ctx.lineJoin = 'round';
+    ctx.lineWidth = 10; ctx.strokeStyle = 'rgba(6,4,12,0.95)'; ctx.strokeText('VS', 0, vsS * 0.35); const g = ctx.createLinearGradient(0, -vsS * 0.5, 0, vsS * 0.4); g.addColorStop(0, '#fffaf0'); g.addColorStop(0.55, '#e9c54a'); g.addColorStop(1, '#9a3a20'); ctx.fillStyle = g; ctx.fillText('VS', 0, vsS * 0.35); ctx.restore();
+    if (t - 0.52 < 0.18 && t > 0.52) { ctx.globalAlpha = a * (1 - (t - 0.52) / 0.18) * 0.5; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.globalAlpha = a; } }
+  // tên đấu trường
+  const m = G.b.map; if (m) { const s = (T('ĐẤU TRƯỜNG', 'ARENA') + ' · ' + T(m.vi, m.en || m.vi)).toUpperCase(); ctx.font = 'italic 900 ' + (tall ? 13 : 15) + 'px system-ui, sans-serif'; const w = Math.min(VW - 40, ctx.measureText(s).width + 48), y = tall ? VH * 0.1 : 16;
+    ctx.globalAlpha = a * inK; ctx.fillStyle = 'rgba(6,5,12,0.85)'; slant(cx - w / 2, y, w, 28, 10, false); ctx.fill(); ctx.strokeStyle = 'rgba(217,178,90,0.7)'; ctx.lineWidth = 1; ctx.stroke(); ctx.textAlign = 'center'; ctx.fillStyle = '#e0b45a'; ctx.fillText(fitText(s, w - 30), cx, y + 19);
+    ctx.font = '600 11px system-ui'; ctx.fillStyle = 'rgba(244,239,230,0.6)'; ctx.fillText(T('Chạm để bỏ qua', 'Tap to skip'), cx, y + 44); }
+  ctx.restore();
+}
+// K.O.: chớp trắng, dải điện ảnh trên dưới, tên người thắng hiệp
+function koHUD(b) { const t = G.phaseT;
+  if (t < 0.16) { ctx.save(); ctx.globalAlpha = (1 - t / 0.16) * 0.55; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
+  let sub = ''; if (b.winner !== -1 && t > 0.75) { const w = b.winner === 0 ? G.p1 : (G.kind === 'duo' ? G.p2 : b.f.find((f) => f.team === 1 && f.main)); if (w) { sub = (w === G.p1 && G.kind !== 'duo' ? T('BẠN THẮNG HIỆP', 'YOU WIN THE ROUND') : (w.name || '') + ' ' + T('THẮNG HIỆP', 'WINS THE ROUND')).toUpperCase(); if (w.hp >= w.maxHp * 0.999) sub = T('HOÀN HẢO! ', 'PERFECT! ') + sub; } }
+  big(b.winner === -1 ? T('HÒA', 'DRAW') : 'K.O.', '#ff5a6a', 1 + Math.max(0, 0.3 - t) * 2, t / 2.4, sub, Math.min(1, (t - 0.75) / 0.2)); }
+cv.addEventListener('pointerdown', (e) => { if (G && G.phase === 'intro' && vsOn() && G.phaseT < VS_T - 0.3) { G.phaseT = VS_T - 0.3; e.stopImmediatePropagation(); } }, true);
+window.addEventListener('keydown', (e) => { if (G && G.phase === 'intro' && vsOn() && G.phaseT < VS_T - 0.3 && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) G.phaseT = VS_T - 0.3; });
 // chữ lớn: dải băng chéo tối, viền vàng, chữ nghiêng
-function big(s, c, sc, life) { const narrow = VW < 700, fsz = narrow ? 52 : 72, y = VH * 0.38, a = life > 0.85 ? Math.max(0, 1 - (life - 0.85) / 0.15) : 1, open = Math.min(1, (life || 0) * 8);
-  ctx.save(); ctx.globalAlpha = a; const bh = fsz * 1.25 * open; ctx.fillStyle = 'rgba(8,6,16,0.62)'; ctx.beginPath(); ctx.moveTo(0, y - bh * 0.7 + 10); ctx.lineTo(VW, y - bh * 0.7 - 10); ctx.lineTo(VW, y + bh * 0.3 - 10); ctx.lineTo(0, y + bh * 0.3 + 10); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(224,180,90,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, y - bh * 0.7 + 10); ctx.lineTo(VW, y - bh * 0.7 - 10); ctx.moveTo(0, y + bh * 0.3 + 10); ctx.lineTo(VW, y + bh * 0.3 - 10); ctx.stroke();
+function big(s, c, sc, life, sub, subA) { const narrow = VW < 700, fsz = narrow ? 52 : 72, y = VH * 0.38, a = life > 0.85 ? Math.max(0, 1 - (life - 0.85) / 0.15) : 1, open = Math.min(1, (life || 0) * 8);
+  ctx.save(); ctx.globalAlpha = a; const bt = fsz * 0.875 * open, bb = fsz * (sub ? 0.375 + 0.5 * (subA || 0) : 0.375) * open; ctx.fillStyle = 'rgba(8,6,16,0.62)'; ctx.beginPath(); ctx.moveTo(0, y - bt + 10); ctx.lineTo(VW, y - bt - 10); ctx.lineTo(VW, y + bb - 10); ctx.lineTo(0, y + bb + 10); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(224,180,90,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, y - bt + 10); ctx.lineTo(VW, y - bt - 10); ctx.moveTo(0, y + bb + 10); ctx.lineTo(VW, y + bb - 10); ctx.stroke();
   ctx.translate(VW / 2, y); ctx.scale(sc, sc); ctx.transform(1, 0, -0.15, 1, 0, 0); ctx.textAlign = 'center'; ctx.font = '900 ' + fsz + 'px system-ui, sans-serif'; ctx.lineJoin = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(8,6,16,0.95)'; ctx.strokeText(s, 0, 0);
-  const g = ctx.createLinearGradient(0, -fsz * 0.8, 0, 0); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, c); ctx.fillStyle = g; ctx.fillText(s, 0, 0); ctx.restore(); }
+  const g = ctx.createLinearGradient(0, -fsz * 0.8, 0, 0); g.addColorStop(0, '#fffaf0'); g.addColorStop(1, c); ctx.fillStyle = g; ctx.fillText(s, 0, 0);
+  if (sub && subA > 0) { ctx.globalAlpha = a * subA; ctx.font = 'italic 900 ' + (narrow ? 15 : 20) + 'px system-ui, sans-serif'; ctx.lineWidth = 5; const sy = fsz * 0.62; ctx.strokeText(sub, 0, sy, VW / sc - 40); ctx.fillStyle = '#e9c54a'; ctx.fillText(sub, 0, sy, VW / sc - 40); }
+  ctx.restore(); }
 function pausePos() { return VH > VW ? [34, VH - 34] : [VW / 2, VH - 26]; }
 // nút cảm ứng: đĩa kính tối, viền vàng; chiêu có vòng hồi chiêu chạy quanh viền
 function drawTouch() {
-  const fs = [G.p1, G.kind === 'duo' ? G.p2 : null], now = performance.now();
+  const fs = [G.p1, G.kind === 'duo' ? G.p2 : null], now = performance.now(), tA = S.opt.tbA || 1; ctx.save(); ctx.globalAlpha = tA;
   for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(8,6,16,0.25)'; ctx.strokeStyle = 'rgba(224,180,90,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(st.ox, st.oy, 70, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(244,239,230,0.45)'; ctx.beginPath(); ctx.arc(st.x, st.y, 28, 0, 7); ctx.fill(); }
   if (Touch.sticks[0].id != null) G.moved = true;
   if (Touch.sticks[0].id == null && Touch.sides === 1 && !G.moved) { ctx.fillStyle = 'rgba(244,239,230,0.32)'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(T('Chạm & kéo để di chuyển', 'Touch & drag to move'), VW * (VH > VW ? 0.28 : 0.2), VH - (VH > VW ? 90 : 30)); }
@@ -454,7 +530,8 @@ function drawTouch() {
     ctx.strokeStyle = ring; ctx.lineWidth = 1.6; ctx.stroke();
     if (cdK > 0) { ctx.fillStyle = 'rgba(6,5,12,0.5)'; ctx.beginPath(); ctx.moveTo(bt.x, bt.y); ctx.arc(bt.x, bt.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdK); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#e0b45a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 1.5, -Math.PI / 2 + Math.PI * 2 * cdK, Math.PI * 1.5); ctx.stroke(); }
-    ctx.globalAlpha = rdy || bt.id[0] !== 's' ? 1 : 0.5; ctx.fillStyle = '#fff'; ctx.font = (r * 0.78 | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(label, bt.x, bt.y + r * 0.28); ctx.globalAlpha = 1; }
+    ctx.globalAlpha = (rdy || bt.id[0] !== 's' ? 1 : 0.5) * Math.max(0.6, tA); ctx.fillStyle = '#fff'; ctx.font = (r * 0.78 | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(label, bt.x, bt.y + r * 0.28); ctx.globalAlpha = tA; }
+  ctx.restore();
 }
 // chạm nút tạm dừng
 cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 26) { e.stopImmediatePropagation(); Hub.pause(); } });
@@ -500,7 +577,7 @@ window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v
 // nút quay lại của trình duyệt: lùi một bước trong game (màn phụ → màn trước, trận đang dừng → menu game), ở màn chính mới thoát
 if (Hub.onBack) Hub.onBack(() => {
   const ui = document.getElementById('ui');
-  if (ui && !ui.hidden) { if (ui.querySelector('.scr.home')) return false; const b = ui.querySelector('.hd .back') || ui.querySelector('[data-a="rmenu"]') || ui.querySelector('[data-a="camp"]'); if (b) { b.click(); return true; } return false; }
+  if (ui && !ui.hidden) { if (ui.querySelector('.scr.home')) return false; const b = ui.querySelector('.sheet [data-a="xsheet"]') || ui.querySelector('.hd .back') || ui.querySelector('[data-a="rmenu"]') || ui.querySelector('[data-a="camp"]'); if (b) { b.click(); return true; } return false; }
   if (!G || G.kind === 'demo') return false;
   if (G.kind === 'lab' || Hub.paused || G.phase === 'end') { if (Hub.paused) Hub.resume(); if (G.kind === 'adv') persist(true); toMenu(); return true; }
   return undefined; // đang đánh: Hub tự tạm dừng
