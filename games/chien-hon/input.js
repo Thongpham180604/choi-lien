@@ -31,40 +31,80 @@ const any = (arr) => { for (const k of arr) if (keys.has(k)) return true; return
 const tap = (arr) => { for (const k of arr) if (pressed.has(k)) return true; return false; };
 
 // ---------- cảm ứng ----------
-const touches = new Map(); // pointerId -> {x,y,ox,oy,btn,side}
-export const Touch = { on: false, sides: 1, btns: [], sticks: [{ id: null, ox: 0, oy: 0, x: 0, y: 0 }, { id: null, ox: 0, oy: 0, x: 0, y: 0 }], held: new Set(), tapped: new Set(), skillInfo: null };
+const touches = new Map(); // pointerId -> {btn} | {stick: side, t0, fx} | {none}
+export const Touch = { on: false, sides: 1, btns: [], sticks: [{ id: null, ox: 0, oy: 0, x: 0, y: 0 }, { id: null, ox: 0, oy: 0, x: 0, y: 0 }], held: new Set(), tapped: new Set(), skillInfo: null,
+  safe: { l: 0, r: 0, b: 0, t: 0 }, // vùng an toàn (tai thỏ, thanh home) theo đơn vị logic của canvas
+  step: [0, 0], flick: [{ d: 0, t: -1e9 }, { d: 0, t: -1e9 }] };
+let tCanvas = null, lastLay = '';
+// đọc env(safe-area-inset-*) bằng một phần tử dò (CSS px)
+let probe = null;
+function safeCss() {
+  if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(probe); }
+  const cs = getComputedStyle(probe); return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+}
 function layout(vw, vh, sides) {
-  const B = [], one = sides === 1;
+  const B = [], one = sides === 1, cw = tCanvas && tCanvas.clientWidth, k = cw ? vw / cw : 1, sc = safeCss();
+  // chừa tai thỏ/góc bo: lề tối thiểu 6px CSS ở cạnh bên
+  const S = Touch.safe = { l: Math.max(sc.l, 0) * k, r: Math.max(sc.r, 0) * k, b: Math.max(sc.b * 0.6, 0) * k, t: sc.t * k };
+  // 2 người: thu nhỏ vừa đủ để hai cụm nút không chạm nhau; màn rộng (ngang) giữ nút to hơn
+  const R0 = one ? 1 : Math.max(0.78, Math.min(0.94, (vw - S.l - S.r) / 2 / 360));
   for (let s = 0; s < sides; s++) {
-    const R = one ? 1 : 0.8, rightSide = one || s === 1, ox = rightSide ? vw : 0, dir = rightSide ? -1 : 1;
-    const P = (dx, dy) => [ox + dir * dx * R, vh - dy * R];
+    const R = R0, rightSide = one || s === 1, ox = rightSide ? vw - S.r : S.l, dir = rightSide ? -1 : 1;
+    const P = (dx, dy) => [ox + dir * dx * R, vh - S.b - dy * R];
     const add = (id, dx, dy, r, label) => { const [x, y] = P(dx, dy); B.push({ id, side: s, x, y, r: r * R, label }); };
-    add('atk', 86, 86, 46, '⚔'); add('hvy', 186, 62, 32, '💥'); add('jump', 70, 196, 32, '⤒'); add('dodge', 168, 160, 30, '➶'); add('block', 270, 52, 30, '🛡'); add('rage', 46, 282, 24, '🔥');
+    add('atk', 86, 86, 46, '⚔'); add('hvy', 186, 62, 32, '💥'); add('jump', 70, 196, 32, '⤒'); add('dodge', 168, 160, 30, '➶'); add('block', 270, 52, 30, '🛡'); add('rage', 50, 286, 28, '🔥');
     const sk = [[256, 140], [300, 220], [214, 248], [130, 286]];
     for (let i = 0; i < 4; i++) add('s' + i, sk[i][0], sk[i][1] + (one ? 0 : 20), 30, String(i + 1));
   }
   Touch.btns = B;
+  // đổi hướng màn hình / kích thước: nhả mọi ngón đang giữ (toạ độ cũ không còn đúng, tránh kẹt nút)
+  const key = vw + 'x' + vh + ':' + sides; if (lastLay && key !== lastLay) releaseAll(); lastLay = key;
 }
 export function touchLayout(vw, vh, sides) { Touch.sides = sides; layout(vw, vh, sides); }
+// nhả tất cả: dùng khi rời tab, mất focus, xoay màn hình (iOS đôi khi không gửi pointercancel)
+export function releaseAll() {
+  touches.clear(); Touch.held.clear(); for (const st of Touch.sticks) st.id = null; Touch.step[0] = Touch.step[1] = 0;
+}
 function hitBtn(x, y) { let best = null, bd = 1e9; for (const b of Touch.btns) { const d = Math.hypot(x - b.x, y - b.y); if (d < b.r + 14 && d < bd) { bd = d; best = b; } } return best; }
+const FLICK_MS = 400, FLICK_GAP = 340, FLICK_DX = 26; // vuốt ngắn (<0,4 s), lần 2 trong 0,34 s sau khi nhấc tay
 export function bindTouch(canvas, toLogical, isActive) {
+  tCanvas = canvas;
   const down = (e) => {
     if (!isActive()) return; if (e.pointerType === 'mouse') return; Touch.on = true; e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ }
     const [x, y] = toLogical(e.clientX, e.clientY), vw = toLogical.vw();
     const b = hitBtn(x, y);
     if (b) { touches.set(e.pointerId, { btn: b }); Touch.held.add(b.side + b.id); Touch.tapped.add(b.side + b.id); return; }
     const side = Touch.sides === 1 ? 0 : (x < vw / 2 ? 0 : 1), st = Touch.sticks[side];
     if (Touch.sides === 1 && x > vw * 0.55) { touches.set(e.pointerId, { none: 1 }); return; }
-    if (st.id == null) { st.id = e.pointerId; st.ox = x; st.oy = y; st.x = x; st.y = y; touches.set(e.pointerId, { stick: side }); }
+    if (st.id == null) { st.id = e.pointerId; st.ox = x; st.oy = y; st.x = x; st.y = y; touches.set(e.pointerId, { stick: side, t0: performance.now(), fx: 0 }); }
+    else touches.set(e.pointerId, { none: 1 });
   };
-  const move = (e) => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); const [x, y] = toLogical(e.clientX, e.clientY);
-    if (t.stick != null) { const st = Touch.sticks[t.stick]; st.x = x; st.y = y; const dx = x - st.ox, dy = y - st.oy, d = Math.hypot(dx, dy), m = 70; if (d > m) { st.ox = x - dx / d * m; st.oy = y - dy / d * m; } }
-    else if (t.btn && t.btn.id === 'atk') {} };
-  const up = (e) => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); if (t.btn) Touch.held.delete(t.btn.side + t.btn.id); if (t.stick != null) { const st = Touch.sticks[t.stick]; st.id = null; } };
+  const move = (e) => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); if (t.stick == null) return;
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null, last = evs && evs.length ? evs[evs.length - 1] : e;
+    const [x, y] = toLogical(last.clientX, last.clientY), st = Touch.sticks[t.stick]; if (st.id !== e.pointerId) return;
+    st.x = x; st.y = y; const dx = x - st.ox, dy = y - st.oy, d = Math.hypot(dx, dy), m = 70; if (d > m) { st.ox = x - dx / d * m; st.oy = y - dy / d * m; }
+    // vuốt nhanh lần 2 cùng hướng ngay sau lần 1 → bước lướt
+    const sd = dx > FLICK_DX ? 1 : dx < -FLICK_DX ? -1 : 0;
+    if (sd && !t.fx) { t.fx = sd; const F = Touch.flick[t.stick], now = performance.now(); if (F.d === sd && now - F.t < FLICK_GAP) { Touch.step[t.stick] = sd; F.d = 0; F.t = -1e9; t.used = 1; } }
+  };
+  const up = (e) => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); if (t.btn) Touch.held.delete(t.btn.side + t.btn.id);
+    if (t.stick != null) { const st = Touch.sticks[t.stick]; if (st.id === e.pointerId) st.id = null; const now = performance.now(), F = Touch.flick[t.stick];
+      if (t.fx && !t.used && now - t.t0 < FLICK_MS) { F.d = t.fx; F.t = now; } else { F.d = 0; F.t = -1e9; } } };
   canvas.addEventListener('pointerdown', down, { passive: false }); canvas.addEventListener('pointermove', move, { passive: false });
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
   canvas.style.touchAction = 'none';
 }
+// không giữ nút/cần khi rời tab, mất focus, ẩn trang, xoay máy
+window.addEventListener('blur', releaseAll);
+window.addEventListener('pagehide', releaseAll);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
+window.addEventListener('orientationchange', releaseAll);
+// SDK chặn phóng to bằng preventDefault ở touchend; khi sự kiện không huỷ được (đang cuộn) Chrome báo lỗi
+// "Ignored attempt to cancel a touchend…". Chặn thì vô ích nên không cho nó tới trình nghe đó (chống zoom đã có touch-action trong CSS).
+window.addEventListener('touchend', (e) => { if (!e.cancelable) e.stopPropagation(); }, true);
+// chặn menu ngữ cảnh / kính lúp khi giữ lâu trên khung đấu
+window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'cv') e.preventDefault(); });
 
 // ---------- tay cầm ----------
 const padPrev = [{}, {}];
@@ -91,7 +131,8 @@ export const Input = {
       if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy; if (Math.abs(dx) > 12) mx = Math.max(-1, Math.min(1, dx / 50)); if (dy > 40) down = true; }
       const T = (id) => Touch.tapped.has(side + id), Hd = (id) => Touch.held.has(side + id);
       if (T('atk')) atk = true; if (Hd('atk')) atkH = true; if (T('hvy')) hvy = true; if (Hd('hvy')) hvyH = true; if (T('jump')) jump = true; if (T('dodge')) dodge = true; if (Hd('block')) block = true; if (T('rage')) rage = true;
-      for (let i = 0; i < 4; i++) if (T('s' + i)) s[i] = true; }
+      for (let i = 0; i < 4; i++) if (T('s' + i)) s[i] = true;
+      const ss = Touch.sides === 1 ? 0 : side; if (Touch.step[ss]) { inp.step = Touch.step[ss]; Touch.step[ss] = 0; } }
     const pd = padIdx != null ? readPad(padIdx) : null;
     if (pd) { if (pd.mx) mx = pd.mx; if (pd.down) down = true; if (pd.tap.jump) jump = true; if (pd.tap.atk) atk = true; if (pd.held.atk) atkH = true; if (pd.tap.hvy) hvy = true; if (pd.held.hvy) hvyH = true; if (pd.tap.dodge) dodge = true; if (pd.tap.rage) rage = true; if (pd.held.block) block = true; for (let i = 0; i < 4; i++) if (pd.tap['s' + i]) s[i] = true; if (pd.tap.start && window.Hub) Hub.pause(); }
     // nhấn đúp hướng (phím, cần analog, cần cảm ứng) trong 0,26 giây → bước lướt theo hướng đó
@@ -103,5 +144,5 @@ export const Input = {
   interact() { const r = tap(['KeyF', 'Enter']) || Touch.tapped.has('0act'); return r; },
   key(code) { return pressed.has(code); },
   nearAct: false,
-  endFrame() { pressed.clear(); Touch.tapped.clear(); Input.nearAct = false; }
+  endFrame() { pressed.clear(); Touch.tapped.clear(); Touch.step[0] = Touch.step[1] = 0; Input.nearAct = false; }
 };
