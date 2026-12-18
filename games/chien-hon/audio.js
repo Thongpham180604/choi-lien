@@ -137,6 +137,17 @@ const SFX = {
   plunge: () => { noise(0.08, 0.55, 'highpass', 1400); noise(0.85, 0.9, 'lowpass', 950, 38, 0.7, 0, 0.004, true); tone(48, 0.95, 'sine', 0.9, 24); noise(0.5, 0.16, 'bandpass', 1300, 280, 1, 0.06, 0.03); }, // nện đất: nổ trầm + đất đá văng (11)
   gbreak: () => { noise(0.06, 0.55, 'bandpass', 1800, null, 0.8, 0, 0.001); metal(560, 0.45, 0.12, 0.002); tone(150, 0.42, 'triangle', 0.28, 55, 0.01); noise(0.35, 0.32, 'lowpass', 1500, 150, 0.7, 0.01, 0.004, true); }, // phá thủ: nứt + thế thủ sụp (12)
   shatter: () => { noise(0.5, 0.5, 'highpass', 3200, 1500, 0.7, 0, 0.001); metal(1240, 0.55, 0.11, 0.001); tone(84, 0.5, 'sine', 0.65, 38, 0.004); tone(2637, 0.3, 'triangle', 0.05, 2400, 0.09, 0.002); noise(0.3, 0.45, 'lowpass', 900, 120, 0.7, 0.004, 0.003, true); }, // búa nghiền vỡ thủ: vỡ vụn (14)
+  // ----- đợt 6: đòn chân, tầm đòn, ném, dậy (số nút cuối dòng, ≤ 14) -----
+  kickS: () => { noise(0.13, 0.22, 'bandpass', R(380, 460), R(1300, 1600), 1.2, 0, 0.03); noise(0.07, 0.1, 'bandpass', R(850, 1000), 500, 2, 0.03, 0.01); }, // cước vụt + vạt áo phất (6)
+  kickSH: () => { noise(0.24, 0.3, 'bandpass', R(260, 320), R(1100, 1300), 1.1, 0, 0.07, true); noise(0.1, 0.12, 'bandpass', R(800, 950), 450, 2, 0.06, 0.015); }, // cước xoay/nặng: ù dài, đục (6)
+  sweepS: () => { noise(0.2, 0.26, 'bandpass', R(1300, 1500), 480, 0.9, 0, 0.02); noise(0.18, 0.22, 'lowpass', 650, 180, 0.7, 0.02, 0.01, true); }, // quét chân: miết đế trên nền (6)
+  slideS: () => { noise(0.42, 0.24, 'bandpass', 1200, 420, 0.8, 0, 0.03); noise(0.4, 0.26, 'lowpass', 520, 140, 0.7, 0.01, 0.02, true); }, // trượt chân dài (6)
+  lvlcrack: () => { noise(0.006, 0.5, 'highpass', 3200, null, 0.7, 0, 0.0005); noise(0.045, 0.32, 'bandpass', 2400, 1400, 3, 0.002, 0.001); tone(1700, 0.05, 'triangle', 0.08, 1100, 0.001, 0.001); noise(0.008, 0.28, 'bandpass', 2900, null, 2, 0.017, 0.0005); }, // sai thế thủ: tiếng "tách" khô, hai nhịp (11)
+  duckW: () => { noise(0.3, 0.24, 'bandpass', 520, 2600, 1.6, 0, 0.12); noise(0.2, 0.07, 'highpass', 5200, null, 0.7, 0.07, 0.07); }, // đòn sượt qua đầu (6)
+  roll: () => { noise(0.08, 0.26, 'lowpass', 520, 120, 0.7, 0, 0.004, true); for (let i = 0; i < 3; i++) noise(0.07, R(0.11, 0.16), 'bandpass', R(1500, 2600), null, 0.9, 0.03 + i * 0.09, 0.015); }, // lăn dậy: chạm vai + sột vải (12)
+  stomp: () => { noise(0.12, 0.46, 'lowpass', 620, 80, 0.7, 0, 0.003, true); tone(82, 0.14, 'sine', 0.42, 44, 0, 0.003); noise(0.05, 0.11, 'bandpass', 2200, 900, 1.2, 0.005, 0.004); }, // bật dậy dậm gót (8)
+  grabW: () => { noise(0.12, 0.2, 'bandpass', 1300, 600, 1.4, 0, 0.02); noise(0.04, 0.1, 'bandpass', 2500, null, 2, 0.09, 0.005); }, // túm hụt: vồ vào không khí + tay khép (6)
+  blockLo: () => { metal(R(760, 860), 0.18, 0.12); noise(0.05, 0.26, 'highpass', 2200, null, 0.7); noise(0.1, 0.2, 'bandpass', 900, 350, 1, 0.005, 0.004); }, // đỡ thấp: chát đục hơn + miết chân (10)
   phase: () => { smp('gong', 0.92, 0.75); tone(44, 1.3, 'sine', 0.6, 30, 0, 0.01); // chiêng + rung đất (4)
     noise(1.5, 0.55, 'bandpass', 180, 900, 1.5, 0.05, 0.9, true); tone(55, 1.5, 'sawtooth', 0.11, 82, 0.05, 0.85); tone(82.4, 1.5, 'sawtooth', 0.06, 123, 0.05, 0.9); }, // tiếng gầm dâng (7) = 11
   // ----- phiêu lưu (adv.js gọi sfx tên này) -----
@@ -215,17 +226,33 @@ export function castSfx(g) { swallow.add('cast'); if (!ctx() || !ok('cast')) ret
 // main.js gọi cho mọi sự kiện trận (trước xử lý mặc định); trả về true = đã tự phát tiếng, bỏ qua tiếng mặc định.
 const SPS = { iai: 'iai', backstab: 'sweepB', poke: 'pokeS', crush: 'crushS', shBash: 'shBashS', plunge: 'plungeS' }; // tiếng vung riêng
 const SPH = { backstab: 'stab', poke: 'pokeH', crush: 'crushH' }; // lớp thêm khi trúng
+// trúng cước: chát da + thịch thân (nặng dần theo lực), quét chân thêm tiếng miết; tối đa 13 nút
+function kickHit(e, low) { if (!ctx() || !ok('kimp')) return; const big = !!e.big, k = Math.min(1.4, Math.max(0.6, 0.6 + (e.dmg || 10) / 60) * (big ? 1.15 : 1));
+  try { noise(0.01, 0.42 * k, 'bandpass', R(1800, 2400), null, 1, 0, 0.0008); noise(0.08 + 0.05 * k, 0.6 * k, 'lowpass', R(700, 900), 110, 0.8, 0.002, 0.003, true);
+    if (low) noise(0.18, 0.24, 'bandpass', 1100, 380, 0.9, 0.004, 0.006); else tone(R(88, 100), 0.16, 'sine', 0.55 * k, 42, 0.003, 0.004);
+    if (big || k > 1.05) { tone(56, 0.3, 'sine', 0.5, 28, 0.01, 0.006); noise(0.24, 0.16, 'lowpass', 380, 50, 0.7, 0.03, 0.02, true); } } catch (er) { /* bỏ qua */ }
+  hitMusic(0.1 + 0.1 * k + (big ? 0.12 : 0), 0.04 * k + (big ? 0.05 : 0)); }
 const PH = new WeakMap(), TXT = { 'TÚM!': ['block', 'clinch'], 'QUẬT NGÃ!': ['swing', 'heave'], 'BỊ TÚM!': ['chain', 'bclinch'], '!': ['counter', 'bgrab'] };
 const byId = (b, id) => { if (!b || id == null) return null; for (const f of b.f) if (f.id === id) return f; return null; };
 export function moveSfx(e, b, g) {
   const k = e.k;
+  if (k === 'swing' && (e.kick || e.mv === 'grabMiss')) { aka('swing', null); aka('whiff', null); const m = e.mv;
+    sfx(m === 'grabMiss' ? 'grabW' : m === 'slide' ? 'slideS' : m === 'lowKick' ? 'sweepS' : m === 'spinKick' || m === 'heelFin' || m === 'riseKick' || m === 'flyKick' ? 'kickSH' : 'kickS'); if (eng) eng.bump(0.012); return true; }
   if (k === 'swing') { const sp = SPS[e.mv]; if (!sp) return false; aka('swing', null); aka('whiff', null); if (e.mv === 'iai') aka('dash', null); sfx(sp); if (eng) eng.bump(0.02); return true; }
-  if (k === 'hit') { const a = byId(b, e.by), m = a && a.mv && a.mv.id; if (m === 'shBash') { swallow.add('hit'); sfx('shBash'); return true; }
+  if (k === 'hit') { const a = byId(b, e.by), m = a && a.mv && a.mv.id; if (m === 'throw') { swallow.add('hit'); return true; } // quật ngã: chỉ tiếng thân đập đất ('slam')
+    if (e.leg) { swallow.add('hit'); kickHit(e, e.lvl === 'low'); return true; }
+    if (m === 'shBash') { swallow.add('hit'); sfx('shBash'); return true; }
     const L = SPH[m]; if (!L) return false; impact(g || 'hand', e.big, e.dmg); sfx(L); return true; }
   if (k === 'land') { if (e.big) return false; if (e.soft) sfx('landH'); else aka('dash', 'step'); return false; } // lướt bước: logic phát 'land' rồi 'dash'
   if (k === 'dash') { aka('dash', 'dash'); return false; }
   if (k === 'shock') { if (e.big) aka('slam', 'plunge'); return false; }
   if (k === 'slam') { sfx('bodyslam'); return false; }
+  if (k === 'lvlhit') { sfx('lvlcrack'); return true; }
+  if (k === 'duck') { sfx('duckW'); return true; }
+  if (k === 'wakeroll') { aka('dash', 'roll'); return true; }
+  if (k === 'quickrise') { sfx('stomp'); return true; }
+  if (k === 'grabmiss' || k === 'throw') return true;
+  if (k === 'block') { if (b) for (const f of b.f) if (f.st === 'block' && f.crouch && Math.abs(f.x - e.x) < 90) { aka('block', 'blockLo'); break; } return false; }
   if (k === 'gbreak') { let cr = false; if (b) for (const f of b.f) if (f.st === 'atk' && f.mv && f.mv.id === 'crush' && Math.abs(f.x - e.x) < 320) cr = true; aka('break', cr ? 'shatter' : 'gbreak'); return false; }
   if (k === 'text') { const a = TXT[e.s]; if (a) aka(a[0], a[1]); return false; }
   if (k === 'aura' && e.f != null) { const f = byId(b, e.f); if (f && f.boss && f.ai) { const ph = (f.ai.bs ? f.ai.bs.ph : 0) + (f.ai.ph2 ? 0.5 : 0); if (ph > (PH.get(f) || 0)) { PH.set(f, ph); aka('aura', 'phase'); } } return false; }
