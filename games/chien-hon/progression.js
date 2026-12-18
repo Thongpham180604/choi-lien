@@ -106,7 +106,8 @@ export function matchEnd(info) {
 }
 
 // số phần thưởng đang chờ nhận ở màn Tiến trình (cho huy hiệu nút)
-export const progReady = () => wReady() + seasonReady();
+// (gọi khi vẽ màn chính: mở luôn các thành tựu đạt được ngoài trận, vd. cấp Phiêu lưu, trùm vùng)
+export const progReady = () => { achCheck(false); return wReady() + seasonReady(); };
 
 // ---------- màn hình Tiến trình (ui.js chỉ cần gọi progUI) ----------
 // ctx: { show(html, cls) → phần tử, hdr(title, back), esc, coin(), sfx(name), back: tên handler quay lại (data-a) }
@@ -162,7 +163,7 @@ function seasonHTML(C) {
   const pts = rankPts(), R = S.rank, L = Hub.lang() === 'en' ? 'en' : 'vi', t = tierOf(pts, true);
   if (!R) return '<p class="note">' + T('Đấu một trận Xếp hạng để bắt đầu mùa giải đầu tiên.', 'Play a Ranked match to start your first season.') + '</p>' + seasonRules(C);
   let h = '<div class="quest pg-season" style="--c:' + TIERS[t].c + '"><div class="qt"><b>' + C.esc(seasonName(seasonId(), L)) + '</b><small>' + T('Còn ', '') + seasonDaysLeft() + T(' ngày', ' days left') + ' · ' + T('Bậc hiện tại ', 'Tier ') + '<span style="color:' + TIERS[t].c + '">' + C.esc(LL(TIERS[t])) + '</span> · ' + T('Cao nhất mùa ', 'Season peak ') + '<span style="color:' + TIERS[R.sPeak || 0].c + '">' + C.esc(LL(TIERS[R.sPeak || 0])) + '</span> · ' + pts + T(' điểm', ' pts') + '</small></div></div>';
-  if (R.pend) h += '<div class="quest streak"><div class="qt"><b>🏆 ' + T('Thưởng ', 'Rewards: ') + C.esc(seasonName(R.pend.sid, L)) + '</b><small>' + T('Bậc cao nhất ', 'Peak ') + C.esc(LL(TIERS[R.pend.peak])) + ' · ' + C.coin() + R.pend.gold.toLocaleString() + (R.pend.peak >= 2 ? ' · ' + T('Danh hiệu ', 'Title ') + '«' + C.esc(LL(TITLES['sz' + R.pend.peak])) + '»' : '') + '</small></div><button class="btn primary" data-p="sclaim">' + T('Nhận', 'Claim') + '</button></div>';
+  if (R.pend) h += '<div class="quest streak"><div class="qt"><b>🏆 ' + T('Thưởng ', 'Rewards: ') + C.esc(seasonName(R.pend.sid, L)) + '</b><small>' + T('Bậc cao nhất ', 'Peak ') + C.esc(LL(TIERS[R.pend.peak])) + ' · ' + C.coin() + R.pend.gold.toLocaleString() + (R.pend.wins ? ' (' + T('gồm ', 'incl. ') + R.pend.wins.toLocaleString() + T(' thưởng mốc thắng chưa nhận', ' unclaimed win rewards') + ')' : '') + (R.pend.peak >= 2 ? ' · ' + T('Danh hiệu ', 'Title ') + '«' + C.esc(LL(TITLES['sz' + R.pend.peak])) + '»' : '') + '</small></div><button class="btn primary" data-p="sclaim">' + T('Nhận', 'Claim') + '</button></div>';
   h += '<h3>' + T('Thắng trong mùa', 'Season wins') + ': ' + R.sw + '</h3>';
   h += SEASON_WINS.map((m, i) => { const got = R.sClaim.includes(i), ok = R.sw >= m.n; return '<div class="quest ' + (got ? 'done' : '') + '"><div class="qt"><b>' + T('Thắng ', 'Win ') + m.n + T(' trận Xếp hạng', ' Ranked matches') + '</b><small>' + Math.min(R.sw, m.n) + ' / ' + m.n + ' · ' + C.coin() + m.g + '</small>' + bar(R.sw, m.n) + '</div>' + (got ? '<span class="qok">✓</span>' : '<button class="btn ' + (ok ? 'primary' : '') + '" data-p="swclaim" data-v="' + i + '" ' + (ok ? '' : 'disabled') + '>' + T('Nhận', 'Claim') + '</button>') + '</div>'; }).join('');
   if (R.hist.length) h += '<h3>' + T('Các mùa trước', 'Past seasons') + '</h3><div class="tiers">' + R.hist.slice(-6).reverse().map((x) => '<div class="tier" style="--c:' + TIERS[x.peak].c + '"><b>' + C.esc(LL(TIERS[x.peak])) + '</b><small>' + C.esc(seasonName(x.sid, L)) + '</small></div>').join('') + '</div>';

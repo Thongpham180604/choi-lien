@@ -63,6 +63,8 @@ export function daily() {
   const now = clock(), day = dkey(now);
   if (!S.daily || S.daily.day !== day || !okList(S.daily.q, QI)) {
     const prev = S.daily && S.daily.day !== day ? S.daily : null, P = S.prog, gap = prev ? dnum(now) - knum(prev.day) : null;
+    // đồng hồ máy lùi về trước (đổi giờ / chỉnh tay): giữ nguyên ngày cũ, không làm mới nhiệm vụ (chống nhận thưởng lặp)
+    if (prev && gap != null && gap < 0 && okList(prev.q, QI)) return S.daily;
     let streak = 1, saved = false;
     if (prev && gap === 1) streak = (prev.streak || 1) + 1;
     else if (prev && gap === 2 && (P.freeze || 0) > 0) { P.freeze--; streak = (prev.streak || 1) + 1; saved = true; }
@@ -75,6 +77,7 @@ export function daily() {
 }
 export function weekly() {
   const wk = wnum(clock());
+  if (S.weekly && typeof S.weekly.wk === 'number' && S.weekly.wk > wk && okList(S.weekly.q, WI)) return S.weekly; // đồng hồ lùi
   if (!S.weekly || S.weekly.wk !== wk || !okList(S.weekly.q, WI)) { S.weekly = { wk, q: pick(WPOOL, 3, 'w' + wk + (S.name || '')), bonus: false }; persist(); }
   return S.weekly;
 }
@@ -136,12 +139,16 @@ function R0() { if (!S.rank) S.rank = RANK0(); const R = S.rank; for (const k in
 export function seasonCheck() {
   const R = R0(), cur = seasonId();
   if (R.sid == null) { R.sid = cur; R.sPeak = tierOf(R.pts, true); persist(); return null; }
-  if (R.sid === cur) return null;
+  if (typeof R.sid !== 'number' || !isFinite(R.sid)) { R.sid = cur; persist(); return null; }
+  if (R.sid >= cur) return null; // cùng mùa, hoặc đồng hồ máy lùi: không chuyển mùa (tránh nhận thưởng mùa lặp)
   if (R.pend) addGold(R.pend.gold); // phần thưởng mùa trước chưa nhận: tự cộng
   R.pend = null;
   if (R.sm > 0) {
     const peak = Math.max(R.sPeak || 0, tierOf(R.pts, true));
-    R.pend = { sid: R.sid, peak, gold: SEASON_GOLD[peak] };
+    // mốc thắng trong mùa đã đạt nhưng quên nhận: gộp vào thưởng cuối mùa thay vì mất trắng
+    const wg = SEASON_WINS.reduce((a, m, i) => a + (R.sw >= m.n && !R.sClaim.includes(i) ? m.g : 0), 0);
+    R.pend = { sid: R.sid, peak, gold: SEASON_GOLD[peak] + wg };
+    if (wg) R.pend.wins = wg;
     R.hist.push({ sid: R.sid, peak, pts: R.pts, w: R.sw }); if (R.hist.length > 24) R.hist.shift();
     R.seasons = (R.seasons || 0) + 1;
     if (peak >= 2) S.titles['sz' + peak] = 1;
