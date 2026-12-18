@@ -6,6 +6,7 @@ import { fighter, GUN_MUL } from './logic.js';
 import { KEYHELP } from './input.js';
 import { daily, qText, qInfo, qReady, qClaim, claimStreak, streakGold, mStars, mPts, mNext, mStarTxt, TIERS, tierOf, rankPts } from './quests.js';
 import { sfx } from './audio.js';
+import { progUI, progReady } from './progression.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -84,6 +85,7 @@ function home() {
   </div>
   <div class="row">
     <button class="btn ${qReady() ? 'primary' : ''}" data-a="quests">📅 ${T('Nhiệm vụ', 'Quests')}${qReady() ? ' <span class="badge">' + qReady() + '</span>' : ''}</button>
+    <button class="btn ${progReady() ? 'primary' : ''}" data-a="prog">🏅 ${T('Tiến trình', 'Progress')}${progReady() ? ' <span class="badge">' + progReady() + '</span>' : ''}</button>
     <button class="btn" data-a="load">🎽 ${T('Trang bị', 'Loadout')}</button>
     <button class="btn" data-a="cat">📖 ${T('Phụ lục', 'Catalog')}</button>
     <button class="btn" data-a="opts">⚙️ ${T('Cài đặt & phím', 'Settings & keys')}</button>
@@ -105,8 +107,10 @@ function quests() { const D = daily(), en = Hub.lang() === 'en';
   const rows = D.q.map((q, i) => { const I = qInfo(q.id), ok = q.p >= I.n; return `<div class="quest ${q.c ? 'done' : ''}"><div class="qt"><b>${esc(qText(q, en ? 'en' : 'vi'))}</b><small>${Math.floor(q.p).toLocaleString()} / ${I.n.toLocaleString()} · ${coin()}${I.g}</small><i style="width:${Math.min(100, q.p / I.n * 100)}%"></i></div>${q.c ? '<span class="qok">✓</span>' : `<button class="btn ${ok ? 'primary' : ''}" data-a="qclaim" data-v="${i}" ${ok ? '' : 'disabled'}>${T('Nhận', 'Claim')}</button>`}</div>`; }).join('');
   show(hdr(T('Nhiệm vụ hôm nay', 'Today’s quests')) + `
   <div class="quest streak"><div class="qt"><b>🔥 ${T('Chuỗi ngày chơi', 'Daily streak')}: ${D.streak} ${T('ngày', 'days')}</b><small>${T('Vào chơi mỗi ngày để thưởng tăng dần (tối đa ngày 7)', 'Play every day for growing rewards (max on day 7)')} · ${coin()}${streakGold(D.streak)}</small></div>${D.bonus ? '<span class="qok">✓</span>' : '<button class="btn primary" data-a="qstreak">' + T('Nhận', 'Claim') + '</button>'}</div>
-  ${rows}<p class="note">${T('Xong cả 3 nhiệm vụ được thưởng thêm 💰150. Nhiệm vụ mới mỗi ngày (Phòng tập và chế độ 2 người không tính).', 'Finish all 3 for a bonus 💰150. New quests every day (Training room and 2-player do not count).')}</p>`, 'setup'); }
+  ${rows}<div class="row"><button class="btn" data-a="prog" data-v="week">📜 ${T('Nhiệm vụ tuần', 'Weekly quests')}</button></div><p class="note">${T('Xong cả 3 nhiệm vụ được thưởng thêm 💰150. Nhiệm vụ mới mỗi ngày (Phòng tập và chế độ 2 người không tính).', 'Finish all 3 for a bonus 💰150. New quests every day (Training room and 2-player do not count).')}</p>`, 'setup'); }
 handlers.quests = () => quests();
+// màn Tiến trình (progression.js): thành tựu, nhiệm vụ tuần, mùa giải, thông thạo, danh hiệu
+handlers.prog = (v) => progUI({ show, hdr, esc, coin, sfx, back: 'home' }, v);
 handlers.qclaim = (v) => { const g = qClaim(+v); if (g) { sfx('buy'); } quests(); };
 handlers.qstreak = () => { if (claimStreak()) sfx('buy'); quests(); };
 handlers.camp = () => campaign();

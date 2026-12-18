@@ -1,22 +1,76 @@
 // Chiến Hồn – dữ liệu lưu của người chơi
 import { WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, SKILL_MAX } from './data.js';
-const Hub = window.Hub;
+// Hub có thể vắng (chạy test bằng node): dùng kho tạm trong bộ nhớ
+const W = typeof window !== 'undefined' ? window : null;
+const MEM = {};
+const Hub = (W && W.Hub) || { get: (k, d) => (k in MEM ? JSON.parse(MEM[k]) : d), set: (k, v) => { MEM[k] = JSON.stringify(v); return true; } };
+// v: dấu tương thích cũ – bản cũ chỉ nạp save có v === 1 (khác thì xoá trắng!), nên LUÔN giữ v = 1.
+// sv: phiên bản lược đồ thật; tăng khi đổi cấu trúc và thêm bước nâng cấp vào migrate().
 const VERSION = 1;
-function fresh() {
-  return { v: VERSION, gold: 150, owned: { w: WEAPONS.filter((w) => !w.price).map((w) => w.id), s: SKILLS.filter((s) => !s.price).map((s) => s.id), a: [] },
+export const SCHEMA = 2;
+export function fresh() {
+  return { v: VERSION, sv: SCHEMA, gold: 150, owned: { w: WEAPONS.filter((w) => !w.price).map((w) => w.id), s: SKILLS.filter((s) => !s.price).map((s) => s.id), a: [] },
     slv: {}, wlv: {}, train: { hp: 0, atk: 0, en: 0, def: 0 },
     load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { skin: '#f3d2b5', hair: 'spiky', hairC: '#1e1a2a' } },
     loadP: null,
     load2: { w: 'katana', s: ['fire', 'blink', 'shield'], gear: [], col: '#5ad8ff', look: { skin: '#e8b98f', hair: 'tied', hairC: '#5a8fe0' } },
-    camp: { stars: {} }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0 }, best: { surv: 0, squad: 0 },
-    opt: { quality: 1, diff: 2, map: 'temple', rounds: 3, squadN: 3, bars: 1 }, name: '' };
+    camp: { stars: {} }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
+    best: { surv: 0, squad: 0 },
+    opt: { quality: 1, diff: 2, map: 'temple', rounds: 3, squadN: 3, bars: 1 }, name: '',
+    wm: {}, cos: {}, ach: {}, titles: {}, title: '', daily: null, weekly: null, rank: null, prog: { bestStreak: 0, freeze: 0, weeks: 0, sDays: {} } };
 }
-function load() { const raw = Hub.get('save', null); const b = fresh(); if (!raw || raw.v !== VERSION) return b; const s = Object.assign(b, raw); s.owned = Object.assign(fresh().owned, raw.owned || {}); s.opt = Object.assign(fresh().opt, raw.opt || {}); s.stats = Object.assign(fresh().stats, raw.stats || {}); s.load = Object.assign(fresh().load, raw.load || {}); s.load2 = Object.assign(fresh().load2, raw.load2 || {}); s.best = Object.assign(fresh().best, raw.best || {}); return s; }
+// ---------- nâng cấp / làm sạch dữ liệu lưu: mọi save cũ, hỏng hoặc của bản mới hơn đều nạp được ----------
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const num = (v, d, min = -Infinity) => (typeof v === 'number' && isFinite(v) ? Math.max(min, v) : d);
+const str = (v, d) => (typeof v === 'string' ? v : d);
+function numMap(o, min = 0) { const r = {}; if (isObj(o)) for (const k in o) { const v = o[k]; if (typeof v === 'number' && isFinite(v)) r[k] = Math.max(min, v); } return r; }
+function mergeNums(def, raw) { const r = { ...def }; if (isObj(raw)) for (const k in raw) { if (isObj(def[k])) r[k] = numMap(raw[k]); else if (typeof raw[k] === 'number' && isFinite(raw[k])) r[k] = Math.max(0, raw[k]); else if (!(k in def)) r[k] = raw[k]; } return r; }
+// giữ cả id chưa biết (đồ của bản mới hơn); validLoad lọc khi dùng
+function ids(list, base) { const out = base.slice(); if (Array.isArray(list)) for (const id of list) if (typeof id === 'string' && !out.includes(id)) out.push(id); return out; }
+function loadout(def, raw) {
+  if (!isObj(raw)) return def && JSON.parse(JSON.stringify(def));
+  const r = { ...def, ...raw };
+  r.w = typeof raw.w === 'string' ? raw.w : def.w; r.s = Array.isArray(raw.s) ? raw.s.filter((x) => typeof x === 'string') : def.s.slice();
+  r.gear = Array.isArray(raw.gear) ? raw.gear.filter((x) => typeof x === 'string') : []; r.col = str(raw.col, def.col);
+  r.look = { ...def.look, ...(isObj(raw.look) ? raw.look : {}) }; return r;
+}
+const ADV0 = () => ({ region: 0, unlocked: 0, lv: 1, xp: 0, boss: {}, bounty: {}, kills: 0 });
+export const RANK0 = () => ({ pts: 0, best: 0, w: 0, l: 0, streak: 0, sid: null, sPeak: 0, sw: 0, sm: 0, sClaim: [], hist: [], pend: null, seasons: 0 });
+export function migrate(raw) {
+  const b = fresh();
+  if (!isObj(raw)) { b.loadP = JSON.parse(JSON.stringify(b.load)); return b; }
+  const s = { ...raw }; // giữ cả khoá lạ (dữ liệu của bản mới hơn) để không mất khi lưu lại
+  s.v = VERSION; const from = num(raw.sv, 1); s.sv = Math.max(SCHEMA, from);
+  s.gold = Math.round(num(raw.gold, b.gold, 0));
+  const ro = isObj(raw.owned) ? raw.owned : {};
+  s.owned = { ...ro, w: ids(ro.w, b.owned.w), s: ids(ro.s, b.owned.s), a: ids(ro.a, []) };
+  s.slv = numMap(raw.slv, 1); s.wlv = numMap(raw.wlv); s.train = { ...b.train, ...numMap(raw.train) };
+  s.load = loadout(b.load, raw.load); s.load2 = loadout(b.load2, raw.load2); s.loadP = loadout(s.load, raw.loadP);
+  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars) };
+  s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
+  s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
+  s.opt = { ...b.opt, ...(isObj(raw.opt) ? raw.opt : {}) }; s.name = str(raw.name, '').slice(0, 14);
+  s.wm = numMap(raw.wm); s.cos = isObj(raw.cos) ? { ...raw.cos } : {}; s.ach = numMap(raw.ach); s.titles = numMap(raw.titles); s.title = str(raw.title, '');
+  s.daily = isObj(raw.daily) && Array.isArray(raw.daily.q) ? raw.daily : null;
+  s.weekly = isObj(raw.weekly) && Array.isArray(raw.weekly.q) ? raw.weekly : null;
+  if (isObj(raw.rank)) { const R = { ...RANK0(), ...raw.rank }; for (const k of ['pts', 'best', 'w', 'l', 'streak', 'sPeak', 'sw', 'sm', 'seasons']) R[k] = num(R[k], 0, 0); if (!Array.isArray(R.sClaim)) R.sClaim = []; if (!Array.isArray(R.hist)) R.hist = []; s.rank = R; } else s.rank = null;
+  s.prog = { ...b.prog, ...(isObj(raw.prog) ? raw.prog : {}) }; if (!isObj(s.prog.sDays)) s.prog.sDays = {};
+  // các bước nâng cấp theo lược đồ
+  if (from < 2) { s.prog.bestStreak = Math.max(s.prog.bestStreak || 0, (s.daily && s.daily.streak) || 0); }
+  return s;
+}
+function load() {
+  let raw = null; try { raw = Hub.get('save', null); } catch (e) { raw = null; }
+  const s = migrate(raw);
+  // sao lưu một lần trước khi nâng cấp lược đồ (khôi phục được nếu có lỗi)
+  if (isObj(raw) && num(raw.sv, 1) < SCHEMA) try { Hub.set('save_bak' + num(raw.sv, 1), raw); } catch (e) { /* đầy bộ nhớ */ }
+  return s;
+}
 export const S = load();
-// bộ đồ riêng cho Chiến dịch + Phiêu lưu (chỉ đồ đã sở hữu); S.load là bộ đồ chế độ tự do (mở hết)
-if (!S.loadP) S.loadP = JSON.parse(JSON.stringify(S.load));
+// chỉ dùng cho test: nạp lại S từ một bản lưu thô
+export function _reload(raw) { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, migrate(raw)); return S; }
 let tm = 0; export function persist(now) { clearTimeout(tm); if (now) Hub.set('save', S); else tm = setTimeout(() => Hub.set('save', S), 300); }
-window.addEventListener('pagehide', () => Hub.set('save', S));
+if (W && W.addEventListener) W.addEventListener('pagehide', () => Hub.set('save', S));
 export const owns = (k, id) => S.owned[k].includes(id);
 export function grant(k, id) { if (!owns(k, id)) S.owned[k].push(id); persist(); }
 // phần thưởng mở khoá của từng trận chiến dịch (trận thứ g tính từ đầu): xen kẽ vũ khí / chiêu / giáp, rẻ → xịn
@@ -39,11 +93,14 @@ export function validLoad(L, ownedOnly) {
   const out = { ...L, s: (L.s || []).filter((id) => SKILL[id] && (!ownedOnly || owns('s', id))).slice(0, 4), gear: (L.gear || []).filter((id) => ARMOR[id] && (!ownedOnly || owns('a', id))) };
   if (!WEAPON[out.w] || (ownedOnly && !owns('w', out.w))) out.w = 'sword'; return out;
 }
+// móc do progression.js gắn vào (tránh import vòng): hooks.title() → { txt, c } danh hiệu đang đeo
+export const hooks = { title: null };
 // Thông số đấu sĩ của người chơi cho Battle.fighter
 export function playerSpec(L, opt) {
   const o = opt || {}, prog = o.progress !== false, lv = (o.level || 1);
   const slv = {}; for (const id of L.s) slv[id] = prog ? skLv(id) : 1;
-  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638' }, train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
+  const ttl = prog && o.title !== false && hooks.title ? hooks.title() : null;
+  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638', cos: prog ? wCos(L.w) : null, ttl: ttl ? ttl.txt : '', ttlC: ttl ? ttl.c : '' }, train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
 }
 // ---------- thông thạo vũ khí: thắng nhiều bằng một loại vũ khí → sao, mỗi sao +2% sát thương ----------
 export const MSTEP = [3, 10, 25, 50, 100];
@@ -53,5 +110,35 @@ export const mStars = (id) => { const p = mPts(id); let s = 0; for (const t of M
 export const mNext = (id) => MSTEP.find((t) => mPts(id) < t) || null;
 export function mAdd(id, v) { if (!S.wm) S.wm = {}; const k = mkey(id), before = mStars(id); S.wm[k] = Math.round(((S.wm[k] || 0) + v) * 10) / 10; persist(); return mStars(id) > before; }
 export const mStarTxt = (id) => { const s = mStars(id); return '★'.repeat(s) + '☆'.repeat(5 - s); };
+
+// ---------- phần thưởng thông thạo theo sao: hiệu ứng trang trí (không cộng chỉ số ngoài +2%/sao sẵn có) ----------
+// Bảng màu vệt chém: c1 = lõi sáng, c2 = viền/đuôi. at = số sao cần để mở.
+export const TRAILS = [
+  { id: 'steel', vi: 'Thép bạc', en: 'Silver steel', c1: '#f4f1ea', c2: '#8a93a8', at: 1 },
+  { id: 'ember', vi: 'Than hồng', en: 'Ember', c1: '#ffe2b0', c2: '#d8452a', at: 2 },
+  { id: 'frost', vi: 'Sương giá', en: 'Frost', c1: '#eafcff', c2: '#4aa8e0', at: 2 },
+  { id: 'jade', vi: 'Ngọc bích', en: 'Jade', c1: '#e6ffe9', c2: '#2fa36b', at: 3 },
+  { id: 'violet', vi: 'Tử khí', en: 'Violet haze', c1: '#f1e4ff', c2: '#7a46d8', at: 3 },
+  { id: 'blood', vi: 'Huyết nguyệt', en: 'Blood moon', c1: '#ffd9d4', c2: '#a3121f', at: 4 },
+  { id: 'sun', vi: 'Kim ô', en: 'Golden crow', c1: '#fff6d0', c2: '#e0a21c', at: 5 },
+  { id: 'void', vi: 'Hư không', en: 'Void', c1: '#d8d4ff', c2: '#1a1240', at: 5 }
+];
+export const TRAIL = Object.fromEntries(TRAILS.map((t) => [t.id, t]));
+// mỗi mốc sao mở gì (để hiển thị)
+export const MREW = [
+  { at: 1, vi: 'Vệt chém lưu quang (màu Thép bạc)', en: 'Light-trail on swings (Silver steel)' },
+  { at: 2, vi: 'Vệt chém dài hơn · màu Than hồng, Sương giá', en: 'Longer trail · Ember, Frost colours' },
+  { at: 3, vi: 'Tia lửa khi trúng đòn · màu Ngọc bích, Tử khí', en: 'Impact sparks · Jade, Violet colours' },
+  { at: 4, vi: 'Lưỡi vũ khí toả sáng · màu Huyết nguyệt', en: 'Glowing blade · Blood moon colour' },
+  { at: 5, vi: 'Hồn khí: hào quang vũ khí · màu Kim ô, Hư không', en: 'Soul weapon: weapon aura · Golden crow, Void colours' }
+];
+export const trailsFor = (id) => { const st = mStars(id); return TRAILS.filter((t) => t.at <= st); };
+export function setTrail(id, tid) { const k = mkey(id), t = TRAIL[tid]; if (!t || t.at > mStars(id)) return false; S.cos[k] = tid; persist(); return true; }
+// dữ liệu cho bộ vẽ: null khi chưa có sao. len: hệ số độ dài vệt (1–1.5), spark/glow/aura: bật hiệu ứng
+export function wCos(id) {
+  const st = mStars(id); if (!st) return null;
+  const sel = TRAIL[S.cos && S.cos[mkey(id)]], t = sel && sel.at <= st ? sel : TRAIL.steel;
+  return { stars: st, trail: t.id, c1: t.c1, c2: t.c2, len: 1 + 0.125 * (st - 1), spark: st >= 3, glow: st >= 4, aura: st >= 5 };
+}
 
 export { TRAIN, SKILL_MAX };
