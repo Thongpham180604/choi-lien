@@ -4,12 +4,29 @@
   "desc": "Game đối kháng chiều sâu: 200 loại vũ khí (2200 bản theo 10 hệ nguyên tố) (kiếm, thương, búa, khiên, súng, bom…), 392 tuyệt chiêu, 29 món giáp, 8 bản đồ. Chiến dịch 30 trận, đấu đơn, 1 chọi cả nhóm, sinh tồn, 2 người,, võ đài xếp hạng 7 bậc, nhiệm vụ hằng ngày, phòng tập thử vũ khí và chiêu, và chế độ Phiêu lưu 8 vùng đất với cửa hàng riêng, quái, trùm và lò rèn.",
   "desc_en": "Deep fighting game: 200 weapon types (swords, spears, hammers, shields, guns, bombs…), 392 special moves, 29 armor pieces, 8 maps. 30-fight campaign, duel, 1-vs-squad, survival, 2 players, a 7-tier ranked arena, daily quests, a training room to test weapons and moves, and an 8-land Adventure with regional shops, monsters, bosses and a forge.",
   "cat": "action",
-  "tags": ["doi khang", "danh nhau", "vo thuat", "chien dau", "kiem", "sung", "chieu thuc", "phieu luu", "trum", "nhap vai", "2 nguoi", "fighting", "sieu pham"],
+  "tags": [
+    "doi khang",
+    "danh nhau",
+    "vo thuat",
+    "chien dau",
+    "kiem",
+    "sung",
+    "chieu thuc",
+    "phieu luu",
+    "trum",
+    "nhap vai",
+    "2 nguoi",
+    "fighting",
+    "sieu pham"
+  ],
   "duration": "5–∞",
   "touch": true,
   "keyboard": true,
   "gamepad": true,
-  "players": [1, 2],
+  "players": [
+    1,
+    2
+  ],
   "premium": 1,
   "tagline": "Đối kháng võ thuật: 200 loại vũ khí, 392 tuyệt chiêu, phiêu lưu 8 vùng đất",
   "tagline_en": "Martial-arts fighter: 200 weapon types, 392 moves, an 8-land adventure",
@@ -17,8 +34,8 @@
   "featured": true,
   "order": 177,
   "added": "2026-12-17",
-  "help": "Chọn chế độ ở màn hình chính. Chế độ tự do (Đấu đơn, Đấu trùm, Một chọi đội, Sinh tồn, 2 người) mở khoá toàn bộ đồ. Chiến dịch: mỗi trận thắng lần đầu mở khoá 1 món mới 🎁. Phiêu lưu: phải mua đồ ở cửa hàng từng vùng. Trước trận, vào Trang bị để chọn 1 vũ khí, tối đa 4 tuyệt chiêu và giáp. Phụ lục liệt kê toàn bộ vũ khí, chiêu, giáp, bản đồ và quái để xem chỉ số.\n\nĐánh thường nối thành combo, đòn nặng chậm hơn nhưng phá thủ. Đỡ đòn ngay trước khi trúng (0,16 giây) là phản đòn và làm đối thủ choáng. Giữ đỡ quá lâu sẽ vỡ thủ. Né lướt có thời gian bất tử ngắn. Tuyệt chiêu tốn khí, khí hồi khi bạn đánh trúng hoặc bị đánh. Vũ khí nặng ra đòn chậm nhưng không bị ngắt; súng phải nạp đạn.\n\nChiến dịch: 6 chương × 5 trận, mỗi trận tối đa 3 sao. Thắng nhận vàng để mua và nâng cấp đồ. Phiêu lưu: đi bộ qua 8 vùng, ghé các sạp trong trại (lò rèn, tàng kinh các, giáp, võ đường, bảng truy nã, trạm dịch chuyển), săn quái lấy vàng và kinh nghiệm, hạ trùm để mở vùng mới, rồi thách đấu trùm ở bậc cao hơn.\n\nĐộ khó: Tập sự (dễ), Võ sinh, Cao thủ (vừa), Đại sư, Huyền thoại (rất khó). Nút ⛶ để phóng to toàn màn hình, bấm lần nữa để thu nhỏ.",
-  "help_en": "Pick a mode on the main screen. Free modes (Duel, Boss Rush, Squad, Survival, 2 Players) unlock all gear. Campaign: each first win unlocks a new item 🎁. Adventure: buy gear in each region's shops. Before a fight open Loadout to choose 1 weapon, up to 4 special moves and armor. The Codex lists every weapon, move, armor piece, map and monster with stats.\n\nLight attacks chain into combos; heavy attacks are slower but break guard. Blocking just before a hit lands (0.16 s) parries and stuns the attacker. Holding block too long breaks your guard. Dodges have brief invincibility. Moves cost energy, which you regain by hitting and getting hit. Heavy weapons are slow but can't be interrupted; guns must reload.\n\nCampaign: 6 chapters × 5 fights, up to 3 stars each. Wins give gold to buy and upgrade gear. Adventure: walk through 8 lands, visit the camp stalls (forge, scroll hall, armorer, dojo, bounty board, waystone), hunt monsters for gold and XP, beat bosses to open new lands, then challenge them at higher tiers.\n\nDifficulty: Rookie (easy), Fighter, Expert (medium), Master, Legend (very hard). Press ⛶ to go fullscreen, press again to exit.",
+  "help": "Chọn chế độ ở màn hình chính. Chế độ tự do (Đấu đơn, Đấu trùm, Một chọi đội, Sinh tồn, 2 người) mở khoá toàn bộ đồ. Chiến dịch: mỗi trận thắng lần đầu mở khoá 1 món mới 🎁. Phiêu lưu: phải mua đồ ở cửa hàng từng vùng. Trước trận, vào Trang bị để chọn 1 vũ khí, tối đa 4 tuyệt chiêu và giáp. Phụ lục liệt kê toàn bộ vũ khí, chiêu, giáp, bản đồ và quái để xem chỉ số.\n\nĐánh thường nối thành combo, đòn nặng chậm hơn nhưng phá thủ. Đỡ đòn ngay trước khi trúng (0,16 giây) là phản đòn và làm đối thủ choáng. Giữ đỡ quá lâu sẽ vỡ thủ. Né lướt có thời gian bất tử ngắn. Tuyệt chiêu tốn khí, khí hồi khi bạn đánh trúng hoặc bị đánh. Vũ khí nặng ra đòn chậm nhưng không bị ngắt; súng phải nạp đạn.\n\nChiến dịch: 6 chương × 5 trận, mỗi trận tối đa 3 sao. Thắng nhận vàng để mua và nâng cấp đồ. Phiêu lưu: đi bộ qua 8 vùng, ghé các sạp trong trại (lò rèn, tàng kinh các, giáp, võ đường, bảng truy nã, trạm dịch chuyển), săn quái lấy vàng và kinh nghiệm, hạ trùm để mở vùng mới, rồi thách đấu trùm ở bậc cao hơn.\n\nĐộ khó: Tập sự (dễ), Võ sinh, Cao thủ (vừa), Đại sư, Huyền thoại (rất khó). Nút ⛶ để phóng to toàn màn hình, bấm lần nữa để thu nhỏ.\n\nĐòn theo hướng: phím Đánh và phím Đá (C / chuột giữa) cho đòn khác nhau khi đứng yên, tiến, lùi, ngồi (Z), nhảy hoặc chạy. Đòn cao: ngồi để né. Đòn thấp: ngồi + đỡ. Đòn bổ từ trên: đứng đỡ. Đi sát địch + đánh để vật. Có màn Hướng dẫn 14 bài ở màn hình chính.",
+  "help_en": "Pick a mode on the main screen. Free modes (Duel, Boss Rush, Squad, Survival, 2 Players) unlock all gear. Campaign: each first win unlocks a new item 🎁. Adventure: buy gear in each region's shops. Before a fight open Loadout to choose 1 weapon, up to 4 special moves and armor. The Codex lists every weapon, move, armor piece, map and monster with stats.\n\nLight attacks chain into combos; heavy attacks are slower but break guard. Blocking just before a hit lands (0.16 s) parries and stuns the attacker. Holding block too long breaks your guard. Dodges have brief invincibility. Moves cost energy, which you regain by hitting and getting hit. Heavy weapons are slow but can't be interrupted; guns must reload.\n\nCampaign: 6 chapters × 5 fights, up to 3 stars each. Wins give gold to buy and upgrade gear. Adventure: walk through 8 lands, visit the camp stalls (forge, scroll hall, armorer, dojo, bounty board, waystone), hunt monsters for gold and XP, beat bosses to open new lands, then challenge them at higher tiers.\n\nDifficulty: Rookie (easy), Fighter, Expert (medium), Master, Legend (very hard). Press ⛶ to go fullscreen, press again to exit.\n\nDirectional moves: Attack and Kick (C / middle click) give different moves when standing, moving forward, back, crouching (Z), jumping or running. Highs: crouch to duck. Lows: crouch + guard. Overheads: stand guard. Walk into a foe + attack to throw. A 14-lesson Tutorial is on the home screen.",
   "controls": {
     "keyboard": "W A S D di chuyển (đánh và chiêu tự quay về mục tiêu đang khoá; bấm vào kẻ địch hoặc Tab để đổi mục tiêu; có thể tắt trong Cài đặt, W hoặc Space nhảy, giữ S đỡ đòn) · chuột trái đánh · chuột phải đòn nặng · Shift né · Q E R F tuyệt chiêu · F tương tác khi đứng cạnh quầy/NPC · Esc tạm dừng (có nút Thoát game). 2 người: P1 WASD F G H 1-4, P2 mũi tên , . / K L ; '",
     "keyboard_en": "W A S D move (attacks and skills auto-face the locked target; click an enemy or press Tab to switch; can be turned off in Settings, W or Space jump, hold S to block) · left click attack · right click heavy · Shift dodge · Q E R F skills · F interacts next to shops/NPCs · Esc pause (with Exit game). 2 players: P1 WASD F G H 1-4, P2 arrows , . / K L ; '",
@@ -26,29 +43,197 @@
     "touch_en": "Left stick to move/jump/block, tap an enemy to target it, attack, heavy, dodge and 4 move buttons on the right. Landscape recommended."
   },
   "achievements": [
-    { "id": "ch1", "icon": "🥋", "name": "Nhập môn", "name_en": "Initiate", "desc": "Hoàn thành chương 1", "desc_en": "Finish chapter 1" },
-    { "id": "ch2", "icon": "🎋", "name": "Trúc lâm", "name_en": "Bamboo path", "desc": "Hoàn thành chương 2", "desc_en": "Finish chapter 2" },
-    { "id": "ch3", "icon": "🌃", "name": "Phố đêm", "name_en": "Night city", "desc": "Hoàn thành chương 3", "desc_en": "Finish chapter 3" },
-    { "id": "ch4", "icon": "❄️", "name": "Tuyết sơn", "name_en": "Snow peak", "desc": "Hoàn thành chương 4", "desc_en": "Finish chapter 4" },
-    { "id": "ch5", "icon": "🌋", "name": "Hỏa ngục", "name_en": "Inferno", "desc": "Hoàn thành chương 5", "desc_en": "Finish chapter 5" },
-    { "id": "ch6", "icon": "⚡", "name": "Thiên lôi", "name_en": "Storm crown", "desc": "Hoàn thành chương 6", "desc_en": "Finish chapter 6" },
-    { "id": "champion", "icon": "🏆", "name": "Võ đài huyền thoại", "name_en": "Legend champion", "desc": "Thắng trận cuối chiến dịch", "desc_en": "Win the final campaign fight" },
-    { "id": "allstars", "icon": "🌟", "name": "Toàn sao", "name_en": "All stars", "desc": "Đạt 90 sao chiến dịch", "desc_en": "Earn all 90 campaign stars" },
-    { "id": "legend", "icon": "🐉", "name": "Hạ Huyền thoại", "name_en": "Legend slayer", "desc": "Thắng đấu đơn ở độ khó Huyền thoại", "desc_en": "Win a duel on Legend difficulty" },
-    { "id": "squad5", "icon": "👥", "name": "Một chọi năm", "name_en": "One vs five", "desc": "Thắng 5 kẻ địch ở độ khó Đại sư trở lên", "desc_en": "Beat a squad of 5 on Master or above" },
-    { "id": "surv10", "icon": "🛡️", "name": "Bất khuất", "name_en": "Unbroken", "desc": "Trụ 10 đợt Sinh tồn", "desc_en": "Survive 10 waves" },
-    { "id": "flawless", "icon": "💯", "name": "Không tì vết", "name_en": "Flawless", "desc": "Thắng mà không mất máu", "desc_en": "Win without losing health" },
-    { "id": "combo15", "icon": "🔥", "name": "Combo 15", "name_en": "Combo 15", "desc": "Đánh liên hoàn 15 đòn", "desc_en": "Land a 15-hit combo" },
-    { "id": "parry5", "icon": "⚔️", "name": "Bậc thầy phản đòn", "name_en": "Parry master", "desc": "Phản 5 đòn trong một trận", "desc_en": "Parry 5 times in one fight" },
-    { "id": "boss1", "icon": "👑", "name": "Hạ trùm đầu", "name_en": "First boss", "desc": "Hạ trùm đầu tiên ở Phiêu lưu", "desc_en": "Defeat your first Adventure boss" },
-    { "id": "voidking", "icon": "🌌", "name": "Chinh phục Hư Không", "name_en": "Void conqueror", "desc": "Hạ trùm vùng Hư Không", "desc_en": "Defeat the lord of the Void" },
-    { "id": "tier5", "icon": "💀", "name": "Thách đấu bậc 5", "name_en": "Tier 5 challenger", "desc": "Thắng trùm ở bậc thách đấu 5", "desc_en": "Beat a boss at challenge tier 5" },
-    { "id": "hunter", "icon": "🏹", "name": "Thợ săn", "name_en": "Hunter", "desc": "Hạ 100 quái ở Phiêu lưu", "desc_en": "Defeat 100 Adventure monsters" },
-    { "id": "elite", "icon": "✨", "name": "Diệt tinh anh", "name_en": "Elite slayer", "desc": "Hạ một quái tinh anh", "desc_en": "Defeat an elite monster" },
-    { "id": "lv20", "icon": "⭐", "name": "Cấp 20", "name_en": "Level 20", "desc": "Đạt cấp 20 ở Phiêu lưu", "desc_en": "Reach Adventure level 20" },
-    { "id": "arsenal", "icon": "🗡️", "name": "Kho vũ khí", "name_en": "Arsenal", "desc": "Sở hữu 15 vũ khí", "desc_en": "Own 15 weapons" },
-    { "id": "forge10", "icon": "🔨", "name": "Rèn +10", "name_en": "Forged +10", "desc": "Rèn một vũ khí lên +10", "desc_en": "Forge a weapon to +10" },
-    { "id": "skill5", "icon": "📜", "name": "Tuyệt chiêu Lv5", "name_en": "Move mastery", "desc": "Luyện một chiêu lên Lv5", "desc_en": "Train a move to Lv5" },
-    { "id": "fullset", "icon": "🦺", "name": "Trọn bộ giáp", "name_en": "Fully armored", "desc": "Mặc đủ 4 món giáp", "desc_en": "Wear armor in all 4 slots" }
+    {
+      "id": "ch1",
+      "icon": "🥋",
+      "name": "Nhập môn",
+      "name_en": "Initiate",
+      "desc": "Hoàn thành chương 1",
+      "desc_en": "Finish chapter 1"
+    },
+    {
+      "id": "ch2",
+      "icon": "🎋",
+      "name": "Trúc lâm",
+      "name_en": "Bamboo path",
+      "desc": "Hoàn thành chương 2",
+      "desc_en": "Finish chapter 2"
+    },
+    {
+      "id": "ch3",
+      "icon": "🌃",
+      "name": "Phố đêm",
+      "name_en": "Night city",
+      "desc": "Hoàn thành chương 3",
+      "desc_en": "Finish chapter 3"
+    },
+    {
+      "id": "ch4",
+      "icon": "❄️",
+      "name": "Tuyết sơn",
+      "name_en": "Snow peak",
+      "desc": "Hoàn thành chương 4",
+      "desc_en": "Finish chapter 4"
+    },
+    {
+      "id": "ch5",
+      "icon": "🌋",
+      "name": "Hỏa ngục",
+      "name_en": "Inferno",
+      "desc": "Hoàn thành chương 5",
+      "desc_en": "Finish chapter 5"
+    },
+    {
+      "id": "ch6",
+      "icon": "⚡",
+      "name": "Thiên lôi",
+      "name_en": "Storm crown",
+      "desc": "Hoàn thành chương 6",
+      "desc_en": "Finish chapter 6"
+    },
+    {
+      "id": "champion",
+      "icon": "🏆",
+      "name": "Võ đài huyền thoại",
+      "name_en": "Legend champion",
+      "desc": "Thắng trận cuối chiến dịch",
+      "desc_en": "Win the final campaign fight"
+    },
+    {
+      "id": "allstars",
+      "icon": "🌟",
+      "name": "Toàn sao",
+      "name_en": "All stars",
+      "desc": "Đạt 90 sao chiến dịch",
+      "desc_en": "Earn all 90 campaign stars"
+    },
+    {
+      "id": "legend",
+      "icon": "🐉",
+      "name": "Hạ Huyền thoại",
+      "name_en": "Legend slayer",
+      "desc": "Thắng đấu đơn ở độ khó Huyền thoại",
+      "desc_en": "Win a duel on Legend difficulty"
+    },
+    {
+      "id": "squad5",
+      "icon": "👥",
+      "name": "Một chọi năm",
+      "name_en": "One vs five",
+      "desc": "Thắng 5 kẻ địch ở độ khó Đại sư trở lên",
+      "desc_en": "Beat a squad of 5 on Master or above"
+    },
+    {
+      "id": "surv10",
+      "icon": "🛡️",
+      "name": "Bất khuất",
+      "name_en": "Unbroken",
+      "desc": "Trụ 10 đợt Sinh tồn",
+      "desc_en": "Survive 10 waves"
+    },
+    {
+      "id": "flawless",
+      "icon": "💯",
+      "name": "Không tì vết",
+      "name_en": "Flawless",
+      "desc": "Thắng mà không mất máu",
+      "desc_en": "Win without losing health"
+    },
+    {
+      "id": "combo15",
+      "icon": "🔥",
+      "name": "Combo 15",
+      "name_en": "Combo 15",
+      "desc": "Đánh liên hoàn 15 đòn",
+      "desc_en": "Land a 15-hit combo"
+    },
+    {
+      "id": "parry5",
+      "icon": "⚔️",
+      "name": "Bậc thầy phản đòn",
+      "name_en": "Parry master",
+      "desc": "Phản 5 đòn trong một trận",
+      "desc_en": "Parry 5 times in one fight"
+    },
+    {
+      "id": "boss1",
+      "icon": "👑",
+      "name": "Hạ trùm đầu",
+      "name_en": "First boss",
+      "desc": "Hạ trùm đầu tiên ở Phiêu lưu",
+      "desc_en": "Defeat your first Adventure boss"
+    },
+    {
+      "id": "voidking",
+      "icon": "🌌",
+      "name": "Chinh phục Hư Không",
+      "name_en": "Void conqueror",
+      "desc": "Hạ trùm vùng Hư Không",
+      "desc_en": "Defeat the lord of the Void"
+    },
+    {
+      "id": "tier5",
+      "icon": "💀",
+      "name": "Thách đấu bậc 5",
+      "name_en": "Tier 5 challenger",
+      "desc": "Thắng trùm ở bậc thách đấu 5",
+      "desc_en": "Beat a boss at challenge tier 5"
+    },
+    {
+      "id": "hunter",
+      "icon": "🏹",
+      "name": "Thợ săn",
+      "name_en": "Hunter",
+      "desc": "Hạ 100 quái ở Phiêu lưu",
+      "desc_en": "Defeat 100 Adventure monsters"
+    },
+    {
+      "id": "elite",
+      "icon": "✨",
+      "name": "Diệt tinh anh",
+      "name_en": "Elite slayer",
+      "desc": "Hạ một quái tinh anh",
+      "desc_en": "Defeat an elite monster"
+    },
+    {
+      "id": "lv20",
+      "icon": "⭐",
+      "name": "Cấp 20",
+      "name_en": "Level 20",
+      "desc": "Đạt cấp 20 ở Phiêu lưu",
+      "desc_en": "Reach Adventure level 20"
+    },
+    {
+      "id": "arsenal",
+      "icon": "🗡️",
+      "name": "Kho vũ khí",
+      "name_en": "Arsenal",
+      "desc": "Sở hữu 15 vũ khí",
+      "desc_en": "Own 15 weapons"
+    },
+    {
+      "id": "forge10",
+      "icon": "🔨",
+      "name": "Rèn +10",
+      "name_en": "Forged +10",
+      "desc": "Rèn một vũ khí lên +10",
+      "desc_en": "Forge a weapon to +10"
+    },
+    {
+      "id": "skill5",
+      "icon": "📜",
+      "name": "Tuyệt chiêu Lv5",
+      "name_en": "Move mastery",
+      "desc": "Luyện một chiêu lên Lv5",
+      "desc_en": "Train a move to Lv5"
+    },
+    {
+      "id": "fullset",
+      "icon": "🦺",
+      "name": "Trọn bộ giáp",
+      "name_en": "Fully armored",
+      "desc": "Mặc đủ 4 món giáp",
+      "desc_en": "Wear armor in all 4 slots"
+    }
   ]
 }

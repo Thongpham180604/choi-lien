@@ -315,7 +315,7 @@ function doThrow(b, f, o) {
   setSt(f, 'atk'); f.mv = { id: 'throw', ...MOVES.bash, dur: 0.45, a0: 0.4, a1: 0.42, hitIds: new Set([o.id]), tick: 0 }; f.face = sgn(o.x - f.x) || f.face; f.vx = 0;
   setSt(o, 'hit'); o.stun = 0.4; o.vx = 0; o.mv = null; o.guard = Math.max(0, o.guard - 30);
   b.emit({ k: 'text', s: 'QUẬT NGÃ!', en: 'THROW!', x: o.x, y: o.y - o.hh * o.sc - 30, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'swing' }); b.emit({ k: 'throw', f: f.id, o: o.id, x: o.x, y: o.y }); f.throws = (f.throws || 0) + 1; o.crouch = false;
-  b.later.push({ t: 0.18, fn: () => { if (f.dead || o.dead) return; o.x = clamp(f.x + f.face * 40, -b.W + 30, b.W - 30); hit(b, f, o, { dmg: BASE_DMG * 1.35 * power(f), kb: [f.face * 380, -420], stun: 0.7, down: true, unblock: true, from: f.x, c: f.col, big: true, shake: 9, w: f.w.id }); b.emit({ k: 'slam', x: o.x, y: o.y }); } });
+  b.later.push({ t: 0.18, fn: () => { if (f.dead || o.dead) return; o.x = clamp(f.x + f.face * 40, -b.W + 30, b.W - 30); hit(b, f, o, { dmg: BASE_DMG * 1.1 * power(f), kb: [f.face * 380, -420], stun: 0.7, down: true, unblock: true, from: f.x, c: f.col, big: true, shake: 9, w: f.w.id }); b.emit({ k: 'slam', x: o.x, y: o.y }); } });
 }
 // Túm (tay không): không đỡ được, nhưng hụt nếu đối thủ đang trong khung đánh, đang bất tử, trên không, nằm đất; quái/trùm thì chỉ xô đẩy.
 // Trúng: lên gối (khựng) → quật ngã. Kết thúc bằng ngã nên không nối vô hạn được.
@@ -498,9 +498,10 @@ export function hit(b, a, d, o) {
     b.emit({ k: 'lvlhit', lvl: o.lvl, oh: !!o.oh, f: d.id, x, y: low ? d.y - 30 : d.y - d.hh * d.sc * 0.85 }); b.emit({ k: 'text', s: low ? 'ĐÒN THẤP!' : 'ĐÒN TRÊN!', en: low ? 'LOW!' : 'OVERHEAD!', x, y: y - 60, c: '#ffb04a' }); o = { ...o, stun: (o.stun || 0.3) * 1.15 }; }
   if (d.st === 'block' && fromFront && !o.unblock && lvlOk) {
     const bk = d.w.block || 0;
-    if (d.t < 0.16 && o.melee && a) { d.parT = 0.25; b.emit({ k: 'parry', x: x + d.face * 20, y, c: '#fff', f: d.id, by: a.id, w: d.w.id }); b.emit({ k: 'sfx', s: 'parry' }); setSt(a, 'hit'); a.parried = true; a.stun = 0.7; a.vx = -a.face * 260; a.mv = null; d.en = Math.min(100, d.en + 12); b.hitstop = 0.07; d.parries++; return 'parry'; }
+    if (d.t < 0.16 && !(d.atkLock > 0) && o.melee && a) { d.parT = 0.25; b.emit({ k: 'parry', x: x + d.face * 20, y, c: '#fff', f: d.id, by: a.id, w: d.w.id }); b.emit({ k: 'sfx', s: 'parry' }); setSt(a, 'hit'); a.parried = true; a.stun = 0.7; a.vx = -a.face * 260; a.mv = null; d.en = Math.min(100, d.en + 12); b.hitstop = 0.07; d.parries++; return 'parry'; }
     d.guard -= (o.dmg * 0.5 * (o.guardDmg || 1) + 6) * (1 - bk * 0.6); const chip = o.dmg * Math.max(0.1 * (1 - bk), (o.chip || 0) * (1 - bk * 0.5)); d.hp -= chip; d.taken += chip; d.vx = -d.face * (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)); b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff' }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, 0.02);
     if (a && a.ai) a.ai.blocked = b.t; if (d.ai) d.ai.blk = b.t;
+    if (o.melee) d.atkLock = Math.max(d.atkLock || 0, Math.min(0.22, (o.stun || 0.3) * 0.4)); // khựng khi đỡ: không phản đòn ngay khung sau
     if (d.guard <= 0) { setSt(d, 'hit'); d.stun = 1.1; d.gbT = 0.5; d.mv = null; b.emit({ k: 'gbreak', f: d.id, x, y }); b.emit({ k: 'text', s: 'PHÁ THỦ!', en: 'GUARD BREAK!', x, y: y - 60, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'break' }); d.guard = 40; }
     if (d.hp < 1) d.hp = 1; return 'block';
   }
