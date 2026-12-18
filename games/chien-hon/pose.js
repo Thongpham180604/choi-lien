@@ -289,3 +289,84 @@ export function pickVar(pose, hand, rnd) {
   if (!L.length || rnd < 0.4) return null;
   return L[Math.floor((rnd - 0.4) / 0.6 * L.length) % L.length];
 }
+
+// ---------- đòn đặc biệt (đợt 3): mỗi đòn một chuỗi khung riêng ----------
+// khung: u = phần của thời lượng đòn (khớp a0/a1 trong data.js), p = tư thế, e = nhịp ('e' mượt, 'o' bung nhanh rồi chậm, 'l' đều),
+// L = dồn người tới (px), tw = vặn hông-vai, hop = nhấc người (px); g: 1 = về thế thủ của vũ khí. wp: 'rel' giữ góc cầm như thế thủ, 'fore' lưỡi dọc cẳng tay
+const KF = (u, a, o) => ({ u, p: P(a), L: 0, tw: 0, hop: 0, e: 'e', ...(o || {}) });
+const KG = (u, o) => ({ u: u || 1, g: 1, L: 0, tw: 0, hop: 0, e: 'e', ...(o || {}) });
+// đổi tay sau cho một chuỗi khung (biến thể một tay / tay khiên…)
+const arms = (K, fn) => K.map((k) => (k.g ? k : { ...k, p: fn(Float32Array.from(k.p), k) }));
+const TRK = {
+  // túm (tay không): khom thấp, hai tay mở → lao tới vươn hai tay túm cổ áo → giữ, kéo về
+  grab: { d: [KF(0.09, [14, -2, 40, 120, 34, 118, 34, -10, -28, -46, 14, 120, 0], { L: -4, tw: -0.5 }),
+    KF(0.179, [26, -6, 86, 98, 80, 96, 56, 0, -42, -50, 16, 100, 0], { L: 16, tw: 0.6, e: 'o' }),
+    KF(0.304, [28, -6, 80, 106, 74, 104, 58, 0, -44, -52, 17, 100, 0], { L: 16, tw: 0.6 }),
+    KF(0.6, [22, -4, 62, 128, 56, 124, 50, -2, -38, -48, 14, 110, 0], { L: 8, tw: 0.3 }), KG(1)] },
+  // ôm gáy (clinch) → kéo đầu xuống, lên gối tay sau (khớp nhát 0.12 s) → hạ chân, khoá người chuẩn bị quật
+  grabT: { d: [KF(0.14, [18, -8, 70, 150, 64, 146, 46, -4, -34, -48, 14, 120, 0], { L: 18, tw: 0.2, e: 'o' }),
+    KF(0.333, [4, -12, 50, 104, 46, 100, 10, -6, 108, -2, 2, 120, 0], { L: 22, tw: 0.5, e: 'o' }),
+    KF(0.5, [6, -10, 52, 108, 48, 104, 12, -6, 96, -6, 2, 120, 0], { L: 22, tw: 0.45 }),
+    KF(0.83, [22, -6, 50, 130, 44, 126, 40, -4, -34, -50, 16, 120, 0], { L: 14, tw: -0.4 }),
+    KF(1, [24, -6, 48, 130, 44, 128, 42, -4, -36, -52, 18, 120, 0], { L: 12, tw: -0.6 })] },
+  // quật ngã: hạ hông, vặn người nạp → quật cả hai tay chéo xuống trước (khớp lúc đối thủ chạm đất 0.18 s)
+  throw: { d: [KF(0.18, [24, -4, 44, 124, 56, 140, 50, -6, -30, -52, 22, 0, 0], { L: 6, tw: -0.8, wp: 'rel' }),
+    KF(0.4, [44, 8, 30, 50, 20, 40, 62, 0, -42, -58, 26, 0, 0], { L: 14, tw: 1, e: 'o', wp: 'rel' }),
+    KF(0.7, [46, 10, 28, 46, 18, 36, 62, 2, -44, -60, 27, 0, 0], { L: 14, tw: 1, wp: 'rel' }), KG(1, { wp: 'rel' })] },
+  // đâm thốc (dao găm cầm ngược): giật lùi ngửa người, dao giấu sau hông → khom, nén → bật tới đâm thốc lên, thân duỗi một đường
+  backstab: { d: [KF(0.2, [-16, 6, 14, 110, 40, 130, 34, -2, -30, -58, 10, -40, 0], { L: -8, tw: -0.8, e: 'o' }),
+    KF(0.3, [10, 0, -6, 90, 38, 128, 40, -10, -32, -60, 18, -36, 0], { L: -6, tw: -0.9 }),
+    KF(0.4375, [30, -6, 80, 84, 4, 130, 62, 4, -46, -56, 20, 50, 0], { L: 20, tw: 1, e: 'o' }),
+    KF(0.5625, [32, -6, 82, 88, 0, 126, 64, 6, -48, -58, 21, 54, 0], { L: 22, tw: 1 }),
+    KF(0.72, [28, -4, 76, 96, 10, 130, 60, 4, -44, -56, 19, 46, 0], { L: 18, tw: 0.8 }), KG(1)] },
+  // giáo: nhảy lùi nửa bước kéo cán về hông → trượt cán đâm thẳng hết tầm, hai tay duỗi
+  poke: { d: [KF(0.2, [-10, 2, 10, 84, -24, 58, 40, 6, -36, -58, 4, 96, 0], { L: -10, tw: -0.6, hop: 10, e: 'o' }),
+    KF(0.34, [24, -4, 90, 92, 66, 90, 64, 6, -48, -58, 20, 90, 0], { L: 22, tw: 0.9, e: 'o' }),
+    KF(0.5, [28, -4, 92, 92, 74, 90, 66, 8, -50, -60, 21, 90, 0], { L: 24, tw: 1 }),
+    KF(0.7, [22, -2, 80, 90, 50, 84, 60, 4, -46, -56, 18, 92, 0], { L: 18, tw: 0.7 }), KG(1)] },
+  // lao bổ phá thủ (vũ khí nặng): vừa chạy vừa vác lên → nhún nhảy, ưỡn lưng hết cỡ → nện thẳng xuống, khuỵu sâu, giữ sức nặng
+  crush: { d: [KF(0.16, [6, -6, 150, 200, 140, 194, 44, -14, -30, -62, 8, 228, 0], { L: 2, tw: -0.3 }),
+    KF(0.36, [-18, -10, 168, 210, 160, 204, 74, 6, -20, -50, 4, 250, 0], { L: 0, tw: -0.7, hop: 12 }),
+    KF(0.4625, [38, 10, 68, 72, 60, 66, 66, 6, -46, -58, 28, 44, 0], { L: 18, tw: 1, e: 'o' }),
+    KF(0.5625, [42, 12, 50, 56, 44, 52, 68, 8, -48, -60, 30, 26, 0], { L: 20, tw: 1 }),
+    KF(0.7, [40, 10, 52, 58, 46, 54, 66, 6, -46, -58, 28, 28, 0], { L: 18, tw: 0.8 }), KG(1)] },
+  // húc khiên: co vai giấu sau khiên, hạ thấp → bung cả thân, tay khiên đấm thẳng, kiếm kéo về sau
+  shBash: { d: [KF(0.16, [2, 2, 24, 150, 50, 150, 30, -12, -30, -54, 16, 160, 0], { L: -4, tw: -0.7 }),
+    KF(0.288, [28, -4, 12, 120, 92, 94, 60, 4, -46, -56, 18, 150, 0], { L: 20, tw: 1, e: 'o' }),
+    KF(0.442, [30, -4, 10, 118, 94, 96, 62, 6, -48, -58, 19, 150, 0], { L: 22, tw: 1 }),
+    KF(0.65, [24, -2, 18, 124, 80, 104, 56, 2, -42, -52, 16, 150, 0], { L: 16, tw: 0.7 }), KG(1)] },
+  // bạt đao: ngồi thấp tay đặt chuôi, đao trong vỏ bên hông → rút chém ngang lướt qua → đứng lặng theo đà → vẩy máu, tra đao
+  iai: { d: [KF(0.07, [22, -10, 30, 100, 44, 96, 70, -14, -40, -82, 26, -84, 0], { L: -4, tw: -0.9 }),
+    KF(0.106, [18, -6, 96, 100, -30, -10, 66, 6, -52, -62, 22, 96, 0], { L: 26, tw: 1, e: 'o' }),
+    KF(0.227, [14, -8, 118, 132, -44, -20, 68, 8, -54, -64, 22, 136, 0], { L: 28, tw: 1.1, e: 'o' }),
+    KF(0.7, [14, -8, 120, 134, -46, -22, 68, 8, -54, -64, 23, 138, 0], { L: 28, tw: 1.1, trem: 1 }),
+    KF(0.84, [10, -4, 64, 66, 10, 90, 56, 4, -44, -56, 16, 40, 0], { L: 18, tw: 0.4, e: 'o' }), KG(1)] },
+  // bổ nhào: trên không giơ cao qua đầu, co gối → nện thẳng xuống theo đà rơi, chân duỗi đón đất
+  plunge: { d: [KF(0.1, [-14, -8, 166, 206, 158, 200, 92, 6, 40, -30, 0, 244, 0]),
+    KF(0.167, [34, 8, 56, 60, 50, 54, 44, -6, -18, -40, 0, 16, 0], { e: 'o' }),
+    KF(1, [36, 10, 54, 58, 48, 52, 40, -8, -20, -44, 0, 10, 0])] },
+  // chạm đất sau bổ nhào: khuỵu sâu, đầu búa cắm đất, thở dốc → gượng đứng dậy
+  plungeRec: { d: [KF(0.12, [40, 10, 50, 54, 44, 50, 80, -4, -38, -100, 34, 28, 0], { L: 10, e: 'o' }),
+    KF(0.55, [38, 8, 52, 56, 46, 52, 78, -4, -36, -96, 32, 30, 0], { L: 10 }), KG(1)] },
+  // bổ trên không: ưỡn người, vũ khí ra sau gáy, co gối → gập người bổ chéo xuống (đập kẻ đang bay xuống đất)
+  airHvy: { d: [KF(0.2, [-20, -8, 168, 222, 40, 120, 84, -20, 14, -54, 0, 254, 0], { tw: -0.6 }),
+    KF(0.283, [40, 10, 66, 66, -30, 20, 50, -30, -14, -66, 0, 24, 0], { tw: 1, e: 'o' }),
+    KF(0.5, [44, 12, 52, 54, -36, 14, 46, -34, -16, -68, 0, 6, 0], { tw: 1 }),
+    KF(1, [30, 6, 60, 70, -16, 40, 52, -20, -8, -56, 0, 24, 0], { tw: 0.4 })] }
+};
+// biến thể theo cách cầm
+TRK.backstab.claw = TRK.backstab.d.map((k) => ({ ...k, wp: 'fore' }));
+TRK.poke.rapier = arms(TRK.poke.d, (p, k) => { p[4] = k.u < 0.3 ? 150 : 140; p[5] = p[4] + 50; if (k.u < 0.3) { p[2] = 30; p[3] = 96; } return p; });
+TRK.crush.cleaver = arms(TRK.crush.d, (p, k) => { if (k.u < 0.4) { p[4] = 40; p[5] = 110; } else { p[4] = -20; p[5] = 30; } return p; });
+TRK.shBash.fan = arms(TRK.shBash.d, (p, k) => { if (k.u < 0.2) { p[2] = 30; p[3] = 150; p[11] = 190; } else { p[2] = 88; p[3] = 92; p[11] = 92; } p[4] = -36; p[5] = 6; return p; });
+const AH2 = arms(TRK.airHvy.d, (p, k) => { if (k.u < 0.25) { p[4] = 160; p[5] = 214; } else if (k.u < 0.4) { p[4] = 60; p[5] = 64; } else { p[4] = p[2] - 6; p[5] = p[3] - 4; } return p; });
+TRK.airHvy.katana = TRK.airHvy.pole = TRK.airHvy.great = TRK.airHvy.heavy = AH2;
+TRK.airHvy.fist = AH2.map((k) => ({ ...k, wp: 'rel' })); TRK.airHvy.dagger = TRK.airHvy.d.map((k) => ({ ...k, wp: 'pick' })); TRK.airHvy.claw = TRK.airHvy.d.map((k) => ({ ...k, wp: 'fore' }));
+TRK.throw.d.forEach((k) => (k.wp = 'rel'));
+export { TRK };
+export function track(id, style) { const t = TRK[id]; return t ? t[style] || t.d : null; }
+// bước lướt thấp (nhấn đúp hướng): tới – hạ trọng tâm, đổ người, chân sau đạp dài; lùi – ngả nhẹ, chân trước duỗi trượt theo
+POSE.stepF = P([22, -6, 0, 0, 0, 0, 58, -10, -42, -74, 20, 0, 0]);
+POSE.stepB = P([-8, 2, 0, 0, 0, 0, 44, 12, -18, -56, 14, 0, 0]);
+// chạm đất mạnh: khuỵu sâu đỡ lực rơi
+POSE.landC = P([16, -2, 0, 0, 0, 0, 62, -30, -16, -70, 26, 0, 0]);
