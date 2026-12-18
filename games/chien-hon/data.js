@@ -24,8 +24,30 @@ export const MOVES = {
   lungeAtk: { dur: 0.52, a: [0.17, 0.25], hb: [0, -105, 1.2, 40], dmg: 1.3, kb: [300, -60], stun: 0.42, pose: 'thrust', lunge: 300 },
   backSlash:{ dur: 0.44, a: [0.12, 0.2], hb: [-10, -130, 1, 100], dmg: 0.9, kb: [200, -40], stun: 0.3, pose: 'slashUp', lunge: -230, back: true },
   sweep:    { dur: 0.52, a: [0.16, 0.25], hb: [0, -45, 1.15, 45], dmg: 0.85, kb: [140, -260], stun: 0.5, pose: 'sweep', lunge: 50, down: true },
-  slam:     { dur: 0.7, a: [0.32, 0.4], hb: [-1, -120, 1, 140], dmg: 1.8, kb: [380, -300], stun: 0.6, pose: 'smash', lunge: 0, down: true, shake: 9 }
+  slam:     { dur: 0.7, a: [0.32, 0.4], hb: [-1, -120, 1, 140], dmg: 1.8, kb: [380, -300], stun: 0.6, pose: 'smash', lunge: 0, down: true, shake: 9 },
+  // ---- đòn trên không ----
+  // đòn nặng trên không (vũ khí thường): vung hết tầm bổ xuống, đập kẻ đang bay xuống đất (spike), người dưới đất bị khựng
+  airHvy:   { dur: 0.46, a: [0.13, 0.23], hb: [-10, -115, 1, 150], dmg: 1.2, kb: [150, 620], stun: 0.45, pose: 'airSlash', big: 1, hv: 1, spike: true },
+  // bổ nhào (vũ khí nặng): lao thẳng xuống, chạm đất tạo sóng chấn phá thủ
+  plunge:   { dur: 0.6, a: [0.1, 0.6], hb: [-20, -70, 1, 100], dmg: 1.7, kb: [300, -240], stun: 0.55, pose: 'smash', down: true, dive: true, plunge: true, big: 1, hv: 1 },
+  // ---- đòn riêng theo nhóm vũ khí (sp: chỉ ra bằng phím đòn nặng) ----
+  // đao: gồng đủ lực rồi thả → bạt đao lướt qua đối thủ, cực nhanh, không đỡ được, thu đao rất lâu
+  iai:      { dur: 0.66, a: [0.07, 0.15], hb: [-40, -125, 1.15, 95], dmg: 2.6, kb: [240, -80], stun: 0.6, pose: 'spin', lunge: 640, lungeT: 1, big: 1, hv: 1, sp: 'katana', shake: 8 },
+  // giáo: lùi nửa bước rồi đâm thẳng tay, tầm với rất xa – giữ khoảng cách
+  poke:     { dur: 0.5, a: [0.17, 0.25], hb: [0, -105, 1.42, 30], dmg: 1.0, kb: [330, -40], stun: 0.34, pose: 'thrust', lunge: -210, back: true, sp: 'spear' },
+  // vũ khí nặng: lao tới bổ thẳng – phá thủ cực mạnh, xuyên một phần sát thương qua thế đỡ
+  crush:    { dur: 0.8, a: [0.37, 0.45], hb: [0, -170, 1.1, 175], dmg: 1.85, kb: [380, -240], stun: 0.6, pose: 'smash', lunge: 170, down: true, shake: 10, big: 1, hv: 1, gd: 4.5, chip: 0.3, sp: 'heavy' },
+  // dao găm: giật lùi né rồi bật tới đâm thốc
+  backstab: { dur: 0.48, a: [0.21, 0.27], hb: [0, -100, 1.2, 30], dmg: 1.3, kb: [220, -30], stun: 0.4, pose: 'thrust', lunge: 560, pre: -420, hv: 1, sp: 'dagger' },
+  // tay không: túm cổ áo (không đỡ được, nhưng thua đòn đánh đang ra) → lên gối → quật ngã
+  grab:     { dur: 0.56, a: [0.1, 0.17], hb: [0, -125, 0.95, 80], dmg: 0.6, kb: [40, 0], stun: 0.5, pose: 'punch2', lunge: 170, grab: true, sp: 'fist' },
+  // khiên: húc khiên – đầu đòn gạt được đòn cận chiến đánh tới (như đỡ đúng lúc), rồi húc phá thủ
+  shBash:   { dur: 0.52, a: [0.15, 0.23], hb: [0, -125, 0.85, 95], dmg: 0.85, kb: [380, -60], stun: 0.55, pose: 'kick', lunge: 90, parryW: 0.15, gd: 3, sp: 'shield' }
 };
+// Nhóm đòn riêng của vũ khí (theo mẫu gốc tpl). Hàm dùng chung cho logic và giao diện/AI.
+const WCLS = { fist: 'fist', gaunt: 'fist', tonfa: 'fist', nunchaku: 'fist', claws: 'dagger', katar: 'dagger', dagger: 'dagger', twin: 'dagger', sword: 'katana', katana: 'katana', energy: 'katana',
+  rapier: 'spear', spear: 'spear', staff: 'spear', trident: 'spear', halberd: 'spear', scythe: 'spear', great: 'heavy', cleaver: 'heavy', sawblade: 'heavy', axe: 'heavy', hammer: 'heavy', mace: 'heavy', bat: 'heavy', anchor: 'heavy', pan: 'heavy', sshield: 'shield', fan: 'shield' };
+export function weaponClass(w) { if (!w || w.kind === 'gun') return null; return WCLS[w.tpl || w.base || w.id] || null; }
 
 // Vùng (dùng cho cửa hàng phiêu lưu): 0 Làng Khởi Đầu · 1 Rừng Trúc · 2 Phố Đêm · 3 Đỉnh Tuyết · 4 Lò Dung Nham · 5 Thung Lũng Sấm · 6 Đảo Anh Đào · 7 Hư Không
 // Vũ khí: reach tầm với, spd tốc độ, dmg hệ số sát thương, wt độ nặng, g nhóm phụ lục, r vùng bán, price giá vàng (0 = có sẵn)
