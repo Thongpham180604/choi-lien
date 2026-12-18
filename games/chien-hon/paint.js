@@ -32,7 +32,7 @@ export function visOf(vis, f) {
   if (!v) { v = { p: Float32Array.from(POSE.guard), tgt: new Float32Array(N), run: 0, trail: [], scarf: null, flash: 0, hp: f.hp, hpLag: f.hp, en: f.en, blink: 0, bob: 0, wing: 0, after: [], lastSt: '', seed: Math.random() * 10 }; vis.set(f.id, v); }
   return v;
 }
-function guardPose(f) { const w = f.w; if (w.kind === 'gun') return POSE.guardGun; if (w.draw && w.draw.t === 'pole') return POSE.guardPole; if (w.draw && w.draw.shield) return POSE.guardShield; if (w.g === 'hand') return POSE.guardFist; return POSE.guard; }
+function guardPose(f) { const w = f.w; if (w.kind === 'gun') return POSE.guardGun; if (w.g === 'heavy') return POSE.guardHeavy; if (styleOf(f) === 'katana') return POSE.guardKatana; if (w.draw && w.draw.t === 'pole') return POSE.guardPole; if (w.draw && w.draw.shield) return POSE.guardShield; if (w.g === 'hand') return POSE.guardFist; return POSE.guard; }
 
 // Chọn tư thế đích từ trạng thái lõi
 const CASTG = Float32Array.from([18, -4, 70, 90, 70, 90, 46, -2, -44, -54, 12, 90, 0]);
@@ -64,7 +64,7 @@ export function targetPose(f, v, dt) {
     // dồn trọng tâm: lùi người khi lấy đà, bước dồn tới khi ra đòn, hạ gối lúc chạm
     if ((f.ground || f.dead) && !m.dive && f.w.kind !== 'gun') { const heavy = f.w.g === 'heavy' ? 1.5 : 1, L = (m.pose === 'kick' ? 5 : f.w.g === 'hand' ? 12 : 15) * heavy;
       v.lungeT = t < m.a0 ? -5 * heavy * ease(ua) : t < m.a1 ? -5 * heavy + (L + 5 * heavy) * (1 - (1 - us) * (1 - us)) : t < rec ? L : L * (1 - ease((t - rec) / Math.max(0.01, m.dur - rec)));
-      const sk = (t < m.a0 ? ease(ua) * 0.6 : t < rec ? 1 : 1 - ease((t - rec) / Math.max(0.01, m.dur - rec))) * 7 * heavy;
+      const sk = (t < m.a0 ? ease(ua) * 0.6 : t < rec ? 1 : 1 - ease((t - rec) / Math.max(0.01, m.dur - rec))) * 5 * heavy;
       if (m.pose !== 'kick' && m.pose !== 'uppercut') { out[6] += sk; out[7] -= sk * 1.2; out[8] += sk * 0.8; out[9] -= sk * 1.1; } }
     k = 80;
     // vặn hông-vai: lấy đà xoay người ra sau, ra đòn bung về trước, rồi thu về (tay không vặn mạnh hơn)
@@ -74,11 +74,11 @@ export function targetPose(f, v, dt) {
       if (vr.rot) out[12] = t < rec ? vr.rot * u : 0;
       if (vr.tw) v.tw = t < m.a1 + 0.02 ? vr.tw * u : null;
       if (vr.hop && (f.ground || f.fly)) v.hop = vr.hop * Math.sin(Math.PI * hu); }
-  } else if (st === 'block') { out.set(POSE.block); k = 40;
+  } else if (st === 'block') { out.set(POSE.block); k = 40; if (v.bk > 0) { const q = v.bk / 0.14; out[0] -= 8 * q; out[2] -= 10 * q; out[4] -= 8 * q; out[1] += 6 * q; out[11] -= 6 * q; }
     if (Math.abs(f.vx) > 15) { v.run += Math.abs(f.vx) * dt / (60 * (f.sc || 1)) * Math.PI; const s = Math.sin(v.run), c = Math.cos(v.run); out[6] = 22 + s * 18; out[7] = out[6] - 10 - Math.max(0, c) * 40; out[8] = -22 - s * 18; out[9] = out[8] - 10 - Math.max(0, -c) * 40; out[10] += Math.abs(s) * 3; } }
   else if (st === 'hit') { if (f.air && !f.ground) lerpP(out, POSE.hit, POSE.fall, 0.5); else out.set(v.hitV ? POSE.hitGut : POSE.hit); k = 40; v.twT = v.hitV ? 0.3 : -0.35; }
   else if (st === 'down') { out.set(POSE.down); k = 18; }
-  else if (st === 'getup') { lerpP(out, POSE.down, guardPose(f), ease(f.t / 0.35)); k = 60; }
+  else if (st === 'getup') { const u = f.t / 0.35; if (u < 0.45) lerpP(out, POSE.down, POSE.kneel, ease(u / 0.45)); else lerpP(out, POSE.kneel, guardPose(f), ease((u - 0.45) / 0.55)); k = 60; }
   else if (st === 'dodge') { if (f.dodgeDir === f.face) { out.set(POSE.roll); out[12] = 360 * ease(f.t / 0.3); } else out.set(POSE.backstep); k = 60; }
   else if (st === 'cast') { const cp = castPose(SKILL[f.skillId]), u = f.castT > 0 ? Math.min(1, f.t / f.castT) : 1; lerpP(out, cp[0], cp[1], u < 0.7 ? 0 : ease((u - 0.7) / 0.3)); v.rel = 0.26; v.relP = cp[1]; k = u < 0.7 ? 26 : 70; }
   else if (st === 'chan') { const sk = SKILL[f.skillId]; if (f.dash) out.set(POSE.dashsk); else if (sk && sk.t === 'gatling') { const a = Math.sin(f.t * 42); out.set(CASTG); out[2] = 70 + a * 25; out[3] = 90 + a * 10; out[4] = 70 - a * 25; out[5] = 90 - a * 10; out[0] = 18 + a * 4; } else { out.set(castPose(sk)[1]); const tr = Math.sin(f.t * 60) * 1.2; out[0] += tr; out[2] += tr; out[4] -= tr; } k = 40; }
@@ -86,7 +86,8 @@ export function targetPose(f, v, dt) {
     // giật súng: nòng hất lên, vai bật ra sau, người lùi nhẹ – súng nặng giật mạnh hơn
     if (f.w.kind === 'gun' && fp !== 'arrow') { const d = f.w.draw || {}, big = d.tube || d.wide || d.barrels || (f.w.dmg || 0) > 60 ? 1.8 : d.t === 'gun' && (d.len || 30) < 26 ? 0.7 : 1, r = Math.exp(-f.t * 26) * big;
       out[2] += 10 * r; out[3] += 16 * r; out[11] += 14 * r; out[0] -= 6 * r; out[1] -= 4 * r; out[4] += 8 * r; out[5] += 10 * r; v.lungeT = -5 * r; k = 120; } }
-  else if (!f.ground && !f.fly) { lerpP(out, POSE.air, POSE.fall, f.vy > 0 ? Math.min(1, f.vy / 700) : 0); k = 14; }
+  else if (!f.ground && !f.fly) { // bật nhảy duỗi người, lên đỉnh co gối, rơi xuống duỗi chân đón đất
+    const apex = 1 - Math.min(1, Math.abs(f.vy) / 420); if (f.vy > 250) lerpP(out, POSE.air, POSE.fall, Math.min(1, (f.vy - 250) / 450)); else lerpP(out, POSE.air, POSE.tuck, apex * 0.85); k = 16; }
   else if (st === 'run') {
     // nhịp bước theo quãng đường thật (chân không trượt), đi chậm bước ngắn, chạy nhanh bước dài + nhún hông
     const spd = Math.abs(f.vx), sp = Math.min(1.15, spd / 340), back = f.vx * f.face < 0 ? -1 : 1, stride = (70 + 60 * Math.min(1, sp)) * (f.sc || 1);
@@ -112,6 +113,9 @@ export function stepPose(f, v, dt) {
   const k = targetPose(f, v, dt), a = 1 - Math.exp(-k * dt), p = v.p, t = v.tgt;
   v.twist = (v.twist || 0) + ((v.twT || 0) - (v.twist || 0)) * (1 - Math.exp(-(f.st === 'atk' ? 34 : 14) * dt));
   v.lunge = (v.lunge || 0) + ((v.lungeT || 0) - (v.lunge || 0)) * (1 - Math.exp(-(f.st === 'atk' ? 30 : 10) * dt));
+  if (v.bk > 0) v.bk -= dt;
+  const air = !f.ground && !f.fly; if (v.wasAir && !air && !f.dead && f.st !== 'down') v.land = 0.2; v.wasAir = air;
+  if (v.land > 0) { v.land -= dt; const d = Math.sin(Math.max(0, v.land) / 0.2 * Math.PI) * 12; t[6] += d; t[7] -= d * 1.3; t[8] += d; t[9] -= d * 1.2; t[0] += d * 0.5; }
   for (let i = 0; i < N; i++) { let d = t[i] - p[i]; if (i === 12 && Math.abs(d) > 180 && t[i] === 0) { p[i] = 0; continue; } p[i] += d * a; }
   if (f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.01 && f.t <= f.mv.a1 + 0.03) for (let i = 0; i < N; i++) p[i] += (t[i] - p[i]) * 0.6;
   secondary(f, v, dt);
@@ -174,6 +178,43 @@ function torsoPath(ctx, x0, y0, ux, uy, nx, ny) {
   ctx.quadraticCurveTo(x0 + ux * 1.16, y0 + uy * 1.16, x0 + ux * TW[15] - nx * TW[17], y0 + uy * TW[15] - ny * TW[17]);
   for (let i = 12; i >= 0; i -= 3) { const ax = x0 + ux * TW[i] - nx * TW[i + 2], ay = y0 + uy * TW[i] - ny * TW[i + 2]; if (i > 0) { const j = i - 3, bx = x0 + ux * TW[j] - nx * TW[j + 2], by = y0 + uy * TW[j] - ny * TW[j + 2]; ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2); } else ctx.lineTo(ax, ay); }
   ctx.closePath();
+}
+
+// ---------- bàn tay: nắm đấm có đốt ngón + ngón cái, hoặc xoè khi tung chiêu ----------
+function hand(ctx, x, y, a, col, O, flat, open) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-3, -4); ctx.quadraticCurveTo(2, -5.4, 6.2, -4.4); ctx.quadraticCurveTo(8.8, -2.2, 8.4, 1); ctx.quadraticCurveTo(7.8, 4.6, 4.2, 4.8); ctx.lineTo(-2.6, 4.2); ctx.quadraticCurveTo(-4.4, 0, -3, -4); ctx.closePath();
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.stroke();
+  if (open) { ctx.lineCap = 'round'; for (let i = 0; i < 4; i++) { const yy = -3 + i * 2.2; ctx.strokeStyle = O; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(7, yy); ctx.lineTo(12.5 - Math.abs(i - 1.5), yy + (i - 1.5) * 0.7); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); } }
+  if (!flat) { ctx.strokeStyle = 'rgba(40,16,10,0.4)'; ctx.lineWidth = 0.9; ctx.beginPath(); for (const yy of [-1.6, 0.7, 2.8]) { ctx.moveTo(open ? 6.6 : 4.6, yy); ctx.lineTo(open ? 8 : 8.4, yy + 0.2); } ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,225,0.28)'; ctx.beginPath(); ctx.ellipse(6.6, -2.6, 1.6, 1, 0.3, 0, 7); ctx.fill();
+    ctx.fillStyle = shade(col.startsWith('#') ? col : '#d8a882', -0.06); ctx.strokeStyle = 'rgba(40,16,10,0.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(2.4, -3.6, 3.6, 1.7, -0.15, 0, 7); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+// băng quấn cổ tay (dấu ấn võ sĩ)
+function wraps(ctx, ex, ey, hx, hy, w, O) {
+  const sx = ex + (hx - ex) * 0.7, sy = ey + (hy - ey) * 0.7, tx = ex + (hx - ex) * 0.96, ty = ey + (hy - ey) * 0.96;
+  ctx.lineCap = 'butt'; ctx.strokeStyle = O; ctx.lineWidth = w + 2.4; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+  ctx.strokeStyle = '#e6dccb'; ctx.lineWidth = w; ctx.stroke();
+  const dx = tx - sx, dy = ty - sy, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; ctx.strokeStyle = 'rgba(90,70,50,0.5)'; ctx.lineWidth = 0.9; ctx.beginPath();
+  for (let i = 0; i < 4; i++) { const u = (i + 0.3) / 4, px = sx + dx * u, py = sy + dy * u; ctx.moveTo(px + nx * w * 0.5, py + ny * w * 0.5); ctx.lineTo(px - nx * w * 0.5 + dx * 0.12, py - ny * w * 0.5 + dy * 0.12); } ctx.stroke(); ctx.lineCap = 'round';
+}
+// khăn choàng: chuỗi điểm mô phỏng (verlet) trong toạ độ nhân vật, bay ngược hướng chạy, phấp phới theo gió
+function scarfStep(v, f, ax, ay, time) {
+  const n = 11, Lk = 7.6; let S = v.sc; if (!S) { S = v.sc = { p: new Float32Array(n * 2), q: new Float32Array(n * 2), t: time }; for (let i = 0; i < n; i++) { S.p[i * 2] = S.q[i * 2] = ax - i * Lk; S.p[i * 2 + 1] = S.q[i * 2 + 1] = ay; } }
+  const dt = Math.min(0.033, Math.max(0, time - S.t)); S.t = time; if (!dt) return S;
+  const wind = -Math.max(-500, Math.min(500, (f.vx || 0) * f.face)) * 1.1 - 240, up = -(f.vy || 0) * 0.35;
+  for (let i = 1; i < n; i++) { const x = S.p[i * 2], y = S.p[i * 2 + 1], vx = Math.max(-6, Math.min(6, (x - S.q[i * 2]) * 0.9)), vy = Math.max(-6, Math.min(6, (y - S.q[i * 2 + 1]) * 0.9)); S.q[i * 2] = x; S.q[i * 2 + 1] = y;
+    S.p[i * 2] = x + vx + (wind + Math.sin(time * 9 + i * 0.9) * 90) * dt * dt; S.p[i * 2 + 1] = y + vy + (380 + up + Math.cos(time * 7 + i) * 120) * dt * dt; }
+  S.p[0] = ax; S.p[1] = ay;
+  for (let i = 2; i < n; i++) { const a = (i - 1) * 2, z = (i - 2) * 2, b = i * 2, tx = S.p[a] * 2 - S.p[z], ty = S.p[a + 1] * 2 - S.p[z + 1]; S.p[b] += (tx - S.p[b]) * 0.22; S.p[b + 1] += (ty - S.p[b + 1]) * 0.22; }
+  for (let i = 1; i < n; i++) { const a = (i - 1) * 2, b = i * 2, dx = S.p[b] - S.p[a], dy = S.p[b + 1] - S.p[a + 1], d = Math.hypot(dx, dy) || 0.01; S.p[b] = S.p[a] + dx / d * Lk; S.p[b + 1] = S.p[a + 1] + dy / d * Lk; }
+  return S;
+}
+function drawScarf(ctx, S, c, O, flat) {
+  const P = S.p, n = P.length / 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) { for (let i = 1; i < n; i++) { const w = 7.2 - i * 0.42; ctx.strokeStyle = pass ? (flat ? c : i % 2 ? c : shade(c, -0.12)) : O; ctx.lineWidth = pass ? w : w + 2.4; ctx.beginPath(); ctx.moveTo(P[i * 2 - 2], P[i * 2 - 1]); ctx.lineTo(P[i * 2], P[i * 2 + 1]); ctx.stroke(); } }
+  if (!flat) { ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P[0], P[1] + 1.5); for (let i = 1; i < n; i++) ctx.lineTo(P[i * 2], P[i * 2 + 1] + 1.5); ctx.stroke(); }
 }
 // ---------- vũ khí ----------
 // vẽ vũ khí tại tay (hx,hy) theo góc a (độ). Trả về đầu mũi [x,y] và điểm giữa để vẽ vệt chém
@@ -341,18 +382,22 @@ export function drawHuman(ctx, f, v, time, opt) {
   // tay sau, chân sau
   // cầm hai tay: vũ khí nặng, cán dài, súng lớn → tay sau nắm vào cán/thân súng (IK hai đoạn)
   const wAng = rag ? Math.atan2(J[8] - J[6], J[9] - J[7]) / R + 10 : yw ? Math.atan2(Math.sin(p[11] * R) * Math.max(0.25, yw[0]), Math.cos(p[11] * R)) / R : p[11];
-  { const d = f.w.draw || {}, gun = f.w.kind === 'gun', two = !rag && !(opt && opt.noWeapon) && !d.twin && !d.shield && (gun ? d.t !== 'bow' && d.t !== 'xbow' : f.w.g === 'heavy' || d.t === 'pole' || d.t === 'bat');
+  { const d = f.w.draw || {}, gun = f.w.kind === 'gun', two = !rag && !(opt && opt.noWeapon) && !d.twin && !d.shield && (gun ? d.t !== 'bow' && d.t !== 'xbow' : f.w.g === 'heavy' || d.t === 'pole' || d.t === 'bat' || styleOf(f) === 'katana');
     if (two && f.st !== 'hit' && f.st !== 'down' && f.st !== 'dodge' && f.st !== 'cast' && f.st !== 'chan' && !(f.st === 'atk' && f.mv && f.mv.pose === 'kick')) {
-      const ux = Math.sin(wAng * R), uy = Math.cos(wAng * R), off = gun ? ((d.len || 30) >= 34 || d.wide || d.tube || d.barrels ? 15 : 3) : d.t === 'pole' ? -16 : -10, gx = J[8] + ux * off, gy = J[9] + uy * off, sx = J[24], sy = J[25];
+      const ux = Math.sin(wAng * R), uy = Math.cos(wAng * R), off = gun ? ((d.len || 30) >= 34 || d.wide || d.tube || d.barrels ? 15 : 3) : d.t === 'pole' ? -16 : d.t === 'blade' || d.t === 'saber' ? -8 : -10, gx = J[8] + ux * off, gy = J[9] + uy * off, sx = J[24], sy = J[25];
       const L1 = 30, L2 = 27, dx = gx - sx, dy = gy - sy, dd = Math.hypot(dx, dy);
       if (dd < (L1 + L2) * 0.99 && dd > 8) { const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd)))), base = Math.atan2(dy, dx);
         let ex = sx + Math.cos(base + a) * L1, ey = sy + Math.sin(base + a) * L1; const ex2 = sx + Math.cos(base - a) * L1, ey2 = sy + Math.sin(base - a) * L1; if (ey2 > ey) { ex = ex2; ey = ey2; }
         J[10] = ex; J[11] = ey; J[12] = gx; J[13] = gy; } } }
   const armBack = C(shade(top, -0.35)), skinBack = C(shade(skin, -0.25));
   const bt = body ? body.t : 'gi', bare = bt === 'gi' || bt === 'vest' || bt === 'fur' || bt === 'cloak', flat = white || sil;
+  // khăn choàng (dấu ấn riêng): người chơi khăn đỏ thẫm, một số đối thủ có khăn theo màu áo
+  const hh = hash(f.name || f.id || ''), scC = look.scarf || (f.ctrl !== 'ai' ? '#b8222f' : !f.clone && hh % 3 === 0 ? shade(look.outfit || '#666', -0.35) : null);
+  let scS = null; if (scC && !sil && !(body && (body.t === 'cloak' || body.t === 'regalia'))) { const ln0 = Math.hypot(J[2] - J[0], J[3] - J[1]) || 1; scS = scarfStep(v, f, J[2] - 4 * (-(J[3] - J[1]) / ln0) * 0 - 3, J[3] + 3, time); drawScarf(ctx, scS, C(scC), O, flat); }
   limb(ctx, J[24], J[25], J[10], J[11], J[12], J[13], AW, armBack, C(shade(top, -0.52)), O, flat);
-  if (bare) cuff(ctx, J[10], J[11], J[12], J[13], 0.6, 7.6, 6.4, skinBack, O);
-  circ(ctx, J[12], J[13], 5, f.w.draw && f.w.draw.t === 'gaunt' ? C(shade(f.w.draw.c, -0.3)) : skinBack, O);
+  const castH = f.st === 'cast' || f.st === 'chan';
+  if (bare) { cuff(ctx, J[10], J[11], J[12], J[13], 0.6, 7.6, 6.4, skinBack, O); if (!flat) wraps(ctx, J[10], J[11], J[12], J[13], 6.6, O); }
+  if (f.w.draw && f.w.draw.t === 'gaunt') circ(ctx, J[12], J[13], 5, C(shade(f.w.draw.c, -0.3)), O); else hand(ctx, J[12], J[13], Math.atan2(J[13] - J[11], J[12] - J[10]), skinBack, O, flat, castH);
   const pantsBack = C(shade(pants, -0.3)), bootC = feet ? feet.c : '#2a2234';
   limb(ctx, hipB, J[1], J[18], J[19], J[20], J[21], LGW, pantsBack, C(shade(pants, -0.5)), O, flat);
   if (!feet || feet.t !== 'sandal') cuff(ctx, J[18], J[19], J[20], J[21], 0.58, 11, 10, C(shade(bootC, -0.3)), O);
@@ -378,7 +423,11 @@ export function drawHuman(ctx, f, v, time, opt) {
     ctx.beginPath(); ctx.moveTo(J[0] + ux * 0.22 + nx * 8, J[1] + uy * 0.22 + ny * 8); ctx.quadraticCurveTo(J[0] + ux * 0.27, J[1] + uy * 0.27, J[0] + ux * 0.2 - nx * 7, J[1] + uy * 0.2 - ny * 7); ctx.stroke(); }
   // chi tiết áo
   ctx.lineWidth = 1.6;
-  if (bt === 'gi' || bt === 'fur' || bt === 'cloak') { ctx.strokeStyle = C(shade(top, -0.4)); ctx.beginPath(); ctx.moveTo(J[2] + nx * 6, J[3] + ny * 6); ctx.lineTo(J[0] + ux * 0.45 - nx * 2, J[1] + uy * 0.45 - ny * 2); ctx.lineTo(J[2] - nx * 6, J[3] - ny * 6); ctx.stroke(); }
+  if (bt === 'gi' || bt === 'fur' || bt === 'cloak') { // vạt áo chéo có viền, cổ áo dày
+    const ax2 = J[2] - nx * 3 - ux * 0.02, ay2 = J[3] - ny * 3 - uy * 0.02, bx2 = J[0] + ux * 0.1 + nx * 9, by2 = J[1] + uy * 0.1 + ny * 9;
+    ctx.lineCap = 'round'; ctx.strokeStyle = O; ctx.lineWidth = 4.6; ctx.beginPath(); ctx.moveTo(ax2, ay2); ctx.quadraticCurveTo(J[0] + ux * 0.62 + nx * 13, J[1] + uy * 0.62 + ny * 13, bx2, by2); ctx.stroke();
+    ctx.strokeStyle = C(bt === 'gi' ? shade(top, -0.42) : '#ffffff'); ctx.lineWidth = 2.8; ctx.stroke();
+    if (!flat) { ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 0.9; ctx.stroke(); ctx.strokeStyle = 'rgba(8,4,16,0.22)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(J[0] + ux * 0.5 - nx * 8, J[1] + uy * 0.5 - ny * 8); ctx.quadraticCurveTo(J[0] + ux * 0.35 - nx * 3, J[1] + uy * 0.35 - ny * 3, J[0] + ux * 0.18 - nx * 9, J[1] + uy * 0.18 - ny * 9); ctx.moveTo(J[0] + ux * 0.4 + nx * 10, J[1] + uy * 0.4 + ny * 10); ctx.quadraticCurveTo(J[0] + ux * 0.3 + nx * 6, J[1] + uy * 0.3 + ny * 6, J[0] + ux * 0.14 + nx * 9, J[1] + uy * 0.14 + ny * 9); ctx.stroke(); } }
   if (bt === 'vest' || bt === 'mail') { ctx.strokeStyle = C(shade(top, -0.4)); for (let i = 1; i < 4; i++) { const u = i / 4; ctx.beginPath(); ctx.moveTo(J[0] + ux * u - nx * 10, J[1] + uy * u - ny * 10); ctx.lineTo(J[0] + ux * u + nx * 11, J[1] + uy * u + ny * 11); ctx.stroke(); } }
   if (bt === 'plate' || bt === 'regalia' || bt === 'mail') { ctx.fillStyle = C(shade(top, 0.15)); ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(J[22] + 1, J[23] + 2, 9, 7, Math.atan2(uy, ux), 0, 7); ctx.fill(); ctx.stroke(); if (bt === 'regalia') { ctx.strokeStyle = C('#e8c66a'); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(J[2] + nx * 10, J[3] + ny * 10); ctx.lineTo(J[0] + ux * 0.5, J[1] + uy * 0.5); ctx.lineTo(J[2] - nx * 10, J[3] - ny * 10); ctx.stroke(); } }
   if (bt === 'fur') { ctx.fillStyle = C('#ffffff'); for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(J[2] + nx * i * 5, J[3] + ny * i * 5 + 2, 4.5, 0, 7); ctx.fill(); } }
@@ -388,6 +437,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (bt === 'gi' && !white) { const sw = Math.sin(time * 8 + v.seed) * 3, dr = Math.max(-18, Math.min(18, -(f.vx || 0) * f.face * 0.03)), lf = (f.vy || 0) * -0.012; ctx.strokeStyle = C(belt); ctx.lineWidth = 2.8; ctx.beginPath();
     ctx.moveTo(J[0] - nx * 9, J[1] - ny * 9); ctx.quadraticCurveTo(J[0] - nx * 13 - 3 + dr * 0.4, J[1] - ny * 13 + 8 + sw - lf, J[0] - nx * 14 - 5 + dr, J[1] - ny * 14 + 20 + sw - Math.abs(dr) * 0.5 - lf);
     ctx.moveTo(J[0] - nx * 9, J[1] - ny * 9); ctx.quadraticCurveTo(J[0] - nx * 12 - 7 + dr * 0.4, J[1] - ny * 12 + 6 - sw - lf, J[0] - nx * 12 - 11 + dr * 1.2, J[1] - ny * 12 + 16 - sw - Math.abs(dr) * 0.6 - lf); ctx.stroke(); }
+  if (scS) { ctx.fillStyle = C(scC); ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(J[2] + 1, J[3] + 2, 8.6, 4.6, Math.atan2(J[3] - J[1], J[2] - J[0]) + Math.PI / 2, 0, 7); ctx.fill(); ctx.stroke(); if (!flat) { ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(J[2] - 5, J[3] + 1); ctx.quadraticCurveTo(J[2], J[3] + 4, J[2] + 6, J[3] + 1); ctx.stroke(); } }
   if (charm && !white) { ctx.fillStyle = charm.look.c; ctx.beginPath(); ctx.arc(J[0] + nx * 9 + ux * 0.1, J[1] + ny * 9 + uy * 0.1 + 6, 3.5, 0, 7); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.stroke(); }
   // chân trước
   limb(ctx, hipF, J[1], J[14], J[15], J[16], J[17], LGW, C(pants), C(shade(pants, -0.34)), O, flat);
@@ -411,7 +461,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (!white && !sil) {
     const hurt = f.st === 'hit' || f.dead || f.st === 'down';
     if (hurt) { ctx.strokeStyle = OUT; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(hx + 4, hy - 3.4); ctx.quadraticCurveTo(hx + 7, hy - 1, hx + 10, hy - 2.6); ctx.stroke(); }
-    else { const gold = f.fx && f.fx.gold; ctx.fillStyle = '#efe8e0'; ctx.beginPath(); ctx.moveTo(hx + 4, hy - 1.6); ctx.quadraticCurveTo(hx + 7.4, hy - 3.6, hx + 10.4, hy - 2.2); ctx.quadraticCurveTo(hx + 7.4, hy + 0.4, hx + 4, hy - 1.6); ctx.fill(); ctx.fillStyle = gold ? '#28c8a8' : look.eye || '#1e1a2a'; ctx.beginPath(); ctx.arc(hx + 7.6, hy - 1.8, 1.5, 0, 7); ctx.fill();
+    else { const gold = f.fx && f.fx.gold; ctx.fillStyle = '#efe8e0'; ctx.beginPath(); ctx.moveTo(hx + 4, hy - 1.6); ctx.quadraticCurveTo(hx + 7.4, hy - 3.6, hx + 10.4, hy - 2.2); ctx.quadraticCurveTo(hx + 7.4, hy + 0.4, hx + 4, hy - 1.6); ctx.fill(); const rg = f.fx && f.fx.rage > 0; ctx.fillStyle = rg ? '#ff3a2a' : gold ? '#28c8a8' : look.eye || '#1e1a2a'; ctx.beginPath(); ctx.arc(hx + 7.6, hy - 1.8, 1.5, 0, 7); ctx.fill(); if (rg) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,60,40,0.55)'; ctx.beginPath(); ctx.ellipse(hx + 9, hy - 2, 6, 2.4, -0.1, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
       ctx.strokeStyle = OUT; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(hx + 3.6, hy - 1.8); ctx.quadraticCurveTo(hx + 7.4, hy - 4, hx + 10.8, hy - 2.2); ctx.stroke(); }
     ctx.strokeStyle = shade(look.hairC || '#2a2030', -0.3); ctx.lineWidth = 2.1; ctx.beginPath(); ctx.moveTo(hx + 2.6, hy - 6.6); ctx.quadraticCurveTo(hx + 7, hy - 6.4, hx + 11.4, hy - 4.2); ctx.stroke();
     ctx.strokeStyle = shade(skin, -0.42); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(hx + 11.8, hy - 0.6); ctx.lineTo(hx + 13.4, hy + 2.6); ctx.lineTo(hx + 11.4, hy + 3); ctx.moveTo(hx + 7.4, hy + 7.2); ctx.lineTo(hx + 10.6, hy + 6.8); ctx.stroke();
@@ -421,14 +471,18 @@ export function drawHuman(ctx, f, v, time, opt) {
   // tay trước + vũ khí
   const armF = tc(-0.08), wt = dw.t || 'none';
   const tip = (opt && opt.noWeapon) || white ? null : drawWeapon(ctx, f.w, J[8], J[9], wAng, f, f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.02 && f.t <= f.mv.a1 + 0.05, time);
+  // vệt nhoè chuyển động: bóng mờ tay trước ở khung trước khi ra đòn nhanh
+  const fast = !flat && f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.02 && f.t <= f.mv.a1 + 0.04;
+  if (fast && v.gh) { ctx.globalAlpha *= 0.28; limb(ctx, v.gh[0], v.gh[1], v.gh[2], v.gh[3], v.gh[4], v.gh[5], AW, armF, armF, 'rgba(0,0,0,0)', true); ctx.globalAlpha /= 0.28; }
+  if (!v.gh) v.gh = new Float32Array(6); v.gh[0] = J[22]; v.gh[1] = J[23]; v.gh[2] = J[6]; v.gh[3] = J[7]; v.gh[4] = J[8]; v.gh[5] = J[9];
   limb(ctx, J[22], J[23], J[6], J[7], J[8], J[9], AW, armF, tc(-0.36), O, flat);
-  if (bare && wt !== 'gaunt') { cuff(ctx, J[6], J[7], J[8], J[9], 0.6, 7.8, 6.6, C(shade(skin, -0.04)), O); ctx.strokeStyle = O; ctx.lineWidth = 2; const cx = J[6] + (J[8] - J[6]) * 0.6, cy = J[7] + (J[9] - J[7]) * 0.6, ax = J[8] - J[6], ay = J[9] - J[7], al = Math.hypot(ax, ay) || 1; ctx.beginPath(); ctx.moveTo(cx - ay / al * 5.2, cy + ax / al * 5.2); ctx.lineTo(cx + ay / al * 5.2, cy - ax / al * 5.2); ctx.stroke(); }
+  if (bare && wt !== 'gaunt') { cuff(ctx, J[6], J[7], J[8], J[9], 0.6, 7.8, 6.6, C(shade(skin, -0.04)), O); const cx = J[6] + (J[8] - J[6]) * 0.6, cy = J[7] + (J[9] - J[7]) * 0.6, ax = J[8] - J[6], ay = J[9] - J[7], al = Math.hypot(ax, ay) || 1;
+    ctx.strokeStyle = O; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(cx - ay / al * 6.4, cy + ax / al * 6.4); ctx.lineTo(cx + ay / al * 6.4, cy - ax / al * 6.4); ctx.stroke(); if (!flat) wraps(ctx, J[6], J[7], J[8], J[9], 6.8, O); }
   if (body && (body.t === 'plate' || body.t === 'regalia' || body.t === 'mail' || body.t === 'fur')) { ctx.fillStyle = tc(0.15); ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(J[22] + 2, J[23] + 3, 9, 7.5, 0.3, 0, 7); ctx.fill(); ctx.stroke(); }
   // bàn tay / găng
   const fa = Math.atan2(J[9] - J[7], J[8] - J[6]);
   if (wt === 'gaunt') { ctx.fillStyle = C(dw.c); ctx.strokeStyle = O; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(J[8], J[9], 8.5, 7.5, fa, 0, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(J[8], J[9], 5, fa - 1, fa + 0.4); ctx.stroke(); }
-  else { ctx.fillStyle = C(skin); ctx.strokeStyle = O; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(J[8] + Math.cos(fa), J[9] + Math.sin(fa), 5.8, 4.9, fa, 0, 7); ctx.fill(); ctx.stroke();
-    if (!flat) { ctx.strokeStyle = shade(skin, -0.38); ctx.lineWidth = 1.1; const cx = Math.cos(fa), sy = Math.sin(fa); for (const o of [-2.2, 1]) { ctx.beginPath(); ctx.moveTo(J[8] + cx * 3 - sy * o, J[9] + sy * 3 + cx * o); ctx.lineTo(J[8] + cx * 6 - sy * o, J[9] + sy * 6 + cx * o); ctx.stroke(); } ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(J[8] - sy * 2.4, J[9] + cx * 2.4 - 1.5, 1.8, 0, 7); ctx.fill(); } }
+  else hand(ctx, J[8], J[9], fa, C(skin), O, flat, castH && f.w.g === 'hand');
   if (wt === 'claw' && !white) { ctx.strokeStyle = OUT; ctx.lineWidth = 3.6; for (const o of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(J[8] + Math.cos(fa) * 4, J[9] + Math.sin(fa) * 4 + o); ctx.lineTo(J[8] + Math.cos(fa) * 24, J[9] + Math.sin(fa) * 24 + o * 1.6); ctx.stroke(); } ctx.strokeStyle = dw.c; ctx.lineWidth = 1.6; for (const o of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(J[8] + Math.cos(fa) * 4, J[9] + Math.sin(fa) * 4 + o); ctx.lineTo(J[8] + Math.cos(fa) * 24, J[9] + Math.sin(fa) * 24 + o * 1.6); ctx.stroke(); } tipOut[0] = J[8] + Math.cos(fa) * 26; tipOut[1] = J[9] + Math.sin(fa) * 26; tipOut[2] = J[8]; tipOut[3] = J[9]; }
   if (wt === 'katar' && !white) { ctx.fillStyle = dw.c; ctx.strokeStyle = OUT; ctx.lineWidth = 1.8; const cx = Math.cos(fa), sy = Math.sin(fa); ctx.beginPath(); ctx.moveTo(J[8] - sy * 4, J[9] + cx * 4); ctx.lineTo(J[8] + cx * 30, J[9] + sy * 30); ctx.lineTo(J[8] + sy * 4, J[9] - cx * 4); ctx.closePath(); ctx.fill(); ctx.stroke(); tipOut[0] = J[8] + cx * 30; tipOut[1] = J[9] + sy * 30; tipOut[2] = J[8]; tipOut[3] = J[9]; }
   if (wt === 'tonfa' && !white) { ctx.strokeStyle = OUT; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(J[8] + Math.cos(fa) * 12, J[9] + Math.sin(fa) * 12); ctx.lineTo(J[8] - Math.cos(fa) * 30, J[9] - Math.sin(fa) * 30); ctx.stroke(); ctx.strokeStyle = dw.c; ctx.lineWidth = 4.4; ctx.stroke(); }
@@ -442,6 +496,7 @@ function drawFoot(ctx, x, y, c, O, feet) {
   if (feet && feet.t === 'sandal') { ctx.moveTo(x - 5, y - 1); ctx.lineTo(x + 10, y - 1); ctx.lineTo(x + 10, y + 2); ctx.lineTo(x - 5, y + 2); }
   else { ctx.moveTo(x - 5, y - 6); ctx.lineTo(x + 5, y - 5); ctx.quadraticCurveTo(x + 13, y - 3, x + 13, y + 1.5); ctx.lineTo(x - 6, y + 2); }
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (!feet || feet.t !== 'sandal') { ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 5, y + 1); ctx.lineTo(x + 12, y + 0.8); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(x - 1, y - 5); ctx.lineTo(x + 4, y - 3); ctx.moveTo(x + 1, y - 6); ctx.lineTo(x + 6, y - 2.6); ctx.stroke(); }
 }
 
 // ---------- quái thú ----------

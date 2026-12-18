@@ -132,10 +132,13 @@ export class Scene {
     switch (e.k) {
       case 'hit': { if (b && e.f != null) { const tf = b.f.find((q) => q.id === e.f); if (tf && !tf.beast) flinch(visOf(this.vis, tf), e.big ? 2 : 1, e.dir, tf.face); } const n = e.big ? 14 : 7; for (let i = 0; i < n; i++) { const a = (Math.random() - 0.5) * 2.2 + (e.dir > 0 ? 0 : Math.PI), s = 260 + Math.random() * (e.big ? 700 : 400); P.push({ t: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.22 + Math.random() * 0.15, l0: 0.3, c: i % 3 ? '#fff' : e.c }); }
         this.fx.push({ t: 'ring', x: e.x, y: e.y, life: e.big ? 0.32 : 0.2, l0: e.big ? 0.32 : 0.2, r: e.big ? 70 : 38, c: e.c });
+        this.fx.push({ t: 'impact', x: e.x, y: e.y, life: e.big ? 0.14 : 0.1, l0: e.big ? 0.14 : 0.1, s: e.big ? 1.5 : 1, a: Math.random() * 6, dir: e.dir || 1 });
+        for (let i = 0; i < (e.big ? 10 : 5); i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4 + (e.dir || 1) * 0.5, sp = 200 + Math.random() * 520; P.push({ t: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 1800, life: 0.35 + Math.random() * 0.3, l0: 0.6, c: '#ffb04a' }); }
+        if (e.big) { this.cam.z *= 1.025; for (let i = 0; i < 6; i++) P.push({ t: 'dust', x: e.x + (Math.random() - 0.5) * 50, y: 0, vx: (Math.random() - 0.5) * 220, vy: -40 - Math.random() * 60, g: 0, life: 0.6, l0: 0.6, r: 10 + Math.random() * 8, c: this.dustC() }); }
         if (e.big) this.fx.push({ t: 'slash', x: e.x, y: e.y, life: 0.16, l0: 0.16, a: (Math.random() - 0.5) * 1.2, c: '#fff', s: 1.2 });
         this.nums.push({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 30, v: e.dmg, life: 0.85, big: e.big, c: e.team === 0 ? '#ff7a8a' : '#fff4b0', combo: e.combo });
         const vv = this.vis.get(e.f); if (vv) vv.flash = 0.07; break; }
-      case 'block': this.fx.push({ t: 'shield', x: e.x, y: e.y, life: 0.2, l0: 0.2, c: e.c }); for (let i = 0; i < 4; i++) P.push({ t: 'spark', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 400, vy: -Math.random() * 300, life: 0.2, l0: 0.2, c: '#bfe8ff' }); break;
+      case 'block': if (b) { let bf = null, bd = 1e9; for (const q of b.f) { const d = Math.abs(q.x - e.x); if (q.st === 'block' && d < bd) { bd = d; bf = q; } } if (bf && !bf.beast) visOf(this.vis, bf).bk = 0.14; } this.fx.push({ t: 'shield', x: e.x, y: e.y, life: 0.2, l0: 0.2, c: e.c }); for (let i = 0; i < 4; i++) P.push({ t: 'spark', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 400, vy: -Math.random() * 300, life: 0.2, l0: 0.2, c: '#bfe8ff' }); break;
       case 'counter': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.3, l0: 0.3, r: 80, c: '#ffb04a' }); this.shake = Math.max(this.shake, 6); break;
       case 'cancel': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.25, l0: 0.25, r: 60, c: e.c || '#fff' }); break;
       case 'chg': this.parts.push({ t: 'spark', x: e.x + (Math.random() - 0.5) * 80, y: e.y + (Math.random() - 0.5) * 90, vx: 0, vy: -60, g: 0, life: 0.35, l0: 0.35, c: e.c || '#ffd34e', r: 3 }); break;
@@ -306,7 +309,7 @@ export class Scene {
     ctx.restore(); ctx.globalAlpha = 1;
     // lưu vệt chém đầu vũ khí (toạ độ thế giới)
     const atk = f.st === 'atk' && f.mv && !f.mv.dive && f.t > f.mv.a0 * 0.6 && f.t < f.mv.a1 + 0.06;
-    if (tip && atk && f.w.kind !== 'gun') { const sx = fx * s, k = 1 / z, hy = -(v.hop || 0) * s * k; v.trail.push([f.x + (tip[0] * sx) * k, f.y + hy + tip[1] * s * k, f.x + (tip[2] * sx) * k, f.y + hy + tip[3] * s * k, 0.14]); if (v.trail.length > 9) v.trail.shift(); }
+    if (tip && atk && f.w.kind !== 'gun') { const sx = fx * s, k = 1 / z, hy = -(v.hop || 0) * s * k; v.trail.push([f.x + (tip[0] * sx) * k + (v.lunge || 0) * f.sc * f.face, f.y + hy + tip[1] * s * k, f.x + (tip[2] * sx) * k + (v.lunge || 0) * f.sc * f.face, f.y + hy + tip[3] * s * k, 0.2]); if (v.trail.length > 16) v.trail.shift(); }
     for (const t of v.trail) t[4] -= dt; while (v.trail.length && v.trail[0][4] <= 0) v.trail.shift();
     // trạng thái
     if (f.fx.shield) { ctx.strokeStyle = rgba('#7affc8', 0.5 + Math.sin(this.time * 8) * 0.2); ctx.lineWidth = 2.5; ctx.fillStyle = 'rgba(122,255,200,0.08)'; ctx.beginPath(); ctx.ellipse(x, y - f.hh * 0.55 * s, 46 * s, f.hh * 0.62 * s, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
@@ -329,12 +332,18 @@ export class Scene {
     ctx.restore();
   }
   drawTrail(ctx, v, WX, WY, f) {
-    // vệt chém: dải mờ dần theo thời gian, mép trước sáng gắt, lõi màu hệ của vũ khí
-    const t = v.trail, n = t.length, d = f.w.draw || {}; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const c = d.t === 'saber' ? d.c : f.fx.gold ? '#ffd34e' : f.fx.rage ? '#ff6a5a' : d.glow || '#bcd8ff';
-    for (let i = 1; i < n; i++) { const a = t[i - 1], q = t[i], u = i / (n - 1), al = 0.06 + 0.42 * u * u;
-      ctx.fillStyle = rgba(c, al); ctx.beginPath(); ctx.moveTo(WX(a[0]), WY(a[1])); ctx.lineTo(WX(q[0]), WY(q[1])); ctx.lineTo(WX(q[2]), WY(q[3])); ctx.lineTo(WX(a[2]), WY(a[3])); ctx.closePath(); ctx.fill(); }
-    ctx.lineCap = 'round'; for (let i = 1; i < n; i++) { const a = t[i - 1], q = t[i], u = i / (n - 1); ctx.strokeStyle = 'rgba(255,255,255,' + (0.15 + 0.75 * u).toFixed(2) + ')'; ctx.lineWidth = 0.8 + u * 2.8; ctx.beginPath(); ctx.moveTo(WX(a[0]), WY(a[1])); ctx.lineTo(WX(q[0]), WY(q[1])); ctx.stroke(); }
+    // vệt chém hình lưỡi liềm (nội suy Catmull-Rom cho mượt): đuôi mờ, mép trước sắc và sáng
+    const t = v.trail, n = t.length, d = f.w.draw || {}; if (n < 2) return;
+    const c = d.t === 'saber' ? d.c : f.fx.gold ? '#ffd34e' : f.fx.rage ? '#ff6a5a' : d.glow || '#d8e4ff';
+    const O = this._tO || (this._tO = []), I = this._tI || (this._tI = []), A = this._tA || (this._tA = []); O.length = I.length = A.length = 0;
+    const cr = (p0, p1, p2, p3, u) => { const u2 = u * u, u3 = u2 * u; return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3); };
+    for (let i = 0; i < n - 1; i++) { const a = t[Math.max(0, i - 1)], b2 = t[i], c2 = t[i + 1], e = t[Math.min(n - 1, i + 2)];
+      for (let s = 0; s < 4; s++) { const u = s / 4; O.push(WX(cr(a[0], b2[0], c2[0], e[0], u)), WY(cr(a[1], b2[1], c2[1], e[1], u))); I.push(WX(cr(a[2], b2[2], c2[2], e[2], u)), WY(cr(a[3], b2[3], c2[3], e[3], u))); A.push(b2[4] + (c2[4] - b2[4]) * u); } }
+    const l = t[n - 1]; O.push(WX(l[0]), WY(l[1])); I.push(WX(l[2]), WY(l[3])); A.push(l[4]);
+    const m = A.length; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 1; i < m; i++) { const k = Math.max(0, A[i] / 0.2), u = i / (m - 1), al = (0.04 + 0.4 * u * u) * k;
+      ctx.fillStyle = rgba(c, al.toFixed(3)); ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); ctx.lineTo(O[i * 2], O[i * 2 + 1]); ctx.lineTo(I[i * 2], I[i * 2 + 1]); ctx.lineTo(I[i * 2 - 2], I[i * 2 - 1]); ctx.closePath(); ctx.fill(); }
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; for (let i = Math.max(1, m - 18); i < m; i++) { const u = (i - (m - 18)) / 18, k = Math.max(0, A[i] / 0.2); ctx.globalAlpha = Math.max(0, Math.min(1, u)) * k; ctx.lineWidth = 0.6 + u * 2.6; ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); ctx.lineTo(O[i * 2], O[i * 2 + 1]); ctx.stroke(); }
     ctx.restore();
   }
   drawProj(ctx, p, WX, WY, z, T) {
@@ -417,6 +426,9 @@ export class Scene {
         case 'log': { const x = WX(e.x), y = WY(e.y) - 50 * z + u * u * 50 * z; ctx.translate(x, y); ctx.rotate(u * 2); ctx.globalAlpha = 1 - Math.max(0, u - 0.7) / 0.3; ctx.fillStyle = '#a07444'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.rect(-14 * z, -40 * z, 28 * z, 80 * z); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#d8b07a'; ctx.beginPath(); ctx.ellipse(0, -40 * z, 14 * z, 5 * z, 0, 0, TAU); ctx.fill(); ctx.stroke(); break; }
         case 'geyser': { ctx.globalCompositeOperation = 'lighter'; const x = WX(e.x), y = WY(0), h = 300 * z * Math.min(1, u * 4) * (1 - u); ctx.fillStyle = 'rgba(255,120,40,0.7)'; ctx.fillRect(x - 24 * z, y - h, 48 * z, h); ctx.fillStyle = 'rgba(255,230,150,0.8)'; ctx.fillRect(x - 9 * z, y - h, 18 * z, h); break; }
         case 'zap': { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(e.c, 1 - u); ctx.lineWidth = 3; ctx.beginPath(); const P = e.pts; for (let k = 0; k < P.length - 1; k++) { const [x0, y0] = P[k], [x1, y1] = P[k + 1]; ctx.moveTo(WX(x0), WY(y0)); for (let j = 1; j <= 6; j++) { const t = j / 6; ctx.lineTo(WX(x0 + (x1 - x0) * t) + (j < 6 ? (Math.random() - 0.5) * 18 : 0), WY(y0 + (y1 - y0) * t) + (j < 6 ? (Math.random() - 0.5) * 18 : 0)); } } ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); break; }
+        case 'impact': { ctx.globalCompositeOperation = 'lighter'; const x = WX(e.x), y = WY(e.y), q = Math.max(0, e.life / e.l0), R = (26 + (1 - q) * 30) * z * e.s;
+          ctx.fillStyle = 'rgba(255,250,235,' + (0.9 * q).toFixed(2) + ')'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const an = e.a + i * Math.PI / 4, r1 = i % 2 ? R * 0.45 : R, r0 = R * 0.09; ctx.moveTo(x + Math.cos(an - 0.12) * r0, y + Math.sin(an - 0.12) * r0); ctx.lineTo(x + Math.cos(an) * r1, y + Math.sin(an) * r1); ctx.lineTo(x + Math.cos(an + 0.12) * r0, y + Math.sin(an + 0.12) * r0); } ctx.fill();
+          ctx.fillStyle = 'rgba(255,220,160,' + (0.5 * q).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x, y, R * 0.32, 0, TAU); ctx.fill(); break; }
         case 'muzzle': { ctx.globalCompositeOperation = 'lighter'; const x = WX(e.x), y = WY(e.y), d = e.d, L = (22 + e.rot * 14) * z, q = Math.max(0, e.life / e.l0);
           ctx.fillStyle = 'rgba(255,170,60,' + (0.35 * q).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(x + d * 6 * z, y, 16 * z, 0, TAU); ctx.fill();
           ctx.fillStyle = 'rgba(255,225,140,0.95)'; ctx.beginPath(); ctx.moveTo(x, y - 5 * z); ctx.lineTo(x + d * L * 0.45, y - 9 * z * (0.6 + e.rot * 0.5)); ctx.lineTo(x + d * L * 0.55, y - 3 * z); ctx.lineTo(x + d * L, y); ctx.lineTo(x + d * L * 0.55, y + 3 * z); ctx.lineTo(x + d * L * 0.45, y + 9 * z * (1.1 - e.rot * 0.5)); ctx.lineTo(x, y + 5 * z); ctx.closePath(); ctx.fill();
@@ -428,7 +440,7 @@ export class Scene {
   }
   drawParts(ctx, WX, WY, z, dt) {
     const P = this.parts; let w = 0; if (P.length > 700) P.splice(0, P.length - 700);
-    for (let i = 0; i < P.length; i++) { const p = P[i]; p.life -= dt; if (p.life <= 0) continue; P[w++] = p; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t === 'dust') { p.vx *= 0.92; } if ((p.t === 'rock' || p.t === 'shell') && p.y > 0) { p.y = 0; p.vy *= -0.3; p.vx *= 0.6; }
+    for (let i = 0; i < P.length; i++) { const p = P[i]; p.life -= dt; if (p.life <= 0) continue; P[w++] = p; p.vy += (p.g || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.t === 'dust') { p.vx *= 0.92; } if ((p.t === 'rock' || p.t === 'shell' || (p.t === 'spark' && p.g)) && p.y > 0) { p.y = 0; p.vy *= -0.3; p.vx *= 0.6; }
       const a = Math.max(0, p.life / p.l0), x = WX(p.x), y = WY(p.y);
       switch (p.t) {
         case 'spark': ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(p.c, a); ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - p.vx * 0.03 * z, y - p.vy * 0.03 * z); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; break;
