@@ -53,7 +53,8 @@ async function main() {
     const files = (await walk(dir)).filter((f) => !f.endsWith('.test.js'));
     let size = 0;
     for (const f of files) size += (await fs.stat(path.join(dir, f))).size;
-    if (size > GAME_BUDGET) fail(`games/${slug} nặng ${(size / 1024).toFixed(0)} KB, vượt giới hạn 1 MB`);
+    const budget = meta.premium ? 2 * GAME_BUDGET : GAME_BUDGET; // Siêu phẩm được 2 MB
+    if (size > budget) fail(`games/${slug} nặng ${(size / 1024).toFixed(0)} KB, vượt giới hạn ${budget / GAME_BUDGET} MB`);
     // thêm thẻ mô tả cho trang game nếu chưa có
     const ih = path.join(DIST, 'games', slug, 'index.html');
     let html = await fs.readFile(ih, 'utf8');

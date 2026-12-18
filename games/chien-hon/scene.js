@@ -4,6 +4,7 @@ import { MAP, SKILL, WEAPON } from './data.js';
 const TURN_T = 0.13;
 import { drawHuman, drawBeast, drawWeapon, visOf, stepPose, rgba, shade } from './paint.js';
 import { TW, LH, VIS, GTW, GTH, bakeMap } from './bg.js';
+function lerpC(a, b, t) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
 const OUT = '#14101f';
 const TAU = Math.PI * 2;
