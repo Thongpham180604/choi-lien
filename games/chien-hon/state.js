@@ -17,7 +17,7 @@ export function fresh() {
     camp: { stars: {} }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
     best: { surv: 0, squad: 0 },
     opt: { quality: 1, diff: 2, map: 'temple', rounds: 3, squadN: 3, bars: 1 }, name: '',
-    wm: {}, cos: {}, ach: {}, titles: {}, title: '', daily: null, weekly: null, rank: null, prog: { bestStreak: 0, freeze: 0, weeks: 0, sDays: {} } };
+    wm: {}, cos: {}, ach: {}, titles: {}, title: '', tut: null, daily: null, weekly: null, rank: null, prog: { bestStreak: 0, freeze: 0, weeks: 0, sDays: {} } };
 }
 // ---------- nâng cấp / làm sạch dữ liệu lưu: mọi save cũ, hỏng hoặc của bản mới hơn đều nạp được ----------
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);

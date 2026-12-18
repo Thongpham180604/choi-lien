@@ -8,7 +8,8 @@ import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint, moveSfx } 
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
 import { matchEnd } from './progression.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
-import { UI } from './ui.js';
+import { UI, drawFoot } from './ui.js';
+import { Tut } from './tutorial.js';
 import { Adventure } from './adv.js';
 
 const Hub = window.Hub; Hub.textInput = true;
@@ -104,11 +105,12 @@ export const API = {
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); return b; }
 function startMode(kind, cfg) {
-  UI.hide(); hudReset(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
+  UI.hide(); hudReset(); Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
   G = { kind, cfg, round: 1, wins: [0, 0], phase: 'intro', phaseT: 0, wave: 0, stats: { dealt: 0, taken: 0, combo: 0, parries: 0, kills: 0 }, t0: performance.now() };
   layoutTouch(kind === 'duo' ? 2 : 1); if (rotCheck) setTimeout(rotCheck, 0); // hiện gợi ý xoay ngay khi vào trận (không đợi nhịp 250 ms)
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1, map: G.b.map && G.b.map.id }); Hub.started(); return; }
   if (kind === 'lab') { setupLab(); music(false); Hub.started(); return; }
+  if (kind === 'tut') { setupTut(); music(false); Hub.started(); return; }
   setupRound(); music(true, { bpm: kind === 'surv' ? 140 : 132, key: Math.floor(Math.random() * 3), map: G.b.map && G.b.map.id, boss: !!(G.foe && G.foe.boss) }); Hub.started(); S.stats.played++;
   if (kind === 'rank') { S.rankLive = 1; persist(true); } else persist(); // trận xếp hạng đang dở: đóng/tải lại trang giữa trận vẫn tính thua (xem rankForfeit lúc khởi động)
 }
@@ -188,6 +190,9 @@ function labBar(on) {
   labEl.hidden = !on; if (!on) return; const b = BEH.find((x) => x[0] === LAB.beh);
   labEl.innerHTML = `<button data-l="tog" class="ltog">🧪 ${T('Phòng tập', 'Lab')} ▾</button><div class="lbody"><button data-l="gear">🎒 ${T('Đổi vũ khí & chiêu', 'Weapon & skills')}</button><button data-l="beh">🎯 ${T(b[1], b[2])}</button><button data-l="n">👥 ×${LAB.n}</button><button data-l="inf" class="${LAB.inf ? 'on' : ''}">⚡ ${T('Khí vô hạn', 'Infinite ki')}</button><button data-l="cd" class="${LAB.nocd ? 'on' : ''}">⏱ ${T('Không hồi chiêu', 'No cooldown')}</button><button data-l="map">🗺</button><button data-l="reset">↺</button><button data-l="quit">✕ ${T('Thoát', 'Quit')}</button></div>`;
 }
+// ---------- hướng dẫn (tutorial.js): sân tập riêng, bài học tự nhận biết thành công ----------
+function setupTut() { G.b = newBattle(LAB.map || 'temple', { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; Tut.start(G, { mk: mkFighter, scene, menu: toMenu, start: API.start, vw: () => VW }); }
+const sandbox = () => G.kind === 'lab' || G.kind === 'tut';
 function nextWave() {
   const b = G.b; G.wave++; const w = G.wave, lv = Math.min(10, 1 + Math.floor(w / 2)), n = Math.min(4, 1 + Math.floor((w - 1) / 3));
   for (let i = 0; i < n; i++) { const side = i % 2 ? -1 : 1, x = Math.max(-b.W + 80, Math.min(b.W - 80, G.p1.x + side * (420 + i * 60)));
@@ -201,7 +206,7 @@ function nextWave() {
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#ffd34e', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  labBar(false); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
+  labBar(false); Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
 }
 // ---------- xếp hạng: bỏ trận = thua ----------
 const rankLive = () => !!G && G.kind === 'rank' && G.phase !== 'end';
@@ -231,20 +236,22 @@ function update(dt) {
     for (let i = 0; i < 2; i++) { const f = i ? G.p2 : G.p1; if (f) { f.lockOn = lk && G.kind !== 'demo'; f.mouseAim = false; } }
     if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
   if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
-  if (G.kind !== 'lab' && G.kind !== 'duo' && G.kind !== 'demo' && G.p1 && (G.qT = (G.qT || 0) - dt) <= 0) { G.qT = 0.5; const p = G.p1; if (G.qp !== p) { G.qp = p; G.qc = p.casts || 0; G.qd = p.dealt; }
+  if (!sandbox() && G.kind !== 'duo' && G.kind !== 'demo' && G.p1 && (G.qT = (G.qT || 0) - dt) <= 0) { G.qT = 0.5; const p = G.p1; if (G.qp !== p) { G.qp = p; G.qc = p.casts || 0; G.qd = p.dealt; }
     if ((p.casts || 0) > G.qc) { qAdd('skill', p.casts - G.qc); G.qc = p.casts; } if (p.dealt - G.qd >= 50) { qAdd('dealt', Math.round(p.dealt - G.qd)); G.qd = p.dealt; } if (p.maxCombo >= 5) qAdd('combo', p.maxCombo); }
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
+  if (G.kind === 'tut') Tut.pre(dt);
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
   for (const e of b.ev) onEvent(e); b.ev.length = 0;
-  if (G.kind !== 'demo' && G.kind !== 'lab') musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
+  if (G.kind === 'tut') Tut.post(dt);
+  if (G.kind !== 'demo' && !sandbox()) musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
   if (G.kind === 'adv') G.adv.postStep(dt);
   Input.endFrame();
   if (G.kind === 'demo') { for (const f of b.f) if (f.dead && f.deadT > 2) { f.dead = false; f.hp = f.maxHp; f.st = 'idle'; f.x = -f.face * 200; f.y = 0; f.vx = f.vy = 0; } return; }
   if (G.kind === 'surv') { if (G.p1.dead) { if ((G.phaseT += dt) > 2.2 && G.phase !== 'end') endMatch(false); } else if (!b.f.some((f) => f.team === 1 && f.main && !f.dead)) { G.phaseT += dt; if (G.phaseT > 1.6) { G.phaseT = 0; S.best.surv = Math.max(S.best.surv, G.wave); b.f = b.f.filter((f) => f.team === 0 || !f.dead); nextWave(); } } return; }
-  if (G.kind === 'adv' || G.kind === 'lab') return;
+  if (G.kind === 'adv' || sandbox()) return;
   if (b.over && G.phase === 'fight') { G.phase = 'ko'; G.phaseT = 0; sfx('ko'); }
   if (G.phase === 'ko') { G.phaseT += dt; if (G.phaseT > 2.4) endRound(b.winner); }
 }
@@ -261,8 +268,9 @@ function onEvent(e) {
   audioEvent(e); hudEvent(e);
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
   if (e.k === 'hit' && G.kind === 'lab') labHit(e);
+  if (G.kind === 'tut') Tut.event(e);
   if (e.k === 'hit' && G.kind === 'adv') G.adv.onHit(e);
-  const QK = G.kind !== 'lab' && G.kind !== 'duo';
+  const QK = !sandbox() && G.kind !== 'duo';
   if (e.k === 'parry' && G.p1 && (e.f == null || e.f === G.p1.id)) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
   if (e.k === 'pdodge' && G.p1 && e.f === G.p1.id) { S.stats.pdodges = (S.stats.pdodges || 0) + 1; if (QK) qAdd('pdodge'); }
   if (e.k === 'rage' && G.p1 && e.f === G.p1.id && QK) qAdd('rage');
@@ -542,7 +550,7 @@ function drawHUD(dt) {
   if (k !== 'duo') lowHP(p1);
   if (G.phase === 'ko') { const t = G.phaseT, lb = Math.min(1, t / 0.35) * (1 - Math.max(0, (t - 2.1) / 0.3)) * VH * 0.07; ctx.fillStyle = 'rgba(4,3,8,0.9)'; ctx.fillRect(0, 0, VW, lb); ctx.fillRect(0, VH - lb, VW, lb); }
   if (k === 'adv') { ctx.save(); ctx.translate(sa.l, sa.t); G.adv.hud(ctx, VW - sa.l - sa.r, VH - sa.t - sa.b, ADVH); ctx.restore(); } // HUD phiêu lưu vẽ trong khung an toàn
-  else if (k === 'lab') panel(p1, L, TP, Math.min(380, VW * 0.4), false);
+  else if (k === 'lab' || k === 'tut') panel(p1, L, TP, Math.min(380, VW * 0.4), false);
   else if (k === 'squad' || k === 'surv') {
     panel(p1, L, TP, Math.min(380, narrow ? VW * 0.5 : VW * 0.4), false);
     const foes = SQF2; foes.length = 0; for (const f of b.f) if (f.team === 1 && f.main && !f.dead) foes.push(f); const lw = narrow ? 130 : 170, x = VW - R - lw;
@@ -641,9 +649,11 @@ function drawTouch() {
   for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(8,6,16,0.25)'; ctx.strokeStyle = 'rgba(224,180,90,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(st.ox, st.oy, 70, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(244,239,230,0.45)'; ctx.beginPath(); ctx.arc(st.x, st.y, 28, 0, 7); ctx.fill(); }
   if (Touch.sticks[0].id != null) G.moved = true;
   if (Touch.sticks[0].id == null && Touch.sides === 1 && !G.moved) { ctx.fillStyle = 'rgba(244,239,230,0.32)'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText(T('Chạm & kéo để di chuyển', 'Touch & drag to move'), VW * (VH > VW ? 0.28 : 0.2), VH - (VH > VW ? 90 : 30)); }
+  const hl = G.kind === 'tut' ? Tut.hl() : null; // hướng dẫn: nút cần bấm nháy vòng vàng
   for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.side + bt.id); let label = bt.label, fill = 'rgba(12,10,22,0.38)', ring = 'rgba(224,180,90,0.5)', cdK = 0, rdy = true, glow = null;
     if (bt.id[0] === 's') { const id = f.skills[+bt.id[1]]; if (!id) continue; const s = SKILL[id], sc = s.c.length === 7 ? s.c : '#ffffff'; label = s.icon; const cd = Math.max(0, f.cd[id] || 0); cdK = cd / (s.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1))); rdy = cd <= 0 && f.en >= s.cost; fill = rdy ? rgba(sc, 0.3) : 'rgba(12,10,22,0.42)'; ring = rdy ? rgba(sc, 0.85) : 'rgba(224,180,90,0.25)'; }
     if (bt.id === 'atk') { fill = 'rgba(150,24,40,0.55)'; ring = 'rgba(224,180,90,0.75)'; }
+    if (bt.id === 'kick') { fill = 'rgba(150,62,24,0.52)'; ring = 'rgba(224,180,90,0.75)'; } // ĐÁ: cùng họ màu với ĐÁNH (đỏ cam), biểu tượng bàn chân vẽ tay
     if (bt.id === 'rage') { if (f.rage < 100 || f.fx.rage > 0) { fill = 'rgba(12,10,22,0.38)'; ring = 'rgba(255,80,90,0.35)'; cdK = f.fx.rage > 0 ? 0 : 1 - f.rage / 100; rdy = f.fx.rage > 0; } else { const p = 0.5 + 0.5 * Math.sin(now / 150); fill = 'rgba(220,40,55,' + (0.45 + p * 0.25).toFixed(2) + ')'; ring = '#ffb0a0'; glow = '#ff3a4a'; } }
     const r = bt.r * (held ? 0.93 : 1);
     if (glow) { ctx.save(); ctx.shadowColor = glow; ctx.shadowBlur = 16; }
@@ -651,7 +661,8 @@ function drawTouch() {
     ctx.strokeStyle = ring; ctx.lineWidth = 1.6; ctx.stroke();
     if (cdK > 0) { ctx.fillStyle = 'rgba(6,5,12,0.5)'; ctx.beginPath(); ctx.moveTo(bt.x, bt.y); ctx.arc(bt.x, bt.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdK); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = '#e0b45a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 1.5, -Math.PI / 2 + Math.PI * 2 * cdK, Math.PI * 1.5); ctx.stroke(); }
-    ctx.globalAlpha = (rdy || bt.id[0] !== 's' ? 1 : 0.5) * Math.max(0.6, tA); ctx.fillStyle = '#fff'; ctx.font = (r * 0.78 | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(label, bt.x, bt.y + r * 0.28); ctx.globalAlpha = tA; }
+    ctx.globalAlpha = (rdy || bt.id[0] !== 's' ? 1 : 0.5) * Math.max(0.6, tA); if (bt.id === 'kick') drawFoot(ctx, bt.x + r * 0.04, bt.y + r * 0.02, r * 0.56, '#fff'); else { ctx.fillStyle = '#fff'; ctx.font = (r * 0.78 | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(label, bt.x, bt.y + r * 0.28); } ctx.globalAlpha = tA;
+    if (hl && bt.side === 0 && hl.includes(bt.id)) { const k = (now % 1000) / 1000; ctx.strokeStyle = 'rgba(255,211,78,' + (0.95 - k * 0.8).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 4 + k * 12, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffd34e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 2, 0, 7); ctx.stroke(); } }
   ctx.restore();
 }
 // chạm nút tạm dừng
@@ -667,7 +678,7 @@ cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !G.b 
   if (best) G.p1.target = best; }, true);
 bindTouch(cv, toLogical, () => G && G.kind !== 'demo' && G.phase !== 'end');
 
-Hub.on('restart', () => { if (G && G.kind !== 'demo' && G.kind !== 'adv') { rankForfeit(); API.retry(); } });
+Hub.on('restart', () => { if (G && G.kind === 'tut') { Tut.restart(); return; } if (G && G.kind !== 'demo' && G.kind !== 'adv') { rankForfeit(); API.retry(); } });
 Hub.on('exit', () => { if (G && G.kind === 'adv') persist(true); rankForfeit(); });
 Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTimeout(() => { const row = document.querySelector('.hub-ov .hub-row'); if (!row || row.querySelector('.dsq-menu')) return; const bt = document.createElement('button'); bt.className = 'hub-btn dsq-menu'; bt.textContent = T('Về menu', 'Main menu');
   const rk = rankLive(); let arm = 0;
@@ -716,6 +727,6 @@ if (Hub.onBack) Hub.onBack(() => {
   const ui = document.getElementById('ui');
   if (ui && !ui.hidden) { if (ui.querySelector('.scr.home')) return false; const b = ui.querySelector('.sheet [data-a="xsheet"]') || ui.querySelector('.hd .back') || ui.querySelector('[data-a="rmenu"]') || ui.querySelector('[data-a="camp"]'); if (b) { b.click(); return true; } return false; }
   if (!G || G.kind === 'demo') return false;
-  if (G.kind === 'lab' || Hub.paused || G.phase === 'end') { if (Hub.paused) Hub.resume(); if (G.kind === 'adv') persist(true); rankForfeit(); toMenu(); return true; } // Back khi đang dừng trận xếp hạng (đã thấy cảnh báo) = bỏ trận, tính thua
+  if (sandbox() || Hub.paused || G.phase === 'end') { if (Hub.paused) Hub.resume(); if (G.kind === 'adv') persist(true); rankForfeit(); toMenu(); return true; } // Back khi đang dừng trận xếp hạng (đã thấy cảnh báo) = bỏ trận, tính thua
   return undefined; // đang đánh: Hub tự tạm dừng
 });
