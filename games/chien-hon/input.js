@@ -77,6 +77,7 @@ function readPad(i) {
   const r = { mx: ax, down: ay, held: now, tap: {} }; for (const k in now) r.tap[k] = now[k] && !prev[k]; padPrev[i] = now; return r;
 }
 
+const dbl = {};
 export const Input = {
   active: false,
   // ghi lệnh vào f.in; who: 'solo' | 'p1' | 'p2'
@@ -93,6 +94,9 @@ export const Input = {
       for (let i = 0; i < 4; i++) if (T('s' + i)) s[i] = true; }
     const pd = padIdx != null ? readPad(padIdx) : null;
     if (pd) { if (pd.mx) mx = pd.mx; if (pd.down) down = true; if (pd.tap.jump) jump = true; if (pd.tap.atk) atk = true; if (pd.held.atk) atkH = true; if (pd.tap.hvy) hvy = true; if (pd.held.hvy) hvyH = true; if (pd.tap.dodge) dodge = true; if (pd.tap.rage) rage = true; if (pd.held.block) block = true; for (let i = 0; i < 4; i++) if (pd.tap['s' + i]) s[i] = true; if (pd.tap.start && window.Hub) Hub.pause(); }
+    // nhấn đúp hướng (phím, cần analog, cần cảm ứng) trong 0,26 giây → bước lướt theo hướng đó
+    { const D = dbl[who] || (dbl[who] = { d: 0, ld: 0, lt: -1e9 }), sd = mx > 0.55 ? 1 : mx < -0.55 ? -1 : Math.abs(mx) < 0.3 ? 0 : D.d, now = performance.now();
+      if (sd && sd !== D.d) { if (sd === D.ld && now - D.lt < 260) { inp.step = sd; D.lt = -1e9; } else { D.ld = sd; D.lt = now; } } D.d = sd; }
     inp.mx = mx; inp.down = down; inp.block = block && !jump; inp.atkH = atkH; inp.hvyH = hvyH;
     if (jump) inp.jump = true; if (atk) inp.atk = true; if (hvy) inp.hvy = true; if (dodge) inp.dodge = true; if (rage) inp.rage = true; for (let i = 0; i < 4; i++) if (s[i]) inp.s[i] = true;
   },
