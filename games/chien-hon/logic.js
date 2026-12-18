@@ -272,7 +272,7 @@ function meleeCheck(b, f, m, dt) {
 }
 // chạm đất sau đòn lao xuống: sóng chấn; bổ nhào bằng vũ khí nặng sóng rộng hơn, phá thủ mạnh và khựng người ra đòn lâu hơn
 function divesLand(b, f) { const P = f.mv && f.mv.plunge, r = (P ? 150 : 110) * f.sc; b.emit({ k: 'shock', x: f.x, y: f.y, c: f.col, big: P ? 1 : 0 }); b.emit({ k: 'shake', v: P ? 11 : 7 }); b.emit({ k: 'sfx', s: 'slam' });
-  for (const o of b.f) if (o.team !== f.team && !o.dead && Math.abs(o.x - f.x) < r && Math.abs(o.y - f.y) < 40) hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * (P ? 1.35 : 1.1) * power(f), kb: [sgn(o.x - f.x) * 300, -380], stun: 0.5, from: f.x, down: true, melee: true, c: f.col, big: true, guardDmg: P ? 4 : 1, chip: P ? 0.25 : 0 }); }
+  for (const o of b.f) if (o.team !== f.team && !o.dead && !(f.mv && f.mv.hitIds && f.mv.hitIds.has(o.id)) && Math.abs(o.x - f.x) < r && Math.abs(o.y - f.y) < 40) hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * (P ? 1.35 : 1.1) * power(f), kb: [sgn(o.x - f.x) * 300, -380], stun: 0.5, from: f.x, down: true, melee: true, c: f.col, big: true, guardDmg: P ? 4 : 1, chip: P ? 0.25 : 0 }); }
 
 // ----- Súng và vũ khí phóng -----
 function fire(b, f, T) {

@@ -508,7 +508,7 @@
   var lastTouch = 0;
   doc.addEventListener('touchend', function (e) {
     var now = Date.now();
-    if (now - lastTouch < 300 && !(e.target.closest && e.target.closest('input,select,textarea'))) e.preventDefault();
+    if (now - lastTouch < 300 && e.cancelable && !(e.target.closest && e.target.closest('input,select,textarea'))) e.preventDefault();
     lastTouch = now;
   }, { passive: false });
   doc.addEventListener('gesturestart', function (e) { e.preventDefault(); });

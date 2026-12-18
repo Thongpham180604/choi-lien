@@ -3,7 +3,7 @@ import { ragWanted, ragStart, ragStep, flinch, ragHand } from './rag.js';
 import { MAP, SKILL, WEAPON } from './data.js';
 const TURN_T = 0.13;
 import { drawHuman, drawBeast, drawWeapon, visOf, stepPose, rgba, shade } from './paint.js';
-import { TW, LH, VIS, GTW, GTH, bakeMap } from './bg.js';
+import { TW, LH, VIS, GTW, GTH, bakeMap, blitLayer } from './bg.js';
 function lerpC(a, b, t) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
 const OUT = '#14101f';
@@ -375,7 +375,7 @@ export class Scene {
     for (let i = 0; i < Ls.length; i++) { const L = Ls[i], s = Math.max(0.3, 1 + (z - 1) * L.zk), w = TW * s, h = (LH - L.y0) * s, base = gy - c.y * z * L.yk + shy * 0.5, top = base - h;
       const ox = ((vw / 2 - w / 2 - c.x * z * L.par) % w + w) % w - w;
       if (i === 0 && top > 0) { ctx.fillStyle = this.skyTop; ctx.fillRect(0, 0, vw, top + 1); }
-      for (let x = ox; x < vw; x += w) ctx.drawImage(L.c, x, top, w + 1, h);
+      for (let x = ox; x < vw; x += w) blitLayer(ctx, L, x, top, w + 1, h);
       if (i === 0) { if (this.bolt > 0) { this.bolt -= dt; ctx.fillStyle = ra('#e6ebff', this.bolt * 3); ctx.fillRect(0, 0, vw, vh); } if (m.hz === 'storm' && Math.random() < dt * 0.25) this.bolt = 0.12; }
       if (q) for (const M of this.mistL[i]) { const S = fogS(this.V.mist), hh = M.h * s * 1.6, my = base - (LH - M.y) * s - hh / 2; ctx.globalAlpha = M.a * 0.85;
         for (let k = 0; k < 2; k++) { const ww = vw * (0.8 + k * 0.2), span = vw + ww, xx = ((T * M.sp * (1 + k * 0.35) - c.x * z * L.par + k * 431) % span + span) % span - ww; ctx.drawImage(S, xx, my + k * hh * 0.12, ww, hh); } ctx.globalAlpha = 1; }

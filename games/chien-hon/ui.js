@@ -53,6 +53,7 @@ function skillThumb(id) {
   const url = c.toDataURL(); thumbs.set(key, url); return url;
 }
 export function weaponThumb(id) {
+  if (!WEAPON[id]) id = 'fist';
   if (thumbs.has(id)) return thumbs.get(id);
   const w = WEAPON[id], c = document.createElement('canvas'); c.width = 168; c.height = 84; const x = c.getContext('2d'); x.scale(2, 2);
   const f = { st: 'idle', spin: 0, w, fx: {}, vx: 0 }, d = w.draw || {};
@@ -103,7 +104,7 @@ function home() {
   show(`<div class="logo"><div class="kicker">${T('Võ đài huyền thoại', 'Legendary arena')}</div><h1>CHIẾN HỒN</h1><div class="sub">${WEAPONS.length} ${T('vũ khí', 'weapons')} · ${SKILLS.length} ${T('chiêu thức', 'skills')} · ${ARMORS.length} ${T('món giáp', 'armors')} · ${MAPS.length} ${T('đấu trường', 'arenas')}</div></div>
   <div class="gold big">${coin()}${S.gold.toLocaleString()}</div>
   <div class="modes">
-    <button class="mode hero" data-a="adv"><i class="mi">🗺️</i><b>${T('Phiêu lưu', 'Adventure')}</b><small>${adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + regionName(adv.region) : T('Đi qua 8 vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel 8 lands, hunt monsters, shop in each town, defeat bosses')}</small></button>
+    <button class="mode hero" data-a="adv"><i class="mi">🗺️</i><b>${T('Phiêu lưu', 'Adventure')}</b><small>${adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + regionName(adv.region) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses')}</small></button>
     <button class="mode" data-a="camp"><i class="mi">📜</i><b>${T('Chiến dịch', 'Campaign')}</b><small>${st}/90 ★</small></button>
     <button class="mode" data-a="rank" style="--rk:${TIERS[tierOf()].c}"><i class="mi">🏆</i><b>${T('Xếp hạng', 'Ranked')}</b><small><span style="color:${TIERS[tierOf()].c}">${esc(L(TIERS[tierOf()]))}</span> · ${rankPts()} ${T('điểm', 'pts')}</small></button>
     <button class="mode" data-a="solo"><i class="mi">⚔️</i><b>${T('Đấu đơn', 'Duel')}</b><small>${T('1 đấu 1 với máy', '1 vs CPU')}</small></button>
@@ -173,7 +174,7 @@ function setup(kind) {
   <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')} ▶</button></div>`, 'setup');
 }
 function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>✎</em></button>`; }
-function keyLine(who) { const k = KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('đánh', 'atk')} ${k.atk} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
+function keyLine(who) { const k = (who === 'solo' && Hub.lang() === 'en' && KEYHELP.soloEn) || KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('đánh', 'atk')} ${k.atk} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
 handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind); };
 handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind); };
 handlers.rounds = (v) => { S.opt.rounds = +v; persist(); setup(setupKind); };
@@ -495,7 +496,7 @@ function wSpecial(w) { const c = weaponClass(w), X = c && WSP[c]; if (!X) return
   const m = MOVES[spMove(c)], dm = m && m.dmg ? ' · ' + T('Sát thương ×', 'Damage ×') + m.dmg : '';
   return '<div class="wsp"><b>' + T('Đòn riêng: ', 'Special: ') + esc(T(X.n[0], X.n[1])) + '</b> — <kbd>' + esc(T(X.k[0], X.k[1])) + '</kbd><small>' + esc(T(X.d[0], X.d[1])) + dm + '</small></div>'; }
 function howto() {
-  const k = KEYHELP.solo;
+  const k = Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo;
   return `<div class="howto"><h3>${T('Điều khiển', 'Controls')}</h3><ul>
   <li>⌨️ ${T('Di chuyển', 'Move')}: <b>${k.move}</b> · ${T('Nhảy (2 lần)', 'Jump (double)')}: <b>${k.jump}</b> · ${T('Đỡ', 'Block')}: <b>${k.block}</b></li>
   <li>${T('Đánh thường (liên hoàn)', 'Attack (combo)')}: <b>${k.atk}</b> · ${T('Đòn nặng (phá thủ)', 'Heavy (guard breaker)')}: <b>${k.hvy}</b> · ${T('Lướt né (bất tử ngắn)', 'Dodge (brief i-frames)')}: <b>L / Shift</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b> · ${T('Nộ Hồn', 'Soul Rage')}: <b>V</b></li>

@@ -136,8 +136,8 @@ export class Adventure {
     if (k === 'ambush') { const n = 3 + Math.floor(Math.min(i, 8) / 3), ids = []; for (let j = 0; j < n; j++) { const side = j % 2 ? 1 : -1, x = Math.max(this.camp + 80, Math.min(this.arena - 40, p.x + side * (300 + rnd() * 200))); const f = this.mkMob(pickR(this.R.mob), x, { elite: j === 0 && i >= 2 }); f.ctrl = 'ai'; f.aggro = 2000; this.b.add(f); ids.push(f.id); }
       this.ev = { k, ids, t: 90 }; this.toast(T('PHỤC KÍCH!', 'AMBUSH!'), 2.2, T('Hạ hết bọn chúng để nhận rương thưởng', 'Defeat them all for a reward chest')); sfx('round'); }
     else if (k === 'cache') { const x = ahead(650); this.addChest(x, 2); this.toast(T('Có ánh vàng lấp lánh phía trước…', 'Something golden glints ahead…'), 2.6, T('Một Rương Vàng đã lộ ra', 'A Golden Chest has surfaced')); sfx('coin'); }
-    else if (k === 'merchant') { this.addMerchant(ahead(520)); this.toast(T('Lão Hàng Rong ghé qua', 'A peddler wanders by'), 2.4, T('Ông ta bán bình thuốc, bảo vật và bản đồ kho báu', 'He sells potions, relics and treasure maps')); }
-    else if (k === 'moon') { this.ev = { k, t: 45 }; this.toast(T('TRĂNG MÁU', 'BLOOD MOON'), 2.6, T('Tinh anh xuất hiện dày đặc · vàng ×1.5 trong 45 giây', 'Elites swarm · gold ×1.5 for 45 seconds')); sfx('aura'); this.scene.flash = 0.2; this.scene.flashC = '#ff3a4a'; }
+    else if (k === 'merchant') { this.addMerchant(ahead(520)); sfx('peddler'); this.toast(T('Lão Hàng Rong ghé qua', 'A peddler wanders by'), 2.4, T('Ông ta bán bình thuốc, bảo vật và bản đồ kho báu', 'He sells potions, relics and treasure maps')); }
+    else if (k === 'moon') { this.ev = { k, t: 45 }; sfx('moon'); this.toast(T('TRĂNG MÁU', 'BLOOD MOON'), 2.6, T('Tinh anh xuất hiện dày đặc · vàng ×1.5 trong 45 giây', 'Elites swarm · gold ×1.5 for 45 seconds')); sfx('aura'); this.scene.flash = 0.2; this.scene.flashC = '#ff3a4a'; }
     else { const bt = this.R.mob.filter((m) => m[0] === 'bandit'), m = bt.length ? pickR(bt) : ['bandit', 'katana'], f = this.mkMob(m, ahead(560), { elite: true, champ: true, nAff: 2 + (i >= 4 ? 1 : 0) }); f.ctrl = 'ai'; f.aggro = 1400; this.b.add(f);
       this.toast(T('KẺ THÁCH ĐẤU', 'A CHALLENGER'), 2.6, '“' + P2(pickR(ADV_TAUNT)) + '”'); sfx('round'); }
   }
@@ -215,7 +215,7 @@ export class Adventure {
   pickup(c) {
     const p = this.p, A = this.A, i = this.ri;
     if (!c.kind) { addGold(c.v); this.float('+' + c.v + '💰', p.x, p.y - 150, '#ffd34e'); sfx('coin'); return; }
-    if (c.kind === 'seal') { A.seals[i] = (A.seals[i] || 0) + 1; const need = this.sealNeed(); this.toast(T('Ấn Trấn Hồn ', 'Soul Seal ') + Math.min(ADV_SEALS[i], A.seals[i]) + '/' + ADV_SEALS[i], 2.6, need ? T('Còn ', 'Need ') + need + T(' ấn nữa để phá kết giới trùm', ' more to break the boss barrier') : T('Kết giới trùm đã yếu đi — hãy tiến về đấu trường ♛', 'The boss barrier weakens — head for the arena ♛')); sfx('level'); this.scene.event({ k: 'aura', x: p.x, y: p.y - 70, c: '#b48aff' }, this.b); persist(); return; }
+    if (c.kind === 'seal') { A.seals[i] = (A.seals[i] || 0) + 1; const need = this.sealNeed(); this.toast(T('Ấn Trấn Hồn ', 'Soul Seal ') + Math.min(ADV_SEALS[i], A.seals[i]) + '/' + ADV_SEALS[i], 2.6, need ? T('Còn ', 'Need ') + need + T(' ấn nữa để phá kết giới trùm', ' more to break the boss barrier') : T('Kết giới trùm đã yếu đi — hãy tiến về đấu trường ♛', 'The boss barrier weakens — head for the arena ♛')); sfx('seal'); this.scene.event({ k: 'aura', x: p.x, y: p.y - 70, c: '#b48aff' }, this.b); persist(); return; }
     if (c.kind === 'relic') { this.grantRelic(c.id); return; }
     if (c.kind === 'pot') { if (A.pot < A.potMax) { A.pot++; this.float('🧪 +1', p.x, p.y - 170, '#7cf29a'); } else { addGold(30 + i * 20); this.float('+' + (30 + i * 20) + '💰', p.x, p.y - 150); } sfx('buy'); persist(); }
   }
@@ -223,7 +223,7 @@ export class Adventure {
     const A = this.A, r = RELIC[id]; if (!r) return; const lv = A.relic[id] || 0;
     if (lv >= 3) { const g = 200 + this.ri * 120; addGold(g); this.toast(L(r) + ' ' + T('đã tối đa', 'is maxed'), 2.2, '+' + g + ' 💰'); return; }
     A.relic[id] = lv + 1; this.toast(r.ic + ' ' + L(r) + (lv ? ' · ' + T('Cấp ', 'Lv ') + (lv + 1) : ''), 3, (lv ? T('Bảo vật mạnh lên: ', 'Relic empowered: ') : T('Bảo vật mới: ', 'New relic: ')) + L({ vi: r.d, en: r.de }) + (lv ? ' ×' + (lv + 1) : ''));
-    sfx('level'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: r.c, gold: true }, this.b); const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, pct); persist(); achCheck();
+    sfx('relic'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: r.c, gold: true }, this.b); const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, pct); persist(); achCheck();
   }
   randRelic(boost) { const A = this.A, pool = ADV_RELICS.filter((r) => r.r <= this.ri && (A.relic[r.id] || 0) < 3); if (!pool.length) return null; const w = pool.map((r) => (A.relic[r.id] ? 1 : 3) + (boost && r.r === this.ri ? 2 : 0)); let t = w.reduce((a, b) => a + b, 0) * rnd(); for (let k = 0; k < pool.length; k++) if ((t -= w[k]) < 0) return pool[k].id; return pool[0].id; }
   // đồ chưa có của cửa hàng vùng này: vũ khí / chiêu / giáp
@@ -278,7 +278,7 @@ export class Adventure {
   // hồi kết thật: hiện một lần khi hạ trùm vùng cuối lần đầu
   epilogue() {
     this.paused = true; Input.active = false; const done = () => { this.paused = false; Input.active = true; this.makePlayer(this.p.x, this.p.hp / this.p.maxHp); };
-    sfx('level'); this.scene.flash = 0.35; this.scene.flashC = '#ffe8b0';
+    sfx('levelup'); this.scene.flash = 0.35; this.scene.flashC = '#ffe8b0';
     UI.shop({ title: '◈ ' + T('Hồi Kết · Ấn Trấn Hồn', 'Epilogue · The Soul Seal'), note: ADV_EPILOGUE.map((l) => '<i>' + esc(P2(l)) + '</i>').join('<br><br>'),
       items: () => [{ icon: '<span class="ic" style="--c:#ffd34e">◈</span>', name: T('Người Giữ Ấn', 'Keeper of the Seal'), desc: T('Bạn đã đi hết câu chuyện. Các trùm vẫn chờ ở bệ thách đấu, mỗi bậc mạnh hơn và thưởng lớn hơn.', 'You have reached the end of the tale. The bosses still await at their altars — each tier deadlier, each reward richer.'), label: T('Tiếp tục', 'Continue'), can: true, open: () => { UI.hide(); done(); } }],
       close: done });
@@ -287,8 +287,8 @@ export class Adventure {
   // ---------- rương ----------
   openChest(q) {
     const A = this.A, i = this.ri, p = this.p, C = CHEST[q.tier], luck = 1 + (this.rs.loot || 0) / 100; q.open = true; q.t = 0;
-    if (q.mimic) { q.t = 99; const f = this.mkMob(pickR(this.R.mob), q.x, { elite: true }); f.ctrl = 'ai'; f.aggro = 1500; f.lvTag = '★ ' + T('Rương Ma', 'Mimic') + ' · ' + T('Cấp ', 'Lv ') + (this.R.lv + 2); this.b.add(f); this.b.emit({ k: 'poof', x: q.x, y: -60 }); this.toast(T('RƯƠNG MA!', 'MIMIC!'), 2, T('Cái rương có răng…', 'The chest had teeth…')); sfx('break'); this.scene.shake = 8; return; }
-    A.stat.chests++; this.qTick('chest'); sfx('buy'); this.scene.event({ k: 'aura', x: q.x, y: -40, c: q.tier === 2 ? '#ffd34e' : q.tier ? '#cfe8ff' : '#e8c88a', gold: q.tier === 2 }, this.b);
+    if (q.mimic) { q.t = 99; const f = this.mkMob(pickR(this.R.mob), q.x, { elite: true }); f.ctrl = 'ai'; f.aggro = 1500; f.lvTag = '★ ' + T('Rương Ma', 'Mimic') + ' · ' + T('Cấp ', 'Lv ') + (this.R.lv + 2); this.b.add(f); this.b.emit({ k: 'poof', x: q.x, y: -60 }); this.toast(T('RƯƠNG MA!', 'MIMIC!'), 2, T('Cái rương có răng…', 'The chest had teeth…')); sfx('mimic'); this.scene.shake = 8; return; }
+    A.stat.chests++; this.qTick('chest'); sfx('chest' + (q.tier || 0)); this.scene.event({ k: 'aura', x: q.x, y: -40, c: q.tier === 2 ? '#ffd34e' : q.tier ? '#cfe8ff' : '#e8c88a', gold: q.tier === 2 }, this.b);
     const g = Math.round((20 + this.R.lv * 8) * C.g * this.threat() * this.gMul()); this.drop(q.x, g, 4 + q.tier * 3); const got = [];
     const push = (kind, id) => this.coins.push({ x: q.x, y: -60, vx: (rnd() - 0.5) * 260, vy: -720, v: 0, t: 0, kind, id });
     if (this.sealNeed() > 0 && rnd() < C.seal && !this.coins.some((c) => c.kind === 'seal')) { push('seal'); got.push('◈ ' + T('Ấn Trấn Hồn', 'Soul Seal')); }
@@ -304,7 +304,7 @@ export class Adventure {
     if (s.k === 'portal') { resume(); this.enter(i + 1 <= A.unlocked ? i + 1 : i); return; }
     if (s.k === 'altar') { resume(); const tier = A.boss[i] || 1; this.spawnBoss(tier); return; }
     if (s.k === 'chest') { resume(); this.openChest(s); return; }
-    if (s.k === 'shrine') { resume(); s.used = true; this.buff = { id: s.s.id, t: s.s.t, t0: s.s.t }; A.stat.shrines++; this.qTick('shrine'); this.makePlayer(this.p.x, this.p.hp / this.p.maxHp); sfx('aura'); this.scene.event({ k: 'aura', x: s.x, y: -80, c: s.s.c, gold: true }, this.b); this.toast(s.s.ic + ' ' + L(s.s), 2.6, L({ vi: s.s.d, en: s.s.de })); persist(); return; }
+    if (s.k === 'shrine') { resume(); s.used = true; this.buff = { id: s.s.id, t: s.s.t, t0: s.s.t }; A.stat.shrines++; this.qTick('shrine'); this.makePlayer(this.p.x, this.p.hp / this.p.maxHp); sfx('shrine'); this.scene.event({ k: 'aura', x: s.x, y: -80, c: s.s.c, gold: true }, this.b); this.toast(s.s.ic + ' ' + L(s.s), 2.6, L({ vi: s.s.d, en: s.s.de })); persist(); return; }
     const gold = () => S.gold; let o = null;
     if (s.k === 'sage') o = this.sageMenu();
     if (s.k === 'merchant') o = this.merchantMenu(s);

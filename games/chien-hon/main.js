@@ -80,7 +80,7 @@ function bossSpec(B, d) {
   if (B.e) { const e = B.e, lv = Math.max(1, Math.min(10, e.lv + lvUp)); return { w: e.w, s: e.s, lv, hp: e.hp * HMUL[d], sc: e.sc || 1.15, col: e.col, name, boss: true, slv: Object.fromEntries(e.s.map((k) => [k, Math.min(5, 1 + Math.floor(lv / 3))])), dmgMul: (0.85 + lv * 0.035) * DMUL[d] }; }
   const i = B.i, lv = Math.max(1, Math.min(10, 3 + i + lvUp));
   return { w: B.w, s: B.s, lv, hp: (2.2 + i * 0.32) * HMUL[d], dmgMul: (0.5 + i * 0.075) * DMUL[d], sc: 1.2, boss: true, col: B.col, name, slv: Object.fromEntries(B.s.map((k) => [k, Math.min(5, 1 + Math.floor((i + Math.max(0, lvUp)) / 2))])),
-    look: { skin: '#e8b98f', hair: ['mohawk', 'long', 'swept', 'spiky'][i % 4], hairC: ['#ffffff', '#e8536f', '#1e1a2a', '#f2d16a'][i % 4], outfit: B.col, pants: '#1a1626' }, gear: BGEAR[i] };
+    look: { skin: '#e8b98f', hair: ['mohawk', 'long', 'swept', 'spiky'][i % 4], hairC: ['#ffffff', '#e8536f', '#1e1a2a', '#f2d16a'][i % 4], outfit: B.col, pants: '#1a1626' }, gear: BGEAR[Math.min(i, BGEAR.length - 1)] };
 }
 function mkFighter(spec, team, x, face, ctrl) { const f = fighter({ ...spec, team, x, face, ctrl: ctrl || 'ai' }); return f; }
 
