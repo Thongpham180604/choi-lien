@@ -484,7 +484,7 @@ const SIG = { brute: 'aggr', duelist: 'bal', lancer: 'def', trickster: 'trick', 
 const PERS_W = { hand: [25, 35, 10, 30], blade: [35, 25, 20, 20], pole: [30, 15, 35, 20], heavy: [30, 40, 25, 5], shield: [25, 10, 55, 10], gun: [40, 20, 20, 20] };
 function hashS(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 // độ khôn theo cấp 1–10: tăng đều tới cấp 6 rồi thoải dần (cấp 7 ~ khá, 8 ~ khó, 9–10 tinh anh) – tránh bước nhảy gắt từ 6 lên 8
-const AI_K = [0, 0.046, 0.122, 0.214, 0.32, 0.47, 0.535, 0.6, 0.68, 0.8];
+const AI_K = [0, 0.046, 0.122, 0.214, 0.32, 0.47, 0.525, 0.585, 0.66, 0.8];
 // Hồ sơ máy theo cấp (1–10): cấp thấp phản xạ chậm, ít đỡ, hay đánh hụt; cấp cao giữ khoảng cách, trừng phạt sơ hở, đỡ/gạt đòn nặng
 export function aiProfile(f) {
   const ai = f.ai; if (ai.p) return ai.p;
@@ -531,6 +531,9 @@ function bossSteps(b, f, T, K, ph, sg) {
   if (t === 'combo') { if (gun) return bossSteps(b, f, T, K, ph, ['aim', 0.3, 0.7, 2]); const seq = sg[1].split(' ').filter((x) => x === '|' || MOVES[x]); if (!seq.length) return null;
     out.push({ k: 'near', id: seq[0] }); for (const x of seq) out.push(x === '|' ? { k: 'wait', t: ph.pause * (0.85 + R() * 0.3), glint: 1 } : { k: 'mv', id: x }); }
   else if (t === 'delay') { if (gun) return null; out.push({ k: 'near', id: f.w.heavy }, { k: 'hvy', hold: R() < sg[3] ? 0.85 : sg[1] + R() * (sg[2] - sg[1]) }); }
+  // đòn riêng của nhóm vũ khí (poke/crush/backstab/shBash/grab/iai…): chỉ khi khớp vũ khí trùm đang cầm; bạt đao = gồng đầy rồi lướt chém
+  else if (t === 'sp') { const M = MOVES[sg[1]]; if (gun || !M || M.sp !== weaponClass(f.w)) return null;
+    if (sg[1] === 'iai') out.push({ k: 'near', d: iaiReach(f) + T.hw * T.sc - 40 }, { k: 'hvy', hold: 0.85 }); else out.push({ k: 'near', id: sg[1] }, { k: 'wait', t: sg[2] || 0.12, glint: 1 }, { k: 'sp', id: sg[1] }); }
   else if (t === 'grab') { if (gun) return null; out.push({ k: 'near', d: 190 }, { k: 'wait', t: 0.34, tele: 'grab' }, { k: 'grab' }); }
   else if (t === 'leap') { if (gun) return null; out.push({ k: 'far', d: 240 }); for (let i = 0; i < sg[1]; i++) out.push({ k: 'leap' }, { k: 'wait', t: i < sg[1] - 1 ? 0.22 : 0.05 }); }
   else if (t === 'nova') out.push({ k: 'near', d: sg[1] * 0.5 }, { k: 'nova', r: sg[1], dmg: sg[2], t: sg[3], ground: sg[4], kind: sg[5] });
@@ -552,7 +555,8 @@ function bossThink(b, f, dt, K) {
   const R = b.rand, dx = T.x - f.x, dist = Math.abs(dx), dir = sgn(dx);
   let S = ai.bs; if (!S) { S = ai.bs = { ph: 0, seq: null, i: 0, t0: 0, init: false, go: 0, cd: 1.4 + R() * 1.2, last: -1 };
     // hệ số sức mạnh riêng của trùm (cân theo người chơi đúng tiến độ): áp một lần khi trùm vào trận
-    if (K.hp && f.hp >= f.maxHp) { f.maxHp = Math.round(f.maxHp * K.hp); f.hp = f.maxHp; } if (K.dm) f.atkMul *= K.dm; }
+    const KW = K.wv && K.wv[f.w.id] || {}, kh = (K.hp || 1) * (KW.hp || 1), kd = (K.dm || 1) * (KW.dm || 1); // wv: chỉnh riêng theo vũ khí (bản chiến dịch cầm vũ khí khác bản vùng)
+    if (kh !== 1 && f.hp >= f.maxHp) { f.maxHp = Math.round(f.maxHp * kh); f.hp = f.maxHp; } if (kd !== 1) f.atkMul *= kd; }
   // đổi pha: bất tử ngắn, gầm lên đẩy lùi, đổi bộ đòn/nhịp; mở màn bằng chiêu của pha mới
   let np = S.ph; for (let j = S.ph + 1; j < K.ph.length; j++) if (f.hp <= f.maxHp * K.ph[j].at) np = j;
   if (np > S.ph && f.st !== 'down' && f.st !== 'getup' && !(f.st === 'atk' && f.mv && f.mv.id === 'throw')) {
@@ -573,7 +577,7 @@ function bossThink(b, f, dt, K) {
     if (!steps) { S.cd = 0.5; return false; }
     S.seq = steps; S.i = 0; S.t0 = b.t; S.init = false; S.go = 0; S.last = j;
   }
-  inp.mx = 0; inp.block = false; inp.hvyH = false; inp.atkH = false; inp.dmv = null; ai.plan = null;
+  inp.mx = 0; inp.block = false; inp.hvyH = false; inp.atkH = false; inp.dmv = null; inp.down = false; ai.plan = null;
   const end = (cd) => { S.seq = null; S.cd = cd; S.go = 0; };
   for (let n = 0; n < 4 && S.seq; n++) {
     const s = S.seq[S.i], age = b.t - S.t0, first = !S.init; S.init = true; let done = false;
@@ -594,6 +598,9 @@ function bossThink(b, f, dt, K) {
             // gồng mà vẫn rê bước theo: lăn lùi sớm không thoát được, phải lăn đúng lúc nhát bổ rơi xuống (hoặc đỡ khi chưa gồng đầy)
             if (f.ground && dist > moveReach(f, f.mv.id) * 0.75 && f.t >= f.mv.a0 * 0.55) { f.face = dir; f.vx = dir * 300; } } }
         else if (S.go === 2 || age > 0.25) done = true; break;
+      case 'sp':
+        if (!S.go) { if (ready && f.ground && f.landT <= 0.04) { inp.hvy = true; inp.dmv = s.id; f.face = dir; S.go = 1; } else if (age > 1) done = true; break; }
+        if (f.st === 'atk' && f.mv) S.go = 2; else if (S.go === 2 || age > 0.25) done = true; break;
       case 'grab':
         if (!S.go) { if (ready) { S.go = 1; f.mv = { id: 'grab', ...MOVES.lungeAtk, dur: 1.15, a0: 0.42, a1: 0.54, can: 1.15, lunge: 240, grab: 1, hitIds: new Set(b.f.map((q) => q.id)), tick: 0 }; setSt(f, 'atk'); f.face = dir; b.emit({ k: 'swing', f: f.id, w: f.w.id, mv: 'lungeAtk' }); b.emit({ k: 'sfx', s: 'whoosh' }); } else if (age > 1) done = true; break; }
         if (f.st === 'atk' && f.mv && f.mv.grab) { const m = f.mv; if (dist < 70 * f.sc || sgn(dx) !== f.face) m.lunge = 0; if (!m.got && f.t >= m.a0 && f.t <= m.a1 + 0.02 && T.inv <= 0 && T.st !== 'dodge' && !T.dead && Math.abs(T.y - f.y) < 70 && over(hitbox(f, m), hurtbox(T))) { m.got = 1; bossGrab(b, f, T, K); } }
@@ -630,12 +637,24 @@ function bossThink(b, f, dt, K) {
   return true;
 }
 
+// ----- Máy dùng đòn riêng theo nhóm vũ khí (cùng phím như người chơi: inp.dmv + inp.hvy, xem specialMove) -----
+// túm (tay không) · đâm thốc (dao găm) · đâm giữ khoảng (giáo) · bổ phá thủ (vũ khí nặng) · húc khiên gạt đòn (khiên) · bạt đao (đao: gồng đầy rồi thả)
+function aiSp(f, inp, id) {
+  const m = MOVES[id]; if (!m || m.sp !== weaponClass(f.w) || !f.ground || f.beast || f.atkLock > 0 || f.landT > 0.04 || f.st === 'atk') return false;
+  if (id === 'iai') { f.ai.plan = 'charge'; f.ai.planT = (MOVES[f.w.heavy] ? MOVES[f.w.heavy].a[0] / f.w.spd * 0.6 : 0.1) + 0.95; inp.hvy = true; inp.hvyH = true; inp.mx = 0; return true; }
+  inp.dmv = id; inp.hvy = true; inp.atk = false; f.ai.sps = (f.ai.sps || 0) + 1; return true;
+}
+// tầm thực của bạt đao (lướt suốt khung chém)
+const iaiReach = (f) => moveReach(f, 'iai') + 640 * 1.6 * (MOVES.iai.a[1] - MOVES.iai.a[0]) / (f.w.spd || 1);
+// độ thạo đòn riêng theo cấp + tính cách: cấp 1–3 gần như không dùng, cấp 7+ dùng đúng lúc
+function spSkill(P) { if (P.spc != null) return P.spc; let s = clamp((P.k - 0.2) * 1.7, 0, 0.92); if (P.pers === 'trick') s *= 1.15; else if (P.pers === 'aggr') s *= 1.05; else if (P.pers === 'bal') s *= 0.95; return (P.spc = Math.min(0.95, s)); }
+
 export function aiThink(b, f, dt) {
   const K = f.boss && !f.clone ? BOSS_KIT[f.name] : null; if (K && bossThink(b, f, dt, K)) return; // trùm có bộ đòn riêng
-  const ai = f.ai, inp = f.in, T = b.nearestEnemy(f); inp.atkH = false;
+  const ai = f.ai, inp = f.in, T = b.nearestEnemy(f); inp.atkH = false; inp.down = false;
   if (!T) { inp.mx = 0; inp.block = false; inp.hvyH = false; return; }
   const P = aiProfile(f), k = P.k, lv = f.lv, dx = T.x - f.x, dist = Math.abs(dx), dir = sgn(dx), gun = f.w.kind === 'gun', reach = f.w.reach * f.sc * (f.fx.titan ? 1.5 : 1) + 24, R = b.rand;
-  ai.t -= dt; ai.planT -= dt;
+  ai.t -= dt; ai.planT -= dt; ai.turt = (ai.turt || 0) + ((T.st === 'block' ? 1 : 0) - (ai.turt || 0)) * Math.min(1, dt / 3); // đối thủ hay rùa?
   // đếm nhịp tấn công của đối thủ (~ số đòn trong 2 giây gần nhất): bị dồn ép liên tục thì máy khôn sẽ thủ nhiều hơn và phản đòn
   if (T.st === 'atk' && T.mv && T.mv !== ai.lastTm) { ai.lastTm = T.mv; ai.press = (ai.press || 0) + 1; }
   ai.press = (ai.press || 0) * Math.exp(-dt / 2); const press = clamp((ai.press - 2) / 4, 0, 1) * (0.35 + 0.55 * k);
@@ -648,6 +667,10 @@ export function aiThink(b, f, dt) {
   inp.hvyH = false;
   // canh gạt: chờ tới sát khung trúng của đòn nặng rồi mới giơ thủ (đỡ đúng lúc = gạt đòn)
   if (ai.plan === 'parry') { const tm = T.mv; if (ai.planT > 0 && T.st === 'atk' && tm && T.t < tm.a1) { if (T.t >= tm.a0 - 0.1) { ai.plan = 'block'; ai.planT = tm.a1 - T.t + 0.08; inp.block = true; } inp.mx = 0; return; } ai.plan = null; }
+  // khiên: giơ thủ chờ nhát đánh tới, húc khiên đúng lúc để gạt rồi phá thủ (lệch nhịp thì vẫn đang đỡ)
+  if (ai.plan === 'shb') { const tm = T.mv; if (ai.planT > 0 && !T.dead && T.st !== 'down') { inp.mx = 0; inp.block = true;
+      if (T.st === 'atk' && tm && !tm.dive && !tm.grab && T.t < tm.a0 && tm.a0 - T.t <= ai.shbTh) { ai.plan = null; inp.block = false; if (!aiSp(f, inp, 'shBash')) inp.block = true; } return; }
+    ai.plan = null; }
   if (ai.plan === 'block' || ai.plan === 'bwalk') {
     // vừa đỡ được đòn → trừng phạt lúc đối thủ thu đòn
     const tm = T.mv;
@@ -662,7 +685,8 @@ export function aiThink(b, f, dt) {
   if (P.arch === 'run' && f.st === 'atk' && f.mv && f.mv.hitIds.size && f.mv !== ai.hrM && f.t >= f.mv.a1 && f.ground) { ai.hrM = f.mv; inp.cancel = true; inp.mx = -dir; ai.plan = 'away'; ai.planT = 0.25 + R() * 0.2; ai.str = 0; ai.hrL = 1; return; }
   // đọc nhịp: đối thủ vung liên tục (bấm loạn) → canh giơ thủ đúng lúc nhát kế vừa bắt đầu để gạt đòn (mỗi nhát chỉ quyết một lần)
   { const m = T.mv; if (k > 0.25 && !gun && free(f) && f.ground && !f.beast && press > 0.3 && T.st === 'atk' && m && !m.dive && T.t > m.a1 && m !== ai.rhy && dist < threatReach(T, f) + 40 && (m.can || m.dur) - T.t < 0.06) {
-    ai.rhy = m; if (R() < press * (0.3 + k * 0.6)) { ai.plan = 'block'; ai.planT = 0.25; inp.block = true; inp.mx = 0; return; } } }
+    ai.rhy = m; if (weaponClass(f.w) === 'shield' && R() < spSkill(P) * 0.7) { ai.plan = 'shb'; ai.planT = 0.4; ai.shbTh = MOVES.shBash.parryW / f.w.spd * clamp(0.55 + (1 - k) * (R() - 0.5) * 1.4, 0.1, 1.4); inp.block = true; inp.mx = 0; return; }
+    if (R() < press * (0.3 + k * 0.6)) { ai.plan = 'block'; ai.planT = 0.25; inp.block = true; inp.mx = 0; return; } } }
   if (ai.t > 0) { if (gun && ai.fire && T.st !== 'down') inp.atkH = true; return; }
   ai.t = P.think * (0.7 + R() * 0.6); ai.fire = false; inp.block = false; inp.dmv = null;
 
@@ -690,6 +714,14 @@ export function aiThink(b, f, dt) {
       if (atkSeen && !gun) {
         const charging = tm.full || (tm.chgOk && (T.chgT || 0) > 0.25), left = tm.a0 - T.t;
         const armored = ((tm.id === 'smash' || tm.id === 'slam') && T.w.wt >= 0.6) || T.boss || T.fx.titan || T.fx.rage; // đòn có giáp: đừng chen ngang
+        // đòn riêng theo vũ khí để đáp đòn (cấp cao mới dùng thạo): húc khiên gạt · giật lùi đâm thốc · lùi đâm giữ khoảng · bước lướt ra ngoài tầm rồi trừng phạt
+        const spc = spSkill(P), wc = weaponClass(f.w);
+        if (!charging && wc && f.ground && f.landT <= 0 && !tm.grab && spc > 0) {
+          if (wc === 'shield' && left > 0.05 && R() < spc * (P.pers === 'def' ? 0.9 : 0.65)) { ai.plan = 'shb'; ai.planT = left + 0.15; ai.shbTh = MOVES.shBash.parryW / f.w.spd * clamp(0.55 + (1 - k) * (R() - 0.5) * 1.4, 0.1, 1.4); inp.block = true; inp.mx = 0; return; }
+          if (wc === 'dagger' && !armored && dist < myR + 10 && left > 0.05 && left < 0.24 && R() < spc * 0.55 && aiSp(f, inp, 'backstab')) return;
+          if (wc === 'spear' && !armored && dist < moveReach(f, 'poke') + T.hw * T.sc - 10 && left > MOVES.poke.a[0] / f.w.spd + 0.03 && R() < spc * 0.5 && aiSp(f, inp, 'poke')) return;
+          if (f.stepCd <= 0 && dist > tR - 80 && left > 0.08 && !(f.x * -dir > b.W - 170) && R() < spc * (P.pers === 'trick' ? 0.5 : 0.3)) { inp.step = -dir; inp.mx = 0; ai.punishAt = b.t; return; }
+        }
         // đối thủ tụ lực (sắp ra đòn xuyên đỡ): cắt ngang bằng đòn nhanh hoặc lùi né
         if (charging) { if (dist < myR && !armored && k > 0.35 && R() < 0.4 + k * 0.5) { inp.atk = true; inp.mx = 0; return; } if (f.dodgeCd <= 0) { inp.dodge = true; inp.mx = -dir; return; } }
         // đòn chậm, mình nhanh hơn và trong tầm: chen ngang (phản đòn)
@@ -733,6 +765,9 @@ export function aiThink(b, f, dt) {
   // ---- trên không ----
   if (!T.ground && !T.fly && f.ground && T.y > -260 && dist < reach * 1.6 && R() < 0.15 + k * 0.4) { inp.jump = true; inp.mx = dir; if (T.st === 'hit') inp.atk = R() < k; return; }
   if (T.fly && T.y < f.y - 110 && f.ground && dist < reach * 1.5 && R() < 0.5) { inp.jump = true; inp.atk = true; return; }
+  if (!f.ground && !f.fly && T.ground && !T.fly) { const spc = spSkill(P); // trên không: bổ chéo / bổ nhào (vũ khí nặng) / lao thẳng xuống
+    if (Math.abs(dx) < 70 && T.y - f.y > 90 && R() < spc * 0.35) { inp.down = true; inp.hvy = true; return; }
+    if (dist < reach * 1.35 && dist > reach * 0.4 && f.vy > -160 && R() < spc * 0.45) { inp.hvy = true; return; } }
   if (!f.ground && dist < reach * 1.1 && R() < 0.5) { inp.atk = true; return; }
   if (T.y < f.y - 100 && f.ground && dist < 400 && R() < 0.6) { inp.jump = true; inp.mx = dir; return; }
 
@@ -744,9 +779,20 @@ export function aiThink(b, f, dt) {
   let aggr = P.aggr + (pinned ? 0.15 : 0) + (T.guard < 35 ? 0.1 : 0) + (f.fx.rage || f.fx.aura || f.fx.gold ? 0.2 : 0) + (tGun ? 0.6 : 0) - (f.hp < f.maxHp * 0.3 && P.pers === 'def' ? 0.1 : 0);
   // đối thủ đang trúng đòn: nối combo
   if (T.st === 'hit' && dist < myR + 20) { inp.mx = dist > myR - 10 ? dir : 0; if (R() < 0.5 + k * 0.5) { if (f.ground && T.ground && R() < 0.16 + 0.12 * k) inp.hvy = true; else inp.atk = true; } return; }
+  // đối thủ vừa tiếp đất nặng (khựng chân) / vừa bước lướt vào: ra đòn ngay
+  if (T.ground && T.landT > 0.03 && T.st !== 'atk' && dist < myR && R() < P.punish) { inp.atk = true; inp.mx = 0; return; }
+  if (ai.stepIn && b.t - ai.stepIn < 0.4 && free(f) && dist < myR + 6) { ai.stepIn = 0; inp.mx = 0; if (weaponClass(f.w) === 'fist' && T.st === 'block' && aiSp(f, inp, 'grab')) return; inp.atk = true; ai.str = Math.max(ai.str || 0, 1 + Math.floor(R() * 2)); return; }
   // đối thủ đánh hụt / đang thu đòn: trừng phạt
   const whiff = T.st === 'atk' && tm && T.t > tm.a1 && tm.dur - T.t > myA0 * 0.8 && T.t - tm.a1 >= P.react * 0.6;
   if ((whiff || (ai.punishAt && b.t - ai.punishAt < 0.6 && T.st === 'atk' && tm && T.t > tm.a1)) && R() < P.punish) { ai.punishAt = 0;
+    // đòn riêng trừng phạt: túm lúc thu đòn · bổ phá thủ nếu còn kịp · đâm thốc · đâm giữ khoảng
+    { const wc = weaponClass(f.w), spc = spSkill(P), TW = T.hw * T.sc, rem = (tm ? tm.dur : 0) - T.t;
+      if (wc && T.ground && R() < spc * 0.45) {
+        if (wc === 'fist' && dist < moveReach(f, 'grab') + TW - 8 && aiSp(f, inp, 'grab')) return;
+        if (wc === 'heavy' && rem > MOVES.crush.a[0] / f.w.spd + 0.05 && dist > throwR && dist < moveReach(f, 'crush') + TW - 8 && aiSp(f, inp, 'crush')) return;
+        if (wc === 'dagger' && dist < myR + 15 && aiSp(f, inp, 'backstab')) return;
+        if (wc === 'spear' && dist < moveReach(f, 'poke') + TW - 10 && R() < 0.5 && aiSp(f, inp, 'poke')) return; }
+      if (dist > myR && dist < myR + 80 && f.stepCd <= 0 && f.ground && f.landT <= 0 && R() < spc * 0.4) { inp.step = dir; inp.mx = 0; ai.stepIn = b.t; ai.t = 0.08; return; } }
     if (dist < myR) { inp.mx = 0; if (k > 0.5 && R() < 0.25 && T.ground) inp.hvy = true; else inp.atk = true; return; }
     if (dist < lungeR && f.ground) { inp.mx = dir; inp.dmv = 'lungeAtk'; inp.atk = true; return; } }
   // bị dồn vào góc: nhảy qua đầu hoặc lăn tránh
@@ -760,6 +806,15 @@ export function aiThink(b, f, dt) {
       if (f.dodgeCd <= 0 && dist > myR && dist < 290 && T.st !== 'atk' && R() < 0.3) { inp.dodge = true; inp.mx = dir; ai.amb = b.t; return; } } }
   // đối thủ đỡ: áp sát để quật ngã, hoặc tụ lực / đòn nặng phá thủ, hoặc đứng chờ nhử
   if (T.st === 'block' && dist < myR + 30) {
+    // đòn riêng phá rùa: túm quật (tay không) · bổ phá thủ (vũ khí nặng, đứng ngoài tầm quật) · húc khiên · bạt đao không đỡ được
+    const spc = spSkill(P), wc = weaponClass(f.w), TW = T.hw * T.sc;
+    if (wc && f.ground && R() < spc * (0.35 + P.mix * 0.4 + (ai.turt || 0) * 0.5)) {
+      if (wc === 'fist' && dist < moveReach(f, 'grab') + TW - 8 && aiSp(f, inp, 'grab')) return;
+      if (wc === 'heavy' && dist > throwR && dist < moveReach(f, 'crush') + TW - 8 && aiSp(f, inp, 'crush')) return;
+      if (wc === 'shield' && dist > throwR && dist < moveReach(f, 'shBash') + TW - 6 && aiSp(f, inp, 'shBash')) return;
+      if (wc === 'katana' && k > 0.35 && dist > throwR && R() < 0.5 && aiSp(f, inp, 'iai')) return;
+      if (wc === 'heavy' && dist <= throwR) { inp.mx = -dir; ai.plan = 'away'; ai.planT = 0.12; return; } // lùi nửa bước lấy đà bổ phá thủ
+    }
     if (dist < throwR && R() < 0.25 + P.mix) { inp.hvy = true; return; }
     if (k > 0.35 && free(f) && f.ground && R() < P.mix * P.charge * 1.7 && !(T.mv)) { ai.plan = 'charge'; ai.planT = hA0 + (P.sig === 'brute' ? 0.82 + R() * 0.1 : 0.3 + R() * 0.5); inp.hvy = true; inp.hvyH = true; return; }
     if (k > 0.3 && R() < 0.4) { inp.mx = dir; return; } // nhích vào tầm quật
@@ -779,9 +834,17 @@ export function aiThink(b, f, dt) {
   const tol = 18 + (1 - k) * 30;
   inp.mx = dist > D + tol ? dir : dist < D - tol ? -dir * 0.85 : (k > 0.3 && R() < 0.3 ? (R() < 0.5 ? dir : -dir) * 0.6 : 0);
   // đối thủ đang ập tới / đang vung: lùi bộ không kịp, giơ thủ
+  if (inp.mx === -dir * 0.85 && dist < tR + 20 && f.ground && f.stepCd <= 0 && f.landT <= 0 && T.vx * -dir > 80 && T.st !== 'atk' && free(f) && !cornered && R() < spSkill(P) * 0.3) { inp.step = -dir; inp.mx = 0; ai.punishAt = b.t; return; }
   if (inp.mx === -dir * 0.85 && dist < tR + 20 && f.ground && (T.vx * -dir > 80 || T.st === 'atk') && f.guard > 30 && R() < P.def * 0.6 + press) { ai.plan = 'block'; ai.planT = 0.2 + R() * 0.25; inp.block = true; inp.mx = 0; return; }
   if (dist > 400 && R() < 0.04) inp.jump = true;
   if (dist > myR * (1 + P.miss * R())) {
+    // đòn riêng từ ngoài tầm: bạt đao (gồng ở tầm xa, đối thủ bước vào là lướt chém) · bước lướt vào rồi đánh ngay · nhảy vào bổ nhào (vũ khí nặng)
+    const spc = spSkill(P), wc = weaponClass(f.w);
+    if (spc > 0 && free(f) && f.ground && f.landT <= 0 && T.st !== 'atk' && !tGun) {
+      if (wc === 'katana' && k > 0.35 && dist < iaiReach(f) + T.hw * T.sc - 30 && R() < spc * (waitOut ? 0.35 : 0.14) && aiSp(f, inp, 'iai')) return;
+      if (k > 0.3 && f.stepCd <= 0 && dist < myR + 80 && R() < spc * 0.35 * aggr) { inp.step = dir; inp.mx = 0; ai.stepIn = b.t; ai.t = 0.1 + R() * 0.06; return; }
+      if (k > 0.4 && T.ground && dist > myR + 60 && dist < myR + 230 && R() < spc * (wc === 'heavy' ? 0.07 : 0.03) * aggr) { inp.jump = true; inp.mx = dir; ai.t = 0.2; return; }
+    }
     // ngoài tầm: lao tới đâm (đòn theo hướng) hoặc bước vào rồi đánh; kẻ đập phá thì gồng sẵn đòn nặng chờ đối thủ bước vào
     if (k > 0.4 && free(f) && f.ground && dist < myR + 80 && T.st !== 'atk' && R() < (P.sig === 'brute' ? 0.2 : P.cls === 'heavy' ? 0.04 : 0)) { ai.plan = 'charge'; ai.planT = hA0 + 0.5 + R() * 0.4; inp.hvy = true; inp.hvyH = true; inp.mx = 0; return; }
     if (dist < lungeR && f.ground && R() < P.mix * aggr * 0.5) { inp.mx = dir; inp.dmv = 'lungeAtk'; inp.atk = true; }
@@ -793,7 +856,8 @@ export function aiThink(b, f, dt) {
     if (f.dodgeCd <= 0 && !cornered) { inp.dodge = true; inp.mx = -dir; ai.punishAt = b.t; } else { inp.mx = -dir; ai.plan = 'away'; ai.planT = 0.2; } return; }
   // vũ khí dài bị áp sát: lướt lùi / chém lùi / lùi lại để về đầu mũi vũ khí
   if (!tGun && myR > tR + 15 && dist < tR && f.ground && !cornered && R() < P.keep) {
-    const r = R(); if (r < 0.35 && f.dodgeCd <= 0) { inp.dodge = true; inp.mx = -dir; } else if (r < 0.35 + P.mix * 0.6) { inp.dmv = 'backSlash'; inp.mx = -dir; inp.atk = true; } else { ai.plan = 'away'; ai.planT = 0.15 + R() * 0.15; inp.mx = -dir; } return; }
+    const r = R(), wc = weaponClass(f.w); if (wc === 'spear' && T.st !== 'atk' && R() < spSkill(P) * 0.6 && aiSp(f, inp, 'poke')) return; if (wc === 'dagger' && T.st !== 'atk' && R() < spSkill(P) * 0.3 && aiSp(f, inp, 'backstab')) return;
+    if (r < 0.35 && f.dodgeCd <= 0) { inp.dodge = true; inp.mx = -dir; } else if (r < 0.35 + P.mix * 0.6) { inp.dmv = 'backSlash'; inp.mx = -dir; inp.atk = true; } else { ai.plan = 'away'; ai.planT = 0.15 + R() * 0.15; inp.mx = -dir; } return; }
   // trong tầm: đánh theo từng tràng 1–3 đòn rồi về thế thủ / lùi ra (như người thật), không vung liên tục
   if (ai.afterStr && free(f)) { ai.afterStr = false; const r = tGun ? 1 : R(); // cận chiến với súng: bám riết, không lùi
     if (r < P.back + (1 - aggr) * 0.3) { ai.plan = 'away'; ai.planT = 0.15 + R() * 0.25; inp.mx = -dir; return; }
@@ -807,6 +871,12 @@ export function aiThink(b, f, dt) {
     // đòn đã bị đỡ: cấp cao ngừng tràng đánh
     if (ai.blocked && b.t - ai.blocked < 0.5 && R() < k * 0.6) { ai.blocked = 0; ai.str = 0; ai.afterStr = true; return; }
     const r = R(), dm = P.mix * 0.3;
+    // xen đòn riêng vào tràng đánh (đầu tràng, đối thủ không đang vung): đâm giữ khoảng · đâm thốc · túm · bổ phá thủ khi thanh thủ đối thủ thấp
+    { const wc = weaponClass(f.w), spc = spSkill(P), fr = !busy && f.ground && T.st !== 'atk' && spc > 0 && R() < spc * 0.22;
+      if (fr && wc === 'spear' && dist < myR * 0.8 && aiSp(f, inp, 'poke')) return;
+      if (fr && wc === 'dagger' && dist < myR && aiSp(f, inp, 'backstab')) return;
+      if (fr && wc === 'fist' && dist < moveReach(f, 'grab') + T.hw * T.sc - 8 && (T.st === 'block' || T.st === 'idle' || (ai.turt || 0) > 0.3) && aiSp(f, inp, 'grab')) return;
+      if (fr && wc === 'heavy' && (T.guard < 45 || (ai.turt || 0) > 0.3) && dist > throwR && dist < moveReach(f, 'crush') + T.hw * T.sc - 8 && aiSp(f, inp, 'crush')) return; }
     if (r < (0.16 + (P.cls === 'heavy' ? 0.04 : 0)) * (T.st === 'atk' ? 1 - press : 1)) { if (k > 0.45 && free(f) && f.ground && R() < P.charge && (dist > tR || P.sig === 'brute')) { ai.plan = 'charge'; ai.planT = hA0 + (P.sig === 'brute' && R() < 0.6 ? 0.82 + R() * 0.1 : 0.2 + R() * 0.4); inp.hvyH = true; } inp.hvy = true; }
     else if (r > 1 - dm && dist < myR * 0.5) { inp.dmv = 'backSlash'; inp.mx = -dir; inp.atk = true; }
     else if (r > 1 - dm * (P.pers === 'trick' ? 0.7 : 0.4) && f.st !== 'atk') { inp.dmv = 'sweep'; inp.atk = true; inp.mx = 0; }
