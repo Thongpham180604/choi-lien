@@ -6,6 +6,7 @@ import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
 import { sfx, music, impact, swingSfx, castSfx } from './audio.js';
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
+import { matchEnd } from './progression.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
 import { UI } from './ui.js';
 import { Adventure } from './adv.js';
@@ -258,6 +259,8 @@ function endMatch(win) {
     if (win && hpPct >= 0.999) Hub.unlock('flawless');
   }
   if (st.combo >= 15) Hub.unlock('combo15'); if (st.parries >= 5) Hub.unlock('parry5');
+  // tiến trình dài hạn (progression.js): chỉ số, nhiệm vụ tuần, thành tựu, danh hiệu
+  res.prog = matchEnd({ kind: k, win: res.win, hp: G.p1 ? G.p1.hp / G.p1.maxHp : 0, diff: G.cfg.diff ?? S.opt.diff, wave: (G.wave || 1) - 1, tier: G.cfg.tier });
   res.gold = Math.round(res.gold); if (res.gold) addGold(res.gold); persist(true);
   if (win && k !== 'duo') Hub.sound.play('win'); else if (!win) Hub.sound.play('lose');
   setTimeout(() => UI.result(res), 400);
@@ -322,7 +325,7 @@ function panel(f, x, y, w, flip, label) {
   const bx = flip ? x : x + P * 2 + 8, bw = w - P * 2 - 10;
   // tên: chữ in hoa nghiêng, có nền vát
   const fs = narrow ? 11 : 14, nh = narrow ? 14 : 17;
-  let nm = ((label || f.name || '') + (f.boss ? ' ♛' : '')).toUpperCase(); ctx.font = 'italic 900 ' + fs + 'px system-ui, sans-serif';
+  let nm = ((label || f.name || '') + (f.look && f.look.ttl ? ' · ' + f.look.ttl : '') + (f.boss ? ' ♛' : '')).toUpperCase(); ctx.font = 'italic 900 ' + fs + 'px system-ui, sans-serif';
   const lvS = f.ctrl === 'ai' && f.lv ? 'LV ' + f.lv : '', lvW = lvS ? (narrow ? 30 : 38) : 0, maxT = bw - lvW - 8;
   while (nm.length > 3 && ctx.measureText(nm).width + 22 > maxT) nm = nm.slice(0, -2) + '…';
   const tw = Math.min(maxT, ctx.measureText(nm).width + 22);
