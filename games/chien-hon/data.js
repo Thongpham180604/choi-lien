@@ -5,49 +5,98 @@
 import { expand } from './gen.js';
 export { ELEMS, ELEM } from './gen.js';
 export const MOVES = {
-  jab:      { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.8, kb: [110, 0], stun: 0.24, pose: 'punch', lunge: 60 },
-  jab2:     { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.85, kb: [120, 0], stun: 0.24, pose: 'punch2', lunge: 60 },
-  kick:     { dur: 0.34, a: [0.11, 0.19], hb: [0, -70, 1.1, 40], dmg: 1.05, kb: [240, -40], stun: 0.32, pose: 'kick', lunge: 90 },
-  slash:    { dur: 0.32, a: [0.09, 0.17], hb: [-10, -135, 1, 110], dmg: 1, kb: [140, -10], stun: 0.3, pose: 'slashDown', lunge: 70 },
-  slash2:   { dur: 0.32, a: [0.09, 0.17], hb: [-10, -135, 1, 110], dmg: 1.05, kb: [150, -10], stun: 0.3, pose: 'slashUp', lunge: 70 },
-  thrust:   { dur: 0.4, a: [0.14, 0.22], hb: [0, -100, 1.25, 30], dmg: 1.25, kb: [230, -20], stun: 0.36, pose: 'thrust', lunge: 220 },
-  rapid:    { dur: 0.22, a: [0.05, 0.12], hb: [0, -100, 1.2, 30], dmg: 0.7, kb: [90, 0], stun: 0.22, pose: 'thrust', lunge: 90 },
-  spin:     { dur: 0.5, a: [0.14, 0.32], hb: [-1, -125, 1, 100], dmg: 1.35, kb: [260, -160], stun: 0.42, pose: 'spin', lunge: 120, multi: 2 },
-  saw:      { dur: 0.55, a: [0.1, 0.45], hb: [0, -110, 1, 60], dmg: 1.6, kb: [120, -10], stun: 0.3, pose: 'thrust', lunge: 40, multi: 6 },
-  lash:     { dur: 0.42, a: [0.16, 0.24], hb: [10, -110, 1, 40], dmg: 1.1, kb: [200, -60], stun: 0.34, pose: 'lash', lunge: 30 },
-  uppercut: { dur: 0.48, a: [0.14, 0.22], hb: [0, -150, 0.9, 120], dmg: 1.4, kb: [90, -640], stun: 0.6, pose: 'uppercut', lunge: 80, launch: true },
-  smash:    { dur: 0.62, a: [0.27, 0.35], hb: [0, -160, 1.15, 170], dmg: 2, kb: [420, -260], stun: 0.6, pose: 'smash', lunge: 90, down: true, shake: 8 },
-  air:      { dur: 0.34, a: [0.06, 0.2], hb: [-10, -120, 1, 130], dmg: 0.95, kb: [160, 120], stun: 0.32, pose: 'airSlash' },
-  dive:     { dur: 0.5, a: [0.08, 0.5], hb: [-20, -60, 1, 80], dmg: 1.5, kb: [260, -200], stun: 0.5, pose: 'dive', down: true, dive: true },
-  bash:     { dur: 0.4, a: [0.12, 0.2], hb: [0, -80, 0.8, 40], dmg: 0.9, kb: [330, -60], stun: 0.45, pose: 'kick', lunge: 100 },
-  bite:     { dur: 0.38, a: [0.14, 0.24], hb: [0, -60, 1, 50], dmg: 1, kb: [200, -80], stun: 0.3, pose: 'bite', lunge: 280 },
-  lungeAtk: { dur: 0.52, a: [0.17, 0.25], hb: [0, -105, 1.2, 40], dmg: 1.3, kb: [300, -60], stun: 0.42, pose: 'thrust', lunge: 300 },
-  backSlash:{ dur: 0.44, a: [0.12, 0.2], hb: [-10, -130, 1, 100], dmg: 0.9, kb: [200, -40], stun: 0.3, pose: 'slashUp', lunge: -230, back: true },
-  sweep:    { dur: 0.52, a: [0.16, 0.25], hb: [0, -45, 1.15, 45], dmg: 0.85, kb: [140, -260], stun: 0.5, pose: 'sweep', lunge: 50, down: true },
-  slam:     { dur: 0.7, a: [0.32, 0.4], hb: [-1, -120, 1, 140], dmg: 1.8, kb: [380, -300], stun: 0.6, pose: 'smash', lunge: 0, down: true, shake: 9 },
+  jab:      { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.8, kb: [110, 0], stun: 0.24, pose: 'punch', lunge: 60, lvl: 'high' },
+  jab2:     { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.85, kb: [120, 0], stun: 0.24, pose: 'punch2', lunge: 60, lvl: 'high' },
+  kick:     { dur: 0.34, a: [0.11, 0.19], hb: [0, -70, 1.1, 40], dmg: 1.05, kb: [240, -40], stun: 0.32, pose: 'kick', lunge: 90, lvl: 'mid' },
+  slash:    { dur: 0.32, a: [0.09, 0.17], hb: [-10, -135, 1, 110], dmg: 1, kb: [140, -10], stun: 0.3, pose: 'slashDown', lunge: 70, lvl: 'mid' },
+  slash2:   { dur: 0.32, a: [0.09, 0.17], hb: [-10, -135, 1, 110], dmg: 1.05, kb: [150, -10], stun: 0.3, pose: 'slashUp', lunge: 70, lvl: 'mid' },
+  thrust:   { dur: 0.4, a: [0.14, 0.22], hb: [0, -100, 1.25, 30], dmg: 1.25, kb: [230, -20], stun: 0.36, pose: 'thrust', lunge: 220, lvl: 'mid' },
+  rapid:    { dur: 0.22, a: [0.05, 0.12], hb: [0, -100, 1.2, 30], dmg: 0.7, kb: [90, 0], stun: 0.22, pose: 'thrust', lunge: 90, lvl: 'mid' },
+  spin:     { dur: 0.5, a: [0.14, 0.32], hb: [-1, -125, 1, 100], dmg: 1.35, kb: [260, -160], stun: 0.42, pose: 'spin', lunge: 120, multi: 2, lvl: 'high' },
+  saw:      { dur: 0.55, a: [0.1, 0.45], hb: [0, -110, 1, 60], dmg: 1.6, kb: [120, -10], stun: 0.3, pose: 'thrust', lunge: 40, multi: 6, lvl: 'mid' },
+  lash:     { dur: 0.42, a: [0.16, 0.24], hb: [10, -110, 1, 40], dmg: 1.1, kb: [200, -60], stun: 0.34, pose: 'lash', lunge: 30, lvl: 'mid' },
+  uppercut: { dur: 0.48, a: [0.14, 0.22], hb: [0, -150, 0.9, 120], dmg: 1.4, kb: [90, -640], stun: 0.6, pose: 'uppercut', lunge: 80, launch: true, lvl: 'mid' },
+  smash:    { dur: 0.62, a: [0.27, 0.35], hb: [0, -160, 1.15, 170], dmg: 2, kb: [420, -260], stun: 0.6, pose: 'smash', lunge: 90, down: true, shake: 8, lvl: 'mid', oh: 1 },
+  air:      { dur: 0.34, a: [0.06, 0.2], hb: [-10, -120, 1, 130], dmg: 0.95, kb: [160, 120], stun: 0.32, pose: 'airSlash', lvl: 'mid', oh: 1 },
+  dive:     { dur: 0.5, a: [0.08, 0.5], hb: [-20, -60, 1, 80], dmg: 1.5, kb: [260, -200], stun: 0.5, pose: 'dive', down: true, dive: true, lvl: 'mid', oh: 1 },
+  bash:     { dur: 0.4, a: [0.12, 0.2], hb: [0, -80, 0.8, 40], dmg: 0.9, kb: [330, -60], stun: 0.45, pose: 'kick', lunge: 100, lvl: 'mid' },
+  bite:     { dur: 0.38, a: [0.14, 0.24], hb: [0, -60, 1, 50], dmg: 1, kb: [200, -80], stun: 0.3, pose: 'bite', lunge: 280, lvl: 'mid' },
+  lungeAtk: { dur: 0.52, a: [0.17, 0.25], hb: [0, -105, 1.2, 40], dmg: 1.3, kb: [300, -60], stun: 0.42, pose: 'thrust', lunge: 300, lvl: 'mid' },
+  backSlash:{ dur: 0.44, a: [0.12, 0.2], hb: [-10, -130, 1, 100], dmg: 0.9, kb: [200, -40], stun: 0.3, pose: 'slashUp', lunge: -230, back: true, lvl: 'mid' },
+  sweep:    { dur: 0.52, a: [0.16, 0.25], hb: [0, -45, 1.15, 45], dmg: 0.85, kb: [140, -260], stun: 0.5, pose: 'sweep', lunge: 50, down: true, lvl: 'low', duck: 1 },
+  slam:     { dur: 0.7, a: [0.32, 0.4], hb: [-1, -120, 1, 140], dmg: 1.8, kb: [380, -300], stun: 0.6, pose: 'smash', lunge: 0, down: true, shake: 9, lvl: 'mid', oh: 1 },
   // ---- đòn trên không ----
   // đòn nặng trên không (vũ khí thường): vung hết tầm bổ xuống, đập kẻ đang bay xuống đất (spike), người dưới đất bị khựng
-  airHvy:   { dur: 0.46, a: [0.13, 0.23], hb: [-10, -115, 1, 150], dmg: 1.2, kb: [150, 620], stun: 0.45, pose: 'airSlash', big: 1, hv: 1, spike: true },
+  airHvy:   { dur: 0.46, a: [0.13, 0.23], hb: [-10, -115, 1, 150], dmg: 1.2, kb: [150, 620], stun: 0.45, pose: 'airSlash', big: 1, hv: 1, spike: true, lvl: 'mid', oh: 1 },
   // bổ nhào (vũ khí nặng): lao thẳng xuống, chạm đất tạo sóng chấn phá thủ
-  plunge:   { dur: 0.6, a: [0.1, 0.6], hb: [-20, -70, 1, 100], dmg: 1.0, kb: [300, -240], stun: 0.55, pose: 'smash', down: true, dive: true, plunge: true, big: 1, hv: 1 },
+  plunge:   { dur: 0.6, a: [0.1, 0.6], hb: [-20, -70, 1, 100], dmg: 1.0, kb: [300, -240], stun: 0.55, pose: 'smash', down: true, dive: true, plunge: true, big: 1, hv: 1, lvl: 'mid', oh: 1 },
   // ---- đòn riêng theo nhóm vũ khí (sp: chỉ ra bằng phím đòn nặng) ----
   // đao: gồng đủ lực rồi thả → bạt đao lướt qua đối thủ, cực nhanh, không đỡ được, thu đao rất lâu
-  iai:      { dur: 0.66, a: [0.07, 0.15], hb: [-40, -125, 1.15, 95], dmg: 2.6, kb: [240, -80], stun: 0.6, pose: 'spin', lunge: 640, lungeT: 1, big: 1, hv: 1, sp: 'katana', shake: 8 },
+  iai:      { dur: 0.66, a: [0.07, 0.15], hb: [-40, -125, 1.15, 95], dmg: 2.6, kb: [240, -80], stun: 0.6, pose: 'spin', lunge: 640, lungeT: 1, big: 1, hv: 1, sp: 'katana', shake: 8, lvl: 'mid' },
   // giáo: lùi nửa bước rồi đâm thẳng tay, tầm với rất xa – giữ khoảng cách
-  poke:     { dur: 0.5, a: [0.17, 0.25], hb: [0, -105, 1.42, 30], dmg: 1.0, kb: [330, -40], stun: 0.34, pose: 'thrust', lunge: -210, back: true, sp: 'spear' },
+  poke:     { dur: 0.5, a: [0.17, 0.25], hb: [0, -105, 1.42, 30], dmg: 1.0, kb: [330, -40], stun: 0.34, pose: 'thrust', lunge: -210, back: true, sp: 'spear', lvl: 'mid' },
   // vũ khí nặng: lao tới bổ thẳng – phá thủ cực mạnh, xuyên một phần sát thương qua thế đỡ
-  crush:    { dur: 0.76, a: [0.33, 0.41], hb: [0, -170, 1.1, 175], dmg: 1.85, kb: [380, -240], stun: 0.6, pose: 'smash', lunge: 170, down: true, shake: 10, big: 1, hv: 1, gd: 4.5, chip: 0.3, sp: 'heavy' },
+  crush:    { dur: 0.76, a: [0.33, 0.41], hb: [0, -170, 1.1, 175], dmg: 1.85, kb: [380, -240], stun: 0.6, pose: 'smash', lunge: 170, down: true, shake: 10, big: 1, hv: 1, gd: 4.5, chip: 0.3, sp: 'heavy', lvl: 'mid', oh: 1 },
   // dao găm: giật lùi né rồi bật tới đâm thốc
-  backstab: { dur: 0.48, a: [0.21, 0.27], hb: [0, -100, 1.2, 30], dmg: 1.4, kb: [220, -30], stun: 0.4, pose: 'thrust', lunge: 620, pre: -420, hv: 1, sp: 'dagger' },
+  backstab: { dur: 0.48, a: [0.21, 0.27], hb: [0, -100, 1.2, 30], dmg: 1.4, kb: [220, -30], stun: 0.4, pose: 'thrust', lunge: 620, pre: -420, hv: 1, sp: 'dagger', lvl: 'mid' },
   // tay không: túm cổ áo (không đỡ được, nhưng thua đòn đánh đang ra) → lên gối → quật ngã
-  grab:     { dur: 0.56, a: [0.1, 0.17], hb: [0, -125, 0.95, 80], dmg: 0.6, kb: [40, 0], stun: 0.5, pose: 'punch2', lunge: 170, grab: true, sp: 'fist' },
+  grab:     { dur: 0.56, a: [0.1, 0.17], hb: [0, -125, 0.95, 80], dmg: 0.6, kb: [40, 0], stun: 0.5, pose: 'punch2', lunge: 170, grab: true, sp: 'fist', lvl: 'mid' },
   // khiên: húc khiên – đầu đòn gạt được đòn cận chiến đánh tới (như đỡ đúng lúc), rồi húc phá thủ
-  shBash:   { dur: 0.52, a: [0.15, 0.23], hb: [0, -125, 0.85, 95], dmg: 0.85, kb: [380, -60], stun: 0.55, pose: 'kick', lunge: 90, parryW: 0.15, gd: 3, sp: 'shield' }
+  shBash:   { dur: 0.52, a: [0.15, 0.23], hb: [0, -125, 0.85, 95], dmg: 0.85, kb: [380, -60], stun: 0.55, pose: 'kick', lunge: 90, parryW: 0.15, gd: 3, sp: 'shield', lvl: 'mid' },
+  // ---- bộ đòn theo hướng kiểu Shadow Fight (xem MOVESET): lvl = tầm đòn high/mid/low · oh = đòn bổ từ trên (ngồi đỡ không chặn) · duck = người ra đòn hạ thấp (lách qua đòn cao)
+  // leg = đòn chân (tầm chân, tốc độ/sát thương theo nhóm vũ khí kspd/kdmg) · rise = bật người lên (chống trên không) · push = đẩy lùi mạnh · fin = đòn kết chuỗi
+  stepCut:  { dur: 0.5, a: [0.19, 0.27], hb: [-10, -150, 1.05, 140], dmg: 1.15, kb: [200, -40], stun: 0.38, pose: 'slashDown', lunge: 170, lvl: 'mid', oh: 1 },
+  cleave:   { dur: 0.74, a: [0.31, 0.39], hb: [0, -165, 1.1, 170], dmg: 1.55, kb: [300, -120], stun: 0.5, pose: 'smash', lunge: 150, lvl: 'mid', oh: 1, hv: 1, gd: 2.2, shake: 6 },
+  elbow:    { dur: 0.34, a: [0.1, 0.16], hb: [0, -125, 1, 50], dmg: 1.05, kb: [200, -20], stun: 0.34, pose: 'punch2', lunge: 170, lvl: 'mid', gd: 1.6 },
+  backFist: { dur: 0.4, a: [0.12, 0.19], hb: [-10, -145, 1.1, 50], dmg: 1.0, kb: [220, -40], stun: 0.32, pose: 'punch', lunge: -200, back: true, lvl: 'high' },
+  dashPunch:{ dur: 0.46, a: [0.15, 0.23], hb: [0, -118, 1.2, 40], dmg: 1.2, kb: [320, -60], stun: 0.4, pose: 'punch2', lunge: 300, lvl: 'mid' },
+  lowSlash: { dur: 0.42, a: [0.12, 0.19], hb: [0, -52, 1.05, 50], dmg: 0.8, kb: [110, 0], stun: 0.32, pose: 'sweep', lunge: 40, lvl: 'low', duck: 1 },
+  lowJab:   { dur: 0.3, a: [0.08, 0.14], hb: [0, -60, 1.05, 40], dmg: 0.7, kb: [90, 0], stun: 0.28, pose: 'punch', lunge: 50, lvl: 'low', duck: 1 },
+  lowThrust:{ dur: 0.46, a: [0.15, 0.22], hb: [0, -55, 1.3, 30], dmg: 0.85, kb: [180, 0], stun: 0.32, pose: 'thrust', lunge: 60, lvl: 'low', duck: 1 },
+  crack:    { dur: 0.56, a: [0.22, 0.29], hb: [10, -175, 1.05, 150], dmg: 1.15, kb: [180, -30], stun: 0.38, pose: 'lash', lunge: 60, lvl: 'mid', oh: 1 },
+  lowLash:  { dur: 0.46, a: [0.16, 0.24], hb: [10, -42, 1, 34], dmg: 0.8, kb: [140, 0], stun: 0.3, pose: 'lash', lunge: 20, lvl: 'low', duck: 1 },
+  reap:     { dur: 0.7, a: [0.26, 0.35], hb: [0, -50, 1.15, 50], dmg: 1.1, kb: [160, -280], stun: 0.5, pose: 'sweep', lunge: 60, lvl: 'low', duck: 1, down: true, hv: 1 },
+  rise:     { dur: 0.56, a: [0.08, 0.2], hb: [-10, -205, 0.85, 185], dmg: 1.05, kb: [80, -560], stun: 0.5, pose: 'uppercut', lunge: 40, launch: true, rise: 1, lvl: 'mid', hv: 1 },
+  // đòn chân (phím ĐÁ)
+  fKick:    { dur: 0.34, a: [0.11, 0.18], hb: [0, -95, 1.1, 45], dmg: 0.95, kb: [230, -30], stun: 0.32, pose: 'kick', lunge: 80, leg: 1, lvl: 'mid' },
+  rhKick:   { dur: 0.42, a: [0.14, 0.22], hb: [0, -140, 1.15, 48], dmg: 1.15, kb: [300, -60], stun: 0.36, pose: 'kick', lunge: 70, leg: 1, lvl: 'high' },
+  heelFin:  { dur: 0.56, a: [0.18, 0.27], hb: [0, -130, 1.2, 75], dmg: 1.45, kb: [520, -200], stun: 0.5, pose: 'kick', lunge: 110, leg: 1, fin: 1, big: 1, lvl: 'mid', shake: 6 },
+  pushKick: { dur: 0.46, a: [0.14, 0.21], hb: [0, -105, 1.25, 50], dmg: 0.7, kb: [560, -30], stun: 0.3, pose: 'kick', lunge: 80, leg: 1, push: 1, gd: 1.8, lvl: 'mid' },
+  spinKick: { dur: 0.5, a: [0.18, 0.26], hb: [-10, -140, 1.25, 50], dmg: 1.3, kb: [380, -120], stun: 0.42, pose: 'kick', lunge: 60, leg: 1, lvl: 'high', hv: 1 },
+  lowKick:  { dur: 0.52, a: [0.16, 0.24], hb: [0, -40, 1.3, 40], dmg: 0.8, kb: [120, -260], stun: 0.5, pose: 'sweep', lunge: 50, leg: 1, duck: 1, down: true, lvl: 'low' },
+  riseKick: { dur: 0.55, a: [0.09, 0.2], hb: [-10, -195, 1.05, 175], dmg: 1.0, kb: [60, -600], stun: 0.5, pose: 'kick', lunge: 30, leg: 1, launch: true, rise: 1, lvl: 'mid', hv: 1 },
+  flyKick:  { dur: 0.4, a: [0.08, 0.26], hb: [0, -100, 1.3, 75], dmg: 1.05, kb: [320, 80], stun: 0.36, pose: 'kick', leg: 1, lvl: 'mid', oh: 1, fly: 380 },
+  slide:    { dur: 0.6, a: [0.1, 0.32], hb: [0, -36, 1.25, 36], dmg: 0.9, kb: [140, -300], stun: 0.5, pose: 'sweep', lunge: 300, lungeT: 1, leg: 1, duck: 1, down: true, lvl: 'low' },
+  // ném hụt (đối thủ đang ra đòn / trên không / bất tử): khựng tay, hở đòn
+  grabMiss: { dur: 0.5, a: [0.1, 0.12], hb: [0, 0, 0, 0], dmg: 0, kb: [0, 0], stun: 0, pose: 'punch2', nohit: true, nocancel: true, lvl: 'mid' }
 };
 // Nhóm đòn riêng của vũ khí (theo mẫu gốc tpl). Hàm dùng chung cho logic và giao diện/AI.
 const WCLS = { fist: 'fist', gaunt: 'fist', tonfa: 'fist', nunchaku: 'fist', claws: 'dagger', katar: 'dagger', dagger: 'dagger', twin: 'dagger', sword: 'katana', katana: 'katana', energy: 'katana',
   rapier: 'spear', spear: 'spear', staff: 'spear', trident: 'spear', halberd: 'spear', scythe: 'spear', great: 'heavy', cleaver: 'heavy', sawblade: 'heavy', axe: 'heavy', hammer: 'heavy', mace: 'heavy', bat: 'heavy', anchor: 'heavy', pan: 'heavy', sshield: 'shield', fan: 'shield' };
 export function weaponClass(w) { if (!w || w.kind === 'gun') return null; return WCLS[w.tpl || w.base || w.id] || null; }
+
+// Bộ đòn theo hướng kiểu Shadow Fight: phím ĐÁNH (vũ khí) và phím ĐÁ, mỗi phím 7 hướng: n (đứng yên – chuỗi), fwd (tới), back (lùi),
+// down (ngồi/giữ đỡ), up (giữ lên – chống trên không), air (trên không), run (đang chạy). kick.fin = đòn kết sau ≥2 nhát vũ khí.
+// kspd/kdmg: tốc độ / sát thương đòn chân theo nhóm vũ khí. Nhóm ghi đè lên bộ mặc định '_'. atk.n luôn là w.chain của từng vũ khí.
+export const MOVESET = {
+  _:      { atk: { fwd: 'stepCut', back: 'backSlash', down: 'lowSlash', up: 'rise', air: 'air', run: 'lungeAtk' },
+            kick: { n: ['fKick', 'rhKick'], fwd: 'pushKick', back: 'spinKick', down: 'lowKick', up: 'riseKick', air: 'flyKick', run: 'slide', fin: 'heelFin' }, kspd: 1, kdmg: 1 },
+  fist:   { atk: { fwd: 'elbow', back: 'backFist', down: 'lowJab', up: 'uppercut', run: 'dashPunch' }, kick: { n: ['fKick', 'rhKick', 'spinKick'] }, kspd: 1.15, kdmg: 1.2 },
+  dagger: { kspd: 1.1 },
+  katana: {},
+  spear:  { atk: { fwd: 'lungeAtk', down: 'lowThrust' }, kspd: 0.95 },
+  heavy:  { atk: { fwd: 'cleave', down: 'reap' }, kick: { n: ['fKick', 'pushKick'] }, kspd: 0.85, kdmg: 1.2 },
+  shield: { atk: { fwd: 'bash' }, kspd: 0.95 },
+  whip:   { atk: { fwd: 'crack', down: 'lowLash' }, kspd: 1.05 },
+  gun:    { kick: { n: ['fKick', 'pushKick'], fin: null }, kdmg: 0.9 }
+};
+const MSC = {}, MSX = { whip: 'whip', kusari: 'whip' }; // roi/xích: chỉ dùng cho bộ đòn (không có đòn riêng phím nặng)
+// bộ đòn đã gộp của vũ khí (nhóm null = mặc định)
+export function moveSet(w) {
+  const c = !w ? '_' : w.kind === 'gun' ? 'gun' : weaponClass(w) || MSX[w.tpl || w.base || w.id] || '_'; if (MSC[c]) return MSC[c];
+  const D = MOVESET._, O = MOVESET[c] || {};
+  return (MSC[c] = { cls: c, atk: { ...D.atk, ...(O.atk || {}) }, kick: { ...D.kick, ...(O.kick || {}) }, kspd: O.kspd || D.kspd, kdmg: O.kdmg || D.kdmg });
+}
 
 // Vùng (dùng cho cửa hàng phiêu lưu): 0 Làng Khởi Đầu · 1 Rừng Trúc · 2 Phố Đêm · 3 Đỉnh Tuyết · 4 Lò Dung Nham · 5 Thung Lũng Sấm · 6 Đảo Anh Đào · 7 Hư Không
 // Vũ khí: reach tầm với, spd tốc độ, dmg hệ số sát thương, wt độ nặng, g nhóm phụ lục, r vùng bán, price giá vàng (0 = có sẵn)

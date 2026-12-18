@@ -9,7 +9,7 @@ window.addEventListener('keyup', (e) => keys.delete(e.code));
 // chuột trên khung đấu (chỉ chuột thật, không phải chạm)
 // mousedown/mouseup bắn cho từng nút riêng (pointerdown bỏ qua nút thứ hai khi đang giữ nút khác)
 window.addEventListener('mousedown', (e) => { if (!Input.active || !e.target || e.target.id !== 'cv' || (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents)) return; const c = 'Mouse' + e.button; if (!keys.has(c)) pressed.add(c); keys.add(c); e.preventDefault(); });
-window.addEventListener('mouseup', (e) => keys.delete('Mouse' + e.button));
+window.addEventListener('mouseup', (e) => { keys.delete('Mouse' + e.button); if (Input.active && e.button >= 1 && e.target && e.target.id === 'cv') e.preventDefault(); }); // nút giữa / nút hông (đá): chặn cuộn tự động và lùi trang
 window.addEventListener('contextmenu', (e) => { if (Input.active && e.target && e.target.id === 'cv') e.preventDefault(); });
 window.addEventListener('blur', () => keys.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
@@ -18,15 +18,18 @@ window.addEventListener('keyup', (e) => { if (e.key === 'Meta') keys.clear(); })
 const GAME_KEYS = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab']);
 
 // Bộ phím. solo: gộp cả hai bên cho một người chơi
-const MAP1 = { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], atk: ['KeyF'], hvy: ['KeyG'], dodge: ['KeyH'], rage: ['KeyT'], s: [['Digit1'], ['Digit2'], ['Digit3'], ['Digit4']] };
-const MAP2 = { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], atk: ['Comma', 'Numpad1'], hvy: ['Period', 'Numpad2'], dodge: ['Slash', 'Numpad3', 'ShiftRight'], rage: ['Backslash', 'Numpad0'], s: [['KeyK', 'Numpad4'], ['KeyL', 'Numpad5'], ['Semicolon', 'Numpad6'], ['Quote', 'Numpad7']] };
-// 1 người trên máy tính: W A S D di chuyển (W/Space nhảy, S đỡ), chuột trái đánh, chuột phải đòn nặng, chiêu Q E R F
-const MAPS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'Space', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], atk: ['Mouse0', 'KeyJ', 'Numpad1'], hvy: ['Mouse2', 'KeyK', 'Numpad2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL', 'Numpad3'], rage: ['KeyV'], s: [['KeyQ', 'KeyU', 'Digit1'], ['KeyE', 'KeyI', 'Digit2'], ['KeyR', 'KeyO', 'Digit3'], ['KeyF', 'KeyP', 'Digit4']] };
+// kick: phím ĐÁ (mới) · crouch: giữ để ngồi (S/↓ vẫn là đỡ; ngồi + đỡ = đỡ thấp). KeyX để dành cho uống thuốc ở phiêu lưu
+const MAP1 = { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], crouch: ['KeyZ'], atk: ['KeyF'], kick: ['KeyR'], hvy: ['KeyG'], dodge: ['KeyH'], rage: ['KeyT'], s: [['Digit1'], ['Digit2'], ['Digit3'], ['Digit4']] };
+const MAP2 = { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], crouch: ['KeyN', 'Numpad9'], atk: ['Comma', 'Numpad1'], kick: ['KeyM', 'Numpad8'], hvy: ['Period', 'Numpad2'], dodge: ['Slash', 'Numpad3', 'ShiftRight'], rage: ['Backslash', 'Numpad0'], s: [['KeyK', 'Numpad4'], ['KeyL', 'Numpad5'], ['Semicolon', 'Numpad6'], ['Quote', 'Numpad7']] };
+// 1 người trên máy tính: W A S D di chuyển (W/Space nhảy, S đỡ, Z ngồi), chuột trái đánh, C / chuột giữa / nút hông chuột đá, chuột phải đòn nặng, chiêu Q E R F
+const MAPS = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], up: ['KeyW', 'Space', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], crouch: ['KeyZ'], atk: ['Mouse0', 'KeyJ', 'Numpad1'], kick: ['KeyC', 'Mouse1', 'Mouse3', 'KeyH', 'Numpad4'], hvy: ['Mouse2', 'KeyK', 'Numpad2'], dodge: ['ShiftLeft', 'ShiftRight', 'KeyL', 'Numpad3'], rage: ['KeyV'], s: [['KeyQ', 'KeyU', 'Digit1'], ['KeyE', 'KeyI', 'Digit2'], ['KeyR', 'KeyO', 'Digit3'], ['KeyF', 'KeyP', 'Digit4']] };
 export const KEYHELP = {
-  solo: { move: 'A D (Tab: đổi mục tiêu)', jump: 'W / Space', block: 'S (giữ)', atk: 'Chuột trái / J', hvy: 'Chuột phải / K', dodge: 'Shift / L', rage: 'V (khi đầy nộ)', skills: 'Q E R F (hoặc 1 2 3 4)' },
-  soloEn: { move: 'A D (Tab: switch target)', jump: 'W / Space', block: 'S (hold)', atk: 'Left click / J', hvy: 'Right click / K', dodge: 'Shift / L', rage: 'V (when rage is full)', skills: 'Q E R F (or 1 2 3 4)' },
-  p1: { move: 'A D', jump: 'W', block: 'S', atk: 'F', hvy: 'G', dodge: 'H', rage: 'T', skills: '1 2 3 4' },
-  p2: { move: '← →', jump: '↑', block: '↓', atk: ', (Num1)', hvy: '. (Num2)', dodge: '/ (Num3)', rage: '\\ (Num0)', skills: 'K L ; \' (Num4–7)' }
+  solo: { move: 'A D (Tab: đổi mục tiêu)', jump: 'W / Space', block: 'S (giữ; Z + S: đỡ thấp)', crouch: 'Z (giữ)', atk: 'Chuột trái / J', kick: 'C / chuột giữa / H', hvy: 'Chuột phải / K', dodge: 'Shift / L', rage: 'V (khi đầy nộ)', skills: 'Q E R F (hoặc 1 2 3 4)' },
+  soloEn: { move: 'A D (Tab: switch target)', jump: 'W / Space', block: 'S (hold; Z + S: low block)', crouch: 'Z (hold)', atk: 'Left click / J', kick: 'C / middle click / H', hvy: 'Right click / K', dodge: 'Shift / L', rage: 'V (when rage is full)', skills: 'Q E R F (or 1 2 3 4)' },
+  p1: { move: 'A D', jump: 'W', block: 'S', crouch: 'Z', atk: 'F', kick: 'R', hvy: 'G', dodge: 'H', rage: 'T', skills: '1 2 3 4' },
+  p2: { move: '← →', jump: '↑', block: '↓', crouch: 'N (Num9)', atk: ', (Num1)', kick: 'M (Num8)', hvy: '. (Num2)', dodge: '/ (Num3)', rage: '\\ (Num0)', skills: 'K L ; \' (Num4–7)' },
+  // tay cầm: X đánh · Y đá · RB đòn nặng · A nhảy · B lướt · LB đỡ · cần xuống ngồi · cần lên + đánh/đá = đòn hất · View/RT/LT/R3 chiêu 1–4 · L3 nộ
+  pad: { move: 'L-stick', jump: 'A', block: 'LB', crouch: 'L-stick ↓', atk: 'X', kick: 'Y', hvy: 'RB', dodge: 'B', rage: 'L3', skills: 'View RT LT R3' }
 };
 const any = (arr) => { for (const k of arr) if (keys.has(k)) return true; return false; };
 const tap = (arr) => { for (const k of arr) if (pressed.has(k)) return true; return false; };
@@ -48,13 +51,14 @@ function layout(vw, vh, sides) {
   // chừa tai thỏ/góc bo: lề tối thiểu 6px CSS ở cạnh bên
   const S = Touch.safe = { l: Math.max(sc.l, 0) * k, r: Math.max(sc.r, 0) * k, b: Math.max(sc.b * 0.6, 0) * k, t: sc.t * k };
   // 2 người: thu nhỏ vừa đủ để hai cụm nút không chạm nhau; màn rộng (ngang) giữ nút to hơn
-  const R0 = one ? 1 : Math.max(0.78, Math.min(0.94, (vw - S.l - S.r) / 2 / 360));
+  const R0 = one ? 1 : Math.max(0.78, Math.min(0.94, (vw - S.l - S.r) / 2 / 380));
   for (let s = 0; s < sides; s++) {
     const R = R0, rightSide = one || s === 1, ox = rightSide ? vw - S.r : S.l, dir = rightSide ? -1 : 1;
     const P = (dx, dy) => [ox + dir * dx * R, vh - S.b - dy * R];
     const add = (id, dx, dy, r, label) => { const [x, y] = P(dx, dy); B.push({ id, side: s, x, y, r: r * R, label }); };
-    add('atk', 86, 86, 46, '⚔'); add('hvy', 186, 62, 32, '💥'); add('jump', 70, 196, 32, '⤒'); add('dodge', 168, 160, 30, '➶'); add('block', 270, 52, 30, '🛡'); add('rage', 50, 286, 28, '🔥');
-    const sk = [[256, 140], [300, 220], [214, 248], [130, 286]];
+    // cụm nút kiểu Shadow Fight: ĐÁNH to ở góc, ĐÁ ngay cạnh; nặng / lướt / nhảy / đỡ vòng quanh, chiêu ở vòng ngoài
+    add('atk', 86, 86, 46, '⚔'); add('kick', 190, 66, 38, '🦶'); add('hvy', 262, 132, 30, '💥'); add('jump', 70, 196, 32, '⤒'); add('dodge', 168, 160, 30, '➶'); add('block', 286, 48, 30, '🛡'); add('rage', 44, 290, 28, '🔥');
+    const sk = [[324, 178], [262, 216], [192, 250], [118, 282]];
     for (let i = 0; i < 4; i++) add('s' + i, sk[i][0], sk[i][1] + (one ? 0 : 20), 30, String(i + 1));
   }
   Touch.btns = B;
@@ -112,10 +116,11 @@ const padPrev = [{}, {}];
 function readPad(i) {
   const g = navigator.getGamepads ? navigator.getGamepads()[i] : null; if (!g) return null;
   const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), prev = padPrev[i], now = {};
-  const names = { jump: [0, 12], dodge: [1], atk: [2], hvy: [3], block: [4], rage: [10], s0: [5], s1: [7], s2: [6], s3: [11], start: [9] };
+  const names = { jump: [0, 12], dodge: [1], atk: [2], kick: [3], hvy: [5], block: [4], rage: [10], s0: [8], s1: [7], s2: [6], s3: [11], start: [9] };
   for (const k in names) now[k] = names[k].some(B);
-  const ax = Math.abs(g.axes[0]) > 0.25 ? g.axes[0] : (B(14) ? -1 : B(15) ? 1 : 0), ay = g.axes[1] > 0.55 || B(13);
-  const r = { mx: ax, down: ay, held: now, tap: {} }; for (const k in now) r.tap[k] = now[k] && !prev[k]; padPrev[i] = now; return r;
+  const ax = Math.abs(g.axes[0]) > 0.25 ? g.axes[0] : (B(14) ? -1 : B(15) ? 1 : 0), ay = g.axes[1] > 0.55 || B(13), y = g.axes[1] || 0;
+  // ngồi: cần kéo xuống rõ (không ngồi nhầm khi đi chéo) · lên: cần kéo lên (A/d-pad lên vẫn là nhảy)
+  const r = { mx: ax, down: ay, crouch: B(13) || (y > 0.6 && Math.abs(g.axes[0]) < y), up: y < -0.6 && Math.abs(g.axes[0]) < -y, held: now, tap: {} }; for (const k in now) r.tap[k] = now[k] && !prev[k]; padPrev[i] = now; return r;
 }
 
 const dbl = {};
@@ -125,22 +130,24 @@ export const Input = {
   apply(f, who, padIdx) {
     const M = who === 'p1' ? MAP1 : who === 'p2' ? MAP2 : MAPS, inp = f.in, side = who === 'p2' ? 1 : 0;
     let mx = (any(M.right) ? 1 : 0) - (any(M.left) ? 1 : 0);
-    let jump = tap(M.up), down = any(M.down), atk = tap(M.atk), atkH = any(M.atk), hvy = tap(M.hvy), hvyH = any(M.hvy), dodge = tap(M.dodge), block = any(M.down), rage = tap(M.rage);
+    let jump = tap(M.up), up = any(M.up), down = any(M.down) || any(M.crouch), crouch = any(M.crouch), atk = tap(M.atk), atkH = any(M.atk), kick = tap(M.kick), kickH = any(M.kick), hvy = tap(M.hvy), hvyH = any(M.hvy), dodge = tap(M.dodge), block = any(M.down), rage = tap(M.rage);
     const s = [0, 1, 2, 3].map((i) => tap(M === MAPS && i === 3 && Input.nearAct ? M.s[i].filter((k) => k !== 'KeyF') : M.s[i]));
     // cảm ứng
     if (Touch.on) { const st = Touch.sticks[Touch.sides === 1 ? 0 : side];
-      if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy; if (Math.abs(dx) > 12) mx = Math.max(-1, Math.min(1, dx / 50)); if (dy > 40) down = true; }
+      if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy; if (Math.abs(dx) > 12) mx = Math.max(-1, Math.min(1, dx / 50)); if (dy > 40) down = true;
+        // kéo hẳn xuống (gần thẳng đứng) = ngồi; kéo hẳn lên = hướng lên (lên + đánh/đá = đòn hất, nút ⤒ mới là nhảy)
+        if (dy > 44 && dy > Math.abs(dx) * 0.8) { crouch = true; mx = 0; } if (dy < -44 && -dy > Math.abs(dx) * 0.8) up = true; }
       const T = (id) => Touch.tapped.has(side + id), Hd = (id) => Touch.held.has(side + id);
-      if (T('atk')) atk = true; if (Hd('atk')) atkH = true; if (T('hvy')) hvy = true; if (Hd('hvy')) hvyH = true; if (T('jump')) jump = true; if (T('dodge')) dodge = true; if (Hd('block')) block = true; if (T('rage')) rage = true;
+      if (T('atk')) atk = true; if (Hd('atk')) atkH = true; if (T('kick')) kick = true; if (Hd('kick')) kickH = true; if (T('hvy')) hvy = true; if (Hd('hvy')) hvyH = true; if (T('jump')) jump = true; if (T('dodge')) dodge = true; if (Hd('block')) block = true; if (T('rage')) rage = true;
       for (let i = 0; i < 4; i++) if (T('s' + i)) s[i] = true;
       const ss = Touch.sides === 1 ? 0 : side; if (Touch.step[ss]) { inp.step = Touch.step[ss]; Touch.step[ss] = 0; } }
     const pd = padIdx != null ? readPad(padIdx) : null;
-    if (pd) { if (pd.mx) mx = pd.mx; if (pd.down) down = true; if (pd.tap.jump) jump = true; if (pd.tap.atk) atk = true; if (pd.held.atk) atkH = true; if (pd.tap.hvy) hvy = true; if (pd.held.hvy) hvyH = true; if (pd.tap.dodge) dodge = true; if (pd.tap.rage) rage = true; if (pd.held.block) block = true; for (let i = 0; i < 4; i++) if (pd.tap['s' + i]) s[i] = true; if (pd.tap.start && window.Hub) Hub.pause(); }
+    if (pd) { if (pd.mx) mx = pd.mx; if (pd.down) down = true; if (pd.crouch) { crouch = true; mx = 0; } if (pd.up) up = true; if (pd.tap.jump) jump = true; if (pd.tap.atk) atk = true; if (pd.held.atk) atkH = true; if (pd.tap.kick) kick = true; if (pd.held.kick) kickH = true; if (pd.tap.hvy) hvy = true; if (pd.held.hvy) hvyH = true; if (pd.tap.dodge) dodge = true; if (pd.tap.rage) rage = true; if (pd.held.block) block = true; for (let i = 0; i < 4; i++) if (pd.tap['s' + i]) s[i] = true; if (pd.tap.start && window.Hub) Hub.pause(); }
     // nhấn đúp hướng (phím, cần analog, cần cảm ứng) trong 0,26 giây → bước lướt theo hướng đó
     { const D = dbl[who] || (dbl[who] = { d: 0, ld: 0, lt: -1e9 }), sd = mx > 0.55 ? 1 : mx < -0.55 ? -1 : Math.abs(mx) < 0.3 ? 0 : D.d, now = performance.now();
       if (sd && sd !== D.d) { if (sd === D.ld && now - D.lt < 260) { inp.step = sd; D.lt = -1e9; } else { D.ld = sd; D.lt = now; } } D.d = sd; }
-    inp.mx = mx; inp.down = down; inp.block = block && !jump; inp.atkH = atkH; inp.hvyH = hvyH;
-    if (jump) inp.jump = true; if (atk) inp.atk = true; if (hvy) inp.hvy = true; if (dodge) inp.dodge = true; if (rage) inp.rage = true; for (let i = 0; i < 4; i++) if (s[i]) inp.s[i] = true;
+    inp.mx = mx; inp.down = down; inp.up = up; inp.crouch = crouch && !jump; inp.block = block && !jump; inp.atkH = atkH; inp.kickH = kickH; inp.hvyH = hvyH;
+    if (jump) inp.jump = true; if (atk) inp.atk = true; if (kick) inp.kick = true; if (hvy) inp.hvy = true; if (dodge) inp.dodge = true; if (rage) inp.rage = true; for (let i = 0; i < 4; i++) if (s[i]) inp.s[i] = true;
   },
   interact() { const r = tap(['KeyF', 'Enter']) || Touch.tapped.has('0act'); return r; },
   key(code) { return pressed.has(code); },
