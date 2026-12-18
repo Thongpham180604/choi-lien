@@ -9,11 +9,16 @@
   --cut: 10px; --ease: cubic-bezier(.2,.7,.2,1);
   --sp1: 4px; --sp2: 8px; --sp3: 12px; --sp4: 16px; --sp5: 24px;
 }
-html, body { background: var(--bg0) !important; height: 100%; overflow: hidden; }
+html, body { background: var(--bg0) !important; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; }
+/* cảm ứng: không bôi đen chữ, không kính lúp/menu khi giữ lâu, không zoom chạm đúp; ô nhập vẫn chọn được chữ */
+.app { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.app input, .app textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.ui, .sheet, .tabs, .chips.scroll { touch-action: manipulation; }
+.stage, #cv { -webkit-user-select: none; user-select: none; }
 body.hub-body { color: var(--ink); }
 .app { position: fixed; inset: 0; overflow: hidden; background: var(--bg0); }
 .stage { position: absolute; inset: 0; }
-#cv { display: block; width: 100%; height: 100%; touch-action: none; }
+#cv { display: block; width: 100%; height: 100%; touch-action: none; -webkit-touch-callout: none; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:focus-visible, .card:focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
 h2, h3 { margin: 0; }
@@ -21,7 +26,8 @@ h2, h3 { margin: 0; }
 /* nút toàn màn hình */
 .fs { position: absolute; right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); z-index: 40; width: 44px; height: 44px; border-radius: 4px; border: 1px solid var(--line2); background: rgba(15,13,24,.82); color: var(--ink); font-size: 18px; line-height: 1; transition: opacity .2s; }
 .app.fight .fs { left: calc(50% + 40px); right: auto; top: auto; bottom: max(8px, env(safe-area-inset-bottom)); width: 36px; height: 36px; font-size: 15px; opacity: .55; }
-@media (orientation: portrait) { .app.fight .fs { left: max(64px, calc(env(safe-area-inset-left) + 64px)); } }
+/* dọc: góc dưới-trái là vùng cần di chuyển (và cụm nút P1 khi 2 người) → đưa ⛶ lên góc phải dưới thanh máu */
+@media (orientation: portrait) { .app.fight .fs { left: auto; right: max(8px, env(safe-area-inset-right)); bottom: auto; top: calc(max(8px, env(safe-area-inset-top)) + 84px); } }
 .ui:not([hidden]) ~ .fs { top: max(10px, env(safe-area-inset-top)); bottom: auto; right: max(10px, env(safe-area-inset-right)); }
 
 /* lớp menu phủ lên trận minh hoạ */
@@ -233,7 +239,7 @@ button.card:active { transform: scale(.99); }
 .howto li { margin: 3px 0; } .howto li::marker { color: var(--gold); }
 #nm { font: inherit; min-height: 46px; padding: 10px 14px; border-radius: 3px; border: 1px solid var(--line2); background: rgba(255,255,255,.06); color: var(--ink); width: min(320px, 100%); }
 #nm:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(224,180,90,.25); }
-.rot { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; text-align: center; gap: 12px; padding: 24px; background: rgba(12,10,20,.95); }
+.rot { position: absolute; inset: 0; z-index: 60; display: grid; place-content: center; text-align: center; gap: 12px; padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); touch-action: manipulation; background: rgba(12,10,20,.95); }
 .rot div { font-size: 3rem; } .rot p { color: var(--mut); margin: 0; }
 .rot button { justify-self: center; min-height: 46px; padding: 0 22px; border: 1px solid var(--line2); background: rgba(255,255,255,.06); font-weight: 800; letter-spacing: .05em; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
 
@@ -405,3 +411,30 @@ button.card:active { transform: scale(.99); }
   .rpv { display: none; }
 }
 .app:has(.sheetbg) .fs { display: none; }
+
+/* ===== wave 4: điện thoại ngang thấp (≤640px rộng, ≤520px cao) – hai quy tắc cũ chồng nhau làm khung nhân vật tràn ===== */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pv { grid-template-columns: minmax(0, 1fr); justify-items: stretch; align-items: start; padding: 8px; }
+  .pv .pvc canvas, .pvc canvas { width: 100%; max-width: 200px; height: 140px; }
+  .pv .pvinfo { gap: 4px; } .pv .pvw img { width: 48px; height: 24px; }
+  .sb { grid-template-columns: 44px 1fr 28px; gap: 6px; } .pvl { width: 44px; }
+  .row .btn { flex: 1 1 calc(33.3% - 8px); }
+  .sheetbg { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .sheet { max-height: 100%; }
+}
+@media (max-height: 520px) and (max-width: 700px) and (orientation: landscape) {
+  .lo { grid-template-columns: 170px minmax(0, 1fr); gap: 10px; }
+  .pv .pvc canvas, .pvc canvas { height: 118px; }
+  .pvrow .mini { width: 26px; height: 26px; }
+  .tabs { display: flex; overflow-x: auto; } .tabs button { white-space: nowrap; padding: 0 10px; min-height: 44px; }
+  .sbody { grid-template-columns: 170px minmax(0, 1fr); gap: 10px; } .sbody .pvc canvas { height: 170px; }
+  .modes { grid-template-columns: repeat(5, minmax(0, 1fr)); } .mode b, .mode.hero b { font-size: .76rem; letter-spacing: .02em; }
+  .hd h2 { font-size: .95rem; }
+}
+/* nút toàn màn hình không đè vào tai thỏ khi đang đấu (ngang) */
+@media (orientation: landscape) { .app.fight .fs { bottom: max(8px, calc(env(safe-area-inset-bottom) * .6)); } }
+/* thiết bị chạm: bỏ hiệu ứng hover dính sau khi chạm */
+@media (hover: none) {
+  .mode:hover, button.card:hover, .mapc:hover, button.node:not(.lock):hover, .slot.on:hover { transform: none; }
+  .mode:active, button.card:active, .mapc:active, button.node:active { transform: scale(.985); }
+}
