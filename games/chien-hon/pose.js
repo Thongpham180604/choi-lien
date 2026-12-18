@@ -123,7 +123,7 @@ export const STYLE = {
   // vũ khí nặng (búa, rìu, chùy, gậy, mỏ neo): cầm hai tay, lấy đà dài, toàn thân dồn theo
   heavy: {
     // bổ thẳng: nâng cao qua đầu, ưỡn lưng → nện xuống, khuỵu gối trước → đầu búa nằm đất
-    smash: T3([-22, -8, 166, 206, 158, 200, 18, -8, -24, -36, 2, 244, 0], [32, 10, 70, 76, 62, 72, 62, 4, -42, -48, 24, 48, 0], [40, 12, 46, 50, 40, 46, 64, 6, -44, -50, 26, 14, 0]),
+    smash: T3([-22, -8, 166, 206, 158, 200, 18, -8, -24, -36, 2, 244, 0], [32, 10, 70, 76, 62, 72, 62, 4, -42, -48, 24, 48, 0], [38, 12, 50, 58, 44, 54, 64, 6, -44, -50, 26, 36, 0]),
     // phạt chéo: kéo búa ra sau vai, xoay vai → chém chéo xuống qua thân đối thủ → đi tiếp xuống hông trước
     slashDown: T3([-14, -4, 36, 176, 20, 166, 18, -8, -24, -38, 6, 226, 0], [20, 2, 86, 96, 70, 92, 50, 0, -38, -44, 14, 96, 0], [30, 6, 46, 54, 36, 50, 54, 2, -40, -46, 16, 22, 0]),
     // hất ngược: thả đầu búa xuống sau hông, khom gối → bung hông, vung chéo lên trước ngực
@@ -227,9 +227,40 @@ export const CAST = {
   buff: T2([16, 10, 20, 120, 10, 120, 34, -10, -34, -44, 20, 110, 0], [-2, -10, 14, 70, -8, 60, 40, -6, -34, -40, 14, 60, 0]),
   crouch: T2([30, 6, 20, 120, 10, 120, 70, -50, -40, -70, 34, 100, 0], [10, 0, 30, 140, 15, 125, 30, -6, -30, -40, 10, 120, 0])
 };
+// 14 dạng chiêu (gen.js FORMS): mỗi dạng một thế võ riêng – [gom lực, xuất chiêu]
+Object.assign(CAST, {
+  // Cầu: một tay kéo cầu khí về sát tai, tay kia chĩa ngắm → đẩy chưởng một tay, tay ngắm rút về hông
+  orb1: T2([-8, 2, -40, 120, 70, 92, 34, -8, -30, -46, 14, 120, 0], [20, -4, 90, 92, -30, 40, 54, 0, -44, -54, 16, 92, 0]),
+  // Liên Hoàn Đạn: thủ quyền, tay trước thu về hông → hai tay luân phiên đâm chưởng (kênh)
+  barrage: T2([2, 0, -24, 64, 82, 90, 30, -6, -30, -42, 12, 90, 0], [14, -2, 90, 92, -24, 64, 44, -4, -40, -50, 14, 92, 0]),
+  // Phi Luân: ôm đĩa sát vai sau, vặn hông → quăng ngang như ném đĩa, tay sau vung ngược giữ thăng bằng
+  disc: T2([-12, 4, 10, 168, -50, 10, 30, -8, -28, -44, 14, 160, 0], [22, -2, 94, 98, -56, -10, 50, -2, -42, -52, 14, 96, 0]),
+  // Nguyệt Trảm: thủ đao giơ cao sau gáy → chém chéo xuống, bước dài, vầng trăng bay theo cạnh tay
+  crescent: T2([-14, -6, 156, 214, 40, 120, 20, -8, -26, -40, 8, 220, 0], [28, 6, 62, 62, -36, 10, 58, 2, -44, -52, 20, 50, 0]),
+  // Thần Chưởng: tấn mã thấp, hai tay ôm khí ở hông sau → đẩy song chưởng thẳng
+  cannon: T2([-6, 4, -34, 60, -40, 54, 44, -14, -36, -52, 24, 60, 0], [12, -4, 88, 90, 84, 92, 56, -4, -50, -60, 22, 90, 0]),
+  // Xung Kích: thu người như vận động viên chạy nước rút → vai trước húc tới
+  rush: T2([26, 6, -30, 40, -50, 20, 64, -24, -40, -70, 30, 60, 0], [36, -10, 70, 100, -40, 10, 62, -6, -50, -60, 14, 90, 0]),
+  // Thiên Trụ: tay chỉ thẳng lên trời gọi sấm → bổ tay xuống chỉ vào đối thủ, khuỵu gối
+  pillar: T2([-4, -14, 176, 178, 40, 150, 24, -6, -24, -36, 4, 176, 0], [16, 0, 100, 100, 30, 140, 44, -6, -36, -50, 22, 96, 0]),
+  // Bộc Phá: co người ôm ngực, gồng → bung toàn thân, hai tay dang rộng
+  burst: T2([26, 12, 30, 168, 40, 176, 48, -14, -30, -54, 24, 140, 0], [-12, -16, 136, 150, 226, 240, 30, -6, -36, -46, 4, 150, 0]),
+  // Toàn Phong: hai tay cuộn thấp ra sau → xoáy vòng lên trước, nhón gót
+  cyclone: T2([-6, 2, -50, 10, -64, -10, 32, -8, -28, -44, 14, 20, 0], [10, -10, 140, 176, 70, 130, 30, -6, -26, -38, 2, 170, 0]),
+  // Thần Tiễn: thế giương cung, tay sau kéo dây sát má → buông dây, tay sau bật ra sau
+  arrow: T2([0, 2, 92, 92, -70, 90, 26, -6, -26, -40, 6, 90, 0], [4, 0, 94, 94, -100, -60, 28, -6, -28, -42, 6, 90, 0]),
+  // Liệt Đạn: hai tay nâng khối năng lượng ra sau đầu → ném hai tay về trước
+  blast: T2([-16, -6, 168, 216, 160, 206, 22, -8, -26, -40, 6, 210, 0], [26, 4, 84, 86, 78, 82, 56, 0, -44, -52, 18, 84, 0]),
+  // Thiên Cầu: dang hai tay lên trời, nhón gót đón quả cầu → giáng xuống, khuỵu gối trước
+  star: T2([-8, -22, 140, 160, 214, 226, 18, -6, -18, -28, -2, 170, 0], [30, 10, 74, 74, 66, 66, 70, 10, -44, -56, 30, 60, 0])
+});
+const CAST_BY_FORM = { cau: 'orb1', lien: 'barrage', luan: 'disc', tram: 'crescent', chuong: 'cannon', xung: 'rush', tru: 'pillar', vu: 'rain', bao: 'burst', loc: 'cyclone', long: 'dragon', tien: 'arrow', liet: 'blast', thien: 'star' };
+// độ vặn hông-vai khi tung chiêu theo dạng (âm = xoay ra sau lúc gom lực, dương = bung về trước lúc xuất)
+export const CAST_TW = { disc: 1.2, crescent: 1, orb1: 0.9, blast: 0.7, cyclone: 0.9, barrage: 0.5, rush: 0.4, cannon: 0.5, throw: 0.9, star: 0.4, pillar: 0.5 };
 const CAST_BY_ID = { quake: 'stomp', push: 'palms', haki: 'roar', flare: 'roar', wall: 'stomp', ice: 'ground', gravity: 'press', sand: 'press', freeze: 'sky', grimoire: 'sky', ball: 'throwUp', meteor: 'throwUp', breath: 'palms', windcut: 'throw', getsu: 'throw', sword3: 'throw', chain: 'throw' };
 const CAST_BY_T = { beam: 'beam', dash: 'orb', meteor: 'throwUp', proj: 'throw', wave: 'palms', dragon: 'dragon', strike: 'sky', rain: 'rain', line: 'ground', wall: 'stomp', well: 'press', blink: 'crouch', omni: 'omni', fist: 'bigFist', gatling: 'bigFist', clone: 'seal', counter: 'counter', buff: 'buff' };
-export function castPose(sk) { if (!sk) return CAST.palms; return CAST[CAST_BY_ID[sk.base || sk.id] || CAST_BY_T[sk.t] || 'palms']; }
+export function castKey(sk) { return !sk ? 'palms' : CAST_BY_ID[sk.base || sk.id] || CAST_BY_FORM[sk.form] || CAST_BY_T[sk.t] || 'palms'; }
+export function castPose(sk) { return CAST[castKey(sk)]; }
 
 // ---------- biến thể đòn đánh (chỉ hình ảnh, không đổi khung giờ trúng đòn) ----------
 // mỗi biến thể: tri = [khởi, ra đòn, theo đà], rot = độ lộn cả người, tw = số vòng xoay ngang, hop = nhảy lên (px), g = nhóm: 'hand' | 'wpn' | 'all'\n// đòn vũ khí không có biến thể: mỗi nhóm vũ khí giữ bộ đòn riêng (STYLE) cho nhất quán, không nhào lộn/xoay vòng kiểu hoạt hình
