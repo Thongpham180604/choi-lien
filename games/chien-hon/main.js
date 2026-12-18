@@ -4,7 +4,7 @@ import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEAS
 import { Scene } from './scene.js';
 import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
-import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint } from './audio.js';
+import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint, moveSfx } from './audio.js';
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
 import { matchEnd } from './progression.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
@@ -236,6 +236,7 @@ function onEvent(e) {
 // âm thanh theo ngữ cảnh: trúng đòn theo loại vũ khí, vung theo vũ khí, chiêu theo hệ, ngã xuống đất
 function audioEvent(e) {
   const W = typeof e.w === 'string' ? WEAPON[e.w] : null;
+  if (moveSfx(e, G.b, W && W.g)) return; // đòn đặc biệt, túm/quật, phá thủ, bổ nhào, đổi pha trùm (audio.js)
   if (e.k === 'hit') { if (W) impact(W.g, e.big, e.dmg); }
   else if (e.k === 'swing') { if (W) swingSfx(W.g, e.heavy); }
   else if (e.k === 'cast') { if (SKILL[e.id]) castSfx(SKILL[e.id].g); }
@@ -274,6 +275,7 @@ function endMatch(win) {
   // tiến trình dài hạn (progression.js): chỉ số, nhiệm vụ tuần, thành tựu, danh hiệu
   res.prog = matchEnd({ kind: k, win: res.win, hp: G.p1 ? G.p1.hp / G.p1.maxHp : 0, diff: G.cfg.diff ?? S.opt.diff, wave: (G.wave || 1) - 1, tier: G.cfg.tier });
   res.gold = Math.round(res.gold); if (res.gold) addGold(res.gold); persist(true);
+  if (res.prog && res.prog.ach && res.prog.ach.length) setTimeout(() => sfx('achieve'), 1500); // tiếng mở thành tựu sau nhạc hiệu
   if (win && k !== 'duo') Hub.sound.play('win'); else if (!win) Hub.sound.play('lose');
   setTimeout(() => UI.result(res), 400);
 }
