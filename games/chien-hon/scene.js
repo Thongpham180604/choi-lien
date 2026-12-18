@@ -1109,7 +1109,10 @@ Object.assign(Scene.prototype, {
     ctx.scale(d, 1); ctx.translate(-x, -y); },
   skTornado(ctx, p, x, y, z, I, T, sd) { const P = I.P, h = (p.h || 170) * z, w = (p.w || 70) * z, el = I.el, dk = el === 'dark' || el === 'earth'; ctx.lineCap = 'round';
     ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[2], x, y, h * 0.55, 0.35);
-    for (let i = 0; i < 10; i++) { const u = i / 9, yy = y + h / 2 - u * h, ww = w * (0.22 + u * 0.78) / 2; ctx.strokeStyle = ra(dk ? P[1] : P[i % 2 ? 1 : 2], 0.2 + u * 0.35); ctx.lineWidth = (2 + u * 4) * Math.max(0.7, z); ctx.beginPath(); ctx.ellipse(x + Math.sin(T * 10 + i) * 8 * z, yy, ww, ww * 0.28, 0, T * 12 + i, T * 12 + i + 4.4); ctx.stroke(); }
+    ctx.globalCompositeOperation = 'source-over'; // thân lốc: vệt màu đậm (đọc rõ trên nền sáng) rồi viền sáng cộng màu
+    for (let i = 0; i < 10; i++) { const u = i / 9, yy = y + h / 2 - u * h, ww = w * (0.22 + u * 0.78) / 2, cx = x + Math.sin(T * 10 + i) * 8 * z, a0 = T * 12 + i; ctx.strokeStyle = ra(i % 2 ? P[2] : P[3], 0.25 + u * 0.3); ctx.lineWidth = (3 + u * 5) * Math.max(0.7, z); ctx.beginPath(); ctx.ellipse(cx, yy, ww, ww * 0.28, 0, a0, a0 + 4.4); ctx.stroke(); }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) { const u = i / 9, yy = y + h / 2 - u * h, ww = w * (0.22 + u * 0.78) / 2, cx = x + Math.sin(T * 10 + i) * 8 * z, a0 = T * 12 + i; ctx.strokeStyle = ra(P[1], 0.25 + u * 0.35); ctx.lineWidth = (1 + u * 1.6) * Math.max(0.7, z); ctx.beginPath(); ctx.ellipse(cx, yy - 1.5 * z, ww, ww * 0.28, 0, a0 + 0.4, a0 + 3.2); ctx.stroke(); }
     if (dk) { ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 4; i++) { const u = ((T * 0.9 + i / 4) % 1), yy = y + h / 2 - u * h, ww = w * (0.22 + u * 0.78) / 2, a = T * 9 + i * 1.6; ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); ctx.drawImage(puffS(P[3]), x + Math.cos(a) * ww - ww * 0.5, yy - ww * 0.5, ww, ww); } ctx.globalAlpha = 1; }
     // vật bị cuốn theo: lửa, mảnh băng, đá, giọt nước, tia sét…
     for (let i = 0; i < 6; i++) { const u = ((T * 0.7 + i / 6 + sd) % 1), yy = y + h / 2 - u * h, ww = w * (0.22 + u * 0.78) / 2, a = T * 11 + i * 2.3, cx = x + Math.cos(a) * ww, cy = yy + Math.sin(a) * ww * 0.28, back = Math.sin(a) < 0, al = Math.sin(u * Math.PI) * (back ? 0.5 : 1);
