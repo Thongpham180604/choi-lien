@@ -507,18 +507,21 @@ const PAINT = {
 
 // ---------- hậu kỳ từng lớp (một lần khi nạp bản đồ) ----------
 // viền sáng theo hướng nguồn sáng: điểm ảnh thuộc hình mà điểm lệch về phía nguồn sáng không thuộc hình → mép hứng sáng
-function rimPass(l, lx, ly, col, a, w, t) { const c = l.c, W = c.width, H = c.height, n = Math.hypot(lx, ly) || 1, dx = lx / n * w * l.s, dy = ly / n * w * l.s, tx = t.getContext('2d');
-  tx.globalCompositeOperation = 'copy'; tx.drawImage(c, 0, 0); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = col; tx.fillRect(0, 0, W, H);
-  tx.globalCompositeOperation = 'destination-out'; for (const k of [-1, 0, 1]) tx.drawImage(c, -dx + k * W, -dy);
+// soft: viền mềm rộng (≥ 4 px) dựng ở nửa độ phân giải rồi phóng lên khi ghép – rẻ hơn ~4 lần, mép vốn đã nhoè nên không thấy khác
+function rimPass(l, lx, ly, col, a, w, t, soft) { const c = l.c, k = soft ? 0.5 : 1, W = Math.ceil(c.width * k), H = Math.ceil(c.height * k), n = Math.hypot(lx, ly) || 1, dx = lx / n * w * l.s * k, dy = ly / n * w * l.s * k;
+  if (t.width !== W || t.height !== H) { t.width = W; t.height = H; } const tx = t.getContext('2d'); tx.setTransform(1, 0, 0, 1, 0, 0);
+  tx.globalCompositeOperation = 'copy'; tx.drawImage(c, 0, 0, W, H); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = col; tx.fillRect(0, 0, W, H);
+  tx.globalCompositeOperation = 'destination-out'; for (const q of [-1, 0, 1]) if (!q || Math.abs(dx) > 0.01) tx.drawImage(c, -dx + q * W, -dy, W, H);
   if (dy > 0) tx.fillRect(0, H - dy - 1, W, dy + 2); else if (dy < 0) tx.fillRect(0, 0, W, -dy + 1);
-  const x = l.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.drawImage(t, 0, 0); x.restore(); }
+  const x = l.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.drawImage(t, 0, 0, W, H, 0, 0, c.width, c.height); x.restore(); }
+let RT = null; // canvas tạm dùng chung cho rimPass (không cấp phát lại mỗi lớp)
 function grade(l, i, m, V, r) { const x = l.x, d = l.d, y0 = l.y0;
-  if (i > 0) { const t = document.createElement('canvas'); t.width = l.c.width; t.height = l.c.height;
+  if (i > 0) { const t = RT || (RT = document.createElement('canvas'));
     // phối cảnh không khí: lớp càng xa càng ngả về màu sương, chân lớp đọng sương
     x.globalCompositeOperation = 'source-atop'; x.fillStyle = ca(m.fog, V.hz * 0.42 * Math.pow(1 - d, 1.5)); x.fillRect(0, y0, TW, LH - y0);
     const g = x.createLinearGradient(0, Math.max(y0, LH - 200), 0, LH); g.addColorStop(0, ca(V.mist, 0)); g.addColorStop(1, ca(V.mist, V.hz * 0.45 * (1 - d * 0.7))); x.fillStyle = g; x.fillRect(0, y0, TW, LH - y0); over(x);
-    const [lx, ly] = V.L; rimPass(l, lx, ly, V.rim, V.rimA * (0.45 + 0.55 * d), 1.4 + d * 1.2, t); rimPass(l, lx, ly, V.rim, V.rimA * 0.22 * (0.4 + d), 7, t);
-    if (d > 0.45) rimPass(l, -lx, -ly, '#000000', 0.14 * d, 5, t); }
+    const [lx, ly] = V.L; rimPass(l, lx, ly, V.rim, V.rimA * (0.45 + 0.55 * d), 1.4 + d * 1.2, t); rimPass(l, lx, ly, V.rim, V.rimA * 0.22 * (0.4 + d), 7, t, 1);
+    if (d > 0.45) rimPass(l, -lx, -ly, '#000000', 0.14 * d, 5, t, 1); }
   // nét cọ: vệt ngang mảnh + hạt sơn, chỉ nằm trên phần đã vẽ
   x.globalCompositeOperation = 'source-atop'; const area = (LH - y0) / LH, n1 = Math.round(220 * area), n2 = Math.round((i ? 2000 : 900) * area);
   for (let k = 0; k < n1; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.03)'; x.fillRect(r() * TW, y0 + r() * (LH - y0), 20 + r() * 70, 1 + r() * 2); }
@@ -538,11 +541,49 @@ export function bakeMap(id, m, bs, q) {
   const far = { par: 0.09, zk: 0.18, yk: 0.16, d: 0.2 };
   let layers = [merge(C.slice(0, 3), 0.75, far), ...C.slice(3)]; shift(); shift();
   if (!q) { layers = [merge(layers.slice(0, 2), 0.7, far), ...layers.slice(2)]; shift(); mists.length = 0; }
-  for (let i = 1; i < layers.length; i++) { const l = layers[i], W = l.c.width, H = l.c.height, D = l.c.getContext('2d').getImageData(0, 0, W, H).data; let t = 0;
-    find: for (; t < H; t++) for (let k = t * W * 4 + 3, e = k + W * 4; k < e; k += 12) if (D[k] > 6) break find;
-    t = Math.max(0, t - 2); if (t > 8) { const c = document.createElement('canvas'); c.width = W; c.height = H - t; c.getContext('2d').drawImage(l.c, 0, -t); l.c = c; l.y0 += t / l.s; } }
+  // dải sương rơi vào cùng một lớp (sau khi gộp lớp xa) → gộp thành một dải cao hơn: mỗi dải là 2 lần vẽ gần hết bề ngang màn hình mỗi khung
+  for (let i = 0; i < mists.length; i++) for (let j = mists.length - 1; j > i; j--) { const A = mists[i], B = mists[j]; if (A.L !== B.L) continue;
+    const top = Math.min(A.y - A.h * 0.8, B.y - B.h * 0.8), bot = Math.max(A.y + A.h * 0.8, B.y + B.h * 0.8); A.y = (top + bot) / 2; A.h = (bot - top) / 1.6; A.a = Math.max(A.a, B.a) * 0.92; A.sp = (A.sp + B.sp) / 2; mists.splice(j, 1); }
+  for (let i = 1; i < layers.length; i++) trimLayer(layers[i]);
+  layers[0].parts = [[0, 0, layers[0].c.width, layers[0].c.height]];
+  RT = null;
   for (const l of layers) delete l.x; for (const l of C) delete l.x;
   return { layers, props, mists, V, skyTop, fore: foreLayer(id, m, bs, r), gtile: groundTile(id, m, Math.min(1.25, bs), r) };
+}
+
+// ---------- cắt phần trong suốt (một lần khi nạp) ----------
+// Đọc kênh alpha từ bản thu nhỏ 1/2 (đọc ngược GPU → CPU ít hơn 4 lần), cắt hàng trống phía trên (l.c, l.y0 như cũ),
+// rồi chia lớp thành dải dọc ~128 px, mỗi dải giữ các đoạn hàng có nội dung (bỏ trời trống trên núi, khoảng trống giữa trần và nền hang);
+// dải kề nhau có đoạn gần giống được gộp. Kết quả l.parts = [[sx, sy, sw, sh], …] theo điểm ảnh của l.c – dùng với blitLayer().
+const AK = 2, SWL = 64, GAP = 10, MRG = 2;
+function trimLayer(l) {
+  const W = l.c.width, H = l.c.height, w = Math.ceil(W / AK), h = Math.ceil(H / AK), sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+  const sx = sc.getContext('2d', { willReadFrequently: true }); sx.drawImage(l.c, 0, 0, w, h); const D = sx.getImageData(0, 0, w, h).data;
+  const occ = (x0, x1, y) => { for (let k = (y * w + x0) * 4 + 3, e = (y * w + x1) * 4; k < e; k += 4) if (D[k] > 1) return true; return false; };
+  let t = 0; while (t < h && !occ(0, w, t)) t++;
+  t = Math.max(0, t - MRG) * AK; if (t > 8) { const c = document.createElement('canvas'); c.width = W; c.height = H - t; c.getContext('2d').drawImage(l.c, 0, -t); l.c = c; l.y0 += t / l.s; }
+  const t2 = t / AK, H2 = l.c.height;
+  // các đoạn hàng có nội dung của từng dải (toạ độ ảnh thu nhỏ, đã bù phần cắt trên)
+  const strips = [];
+  for (let x0 = 0; x0 < w; x0 += SWL) { const x1 = Math.min(w, x0 + SWL), runs = []; let y = Math.floor(t2), s0 = -1, lastOcc = -1e9;
+    for (; y < h; y++) if (occ(x0, x1, y)) { if (s0 < 0) s0 = y; else if (y - lastOcc > GAP) { runs.push([s0, lastOcc]); s0 = y; } lastOcc = y; }
+    if (s0 >= 0) runs.push([s0, lastOcc]); strips.push({ x0, x1, runs }); }
+  const same = (a, b) => a.length === b.length && a.every((r, i) => Math.abs(r[0] - b[i][0]) < 12 && Math.abs(r[1] - b[i][1]) < 12);
+  // đường nối chỉ được nằm ở cột mà phần hàng chung toàn trong suốt hoặc toàn đặc (nếu không, 1 px chồng mép sẽ đậm hơn ở vùng bán trong suốt)
+  const semi = (x, y0, y1) => { let n = 0; for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) { const a = D[(y * w + x) * 4 + 3]; if (a > 6 && a < 245 && ++n > 6) return true; } return false; };
+  const seamOk = (p, s) => { for (const r of p.runs) for (const q of s.runs) if (Math.max(r[0], q[0]) <= Math.min(r[1], q[1]) && (semi(s.x0 - 1, Math.max(r[0], q[0]) - MRG, Math.min(r[1], q[1]) + MRG) || semi(s.x0, Math.max(r[0], q[0]) - MRG, Math.min(r[1], q[1]) + MRG))) return false; return true; };
+  const union = (a, b) => { if (a.length === b.length) return a.map((r, i) => [Math.min(r[0], b[i][0]), Math.max(r[1], b[i][1])]); const all = a.concat(b); return all.length ? [[Math.min(...all.map((r) => r[0])), Math.max(...all.map((r) => r[1]))]] : []; };
+  const merged = []; for (const s of strips) { const p = merged[merged.length - 1]; if (p && (same(p.runs, s.runs) || !seamOk(p, s))) { p.x1 = s.x1; p.runs = union(p.runs, s.runs); } else merged.push({ x0: s.x0, x1: s.x1, runs: s.runs.map((r) => r.slice()) }); }
+  const parts = [];
+  for (const s of merged) for (const [a, b] of s.runs) { const X0 = s.x0 * AK, X1 = Math.min(W, s.x1 * AK), Y0 = Math.max(0, (a - MRG) * AK - t), Y1 = Math.min(H2, (b + 1 + MRG) * AK - t); if (Y1 > Y0 && X1 > X0) parts.push([X0, Y0, X1 - X0, Y1 - Y0]); }
+  l.parts = parts;
+}
+// vẽ một lớp đã cắt mảnh: cùng tham số với drawImage(L.c, x, top, w, h) nhưng bỏ qua vùng trong suốt (ít điểm ảnh phải tô hơn 15–60% tuỳ bản đồ)
+export function blitLayer(ctx, L, x, top, w, h) {
+  const P = L.parts, c = L.c; if (!P) { ctx.drawImage(c, x, top, w, h); return; }
+  const kx = w / c.width, ky = h / c.height, W = c.width;
+  // mảnh trong lấn sang phải 1 px nguồn (cùng tỉ lệ) để không hở đường nối
+  for (let i = 0; i < P.length; i++) { const p = P[i], sw = Math.min(W - p[0], p[2] + 1); ctx.drawImage(c, p[0], p[1], sw, p[3], x + p[0] * kx, top + p[1] * ky, sw * kx, p[3] * ky); }
 }
 
 // tiền cảnh mờ phía trước (cỏ, đá, cành…) – tạo chiều sâu như phim

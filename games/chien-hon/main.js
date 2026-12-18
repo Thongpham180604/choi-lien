@@ -15,30 +15,46 @@ const Hub = window.Hub; Hub.textInput = true;
 const T = (vi, en) => Hub.t(vi, en);
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
-let VW = 960, VH = 540, SC = 1, DPR = 1, resK = 1, slowN = 0;
+let VW = 960, VH = 540, SC = 1, DPR = 1, resK = 1, drawn = false;
 const scene = new Scene();
-// đồ họa: tự động (máy yếu → nhẹ, tụt khung → hạ dần) / cao / thấp; S.opt.quality giữ 0|1 cho mã cũ
+// đồ họa: tự động (gợi ý thiết bị → bậc khởi đầu, tụt khung → hạ dần, dư sức → nâng thận trọng) / cao / thấp; S.opt.quality giữ 0|1 cho mã cũ
 const gfxMode = () => S.opt.gfx || (S.opt.quality === 0 ? 'low' : 'auto');
 const weakDev = () => (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
-function gfxQ() { const m = gfxMode(); return m === 'low' ? 0 : m === 'high' ? 1 : weakDev() ? 0 : 1; }
+const PHONE = !!Hub.isTouch && Math.min(screen.width || 1e4, screen.height || 1e4) <= 600;
+// thang chất lượng: [hiệu ứng 0|1, hệ số độ phân giải]. Tự động đi hết thang; Cao chỉ hạ độ phân giải; Thấp luôn tắt hiệu ứng
+const LADDER = { auto: [[1, 1], [1, 0.85], [1, 0.72], [0, 0.72], [0, 0.6], [0, 0.5]], high: [[1, 1], [1, 0.85], [1, 0.72], [1, 0.6]], low: [[0, 1], [0, 0.85], [0, 0.72], [0, 0.6], [0, 0.5]] };
+const ladder = () => LADDER[gfxMode()] || LADDER.auto;
+// bậc khởi đầu: đã học từ lần chơi trước (S.opt.gfxLv) hoặc đoán theo máy (yếu → tắt hiệu ứng, điện thoại → bớt 15% điểm ảnh)
+function startLv() { const L = ladder(), m = gfxMode(); if (m !== 'auto') return 0; const sv = S.opt.gfxLv; if (sv != null && sv >= 0) return Math.min(L.length - 1, Math.max(0, sv - 1)); return weakDev() ? 3 : PHONE ? 1 : 0; }
+let qLv = 0;
+function gfxQ() { const L = ladder(); return L[Math.min(qLv, L.length - 1)][0]; }
 if (!S.opt.gfx) S.opt.gfx = S.opt.quality === 0 ? 'low' : 'auto';
+qLv = startLv(); resK = ladder()[qLv][1];
 scene.quality = S.opt.quality = gfxQ();
 
 // nút cảm ứng theo cài đặt: phóng to/thu nhỏ quanh góc màn hình (S.opt.tbSz), độ đậm vẽ ở drawTouch (S.opt.tbA)
 function layoutTouch(sides) { touchLayout(VW, VH, sides); const k = S.opt.tbSz || 1; if (k === 1) return;
   for (const b of Touch.btns) { const ox = sides === 1 || b.side === 1 ? VW : 0; b.x = ox + (b.x - ox) * k; b.y = VH - (VH - b.y) * k; b.r *= k; } }
 // ---------- canvas thích ứng mọi màn hình ----------
-function resize() {
+// DPR trần: hiệu ứng đủ → tối đa 2; nhẹ → 1.5 (điện thoại) / 1.25; thêm trần tổng điểm ảnh để máy tính bảng/màn 4K không vẽ 6–15 triệu px mỗi khung
+let boxW = 0, boxH = 0;
+function resize(rebake) {
   const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
   const asp = w / h; if (asp >= 1.5) { VH = 540; VW = Math.round(Math.min(1500, 540 * asp)); } else if (asp >= 1) { VW = 960; VH = Math.round(960 / asp); } else { VW = 560; VH = Math.round(Math.min(1300, 560 / asp)); }
-  DPR = Math.min(window.devicePixelRatio || 1, scene.quality ? 2 : 1.25) ; DPR = Math.max(1, DPR * resK);
-  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR); SC = cv.width / VW;
-  if (scene.map) scene.setMap(scene.mapId, SC);
+  const q = scene.quality, d = window.devicePixelRatio || 1, base = Math.min(d, q ? 2 : PHONE ? 1.5 : 1.25, Math.sqrt((q ? 3.6e6 : 1.8e6) / (w * h)));
+  DPR = Math.min(base, Math.max(0.6, base * resK));
+  const cw = Math.max(1, Math.round(w * DPR)), ch = Math.max(1, Math.round(h * DPR));
+  if (boxW !== w || boxH !== h) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; drawn = false; }
+  SC = cv.width / VW;
+  // chỉ vẽ lại phông khi khung hình đổi kích thước/xoay (không vẽ lại khi bộ điều chỉnh chất lượng đổi bậc → không khựng 0.3–2 s)
+  if (scene.map && (rebake !== false && (boxW !== w || boxH !== h || rebake === true))) scene.setMap(scene.mapId, SC);
+  boxW = w; boxH = h;
   layoutTouch(G && G.kind === 'duo' ? 2 : 1);
 }
 const toLogical = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * VW, (cy - r.top) / r.height * VH]; };
 toLogical.vw = () => VW;
-new ResizeObserver(resize).observe(cv.parentElement); window.addEventListener('resize', resize);
+new ResizeObserver(() => resize()).observe(cv.parentElement); window.addEventListener('resize', () => resize());
 
 // ---------- trạng thái trận ----------
 let G = null; // { kind, b, p1, p2, phase, phaseT, ... }
@@ -75,7 +91,8 @@ export const API = {
   menu() { toMenu(); },
   resize, sc: () => SC, vw: () => VW, vh: () => VH,
   setQuality(q) { S.opt.gfx = q ? 'high' : 'low'; API.setGfx(S.opt.gfx); },
-  setGfx(m) { S.opt.gfx = m; const q = gfxQ(); S.opt.quality = q; scene.quality = q; resK = 1; persist(); resize(); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); },
+  setGfx(m) { S.opt.gfx = m; S.opt.gfxLv = null; qLv = startLv(); resK = ladder()[qLv][1]; const q = gfxQ(); S.opt.quality = q; scene.quality = q; QC.reset(); persist(); resize(false); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); },
+  gfxLevel: () => ({ lv: qLv, q: scene.quality, resK, dpr: DPR, hz: QC.hz() }),
   gfxMode, touchRelayout() { layoutTouch(G && G.kind === 'duo' ? 2 : 1); }
 };
 
@@ -193,7 +210,7 @@ function update(dt) {
     else if (G.p1 && !G.p1.dead) Input.apply(G.p1, 'solo', 0);
   }
   { const aim = S.opt.aim || 'auto', mouseOn = G.kind !== 'duo' && G.kind !== 'demo' && (aim === 'mouse' || (aim === 'auto' && mouseL && mouseT > touchT)), lk = !mouseOn && aim !== 'free';
-    for (const f of [G.p1, G.p2]) if (f) { f.lockOn = lk && G.kind !== 'demo'; f.mouseAim = false; }
+    for (let i = 0; i < 2; i++) { const f = i ? G.p2 : G.p1; if (f) { f.lockOn = lk && G.kind !== 'demo'; f.mouseAim = false; } }
     if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
   if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
   if (G.kind !== 'lab' && G.kind !== 'duo' && G.kind !== 'demo' && G.p1 && (G.qT = (G.qT || 0) - dt) <= 0) { G.qT = 0.5; const p = G.p1; if (G.qp !== p) { G.qp = p; G.qc = p.casts || 0; G.qd = p.dealt; }
@@ -214,8 +231,9 @@ function update(dt) {
   if (G.phase === 'ko') { G.phaseT += dt; if (G.phaseT > 2.4) endRound(b.winner); }
 }
 // đội máy: chỉ 2 kẻ gần nhất được áp sát, số còn lại vờn quanh
+const SQF = [];
 function squadThrottle(b) {
-  const p = G.p1; const foes = b.f.filter((f) => f.team === 1 && !f.dead).sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
+  const p = G.p1, foes = SQF; foes.length = 0; for (const f of b.f) if (f.team === 1 && !f.dead) foes.push(f); foes.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
   foes.forEach((f, i) => { f.hold = i >= 2; if (f.hold && f.ctrl === 'ai' && f.st !== 'atk' && f.st !== 'cast' && f.st !== 'chan') { const d = Math.abs(f.x - p.x); f.ai.t = Math.max(f.ai.t, 0.05); f.in.mx = d < 300 ? -Math.sign(p.x - f.x) : d > 420 ? Math.sign(p.x - f.x) : 0; f.in.atk = false; } });
 }
 function onEvent(e) {
@@ -282,30 +300,93 @@ API.next = () => { const c = G.cfg; let fi = c.fi + 1, ch = c.ch; if (fi >= 5) {
 API.pause = () => Hub.pause();
 API.current = () => G;
 
-// ---------- vẽ ----------
-let last = performance.now(), fpsT = 0, fpsN = 0, fps = 0;
-// tự hạ độ phân giải khi máy không theo kịp (giữ khung hình mượt thay vì giật)
-function autoRes(f) {
-  if (document.hidden || !G || G.kind === 'demo' || Hub.paused) { slowN = 0; return; }
-  if (f < 48) slowN++; else slowN = Math.max(0, slowN - 1);
-  if (slowN >= 4 && DPR > 1.01) { resK = Math.max(0.4, resK - 0.15); slowN = 0; resize(); }
-  else if (slowN >= 6 && scene.quality && gfxMode() === 'auto') { scene.quality = 0; slowN = 0; resize(); }
+// ---------- vòng lặp khung hình + điều chỉnh chất lượng ----------
+// Logic chạy bước cố định 120 Hz; vẽ theo nhịp màn hình (60/90/120/144 Hz) với nội suy vị trí.
+// Khử rung nhịp: khung dài gần đúng bội số bước (120 Hz → 1 bước, 60 Hz → 2 bước) được khớp vào bội số đó, phần lệch dồn lại
+// và trả dần → không còn xen kẽ 0/2 bước mỗi khung trên màn 120 Hz. Tối đa 12 bước/khung (máy quá chậm → chậm lại chứ không xoắn ốc).
+const STEP = 1 / 120, MAXSTEP = 12;
+let last = 0, acc = 0, drift = 0, fps = 0, fpsN = 0, fpsT = 0, rdt = 0, odd = false, boot = 12, idle = false;
+const nowT = () => { const t = document.timeline && document.timeline.currentTime; return typeof t === 'number' ? t : performance.now(); };
+// Bộ điều chỉnh chất lượng: đo khoảng cách khung (gồm cả thời gian GPU/raster) và thời gian JS mỗi khung theo cửa sổ 0.5 s.
+// Hạ bậc khi 2 cửa sổ liền (≈1 s) chậm hơn ngân sách; nâng bậc khi 8 cửa sổ liền (≈4 s) đạt nhịp màn hình và JS dùng < 45% ngân sách;
+// nâng xong mà lại phải hạ trong 5 s → khoá nâng với thời gian chờ gấp đôi (8 s → tối đa 2 phút) để không dao động.
+const QC = (() => {
+  const iv = new Float32Array(256), srt = new Float32Array(256), pb = new Float32Array(16); let pn = 0; let n = 0, wT = 0, work = 0, slow = 0, good = 0, hold = 0, vs = 1 / 60, upT = -1e9, back = 12, block = 0, t = 0, noChase = false, from = null;
+  const api = {
+    reset() { n = 0; wT = 0; work = 0; slow = 0; good = 0; hold = 1.5; from = null; },
+    hz: () => Math.round(1 / vs),
+    // khung không vẽ (lúc khởi động, đang tạm dừng, khung bỏ của trận minh hoạ) rất rẻ → khoảng cách khung = đúng nhịp màn hình.
+    // Nhờ vậy màn 120 Hz vẫn nhận ra được dù trận nặng chỉ chạy 60 fps (đo lúc đang vẽ thì không phân biệt được).
+    probe(raw) { if (raw > 0.004 && raw < 0.04) { pb[pn++ & 15] = raw; if (pn >= 6) { const a = Array.from(pb.subarray(0, Math.min(pn, 16))).sort((x, y) => x - y), m = a[a.length >> 1]; if (m < vs * 0.97 || m > vs * 1.03) vs = Math.max(1 / 165, m); } } },
+    // raw: khoảng cách khung (s); js: thời gian JS khung này (s); live: đang trong trận thật (không tạm dừng/menu)
+    frame(raw, js, live) {
+      t += raw; if (raw > 0.25) { hold = Math.max(hold, 0.6); return; } // khựng lớn (nạp bản đồ, GC, tab ẩn) không tính
+      if (n < 256) iv[n++] = raw; wT += raw; work += js;
+      if (wT < 0.5) return;
+      // ước lượng nhịp màn hình: phân vị 25% khoảng cách khung
+      const a = srt.subarray(0, n); a.set(iv.subarray(0, n)); a.sort(); const p25 = a[n >> 2], jsAvg = work / n;
+      // khung đang vẽ chỉ có thể cho thấy màn nhanh hơn ước lượng; màn chậm đi (120 → 60 Hz tiết kiệm pin) nhận qua probe()
+      if (p25 < vs * 0.97) vs = Math.max(1 / 165, p25);
+      let sum = 0; for (let i = 0; i < n; i++) sum += Math.min(iv[i], vs * 3); const avg = sum / n; n = 0; wT = 0; work = 0;
+      if (hold > 0) { hold -= 0.5; return; }
+      if (!live || __dsqFix()) { slow = good = 0; return; }
+      // màn > 75 Hz: chỉ hạ độ phân giải (tối đa 2 bậc) để đuổi nhịp màn hình; nếu hạ mà không nhanh hơn ≥ 13% → trả lại bậc cũ, thôi đuổi
+      // (giữ ảnh nét ở 60 fps còn hơn mờ mà vẫn 60). Dưới ~52 fps mới tắt hiệu ứng / hạ tiếp.
+      const L = ladder(), hi = vs < 1 / 75, chase = hi && !noChase && qLv < 2, budget = hi && !chase ? 1 / 52 : vs * 1.25, goal = hi && !chase ? 1 / 60 : vs;
+      if (from) { const f = from; from = null; if (avg > f.avg * 0.87) { noChase = true; setLv(f.lv); hold = 1; return; } }
+      if (avg > budget) { good = 0; if (++slow >= 2 && qLv < L.length - 1) { if (t - upT < 5) { back = Math.min(120, back * 2); block = t + back; } if (chase && avg < 1 / 52) from = { lv: qLv, avg }; setLv(qLv + 1); slow = 0; hold = 1; } return; }
+      slow = 0;
+      if (avg <= goal * 1.08 && jsAvg < goal * 0.45 && qLv > 0 && t > block) { if (++good >= 8) { setLv(qLv - 1); upT = t; good = 0; hold = 1; } } else good = 0;
+    }
+  };
+  return api;
+})();
+const __dsqFix = () => !!(window.__dsq && window.__dsq.fixQ);
+let lvSaveT = 0;
+function setLv(lv) {
+  const L = ladder(); qLv = Math.max(0, Math.min(L.length - 1, lv)); const [q, k] = L[qLv];
+  resK = k; if (scene.quality !== q) { scene.quality = q; S.opt.quality = q; } // không vẽ lại phông: bản đồ sau sẽ nạp theo bậc mới
+  resize(false);
+  if (gfxMode() === 'auto') { S.opt.gfxLv = qLv; const n = performance.now(); if (n - lvSaveT > 5000) { lvSaveT = n; persist(); } }
+}
+function tick() {
+  const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
+  if (document.hidden) return; // tab ẩn: không vẽ, không chạy logic
+  const paused = Hub.paused, t0 = performance.now();
+  if (!paused) {
+    let d = Math.min(raw, MAXSTEP * STEP); const k = Math.round(d / STEP);
+    if (k >= 1 && Math.abs(d - k * STEP) < 0.0007 * k) { drift += d - k * STEP; d = k * STEP; if (Math.abs(drift) > STEP * 0.5) { d += drift; drift = 0; } }
+    acc += d; let s = 0; while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } if (s >= MAXSTEP) acc = 0;
+  } else { acc = 0; drift = 0; }
+  // tạm dừng: khung đã vẽ giữ nguyên dưới lớp phủ → không vẽ lại mỗi khung (đỡ pin/GPU)
+  // trận minh hoạ sau menu trên màn > 75 Hz: vẽ 1 khung / 2 (60 fps là đủ, đỡ nóng máy)
+  const demoSkip = G && G.kind === 'demo' && QC.hz() > 75 && (odd = !odd);
+  rdt += Math.min(0.05, raw);
+  // 12 khung đầu chỉ đo nhịp màn hình (trang vừa hiện, chưa cần vẽ); đo khi khung trước cũng không vẽ thì mới đúng nhịp thật
+  let skip = boot > 0; if (skip) boot--;
+  if (!skip && !(paused && drawn) && !demoSkip) { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); rdt = 0; drawn = paused; } else skip = true;
+  if (skip && idle) QC.probe(raw); idle = skip;
+  if (!paused) drawn = false;
+  fpsN++; fpsT += raw; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+  QC.frame(raw, (performance.now() - t0) / 1000, !paused && !!G && G.kind !== 'demo' && G.phase !== 'end' && !!$('ui').hidden);
 }
 // tuỳ chọn hiệu ứng: tắt số sát thương, giảm/tăng độ rung (chỉ co giãn phần rung mới phát sinh)
 let shPrev = 0, kPrev = 0;
 function fxPrefs() { if (S.opt.nums === 0) scene.nums.length = 0; const k = S.opt.shake == null ? 1 : S.opt.shake; if (k === 1) return;
   if (scene.shake > shPrev) scene.shake = shPrev + (scene.shake - shPrev) * k;
   const kk = Math.hypot(scene.kx, scene.ky); if (kk > kPrev + 0.01) { const m = (kPrev + (kk - kPrev) * k) / kk; scene.kx *= m; scene.ky *= m; } }
-function render(alpha) {
-  const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; autoRes(fps); }
+const FOCUS = [], DOPT = { lt: null, en: false, scale: 1, bars: 0, names: false, under: null, over: null };
+function render(alpha, dt) {
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (!G) { ctx.fillStyle = '#120e28'; ctx.fillRect(0, 0, VW, VH); return; }
   const b = G.b, paused = Hub.paused;
   for (const f of b.f) { if (f.px != null && !paused) { f.rx = f.px + (f.x - f.px) * alpha; f.ry = f.py + (f.y - f.py) * alpha; } else { f.rx = f.x; f.ry = f.y; } }
-  const focus = G.kind === 'adv' ? G.adv.focus() : G.kind === 'demo' ? null : b.f.filter((f) => f.main && !f.dead && (f.team === 0 || Math.abs(f.x - G.p1.x) < 900));
+  let focus = null; // mảng/đối tượng dùng lại mỗi khung (không tạo rác cho GC)
+  if (G.kind === 'adv') focus = G.adv.focus(); else if (G.kind !== 'demo') { focus = FOCUS; focus.length = 0; for (const f of b.f) if (f.main && !f.dead && (f.team === 0 || Math.abs(f.x - G.p1.x) < 900)) focus.push(f); }
   if (!paused) scene.frame(b, focus, VW, VH, dt, G.kind === 'adv');
   fxPrefs();
-  scene.draw(ctx, b, VW, VH, paused ? 0 : dt, { lt: G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null, en: Hub.lang() === 'en', scale: SC, bars: G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || G.kind === 'adv' ? 1 : 0, names: G.kind === 'adv', under: G.kind === 'adv' ? G.adv.under : null, over: G.kind === 'adv' ? G.adv.over : null });
+  const o = DOPT, adv = G.kind === 'adv'; o.lt = G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null; o.en = Hub.lang() === 'en'; o.scale = SC; o.bars = G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || adv ? 1 : 0; o.names = adv; o.under = adv ? G.adv.under : null; o.over = adv ? G.adv.over : null;
+  scene.draw(ctx, b, VW, VH, paused ? 0 : dt, o);
   shPrev = scene.shake; kPrev = Math.hypot(scene.kx, scene.ky);
   if (G.kind === 'demo') { ctx.fillStyle = 'rgba(12,8,30,0.35)'; ctx.fillRect(0, 0, VW, VH); return; }
   drawHUD(dt); if (G.kind === 'lab') labHUD();
@@ -558,7 +639,9 @@ Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(
 
 // ---------- khởi động ----------
 resize(); demo(); UI.init(API); UI.home(); musicMode('menu');
-Hub.loop(update, render, 120).start();
+// Hub.loop chỉ dùng để nhận nhịp rAF + đọc tay cầm; bước logic do tick() tự quản (hz = 1 → update rỗng 1 lần/giây)
+Hub.loop(() => {}, tick, 1).start();
+document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
 window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; } };
 
 // ---------- toàn màn hình + gợi ý xoay ngang ----------
