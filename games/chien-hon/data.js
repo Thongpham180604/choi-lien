@@ -208,7 +208,11 @@ export const MAPS = [
   { id: 'volcano', vi: 'Lò Dung Nham', en: 'Magma Forge', w: 880, plats: [[0, -160, 220]], hz: 'lava', fr: 1, sky: ['#2a1010', '#7a2a1a', '#c84a1a'], ground: '#2a1414', fog: '#ff7a3a' },
   { id: 'storm', vi: 'Thung Lũng Sấm', en: 'Storm Valley', w: 960, plats: [[-300, -140, 170], [300, -140, 170]], hz: 'storm', fr: 1, sky: ['#1f2438', '#4a5070', '#6a7090'], ground: '#1f2234', fog: '#8a90b0' },
   { id: 'sakura', vi: 'Đảo Anh Đào', en: 'Blossom Isle', w: 900, plats: [], hz: 'wind', fr: 1, sky: ['#ffc6de', '#fff0f6', '#f6a6c5'], ground: '#5a3a4a', fog: '#ffe0ee' },
-  { id: 'void', vi: 'Hư Không', en: 'The Void', w: 1000, plats: [[-360, -170, 170], [0, -260, 170], [360, -170, 170]], hz: 'void', fr: 1, sky: ['#07051a', '#1d1440', '#3a1f6a'], ground: '#120e28', fog: '#6a4ad8' }
+  { id: 'void', vi: 'Hư Không', en: 'The Void', w: 1000, plats: [[-360, -170, 170], [0, -260, 170], [360, -170, 170]], hz: 'void', fr: 1, sky: ['#07051a', '#1d1440', '#3a1f6a'], ground: '#120e28', fog: '#6a4ad8' },
+  { id: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', w: 940, plats: [[-340, -150, 180], [340, -150, 180]], hz: null, fr: 1, sky: ['#5a3468', '#f6a060', '#e8783a'], ground: '#8a5a3e', fog: '#f0b080' },
+  { id: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', w: 900, plats: [[0, -170, 220]], hz: null, fr: 1, sky: ['#081420', '#14384a', '#3ab8d8'], ground: '#1a2a36', fog: '#4ab8d8' },
+  { id: 'shrine', vi: 'Đền Mưa Đêm', en: 'Rain Shrine', w: 950, plats: [], hz: null, fr: 1, sky: ['#0a0e1a', '#24304a', '#d8463a'], ground: '#2a2e3a', fog: '#7a88a8' },
+  { id: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', w: 1000, plats: [[-360, -140, 170], [360, -140, 170]], hz: null, fr: 1, sky: ['#7a7c78', '#cdc8b4', '#8a6a4a'], ground: '#3e3a30', fog: '#d8d4c4' }
 ];
 export const MAP = Object.fromEntries(MAPS.map((m) => [m.id, m]));
 
