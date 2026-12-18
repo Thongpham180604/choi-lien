@@ -1,12 +1,12 @@
 // Chiến Hồn – giao diện DOM: menu, trang bị, phụ lục, thiết lập trận, chiến dịch, kết quả, cửa hàng.
-import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats } from './data.js';
-import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad, campReward, campIndex, campTotal } from './state.js';
+import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats, MOVES, weaponClass } from './data.js';
+import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad, campReward, campIndex, campTotal, wCos } from './state.js';
 import { drawWeapon, drawHuman, stepPose, visOf, rgba, LOOKS } from './paint.js';
 import { fighter, GUN_MUL } from './logic.js';
 import { KEYHELP, Touch } from './input.js';
 import { daily, qText, qInfo, qReady, qClaim, claimStreak, streakGold, mStars, mPts, mNext, mStarTxt, TIERS, tierOf, rankPts } from './quests.js';
 import { sfx } from './audio.js';
-import { progUI, progReady } from './progression.js';
+import { progUI, progReady, trackText, TITLE_DB } from './progression.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -278,15 +278,12 @@ function renderLoad(keepY) {
   if (loTab === 'w') { body = chipsGroups(WGROUP) + toolbar('lo', 'w') + '<div class="grid" id="fgrid">' + loGrid() + '</div>'; }
   else if (loTab === 's') { body = `<div class="slots">${[0, 1, 2, 3].map((i) => { const id = LO.s[i]; return id ? `<button class="slot on" data-a="unsk" data-v="${id}" style="--c:${SKILL[id].c}"><span>${SKILL[id].icon}</span><small>${esc(L(SKILL[id]))}</small><i>✕</i></button>` : '<div class="slot empty">' + (i + 1) + '</div>'; }).join('')}</div>` + chipsGroups(SGROUP) + toolbar('lo', 's') + '<div class="grid" id="fgrid">' + loGrid() + '</div>'; }
   else if (loTab === 'a') { const gs = gearStats(LO.gear); body = `<p class="note">${loProg ? T('Chiến dịch & Phiêu lưu: chỉ mặc được giáp đã có. Mỗi ô một món.', 'Campaign & Adventure: owned armor only. One per slot.') : T('Chế độ tự do: mặc thử mọi món giáp. Mỗi ô một món.', 'Free modes: try any armor. One per slot.')}<br><b>${statTxt(Object.fromEntries(Object.entries(gs).filter(([, v]) => v))) || T('Chưa mặc giáp', 'No armor')}</b></p>` + SLOTS.map(([sl, vi, en]) => '<h3>' + (Hub.lang() === 'en' ? en : vi) + '</h3><div class="grid">' + ARMORS.filter((a) => a.slot === sl).map((a) => card('a', a, LO.gear.includes(a.id))).join('') + '</div>').join(''); }
-  else { body = `<h3>${T('Màu áo', 'Outfit')}</h3><div class="chips">${COLORS.map((c) => `<button class="sw ${LO.col === c ? 'on' : ''}" style="--c:${c}" data-a="col" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
-    <h3>${T('Kiểu tóc', 'Hair')}</h3><div class="chips">${LOOKS.HAIRS.map((h) => `<button class="chip ${LO.look.hair === h ? 'on' : ''}" data-a="hair" data-v="${h}">${{ spiky: T('Dựng', 'Spiky'), short: T('Ngắn', 'Short'), tied: T('Buộc', 'Tied'), long: T('Dài', 'Long'), mohawk: 'Mohawk', swept: T('Vuốt', 'Swept') }[h]}</button>`).join('')}</div>
-    <h3>${T('Màu tóc', 'Hair colour')}</h3><div class="chips">${LOOKS.HAIRC.map((c) => `<button class="sw ${LO.look.hairC === c ? 'on' : ''}" style="--c:${c}" data-a="hairc" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>
-    <h3>${T('Màu da', 'Skin')}</h3><div class="chips">${LOOKS.SKINS.map((c) => `<button class="sw ${LO.look.skin === c ? 'on' : ''}" style="--c:${c}" data-a="skin" data-v="${c}" aria-label="${c}"></button>`).join('')}</div>`; }
+  else body = '<div class="lookw"><div class="lookf"><div class="lkface"><canvas id="pvface" role="img" aria-label="' + T('Cận cảnh khuôn mặt', 'Face close-up') + '"></canvas></div><p class="lksum" id="lksum">' + lookSum() + '</p></div><div id="lookp">' + lookBody() + '</div></div>';
   const title = loFoe ? T('Đồ cho máy', 'CPU gear') : loProg ? T('Trang bị · Chiến dịch & Phiêu lưu', 'Loadout · Campaign & Adventure') : T('Trang bị · Chế độ tự do', 'Loadout · Free modes') + (loWho === 2 ? ' · P2' : S.opt && setupKind === 'duo' ? ' · P1' : '');
   const y = keepY ? root.scrollTop : 0, s = show(hdr(title, 'lback') + `<div class="lo">${heroPanel()}
   <div class="lom"><nav class="tabs">${tabs.map(([k, l]) => `<button class="${loTab === k ? 'on' : ''}" data-a="ltab" data-v="${k}" aria-pressed="${loTab === k}">${l}</button>`).join('')}</nav>${body}</div></div>`, 'load' + (keepY ? ' noan' : ''));
   if (keepY) root.scrollTop = y;
-  startPreview(s.querySelector('#pv')); bindTools(s, 'lo', () => { const g = s.querySelector('#fgrid'); if (g) g.innerHTML = loGrid(); });
+  loPV = startPreview(s.querySelector('#pv')); loFace = s.querySelector('#pvface') ? facePreview(s.querySelector('#pvface')) : null; bindTools(s, 'lo', () => { const g = s.querySelector('#fgrid'); if (g) g.innerHTML = loGrid(); });
 }
 function chipsGroups(G) { return '<div class="chips filt scroll"><button class="chip ' + (loGroup === 'all' ? 'on' : '') + '" data-a="lgrp" data-v="all">' + T('Tất cả', 'All') + '</button>' + G.map(([k, vi, en]) => `<button class="chip ${loGroup === k ? 'on' : ''}" data-a="lgrp" data-v="${k}">${Hub.lang() === 'en' ? en : vi}</button>`).join('') + '</div>'; }
 // danh sách gom nhóm: mỗi loại 1 thẻ, bấm vào mới hiện các bản hệ / Cực Hạn / Thần Tốc
@@ -304,7 +301,7 @@ function card(kind, it, on, grp) {
   // chế độ tự do: mở hết, không hiện giá; Chiến dịch/Phiêu lưu: chỉ đồ đã sở hữu
   const lock = loProg && !own;
   const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : loProg ? '<em class="own">✓ ' + T('Đã có', 'Owned') + '</em>' : '') : loProg ? '<em class="buy">' + coin() + it.price + ' · ' + esc(regionName(it.r)) + '</em>' : '';
-  const desc = kind === 'w' ? (mPts(it.id) ? '<span class="mst" title="' + T('Thông thạo', 'Mastery') + '">' + mStarTxt(it.id) + '</span> ' : '') + wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
+  const cs = kind === 'w' && mPts(it.id) ? wCos(it.id) : null, desc = kind === 'w' ? (mPts(it.id) ? (cs ? '<i class="trl" style="--c1:' + cs.c1 + ';--c2:' + cs.c2 + '" title="' + T('Vệt chém thông thạo', 'Mastery trail') + '"></i>' : '') + '<span class="mst" title="' + T('Thông thạo', 'Mastery') + '">' + mStarTxt(it.id) + '</span> ' : '') + wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
   const ic = '<span class="cv">' + icon(kind, it) + '</span>', cmp = cmpHTML(kind, it, refOf(kind, it, LO));
   if (grp) return `<button class="card grp ${on ? 'on' : ''}${cardAttr(kind, it)}" data-a="${grp.a}" data-v="${grp.v}" aria-pressed="${!!on}">${ic}<span class="ct"><b>${esc(grp.name)}</b><small>${desc}</small>${cmp}${grp.extra}</span></button>`;
   return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}${cardAttr(kind, it)}" data-a="pick${kind}" data-v="${it.id}" aria-pressed="${!!on}" ${lock ? 'aria-disabled="true"' : ''}>${ic}<span class="ct"><span class="cm">${rarTag(it)}${tag}</span><b>${esc(L(it))}</b><small>${desc}</small>${cmp}</span></button>`;
@@ -316,15 +313,42 @@ handlers.picks = (v) => { if (loProg && !owns('s', v) && !LO.s.includes(v)) retu
 handlers.unsk = (v) => { LO.s = LO.s.filter((s) => s !== v); save(); renderLoad(true); };
 function needBuy(it) { Hub.toast(T('Chưa có: mua ở ', 'Not owned: buy in ') + regionName(it.r) + T(' (Phiêu lưu) hoặc thắng trận Chiến dịch có 🎁', ' (Adventure) or win a Campaign fight with 🎁')); sfx('err'); }
 handlers.picka = (v) => { if (loProg && !owns('a', v)) return needBuy(ARMOR[v]); const sl = ARMOR[v].slot; if (LO.gear.includes(v)) LO.gear = LO.gear.filter((g) => g !== v); else LO.gear = LO.gear.filter((g) => ARMOR[g].slot !== sl).concat(v); save(); renderLoad(true); };
-handlers.col = (v) => { LO.col = v; save(); renderLoad(true); };
-handlers.hair = (v) => { LO.look.hair = v; save(); renderLoad(true); };
-handlers.hairc = (v) => { LO.look.hairC = v; save(); renderLoad(true); };
-handlers.skin = (v) => { LO.look.skin = v; save(); renderLoad(true); };
+// ---------- ngoại hình: mỗi lựa chọn đổi ngay trên hình xem trước (không dựng lại màn, hoạt ảnh không bị ngắt) ----------
+let loPV = null, loFace = null;
+const NM = (tbl, k) => { const n = tbl[k == null ? 'none' : k]; return n ? T(n[0], n[1]) : String(k); };
+const lkChip = (act, v, on, label) => `<button class="chip ${on ? 'on' : ''}" data-a="${act}" data-v="${v == null ? 'none' : v}" aria-pressed="${!!on}">${esc(label)}</button>`;
+const lkSw = (act, c, on, label) => `<button class="sw ${on ? 'on' : ''}" style="--c:${c}" data-a="${act}" data-v="${c}" aria-pressed="${!!on}" aria-label="${esc(label || c)}"></button>`;
+function lookBody() { const lk = LO.look, fit = lk.fit && LOOKS.OUTFITS.find((o) => o.id === lk.fit);
+  const fits = '<button class="fit ' + (!fit ? 'on' : '') + '" data-a="lfit" data-v="none" aria-pressed="' + !fit + '"><span class="fsw"><i style="--c:' + LO.col + '"></i><i style="--c:#2a2638"></i><i style="--c:#9e1f2a"></i><i style="--c:#1c1a20"></i></span><b>' + T('Theo màu áo', 'Custom colour') + '</b></button>' +
+    LOOKS.OUTFITS.map((o) => '<button class="fit ' + (fit === o ? 'on' : '') + '" data-a="lfit" data-v="' + o.id + '" aria-pressed="' + (fit === o) + '"><span class="fsw"><i style="--c:' + o.outfitC + '"></i><i style="--c:' + o.pantsC + '"></i><i style="--c:' + o.scarf + '"></i><i style="--c:' + o.belt + '"></i></span><b>' + esc(L(o)) + '</b></button>').join('');
+  const mk = lk.mark == null ? null : lk.mark, bd = lk.beard == null ? null : lk.beard;
+  return `<h3>${T('Bộ trang phục', 'Outfit set')}</h3><div class="fits">${fits}</div>
+    <h3>${fit ? T('Màu nhấn · hào quang', 'Accent · aura colour') : T('Màu áo', 'Outfit colour')}</h3><div class="chips">${COLORS.map((c) => lkSw('col', c, LO.col === c)).join('')}</div>
+    <h3>${T('Kiểu tóc', 'Hair')}</h3><div class="chips lkc">${LOOKS.HAIRS_ALL.map((h) => lkChip('hair', h, (lk.hair || 'spiky') === h, NM(LOOKS.HAIR_NAMES, h))).join('')}</div>
+    <h3>${T('Màu tóc', 'Hair colour')}</h3><div class="chips">${LOOKS.HAIRC.map((c) => lkSw('hairc', c, lk.hairC === c)).join('')}</div>
+    <h3>${T('Râu', 'Beard')}</h3><div class="chips lkc">${LOOKS.BEARDS.map((b) => lkChip('beard', b, bd === b, NM(LOOKS.BEARD_NAMES, b))).join('')}</div>
+    <h3>${T('Dấu trên mặt', 'Face mark')}</h3><div class="chips lkc">${LOOKS.MARKS.map((m) => lkChip('mark', m, mk === m, NM(LOOKS.MARK_NAMES, m))).join('')}</div>
+    <h3>${T('Màu mắt', 'Eyes')}</h3><div class="chips">${LOOKS.EYES.map((c) => lkSw('eye', c, (lk.eye || LOOKS.EYES[0]) === c)).join('')}</div>
+    <h3>${T('Màu da', 'Skin')}</h3><div class="chips">${LOOKS.SKINS.map((c) => lkSw('skin', c, lk.skin === c)).join('')}</div>`; }
+function lookSum() { const lk = LO.look, fit = lk.fit && LOOKS.OUTFITS.find((o) => o.id === lk.fit), b = lk.beard == null ? null : lk.beard, m = lk.mark == null ? null : lk.mark;
+  return '<b>' + esc(fit ? L(fit) : T('Theo màu áo', 'Custom colour')) + '</b><span>' + esc(NM(LOOKS.HAIR_NAMES, lk.hair || 'spiky')) + (b ? ' · ' + esc(NM(LOOKS.BEARD_NAMES, b)) : '') + (m ? ' · ' + esc(NM(LOOKS.MARK_NAMES, m)) : '') + '</span>'; }
+function lookSet(fn) { fn(LO.look); save(); const sp = pvSpec(LO);
+  for (const P of [loPV, loFace]) if (P && P.f) { P.f.look = sp.look; P.f.col = LO.col; if (RM) P.step(0.016); }
+  const el = root.querySelector('#lookp'), sm = root.querySelector('#lksum'); if (sm) sm.innerHTML = lookSum(); if (el) el.innerHTML = lookBody(); else renderLoad(true); }
+const nv = (v) => (v === 'none' ? null : v);
+handlers.hair = (v) => lookSet((k) => { k.hair = v; });
+handlers.hairc = (v) => lookSet((k) => { k.hairC = v; });
+handlers.skin = (v) => lookSet((k) => { k.skin = v; });
+handlers.eye = (v) => lookSet((k) => { k.eye = v; });
+handlers.beard = (v) => lookSet((k) => { k.beard = nv(v); });
+handlers.mark = (v) => lookSet((k) => { k.mark = nv(v); });
+// bộ trang phục: áo / quần / khăn / đai; "Theo màu áo" bỏ bộ → áo lấy màu chủ đạo
+handlers.lfit = (v) => lookSet((k) => { const o = LOOKS.OUTFITS.find((x) => x.id === v); if (!o) { for (const q of ['fit', 'outfitC', 'pantsC', 'scarf', 'belt']) delete k[q]; return; } k.fit = o.id; k.outfitC = o.outfitC; k.pantsC = o.pantsC; k.scarf = o.scarf; k.belt = o.belt; });
+handlers.col = (v) => { LO.col = v; if (loTab === 'l') lookSet(() => {}); else { save(); renderLoad(true); } };
 handlers.foedone = () => { foeCfg = LO; setup('solo'); };
 handlers.lback = () => { if (loFoe) { foeCfg = LO; setup('solo'); } else if (loBack) loBack(); else if (API.current() && API.current().kind === 'adv') { UI.hide(); API.current().adv.resumeFromMenu(); } else home(); };
 function save() { if (!loFoe) persist(); }
 // ---------- xem trước nhân vật động: thế thủ → liên hoàn → đòn nặng → đỡ → chiêu, lặp lại ----------
-import { MOVES } from './data.js';
 const PV = new Set(); let pvRAF = 0, pvLast = 0;
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function pvLoop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - pvLast) / 1000)); pvLast = now;
@@ -389,6 +413,18 @@ function preview(c, spec, o) {
   if (o.still || RM) { P.step(0.016); for (let i = 0; i < 30; i++) stepPose(f, v, 0.016); draw(); return P; }
   PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } return P;
 }
+// cận cảnh khuôn mặt cho thẻ Ngoại hình: thở, chớp mắt; vẽ lại ở ~30 khung/giây là đủ
+function facePreview(c) {
+  const f = fighter({ w: 'sword', gear: [], col: LO.col, look: pvSpec(LO).look, name: 'pvface', s: [] }); f.ground = true;
+  const v = visOf(new Map(), f); v.seed = 2.1; const x = c.getContext('2d'); let t = 0, acc = 1, cw = 0, ch = 0;
+  const draw = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth || 160, h = c.clientHeight || 160; if (w !== cw || h !== ch) { cw = w; ch = h; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch); const g = x.createRadialGradient(cw * 0.5, ch * 0.42, 6, cw * 0.5, ch * 0.5, cw * 0.62); g.addColorStop(0, rgba(LO.col, 0.28)); g.addColorStop(1, rgba(LO.col, 0)); x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+    const s = Math.min(cw, ch) / 84; x.save(); x.translate(cw * 0.5 - 4 * s, ch * 0.4 + 138 * s); x.scale(s, s); drawHuman(x, f, v, t, { noWeapon: true }); x.restore(); };
+  const P = { c, f, step(dt) { t += dt; acc += dt; stepPose(f, v, dt); if (acc >= 1 / 30) { acc = 0; draw(); } } };
+  for (let i = 0; i < 30; i++) stepPose(f, v, 0.016); draw();
+  if (!RM) { PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } } else P.step = (dt) => { stepPose(f, v, dt); draw(); };
+  return P;
+}
 function startPreview(c) { const lb = root.querySelector('#pvst'); return preview(c, pvSpec(LO), { weaponOnly: loFoe, onLbl: (s) => { if (lb) lb.textContent = s; } }); }
 
 // ---------- phụ lục ----------
@@ -426,7 +462,7 @@ function sheet(kind, id) {
   const it = itemOf(kind, id); if (!it) return; closeSheet(); const scr = root.firstChild, Ld = S.load, ref = refOf(kind, it, Ld), own = owns(kind, it.id), R = rar(it);
   const spec = pvSpec(Ld); if (kind === 'w') spec.w = id; else if (kind === 'a') spec.gear = spec.gear.filter((g) => ARMOR[g] && ARMOR[g].slot !== it.slot).concat(id);
   const eq = kind === 'w' ? Ld.w === id : kind === 's' ? Ld.s.includes(id) : Ld.gear.includes(id);
-  const desc = kind === 'w' ? statBars(it) + '<p>' + wStats(it) + '</p>' + (it.d ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p>' : '') : kind === 's' ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p><p class="st">' + sStats(it) + '</p>' : '<p class="st">' + statTxt(it.st) + '</p>';
+  const desc = kind === 'w' ? statBars(it) + '<p>' + wStats(it) + '</p>' + (it.d ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p>' : '') + wSpecial(it) : kind === 's' ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p><p class="st">' + sStats(it) + '</p>' : '<p class="st">' + statTxt(it.st) + '</p>';
   const where = it.price ? T('Bán ở ', 'Sold in ') + esc(regionName(it.r)) + ' · ' + coin() + it.price : T('Có sẵn từ đầu', 'Starter item');
   const cmp = ref && ref.id !== id ? '<div class="cmpb"><small>' + T('So với ', 'Vs ') + '<b>' + esc(L(ref)) + '</b> (' + T('đang dùng', 'equipped') + ')</small>' + cmpHTML(kind, it, ref) + '</div>' : '';
   const el = document.createElement('div'); el.className = 'sheetbg'; el.innerHTML = `<div class="sheet r-${R[0]}" role="dialog" aria-modal="true" aria-label="${esc(L(it))}" style="${tint(kind, it) ? '--ec:' + tint(kind, it) : ''}">
@@ -445,13 +481,29 @@ handlers.sequipf = (v) => { const [k, id] = v.split('|'), Ld = S.load;
   if (k === 'w') Ld.w = id; else if (k === 's') { if (!Ld.s.includes(id)) { if (Ld.s.length >= 4) Ld.s.shift(); Ld.s.push(id); } } else Ld.gear = (Ld.gear || []).filter((g) => ARMOR[g] && ARMOR[g].slot !== ARMOR[id].slot).concat(id);
   persist(); sfx('buy'); Hub.toast(T('Đã trang bị: ', 'Equipped: ') + L(itemOf(k, id))); const y = root.scrollTop; closeSheet(); const g = root.querySelector('#fgrid'); if (g) g.innerHTML = catGrid(); else if (root.querySelector('[data-a="cvback"]') && cvKey) { handlers.cvgrp(cvKey); root.scrollTop = y; } else catalog(null, y); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && root.querySelector('.sheetbg')) { e.stopPropagation(); closeSheet(); } }, true);
+// ---------- đòn riêng theo nhóm vũ khí (data.weaponClass + MOVES[id].sp) ----------
+const WSP = {
+  fist: { n: ['Túm quật', 'Grab & throw'], k: ['Tới + đòn nặng, sát đối thủ', 'Forward + heavy, up close'], d: ['Túm cổ áo, thúc gối rồi quật ngã. Không đỡ được, nhưng thua đòn đang vung tới.', 'Seize the collar, knee, then throw. Unblockable, but loses to a strike already swinging.'] },
+  dagger: { n: ['Đâm thốc', 'Backstep stab'], k: ['Lùi + đòn nặng', 'Back + heavy'], d: ['Giật lùi né đòn rồi bật tới đâm thốc.', 'Hop back out of reach, then spring in with a stab.'] },
+  spear: { n: ['Đâm giữ khoảng cách', 'Spacing thrust'], k: ['Lùi + đòn nặng', 'Back + heavy'], d: ['Lùi nửa bước rồi đâm thẳng tay, tầm với rất xa.', 'Step half a pace back and thrust at full extension – huge reach.'] },
+  heavy: { n: ['Bổ phá thủ', 'Guard crusher'], k: ['Chạy tới + đòn nặng', 'Run forward + heavy'], d: ['Lao tới bổ thẳng: phá thủ cực mạnh, một phần sát thương xuyên qua thế đỡ.', 'Charge in with an overhead blow: wrecks guard, part of the damage goes through a block.'] },
+  shield: { n: ['Húc khiên', 'Shield bash'], k: ['Đang đỡ + đòn nặng', 'Block + heavy'], d: ['Đầu đòn gạt được đòn cận chiến như đỡ hoàn hảo, rồi húc phá thủ.', 'Its opening deflects melee hits like a parry, then bashes through guard.'] },
+  katana: { n: ['Bạt đao', 'Quick draw'], k: ['Giữ đòn nặng đủ lực rồi thả', 'Hold heavy to full charge, release'], d: ['Lướt xuyên qua đối thủ, cực nhanh, không đỡ được; thu đao rất lâu.', 'Dash straight through the foe – blinding and unblockable, but a long recovery.'] }
+};
+const spMove = (c) => Object.keys(MOVES).find((id) => MOVES[id].sp === c) || null;
+function wSpecial(w) { const c = weaponClass(w), X = c && WSP[c]; if (!X) return '';
+  const m = MOVES[spMove(c)], dm = m && m.dmg ? ' · ' + T('Sát thương ×', 'Damage ×') + m.dmg : '';
+  return '<div class="wsp"><b>' + T('Đòn riêng: ', 'Special: ') + esc(T(X.n[0], X.n[1])) + '</b> — <kbd>' + esc(T(X.k[0], X.k[1])) + '</kbd><small>' + esc(T(X.d[0], X.d[1])) + dm + '</small></div>'; }
 function howto() {
   const k = KEYHELP.solo;
   return `<div class="howto"><h3>${T('Điều khiển', 'Controls')}</h3><ul>
   <li>⌨️ ${T('Di chuyển', 'Move')}: <b>${k.move}</b> · ${T('Nhảy (2 lần)', 'Jump (double)')}: <b>${k.jump}</b> · ${T('Đỡ', 'Block')}: <b>${k.block}</b></li>
   <li>${T('Đánh thường (liên hoàn)', 'Attack (combo)')}: <b>${k.atk}</b> · ${T('Đòn nặng (phá thủ)', 'Heavy (guard breaker)')}: <b>${k.hvy}</b> · ${T('Lướt né (bất tử ngắn)', 'Dodge (brief i-frames)')}: <b>L / Shift</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b> · ${T('Nộ Hồn', 'Soul Rage')}: <b>V</b></li>
   <li>📱 ${T('Điện thoại: kéo nửa trái để đi, nút bên phải để đánh, đỡ, lướt, nhảy, 4 chiêu và 🔥 Nộ Hồn.', 'Phone: drag the left half to move; buttons on the right to attack, block, dodge, jump, use 4 skills and 🔥 Soul Rage.')}</li>
+  <li>${T('Nhấn đúp hướng: <b>bước lướt</b>', 'Double-tap a direction: <b>step-dash</b>')} · ${T('Trên không + đòn nặng: <b>bổ xuống</b> (vũ khí nặng: bổ nhào; giữ xuống: lao xuống)', 'In the air + heavy: <b>air slash</b> (heavy weapons: plunge; hold down: dive)')}</li>
   <li>🎮 ${T('Tay cầm: X đánh, Y đòn nặng, A nhảy, B lướt, LB đỡ, RB/RT/LT/R3 chiêu, L3 nộ hồn.', 'Gamepad: X attack, Y heavy, A jump, B dodge, LB block, RB/RT/LT/R3 skills, L3 rage.')}</li></ul>
+  <h3>${T('Đòn riêng theo vũ khí', 'Weapon-class specials')}</h3><ul class="spl">${['fist', 'dagger', 'spear', 'heavy', 'shield', 'katana'].map((c) => { const X = WSP[c], g = { fist: ['Tay không', 'Unarmed'], dagger: ['Dao găm', 'Dagger'], spear: ['Giáo', 'Spear'], heavy: ['Vũ khí nặng', 'Heavy weapon'], shield: ['Khiên', 'Shield'], katana: ['Đao / kiếm', 'Sword / katana'] }[c];
+    return '<li><b>' + T(g[0], g[1]) + '</b>: ' + T(X.k[0], X.k[1]).toLowerCase() + ' = <b>' + T(X.n[0], X.n[1]).toLowerCase() + '</b></li>'; }).join('')}</ul>
   <h3>${T('Mẹo chiến đấu', 'Combat tips')}</h3><ul>
   <li>${T('Đỡ đúng lúc đòn sắp trúng (0,16 giây đầu) sẽ <b>đỡ hoàn hảo</b>: đối thủ bị choáng, bạn được thêm khí.', 'Block right as a hit lands (first 0.16 s) for a <b>perfect parry</b>: the attacker is stunned and you gain ki.')}</li>
   <li>${T('<b>Đòn theo hướng</b>: giữ đỡ (S) + đánh = quét chân hạ gục; đang chạy tới + đánh = đâm lao người; giữ lùi + đánh = chém lùi.', '<b>Directional moves</b>: hold block (S) + attack = knockdown sweep; running forward + attack = lunging strike; hold back + attack = retreating slash.')}</li>
@@ -524,6 +576,11 @@ function result(r) {
   if (r.gold) rw.push('<div class="reward gold">' + coin() + '<b>+' + r.gold.toLocaleString() + '</b></div>');
   if (r.unlock) rw.push('<div class="reward unlock r-' + rar(r.unlock.it)[0] + '"><span class="cv">' + icon(r.unlock.k, r.unlock.it) + '</span><span><small>' + T('Mở khoá', 'Unlocked') + '</small><b>' + esc(L(r.unlock.it)) + '</b></span></div>');
   if (r.rank) rw.push('<div class="reward rk" style="--c:' + TIERS[r.rank.tier].c + '"><span><small>' + esc(L(TIERS[r.rank.tier])) + (r.rank.up ? ' · ' + T('LÊN HẠNG!', 'PROMOTED!') : '') + '</small><b>' + r.rank.pts + ' ' + T('điểm', 'pts') + ' (' + (r.rank.d >= 0 ? '+' : '') + r.rank.d + ')</b></span></div>');
+  // thành tựu vừa mở trong trận (progression.matchEnd → r.prog.ach): mỗi cái một ô thưởng
+  const ach = (r.prog && Array.isArray(r.prog.ach) ? r.prog.ach : []).filter((a) => a && a.tr), lg = Hub.lang() === 'en' ? 'en' : 'vi', QC = ['#c9d0de', '#7ab8ff', '#b48aff', '#ffd34e'];
+  for (const a of ach.slice(0, 4)) { const tt = a.title && TITLE_DB[a.title], tc = tt ? tt.c || QC[tt.q || 0] : '';
+    rw.push('<div class="reward ach"><span class="aic" aria-hidden="true">' + (a.tr.ic || '🏅') + '</span><span><small>' + T('Thành tựu', 'Achievement') + ' · ' + ['I', 'II', 'III', 'IV', 'V'][a.i] + (a.gold ? ' · ' + coin() + '+' + a.gold.toLocaleString() : '') + '</small><b>' + esc(trackText(a.tr, a.i, lg)) + '</b>' + (tt ? '<small>' + T('Danh hiệu ', 'Title ') + '<em style="--c2:' + tc + '">«' + esc(L(tt)) + '»</em></small>' : '') + '</span></div>'); }
+  if (ach.length > 4) rw.push('<div class="reward ach"><span class="aic" aria-hidden="true">🏅</span><span><small>' + T('Thành tựu', 'Achievements') + '</small><b>+' + (ach.length - 4) + ' ' + T('nữa', 'more') + '</b></span></div>');
   if (r.star) rw.push('<div class="reward"><span><small>' + T('Thông thạo', 'Mastery') + '</small><b>★ +1</b></span></div>');
   const rs = show(`<div class="res ${r.win ? 'win' : 'lose'}">${r.win && r.kind !== 'duo' ? '<canvas class="rpv" role="img" aria-label="' + T('Võ sĩ của bạn', 'Your fighter') + '"></canvas>' : ''}<div class="kicker">${r.win ? T('Kết quả trận đấu', 'Match result') : T('Hãy thử lại', 'Try again')}</div><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}
   <div class="stats">${stat(Math.round(s.dealt || 0), T('Sát thương gây ra', 'Damage dealt'))}${stat(Math.round(s.taken || 0), T('Sát thương nhận', 'Damage taken'))}${stat(s.combo || 0, T('Combo cao nhất', 'Best combo'))}${stat(s.parries || 0, T('Đỡ hoàn hảo', 'Parries'))}${r.kind === 'surv' || r.kind === 'squad' ? stat(s.kills || 0, T('Hạ gục', 'KOs')) : ''}</div>
@@ -539,7 +596,7 @@ handlers.rmenu = () => API.menu();
 let shopO = null;
 function shop(o) {
   shopO = o; const items = o.items().map((it, i) => { const k = it.it ? (WEAPON[it.it.id] === it.it ? 'w' : 's') : ''; return `<div class="card shopi ${it.done ? 'on' : ''}${it.it ? cardAttr(k, it.it) : ' r-c'}"><span class="cv">${it.icon}</span><span class="ct">${it.it ? '<span class="cm">' + rarTag(it.it) + '</span>' : ''}<b>${esc(it.name)}</b><small>${it.desc}</small></span><button class="btn ${it.can && !it.done ? 'primary' : ''}" data-a="sbuy" data-v="${i}" ${it.done ? 'disabled' : ''}>${String(it.label).replace('💰 ', coin())}</button></div>`; }).join('');
-  show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${T('Rời cửa hàng', 'Leave shop')}</button>${o.equip ? '<button class="btn" data-a="sequip">🎽 ' + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
+  show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${esc(o.leave || T('Rời cửa hàng', 'Leave shop'))}</button>${o.equip ? '<button class="btn" data-a="sequip">🎽 ' + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
 }
 handlers.sbuy = (v) => { const it = shopO.items()[+v]; if (it && it.open) { sfx('ui'); it.open(); return; } if (!it || it.done) return; if (!it.can) { sfx('err'); Hub.toast(it.why || T('Không đủ vàng', 'Not enough gold')); return; } it.buy(); sfx('buy'); persist(); shop(shopO); };
 handlers.sclose = () => { const o = shopO; shopO = null; UI.hide(); o && o.close && o.close(); };

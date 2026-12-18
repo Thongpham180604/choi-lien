@@ -345,12 +345,17 @@ function panel(f, x, y, w, flip, label) {
   const bx = flip ? x : x + P * 2 + 8, bw = w - P * 2 - 10;
   // tên: chữ in hoa nghiêng, có nền vát
   const fs = narrow ? 11 : 14, nh = narrow ? 14 : 17;
-  let nm = ((label || f.name || '') + (f.look && f.look.ttl ? ' · ' + f.look.ttl : '') + (f.boss ? ' ♛' : '')).toUpperCase(); ctx.font = 'italic 900 ' + fs + 'px system-ui, sans-serif';
+  // tên + danh hiệu: danh hiệu tô màu theo độ hiếm (f.look.ttlC), co lại bằng dấu … khi chật
+  const ttl = f.look && f.look.ttl ? (' · ' + f.look.ttl).toUpperCase() : '';
+  let nm = ((label || f.name || '') + ttl + (f.boss ? ' ♛' : '')).toUpperCase(); ctx.font = 'italic 900 ' + fs + 'px system-ui, sans-serif';
   const lvS = f.ctrl === 'ai' && f.lv ? 'LV ' + f.lv : '', lvW = lvS ? (narrow ? 30 : 38) : 0, maxT = bw - lvW - 8;
   while (nm.length > 3 && ctx.measureText(nm).width + 22 > maxT) nm = nm.slice(0, -2) + '…';
   const tw = Math.min(maxT, ctx.measureText(nm).width + 22);
   ctx.fillStyle = 'rgba(6,5,12,0.75)'; slant(flip ? bx + bw - tw : bx, y, tw, nh, 8, flip); ctx.fill(); ctx.fillStyle = '#d9b25a'; ctx.fillRect(flip ? bx + bw - 3 : bx, y, 3, nh);
-  ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#f4efe6'; ctx.fillText(nm, flip ? bx + bw - 10 : bx + 10, y + nh - 4);
+  ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#f4efe6'; const tx = flip ? bx + bw - 10 : bx + 10, nu = (label || f.name || '').toUpperCase(), ti = ttl && nm.length > nu.length + 2 && nm.startsWith(nu) ? nu.length : -1;
+  if (ti > 0 && f.look.ttlC) { const a = nm.slice(0, ti), bt = nm.slice(ti), wa = ctx.measureText(a).width, wb = ctx.measureText(bt).width; ctx.textAlign = 'left'; const x0 = flip ? tx - wa - wb : tx;
+    ctx.fillText(a, x0, y + nh - 4); ctx.fillStyle = f.look.ttlC; ctx.fillText(bt, x0 + wa, y + nh - 4); ctx.textAlign = flip ? 'right' : 'left'; }
+  else ctx.fillText(nm, tx, y + nh - 4);
   if (lvS) { ctx.font = '800 ' + (narrow ? 9 : 10) + 'px system-ui'; ctx.fillStyle = '#d9b25a'; ctx.fillText(lvS, flip ? bx + bw - tw - 6 : bx + tw + 6, y + nh - 4); }
   const hy = y + nh + 4, hh = narrow ? 12 : 15;
   bar(bx, hy, bw, hh, f.hp, f.maxHp, hpC, null, f, flip, 10);

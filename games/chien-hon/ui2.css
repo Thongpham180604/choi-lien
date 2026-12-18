@@ -1,0 +1,39 @@
+/* Chiến Hồn – bổ sung giao diện đợt 4 (thẻ Ngoại hình, đòn riêng vũ khí, thành tựu ở màn kết quả). style.css do nhóm khác giữ. */
+.lookw { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 4px 20px; align-items: start; }
+.lookf { position: sticky; top: 72px; margin-top: 22px; display: grid; gap: 8px; }
+.lkface { position: relative; aspect-ratio: 1; border: 1px solid var(--line2); border-radius: 4px; overflow: hidden;
+  background: radial-gradient(80% 70% at 50% 40%, rgba(255,255,255,.06), transparent 70%), linear-gradient(180deg, #1b1626, #0b0912); box-shadow: inset 0 0 0 1px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.35); }
+.lkface::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 70%, rgba(0,0,0,.45)); }
+.lkface canvas { display: block; width: 100%; height: 100%; }
+.lksum { margin: 0; display: grid; gap: 2px; font-size: .74rem; line-height: 1.35; color: #b9b0c6; }
+.lksum b { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.lookw .lkc .chip { font-size: .7rem; letter-spacing: .04em; padding-left: 12px; padding-right: 12px; }
+.fits { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.fit { min-height: 64px; display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 8px; border: 1px solid var(--line); border-radius: 4px; background: rgba(255,255,255,.04); color: #ddd5e6; text-align: left; transition: border-color .15s, background .15s; }
+.fit:hover { border-color: var(--line2); background: rgba(224,180,90,.08); }
+.fit.on { border-color: var(--gold); background: linear-gradient(180deg, rgba(224,180,90,.2), rgba(224,180,90,.06)); box-shadow: 0 0 0 1px var(--gold) inset; color: #fff; }
+.fit b { font-size: .7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; line-height: 1.2; overflow-wrap: anywhere; }
+.fsw { display: grid; grid-template-columns: 3fr 2fr 1.2fr 1fr; height: 18px; border-radius: 2px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.fsw i { background: var(--c); }
+/* điện thoại dọc: "gương" cận mặt dính dưới thanh tiêu đề khi cuộn xuống chọn tóc/râu/dấu mặt */
+@media (max-width: 700px) {
+  .lookw { grid-template-columns: minmax(0, 1fr); }
+  .lookf { top: 48px; z-index: 4; margin: 14px -4px 0; padding: 8px 4px; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px;
+    background: linear-gradient(180deg, rgba(14,12,22,.99) calc(100% - 8px), rgba(14,12,22,0)); padding-bottom: 12px; }
+  .lksum { font-size: .8rem; }
+  .fits { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+}
+/* đòn riêng của nhóm vũ khí (thẻ chi tiết) */
+.wsp { margin: 10px 0; padding: 9px 12px; border-left: 3px solid var(--gold); background: linear-gradient(90deg, rgba(224,180,90,.13), rgba(224,180,90,.02)); border-radius: 0 3px 3px 0; font-size: .82rem; line-height: 1.45; }
+.wsp b { color: var(--gold2); letter-spacing: .04em; } .wsp kbd { font: inherit; font-weight: 800; color: #fff; }
+.wsp small { display: block; color: #b9b0c6; }
+/* vệt chém thông thạo trên thẻ vũ khí */
+.trl { display: inline-block; vertical-align: middle; width: 30px; height: 7px; margin: 0 6px 1px 0; border-radius: 4px; background: linear-gradient(90deg, transparent, var(--c2) 35%, var(--c1)); box-shadow: 0 0 6px var(--c2); }
+/* thành tựu ở màn kết quả */
+.reward.ach { --c: #e0b45a; }
+.reward.ach .aic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.2rem; border-radius: 50%; background: radial-gradient(circle, rgba(224,180,90,.28), rgba(224,180,90,.06)); border: 1px solid var(--line2); }
+.reward.ach small em { font-style: normal; color: var(--c2, var(--gold2)); }
+/* hướng dẫn: nhóm đòn riêng */
+.howto .spl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin: 6px 0 0; padding: 0; list-style: none; }
+.howto .spl li { margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.03); font-size: .8rem; }
+.howto .spl li::before { display: none; }

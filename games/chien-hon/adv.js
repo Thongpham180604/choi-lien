@@ -322,7 +322,7 @@ export class Adventure {
   sageMenu() {
     const i = this.ri, A = this.A, N = ADV_NPC[i], qs = A.q[i] || (A.q[i] = { i: 0, got: 0, on: false });
     const mk = () => { const line = this.loreI === 0 ? N.hi : N.lore[(this.loreI - 1) % N.lore.length];
-      const o = { title: '💬 ' + L(N) + ' · ' + regionName(i), note: '<i>“' + esc(P2(line)) + '”</i>',
+      const o = { title: '💬 ' + L(N) + ' · ' + regionName(i), leave: T('Tạm biệt', 'Farewell'), note: '<i>“' + esc(P2(line)) + '”</i>',
         items: () => { const out = [], Q = N.q[qs.i];
           if (!Q) out.push({ icon: '<span class="ic" style="--c:#7cf29a">✔</span>', name: T('Đã giúp xong mọi việc', 'All tasks done'), desc: T('Cảm ơn ngươi. Vùng đất này sẽ nhớ tên ngươi.', 'Thank you. This land will remember your name.'), label: '✔', done: true });
           else { const fin = qs.on && qs.got >= Q.n;
