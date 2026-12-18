@@ -242,12 +242,30 @@ export const MAP = Object.fromEntries(MAPS.map((m) => [m.id, m]));
 export const REGIONS = [
   { map: 'temple', vi: 'Làng Khởi Đầu', en: 'Starting Village', len: 2600, lv: 1, mob: [['slime'], ['bandit', 'fist'], ['bandit', 'dagger'], ['wolf']], boss: ['bandit', 'staff', ['orb'], 'Trưởng Làng Cướp', 'Bandit Chief'] },
   { map: 'bamboo', vi: 'Rừng Trúc', en: 'Bamboo Grove', len: 3000, lv: 3, mob: [['wolf'], ['bandit', 'katana'], ['bandit', 'bow'], ['bat']], boss: ['bandit', 'great', ['orb', 'fist'], 'Đao Sư Bạch Hổ', 'White Tiger Master'] },
-  { map: 'roof', vi: 'Phố Đêm', en: 'Night City', len: 3200, lv: 6, mob: [['bandit', 'pistol'], ['bandit', 'twin', ['blink']], ['bat'], ['bandit', 'smg']], boss: ['bandit', 'rifle', ['blink', 'chain', 'beam'], 'Xạ Thủ Bóng Đêm', 'Night Marksman'] },
+  { map: 'roof', vi: 'Phố Đêm', en: 'Night City', len: 3200, lv: 6, mob: [['bandit', 'pistol'], ['bandit', 'twin', ['blink']], ['bat'], ['bandit', 'smg']], boss: ['bandit', 'rifle', ['blink', 'chain', 'beam'], 'Xạ Thủ Bóng Đêm', 'Night Marksman'], mod: { atk: 0.85 } },
   { map: 'snow', vi: 'Đỉnh Tuyết', en: 'Snow Peak', len: 3200, lv: 9, mob: [['wolf'], ['golem'], ['bandit', 'spear', ['ice']], ['spirit']], boss: ['bandit', 'staff', ['ice', 'freeze', 'shield', 'beam'], 'Pháp Sư Băng Hà', 'Glacier Mage'] },
-  { map: 'volcano', vi: 'Lò Dung Nham', en: 'Magma Forge', len: 3400, lv: 12, mob: [['golem'], ['slime'], ['bandit', 'axe', ['fire']], ['bandit', 'bazooka']], boss: ['bandit', 'hammer', ['meteor', 'firefist', 'aura'], 'Chiến Thần Dung Nham', 'Magma Warlord'] },
+  { map: 'volcano', vi: 'Lò Dung Nham', en: 'Magma Forge', len: 3400, lv: 12, mob: [['golem'], ['slime'], ['bandit', 'axe', ['fire']], ['bandit', 'bazooka']], boss: ['bandit', 'hammer', ['meteor', 'firefist', 'aura'], 'Chiến Thần Dung Nham', 'Magma Warlord'], mod: { atk: 0.93 } },
   { map: 'storm', vi: 'Thung Lũng Sấm', en: 'Storm Valley', len: 3400, lv: 15, mob: [['spirit'], ['bat'], ['bandit', 'shotgun', ['thunder']], ['bandit', 'katana', ['raikiri']]], boss: ['bandit', 'spear', ['thunder', 'storm', 'raikiri', 'aura'], 'Chúa Tể Sấm Sét', 'Storm Sovereign'] },
   { map: 'sakura', vi: 'Đảo Anh Đào', en: 'Blossom Isle', len: 3400, lv: 18, mob: [['spirit'], ['bandit', 'fan', ['windcut']], ['bandit', 'whip'], ['wolf']], boss: ['bandit', 'trident', ['water', 'sword3', 'clone', 'heal'], 'Nữ Hoàng Hoa', 'Blossom Empress'] },
-  { map: 'void', vi: 'Hư Không', en: 'The Void', len: 3600, lv: 22, mob: [['spirit'], ['golem'], ['bandit', 'scythe', ['gravity']], ['bandit', 'energy', ['blink', 'omni']]], boss: ['bandit', 'great', ['ball', 'gravity', 'omega', 'clone', 'gold'], 'Hư Không Vương', 'King of the Void'] }
+  { map: 'void', vi: 'Hư Không', en: 'The Void', len: 3600, lv: 22, mob: [['spirit'], ['golem'], ['bandit', 'scythe', ['gravity']], ['bandit', 'energy', ['blink', 'omni']]], boss: ['bandit', 'great', ['ball', 'gravity', 'omega', 'clone', 'gold'], 'Hư Không Vương', 'King of the Void'], mod: { atk: 0.8, def: 1.08 } },
+  // Hồi sau (vùng 9–12, mở sau khi hạ Hư Không Vương). Trường thêm (chỉ adv.js đọc): tint màu quái theo loài · bn tên quái riêng vùng [vi, en]
+  //   aff: thuộc tính tinh anh hay gặp ở vùng · mod: hệ số atk/def/spd cho mọi quái vùng · shop: hàng của cửa hàng vùng (w/s: id gốc, gom mọi bản nguyên tố; a: id giáp)
+  { map: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', len: 3600, lv: 25, mob: [['wolf'], ['golem'], ['bandit', 'scim', ['sand']], ['bandit', 'katar', ['sunbr']], ['bandit', 'sawblade']],
+    tint: { wolf: '#c8945a', golem: '#b0844e', slime: '#e8b060', spirit: '#ffb070', bat: '#6a4a3a' }, bn: { wolf: ['Linh Cẩu Cát', 'Sand Jackal'], golem: ['Tượng Đá Cổ', 'Ruin Colossus'] }, aff: ['burn', 'giant', 'swift'], mod: { spd: 1.06 },
+    shop: { w: ['scim', 'katar', 'sawblade', 'serpent', 'bisento', 'claymore', 'flamberge'], s: ['sand', 'sunbr', 'meteor', 'flamek'], a: ['f7', 'h5', 'c5', 'b6'] },
+    boss: ['bandit', 'bisento', ['sand', 'quake', 'sunbr', 'aura'], 'Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb'] },
+  { map: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', len: 3600, lv: 28, mob: [['bat'], ['golem'], ['spirit'], ['bandit', 'hyorin', ['ice']], ['bandit', 'obsid', ['wall']]],
+    tint: { bat: '#3a8aa8', golem: '#7ad8f0', spirit: '#bff4ff', slime: '#5ae0ff', wolf: '#8ab8c8' }, bn: { golem: ['Người Pha Lê', 'Crystal Golem'], bat: ['Dơi Lam Ngọc', 'Sapphire Bat'] }, aff: ['frost', 'ward', 'iron'], mod: { def: 0.92 },
+    shop: { w: ['crystal', 'hyorin', 'obsid', 'freeze', 'tetsubo', 'ji'], s: ['icedrag', 'ice', 'wall', 'rock', 'freeze'], a: ['h6', 'b4', 'b7', 'c4'] },
+    boss: ['bandit', 'crystal', ['ice', 'icedrag', 'wall', 'omni'], 'Mẫu Hậu Pha Lê', 'Crystal Matriarch'] },
+  { map: 'shrine', vi: 'Đền Mưa Đêm', en: 'Rain Shrine', len: 3700, lv: 31, mob: [['spirit'], ['wolf'], ['bandit', 'nodachi', ['raikiri']], ['bandit', 'kusanagi', ['windcut']], ['bandit', 'reaper', ['blackfire']]],
+    tint: { spirit: '#ff6a5a', wolf: '#2a2e3a', bat: '#3a2a4a', golem: '#4a4e5a', slime: '#d8463a' }, bn: { spirit: ['Hồn Đèn Lồng', 'Lantern Wraith'], wolf: ['Sói Mưa Đêm', 'Rainnight Wolf'] }, aff: ['vamp', 'summon', 'swift'], mod: { atk: 1.05 },
+    shop: { w: ['nodachi', 'kusanagi', 'reaper', 'senbon', 'santoryu', 'ninjato'], s: ['raikiri', 'windcut', 'kurotsuki', 'dismantle', 'blackflash'], a: ['h7', 'c5', 'b5', 'f5'] },
+    boss: ['bandit', 'zangetsu', ['raikiri', 'windcut', 'kamui', 'clone'], 'Kiếm Quỷ Vũ Dạ', 'Rainnight Blade Demon'] },
+  { map: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', len: 3800, lv: 34, mob: [['golem'], ['spirit'], ['wolf'], ['bandit', 'guandao', ['haki']], ['bandit', 'zweih', ['titan']]],
+    tint: { golem: '#6a6254', spirit: '#e8e0c8', wolf: '#4a3a2a', bat: '#5a5048', slime: '#a89a7a' }, bn: { golem: ['Chiến Tượng Rỉ Sét', 'Rusted War Effigy'], spirit: ['Hồn Lính Cổ', 'Ancient Soldier Soul'], wolf: ['Sói Chiến Trường', 'Battlefield Wolf'] }, aff: ['regen', 'thorns', 'summon', 'berserk'], mod: { def: 0.95 },
+    shop: { w: ['guandao', 'zweih', 'gada', 'anchor', 'lightsab', 'dscythe', 'zangetsu'], s: ['titan', 'starfall', 'asura', 'haki', 'gold'], a: ['h7', 'b7', 'f7', 'c7'] },
+    boss: ['bandit', 'guandao', ['titan', 'gravity', 'starfall', 'haki', 'heal'], 'Chiến Hồn Nguyên Thủy', 'The First War Soul'] }
 ];
 // Quái thú: hp hệ số máu, sp tốc độ, bay, đòn chính
 export const BEASTS = {
@@ -359,7 +377,7 @@ export function gearStats(ids) { const s = { hp: 0, def: 0, spd: 0, jump: 0, en:
 
 // ---------- Phiêu lưu: nội dung mở rộng (chỉ chế độ Phiêu lưu đọc) ----------
 // Ấn Trấn Hồn cần để phá kết giới đấu trường trùm mỗi vùng (lần đầu)
-export const ADV_SEALS = [1, 2, 2, 2, 3, 3, 3, 3];
+export const ADV_SEALS = [1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4];
 // Thuộc tính của quái tinh anh. st: atk/def/spd/hp/sc hệ số; còn lại xử lý trong adv.js. r: vùng tối thiểu xuất hiện
 export const ADV_AFFIX = [
   { id: 'berserk', vi: 'Cuồng Nộ', en: 'Frenzied', c: '#ff4a3a', ic: '🔥', r: 0, st: { atk: 1.3, spd: 1.12 } },
@@ -389,7 +407,11 @@ export const ADV_RELICS = [
   { id: 'mirror', vi: 'Gương Đồng Hộ Mệnh', en: 'Bronze Ward Mirror', ic: '🪞', c: '#d8a85a', r: 4, st: { thorns: 6 }, d: 'Phản 6% sát thương cận chiến nhận', de: 'Reflect 6% melee damage taken' },
   { id: 'bell', vi: 'Chuông Tỉnh Hồn', en: 'Soul-waking Bell', ic: '🔔', c: '#f2c14e', r: 5, st: { rage: 8 }, d: '+8 nộ mỗi lần hạ địch', de: '+8 rage per kill' },
   { id: 'talisman', vi: 'Bùa Trấn Quỷ', en: 'Demon-binding Talisman', ic: '📿', c: '#b48aff', r: 6, st: { elite: 8 }, d: '+8% sát thương lên tinh anh và trùm', de: '+8% damage to elites and bosses' },
-  { id: 'star', vi: 'Mảnh Sao Băng', en: 'Fallen Star Shard', ic: '✨', c: '#9fe3ff', r: 7, st: { atk: 4, hp: 4, def: 3 }, d: '+4% sát thương, +4% máu, −3% sát thương nhận', de: '+4% damage, +4% health, −3% damage taken' }
+  { id: 'star', vi: 'Mảnh Sao Băng', en: 'Fallen Star Shard', ic: '✨', c: '#9fe3ff', r: 7, st: { atk: 4, hp: 4, def: 3 }, d: '+4% sát thương, +4% máu, −3% sát thương nhận', de: '+4% damage, +4% health, −3% damage taken' },
+  { id: 'scarab', vi: 'Bọ Hung Mặt Trời', en: 'Sun Scarab', ic: '🪲', c: '#f0a050', r: 8, st: { atk: 3, gold: 8 }, d: '+3% sát thương, +8% vàng', de: '+3% damage, +8% gold' },
+  { id: 'geode', vi: 'Tâm Pha Lê Biết Hát', en: 'Singing Geode', ic: '🔮', c: '#7ad8f0', r: 9, st: { def: 4, en: 6 }, d: '−4% sát thương nhận, +6% hồi khí', de: '−4% damage taken, +6% energy regen' },
+  { id: 'raindrop', vi: 'Giọt Mưa Đông Kết', en: 'Frozen Raindrop', ic: '💧', c: '#9ab8e8', r: 10, st: { leech: 1, spd: 3 }, d: 'Hút 1% sát thương thành máu, +3% tốc độ', de: 'Heal 1% of damage dealt, +3% move speed' },
+  { id: 'banner', vi: 'Chiến Kỳ Cổ', en: 'Ancient War Banner', ic: '🚩', c: '#c8503a', r: 11, st: { atk: 4, hp: 5, rage: 4 }, d: '+4% sát thương, +5% máu, +4 nộ mỗi lần hạ địch', de: '+4% damage, +5% health, +4 rage per kill' }
 ];
 // Miếu thờ ngoài đồng: chúc phúc tạm thời (giây)
 export const ADV_SHRINES = [
@@ -420,7 +442,7 @@ export const ADV_NPC = [
     hi: ['Trà nóng đây. Ở phố này, tin tức còn quý hơn vàng.', 'Hot tea. In this city, rumours are worth more than gold.'],
     lore: [['Xạ Thủ Bóng Đêm không bao giờ bắn trượt. Nhưng hắn nạp đạn rất chậm — áp sát lúc đó.', 'The Night Marksman never misses. But he reloads slowly — close in then.'],
       ['Băng đảng ở đây chia nhau mảnh ấn như chia lãnh địa. Mỗi mái nhà là một cái bẫy.', 'The gangs split the shards like territory. Every rooftop is a trap.'],
-      ['Có lão bán hàng rong đi khắp tám vùng. Lão bán cả bản đồ kho báu nếu ngươi đủ tiền.', 'A peddler wanders all eight lands. He even sells treasure maps — if you can pay.']],
+      ['Có lão bán hàng rong đi khắp mọi vùng. Lão bán cả bản đồ kho báu nếu ngươi đủ tiền.', 'A peddler wanders every land. He even sells treasure maps — if you can pay.']],
     q: [{ k: 'kill', t: 'bandit', n: 8, vi: 'Bọn cướp đòi tiền bảo kê trà quán. Dạy cho 8 tên một bài học.', en: 'Thugs demand protection money from my shop. Teach 8 of them a lesson.', rw: { g: 260, xp: 160 } },
       { k: 'chest', n: 3, vi: 'Trên các mái nhà có kho tiền của băng đảng. Lấy lại 3 rương.', en: 'Gang stashes are hidden across the rooftops. Recover 3 chests.', rw: { g: 300, xp: 180, relic: 'coin' } },
       { k: 'elite', n: 2, vi: 'Hai tên cầm đầu đang giữ mảnh ấn. Không có chúng, Xạ Thủ sẽ lộ diện.', en: 'Two lieutenants guard the shards. Without them, the Marksman will show himself.', rw: { g: 380, xp: 240, relic: 'crane' } }] },
@@ -463,7 +485,39 @@ export const ADV_NPC = [
       ['Gom đủ ấn, hạ hắn, và Chiến Hồn sẽ được ngủ yên. Còn ngươi... ngươi sẽ trở thành huyền thoại.', 'Gather the seals, defeat him, and the War Souls may rest. And you... you will become a legend.']],
     q: [{ k: 'kill', t: 'golem', n: 6, vi: 'Người đá Hư Không là xác của các võ sĩ cũ. Giải thoát 6 kẻ.', en: 'The Void golems are husks of old champions. Free 6 of them.', rw: { g: 1500, xp: 850 } },
       { k: 'elite', n: 5, vi: 'Năm tinh anh mang những mảnh ấn cuối cùng. Thu hồi tất cả.', en: 'Five elites carry the final shards. Reclaim them all.', rw: { g: 2000, xp: 1100, relic: 'star' } },
-      { k: 'boss', n: 1, vi: 'Đã đến lúc. Hạ Hư Không Vương.', en: 'It is time. Defeat the King of the Void.', rw: { g: 3000, xp: 1600, relic: 'talisman' } }] }
+      { k: 'boss', n: 1, vi: 'Đã đến lúc. Hạ Hư Không Vương.', en: 'It is time. Defeat the King of the Void.', rw: { g: 3000, xp: 1600, relic: 'talisman' } }] },
+  { vi: 'Học Giả Tuệ', en: 'Scholar Tue', look: { skin: '#c89a70', hair: 'topknot', hairC: '#3a2a20', outfit: '#c8783a' },
+    hi: ['Ngươi hạ được Hư Không Vương ư? Vậy ngươi phải đọc những dòng chữ trên các bia đá này.', 'You felled the King of the Void? Then you must read what is carved on these steles.'],
+    lore: [['Hư Không Vương ngã xuống, nhưng Chiến Hồn vẫn chưa ngủ yên. Tám mảnh ấn chỉ là cái vỏ — lõi của Ấn chưa từng được tìm thấy.', 'The King of the Void has fallen, yet the War Souls do not sleep. The eight shards were only the shell — the Seal\'s core was never found.'],
+      ['Nơi này từng là kinh đô của một nghìn thợ rèn. Họ rèn Ấn Trấn Hồn bằng chính linh hồn mình, rồi cả vương triều chìm vào cát.', 'This was once the city of a thousand smiths. They forged the Soul Seal from their own souls — then the whole kingdom sank beneath the sand.'],
+      ['Thủ Mộ Hoàng Hôn canh lăng cuối cùng. Hắn không tham — hắn chỉ chưa biết vương triều đã mất. Giáo của hắn quét rất rộng; hãy đứng sát mà đánh.', 'The Warden of the Dusk Tomb guards the last tomb. He is not greedy — he never learned the kingdom fell. His glaive sweeps wide; fight close against his chest.']],
+    q: [{ k: 'kill', t: 'wolf', n: 10, vi: 'Linh cẩu cát đang đào bới mộ cổ. Đuổi 10 con đi.', en: 'Sand jackals are digging up the old tombs. Drive off 10 of them.', rw: { g: 1800, xp: 1000 } },
+      { k: 'chest', n: 4, vi: 'Đồ tuỳ táng nằm rải rác dưới cát. Mở 4 rương, ta cần đọc chữ trên đó.', en: 'Grave goods lie scattered in the sand. Open 4 chests — I need to read their inscriptions.', rw: { g: 2000, xp: 1100, pot: 1 } },
+      { k: 'elite', n: 5, vi: 'Năm kẻ trộm mộ tinh anh mang theo bản khắc về lõi Ấn. Lấy lại chúng.', en: 'Five elite tomb robbers carry rubbings about the Seal\'s core. Take them back.', rw: { g: 2600, xp: 1400, relic: 'scarab' } }] },
+  { vi: 'Thợ Mỏ Già Khuê', en: 'Old Miner Khue', look: { skin: '#b88a6a', hair: 'short', hairC: '#6a6a6a', outfit: '#3a5a6a' },
+    hi: ['Cẩn thận cái đầu. Pha lê ở đây biết hát — và tiếng hát làm người ta quên đường về.', 'Mind your head. The crystals here sing — and their song makes men forget the way home.'],
+    lore: [['Bia đá ở Phế Tích nói đúng: lõi Ấn rơi xuống tận đáy động này. Pha lê mọc quanh nó, mỗi tinh thể giam một Chiến Hồn.', 'The steles in the Ruins spoke true: the Seal\'s core fell to the bottom of this cave. Crystal grew around it — each shard holds a War Soul.'],
+      ['Mẫu Hậu Pha Lê từng là thợ mỏ như ta. Bà ấy nghe tiếng hát quá lâu, giờ coi mỗi linh hồn bị giam là con mình.', 'The Crystal Matriarch was once a miner like me. She listened to the song too long — now she calls every trapped soul her child.'],
+      ['Người Pha Lê cứng như thép nhưng giòn. Đòn nặng làm chúng nứt; chém nhẹ chỉ toé lửa.', 'Crystal golems are hard as steel, but brittle. Heavy blows crack them; light cuts only throw sparks.']],
+    q: [{ k: 'kill', t: 'golem', n: 8, vi: 'Người Pha Lê chặn lối mỏ. Đập vỡ 8 tên.', en: 'Crystal golems block the mine shafts. Shatter 8 of them.', rw: { g: 2200, xp: 1200 } },
+      { k: 'kill', t: 'bat', n: 10, vi: 'Dơi lam ngọc mang tiếng hát đi khắp động. Hạ 10 con cho yên.', en: 'Sapphire bats carry the song through the cave. Bring down 10 for some quiet.', rw: { g: 2200, xp: 1200, pot: 1 } },
+      { k: 'elite', n: 5, vi: 'Năm tinh anh đã nghe tiếng hát và hoá điên. Giải thoát chúng.', en: 'Five elites heard the song and went mad. Set them free.', rw: { g: 3000, xp: 1600, relic: 'geode' } }] },
+  { vi: 'Vu Nữ Đền Mưa', en: 'Rain Shrine Priestess', look: { skin: '#f0d0b8', hair: 'long', hairC: '#14141e', outfit: '#e8e8f0' },
+    hi: ['Mưa ở đây chưa tạnh từ ngày nhà vô địch đầu tiên ngã xuống. Ngươi đang mang lõi Ấn — ta cảm thấy được.', 'The rain has not stopped since the day the First Champion fell. You carry the Seal\'s core — I can feel it.'],
+    lore: [['Lõi Ấn rỗng. Muốn nó sống lại, phải có một linh hồn tự nguyện ở bên trong. Ngày xưa, người đó là nhà vô địch đầu tiên.', 'The core is hollow. To live again, it needs a soul that enters it willingly. Long ago, that soul was the First Champion.'],
+      ['Kiếm Quỷ Vũ Dạ là đệ tử cuối cùng của ông ấy. Hắn muốn lấp lõi Ấn bằng máu của trăm nghìn người, thay cho một linh hồn tự nguyện.', 'The Rainnight Blade Demon was his last disciple. He would fill the core with the blood of a hundred thousand, instead of one willing soul.'],
+      ['Hắn chém nhanh như chớp, nhưng luôn ngừng một nhịp trước nhát cuối. Đó là thói quen của thầy hắn — và là sơ hở duy nhất.', 'He strikes like lightning, but always pauses one beat before the final cut. His master\'s habit — and his only opening.']],
+    q: [{ k: 'kill', t: 'spirit', n: 10, vi: 'Hồn đèn lồng lạc lối giữa mưa. Tiễn 10 hồn về.', en: 'Lantern wraiths wander lost in the rain. Send 10 of them home.', rw: { g: 2600, xp: 1400 } },
+      { k: 'shrine', n: 2, vi: 'Thắp lại hương ở hai miếu nhỏ. Thần mưa cần thấy còn người nhớ đến.', en: 'Relight the incense at two small shrines. The rain god must see someone still remembers.', rw: { g: 2400, xp: 1300, pot: 1 } },
+      { k: 'elite', n: 6, vi: 'Sáu kiếm khách tinh anh đã thề máu với Kiếm Quỷ. Phá lời thề đó.', en: 'Six elite swordsmen swore a blood oath to the Blade Demon. Break it.', rw: { g: 3400, xp: 1800, relic: 'raindrop' } }] },
+  { vi: 'Người Cầm Cờ Vô Danh', en: 'The Nameless Standard-Bearer', look: { skin: '#a8a090', hair: 'spiky', hairC: '#d8d4c4', outfit: '#6a2a2a' },
+    hi: ['Đây là nơi tất cả bắt đầu. Trận chiến đầu tiên — và nó chưa bao giờ kết thúc.', 'This is where it all began. The first battle — and it has never ended.'],
+    lore: [['Mọi Chiến Hồn đều sinh ra trên cánh đồng này. Chúng không ác — chúng chỉ chưa biết trận đánh đã tàn.', 'Every War Soul was born on this field. They are not evil — they simply never learned the battle was over.'],
+      ['Chiến Hồn Nguyên Thủy là ý chí của mười vạn kẻ ngã xuống. Đừng mong giết nó. Hãy đánh bại nó — để nó biết đã có người đủ mạnh gánh thay.', 'The First War Soul is the will of a hundred thousand fallen. Do not hope to kill it. Defeat it — so it knows someone is strong enough to carry the burden.'],
+      ['Khi nó quỳ xuống, hãy áp lõi Ấn vào ngực mình. Ấn sẽ lành lại, và ngươi thành người giữ Ấn mới. Đó là cái giá — và vinh dự — của kẻ mạnh nhất.', 'When it kneels, press the Seal\'s core to your chest. The Seal will heal, and you will be its new keeper. That is the price — and the honour — of the strongest.']],
+    q: [{ k: 'kill', t: 'golem', n: 10, vi: 'Chiến tượng rỉ sét vẫn còn diễu binh. Cho 10 tượng được nghỉ.', en: 'The rusted war effigies are still marching. Let 10 of them rest.', rw: { g: 3000, xp: 1600 } },
+      { k: 'elite', n: 6, vi: 'Sáu vị tướng cổ vẫn chỉ huy đạo quân ma. Hạ cờ của họ.', en: 'Six ancient generals still command the ghost army. Bring down their banners.', rw: { g: 3800, xp: 2000, relic: 'banner' } },
+      { k: 'boss', n: 1, vi: 'Trận chiến đầu tiên phải kết thúc. Đánh bại Chiến Hồn Nguyên Thủy.', en: 'The first battle must end. Defeat the First War Soul.', rw: { g: 6000, xp: 3000, relic: 'star' } }] }
 ];
 // Câu nói ngắn của chủ cửa hàng khi người chơi đi ngang (ngẫu nhiên)
 export const ADV_CHAT = {
@@ -471,7 +525,32 @@ export const ADV_CHAT = {
   scroll: [['Bí kíp không tự luyện được đâu.', 'Scrolls do not train themselves.'], ['Chiêu mạnh mà không đủ khí thì cũng vô dụng.', 'A great skill is useless without energy.']],
   armor: [['Giáp nặng cứu mạng, giáp nhẹ cứu thời gian.', 'Heavy armor saves lives; light armor saves time.'], ['Mặc đủ bốn món mới thấy khác biệt.', 'Wear a full set and feel the difference.']],
   train: [['Mồ hôi trên võ đường, bớt máu ngoài chiến trường.', 'Sweat in the dojo, bleed less in the field.'], ['Thân thể là vũ khí đầu tiên.', 'Your body is your first weapon.']],
-  merchant: [['Hàng xịn đây! Đi khắp tám vùng mới gom được!', 'Fine wares! Gathered from all eight lands!'], ['Bình thuốc, bản đồ, bảo vật... trả giá thì đừng.', 'Potions, maps, relics... no haggling.'], ['Ta đi trước khi trời tối đấy nhé.', 'I move on before nightfall, mind you.']]
+  merchant: [['Hàng xịn đây! Đi khắp mười hai vùng mới gom được!', 'Fine wares! Gathered from all twelve lands!'], ['Bình thuốc, bản đồ, bảo vật... trả giá thì đừng.', 'Potions, maps, relics... no haggling.'], ['Ta đi trước khi trời tối đấy nhé.', 'I move on before nightfall, mind you.']]
 };
 // Lời thách đấu của Kẻ Thách Đấu lang thang
 export const ADV_TAUNT = [['Nghe nói ngươi mạnh. Chứng minh đi!', 'They say you are strong. Prove it!'], ['Mảnh ấn của ngươi — giao ra đây!', 'Your seal shards — hand them over!'], ['Ta đã hạ trăm kẻ như ngươi.', 'I have beaten a hundred like you.'], ['Đứng lại! Kiếm của ta đói rồi.', 'Halt! My blade is hungry.']];
+// Đường kết thật (sau khi hạ trùm vùng cuối lần đầu): từng dòng hiện trong bảng Hồi Kết
+export const ADV_EPILOGUE = [
+  ['Chiến Hồn Nguyên Thủy quỳ xuống giữa cánh đồng. Mười vạn ngọn giáo cùng hạ xuống theo.', 'The First War Soul kneels in the middle of the field. A hundred thousand spears lower with it.'],
+  ['Bạn áp lõi Ấn vào ngực. Tám mảnh ấn rải khắp các vùng đất sáng lên rồi bay về, ghép lại thành một.', 'You press the Seal\'s core to your chest. The eight shards scattered across the lands flare, fly home, and become one.'],
+  ['Mưa ở Đền Mưa tạnh. Cát ở Phế Tích lắng xuống. Pha lê trong động thôi hát.', 'The rain at the Shrine stops. The sand in the Ruins settles. The crystals in the cave fall silent.'],
+  ['Các Chiến Hồn cuối cùng cũng biết trận đánh đã tàn. Họ ngủ yên — và giấc ngủ ấy được canh giữ bởi bạn.', 'At last the War Souls know the battle is over. They sleep — and their sleep is guarded by you.'],
+  ['Ấn Trấn Hồn đã lành. Nó đang đập trong ngực bạn.', 'The Soul Seal is whole. It beats within your chest.']
+];
+// Bộ đòn trùm của các vùng hồi sau (cùng định dạng BOSS_KIT, xem chú thích ở trên). sty: lối đánh AI_STYLE
+const ADV_BK = [
+  ['Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb', { sty: 'brute', c: '#f0a050', dm: 1.6, k: -0.04, ph: [
+    { rest: 1.1, gap: 2.4, pause: 0.5, sig: [['combo', 'slash spin | smash'], ['delay', 0.3, 0.8, 0.3], ['skill', 'sand', 1], ['nova', 230, 1.5, 0.85, 1, 'quake']] },
+    { at: 0.5, t: ['Cát Vùi Vương Triều', 'The Sands Bury Kingdoms'], open: ['aura'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['leap', 2], ['skill', 'sunbr', 1], ['combo', 'thrust spin | smash'], ['grab'], ['nova', 270, 1.6, 0.8, 1, 'quake']] }] }],
+  ['Mẫu Hậu Pha Lê', 'Crystal Matriarch', { sty: 'duelist', c: '#7ad8f0', dm: 1.3, k: -0.04, ph: [
+    { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'slash slash2 | thrust'], ['skill', 'ice', 1], ['nova', 220, 1.4, 0.8, 0, 'frost'], ['skill', 'wall', 1]] },
+    { at: 0.5, t: ['Vương Miện Lăng Kính', 'The Prism Crown'], rest: 0.85, gap: 1.9, pause: 0.4, sig: [['skill', 'icedrag', 1], ['combo', 'slash slash2 | slash thrust'], ['nova', 260, 1.6, 0.75, 0, 'frost'], ['skill', 'omni', 1], ['grab']] }] }],
+  ['Kiếm Quỷ Vũ Dạ', 'Rainnight Blade Demon', { sty: 'duelist', c: '#d8463a', dm: 1.42, k: -0.04, ph: [
+    { rest: 1, gap: 2.2, pause: 0.45, sig: [['combo', 'slash slash2 | slash slash2'], ['skill', 'raikiri', 1], ['delay', 0.3, 0.85, 0.35], ['skill', 'windcut', 1]] },
+    { at: 0.55, t: ['Mưa Máu', 'Blood Rain'], open: ['clone'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'kamui', 1], ['combo', 'slash slash2 | slash | smash'], ['leap', 1], ['grab'], ['skill', 'raikiri', 1], ['delay', 0.35, 0.9, 0.5]] }] }],
+  ['Chiến Hồn Nguyên Thủy', 'The First War Soul', { sty: 'guardian', c: '#e8d8a8', dm: 1.95, k: -0.04, ph: [
+    { rest: 1, gap: 2.3, pause: 0.5, sig: [['combo', 'thrust thrust | spin'], ['delay', 0.3, 0.8, 0.3], ['nova', 240, 1.5, 0.8, 1, 'quake'], ['grab']] },
+    { at: 0.6, t: ['Vạn Hồn Đứng Dậy', 'Ten Thousand Souls Rise'], open: ['titan'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['skill', 'haki', 1], ['leap', 2], ['combo', 'slash spin | thrust smash'], ['skill', 'gravity', 1], ['nova', 270, 1.6, 0.75, 0, 'flash']] },
+    { at: 0.3, t: ['Trận Chiến Đầu Tiên', 'The First Battle'], open: ['heal'], rest: 0.8, gap: 1.6, pause: 0.4, sig: [['skill', 'starfall', 1], ['leap', 2], ['delay', 0.35, 0.9, 0.5], ['grab'], ['nova', 290, 1.7, 0.7, 1, 'quake'], ['combo', 'thrust thrust | spin | smash']] }] }]
+];
+for (const [vi, en, k] of ADV_BK) { BOSS_KIT[vi] = BOSS_KIT[en] = k; AI_STYLE[vi] = AI_STYLE[en] = k.sty; }

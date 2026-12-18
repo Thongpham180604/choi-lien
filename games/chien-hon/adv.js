@@ -1,8 +1,9 @@
-// Chiến Hồn – chế độ Phiêu lưu: 8 vùng đất nối tiếp, trại có cửa hàng đặc trưng từng vùng, quái, tinh anh có thuộc tính,
+// Chiến Hồn – chế độ Phiêu lưu: 12 vùng đất nối tiếp (4 vùng hồi sau mở sau Hư Không, có hồi kết thật), trại có cửa hàng đặc trưng từng vùng, quái, tinh anh có thuộc tính,
 // rương báu, miếu thờ, lão hàng rong, sự kiện ngẫu nhiên, nhân vật kể chuyện + chuỗi nhiệm vụ, Ấn Trấn Hồn mở đấu trường trùm, bảo vật, bình thuốc.
 import { Battle, fighter } from './logic.js';
 import { REGIONS, MAP, BEASTS, WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX,
-  ADV_SEALS, ADV_AFFIX, ADV_RELICS, ADV_SHRINES, ADV_NPC, ADV_CHAT, ADV_TAUNT } from './data.js';
+  ADV_SEALS, ADV_AFFIX, ADV_RELICS, ADV_SHRINES, ADV_NPC, ADV_CHAT, ADV_TAUNT, ADV_EPILOGUE } from './data.js';
+import { achCheck } from './progression.js';
 import { S, persist, owns, grant, addGold, skLv, wLv, wUpCost, validLoad, playerSpec } from './state.js';
 import { UI, icon, regionName, wStats, sStats, statTxt, esc, inspTxt, gshop } from './ui.js';
 import { drawHuman, visOf, LOOKS } from './paint.js';
@@ -31,11 +32,14 @@ export function advState() {
   for (const k in D) if (A[k] == null || typeof A[k] !== typeof D[k]) A[k] = D[k];
   for (const k in D.stat) if (typeof A.stat[k] !== 'number') A.stat[k] = 0;
   const n = REGIONS.length - 1, num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : d);
-  A.unlocked = num(A.unlocked, 0, n, 0); A.region = num(A.region, 0, A.unlocked, 0); A.lv = num(A.lv, 1, 60, 1); A.xp = num(A.xp, 0, 1e9, 0);
+  A.unlocked = num(A.unlocked, 0, n, 0); for (let j = 0; j < n; j++) if (A.boss[j]) A.unlocked = Math.max(A.unlocked, j + 1); /* bản lưu cũ ít vùng hơn: đã hạ trùm vùng cuối cũ thì mở vùng kế */ A.region = num(A.region, 0, A.unlocked, 0); A.lv = num(A.lv, 1, 60, 1); A.xp = num(A.xp, 0, 1e9, 0);
   A.potMax = num(A.potMax, 3, POT_MAX, 3); A.pot = num(A.pot, 0, A.potMax, A.potMax);
   for (const id in A.relic) if (!RELIC[id]) delete A.relic[id];
   return A;
 }
+// hàng của cửa hàng vùng: vùng có danh sách riêng (REGIONS[i].shop, id gốc) thì bán theo danh sách, không thì bán đồ có r === i
+const gid = (it) => it.base || it.id;
+function inShop(kind, it, i) { const sh = REGIONS[i] && REGIONS[i].shop; return sh ? (sh[kind] || []).includes(kind === 'a' ? it.id : gid(it)) : it.r === i; }
 function relicSt(A) { const s = {}; for (const id in A.relic) { const r = RELIC[id], lv = A.relic[id] || 0; if (r) for (const k in r.st) s[k] = (s[k] || 0) + r.st[k] * lv; } return s; }
 
 export class Adventure {
@@ -95,10 +99,12 @@ export class Adventure {
     const hpK = (0.3 + R.lv * 0.045) * (elite ? 2.4 : 1) * thr * (o.champ ? 1.4 : 1), dmK = (0.4 + R.lv * 0.045) * (elite ? 1.3 : 1) * Math.sqrt(thr);
     let f;
     if (m[0] === 'bandit') { const nm = BANDIT[(rnd() * BANDIT.length) | 0]; f = fighter({ team: 1, x, face: -1, w: m[1], s: m[2] || [], lv: Math.min(10, 1 + Math.floor(R.lv / 2.4) + (elite ? 2 : 0) + (o.champ ? 1 : 0)), hp: hpK, dmgMul: dmK, col: ['#9aa0b5', '#8a6a5a', '#5a6a8a', '#7a5a7a'][(rnd() * 4) | 0], name: L({ vi: nm[0], en: nm[1] }), sc: elite ? 1.1 : 1, slv: Object.fromEntries((m[2] || []).map((s) => [s, Math.min(5, 1 + Math.floor(i / 2))])) }); f.en = 40; }
-    else { const B = BEASTS[m[0]]; f = fighter({ team: 1, x, face: -1, beast: m[0], lv: Math.min(10, 2 + i + (elite ? 1 : 0)), hp: hpK * 1.5, dmgMul: dmK, col: BCOL[m[0]][i % BCOL[m[0]].length], name: L(B), sc: elite ? 1.18 : 1 }); }
+    else { const B = BEASTS[m[0]]; const bn = R.bn && R.bn[m[0]]; f = fighter({ team: 1, x, face: -1, beast: m[0], lv: Math.min(10, 2 + i + (elite ? 1 : 0)), hp: hpK * 1.5, dmgMul: dmK, col: (R.tint && R.tint[m[0]]) || BCOL[m[0]][i % BCOL[m[0]].length], name: bn ? P2(bn) : L(B), sc: elite ? 1.18 : 1 }); }
+    if (R.mod) { const M = R.mod; if (M.atk) f.atkMul *= M.atk; if (M.def) f.defMul *= M.def; if (M.spd) f.spdMul *= M.spd; } // hệ số riêng của vùng
     f.elite = elite; f.mob = 1; f.home = x; f.aggro = 480 + (f.fly ? 120 : 0) + i * 15; f.ctrl = 'idle'; f.aff = [];
     if (elite) {
       const pool = ADV_AFFIX.filter((a) => a.r <= i && !(a.id === 'giant' && f.beast === 'golem')), n = Math.min(pool.length, (o.nAff || 1 + (i >= 3 ? 1 : 0) + (i >= 6 ? 1 : 0)));
+      const fav = R.aff ? pool.filter((a) => R.aff.includes(a.id)) : []; if (fav.length && rnd() < 0.65) f.aff.push(pickR(fav).id); // thuộc tính đặc trưng của vùng
       while (f.aff.length < n) { const a = pickR(pool); if (!f.aff.includes(a.id)) f.aff.push(a.id); }
       for (const id of f.aff) { const s = AFX[id].st || {}; if (s.atk) f.atkMul *= s.atk; if (s.def) f.defMul *= s.def; if (s.spd) f.spdMul *= s.spd; if (s.hp) { f.maxHp = Math.round(f.maxHp * s.hp); f.hp = f.maxHp; } if (s.sc) f.sc *= s.sc; }
       f.affC = AFX[f.aff[0]].c; f.wardT = 2; f.aggro += 120;
@@ -118,7 +124,7 @@ export class Adventure {
   }
   spawnBoss(tier) {
     const R = this.R, i = this.ri, [, w, s, vi, en] = R.boss, b = this.b;
-    const f = fighter({ team: 1, x: this.W - 160, face: -1, w, s, lv: Math.min(10, 3 + i + tier), hp: 2.2 + i * 0.32 + tier * 0.55, dmgMul: 0.5 + i * 0.075 + tier * 0.1, sc: 1.2, boss: true, col: MAP[R.map].sky[2], name: Hub.lang() === 'en' ? en : vi, slv: Object.fromEntries(s.map((k) => [k, Math.min(5, 1 + Math.floor((i + tier) / 2))])), look: { skin: '#e8b98f', hair: ['mohawk', 'long', 'swept', 'spiky'][i % 4], hairC: ['#ffffff', '#e8536f', '#1e1a2a', '#f2d16a'][i % 4], outfit: MAP[R.map].sky[2], pants: '#1a1626' }, gear: [['h0', 'b1', 'f1'], ['h1', 'b1', 'f1'], ['h2', 'b2', 'f2'], ['h3', 'b3', 'f3'], ['h4', 'b4', 'f3'], ['h5', 'b5', 'f5'], ['h6', 'b6', 'f5'], ['h7', 'b7', 'f7']][i] });
+    const f = fighter({ team: 1, x: this.W - 160, face: -1, w, s, lv: Math.min(10, 3 + i + tier), hp: 2.2 + i * 0.32 + tier * 0.55, dmgMul: 0.5 + i * 0.075 + tier * 0.1, sc: 1.2, boss: true, col: MAP[R.map].sky[2], name: Hub.lang() === 'en' ? en : vi, slv: Object.fromEntries(s.map((k) => [k, Math.min(5, 1 + Math.floor((i + tier) / 2))])), look: { skin: '#e8b98f', hair: ['mohawk', 'long', 'swept', 'spiky'][i % 4], hairC: ['#ffffff', '#e8536f', '#1e1a2a', '#f2d16a'][i % 4], outfit: MAP[R.map].sky[2], pants: '#1a1626' }, gear: [['h0', 'b1', 'f1'], ['h1', 'b1', 'f1'], ['h2', 'b2', 'f2'], ['h3', 'b3', 'f3'], ['h4', 'b4', 'f3'], ['h5', 'b5', 'f5'], ['h6', 'b6', 'f5'], ['h7', 'b7', 'f7']][Math.min(i, 7)] });
     f.en = 60; f.mob = 1; f.bossTier = tier; f.aff = []; f.lvTag = '♛ ' + f.name + (tier ? ' +' + tier : ''); b.add(f); this.bossF = f;
     this.toast(T('TRÙM XUẤT HIỆN', 'BOSS APPROACHES'), 2.4, f.name); sfx('round'); this.scene.shake = 10;
   }
@@ -127,7 +133,7 @@ export class Adventure {
     const i = this.ri, p = this.p, opts = [['ambush', 3], ['cache', 2], ['merchant', this.pois.some((q) => q.k === 'merchant') ? 0 : 1.5], ['moon', i >= 1 ? 2 : 0], ['champ', i >= 1 ? 2 : 0.5]];
     let tot = 0; for (const o of opts) tot += o[1]; let r = rnd() * tot, k = 'ambush'; for (const o of opts) { if ((r -= o[1]) < 0) { k = o[0]; break; } }
     const ahead = (d) => Math.max(this.camp + 300, Math.min(this.arena - 200, p.x + p.face * d)); this.A.stat.events++;
-    if (k === 'ambush') { const n = 3 + Math.floor(i / 3), ids = []; for (let j = 0; j < n; j++) { const side = j % 2 ? 1 : -1, x = Math.max(this.camp + 80, Math.min(this.arena - 40, p.x + side * (300 + rnd() * 200))); const f = this.mkMob(pickR(this.R.mob), x, { elite: j === 0 && i >= 2 }); f.ctrl = 'ai'; f.aggro = 2000; this.b.add(f); ids.push(f.id); }
+    if (k === 'ambush') { const n = 3 + Math.floor(Math.min(i, 8) / 3), ids = []; for (let j = 0; j < n; j++) { const side = j % 2 ? 1 : -1, x = Math.max(this.camp + 80, Math.min(this.arena - 40, p.x + side * (300 + rnd() * 200))); const f = this.mkMob(pickR(this.R.mob), x, { elite: j === 0 && i >= 2 }); f.ctrl = 'ai'; f.aggro = 2000; this.b.add(f); ids.push(f.id); }
       this.ev = { k, ids, t: 90 }; this.toast(T('PHỤC KÍCH!', 'AMBUSH!'), 2.2, T('Hạ hết bọn chúng để nhận rương thưởng', 'Defeat them all for a reward chest')); sfx('round'); }
     else if (k === 'cache') { const x = ahead(650); this.addChest(x, 2); this.toast(T('Có ánh vàng lấp lánh phía trước…', 'Something golden glints ahead…'), 2.6, T('Một Rương Vàng đã lộ ra', 'A Golden Chest has surfaced')); sfx('coin'); }
     else if (k === 'merchant') { this.addMerchant(ahead(520)); this.toast(T('Lão Hàng Rong ghé qua', 'A peddler wanders by'), 2.4, T('Ông ta bán bình thuốc, bảo vật và bản đồ kho báu', 'He sells potions, relics and treasure maps')); }
@@ -138,6 +144,7 @@ export class Adventure {
   // ---------- mỗi bước ----------
   preStep(dt) {
     const b = this.b, p = this.p, A = this.A;
+    if (this.epiT > 0 && (this.epiT -= dt) <= 0) { this.epilogue(); return; }
     if (this.msgT > 0) this.msgT -= dt; if (this.potCd > 0) this.potCd -= dt; if (this.gateT > 0) this.gateT -= dt;
     if (this.chat && (this.chat.t -= dt) <= 0) this.chat = null;
     // chết: hồi sinh ở trại, mất 10% vàng
@@ -158,8 +165,8 @@ export class Adventure {
       if (e.k === 'ambush' && !b.f.some((f) => e.ids.includes(f.id) && !f.dead)) { this.ev = null; this.addChest(Math.max(this.camp + 100, Math.min(this.arena - 80, p.x + p.face * 140)), 1); this.toast(T('Đã phá vòng vây!', 'Ambush broken!'), 2.2, T('Một Rương Sắt rơi xuống', 'An Iron Chest drops nearby')); sfx('level'); }
       else if (e.t <= 0) this.ev = null; }
     else if (field) { this.evT -= dt; if (this.evT <= 0) { this.evT = 55 + rnd() * 35 - this.ri * 2; this.startEvent(); } }
-    this.spawnT -= dt; const max = 4 + Math.floor(this.ri * 0.6) + (this.ev && this.ev.k === 'moon' ? 2 : 0);
-    if (this.spawnT <= 0 && alive < max) { this.spawnMob(); this.spawnT = Math.max(0.6, 1.3 - this.ri * 0.06) + rnd(); }
+    this.spawnT -= dt; const max = 4 + Math.floor(Math.min(this.ri, 8) * 0.6) + (this.ev && this.ev.k === 'moon' ? 2 : 0);
+    if (this.spawnT <= 0 && alive < max) { this.spawnMob(); this.spawnT = Math.max(0.8, 1.3 - this.ri * 0.06) + rnd(); }
     // suối hồi máu trong trại, bình thuốc đầy lại
     if (p.x < this.camp) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.12 * dt); p.en = Math.min(100, p.en + 10 * dt); if (A.pot < A.potMax) { A.pot = A.potMax; this.float('🧪 ' + A.pot + '/' + A.potMax, p.x, p.y - 170, '#7cf29a'); persist(); } }
     // bình thuốc: X / 5 / nút 🧪
@@ -216,12 +223,12 @@ export class Adventure {
     const A = this.A, r = RELIC[id]; if (!r) return; const lv = A.relic[id] || 0;
     if (lv >= 3) { const g = 200 + this.ri * 120; addGold(g); this.toast(L(r) + ' ' + T('đã tối đa', 'is maxed'), 2.2, '+' + g + ' 💰'); return; }
     A.relic[id] = lv + 1; this.toast(r.ic + ' ' + L(r) + (lv ? ' · ' + T('Cấp ', 'Lv ') + (lv + 1) : ''), 3, (lv ? T('Bảo vật mạnh lên: ', 'Relic empowered: ') : T('Bảo vật mới: ', 'New relic: ')) + L({ vi: r.d, en: r.de }) + (lv ? ' ×' + (lv + 1) : ''));
-    sfx('level'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: r.c, gold: true }, this.b); const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, pct); persist();
+    sfx('level'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: r.c, gold: true }, this.b); const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, pct); persist(); achCheck();
   }
   randRelic(boost) { const A = this.A, pool = ADV_RELICS.filter((r) => r.r <= this.ri && (A.relic[r.id] || 0) < 3); if (!pool.length) return null; const w = pool.map((r) => (A.relic[r.id] ? 1 : 3) + (boost && r.r === this.ri ? 2 : 0)); let t = w.reduce((a, b) => a + b, 0) * rnd(); for (let k = 0; k < pool.length; k++) if ((t -= w[k]) < 0) return pool[k].id; return pool[0].id; }
   // đồ chưa có của cửa hàng vùng này: vũ khí / chiêu / giáp
   randGear() {
-    const i = this.ri, L2 = [...WEAPONS.filter((w) => w.r === i && w.price && !owns('w', w.id)).map((w) => ['w', w]), ...SKILLS.filter((k) => k.r === i && k.price && !owns('s', k.id)).map((k) => ['s', k]), ...ARMORS.filter((a) => a.r === i && !owns('a', a.id)).map((a) => ['a', a])];
+    const i = this.ri, L2 = [...WEAPONS.filter((w) => inShop('w', w, i) && w.price && !owns('w', w.id)).map((w) => ['w', w]), ...SKILLS.filter((k) => inShop('s', k, i) && k.price && !owns('s', k.id)).map((k) => ['s', k]), ...ARMORS.filter((a) => inShop('a', a, i) && !owns('a', a.id)).map((a) => ['a', a])];
     if (!L2.length) return null; const armor = L2.filter((x) => x[0] === 'a'); return armor.length && rnd() < 0.35 ? pickR(armor) : pickR(L2);
   }
   gMul() { return (1 + (this.rs.gold || 0) / 100) * (this.buff && this.buff.id === 'fortune' ? 1.6 : 1) * (this.ev && this.ev.k === 'moon' ? 1.5 : 1); }
@@ -249,11 +256,11 @@ export class Adventure {
   onDie(e) {
     const f = this.b.f.find((q) => q.id === e.f); if (!f || !f.mob || f.team !== 1) return; const R = this.R, A = this.A, i = this.ri;
     if (f.boss) { const tier = f.bossTier || 0, first = !(A.boss[i]), g = Math.round(260 * (i + 1) * (1 + tier * 0.5) * this.gMul()); A.boss[i] = tier + 1; this.bossF = null; this.drop(f.x, g, 14); this.gainXp(Math.round(xpNeed(A.lv) * 0.6)); this.qTick('boss');
-      if (first) { A.unlocked = Math.max(A.unlocked, Math.min(REGIONS.length - 1, i + 1)); S.stats.bosses++; Hub.unlock('boss1'); if (i === REGIONS.length - 1) Hub.unlock('voidking'); const rid = this.randRelic(true); if (rid) this.coins.push({ x: f.x, y: -80, vx: 0, vy: -700, v: 0, t: 0, kind: 'relic', id: rid });
-        this.toast(T('ĐÃ HẠ TRÙM', 'BOSS DEFEATED'), 4, i < REGIONS.length - 1 ? T('Cổng sang ', 'The gate to ') + regionName(i + 1) + T(' đã mở', ' is open') : T('Bạn đã chinh phục Hư Không! Hãy thử thách các trùm ở mức cao hơn.', 'You conquered the Void! Challenge bosses at higher tiers.')); }
+      if (first) { A.unlocked = Math.max(A.unlocked, Math.min(REGIONS.length - 1, i + 1)); S.stats.bosses++; Hub.unlock('boss1'); if (R.map === 'void') Hub.unlock('voidking'); if (i === REGIONS.length - 1) this.epiT = 4.5; const rid = this.randRelic(true); if (rid) this.coins.push({ x: f.x, y: -80, vx: 0, vy: -700, v: 0, t: 0, kind: 'relic', id: rid });
+        this.toast(T('ĐÃ HẠ TRÙM', 'BOSS DEFEATED'), 4, i < REGIONS.length - 1 ? T('Cổng sang ', 'The gate to ') + regionName(i + 1) + T(' đã mở', ' is open') : T('Chiến Hồn đã yên nghỉ. Ấn Trấn Hồn đang đập trong ngực bạn.', 'The War Souls rest at last. The Soul Seal beats within your chest.')); }
       else { this.toast(T('Thắng thách đấu +', 'Challenge won +') + (tier + 1), 3, T('Vùng này trở nên nguy hiểm hơn — phần thưởng cũng lớn hơn', 'This land grows deadlier — and richer')); if (rnd() < 0.5) { const rid = this.randRelic(); if (rid) this.coins.push({ x: f.x, y: -80, vx: 0, vy: -700, v: 0, t: 0, kind: 'relic', id: rid }); } }
       if (tier + 1 >= 5) Hub.unlock('tier5');
-      persist(); return; }
+      persist(); achCheck(); return; }
     const thr = this.threat(), gold = Math.round((5 + R.lv * 2.5) * (f.elite ? 4 : 1) * (f.champ ? 2 : 1) * (f.beast === 'golem' ? 2 : 1) * thr * this.gMul());
     const gap = Math.max(0, A.lv - (R.lv + 4)), xp = Math.round((6 + R.lv * 3) * (f.elite ? 3 : 1) * (f.champ ? 2 : 1) * thr * (1 + (this.rs.xp || 0) / 100) * Math.max(0.2, 1 - gap * 0.1));
     this.drop(f.x, gold, f.elite ? 6 : 2); this.gainXp(xp); A.kills++; const bt = A.bounty[i] || (A.bounty[i] = { tier: 0, got: 0 }); bt.got++;
@@ -267,7 +274,15 @@ export class Adventure {
     if (A.kills >= 100) Hub.unlock('hunter'); if (f.elite) Hub.unlock('elite');
   }
   drop(x, total, n) { const each = Math.max(1, Math.round(total / n)); for (let k = 0; k < n; k++) this.coins.push({ x, y: -60, vx: (rnd() - 0.5) * 420, vy: -500 - rnd() * 300, v: k === n - 1 ? Math.max(1, total - each * (n - 1)) : each, t: 0 }); }
-  gainXp(n) { const A = this.A; A.xp += n; let up = false; while (A.xp >= xpNeed(A.lv) && A.lv < 60) { A.xp -= xpNeed(A.lv); A.lv++; up = true; } if (up) { const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, Math.min(1, pct + 0.5)); this.toast(T('LÊN CẤP ', 'LEVEL UP ') + A.lv + '!', 2.2); sfx('level'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: '#ffd34e' }); if (A.lv >= 20) Hub.unlock('lv20'); } persist(); }
+  gainXp(n) { const A = this.A; A.xp += n; let up = false; while (A.xp >= xpNeed(A.lv) && A.lv < 60) { A.xp -= xpNeed(A.lv); A.lv++; up = true; } if (up) { const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, Math.min(1, pct + 0.5)); this.toast(T('LÊN CẤP ', 'LEVEL UP ') + A.lv + '!', 2.2); sfx('level'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: '#ffd34e' }); if (A.lv >= 20) Hub.unlock('lv20'); } persist(); if (up) achCheck(); }
+  // hồi kết thật: hiện một lần khi hạ trùm vùng cuối lần đầu
+  epilogue() {
+    this.paused = true; Input.active = false; const done = () => { this.paused = false; Input.active = true; this.makePlayer(this.p.x, this.p.hp / this.p.maxHp); };
+    sfx('level'); this.scene.flash = 0.35; this.scene.flashC = '#ffe8b0';
+    UI.shop({ title: '◈ ' + T('Hồi Kết · Ấn Trấn Hồn', 'Epilogue · The Soul Seal'), note: ADV_EPILOGUE.map((l) => '<i>' + esc(P2(l)) + '</i>').join('<br><br>'),
+      items: () => [{ icon: '<span class="ic" style="--c:#ffd34e">◈</span>', name: T('Người Giữ Ấn', 'Keeper of the Seal'), desc: T('Bạn đã đi hết câu chuyện. Các trùm vẫn chờ ở bệ thách đấu, mỗi bậc mạnh hơn và thưởng lớn hơn.', 'You have reached the end of the tale. The bosses still await at their altars — each tier deadlier, each reward richer.'), label: T('Tiếp tục', 'Continue'), can: true, open: () => { UI.hide(); done(); } }],
+      close: done });
+  }
   resumeFromMenu() { this.paused = false; Input.active = true; this.makePlayer(this.p.x, this.p.hp / this.p.maxHp); }
   // ---------- rương ----------
   openChest(q) {
@@ -294,18 +309,18 @@ export class Adventure {
     if (s.k === 'sage') o = this.sageMenu();
     if (s.k === 'merchant') o = this.merchantMenu(s);
     if (s.k === 'smith') o = { title: '⚒ ' + T('Lò Rèn', 'Smithy') + ' · ' + regionName(i), note: T('Vũ khí đặc trưng của vùng này. Rèn vũ khí đang cầm để tăng 6% sát thương mỗi cấp (vùng càng sâu rèn được càng cao).', 'Weapons unique to this land. Forge your current weapon for +6% damage per level (deeper lands forge higher).'), equip: true,
-      items: () => { const build = () => WEAPONS.filter((w) => w.r === i && w.price).map((w) => { const own = owns('w', w.id); return { it: w, icon: icon('w', w), name: L(w), desc: wStats(w) + (w.d ? '<br>' + esc(L({ vi: w.d, en: w.de })) : '') + inspTxt(w), label: own ? T('Đã có', 'Owned') : '💰 ' + w.price, done: own, can: gold() >= w.price, buy: () => { addGold(-w.price); grant('w', w.id); S.loadP.w = w.id; Hub.toast(T('Đã trang bị ', 'Equipped ') + L(w)); if (S.owned.w.length >= 15) Hub.unlock('arsenal'); } }; });
+      items: () => { const build = () => WEAPONS.filter((w) => inShop('w', w, i) && w.price).map((w) => { const own = owns('w', w.id); return { it: w, icon: icon('w', w), name: L(w), desc: wStats(w) + (w.d ? '<br>' + esc(L({ vi: w.d, en: w.de })) : '') + inspTxt(w), label: own ? T('Đã có', 'Owned') : '💰 ' + w.price, done: own, can: gold() >= w.price, buy: () => { addGold(-w.price); grant('w', w.id); S.loadP.w = w.id; Hub.toast(T('Đã trang bị ', 'Equipped ') + L(w)); if (S.owned.w.length >= 15) Hub.unlock('arsenal'); } }; });
         const list = gshop('w', build, () => o);
         const cw = validLoad(S.loadP, true).w, lv = wLv(cw), cap = Math.min(10, 3 + i), w = WEAPON[cw], cost = wUpCost(w, lv);
         list.unshift({ icon: icon('w', w), name: T('Rèn: ', 'Forge: ') + L(w) + ' +' + lv + ' → +' + (lv + 1), desc: T('Sát thương +6%. Giới hạn ở vùng này: +', 'Damage +6%. Limit in this land: +') + cap, label: lv >= cap ? T('Tối đa', 'Max') : '💰 ' + cost, done: lv >= cap, can: gold() >= cost, buy: () => { addGold(-cost); S.wlv[cw] = lv + 1; if (lv + 1 >= 10) Hub.unlock('forge10'); } });
         return list; } };
     if (s.k === 'scroll') o = { title: '📜 ' + T('Tàng Kinh Các', 'Scroll Hall') + ' · ' + regionName(i), note: T('Bí kíp chiêu thức của vùng này, và nâng cấp chiêu đã học (+15% sát thương, −6% hồi chiêu mỗi cấp).', 'Skill scrolls of this land, plus upgrades for learned skills (+15% damage, −6% cooldown per level).'), equip: true,
-      items: () => { const cap = Math.min(SKILL_MAX, 2 + Math.floor(i / 2)); const build = () => SKILLS.filter((k) => k.r === i && k.price).map((k) => { const own = owns('s', k.id); return { it: k, icon: icon('s', k), name: L(k), desc: esc(L({ vi: k.d, en: k.de })) + '<br><i>' + sStats(k) + '</i>' + inspTxt(k), label: own ? T('Đã học', 'Learned') : '💰 ' + k.price, done: own, can: gold() >= k.price, buy: () => { addGold(-k.price); grant('s', k.id); if (S.loadP.s.length < 4) S.loadP.s.push(k.id); Hub.toast(T('Đã học ', 'Learned ') + L(k)); } }; });
+      items: () => { const cap = Math.min(SKILL_MAX, 2 + Math.floor(i / 2)); const build = () => SKILLS.filter((k) => inShop('s', k, i) && k.price).map((k) => { const own = owns('s', k.id); return { it: k, icon: icon('s', k), name: L(k), desc: esc(L({ vi: k.d, en: k.de })) + '<br><i>' + sStats(k) + '</i>' + inspTxt(k), label: own ? T('Đã học', 'Learned') : '💰 ' + k.price, done: own, can: gold() >= k.price, buy: () => { addGold(-k.price); grant('s', k.id); if (S.loadP.s.length < 4) S.loadP.s.push(k.id); Hub.toast(T('Đã học ', 'Learned ') + L(k)); } }; });
         const list = gshop('s', build, () => o);
         for (const id of S.owned.s) { const k = SKILL[id]; if (!k) continue; const lv = skLv(id), cost = skillUpCost(k, lv); list.push({ icon: icon('s', k), name: T('Luyện: ', 'Train: ') + L(k) + ' Lv' + lv + ' → ' + (lv + 1), desc: T('Giới hạn ở vùng này: Lv', 'Limit in this land: Lv') + cap, label: lv >= cap ? T('Tối đa', 'Max') : '💰 ' + cost, done: lv >= cap, can: gold() >= cost, buy: () => { addGold(-cost); S.slv[id] = lv + 1; if (lv + 1 >= 5) Hub.unlock('skill5'); } }); }
         return list; } };
     if (s.k === 'armor') o = { title: '🛡 ' + T('Tiệm Giáp', 'Armory') + ' · ' + regionName(i), note: T('Giáp của vùng này. Mua xong sẽ tự mặc vào ô tương ứng.', 'Armor from this land. Bought pieces are worn automatically.'), equip: true,
-      items: () => ARMORS.filter((a) => a.r === i).map((a) => { const own = owns('a', a.id), worn = S.loadP.gear.includes(a.id); return { icon: icon('a', a), name: L(a), desc: statTxt(a.st), label: own ? (worn ? T('Đang mặc', 'Worn') : T('Mặc', 'Wear')) : '💰 ' + a.price, done: worn, can: own || gold() >= a.price, buy: () => { if (!own) { addGold(-a.price); grant('a', a.id); } S.loadP.gear = S.loadP.gear.filter((g) => ARMOR[g] && ARMOR[g].slot !== a.slot).concat(a.id); if (S.loadP.gear.length >= 4) Hub.unlock('fullset'); } }; }) };
+      items: () => ARMORS.filter((a) => inShop('a', a, i)).map((a) => { const own = owns('a', a.id), worn = S.loadP.gear.includes(a.id); return { icon: icon('a', a), name: L(a), desc: statTxt(a.st), label: own ? (worn ? T('Đang mặc', 'Worn') : T('Mặc', 'Wear')) : '💰 ' + a.price, done: worn, can: own || gold() >= a.price, buy: () => { if (!own) { addGold(-a.price); grant('a', a.id); } S.loadP.gear = S.loadP.gear.filter((g) => ARMOR[g] && ARMOR[g].slot !== a.slot).concat(a.id); if (S.loadP.gear.length >= 4) Hub.unlock('fullset'); } }; }) };
     if (s.k === 'train') o = { title: '🥋 ' + T('Võ Đường', 'Dojo') + ' · ' + regionName(i), note: T('Rèn luyện vĩnh viễn, áp dụng cho Phiêu lưu và Chiến dịch. Vùng càng sâu thầy càng dạy được cao.', 'Permanent training for Adventure and Campaign. Deeper lands have better masters.'),
       items: () => TRAIN.map(([id, vi, en, dvi, den, max, base]) => { const lv = S.train[id] || 0, cap = Math.min(max, 2 + i * 1.2 | 0), cost = trainCost(base, lv); return { icon: '<span class="ic" style="--c:#ffd34e">' + { hp: '❤', atk: '💪', en: '🌀', def: '🪨' }[id] + '</span>', name: (Hub.lang() === 'en' ? en : vi) + ' ' + lv + '/' + max, desc: (Hub.lang() === 'en' ? den : dvi) + T(' mỗi cấp · giới hạn ở đây: ', ' per level · limit here: ') + cap, label: lv >= cap ? T('Tối đa', 'Max') : '💰 ' + cost, done: lv >= cap, can: gold() >= cost, buy: () => { addGold(-cost); S.train[id] = lv + 1; } }; }) };
     if (s.k === 'bounty') { const bt = A.bounty[i] || (A.bounty[i] = { tier: 0, got: 0 }); const need = 8 + bt.tier * 4, rew = Math.round((100 + i * 70) * (1 + bt.tier * 0.35));
@@ -317,7 +332,7 @@ export class Adventure {
     o.close = o.close || close; sfx('ui'); UI.shop(o);
   }
   qTxt(j, short) { const A = this.A, N = ADV_NPC[j], qs = A.q[j] || { i: 0 }; return '📜 ' + Math.min(qs.i, N.q.length) + '/' + N.q.length + (short ? '' : ''); }
-  qName(Q) { if (Q.k === 'kill') return T('Hạ ', 'Defeat ') + Q.n + ' ' + (Q.t === 'bandit' ? T('kẻ cướp', 'bandits') : L(BEASTS[Q.t])); if (Q.k === 'elite') return T('Hạ ', 'Defeat ') + Q.n + T(' tinh anh ★', ' ★ elites'); if (Q.k === 'chest') return T('Mở ', 'Open ') + Q.n + T(' rương', ' chests'); if (Q.k === 'shrine') return T('Cầu phúc ở ', 'Pray at ') + Q.n + T(' miếu', ' shrines'); return T('Hạ trùm vùng', 'Defeat the land\'s boss'); }
+  qName(Q) { if (Q.k === 'kill') { const bn = this.R && this.R.bn && this.R.bn[Q.t]; return T('Hạ ', 'Defeat ') + Q.n + ' ' + (Q.t === 'bandit' ? T('kẻ cướp', 'bandits') : bn ? P2(bn) : L(BEASTS[Q.t])); } if (Q.k === 'elite') return T('Hạ ', 'Defeat ') + Q.n + T(' tinh anh ★', ' ★ elites'); if (Q.k === 'chest') return T('Mở ', 'Open ') + Q.n + T(' rương', ' chests'); if (Q.k === 'shrine') return T('Cầu phúc ở ', 'Pray at ') + Q.n + T(' miếu', ' shrines'); return T('Hạ trùm vùng', 'Defeat the land\'s boss'); }
   rwTxt(rw) { const a = ['💰' + rw.g, '✦' + rw.xp + ' XP']; if (rw.pot) a.push('🧪 +1 ' + T('ô bình', 'potion slot')); if (rw.relic) a.push(RELIC[rw.relic].ic + ' ' + L(RELIC[rw.relic])); return a.join(' · '); }
   sageMenu() {
     const i = this.ri, A = this.A, N = ADV_NPC[i], qs = A.q[i] || (A.q[i] = { i: 0, got: 0, on: false });
