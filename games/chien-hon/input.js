@@ -83,17 +83,17 @@ export const Input = {
   apply(f, who, padIdx) {
     const M = who === 'p1' ? MAP1 : who === 'p2' ? MAP2 : MAPS, inp = f.in, side = who === 'p2' ? 1 : 0;
     let mx = (any(M.right) ? 1 : 0) - (any(M.left) ? 1 : 0);
-    let jump = tap(M.up), down = any(M.down), atk = tap(M.atk), atkH = any(M.atk), hvy = tap(M.hvy), dodge = tap(M.dodge), block = any(M.down), rage = tap(M.rage);
+    let jump = tap(M.up), down = any(M.down), atk = tap(M.atk), atkH = any(M.atk), hvy = tap(M.hvy), hvyH = any(M.hvy), dodge = tap(M.dodge), block = any(M.down), rage = tap(M.rage);
     const s = [0, 1, 2, 3].map((i) => tap(M === MAPS && i === 3 && Input.nearAct ? M.s[i].filter((k) => k !== 'KeyF') : M.s[i]));
     // cảm ứng
     if (Touch.on) { const st = Touch.sticks[Touch.sides === 1 ? 0 : side];
       if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy; if (Math.abs(dx) > 12) mx = Math.max(-1, Math.min(1, dx / 50)); if (dy > 40) down = true; }
       const T = (id) => Touch.tapped.has(side + id), Hd = (id) => Touch.held.has(side + id);
-      if (T('atk')) atk = true; if (Hd('atk')) atkH = true; if (T('hvy')) hvy = true; if (T('jump')) jump = true; if (T('dodge')) dodge = true; if (Hd('block')) block = true; if (T('rage')) rage = true;
+      if (T('atk')) atk = true; if (Hd('atk')) atkH = true; if (T('hvy')) hvy = true; if (Hd('hvy')) hvyH = true; if (T('jump')) jump = true; if (T('dodge')) dodge = true; if (Hd('block')) block = true; if (T('rage')) rage = true;
       for (let i = 0; i < 4; i++) if (T('s' + i)) s[i] = true; }
     const pd = padIdx != null ? readPad(padIdx) : null;
-    if (pd) { if (pd.mx) mx = pd.mx; if (pd.down) down = true; if (pd.tap.jump) jump = true; if (pd.tap.atk) atk = true; if (pd.held.atk) atkH = true; if (pd.tap.hvy) hvy = true; if (pd.tap.dodge) dodge = true; if (pd.tap.rage) rage = true; if (pd.held.block) block = true; for (let i = 0; i < 4; i++) if (pd.tap['s' + i]) s[i] = true; if (pd.tap.start && window.Hub) Hub.pause(); }
-    inp.mx = mx; inp.down = down; inp.block = block && !jump; inp.atkH = atkH;
+    if (pd) { if (pd.mx) mx = pd.mx; if (pd.down) down = true; if (pd.tap.jump) jump = true; if (pd.tap.atk) atk = true; if (pd.held.atk) atkH = true; if (pd.tap.hvy) hvy = true; if (pd.held.hvy) hvyH = true; if (pd.tap.dodge) dodge = true; if (pd.tap.rage) rage = true; if (pd.held.block) block = true; for (let i = 0; i < 4; i++) if (pd.tap['s' + i]) s[i] = true; if (pd.tap.start && window.Hub) Hub.pause(); }
+    inp.mx = mx; inp.down = down; inp.block = block && !jump; inp.atkH = atkH; inp.hvyH = hvyH;
     if (jump) inp.jump = true; if (atk) inp.atk = true; if (hvy) inp.hvy = true; if (dodge) inp.dodge = true; if (rage) inp.rage = true; for (let i = 0; i < 4; i++) if (s[i]) inp.s[i] = true;
   },
   interact() { const r = tap(['KeyF', 'Enter']) || Touch.tapped.has('0act'); return r; },

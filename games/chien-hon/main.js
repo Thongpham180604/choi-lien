@@ -302,7 +302,7 @@ function panel(f, x, y, w, flip, label) {
   const px = flip ? x + w - 30 : x + 30, py = y + 30, hex = (R) => { ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; ctx.lineTo(px + Math.cos(a) * R, py + Math.sin(a) * R); } ctx.closePath(); };
   hex(31); ctx.fillStyle = '#0b0912'; ctx.fill(); ctx.strokeStyle = '#d9b25a'; ctx.lineWidth = 2; ctx.stroke();
   hex(27); const pg = ctx.createLinearGradient(0, py - 27, 0, py + 27); pg.addColorStop(0, shadeHex(f.col || '#888888', -0.2)); pg.addColorStop(1, '#120e1c'); ctx.fillStyle = pg; ctx.fill();
-  ctx.save(); hex(27); ctx.clip(); ctx.translate(px - (flip ? -6 : 6), py + 104); ctx.scale(flip ? -0.95 : 0.95, 0.95); if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, { noWeapon: true }); ctx.restore();
+  ctx.save(); hex(27); ctx.clip(); ctx.translate(px - (flip ? -6 : 6), py + 114); ctx.scale(flip ? -0.95 : 0.95, 0.95); if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, { noWeapon: true }); ctx.restore();
   hex(27); ctx.strokeStyle = f.col || '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
   const bx = flip ? x : x + 68, bw = w - 70;
   // tên: chữ in hoa nghiêng, có nền vát

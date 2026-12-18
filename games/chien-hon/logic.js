@@ -7,7 +7,7 @@ export const GRAV = 2300, RUN = 340, JUMP = 900, AIRJ = 800, BASE_DMG = 58, H = 
 const sgn = (v) => (v < 0 ? -1 : 1);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const IN0 = () => ({ mx: 0, down: false, atk: false, atkH: false, hvy: false, jump: false, block: false, dodge: false, rage: false, s: [false, false, false, false, false] });
+const IN0 = () => ({ mx: 0, down: false, atk: false, atkH: false, hvy: false, hvyH: false, jump: false, block: false, dodge: false, rage: false, s: [false, false, false, false, false] });
 let UID = 1;
 
 // Vũ khí giả cho quái thú
@@ -107,6 +107,7 @@ function stepFighter(b, f, dt) {
     case 'getup': if (f.t > 0.35) setSt(f, 'idle'); break;
     case 'dodge': if (f.t > 0.3) setSt(f, f.ground ? 'idle' : 'air'); break;
     case 'atk': { const m = f.mv; if (m.dive) { if (f.ground && f.t > 0.08) { divesLand(b, f); setSt(f, 'idle'); f.mv = null; } else meleeCheck(b, f, m, dt); break; }
+      if (m.chgOk && f.in.hvyH && f.chgT < 0.8 && f.t >= m.a0 * 0.6) { f.t = m.a0 * 0.6; f.chgT += dt; f.vx *= Math.pow(0.02, dt); if (f.chgT >= 0.78 && !m.full) { m.full = true; b.emit({ k: 'chgfull', f: f.id, x: f.x, y: f.y - 90, c: f.col }); b.emit({ k: 'sfx', s: 'aura' }); } else if (Math.random() < dt * 20) b.emit({ k: 'chg', f: f.id, x: f.x, y: f.y - 80, c: f.col }); break; }
       if (f.t < m.a0 && m.lunge && (f.ground || f.fly)) f.vx = f.face * m.lunge * 1.6 * (f.beast ? f.spdMul : 1) * (f.ctrl !== 'ai' && f.in.mx && sgn(f.in.mx) !== f.face ? 0.3 : 1);
       if (f.t >= m.a0 && f.t <= m.a1) meleeCheck(b, f, m, dt);
       if (f.t >= m.dur) { setSt(f, f.ground ? 'idle' : 'air'); f.mv = null; f.chainT = 0.35; } break; }
@@ -125,6 +126,8 @@ function stepFighter(b, f, dt) {
   }
   if (fx.root > 0 && free(f)) { f.vx = 0; inp.mx = 0; }
   if (inp.rage) { inp.rage = false; if (f.rage >= 100 && !f.beast && !f.clone && f.st !== 'down') { f.rage = 0; f.rages++; f.fx.rage = 8; if (f.st === 'hit') { f.stun = 0; f.lock = 0; setSt(f, f.ground ? 'idle' : 'air'); f.inv = Math.max(f.inv, 0.3); } for (const o of b.enemies(f)) if (Math.abs(o.x - f.x) < 170 && Math.abs(o.y - f.y) < 120) { o.vx = sgn(o.x - f.x || 1) * 520; o.vy = Math.min(o.vy, -180); } b.emit({ k: 'aura', x: f.x, y: f.y - 70, c: '#ff3a4a', f: f.id }); b.emit({ k: 'text', s: 'NỘ HỒN!', en: 'SOUL RAGE!', x: f.x, y: f.y - 190, c: '#ff5a5a' }); b.emit({ k: 'shake', v: 10 }); b.emit({ k: 'sfx', s: 'aura' }); b.emit({ k: 'rage', f: f.id, x: f.x, y: f.y - 70 }); } }
+  // huỷ đòn bằng chiêu: đòn cận chiến đã trúng thì bấm chiêu là ra chiêu ngay (nối combo)
+  if (f.st === 'atk' && f.mv && !f.mv.dive && f.mv.hitIds.size && f.t >= f.mv.a0 && !f.beast) for (let i = 0; i < f.skills.length; i++) if (bf.s[i] > 0 && (f.cd[f.skills[i]] || 0) <= 0 && f.en >= (SKILL[f.skills[i]] || {}).cost) { bf.s[i] = 0; if (useSkill(b, f, f.skills[i], tgt)) { f.casts = (f.casts || 0) + 1; b.emit({ k: 'cancel', x: f.x, y: f.y - 90, c: f.col }); } break; }
   // điều khiển
   if (canAct(f) && !(fx.root > 0 && f.st !== 'atk')) {
     // máy tự quay về đối thủ; người chơi tự chọn hướng bằng phím di chuyển
@@ -134,7 +137,9 @@ function stepFighter(b, f, dt) {
     let acted = false;
     for (let i = 0; i < f.skills.length && !acted; i++) if (bf.s[i] > 0) { bf.s[i] = 0; if (useSkill(b, f, f.skills[i], tgt)) { acted = true; f.casts = (f.casts || 0) + 1; } }
     if (!acted && bf.dodge > 0 && f.dodgeCd <= 0 && (f.ground || f.airDash < 1) && !f.beast) { bf.dodge = 0; acted = true; const dir = inp.mx ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.inv = 0.26; f.dodgeCd = 0.65; f.vx = dir * 760; if (!f.ground) { f.airDash++; f.vy = Math.min(f.vy, -120); } f.dodgeDir = dir; b.emit({ k: 'dash', x: f.x, y: f.y - 70, d: dir, c: f.col }); b.emit({ k: 'sfx', s: 'dash' }); }
-    if (!acted && bf.hvy > 0 && (f.st !== 'atk' || (f.ctrl !== 'ai' && f.mv && f.t >= f.mv.a1 + 0.02))) { bf.hvy = 0; acted = true; startMove(b, f, f.ground || f.beast ? f.w.heavy : 'dive'); }
+    if (!acted && bf.hvy > 0 && (f.st !== 'atk' || (f.ctrl !== 'ai' && f.mv && f.t >= f.mv.a1 + 0.02))) { bf.hvy = 0; acted = true;
+      const G = f.ground && !f.beast && f.w.kind !== 'gun' ? b.enemies(f).find((o) => o.st === 'block' && o.ground && !o.beast && !o.boss && Math.abs(o.x - f.x) < Math.max(80, f.w.reach * 0.7) * f.sc && Math.abs(o.y - f.y) < 30) : null;
+      if (G) doThrow(b, f, G); else { startMove(b, f, f.ground || f.beast ? f.w.heavy : 'dive'); if (f.mv && f.ground && !f.beast && f.ctrl !== 'ai' && !f.mv.dive) { f.mv.chgOk = true; f.chgT = 0; } } }
     const gun = f.w.kind === 'gun';
     if (gun) { if (inp.atkH || bf.atk > 0) f.spin = Math.min(1.5, f.spin + dt); else f.spin = Math.max(0, f.spin - dt * 1.5); }
     if (!acted && (bf.atk > 0 || (inp.atkH && gun))) {
@@ -182,13 +187,20 @@ export function hitbox(f, m) {
   return { x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0: f.y + oy * f.sc * ys, y1: f.y + (oy + hh) * f.sc * ys };
 }
 export function hurtbox(f) { const s = f.sc, low = f.st === 'down' || f.st === 'getup', h = low ? Math.min(40, f.hh) : f.hh; return { x0: f.x - f.hw * s, x1: f.x + f.hw * s, y0: f.y - h * s, y1: f.y }; }
+// Ném: đòn nặng sát người đang đỡ → túm và quật xuống (không đỡ được). Đỡ thắng đánh, ném thắng đỡ, đánh thắng ném.
+function doThrow(b, f, o) {
+  setSt(f, 'atk'); f.mv = { id: 'throw', ...MOVES.bash, dur: 0.45, a0: 0.4, a1: 0.42, hitIds: new Set([o.id]), tick: 0 }; f.face = sgn(o.x - f.x) || f.face; f.vx = 0;
+  setSt(o, 'hit'); o.stun = 0.4; o.vx = 0; o.mv = null; o.guard = Math.max(0, o.guard - 30);
+  b.emit({ k: 'text', s: 'QUẬT NGÃ!', en: 'THROW!', x: o.x, y: o.y - o.hh * o.sc - 30, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'swing' }); f.throws = (f.throws || 0) + 1;
+  b.later.push({ t: 0.18, fn: () => { if (f.dead || o.dead) return; o.x = clamp(f.x + f.face * 40, -b.W + 30, b.W - 30); hit(b, f, o, { dmg: BASE_DMG * 1.35 * power(f), kb: [f.face * 380, -420], stun: 0.7, down: true, unblock: true, from: f.x, c: f.col, big: true, shake: 9, w: f.w.id }); b.emit({ k: 'slam', x: o.x, y: o.y }); } });
+}
 const over = (a, c) => a.x0 < c.x1 && a.x1 > c.x0 && a.y0 < c.y1 && a.y1 > c.y0;
 function meleeCheck(b, f, m, dt) {
   const hb = hitbox(f, m), again = m.multi && m.tick <= 0;
   if (again) { m.hitIds.clear(); m.tick = (m.a1 - m.a0) / m.multi; }
   for (const o of b.f) { if (o.team === f.team || o.dead || m.hitIds.has(o.id)) continue; if (!over(hb, hurtbox(o))) continue;
     m.hitIds.add(o.id); const heavy = m.id === 'smash' || m.id === 'uppercut' || m.id === 'dive' || m.id === 'slam';
-    hit(b, f, o, { dmg: BASE_DMG * f.w.dmg * m.dmg * power(f) / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.tpl || f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun, down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: heavy ? 2.6 : 1, c: f.col, big: heavy, shake: m.shake, w: f.w.id }); }
+    const cm = m.chgOk && f.chgT > 0.05 ? 1 + Math.min(0.8, f.chgT) : 1; hit(b, f, o, { unblock: m.full, chg: cm > 1.05, dmg: BASE_DMG * f.w.dmg * m.dmg * power(f) * cm / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.tpl || f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun, down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: heavy ? 2.6 : 1, c: f.col, big: heavy, shake: m.shake, w: f.w.id }); }
   m.tick -= dt;
 }
 function divesLand(b, f) { b.emit({ k: 'shock', x: f.x, y: f.y, c: f.col }); b.emit({ k: 'shake', v: 7 }); b.emit({ k: 'sfx', s: 'slam' });
@@ -343,6 +355,8 @@ export function hit(b, a, d, o) {
     if (d.guard <= 0) { setSt(d, 'hit'); d.stun = 1.1; b.emit({ k: 'text', s: 'PHÁ THỦ!', en: 'GUARD BREAK!', x, y: y - 60, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'break' }); d.guard = 40; }
     if (d.hp < 1) d.hp = 1; return 'block';
   }
+  if (a && (o.melee || o.sk) && !d.beast && d.st === 'atk' && d.mv && !d.mv.dive && d.t < d.mv.a1) { o = { ...o, dmg: o.dmg * 1.3, stun: (o.stun || 0.3) * 1.4, ch: 1 }; if (b.t - (d._ch || -9) > 0.5) { d._ch = b.t; b.emit({ k: 'text', s: 'PHẢN ĐÒN!', en: 'COUNTER!', x, y: y - 70, c: '#ffb04a' }); b.emit({ k: 'counter', x, y }); } if (a.counters != null) a.counters++; else a.counters = 1; }
+  if (o.melee && (d.lock || 0) > 2) o = { ...o, dmg: o.dmg * Math.max(0.55, 1 - (d.lock - 2) * 0.08) }; // giảm dần sát thương trong combo dài
   let dmg = o.dmg * d.defMul * (d.fx.titan ? 0.75 : 1) * (a && a.fx ? (a.fx.rage > 0 ? 1.3 : 1) * (a.fx.focus > 0 ? 1.4 : 1) : 1);
   if (d.fx.shieldHp > 0) { const ab = Math.min(d.fx.shieldHp, dmg); d.fx.shieldHp -= ab; dmg -= ab; b.emit({ k: 'ward', x, y, c: '#7affc8', f: d.id }); if (d.fx.shieldHp <= 0) d.fx.shield = 0; if (dmg <= 0) return 'block'; }
   dmg = Math.max(1, Math.round(dmg)); d.hp -= dmg; d.taken += dmg; d.lastBy = a; if (!d.fx.rage && !d.beast) d.rage = Math.min(100, d.rage + dmg * 0.09); if (a && !a.fx.rage && !a.beast && !a.clone) a.rage = Math.min(100, a.rage + dmg * 0.05);

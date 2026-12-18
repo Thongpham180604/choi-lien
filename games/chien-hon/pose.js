@@ -11,6 +11,7 @@ export const POSE = {
   guardShield:P([6, 0, 30, 140, 60, 150, 22, -6, -22, -34, 6, 115, 0]),
   block:    P([-4, 8, 60, 175, 50, 170, 30, -4, -30, -40, 12, 178, 0]),
   hit:      P([-24, 26, -20, 20, -40, -10, 12, -10, -30, -40, 4, 40, 0]),
+  hitGut:   P([30, -22, 50, 110, 40, 95, 30, -12, -22, -40, 8, 60, 0]),
   air:      P([6, 0, 55, 145, -30, 40, 70, -20, 15, -55, 0, 130, 0]),
   fall:     P([0, -6, 110, 150, -60, -20, 30, 0, -15, -30, 0, 140, 0]),
   cast:     P([6, -4, 82, 92, 76, 92, 30, -4, -30, -40, 10, 100, 0]),
@@ -54,9 +55,9 @@ export { ease, easeOut };
 // J: [hipX, hipY, neckX, neckY, headX, headY, fElbX, fElbY, fHandX, fHandY, bElbX, bElbY, bHandX, bHandY, fKneeX, fKneeY, fFootX, fFootY, bKneeX, bKneeY, bFootX, bFootY, shFX, shFY, shBX, shBY]
 export const J = new Float32Array(26);
 const dx = (a) => Math.sin(a * R), dy = (a) => Math.cos(a * R);
-export const LEN = { thigh: 36, shin: 36, torso: 48, neck: 15, up: 27, fore: 25 };
+export const LEN = { thigh: 40, shin: 40, torso: 53, neck: 13, up: 30, fore: 27 };
 export function solve(p) {
-  const hipX = 0, hipY = -72 + p[10];
+  const hipX = 0, hipY = -80 + p[10];
   const lean = 180 - p[0];
   const nX = hipX + dx(lean) * LEN.torso, nY = hipY + dy(lean) * LEN.torso;
   const hX = nX + dx(lean - p[1]) * LEN.neck, hY = nY + dy(lean - p[1]) * LEN.neck;

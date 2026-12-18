@@ -27,7 +27,7 @@ export function ragStart(f, v, grav) {
     Q[i * 2] = wx - ivx * dt; Q[i * 2 + 1] = wy - ivy * dt;
   }
   const rest = LINKS.map(([a, b]) => Math.hypot(P[a * 2] - P[b * 2], P[a * 2 + 1] - P[b * 2 + 1]));
-  const mins = MINS.map(([a, b, k], i) => { const full = i < 2 ? (36 + 36) * s : i < 4 ? (27 + 25) * s : 10 * s; return full * k; });
+  const mins = MINS.map(([a, b, k], i) => { const full = i < 2 ? (40 + 40) * s : i < 4 ? (30 + 27) * s : 10 * s; return full * k; });
   v.rag = { P, Q, rest, mins, s, face: fc, grav, acc: 0, blend: 0, lvx: vx, lvy: vy, t: 0, out: new Float32Array(NP * 2), settle: 0 };
 }
 
@@ -56,7 +56,7 @@ export function ragStep(f, v, dt, W) {
         if (W) { const lim = W - rr; if (P[i * 2] > lim) { P[i * 2] = lim; Q[i * 2] = lim + (P[i * 2] - Q[i * 2]) * 0; } else if (P[i * 2] < -lim) { P[i * 2] = -lim; Q[i * 2] = -lim; } } }
     }
     // dây neo mềm: giữ hông gần vị trí của lõi trận đấu để lúc đứng dậy không bị lệch
-    const tx = f.x - P[0], ty = Math.min(0, f.y - 72 * r.s * 0.2) - P[1]; const kx = f.ground || f.dead ? 0.01 : 0.03, ky = f.ground || f.dead ? 0 : 0.02;
+    const tx = f.x - P[0], ty = Math.min(0, f.y - 80 * r.s * 0.2) - P[1]; const kx = f.ground || f.dead ? 0.01 : 0.03, ky = f.ground || f.dead ? 0 : 0.02;
     if (Math.abs(tx) > 4) for (let i = 0; i < NP; i++) { P[i * 2] += tx * kx; Q[i * 2] += tx * kx; }
     if (ky && Math.abs(ty) > 30) for (let i = 0; i < NP; i++) { P[i * 2 + 1] += ty * ky; Q[i * 2 + 1] += ty * ky; }
   }
