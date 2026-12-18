@@ -1,6 +1,7 @@
 // Chiến Hồn – bối cảnh, camera, đạn/chiêu, hiệu ứng.
 import { ragWanted, ragStart, ragStep, flinch } from './rag.js';
 import { MAP, BEASTS, SKILL } from './data.js';
+const TURN_T = 0.13;
 import { drawHuman, drawBeast, visOf, stepPose, rgba, shade } from './paint.js';
 
 const OUT = '#14101f';
@@ -106,6 +107,8 @@ export class Scene {
         this.nums.push({ x: e.x + (Math.random() - 0.5) * 20, y: e.y - 30, v: e.dmg, life: 0.85, big: e.big, c: e.team === 0 ? '#ff7a8a' : '#fff4b0', combo: e.combo });
         const vv = this.vis.get(e.f); if (vv) vv.flash = 0.07; break; }
       case 'block': this.fx.push({ t: 'shield', x: e.x, y: e.y, life: 0.2, l0: 0.2, c: e.c }); for (let i = 0; i < 4; i++) P.push({ t: 'spark', x: e.x, y: e.y, vx: (Math.random() - 0.5) * 400, vy: -Math.random() * 300, life: 0.2, l0: 0.2, c: '#bfe8ff' }); break;
+      case 'pdodge': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.5, l0: 0.5, r: 150, c: '#9fe3ff' }); this.flash = 0.1; this.flashC = '#9fe3ff'; break;
+      case 'rage': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.6, l0: 0.6, r: 220, c: '#ff3a4a' }); this.flash = 0.12; this.flashC = '#ff3a4a'; break;
       case 'parry': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.35, l0: 0.35, r: 90, c: '#fff' }); this.texts.push({ s: 'ĐỠ HOÀN HẢO!', en: 'PARRY!', x: e.x, y: e.y - 70, life: 0.9, c: '#9ff', sz: 26 }); this.flash = 0.08; this.flashC = '#fff'; break;
       case 'shake': this.shake = Math.max(this.shake, e.v); break;
       case 'text': this.texts.push({ s: e.s, en: e.en, x: e.x, y: e.y, life: 1.1, c: e.c || '#fff', sz: 26, screen: e.screen }); break;
@@ -245,14 +248,17 @@ export class Scene {
     v.flash -= dt;
     const x = WX(f.rx != null ? f.rx : f.x), y = WY(f.ry != null ? f.ry : f.y), s = f.sc * z * (f.fx.titan ? 1.12 : 1);
     // hào quang
-    if (f.fx.aura || f.fx.gold || f.fx.titan) this.drawAura(ctx, f, x, y, s);
+    if (f.fx.aura || f.fx.gold || f.fx.titan || f.fx.rage) this.drawAura(ctx, f, x, y, s);
     // vệt chém
     if (v.trail.length > 2 && !f.beast) this.drawTrail(ctx, v, WX, WY, f);
     // quay người: lật dần qua ~0.13 s thay vì lật tức thì
     if (v.face == null) v.face = f.face;
-    if (v.face !== f.face) { v.face = f.face; v.turn = v.rag || f.dead ? 0 : 0.08; }
-    let fx = f.face; if (v.turn > 0) { v.turn -= dt; const u = 1 - Math.max(0, v.turn) / 0.08, cc = -Math.cos(Math.PI * u); fx = f.face * Math.sign(cc || 1) * Math.max(0.22, Math.abs(cc)); }
-    if (v.tw != null) { const cc = Math.cos(Math.PI * 2 * v.tw); fx *= Math.sign(cc || 1) * Math.max(0.2, Math.abs(cc)); }
+    if (v.face !== f.face) { v.face = f.face; v.turn = v.rag || f.dead ? 0 : TURN_T; }
+    // quay người: người thật xoay quanh trục dọc (tay chân trước/sau tách theo chiều sâu), không lật như tờ giấy
+    let fx = f.face, th = 0; if (v.turn > 0) { v.turn -= dt; const u = 1 - Math.max(0, v.turn) / TURN_T; th = Math.PI * (u * u * (3 - 2 * u)); fx = -f.face; }
+    if (v.tw != null) th += Math.PI * 2 * v.tw;
+    v.yaw = null; if (th) { const c = Math.cos(th), sn = Math.sin(th); if (c < 0) fx = -fx;
+      if (f.beast) fx *= Math.max(0.3, Math.abs(c)); else v.yaw = [Math.abs(c), c >= 0 ? sn : -sn]; }
     ctx.save(); ctx.translate(x, y - (v.hop || 0) * s); ctx.scale(s * fx, s);
     if (f.clone) ctx.globalAlpha = 0.72; if (f.inv > 0 && f.st === 'dodge') ctx.globalAlpha = 0.6;
     if (f.fx.slow) ctx.filter = 'none';

@@ -157,3 +157,17 @@ button.card:hover { border-color: rgba(255,255,255,.3); }
   .labbar.open .ltog { background: #ffd34e; color: #2a1a00; }
   .labbar .lbody button { min-height: 32px; padding: 0 8px; font-size: .72rem; }
 }
+/* nhiệm vụ, xếp hạng, thông thạo */
+.badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 99px; background: #ff3a5a; color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
+.quest { position: relative; display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+.quest .qt { flex: 1; position: relative; padding-bottom: 8px; }
+.quest .qt b { display: block; } .quest .qt small { opacity: .8; }
+.quest .qt i { position: absolute; left: 0; bottom: 0; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #7cf29a, #ffd34e); }
+.quest.done { opacity: .6; } .quest.streak { background: rgba(255,120,60,.14); border-color: rgba(255,160,90,.35); }
+.quest .qok { font-size: 1.4rem; color: #7cf29a; }
+.quest .btn[disabled] { opacity: .45; }
+.tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; }
+.tier { padding: 10px 8px; border-radius: 12px; text-align: center; border: 2px solid rgba(255,255,255,.15); background: rgba(255,255,255,.05); }
+.tier b { display: block; color: var(--c); } .tier small { opacity: .7; }
+.tier.done { opacity: .55; } .tier.on { border-color: var(--c); box-shadow: 0 0 16px var(--c); background: rgba(255,255,255,.12); }
+.mst { color: #ffd34e; letter-spacing: 1px; }

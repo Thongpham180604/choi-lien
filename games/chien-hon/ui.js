@@ -4,6 +4,7 @@ import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad, 
 import { drawWeapon, drawHuman, stepPose, LOOKS } from './paint.js';
 import { fighter } from './logic.js';
 import { KEYHELP } from './input.js';
+import { daily, qText, qInfo, qReady, qClaim, claimStreak, streakGold, mStars, mPts, mNext, mStarTxt, TIERS, tierOf, rankPts } from './quests.js';
 import { sfx } from './audio.js';
 
 const Hub = window.Hub;
@@ -65,6 +66,7 @@ function home() {
   <div class="modes">
     <button class="mode hero" data-a="adv"><b>🗺️ ${T('Phiêu lưu', 'Adventure')}</b><small>${adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + regionName(adv.region) : T('Đi qua 8 vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel 8 lands, hunt monsters, shop in each town, defeat bosses')}</small></button>
     <button class="mode" data-a="camp"><b>📜 ${T('Chiến dịch', 'Campaign')}</b><small>${st}/90 ★</small></button>
+    <button class="mode" data-a="rank" style="--rk:${TIERS[tierOf()].c}"><b>🏆 ${T('Xếp hạng', 'Ranked')}</b><small><span style="color:${TIERS[tierOf()].c}">${esc(L(TIERS[tierOf()]))}</span> · ${rankPts()} ${T('điểm', 'pts')}</small></button>
     <button class="mode" data-a="solo"><b>⚔️ ${T('Đấu đơn', 'Duel')}</b><small>${T('1 đấu 1 với máy', '1 vs CPU')}</small></button>
     <button class="mode" data-a="squad"><b>👥 ${T('Một chọi đội', '1 vs Squad')}</b><small>${T('Hạ cả nhóm máy', 'Beat a whole squad')}</small></button>
     <button class="mode" data-a="surv"><b>🔥 ${T('Sinh tồn', 'Survival')}</b><small>${T('Kỷ lục: ', 'Best: ')}${S.best.surv} ${T('đợt', 'waves')}</small></button>
@@ -73,6 +75,7 @@ function home() {
     <button class="mode" data-a="duo"><b>🎮 ${T('2 người', '2 Players')}</b><small>${T('Chung một máy', 'Same device')}</small></button>
   </div>
   <div class="row">
+    <button class="btn ${qReady() ? 'primary' : ''}" data-a="quests">📅 ${T('Nhiệm vụ', 'Quests')}${qReady() ? ' <span class="badge">' + qReady() + '</span>' : ''}</button>
     <button class="btn" data-a="load">🎽 ${T('Trang bị', 'Loadout')}</button>
     <button class="btn" data-a="cat">📖 ${T('Phụ lục', 'Catalog')}</button>
     <button class="btn" data-a="opts">⚙️ ${T('Cài đặt & phím', 'Settings & keys')}</button>
@@ -83,6 +86,21 @@ handlers.quit = () => { if (window.Hub && Hub.exit) Hub.exit(); };
 handlers.home = () => { sfx('ui'); home(); };
 handlers.adv = () => API.start('adv', {});
 handlers.lab = () => API.start('lab', {});
+handlers.rank = () => { const t = tierOf(), R = S.rank || { w: 0, l: 0, best: 0 };
+  show(hdr(T('Võ đài xếp hạng', 'Ranked arena')) + `<p class="note">${T('Đấu 1–1, thắng 2 hiệp. Dùng bộ trang bị Chiến dịch (đồ đã sở hữu). Thắng +25 điểm (chuỗi thắng cộng thêm), thua bị trừ nhưng không rớt bậc. Bậc càng cao đối thủ càng mạnh, thưởng càng lớn.', 'First to 2 rounds. Uses your Campaign loadout (owned gear). Win +25 pts (win streaks add more); losses cost points but never drop your tier. Higher tiers bring tougher foes and bigger rewards.')}</p>
+  <div class="tiers">${TIERS.map((x, i) => `<div class="tier ${i === t ? 'on' : ''} ${i < t ? 'done' : ''}" style="--c:${x.c}"><b>${esc(L(x))}</b><small>${x.at} ${T('điểm', 'pts')}</small></div>`).join('')}</div>
+  <p class="note">${T('Điểm hiện tại', 'Points')}: <b>${rankPts()}</b> · ${T('Cao nhất', 'Best')}: ${R.best || 0} · ${T('Thắng/thua', 'W/L')}: ${R.w || 0}/${R.l || 0}</p>
+  <div class="row"><button class="btn primary" data-a="rankgo">⚔️ ${T('Tìm đối thủ', 'Find opponent')}</button><button class="btn" data-a="rankload">🎽 ${T('Trang bị', 'Loadout')}</button></div>`, 'setup'); };
+handlers.rankload = () => loadout({ prog: true, back: () => handlers.rank() });
+handlers.rankgo = () => API.start('rank', { tier: tierOf() });
+function quests() { const D = daily(), en = Hub.lang() === 'en';
+  const rows = D.q.map((q, i) => { const I = qInfo(q.id), ok = q.p >= I.n; return `<div class="quest ${q.c ? 'done' : ''}"><div class="qt"><b>${esc(qText(q, en ? 'en' : 'vi'))}</b><small>${Math.floor(q.p).toLocaleString()} / ${I.n.toLocaleString()} · 💰 ${I.g}</small><i style="width:${Math.min(100, q.p / I.n * 100)}%"></i></div>${q.c ? '<span class="qok">✓</span>' : `<button class="btn ${ok ? 'primary' : ''}" data-a="qclaim" data-v="${i}" ${ok ? '' : 'disabled'}>${T('Nhận', 'Claim')}</button>`}</div>`; }).join('');
+  show(hdr(T('Nhiệm vụ hôm nay', 'Today’s quests')) + `
+  <div class="quest streak"><div class="qt"><b>🔥 ${T('Chuỗi ngày chơi', 'Daily streak')}: ${D.streak} ${T('ngày', 'days')}</b><small>${T('Vào chơi mỗi ngày để thưởng tăng dần (tối đa ngày 7)', 'Play every day for growing rewards (max on day 7)')} · 💰 ${streakGold(D.streak)}</small></div>${D.bonus ? '<span class="qok">✓</span>' : '<button class="btn primary" data-a="qstreak">' + T('Nhận', 'Claim') + '</button>'}</div>
+  ${rows}<p class="note">${T('Xong cả 3 nhiệm vụ được thưởng thêm 💰150. Nhiệm vụ mới mỗi ngày (Phòng tập và chế độ 2 người không tính).', 'Finish all 3 for a bonus 💰150. New quests every day (Training room and 2-player do not count).')}</p>`, 'setup'); }
+handlers.quests = () => quests();
+handlers.qclaim = (v) => { const g = qClaim(+v); if (g) { sfx('buy'); } quests(); };
+handlers.qstreak = () => { if (claimStreak()) sfx('buy'); quests(); };
 handlers.camp = () => campaign();
 handlers.solo = () => setup('solo');
 handlers.bossm = () => setup('boss');
@@ -113,7 +131,7 @@ function setup(kind) {
   <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')} ▶</button></div>`, 'setup');
 }
 function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>✎</em></button>`; }
-function keyLine(who) { const k = KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('đánh', 'atk')} ${k.atk} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills}`; }
+function keyLine(who) { const k = KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('đánh', 'atk')} ${k.atk} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
 handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind); };
 handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind); };
 handlers.rounds = (v) => { S.opt.rounds = +v; persist(); setup(setupKind); };
@@ -185,7 +203,7 @@ function card(kind, it, on, grp) {
   // chế độ tự do: mở hết, không hiện giá; Chiến dịch/Phiêu lưu: chỉ đồ đã sở hữu
   const lock = loProg && !own;
   const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : loProg ? '<em class="own">✓</em>' : '') : loProg ? '<em class="buy">💰' + it.price + ' · ' + esc(regionName(it.r)) + '</em>' : '';
-  const desc = kind === 'w' ? wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
+  const desc = kind === 'w' ? (mPts(it.id) ? '<span class="mst" title="' + T('Thông thạo', 'Mastery') + '">' + mStarTxt(it.id) + '</span> ' : '') + wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
   if (grp) return `<button class="card grp ${on ? 'on' : ''}" data-a="${grp.a}" data-v="${grp.v}">${icon(kind, it)}<span class="ct"><b>${esc(grp.name)}</b><small>${desc}</small>${grp.extra}</span></button>`;
   return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}" data-a="pick${kind}" data-v="${it.id}" ${lock ? 'aria-disabled="true"' : ''}>${icon(kind, it)}<span class="ct">${own && !lvl ? '' : tag}<b>${esc(L(it))}</b><small>${desc}</small></span>${own && !lvl ? tag : ''}</button>`;
 }
@@ -248,11 +266,13 @@ function howto() {
   const k = KEYHELP.solo;
   return `<div class="howto"><h3>${T('Điều khiển', 'Controls')}</h3><ul>
   <li>⌨️ ${T('Di chuyển', 'Move')}: <b>${k.move}</b> · ${T('Nhảy (2 lần)', 'Jump (double)')}: <b>${k.jump}</b> · ${T('Đỡ', 'Block')}: <b>${k.block}</b></li>
-  <li>${T('Đánh thường (liên hoàn)', 'Attack (combo)')}: <b>${k.atk}</b> · ${T('Đòn nặng (phá thủ)', 'Heavy (guard breaker)')}: <b>${k.hvy}</b> · ${T('Lướt né (bất tử ngắn)', 'Dodge (brief i-frames)')}: <b>L / Shift</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b></li>
-  <li>📱 ${T('Điện thoại: kéo nửa trái để đi, nút bên phải để đánh, đỡ, lướt, nhảy và 4 chiêu.', 'Phone: drag the left half to move; buttons on the right to attack, block, dodge, jump and use 4 skills.')}</li>
-  <li>🎮 ${T('Tay cầm: X đánh, Y đòn nặng, A nhảy, B lướt, LB đỡ, RB/RT/LT/R3 chiêu.', 'Gamepad: X attack, Y heavy, A jump, B dodge, LB block, RB/RT/LT/R3 skills.')}</li></ul>
+  <li>${T('Đánh thường (liên hoàn)', 'Attack (combo)')}: <b>${k.atk}</b> · ${T('Đòn nặng (phá thủ)', 'Heavy (guard breaker)')}: <b>${k.hvy}</b> · ${T('Lướt né (bất tử ngắn)', 'Dodge (brief i-frames)')}: <b>L / Shift</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b> · ${T('Nộ Hồn', 'Soul Rage')}: <b>V</b></li>
+  <li>📱 ${T('Điện thoại: kéo nửa trái để đi, nút bên phải để đánh, đỡ, lướt, nhảy, 4 chiêu và 🔥 Nộ Hồn.', 'Phone: drag the left half to move; buttons on the right to attack, block, dodge, jump, use 4 skills and 🔥 Soul Rage.')}</li>
+  <li>🎮 ${T('Tay cầm: X đánh, Y đòn nặng, A nhảy, B lướt, LB đỡ, RB/RT/LT/R3 chiêu, L3 nộ hồn.', 'Gamepad: X attack, Y heavy, A jump, B dodge, LB block, RB/RT/LT/R3 skills, L3 rage.')}</li></ul>
   <h3>${T('Mẹo chiến đấu', 'Combat tips')}</h3><ul>
   <li>${T('Đỡ đúng lúc đòn sắp trúng (0,16 giây đầu) sẽ <b>đỡ hoàn hảo</b>: đối thủ bị choáng, bạn được thêm khí.', 'Block right as a hit lands (first 0.16 s) for a <b>perfect parry</b>: the attacker is stunned and you gain ki.')}</li>
+  <li>${T('Lướt né đúng lúc đòn sắp trúng sẽ <b>né hoàn hảo</b>: thời gian chậm lại, đòn của bạn mạnh hơn 40% trong 2,5 giây và lướt hồi ngay.', 'Dodge right as a hit lands for a <b>perfect dodge</b>: time slows, your hits deal 40% more for 2.5 s and dodge recharges at once.')}</li>
+  <li>${T('Thanh <b>nộ</b> (đỏ) đầy dần khi đánh và bị đánh. Đầy thì bấm V / 🔥 để <b>Nộ Hồn</b> 8 giây: sát thương +30%, nhanh hơn, không bị khựng bởi đòn nhẹ.', 'The <b>rage</b> bar (red) fills as you hit and get hit. When full press V / 🔥 for 8 s of <b>Soul Rage</b>: +30% damage, faster, shrugs off light hits.')}</li>
   <li>${T('Giữ đỡ quá lâu sẽ cạn thanh thủ (vàng) và bị phá thủ. Đòn nặng phá thủ nhanh hơn.', 'Blocking too long drains the guard bar (gold) and breaks your guard. Heavy attacks break guards faster.')}</li>
   <li>${T('Đánh thường trúng liên tiếp để tạo combo; đòn hất tung cho phép đánh tiếp trên không.', 'Chain basic attacks into combos; launchers let you keep juggling in the air.')}</li>
   <li>${T('Chiêu tốn khí (xanh) và có thời gian hồi. Khí tăng dần, tăng nhanh khi đánh trúng hoặc bị đánh.', 'Skills cost ki (blue) and have cooldowns. Ki regenerates, faster when you hit or get hit.')}</li>
@@ -281,6 +301,7 @@ function result(r) {
   const s = r.stats || {}; const stars = r.stars != null ? '<div class="stars">' + '★'.repeat(r.stars) + '<span>' + '☆'.repeat(3 - r.stars) + '</span></div>' : '';
   show(`<div class="res ${r.win ? 'win' : 'lose'}"><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}
   <div class="stats"><div><b>${Math.round(s.dealt || 0)}</b><small>${T('Sát thương gây ra', 'Damage dealt')}</small></div><div><b>${Math.round(s.taken || 0)}</b><small>${T('Sát thương nhận', 'Damage taken')}</small></div><div><b>${s.combo || 0}</b><small>${T('Combo cao nhất', 'Best combo')}</small></div><div><b>${s.parries || 0}</b><small>${T('Đỡ hoàn hảo', 'Parries')}</small></div>${r.kind === 'surv' || r.kind === 'squad' ? '<div><b>' + (s.kills || 0) + '</b><small>' + T('Hạ gục', 'KOs') + '</small></div>' : ''}</div>
+  ${r.rank ? '<div class="reward rk" style="color:' + TIERS[r.rank.tier].c + '">🏆 ' + esc(L(TIERS[r.rank.tier])) + ' · ' + r.rank.pts + ' ' + T('điểm', 'pts') + ' (' + (r.rank.d >= 0 ? '+' : '') + r.rank.d + ')' + (r.rank.up ? ' · ' + T('LÊN HẠNG!', 'PROMOTED!') : '') + '</div>' : ''}${r.star ? '<div class="reward">★ ' + T('Thông thạo vũ khí tăng một sao!', 'Weapon mastery +1 star!') + '</div>' : ''}
   ${r.gold ? '<div class="reward">+💰 ' + r.gold + '</div>' : ''}${r.unlock ? '<div class="reward unlock">🎁 ' + T('Mở khoá: ', 'Unlocked: ') + icon(r.unlock.k, r.unlock.it) + ' <b>' + esc(L(r.unlock.it)) + '</b></div>' : ''}${r.best != null ? '<p class="note">' + T('Kỷ lục: ', 'Best: ') + r.best + '</p>' : ''}
   <div class="row">${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button><button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button></div></div>`, 'result');
 }

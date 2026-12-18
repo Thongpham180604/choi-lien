@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { simulate, Battle, fighter, rng, useSkill } from '../games/chien-hon/logic.js';
+import { simulate, Battle, fighter, rng, useSkill, hit } from '../games/chien-hon/logic.js';
 import { WEAPONS, SKILLS, ARMORS, MAPS, REGIONS, BEASTS, CAMPAIGN, SKILL, WEAPON, gearStats } from '../games/chien-hon/data.js';
 
 test('dữ liệu đầy đủ, id không trùng, tham chiếu hợp lệ', () => {
@@ -29,4 +29,11 @@ test('máy cấp cao thắng máy cấp thấp đa số', () => {
 test('giáp cộng chỉ số và quái thú đánh được', () => {
   const g = gearStats(['b4', 'h4']); assert.ok(g.hp > 0 && g.def > 0);
   for (const sp in BEASTS) { const r = simulate({ wa: 'sword', beastB: sp, seed: 2, limit: 90 }); assert.ok(r.B.dealt > 0 || r.t < 20, sp); }
+});
+test('né hoàn hảo: chậm thời gian, đòn kế mạnh hơn; Nộ Hồn thoát khựng và hất lùi', () => {
+  const b = new Battle({ map: 'temple' }); const p = b.add(fighter({ team: 0, x: 0, face: 1, w: 'sword', s: [], ctrl: 'human' })), e = b.add(fighter({ team: 1, x: 100, face: -1, w: 'sword', s: [] }));
+  p.st = 'dodge'; p.t = 0.05; p.inv = 0.2; assert.equal(hit(b, e, p, { dmg: 50, kb: [100, 0], melee: 1 }), false); assert.ok(p.fx.focus > 0 && b.slow > 0 && p.pdodges === 1);
+  p.st = 'idle'; p.inv = 0; b.hitstop = 0; const h0 = e.hp; hit(b, p, e, { dmg: 50, kb: [100, 0], melee: 1 }); assert.equal(h0 - e.hp, 70);
+  b.hitstop = 0; p.st = 'hit'; p.stun = 1; p.rage = 100; p.in.rage = true; for (let i = 0; i < 3; i++) b.step(1 / 120);
+  assert.ok(p.fx.rage > 7 && p.st !== 'hit' && Math.abs(e.vx) > 300 && p.rage === 0);
 });

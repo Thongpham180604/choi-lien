@@ -283,6 +283,7 @@ function drawHeadgear(ctx, lk, hx, hy, t, vx) {
   }
 }
 
+const JZ = [0, 0, 0, 9, 10, -9, -10, 6, 7, -6, -7, 9, -9];
 const AW = [11, 11.8, 8.6, 9.6, 7], LGW = [15, 16.2, 11.4, 12.2, 8.8];
 // Vẽ nhân vật hình người. ctx đã dịch tới chân nhân vật, đã lật theo hướng nhìn.
 export function drawHuman(ctx, f, v, time, opt) {
@@ -292,6 +293,9 @@ export function drawHuman(ctx, f, v, time, opt) {
     const L = ragLocal(f, v, f.rx != null ? f.rx : f.x, f.ry != null ? f.ry : f.y), u = rag.blend > 0 ? ease(Math.min(1, rag.blend)) : 0;
     for (let i = 0; i < 26; i++) J[i] = L[i] + (J[i] - L[i]) * u;
   }
+  // xoay quanh trục dọc khi quay người: x' = x·cosθ + z·sinθ (z = chiều sâu của từng khớp)
+  const yw = !rag && v.yaw && !(opt && opt.sil) ? v.yaw : null; let hipF = J[0] + 3, hipB = J[0] - 3;
+  if (yw) { const k = yw[0], zs = yw[1]; for (let i = 0; i < 13; i++) J[i * 2] = J[i * 2] * k + JZ[i] * zs; hipF = J[0] + 3 * k + 6 * zs; hipB = J[0] - 3 * k - 6 * zs; }
   const look = lookFor(f), skin = look.skin, gear = f.gear || [];
   let body = null, head = null, feet = null, charm = null; for (const id of gear) { const a = ARMOR[id]; if (!a) continue; if (a.slot === 'body') body = a.look; else if (a.slot === 'head') head = a.look; else if (a.slot === 'feet') feet = a.look; else charm = a; }
   const top = body ? body.c : look.outfit, pants = body && (body.t === 'plate' || body.t === 'regalia') ? shade(body.c, -0.45) : look.pants || '#2a2638';
@@ -315,7 +319,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (bare) cuff(ctx, J[10], J[11], J[12], J[13], 0.6, 7.6, 6.4, skinBack, O);
   circ(ctx, J[12], J[13], 5.6, f.w.draw && f.w.draw.t === 'gaunt' ? C(shade(f.w.draw.c, -0.3)) : skinBack, O);
   const pantsBack = C(shade(pants, -0.3)), bootC = feet ? feet.c : '#2a2234';
-  limb(ctx, J[0] - 3, J[1], J[18], J[19], J[20], J[21], LGW, pantsBack, C(shade(pants, -0.5)), O, flat);
+  limb(ctx, hipB, J[1], J[18], J[19], J[20], J[21], LGW, pantsBack, C(shade(pants, -0.5)), O, flat);
   if (!feet || feet.t !== 'sandal') cuff(ctx, J[18], J[19], J[20], J[21], 0.58, 11, 10, C(shade(bootC, -0.3)), O);
   drawFoot(ctx, J[20], J[21], C(shade(bootC, -0.3)), O, feet);
   // vũ khí phụ ở tay sau (song kiếm, song súng, khiên)
@@ -345,7 +349,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (bt === 'gi' && !white) { const sw = Math.sin(time * 8 + v.seed) * 3; ctx.strokeStyle = C(belt); ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(J[0] - nx * 9, J[1] - ny * 9); ctx.lineTo(J[0] - nx * 14 - 4, J[1] - ny * 14 + 10 + sw); ctx.moveTo(J[0] - nx * 9, J[1] - ny * 9); ctx.lineTo(J[0] - nx * 12 - 8, J[1] - ny * 12 + 8 - sw); ctx.stroke(); }
   if (charm && !white) { ctx.fillStyle = charm.look.c; ctx.beginPath(); ctx.arc(J[0] + nx * 9 + ux * 0.1, J[1] + ny * 9 + uy * 0.1 + 6, 3.5, 0, 7); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.stroke(); }
   // chân trước
-  limb(ctx, J[0] + 3, J[1], J[14], J[15], J[16], J[17], LGW, C(pants), C(shade(pants, -0.34)), O, flat);
+  limb(ctx, hipF, J[1], J[14], J[15], J[16], J[17], LGW, C(pants), C(shade(pants, -0.34)), O, flat);
   if (!feet || feet.t !== 'sandal') { cuff(ctx, J[14], J[15], J[16], J[17], 0.58, 11.4, 10.4, C(bootC), O); if (!flat) { ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.4; ctx.beginPath(); const bx = J[14] + (J[16] - J[14]) * 0.6, by = J[15] + (J[17] - J[15]) * 0.6; ctx.moveTo(bx + 3, by + 1); ctx.lineTo(J[16] + 3, J[17] - 4); ctx.stroke(); } }
   drawFoot(ctx, J[16], J[17], C(bootC), O, feet);
   if (body && body.t === 'plate') { ctx.fillStyle = C(shade(top, 0.05)); ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(J[14], J[15], 6, 7, 0, 0, 7); ctx.fill(); ctx.stroke(); }
@@ -371,7 +375,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (!sil) { const lk = f.fx && f.fx.gold ? { ...look, hairC: '#ffd34e', hair: 'spiky' } : look; if (!(head && (head.t === 'hood' || head.t === 'horns' || head.t === 'kabuto'))) drawHair(ctx, white ? { ...lk, hairC: '#fff' } : lk, hx, hy, 1, time); if (!white) drawHeadgear(ctx, head, hx, hy, time, f.vx); }
   // tay trước + vũ khí
   const armF = tc(-0.08), wt = dw.t || 'none';
-  const wAng = rag ? Math.atan2(J[8] - J[6], J[9] - J[7]) / R + 10 : p[11];
+  const wAng = rag ? Math.atan2(J[8] - J[6], J[9] - J[7]) / R + 10 : yw ? Math.atan2(Math.sin(p[11] * R) * Math.max(0.25, yw[0]), Math.cos(p[11] * R)) / R : p[11];
   const tip = (opt && opt.noWeapon) || white ? null : drawWeapon(ctx, f.w, J[8], J[9], wAng, f, f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.02 && f.t <= f.mv.a1 + 0.05, time);
   limb(ctx, J[22], J[23], J[6], J[7], J[8], J[9], AW, armF, tc(-0.36), O, flat);
   if (bare && wt !== 'gaunt') { cuff(ctx, J[6], J[7], J[8], J[9], 0.6, 7.8, 6.6, C(shade(skin, -0.04)), O); ctx.strokeStyle = O; ctx.lineWidth = 2; const cx = J[6] + (J[8] - J[6]) * 0.6, cy = J[7] + (J[9] - J[7]) * 0.6, ax = J[8] - J[6], ay = J[9] - J[7], al = Math.hypot(ax, ay) || 1; ctx.beginPath(); ctx.moveTo(cx - ay / al * 5.2, cy + ax / al * 5.2); ctx.lineTo(cx + ay / al * 5.2, cy - ax / al * 5.2); ctx.stroke(); }

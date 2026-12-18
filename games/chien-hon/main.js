@@ -5,6 +5,7 @@ import { Scene } from './scene.js';
 import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
 import { sfx, music } from './audio.js';
+import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
 import { UI } from './ui.js';
 import { Adventure } from './adv.js';
@@ -78,7 +79,7 @@ function startMode(kind, cfg) {
 }
 function setupRound() {
   const k = G.kind, c = G.cfg, map = c.map || S.opt.map; G.phase = 'intro'; G.phaseT = 0;
-  const own = k === 'camp'; const L1 = own ? validLoad(S.loadP, true) : validLoad(S.load, false);
+  const own = k === 'camp' || k === 'rank'; const L1 = own ? validLoad(S.loadP, true) : validLoad(S.load, false);
   const p1spec = playerSpec(L1, { progress: true, name: S.name || T('Bạn', 'You') });
   if (k === 'duo') {
     G.b = newBattle(map); const L2 = validLoad(S.load2, false);
@@ -99,6 +100,10 @@ function setupRound() {
     const d = c.diff != null ? c.diff : S.opt.diff, n = c.n || S.opt.squadN, lv = DLV[d];
     for (let i = 0; i < n; i++) G.b.add(mkFighter(randomFoe(Math.max(1, lv - 1), 0.42 * HMUL[d], { dmgMul: 0.7 * DMUL[d] }), 1, 160 + i * 110, -1));
     G.b.squad = true;
+  } else if (k === 'rank') {
+    const t = c.tier != null ? c.tier : tierOf(), R = rankFoe(t);
+    if (!G.foeSpec) G.foeSpec = { ...randomFoe(R.lv, 1), name: pick(NAMES1) + ' ' + pick(NAMES2) };
+    G.foe = G.b.add(mkFighter({ ...G.foeSpec, lv: R.lv, hp: (G.foeSpec.hp || 1) * R.hp, dmgMul: (G.foeSpec.dmgMul || 1) * R.dmg, slv: Object.fromEntries(G.foeSpec.s.map((s) => [s, 1 + Math.floor(t / 1.5)])) }, 1, 260, -1));
   } else {
     const d = c.diff != null ? c.diff : S.opt.diff, lv = DLV[d];
     const spec = c.foe ? { ...c.foe, lv, name: c.foe.name || pick(NAMES1) + ' ' + pick(NAMES2) } : randomFoe(lv, 1);
@@ -157,6 +162,7 @@ function nextWave() {
   if (w > 1) G.p1.hp = Math.min(G.p1.maxHp, G.p1.hp + G.p1.maxHp * 0.25);
 }
 
+function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#ffd34e', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
   labBar(false); music(false); Input.active = false; G = null; demo(); UI.home();
 }
@@ -178,6 +184,8 @@ function update(dt) {
     for (const f of [G.p1, G.p2]) if (f) { f.lockOn = lk && G.kind !== 'demo'; f.mouseAim = false; }
     if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
   if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
+  if (G.kind !== 'lab' && G.kind !== 'duo' && G.kind !== 'demo' && G.p1 && (G.qT = (G.qT || 0) - dt) <= 0) { G.qT = 0.5; const p = G.p1; if (G.qp !== p) { G.qp = p; G.qc = p.casts || 0; G.qd = p.dealt; }
+    if ((p.casts || 0) > G.qc) { qAdd('skill', p.casts - G.qc); G.qc = p.casts; } if (p.dealt - G.qd >= 50) { qAdd('dealt', Math.round(p.dealt - G.qd)); G.qd = p.dealt; } if (p.maxCombo >= 5) qAdd('combo', p.maxCombo); }
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
@@ -203,12 +211,15 @@ function onEvent(e) {
   if (G.kind === 'demo') return;
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
   if (e.k === 'hit' && G.kind === 'lab') labHit(e);
-  if (e.k === 'parry' && G.p1) { G.stats.parries++; S.stats.parries++; }
-  if (e.k === 'die') { if (G.p1 && e.by === G.p1.id) { G.stats.kills++; S.stats.kills++; } if (G.kind === 'adv') G.adv.onDie(e); }
+  const QK = G.kind !== 'lab' && G.kind !== 'duo';
+  if (e.k === 'parry' && G.p1) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
+  if (e.k === 'pdodge' && G.p1 && e.f === G.p1.id) { S.stats.pdodges = (S.stats.pdodges || 0) + 1; if (QK) qAdd('pdodge'); }
+  if (e.k === 'rage' && G.p1 && e.f === G.p1.id && QK) qAdd('rage');
+  if (e.k === 'die') { if (G.p1 && e.by === G.p1.id) { G.stats.kills++; S.stats.kills++; if (QK) { qAdd('kill'); if (G.kind === 'adv') { if (!e.main || e.beast) qAdd('mob'); if (e.boss) qAdd('boss'); if (mAdd(G.p1.w.id, e.boss ? 2 : 0.1)) starToast(); } } } if (G.kind === 'adv') G.adv.onDie(e); }
   if (e.k === 'ko') {}
 }
 function endRound(winner) {
-  const need = G.kind === 'camp' || G.kind === 'squad' || G.kind === 'boss' ? 1 : (G.cfg.rounds || S.opt.rounds) === 1 ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
+  const need = G.kind === 'camp' || G.kind === 'squad' || G.kind === 'boss' ? 1 : G.kind === 'rank' ? 2 : (G.cfg.rounds || S.opt.rounds) === 1 ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
   if (winner === 0) G.wins[0]++; else if (winner === 1) G.wins[1]++;
   collect();
   if (G.wins[0] >= need || G.wins[1] >= need) { endMatch(G.wins[0] >= need); return; }
@@ -227,9 +238,11 @@ function endMatch(win) {
       if (win) { res.gold = prev ? 20 + G.cfg.ch * 5 : 80 + G.cfg.ch * 45 + (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].boss ? 150 + G.cfg.ch * 60 : 0); S.camp.stars[key] = Math.max(prev, stars); if (!prev) { const rw = campReward(campIndex(CAMPAIGN, G.cfg.ch, G.cfg.fi), campTotal(CAMPAIGN)); if (rw) { if (!owns(rw.k, rw.id)) grant(rw.k, rw.id); res.unlock = rw; } } if (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].final) Hub.unlock('champion'); if (G.cfg.fi === 4) Hub.unlock('ch' + (G.cfg.ch + 1)); }
       const total = Object.values(S.camp.stars).reduce((a, b) => a + b, 0); if (total >= 90) Hub.unlock('allstars'); }
     else if (k === 'squad') { if (win) { res.gold = 40 * (G.cfg.n || S.opt.squadN) * (1 + (G.cfg.diff ?? S.opt.diff) * 0.5); if ((G.cfg.n || S.opt.squadN) >= 5 && (G.cfg.diff ?? S.opt.diff) >= 3) Hub.unlock('squad5'); } }
-    else if (k === 'boss') { if (win) { res.gold = 60 + (G.cfg.diff ?? S.opt.diff) * 45; S.stats.bosses = (S.stats.bosses || 0) + 1; } }
+    else if (k === 'boss') { if (win) { res.gold = 60 + (G.cfg.diff ?? S.opt.diff) * 45; S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); } }
+    else if (k === 'rank') { const r = rankResult(win); res.gold = r.gold; res.rank = r; res.score = G.wins.join(' – '); if (win) qAdd('rank'); if (r.tier >= 6) Hub.unlock('legend'); }
     else { if (win) { res.gold = 30 + (G.cfg.diff ?? S.opt.diff) * 30; if ((G.cfg.diff ?? S.opt.diff) >= 4) Hub.unlock('legend'); } res.score = G.wins.join(' – '); }
     res.title = win ? T('CHIẾN THẮNG!', 'VICTORY!') : T('THẤT BẠI', 'DEFEAT');
+    if (win) { qAdd('win'); if (hpPct >= 0.75) qAdd('flaw'); const L1 = k === 'camp' || k === 'rank' ? S.loadP : S.load; res.star = mAdd(L1.w, 1); }
     if (win && hpPct >= 0.999) Hub.unlock('flawless');
   }
   if (st.combo >= 15) Hub.unlock('combo15'); if (st.parries >= 5) Hub.unlock('parry5');
@@ -285,7 +298,9 @@ function panel(f, x, y, w, flip, label) {
   const nm = (label || f.name || '') + (f.boss ? ' ♛' : ''); ctx.strokeText(nm, flip ? bx + bw : bx, y + 12); ctx.fillText(nm, flip ? bx + bw : bx, y + 12);
   bar(bx, y + 20, bw, 14, f.hp, f.maxHp, hpC, null, f, flip);
   bar(flip ? bx + bw * 0.35 : bx, y + 39, bw * 0.65, 7, f.en, 100, '#5ad8ff', null, null, flip);
-  bar(flip ? bx + bw * 0.72 : bx, y + 50, bw * 0.28, 4, f.guard, 100, '#ffd34e', null, null, flip);
+  bar(flip ? bx : bx + bw * 0.72, y + 50, bw * 0.28, 4, f.guard, 100, '#ffd34e', null, null, flip);
+  if (!f.beast) { const rg = f.fx.rage > 0, full = f.rage >= 100; bar(flip ? bx + bw * 0.31 : bx, y + 50, bw * 0.69, 4, rg ? f.fx.rage : f.rage, rg ? 8 : 100, rg ? '#ff9a3a' : full ? (Math.sin(scene.time * 9) > 0 ? '#ff3a4a' : '#ffd0d0') : '#e8536f', null, null, flip);
+    if (full && !rg && f.ctrl !== 'ai') { ctx.font = '800 10px system-ui'; ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = '#ff8a8a'; ctx.fillText(T('NỘ ĐẦY', 'RAGE') + (Touch.on ? ' 🔥' : (G && G.kind === 'duo' ? '' : ' [V]')), flip ? bx + bw : bx, y + 66); } }
   ctx.font = '700 11px system-ui'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.textAlign = flip ? 'left' : 'right'; ctx.fillText(Math.ceil(f.hp) + '', flip ? bx + 6 : bx + bw - 6, y + 31);
   if (f.w.kind === 'gun' && f.w.fire.reload) { ctx.textAlign = flip ? 'right' : 'left'; ctx.fillStyle = f.reload > 0 ? '#ffd34e' : '#fff'; ctx.fillText(f.reload > 0 ? T('Nạp đạn…', 'Reloading…') : '▮ ' + f.ammo + '/' + f.w.fire.mag, flip ? bx + bw * 0.33 - 6 : bx + bw * 0.67 + 6, y + 47); }
   ctx.restore();
@@ -336,6 +351,7 @@ function drawTouch() {
   for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.side + bt.id); let label = bt.label, col = 'rgba(255,255,255,0.14)', cdK = 0;
     if (bt.id[0] === 's') { const id = f.skills[+bt.id[1]]; if (!id) continue; const s = SKILL[id]; label = s.icon; const cd = Math.max(0, f.cd[id] || 0); cdK = cd / (s.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1))); col = cd <= 0 && f.en >= s.cost ? rgba(s.c.length === 7 ? s.c : '#ffffff', 0.35) : 'rgba(255,255,255,0.08)'; }
     if (bt.id === 'atk') col = 'rgba(255,90,106,0.35)';
+    if (bt.id === 'rage') { if (f.rage < 100 || f.fx.rage > 0) { col = 'rgba(255,255,255,0.06)'; cdK = f.fx.rage > 0 ? 0 : 1 - f.rage / 100; } else col = 'rgba(255,70,70,' + (0.45 + Math.sin(performance.now() / 150) * 0.2).toFixed(2) + ')'; }
     ctx.fillStyle = held ? 'rgba(255,255,255,0.4)' : col; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, bt.r, 0, 7); ctx.fill(); ctx.stroke();
     if (cdK > 0) { ctx.fillStyle = 'rgba(10,6,24,0.55)'; ctx.beginPath(); ctx.moveTo(bt.x, bt.y); ctx.arc(bt.x, bt.y, bt.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdK); ctx.closePath(); ctx.fill(); }
     ctx.fillStyle = '#fff'; ctx.font = (bt.r * 0.8 | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(label, bt.x, bt.y + bt.r * 0.28); }

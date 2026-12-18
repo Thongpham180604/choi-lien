@@ -43,6 +43,15 @@ export function validLoad(L, ownedOnly) {
 export function playerSpec(L, opt) {
   const o = opt || {}, prog = o.progress !== false, lv = (o.level || 1);
   const slv = {}; for (const id of L.s) slv[id] = prog ? skLv(id) : 1;
-  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638' }, train: prog ? S.train : {}, dmgMul: (prog ? 1 + 0.06 * wLv(L.w) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
+  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638' }, train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
 }
+// ---------- thông thạo vũ khí: thắng nhiều bằng một loại vũ khí → sao, mỗi sao +2% sát thương ----------
+export const MSTEP = [3, 10, 25, 50, 100];
+const mkey = (id) => { const w = WEAPON[id]; return w ? w.base || w.id : id; };
+export const mPts = (id) => (S.wm && S.wm[mkey(id)]) || 0;
+export const mStars = (id) => { const p = mPts(id); let s = 0; for (const t of MSTEP) if (p >= t) s++; return s; };
+export const mNext = (id) => MSTEP.find((t) => mPts(id) < t) || null;
+export function mAdd(id, v) { if (!S.wm) S.wm = {}; const k = mkey(id), before = mStars(id); S.wm[k] = Math.round(((S.wm[k] || 0) + v) * 10) / 10; persist(); return mStars(id) > before; }
+export const mStarTxt = (id) => { const s = mStars(id); return '★'.repeat(s) + '☆'.repeat(5 - s); };
+
 export { TRAIN, SKILL_MAX };
