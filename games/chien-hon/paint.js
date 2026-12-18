@@ -65,10 +65,10 @@ export function targetPose(f, v, dt) {
     else if (t < rec) { const ur = easeOut((t - m.a1) / Math.max(0.01, rec - m.a1)); lerpP(out, pp[1], fo, ur); if (wpn) out[11] = pp[1][11] + (fo[11] - pp[1][11]) * 1.6 * Math.sin(Math.min(1, ur) * Math.PI * 0.62) ; }
     else lerpP(out, fo, g, ease((t - rec) / Math.max(0.01, m.dur - rec)));
     // dồn trọng tâm: lùi người khi lấy đà, bước dồn tới khi ra đòn, hạ gối lúc chạm
-    if ((f.ground || f.dead) && !m.dive && f.w.kind !== 'gun') { const heavy = f.w.g === 'heavy' ? 1.5 : 1, L = (m.pose === 'kick' ? 5 : f.w.g === 'hand' ? 12 : 15) * heavy;
+    if ((f.ground || f.dead) && !m.dive && f.w.kind !== 'gun') { const heavy = f.w.g === 'heavy' ? 1.5 : 1, L = (m.back ? -8 : m.pose === 'kick' || m.pose === 'sweep' ? 5 : f.w.g === 'hand' ? 12 : 15) * heavy;
       v.lungeT = t < m.a0 ? -5 * heavy * ease(ua) : t < m.a1 ? -5 * heavy + (L + 5 * heavy) * (1 - (1 - us) * (1 - us)) : t < rec ? L : L * (1 - ease((t - rec) / Math.max(0.01, m.dur - rec)));
       const sk = (t < m.a0 ? ease(ua) * 0.6 : t < rec ? 1 : 1 - ease((t - rec) / Math.max(0.01, m.dur - rec))) * 5 * heavy;
-      if (m.pose !== 'kick' && m.pose !== 'uppercut') { out[6] += sk; out[7] -= sk * 1.2; out[8] += sk * 0.8; out[9] -= sk * 1.1; } }
+      if (m.pose !== 'kick' && m.pose !== 'uppercut' && m.pose !== 'sweep') { out[6] += sk; out[7] -= sk * 1.2; out[8] += sk * 0.8; out[9] -= sk * 1.1; } }
     k = 80;
     // vặn hông-vai: lấy đà xoay người ra sau, ra đòn bung về trước, rồi thu về (tay không vặn mạnh hơn)
     if (!m.dive && f.w.kind !== 'gun' && !f.beast) { const amp = f.w.g === 'hand' ? 0.62 : f.w.g === 'heavy' ? 0.5 : 0.4, kick = m.pose === 'kick' ? 0.4 : 1;
@@ -79,7 +79,7 @@ export function targetPose(f, v, dt) {
       if (vr.hop && (f.ground || f.fly)) v.hop = vr.hop * Math.sin(Math.PI * hu); }
   } else if (st === 'block') { out.set(POSE.block); k = 40; if (v.bk > 0) { const q = v.bk / 0.14; out[0] -= 8 * q; out[2] -= 10 * q; out[4] -= 8 * q; out[1] += 6 * q; out[11] -= 6 * q; }
     if (Math.abs(f.vx) > 15) { v.run += Math.abs(f.vx) * dt / (60 * (f.sc || 1)) * Math.PI; const s = Math.sin(v.run), c = Math.cos(v.run); out[6] = 22 + s * 18; out[7] = out[6] - 10 - Math.max(0, c) * 40; out[8] = -22 - s * 18; out[9] = out[8] - 10 - Math.max(0, -c) * 40; out[10] += Math.abs(s) * 3; } }
-  else if (st === 'hit') { if (f.air && !f.ground) lerpP(out, POSE.hit, POSE.fall, 0.5); else out.set(v.hitV ? POSE.hitGut : POSE.hit); k = 40; v.twT = v.hitV ? 0.3 : -0.35; }
+  else if (st === 'hit') { if (f.air && !f.ground) lerpP(out, POSE.hit, POSE.fall, 0.5); else out.set(f.stun > 0.45 ? POSE.stagger : v.hitV ? POSE.hitGut : POSE.hit); k = 40; v.twT = v.hitV ? 0.3 : -0.35; }
   else if (st === 'down') { out.set(POSE.down); k = 18; }
   else if (st === 'getup') { const u = f.t / 0.35; if (u < 0.45) lerpP(out, POSE.down, POSE.kneel, ease(u / 0.45)); else lerpP(out, POSE.kneel, guardPose(f), ease((u - 0.45) / 0.55)); k = 60; }
   else if (st === 'dodge') { if (f.dodgeDir === f.face) { out.set(POSE.roll); out[12] = 360 * ease(f.t / 0.3); } else out.set(POSE.backstep); k = 60; }

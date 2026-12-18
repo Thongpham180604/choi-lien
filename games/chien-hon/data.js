@@ -21,6 +21,9 @@ export const MOVES = {
   dive:     { dur: 0.5, a: [0.08, 0.5], hb: [-20, -60, 1, 80], dmg: 1.5, kb: [260, -200], stun: 0.5, pose: 'dive', down: true, dive: true },
   bash:     { dur: 0.4, a: [0.12, 0.2], hb: [0, -80, 0.8, 40], dmg: 0.9, kb: [330, -60], stun: 0.45, pose: 'kick', lunge: 100 },
   bite:     { dur: 0.38, a: [0.14, 0.24], hb: [0, -60, 1, 50], dmg: 1, kb: [200, -80], stun: 0.3, pose: 'bite', lunge: 280 },
+  lungeAtk: { dur: 0.52, a: [0.17, 0.25], hb: [0, -105, 1.2, 40], dmg: 1.3, kb: [300, -60], stun: 0.42, pose: 'thrust', lunge: 300 },
+  backSlash:{ dur: 0.44, a: [0.12, 0.2], hb: [-10, -130, 1, 100], dmg: 0.9, kb: [200, -40], stun: 0.3, pose: 'slashUp', lunge: -230, back: true },
+  sweep:    { dur: 0.52, a: [0.16, 0.25], hb: [0, -45, 1.15, 45], dmg: 0.85, kb: [140, -260], stun: 0.5, pose: 'sweep', lunge: 50, down: true },
   slam:     { dur: 0.7, a: [0.32, 0.4], hb: [-1, -120, 1, 140], dmg: 1.8, kb: [380, -300], stun: 0.6, pose: 'smash', lunge: 0, down: true, shake: 9 }
 };
 

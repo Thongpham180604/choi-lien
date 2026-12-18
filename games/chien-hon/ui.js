@@ -271,6 +271,8 @@ function howto() {
   <li>🎮 ${T('Tay cầm: X đánh, Y đòn nặng, A nhảy, B lướt, LB đỡ, RB/RT/LT/R3 chiêu, L3 nộ hồn.', 'Gamepad: X attack, Y heavy, A jump, B dodge, LB block, RB/RT/LT/R3 skills, L3 rage.')}</li></ul>
   <h3>${T('Mẹo chiến đấu', 'Combat tips')}</h3><ul>
   <li>${T('Đỡ đúng lúc đòn sắp trúng (0,16 giây đầu) sẽ <b>đỡ hoàn hảo</b>: đối thủ bị choáng, bạn được thêm khí.', 'Block right as a hit lands (first 0.16 s) for a <b>perfect parry</b>: the attacker is stunned and you gain ki.')}</li>
+  <li>${T('<b>Đòn theo hướng</b>: giữ đỡ (S) + đánh = quét chân hạ gục; đang chạy tới + đánh = đâm lao người; giữ lùi + đánh = chém lùi.', '<b>Directional moves</b>: hold block (S) + attack = knockdown sweep; running forward + attack = lunging strike; hold back + attack = retreating slash.')}</li>
+  <li>${T('Mỗi vũ khí có nhịp đánh riêng: bấm nhanh không đánh nhanh hơn, vũ khí nặng ra đòn chậm nhưng đau.', 'Each weapon has its own rhythm: mashing does not attack faster; heavy weapons are slow but hit hard.')}</li>
   <li>${T('<b>Phản đòn</b>: đánh trúng lúc đối thủ đang vung đòn gây thêm 30% sát thương và choáng lâu hơn.', '<b>Counter hit</b>: striking a foe mid-swing deals 30% more damage and stuns longer.')}</li>
   <li>${T('<b>Tụ lực</b>: giữ đòn nặng (K / chuột phải / 💥) để gồng, đầy lực thì đòn mạnh gần gấp đôi và xuyên đỡ.', '<b>Charge</b>: hold heavy (K / right mouse / 💥) to wind up; a full charge nearly doubles damage and breaks guard.')}</li>
   <li>${T('<b>Quật ngã</b>: bấm đòn nặng sát đối thủ đang đỡ để túm và quật xuống đất.', '<b>Throw</b>: press heavy next to a blocking foe to grab and slam them down.')}</li>
