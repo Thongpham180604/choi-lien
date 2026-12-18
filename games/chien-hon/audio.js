@@ -1,37 +1,51 @@
 // Chiến Hồn – âm thanh tự tổng hợp (Web Audio, không dùng tệp), tôn trọng nút tắt tiếng và âm lượng của cổng game.
-// Chuỗi: hiệu ứng → bus sfx ─┐
-//        nhạc → lọc thấp ────┼→ nén → giới hạn đỉnh → master → loa
-//        nền bản đồ ─────────┘
-let ac = null, out = null, noiseBuf = null, brownBuf = null, musicG = null, ambG = null, recent = 0, recentT = 0;
+// Chuỗi: hiệu ứng → bus sfx ──────────────┬──────────────→ nén → giới hạn đỉnh → master → cắt mềm → loa
+//        nhạc (music.js) → âm lượng nhạc ─┤ (bị nén nhỏ khi trúng đòn)      ↑
+//        nền bản đồ ──────────────────────┘                                    │
+//        gửi vang: sfx (ít) + nhạc ─────────→ vang phòng (mạng trễ hồi tiếp dùng chung) ┘
+import { Music, makeReverb } from './music.js';
+let ac = null, out = null, noiseBuf = null, brownBuf = null, musicG = null, musicW = null, ambG = null, recent = 0, recentT = 0, eng = null, tOff = 0;
 const S = () => (window.Core && Core.settings ? Core.settings() : { sfx: 0.8, music: 0.5 });
+const now = () => ac.currentTime + tOff;
+function build(a) {
+  ac = a;
+  const clip = ac.createWaveShaper(), cv = new Float32Array(1024); // cắt mềm cuối chuỗi: tuyến tính tới 0.7, uốn tanh, không bao giờ vượt 0.93
+  for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1, m = Math.abs(x); cv[i] = Math.sign(x) * (m < 0.7 ? m : 0.7 + 0.3 * Math.tanh((m - 0.7) / 0.3)); }
+  clip.curve = cv; clip.connect(ac.destination);
+  const master = ac.createGain(); master.gain.value = 0.82; master.connect(clip);
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; lim.connect(master);
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.16; comp.connect(lim);
+  const rev = makeReverb(ac, comp);
+  out = ac.createGain(); out.connect(comp); const ss = ac.createGain(); ss.gain.value = 0.1; out.connect(ss); ss.connect(rev); // đuôi vang của tiếng va chạm
+  musicG = ac.createGain(); musicG.gain.value = 0; musicG.connect(comp); musicW = ac.createGain(); musicW.gain.value = 0; musicW.connect(rev);
+  ambG = ac.createGain(); ambG.gain.value = 0; ambG.connect(comp);
+  const n = ac.sampleRate; noiseBuf = ac.createBuffer(1, n, n); brownBuf = ac.createBuffer(1, n, n);
+  const d = noiseBuf.getChannelData(0), bd = brownBuf.getChannelData(0); let l = 0;
+  for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; d[i] = w; l = (l + 0.02 * w) / 1.02; bd[i] = l * 3.5; }
+  eng = new Music(ac, musicG, musicW);
+}
 function ctx() {
   if (ac) return ac; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  try {
-    ac = new AC();
-    const master = ac.createGain(); master.gain.value = 0.82; master.connect(ac.destination);
-    const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; lim.connect(master);
-    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.16; comp.connect(lim);
-    out = ac.createGain(); out.connect(comp);
-    const mlp = ac.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 2600; mlp.connect(comp); musicG = ac.createGain(); musicG.connect(mlp);
-    ambG = ac.createGain(); ambG.gain.value = 0; ambG.connect(comp);
-    const n = ac.sampleRate; noiseBuf = ac.createBuffer(1, n, n); brownBuf = ac.createBuffer(1, n, n);
-    const d = noiseBuf.getChannelData(0), bd = brownBuf.getChannelData(0); let l = 0;
-    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; d[i] = w; l = (l + 0.02 * w) / 1.02; bd[i] = l * 3.5; }
-  } catch (e) { ac = null; }
+  try { build(new AC()); eng.prep(); } catch (e) { ac = null; }
   return ac;
 }
-['pointerdown', 'keydown', 'touchstart'].forEach((e) => window.addEventListener(e, () => { const a = ctx(); if (a && a.state === 'suspended') a.resume(); }, { capture: true, passive: true }));
-document.addEventListener('visibilitychange', () => { if (ambG && ac) ambG.gain.setTargetAtTime(document.hidden ? 0 : ambVol(), ac.currentTime, 0.2); });
+// âm lượng: hiệu ứng theo sfx, nhạc + nền theo music của cổng game; đọc cài đặt tối đa 2 lần/giây
+let volT = -1, vS = 0.8, vM = 0.4, vMute = false;
+function vols(force) { const t = performance.now(); if (!force && t - volT < 500) return; volT = t; const st = S(); vS = st.sfx ?? 0.8; vM = st.music ?? 0.4; vMute = muted();
+  if (!ac) return; const m = vMute ? 0 : vM * 0.8, ct = ac.currentTime; musicG.gain.setTargetAtTime(m, ct, 0.08); musicW.gain.setTargetAtTime(m, ct, 0.08); }
+['pointerdown', 'keydown', 'touchstart'].forEach((e) => window.addEventListener(e, () => { const fresh = !ac, a = ctx(); if (!a) return; if (a.state === 'suspended' && !document.hidden) a.resume(); if (fresh && want) musicMode(want.mode, want.opt); }, { capture: true, passive: true }));
+// ẩn tab: tạm dừng hẳn AudioContext (không tốn CPU), hiện lại thì chạy tiếp đúng nhịp
+document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { if (ac.state === 'running') ac.suspend(); } else if (ac.state === 'suspended') ac.resume(); });
 const muted = () => !!(window.Hub && Hub.sound && Hub.sound.muted);
 // giới hạn số tiếng trong 60ms và chống lặp cùng một tiếng quá dày (đạn liên thanh, nhiều đòn cùng lúc)
 const lastBy = {};
-function ok(name) { if (!ac || document.hidden || muted()) return false; const now = ac.currentTime;
-  if (now - recentT > 0.06) { recentT = now; recent = 0; } if (++recent > 6) return false;
-  if (name && now - (lastBy[name] || -1) < 0.028) return false; lastBy[name] = now;
-  out.gain.value = (S().sfx ?? 0.8) * 0.8; return true; }
+function ok(name) { if (!ac || document.hidden) return false; vols(); if (vMute) return false; const t = now();
+  if (t - recentT > 0.06) { recentT = t; recent = 0; } if (++recent > 6) return false;
+  if (name && t - (lastBy[name] || -1) < 0.028) return false; lastBy[name] = t;
+  out.gain.value = vS * 0.8; return true; }
 // ---------- khối dựng: mỗi tiếng chỉ 2–3 nút ----------
-function tone(f, d, type, v, f2, delay, atk) { const t = ac.currentTime + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (atk || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); }
-function noise(d, v, type, f, f2, q, delay, atk, brown) { const t = ac.currentTime + (delay || 0), s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = brown ? brownBuf : noiseBuf; s.loop = true; fl.type = type || 'lowpass'; fl.frequency.setValueAtTime(f || 1200, t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + d); fl.Q.value = q || 0.8;
+function tone(f, d, type, v, f2, delay, atk) { const t = now() + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (atk || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); }
+function noise(d, v, type, f, f2, q, delay, atk, brown) { const t = now() + (delay || 0), s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = brown ? brownBuf : noiseBuf; s.loop = true; fl.type = type || 'lowpass'; fl.frequency.setValueAtTime(f || 1200, t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + d); fl.Q.value = q || 0.8;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (atk || 0.003)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.02); }
 const R = (a, b) => a + Math.random() * (b - a);
 // tiếng kim loại: vài hoạ âm không điều hoà tắt dần
@@ -100,20 +114,34 @@ const SFX = {
   err: () => { tone(180, 0.14, 'square', 0.07, 150); tone(170, 0.14, 'square', 0.05, 140, 0.09); },
   round: () => { noise(0.05, 0.3, 'highpass', 2000); metal(392, 0.9, 0.12); tone(98, 0.5, 'sine', 0.35, 70); }
 };
-// va chạm theo loại vũ khí: k = độ mạnh 0.6–1.4
+// va chạm theo loại vũ khí: k = độ mạnh 0.6–1.4. Mỗi đòn 3 lớp: chát (<15ms, cho cảm giác "trúng") – thân (vật liệu: thịt, thép, gỗ, sắt nặng)
+// – đuôi (vang phòng qua bus vang dùng chung + rung trầm/đổ vụn khi đòn lớn). Cao độ ngẫu nhiên nhẹ để không lặp máy móc.
 const IMP = {
-  hand: (k, big) => { noise(0.08 * k, 0.5 * k, 'lowpass', 1400, 220, 0.8, 0, 0.002, true); tone(R(125, 145), 0.1, 'sine', 0.5 * k, 55); noise(0.025, 0.18 * k, 'bandpass', 2200, null, 1.2); if (big) tone(70, 0.22, 'sine', 0.6, 32); },
-  blade: (k, big) => { noise(0.09, 0.42 * k, 'bandpass', 4200, 1600, 1.4, 0, 0.002); noise(0.07, 0.35 * k, 'lowpass', 900, 150, 0.8, 0, 0.003, true); tone(R(115, 135), 0.07, 'sine', 0.35 * k, 60); if (big) { noise(0.18, 0.4, 'highpass', 2500, 6000, 0.8, 0.02); tone(75, 0.22, 'sine', 0.55, 34); } },
-  pole: (k, big) => { noise(0.035, 0.5 * k, 'bandpass', 1500, null, 4); tone(R(200, 240), 0.08, 'triangle', 0.25 * k, 100); noise(0.1, 0.42 * k, 'lowpass', 800, 120, 0.8, 0, 0.003, true); if (big) tone(68, 0.25, 'sine', 0.6, 32); },
-  heavy: (k, big) => { noise(0.28, 0.7 * k, 'lowpass', 700, 60, 0.7, 0, 0.003, true); tone(78, 0.3, 'sine', 0.8 * k, 32); noise(0.05, 0.3 * k, 'bandpass', 2600, 900, 1.2); if (big) noise(0.5, 0.25, 'lowpass', 300, 40, 0.7, 0.06, 0.02, true); },
-  shield: (k, big) => { metal(R(420, 480), 0.2, 0.12 * k); noise(0.1, 0.45 * k, 'lowpass', 1000, 150, 0.8, 0, 0.003, true); tone(110, 0.1, 'sine', 0.4 * k, 55); if (big) tone(70, 0.22, 'sine', 0.55, 32); },
+  hand: (k, big) => { noise(0.012, 0.5 * k, 'bandpass', R(2600, 3400), null, 1.1, 0, 0.0008); // chát da
+    noise(0.11 * k, 0.6 * k, 'lowpass', R(1100, 1400), 160, 0.9, 0.002, 0.003, true); tone(R(105, 125), 0.13, 'sine', 0.55 * k, 48, 0.003, 0.004); // thân: thịt + lồng ngực dội
+    if (big) { tone(62, 0.32, 'sine', 0.6, 30, 0.01, 0.006); noise(0.26, 0.2, 'lowpass', 420, 60, 0.7, 0.03, 0.02, true); } },
+  blade: (k, big) => { noise(0.006, 0.4 * k, 'highpass', 5200, null, 0.7, 0, 0.0005); // mép lưỡi chạm
+    noise(0.1, 0.45 * k, 'bandpass', R(4800, 5600), 1400, 1.6, 0.002, 0.004); noise(0.08, 0.38 * k, 'lowpass', 900, 140, 0.8, 0.004, 0.003, true); // xé quét xuống + thân
+    tone(R(2900, 3400), 0.18, 'sine', 0.045 * k, null, 0.001, 0.001); // lưỡi còn rung mảnh
+    if (big) { noise(0.2, 0.28, 'bandpass', 2600, 700, 1.2, 0.03, 0.02); tone(72, 0.26, 'sine', 0.5, 32, 0.006); } },
+  pole: (k, big) => { noise(0.01, 0.48 * k, 'bandpass', 1900, null, 3, 0, 0.0006); // chát gỗ
+    tone(R(380, 440), 0.06, 'triangle', 0.3 * k, 300, 0.001, 0.002); tone(R(1050, 1200), 0.035, 'sine', 0.14 * k, null, 0.001, 0.001); // tiếng "cốc" của cán gỗ: hai mode rung
+    noise(0.1, 0.42 * k, 'lowpass', 800, 120, 0.8, 0.004, 0.003, true); if (big) tone(66, 0.28, 'sine', 0.55, 32, 0.008); },
+  heavy: (k, big) => { noise(0.015, 0.55 * k, 'bandpass', 2200, null, 0.9, 0, 0.0008); // chát
+    noise(0.3, 0.72 * k, 'lowpass', 900, 55, 0.7, 0.003, 0.003, true); tone(80, 0.34, 'sine', 0.8 * k, 30, 0.004, 0.004); // nghiền + sức nặng
+    if (big) { noise(0.6, 0.25, 'lowpass', 380, 40, 0.7, 0.07, 0.04, true); noise(0.35, 0.07, 'bandpass', 1800, 600, 2, 0.09, 0.03); } }, // đổ vụn
+  shield: (k, big) => { noise(0.01, 0.4 * k, 'bandpass', 3200, null, 1.2, 0, 0.0006); metal(R(420, 480), 0.26, 0.11 * k, 0.001); // chát + khiên thép ngân
+    noise(0.1, 0.42 * k, 'lowpass', 1000, 150, 0.8, 0.003, 0.003, true); tone(110, 0.12, 'sine', 0.38 * k, 55, 0.003); if (big) tone(70, 0.24, 'sine', 0.5, 32, 0.006); },
   gun: (k, big) => { noise(0.04, 0.4 * k, 'highpass', 2500); noise(0.08, 0.35 * k, 'lowpass', 1200, 200, 0.8, 0, 0.002, true); tone(R(150, 180), 0.06, 'sine', 0.3 * k, 70); if (big) tone(70, 0.2, 'sine', 0.5, 32); }
 };
 // tiếng chung đi kèm ngay sau một sự kiện đã có tiếng riêng (trúng đòn theo vũ khí, chiêu theo hệ) thì bỏ qua
 const swallow = new Set(), GRP = { hit: 'hit', hitBig: 'hit', cut: 'hit', cast: 'cast', swing: 'swing', whiff: 'swing' };
-export function sfx(name) { if (!ctx()) return; const gk = GRP[name]; if (gk && swallow.has(gk)) { swallow.delete(gk); return; } if (!ok(name)) return; try { (SFX[name] || SFX.hit)(); } catch (e) { /* bỏ qua */ } }
+// tiếng lớn: nén nhạc xuống một nhịp ngắn và đẩy cường độ nhạc lên
+const LOUD = { boom: 0.35, bigboom: 0.5, slam: 0.3, thunder: 0.4, ko: 0.5, break: 0.35, parry: 0.25, counter: 0.2, shotgun: 0.25, meteor: 0.3, dragon: 0.25, aura: 0.2, fall: 0.12, hitBig: 0.3 };
+function hitMusic(d, b) { if (!eng) return; eng.duck(d, now()); eng.bump(b); }
+export function sfx(name) { if (!ctx()) return; const gk = GRP[name]; if (gk && swallow.has(gk)) { swallow.delete(gk); return; } if (!ok(name)) return; try { (SFX[name] || SFX.hit)(); } catch (e) { /* bỏ qua */ } if (LOUD[name]) hitMusic(LOUD[name], LOUD[name] * 0.3); }
 // gọi từ sự kiện trúng đòn (biết loại vũ khí, độ mạnh)
-export function impact(g, big, dmg) { swallow.add('hit'); if (!ctx() || !ok('imp')) return; const k = Math.max(0.6, Math.min(1.35, 0.6 + (dmg || 10) / 60)) * (big ? 1.15 : 1); try { (IMP[g] || IMP.hand)(Math.min(1.4, k), !!big); } catch (e) { /* bỏ qua */ } }
+export function impact(g, big, dmg) { swallow.add('hit'); if (!ctx() || !ok('imp')) return; const k = Math.max(0.6, Math.min(1.35, 0.6 + (dmg || 10) / 60)) * (big ? 1.15 : 1); try { (IMP[g] || IMP.hand)(Math.min(1.4, k), !!big); } catch (e) { /* bỏ qua */ } hitMusic(0.12 + 0.12 * k + (big ? 0.12 : 0), 0.05 * k + (big ? 0.05 : 0)); }
 // chiêu theo hệ: một lớp màu âm ngắn thay cho tiếng 'cast' chung
 const CAST = {
   fire: () => { noise(0.35, 0.3, 'lowpass', 600, 2200, 0.8, 0, 0.08); tone(220, 0.3, 'sawtooth', 0.06, 440, 0, 0.06); },
@@ -136,8 +164,8 @@ const SW = {
   hand: (h) => { noise(h ? 0.14 : 0.1, 0.2, 'bandpass', R(500, 650), 1600, 1.4, 0, 0.02); },
   shield: (h) => { noise(h ? 0.2 : 0.14, 0.24, 'bandpass', R(400, 500), 1500, 1.4, 0, 0.03); }
 };
-export function swingSfx(g, heavy) { swallow.add('swing'); if (!ctx() || !SW[g] || !ok('swing')) { if (!SW[g]) swallow.delete('swing'); return; } try { SW[g](heavy); } catch (e) { /* bỏ qua */ } }
-export function castSfx(g) { swallow.add('cast'); if (!ctx() || !ok('cast')) return; try { (CAST[g] || SFX.cast)(); } catch (e) { /* bỏ qua */ } }
+export function swingSfx(g, heavy) { swallow.add('swing'); if (!ctx() || !SW[g] || !ok('swing')) { if (!SW[g]) swallow.delete('swing'); return; } try { SW[g](heavy); } catch (e) { /* bỏ qua */ } if (eng) eng.bump(heavy ? 0.02 : 0.012); }
+export function castSfx(g) { swallow.add('cast'); if (!ctx() || !ok('cast')) return; try { (CAST[g] || SFX.cast)(); } catch (e) { /* bỏ qua */ } hitMusic(g === 'ult' ? 0.35 : 0.12, g === 'ult' ? 0.15 : 0.04); }
 
 // ---------- âm nền theo bản đồ (rất nhẹ, theo âm lượng nhạc) ----------
 const AMB = {
@@ -151,7 +179,7 @@ const AMB = {
   void: { f: 300, q: 0.7, t: 'lowpass', lfo: 0.06, d: 0.4, v: 0.35, drone: 55 }
 };
 let amb = null, ambMap = null;
-const ambVol = () => (muted() ? 0 : (S().music ?? 0.5) * 0.16);
+const ambVol = () => { vols(); return vMute ? 0 : vM * 0.16; };
 function ambStop() { if (!amb) return; const t = ac.currentTime; ambG.gain.setTargetAtTime(0, t, 0.25); const a = amb; amb = null; setTimeout(() => { for (const n of a) { try { n.stop(); } catch (e) { /* */ } } }, 1200); }
 function ambStart(id) {
   const P = AMB[id]; if (!P || !ctx()) return; if (amb) ambStop(); const t = ac.currentTime + 0.05, nodes = [];
@@ -162,22 +190,31 @@ function ambStart(id) {
   amb = nodes; ambG.gain.cancelScheduledValues(t); ambG.gain.setValueAtTime(0, t); ambG.gain.linearRampToValueAtTime(document.hidden ? 0 : ambVol(), t + 2.5);
 }
 
-// ---------- nhạc nền chiến đấu: trống + bass, theo âm lượng nhạc của cổng game ----------
-let mt = 0, step = 0, on = false, bpm = 132, key = 0;
-const SCALES = [[0, 3, 5, 7, 10], [0, 2, 3, 7, 8], [0, 3, 5, 6, 7]];
-export function music(play, opt) {
-  if (!play) { on = false; clearInterval(mt); mt = 0; if (ac) ambStop(); return; }
-  if (!ctx()) return; if (opt && opt.map && opt.map !== ambMap) { ambMap = opt.map; if (amb) ambStop(); } if (ambMap && !amb) ambStart(ambMap);
-  key = (opt && opt.key) || 0; bpm = (opt && opt.bpm) || 132; if (on) return; on = true; step = 0;
-  mt = setInterval(() => {
-    if (!ac || document.hidden || muted()) return; const vol = (S().music ?? 0.5) * 0.3; if (vol <= 0.001) return; musicG.gain.value = vol;
-    const t = ac.currentTime + 0.05, s = step++ % 32, sc = SCALES[key % 3], root = 55 * Math.pow(2, [0, 3, 5, -2][(step >> 5) % 4] / 12);
-    const hit = (f, d, type, v, f2) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(musicG); o.start(t); o.stop(t + d + 0.02); };
-    const nz = (d, v, f) => { const sN = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); sN.buffer = noiseBuf; fl.type = 'highpass'; fl.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); sN.connect(fl); fl.connect(g); g.connect(musicG); sN.start(t, Math.random() * 0.5); sN.stop(t + d); };
-    if (s % 8 === 0 || s % 8 === 3 || s === 14) hit(150, 0.18, 'sine', 0.9, 40);
-    if (s % 8 === 4) nz(0.12, 0.45, 1800);
-    if (s % 2 === 1) nz(0.04, 0.12, 7000);
-    if (s % 2 === 0) hit(root * Math.pow(2, sc[(s >> 1) % 3 === 2 ? 2 : 0] / 12), 0.2, 'sawtooth', 0.2);
-    if (s % 4 === 2 && Math.random() < 0.6) hit(root * 4 * Math.pow(2, sc[(Math.random() * 5) | 0] / 12), 0.25, 'triangle', 0.1);
-  }, 60000 / bpm / 4);
+// ---------- nhạc nền thích ứng (music.js): menu / theo bản đồ / trùm / nhạc hiệu thắng–thua ----------
+// Bộ hẹn giờ 50ms chỉ đặt lịch trước 220ms trên đồng hồ âm thanh (không phụ thuộc độ trễ khung hình); tắt khi không có nhạc.
+let want = null, lastFight = null, timer = 0, hintT = 0;
+function pumpLoop() { if (!ac || !eng) return; vols(); if (document.hidden || ac.state !== 'running' || vMute || vM < 0.01) return; eng.pump(ac.currentTime + 0.22); } // tắt tiếng / nhạc = 0: không đặt nốt nào (bật lại thì nhảy tới đúng nhịp)
+function runTimer(on) { if (on && !timer) timer = setInterval(pumpLoop, 50); else if (!on && timer) { clearInterval(timer); timer = 0; } }
+// mode: 'menu' | 'fight' (opt: { map, boss }) | 'win' | 'lose' | 'off'
+export function musicMode(mode, opt) {
+  want = mode === 'win' || mode === 'lose' ? null : { mode, opt }; if (mode === 'fight') lastFight = opt || lastFight;
+  if (!ac) return; vols(true);
+  if (mode === 'win' || mode === 'lose') { runTimer(false); ambStop(); eng.sting(mode); return; }
+  if (mode === 'off') { runTimer(false); eng.setMode('off'); ambStop(); return; }
+  const map = opt && opt.map; if (mode === 'fight' && map && map !== ambMap) { ambMap = map; if (amb) ambStop(); } if (mode === 'fight' && ambMap && !amb) ambStart(ambMap); if (mode === 'menu') ambStop();
+  eng.setMode(mode, opt); runTimer(true); pumpLoop();
 }
+// tương thích cũ: music(true, { map, boss }) vào nhạc trận; music(true) không có bản đồ = tiếp tục nhạc trận trước đó (sau khi tạm dừng); music(false) tắt
+export function music(play, opt) {
+  if (!play) { musicMode('off'); return; }
+  musicMode('fight', opt && opt.map ? { map: opt.map, boss: !!opt.boss } : lastFight || { map: 'temple' });
+}
+// gọi mỗi khung hình trong trận (tự giới hạn 4 lần/giây): máu người chơi, trùm còn sống và máu trùm, bản đồ (phiêu lưu đổi vùng)
+export function musicHint(p, b) {
+  if (!eng || !b) return; const t = performance.now(); if (t - hintT < 250) return; hintT = t;
+  let boss = null; for (const f of b.f) if (f.boss && f.team === 1 && !f.dead) { boss = f.hp / f.maxHp; break; }
+  const map = b.map && b.map.id; if (map && map !== ambMap && eng.mode === 'fight') { ambMap = map; ambStart(map); lastFight = { map, boss: boss != null }; }
+  eng.hint({ boss, hp: p && !p.dead ? p.hp / p.maxHp : 1, map });
+}
+// chỉ dùng khi kiểm thử: dựng chuỗi âm thanh trên OfflineAudioContext để kết xuất ra tệp WAV
+export const __test = { state: () => ({ ac: ac && ac.state, mode: eng && eng.mode, key: eng && eng.key, notes: eng && eng.notes, I: eng && +eng.I.toFixed(2), timer: !!timer }), attach(oac) { build(oac); vS = 0.8; vM = 0.4; vMute = false; volT = 1e15; const m = vM * 0.8; musicG.gain.value = m; musicW.gain.value = m; return { eng, sfx, impact, swingSfx, castSfx, at: (t) => { tOff = t; } }; } };

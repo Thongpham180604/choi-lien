@@ -4,7 +4,7 @@ import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEAS
 import { Scene } from './scene.js';
 import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
-import { sfx, music, impact, swingSfx, castSfx } from './audio.js';
+import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint } from './audio.js';
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
 import { matchEnd } from './progression.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
@@ -86,7 +86,7 @@ function startMode(kind, cfg) {
   layoutTouch(kind === 'duo' ? 2 : 1);
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1, map: G.b.map && G.b.map.id }); Hub.started(); return; }
   if (kind === 'lab') { setupLab(); music(false); Hub.started(); return; }
-  setupRound(); music(true, { bpm: kind === 'surv' ? 140 : 132, key: Math.floor(Math.random() * 3), map: G.b.map && G.b.map.id }); Hub.started(); S.stats.played++; persist();
+  setupRound(); music(true, { bpm: kind === 'surv' ? 140 : 132, key: Math.floor(Math.random() * 3), map: G.b.map && G.b.map.id, boss: !!(G.foe && G.foe.boss) }); Hub.started(); S.stats.played++; persist();
 }
 function setupRound() {
   const k = G.kind, c = G.cfg, map = c.map || S.opt.map; G.phase = 'intro'; G.phaseT = 0; hudReset();
@@ -176,7 +176,7 @@ function nextWave() {
 
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#ffd34e', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  labBar(false); music(false); Input.active = false; G = null; demo(); UI.home();
+  labBar(false); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
 }
 // trận minh hoạ chạy sau menu
 function demo() {
@@ -204,6 +204,7 @@ function update(dt) {
   if (b.squad) squadThrottle(b);
   b.step(dt);
   for (const e of b.ev) onEvent(e); b.ev.length = 0;
+  if (G.kind !== 'demo' && G.kind !== 'lab') musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
   if (G.kind === 'adv') G.adv.postStep(dt);
   Input.endFrame();
   if (G.kind === 'demo') { for (const f of b.f) if (f.dead && f.deadT > 2) { f.dead = false; f.hp = f.maxHp; f.st = 'idle'; f.x = -f.face * 200; f.y = 0; f.vx = f.vy = 0; } return; }
@@ -251,7 +252,7 @@ function endRound(winner) {
 }
 function collect() { const p = G.p1; if (!p) return; G.stats.dealt += p.dealt; G.stats.taken += p.taken; G.stats.combo = Math.max(G.stats.combo, p.maxCombo); S.stats.maxCombo = Math.max(S.stats.maxCombo, p.maxCombo); }
 function endMatch(win) {
-  if (G.phase === 'end') return; G.phase = 'end'; music(false); Input.active = false;
+  if (G.phase === 'end') return; G.phase = 'end'; musicMode(win || G.kind === 'duo' ? 'win' : 'lose'); Input.active = false;
   const k = G.kind, st = G.stats, res = { kind: k, win, stats: st, gold: 0, lines: [] };
   if (k === 'surv') { collect(); const w = G.wave - 1; res.win = true; res.title = T('Trụ được ', 'Survived ') + w + T(' đợt', ' waves'); res.gold = w * 25; if (w > S.best.surv) S.best.surv = w; res.best = S.best.surv; Hub.saveScore(w, 'surv'); if (w >= 10) Hub.unlock('surv10'); }
   else if (k === 'duo') { res.title = win ? T('P1 THẮNG!', 'P1 WINS!') : T('P2 THẮNG!', 'P2 WINS!'); res.score = G.wins.join(' – '); }
@@ -553,10 +554,10 @@ bindTouch(cv, toLogical, () => G && G.kind !== 'demo' && G.phase !== 'end');
 Hub.on('restart', () => { if (G && G.kind !== 'demo' && G.kind !== 'adv') API.retry(); });
 Hub.on('exit', () => { if (G && G.kind === 'adv') persist(true); });
 Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTimeout(() => { const row = document.querySelector('.hub-ov .hub-row'); if (!row || row.querySelector('.dsq-menu')) return; const bt = document.createElement('button'); bt.className = 'hub-btn dsq-menu'; bt.textContent = T('Về menu', 'Main menu'); bt.onclick = () => { Hub.resume(); if (G && G.kind === 'adv') persist(true); toMenu(); }; row.appendChild(bt); if (G && G.kind === 'adv') { const r = row.querySelector('[data-a="restart"]'); if (r) r.remove(); } }, 0); });
-Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(true, { bpm: 132 }); });
+Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(true, { bpm: 132 }); else if (!G || G.kind === 'demo') musicMode('menu'); });
 
 // ---------- khởi động ----------
-resize(); demo(); UI.init(API); UI.home();
+resize(); demo(); UI.init(API); UI.home(); musicMode('menu');
 Hub.loop(update, render, 120).start();
 window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; } };
 
