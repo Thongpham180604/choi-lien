@@ -608,6 +608,13 @@ function pauldron(ctx, x, y, ax, ay, kind, c, O, flat, sz, trim) {
     if (trim) { ctx.strokeStyle = trim; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-6.4, -8.6); ctx.quadraticCurveTo(-12.6, 0, -6.4, 8.6); ctx.stroke(); } }
   ctx.restore();
 }
+// chớp trúng đòn: màu bị làm nhạt + sáng lên về phía trắng ngà (mức k đã lượng tử hoá → bộ nhớ đệm nhỏ), giữ nguyên alpha
+const flC = new Map();
+function hitTint(c, k) { if (typeof c !== 'string') return c; const key = c + k; let v = flC.get(key); if (v) return v; if (flC.size > 4000) flC.clear();
+  let A, al = ''; if (c[0] === '#') A = hx2(c); else { const m = c.match(/[\d.]+/g); if (!m || m.length < 3) return c; A = [+m[0], +m[1], +m[2]]; if (m.length > 3) al = ',' + m[3]; }
+  const l = A[0] * 0.3 + A[1] * 0.55 + A[2] * 0.15, W = [244, 236, 226];
+  v = (al ? 'rgba(' : 'rgb(') + A.map((x, i) => { const d = x + (l - x) * k * 1.2; return Math.round(d + (W[i] - d) * k); }).join(',') + al + ')'; flC.set(key, v); return v; }
+const flK = (o) => { const f = o && o.flash; return typeof f === 'number' && f > 0.02 ? Math.max(1, Math.round(f * 4)) * 0.09 : 0; };
 // Vẽ nhân vật hình người. ctx đã dịch tới chân nhân vật, đã lật theo hướng nhìn.
 export function drawHuman(ctx, f, v, time, opt) {
   const p = v.dp || v.p; let foot = solve(p);
@@ -627,8 +634,8 @@ export function drawHuman(ctx, f, v, time, opt) {
   const top = body ? mute(body.c) : bt === 'plate' ? mix(STEEL, acc, 0.16) : bt === 'mail' ? '#6a6c72' : bt === 'leather' ? mix(acc, '#4a3426', 0.62) : bt === 'coat' ? mix(acc, '#1c1a22', 0.3) : bt === 'vest' ? mix(acc, '#7a8a52', 0.5) : bt === 'bare' ? skin : acc;
   if (!head && e.head) { const hc = e.head === 'helm' ? STEEL : e.head === 'oni' ? '#7a1e1e' : e.head === 'cowl' ? mix(acc, '#1a1820', 0.45) : e.head === 'wrap' ? mix(acc, '#c8b898', 0.55) : e.head === 'band' ? '#7a1e22' : e.head === 'mask' ? '#24222c' : e.head === 'conical' ? '#b8a070' : '#4a3a34'; head = HG[e.head] || (HG[e.head] = {}); head.t = e.head; head.c = hc; }
   const pants = metal ? mix(top, '#000000', 0.5) : mute(look.pants || '#2a2638');
-  const white = opt && opt.flash, sil = opt && opt.sil;
-  const C = (c) => (white ? '#ffffff' : sil ? sil : c), O = white ? '#ffffff' : sil ? sil : OL;
+  const white = opt && opt.flash === true, sil = opt && opt.sil, hk = flK(opt);
+  const C = (c) => (white ? '#ffffff' : sil ? sil : hk ? hitTint(c, hk) : c), O = white ? '#ffffff' : sil ? sil : OL;
   RIMS = rgba((opt && opt.rim) || '#ffd9aa', 0.42); RIMG = rgba((opt && opt.rim) || '#ffd9aa', 0.14);
   const bk = e.build; for (let i = 0; i < 10; i++) { AWs[i] = AW[i] * bk; LGWs[i] = LGW[i] * (0.5 + bk * 0.5); }
   // vặn người khi ra đòn: vai/tay xoay theo hông (kiểu Shadow Fight), chân xoay ít hơn
@@ -902,7 +909,7 @@ function drawFoot(ctx, x, y, c, O, m, flat, back) {
 
 // ---------- quái thú ----------
 export function drawBeast(ctx, f, v, time, opt) {
-  const sp = f.beast, white = opt && opt.flash, C = (c) => (white ? '#fff' : c), O = white ? '#fff' : OUT, s = 1;
+  const sp = f.beast, white = opt && opt.flash === true, hk = flK(opt), C = (c) => (white ? '#fff' : hk ? hitTint(c, hk) : c), O = white ? '#fff' : OUT, s = 1;
   const atk = f.st === 'atk' && f.mv ? Math.min(1, f.t / Math.max(0.01, f.mv.a1)) : 0, hurt = f.st === 'hit' || f.dead;
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = O; ctx.lineWidth = 2.4;
   if (f.dead) { ctx.globalAlpha *= Math.max(0, 1 - f.deadT * 0.8); }

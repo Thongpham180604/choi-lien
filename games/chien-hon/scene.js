@@ -1,8 +1,8 @@
 // Chiến Hồn – bối cảnh, camera, đạn/chiêu, hiệu ứng.
-import { ragWanted, ragStart, ragStep, flinch } from './rag.js';
+import { ragWanted, ragStart, ragStep, flinch, ragHand } from './rag.js';
 import { MAP, SKILL, WEAPON } from './data.js';
 const TURN_T = 0.13;
-import { drawHuman, drawBeast, visOf, stepPose, rgba, shade } from './paint.js';
+import { drawHuman, drawBeast, drawWeapon, visOf, stepPose, rgba, shade } from './paint.js';
 
 const OUT = '#14101f';
 const TAU = Math.PI * 2;
@@ -269,7 +269,13 @@ function elOfCol(c) { if (!COL_EL) { COL_EL = new Map(); for (const id in SKILL)
 const EDGE = { blade: 1, saber: 1, claw: 1, katar: 1, cleaver: 1, saw: 1, fan: 1 }, EDGE_TIP = { spear: 1, trident: 1, glaive: 1, scythe: 1, sickle: 1, axe: 1 };
 function hitKind(W) { if (!W) return 0; if (W.kind === 'gun') return { gun: 1 }; const d = W.draw || {}, heavy = W.g === 'heavy' || W.wt >= 0.85, edge = !!(EDGE[d.t] || EDGE_TIP[d.tip] || d.t === 'whip'); return { heavy, edge, blunt: !edge }; }
 const isWarm = (c) => { if (!c || c[0] !== '#' || c.length < 7) return true; const R = parseInt(c.slice(1, 3), 16), B = parseInt(c.slice(5, 7), 16); return R > 190 && B < 130; };
-const FX_BG = { circle: 1, shock: 1, after: 1, spike: 1, hand: 1, coffin: 1, sand: 1, geyser: 1, log: 1, crack: 1, scorch: 1 };
+const FX_BG = { gring: 1, circle: 1, shock: 1, after: 1, spike: 1, hand: 1, coffin: 1, sand: 1, geyser: 1, log: 1, crack: 1, scorch: 1 };
+// đấu sĩ do người chơi điều khiển: HUD (main.js) hiện băng rôn phản đòn / đỡ / né hoàn hảo / nộ hồn cho họ
+const hudOwn = (f) => !!f && f.ctrl === 'human';
+// hướng + độ dài bóng đổ theo nguồn sáng chính của bản đồ (âm: bóng ngả sang trái). Đêm/ánh sáng tán xạ: chỉ bóng tiếp đất
+const LDIR = { temple: -0.9, bamboo: 0.8, sakura: -0.55, snow: -0.5, roof: -0.3 };
+// vũ khí không rơi khỏi tay khi gục (gắn vào tay / tay không)
+const NODROP = { none: 1, claw: 1, katar: 1, tonfa: 1, fist: 1, gauntlet: 1 };
 const AMB = { snow: [['snow', 64]], sakura: [['petal', 40]], volcano: [['ember', 34], ['ash', 24]], storm: [['rain', 110]], bamboo: [['dust', 26], ['leaf', 16]], void: [['mote', 44]], temple: [['dust', 34], ['leafo', 7]], roof: [['drizzle', 56]] };
 
 export class Scene {
@@ -339,30 +345,38 @@ export class Scene {
   event(e, b) {
     const R = Math.random, q = this.quality;
     switch (e.k) {
-      case 'hit': { let tf = null; if (b && e.f != null) { tf = b.f.find((f) => f.id === e.f); if (tf && !tf.beast) flinch(visOf(this.vis, tf), e.big ? 2 : 1, e.dir, tf.face); }
-        const W = e.w ? WEAPON[e.w] : null, el = W ? (W.el ? EL_ID[W.el] : null) : elOfCol(e.c);
+      case 'hit': { let tf = null; const W = e.w ? WEAPON[e.w] : null, K = hitKind(W), hv = !!(K && K.heavy), el = W ? (W.el ? EL_ID[W.el] : null) : elOfCol(e.c), crit = this._crit; this._crit = 0;
+        // sức nặng cú đánh: đòn to / vũ khí nặng / sát thương cao → thân bị đẩy lệch, vặn người rõ hơn
+        const pw = (e.big ? 1.5 : 0.75) + (hv ? 0.9 : 0) + Math.min(1.2, (e.dmg || 0) / 45);
+        if (b && e.f != null) { tf = b.f.find((f) => f.id === e.f); if (tf && !tf.beast) flinch(visOf(this.vis, tf), pw, e.dir, tf.face); }
         this.impact(e.x, e.y, e.dir || 1, e.big, W, el, e.c, e.team);
-        this.nums.push({ x: e.x + (R() - 0.5) * 20, y: e.y - 30, v: e.dmg, life: 0.85, big: e.big, c: e.team === 0 ? '#ff7a8a' : '#fff4b0', combo: e.combo });
-        const vv = this.vis.get(e.f); if (vv) vv.flash = 0.07; break; }
+        this.nums.push({ x: e.x + (R() - 0.5) * 16, y: e.y - 34, v: e.dmg, life: crit ? 1.05 : 0.8, l0: crit ? 1.05 : 0.8, big: e.big, crit, c: crit ? '#ffd27a' : e.team === 0 ? '#e88a8a' : '#efe6d2', vx: (e.dir || 1) * (14 + R() * 14) });
+        // ánh sáng trúng đòn: chớp sáng/nhạt màu rất ngắn, mạnh theo lực đánh (không phải khối trắng)
+        const vv = this.vis.get(e.f); if (vv) { vv.fl0 = vv.flash = e.big || hv ? 0.1 : 0.065; vv.flK = Math.min(1, 0.3 + pw * 0.18); } break; }
       case 'block': { let bf = null, bd = 1e9; if (b) { for (const f of b.f) { const d = Math.abs(f.x - e.x); if (f.st === 'block' && d < bd) { bd = d; bf = f; } } if (bf && !bf.beast) visOf(this.vis, bf).bk = 0.14; }
         // va kiếm: chớp lạnh + chùm tia lửa nóng bắn ngược về phía kẻ tấn công
         const dir = bf ? bf.face : 1; this.fx.push({ t: 'impact', x: e.x, y: e.y, life: 0.09, l0: 0.09, s: 0.85, a: (dir > 0 ? -0.9 : Math.PI + 0.9), c: '#d8ecff' }); this.fx.push({ t: 'shield', x: e.x, y: e.y, life: 0.18, l0: 0.18, c: e.c, d: dir });
         for (let i = 0; i < (q ? 11 : 5); i++) { const a = (dir > 0 ? -0.55 : Math.PI + 0.55) + (R() - 0.5) * 1.7, s = 260 + R() * 620; this.sp('spark', e.x, e.y, Math.cos(a) * s, Math.sin(a) * s, 0.16 + R() * 0.28, i % 2 ? '#ffc070' : '#fff6e0', 1, 1600); }
         this.kick(-dir * 2); break; }
-      case 'counter': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.3, l0: 0.3, r: 80, c: '#ffb04a' }); this.shake = Math.max(this.shake, 5); break;
+      case 'counter': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.3, l0: 0.3, r: 80, c: '#ffb04a' }); this.shake = Math.max(this.shake, 5);
+        // người chơi phản đòn → băng rôn HUD đã báo, bỏ chữ nổi trong thế giới
+        if (b && b.f.some((f) => hudOwn(f) && (f.counters || 0) > (f._hc || 0))) this.dropText('PHẢN ĐÒN!'); break;
       case 'cancel': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.25, l0: 0.25, r: 60, c: e.c || '#fff' }); break;
       case 'chg': this.sp('mote', e.x + (R() - 0.5) * 80, e.y + (R() - 0.5) * 90, 0, -60, 0.35, e.c || '#ffd34e', 2.4, 0); break;
       case 'chgfull': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.4, l0: 0.4, r: 110, c: '#ffd34e' }); this.fx.push({ t: 'impact', x: e.x, y: e.y, life: 0.2, l0: 0.2, s: 1.3, a: 0, c: '#ffe08a' }); this.texts.push({ s: 'TỤ LỰC ĐẦY!', en: 'FULL CHARGE!', x: e.x, y: e.y - 90, life: 0.8, c: '#ffd34e', sz: 22 }); break;
       case 'slam': this.shake = Math.max(this.shake, 9); this.groundHit(e.x, 1.1, '#e0b45a'); break;
-      case 'pdodge': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.5, l0: 0.5, r: 150, c: '#9fe3ff' }); this.flash = 0.08; this.flashC = '#9fe3ff'; break;
-      case 'rage': this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.6, l0: 0.6, r: 220, c: '#ff3a4a' }); this.flash = 0.1; this.flashC = '#ff3a4a'; break;
+      case 'pdodge': if (b && hudOwn(b.f.find((f) => f.id === e.f))) this.dropText('NÉ HOÀN HẢO!'); this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.5, l0: 0.5, r: 150, c: '#9fe3ff' }); this.flash = 0.08; this.flashC = '#9fe3ff'; break;
+      case 'rage': if (b && hudOwn(b.f.find((f) => f.id === e.f))) this.dropText('NỘ HỒN!'); this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.6, l0: 0.6, r: 220, c: '#ff3a4a' }); this.flash = 0.1; this.flashC = '#ff3a4a'; break;
       case 'parry': { this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.35, l0: 0.35, r: 90, c: '#fff' }); this.fx.push({ t: 'impact', x: e.x, y: e.y, life: 0.22, l0: 0.22, s: 1.9, a: -0.25, c: '#e0f4ff' });
         for (let i = 0; i < (q ? 16 : 8); i++) { const a = R() * TAU, s = 300 + R() * 600; this.sp('spark', e.x, e.y, Math.cos(a) * s, Math.sin(a) * s, 0.2 + R() * 0.25, i % 2 ? '#fff6e0' : '#ffc070', 1, 1400); }
-        this.texts.push({ s: 'ĐỠ HOÀN HẢO!', en: 'PARRY!', x: e.x, y: e.y - 70, life: 0.9, c: '#9ff', sz: 26 }); this.flash = 0.06; this.flashC = '#fff'; break; }
+        if (!(b && b.f.some((f) => hudOwn(f) && (f.parries || 0) > (f._hp || 0)))) this.texts.push({ s: 'ĐỠ HOÀN HẢO!', en: 'PARRY!', x: e.x, y: e.y - 70, life: 0.9, c: '#cfe8ff', sz: 17 }); this.flash = 0.05; this.flashC = '#fff'; break; }
       case 'shake': this.shake = Math.max(this.shake, e.v * 0.85); break;
-      case 'text': this.texts.push({ s: e.s, en: e.en, x: e.x, y: e.y, life: 1.1, c: e.c || '#fff', sz: 26, screen: e.screen }); break;
+      case 'text': if (e.s === 'CHÍ MẠNG!') { this._crit = 1; break; } // chí mạng: thể hiện bằng con số sát thương lớn, màu vàng – không cần chữ
+        this.texts.push({ s: e.s, en: e.en, x: e.x, y: e.y, life: 1.1, c: e.c || '#fff', sz: e.screen ? 20 : 17, screen: e.screen }); break;
       case 'boom': this.boom(e); break;
-      case 'land': for (let i = 0; i < (e.big ? (q ? 9 : 5) : 3); i++) this.sp('dust', e.x + (R() - 0.5) * 30, e.y - 2, (R() - 0.5) * (e.big ? 320 : 200), -R() * 50, 0.45 + R() * 0.2, this.dustC(), 7 + R() * 8, 0); if (e.big) this.kick(0, 3); break;
+      case 'land': if (e.big) { for (let i = 0; i < (q ? 8 : 4); i++) { const sd = R() < 0.5 ? -1 : 1; this.sp('dust', e.x + sd * R() * 26, e.y - 2, sd * (90 + R() * 300), -R() * 30, 0.5 + R() * 0.3, this.dustC(), 8 + R() * 9, 0); }
+          this.fx.push({ t: 'gring', x: e.x, y: e.y, life: 0.42, l0: 0.42, r: 95 }); this.kick(0, 3); }
+        else for (let i = 0; i < (q ? 4 : 2); i++) { const sd = i % 2 ? -1 : 1; this.sp('fdust', e.x + sd * (6 + R() * 10), e.y - 1, sd * (50 + R() * 110), -R() * 18, 0.4 + R() * 0.2, this.dustC(), 5 + R() * 4, 0); } break;
       case 'jump': for (let i = 0; i < 4; i++) this.sp('dust', e.x, e.y - 2, (R() - 0.5) * 200, -R() * 40, 0.35, this.dustC(), 5 + R() * 6, 0); break;
       case 'jump2': this.fx.push({ t: 'ring2', x: e.x, y: e.y + 30, life: 0.25, l0: 0.25, r: 34, c: e.c }); break;
       case 'shock': this.fx.push({ t: 'shock', x: e.x, y: e.y, life: 0.4, l0: 0.4, r: 150, c: e.c }); this.groundHit(e.x, 1, null); break;
@@ -396,6 +410,34 @@ export class Scene {
       case 'ko': this.koT = 2.4; break;
     }
   }
+  // bụi bước chân: rất nhẹ, sát đất, đi theo nhịp sải chân; trượt chân khi dừng gấp / bị đánh lùi
+  steps(f, v, dt) { const R = Math.random, vx = Math.abs(f.vx || 0), sc = f.sc, dust = this.dustC(), pv = v.pvx || 0; v.pvx = vx; v.stD = (v.stD || 0) + vx * dt;
+    if (f.st === 'run' && vx > 140) { if (v.stD > 64 * sc) { v.stD = 0; v.stF = !v.stF; if (this.quality || v.stF) for (let i = 0; i < (this.quality ? 2 : 1); i++) this.sp('fdust', f.x - f.face * (v.stF ? 4 : 14) * sc + (R() - 0.5) * 8, f.y - 1, -f.face * vx * (0.08 + R() * 0.14), -6 - R() * 16, 0.45 + R() * 0.2, dust, 5 + R() * 4, 0); } }
+    else if (f.st === 'hit' && vx > 190) { if (v.stD > 26 * sc) { v.stD = 0; const d = Math.sign(f.vx); this.sp('fdust', f.x - d * 8 * sc, f.y - 1, d * vx * 0.25, -6 - R() * 16, 0.45, dust, 5 + R() * 4, 0); } }
+    else if (pv > 240 && vx < pv * 0.4 && (f.st === 'idle' || f.st === 'block' || f.st === 'atk')) { const d = f.face; for (let i = 0; i < (this.quality ? 3 : 1); i++) this.sp('fdust', f.x + d * (6 + R() * 8) * sc, f.y - 1, d * (40 + R() * pv * 0.3), -R() * 16, 0.42 + R() * 0.15, dust, 4 + R() * 4, 0); }
+    else if (vx < 20) v.stD = 0; }
+  // thân đổ xuống đất
+  bodyThud(x, imp, f) { const R = Math.random, k = Math.min(1, (imp - 260) / 900), dust = this.dustC(), n = Math.round((this.quality ? 3 : 2) + k * (this.quality ? 5 : 2));
+    for (let i = 0; i < n; i++) { const sd = R() < 0.5 ? -1 : 1; this.sp('dust', x + sd * R() * 34 * f.sc, -2, sd * (50 + R() * 200 * (0.5 + k)), -6 - R() * 30, 0.5 + R() * 0.4, dust, 6 + R() * 8 * (0.6 + k), 0); }
+    if (k > 0.4) { this.kick(0, 1.5 + k * 2.5); this.fx.push({ t: 'gring', x, y: 0, life: 0.34, l0: 0.34, r: 50 + k * 50 }); } }
+  // vũ khí tuột khỏi tay khi gục: thanh cứng 2 đầu (Verlet), nảy thấp, xoay khi một đầu chạm đất trước, trượt rồi nằm yên
+  dropWeapon(f, v) { const W = f.w, d = W && W.draw; if (!d || NODROP[d.t || 'none'] || d.twin) return; const h = ragHand(v); if (!h) return; const R = Math.random;
+    const L = ((d.len || 40) + 19) * f.sc, ex = h[0] - v.rag.P[6], ey = h[1] - v.rag.P[7], el = Math.hypot(ex, ey) || 1; let ux = ex / el, uy = ey / el; const a = (R() - 0.5) * 0.8; [ux, uy] = [ux * Math.cos(a) - uy * Math.sin(a), ux * Math.sin(a) + uy * Math.cos(a)];
+    const vx = Math.max(-420, Math.min(420, h[2] * 0.45)) + (R() - 0.5) * 60, vy = Math.max(-260, Math.min(h[3] * 0.3, 0)) - 60 - R() * 90, spin = (R() < 0.5 ? -1 : 1) * (120 + R() * 200), dt = 1 / 120;
+    const A = [h[0] - ux * 12 * f.sc, h[1] - uy * 12 * f.sc], B = [A[0] + ux * L, A[1] + uy * L];
+    v.wdrop = { A, B, Ap: [A[0] - vx * dt, A[1] - vy * dt], Bp: [B[0] - (vx - uy * spin) * dt, B[1] - (vy + ux * spin) * dt], L, acc: 0, sleep: 0, sc: f.sc, face: f.face }; }
+  stepDrop(w, dt, W) { const h = 1 / 120, g = 2700; w.acc += Math.min(dt, 0.05); if (w.sleep > 0.6) return; const R = Math.random;
+    while (w.acc >= h) { w.acc -= h; let hitV = 0, hx = 0;
+      for (const [P, Q] of [[w.A, w.Ap], [w.B, w.Bp]]) { const vx = (P[0] - Q[0]) * 0.999, vy = (P[1] - Q[1]) * 0.999; Q[0] = P[0]; Q[1] = P[1]; P[0] += vx; P[1] += vy + g * h * h; }
+      for (let it = 0; it < 3; it++) { const dx = w.B[0] - w.A[0], dy = w.B[1] - w.A[1], dd = Math.hypot(dx, dy) || 0.001, df = (dd - w.L) / dd * 0.5; w.A[0] += dx * df; w.A[1] += dy * df; w.B[0] -= dx * df; w.B[1] -= dy * df;
+        for (const [P, Q] of [[w.A, w.Ap], [w.B, w.Bp]]) { if (P[1] > -1.5) { const vin = P[1] - Q[1]; P[1] = -1.5; const vx = P[0] - Q[0]; Q[0] = P[0] - vx * 0.7; if (vin > 0) { Q[1] = P[1] + vin * 0.32; if (it === 0 && vin / h > hitV) { hitV = vin / h; hx = P[0]; } } }
+          if (W) { const lim = W - 4; if (P[0] > lim) { P[0] = lim; Q[0] = lim; } else if (P[0] < -lim) { P[0] = -lim; Q[0] = -lim; } } } }
+      if (hitV > 170) { const k = Math.min(1, hitV / 900); this.sp('spark', hx, -3, (R() - 0.5) * 300, -120 - R() * 200 * k, 0.12 + R() * 0.1, '#fff4dc', 1, 1500); this.sp('fdust', hx, -2, (R() - 0.5) * 120, -10, 0.4, this.dustC(), 4 + k * 5, 0); } }
+    const mv = Math.abs(w.A[0] - w.Ap[0]) + Math.abs(w.A[1] - w.Ap[1]) + Math.abs(w.B[0] - w.Bp[0]) + Math.abs(w.B[1] - w.Bp[1]); w.sleep = mv < 0.05 && w.A[1] > -3 && w.B[1] > -3 ? w.sleep + dt : 0; }
+  drawDrop(ctx, f, w, WX, WY, z) { const x = WX(w.A[0]), y = WY(w.A[1]), a = Math.atan2(w.B[1] - w.A[1], w.B[0] - w.A[0]), s = w.sc * z;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(s, s * (Math.cos(a) < 0 ? -1 : 1)); drawWeapon(ctx, f.w, 12, 0, 90, f, false, this.time); ctx.restore(); }
+  // bỏ chữ nổi vừa tạo (cùng khung) khi HUD đã hiện băng rôn cho sự kiện đó
+  dropText(s) { const T2 = this.texts; for (let i = T2.length - 1; i >= 0; i--) if (T2[i].s === s && T2[i].life > 1) { T2.splice(i, 1); return; } }
   // va mạnh xuống đất: vết nứt + bụi toả ngang + đá vụn
   groundHit(x, k, ring) { const R = Math.random, q = this.quality, dust = this.dustC();
     this.fx.push({ t: 'crack', x, v: (R() * 3) | 0, life: 1.9, l0: 1.9, s: 0.7 * k + 0.2 });
@@ -455,14 +497,21 @@ export class Scene {
     // tường đất
     for (const w of b.walls) this.drawWall(ctx, w, WX, WY, z);
     if (opt && opt.under) opt.under(ctx, WX, WY, z);
-    // bóng đổ
-    if (!this.shSpr) { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(64, 16, 2, 64, 16, 64); g.addColorStop(0, 'rgba(6,2,12,0.62)'); g.addColorStop(0.35, 'rgba(6,2,12,0.42)'); g.addColorStop(1, 'rgba(6,2,12,0)'); x.setTransform(1, 0, 0, 0.25, 0, 12); x.fillStyle = g; x.fillRect(0, -48, 128, 128); this.shSpr = c; }
-    for (const f of b.f) { if (f.dead && f.deadT > 2.5 && !f.main) continue; const hgt = Math.max(0, -(f.ry != null ? f.ry : f.y)), s = Math.max(0.3, 1 - hgt / 500), w = 46 * f.sc * z * s * (f.beast === 'golem' ? 1.4 : 1) * (f.st === 'down' ? 1.5 : 1), h = 11 * z * s; ctx.globalAlpha = Math.min(1, 0.5 + s * 0.5); ctx.drawImage(this.shSpr, WX(f.rx != null ? f.rx : f.x) - w, WY(0) + 2 - h, w * 2, h * 2); }
+    // bóng đổ: quầng mềm + bóng tiếp đất đậm sát chân + (ban ngày) bóng dài ngả theo hướng nắng. Ảnh vẽ sẵn, mỗi người 2–3 drawImage
+    if (!this.shSpr) { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(64, 16, 2, 64, 16, 64); g.addColorStop(0, 'rgba(6,2,12,0.62)'); g.addColorStop(0.35, 'rgba(6,2,12,0.42)'); g.addColorStop(1, 'rgba(6,2,12,0)'); x.setTransform(1, 0, 0, 0.25, 0, 12); x.fillStyle = g; x.fillRect(0, -48, 128, 128); this.shSpr = c;
+      this.shL = [1, -1].map((dr) => { const c2 = document.createElement('canvas'); c2.width = 128; c2.height = 16; const x2 = c2.getContext('2d'), g2 = x2.createLinearGradient(dr > 0 ? 0 : 128, 0, dr > 0 ? 128 : 0, 0); g2.addColorStop(0, 'rgba(6,2,12,0.55)'); g2.addColorStop(0.5, 'rgba(6,2,12,0.22)'); g2.addColorStop(1, 'rgba(6,2,12,0)'); x2.fillStyle = g2; x2.beginPath(); x2.ellipse(64, 8, 63, 7, 0, 0, TAU); x2.fill(); return c2; }); }
+    const ld = LDIR[this.mapId] || 0, gY = WY(0);
+    for (const f of b.f) { if (f.dead && f.deadT > 2.5 && !f.main) continue; const vv = this.vis.get(f.id), rg = vv && vv.rag, hgt = Math.max(0, -(f.ry != null ? f.ry : f.y)), s = Math.max(0.3, 1 - hgt / 500), big = f.beast === 'golem' ? 1.4 : 1, flat = f.st === 'down' || f.dead ? 1.5 : 1;
+      const fx0 = WX(rg ? rg.P[0] : f.rx != null ? f.rx : f.x), w = 46 * f.sc * z * s * big * flat, h = 11 * z * s;
+      ctx.globalAlpha = Math.min(1, 0.5 + s * 0.5) * 0.85; ctx.drawImage(this.shSpr, fx0 - w, gY + 2 - h, w * 2, h * 2);
+      if (s > 0.55) { const cw = w * 0.5, ch = h * 0.5; ctx.globalAlpha = (s - 0.55) * 1.6; ctx.drawImage(this.shSpr, fx0 - cw, gY + 1 - ch, cw * 2, ch * 2); }
+      if (ld) { const L = 120 * f.sc * z * Math.abs(ld) * big * (flat > 1 ? 0.6 : 1) * s, th = 10 * z * s, img = this.shL[ld > 0 ? 0 : 1]; ctx.globalAlpha = 0.5 * Math.abs(ld) * s * s; ctx.drawImage(img, ld > 0 ? fx0 - 8 * z : fx0 + 8 * z - L, gY + 1 - th * 0.5, L, th); } }
     ctx.globalAlpha = 1;
     // hiệu ứng nền (vòng phép dưới chân, vết nứt…)
     this.drawFx(ctx, b, WX, WY, z, dt, 0);
     // đấu sĩ
     const order = b.f.slice().sort((a, c2) => (a.main ? 1 : 0) - (c2.main ? 1 : 0));
+    for (const f of b.f) { const vv = this.vis.get(f.id); if (vv && vv.wdrop && !(f.deadT > 2.5 && !f.main)) { this.stepDrop(vv.wdrop, dt, b.W); this.drawDrop(ctx, f, vv.wdrop, WX, WY, z); } }
     this._b = b; for (const f of order) this.drawFighter(ctx, f, WX, WY, z, dt, opt);
     // dấu mục tiêu đang khoá
     if (opt && opt.lt && !opt.lt.dead) { const f = opt.lt, x = WX(f.rx != null ? f.rx : f.x), yb = WY(f.ry != null ? f.ry : f.y), top = yb - ((f.hh || 150) * f.sc + 34) * z - Math.abs(Math.sin(T * 5)) * 6 * z, k = Math.max(0.7, z);
@@ -530,9 +579,14 @@ export class Scene {
     const v = visOf(this.vis, f); if (f.dead && f.deadT > 2.5 && !f.main) return;
     if (!f.beast) { stepPose(f, v, dt);
       const b = this._b;
-      if (ragWanted(f)) { if (!v.rag || v.rag.blend > 0) ragStart(f, v, b ? b.grav : 1); ragStep(f, v, dt, b && b.W); }
-      else if (v.rag) { v.rag.blend += dt / 0.3; ragStep(f, v, dt, b && b.W); if (v.rag.blend >= 1) v.rag = null; } }
-    v.flash -= dt;
+      let thud = 0;
+      if (ragWanted(f)) { if (!v.rag || v.rag.blend > 0) ragStart(f, v, b ? b.grav : 1); if (f.dead && !v.wdone) { v.wdone = 1; this.dropWeapon(f, v); } thud = ragStep(f, v, dt, b && b.W); }
+      else if (v.rag) { v.rag.blend += dt / 0.3; ragStep(f, v, dt, b && b.W); if (v.rag.blend >= 1) v.rag = null; }
+      // thân đổ xuống đất: bụi toả sát mặt đất theo lực va, cú nặng rung nhẹ máy quay
+      if (thud && v.rag) this.bodyThud(v.rag.impX, thud, f);
+      if (!f.dead) v.wdrop = v.wdone = null;
+      if (f.ground && !f.dead) this.steps(f, v, dt); }
+    v.flash -= dt; const fk = v.flash > 0 ? (v.flK || 0.5) * Math.min(1, (v.flash / (v.fl0 || 0.07)) * 1.6) : 0;
     // bóng mờ khi lướt né: vài dáng người nhạt màu lạnh để lại phía sau
     if (f.st === 'dodge' && this.quality && !f.beast && !f.dead) { v.ag = (v.ag || 0) - dt; if (v.ag <= 0) { v.ag = 0.06; this.fx.push({ t: 'after', x: f.rx != null ? f.rx : f.x, y: f.ry != null ? f.ry : f.y, f: f.id, face: f.face, life: 0.2, l0: 0.2, c: '#9fc4ff', a: 0.26 }); } } else v.ag = 0;
     const x = WX(f.rx != null ? f.rx : f.x), y = WY(f.ry != null ? f.ry : f.y), s = f.sc * z * (f.fx.titan ? 1.12 : 1);
@@ -548,16 +602,19 @@ export class Scene {
     if (v.tw != null) th += Math.PI * 2 * v.tw;
     v.yaw = null; if (th) { const c = Math.cos(th), sn = Math.sin(th); if (c < 0) fx = -fx;
       if (f.beast) fx *= Math.max(0.3, Math.abs(c)); else v.yaw = [Math.abs(c), c >= 0 ? sn : -sn]; }
-    ctx.save(); ctx.translate(x + (v.lunge || 0) * s * f.face, y - (v.hop || 0) * s); ctx.scale(s * fx, s);
+    ctx.save(); ctx.translate(x + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face, y - (v.hop || 0) * s); ctx.scale(s * fx, s);
     if (f.clone) ctx.globalAlpha = 0.72; if (f.inv > 0 && f.st === 'dodge') ctx.globalAlpha = 0.6;
     if (f.fx.slow) ctx.filter = 'none';
     let tip = null;
-    if (f.beast) drawBeast(ctx, f, v, this.time, { flash: v.flash > 0 });
-    else tip = drawHuman(ctx, f, v, this.time, { flash: v.flash > 0, rim: this.map && this.map.fog });
+    if (f.beast) drawBeast(ctx, f, v, this.time, { flash: fk });
+    else tip = drawHuman(ctx, f, v, this.time, { flash: fk, rim: this.map && this.map.fog, noWeapon: !!v.wdrop });
     ctx.restore(); ctx.globalAlpha = 1;
     // lưu vệt chém đầu vũ khí (toạ độ thế giới)
     const atk = f.st === 'atk' && f.mv && !f.mv.dive && f.t > f.mv.a0 * 0.6 && f.t < f.mv.a1 + 0.06;
-    if (tip && atk && f.w.kind !== 'gun') { const sx = fx * s, k = 1 / z, hy = -(v.hop || 0) * s * k; v.trail.push([f.x + (tip[0] * sx) * k + (v.lunge || 0) * f.sc * f.face, f.y + hy + tip[1] * s * k, f.x + (tip[2] * sx) * k + (v.lunge || 0) * f.sc * f.face, f.y + hy + tip[3] * s * k, 0.2]); if (v.trail.length > 16) v.trail.shift(); }
+    if (tip && atk && f.w.kind !== 'gun') { const sx = fx * s, k = 1 / z, hy = -(v.hop || 0) * s * k, ox = ((v.lunge || 0) - (v.sv || 0) * 0.7) * f.sc * f.face;
+      // kiểu vệt: 0 chém (dải mảnh bám đúng đường đầu lưỡi), 1 đâm (vệt thẳng), 2 vũ khí cùn (chỉ nhoè mờ)
+      if (v.trMv !== f.mv) { v.trMv = f.mv; v.trail.length = 0; const K = hitKind(f.w) || {}; v.trM = f.mv.pose === 'thrust' ? 1 : K.blunt ? 2 : 0; v.trL = K.heavy ? 0.14 : 0.11; }
+      v.trail.push([f.x + (tip[0] * sx) * k + ox, f.y + hy + tip[1] * s * k, f.x + (tip[2] * sx) * k + ox, f.y + hy + tip[3] * s * k, v.trL || 0.11]); if (v.trail.length > 14) v.trail.shift(); }
     for (const t of v.trail) t[4] -= dt; while (v.trail.length && v.trail[0][4] <= 0) v.trail.shift();
     // trạng thái
     if (f.fx.shield) { ctx.strokeStyle = ra('#7affc8', 0.5 + Math.sin(this.time * 8) * 0.2); ctx.lineWidth = 2.5; ctx.fillStyle = 'rgba(122,255,200,0.08)'; ctx.beginPath(); ctx.ellipse(x, y - f.hh * 0.55 * s, 46 * s, f.hh * 0.62 * s, 0, 0, TAU); ctx.fill(); ctx.stroke(); }
@@ -580,23 +637,29 @@ export class Scene {
     ctx.restore();
   }
   drawTrail(ctx, v, WX, WY, f) {
-    // vệt chém kiểu lưỡi liềm (nội suy Catmull-Rom): vệt nhoè mờ dần phía sau, mép trước mảnh, sáng, sắc
+    // vệt vũ khí bám sát đường đi thật của đầu lưỡi (nội suy Catmull-Rom qua các mẫu từng khung), sống rất ngắn, mảnh
     const t = v.trail, n = t.length, W = f.w, d = W.draw || {}; if (n < 2) return;
-    const heavy = W.g === 'heavy' || W.wt >= 0.85, el = W.el ? EL_ID[W.el] : null;
-    const c = d.t === 'saber' ? d.c : f.fx.gold ? '#ffd34e' : f.fx.rage ? '#ff6a5a' : el ? EL_C[el] : d.glow || (heavy ? '#e6dccd' : '#d8e4ff');
+    const heavy = W.g === 'heavy' || W.wt >= 0.85, el = W.el ? EL_ID[W.el] : null, mode = v.trM || 0, L0 = v.trL || 0.11;
+    const c = d.t === 'saber' ? d.c : f.fx.gold ? '#ffd34e' : f.fx.rage ? '#ff6a5a' : el ? EL_C[el] : d.glow || (heavy ? '#d8d0c4' : '#dde6f4');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    if (mode === 1) { // đâm: một vệt thẳng thon dần từ điểm bắt đầu tới mũi, không vẽ cung
+      const a = t[0], l = t[n - 1], k = Math.max(0, l[4] / L0), x0 = WX(a[0]), y0 = WY(a[1]), x1 = WX(l[0]), y1 = WY(l[1]), dx = x1 - x0, dy = y1 - y0, ln = Math.hypot(dx, dy);
+      if (ln > 6 && k > 0.02) { const nx = -dy / ln, ny = dx / ln, wd = (heavy ? 3.2 : 2.2) * Math.max(0.7, this.cam.z);
+        ctx.fillStyle = ra(c, 0.34 * k); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 + nx * wd, y1 + ny * wd); ctx.lineTo(x1 + dx / ln * 3, y1 + dy / ln * 3); ctx.lineTo(x1 - nx * wd, y1 - ny * wd); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = ra('#ffffff', 0.7 * k); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + dx * 0.45, y0 + dy * 0.45); ctx.lineTo(x1, y1); ctx.stroke(); }
+      ctx.restore(); return; }
     const O = this._tO || (this._tO = []), I = this._tI || (this._tI = []), A = this._tA || (this._tA = []); O.length = I.length = A.length = 0;
+    const bw = mode === 2 ? 0.55 : heavy ? 0.42 : 0.3; // bề rộng dải = phần lưỡi gần mũi (mảnh), không phải cả thân kiếm
     const cr = (p0, p1, p2, p3, u) => { const u2 = u * u, u3 = u2 * u; return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3); };
+    const push = (ox, oy, ix, iy, al) => { O.push(WX(ox), WY(oy)); I.push(WX(ox + (ix - ox) * bw), WY(oy + (iy - oy) * bw)); A.push(al); };
     for (let i = 0; i < n - 1; i++) { const a = t[Math.max(0, i - 1)], b2 = t[i], c2 = t[i + 1], e = t[Math.min(n - 1, i + 2)];
-      for (let s = 0; s < 4; s++) { const u = s / 4; O.push(WX(cr(a[0], b2[0], c2[0], e[0], u)), WY(cr(a[1], b2[1], c2[1], e[1], u))); I.push(WX(cr(a[2], b2[2], c2[2], e[2], u)), WY(cr(a[3], b2[3], c2[3], e[3], u))); A.push(b2[4] + (c2[4] - b2[4]) * u); } }
-    const l = t[n - 1]; O.push(WX(l[0]), WY(l[1])); I.push(WX(l[2]), WY(l[3])); A.push(l[4]);
-    const m = A.length; ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const sm = heavy ? 0.2 : 0.24;
-    for (let i = 1; i < m; i++) { const k = Math.max(0, A[i] / 0.2), u = i / (m - 1), al = (0.015 + sm * u * u) * k; if (al < 0.01) continue;
+      for (let s = 0; s < 3; s++) { const u = s / 3; push(cr(a[0], b2[0], c2[0], e[0], u), cr(a[1], b2[1], c2[1], e[1], u), cr(a[2], b2[2], c2[2], e[2], u), cr(a[3], b2[3], c2[3], e[3], u), b2[4] + (c2[4] - b2[4]) * u); } }
+    const l = t[n - 1]; push(l[0], l[1], l[2], l[3], l[4]);
+    const m = A.length, sm = mode === 2 ? 0.07 : heavy ? 0.26 : 0.34;
+    for (let i = 1; i < m; i++) { const k = Math.max(0, A[i] / L0), u = i / (m - 1), al = sm * u * u * k; if (al < 0.012) continue;
       ctx.fillStyle = ra(c, al); ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); ctx.lineTo(O[i * 2], O[i * 2 + 1]); ctx.lineTo(I[i * 2], I[i * 2 + 1]); ctx.lineTo(I[i * 2 - 2], I[i * 2 - 1]); ctx.closePath(); ctx.fill(); }
-    // dải sáng hẹp sát mép lưỡi (ánh thép)
-    if (this.quality) { const e0 = Math.max(1, m - 22), bw = heavy ? 0.2 : 0.13; for (let i = e0; i < m; i++) { const k = Math.max(0, A[i] / 0.2), u = (i - e0) / (m - e0); const ax = O[i * 2 - 2], ay = O[i * 2 - 1], bx = O[i * 2], by = O[i * 2 + 1];
-      ctx.fillStyle = ra(c, 0.5 * u * k); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx + (I[i * 2] - bx) * bw, by + (I[i * 2 + 1] - by) * bw); ctx.lineTo(ax + (I[i * 2 - 2] - ax) * bw, ay + (I[i * 2 - 1] - ay) * bw); ctx.closePath(); ctx.fill(); } }
-    ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff'; for (let i = Math.max(1, m - 18); i < m; i++) { const u = (i - (m - 18)) / 18, k = Math.max(0, A[i] / 0.2); ctx.globalAlpha = Math.max(0, Math.min(1, u)) * k * 0.9; ctx.lineWidth = 0.5 + u * 1.9; ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); ctx.lineTo(O[i * 2], O[i * 2 + 1]); ctx.stroke(); }
+    // mép lưỡi: một nét sáng mảnh chạy đúng theo đường mũi vũ khí (vũ khí cùn không có)
+    if (mode !== 2) { ctx.strokeStyle = '#ffffff'; const e0 = Math.max(1, m - 14); for (let i = e0; i < m; i++) { const u = (i - e0 + 1) / (m - e0), k = Math.max(0, A[i] / L0); ctx.globalAlpha = u * k * 0.9; ctx.lineWidth = 0.6 + u * 1.3; ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); ctx.lineTo(O[i * 2], O[i * 2 + 1]); ctx.stroke(); } }
     ctx.restore();
   }
   // vệt hạt theo hệ phía sau đạn chiêu
@@ -694,6 +757,8 @@ export class Scene {
         case 'flashG': { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * q; const R = e.r * z * (0.6 + u * 0.5); ctx.drawImage(glowS(e.c), WX(e.x) - R, WY(e.y) - R, R * 2, R * 2); break; }
         case 'boom': { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q; const R = e.r * z * (0.5 + easeO(u)); ctx.drawImage(glowS(e.c), WX(e.x) - R, WY(e.y) - R, R * 2, R * 2); break; }
         case 'shock': { ctx.strokeStyle = ra(e.c || '#fff', q * 0.8); ctx.lineWidth = 3 * q + 1; ctx.beginPath(); ctx.ellipse(WX(e.x), WY(0), e.r * z * easeO(u), 14 * z * easeO(u), 0, Math.PI, TAU); ctx.stroke(); break; }
+        case 'gring': { const R = e.r * z * (0.25 + easeO(u) * 0.85), x = WX(e.x), y = WY(e.y || 0) + 2 * z; ctx.strokeStyle = ra(this.dustC(), q * 0.4); ctx.lineWidth = 2.2 * q + 0.6; ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.13, 0, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = ra('#000000', q * 0.16); ctx.lineWidth = 3 * q + 1; ctx.beginPath(); ctx.ellipse(x, y + 1.5 * z, R * 0.7, R * 0.09, 0, 0, TAU); ctx.stroke(); break; }
         case 'shock2': { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = ra('#ffffff', q * 0.38); ctx.lineWidth = 1.8 * q + 0.5; const R = e.r * z * (0.3 + easeO(u) * 0.8); ctx.beginPath(); ctx.ellipse(WX(e.x) + (e.d || 1) * u * 16 * z, WY(e.y), R * 0.36, R, 0, 0, TAU); ctx.stroke(); break; }
         case 'crack': { const s = e.s * z, W2 = 300 * s, H2 = 56 * s; ctx.globalAlpha = Math.min(1, e.life / 0.7) * Math.min(1, u * 14); ctx.drawImage(crackS(e.v), WX(e.x) - W2 / 2, WY(0) - H2 / 2 + 3 * z, W2, H2); break; }
         case 'scorch': { const s = e.s * z, W2 = 150 * s, H2 = 22 * s; ctx.globalAlpha = 0.55 * Math.min(1, e.life / 0.8); ctx.drawImage(glowS('#140a06'), WX(e.x) - W2, WY(0) - H2 + 3 * z, W2 * 2, H2 * 2); break; }
@@ -743,7 +808,7 @@ export class Scene {
     const P = this.parts, pool = this.pool, cap = this.quality ? 420 : 200; if (P.length > cap) { const n = P.length - cap; for (let i = 0; i < n; i++) if (pool.length < 600) pool.push(P[i]); P.splice(0, n); }
     let w = 0; const drag = Math.pow(0.05, dt);
     for (let i = 0; i < P.length; i++) { const p = P[i]; p.life -= dt; if (p.life <= 0) { if (pool.length < 600) pool.push(p); continue; } P[w++] = p;
-      p.vy += p.g * dt; const t = p.t; if (t === 'dust' || t === 'smoke' || t === 'wisp' || t === 'fire' || t === 'mote') { p.vx *= drag; p.vy *= t === 'mote' ? drag : Math.pow(0.3, dt); } p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      p.vy += p.g * dt; const t = p.t; if (t === 'dust' || t === 'fdust' || t === 'smoke' || t === 'wisp' || t === 'fire' || t === 'mote') { p.vx *= drag; p.vy *= t === 'mote' ? drag : Math.pow(0.3, dt); } p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
       if (p.y > 0 && (t === 'rock' || t === 'shell' || t === 'shard' || (t === 'spark' && p.g > 0))) { p.y = 0; p.vy *= -0.32; p.vx *= 0.55; p.vr *= 0.5; if (t === 'spark') p.life = Math.min(p.life, 0.08); }
       if (t === 'drop' && p.y > 0) p.life = 0; }
     P.length = w;
@@ -751,6 +816,7 @@ export class Scene {
     for (let i = 0; i < w; i++) { const p = P[i], t = p.t, a = p.life / p.l0, x = WX(p.x), y = WY(p.y);
       switch (t) {
         case 'smoke': case 'dust': case 'wisp': { const R = p.r * z * (1.9 - a * 0.9); ctx.globalAlpha = Math.min(1, a * 1.6) * (t === 'wisp' ? 0.75 : t === 'dust' ? 0.7 : 0.6); ctx.drawImage(puffS(p.c), x - R, y - R, R * 2, R * 2); break; }
+        case 'fdust': { const R = p.r * z * (2 - a); ctx.globalAlpha = Math.min(1, a * 1.5) * 0.62; ctx.drawImage(puffS(p.c), x - R * 1.3, y - R, R * 2.6, R * 1.6); break; }
         case 'rock': { ctx.globalAlpha = Math.min(1, a * 3); const r2 = p.r * z, c = Math.cos(p.rot) * r2, s = Math.sin(p.rot) * r2; ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(x + c, y + s); ctx.lineTo(x - s * 0.8, y + c * 0.8); ctx.lineTo(x - c, y - s); ctx.lineTo(x + s * 0.6, y - c * 0.6); ctx.closePath(); ctx.fill(); break; }
         case 'shell': { ctx.globalAlpha = Math.min(1, a * 3); const c = Math.cos(p.rot) * 3 * z, s = Math.sin(p.rot) * 3 * z; ctx.strokeStyle = p.c; ctx.lineWidth = Math.max(1.4, 2.2 * z); ctx.beginPath(); ctx.moveTo(x - c, y - s); ctx.lineTo(x + c, y + s); ctx.stroke(); break; }
         case 'shard': { ctx.globalAlpha = Math.min(1, a * 2.5); const r2 = p.r * z, c = Math.cos(p.rot), s = Math.sin(p.rot); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(x + c * r2 * 1.4, y + s * r2 * 1.4); ctx.lineTo(x - s * r2 * 0.4, y + c * r2 * 0.4); ctx.lineTo(x - c * r2, y - s * r2); ctx.closePath(); ctx.fill(); break; }
@@ -805,13 +871,15 @@ export class Scene {
     ctx.globalAlpha = 1;
   }
   drawNums(ctx, WX, WY, z, dt, opt) {
-    const N = this.nums; let w = 0; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
-    for (const n of N) { n.life -= dt; if (n.life <= 0) continue; N[w++] = n; n.y -= 70 * dt; const a = Math.min(1, n.life * 3), s = n.big ? 26 : 18, pop = 1 + Math.max(0, n.life - 0.7) * 3;
-      ctx.font = '900 ' + (s * pop * Math.max(0.75, z) | 0) + 'px system-ui, sans-serif'; ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(20,16,31,0.9)'; ctx.lineWidth = 4; ctx.strokeText(n.v, WX(n.x), WY(n.y)); ctx.fillStyle = n.c; ctx.fillText(n.v, WX(n.x), WY(n.y)); }
+    // số sát thương kiểu "trầm": chữ đậm vừa, nhỏ, viền mảnh, trôi chậm và chững lại; chí mạng to hơn, màu vàng ấm
+    const N = this.nums; let w = 0; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const zs = Math.max(0.8, Math.min(1.1, z));
+    for (const n of N) { n.life -= dt; if (n.life <= 0) continue; N[w++] = n; const u = 1 - n.life / (n.l0 || 0.8); n.y -= 46 * (1 - u) * dt; n.x += (n.vx || 0) * (1 - u) * dt;
+      const a = Math.min(1, n.life * 4) * Math.min(1, u * 14 + 0.2), s = (n.crit ? 24 : n.big ? 17 : 14) * zs * (1 + Math.max(0, 0.08 - u) * (n.crit ? 4 : 2));
+      ctx.font = (n.crit ? '800 ' : '600 ') + (s | 0) + 'px system-ui, sans-serif'; ctx.globalAlpha = a; ctx.strokeStyle = 'rgba(12,8,18,0.8)'; ctx.lineWidth = n.crit ? 3.5 : 2.6; const x = WX(n.x), y = WY(n.y); ctx.strokeText(n.v, x, y); ctx.fillStyle = n.c; ctx.fillText(n.v, x, y); }
     N.length = w;
     const T2 = this.texts; w = 0; const en = opt && opt.en;
-    for (const t of T2) { t.life -= dt; if (t.life <= 0) continue; T2[w++] = t; const a = Math.min(1, t.life * 3); ctx.globalAlpha = a; ctx.font = '900 ' + t.sz + 'px system-ui, sans-serif'; const x = t.screen ? ctx.canvas.width / (opt.scale || 1) / 2 : WX(t.x), y = t.screen ? 120 : WY(t.y) - (1.1 - t.life) * 30;
-      ctx.strokeStyle = 'rgba(20,16,31,0.9)'; ctx.lineWidth = 5; const s = en && t.en ? t.en : t.s; ctx.strokeText(s, x, y); ctx.fillStyle = t.c; ctx.fillText(s, x, y); }
+    for (const t of T2) { t.life -= dt; if (t.life <= 0) continue; T2[w++] = t; const a = Math.min(1, t.life * 3) * 0.95; ctx.globalAlpha = a; ctx.font = 'italic 700 ' + t.sz + 'px system-ui, sans-serif'; const x = t.screen ? ctx.canvas.width / (opt.scale || 1) / 2 : WX(t.x), y = t.screen ? 120 : WY(t.y) - (1.1 - t.life) * 18;
+      ctx.strokeStyle = 'rgba(12,8,18,0.82)'; ctx.lineWidth = 3; const s = en && t.en ? t.en : t.s; ctx.strokeText(s, x, y); ctx.fillStyle = t.c; ctx.fillText(s, x, y); }
     T2.length = w; ctx.globalAlpha = 1;
   }
 }
