@@ -43,7 +43,7 @@ export const MOVES = {
   grab:     { dur: 0.56, a: [0.1, 0.17], hb: [0, -125, 0.95, 80], dmg: 0.6, kb: [40, 0], stun: 0.5, pose: 'punch2', lunge: 170, grab: true, sp: 'fist', lvl: 'mid' },
   // khiên: húc khiên – đầu đòn gạt được đòn cận chiến đánh tới (như đỡ đúng lúc), rồi húc phá thủ
   shBash:   { dur: 0.52, a: [0.15, 0.23], hb: [0, -125, 0.85, 95], dmg: 0.85, kb: [380, -60], stun: 0.55, pose: 'kick', lunge: 90, parryW: 0.15, gd: 3, sp: 'shield', lvl: 'mid' },
-  // ---- bộ đòn theo hướng kiểu Shadow Fight (xem MOVESET): lvl = tầm đòn high/mid/low · oh = đòn bổ từ trên (ngồi đỡ không chặn) · duck = người ra đòn hạ thấp (lách qua đòn cao)
+  // ---- bộ đòn theo hướng (xem MOVESET): lvl = tầm đòn high/mid/low · oh = đòn bổ từ trên (ngồi đỡ không chặn) · duck = người ra đòn hạ thấp (lách qua đòn cao)
   // leg = đòn chân (tầm chân, tốc độ/sát thương theo nhóm vũ khí kspd/kdmg) · rise = bật người lên (chống trên không) · push = đẩy lùi mạnh · fin = đòn kết chuỗi
   stepCut:  { dur: 0.5, a: [0.19, 0.27], hb: [-10, -150, 1.05, 140], dmg: 1.15, kb: [200, -40], stun: 0.38, pose: 'slashDown', lunge: 170, lvl: 'mid', oh: 1 },
   cleave:   { dur: 0.74, a: [0.31, 0.39], hb: [0, -165, 1.1, 170], dmg: 1.55, kb: [300, -120], stun: 0.5, pose: 'smash', lunge: 150, lvl: 'mid', oh: 1, hv: 1, gd: 2.2, shake: 6 },
@@ -75,7 +75,7 @@ const WCLS = { fist: 'fist', gaunt: 'fist', tonfa: 'fist', nunchaku: 'fist', cla
   rapier: 'spear', spear: 'spear', staff: 'spear', trident: 'spear', halberd: 'spear', scythe: 'spear', great: 'heavy', cleaver: 'heavy', sawblade: 'heavy', axe: 'heavy', hammer: 'heavy', mace: 'heavy', bat: 'heavy', anchor: 'heavy', pan: 'heavy', sshield: 'shield', fan: 'shield' };
 export function weaponClass(w) { if (!w || w.kind === 'gun') return null; return WCLS[w.tpl || w.base || w.id] || null; }
 
-// Bộ đòn theo hướng kiểu Shadow Fight: phím ĐÁNH (vũ khí) và phím ĐÁ, mỗi phím 7 hướng: n (đứng yên – chuỗi), fwd (tới), back (lùi),
+// Bộ đòn theo hướng: phím ĐÁNH (vũ khí) và phím ĐÁ, mỗi phím 7 hướng: n (đứng yên – chuỗi), fwd (tới), back (lùi),
 // down (ngồi/giữ đỡ), up (giữ lên – chống trên không), air (trên không), run (đang chạy). kick.fin = đòn kết sau ≥2 nhát vũ khí.
 // kspd/kdmg: tốc độ / sát thương đòn chân theo nhóm vũ khí. Nhóm ghi đè lên bộ mặc định '_'. atk.n luôn là w.chain của từng vũ khí.
 export const MOVESET = {

@@ -1067,7 +1067,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   const C = (c) => (white ? '#ffffff' : sil ? sil : hk ? hitTint(c, hk) : c), O = white ? '#ffffff' : sil ? sil : OL;
   RIMS = rgba((opt && opt.rim) || '#ffd9aa', 0.42); RIMG = rgba((opt && opt.rim) || '#ffd9aa', 0.14);
   const bk = e.build; for (let i = 0; i < 10; i++) { AWs[i] = AW[i] * bk; LGWs[i] = LGW[i] * (0.5 + bk * 0.5); }
-  // vặn người khi ra đòn: vai/tay xoay theo hông (kiểu Shadow Fight), chân xoay ít hơn
+  // vặn người khi ra đòn: vai/tay xoay theo hông, chân xoay ít hơn
   const tw = !rag && !yw && !(opt && opt.sil) && v.twist ? Math.sin(v.twist) : 0;
   if (tw) { for (let i = 3; i < 13; i++) J[i * 2] += JZ[i] * tw * (i >= 7 && i <= 10 ? 0.35 : 1.1); hipF += 4 * tw; hipB -= 4 * tw; }
   ctx.save();

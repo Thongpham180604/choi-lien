@@ -56,7 +56,7 @@ function layout(vw, vh, sides) {
     const R = R0, rightSide = one || s === 1, ox = rightSide ? vw - S.r : S.l, dir = rightSide ? -1 : 1;
     const P = (dx, dy) => [ox + dir * dx * R, vh - S.b - dy * R];
     const add = (id, dx, dy, r, label) => { const [x, y] = P(dx, dy); B.push({ id, side: s, x, y, r: r * R, label }); };
-    // cụm nút kiểu Shadow Fight: ĐÁNH to ở góc, ĐÁ ngay cạnh; nặng / lướt / nhảy / đỡ vòng quanh, chiêu ở vòng ngoài
+    // cụm nút: ĐÁNH to ở góc, ĐÁ ngay cạnh; nặng / lướt / nhảy / đỡ vòng quanh, chiêu ở vòng ngoài
     add('atk', 86, 86, 46, '⚔'); add('kick', 190, 66, 38, '🦶'); add('hvy', 262, 132, 30, '💥'); add('jump', 70, 196, 32, '⤒'); add('dodge', 168, 160, 30, '➶'); add('block', 286, 48, 30, '🛡'); add('rage', 44, 290, 28, '🔥');
     const sk = [[324, 178], [262, 216], [192, 250], [118, 282]];
     for (let i = 0; i < 4; i++) add('s' + i, sk[i][0], sk[i][1] + (one ? 0 : 20), 30, String(i + 1));

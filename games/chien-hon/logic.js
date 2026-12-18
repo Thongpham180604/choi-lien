@@ -230,7 +230,7 @@ export function specialMove(f, inp, dist = 1e9) {
   if (c === 'fist') return fwd && dist < 95 * f.sc ? 'grab' : null;
   return null;
 }
-// Hướng tham chiếu cho đòn theo hướng (kiểu Shadow Fight: tới/lùi tính theo đối thủ, không theo hướng đang quay mặt):
+// Hướng tham chiếu cho đòn theo hướng (tới/lùi tính theo đối thủ, không theo hướng đang quay mặt):
 // mục tiêu khoá → con trỏ chuột → kẻ địch gần nhất trong 450 px → hướng đang quay
 function refFace(b, f) {
   if (f.lockOn && f.lt && !f.lt.dead && Math.abs(f.lt.x - f.x) > 6) return sgn(f.lt.x - f.x);
@@ -259,7 +259,7 @@ export function pickMove(f, btn, o = {}) {
   if (f.chain >= 2 && T.fin && (f.st === 'atk' || f.chainT > 0)) return { id: T.fin, dir: 'fin' };
   return { id: T.n[f.kc % T.n.length], dir: 'n', kchain: 1 };
 }
-// Ném (kiểu Shadow Fight): đi tới sát người địch + đánh. Không đỡ được; hụt nếu địch đang ra đòn, trên không, bất tử, nằm/dậy, đang lướt
+// Ném: đi tới sát người địch + đánh. Không đỡ được; hụt nếu địch đang ra đòn, trên không, bất tử, nằm/dậy, đang lướt
 function tryThrow(b, f, rf) {
   let o = null, bd = 1e9; for (const e of b.f) { if (e.team === f.team || e.dead || Math.abs(e.y - f.y) > 40) continue; const dx = e.x - f.x, d = Math.abs(dx); if (d < (f.hw + e.hw) * f.sc + 34 && (d < 8 || sgn(dx) === rf) && d < bd) { bd = d; o = e; } }
   if (!o || o.beast || o.boss || o.clone || o.hh * o.sc > H * 1.3 || o.st === 'hit') return false;
