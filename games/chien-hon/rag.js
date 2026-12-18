@@ -52,9 +52,9 @@ export function ragStep(f, v, dt, W) {
     }
     if (jolt) r.settle = 0;
     for (let it = 0; it < 5; it++) {
-      for (let k = 0; k < LINKS.length; k++) { const [a, b, st] = LINKS[k]; const ax = P[a * 2], ay = P[a * 2 + 1], bx = P[b * 2], by = P[b * 2 + 1], dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 0.001, df = (d - r.rest[k]) / d * 0.5 * st;
+      for (let k = 0; k < LINKS.length; k++) { const L = LINKS[k], a = L[0], b = L[1], st = L[2]; const ax = P[a * 2], ay = P[a * 2 + 1], bx = P[b * 2], by = P[b * 2 + 1], dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy) || 0.001, df = (d - r.rest[k]) / d * 0.5 * st;
         P[a * 2] += dx * df; P[a * 2 + 1] += dy * df; P[b * 2] -= dx * df; P[b * 2 + 1] -= dy * df; }
-      for (let k = 0; k < MINS.length; k++) { const [a, b] = MINS[k], m = r.mins[k]; const dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1], d = Math.hypot(dx, dy) || 0.001; if (d >= m) continue; const df = (d - m) / d * 0.5;
+      for (let k = 0; k < MINS.length; k++) { const M = MINS[k], a = M[0], b = M[1], m = r.mins[k]; const dx = P[b * 2] - P[a * 2], dy = P[b * 2 + 1] - P[a * 2 + 1], d = Math.hypot(dx, dy) || 0.001; if (d >= m) continue; const df = (d - m) / d * 0.5;
         P[a * 2] += dx * df; P[a * 2 + 1] += dy * df; P[b * 2] -= dx * df; P[b * 2 + 1] -= dy * df; }
       kneeHint(r);
       for (let i = 0; i < NP; i++) { const rr = RAD[i] * r.s, gy = -rr; if (P[i * 2 + 1] > gy) { const vin = P[i * 2 + 1] - Q[i * 2 + 1]; P[i * 2 + 1] = gy; const vx = P[i * 2] - Q[i * 2];
@@ -72,12 +72,13 @@ export function ragStep(f, v, dt, W) {
   if (r.imp > 260 && r.thudT <= 0) { r.thudT = 0.18; return r.imp; }
   return 0;
 }
+const KNEES = [7, 8, 9, 10]; // [gối, bàn chân] trái, phải – hằng số module (không tạo mảng mỗi bước 120 Hz)
 // gối gập về phía trước của cơ thể (đỡ bị gập ngược trông gãy chân)
 function kneeHint(r) {
   const P = r.P, hx = P[0], hy = P[1], nx = P[2], ny = P[3];
   let ux = nx - hx, uy = ny - hy; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
   const fx = -uy * r.face, fy = ux * r.face; // hướng "phía trước" vuông góc với thân
-  for (const [k, ft] of [[7, 8], [9, 10]]) {
+  for (let j = 0; j < 4; j += 2) { const k = KNEES[j], ft = KNEES[j + 1];
     const mx = (hx + P[ft * 2]) / 2, my = (hy + P[ft * 2 + 1]) / 2, d = (P[k * 2] - mx) * fx + (P[k * 2 + 1] - my) * fy;
     if (d < 0) { P[k * 2] -= fx * d * 0.35; P[k * 2 + 1] -= fy * d * 0.35; }
   }

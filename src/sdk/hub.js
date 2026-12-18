@@ -302,8 +302,15 @@
     return p;
   }
   var gpPrev = {};
+  // Chỉ đọc tay cầm sau khi trình duyệt báo có tay cầm (gamepadconnected) – không gọi getGamepads() mỗi khung khi không có tay cầm.
+  // Dò chậm 1 lần/giây làm lưới an toàn cho trình duyệt không phát sự kiện (tay cầm cắm sẵn từ trước).
+  var gpOn = false;
+  function gpCheck() { if (!navigator.getGamepads) return; var p; try { p = navigator.getGamepads(); } catch (e) { return; } gpOn = false; for (var i = 0; p && i < p.length; i++) if (p[i]) { gpOn = true; break; } if (!gpOn) gpPrev = {}; }
+  root.addEventListener('gamepadconnected', function () { gpOn = true; });
+  root.addEventListener('gamepaddisconnected', function () { setTimeout(gpCheck, 0); });
+  setInterval(function () { if (!gpOn && !doc.hidden) gpCheck(); }, 1000);
   function pollGamepad() {
-    if (!navigator.getGamepads) return;
+    if (!gpOn || !navigator.getGamepads) return;
     var pads; try { pads = navigator.getGamepads(); } catch (e) { return; }
     for (var i = 0; pads && i < pads.length; i++) {
       var g = pads[i]; if (!g) continue;

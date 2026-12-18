@@ -6,8 +6,9 @@
 
 const MHZ = (m) => 440 * Math.pow(2, (m - 69) / 12);
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
-const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+// khai báo dạng function (không phải mũi tên) để chép nguyên văn sang Worker dựng mẫu âm (synthSrc)
+function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+function sstep(a, b, x) { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
 // ---------- thang ngũ cung ----------
 // hijaz: năm âm có quãng 2 tăng (1→4) – màu sa mạc; ryukyu: ngũ cung đảo phương Nam (sáng, trong như pha lê)
@@ -106,6 +107,43 @@ function droneLoop(sr, L) { // nền vòng lặp liền mạch: mọi tần số
   const d = partials(sr, L, list, 1, 0); d[0] = 0; for (let i = 1; i < 64; i++) d[i] = d[i] * 64 / i; // bỏ đoạn mở dần của partials để vòng lặp liền
   return { d: norm(d, 0.8), f };
 }
+// ---------- công thức 12 mẫu âm: chỉ tạo Float32Array (thuần số, chạy được cả trong Worker) ----------
+function synthJobs(sr, D) {
+  const lo = Math.round(sr / 2); D.sr = sr; D.lo = lo; D.pluck = []; // nhạc cụ trầm dựng ở nửa tần số mẫu
+  return [
+    ...[146.83, 293.66, 587.33].map((f, i) => () => { const k = ks(sr, f, 2.6, 0.9985 - i * 0.0012, 0.55 + i * 0.12, 100 + i); fadeEnd(k.d, sr, 0.3); norm(k.d, 0.9); D.pluck[i] = { b: k.d, f: k.f, s: short(k.d, sr, 0.5), x: short(k.d, sr, 0.2) }; }),
+    () => { const k = ks(lo, 73.42, 2.2, 0.9975, 0.3, 120); for (let i = 0; i < k.d.length; i++) k.d[i] *= Math.exp(-1.8 * i / lo); fadeEnd(k.d, lo, 0.5); norm(k.d, 0.9); D.bass = { b: k.d, f: k.f, s: short(k.d, lo, 0.6) }; },
+    () => { const k = droneLoop(lo, 4); D.drone = { b: k.d, f: k.f }; },
+    () => { const d = drum(sr, 74, 1.1, 5.5, 0.55, 0.55, 0.3, 1); fadeEnd(d, sr, 0.25); D.taiko = d; },
+    () => { const d = drum(lo, 47, 2.2, 2.4, 0.4, 0.45, 0.22, 2); fadeEnd(d, lo, 0.4); D.odaiko = d; },
+    () => { D.shime = drum(sr, 340, 0.3, 16, 0.3, 1.1, 0.4, 3); D.ka = partials(sr, 0.12, [[1720, 1, 60], [2890, 0.55, 90], [4600, 0.2, 140]], 4, 0.6); },
+    () => { const n = Math.ceil(0.09 * sr), d = new Float32Array(n), r = rng(5); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, w = r() * 2 - 1; d[i] = (w - p) * Math.min(1, t / 0.006) * Math.exp(-t * 55); p = w; } D.shaker = norm(d, 0.9); },
+    () => { const d = partials(lo, 4, [[98, 1, 1.15], [147.5, 0.5, 1.3, 6], [204.8, 0.55, 1.05, 3], [238, 0.3, 1.8], [292.6, 0.35, 1.5, 2], [356, 0.18, 2.4, 1.5], [431, 0.14, 2.7, 1], [597, 0.08, 3.2, 1]], 6, 0.5); fadeEnd(d, lo, 1.2); D.gong = d; },
+    () => { D.flute = { b: flute(sr, 587.33, 2.6, 7), f: 587.33 }; },
+    () => { const d = partials(sr, 2.4, [[1046.5, 1, 2.2], [2886, 0.45, 3.4], [5650, 0.2, 6], [9340, 0.07, 9], [1049.5, 0.5, 2.6]], 8, 0.15); fadeEnd(d, sr, 0.5); D.bell = { b: d, f: 1046.5 }; } // chuông pha lê: hoạ âm không điều hoà, hai mode gần nhau tạo nhịp phách
+  ];
+}
+// mảng số → AudioBuffer (luồng chính; chỉ chép dữ liệu, vài ms)
+function assemble(ac, D) {
+  const sr = D.sr, lo = D.lo, mk = (d, r) => { const b = ac.createBuffer(1, d.length, r || sr); b.getChannelData(0).set(d); return b; };
+  return { pluck: D.pluck.map((p) => ({ b: mk(p.b), f: p.f, s: mk(p.s), x: mk(p.x) })), bass: { b: mk(D.bass.b, lo), f: D.bass.f, s: mk(D.bass.s, lo) }, drone: { b: mk(D.drone.b, lo), f: D.drone.f },
+    taiko: mk(D.taiko), odaiko: mk(D.odaiko, lo), shime: mk(D.shime), ka: mk(D.ka), shaker: mk(D.shaker), gong: mk(D.gong, lo), flute: { b: mk(D.flute.b), f: D.flute.f }, bell: { b: mk(D.bell.b), f: D.bell.f } };
+}
+// Worker từ Blob (không cần tệp/mạng → chạy offline): chép nguyên văn các hàm tổng hợp → mẫu âm giống hệt bản luồng chính.
+// done(D) khi xong; done(null) nếu Worker lỗi (gọi bên ngoài tự dựng trên luồng chính). Trả về null nếu không tạo được Worker.
+function synthWorker(sr, done) {
+  if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) return null;
+  let w = null, url = null, fin = false; const end = (D) => { if (fin) return; fin = true; try { w && w.terminate(); } catch (e) { /* */ } try { url && URL.revokeObjectURL(url); } catch (e) { /* */ } done(D); };
+  try {
+    const src = '"use strict";' + [rng, clamp, sstep, ks, short, fadeEnd, norm, drum, partials, flute, droneLoop, synthJobs].map(String).join('\n') +
+      '\nonmessage=function(e){var D={},J=synthJobs(e.data,D),tr=[];for(var i=0;i<J.length;i++)J[i]();(function walk(o){for(var k in o){var v=o[k];if(v instanceof Float32Array)tr.push(v.buffer);else if(v&&typeof v==="object")walk(v);}})(D);postMessage(D,tr);};';
+    url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })); w = new Worker(url);
+    w.onmessage = (e) => end(e.data && e.data.pluck && e.data.pluck.length === 3 ? e.data : null); w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); end(null); };
+    w.postMessage(sr);
+    setTimeout(() => end(null), 20000); // Worker treo (hiếm) → dựng tại chỗ
+  } catch (e) { end(null); return null; }
+  return w;
+}
 // vang phòng gỗ lớn: mạng trễ hồi tiếp 4 nhánh (ma trận Householder, lọc thấp trong vòng → đuôi tối dần), ~2.5% CPU so với ~8% của ConvolverNode
 export function makeReverb(ac, dest, rt) {
   const inp = ac.createGain(), out = ac.createGain(), mix = ac.createChannelMerger(2), neg = ac.createGain(), L = [0.0431, 0.0539, 0.0617, 0.0713], avg = 0.058;
@@ -129,26 +167,16 @@ export class Music {
     this.B = null; this.mode = 'off'; this.th = null; this.key = ''; this.want = null; this.nextT = 0; this.step = 0; this.bar = 0;
     this.I = 0; this.act = 0; this.lv = { perc: 0, taiko: 0, big: 0, lead: 0, trem: 0 }; this.ph2 = 0; this.boss = 0; this.bossF = 1; this.hp = 1; this.map = 'temple'; this.notes = 0;
   }
-  // dựng mẫu âm: 12 việc nhỏ (mỗi việc vài chục ms trên máy yếu). prep() rải ra nhiều lượt hẹn giờ để không giật khung hình; build() làm hết ngay (kiểm thử, nhạc hiệu).
-  _jobs() {
-    const ac = this.ac, sr = ac.sampleRate, lo = Math.round(sr / 2), B = this.B0 || (this.B0 = { pluck: [] }), mk = (d, r) => { const b = ac.createBuffer(1, d.length, r || sr); b.getChannelData(0).set(d); return b; }; // nhạc cụ trầm dựng ở nửa tần số mẫu
-    return [
-      ...[146.83, 293.66, 587.33].map((f, i) => () => { const k = ks(sr, f, 2.6, 0.9985 - i * 0.0012, 0.55 + i * 0.12, 100 + i); fadeEnd(k.d, sr, 0.3); norm(k.d, 0.9); B.pluck[i] = { b: mk(k.d), f: k.f, s: mk(short(k.d, sr, 0.5)), x: mk(short(k.d, sr, 0.2)) }; }),
-      () => { const k = ks(lo, 73.42, 2.2, 0.9975, 0.3, 120); for (let i = 0; i < k.d.length; i++) k.d[i] *= Math.exp(-1.8 * i / lo); fadeEnd(k.d, lo, 0.5); norm(k.d, 0.9); B.bass = { b: mk(k.d, lo), f: k.f, s: mk(short(k.d, lo, 0.6), lo) }; },
-      () => { const k = droneLoop(lo, 4); B.drone = { b: mk(k.d, lo), f: k.f }; },
-      () => { const d = drum(sr, 74, 1.1, 5.5, 0.55, 0.55, 0.3, 1); fadeEnd(d, sr, 0.25); B.taiko = mk(d); },
-      () => { const d = drum(lo, 47, 2.2, 2.4, 0.4, 0.45, 0.22, 2); fadeEnd(d, lo, 0.4); B.odaiko = mk(d, lo); },
-      () => { B.shime = mk(drum(sr, 340, 0.3, 16, 0.3, 1.1, 0.4, 3)); B.ka = mk(partials(sr, 0.12, [[1720, 1, 60], [2890, 0.55, 90], [4600, 0.2, 140]], 4, 0.6)); },
-      () => { const n = Math.ceil(0.09 * sr), d = new Float32Array(n), r = rng(5); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, w = r() * 2 - 1; d[i] = (w - p) * Math.min(1, t / 0.006) * Math.exp(-t * 55); p = w; } B.shaker = mk(norm(d, 0.9)); },
-      () => { const d = partials(lo, 4, [[98, 1, 1.15], [147.5, 0.5, 1.3, 6], [204.8, 0.55, 1.05, 3], [238, 0.3, 1.8], [292.6, 0.35, 1.5, 2], [356, 0.18, 2.4, 1.5], [431, 0.14, 2.7, 1], [597, 0.08, 3.2, 1]], 6, 0.5); fadeEnd(d, lo, 1.2); B.gong = mk(d, lo); },
-      () => { B.flute = { b: mk(flute(sr, 587.33, 2.6, 7)), f: 587.33 }; },
-      () => { const d = partials(sr, 2.4, [[1046.5, 1, 2.2], [2886, 0.45, 3.4], [5650, 0.2, 6], [9340, 0.07, 9], [1049.5, 0.5, 2.6]], 8, 0.15); fadeEnd(d, sr, 0.5); B.bell = { b: mk(d), f: 1046.5 }; } // chuông pha lê: hoạ âm không điều hoà, hai mode gần nhau tạo nhịp phách
-    ];
-  }
-  build() { if (this.B) return; if (!this.jq) this.jq = this._jobs(); while (this.jq.length) this.jq.shift()(); this.B = this.B0; }
-  prep(cb) { if (this.B) { if (cb) cb(); return; } if (cb) this.cbs = (this.cbs || []).concat(cb); if (this.jq) return; this.jq = this._jobs();
-    const run = () => { const t = performance.now(); while (this.jq.length && performance.now() - t < 12) this.jq.shift()(); if (this.jq.length) setTimeout(run, 0); else { this.B = this.B0; const c = this.cbs || []; this.cbs = null; c.forEach((f) => f()); } };
-    setTimeout(run, 0); }
+  // dựng mẫu âm: ưu tiên Worker (tổng hợp Float32 ngoài luồng chính → trận đầu không khựng); không có Worker thì rải 12 việc nhỏ qua nhiều lượt hẹn giờ.
+  // build() làm hết ngay trên luồng chính (kiểm thử, nhạc hiệu khi mẫu chưa sẵn).
+  _done(D) { if (this.B) return; this.B = assemble(this.ac, D); this.jq = null; const c = this.cbs || []; this.cbs = null; c.forEach((f) => f()); }
+  build() { if (this.B) return; const D = this.D0 || (this.D0 = {}); if (!this.jq) this.jq = synthJobs(this.ac.sampleRate, D); while (this.jq.length) this.jq.shift()(); this._done(D); }
+  prep(cb) { if (this.B) { if (cb) cb(); return; } if (cb) this.cbs = (this.cbs || []).concat(cb); if (this.jq || this.wk) return;
+    const local = () => { if (this.B || this.jq) return; const D = this.D0 || (this.D0 = {}); this.jq = synthJobs(this.ac.sampleRate, D);
+      const run = () => { if (this.B) return; const t = performance.now(); while (this.jq.length && performance.now() - t < 8) this.jq.shift()(); if (this.jq.length) setTimeout(run, 0); else this._done(D); };
+      setTimeout(run, 0); };
+    this.wk = synthWorker(this.ac.sampleRate, (D) => { this.wk = null; if (D) this._done(D); else local(); });
+    if (!this.wk) local(); }
   // ---------- điều khiển ----------
   setMode(mode, opt, at) { // 'menu' | 'fight' | 'off'
     const ac = this.ac, t = Math.max(at || 0, ac.currentTime); opt = opt || {};
