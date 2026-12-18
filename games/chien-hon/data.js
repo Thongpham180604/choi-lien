@@ -242,11 +242,11 @@ export const CAMPAIGN = [
   { map: 'bamboo', vi: 'Chương 1 · Rừng Trúc', en: 'Chapter 1 · Bamboo Grove', fights: [
     E('Kẻ Cướp Đường', 'Road Bandit', 'fist', [], 1, 0.6, { col: '#9aa0b5' }), E('Võ Sinh Áo Xám', 'Grey Pupil', 'dagger', ['blink'], 2, 0.75, { col: '#8a93a8' }),
     E('Thợ Săn Trúc', 'Bamboo Hunter', 'bow', ['orb'], 2, 0.8, { col: '#5fb47a' }), E('Côn Đồ', 'Brawler', 'nunchaku', ['fire'], 3, 0.9, { col: '#c97a3a' }),
-    E('Đao Sư Bạch Hổ', 'White Tiger Master', 'great', ['orb', 'fist'], 4, 1.5, { boss: 1, sc: 1.18, col: '#f2f2f2' }) ] },
+    E('Đao Sư Bạch Hổ', 'White Tiger Master', 'great', ['orb', 'fist'], 4, 1.45, { boss: 1, sc: 1.18, col: '#f2f2f2' }) ] },
   { map: 'roof', vi: 'Chương 2 · Mái Phố Đêm', en: 'Chapter 2 · Night Rooftops', fights: [
     E('Tay Súng Đường Phố', 'Street Gunner', 'pistol', ['blink'], 3, 0.9, { col: '#e8536f' }), E('Sát Thủ Mặt Nạ', 'Masked Assassin', 'twin', ['blink', 'clone'], 4, 0.95, { col: '#8a5ad8' }),
     E('Vệ Sĩ Găng Sắt', 'Iron Bodyguard', 'gaunt', ['shield', 'fist'], 4, 1.1, { col: '#8a93a8' }), E('Kẻ Phun Lửa', 'Fire Spitter', 'flamer', ['fire', 'breath'], 5, 1, { col: '#ff7a3a' }),
-    E('Xạ Thủ Bóng Đêm', 'Night Marksman', 'rifle', ['blink', 'chain', 'beam'], 5, 1.6, { boss: 1, sc: 1.1, col: '#5ad8ff' }) ] },
+    E('Xạ Thủ Bóng Đêm', 'Night Marksman', 'rifle', ['blink', 'chain', 'beam'], 5, 1.1, { boss: 1, sc: 1.1, col: '#5ad8ff' }) ] },
   { map: 'snow', vi: 'Chương 3 · Đỉnh Tuyết', en: 'Chapter 3 · Snow Peak', fights: [
     E('Lính Gác Núi', 'Mountain Guard', 'spear', ['ice'], 5, 1, { col: '#9fe3ff' }), E('Nữ Cung Thủ Tuyết', 'Snow Archer', 'crossbow', ['ice', 'tornado'], 5, 1, { col: '#cfe6ff' }),
     E('Võ Tăng', 'Warrior Monk', 'staff', ['heal', 'orb', 'rush'], 6, 1.1, { col: '#f2c14e' }), E('Thợ Rèn Băng', 'Frost Smith', 'hammer', ['freeze', 'shield'], 6, 1.15, { col: '#7ab8ff' }),
@@ -254,15 +254,15 @@ export const CAMPAIGN = [
   { map: 'volcano', vi: 'Chương 4 · Lò Dung Nham', en: 'Chapter 4 · Magma Forge', fights: [
     E('Lính Đúc Thép', 'Forge Soldier', 'axe', ['fire'], 6, 1.1, { col: '#ff7a3a' }), E('Pháo Thủ', 'Cannoneer', 'bazooka', ['wall', 'blink'], 7, 1.05, { col: '#4f6a3a' }),
     E('Song Kiếm Lửa', 'Flame Duelist', 'twin', ['dragon', 'blink', 'aura'], 7, 1.1, { col: '#ff5a3a' }), E('Đấu Sĩ Lưỡi Hái', 'Reaper', 'scythe', ['chain', 'blackfire'], 7, 1.2, { col: '#3d3560' }),
-    E('Chiến Thần Dung Nham', 'Magma Warlord', 'hammer', ['meteor', 'firefist', 'aura', 'quake'], 8, 2, { boss: 1, sc: 1.25, col: '#ff8a3a' }) ] },
+    E('Chiến Thần Dung Nham', 'Magma Warlord', 'hammer', ['meteor', 'firefist', 'aura', 'quake'], 8, 1.62, { boss: 1, sc: 1.25, col: '#ff8a3a' }) ] },
   { map: 'storm', vi: 'Chương 5 · Thung Lũng Sấm', en: 'Chapter 5 · Storm Valley', fights: [
     E('Kỵ Sĩ Sấm', 'Thunder Knight', 'sshield', ['thunder', 'shield'], 7, 1.2, { col: '#f2e14e' }), E('Xạ Thủ Hoa Cải', 'Shotgunner', 'shotgun', ['blink', 'thunder'], 8, 1.15, { col: '#5a4636' }),
     E('Phù Thủy Gió', 'Wind Witch', 'stars', ['tornado', 'windcut', 'clone'], 8, 1.15, { col: '#bdf2dc' }), E('Ảnh Vệ', 'Shadow Warden', 'katana', ['clone', 'raikiri', 'sub'], 8, 1.2, { col: '#a99be0' }),
-    E('Chúa Tể Sấm Sét', 'Storm Sovereign', 'halberd', ['thunder', 'storm', 'aura', 'raikiri'], 9, 2.1, { boss: 1, sc: 1.22, col: '#f2e14e' }) ] },
+    E('Chúa Tể Sấm Sét', 'Storm Sovereign', 'halberd', ['thunder', 'storm', 'aura', 'raikiri'], 9, 1.2, { boss: 1, sc: 1.22, col: '#f2e14e' }) ] },
   { map: 'void', vi: 'Chương 6 · Hư Không', en: 'Chapter 6 · The Void', fights: [
     E('Bóng Hư Không', 'Void Shade', 'scythe', ['gravity', 'blink'], 9, 1.3, { col: '#6c58bf' }), E('Thủ Thư Cấm', 'Forbidden Librarian', 'staff', ['grimoire', 'anti', 'heal'], 9, 1.3, { col: '#c9a46a' }),
     E('Kiếm Thánh Sa Ngã', 'Fallen Swordsaint', 'katana', ['getsu', 'omni', 'gold'], 10, 1.4, { col: '#e8536f' }), E('Pháo Đài Sống', 'Living Fortress', 'minigun', ['wall', 'meteor', 'titan'], 10, 1.6, { col: '#5a5470' }),
-    E('Hư Không Vương', 'King of the Void', 'energy', ['ball', 'gravity', 'omega', 'clone', 'gold'], 10, 2.6, { boss: 1, sc: 1.32, col: '#b48aff', final: 1 }) ] }
+    E('Hư Không Vương', 'King of the Void', 'energy', ['ball', 'gravity', 'omega', 'clone', 'gold'], 10, 1.1, { boss: 1, sc: 1.32, col: '#b48aff', final: 1 }) ] }
 ];
 
 // Lối đánh của máy theo tên (cả tên Việt lẫn Anh, vì main.js/adv.js chỉ truyền tên). Tính cách: aggr hung hăng · def phòng thủ · trick láu cá · bal cân bằng.
@@ -276,6 +276,54 @@ const STY = [
   ['Ảnh Vệ', 'Shadow Warden', 'duelist'], ['Bóng Hư Không', 'Void Shade', 'trick'], ['Thủ Thư Cấm', 'Forbidden Librarian', 'def'], ['Kiếm Thánh Sa Ngã', 'Fallen Swordsaint', 'duelist']
 ];
 export const AI_STYLE = {}; for (const [vi, en, st] of STY) { AI_STYLE[vi] = st; AI_STYLE[en] = st; }
+// Quái phiêu lưu theo nghề (tên ở adv.js): mỗi nghề một lối đánh nhận ra được ngay. Cột 3: lối đánh (AI_STYLE) · cột 4: chỉnh hồ sơ máy (cộng thêm vào aiProfile)
+//   Thảo Khấu – kẻ cuồng chiến: lao vào đập tràng dài, ít đỡ · Lính Đánh Thuê – khiên thủ: rùa chắc, đỡ xong phản đòn · Kẻ Lang Thang – thăm dò: đâm lao người từ xa, bị áp sát thì chém lùi
+//   Sát Thủ – phục kích: lăn áp sát, quét chân, nhảy qua đầu · Đạo Tặc – đánh rồi chạy: một nhát rồi lùi ngay · Võ Sĩ Lạc – kiếm khách: kiên nhẫn, gạt đòn, bắt sơ hở
+const MOB = [['Thảo Khấu', 'Bandit', 'brute', { arch: 'rush', aggr: 0.3, def: -0.15, back: -0.1, str: 1 }], ['Lính Đánh Thuê', 'Mercenary', 'guardian', { arch: 'wall', def: 0.2, aggr: -0.25, punish: 0.15 }],
+  ['Kẻ Lang Thang', 'Drifter', 'bal', { arch: 'poke', mix: 0.15 }], ['Sát Thủ', 'Assassin', 'trickster', { arch: 'ambush', dodge: 0.3, mix: 0.3, aggr: 0.1 }],
+  ['Đạo Tặc', 'Thief', 'trick', { arch: 'run', aggr: 0.2, strMax: 1 }], ['Võ Sĩ Lạc', 'Rogue Fighter', 'duelist', { aggr: -0.1, parry: 0.1 }]];
+export const MOB_ARCH = {}; for (const [vi, en, st, d] of MOB) { AI_STYLE[vi] = AI_STYLE[en] = st; MOB_ARCH[vi] = MOB_ARCH[en] = d; }
+
+// Trận trùm kiểu “soulslike”: mỗi trùm có các pha (at: ngưỡng máu, t: tên pha hiện giữa màn hình) và 2–4 đòn đặc trưng ghép từ đòn/chiêu sẵn có.
+// Đòn đặc trưng (logic.js · bossThink):
+//   ['combo', 'a b | c']        chuỗi đòn cận chiến, '|' là nhịp ngắt đọc được (đứng khựng, tụ khí) – đỡ hết rồi đánh vào nhịp ngắt hoặc lúc thu đòn cuối
+//   ['delay', min, max, full]   đòn nặng gồng giữ lâu bất định (phạt người lăn sớm); full: xác suất gồng đầy → vòng vàng, không đỡ được, phải lăn đúng lúc
+//   ['grab']                    lóe đỏ rồi lao tới túm quật (không đỡ được): lăn xuyên qua hoặc nhảy; túm hụt thì khựng lâu
+//   ['leap', n]                 nhảy vọt bổ xuống (vạch rơi dưới đất), n lần liên tiếp; tiếp đất là sơ hở
+//   ['nova', r, dmg, wind, ground, kind]  gồng nổ vòng quanh thân bán kính r; ground=1 → sóng sát đất, nhảy lên là né; 0 → phải lăn hoặc chạy ra
+//   ['skill', id, back]         chiêu có báo trước (hào quang + đứng gồng); back=1 lùi giãn khoảng cách trước
+//   ['aim', min, max, n]        (súng) ngắm đứng yên bất định rồi bắn n phát
+// rest: giây đứng thở sau mỗi đòn đặc trưng (cửa sổ trừng phạt) · gap: giây đánh thường giữa hai đòn đặc trưng · pause: độ dài nhịp ngắt '|'
+// open: đòn mở màn của pha (thường là chiêu buff/phân thân) · k: chỉnh độ khôn của phần đánh thường (âm = dễ hơn)
+// hp / dm: hệ số máu / sát thương riêng của trùm (cân để người chơi đúng tiến độ thắng ~40–55% ở độ khó thường; xem /tmp/w3e/bw.mjs)
+const BK = [
+  ['Trưởng Làng Cướp', 'Bandit Chief', { c: '#f2c14e', hp: 1.5, dm: 1.45, k: -0.08, ph: [
+    { rest: 1.1, gap: 2.6, pause: 0.5, sig: [['combo', 'thrust thrust | spin'], ['delay', 0.2, 0.55, 0], ['combo', 'sweep | uppercut']] },
+    { at: 0.5, t: ['Thủ Lĩnh Liều Mạng', 'The Chief Goes for Broke'], rest: 0.9, gap: 2, pause: 0.42, sig: [['combo', 'thrust thrust | spin thrust'], ['grab'], ['skill', 'orb', 1], ['delay', 0.3, 0.75, 0.2]] }] }],
+  ['Đao Sư Bạch Hổ', 'White Tiger Master', { c: '#f2f2f2', dm: 1.39, k: -0.05, ph: [
+    { rest: 1.1, gap: 2.4, pause: 0.5, sig: [['combo', 'slash slash2 | smash'], ['delay', 0.3, 0.75, 0.2], ['leap', 1]] },
+    { at: 0.5, t: ['Hổ Vương Gầm Thét', 'The Tiger King Roars'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['combo', 'slash slash2 | slash smash'], ['leap', 2], ['delay', 0.35, 0.8, 0.45], ['grab'], ['skill', 'fist', 1]] }] }],
+  ['Xạ Thủ Bóng Đêm', 'Night Marksman', { c: '#5ad8ff', dm: 2.1, k: -0.05, ph: [
+    { rest: 0.9, gap: 2.2, pause: 0.4, sig: [['aim', 0.35, 0.9, 1], ['skill', 'chain', 0], ['skill', 'blink', 0]] },
+    { at: 0.5, t: ['Đêm Không Trăng', 'Moonless Night'], rest: 0.8, gap: 1.7, pause: 0.35, sig: [['aim', 0.3, 0.7, 3], ['skill', 'beam', 1], ['skill', 'chain', 0], ['skill', 'blink', 0]] }] }],
+  ['Pháp Sư Băng Hà', 'Glacier Mage', { c: '#9fe3ff', dm: 1.25, k: -0.05, ph: [
+    { rest: 1, gap: 2.4, pause: 0.5, sig: [['skill', 'freeze', 1], ['nova', 210, 1.4, 0.8, 0, 'frost'], ['combo', 'thrust | spin'], ['skill', 'ice', 0], ['aim', 0.3, 0.6, 6]] },
+    { at: 0.5, t: ['Kỷ Băng Hà', 'The Long Winter'], open: ['shield'], rest: 0.85, gap: 1.9, pause: 0.45, sig: [['skill', 'beam', 1], ['nova', 250, 1.6, 0.75, 0, 'frost'], ['skill', 'freeze', 1], ['skill', 'water', 1], ['combo', 'thrust thrust | spin']] }] }],
+  ['Chiến Thần Dung Nham', 'Magma Warlord', { c: '#ff8a3a', dm: 1.08, k: -0.05, ph: [
+    { rest: 1.2, gap: 2.6, pause: 0.55, sig: [['delay', 0.3, 0.8, 0.3], ['nova', 240, 1.5, 0.85, 1, 'quake'], ['combo', 'slash2 | smash']] },
+    { at: 0.5, t: ['Lò Rèn Thức Giấc', 'The Forge Awakens'], open: ['aura'], rest: 1, gap: 2, pause: 0.5, sig: [['leap', 1], ['skill', 'meteor', 1], ['skill', 'firefist', 0], ['combo', 'smash slash2 | smash'], ['nova', 270, 1.6, 0.8, 1, 'quake']] }] }],
+  ['Chúa Tể Sấm Sét', 'Storm Sovereign', { c: '#f2e14e', dm: 2.05, k: -0.05, ph: [
+    { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'thrust thrust | spin'], ['skill', 'raikiri', 1], ['skill', 'thunder', 1]] },
+    { at: 0.5, t: ['Mắt Bão', 'Eye of the Storm'], open: ['aura'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'storm', 1], ['leap', 1], ['delay', 0.3, 0.8, 0.4], ['nova', 260, 1.5, 0.7, 0, 'flash'], ['skill', 'raikiri', 1]] }] }],
+  ['Nữ Hoàng Hoa', 'Blossom Empress', { c: '#f6a6c5', dm: 1.23, k: -0.05, ph: [
+    { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'thrust thrust | spin'], ['skill', 'sword3', 1], ['grab']] },
+    { at: 0.5, t: ['Hoa Rụng Như Mưa', 'Petals Fall Like Rain'], open: ['clone'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'water', 1], ['combo', 'thrust thrust | spin thrust'], ['skill', 'sword3', 1], ['grab'], ['skill', 'heal', 1]] }] }],
+  ['Hư Không Vương', 'King of the Void', { c: '#b48aff', dm: 0.73, k: -0.05, ph: [
+    { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'slash slash2 | smash'], ['delay', 0.3, 0.8, 0.3], ['skill', 'gravity', 1]] },
+    { at: 0.6, t: ['Vương Miện Hư Vô', 'Crown of Nothing'], open: ['gold'], rest: 0.85, gap: 1.9, pause: 0.4, sig: [['skill', 'omega', 1], ['grab'], ['leap', 1], ['combo', 'slash slash2 | slash smash'], ['skill', 'gravity', 1]] },
+    { at: 0.3, t: ['Hư Không Nuốt Trời', 'The Void Devours the Sky'], open: ['clone'], rest: 0.75, gap: 1.5, pause: 0.35, sig: [['skill', 'ball', 1], ['nova', 280, 1.7, 0.75, 0, 'flash'], ['leap', 2], ['delay', 0.35, 0.85, 0.5], ['grab']] }] }]
+];
+export const BOSS_KIT = {}; for (const [vi, en, k] of BK) { BOSS_KIT[vi] = k; BOSS_KIT[en] = k; }
 
 export const COLORS = ['#e8536f', '#5ad8ff', '#f2c14e', '#7cf29a', '#b48aff', '#ff8a3a', '#ffffff', '#f6a6c5'];
 export const DIFF = [['Tập sự', 'Rookie'], ['Võ sinh', 'Fighter'], ['Cao thủ', 'Expert'], ['Đại sư', 'Master'], ['Huyền thoại', 'Legend']];
