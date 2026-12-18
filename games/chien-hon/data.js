@@ -261,6 +261,18 @@ export const CAMPAIGN = [
     E('Hư Không Vương', 'King of the Void', 'energy', ['ball', 'gravity', 'omega', 'clone', 'gold'], 10, 2.6, { boss: 1, sc: 1.32, col: '#b48aff', final: 1 }) ] }
 ];
 
+// Lối đánh của máy theo tên (cả tên Việt lẫn Anh, vì main.js/adv.js chỉ truyền tên). Tính cách: aggr hung hăng · def phòng thủ · trick láu cá · bal cân bằng.
+// Lối riêng của trùm: brute đập phá, hay tụ lực phá thủ · duelist gạt đòn, bắt sơ hở · lancer giữ tầm mũi giáo · trickster quét chân, lăn, nhảy qua đầu · guardian thủ chắc rồi phản đòn
+const STY = [
+  ['Trưởng Làng Cướp', 'Bandit Chief', 'trickster'], ['Đao Sư Bạch Hổ', 'White Tiger Master', 'brute'], ['Pháp Sư Băng Hà', 'Glacier Mage', 'lancer'],
+  ['Chiến Thần Dung Nham', 'Magma Warlord', 'brute'], ['Chúa Tể Sấm Sét', 'Storm Sovereign', 'lancer'], ['Nữ Hoàng Hoa', 'Blossom Empress', 'trickster'], ['Hư Không Vương', 'King of the Void', 'duelist'],
+  ['Kẻ Cướp Đường', 'Road Bandit', 'aggr'], ['Võ Sinh Áo Xám', 'Grey Pupil', 'trick'], ['Côn Đồ', 'Brawler', 'aggr'], ['Sát Thủ Mặt Nạ', 'Masked Assassin', 'trickster'],
+  ['Vệ Sĩ Găng Sắt', 'Iron Bodyguard', 'guardian'], ['Lính Gác Núi', 'Mountain Guard', 'lancer'], ['Võ Tăng', 'Warrior Monk', 'guardian'], ['Thợ Rèn Băng', 'Frost Smith', 'brute'],
+  ['Lính Đúc Thép', 'Forge Soldier', 'aggr'], ['Song Kiếm Lửa', 'Flame Duelist', 'aggr'], ['Đấu Sĩ Lưỡi Hái', 'Reaper', 'lancer'], ['Kỵ Sĩ Sấm', 'Thunder Knight', 'guardian'],
+  ['Ảnh Vệ', 'Shadow Warden', 'duelist'], ['Bóng Hư Không', 'Void Shade', 'trick'], ['Thủ Thư Cấm', 'Forbidden Librarian', 'def'], ['Kiếm Thánh Sa Ngã', 'Fallen Swordsaint', 'duelist']
+];
+export const AI_STYLE = {}; for (const [vi, en, st] of STY) { AI_STYLE[vi] = st; AI_STYLE[en] = st; }
+
 export const COLORS = ['#e8536f', '#5ad8ff', '#f2c14e', '#7cf29a', '#b48aff', '#ff8a3a', '#ffffff', '#f6a6c5'];
 export const DIFF = [['Tập sự', 'Rookie'], ['Võ sinh', 'Fighter'], ['Cao thủ', 'Expert'], ['Đại sư', 'Master'], ['Huyền thoại', 'Legend']];
 // Rèn luyện vĩnh viễn (thầy võ ở Làng Khởi Đầu): [id, vi, en, mô tả vi, mô tả en, tối đa, giá gốc]

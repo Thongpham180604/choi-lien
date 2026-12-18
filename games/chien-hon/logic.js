@@ -1,6 +1,6 @@
 // Chiến Hồn – lõi trận đấu (không phụ thuộc DOM, chạy được trong Node để kiểm thử).
 // Toạ độ: mặt đất y = 0, y âm là lên trên. Mọi chiêu thức chạy theo dữ liệu trong data.js (SKILL[id].t + .p).
-import { MOVES, WEAPON, SKILL, MAP, BEASTS, gearStats } from './data.js';
+import { MOVES, WEAPON, SKILL, MAP, BEASTS, AI_STYLE, gearStats } from './data.js';
 
 export const GUN_MUL = 0.4;
 export const GRAV = 2300, RUN = 340, JUMP = 900, AIRJ = 800, BASE_DMG = 58, H = 150;
@@ -26,7 +26,7 @@ export function fighter(o) {
     spdMul: (1 + gs.spd / 100) * (B ? B.sp : 1), jumpMul: 1 + gs.jump / 100,
     st: 'idle', t: 0, mv: null, chain: 0, chainT: 0, stun: 0, inv: 0, dodgeCd: 0, castT: 0, castFn: null, skillId: null, buf: { atk: 0, hvy: 0, jump: 0, dodge: 0, s: [0, 0, 0, 0, 0] },
     fx: { shield: 0, shieldHp: 0, heal: 0, aura: 0, gold: 0, titan: 0, sub: 0, slow: 0, root: 0, burn: 0, burnDps: 0, rage: 0, focus: 0 }, rage: 0, pdodges: 0, rages: 0, combo: 0, comboT: 0, dealt: 0, taken: 0, maxCombo: 0, hits: 0, kills: 0, parries: 0,
-    ctrl: o.ctrl || 'ai', lv: o.lv || 3, ai: { t: 0, plan: null, planT: 0, castCd: 2, fire: false }, in: IN0(), life: o.life || 0, dead: false, deadT: 0, lastBy: null };
+    ctrl: o.ctrl || 'ai', lv: o.lv || 3, pers: o.pers || null, ai: { t: 0, plan: null, planT: 0, castCd: 2, fire: false }, in: IN0(), life: o.life || 0, dead: false, deadT: 0, lastBy: null };
 }
 // Hệ số sát thương hiện tại của đấu sĩ
 export function power(f) { const x = f.fx; return f.atkMul * (x.gold ? 1.5 : x.aura ? 1.4 : 1) * (x.titan ? 1.3 : 1); }
@@ -80,7 +80,7 @@ const FXK = ['shield', 'heal', 'aura', 'gold', 'titan', 'sub', 'slow', 'root', '
 
 function stepFighter(b, f, dt) {
   const inp = f.in, bf = f.buf, fx = f.fx;
-  f.t += dt; f.inv = Math.max(0, f.inv - dt); f.dodgeCd -= dt; if (f.atkLock > 0) f.atkLock -= dt; f.fireCd -= dt; f.comboT -= dt; if (f.comboT <= 0) { f.combo = 0; f.lock = 0; } f.drop -= dt;
+  f.t += dt; f.inv = Math.max(0, f.inv - dt); f.dodgeCd -= dt; if (f.atkLock > 0) f.atkLock -= dt; f.fireCd -= dt; f.comboT -= dt; if (f.comboT <= 0) { f.combo = 0; f.lock = 0; f.wallT = 0; } f.drop -= dt;
   for (const k in f.cd) f.cd[k] -= dt;
   for (let i = 0; i < FXK.length; i++) { const k = FXK[i]; if (fx[k] > 0) fx[k] = Math.max(0, fx[k] - dt); }
   if (!fx.shield) fx.shieldHp = 0;
@@ -88,7 +88,8 @@ function stepFighter(b, f, dt) {
   if (fx.heal > 0) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.06 * dt);
   if (fx.burn > 0) { f.hp -= fx.burnDps * dt; if (f.hp <= 1) f.hp = 1; }
   if (!f.clone) f.en = Math.min(100, f.en + 6.5 * f.enMul * (fx.gold ? 3.5 : fx.aura ? 2.2 : 1) * dt);
-  if (f.st !== 'block') f.guard = Math.min(100, f.guard + 22 * dt);
+  // thủ: không đỡ thì hồi; giữ đỡ quá 1 giây thì thanh thủ tự cạn dần (không thể rùa mãi)
+  if (f.st !== 'block') f.guard = Math.min(100, f.guard + 22 * dt); else if (f.t > 1) f.guard = Math.max(0, f.guard - 12 * dt);
   if (f.reload > 0) { f.reload -= dt; if (f.reload <= 0) { f.ammo = f.w.fire.mag; b.emit({ k: 'sfx', s: 'reload' }); } }
   // bộ đệm phím: nhấn sớm một chút vẫn ra đòn
   const BW = f.ctrl === 'ai' ? 0.18 : 0.3; // người chơi: đệm dài hơn để bấm sớm vẫn ăn
@@ -124,6 +125,8 @@ function stepFighter(b, f, dt) {
     // đang thu đòn mà bấm di chuyển thì huỷ phần thu đòn, chạy ngay
     if (f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 && f.ground) { f.atkLock = Math.max(0, (f.mv.can || 0) - f.t); f.mv = null; f.chainT = 0.35; setSt(f, 'run'); f.vx = inp.mx * RUN * spd * 0.75; }
   }
+  // máy cấp cao: cũng được huỷ phần thu đòn để lùi (như người chơi bấm di chuyển)
+  if (f.ctrl === 'ai' && inp.cancel) { inp.cancel = false; if (f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 && f.ground && !(fx.root > 0)) { f.atkLock = Math.max(0, (f.mv.can || 0) - f.t); f.mv = null; f.chainT = 0.35; setSt(f, 'run'); f.vx = inp.mx * RUN * spd * 0.75; } }
   if (fx.root > 0 && free(f)) { f.vx = 0; inp.mx = 0; }
   if (inp.rage) { inp.rage = false; if (f.rage >= 100 && !f.beast && !f.clone && f.st !== 'down') { f.rage = 0; f.rages++; f.fx.rage = 8; if (f.st === 'hit') { f.stun = 0; f.lock = 0; setSt(f, f.ground ? 'idle' : 'air'); f.inv = Math.max(f.inv, 0.3); } for (const o of b.enemies(f)) if (Math.abs(o.x - f.x) < 170 && Math.abs(o.y - f.y) < 120) { o.vx = sgn(o.x - f.x || 1) * 520; o.vy = Math.min(o.vy, -180); } b.emit({ k: 'aura', x: f.x, y: f.y - 70, c: '#ff3a4a', f: f.id }); b.emit({ k: 'text', s: 'NỘ HỒN!', en: 'SOUL RAGE!', x: f.x, y: f.y - 190, c: '#ff5a5a' }); b.emit({ k: 'shake', v: 10 }); b.emit({ k: 'sfx', s: 'aura' }); b.emit({ k: 'rage', f: f.id, x: f.x, y: f.y - 70 }); } }
   // huỷ đòn bằng chiêu: đòn cận chiến đã trúng thì bấm chiêu là ra chiêu ngay (nối combo)
@@ -139,7 +142,7 @@ function stepFighter(b, f, dt) {
     if (!acted && bf.dodge > 0 && f.dodgeCd <= 0 && (f.ground || f.airDash < 1) && !f.beast) { bf.dodge = 0; acted = true; const dir = inp.mx ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.inv = 0.26; f.dodgeCd = 0.65; f.vx = dir * 760; if (!f.ground) { f.airDash++; f.vy = Math.min(f.vy, -120); } f.dodgeDir = dir; b.emit({ k: 'dash', x: f.x, y: f.y - 70, d: dir, c: f.col }); b.emit({ k: 'sfx', s: 'dash' }); }
     if (!acted && bf.hvy > 0 && !(f.atkLock > 0) && (f.st !== 'atk' || (f.ctrl !== 'ai' && f.mv && f.t >= (f.mv.can || f.mv.a1 + 0.02)))) { bf.hvy = 0; acted = true;
       const G = f.ground && !f.beast && f.w.kind !== 'gun' ? b.enemies(f).find((o) => o.st === 'block' && o.ground && !o.beast && !o.boss && Math.abs(o.x - f.x) < Math.max(80, f.w.reach * 0.7) * f.sc && Math.abs(o.y - f.y) < 30) : null;
-      if (G) doThrow(b, f, G); else { startMove(b, f, f.ground || f.beast ? f.w.heavy : 'dive'); if (f.mv && f.ground && !f.beast && f.ctrl !== 'ai' && !f.mv.dive) { f.mv.chgOk = true; f.chgT = 0; } } }
+      if (G) doThrow(b, f, G); else { startMove(b, f, f.ground || f.beast ? f.w.heavy : 'dive'); if (f.mv && f.ground && !f.beast && (f.ctrl !== 'ai' || inp.hvyH) && !f.mv.dive) { f.mv.chgOk = true; f.chgT = 0; } } }
     const gun = f.w.kind === 'gun';
     if (gun) { if (inp.atkH || bf.atk > 0) f.spin = Math.min(1.5, f.spin + dt); else f.spin = Math.max(0, f.spin - dt * 1.5); }
     if (!acted && (bf.atk > 0 || (inp.atkH && gun))) {
@@ -147,8 +150,10 @@ function stepFighter(b, f, dt) {
       else if ((f.st !== 'atk' || f.t >= (f.mv.can || f.mv.a1 + 0.02)) && !(f.atkLock > 0)) { bf.atk = 0; acted = true; if (f.beast) startMove(b, f, f.w.chain[0]); else if (!f.ground) startMove(b, f, 'air'); else { if (f.chainT <= 0 && f.st !== 'atk') f.chain = 0; let id = f.w.chain[f.chain % f.w.chain.length];
           // đòn theo hướng (người chơi): giữ đỡ + đánh = quét chân hạ gục; vừa chạy tới vừa đánh = đâm lao người; giữ lùi + đánh = chém lùi
           const pl = f.ctrl !== 'ai' && f.w.kind !== 'gun', fresh = f.st !== 'atk';
-          if (pl && f.st === 'block') id = 'sweep'; else if (pl && fresh && inp.mx && sgn(inp.mx) === f.face && Math.abs(f.vx) > RUN * 0.6) id = 'lungeAtk'; else if (pl && inp.mx && sgn(inp.mx) !== f.face) id = 'backSlash'; else f.chain++;
-          startMove(b, f, id); } }
+          // máy: chọn đòn theo hướng qua inp.dmv (cùng luật: quét chân / đâm lao chỉ khi chưa đang ra đòn)
+          if (f.ctrl === 'ai' && inp.dmv && MOVES[inp.dmv] && f.w.kind !== 'gun' && (fresh || inp.dmv === 'backSlash')) id = inp.dmv;
+          else if (pl && f.st === 'block') id = 'sweep'; else if (pl && fresh && inp.mx && sgn(inp.mx) === f.face && Math.abs(f.vx) > RUN * 0.6) id = 'lungeAtk'; else if (pl && inp.mx && sgn(inp.mx) !== f.face) id = 'backSlash'; else f.chain++;
+          inp.dmv = null; startMove(b, f, id); } }
     }
     if (!acted && bf.jump > 0 && (f.st !== 'atk' || (f.ctrl !== 'ai' && f.mv && f.t >= f.mv.a1 + 0.02)) && !f.fly) { if (f.ground) { if (inp.down && onPlat(b, f)) { f.drop = 0.25; f.ground = false; f.y += 2; } else { f.vy = -JUMP * f.jumpMul; f.ground = false; f.jumps = 0; b.emit({ k: 'jump', x: f.x, y: f.y }); b.emit({ k: 'sfx', s: 'jump' }); } bf.jump = 0; setSt(f, 'air'); }
       else if (f.jumps < 1) { f.vy = -AIRJ * f.jumpMul; f.jumps++; bf.jump = 0; b.emit({ k: 'jump2', x: f.x, y: f.y - 40, c: f.col }); b.emit({ k: 'sfx', s: 'jump' }); } }
@@ -172,8 +177,11 @@ function physics(b, f, dt) {
   if (f.y >= 0) { f.y = 0; f.vy = 0; f.ground = true; }
   else if (f.vy >= 0 && f.drop <= 0 && f.st !== 'down' && !f.fly) for (const [px, ppy, pw] of b.plats) if (py <= ppy + 1 && f.y >= ppy && Math.abs(f.x - px) <= pw / 2) { f.y = ppy; f.vy = 0; f.ground = true; }
   if (f.fly && f.y > -30 && !f.dead) f.y = -30;
-  const lim = b.W - 24; if (f.x < -lim) { f.x = -lim; f.vx = Math.max(0, f.vx); } if (f.x > lim) { f.x = lim; f.vx = Math.min(0, f.vx); }
-  if (f.ground) { f.jumps = 0; f.airDash = 0; const fr = b.map.fr; if (!free(f) || f.st === 'block' || f.dead) f.vx *= Math.pow(fr < 1 ? 0.3 : 0.0006, dt);
+  // mép sàn: bị đánh văng mạnh vào mép thì dội lại và khựng thêm chút (một lần mỗi combo) – ép góc có lợi nhưng không khoá vô hạn
+  const lim = b.W - 24; if (Math.abs(f.x) > lim) { const s = sgn(f.x), v = f.vx * s; f.x = s * lim;
+    if (f.st === 'hit' && v > 320 && !f.wallT && !f.dead) { f.wallT = 1; f.vx = -s * Math.min(260, v * 0.35); f.stun = Math.max(f.stun, f.t + 0.22); b.emit({ k: 'shake', v: 5 }); b.emit({ k: 'land', x: f.x, y: f.y, big: 1 }); b.emit({ k: 'sfx', s: 'hit' }); }
+    else f.vx = s > 0 ? Math.min(0, f.vx) : Math.max(0, f.vx); }
+  if (f.ground) { f.jumps = 0; f.airDash = 0; f.jug = 0; const fr = b.map.fr; if (!free(f) || f.st === 'block' || f.dead) f.vx *= Math.pow(fr < 1 ? 0.3 : 0.0006, dt);
     if (!wasGround) { if (f.st === 'hit' && f.air) { setSt(f, 'down'); f.air = false; b.emit({ k: 'land', x: f.x, y: f.y, big: 1 }); } else if (f.st === 'air') setSt(f, 'idle'); else if (!f.dead) b.emit({ k: 'land', x: f.x, y: f.y }); } }
   else if (f.fly) f.vx *= Math.pow(0.2, dt); else f.vx *= Math.pow(0.6, dt);
 }
@@ -345,7 +353,8 @@ export function hit(b, a, d, o) {
   if (d.inv > 0 && !d.dead && d.st === 'dodge' && d.ctrl !== 'ai' && a && a.team !== d.team && d.t < 0.2 && b.t - (d._pd || -9) > 1.2) { // né hoàn hảo: chậm thời gian, tăng sát thương đòn kế
     d._pd = b.t; d.pdodges++; b.slow = Math.max(b.slow, 0.4); d.fx.focus = 2.5; d.en = Math.min(100, d.en + 15); d.rage = Math.min(100, d.rage + 12); d.dodgeCd = 0;
     b.emit({ k: 'text', s: 'NÉ HOÀN HẢO!', en: 'PERFECT DODGE!', x: d.x, y: d.y - d.hh * d.sc - 40, c: '#9fe3ff' }); b.emit({ k: 'pdodge', f: d.id, x: d.x, y: d.y - 70 }); b.emit({ k: 'sfx', s: 'parry' }); }
-  if (d.dead || d.inv > 0 || (o.once && d['_' + o.once])) return false; if (o.once) d['_' + o.once] = 1;
+  if (d.dead || d.inv > 0 || (o.once && d['_' + o.once])) return false;
+  if (o.melee && d.jug >= 4 && !d.ground) return false; // giới hạn tung hứng: tối đa 4 đòn cận chiến trên không, sau đó rơi xuống if (o.once) d['_' + o.once] = 1;
   const x = d.x, y = d.y - d.hh * 0.6 * d.sc;
   // Thế thân khúc gỗ
   if (d.fx.sub > 0 && a && !a.dead) { d.fx.sub = 0; b.emit({ k: 'log', x: d.x, y: d.y, c: '#b98a5a' }); b.emit({ k: 'sfx', s: 'poof' }); d.x = clamp(a.x - a.face * 80, -b.W + 30, b.W - 30); d.y = a.y; d.vy = 0; d.face = sgn(a.x - d.x); d.inv = 0.4; setSt(d, d.ground ? 'idle' : 'air'); d.mv = null; b.emit({ k: 'poof', x: d.x, y: d.y - 70, c: '#fff' }); return 'sub'; }
@@ -358,6 +367,7 @@ export function hit(b, a, d, o) {
     const bk = d.w.block || 0;
     if (d.t < 0.16 && o.melee && a) { b.emit({ k: 'parry', x: x + d.face * 20, y, c: '#fff' }); b.emit({ k: 'sfx', s: 'parry' }); setSt(a, 'hit'); a.stun = 0.7; a.vx = -a.face * 260; a.mv = null; d.en = Math.min(100, d.en + 12); b.hitstop = 0.07; d.parries++; return 'parry'; }
     d.guard -= (o.dmg * 0.5 * (o.guardDmg || 1) + 6) * (1 - bk * 0.6); const chip = o.dmg * 0.1 * (1 - bk); d.hp -= chip; d.taken += chip; d.vx = -d.face * (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)); b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff' }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, 0.02);
+    if (a && a.ai) a.ai.blocked = b.t; if (d.ai) d.ai.blk = b.t;
     if (d.guard <= 0) { setSt(d, 'hit'); d.stun = 1.1; b.emit({ k: 'text', s: 'PHÁ THỦ!', en: 'GUARD BREAK!', x, y: y - 60, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'break' }); d.guard = 40; }
     if (d.hp < 1) d.hp = 1; return 'block';
   }
@@ -379,6 +389,7 @@ export function hit(b, a, d, o) {
   if (d.st === 'cast' || d.st === 'chan') { d.castFn = null; d.chanEnd = null; d.dash = 0; }
   if (o.flinch && d.ground && d.st !== 'down' && d.st !== 'getup') { d.vx += sgn(o.kb[0]) * Math.min(60, dmg * 2.5); d.flinchT = 0.12; return true; }
   d.mv = null; d.vx = o.kb[0] * (d.boss ? 0.6 : 1); const air = !d.ground || o.launch || o.down || o.kb[1] < -300;
+  if (o.melee && !d.ground && !d.fly && !d.beast && (d.jug = (d.jug || 0) + 1) >= 4) { d.vy = Math.max(d.vy, 260); d.air = true; d.ground = false; setSt(d, 'hit'); d.stun = 0.3; return true; }
   if (air && !d.fly) { d.vy = Math.min(d.vy * 0.3, o.kb[1] || -200); if (d.ground && (o.down || o.launch)) d.vy = Math.min(d.vy, -260); d.ground = false; d.air = true; } else { d.air = false; if (d.fly) d.vy = (o.kb[1] || 0) * 0.5; }
   // chống khoá choáng (chỉ tính đòn cận chiến, chiêu không bị ngắt): từ đòn thứ 4 liên tiếp choáng ngắn dần; tới đòn thứ 6 (trùm: 5) thì bật thoát combo
   const brk = d.boss ? 5 : 6;
@@ -409,33 +420,128 @@ function skillUseful(b, f, s, T, dist, R) {
   }
   return false;
 }
+// Tính cách máy: bal cân bằng · aggr hung hăng · def phòng thủ · trick láu cá. Tự suy từ tên + loại vũ khí nếu không ghi rõ (f.pers).
+export const AI_PERS = ['bal', 'aggr', 'def', 'trick'];
+const SIG = { brute: 'aggr', duelist: 'bal', lancer: 'def', trickster: 'trick', guardian: 'def' };
+const PERS_W = { hand: [25, 35, 10, 30], blade: [35, 25, 20, 20], pole: [30, 15, 35, 20], heavy: [30, 40, 25, 5], shield: [25, 10, 55, 10], gun: [40, 20, 20, 20] };
+function hashS(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
+// Hồ sơ máy theo cấp (1–10): cấp thấp phản xạ chậm, ít đỡ, hay đánh hụt; cấp cao giữ khoảng cách, trừng phạt sơ hở, đỡ/gạt đòn nặng
+export function aiProfile(f) {
+  const ai = f.ai; if (ai.p) return ai.p;
+  const lv = clamp(f.lv || 3, 1, 10), cls = f.w.kind === 'gun' ? 'gun' : PERS_W[f.w.g] ? f.w.g : 'blade';
+  let k = Math.pow((lv - 1) / 9, 1.2); if (f.boss) k = Math.min(1, k + 0.08);
+  const sig = SIG[f.pers] ? f.pers : SIG[AI_STYLE[f.name]] ? AI_STYLE[f.name] : null; // lối đánh riêng (trùm / đối thủ có tên)
+  let pers = sig ? SIG[sig] : f.pers || AI_STYLE[f.name];
+  if (!AI_PERS.includes(pers)) { const w = PERS_W[cls]; let h = hashS(String(f.name || f.id) + f.w.id) % 100; pers = 'bal'; for (let i = 0; i < 4; i++) { if (h < w[i]) { pers = AI_PERS[i]; break; } h -= w[i]; } }
+  const P = { k, cls, pers, sig, charge: 0.35, keep: 0.2 + 0.5 * k,
+    react: 0.42 - 0.3 * k, // thời gian nhận ra đòn đối thủ đã bắt đầu (giây): không “đọc phím”, chỉ phản ứng với cái nhìn thấy
+    think: Math.max(0.05, 0.4 - 0.33 * k) * (f.boss ? 0.85 : 1),
+    def: 0.1 + 0.7 * k, punish: 0.06 + 0.84 * k, aggr: 0.5 + 0.15 * k, mix: 0.06 + 0.6 * k, miss: 0.5 * (1 - k), parry: Math.max(0, k - 0.3) * 0.8, dodge: 0.15 + 0.2 * k, back: 0.1, idle: 0.22 * (1 - k) * (1 - k) };
+  if (lv > 8) { const e = lv - 8; P.aggr += 0.08 * e; P.parry += 0.05 * e; P.punish = Math.min(1, P.punish + 0.04 * e); } // cấp 9–10: tinh anh, khó thật sự
+  if (pers === 'aggr') { P.aggr += 0.25; P.def -= 0.08; P.back = 0.04; }
+  else if (pers === 'def') { P.aggr -= 0.2; P.def += 0.1; P.punish = Math.min(1, P.punish + 0.08); P.back = 0.22; P.parry *= 1.3; }
+  else if (pers === 'trick') { P.mix = Math.min(1, P.mix + 0.15); P.dodge += 0.2; P.back = 0.16; }
+  if (cls === 'shield') { P.def += 0.08; P.parry *= 1.2; } if (cls === 'heavy') P.aggr -= 0.15;
+  if (sig === 'brute') { P.aggr += 0.1; P.charge = 0.75; P.mix = Math.min(1, P.mix + 0.1); }
+  else if (sig === 'duelist') { P.parry = Math.min(0.9, P.parry + 0.35); P.punish = Math.min(1, P.punish + 0.15); P.react = Math.max(0.1, P.react - 0.04); }
+  else if (sig === 'lancer') { P.keep = Math.min(0.95, P.keep + 0.35); P.back += 0.08; }
+  else if (sig === 'trickster') { P.mix = Math.min(1, P.mix + 0.25); P.dodge += 0.15; }
+  else if (sig === 'guardian') { P.def = Math.min(0.95, P.def + 0.15); P.parry = Math.min(0.9, P.parry + 0.25); P.punish = Math.min(1, P.punish + 0.1); }
+  return (ai.p = P);
+}
+// Tầm đánh thực của một đòn (tính cả đoạn lao tới trong lúc vung) – để máy giữ đúng khoảng cách
+function moveReach(f, id) {
+  const m = MOVES[id]; if (!m) return f.w.reach * f.sc;
+  const L = f.w.reach * f.sc * (f.fx.titan ? 1.5 : 1) * m.hb[2] + 18, k = 1 / (f.w.spd || 1);
+  return (m.hb[0] === -1 ? L : m.hb[0] + L) + (m.lunge > 0 ? m.lunge * 1.6 * m.a[0] * k * (f.beast ? f.spdMul : 1) : 0);
+}
+const nextId = (f) => f.w.chain ? f.w.chain[(f.chainT > 0 || f.st === 'atk' ? f.chain : 0) % f.w.chain.length] : 'jab';
+// tầm đe doạ của đối thủ (đòn thường kế tiếp hoặc đòn đang ra)
+function threatReach(T, f) { if (T.w.kind === 'gun') return moveReach(T, 'bash') + f.hw * f.sc; const m = T.st === 'atk' && T.mv && MOVES[T.mv.id] ? T.mv.id : nextId(T); return Math.max(moveReach(T, m), moveReach(T, T.w.heavy) * 0.9) + f.hw * f.sc; }
+function pickSkill(b, f, T, dist, R) { const opts = []; for (let i = 0; i < f.skills.length; i++) { const s = f.skills[i]; if ((f.cd[s] || 0) <= 0 && SKILL[s] && f.en >= SKILL[s].cost && skillUseful(b, f, s, T, dist, R)) opts.push(i); } return opts.length ? opts[Math.floor(R() * opts.length)] : -1; }
+
 export function aiThink(b, f, dt) {
   const ai = f.ai, inp = f.in, T = b.nearestEnemy(f); inp.atkH = false;
-  if (!T) { inp.mx = 0; inp.block = false; return; }
-  const lv = f.lv, dx = T.x - f.x, dist = Math.abs(dx), dir = sgn(dx), gun = f.w.kind === 'gun', reach = f.w.reach * f.sc * (f.fx.titan ? 1.5 : 1) + 24, R = b.rand;
+  if (!T) { inp.mx = 0; inp.block = false; inp.hvyH = false; return; }
+  const P = aiProfile(f), k = P.k, lv = f.lv, dx = T.x - f.x, dist = Math.abs(dx), dir = sgn(dx), gun = f.w.kind === 'gun', reach = f.w.reach * f.sc * (f.fx.titan ? 1.5 : 1) + 24, R = b.rand;
   ai.t -= dt; ai.planT -= dt;
-  if (f.rage >= 100 && !f.beast && dist < 520 && lv >= 3 && R() < dt * (0.4 + lv * 0.12)) inp.rage = true;
-  if (ai.plan === 'block' || ai.plan === 'bwalk') { inp.block = ai.planT > 0; inp.mx = ai.plan === 'bwalk' && dist > reach * 0.8 ? dir : 0; if (ai.planT > 0) return; ai.plan = null; }
+  // đếm nhịp tấn công của đối thủ (~ số đòn trong 2 giây gần nhất): bị dồn ép liên tục thì máy khôn sẽ thủ nhiều hơn và phản đòn
+  if (T.st === 'atk' && T.mv && T.mv !== ai.lastTm) { ai.lastTm = T.mv; ai.press = (ai.press || 0) + 1; }
+  ai.press = (ai.press || 0) * Math.exp(-dt / 2); const press = clamp((ai.press - 2) / 4, 0, 1) * (0.35 + 0.55 * k);
+  // trùm: dưới nửa máu thì nổi giận – dồn ép hơn, nghĩ nhanh hơn
+  if (f.boss && !ai.ph2 && f.hp < f.maxHp * 0.5 && !f.dead) { ai.ph2 = true; P.aggr += 0.2; P.think *= 0.8; P.mix = Math.min(1, P.mix + 0.1); b.emit({ k: 'text', s: 'NỔI GIẬN!', en: 'ENRAGED!', x: f.x, y: f.y - f.hh * f.sc - 40, c: '#ff5a5a' }); b.emit({ k: 'aura', x: f.x, y: f.y - 70, c: f.col, f: f.id }); b.emit({ k: 'sfx', s: 'aura' }); }
+  // Nộ Hồn: cấp cao dùng để thoát combo, cấp thấp dùng bừa
+  if (f.rage >= 100 && !f.beast && lv >= 3) { if (f.st === 'hit' && f.combo >= 2 && R() < dt * 8 * k) inp.rage = true; else if (dist < 520 && f.st !== 'hit' && R() < dt * (0.4 + lv * 0.12) * (k > 0.6 ? 0.5 : 1)) inp.rage = true; }
+  // đòn tụ lực: giữ nút nặng tới khi hết kế hoạch; đối thủ lao vào đánh thì nhả sớm
+  if (ai.plan === 'charge') { const tm = T.mv; if (ai.planT > 0 && !(f.st !== 'atk' && f.t > 0.25) && !(T.st === 'atk' && tm && T.t >= P.react && T.t < tm.a0 && dist < threatReach(T, f) && k > 0.4)) { inp.hvyH = true; inp.mx = 0; return; } inp.hvyH = false; ai.plan = null; }
+  inp.hvyH = false;
+  // canh gạt: chờ tới sát khung trúng của đòn nặng rồi mới giơ thủ (đỡ đúng lúc = gạt đòn)
+  if (ai.plan === 'parry') { const tm = T.mv; if (ai.planT > 0 && T.st === 'atk' && tm && T.t < tm.a1) { if (T.t >= tm.a0 - 0.1) { ai.plan = 'block'; ai.planT = tm.a1 - T.t + 0.08; inp.block = true; } inp.mx = 0; return; } ai.plan = null; }
+  if (ai.plan === 'block' || ai.plan === 'bwalk') {
+    // vừa đỡ được đòn → trừng phạt lúc đối thủ thu đòn
+    const tm = T.mv;
+    if (ai.blk && b.t - ai.blk < 0.25 && !ai.blkUsed && T.st === 'atk' && tm && T.t > tm.a1 && dist < moveReach(f, nextId(f)) + T.hw * T.sc + 10 && !gun) { ai.blkUsed = true; if (R() < P.punish + press * 0.3) { ai.plan = null; inp.block = false; ai.t = 0; inp.mx = 0; inp.atk = true; if (k > 0.5 && R() < 0.3 && T.ground && T.st !== 'block') inp.hvy = true; return; } }
+    if (ai.blk && b.t - ai.blk > 0.25) ai.blkUsed = false;
+    // rùa lâu, thanh thủ sắp cạn: ngừng đỡ
+    if (ai.planT <= 0 && press > 0.2 && T.st === 'atk' && dist < threatReach(T, f) && f.guard > 30 && R() < press) ai.planT = 0.12; // đối thủ còn dồn: giữ thủ tiếp
+    inp.block = ai.planT > 0 && !(f.guard < 18 && k > 0.4); inp.mx = ai.plan === 'bwalk' && dist > reach * 0.8 ? dir : 0; if (inp.block) return; ai.plan = null;
+  }
   if (ai.plan === 'away' && ai.planT > 0) { inp.mx = -dir; return; }
   if (ai.t > 0) { if (gun && ai.fire && T.st !== 'down') inp.atkH = true; return; }
-  ai.t = Math.max(0.06, 0.42 - lv * 0.034) * (0.7 + R() * 0.6); ai.fire = false; inp.block = false;
-  // phản ứng với nguy hiểm
-  const tm = T.mv, incoming = (T.st === 'atk' && tm && T.t < tm.a1 && dist < T.w.reach * T.sc + 70) || (T.st === 'cast' && dist < 500);
+  ai.t = P.think * (0.7 + R() * 0.6); ai.fire = false; inp.block = false; inp.dmv = null;
+
+  // cấp thấp: thỉnh thoảng lơ đễnh đứng yên
+  if (R() < P.idle) { inp.mx = 0; return; }
+  // ---- nhận biết đe doạ (đã trễ theo phản xạ) ----
+  const tm = T.mv, tGun = T.w.kind === 'gun', tR = threatReach(T, f);
+  const tAge = T.st === 'atk' && tm ? T.t + (tm.chgOk ? T.chgT || 0 : 0) : 0;
+  const atkSeen = T.st === 'atk' && tm && !tm.dive && tm.id !== 'throw' && T.t < tm.a1 && tAge >= P.react && dist < moveReach(T, tm.id) + f.hw * f.sc + 40;
+  const castSeen = (T.st === 'cast' || T.st === 'chan') && T.t >= P.react * 0.8 && dist < 500;
   let shot = null; for (const p of b.p) if (p.team !== f.team && !p.noHit && ((p.vx || 0) * (f.x - p.x) > 0 || p.anchor) && Math.abs(p.x - f.x) < (p.len !== undefined ? 1500 : 300) && Math.abs(p.y - (f.y - 80)) < 110) { shot = p; break; }
-  if ((incoming || shot) && free(f) && R() < 0.06 + lv * 0.075) {
-    const k = R(); if (shot && (shot.k === 'beam' || shot.k === 'omega' || shot.boom || k < 0.4) && f.ground) { inp.jump = true; inp.mx = dir; return; }
-    if (!gun && shot && T.w.kind === 'gun' && dist > reach && f.guard > 35 && f.ground && k < 0.75) { ai.plan = 'bwalk'; ai.planT = 0.5 + R() * 0.5; inp.block = true; return; }
-    if (k < 0.55 && f.guard > 30) { ai.plan = 'block'; ai.planT = 0.22 + R() * 0.25; inp.block = true; inp.mx = 0; return; }
-    if (f.dodgeCd <= 0) { inp.dodge = true; inp.mx = R() < 0.5 ? -dir : dir; return; }
+  const myId = nextId(f), myR = (gun ? reach : moveReach(f, myId)) + T.hw * T.sc, myA0 = gun ? 0.1 : MOVES[myId].a[0] / f.w.spd;
+  // cấp rất cao: đòn bị đỡ hoặc đối thủ phản công lúc mình đang thu đòn → huỷ thu đòn, lùi ra
+  if (k > 0.8 && f.st === 'atk' && f.mv && !f.mv.dive && f.t >= f.mv.a1 && f.ground && ((ai.blocked && b.t - ai.blocked < 0.3) || atkSeen) && R() < (k - 0.7) * 2.5) { ai.blocked = 0; inp.cancel = true; inp.mx = -dir; ai.plan = 'away'; ai.planT = 0.15 + R() * 0.1; return; }
+  // mỗi đòn / mỗi viên đạn chỉ “quyết” phản ứng một lần (không tung xúc xắc mỗi khung)
+  const threatKey = atkSeen ? tm : castSeen ? T.skillId + ':' + Math.floor(T.castT * 100) + T.st : shot;
+  if (threatKey && threatKey !== ai.lastThreat && free(f)) {
+    ai.lastThreat = threatKey;
+    if (R() < P.def + (shot && !atkSeen ? 0.05 : 0)) {
+      const kk = R();
+      if (shot && !atkSeen && (shot.k === 'beam' || shot.k === 'omega' || shot.boom || kk < 0.4) && f.ground) { inp.jump = true; inp.mx = dir; return; }
+      if (!gun && shot && !atkSeen && tGun && dist > reach && f.guard > 35 && f.ground && kk < 0.75) { ai.plan = 'bwalk'; ai.planT = 0.5 + R() * 0.5; inp.block = true; return; }
+      if (atkSeen && !gun) {
+        const charging = tm.full || (tm.chgOk && (T.chgT || 0) > 0.25), left = tm.a0 - T.t;
+        const armored = ((tm.id === 'smash' || tm.id === 'slam') && T.w.wt >= 0.6) || T.boss || T.fx.titan || T.fx.rage; // đòn có giáp: đừng chen ngang
+        // đối thủ tụ lực (sắp ra đòn xuyên đỡ): cắt ngang bằng đòn nhanh hoặc lùi né
+        if (charging) { if (dist < myR && !armored && k > 0.35 && R() < 0.4 + k * 0.5) { inp.atk = true; inp.mx = 0; return; } if (f.dodgeCd <= 0) { inp.dodge = true; inp.mx = -dir; return; } }
+        // đòn chậm, mình nhanh hơn và trong tầm: chen ngang (phản đòn)
+        else if (left > myA0 + 0.05 && dist < myR && !armored && R() < P.punish * (P.pers === 'aggr' ? 0.6 : 0.35)) { inp.atk = true; inp.mx = 0; return; }
+        // gạt đòn nặng đúng lúc
+        else if (left > 0.12 && R() < P.parry) { ai.plan = 'parry'; ai.planT = left + 0.2; inp.mx = 0; return; }
+        // đòn quá nặng, đỡ là vỡ thủ: lùi né thay vì đỡ (cấp cao mới tính được)
+        const hv = tm.id === 'smash' || tm.id === 'uppercut' || tm.id === 'slam', gEst = (BASE_DMG * T.w.dmg * (MOVES[tm.id] || tm).dmg * power(T) * 0.5 * (hv ? 2.6 : 1) + 6) * (1 - (f.w.block || 0) * 0.6);
+        if (gEst > f.guard - 5 && R() < 0.3 + 0.7 * k) { if (f.dodgeCd <= 0 && !(f.x * -dir > b.W - 160)) { inp.dodge = true; inp.mx = -dir; ai.punishAt = b.t; } else { ai.plan = 'away'; ai.planT = 0.25; inp.mx = -dir; } return; }
+        // láu cá: lướt lùi cho đối thủ chém hụt rồi phản công
+        if (R() < P.dodge * 0.5 && f.dodgeCd <= 0 && f.ground && !(f.x * -dir > b.W - 160)) { inp.dodge = true; inp.mx = -dir; ai.punishAt = b.t; return; }
+      }
+      if (f.guard > 25 && f.ground) { ai.plan = 'block'; ai.planT = (atkSeen ? Math.max(0.1, tm.a1 - T.t) + 0.08 : 0.22) + R() * 0.2; inp.block = true; inp.mx = 0; return; }
+      if (f.dodgeCd <= 0) { inp.dodge = true; inp.mx = R() < 0.5 + k * 0.3 ? -dir : dir; return; }
+    }
   }
-  // chiêu
-  if (canAct(f) && f.skills.length && R() < 0.05 + lv * 0.022) {
-    const opts = []; for (let i = 0; i < f.skills.length; i++) { const s = f.skills[i]; if ((f.cd[s] || 0) <= 0 && f.en >= SKILL[s].cost && skillUseful(b, f, s, T, dist, R)) opts.push(i); }
-    if (opts.length) { inp.s[opts[Math.floor(R() * opts.length)]] = true; return; }
+  // ---- chiêu (kể cả huỷ đòn bằng chiêu khi đòn vừa trúng) ----
+  if (f.skills.length) {
+    const confirm = f.st === 'atk' && f.mv && f.mv.hitIds.size && R() < 0.15 + k * 0.5;
+    if ((canAct(f) && R() < 0.05 + lv * 0.022 * (ai.ph2 ? 1.5 : 1)) || confirm) { const i = pickSkill(b, f, T, dist, R); if (i >= 0) { inp.s[i] = true; return; } }
   }
-  if (T.st === 'down' || T.st === 'getup') { inp.mx = dist < 140 ? -dir : 0; return; }
+  // ---- đối thủ ngã / đứng dậy: canh đánh đúng lúc hết bất tử ----
+  if (T.st === 'down' || T.st === 'getup') {
+    if (gun) { inp.mx = dist < 300 ? -dir : 0; return; }
+    const D = myR * 0.8; inp.mx = dist > D + 20 ? dir : dist < D - 40 ? -dir * 0.8 : 0;
+    if (T.st === 'getup' && T.inv <= myA0 + 0.04 && dist < myR && R() < P.punish) { inp.mx = 0; if (R() < 0.25 * k) { ai.plan = 'block'; ai.planT = 0.3; inp.block = true; } else inp.atk = true; }
+    return;
+  }
   if (gun) {
-    const P = f.w.fire.p, want = P === 'pellet' || P === 'flame' ? 210 : P === 'zap' ? 300 : 380;
+    const Pp = f.w.fire.p, want = Pp === 'pellet' || Pp === 'flame' ? 210 : Pp === 'zap' ? 300 : 380;
     if (dist < 150 && R() < 0.12 + lv * 0.012) { inp.hvy = true; return; }
     inp.mx = dist < want - 80 ? -dir * (R() < 0.8 ? 1 : 0) : dist > want + 160 ? dir : 0;
     if (Math.abs(T.y - f.y) < 120 || R() < 0.3) { ai.fire = true; inp.atk = true; inp.atkH = true; }
@@ -443,14 +549,82 @@ export function aiThink(b, f, dt) {
     if (f.x * -dir > b.W - 140 && dist < 260) { inp.jump = true; inp.mx = dir; }
     return;
   }
-  if (T.w.kind === 'gun' && T.reload > 0.3 && dist > reach) { inp.mx = dir; if (f.dodgeCd <= 0 && f.ground && R() < 0.5) inp.dodge = true; return; }
-  if (dist > reach * 0.9 && dist < 700 && T.w.kind === 'gun' && f.dodgeCd <= 0 && f.ground && R() < 0.12 + lv * 0.03) { inp.dodge = true; inp.mx = dir; return; }
-  if (dist > reach * 0.9) { inp.mx = dir; if ((T.y < f.y - 100 && f.ground && R() < 0.6) || (dist > 400 && R() < 0.04)) inp.jump = true; return; }
-  inp.mx = dist < reach * 0.4 ? -dir * 0.6 : 0;
-  if (!T.ground && !T.fly && f.ground && T.y > -260 && R() < 0.25 + lv * 0.03) { inp.jump = true; return; }
-  if (T.fly && T.y < f.y - 110 && f.ground && R() < 0.5) { inp.jump = true; inp.atk = true; return; }
-  if (T.st === 'block' && R() < 0.35) { inp.hvy = true; return; }
-  if (R() < 0.55 + lv * 0.04) { if (R() < 0.16) inp.hvy = true; else inp.atk = true; if (R() < 0.1) { ai.plan = 'away'; ai.planT = 0.3; } }
+  // ---- đối thủ cầm súng: áp sát ----
+  if (tGun && T.reload > 0.3 && dist > reach) { inp.mx = dir; if (f.dodgeCd <= 0 && f.ground && R() < 0.5) inp.dodge = true; return; }
+  if (dist > reach * 0.9 && dist < 700 && tGun && f.dodgeCd <= 0 && f.ground && R() < 0.12 + lv * 0.03) { inp.dodge = true; inp.mx = dir; return; }
+  // ---- trên không ----
+  if (!T.ground && !T.fly && f.ground && T.y > -260 && dist < reach * 1.6 && R() < 0.15 + k * 0.4) { inp.jump = true; inp.mx = dir; if (T.st === 'hit') inp.atk = R() < k; return; }
+  if (T.fly && T.y < f.y - 110 && f.ground && dist < reach * 1.5 && R() < 0.5) { inp.jump = true; inp.atk = true; return; }
+  if (!f.ground && dist < reach * 1.1 && R() < 0.5) { inp.atk = true; return; }
+  if (T.y < f.y - 100 && f.ground && dist < 400 && R() < 0.6) { inp.jump = true; inp.mx = dir; return; }
+
+  const hA0 = MOVES[f.w.heavy] ? MOVES[f.w.heavy].a[0] / f.w.spd * 0.6 : 0.1; // thời điểm bắt đầu gồng của đòn nặng
+  const lungeR = moveReach(f, 'lungeAtk') + T.hw * T.sc, throwR = Math.max(80, f.w.reach * 0.7) * f.sc;
+  const cornered = f.x * -dir > b.W - 170, pinned = T.x * dir > b.W - 200;
+  // láu cá: nhảy qua đầu đối thủ để đổi bên (nhất là khi bị dồn góc)
+  if (P.sig === 'trickster' && f.ground && dist < 150 && T.ground && T.st !== 'hit' && R() < 0.06 + (cornered ? 0.3 : 0)) { inp.jump = true; inp.mx = dir; return; }
+  let aggr = P.aggr + (pinned ? 0.15 : 0) + (T.guard < 35 ? 0.1 : 0) + (f.fx.rage || f.fx.aura || f.fx.gold ? 0.2 : 0) + (tGun ? 0.6 : 0) - (f.hp < f.maxHp * 0.3 && P.pers === 'def' ? 0.1 : 0);
+  // đối thủ đang trúng đòn: nối combo
+  if (T.st === 'hit' && dist < myR + 20) { inp.mx = dist > myR - 10 ? dir : 0; if (R() < 0.5 + k * 0.5) { if (f.ground && T.ground && R() < 0.16 + 0.12 * k) inp.hvy = true; else inp.atk = true; } return; }
+  // đối thủ đánh hụt / đang thu đòn: trừng phạt
+  const whiff = T.st === 'atk' && tm && T.t > tm.a1 && tm.dur - T.t > myA0 * 0.8 && T.t - tm.a1 >= P.react * 0.6;
+  if ((whiff || (ai.punishAt && b.t - ai.punishAt < 0.6 && T.st === 'atk' && tm && T.t > tm.a1)) && R() < P.punish) { ai.punishAt = 0;
+    if (dist < myR) { inp.mx = 0; if (k > 0.5 && R() < 0.25 && T.ground) inp.hvy = true; else inp.atk = true; return; }
+    if (dist < lungeR && f.ground) { inp.mx = dir; inp.dmv = 'lungeAtk'; inp.atk = true; return; } }
+  // bị dồn vào góc: nhảy qua đầu hoặc lăn tránh
+  if (cornered && dist < 200 && f.ground && R() < P.mix * 0.6) { if (R() < 0.5) { inp.jump = true; inp.mx = dir; } else if (f.dodgeCd <= 0) { inp.dodge = true; inp.mx = dir; } return; }
+  // đối thủ đỡ: áp sát để quật ngã, hoặc tụ lực / đòn nặng phá thủ, hoặc đứng chờ nhử
+  if (T.st === 'block' && dist < myR + 30) {
+    if (dist < throwR && R() < 0.25 + P.mix) { inp.hvy = true; return; }
+    if (k > 0.35 && free(f) && f.ground && R() < P.mix * P.charge * 1.7 && !(T.mv)) { ai.plan = 'charge'; ai.planT = hA0 + (P.sig === 'brute' ? 0.82 + R() * 0.1 : 0.3 + R() * 0.5); inp.hvy = true; inp.hvyH = true; return; }
+    if (k > 0.3 && R() < 0.4) { inp.mx = dir; return; } // nhích vào tầm quật
+    if (R() < 0.3 - k * 0.15) { inp.hvy = true; return; } inp.atk = R() < 0.5 - k * 0.3; inp.mx = 0; return;
+  }
+  // đối thủ vung liên tục trước mặt: vừa giơ thủ vừa tiến vào, đỡ rồi phản đòn giữa hai nhát
+  if (press > 0.25 && T.st === 'atk' && dist > myR - 25 && dist < tR + 70 && f.ground && f.guard > 40 && R() < press) { ai.plan = 'bwalk'; ai.planT = 0.25 + R() * 0.25; inp.block = true; inp.mx = dir; return; }
+  // ---- giữ khoảng cách (footsies) ----
+  // vũ khí ngắn hơn: không đứng ở tầm đối thủ mà lăn/lướt vào sát người; vũ khí dài hơn: giữ ở đầu mũi vũ khí
+  // đối thủ vũ khí nặng, ra đòn chậm: đứng ngoài tầm chờ nó vung hụt rồi mới lao vào (cấp cao)
+  const tA0 = tGun ? 0 : (MOVES[nextId(T)] || MOVES.slash).a[0] / (T.w.spd || 1), tSlow = tA0 > 0.2 || (T.w.wt >= 0.6 && (T.w.chain || []).includes('smash'));
+  const outranged = !tGun && tR > myR + 15, waitOut = outranged && tSlow && R() < k * 0.85;
+  if (outranged && !waitOut && dist > myR && dist < tR + 30 && f.ground && R() < (0.25 + 0.5 * k) * aggr) { if (f.dodgeCd <= 0 && R() < P.mix) { inp.dodge = true; inp.mx = dir; return; } inp.mx = dir; ai.t *= 0.5; return; }
+  let D = waitOut ? tR + 20 : myR - 14;
+  D = D * (0.6 + 0.4 * k) + (1 - k) * 0.4 * myR * 0.6; // cấp thấp lơ ngơ: cứ áp sát
+  if (P.pers === 'aggr') D = Math.min(D, myR - 20);
+  const tol = 18 + (1 - k) * 30;
+  inp.mx = dist > D + tol ? dir : dist < D - tol ? -dir * 0.85 : (k > 0.3 && R() < 0.3 ? (R() < 0.5 ? dir : -dir) * 0.6 : 0);
+  // đối thủ đang ập tới / đang vung: lùi bộ không kịp, giơ thủ
+  if (inp.mx === -dir * 0.85 && dist < tR + 20 && f.ground && (T.vx * -dir > 80 || T.st === 'atk') && f.guard > 30 && R() < P.def * 0.6 + press) { ai.plan = 'block'; ai.planT = 0.2 + R() * 0.25; inp.block = true; inp.mx = 0; return; }
+  if (dist > 400 && R() < 0.04) inp.jump = true;
+  if (dist > myR * (1 + P.miss * R())) {
+    // ngoài tầm: lao tới đâm (đòn theo hướng) hoặc bước vào rồi đánh; kẻ đập phá thì gồng sẵn đòn nặng chờ đối thủ bước vào
+    if (k > 0.4 && free(f) && f.ground && dist < myR + 80 && T.st !== 'atk' && R() < (P.sig === 'brute' ? 0.2 : P.cls === 'heavy' ? 0.04 : 0)) { ai.plan = 'charge'; ai.planT = hA0 + 0.5 + R() * 0.4; inp.hvy = true; inp.hvyH = true; inp.mx = 0; return; }
+    if (dist < lungeR && f.ground && R() < P.mix * aggr * 0.5) { inp.mx = dir; inp.dmv = 'lungeAtk'; inp.atk = true; }
+    else if (outranged && R() < aggr * 0.35) inp.mx = dir;
+    return;
+  }
+  // đối thủ đang vung đòn có giáp / đòn tụ lực: đừng đánh đổi, lùi ra
+  if (T.st === 'atk' && tm && T.t < tm.a1 && tAge >= P.react && dist < tR + 10 && (((tm.id === 'smash' || tm.id === 'slam') && T.w.wt >= 0.6) || tm.full || (tm.chgOk && T.chgT > 0.2)) && f.ground && R() < 0.25 + 0.65 * k) {
+    if (f.dodgeCd <= 0 && !cornered) { inp.dodge = true; inp.mx = -dir; ai.punishAt = b.t; } else { inp.mx = -dir; ai.plan = 'away'; ai.planT = 0.2; } return; }
+  // vũ khí dài bị áp sát: lướt lùi / chém lùi / lùi lại để về đầu mũi vũ khí
+  if (!tGun && myR > tR + 15 && dist < tR && f.ground && !cornered && R() < P.keep) {
+    const r = R(); if (r < 0.35 && f.dodgeCd <= 0) { inp.dodge = true; inp.mx = -dir; } else if (r < 0.35 + P.mix * 0.6) { inp.dmv = 'backSlash'; inp.mx = -dir; inp.atk = true; } else { ai.plan = 'away'; ai.planT = 0.15 + R() * 0.15; inp.mx = -dir; } return; }
+  // trong tầm: đánh theo từng tràng 1–3 đòn rồi về thế thủ / lùi ra (như người thật), không vung liên tục
+  if (ai.afterStr && free(f)) { ai.afterStr = false; const r = tGun ? 1 : R(); // cận chiến với súng: bám riết, không lùi
+    if (r < P.back + (1 - aggr) * 0.3) { ai.plan = 'away'; ai.planT = 0.15 + R() * 0.25; inp.mx = -dir; return; }
+    if (r < P.back + (1 - aggr) * 0.3 + P.def * 0.4 && f.ground) { ai.plan = 'block'; ai.planT = 0.2 + R() * 0.3; inp.block = true; inp.mx = 0; return; } }
+  const busy = f.st === 'atk';
+  if (ai.str > 0 || (!busy && R() < (1 - Math.exp(-Math.max(0.2, aggr) * 3.2 * P.think)) * (1 - press * 0.6))) {
+    if (ai.str <= 0) ai.str = 1 + Math.floor(R() * Math.min(3, f.w.chain ? f.w.chain.length : 1)) + (P.pers === 'aggr' && R() < 0.5 ? 1 : 0);
+    ai.str--; if (ai.str <= 0) ai.afterStr = true;
+    // đòn đã bị đỡ: cấp cao ngừng tràng đánh
+    if (ai.blocked && b.t - ai.blocked < 0.5 && R() < k * 0.6) { ai.blocked = 0; ai.str = 0; ai.afterStr = true; return; }
+    const r = R(), dm = P.mix * 0.3;
+    if (r < (0.16 + (P.cls === 'heavy' ? 0.04 : 0)) * (T.st === 'atk' ? 1 - press : 1)) { if (k > 0.45 && free(f) && f.ground && R() < P.charge && (dist > tR || P.sig === 'brute')) { ai.plan = 'charge'; ai.planT = hA0 + (P.sig === 'brute' && R() < 0.6 ? 0.82 + R() * 0.1 : 0.2 + R() * 0.4); inp.hvyH = true; } inp.hvy = true; }
+    else if (r > 1 - dm && dist < myR * 0.5) { inp.dmv = 'backSlash'; inp.mx = -dir; inp.atk = true; }
+    else if (r > 1 - dm * (P.pers === 'trick' ? 0.7 : 0.4) && f.st !== 'atk') { inp.dmv = 'sweep'; inp.atk = true; inp.mx = 0; }
+    else { inp.atk = true; inp.mx = 0; }
+  } else if (!busy && (k > 0.2 || press > 0) && R() < 0.35 * P.def + press * 0.6 && T.st !== 'block' && T.st !== 'hit' && dist < tR && f.ground) { ai.plan = 'block'; ai.planT = 0.15 + R() * 0.3; inp.block = true; inp.mx = 0; }
 }
 
 // ----- Quái thú -----
