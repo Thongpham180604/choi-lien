@@ -29,16 +29,16 @@ export const MOVES = {
   // đòn nặng trên không (vũ khí thường): vung hết tầm bổ xuống, đập kẻ đang bay xuống đất (spike), người dưới đất bị khựng
   airHvy:   { dur: 0.46, a: [0.13, 0.23], hb: [-10, -115, 1, 150], dmg: 1.2, kb: [150, 620], stun: 0.45, pose: 'airSlash', big: 1, hv: 1, spike: true },
   // bổ nhào (vũ khí nặng): lao thẳng xuống, chạm đất tạo sóng chấn phá thủ
-  plunge:   { dur: 0.6, a: [0.1, 0.6], hb: [-20, -70, 1, 100], dmg: 1.7, kb: [300, -240], stun: 0.55, pose: 'smash', down: true, dive: true, plunge: true, big: 1, hv: 1 },
+  plunge:   { dur: 0.6, a: [0.1, 0.6], hb: [-20, -70, 1, 100], dmg: 1.0, kb: [300, -240], stun: 0.55, pose: 'smash', down: true, dive: true, plunge: true, big: 1, hv: 1 },
   // ---- đòn riêng theo nhóm vũ khí (sp: chỉ ra bằng phím đòn nặng) ----
   // đao: gồng đủ lực rồi thả → bạt đao lướt qua đối thủ, cực nhanh, không đỡ được, thu đao rất lâu
   iai:      { dur: 0.66, a: [0.07, 0.15], hb: [-40, -125, 1.15, 95], dmg: 2.6, kb: [240, -80], stun: 0.6, pose: 'spin', lunge: 640, lungeT: 1, big: 1, hv: 1, sp: 'katana', shake: 8 },
   // giáo: lùi nửa bước rồi đâm thẳng tay, tầm với rất xa – giữ khoảng cách
   poke:     { dur: 0.5, a: [0.17, 0.25], hb: [0, -105, 1.42, 30], dmg: 1.0, kb: [330, -40], stun: 0.34, pose: 'thrust', lunge: -210, back: true, sp: 'spear' },
   // vũ khí nặng: lao tới bổ thẳng – phá thủ cực mạnh, xuyên một phần sát thương qua thế đỡ
-  crush:    { dur: 0.8, a: [0.37, 0.45], hb: [0, -170, 1.1, 175], dmg: 1.85, kb: [380, -240], stun: 0.6, pose: 'smash', lunge: 170, down: true, shake: 10, big: 1, hv: 1, gd: 4.5, chip: 0.3, sp: 'heavy' },
+  crush:    { dur: 0.76, a: [0.33, 0.41], hb: [0, -170, 1.1, 175], dmg: 1.85, kb: [380, -240], stun: 0.6, pose: 'smash', lunge: 170, down: true, shake: 10, big: 1, hv: 1, gd: 4.5, chip: 0.3, sp: 'heavy' },
   // dao găm: giật lùi né rồi bật tới đâm thốc
-  backstab: { dur: 0.48, a: [0.21, 0.27], hb: [0, -100, 1.2, 30], dmg: 1.3, kb: [220, -30], stun: 0.4, pose: 'thrust', lunge: 560, pre: -420, hv: 1, sp: 'dagger' },
+  backstab: { dur: 0.48, a: [0.21, 0.27], hb: [0, -100, 1.2, 30], dmg: 1.4, kb: [220, -30], stun: 0.4, pose: 'thrust', lunge: 620, pre: -420, hv: 1, sp: 'dagger' },
   // tay không: túm cổ áo (không đỡ được, nhưng thua đòn đánh đang ra) → lên gối → quật ngã
   grab:     { dur: 0.56, a: [0.1, 0.17], hb: [0, -125, 0.95, 80], dmg: 0.6, kb: [40, 0], stun: 0.5, pose: 'punch2', lunge: 170, grab: true, sp: 'fist' },
   // khiên: húc khiên – đầu đòn gạt được đòn cận chiến đánh tới (như đỡ đúng lúc), rồi húc phá thủ
@@ -55,7 +55,7 @@ const W = (id, vi, en, g, r, price, o) => ({ id, vi, en, g, r, price, kind: 'mel
 const GUN = (id, vi, en, r, price, fire, o) => ({ id, vi, en, g: 'gun', r, price, kind: 'gun', reach: 60, spd: 1, dmg: 1, wt: 0.3, heavy: 'bash', fire, ...o });
 export const WEAPONS = [
   // Võ tay
-  W('fist', 'Tay Không', 'Bare Fists', 'hand', 0, 0, { reach: 52, spd: 1.25, dmg: 0.97, wt: 0, chain: ['jab', 'jab2', 'kick'], heavy: 'uppercut', draw: { t: 'none' }, d: 'Nhanh, combo đấm đá liên hoàn.', de: 'Fast punch-and-kick combos.' }),
+  W('fist', 'Tay Không', 'Bare Fists', 'hand', 0, 0, { reach: 52, spd: 1.25, dmg: 1.03, wt: 0, chain: ['jab', 'jab2', 'kick'], heavy: 'uppercut', draw: { t: 'none' }, d: 'Nhanh, combo đấm đá liên hoàn.', de: 'Fast punch-and-kick combos.' }),
   W('gaunt', 'Găng Sắt', 'Iron Gauntlets', 'hand', 1, 450, { reach: 56, spd: 1.2, dmg: 1.19, wt: 0.5, chain: ['jab', 'jab2', 'jab', 'uppercut'], heavy: 'smash', draw: { t: 'gaunt', c: '#8a93a8' }, d: 'Đấm nặng tay, đòn mạnh phá thủ tốt.', de: 'Heavy punches that crack guards.' }),
   W('claws', 'Móng Hổ', 'Tiger Claws', 'hand', 2, 650, { reach: 60, spd: 1.55, dmg: 0.74, wt: 0.1, chain: ['slash', 'slash2', 'slash', 'slash2', 'uppercut'], heavy: 'uppercut', draw: { t: 'claw', c: '#dfe6f2' }, d: 'Cào cực nhanh, chuỗi combo dài.', de: 'Lightning-fast swipes, long combos.' }),
   W('katar', 'Dao Tay Katar', 'Katar', 'hand', 4, 900, { reach: 66, spd: 1.35, dmg: 0.97, wt: 0.2, chain: ['rapid', 'rapid', 'thrust', 'uppercut'], heavy: 'uppercut', draw: { t: 'katar', c: '#e8ecf6' }, d: 'Đâm liên tục như mưa.', de: 'A flurry of stabs.' }),
@@ -76,7 +76,7 @@ export const WEAPONS = [
   W('trident', 'Đinh Ba', 'Trident', 'pole', 6, 900, { reach: 128, spd: 0.9, dmg: 0.8, wt: 0.5, chain: ['thrust', 'thrust', 'spin'], draw: { t: 'pole', len: 126, w: 4, c: '#5a8fb0', tip: 'trident' } }),
   W('halberd', 'Thanh Long Đao', 'Glaive', 'pole', 5, 1100, { reach: 140, spd: 0.85, dmg: 0.81, wt: 0.7, chain: ['slash', 'spin', 'thrust'], draw: { t: 'pole', len: 134, w: 5, c: '#3a5a3a', tip: 'glaive' } }),
   W('scythe', 'Lưỡi Hái', 'Scythe', 'pole', 7, 1000, { reach: 126, spd: 0.9, dmg: 0.77, wt: 0.6, chain: ['slash', 'spin', 'spin'], heavy: 'uppercut', draw: { t: 'pole', len: 112, w: 4, c: '#3d3560', tip: 'scythe' } }),
-  W('kusari', 'Liềm Xích', 'Chain Sickle', 'pole', 2, 750, { reach: 170, spd: 0.9, dmg: 0.67, wt: 0.3, chain: ['lash', 'lash', 'spin'], heavy: 'uppercut', draw: { t: 'whip', len: 40, c: '#8a93a8', tip: 'sickle' }, d: 'Quăng xích tầm cực xa.', de: 'Swings a chain at extreme range.' }),
+  W('kusari', 'Liềm Xích', 'Chain Sickle', 'pole', 2, 750, { reach: 170, spd: 0.9, dmg: 0.64, wt: 0.3, chain: ['lash', 'lash', 'spin'], heavy: 'uppercut', draw: { t: 'whip', len: 40, c: '#8a93a8', tip: 'sickle' }, d: 'Quăng xích tầm cực xa.', de: 'Swings a chain at extreme range.' }),
   W('whip', 'Roi Gai', 'Thorn Whip', 'pole', 6, 600, { reach: 180, spd: 1.05, dmg: 0.52, wt: 0.1, chain: ['lash', 'lash', 'lash'], heavy: 'uppercut', draw: { t: 'whip', len: 40, c: '#5fb47a' } }),
   // Vũ khí nặng
   W('axe', 'Rìu Chiến', 'War Axe', 'heavy', 1, 500, { reach: 90, spd: 0.92, dmg: 1.07, wt: 0.7, chain: ['slash', 'slash2', 'smash'], draw: { t: 'pole', len: 72, w: 5, c: '#6b4f3a', tip: 'axe' } }),
@@ -84,30 +84,30 @@ export const WEAPONS = [
   W('mace', 'Chùy Gai', 'Spiked Mace', 'heavy', 4, 700, { reach: 82, spd: 0.95, dmg: 1.05, wt: 0.7, chain: ['slash', 'slash2', 'smash'], draw: { t: 'pole', len: 62, w: 5, c: '#5a4636', tip: 'mace' } }),
   W('bat', 'Gậy Bóng Chày', 'Baseball Bat', 'heavy', 2, 250, { reach: 86, spd: 1.05, dmg: 1.11, wt: 0.4, chain: ['slash', 'slash2', 'smash'], draw: { t: 'bat', len: 76, c: '#d8b07a' }, d: 'Đánh bay đối thủ cực xa.', de: 'Sends foes flying.' }),
   W('anchor', 'Mỏ Neo', 'Ship Anchor', 'heavy', 6, 1300, { reach: 112, spd: 0.56, dmg: 2.15, wt: 1, chain: ['smash', 'smash'], draw: { t: 'pole', len: 90, w: 7, c: '#4a5070', tip: 'anchor' } }),
-  W('pan', 'Chảo Gang', 'Iron Pan', 'heavy', 0, 120, { reach: 70, spd: 1.1, dmg: 1.17, wt: 0.4, chain: ['slash', 'slash2', 'smash'], block: 0.4, draw: { t: 'pan', len: 40, c: '#3a3a44' }, d: 'Vũ khí của đầu bếp, đỡ đòn tốt.', de: 'A cook\'s weapon that blocks well.' }),
+  W('pan', 'Chảo Gang', 'Iron Pan', 'heavy', 0, 120, { reach: 70, spd: 1.1, dmg: 1.23, wt: 0.4, chain: ['slash', 'slash2', 'smash'], block: 0.4, draw: { t: 'pan', len: 40, c: '#3a3a44' }, d: 'Vũ khí của đầu bếp, đỡ đòn tốt.', de: 'A cook\'s weapon that blocks well.' }),
   // Khiên
   W('sshield', 'Kiếm Và Khiên', 'Sword & Shield', 'shield', 3, 850, { reach: 80, spd: 1, dmg: 0.88, wt: 0.6, chain: ['slash', 'slash2', 'bash'], block: 0.8, draw: { t: 'blade', len: 62, w: 6, c: '#dfe6f2', guard: 1, shield: 1 }, d: 'Khiên giúp đỡ gần như mọi sát thương, khó bị phá thủ.', de: 'The shield soaks almost all damage and resists guard breaks.' }),
-  W('fan', 'Quạt Chiến', 'War Fan', 'shield', 6, 800, { reach: 78, spd: 1.3, dmg: 0.84, wt: 0.1, chain: ['slash', 'slash2', 'spin'], heavy: 'uppercut', block: 0.5, draw: { t: 'fan', c: '#e8536f' } }),
-  W('nunchaku', 'Côn Nhị Khúc', 'Nunchaku', 'hand', 1, 450, { reach: 74, spd: 1.5, dmg: 0.67, wt: 0.1, chain: ['slash', 'slash2', 'slash', 'spin'], heavy: 'uppercut', draw: { t: 'chain', len: 30, w: 6, c: '#c97a3a' } }),
+  W('fan', 'Quạt Chiến', 'War Fan', 'shield', 6, 800, { reach: 78, spd: 1.3, dmg: 0.79, wt: 0.1, chain: ['slash', 'slash2', 'spin'], heavy: 'uppercut', block: 0.5, draw: { t: 'fan', c: '#e8536f' } }),
+  W('nunchaku', 'Côn Nhị Khúc', 'Nunchaku', 'hand', 1, 450, { reach: 74, spd: 1.5, dmg: 0.71, wt: 0.1, chain: ['slash', 'slash2', 'slash', 'spin'], heavy: 'uppercut', draw: { t: 'chain', len: 30, w: 6, c: '#c97a3a' } }),
   // Súng và vũ khí phóng
-  GUN('pistol', 'Súng Lục', 'Pistol', 0, 0, { rate: 0.3, dmg: 57, spd: 1500, n: 1, spread: 0.02, mag: 12, reload: 1.1, p: 'bullet', life: 0.7 }, { wt: 0.1, draw: { t: 'gun', len: 26, c: '#4a4560' } }),
+  GUN('pistol', 'Súng Lục', 'Pistol', 0, 0, { rate: 0.3, dmg: 59, spd: 1500, n: 1, spread: 0.02, mag: 12, reload: 1.1, p: 'bullet', life: 0.7 }, { wt: 0.1, draw: { t: 'gun', len: 26, c: '#4a4560' } }),
   GUN('revolver', 'Súng Ổ Quay', 'Revolver', 2, 500, { rate: 0.7, dmg: 61, spd: 1700, n: 1, spread: 0.01, mag: 6, reload: 1.5, p: 'bullet', life: 0.8, kb: 220 }, { wt: 0.2, draw: { t: 'gun', len: 32, c: '#8a6440' } }),
   GUN('duals', 'Song Súng', 'Dual Pistols', 2, 800, { rate: 0.16, dmg: 38, spd: 1500, n: 1, spread: 0.05, mag: 24, reload: 1.3, p: 'bullet', life: 0.65, alt: 1 }, { wt: 0.2, draw: { t: 'gun', len: 26, c: '#3a3d52', twin: 1 } }),
-  GUN('shotgun', 'Súng Hoa Cải', 'Shotgun', 4, 700, { rate: 0.85, dmg: 26, spd: 1300, n: 7, spread: 0.22, mag: 5, reload: 1.6, p: 'pellet', life: 0.3, kb: 260 }, { wt: 0.5, draw: { t: 'gun', len: 46, c: '#5a4636', wide: 1 } }),
-  GUN('rifle', 'Súng Bắn Tỉa', 'Sniper Rifle', 3, 950, { rate: 0.9, dmg: 66, spd: 2600, n: 1, spread: 0, mag: 4, reload: 1.7, p: 'rail', life: 0.6, pierce: 1, kb: 300 }, { wt: 0.6, draw: { t: 'gun', len: 64, c: '#3d4a3a', scope: 1 } }),
+  GUN('shotgun', 'Súng Hoa Cải', 'Shotgun', 4, 700, { rate: 0.85, dmg: 25, spd: 1300, n: 7, spread: 0.22, mag: 5, reload: 1.6, p: 'pellet', life: 0.3, kb: 260 }, { wt: 0.5, draw: { t: 'gun', len: 46, c: '#5a4636', wide: 1 } }),
+  GUN('rifle', 'Súng Bắn Tỉa', 'Sniper Rifle', 3, 950, { rate: 0.9, dmg: 73, spd: 2600, n: 1, spread: 0, mag: 4, reload: 1.7, p: 'rail', life: 0.6, pierce: 1, kb: 300 }, { wt: 0.6, draw: { t: 'gun', len: 64, c: '#3d4a3a', scope: 1 } }),
   GUN('smg', 'Tiểu Liên', 'SMG', 2, 750, { rate: 0.085, dmg: 22, spd: 1500, n: 1, spread: 0.09, mag: 32, reload: 1.4, p: 'bullet', life: 0.55 }, { wt: 0.3, draw: { t: 'gun', len: 36, c: '#3a3d52', mag: 1 } }),
   GUN('minigun', 'Súng Máy Xoay Nòng', 'Minigun', 5, 1500, { rate: 0.05, dmg: 16, spd: 1600, n: 1, spread: 0.12, mag: 120, reload: 2.4, p: 'bullet', life: 0.55, spin: 0.6 }, { wt: 1, draw: { t: 'gun', len: 56, c: '#4a5070', barrels: 1 }, d: 'Cần quay nòng chút trước khi xả đạn.', de: 'Needs a moment to spin up.' }),
   GUN('flamer', 'Súng Phun Lửa', 'Flamethrower', 4, 1100, { rate: 0.05, dmg: 10, spd: 620, n: 1, spread: 0.16, mag: 60, reload: 1.8, p: 'flame', life: 0.38, burn: 2 }, { wt: 0.6, draw: { t: 'gun', len: 44, c: '#7a3a2a', tank: 1 } }),
-  GUN('grenade', 'Súng Phóng Lựu', 'Grenade Launcher', 5, 1200, { rate: 1.1, dmg: 84, spd: 760, n: 1, spread: 0, mag: 4, reload: 1.8, p: 'grenade', life: 1.4, grav: 1300, boom: 90, kb: 380, aimUp: 0.35 }, { wt: 0.6, draw: { t: 'gun', len: 44, c: '#4f6a3a', tube: 1 } }),
-  GUN('bazooka', 'Pháo Vác Vai', 'Bazooka', 5, 1300, { rate: 1.5, dmg: 86, spd: 820, n: 1, spread: 0, mag: 1, reload: 1.6, p: 'rocket', life: 1.6, boom: 95, kb: 420 }, { wt: 0.9, draw: { t: 'gun', len: 62, c: '#4f6a3a', tube: 1 } }),
-  GUN('tesla', 'Súng Sét', 'Tesla Gun', 5, 1400, { rate: 0.45, dmg: 24, spd: 0, n: 1, spread: 0, mag: 10, reload: 1.5, p: 'zap', range: 460, jumps: 2 }, { wt: 0.4, draw: { t: 'gun', len: 40, c: '#5a5470', coil: 1 }, d: 'Tia sét tự tìm mục tiêu và nhảy sang kẻ khác.', de: 'Lightning seeks targets and jumps between them.' }),
+  GUN('grenade', 'Súng Phóng Lựu', 'Grenade Launcher', 5, 1200, { rate: 1.1, dmg: 93, spd: 760, n: 1, spread: 0, mag: 4, reload: 1.8, p: 'grenade', life: 1.4, grav: 1300, boom: 90, kb: 380, aimUp: 0.35 }, { wt: 0.6, draw: { t: 'gun', len: 44, c: '#4f6a3a', tube: 1 } }),
+  GUN('bazooka', 'Pháo Vác Vai', 'Bazooka', 5, 1300, { rate: 1.5, dmg: 108, spd: 820, n: 1, spread: 0, mag: 1, reload: 1.6, p: 'rocket', life: 1.6, boom: 95, kb: 420 }, { wt: 0.9, draw: { t: 'gun', len: 62, c: '#4f6a3a', tube: 1 } }),
+  GUN('tesla', 'Súng Sét', 'Tesla Gun', 5, 1400, { rate: 0.45, dmg: 32, spd: 0, n: 1, spread: 0, mag: 10, reload: 1.5, p: 'zap', range: 460, jumps: 2 }, { wt: 0.4, draw: { t: 'gun', len: 40, c: '#5a5470', coil: 1 }, d: 'Tia sét tự tìm mục tiêu và nhảy sang kẻ khác.', de: 'Lightning seeks targets and jumps between them.' }),
   GUN('freeze', 'Súng Băng', 'Freeze Ray', 3, 1000, { rate: 0.12, dmg: 19, spd: 900, n: 1, spread: 0.05, mag: 40, reload: 1.6, p: 'frost', life: 0.5, slow: 1.5 }, { wt: 0.3, draw: { t: 'gun', len: 40, c: '#7ab8ff', coil: 1 } }),
-  GUN('plasma', 'Súng Plasma', 'Plasma Rifle', 7, 1700, { rate: 0.28, dmg: 53, spd: 1250, n: 1, spread: 0.02, mag: 16, reload: 1.4, p: 'plasma', life: 0.9, pierce: 1 }, { wt: 0.4, draw: { t: 'gun', len: 52, c: '#6c58bf', coil: 1 } }),
+  GUN('plasma', 'Súng Plasma', 'Plasma Rifle', 7, 1700, { rate: 0.28, dmg: 58, spd: 1250, n: 1, spread: 0.02, mag: 16, reload: 1.4, p: 'plasma', life: 0.9, pierce: 1 }, { wt: 0.4, draw: { t: 'gun', len: 52, c: '#6c58bf', coil: 1 } }),
   GUN('bow', 'Cung Gió', 'Wind Bow', 1, 400, { rate: 0.8, dmg: 60, spd: 1150, n: 1, spread: 0.01, mag: 99, reload: 0, p: 'arrow', life: 1.2, grav: 520 }, { wt: 0.1, draw: { t: 'bow', len: 60, c: '#8a6440' } }),
-  GUN('crossbow', 'Nỏ Liên Châu', 'Repeating Crossbow', 3, 750, { rate: 0.75, dmg: 60, spd: 1350, n: 1, spread: 0.02, mag: 8, reload: 1.4, p: 'arrow', life: 1, grav: 300 }, { wt: 0.3, draw: { t: 'xbow', len: 40, c: '#6b4f3a' } }),
-  GUN('stars', 'Phi Tiêu Sao', 'Throwing Stars', 1, 450, { rate: 0.32, dmg: 19, spd: 1100, n: 3, spread: 0.1, mag: 99, reload: 0, p: 'star', life: 0.8 }, { wt: 0, draw: { t: 'none' } }),
-  GUN('kunai', 'Phi Đao', 'Throwing Knives', 2, 500, { rate: 0.22, dmg: 41, spd: 1300, n: 1, spread: 0.03, mag: 99, reload: 0, p: 'kunai', life: 0.8 }, { wt: 0, draw: { t: 'none' } }),
-  GUN('boomer', 'Boomerang', 'Boomerang', 6, 650, { rate: 1.3, dmg: 60, spd: 950, n: 1, spread: 0, mag: 99, reload: 0, p: 'boomerang', life: 1.4, pierce: 1, back: 1 }, { wt: 0.1, draw: { t: 'none' } }),
+  GUN('crossbow', 'Nỏ Liên Châu', 'Repeating Crossbow', 3, 750, { rate: 0.75, dmg: 66, spd: 1350, n: 1, spread: 0.02, mag: 8, reload: 1.4, p: 'arrow', life: 1, grav: 300 }, { wt: 0.3, draw: { t: 'xbow', len: 40, c: '#6b4f3a' } }),
+  GUN('stars', 'Phi Tiêu Sao', 'Throwing Stars', 1, 450, { rate: 0.32, dmg: 17, spd: 1100, n: 3, spread: 0.1, mag: 99, reload: 0, p: 'star', life: 0.8 }, { wt: 0, draw: { t: 'none' } }),
+  GUN('kunai', 'Phi Đao', 'Throwing Knives', 2, 500, { rate: 0.22, dmg: 42, spd: 1300, n: 1, spread: 0.03, mag: 99, reload: 0, p: 'kunai', life: 0.8 }, { wt: 0, draw: { t: 'none' } }),
+  GUN('boomer', 'Boomerang', 'Boomerang', 6, 650, { rate: 1.3, dmg: 66, spd: 950, n: 1, spread: 0, mag: 99, reload: 0, p: 'boomerang', life: 1.4, pierce: 1, back: 1 }, { wt: 0.1, draw: { t: 'none' } }),
   GUN('bombs', 'Bom Ném', 'Hand Bombs', 4, 600, { rate: 0.6, dmg: 70, spd: 700, n: 1, spread: 0, mag: 99, reload: 0, p: 'bomb', life: 1.6, grav: 1500, boom: 85, kb: 360, aimUp: 0.55, fuse: 1 }, { wt: 0, draw: { t: 'none' } })
 ];
 export const WGROUP = [['hand', 'Võ tay', 'Hand-to-hand'], ['blade', 'Kiếm & dao', 'Blades'], ['pole', 'Cán dài', 'Polearms'], ['heavy', 'Vũ khí nặng', 'Heavy'], ['shield', 'Khiên & quạt', 'Shields & fans'], ['gun', 'Súng & phóng', 'Guns & throwing']];
@@ -121,24 +121,24 @@ export const SKILLS = [
   S('bigorb', 'Đại Cầu Xoáy', 'Giant Spiral Sphere', 'ki', 3, 900, 60, 12, 0.6, '#9fd0ff', '⬤', 'dash', { dmg: 269, spd: 820, dur: 0.5, r: 48, kb: [980, -420], k: 'orb', big: 1 }, 'Phiên bản khổng lồ của Cầu Xoáy, nổ tung khi chạm.', 'A huge Spiral Sphere that bursts on impact.'),
   S('ball', 'Nguyên Khí Đại Cầu', 'Spirit Gather Bomb', 'ki', 7, 2200, 90, 28, 1.2, '#9fe3ff', '☀', 'meteor', { dmg: 463, boom: 280, r: 80, k: 'spirit', fall: 1.4, kb: [800, -800] }, 'Giơ hai tay gom năng lượng của trời đất thành quả cầu khổng lồ rồi ném xuống.', 'Raise both hands, gather energy from all around into a giant sphere and hurl it down.'),
   S('disc', 'Đĩa Khí Cắt', 'Ki Saw Disc', 'ki', 2, 600, 30, 6, 0.35, '#ffe58a', '◍', 'proj', { k: 'disc', spd: 900, dmg: 89, r: 22, life: 1.4, pierce: 1, kb: [180, -60] }, 'Tạo chiếc đĩa khí sắc lẹm trên đầu ngón tay và phóng đi, xuyên qua mọi thứ.', 'Form a razor ki disc over your fingertip and throw it, slicing through everything.'),
-  S('ki', 'Liên Hoàn Khí Đạn', 'Ki Barrage', 'ki', 1, 350, 35, 7, 0.2, '#ffd34e', '⁘', 'proj', { k: 'kiball', spd: 1100, dmg: 21, r: 11, n: 10, gap: 0.07, spread: 0.18, life: 0.9, kb: [80, -20] }, 'Bắn liên tục hàng loạt khí đạn từ hai tay.', 'Fire a rapid stream of ki blasts from both hands.'),
+  S('ki', 'Liên Hoàn Khí Đạn', 'Ki Barrage', 'ki', 1, 350, 35, 7, 0.2, '#ffd34e', '⁘', 'proj', { k: 'kiball', spd: 1100, dmg: 17, r: 11, n: 10, gap: 0.07, spread: 0.18, life: 0.9, kb: [80, -20] }, 'Bắn liên tục hàng loạt khí đạn từ hai tay.', 'Fire a rapid stream of ki blasts from both hands.'),
   S('flare', 'Lóa Quang Chưởng', 'Solar Flash', 'ki', 3, 700, 30, 12, 0.3, '#fff6a8', '✸', 'wave', { r: 340, dmg: 19, stun: 1.6, k: 'flash' }, 'Lóe sáng chói lòa khiến mọi kẻ địch gần đó bị lóa mắt, đứng yên.', 'A blinding flash leaves nearby foes stunned.'),
   // Hỏa
   S('fire', 'Hỏa Cầu Liên Hoàn', 'Fireball Volley', 'fire', 0, 250, 30, 5, 0.3, '#ff7a3a', '✺', 'proj', { k: 'fireball', spd: 940, dmg: 47, r: 15, n: 3, gap: 0.13, life: 1.1, burn: 2, kb: [220, -120] }, 'Phun ba quả cầu lửa liên tiếp, trúng thì cháy thêm.', 'Spit three fireballs in a row that leave a burn.'),
   S('firefist', 'Viêm Quyền Bộc', 'Flame Fist', 'fire', 4, 900, 45, 9, 0.4, '#ff6a2a', '✊', 'proj', { k: 'flamefist', spd: 1000, dmg: 138, r: 40, life: 0.9, pierce: 1, burn: 3, kb: [600, -260], down: 1 }, 'Biến nắm đấm thành khối lửa khổng lồ phóng thẳng tới.', 'Turn your fist into a giant blast of flame that roars forward.'),
   S('dragon', 'Long Hỏa', 'Dragon Flame', 'fire', 4, 1100, 55, 12, 0.5, '#ff8a3a', '♨', 'dragon', { dmg: 123, burn: 3 }, 'Rồng lửa lượn sóng lao tới, xuyên qua và thiêu đốt.', 'A winding fire dragon surges forward, piercing and burning.'),
-  S('breath', 'Hỏa Long Khẩu', 'Dragon Breath', 'fire', 4, 650, 40, 8, 0.35, '#ff9a3a', '༄', 'proj', { k: 'flame', spd: 640, dmg: 11, r: 18, n: 22, gap: 0.035, spread: 0.2, life: 0.55, burn: 2, kb: [60, -10] }, 'Hít sâu rồi thổi ra luồng lửa lớn trước mặt.', 'Take a deep breath and exhale a torrent of fire.'),
+  S('breath', 'Hỏa Long Khẩu', 'Dragon Breath', 'fire', 4, 650, 40, 8, 0.35, '#ff9a3a', '༄', 'proj', { k: 'flame', spd: 640, dmg: 10, r: 18, n: 22, gap: 0.035, spread: 0.2, life: 0.55, burn: 2, kb: [60, -10] }, 'Hít sâu rồi thổi ra luồng lửa lớn trước mặt.', 'Take a deep breath and exhale a torrent of fire.'),
   S('blackfire', 'Hắc Viêm', 'Black Flame', 'fire', 7, 1600, 55, 15, 0.45, '#2a1a3a', '✦', 'strike', { k: 'blackfire', delay: 0.15, w: 90, dmg: 90, burn: 7, burnDps: 32 }, 'Nhìn chằm chằm đối thủ: ngọn lửa đen bùng lên và cháy dai dẳng không tắt.', 'Stare at your foe: black flames erupt and burn on and on.'),
   // Lôi
   S('thunder', 'Lôi Phạt', 'Thunder Strike', 'bolt', 5, 500, 40, 8, 0.35, '#f2e14e', 'ϟ', 'strike', { k: 'bolt', delay: 0.55, w: 80, dmg: 193, stun: 0.8, down: 1 }, 'Gọi sét đánh thẳng xuống chỗ đối thủ.', 'Call a lightning bolt down on your foe.'),
   S('raikiri', 'Lôi Thủ Xuyên', 'Lightning Hand', 'bolt', 5, 1000, 45, 9, 0.35, '#bfe0ff', '⚡', 'dash', { dmg: 168, spd: 1250, dur: 0.32, r: 22, kb: [520, -200], k: 'raikiri' }, 'Tay phải tụ sét kêu lách tách như ngàn chim hót, lao tới đâm xuyên.', 'Charge your hand with crackling lightning and lunge through your foe.'),
-  S('storm', 'Lôi Vũ', 'Thunder Storm', 'bolt', 5, 1300, 65, 16, 0.6, '#f2e14e', '☈', 'rain', { k: 'bolt', n: 6, gap: 0.22, w: 70, dmg: 89, spread: 420, delay: 0.4 }, 'Gọi cả cơn bão, sét giáng liên tục quanh đối thủ.', 'Summon a storm that rains bolts around your foe.'),
+  S('storm', 'Lôi Vũ', 'Thunder Storm', 'bolt', 5, 1300, 65, 16, 0.6, '#f2e14e', '☈', 'rain', { k: 'bolt', n: 6, gap: 0.22, w: 70, dmg: 100, spread: 320, delay: 0.4 }, 'Gọi cả cơn bão, sét giáng liên tục quanh đối thủ.', 'Summon a storm that rains bolts around your foe.'),
   // Phong
-  S('tornado', 'Lốc Phong', 'Gale Cyclone', 'wind', 1, 300, 35, 7, 0.35, '#bdf2dc', '๑', 'proj', { k: 'tornado', spd: 360, w: 70, h: 170, dmg: 17, life: 2.4, multi: 0.2, lift: 1 }, 'Tạo cơn lốc trôi về phía trước, cuốn đối thủ lên không.', 'Send a cyclone rolling forward that lifts foes into the air.'),
+  S('tornado', 'Lốc Phong', 'Gale Cyclone', 'wind', 1, 300, 35, 7, 0.35, '#bdf2dc', '๑', 'proj', { k: 'tornado', spd: 360, w: 70, h: 170, dmg: 24, life: 2.4, multi: 0.2, lift: 1 }, 'Tạo cơn lốc trôi về phía trước, cuốn đối thủ lên không.', 'Send a cyclone rolling forward that lifts foes into the air.'),
   S('windcut', 'Phong Nhận', 'Wind Blades', 'wind', 6, 600, 30, 5, 0.25, '#d8fff0', '〰', 'proj', { k: 'crescent', spd: 1200, dmg: 39, w: 26, h: 90, n: 3, gap: 0.1, life: 0.8, kb: [160, -40] }, 'Vung tay tạo ba lưỡi gió sắc bén.', 'Slash the air to send out three razor gusts.'),
-  S('sword3', 'Tam Kiếm Lốc Xoáy', 'Triple-Blade Twister', 'wind', 6, 1200, 50, 11, 0.45, '#bdf2dc', '⚔', 'proj', { k: 'twister', spd: 520, w: 110, h: 220, dmg: 30, life: 1.6, multi: 0.15, lift: 1 }, 'Ngậm kiếm, xoay người tạo cơn lốc kiếm khổng lồ.', 'Spin with blades in hand and mouth to whip up a giant blade cyclone.'),
+  S('sword3', 'Tam Kiếm Lốc Xoáy', 'Triple-Blade Twister', 'wind', 6, 1200, 50, 11, 0.45, '#bdf2dc', '⚔', 'proj', { k: 'twister', spd: 520, w: 110, h: 220, dmg: 40, life: 1.6, multi: 0.15, lift: 1 }, 'Ngậm kiếm, xoay người tạo cơn lốc kiếm khổng lồ.', 'Spin with blades in hand and mouth to whip up a giant blade cyclone.'),
   // Băng – Thủy
-  S('ice', 'Băng Trụ', 'Frost Spikes', 'ice', 3, 350, 35, 7, 0.35, '#9fe3ff', '❄', 'line', { k: 'ice', n: 8, gap: 62, dmg: 39, slow: 2.5 }, 'Gai băng trồi lên dọc mặt đất, trúng thì bị chậm.', 'Ice spikes erupt along the ground and slow whoever they hit.'),
+  S('ice', 'Băng Trụ', 'Frost Spikes', 'ice', 3, 350, 35, 7, 0.35, '#9fe3ff', '❄', 'line', { k: 'ice', n: 8, gap: 62, dmg: 46, slow: 2.5 }, 'Gai băng trồi lên dọc mặt đất, trúng thì bị chậm.', 'Ice spikes erupt along the ground and slow whoever they hit.'),
   S('water', 'Rồng Nước Cuộn', 'Water Dragon', 'ice', 6, 1000, 50, 11, 0.5, '#5ab8ff', '♒', 'dragon', { dmg: 129, slow: 2, k: 'water' }, 'Kết ấn gọi rồng nước khổng lồ xoáy tới.', 'Weave signs to summon a giant water dragon.'),
   S('freeze', 'Băng Phong Ấn', 'Ice Coffin', 'ice', 3, 900, 50, 14, 0.4, '#cfefff', '⬢', 'strike', { k: 'coffin', delay: 0.4, w: 80, dmg: 144, root: 2.2 }, 'Đóng băng đối thủ trong khối băng, không cử động được.', 'Encase your foe in ice so they cannot move.'),
   // Thổ
@@ -152,13 +152,13 @@ export const SKILLS = [
   S('push', 'Vạn Lực Đẩy', 'Heavenly Repel', 'dark', 7, 1300, 50, 12, 0.3, '#e0d6ff', '◌', 'wave', { r: 380, dmg: 77, stun: 0.6, kb: [900, -300], k: 'repel', clear: 1 }, 'Đẩy văng mọi thứ xung quanh, kể cả đạn và chiêu.', 'Repel everything around you, including shots and skills.'),
   S('anti', 'Phá Ma Kiếm', 'Spellbreaker Slash', 'dark', 6, 1400, 40, 8, 0.3, '#3a3a44', '⚚', 'proj', { k: 'antislash', spd: 1100, w: 40, h: 140, dmg: 116, life: 0.6, pierce: 1, anti: 1, kb: [420, -120] }, 'Lưỡi kiếm đen chém tan mọi phép thuật trên đường đi.', 'A black blade wave that cuts through every spell in its path.'),
   S('getsu', 'Trăng Khuyết Trảm', 'Crescent Fang', 'blade', 2, 800, 40, 7, 0.35, '#b48aff', '☾', 'proj', { k: 'crescent', spd: 1050, dmg: 123, w: 40, h: 160, life: 0.9, pierce: 1, kb: [420, -160] }, 'Vung kiếm phóng ra vầng trăng khí khổng lồ.', 'Swing to unleash a giant crescent of energy.'),
-  S('blades', 'Vạn Kiếm', 'Sword Rain', 'blade', 5, 700, 50, 11, 0.45, '#dfe6f2', '⇊', 'rain', { k: 'sword', n: 14, gap: 0.08, dmg: 31, spread: 340 }, 'Hàng chục thanh kiếm phép rơi xuống quanh đối thủ.', 'Dozens of spectral swords rain down around your foe.'),
+  S('blades', 'Vạn Kiếm', 'Sword Rain', 'blade', 5, 700, 50, 11, 0.45, '#dfe6f2', '⇊', 'rain', { k: 'sword', n: 14, gap: 0.08, dmg: 31, spread: 270 }, 'Hàng chục thanh kiếm phép rơi xuống quanh đối thủ.', 'Dozens of spectral swords rain down around your foe.'),
   S('blink', 'Thuấn Bộ', 'Flash Step', 'blade', 0, 0, 20, 4, 0.08, '#ffffff', '➶', 'blink', { dmg: 72 }, 'Biến mất rồi xuất hiện sau lưng đối thủ và chém một nhát.', 'Vanish and reappear behind your foe with a quick strike.'),
   S('omni', 'Vô Ảnh Trảm', 'Phantom Cuts', 'blade', 6, 1500, 60, 14, 0.3, '#ffffff', '✕', 'omni', { n: 6, dmg: 45 }, 'Lướt qua lại quanh đối thủ chém liên tục sáu nhát.', 'Dash back and forth through your foe for six rapid cuts.'),
   // Thể thuật
   S('fist', 'Quyền Cao Su', 'Rubber Rocket Fist', 'body', 1, 350, 40, 8, 0.4, '#f29c3c', '✊', 'fist', { len: 430, w: 70, dmg: 177 }, 'Cánh tay dẻo như cao su vươn dài thành cú đấm siêu xa.', 'Your rubbery arm stretches into a punch that reaches across the arena.'),
   S('gatling', 'Liên Hoàn Quyền', 'Gatling Fists', 'body', 2, 700, 45, 9, 0.3, '#f6c08a', '⁂', 'gatling', { len: 260, dmg: 16, dur: 1, every: 0.06 }, 'Tung hàng trăm cú đấm cao su như súng máy.', 'Throw a hundred rubbery punches like a machine gun.'),
-  S('rush', 'Vô Song Cước', 'Hurricane Kick', 'body', 1, 400, 30, 6, 0.2, '#ffd34e', '↯', 'dash', { dmg: 93, spd: 900, dur: 0.38, r: 30, kb: [520, -380], k: 'kick', multi: 0.08 }, 'Xoay người tung cước như lốc, lao tới đá liên tục.', 'Spin into a whirlwind of kicks that carries you forward.'),
+  S('rush', 'Vô Song Cước', 'Hurricane Kick', 'body', 1, 400, 30, 6, 0.2, '#ffd34e', '↯', 'dash', { dmg: 69, spd: 900, dur: 0.38, r: 30, kb: [520, -380], k: 'kick', multi: 0.08 }, 'Xoay người tung cước như lốc, lao tới đá liên tục.', 'Spin into a whirlwind of kicks that carries you forward.'),
   S('haki', 'Uy Áp Đế Vương', 'Sovereign Will', 'body', 6, 1800, 70, 20, 0.6, '#ff4a6a', '♛', 'wave', { r: 600, dmg: 64, stun: 2, k: 'haki' }, 'Tỏa ra uy áp của bậc đế vương, khiến kẻ yếu đứng hình.', 'Unleash the pressure of a born ruler that freezes foes in place.'),
   // Hỗ trợ – biến hình
   S('clone', 'Phân Thân', 'Shadow Doubles', 'aid', 2, 400, 50, 14, 0.35, '#a99be0', '⧉', 'clone', { n: 2, life: 7 }, 'Kết ấn chữ thập tách ra hai bản sao cùng chiến đấu.', 'Cross your fingers to split off two doubles that fight with you.'),
@@ -170,7 +170,7 @@ export const SKILLS = [
   S('titan', 'Thần Hộ Vệ', 'Spectral Guardian', 'aid', 7, 2200, 80, 28, 0.8, '#b48aff', '♜', 'buff', { titan: 8 }, 'Gọi chiến thần bóng ma bao quanh: không bị khựng, đòn đánh to và xa gấp đôi.', 'Summon a spectral warrior around you: unflinching, with attacks twice as big.'),
   // Tối thượng
   S('meteor', 'Thiên Thạch', 'Meteor', 'ult', 4, 1200, 75, 22, 0.8, '#ff5a3a', '☄', 'meteor', { dmg: 307, boom: 230, r: 46, k: 'meteor', fall: 0.95, kb: [700, -760] }, 'Thiên thạch khổng lồ lao xuống, nổ diện rộng.', 'A huge meteor crashes down in a massive blast.'),
-  S('starfall', 'Thiên Tinh Trụy', 'Planet Crush', 'ult', 7, 2500, 95, 30, 1, '#b48aff', '✺', 'rain', { k: 'rock', n: 10, gap: 0.12, dmg: 86, spread: 500, boom: 80 }, 'Kéo hàng loạt khối đá từ trời rơi xuống như mưa thiên thạch.', 'Drag down a hail of boulders from the sky.'),
+  S('starfall', 'Thiên Tinh Trụy', 'Planet Crush', 'ult', 7, 2500, 95, 30, 1, '#b48aff', '✺', 'rain', { k: 'rock', n: 10, gap: 0.12, dmg: 110, spread: 320, boom: 80 }, 'Kéo hàng loạt khối đá từ trời rơi xuống như mưa thiên thạch.', 'Drag down a hail of boulders from the sky.'),
   S('omega', 'Tối Thượng Pháo', 'Omega Cannon', 'ult', 7, 2400, 100, 30, 1, '#ff7aff', '✷', 'beam', { dmg: 52, w: 110, dur: 1.4 }, 'Luồng năng lượng khổng lồ quét sạch cả màn hình.', 'A colossal energy blast that sweeps the entire screen.')
 ];
 export const SGROUP = [['ki', 'Khí công', 'Ki'], ['fire', 'Hỏa', 'Fire'], ['bolt', 'Lôi', 'Lightning'], ['wind', 'Phong', 'Wind'], ['ice', 'Băng & Thủy', 'Ice & Water'], ['earth', 'Thổ', 'Earth'], ['dark', 'Hắc & Không gian', 'Dark & Space'], ['blade', 'Kiếm khí', 'Sword arts'], ['body', 'Thể thuật', 'Martial arts'], ['aid', 'Hỗ trợ & biến hình', 'Support & forms'], ['ult', 'Tối thượng', 'Ultimate']];
@@ -180,33 +180,33 @@ const A = (id, vi, en, slot, r, price, st, look) => ({ id, vi, en, slot, r, pric
 export const ARMORS = [
   A('h0', 'Băng Đô Vải', 'Cloth Headband', 'head', 0, 80, { en: 4 }, { t: 'band', c: '#e8536f' }),
   A('h1', 'Nón Lá', 'Leaf Hat', 'head', 1, 220, { def: 3, en: 4 }, { t: 'conical', c: '#e8c88a' }),
-  A('h2', 'Mặt Nạ Ninja', 'Ninja Mask', 'head', 2, 400, { spd: 5, dmg: 3 }, { t: 'mask', c: '#2a2a3a' }),
+  A('h2', 'Mặt Nạ Ninja', 'Ninja Mask', 'head', 2, 400, { spd: 5, dmg: 5 }, { t: 'mask', c: '#2a2a3a' }),
   A('h3', 'Mũ Lông Thú', 'Fur Hood', 'head', 3, 600, { hp: 8, def: 3 }, { t: 'hood', c: '#d8d0c0' }),
-  A('h4', 'Mũ Sừng Lửa', 'Horned Helm', 'head', 4, 900, { hp: 6, def: 6, dmg: 4 }, { t: 'horns', c: '#5a3a3a' }),
-  A('h5', 'Vương Miện Sấm', 'Storm Crown', 'head', 5, 1300, { en: 12, dmg: 5 }, { t: 'crown', c: '#f2e14e' }),
-  A('h6', 'Mũ Samurai', 'Samurai Kabuto', 'head', 6, 1500, { hp: 8, def: 8 }, { t: 'kabuto', c: '#3a2a4a' }),
-  A('h7', 'Hào Quang Hư Không', 'Void Halo', 'head', 7, 2400, { en: 15, dmg: 8, hp: 6 }, { t: 'halo', c: '#b48aff' }),
+  A('h4', 'Mũ Sừng Lửa', 'Horned Helm', 'head', 4, 900, { hp: 6, def: 5, dmg: 4 }, { t: 'horns', c: '#5a3a3a' }),
+  A('h5', 'Vương Miện Sấm', 'Storm Crown', 'head', 5, 1300, { en: 12, dmg: 7, hp: 3 }, { t: 'crown', c: '#f2e14e' }),
+  A('h6', 'Mũ Samurai', 'Samurai Kabuto', 'head', 6, 1500, { hp: 9, def: 9 }, { t: 'kabuto', c: '#3a2a4a' }),
+  A('h7', 'Hào Quang Hư Không', 'Void Halo', 'head', 7, 2400, { en: 14, dmg: 7, hp: 6 }, { t: 'halo', c: '#b48aff' }),
   A('b0', 'Áo Võ Sinh', 'Training Gi', 'body', 0, 100, { hp: 5 }, { t: 'gi', c: '#f2f2f2' }),
-  A('b1', 'Áo Giáp Tre', 'Bamboo Vest', 'body', 1, 300, { hp: 6, def: 4 }, { t: 'vest', c: '#8fbf6a' }),
-  A('b2', 'Áo Khoác Đêm', 'Night Coat', 'body', 2, 500, { spd: 4, def: 4, dmg: 3 }, { t: 'coat', c: '#2c2650' }),
+  A('b1', 'Áo Giáp Tre', 'Bamboo Vest', 'body', 1, 300, { hp: 5, def: 3 }, { t: 'vest', c: '#8fbf6a' }),
+  A('b2', 'Áo Khoác Đêm', 'Night Coat', 'body', 2, 500, { spd: 5, def: 5, dmg: 4 }, { t: 'coat', c: '#2c2650' }),
   A('b3', 'Giáp Lông Tuyết', 'Snow Fur Armor', 'body', 3, 750, { hp: 12, def: 5 }, { t: 'fur', c: '#e8f2ff' }),
   A('b4', 'Giáp Dung Nham', 'Magma Plate', 'body', 4, 1100, { hp: 10, def: 10, spd: -4 }, { t: 'plate', c: '#7a2a1a' }),
-  A('b5', 'Giáp Lôi Điện', 'Thunder Mail', 'body', 5, 1400, { hp: 8, def: 7, en: 8 }, { t: 'mail', c: '#c8b84a' }),
-  A('b6', 'Áo Choàng Anh Đào', 'Blossom Cloak', 'body', 6, 1500, { spd: 6, en: 8, def: 5 }, { t: 'cloak', c: '#f6a6c5' }),
-  A('b7', 'Giáp Thần Hư Không', 'Void Regalia', 'body', 7, 2800, { hp: 15, def: 12, dmg: 5 }, { t: 'regalia', c: '#6c58bf' }),
+  A('b5', 'Giáp Lôi Điện', 'Thunder Mail', 'body', 5, 1400, { hp: 9, def: 8, en: 8 }, { t: 'mail', c: '#c8b84a' }),
+  A('b6', 'Áo Choàng Anh Đào', 'Blossom Cloak', 'body', 6, 1500, { spd: 7, en: 9, def: 8, hp: 5 }, { t: 'cloak', c: '#f6a6c5' }),
+  A('b7', 'Giáp Thần Hư Không', 'Void Regalia', 'body', 7, 2800, { hp: 12, def: 10, dmg: 5 }, { t: 'regalia', c: '#6c58bf' }),
   A('f0', 'Dép Rơm', 'Straw Sandals', 'feet', 0, 60, { spd: 3 }, { t: 'sandal', c: '#d8b07a' }),
   A('f1', 'Giày Vải Ninja', 'Tabi Boots', 'feet', 1, 260, { spd: 6, jump: 4 }, { t: 'boot', c: '#3a3a44' }),
-  A('f2', 'Giày Lò Xo', 'Spring Boots', 'feet', 2, 450, { jump: 14 }, { t: 'boot', c: '#4a8fe0' }),
+  A('f2', 'Giày Lò Xo', 'Spring Boots', 'feet', 2, 450, { jump: 14, spd: 4 }, { t: 'boot', c: '#4a8fe0' }),
   A('f3', 'Giày Đinh Băng', 'Ice Cleats', 'feet', 3, 550, { spd: 5, def: 3 }, { t: 'boot', c: '#9fe3ff' }),
-  A('f5', 'Giày Sấm Sét', 'Lightning Treads', 'feet', 5, 1200, { spd: 12, jump: 8 }, { t: 'boot', c: '#f2e14e' }),
-  A('f7', 'Giày Bước Không', 'Void Steps', 'feet', 7, 2000, { spd: 14, jump: 14, def: 4 }, { t: 'boot', c: '#b48aff' }),
+  A('f5', 'Giày Sấm Sét', 'Lightning Treads', 'feet', 5, 1200, { spd: 12, jump: 8, def: 2 }, { t: 'boot', c: '#f2e14e' }),
+  A('f7', 'Giày Bước Không', 'Void Steps', 'feet', 7, 2000, { spd: 13, jump: 14, def: 3 }, { t: 'boot', c: '#b48aff' }),
   A('c0', 'Bùa Gỗ', 'Wooden Charm', 'charm', 0, 150, { en: 6 }, { c: '#b98a5a' }),
-  A('c1', 'Ngọc Trúc', 'Jade Bead', 'charm', 1, 350, { hp: 6, en: 6 }, { c: '#5fb47a' }),
-  A('c2', 'Nhẫn Bóng Đêm', 'Shadow Ring', 'charm', 2, 600, { dmg: 6 }, { c: '#6c58bf' }),
+  A('c1', 'Ngọc Trúc', 'Jade Bead', 'charm', 1, 350, { hp: 5, en: 5 }, { c: '#5fb47a' }),
+  A('c2', 'Nhẫn Bóng Đêm', 'Shadow Ring', 'charm', 2, 600, { dmg: 8 }, { c: '#6c58bf' }),
   A('c4', 'Tim Dung Nham', 'Magma Heart', 'charm', 4, 1000, { dmg: 8, hp: 5 }, { c: '#ff7a3a' }),
-  A('c5', 'Hạt Sấm', 'Thunder Seed', 'charm', 5, 1200, { en: 18 }, { c: '#f2e14e' }),
+  A('c5', 'Hạt Sấm', 'Thunder Seed', 'charm', 5, 1200, { en: 18, hp: 4 }, { c: '#f2e14e' }),
   A('c6', 'Cánh Hoa Vĩnh Cửu', 'Eternal Petal', 'charm', 6, 1400, { hp: 10, en: 8, spd: 4 }, { c: '#f6a6c5' }),
-  A('c7', 'Lõi Hư Không', 'Void Core', 'charm', 7, 2600, { dmg: 12, en: 12, def: 5 }, { c: '#b48aff' })
+  A('c7', 'Lõi Hư Không', 'Void Core', 'charm', 7, 2600, { dmg: 10, en: 12, def: 5 }, { c: '#b48aff' })
 ];
 export const SLOTS = [['head', 'Mũ', 'Head'], ['body', 'Áo giáp', 'Body'], ['feet', 'Giày', 'Feet'], ['charm', 'Bùa', 'Charm']];
 
