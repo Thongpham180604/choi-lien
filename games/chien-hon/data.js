@@ -280,3 +280,122 @@ export const TRAIN = [['hp', 'Thể lực', 'Vitality', '+6% máu', '+6% health'
 export const trainCost = (base, lv) => Math.round(base * Math.pow(lv + 1, 1.45));
 // Gộp chỉ số từ giáp đang mặc
 export function gearStats(ids) { const s = { hp: 0, def: 0, spd: 0, jump: 0, en: 0, dmg: 0 }; for (const id of ids || []) { const a = ARMOR[id]; if (a) for (const k in a.st) s[k] += a.st[k]; } return s; }
+
+// ---------- Phiêu lưu: nội dung mở rộng (chỉ chế độ Phiêu lưu đọc) ----------
+// Ấn Trấn Hồn cần để phá kết giới đấu trường trùm mỗi vùng (lần đầu)
+export const ADV_SEALS = [1, 2, 2, 2, 3, 3, 3, 3];
+// Thuộc tính của quái tinh anh. st: atk/def/spd/hp/sc hệ số; còn lại xử lý trong adv.js. r: vùng tối thiểu xuất hiện
+export const ADV_AFFIX = [
+  { id: 'berserk', vi: 'Cuồng Nộ', en: 'Frenzied', c: '#ff4a3a', ic: '🔥', r: 0, st: { atk: 1.3, spd: 1.12 } },
+  { id: 'iron', vi: 'Thiết Giáp', en: 'Ironhide', c: '#9aa0b5', ic: '🛡', r: 0, st: { def: 0.6 } },
+  { id: 'swift', vi: 'Phong Hành', en: 'Windstep', c: '#9fe3ff', ic: '💨', r: 0, st: { spd: 1.4 } },
+  { id: 'giant', vi: 'Cự Hình', en: 'Colossal', c: '#c8a06a', ic: '⛰', r: 1, st: { hp: 1.5, sc: 1.25, spd: 0.85 } },
+  { id: 'vamp', vi: 'Huyết Ẩm', en: 'Bloodthirsty', c: '#c8203a', ic: '🩸', r: 1 },
+  { id: 'regen', vi: 'Bất Tử Thân', en: 'Undying', c: '#7cf29a', ic: '✚', r: 2 },
+  { id: 'thorns', vi: 'Gai Độc', en: 'Thorned', c: '#b4e05a', ic: '✴', r: 2 },
+  { id: 'frost', vi: 'Hàn Băng', en: 'Frostbound', c: '#7ac8ff', ic: '❄', r: 3 },
+  { id: 'burn', vi: 'Hỏa Ngục', en: 'Infernal', c: '#ff8a2a', ic: '♨', r: 4 },
+  { id: 'ward', vi: 'Hộ Thể', en: 'Warded', c: '#7affc8', ic: '◈', r: 5 },
+  { id: 'summon', vi: 'Triệu Hồn', en: 'Soulcaller', c: '#b48aff', ic: '☯', r: 5 }
+];
+// Bảo vật: nhặt trong rương/tinh anh/trùm, trùng thì lên cấp (tối đa 3). st là chỉ số MỖI cấp. r: vùng sớm nhất rơi ra
+export const ADV_RELICS = [
+  { id: 'fang', vi: 'Nanh Hổ Trắng', en: 'White Tiger Fang', ic: '🦷', c: '#f2e8c8', r: 0, st: { atk: 5 }, d: '+5% sát thương', de: '+5% damage' },
+  { id: 'ginseng', vi: 'Huyết Sâm Ngàn Năm', en: 'Millennium Ginseng', ic: '🌿', c: '#c84a3a', r: 0, st: { hp: 6 }, d: '+6% máu tối đa', de: '+6% max health' },
+  { id: 'coin', vi: 'Đồng Xu Thần Tài', en: 'Fortune Coin', ic: '🪙', c: '#ffd34e', r: 0, st: { gold: 12 }, d: '+12% vàng nhặt được', de: '+12% gold found' },
+  { id: 'gourd', vi: 'Hồ Lô Rượu Thuốc', en: 'Medicine Gourd', ic: '🏺', c: '#c89a5a', r: 0, st: { pot: 15 }, d: '+15% hồi máu của bình thuốc', de: '+15% potion healing' },
+  { id: 'shell', vi: 'Mai Rùa Cổ', en: 'Ancient Tortoise Shell', ic: '🐢', c: '#6a8a5a', r: 1, st: { def: 5 }, d: '−5% sát thương nhận', de: '−5% damage taken' },
+  { id: 'lantern', vi: 'Đèn Lồng Dẫn Hồn', en: 'Soul-guiding Lantern', ic: '🏮', c: '#ff7a4a', r: 1, st: { xp: 12 }, d: '+12% kinh nghiệm', de: '+12% experience' },
+  { id: 'crane', vi: 'Lông Hạc Trắng', en: 'White Crane Feather', ic: '🪶', c: '#e8f2ff', r: 2, st: { spd: 4 }, d: '+4% tốc độ di chuyển', de: '+4% move speed' },
+  { id: 'jade', vi: 'Ngọc Bội Thanh Tâm', en: 'Jade of Clear Mind', ic: '💠', c: '#7cf2c8', r: 2, st: { en: 10 }, d: '+10% hồi khí', de: '+10% energy regen' },
+  { id: 'map', vi: 'Bản Đồ Da Dê', en: 'Goatskin Map', ic: '🗺', c: '#c9a46a', r: 3, st: { loot: 15 }, d: '+15% cơ hội đồ quý trong rương', de: '+15% rare loot in chests' },
+  { id: 'dragon', vi: 'Giọt Huyết Long', en: 'Drop of Dragon Blood', ic: '🩸', c: '#e8303f', r: 4, st: { leech: 2 }, d: 'Hút 2% sát thương gây ra thành máu', de: 'Heal 2% of damage dealt' },
+  { id: 'mirror', vi: 'Gương Đồng Hộ Mệnh', en: 'Bronze Ward Mirror', ic: '🪞', c: '#d8a85a', r: 4, st: { thorns: 6 }, d: 'Phản 6% sát thương cận chiến nhận', de: 'Reflect 6% melee damage taken' },
+  { id: 'bell', vi: 'Chuông Tỉnh Hồn', en: 'Soul-waking Bell', ic: '🔔', c: '#f2c14e', r: 5, st: { rage: 8 }, d: '+8 nộ mỗi lần hạ địch', de: '+8 rage per kill' },
+  { id: 'talisman', vi: 'Bùa Trấn Quỷ', en: 'Demon-binding Talisman', ic: '📿', c: '#b48aff', r: 6, st: { elite: 8 }, d: '+8% sát thương lên tinh anh và trùm', de: '+8% damage to elites and bosses' },
+  { id: 'star', vi: 'Mảnh Sao Băng', en: 'Fallen Star Shard', ic: '✨', c: '#9fe3ff', r: 7, st: { atk: 4, hp: 4, def: 3 }, d: '+4% sát thương, +4% máu, −3% sát thương nhận', de: '+4% damage, +4% health, −3% damage taken' }
+];
+// Miếu thờ ngoài đồng: chúc phúc tạm thời (giây)
+export const ADV_SHRINES = [
+  { id: 'war', vi: 'Miếu Chiến Thần', en: 'War God Shrine', c: '#ff5a4a', ic: '⚔', t: 60, d: '+25% sát thương trong 60 giây', de: '+25% damage for 60s' },
+  { id: 'stone', vi: 'Bia Đá Rùa', en: 'Tortoise Stele', c: '#8ac8a0', ic: '🛡', t: 60, d: '−25% sát thương nhận trong 60 giây', de: '−25% damage taken for 60s' },
+  { id: 'spring', vi: 'Giếng Linh Tuyền', en: 'Spirit Well', c: '#7ad8ff', ic: '💧', t: 45, d: 'Hồi máu và khí liên tục trong 45 giây', de: 'Regenerate health and energy for 45s' },
+  { id: 'fortune', vi: 'Tượng Thần Tài', en: 'Fortune Idol', c: '#ffd34e', ic: '💰', t: 90, d: '+60% vàng trong 90 giây', de: '+60% gold for 90s' }
+];
+// Nhân vật kể chuyện & giao nhiệm vụ ở trại mỗi vùng. q: chuỗi nhiệm vụ; k: kill (t: loài | 'bandit') · elite · chest · shrine · boss
+export const ADV_NPC = [
+  { vi: 'Bà Cụ Ngân', en: 'Granny Ngan', look: { skin: '#e8c4a0', hair: 'topknot', hairC: '#e8e8e8', outfit: '#7a5a8a' },
+    hi: ['Lại đây cháu. Già này kể cho nghe chuyện Ấn Trấn Hồn.', 'Come here, child. Let me tell you of the Soul Seal.'],
+    lore: [['Ngày xưa các võ sĩ chết trận không siêu thoát — hồn họ hoá thành Chiến Hồn, ngủ trong đất. Ấn Trấn Hồn giữ cho chúng yên giấc.', 'Long ago, warriors who fell in battle found no rest — their spirits became War Souls, sleeping in the earth. The Soul Seal kept them at peace.'],
+      ['Một đêm không trăng, Ấn vỡ tan. Mảnh ấn rơi khắp tám vùng, ai nhặt được thì sinh lòng tham, quái thú thì hoá cuồng.', 'One moonless night the Seal shattered. Its shards fell across eight lands — men who touch them grow greedy, beasts grow wild.'],
+      ['Tên trưởng làng cướp cuối làng đang giữ một mảnh. Hắn dựng kết giới, phải có Ấn mới phá được. Bọn tinh anh hay mang theo mảnh ấn đấy.', 'The bandit chief at the end of the village holds a shard. His barrier only breaks with a Seal — and his elite thugs often carry one.']],
+    q: [{ k: 'kill', t: 'slime', n: 5, vi: 'Nhớt bò vào vườn rau của già. Dọn giúp 5 con nhé.', en: 'Slimes crawled into my garden. Clear out 5 of them, please.', rw: { g: 60, xp: 40 } },
+      { k: 'chest', n: 1, vi: 'Ngoài đồng có rương cũ của làng. Mở một cái xem còn gì không.', en: 'The village hid old chests in the fields. Open one and see what is left.', rw: { g: 80, xp: 50, pot: 1 } },
+      { k: 'elite', n: 1, vi: 'Có kẻ mắt đỏ, toả hào quang lạ lảng vảng. Hạ hắn, cháu sẽ thấy Ấn.', en: 'A red-eyed brute with a strange aura prowls about. Defeat him and you will find a Seal.', rw: { g: 120, xp: 80, relic: 'ginseng' } }] },
+  { vi: 'Ẩn Sĩ Trúc Lâm', en: 'Hermit of the Grove', look: { skin: '#d8b08a', hair: 'long', hairC: '#c8c8c8', outfit: '#4a7a5a' },
+    hi: ['Gió qua rừng trúc mang theo tiếng kiếm. Ngươi nghe thấy không?', 'The wind through the bamboo carries the sound of blades. Do you hear it?'],
+    lore: [['Bạch Hổ Đao Sư từng là đệ tử ta. Từ khi nhặt mảnh ấn, hắn chỉ còn biết thắng thua.', 'The White Tiger Master was once my student. Since he took a shard, he knows nothing but victory.'],
+      ['Sói ở đây đi theo bầy. Đừng để chúng vây — lùi về phía bệ đá mà đánh.', 'Wolves here hunt in packs. Never let them surround you — fight with your back to the stone ledges.'],
+      ['Có những miếu nhỏ giữa rừng. Thắp hương, các vị thần sẽ chúc phúc cho một lúc.', 'Small shrines hide among the stalks. Pay respect and the old gods will bless you for a while.']],
+    q: [{ k: 'kill', t: 'wolf', n: 6, vi: 'Bầy sói đang săn người hái măng. Hạ 6 con.', en: 'The wolf pack hunts the shoot-gatherers. Bring down 6.', rw: { g: 140, xp: 90 } },
+      { k: 'shrine', n: 1, vi: 'Hãy đến một miếu thờ trong rừng mà cầu phúc. Kẻ mạnh cũng cần lòng kính.', en: 'Visit a forest shrine and ask its blessing. Even the strong need humility.', rw: { g: 120, xp: 80, pot: 1 } },
+      { k: 'elite', n: 2, vi: 'Hai kẻ tinh anh mang mảnh ấn đang tranh nhau. Kết thúc chúng.', en: 'Two elites bearing seal shards are fighting over them. End them both.', rw: { g: 220, xp: 150, relic: 'shell' } }] },
+  { vi: 'Cô Đào Trà Quán', en: 'Dao of the Tea House', look: { skin: '#f3d2b5', hair: 'tied', hairC: '#3a1a2a', outfit: '#c8306a' },
+    hi: ['Trà nóng đây. Ở phố này, tin tức còn quý hơn vàng.', 'Hot tea. In this city, rumours are worth more than gold.'],
+    lore: [['Xạ Thủ Bóng Đêm không bao giờ bắn trượt. Nhưng hắn nạp đạn rất chậm — áp sát lúc đó.', 'The Night Marksman never misses. But he reloads slowly — close in then.'],
+      ['Băng đảng ở đây chia nhau mảnh ấn như chia lãnh địa. Mỗi mái nhà là một cái bẫy.', 'The gangs split the shards like territory. Every rooftop is a trap.'],
+      ['Có lão bán hàng rong đi khắp tám vùng. Lão bán cả bản đồ kho báu nếu ngươi đủ tiền.', 'A peddler wanders all eight lands. He even sells treasure maps — if you can pay.']],
+    q: [{ k: 'kill', t: 'bandit', n: 8, vi: 'Bọn cướp đòi tiền bảo kê trà quán. Dạy cho 8 tên một bài học.', en: 'Thugs demand protection money from my shop. Teach 8 of them a lesson.', rw: { g: 260, xp: 160 } },
+      { k: 'chest', n: 3, vi: 'Trên các mái nhà có kho tiền của băng đảng. Lấy lại 3 rương.', en: 'Gang stashes are hidden across the rooftops. Recover 3 chests.', rw: { g: 300, xp: 180, relic: 'coin' } },
+      { k: 'elite', n: 2, vi: 'Hai tên cầm đầu đang giữ mảnh ấn. Không có chúng, Xạ Thủ sẽ lộ diện.', en: 'Two lieutenants guard the shards. Without them, the Marksman will show himself.', rw: { g: 380, xp: 240, relic: 'crane' } }] },
+  { vi: 'Sư Thầy Tuyết Sơn', en: 'Monk of Snow Peak', look: { skin: '#e8c4a0', hair: 'shaved', hairC: '#1e1a2a', outfit: '#c87a3a' },
+    hi: ['A Di Đà Phật. Đường lên đỉnh lạnh lắm, thí chủ giữ ấm cái tâm.', 'Peace be with you. The climb is cold — keep your heart warm.'],
+    lore: [['Pháp Sư Băng Hà muốn đóng băng cả Chiến Hồn để chúng mãi phục tùng hắn.', 'The Glacier Mage wishes to freeze the War Souls so they serve him forever.'],
+      ['Người đá trên núi không biết đau. Đòn thường không làm chúng chùn bước — hãy dùng đòn nặng.', 'The golems feel no pain. Light blows will not stagger them — use heavy strikes.'],
+      ['Băng trơn lắm. Đứng vững rồi hãy đánh, đừng lao bừa.', 'The ice is slick. Find your footing before you strike; do not charge blindly.']],
+    q: [{ k: 'kill', t: 'golem', n: 4, vi: 'Người đá chặn lối hành hương. Phá 4 tượng.', en: 'Golems block the pilgrim path. Break 4 of them.', rw: { g: 420, xp: 260 } },
+      { k: 'kill', t: 'spirit', n: 6, vi: 'Hồn ma lạc lối than khóc suốt đêm. Siêu độ cho 6 hồn.', en: 'Lost spirits wail all night. Lay 6 of them to rest.', rw: { g: 460, xp: 280, pot: 1 } },
+      { k: 'elite', n: 3, vi: 'Ba kẻ tinh anh bị mảnh ấn làm mờ mắt. Giải thoát cho chúng.', en: 'Three elites are blinded by their shards. Set them free.', rw: { g: 600, xp: 380, relic: 'map' } }] },
+  { vi: 'Hỏa Lão Thợ Rèn', en: 'Old Smith Hoa', look: { skin: '#b07a5a', hair: 'short', hairC: '#8a8a8a', outfit: '#5a3a2a' },
+    hi: ['Lửa ở đây đủ nóng để rèn cả linh hồn. Ngươi mang gì đến cho ta?', 'The fire here burns hot enough to forge a soul. What have you brought me?'],
+    lore: [['Chiến Thần Dung Nham là kiệt tác của ta — một bộ giáp không bao giờ nguội. Giờ có kẻ đã mặc nó.', 'The Magma Warlord wears my masterpiece — armor that never cools. Someone climbed inside it.'],
+      ['Bọn cầm súng phóng hoả ở đây bắn chậm nhưng nổ to. Lăn né qua, đừng đỡ.', 'The rocket men are slow but the blasts are huge. Roll through them; do not block.'],
+      ['Mảnh ấn tan chảy cũng không mất. Ta đã thử. Chỉ có ý chí mới gắn được nó.', 'A seal shard will not melt. I tried. Only will can mend it.']],
+    q: [{ k: 'kill', t: 'bandit', n: 10, vi: 'Lũ trộm quặng phá lò của ta. Đuổi 10 tên.', en: 'Ore thieves wreck my furnaces. Drive off 10 of them.', rw: { g: 650, xp: 380 } },
+      { k: 'chest', n: 3, vi: 'Ta giấu mấy rương thép tốt ngoài kia trước khi lũ nham thạch tràn tới. Mang về 3 cái.', en: 'I hid crates of good steel out there before the lava came. Bring back 3.', rw: { g: 700, xp: 420, relic: 'dragon' } },
+      { k: 'elite', n: 3, vi: 'Ba tinh anh luyện mảnh ấn trong dung nham. Dập tắt chúng.', en: 'Three elites temper shards in the magma. Put them out.', rw: { g: 900, xp: 520, relic: 'mirror' } }] },
+  { vi: 'Người Gác Sấm', en: 'Thunder Warden', look: { skin: '#c8a080', hair: 'spiky', hairC: '#f2e14e', outfit: '#3a4a7a' },
+    hi: ['Đếm từ lúc chớp đến lúc sấm. Đó là khoảng cách giữa sống và chết.', 'Count from the flash to the thunder. That is the gap between life and death.'],
+    lore: [['Chúa Tể Sấm Sét gọi sét bằng mảnh ấn. Mỗi lần hắn giơ giáo lên, tránh xa ra.', 'The Storm Sovereign calls lightning with his shard. When he raises his spear, get away.'],
+      ['Dơi ở thung lũng bay theo gió bão. Đánh chúng khi chúng sà xuống.', 'The valley bats ride the storm winds. Strike when they dive.'],
+      ['Ta gác thung lũng này ba mươi năm. Chưa ai hạ được Chúa Tể mà không bị sét đánh ít nhất một lần.', 'I have guarded this valley for thirty years. No one has beaten the Sovereign without being struck at least once.']],
+    q: [{ k: 'kill', t: 'spirit', n: 8, vi: 'Hồn sấm đang lớn dần. Tiêu diệt 8 hồn.', en: 'The storm spirits grow stronger. Destroy 8 of them.', rw: { g: 900, xp: 520 } },
+      { k: 'shrine', n: 2, vi: 'Hai miếu cổ trong thung lũng giữ sét không đánh xuống làng. Thắp lại chúng.', en: 'Two old shrines keep lightning off the village. Rekindle them.', rw: { g: 800, xp: 480, pot: 1 } },
+      { k: 'elite', n: 4, vi: 'Bốn tinh anh mang ấn đang gom sét. Chặn chúng lại.', en: 'Four seal-bearing elites are gathering lightning. Stop them.', rw: { g: 1300, xp: 700, relic: 'bell' } }] },
+  { vi: 'Thi Nhân Hoa Rơi', en: 'Poet of Falling Petals', look: { skin: '#f3d2b5', hair: 'long', hairC: '#f6a6c5', outfit: '#f2f2f2' },
+    hi: ['"Hoa rơi chẳng hẹn ngày về, kiếm ra chẳng hẹn người đi." Chào lữ khách.', '"Petals never promise to return; blades never promise to spare." Greetings, traveller.'],
+    lore: [['Nữ Hoàng Hoa từng là người hiền nhất đảo. Mảnh ấn biến nỗi buồn của nàng thành bão cánh hoa.', 'The Blossom Empress was the gentlest soul on the isle. The shard turned her grief into a storm of petals.'],
+      ['Gió đảo thổi không ngừng. Đứng ngược gió thì chậm, xuôi gió thì nhanh — dùng nó.', 'The island wind never stops. Against it you are slow, with it you are fast — use it.'],
+      ['Sau đảo này là Hư Không. Ta chưa từng thấy ai trở về để kể lại.', 'Beyond this isle lies the Void. I have never seen anyone return to tell of it.']],
+    q: [{ k: 'kill', t: 'wolf', n: 8, vi: 'Sói hoa đi lạc phá vườn anh đào. Hạ 8 con.', en: 'Blossom wolves are tearing up the orchard. Bring down 8.', rw: { g: 1100, xp: 640 } },
+      { k: 'chest', n: 4, vi: 'Gió cuốn bài thơ của ta vào các rương khắp đảo. Tìm giúp 4 rương.', en: 'The wind blew my poems into chests across the isle. Find 4 of them.', rw: { g: 1200, xp: 700, relic: 'jade' } },
+      { k: 'elite', n: 4, vi: 'Bốn tinh anh canh giữ nước mắt của Nữ Hoàng. Phá vòng vây.', en: 'Four elites guard the Empress\'s tears. Break their circle.', rw: { g: 1600, xp: 900, relic: 'talisman' } }] },
+  { vi: 'Hồn Ma Võ Sĩ Đầu Tiên', en: 'Ghost of the First Champion', look: { skin: '#c8c0e8', hair: 'swept', hairC: '#ffffff', outfit: '#3a2a6a' },
+    hi: ['Ngươi đã đi xa đến vậy... Ta từng đứng nơi ngươi đứng.', 'You came this far... I once stood where you stand.'],
+    lore: [['Ta là người đầu tiên khắc Ấn Trấn Hồn. Hư Không Vương là cái bóng của chính ta — phần ta muốn sống mãi.', 'I was the first to carve the Soul Seal. The King of the Void is my own shadow — the part of me that wanted to live forever.'],
+      ['Ở đây trọng lực không theo luật. Bệ đá lơ lửng là lợi thế, cũng là cái bẫy.', 'Gravity breaks its own laws here. The floating ledges are an advantage, and a trap.'],
+      ['Gom đủ ấn, hạ hắn, và Chiến Hồn sẽ được ngủ yên. Còn ngươi... ngươi sẽ trở thành huyền thoại.', 'Gather the seals, defeat him, and the War Souls may rest. And you... you will become a legend.']],
+    q: [{ k: 'kill', t: 'golem', n: 6, vi: 'Người đá Hư Không là xác của các võ sĩ cũ. Giải thoát 6 kẻ.', en: 'The Void golems are husks of old champions. Free 6 of them.', rw: { g: 1500, xp: 850 } },
+      { k: 'elite', n: 5, vi: 'Năm tinh anh mang những mảnh ấn cuối cùng. Thu hồi tất cả.', en: 'Five elites carry the final shards. Reclaim them all.', rw: { g: 2000, xp: 1100, relic: 'star' } },
+      { k: 'boss', n: 1, vi: 'Đã đến lúc. Hạ Hư Không Vương.', en: 'It is time. Defeat the King of the Void.', rw: { g: 3000, xp: 1600, relic: 'talisman' } }] }
+];
+// Câu nói ngắn của chủ cửa hàng khi người chơi đi ngang (ngẫu nhiên)
+export const ADV_CHAT = {
+  smith: [['Thép tốt không sợ lửa.', 'Good steel fears no fire.'], ['Rèn thêm một cấp, chém sâu thêm một tấc.', 'One more forge level, one inch deeper.'], ['Vũ khí ở đây chỉ vùng này có.', 'You will not find these blades elsewhere.']],
+  scroll: [['Bí kíp không tự luyện được đâu.', 'Scrolls do not train themselves.'], ['Chiêu mạnh mà không đủ khí thì cũng vô dụng.', 'A great skill is useless without energy.']],
+  armor: [['Giáp nặng cứu mạng, giáp nhẹ cứu thời gian.', 'Heavy armor saves lives; light armor saves time.'], ['Mặc đủ bốn món mới thấy khác biệt.', 'Wear a full set and feel the difference.']],
+  train: [['Mồ hôi trên võ đường, bớt máu ngoài chiến trường.', 'Sweat in the dojo, bleed less in the field.'], ['Thân thể là vũ khí đầu tiên.', 'Your body is your first weapon.']],
+  merchant: [['Hàng xịn đây! Đi khắp tám vùng mới gom được!', 'Fine wares! Gathered from all eight lands!'], ['Bình thuốc, bản đồ, bảo vật... trả giá thì đừng.', 'Potions, maps, relics... no haggling.'], ['Ta đi trước khi trời tối đấy nhé.', 'I move on before nightfall, mind you.']]
+};
+// Lời thách đấu của Kẻ Thách Đấu lang thang
+export const ADV_TAUNT = [['Nghe nói ngươi mạnh. Chứng minh đi!', 'They say you are strong. Prove it!'], ['Mảnh ấn của ngươi — giao ra đây!', 'Your seal shards — hand them over!'], ['Ta đã hạ trăm kẻ như ngươi.', 'I have beaten a hundred like you.'], ['Đứng lại! Kiếm của ta đói rồi.', 'Halt! My blade is hungry.']];

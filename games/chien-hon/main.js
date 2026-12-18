@@ -213,6 +213,7 @@ function onEvent(e) {
   audioEvent(e); hudEvent(e);
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
   if (e.k === 'hit' && G.kind === 'lab') labHit(e);
+  if (e.k === 'hit' && G.kind === 'adv') G.adv.onHit(e);
   const QK = G.kind !== 'lab' && G.kind !== 'duo';
   if (e.k === 'parry' && G.p1 && (e.f == null || e.f === G.p1.id)) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
   if (e.k === 'pdodge' && G.p1 && e.f === G.p1.id) { S.stats.pdodges = (S.stats.pdodges || 0) + 1; if (QK) qAdd('pdodge'); }
