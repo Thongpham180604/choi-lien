@@ -1,5 +1,5 @@
 // Chiến Hồn – giao diện DOM: menu, trang bị, phụ lục, thiết lập trận, chiến dịch, kết quả, cửa hàng.
-import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats, MOVES, weaponClass } from './data.js';
+import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats, MOVES, weaponClass, moveSet } from './data.js';
 import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad, campReward, campIndex, campTotal, wCos } from './state.js';
 import { drawWeapon, drawHuman, stepPose, visOf, rgba, LOOKS } from './paint.js';
 import { fighter, GUN_MUL } from './logic.js';
@@ -103,6 +103,7 @@ function home() {
   const st = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), adv = S.adv;
   show(`<div class="logo"><div class="kicker">${T('Võ đài huyền thoại', 'Legendary arena')}</div><h1>CHIẾN HỒN</h1><div class="sub">${WEAPONS.length} ${T('vũ khí', 'weapons')} · ${SKILLS.length} ${T('chiêu thức', 'skills')} · ${ARMORS.length} ${T('món giáp', 'armors')} · ${MAPS.length} ${T('đấu trường', 'arenas')}</div></div>
   <div class="gold big">${coin()}${S.gold.toLocaleString()}</div>
+  ${tutCall()}
   <div class="modes">
     <button class="mode hero" data-a="adv"><i class="mi">🗺️</i><b>${T('Phiêu lưu', 'Adventure')}</b><small>${adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + regionName(adv.region) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses')}</small></button>
     <button class="mode" data-a="camp"><i class="mi">📜</i><b>${T('Chiến dịch', 'Campaign')}</b><small>${st}/90 ★</small></button>
@@ -115,6 +116,7 @@ function home() {
     <button class="mode" data-a="duo"><i class="mi">🎮</i><b>${T('2 người', '2 Players')}</b><small>${T('Chung một máy', 'Same device')}</small></button>
   </div>
   <div class="row">
+    <button class="btn ${tutLeft() && S.stats.played < 8 ? 'primary' : ''}" data-a="tut">🎓 ${T('Hướng dẫn', 'Tutorial')}${tutLeft() ? '' : ' ✓'}</button>
     <button class="btn ${qReady() ? 'primary' : ''}" data-a="quests">📅 ${T('Nhiệm vụ', 'Quests')}${qReady() ? ' <span class="badge">' + qReady() + '</span>' : ''}</button>
     <button class="btn ${progReady() ? 'primary' : ''}" data-a="prog">🏅 ${T('Tiến trình', 'Progress')}${progReady() ? ' <span class="badge">' + progReady() + '</span>' : ''}</button>
     <button class="btn" data-a="load">🎽 ${T('Trang bị', 'Loadout')}</button>
@@ -123,6 +125,14 @@ function home() {
     ${window.parent !== window ? `<button class="btn" data-a="quit">🚪 ${T('Thoát ra trang chủ', 'Exit to site')}</button>` : ''}
   </div>`, 'home');
 }
+// hướng dẫn: gợi ý ở lần đầu mở game (chưa từng vào / chưa bấm "Để sau"); S.tut = { done: {id: 1}, seen, paid } (tutorial.js)
+const tutS = () => (S.tut && typeof S.tut === 'object' ? S.tut : null);
+function tutLeft() { const t = tutS(); return !(t && t.paid); }
+function tutCall() { const t = tutS(); if ((t && t.seen) || S.stats.played > 2) return '';
+  return `<div class="tutcall" role="note"><i aria-hidden="true">🎓</i><span><b>${T('Mới đến võ đài?', 'New to the arena?')}</b><small>${T('Học từng đòn với hình nộm trong vài phút – hoàn thành nhận ', 'Learn every move on a training dummy in a few minutes – finish it for ')}${coin()}${TUT_GOLD}</small></span><button class="btn primary" data-a="tut">${T('Học ngay', 'Start')}</button><button class="btn" data-a="tutno">${T('Để sau', 'Later')}</button></div>`; }
+export const TUT_GOLD = 300;
+handlers.tut = () => API.start('tut', {});
+handlers.tutno = () => { S.tut = { done: {}, ...(tutS() || {}), seen: 1 }; persist(); home(); };
 handlers.quit = () => { if (window.Hub && Hub.exit) Hub.exit(); };
 handlers.home = () => { sfx('ui'); home(); };
 handlers.adv = () => API.start('adv', {});
@@ -174,7 +184,7 @@ function setup(kind) {
   <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')} ▶</button></div>`, 'setup');
 }
 function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>✎</em></button>`; }
-function keyLine(who) { const k = (who === 'solo' && Hub.lang() === 'en' && KEYHELP.soloEn) || KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('đánh', 'atk')} ${k.atk} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
+function keyLine(who) { const k = (who === 'solo' && Hub.lang() === 'en' && KEYHELP.soloEn) || KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('ngồi', 'crouch')} ${k.crouch} · ${T('đánh', 'atk')} ${k.atk} · ${T('đá', 'kick')} ${k.kick} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
 handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind); };
 handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind); };
 handlers.rounds = (v) => { S.opt.rounds = +v; persist(); setup(setupKind); };
@@ -463,7 +473,7 @@ function sheet(kind, id) {
   const it = itemOf(kind, id); if (!it) return; closeSheet(); const scr = root.firstChild, Ld = S.load, ref = refOf(kind, it, Ld), own = owns(kind, it.id), R = rar(it);
   const spec = pvSpec(Ld); if (kind === 'w') spec.w = id; else if (kind === 'a') spec.gear = spec.gear.filter((g) => ARMOR[g] && ARMOR[g].slot !== it.slot).concat(id);
   const eq = kind === 'w' ? Ld.w === id : kind === 's' ? Ld.s.includes(id) : Ld.gear.includes(id);
-  const desc = kind === 'w' ? statBars(it) + '<p>' + wStats(it) + '</p>' + (it.d ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p>' : '') + wSpecial(it) : kind === 's' ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p><p class="st">' + sStats(it) + '</p>' : '<p class="st">' + statTxt(it.st) + '</p>';
+  const desc = kind === 'w' ? statBars(it) + '<p>' + wStats(it) + '</p>' + (it.d ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p>' : '') + wSpecial(it) + '<details class="dirw" open><summary>' + T('Đòn theo hướng', 'Directional moves') + '</summary>' + dirList(it) + '</details>' : kind === 's' ? '<p>' + esc(L({ vi: it.d, en: it.de })) + '</p><p class="st">' + sStats(it) + '</p>' : '<p class="st">' + statTxt(it.st) + '</p>';
   const where = it.price ? T('Bán ở ', 'Sold in ') + esc(regionName(it.r)) + ' · ' + coin() + it.price : T('Có sẵn từ đầu', 'Starter item');
   const cmp = ref && ref.id !== id ? '<div class="cmpb"><small>' + T('So với ', 'Vs ') + '<b>' + esc(L(ref)) + '</b> (' + T('đang dùng', 'equipped') + ')</small>' + cmpHTML(kind, it, ref) + '</div>' : '';
   const el = document.createElement('div'); el.className = 'sheetbg'; el.innerHTML = `<div class="sheet r-${R[0]}" role="dialog" aria-modal="true" aria-label="${esc(L(it))}" style="${tint(kind, it) ? '--ec:' + tint(kind, it) : ''}">
@@ -495,31 +505,83 @@ const spMove = (c) => Object.keys(MOVES).find((id) => MOVES[id].sp === c) || nul
 function wSpecial(w) { const c = weaponClass(w), X = c && WSP[c]; if (!X) return '';
   const m = MOVES[spMove(c)], dm = m && m.dmg ? ' · ' + T('Sát thương ×', 'Damage ×') + m.dmg : '';
   return '<div class="wsp"><b>' + T('Đòn riêng: ', 'Special: ') + esc(T(X.n[0], X.n[1])) + '</b> — <kbd>' + esc(T(X.k[0], X.k[1])) + '</kbd><small>' + esc(T(X.d[0], X.d[1])) + dm + '</small></div>'; }
+// ---------- bộ đòn theo hướng: tên đòn, tầm đòn – sinh từ MOVESET/moveSet (data.js) nên luôn khớp với logic ----------
+export const MVN = { chain: ['Chuỗi vũ khí', 'Weapon chain'], stepCut: ['Bổ bước tới', 'Step-in chop'], backSlash: ['Chém lùi', 'Retreating slash'], lowSlash: ['Chém ống chân', 'Shin cut'], rise: ['Chém hất', 'Rising cut'], air: ['Chém trên không', 'Air slash'],
+  lungeAtk: ['Lao đâm', 'Lunge'], elbow: ['Thúc chỏ', 'Elbow'], backFist: ['Đấm xoay', 'Spinning backfist'], lowJab: ['Đấm thấp', 'Low jab'], uppercut: ['Đấm móc', 'Uppercut'], dashPunch: ['Lao đấm', 'Dash punch'], cleave: ['Bổ phá', 'Cleave'],
+  reap: ['Quét liềm', 'Reaping sweep'], lowThrust: ['Đâm thấp', 'Low thrust'], bash: ['Húc', 'Bash'], crack: ['Quất bổ', 'Overhead crack'], lowLash: ['Quất chân', 'Low lash'], fKick: ['Đá thẳng', 'Front kick'], rhKick: ['Đá vòng cầu', 'Roundhouse'],
+  spinKick: ['Đá xoay hậu', 'Spinning back kick'], pushKick: ['Đạp đẩy', 'Push kick'], lowKick: ['Đá quét', 'Sweep kick'], riseKick: ['Đá móc lên', 'Rising kick'], flyKick: ['Phi cước', 'Flying kick'], slide: ['Xoạc trượt', 'Sliding kick'], heelFin: ['Gót xoay kết', 'Spinning heel finisher'], throw: ['Vật ngã', 'Throw'], fire: ['Bắn', 'Fire'] };
+export const mvName = (id) => { const n = MVN[id]; return n ? T(n[0], n[1]) : id; };
+const LVN = { high: ['Cao', 'High'], mid: ['Giữa', 'Mid'], low: ['Thấp', 'Low'], oh: ['Bổ', 'Overhead'] };
+// nhãn tầm đòn (+ cờ ngã / hất) của một đòn
+export function lvlTag(id) { const m = MOVES[id]; if (!m) return ''; const k = m.oh ? 'oh' : m.lvl || 'mid', x = m.down ? T(' · ngã', ' · KD') : m.launch ? T(' · hất', ' · launch') : '';
+  return '<i class="lv lv-' + k + '">' + T(LVN[k][0], LVN[k][1]) + x + '</i>'; }
+// các hướng, theo thứ tự ưu tiên của pickMove; phím bổ trợ cho từng hướng
+export const DIRS = ['n', 'fwd', 'back', 'down', 'up', 'air', 'run'];
+export const DIRN = { n: ['Đứng yên', 'Neutral'], fwd: ['Tới', 'Forward'], back: ['Lùi', 'Back'], down: ['Xuống / ngồi', 'Down / crouch'], up: ['Lên', 'Up'], air: ['Trên không', 'In the air'], run: ['Đang chạy tới', 'Running in'], fin: ['Kết chuỗi', 'Finisher'] };
+const DIRK = { n: ['', ''], fwd: ['hướng về đối thủ +', 'toward foe +'], back: ['hướng ra xa +', 'away from foe +'], down: ['S / Z +', 'S / Z +'], up: ['W +', 'W +'], air: ['nhảy rồi', 'jump, then'], run: ['chạy ≥0,3 giây hoặc lướt tới +', 'run ≥0.3 s or step-dash in +'], fin: ['≥2 nhát vũ khí rồi', '≥2 weapon hits, then'] };
+const mvCell = (id) => id ? '<span class="mvn">' + esc(mvName(id)) + ' ' + lvlTag(id) + '</span>' : '<span class="mvn none">—</span>';
+// danh sách đòn theo hướng của MỘT vũ khí (thẻ chi tiết + bài hướng dẫn)
+export function dirList(w, keys) {
+  const M = moveSet(w), gun = w && w.kind === 'gun', rows = [];
+  for (const d of DIRS.concat(M.kick.fin ? ['fin'] : [])) {
+    const a = gun ? (d === 'n' ? 'fire' : null) : d === 'n' ? 'chain' : d === 'fin' ? null : M.atk[d], k = d === 'n' ? M.kick.n.map((x) => mvName(x)).join(' → ') : M.kick[d];
+    rows.push('<li><b class="dn">' + T(DIRN[d][0], DIRN[d][1]) + (keys && DIRK[d][0] ? ' <kbd>' + T(DIRK[d][0], DIRK[d][1]) + '</kbd>' : '') + '</b><span class="mv2"><span class="ma">⚔ ' + (d === 'n' ? '<span class="mvn">' + esc(gun ? mvName('fire') : (w && w.chain ? w.chain.length + ' ' + T('nhát', 'hits') : mvName('chain'))) + '</span>' : mvCell(a)) + '</span><span class="mk">' + footSvg() + ' ' + (d === 'n' ? '<span class="mvn">' + esc(k) + '</span>' : mvCell(k)) + '</span></span></li>');
+  }
+  return '<ul class="dirl">' + rows.join('') + '</ul>';
+}
+// bàn chân (biểu tượng phím ĐÁ) – dùng chung cho HTML (svg) và canvas (Path2D)
+export const FOOT_D = 'M-.42-.92L-.06-.92L.02-.2Q.3-.04.6.06Q.9.16.86.4Q.82.56.56.56L-.5.56Q-.74.54-.72.24L-.5-.2Z';
+const footSvg = () => '<svg class="foot" viewBox="-1 -1 2 2" aria-hidden="true"><path d="' + FOOT_D + '"/></svg>';
+let FOOTP = null;
+export function drawFoot(c, x, y, r, col) { if (!FOOTP && typeof Path2D !== 'undefined') FOOTP = new Path2D(FOOT_D); if (!FOOTP) return; c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = col || '#fff'; c.fill(FOOTP);
+  c.lineWidth = 0.09; c.lineCap = 'round'; c.strokeStyle = col || '#fff'; c.globalAlpha *= 0.7; c.beginPath(); c.moveTo(-0.95, -0.42); c.lineTo(-0.68, -0.42); c.moveTo(-1.02, -0.08); c.lineTo(-0.8, -0.08); c.stroke(); c.restore(); }
+// bảng chung: mặc định cho mọi vũ khí + khác biệt theo nhóm (lấy thẳng từ MOVESET)
+function dirTable() {
+  const D = moveSet(null), CLS = { fist: ['Tay không / găng / côn', 'Fists / gauntlets / tonfa'], dagger: ['Dao găm / vuốt', 'Daggers / claws'], katana: ['Kiếm / đao', 'Swords / katana'], spear: ['Giáo / trượng / liềm', 'Spears / staves / scythes'], heavy: ['Vũ khí nặng', 'Heavy weapons'], shield: ['Khiên / quạt', 'Shields / fans'], whip: ['Roi / xích', 'Whips / chains'], gun: ['Súng', 'Guns'] };
+  const diffs = Object.keys(CLS).map((c) => { const proto = { fist: 'fist', dagger: 'dagger', katana: 'katana', spear: 'spear', heavy: 'great', shield: 'sshield', whip: 'whip', gun: null }[c];
+    const M = c === 'gun' ? moveSet({ kind: 'gun' }) : moveSet(WEAPON[proto] || { tpl: proto }), out = [];
+    if (c === 'gun') out.push(T('⚔ = bắn', '⚔ = fire'));
+    else for (const d of DIRS) if (d !== 'n' && M.atk[d] !== D.atk[d]) out.push(T(DIRN[d][0], DIRN[d][1]).toLowerCase() + ' ⚔ ' + esc(mvName(M.atk[d])));
+    const kn = M.kick.n.join(), dn = D.kick.n.join(); if (kn !== dn) out.push(T('đá liên hoàn', 'kick chain') + ' ' + M.kick.n.map((x) => esc(mvName(x))).join(' → '));
+    if (!M.kick.fin) out.push(T('không có đòn kết', 'no finisher'));
+    if (M.kspd !== 1 || M.kdmg !== 1) out.push(T('đá', 'kicks') + ' ' + (M.kspd !== 1 ? T('tốc ×', 'speed ×') + M.kspd + ' ' : '') + (M.kdmg !== 1 ? T('lực ×', 'power ×') + M.kdmg : ''));
+    return out.length ? '<li><b>' + T(CLS[c][0], CLS[c][1]) + '</b>: ' + out.join(' · ') + '</li>' : ''; }).join('');
+  return '<h3>' + T('Đòn theo hướng', 'Directional moves') + '</h3><p class="hsub">' + T('Hướng tính theo đối thủ (không cần quay người). ⚔ = phím đánh, ', 'Directions are relative to your opponent (no need to turn around). ⚔ = attack button, ') + footSvg() + T(' = phím đá.', ' = kick button.') + '</p>'
+    + dirList(null, true) + '<h3>' + T('Khác biệt theo nhóm vũ khí', 'Per weapon class') + '</h3><ul class="spl">' + diffs + '</ul>';
+}
 function howto() {
-  const k = Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo;
+  const k = Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo, P = KEYHELP.pad;
   return `<div class="howto"><h3>${T('Điều khiển', 'Controls')}</h3><ul>
-  <li>⌨️ ${T('Di chuyển', 'Move')}: <b>${k.move}</b> · ${T('Nhảy (2 lần)', 'Jump (double)')}: <b>${k.jump}</b> · ${T('Đỡ', 'Block')}: <b>${k.block}</b></li>
-  <li>${T('Đánh thường (liên hoàn)', 'Attack (combo)')}: <b>${k.atk}</b> · ${T('Đòn nặng (phá thủ)', 'Heavy (guard breaker)')}: <b>${k.hvy}</b> · ${T('Lướt né (bất tử ngắn)', 'Dodge (brief i-frames)')}: <b>L / Shift</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b> · ${T('Nộ Hồn', 'Soul Rage')}: <b>V</b></li>
-  <li>📱 ${T('Điện thoại: kéo nửa trái để đi, nút bên phải để đánh, đỡ, lướt, nhảy, 4 chiêu và 🔥 Nộ Hồn.', 'Phone: drag the left half to move; buttons on the right to attack, block, dodge, jump, use 4 skills and 🔥 Soul Rage.')}</li>
-  <li>${T('Nhấn đúp hướng: <b>bước lướt</b>', 'Double-tap a direction: <b>step-dash</b>')} · ${T('Trên không + đòn nặng: <b>bổ xuống</b> (vũ khí nặng: bổ nhào; giữ xuống: lao xuống)', 'In the air + heavy: <b>air slash</b> (heavy weapons: plunge; hold down: dive)')}</li>
-  <li>🎮 ${T('Tay cầm: X đánh, Y đòn nặng, A nhảy, B lướt, LB đỡ, RB/RT/LT/R3 chiêu, L3 nộ hồn.', 'Gamepad: X attack, Y heavy, A jump, B dodge, LB block, RB/RT/LT/R3 skills, L3 rage.')}</li></ul>
-  <h3>${T('Đòn riêng theo vũ khí', 'Weapon-class specials')}</h3><ul class="spl">${['fist', 'dagger', 'spear', 'heavy', 'shield', 'katana'].map((c) => { const X = WSP[c], g = { fist: ['Tay không', 'Unarmed'], dagger: ['Dao găm', 'Dagger'], spear: ['Giáo', 'Spear'], heavy: ['Vũ khí nặng', 'Heavy weapon'], shield: ['Khiên', 'Shield'], katana: ['Đao / kiếm', 'Sword / katana'] }[c];
+  <li>⌨️ ${T('Di chuyển', 'Move')}: <b>${k.move}</b> · ${T('Nhảy (2 lần)', 'Jump (double)')}: <b>${k.jump}</b> · ${T('Đỡ', 'Block')}: <b>${k.block}</b> · ${T('Ngồi', 'Crouch')}: <b>${k.crouch}</b></li>
+  <li>${T('Đánh (vũ khí)', 'Attack (weapon)')}: <b>${k.atk}</b> · ${T('Đá', 'Kick')}: <b>${k.kick}</b> · ${T('Đòn nặng (giữ để tụ lực)', 'Heavy (hold to charge)')}: <b>${k.hvy}</b> · ${T('Lướt né', 'Dodge')}: <b>${k.dodge}</b> · ${T('Chiêu', 'Skills')}: <b>${k.skills}</b> · ${T('Nộ Hồn', 'Soul Rage')}: <b>${k.rage}</b></li>
+  <li>📱 ${T('Điện thoại: kéo nửa trái để đi (kéo xuống = ngồi, kéo lên + đánh/đá = đòn hất), nút bên phải: ⚔ đánh, 🦶 đá, 💥 đòn nặng, 🛡 đỡ, ➶ lướt, ⤒ nhảy, 4 chiêu và 🔥 Nộ Hồn.', 'Phone: drag the left half to move (drag down = crouch, drag up + attack/kick = launcher); right-hand buttons: ⚔ attack, 🦶 kick, 💥 heavy, 🛡 block, ➶ dodge, ⤒ jump, 4 skills and 🔥 Soul Rage.')}</li>
+  <li>🎮 ${T('Tay cầm', 'Gamepad')}: ${P.atk} ${T('đánh', 'attack')}, ${P.kick} ${T('đá', 'kick')}, ${P.hvy} ${T('đòn nặng', 'heavy')}, ${P.jump} ${T('nhảy', 'jump')}, ${P.dodge} ${T('lướt', 'dodge')}, ${P.block} ${T('đỡ', 'block')}, ${T('cần ↓ ngồi, cần ↑ + đánh/đá = đòn hất', 'stick ↓ crouch, stick ↑ + attack/kick = launcher')}, ${T('View / RT / LT / R3 chiêu 1–4', 'View / RT / LT / R3 skills 1–4')}, ${P.rage} ${T('nộ hồn', 'rage')}.</li>
+  <li>${T('Nhấn đúp hướng: <b>bước lướt</b>', 'Double-tap a direction: <b>step-dash</b>')} · ${T('Trên không + đòn nặng: <b>bổ xuống</b> (vũ khí nặng: bổ nhào; giữ xuống: lao xuống)', 'In the air + heavy: <b>air slash</b> (heavy weapons: plunge; hold down: dive)')}</li></ul>
+  <h3>${T('Tầm đòn: cao · giữa · thấp · bổ', 'Hit levels: high · mid · low · overhead')}</h3><ul class="lvls">
+  <li>${lvlTag('rhKick')} <span>${T('Ngồi xuống là <b>lách qua</b> hẳn. Đứng đỡ hay ngồi đỡ đều chặn được.', 'Crouch to <b>duck under</b> it completely. Any guard blocks it.')}</span></li>
+  <li>${lvlTag('fKick')} <span>${T('Trúng cả người đang ngồi. Đứng đỡ hay ngồi đỡ đều chặn được.', 'Hits crouchers. Blocked by standing or crouching guard.')}</span></li>
+  <li>${lvlTag('lowSlash')} <span>${T('Chỉ <b>ngồi đỡ</b> (giữ đỡ + ngồi) mới chặn được; đứng đỡ vẫn trúng.', 'Only a <b>crouching guard</b> (block + crouch) stops it; a standing guard gets hit.')}</span></li>
+  <li>${lvlTag('stepCut')} <span>${T('Đòn bổ từ trên: chỉ <b>đứng đỡ</b> mới chặn được; ngồi đỡ vẫn trúng.', 'Comes from above: only a <b>standing guard</b> stops it; a crouching guard gets hit.')}</span></li>
+  <li class="wide">${T('Đỡ hoàn hảo cũng phải đúng tầm. Chiêu, đạn và vụ nổ không có tầm: đỡ kiểu nào cũng được.', 'Perfect parries need the right height too. Skills, projectiles and explosions have no level: any guard works.')}</li></ul>
+  ${dirTable()}
+  <h3>${T('Đòn riêng theo vũ khí (phím đòn nặng)', 'Weapon-class specials (heavy button)')}</h3><ul class="spl">${['fist', 'dagger', 'spear', 'heavy', 'shield', 'katana'].map((c) => { const X = WSP[c], g = { fist: ['Tay không', 'Unarmed'], dagger: ['Dao găm', 'Dagger'], spear: ['Giáo', 'Spear'], heavy: ['Vũ khí nặng', 'Heavy weapon'], shield: ['Khiên', 'Shield'], katana: ['Đao / kiếm', 'Sword / katana'] }[c];
     return '<li><b>' + T(g[0], g[1]) + '</b>: ' + T(X.k[0], X.k[1]).toLowerCase() + ' = <b>' + T(X.n[0], X.n[1]).toLowerCase() + '</b></li>'; }).join('')}</ul>
   <h3>${T('Mẹo chiến đấu', 'Combat tips')}</h3><ul>
   <li>${T('Đỡ đúng lúc đòn sắp trúng (0,16 giây đầu) sẽ <b>đỡ hoàn hảo</b>: đối thủ bị choáng, bạn được thêm khí.', 'Block right as a hit lands (first 0.16 s) for a <b>perfect parry</b>: the attacker is stunned and you gain ki.')}</li>
-  <li>${T('<b>Đòn theo hướng</b>: giữ đỡ (S) + đánh = quét chân hạ gục; đang chạy tới + đánh = đâm lao người; giữ lùi + đánh = chém lùi.', '<b>Directional moves</b>: hold block (S) + attack = knockdown sweep; running forward + attack = lunging strike; hold back + attack = retreating slash.')}</li>
+  <li>${T('<b>Đánh, đánh, đá</b>: sau ít nhất 2 nhát vũ khí, bấm đá để tung <b>đòn kết</b> hất văng đối thủ.', '<b>Attack, attack, kick</b>: after at least 2 weapon hits, press kick for a <b>finisher</b> that sends the foe flying.')}</li>
+  <li>${T('<b>Vật ngã</b>: đi sát vào đối thủ rồi bấm đánh (vừa đi tới vừa đánh). Không đỡ được, nhưng hụt nếu đối thủ đang vung đòn, nhảy hay lướt.', '<b>Throw</b>: walk right up to the foe and press attack while moving in. Unblockable, but it whiffs if they are swinging, airborne or dodging.')}</li>
+  <li>${T('<b>Bị quật ngã</b>: bấm lướt để <b>lăn dậy</b> (bất tử ngắn), hoặc bấm nhảy để <b>bật dậy</b> ngay.', '<b>Knocked down</b>: press dodge to <b>roll</b> up (brief i-frames) or jump to <b>quick-rise</b>.')}</li>
   <li>${T('Mỗi vũ khí có nhịp đánh riêng: bấm nhanh không đánh nhanh hơn, vũ khí nặng ra đòn chậm nhưng đau.', 'Each weapon has its own rhythm: mashing does not attack faster; heavy weapons are slow but hit hard.')}</li>
   <li>${T('<b>Phản đòn</b>: đánh trúng lúc đối thủ đang vung đòn gây thêm 30% sát thương và choáng lâu hơn.', '<b>Counter hit</b>: striking a foe mid-swing deals 30% more damage and stuns longer.')}</li>
   <li>${T('<b>Tụ lực</b>: giữ đòn nặng (K / chuột phải / 💥) để gồng, đầy lực thì đòn mạnh gần gấp đôi và xuyên đỡ.', '<b>Charge</b>: hold heavy (K / right mouse / 💥) to wind up; a full charge nearly doubles damage and breaks guard.')}</li>
-  <li>${T('<b>Quật ngã</b>: bấm đòn nặng sát đối thủ đang đỡ để túm và quật xuống đất.', '<b>Throw</b>: press heavy next to a blocking foe to grab and slam them down.')}</li>
   <li>${T('<b>Huỷ đòn</b>: vừa đánh trúng thì bấm kỹ năng để tung chiêu ngay, nối combo liền mạch. Combo càng dài sát thương mỗi đòn càng giảm nhẹ.', '<b>Cancel</b>: press a skill right after a hit lands to fire it instantly. Long combos deal slightly less per hit.')}</li>
   <li>${T('Lướt né đúng lúc đòn sắp trúng sẽ <b>né hoàn hảo</b>: thời gian chậm lại, đòn của bạn mạnh hơn 40% trong 2,5 giây và lướt hồi ngay.', 'Dodge right as a hit lands for a <b>perfect dodge</b>: time slows, your hits deal 40% more for 2.5 s and dodge recharges at once.')}</li>
   <li>${T('Thanh <b>nộ</b> (đỏ) đầy dần khi đánh và bị đánh. Đầy thì bấm V / 🔥 để <b>Nộ Hồn</b> 8 giây: sát thương +30%, nhanh hơn, không bị khựng bởi đòn nhẹ.', 'The <b>rage</b> bar (red) fills as you hit and get hit. When full press V / 🔥 for 8 s of <b>Soul Rage</b>: +30% damage, faster, shrugs off light hits.')}</li>
   <li>${T('Giữ đỡ quá lâu sẽ cạn thanh thủ (vàng) và bị phá thủ. Đòn nặng phá thủ nhanh hơn.', 'Blocking too long drains the guard bar (gold) and breaks your guard. Heavy attacks break guards faster.')}</li>
-  <li>${T('Đánh thường trúng liên tiếp để tạo combo; đòn hất tung cho phép đánh tiếp trên không.', 'Chain basic attacks into combos; launchers let you keep juggling in the air.')}</li>
   <li>${T('Chiêu tốn khí (xanh) và có thời gian hồi. Khí tăng dần, tăng nhanh khi đánh trúng hoặc bị đánh.', 'Skills cost ki (blue) and have cooldowns. Ki regenerates, faster when you hit or get hit.')}</li>
   <li>${T('Vũ khí nặng chậm nhưng không bị khựng giữa đòn đập; súng mạnh ở xa nhưng phải nạp đạn.', 'Heavy weapons are slow but keep swinging through light hits; guns rule at range but must reload.')}</li>
-  <li>${T('Trùm không bị khựng bởi đòn nhẹ khi đang ra chiêu: hãy né rồi phản đòn.', 'Bosses shrug off light hits while attacking: dodge, then punish.')}</li></ul></div>`;
+  <li>${T('Trùm không bị khựng bởi đòn nhẹ khi đang ra chiêu: hãy né rồi phản đòn.', 'Bosses shrug off light hits while attacking: dodge, then punish.')}</li></ul>
+  <div class="row"><button class="btn primary" data-a="tut">🎓 ${T('Học từng bước (Hướng dẫn)', 'Learn step by step (Tutorial)')}</button></div></div>`;
 }
 
 // ---------- cài đặt ----------
@@ -558,7 +620,8 @@ function touchPreview(c) { if (!c || !c.isConnected) return; const dpr = Math.mi
   let mx = 1e9, my = 1e9; for (const b of bs) { mx = Math.min(mx, b.x - b.r); my = Math.min(my, b.y - b.r); } const sz = S.opt.tbSz || 1, rw = (VW - mx) / sz * 1.3 + 16, rh = (VH - my) / sz * 1.3 + 16, k = Math.min(w / rw, h / rh), ox = VW - w / k, oy = VH - h / k, A = S.opt.tbA || 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a2e48'); g.addColorStop(0.7, '#6a4a3a'); g.addColorStop(0.7, '#2a2230'); g.addColorStop(1, '#1a1520'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   x.globalAlpha = A; for (const b of bs) { const px = (b.x - ox) * k, py = (b.y - oy) * k, r = b.r * k; if (px + r < 0 || py + r < 0) continue;
-    x.fillStyle = b.id === 'atk' ? 'rgba(150,24,40,0.6)' : 'rgba(12,10,22,0.45)'; x.strokeStyle = 'rgba(224,180,90,0.7)'; x.lineWidth = 1.4; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.stroke();
+    x.fillStyle = b.id === 'atk' ? 'rgba(150,24,40,0.6)' : b.id === 'kick' ? 'rgba(150,62,24,0.58)' : 'rgba(12,10,22,0.45)'; x.strokeStyle = 'rgba(224,180,90,0.7)'; x.lineWidth = 1.4; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.stroke();
+    if (b.id === 'kick') { drawFoot(x, px + r * 0.04, py + r * 0.02, r * 0.56, '#fff'); continue; }
     x.fillStyle = '#fff'; x.font = (r * 0.78 | 0) + 'px system-ui'; x.textAlign = 'center'; x.fillText(b.id[0] === 's' ? String(+b.id[1] + 1) : b.label, px, py + r * 0.28); }
   x.globalAlpha = 1; }
 handlers.gfx = (v) => { if (API.setGfx) API.setGfx(v); else API.setQuality(v === 'low' ? 0 : 1); options(true); };
@@ -576,6 +639,8 @@ function result(r) {
   const rw = [];
   if (r.gold) rw.push('<div class="reward gold">' + coin() + '<b>+' + r.gold.toLocaleString() + '</b></div>');
   if (r.unlock) rw.push('<div class="reward unlock r-' + rar(r.unlock.it)[0] + '"><span class="cv">' + icon(r.unlock.k, r.unlock.it) + '</span><span><small>' + T('Mở khoá', 'Unlocked') + '</small><b>' + esc(L(r.unlock.it)) + '</b></span></div>');
+  // phần thưởng chiến dịch đã có sẵn → đổi ra vàng (main.js: res.dupe = { k, id, it, gold })
+  if (r.dupe && r.dupe.it) rw.push('<div class="reward unlock dupe r-' + rar(r.dupe.it)[0] + '"><span class="cv">' + icon(r.dupe.k, r.dupe.it) + '</span><span><small>' + T('Đã có', 'Already owned') + '</small><b>' + esc(L(r.dupe.it)) + ' → +' + (r.dupe.gold || 0).toLocaleString() + ' ' + coin() + '</b></span></div>');
   if (r.rank) rw.push('<div class="reward rk" style="--c:' + TIERS[r.rank.tier].c + '"><span><small>' + esc(L(TIERS[r.rank.tier])) + (r.rank.up ? ' · ' + T('LÊN HẠNG!', 'PROMOTED!') : '') + '</small><b>' + r.rank.pts + ' ' + T('điểm', 'pts') + ' (' + (r.rank.d >= 0 ? '+' : '') + r.rank.d + ')</b></span></div>');
   // thành tựu vừa mở trong trận (progression.matchEnd → r.prog.ach): mỗi cái một ô thưởng
   const ach = (r.prog && Array.isArray(r.prog.ach) ? r.prog.ach : []).filter((a) => a && a.tr), lg = Hub.lang() === 'en' ? 'en' : 'vi', QC = ['#c9d0de', '#7ab8ff', '#b48aff', '#ffd34e'];

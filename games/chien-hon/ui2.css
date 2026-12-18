@@ -37,3 +37,92 @@
 .howto .spl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 14px; margin: 6px 0 0; padding: 0; list-style: none; }
 .howto .spl li { margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.03); font-size: .8rem; }
 .howto .spl li::before { display: none; }
+/* ===== đợt 6: phím ĐÁ, tầm đòn, bảng đòn theo hướng, HƯỚNG DẪN (tutorial.js) ===== */
+.foot { width: 1.05em; height: 1.05em; vertical-align: -.16em; fill: currentColor; flex: none; }
+.mouse { width: .72em; height: 1em; vertical-align: -.14em; color: currentColor; }
+.lv { display: inline-block; font-style: normal; font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; line-height: 1; padding: 3px 6px 2px; border-radius: 2px; vertical-align: .12em; white-space: nowrap; border: 1px solid currentColor; }
+.lv-high { color: #9fd0ff; background: rgba(90,184,255,.1); } .lv-mid { color: #e6dccb; background: rgba(255,255,255,.06); } .lv-low { color: #ffb04a; background: rgba(255,150,40,.1); } .lv-oh { color: #ff8a7a; background: rgba(255,90,80,.1); }
+.howto .hsub { margin: 0 0 6px; color: #b9b0c6; font-size: .84rem; }
+.howto .lvls { list-style: none; padding: 0; } .howto .lvls li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: baseline; } .howto .lvls li.wide { display: block; } .howto .lvls .lv { justify-self: start; } .howto .dirl { padding-left: 0; max-width: 820px; }
+.dirl { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 4px; }
+.dirl li { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); gap: 4px 10px; align-items: center; margin: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.03); font-size: .82rem; line-height: 1.35; }
+.dirl li::before { display: none; }
+.dirl .dn { color: var(--gold2); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; display: grid; gap: 2px; }
+.dirl .dn kbd { font: 600 .68rem system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: #b9b0c6; }
+.dirl .mv2 { display: flex; flex-wrap: wrap; gap: 3px 14px; min-width: 0; }
+.dirl .ma, .dirl .mk { display: inline-flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
+.dirl .mvn { color: #f4efe6; } .dirl .mvn.none { color: var(--dim); }
+.dirw { margin: 10px 0 4px; border-top: 1px solid var(--line); }
+.dirw summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-weight: 800; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--gold2); }
+.dirw .dirl li { grid-template-columns: minmax(78px, 28%) minmax(0, 1fr); padding: 5px 8px; font-size: .78rem; }
+.reward.dupe small { color: #b9b0c6; } .reward.dupe b { color: var(--gold2); } .reward.dupe .coin { margin-left: 2px; }
+/* gợi ý hướng dẫn ở màn chính (lần đầu) */
+.tutcall { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px 12px; width: min(960px, 100%); margin: 0 auto 12px; padding: 10px 14px; border: 1px solid var(--line2); border-left: 3px solid var(--gold); border-radius: 3px;
+  background: linear-gradient(90deg, rgba(224,180,90,.16), rgba(224,180,90,.03)); animation: tutIn .5s var(--ease) both; }
+.tutcall > i { font-style: normal; font-size: 1.8rem; line-height: 1; }
+.tutcall span { display: grid; gap: 2px; text-align: left; } .tutcall b { color: var(--gold2); font-size: .98rem; letter-spacing: .03em; } .tutcall small { color: #d6cfe0; font-size: .8rem; line-height: 1.35; }
+.tutcall .btn { margin: 0; }
+@keyframes tutIn { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 560px) { .tutcall { grid-template-columns: 1fr 1fr; margin: 4px auto 10px; } .tutcall > i { display: none; } .tutcall span { grid-column: 1 / -1; } .tutcall .btn { width: 100%; min-width: 0; } }
+/* khung bài học trong trận */
+.tutbar { position: absolute; z-index: 35; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: min(520px, 42vw); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; pointer-events: none; }
+.tutbar .tcard { pointer-events: auto; position: relative; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px 10px 14px; border: 1px solid var(--line2); border-left: 3px solid var(--gold); border-radius: 3px; background: linear-gradient(180deg, rgba(20,17,32,.93), rgba(12,10,20,.9)); box-shadow: 0 10px 30px rgba(0,0,0,.45); transition: border-color .2s; }
+.tutbar.clear .tcard { border-color: #7be08a; border-left-color: #7be08a; }
+.tutbar .thd { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tutbar .tn { flex: none; font: 800 .7rem system-ui; letter-spacing: .08em; color: #1a1208; background: var(--gold); border-radius: 2px; padding: 3px 6px 2px; }
+.tutbar .tt { flex: 1; min-width: 0; font-size: .95rem; font-weight: 900; font-style: italic; letter-spacing: .03em; text-transform: uppercase; color: var(--gold2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tutbar .tt i { font-style: normal; } .tutbar .tdone { color: #7be08a; }
+.tutbar .tbs { flex: none; display: flex; gap: 4px; }
+.tutbar .tbtn { min-height: 36px; min-width: 36px; padding: 0 10px; border-radius: 3px; border: 1px solid rgba(224,180,90,.35); background: rgba(15,13,24,.86); color: var(--ink); font: 700 .76rem system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.tutbar .tbtn:hover { background: rgba(224,180,90,.16); } .tutbar .tbtn.ic { padding: 0; } .tutbar .tbtn.pri { background: var(--gold); color: #1a1208; border-color: var(--gold); }
+.tutbar .tbtn.more { display: none; }
+.tutbar .td { margin: 6px 0 4px; color: #d6cfe0; font-size: .82rem; }
+.tutbar .tmsg { margin: 4px 0; padding: 4px 8px; border-radius: 2px; background: rgba(255,140,60,.14); color: #ffcf9a; font-size: .8rem; font-weight: 700; animation: tutIn .25s both; }
+.tutbar .tg { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.tutbar .tg li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 2px; background: rgba(255,255,255,.045); border: 1px solid transparent; transition: background .2s, border-color .2s; }
+.tutbar .tg li.ok { background: rgba(123,224,138,.1); border-color: rgba(123,224,138,.35); } .tutbar .tg li.ok .gt b { color: #b9f0c0; }
+.tutbar .tg li.pop { animation: tutPop .45s var(--ease); }
+@keyframes tutPop { 30% { transform: scale(1.035); background: rgba(224,180,90,.3); } }
+.tutbar .gt { display: grid; min-width: 0; } .tutbar .gt b { font-size: .84rem; } .tutbar .gm { color: #b9b0c6; font-size: .72rem; line-height: 1.5; }
+.tutbar .gm .lv { font-size: .56rem; padding: 2px 4px 1px; }
+.tutbar .gc { font-style: normal; font: 800 .8rem system-ui; color: var(--gold2); min-width: 30px; text-align: right; } .tutbar li.ok .gc { color: #7be08a; }
+.tutbar .tsum { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 4px 0 0; font-size: .7rem; color: var(--dim); font-weight: 700; }
+.tutbar .tsum .ok { color: #7be08a; } .tutbar .tsum .cur { color: var(--gold2); }
+.tutbar .tclear { margin-top: 6px; text-align: center; font-weight: 900; font-style: italic; letter-spacing: .08em; color: #7be08a; text-transform: uppercase; animation: tutPop .5s both; }
+/* phím: bàn phím = nắp phím; cảm ứng = nút tròn; tay cầm = nút màu */
+.ks { display: inline-flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 220px; }
+.k { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 4px; font: 800 .74rem system-ui, sans-serif; color: #fff; white-space: nowrap;
+  background: linear-gradient(180deg, #3a3450, #221e32); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 2px 0 #0b0912; }
+.k.ms { padding: 0 5px; } .k.ms .mouse { width: 11px; height: 15px; }
+.k.tb { width: 28px; min-width: 28px; padding: 0; border-radius: 50%; background: rgba(12,10,22,.7); border-color: rgba(224,180,90,.7); box-shadow: none; font-size: .9rem; }
+.k.tb.atk { background: rgba(150,24,40,.75); } .k.tb.kick { background: rgba(150,62,24,.75); }
+.k.stk { border-radius: 50%; width: 28px; min-width: 28px; padding: 0; background: rgba(244,239,230,.12); border: 2px solid rgba(224,180,90,.55); box-shadow: none; font-size: .9rem; }
+.k.px { background: #2a64c8; border-color: #6aa0ff; border-radius: 50%; width: 26px; padding: 0; } .k.py { background: #b88a12; border-color: #ffd34e; border-radius: 50%; width: 26px; padding: 0; color: #1a1208; }
+.k.pa { background: #2a8a3a; border-color: #7be08a; border-radius: 50%; width: 26px; padding: 0; } .k.pb { background: #b02a34; border-color: #ff8a8a; border-radius: 50%; width: 26px; padding: 0; }
+.k.pl { border-radius: 8px; background: #2c2838; }
+.ks .kj { font-style: normal; color: var(--gold); font-weight: 900; padding: 0 1px; } .ks .or { color: var(--dim); font-size: .74rem; padding: 0 1px; }
+.ks .kt { color: #b9b0c6; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 0 2px; }
+/* danh sách bài */
+.tutbar .tlist { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: min(52vh, 360px); overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.tutbar .tli { display: grid; grid-template-columns: 22px minmax(0, 1fr) 14px; align-items: center; gap: 6px; min-height: 40px; padding: 4px 8px; text-align: left; border-radius: 2px; border: 1px solid var(--line); background: rgba(255,255,255,.04); color: var(--ink); font: 700 .76rem system-ui, sans-serif; cursor: pointer; }
+.tutbar .tli i { font-style: normal; } .tutbar .tli span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tutbar .tli em { font-style: normal; color: #7be08a; }
+.tutbar .tli.cur { border-color: var(--gold); background: rgba(224,180,90,.16); } .tutbar .tli:hover { background: rgba(224,180,90,.12); }
+.tutbar .tnote { grid-column: 1 / -1; margin: 4px 0 0; font-size: .72rem; color: #b9b0c6; text-align: center; }
+/* thẻ hoàn thành khoá */
+.tutbar.end { left: 50%; right: auto; top: 50%; transform: translate(-50%, -50%); width: min(440px, 92vw); }
+.tutbar .fin { text-align: center; padding: 18px 18px 14px; } .tutbar .fin h2 { margin: 4px 0 6px; font-style: italic; text-transform: uppercase; letter-spacing: .04em; color: #fff; font-size: 1.5rem; }
+.tutbar .fin .tk { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 800; } .tutbar .fin .tg { color: var(--gold2); display: inline; }
+.tutbar .trow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; } .tutbar .fin .tbtn { min-height: 42px; padding: 0 14px; }
+/* màn hẹp / thấp: khung gọn – giải thích ẩn sau nút "?" */
+@media (max-height: 520px), (max-width: 700px) {
+  .tutbar { width: min(400px, 50vw); top: max(6px, env(safe-area-inset-top)); font-size: 13px; }
+  .tutbar .tcard { padding: 6px 8px 6px 10px; }
+  .tutbar .tbtn.more { display: inline-block; } .tutbar .tbtn.skip { padding: 0; } .tutbar .tbtn.skip span { display: none; } .tutbar .td { display: none; } .tutbar.open .td { display: block; }
+  .tutbar .tt { font-size: .82rem; } .tutbar .tbtn { min-height: 32px; min-width: 32px; padding: 0 8px; font-size: .7rem; }
+  .tutbar .tg { gap: 3px; margin-top: 4px; } .tutbar .tg li { padding: 3px 6px; gap: 6px; } .tutbar .gt b { font-size: .76rem; } .tutbar .gm { font-size: .66rem; }
+  .k { min-width: 22px; height: 22px; font-size: .66rem; padding: 0 4px; } .k.tb, .k.stk, .k.px, .k.py, .k.pa, .k.pb { width: 24px; min-width: 24px; }
+  .tutbar .tlist { grid-template-columns: 1fr; max-height: 56vh; }
+  .tutbar .tmsg { font-size: .72rem; padding: 3px 6px; } .tutbar .tmsg ~ .tsum { display: none; }
+}
+@media (max-width: 700px) and (orientation: portrait) { .tutbar { left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); width: auto; top: calc(max(6px, env(safe-area-inset-top)) + 120px); } }
+@media (prefers-reduced-motion: reduce) { .tutbar .tg li.pop, .tutcall, .tutbar .tclear { animation: none; } }
