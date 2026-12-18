@@ -87,9 +87,9 @@ test('xếp hạng theo mùa: bảo vệ bậc, thưởng cuối mùa, hạ mề
   assert.equal(Q.claimSeasonWins(9), 0); assert.equal(Q.claimSeasonWins(3), 1000); assert.equal(Q.claimSeasonWins(3), 0, 'nhận một lần');
   Q._setClock(at(2027, 1, 2));
   assert.equal(Q.rankPts(), Q.TIERS[4].at, 'Huyền thoại → Kim cương');
-  assert.deepEqual({ ...S.rank.pend }, { sid: 2026 * 12 + 11, peak: 6, gold: Q.SEASON_GOLD[6] }); assert.equal(S.titles.sz6, 1);
+  assert.deepEqual({ ...S.rank.pend }, { sid: 2026 * 12 + 11, peak: 6, gold: Q.SEASON_GOLD[6] + 150 + 350 + 600, wins: 1100 }, 'mốc thắng chưa nhận gộp vào thưởng mùa'); assert.equal(S.titles.sz6, 1);
   assert.equal(S.rank.sw, 0); assert.deepEqual(S.rank.sClaim, []); assert.equal(S.rank.seasons, 1);
-  const g0 = S.gold; assert.equal(Q.claimSeason(), 3000); assert.equal(Q.claimSeason(), 0); assert.equal(S.gold, g0 + 3000);
+  const g0 = S.gold; assert.equal(Q.claimSeason(), 4100); assert.equal(Q.claimSeason(), 0); assert.equal(S.gold, g0 + 4100);
   // không đấu trận nào cả mùa thì không có thưởng
   Q._setClock(at(2027, 2, 2)); Q.rankPts(); assert.equal(S.rank.pend, null); assert.equal(S.rank.pts, Q.TIERS[2].at);
   assert.ok(Q.seasonName(2027 * 12, 'en').includes('2027'));
@@ -123,4 +123,62 @@ test('thông thạo: sao mở vệt chém và hiệu ứng, chọn màu chỉ kh
   assert.ok(ST.playerSpec(ST.validLoad(S.load), {}).look.cos.aura);
   assert.equal(P.matchEnd({ kind: 'surv', wave: 3 }).ach.length >= 0, true);
   assert.ok(P.achCheck(true).length === 0 && S.ach.soulw0, '5★ mở thành tựu Hồn Khí'); assert.ok(S.titles.soul);
+});
+
+test('ngoại hình mới (râu, dấu mặt, màu áo/quần/đai, mắt) đi qua save và playerSpec tới bộ vẽ', () => {
+  const look = { skin: '#c08a60', hair: 'bun', hairC: '#222', beard: 'goatee', mark: 'scarL', markC: '#aa2222', outfitC: '#3a4058', pantsC: '#22212a', belt: '#1c1a20', eye: '#3a6a52', scarf: '#9e1f2a', none: null };
+  _reload({ v: 1, sv: 2, load: { w: 'sword', s: ['beam'], gear: [], col: '#e8536f', look } });
+  const L = S.load.look; for (const k in look) assert.equal(L[k], look[k], 'giữ ' + k);
+  const spec = ST.playerSpec(ST.validLoad(S.load), { progress: true });
+  for (const k of ['beard', 'mark', 'markC', 'outfitC', 'pantsC', 'belt', 'eye', 'scarf', 'hair', 'hairC', 'skin']) assert.equal(spec.look[k], look[k], 'playerSpec truyền ' + k);
+  assert.equal(spec.look.outfit, '#e8536f'); // màu đội vẫn có cho bộ vẽ cũ
+  const again = migrate(JSON.parse(JSON.stringify(S))); assert.deepEqual(again.load.look, S.load.look, 'lưu → nạp giữ nguyên');
+});
+
+test('save hỏng: ngoại hình/tuỳ chọn/bộ trang bị sai kiểu được làm sạch', () => {
+  const s = migrate({ v: 1, load: { w: 'no_such', s: ['beam', 'beam', 'nope', 5, 'orb', 'blink', 'fire', 'shield'], gear: ['zz', 7], col: 5, look: { hair: 7, skin: null, beard: null, hairC: {} } }, loadP: { w: 5 }, load2: 'x', opt: { map: 'nomap', diff: 99, rounds: 'a', squadN: -5, quality: 'hi', gfx: 'low' } });
+  assert.equal(s.load.w, 'sword'); assert.deepEqual(s.load.s, ['beam', 'orb', 'blink', 'fire']); assert.deepEqual(s.load.gear, []); assert.equal(s.load.col, '#e8536f');
+  assert.equal(s.load.look.hair, 'spiky'); assert.equal(s.load.look.skin, '#f3d2b5'); assert.equal(s.load.look.hairC, '#1e1a2a'); assert.equal(s.load.look.beard, null, 'null = không râu được giữ');
+  assert.equal(s.loadP.w, 'sword'); assert.equal(s.load2.w, 'katana');
+  assert.equal(s.opt.map, 'temple'); assert.equal(s.opt.diff, 4); assert.equal(s.opt.rounds, 3); assert.equal(s.opt.squadN, 2); assert.equal(s.opt.quality, 1); assert.equal(s.opt.gfx, 'low', 'khoá khác giữ nguyên');
+  assert.equal(migrate({ opt: { diff: 2.4, rounds: 5 } }).opt.diff, 2); assert.equal(migrate({ opt: { rounds: 5 } }).opt.rounds, 5);
+});
+
+test('đồng hồ lùi không làm mới nhiệm vụ / mùa giải (chống nhận thưởng lặp)', () => {
+  _reload(null); Q._setClock(at(2026, 12, 16));
+  const D = Q.daily(); S.daily.q.forEach((q) => { q.p = Q.qInfo(q.id).n; }); const g0 = S.gold; let got = 0; for (let i = 0; i < 3; i++) got += Q.qClaim(i); assert.ok(got > 0); Q.claimStreak();
+  Q._setClock(at(2026, 12, 15)); assert.equal(Q.daily(), D, 'giữ ngày cũ'); for (let i = 0; i < 3; i++) assert.equal(Q.qClaim(i), 0); assert.equal(Q.claimStreak(), 0);
+  Q._setClock(at(2026, 12, 17)); assert.equal(Q.daily().streak, 2, 'trở lại bình thường vẫn nối chuỗi'); assert.ok(S.gold > g0);
+  const wk = Q.weekly(); wk.q.forEach((q) => { q.p = Q.wInfo(q.id).n; }); for (let i = 0; i < 3; i++) Q.wClaim(i); assert.equal(S.prog.weeks, 1);
+  Q._setClock(at(2026, 12, 1)); assert.equal(Q.weekly(), wk, 'tuần không quay lại'); assert.equal(Q.wClaim(0), 0);
+  // mùa giải: lùi tháng không chuyển mùa
+  Q._setClock(at(2026, 12, 10)); Q.rankResult(true); Q.rankResult(true); const R = { ...S.rank };
+  Q._setClock(at(2026, 11, 10)); assert.equal(Q.seasonCheck(), null); assert.equal(S.rank.pts, R.pts); assert.equal(S.rank.pend, null); assert.equal(S.rank.seasons, 0);
+  Q._setClock(at(2027, 1, 3)); assert.ok(Q.seasonCheck(), 'tiến tháng thì chuyển mùa'); assert.equal(S.rank.seasons, 1);
+  S.rank.sid = 'x'; assert.equal(Q.seasonCheck(), null); assert.equal(S.rank.sid, Q.seasonId(), 'sid hỏng được đặt lại');
+});
+
+test('vàng: không âm, không nhận trùng, phần thưởng chiến dịch hợp lệ và không lặp', async () => {
+  _reload(null); ST.addGold(-99999); assert.equal(S.gold, 0); ST.addGold(12.6); assert.equal(S.gold, 13);
+  const n0 = S.owned.w.length; ST.grant('w', 'katana'); ST.grant('w', 'katana'); assert.equal(S.owned.w.length, n0 + 1, 'mở khoá hai lần chỉ có một bản');
+  const D = await import('../games/chien-hon/data.js'); const tot = ST.campTotal(D.CAMPAIGN), seen = new Set();
+  for (let g = 0; g < tot; g++) { const r = ST.campReward(g, tot); assert.ok(r && r.it && r.it.price, 'trận ' + g); const tbl = { w: D.WEAPON, s: D.SKILL, a: D.ARMOR }[r.k]; assert.ok(tbl[r.id]); assert.ok(!seen.has(r.k + r.id), 'trùng ' + r.id); seen.add(r.k + r.id); }
+  assert.equal(ST.campIndex(D.CAMPAIGN, 1, 0), D.CAMPAIGN[0].fights.length);
+  // giá tăng dần theo tiến độ (cùng loại)
+  for (const k of ['w', 's', 'a']) { const L = []; for (let g = 0; g < tot; g++) { const r = ST.campReward(g, tot); if (r.k === k) L.push(r.it.r); } for (let i = 1; i < L.length; i++) assert.ok(L[i] >= L[i - 1], k + ' độ hiếm không giảm'); }
+});
+
+test('thành tựu ngoài trận (Phiêu lưu) mở khi về màn chính; tổng kết trận tính đúng chế độ', () => {
+  _reload(null); Q._setClock(at(2026, 12, 15));
+  S.adv = { lv: 12 }; S.stats.bosses = 1; const g0 = S.gold; P.progReady();
+  assert.ok(S.ach.adv0 && S.ach.boss0); assert.equal(S.gold, g0 + 200 + 150); P.progReady(); assert.equal(S.gold, g0 + 350, 'không cộng lặp');
+  // sinh tồn không tính chuỗi thắng / thắng; đấu đôi, phòng tập không tính
+  P.matchEnd({ kind: 'solo', win: true, hp: 0.5, diff: 1 }); assert.equal(S.stats.wst, 1);
+  P.matchEnd({ kind: 'surv', win: true, wave: 7 }); assert.equal(S.stats.wst, 1); assert.ok(!S.stats.mw.surv);
+  for (const k of ['lab', 'duo', 'demo', 'adv']) assert.deepEqual(P.matchEnd({ kind: k, win: true }).ach, []);
+  assert.equal(S.stats.wst, 1);
+  P.matchEnd({ kind: 'rank', win: true, hp: 0.3, tier: 4 }); assert.equal(S.stats.hardW, 1, 'xếp hạng Kim cương tính là trận khó');
+  P.matchEnd({ kind: 'camp', win: true, hp: 0.3, diff: 4 }); assert.equal(S.stats.legendW || 0, 0, 'chiến dịch không dùng độ khó');
+  assert.equal(S.stats.mw.camp, 1); assert.equal(S.stats.wstBest, 3);
+  const w = S.weekly.q.find((q) => q.id === 'modes'); if (w) assert.equal(w.p, 3);
 });

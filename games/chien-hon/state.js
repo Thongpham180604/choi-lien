@@ -1,5 +1,5 @@
 // Chiến Hồn – dữ liệu lưu của người chơi
-import { WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, SKILL_MAX } from './data.js';
+import { WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, SKILL_MAX, MAP } from './data.js';
 // Hub có thể vắng (chạy test bằng node): dùng kho tạm trong bộ nhớ
 const W = typeof window !== 'undefined' ? window : null;
 const MEM = {};
@@ -30,9 +30,21 @@ function ids(list, base) { const out = base.slice(); if (Array.isArray(list)) fo
 function loadout(def, raw) {
   if (!isObj(raw)) return def && JSON.parse(JSON.stringify(def));
   const r = { ...def, ...raw };
-  r.w = typeof raw.w === 'string' ? raw.w : def.w; r.s = Array.isArray(raw.s) ? raw.s.filter((x) => typeof x === 'string') : def.s.slice();
-  r.gear = Array.isArray(raw.gear) ? raw.gear.filter((x) => typeof x === 'string') : []; r.col = str(raw.col, def.col);
-  r.look = { ...def.look, ...(isObj(raw.look) ? raw.look : {}) }; return r;
+  // id lạ (đồ đã bỏ / của bản mới hơn) bị loại khỏi bộ trang bị: màn Trang bị đọc thẳng WEAPON[L.w]
+  r.w = typeof raw.w === 'string' && WEAPON[raw.w] ? raw.w : def.w; r.s = Array.isArray(raw.s) ? [...new Set(raw.s.filter((x) => typeof x === 'string' && SKILL[x]))].slice(0, 4) : def.s.slice();
+  r.gear = Array.isArray(raw.gear) ? [...new Set(raw.gear.filter((x) => typeof x === 'string' && ARMOR[x]))] : []; r.col = str(raw.col, def.col);
+  r.look = { ...def.look, ...strMap(raw.look, def.look) }; return r;
+}
+// ngoại hình: chỉ giữ giá trị chuỗi (save hỏng có thể chứa số/null làm sập bộ vẽ); id lạ của bản mới hơn vẫn giữ.
+// null = "không có" (vd. râu) được giữ cho các trường tuỳ chọn, trừ trường bắt buộc có mặc định (da, tóc, màu tóc)
+function strMap(o, req) { const r = {}; if (isObj(o)) for (const k in o) { const v = o[k]; if (typeof v === 'string' || (v === null && !(k in req))) r[k] = v; } return r; }
+// tuỳ chọn: giá trị ngoài miền hợp lệ (save hỏng / bản cũ) trả về mặc định
+const ROUNDS = [1, 3, 5];
+function options(def, raw) {
+  const o = { ...def, ...(isObj(raw) ? raw : {}) }, int = (v, lo, hi, d) => (typeof v === 'number' && isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : d);
+  o.diff = int(o.diff, 0, 4, def.diff); o.squadN = int(o.squadN, 2, 5, def.squadN); o.quality = int(o.quality, 0, 1, def.quality);
+  if (!ROUNDS.includes(o.rounds)) o.rounds = def.rounds; if (typeof o.map !== 'string' || !MAP[o.map]) o.map = def.map;
+  return o;
 }
 const ADV0 = () => ({ region: 0, unlocked: 0, lv: 1, xp: 0, boss: {}, bounty: {}, kills: 0 });
 export const RANK0 = () => ({ pts: 0, best: 0, w: 0, l: 0, streak: 0, sid: null, sPeak: 0, sw: 0, sm: 0, sClaim: [], hist: [], pend: null, seasons: 0 });
@@ -49,7 +61,7 @@ export function migrate(raw) {
   s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars) };
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
   s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
-  s.opt = { ...b.opt, ...(isObj(raw.opt) ? raw.opt : {}) }; s.name = str(raw.name, '').slice(0, 14);
+  s.opt = options(b.opt, raw.opt); s.name = str(raw.name, '').slice(0, 14);
   s.wm = numMap(raw.wm); s.cos = isObj(raw.cos) ? { ...raw.cos } : {}; s.ach = numMap(raw.ach); s.titles = numMap(raw.titles); s.title = str(raw.title, '');
   s.daily = isObj(raw.daily) && Array.isArray(raw.daily.q) ? raw.daily : null;
   s.weekly = isObj(raw.weekly) && Array.isArray(raw.weekly.q) ? raw.weekly : null;
