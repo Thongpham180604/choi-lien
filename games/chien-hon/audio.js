@@ -4,7 +4,7 @@
 //        nền bản đồ ──────────────────────┘                                    │
 //        gửi vang: sfx (ít) + nhạc ─────────→ vang phòng (mạng trễ hồi tiếp dùng chung) ┘
 import { Music, makeReverb } from './music.js';
-let ac = null, out = null, noiseBuf = null, brownBuf = null, musicG = null, musicW = null, ambG = null, recent = 0, recentT = 0, eng = null, tOff = 0;
+let ac = null, revIn = null, out = null, noiseBuf = null, brownBuf = null, musicG = null, musicW = null, ambG = null, ambW = null, recent = 0, recentT = 0, eng = null, tOff = 0;
 const S = () => (window.Core && Core.settings ? Core.settings() : { sfx: 0.8, music: 0.5 });
 const now = () => ac.currentTime + tOff;
 function build(a) {
@@ -15,10 +15,10 @@ function build(a) {
   const master = ac.createGain(); master.gain.value = 0.82; master.connect(clip);
   const lim = ac.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; lim.connect(master);
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.16; comp.connect(lim);
-  const rev = makeReverb(ac, comp);
+  const rev = makeReverb(ac, comp); revIn = rev;
   out = ac.createGain(); out.connect(comp); const ss = ac.createGain(); ss.gain.value = 0.1; out.connect(ss); ss.connect(rev); // đuôi vang của tiếng va chạm
   musicG = ac.createGain(); musicG.gain.value = 0; musicG.connect(comp); musicW = ac.createGain(); musicW.gain.value = 0; musicW.connect(rev);
-  ambG = ac.createGain(); ambG.gain.value = 0; ambG.connect(comp);
+  ambG = ac.createGain(); ambG.gain.value = 0; ambG.connect(comp); ambW = ac.createGain(); ambW.gain.value = 0; ambW.connect(rev); // nốt rời của nền (giọt nước, trống xa) gửi thêm vào vang, mở/tắt cùng ambG
   const n = ac.sampleRate; noiseBuf = ac.createBuffer(1, n, n); brownBuf = ac.createBuffer(1, n, n);
   const d = noiseBuf.getChannelData(0), bd = brownBuf.getChannelData(0); let l = 0;
   for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; d[i] = w; l = (l + 0.02 * w) / 1.02; bd[i] = l * 3.5; }
@@ -100,7 +100,9 @@ const SFX = {
   blink: () => { tone(700, 0.12, 'sine', 0.18, 2600, 0, 0.005); noise(0.1, 0.2, 'highpass', 4000, 9000); },
   poof: () => noise(0.28, 0.36, 'lowpass', 1500, 300, 0.7, 0, 0.01),
   chain: () => { for (let i = 0; i < 3; i++) tone(R(1500, 2300), 0.07, 'triangle', 0.07, null, i * 0.045); },
-  gatling: () => { for (let i = 0; i < 6; i++) { noise(0.05, 0.3, 'lowpass', 2200, 400, 0.8, i * 0.12); } },
+  gatling: () => { const t = now(), s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = 'lowpass'; fl.Q.value = 0.8; g.gain.setValueAtTime(0.0001, t); // 6 phát trên MỘT nguồn (3 nút thay vì 18)
+    for (let i = 0; i < 6; i++) { const ti = t + i * 0.12; fl.frequency.setValueAtTime(2200, ti); fl.frequency.exponentialRampToValueAtTime(400, ti + 0.05); g.gain.setValueAtTime(0.0001, ti); g.gain.exponentialRampToValueAtTime(0.3, ti + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, ti + 0.05); }
+    s.connect(fl); fl.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + 0.72); },
   jump: () => noise(0.09, 0.12, 'bandpass', 450, 1400, 1, 0, 0.01),
   dash: () => noise(0.18, 0.28, 'bandpass', 1100, 3200, 1.3, 0, 0.02),
   pdodge: () => { tone(1200, 0.5, 'sine', 0.12, 300, 0, 0.01); noise(0.5, 0.25, 'bandpass', 3000, 300, 2, 0, 0.02); tone(98, 0.45, 'sine', 0.3, 60); },
@@ -112,8 +114,46 @@ const SFX = {
   ui: () => { tone(1900, 0.035, 'sine', 0.07, 1300); noise(0.015, 0.07, 'highpass', 5000); },
   buy: () => { tone(1568, 0.14, 'triangle', 0.09); metal(2093, 0.32, 0.08, 0.07); },
   err: () => { tone(180, 0.14, 'square', 0.07, 150); tone(170, 0.14, 'square', 0.05, 140, 0.09); },
-  round: () => { noise(0.05, 0.3, 'highpass', 2000); metal(392, 0.9, 0.12); tone(98, 0.5, 'sine', 0.35, 70); }
+  round: () => { noise(0.05, 0.3, 'highpass', 2000); metal(392, 0.9, 0.12); tone(98, 0.5, 'sine', 0.35, 70); },
+  // ----- cơ chế mới (đợt 4); số nút ghi ở cuối dòng, mỗi tiếng ≤ 14 -----
+  step: () => { noise(0.13, 0.22, 'bandpass', R(800, 1000), R(2400, 2900), 1.3, 0, 0.012); noise(0.06, 0.2, 'lowpass', 1600, 300, 0.7, 0.005, 0.003, true); }, // lướt bước: vụt ngắn + miết đế giày (6)
+  landH: () => { noise(0.1, 0.32, 'lowpass', 600, 90, 0.7, 0, 0.003, true); tone(90, 0.1, 'sine', 0.3, 45); }, // tiếp đất nặng có khựng (5)
+  iai: () => { tone(3300, 0.018, 'square', 0.05, 2400); noise(0.012, 0.3, 'bandpass', 4200, null, 3); // tách chuôi khỏi bao (5)
+    noise(0.1, 0.36, 'bandpass', 2600, 9000, 2.4, 0.05, 0.006); metal(2350, 0.95, 0.075, 0.07); }, // rút đao rít + lưỡi ngân dài (7) = 12
+  clinch: () => { noise(0.09, 0.36, 'bandpass', 2400, 1100, 0.9, 0, 0.006); tone(R(130, 150), 0.12, 'sine', 0.4, 75, 0.01); noise(0.16, 0.14, 'bandpass', 680, null, 4, 0.02, 0.03); }, // túm áo: sột vải + dội ngực + da siết (8)
+  heave: () => { noise(0.32, 0.32, 'bandpass', 240, 950, 1.2, 0, 0.09, true); tone(95, 0.22, 'sawtooth', 0.05, 70, 0.02, 0.05); }, // nhấc bổng (5)
+  bodyslam: () => { noise(0.32, 0.6, 'lowpass', 750, 55, 0.7, 0.01, 0.004, true); tone(56, 0.4, 'sine', 0.55, 27, 0.01); noise(0.4, 0.1, 'bandpass', 1500, 300, 1.2, 0.06, 0.03); }, // quật lưng xuống đất + bụi (8)
+  bclinch: () => { noise(0.14, 0.5, 'lowpass', 900, 180, 0.7, 0, 0.004, true); tone(85, 0.22, 'sine', 0.5, 55); noise(0.3, 0.14, 'bandpass', 560, null, 5, 0.03, 0.06); tone(70, 0.5, 'sawtooth', 0.05, 52, 0.05, 0.2); }, // trùm siết: bóp nghiến + gầm gừ (10)
+  bgrab: () => { noise(0.42, 0.3, 'bandpass', 600, 2600, 2, 0, 0.3); tone(68, 0.48, 'sawtooth', 0.09, 92, 0, 0.32); metal(1760, 0.32, 0.07, 0.3); }, // trùm sắp túm: hít hơi dâng lên + tiếng "ting" báo né (9)
+  sweepB: () => { noise(0.12, 0.26, 'bandpass', R(2200, 2600), 600, 2, 0, 0.02); noise(0.05, 0.12, 'highpass', 6000, null, 0.7, 0.01, 0.01); }, // đâm lén: lướt ra sau lưng (6)
+  stab: () => { noise(0.008, 0.32, 'highpass', 5000, null, 0.7, 0, 0.0005); noise(0.09, 0.42, 'bandpass', 900, 260, 1.4, 0.003, 0.003, true); tone(1850, 0.28, 'sine', 0.045, 1250, 0.01, 0.002); }, // xuyên lưng: ngọt + ngân lạnh (8)
+  pokeS: () => { noise(0.09, 0.26, 'bandpass', 1600, 3800, 3, 0, 0.012); tone(R(240, 280), 0.06, 'triangle', 0.08, 180); }, // thương chọc: vút mảnh (5)
+  pokeH: () => { noise(0.008, 0.34, 'highpass', 3600, null, 0.7, 0, 0.0005); tone(R(1300, 1500), 0.045, 'triangle', 0.1, 900, 0.001, 0.001); }, // mũi thương chạm (5)
+  crushS: () => { noise(0.42, 0.36, 'bandpass', 160, 720, 1.2, 0, 0.14, true); tone(68, 0.42, 'sawtooth', 0.05, 48, 0, 0.12); }, // vác búa lao tới (5)
+  crushH: () => { noise(0.18, 0.4, 'bandpass', 1400, 480, 0.8, 0.004, 0.003); noise(0.05, 0.24, 'highpass', 2600, null, 0.7, 0.012, 0.002); }, // nghiền: răng rắc (6)
+  shBashS: () => noise(0.16, 0.26, 'bandpass', 360, 1150, 1.3, 0, 0.03), // húc khiên lao (3)
+  shBash: () => { noise(0.012, 0.48, 'bandpass', 2600, null, 1, 0, 0.0006); metal(R(320, 350), 0.5, 0.13, 0.001); tone(92, 0.24, 'sine', 0.55, 44, 0.002); noise(0.09, 0.4, 'lowpass', 1100, 180, 0.8, 0.003, 0.003, true); }, // khiên thép đập "BANG" (12)
+  plungeS: () => { noise(0.45, 0.28, 'bandpass', 2600, 480, 4, 0, 0.1); tone(880, 0.42, 'sine', 0.035, 260, 0, 0.08); }, // bổ nhào: rít rơi xuống (5)
+  plunge: () => { noise(0.08, 0.55, 'highpass', 1400); noise(0.85, 0.9, 'lowpass', 950, 38, 0.7, 0, 0.004, true); tone(48, 0.95, 'sine', 0.9, 24); noise(0.5, 0.16, 'bandpass', 1300, 280, 1, 0.06, 0.03); }, // nện đất: nổ trầm + đất đá văng (11)
+  gbreak: () => { noise(0.06, 0.55, 'bandpass', 1800, null, 0.8, 0, 0.001); metal(560, 0.45, 0.12, 0.002); tone(150, 0.42, 'triangle', 0.28, 55, 0.01); noise(0.35, 0.32, 'lowpass', 1500, 150, 0.7, 0.01, 0.004, true); }, // phá thủ: nứt + thế thủ sụp (12)
+  shatter: () => { noise(0.5, 0.5, 'highpass', 3200, 1500, 0.7, 0, 0.001); metal(1240, 0.55, 0.11, 0.001); tone(84, 0.5, 'sine', 0.65, 38, 0.004); tone(2637, 0.3, 'triangle', 0.05, 2400, 0.09, 0.002); noise(0.3, 0.45, 'lowpass', 900, 120, 0.7, 0.004, 0.003, true); }, // búa nghiền vỡ thủ: vỡ vụn (14)
+  phase: () => { smp('gong', 0.92, 0.75); tone(44, 1.3, 'sine', 0.6, 30, 0, 0.01); // chiêng + rung đất (4)
+    noise(1.5, 0.55, 'bandpass', 180, 900, 1.5, 0.05, 0.9, true); tone(55, 1.5, 'sawtooth', 0.11, 82, 0.05, 0.85); tone(82.4, 1.5, 'sawtooth', 0.06, 123, 0.05, 0.9); }, // tiếng gầm dâng (7) = 11
+  // ----- phiêu lưu (adv.js gọi sfx tên này) -----
+  chest0: () => { noise(0.32, 0.1, 'bandpass', 520, 820, 9, 0, 0.1); tone(210, 0.09, 'triangle', 0.24, 160, 0.3); noise(0.07, 0.28, 'lowpass', 1500, 300, 0.7, 0.3, 0.003, true); tone(1976, 0.14, 'triangle', 0.06, null, 0.42); tone(2637, 0.2, 'sine', 0.05, null, 0.5); }, // rương gỗ: kẽo kẹt + cộp + leng keng (12)
+  chest1: () => { metal(780, 0.22, 0.09); noise(0.3, 0.1, 'bandpass', 900, 1300, 10, 0.08, 0.1); tone(180, 0.1, 'triangle', 0.24, 130, 0.36); tone(2093, 0.18, 'triangle', 0.06, null, 0.46); }, // rương sắt: chốt kim loại + bản lề + nắp nặng (11)
+  chest2: () => { metal(990, 0.2, 0.08); noise(0.06, 0.24, 'lowpass', 1400, 300, 0.7, 0.24, 0.003, true); [1319, 1568, 2093].forEach((f, i) => tone(f, 0.55, i & 1 ? 'sine' : 'triangle', 0.075, null, 0.3 + i * 0.07, 0.006)); }, // rương vàng: chốt + nắp + ánh vàng rải (13)
+  mimic: () => { noise(0.18, 0.1, 'bandpass', 600, 400, 8); noise(0.45, 0.55, 'bandpass', 320, 140, 2, 0.12, 0.04, true); tone(118, 0.42, 'sawtooth', 0.12, 68, 0.12, 0.03); tone(620, 0.05, 'square', 0.08, 300, 0.14); }, // nắp hé rồi gầm + răng đớp (10)
+  shrine: () => { smp('gong', 2, 0.4); [523, 784, 1047].forEach((f, i) => tone(f, 1, 'sine', 0.07, f * 1.002, 0.1 + i * 0.12, 0.08)); noise(1, 0.12, 'highpass', 6000, 9000, 0.7, 0.1, 0.3); }, // ban phúc: chuông nhỏ + hoà âm sáng (11)
+  relic: () => { [0, 3, 7, 10].forEach((s, i) => tone(440 * Math.pow(2, (s + 5) / 12), 0.7, i & 1 ? 'sine' : 'triangle', 0.08, null, i * 0.09, 0.01)); metal(2637, 0.8, 0.05, 0.36); }, // bảo vật: rải âm huyền bí + lấp lánh (12)
+  peddler: () => { metal(1318, 0.8, 0.09); metal(1324, 0.7, 0.07, 0.19); tone(3950, 0.35, 'sine', 0.03, null, 0.19); }, // chuông lắc tay "leng – keng" (10)
+  seal: () => { tone(110, 0.5, 'sine', 0.5, 55); noise(0.14, 0.4, 'lowpass', 700, 120, 0.7, 0, 0.003, true); [659, 988, 1319].forEach((f, i) => tone(f, 0.6, 'sine', 0.07, null, 0.12 + i * 0.07, 0.01)); }, // ấn đóng xuống + vọng sáng (11)
+  moon: () => { smp('gong', 0.62, 0.65); tone(55, 2.6, 'sawtooth', 0.07, 52, 0, 1); tone(58.3, 2.6, 'sawtooth', 0.06, 55, 0, 1.1); noise(2.2, 0.32, 'bandpass', 320, 110, 1.4, 0, 0.8, true); tone(1661, 2.2, 'sine', 0.025, 1568, 0.3, 0.9); }, // trăng máu: chiêng trầm + nền nghịch phách + tiếng rít ma quái (11)
+  achieve: () => { [0, 2, 4, 7, 9].forEach((s, i) => tone(784 * Math.pow(2, s / 12), 0.32, 'triangle', 0.08, null, i * 0.07, 0.005)); metal(3136, 0.6, 0.05, 0.38); }, // thành tựu: lên năm âm + lấp lánh (14)
+  levelup: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.1, null, i * 0.07, 0.006)); tone(523, 1, 'sine', 0.08, null, 0.3, 0.05); tone(1568, 1, 'sine', 0.05, null, 0.32, 0.06); smp('gong', 1.5, 0.22, 0.28); } // lên cấp: rải lên + hợp âm ngân + chiêng nhỏ (14)
 };
+// phát mẫu dựng sẵn của nhạc (chiêng...) trên bus hiệu ứng: 2 nút
+function smp(name, rate, v, delay) { const B = eng && eng.B; if (!B || !B[name]) return; const t = now() + (delay || 0), s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B[name]; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(out); s.start(t); s.stop(t + Math.min(6, B[name].duration / rate)); }
 // va chạm theo loại vũ khí: k = độ mạnh 0.6–1.4. Mỗi đòn 3 lớp: chát (<15ms, cho cảm giác "trúng") – thân (vật liệu: thịt, thép, gỗ, sắt nặng)
 // – đuôi (vang phòng qua bus vang dùng chung + rung trầm/đổ vụn khi đòn lớn). Cao độ ngẫu nhiên nhẹ để không lặp máy móc.
 const IMP = {
@@ -137,9 +177,13 @@ const IMP = {
 // tiếng chung đi kèm ngay sau một sự kiện đã có tiếng riêng (trúng đòn theo vũ khí, chiêu theo hệ) thì bỏ qua
 const swallow = new Set(), GRP = { hit: 'hit', hitBig: 'hit', cut: 'hit', cast: 'cast', swing: 'swing', whiff: 'swing' };
 // tiếng lớn: nén nhạc xuống một nhịp ngắn và đẩy cường độ nhạc lên
-const LOUD = { boom: 0.35, bigboom: 0.5, slam: 0.3, thunder: 0.4, ko: 0.5, break: 0.35, parry: 0.25, counter: 0.2, shotgun: 0.25, meteor: 0.3, dragon: 0.25, aura: 0.2, fall: 0.12, hitBig: 0.3 };
+const LOUD = { plunge: 0.45, shatter: 0.45, gbreak: 0.35, phase: 0.55, bodyslam: 0.3, shBash: 0.2, moon: 0.3, bclinch: 0.2, boom: 0.35, bigboom: 0.5, slam: 0.3, thunder: 0.4, ko: 0.5, break: 0.35, parry: 0.25, counter: 0.2, shotgun: 0.25, meteor: 0.3, dragon: 0.25, aura: 0.2, fall: 0.12, hitBig: 0.3 };
 function hitMusic(d, b) { if (!eng) return; eng.duck(d, now()); eng.bump(b); }
-export function sfx(name) { if (!ctx()) return; const gk = GRP[name]; if (gk && swallow.has(gk)) { swallow.delete(gk); return; } if (!ok(name)) return; try { (SFX[name] || SFX.hit)(); } catch (e) { /* bỏ qua */ } if (LOUD[name]) hitMusic(LOUD[name], LOUD[name] * 0.3); }
+// bí danh trong cùng một lượt xử lý sự kiện: logic.js phát sự kiện mô tả (chữ 'TÚM!', sóng chấn lớn...) ngay trước tiếng chung ('block', 'slam'...);
+// moveSfx đặt bí danh để tiếng chung đó được thay bằng tiếng riêng (null = bỏ). Bí danh chỉ sống 4ms (một lượt vòng lặp sự kiện).
+let alias = null, aliasT = -1, trace = null; // trace: chỉ dùng khi kiểm thử
+function aka(from, to) { const t = performance.now(); if (!alias || t - aliasT > 4) alias = {}; aliasT = t; alias[from] = to; }
+export function sfx(name) { if (!ctx()) return; if (alias && name in alias) { const a = alias[name]; delete alias[name]; if (performance.now() - aliasT < 4) { if (!a) return; name = a; } } const gk = GRP[name]; if (gk && swallow.has(gk)) { swallow.delete(gk); return; } if (!ok(name)) return; if (trace) trace.push(name); try { (SFX[name] || SFX.hit)(); } catch (e) { /* bỏ qua */ } if (LOUD[name]) hitMusic(LOUD[name], LOUD[name] * 0.3); }
 // gọi từ sự kiện trúng đòn (biết loại vũ khí, độ mạnh)
 export function impact(g, big, dmg) { swallow.add('hit'); if (!ctx() || !ok('imp')) return; const k = Math.max(0.6, Math.min(1.35, 0.6 + (dmg || 10) / 60)) * (big ? 1.15 : 1); try { (IMP[g] || IMP.hand)(Math.min(1.4, k), !!big); } catch (e) { /* bỏ qua */ } hitMusic(0.12 + 0.12 * k + (big ? 0.12 : 0), 0.05 * k + (big ? 0.05 : 0)); }
 // chiêu theo hệ: một lớp màu âm ngắn thay cho tiếng 'cast' chung
@@ -167,33 +211,98 @@ const SW = {
 export function swingSfx(g, heavy) { swallow.add('swing'); if (!ctx() || !SW[g] || !ok('swing')) { if (!SW[g]) swallow.delete('swing'); return; } try { SW[g](heavy); } catch (e) { /* bỏ qua */ } if (eng) eng.bump(heavy ? 0.02 : 0.012); }
 export function castSfx(g) { swallow.add('cast'); if (!ctx() || !ok('cast')) return; try { (CAST[g] || SFX.cast)(); } catch (e) { /* bỏ qua */ } hitMusic(g === 'ult' ? 0.35 : 0.12, g === 'ult' ? 0.15 : 0.04); }
 
-// ---------- âm nền theo bản đồ (rất nhẹ, theo âm lượng nhạc) ----------
-const AMB = {
-  temple: { f: 520, q: 0.7, t: 'lowpass', lfo: 0.07, d: 0.45, v: 0.5 },
-  bamboo: { f: 900, q: 1.4, t: 'bandpass', lfo: 0.13, d: 0.6, v: 0.55 },
-  roof: { f: 260, q: 0.7, t: 'lowpass', lfo: 0.05, d: 0.3, v: 0.6, drone: 49 },
-  snow: { f: 1300, q: 6, t: 'bandpass', lfo: 0.09, d: 0.7, v: 0.4 },
-  volcano: { f: 140, q: 0.8, t: 'lowpass', lfo: 0.11, d: 0.5, v: 1, brown: 1 },
-  storm: { f: 2600, q: 0.6, t: 'highpass', lfo: 0.04, d: 0.25, v: 0.3, drone: 41 },
-  sakura: { f: 700, q: 1.2, t: 'bandpass', lfo: 0.1, d: 0.55, v: 0.45 },
-  void: { f: 300, q: 0.7, t: 'lowpass', lfo: 0.06, d: 0.4, v: 0.35, drone: 55 }
-};
-let amb = null, ambMap = null;
-const ambVol = () => { vols(); return vMute ? 0 : vM * 0.16; };
-function ambStop() { if (!amb) return; const t = ac.currentTime; ambG.gain.setTargetAtTime(0, t, 0.25); const a = amb; amb = null; setTimeout(() => { for (const n of a) { try { n.stop(); } catch (e) { /* */ } } }, 1200); }
-function ambStart(id) {
-  const P = AMB[id]; if (!P || !ctx()) return; if (amb) ambStop(); const t = ac.currentTime + 0.05, nodes = [];
-  const s = ac.createBufferSource(); s.buffer = P.brown ? brownBuf : noiseBuf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = P.t; fl.frequency.value = P.f; fl.Q.value = P.q; const g = ac.createGain(); g.gain.value = P.v;
-  const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = P.lfo; lg.gain.value = P.f * P.d; lfo.connect(lg); lg.connect(fl.frequency);
-  s.connect(fl); fl.connect(g); g.connect(ambG); s.start(t); lfo.start(t); nodes.push(s, lfo);
-  if (P.drone) { const o = ac.createOscillator(), o2 = ac.createOscillator(), og = ac.createGain(); o.frequency.value = P.drone; o2.frequency.value = P.drone * 1.507; o.type = o2.type = 'sine'; og.gain.value = 0.18; o.connect(og); o2.connect(og); og.connect(ambG); o.start(t); o2.start(t); nodes.push(o, o2); }
-  amb = nodes; ambG.gain.cancelScheduledValues(t); ambG.gain.setValueAtTime(0, t); ambG.gain.linearRampToValueAtTime(document.hidden ? 0 : ambVol(), t + 2.5);
+// ---------- cơ chế đợt 4: đòn đặc biệt theo loại vũ khí, túm/quật, phá thủ, bổ nhào, đổi pha trùm ----------
+// main.js gọi cho mọi sự kiện trận (trước xử lý mặc định); trả về true = đã tự phát tiếng, bỏ qua tiếng mặc định.
+const SPS = { iai: 'iai', backstab: 'sweepB', poke: 'pokeS', crush: 'crushS', shBash: 'shBashS', plunge: 'plungeS' }; // tiếng vung riêng
+const SPH = { backstab: 'stab', poke: 'pokeH', crush: 'crushH' }; // lớp thêm khi trúng
+const PH = new WeakMap(), TXT = { 'TÚM!': ['block', 'clinch'], 'QUẬT NGÃ!': ['swing', 'heave'], 'BỊ TÚM!': ['chain', 'bclinch'], '!': ['counter', 'bgrab'] };
+const byId = (b, id) => { if (!b || id == null) return null; for (const f of b.f) if (f.id === id) return f; return null; };
+export function moveSfx(e, b, g) {
+  const k = e.k;
+  if (k === 'swing') { const sp = SPS[e.mv]; if (!sp) return false; aka('swing', null); aka('whiff', null); if (e.mv === 'iai') aka('dash', null); sfx(sp); if (eng) eng.bump(0.02); return true; }
+  if (k === 'hit') { const a = byId(b, e.by), m = a && a.mv && a.mv.id; if (m === 'shBash') { swallow.add('hit'); sfx('shBash'); return true; }
+    const L = SPH[m]; if (!L) return false; impact(g || 'hand', e.big, e.dmg); sfx(L); return true; }
+  if (k === 'land') { if (e.big) return false; if (e.soft) sfx('landH'); else aka('dash', 'step'); return false; } // lướt bước: logic phát 'land' rồi 'dash'
+  if (k === 'dash') { aka('dash', 'dash'); return false; }
+  if (k === 'shock') { if (e.big) aka('slam', 'plunge'); return false; }
+  if (k === 'slam') { sfx('bodyslam'); return false; }
+  if (k === 'gbreak') { let cr = false; if (b) for (const f of b.f) if (f.st === 'atk' && f.mv && f.mv.id === 'crush' && Math.abs(f.x - e.x) < 320) cr = true; aka('break', cr ? 'shatter' : 'gbreak'); return false; }
+  if (k === 'text') { const a = TXT[e.s]; if (a) aka(a[0], a[1]); return false; }
+  if (k === 'aura' && e.f != null) { const f = byId(b, e.f); if (f && f.boss && f.ai) { const ph = (f.ai.bs ? f.ai.bs.ph : 0) + (f.ai.ph2 ? 0.5 : 0); if (ph > (PH.get(f) || 0)) { PH.set(f, ph); aka('aura', 'phase'); } } return false; }
+  return false;
 }
+
+// ---------- âm nền theo bản đồ (rất nhẹ, theo âm lượng nhạc) ----------
+// bake: lớp dựng sẵn một lần thành vòng lặp (mưa: hàng trăm hạt/giây chỉ tốn 2 nút); L: các lớp ồn lọc chạy liên tục [kiểu lọc, tần số, Q, âm lượng, LFO Hz, độ sâu LFO, ồn nâu]; drone: hai sin trầm; ev: nốt rời đặt lịch theo bộ hẹn giờ nhạc
+const AMB = {
+  temple: { L: [['lowpass', 520, 0.7, 0.5, 0.07, 0.45]] },
+  bamboo: { L: [['bandpass', 900, 1.4, 0.55, 0.13, 0.6]] },
+  roof: { L: [['lowpass', 260, 0.7, 0.6, 0.05, 0.3]], drone: 49 },
+  snow: { L: [['bandpass', 1300, 6, 0.4, 0.09, 0.7]] },
+  volcano: { L: [['lowpass', 140, 0.8, 1, 0.11, 0.5, 1]] },
+  storm: { L: [['highpass', 2600, 0.6, 0.3, 0.04, 0.25]], drone: 41 },
+  sakura: { L: [['bandpass', 700, 1.2, 0.45, 0.1, 0.55]] },
+  void: { L: [['lowpass', 300, 0.7, 0.35, 0.06, 0.4]], drone: 55 },
+  // đền mưa đêm: màn mưa rộng + tiếng rào trầm trên mái + lấp lánh hạt mưa; giọt rơi vũng nước, sấm rền xa
+  shrine: { bake: 'rain', bv: 0.75, L: [['lowpass', 650, 0.6, 0.6, 0.08, 0.25, 1]], ev: 'rain' },
+  // phế tích hoàng hôn: gió hú cộng hưởng + cát rít mảnh; từng cơn gió cuộn cát
+  desert: { L: [['bandpass', 420, 2.4, 0.8, 0.045, 0.6], ['bandpass', 1700, 5, 0.16, 0.07, 0.45]], ev: 'wind' },
+  // động pha lê: ù trầm của lòng đất + drone rất thấp; giọt nước rơi vang trong hang
+  cavern: { L: [['lowpass', 170, 0.7, 0.6, 0.03, 0.3, 1], ['bandpass', 1200, 9, 0.07, 0.05, 0.4]], drone: 36.7, ev: 'cave' },
+  // cổ chiến trường: gió đồng trống, trống trận vọng từ xa, tù và thấp thoáng
+  field: { L: [['bandpass', 560, 1.5, 0.6, 0.06, 0.55], ['lowpass', 200, 0.7, 0.45, 0.04, 0.3, 1]], ev: 'war' }
+};
+// mưa: ồn hồng nhạt (màn mưa) + ~180 hạt/giây gõ lên đá/ngói (xung ngắn có cao độ ngẫu nhiên), 4s lặp liền (đuôi hoà vào đầu)
+const BAKE = { rain: (sr) => { const L = 4, X = 0.15, n = Math.round((L + X) * sr), d = new Float32Array(n); let a = 0, b = 0, c = 0;
+  for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a = 0.97 * a + 0.03 * w; b = 0.6 * b + 0.4 * w; c = w - b; d[i] = 0.5 * (b - a) + 0.18 * c; }
+  for (let k = 0; k < 180 * L; k++) { const st = (Math.random() * L * sr) | 0, f = 1500 + Math.random() * 4500, v = 0.15 + Math.random() * Math.random() * 0.9, w = 6.2832 * f / sr, len = (0.004 + Math.random() * 0.012) * sr;
+    for (let j = 0; j < len && st + j < n; j++) d[st + j] += v * Math.sin(w * j * (1 - 0.3 * j / len)) * Math.exp(-5 * j / len); }
+  const m = Math.round(L * sr), x = n - m; for (let i = 0; i < x; i++) { const g = i / x; d[i] = d[i] * g + d[m + i] * (1 - g); }
+  const o = d.subarray(0, m); let pk = 0; for (let i = 0; i < m; i++) pk = Math.max(pk, Math.abs(o[i])); for (let i = 0; i < m; i++) o[i] *= 0.9 / pk; return o; } };
+const baked = {};
+let amb = null, ambMap = null, ambEv = null, ambNext = 0, ambE = null;
+const ambVol = () => { vols(); return vMute ? 0 : vM * 0.16; };
+function ambLevel(v, t, tau, lin) { for (const [g, k] of [[ambG, 1], [ambW, 0.6]]) { g.gain.cancelScheduledValues(t); if (lin) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * k, t + lin); } else g.gain.setTargetAtTime(v * k, t, tau); } }
+function ambStop() { if (!amb) return; const t = ac.currentTime; ambLevel(0, t, 0.25); const a = amb; amb = null; ambEv = null; for (const n of a) { try { n.stop(t + 1.2); } catch (e) { /* */ } } } // dừng theo đồng hồ âm thanh (không phụ thuộc setTimeout)
+function ambStart(id) {
+  const P = AMB[id]; if (!P || !ctx()) return; const t = ac.currentTime + (amb ? 0.8 : 0.05), nodes = []; if (amb) ambStop(); // đổi vùng: lớp cũ tắt dần trước rồi lớp mới mới lên
+  if (!ambE) { ambE = ac.createGain(); ambE.connect(ambG); ambE.connect(ambW); }
+  if (P.bake) { let B = baked[P.bake]; if (!B) { const d = BAKE[P.bake](ac.sampleRate); B = baked[P.bake] = ac.createBuffer(1, d.length, ac.sampleRate); B.getChannelData(0).set(d); }
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = B; s.loop = true; g.gain.value = P.bv; s.connect(g); g.connect(ambG); s.start(t, Math.random() * 3); nodes.push(s); }
+  for (const [type, f, q, v, lf, d, brown] of P.L) {
+    const s = ac.createBufferSource(); s.buffer = brown ? brownBuf : noiseBuf; s.loop = true; s.loopStart = 0; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; const g = ac.createGain(); g.gain.value = v;
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = lf; lg.gain.value = f * d; lfo.connect(lg); lg.connect(fl.frequency);
+    s.connect(fl); fl.connect(g); g.connect(ambG); s.start(t, Math.random() * 0.9); lfo.start(t); nodes.push(s, lfo);
+  }
+  if (P.drone) { const o = ac.createOscillator(), o2 = ac.createOscillator(), og = ac.createGain(); o.frequency.value = P.drone; o2.frequency.value = P.drone * 1.507; o.type = o2.type = 'sine'; og.gain.value = 0.18; o.connect(og); o2.connect(og); og.connect(ambG); o.start(t); o2.start(t); nodes.push(o, o2); }
+  amb = nodes; ambEv = P.ev ? AEV[P.ev] : null; ambNext = t + 1.5; ambLevel(document.hidden ? 0 : ambVol(), t, 0, 2.5);
+}
+// nốt rời của nền: dựng bằng tone/noise nhưng đổ vào bus nền (theo âm lượng nhạc, có vang). f(t) trả về khoảng chờ tới nốt kế.
+function aAt(t, fn) { const keep = out, k = tOff; out = ambE; tOff = t - ac.currentTime; try { fn(); } catch (e) { /* bỏ qua */ } out = keep; tOff = k; }
+const AEV = {
+  rain: (t) => { aAt(t, () => { const f = R(1800, 4200); tone(f, 0.035, 'sine', R(0.25, 0.6), f * 0.55, 0, 0.002); // giọt rơi vũng nước
+      if (Math.random() < 0.3) noise(0.02, R(0.2, 0.5), 'bandpass', R(3000, 6000), null, 2, 0.01, 0.001); // hạt mưa gõ mái ngói
+      if (Math.random() < 0.025) { noise(2.8, 1.6, 'lowpass', 260, 45, 0.6, 0.1, 0.5, true); tone(42, 2.2, 'sine', 0.8, 30, 0.1, 0.6); } }); // sấm rền xa
+    return R(0.25, 0.9); },
+  wind: (t) => { aAt(t, () => { const f = R(260, 380), d = R(2.4, 4); noise(d, R(0.9, 1.5), 'bandpass', f, f * R(1.8, 2.6), 3, 0, d * 0.45); // cơn gió hú lên rồi lặng
+      noise(d * 0.8, R(0.25, 0.4), 'highpass', 4500, 7000, 0.7, d * 0.2, d * 0.35); }); // cát rít theo gió
+    return R(3.5, 8); },
+  cave: (t) => { aAt(t, () => { const f = R(900, 2100); tone(f, 0.09, 'sine', R(0.4, 0.8), f * 1.9, 0, 0.002); // giọt nước: "plink" vút lên
+      if (Math.random() < 0.35) tone(f * 0.7, 0.07, 'sine', 0.25, f * 1.3, R(0.12, 0.3), 0.002); // giọt thứ hai
+      if (Math.random() < 0.05) { noise(1.2, 0.9, 'lowpass', 500, 60, 0.7, 0.2, 0.05, true); noise(0.6, 0.15, 'bandpass', 2200, 800, 2, 0.3, 0.02); } }); // đá lở xa
+    return R(0.6, 2.8); },
+  war: (t) => { const n = 3 + ((Math.random() * 3) | 0), gap = R(0.42, 0.55); aAt(t, () => { for (let i = 0; i < n; i++) { const v = i === n - 1 ? 1 : R(0.55, 0.8); // một hồi trống trận vọng từ xa
+        tone(R(46, 54), 0.55, 'sine', v, 30, i * gap, 0.006); noise(0.3, v * 0.55, 'lowpass', 320, 70, 0.7, i * gap, 0.004, true); }
+      if (Math.random() < 0.3) { tone(110, 2.6, 'triangle', 0.22, 104, n * gap + 0.4, 0.8); tone(165, 2.4, 'sine', 0.09, 157, n * gap + 0.45, 0.8); } // tù và
+      if (Math.random() < 0.5) noise(3.2, 1.1, 'bandpass', 300, 700, 2.5, 0.5, 1.4); }); // cơn gió đồng
+    return R(5.5, 11); }
+};
+function ambTick(until) { if (!amb || !ambEv) return; if (ambNext < ac.currentTime) ambNext = ac.currentTime + 0.05; let n = 0; while (ambNext < until && n++ < 8) ambNext += ambEv(ambNext); }
 
 // ---------- nhạc nền thích ứng (music.js): menu / theo bản đồ / trùm / nhạc hiệu thắng–thua ----------
 // Bộ hẹn giờ 50ms chỉ đặt lịch trước 220ms trên đồng hồ âm thanh (không phụ thuộc độ trễ khung hình); tắt khi không có nhạc.
 let want = null, lastFight = null, timer = 0, hintT = 0;
-function pumpLoop() { if (!ac || !eng) return; vols(); if (document.hidden || ac.state !== 'running' || vMute || vM < 0.01) return; eng.pump(ac.currentTime + 0.22); } // tắt tiếng / nhạc = 0: không đặt nốt nào (bật lại thì nhảy tới đúng nhịp)
+function pumpLoop() { if (!ac || !eng) return; vols(); if (document.hidden || ac.state !== 'running' || vMute || vM < 0.01) return; eng.pump(ac.currentTime + 0.22); ambTick(ac.currentTime + 0.22); } // tắt tiếng / nhạc = 0: không đặt nốt nào (bật lại thì nhảy tới đúng nhịp)
 function runTimer(on) { if (on && !timer) timer = setInterval(pumpLoop, 50); else if (!on && timer) { clearInterval(timer); timer = 0; } }
 // mode: 'menu' | 'fight' (opt: { map, boss }) | 'win' | 'lose' | 'off'
 export function musicMode(mode, opt) {
@@ -217,4 +326,4 @@ export function musicHint(p, b) {
   eng.hint({ boss, hp: p && !p.dead ? p.hp / p.maxHp : 1, map });
 }
 // chỉ dùng khi kiểm thử: dựng chuỗi âm thanh trên OfflineAudioContext để kết xuất ra tệp WAV
-export const __test = { state: () => ({ ac: ac && ac.state, mode: eng && eng.mode, key: eng && eng.key, notes: eng && eng.notes, I: eng && +eng.I.toFixed(2), timer: !!timer }), attach(oac) { build(oac); vS = 0.8; vM = 0.4; vMute = false; volT = 1e15; const m = vM * 0.8; musicG.gain.value = m; musicW.gain.value = m; return { eng, sfx, impact, swingSfx, castSfx, at: (t) => { tOff = t; } }; } };
+export const __test = { trace: (on) => { const t = trace; trace = on ? [] : null; return t; }, state: () => ({ ac: ac && ac.state, mode: eng && eng.mode, key: eng && eng.key, notes: eng && eng.notes, I: eng && +eng.I.toFixed(2), timer: !!timer }), attach(oac) { build(oac); vS = 0.8; vM = 0.4; vMute = false; volT = 1e15; const m = vM * 0.8; musicG.gain.value = m; musicW.gain.value = m; return { eng, sfx, impact, swingSfx, castSfx, moveSfx, amb: (id) => ambStart(id), ambTick: (t) => ambTick(t), names: () => Object.keys(SFX), at: (t) => { tOff = t; } }; } };

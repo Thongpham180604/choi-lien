@@ -10,11 +10,13 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 // ---------- thang ngũ cung ----------
-const SC = { gong: [0, 2, 4, 7, 9], shang: [0, 2, 5, 7, 10], zhi: [0, 2, 5, 7, 9], yu: [0, 3, 5, 7, 10], hira: [0, 2, 3, 7, 8], in: [0, 1, 5, 7, 8], iwato: [0, 1, 5, 6, 10] };
+// hijaz: năm âm có quãng 2 tăng (1→4) – màu sa mạc; ryukyu: ngũ cung đảo phương Nam (sáng, trong như pha lê)
+const SC = { gong: [0, 2, 4, 7, 9], shang: [0, 2, 5, 7, 10], zhi: [0, 2, 5, 7, 9], yu: [0, 3, 5, 7, 10], hira: [0, 2, 3, 7, 8], in: [0, 1, 5, 7, 8], iwato: [0, 1, 5, 6, 10], hijaz: [0, 1, 4, 7, 8], ryukyu: [0, 4, 5, 7, 11] };
 const semis = (sc, d) => { const n = sc.length, o = Math.floor(d / n); return sc[d - o * n] + 12 * o; };
 
 // ---------- chủ đề: mỗi bản đồ một sắc thái ----------
 // root: nốt gốc (MIDI) của giọng giai điệu; dr: kiểu trống cơ bản; lead: độ đậm của sáo; drone: độ đậm nền; sw: độ lơi nhịp
+// tuỳ chọn: bell: chuông pha lê/chuông chùa điểm đầu ô nhịp (độ đậm); pl: dời quãng tám đàn tranh; fo: dời quãng tám sáo
 const THEMES = {
   menu: { root: 62, sc: 'yu', bpm: 68, prog: [0, 0, 3, 2, 0, 0, 4, 3], dr: 'calm', lead: 1, drone: 1, sw: 0.1, seed: 11 },
   temple: { root: 62, sc: 'shang', bpm: 84, prog: [0, 0, 3, 4, 0, 2, 3, 0], dr: 'march', lead: 0.8, drone: 0.7, sw: 0.06, seed: 21 },
@@ -24,10 +26,18 @@ const THEMES = {
   volcano: { root: 60, sc: 'iwato', bpm: 112, prog: [0, 0, 1, 0, 3, 2, 1, 0], dr: 'heavy', lead: 0.5, drone: 0.8, sw: 0, seed: 61 },
   storm: { root: 64, sc: 'yu', bpm: 126, prog: [0, 0, 4, 3, 0, 0, 2, 3], dr: 'drive', lead: 0.6, drone: 0.5, sw: 0, seed: 71 },
   sakura: { root: 65, sc: 'gong', bpm: 92, prog: [0, 3, 4, 3, 0, 2, 3, 0], dr: 'march', lead: 1, drone: 0.5, sw: 0.07, seed: 81 },
-  void: { root: 61, sc: 'in', bpm: 66, prog: [0, 0, 1, 1, 0, 0, 4, 3], dr: 'calm', lead: 0.7, drone: 1.2, sw: 0.03, seed: 91 }
+  void: { root: 61, sc: 'in', bpm: 66, prog: [0, 0, 1, 1, 0, 0, 4, 3], dr: 'calm', lead: 0.7, drone: 1.2, sw: 0.03, seed: 91 },
+  // đền mưa đêm: chậm, u buồn, chuông chùa xa giữa tiếng mưa
+  shrine: { root: 63, sc: 'in', bpm: 72, prog: [0, 0, 3, 1, 0, 0, 4, 1], dr: 'calm', lead: 1, drone: 1.1, sw: 0.05, seed: 101, bell: 0.5, fo: -12 },
+  // phế tích hoàng hôn: thang hijaz, nhịp baladi lơi, sáo dài như gió cát
+  desert: { root: 62, sc: 'hijaz', bpm: 98, prog: [0, 0, 1, 0, 3, 2, 1, 0], dr: 'baladi', lead: 1, drone: 0.9, sw: 0.12, seed: 111 },
+  // động pha lê: đàn tranh cao, chuông pha lê, nền drone dày, ít trống
+  cavern: { root: 68, sc: 'ryukyu', bpm: 80, prog: [0, 3, 0, 2, 0, 3, 4, 1], dr: 'calm', lead: 0.6, drone: 1.3, sw: 0.03, seed: 121, bell: 1, pl: 12 },
+  // cổ chiến trường: trống trận dồn mỗi phách, giai điệu trầm hùng
+  field: { root: 57, sc: 'shang', bpm: 108, prog: [0, 0, 3, 3, 0, 0, 4, 2], dr: 'war', lead: 0.8, drone: 0.9, sw: 0, seed: 131, fo: -12 }
 };
-const DARK = { gong: 'yu', shang: 'yu', zhi: 'hira', yu: 'hira', hira: 'in', in: 'in', iwato: 'iwato' };
-const DRUP = { calm: 'march', march: 'drive', drive: 'heavy', heavy: 'heavy' };
+const DARK = { gong: 'yu', shang: 'yu', zhi: 'hira', yu: 'hira', hira: 'in', in: 'in', iwato: 'iwato', hijaz: 'in', ryukyu: 'hira' };
+const DRUP = { calm: 'march', march: 'drive', drive: 'heavy', heavy: 'heavy', baladi: 'drive', war: 'heavy' };
 function theme(map, boss) {
   const b = THEMES[map] || THEMES.temple; if (!boss) return b;
   return { ...b, sc: DARK[b.sc], bpm: Math.round(Math.max(96, b.bpm * 1.14)), dr: b.dr === 'calm' ? 'drive' : 'heavy', lead: b.lead * 0.8, drone: b.drone, sw: 0, seed: b.seed + 5, boss: 1 };
@@ -39,7 +49,9 @@ const DR = {
   calm: { o: '9...............', t: '..........5.....', k: '....3.......3...', h: '' },
   march: { o: '8.......5.......', t: '9.....6.9..5....', k: '....6.......6...', h: '..4...4...4...4.' },
   drive: { o: '9.......8.......', t: '9..7..7.9..7.6..', k: '....8..5....8.5.', h: '4343434343434343' },
-  heavy: { o: '9.....7.9.....7.', t: '9..8..8.9.78..8.', k: '....9.......9...', h: '5353535353535353' }
+  heavy: { o: '9.....7.9.....7.', t: '9..8..8.9.78..8.', k: '....9.......9...', h: '5353535353535353' },
+  baladi: { o: '8.......6.......', t: '9.7...8.9...7...', k: '......6.....6.4.', h: '..3...3...3...3.' }, // dum-dum-tek-dum-tek
+  war: { o: '9...7...9...7...', t: '9..6..6.9..6.67.', k: '....7.......7...', h: '..4...4...4...4.' } // trống trận mỗi phách
 };
 const V = (s, i) => (s && s[i] && s[i] !== '.' ? +s[i] / 9 : 0);
 // đàn tranh: rải hợp âm (chỉ số âm trong hợp âm ngũ cung)
@@ -129,7 +141,8 @@ export class Music {
       () => { B.shime = mk(drum(sr, 340, 0.3, 16, 0.3, 1.1, 0.4, 3)); B.ka = mk(partials(sr, 0.12, [[1720, 1, 60], [2890, 0.55, 90], [4600, 0.2, 140]], 4, 0.6)); },
       () => { const n = Math.ceil(0.09 * sr), d = new Float32Array(n), r = rng(5); let p = 0; for (let i = 0; i < n; i++) { const t = i / sr, w = r() * 2 - 1; d[i] = (w - p) * Math.min(1, t / 0.006) * Math.exp(-t * 55); p = w; } B.shaker = mk(norm(d, 0.9)); },
       () => { const d = partials(lo, 4, [[98, 1, 1.15], [147.5, 0.5, 1.3, 6], [204.8, 0.55, 1.05, 3], [238, 0.3, 1.8], [292.6, 0.35, 1.5, 2], [356, 0.18, 2.4, 1.5], [431, 0.14, 2.7, 1], [597, 0.08, 3.2, 1]], 6, 0.5); fadeEnd(d, lo, 1.2); B.gong = mk(d, lo); },
-      () => { B.flute = { b: mk(flute(sr, 587.33, 2.6, 7)), f: 587.33 }; }
+      () => { B.flute = { b: mk(flute(sr, 587.33, 2.6, 7)), f: 587.33 }; },
+      () => { const d = partials(sr, 2.4, [[1046.5, 1, 2.2], [2886, 0.45, 3.4], [5650, 0.2, 6], [9340, 0.07, 9], [1049.5, 0.5, 2.6]], 8, 0.15); fadeEnd(d, sr, 0.5); B.bell = { b: mk(d), f: 1046.5 }; } // chuông pha lê: hoạ âm không điều hoà, hai mode gần nhau tạo nhịp phách
     ];
   }
   build() { if (this.B) return; if (!this.jq) this.jq = this._jobs(); while (this.jq.length) this.jq.shift()(); this.B = this.B0; }
@@ -218,7 +231,7 @@ export class Music {
     }
     const I = this.I, k = 1 - Math.exp(-sd / 1.6), tgt = { perc: sstep(0.14, 0.32, I), taiko: sstep(0.34, 0.52, I), big: sstep(0.62, 0.82, I), lead: th.lead * (menu ? 1 : (bar >> 2) & 1 ? 1 - 0.4 * sstep(0.6, 0.9, I) : 0), trem: this.ph2 === 2 && this.bossF < 0.25 ? 1 : 0 };
     for (const key in lv) lv[key] += (tgt[key] - lv[key]) * k;
-    const sc = SC[th.sc], root = th.root + (this.ph2 === 2 ? 1 : 0), ch = th.prog[bar % th.prog.length], hum = () => (Math.random() - 0.5) * 0.008;
+    const sc = SC[th.sc], root = th.root + (this.ph2 === 2 ? 1 : 0), ch = th.prog[bar % th.prog.length], hum = () => (Math.random() - 0.5) * 0.008, pr = root - 12 + (th.pl || 0);
     const tt = t + (s & 1 ? th.sw * sd : 0), P = DR[this.dr], fill = phr === 3 && s >= 8 && (bar & 7) === 7 && I > 0.4;
     // trống
     if (lv.big > 0.03) { const v = V(P.o, s) || (this.hp < 0.3 && s === 2 ? 0.5 : 0); if (v) this._hit('odaiko', tt + hum(), v * lv.big * 0.9, 1, 1, 1); }
@@ -233,12 +246,14 @@ export class Music {
     if (lv.taiko > 0.05 && (s === 0 || s === 6 || s === 10) && !(phr === 3 && s === 10)) this._pitched(this.B.bass, root - 24 + semis(sc, ch), tt, (s ? 0.45 : 0.6) * lv.taiko, 1, 0, s ? 0.5 : 0.9);
     // đàn tranh rải
     const leadOn = lv.lead > 0.1, pv = leadOn ? 0.75 : 1;
-    if (I < 0.42 || menu) { if (!(s & 1) && (!menu || s !== 14)) { const d = ch + ARP_SLOW[s >> 1]; this._pitched(this.B.pluck, root - 12 + semis(sc, d), tt + hum(), (s % 8 === 0 ? 0.34 : 0.22) * pv, (s >> 1) % 3, 2, 1.6); } }
-    else if (FAST_MASK[s] === '1') { const d = ch + ARP_FAST[s]; this._pitched(this.B.pluck, root - 12 + semis(sc, d), tt + hum(), (s % 4 === 0 ? 0.3 : 0.17) * pv, s % 3, 1, 0.7); }
+    if (I < 0.42 || menu) { if (!(s & 1) && (!menu || s !== 14)) { const d = ch + ARP_SLOW[s >> 1]; this._pitched(this.B.pluck, pr + semis(sc, d), tt + hum(), (s % 8 === 0 ? 0.34 : 0.22) * pv, (s >> 1) % 3, 2, 1.6); } }
+    else if (FAST_MASK[s] === '1') { const d = ch + ARP_FAST[s]; this._pitched(this.B.pluck, pr + semis(sc, d), tt + hum(), (s % 4 === 0 ? 0.3 : 0.17) * pv, s % 3, 1, 0.7); }
+    // chuông: điểm nốt hợp âm ở đầu ô nhịp (động pha lê thêm nốt rơi lác đác ở phách lẻ)
+    if (th.bell && this.B.bell && (s === 0 ? (bar & 1) === 0 || th.bell >= 1 : th.bell >= 1 && s === 10 && Math.random() < 0.35)) this._pitched(this.B.bell, root + 12 + semis(sc, ch + (s ? 2 + ((Math.random() * 3) | 0) : 0)), tt, th.bell * (s ? 0.06 : 0.1) * (1 - 0.5 * I), s ? 0 : 2, 2, 2);
     if ((bar & 7) === 7 && s === 15 && !this.want) { const tg = root + semis(sc, th.prog[0]), d0 = 5; for (let i = 0; i < 6; i++) this._pitched(this.B.pluck, tg - 12 + semis(sc, d0 - 6 + i), t + sd - (6 - i) * 0.032, 0.14 + i * 0.03, i % 3, 2, 0.9); }
     if (lv.trem > 0.05 && (s & 3) !== 3) this._pitched(this.B.pluck, root + semis(sc, ch + 4), tt, (s & 1 ? 0.1 : 0.15) * lv.trem, 2, 0, 0.2); // vê đàn (tỳ bà) khi trùm sắp gục
     // sáo
-    if (leadOn) { const cell = this.motif[phr]; for (const [st, len, d] of cell) if (st === s) this._flute(root + semis(sc, d), tt, len * sd * 0.95, 0.24 * lv.lead, 1); }
+    if (leadOn) { const cell = this.motif[phr]; for (const [st, len, d] of cell) if (st === s) this._flute(root + (th.fo || 0) + semis(sc, d), tt, len * sd * 0.95, 0.24 * lv.lead, 1); }
   }
   // ---------- phát một nốt (2 nút) ----------
   _out(g, pan, wet) { g.connect(this.pan[pan]); if (wet === 2) g.connect(this.wHi); else if (wet === 1) g.connect(this.wLo); }
