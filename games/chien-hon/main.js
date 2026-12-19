@@ -4,7 +4,7 @@ import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEAS
 import { Scene } from './scene.js';
 import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
-import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint, moveSfx } from './audio.js';
+import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint, moveSfx, foley } from './audio.js';
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
 import { matchEnd } from './progression.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
@@ -227,6 +227,7 @@ function demo() {
 function update(dt) {
   if (!G) return; const b = G.b;
   if (rotHold && G.kind !== 'demo') { Input.endFrame(); return; } // gợi ý xoay ngang đang che màn hình: giữ nguyên trận (cả màn VS) tới khi xoay/đóng gợi ý
+  if (G.kind !== 'demo') foley(b, G.phase === 'intro' ? 0 : dt); // foley: bước chân theo nền, vải, rút vũ khí đầu hiệp (audio.js)
   if (G.phase === 'intro') { G.phaseT += dt; if (G.phaseT > introLen()) { G.phase = 'fight'; G.phaseT = 0; } Input.endFrame(); return; }
   if (G.kind !== 'demo') {
     if (G.kind === 'duo') { Input.apply(G.p1, 'p1', 0); Input.apply(G.p2, 'p2', 1); }
