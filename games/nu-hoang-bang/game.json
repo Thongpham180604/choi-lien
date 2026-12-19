@@ -34,7 +34,7 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
+      "name": "Leo hạng",
       "name_en": "Hard CPU"
     },
     {
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi bên có 4 nữ hoàng trên bàn 6×6. Một lượt gồm hai bước:\n1. Đi một nữ hoàng như quân hậu cờ vua: ngang, dọc hoặc chéo, bao nhiêu ô cũng được, không vượt qua quân hay băng.\n2. Từ ô vừa tới, bắn một khối băng ❄️ cũng theo đường hậu. Ô có băng bị chặn vĩnh viễn.\n\nĐến lượt mà không nữ hoàng nào đi được là thua. Dòng \"Vùng\" cho biết mỗi bên đang kiểm soát bao nhiêu ô trống – vây lấy vùng riêng thật rộng!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Each side has 4 queens on a 6×6 board. A turn has two steps:\n1. Move a queen like a chess queen: any distance straight or diagonally, never through pieces or ice.\n2. From where it lands, fire a block of ice ❄️ along a queen line. Ice blocks that square forever.\n\nIf none of your queens can move on your turn, you lose. The \"Area\" readout shows how many empty squares each side controls – wall off a big territory!\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi bên có 4 nữ hoàng trên bàn 6×6. Một lượt gồm hai bước:\n1. Đi một nữ hoàng như quân hậu cờ vua: ngang, dọc hoặc chéo, bao nhiêu ô cũng được, không vượt qua quân hay băng.\n2. Từ ô vừa tới, bắn một khối băng ❄️ cũng theo đường hậu. Ô có băng bị chặn vĩnh viễn.\n\nĐến lượt mà không nữ hoàng nào đi được là thua. Dòng \"Vùng\" cho biết mỗi bên đang kiểm soát bao nhiêu ô trống – vây lấy vùng riêng thật rộng!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Each side has 4 queens on a 6×6 board. A turn has two steps:\n1. Move a queen like a chess queen: any distance straight or diagonally, never through pieces or ice.\n2. From where it lands, fire a block of ice ❄️ along a queen line. Ice blocks that square forever.\n\nIf none of your queens can move on your turn, you lose. The \"Area\" readout shows how many empty squares each side controls – wall off a big territory!\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: chọn nữ hoàng → ô đi → ô bắn băng · Z hoàn tác",
     "keyboard_en": "Mouse: queen → destination → ice target · Z to undo",

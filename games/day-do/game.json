@@ -34,7 +34,7 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
+      "name": "Leo hạng",
       "name_en": "Hard CPU"
     },
     {
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Bàn 6×6 phủ kín quân Tím và Hồng xen kẽ.\n\nMỗi lượt chọn một quân của bạn và đẩy nó sang ô kề bên (trên, dưới, trái, phải) đang có quân đối thủ: quân đối thủ bị loại, quân bạn đứng vào chỗ đó, ô cũ bỏ trống. Không được đi vào ô trống.\n\nĐến lượt mà không còn nước đẩy nào là thua. Mẹo: giữ quân của mình thành cụm sát quân đối thủ, đừng để chúng bị cô lập.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "A 6×6 board fully packed with alternating Purple and Pink pieces.\n\nOn your turn push one of your pieces onto an orthogonally adjacent enemy piece: the enemy is removed, your piece takes its square and leaves an empty one behind. You can never move into an empty square.\n\nIf you have no push on your turn, you lose. Tip: keep your pieces in contact with the enemy and avoid getting isolated.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Bàn 6×6 phủ kín quân Tím và Hồng xen kẽ.\n\nMỗi lượt chọn một quân của bạn và đẩy nó sang ô kề bên (trên, dưới, trái, phải) đang có quân đối thủ: quân đối thủ bị loại, quân bạn đứng vào chỗ đó, ô cũ bỏ trống. Không được đi vào ô trống.\n\nĐến lượt mà không còn nước đẩy nào là thua. Mẹo: giữ quân của mình thành cụm sát quân đối thủ, đừng để chúng bị cô lập.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 6×6 board fully packed with alternating Purple and Pink pieces.\n\nOn your turn push one of your pieces onto an orthogonally adjacent enemy piece: the enemy is removed, your piece takes its square and leaves an empty one behind. You can never move into an empty square.\n\nIf you have no push on your turn, you lose. Tip: keep your pieces in contact with the enemy and avoid getting isolated.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",

@@ -22,8 +22,8 @@
   "order": 124,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Giữ ngón tay (hoặc Space) để que dài ra, thả để que đổ ngang. Đầu que phải rơi trên cột tiếp theo thì Bông mới qua được.\n\nMỗi cột qua được +1 điểm. Đầu que rơi đúng vạch đỏ giữa cột là “Hoàn hảo” – được thưởng thêm, và chuỗi hoàn hảo liên tiếp thưởng càng nhiều.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Hold (or Space) to grow the stick, release to let it fall. Its tip must land on the next pillar for Bông to cross.\n\nEach pillar crossed scores 1. Landing on the red mark in the middle is \"Perfect\" for a bonus, and perfect streaks pay even more.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Giữ ngón tay (hoặc Space) để que dài ra, thả để que đổ ngang. Đầu que phải rơi trên cột tiếp theo thì Bông mới qua được.\n\nMỗi cột qua được +1 điểm. Đầu que rơi đúng vạch đỏ giữa cột là “Hoàn hảo” – được thưởng thêm, và chuỗi hoàn hảo liên tiếp thưởng càng nhiều.\n\nCàng đi xa cột càng hẹp, khe càng rộng; từ cột thứ 15 có cột trôi qua lại – canh nhịp mà thả que!\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Hold (or Space) to grow the stick, release to let it fall. Its tip must land on the next pillar for Bông to cross.\n\nEach pillar crossed scores 1. Landing on the red mark in the middle is \"Perfect\" for a bonus, and perfect streaks pay even more.\n\nThe further you go the narrower the pillars and wider the gaps; from pillar 15 some pillars drift back and forth – time your drop!\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
   "controls": {
     "keyboard": "Giữ Space",
     "keyboard_en": "Hold Space",

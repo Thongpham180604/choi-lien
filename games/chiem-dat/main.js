@@ -19,6 +19,7 @@ function botTurn(g, u) { // AI đơn giản: ra ngoài vài bước, rẽ, rồi
   const id = u.id + 1, inside = g.own[u.y * N + u.x] === id, safe = (d) => { const X = u.x + DX[d], Y = u.y + DY[d]; return X >= 0 && Y >= 0 && X < N && Y < N && g.tr[Y * N + X] !== id && d !== (u.dir + 2) % 4; };
   if (inside) { u.out = 0; u.plan = 4 + Math.floor(Math.random() * 7); if (Math.random() < 0.2 || !safe(u.dir)) { const ds = [0, 1, 2, 3].filter(safe); if (ds.length) u.dir = pick(ds); } return; }
   u.out++; let want = u.dir;
+  if (g.smart) for (const v of g.units) if (v !== u && v.alive && Math.abs(v.x - u.x) + Math.abs(v.y - u.y) < 7 && u.out > 2) u.out = Math.max(u.out, u.plan * 2 + 1); // máy khó: thấy địch gần là rút về
   if (u.out === u.plan || u.out === u.plan * 2) want = (u.dir + (Math.random() < 0.5 ? 1 : 3)) % 4;
   if (u.out > u.plan * 2) { let bx = u.x, by = u.y, bd = 1e9; for (let i = 0; i < N * N; i += 3) if (g.own[i] === id) { const d = Math.abs(i % N - u.x) + Math.abs(((i / N) | 0) - u.y); if (d < bd) { bd = d; bx = i % N; by = (i / N) | 0; } } const opts = [0, 1, 2, 3].filter(safe).sort((a, b) => (Math.abs(u.x + DX[a] - bx) + Math.abs(u.y + DY[a] - by)) - (Math.abs(u.x + DX[b] - bx) + Math.abs(u.y + DY[b] - by))); if (opts.length) want = opts[0]; }
   // né đuôi người chơi thì không, nhưng thích cắt đuôi nếu ngay cạnh
@@ -29,19 +30,19 @@ arcade({
   coins: (score) => score / 20,
   W, H, modes: [['easy', 'Dễ (2 máy)', 'Easy (2 bots)'], ['hard', 'Khó (3 máy)', 'Hard (3 bots)']],
   sub: () => T('Vuốt hoặc dùng mũi tên để đổi hướng', 'Swipe or use the arrow keys to turn'),
-  init(mode, api) { const g = { shield: api.perk('shield'), fast: 1 - api.perk('fast') * 0.06, own: new Uint8Array(N * N), tr: new Uint8Array(N * N), units: [], acc: 0, cx: 0, cy: 0, t: 0, kos: 0, pendingKill: [], best: 0, sw: null };
-    const n = mode === 'hard' ? 4 : 3; for (let i = 0; i < n; i++) { const u = { id: i, rad: i ? 1 : 1 + api.perk('home') }; g.units.push(u); home(g, u); } g.cx = g.units[0].x - W / CS / 2; g.cy = g.units[0].y - H / CS / 2; return g; },
+  init(mode, api) { const g = { smart: mode === 'hard', shield: api.perk('shield'), fast: 1 - api.perk('fast') * 0.06, own: new Uint8Array(N * N), tr: new Uint8Array(N * N), units: [], acc: 0, cx: 0, cy: 0, t: 0, kos: 0, pendingKill: [], best: 0, sw: null };
+    const n = mode === 'hard' ? 4 : 3; for (let i = 0; i < n; i++) { const u = { id: i, rad: i ? 1 : 1 + api.perk('home') }; g.units.push(u); home(g, u); } const me = g.units[0], dx = N / 2 - me.x, dy = N / 2 - me.y; me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); g.cx = g.units[0].x - W / CS / 2; g.cy = g.units[0].y - H / CS / 2; return g; },
   down(x, y, g) { g.sw = [x, y]; },
   move(x, y, d, g) { if (!d || !g.sw) return; const dx = x - g.sw[0], dy = y - g.sw[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return; const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); g.units[0].next = dir; g.sw = [x, y]; },
   up(x, y, g) { g.sw = null; },
   key(c, g) { const d = { ArrowRight: 0, KeyD: 0, ArrowDown: 1, KeyS: 1, ArrowLeft: 2, KeyA: 2, ArrowUp: 3, KeyW: 3 }[c]; if (d != null) g.units[0].next = d; },
   update(dt, g, api) {
-    g.t += dt; g.acc += dt; const me = g.units[0];
+    g.t += dt; g.acc += dt; g.bump = Math.max(0, (g.bump || 0) - dt); const me = g.units[0];
     const step = STEP * g.fast; while (g.acc >= step) { g.acc -= step;
       for (const u of g.units) { if (!u.alive) { if (u.id && (u.respawn -= STEP) <= 0) home(g, u); continue; }
         if (u.id === 0) { if (u.next != null && u.next !== (u.dir + 2) % 4) u.dir = u.next; u.next = null; } else botTurn(g, u);
         u.px = u.x; u.py = u.y; const X = u.x + DX[u.dir], Y = u.y + DY[u.dir];
-        if (X < 0 || Y < 0 || X >= N || Y >= N) { if (u.id === 0) { kill(g, u, api); return finish(g, api, T('Bạn đâm vào tường!', 'You hit the wall!')); } u.dir = (u.dir + 1) % 4; continue; }
+        if (X < 0 || Y < 0 || X >= N || Y >= N) { if (u.id === 0) { const opts = [(u.dir + 1) % 4, (u.dir + 3) % 4].filter((d) => { const a = u.x + DX[d], b = u.y + DY[d]; return a >= 0 && b >= 0 && a < N && b < N && g.tr[b * N + a] !== 1; }).sort((a, b) => (Math.abs(u.x + DX[a] - N / 2) + Math.abs(u.y + DY[a] - N / 2)) - (Math.abs(u.x + DX[b] - N / 2) + Math.abs(u.y + DY[b] - N / 2))); if (!opts.length) { kill(g, u, api); return finish(g, api, T('Bạn bị kẹt ở mép bản đồ!', 'You got stuck at the edge!')); } u.dir = opts[0]; g.bump = 0.3; Hub.sound.tone(220, 0.05, 'square', 0.05); continue; } u.dir = (u.dir + 1) % 4; continue; }
         const k = Y * N + X, t = g.tr[k];
         if (t === u.id + 1) { kill(g, u, api); if (u.id === 0) return finish(g, api, T('Bạn cắt phải đuôi của chính mình!', 'You crossed your own trail!')); continue; }
         if (t) { const v = g.units[t - 1]; kill(g, v, api, u.id); if (v.id === 0 && !v.alive) return finish(g, api, T('Đuôi của bạn bị cắt!', 'Your trail was cut!')); }
@@ -58,7 +59,10 @@ arcade({
     ctx.fillStyle = '#c8c1dc'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#f7f4fb'; ctx.fillRect(ox, oy, N * CS, N * CS);
     const x0 = Math.max(0, Math.floor(g.cx)), y0 = Math.max(0, Math.floor(g.cy)), x1 = Math.min(N, x0 + W / CS + 2), y1 = Math.min(N, y0 + H / CS + 2);
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = y * N + x, o = g.own[k], t = g.tr[k]; if (o) { ctx.fillStyle = COLS[o - 1][1]; ctx.fillRect(ox + x * CS, oy + y * CS, CS + 0.5, CS + 0.5); } if (t) { ctx.fillStyle = COLS[t - 1][2]; ctx.fillRect(ox + x * CS + 3, oy + y * CS + 3, CS - 6, CS - 6); } }
+    ctx.strokeStyle = 'rgba(108,88,191,.07)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = x0; x <= x1; x++) { ctx.moveTo(ox + x * CS, oy + y0 * CS); ctx.lineTo(ox + x * CS, oy + y1 * CS); } for (let y = y0; y <= y1; y++) { ctx.moveTo(ox + x0 * CS, oy + y * CS); ctx.lineTo(ox + x1 * CS, oy + y * CS); } ctx.stroke();
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = y * N + x, o = g.own[k]; if (o) { ctx.fillStyle = COLS[o - 1][1]; ctx.fillRect(ox + x * CS, oy + y * CS, CS + 0.5, CS + 0.5); if (y + 1 >= N || g.own[k + N] !== o) { ctx.fillStyle = COLS[o - 1][2]; ctx.fillRect(ox + x * CS, oy + y * CS + CS - 4, CS + 0.5, 4); } } }
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const t = g.tr[y * N + x]; if (t) { ctx.fillStyle = COLS[t - 1][2]; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.roundRect(ox + x * CS + 2, oy + y * CS + 2, CS - 4, CS - 4, 4); ctx.fill(); ctx.globalAlpha = 1; } }
+    if (g.bump > 0) { ctx.strokeStyle = `rgba(232,83,111,${g.bump * 2})`; ctx.lineWidth = 4; ctx.strokeRect(ox, oy, N * CS, N * CS); }
     for (const u of g.units) { if (!u.alive) continue; const x = ox + (u.px + (u.x - u.px) * f) * CS + CS / 2, y = oy + (u.py + (u.y - u.py) * f) * CS + CS / 2;
       ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.arc(x, y + 3, 9, 0, 7); ctx.fill(); ctx.fillStyle = COLS[u.id][0]; ctx.beginPath(); ctx.roundRect(x - 9, y - 9, 18, 18, 5); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 3 + DX[u.dir] * 2, y - 2 + DY[u.dir] * 2, 2.5, 0, 7); ctx.arc(x + 3 + DX[u.dir] * 2, y - 2 + DY[u.dir] * 2, 2.5, 0, 7); ctx.fill();

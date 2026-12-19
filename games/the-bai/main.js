@@ -78,7 +78,7 @@ function startTurn(g) { const c = g.cb, p = c.p; c.turn++; if (!p.s.keep) c.b = 
   c.e = 3 + (p.s.enp || 0) + (c.turn === 1 && g.rel.includes('bell') ? 1 : 0) + (g.rel.includes('lamp') && Math.random() < 1 / 3 ? 1 : 0);
   if (p.s.poi) { g.hp -= p.s.poi; p.s.poi--; if (g.hp <= 0) return lose(g); }
   draw(g, 5 + (c.turn === 1 && g.rel.includes('book') ? 2 : 0)); }
-function playCard(st, idx, api) { const g = st.g, c = g.cb, card = c.hand[idx], d = C[card.id]; if (!d) return; if (d[2] > c.e) { api.toast(T('Không đủ năng lượng', 'Not enough energy')); return Hub.sound.play('error'); }
+function playCard(st, idx, api) { const g = st.g, c = g.cb, card = c && c.hand[idx], d = card && C[card.id]; if (!d) return; if (d[2] > c.e) { api.toast(T('Không đủ năng lượng', 'Not enough energy')); return Hub.sound.play('error'); }
   c.e -= d[2]; c.hand.splice(idx, 1); G = g; const tg = c.en[c.tg] && c.en[c.tg].hp > 0 ? c.en[c.tg] : c.en.find(al); d[6](g, card.u, tg);
   if (d[7] || d[3] === 'p') c.exh.push(card); else c.disc.push(card); Hub.sound.play(d[3] === 'a' ? 'hit' : d[3] === 'p' ? 'unlock' : 'pop'); st.plays++;
   if (!c.en.some(al)) win(st, api); }
@@ -115,15 +115,15 @@ idle({
     if (id.startsWith('card')) return playCard(st, +id.slice(4), api);
     if (id.startsWith('tg')) { g.cb.tg = +id.slice(2); Hub.sound.play('click'); return; }
     if (id === 'end') return endTurn(st, api);
-    if (id.startsWith('take')) { const c = g.rew.cards[+id.slice(4)]; g.deck.push(c); g.rew.cards = []; Hub.sound.play('bonus'); if (g.deck.length >= 30) Hub.unlock('deck30'); return; }
+    if (id.startsWith('take')) { const c = g.rew.cards[+id.slice(4)]; if (!c) return; g.deck.push(c); g.rew.cards = []; Hub.sound.play('bonus'); if (g.deck.length >= 30) Hub.unlock('deck30'); return; }
     if (id === 'relic') { if (g.rew.rel) { g.rel.push(g.rew.rel); if (g.rew.rel === 'heart') { g.mhp += 10; g.hp += 10; } g.rew.rel = null; Hub.sound.play('unlock'); if (g.rel.length >= 6) Hub.unlock('relics'); } return; }
     if (id === 'next') { afterReward(st); if (g.fl + g.act * 10 > st.best) st.best = g.fl + g.act * 10; api.save(); return; }
     if (id === 'rheal') { heal(g, Math.round(g.mhp * 0.3)); g.fl++; g.scr = 'map'; Hub.sound.play('bonus'); return; }
     if (id === 'rup') { g.pickUp = 1; g.scr = 'deck'; return; }
-    if (id.startsWith('dk')) { const c = g.deck[+id.slice(2)]; if (g.pickUp === 1 && !c.u) { c.u = 1; g.pickUp = 0; g.fl++; g.scr = 'map'; Hub.sound.play('unlock'); } else if (g.pickUp === 2) { g.deck.splice(+id.slice(2), 1); g.pickUp = 0; g.rm = 1; g.scr = 'shop'; Hub.sound.play('pop'); } return; }
+    if (id.startsWith('dk')) { const c = g.deck[+id.slice(2)]; if (!c) return; if (g.pickUp === 1 && !c.u) { c.u = 1; g.pickUp = 0; g.fl++; g.scr = 'map'; Hub.sound.play('unlock'); } else if (g.pickUp === 2) { g.deck.splice(+id.slice(2), 1); g.pickUp = 0; g.rm = 1; g.scr = 'shop'; Hub.sound.play('pop'); } return; }
     if (id === 'dpp') { ui.dp = Math.max(0, (ui.dp || 0) - 1); return; } if (id === 'dpn') { ui.dp = (ui.dp || 0) + 1; return; }
     if (id === 'deck') { g.prev = g.scr; g.pickUp = 0; g.scr = 'deck'; return; } if (id === 'back') { g.scr = g.pickUp === 2 ? 'shop' : g.pickUp === 1 ? 'rest' : g.prev || 'map'; g.pickUp = 0; return; }
-    if (id.startsWith('buy')) { const s = g.shop[+id.slice(3)]; if (s.sold || g.gold < s.p) return Hub.sound.play('error'); g.gold -= s.p; s.sold = 1; g.deck.push({ id: s.id, u: 0 }); Hub.sound.play('coin'); return; }
+    if (id.startsWith('buy')) { const s = g.shop && g.shop[+id.slice(3)]; if (!s) return; if (s.sold || g.gold < s.p) return Hub.sound.play('error'); g.gold -= s.p; s.sold = 1; g.deck.push({ id: s.id, u: 0 }); Hub.sound.play('coin'); return; }
     if (id === 'remove') { const cost = 75; if (g.rm || g.gold < cost || g.deck.length <= 5) return Hub.sound.play('error'); g.gold -= cost; g.pickUp = 2; g.scr = 'deck'; return; }
     if (id === 'leave') { g.fl++; g.scr = 'map'; return; }
     if (id.startsWith('ev')) { EV[g.ev][5][+id.slice(2)][2](g, st); g.fl++; g.scr = 'map'; Hub.sound.play('click'); return; }
@@ -132,7 +132,7 @@ idle({
   key(c, st, ui, api) { const g = st.g; if (!g) { if (c === 'Enter') this.click('new', st, ui, api); return; } if (g.scr === 'fight') { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].indexOf(c); if (i >= 0 && i < g.cb.hand.length) playCard(st, i, api); if (c === 'KeyE' || c === 'Enter') endTurn(st, api); if (c === 'Tab' || c === 'KeyT') { const al2 = g.cb.en.map((e, k) => (e.hp > 0 ? k : -1)).filter((k) => k >= 0); g.cb.tg = al2[(al2.indexOf(g.cb.tg) + 1) % al2.length]; } } },
   frame(dt, st, ui, api) { const g = st.g; if (!g) return; while (g._fx && g._fx.length) { const [t, s, col] = g._fx.shift(); let x = W / 2, y = 280; if (t && g.cb) { const k = g.cb.en.indexOf(t), n = g.cb.en.length; x = W / 2 + (k - (n - 1) / 2) * (W / n); y = 120; } api.P.text(x, y, s, col); if (t) api.P.burst(x, y + 10, '#f29c3c', 4, 80); else ui.hurt = 0.25; }
     if (g.cb) for (const e of g.cb.en) if (e.fl) e.fl = Math.max(0, e.fl - dt); if (ui.hurt) ui.hurt = Math.max(0, ui.hurt - dt); },
-  draw(ctx, st, ui, api) {
+  draw(ctx, st, ui, api) { if (st.g && st.g.deck && st.g.deck.some((c) => !c)) st.g.deck = st.g.deck.filter(Boolean); // dọn bản lưu hỏng do chạm đúp
     const g = st.g; const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#2b2148'); bg.addColorStop(1, '#3d2c58'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); if (g && !g._fx) g._fx = [];
     if (!g) { text(ctx, '🃏', W / 2, 120, 60, '#000', 'center', 400); bong(ctx, W / 2 + 46, 110, 22); text(ctx, T('Đấu Bài Phiêu Lưu', 'Card Quest'), W / 2, 180, 24, '#fff', 'center', 900);
       text(ctx, T('Thắng: ', 'Wins: ') + st.wins + '  ·  ' + T('Lượt chơi: ', 'Runs: ') + st.runs, W / 2, 212, 13, '#d6cff0', 'center', 800); text(ctx, T('Lá bài đã mở: ', 'Cards unlocked: ') + (12 + st.unl) + '/' + UNLOCK.length, W / 2, 236, 13, '#d6cff0', 'center', 800);

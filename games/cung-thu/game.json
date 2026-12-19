@@ -1,8 +1,8 @@
 {
   "name": "Cung Thủ",
   "name_en": "Archer",
-  "desc": "Kéo dây cung, tính gió và khoảng cách, thả tay – phập! 10 mũi tên, mỗi lần bia đổi chỗ. Bạn bắn trúng hồng tâm được mấy lần?",
-  "desc_en": "Draw the string, read the wind and distance, release – thwack! Ten arrows, a new target spot each time. How many bullseyes can you land?",
+  "desc": "Giương cung, đọc gió và khoảng cách, thả tay – phập! Mỗi vòng 5 mũi tên: đủ điểm thì đi tiếp, bia ngày càng xa, nhỏ và gió càng mạnh. Bạn trụ được bao nhiêu vòng?",
+  "desc_en": "Draw the string, read the wind and distance, release – thwack! Five arrows per round: score enough to move on while the target gets further, smaller and windier. How many rounds can you last?",
   "cat": "action",
   "tags": [
     "cung thu",
@@ -34,8 +34,8 @@
       "name_en": "Moving target"
     }
   ],
-  "help": "Đặt ngón tay ở bất kỳ đâu rồi kéo lùi về phía sau (ngược hướng muốn bắn) – kéo càng xa lực càng mạnh. Thả tay để bắn. Vệt chấm cho thấy đường bay ban đầu (chưa tính gió).\n\nGió (hiện ở trên) đẩy mũi tên sang trái/phải trong lúc bay. Vòng ngoài 1 điểm, hồng tâm vàng 10 điểm. Mỗi ván 10 mũi tên.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Put your finger anywhere and drag backwards (away from where you aim) – the further you pull, the stronger the shot. Release to fire. The dotted line shows the initial path (without wind).\n\nWind (shown at the top) pushes the arrow left or right in flight. The outer ring is 1 point, the yellow bullseye 10. Ten arrows per game.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Đặt ngón tay ở bất kỳ đâu và kéo lùi (ngược hướng muốn bắn) – kéo càng xa lực càng mạnh. Thả tay để bắn. Vệt chấm cho biết đường bay ban đầu (chưa tính gió). Bàn phím: ↑↓ chỉnh góc, ←→ chỉnh lực, Space bắn.\n\nGió (hiện ở trên) đẩy mũi tên sang trái/phải khi bay. Vòng ngoài 1 điểm, hồng tâm vàng 10 điểm; hồng tâm liên tiếp được thưởng thêm.\n\nMỗi vòng có 5 mũi tên và một mức điểm cần đạt (góc phải). Đủ điểm thì sang vòng mới: bia xa hơn, nhỏ hơn, gió mạnh hơn. Thiếu điểm là hết ván.\n\nTiến trình lâu dài: mỗi ván nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – tên dự phòng cứu bạn khi vòng sắp hỏng!",
+  "help_en": "Put your finger anywhere and drag backwards (away from where you aim) – the further you pull, the stronger the shot. Release to fire. The dotted line shows the initial path (without wind). Keyboard: ↑↓ angle, ←→ power, Space to shoot.\n\nWind (shown at the top) pushes the arrow left or right in flight. The outer ring is 1 point, the yellow bullseye 10; back-to-back bullseyes earn a bonus.\n\nEach round has 5 arrows and a score to reach (top right). Make it and a new round starts: further, smaller target, stronger wind. Fall short and the run ends.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – spare arrows save a failing round!",
   "controls": {
     "keyboard": "↑↓ chỉnh góc · ←→ chỉnh lực · Space bắn · hoặc kéo chuột",
     "keyboard_en": "↑↓ angle · ←→ power · Space to shoot · or drag the mouse",

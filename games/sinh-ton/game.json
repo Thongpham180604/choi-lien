@@ -1,8 +1,8 @@
 {
   "name": "Bông Sinh Tồn",
   "name_en": "Bông Survivors",
-  "desc": "Bầy quái kéo tới từ mọi phía! Bông tự bắn, bạn chỉ cần né và nhặt ngọc để lên cấp, chọn sức mạnh: đạn chùm, lá xoay, xuyên thấu… Trụ đủ 5 phút và hạ Vua Quái.",
-  "desc_en": "Monsters swarm from every side! Bông fires on its own – you dodge, grab gems to level up and pick powers: spread shot, leaf orbit, pierce… Last 5 minutes and topple the Monster King.",
+  "desc": "Bầy quái kéo tới từ mọi phía! Bông tự bắn, bạn chỉ cần né, nhặt ngọc lên cấp và ghép bộ vũ khí: sét xích, vòng gai, hạt nổ, lá xoay… Trụ 5 phút, hạ Vua Quái rồi thử sức ở chế độ vô tận.",
+  "desc_en": "Monsters swarm from every side! Bông fires on its own – dodge, grab gems, level up and build a loadout: chain bolt, thorn ring, seed bombs, leaf orbit… Survive 5 minutes, topple the Monster King, then push on in endless mode.",
   "cat": "action",
   "tags": [
     "sinh ton",
@@ -22,8 +22,8 @@
   "order": 117,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Kéo ngón tay ở bất kỳ đâu như cần điều khiển (hoặc W A S D / mũi tên) để di chuyển. Bông tự động bắn vào con quái gần nhất.\n\nQuái chết rơi ngọc kinh nghiệm – nhặt đủ để lên cấp và chọn 1 trong 3 sức mạnh. Quái mạnh dần theo thời gian; phút thứ 4 Vua Quái xuất hiện. Bạn có 5 tim, bị chạm mất 1 tim. Trụ đủ 5 phút là thắng!\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Drag anywhere like a joystick (or W A S D / arrows) to move. Bông automatically shoots the nearest monster.\n\nDefeated monsters drop XP gems – collect enough to level up and choose 1 of 3 powers. Monsters grow stronger over time; at minute 4 the Monster King arrives. You have 5 hearts and lose one per touch. Survive 5 minutes to win!\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Kéo ngón tay ở bất kỳ đâu như cần điều khiển (hoặc W A S D / mũi tên) để di chuyển. Bông tự động bắn vào con quái gần nhất.\n\nQuái chết rơi ngọc kinh nghiệm – nhặt đủ để lên cấp và chọn 1 trong 3 thẻ: chỉ số (bắn nhanh, đạn chùm, xuyên thấu…) hoặc vũ khí mới (sét xích, vòng gai, hạt nổ, lá xoay – mang tối đa 3 vũ khí phụ, mỗi món lên tới cấp 5). Quái tinh anh viền vàng rơi rương báu = thêm một lần chọn miễn phí.\n\nCoi chừng: quái xanh phun độc từ xa, các đợt bầy quái bao vây ở phút 1:30, 3:00, 4:30, và Vua Quái ở phút thứ 4. Bạn có 5 tim, bị chạm mất 1 tim. Trụ đủ 5 phút là thắng – sau đó chọn Về đích hoặc ở lại Vô tận để kiếm thêm xu.\n\nTiến trình lâu dài: mỗi ván nhận xu theo số quái hạ. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn.",
+  "help_en": "Drag anywhere like a joystick (or W A S D / arrows) to move. Bông automatically shoots the nearest monster.\n\nDefeated monsters drop XP gems – collect enough to level up and choose 1 of 3 cards: stats (fire rate, spread, pierce…) or a new weapon (chain bolt, thorn ring, seed bomb, leaf orbit – carry up to 3 side weapons, each up to level 5). Gold-ringed elites drop a treasure chest = one free extra pick.\n\nWatch out: green spitters shoot from range, encircling swarms arrive at 1:30, 3:00 and 4:30, and the Monster King at minute 4. You have 5 hearts and lose one per touch. Survive 5 minutes to win – then choose Finish or stay in Endless for bonus coins.\n\nLong-term progress: every run earns coins per kill. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades.",
   "controls": {
     "keyboard": "W A S D / mũi tên · 1 2 3 chọn sức mạnh",
     "keyboard_en": "W A S D / arrows · 1 2 3 to choose a power",
