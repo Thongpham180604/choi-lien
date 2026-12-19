@@ -87,7 +87,7 @@ const LESSONS = [
   { id: 'dir', ic: '🧭', t: ['Đòn theo hướng', 'Directional moves'], d: ['Hướng tính theo đối thủ. Mỗi hướng + đánh hoặc đá cho ra một đòn khác (đứng hơi xa để không thành vật ngã).', 'Directions are relative to the foe. Each direction + attack or kick gives a different move (stand a little away so it is not a throw).'],
     dx: 260, goals: () => { const M = ms(); return [['fwd', ['fwd', '+', 'atk|kick']], ['back', ['back', '+', 'atk|kick']], ['down', ['crouch', '+', 'atk|kick']], ['up', ['up', '+', 'atk|kick']], ['air', ['jump', '>', 'atk|kick']], ['run', ['run', '+', 'atk|kick']]]
       .map(([d, k]) => ({ id: d, n: 1, t: DIRT[d], k, mv: [M.atk[d], M.kick[d]] })); } },
-  { id: 'guard', ic: '🛡', t: ['Đỡ đòn', 'Blocking'], d: ['Hình nộm sẽ đánh. Giữ đỡ khi đòn tới – thanh thủ (vàng) cạn thì bị phá thủ.', 'The dummy attacks. Hold block as the hit comes – if the guard bar (gold) empties, your guard breaks.'],
+  { id: 'guard', ic: '🛡', t: ['Đỡ đòn', 'Blocking'], d: ['Hình nộm sẽ đánh. Giữ đỡ khi đòn tới – thanh thủ (vạch nhạt dưới thanh máu) cạn thì bị phá thủ.', 'The dummy attacks. Hold block as the hit comes – if the guard bar (pale strip under your health) empties, your guard breaks.'],
     dx: 150, foe: { seq: ['mid', 'high', 'mid'], gap: 1.1 }, goals: () => [{ id: 'blk', n: 3, t: ['Đỡ được đòn', 'Block hits'], k: ['hold:block'] }] },
   { id: 'levels', ic: '↕', t: ['Đỡ thấp & đòn bổ', 'Low guard & overheads'], d: ['Đòn THẤP phải ngồi đỡ (giữ đỡ + ngồi). Đòn BỔ từ trên phải đứng đỡ. Xem chữ báo trên đầu hình nộm.', 'LOW hits need a crouching guard (block + crouch). OVERHEADS need a standing guard. Watch the cue above the dummy.'],
     dx: 150, foe: { seq: ['low', 'oh'], gap: 1.25, tele: 1 }, goals: () => [{ id: 'low', n: 2, t: ['Ngồi đỡ đòn thấp', 'Crouch-block a low'], k: ['hold:block', '+', 'crouch'], lv: 'lowSlash' }, { id: 'oh', n: 2, t: ['Đứng đỡ đòn bổ', 'Stand-block an overhead'], k: ['hold:block'], lv: 'stepCut' }] },
@@ -97,7 +97,7 @@ const LESSONS = [
     dx: 200, goals: () => [{ id: 'thr', n: 2, t: ['Vật ngã hình nộm', 'Throw the dummy'], k: ['fwd', '+', 'atk'], mv: ['throw', null] }] },
   { id: 'wake', ic: '🔄', t: ['Lăn dậy & bật dậy', 'Wake-up roll & quick rise'], d: ['Để hình nộm quét ngã bạn. Đang nằm: bấm lướt để lăn dậy (bất tử ngắn), bấm nhảy để bật dậy ngay.', 'Let the dummy sweep you. While down: press dodge to roll up (brief i-frames) or jump to quick-rise.'],
     dx: 130, foe: { seq: ['sweep'], gap: 1.4, tele: 1 }, goals: () => [{ id: 'roll', n: 1, t: ['Lăn dậy', 'Wake-up roll'], k: ['dodge'] }, { id: 'rise', n: 1, t: ['Bật dậy', 'Quick rise'], k: ['jump'] }] },
-  { id: 'charge', ic: '💥', t: ['Đòn nặng tụ lực', 'Charged heavy'], d: ['Giữ đòn nặng tới khi lóe vàng "tụ lực đầy" rồi thả: đòn mạnh gần gấp đôi và phá thủ.', 'Hold heavy until the gold "full charge" flash, then release: nearly double damage and guard-breaking.'],
+  { id: 'charge', ic: '💥', t: ['Đòn nặng tụ lực', 'Charged heavy'], d: ['Giữ đòn nặng tới khi lóe sáng "tụ lực đầy" rồi thả: đòn mạnh gần gấp đôi và phá thủ.', 'Hold heavy until the "full charge" flash, then release: nearly double damage and guard-breaking.'],
     dx: 130, goals: () => [{ id: 'chg', n: 1, t: ['Đòn tụ lực đầy trúng đích', 'Land a full-charge heavy'], k: ['hold:hvy'] }] },
   { id: 'special', ic: '✴', t: ['Đòn riêng của vũ khí', 'Weapon special'], d: null, dx: 150, goals: () => specGoals() },
   { id: 'skills', ic: '✨', t: ['Tuyệt chiêu', 'Skills'], d: ['Chiêu tốn khí (xanh) và có hồi chiêu. Trong bài này khí vô hạn, không hồi chiêu.', 'Skills cost ki (blue) and have cooldowns. In this lesson ki is infinite with no cooldown.'],
@@ -142,13 +142,13 @@ function complete() {
   if (first) { gold += LESSON_GOLD; }
   const all = LESSONS.every((l) => t.done[l.id]); if (all && !t.paid) { t.paid = 1; gold += TUT_GOLD; st.final = true; }
   if (gold) addGold(gold); persist(true); st.gold = gold; st.dirty = 1; sfx('round');
-  env.scene.texts.push({ s: 'HOÀN THÀNH!', en: 'LESSON CLEAR!', x: 0, y: 0, life: 1.4, l0: 1.4, c: '#ffd34e', sz: 30, screen: 1 });
+  env.scene.texts.push({ s: 'HOÀN THÀNH!', en: 'LESSON CLEAR!', x: 0, y: 0, life: 1.4, l0: 1.4, c: '#e8dcc0', sz: 30, screen: 1 });
 }
 function next() { if (st.i + 1 < LESSONS.length) load(st.i + 1); else finish(); }
 function finish() { st.end = true; st.dirty = 1; }
 
 // ---------- hình nộm ra đòn: báo trước (chữ trên đầu) rồi ra đòn bằng đúng phím như người chơi ----------
-const TELE = { low: ['THẤP ↓', 'LOW ↓', '#ffb04a'], oh: ['BỔ ↑', 'OVERHEAD ↑', '#ff7a6a'], high: ['CAO', 'HIGH', '#9fd0ff'], sweep: ['QUÉT ↓', 'SWEEP ↓', '#ffb04a'], mid: ['!', '!', '#fff'] };
+const TELE = { low: ['THẤP ↓', 'LOW ↓', '#d9a77c'], oh: ['BỔ ↑', 'OVERHEAD ↑', '#e08a6e'], high: ['CAO', 'HIGH', '#a9c4d8'], sweep: ['QUÉT ↓', 'SWEEP ↓', '#d9a77c'], mid: ['!', '!', '#ece6da'] };
 function foeAI(dt) {
   const L = lesson(), d = st.d, p = st.p, inp = d.in; inp.atk = inp.kick = inp.hvy = inp.jump = inp.dodge = false; inp.s.fill(false); inp.mx = 0; inp.crouch = false; inp.block = false; inp.down = false; inp.up = false;
   const dx = p.x - d.x, dir = Math.sign(dx) || 1, dist = Math.abs(dx);
@@ -203,7 +203,7 @@ export const Tut = {
       case 'chain': if (e.k === 'hit' && e.by === p.id && p.mv && p.mv.btn === 'atk') { inc('hit'); if (p.chain >= 3 || e.combo >= 3) inc('c3'); } break;
       case 'kick': if (e.k === 'hit' && e.by === p.id && p.mv && p.mv.leg) { if (p.mv.dir === 'fin') inc('fin'); else inc('k'); } break;
       case 'dir': if (e.k === 'swing' && e.f === p.id && e.dir) inc(e.dir); break;
-      case 'guard': if ((e.k === 'block' && d.st === 'atk') || (e.k === 'parry' && e.f === p.id)) inc('blk'); if (e.k === 'gbreak' && e.f === p.id) say(['Giữ đỡ quá lâu → vỡ thủ. Thả ra cho thanh vàng hồi lại.', 'Held too long → guard broke. Let go so the gold bar refills.']); break;
+      case 'guard': if ((e.k === 'block' && d.st === 'atk') || (e.k === 'parry' && e.f === p.id)) inc('blk'); if (e.k === 'gbreak' && e.f === p.id) say(['Giữ đỡ quá lâu → vỡ thủ. Thả ra cho thanh thủ hồi lại.', 'Held too long → guard broke. Let go so the guard bar refills.']); break;
       case 'levels': if ((e.k === 'block' && d.st === 'atk' && d.mv) || (e.k === 'parry' && e.f === p.id && d.mv)) { if (d.mv.lvl === 'low') inc('low'); else if (d.mv.oh) inc('oh'); }
         if (e.k === 'lvlhit' && e.f === p.id) say(e.lvl === 'low' ? ['Đòn THẤP: phải NGỒI đỡ (giữ đỡ + ngồi).', 'LOW hit: you must CROUCH-block (block + crouch).'] : ['Đòn BỔ: phải ĐỨNG đỡ (thả ngồi ra).', 'OVERHEAD: you must STAND-block (release crouch).']);
         else if (e.k === 'hit' && e.f === p.id && p.st !== 'block') say(['Nhớ giữ đỡ khi thấy chữ báo!', 'Hold block when you see the cue!']); break;

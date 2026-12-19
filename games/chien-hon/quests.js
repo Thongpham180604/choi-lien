@@ -112,13 +112,13 @@ export { MSTEP, mPts, mStars, mNext, mAdd, mStarTxt, TRAILS, MREW, wCos, setTrai
 
 // ---------- võ đài xếp hạng ----------
 export const TIERS = [
-  { vi: 'Đồng', en: 'Bronze', c: '#c98a4e', at: 0, lv: 2 },
-  { vi: 'Bạc', en: 'Silver', c: '#c9d0de', at: 100, lv: 3 },
-  { vi: 'Vàng', en: 'Gold', c: '#ffd34e', at: 250, lv: 4 },
-  { vi: 'Bạch Kim', en: 'Platinum', c: '#7ae0d0', at: 450, lv: 6 },
-  { vi: 'Kim Cương', en: 'Diamond', c: '#7ab8ff', at: 700, lv: 7 },
-  { vi: 'Cao Thủ', en: 'Master', c: '#b48aff', at: 1000, lv: 8 },
-  { vi: 'Huyền Thoại', en: 'Legend', c: '#ff5a6a', at: 1400, lv: 10 }
+  { vi: 'Đồng', en: 'Bronze', c: '#b98a62', at: 0, lv: 2 },
+  { vi: 'Bạc', en: 'Silver', c: '#bfc2c4', at: 100, lv: 3 },
+  { vi: 'Vàng', en: 'Gold', c: '#cdb27a', at: 250, lv: 4 },
+  { vi: 'Bạch Kim', en: 'Platinum', c: '#a9c2ba', at: 450, lv: 6 },
+  { vi: 'Kim Cương', en: 'Diamond', c: '#9fb6cc', at: 700, lv: 7 },
+  { vi: 'Cao Thủ', en: 'Master', c: '#a998c4', at: 1000, lv: 8 },
+  { vi: 'Huyền Thoại', en: 'Legend', c: '#d9705a', at: 1400, lv: 10 }
 ];
 // ---------- mùa giải: mỗi tháng dương lịch một mùa ----------
 // Hết mùa: thưởng theo bậc cao nhất trong mùa (phải đấu ít nhất 1 trận), hạ mềm 2 bậc, danh hiệu mùa từ bậc Vàng.
