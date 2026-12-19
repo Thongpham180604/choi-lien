@@ -32,7 +32,7 @@ boardGame({
     s.pos.forEach((p, i) => { let x, y; const an = ui.anim; if (an && an.i === i && an.t < 1) { const steps = Math.abs(an.land - an.from), k = Math.min(1, an.t / 0.5); if (k < 1 || steps === 0) { const at = Math.round(an.from + (an.land - an.from) * k); [x, y] = at ? cell(at) : [OX - 14, OY + 10 * CS - 8 - i * 4]; } else { const k2 = Math.min(1, (an.t - 0.5) / 0.4), a = cell(an.land), b = cell(an.to); x = a[0] + (b[0] - a[0]) * k2; y = a[1] + (b[1] - a[1]) * k2; } } else [x, y] = p ? cell(p) : [OX - 14 + 0, OY + 10 * CS - 8 - i * 9];
       const ox = (i % 2) * 8 - 4, oy = (i >> 1) * 8 - 4; ctx.fillStyle = 'rgba(53,45,92,.25)'; ctx.beginPath(); ctx.ellipse(x + ox, y + oy + 6, 7, 3, 0, 0, 7); ctx.fill(); ctx.fillStyle = PC[i]; ctx.beginPath(); ctx.arc(x + ox, y + oy, 7, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
     const rolling = ui.roll > 0; die(ctx, 50, OY + 10 * CS + 73, 50, rolling ? 1 + Math.floor((t * 20) % 6) : s.last || 1, { rot: rolling ? Math.sin(t * 30) * 0.4 : 0 });
-    const human = ui.mode !== 'cpu' || s.p === 1; button(ctx, ...ROLL, T('🎲 Tung', '🎲 Roll'), { disabled: !human, bg: PC[s.p - 1] });
+    const human = ui.mode !== 'cpu' || s.p === 1; button(ctx, ...ROLL, T('Tung', 'Roll'), { disabled: !human, bg: PC[s.p - 1], icon: 'die' });
     s.pos.forEach((p, i) => text(ctx, (i + 1) + ': ' + p, W - 40, OY + 10 * CS + 30 + i * 18, 12, PC[i], 'center', 900));
     if (s.last === 6 && s.who === s.p && ui.t < 1.5) text(ctx, T('Ra 6 – tung tiếp!', 'A six – roll again!'), W / 2, OY + 10 * CS + 34, 12, '#e8862a', 'center', 900);
   }

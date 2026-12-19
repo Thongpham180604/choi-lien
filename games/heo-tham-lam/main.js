@@ -41,7 +41,7 @@ boardGame({
     else if (!rolling && s.log && s.log.hold !== undefined && s.turn === 0) text(ctx, T('Đã cất ', 'Banked ') + s.log.hold + T(' điểm', ' points'), W / 2, 260, 16, '#3fb47a', 'center', 900);
     text(ctx, T('Điểm lượt này: ', 'This turn: ') + s.turn, W / 2, 296, 20, '#352d5c', 'center', 900);
     const human = ui.mode === 'duo' || s.p === 1;
-    button(ctx, ...BR, T('🎲 Tung', '🎲 Roll'), { disabled: !human, bg: '#7b68c8' }); button(ctx, ...BH, T('✋ Cất điểm', '✋ Bank'), { disabled: !human || s.turn === 0, bg: '#3fb47a' });
+    button(ctx, ...BR, T('Tung', 'Roll'), { disabled: !human, bg: '#7b68c8', icon: 'die' }); button(ctx, ...BH, T('Cất điểm', 'Bank'), { disabled: !human || s.turn === 0, bg: '#3fb47a' });
     text(ctx, T('Ra mặt 1 là mất điểm lượt · ai tới 100 trước thắng', 'A 1 loses the turn total · first to 100 wins'), W / 2, H - (Hub.isTouch ? 22 : 30), 11, '#655e85', 'center', 700); if (!Hub.isTouch) text(ctx, T('Phím: Space tung · Enter cất điểm', 'Keys: Space roll · Enter bank'), W / 2, H - 14, 10, '#8a83a8', 'center', 600);
   }
 });

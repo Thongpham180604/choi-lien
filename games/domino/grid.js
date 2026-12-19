@@ -37,6 +37,8 @@ export function die(ctx, x, y, s, v, o = {}) {
 }
 export function button(ctx, x, y, w, h, label, o = {}) {
   ctx.globalAlpha = o.disabled ? 0.4 : 1; ctx.fillStyle = o.bg || '#7b68c8'; ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2); ctx.fill();
-  ctx.font = '800 ' + (o.size || 15) + 'px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = o.fg || '#fff'; ctx.fillText(label, x + w / 2, y + h / 2 + (o.size || 15) * 0.36); ctx.globalAlpha = 1;
+  ctx.font = '800 ' + (o.size || 15) + 'px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = o.fg || '#fff'; let tx = x + w / 2;
+  if (o.icon === 'die') { const tw = ctx.measureText(label).width, ds = Math.min(h * 0.52, 20); tx += ds / 2 + 3; die(ctx, tx - tw / 2 - ds / 2 - 6, y + h / 2, ds, 5, { pip: '#352d5c' }); ctx.fillStyle = o.fg || '#fff'; ctx.font = '800 ' + (o.size || 15) + 'px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; }
+  ctx.fillText(label, tx, y + h / 2 + (o.size || 15) * 0.36); ctx.globalAlpha = 1;
 }
 export const inRect = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
