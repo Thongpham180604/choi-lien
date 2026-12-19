@@ -258,6 +258,8 @@ const ANIME_W = [
 const DMG_KEYS = ['dmg', 'crush', 'amt', 'hp'], SIZE_KEYS = ['r', 'w', 'boom', 'h', 'len'], DUR_KEYS = ['shield', 'heal', 'aura', 'titan', 'life', 'dur', 'root'];
 function scaleP(P, dm, sm, tm) { const o = JSON.parse(JSON.stringify(P)); for (const k in o) { if (typeof o[k] !== 'number') continue; if (DMG_KEYS.includes(k)) o[k] = Math.round(o[k] * dm); else if (SIZE_KEYS.includes(k)) o[k] = Math.round(o[k] * sm); else if (tm && DUR_KEYS.includes(k) && !(k === 'life' && o.spd)) o[k] = +(o[k] * tm).toFixed(2); } return o; }
 
+const SBAL = { ball: 1.19, flare: 1.22, firefist: 1.15, blackfire: 0.87, raikiri: 1.18, tornado: 1.21, sword3: 1.37, ice: 1.32, water: 1.4, grimoire: 0.81, sand: 1.15, gravity: 1.24, push: 1.29, blades: 1.33, rush: 0.85, haki: 1.4, meteor: 1.2, starfall: 1.24, sakura: 1.21, icedrag: 1.39, kidobolt: 1.22, flamek: 1.4, quincy: 0.85, blackflash: 0.76, purple: 1.4, red: 1.4, blue: 1.23, dismantle: 0.85, serious: 1.19, halfhalf: 1.28, explode: 1.32, ora: 0.83, timestop: 1.29, asura: 1.19, galick: 1.33, laxus: 1.16 };
+const WBAL = {katar: 1.25, energy: 1.22, sawblade: 1.3, staff: 1.25, halberd: 1.3, scythe: 1.3, kusari: 1.3, hammer: 0.8, anchor: 0.77, fan: 1.3, pistol: 0.75, duals: 0.77, smg: 0.8, grenade: 0.68, stars: 0.68, kunai: 0.68, boomer: 0.68, eagle: 1.22, bracer: 1.3, tekko: 1.22, broad: 1.01, scim: 1.03, peach: 0.82, twinsw: 1.25, ji: 1.11, serpent: 1.21, magestaff: 1.22, ironchain: 1.3, broom: 1.19, daxe: 1.05, mstar: 0.8, pillar: 0.68, tetsubo: 0.72, tower: 1.22, axeshield: 1.15, ironfan: 1.22, dbarrel: 0.8, laser: 0.75, nailgun: 0.94, sling: 0.7, darts: 0.8, firework: 0.75, longbow: 0.8, javelin: 0.75, taxes: 0.7, chakram: 0.77, sonic: 0.68, mantis: 1.22, bagh: 1.3, gladius: 1.25, dao: 1.25, butterfly: 0.82, lumbersaw: 1.25, pike: 1.3, kama: 1.3, reaper: 1.3, bostaff: 1.3, ruyi: 1.3, fork: 1.3, meteorh: 1.3, flail: 1.3, anvil: 0.72, legion: 1.3, warfan: 1.22, magnum: 0.75, railg: 0.78, blowgun: 0.75, repeater: 0.77, shuriken4: 0.74, molotov: 0.82, zangetsu: 1.06, senbon: 0.84, quincyb: 0.72, powerpole: 1.3, tessen: 1.22, triscythe: 1.25, samehada: 1.25, hiraishin: 0.68, antisword: 1.25, odm: 1.3, spiritfinger: 0.68};
 export function expand(WEAPONS, SKILLS, WGROUP, SGROUP) {
   // ---- vũ khí gốc mới ----
   const byId = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
@@ -266,6 +268,11 @@ export function expand(WEAPONS, SKILLS, WGROUP, SGROUP) {
   for (const [id, vi, en, tpl, g, r, price, mods, d, de, insp] of ANIME_W) { const t = byId[tpl], o = JSON.parse(JSON.stringify(t)); const { draw, fire, ...rest } = mods;
     Object.assign(o, rest, { id, vi, en, g, r, price, tpl, d, de, insp }); if (draw) o.draw = { ...o.draw, ...draw }; if (fire) o.fire = { ...o.fire, ...fire }; WEAPONS.push(o); }
   for (const s of ANIME_S) SKILLS.push(s);
+  // ---- cân bằng vũ khí gốc (đợt 11): hệ số sát thương đo bằng bảng % thắng máy-đấu-máy cấp 6 vs kiếm (/tmp/ad11/ai/t/twall.sh, wfit.sh),
+  // kéo 81 vũ khí lệch dải [27 %, 53 %] về gần trung vị ~40 % (giới hạn ×0,68–×1,3 để người chơi vẫn cảm nhận được bản sắc vũ khí). Súng: chỉnh sát thương đạn, giữ ngưỡng khựng 60.
+  for (const w of WEAPONS) { const m = WBAL[w.id]; if (!m) continue; if (w.fire) { const o = w.fire.dmg; let v = Math.round(o * m); if (!w.fire.boom) v = o >= 60 ? Math.max(60, v) : Math.min(59, v); w.fire.dmg = v; } else { w.dmg = +(w.dmg * m).toFixed(3); w.bal = m; } }
+  // cân bằng chiêu gốc (đợt 11): % thắng kiếm+chiêu vs kiếm+Chưởng khởi đầu (/tmp/ad11/ai/t/sw.mjs) – chiêu hiếm phải đáng tiền hơn: mục tiêu ~48 % + 1,5 %/bậc hiếm; chỉnh sát thương (biến thể Cực Hạn/Thần Tốc kế thừa)
+  for (const sk of SKILLS) { const m = SBAL[sk.id]; if (m && sk.p && sk.p.dmg) { sk.p.dmg = Math.round(sk.p.dmg * m); sk.bal = m; } }
   const baseW = WEAPONS.slice(), baseS = SKILLS.slice();
   // ---- vũ khí hệ nguyên tố: mỗi vũ khí gốc × 10 hệ ----
   for (const w of baseW) for (const e of ELEMS) {
