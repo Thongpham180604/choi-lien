@@ -10,7 +10,7 @@ const LL = (o) => (Hub.lang() === 'en' ? o.en || o.vi : o.vi);
 
 // ---------- danh hiệu ----------
 // q: độ hiếm 0–3 (màu). Danh hiệu mùa giải sz2..sz6 mở khi kết thúc mùa ở bậc đó trở lên.
-const QC = ['#c9d0de', '#7ab8ff', '#b48aff', '#ffd34e'];
+const QC = ['#bdb8ae', '#8eaec2', '#a596c0', '#cdb27a'];
 export const TITLES = {
   vet: { vi: 'Bách Chiến', en: 'Hundred-Fight Veteran', q: 1 }, unc: { vi: 'Vạn Thắng', en: 'Unconquered', q: 3 },
   reaper: { vi: 'Tử Thần Võ Đài', en: 'Arena Reaper', q: 2 },
@@ -193,7 +193,7 @@ function titleHTML(C) {
 function css() {
   if (!W || !W.document || W.document.getElementById('pg-css')) return;
   const s = W.document.createElement('style'); s.id = 'pg-css';
-  s.textContent = `.pg .pg-ic{width:38px;height:38px;flex:none;display:grid;place-items:center;font-size:1.25rem;background:rgba(224,180,90,.08);border:1px solid var(--line);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+  s.textContent = `.pg .pg-ic{width:38px;height:38px;flex:none;display:grid;place-items:center;font-size:1.25rem;background:rgba(200,184,147,.08);border:1px solid var(--line);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 .pg .pg-rn{font-style:normal;font-size:.7rem;letter-spacing:.12em;color:var(--gold);margin-left:4px}
 .pg .pg-pips{display:flex;gap:3px;flex:none}.pg .pg-pips b{width:8px;height:14px;background:rgba(255,255,255,.1);transform:skewX(-14deg)}.pg .pg-pips b.on{background:linear-gradient(180deg,var(--gold2),var(--gold-d))}
 .pg .pg-ach.done{opacity:.7}.pg .pg-season{border-color:var(--c);background:linear-gradient(100deg,color-mix(in srgb,var(--c) 18%,transparent),rgba(20,17,32,.72) 65%)}.pg .pg-season .qt::after{display:none}
