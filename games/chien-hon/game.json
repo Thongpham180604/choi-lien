@@ -31,6 +31,8 @@
   "tagline": "Đối kháng võ thuật: 200 loại vũ khí, 392 tuyệt chiêu, phiêu lưu 8 vùng đất",
   "tagline_en": "Martial-arts fighter: 200 weapon types, 392 moves, an 8-land adventure",
   "accent": "#ff4a6a",
+  "keyart": "keyart.webp",
+  "keyart_sm": "keyart-sm.webp",
   "featured": true,
   "order": 177,
   "added": "2026-12-17",
