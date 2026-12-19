@@ -14,6 +14,8 @@
   "tagline": "Xây bảo tàng: thám hiểm tìm 48 cổ vật, bày 6 phòng, đón khách",
   "tagline_en": "Build a museum: find 48 relics, fill 6 rooms, welcome visitors",
   "accent": "#e0a03a",
+  "keyart": "keyart.webp",
+  "keyart_sm": "keyart-sm.webp",
   "featured": true,
   "order": 35,
   "added": "2026-12-16",

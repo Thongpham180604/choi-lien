@@ -25,6 +25,8 @@
   "tagline": "Phiêu lưu đi cảnh: 8 thế giới, 32 màn, trùm cuối Vua Bão",
   "tagline_en": "Platform adventure: 8 worlds, 32 stages, the Storm King awaits",
   "accent": "#4ab8ff",
+  "keyart": "keyart.webp",
+  "keyart_sm": "keyart-sm.webp",
   "featured": true,
   "order": 16,
   "added": "2026-12-15",
