@@ -138,7 +138,7 @@ test('ngoại hình mới (râu, dấu mặt, màu áo/quần/đai, mắt) đi q
 test('save hỏng: ngoại hình/tuỳ chọn/bộ trang bị sai kiểu được làm sạch', () => {
   const s = migrate({ v: 1, load: { w: 'no_such', s: ['beam', 'beam', 'nope', 5, 'orb', 'blink', 'fire', 'shield'], gear: ['zz', 7], col: 5, look: { hair: 7, skin: null, beard: null, hairC: {} } }, loadP: { w: 5 }, load2: 'x', opt: { map: 'nomap', diff: 99, rounds: 'a', squadN: -5, quality: 'hi', gfx: 'low' } });
   assert.equal(s.load.w, 'sword'); assert.deepEqual(s.load.s, ['beam', 'orb', 'blink', 'fire']); assert.deepEqual(s.load.gear, []); assert.equal(s.load.col, '#e8536f');
-  assert.equal(s.load.look.hair, 'spiky'); assert.equal(s.load.look.skin, '#f3d2b5'); assert.equal(s.load.look.hairC, '#1e1a2a'); assert.equal(s.load.look.beard, null, 'null = không râu được giữ');
+  assert.equal(s.load.look.hair, 'topknot'); assert.equal(s.load.look.skin, '#d6a57e'); assert.equal(s.load.look.hairC, '#1c1816'); assert.equal(s.load.look.beard, null, 'null = không râu được giữ');
   assert.equal(s.loadP.w, 'sword'); assert.equal(s.load2.w, 'katana');
   assert.equal(s.opt.map, 'temple'); assert.equal(s.opt.diff, 4); assert.equal(s.opt.rounds, 3); assert.equal(s.opt.squadN, 2); assert.equal(s.opt.quality, 1); assert.equal(s.opt.gfx, 'low', 'khoá khác giữ nguyên');
   assert.equal(migrate({ opt: { diff: 2.4, rounds: 5 } }).opt.diff, 2); assert.equal(migrate({ opt: { rounds: 5 } }).opt.rounds, 5);

@@ -8,12 +8,15 @@ const Hub = (W && W.Hub) || { get: (k, d) => (k in MEM ? JSON.parse(MEM[k]) : d)
 // sv: phiên bản lược đồ thật; tăng khi đổi cấu trúc và thêm bước nâng cấp vào migrate().
 const VERSION = 1;
 export const SCHEMA = 2;
+// ngoại hình mặc định: võ sĩ thật (búi tóc, áo võ màu chàm sẫm, khăn đỏ sẫm) – không tóc dựng kiểu hoạt hình
+const LOOK0 = { skin: '#d6a57e', hair: 'topknot', hairC: '#1c1816', fit: 'ronin', outfitC: '#3a4058', pantsC: '#22212a', scarf: '#9e1f2a', belt: '#1c1a20' };
+const OLD_LOOK = (L) => L && L.hair === 'spiky' && L.hairC === '#1e1a2a' && L.skin === '#f3d2b5' && !L.fit && !L.outfitC && !L.beard && !L.mark;
 export function fresh() {
   return { v: VERSION, sv: SCHEMA, gold: 150, owned: { w: WEAPONS.filter((w) => !w.price).map((w) => w.id), s: SKILLS.filter((s) => !s.price).map((s) => s.id), a: [] },
     slv: {}, wlv: {}, train: { hp: 0, atk: 0, en: 0, def: 0 },
-    load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { skin: '#f3d2b5', hair: 'spiky', hairC: '#1e1a2a' } },
+    load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { ...LOOK0 } }, lookV: 1,
     loadP: null,
-    load2: { w: 'katana', s: ['fire', 'blink', 'shield'], gear: [], col: '#5ad8ff', look: { skin: '#e8b98f', hair: 'tied', hairC: '#5a8fe0' } },
+    load2: { w: 'katana', s: ['fire', 'blink', 'shield'], gear: [], col: '#5ad8ff', look: { skin: '#c99a72', hair: 'tied', hairC: '#2e2219', fit: 'shadow', outfitC: '#2a2830', pantsC: '#18171c', scarf: '#5a1a24', belt: '#3a3440' } },
     camp: { stars: {} }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
     best: { surv: 0, squad: 0 },
     opt: { quality: 1, diff: 2, map: 'temple', rounds: 3, squadN: 3, bars: 1 }, name: '',
@@ -33,7 +36,8 @@ function loadout(def, raw) {
   // id lạ (đồ đã bỏ / của bản mới hơn) bị loại khỏi bộ trang bị: màn Trang bị đọc thẳng WEAPON[L.w]
   r.w = typeof raw.w === 'string' && WEAPON[raw.w] ? raw.w : def.w; r.s = Array.isArray(raw.s) ? [...new Set(raw.s.filter((x) => typeof x === 'string' && SKILL[x]))].slice(0, 4) : def.s.slice();
   r.gear = Array.isArray(raw.gear) ? [...new Set(raw.gear.filter((x) => typeof x === 'string' && ARMOR[x]))] : []; r.col = str(raw.col, def.col);
-  r.look = { ...def.look, ...strMap(raw.look, def.look) }; return r;
+  // chỉ bổ sung trường bắt buộc (da, tóc, màu tóc): người chơi đã chọn 'theo màu áo' thì không bị gắn lại bộ đồ mặc định
+  const req = { skin: def.look.skin, hair: def.look.hair, hairC: def.look.hairC }; r.look = { ...req, ...strMap(raw.look, req) }; return r;
 }
 // ngoại hình: chỉ giữ giá trị chuỗi (save hỏng có thể chứa số/null làm sập bộ vẽ); id lạ của bản mới hơn vẫn giữ.
 // null = "không có" (vd. râu) được giữ cho các trường tuỳ chọn, trừ trường bắt buộc có mặc định (da, tóc, màu tóc)
@@ -58,6 +62,8 @@ export function migrate(raw) {
   s.owned = { ...ro, w: ids(ro.w, b.owned.w), s: ids(ro.s, b.owned.s), a: ids(ro.a, []) };
   s.slv = numMap(raw.slv, 1); s.wlv = numMap(raw.wlv); s.train = { ...b.train, ...numMap(raw.train) };
   s.load = loadout(b.load, raw.load); s.load2 = loadout(b.load2, raw.load2); s.loadP = loadout(s.load, raw.loadP);
+  // save cũ còn nguyên ngoại hình mặc định cũ (tóc dựng): đổi sang ngoại hình mặc định mới, một lần
+  if (!raw.lookV) for (const k of ['load', 'loadP']) if (s[k] && OLD_LOOK(s[k].look)) s[k].look = { ...LOOK0 }; s.lookV = 1;
   s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars) };
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
   s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
