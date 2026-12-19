@@ -28,6 +28,7 @@
   function t(vi, en) { return lang() === 'en' && en != null ? en : vi; }
 
   Core.applyTheme(doc);
+  try { doc.documentElement.setAttribute("data-hub-game", slug); } catch (e) { /* */ }
 
   // ---------- Lớp phủ (overlay) dùng chung ----------
   var layer = doc.createElement('div');
@@ -38,9 +39,47 @@
   function el(tag, cls, html) { var e = doc.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  // Biểu tượng nét (SVG nội tuyến, không phụ thuộc phông emoji).
+  var ICONS = {
+    pause: '<rect class="f" x="6" y="5" width="4.2" height="14" rx="1.3"/><rect class="f" x="13.8" y="5" width="4.2" height="14" rx="1.3"/>',
+    play: '<path class="f" d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/>',
+    restart: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.6h4.6"/>',
+    exit: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M9.5 16.5 5 12l4.5-4.5"/><path d="M5 12h10.5"/>',
+    grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/>',
+    share: '<path d="M12 15V3.5"/><path d="m7.5 8 4.5-4.5L16.5 8"/><path d="M5 12.5v5.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5.5"/>',
+    trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4.5v1.5A3.5 3.5 0 0 0 8 11"/><path d="M16 6h3.5v1.5A3.5 3.5 0 0 1 16 11"/><path d="M12 13.5V17"/><path d="M8.5 20h7l-.8-3h-5.4z"/>',
+    star: '<path class="f" d="m12 2.8 2.75 5.6 6.15.9-4.45 4.33 1.05 6.12L12 16.87l-5.5 2.88 1.05-6.12L3.1 9.3l6.15-.9z"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4.5c4.5-2.2 7 2.2 13 0v9c-6 2.2-8.5-2.2-13 0"/>',
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.85.85c0 1.7-2.45 2.2-2.45 3.75"/><circle class="f" cx="12" cy="17.2" r="1.15"/>',
+    wrench: '<path d="M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9l-5.2 5.2a1.8 1.8 0 0 0 2.6 2.6l5.2-5.2a4.5 4.5 0 0 0 5.9-5.9l-2.7 2.7-2.5-.4-.4-2.5z"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+  };
+  function icon(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[n] || '') + '</svg>'; }
+  function badge(n, tone) { return '<div class="hub-big hub-badge' + (tone ? ' ' + tone : '') + '">' + icon(n) + '</div>'; }
+  function btn(a, label, ic, cls) { return '<button class="hub-btn' + (cls ? ' ' + cls : '') + '" data-a="' + a + '">' + (ic ? icon(ic) : '') + '<span>' + label + '</span></button>'; }
+  function gameName() { return (lang() === 'en' && meta.name_en) ? meta.name_en : (meta.name !== slug ? meta.name : ''); }
+
   var overlay = null;
-  function closeOverlay() { if (overlay) { overlay.remove(); overlay = null; } }
-  function showOverlay(node) { closeOverlay(); overlay = node; layer.appendChild(node); var b = node.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ } }
+  // Đóng: bỏ class hub-ov ngay (game nào tìm '.hub-ov' sẽ không thấy lớp đang mờ dần), rồi gỡ sau hiệu ứng.
+  function closeOverlay() {
+    if (!overlay) return;
+    var o = overlay; overlay = null;
+    if (Core.reducedMotion()) { o.remove(); return; }
+    o.className = 'hub-ov-out'; o.setAttribute('aria-hidden', 'true');
+    setTimeout(function () { o.remove(); }, 170);
+  }
+  function showOverlay(node) {
+    closeOverlay(); overlay = node;
+    var card = node.querySelector('.hub-card');
+    if (card) { card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); var h = card.querySelector('h2'); if (h) { h.id = 'hub-dlg-' + (++dlgN); card.setAttribute('aria-labelledby', h.id); } }
+    layer.appendChild(node);
+    var b = node.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+  var dlgN = 0;
+  function keysHint(items) {
+    if (isTouch) return '';
+    return '<div class="hub-keys">' + items.map(function (it) { return '<span><kbd>' + it[0] + '</kbd>' + it[1] + '</span>'; }).join('') + '</div>';
+  }
 
   // ---------- Tạm dừng / tiếp tục ----------
   function pause(silent) {
@@ -50,10 +89,13 @@
     music.duck(true);
     post('pausestate', true);
     if (!silent) {
-      var box = el('div', 'hub-ov', '<div class="hub-card"><div class="hub-big">⏸</div><h2>' + t('Tạm dừng', 'Paused') + '</h2>' +
-        '<div class="hub-row"><button class="hub-btn hub-primary" data-a="resume">' + t('Tiếp tục', 'Resume') + '</button>' +
-        '<button class="hub-btn" data-a="restart">' + t('Chơi lại', 'Restart') + '</button>' +
-        (inFrame ? '<button class="hub-btn hub-exit" data-a="exit">🚪 ' + t('Thoát game', 'Exit game') + '</button>' : '') + '</div></div>');
+      var gn = gameName();
+      var box = el('div', 'hub-ov', '<div class="hub-card hub-pause">' + badge('pause') +
+        '<h2>' + t('Tạm dừng', 'Paused') + '</h2>' + (gn ? '<p class="hub-sub hub-gname">' + esc(gn) + '</p>' : '') +
+        '<div class="hub-row">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
+        btn('restart', t('Chơi lại', 'Restart'), 'restart') +
+        (inFrame ? btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit') : '') + '</div>' +
+        keysHint([['Esc', t('tiếp tục', 'resume')]]) + '</div>');
       box.addEventListener('click', function (e) {
         var a = e.target.closest('[data-a]'); if (!a) return;
         if (a.dataset.a === 'resume') resume(); else if (a.dataset.a === 'exit') exitGame(); else restart();
@@ -167,7 +209,7 @@
     musicGain.gain.value = s.music * 0.5;
   }
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
-    root.addEventListener(ev, function () { ensureAudio(); }, { capture: true, passive: true });
+    root.addEventListener(ev, function (e) { if (e.isTrusted) userActive = true; ensureAudio(); }, { capture: true, passive: true });
   });
   function tone(freq, dur, type, vol, slideTo, delay, dest) {
     if (!actx || isMuted()) return;
@@ -235,8 +277,13 @@
     };
   })();
 
+  // Trình duyệt chặn (và ghi lỗi console) khi rung trước lần chạm/bấm đầu tiên của người chơi → bỏ qua tới lúc đó.
+  var userActive = false;
   function vibrate(p) {
-    try { if (Core.settings().vibrate && navigator.vibrate) navigator.vibrate(p || 20); } catch (e) { /* */ }
+    if (!navigator.vibrate) return;
+    var ua = navigator.userActivation;
+    if (!(ua ? ua.hasBeenActive : userActive)) return;
+    try { if (Core.settings().vibrate) navigator.vibrate(p || 20); } catch (e) { /* */ }
   }
 
   // ---------- Điều khiển: bàn phím, vuốt, nút ảo, tay cầm ----------
@@ -345,7 +392,7 @@
     if (isNew) {
       var a = (meta.achievements || []).filter(function (x) { return x.id === id; })[0] || { id: id, name: id, icon: '🏅' };
       sessionUnlocks.push(a);
-      toast((a.icon || '🏅') + ' ' + t('Thành tích mới: ', 'Achievement: ') + esc(achName(a)));
+      achToast(a);
       sound.play('unlock');
       post('unlock', { id: id });
     }
@@ -357,14 +404,20 @@
   function clearSave() { Core.del('save:' + slug); }
 
   // ---------- Thông báo nhỏ ----------
-  function toast(html, ms) {
-    var tEl = el('div', 'hub-toast', html);
-    // xếp chồng các thông báo cùng lúc để không đè lên nhau
-    var n = layer.querySelectorAll('.hub-toast:not(.out)').length;
-    tEl.style.top = (12 + n * 50) + 'px';
+  function toast(html, ms, cls) {
+    var tEl = el('div', 'hub-toast' + (cls ? ' ' + cls : ''), html);
+    tEl.setAttribute('role', 'status'); tEl.setAttribute('aria-live', 'polite');
+    // xếp chồng các thông báo cùng lúc (theo chiều cao thật) để không đè lên nhau
+    var y = 12;
+    Array.prototype.forEach.call(layer.querySelectorAll('.hub-toast:not(.out)'), function (o) { y = Math.max(y, o.offsetTop + o.offsetHeight + 8); });
+    tEl.style.top = y + 'px';
     layer.appendChild(tEl);
     setTimeout(function () { tEl.classList.add('out'); }, ms || 2600);
     setTimeout(function () { tEl.remove(); }, (ms || 2600) + 400);
+    return tEl;
+  }
+  function achToast(a) {
+    toast('<span class="hub-ach-ic">' + esc(a.icon || '🏅') + '</span><span class="hub-ach-tx"><small>' + t('Thành tích mới', 'Achievement unlocked') + '</small><b>' + esc(achName(a)) + '</b></span>', 3400, 'hub-ach');
   }
   function share(text) {
     try {
@@ -380,13 +433,15 @@
   function confetti() {
     if (Core.reducedMotion()) return;
     var c = el('div', 'hub-confetti');
-    var colors = ['#b3a5f0', '#fde3a0', '#a6e0c6', '#8cc4ef', '#f6a6c5', '#fbbf8c'];
-    for (var i = 0; i < 40; i++) {
+    var colors = ['#8f7dff', '#ffc95c', '#3ddc97', '#a99aff', '#ff7a8a', '#ffe2a0', '#6fc3ff'];
+    for (var i = 0; i < 56; i++) {
       var s = el('i');
       s.style.left = (Math.random() * 100) + '%';
       s.style.background = colors[i % colors.length];
-      s.style.animationDelay = (Math.random() * 0.4) + 's';
-      s.style.animationDuration = (1.2 + Math.random()) + 's';
+      s.style.animationDelay = (Math.random() * 0.45) + 's';
+      s.style.animationDuration = (1.3 + Math.random() * 1.1) + 's';
+      s.style.setProperty('--dx', Math.round((Math.random() - 0.5) * 160) + 'px');
+      s.style.setProperty('--rot', Math.round(360 + Math.random() * 540) * (Math.random() < 0.5 ? -1 : 1) + 'deg');
       c.appendChild(s);
     }
     layer.appendChild(c);
@@ -404,27 +459,32 @@
     else sound.play('lose');
     var bestV = o.score != null ? Core.best(slug, o.mode || 'default') : null;
     var fmt = o.format || function (v) { return v; };
-    var html = '<div class="hub-card hub-end">' +
-      '<div class="hub-big">' + (isRecord ? '🏆' : o.won ? '🎉' : '💫') + '</div>' +
+    var kind = isRecord ? 'record' : o.won ? 'won' : 'over';
+    var head = (isRecord ? badge('trophy', 'gold') : o.won ? badge('star', 'gold') : badge('flag', 'dim')) +
+      '<p class="hub-kicker">' + (o.won ? t('Hoàn thành', 'Complete') : t('Hết ván', 'Round over')) + '</p>' +
       '<h2>' + esc(o.title || (o.won ? t('Chiến thắng!', 'You win!') : t('Kết thúc', 'Game over'))) + '</h2>';
     if (o.score != null) {
-      html += '<div class="hub-score">' + esc(fmt(o.score)) + '</div>';
-      html += isRecord ? '<div class="hub-rec">' + t('Kỷ lục mới!', 'New record!') + '</div>'
-        : (bestV != null ? '<div class="hub-sub">' + t('Kỷ lục', 'Best') + ': ' + esc(fmt(bestV)) + '</div>' : '');
+      head += '<div class="hub-score" data-score>' + esc(fmt(o.score)) + '</div>';
+      head += isRecord ? '<div class="hub-rec">' + t('Kỷ lục mới!', 'New record!') + '</div>'
+        : (bestV != null ? '<div class="hub-sub hub-best">' + t('Kỷ lục', 'Best') + ' <b>' + esc(fmt(bestV)) + '</b></div>' : '');
     }
-    (o.lines || []).forEach(function (l) { html += '<div class="hub-sub">' + esc(l) + '</div>'; });
+    var body = '', row;
+    if (o.lines && o.lines.length) body += '<ul class="hub-lines">' + o.lines.map(function (l) { return '<li class="hub-sub">' + esc(l) + '</li>'; }).join('') + '</ul>';
     if (sessionUnlocks.length) {
-      html += '<div class="hub-achs">' + sessionUnlocks.map(function (a) { return '<span>' + (a.icon || '🏅') + ' ' + esc(achName(a)) + '</span>'; }).join('') + '</div>';
+      body += '<div class="hub-achs">' + sessionUnlocks.map(function (a) { return '<span>' + esc(a.icon || '🏅') + ' ' + esc(achName(a)) + '</span>'; }).join('') + '</div>';
     }
     if (isRecord && !Core.settings().name) {
-      html += '<label class="hub-name">' + t('Tên của bạn trên bảng điểm', 'Your name for the scoreboard') +
-        '<input maxlength="16" data-name placeholder="' + t('Nhập tên', 'Enter name') + '"></label>';
+      body += '<label class="hub-name">' + t('Tên của bạn trên bảng điểm', 'Your name for the scoreboard') +
+        '<input maxlength="16" data-name autocomplete="nickname" enterkeyhint="done" placeholder="' + t('Nhập tên', 'Enter name') + '"></label>';
     }
-    html += '<div class="hub-row"><button class="hub-btn hub-primary" data-a="again">' + t('Chơi lại', 'Play again') + '</button>' +
-      (inFrame ? '<button class="hub-btn" data-a="other">' + t('Game khác', 'Other games') + '</button>' : '') +
-      (o.share ? '<button class="hub-btn" data-a="share">' + t('Chia sẻ', 'Share') + '</button>' : '') + '</div></div>';
-    var box = el('div', 'hub-ov', html);
+    row = '<div class="hub-row">' + btn('again', t('Chơi lại', 'Play again'), 'restart', 'hub-primary') +
+      (inFrame ? btn('other', t('Game khác', 'Other games'), 'grid') : '') +
+      (o.share ? btn('share', t('Chia sẻ', 'Share'), 'share') : '') + '</div>';
+    // Nội dung cuộn được nằm trong .hub-scroll; hàng nút ở ngoài nên luôn nhìn thấy.
+    var box = el('div', 'hub-ov', '<div class="hub-card hub-end hub-' + kind + '"><div class="hub-scroll"><div class="hub-end-head">' + head + '</div>' +
+      (body ? '<div class="hub-end-body">' + body + '</div>' : '') + '</div>' + row + '</div>');
     sessionUnlocks = [];
+    var nameSaved = false;
     function saveName() {
       var inp = box.querySelector('[data-name]');
       if (inp && inp.value.trim()) {
@@ -435,6 +495,7 @@
           if (l && l[0]) l[0].n = name;
           return all;
         }, {});
+        nameSaved = true;
       }
     }
     box.addEventListener('click', function (e) {
@@ -443,7 +504,25 @@
       else if (a.dataset.a === 'other') { saveName(); post('other'); }
       else if (a.dataset.a === 'share') share(typeof o.share === 'function' ? o.share() : o.share);
     });
-    setTimeout(function () { showOverlay(box); }, o.delay != null ? o.delay : 500);
+    box.addEventListener('keydown', function (e) {
+      var inp = e.target.closest && e.target.closest('[data-name]');
+      if (!inp || e.key !== 'Enter') return;
+      e.preventDefault(); saveName();
+      if (nameSaved) { inp.parentNode.classList.add('saved'); toast(t('Đã lưu tên', 'Name saved')); var again = box.querySelector('[data-a="again"]'); if (again) again.focus(); }
+    });
+    // Điểm số đếm lên trong lúc thẻ hiện ra (chỉ với số nguyên, không áp dụng khi điểm thấp là tốt).
+    function countUp() {
+      var sc = box.querySelector('[data-score]');
+      if (!sc || o.lower || typeof o.score !== 'number' || !isFinite(o.score) || Math.floor(o.score) !== o.score || o.score < 10 || Core.reducedMotion()) return;
+      var t0 = performance.now(), dur = Math.min(900, 380 + String(o.score).length * 80);
+      (function stepUp(now) {
+        if (!box.isConnected) return;
+        var k = Math.min(1, (now - t0) / dur); k = 1 - Math.pow(1 - k, 3);
+        try { sc.textContent = fmt(Math.round(o.score * k)); } catch (e) { sc.textContent = fmt(o.score); return; }
+        if (k < 1) requestAnimationFrame(stepUp); else sc.textContent = fmt(o.score);
+      })(t0);
+    }
+    setTimeout(function () { showOverlay(box); countUp(); }, o.delay != null ? o.delay : 500);
     post('gameover', { score: o.score, won: !!o.won, record: !!isRecord });
     return r;
   }
@@ -472,10 +551,10 @@
     errShown = true;
     try { console.error('[Hub] game error', err); } catch (e) { /* */ }
     post('error', String(err && err.message || err));
-    var box = el('div', 'hub-ov', '<div class="hub-card"><div class="hub-big">🛠️</div><h2>' + t('Ối, game gặp lỗi', 'Oops, the game crashed') + '</h2>' +
+    var box = el('div', 'hub-ov', '<div class="hub-card hub-err">' + badge('wrench', 'bad') + '<h2>' + t('Ối, game gặp lỗi', 'Oops, the game crashed') + '</h2>' +
       '<p class="hub-sub">' + t('Các game khác vẫn chơi bình thường.', 'Other games still work fine.') + '</p>' +
-      '<div class="hub-row"><button class="hub-btn hub-primary" data-a="reload">' + t('Tải lại game', 'Reload game') + '</button>' +
-      (inFrame ? '<button class="hub-btn" data-a="other">' + t('Game khác', 'Other games') + '</button>' : '') + '</div></div>');
+      '<div class="hub-row">' + btn('reload', t('Tải lại game', 'Reload game'), 'restart', 'hub-primary') +
+      (inFrame ? btn('other', t('Game khác', 'Other games'), 'grid') : '') + '</div></div>');
     box.addEventListener('click', function (e) {
       var a = e.target.closest('[data-a]'); if (!a) return;
       if (a.dataset.a === 'reload') root.location.reload(); else post('other');
@@ -494,15 +573,24 @@
     else if (c === 'toggle-pause') { if (paused) resume(); else pause(); }
     else if (c === 'restart') restart();
     else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
-    else if (c === 'help') { pause(true); showHelp(); }
+    else if (c === 'help') showHelp();
     else if (c === 'back') post('backres', handleBack());
   });
   function showHelp() {
-    var h = meta.help || {};
-    var txt = (lang() === 'en' && h.en) ? h.en : (h.vi || '');
-    var box = el('div', 'hub-ov', '<div class="hub-card hub-help"><h2>' + t('Hướng dẫn', 'How to play') + '</h2><p>' + esc(txt) + '</p>' +
-      '<div class="hub-row"><button class="hub-btn hub-primary" data-a="ok">' + t('Đã hiểu', 'Got it') + '</button></div></div>');
-    box.addEventListener('click', function (e) { if (e.target.closest('[data-a]')) { closeOverlay(); paused = true; resume(); } });
+    // game.json: "help" (tiếng Việt) + "help_en"; vẫn nhận dạng cũ { vi, en }
+    var h = meta.help || '';
+    var txt = typeof h === 'string' ? ((lang() === 'en' && meta.help_en) ? meta.help_en : h) : ((lang() === 'en' && h.en) ? h.en : (h.vi || ''));
+    if (!txt) txt = (lang() === 'en' && meta.desc_en) ? meta.desc_en : (meta.desc || '');
+    var gn = gameName();
+    var box = el('div', 'hub-ov', '<div class="hub-card hub-help">' + badge('help') + (gn ? '<p class="hub-kicker">' + esc(gn) + '</p>' : '') + '<h2>' + t('Hướng dẫn', 'How to play') + '</h2><div class="hub-scroll"><p>' + esc(txt) + '</p></div>' +
+      '<div class="hub-row">' + btn('ok', t('Đã hiểu', 'Got it'), 'check', 'hub-primary') + '</div></div>');
+    // Mở hướng dẫn khi đang có thẻ khác (tạm dừng / kết thúc ván): đóng hướng dẫn thì trả lại đúng thẻ đó.
+    var prev = overlay && overlay.classList.contains('hub-ov') && !overlay.querySelector('.hub-help') ? overlay : null;
+    if (prev) { prev.remove(); overlay = null; } else if (!gameIsOver) pause(true);
+    box.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-a]')) return;
+      if (prev) { overlay = null; box.remove(); showOverlay(prev); } else { closeOverlay(); paused = true; resume(); }
+    });
     showOverlay(box);
   }
 
