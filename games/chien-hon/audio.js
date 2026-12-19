@@ -5,7 +5,7 @@
 //        gửi vang: sfx (ít) + nhạc ─────────→ vang phòng (mạng trễ hồi tiếp dùng chung) ┘
 import { Music, makeReverb } from './music.js';
 let ac = null, revIn = null, out = null, dst = null, pans = null, listenX = 0, posT = -1, noiseBuf = null, brownBuf = null, musicG = null, musicW = null, ambG = null, ambW = null, recent = 0, recentT = 0, eng = null, tOff = 0;
-const S = () => (window.Core && Core.settings ? Core.settings() : { sfx: 0.8, music: 0.5 });
+const S = () => ((window.Core || window.HubCore) && (window.Core || window.HubCore).settings ? (window.Core || window.HubCore).settings() : { sfx: 0.8, music: 0.5 });
 const now = () => ac.currentTime + tOff;
 function build(a) {
   ac = a;

@@ -182,6 +182,10 @@ const GLY = {
   shield: 'M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z',
   sword: 'M18.5 3.5H21v2.5L9.5 17.5 6.5 14.5z M4 20l3-3 M6 13l5 5 M3.5 15.5l5 5',
   lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  retry: 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3 M4 4v4.5h4.5',
+  home: 'M4 11l8-6.5 8 6.5 M6 9.5V20h12V9.5 M10 20v-5.5h4V20',
+  pad: 'M7 9h10a4 4 0 0 1 3.9 4.9l-.9 3.6a2 2 0 0 1-3.4.8L14.5 16h-5l-2.1 2.3a2 2 0 0 1-3.4-.8l-.9-3.6A4 4 0 0 1 7 9z M8 11.5v3 M6.5 13h3 M15.5 12h.01 M17.5 14h.01',
+  sliders: 'M4 7h9 M17 7h3 M15 5v4 M4 17h3 M11 17h9 M9 15v4 M4 12h5 M13 12h7 M11 10v4',
   gift: 'M4 9h16v4H4z M5.5 13h13v7h-13z M12 9v11 M12 9c-1.5-3-5-3.5-5-1.2C7 9 9.5 9 12 9z M12 9c1.5-3 5-3.5 5-1.2C17 9 14.5 9 12 9z'
 };
 const gl = (k, cls) => '<svg class="gl' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + GLY[k] + '"/></svg>';
@@ -199,7 +203,8 @@ export const UI = {
   result(r) { result(r); },
   shop(o) { shop(o); },
   loadout(o) { loadout(o || {}); },
-  pauseExtra() {}
+  pauseExtra() {},
+  pause(ov, info) { pauseMenu(ov, info); }
 };
 
 // ---------- trang chủ ----------
@@ -230,7 +235,10 @@ function home() {
     ${sb('opts', 'gear', T('Cài đặt', 'Settings'))}
     ${window.parent !== window ? sb('quit', 'exit', T('Thoát', 'Exit')) : ''}
   </nav></div>`, 'home');
+  // vẽ sẵn ảnh xem trước đấu trường khi menu rảnh (luồng phụ, máy ≥ 4 nhân) → mở Đấu đơn / Đấu trùm là có ảnh ngay
+  if (!mtPre && !mtOff && (navigator.hardwareConcurrency || 4) >= 4) { mtPre = 1; setTimeout(() => { const go = () => { mapThumb(S.opt.map || MAPS[0].id); for (const m of MAPS) mapThumb(m.id); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else go(); }, 6000); }
 }
+let mtPre = 0;
 // hướng dẫn: gợi ý ở lần đầu mở game (chưa từng vào / chưa bấm "Để sau"); S.tut = { done: {id: 1}, seen, paid } (tutorial.js)
 const tutS = () => (S.tut && typeof S.tut === 'object' ? S.tut : null);
 function tutLeft() { const t = tutS(); return !(t && t.paid); }
@@ -263,7 +271,7 @@ handlers.qstreak = () => { if (claimStreak()) sfx('buy'); quests(); };
 handlers.camp = () => campaign();
 handlers.solo = () => setup('solo');
 handlers.bossm = () => setup('boss');
-handlers.bpick = (v) => { S.opt.boss = v; persist(); setup('boss'); };
+handlers.bpick = (v) => { S.opt.boss = v; persist(); setup('boss', true); };
 handlers.squad = () => setup('squad');
 handlers.surv = () => setup('surv');
 handlers.duo = () => setup('duo');
@@ -271,30 +279,57 @@ handlers.load = () => loadout({});
 handlers.cat = () => catalog('w');
 handlers.opts = () => options();
 
-// ---------- thiết lập trận ----------
+// ---------- ảnh xem trước đấu trường (vẽ thật từ bg.js trong luồng phụ, nhớ trong phiên) ----------
+// Worker + OffscreenCanvas: bản đồ nặng (đền/anh đào/võ đường) tốn 1–3 s vẽ thủ tục → không chặn luồng chính; máy không hỗ trợ giữ thẻ dải màu cũ.
+const MTH = new Map(), MTQ = []; let mtW = null, mtCur = null, mtOff = !(typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && OffscreenCanvas.prototype && 'convertToBlob' in OffscreenCanvas.prototype), mtIdleT = 0;
+const MT_W = 400, MT_H = 200;
+function mapThumb(id, front) { if (MTH.has(id)) return MTH.get(id); if (mtOff) return ''; const i = MTQ.indexOf(id); if (i >= 0) MTQ.splice(i, 1); if (id !== mtCur) { if (front) MTQ.unshift(id); else MTQ.push(id); } mtPump(); return ''; }
+let mtWait = 0;
+function mtPump() { if (mtCur || !MTQ.length || mtOff) return;
+  // đang đánh (menu ẩn): không vẽ thêm để luồng phụ không giành CPU với trận đấu; quay lại menu thì làm tiếp
+  if (root.hidden) { if (!mtWait) mtWait = setTimeout(() => { mtWait = 0; mtPump(); }, 2500); return; } clearTimeout(mtIdleT);
+  if (!mtW) { try { mtW = new Worker(new URL('./thumbw.js', import.meta.url), { type: 'module' }); } catch (e) { mtOff = true; return; }
+    mtW.onmessage = (e) => { const d = e.data || {}; const u = d.blob ? URL.createObjectURL(d.blob) : ''; MTH.set(d.id, u); mtCur = null; if (u) mtPaint(d.id, u); mtPump(); };
+    mtW.onerror = () => { mtOff = true; mtCur = null; try { mtW.terminate(); } catch (e) { /* */ } mtW = null; }; }
+  mtCur = MTQ.shift(); mtW.postMessage({ id: mtCur, m: MAP[mtCur], w: MT_W, h: MT_H });
+  // hàng đợi xong → nghỉ 8 s rồi giải phóng luồng phụ (bộ nhớ ảnh lớp nền), lần sau tạo lại
+  mtIdleT = setTimeout(function idle() { if (mtCur || MTQ.length) { mtIdleT = setTimeout(idle, 8000); return; } if (mtW) { mtW.terminate(); mtW = null; } }, 8000); }
+function mtPaint(id, u) { for (const el of root.querySelectorAll('[data-mth="' + id + '"]')) { if (el.querySelector(':scope > img.mth')) continue; el.insertAdjacentHTML('afterbegin', '<img class="mth in" alt="" src="' + u + '">'); } }
+const mthImg = (id) => { const u = MTH.get(id); return u ? '<img class="mth" alt="" src="' + u + '">' : ''; };
+const HZN = { ice: ['Băng trơn', 'Ice'], lava: ['Dung nham', 'Lava'], storm: ['Sấm sét', 'Storm'], wind: ['Gió', 'Wind'], void: ['Hư không', 'Void'] };
+const HZD = { ice: ['Sàn băng trơn: lướt xa, khó dừng, cẩn thận khi lùi.', 'Slick ice: long slides and slow stops; mind your footing.'], lava: ['Mạch dung nham phun lên dưới chân sau tia cảnh báo: gây bỏng, không đỡ được.', 'Lava geysers erupt under fighters after a warning: unblockable, burns.'],
+  storm: ['Sét đánh xuống chỗ đứng sau tia báo trước: không đỡ được, né ngay.', 'Lightning strikes where you stand after a warning: unblockable, move away.'], wind: ['Gió giật đổi chiều vài giây một lần, đẩy cả hai võ sĩ.', 'Gusts change direction every few seconds and push both fighters.'], void: ['Trọng lực yếu: nhảy cao và rơi chậm hơn.', 'Low gravity: higher jumps, slower falls.'] };
+// thẻ thông tin đấu trường đang chọn (ảnh lớn + mối nguy + bệ đứng + bề rộng)
+function arenaHero(m) { const pl = (m.plats || []).length, wide = m.w >= 980 ? T('Sân rộng', 'Wide arena') : m.w <= 890 ? T('Sân hẹp', 'Tight arena') : T('Sân vừa', 'Mid-size arena');
+  const tags = [wide, pl ? pl + ' ' + T('bệ đứng', pl > 1 ? 'platforms' : 'platform') : T('Không bệ', 'No platforms'), m.hz ? T(...HZN[m.hz]) : T('Không mối nguy', 'No hazard')];
+  return `<div class="ahero" data-mth="${m.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">${mthImg(m.id)}<div class="ah-t"><small>${T('Đấu trường', 'Arena')}</small><b>${esc(L(m))}</b><span class="ah-tags">${tags.map((t) => '<i>' + esc(t) + '</i>').join('')}</span>${m.hz ? '<p>' + esc(T(...HZD[m.hz])) + '</p>' : ''}</div></div>`; }
 let setupKind = 'solo', foeCfg = null;
-function setup(kind) {
-  setupKind = kind; const o = S.opt;
-  const maps = MAPS.map((m) => `<button class="mapc ${o.map === m.id ? 'on' : ''}" data-a="map" data-v="${m.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>${L(m)}</span>${m.hz ? '<i class="hz">' + T(...({ ice: ['Băng trơn', 'Ice'], lava: ['Dung nham', 'Lava'], storm: ['Sấm sét', 'Storm'], wind: ['Gió', 'Wind'], void: ['Hư không', 'Void'] }[m.hz] || ['', ''])) + '</i>' : ''}</button>`).join('');
-  const diff = DIFF.map((d, i) => `<button class="chip ${o.diff === i ? 'on' : ''}" data-a="diff" data-v="${i}">${Hub.lang() === 'en' ? d[1] : d[0]}</button>`).join('');
+function setup(kind, keepY) {
+  setupKind = kind; const o = S.opt, y = keepY ? root.scrollTop : 0; if (!MAP[o.map]) o.map = MAPS[0].id;
+  const maps = MAPS.map((m) => `<button class="mapc ${o.map === m.id ? 'on' : ''}" data-a="map" data-v="${m.id}" data-mth="${m.id}" aria-pressed="${o.map === m.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">${mthImg(m.id)}<span>${L(m)}</span>${m.hz ? '<i class="hz">' + T(...(HZN[m.hz] || ['', ''])) + '</i>' : ''}</button>`).join('');
+  const diff = DIFF.map((d, i) => `<button class="chip ${o.diff === i ? 'on' : ''}" data-a="diff" data-v="${i}" aria-pressed="${o.diff === i}">${Hub.lang() === 'en' ? d[1] : d[0]}</button>`).join('');
   const title = { boss: T('Đấu trùm', 'Boss Rush'), solo: T('Đấu đơn', 'Duel'), squad: T('Một chọi đội', '1 vs Squad'), surv: T('Sinh tồn', 'Survival'), duo: T('2 người', '2 Players') }[kind];
-  let extra = '';
-  if (kind === 'solo' || kind === 'duo') extra += `<h3>${T('Số hiệp', 'Rounds')}</h3><div class="chips">${[1, 3, 5].map((n) => `<button class="chip ${o.rounds === n ? 'on' : ''}" data-a="rounds" data-v="${n}">${n === 1 ? T('1 hiệp', '1 round') : T('Thắng ', 'Best of ') + n}</button>`).join('')}</div>`;
-  if (kind === 'squad') extra += `<h3>${T('Số kẻ địch', 'Enemies')}</h3><div class="chips">${[2, 3, 4, 5].map((n) => `<button class="chip ${o.squadN === n ? 'on' : ''}" data-a="sqn" data-v="${n}">${n}</button>`).join('')}</div>`;
-  if (kind === 'solo') extra += `<h3>${T('Đối thủ', 'Opponent')}</h3><div class="chips"><button class="chip ${!foeCfg ? 'on' : ''}" data-a="foe" data-v="rand">${T('Ngẫu nhiên', 'Random')}</button><button class="chip ${foeCfg ? 'on' : ''}" data-a="foe" data-v="pick">${T('Tự chọn đồ cho máy', 'Pick CPU gear')}</button></div>${foeCfg ? '<p class="note">' + L(WEAPON[foeCfg.w]) + ' + ' + foeCfg.s.map((s) => L(SKILL[s])).join(', ') + '</p>' : ''}`;
-  if (kind === 'boss') { const BL = API.bossList(); if (!BL.some((b) => b.id === o.boss)) o.boss = BL[0].id;
-    extra = `<h3>${T('Chọn trùm', 'Pick a boss')}</h3><div class="maps">${BL.map((b) => { const m = MAP[b.map]; return `<button class="mapc boss ${o.boss === b.id ? 'on' : ''}" data-a="bpick" data-v="${b.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>${esc(T(b.vi, b.en))}<small>${esc(L(WEAPON[b.w]))} · ${b.s.map((k) => SKILL[k].icon).join('')}</small></span></button>`; }).join('')}</div>` + extra; }
-  show(hdr(title) + `${kind === 'boss' ? '' : '<h3>' + T('Đấu trường', 'Arena') + '</h3><div class="maps">' + maps + '</div>'}${kind !== 'duo' ? '<h3>' + T('Độ khó', 'Difficulty') + '</h3><div class="chips">' + diff + '</div>' : ''}${extra}
-  <div class="loadrow">${loadChip(S.load, 'P1')}${kind === 'duo' ? loadChip(S.load2, 'P2') : ''}</div>
-  <p class="note">${T('Chế độ tự do: mở khoá toàn bộ vũ khí, chiêu và giáp. Cấp nâng cấp chiêu và rèn vũ khí bạn đã có vẫn được tính.', 'Free mode: every weapon, skill and armor is unlocked. Your skill and weapon upgrades still apply.')}${kind === 'duo' ? '<br>' + keyLine('p1') + '<br>' + keyLine('p2') : ''}</p>
-  <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')}</button></div>`, 'setup');
+  let extra = '', grid = '';
+  if (kind === 'solo' || kind === 'duo') extra += `<h3>${T('Số hiệp', 'Rounds')}</h3><div class="chips segc">${[1, 3, 5].map((n) => `<button class="chip ${o.rounds === n ? 'on' : ''}" data-a="rounds" data-v="${n}" aria-pressed="${o.rounds === n}">${n === 1 ? T('1 hiệp', '1 round') : T('Thắng ', 'Best of ') + n}</button>`).join('')}</div>`;
+  if (kind === 'squad') extra += `<h3>${T('Số kẻ địch', 'Enemies')}</h3><div class="chips segc">${[2, 3, 4, 5].map((n) => `<button class="chip ${o.squadN === n ? 'on' : ''}" data-a="sqn" data-v="${n}" aria-pressed="${o.squadN === n}">${n}</button>`).join('')}</div>`;
+  if (kind === 'solo') extra += `<h3>${T('Đối thủ', 'Opponent')}</h3><div class="chips segc"><button class="chip ${!foeCfg ? 'on' : ''}" data-a="foe" data-v="rand">${T('Ngẫu nhiên', 'Random')}</button><button class="chip ${foeCfg ? 'on' : ''}" data-a="foe" data-v="pick">${T('Tự chọn đồ cho máy', 'Pick CPU gear')}</button></div>${foeCfg ? '<p class="note">' + L(WEAPON[foeCfg.w]) + ' + ' + foeCfg.s.map((s) => L(SKILL[s])).join(', ') + '</p>' : ''}`;
+  let heroMap = MAP[o.map];
+  if (kind === 'boss') { const BL = API.bossList(); if (!BL.some((b) => b.id === o.boss)) o.boss = BL[0].id; heroMap = MAP[(BL.find((b) => b.id === o.boss) || BL[0]).map] || heroMap;
+    grid = `<h3>${T('Chọn trùm', 'Pick a boss')}</h3><div class="maps">${BL.map((b) => { const m = MAP[b.map]; return `<button class="mapc boss ${o.boss === b.id ? 'on' : ''}" data-a="bpick" data-v="${b.id}" data-mth="${m.id}" aria-pressed="${o.boss === b.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">${mthImg(m.id)}<span>${esc(T(b.vi, b.en))}<small>${esc(L(WEAPON[b.w]))} · ${b.s.map((k) => SKILL[k].icon).join('')}</small></span></button>`; }).join('')}</div>`; }
+  else grid = '<h3>' + T('Đấu trường', 'Arena') + '</h3><div class="maps">' + maps + '</div>';
+  const sc = show(hdr(title) + `<div class="setup2"><div class="s-main">${grid}</div><aside class="s-side">${arenaHero(heroMap)}<div class="loadrow">${loadChip(S.load, 'P1')}${kind === 'duo' ? loadChip(S.load2, 'P2') : ''}</div>${kind !== 'duo' ? '<h3>' + T('Độ khó', 'Difficulty') + '</h3><div class="chips segc">' + diff + '</div>' : ''}${extra}
+  <div class="row gorow"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')}</button></div>
+  <p class="note">${T('Chế độ tự do: mở khoá toàn bộ vũ khí, chiêu và giáp. Cấp nâng cấp chiêu và rèn vũ khí bạn đã có vẫn được tính.', 'Free mode: every weapon, skill and armor is unlocked. Your skill and weapon upgrades still apply.')}${kind === 'duo' ? '<br>' + keyLine('p1') + '<br>' + keyLine('p2') : ''}</p></aside></div>`, 'setup' + (keepY ? ' noan' : ''));
+  if (keepY) root.scrollTop = y;
+  // ảnh xem trước: bản đang chọn trước, rồi lần lượt theo thứ tự hiển thị
+  mapThumb(heroMap.id, true); for (const el of sc.querySelectorAll('[data-mth]')) mapThumb(el.dataset.mth);
 }
 function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => skI(SKILL[s], 'ii') + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>${gl('edit')}</em></button>`; }
 function keyLine(who) { const k = (who === 'solo' && Hub.lang() === 'en' && KEYHELP.soloEn) || KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('ngồi', 'crouch')} ${k.crouch} · ${T('đánh', 'atk')} ${k.atk} · ${T('đá', 'kick')} ${k.kick} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
-handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind); };
-handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind); };
-handlers.rounds = (v) => { S.opt.rounds = +v; persist(); setup(setupKind); };
-handlers.sqn = (v) => { S.opt.squadN = +v; persist(); setup(setupKind); };
+handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind, true); };
+handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind, true); };
+handlers.rounds = (v) => { S.opt.rounds = +v; persist(); setup(setupKind, true); };
+handlers.sqn = (v) => { S.opt.squadN = +v; persist(); setup(setupKind, true); };
 handlers.foe = (v) => { if (v === 'rand') { foeCfg = null; setup(setupKind); } else loadout({ foe: true }); };
 handlers.loadfor = (v) => loadout({ who: v === 'P2' ? 2 : 1, back: () => setup(setupKind) });
 handlers.go = () => API.start(setupKind, { map: S.opt.map, diff: S.opt.diff, rounds: S.opt.rounds, n: S.opt.squadN, foe: setupKind === 'solo' ? foeCfg : null, boss: S.opt.boss });
@@ -306,11 +341,12 @@ function campaign() {
     const nodes = ch.fights.map((e, fi) => { const key = ci + '-' + fi, st = S.camp.stars[key] || 0, open = unlocked; if (!st) unlocked = false;
       const rw = campReward(campIndex(CAMPAIGN, ci, fi), campTotal(CAMPAIGN)), rwTxt = rw ? `<i class="rw ${st ? 'got' : ''}">${st ? '✓' : gl('gift')} ${esc(L(rw.it))}</i>` : '';
       return `<button class="node ${e.boss ? 'boss' : ''} ${open ? '' : 'lock'}" ${open ? 'data-a="cfight" data-v="' + key + '"' : 'disabled'}><span class="nm">${open ? esc(L({ vi: e.name, en: e.en })) : gl('lock')}</span><span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span><small>${open ? L(WEAPON[e.w]) + (e.s.length ? ' + ' + e.s.map((s) => SKILL[s].icon).join('') : '') : ''}</small>${rwTxt}</button>`; }).join('');
-    html += `<section class="chap" style="--a:${MAP[ch.map].sky[0]};--b:${MAP[ch.map].sky[2]}"><h3>${L(ch)}</h3><div class="nodes">${nodes}</div></section>`;
+    html += `<section class="chap" data-mth="${ch.map}" style="--a:${MAP[ch.map].sky[0]};--b:${MAP[ch.map].sky[2]}">${mthImg(ch.map)}<h3>${L(ch)}</h3><div class="nodes">${nodes}</div></section>`;
   });
   const Lo = validLoad(S.loadP, true), warn = Lo.w !== S.loadP.w || Lo.s.length !== S.loadP.s.length;
   show(hdr(T('Chiến dịch', 'Campaign')) + `<p class="note">${T('Mỗi trận thắng lần đầu mở khoá 1 món mới (vũ khí, chiêu hoặc giáp) dùng được cả ở Phiêu lưu. Chiến dịch dùng đồ bạn đã có. Thắng càng ít mất máu càng nhiều sao.', 'Each first win unlocks a new item (weapon, skill or armor), usable in Adventure too. The campaign uses gear you own. Lose less health for more stars.')}${warn ? '<br><b class="warn">' + T('Một số đồ trong bộ trang bị chưa sở hữu, sẽ được thay bằng đồ có sẵn.', 'Some loadout items are not owned yet and will be replaced.') + '</b>' : ''}</p>
   <div class="loadrow">${loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-a="loadprog"')}</div>${html}`, 'camp');
+  for (const ch of CAMPAIGN) mapThumb(ch.map);
 }
 handlers.loadprog = () => loadout({ prog: true, back: () => campaign() });
 handlers.cfight = (v) => { const [ch, fi] = v.split('-').map(Number); API.start('camp', { ch, fi }); };
@@ -400,7 +436,7 @@ function renderLoad(keepY) {
   const y = keepY ? root.scrollTop : 0, s = show(hdr(title, 'lback') + `<div class="lo">${heroPanel()}
   <div class="lom"><nav class="tabs">${tabs.map(([k, l]) => `<button class="${loTab === k ? 'on' : ''}" data-a="ltab" data-v="${k}" aria-pressed="${loTab === k}">${l}</button>`).join('')}</nav>${body}</div></div>`, 'load' + (keepY ? ' noan' : ''));
   if (keepY) root.scrollTop = y;
-  loPV = startPreview(s.querySelector('#pv')); loFace = s.querySelector('#pvface') ? facePreview(s.querySelector('#pvface')) : null; bindTools(s, 'lo', () => { const g = s.querySelector('#fgrid'); if (g) g.innerHTML = deEmoji(loGrid()); });
+  loPV = startPreview(s.querySelector('#pv')); hoverTry(s); loFace = s.querySelector('#pvface') ? facePreview(s.querySelector('#pvface')) : null; bindTools(s, 'lo', () => { const g = s.querySelector('#fgrid'); if (g) g.innerHTML = deEmoji(loGrid()); });
 }
 function chipsGroups(G) { return '<div class="chips filt scroll"><button class="chip ' + (loGroup === 'all' ? 'on' : '') + '" data-a="lgrp" data-v="all">' + T('Tất cả', 'All') + '</button>' + G.map(([k, vi, en]) => `<button class="chip ${loGroup === k ? 'on' : ''}" data-a="lgrp" data-v="${k}">${Hub.lang() === 'en' ? en : vi}</button>`).join('') + '</div>'; }
 // danh sách gom nhóm: mỗi loại 1 thẻ, bấm vào mới hiện các bản hệ / Cực Hạn / Thần Tốc
@@ -420,8 +456,8 @@ function card(kind, it, on, grp) {
   const tag = own ? (lvl ? '<em class="lv">' + (kind === 's' ? 'Lv ' + lvl : '+' + lvl) + '</em>' : loProg ? '<em class="own">✓ ' + T('Đã có', 'Owned') + '</em>' : '') : loProg ? '<em class="buy">' + coin() + it.price + ' · ' + esc(regionName(it.r)) + '</em>' : '';
   const cs = kind === 'w' && mPts(it.id) ? wCos(it.id) : null, desc = kind === 'w' ? (mPts(it.id) ? (cs ? '<i class="trl" style="--c1:' + cs.c1 + ';--c2:' + cs.c2 + '" title="' + T('Vệt chém thông thạo', 'Mastery trail') + '"></i>' : '') + '<span class="mst" title="' + T('Thông thạo', 'Mastery') + '">' + mStarTxt(it.id) + '</span> ' : '') + wStats(it) + (it.d ? '<br>' + esc(L({ vi: it.d, en: it.de })) : '') + inspTxt(it) : kind === 's' ? esc(L({ vi: it.d, en: it.de })) + '<br><i>' + sStats(it) + '</i>' + inspTxt(it) : statTxt(it.st);
   const ic = '<span class="cv">' + icon(kind, it) + '</span>', cmp = cmpHTML(kind, it, refOf(kind, it, LO));
-  if (grp) return `<button class="card grp ${on ? 'on' : ''}${cardAttr(kind, it)}" data-a="${grp.a}" data-v="${grp.v}" aria-pressed="${!!on}">${ic}<span class="ct"><b>${esc(grp.name)}</b><small>${desc}</small>${cmp}${grp.extra}</span></button>`;
-  return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}${cardAttr(kind, it)}" data-a="pick${kind}" data-v="${it.id}" aria-pressed="${!!on}" ${lock ? 'aria-disabled="true"' : ''}>${ic}<span class="ct"><span class="cm">${rarTag(it)}${tag}</span><b>${esc(L(it))}</b><small>${desc}</small>${cmp}</span></button>`;
+  if (grp) return `<button class="card grp ${on ? 'on' : ''}${cardAttr(kind, it)}" data-a="${grp.a}" data-v="${grp.v}"${kind === 'w' ? ' data-pw="' + it.id + '"' : ''} aria-pressed="${!!on}">${ic}<span class="ct"><b>${esc(grp.name)}</b><small>${desc}</small>${cmp}${grp.extra}</span></button>`;
+  return `<button class="card ${on ? 'on' : ''} ${lock ? 'lock' : ''}${cardAttr(kind, it)}" data-a="pick${kind}" data-v="${it.id}"${kind === 'w' ? ' data-pw="' + it.id + '"' : ''} aria-pressed="${!!on}" ${lock ? 'aria-disabled="true"' : ''}>${ic}<span class="ct"><span class="cm">${rarTag(it)}${tag}</span><b>${esc(L(it))}</b><small>${desc}</small>${cmp}</span></button>`;
 }
 handlers.ltab = (v) => { loTab = v; loGroup = 'all'; FS.lo.el = 'all'; FS.lo.q = ''; FS.lo.sort = 'def'; FS.lo.n = 90; renderLoad(); };
 handlers.lgrp = (v) => { loGroup = v; FS.lo.n = 90; renderLoad(true); };
@@ -542,6 +578,13 @@ function facePreview(c) {
   if (!RM) { PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } } else P.step = (dt) => { stepPose(f, v, dt); draw(); };
   return P;
 }
+// máy tính: rê chuột lên thẻ vũ khí → hình xem trước cầm thử vũ khí đó (không cần bấm chọn); rời lưới thì trở lại đồ đang dùng
+function hoverTry(s) { if (loTab !== 'w' || loFoe) return; const c = s.querySelector('#pv'), box = s.querySelector('.lom'), pc = c && c.closest('.pvc'); if (!c || !box) return;
+  let cur = null, tm = 0; const lb = s.querySelector('#pvst');
+  const set = (id) => { if (id === LO.w) id = null; if (id === cur) return; cur = id; clearTimeout(tm); tm = setTimeout(() => { if (!c.isConnected) return; if (loPV) PV.delete(loPV); const sp = pvSpec(LO); if (id && WEAPON[id]) sp.w = id; loPV = preview(c, sp, { onLbl: (t) => { if (lb) lb.textContent = t; } });
+    if (pc) { pc.classList.toggle('try', !!id); pc.dataset.try = id && WEAPON[id] ? T('Cầm thử', 'Trying') + ': ' + L(WEAPON[id]) : ''; } }, id ? 140 : 260); };
+  box.addEventListener('pointerover', (e) => { const b = e.target.closest('[data-pw]'); if (b && e.pointerType === 'mouse') set(b.dataset.pw); });
+  box.addEventListener('pointerleave', () => set(null)); }
 function startPreview(c) { const lb = root.querySelector('#pvst'); return preview(c, pvSpec(LO), { weaponOnly: loFoe, onLbl: (s) => { if (lb) lb.textContent = s; } }); }
 
 // ---------- phụ lục ----------
@@ -705,12 +748,18 @@ const tgl = (act, on, l, sub) => `<button class="tgl ${on ? 'on' : ''}" role="sw
 const rng = (key, l, min, max, step, val, fmt) => `<label class="rng"><span><b>${l}</b><output data-o="${key}">${fmt(val)}</output></span><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-o="${key}" aria-label="${l}"></label>`;
 const pct = (v) => Math.round(v * 100) + '%';
 function options(keepY) {
+  const C = window.Core || window.HubCore, cs = C && C.settings ? C.settings() : { music: 0.4, sfx: 0.8 };
   const o = S.opt, gm = API.gfxMode ? API.gfxMode() : (o.quality ? 'high' : 'low'), y = keepY ? root.scrollTop : 0;
   const sc = show(hdr(T('Cài đặt', 'Settings')) + `<div class="opts2">
-  <section class="og"><h3>${T('Đồ họa', 'Graphics')}</h3>${seg('gfx', gm, [['auto', T('Tự động', 'Auto'), T('Theo sức máy', 'Adapts to device')], ['high', T('Cao', 'High'), T('Đầy đủ hiệu ứng', 'All effects')], ['low', T('Thấp', 'Low'), T('Mượt cho máy yếu', 'Smooth on low-end')]])}
+  <section class="og"><h3>${T('Hình ảnh & trợ năng', 'Display & accessibility')}</h3>${seg('gfx', gm, [['auto', T('Tự động', 'Auto'), T('Theo sức máy', 'Adapts to device')], ['high', T('Cao', 'High'), T('Đầy đủ hiệu ứng', 'All effects')], ['low', T('Thấp', 'Low'), T('Mượt cho máy yếu', 'Smooth on low-end')]])}
   ${tgl('nums', o.nums !== 0, T('Số sát thương', 'Damage numbers'), T('Hiện số khi đánh trúng', 'Pop-up numbers on hit'))}
-  ${tgl('fps', !!o.fps, T('Hiện FPS', 'Show FPS'), T('Đo tốc độ khung hình', 'Frame-rate counter'))}
-  ${rng('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}</section>
+  ${rng('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}
+  ${tgl('flash', o.flash !== 0, T('Chớp sáng màn hình', 'Screen flashes'), T('Tắt nếu nhạy cảm với ánh chớp (sét, đòn mạnh)', 'Turn off if sensitive to flashing (lightning, big hits)'))}
+  ${tgl('fps', !!o.fps, T('Hiện FPS', 'Show FPS'), T('Đo tốc độ khung hình', 'Frame-rate counter'))}</section>
+  <section class="og"><h3>${T('Âm thanh & ngôn ngữ', 'Audio & language')}</h3>${seg('lang', Hub.lang() === 'en' ? 'en' : 'vi', [['vi', 'Tiếng Việt'], ['en', 'English']])}
+  ${rng('music', T('Nhạc', 'Music'), 0, 1, 0.05, cs.music ?? 0.4, pct)}${rng('sfx', T('Hiệu ứng âm thanh', 'Sound effects'), 0, 1, 0.05, cs.sfx ?? 0.8, pct)}
+  ${tgl('vib', cs.vibrate !== false, T('Rung máy', 'Vibration'), T('Rung nhẹ khi trúng đòn mạnh (điện thoại)', 'Haptics on heavy hits (phones)'))}</section>
+
   <section class="og"><h3>${T('Nút cảm ứng', 'Touch buttons')}</h3>
   <div class="tpv"><canvas id="tpv" role="img" aria-label="${T('Xem trước nút cảm ứng', 'Touch button preview')}"></canvas></div>
   ${rng('tbSz', T('Cỡ nút', 'Button size'), 0.8, 1.3, 0.05, o.tbSz || 1, pct)}
@@ -725,6 +774,7 @@ function options(keepY) {
   const nm = sc.querySelector('#nm'); nm.addEventListener('change', () => { S.name = nm.value.trim().slice(0, 14); persist(); });
   const cv = sc.querySelector('#tpv'), draw = () => touchPreview(cv);
   for (const r of sc.querySelectorAll('input[type=range][data-o]')) { const out = sc.querySelector('output[data-o="' + r.dataset.o + '"]'), k = r.dataset.o, f = k === 'shake' ? (v) => (+v ? pct(+v) : T('Tắt', 'Off')) : pct, fillP = () => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); fillP();
+    if (k === 'music' || k === 'sfx') { r.addEventListener('input', () => { fillP(); out.textContent = pct(r.value); if (C && C.setSettings) C.setSettings({ [k]: Math.round(+r.value * 100) / 100 }); }); r.addEventListener('change', () => { if (k === 'sfx') sfx('ui'); }); continue; }
     r.addEventListener('input', () => { fillP(); S.opt[k] = Math.round(+r.value * 100) / 100; out.textContent = f(r.value); if (k !== 'shake') { API.touchRelayout && API.touchRelayout(); draw(); } });
     r.addEventListener('change', () => { persist(); if (k === 'shake' && API.scene) API.scene.shake = Math.max(API.scene.shake, 9 * S.opt.shake); }); }
   draw(); addEventListener('resize', draw, { once: true });
@@ -744,8 +794,76 @@ handlers.nums = () => { S.opt.nums = S.opt.nums === 0 ? 1 : 0; persist(); option
 handlers.treset = () => { S.opt.tbSz = 1; S.opt.tbA = 1; persist(); API.touchRelayout && API.touchRelayout(); options(true); };
 handlers.aim = (v) => { S.opt.aim = v; persist(); options(true); };
 handlers.fps = () => { S.opt.fps = !S.opt.fps; persist(); options(true); };
+handlers.flash = () => { S.opt.flash = S.opt.flash === 0 ? 1 : 0; persist(); options(true); };
+handlers.vib = () => { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ vibrate: !(C.settings().vibrate !== false) }); options(true); };
+handlers.lang = (v) => { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ lang: v }); options(true); };
 let wipeArm = 0;
 handlers.wipe = (v, el) => { if (Date.now() - wipeArm > 4000) { wipeArm = Date.now(); el.textContent = T('Bấm lần nữa để xoá vĩnh viễn', 'Tap again to erase permanently'); return; } Hub.set('save', null); location.reload(); };
+
+// ---------- tạm dừng (lớp phủ trong trận) ----------
+// Thay thẻ tạm dừng mặc định của Hub bằng bảng đầy đủ: tiếp tục / đấu lại / về menu bên trái, bên phải các thẻ Bộ đòn · Chiêu · Điều khiển · Cài đặt nhanh.
+// Nút của Hub giữ data-a="resume|restart|exit" để Hub tự xử lý (bàn phím Esc, tay cầm A vẫn tiếp tục như cũ); nút riêng dùng data-p và chặn nổi bọt.
+let pzTab = 'moves';
+const TIPS = [['Đỡ đúng lúc đòn sắp trúng để đỡ hoàn hảo: kẻ địch choáng, bạn được thêm khí.', 'Block right as a hit lands for a perfect parry: the attacker is stunned and you gain ki.'],
+  ['Đòn thấp chỉ chặn được khi ngồi đỡ; đòn bổ chỉ chặn được khi đứng đỡ.', 'Lows need a crouching guard; overheads need a standing guard.'],
+  ['Đánh, đánh, đá: sau 2 nhát vũ khí bấm đá để tung đòn kết hất văng.', 'Attack, attack, kick: after two weapon hits, kick for a launching finisher.'],
+  ['Lướt né đúng lúc đòn sắp trúng: thời gian chậm lại, đòn của bạn mạnh hơn 40%.', 'Dodge right as a hit lands: time slows and your hits deal 40% more.'],
+  ['Đánh trúng lúc đối thủ đang vung đòn là phản đòn: thêm 30% sát thương.', 'Hitting a foe mid-swing is a counter hit: 30% more damage.'],
+  ['Bị quật ngã: bấm lướt để lăn dậy, bấm nhảy để bật dậy ngay.', 'Knocked down: dodge to roll up, jump to quick-rise.'],
+  ['Vừa đánh trúng thì bấm chiêu để huỷ đòn, nối combo liền mạch.', 'Press a skill right after a hit lands to cancel into it.'],
+  ['Giữ đòn nặng để tụ lực: đầy lực thì phá thủ và mạnh gần gấp đôi.', 'Hold heavy to charge: a full charge breaks guard and nearly doubles damage.']];
+function pzSettings() { const o = S.opt, gm = API.gfxMode ? API.gfxMode() : (o.quality ? 'high' : 'low'), C = window.Core || window.HubCore, cs = C && C.settings ? C.settings() : { music: 0.4, sfx: 0.8 };
+  const r = (k, l, min, max, st, v, f) => `<label class="rng"><span><b>${l}</b><output data-po="${k}">${f(v)}</output></span><input type="range" min="${min}" max="${max}" step="${st}" value="${v}" data-po="${k}" aria-label="${l}"></label>`;
+  return `<div class="pz-set">${seg('pgfx', gm, [['auto', T('Tự động', 'Auto')], ['high', T('Cao', 'High')], ['low', T('Thấp', 'Low')]]).replace(/data-a=/g, 'data-p=')}
+  ${r('music', T('Nhạc', 'Music'), 0, 1, 0.05, cs.music ?? 0.4, pct)}${r('sfx', T('Hiệu ứng âm thanh', 'Sound effects'), 0, 1, 0.05, cs.sfx ?? 0.8, pct)}
+  ${r('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}
+  ${tgl('pnums', o.nums !== 0, T('Số sát thương', 'Damage numbers')).replace('data-a=', 'data-p=')}${tgl('pflash', o.flash !== 0, T('Chớp sáng màn hình', 'Screen flashes'), T('Tắt nếu nhạy cảm với ánh chớp', 'Turn off if sensitive to flashing')).replace('data-a=', 'data-p=')}
+  ${tgl('pfps', !!o.fps, T('Hiện FPS', 'Show FPS')).replace('data-a=', 'data-p=')}</div>`; }
+function pzSkills(f) { const ids = (f && f.skills || []).filter((id) => SKILL[id]); if (!ids.length) return '<p class="note">' + T('Bộ đồ này không mang chiêu.', 'This loadout has no skills.') + '</p>';
+  const keys = (Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo).skills.split(' ').filter((k) => /^[A-Z]$/.test(k));
+  return '<ul class="pz-sk">' + ids.map((id, i) => { const k = SKILL[id], lv = f.slv && f.slv[id] || 1; return `<li style="--c:${k.c || '#ece6da'}"><span class="pz-si">${skI(k)}</span><span class="pz-st"><b>${esc(L(k))}${lv > 1 ? ' <em>Lv ' + lv + '</em>' : ''}</b><small>${esc(L({ vi: k.d, en: k.de }))}</small></span><span class="pz-sm"><kbd>${Touch.on ? i + 1 : (keys[i] || i + 1)}</kbd><small>${k.cost} ${T('khí', 'ki')} · ${k.cd}s</small></span></li>`; }).join('') + '</ul>'; }
+function pzControls() { const k = Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo, P = KEYHELP.pad;
+  const row = (l, a, b) => `<tr><th>${l}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
+  return `<table class="pz-keys"><thead><tr><th></th><th>${T('Bàn phím', 'Keyboard')}</th><th>${T('Tay cầm', 'Gamepad')}</th></tr></thead><tbody>
+  ${row(T('Di chuyển', 'Move'), k.move, P.move)}${row(T('Nhảy', 'Jump'), k.jump, P.jump)}${row(T('Đỡ', 'Block'), k.block, P.block)}${row(T('Ngồi', 'Crouch'), k.crouch, P.crouch)}
+  ${row(T('Đánh', 'Attack'), k.atk, P.atk)}${row(T('Đá', 'Kick'), k.kick, P.kick)}${row(T('Đòn nặng', 'Heavy'), k.hvy, P.hvy)}${row(T('Lướt né', 'Dodge'), k.dodge, P.dodge)}${row(T('Chiêu 1–4', 'Skills 1–4'), k.skills, P.skills)}${row(T('Nộ Hồn', 'Soul Rage'), k.rage, P.rage)}</tbody></table>
+  ${Touch.on ? '<p class="note">' + T('Cảm ứng: kéo nửa trái để đi (kéo xuống = ngồi, kéo lên + đánh/đá = đòn hất); nút bên phải: đánh, đá, đòn nặng, đỡ, lướt, nhảy, 4 chiêu và Nộ Hồn.', 'Touch: drag the left half to move (down = crouch, up + attack/kick = launcher); right-hand buttons: attack, kick, heavy, block, dodge, jump, 4 skills and Soul Rage.') + '</p>' : ''}`; }
+function pzBody(info) { const f = info.f, w = f && f.w ? (WEAPON[f.w.id] || f.w) : null;
+  if (pzTab === 'skills') return pzSkills(f);
+  if (pzTab === 'keys') return pzControls();
+  if (pzTab === 'set') return pzSettings();
+  return w ? `<div class="pz-w"><img alt="" src="${weaponThumb(w.id)}"><span><small>${T('Vũ khí', 'Weapon')}</small><b>${esc(L(w))}</b></span></div>${wSpecial(w)}${dirList(w, !Touch.on)}` : ''; }
+function pzRender(ov, info) {
+  const tabs = [['moves', T('Bộ đòn', 'Move list'), 'sword'], ['skills', T('Chiêu', 'Skills'), 'flame'], ['keys', T('Điều khiển', 'Controls'), 'pad'], ['set', T('Cài đặt', 'Settings'), 'sliders']];
+  const tip = TIPS[info.tip % TIPS.length], st = info.stats;
+  ov.innerHTML = deEmoji(`<div class="pz" role="dialog" aria-modal="true" aria-label="${T('Tạm dừng', 'Paused')}"><div class="pz-l">
+    <div class="pz-k"><i class="pz-pi" aria-hidden="true"></i>${T('Tạm dừng', 'Paused')}</div><h2>${esc(info.title)}</h2>${info.sub ? '<p class="pz-sub">' + esc(info.sub) + '</p>' : ''}
+    ${st ? '<div class="pz-stats"><div><b>' + Math.round(st.dealt) + '</b><small>' + T('Gây ra', 'Dealt') + '</small></div><div><b>' + Math.round(st.taken) + '</b><small>' + T('Nhận', 'Taken') + '</small></div><div><b>' + (st.combo || 0) + '</b><small>' + T('Combo', 'Combo') + '</small></div></div>' : ''}
+    <nav class="pz-menu"><button class="pz-b pri" data-a="resume">${gl('play')}<span>${T('Tiếp tục', 'Resume')}</span><kbd>Esc</kbd></button>
+    ${info.retry ? '<button class="pz-b" data-a="restart">' + gl('retry') + '<span>' + (info.kind === 'tut' ? T('Làm lại bài', 'Restart lesson') : T('Đấu lại', 'Restart')) + '</span></button>' : ''}
+    <button class="pz-b dsq-menu" data-p="menu">${gl('home')}<span>${T('Về menu', 'Main menu')}</span></button>
+    ${info.inFrame ? '<button class="pz-b" data-a="exit">' + gl('exit') + '<span>' + T('Thoát game', 'Exit game') + '</span></button>' : ''}</nav>
+    ${info.rk ? '<p class="dsq-warn pz-warn" role="note">' + svgIcon('warn', 'ie') + ' ' + T('Trận xếp hạng: thoát sẽ tính thua', 'Ranked match: leaving counts as a loss') + '</p>' : ''}
+    <p class="pz-tip"><b>${T('Mẹo', 'Tip')}</b> ${esc(T(tip[0], tip[1]))}</p></div>
+    <div class="pz-r"><nav class="pz-tabs" role="tablist">${tabs.map(([k, l, g]) => `<button role="tab" aria-selected="${pzTab === k}" class="${pzTab === k ? 'on' : ''}" data-p="tab" data-v="${k}">${gl(g)}<span>${l}</span></button>`).join('')}</nav>
+    <div class="pz-body" role="tabpanel">${pzBody(info)}</div></div></div>`);
+  for (const r of ov.querySelectorAll('input[type=range][data-po]')) { const k = r.dataset.po, out = ov.querySelector('output[data-po="' + k + '"]'), fmt = k === 'shake' ? (v) => (+v ? pct(+v) : T('Tắt', 'Off')) : pct, fillP = () => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); fillP();
+    r.addEventListener('input', () => { fillP(); out.textContent = fmt(r.value); const v = Math.round(+r.value * 100) / 100; if (k === 'shake') S.opt.shake = v; else { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ [k]: v }); } });
+    r.addEventListener('change', () => { persist(); if (k === 'sfx') sfx('ui'); }); }
+}
+function pauseMenu(ov, info) {
+  ov.classList.add('dsq-pause'); pzRender(ov, info);
+  ov.addEventListener('click', (e) => { const a = e.target.closest('[data-p]'); if (!a || !ov.contains(a)) return; e.stopPropagation(); const p = a.dataset.p, o = S.opt; sfx('ui');
+    if (p === 'menu') { if (info.rk && Date.now() - (info.arm || 0) > 4000) { info.arm = Date.now(); a.classList.add('dsq-arm'); a.querySelector('span').textContent = T('Bấm lần nữa: bỏ trận = THUA', 'Tap again: forfeit = LOSS'); return; } info.onMenu(); return; }
+    if (p === 'tab') pzTab = a.dataset.v;
+    else if (p === 'pgfx') { if (API.setGfx) API.setGfx(a.dataset.v); }
+    else if (p === 'pnums') o.nums = o.nums === 0 ? 1 : 0;
+    else if (p === 'pflash') o.flash = o.flash === 0 ? 1 : 0;
+    else if (p === 'pfps') o.fps = !o.fps;
+    persist(); const y = ov.querySelector('.pz-body') ? ov.querySelector('.pz-body').scrollTop : 0; pzRender(ov, info); const nb = ov.querySelector('.pz-body'); if (nb && p !== 'tab') nb.scrollTop = y;
+    const f = ov.querySelector(p === 'tab' ? '.pz-tabs .on' : '[data-p="' + p + '"]'); if (f) try { f.focus({ preventScroll: true, focusVisible: e.detail === 0 }); if (e.detail !== 0) f.blur(); } catch (err) { /* */ } }, true);
+  const b = ov.querySelector('.pz-b.pri'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }
+}
 
 // ---------- kết quả ----------
 function result(r) {
@@ -771,7 +889,8 @@ function result(r) {
   const rs = show(`<div class="res ${r.win ? 'win' : 'lose'}">${r.win && r.kind !== 'duo' ? '<canvas class="rpv" role="img" aria-label="' + T('Võ sĩ của bạn', 'Your fighter') + '"></canvas>' : ''}<div class="kicker">${r.win ? T('Kết quả trận đấu', 'Match result') : T('Hãy thử lại', 'Try again')}</div><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}${modeRes(r)}
   <div class="stats">${stat(Math.round(s.dealt || 0), T('Sát thương gây ra', 'Damage dealt'))}${stat(Math.round(s.taken || 0), T('Sát thương nhận', 'Damage taken'))}${stat(s.combo || 0, T('Combo cao nhất', 'Best combo'))}${stat(s.parries || 0, T('Đỡ hoàn hảo', 'Parries'))}${r.kind === 'surv' || r.kind === 'squad' ? stat(s.kills || 0, T('Hạ gục', 'KOs')) : ''}</div>
   ${rw.length ? '<div class="rewards">' + rw.join('') + '</div>' : ''}${r.best != null ? '<p class="note">' + T('Kỷ lục: ', 'Best: ') + r.best + '</p>' : ''}
-  <div class="row">${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button><button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button></div></div>`, 'result');
+  <div class="row">${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button>${['solo', 'squad', 'surv', 'boss', 'camp'].includes(r.kind) ? '<button class="btn" data-a="rgear" data-v="' + r.kind + '">' + gl('load') + T('Đổi trang bị', 'Change gear') + '</button>' : ''}<button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button></div>
+  ${!r.win && r.kind !== 'duo' ? (() => { const tp = TIPS[Math.floor(Math.random() * TIPS.length)]; return '<p class="rtip"><b>' + T('Mẹo', 'Tip') + '</b> ' + esc(T(tp[0], tp[1])) + '</p>'; })() : ''}</div>`, 'result');
   if (grade) { const h = rs.querySelector('.res h1'); if (h) h.insertAdjacentHTML('afterend', '<div class="grade g-' + grade + '" title="' + T('Đánh giá', 'Rating') + '"><small>' + T('Đánh giá', 'Rating') + '</small><b>' + grade + '</b></div>'); }
   if (meta) { const st = rs.querySelector('.stats'); if (st) st.insertAdjacentHTML('afterend', '<p class="rmeta">' + meta + '</p>'); }
   // số liệu đếm lên (0 → giá trị) trong ~0.7 giây
@@ -781,11 +900,13 @@ function result(r) {
 handlers.rnext = () => API.next();
 handlers.rretry = () => API.retry();
 handlers.rmenu = () => API.menu();
+// thua/thắng xong đổi đồ ngay (ít bước): xong quay lại màn thiết lập của chế độ đó để vào trận tiếp
+handlers.rgear = (v) => { if (v === 'camp') loadout({ prog: true, back: () => campaign() }); else { setupKind = v; loadout({ who: 1, back: () => setup(v) }); } };
 
 // ---------- cửa hàng (phiêu lưu) ----------
 let shopO = null;
 function shop(o) {
-  shopO = o; const items = o.items().map((it, i) => { const k = it.it ? (WEAPON[it.it.id] === it.it ? 'w' : 's') : ''; return `<div class="card shopi ${it.done ? 'on' : ''}${it.it ? cardAttr(k, it.it) : ' r-c'}"><span class="cv">${it.icon}</span><span class="ct">${it.it ? '<span class="cm">' + rarTag(it.it) + '</span>' : ''}<b>${esc(it.name)}</b><small>${it.desc}</small></span><button class="btn ${it.can && !it.done ? 'primary' : ''}" data-a="sbuy" data-v="${i}" ${it.done ? 'disabled' : ''}>${String(it.label).replace('💰 ', coin())}</button></div>`; }).join('');
+  shopO = o; const items = o.items().map((it, i) => { const k = it.it ? (WEAPON[it.it.id] === it.it ? 'w' : 's') : ''; return `<div class="card shopi ${it.done ? 'on' : ''}${it.it ? cardAttr(k, it.it) : ' r-c'}"><span class="cv">${it.icon}</span><span class="ct">${it.it ? '<span class="cm">' + rarTag(it.it) + '</span>' : ''}<b>${esc(it.name)}</b><small>${it.desc}</small>${it.it && k && !it.done ? cmpHTML(k, it.it, refOf(k, it.it, S.loadP)) : ''}</span><button class="btn ${it.can && !it.done ? 'primary' : ''}" data-a="sbuy" data-v="${i}" ${it.done ? 'disabled' : ''}>${String(it.label).replace('💰 ', coin())}</button></div>`; }).join('');
   show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${esc(o.leave || T('Rời cửa hàng', 'Leave shop'))}</button>${o.equip ? '<button class="btn" data-a="sequip">' + gl('load') + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
 }
 handlers.sbuy = (v) => { const it = shopO.items()[+v]; if (it && it.open) { sfx('ui'); it.open(); return; } if (!it || it.done) return; if (!it.can) { sfx('err'); Hub.toast(it.why || T('Không đủ vàng', 'Not enough gold')); return; } it.buy(); sfx('buy'); persist(); shop(shopO); };
@@ -795,7 +916,7 @@ handlers.sequip = () => { const o = shopO; loadout({ prog: true, back: () => sho
 function gshop(kind, build, parent) { const list = build(), out = [], seen = new Set();
   for (const x of list) { if (!x.it) { out.push(x); continue; } const k = gkey(kind, x.it); if (seen.has(k)) continue; seen.add(k); const rows = list.filter((y) => y.it && gkey(kind, y.it) === k); if (rows.length === 1) { out.push(x); continue; }
     const nOwn = rows.filter((y) => y.done).length, nm = groupName(kind, groupList(kind, k));
-    out.push({ icon: x.icon, name: nm + ' · ' + rows.length + T(' bản', ' versions'), desc: vdots(rows.map((y) => y.it)) + '<br>' + T('Đã có ', 'Owned ') + nOwn + '/' + rows.length, label: T('Xem ▸', 'View ▸'), can: true, open: () => { const P = parent(); shop({ title: P.title + ' · ' + nm, note: P.note, items: () => build().filter((y) => y.it && gkey(kind, y.it) === k), close: () => shop(P) }); } }); }
+    out.push({ icon: x.icon, it: x.it, name: nm + ' · ' + rows.length + T(' bản', ' versions'), desc: (kind === 'w' ? wStats(x.it) : kind === 's' ? sStats(x.it) : '') + '<br>' + vdots(rows.map((y) => y.it)) + '<br>' + T('Đã có ', 'Owned ') + nOwn + '/' + rows.length, label: T('Xem ▸', 'View ▸'), can: true, open: () => { const P = parent(); shop({ title: P.title + ' · ' + nm, note: P.note, items: () => build().filter((y) => y.it && gkey(kind, y.it) === k), close: () => shop(P) }); } }); }
   return out; }
 export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };
 modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb }); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
