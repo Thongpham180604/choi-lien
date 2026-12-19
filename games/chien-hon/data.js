@@ -397,19 +397,19 @@ const BK = [
   ['Đao Sư Bạch Hổ', 'White Tiger Master', { c: '#f2f2f2', dm: 1.7, k: -0.05, ph: [
     { rest: 1.1, gap: 2.4, pause: 0.5, sig: [['combo', 'slash slash2 | smash'], ['delay', 0.3, 0.75, 0.2], ['leap', 1], ['sp', 'crush', 0.2], ['mix', 'cleave', 'reap', 0.3, 0.75]] },
     { at: 0.5, t: ['Hổ Vương Gầm Thét', 'The Tiger King Roars'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['combo', 'slash slash2 | slash smash'], ['leap', 2], ['delay', 0.35, 0.8, 0.45], ['grab'], ['skill', 'fist', 1], ['sp', 'crush', 0.15], ['combo', 'slash slash2 heelFin'], ['mix', 'cleave', 'reap', 0.3, 0.9]] }] }],
-  ['Xạ Thủ Bóng Đêm', 'Night Marksman', { c: '#5ad8ff', dm: 1.8, k: -0.05, ph: [
+  ['Xạ Thủ Bóng Đêm', 'Night Marksman', { c: '#5ad8ff', dm: 1.52, k: -0.05, ph: [
     { rest: 0.9, gap: 2.2, pause: 0.4, sig: [['aim', 0.35, 0.9, 1], ['skill', 'chain', 0], ['skill', 'blink', 0]] },
     { at: 0.5, t: ['Đêm Không Trăng', 'Moonless Night'], rest: 0.8, gap: 1.7, pause: 0.35, sig: [['aim', 0.3, 0.7, 3], ['skill', 'beam', 1], ['skill', 'chain', 0], ['skill', 'blink', 0]] }] }],
-  ['Pháp Sư Băng Hà', 'Glacier Mage', { c: '#9fe3ff', dm: 1.27, wv: { freeze: { dm: 0.8 } }, k: -0.05, ph: [
+  ['Pháp Sư Băng Hà', 'Glacier Mage', { c: '#9fe3ff', dm: 1.27, wv: { freeze: { dm: 0.66 }, staff: { dm: 0.935 } }, k: -0.05, ph: [
     { rest: 1, gap: 2.4, pause: 0.5, sig: [['skill', 'freeze', 1], ['nova', 210, 1.4, 0.8, 0, 'frost'], ['combo', 'thrust | spin'], ['skill', 'ice', 0], ['aim', 0.3, 0.6, 6], ['sp', 'poke'], ['combo', 'fKick rhKick | lowThrust']] },
     { at: 0.5, t: ['Kỷ Băng Hà', 'The Long Winter'], open: ['shield'], rest: 0.85, gap: 1.9, pause: 0.45, sig: [['skill', 'beam', 1], ['nova', 250, 1.6, 0.75, 0, 'frost'], ['skill', 'freeze', 1], ['skill', 'water', 1], ['combo', 'thrust thrust | spin']] }] }],
-  ['Chiến Thần Dung Nham', 'Magma Warlord', { c: '#ff8a3a', dm: 1.29, k: -0.05, ph: [
+  ['Chiến Thần Dung Nham', 'Magma Warlord', { c: '#ff8a3a', dm: 0.99, k: -0.05, ph: [
     { rest: 1.2, gap: 2.6, pause: 0.55, sig: [['delay', 0.3, 0.8, 0.3], ['nova', 240, 1.5, 0.85, 1, 'quake'], ['combo', 'slash2 | smash'], ['sp', 'crush', 0.2], ['mix', 'cleave', 'reap', 0.35, 0.85]] },
     { at: 0.5, t: ['Lò Rèn Thức Giấc', 'The Forge Awakens'], open: ['aura'], rest: 1, gap: 2, pause: 0.5, sig: [['leap', 1], ['skill', 'meteor', 1], ['skill', 'firefist', 0], ['combo', 'smash slash2 | smash'], ['nova', 270, 1.6, 0.8, 1, 'quake'], ['sp', 'crush', 0.12], ['mix', 'cleave', 'reap', 0.3, 0.95]] }] }],
-  ['Chúa Tể Sấm Sét', 'Storm Sovereign', { c: '#f2e14e', dm: 1.93, wv: { halberd: { dm: 0.95 } }, k: -0.05, ph: [
+  ['Chúa Tể Sấm Sét', 'Storm Sovereign', { c: '#f2e14e', dm: 1.93, wv: { halberd: { dm: 1.09 }, spear: { dm: 0.946 } }, k: -0.05, ph: [
     { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'thrust thrust | spin'], ['skill', 'raikiri', 1], ['skill', 'thunder', 1], ['sp', 'poke'], ['mix', 'OH', 'lowKick', 0.2, 0.6]] },
     { at: 0.5, t: ['Mắt Bão', 'Eye of the Storm'], open: ['aura'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'storm', 1], ['leap', 1], ['delay', 0.3, 0.8, 0.4], ['nova', 260, 1.5, 0.7, 0, 'flash'], ['skill', 'raikiri', 1], ['combo', 'thrust lowThrust | spinKick']] }] }],
-  ['Nữ Hoàng Hoa', 'Blossom Empress', { c: '#f6a6c5', dm: 1.44, k: -0.05, ph: [
+  ['Nữ Hoàng Hoa', 'Blossom Empress', { c: '#f6a6c5', dm: 1.24, k: -0.05, ph: [
     { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'thrust thrust | spin'], ['skill', 'sword3', 1], ['grab'], ['sp', 'poke'], ['mix', 'OH', 'slide', 0.25, 0.6]] },
     { at: 0.5, t: ['Hoa Rụng Như Mưa', 'Petals Fall Like Rain'], open: ['clone'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'water', 1], ['combo', 'thrust thrust | spin thrust'], ['skill', 'sword3', 1], ['grab'], ['skill', 'heal', 1], ['combo', 'fKick rhKick | lowKick'], ['mix', 'OH', 'slide', 0.2, 0.7]] }] }],
   ['Hư Không Vương', 'King of the Void', { c: '#b48aff', dm: 1.0, wv: { energy: { dm: 0.83 } }, k: -0.05, ph: [
@@ -591,7 +591,7 @@ export const ADV_EPILOGUE = [
 ];
 // Bộ đòn trùm của các vùng hồi sau (cùng định dạng BOSS_KIT, xem chú thích ở trên). sty: lối đánh AI_STYLE
 const ADV_BK = [
-  ['Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb', { sty: 'brute', c: '#f0a050', dm: 2.2, k: -0.04, ph: [
+  ['Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb', { sty: 'brute', c: '#f0a050', dm: 2.33, k: -0.04, ph: [
     { rest: 1.1, gap: 2.4, pause: 0.5, sig: [['combo', 'slash spin | smash'], ['delay', 0.3, 0.8, 0.3], ['skill', 'sand', 1], ['nova', 230, 1.5, 0.85, 1, 'quake'], ['mix', 'cleave', 'reap', 0.3, 0.8]] },
     { at: 0.5, t: ['Cát Vùi Vương Triều', 'The Sands Bury Kingdoms'], open: ['aura'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['leap', 2], ['skill', 'sunbr', 1], ['combo', 'thrust spin | smash'], ['grab'], ['nova', 270, 1.6, 0.8, 1, 'quake'], ['mix', 'cleave', 'reap', 0.3, 0.9]] }] }],
   ['Mẫu Hậu Pha Lê', 'Crystal Matriarch', { sty: 'duelist', c: '#7ad8f0', dm: 1.65, k: -0.04, ph: [
@@ -600,7 +600,7 @@ const ADV_BK = [
   ['Kiếm Quỷ Vũ Dạ', 'Rainnight Blade Demon', { sty: 'duelist', c: '#d8463a', dm: 1.66, k: -0.04, ph: [
     { rest: 1, gap: 2.2, pause: 0.45, sig: [['combo', 'slash slash2 | slash slash2'], ['skill', 'raikiri', 1], ['delay', 0.3, 0.85, 0.35], ['skill', 'windcut', 1], ['mix', 'cleave', 'reap', 0.3, 0.9]] },
     { at: 0.55, t: ['Mưa Máu', 'Blood Rain'], open: ['clone'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'kamui', 1], ['combo', 'slash slash2 | slash | smash'], ['leap', 1], ['grab'], ['skill', 'raikiri', 1], ['delay', 0.35, 0.9, 0.5], ['combo', 'slash slash2 | heelFin']] }] }],
-  ['Chiến Hồn Nguyên Thủy', 'The First War Soul', { sty: 'guardian', c: '#e8d8a8', dm: 1.77, k: -0.04, ph: [
+  ['Chiến Hồn Nguyên Thủy', 'The First War Soul', { sty: 'guardian', c: '#e8d8a8', dm: 1.86, k: -0.04, ph: [
     { rest: 1, gap: 2.3, pause: 0.5, sig: [['combo', 'thrust thrust | spin'], ['delay', 0.3, 0.8, 0.3], ['nova', 240, 1.5, 0.8, 1, 'quake'], ['grab'], ['mix', 'OH', 'sweep', 0.3, 0.85]] },
     { at: 0.6, t: ['Vạn Hồn Đứng Dậy', 'Ten Thousand Souls Rise'], open: ['titan'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['skill', 'haki', 1], ['leap', 2], ['combo', 'slash spin | thrust smash'], ['skill', 'gravity', 1], ['nova', 270, 1.6, 0.75, 0, 'flash']] },
     { at: 0.3, t: ['Trận Chiến Đầu Tiên', 'The First Battle'], open: ['heal'], rest: 0.8, gap: 1.6, pause: 0.4, sig: [['skill', 'starfall', 1], ['leap', 2], ['delay', 0.35, 0.9, 0.5], ['grab'], ['nova', 290, 1.7, 0.7, 1, 'quake'], ['combo', 'thrust thrust | spin | smash'], ['mix', 'OH', 'sweep', 0.25, 0.95]] }] }]
