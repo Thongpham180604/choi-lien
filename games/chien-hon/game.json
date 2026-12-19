@@ -27,6 +27,7 @@
     1,
     2
   ],
+  "orientation": "landscape",
   "premium": 1,
   "tagline": "Đối kháng võ thuật tả thực: 2200 vũ khí, 392 tuyệt chiêu, phiêu lưu 12 vùng đất",
   "tagline_en": "Realistic martial-arts fighter: 2200 weapons, 392 moves, a 12-land adventure",
@@ -41,8 +42,8 @@
   "controls": {
     "keyboard": "W A S D di chuyển (đánh và chiêu tự quay về mục tiêu đang khoá; bấm vào kẻ địch hoặc Tab để đổi mục tiêu; có thể tắt trong Cài đặt, W hoặc Space nhảy, giữ S đỡ đòn) · chuột trái đánh · chuột phải đòn nặng · Shift né · Q E R F tuyệt chiêu · F tương tác khi đứng cạnh quầy/NPC · Esc tạm dừng (có nút Thoát game). 2 người: P1 WASD F G H 1-4, P2 mũi tên , . / K L ; '",
     "keyboard_en": "W A S D move (attacks and skills auto-face the locked target; click an enemy or press Tab to switch; can be turned off in Settings, W or Space jump, hold S to block) · left click attack · right click heavy · Shift dodge · Q E R F skills · F interacts next to shops/NPCs · Esc pause (with Exit game). 2 players: P1 WASD F G H 1-4, P2 arrows , . / K L ; '",
-    "touch": "Cần ảo bên trái để đi/nhảy/đỡ, chạm vào kẻ địch để chọn mục tiêu, nút đánh, đòn nặng, né và 4 tuyệt chiêu bên phải. Nên xoay ngang.",
-    "touch_en": "Left stick to move/jump/block, tap an enemy to target it, attack, heavy, dodge and 4 move buttons on the right. Landscape recommended."
+    "touch": "Cần ảo bên trái để đi/nhảy/đỡ, chạm vào kẻ địch để chọn mục tiêu, nút đánh, đòn nặng, né và 4 tuyệt chiêu bên phải. Trên điện thoại game tự xoay ngang (tắt được trong Cài đặt → Tự xoay ngang).",
+    "touch_en": "Left stick to move/jump/block, tap an enemy to target it, attack, heavy, dodge and 4 move buttons on the right. On phones the game turns itself to landscape (switch off in Settings → Auto landscape)."
   },
   "achievements": [
     {
