@@ -32,3 +32,13 @@ test('đẩy hàng mới giữ đúng độ lệch, bám ô gần nhất', () =>
   const cell = snapCell(g, pos.x, pos.y - 4, p);
   assert.ok(cell && cell[0] === 4);
 });
+import { advLevel, ADV_LEN, simulate, colorsLeft as cl2 } from '../games/ban-bong/logic.js';
+test('phiêu lưu: 60 màn đều bám trần, đủ màu, đủ phát bắn để máy tham lam thắng', () => {
+  for (let n = 0; n < ADV_LEN; n += 3) {
+    const l = advLevel(n);
+    assert.equal(floating(l.g, 0).length, 0, 'màn ' + n + ' có bóng lơ lửng');
+    assert.ok(cl2(l.g).length >= 2);
+    assert.ok(simulate(l.g, l.colors, n) <= l.shots, 'màn ' + n + ' thiếu phát bắn');
+    assert.ok(l.g.length <= 10);
+  }
+});

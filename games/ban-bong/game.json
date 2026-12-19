@@ -4,13 +4,25 @@
   "desc": "Ngắm và bắn bong bóng màu, ghép từ 3 quả cùng màu để làm nổ. Bóng mất chỗ bám sẽ rơi rào rào ăn điểm gấp đôi. Đừng để bóng chạm vạch đỏ!",
   "desc_en": "Aim and shoot coloured bubbles, match 3 or more to pop them. Bubbles left hanging drop for double points. Don't let them reach the red line!",
   "cat": "puzzle",
-  "tags": ["ban bong", "bong bong", "bubble", "shooter", "ghep mau"],
+  "tags": [
+    "ban bong",
+    "bong bong",
+    "bubble",
+    "shooter",
+    "ghep mau"
+  ],
   "duration": "3–10",
-  "touch": true, "keyboard": true, "players": [1],
-  "featured": false, "order": 17, "added": "2026-12-15",
+  "touch": true,
+  "keyboard": true,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 17,
+  "added": "2026-12-15",
   "cardMode": "normal",
-  "help": "Kéo ngón tay (hoặc di chuột) để ngắm, thả tay (hoặc bấm chuột) để bắn. Bóng có thể nảy vào tường hai bên. Khi bóng chạm vào khối bóng cùng màu tạo thành nhóm từ 3 quả trở lên, cả nhóm sẽ nổ; những bóng không còn bám lên trần sẽ rơi và được điểm cao hơn.\n\nBắn trượt vài lần thì trần sẽ hạ thêm một hàng bóng mới. Chạm vào quả bóng nhỏ bên cạnh để đổi bóng. Bóng chạm vạch đỏ là thua.",
-  "help_en": "Drag (or move the mouse) to aim, release (or click) to shoot. Bubbles bounce off the side walls. When your bubble joins a group of 3+ of the same colour, the group pops; any bubbles left hanging fall for more points.\n\nMiss a few times and a new row drops from the top. Tap the small bubble to swap. Reach the red line and it's game over.",
+  "help": "Kéo ngón tay (hoặc di chuột) để ngắm, thả tay (hoặc bấm chuột) để bắn. Bóng có thể nảy vào tường hai bên. Khi bóng chạm vào khối bóng cùng màu tạo thành nhóm từ 3 quả trở lên, cả nhóm sẽ nổ; những bóng không còn bám lên trần sẽ rơi và được điểm cao hơn.\n\nBắn trượt vài lần thì trần sẽ hạ thêm một hàng bóng mới. Chạm vào quả bóng nhỏ bên cạnh để đổi bóng. Bóng chạm vạch đỏ là thua.\n\nPhiêu lưu: 60 màn với hình mẫu riêng (phễu, giàn giáo, cổng thành, kim cương…), số phát bắn có hạn. Bắn sạch bàn để qua màn; còn nhiều phát được 3 sao. Màu tăng dần từ 3 tới 6.",
+  "help_en": "Drag (or move the mouse) to aim, release (or click) to shoot. Bubbles bounce off the side walls. When your bubble joins a group of 3+ of the same colour, the group pops; any bubbles left hanging fall for more points.\n\nMiss a few times and a new row drops from the top. Tap the small bubble to swap. Reach the red line and it's game over.\n\nAdventure: 60 levels with their own shapes (funnel, scaffold, gate, diamond…) and a limited number of shots. Clear the board to advance; shots left earn stars. Colours rise from 3 to 6.",
   "controls": {
     "keyboard": "Chuột để ngắm và bắn · ← → ngắm · Space bắn · X đổi bóng",
     "keyboard_en": "Mouse to aim and shoot · ← → aim · Space shoot · X swap",
@@ -18,15 +30,91 @@
     "touch_en": "Drag to aim, release to shoot · tap the small bubble to swap"
   },
   "modes": [
-    { "id": "easy", "name": "Dễ", "name_en": "Easy" },
-    { "id": "normal", "name": "Vừa", "name_en": "Normal" },
-    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+    {
+      "id": "adv",
+      "name": "Phiêu lưu",
+      "name_en": "Adventure"
+    },
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Vừa",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    }
   ],
   "achievements": [
-    { "id": "big", "icon": "💥", "name": "Nổ lớn", "name_en": "Big pop", "desc": "Nổ một nhóm từ 6 quả trở lên", "desc_en": "Pop a group of 6 or more" },
-    { "id": "avalanche", "icon": "🌧️", "name": "Mưa bóng", "name_en": "Avalanche", "desc": "Làm rơi 8 quả trở lên trong một phát", "desc_en": "Drop 8+ bubbles with one shot" },
-    { "id": "combo5", "icon": "🔥", "name": "Chuỗi 5", "name_en": "Combo 5", "desc": "5 phát liên tiếp đều làm nổ", "desc_en": "Pop with 5 shots in a row" },
-    { "id": "clear", "icon": "✨", "name": "Sạch bàn", "name_en": "Clean sweep", "desc": "Làm nổ hết bóng trên bàn", "desc_en": "Clear the whole board" },
-    { "id": "s3000", "icon": "🏆", "name": "3.000 điểm", "name_en": "3,000 points", "desc": "Đạt 3.000 điểm trong một ván", "desc_en": "Score 3,000 in one game" }
+    {
+      "id": "big",
+      "icon": "💥",
+      "name": "Nổ lớn",
+      "name_en": "Big pop",
+      "desc": "Nổ một nhóm từ 6 quả trở lên",
+      "desc_en": "Pop a group of 6 or more"
+    },
+    {
+      "id": "avalanche",
+      "icon": "🌧️",
+      "name": "Mưa bóng",
+      "name_en": "Avalanche",
+      "desc": "Làm rơi 8 quả trở lên trong một phát",
+      "desc_en": "Drop 8+ bubbles with one shot"
+    },
+    {
+      "id": "combo5",
+      "icon": "🔥",
+      "name": "Chuỗi 5",
+      "name_en": "Combo 5",
+      "desc": "5 phát liên tiếp đều làm nổ",
+      "desc_en": "Pop with 5 shots in a row"
+    },
+    {
+      "id": "clear",
+      "icon": "✨",
+      "name": "Sạch bàn",
+      "name_en": "Clean sweep",
+      "desc": "Làm nổ hết bóng trên bàn",
+      "desc_en": "Clear the whole board"
+    },
+    {
+      "id": "s3000",
+      "icon": "🏆",
+      "name": "3.000 điểm",
+      "name_en": "3,000 points",
+      "desc": "Đạt 3.000 điểm trong một ván",
+      "desc_en": "Score 3,000 in one game"
+    },
+    {
+      "id": "adv10",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Qua màn Phiêu lưu 10",
+      "desc_en": "Clear Adventure level 10"
+    },
+    {
+      "id": "adv60",
+      "icon": "🏆",
+      "name": "Vua bong bóng",
+      "name_en": "Bubble royalty",
+      "desc": "Qua cả 60 màn Phiêu lưu",
+      "desc_en": "Clear all 60 Adventure levels"
+    },
+    {
+      "id": "adv3",
+      "icon": "⭐",
+      "name": "Ba sao",
+      "name_en": "Three stars",
+      "desc": "Đạt 3 sao ở một màn Phiêu lưu",
+      "desc_en": "Get 3 stars on an Adventure level"
+    }
   ]
 }

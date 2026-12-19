@@ -8,5 +8,5 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; }
 /* Điện thoại xoay ngang: nút ảo nằm hai bên nên bàn chơi dùng hết chiều cao */
 @media (orientation: landscape) and (max-height: 520px) {
   .app { padding-top: 4px; gap: 4px; }
-  .hub-has-pad .area { margin-bottom: 0; width: calc(100% - 380px); }
+  .hub-has-pad .area { margin-bottom: 0; width: calc(100% - 380px); align-self: center; }
 }

@@ -40,3 +40,13 @@ test('chế độ Vật cản để trống hàng xuất phát', () => {
     for (let x = 0; x < 20; x++) assert.ok(!s.obstacles.has(x + ',10'));
   }
 });
+import { campaign, createCampaign, reachable, CAMP_LEN } from '../games/ran-san-moi/logic.js';
+test('chiến dịch rắn: 30 màn, đường xuất phát trống, không có vùng kín', () => {
+  for (let n = 0; n < CAMP_LEN; n++) {
+    const c = campaign(n), s = createCampaign(n);
+    assert.equal(reachable(s), 400 - s.obstacles.size, 'màn ' + n + ' có vùng kín');
+    for (let x = 8; x <= 14; x++) assert.ok(!s.obstacles.has(x + ',10'), 'màn ' + n + ' chắn đường xuất phát');
+    assert.ok(s.food && !s.obstacles.has(s.food.x + ',' + s.food.y));
+    assert.ok(c.target >= 8 && c.tps > 6);
+  }
+});

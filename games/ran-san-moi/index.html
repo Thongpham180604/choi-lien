@@ -13,11 +13,12 @@
 <main class="app">
   <div class="top">
     <div class="seg" id="modes" role="group" aria-label="Chế độ">
-      <button data-mode="walls">Có tường</button><button data-mode="wrap">Xuyên tường</button><button data-mode="obstacles">Vật cản</button>
+      <button data-mode="camp">Chiến dịch</button><button data-mode="walls">Có tường</button><button data-mode="wrap">Xuyên tường</button><button data-mode="obstacles">Vật cản</button>
     </div>
     <div class="seg" id="diffs" role="group" aria-label="Độ khó">
       <button data-diff="easy">Dễ</button><button data-diff="normal">Vừa</button><button data-diff="hard">Khó</button>
     </div>
+    <div class="lvbar" id="lvbar" hidden></div>
     <div class="hud"><span>🍎 <b id="score">0</b></span><span>🏆 <b id="best">0</b></span></div>
   </div>
   <div class="area" id="area"><canvas id="cv" aria-label="Bàn chơi rắn săn mồi"></canvas></div>
