@@ -118,9 +118,11 @@ function readPad(i) {
   const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), prev = padPrev[i], now = {};
   const names = { jump: [0, 12], dodge: [1], atk: [2], kick: [3], hvy: [5], block: [4], rage: [10], s0: [8], s1: [7], s2: [6], s3: [11], start: [9] };
   for (const k in names) now[k] = names[k].some(B);
-  const ax = Math.abs(g.axes[0]) > 0.25 ? g.axes[0] : (B(14) ? -1 : B(15) ? 1 : 0), ay = g.axes[1] > 0.55 || B(13), y = g.axes[1] || 0;
+  const a0 = g.axes[0] || 0, dz = prev.__x ? 0.18 : 0.25, ax = Math.abs(a0) > dz ? Math.sign(a0) * Math.min(1, Math.max(0.3, (Math.abs(a0) - 0.15) / 0.6)) : (B(14) ? -1 : B(15) ? 1 : 0), ay = g.axes[1] > 0.55 || B(13), y = g.axes[1] || 0;
   // ngồi: cần kéo xuống rõ (không ngồi nhầm khi đi chéo) · lên: cần kéo lên (A/d-pad lên vẫn là nhảy)
-  const r = { mx: ax, down: ay, crouch: B(13) || (y > 0.6 && Math.abs(g.axes[0]) < y), up: y < -0.6 && Math.abs(g.axes[0]) < -y, held: now, tap: {} }; for (const k in now) r.tap[k] = now[k] && !prev[k]; padPrev[i] = now; return r;
+  // ngồi / lên có trễ: vào 0,6 ra 0,45 (cần analog rung quanh ngưỡng không làm nhân vật đứng lên ngồi xuống liên tục)
+  const hc = prev.__c ? 0.45 : 0.6, hu = prev.__u ? 0.45 : 0.6, crouch = B(13) || (y > hc && Math.abs(g.axes[0]) < y), upv = y < -hu && Math.abs(g.axes[0]) < -y; now.__c = crouch; now.__u = upv; now.__x = Math.abs(a0) > dz;
+  const r = { mx: ax, down: ay, crouch, up: upv, held: now, tap: {} }; for (const k in names) r.tap[k] = now[k] && !prev[k]; padPrev[i] = now; return r;
 }
 
 const dbl = {};
@@ -134,9 +136,14 @@ export const Input = {
     const s = [0, 1, 2, 3].map((i) => tap(M === MAPS && i === 3 && Input.nearAct ? M.s[i].filter((k) => k !== 'KeyF') : M.s[i]));
     // cảm ứng
     if (Touch.on) { const st = Touch.sticks[Touch.sides === 1 ? 0 : side];
-      if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy; if (Math.abs(dx) > 12) mx = Math.max(-1, Math.min(1, dx / 50)); if (dy > 40) down = true;
-        // kéo hẳn xuống (gần thẳng đứng) = ngồi; kéo hẳn lên = hướng lên (lên + đánh/đá = đòn hất, nút ⤒ mới là nhảy)
-        if (dy > 44 && dy > Math.abs(dx) * 0.8) { crouch = true; mx = 0; } if (dy < -44 && -dy > Math.abs(dx) * 0.8) up = true; }
+      if (st.id != null) { const dx = st.x - st.ox, dy = st.y - st.oy, H = st.hy || (st.hy = { x: 0, c: 0, u: 0 }), adx = Math.abs(dx);
+        // vùng chết có trễ (hysteresis): vào 9 px, ra 5 px – ngón tay rung nhẹ không làm nhân vật nhích/đứng giật; hết tốc ở 40 px (đường cong mềm ở đầu)
+        if (adx > (H.x ? 5 : 9)) { H.x = 1; const u = Math.min(1, (adx - 5) / 35); mx = Math.sign(dx) * Math.max(0.35, u * (0.6 + 0.4 * u)); } else H.x = 0;
+        if (dy > 40) down = true;
+        // kéo hẳn xuống (gần thẳng đứng) = ngồi; kéo hẳn lên = hướng lên (lên + đánh/đá = đòn hất, nút ⤒ mới là nhảy) – cũng có trễ để không chập chờn ngồi/đứng
+        if (dy > (H.c ? 32 : 42) && dy > adx * (H.c ? 0.6 : 0.8)) { H.c = 1; crouch = true; mx = 0; } else H.c = 0;
+        if (dy < -(H.u ? 32 : 42) && -dy > adx * (H.u ? 0.6 : 0.8)) { H.u = 1; up = true; } else H.u = 0; }
+      else if (st.hy) st.hy.x = st.hy.c = st.hy.u = 0;
       const T = (id) => Touch.tapped.has(side + id), Hd = (id) => Touch.held.has(side + id);
       if (T('atk')) atk = true; if (Hd('atk')) atkH = true; if (T('kick')) kick = true; if (Hd('kick')) kickH = true; if (T('hvy')) hvy = true; if (Hd('hvy')) hvyH = true; if (T('jump')) jump = true; if (T('dodge')) dodge = true; if (Hd('block')) block = true; if (T('rage')) rage = true;
       for (let i = 0; i < 4; i++) if (T('s' + i)) s[i] = true;
@@ -146,6 +153,8 @@ export const Input = {
     // nhấn đúp hướng (phím, cần analog, cần cảm ứng) trong 0,26 giây → bước lướt theo hướng đó
     { const D = dbl[who] || (dbl[who] = { d: 0, ld: 0, lt: -1e9 }), sd = mx > 0.55 ? 1 : mx < -0.55 ? -1 : Math.abs(mx) < 0.3 ? 0 : D.d, now = performance.now();
       if (sd && sd !== D.d) { if (sd === D.ld && now - D.lt < 260) { inp.step = sd; D.lt = -1e9; } else { D.ld = sd; D.lt = now; } } D.d = sd; }
+    // hướng tính tại lúc bấm (kể cả khi bấm trong lúc khựng đòn / đang thu đòn): logic dùng ảnh chụp này khi lệnh đệm được thực hiện
+    if (atk || kick || hvy) { inp.pd = { mx, up, crouch: crouch && !jump, block: block && !jump, down }; inp.lb = kick && !atk ? 'kick' : atk && !kick ? 'atk' : inp.lb; } // lb: nút bấm sau cùng (hai nút trong cùng một lúc khựng đòn vẫn giữ đúng thứ tự)
     inp.mx = mx; inp.down = down; inp.up = up; inp.crouch = crouch && !jump; inp.block = block && !jump; inp.atkH = atkH; inp.kickH = kickH; inp.hvyH = hvyH;
     if (jump) inp.jump = true; if (atk) inp.atk = true; if (kick) inp.kick = true; if (hvy) inp.hvy = true; if (dodge) inp.dodge = true; if (rage) inp.rage = true; for (let i = 0; i < 4; i++) if (s[i]) inp.s[i] = true;
   },
