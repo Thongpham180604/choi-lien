@@ -50,6 +50,12 @@ async function main() {
     for (const f of ['index.html', 'cover.svg']) {
       try { await fs.access(path.join(dir, f)); } catch { fail(`games/${slug} thiếu file ${f}`); }
     }
+    // Ảnh bìa lớn (keyart 1280x720 + bản nhỏ 640x360) cho băng rôn Siêu phẩm: có khai báo thì phải có file .webp thật
+    for (const k of ['keyart', 'keyart_sm']) {
+      if (meta[k] == null) continue;
+      if (!/^[a-z0-9-]+\.webp$/.test(meta[k])) fail(`games/${slug}: "${k}" phải là tên file .webp trong thư mục game`);
+      try { await fs.access(path.join(dir, meta[k])); } catch { fail(`games/${slug}: thiếu file ${meta[k]} (khai báo ở "${k}")`); }
+    }
     const files = (await walk(dir)).filter((f) => !f.endsWith('.test.js'));
     let size = 0;
     for (const f of files) size += (await fs.stat(path.join(dir, f))).size;
@@ -66,6 +72,14 @@ async function main() {
     games.push({ slug, ...meta, files, size });
   }
   games.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+
+  // 1b) Thu gọn CSS/JS của cổng game (bỏ chú thích, khoảng trắng đầu dòng) – an toàn vì mã viết kiểu ES5, không có chuỗi nhiều dòng
+  for (const rel of (await walk(DIST)).filter((f) => /^(css|js)\/.*\.(css|js)$/.test(f) || f === 'sdk/hub.css')) {
+    const p = path.join(DIST, rel); let s = await fs.readFile(p, 'utf8');
+    if (rel.endsWith('.css')) s = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '\n').replace(/\n+/g, '\n').replace(/\s*([{};,>])\s*/g, '$1').replace(/;}/g, '}').replace(/:\s+/g, ':').trim();
+    else s = s.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n');
+    await fs.writeFile(p, s + '\n');
+  }
 
   // 2) Gắn mã băm cho tài nguyên dùng chung (cache dài hạn)
   const all = await walk(DIST);
@@ -100,14 +114,25 @@ async function main() {
   const d = new Date();
   const version = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}-${content.digest('hex').slice(0, 6)}`;
   const totalSize = games.reduce((s, g) => s + g.size, 0);
-  // Trang chủ chỉ cần thông tin để hiện thẻ game; mô tả, hướng dẫn, điều khiển, thành tích để riêng ở details.json (tải khi mở trang game)
-  const HEAVY = ['desc', 'help', 'help_en', 'controls', 'achievements'], details = {};
-  const light = games.map((g) => { const o = { ...g }; details[g.slug] = {}; for (const k of HEAVY) { if (o[k] !== undefined) details[g.slug][k] = o[k]; delete o[k]; } o.achN = (g.achievements || []).length; return o; });
+  // Trang chủ chỉ cần thông tin để hiện thẻ game; mô tả, hướng dẫn, điều khiển, thành tích, từ khóa và danh sách file
+  // để riêng ở details.json (tải khi mở trang game, khi bắt đầu tìm kiếm hoặc khi tải offline)
+  const HEAVY = ['desc', 'help', 'help_en', 'controls', 'achievements', 'tags', 'files'], details = {};
+  const light = games.map((g) => {
+    const o = { ...g }; details[g.slug] = {};
+    for (const k of HEAVY) { if (o[k] !== undefined) details[g.slug][k] = o[k]; delete o[k]; }
+    o.achN = (g.achievements || []).length;
+    // bỏ các trường mặc định/không dùng ở trang chủ (thứ tự đã nằm sẵn trong mảng)
+    delete o.order; delete o.size;
+    for (const k of Object.keys(o)) if (o[k] === false || o[k] === '') delete o[k];
+    if (o.cardMode === '_best') delete o.cardMode;
+    if (Array.isArray(o.players) && o.players.length === 1 && o.players[0] === 1) delete o.players;
+    return o;
+  });
   await fs.writeFile(path.join(DIST, 'details.json'), JSON.stringify(details));
-  // Gom các danh sách lặp lại (chế độ chơi, danh sách file) thành bảng dùng chung để games.json gọn hơn; app.js bung lại khi tải
+  // Gom các danh sách chế độ chơi lặp lại thành bảng dùng chung để games.json gọn hơn; app.js bung lại khi tải
   const sets = [], setIdx = new Map();
   const share = (v) => { const k = JSON.stringify(v); if (!setIdx.has(k)) { setIdx.set(k, sets.length); sets.push(v); } return setIdx.get(k); };
-  for (const g of light) for (const k of ['modes', 'files']) if (Array.isArray(g[k])) g[k] = share(g[k]);
+  for (const g of light) if (Array.isArray(g.modes)) g.modes = share(g.modes);
   // Mô tả tiếng Anh tách ra games.en.json, chỉ tải khi chọn English
   const en = {}; for (const g of light) { if (g.desc_en) en[g.slug] = g.desc_en; delete g.desc_en; }
   await fs.writeFile(path.join(DIST, 'games.en.json'), JSON.stringify(en));
@@ -132,7 +157,7 @@ async function main() {
 
   // 6) Kiểm tra dung lượng trang chủ
   const html = await fs.readFile(path.join(DIST, 'index.html'), 'utf8');
-  const refs = [...html.matchAll(/(?:href|src)="([^"#]+)"/g)].map((m) => m[1]).filter((u) => !/^(https?:|#)/.test(u));
+  const refs = [...html.matchAll(/(?:href|src)="([^"#]+)"/g)].map((m) => m[1]).filter((u) => !/^(https?:|#)/.test(u) && u !== 'games.json');
   let home = Buffer.byteLength(html) + (await fs.stat(path.join(DIST, 'games.json'))).size;
   const seen = new Set();
   for (const r of refs) { if (seen.has(r)) continue; seen.add(r); try { home += (await fs.stat(path.join(DIST, r))).size; } catch { /* */ } }

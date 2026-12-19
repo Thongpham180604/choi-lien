@@ -8,7 +8,7 @@ Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi ga
 
 ### 💎 Siêu phẩm
 
-Trang chủ có khu **Siêu phẩm** riêng cho các game chiều sâu, chơi lâu dài: thẻ banner lớn, bấm vào mở màn chờ riêng (ảnh bìa, giới thiệu) với nút **Chơi toàn màn hình** hoặc **Chơi trong trang**. Khi chơi, game chiếm trọn màn hình, thanh trên cùng của cổng game ẩn đi; menu nhỏ ⋮ ở mép trái có nút thoát, âm thanh, hướng dẫn, phóng to/thu nhỏ.
+Trang chủ mở đầu bằng băng rôn trượt **Siêu phẩm** (tự chuyển sau 7 giây, vuốt được trên điện thoại, dừng khi rê chuột) cho các game chiều sâu, chơi lâu dài; bấm vào mở màn chờ điện ảnh (ảnh bìa lớn, giới thiệu, số thành tích) với nút **Chơi toàn màn hình** hoặc **Chơi trong trang**. Khi chơi, game chiếm trọn màn hình, thanh trên cùng của cổng game ẩn đi; menu nhỏ ⋮ ở mép trái có nút thoát, âm thanh, hướng dẫn, phóng to/thu nhỏ.
 
 | Game | Thư mục | Ghi chú |
 |---|---|---|
@@ -18,7 +18,13 @@ Trang chủ có khu **Siêu phẩm** riêng cho các game chiều sâu, chơi l�
 | Hồ Câu Bình Yên | `games/cau-ca` | Câu cá thư giãn, treo máy |
 | Bảo Tàng Nhỏ | `games/bao-tang` | Xây bảo tàng, treo máy |
 
-Muốn đưa một game vào khu này: thêm vào `game.json` các trường `"premium": <thứ tự>`, `"tagline"`, `"tagline_en"` (một dòng giới thiệu ngắn) và `"accent"` (màu nút, ví dụ `"#ff4a6a"`).
+Muốn đưa một game vào khu này: thêm vào `game.json` các trường `"premium": <thứ tự>`, `"tagline"`, `"tagline_en"` (một dòng giới thiệu ngắn) và `"accent"` (màu nhấn: viền, thanh tiến độ, ví dụ `"#ff4a6a"`).
+
+Ảnh bìa lớn (keyart) cho băng rôn, thẻ và màn chờ: thêm file `keyart.webp` (1280×720) và `keyart-sm.webp` (640×360) vào thư mục game rồi khai báo `"keyart": "keyart.webp", "keyart_sm": "keyart-sm.webp"` trong `game.json`. Không có keyart thì cổng game tự dùng `cover.svg` (băng rôn cắt giữa ảnh, màn chờ dùng nền mờ + bìa đóng khung). Build báo lỗi nếu khai báo mà thiếu file.
+
+### Giao diện cổng game
+
+Bảng màu "Đêm Trăng" theo logo (tay cầm + trăng): nền đêm sâu, tím điện, vàng trăng; có chủ đề sáng và tối (theo hệ thống, đổi bằng nút trăng/mặt trời). Biểu tượng giao diện là sprite SVG tự vẽ trong `src/index.html` (`<svg class="i"><use href="#i-tên"/></svg>`), không dùng emoji. Trang chủ: băng rôn Siêu phẩm → cấp người chơi / game của ngày / chơi nhanh → kệ Chơi tiếp, Thử thách hôm nay, Nổi bật, Mới cập nhật, Yêu thích và một kệ cho mỗi thể loại → lưới tất cả game (24 game, bấm "Xem thêm"). Trang **Khám phá** (`#/kham-pha`) là lưới lọc theo thể loại/thời lượng/điều khiển/số người; gõ vào ô tìm kiếm sẽ chuyển tới đây. Điện thoại có thanh điều hướng dưới (Trang chủ, Khám phá, Thành tích, Cài đặt).
 
 ### Tất cả game
 

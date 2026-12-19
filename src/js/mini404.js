@@ -6,7 +6,7 @@
   var best = window.HubCore ? window.HubCore.get('g:404:best', 0) : 0;
   function place() { dot = { x: 30 + Math.random() * 260, y: 30 + Math.random() * 260, r: 22, t: performance.now() }; }
   function draw(now) {
-    x.fillStyle = '#2b2140'; x.fillRect(0, 0, 320, 320);
+    x.fillStyle = '#12121f'; x.fillRect(0, 0, 320, 320);
     for (var i = 0; i < 30; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.15 + (i % 3) * 0.1) + ')'; x.fillRect((i * 97) % 320, (i * 53) % 320, 2, 2); }
     if (running && dot) {
       var pulse = 1 + Math.sin(now / 120) * 0.12;
