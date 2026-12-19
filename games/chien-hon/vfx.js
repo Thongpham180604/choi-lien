@@ -100,6 +100,33 @@ export const spireS = (c, v) => cache('sp' + c + v, () => { const W = 64, H = 16
   x.putImageData(im, 0, 0); x.strokeStyle = 'rgba(18,12,10,0.5)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(Lp[0], Lp[1]); for (let k = 0; k < Lp.length; k += 2) x.lineTo(Lp[k], Lp[k + 1]); for (let k = Rp.length - 2; k >= 0; k -= 2) x.lineTo(Rp[k], Rp[k + 1]); x.stroke();
   x.strokeStyle = 'rgba(255,236,200,0.3)'; x.beginPath(); for (let k = 2; k < Lp.length - 2; k += 2) x.lineTo(Lp[k] + 3, Lp[k + 1]); x.stroke(); return cv; });
 
+// tường đất (Thổ Tường): phiến đá-đất nén dựng đứng, mép sứt, đỉnh vỡ lởm chởm, vân lớp trầm tích ngang, sáng trái tối phải,
+// chân sậm ẩm đất. Neo chân giữa (0.5, 1). 64x220
+export const slabS = (c, v) => cache('sl' + c + v, () => { const W = 64, H = 220, R = (() => { let a = 7331 + v * 977; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })(), cv = mk(W, H), x = cv.getContext('2d');
+  const P = []; const n = 11; for (let k = 0; k <= n; k++) P.push([6 + (R() - 0.5) * 4 + (k / n) * 2, H - k / n * (H - 26)]);
+  const top = [[8, 30], [13, 20 + R() * 6], [21, 24], [28, 14 + R() * 6], [36, 18 + R() * 4], [44, 12 + R() * 8], [51, 22], [58, 28]]; const Q = []; for (let k = n; k >= 0; k--) Q.push([58 + (R() - 0.5) * 4 - (k / n) * 2, H - k / n * (H - 26)]);
+  x.fillStyle = c; x.beginPath(); x.moveTo(2, H); for (const p of P) x.lineTo(p[0], p[1]); for (const p of top) x.lineTo(p[0], p[1]); for (const p of Q) x.lineTo(p[0], p[1]); x.lineTo(62, H); x.closePath(); x.fill();
+  const im = x.getImageData(0, 0, W, H), d = im.data; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (!d[k + 3]) continue;
+    const nn = fbm(i / 9 + v * 5, j / 6, 91 + v, 4), st = Math.sin(j / 7 + nn * 5) * 0.07 + (fbm(i / 30, j / 3.5, 17 + v, 2) - 0.5) * 0.22, side = 1.08 - (i / W) * 0.55, base = 1 - sst(0.8, 1, j / H) * 0.45, lit = (side + (nn - 0.5) * 0.55 + st) * base;
+    d[k] = Math.min(255, d[k] * lit); d[k + 1] = Math.min(255, d[k + 1] * lit); d[k + 2] = Math.min(255, d[k + 2] * lit * 0.96); }
+  x.putImageData(im, 0, 0);
+  x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(16,10,6,0.45)'; x.lineWidth = 1; for (let k = 0; k < 6; k++) { let px = 10 + R() * 44, py = 30 + R() * (H - 50); x.beginPath(); x.moveTo(px, py); for (let s2 = 0; s2 < 4; s2++) { px += (R() - 0.5) * 14; py += 5 + R() * 12; x.lineTo(px, py); } x.stroke(); }
+  x.strokeStyle = 'rgba(255,236,206,0.22)'; x.lineWidth = 1.2; x.beginPath(); for (const p of P) x.lineTo(p[0] + 2, p[1]); x.stroke(); x.beginPath(); for (const p of top) x.lineTo(p[0], p[1] + 1.5); x.stroke();
+  x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(14,10,8,0.55)'; x.lineWidth = 1.2; x.beginPath(); for (const p of top) x.lineTo(p[0], p[1]); for (const p of Q) x.lineTo(p[0], p[1]); x.stroke(); return cv; });
+
+// ---------- kiếm hồn (Vạn Kiếm): lưỡi thẳng hai lưỡi có rãnh máu, chắn kiếm nhỏ, chuôi quấn; thép lạnh trong mờ, mép sáng mảnh. Mũi ở dưới (16, 156) ----------
+export const ghostBladeS = (col) => cache('gb' + col, () => { const W = 32, H = 160, cv = mk(W, H), x = cv.getContext('2d'), [r, g, b] = hex(col);
+  // chuôi + chắn
+  x.fillStyle = '#2a2430'; x.fillRect(13.5, 2, 5, 26); x.fillStyle = 'rgba(200,190,170,0.5)'; for (let k = 0; k < 6; k++) x.fillRect(13.5, 4 + k * 4, 5, 1);
+  x.fillStyle = '#8a8478'; x.beginPath(); x.ellipse(16, 3, 3.4, 2.6, 0, 0, TAU); x.fill();
+  const gg = x.createLinearGradient(0, 28, 0, 34); gg.addColorStop(0, '#c8c0b0'); gg.addColorStop(1, '#5a5650'); x.fillStyle = gg; x.beginPath(); x.moveTo(3, 30); x.lineTo(29, 30); x.lineTo(27, 34); x.lineTo(5, 34); x.closePath(); x.fill();
+  // lưỡi
+  const bl = x.createLinearGradient(10, 0, 22, 0); bl.addColorStop(0, 'rgba(' + r + ',' + g + ',' + b + ',0.95)'); bl.addColorStop(0.45, 'rgba(255,255,255,0.98)'); bl.addColorStop(0.55, 'rgba(' + ((r * 0.6) | 0) + ',' + ((g * 0.62) | 0) + ',' + ((b * 0.7) | 0) + ',0.95)'); bl.addColorStop(1, 'rgba(' + ((r * 0.45) | 0) + ',' + ((g * 0.48) | 0) + ',' + ((b * 0.55) | 0) + ',0.95)');
+  x.fillStyle = bl; x.beginPath(); x.moveTo(11, 34); x.lineTo(21, 34); x.lineTo(20.5, 132); x.lineTo(16, 157); x.lineTo(11.5, 132); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(40,44,56,0.55)'; x.lineWidth = 1; x.beginPath(); x.moveTo(16, 38); x.lineTo(16, 118); x.stroke();
+  x.strokeStyle = 'rgba(255,255,255,0.85)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(11.2, 35); x.lineTo(11.7, 132); x.lineTo(16, 156); x.stroke();
+  x.strokeStyle = 'rgba(20,20,28,0.6)'; x.beginPath(); x.moveTo(20.8, 35); x.lineTo(20.3, 132); x.lineTo(16, 156); x.stroke(); return cv; });
+
 // ---------- vệt thon mềm (đầu sáng bên phải), mặt cắt Gauss ----------
 export const streakS = (col) => cache('st' + col, () => { const [r, g, b] = hex(col); return paintPx(128, 16, (i, j, o) => { const u = i / 127, w = (j + 0.5) / 16 * 2 - 1, al = Math.pow(u, 1.8) * Math.min(1, (1 - u) * 14 + 0.2), a = al * Math.exp(-w * w * 7), core = Math.exp(-w * w * 40) * Math.pow(u, 3) * 0.6;
   o[0] = mix(r, 255, core); o[1] = mix(g, 255, core); o[2] = mix(b, 255, core); o[3] = Math.min(1, a) * 255; }); });
@@ -137,3 +164,5 @@ export function toneC(c) { let v = TONE.get(c); if (v) return v; const [r, g, b]
 
 // vẽ sẵn các ảnh nặng (gọi khi nạp bản đồ) để trận không khựng lần đầu dùng
 export function vfxWarm(dust) { for (let v = 0; v < 4; v++) { smokeS('#3a3034', v); smokeS(dust, v); smokeS('#c8c0c8', v); } for (let k = 0; k < 3; k++) for (let v = 0; v < 4; v++) fireBallS(k, v); bloomS('#ffe6b8'); bloomS('#ffc070'); ringS('#fff4dc'); }
+// ảnh của các chiêu đang mang (gọi đầu trận): tường đất, kiếm hồn, hào quang vàng – vẽ sẵn để lần dùng đầu không khựng
+export function vfxWarmSk(ids) { for (const id of ids || []) { const b = String(id).replace(/_max$/, ''); if (b === 'wall') for (let v = 0; v < 2; v++) slabS('#8a6a44', v); if (b === 'blades') { ghostBladeS('#dfe6f2'); streakS('#cfe0ff'); } if (b === 'gold') { bloomS('#e0a45c'); streakS('#e8a440'); streakS('#fff0d0'); bloomS('#e8a848'); } } }
