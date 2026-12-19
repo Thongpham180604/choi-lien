@@ -30,18 +30,23 @@ duel({
     for (let i = 0; i < 2; i++) if (g.c[i].hp <= 0) { if (api.cpu() && i === 1 && g.c[0].hp === 3) Hub.unlock('clean'); return api.point(1 - i, T('Vỡ hết bóng!', 'All popped!')); }
   },
   ai(g) { const me = g.c[1], op = g.c[0]; if (!me) return null; const lv = g.lv || 1;
-    const tx = op.x - Math.cos(op.a) * (30 + lv * 3), ty = op.y - Math.sin(op.a) * (30 + lv * 3); let dx = tx - me.x, dy = ty - me.y; const d = Math.hypot(dx, dy) || 1;
+    // chọn điểm tấn công: đuôi hoặc hai hông đối thủ (bỏ điểm nằm ngoài sân), tới gần thì lao thẳng vào thân xe
+    const off = 34 + lv * 2, cands = [[-Math.cos(op.a), -Math.sin(op.a)], [-Math.sin(op.a), Math.cos(op.a)], [Math.sin(op.a), -Math.cos(op.a)]].map(([ux, uy]) => [op.x + ux * off, op.y + uy * off]).filter(([x, y]) => x > M + CR && x < W - M - CR && y > M + CR && y < H - M - CR);
+    let [tx, ty] = cands.length ? cands.sort((p, q) => Math.hypot(p[0] - me.x, p[1] - me.y) - Math.hypot(q[0] - me.x, q[1] - me.y))[0] : [op.x, op.y]; if (Math.hypot(tx - me.x, ty - me.y) < 30) { tx = op.x; ty = op.y; }
+    let dx = tx - me.x, dy = ty - me.y; const d = Math.hypot(dx, dy) || 1;
     const opAim = (Math.cos(op.a) * (me.x - op.x) + Math.sin(op.a) * (me.y - op.y)) / (Math.hypot(me.x - op.x, me.y - op.y) || 1);
     if (opAim > 0.8 && d < 170 && op.v > 120 && Math.random() < 0.4 + lv * 0.05) { const px = -Math.sin(op.a), py = Math.cos(op.a); return { x: px, y: py, a: false }; }
     const aimMe = (Math.cos(me.a) * dx + Math.sin(me.a) * dy) / d; return { x: dx / d, y: dy / d, a: aimMe > 0.9 && d < 160 && Math.random() < 0.05 + lv * 0.02 }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    ctx.fillStyle = '#e9e3f5'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#f7f3fd'; ctx.beginPath(); ctx.roundRect(M, M, W - 2 * M, H - 2 * M, 20); ctx.fill();
+    ctx.fillStyle = '#2e2646'; ctx.fillRect(0, 0, W, H); for (let k = 0; k < 14; k++) { const x = (k % 2 ? W - 8 : 8), y = 30 + k * 40; ctx.fillStyle = ['#f2c14e', '#e8536f', '#5ad8d0', '#7b68c8'][(k + ((t * 4) | 0)) % 4]; ctx.beginPath(); ctx.arc(x, y + (k % 2) * 20, 3.5, 0, 7); ctx.fill(); } // đèn nhấp nháy viền
+    ctx.fillStyle = '#cbbfe6'; ctx.beginPath(); ctx.roundRect(M - 8, M - 8, W - 2 * M + 16, H - 2 * M + 16, 26); ctx.fill(); const fl = ctx.createLinearGradient(0, M, 0, H - M); fl.addColorStop(0, '#dcd3f2'); fl.addColorStop(1, '#c8bce8'); ctx.fillStyle = fl; ctx.beginPath(); ctx.roundRect(M, M, W - 2 * M, H - 2 * M, 20); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(M, M, W - 2 * M, H - 2 * M, 20); ctx.clip(); for (let y = M, r = 0; y < H; y += 40, r++) for (let x = M + (r % 2) * 40; x < W; x += 80) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x, y, 40, 40); } const sh = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, 320); sh.addColorStop(0, 'rgba(255,255,255,.25)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H); ctx.restore();
     ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 6; ctx.setLineDash([14, 10]); ctx.lineDashOffset = -t * 30; ctx.beginPath(); ctx.roundRect(M - 3, M - 3, W - 2 * M + 6, H - 2 * M + 6, 22); ctx.stroke(); ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(123,104,200,.15)'; ctx.lineWidth = 2; for (let y = 60; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(M, y); ctx.lineTo(W - M, y); ctx.stroke(); }
+    g.c.forEach((c) => { if (!c) return; ctx.fillStyle = 'rgba(30,20,60,.28)'; ctx.beginPath(); ctx.ellipse(c.x + 3, c.y + 6, CR + 6, CR - 2, 0, 0, 7); ctx.fill(); });
     g.c.forEach((c, i) => { if (!c) return; ctx.save(); ctx.translate(c.x, c.y); if (c.inv > 0 && Math.floor(t * 20) % 2) ctx.globalAlpha = 0.5;
       ctx.strokeStyle = '#9aa0b5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -40); ctx.stroke(); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(0, -42, 3, 0, 7); ctx.fill();
-      ctx.rotate(c.a); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.roundRect(-CR - 4, -CR + 2, (CR + 4) * 2, (CR - 2) * 2, 12); ctx.fill(); ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.roundRect(-CR, -CR + 5, CR * 2, (CR - 5) * 2, 10); ctx.fill();
+      ctx.rotate(c.a); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.roundRect(-CR - 4, -CR + 2, (CR + 4) * 2, (CR - 2) * 2, 12); ctx.fill(); const cg = ctx.createLinearGradient(0, -CR, 0, CR); cg.addColorStop(0, '#fff'); cg.addColorStop(0.3, COL[i]); cg.addColorStop(1, i ? '#a8304a' : '#4a3a9a'); ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(-CR, -CR + 5, CR * 2, (CR - 5) * 2, 10); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-3, 0, 8, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(1, -3, 1.8, 0, 7); ctx.arc(1, 3, 1.8, 0, 7); ctx.fill();
       ctx.fillStyle = '#f2c14e'; ctx.fillRect(CR - 2, -10, 5, 20); if (c.turbo > 0) { ctx.fillStyle = 'rgba(242,193,78,.8)'; ctx.beginPath(); ctx.moveTo(-CR - 4, -6); ctx.lineTo(-CR - 18 - Math.random() * 8, 0); ctx.lineTo(-CR - 4, 6); ctx.fill(); }
       ctx.restore(); ctx.globalAlpha = 1;

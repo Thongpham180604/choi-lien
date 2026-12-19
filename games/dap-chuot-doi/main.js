@@ -1,5 +1,6 @@
 // Đập Chuột Tranh Tài – mỗi người một vườn 9 hang, chuột thò lên cùng lúc ở cả hai bên. Ai đập nhanh hơn được điểm; chuột vàng +3, chuột ôm bom −2. Mỗi hiệp 30 giây, chuột càng lúc càng nhanh.
-import { duel, Hub, T } from './duel.js';
+import { duel, Hub, T, icon } from './duel.js';
+function mallet(ctx, x, y, a, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#8a5a30'; ctx.beginPath(); ctx.roundRect(-2.5, -2, 5, 30, 2); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-14, -12, 28, 14, 5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-12, -10, 24, 3); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(-14, -12, 4, 14); ctx.fillRect(10, -12, 4, 14); ctx.restore(); }
 const W = 360, H = 600, DUR = 30, K1 = ['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD', 'KeyZ', 'KeyX', 'KeyC'], K2 = ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'Comma', 'Period'], NP = ['Numpad7', 'Numpad8', 'Numpad9', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad1', 'Numpad2', 'Numpad3'];
 const hole = (i, k) => { const x = W / 2 + ((k % 3) - 1) * 104, y = H * 0.75 + (((k / 3) | 0) - 1) * 78 + 4; return i ? [W - x, H - y] : [x, y]; };
 function whack(g, i, k, api) { const m = g.m[i][k]; g.ham[i] = { k, t: 0.15 }; if (!m || m.hit) { api.sound.tone(180, 0.04, 'triangle', 0.04); return; } m.hit = true; const [x, y] = hole(i, k);
@@ -27,10 +28,12 @@ duel({
   ai: () => ({ x: 0, y: 0, a: false }),
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    ctx.fillStyle = '#9fd49a'; ctx.fillRect(0, H / 2, W, H / 2); ctx.fillStyle = '#f4b4c4'; ctx.fillRect(0, 0, W, H / 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, H / 2 - 2, W, 4);
-    for (let i = 0; i < 2; i++) { for (let k = 0; k < 9; k++) { const [x, y] = hole(i, k); ctx.save(); ctx.translate(x, y); if (i) ctx.rotate(Math.PI); ctx.fillStyle = 'rgba(53,45,92,.55)'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 11, 0, 0, 7); ctx.fill();
+    for (let y = 0, k = 0; y < H; y += 25, k++) { ctx.fillStyle = y < H / 2 ? (k % 2 ? '#f4b4c4' : '#f0a9bb') : (k % 2 ? '#9fd49a' : '#94cc8f'); ctx.fillRect(0, y, W, 25); }
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 36; k++) { const x = (k * 89) % W, y = (k * 151) % H; ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.arc(x + 4, y + 2, 1.6, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#c8a070'; ctx.fillRect(0, H / 2 - 5, W, 10); ctx.fillStyle = '#a87e50'; for (let x = 6; x < W; x += 22) ctx.fillRect(x, H / 2 - 9, 7, 18); // hàng rào giữa hai vườn
+    for (let i = 0; i < 2; i++) { for (let k = 0; k < 9; k++) { const [x, y] = hole(i, k); ctx.save(); ctx.translate(x, y); if (i) ctx.rotate(Math.PI); ctx.fillStyle = 'rgba(110,70,40,.55)'; ctx.beginPath(); ctx.ellipse(0, 1, 36, 15, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#3a2a3e'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 11, 0, 0, 7); ctx.fill();
         const m = g.m[i][k]; if (m) { const up = Math.min(1, m.t * 8, (m.life - m.t) * 6 + (m.hit ? 0.6 : 0)); mole(ctx, 0, 0, Math.max(0, up), m.kind, m.hit); }
-        ctx.fillStyle = i ? '#e392a7' : '#7cbf77'; ctx.beginPath(); ctx.ellipse(0, 6, 32, 8, 0, 0, Math.PI); ctx.fill(); if (g.ham[i] && g.ham[i].k === k) { ctx.font = '30px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🔨', 18, -18); } ctx.restore(); }
-      ctx.save(); ctx.translate(W / 2, i ? H / 2 - 34 : H / 2 + 34); if (i) ctx.rotate(Math.PI); ctx.font = '900 28px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = i ? '#b8384f' : '#4a3a9a'; ctx.fillText(String(g.sc[i]), 0, 0); ctx.font = '800 12px system-ui'; ctx.fillStyle = 'rgba(53,45,92,.6)'; ctx.fillText('⏱ ' + Math.max(0, Math.ceil(DUR - g.t)), 70, 2); ctx.restore(); }
+        ctx.fillStyle = i ? '#e392a7' : '#7cbf77'; ctx.beginPath(); ctx.ellipse(0, 6, 32, 8, 0, 0, Math.PI); ctx.fill(); if (g.ham[i] && g.ham[i].k === k) { const p = Math.max(0, g.ham[i].t / 0.15); mallet(ctx, 22, -14, -0.4 - p * 0.9, i ? '#e8536f' : '#7b68c8'); if (p < 0.6) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); for (let j = 0; j < 5; j++) { const a = Math.PI + j * 0.78; ctx.moveTo(Math.cos(a) * 20, -14 + Math.sin(a) * 8); ctx.lineTo(Math.cos(a) * 30, -14 + Math.sin(a) * 13); } ctx.stroke(); } } ctx.restore(); }
+      ctx.save(); ctx.translate(W / 2, i ? H / 2 - 34 : H / 2 + 34); if (i) ctx.rotate(Math.PI); ctx.font = '900 28px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = i ? '#b8384f' : '#4a3a9a'; ctx.fillText(String(g.sc[i]), 0, 0); ctx.font = '800 12px system-ui'; ctx.fillStyle = 'rgba(53,45,92,.7)'; const left = Math.max(0, Math.ceil(DUR - g.t)); icon(ctx, 'clock', 60, 1, 7, { c: left <= 5 ? '#e8536f' : '#6c58bf' }); ctx.textAlign = 'left'; ctx.fillText(String(left), 72, 2); ctx.restore(); }
   }
 });

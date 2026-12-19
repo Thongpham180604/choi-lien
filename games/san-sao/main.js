@@ -1,5 +1,5 @@
 // Săn Sao – sao rơi khắp sân, hai người tự do chạy nhặt. Lao vào đối thủ để làm rơi sao của họ! Nam châm hút sao, sao băng đáng 5. Ai gom đủ 20 sao trước thắng hiệp.
-import { duel, Hub, T } from './duel.js';
+import { duel, Hub, T, icon } from './duel.js';
 import { bong } from './kit.js';
 const W = 360, H = 600, R = 16, GOAL = 20, TOP = 36, BOT = H - 10;
 function star(ctx, x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
@@ -32,9 +32,10 @@ duel({
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2b2546'); gr.addColorStop(1, '#40366b'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 40; k++) { ctx.beginPath(); ctx.arc((k * 89) % W, (k * 53 + t * 6) % H, (k % 3) * 0.6 + 0.6, 0, 7); ctx.fill(); }
     ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
-    if (g.mag) { ctx.font = '24px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🧲', g.mag.x, g.mag.y + Math.sin(t * 4) * 3); }
-    for (const s of g.s) { const sc = Math.min(1, s.t * 4); star(ctx, s.x, s.y, (s.v > 1 ? 13 : 9) * sc, s.v > 1 ? '#ff9ad5' : '#f2c14e'); }
+    const neb = ctx.createRadialGradient(W * 0.3, H * 0.35, 10, W * 0.3, H * 0.35, 220); neb.addColorStop(0, 'rgba(255,120,200,.18)'); neb.addColorStop(1, 'rgba(255,120,200,0)'); ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H); const neb2 = ctx.createRadialGradient(W * 0.75, H * 0.7, 10, W * 0.75, H * 0.7, 200); neb2.addColorStop(0, 'rgba(90,216,208,.15)'); neb2.addColorStop(1, 'rgba(90,216,208,0)'); ctx.fillStyle = neb2; ctx.fillRect(0, 0, W, H);
+    if (g.mag) { const y = g.mag.y + Math.sin(t * 4) * 3; ctx.fillStyle = 'rgba(90,216,208,.25)'; ctx.beginPath(); ctx.arc(g.mag.x, y, 18 + Math.sin(t * 6) * 2, 0, 7); ctx.fill(); icon(ctx, 'magnet', g.mag.x, y + 2, 11); }
+    for (const s of g.s) { const sc = Math.min(1, s.t * 4), r = (s.v > 1 ? 13 : 9) * sc, tw = 0.85 + Math.sin(t * 6 + s.x) * 0.15; ctx.fillStyle = s.v > 1 ? 'rgba(255,154,213,.25)' : 'rgba(242,193,78,.22)'; ctx.beginPath(); ctx.arc(s.x, s.y, r * 1.7 * tw, 0, 7); ctx.fill(); if (s.v > 1) { ctx.strokeStyle = 'rgba(255,154,213,.5)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - 18, s.y - 12); ctx.stroke(); } icon(ctx, 'star', s.x, s.y, r, { c: s.v > 1 ? '#ff9ad5' : '#f5c542', line: 'rgba(255,255,255,.6)' }); }
     g.p.forEach((p, i) => { if (p.mag > 0) { ctx.strokeStyle = 'rgba(90,216,208,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 40 + Math.sin(t * 8) * 4, 0, 7); ctx.stroke(); } ctx.globalAlpha = p.inv > 0 ? 0.5 + Math.sin(t * 30) * 0.3 : 1; bong(ctx, p.x, p.y, R, { c: i ? '#ffd6e0' : '#e3dcff', sq: p.dash > 0 ? 0.12 : 0 }); ctx.globalAlpha = 1;
-      ctx.save(); ctx.translate(p.x, p.y + (i ? -R - 12 : R + 12)); if (i) ctx.rotate(Math.PI); ctx.font = '900 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('⭐' + p.n + '/' + GOAL, 0, 0); ctx.restore(); });
+      ctx.save(); ctx.translate(p.x, p.y + (i ? -R - 12 : R + 12)); if (i) ctx.rotate(Math.PI); ctx.font = '900 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(p.n + '/' + GOAL, 6, 0); icon(ctx, 'star', -ctx.measureText(p.n + '/' + GOAL).width / 2, -1, 6); ctx.restore(); });
   }
 });

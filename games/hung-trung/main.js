@@ -1,5 +1,5 @@
 // Hứng Trứng – năm cô gà mái đẻ trứng liên tục, kéo giỏ để hứng. Trứng vàng nhiều điểm, tránh quả bom! Hứng liền mạch để vào chế độ Sốt.
-import { arcade, Hub, T, text, panel, rand, irand, clamp } from './arcade.js';
+import { arcade, Hub, T, text, panel, rand, irand, clamp, icon, icons } from './arcade.js';
 const W = 360, H = 600, BY = 538, HENY = 92;
 const KIND = { egg: [1, '#fff8ec'], blue: [3, '#bfe0ff'], gold: [5, '#f2c14e'], bomb: [0, '#352d5c'], heart: [0, '#f6a6c5'] };
 arcade({
@@ -22,8 +22,8 @@ arcade({
       if (e.kind === 'gold' && g.mag) e.x += clamp(g.x - e.x, -1, 1) * (40 + g.mag * 45) * dt;
       if (!e.done && e.y > BY - 14 && e.y < BY + 16 && Math.abs(e.x - g.x) < g.bw / 2 + 6) { e.done = true;
         if (e.kind === 'bomb') { if (g.inv > 0) continue; api.shake(8); Hub.vibrate(80); g.combo = 0; g.fever = 0; api.P.burst(e.x, BY, '#352d5c', 24, 200, 200); Hub.sound.tone(120, 0.25, 'sawtooth', 0.1); g.lives--; g.inv = 1; if (g.lives <= 0) return over(g, api, T('Trúng bom!', 'Boom!')); continue; }
-        if (e.kind === 'heart') { g.lives = Math.min(g.maxL, g.lives + 1); Hub.sound.play('bonus'); api.P.text(e.x, BY - 30, '❤️ +1', '#e8536f'); continue; }
-        g.combo++; if (g.combo >= 20 && g.fever <= 0 && g.combo % 20 === 0) { g.fever = 6; Hub.sound.play('unlock'); Hub.toast(T('🔥 Sốt! Điểm x2 trong 6 giây', '🔥 Fever! Double points for 6 s')); Hub.unlock('fever'); }
+        if (e.kind === 'heart') { g.lives = Math.min(g.maxL, g.lives + 1); Hub.sound.play('bonus'); api.P.text(e.x, BY - 30, T('+1 tim', '+1 heart'), '#e8536f'); continue; }
+        g.combo++; if (g.combo >= 20 && g.fever <= 0 && g.combo % 20 === 0) { g.fever = 6; Hub.sound.play('unlock'); Hub.toast(T('Sốt! Điểm x2 trong 6 giây', 'Fever! Double points for 6 s')); Hub.unlock('fever'); }
         const pts = KIND[e.kind][0] * (g.fever > 0 ? 2 : 1) * (g.mode === 'rush' ? 2 : 1); g.score += pts; if (e.kind === 'gold') { g.golds++; if (g.golds >= 10) Hub.unlock('gold10'); }
         api.P.text(e.x, BY - 30, '+' + pts, e.kind === 'gold' ? '#c99a2e' : '#6c58bf'); api.P.burst(e.x, BY - 8, KIND[e.kind][1], 6, 90, 200); Hub.sound.tone(500 + Math.min(500, g.combo * 10), 0.05, 'triangle', 0.08);
         if (g.score >= 100) Hub.unlock('s100'); if (g.score >= 300) Hub.unlock('s300'); }
@@ -40,13 +40,13 @@ arcade({
     for (const c of g.cracks) { ctx.globalAlpha = Math.min(1, c.t); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(c.x, H - 24, 14, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = c.c; ctx.beginPath(); ctx.ellipse(c.x - 12, H - 26, 7, 4, 0.4, 0, 7); ctx.ellipse(c.x + 12, H - 26, 7, 4, -0.4, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
     for (const e of g.eggs) { ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.rot * 0.3);
       if (e.kind === 'bomb') { ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill(); ctx.strokeStyle = '#b98a5a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(4, -10); ctx.quadraticCurveTo(10, -18, 6, -22); ctx.stroke(); ctx.fillStyle = (api.t * 8 | 0) % 2 ? '#f2c14e' : '#e8536f'; ctx.beginPath(); ctx.arc(6, -22, 3.5, 0, 7); ctx.fill(); }
-      else if (e.kind === 'heart') { text(ctx, '❤️', 0, 8, 22, '#000', 'center', 400); }
+      else if (e.kind === 'heart') { icon(ctx, 'heart', 0, 0, 11); }
       else { ctx.fillStyle = KIND[e.kind][1]; ctx.strokeStyle = 'rgba(53,45,92,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, 10, 13, 0, 0, 7); ctx.fill(); ctx.stroke(); if (e.kind === 'gold') { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(-3, -5, 3, 4, 0, 0, 7); ctx.fill(); } if (e.kind === 'blue') { ctx.fillStyle = '#7aa8de'; ctx.beginPath(); ctx.arc(3, 2, 2, 0, 7); ctx.arc(-3, -3, 1.5, 0, 7); ctx.fill(); } }
       ctx.restore(); }
     const bx = g.x, bw = g.bw; ctx.globalAlpha = g.inv > 0 && (api.t * 12 | 0) % 2 ? 0.5 : 1; ctx.fillStyle = '#c99a62'; ctx.beginPath(); ctx.moveTo(bx - bw / 2, BY - 8); ctx.lineTo(bx + bw / 2, BY - 8); ctx.lineTo(bx + bw / 2 - 10, BY + 26); ctx.lineTo(bx - bw / 2 + 10, BY + 26); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#a07444'; ctx.lineWidth = 2; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(bx - bw / 2 + 4, BY - 8 + k * 8.5); ctx.lineTo(bx + bw / 2 - 4, BY - 8 + k * 8.5); ctx.stroke(); } ctx.fillStyle = '#8a6440'; ctx.fillRect(bx - bw / 2 - 3, BY - 12, bw + 6, 6); ctx.globalAlpha = 1;
     text(ctx, String(g.score), W / 2, 170, 46, 'rgba(53,45,92,.18)', 'center', 900);
-    text(ctx, '❤️'.repeat(Math.max(0, g.lives)), 12, 30, 16, '#000', 'left', 400); if (g.combo >= 5) text(ctx, T('Chuỗi ', 'Streak ') + g.combo + (g.fever > 0 ? ' 🔥x2' : ''), W - 12, 30, 14, g.fever > 0 ? '#e8536f' : '#6c58bf', 'right', 900);
+    icons(ctx, 'heart', Math.max(0, g.lives), g.maxL, 12, 26, 8); if (g.combo >= 5) text(ctx, T('Chuỗi ', 'Streak ') + g.combo + (g.fever > 0 ? T(' · SỐT x2', ' · FEVER x2') : ''), W - 12, 30, 14, g.fever > 0 ? '#e8536f' : '#6c58bf', 'right', 900);
   }
 });
 function over(g, api, title) { api.shake(6); api.end(g.score, { title, lines: [T('Trứng vàng: ', 'Golden eggs: ') + g.golds] }); }

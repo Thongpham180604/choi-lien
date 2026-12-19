@@ -1,5 +1,5 @@
 // Cá Lớn Nuốt Cá Bé – bơi khắp đại dương, ăn cá nhỏ hơn để lớn dần, tránh cá to hơn và sứa. Lớn đủ cỡ thì lên vùng biển mới, sâu hơn và nguy hiểm hơn.
-import { arcade, Hub, T, text, rand, irand, pick, clamp } from './arcade.js';
+import { arcade, Hub, T, text, rand, irand, pick, clamp, icons } from './arcade.js';
 const W = 360, H = 600, TOP = 50;
 const ZONES = [['#bfe8ff', '#7cc4ee', 'Vịnh San Hô', 'Coral Bay'], ['#9fd8f0', '#4e9fd0', 'Rạn Đá Xanh', 'Blue Reef'], ['#7bbbe0', '#3a74b0', 'Biển Khơi', 'Open Sea'], ['#5d8fc8', '#2c4f8a', 'Vực Thẳm', 'The Deep'], ['#4a5fa8', '#221f55', 'Đáy Đại Dương', 'Ocean Floor']];
 const FC = ['#f29c3c', '#e8536f', '#f2c14e', '#3fb47a', '#a99be0', '#5ad8d0', '#f6a6c5'];
@@ -12,7 +12,7 @@ arcade({
   coins: (s) => s / 6,
   W, H, modes: [['normal', '3 mạng', '3 lives'], ['hard', '1 mạng', '1 life']],
   sub: () => T('Kéo để bơi · ăn cá nhỏ hơn mình · tránh cá to và sứa', 'Drag to swim · eat smaller fish · avoid big ones and jellyfish'),
-  init: (mode, api) => { const g = { mode, x: W / 2, y: H / 2, tx: W / 2, ty: H / 2, r: 12, face: 1, fish: [], zone: 0, lives: mode === 'hard' ? 1 : 3 + api.perk('life'), sp: 190 * (1 + api.perk('fin') * 0.08), gr: 1 + api.perk('grow') * 0.08, score: 0, eaten: 0, inv: 0, next: 0.4, mouth: 0, bub: [] }; for (let i = 0; i < 6; i++) { spawn(g); const f = g.fish[g.fish.length - 1]; f.x = rand(20, W - 20); if (f.r > g.r) f.x = f.vx > 0 ? -60 : W + 60; } return g; },
+  init: (mode, api) => { const g = { mode, x: W / 2, y: H / 2, tx: W / 2, ty: H / 2, r: 12, face: 1, fish: [], zone: 0, lives: mode === 'hard' ? 1 : 3 + api.perk('life'), maxL: mode === 'hard' ? 1 : 3 + api.perk('life'), sp: 190 * (1 + api.perk('fin') * 0.08), gr: 1 + api.perk('grow') * 0.08, score: 0, eaten: 0, inv: 0, next: 0.4, mouth: 0, bub: [] }; for (let i = 0; i < 6; i++) { spawn(g); const f = g.fish[g.fish.length - 1]; f.x = rand(20, W - 20); if (f.r > g.r) f.x = f.vx > 0 ? -60 : W + 60; } return g; },
   move(x, y, d, g) { if (d) { g.tx = x; g.ty = y; } },
   down(x, y, g) { g.tx = x; g.ty = y; },
   update(dt, g, api) { const k = api.held; g.inv -= dt; g.mouth = Math.max(0, g.mouth - dt * 4);
@@ -35,7 +35,7 @@ arcade({
     for (const f of g.fish) { if (f.jelly) { ctx.fillStyle = 'rgba(246,166,197,.85)'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, Math.PI, 0); ctx.fill(); ctx.strokeStyle = 'rgba(246,166,197,.8)'; ctx.lineWidth = 2; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(f.x + k * 5, f.y); ctx.quadraticCurveTo(f.x + k * 5 + Math.sin(f.ph + k) * 5, f.y + 12, f.x + k * 5, f.y + 22); ctx.stroke(); } continue; }
       fish(ctx, f.x, f.y, f.r, f.vx > 0 ? 1 : -1, f.shark ? '#8a93a8' : f.c, f.ph, 0); if (f.r > g.r * 1.02) { ctx.strokeStyle = 'rgba(232,83,111,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.r + 4, 0, 7); ctx.stroke(); } }
     ctx.globalAlpha = g.inv > 0 && (api.t * 12 | 0) % 2 ? 0.45 : 1; fish(ctx, g.x, g.y, g.r, g.face, '#fff', api.t * 6, g.mouth, true); ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(8, 8, W - 16, 34, 17); ctx.fill(); text(ctx, '❤️'.repeat(Math.max(0, g.lives)), 20, 31, 14, '#000', 'left', 400); text(ctx, String(g.score), W / 2, 32, 18, '#352d5c', 'center', 900);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(8, 8, W - 16, 34, 17); ctx.fill(); icons(ctx, 'heart', Math.max(0, g.lives), Math.max(g.lives, g.maxL || g.lives), 18, 25, 7); text(ctx, String(g.score), W / 2, 32, 18, '#352d5c', 'center', 900);
     const p = clamp((g.r - 13) / 33, 0, 1); ctx.fillStyle = '#e2d8f2'; ctx.fillRect(W - 110, 20, 90, 10); ctx.fillStyle = '#3fb47a'; ctx.fillRect(W - 110, 20, 90 * p, 10); text(ctx, (g.zone + 1) + '', W - 122, 31, 13, '#6c58bf', 'center', 900);
   }
 });

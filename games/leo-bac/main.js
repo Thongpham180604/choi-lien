@@ -1,5 +1,5 @@
 // Leo Bậc Thang – cầu thang vô tận rẽ trái rẽ phải. Chạm bên trái hoặc bên phải để bước đúng hướng trước khi thanh thời gian cạn. Càng cao càng nhanh, mỗi 100 bậc một bầu trời mới.
-import { arcade, Hub, T, text, bong, irand, clamp } from './arcade.js';
+import { arcade, Hub, T, text, bong, irand, clamp, hud } from './arcade.js';
 const W = 360, H = 600, SW = 64, SH = 22, DX = 42, DY = 34, PY = 420;
 const SKY = [['#bfe6ff', '#fdf4ff', 'Bầu trời', 'Sky'], ['#ffd2b0', '#fff0e0', 'Hoàng hôn', 'Sunset'], ['#3d3570', '#8a6fb8', 'Đêm sao', 'Starry night'], ['#141230', '#2c2650', 'Vũ trụ', 'Space'], ['#2a1f4a', '#5a2f6a', 'Tinh vân', 'Nebula']];
 function more(g) { while (g.st.length < g.i + 40) { const last = g.st[g.st.length - 1]; let d = Math.random() < 0.62 ? last.d : -last.d; if (Math.abs(last.c + d) > 3) d = -d; g.st.push({ c: last.c + d, d, coin: Math.random() < 0.14 }); } }
@@ -22,13 +22,13 @@ arcade({
       if (j % 100 === 0 && j > 0) text(ctx, j + '', x, y + 19, 11, '#fff', 'center', 900); }
     const px = sx(g.i), py = sy(g.i) - 14 - Math.sin(g.hop * Math.PI) * 14 + g.fall * g.fall * 400; bong(ctx, px, py, 14, { look: g.face, sq: g.hop * 0.15 });
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(40, 24, W - 80, 16, 8); ctx.fill(); ctx.fillStyle = g.bar < 0.25 ? '#e8536f' : g.bar < 0.5 ? '#f2c14e' : '#3fb47a'; ctx.beginPath(); ctx.roundRect(42, 26, (W - 84) * clamp(g.bar, 0, 1), 12, 6); ctx.fill();
-    const dark = z >= 2; text(ctx, String(g.i), W / 2, 86, 40, dark ? 'rgba(255,255,255,.85)' : 'rgba(53,45,92,.75)', 'center', 900); text(ctx, '🪙 ' + g.coins + (g.guard ? '   🪂 ' + g.guard : '') + '   ' + T(s0[2], s0[3]), W / 2, 108, 12.5, dark ? '#e6defa' : '#655e85', 'center', 800);
+    const dark = z >= 2; text(ctx, String(g.i), W / 2, 86, 40, dark ? 'rgba(255,255,255,.85)' : 'rgba(53,45,92,.75)', 'center', 900); hud(ctx, [['coin', String(g.coins)]].concat(g.guard ? [['chute', String(g.guard)]] : [], [['star', T(s0[2], s0[3])]]), W / 2, 110, 12.5, dark ? '#e6defa' : '#655e85');
     if (api.state === 'run' && g.i < 3) { text(ctx, '◀', 40, H - 60, 34, 'rgba(108,88,191,.35)', 'center', 900); text(ctx, '▶', W - 40, H - 60, 34, 'rgba(108,88,191,.35)', 'center', 900); }
   }
 });
 function lerpC(g) { const a = Math.floor(g.cam), b = Math.min(g.st.length - 1, a + 1), f = g.cam - a; return g.st[a].c + (g.st[b].c - g.st[a].c) * f; }
 function step(g, api, d) { if (api.state !== 'run') return; more(g); const nx = g.st[g.i + 1]; g.face = d;
-  if (nx.d !== d) { if (g.guard > 0) { g.guard--; g.bar = Math.max(g.bar - 0.1, 0.05); api.shake(4); Hub.sound.tone(240, 0.1, 'square', 0.06); Hub.toast(T('🪂 Suýt ngã! Còn ', '🪂 Close one! Left: ') + g.guard); return; } return over(g, api, T('Hụt chân!', 'Missed a step!')); }
+  if (nx.d !== d) { if (g.guard > 0) { g.guard--; g.bar = Math.max(g.bar - 0.1, 0.05); api.shake(4); Hub.sound.tone(240, 0.1, 'square', 0.06); Hub.toast(T('Suýt ngã! Còn ', 'Close one! Left: ') + g.guard); return; } return over(g, api, T('Hụt chân!', 'Missed a step!')); }
   g.i++; g.hop = 1; g.bar = Math.min(1, g.bar + g.refill); Hub.sound.tone(300 + (g.i % 8) * 40, 0.035, 'triangle', 0.06);
   if (nx.coin) { nx.coin = false; g.coins += g.cv; Hub.sound.tone(990, 0.04, 'triangle', 0.06); if (g.coins >= 40) Hub.unlock('c40'); }
   g.score = Math.floor(g.i * (g.mode === 'fast' ? 1.5 : 1)); if (g.i >= 100) Hub.unlock('s100'); if (g.i >= 500) Hub.unlock('s500'); if (g.i >= 300) Hub.unlock('space');

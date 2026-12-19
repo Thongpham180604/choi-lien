@@ -1,5 +1,5 @@
 // Máy Gắp Thú – kéo để chỉnh vị trí móc, thả tay để móc hạ xuống gắp. Gắp trúng tâm thì chắc tay hơn! Sưu tầm đủ 24 bé thú bông, từ thường tới huyền thoại.
-import { arcade, Hub, T, text, panel, rand, irand, pick, clamp } from './arcade.js';
+import { arcade, Hub, T, text, panel, rand, irand, pick, clamp, hud } from './arcade.js';
 const W = 360, H = 600, L = 22, R = 338, TOP = 96, FLOOR = 470, CH = [L, 92], RAIL = 112;
 const RAR = [[10, '#c9c3dd', 'Thường', 'Common'], [25, '#4a8fe0', 'Hiếm', 'Rare'], [60, '#9b59d6', 'Sử thi', 'Epic'], [150, '#f2c14e', 'Huyền thoại', 'Legendary']];
 const P = [['🐻', 0], ['🐰', 0], ['🐱', 0], ['🐶', 0], ['🐷', 0], ['🐸', 0], ['🐥', 0], ['🐮', 0], ['🐼', 1], ['🦊', 1], ['🐨', 1], ['🐵', 1], ['🐯', 1], ['🐧', 1], ['🐢', 2], ['🦁', 2], ['🐙', 2], ['🦉', 2], ['🐬', 2], ['🦋', 2], ['🦄', 3], ['🐲', 3], ['🐳', 3], ['🌟', 3]];
@@ -34,7 +34,7 @@ arcade({
     ctx.strokeStyle = '#8a83a8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g.cx, RAIL - 12); ctx.lineTo(g.cx, g.cy); ctx.stroke(); ctx.fillStyle = '#6c58bf'; ctx.fillRect(g.cx - 14, RAIL - 22, 28, 12); ctx.fillStyle = '#9a90c0'; ctx.beginPath(); ctx.arc(g.cx, g.cy + 4, 9, 0, 7); ctx.fill();
     const o = 0.25 + g.open * 0.55; ctx.strokeStyle = '#7d75a0'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(g.cx + s * 6, g.cy + 8); ctx.lineTo(g.cx + s * (8 + 18 * o), g.cy + 26); ctx.lineTo(g.cx + s * (4 + 10 * o), g.cy + 40); ctx.stroke(); } ctx.lineCap = 'butt';
     if (g.st === 'aim' && api.state === 'run') { ctx.strokeStyle = 'rgba(108,88,191,.3)'; ctx.setLineDash([5, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.cx, g.cy + 42); ctx.lineTo(g.cx, FLOOR); ctx.stroke(); ctx.setLineDash([]); }
-    panel(ctx, 20, FLOOR + 14, 150, 40, 14, '#fff'); text(ctx, '🎟️ ' + g.tokens + T(' lượt', ' tries'), 95, FLOOR + 40, 15, '#352d5c', 'center', 900); panel(ctx, 190, FLOOR + 14, 150, 40, 14, '#fff'); text(ctx, '⭐ ' + g.score, 265, FLOOR + 40, 15, '#352d5c', 'center', 900);
+    panel(ctx, 20, FLOOR + 14, 150, 40, 14, '#fff'); hud(ctx, [['ticket', g.tokens + T(' lượt', ' tries')]], 95, FLOOR + 40, 15, '#352d5c', 'center', 900); panel(ctx, 190, FLOOR + 14, 150, 40, 14, '#fff'); hud(ctx, [['star', String(g.score)]], 265, FLOOR + 40, 15, '#352d5c', 'center', 900);
     text(ctx, g.won.slice(-12).map((p) => P[p.k][0]).join(''), W / 2, 30, 16, '#000', 'center', 400);
   }
 });

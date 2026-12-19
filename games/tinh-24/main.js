@@ -23,6 +23,11 @@ puzzle({
   apply(s, [a, o, b], ui) { const A = s.cards[a], B = s.cards[b]; if (!A || !B) return null; const v = op(A.v, o, B.v); if (!v) { Hub.toast(T('Không chia cho 0 được', 'Cannot divide by 0')); return null; }
     if (v[1] !== 1) s.frac = true; s.log.push(fmt(A.v) + ' ' + o + ' ' + fmt(B.v) + ' = ' + fmt(v)); const nc = { v, id: s.nid++ }; s.cards = s.cards.filter((_, k) => k !== a && k !== b); s.cards.splice(Math.min(b, s.cards.length), 0, nc); ui.pop = nc.id; ui.pt = ui.t;
     Hub.sound.tone(s.cards.length === 1 ? (v[0] === s.tgt && v[1] === 1 ? 880 : 200) : 600, 0.07, 'triangle', 0.08); return s; },
+  solve(s) { // gợi ý: tìm kiếm vét cạn trên các lá còn lại, trả về phép tính đầu tiên của một lời giải
+    const ok = (vs) => vs.length === 1 ? vs[0][0] === s.tgt && vs[0][1] === 1 : (() => { for (let a = 0; a < vs.length; a++) for (let b = 0; b < vs.length; b++) if (a !== b) for (const o of OPS) { const v = op(vs[a], o, vs[b]); if (!v) continue; if (ok(vs.filter((_, k) => k !== a && k !== b).concat([v]))) return true; } return false; })();
+    const vs = s.cards.map((c) => c.v); if (vs.length < 2) return null;
+    for (let a = 0; a < vs.length; a++) for (let b = 0; b < vs.length; b++) if (a !== b) for (const o of OPS) { const v = op(vs[a], o, vs[b]); if (v && ok(vs.filter((_, k) => k !== a && k !== b).concat([v]))) return [a, o, b]; }
+    return null; },
   solved: (s) => s.cards.length === 1 && s.cards[0].v[0] === s.tgt && s.cards[0].v[1] === 1,
   onSolve(mode, i, moves, s) { if (s.frac) Hub.unlock('frac'); if (mode === 'nam' && i >= 19) Hub.unlock('genius'); },
   hint: (s) => (s.cards.length === 1 && !(s.cards[0].v[0] === s.tgt && s.cards[0].v[1] === 1) ? T('Chưa đúng – bấm ↶ Đi lại để thử cách khác', 'Not quite – press ↶ Undo and try another way') : ''),

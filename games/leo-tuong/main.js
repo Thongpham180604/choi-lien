@@ -1,5 +1,5 @@
 // Bông Leo Tường – bám tường mà leo, chạm để bật sang tường đối diện, chạm giữa không trung để quay đầu. Né gai, né chim, nhặt xu.
-import { arcade, Hub, T, text, bong, rand, irand, pick, clamp } from './arcade.js';
+import { arcade, Hub, T, text, bong, rand, irand, pick, clamp, icon, hud } from './arcade.js';
 const W = 360, H = 600, WL = 34, WR = W - 34, PY = 430, R = 15;
 const wx = (s) => (s ? WR - R : WL + R);
 arcade({
@@ -30,10 +30,10 @@ arcade({
     for (const [x0, x1] of [[0, WL], [WR, W]]) { ctx.fillStyle = night ? '#4a4170' : '#c9b8e8'; ctx.fillRect(x0, 0, x1 - x0, H); ctx.fillStyle = night ? '#3d3560' : '#b8a5df'; for (let y = -60 + off; y < H; y += 60) ctx.fillRect(x0, y, x1 - x0, 4); }
     for (const o of g.obs) { if (o.t === 'spike') { const x = o.s ? WR : WL, d = o.s ? -1 : 1; ctx.fillStyle = '#e8536f'; ctx.beginPath(); for (let y = o.y; y < o.y + o.h; y += 14) { ctx.moveTo(x, y); ctx.lineTo(x + d * 14, y + 7); ctx.lineTo(x, y + 14); } ctx.fill(); }
       else { const fl = Math.sin(api.t * 18) * 6; ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 14, 10, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f6c08a'; ctx.beginPath(); ctx.moveTo(o.x - 4, o.y); ctx.lineTo(o.x - 16, o.y - 10 + fl); ctx.lineTo(o.x + 4, o.y - 2); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(o.x + (o.vx > 0 ? 7 : -7), o.y - 3, 2, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); const bx = o.x + (o.vx > 0 ? 14 : -14); ctx.moveTo(bx, o.y - 2); ctx.lineTo(bx + (o.vx > 0 ? 7 : -7), o.y + 1); ctx.lineTo(bx, o.y + 4); ctx.fill(); } }
-    for (const it of g.items) { if (it.t === 'star') text(ctx, '⭐', it.x, it.y + 7, 20, '#000', 'center', 400); else { const s = Math.abs(Math.cos(api.t * 4 + it.y * 0.05)); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(it.x, it.y, 8 * s + 1, 8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#c99a2e'; ctx.lineWidth = 1.5; ctx.stroke(); } }
+    for (const it of g.items) { if (it.t === 'star') icon(ctx, 'star', it.x, it.y, 10 + Math.sin(api.t * 6) * 1); else { const s = Math.abs(Math.cos(api.t * 4 + it.y * 0.05)); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(it.x, it.y, 8 * s + 1, 8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#c99a2e'; ctx.lineWidth = 1.5; ctx.stroke(); } }
     const px = g.px || wx(g.s), py = g.py || PY; ctx.globalAlpha = g.hit > 0 && (api.t * 12 | 0) % 2 ? 0.5 : 1; bong(ctx, px, py, R, { rot: g.dir ? g.j * 6.28 * g.dir : (g.s ? -0.2 : 0.2), sq: -g.sq * 0.2 }); ctx.globalAlpha = 1;
     if (g.shield > 0) { ctx.strokeStyle = 'rgba(74,143,224,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, R + 6, 0, 7); ctx.stroke(); }
-    text(ctx, Math.floor(g.h / 10) + ' m', W / 2, 44, 26, night ? '#fff' : '#352d5c', 'center', 900); text(ctx, '🪙 ' + g.coins + (g.shield ? '   🛡️ ' + g.shield : ''), W / 2, 66, 13, night ? '#e6defa' : '#655e85', 'center', 800);
+    text(ctx, Math.floor(g.h / 10) + ' m', W / 2, 44, 26, night ? '#fff' : '#352d5c', 'center', 900); hud(ctx, [['coin', String(g.coins)]].concat(g.shield ? [['shield', String(g.shield)]] : []), W / 2, 68, 13, night ? '#e6defa' : '#655e85');
   }
 });
 function tap(g) { if (!g.dir) { g.dir = g.s ? -1 : 1; Hub.sound.tone(520, 0.05, 'triangle', 0.07); } else { g.dir = -g.dir; g.flips++; Hub.sound.tone(700, 0.04, 'triangle', 0.06); if (g.flips >= 10) Hub.unlock('flip'); } }

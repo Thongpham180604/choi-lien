@@ -1,5 +1,5 @@
 // Đu Dây – giữ để móc dây vào cái móc gần nhất phía trước, thả tay để bay vút đi. Đừng rơi xuống sông! Nhặt xu trên đường bay.
-import { arcade, Hub, T, text, bong, rand, irand, clamp } from './arcade.js';
+import { arcade, Hub, T, text, bong, rand, irand, clamp, hud } from './arcade.js';
 const W = 360, H = 600, WATER = H - 50, R = 14, G = 900;
 arcade({
   perks: [['reach', '🪝', 'Dây dài', 'Long rope', 'Tầm móc dây xa hơn 10%', 'Rope reaches 10% farther', 3, 50], ['boost', '💨', 'Bật mạnh', 'Spring', 'Tốc độ khi thả dây +5%', '+5% speed on release', 3, 60], ['float', '🛟', 'Phao bơi', 'Float', 'Rơi xuống sông được nảy lên 1 lần', 'Bounce back once from the river', 2, 150]],
@@ -32,7 +32,7 @@ arcade({
     if (g.hook) { ctx.strokeStyle = '#8a6440'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g.hook.x - cam, g.hook.y); ctx.lineTo(g.x - cam, g.y); ctx.stroke(); }
     else if (near) { ctx.strokeStyle = 'rgba(63,180,122,.35)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(near.x - cam, near.y); ctx.lineTo(g.x - cam, g.y); ctx.stroke(); ctx.setLineDash([]); }
     bong(ctx, g.x - cam, g.y, R, { rot: g.hook ? Math.atan2(g.y - g.hook.y, g.x - g.hook.x) - Math.PI / 2 : g.rot });
-    text(ctx, Math.floor(g.best / 10) + ' m', W / 2, 42, 24, '#352d5c', 'center', 900); text(ctx, '🪙 ' + g.coins + (g.float ? '   🛟 ' + g.float : '') + (g.chain >= 5 ? '   🔗 ' + g.chain : ''), W / 2, 64, 13, '#655e85', 'center', 800);
+    text(ctx, Math.floor(g.best / 10) + ' m', W / 2, 42, 24, '#352d5c', 'center', 900); hud(ctx, [['coin', String(g.coins)]].concat(g.float ? [['buoy', String(g.float)]] : [], g.chain >= 5 ? [['link', String(g.chain)]] : []), W / 2, 66, 13, '#655e85');
   }
 });
 function gen(g) { while (g.genX < g.cam + W + 400) { const far = g.mode === 'far', diff = Math.min(1, g.genX / 25000); g.genX += rand(150, 210) * (far ? 1.22 : 1) * (1 + diff * 0.5 + Math.min(0.4, g.genX / 150000)); const y = rand(70, 190 + diff * 40), mv = g.genX > 5000 && Math.random() < 0.2 + diff * 0.3; g.hooks.push({ x: g.genX, bx: g.genX, y, amp: mv ? rand(30, 60 + diff * 30) : 0, w: rand(1, 2), ph: rand(0, 6) });

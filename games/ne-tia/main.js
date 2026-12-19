@@ -1,5 +1,5 @@
 // Né Tia Sáng – sàn đấu tròn đầy tia laser: tia quét, tia xoay, vòng sóng có khe hở. Kéo để di chuyển, nhặt ngọc, sống càng lâu càng tốt. Mỗi 15 giây một đợt mới khó hơn.
-import { arcade, Hub, T, text, bong, rand, irand, pick, clamp } from './arcade.js';
+import { arcade, Hub, T, text, bong, rand, irand, pick, clamp, hud, icons } from './arcade.js';
 const W = 360, H = 600, CX = 180, CY = 330, AR = 160;
 const segDist = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
 arcade({
@@ -7,7 +7,7 @@ arcade({
   coins: (s) => s / 10,
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],
   sub: (m) => (m === 'chaos' ? T('Tia dày đặc, nhanh hơn · điểm x1.5', 'Denser, faster beams · score ×1.5') : T('Kéo ở đâu cũng được để di chuyển · vạch mờ là cảnh báo', 'Drag anywhere to move · faint lines are warnings')),
-  init: (mode, api) => ({ mode, x: CX, y: CY + 60, hz: [], orbs: [], t: 0, wave: 1, spawn: 1.5, lives: 3 + api.perk('heart'), r: 10 * (1 - api.perk('small') * 0.08), warn: 1 + api.perk('sense') * 0.12, inv: 0, safe: 0, got: 0, score: 0, drag: null, orbT: 2 }),
+  init: (mode, api) => ({ mode, x: CX, y: CY + 60, hz: [], orbs: [], t: 0, wave: 1, spawn: 1.5, lives: 3 + api.perk('heart'), maxL: 3 + api.perk('heart'), r: 10 * (1 - api.perk('small') * 0.08), warn: 1 + api.perk('sense') * 0.12, inv: 0, safe: 0, got: 0, score: 0, drag: null, orbT: 2 }),
   down(x, y, g) { g.drag = [x, y, g.x, g.y]; },
   move(x, y, d, g) { if (d && g.drag) { g.x = g.drag[2] + (x - g.drag[0]) * 1.2; g.y = g.drag[3] + (y - g.drag[1]) * 1.2; } },
   up(x, y, g) { g.drag = null; },
@@ -45,6 +45,6 @@ arcade({
     for (const o of g.orbs) { const p = 1 + Math.sin(o.t * 6) * 0.15; ctx.fillStyle = 'rgba(90,216,208,.3)'; ctx.beginPath(); ctx.arc(o.x, o.y, 12 * p, 0, 7); ctx.fill(); ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.arc(o.x, o.y, 6, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#4a4185'; ctx.beginPath(); ctx.arc(CX, CY, 8, 0, 7); ctx.fill();
     ctx.globalAlpha = g.inv > 0 && (api.t * 12 | 0) % 2 ? 0.4 : 1; bong(ctx, g.x, g.y, g.r + 2); ctx.globalAlpha = 1;
-    text(ctx, g.t.toFixed(1) + ' s', W / 2, 60, 26, '#fff', 'center', 900); text(ctx, T('Đợt ', 'Wave ') + g.wave + '   💎 ' + g.got, W / 2, 84, 13, '#c9c3ff', 'center', 800); text(ctx, '❤️'.repeat(Math.max(0, g.lives)), W / 2, H - 40, 18, '#000', 'center', 400);
+    text(ctx, g.t.toFixed(1) + ' s', W / 2, 60, 26, '#fff', 'center', 900); hud(ctx, [['flame', T('Đợt ', 'Wave ') + g.wave], ['gem', String(g.got)]], W / 2, 86, 13, '#c9c3ff'); icons(ctx, 'heart', Math.max(0, g.lives), Math.max(g.lives, g.maxL || g.lives), W / 2, H - 46, 9, 5, 'center');
   }
 });

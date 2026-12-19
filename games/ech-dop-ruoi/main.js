@@ -1,5 +1,5 @@
 // Ếch Đớp Ruồi – hai chú ếch trên lá sen thi đớp ruồi. Ngắm rồi chạm để phóng lưỡi; ruồi vàng 3 điểm, ong làm choáng. Hết giờ ai nhiều điểm hơn thắng hiệp.
-import { duel, Hub, T } from './duel.js';
+import { duel, Hub, T, icon } from './duel.js';
 const W = 640, H = 360, FROG = [[150, H - 52], [490, H - 52]], COL = ['#7b68c8', '#e8536f'], TONG = 300, TIME = 25;
 function spawn(g) { const r = Math.random(), k = r < 0.1 ? 'gold' : r < 0.24 ? 'bee' : 'fly'; g.flies.push({ k, x: Math.random() < 0.5 ? -10 : W + 10, y: 50 + Math.random() * 170, vx: 0, vy: 0, t: Math.random() * 9, sp: k === 'gold' ? 150 : k === 'bee' ? 90 : 70 + Math.random() * 40, tx: 100 + Math.random() * 440, ty: 50 + Math.random() * 170 }); }
 duel({
@@ -32,7 +32,10 @@ duel({
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#d7f0e4'); sky.addColorStop(1, '#bfe0d2'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#8fc7d8'; ctx.fillRect(0, H - 70, W, 70); ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; for (let k = 0; k < 6; k++) { const x = (k * 120 + t * 14) % (W + 60) - 30; ctx.beginPath(); ctx.moveTo(x, H - 30 + (k % 2) * 16); ctx.lineTo(x + 30, H - 30 + (k % 2) * 16); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(120,180,140,.45)'; ctx.beginPath(); ctx.moveTo(0, H - 70); for (let x = 0; x <= W; x += 32) ctx.lineTo(x, H - 92 - Math.sin(x * 0.02) * 14 - (x % 64 ? 0 : 8)); ctx.lineTo(W, H - 70); ctx.fill(); // bờ lau sậy xa
+    const wt = ctx.createLinearGradient(0, H - 70, 0, H); wt.addColorStop(0, '#9fd3e0'); wt.addColorStop(1, '#6eb3c8'); ctx.fillStyle = wt; ctx.fillRect(0, H - 70, W, 70);
+    for (const [x, y, r] of [[60, H - 22, 16], [270, H - 40, 12], [400, H - 18, 18], [590, H - 36, 13]]) { ctx.fillStyle = '#6fb06d'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r * 0.5, 0, 0.3, 6.1); ctx.lineTo(x, y); ctx.fill(); } // lá sen nhỏ
+    ctx.fillStyle = '#f6a6c5'; for (const x of [270, 590]) { ctx.beginPath(); for (let j = 0; j < 5; j++) ctx.ellipse(x - 4 + j * 2, H - 50, 3, 8, (j - 2) * 0.4, 0, 7); ctx.fill(); } ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 2; for (let k = 0; k < 6; k++) { const x = (k * 120 + t * 14) % (W + 60) - 30; ctx.beginPath(); ctx.moveTo(x, H - 30 + (k % 2) * 16); ctx.lineTo(x + 30, H - 30 + (k % 2) * 16); ctx.stroke(); }
     ctx.fillStyle = '#6fb06d'; for (const x of [20, 300, 340, 620]) { ctx.fillRect(x, H - 140, 5, 80); ctx.beginPath(); ctx.ellipse(x + 2, H - 150, 6, 16, 0, 0, 7); ctx.fillStyle = '#9a6a4a'; ctx.fill(); ctx.fillStyle = '#6fb06d'; }
     g.flies.forEach((f) => { if (f.dead && !g.f.some((fr) => fr.hold === f)) return; ctx.save(); ctx.translate(f.x, f.y); const wf = Math.sin(t * 60) * 0.5 + 0.5;
       ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.ellipse(-4, -5, 6, 3 + wf * 2, -0.5, 0, 7); ctx.ellipse(4, -5, 6, 3 + wf * 2, 0.5, 0, 7); ctx.fill();
@@ -45,8 +48,8 @@ duel({
       const sq = fr.out === 1 ? 0.08 : 0; ctx.save(); ctx.translate(fx, fy); ctx.scale(1 + sq, 1 - sq); ctx.fillStyle = i ? '#8fd88a' : '#7ccf7a'; ctx.beginPath(); ctx.ellipse(0, 0, 30, 22, 0, 0, 7); ctx.fill();
       ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.ellipse(0, 8, 18, 8, 0, 0, Math.PI); ctx.fill();
       for (const s of [-1, 1]) { ctx.fillStyle = '#7ccf7a'; ctx.beginPath(); ctx.arc(s * 13, -18, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * 13, -18, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(s * 13 + Math.cos(fr.ang) * 2.5, -18 + Math.sin(fr.ang) * 2.5, 3.5, 0, 7); ctx.fill(); }
-      if (fr.stun > 0) { ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', 0, -36); } ctx.restore();
+      if (fr.stun > 0) for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.09; icon(ctx, 'star', Math.cos(a) * 18, -34 + Math.sin(a) * 5, 5); } ctx.restore();
       ctx.font = '900 22px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = COL[i]; ctx.fillText(String(fr.sc), fx, fy + 50); });
-    if (g.time != null) { ctx.font = '900 18px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = g.time < 5 ? '#e8536f' : '#352d5c'; ctx.fillText('⏱ ' + Math.max(0, Math.ceil(g.time)), W / 2, 52); }
+    if (g.time != null) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(W / 2 - 38, 34, 76, 26, 13); ctx.fill(); icon(ctx, 'clock', W / 2 - 20, 47, 8, { c: g.time < 5 ? '#e8536f' : '#6c58bf' }); ctx.font = '900 17px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = g.time < 5 ? '#e8536f' : '#352d5c'; ctx.fillText(String(Math.max(0, Math.ceil(g.time))), W / 2 + 8, 53); }
   }
 });

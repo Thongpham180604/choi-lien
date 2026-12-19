@@ -1,5 +1,5 @@
 // Tìm Hình – hình mẫu hiện ở giữa bàn; ai chạm đúng nút có cùng HÌNH và cùng MÀU trước thì được điểm. Chạm sai bị khoá 1 giây. Ai đủ 7 điểm trước thắng hiệp.
-import { duel, Hub, T } from './duel.js';
+import { duel, Hub, T, icon } from './duel.js';
 const W = 360, H = 600, GOAL = 7, SH = ['circle', 'square', 'tri', 'star', 'heart', 'drop'], CO = ['#7b68c8', '#e8536f', '#3fb47a', '#f2a93c', '#4a8fe0', '#352d5c'];
 const P1K = ['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD'], P2K = ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL'];
 const btn = (i, k) => { const x = W / 2 + ((k % 3) - 1) * 108, y = H - 150 + ((k / 3) | 0) * 96; return i ? [W - x, H - y] : [x, y]; };
@@ -29,11 +29,13 @@ duel({
   ai: () => ({ x: 0, y: 0, a: false }),
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    ctx.fillStyle = '#f1edf9'; ctx.fillRect(0, H / 2, W, H / 2); ctx.fillStyle = '#fbeef2'; ctx.fillRect(0, 0, W, H / 2);
-    const pop = Math.max(0, 1 - g.show * 5); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - 60, H / 2 - 60, 120, 120, 26); ctx.fill(); ctx.strokeStyle = '#d8cdef'; ctx.lineWidth = 4; ctx.stroke();
+    const bg1 = ctx.createLinearGradient(0, H / 2, 0, H); bg1.addColorStop(0, '#e6defa'); bg1.addColorStop(1, '#d4c8f3'); ctx.fillStyle = bg1; ctx.fillRect(0, H / 2, W, H / 2); const bg2 = ctx.createLinearGradient(0, 0, 0, H / 2); bg2.addColorStop(0, '#f7c6d4'); bg2.addColorStop(1, '#fbe2ea'); ctx.fillStyle = bg2; ctx.fillRect(0, 0, W, H / 2);
+    ctx.globalAlpha = 0.12; for (let k = 0; k < 18; k++) shape(ctx, SH[k % 6], (k * 83) % W, (k * 149 + 20) % H, 10, '#fff'); ctx.globalAlpha = 1;
+    const glow = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 120); glow.addColorStop(0, 'rgba(255,255,255,.7)'); glow.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = glow; ctx.fillRect(0, H / 2 - 120, W, 240);
+    const pop = Math.max(0, 1 - g.show * 5); ctx.save(); ctx.shadowColor = 'rgba(53,45,92,.3)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - 60, H / 2 - 60, 120, 120, 26); ctx.fill(); ctx.restore(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.roundRect(W / 2 - 60, H / 2 - 60, 120, 120, 26); ctx.stroke();
     shape(ctx, SH[g.tgt[0]], W / 2, H / 2 + 4, 34 * (1 + pop * 0.3), CO[g.tgt[1]]);
     for (let i = 0; i < 2; i++) { for (let k = 0; k < 6; k++) { const [x, y] = btn(i, k), o = g.b[i][k]; if (!o) continue; const lock = g.lock[i] > 0, hit = g.fx && g.fx.i === i && g.fx.k === k;
-        ctx.fillStyle = hit ? '#fff2c9' : lock ? '#e6e1ee' : '#fff'; ctx.beginPath(); ctx.roundRect(x - 46, y - 40, 92, 80, 18); ctx.fill(); ctx.strokeStyle = i ? '#f6a6c5' : '#c9bfe0'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.globalAlpha = lock ? 0.35 : 1; shape(ctx, SH[o[0]], x, y + 2, 24, CO[o[1]]); ctx.globalAlpha = 1; }
+        const dy = (i ? -1 : 1) * (hit ? 0 : 4); ctx.fillStyle = i ? '#d98aa2' : '#a998d9'; ctx.beginPath(); ctx.roundRect(x - 46, y - 40 + dy, 92, 80, 18); ctx.fill(); ctx.fillStyle = hit ? '#fff2c9' : lock ? '#e6e1ee' : '#fff'; ctx.beginPath(); ctx.roundRect(x - 46, y - 40, 92, 80, 18); ctx.fill(); ctx.globalAlpha = lock ? 0.35 : 1; shape(ctx, SH[o[0]], x, y + 2, 24, CO[o[1]]); ctx.globalAlpha = 1; if (lock && k === 4) icon(ctx, 'lock', x, y + (i ? 40 : -40) * 0 , 12, { c: '#8a83a8' }); }
       ctx.save(); ctx.translate(W / 2, i ? 110 : H - 110 + 6); if (i) ctx.rotate(Math.PI); ctx.font = '900 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = i ? '#b8384f' : '#4a3a9a'; ctx.fillText('●'.repeat(g.sc[i]) + '○'.repeat(Math.max(0, GOAL - g.sc[i])), 0, -110 + (i ? 0 : 0)); ctx.restore(); }
   }
 });
