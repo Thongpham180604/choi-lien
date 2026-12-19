@@ -14,7 +14,7 @@ const OLD_LOOK = (L) => L && L.hair === 'spiky' && L.hairC === '#1e1a2a' && L.sk
 export function fresh() {
   return { v: VERSION, sv: SCHEMA, gold: 150, owned: { w: WEAPONS.filter((w) => !w.price).map((w) => w.id), s: SKILLS.filter((s) => !s.price).map((s) => s.id), a: [] },
     slv: {}, wlv: {}, train: { hp: 0, atk: 0, en: 0, def: 0 },
-    load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { ...LOOK0 } }, lookV: 1,
+    load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { ...LOOK0 } }, lookV: 2,
     loadP: null,
     load2: { w: 'katana', s: ['fire', 'blink', 'shield'], gear: [], col: '#5ad8ff', look: { skin: '#c99a72', hair: 'tied', hairC: '#2e2219', fit: 'shadow', outfitC: '#2a2830', pantsC: '#18171c', scarf: '#5a1a24', belt: '#3a3440' } },
     camp: { stars: {} }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
@@ -63,7 +63,12 @@ export function migrate(raw) {
   s.slv = numMap(raw.slv, 1); s.wlv = numMap(raw.wlv); s.train = { ...b.train, ...numMap(raw.train) };
   s.load = loadout(b.load, raw.load); s.load2 = loadout(b.load2, raw.load2); s.loadP = loadout(s.load, raw.loadP);
   // save cũ còn nguyên ngoại hình mặc định cũ (tóc dựng): đổi sang ngoại hình mặc định mới, một lần
-  if (!raw.lookV) for (const k of ['load', 'loadP']) if (s[k] && OLD_LOOK(s[k].look)) s[k].look = { ...LOOK0 }; s.lookV = 1;
+  if (!raw.lookV) for (const k of ['load', 'loadP']) if (s[k] && OLD_LOOK(s[k].look)) s[k].look = { ...LOOK0 };
+  // lookV 2: save từ trước tủ đồ (không có bộ trang phục) vẫn mang tóc dựng màu mặc định cũ / áo hồng theo màu nhân vật → đổi sang ngoại hình võ sĩ thật
+  if (!(raw.lookV >= 2)) for (const k of ['load', 'loadP']) { const L = s[k] && s[k].look; if (!L) continue;
+    if (L.hair === 'spiky' && (L.hairC === '#1e1a2a' || !L.fit)) { L.hair = LOOK0.hair; L.hairC = LOOK0.hairC; if (L.skin === '#f3d2b5') L.skin = LOOK0.skin; }
+    if (!L.fit && !L.outfitC) { L.fit = LOOK0.fit; L.outfitC = LOOK0.outfitC; L.pantsC = LOOK0.pantsC; if (!L.scarf) L.scarf = LOOK0.scarf; if (!L.belt) L.belt = LOOK0.belt; } }
+  s.lookV = 2;
   s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars) };
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
   s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
