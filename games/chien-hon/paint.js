@@ -1058,28 +1058,69 @@ export function drawHuman(ctx, f, v, time, opt) {
 }
 // vũ khí đeo tay (găng, vuốt, dao đẩy, côn tonfa) – hệ toạ độ bàn tay: +x hướng cẳng tay → nắm đấm
 const GV = { spikek: 'spike', brassk: 'brass', stoneg: 'stone', pyrog: 'pyro', onepunchg: 'glove' };
+// vũ khí đeo tay (đợt 8): chất liệu thật như wpn.js – thép rèn có bóng trụ, da thuộc khâu chỉ, gỗ cứng có vân, đồng thau ngả xỉn
+const HWG = new Map();
+const HW_STEEL = '#9aa1a8', HW_IRON = '#4a4c52', HW_BRASS = '#a3834a', HW_LEATHER = '#4a3326', HW_WOOD = '#6a4a30';
+function hwMetal(c) { const A = hx2(c), l = (A[0] * 0.3 + A[1] * 0.55 + A[2] * 0.15) / 255, s = (Math.max(...A) - Math.min(...A)) / 255; return s > 0.35 ? mix(HW_IRON, c, 0.12) : l > 0.6 ? HW_STEEL : l < 0.35 ? HW_IRON : mix(HW_IRON, HW_STEEL, (l - 0.35) / 0.25); }
+// gradient trụ theo trục y cục bộ (ánh sáng từ phía trên cánh tay), lưu đệm theo màu + phạm vi + tay sau
+let HWC = (c) => c, HWT = '';
+function hwCyl(ctx, c, y0, y1, back, gloss) { const k = c + y0 + '|' + y1 + (back ? 'b' : '') + (gloss ? 'g' : '') + HWT; let g = HWG.get(k); if (g) return g; if (HWG.size > 400) HWG.clear();
+  const C = HWC; g = ctx.createLinearGradient(0, y0, 0, y1); const d = back ? 0.3 : 0; g.addColorStop(0, C(mix(c, '#000000', 0.25 + d))); g.addColorStop(0.22, C(gloss ? mix(c, '#fff8ea', back ? 0.12 : 0.38) : mix(c, '#fff4e0', back ? 0.04 : 0.14))); g.addColorStop(0.5, C(mix(c, '#000000', d))); g.addColorStop(1, C(mix(c, '#000000', 0.55 + d * 0.5))); HWG.set(k, g); return g; }
+function hwEdge(ctx, w) { ctx.strokeStyle = 'rgba(12,10,10,0.6)'; ctx.lineWidth = w || 0.8; ctx.stroke(); }
+function rivet(ctx, x, y, r, c) { ctx.fillStyle = HWC(mix(c, '#000000', 0.35)); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,248,232,0.55)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.35, r * 0.4, 0, 7); ctx.fill(); }
+function hwBracer(ctx, x0, x1, r0, r1, back, C, lc) { // ống tay da: hình thang, chỉ khâu và hai đai
+  const c = lc || HW_LEATHER; poly(ctx, [x0, -r0, x1, -r1, x1, r1, x0, r0]); ctx.fillStyle = hwCyl(ctx, c, -r1, r1, back); ctx.fill(); hwEdge(ctx, 0.7);
+  if (!back && HI) { ctx.strokeStyle = 'rgba(214,196,160,0.35)'; ctx.lineWidth = 0.45; ctx.setLineDash([1.2, 1]); ctx.beginPath(); ctx.moveTo(x0 + 1, -r0 + 1.2); ctx.lineTo(x1 - 1, -r1 + 1.2); ctx.stroke(); ctx.setLineDash([]); }
+  for (const u of [0.25, 0.75]) { const x = x0 + (x1 - x0) * u, r = r0 + (r1 - r0) * u; ctx.beginPath(); ctx.rect(x - 1, -r - 0.3, 2, r * 2 + 0.6); ctx.fillStyle = hwCyl(ctx, '#2a1e16', -r, r, back); ctx.fill(); }
+}
 function handWeapon(ctx, wt, dw, id, x, y, fa, C, O, flat, back) {
-  const c = dw.c || '#8a93a8', col = C(back ? shade(c, -0.3) : c); ctx.save(); ctx.translate(x, y); ctx.rotate(fa); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const c0 = dw.c || '#8a93a8'; HWC = C; HWT = C('#808080'); ctx.save(); ctx.translate(x, y); ctx.rotate(fa); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (flat) { const col = C(c0); ctx.fillStyle = col; ctx.beginPath(); if (wt === 'tonfa') { ctx.rect(-30, 3.6, 42, 4.8); ctx.rect(0.6, -1, 2.8, 6); } else { ctx.ellipse(2, 0, 10, 7, 0, 0, 7); if (wt === 'claw') ctx.rect(4, -5, 22, 10); if (wt === 'katar') ctx.rect(4, -4.6, 27, 9.2); } ctx.fill(); ctx.restore(); if (wt === 'claw' || wt === 'katar') { const L = wt === 'claw' ? 26 : 30; tipOut[0] = x + Math.cos(fa) * L; tipOut[1] = y + Math.sin(fa) * L; tipOut[2] = x; tipOut[3] = y; } return; }
   if (wt === 'gaunt') { const g = GV[id];
-    if (g === 'stone') { stone(ctx, 2, 0, 10, 8.6, 0, col, O, flat || back, 3.3); ctx.restore(); return; }
-    poly(ctx, [-15, -5.6, -3, -6.6, -3, 6.6, -15, 5.6]); ctx.fillStyle = C(back ? shade(c, -0.45) : shade(c, -0.2)); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-4, -6.6); ctx.quadraticCurveTo(4, -8.6, 9.6, -5.4); ctx.quadraticCurveTo(12.6, 0, 9.6, 5.4); ctx.quadraticCurveTo(4, 8, -4, 6.6); ctx.closePath(); ctx.fillStyle = g === 'glove' ? C(back ? '#6a1a20' : '#b8262e') : col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.stroke();
-    if (!flat && !back) { ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.9; ctx.beginPath(); if (g === 'glove') { ctx.moveTo(-12, -2); ctx.lineTo(-6, 2); ctx.moveTo(-12, 2); ctx.lineTo(-6, -2); } else { for (const xx of [1.6, 5.4]) { ctx.moveTo(xx, -7); ctx.quadraticCurveTo(xx + 1.6, 0, xx, 7); } ctx.moveTo(-14, 0); ctx.lineTo(-4, 0); } ctx.stroke();
-      ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = g === 'pyro' ? 'rgba(255,150,80,0.7)' : 'rgba(255,250,235,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-2, -5.6); ctx.quadraticCurveTo(5, -7.2, 9.4, -3.6); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
-    if (g === 'spike') { ctx.fillStyle = C('#d8dce6'); ctx.beginPath(); for (const yy of [-4.4, -1.4, 1.6, 4.6]) { ctx.moveTo(10, yy - 1.4); ctx.lineTo(15.6, yy); ctx.lineTo(10, yy + 1.4); } ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 0.9; ctx.stroke(); }
-    else if (g === 'brass') { ctx.strokeStyle = O; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(10.6, -6); ctx.quadraticCurveTo(13, 0, 10.6, 6); ctx.stroke(); ctx.strokeStyle = C('#e0b45a'); ctx.lineWidth = 1.8; ctx.stroke(); }
-    else if (g === 'pyro' && !flat) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,120,50,0.35)'; ctx.beginPath(); ctx.arc(9, 0, 7, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    if (g === 'stone') { STC = C; stone(ctx, 2, 0, 10, 8.6, 0, mix(c0, '#6a6058', 0.4), O, false, 3.3); STC = null; ctx.restore(); return; }
+    if (g === 'glove') { // găng da bò thuộc đỏ sẫm: khối đệm tròn, cổ găng buộc dây
+      const lc = mix('#5a1a1c', c0, 0.2); hwBracer(ctx, -15, -4, 5.4, 6.2, back, C, mix('#3a1416', c0, 0.12));
+      ctx.beginPath(); ctx.moveTo(-5, -7); ctx.bezierCurveTo(2, -10, 11, -8.6, 12, -2); ctx.bezierCurveTo(12.6, 4, 7, 8.4, -1, 7.6); ctx.lineTo(-5, 7); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, lc, -9, 8, back, true); ctx.fill(); hwEdge(ctx, 0.8);
+      if (!back && HI) { ctx.strokeStyle = 'rgba(10,4,4,0.4)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-1, -7.6); ctx.quadraticCurveTo(7, -6.4, 9.6, 1); ctx.stroke(); ctx.strokeStyle = 'rgba(230,214,190,0.55)'; ctx.lineWidth = 0.6; ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(-12 + i * 2.6, -5.6); ctx.lineTo(-10.6 + i * 2.6, 5.6); } ctx.stroke(); }
+      ctx.restore(); return; }
+    const met = (g === 'brass' ? HW_BRASS : g === 'pyro' ? '#3a3a3e' : g === 'spike' ? mix(HW_IRON, '#6a5a3a', 0.25) : hwMetal(c0));
+    // ống tay da + găng da dưới lớp thép
+    hwBracer(ctx, -15, -3.4, 5.4, 6.4, back, C);
+    ctx.beginPath(); ctx.moveTo(-4.4, -6.6); ctx.quadraticCurveTo(4, -8.8, 9.8, -5.6); ctx.quadraticCurveTo(12.8, 0, 9.8, 5.6); ctx.quadraticCurveTo(4, 8, -4.4, 6.6); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, '#3a2a20', -8, 8, back); ctx.fill(); hwEdge(ctx, 0.7);
+    if (g === 'brass') { // vòng đồng thau bốn lỗ ôm đốt tay
+      ctx.beginPath(); ctx.moveTo(7, -7.4); ctx.quadraticCurveTo(13.6, -4, 13.4, 0); ctx.quadraticCurveTo(13.6, 4, 7, 7.4); ctx.lineTo(9.4, 0); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, met, -7.4, 7.4, back, true); ctx.fill(); hwEdge(ctx, 0.7);
+      if (!back) { ctx.strokeStyle = 'rgba(30,20,8,0.55)'; ctx.lineWidth = 0.6; ctx.beginPath(); for (const yy of [-3.6, 0, 3.6]) { ctx.moveTo(10.6, yy); ctx.lineTo(13, yy); } ctx.stroke(); }
+      ctx.restore(); return; }
+    // lá thép chồng vảy trên mu bàn tay (3 lá cong) + chỏm đốt tay
+    for (let i = 2; i >= 0; i--) { const x0 = -6 + i * 4.4; ctx.beginPath(); ctx.moveTo(x0, -7.2 + i * 0.2); ctx.quadraticCurveTo(x0 + 3.4, -8.4, x0 + 5.6, -6.6 + i * 0.4); ctx.lineTo(x0 + 5.6, 6.6 - i * 0.4); ctx.quadraticCurveTo(x0 + 3.4, 8.2, x0, 7.2 - i * 0.2); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, met, -8, 8, back, true); ctx.fill(); hwEdge(ctx, 0.6); }
+    ctx.beginPath(); ctx.moveTo(7.6, -6.4); ctx.quadraticCurveTo(13, -3.4, 12.8, 0); ctx.quadraticCurveTo(13, 3.4, 7.6, 6.4); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, met, -6.4, 6.4, back, true); ctx.fill(); hwEdge(ctx, 0.7);
+    if (!back) { rivet(ctx, -3.4, -5.2, 0.7, met); rivet(ctx, 1, -5.6, 0.7, met); rivet(ctx, 5.4, -5.4, 0.7, met);
+      if (HI) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = g === 'pyro' ? 'rgba(255,140,70,0.5)' : 'rgba(255,248,232,0.35)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(8.4, -5); ctx.quadraticCurveTo(12, -2.6, 12.2, 0); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+    if (g === 'spike') { ctx.fillStyle = hwCyl(ctx, HW_STEEL, -6, 6, back, true); ctx.beginPath(); for (const yy of [-4.2, -1.4, 1.4, 4.2]) { ctx.moveTo(12, yy - 1.2); ctx.lineTo(16.4, yy); ctx.lineTo(12, yy + 1.2); } ctx.fill(); hwEdge(ctx, 0.5); }
+    else if (g === 'pyro') { ctx.fillStyle = '#100c0a'; for (const yy of [-3, 0, 3]) ctx.fillRect(-12, yy - 0.6, 7, 1.2); if (!back) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,120,40,' + (0.35 + 0.15 * Math.sin(performance.now() * 0.012)).toFixed(2) + ')'; for (const yy of [-3, 0, 3]) ctx.fillRect(-11.6, yy - 0.4, 6.2, 0.8); ctx.globalCompositeOperation = 'source-over'; } }
     ctx.restore(); return; }
-  if (wt === 'claw') { poly(ctx, [-12, -5.4, -4, -5.8, -4, 5.8, -12, 5.4]); ctx.fillStyle = C(shade(c, -0.35)); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.stroke(); const hook = id === 'hookc' ? 5 : 2;
-    for (const o of [-3.8, 0, 3.8]) { ctx.beginPath(); ctx.moveTo(4, o - 1.4); ctx.quadraticCurveTo(16, o * 1.4 - 2.4, 26, o * 1.8 - hook); ctx.quadraticCurveTo(16, o * 1.4 + 0.6, 4, o + 1.4); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.3; ctx.stroke(); }
-    if (!flat) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 0.7; ctx.beginPath(); for (const o of [-3.8, 0, 3.8]) { ctx.moveTo(6, o - 0.8); ctx.quadraticCurveTo(16, o * 1.4 - 2, 23, o * 1.8 - hook); } ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+  const blade = hwMetal(c0);
+  if (wt === 'claw') { // ba lưỡi vuốt cong rèn liền thanh ngang, buộc vào ống tay da
+    hwBracer(ctx, -13, -3, 5, 5.8, back, C);
+    ctx.beginPath(); ctx.rect(-3.6, -6.6, 4.2, 13.2); ctx.fillStyle = hwCyl(ctx, HW_IRON, -6.6, 6.6, back); ctx.fill(); hwEdge(ctx, 0.6);
+    const hook = id === 'hookc' ? 5 : 2;
+    for (const o of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(0.4, o - 1.3); ctx.quadraticCurveTo(14, o * 1.35 - 2.6, 26, o * 1.8 - hook); ctx.quadraticCurveTo(15, o * 1.35 + 0.4, 0.4, o + 1.3); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, blade, o - 2, o + 2, back, true); ctx.fill(); hwEdge(ctx, 0.55);
+      if (!back && HI) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,250,240,0.5)'; ctx.lineWidth = 0.45; ctx.beginPath(); ctx.moveTo(3, o - 0.8); ctx.quadraticCurveTo(14, o * 1.35 - 2.2, 24, o * 1.8 - hook); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
+    if (!back) { rivet(ctx, -1.4, -4.4, 0.6, HW_IRON); rivet(ctx, -1.4, 4.4, 0.6, HW_IRON); }
     ctx.restore(); tipOut[0] = x + Math.cos(fa) * 26; tipOut[1] = y + Math.sin(fa) * 26; tipOut[2] = x; tipOut[3] = y; return; }
-  if (wt === 'katar') { ctx.strokeStyle = O; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-14, -5.6); ctx.lineTo(4, -5.6); ctx.moveTo(-14, 5.6); ctx.lineTo(4, 5.6); ctx.stroke(); ctx.strokeStyle = C('#8a8478'); ctx.lineWidth = 1.5; ctx.stroke();
-    poly(ctx, [4, -4.6, 31, 0, 4, 4.6]); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.stroke();
-    if (!flat) { ctx.fillStyle = 'rgba(10,12,24,0.22)'; poly(ctx, [4, 0, 31, 0, 4, 4.6]); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(6, -2.6); ctx.lineTo(27, -0.4); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+  if (wt === 'katar') { // khung chữ H: hai thanh dọc theo cẳng tay, tay nắm ngang trong lòng bàn tay, lưỡi tam giác có gân giữa
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.rect(-15, s * 5.6 - 1, 19, 2); ctx.fillStyle = hwCyl(ctx, blade, s * 5.6 - 1, s * 5.6 + 1, back, true); ctx.fill(); hwEdge(ctx, 0.5); }
+    ctx.beginPath(); ctx.rect(2.4, -6.8, 3, 13.6); ctx.fillStyle = hwCyl(ctx, HW_BRASS, -6.8, 6.8, back, true); ctx.fill(); hwEdge(ctx, 0.6);
+    ctx.beginPath(); ctx.moveTo(5.4, -4.8); ctx.lineTo(31, -0.3); ctx.lineTo(31, 0.3); ctx.lineTo(5.4, 4.8); ctx.closePath(); ctx.fillStyle = hwCyl(ctx, blade, -4.8, 4.8, back, true); ctx.fill(); hwEdge(ctx, 0.6);
+    if (!back) { ctx.fillStyle = 'rgba(10,12,18,0.25)'; ctx.beginPath(); ctx.moveTo(5.4, 0); ctx.lineTo(31, 0); ctx.lineTo(5.4, 4.8); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(20,20,24,0.5)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(29, 0); ctx.stroke();
+      if (HI) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,250,240,0.55)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(6.4, -4.2); ctx.lineTo(29.6, -0.4); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; } }
     ctx.restore(); tipOut[0] = x + Math.cos(fa) * 30; tipOut[1] = y + Math.sin(fa) * 30; tipOut[2] = x; tipOut[3] = y; return; }
-  if (wt === 'tonfa') { ctx.strokeStyle = O; ctx.lineWidth = 7.4; ctx.beginPath(); ctx.moveTo(12, 6); ctx.lineTo(-30, 6); ctx.moveTo(2, 6); ctx.lineTo(2, 0); ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 4.6; ctx.stroke();
-    if (!flat) { ctx.strokeStyle = 'rgba(255,245,225,0.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(10, 4.6); ctx.lineTo(-28, 4.6); ctx.stroke(); ctx.fillStyle = col; ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(2, -1, 2.4, 0, 7); ctx.fill(); ctx.stroke(); } ctx.restore(); return; }
+  if (wt === 'tonfa') { // gỗ cứng (hoặc thép cho hộ uyển): thân dọc cẳng tay, chuôi ngang trong nắm tay, chụp đầu
+    const steel = id === 'bracer', mat = steel ? blade : mix(HW_WOOD, c0, 0.15);
+    ctx.beginPath(); ctx.moveTo(12.4, 3.6); ctx.lineTo(-29, 3.6); ctx.quadraticCurveTo(-31, 6, -29, 8.4); ctx.lineTo(12.4, 8.4); ctx.quadraticCurveTo(14, 6, 12.4, 3.6); ctx.fillStyle = hwCyl(ctx, mat, 3.6, 8.4, back, steel); ctx.fill(); hwEdge(ctx, 0.6);
+    ctx.beginPath(); ctx.rect(0.8, -3.6, 3, 7.6); ctx.fillStyle = hwCyl(ctx, mat, -3.6, 4, back); ctx.fill(); hwEdge(ctx, 0.5); ctx.beginPath(); ctx.ellipse(2.3, -3.6, 2, 1.2, 0, 0, 7); ctx.fillStyle = C(mat); ctx.fill(); hwEdge(ctx, 0.5);
+    if (!back && HI) { ctx.strokeStyle = steel ? 'rgba(20,20,24,0.3)' : 'rgba(30,16,8,0.35)'; ctx.lineWidth = 0.4; ctx.beginPath(); for (const yy of [5, 6.6]) { ctx.moveTo(10, yy); ctx.bezierCurveTo(-4, yy - 0.5, -14, yy + 0.6, -27, yy); } ctx.stroke(); ctx.beginPath(); ctx.rect(-29.6, 3.6, 2.2, 4.8); ctx.fillStyle = hwCyl(ctx, HW_IRON, 3.6, 8.4, back, true); ctx.fill(); }
+    ctx.restore(); return; }
   ctx.restore();
 }
 const HG = {};
@@ -1253,199 +1294,295 @@ function glowEye(ctx, x, y, rx, ry, rot, col, hurt) {
 let IKX = 0, IKY = 0;
 function ik2(ax, ay, bx, by, l1, l2, s) { const dx = bx - ax, dy = by - ay, d = Math.max(1, Math.min(Math.hypot(dx, dy), l1 + l2 - 0.01)), a = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)))), b = Math.atan2(dy, dx) + s * a; IKX = ax + Math.cos(b) * l1; IKY = ay + Math.sin(b) * l1; }
 // quầng khí cho hồn ma (dùng chung bộ đệm ảnh của quầng trùm)
-const WL_F = [10, 8.4, 6.2, 5, 4], WL_H = [14, 12.4, 7, 5.6, 4.6], WL_B = [7, 6, 4.2, 3.4, 2.6];
-function wolfLeg(ctx, sx, sy, px, py, front, col, O, flat, lift) {
-  let kx, ky, hx = px - 2, hy = py - 7; if (front) { ik2(sx, sy, hx, hy, 20, 19, 1); kx = IKX; ky = IKY; } else { hx = px - 7 - lift * 0.3; hy = py - 13 + lift * 0.2; ik2(sx, sy, hx, hy, 20, 18, -1); kx = IKX; ky = IKY; }
-  const th = front ? 9 : 12.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = O; ctx.lineWidth = th + 3.2; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(kx, ky); ctx.stroke(); ctx.lineWidth = 7.6; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(hx, hy); ctx.lineTo(px - 2, py - 3); ctx.stroke();
-  ctx.strokeStyle = col; ctx.lineWidth = th; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(kx, ky); ctx.stroke(); ctx.lineWidth = 4.6; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.lineTo(hx, hy); ctx.lineTo(px - 2, py - 3); ctx.stroke();
-  if (!flat && HI) { ctx.strokeStyle = 'rgba(8,4,16,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(kx - 1.6, ky); ctx.lineTo(hx - 1.4, hy); ctx.stroke(); }
-  ctx.fillStyle = col; ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(px - 6, py - 4); ctx.quadraticCurveTo(px + 1, py - 6.4, px + 6.6, py - 1.2); ctx.lineTo(px + 6, py); ctx.lineTo(px - 6.4, py); ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (!flat) { ctx.strokeStyle = '#1a1416'; ctx.lineWidth = 1.2; ctx.beginPath(); for (const o of [2.4, 4.6, 6.6]) { ctx.moveTo(px + o - 1, py - 1.4); ctx.lineTo(px + o + 1.4, py + 0.4); } ctx.stroke(); }
+// ---------- quái thú (đợt 8): kiểu tả thực – không viền đen dày, khối theo ánh sáng bản đồ (opt.light), lông/đá/màng có chất liệu ----------
+// BL: ánh sáng hiện hành đổi sang hệ cục bộ của con quái (x nhân f.face); gradient lưu đệm theo (loài, màu, hướng, ánh sáng)
+const BL0 = { x: 0.6, y: -0.8, key: '#f0e4c8', k: 0.6, rim: '#ffd9aa', rimA: 0.4, amb: '#2a3040', ambK: 0.4, fog: '#a0a0a0', ldir: 0 };
+let BL = BL0, BLX = 0.6, BLY = -0.8, BGC = null; const BGW = new WeakMap();
+const BED = 'rgba(14,10,12,0.5)'; // mép tối mềm thay cho viền đen
+// gradient tuyến tính theo hướng sáng trong hộp (cx, cy, r): phía khuất pha màu bóng (amb), phía sáng pha màu đèn (key)
+function litG(ctx, key, base, cx, cy, r, C, dk, lt) {
+  const k = key + base + (C.hk || 0); let g = BGC.get(k); if (g) return g; if (BGC.size > 300) BGC.clear();
+  const L = BL, sh = mix(shadeH(base, -(dk == null ? 0.42 : dk)), L.amb, Math.min(0.6, L.ambK * 0.7)), hi = mix(shadeH(base, 0.08), L.key, Math.min(0.42, (lt == null ? 0.3 : lt) * L.k));
+  g = ctx.createLinearGradient(cx - BLX * r, cy - BLY * r, cx + BLX * r, cy + BLY * r); g.addColorStop(0, C(sh)); g.addColorStop(0.5, C(base)); g.addColorStop(1, C(hi)); BGC.set(k, g); return g;
+}
+// đoạn chi thon: hình viên thuốc có hai đầu tròn, bán kính wa → wb (nối vào đường dẫn đang mở)
+function tap(ctx, ax, ay, bx, by, wa, wb) {
+  const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, a = Math.atan2(dy, dx);
+  ctx.moveTo(ax + nx * wa, ay + ny * wa); ctx.lineTo(bx + nx * wb, by + ny * wb); ctx.arc(bx, by, wb, a + Math.PI / 2, a - Math.PI / 2, true); ctx.lineTo(ax - nx * wa, ay - ny * wa); ctx.arc(ax, ay, wa, a - Math.PI / 2, a + Math.PI / 2, true); ctx.closePath();
+}
+// đường cong mượt qua dãy điểm (trung điểm + bezier bậc hai), khép kín
+function smooth(ctx, P, n) { n = n || P.length; const mx = (i) => (P[i % n] + P[(i + 2) % n]) / 2, my = (i) => (P[(i + 1) % n] + P[(i + 3) % n]) / 2;
+  ctx.moveTo(mx(n - 2), my(n - 2)); for (let i = 0; i < n; i += 2) ctx.quadraticCurveTo(P[i], P[i + 1], mx(i), my(i)); ctx.closePath(); }
+// viền sáng ngược (ánh sáng môi trường) dọc một dãy điểm
+function rimLine(ctx, P, a, w) { if (!(BL.rimA > 0)) return; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(BL.rim, Math.min(0.5, a * BL.rimA)); ctx.lineWidth = w || 1.2; ctx.beginPath(); ctx.moveTo(P[0], P[1]); for (let i = 2; i < P.length; i += 2) ctx.lineTo(P[i], P[i + 1]); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+// mắt thú: nhỏ, hơi phát sáng (phản quang tapetum), không to tròn kiểu hoạt hình
+function beastEye(ctx, x, y, r, col, hurt, rot) {
+  ctx.fillStyle = '#0c0808'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.5, r * 0.95, rot || 0, 0, 7); ctx.fill(); if (hurt) return;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x + r * 0.15, y, r, r * 0.62, rot || 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#0a0606'; ctx.beginPath(); ctx.ellipse(x + r * 0.2, y, r * 0.32, r * 0.55, 0, 0, 7); ctx.fill();
+  if (HI) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(col, 0.1); ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,250,235,0.7)'; ctx.beginPath(); ctx.arc(x + r * 0.55, y - r * 0.3, Math.max(0.35, r * 0.24), 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+}
+// đốm mắt phát quang nhỏ (không lòng trắng): lõi + quầng mờ
+function glint(ctx, x, y, r, col, hurt) { if (hurt) return; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(col, 0.2); ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill(); ctx.fillStyle = rgba(col, 0.9); ctx.beginPath(); ctx.ellipse(x, y, r * 1.3, r * 0.8, 0, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+// ---- sói: tỉ lệ sói xám thật – chân dài, ngực sâu, eo thon, bờm gáy dày, mõm dài; lưng sẫm, bụng/má/chân nhạt (màu ngụy trang tự nhiên) ----
+let PX = 0, PY = 0;
+const WFUR = [], WTUFT = [];
+for (let i = 0; i < 46; i++) { const u = (Math.sin(i * 12.9898) * 43758.5453) % 1, w = (Math.sin(i * 78.233) * 12345.678) % 1; WFUR.push(-34 + Math.abs(u) * 64, -56 + Math.abs(w) * 24, i % 3); }
+function wolfLegP(ctx, sx, sy, px, py, front, lift) {
+  if (front) { const wx = px - 1, wy = py - 7; ik2(sx, sy, wx, wy, 19, 17, 1); const ex = IKX, ey = IKY; tap(ctx, sx, sy, ex, ey, 8.6, 5); tap(ctx, ex, ey, wx, wy, 4.6, 3.1); tap(ctx, wx, wy, px + 3, py - 2.2, 3, 2.6); }
+  else { const hx = px - 6 - lift * 0.3, hy = py - 13 + lift * 0.2; ik2(sx, sy, hx, hy, 21, 19, -1); const kx = IKX, ky = IKY; tap(ctx, sx, sy, kx, ky, 10, 5.6); tap(ctx, kx, ky, hx, hy, 5.2, 3.2); tap(ctx, hx, hy, px + 1, py - 2.4, 3.1, 2.6); }
+  ctx.moveTo(px + 9, py); ctx.ellipse(px + 3.4, py - 2, 5.6, 2.4, 0, 0, Math.PI * 2);
 }
 function drawWolf(ctx, f, v, time, C, O, flat, hurt) {
-  const c0 = mute(f.col || '#8a90a8'), fur = C(c0), dk = C(shade(c0, -0.42)), far = C(shade(c0, -0.3)), [wd, hk] = beastAtk(f);
+  const c0 = mute(f.col || '#8a8a86'), [wd, hk] = beastAtk(f), back = shadeH(c0, -0.34), pale = mix(c0, '#e4dccb', 0.55), legC = mix(c0, '#c8bfae', 0.14);
   const spd = Math.abs(f.vx || 0), air = !f.ground && !f.fly, run = !air && spd > 30 ? Math.min(1, spd / 280) : 0, rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0;
-  const ph = ((time * (0.9 + 1.5 * run) + v.seed) % 1) * Math.PI * 2, br = Math.sin(time * 3 + v.seed);
-  const bx = -5 * wd + 15 * hk - 9 * rec, by = 5 * wd - 3 * hk + (run ? Math.sin(ph * 2) * 2.4 * run : br * 0.8) + (air ? -4 : 0), tilt = -0.07 * wd + 0.06 * hk - 0.12 * rec + (air ? -0.12 * Math.sign(f.vy || 0) : 0);
+  const ph = ((time * (0.9 + 1.5 * run) + v.seed) % 1) * Math.PI * 2, br = Math.sin(time * 2.6 + v.seed);
+  const bx = -6 * wd + 16 * hk - 9 * rec, by = 5 * wd - 3 * hk + (run ? Math.sin(ph * 2) * 2.4 * run : br * 0.7) + (air ? -4 : 0), tilt = -0.07 * wd + 0.06 * hk - 0.12 * rec + (air ? -0.12 * Math.sign(f.vy || 0) : 0);
   const ct = Math.cos(tilt), st = Math.sin(tilt), P = (x, y) => { PX = bx + x * ct - (y + 44) * st; PY = by - 44 + x * st + (y + 44) * ct; };
-  // vị trí bàn chân: phi nước đại (cặp trước lệch pha cặp sau), đứng thì bám đất
-  const S = 20 * run, L = 11 * run, paw = (base, o) => { if (air) return [base + o * 0.4, -10 + Math.abs(o) * 0.2]; const q = ph + o; return [base + bx * 0.35 + Math.cos(q) * S, -Math.max(0, Math.sin(q)) * L]; };
-  const pF1 = paw(22, 0), pF2 = paw(15, 0.7), pH1 = paw(-22, Math.PI), pH2 = paw(-29, Math.PI + 0.7);
-  P(-24, -44); const hx = PX, hy = PY; P(16, -42); const sx = PX, sy = PY;
-  // chân phía xa (tối hơn)
-  wolfLeg(ctx, sx - 5, sy, pF2[0], pF2[1], true, far, O, flat, 0); wolfLeg(ctx, hx - 4, hy, pH2[0], pH2[1], false, far, O, flat, -pH2[1]);
-  // đuôi rậm, buông thấp (thế rình)
-  const tw = Math.sin(time * 4 + v.seed) * 4 + run * 10; P(-34, -48); const tx = PX, ty = PY;
-  ctx.fillStyle = fur; ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(tx, ty - 3); ctx.quadraticCurveTo(tx - 22, ty - 2 + tw * 0.3, tx - 26 - run * 6, ty + 22 - tw - run * 10); ctx.lineTo(tx - 22, ty + 16 - tw * 0.8 - run * 8); ctx.lineTo(tx - 20 - run * 4, ty + 26 - tw - run * 10); ctx.quadraticCurveTo(tx - 12, ty + 6, tx + 2, ty + 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // thân: lưng có lông dựng (bờm gáy), ngực sâu, eo thắt, mông nở
-  ctx.fillStyle = fur; ctx.beginPath(); P(22, -62); ctx.moveTo(PX, PY);
-  const back = [14, -60, 8, -63, 2, -58, -4, -60, -10, -56, -16, -57, -24, -53, -32, -52]; for (let i = 0; i < back.length; i += 2) { P(back[i], back[i + 1] - (i % 4 ? 0 : 1.5 * (1 + rec))); ctx.lineTo(PX, PY); }
-  P(-42, -48); const c1x = PX, c1y = PY; P(-38, -30); ctx.quadraticCurveTo(c1x, c1y, PX, PY);
-  P(-26, -28); ctx.lineTo(PX, PY); P(-12, -38); const c2x = PX, c2y = PY; P(6, -32); ctx.quadraticCurveTo(c2x, c2y, PX, PY);
-  const ruff = [14, -27, 18, -31, 22, -28, 26, -34, 29, -33, 30, -40, 33, -44]; for (let i = 0; i < ruff.length; i += 2) { P(ruff[i], ruff[i + 1]); ctx.lineTo(PX, PY); }
-  P(32, -54); ctx.lineTo(PX, PY); ctx.closePath(); ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 2.2; ctx.stroke();
-  if (!flat) { // bụng tối, sống lưng sáng, thớ lông ở vai & đùi
-    ctx.fillStyle = 'rgba(8,4,12,0.3)'; ctx.beginPath(); P(-36, -38); ctx.moveTo(PX, PY); P(-20, -40); ctx.lineTo(PX, PY); P(-4, -40); const qx = PX, qy = PY; P(14, -36); ctx.quadraticCurveTo(qx, qy, PX, PY); P(26, -36); ctx.lineTo(PX, PY); P(22, -30); ctx.lineTo(PX, PY); P(6, -32); ctx.lineTo(PX, PY); P(-12, -38); ctx.lineTo(PX, PY); P(-26, -29); ctx.lineTo(PX, PY); ctx.closePath(); ctx.fill();
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = RIMS; ctx.lineWidth = 1.4; ctx.beginPath(); P(20, -60); ctx.moveTo(PX, PY); for (let i = 2; i < back.length - 2; i += 2) { P(back[i], back[i + 1] + 1.6); ctx.lineTo(PX, PY); } ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
-    if (HI) { ctx.strokeStyle = dk; ctx.lineWidth = 1; ctx.beginPath(); const T = [18, -50, 12, -44, 12, -54, 6, -48, -18, -48, -24, -42, -26, -46, -30, -38, -2, -52, -8, -47]; for (let i = 0; i < T.length; i += 4) { P(T[i], T[i + 1]); ctx.moveTo(PX, PY); P(T[i + 2], T[i + 3]); ctx.lineTo(PX, PY); } ctx.stroke(); } }
+  const S = 22 * run, Lf = 12 * run, paw = (base, o) => { if (air) return [base + o * 0.4, -10 + Math.abs(o) * 0.2]; const q = ph + o; return [base + bx * 0.35 + Math.cos(q) * S, -Math.max(0, Math.sin(q)) * Lf]; };
+  const pF1 = paw(22, 0), pF2 = paw(14, 0.7), pH1 = paw(-24, Math.PI), pH2 = paw(-31, Math.PI + 0.7);
+  P(-26, -46); const hx = PX, hy = PY; P(17, -44); const sx = PX, sy = PY;
+  const W = flat ? '#ffffff' : null;
+  // chân phía xa: tối hơn, hơi nhạt vào nền
+  ctx.beginPath(); wolfLegP(ctx, sx - 5, sy + 1, pF2[0], pF2[1], true, 0); wolfLegP(ctx, hx - 4, hy + 1, pH2[0], pH2[1], false, -pH2[1]); ctx.fillStyle = W || C(mix(shadeH(legC, -0.45), BL.amb, 0.25)); ctx.fill();
+  // đuôi rậm buông thấp, chóp sẫm
+  const tw = Math.sin(time * 3 + v.seed) * 3 + run * 10 - hk * 4; P(-36, -50); const tx = PX, ty = PY;
+  ctx.beginPath(); ctx.moveTo(tx + 2, ty - 4); ctx.bezierCurveTo(tx - 16, ty - 4 + tw * 0.2, tx - 24 - run * 8, ty + 10 - run * 10, tx - 22 - run * 10, ty + 30 - tw - run * 14);
+  ctx.lineTo(tx - 18 - run * 8, ty + 25 - tw - run * 12); ctx.lineTo(tx - 16 - run * 8, ty + 31 - tw - run * 12); ctx.bezierCurveTo(tx - 12, ty + 16, tx - 6, ty + 8, tx + 3, ty + 6); ctx.closePath();
+  ctx.fillStyle = W || litG(ctx, 'wt', c0, tx - 10, ty + 10, 22, C); ctx.fill();
+  if (!flat && HI) { ctx.strokeStyle = C(rgba(shadeH(c0, -0.6), 0.5)); ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 5; i++) { const u = i / 5; ctx.moveTo(tx - 6 - u * 14, ty + 2 + u * 20 - tw * u); ctx.lineTo(tx - 10 - u * 16, ty + 8 + u * 22 - tw * u); } ctx.stroke(); }
+  // thân: đường cong mượt + gai lông ở gáy, ngực, bụng
+  const body = [34, -57, 26, -64, 18, -63, 10, -61, -2, -57, -14, -56, -26, -56, -36, -53, -41, -46, -40, -37, -33, -33, -22, -37, -10, -37, 2, -35, 12, -29, 20, -28, 28, -33, 34, -42];
+  const BP = WTUFT; BP.length = 0; for (let i = 0; i < body.length; i += 2) { P(body[i], body[i + 1]); BP.push(PX, PY); }
+  ctx.beginPath(); smooth(ctx, BP); ctx.fillStyle = W || litG(ctx, 'wb', c0, bx - 2, by - 46, 34, C); ctx.fill();
+  if (!flat) {
+    ctx.save(); ctx.clip();
+    // yên lưng sẫm + bụng nhạt
+    ctx.fillStyle = C(rgba(back, 0.75)); ctx.beginPath(); P(36, -60); ctx.moveTo(PX, PY); for (let i = 2; i < 16; i += 2) ctx.lineTo(BP[i], BP[i + 1]); P(-38, -44); ctx.lineTo(PX, PY); P(-20, -48); ctx.quadraticCurveTo(PX, PY - 2, PX + 10, PY - 2); P(14, -52); ctx.quadraticCurveTo(PX - 8, PY, PX, PY); P(30, -48); ctx.lineTo(PX, PY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C(rgba(pale, 0.55)); ctx.beginPath(); P(-30, -30); ctx.moveTo(PX, PY); P(-18, -41); ctx.quadraticCurveTo(PX, PY, PX + 4, PY + 1); P(6, -41); ctx.lineTo(PX, PY); P(20, -38); ctx.quadraticCurveTo(PX, PY, PX + 6, PY - 6); P(36, -38); ctx.lineTo(PX, PY); P(36, -24); ctx.lineTo(PX, PY); ctx.closePath(); ctx.fill();
+    // thớ lông: nét ngắn chéo xuống sau, sẫm và sáng xen kẽ
+    if (HI) { ctx.lineWidth = 0.9; for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C(rgba(shadeH(c0, 0.3), 0.35)) : C(rgba(shadeH(c0, -0.55), 0.45)); ctx.beginPath(); for (let i = 0; i < WFUR.length; i += 3) { if (pass ? WFUR[i + 2] !== 2 : WFUR[i + 2] === 2) continue; P(WFUR[i], WFUR[i + 1]); ctx.moveTo(PX, PY); P(WFUR[i] - 4, WFUR[i + 1] + 3); ctx.lineTo(PX, PY); } ctx.stroke(); } }
+    // khối vai & đùi (cơ) – bóng mềm
+    ctx.fillStyle = C(rgba(shadeH(c0, -0.5), 0.28)); ctx.beginPath(); P(-30, -40); ctx.moveTo(PX, PY); P(-22, -52); ctx.quadraticCurveTo(PX - 10, PY, PX, PY); P(-14, -44); ctx.quadraticCurveTo(PX, PY + 6, PX - 8, PY + 8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); P(12, -38); ctx.moveTo(PX, PY); P(18, -54); ctx.quadraticCurveTo(PX - 8, PY + 4, PX, PY); P(24, -40); ctx.quadraticCurveTo(PX, PY, PX - 4, PY + 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = BED; ctx.lineWidth = 0.8; ctx.beginPath(); smooth(ctx, BP); ctx.stroke();
+    // gai lông bờm gáy + ngực (răng cưa mềm ra ngoài thân)
+    ctx.strokeStyle = C(rgba(back, 0.9)); ctx.lineWidth = 1.3; ctx.beginPath(); for (let i = 0; i < 9; i++) { const u = i / 8; P(32 - u * 30, -61 + Math.abs(u - 0.35) * 5); ctx.moveTo(PX, PY); P(32 - u * 30 - 3.4, -64.4 + Math.abs(u - 0.35) * 5 - (i % 2) * 1.2); ctx.lineTo(PX, PY); } ctx.stroke();
+    ctx.strokeStyle = C(rgba(pale, 0.85)); ctx.lineWidth = 1.1; ctx.beginPath(); for (let i = 0; i < 5; i++) { P(31 - i * 3.6, -34 + i * 1.6); ctx.moveTo(PX, PY); P(29.4 - i * 3.6, -28.6 + i * 1.6); ctx.lineTo(PX, PY); } ctx.stroke();
+    rimLine(ctx, BP.slice(0, 16), 0.9, 1.3);
+  }
   // chân phía gần
-  wolfLeg(ctx, hx, hy, pH1[0], pH1[1], false, fur, O, flat, -pH1[1]); wolfLeg(ctx, sx, sy, pF1[0], pF1[1], true, fur, O, flat, 0);
-  // đầu: cúi thấp, mõm dài, nhe nanh; lấy đà thì ngóc lên há rộng, cắn thì vươn tới
-  P(30, -54); const jaw = hurt ? 0.08 : 0.1 + 0.42 * wd + 0.1 * hk * (1 - hk) * 4 + (run ? 0.08 : 0), ha = 0.2 - 0.32 * wd + 0.16 * hk + 0.3 * rec + br * 0.02;
-  ctx.save(); ctx.translate(PX + 4, PY + 2); ctx.rotate(ha + tilt); ctx.lineJoin = 'round';
-  ctx.fillStyle = far; ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -8); ctx.lineTo(-4, -22 - wd * 2); ctx.lineTo(2, -10); ctx.fill(); ctx.stroke(); // tai xa
-  ctx.fillStyle = '#2a0e12'; ctx.beginPath(); ctx.moveTo(2, 1); ctx.lineTo(26, 0); ctx.lineTo(26 * Math.cos(jaw) + 2, 2 + 26 * Math.sin(jaw)); ctx.closePath(); ctx.fill();
-  ctx.save(); ctx.translate(2, 3); ctx.rotate(jaw); ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(21, -2.4); ctx.quadraticCurveTo(23, 0, 20, 2.6); ctx.lineTo(2, 5.4); ctx.quadraticCurveTo(-6, 5, -8, 1); ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (!flat) { ctx.fillStyle = '#e8e2d0'; ctx.beginPath(); ctx.moveTo(17, -2.4); ctx.lineTo(18.4, -6.4); ctx.lineTo(19.6, -2.4); ctx.moveTo(9, -2.2); ctx.lineTo(10, -4.4); ctx.lineTo(11, -2.2); ctx.moveTo(13, -2.3); ctx.lineTo(14, -4); ctx.lineTo(15, -2.3); ctx.fill(); }
+  ctx.beginPath(); wolfLegP(ctx, hx, hy, pH1[0], pH1[1], false, -pH1[1]); wolfLegP(ctx, sx, sy, pF1[0], pF1[1], true, 0); ctx.fillStyle = W || litG(ctx, 'wl', shadeH(legC, -0.08), bx, by - 22, 26, C, 0.55, 0.18); ctx.fill();
+  if (!flat) {
+    ctx.fillStyle = C('#1a1614'); ctx.beginPath(); for (const p of [pF1, pH1]) { for (const o of [5.6, 7.6]) { ctx.moveTo(p[0] + o, p[1] - 1); ctx.lineTo(p[0] + o + 2.2, p[1] + 0.2); ctx.lineTo(p[0] + o, p[1] + 0.2); } } ctx.fill(); }
+  // đầu: cúi thấp; lấy đà thì ngóc lên nhe nanh (nhăn mũi), cắn thì vươn tới
+  P(31, -56); const jaw = hurt ? 0.06 : 0.04 + 0.46 * wd + 0.1 * hk * (1 - hk) * 4 + (run ? 0.12 : 0), ha = 0.22 - 0.3 * wd + 0.14 * hk + 0.3 * rec + br * 0.02, snarl = Math.min(1, wd * 1.6 + hk * 0.8);
+  ctx.save(); ctx.translate(PX + 3, PY + 2); ctx.rotate(ha + tilt);
+  // tai xa
+  ctx.fillStyle = W || C(shadeH(c0, -0.45)); ctx.beginPath(); ctx.moveTo(-8, -10); ctx.quadraticCurveTo(-8.4, -17, -5 - snarl * 6, -22 + snarl * 6); ctx.quadraticCurveTo(-1.4, -16, 0, -11.6); ctx.closePath(); ctx.fill();
+  // hàm dưới (xoay quanh khớp hàm)
+  ctx.save(); ctx.translate(-1, 3); ctx.rotate(jaw);
+  ctx.fillStyle = flat ? '#fff' : C('#3a1416'); ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(24, -3.6); ctx.lineTo(22, -0.4); ctx.lineTo(2, 0.4); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(23, -2.6); ctx.quadraticCurveTo(25, -0.6, 22, 1.8); ctx.quadraticCurveTo(10, 4.6, -2, 5.6); ctx.quadraticCurveTo(-8, 4, -8, 0); ctx.closePath(); ctx.fillStyle = W || C(mix(pale, c0, 0.4)); ctx.fill();
+  if (!flat) { ctx.strokeStyle = C('#1c1012'); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-4, -1.6); ctx.lineTo(22, -2.4); ctx.stroke();
+    if (jaw > 0.12) { ctx.fillStyle = '#e6dfcc'; ctx.beginPath(); ctx.moveTo(19, -2.6); ctx.lineTo(20, -7.4); ctx.lineTo(21.4, -2.6); for (let i = 0; i < 4; i++) { const x = 8 + i * 2.6; ctx.moveTo(x, -2.4); ctx.lineTo(x + 0.8, -4); ctx.lineTo(x + 1.6, -2.4); } ctx.fill(); } }
   ctx.restore();
-  ctx.fillStyle = fur; ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-11, -10); ctx.quadraticCurveTo(-4, -13, 4, -11); ctx.quadraticCurveTo(9, -9.6, 12, -6.6); ctx.lineTo(25, -4.6); ctx.quadraticCurveTo(29, -4, 29.4, -1); ctx.lineTo(28, 1.4); ctx.lineTo(7, 2); ctx.lineTo(0, 6); ctx.lineTo(-6, 4); ctx.lineTo(-9, 9); ctx.lineTo(-12, 3); ctx.lineTo(-17, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(-9, -25 - wd * 2); ctx.lineTo(-1, -12); ctx.fill(); ctx.stroke(); // tai gần, cụp ra sau
-  if (!flat) { ctx.fillStyle = '#121014'; ctx.beginPath(); ctx.ellipse(28, -2.6, 2.2, 1.7, 0.2, 0, 7); ctx.fill();
-    if (!hurt) { ctx.fillStyle = '#e8e2d0'; ctx.beginPath(); ctx.moveTo(21, 1.4); ctx.lineTo(22.2, 6 + jaw * 4); ctx.lineTo(23.4, 1.2); ctx.moveTo(14, 1.6); ctx.lineTo(14.8, 3.8); ctx.lineTo(15.6, 1.6); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(8,4,12,0.55)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(2, -8.6); ctx.lineTo(11, -5.4); if (HI) { ctx.moveTo(15, -4.4); ctx.quadraticCurveTo(17, -2.8, 16, -1); ctx.moveTo(18.4, -4.2); ctx.quadraticCurveTo(20, -2.6, 19.2, -1); } ctx.stroke();
-    glowEye(ctx, 7.4, -6.2, 2.3, 1.05, 0.2, '#ffb02a', hurt);
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = RIMG; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(-10, -10); ctx.quadraticCurveTo(-3, -12.6, 4, -10.8); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+  // sọ + mõm
+  ctx.beginPath(); ctx.moveTo(-15, 2); ctx.bezierCurveTo(-16.5, -8, -10, -13.4, -2, -13.6); ctx.quadraticCurveTo(6, -13.6, 11, -9.6); ctx.quadraticCurveTo(20, -7.4, 28, -5.8); ctx.quadraticCurveTo(31.6, -5, 31.2, -1.6); ctx.quadraticCurveTo(30.4, 0.6, 26, 1); ctx.quadraticCurveTo(16, 1.6, 8, 3);
+  ctx.quadraticCurveTo(2, 7, -4, 8.5); ctx.lineTo(-7, 12); ctx.lineTo(-9, 8.4); ctx.lineTo(-12.6, 10.4); ctx.lineTo(-13.6, 6.4); ctx.closePath(); ctx.fillStyle = W || litG(ctx, 'wh', c0, 6, -4, 18, C); ctx.fill();
+  ctx.quadraticCurveTo(2, 6, -3, 8); ctx.lineTo(-7, 12); ctx.lineTo(-9, 7); ctx.lineTo(-14, 10); ctx.lineTo(-15, 5); ctx.closePath(); ctx.fillStyle = W || litG(ctx, 'wh', c0, 6, -4, 18, C); ctx.fill();
+  if (!flat) { ctx.save(); ctx.clip();
+    ctx.fillStyle = C(rgba(pale, 0.7)); ctx.beginPath(); ctx.moveTo(30, 1); ctx.quadraticCurveTo(14, -1, 4, 2); ctx.quadraticCurveTo(-4, 4, -10, 10); ctx.lineTo(-2, 14); ctx.lineTo(32, 6); ctx.closePath(); ctx.fill(); // má, môi dưới nhạt
+    ctx.fillStyle = C(rgba(back, 0.6)); ctx.beginPath(); ctx.moveTo(-16, -6); ctx.quadraticCurveTo(-4, -16, 12, -10); ctx.lineTo(14, -6.6); ctx.quadraticCurveTo(4, -8.6, 0, -6.4); ctx.quadraticCurveTo(-8, -4, -16, -2); ctx.closePath(); ctx.fill(); // trán sẫm
+    if (snarl > 0.05) { ctx.strokeStyle = C(rgba(shadeH(c0, -0.6), 0.7 * snarl)); ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(15 + i * 2.6, -7.4 + i * 0.3); ctx.quadraticCurveTo(16.4 + i * 2.6, -5.6, 15.6 + i * 2.6, -4); } ctx.stroke(); }
+    ctx.restore();
+    ctx.strokeStyle = BED; ctx.lineWidth = 0.7; ctx.stroke();
+    ctx.fillStyle = C('#141010'); ctx.beginPath(); ctx.ellipse(29.4, -3.4, 2.4, 1.9, 0.2, 0, 7); ctx.fill(); // mũi da
+    if (HI) { ctx.fillStyle = 'rgba(255,250,240,0.35)'; ctx.beginPath(); ctx.ellipse(29.6, -4.4, 1, 0.5, 0.2, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = C('#1c1012'); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(29.6, 0.6); ctx.quadraticCurveTo(20, 1.2 + snarl * 1.2, 9, 2.6); ctx.stroke(); // khoé môi
+    if (!hurt) { ctx.fillStyle = '#e6dfcc'; ctx.beginPath(); ctx.moveTo(22.6, 0.8); ctx.lineTo(23.4, 4.2 + snarl * 1.6); ctx.lineTo(24.4, 0.8); if (snarl > 0.3) { ctx.moveTo(17, 1.2); ctx.lineTo(17.6, 3); ctx.lineTo(18.4, 1.2); } ctx.fill(); }
+    beastEye(ctx, 8.4, -7.6, 1.5, '#d89a2a', hurt, 0.25);
+    ctx.strokeStyle = C(rgba(shadeH(c0, -0.7), 0.8)); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(5, -9.6); ctx.quadraticCurveTo(8.6, -10.6 + snarl, 12, -9); ctx.stroke(); // mày
+    rimLine(ctx, [-12, -11, -4, -14, 6, -12.4, 12, -9], 1, 1.1); }
+  // tai gần: dựng, cụp ra sau khi gầm gừ
+  ctx.beginPath(); ctx.moveTo(-10.4, -9.6); ctx.quadraticCurveTo(-11.4, -17, -8.6 - snarl * 7, -23.4 + snarl * 8); ctx.quadraticCurveTo(-3.6, -17.4, -2, -12.4); ctx.closePath(); ctx.fillStyle = W || C(shadeH(c0, -0.18)); ctx.fill();
+  if (!flat) { ctx.fillStyle = C(rgba(mix(pale, '#6a4a40', 0.3), 0.8)); ctx.beginPath(); ctx.moveTo(-8.6, -11); ctx.quadraticCurveTo(-9.2, -16.4, -8 - snarl * 6, -20.4 + snarl * 7); ctx.quadraticCurveTo(-5, -16, -3.6, -12.4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = BED; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-10.4, -9.6); ctx.quadraticCurveTo(-11.4, -17, -8.6 - snarl * 7, -23.4 + snarl * 8); ctx.quadraticCurveTo(-3.6, -17.4, -2, -12.4); ctx.stroke(); }
   ctx.restore();
 }
-let PX = 0, PY = 0;
-// chất nhầy độc: khối bán trong, xương mắc kẹt bên trong, nhiều mắt, miệng răng cưa, nhỏ giọt
-const OOZE_L = [0, 0.07, -0.05, 0.08, -0.03, 0.06, -0.07, 0.05, 0];
+// ---- chất nhầy đầm lầy: khối nhớt sệt nửa trong, ánh sáng xuyên qua (lõi sáng hơn mép), xương mắc kẹt, bọt khí, miệng mở khi vồ ----
+const OOZE_L = [0, 0.09, -0.06, 0.1, -0.04, 0.08, -0.08, 0.06, 0];
 function drawOoze(ctx, f, v, time, C, O, flat, hurt) {
-  const col = f.col || '#7cf29a', m = mute(col), [wd, hk] = beastAtk(f), rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0;
-  const sq = Math.sin(time * 3.4 + v.seed) * 0.05 + wd * 0.2 - hk * 0.22 + rec * 0.15, w = 36 * (1 + sq), h = 50 * (1 - sq) + hk * 8, lean = hk * 12 - wd * 6 - rec * 8;
-  // vũng nhầy dưới chân
-  ctx.fillStyle = C(rgba(mix(m, '#000000', 0.5), 0.55)); ctx.beginPath(); ctx.ellipse(lean * 0.3, -1, w * 1.15, 4.4, 0, 0, 7); ctx.fill();
-  const path = () => { ctx.beginPath(); ctx.moveTo(-w - 2, 0); for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI, r = 1 + OOZE_L[i] * Math.sin(time * 2.6 + i * 1.9 + v.seed) * 1.4, y = Math.sin(a) * h * r, x = Math.cos(a) * w * r + lean * (-y / h);
-      if (i === 0) ctx.lineTo(x, y); else { const a0 = Math.PI + (i - 0.5) / 8 * Math.PI; ctx.quadraticCurveTo(Math.cos(a0) * w * 1.06 + lean * (-Math.sin(a0)), Math.sin(a0) * h * 1.06, x, y); } }
-    ctx.lineTo(w + 2, 0); ctx.quadraticCurveTo(0, 4, -w - 2, 0); ctx.closePath(); };
-  path(); ctx.strokeStyle = O; ctx.lineWidth = 2.2; ctx.stroke();
-  if (flat) { ctx.fillStyle = C(m); ctx.fill(); }
-  else { const g = ctx.createRadialGradient(-w * 0.25 + lean * 0.5, -h * 0.62, 2, 0, -h * 0.45, Math.max(w, h) * 1.05); g.addColorStop(0, C(rgba(shadeH(m, 0.25), 0.9))); g.addColorStop(0.5, C(rgba(m, 0.86))); g.addColorStop(1, C(rgba(shadeH(m, -0.55), 0.94))); ctx.fillStyle = g; ctx.fill();
-    // vật mắc kẹt bên trong: đầu lâu + xương, lõi tối
-    ctx.fillStyle = 'rgba(10,8,6,0.28)'; ctx.beginPath(); ctx.ellipse(lean * 0.4 - 4, -h * 0.42, w * 0.42, h * 0.26, 0.2, 0, 7); ctx.fill();
-    const sx = -w * 0.3 + lean * 0.4, sy = -h * 0.36 + Math.sin(time * 1.3 + v.seed) * 2; ctx.fillStyle = 'rgba(222,212,190,0.5)'; ctx.beginPath(); ctx.arc(sx, sy, 5.6, 0, 7); ctx.fill(); ctx.fillRect(sx - 3, sy + 3, 6, 3.4);
-    ctx.fillStyle = 'rgba(20,14,12,0.6)'; ctx.beginPath(); ctx.arc(sx - 2, sy - 0.4, 1.5, 0, 7); ctx.arc(sx + 2.2, sy - 0.4, 1.5, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(222,212,190,0.42)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx + 8, sy + 10); ctx.lineTo(sx + 20, sy + 4); ctx.moveTo(sx - 6, sy + 14); ctx.lineTo(sx + 4, sy + 20); ctx.stroke();
-    // bọt khí nổi lên
-    ctx.strokeStyle = rgba(shadeH(m, 0.5), 0.5); ctx.lineWidth = 0.9; ctx.beginPath(); for (let i = 0; i < 3; i++) { const u = (time * 0.4 + i * 0.37 + v.seed) % 1, bx = Math.sin(i * 3.1 + time) * w * 0.4, by = -6 - u * h * 0.8, r = 1.2 + i * 0.6; ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); } ctx.stroke();
-    // bóng ướt
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,255,240,0.32)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.ellipse(lean * 0.4, -h * 0.42, w * 0.74, h * 0.48, 0, Math.PI * 1.14, Math.PI * 1.38); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,240,0.4)'; ctx.beginPath(); ctx.ellipse(-w * 0.42 + lean * 0.5, -h * 0.72, 2.2, 4, 0.5, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
-  // miệng răng cưa (há khi lấy đà) + chùm mắt lệch nhau
-  const mo = 2 + wd * 9 + (hk > 0.5 ? (1 - hk) * 6 : 0), mx = w * 0.5 + lean * 0.5, my = -h * 0.34;
-  ctx.fillStyle = C('#1a0a0c'); ctx.beginPath(); ctx.ellipse(mx, my, w * 0.32, mo, -0.12, 0, 7); ctx.fill();
-  if (!flat) { ctx.fillStyle = '#e8e0c8'; ctx.beginPath(); for (let i = 0; i < 6; i++) { const x = mx - w * 0.26 + i * w * 0.1; ctx.moveTo(x, my - mo + 0.6); ctx.lineTo(x + 1.4, my - mo + 3.6 + wd * 1.6); ctx.lineTo(x + 2.8, my - mo + 0.4); ctx.moveTo(x + 1, my + mo - 0.6); ctx.lineTo(x + 2.2, my + mo - 3.2 - wd * 1.4); ctx.lineTo(x + 3.4, my + mo - 0.4); } ctx.fill();
-    const ec = mix(shadeH(col, 0.3), '#f2e85a', 0.55), ey = -h * 0.62, el = lean * 0.62; glowEye(ctx, w * 0.36 + el, ey, 3.2, 2.2, -0.2, ec, hurt); glowEye(ctx, w * 0.6 + el, ey + 6, 2, 1.4, -0.3, ec, hurt); glowEye(ctx, w * 0.14 + el, ey - 4, 1.6, 1.2, 0, ec, hurt);
-    // giọt nhỏ xuống
-    ctx.fillStyle = C(rgba(m, 0.85)); for (let i = 0; i < 3; i++) { const u = (time * 0.7 + i * 0.41 + v.seed * 0.3) % 1, x = (i - 1) * w * 0.62 + lean * 0.2, y = -h * 0.18 * (1 - Math.abs(i - 1) * 0.4) + u * 6; ctx.beginPath(); ctx.moveTo(x - 2, y - 4); ctx.quadraticCurveTo(x - 2.4, y + 2 + u * 4, x, y + 3 + u * 5); ctx.quadraticCurveTo(x + 2.4, y + 2 + u * 4, x + 2, y - 4); ctx.fill(); } }
+  const col = f.col || '#5a6a3a', m = mix(mute(col), '#1a1a14', 0.35), [wd, hk] = beastAtk(f), rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0;
+  const sq = Math.sin(time * 2.8 + v.seed) * 0.045 + wd * 0.2 - hk * 0.22 + rec * 0.15, w = 38 * (1 + sq), h = 46 * (1 - sq) + hk * 8, lean = hk * 14 - wd * 6 - rec * 8;
+  // vũng nhớt + bóng tiếp đất
+  ctx.fillStyle = flat ? '#fff' : C(rgba(shadeH(m, -0.55), 0.7)); ctx.beginPath(); ctx.ellipse(lean * 0.3 + 2, -0.5, w * 1.25, 4, 0, 0, 7); ctx.fill();
+  const path = () => { ctx.beginPath(); ctx.moveTo(-w - 3, 0); for (let i = 0; i <= 8; i++) { const a = Math.PI + i / 8 * Math.PI, r = 1 + OOZE_L[i] * Math.sin(time * 2.2 + i * 1.9 + v.seed) * 1.4, y = Math.sin(a) * h * r * (i === 6 ? 1.06 : 1), x = Math.cos(a) * w * r + lean * (-y / h);
+      if (i === 0) ctx.lineTo(x, y); else { const a0 = Math.PI + (i - 0.5) / 8 * Math.PI; ctx.quadraticCurveTo(Math.cos(a0) * w * 1.07 + lean * (-Math.sin(a0)), Math.sin(a0) * h * 1.07, x, y); } }
+    ctx.lineTo(w + 3, 0); ctx.quadraticCurveTo(w * 0.5, 2.4, 0, 1); ctx.quadraticCurveTo(-w * 0.5, 2.4, -w - 3, 0); ctx.closePath(); };
+  path();
+  if (flat) { ctx.fillStyle = '#fff'; ctx.fill(); return; }
+  { const lx = BLX * w * 0.35, ly = Math.min(0, BLY) * h * 0.3; const g = ctx.createRadialGradient(lean * 0.4 + lx, -h * 0.5 + ly, 2, lean * 0.3, -h * 0.42, Math.max(w, h) * 1.1);
+    g.addColorStop(0, C(rgba(mix(shadeH(m, 0.32), BL.key, 0.2 * BL.k), 0.92))); g.addColorStop(0.45, C(rgba(m, 0.9))); g.addColorStop(1, C(rgba(mix(shadeH(m, -0.62), BL.amb, 0.3), 0.96))); ctx.fillStyle = g; ctx.fill(); }
+  ctx.save(); ctx.clip();
+  // vật mắc kẹt: sọ người + xương sườn, mờ trong lớp nhớt
+  const sx = -w * 0.28 + lean * 0.4, sy = -h * 0.34 + Math.sin(time * 1.1 + v.seed) * 2;
+  ctx.fillStyle = C('rgba(214,204,182,0.26)'); ctx.beginPath(); ctx.ellipse(sx, sy, 6.4, 5.6, -0.3, 0, 7); ctx.fill(); ctx.fillRect(sx - 2.6, sy + 3.4, 6, 3.2);
+  ctx.fillStyle = 'rgba(12,10,8,0.34)'; ctx.beginPath(); ctx.ellipse(sx - 2.2, sy - 0.4, 1.7, 1.4, 0, 0, 7); ctx.ellipse(sx + 2.4, sy - 0.2, 1.7, 1.4, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = C('rgba(214,204,182,0.22)'); ctx.lineWidth = 1.6; ctx.beginPath(); for (let i = 0; i < 4; i++) { ctx.moveTo(sx + 10 + i * 4, sy + 6); ctx.quadraticCurveTo(sx + 14 + i * 4, sy + 13, sx + 10 + i * 4, sy + 20); } ctx.moveTo(sx + 9, sy + 5); ctx.lineTo(sx + 26, sy + 4); ctx.stroke();
+  // dải đặc sệt sẫm bên dưới + tầng sáng phía trên (khối lượng)
+  ctx.fillStyle = C(rgba(shadeH(m, -0.6), 0.4)); ctx.beginPath(); ctx.ellipse(lean * 0.2, -2, w * 1.1, h * 0.28, 0, 0, 7); ctx.fill();
+  // bọt khí nổi lên
+  ctx.strokeStyle = C(rgba(shadeH(m, 0.45), 0.45)); ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = 0; i < 4; i++) { const u = (time * 0.35 + i * 0.29 + v.seed) % 1, bx = Math.sin(i * 3.1 + time * 0.7) * w * 0.45 + lean * 0.3, by = -4 - u * h * 0.85, r = 0.9 + i * 0.5; ctx.moveTo(bx + r, by); ctx.arc(bx, by, r, 0, 7); } ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = BED; ctx.lineWidth = 0.8; path(); ctx.stroke();
+  // bóng ướt: vệt phản chiếu đèn chính (phía sáng) + vài đốm
+  ctx.globalCompositeOperation = 'lighter'; const sxh = BLX >= 0 ? 1 : -1;
+  ctx.strokeStyle = rgba(mix(BL.key, '#ffffff', 0.5), 0.18 + 0.2 * BL.k); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(lean * 0.4, -h * 0.44, w * 0.74, h * 0.46, 0, sxh > 0 ? Math.PI * 1.6 : Math.PI * 1.12, sxh > 0 ? Math.PI * 1.86 : Math.PI * 1.38); ctx.stroke();
+  ctx.fillStyle = rgba(mix(BL.key, '#ffffff', 0.6), 0.22 + 0.25 * BL.k); ctx.beginPath(); ctx.ellipse(sxh * w * 0.36 + lean * 0.6, -h * 0.74, 2.4, 1.2, sxh * 0.6, 0, 7); ctx.ellipse(sxh * w * 0.5 + lean * 0.4, -h * 0.58, 1, 0.6, 0, 0, 7); ctx.fill();
+  rimLine(ctx, [-w * 0.95, -h * 0.25, -w * 0.7, -h * 0.75, -w * 0.2 + lean * 0.5, -h * 1.0], 0.8, 1.3); ctx.globalCompositeOperation = 'source-over';
+  // miệng: khe khép khi nghỉ, há thành hốc tối với răng xương khi vồ
+  const mo = 1 + wd * 9 + (hk > 0.5 ? (1 - hk) * 6 : 0), mx = w * 0.52 + lean * 0.55, my = -h * 0.36;
+  ctx.fillStyle = C('#140a08'); ctx.beginPath(); ctx.moveTo(mx - w * 0.3, my); ctx.quadraticCurveTo(mx, my - mo * 1.2, mx + w * 0.3, my - 1); ctx.quadraticCurveTo(mx, my + mo, mx - w * 0.3, my); ctx.fill();
+  if (mo > 3) { ctx.fillStyle = 'rgba(220,210,186,0.85)'; ctx.beginPath(); for (let i = 0; i < 5; i++) { const x = mx - w * 0.22 + i * w * 0.11, t = Math.sin(i * 2.3) * 0.8; ctx.moveTo(x, my - mo * 0.7 + t); ctx.lineTo(x + 1, my - mo * 0.2 + t + 1.6); ctx.lineTo(x + 2, my - mo * 0.7 + t); ctx.moveTo(x + 1, my + mo * 0.6); ctx.lineTo(x + 2, my + mo * 0.1 - 1); ctx.lineTo(x + 3, my + mo * 0.6); } ctx.fill(); }
+  // hai đốm mắt chìm, ánh vàng đục
+  const ec = mix(shadeH(m, 0.4), '#d8c86a', 0.6), ey = -h * 0.64, el = lean * 0.6; glint(ctx, w * 0.38 + el, ey, 1.3, ec, hurt); glint(ctx, w * 0.6 + el, ey + 4.6, 1, ec, hurt);
+  // sợi nhớt nhỏ giọt từ mép
+  ctx.fillStyle = C(rgba(m, 0.85)); for (let i = 0; i < 3; i++) { const u = (time * 0.6 + i * 0.41 + v.seed * 0.3) % 1, x = (i - 1) * w * 0.66 + lean * 0.2, y = -h * 0.16 * (1 - Math.abs(i - 1) * 0.4) + u * 6; ctx.beginPath(); ctx.moveTo(x - 1.6, y - 4); ctx.quadraticCurveTo(x - 2, y + 2 + u * 4, x, y + 3 + u * 5); ctx.quadraticCurveTo(x + 2, y + 2 + u * 4, x + 1.6, y - 4); ctx.fill(); }
 }
-// dơi quỷ: màng cánh có xương ngón, tai to, mũi lá, nanh dài, mắt đỏ rực, móng quặp
+// ---- dơi khổng lồ: màng cánh da mỏng nửa trong có gân, xương ngón dài, thân lông, mặt mũi lá, tai lớn có nếp ----
 const BATF = [1, 0.62, 0.3];
 function drawBatB(ctx, f, v, time, C, O, flat, hurt) {
-  const c0 = mute(f.col || '#5a4a7a'), body = C(shade(c0, -0.1)), mem = C(rgba(shadeH(c0, -0.42), 0.92)), bone = C(shade(c0, 0.12)), [wd, hk] = beastAtk(f), rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0;
-  const flap = Math.sin(time * (hk ? 26 : 14) + v.seed), fl = flap * (1 - wd * 0.6) + wd * 0.9, by = -34 + flap * 2.4 + wd * -4 + hk * 6, lean = hk * 0.5 - wd * 0.25 - rec * 0.4;
+  const c0 = mix(mute(f.col || '#4a3a40'), '#2a2024', 0.25), body = shadeH(c0, -0.05), [wd, hk] = beastAtk(f), rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0, W = flat ? '#ffffff' : null;
+  const flap = Math.sin(time * (hk ? 24 : 11) + v.seed), fl = flap * (1 - wd * 0.6) + wd * 0.9, by = -34 + flap * 2.4 + wd * -4 + hk * 6, lean = hk * 0.5 - wd * 0.25 - rec * 0.4;
   ctx.save(); ctx.translate(hk * 12, by); ctx.rotate(lean);
-  for (const s of [-1, 1]) { // cánh xa trước (tối hơn)
-    const k = s < 0 ? 0.82 : 1, ex = s * 20 * k, ey = -14 - fl * 12, wx = s * 34 * k, wy = -8 - fl * 20;
-    const tips = [s * 56 * k, -2 - fl * 26, s * 50 * k, 16 - fl * 12, s * 32 * k, 22 - fl * 4];
-    ctx.fillStyle = s < 0 ? C(rgba(shadeH(c0, -0.55), 0.95)) : mem; ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(s * 4, -6); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); ctx.lineTo(tips[0], tips[1]);
-    for (let i = 0; i < 3; i++) { const nx = i < 2 ? tips[i * 2 + 2] : s * 6, ny = i < 2 ? tips[i * 2 + 3] : 10, mx2 = (tips[i * 2] + nx) / 2, my2 = (tips[i * 2 + 1] + ny) / 2; ctx.quadraticCurveTo(mx2 - s * 5 * BATF[i], my2 - 5, nx, ny); }
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    if (!flat) { ctx.strokeStyle = s < 0 ? C(shade(c0, -0.2)) : bone; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(s * 4, -6); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); for (let i = 0; i < 3; i++) { ctx.moveTo(wx, wy); ctx.lineTo(tips[i * 2], tips[i * 2 + 1]); } ctx.stroke();
-      ctx.fillStyle = '#e8e0d0'; ctx.beginPath(); ctx.moveTo(wx, wy - 1); ctx.lineTo(wx + s * 2, wy - 6); ctx.lineTo(wx + s * 2.6, wy); ctx.fill(); } }
-  // thân lông, chân móng quặp
-  ctx.strokeStyle = O; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(-3, 10); ctx.lineTo(-5, 20); ctx.moveTo(3, 10); ctx.lineTo(4, 20); ctx.stroke(); ctx.strokeStyle = body; ctx.lineWidth = 1.8; ctx.stroke();
-  if (!flat) { ctx.strokeStyle = '#e8e0d0'; ctx.lineWidth = 1; ctx.beginPath(); for (const x of [-5, 4]) { ctx.moveTo(x - 1.6, 20); ctx.quadraticCurveTo(x, 23, x + 2, 21); ctx.moveTo(x, 20); ctx.quadraticCurveTo(x + 1.6, 23.4, x + 3.4, 21.6); } ctx.stroke(); }
-  ctx.fillStyle = body; ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 1 : 1.12; ctx.lineTo(Math.cos(a) * 10 * r, 1 + Math.sin(a) * 13 * r); } ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (!flat) { ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(-3, 4, 5, 9, 0.1, 0, 7); ctx.fill(); }
-  // đầu: tai nhọn to, mũi lá, há mồm khi lao cắn
-  const hy = -15, jaw = 1.5 + wd * 4 + hk * 2;
-  ctx.fillStyle = body; ctx.beginPath(); ctx.moveTo(-7, hy - 2); ctx.lineTo(-13, hy - 22); ctx.lineTo(-2, hy - 8); ctx.moveTo(7, hy - 2); ctx.lineTo(12, hy - 22); ctx.lineTo(2, hy - 8); ctx.fill(); ctx.stroke();
-  if (!flat) { ctx.fillStyle = C('#5a2630'); ctx.beginPath(); ctx.moveTo(-6.6, hy - 5); ctx.lineTo(-11, hy - 17); ctx.lineTo(-4, hy - 8); ctx.moveTo(6.6, hy - 5); ctx.lineTo(10.4, hy - 17); ctx.lineTo(4, hy - 8); ctx.fill(); }
-  ctx.fillStyle = body; ctx.beginPath(); ctx.ellipse(0, hy, 8.4, 8, 0, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C('#1a0a0e'); ctx.beginPath(); ctx.ellipse(0, hy + 5, 4.6, jaw, 0, 0, 7); ctx.fill();
-  if (!flat) { ctx.fillStyle = '#ece6d8'; ctx.beginPath(); ctx.moveTo(-3.6, hy + 4); ctx.lineTo(-2.6, hy + 8 + wd * 2); ctx.lineTo(-1.6, hy + 4); ctx.moveTo(1.6, hy + 4); ctx.lineTo(2.6, hy + 8 + wd * 2); ctx.lineTo(3.6, hy + 4); ctx.fill();
-    ctx.fillStyle = C(shade(c0, -0.35)); ctx.beginPath(); ctx.moveTo(-2.4, hy + 3); ctx.lineTo(0, hy - 3); ctx.lineTo(2.4, hy + 3); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(8,4,12,0.6)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(-6.4, hy - 4.6); ctx.lineTo(-1.6, hy - 2.4); ctx.moveTo(6.4, hy - 4.6); ctx.lineTo(1.6, hy - 2.4); ctx.stroke();
-    glowEye(ctx, -3.6, hy - 1.6, 1.7, 1.1, 0.3, '#ff3a3a', hurt); glowEye(ctx, 3.6, hy - 1.6, 1.7, 1.1, -0.3, '#ff3a3a', hurt); }
+  for (const s of [-1, 1]) { // cánh xa trước (tối hơn, nhỏ hơn do phối cảnh)
+    const k = s < 0 ? 0.8 : 1, ex = s * 18 * k, ey = -14 - fl * 12, wx = s * 33 * k, wy = -10 - fl * 20;
+    const tips = [s * 60 * k, -4 - fl * 28, s * 54 * k, 16 - fl * 13, s * 34 * k, 24 - fl * 5];
+    ctx.beginPath(); ctx.moveTo(s * 4, -6); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); ctx.lineTo(tips[0], tips[1]);
+    for (let i = 0; i < 3; i++) { const nx = i < 2 ? tips[i * 2 + 2] : s * 5, ny = i < 2 ? tips[i * 2 + 3] : 12, mx2 = (tips[i * 2] + nx) / 2, my2 = (tips[i * 2 + 1] + ny) / 2; ctx.quadraticCurveTo(mx2 - s * 6 * BATF[i], my2 - 6, nx, ny); }
+    ctx.closePath();
+    if (W) { ctx.fillStyle = W; ctx.fill(); continue; }
+    { const g = ctx.createLinearGradient(s * 4, -8, tips[2], tips[3]); const mc = s < 0 ? mix(shadeH(c0, -0.5), BL.amb, 0.3) : shadeH(c0, -0.25); g.addColorStop(0, C(rgba(mc, 0.97))); g.addColorStop(0.6, C(rgba(mix(mc, '#6a3a34', 0.25), 0.86))); g.addColorStop(1, C(rgba(mix(mc, BL.key, 0.15 * BL.k), 0.72))); ctx.fillStyle = g; ctx.fill(); }
+    ctx.strokeStyle = BED; ctx.lineWidth = 0.7; ctx.stroke();
+    if (HI && s > 0) { ctx.strokeStyle = C(rgba(shadeH(c0, -0.6), 0.45)); ctx.lineWidth = 0.6; ctx.beginPath(); for (let i = 0; i < 3; i++) { const tx = tips[i * 2], ty = tips[i * 2 + 1]; ctx.moveTo(wx + (tx - wx) * 0.3, wy + (ty - wy) * 0.3); ctx.quadraticCurveTo(wx + (tx - wx) * 0.5 + 3, wy + (ty - wy) * 0.6 + 4, (tx + (i < 2 ? tips[i * 2 + 2] : s * 5)) / 2, (ty + (i < 2 ? tips[i * 2 + 3] : 12)) / 2 - 2); } ctx.stroke(); }
+    // xương cánh: cánh tay, ngón dài thon dần
+    ctx.strokeStyle = C(s < 0 ? shadeH(c0, -0.3) : mix(c0, '#8a7470', 0.35)); ctx.lineWidth = 1.7; ctx.beginPath(); ctx.moveTo(s * 4, -6); ctx.lineTo(ex, ey); ctx.lineTo(wx, wy); ctx.stroke(); ctx.lineWidth = 0.95; ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(wx, wy); ctx.lineTo(tips[i * 2], tips[i * 2 + 1]); } ctx.stroke();
+    ctx.fillStyle = C('#d8cfc0'); ctx.beginPath(); ctx.moveTo(wx, wy - 0.6); ctx.lineTo(wx + s * 1.6, wy - 5); ctx.lineTo(wx + s * 2.2, wy); ctx.fill(); // vuốt ngón cái
+  }
+  // chân sau quặp
+  ctx.strokeStyle = W || C(shadeH(c0, -0.2)); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-3, 10); ctx.lineTo(-5, 20); ctx.moveTo(3, 10); ctx.lineTo(4, 20); ctx.stroke();
+  if (!flat) { ctx.strokeStyle = '#d8cfc0'; ctx.lineWidth = 0.8; ctx.beginPath(); for (const x of [-5, 4]) { ctx.moveTo(x - 1.4, 20); ctx.quadraticCurveTo(x, 23, x + 2, 21); ctx.moveTo(x, 20); ctx.quadraticCurveTo(x + 1.4, 23.4, x + 3.2, 21.6); } ctx.stroke(); }
+  // thân lông: viền tua lông mềm
+  ctx.beginPath(); for (let i = 0; i <= 18; i++) { const a = i / 18 * Math.PI * 2, r = i % 2 ? 1 : 1.09; ctx.lineTo(Math.cos(a) * 10.4 * r, 1 + Math.sin(a) * 13 * r); } ctx.closePath(); ctx.fillStyle = W || litG(ctx, 'bb', body, 0, 0, 13, C, 0.5, 0.25); ctx.fill();
+  if (!flat && HI) { ctx.strokeStyle = C(rgba(shadeH(c0, 0.25), 0.35)); ctx.lineWidth = 0.7; ctx.beginPath(); for (let i = 0; i < 9; i++) { const x = -6 + (i % 3) * 5, y = -6 + ((i / 3) | 0) * 7; ctx.moveTo(x, y); ctx.lineTo(x - 1, y + 3); } ctx.stroke(); }
+  // đầu: tai lớn có nếp, mũi lá, há mồm khi lao cắn
+  const hy = -15, jaw = 1.2 + wd * 4 + hk * 2;
+  ctx.beginPath(); ctx.moveTo(-6.5, hy - 2); ctx.quadraticCurveTo(-14, hy - 12, -12, hy - 23); ctx.quadraticCurveTo(-6, hy - 16, -2, hy - 8); ctx.moveTo(6.5, hy - 2); ctx.quadraticCurveTo(13.6, hy - 12, 11.6, hy - 23); ctx.quadraticCurveTo(6, hy - 16, 2, hy - 8); ctx.fillStyle = W || C(shadeH(c0, -0.12)); ctx.fill();
+  if (!flat) { ctx.fillStyle = C(rgba('#6a3a3a', 0.8)); ctx.beginPath(); ctx.moveTo(-6, hy - 5); ctx.quadraticCurveTo(-11.4, hy - 12, -11, hy - 19); ctx.quadraticCurveTo(-6.4, hy - 13, -3.4, hy - 8); ctx.moveTo(6, hy - 5); ctx.quadraticCurveTo(11, hy - 12, 10.6, hy - 19); ctx.quadraticCurveTo(6.2, hy - 13, 3.4, hy - 8); ctx.fill();
+    ctx.strokeStyle = C(rgba(shadeH(c0, -0.6), 0.6)); ctx.lineWidth = 0.6; ctx.beginPath(); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { ctx.moveTo(s * (5 + i * 1.2), hy - 8 - i * 3); ctx.lineTo(s * (8 + i * 0.8), hy - 9 - i * 3); } ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, hy, 8, 7.6, 0, 0, 7); ctx.fillStyle = W || litG(ctx, 'bh', c0, 0, hy, 8, C, 0.5, 0.25); ctx.fill();
+  if (!flat) {
+    ctx.fillStyle = C('#140a0c'); ctx.beginPath(); ctx.ellipse(0, hy + 5, 4.2, jaw, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#e6dfcc'; ctx.beginPath(); ctx.moveTo(-3.2, hy + 4); ctx.lineTo(-2.4, hy + 7.4 + wd * 2); ctx.lineTo(-1.6, hy + 4); ctx.moveTo(1.6, hy + 4); ctx.lineTo(2.4, hy + 7.4 + wd * 2); ctx.lineTo(3.2, hy + 4); ctx.fill();
+    ctx.fillStyle = C(shadeH(c0, -0.4)); ctx.beginPath(); ctx.moveTo(-2.6, hy + 3); ctx.quadraticCurveTo(0, hy - 5, 2.6, hy + 3); ctx.quadraticCurveTo(0, hy + 1.6, -2.6, hy + 3); ctx.fill(); // mũi lá
+    ctx.strokeStyle = C(rgba(shadeH(c0, -0.7), 0.7)); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-6, hy - 4); ctx.lineTo(-1.6, hy - 2.2); ctx.moveTo(6, hy - 4); ctx.lineTo(1.6, hy - 2.2); ctx.stroke();
+    beastEye(ctx, -3.6, hy - 1.4, 1.1, '#c84a2a', hurt, 0.3); beastEye(ctx, 3.6, hy - 1.4, 1.1, '#c84a2a', hurt, -0.3);
+    rimLine(ctx, [-8, hy - 2, -6, hy - 6, -2, hy - 8], 0.9, 1); }
   ctx.restore();
 }
-// người đá: khối đá góc cạnh mặt trên sáng, khe nứt rực lửa/linh quang, rêu, nắm đấm tảng
+// ---- người đá: khối đá thô nhiều cạnh, mặt hứng sáng theo hướng đèn, vân tầng, khe nứt rực, rêu ----
 function slab4(ctx, P, i, n, fill, O) { ctx.beginPath(); ctx.moveTo(P[i], P[i + 1]); for (let k = 2; k < n * 2; k += 2) ctx.lineTo(P[i + k], P[i + k + 1]); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (O) ctx.stroke(); }
 const GP = new Float32Array(40);
-function stone(ctx, cx, cy, rx, ry, rot, col, O, flat, seed) { // tảng đá đa giác + mặt vát sáng phía trên
-  const n = 7, ca = Math.cos(rot), sa = Math.sin(rot);
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.3, r = 0.86 + 0.14 * Math.sin(seed * 3.7 + i * 2.3), x = Math.cos(a) * rx * r, y = Math.sin(a) * ry * r; GP[i * 2] = cx + x * ca - y * sa; GP[i * 2 + 1] = cy + x * sa + y * ca; }
-  ctx.strokeStyle = O; ctx.lineWidth = 2; slab4(ctx, GP, 0, n, col, O);
-  if (flat) return;
-  ctx.fillStyle = 'rgba(255,248,230,0.16)'; ctx.beginPath(); ctx.moveTo(GP[8], GP[9]); ctx.lineTo(GP[10], GP[11]); ctx.lineTo(GP[12], GP[13]); ctx.lineTo(cx + (GP[12] - cx) * 0.35, cy + (GP[13] - cy) * 0.35 - ry * 0.1); ctx.lineTo(cx + (GP[8] - cx) * 0.4, cy + (GP[9] - cy) * 0.4); ctx.closePath(); ctx.fill();
+let STC = null; // C hiện hành cho tảng đá (màu khi trúng đòn)
+function stone(ctx, cx, cy, rx, ry, rot, col, O, flat, seed) {
+  const n = 9, ca = Math.cos(rot), sa = Math.sin(rot);
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.3, r = 0.84 + 0.16 * Math.sin(seed * 3.7 + i * 2.3) + 0.05 * Math.sin(seed * 9.1 + i * 5.7), x = Math.cos(a) * rx * r, y = Math.sin(a) * ry * r; GP[i * 2] = cx + x * ca - y * sa; GP[i * 2 + 1] = cy + x * sa + y * ca; }
+  if (flat) { ctx.fillStyle = col; slab4(ctx, GP, 0, n, col, null); return; }
+  const C = STC || ((c) => c), r = Math.max(rx, ry), g = ctx.createLinearGradient(cx - BLX * r, cy - BLY * r, cx + BLX * r * 0.8, cy + BLY * r * 0.8);
+  g.addColorStop(0, C(mix(shadeH(col, -0.5), BL.amb, Math.min(0.5, BL.ambK * 0.6)))); g.addColorStop(0.55, C(col)); g.addColorStop(1, C(mix(shadeH(col, 0.14), BL.key, 0.3 * BL.k)));
+  slab4(ctx, GP, 0, n, g, null); ctx.strokeStyle = BED; ctx.lineWidth = 0.9; ctx.stroke();
+  // mặt vát hứng sáng: tam giác giữa tâm và cạnh phía đèn
+  if (HI) { let bi = 0, bd = -9; for (let i = 0; i < n; i++) { const d = (GP[i * 2] - cx) * BLX + (GP[i * 2 + 1] - cy) * BLY; if (d > bd) { bd = d; bi = i; } } const j = (bi + 1) % n, k = (bi + n - 1) % n;
+    ctx.fillStyle = C(rgba(mix('#ffffff', BL.key, 0.6), 0.07 + 0.1 * BL.k)); ctx.beginPath(); ctx.moveTo(GP[k * 2], GP[k * 2 + 1]); ctx.lineTo(GP[bi * 2], GP[bi * 2 + 1]); ctx.lineTo(GP[j * 2], GP[j * 2 + 1]); ctx.lineTo(cx + (GP[bi * 2] - cx) * 0.3, cy + (GP[bi * 2 + 1] - cy) * 0.3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(10,8,8,0.3)'; ctx.lineWidth = 0.7; ctx.beginPath(); const s2 = (seed * 7.3) % 1; ctx.moveTo(GP[2] * 0.7 + cx * 0.3, GP[3] * 0.7 + cy * 0.3); ctx.lineTo(cx + (s2 - 0.5) * rx * 0.6, cy + ry * 0.1); ctx.lineTo(GP[10] * 0.6 + cx * 0.4, GP[11] * 0.6 + cy * 0.4); ctx.stroke(); }
 }
 function drawGolem(ctx, f, v, time, C, O, flat, hurt) {
-  const c0 = mute(f.col || '#8a7a6a'), A = hx2(c0), warm = A[0] >= A[2], glow = warm ? '#ff8a3a' : '#6ad8ff', rock = C(c0), rockD = C(shade(c0, -0.32)), [wd, hk] = beastAtk(f), rec = f.st === 'hit' ? Math.exp(-f.t * 7) : 0;
-  const walk = Math.abs(f.vx || 0) > 20 ? Math.sin(time * 6 + v.seed) : 0, br = Math.sin(time * 1.8 + v.seed), bob = Math.abs(walk) * 3 + wd * 6 - hk * 5 + br * 0.8, lean = 0.14 * hk - 0.1 * wd - 0.08 * rec;
-  const pu = 0.55 + 0.3 * Math.sin(time * 3.2 + v.seed) + wd * 0.3, gA = rgba(glow, Math.min(1, Math.round(pu * 10) / 10));
-  const joint = (x, y, r) => { if (flat) return; ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(glow, 0.22); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; };
-  const arm = (sx, sy, fx, fy, col, sd) => { ik2(sx, sy, fx, fy, 40, 38, sd); const ex = IKX, ey = IKY; joint(ex, ey, 4.5);
+  const c0 = mute(f.col || '#7a7064'), A = hx2(c0), warm = A[0] >= A[2], glow = warm ? '#e8762a' : '#58c0e8', rock = c0, rockD = mix(shadeH(c0, -0.3), BL.amb, 0.2), [wd, hk] = beastAtk(f), rec = f.st === 'hit' ? Math.exp(-f.t * 7) : 0;
+  STC = flat ? null : C; const rk = flat ? '#ffffff' : rock, rkD = flat ? '#ffffff' : rockD;
+  const walk = Math.abs(f.vx || 0) > 20 ? Math.sin(time * 5 + v.seed) : 0, br = Math.sin(time * 1.5 + v.seed), bob = Math.abs(walk) * 3 + wd * 6 - hk * 5 + br * 0.8, lean = 0.14 * hk - 0.1 * wd - 0.08 * rec;
+  const pu = 0.5 + 0.25 * Math.sin(time * 2.4 + v.seed) + wd * 0.35, gA = rgba(glow, Math.min(0.9, Math.round(pu * 10) / 10));
+  const joint = (x, y, r) => { if (flat) return; ctx.fillStyle = 'rgba(8,6,6,0.6)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(glow, 0.16 * pu); ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; };
+  const arm = (sx, sy, fx, fy, col, sd) => { ik2(sx, sy, fx, fy, 40, 38, sd); const ex = IKX, ey = IKY; joint(ex, ey, 6);
     stone(ctx, (sx + ex) / 2, (sy + ey) / 2, 13, 21, Math.atan2(ey - sy, ex - sx) - Math.PI / 2, col, O, flat, sd + 4); stone(ctx, (ex + fx) / 2, (ey + fy) / 2, 12, 20, Math.atan2(fy - ey, fx - ex) - Math.PI / 2, col, O, flat, sd + 6);
     stone(ctx, fx, fy, 17, 15, Math.atan2(fy - ey, fx - ex) - Math.PI / 2, col, O, flat, sd + 9);
-    if (!flat) { ctx.strokeStyle = 'rgba(8,4,12,0.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(fx + 4 + i * 4, fy - 6); ctx.lineTo(fx + 6 + i * 4, fy + 1); } ctx.stroke(); } };
+    if (!flat) { ctx.strokeStyle = 'rgba(8,4,6,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); for (let i = -1; i <= 1; i++) { ctx.moveTo(fx + 4 + i * 4, fy - 6); ctx.lineTo(fx + 6 + i * 4, fy + 1); } ctx.stroke(); } };
   // chân ngắn mập, bàn chân phẳng
-  stone(ctx, -12 + walk * 4, -28, 11, 15, 0.12, rockD, O, flat, 1); stone(ctx, -14 + walk * 6, -8 - Math.max(0, walk) * 5, 15, 9, 0, rockD, O, flat, 11);
+  stone(ctx, -12 + walk * 4, -28, 11, 15, 0.12, rkD, O, flat, 1); stone(ctx, -14 + walk * 6, -8 - Math.max(0, walk) * 5, 15, 9, 0, rkD, O, flat, 11);
   ctx.save(); ctx.translate(0, -44 + bob); ctx.rotate(lean); ctx.translate(0, 44);
   const up = wd, sl = hk, fxB = -20 + 14 * up + 44 * sl + walk * 6, fyB = -22 - 150 * up + 10 * sl, fxF = 40 + 2 * up + 26 * sl - walk * 6, fyF = -24 - 152 * up + 12 * sl;
-  stone(ctx, -22, -112, 15, 13, 0.3, rockD, O, flat, 3); arm(-22, -108, fxB, fyB, rockD, -1);
-  ctx.restore(); stone(ctx, 12 - walk * 4, -28, 12, 15, -0.08, rock, O, flat, 2); stone(ctx, 14 - walk * 6, -8 - Math.max(0, -walk) * 5, 16, 9, 0, rock, O, flat, 12);
+  stone(ctx, -22, -112, 15, 13, 0.3, rkD, O, flat, 3); arm(-22, -108, fxB, fyB, rkD, -1);
+  ctx.restore(); stone(ctx, 12 - walk * 4, -28, 12, 15, -0.08, rk, O, flat, 2); stone(ctx, 14 - walk * 6, -8 - Math.max(0, -walk) * 5, 16, 9, 0, rk, O, flat, 12);
   ctx.save(); ctx.translate(0, -44 + bob); ctx.rotate(lean); ctx.translate(0, 44);
-  stone(ctx, 0, -46, 20, 11, 0, rockD, O, flat, 13);
-  // thân gù: khối ngực đa giác lớn, mặt trên sáng, sườn tối
-  ctx.strokeStyle = O; ctx.lineWidth = 2.4; const T = GT; slab4(ctx, T, 0, 8, rock, O);
-  if (!flat) { ctx.fillStyle = 'rgba(255,248,230,0.15)'; ctx.beginPath(); ctx.moveTo(T[8], T[9]); ctx.lineTo(T[10], T[11]); ctx.lineTo(T[12], T[13]); ctx.lineTo(-10, -100); ctx.lineTo(14, -100); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(8,4,12,0.3)'; ctx.beginPath(); ctx.moveTo(T[14], T[15]); ctx.lineTo(T[0], T[1]); ctx.lineTo(-4, -52); ctx.lineTo(-14, -84); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(8,4,12,0.45)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(-10, -100); ctx.lineTo(-14, -84); ctx.lineTo(-4, -52); ctx.moveTo(14, -100); ctx.lineTo(26, -78); ctx.stroke();
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = gA; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(6, -98); ctx.lineTo(-2, -86); ctx.lineTo(4, -76); ctx.lineTo(-4, -62); ctx.moveTo(-2, -86); ctx.lineTo(-14, -80); ctx.moveTo(4, -76); ctx.lineTo(18, -72); ctx.lineTo(24, -60); ctx.stroke();
-    ctx.fillStyle = rgba(glow, 0.28); ctx.beginPath(); ctx.arc(4, -82, 8 + pu * 2, 0, 7); ctx.fill(); ctx.fillStyle = rgba(glow, 0.85); ctx.beginPath(); ctx.moveTo(4, -89); ctx.lineTo(9, -82); ctx.lineTo(4, -75); ctx.lineTo(-1, -82); ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
-  // đầu nhỏ cúi thấp về trước dưới vai, mày đá che, khe mắt rực
-  stone(ctx, 30, -100, 11, 10, 0.15, rock, O, flat, 6);
-  if (!flat) { ctx.fillStyle = '#100a0c'; ctx.beginPath(); ctx.moveTo(28, -102); ctx.lineTo(41, -101); ctx.lineTo(40, -97.4); ctx.lineTo(29, -98.4); ctx.closePath(); ctx.fill(); glowEye(ctx, 36, -99.6, 3.4, 1.1, 0.06, glow, hurt);
-    ctx.fillStyle = rockD; ctx.beginPath(); ctx.moveTo(24, -106); ctx.lineTo(42, -104); ctx.lineTo(41, -101.4); ctx.lineTo(25, -102.6); ctx.closePath(); ctx.fill(); }
+  stone(ctx, 0, -46, 20, 11, 0, rkD, O, flat, 13);
+  // thân gù: khối ngực lớn, đường dẫn mượt có răng cưa nhẹ
+  const T = GT; ctx.beginPath(); smooth(ctx, T);
+  if (flat) { ctx.fillStyle = '#fff'; ctx.fill(); }
+  else { ctx.fillStyle = litG(ctx, 'gt', rock, 0, -86, 40, C, 0.5, 0.32); ctx.fill(); ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(10,8,8,0.2)'; ctx.lineWidth = 0.8; ctx.beginPath(); for (let i = 0; i < 4; i++) { const y = -108 + i * 15 + (i % 2) * 3; ctx.moveTo(-36, y + 5); ctx.lineTo(-14, y + (i % 2) * 3); ctx.lineTo(4, y + 2); ctx.lineTo(30, y - 1); } ctx.stroke(); // vân tầng
+    ctx.fillStyle = 'rgba(10,8,8,0.28)'; ctx.beginPath(); ctx.ellipse(-26, -70, 16, 30, 0.2, 0, 7); ctx.fill();
+    ctx.restore(); ctx.strokeStyle = BED; ctx.lineWidth = 1; ctx.beginPath(); smooth(ctx, T); ctx.stroke();
+    ctx.strokeStyle = 'rgba(8,4,6,0.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(6, -110); ctx.lineTo(-2, -88); ctx.lineTo(4, -76); ctx.lineTo(-4, -60); ctx.moveTo(-2, -88); ctx.lineTo(-16, -80); ctx.moveTo(4, -76); ctx.lineTo(18, -72); ctx.lineTo(24, -60); ctx.stroke();
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = gA; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = rgba(glow, 0.16 * pu); ctx.beginPath(); ctx.arc(2, -84, 10, 0, 7); ctx.fill(); ctx.fillStyle = rgba(glow, 0.55 * pu); ctx.beginPath(); ctx.moveTo(2, -90); ctx.lineTo(5, -84); ctx.lineTo(2, -78); ctx.lineTo(-1, -84); ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+    rimLine(ctx, [-30, -104, -14, -120, 12, -118, 26, -100], 0.6, 1.1); }
+  // đầu nhỏ cúi thấp dưới vai, mày đá che, khe mắt rực
+  stone(ctx, 30, -100, 11, 10, 0.15, rk, O, flat, 6);
+  if (!flat) { ctx.fillStyle = '#0c0808'; ctx.beginPath(); ctx.moveTo(28, -102); ctx.lineTo(41, -101); ctx.lineTo(40, -97.4); ctx.lineTo(29, -98.4); ctx.closePath(); ctx.fill(); glowEye(ctx, 36, -99.6, 2.6, 0.8, 0.06, glow, hurt);
+    ctx.fillStyle = C(rockD); ctx.beginPath(); ctx.moveTo(24, -106); ctx.lineTo(42, -104); ctx.lineTo(41, -101.4); ctx.lineTo(25, -102.6); ctx.closePath(); ctx.fill(); }
   // vai gần to + rêu, tay gần
-  stone(ctx, 14, -114, 17, 14, -0.25, rock, O, flat, 7);
-  if (!flat && HI) { ctx.strokeStyle = C('#3e4a26'); ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 7; i++) { const x = 2 + i * 3.6, y = -126 + Math.abs(i - 3) * 1.6; ctx.moveTo(x, y); ctx.lineTo(x + 1, y - 3 - (i % 2) * 2); } ctx.stroke(); }
-  arm(22, -104, fxF, fyF, rock, -1);
-  ctx.restore();
+  stone(ctx, 14, -114, 17, 14, -0.25, rk, O, flat, 7);
+  if (!flat && HI) { ctx.strokeStyle = C(rgba('#3a4426', 0.75)); ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < 12; i++) { const x = 0 + i * 2.4, y = -125 + Math.abs(i - 5) * 1.1; ctx.moveTo(x, y + 2); ctx.lineTo(x + 0.6 - (i % 2), y - 1.4 - (i % 3) * 0.8); } ctx.stroke(); }
+  arm(22, -104, fxF, fyF, rk, -1);
+  ctx.restore(); STC = null;
 }
-const GT = [-20, -50, 16, -52, 26, -76, 26, -102, 12, -120, -14, -122, -30, -108, -34, -80];
-// hồn ma: áo choàng trùm đầu rách tua, khoảng tối trong mũ, đôi mắt rực, bàn tay xương vươn tới
+const GT = [-20, -50, -2, -52, 16, -52, 26, -66, 27, -86, 26, -102, 12, -120, -2, -123, -14, -122, -30, -108, -36, -92, -34, -72];
+// ---- hồn ma: áo choàng mục rữa lơ lửng, vạt dưới tan vào sương, trong mũ trùm là gương mặt hốc hác, bàn tay xương dài ----
 function drawWraith(ctx, f, v, time, C, O, flat, hurt, white) {
-  const col = f.col || '#9fe3ff', robe = C(rgba(mix(mute(col), '#0a0c16', 0.66), 0.94)), robeL = C(rgba(mix(mute(col), '#0a0c16', 0.45), 0.9)), [wd, hk] = beastAtk(f), cast = f.st === 'cast' || f.st === 'chan', rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0;
-  const bob = Math.sin(time * 2.2 + v.seed) * 4, reach = Math.max(hk, cast ? 0.8 : 0), lean = 0.12 * hk - 0.08 * wd - 0.15 * rec;
-  if (!white) { const sp = auraSprite(col); if (sp) { const a = ctx.globalAlpha; ctx.globalAlpha = a * (0.7 + Math.sin(time * 3 + v.seed) * 0.15); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sp, -44, -128 + bob, 88, 112); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; } }
+  const col = f.col || '#9ab8c8', mc = mute(col), robeC = mix(mc, '#0c0e16', 0.7), [wd, hk] = beastAtk(f), cast = f.st === 'cast' || f.st === 'chan', rec = f.st === 'hit' ? Math.exp(-f.t * 8) : 0, W = flat ? '#ffffff' : null;
+  const bob = Math.sin(time * 1.8 + v.seed) * 4, reach = Math.max(hk, cast ? 0.8 : 0), lean = 0.12 * hk - 0.08 * wd - 0.15 * rec;
+  if (!white) { const sp = auraSprite(mix(mc, '#202838', 0.3)); if (sp) { const a = ctx.globalAlpha; ctx.globalAlpha = a * (0.45 + Math.sin(time * 2.4 + v.seed) * 0.1); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(sp, -44, -128 + bob, 88, 112); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; } }
   ctx.save(); ctx.translate(0, bob); ctx.rotate(lean);
-  // tay xa (tối), vươn theo tay gần
-  { const fx2 = 10 + 12 * reach, fy2 = -60 - 10 * reach; ctx.fillStyle = C(rgba(mix(mute(col), '#05060c', 0.8), 0.95)); ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-6, -88); ctx.quadraticCurveTo(fx2 * 0.4, -80, fx2, fy2 - 4); ctx.lineTo(fx2 + 2, fy2 + 4); ctx.quadraticCurveTo(fx2 * 0.4 - 4, -66, -6, -70); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  // tua áo phía sau bay theo gió
-  ctx.fillStyle = robe; ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-4, -96); ctx.quadraticCurveTo(-18, -70, -22, -46);
-  for (let i = 0; i < 5; i++) { const x = -22 + i * 9.6, w2 = Math.sin(time * 6 + i * 1.3 + v.seed) * 3.4, y = -26 - (i % 2) * 9 + w2 - i * 1.6; ctx.lineTo(x - 2 - (4 - i) * 1.4, y); ctx.lineTo(x + 3.4, -36 - i * 1.4 + w2 * 0.5); }
-  ctx.quadraticCurveTo(22, -60, 14, -84); ctx.quadraticCurveTo(12, -96, 6, -104); ctx.quadraticCurveTo(-8, -110, -16, -100); ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (!flat) { ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(-6, -84); ctx.quadraticCurveTo(-12, -60, -12, -34); ctx.moveTo(4, -80); ctx.quadraticCurveTo(4, -56, 2, -36); ctx.stroke();
-    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-16, -100); ctx.quadraticCurveTo(-8, -110, 6, -104); ctx.quadraticCurveTo(12, -96, 14, -84); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
-  // mũ trùm: khoảng tối, mắt rực
-  ctx.fillStyle = robeL; ctx.strokeStyle = O; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -84); ctx.quadraticCurveTo(-20, -110, -2, -114); ctx.lineTo(-22, -118); ctx.quadraticCurveTo(10, -122, 16, -98); ctx.quadraticCurveTo(18, -86, 12, -78); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = C('#05040a'); ctx.beginPath(); ctx.moveTo(14, -100); ctx.quadraticCurveTo(4, -104, 2, -92); ctx.quadraticCurveTo(3, -80, 12, -80); ctx.quadraticCurveTo(17, -90, 14, -100); ctx.fill();
-  if (!flat) { const ec = shadeH(col, 0.35); glowEye(ctx, 8.6, -93, 2.2, 1.1, 0.15, ec, hurt); glowEye(ctx, 13.2, -93.6, 1.6, 0.9, 0.15, ec, hurt);
-  }
-  // tay áo + bàn tay xương: buông khi lơ lửng, vươn tới khi tấn công / niệm phép
+  // tay xa
+  { const fx2 = 10 + 12 * reach, fy2 = -60 - 10 * reach; ctx.fillStyle = W || C(rgba(shadeH(robeC, -0.4), 0.92)); ctx.beginPath(); ctx.moveTo(-6, -88); ctx.quadraticCurveTo(fx2 * 0.4, -80, fx2, fy2 - 4); ctx.lineTo(fx2 + 2, fy2 + 4); ctx.quadraticCurveTo(fx2 * 0.4 - 4, -66, -6, -70); ctx.closePath(); ctx.fill(); }
+  // áo choàng: vạt dưới rách tua, mờ dần xuống dưới
+  ctx.beginPath(); ctx.moveTo(-4, -98); ctx.quadraticCurveTo(-20, -72, -24, -44);
+  for (let i = 0; i < 7; i++) { const x = -24 + i * 7.2, w2 = Math.sin(time * 4 + i * 1.3 + v.seed) * 3.4, y = -18 - (i % 2) * 10 + w2 - i * 1.2; ctx.lineTo(x - 1 - (6 - i) * 0.8, y); ctx.lineTo(x + 2.6, -34 - i * 1.2 + w2 * 0.5); }
+  ctx.quadraticCurveTo(22, -60, 14, -86); ctx.quadraticCurveTo(12, -98, 6, -106); ctx.quadraticCurveTo(-8, -112, -16, -102); ctx.closePath();
+  if (W) { ctx.fillStyle = W; ctx.fill(); }
+  else { const g = ctx.createLinearGradient(0, -110, 0, -18); g.addColorStop(0, C(rgba(mix(robeC, BL.key, 0.08 * BL.k), 0.96))); g.addColorStop(0.55, C(rgba(robeC, 0.9))); g.addColorStop(1, C(rgba(mix(robeC, mc, 0.3), 0))); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1.4; ctx.beginPath(); for (const x0 of [-12, -4, 6]) { ctx.moveTo(x0 + 4, -92); ctx.quadraticCurveTo(x0 - 4, -64, x0 - 2, -26); } ctx.stroke();
+    ctx.strokeStyle = C(rgba(mix(mc, '#ffffff', 0.2), 0.12)); ctx.lineWidth = 1; ctx.beginPath(); for (const x0 of [-8, 2]) { ctx.moveTo(x0 + 4, -94); ctx.quadraticCurveTo(x0 - 3, -66, x0 - 1, -30); } ctx.stroke(); ctx.restore();
+    rimLine(ctx, [-16, -102, -8, -111, 6, -106, 12, -96, 14, -84], 1, 1.4); }
+  // mũ trùm sâu
+  ctx.beginPath(); ctx.moveTo(-14, -84); ctx.quadraticCurveTo(-20, -110, -4, -116); ctx.quadraticCurveTo(-14, -120, -20, -122); ctx.quadraticCurveTo(10, -126, 16, -100); ctx.quadraticCurveTo(18, -88, 12, -78); ctx.closePath(); ctx.fillStyle = W || litG(ctx, 'wr', mix(robeC, mc, 0.18), 0, -100, 20, C, 0.5, 0.2); ctx.fill();
+  ctx.fillStyle = W || C('#040408'); ctx.beginPath(); ctx.moveTo(15, -101); ctx.quadraticCurveTo(3, -106, 1, -93); ctx.quadraticCurveTo(2, -80, 12, -79); ctx.quadraticCurveTo(18, -90, 15, -101); ctx.fill();
+  if (!flat) { // gương mặt hốc hác chìm trong bóng: gò má xương, hốc mắt sâu có đốm sáng
+    const fg = ctx.createLinearGradient(14, -96, 4, -86); fg.addColorStop(0, C(rgba(mix(mc, '#d8d0c0', 0.6), 0.38))); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(14, -98); ctx.quadraticCurveTo(7, -99, 6, -92); ctx.quadraticCurveTo(6, -84, 12, -82); ctx.quadraticCurveTo(15, -90, 14, -98); ctx.fill();
+    const ec = shadeH(mc, 0.3); glint(ctx, 9.8, -93.2, 0.75, ec, hurt); glint(ctx, 13.4, -93.5, 0.55, ec, hurt); }
+  // tay áo + bàn tay xương dài
   const sx = 4, sy = -84, hx2_ = 18 + 16 * reach - 6 * wd, hy2_ = -64 - 14 * reach - 6 * wd;
-  ctx.fillStyle = robe; ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(sx - 4, sy - 4); ctx.quadraticCurveTo((sx + hx2_) / 2, (sy + hy2_) / 2 - 8, hx2_ - 2, hy2_ - 6); ctx.lineTo(hx2_ + 2, hy2_ + 5); ctx.quadraticCurveTo((sx + hx2_) / 2, (sy + hy2_) / 2 + 8, sx + 2, sy + 10); ctx.closePath(); ctx.fill(); ctx.stroke();
-  if (!flat) { const spread = 0.25 + reach * 0.5 + wd * 0.4, ba = Math.atan2(hy2_ - sy, hx2_ - sx) + (reach ? -0.1 : 0.8); ctx.strokeStyle = 'rgba(16,10,20,0.9)'; ctx.lineCap = 'round';
-    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? '#d8d2c0' : 'rgba(16,10,20,0.9)'; ctx.lineWidth = pass ? 1.1 : 2.6; ctx.beginPath();
-      for (let i = 0; i < 4; i++) { const a = ba + (i - 1.5) * spread * 0.45, l1 = 6, l2 = 5 + (i === 1 || i === 2 ? 1.5 : 0), k1x = hx2_ + Math.cos(a) * l1, k1y = hy2_ + Math.sin(a) * l1; ctx.moveTo(hx2_, hy2_); ctx.lineTo(k1x, k1y); ctx.lineTo(k1x + Math.cos(a + 0.5 - reach * 0.3) * l2, k1y + Math.sin(a + 0.5 - reach * 0.3) * l2); } ctx.stroke(); } }
+  ctx.beginPath(); ctx.moveTo(sx - 4, sy - 4); ctx.quadraticCurveTo((sx + hx2_) / 2, (sy + hy2_) / 2 - 8, hx2_ - 2, hy2_ - 6); ctx.lineTo(hx2_ + 1, hy2_ + 2); ctx.lineTo(hx2_ - 3, hy2_ + 6); ctx.quadraticCurveTo((sx + hx2_) / 2, (sy + hy2_) / 2 + 8, sx + 2, sy + 10); ctx.closePath(); ctx.fillStyle = W || C(rgba(robeC, 0.95)); ctx.fill();
+  if (!flat) { const spread = 0.25 + reach * 0.5 + wd * 0.4, ba = Math.atan2(hy2_ - sy, hx2_ - sx) + (reach ? -0.1 : 0.8); ctx.lineCap = 'round';
+    for (let pass = 0; pass < 2; pass++) { ctx.strokeStyle = pass ? C('#c8c0ae') : 'rgba(16,10,14,0.7)'; ctx.lineWidth = pass ? 0.9 : 1.9; ctx.beginPath();
+      for (let i = 0; i < 4; i++) { const a = ba + (i - 1.5) * spread * 0.45, l1 = 7, l2 = 6 + (i === 1 || i === 2 ? 2 : 0), k1x = hx2_ + Math.cos(a) * l1, k1y = hy2_ + Math.sin(a) * l1; ctx.moveTo(hx2_, hy2_); ctx.lineTo(k1x, k1y); ctx.lineTo(k1x + Math.cos(a + 0.6 - reach * 0.3) * l2, k1y + Math.sin(a + 0.6 - reach * 0.3) * l2); } ctx.stroke(); } }
   ctx.restore();
 }
 export function drawBeast(ctx, f, v, time, opt) {
-  const sp = f.beast, white = opt && opt.flash === true, hk = flK(opt), C = (c) => (white ? '#fff' : hk ? hitTint(c, hk) : c), O = white ? '#fff' : OUT, hurt = f.st === 'hit' || f.dead;
+  const sp = f.beast, white = opt && opt.flash === true, hk = flK(opt), C = (c) => (white ? '#fff' : hk ? hitTint(c, hk) : c), O = white ? '#fff' : OUT, hurt = f.st === 'hit' || f.dead; C.hk = hk;
   { const m = ctx.getTransform(); HI = Math.hypot(m.a, m.b) >= 2; }
+  // ánh sáng bản đồ → hệ cục bộ (ctx đã lật theo f.face)
+  BL = (opt && opt.light) || BL0; const fc = f.face < 0 ? -1 : 1; BLX = BL.x * fc; BLY = BL.y; { let M = BGW.get(BL); if (!M) { M = [new Map(), new Map()]; BGW.set(BL, M); } BGC = M[fc > 0 ? 0 : 1]; }
   ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = O; ctx.lineWidth = 2.4;
   const a0 = ctx.globalAlpha; if (f.dead) ctx.globalAlpha = a0 * Math.max(0, 1 - f.deadT * 0.8);
   if (f.dead && sp !== 'spirit' && sp !== 'bat') { ctx.save(); ctx.translate(0, -2); ctx.rotate(-Math.min(1, (f.deadT || 0) * 3) * (sp === 'golem' ? 0.25 : 0.5)); }
@@ -1455,6 +1592,6 @@ export function drawBeast(ctx, f, v, time, opt) {
   else if (sp === 'golem') drawGolem(ctx, f, v, time, C, O, white, hurt);
   else if (sp === 'spirit') drawWraith(ctx, f, v, time, C, O, white, hurt, white);
   if (f.dead && sp !== 'spirit' && sp !== 'bat') ctx.restore();
-  ctx.globalAlpha = a0;
+  ctx.globalAlpha = a0; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 }
 export { BEASTS };
