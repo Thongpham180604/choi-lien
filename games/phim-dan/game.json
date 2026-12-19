@@ -32,10 +32,15 @@
       "id": "endless",
       "name": "Vô tận",
       "name_en": "Endless"
+    },
+    {
+      "id": "rush",
+      "name": "Nước rút 30s",
+      "name_en": "30s Rush"
     }
   ],
-  "help": "Mỗi hàng có một phím đen. Chạm đúng phím đen thấp nhất để tiếp tục; chạm nhầm ô trắng là thua.\n\n50 phím: chạm hết 50 phím nhanh nhất có thể. Vô tận: phím tự chạy xuống ngày càng nhanh, để phím đen trôi qua là thua. Bàn phím: D F J K cho 4 cột.",
-  "help_en": "Each row has one black tile. Tap the lowest black tile to go on; tapping white ends the game.\n\n50 tiles: clear them as fast as you can. Endless: tiles scroll down faster and faster; letting one pass ends the game. Keyboard: D F J K for the 4 columns.",
+  "help": "Mỗi hàng có một phím tối. Chạm đúng phím tối thấp nhất để tiếp tục; chạm nhầm ô trắng là thua.\n\n50 phím: mỗi lần chạm đúng, bàn phím trôi lên một hàng – chạm hết 50 phím nhanh nhất có thể. Vô tận: phím tự chạy xuống ngày càng nhanh, để phím tối trôi qua là thua. Nước rút 30s: chạm được càng nhiều phím càng tốt trong 30 giây. Bàn phím: D F J K cho 4 cột.\n\nMỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở giao diện mới (Đêm, Kẹo, Lá – phím T hoặc nút trên màn chờ để đổi) và nhạc cụ mới (Hộp nhạc, Chuông).",
+  "help_en": "Each row has one dark tile. Tap the lowest dark tile to continue; tapping a white tile ends the game.\n\n50 tiles: every correct tap moves the board up one row – clear 50 tiles as fast as you can. Endless: tiles scroll down faster and faster; let one slip past and it is over. 30s Rush: tap as many tiles as you can in 30 seconds. Keyboard: D F J K for the 4 columns.\n\nEvery game gives XP; the 3 open missions give bonus XP. Levels unlock new themes (Night, Candy, Leaf – press T or the button on the start screen) and new instruments (Music box, Bell).",
   "controls": {
     "keyboard": "D F J K cho 4 cột",
     "keyboard_en": "D F J K for the 4 columns",

@@ -35,8 +35,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Vuốt từ dưới lên: hướng vuốt là hướng ném, vuốt nhanh và dài thì ném mạnh hơn. Bóng vào rổ được 1 điểm; vào liên tiếp được 2 rồi 3 điểm mỗi quả; không chạm vành (swish) thêm 1.\n\nSau 5 quả, rổ bắt đầu trượt qua lại. Bàn phím: Space để ném tự động (có sai số nhỏ).",
-  "help_en": "Swipe upward: the direction aims, a longer, quicker swipe throws harder. A basket is 1 point; streaks make it 2 then 3; a clean swish adds 1.\n\nAfter 5 shots the hoop starts sliding. Keyboard: Space throws automatically (with a little error).",
+  "help": "Vuốt từ dưới lên: hướng vuốt là hướng ném, vuốt nhanh và dài thì ném mạnh hơn. Bóng vào rổ được 1 điểm; vào liên tiếp được 2 rồi 3 điểm mỗi quả; không chạm vành (swish) thêm 1.\n\nSau 5 quả, rổ bắt đầu trượt qua lại. Bàn phím: Space để ném tự động (có sai số nhỏ).\n\nVào liền 4 quả thì Bóng lửa: điểm ×2 trong vài giây. Mỗi cú Swish ở chế độ 60 giây được cộng 1,5 giây. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở bóng mới, thêm 5 giây khởi đầu và Bóng lửa lâu hơn.",
+  "help_en": "Swipe upward: the direction aims, a longer, quicker swipe throws harder. A basket is 1 point; streaks make it 2 then 3; a clean swish adds 1.\n\nAfter 5 shots the hoop starts sliding. Keyboard: Space throws automatically (with a little error).\n\nHit 4 in a row to catch fire: points ×2 for a few seconds. Each swish in 60-second mode adds 1.5 seconds. Every game gives XP; the 3 open missions give bonus XP; levels unlock new balls, +5 starting seconds and longer fire.",
   "controls": {
     "keyboard": "Chuột: kéo lên và thả · Space ném nhanh",
     "keyboard_en": "Mouse: drag up and release · Space quick shot",

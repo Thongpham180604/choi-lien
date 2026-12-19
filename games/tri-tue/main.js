@@ -13,6 +13,16 @@ const INFO = {
   nono: ['🖼️', 'Tranh ô số', 'Picture cross', 'Tô ô theo số gợi ý hàng và cột', 'Fill cells to match row/column clues', '#ffe6d9'],
   pipes: ['🚰', 'Nối ống nước', 'Pipe connect', 'Xoay ống để nước chảy khắp nơi', 'Rotate pipes so water reaches all', '#dff6f5']
 };
+const ICON = {
+  cipher: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="10" y="20" width="28" height="20" rx="4" fill="#e8536f"/><path d="M16 20v-5a8 8 0 0 1 16 0v5" fill="none" stroke="#a8304a" stroke-width="4"/><circle cx="24" cy="29" r="3" fill="#fff"/><rect x="22.5" y="30" width="3" height="6" rx="1.5" fill="#fff"/></svg>',
+  safe: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="8" y="9" width="32" height="30" rx="5" fill="#4a8fe0"/><circle cx="24" cy="24" r="8" fill="#fff"/><circle cx="24" cy="24" r="3" fill="#2a5fa8"/><path d="M24 16v3M24 29v3M16 24h3M29 24h3" stroke="#2a5fa8" stroke-width="2"/><rect x="11" y="39" width="5" height="3" fill="#2a5fa8"/><rect x="32" y="39" width="5" height="3" fill="#2a5fa8"/></svg>',
+  seq: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="6" y="14" width="10" height="20" rx="3" fill="#f2c14e"/><rect x="19" y="10" width="10" height="24" rx="3" fill="#f29c3c"/><rect x="32" y="6" width="10" height="28" rx="3" fill="#e8862a"/><path d="M8 40h32" stroke="#b88a20" stroke-width="3" stroke-linecap="round"/><path d="M34 37l6 3-6 3" fill="#b88a20"/></svg>',
+  emoji: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><circle cx="17" cy="26" r="11" fill="#e8364f"/><circle cx="29" cy="26" r="11" fill="#e8364f"/><path d="M23 15c0-4 2-7 5-8" stroke="#6a4a2a" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="11" rx="5" ry="2.5" fill="#3fb47a" transform="rotate(-25 30 11)"/><ellipse cx="15" cy="22" rx="3" ry="4" fill="#fff" opacity=".45"/></svg>',
+  matrix: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="#7b68c8"/><circle cx="24" cy="12" r="5" fill="#a99be0"/><path d="M36 7l5 10h-10z" fill="#7b68c8"/><circle cx="12" cy="24" r="5" fill="#a99be0"/><path d="M24 19l5 10h-10z" fill="#7b68c8"/><rect x="31" y="19" width="10" height="10" rx="2" fill="#a99be0"/><path d="M12 31l5 10H7z" fill="#7b68c8"/><rect x="19" y="31" width="10" height="10" rx="2" fill="#a99be0"/><rect x="31" y="31" width="10" height="10" rx="2" fill="none" stroke="#7b68c8" stroke-width="2" stroke-dasharray="3 2"/></svg>',
+  lights: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M24 6a12 12 0 0 0-7 21.7V32h14v-4.3A12 12 0 0 0 24 6z" fill="#f2c14e"/><rect x="18" y="34" width="12" height="4" rx="2" fill="#9aa0b5"/><rect x="20" y="39" width="8" height="3" rx="1.5" fill="#9aa0b5"/><path d="M21 22l3 4 3-4" stroke="#b88a20" stroke-width="2" fill="none"/></svg>',
+  nono: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><rect x="8" y="8" width="32" height="32" rx="4" fill="#fff" stroke="#e8862a" stroke-width="2"/><rect x="12" y="12" width="7" height="7" fill="#e8862a"/><rect x="20.5" y="12" width="7" height="7" fill="#e8862a"/><rect x="12" y="20.5" width="7" height="7" fill="#e8862a"/><rect x="29" y="20.5" width="7" height="7" fill="#e8862a"/><rect x="20.5" y="29" width="7" height="7" fill="#e8862a"/><rect x="29" y="29" width="7" height="7" fill="#e8862a"/></svg>',
+  pipes: '<svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true"><path d="M6 18h16a6 6 0 0 1 6 6v18" fill="none" stroke="#2fb8a8" stroke-width="8"/><path d="M28 24h14" stroke="#2fb8a8" stroke-width="8"/><circle cx="28" cy="24" r="6" fill="#1f8a7a"/><path d="M36 33c0 3-2 5-4 5s-4-2-4-5 4-8 4-8 4 5 4 8z" fill="#4a8fe0" transform="translate(4 2)"/></svg>'
+};
 const DIFF = [['Dễ', 'Easy'], ['Vừa', 'Medium'], ['Khó', 'Hard']];
 let prog = Hub.get('prog', {}), cat = 'cipher', diff = Hub.get('diff', 0), lv = 0, ctx = null, started = false;
 const key = (c, d, l) => c + d + '-' + l;
@@ -27,12 +37,12 @@ function home() {
   show('home'); ctx = null;
   $('h-title').textContent = T('Thử Thách Trí Tuệ', 'Brain Challenge');
   $('h-sub').textContent = T('8 thể loại · 3 độ khó · 720 màn · ', '8 types · 3 levels · 720 puzzles · ') + '⭐ ' + total() + '/2160';
-  $('cats').innerHTML = L.CATS.map((c) => { const i = INFO[c], s = catStars(c); return '<button class="cat" data-c="' + c + '"><span class="ic" style="background:' + i[5] + '">' + i[0] + '</span><b>' + T(i[1], i[2]) + '</b><small>' + T(i[3], i[4]) + '</small><span class="pr"><i style="width:' + (s / 270 * 100).toFixed(1) + '%"></i></span><small>⭐ ' + s + '/270</small></button>'; }).join('');
+  $('cats').innerHTML = L.CATS.map((c) => { const i = INFO[c], s = catStars(c); return '<button class="cat" data-c="' + c + '"><span class="ic" style="background:' + i[5] + '">' + ICON[c] + '</span><b>' + T(i[1], i[2]) + '</b><small>' + T(i[3], i[4]) + '</small><span class="pr"><i style="width:' + (s / 270 * 100).toFixed(1) + '%"></i></span><small>⭐ ' + s + '/270</small></button>'; }).join('');
 }
 $('cats').onclick = (e) => { const b = e.target.closest('[data-c]'); if (!b) return; Hub.sound.play('click'); cat = b.dataset.c; levels(); };
 function levels() {
   show('levels'); ctx = null; const i = INFO[cat];
-  $('lv-title').textContent = i[0] + ' ' + T(i[1], i[2]); $('lv-desc').textContent = T(i[3], i[4]); $('lv-stars').textContent = '⭐ ' + catStars(cat);
+  $('lv-title').textContent = T(i[1], i[2]); $('lv-desc').textContent = T(i[3], i[4]); $('lv-stars').textContent = '⭐ ' + catStars(cat);
   $('diff').innerHTML = DIFF.map((d, k) => '<button data-d="' + k + '" aria-pressed="' + (k === diff) + '">' + T(d[0], d[1]) + '</button>').join('');
   const top = unlockedTo(cat, diff);
   $('grid30').innerHTML = Array.from({ length: L.LEVELS }, (_, l) => { const s = starsOf(cat, diff, l); return '<button data-l="' + l + '" class="' + (s ? 'done' : '') + (l === top ? ' cur' : '') + '"' + (l > top ? ' disabled' : '') + ' aria-label="' + T('Màn ', 'Level ') + (l + 1) + '">' + (l > top ? '🔒' : l + 1) + '<small>' + (s ? '★'.repeat(s) : '') + '</small></button>'; }).join('');
@@ -48,7 +58,7 @@ function msg(s, bad) { const m = $('pl-msg'); m.textContent = s || ''; m.classNa
 function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 function play(l, attempt = 0) {
   lv = l; show('play'); msg(''); const i = INFO[cat];
-  $('pl-title').textContent = i[0] + ' ' + T(DIFF[diff][0], DIFF[diff][1]) + ' · ' + T('Màn ', 'Level ') + (l + 1);
+  $('pl-title').textContent = T(DIFF[diff][0], DIFF[diff][1]) + ' · ' + T('Màn ', 'Level ') + (l + 1);
   $('hint-lbl').textContent = T('Gợi ý', 'Hint');
   ctx = { cat, d: diff, l, hints: 0, slips: 0, done: false, attempt };
   if (!started) { started = true; Hub.started(); }

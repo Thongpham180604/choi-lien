@@ -22,8 +22,8 @@
   "added": "2026-12-17",
   "cardMode": "_best",
   "scoreFormat": "moves",
-  "help": "Kéo ngược từ bất kỳ đâu (như kéo ná) rồi thả để đánh; kéo càng xa càng mạnh. Bóng nảy khi chạm tường.\n\nCát làm bóng chậm lại. Rơi xuống nước bị phạt 1 gậy và đặt lại chỗ cũ. Thanh tím quay sẽ đẩy bóng. Tổng số gậy càng ít càng tốt; par là số gậy chuẩn của lỗ.",
-  "help_en": "Drag back from anywhere (like a slingshot) and release to putt; longer drags hit harder. The ball bounces off walls.\n\nSand slows the ball. Water costs a stroke and puts you back. Purple bars spin and push the ball. Fewer total strokes is better; par is the expected strokes for the hole.",
+  "help": "Kéo ngược từ bất kỳ đâu (như kéo ná) rồi thả để đánh; kéo càng xa càng mạnh. Bóng nảy khi chạm tường.\n\nCát làm bóng chậm lại. Rơi xuống nước bị phạt 1 gậy và đặt lại chỗ cũ. Thanh tím quay sẽ đẩy bóng. Tổng số gậy càng ít càng tốt; par là số gậy chuẩn của lỗ.\n\nBa sân: Sân Xanh, Sân Gương (lật ngang, chướng ngại quay ngược) và Sân Gió (gió đẩy bóng – xem mũi tên góc phải). Đánh xong 18 lỗ để mở sân kế tiếp. Ván đang đánh được lưu, lần sau tiếp tục đúng lỗ đó. Quá par + 5 gậy thì tự sang lỗ. Mỗi vòng cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở bóng màu, đường ngắm dài hơn và đuôi sao.",
+  "help_en": "Drag back from anywhere (like a slingshot) and release to putt; longer drags hit harder. The ball bounces off walls.\n\nSand slows the ball. Water costs a stroke and puts you back. Purple bars spin and push the ball. Fewer total strokes is better; par is the expected strokes for the hole.\n\nThree courses: Green, Mirror (flipped, spinners reversed) and Windy (wind pushes the ball – see the arrow at top right). Finish 18 holes to unlock the next course. A round in progress is saved and resumes at the same hole. Over par + 5 strokes moves you to the next hole. Every round gives XP; the 3 open missions give bonus XP; levels unlock coloured balls, a longer aim guide and a star trail.",
   "controls": {
     "keyboard": "Chuột: kéo ngược và thả",
     "keyboard_en": "Mouse: drag back and release",

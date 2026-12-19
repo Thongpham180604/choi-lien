@@ -1,15 +1,27 @@
 // Hợp Nhất Trái Cây – thả trái cây vào hộp, hai trái giống nhau chạm nhau thì hợp thành trái lớn hơn.
-import { Hub, T, canvas, pointer, keys, particles, text, panel } from './kit.js';
+import { Hub, T, canvas, pointer, keys, particles, text, panel, career } from './kit.js';
 const W = 360, H = 600, L = 18, R = 342, B = 584, TOP = 128, C = canvas(W, H), P = particles();
 const F = [['Anh đào', 'Cherry', '#e8364f', 12], ['Dâu', 'Strawberry', '#f0506a', 16], ['Nho', 'Grape', '#8a5ad6', 21], ['Quýt', 'Tangerine', '#f6a03c', 26], ['Hồng', 'Persimmon', '#f07a3c', 32], ['Táo', 'Apple', '#e8434f', 38], ['Lê', 'Pear', '#d8d860', 45], ['Đào', 'Peach', '#f8a8b8', 52], ['Dứa', 'Pineapple', '#f2c14e', 60], ['Dưa lưới', 'Melon', '#a8d86a', 69], ['Dưa hấu', 'Watermelon', '#3fa85a', 79]];
-let s, state, tg = 0, aimX = W / 2, cool = 0, overT = 0;
-function reset() { s = { b: [], score: 0, next: rnd(), cur: rnd(), best: 0 }; state = 'ready'; P.clear(); overT = 0; }
+const CAR = career({
+  missions: [
+    { id: 'sc', stat: 'score', n: [500, 1200, 2500, 4000, 6000], vi: 'Đạt {n} điểm', en: 'Score {n}' },
+    { id: 'fr', stat: 'tier', n: [6, 7, 8, 9, 10, 11], f: (n) => T(F[Math.min(10, n - 1)][0], F[Math.min(10, n - 1)][1]), vi: 'Tạo được một quả {n}', en: 'Make a {n}' },
+    { id: 'mg', stat: 'merges', n: [20, 40, 70, 110], vi: 'Hợp nhất {n} lần', en: 'Merge {n} times' },
+    { id: 'ch', stat: 'chain', n: [3, 4, 5, 6], vi: 'Chuỗi hợp nhất {n} liên tiếp', en: 'Chain {n} merges' },
+    { id: 'dr', stat: 'drops', n: [40, 80, 130], vi: 'Thả {n} trái trong một ván', en: 'Drop {n} fruits in a game' }
+  ],
+  unlocks: [{ lv: 2, vi: 'Hiện đường rơi rõ hơn', en: 'Clearer drop guide' }, { lv: 3, vi: 'Búa phá trái (nhận khi tạo Táo trở lên)', en: 'Hammer (earned from Apple+)' }, { lv: 5, vi: 'Bắt đầu với 1 búa', en: 'Start with a hammer' }, { lv: 8, vi: 'Đổi trái đang cầm (phím X)', en: 'Swap held fruit (X key)' }]
+});
+let s, state, tg = 0, aimX = W / 2, cool = 0, overT = 0, hammer = false, chainT = 0, chain = 0;
+const HB = [18, 58, 36, 36], SB = [60, 58, 36, 36], inB = (x, y, b) => x >= b[0] && y >= b[1] && x <= b[0] + b[2] && y <= b[1] + b[3];
+function reset() { s = { b: [], score: 0, next: rnd(), cur: rnd(), best: 0, hm: CAR.has(5) ? 1 : 0, swaps: CAR.has(8) ? 2 : 0, drops: 0 }; state = 'ready'; P.clear(); overT = 0; hammer = false; chain = 0; CAR.begin(); }
+function swap() { if (!s.swaps || state === 'over') return; s.swaps--; [s.cur, s.next] = [s.next, s.cur]; Hub.sound.play('click'); }
 function rnd() { return Math.floor(Math.random() * 5); }
 function dropIt() {
   if (Hub.paused || state === 'over' || cool > 0) return;
   if (state === 'ready') { state = 'run'; Hub.started(); }
   const r = F[s.cur][3]; s.b.push({ x: Math.max(L + r, Math.min(R - r, aimX)), y: 96, vx: 0, vy: 0, k: s.cur, r, age: 0, pop: 0 });
-  s.cur = s.next; s.next = rnd(); cool = 0.45; Hub.sound.tone(500, 0.05, 'triangle', 0.08);
+  s.cur = s.next; s.next = rnd(); cool = 0.45; s.drops++; CAR.max('drops', s.drops); Hub.sound.tone(500, 0.05, 'triangle', 0.08);
 }
 function step(dt) {
   for (const o of s.b) { o.vy += 1100 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.age += dt; o.pop = Math.max(0, o.pop - dt); }
@@ -34,22 +46,28 @@ function merge(a, b) {
   a.dead = b.dead = true; const k = a.k + 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
   if (k >= F.length) { s.score += 500; P.burst(x, y, '#f2c14e', 40, 220); Hub.sound.play('record'); Hub.unlock('double'); return; }
   s.b.push({ x, y, vx: 0, vy: -60, k, r: F[k][3], age: 1, pop: 0.2 });
-  s.score += (k + 1) * (k + 2) / 2 * 2; s.best = Math.max(s.best, k);
+  chain = chainT > 0 ? chain + 1 : 1; chainT = 0.9; const mult = Math.min(4, 1 + (chain - 1) * 0.5);
+  s.score += Math.round((k + 1) * (k + 2) / 2 * 2 * mult); s.best = Math.max(s.best, k);
+  if (chain >= 2) P.text(x, y - 20, 'x' + mult, '#e8536f'); CAR.add('merges'); CAR.max('chain', chain); CAR.max('tier', k + 1); CAR.max('score', s.score);
+  if (k >= 5 && CAR.has(3)) { s.hm++; P.text(x, y - 36, T('+1 búa', '+1 hammer'), '#7b68c8'); }
   P.burst(x, y, F[k][2], 10 + k * 2, 100 + k * 10); Hub.sound.play('merge', k);
   if (k >= 5) Hub.unlock('apple'); if (k >= 8) Hub.unlock('pine'); if (k === F.length - 1) { Hub.unlock('water'); Hub.toast('🍉 ' + T('Dưa hấu!', 'Watermelon!')); }
 }
 function update(dt) {
-  tg += dt; P.update(dt); cool -= dt; if (state !== 'run') return;
+  tg += dt; P.update(dt); cool -= dt; chainT -= dt; if (state !== 'run') return;
   step(dt);
   const over = s.b.some((o) => o.age > 1 && o.y - o.r < TOP && Math.abs(o.vy) < 60);
   overT = over ? overT + dt : Math.max(0, overT - dt * 2);
-  if (overT > 2.2) { state = 'over'; Hub.gameOver({ score: s.score, title: T('Hộp đầy rồi!', 'The box is full!'), lines: [T('Trái lớn nhất: ', 'Biggest fruit: ') + T(F[s.best][0], F[s.best][1])], delay: 500 }); }
+  if (overT > 2.2) { state = 'over'; CAR.max('score', s.score); Hub.gameOver({ score: s.score, title: T('Hộp đầy rồi!', 'The box is full!'), lines: [T('Trái lớn nhất: ', 'Biggest fruit: ') + T(F[s.best][0], F[s.best][1])].concat(CAR.end(s.score / 25)), delay: 500 }); }
 }
 function fruit(ctx, k, x, y, r, pop) {
   const [, , c] = F[k], rr = r * (1 + pop * 0.6);
   ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
   if (k === 10) { ctx.strokeStyle = '#2f7a42'; ctx.lineWidth = rr * 0.1; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.ellipse(x + i * rr * 0.32, y, rr * 0.12, rr * 0.95, 0, 0, 7); ctx.stroke(); } }
-  if (k === 8) { ctx.strokeStyle = 'rgba(140,90,20,.4)'; ctx.lineWidth = 1.5; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(x - rr, y + i * rr * 0.3); ctx.lineTo(x + rr, y + i * rr * 0.3 + rr * 0.5); ctx.stroke(); } ctx.fillStyle = '#3fa85a'; ctx.beginPath(); ctx.moveTo(x - 8, y - rr + 4); ctx.lineTo(x, y - rr - 14); ctx.lineTo(x + 8, y - rr + 4); ctx.fill(); }
+  if (k === 8) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.clip(); ctx.strokeStyle = 'rgba(140,90,20,.35)'; ctx.lineWidth = Math.max(0.6, rr * 0.03); for (let i = -4; i <= 4; i++) { ctx.beginPath(); ctx.moveTo(x - rr, y + i * rr * 0.3 - rr * 0.25); ctx.lineTo(x + rr, y + i * rr * 0.3 + rr * 0.25); ctx.moveTo(x - rr, y + i * rr * 0.3 + rr * 0.25); ctx.lineTo(x + rr, y + i * rr * 0.3 - rr * 0.25); ctx.stroke(); } ctx.restore(); ctx.fillStyle = '#3fa85a'; ctx.beginPath(); ctx.moveTo(x - rr * 0.22, y - rr * 0.9); ctx.lineTo(x - rr * 0.3, y - rr * 1.3); ctx.lineTo(x - rr * 0.08, y - rr * 1.05); ctx.lineTo(x, y - rr * 1.4); ctx.lineTo(x + rr * 0.08, y - rr * 1.05); ctx.lineTo(x + rr * 0.3, y - rr * 1.3); ctx.lineTo(x + rr * 0.22, y - rr * 0.9); ctx.fill(); }
+  if (k === 7) { ctx.strokeStyle = 'rgba(200,90,110,.35)'; ctx.lineWidth = Math.max(1, rr * 0.05); ctx.beginPath(); ctx.arc(x + rr * 0.15, y, rr * 0.85, -1.2, 1.2); ctx.stroke(); }
+  if (k === 6) { ctx.fillStyle = 'rgba(120,120,30,.25)'; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(x + Math.cos(i * 2.1) * rr * 0.55, y + Math.sin(i * 2.1) * rr * 0.55, Math.max(0.8, rr * 0.04), 0, 7); ctx.fill(); } }
+  if (k === 2) { ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x + Math.cos(i * 1.26) * rr * 0.5, y + Math.sin(i * 1.26) * rr * 0.5, rr * 0.3, 0, 7); ctx.fill(); } }
   if (k === 9) { ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(x, y, rr * (0.3 + i * 0.12), i, i + 2); ctx.stroke(); } }
   if (k <= 1 || k === 5 || k === 3 || k === 4) { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - rr * 0.85); ctx.quadraticCurveTo(x + 3, y - rr * 1.25, x + 6, y - rr * 1.35); ctx.stroke(); ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.ellipse(x + 6, y - rr * 1.1, rr * 0.28, rr * 0.13, -0.5, 0, 7); ctx.fill(); }
   ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(x - rr * 0.35, y - rr * 0.4, rr * 0.28, rr * 0.16, -0.6, 0, 7); ctx.fill();
@@ -60,18 +78,26 @@ function render() {
   const ctx = C.ctx; ctx.fillStyle = '#fff6e8'; ctx.fillRect(0, 0, W, H);
   panel(ctx, L - 6, 108, R - L + 12, B - 108 + 8, 16, '#f6e2c4'); panel(ctx, L, 112, R - L, B - 112, 12, '#fffaf2');
   ctx.strokeStyle = overT > 0 ? 'rgba(232,83,111,' + (0.4 + Math.sin(tg * 15) * 0.3) + ')' : 'rgba(232,83,111,.25)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, TOP); ctx.lineTo(R, TOP); ctx.stroke(); ctx.setLineDash([]);
-  if (state !== 'over' && cool <= 0) { ctx.strokeStyle = 'rgba(123,104,200,.25)'; ctx.beginPath(); ctx.moveTo(aimX, 110); ctx.lineTo(aimX, B); ctx.stroke(); }
+  if (state !== 'over' && cool <= 0 && !hammer) { ctx.strokeStyle = CAR.has(2) ? 'rgba(123,104,200,.55)' : 'rgba(123,104,200,.25)'; ctx.lineWidth = CAR.has(2) ? 2 : 1; ctx.beginPath(); ctx.moveTo(aimX, 110); ctx.lineTo(aimX, B); ctx.stroke(); }
   for (const o of s.b) fruit(ctx, o.k, o.x, o.y, o.r, o.pop);
   const r = F[s.cur][3]; if (cool <= 0 && state !== 'over') fruit(ctx, s.cur, Math.max(L + r, Math.min(R - r, aimX)), 80, r, 0);
+  if (hammer) { ctx.fillStyle = 'rgba(123,104,200,.12)'; ctx.fillRect(L, 112, R - L, B - 112); text(ctx, T('Chạm một trái để đập', 'Tap a fruit to smash'), W / 2, 150, 14, '#7b68c8', 'center', 900); }
   P.draw(ctx);
+  if (CAR.has(3)) { panel(ctx, HB[0], HB[1], HB[2], HB[3], 12, hammer ? '#7b68c8' : s.hm ? '#f3eefb' : '#eee'); ctx.save(); ctx.translate(HB[0] + 18, HB[1] + 20); ctx.rotate(-0.6); ctx.fillStyle = hammer ? '#fff' : '#8a4a3a'; ctx.fillRect(-2, -4, 4, 18); ctx.fillStyle = hammer ? '#fff' : '#5a5470'; ctx.fillRect(-9, -11, 18, 9); ctx.restore(); text(ctx, String(s.hm), HB[0] + 32, HB[1] + 34, 11, '#e8536f', 'center', 900); }
+  if (CAR.has(8)) { panel(ctx, SB[0], SB[1], SB[2], SB[3], 12, s.swaps ? '#f3eefb' : '#eee'); text(ctx, '⇄', SB[0] + 18, SB[1] + 26, 20, s.swaps ? '#7b68c8' : '#bbb', 'center', 900); text(ctx, String(s.swaps), SB[0] + 32, SB[1] + 34, 11, '#e8536f', 'center', 900); }
   text(ctx, String(s.score), 20, 40, 26, '#352d5c', 'left', 900);
   text(ctx, T('Tiếp', 'Next'), W - 54, 26, 11, '#655e85', 'center', 700); fruit(ctx, s.next, W - 54, 50, Math.min(18, F[s.next][3]), 0);
   for (let i = 0; i < F.length; i++) fruit(ctx, i, 120 + i * 13, 26, 5, 0);
   text(ctx, T('Chạm để thả', 'Tap to drop'), 160, 50, 11, '#655e85', 'center', 700);
+  if (state === 'ready' && !s.b.length) CAR.draw(ctx, W / 2, 300, 290);
 }
-pointer(C.cv, W, H, { down(x) { aimX = x; }, move(x) { aimX = x; }, up(x) { aimX = x; dropIt(); } });
-keys((c) => { if (c === 'Space' || c === 'ArrowDown') dropIt(); });
+let tool = false;
+pointer(C.cv, W, H, {
+  down(x, y) { tool = false; if (CAR.has(3) && inB(x, y, HB)) { tool = true; if (s.hm) { hammer = !hammer; Hub.sound.play('click'); } return; } if (CAR.has(8) && inB(x, y, SB)) { tool = true; swap(); return; } if (hammer) { tool = true; const o = s.b.find((f) => Math.hypot(f.x - x, f.y - y) < f.r + 4); if (o) { o.dead = true; s.b = s.b.filter((f) => !f.dead); s.hm--; hammer = false; P.burst(o.x, o.y, F[o.k][2], 18, 140); Hub.sound.play('boom'); Hub.vibrate(30); } return; } aimX = x; },
+  move(x) { if (!tool) aimX = x; }, up(x) { if (tool) return; aimX = x; dropIt(); }
+});
+keys((c) => { if (c === 'Space' || c === 'ArrowDown') dropIt(); if (c === 'KeyX' && CAR.has(8)) swap(); });
 addEventListener('keydown', (e) => { if (e.code === 'ArrowLeft') aimX = Math.max(L, aimX - 16); if (e.code === 'ArrowRight') aimX = Math.min(R, aimX + 16); });
 Hub.on('restart', reset);
 reset(); Hub.loop(update, render, 120).start();
-window.__t = { get s() { return s; }, get state() { return state; }, drop: (x) => { aimX = x; cool = 0; dropIt(); } };
+window.__t = { CAR, get s() { return s; }, get state() { return state; }, drop: (x) => { aimX = x; cool = 0; dropIt(); } };

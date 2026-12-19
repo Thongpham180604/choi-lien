@@ -22,8 +22,8 @@
   "order": 43,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Di chuyển rồi chạm/nhấn để thả quả. Hai quả giống nhau chạm nhau sẽ hợp thành quả tiếp theo trong chuỗi 11 loại.\n\nTrái cây chất quá vạch đỏ quá lâu là thua. Quả tiếp theo hiện ở góc trên.",
-  "help_en": "Move and tap/click to drop. Two identical fruits merge into the next of 11 kinds.\n\nIf fruit stays above the red line too long, the game ends. The next fruit is shown at the top.",
+  "help": "Di chuyển rồi chạm/nhấn để thả quả. Hai quả giống nhau chạm nhau sẽ hợp thành quả tiếp theo trong chuỗi 11 loại.\n\nTrái cây chất quá vạch đỏ quá lâu là thua. Quả tiếp theo hiện ở góc trên.\n\nHợp nhất liên tiếp trong chưa đầy 1 giây tạo chuỗi nhân điểm. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở đường rơi rõ hơn, Búa phá trái (nhận khi tạo Táo trở lên, chạm nút búa rồi chạm trái cần đập) và nút Đổi trái đang cầm (phím X).",
+  "help_en": "Move and tap/click to drop. Two identical fruits merge into the next of 11 kinds.\n\nIf fruit stays above the red line too long, the game ends. The next fruit is shown at the top.\n\nMerges within a second of each other build a score multiplier chain. Every game gives XP; the 3 open missions give bonus XP. Levels unlock a clearer drop guide, the Hammer (earned by making an Apple or bigger – tap the hammer, then the fruit to smash) and a Swap button for the held fruit (X key).",
   "controls": {
     "keyboard": "← → di chuyển, Space thả · hoặc dùng chuột",
     "keyboard_en": "← → to move, Space to drop · or use the mouse",

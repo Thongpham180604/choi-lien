@@ -1,20 +1,39 @@
 // Đua Xe Phố – lách xe trên đường cao tốc, nhặt xu và bình nitro. Chế độ 2 người chia đôi màn hình, cùng một dòng xe công bằng.
-import { Hub, T, canvas, keys, particles, text, prompt, seg, PAL } from './kit.js';
+import { Hub, T, canvas, keys, particles, text, prompt, seg, panel, career } from './kit.js';
 const W = 360, H = 600, C = canvas(W, H), P = particles();
 const MODES = [['solo', 'Một mình', 'Solo'], ['duo', '2 người', '2 players']];
+// Gara: tiêu xu (để dành qua các lượt) nâng cấp xe – nitro lâu hơn, giáp đỡ va chạm, nam châm hút xu
+const UPG = [['nitro', 'Nitro', 'Nitro', 'lâu hơn', 'longer'], ['armor', 'Giáp', 'Armor', 'đỡ va', 'absorbs hits'], ['mag', 'Nam châm', 'Magnet', 'hút xu', 'pulls coins']];
+const COST = [60, 150, 320, 600, 1000];
+const CAR = career({
+  missions: [
+    { id: 'd', stat: 'dist', n: [500, 1000, 1800, 2800, 4000, 5500], vi: 'Chạy {n} m', en: 'Drive {n} m' },
+    { id: 'c', stat: 'coins', n: [15, 30, 50, 80, 120], vi: 'Nhặt {n} xu trong một lượt', en: 'Grab {n} coins in a run' },
+    { id: 'n', stat: 'near', n: [5, 10, 20, 35], vi: 'Lách sát nút {n} lần', en: '{n} near misses' },
+    { id: 's', stat: 'smash', n: [3, 8, 15], vi: 'Húc bay {n} xe bằng nitro', en: 'Smash {n} cars with nitro' },
+    { id: 'u', stat: 'nitro', n: [2, 4, 7], vi: 'Dùng {n} bình nitro', en: 'Use {n} nitro tanks' }
+  ],
+  unlocks: [{ lv: 2, vi: 'Sơn xe Xanh ngọc', en: 'Teal paint' }, { lv: 4, vi: 'Sơn xe Cam lửa', en: 'Flame paint' }, { lv: 5, vi: 'Khởi đầu nhanh hơn', en: 'Faster start' }, { lv: 7, vi: 'Sơn xe Vàng', en: 'Gold paint' }, { lv: 9, vi: 'Xu rơi nhiều hơn', en: 'More coins' }]
+});
+const TRAFFIC = ['#e8536f', '#f29c3c', '#9aa0b5', '#3fb47a', '#4a8fe0', '#c8b8a0', '#5a5470'];
+const PAINT = [['#7b68c8', 1], ['#2fb8a8', 2], ['#f2683c', 4], ['#e8b52a', 7]];
+const paint = () => PAINT.filter((p) => CAR.has(p[1])).pop()[0];
+let bank = Hub.get('bank', 0), up = Object.assign({ nitro: 0, armor: 0, mag: 0 }, Hub.get('up', {}));
+const SHOP = (i) => [W / 2 - 150 + i * 102, H / 2 + 60, 96, 78];
+function buy(i) { const k = UPG[i][0], c = COST[up[k]]; if (c == null) return; if (bank < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; } bank -= c; up[k]++; Hub.set('bank', bank); Hub.set('up', up); Hub.sound.play('bonus'); }
 let mode = Hub.get('mode', 'solo'), roads, state, held, tg = 0, seed;
 function mk(seedv) { let s = seedv; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-function road(x0, w, id) { return { x0, w, id, car: { x: x0 + w / 2, vx: 0 }, dist: 0, sp: 260, cars: [], items: [], next: 300, r: mk(seed), coins: 0, alive: true, nitro: 0, shake: 0, near: 0 }; }
+function road(x0, w, id) { return { x0, w, id, armor: mode === 'duo' ? 0 : up.armor > 0 ? Math.ceil(up.armor / 2) : 0, car: { x: x0 + w / 2, vx: 0 }, dist: 0, sp: mode !== 'duo' && CAR.has(5) ? 320 : 260, smash: 0, nit: 0, cars: [], items: [], next: 300, r: mk(seed), coins: 0, alive: true, nitro: 0, shake: 0, near: 0 }; }
 function reset() {
-  seed = (Math.random() * 1e9) | 0 || 7; state = 'ready'; P.clear();
+  seed = (Math.random() * 1e9) | 0 || 7; state = 'ready'; P.clear(); CAR.begin();
   roads = mode === 'duo' ? [road(0, 178, 0), road(182, 178, 1)] : [road(30, 300, 0)];
 }
 const lanes = (rd) => (rd.w > 200 ? 4 : 3);
 function spawn(rd) {
   const n = lanes(rd), lw = rd.w / n, r = rd.r, k = Math.min(n - 1, 1 + (r() < Math.min(0.55, rd.dist / 20000) ? 1 : 0)), used = new Set();
-  for (let i = 0; i < k; i++) { let l; do l = Math.floor(r() * n); while (used.has(l)); used.add(l); rd.cars.push({ x: rd.x0 + lw * (l + 0.5), y: -80, v: 60 + r() * 90, c: PAL[Math.floor(r() * 7)], truck: r() < 0.2 }); }
+  for (let i = 0; i < k; i++) { let l; do l = Math.floor(r() * n); while (used.has(l)); used.add(l); rd.cars.push({ x: rd.x0 + lw * (l + 0.5), y: -80, v: 60 + r() * 90, c: TRAFFIC[Math.floor(r() * 7)], truck: r() < 0.2 }); }
   const free = [...Array(n).keys()].filter((l) => !used.has(l)); const fl = free[Math.floor(r() * free.length)];
-  if (r() < 0.55) rd.items.push({ x: rd.x0 + lw * (fl + 0.5), y: -40, t: r() < 0.12 ? 'n' : 'c' });
+  if (r() < (mode !== 'duo' && CAR.has(9) ? 0.7 : 0.55)) rd.items.push({ x: rd.x0 + lw * (fl + 0.5), y: -40, t: r() < 0.12 ? 'n' : 'c' });
   rd.next = 170 + r() * 120 - Math.min(70, rd.dist / 300);
 }
 function start() { if (state === 'ready') { state = 'run'; Hub.started(); } }
@@ -29,7 +48,8 @@ function end() {
   if (mode === 'duo') { const a = roads[0], b = roads[1], w = a.alive ? 0 : b.alive ? 1 : (a.dist >= b.dist ? 0 : 1); Hub.unlock('duo');
     Hub.gameOver({ score: 0, mode, won: true, title: T('Người ', 'Player ') + (w + 1) + T(' thắng!', ' wins!'), lines: [T('Quãng đường: ', 'Distance: ') + Math.floor(a.dist / 10) + 'm – ' + Math.floor(b.dist / 10) + 'm'], delay: 1000, format: () => '–' }); return; }
   const rd = roads[0], m = Math.floor(rd.dist / 10), sc = m + rd.coins * 10;
-  Hub.gameOver({ score: sc, mode, title: T('Đâm xe rồi!', 'Crashed!'), lines: [m + ' m · ' + rd.coins + ' ' + T('xu', 'coins')], delay: 1000 });
+  bank += rd.coins; Hub.set('bank', bank);
+  Hub.gameOver({ score: sc, mode, title: T('Đâm xe rồi!', 'Crashed!'), lines: [m + ' m · ' + rd.coins + ' ' + T('xu', 'coins') + ' · ' + T('Gara: ', 'Garage: ') + bank + T(' xu', ' coins')].concat(CAR.end(m / 25 + rd.coins / 2)), delay: 1000 });
 }
 function update(dt) {
   tg += dt; P.update(dt);
@@ -43,21 +63,25 @@ function update(dt) {
     rd.sp = Math.min(720, rd.sp + dt * 7); rd.dist += sp * dt; rd.next -= sp * dt; if (rd.next <= 0) spawn(rd);
     const cy = H - 110, cw = rd.w > 200 ? 30 : 24;
     for (const c of rd.cars) { c.y += (sp - c.v) * dt;
-      const ch = c.truck ? 90 : 56; if (Math.abs(c.x - rd.car.x) < cw - 4 && Math.abs(c.y - cy) < (ch + 56) / 2 - 8) { if (rd.nitro > 0) { c.y = H + 200; P.burst(c.x, cy - 30, '#fff', 12, 150); rd.coins++; } else { crash(rd); break; } }
-      if (!c.passed && c.y > cy + 40) { c.passed = 1; if (Math.abs(c.x - rd.car.x) < cw + 10) { rd.near++; P.text(rd.car.x, cy - 50, T('Sát nút!', 'Close!'), '#f2c14e'); if (rd.near >= 10) Hub.unlock('near'); } } }
-    for (const it of rd.items) { it.y += sp * dt; if (!it.got && Math.abs(it.x - rd.car.x) < 24 && Math.abs(it.y - cy) < 34) { it.got = 1; if (it.t === 'c') { rd.coins++; Hub.sound.tone(900, 0.05, 'square', 0.06); } else { rd.nitro = 3; Hub.sound.tone(300, 0.3, 'sawtooth', 0.12); Hub.unlock('nitro'); } } }
+      const ch = c.truck ? 90 : 56; if (Math.abs(c.x - rd.car.x) < cw - 4 && Math.abs(c.y - cy) < (ch + 56) / 2 - 8) { if (rd.nitro > 0) { c.y = H + 200; P.burst(c.x, cy - 30, '#fff', 12, 150); rd.coins++; if (rd.id === 0 && mode !== 'duo') CAR.add('smash'); } else if (rd.armor > 0) { rd.armor--; c.y = H + 200; rd.shake = 0.25; P.burst(c.x, cy - 30, '#8cc4ef', 16, 160); Hub.sound.play('boom'); Hub.vibrate && Hub.vibrate(40); } else { crash(rd); break; } }
+      if (!c.passed && c.y > cy + 40) { c.passed = 1; if (Math.abs(c.x - rd.car.x) < cw + 10) { rd.near++; if (mode !== 'duo') CAR.max('near', rd.near); P.text(rd.car.x, cy - 50, T('Sát nút!', 'Close!'), '#f2c14e'); if (rd.near >= 10) Hub.unlock('near'); } } }
+    const magR = mode !== 'duo' && up.mag ? 40 + up.mag * 25 : 0;
+    for (const it of rd.items) { it.y += sp * dt; if (magR && it.t === 'c' && !it.got && Math.hypot(it.x - rd.car.x, it.y - cy) < magR) { it.x += (rd.car.x - it.x) * Math.min(1, dt * 10); it.y += (cy - it.y) * Math.min(1, dt * 10); } if (!it.got && Math.abs(it.x - rd.car.x) < 24 && Math.abs(it.y - cy) < 34) { it.got = 1; if (it.t === 'c') { rd.coins++; if (mode !== 'duo') CAR.max('coins', rd.coins); Hub.sound.tone(900, 0.05, 'square', 0.06); } else { rd.nitro = 3 + (mode !== 'duo' ? up.nitro * 0.6 : 0); if (mode !== 'duo') CAR.add('nitro'); Hub.sound.tone(300, 0.3, 'sawtooth', 0.12); Hub.unlock('nitro'); } } }
     rd.cars = rd.cars.filter((c) => c.y < H + 120); rd.items = rd.items.filter((i) => i.y < H + 60 && !i.got);
-    if (solo) { const m = rd.dist / 10; if (m >= 1000) Hub.unlock('km1'); if (m >= 3000) Hub.unlock('km3'); if (rd.coins >= 50) Hub.unlock('coin50'); }
+    if (solo) { const m = rd.dist / 10; CAR.max('dist', Math.floor(m)); if (m >= 1000) Hub.unlock('km1'); if (m >= 3000) Hub.unlock('km3'); if (rd.coins >= 50) Hub.unlock('coin50'); }
   }
 }
 function car(ctx, x, y, w, h, c, me) {
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 3, y - h / 2 + 4, w, h, 8); ctx.fill();
   ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 8); ctx.fill();
   ctx.fillStyle = 'rgba(40,40,70,.75)'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 4, y - h / 2 + (me ? 10 : h - 22), w - 8, 12, 3); ctx.fill();
+  if (me) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x - 3, y - h / 2 + 24, 6, h - 26); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x - w / 2 - 2, y + h / 2 - 8, w + 4, 5); }
   ctx.fillStyle = me ? '#fff6b0' : '#ffd0d0'; ctx.fillRect(x - w / 2 + 3, y - h / 2 + (me ? 1 : h - 5), 6, 4); ctx.fillRect(x + w / 2 - 9, y - h / 2 + (me ? 1 : h - 5), 6, 4);
 }
 function render() {
   const ctx = C.ctx; ctx.fillStyle = '#7fcf8e'; ctx.fillRect(0, 0, W, H);
+  // cảnh ven đường trôi theo tốc độ: bụi cây, cột đèn
+  if (mode !== 'duo') { const off = roads[0].dist; for (let i = 0; i < 9; i++) { const y = ((i * 97 + off * 1) % (H + 80)) - 40; for (const x of [12, W - 14]) { if ((i + (x > 100)) % 3 === 0) { ctx.fillStyle = '#9aa0b5'; ctx.fillRect(x - 1.5, y - 14, 3, 26); ctx.fillStyle = '#fff6b0'; ctx.beginPath(); ctx.arc(x, y - 15, 3.5, 0, 7); ctx.fill(); } else { ctx.fillStyle = (i % 2) ? '#4fa868' : '#5fb878'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.arc(x + (x < 100 ? 4 : -4), y - 7, 7, 0, 7); ctx.fill(); } } } }
   for (const rd of roads) {
     ctx.save(); if (rd.shake) ctx.translate((Math.random() - 0.5) * 10 * rd.shake, 0);
     ctx.save(); ctx.beginPath(); ctx.rect(rd.x0, 0, rd.w, H); ctx.clip();
@@ -68,25 +92,32 @@ function render() {
     const cw = rd.w > 200 ? 30 : 24;
     for (const it of rd.items) { if (it.t === 'c') { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(it.x, it.y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#e8a52a'; ctx.beginPath(); ctx.arc(it.x, it.y, 5, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.roundRect(it.x - 9, it.y - 13, 18, 26, 5); ctx.fill(); text(ctx, 'N', it.x, it.y + 5, 13, '#fff', 'center', 900); } }
     for (const c of rd.cars) car(ctx, c.x, c.y, cw, c.truck ? 90 : 56, c.c, false);
-    const pc = rd.id === 0 ? '#7b68c8' : '#e8536f';
+    const pc = rd.id === 0 ? (mode === 'duo' ? '#7b68c8' : paint()) : '#e8536f';
     if (rd.nitro > 0) { ctx.fillStyle = 'rgba(90,216,208,.5)'; ctx.beginPath(); ctx.moveTo(rd.car.x - 8, H - 80); ctx.lineTo(rd.car.x, H - 50 + Math.random() * 20); ctx.lineTo(rd.car.x + 8, H - 80); ctx.fill(); }
     if (rd.alive || state !== 'over' || tg % 0.3 < 0.15) car(ctx, rd.car.x, H - 110, cw, 56, rd.alive ? pc : '#999', true);
+    if (rd.armor > 0 && rd.alive) { ctx.strokeStyle = 'rgba(140,196,239,' + (0.55 + Math.sin(tg * 6) * 0.2) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(rd.car.x, H - 110, cw * 0.85, 38, 0, 0, 7); ctx.stroke(); }
     ctx.restore(); ctx.restore();
     const lx = rd.x0 + 10; text(ctx, Math.floor(rd.dist / 10) + ' m', lx, 28, 16, '#fff', 'left', 900); text(ctx, '● ' + rd.coins, lx, 48, 13, '#f2c14e', 'left', 800);
     if (mode === 'duo') text(ctx, 'P' + (rd.id + 1), rd.x0 + rd.w - 10, 28, 15, rd.id ? '#ffb3c3' : '#d3c9ff', 'right', 900);
   }
   P.draw(ctx);
-  if (state === 'ready') prompt(ctx, W, H, mode === 'duo' ? T('P1: A/D · P2: ←/→', 'P1: A/D · P2: ←/→') : T('Giữ trái/phải để lái', 'Hold left/right to steer'), mode === 'duo' ? T('Chạm nửa màn của mình để lái', 'Touch your half to steer') : T('Nitro giúp húc bay xe khác', 'Nitro smashes through cars'));
+  if (state === 'ready') prompt(ctx, W, mode === 'duo' ? H : 500, mode === 'duo' ? T('P1: A/D · P2: ←/→', 'P1: A/D · P2: ←/→') : T('Giữ trái/phải để lái', 'Hold left/right to steer'), mode === 'duo' ? T('Chạm nửa màn của mình để lái', 'Touch your half to steer') : T('Nitro giúp húc bay xe khác', 'Nitro smashes through cars'));
+  if (state === 'ready' && mode !== 'duo') {
+    ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, 500, W, 100); CAR.draw(ctx, W / 2, 56, 300);
+    panel(ctx, W / 2 - 150, H / 2 + 30, 300, 116, 16, 'rgba(255,255,255,.95)');
+    text(ctx, T('Gara', 'Garage') + ' · ' + bank + T(' xu', ' coins'), W / 2 - 138, H / 2 + 50, 12, '#352d5c', 'left', 900);
+    UPG.forEach((u, i) => { const [x, y, w, h] = SHOP(i), c = COST[up[u[0]]], ok = c != null && bank >= c; panel(ctx, x, y, w, h - 30, 12, ok ? '#f3eefb' : '#f2f0f6'); text(ctx, T(u[1], u[2]), x + w / 2, y + 18, 12, '#352d5c', 'center', 900); text(ctx, T(u[3], u[4]), x + w / 2, y + 32, 9, '#655e85', 'center', 700); for (let j = 0; j < 5; j++) { ctx.fillStyle = j < up[u[0]] ? '#f2c14e' : '#ddd6ec'; ctx.fillRect(x + 14 + j * 14, y + 38, 11, 4); } panel(ctx, x + 8, y + h - 26, w - 16, 22, 11, c == null ? '#3fb47a' : ok ? '#7b68c8' : '#c8c2d8'); text(ctx, c == null ? T('Tối đa', 'Max') : c + T(' xu', ''), x + w / 2, y + h - 11, 11, '#fff', 'center', 900); });
+  }
 }
-held = keys((c) => { if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(c)) start(); });
+held = keys((c) => { if (state === 'ready' && mode !== 'duo' && ['Digit1', 'Digit2', 'Digit3'].includes(c)) return buy(+c.slice(5) - 1); if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD', 'Space'].includes(c)) start(); });
 const touches = new Map();
 function retouch() { for (const rd of roads) rd.touch = 0; for (const [, p] of touches) { const rd = roads.find((r) => p.x >= r.x0 && p.x <= r.x0 + r.w) || roads[0]; rd.touch = p.x < rd.x0 + rd.w / 2 ? -1 : 1; } }
 const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
-C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused || state === 'over') return; start(); touches.set(e.pointerId, at(e)); retouch(); });
+C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused || state === 'over') return; if (state === 'ready' && mode !== 'duo') { const p = at(e); for (let i = 0; i < 3; i++) { const [x, y, w, h] = SHOP(i); if (p.x >= x && p.x <= x + w && p.y >= y - 30 && p.y <= y + h) { buy(i); return; } } if (p.y > H / 2 + 30 && p.y < H / 2 + 146) return; } start(); touches.set(e.pointerId, at(e)); retouch(); });
 C.cv.addEventListener('pointermove', (e) => { if (touches.has(e.pointerId)) { touches.set(e.pointerId, at(e)); retouch(); } });
 const lift = (e) => { touches.delete(e.pointerId); retouch(); };
 C.cv.addEventListener('pointerup', lift); C.cv.addEventListener('pointercancel', lift); C.cv.addEventListener('pointerleave', lift);
 seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);
 reset(); Hub.loop(update, render, 120).start();
-window.__t = { get roads() { return roads; }, get state() { return state; }, start, input };
+window.__t = { CAR, buy, get bank() { return bank; }, set bank(v) { bank = v; }, get roads() { return roads; }, get state() { return state; }, start, input };

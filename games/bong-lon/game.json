@@ -33,8 +33,8 @@
       "name_en": "3 minutes"
     }
   ],
-  "help": "Bóng đi theo chuột hoặc ngón tay (hoặc phím mũi tên). Ăn hạt màu để lớn dần. Lớn hơn bóng khác ít nhất 15% thì nuốt được nó; bóng to hơn bạn sẽ nuốt bạn.\n\nCàng lớn càng chậm và hơi teo dần, nên phải ăn liên tục. Bảng xếp hạng ở góc phải. Điểm là khối lượng lớn nhất đạt được.",
-  "help_en": "Your blob follows the mouse or your finger (or arrow keys). Eat dots to grow. Be at least 15% bigger than another blob to swallow it; bigger blobs will swallow you.\n\nBig blobs are slower and slowly shrink, so keep eating. The leaderboard is top right. Score is your peak mass.",
+  "help": "Bóng đi theo chuột hoặc ngón tay (hoặc phím mũi tên). Ăn hạt màu để lớn dần. Lớn hơn bóng khác ít nhất 15% thì nuốt được nó; bóng to hơn bạn sẽ nuốt bạn.\n\nCàng lớn càng chậm và hơi teo dần, nên phải ăn liên tục. Bảng xếp hạng ở góc phải. Điểm là khối lượng lớn nhất đạt được.\n\nLướt (Space hoặc nút ▸▸ góc phải) giúp tăng tốc ngắn để đuổi hoặc thoát, tốn một ít khối lượng. Gai xanh làm bóng lớn vỡ mất nửa khối lượng – bóng nhỏ có thể nấp sau gai. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở màu bóng mới, lướt hồi nhanh hơn và khởi đầu lớn hơn.",
+  "help_en": "Your blob follows the mouse or your finger (or arrow keys). Eat dots to grow. Be at least 15% bigger than another blob to swallow it; bigger blobs will swallow you.\n\nBig blobs are slower and slowly shrink, so keep eating. The leaderboard is top right. Score is your peak mass.\n\nDash (Space or the ▸▸ button) gives a short burst of speed to chase or escape, costing a little mass. Green spikes pop big blobs, halving their mass – small blobs can hide behind them. Every game gives XP; the 3 open missions give bonus XP; levels unlock new colours, a faster dash and a bigger start.",
   "controls": {
     "keyboard": "Di chuột hoặc mũi tên / W A S D",
     "keyboard_en": "Move the mouse or arrows / W A S D",

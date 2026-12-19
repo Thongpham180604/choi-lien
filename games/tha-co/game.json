@@ -25,6 +25,11 @@
   "cardMode": "_best",
   "modes": [
     {
+      "id": "ladder",
+      "name": "Thang hạng",
+      "name_en": "Ladder"
+    },
+    {
       "id": "easy",
       "name": "Dễ",
       "name_en": "Easy"
@@ -45,8 +50,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Chạm vào một cột để thả quân, quân rơi xuống ô trống thấp nhất. Xếp 4 quân cùng màu liền nhau theo hàng ngang, dọc hoặc chéo để thắng. Bàn đầy mà không ai thắng là hòa.",
-  "help_en": "Tap a column to drop a disc; it falls to the lowest empty slot. Connect four of your colour across, down or diagonally to win. A full board with no winner is a draw.",
+  "help": "Chạm vào một cột để thả quân, quân rơi xuống ô trống thấp nhất. Xếp 4 quân cùng màu liền nhau theo hàng ngang, dọc hoặc chéo để thắng. Bàn đầy mà không ai thắng là hòa.\n\nThang hạng: 10 bậc từ Tập sự tới Huyền thoại – mỗi trận thắng lên một bậc, máy tính toán sâu hơn và ít sai hơn.",
+  "help_en": "Tap a column to drop a disc; it falls to the lowest empty slot. Connect four of your colour across, down or diagonally to win. A full board with no winner is a draw.\n\nLadder: 10 tiers from Rookie to Legend – every win moves you up a tier and the CPU searches deeper and blunders less.",
   "controls": {
     "keyboard": "Phím 1–7 hoặc ← → và Enter",
     "keyboard_en": "Keys 1–7 or ← → and Enter",
