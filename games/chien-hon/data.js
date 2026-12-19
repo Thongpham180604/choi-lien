@@ -703,6 +703,46 @@ export const ADV_QDONE = [
 // Câu quát khi bọn cướp phát hiện người chơi · câu chuyện vãn quanh đống lửa (nghe lỏm khi lại gần mà chưa bị thấy)
 export const ADV_BARK = [['Có kẻ lạ!', 'Intruder!'], ['Bao vây nó!', 'Surround them!'], ['Mảnh ấn là của bọn ta!', 'The shards are ours!'], ['Dậy đi, có hàng tới!', 'Up, lads — company!'], ['Tự dẫn xác đến à?', 'Walked right in, did you?'], ['Đừng để nó chạy!', 'Don\'t let them run!']];
 export const ADV_IDLE = [['…nghe nói trùm sắp chia ấn cho bọn mình.', '…heard the boss will share the shards with us.'], ['Lửa tắt rồi kìa, thêm củi đi.', 'Fire\'s dying — throw on some wood.'], ['Đêm qua tao nghe tiếng ai khóc ngoài đồng.', 'Last night I heard someone weeping in the fields.'], ['Mảnh ấn làm tao mơ thấy chiến trận…', 'The shard gives me dreams of battle…'], ['Canh cho kỹ, nghe đồn có kẻ đang săn bọn mình.', 'Keep watch — word is someone is hunting us.'], ['Rượu hết rồi. Ai đi lấy?', 'We\'re out of wine. Who\'s going?']];
+// đợt 11 – bản đồ thế giới: một câu giới thiệu mỗi vùng (theo thứ tự REGIONS)
+export const ADV_MAPD = [
+  ['Làng chân núi dưới chùa cổ. Bọn cướp chiếm cuối làng, nhớt bò khắp ruộng.', 'A foothill village beneath an old temple. Bandits hold its far end; slimes creep through the paddies.'],
+  ['Rừng trúc gió reo, nơi một đao sư lạc lối dựng trại giữa sương.', 'A whispering bamboo grove where a lost sword master camps in the mist.'],
+  ['Mái ngói ướt mưa, đèn lồng đỏ và những họng súng trong bóng tối.', 'Rain-slick rooftops, red lanterns and gun barrels in the dark.'],
+  ['Đỉnh núi băng giá, sói trắng săn theo bầy, tượng đá ngủ dưới tuyết.', 'A frozen peak where white wolves hunt in packs and stone sentinels sleep under snow.'],
+  ['Lò rèn trong lòng núi lửa, kim loại chảy như sông.', 'A forge in the heart of a volcano, where metal runs like rivers.'],
+  ['Thung lũng không bao giờ tạnh sấm; hồn ma lượn trên đầu ngọn cỏ.', 'A valley where the thunder never stops and spirits drift above the grass.'],
+  ['Hòn đảo hoa rơi quanh năm — đẹp đến mức người ta quên mình đang bị săn.', 'An isle of endless falling petals — so lovely you forget you are being hunted.'],
+  ['Nơi tận cùng thế giới cũ: đá trôi lơ lửng, tiếng vọng không có chủ.', 'The edge of the old world: drifting stone and echoes with no source.'],
+  ['Thành cổ vùi trong cát, lăng mộ của những vị vua bị lãng quên.', 'An ancient city buried in sand, the tombs of forgotten kings.'],
+  ['Hang pha lê phát sáng, mỗi bước chân vang thành trăm tiếng.', 'Glowing crystal caverns where every step rings a hundred times.'],
+  ['Đền thờ dưới mưa đêm, nơi các võ sĩ cũ vẫn canh giữ lời thề.', 'A shrine under night rain, where old warriors still keep their oath.'],
+  ['Chiến trường xưa, nơi Ấn Trấn Hồn vỡ lần đầu tiên.', 'The ancient battlefield where the Soul Seal first shattered.']
+];
+// đợt 11 – lời chào của người kể chuyện mỗi vùng sau khi trùm đã ngã (thay câu chào cũ)
+export const ADV_WON = [
+  ['Cả làng ngủ yên rồi, cháu ạ. Lâu lắm mới nghe tiếng trẻ con cười ngoài ruộng.', 'The whole village sleeps soundly now, child. It has been so long since I heard children laughing in the fields.'],
+  ['Rừng trúc lại hát. Ngươi đã trả lại cho nó giọng của mình.', 'The grove sings again. You gave it back its voice.'],
+  ['Đêm nay phố sáng đèn mà không ai phải nhìn qua vai. Uống chén trà đi.', 'Tonight the streets are lit and no one looks over their shoulder. Have some tea.'],
+  ['Băng vẫn lạnh, nhưng gió đã thôi gào. Núi đang thở lại.', 'The ice is still cold, but the wind has stopped screaming. The mountain breathes again.'],
+  ['Lò rèn lại đỏ lửa — lần này để rèn cày, không phải rèn gươm.', 'The forges burn again — this time for ploughs, not swords.'],
+  ['Sấm vẫn rền, nhưng không còn giận dữ. Chỉ là mưa thôi.', 'The thunder still rolls, but without anger. It is only rain now.'],
+  ['Hoa vẫn rơi. Nhưng giờ người ta dám dừng lại để ngắm.', 'The petals still fall. But now people dare to stop and watch.'],
+  ['Hư Không im lặng. Ta chưa từng nghĩ sự im lặng lại ấm áp đến thế.', 'The Void is silent. I never thought silence could feel so warm.'],
+  ['Cát đã phủ lại những ngôi mộ. Để các vị vua ngủ tiếp.', 'Sand has covered the tombs again. Let the kings sleep on.'],
+  ['Pha lê ngân một nốt duy nhất — nốt bình yên.', 'The crystals ring a single note — the note of peace.'],
+  ['Mưa đêm rửa sạch lời thề cũ. Các võ sĩ có thể nghỉ rồi.', 'The night rain has washed the old oath away. The warriors may rest now.'],
+  ['Chiến trường xưa chỉ còn là đồng cỏ. Ngươi đã kết thúc điều mà trăm năm không ai kết thúc nổi.', 'The old battlefield is only grassland now. You ended what no one could end for a hundred years.']
+];
+// đợt 11 – trùm theo giai đoạn: câu nói khi bước vào giai đoạn cuối (≤30% máu)
+export const ADV_LAST = [['Ta chưa ngã đâu!', 'I have not fallen yet!'], ['Cả mảnh ấn này… cháy cùng ta!', 'This shard… burns with me!'], ['Đủ rồi. Tất cả hoặc không gì cả!', 'Enough. All or nothing!'], ['Ngươi sẽ phải trả giá cho từng vết thương!', 'You will pay for every wound!']];
+// đợt 11 – sự kiện cứu người lữ hành: tiếng kêu cứu / lời cảm ơn / quà
+export const ADV_RESCUE = {
+  who: [['Người Hái Thuốc', 'Herb Gatherer'], ['Lữ Khách', 'Traveler'], ['Người Đưa Thư', 'Courier'], ['Nhà Sư Hành Cước', 'Wandering Monk'], ['Thợ Săn Già', 'Old Hunter']],
+  help: [['Cứu tôi với! Bọn chúng định cướp hết!', 'Help! They mean to rob me blind!'], ['Có ai không? Tôi bị vây rồi!', 'Anyone? I am surrounded!'], ['Làm ơn… tôi chỉ là người qua đường!', 'Please… I am only passing through!']],
+  thanks: [['Ân nhân! Chút thuốc này, xin nhận cho.', 'My savior! Please take these medicines.'], ['Tôi còn sống là nhờ ngài. Đây là thứ quý nhất tôi có.', 'I live because of you. This is the most precious thing I own.'], ['Cảm ơn ngài. Tôi sẽ kể chuyện ngài khắp các trại.', 'Thank you. I will tell your tale in every camp.']]
+};
+// đợt 11 – Thí Luyện ở Đài Thách Đấu: ba đợt quái liên tiếp trong đấu trường
+export const ADV_TRIAL = [{ n: 3, el: 0, vi: 'Đợt 1 · Tiên phong', en: 'Wave 1 · Vanguard' }, { n: 3, el: 1, vi: 'Đợt 2 · Tinh nhuệ', en: 'Wave 2 · Elite guard' }, { n: 2, el: 1, champ: 1, vi: 'Đợt 3 · Kẻ Thách Đấu', en: 'Wave 3 · The Challenger' }];
 // Bộ đòn trùm của các vùng hồi sau (cùng định dạng BOSS_KIT, xem chú thích ở trên). sty: lối đánh AI_STYLE
 const ADV_BK = [
   ['Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb', { sty: 'brute', c: '#f0a050', dm: 2.33, k: -0.04, ph: [
