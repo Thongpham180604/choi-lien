@@ -1,8 +1,8 @@
 {
   "name": "Xếp Tháp Cao",
   "name_en": "Stack Tower",
-  "desc": "Chạm đúng lúc để thả tầng đang trượt lên đỉnh tháp. Phần thừa rơi mất; đặt khít liên tục để tầng nở rộng lại.",
-  "desc_en": "Tap at the right moment to drop the sliding block onto the tower. Overhangs fall off; perfect drops in a row grow the block again.",
+  "desc": "Chạm đúng lúc để thả tầng đang trượt. Phần thừa rơi mất; đặt khít liên tục để tầng nở lại. 40 màn thử thách có luật riêng, xu để mở kiểu gạch mới, bay từ mặt đất lên tận vũ trụ.",
+  "desc_en": "Tap at the right moment to drop the sliding block. Overhangs fall away; chain perfect drops to grow again. 40 challenge levels with special rules, coins to unlock new block styles, and a climb from the ground to outer space.",
   "cat": "action",
   "tags": [
     "stack",
@@ -20,9 +20,9 @@
   "featured": false,
   "order": 41,
   "added": "2026-12-17",
-  "cardMode": "_best",
-  "help": "Tầng mới trượt qua lại phía trên tháp. Chạm (hoặc Space) để thả. Phần không chồng lên tầng dưới sẽ rơi, tầng nhỏ dần. Trượt hẳn ra ngoài là thua.\n\nĐặt khít hoàn hảo được thêm điểm; 3 lần khít liên tiếp tầng sẽ rộng ra.",
-  "help_en": "The new block slides back and forth above the tower. Tap (or Space) to drop it. Any overhang falls away and the block shrinks. Miss entirely and the game ends.\n\nPerfect drops give bonus points; three in a row widen the block.",
+  "cardMode": "endless",
+  "help": "Tầng mới trượt qua lại phía trên tháp. Chạm (hoặc Space) để thả. Phần không chồng lên tầng dưới sẽ rơi, tầng nhỏ dần. Trượt hẳn ra ngoài là thua.\n\nĐặt khít hoàn hảo được thêm điểm; 3 lần khít liên tiếp tầng sẽ rộng ra.\n\nVô tận: xây cao nhất có thể, càng cao càng nhanh, đi qua tầng mây, hoàng hôn, trời đêm rồi ra không gian.\nThử thách: 40 màn, mỗi màn một mục tiêu và luật (móng hẹp, gió giật, lắc lư, không nở lại…). Đặt khít nhiều để được 3 sao.\n\nMỗi tầng +1 xu, đặt khít +2, qua màn +10 xu mỗi sao. Dùng xu mở kiểu gạch mới.",
+  "help_en": "The new block slides back and forth above the tower. Tap (or Space) to drop it. Any overhang falls away and the block shrinks. Miss entirely and the game ends.\n\nPerfect drops give bonus points; three in a row widen the block.\n\nEndless: build as high as you can; it speeds up as you climb through clouds, sunset, night and into space.\nChallenges: 40 levels, each with a goal and a rule (narrow base, gusts, swinging, no regrowth…). Land many perfects for 3 stars.\n\nEach floor +1 coin, perfect +2, level clear +10 per star. Spend coins on new block styles.",
   "controls": {
     "keyboard": "Space / Enter / ↓",
     "keyboard_en": "Space / Enter / ↓",
@@ -61,6 +61,58 @@
       "name_en": "Cloud scraper",
       "desc": "Xếp 100 tầng",
       "desc_en": "Stack 100 floors"
+    },
+    {
+      "id": "perfect10",
+      "icon": "💎",
+      "name": "Thợ cả",
+      "name_en": "Master builder",
+      "desc": "10 lần đặt khít liên tiếp",
+      "desc_en": "10 perfect drops in a row"
+    },
+    {
+      "id": "lv10",
+      "icon": "🏗️",
+      "name": "Mười công trình",
+      "name_en": "Ten projects",
+      "desc": "Qua màn thử thách 10",
+      "desc_en": "Clear challenge level 10"
+    },
+    {
+      "id": "lv40",
+      "icon": "🗼",
+      "name": "Kiến trúc sư trưởng",
+      "name_en": "Chief architect",
+      "desc": "Qua cả 40 màn thử thách",
+      "desc_en": "Clear all 40 challenge levels"
+    },
+    {
+      "id": "stars30",
+      "icon": "⭐",
+      "name": "Ba sao mười lần",
+      "name_en": "Ten perfect sites",
+      "desc": "Đạt 3 sao ở 10 màn",
+      "desc_en": "Earn 3 stars on 10 levels"
+    },
+    {
+      "id": "skin",
+      "icon": "🎨",
+      "name": "Đổi kiểu",
+      "name_en": "New look",
+      "desc": "Mở một kiểu gạch mới",
+      "desc_en": "Unlock a new block style"
+    }
+  ],
+  "modes": [
+    {
+      "id": "endless",
+      "name": "Vô tận",
+      "name_en": "Endless"
+    },
+    {
+      "id": "levels",
+      "name": "Thử thách",
+      "name_en": "Challenges"
     }
   ]
 }

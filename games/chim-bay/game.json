@@ -1,8 +1,8 @@
 {
   "name": "Bông Bay Lượn",
   "name_en": "Flappy Puff",
-  "desc": "Chạm để Bông vỗ cánh bay qua khe giữa các cột mây. Càng xa cột càng dày và di chuyển, có xu để nhặt và thử thách hằng ngày.",
-  "desc_en": "Tap to flap Puff through gaps between cloud pillars. Pillars get tighter and start moving; grab coins and try the daily run.",
+  "desc": "Chạm để Bông vỗ cánh bay qua khe giữa các cột. Bay qua bốn vùng trời (ngày, hoàng hôn, đêm, tuyết), nhặt xu mở khóa 6 nhân vật, săn huy chương và thử thách hằng ngày.",
+  "desc_en": "Tap to flap Puff through the gaps between poles. Fly through four skies (day, sunset, night, snow), grab coins to unlock 6 characters, chase medals and the daily run.",
   "cat": "action",
   "tags": [
     "bay",
@@ -35,8 +35,8 @@
       "name_en": "Today"
     }
   ],
-  "help": "Chạm màn hình, Space hoặc ↑ để Bông bay lên. Đừng chạm cột hay mặt đất. Mỗi cột vượt qua được 1 điểm, xu vàng cộng thêm điểm. Từ điểm 25 một số cột bắt đầu trượt lên xuống.\n\nChế độ Hôm nay: mọi người cùng một đường bay, chỉ tính lần chơi đầu tiên trong ngày.",
-  "help_en": "Tap, Space or ↑ to flap. Avoid pillars and the ground. Each pillar passed is 1 point, coins add more. From 25 points some pillars start sliding.\n\nToday mode: everyone gets the same course; only your first run of the day counts.",
+  "help": "Chạm màn hình, Space hoặc ↑ để Bông bay lên. Đừng chạm cột hay mặt đất. Mỗi cột vượt qua được 1 điểm, xu vàng cộng thêm điểm. Từ điểm 25 một số cột bắt đầu trượt lên xuống.\n\nChế độ Hôm nay: mọi người cùng một đường bay, chỉ tính lần chơi đầu tiên trong ngày.\n\nXu nhặt được (và 1 xu mỗi 5 cột) được cộng vào ví; dùng nút Nhân vật để mở khóa bạn bay mới. Mỗi 20 điểm bầu trời đổi vùng.",
+  "help_en": "Tap, Space or ↑ to flap. Avoid pillars and the ground. Each pillar passed is 1 point, coins add more. From 25 points some pillars start sliding.\n\nToday mode: everyone gets the same course; only your first run of the day counts.\n\nCoins you grab (plus 1 per 5 poles) go to your wallet; use the Characters button to unlock new flyers. Every 20 points the sky changes.",
   "controls": {
     "keyboard": "Space / ↑ / W để bay",
     "keyboard_en": "Space / ↑ / W to flap",
@@ -75,6 +75,22 @@
       "name_en": "Daily flight",
       "desc": "Hoàn thành thử thách hôm nay",
       "desc_en": "Finish the daily run"
+    },
+    {
+      "id": "friend",
+      "icon": "🐣",
+      "name": "Bạn bay mới",
+      "name_en": "New flyer",
+      "desc": "Mở khóa một nhân vật",
+      "desc_en": "Unlock a character"
+    },
+    {
+      "id": "rich",
+      "icon": "💰",
+      "name": "Túi đầy xu",
+      "name_en": "Deep pockets",
+      "desc": "Có 600 xu trong ví",
+      "desc_en": "Hold 600 coins"
     }
   ]
 }

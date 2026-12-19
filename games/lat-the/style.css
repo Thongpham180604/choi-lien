@@ -17,3 +17,17 @@
 .card.sel { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 16px; }
 .card.shake .in { animation: shake .35s ease; }
 @keyframes shake { 25% { transform: rotateY(180deg) translateX(-5px); } 75% { transform: rotateY(180deg) translateX(5px); } }
+.jbar { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border-radius: 99px; padding: 3px; }
+.jbar[hidden] { display: none; }
+.jbar span { display: flex; flex-direction: column; align-items: center; min-width: 150px; line-height: 1.15; }
+.jbar small { font-size: .72rem; color: var(--muted); font-weight: 700; }
+.jbar .st { font-style: normal; color: #f2b632; letter-spacing: 1px; }
+.ib { border: 0; width: 38px; height: 38px; border-radius: 50%; background: var(--surface); color: var(--primary); font-weight: 900; font-size: 1.2rem; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
+.ib:disabled { opacity: .4; }
+.pill.warn { background: #ffd9de; color: #b3203a; animation: hubPop .5s ease infinite alternate; }
+.card.swap .in { animation: swp .6s ease; }
+@keyframes swp { 30% { transform: scale(.75) rotate(-8deg); } 60% { transform: scale(1.08) rotate(6deg); } }
+.seg { max-width: 100%; overflow-x: auto; }
+.seg button { white-space: nowrap; }
+@media (max-width: 400px) { .seg button { padding: 0 10px; } }
+@media (orientation: landscape) and (max-height: 520px) { .app { padding: 4px 8px; gap: 4px; } .seg button { min-height: 34px; } .pill { padding: 4px 10px; } }

@@ -1,17 +1,31 @@
 {
   "name": "Lật Thẻ Trí Nhớ",
   "name_en": "Memory Cards",
-  "desc": "Lật hai thẻ mỗi lượt và tìm các cặp hình giống nhau. Nhớ vị trí càng tốt, càng ít lượt và càng nhanh!",
-  "desc_en": "Flip two cards per turn to find matching pairs. The better your memory, the fewer moves and the faster you finish!",
+  "desc": "Lật hai thẻ mỗi lượt và tìm các cặp giống nhau. Hành trình 30 màn: lưới lớn dần, có màn giới hạn giờ, có màn thẻ tự đổi chỗ khi bạn lật sai. Ghép ít lượt để được 3 sao!",
+  "desc_en": "Flip two cards per turn to find matching pairs. A 30-level journey: bigger grids, timed levels, and levels where cards swap places when you miss. Use few moves for 3 stars!",
   "cat": "memory",
-  "cats": ["relax"],
-  "tags": ["lat the", "tri nho", "memory", "cap"],
+  "cats": [
+    "relax"
+  ],
+  "tags": [
+    "lat the",
+    "tri nho",
+    "memory",
+    "cap"
+  ],
   "duration": "1–3",
-  "touch": true, "keyboard": true, "players": [1],
-  "featured": false, "order": 7, "added": "2026-12-15",
-  "scoreFormat": "time", "cardMode": "easy",
-  "help": "Mỗi lượt lật hai thẻ. Nếu hai hình giống nhau, chúng được giữ ngửa. Nếu khác nhau, thẻ sẽ úp lại – hãy nhớ vị trí của chúng! Lật hết các cặp để thắng. Kỷ lục tính theo thời gian, số lượt hiện ở màn kết thúc.",
-  "help_en": "Flip two cards each turn. If they match they stay face up; if not they flip back – remember where they were! Match every pair to win. Records are by time; your move count is shown at the end.",
+  "touch": true,
+  "keyboard": true,
+  "players": [
+    1
+  ],
+  "featured": false,
+  "order": 7,
+  "added": "2026-12-15",
+  "scoreFormat": "time",
+  "cardMode": "easy",
+  "help": "Mỗi lượt lật hai thẻ. Nếu hai hình giống nhau, chúng được giữ ngửa. Nếu khác nhau, thẻ sẽ úp lại – hãy nhớ vị trí của chúng! Lật hết các cặp để thắng.\n\nHành trình: 30 màn từ 3×2 tới 6×6. Màn đầu được xem trước toàn bộ thẻ vài giây; từ màn 10 có giới hạn thời gian; từ màn 16, cứ lật sai vài lần thì hai thẻ úp sẽ đổi chỗ. Sao tính theo số lượt.\n\nDễ/Vừa/Khó: chơi tự do, kỷ lục tính theo thời gian.",
+  "help_en": "Flip two cards each turn. If they match they stay face up; if not they flip back – remember where they were! Match every pair to win.\n\nJourney: 30 levels from 3×2 up to 6×6. Early levels let you peek at all cards; from level 10 there is a time limit; from level 16, every few misses two face-down cards swap places. Stars depend on moves.\n\nEasy/Medium/Hard: free play, records by time.",
   "controls": {
     "keyboard": "Mũi tên chọn thẻ · Space hoặc Enter để lật",
     "keyboard_en": "Arrows to select · Space or Enter to flip",
@@ -19,16 +33,99 @@
     "touch_en": "Tap a card to flip it"
   },
   "modes": [
-    { "id": "easy", "name": "Dễ 4×3", "name_en": "Easy 4×3" },
-    { "id": "medium", "name": "Vừa 4×4", "name_en": "Medium 4×4" },
-    { "id": "hard", "name": "Khó 6×4", "name_en": "Hard 6×4" }
+    {
+      "id": "journey",
+      "name": "Hành trình",
+      "name_en": "Journey"
+    },
+    {
+      "id": "easy",
+      "name": "Dễ 4×3",
+      "name_en": "Easy 4×3"
+    },
+    {
+      "id": "medium",
+      "name": "Vừa 4×4",
+      "name_en": "Medium 4×4"
+    },
+    {
+      "id": "hard",
+      "name": "Khó 6×4",
+      "name_en": "Hard 6×4"
+    }
   ],
   "achievements": [
-    { "id": "easy", "icon": "🃏", "name": "Ván đầu", "name_en": "First game", "desc": "Hoàn thành mức Dễ", "desc_en": "Finish Easy" },
-    { "id": "medium", "icon": "🧠", "name": "Trí nhớ tốt", "name_en": "Good memory", "desc": "Hoàn thành mức Vừa", "desc_en": "Finish Medium" },
-    { "id": "hard", "icon": "🏆", "name": "Trí nhớ thép", "name_en": "Iron memory", "desc": "Hoàn thành mức Khó", "desc_en": "Finish Hard" },
-    { "id": "combo3", "icon": "🔥", "name": "Chuỗi ba", "name_en": "Triple streak", "desc": "Ghép đúng 3 cặp liên tiếp", "desc_en": "Match 3 pairs in a row" },
-    { "id": "sharp", "icon": "🎯", "name": "Ít lượt", "name_en": "Efficient", "desc": "Hoàn thành mức Vừa trong tối đa 12 lượt", "desc_en": "Finish Medium in 12 moves or fewer" },
-    { "id": "fast", "icon": "⚡", "name": "Nhanh như chớp", "name_en": "Lightning", "desc": "Hoàn thành mức Dễ dưới 20 giây", "desc_en": "Finish Easy in under 20 seconds" }
+    {
+      "id": "easy",
+      "icon": "🃏",
+      "name": "Ván đầu",
+      "name_en": "First game",
+      "desc": "Hoàn thành mức Dễ",
+      "desc_en": "Finish Easy"
+    },
+    {
+      "id": "medium",
+      "icon": "🧠",
+      "name": "Trí nhớ tốt",
+      "name_en": "Good memory",
+      "desc": "Hoàn thành mức Vừa",
+      "desc_en": "Finish Medium"
+    },
+    {
+      "id": "hard",
+      "icon": "🏆",
+      "name": "Trí nhớ thép",
+      "name_en": "Iron memory",
+      "desc": "Hoàn thành mức Khó",
+      "desc_en": "Finish Hard"
+    },
+    {
+      "id": "combo3",
+      "icon": "🔥",
+      "name": "Chuỗi ba",
+      "name_en": "Triple streak",
+      "desc": "Ghép đúng 3 cặp liên tiếp",
+      "desc_en": "Match 3 pairs in a row"
+    },
+    {
+      "id": "sharp",
+      "icon": "🎯",
+      "name": "Ít lượt",
+      "name_en": "Efficient",
+      "desc": "Hoàn thành mức Vừa trong tối đa 12 lượt",
+      "desc_en": "Finish Medium in 12 moves or fewer"
+    },
+    {
+      "id": "fast",
+      "icon": "⚡",
+      "name": "Nhanh như chớp",
+      "name_en": "Lightning",
+      "desc": "Hoàn thành mức Dễ dưới 20 giây",
+      "desc_en": "Finish Easy in under 20 seconds"
+    },
+    {
+      "id": "j10",
+      "icon": "🗺️",
+      "name": "Lữ khách",
+      "name_en": "Traveler",
+      "desc": "Qua màn 10 Hành trình",
+      "desc_en": "Clear Journey level 10"
+    },
+    {
+      "id": "j30",
+      "icon": "👑",
+      "name": "Bậc thầy trí nhớ",
+      "name_en": "Memory master",
+      "desc": "Qua cả 30 màn Hành trình",
+      "desc_en": "Clear all 30 Journey levels"
+    },
+    {
+      "id": "j3big",
+      "icon": "🌟",
+      "name": "Nhớ như in",
+      "name_en": "Photographic",
+      "desc": "3 sao ở màn từ 24 thẻ trở lên",
+      "desc_en": "3 stars on a level with 24+ cards"
+    }
   ]
 }
