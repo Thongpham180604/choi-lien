@@ -57,12 +57,29 @@ export function text(ctx, s, x, y, size, color, align = 'center', weight = 800) 
   ctx.font = weight + ' ' + size + 'px ' + FONT; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(s, x, y);
 }
 export function panel(ctx, x, y, w, h, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
-// Lời nhắc bắt đầu ở giữa màn
-export function prompt(ctx, W, H, title, sub) {
-  ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, 0, W, H);
-  panel(ctx, W / 2 - 140, H / 2 - 46, 280, 92, 18, 'rgba(255,255,255,.95)');
-  text(ctx, title, W / 2, H / 2 - 8, 20, '#352d5c', 'center', 900);
-  text(ctx, sub, W / 2, H / 2 + 20, 13, '#655e85', 'center', 700);
+// Ngắt dòng theo bề rộng (đo bằng font hiện tại của ctx)
+export function wrap(ctx, s, maxW) { const out = []; let cur = ''; for (const w of String(s).split(' ')) { const t = cur ? cur + ' ' + w : w; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = w; } else cur = t; } if (cur) out.push(cur); return out; }
+// Đồng xu vẽ tay (thay cho biểu tượng cảm xúc)
+export function coin(ctx, x, y, r) { ctx.save(); ctx.fillStyle = '#c98a1e'; ctx.beginPath(); ctx.arc(x, y + r * 0.12, r, 0, 7); ctx.fill(); ctx.fillStyle = '#f6c945'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#e0a52a'; ctx.lineWidth = Math.max(1, r * 0.16); ctx.beginPath(); ctx.arc(x, y, r * 0.66, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.22, r * 0.12, -0.6, 0, 7); ctx.fill(); ctx.restore(); }
+// Ngôi sao vẽ tay
+export function star(ctx, x, y, r, fill, stroke) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = Math.max(1.5, r * 0.14); ctx.lineJoin = 'round'; ctx.stroke(); } }
+// Lời nhắc bắt đầu ở giữa màn: thẻ nổi có nút Chơi đập nhịp, luật ngắn và kỷ lục
+export function prompt(ctx, W, H, title, sub, o = {}) {
+  const t = performance.now() / 1000;
+  ctx.fillStyle = 'rgba(29,22,56,.5)'; ctx.fillRect(0, 0, W, H);
+  const cw = Math.min(W - 36, 300); ctx.font = '700 13px ' + FONT; const L = sub ? wrap(ctx, sub, cw - 36).slice(0, 3) : [];
+  const ch = 90 + L.length * 17 + (o.best ? 26 : 0), cx = W / 2 - cw / 2, cy = H / 2 - ch / 2 + 10;
+  ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, cx, cy, cw, ch, 22, '#fff'); ctx.restore();
+  const gr = ctx.createLinearGradient(0, cy, 0, cy + 46); gr.addColorStop(0, '#efe9ff'); gr.addColorStop(1, 'rgba(239,233,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(cx, cy, cw, 46, [22, 22, 0, 0]); ctx.fill();
+  // nút Chơi
+  const pr = 26 + Math.sin(t * 4) * 2; ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.arc(W / 2, cy, pr + 8 + (t * 20 % 10), 0, 7); ctx.fill();
+  const bg = ctx.createLinearGradient(0, cy - pr, 0, cy + pr); bg.addColorStop(0, '#8b74e6'); bg.addColorStop(1, '#5b45b8'); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(W / 2 - 7, cy - 11); ctx.lineTo(W / 2 + 12, cy); ctx.lineTo(W / 2 - 7, cy + 11); ctx.closePath(); ctx.fill();
+  text(ctx, title, W / 2, cy + 56, 20, '#2b2148', 'center', 900);
+  L.forEach((l, k) => text(ctx, l, W / 2, cy + 80 + k * 17, 13, '#655e85', 'center', 700));
+  if (o.best) { const y = cy + ch - 18; ctx.font = '900 13px ' + FONT; const bw = ctx.measureText(o.best).width; star(ctx, W / 2 - bw / 2 - 8, y - 4.5, 7, '#f2c14e'); text(ctx, o.best, W / 2 + 6, y, 13, '#8a6a1e', 'center', 900); }
+  return { x: cx, y: cy, w: cw, h: ch };
 }
 // Bông – linh vật
 export function bong(ctx, x, y, r, opt = {}) {

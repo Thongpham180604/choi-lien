@@ -15,7 +15,7 @@ function press(g, api, i) {
 arcade({
   perks: [['slow', '🐢', 'Chậm rãi', 'Slow show', 'Chuỗi màu phát chậm hơn 10%', 'Sequence plays 10% slower', 3, 40], ['retry', '🔁', 'Cơ hội 2', 'Second chance', 'Sai 1 lần vẫn được xem lại', 'One mistake replays the sequence', 2, 150]],
   coins: (score) => score * 2,
-  W, H, modes: [['classic', 'Cổ điển', 'Classic'], ['rev', 'Đảo ngược', 'Reverse']],
+  live: (g) => g.seq.length - 1, W, H, modes: [['classic', 'Cổ điển', 'Classic'], ['rev', 'Đảo ngược', 'Reverse']],
   sub: (m) => (m === 'rev' ? T('Xem rồi bấm lại theo thứ tự NGƯỢC', 'Watch, then repeat it BACKWARDS') : T('Xem rồi bấm lại đúng thứ tự', 'Watch, then repeat the order')),
   init(mode, api) { return { slowK: 1 + api.perk('slow') * 0.1, retry: api.perk('retry'), mode, seq: [], phase: 'idle', lit: -1, litT: 0, show: 0, idx: 0, inp: 0, wait: 0, wrong: -1 }; },
   onStart(g) { next(g); },

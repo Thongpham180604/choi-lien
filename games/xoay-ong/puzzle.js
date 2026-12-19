@@ -1,5 +1,5 @@
 // Khung game giải đố nhiều màn: chọn màn, đi lại, làm lại, lưu tiến độ, hiệu ứng qua màn, móc kiểm thử window.__t.
-import { Hub, T, $, canvas, pointer, keys, particles, text, panel, seg, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL } from './kit.js';
+import { Hub, T, $, canvas, pointer, keys, particles, text, panel, seg, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL, star } from './kit.js';
 export { Hub, T, $, text, panel, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL };
 // Bộ sinh số ngẫu nhiên có hạt giống (màn chơi luôn giống nhau trên mọi máy)
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -14,7 +14,11 @@ export function puzzle(cfg) {
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   const clone = cfg.clone || ((s) => structuredClone(s));
   let prog = Hub.get('prog', {}); // { mode: { done: [i...], cur } }
-  let s, hist, lv, moves, won, wonT, ui, started = false, t = 0;
+  let s, hist, lv, moves, won, wonT, ui, started = false, t = 0, grid = false, gridT = 0, gcur = 0, wonStars = 0, prevStars = 0;
+  // Sao mỗi màn (chỉ khi có số nước chuẩn): ≤ chuẩn = 3★, ≤ 1.5× chuẩn = 2★, còn lại 1★
+  const starsOf = (mv, par) => (mv <= par ? 3 : mv <= Math.ceil(par * 1.5) + 1 ? 2 : 1);
+  const stOf = (i) => ((pm().st || {})[i] || (pm().done.includes(i) ? (cfg.par ? 1 : 3) : 0));
+  const starTotal = () => { let a = 0; for (let i = 0; i < cfg.count(mode); i++) a += stOf(i); return a; };
   const pm = () => (prog[mode] = prog[mode] || { done: [], cur: 0 });
   const unlocked = () => { const d = pm().done; return Math.min(cfg.count(mode) - 1, d.length ? Math.max(...d) + 1 : 0); };
   const total = () => Object.values(prog).reduce((a, p) => a + (p.done || []).length, 0);
@@ -29,7 +33,7 @@ export function puzzle(cfg) {
     return true;
   }
   function win() {
-    won = true; wonT = 0; const d = pm().done, first = !d.includes(lv); if (first) d.push(lv); Hub.set('prog', prog);
+    won = true; wonT = 0; const d = pm().done, first = !d.includes(lv); prevStars = stOf(lv); if (first) d.push(lv); wonStars = cfg.par ? starsOf(moves, cfg.par(s, mode, lv)) : 3; const st = pm().st || (pm().st = {}); st[lv] = Math.max(st[lv] || 0, wonStars); Hub.set('prog', prog);
     Hub.sound.play('win'); Hub.vibrate(40); for (let k = 0; k < 4; k++) P.burst(rand(W * 0.2, W * 0.8), rand(H * 0.3, H * 0.6), PAL[k + 2], 14, 160, 240);
     Hub.saveScore(total());
     const ach = (id) => { if ((Hub.meta.achievements || []).some((a) => a.id === id)) Hub.unlock(id); }; // chỉ mở thành tích có khai báo
@@ -40,34 +44,66 @@ export function puzzle(cfg) {
   function undo() { if (won || !hist.length) return; s = hist.pop(); moves = Math.max(0, moves - 1); ui.sel = null; Hub.sound.play('click'); }
   function restart() { load(lv); Hub.sound.play('click'); }
   function nav(d) { const n = lv + d; if (n < 0 || n >= cfg.count(mode)) return; if (d > 0 && n > unlocked()) { Hub.toast(T('Hoàn thành màn này để mở màn tiếp', 'Solve this level to unlock the next')); Hub.sound.play('error'); return; } load(n); Hub.sound.play('click'); }
+  // Bảng chọn màn
+  const GC = 5, LAB = [W / 2 - 104, 4, 208, 50];
+  const gGeo = () => { const n = cfg.count(mode), rows = Math.ceil(n / GC), cs = Math.min(62, (W - 36) / GC, (H - 150) / rows), ox = (W - cs * GC) / 2, oy = 96 + Math.max(0, (H - 150 - rows * cs) / 2 - 10); return { n, rows, cs, ox, oy }; };
+  function openGrid() { grid = true; gridT = 0; gcur = lv; Hub.sound.play('click'); }
+  function gridTap(x, y) { const { n, cs, ox, oy } = gGeo(), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs), i = r * GC + c;
+    if (c >= 0 && c < GC && r >= 0 && i < n && x - ox - c * cs > 3 && y - oy - r * cs > 3) { if (i > unlocked()) { Hub.sound.play('error'); Hub.toast(T('Hoàn thành màn trước để mở', 'Solve the previous level first')); return; } grid = false; load(i); Hub.sound.play('click'); return; }
+    if (y > H - 58 || y < 80) { grid = false; Hub.sound.play('click'); } }
+  Hub.onBack && Hub.onBack(() => { if (grid) { grid = false; return true; } });
+  function drawGrid(ctx) { const { n, cs, ox, oy } = gGeo(), a = Math.min(1, gridT * 6);
+    ctx.globalAlpha = a; ctx.fillStyle = 'rgba(29,22,56,.55)'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    const k = 1 - Math.pow(1 - a, 3); ctx.save(); ctx.translate(0, (1 - k) * 30); ctx.globalAlpha = a;
+    panel(ctx, 8, 10, W - 16, H - 20, 22, '#fcf8f5');
+    text(ctx, T('Chọn màn', 'Levels'), W / 2, 44, 20, '#2b2148', 'center', 900);
+    const tot = starTotal(), mx = n * 3; if (cfg.par) { ctx.font = '900 13px ' + FONT; const tw = ctx.measureText(tot + ' / ' + mx).width; star(ctx, W / 2 - tw / 2 - 10, 62, 7, '#f2c14e'); text(ctx, tot + ' / ' + mx, W / 2 + 4, 67, 13, '#8a6a1e', 'center', 900); } else text(ctx, pm().done.length + ' / ' + n + T(' đã giải', ' solved'), W / 2, 67, 13, '#3fb47a', 'center', 900);
+    const un = unlocked();
+    for (let i = 0; i < n; i++) { const x = ox + (i % GC) * cs + 3, y = oy + Math.floor(i / GC) * cs + 3, w = cs - 6, lock = i > un, cur = i === lv, sv = stOf(i), done = pm().done.includes(i);
+      ctx.fillStyle = lock ? '#ebe6f3' : done ? (sv >= 3 ? '#fff4cf' : '#ece6ff') : '#fff'; ctx.beginPath(); ctx.roundRect(x, y, w, w, 12); ctx.fill();
+      ctx.strokeStyle = cur ? '#6c58bf' : gcur === i && ui.kbg ? '#5ad8d0' : lock ? '#ddd5ea' : done && sv >= 3 ? '#f2c14e' : '#d8cdef'; ctx.lineWidth = cur || (gcur === i && ui.kbg) ? 3 : 1.5; ctx.stroke();
+      if (lock) { const cx = x + w / 2, cy = y + w / 2; ctx.strokeStyle = '#b3a9c9'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy - 4, 5.5, Math.PI, 0); ctx.stroke(); ctx.fillStyle = '#b3a9c9'; ctx.beginPath(); ctx.roundRect(cx - 8, cy - 4, 16, 12, 3); ctx.fill(); continue; }
+      text(ctx, String(i + 1), x + w / 2, y + w / 2 + (cfg.par || done ? 1 : 6), Math.min(18, w * 0.36), '#352d5c', 'center', 900);
+      if (cfg.par) for (let q = 0; q < 3; q++) star(ctx, x + w / 2 + (q - 1) * w * 0.22, y + w * 0.78, w * 0.09, q < sv ? '#f2c14e' : '#ddd5ea');
+      else if (done) { ctx.strokeStyle = '#3fb47a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + w / 2 - 6, y + w * 0.78); ctx.lineTo(x + w / 2 - 1, y + w * 0.84); ctx.lineTo(x + w / 2 + 7, y + w * 0.7); ctx.stroke(); } }
+    panel(ctx, W / 2 - 70, H - 62, 140, 40, 20, '#6c58bf'); text(ctx, T('Đóng', 'Close'), W / 2, H - 37, 15, '#fff', 'center', 900);
+    ctx.restore(); ctx.globalAlpha = 1; }
   // vùng nút
+  const WRB = [W / 2 - 115, 0, 42, 36];
   const BTN = { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], undo: [W / 2 - 128, H - 52, 120, 40], reset: [W / 2 + 8, H - 52, 120, 40] };
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   pointer(C.cv, W, H, {
     down(x, y) { if (Hub.paused) return;
-      if (won) { if (wonT > 0.5) { if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
+      if (grid) return gridTap(x, y);
+      if (!won && inR(x, y, LAB)) return openGrid();
+      if (won) { if (wonT > 0.5) { if (inR(x, y, WRB)) return restart(); if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
       if (inR(x, y, BTN.prev)) return nav(-1); if (inR(x, y, BTN.next)) return nav(1);
       if (!cfg.noUndo && inR(x, y, BTN.undo)) return undo(); if (inR(x, y, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset)) return restart();
       if (cfg.down) go(cfg.down(x, y, s, ui)); },
-    move(x, y, d) { if (cfg.move && !won && !Hub.paused) go(cfg.move(x, y, d, s, ui)); else if (!d) ui.hover = [x, y]; },
-    up(x, y) { if (cfg.up && !won && !Hub.paused) go(cfg.up(x, y, s, ui)); }
+    move(x, y, d) { if (grid) return; if (cfg.move && !won && !Hub.paused) go(cfg.move(x, y, d, s, ui)); else if (!d) ui.hover = [x, y]; },
+    up(x, y) { if (grid) return; if (cfg.up && !won && !Hub.paused) go(cfg.up(x, y, s, ui)); }
   });
   keys((c, e) => { if (Hub.paused) return;
-    if (won) { if (c === 'Enter' || c === 'Space' || c === 'ArrowRight') { if (lv + 1 < cfg.count(mode)) load(lv + 1); } return; }
+    if (grid) { const n = cfg.count(mode); ui.kbg = true; if (c === 'Escape' || c === 'KeyL') grid = false; else if (c === 'ArrowLeft') gcur = Math.max(0, gcur - 1); else if (c === 'ArrowRight') gcur = Math.min(n - 1, gcur + 1); else if (c === 'ArrowUp') gcur = Math.max(0, gcur - GC); else if (c === 'ArrowDown') gcur = Math.min(n - 1, gcur + GC); else if (c === 'Enter' || c === 'Space') { if (gcur <= unlocked()) { grid = false; load(gcur); } else Hub.sound.play('error'); } return; }
+    if (c === 'KeyL' && !won) return openGrid();
+    if (won) { if (wonT < 0.4) return; if (c === 'KeyR' || c === 'KeyZ') return restart(); if (c === 'Enter' || c === 'Space' || c === 'ArrowRight') { if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
     if ((c === 'KeyZ' || c === 'Backspace') && !e.ctrlKey) return undo();
     if (c === 'BracketLeft' || c === 'PageUp') return nav(-1); if (c === 'BracketRight' || c === 'PageDown') return nav(1);
     if (cfg.key) cfg.key(c, s, ui, go); });
   if (MODES) seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); load(pm().cur || 0); });
   Hub.on('restart', restart);
-  Hub.loop((dt) => { t += dt; ui.t += dt; ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
+  Hub.loop((dt) => { t += dt; gridT += dt; ui.t += dt; if (won) { const k0 = Math.floor((wonT - 0.25) / 0.2), k1 = Math.floor((wonT + dt - 0.25) / 0.2); if (k1 > k0 && k1 >= 0 && k1 < wonStars && cfg.par) Hub.sound.tone(660 + k1 * 220, 0.12, 'triangle', 0.14); } ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
     () => { const ctx = C.ctx;
       ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
       // thanh trên
       const n = cfg.count(mode), canNext = lv + 1 < n && lv + 1 <= unlocked();
       arrow(ctx, BTN.prev, '◀', lv > 0); arrow(ctx, BTN.next, '▶', canNext);
-      text(ctx, cfg.label ? cfg.label(mode, lv) : T('Màn ', 'Level ') + (lv + 1) + ' / ' + n, W / 2, 30, 17, '#352d5c', 'center', 900);
-      const done = pm().done.includes(lv);
-      text(ctx, (done ? '✓ ' : '') + T('Số nước: ', 'Moves: ') + moves + (cfg.par ? T(' · chuẩn ', ' · par ') + cfg.par(s, mode, lv) : ''), W / 2, 48, 11.5, done ? '#3fb47a' : '#8a83a8', 'center', 700);
+      { const lab = cfg.label ? cfg.label(mode, lv) : T('Màn ', 'Level ') + (lv + 1) + ' / ' + n; ctx.font = '900 17px ' + FONT; const fs = Math.min(17, 17 * (W - 150) / Math.max(1, ctx.measureText(lab).width)); ctx.font = '900 ' + fs + 'px ' + FONT; const lw = ctx.measureText(lab).width;
+        panel(ctx, W / 2 - lw / 2 - 34, 12, lw + 48, 28, 14, '#f1ecfb'); const gx = W / 2 - lw / 2 - 22, gy = 20; ctx.fillStyle = '#7b68c8'; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.roundRect(gx + (q % 2) * 7, gy + (q >> 1) * 7, 5.5, 5.5, 1.5); ctx.fill(); }
+        text(ctx, lab, W / 2 + 6, 32, fs, '#352d5c', 'center', 900); }
+      const done = pm().done.includes(lv), sv = stOf(lv);
+      { const ln = T('Số nước: ', 'Moves: ') + moves + (cfg.par ? T(' · chuẩn ', ' · par ') + cfg.par(s, mode, lv) : ''); ctx.font = '700 11.5px ' + FONT; const lw = ctx.measureText(ln).width, sw = done && cfg.par ? 40 : 0;
+        text(ctx, ln, W / 2 - sw / 2, 53, 11.5, done ? '#3fb47a' : '#8a83a8', 'center', 700); if (sw) for (let q = 0; q < 3; q++) star(ctx, W / 2 + lw / 2 - sw / 2 + 10 + q * 12, 49, 5, q < sv ? '#f2c14e' : '#ddd5ea'); }
       ctx.save(); cfg.draw(ctx, s, ui, { W, H, won }); ctx.restore();
       // thanh dưới
       if (!cfg.noUndo) btn(ctx, BTN.undo, T('↶ Đi lại', '↶ Undo'), hist.length > 0 && !won, '#ece6fb', '#6c58bf');
@@ -75,14 +111,20 @@ export function puzzle(cfg) {
       if (cfg.hint && !won) { const h = cfg.hint(s, mode); if (h) text(ctx, h, W / 2, H - BOT - 6, 11, '#8a83a8', 'center', 700); }
       P.draw(ctx);
       if (won) { const a = Math.min(1, wonT * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(53,45,92,.28)'; ctx.fillRect(0, 0, W, H);
-        panel(ctx, W / 2 - 140, H / 2 - 62, 280, 124, 20, 'rgba(255,255,255,.97)');
-        text(ctx, T('🎉 Hoàn thành!', '🎉 Solved!'), W / 2, H / 2 - 22, 22, '#352d5c', 'center', 900);
-        text(ctx, moves + T(' nước', ' moves') + (cfg.par ? (moves <= cfg.par(s, mode, lv) ? T(' · đạt chuẩn ⭐', ' · par ⭐') : '') : ''), W / 2, H / 2 + 6, 14, '#655e85', 'center', 700);
-        text(ctx, lv + 1 < n ? T('Chạm để sang màn tiếp ▶', 'Tap for the next level ▶') : T('Bạn đã qua màn cuối! Chạm để chơi lại', 'Final level cleared! Tap to replay'), W / 2, H / 2 + 38, 13, '#6c58bf', 'center', 800);
+        const sk = 1 - Math.pow(1 - a, 3), ph = cfg.par ? 176 : 132, py = H / 2 - ph / 2 + (1 - sk) * 24;
+        ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.3)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, W / 2 - 145, py, 290, ph, 22, '#fff'); ctx.restore();
+        let yy = py + 40; text(ctx, T('Hoàn thành!', 'Solved!'), W / 2, yy, 23, '#2b2148', 'center', 900);
+        if (cfg.par) { yy += 44; for (let q = 0; q < 3; q++) { const tq = wonT - 0.25 - q * 0.2, on = q < wonStars && tq > 0, pop = on ? 1 + Math.max(0, 0.35 - tq) * 1.6 : 1, r = (q === 1 ? 21 : 17) * (on ? Math.min(pop, 1.5) : 1); star(ctx, W / 2 + (q - 1) * 50, yy - (q === 1 ? 6 : 0), r, on ? '#f2c14e' : '#ebe6f3', on ? '#d69a1c' : '#ddd5ea'); } yy += 34;
+          const par = cfg.par(s, mode, lv); text(ctx, moves + T(' nước · chuẩn ', ' moves · par ') + par + (wonStars < 3 ? T(' – thử lại để lấy 3 sao', ' – retry for 3 stars') : ''), W / 2, yy, 12.5, '#655e85', 'center', 700); if (wonStars > prevStars && prevStars > 0) text(ctx, T('Phá kỷ lục sao!', 'Star record!'), W / 2, yy + 18, 12, '#c98a1e', 'center', 900); yy += 10; }
+        else { yy += 28; text(ctx, moves + T(' nước', ' moves'), W / 2, yy, 14, '#655e85', 'center', 700); }
+        const by = py + ph - 46; WRB[1] = by; panel(ctx, WRB[0], by, WRB[2], 36, 18, '#ece6fb'); ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(WRB[0] + 20, by + 18, 7, -2.6, 2.2); ctx.stroke(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(WRB[0] + 9, by + 9); ctx.lineTo(WRB[0] + 16, by + 13); ctx.lineTo(WRB[0] + 9, by + 18); ctx.fill();
+        panel(ctx, W / 2 - 67, by, 182, 36, 18, '#6c58bf'); text(ctx, lv + 1 < n ? T('Màn tiếp theo', 'Next level') : T('Chơi lại', 'Replay'), W / 2 + 18, by + 23, 14, '#fff', 'center', 900);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); const ax = W / 2 + 92; ctx.moveTo(ax, by + 12); ctx.lineTo(ax + 9, by + 18); ctx.lineTo(ax, by + 24); ctx.fill();
         ctx.globalAlpha = 1; }
+      if (grid) drawGrid(ctx);
     }, 60).start();
   load(pm().cur || 0);
-  window.__t = { get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, apply: go, load, undo, restart, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s) };
+  window.__t = { get grid() { return grid; }, openGrid, stars: (i) => stOf(i ?? lv), starTotal, get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, apply: go, load, undo, restart, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s) };
   return { go, get s() { return s; } };
 }
 function arrow(ctx, r, ch, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1], r[2], r[3], 12, '#ece6fb'); text(ctx, ch, r[0] + r[2] / 2, r[1] + r[3] / 2 + 6, 17, '#6c58bf', 'center', 900); ctx.globalAlpha = 1; }

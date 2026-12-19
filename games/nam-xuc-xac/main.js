@@ -2,7 +2,7 @@
 import { boardGame, Hub, T, text } from './board.js';
 import { die, button, inRect } from './grid.js';
 const W = 360, H = 590, TY = 64, RH = 25, CX1 = 220, CX2 = 300, DY = 470, ROLL = [110, 520, 140, 46];
-const CATS = [['Mặt 1', 'Ones'], ['Mặt 2', 'Twos'], ['Mặt 3', 'Threes'], ['Mặt 4', 'Fours'], ['Mặt 5', 'Fives'], ['Mặt 6', 'Sixes'], ['Bộ ba', '3 of a kind'], ['Bộ bốn', '4 of a kind'], ['Cù lũ (3+2)', 'Full house'], ['Sảnh nhỏ (4)', 'Small straight'], ['Sảnh lớn (5)', 'Large straight'], ['Năm con 🎉', 'Five alike'], ['Tùy ý', 'Chance']];
+const CATS = [['Mặt 1', 'Ones'], ['Mặt 2', 'Twos'], ['Mặt 3', 'Threes'], ['Mặt 4', 'Fours'], ['Mặt 5', 'Fives'], ['Mặt 6', 'Sixes'], ['Bộ ba', '3 of a kind'], ['Bộ bốn', '4 of a kind'], ['Cù lũ (3+2)', 'Full house'], ['Sảnh nhỏ (4)', 'Small straight'], ['Sảnh lớn (5)', 'Large straight'], ['Năm con', 'Five alike'], ['Tùy ý', 'Chance']];
 function value(d, k) { const c = [0, 0, 0, 0, 0, 0, 0]; d.forEach((v) => c[v]++); const sum = d.reduce((a, b) => a + b, 0), mx = Math.max(...c);
   if (k < 6) return c[k + 1] * (k + 1);
   const has = (a) => a.every((v) => c[v]);
@@ -59,7 +59,7 @@ boardGame({
     for (const p of [1, 2]) text(ctx, upper(s.sc[p - 1]) >= 63 ? '+35' : upper(s.sc[p - 1]) + '/63', p === 1 ? CX1 : CX2, yb + 17, 11.5, upper(s.sc[p - 1]) >= 63 ? '#3fb47a' : '#9a92b8', 'center', 800);
     const rolling = ui.roll > 0;
     for (let i = 0; i < 5; i++) { const v = rolling && !s.held[i] ? 1 + Math.floor((t * 18 + i * 2) % 6) : s.d[i]; die(ctx, 48 + i * 66, DY - (s.held[i] ? 6 : 0), 50, s.rolls ? v : v, { ring: s.held[i] ? '#f2c14e' : null, rot: rolling && !s.held[i] ? Math.sin(t * 25 + i) * 0.3 : 0, bg: s.rolls ? '#fff' : '#efeaf8' }); if (s.held[i]) text(ctx, T('giữ', 'held'), 48 + i * 66, DY + 38, 10, '#c9a227', 'center', 900); }
-    button(ctx, ...ROLL, s.rolls >= 3 ? T('Chọn một ô', 'Pick a box') : T('🎲 Tung ', '🎲 Roll ') + (3 - s.rolls), { disabled: !human || s.rolls >= 3 });
+    button(ctx, ...ROLL, s.rolls >= 3 ? T('Chọn một ô', 'Pick a box') : T('Tung ', 'Roll ') + (3 - s.rolls), { disabled: !human || s.rolls >= 3, icon: s.rolls >= 3 ? null : 'die' });
     if (human && s.rolls > 0) text(ctx, T('Chạm xúc xắc để giữ · chạm dòng để ghi điểm', 'Tap dice to hold · tap a row to score'), W / 2, H - 6, 11, '#655e85', 'center', 700);
   }
 });

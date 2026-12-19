@@ -1,13 +1,20 @@
 // Tháp Hà Nội – chuyển cả chồng đĩa sang cọc đích, mỗi lần một đĩa, đĩa lớn không được đè lên đĩa nhỏ.
-import { puzzle, Hub, T, text, panel, TOP, BOT } from './puzzle.js';
+import { puzzle, rng, Hub, T, text, panel, TOP, BOT } from './puzzle.js';
 const W = 360, H = 600, LV = [3, 4, 5, 6, 7, 8, 9], COLS = ['#e8536f', '#f29c3c', '#f2c14e', '#3fb47a', '#5ad8d0', '#4a8fe0', '#7b68c8', '#c26ad8', '#f6a6c5'];
 const PX = [W / 6, W / 2, W * 5 / 6], BASE = 440;
+const NMIX = 30;
+// Số nước tối thiểu từ một thế bất kỳ (hợp lệ) về cọc đích t: xét đĩa lớn nhất trở xuống
+function optimal(pos, n, t) { let m = 0; for (let d = n; d >= 1; d--) { if (pos[d] === t) continue; m += 2 ** (d - 1); t = 3 - pos[d] - t; } return m; }
+// Chế độ Xáo trộn: đĩa nằm rải rác trên ba cọc (luôn hợp lệ), gom hết về cọc đích với ít nước nhất
+function mix(i) { const n = Math.min(8, 3 + Math.floor(i / 5)), r = rng(4242 + i * 977); let pos, opt, tries = 0;
+  do { pos = [0]; for (let d = 1; d <= n; d++) pos.push(Math.floor(r() * 3)); opt = optimal(pos, n, 2); } while ((opt < Math.min(2 ** n - 1, 3 + i) || opt === 2 ** n - 1) && ++tries < 200);
+  const pegs = [[], [], []]; for (let d = n; d >= 1; d--) pegs[pos[d]].push(d); return { n, pegs, sel: null, par: opt }; }
 const pegAt = (x) => (x < W / 3 ? 0 : x < W * 2 / 3 ? 1 : 2);
 puzzle({
-  W, H, count: () => LV.length,
-  label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + LV.length + ' · ' + LV[i] + T(' đĩa', ' discs'),
-  level(m, i) { const n = LV[i], pegs = [[], [], []]; for (let k = n; k >= 1; k--) pegs[0].push(k); return { n, pegs, sel: null }; },
-  par: (s) => 2 ** s.n - 1,
+  W, H, modes: [['normal', 'Cổ điển', 'Classic'], ['mix', 'Xáo trộn', 'Scrambled']], count: (m) => (m === 'mix' ? NMIX : LV.length),
+  label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + (m === 'mix' ? NMIX : LV.length) + ' · ' + (m === 'mix' ? mix(i).n : LV[i]) + T(' đĩa', ' discs'),
+  level(m, i) { if (m === 'mix') return mix(i); const n = LV[i], pegs = [[], [], []]; for (let k = n; k >= 1; k--) pegs[0].push(k); return { n, pegs, sel: null, par: 2 ** n - 1 }; },
+  par: (s) => s.par ?? 2 ** s.n - 1,
   down(x, y, s, ui) { if (y < TOP || y > H - BOT) return null; const p = pegAt(x); return ['tap', p]; },
   key(c, s, ui, go) { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(c); if (i >= 0) go(['tap', i]); const j = ['KeyA', 'KeyS', 'KeyD'].indexOf(c); if (j >= 0) go(['tap', j]); },
   apply(s, m, ui) {
