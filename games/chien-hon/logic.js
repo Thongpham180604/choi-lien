@@ -732,7 +732,7 @@ const SIG = { brute: 'aggr', duelist: 'bal', lancer: 'def', trickster: 'trick', 
 const PERS_W = { hand: [25, 35, 10, 30], blade: [35, 25, 20, 20], pole: [30, 15, 35, 20], heavy: [30, 40, 25, 5], shield: [25, 10, 55, 10], gun: [40, 20, 20, 20] };
 function hashS(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 // độ khôn theo cấp 1–10: tăng đều tới cấp 6 rồi thoải dần (cấp 7 ~ khá, 8 ~ khó, 9–10 tinh anh) – tránh bước nhảy gắt từ 6 lên 8
-const AI_K = [0, 0.046, 0.122, 0.25, 0.335, 0.44, 0.49, 0.56, 0.59, 0.72];
+const AI_K = [0, 0.046, 0.122, 0.25, 0.33, 0.46, 0.495, 0.56, 0.59, 0.72];
 // Hồ sơ máy theo cấp (1–10): cấp thấp phản xạ chậm, ít đỡ, hay đánh hụt; cấp cao giữ khoảng cách, trừng phạt sơ hở, đỡ/gạt đòn nặng
 export function aiProfile(f) {
   const ai = f.ai; if (ai.p) return ai.p;
