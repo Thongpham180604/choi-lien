@@ -8,7 +8,7 @@ const geo = (n) => { const cs = Math.min(Math.floor((W - 20) / (n + 1)), 56); re
 function filled(s) { const b = new Array(s.n * s.n).fill(0); s.th.forEach((p, t) => { for (let j = 0; j < s.f[t]; j++) b[p[j]] = 1; }); return b; }
 function sums(s) { const n = s.n, b = filled(s), r = new Array(n).fill(0), c = new Array(n).fill(0); for (let k = 0; k < n * n; k++) if (b[k]) { r[(k / n) | 0]++; c[k % n]++; } return { r, c, b }; }
 puzzle({
-  W, H, modes: [['s5', '5×5', '5×5'], ['s6', '6×6', '6×6'], ['s8', '8×8', '8×8']], count: () => N, level,
+  W, H, modes: [['s5', '5×5', '5×5'], ['s6', '6×6', '6×6'], ['s8', '8×8', '8×8']], count: () => N, level, reveal(s) { for (let t = 0; t < s.th.length; t++) { const p = s.th[t], f = p.filter((c) => s.sol[c]).length; if (s.f[t] !== f) { s.f[t] = f; return p[Math.max(0, f - 1)]; } } return null; }, cellRect: (s, c) => { const n = s.n, { cs, ox, oy } = geo(n); return [ox + (c % n) * cs, oy + ((c / n) | 0) * cs, cs, cs]; },
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; ui.cur = r * n + c; ui.kb = false; return pick(s, r * n + c); },
   key(c, s, ui, go) { const n = s.n; ui.cur = ui.cur ?? 0; ui.kb = true; const x = ui.cur % n, y = (ui.cur / n) | 0;
     if (c === 'ArrowLeft') ui.cur = y * n + Math.max(0, x - 1); if (c === 'ArrowRight') ui.cur = y * n + Math.min(n - 1, x + 1); if (c === 'ArrowUp') ui.cur = Math.max(0, y - 1) * n + x; if (c === 'ArrowDown') ui.cur = Math.min(n - 1, y + 1) * n + x;

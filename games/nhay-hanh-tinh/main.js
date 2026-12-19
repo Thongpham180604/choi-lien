@@ -9,7 +9,7 @@ function addPlanet(g) { const last = g.ps[g.ps.length - 1], lvl = Math.min(1, g.
 arcade({
   perks: [['reach', '🧲', 'Trọng lực mạnh', 'Strong gravity', 'Bán kính hút hành tinh +8%', 'Planet catch radius +8%', 3, 40], ['slow', '🐢', 'Quay chậm', 'Slow orbit', 'Quay quanh hành tinh chậm hơn 6%', 'Orbit 6% slower', 3, 50], ['shield', '🛡️', 'Khiên năng lượng', 'Energy shield', 'Lạc ra ngoài thì được kéo về 1 lần', 'Rescued once when lost in space', 2, 150], ['star', '⭐', 'Sao sáng', 'Bright stars', 'Mỗi ngôi sao +1 điểm', '+1 point per star', 3, 40]],
   coins: (s, g) => s / 6 + g.starN / 3,
-  W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],
+  goal: 20, W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],
   sub: (m) => (m === 'chaos' ? T('Hành tinh di chuyển · điểm ×1.5', 'Moving planets · score ×1.5') : T('Chạm để phóng ra khỏi quỹ đạo', 'Tap to launch out of orbit')),
   init: (mode, api) => { const g = { mode, ps: [], stars: [], holes: [], count: 0, cur: null, ang: Math.PI / 2, x: 0, y: 0, vx: 0, vy: 0, fly: false, cam: 0, score: 0, starN: 0, reach: 1 + api.perk('reach') * 0.08, slow: 1 - api.perk('slow') * 0.06, shield: api.perk('shield'), starV: 1 + api.perk('star'), trail: [], last: null, total: 0, combo: 0 };
     g.ps.push({ x: W / 2, y: 420, r: 40, c: PC[0], spin: 1.8 * g.slow, mv: 0, ph: 0, bx: W / 2 }); g.cur = g.ps[0]; for (let i = 0; i < 6; i++) addPlanet(g); return g; },

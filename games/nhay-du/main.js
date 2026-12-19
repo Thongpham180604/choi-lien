@@ -7,7 +7,7 @@ function build(g) { g.rings = []; g.obs = []; let x = W / 2; for (let y = 700; y
 arcade({
   perks: [['agile', '🦅', 'Lượn nhanh', 'Agile', 'Di chuyển ngang nhanh hơn', 'Faster sideways movement', 4, 40], ['magnet', '🧲', 'Vòng to', 'Big rings', 'Vòng dễ chui hơn', 'Rings are easier to pass', 3, 50], ['chute', '🪂', 'Dù tốt', 'Better chute', 'Bung muộn vẫn an toàn, lái dễ hơn', 'Safer late opening, better steering', 3, 70], ['alt', '⛰️', 'Bay cao hơn', 'Higher jump', 'Độ cao khởi đầu +15%', '+15% starting altitude', 4, 60]],
   coins: (s) => s / 18,
-  W, H, modes: [['normal', 'Trời quang', 'Clear sky'], ['storm', 'Giông bão', 'Storm']],
+  goal: 150, live: (g) => Math.floor(g.score * (g.mode === 'storm' ? 1.5 : 1)), W, H, modes: [['normal', 'Trời quang', 'Clear sky'], ['storm', 'Giông bão', 'Storm']],
   sub: (m) => (m === 'storm' ? T('Gió giật, mây giông · điểm ×1.5', 'Gusts and thunderclouds · score ×1.5') : T('Kéo ngang để lượn · chạm nhanh để bung dù', 'Drag to steer · quick tap opens the chute')),
   init: (mode, api) => { const g = { mode, x: W / 2, vx: 0, y: 0, depth: Math.round(9000 * (1 + api.perk('alt') * 0.15)), chute: 0, nring: 0, combo: 0, best: 0, score: 0, stun: 0, fx: [], t: 0, gust: 0, gustT: 3, agile: 1 + api.perk('agile') * 0.12, ringW: 34 + api.perk('magnet') * 7, safe: 300 - api.perk('chute') * 40, steer: 1 + api.perk('chute') * 0.2, dragX: null, tdown: 0, landed: 0, hard: 0 }; build(g); return g; },
   down(x, y, g) { g.dragX = x; g.ox = x; g.tdown = g.t; g.moved = 0; },

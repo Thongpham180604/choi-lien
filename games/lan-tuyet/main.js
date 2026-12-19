@@ -5,7 +5,7 @@ const KIND = { tree: [18, '🌲', 3], rock: [13, '🪨', 2], man: [16, '⛄', 4]
 arcade({
   perks: [['start', '❄️', 'Cầu khởi đầu', 'Head start', 'Bắt đầu với cầu tuyết to hơn', 'Start with a bigger snowball', 4, 40], ['grip', '🧤', 'Lái mượt', 'Smooth steering', 'Đánh lái nhanh hơn 10%', 'Steer 10% faster', 3, 50], ['armor', '🧊', 'Tuyết nén', 'Packed snow', 'Va chạm mất ít tuyết hơn', 'Lose less snow in crashes', 3, 70], ['magnet', '🌨️', 'Hút tuyết', 'Snow magnet', 'Đống tuyết cho thêm 25% kích thước', 'Snow piles give 25% more size', 3, 60]],
   coins: (s, g) => s / 12 + g.smashN / 2,
-  W, H, modes: [['normal', 'Dốc tuyết', 'Snowy slope'], ['storm', 'Bão tuyết', 'Blizzard']],
+  goal: 120, W, H, modes: [['normal', 'Dốc tuyết', 'Snowy slope'], ['storm', 'Bão tuyết', 'Blizzard']],
   sub: (m) => (m === 'storm' ? T('Gió đẩy ngang · điểm ×1.5', 'Side winds · score ×1.5') : T('Kéo/← → để lái · lớn hơn vật cản thì nghiền nát', 'Drag/← → to steer · bigger than it? Smash it')),
   init: (mode, api) => ({ mode, x: W / 2, tx: W / 2, r: 16 + api.perk('start') * 2.5, d: 0, v: 160, obs: [], gen: 0, smashN: 0, score: 0, stun: 0, wind: 0, windT: 3, trail: [], fl: [], grip: 1 + api.perk('grip') * 0.1, armor: api.perk('armor'), mag: 1 + api.perk('magnet') * 0.25, big: 0, rot: 0 }),
   down(x, y, g) { g.tx = x; g.drag = true; }, move(x, y, d, g) { if (d) g.tx = x; }, up(x, y, g) { g.drag = false; },

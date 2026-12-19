@@ -5,7 +5,7 @@ function customer(g) { const free = TABLES.map((_, i) => i).filter((i) => !g.cus
 arcade({
   perks: [['steady', '🧘', 'Tay vững', 'Steady hands', 'Chồng tách lắc ít hơn', 'Stack sways less', 4, 40], ['grip', '🧤', 'Khay chống trượt', 'Grip tray', 'Nghiêng nhiều hơn mới đổ', 'Can tilt further before falling', 3, 55], ['tray', '🍽️', 'Khay rộng', 'Wide tray', 'Ít bị xô đẩy', 'Fewer bumps and nudges', 3, 50], ['save', '🪄', 'Cứu nguy', 'Rescue', 'Đỡ chồng tách 1 lần mỗi ván', 'Catch the stack once per run', 2, 120]],
   coins: (s) => s / 24,
-  W, H, modes: [['normal', 'Nhà hàng', 'Restaurant'], ['windy', 'Sân thượng gió', 'Windy terrace']],
+  goal: 150, W, H, modes: [['normal', 'Nhà hàng', 'Restaurant'], ['windy', 'Sân thượng gió', 'Windy terrace']],
   sub: (m) => (m === 'windy' ? T('Gió thổi đẩy chồng tách · điểm ×1.5', 'Wind pushes the stack · score ×1.5') : T('Giữ ← → hoặc chạm hai bên màn hình', 'Hold ← → or touch either side')),
   startOnTap: false,
   init: (mode, api) => ({ mode, x: W / 2, v: 0, th: 0.04, w: 0, cups: 1, served: 0, score: 0, hearts: 3, cust: [], custT: 1, t: 0, dir: 0, touch: 0, wind: 0, windT: 4, bumpT: 6, fx: [], fall: 0, saves: api.perk('save'), damp: 0.6 + api.perk('steady') * 0.35, steady: api.perk('steady'), lim: 0.7 + api.perk('grip') * 0.09, tray: 1 - api.perk('tray') * 0.2, walk: 0 }),

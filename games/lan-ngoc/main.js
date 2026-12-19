@@ -9,7 +9,7 @@ function world(g) { g.items = []; g.mobs = []; g.rocks = [];
 arcade({
   perks: [['tank', '🫧', 'Bình dưỡng khí', 'Air tank', '+5 giây dưỡng khí', '+5 seconds of air', 5, 40], ['fins', '🦶', 'Chân vịt', 'Fins', 'Bơi nhanh hơn', 'Swim faster', 4, 45], ['bag', '🎒', 'Túi lưới', 'Net bag', '+2 chỗ trong túi', '+2 bag slots', 4, 50], ['lamp', '🔦', 'Đèn lặn', 'Dive lamp', 'Nhìn xa hơn chỗ tối', 'See further in the dark', 3, 60]],
   coins: (s) => s / 30,
-  W, H, modes: [['normal', 'Ban ngày', 'Daytime'], ['night', 'Lặn đêm', 'Night dive']],
+  goal: 200, live: (g) => Math.floor(g.banked * (g.mode === 'night' ? 1.5 : 1)), W, H, modes: [['normal', 'Ban ngày', 'Daytime'], ['night', 'Lặn đêm', 'Night dive']],
   sub: (m) => (m === 'night' ? T('Tối hơn, nhiều sứa · điểm ×1.5', 'Darker, more jellyfish · score ×1.5') : T('Giữ chạm/phím để bơi · lên thuyền để cất đồ', 'Hold touch/keys to swim · surface to bank loot')),
   startOnTap: false,
   init: (mode, api) => { const air = 35 + api.perk('tank') * 5; const g = { mode, x: W / 2, y: SURF - 10, vx: 0, vy: 0, air, airMax: air, dive: 1, dives: 3, bag: [], cap: 6 + api.perk('bag') * 2, sp: 150 * (1 + api.perk('fins') * 0.1), light: 150 + api.perk('lamp') * 50, banked: 0, pearls: 0, maxD: 0, fx: [], t: 0, ptr: null, onBoat: 1, drown: 0, inv: 0, face: 1 }; world(g); return g; },

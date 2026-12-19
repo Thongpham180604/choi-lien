@@ -6,7 +6,7 @@ const slope = (g, x) => Math.atan2(hgt(g, x + 4) - hgt(g, x - 4), 8);
 arcade({
   perks: [['engine', '⚙️', 'Động cơ', 'Engine', 'Lực kéo +8%', '+8% power', 4, 50], ['tank', '⛽', 'Bình xăng', 'Fuel tank', 'Xăng +15%', '+15% fuel', 4, 50], ['grip', '🛞', 'Lốp bám', 'Grippy tyres', 'Leo dốc đứng tốt hơn', 'Climb steep hills better', 3, 60], ['cage', '🧰', 'Khung chống lật', 'Roll cage', 'Lật xe 1 lần vẫn chạy tiếp', 'Survive one flip per run', 1, 300]],
   coins: (s, g) => s / 15 + g.coins,
-  W, H, modes: [['hills', 'Đồi xanh', 'Green hills'], ['moon', 'Mặt trăng', 'The Moon']],
+  goal: 100, W, H, modes: [['hills', 'Đồi xanh', 'Green hills'], ['moon', 'Mặt trăng', 'The Moon']],
   sub: (m) => (m === 'moon' ? T('Trọng lực thấp · bay cao · điểm ×1.2', 'Low gravity · big air · score ×1.2') : T('Giữ nửa phải = ga · nửa trái = phanh', 'Hold right half = gas · left half = brake')),
   init: (mode, api) => { const g = { mode, seed: rand(0, 100), x: 80, y: 0, vx: 0, vy: 0, ang: 0, av: 0, ground: true, fuel: 1, fuelMax: 1 + api.perk('tank') * 0.15, pow: 1 + api.perk('engine') * 0.08, grip: api.perk('grip'), cage: api.perk('cage'), gas: 0, brake: 0, items: [], gen: 300, nextFuel: 1400, coins: 0, air: 0, bestAir: 0, cam: 0, flips: 0, total: 0, wheel: 0 }; g.y = hgt(g, g.x); g.fuel = g.fuelMax; return g; },
   down(x, y, g) { if (x > W / 2) g.tg = 1; else g.tb = 1; }, up(x, y, g) { g.tg = 0; g.tb = 0; }, move() {},

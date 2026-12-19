@@ -7,7 +7,7 @@ function spawnFly(g) { const gold = Math.random() < 0.06; g.flies.push({ x: rand
 arcade({
   perks: [['time', '⏳', 'Đêm dài', 'Long night', '+5 giây mỗi ván', '+5 seconds per run', 3, 40], ['ink', '✨', 'Nét dài', 'Long trail', 'Nét vẽ dài hơn 15%', 'Trail 15% longer', 3, 50], ['lure', '🍯', 'Mật dụ', 'Honey lure', 'Thêm đom đóm trên đồng', 'More fireflies in the meadow', 3, 60], ['shield', '🛡️', 'Lưới bảo vệ', 'Net guard', 'Bỏ qua 1 lần dơi cắt nét', 'Ignore one bat cut per run', 2, 120]],
   coins: (s) => s / 15,
-  W, H, modes: [['night', 'Đêm hè', 'Summer night'], ['storm', 'Đêm giông', 'Stormy night']],
+  goal: 150, W, H, modes: [['night', 'Đêm hè', 'Summer night'], ['storm', 'Đêm giông', 'Stormy night']],
   sub: (m) => (m === 'storm' ? T('Nhiều dơi hơn · điểm ×1.5', 'More bats · score ×1.5') : T('Rê ngón tay vẽ vòng quanh đom đóm', 'Drag to draw a loop around fireflies')),
   init: (mode, api) => { const g = { mode, flies: [], bats: [], path: [], drawing: false, time: 60 + api.perk('time') * 5, score: 0, combo: 0, maxN: 0, fx: [], ink: 640 * (1 + api.perk('ink') * 0.15), want: 14 + api.perk('lure') * 3, shield: api.perk('shield'), batT: 3, cx: W / 2, cy: H / 2, kd: false, total: 0 }; for (let i = 0; i < g.want; i++) spawnFly(g); return g; },
   startOnTap: false,

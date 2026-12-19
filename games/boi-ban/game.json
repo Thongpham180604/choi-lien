@@ -35,8 +35,8 @@
       "name_en": "Windy terrace"
     }
   ],
-  "help": "Giữ ← → (hoặc giữ nửa trái/phải màn hình) để đi. Chồng tách nghiêng ngược chiều khi bạn tăng tốc hay dừng gấp; muốn dựng lại thì đi về phía chồng tách đang nghiêng. Thanh trên cùng cho biết độ nghiêng.\n\nKhách gọi món ở bàn có ☕: đứng yên tại bàn một chút để phục vụ. Phục vụ nhanh được nhiều điểm hơn, khách chờ lâu quá sẽ bỏ về (mất 1 tim). Chồng càng cao càng khó giữ. Chế độ Sân thượng gió: gió đẩy chồng tách, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
-  "help_en": "Hold ← → (or the left/right half of the screen) to walk. The stack leans back when you speed up or brake hard; to straighten it, walk towards the side it leans. The top bar shows the tilt.\n\nCustomers with ☕ are waiting: stand still at their table for a moment to serve. Fast service scores more; customers who wait too long leave (lose a heart). Taller stacks are harder to keep up. Windy terrace: gusts push the stack, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "help": "Giữ ← → (hoặc giữ nửa trái/phải màn hình) để đi. Chồng tách nghiêng ngược chiều khi bạn tăng tốc hay dừng gấp; muốn dựng lại thì đi về phía chồng tách đang nghiêng. Thanh trên cùng cho biết độ nghiêng.\n\nKhách gọi món ở bàn có ☕: đứng yên tại bàn một chút để phục vụ. Phục vụ nhanh được nhiều điểm hơn, khách chờ lâu quá sẽ bỏ về (mất 1 tim). Chồng càng cao càng khó giữ. Chế độ Sân thượng gió: gió đẩy chồng tách, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.",
+  "help_en": "Hold ← → (or the left/right half of the screen) to walk. The stack leans back when you speed up or brake hard; to straighten it, walk towards the side it leans. The top bar shows the tilt.\n\nCustomers with ☕ are waiting: stand still at their table for a moment to serve. Fast service scores more; customers who wait too long leave (lose a heart). Taller stacks are harder to keep up. Windy terrace: gusts push the stack, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.",
   "controls": {
     "keyboard": "← → / A D",
     "keyboard_en": "← → / A D",
@@ -75,6 +75,22 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "ms5",
+      "icon": "🚩",
+      "name": "Leo mốc",
+      "name_en": "Climber",
+      "desc": "Đạt mốc điểm thứ 5 trên thang 15 mốc",
+      "desc_en": "Reach milestone 5 of 15"
+    },
+    {
+      "id": "ms10",
+      "icon": "🏔️",
+      "name": "Đỉnh cao",
+      "name_en": "Summit",
+      "desc": "Đạt mốc điểm thứ 10",
+      "desc_en": "Reach milestone 10"
     }
   ]
 }

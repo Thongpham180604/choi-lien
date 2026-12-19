@@ -14,7 +14,7 @@ function grow(g) { const want = Math.min(8, 3 + Math.floor(g.done / 8)); while (
 arcade({
   perks: [['slow', '🐢', 'Tàu chậm', 'Slow trains', 'Tàu chạy chậm hơn 6%', 'Trains run 6% slower', 4, 40], ['heart', '❤️', 'Dự phòng', 'Backup', '+1 mạng mỗi ván', '+1 life per run', 3, 60], ['preview', '🔭', 'Đài quan sát', 'Lookout', 'Xem trước tàu kế tiếp', 'See the next train', 1, 90], ['bonus', '💰', 'Phí vận chuyển', 'Freight fee', '+15% điểm mỗi chuyến', '+15% points per delivery', 4, 50]],
   coins: (s) => s / 22,
-  W, H, modes: [['normal', 'Bình thường', 'Normal'], ['rush', 'Giờ cao điểm', 'Rush hour']],
+  goal: 150, live: (g) => Math.floor(g.score), W, H, modes: [['normal', 'Bình thường', 'Normal'], ['rush', 'Giờ cao điểm', 'Rush hour']],
   sub: (m) => (m === 'rush' ? T('Tàu nhanh và dày · điểm ×1.5', 'Faster, denser trains · score ×1.5') : T('Chạm ghi để đổi hướng tàu', 'Tap switches to route trains')),
   startOnTap: false,
   init: (mode, api) => { const sw = {}; for (const j of JUNC) sw[j.d + '_' + j.i] = Math.random() < 0.5 ? 0 : 1; const g = { mode, sw, trains: [], fx: [], lives: 3 + api.perk('heart'), score: 0, done: 0, streak: 0, best: 0, active: [], next: 0, gapLeft: 0, spd: 62 * (mode === 'rush' ? 1.3 : 1) * (1 - api.perk('slow') * 0.06), mul: (1 + api.perk('bonus') * 0.15) * (mode === 'rush' ? 1.5 : 1), preview: api.perk('preview'), sel: 0, t: 0, flash: {} }; const s = [0, 1, 2, 3, 4, 5, 6, 7]; while (g.active.length < 3) { const c = s.splice(irand(0, s.length - 1), 1)[0]; g.active.push(c); } g.stations = [0, 1, 2, 3, 4, 5, 6, 7]; for (let i = 7; i > 0; i--) { const k = irand(0, i); [g.stations[i], g.stations[k]] = [g.stations[k], g.stations[i]]; } g.next = g.active[0]; return g; },

@@ -7,7 +7,7 @@ function spawn(g) { const r = Math.random(), lvl = g.elapsed / 60; let k = 'n'; 
 arcade({
   perks: [['dart', '🎯', 'Phi tiêu to', 'Big darts', 'Vùng chạm trúng rộng hơn', 'Wider hit area', 3, 40], ['time', '⏱️', 'Thêm giờ', 'Extra time', '+4 giây mỗi ván', '+4 seconds per run', 3, 50], ['combo', '🔗', 'Giữ nhịp', 'Steady hand', 'Chuỗi lâu mất hơn', 'Chains decay slower', 3, 60], ['lucky', '🍀', 'May mắn', 'Lucky', 'Nhiều bóng vàng hơn', 'More golden balloons', 3, 70]],
   coins: (s) => s / 25,
-  W, H, modes: [['normal', 'Bình thường', 'Normal'], ['sniper', 'Bóng nhỏ', 'Tiny balloons']],
+  goal: 250, W, H, modes: [['normal', 'Bình thường', 'Normal'], ['sniper', 'Bóng nhỏ', 'Tiny balloons']],
   sub: (m) => (m === 'sniper' ? T('Bóng nhỏ hơn · điểm ×2', 'Smaller balloons · score ×2') : T('Chạm để bắn · tránh bóng 💣', 'Tap to pop · avoid 💣')),
   startOnTap: false,
   init: (mode, api) => ({ mode, bs: [], t: 0, elapsed: 0, time: 45 + api.perk('time') * 4, spawnT: 0, score: 0, chain: 0, chainT: 0, best: 0, golds: 0, slow: 0, fx: [], shots: [], dart: 1 + api.perk('dart') * 0.12, decay: 1.6 + api.perk('combo') * 0.35, lucky: api.perk('lucky'), cx: W / 2, cy: H / 2, miss: 0 }),

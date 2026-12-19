@@ -24,7 +24,7 @@ function apply(g, id) { if (id === 'dmg') g.dmg *= 1.3; if (id === 'rate') g.rat
 arcade({
   perks: [['dmg', '💥', 'Nòng thép', 'Steel barrel', '+12% sát thương gốc', '+12% base damage', 5, 40], ['rate', '⚡', 'Cơ cấu nạp', 'Autoloader', '+8% tốc bắn gốc', '+8% base fire rate', 5, 45], ['hp', '❤️', 'Vỏ dày', 'Thick hull', '+2 máu khởi đầu', '+2 starting HP', 4, 50], ['shield', '🔰', 'Khiên đợt', 'Wave shield', 'Chặn 1 đòn mỗi đợt', 'Blocks 1 hit per wave', 3, 80]],
   coins: (s, g) => s / 30 + (g ? g.wave * 2 : 0),
-  W, H, modes: [['normal', 'Phòng thủ', 'Defense'], ['swarm', 'Bầy đàn', 'Swarm']],
+  goal: 300, W, H, modes: [['normal', 'Phòng thủ', 'Defense'], ['swarm', 'Bầy đàn', 'Swarm']],
   sub: (m) => (m === 'swarm' ? T('Quái đông và nhanh · điểm ×1.5', 'More, faster enemies · score ×1.5') : T('Kéo/di chuột để ngắm · tháp tự bắn', 'Drag or move to aim · turret fires itself')),
   startOnTap: false,
   init: (mode, api) => { const g = { mode, es: [], bs: [], fx: [], wave: 1, ang: -Math.PI / 2, aimA: -Math.PI / 2, cd: 0, dmg: 1 + api.perk('dmg') * 0.12, rate: 3.6 * (1 + api.perk('rate') * 0.08), multi: 1, pierce: 0, crit: 0, slowR: 0, drones: 0, droneA: 0, droneCd: 0, hp: 6 + api.perk('hp') * 2, maxhp: 6 + api.perk('hp') * 2, shieldMax: api.perk('shield'), shieldLeft: 0, kills: 0, score: 0, cards: null, taken: [], banner: 0, flash: 0, t: 0 }; startWave(g); return g; },

@@ -34,8 +34,8 @@
       "name_en": "The Moon"
     }
   ],
-  "help": "Giữ nửa phải màn hình (hoặc → / D) để tăng ga, nửa trái (← / A) để phanh/lùi. Khi xe bay trên không: ga làm đầu xe ngóc lên, phanh làm đầu xe chúi xuống – chỉnh để đáp bằng bánh.\n\nXăng hao dần, nhặt can ⛽ để đổ đầy. Nhặt xu dọc đường. Bay trên không lâu được thưởng thêm xu. Xe lật ngửa hoặc hết xăng là kết thúc. Chế độ Mặt trăng: trọng lực thấp, bay rất cao.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
-  "help_en": "Hold the right half (or → / D) for gas, the left half (← / A) to brake/reverse. In the air: gas tilts the nose up, brake tilts it down – line up to land on your wheels.\n\nFuel drains; grab ⛽ cans to refill. Collect coins along the way. Long airtime earns bonus coins. Flipping over or running out of fuel ends the run. Moon mode: low gravity, huge jumps.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "help": "Giữ nửa phải màn hình (hoặc → / D) để tăng ga, nửa trái (← / A) để phanh/lùi. Khi xe bay trên không: ga làm đầu xe ngóc lên, phanh làm đầu xe chúi xuống – chỉnh để đáp bằng bánh.\n\nXăng hao dần, nhặt can ⛽ để đổ đầy. Nhặt xu dọc đường. Bay trên không lâu được thưởng thêm xu. Xe lật ngửa hoặc hết xăng là kết thúc. Chế độ Mặt trăng: trọng lực thấp, bay rất cao.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.",
+  "help_en": "Hold the right half (or → / D) for gas, the left half (← / A) to brake/reverse. In the air: gas tilts the nose up, brake tilts it down – line up to land on your wheels.\n\nFuel drains; grab ⛽ cans to refill. Collect coins along the way. Long airtime earns bonus coins. Flipping over or running out of fuel ends the run. Moon mode: low gravity, huge jumps.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.",
   "controls": {
     "keyboard": "→ ga · ← phanh",
     "keyboard_en": "→ gas · ← brake",
@@ -74,6 +74,22 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "ms5",
+      "icon": "🚩",
+      "name": "Leo mốc",
+      "name_en": "Climber",
+      "desc": "Đạt mốc điểm thứ 5 trên thang 15 mốc",
+      "desc_en": "Reach milestone 5 of 15"
+    },
+    {
+      "id": "ms10",
+      "icon": "🏔️",
+      "name": "Đỉnh cao",
+      "name_en": "Summit",
+      "desc": "Đạt mốc điểm thứ 10",
+      "desc_en": "Reach milestone 10"
     }
   ]
 }

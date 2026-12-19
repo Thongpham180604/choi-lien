@@ -13,7 +13,7 @@ const cellAt = (s, x, y) => { const n = s.n, { cs, ox, oy } = geo(n), c = Math.f
 function cyc(s, c) { const k = s.own[c], [a] = s.D[k], t = s.st[k]; const first = c === a; // chạm ô nào thì ô đó thành + trước
   const seq = first ? [0, 1, 2, 3] : [0, 2, 1, 3]; return [k, seq[(seq.indexOf(t) + 1) % 4]]; }
 puzzle({
-  W, H, modes: [['s4', '4×4', '4×4'], ['s6', '6×6', '6×6'], ['s8', '8×8', '8×8']], count: () => N, level,
+  W, H, modes: [['s4', '4×4', '4×4'], ['s6', '6×6', '6×6'], ['s8', '8×8', '8×8']], count: () => N, level, reveal(s) { const tg = (k) => { const a = s.D[k][0]; return s.sol[a] === '+' ? 1 : s.sol[a] === '-' ? 2 : 3; }; let k = s.D.findIndex((_, j) => s.st[j] && s.st[j] !== tg(j)); if (k < 0) k = s.D.findIndex((_, j) => s.st[j] !== tg(j)); if (k < 0) return null; s.st[k] = tg(k); return s.D[k][0]; }, cellRect: (s, c) => { const n = s.n, { cs, ox, oy } = geo(n); return [ox + (c % n) * cs, oy + ((c / n) | 0) * cs, cs, cs]; },
   down(x, y, s, ui) { const c = cellAt(s, x, y); if (c < 0) return null; ui.cur = c; ui.kb = false; return cyc(s, c); },
   key(c, s, ui, go) { const n = s.n; ui.cur = ui.cur ?? 0; ui.kb = true; const x = ui.cur % n, y = (ui.cur / n) | 0;
     if (c === 'ArrowLeft') ui.cur = y * n + Math.max(0, x - 1); if (c === 'ArrowRight') ui.cur = y * n + Math.min(n - 1, x + 1); if (c === 'ArrowUp') ui.cur = Math.max(0, y - 1) * n + x; if (c === 'ArrowDown') ui.cur = Math.min(n - 1, y + 1) * n + x;
