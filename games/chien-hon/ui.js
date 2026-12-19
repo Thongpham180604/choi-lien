@@ -6,6 +6,7 @@ import { fighter, GUN_MUL } from './logic.js';
 import { KEYHELP, Touch } from './input.js';
 import { daily, qText, qInfo, qReady, qClaim, claimStreak, streakGold, mStars, mPts, mNext, mStarTxt, TIERS, tierOf, rankPts } from './quests.js';
 import { sfx } from './audio.js';
+import { modesInit, modeHome, modeRes, campSub } from './modeui.js'; // màn chế độ (chiến dịch, thử thách, tháp trùm, xếp hạng) – modeui.js
 import { progUI, progReady, trackText, TITLE_DB } from './progression.js';
 import { svgIcon, deEmoji, iconOfSkill, drawIcon } from './icons.js';
 const skI = (s, cls) => svgIcon(iconOfSkill(s), cls);
@@ -208,10 +209,10 @@ function home() {
   const sb = (a, g, t, on, badge) => `<button class="btn hs ${on ? 'primary' : ''}" data-a="${a}">${gl(g)}<span>${t}</span>${badge ? ' <span class="badge">' + badge + '</span>' : ''}</button>`;
   show(`<div class="hbrand"><div class="kicker">${T('Võ đài huyền thoại', 'Legendary arena')}</div><h1>CHIẾN HỒN</h1><div class="sub">${WEAPONS.length} ${T('vũ khí', 'weapons')} · ${SKILLS.length} ${T('chiêu thức', 'skills')} · ${ARMORS.length} ${T('món giáp', 'armors')} · ${MAPS.length} ${T('đấu trường', 'arenas')}</div>
   <div class="gold big">${coin()}${S.gold.toLocaleString()}</div></div>
-  <div class="hmenu">${tutCall()}
+  <div class="hmenu">${tutCall()}${modeHome()}
   <div class="modes">
     ${md('adv', 'map', T('Phiêu lưu', 'Adventure'), adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + esc(regionName(adv.region)) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses'), 'hero')}
-    ${md('camp', 'scroll', T('Chiến dịch', 'Campaign'), st + ' / 90 ' + T('sao', 'stars'))}
+    ${md('camp', 'scroll', T('Chiến dịch', 'Campaign'), campSub())}
     ${md('rank', 'rank', T('Xếp hạng', 'Ranked'), `<span style="color:${tk.c}">${esc(L(tk))}</span> · ${rankPts()} ${T('điểm', 'pts')}`)}
     ${md('solo', 'duel', T('Đấu đơn', 'Duel'), T('1 đấu 1 với máy', '1 vs CPU'))}
     ${md('squad', 'squad', T('Một chọi đội', '1 vs Squad'), T('Hạ cả nhóm máy', 'Beat a whole squad'))}
@@ -767,7 +768,7 @@ function result(r) {
     rw.push('<div class="reward ach"><span class="aic" aria-hidden="true">' + (a.tr.ic || '🏅') + '</span><span><small>' + T('Thành tựu', 'Achievement') + ' · ' + ['I', 'II', 'III', 'IV', 'V'][a.i] + (a.gold ? ' · ' + coin() + '+' + a.gold.toLocaleString() : '') + '</small><b>' + esc(trackText(a.tr, a.i, lg)) + '</b>' + (tt ? '<small>' + T('Danh hiệu ', 'Title ') + '<em style="--c2:' + tc + '">«' + esc(L(tt)) + '»</em></small>' : '') + '</span></div>'); }
   if (ach.length > 4) rw.push('<div class="reward ach"><span class="aic" aria-hidden="true">🏅</span><span><small>' + T('Thành tựu', 'Achievements') + '</small><b>+' + (ach.length - 4) + ' ' + T('nữa', 'more') + '</b></span></div>');
   if (r.star) rw.push('<div class="reward"><span><small>' + T('Thông thạo', 'Mastery') + '</small><b>★ +1</b></span></div>');
-  const rs = show(`<div class="res ${r.win ? 'win' : 'lose'}">${r.win && r.kind !== 'duo' ? '<canvas class="rpv" role="img" aria-label="' + T('Võ sĩ của bạn', 'Your fighter') + '"></canvas>' : ''}<div class="kicker">${r.win ? T('Kết quả trận đấu', 'Match result') : T('Hãy thử lại', 'Try again')}</div><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}
+  const rs = show(`<div class="res ${r.win ? 'win' : 'lose'}">${r.win && r.kind !== 'duo' ? '<canvas class="rpv" role="img" aria-label="' + T('Võ sĩ của bạn', 'Your fighter') + '"></canvas>' : ''}<div class="kicker">${r.win ? T('Kết quả trận đấu', 'Match result') : T('Hãy thử lại', 'Try again')}</div><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}${modeRes(r)}
   <div class="stats">${stat(Math.round(s.dealt || 0), T('Sát thương gây ra', 'Damage dealt'))}${stat(Math.round(s.taken || 0), T('Sát thương nhận', 'Damage taken'))}${stat(s.combo || 0, T('Combo cao nhất', 'Best combo'))}${stat(s.parries || 0, T('Đỡ hoàn hảo', 'Parries'))}${r.kind === 'surv' || r.kind === 'squad' ? stat(s.kills || 0, T('Hạ gục', 'KOs')) : ''}</div>
   ${rw.length ? '<div class="rewards">' + rw.join('') + '</div>' : ''}${r.best != null ? '<p class="note">' + T('Kỷ lục: ', 'Best: ') + r.best + '</p>' : ''}
   <div class="row">${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button><button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button></div></div>`, 'result');
@@ -797,3 +798,4 @@ function gshop(kind, build, parent) { const list = build(), out = [], seen = new
     out.push({ icon: x.icon, name: nm + ' · ' + rows.length + T(' bản', ' versions'), desc: vdots(rows.map((y) => y.it)) + '<br>' + T('Đã có ', 'Owned ') + nOwn + '/' + rows.length, label: T('Xem ▸', 'View ▸'), can: true, open: () => { const P = parent(); shop({ title: P.title + ' · ' + nm, note: P.note, items: () => build().filter((y) => y.it && gkey(kind, y.it) === k), close: () => shop(P) }); } }); }
   return out; }
 export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };
+modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb }); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
