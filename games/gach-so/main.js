@@ -8,7 +8,7 @@ function shiftDown(g, api) { for (const b of g.blk) b.r++; for (const it of g.it
 function launch(g) { if (g.phase !== 'aim') return; g.phase = 'fire'; g.queue = g.n; g.fireT = 0; g.first = null; g.fast = 0; }
 const aim = (g, x, y) => { g.ang = Math.max(0.12, Math.min(Math.PI - 0.12, Math.atan2(g.sx === undefined ? 0 : FLOOR - y, x - g.sx))); };
 arcade({
-  W, H,
+  W, H, live: (g) => g.turn - 1,
   perks: [['ball', '⚪', 'Thêm bóng', 'Extra ball', 'Bắt đầu với thêm 1 bóng', 'Start with 1 more ball', 4, 70], ['bonus', '➕', 'Bóng thưởng', 'Bonus balls', 'Thỉnh thoảng nhặt được 2 bóng', 'Pickups sometimes give 2 balls', 3, 80]],
   coins: (score) => score * 1.5,
   sub: () => T('Kéo để ngắm, thả để bắn · ← → và Space', 'Drag to aim, release to fire · ← → and Space'),
@@ -25,10 +25,13 @@ arcade({
   key(c, g) { if (c === 'Space' || c === 'ArrowUp') launch(g); },
   draw(ctx, g, api) {
     ctx.fillStyle = '#251f3d'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2f2850'; ctx.fillRect(0, TOP, W, FLOOR - TOP);
-    for (const b of g.blk) { const x = b.c * CS + 3, y = TOP + b.r * CS + 3, hue = (260 - Math.min(200, b.hp * 4) + 360) % 360, sc = 1 + Math.max(0, b.t) * 0.5; ctx.save(); ctx.translate(x + CS / 2 - 3, y + CS / 2 - 3); ctx.scale(sc, sc); ctx.fillStyle = 'hsl(' + hue + ',70%,66%)'; ctx.beginPath(); ctx.roundRect(-CS / 2 + 3, -CS / 2 + 3, CS - 6, CS - 6, 8); ctx.fill(); ctx.restore(); text(ctx, String(b.hp), x + CS / 2 - 3, y + CS / 2 + 3, b.hp > 99 ? 14 : 17, '#fff', 'center', 900); }
+    for (const b of g.blk) { const x = b.c * CS + 3, y = TOP + b.r * CS + 3, f = Math.min(1, b.hp / Math.max(1, g.turn * 1.6)), hue = 190 - f * 200, sc = 1 + Math.max(0, b.t) * 0.35, danger = b.r >= ROWS - 3; ctx.save(); ctx.translate(x + CS / 2 - 3, y + CS / 2 - 3); ctx.scale(sc, sc);
+      const s0 = CS - 6, col = 'hsl(' + ((hue + 360) % 360) + ',72%,62%)', dk = 'hsl(' + ((hue + 360) % 360) + ',60%,42%)'; ctx.fillStyle = dk; ctx.beginPath(); ctx.roundRect(-s0 / 2, -s0 / 2 + 3, s0, s0, 9); ctx.fill(); ctx.fillStyle = b.t > 0 ? '#fff' : col; ctx.beginPath(); ctx.roundRect(-s0 / 2, -s0 / 2, s0, s0 - 2, 9); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.roundRect(-s0 / 2 + 4, -s0 / 2 + 3, s0 - 8, s0 * 0.28, 6); ctx.fill(); if (danger) { ctx.strokeStyle = 'rgba(255,90,110,' + (0.5 + Math.sin(api.t * 8) * 0.4) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(-s0 / 2, -s0 / 2, s0, s0 - 2, 9); ctx.stroke(); } ctx.restore(); text(ctx, String(b.hp), x + CS / 2 - 3, y + CS / 2 + 3, b.hp > 99 ? 14 : 17, '#fff', 'center', 900); }
+    ctx.fillStyle = 'rgba(232,83,111,.18)'; ctx.fillRect(0, TOP + (ROWS - 1) * CS, W, 2);
     for (const it of g.items) { const x = it.c * CS + CS / 2, y = TOP + it.r * CS + CS / 2, p = 1 + Math.sin(api.t * 6) * 0.1; ctx.strokeStyle = '#5ad8d0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 12 * p, 0, 7); ctx.stroke(); text(ctx, '+', x, y + 6, 18, '#5ad8d0', 'center', 900); }
     if (g.phase === 'aim' && api.state === 'run') { let x = g.sx, y = FLOOR - BR, vx = Math.cos(g.ang), vy = -Math.sin(g.ang); ctx.fillStyle = '#fff'; for (let k = 0; k < 28; k++) { x += vx * 14; y += vy * 14; if (x < BR || x > W - BR) vx = -vx; if (y < TOP) break; ctx.globalAlpha = 0.7 - k * 0.022; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-    ctx.fillStyle = '#fff'; for (const b of g.balls) { ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.fill(); }
+    for (const b of g.balls) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(b.x - b.vx * 0.012, b.y - b.vy * 0.012, BR * 0.9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.fill(); }
     if (g.phase !== 'fire' || g.queue > 0) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(g.sx, FLOOR - BR, BR + 1, 0, 7); ctx.fill(); text(ctx, '×' + (g.phase === 'fire' ? g.queue : g.n), g.sx, FLOOR + 22, 13, '#f2c14e', 'center', 900); }
     if (g.first != null) { ctx.fillStyle = 'rgba(242,193,78,.5)'; ctx.beginPath(); ctx.arc(g.first, FLOOR - BR, BR, 0, 7); ctx.fill(); }
     text(ctx, T('Lượt ', 'Turn ') + g.turn, 16, 42, 20, '#fff', 'left', 900); text(ctx, '● ' + g.n, W - 16, 42, 18, '#f2c14e', 'right', 900);

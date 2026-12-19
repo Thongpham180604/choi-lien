@@ -25,7 +25,7 @@ function tile(ctx, x, y, a, b, vert, o = {}) { const w = vert ? TH * (o.k || 1) 
   const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }, hs = (vert ? w : h) / 2;
   [a, b].forEach((v, k) => { const cx = vert ? x + w / 2 : x + w / 4 + k * w / 2, cy = vert ? y + h / 4 + k * h / 2 : y + h / 2; ctx.fillStyle = '#352d5c'; for (const [i, j] of P[v] || []) { ctx.beginPath(); ctx.arc(cx + i * hs * 0.5, cy + j * hs * 0.5, Math.max(1.3, hs * 0.13), 0, 7); ctx.fill(); } }); }
 const handX = (n, i) => { const sp = Math.min(HW + 6, (W - 30 - HW) / Math.max(1, n - 1)); return W / 2 - (sp * (n - 1) + HW) / 2 + i * sp; };
-const PER = 9, CY0 = 120;
+const PER = 6, CY0 = 100;
 boardGame({
   W, H, aiMove, canUndo: false, ai: { easy: [0, 0], hard: [0, 0] },
   names: (p, mode) => (mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
@@ -46,9 +46,16 @@ boardGame({
     const duo = ui.mode === 'duo', viewer = duo ? s.p : 1, other = 3 - viewer, hidden = duo && ui.cover !== s.p;
     const oh = s.hands[other - 1]; oh.forEach((t, i) => tile(ctx, handX(oh.length, i) + 4, 26, 0, 0, true, { back: true, k: 0.75 }));
     text(ctx, (duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' quân', ' tiles') + ' · ' + T('kho ', 'stock ') + s.bone.length, W / 2, 18, 11, '#fff', 'center', 800);
-    // dãy quân: xếp theo hàng, đọc từ trái sang phải
-    s.chain.forEach(([a, b], i) => { const r = Math.floor(i / PER), c = i % PER, x = 14 + c * (TW + 3), y = CY0 + r * (TH + 10); const dbl = a === b; tile(ctx, x, y, a, b, false, { ring: (i === 0 && ui.last && ui.last[2] === 0) || (i === s.chain.length - 1 && ui.last && ui.last[2] === 1) ? '#f2c14e' : dbl ? '#c9bfe0' : null }); });
-    if (s.chain.length) { text(ctx, '◀ ' + s.L, 30, CY0 - 14, 15, '#fff6b0', 'center', 900); text(ctx, s.R + ' ▶', W - 30, CY0 - 14, 15, '#fff6b0', 'center', 900); }
+    // dãy quân: xếp kiểu rắn (hàng chẵn trái→phải, hàng lẻ phải→trái) để hai đầu khớp nhau liền mạch; quân đôi đặt ngang
+    const n = s.chain.length, rows = Math.max(1, Math.ceil(n / PER)), CW = 44, CH = 22, GX = 3, k = CW / TW, x0 = (W - PER * (CW + GX) + GX) / 2, ry = Math.min(52, (HY - 96 - CY0) / Math.max(rows, 4)), y0 = CY0 + Math.max(0, (HY - 96 - CY0 - rows * ry) / 2);
+    const slot = (i) => { const r = Math.floor(i / PER), c = i % PER, cc = r % 2 ? PER - 1 - c : c; return [x0 + cc * (CW + GX), y0 + r * ry, r % 2]; };
+    for (let i = 0; i < n; i++) { const [x, y, rev] = slot(i), [a, b] = s.chain[i], dbl = a === b, lastL = i === 0 && ui.last && ui.last[2] === 0 && ui.last[0] === 'p', lastR = i === n - 1 && ui.last && ui.last[2] === 1 && ui.last[0] === 'p', ring = lastL || lastR ? '#f2c14e' : null;
+      if (i % PER === PER - 1 && i < n - 1) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 3; ctx.beginPath(); const ex = rev ? x - 2 : x + CW + 2; ctx.moveTo(ex, y + CH / 2); ctx.quadraticCurveTo(ex + (rev ? -8 : 8), y + ry / 2 + CH / 2, ex, y + ry + CH / 2); ctx.stroke(); }
+      if (dbl) tile(ctx, x + CW / 2 - CH / 2, y - (CW - CH) / 2, a, b, true, { k, ring }); else tile(ctx, x, y, rev ? b : a, rev ? a : b, false, { k, ring }); }
+    if (n) { const end = (i, left) => { const [x, y, rev] = slot(i), goLeft = left ? !rev : rev, bx = goLeft ? x - 13 : x + CW + 13, by = y + CH / 2, v = left ? s.L : s.R; ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(bx, by, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#2f7a62'; ctx.font = '900 13px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(String(v), bx, by + 4.5); };
+      end(0, true); end(n - 1, false);
+      text(ctx, T('Đầu trái ', 'Left end ') + s.L + '   ·   ' + T('Đầu phải ', 'Right end ') + s.R, W / 2, CY0 - 18, 12.5, '#fff6b0', 'center', 900); }
+    else text(ctx, T('Bàn trống – đặt quân bất kỳ để mở dãy', 'Empty table – lead any tile'), W / 2, (CY0 + HY - 96) / 2, 14, '#c9f2de', 'center', 800);
     const h = s.hands[viewer - 1], human = duo || s.p === 1, canPlay = moves(s)[0][0] === 'p';
     if (hidden) { ctx.fillStyle = 'rgba(30,60,50,.9)'; ctx.fillRect(0, HY - 80, W, H - HY + 80); text(ctx, T('Đưa máy cho Người ', 'Pass to Player ') + s.p, W / 2, HY - 10, 20, '#fff', 'center', 900); text(ctx, T('Chạm để xem quân của bạn', 'Tap to see your tiles'), W / 2, HY + 20, 13, '#c9f2de', 'center', 700); return; }
     h.forEach((t, i) => { const okT = sides(s, t).length > 0; tile(ctx, handX(h.length, i), HY - (okT && s.p === viewer && human ? 6 : 0), TILES[t][0], TILES[t][1], true, { k: 1.7, dim: s.p === viewer && !okT, ring: ui.sel === i ? '#f2c14e' : null }); });

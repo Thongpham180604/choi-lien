@@ -22,8 +22,8 @@
   "order": 114,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Vuốt, dùng mũi tên, hoặc chạm ô cạnh Bông để đi; chạm ô xa để Bông tự đi tới (nếu không cần đẩy thùng). Đi vào thùng sẽ đẩy nó tới một ô, miễn phía sau trống.\n\nĐưa mọi thùng vào ô đích (vòng tròn xanh) để qua màn. Thùng bị đẩy vào góc tường sẽ không kéo ra được – hãy dùng Đi lại!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
-  "help_en": "Swipe, use the arrow keys, or tap a square next to Bông to step; tap a far square to walk there (when no pushing is needed). Walking into a crate pushes it if the space behind is free.\n\nPut every crate on a target (green circle) to clear the level. A crate pushed into a corner cannot be pulled out – use Undo!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "help": "Vuốt, dùng mũi tên, hoặc chạm ô cạnh Bông để đi; chạm ô xa để Bông tự đi tới (nếu không cần đẩy thùng). Đi vào thùng sẽ đẩy nó tới một ô, miễn phía sau trống.\n\nĐưa mọi thùng vào ô đích (vòng tròn xanh) để qua màn. Thùng bị đẩy vào góc tường sẽ không kéo ra được – hãy dùng Đi lại!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nChạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn.",
+  "help_en": "Swipe, use the arrow keys, or tap a square next to Bông to step; tap a far square to walk there (when no pushing is needed). Walking into a crate pushes it if the space behind is free.\n\nPut every crate on a target (green circle) to clear the level. A crate pushed into a corner cannot be pulled out – use Undo!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nTap the level name at the top (or press L) to open the level select.",
   "controls": {
     "keyboard": "Mũi tên hoặc W A S D · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows or W A S D · Z undo · [ ] change level",

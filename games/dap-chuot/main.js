@@ -16,7 +16,7 @@ function whack(g, api, i) {
   if (h.k === 'helm' && h.hp > 1) { h.hp--; Hub.sound.tone(900, 0.04, 'square', 0.08); api.P.burst(o.x, o.y - 30, '#9aa0b5', 6, 90, 200); return; }
   h.hit = 0.35; const base = KIND[h.k].p;
   if (base < 0) { g.score = Math.max(0, g.score + base); g.combo = 0; api.shake(8); Hub.vibrate(60); Hub.sound.play('lose'); api.P.text(o.x, o.y - 50, base + '', '#e8536f'); if (h.k === 'bomb') { g.time = Math.max(0, g.time - 3); api.P.burst(o.x, o.y - 30, '#f29c3c', 24, 200, 100); } return; }
-  g.combo++; const mult = 1 + Math.min(4, Math.floor(g.combo / 5)), pts = base * mult; g.score += pts; g.hits++;
+  g.combo++; if (g.combo % 15 === 0) { g.fever = 6; Hub.sound.play('bonus'); api.P.text(W / 2, 150, T('SỐT ĐẬP! ×2', 'FEVER! ×2'), '#e8862a'); } const mult = (1 + Math.min(4, Math.floor(g.combo / 5))) * (g.fever > 0 ? 2 : 1), pts = base * mult; g.score += pts; g.hits++;
   if (h.k === 'gold') { g.gold++; if (g.gold >= 10) Hub.unlock('gold10'); }
   if (g.combo >= 20) Hub.unlock('combo20');
   api.P.burst(o.x, o.y - 30, h.k === 'gold' ? '#f2c14e' : '#b98a5a', 10, 120, 300); api.P.text(o.x, o.y - 60, '+' + pts, mult > 1 ? '#e8862a' : '#352d5c');
@@ -41,7 +41,7 @@ arcade({
   sub: () => T('Đập chuột, tránh bom 💣 và bạn Bông ☁️', 'Whack moles, avoid bombs 💣 and Bông ☁️'),
   init(mode, api) { return { goldP: api.perk('gold') * 0.04, safe: 1 - api.perk('safe') * 0.2, h: HOLES.map(() => ({ k: null })), time: TIME + api.perk('time') * 5, score: 0, combo: 0, hits: 0, gold: 0, next: 0.6, hammer: null }; },
   update(dt, g, api) {
-    g.time -= dt; g.next -= dt;
+    g.time -= dt; g.next -= dt; g.fever = Math.max(0, (g.fever || 0) - dt);
     if (g.next <= 0) { spawn(g); if (TIME - g.time > 20 && Math.random() < 0.35) spawn(g); g.next = Math.max(0.3, 0.85 - (TIME - g.time) * 0.009); }
     for (const h of g.h) if (h.k) { h.t += dt; if (h.hit) { h.hit -= dt; if (h.hit <= 0) h.k = null; } else if (h.t > h.life + 0.5) { if (h.k === 'mole' || h.k === 'gold' || h.k === 'helm') g.combo = 0; h.k = null; } }
     if (g.hammer) { g.hammer.t -= dt; if (g.hammer.t <= 0) g.hammer = null; }
@@ -53,7 +53,8 @@ arcade({
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#bfe6ff'); gr.addColorStop(0.25, '#e8f6ff'); gr.addColorStop(0.26, '#9ed8a8'); gr.addColorStop(1, '#7cc48a'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
     text(ctx, String(g.score), W / 2, 60, 38, '#352d5c', 'center', 900);
     panel(ctx, 20, 88, W - 40, 12, 6, 'rgba(255,255,255,.6)'); panel(ctx, 20, 88, (W - 40) * g.time / TIME, 12, 6, g.time < 10 ? '#e8536f' : '#7b68c8');
-    if (g.combo >= 5) text(ctx, '×' + (1 + Math.min(4, Math.floor(g.combo / 5))) + T(' combo ', ' combo ') + g.combo, W / 2, 124, 15, '#e8862a', 'center', 900);
+    if (g.fever > 0) { ctx.fillStyle = 'rgba(255,200,60,' + (0.16 + Math.sin(api.t * 10) * 0.06) + ')'; ctx.fillRect(0, 0, W, H); text(ctx, T('SỐT ĐẬP ×2 · ', 'FEVER ×2 · ') + g.fever.toFixed(1) + 's', W / 2, 146, 14, '#c0581a', 'center', 900); }
+    if (g.combo >= 5) text(ctx, '×' + (1 + Math.min(4, Math.floor(g.combo / 5))) * (g.fever > 0 ? 2 : 1) + T(' combo ', ' combo ') + g.combo, W / 2, 124, 15, '#e8862a', 'center', 900);
     HOLES.forEach((o, i) => { const h = g.h[i];
       ctx.fillStyle = '#5d3f2a'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 44, 16, 0, 0, 7); ctx.fill();
       if (h.k) { const up = h.hit ? Math.max(0, h.hit / 0.35) : Math.min(1, h.t / 0.12) * (h.t > h.life ? Math.max(0, 1 - (h.t - h.life) / 0.25) : 1);

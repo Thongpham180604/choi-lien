@@ -22,7 +22,8 @@ puzzle({
     if (c === 'ArrowLeft') ui.cur = y * n + Math.max(0, x - 1); if (c === 'ArrowRight') ui.cur = y * n + Math.min(n - 1, x + 1); if (c === 'ArrowUp') ui.cur = Math.max(0, y - 1) * n + x; if (c === 'ArrowDown') ui.cur = Math.min(n - 1, y + 1) * n + x;
     if (c === 'Space' || c === 'Enter') go([ui.cur, s.g[ui.cur] === 1 ? 0 : 1]); if (c === 'KeyX') go([ui.cur, s.g[ui.cur] === 2 ? 0 : 2]); if (c === 'KeyM') ui.mark = !ui.mark; },
   apply(s, [c, v]) { if (s.g[c] === v) return null; s.g[c] = v; Hub.sound.tone(v === 1 ? 560 : v === 2 ? 300 : 420, 0.03, 'sine', 0.06); return s; },
-  solved: (s) => s.g.every((v, i) => (v === 1) === (s.sol[i] === 1)),
+  // Đúng mọi con số ở hàng và cột là thắng (kể cả khi bức tranh có nhiều cách tô thỏa mãn)
+  solved: (s) => { const n = s.n, on = s.g.map((v) => (v === 1 ? 1 : 0)); for (let k = 0; k < n; k++) { if (clues(on.slice(k * n, k * n + n)).join() !== s.rows[k].join()) return false; if (clues([...Array(n).keys()].map((y) => on[y * n + k])).join() !== s.cols[k].join()) return false; } return true; },
   onSolve(mode, i, moves, s) { Hub.toast('🖼️ ' + T(s.name.split('|')[0], s.name.split('|')[1])); if (mode === 's10') Hub.unlock('big'); },
   hint: () => '',
   draw(ctx, s, ui, api) {
