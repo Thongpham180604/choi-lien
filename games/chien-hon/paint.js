@@ -14,7 +14,7 @@ export function shade(hex, k) {
   v = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; shadeCache.set(key, v); return v;
 }
 export function rgba(hex, a) { const key = hex + '@' + a; let v = shadeCache.get(key); if (v) return v; if (shadeCache.size > 6000) shadeCache.clear(); let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; v = 'rgba(' + parseInt(c.slice(0, 2), 16) + ',' + parseInt(c.slice(2, 4), 16) + ',' + parseInt(c.slice(4, 6), 16) + ',' + a + ')'; shadeCache.set(key, v); return v; }
-const OUT = '#14101f', OL = 'rgba(22,15,16,0.72)';
+const OUT = '#14101f', OL = 'rgba(20,13,14,0.6)';
 // 5 tông da đầu giữ nguyên thứ tự (đấu sĩ máy & NPC chọn theo % 5); thêm tông mới ở cuối
 const SKINS = ['#f3d2b5', '#e8b98f', '#c98d63', '#8d5a3b', '#f6e0c8', '#dcae86', '#b27a52', '#6e4430', '#4e3226', '#e9c4a4'];
 const HAIRS = ['spiky', 'short', 'tied', 'long', 'mohawk', 'swept'];
@@ -73,7 +73,8 @@ export function lookFor(f) {
 const extCache = new WeakMap();
 function extOf(f) {
   let e = extCache.get(f); if (e && e.n === f.name) return e;
-  const h = hash((f.name || f.id || '') + '#'), ai = f.ctrl === 'ai' && !f.dummy, boss = ai && f.boss;
+  // hình xem trước ở màn Trang bị ('pv', 'pvface') là người chơi dù fighter() mặc định ctrl = 'ai'
+  const h = hash((f.name || f.id || '') + '#'), ai = f.ctrl === 'ai' && !f.dummy && f.name !== 'pv' && f.name !== 'pvface', boss = ai && f.boss;
   e = { n: f.name, beard: ai ? BEARDS[h % BEARDS.length] : null, scar: ai && (h >>> 4) % 5 === 0, paint: ai && (h >>> 7) % 7 === 0 ? ((h >>> 9) % 2 ? '#8a1a1a' : '#1a1418') : null, mark: null,
     boss, build: ai ? 0.94 + ((h >>> 12) % 5) * 0.035 + (boss ? 0.06 : 0) : 1, body: null, head: undefined, under: ['#3a3430', '#2a2c34', '#4a3a2c', '#2e2a26'][(h >>> 15) % 4] };
   if (ai) { e.mark = e.scar ? 'scar' : e.paint ? 'paint' : MARKS_AI[(h >>> 23) % MARKS_AI.length]; e.body = boss ? BODY_BOSS[(h >>> 17) % BODY_BOSS.length] : BODY_AI[(h >>> 17) % BODY_AI.length]; e.head = boss ? HEAD_BOSS[(h >>> 21) % HEAD_BOSS.length] : HEAD_AI[(h >>> 21) % HEAD_AI.length]; }
@@ -572,7 +573,7 @@ function torsoPath(ctx, x0, y0, ux, uy, nx, ny, k) {
 // ---------- bàn tay: nắm đấm có đốt ngón + ngón cái, hoặc xoè khi tung chiêu ----------
 function hand(ctx, x, y, a, col, O, flat, open, kind) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineJoin = 'round';
-  const big = kind === 2 ? 1.32 : 1.2; ctx.scale(big, big);
+  const big = kind === 2 ? 1.2 : 1.07; ctx.scale(big, big);
   // nắm đấm: mu bàn tay dốc, bốn đốt ngón cuộn (gờ khớp), ngón cái ép ngang đốt giữa
   ctx.beginPath(); ctx.moveTo(-3.2, -4.2); ctx.quadraticCurveTo(1.6, -5.6, 5.6, -4.8); ctx.quadraticCurveTo(8, -4.6, 8.6, -2.6); ctx.quadraticCurveTo(9.2, -1.4, 8.7, -0.2); ctx.quadraticCurveTo(9.3, 1, 8.6, 2.2); ctx.quadraticCurveTo(8.6, 4.4, 6.4, 4.8); ctx.quadraticCurveTo(2, 5.4, -2.4, 4.2); ctx.quadraticCurveTo(-4.2, 0, -3.2, -4.2); ctx.closePath();
   ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1; ctx.stroke();
@@ -1185,8 +1186,8 @@ function headShade(ctx, hx, hy, skin, C) {
   if (HI) { ctx.fillStyle = 'rgba(40,14,10,0.16)'; ctx.beginPath(); ctx.moveTo(hx + 2.4, hy + 9.6); ctx.quadraticCurveTo(hx + 7, hy + 12.4, hx + 11.6, hy + 11.8); ctx.quadraticCurveTo(hx + 10.6, hy + 13.6, hx + 7.4, hy + 13.6); ctx.quadraticCurveTo(hx + 4.4, hy + 13, hx + 2.4, hy + 9.6); ctx.fill(); // dưới hàm
     ctx.fillStyle = 'rgba(50,18,12,0.14)'; ctx.beginPath(); ctx.moveTo(hx + 4.2, hy + 3); ctx.quadraticCurveTo(hx + 8, hy + 6.2, hx + 10.6, hy + 4.6); ctx.quadraticCurveTo(hx + 9.6, hy + 8.4, hx + 5.6, hy + 7.4); ctx.closePath(); ctx.fill(); } // hõm dưới gò má
   // tai: vành + hõm trong, nằm giữa đầu sau góc hàm
-  ctx.fillStyle = C(shade(skin, -0.2)); ctx.strokeStyle = 'rgba(40,16,12,0.55)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(hx - 1.2, hy - 1.6); ctx.quadraticCurveTo(hx - 5.6, hy - 3.6, hx - 5.4, hy + 1.4); ctx.quadraticCurveTo(hx - 5, hy + 5, hx - 1.8, hy + 4.8); ctx.quadraticCurveTo(hx - 2.2, hy + 1.6, hx - 1.2, hy - 1.6); ctx.fill(); ctx.stroke();
-  if (HI) { ctx.strokeStyle = 'rgba(50,18,14,0.45)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(hx - 2.2, hy - 0.6); ctx.quadraticCurveTo(hx - 4.4, hy - 1.4, hx - 4.1, hy + 1.6); ctx.quadraticCurveTo(hx - 3.6, hy + 3, hx - 2.6, hy + 2.6); ctx.stroke(); }
+  ctx.fillStyle = C(shade(skin, -0.2)); ctx.strokeStyle = 'rgba(40,16,12,0.55)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(hx - 1.34, hy - 1.02); ctx.quadraticCurveTo(hx - 4.95, hy - 2.66, hx - 4.79, hy + 1.44); ctx.quadraticCurveTo(hx - 4.46, hy + 4.39, hx - 1.84, hy + 4.22); ctx.quadraticCurveTo(hx - 2.16, hy + 1.6, hx - 1.34, hy - 1.02); ctx.fill(); ctx.stroke();
+  if (HI) { ctx.strokeStyle = 'rgba(50,18,14,0.45)'; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(hx - 2.2, hy - 0.2); ctx.quadraticCurveTo(hx - 4, hy - 0.9, hx - 3.8, hy + 1.6); ctx.quadraticCurveTo(hx - 3.4, hy + 2.8, hx - 2.6, hy + 2.5); ctx.stroke(); }
   ctx.strokeStyle = RIMS; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(hx - 4.6, hy + 7.4); ctx.quadraticCurveTo(hx - 12, hy + 4.6, hx - 12.2, hy - 3.2); ctx.stroke();
 }
 // Vẽ nhân vật hình người. ctx đã dịch tới chân nhân vật, đã lật theo hướng nhìn.
@@ -1262,7 +1263,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   const pauC = metal ? top : boss && bt !== 'fur' ? mix(STEEL, acc, 0.22) : bt === 'fur' ? '#e2dacb' : bt === 'vest' ? top : '#4e382a', trim = bt === 'regalia' || boss ? '#c8a04a' : null, pz = boss ? 1.1 : 1;
   const legM = feet ? (feet.t === 'sandal' ? 'sandal' : 'boot') : metal ? 'greave' : bt === 'coat' || bt === 'mail' ? 'boot' : 'wrap';
   const bootC = feet ? mix(mute(feet.c), '#2a2420', 0.4) : legM === 'greave' ? top : legM === 'boot' ? '#30261f' : '#262229';
-  const armBack = C(shade(slC, -0.3)), skinBack = C(shade(skin, -0.25));
+  const armBack = C(shade(slC, -0.36)), skinBack = C(shade(skin, -0.3));
   const bare = sleeve === 1;
   // khăn choàng (dấu ấn riêng): người chơi khăn đỏ thẫm, một số đối thủ có khăn theo màu áo
   const hh = hash(f.name || f.id || ''), scC = look.scarf ? mix(look.scarf, mute(look.scarf), 0.5) : f.ctrl !== 'ai' ? '#8a2228' : !f.clone && hh % 3 === 0 && !metal ? shade(acc, -0.35) : null;
@@ -1274,7 +1275,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (bracer && (HI || metal)) { slab(ctx, J[10], J[11], J[12], J[13], 0.32, 0.86, 4.6, 4, C(shade(bracer, -0.3)), O); }
   if (pauK && (HI || pauK === 'metal' || pauK === 'fur')) pauldron(ctx, J[24], J[25], J[10] - J[24], J[11] - J[25], pauK, C(shade(pauC, -0.3)), O, flat || !HI, 0.85 * pz, trim, boss);
   if (f.w.draw && f.w.draw.t === 'gaunt') handWeapon(ctx, 'gaunt', f.w.draw, f.w.base || f.w.id, J[12], J[13], Math.atan2(J[13] - J[11], J[12] - J[10]), C, O, flat, true); else hand(ctx, J[12], J[13], Math.atan2(J[13] - J[11], J[12] - J[10]), glove ? C(shade(gloveC, -0.3)) : skinBack, O, flat, castH, glove);
-  const pantsBack = C(shade(pants, -0.3));
+  const pantsBack = C(shade(pants, -0.36));
   drawLeg(ctx, hipB, J[1], J[18], J[19], J[20], J[21], pantsBack, legM, C(shade(bootC, -0.3)), O, flat, feet, true, skinBack);
   // vũ khí phụ ở tay sau (song kiếm, song súng, khiên)
   const dw = f.w.draw || {};
