@@ -733,3 +733,215 @@ export const GUARD2 = {
   pole: B(two({ l: 8, h: 0, f: [28, 10], w: 78, ft: 30, bt: -36, hd: 10, go: 30 })),
   fist: B({ l: 12, h: -8, f: [24, 34], b: [22, 54], w: 120, ft: 26, bt: -32, hd: 9 })
 };
+
+// =====================================================================================================================
+// ---------- TUNG CHIÊU NHƯ VÕ THẬT (đợt 12): mỗi chiêu một thế tay riêng, vũ khí được cất/giữ tự nhiên ----------
+// need: 'two' cần cả hai tay (vũ khí cất vào bao ở hông / đeo sau lưng; găng/vuốt đeo tay thì giữ nguyên)
+//       'one' một tay tung chiêu (C), tay kia (S) giữ vũ khí hạ thấp nếu là vũ khí một tay/hai tay; khiên, song kiếm: cất vũ khí, tay trước tung
+//       'keep' không cần tay trống (dậm chân, gồng khí, lao người) · 'wpn' chiêu bằng chính vũ khí (vung kiếm phóng trăng khí…), tay không thì chém bằng sống bàn tay
+// Mỗi thế: W gom lực (giữ, run tay) → R xuất chiêu (bung nhanh tR giây, kết thúc đúng lúc chiêu bắn ra). Tay: [hình bàn tay, hướng ngón (độ, 0 xuống, 90 trước, 180 lên), phía lòng bàn tay ±1]
+// Hình bàn tay: palm xoè · cup khum · claw móng vuốt căng · knife sống bàn tay · fist nắm · point chỉ một ngón · two hai ngón · seal kết ấn (thẳng, khép) · grip nắm cổ tay kia
+// org: điểm phát chiêu: mid giữa hai lòng bàn tay · C tay tung chiêu · mouth miệng · eye mắt · up trên hai tay giơ cao · W lưỡi vũ khí
+// Toạ độ đích tay so với khớp hông (y lên), như B(): đứng thẳng vai ở ~(2, 49), tay vươn tối đa 57, đầu ~(0, 66)
+const CK = (o, sh, ex) => ({ p: B(o), o, sh: sh || [['palm', null, 1], ['palm', null, 1]], tw: 0, L: 0, ...(ex || {}) });
+const CW = (need, org, W, R, o) => ({ need, org, W, R, tR: 0.08, chan: 'hold', hold: 1, ...(o || {}) });
+const KN = { ft: 30, bt: -38, hd: 16 }, LUN = { ft: 46, bt: -46, hd: 18 }, LOW = { ft: 40, bt: -46, hd: 26 }, TALL = { ft: 22, bt: -28, hd: 4 };
+const KNEEL = [86, -4, -12, -96]; // quỳ một gối: đùi trước nằm ngang, gối sau chạm đất
+export const CS = {
+  // Thần chưởng: khum hai bàn tay ôm khối khí ở hông sau (tay trên úp, tay dưới ngửa), vặn hông ra sau → đẩy song chưởng: hai cổ tay áp nhau, mười ngón xoè trên-dưới
+  kame: CW('two', 'mid', CK({ l: -10, h: 6, f: [-20, 6], b: [-18, 15], ...KN }, [['cup', -90, 1], ['cup', -90, -1]], { tw: -0.75, L: -5 }),
+    CK({ l: 14, h: -4, f: [70, 38], b: [69, 44], ...LUN }, [['palm', 130, 1], ['palm', 50, -1]], { tw: 0.45, L: 10 }), { tR: 0.09 }),
+  // chưởng tím: hai lòng bàn tay úp ra ngoài cạnh vai sau
+  galick: CW('two', 'mid', CK({ l: -12, h: 2, f: [-12, 48], b: [-14, 55], ...KN }, [['palm', 180, 1], ['palm', 180, 1]], { tw: -0.8, L: -5 }),
+    CK({ l: 14, h: -4, f: [70, 42], b: [69, 48], ...LUN }, [['palm', 130, 1], ['palm', 50, -1]], { tw: 0.45, L: 10 }), { tR: 0.09 }),
+  // tối thượng pháo: dang thẳng hai tay sang hai bên (tụ khí hai đầu tay) → đập hai bàn tay vào nhau phía trước ngang mặt
+  flash: CW('two', 'mid', CK({ l: -6, h: -6, f: [44, 54], b: [-44, 52], ...KN }, [['palm', 120, 1], ['palm', -120, -1]], { tw: -0.2 }),
+    CK({ l: 12, h: -6, f: [70, 50], b: [69, 56], ...LUN }, [['palm', 130, 1], ['palm', 50, -1]], { tw: 0.4, L: 8 }), { tR: 0.1 }),
+  // hư thức: hai tay mở hai bên nâng hai khối (đỏ/xanh) → tay trước chỉ thẳng, tay sau rút về hông
+  purple: CW('two', 'C', CK({ l: 2, h: -4, f: [34, 36], b: [-26, 34], ...KN }, [['claw', 150, 1], ['claw', -150, -1]], { tw: -0.3 }),
+    CK({ l: 10, h: -2, f: [72, 46], b: [-6, 10], ...LUN }, [['two', 90, 1], ['fist', null, 1]], { tw: 0.5, L: 6 }), { tR: 0.09 }),
+  // linh hoàn chỉ: duỗi tay ngắm bằng ngón trỏ, tay kia nắm cổ tay giữ – giật nòng khi bắn
+  gun: CW('two', 'C', CK({ l: 4, h: -2, f: [68, 46], b: [56, 41], ...KN }, [['point', 90, 1], ['grip', null, 1]], { tw: 0.2, join: [-12, 4] }),
+    CK({ l: -4, h: 2, f: [64, 54], b: [52, 48], ...KN }, [['point', 96, 1], ['grip', null, 1]], { tw: 0.1, L: -6, join: [-12, 4] }), { tR: 0.05 }),
+  // chỉ một ngón (búng phản thức, lục trượng): giơ ngón trỏ cạnh vai → chỉ thẳng vào đối thủ
+  gun1: CW('one', 'C', CK({ l: -2, h: -2, f: [8, 52], b: [18, 30], ...KN }, [['point', 180, 1], ['fist', null, 1]], { tw: -0.3 }),
+    CK({ l: 8, h: -2, f: [72, 46], b: [6, 22], ...KN }, [['point', 90, 1], ['fist', null, 1]], { tw: 0.4, L: 5 }), { tR: 0.06 }),
+  // ma quang: hai ngón áp trán dồn khí → phóng thẳng tay
+  makanko: CW('one', 'C', CK({ l: -4, h: -4, f: [12, 66], b: [-2, 18], ...KN }, [['two', 160, 1], ['fist', null, 1]], { tw: -0.25 }),
+    CK({ l: 10, h: -4, f: [72, 48], b: [-4, 16], ...LUN }, [['two', 90, 1], ['fist', null, 1]], { tw: 0.5, L: 8 }), { tR: 0.08 }),
+  // gầm: hít sâu ngửa đầu, hai tay khum trước miệng → chồm tới gầm, hai tay bật dạt ra hai bên
+  breath: CW('two', 'mouth', CK({ l: -12, h: -14, f: [18, 58], b: [16, 63], ...KN }, [['cup', 150, -1], ['cup', 150, 1]], { tw: -0.2 }),
+    CK({ l: 18, h: 12, f: [30, 22], b: [-30, 24], ...LUN }, [['palm', 120, 1], ['palm', -120, -1]], { tw: 0.3, L: 6 }), { tR: 0.08 }),
+  // hỏa độn: kết ấn hổ trước ngực → đưa vòng tay lên miệng thổi lửa
+  katon: CW('two', 'mouth', CK({ l: 0, h: 2, f: [24, 42], b: [23, 45], ...KN }, [['seal', 175, 1], ['seal', 175, -1]], { tw: -0.1, join: [-1, -3] }),
+    CK({ l: 14, h: 10, f: [16, 60], b: [-10, 22], ...LUN }, [['cup', 120, -1], ['fist', null, 1]], { tw: 0.3, L: 6 }), { tR: 0.08 }),
+  // cầu xoáy: tay tung chiêu ngửa trước ngực nâng quả cầu, tay kia úp phía trên vờn nắn → lao tới ấn thẳng quả cầu vào đối thủ
+  spiral: CW('two', 'C', CK({ l: 8, h: 0, f: [32, 28], b: [32, 45], ...KN }, [['claw', 90, -1], ['claw', 90, 1]], { tw: 0.1 }),
+    CK({ l: 30, h: -10, f: [74, 36], b: [-24, 30], ...LUN }, [['claw', 90, -1], ['palm', -110, -1]], { tw: 0.7, L: 12 }), { tR: 0.07, chan: 'dash' }),
+  spiralBig: CW('two', 'C', CK({ l: 4, h: -4, f: [34, 24], b: [30, 58], ...KN }, [['claw', 90, -1], ['claw', 90, 1]], { tw: 0.1 }),
+    CK({ l: 30, h: -10, f: [74, 38], b: [-24, 30], ...LUN }, [['claw', 90, -1], ['palm', -110, -1]], { tw: 0.7, L: 12 }), { tR: 0.08, chan: 'dash' }),
+  // lôi thủ: hạ thấp người như chạy nước rút, tay tung chiêu thõng xuống bên hông toé sét, tay kia nắm cổ tay → lao đâm thẳng tay
+  chidori: CW('two', 'C', CK({ l: 26, h: -10, f: [10, -14], b: [6, -4], ...LOW }, [['claw', 10, 1], ['grip', null, 1]], { tw: -0.2, join: [-4, -11] }),
+    CK({ l: 34, h: -12, f: [78, 28], b: [-24, 20], ...LUN }, [['knife', 92, 1], ['palm', -110, -1]], { tw: 0.8, L: 14 }), { tR: 0.07, chan: 'dash' }),
+  // quyền phóng: kéo nắm đấm về hông (khuỷu ra sau), tay kia vươn trước ngắm → đấm thẳng, tay kia giật về hông
+  chamber: CW('one', 'C', CK({ l: -6, h: 0, f: [-8, 16], b: [34, 40], ...KN }, [['fist', null, 1], ['palm', 160, 1]], { tw: -0.85, L: -4 }),
+    CK({ l: 18, h: -4, f: [74, 42], b: [-6, 14], ...LUN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.75, L: 12 }), { tR: 0.07 }),
+  chamberDash: CW('one', 'C', CK({ l: 18, h: -8, f: [-10, 12], b: [30, 34], ...LOW }, [['fist', null, 1], ['palm', 160, 1]], { tw: -0.9, L: -6 }),
+    CK({ l: 26, h: -8, f: [76, 36], b: [-8, 14], ...LUN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.8, L: 12 }), { tR: 0.07, chan: 'dash' }),
+  // chưởng một tay: kéo lòng bàn tay về cạnh tai → đẩy thẳng chưởng
+  palm1: CW('one', 'C', CK({ l: -6, h: 0, f: [2, 50], b: [30, 36], ...KN }, [['palm', 175, 1], ['palm', 150, 1]], { tw: -0.7, L: -3 }),
+    CK({ l: 14, h: -4, f: [72, 46], b: [-6, 18], ...LUN }, [['palm', 120, 1], ['fist', null, 1]], { tw: 0.6, L: 10 }), { tR: 0.07 }),
+  // liên hoàn chưởng: hai bàn tay thu trước ngực → luân phiên đâm chưởng (kênh)
+  barrage: CW('two', 'C', CK({ l: 4, h: 0, f: [14, 38], b: [10, 36], ...KN }, [['palm', 170, 1], ['palm', 170, 1]], { tw: -0.4 }),
+    CK({ l: 12, h: -2, f: [72, 42], b: [12, 34], ...LUN }, [['palm', 120, 1], ['palm', 170, 1]], { tw: 0.4, L: 6 }), { tR: 0.06, chan: 'barrage' }),
+  // cung linh khí: tay trước đẩy cánh cung, tay sau kéo dây sát má → buông dây, tay sau bật ra sau
+  bow: CW('two', 'S', CK({ l: 0, h: 2, f: [-4, 56], b: [68, 48], ...KN }, [['fist', null, 1], ['fist', 180, 1]], { tw: -0.2 }),
+    CK({ l: 2, h: 2, f: [-16, 52], b: [68, 48], ...KN }, [['palm', -100, 1], ['fist', 180, 1]], { tw: -0.1, L: -2 }), { tR: 0.05 }),
+  // đĩa khí: giơ cao tay ngửa nâng đĩa trên đầu → vung tay ném xuống trước
+  discUp: CW('one', 'C', CK({ l: -6, h: -8, f: [6, 96], b: [24, 30], ...KN }, [['palm', 180, -1], ['fist', null, 1]], { tw: -0.4 }),
+    CK({ l: 20, h: 2, f: [70, 38], b: [-12, 22], ...LUN }, [['palm', 100, 1], ['fist', null, 1]], { tw: 0.7, L: 10 }), { tR: 0.07 }),
+  // phi luân: ôm đĩa sát vai sau, vặn hông → quăng ngang, tay kia vung ngược giữ thăng bằng
+  discSide: CW('one', 'C', CK({ l: -10, h: 2, f: [-16, 44], b: [26, 30], ...KN }, [['palm', -90, -1], ['fist', null, 1]], { tw: -1 }),
+    CK({ l: 20, h: -2, f: [72, 42], b: [-24, 26], ...LUN }, [['palm', 92, -1], ['palm', -110, -1]], { tw: 0.9, L: 10 }), { tR: 0.07 }),
+  // ném hai tay: nâng khối năng lượng qua đầu → ném hai tay xuống trước
+  throw2: CW('two', 'up', CK({ l: -12, h: -14, f: [12, 98], b: [4, 100], ...TALL }, [['palm', 180, -1], ['palm', 180, 1]], { tw: -0.2 }),
+    CK({ l: 26, h: 4, f: [52, 26], b: [50, 30], ...LUN }, [['palm', 110, 1], ['palm', 100, -1]], { tw: 0.5, L: 10 }), { tR: 0.1 }),
+  // gọi sấm: tay chỉ thẳng lên trời → bổ tay xuống chỉ vào đối thủ
+  sky: CW('one', 'C', CK({ l: -4, h: -14, f: [6, 104], b: [22, 32], ...KN }, [['point', 180, 1], ['fist', null, 1]], { tw: -0.2 }),
+    CK({ l: 14, h: 0, f: [70, 40], b: [-6, 18], ...LUN }, [['point', 105, 1], ['fist', null, 1]], { tw: 0.5, L: 6 }), { tR: 0.08 }),
+  // gọi mưa: dang hai tay lên trời → quét hai tay xuống chỉ về đối thủ
+  sky2: CW('two', 'up', CK({ l: -8, h: -18, f: [26, 96], b: [-18, 96], ...TALL }, [['palm', 160, -1], ['palm', -160, 1]], { tw: 0 }),
+    CK({ l: 16, h: 0, f: [54, 32], b: [46, 22], ...LUN }, [['palm', 110, 1], ['palm', 100, 1]], { tw: 0.4, L: 6 }), { tR: 0.1 }),
+  // đập đất: giơ bàn tay cạnh đầu → quỳ một gối, đập lòng bàn tay xuống đất
+  slam: CW('one', 'C', CK({ l: 2, h: -2, f: [6, 64], b: [20, 30], ...KN }, [['palm', 175, 1], ['fist', null, 1]], { tw: -0.4 }),
+    CK({ l: 58, h: -26, f: [46, -38], b: [-10, 8], lg: KNEEL, hd: 0 }, [['palm', 92, 1], ['fist', null, 1]], { tw: 0.2, L: 4 }), { tR: 0.08 }),
+  slam2: CW('two', 'C', CK({ l: -4, h: -6, f: [10, 66], b: [6, 70], ...KN }, [['palm', 175, 1], ['palm', 175, 1]], { tw: -0.2 }),
+    CK({ l: 58, h: -26, f: [46, -38], b: [40, -36], lg: KNEEL, hd: 0 }, [['palm', 92, 1], ['palm', 88, 1]], { tw: 0, L: 4 }), { tR: 0.08 }),
+  // dậm đất: nhấc cao gối, hai nắm tay siết bên hông → dậm mạnh, hạ trọng tâm
+  stomp: CW('keep', 'C', CK({ l: 2, h: -4, f: [18, 22], b: [-10, 20], ft: 30, bt: -30, hd: 2, fy: 40 }, [['fist', null, 1], ['fist', null, 1]], { tw: -0.2 }),
+    CK({ l: 16, h: 6, f: [30, 6], b: [-16, 8], ft: 44, bt: -44, hd: 28 }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.2 }), { tR: 0.07 }),
+  // siết: vươn tay mở rộng về phía đối thủ → nắm chặt lại kéo về
+  grasp: CW('one', 'C', CK({ l: 8, h: -4, f: [68, 48], b: [10, 26], ...KN }, [['claw', 95, 1], ['fist', null, 1]], { tw: 0.3 }),
+    CK({ l: 0, h: 0, f: [44, 46], b: [6, 22], ...KN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.1, L: -4 }), { tR: 0.07 }),
+  // ấn: giơ lòng bàn tay lên cao → ấn mạnh xuống
+  press: CW('one', 'C', CK({ l: -4, h: -8, f: [24, 88], b: [16, 28], ...KN }, [['palm', 180, -1], ['fist', null, 1]], { tw: -0.2 }),
+    CK({ l: 18, h: 0, f: [62, 24], b: [0, 20], ...LUN }, [['palm', 90, 1], ['fist', null, 1]], { tw: 0.4, L: 4 }), { tR: 0.07 }),
+  // ấn hai ngón: dựng hai ngón trước ngực → hất về trước
+  seal1: CW('one', 'C', CK({ l: 0, h: -2, f: [24, 46], b: [10, 24], ...KN }, [['two', 178, 1], ['fist', null, 1]], { tw: -0.1 }),
+    CK({ l: 10, h: -2, f: [66, 46], b: [4, 22], ...KN }, [['two', 100, 1], ['fist', null, 1]], { tw: 0.4, L: 4 }), { tR: 0.06 }),
+  // nhãn thuật: hai ngón đặt cạnh mắt → hất tay về phía đối thủ, mắt nhìn trừng
+  eye: CW('one', 'eye', CK({ l: -2, h: -4, f: [14, 64], b: [10, 26], ...KN }, [['two', 170, 1], ['fist', null, 1]], { tw: -0.1 }),
+    CK({ l: 10, h: 6, f: [66, 52], b: [4, 22], ...KN }, [['palm', 100, 1], ['fist', null, 1]], { tw: 0.3, L: 3 }), { tR: 0.07 }),
+  // kết ấn: hai bàn tay áp nhau dựng trước ngực (đổi ấn liên tục) → đẩy chưởng tay trước
+  seal: CW('two', 'C', CK({ l: 2, h: 2, f: [24, 42], b: [23, 45], ...KN }, [['seal', 175, 1], ['seal', 175, -1]], { tw: -0.1, join: [-1, -3] }),
+    CK({ l: 14, h: -4, f: [72, 44], b: [-4, 16], ...LUN }, [['palm', 120, 1], ['fist', null, 1]], { tw: 0.5, L: 8 }), { tR: 0.07, seals: 1 }),
+  // ấn chữ thập (phân thân): hai ngón hai tay bắt chéo trước ngực
+  cross: CW('two', 'C', CK({ l: 2, h: 0, f: [22, 42], b: [24, 44], ...KN }, [['two', 150, 1], ['two', -150, -1]], { tw: 0, join: [2, -2] }),
+    CK({ l: 0, h: -6, f: [24, 44], b: [26, 46], ...KN }, [['two', 160, 1], ['two', -160, -1]], { tw: 0, join: [2, -2] }), { tR: 0.06 }),
+  // nâng: hai lòng bàn tay ngửa thấp trước hông → nâng mạnh lên (đất trồi)
+  lift: CW('two', 'C', CK({ l: 18, h: 0, f: [30, 2], b: [24, 4], ...LOW }, [['palm', 92, -1], ['palm', 92, -1]], { tw: -0.1 }),
+    CK({ l: -4, h: -10, f: [44, 60], b: [36, 62], ...TALL }, [['palm', 150, -1], ['palm', 150, -1]], { tw: 0.2 }), { tR: 0.09 }),
+  // quạt gió: vung hai tay thấp ra sau → quét vòng lên trước
+  sweep: CW('two', 'C', CK({ l: -6, h: 2, f: [-30, 8], b: [-26, 14], ...KN }, [['palm', -120, 1], ['palm', -120, 1]], { tw: -0.9 }),
+    CK({ l: 8, h: -8, f: [48, 62], b: [40, 58], ...LUN }, [['palm', 140, 1], ['palm', 140, 1]], { tw: 0.8, L: 6 }), { tR: 0.08 }),
+  // chém bằng sống bàn tay: giơ tay cao qua vai → bổ chéo xuống
+  chop: CW('one', 'C', CK({ l: -8, h: -4, f: [-6, 86], b: [24, 30], ...KN }, [['knife', 200, 1], ['fist', null, 1]], { tw: -0.8 }),
+    CK({ l: 22, h: 4, f: [48, 16], b: [-8, 16], ...LUN }, [['knife', 60, 1], ['fist', null, 1]], { tw: 0.8, L: 10 }), { tR: 0.07 }),
+  // co người – bung: co người ôm ngực, gồng → bung toàn thân, hai tay dang rộng
+  repel: CW('two', 'mid', CK({ l: 24, h: 10, f: [16, 40], b: [14, 42], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: 0, join: [0, -3] }),
+    CK({ l: -12, h: -14, f: [42, 56], b: [-42, 54], ...TALL }, [['palm', 120, 1], ['palm', -120, -1]], { tw: 0 }), { tR: 0.07 }),
+  // lóa quang: hai bàn tay xoè đặt trước trán → loé sáng, ngửa đầu
+  flare: CW('two', 'eye', CK({ l: 4, h: 4, f: [18, 60], b: [16, 64], ...KN }, [['palm', 170, 1], ['palm', 170, -1]], { tw: 0 }),
+    CK({ l: -10, h: -14, f: [22, 68], b: [20, 72], ...TALL }, [['palm', 175, 1], ['palm', 175, -1]], { tw: 0 }), { tR: 0.05 }),
+  // thời gian ngưng: tay che ngang mặt → dang rộng hai tay
+  spread: CW('two', 'mid', CK({ l: 4, h: 4, f: [22, 58], b: [10, 34], ...KN }, [['palm', 160, 1], ['fist', null, 1]], { tw: -0.4 }),
+    CK({ l: -10, h: -12, f: [44, 58], b: [-44, 56], ...TALL }, [['palm', 120, 1], ['palm', -120, -1]], { tw: 0.1 }), { tR: 0.08 }),
+  // kết giới: bắt chéo cẳng tay trước ngực → dang ra, lòng bàn tay hướng ngoài
+  ward: CW('two', 'mid', CK({ l: 6, h: 4, f: [18, 46], b: [20, 44], ...KN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }),
+    CK({ l: -2, h: -4, f: [44, 50], b: [-36, 46], ...KN }, [['palm', 150, 1], ['palm', -150, -1]], { tw: 0.1 }), { tR: 0.06 }),
+  // hồi nguyên: chắp tay trước ngực, cúi đầu → mở nhẹ hai tay
+  pray: CW('two', 'mid', CK({ l: 4, h: 12, f: [22, 40], b: [21, 43], ...TALL }, [['seal', 178, 1], ['seal', 178, -1]], { tw: 0, join: [-1, -3] }),
+    CK({ l: -4, h: -8, f: [36, 34], b: [-26, 32], ...TALL }, [['palm', 140, -1], ['palm', -140, 1]], { tw: 0 }), { tR: 0.1 }),
+  // bộc phát khí: khom người, hai nắm tay siết cạnh hông, run → bung ngực, ngửa đầu hét
+  powerup: CW('keep', 'mid', CK({ l: 22, h: 14, f: [12, 10], b: [-12, 12], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }),
+    CK({ l: -10, h: -16, f: [26, -2], b: [-30, 2], ...TALL }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.1, hold: 2 }),
+  // uy áp: đứng thẳng, ưỡn ngực, mắt trừng – không cần tay
+  will: CW('keep', 'eye', CK({ l: 6, h: 6, f: [20, 18], b: [-12, 16], ...KN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }),
+    CK({ l: -8, h: -10, f: [24, 8], b: [-22, 10], ...TALL }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.08 }),
+  // thế thân / bản năng: thả lỏng một nhịp, tay kết ấn nhanh
+  calm: CW('keep', 'C', CK({ l: 2, h: 2, f: [22, 40], b: [8, 24], ...KN }, [['two', 178, 1], ['fist', null, 1]], { tw: 0 }),
+    CK({ l: 0, h: 0, f: [22, 42], b: [8, 24], ...KN }, [['two', 178, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.04 }),
+  // húc tới: chụm hai cẳng tay chắn trước mặt, hạ thấp → lao vai trước
+  rushS: CW('keep', 'C', CK({ l: 26, h: -8, f: [24, 34], b: [22, 38], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: -0.3 }),
+    CK({ l: 34, h: -10, f: [30, 36], b: [26, 40], ...LUN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.4, L: 10 }), { tR: 0.06, chan: 'dash' }),
+  // cước lốc: khom thấp lấy đà → bật xoay người tung cước
+  rushK: CW('keep', 'C', CK({ l: 24, h: -6, f: [14, 30], b: [-12, 26], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: -0.6 }),
+    CK({ l: 20, h: -6, f: [20, 34], b: [-16, 30], ...LUN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.4, L: 8 }), { tR: 0.05, chan: 'dash' }),
+  // liên quyền: hai nắm đấm thu trước ngực → luân phiên đấm như súng máy (kênh)
+  gatling: CW('two', 'C', CK({ l: 8, h: -2, f: [12, 38], b: [8, 40], ...KN }, [['fist', null, 1], ['fist', null, 1]], { tw: -0.5 }),
+    CK({ l: 18, h: -4, f: [56, 40], b: [10, 38], ...LUN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.4, L: 6 }), { tR: 0.05, chan: 'gatling' }),
+  // thuấn bộ: khom người dồn lực chân (vũ khí giữ trong tay)
+  dashK: CW('keep', 'C', CK({ l: 26, h: -6, f: [20, 26], b: [-8, 24], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: -0.3 }),
+    CK({ l: 30, h: -8, f: [26, 28], b: [-12, 24], ...LUN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0.3, L: 8 }), { tR: 0.04 }),
+  // ---- chiêu bằng vũ khí: khung lấy từ bộ đòn của chính vũ khí (chém bổ, xoay, hất, đâm…); tay không chém bằng sống bàn tay ----
+  wslash: CW('wpn', 'W', null, null, { mv: 'slashDown', tR: 0.08 }),
+  wspin: CW('wpn', 'W', null, null, { mv: 'spin', tR: 0.09 }),
+  wup: CW('wpn', 'W', null, null, { mv: 'slashUp', tR: 0.08 }),
+  wthrust: CW('wpn', 'W', null, null, { mv: 'thrust', tR: 0.05 }),
+  wdash: CW('wpn', 'W', null, null, { mv: 'thrust', tR: 0.06, chan: 'dash', crouch: 1 }),
+  // dựng vũ khí trước mặt (lưỡi hướng lên) → chỉ mũi về đối thủ
+  present: CW('wpn', 'W', null, null, { mv: 'present', tR: 0.08 }),
+  // giơ vũ khí lên cao (mũi chúc xuống) → cắm phập xuống đất trước mặt
+  plant: CW('wpn', 'W', null, null, { mv: 'plant', tR: 0.08 })
+};
+// khung riêng cho 'present' / 'plant' (kiếm một tay; vũ khí hai tay dùng twoGrip khi vẽ)
+const WK = { present: [B({ l: 0, h: -2, f: [22, 40], b: [10, 24], w: 180, ...KN }), B({ l: 14, h: -2, f: [54, 40], b: [-4, 18], w: 96, ...LUN })],
+  plant: [B({ l: -6, h: -10, f: [14, 82], b: [8, 84], w: 0, ...TALL }), B({ l: 34, h: 6, f: [40, 10], b: [36, 14], w: 2, ...LOW })] };
+// chiêu → thế tung (theo id gốc, rồi theo dạng chiêu sinh tự động, rồi theo loại)
+const CS_ID = { beam: 'kame', orb: 'spiral', bigorb: 'spiralBig', ball: 'throw2', disc: 'discUp', ki: 'barrage', flare: 'flare', fire: 'katon', firefist: 'chamber', dragon: 'katon', breath: 'breath',
+  blackfire: 'eye', thunder: 'sky', raikiri: 'chidori', storm: 'sky2', tornado: 'sweep', windcut: 'chop', sword3: 'wspin', ice: 'slam', water: 'seal', freeze: 'slam', grimoire: 'lift', sand: 'grasp',
+  wall: 'slam2', quake: 'stomp', chain: 'seal', gravity: 'press', push: 'repel', anti: 'wslash', getsu: 'wslash', blades: 'sky', blink: 'dashK', omni: 'wdash', fist: 'chamber', gatling: 'gatling',
+  rush: 'rushK', haki: 'will', clone: 'cross', sub: 'calm', shield: 'ward', heal: 'pray', aura: 'powerup', gold: 'powerup', titan: 'powerup', meteor: 'sky2', starfall: 'sky2', omega: 'flash',
+  kurotsuki: 'wslash', sakura: 'present', icedrag: 'wup', cero: 'gun', kidobolt: 'palm1', sixrods: 'gun1', coffin2: 'grasp', spear13: 'wthrust', flamek: 'plant', quincy: 'bow', blackflash: 'dashK',
+  purple: 'purple', red: 'gun1', blue: 'seal1', dismantle: 'chop', fuga: 'bow', waterbr: 'wdash', sunbr: 'wdash', thunderbr: 'wdash', flamebr: 'wdash', serious: 'chamber', rock: 'chamberDash',
+  godspeed: 'powerup', smash: 'chamber', halfhalf: 'slam', explode: 'palm1', ora: 'gatling', timestop: 'spread', titanshift: 'powerup', gates: 'powerup', kamui: 'eye', asura: 'wdash', instinct: 'calm',
+  galick: 'galick', makanko: 'makanko', laxus: 'breath', spiritgun: 'gun' };
+const CS_FORM = { cau: 'palm1', lien: 'barrage', luan: 'discSide', tram: 'wslash', chuong: 'kame', xung: 'rushS', tru: 'sky', vu: 'sky2', bao: 'repel', loc: 'sweep', long: 'seal', tien: 'bow', liet: 'throw2', thien: 'throw2' };
+const CS_T = { beam: 'kame', dash: 'spiral', meteor: 'throw2', proj: 'palm1', wave: 'repel', dragon: 'seal', strike: 'sky', rain: 'sky2', line: 'slam', wall: 'slam2', well: 'press', blink: 'dashK', omni: 'wdash', fist: 'chamber', gatling: 'gatling', clone: 'cross', counter: 'calm', buff: 'powerup' };
+export function castStyleId(sk) { return !sk ? 'palm1' : CS_ID[sk.base || sk.id] || CS_FORM[sk.form] || CS_T[sk.t] || 'palm1'; }
+export function castStyle(sk) { return CS[castStyleId(sk)]; }
+// ---- vũ khí khi tung chiêu ----
+// cất vũ khí: 'hip' giắt/tra bao bên hông · 'back' đeo chéo sau lưng · null (vũ khí đeo tay / phi tiêu: không cần cất)
+export function stowOf(w) { if (!w) return null; const d = w.draw || {}, t = d.t || 'none';
+  if (t === 'none' || t === 'gaunt' || t === 'claw') return null;
+  if (w.kind === 'gun') return t === 'bow' || t === 'xbow' || d.tube || d.wide || d.barrels || d.tank || d.scope || (d.len || 30) >= 36 ? 'back' : 'hip';
+  if (w.g === 'heavy' || t === 'pole' || t === 'bat' || t === 'pan' || t === 'saw' || t === 'cleaver' || (t === 'blade' && (d.len || 0) >= 96) || (t === 'saber' && d.twin)) return 'back';
+  return 'hip'; }
+// tay tung chiêu với thế một tay: 'F' tay trước (tay không, khiên, song kiếm – cất vũ khí) · 'B' tay sau (tay trước vẫn cầm vũ khí, hạ thấp)
+export function castSide(w, cs) { if (!cs || cs.need !== 'one' || !w) return 'F'; const d = w.draw || {}; if (w.g === 'hand' || (d.t || 'none') === 'none' || d.shield || d.twin) return 'F'; return 'B'; }
+// vũ khí phải cất khi tung chiêu? (thế hai tay, hoặc thế một tay mà tay trước phải tung)
+export function castStow(w, cs) { if (!cs || !w) return null; if (cs.need === 'two' || (cs.need === 'wpn' && w.kind === 'gun')) return stowOf(w); if (cs.need === 'one' && castSide(w, cs) === 'F') return stowOf(w); return null; }
+// thời gian rút lại vũ khí sau chiêu (giây) – không đánh bằng vũ khí trong lúc này (đỡ, né, chạy, chiêu khác vẫn được)
+export function castRegrip(w, sk) { const m = castStow(w, castStyle(sk)); return m === 'back' ? 0.18 : m === 'hip' ? 0.12 : 0; }
+// thời lượng các pha: g gom (tay về thế), tR bung (kết thúc đúng lúc chiêu bắn ra) – phần còn lại là giữ, dồn khí
+export function castPhases(cs, T) { const tR = Math.min(cs.tR, T * 0.45), g = Math.max(0.035, Math.min(0.16, (T - tR) * 0.55)); return [g, tR]; }
+// thế hai biến thể (tay trước / tay sau tung): dựng sẵn bằng B(); tay sau tung = đổi đích hai tay
+const CSV = new Map();
+function swapK(k) { const o = k.o; return { ...k, p: B({ ...o, f: o.b, b: o.f, fe: o.be, be: o.fe }), sh: [k.sh[1], k.sh[0]], join: k.join ? [-k.join[0], -k.join[1]] : null }; }
+export function castKeys(id, side) { const key = id + side; let r = CSV.get(key); if (r) return r; const cs = CS[id]; if (!cs || !cs.W) return null;
+  r = side === 'B' && cs.need === 'one' ? { W: swapK(cs.W), R: swapK(cs.R) } : { W: cs.W, R: cs.R }; CSV.set(key, r); return r; }
+export { WK as CAST_WK, KNEEL as CAST_KNEEL };
+// điểm phát chiêu lúc xuất (toạ độ so với gót chân, y âm là lên; nhân vật nhìn sang phải) – lõi trận đấu dùng để đặt đạn/chưởng đúng ở tay
+const ORG = new Map(), ORG0 = [40, -88];
+export function castOrigin(sk, w) { const cs = castStyle(sk); if (!cs || !cs.R || cs.need === 'keep' || cs.org === 'W') return ORG0;
+  const side = castSide(w, cs), key = castStyleId(sk) + side; let o = ORG.get(key); if (o) return o;
+  const K = castKeys(castStyleId(sk), side).R, foot = solve(K.p), cF = side === 'F', hx = cF ? J[8] : J[12], hy = cF ? J[9] : J[13], ex = cF ? J[6] : J[10], ey = cF ? J[7] : J[11];
+  const fl = Math.hypot(hx - ex, hy - ey) || 1, ux = (hx - ex) / fl, uy = (hy - ey) / fl;
+  if (cs.org === 'mid') o = [(J[8] + J[12]) / 2 + 7, (J[9] + J[13]) / 2 - foot];
+  else if (cs.org === 'mouth') o = [J[4] + 10, J[5] + 4 - foot];
+  else if (cs.org === 'eye') o = [J[4] + 9, J[5] - 2 - foot];
+  else if (cs.org === 'S') o = [cF ? J[12] : J[8], (cF ? J[13] : J[9]) - foot];
+  else o = [hx + ux * 9, hy + uy * 9 - foot];
+  o = [Math.round(o[0] * 10) / 10, Math.round(o[1] * 10) / 10]; ORG.set(key, o); return o; }
+// đặt một cánh tay của tư thế p để bàn tay tới (x, y) so với hông (y lên) – IK hai đoạn, khuỷu gập đúng chiều. side 0 tay trước, 1 tay sau
+export function armTo(p, side, x, y) { solve(p); const sx = side ? J[24] : J[22], sy = side ? J[25] : J[23], a = armIK(sx, sy, x, J[1] - y, false, null), i = side ? 4 : 2; p[i] = a[0]; p[i + 1] = a[1]; }
