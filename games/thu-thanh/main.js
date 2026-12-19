@@ -12,7 +12,7 @@ const CAR = career({
     { id: 'k', stat: 'kills', n: [60, 150, 300, 500], vi: 'Hạ {n} quái', en: 'Defeat {n} monsters' },
     { id: 'w', stat: 'wave', n: [8, 12, 18, 24, 30], vi: 'Sống tới đợt {n}', en: 'Reach wave {n}' },
     { id: 'b', stat: 'boss', n: [1, 2, 3], vi: 'Hạ {n} trùm', en: 'Defeat {n} bosses' },
-    { id: 'm', stat: 'maxed', n: [1, 3, 5], vi: 'Nâng {n} tháp lên cấp tối đa', en: 'Max out {n} towers' },
+    { id: 'm', stat: 'maxed', n: [1, 3, 5], vi: 'Nâng {n} tháp lên cấp tối đa', en: 'Max out towers: {n}' },
     { id: 'e', stat: 'early', n: [3, 8, 15], vi: 'Gọi sớm {n} đợt', en: 'Call {n} waves early' },
     { id: 'p', stat: 'clean', n: [5, 10, 20], vi: '{n} đợt liền không mất mạng', en: '{n} waves in a row without a leak' }
   ],
@@ -106,7 +106,7 @@ function render() {
   if (sel && !t) TW.forEach((D, i) => { const x = 8 + i * 88, ok = st.gold >= cost(i); panel(ctx, x, by + 8, 82, 70, 12, ok ? '#f3eefb' : '#eee'); ctx.globalAlpha = ok ? 1 : 0.45; towerIcon(ctx, i, x + 41, by + 30, -Math.PI / 4, 1); text(ctx, T(D.vi, D.en), x + 41, by + 58, 11, '#352d5c'); coin(ctx, x + 28, by + 67, 4.5); text(ctx, String(cost(i)), x + 35, by + 71, 11, '#352d5c', 'left'); ctx.globalAlpha = 1; });
   else if (t) { const D = TW[t.k]; towerIcon(ctx, t.k, 30, by + 22, -Math.PI / 4, t.lv); text(ctx, T(D.vi, D.en) + ' · ' + T('cấp ', 'lv ') + t.lv + ' · ' + T('sát thương ', 'dmg ') + Math.round(D.dmg * Math.pow(1.7, t.lv - 1)), 52, by + 27, 13, '#352d5c', 'left', 900); if (t.lv < 3) { panel(ctx, 14, by + 40, 150, 38, 12, st.gold >= up(t) ? '#7b68c8' : '#ccc'); text(ctx, T('Nâng cấp ', 'Upgrade ') + up(t), 84, by + 64, 13, '#fff'); coin(ctx, 140, by + 59, 6); } else text(ctx, T('Cấp tối đa', 'Max level'), 89, by + 64, 13, '#3fb47a'); panel(ctx, 180, by + 40, 120, 38, 12, '#f6d0d8'); text(ctx, T('Bán ', 'Sell ') + Math.round(t.spent * 0.6), 232, by + 64, 13, '#a8304a'); coin(ctx, 278, by + 59, 6); }
   else { const busy = st.spawn.length > 0, early = !busy && st.foes.length > 0, fin = st.wave >= 30; panel(ctx, 14, by + 14, 210, 58, 14, busy || fin ? '#ddd' : early ? '#f29c3c' : '#7b68c8'); text(ctx, busy || fin ? T('Quái đang tới...', 'Wave incoming...') : early ? '▶ ' + T('Gọi sớm +', 'Call early +') + (10 + st.wave * 2) : (state === 'ready' ? '▶ ' + T('Bắt đầu đợt 1', 'Start wave 1') : '▶ ' + T('Đợt tiếp theo', 'Next wave')), 119, by + 49, 15, '#fff', 'center', 900); panel(ctx, 236, by + 14, 110, 58, 14, '#f3eefb'); text(ctx, '▶▶ ×' + speed, 291, by + 49, 15, '#7b68c8', 'center', 900); text(ctx, T('Chạm ô trống để xây tháp', 'Tap an empty tile to build'), W / 2, by - 6, 10, map === 3 ? 'rgba(255,255,255,.6)' : 'rgba(53,45,92,.5)'); }
-  if (state === 'ready' && !st.towers.length) CAR.draw(ctx, W / 2, HUD + 150, 290);
+  if (state === 'ready' && !st.towers.length && !sel) CAR.draw(ctx, W / 2, HUD + 150, 290);
 }
 function coin(ctx, x, y, r) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c8952a'; ctx.lineWidth = Math.max(1, r * 0.25); ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, 7); ctx.stroke(); }
 function heart(ctx, x, y, r) { ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.moveTo(x, y + r); ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4); ctx.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r); ctx.fill(); }

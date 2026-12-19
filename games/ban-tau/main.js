@@ -69,7 +69,7 @@ function render() {
   const left = tgt.ships.filter((s) => s.hits < s.len).length;
   text(ctx, T('Tàu còn: ', 'Ships left: ') + left, GX, 405, 13, '#352d5c', 'left', 800);
   // hạm đội của mình (thu nhỏ)
-  const mine = F[duo() ? turn : 0]; text(ctx, T('Hạm đội của ', 'Fleet of ') + (duo() ? T('người ', 'player ') + (turn + 1) : T('bạn', 'you')), W - 15 - N * 15, 432, 12, '#655e85', 'left', 800);
+  const mine = F[duo() ? turn : 0]; text(ctx, duo() ? T('Hạm đội người ', 'Fleet of player ') + (turn + 1) : T('Hạm đội của bạn', 'Your fleet'), W - 15 - N * 15, 432, 12, '#655e85', 'left', 800);
   if (!cover) grid(ctx, mine, 444, true, true);
   text(ctx, T('Trúng thì được bắn tiếp', 'Hit = shoot again'), GX, 430, 11, '#655e85', 'left', 700);
   // hạm đội đối thủ: tàu đã chìm bị gạch
