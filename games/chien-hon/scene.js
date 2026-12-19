@@ -14,6 +14,7 @@ function lerpC(a, b, t) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseIn
 
 const OUT = '#14101f';
 const TAU = Math.PI * 2;
+const PXY = [0, 0];
 function srand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 // phông nền đấu trường (6 lớp thị sai vẽ sẵn, vật thể động) – xem bg.js
@@ -702,6 +703,9 @@ export class Scene {
     if (f.beast) drawBeast(ctx, f, v, this.time, { flash: fk, light: this.light });
     else tip = drawHuman(ctx, f, v, this.time, { flash: fk, rim: this.map && this.map.fog, light: this.light, noWeapon: !!v.wdrop });
     ctx.restore(); ctx.globalAlpha = 1;
+    // tay / điểm phát chiêu (toạ độ thế giới) – chiêu tụ khí và phóng ra đúng từ bàn tay (paint.js đặt v.hl theo thế tung chiêu)
+    if (!f.beast && v.hl) { const k = 1 / z, H = v.hw || (v.hw = new Float32Array(6)), bx = (f.rx != null ? f.rx : f.x) + (hj + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face) * k, by = (f.ry != null ? f.ry : f.y) - (v.hop || 0) * s * k;
+      for (let i = 0; i < 6; i += 2) { H[i] = bx + v.hl[i] * s * fx * k; H[i + 1] = by + v.hl[i + 1] * s * k; } v.hwT = this.time; }
     if (!f.beast) this.footTrail(ctx, f, v, fx * s, s, z, dt, WX, WY);
     // lưu vệt chém đầu vũ khí (toạ độ thế giới)
     const atk = f.st === 'atk' && f.mv && !f.mv.dive && f.t > f.mv.a0 * 0.6 && f.t < f.mv.a1 + 0.06, cos = f.look && f.look.cos;
@@ -804,7 +808,7 @@ export class Scene {
     } }
   drawProj(ctx, p, WX, WY, z, T) {
     if (p.sk) { ctx.save(); const done = this.skProj(ctx, p, WX, WY, z, T); ctx.restore(); if (done) return; }
-    const x = WX(p.x), y = WY(p.y), c = p.c || '#fff', k = p.k; ctx.save();
+    const q2 = this.projXY(p), x = WX(q2 ? q2[0] : p.x), y = WY(q2 ? q2[1] : p.y), c = p.c || '#fff', k = p.k; ctx.save();
     const disc = (r, col, a) => { ctx.fillStyle = ra(col, a); ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
     const halo = (xx, yy, r, col, a) => { ctx.globalAlpha = a; ctx.drawImage(glowS(col), xx - r, yy - r, r * 2, r * 2); ctx.globalAlpha = 1; };
     switch (k) {
@@ -1214,7 +1218,7 @@ Object.assign(Scene.prototype, {
   },
   // ---------- vẽ đạn của chiêu (trả về true nếu đã vẽ) ----------
   skProj(ctx, p, WX, WY, z, T) {
-    const I = skInfo(p.sk); if (!I) return false; const k = p.k, A = I.anime, x = WX(p.x), y = WY(p.y), sd = p._sd || (p._sd = Math.random() * 10), K = I.K, P = I.P;
+    const I = skInfo(p.sk); if (!I) return false; const q2 = this.projXY(p), k = p.k, A = I.anime, x = WX(q2 ? q2[0] : p.x), y = WY(q2 ? q2[1] : p.y), sd = p._sd || (p._sd = Math.random() * 10), K = I.K, P = I.P;
     const sp = Math.hypot(p.vx || 0, p.vy || 0), ux = sp > 1 ? p.vx / sp : (p.face || 1), uy = sp > 1 ? p.vy / sp : 0;
     switch (k) {
       case 'kiball': {
@@ -1482,6 +1486,13 @@ Object.assign(Scene.prototype, {
         return false; }
     }
     return false; },
+  // điểm phát chiêu của đấu sĩ (thế giới) nếu vừa vẽ xong (paint → drawFighter)
+  handW(f) { const v = this.vis.get(f.id); return v && v.hw && this.time - v.hwT < 0.1 ? v.hw : null; },
+  // đạn/chưởng của chiêu: chưởng neo vào tay bám đúng bàn tay; đạn vừa phóng lệch từ lõi về tay rồi trôi về đường bay thật trong ~0,1 s
+  projXY(p) { const o = p.owner; if (!o || !p.sk) return null; const hw = this.handW(o); if (!hw) return null;
+    if (p.anchor) { PXY[0] = hw[4]; PXY[1] = hw[5]; return PXY; }
+    if (p._hx == null) { if (p.ox == null || (p.life0 && p.life < p.life0 - 0.05)) { p._hx = 0; p._hy = 0; } else { p._hx = hw[4] - (o.x + o.face * p.ox * o.sc); p._hy = hw[5] - (o.y + p.oy * o.sc); if (Math.abs(p._hx) > 60 || Math.abs(p._hy) > 60) p._hx = p._hy = 0; } p._ht = this.time; }
+    const k = 1 - Math.min(1, (this.time - p._ht) / 0.1); if (k <= 0 || (!p._hx && !p._hy)) return null; PXY[0] = p.x + p._hx * k; PXY[1] = p.y + p._hy * k; return PXY; },
   ckI(c) { const id = this.ck && this.ck.get(hexOf(c)); return id ? skInfo(id) : null; },
   pillar(x, w, I) { const R = Math.random, P = I.P; this.fx.push({ t: 'pillar', x, w, I, life: 0.9 * (I.max ? 1.2 : 1), l0: 0.9 * (I.max ? 1.2 : 1) }); this.fx.push({ t: 'pillarB', x, w, I, life: 1.4, l0: 1.4 });
     this.flash = Math.max(this.flash, 0.05); this.flashC = P[1]; this.kick(0, 4);
@@ -1503,7 +1514,7 @@ Object.assign(Scene.prototype, {
         ctx.globalAlpha = 0.14 * a; ctx.drawImage(bloomS(P[1]), x - R * 0.5, y - R * 1.5, R, R * 1.6); ctx.globalCompositeOperation = 'source-over';
         if (f && Math.random() < this._dt * 26) { const R2 = Math.random, rk = this.sp('rock', f.x + (R2() - 0.5) * 160, -2, (R2() - 0.5) * 40, -160 - R2() * 160, 0.9, shade(this.map ? this.map.ground : '#5a4a4a', 0.25), 1.5 + R2() * 2.5, 180); rk.vr = (R2() - 0.5) * 6; }
         if (f && Math.random() < this._dt * 18) { const sd = Math.random() < 0.5 ? -1 : 1; this.sp('fdust', f.x + sd * (20 + Math.random() * 50), -1, sd * (40 + Math.random() * 80), -6, 0.7, this.dustC(), 7 + Math.random() * 6, 0); } break; }
-      case 'chg': { const f = b.f.find((f2) => f2.id === e.f); if (!f || f.dead) { e.life = 0; break; } const I = e.I, P = I.P, sc = f.sc, hx = f.x + f.face * 30 * sc, hy = f.y - 96 * sc, x = WX(hx), y = WY(hy), k = Math.min(1, u * 1.15), B = e.big ? 1.5 : 1;
+      case 'chg': { const f = b.f.find((f2) => f2.id === e.f); if (!f || f.dead) { e.life = 0; break; } const I = e.I, P = I.P, sc = f.sc, hw = this.handW(f), hx = hw ? hw[4] : f.x + f.face * 30 * sc, hy = hw ? hw[5] : f.y - 96 * sc, x = WX(hx), y = WY(hy), k = Math.min(1, u * 1.15), B = e.big ? 1.5 : 1;
         if (f.st !== 'cast') { // xả chiêu: loé ngắn ở tay + sóng khí nhỏ
           e.life = 0; this.fx.push({ t: 'ring2', x: hx, y: hy, life: 0.2, l0: 0.2, r: 40 * B, c: P[1] }); this.fx.push({ t: 'impact', x: hx, y: hy, life: 0.12, l0: 0.12, s: 0.8 * B, a: f.face > 0 ? 0 : Math.PI, c: P[1] }); if (e.big) { this.shake = Math.max(this.shake, 6); this.flash = Math.max(this.flash, 0.04); this.flashC = P[1]; } break; }
         // tụ khí: chất liệu theo hệ cuộn quanh tay, sáng dần (không vòng cung hình học)
