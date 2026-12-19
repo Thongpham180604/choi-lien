@@ -168,3 +168,67 @@ export function toneC(c) { let v = TONE.get(c); if (v) return v; const [r, g, b]
 export function vfxWarm(dust) { for (let v = 0; v < 4; v++) { smokeS('#3a3034', v); smokeS(dust, v); smokeS('#c8c0c8', v); } for (let k = 0; k < 3; k++) for (let v = 0; v < 4; v++) fireBallS(k, v); bloomS('#ffe6b8'); bloomS('#ffc070'); ringS('#fff4dc'); }
 // ảnh của các chiêu đang mang (gọi đầu trận): tường đất, kiếm hồn, hào quang vàng – vẽ sẵn để lần dùng đầu không khựng
 export function vfxWarmSk(ids) { for (const id of ids || []) { const b = String(id).replace(/_max$/, ''); if (b === 'wall') for (let v = 0; v < 2; v++) slabS('#8a6a44', v); if (b === 'blades') { ghostBladeS('#dfe6f2'); streakS('#cfe0ff'); } if (b === 'gold') { bloomS('#e0a45c'); streakS('#e8a440'); streakS('#fff0d0'); bloomS('#e8a848'); } } }
+
+// ==================== Dải chưởng có cấu trúc (đợt 11) ====================
+// Thay "thanh sáng trắng phẳng" bằng cột năng lượng nhiều lớp: vỏ rối (dòng chảy kéo dài theo trục, mép xơ), sợi plasma xoắn
+// (nhiễu gợn – ridged), lõi hẹp, và dải méo khí nóng (gợn sáng/tối rất nhạt ở trên/dưới luồng). Tất cả lặp liền theo trục x
+// để cuộn bằng drawImage – không gradient/không shadowBlur mỗi khung.
+const BW = 256, BH = 64;
+// vỏ rối: luồng xơ kéo dài, sáng dần vào trong; v: biến thể
+const turbD = (col, v) => ({ key: 'bt' + col + (v & 1), w: BW, h: BH, mk: () => { const [r, g, b] = hex(col), s = 211 + (v & 1) * 37;
+  return (i, j, o) => { const u = i / BW, y = (j + 0.5) / BH * 2 - 1, wx = fbm(u * 4, y * 1.2 + 3, s + 5, 3, 4) - 0.5;
+    const yy = y + (fbm(u * 8 + wx, y * 2 + 7, s + 9, 3, 8) - 0.5) * 0.55, n = fbm(u * 4 + wx * 1.6, yy * 2.4 + 11, s, 4, 4), env = Math.exp(-yy * yy * 3.2);
+    const a = Math.max(0, Math.min(1, env * (n * 1.9 - 0.42))) * (1 - sst(0.6, 0.97, Math.abs(y))), hot = Math.max(0, Math.min(1, (n - 0.5) * 2.2)) * Math.exp(-yy * yy * 9);
+    o[0] = mix(r, 255, hot * 0.6); o[1] = mix(g, 255, hot * 0.6); o[2] = mix(b, 255, hot * 0.6); o[3] = a * 255; }; } });
+export const beamTurbS = (col, v) => C.get('bt' + col + (v & 1)) || getTex(turbD(col, v));
+// sợi plasma: vài đường sáng mảnh uốn lượn (nhiễu gợn), tập trung gần trục
+const filD = (col, v) => ({ key: 'bf' + col + (v & 1), w: BW, h: BH, mk: () => { const [r, g, b] = hex(col), s = 401 + (v & 1) * 53;
+  return (i, j, o) => { const u = i / BW, y = (j + 0.5) / BH * 2 - 1, n = fbm(u * 3, y * 1.4 + 5, s, 4, 3), rd = 1 - Math.abs(n * 2 - 1), st = Math.pow(rd, 10) * Math.exp(-y * y * 4.5);
+    const n2 = fbm(u * 6 + 2, y * 3 + 1, s + 21, 3, 6), st2 = Math.pow(1 - Math.abs(n2 * 2 - 1), 14) * Math.exp(-y * y * 2.5) * 0.6, a = Math.min(1, st * 1.4 + st2) * (1 - sst(0.6, 0.97, Math.abs(y)));
+    o[0] = mix(r, 255, Math.min(1, st * 1.2)); o[1] = mix(g, 255, Math.min(1, st * 1.2)); o[2] = mix(b, 255, Math.min(1, st * 1.2)); o[3] = a * 255; }; } });
+export const beamFilS = (col, v) => C.get('bf' + col + (v & 1)) || getTex(filD(col, v));
+// méo khí nóng: gợn ngang lượn sóng, nửa sáng nửa tối, rất nhạt (vẽ chồng thường, ở mép trên/dưới luồng)
+const ripD = { key: 'rp', w: BW, h: 32, mk: () => (i, j, o) => { const u = i / BW, y = (j + 0.5) / 32, n = fbm(u * 4, y * 2 + 3, 77, 3, 4), s = Math.sin((y * 2.5 + n * 2.2 + Math.sin(u * TAU * 3) * 0.2) * Math.PI);
+  const env = Math.pow(Math.sin(y * Math.PI), 2), a = Math.pow(Math.abs(s), 1.4) * env * 0.3, lit = s > 0; o[0] = lit ? 255 : 60; o[1] = lit ? 250 : 56; o[2] = lit ? 240 : 64; o[3] = a * 255; } };
+export const rippleS = () => C.get('rp') || getTex(ripD);
+// đầu luồng thon: cùng mặt cắt Gauss nhưng nở dần từ miệng chưởng (tránh mép đứng cắt ngang)
+export const beamCapS = (col, k) => cache('bc' + col + k, () => { const [r, g, b] = hex(col); return paintPx(64, 64, (i, j, o) => { const u = (i + 0.5) / 64, w = (j + 0.5) / 64 * 2 - 1, f = 0.22 + 0.78 * sst(0, 0.9, u), ww = w / f, a = 0.85 * Math.exp(-ww * ww * k) * sst(0, 0.55, u), core = Math.exp(-ww * ww * k * 4.7) * 0.7 * sst(0, 0.4, u);
+  o[0] = mix(r, 255, core); o[1] = mix(g, 255, core); o[2] = mix(b, 255, core); o[3] = Math.min(1, a + core * 0.2) * 255; }); });
+// vệt cháy sém trên đất: dải than loang lổ (mép xơ), giữa sậm; neo giữa
+export const scorchS = (v) => cache('sc' + (v & 1), () => paintPx(256, 32, (i, j, o) => { const u = i / 256 * 2 - 1, y = (j + 0.5) / 32 * 2 - 1, n = fbm(i / 256 * 6, j / 32 * 1.5 + v * 3, 613 + v, 4), m = fbm(i / 256 * 14, j / 32 * 3, 617 + v, 3);
+  const e = 1 - sst(0.55 - n * 0.25, 1, Math.abs(u)), a = Math.max(0, Math.min(1, (1 - sst(0.35, 1.0, Math.abs(y) / (0.5 + n * 0.6))) * e * (0.55 + m * 0.7)));
+  const t = 10 + m * 22; o[0] = t + 6; o[1] = t; o[2] = t - 4 > 0 ? t - 4 : 0; o[3] = a * 235; }));
+// mảnh than hồng âm ỉ trên vệt cháy (cộng sáng)
+export const emberLineS = (col) => cache('el' + col, () => { const [r, g, b] = hex(col); return paintPx(256, 16, (i, j, o) => { const u = i / 256 * 2 - 1, y = (j + 0.5) / 16 * 2 - 1, n = fbm(i / 256 * 16, j / 16 * 2, 733, 3), sp = Math.pow(Math.max(0, n - 0.48) * 2.6, 2);
+  const a = sp * Math.exp(-y * y * 5) * (1 - sst(0.5, 1, Math.abs(u))); o[0] = mix(r, 255, sp * 0.4); o[1] = mix(g, 230, sp * 0.3); o[2] = b; o[3] = Math.min(1, a) * 255; }); });
+// tia lửa va kiếm (hình sao 4 cánh dài/ngắn, lõi trắng, chân màu): dùng cho va kiếm / gạt / đỡ hoàn hảo
+export const starS = (col) => cache('sr' + col, () => { const [r, g, b] = hex(col); return paintPx(96, 96, (i, j, o) => { const u = (i + 0.5) / 96 * 2 - 1, w = (j + 0.5) / 96 * 2 - 1, au = Math.abs(u), aw = Math.abs(w);
+  const sx = Math.exp(-aw * aw * 900) * Math.pow(1 - Math.min(1, au), 2.2), sy = Math.exp(-au * au * 900) * Math.pow(1 - Math.min(1, aw), 2.2) * 0.75, d = Math.hypot(u, w), c = Math.exp(-d * d * 60), h = Math.exp(-d * d * 9) * 0.35;
+  const a = Math.min(1, sx + sy + c + h), wh = Math.min(1, c * 1.4 + (sx + sy) * 0.6); o[0] = mix(r, 255, wh); o[1] = mix(g, 255, wh); o[2] = mix(b, 255, wh); o[3] = a * 255; }); });
+// giọt mưa bắn (vệt ngắn thon, sáng lạnh) – vẽ xoay theo vận tốc
+export const dropS = () => cache('dr', () => paintPx(16, 4, (i, j, o) => { const u = i / 15, y = (j + 0.5) / 4 * 2 - 1, a = Math.pow(u, 1.5) * Math.exp(-y * y * 3); o[0] = 225; o[1] = 236; o[2] = 248; o[3] = a * 255; }));
+
+// khối chất lỏng cuộn (nước/máu/độc): khối cầu có thể tích – xoáy nhiễu bên trong, sáng trên-trái, tối dưới-phải, mép hơi sáng
+// (khúc xạ), bờ rìa không tròn đều. Vẽ hai bản xoay ngược nhau để thấy cuộn chảy. Neo giữa.
+const massD = (col, dk, v) => ({ key: 'ms' + col + dk + (v & 1), w: 96, h: 96, mk: () => { const [r, g, b] = hex(col), [r2, g2, b2] = hex(dk), N = 96, s = 811 + (v & 1) * 29;
+  return (i, j, o) => { const u = (i + 0.5) / N * 2 - 1, w = (j + 0.5) / N * 2 - 1, rr = Math.hypot(u, w), an = Math.atan2(w, u), sw = an + rr * 2.2;
+    const n = fbm(Math.cos(sw) * rr * 2.2 + 5, Math.sin(sw) * rr * 2.2 + 5, s, 4), e = fbm((an / TAU + 0.5) * 8, 1.3, s + 3, 3, 8), edge = 0.78 + (e - 0.5) * 0.22;
+    const a = 1 - sst(edge - 0.1, edge + 0.04, rr), lit = Math.max(0, Math.min(1, 0.55 - (u + w) * 0.32 + (n - 0.5) * 0.9)), fr = sst(edge - 0.22, edge, rr) * Math.max(0, -(u + w) * 0.7 + 0.3);
+    const vein = Math.pow(1 - Math.abs(n * 2 - 1), 8) * 0.5;
+    o[0] = Math.min(255, mix(r2, r, lit) + 255 * (fr * 0.5 + vein * 0.4)); o[1] = Math.min(255, mix(g2, g, lit) + 255 * (fr * 0.5 + vein * 0.4)); o[2] = Math.min(255, mix(b2, b, lit) + 255 * (fr * 0.5 + vein * 0.4)); o[3] = a * (0.82 + lit * 0.18) * 255; }; } });
+export const massS = (col, dk, v) => C.get('ms' + col + dk + (v & 1)) || getTex(massD(col, dk, v));
+
+// ---------- vẽ sẵn theo lát thời gian ----------
+// ảnh nhiễu lớn (dải chưởng, khối chất lỏng) tốn 20–70 ms mỗi ảnh trên máy bàn → vẽ từng hàng điểm ảnh, mỗi khung chỉ trong ngân sách ms;
+// nếu cần dùng ngay khi chưa xong thì hoàn tất đồng bộ phần còn lại
+const WQ = [], JOBS = new Map();
+function runJob(J, dl) { const { w, h, fn, im } = J, d = im.data, o = [0, 0, 0, 0];
+  while (J.j < h) { const j = J.j++; for (let i = 0; i < w; i++) { fn(i, j, o); const k = (j * w + i) * 4; d[k] = o[0]; d[k + 1] = o[1]; d[k + 2] = o[2]; d[k + 3] = o[3]; } if (performance.now() > dl) return false; }
+  J.x.putImageData(im, 0, 0); C.set(J.key, J.c); JOBS.delete(J.key); return true; }
+function getTex(D) { let v = C.get(D.key); if (v) return v; const J = JOBS.get(D.key); if (J) { runJob(J, Infinity); return J.c; } v = paintPx(D.w, D.h, D.mk()); C.set(D.key, v); return v; }
+function prep(D) { if (C.has(D.key) || JOBS.has(D.key)) return; const c = mk(D.w, D.h), x = c.getContext('2d'), J = { key: D.key, c, x, im: x.createImageData(D.w, D.h), j: 0, fn: D.mk(), w: D.w, h: D.h }; JOBS.set(D.key, J); WQ.push(J); }
+export const prepBeam = (c1, c2, c0, dk) => { prep(turbD(c1, 0)); prep(filD(c2, 0)); prep(turbD(c1, 1)); prep(filD(c0, 1)); prep(ripD); if (dk) prep(turbD(dk, 0)); };
+export const prepMass = (c, dk, c2, dk2) => { prep(massD(c, dk, 0)); prep(massD(c2, dk2, 1)); };
+export function vfxQueue(fn) { WQ.push(fn); }
+export function vfxPump(ms) { if (!WQ.length) return 0; const dl = performance.now() + ms;
+  while (WQ.length && performance.now() < dl) { const it = WQ[0]; if (typeof it === 'function') { WQ.shift(); try { it(); } catch (e) { /* bỏ qua */ } } else if (!JOBS.has(it.key) || runJob(it, dl)) WQ.shift(); } return WQ.length; }
