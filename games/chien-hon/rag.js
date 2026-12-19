@@ -33,7 +33,7 @@ export function ragStart(f, v, grav) {
 // điểm nặng (hông, cổ, đầu, vai) – khi đập xuống đất mới tính là "thân chạm đất" (bụi, rung nhẹ)
 const HEAVY = [1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1];
 // nảy và ma sát theo khối lượng: thân gần như không nảy, tay chân nảy nhẹ
-const BOUNCE = [0.06, 0.06, 0.1, 0.18, 0.2, 0.18, 0.2, 0.12, 0.16, 0.12, 0.16, 0.08, 0.08];
+const BOUNCE = [0.04, 0.04, 0.08, 0.15, 0.17, 0.15, 0.17, 0.1, 0.13, 0.1, 0.13, 0.05, 0.05];
 
 // Mô phỏng (Verlet, bước cố định 1/120 s)
 export function ragStep(f, v, dt, W) {
@@ -42,7 +42,8 @@ export function ragStep(f, v, dt, W) {
   const dvx = (f.vx || 0) - r.lvx, dvy = (f.vy || 0) - r.lvy; r.lvx = f.vx || 0; r.lvy = f.vy || 0;
   const jolt = !!v.jolt && (Math.abs(dvx) > 60 || dvy < -100); v.jolt = false;
   r.imp = 0; r.thudT -= dt;
-  r.acc += Math.min(dt, 0.05); const h = 1 / 120, g = 2700 * r.grav;
+  r.acc += Math.min(dt, 0.05); const h = 1 / 120, g = 3050 * r.grav; // trọng lực hơi mạnh hơn thực tế màn hình: rơi dứt khoát, không lơ lửng
+  const gvx = (f.ground || f.dead) && !(f.vy < -1) ? (f.vx || 0) * h : 0; // thân đang trượt trên nền (lõi trận đấu): điểm chạm đất trượt theo, ma sát kéo về vận tốc trượt
   while (r.acc >= h) { r.acc -= h;
     const { P, Q } = r;
     for (let i = 0; i < NP; i++) {
@@ -59,7 +60,7 @@ export function ragStep(f, v, dt, W) {
       kneeHint(r);
       for (let i = 0; i < NP; i++) { const rr = RAD[i] * r.s, gy = -rr; if (P[i * 2 + 1] > gy) { const vin = P[i * 2 + 1] - Q[i * 2 + 1]; P[i * 2 + 1] = gy; const vx = P[i * 2] - Q[i * 2];
           // ma sát mặt đất: thân nặng trượt ngắn rồi dừng hẳn, không lướt như trên băng
-          Q[i * 2] = P[i * 2] - vx * (HEAVY[i] ? 0.4 : 0.55); if (Q[i * 2 + 1] < gy) Q[i * 2 + 1] = gy + (gy - Q[i * 2 + 1]) * BOUNCE[i];
+          Q[i * 2] = P[i * 2] - gvx - (vx - gvx) * (HEAVY[i] ? 0.32 : 0.5); if (Q[i * 2 + 1] < gy) Q[i * 2 + 1] = gy + (gy - Q[i * 2 + 1]) * BOUNCE[i];
           if (it === 0 && HEAVY[i] && vin > r.imp * h) { r.imp = vin / h; r.impX = P[i * 2]; } }
         if (W) { const lim = W - rr; if (P[i * 2] > lim) { P[i * 2] = lim; Q[i * 2] = lim + (P[i * 2] - Q[i * 2]) * 0; } else if (P[i * 2] < -lim) { P[i * 2] = -lim; Q[i * 2] = -lim; } } }
     }
@@ -94,7 +95,10 @@ export function ragLocal(f, v, ox, oy) {
 // Giật đầu, dồn trọng tâm, bị đẩy lùi: lò xo nhỏ cộng vào tư thế đang vẽ
 // fl: ngửa/chúi thân · sv: thân bị đẩy lệch khỏi chân (đơn vị cục bộ) · tq: vặn xoắn vai/hông
 export function secondary(f, v, dt) {
-  if (v.fl == null) { v.fl = 0; v.flv = 0; v.ln = 0; v.lnv = 0; v.lvx = f.vx || 0; v.sv = 0; v.svv = 0; v.tq = 0; v.tqv = 0; }
+  if (v.fl == null) { v.fl = 0; v.flv = 0; v.ln = 0; v.lnv = 0; v.lvx = f.vx || 0; v.sv = 0; v.svv = 0; v.tq = 0; v.tqv = 0; v.hN = f.hitN || 0; v.bN = f.blkN || 0; }
+  v._ph = 1; // lõi trận đấu cung cấp lực / hướng / độ cao điểm trúng → phản ứng thân tính ở đây (flinch() chỉ còn đánh dấu)
+  if ((f.hitN || 0) !== v.hN) { v.hN = f.hitN || 0; impulse(f, v); }
+  if ((f.blkN || 0) !== v.bN) { v.bN = f.blkN || 0; const F = f.blkForce || 0.2, s = f.hitDir === f.face ? -1 : 1; v.flv += s * (6 + F * 14); v.svv += s * F * 45; }
   const acc = Math.max(-4000, Math.min(4000, ((f.vx || 0) - v.lvx) / Math.max(dt, 1 / 240))); v.lvx = f.vx || 0;
   const tl = f.ground && (f.st === 'run' || f.st === 'idle' || f.st === 'block') ? Math.max(-9, Math.min(9, acc * f.face * 0.006)) : 0;
   const d = Math.min(dt, 1 / 30);
@@ -110,8 +114,17 @@ export function secondary(f, v, dt) {
   // chân trước bị kéo lê theo thân, chân sau trụ lại
   p[6] -= sv * 0.6; p[8] += sv * 0.3; p[12] += tq * 6;
 }
+// phản ứng thân theo vật lý cú đánh (f.hitForce 0..1, f.hitDir hướng lực, f.hitY độ cao điểm trúng, f.hitSpin xoắn thân):
+// đòn trúng đầu bật ngửa mạnh, đòn trúng thân đẩy lệch thân khỏi chân, đòn thấp (quét chân) làm thân chúi về phía trước; đòn nặng vặn xoắn vai
+function impulse(f, v) {
+  const F = f.hitForce || 0.2, hy = f.hitY != null ? f.hitY : 0.6, low = f.hitLvl === 'low', s = f.hitDir === f.face ? -1 : 1, pw = 0.75 + F * 2.9;
+  v.flv += s * (12 + pw * 9) * (low ? -0.45 : 0.55 + hy * 0.65);
+  v.svv += s * Math.max(0, pw - 1.0) * 55 * (low ? 0.4 : 1);
+  v.tqv += (f.hitSpin || 0) * 7;
+  v.hitDir = f.hitDir;
+}
 // trúng đòn trực diện → ngửa ra sau; bị đánh sau lưng → chúi về trước. power ~1 (nhẹ) … 4 (rất nặng)
-export function flinch(v, power, dir, face) { v.jolt = true; if (v.fl == null) return; const s = dir === face ? -1 : 1;
+export function flinch(v, power, dir, face) { v.jolt = true; if (v._ph) { v.hitDir = dir; return; } if (v.fl == null) return; const s = dir === face ? -1 : 1;
   v.flv += s * (12 + power * 9);
   // đòn nặng mới làm thân lệch thấy rõ; đòn nhẹ gần như chỉ giật đầu
   const hv = Math.max(0, power - 1.2); v.svv += s * hv * 55; v.tqv += (Math.random() < 0.5 ? -1 : 1) * hv * 2.2;

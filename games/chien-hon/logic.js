@@ -54,6 +54,7 @@ export class Battle {
     for (const w of this.walls) w.t -= dt; if (this.walls.length) this.walls = this.walls.filter((w) => { if (w.t > 0 && w.hp > 0) return true; this.emit({ k: 'crumble', x: w.x, c: w.c }); return false; });
     for (let i = 0; i < this.f.length; i++) { const f = this.f[i]; if (f.ctrl === 'ai' && !f.dead) (f.beast ? beastThink : aiThink)(this, f, dt); stepFighter(this, f, dt); }
     for (const p of this.p) stepProj(this, p, dt); this.p = this.p.filter((p) => !p.dead);
+    pushApart(this); // sau đạn/chiêu: trúng đòn đổi trạng thái (vd. đang lăn → choáng) cũng được tách thân ngay
     for (const f of this.f) if (f.clone && !f.dead && (f.life -= dt) <= 0) { f.dead = true; f.vanish = true; this.emit({ k: 'poof', x: f.x, y: f.y - 70, c: f.col }); }
     this.f = this.f.filter((f) => !(f.clone && f.dead && (f.vanish || f.deadT > 0.8)) && !(f.gone));
     if (!this.over && !this.noEnd) { const alive = new Set(); for (const f of this.f) if (f.main && !f.dead) alive.add(f.team); if (alive.size <= 1) { this.over = true; this.winner = alive.size ? [...alive][0] : -1; this.slow = 0.9; this.emit({ k: 'ko' }); } }
@@ -80,7 +81,7 @@ const FXK = ['shield', 'heal', 'aura', 'gold', 'titan', 'sub', 'slow', 'root', '
 
 function stepFighter(b, f, dt) {
   const inp = f.in, bf = f.buf, fx = f.fx;
-  f.t += dt; f.inv = Math.max(0, f.inv - dt); f.dodgeCd -= dt; if (f.atkLock > 0) f.atkLock -= dt; f.fireCd -= dt; f.comboT -= dt; if (f.comboT <= 0) { f.combo = 0; f.lock = 0; f.wallT = 0; } f.drop -= dt; if (f.stepCd > 0) f.stepCd -= dt; if (f.landT > 0) f.landT -= dt; if (f.stepT > 0 && f.st !== 'run' && f.st !== 'idle') f.stepT = 0;
+  f.t += dt; f.inv = Math.max(0, f.inv - dt); f.dodgeCd -= dt; if (f.atkLock > 0) f.atkLock -= dt; f.fireCd -= dt; f.comboT -= dt; if (f.comboT <= 0) { f.combo = 0; f.lock = 0; f.wallT = 0; } f.drop -= dt; if (f.shoved > 0) f.shoved -= dt; if (f.stepCd > 0) f.stepCd -= dt; if (f.landT > 0) f.landT -= dt; if (f.stepT > 0 && f.st !== 'run' && f.st !== 'idle') f.stepT = 0;
   if (f.parT > 0) f.parT = Math.max(0, f.parT - dt); if (f.gbT > 0) f.gbT = Math.max(0, f.gbT - dt); f.chg = 0; // hoạt ảnh: gạt đòn · vỡ thủ · tụ lực
   for (const k in f.cd) f.cd[k] -= dt;
   for (let i = 0; i < FXK.length; i++) { const k = FXK[i]; if (fx[k] > 0) fx[k] = Math.max(0, fx[k] - dt); }
@@ -110,8 +111,8 @@ function stepFighter(b, f, dt) {
     case 'hit': if (f.t >= f.stun && (f.ground || f.fly)) { setSt(f, f.ground ? 'idle' : 'air'); f.combo = 0; } break;
     case 'down': f.inv = 0.2;
       // dậy: lăn né bất tử (né) hoặc bật dậy nhanh (nhảy) sau 0,22 giây nằm; không bấm gì thì tự đứng dậy
-      if (f.t > 0.22 && !f.beast && bf.dodge > 0) { bf.dodge = 0; const d = Math.abs(inp.mx) > 0.2 ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.wakeRoll = 1; f.dodgeDir = d; f.inv = 0.44; f.dodgeCd = 0.5; f.vx = d * 560; f.wakeRolls = (f.wakeRolls || 0) + 1; b.emit({ k: 'wakeroll', f: f.id, x: f.x, y: f.y, d }); b.emit({ k: 'sfx', s: 'dash' }); break; }
-      if (f.t > 0.22 && !f.beast && bf.jump > 0) { bf.jump = 0; setSt(f, 'getup'); f.t = 0.12; f.inv = 0.42; b.emit({ k: 'quickrise', f: f.id, x: f.x, y: f.y }); break; }
+      if (f.t > 0.22 && f.ground && !f.beast && bf.dodge > 0) { bf.dodge = 0; const d = Math.abs(inp.mx) > 0.2 ? sgn(inp.mx) : -f.face; setSt(f, 'dodge'); f.wakeRoll = 1; f.dodgeDir = d; f.inv = 0.44; f.dodgeCd = 0.5; f.vx = d * 560; f.wakeRolls = (f.wakeRolls || 0) + 1; b.emit({ k: 'wakeroll', f: f.id, x: f.x, y: f.y, d }); b.emit({ k: 'sfx', s: 'dash' }); break; }
+      if (f.t > 0.22 && f.ground && !f.beast && bf.jump > 0) { bf.jump = 0; setSt(f, 'getup'); f.t = 0.12; f.inv = 0.42; b.emit({ k: 'quickrise', f: f.id, x: f.x, y: f.y }); break; }
       if (f.t > 0.65) { setSt(f, 'getup'); f.inv = 0.45; } break;
     case 'getup': if (f.t > 0.35) setSt(f, 'idle'); break;
     case 'dodge': if (f.t > 0.3) { setSt(f, f.ground ? 'idle' : 'air'); f.wakeRoll = 0; } break;
@@ -124,7 +125,9 @@ function stepFighter(b, f, dt) {
       if (m.chgOk && f.in.hvyH && f.chgT < 0.8 && f.t >= m.a0 * 0.6) { f.t = m.a0 * 0.6; f.chgT += dt; f.chg = Math.min(1, f.chgT / 0.78); f.vx *= Math.pow(0.02, dt); if (f.chgT >= 0.78 && !m.full) { m.full = true; b.emit({ k: 'chgfull', f: f.id, x: f.x, y: f.y - 90, c: f.col }); b.emit({ k: 'sfx', s: 'aura' }); } else if (Math.random() < dt * 20) b.emit({ k: 'chg', f: f.id, x: f.x, y: f.y - 80, c: f.col }); break; }
       // lao người theo đòn: pre = giật lùi nửa đầu lấy đà (đâm thốc), lungeT = lướt suốt khung chém (bạt đao)
       if (m.lungeT && f.t >= m.a1 && !m.stop) { m.stop = 1; f.vx *= 0.2; } // bạt đao: lướt xong thì ghìm chân lại
-      if (f.t < (m.lungeT ? m.a1 : m.a0) && m.lunge && (f.ground || f.fly)) { const pre = m.pre && f.t < m.a0 * 0.5; f.vx = f.face * (pre ? m.pre : m.lunge) * 1.6 * (f.beast ? f.spdMul : 1) * (f.ctrl !== 'ai' && f.in.mx && sgn(f.in.mx) !== f.face && !m.back && !pre ? 0.3 : 1); }
+      // đà lao: bàn chân đạp đất → tốc độ tăng nhanh nhưng không bật tức thì; đang chạy mà ra đòn thì giữ đà chạy (giảm dần), sau khung đánh trượt theo quán tính rồi ghìm chân
+      if (f.t < (m.lungeT ? m.a1 : m.a0) && m.lunge && (f.ground || f.fly)) { const pre = m.pre && f.t < m.a0 * 0.5, tv = f.face * (pre ? m.pre : m.lunge) * 1.6 * (f.beast ? f.spdMul : 1) * (f.ctrl !== 'ai' && f.in.mx && sgn(f.in.mx) !== f.face && !m.back && !pre ? 0.3 : 1);
+        if (tv * f.vx > 0 && Math.abs(f.vx) > Math.abs(tv)) f.vx = sgn(f.vx) * Math.max(Math.abs(tv), Math.abs(f.vx) * Math.exp(-5 * dt)); else f.vx += (tv - f.vx) * (m.lungeT || pre || (m.pre && f.t < m.a0 * 0.5 + dt) ? 1 : Math.min(1, 55 * dt)); }
       if (f.t >= m.a0 && f.t <= m.a1 && !m.nohit) meleeCheck(b, f, m, dt);
       if (f.t >= m.dur) { setSt(f, f.ground ? 'idle' : 'air'); f.mv = null; f.chainT = 0.35; } break; }
     case 'shoot': if (f.t > 0.14) setSt(f, f.ground ? 'idle' : 'air'); break;
@@ -180,13 +183,13 @@ function stepFighter(b, f, dt) {
     // ngồi: giữ phím ngồi (cần cảm ứng/tay cầm kéo xuống) – né đòn cao; ngồi + đỡ = đỡ thấp. Không đi được khi ngồi
     f.crouch = !!(inp.crouch && f.ground && !f.beast && !f.fly && (f.st === 'idle' || f.st === 'run' || f.st === 'block'));
     if (f.crouch && f.st === 'run') setSt(f, 'idle');
-    if (f.st === 'block') { if (inp.mx && sgn(inp.mx) === f.face && !f.crouch) f.vx = sgn(inp.mx) * RUN * 0.38 * spd; else f.vx *= Math.pow(0.001, dt); }
+    if (f.st === 'block') { if (inp.mx && sgn(inp.mx) === f.face && !f.crouch) f.vx = sgn(inp.mx) * RUN * 0.38 * spd; else if (!(f.shoved > 0)) f.vx *= Math.pow(0.001, dt); }
     else if (free(f) || f.st === 'shoot') {
       // tăng tốc có quán tính: vũ khí càng nặng đi càng chậm, bắt đầu chạy chậm hơn; dừng/đổi hướng phanh gấp hơn tăng tốc; vừa tiếp đất nặng thì khựng chân
       const wt = f.w.wt || 0, back = inp.mx && tgt && f.ctrl === 'ai' && sgn(inp.mx) !== f.face ? 0.78 : 1, want = inp.mx * RUN * spd * back * (1 - wt * 0.05) * (f.st === 'shoot' ? 0.6 : 1) * (f.landT > 0 && f.ground ? 0.3 : 1) * (f.crouch ? 0 : 1);
       const gr = f.ground || f.fly, brake = Math.abs(want) < Math.abs(f.vx) || want * f.vx < 0, ai = f.ctrl === 'ai';
       const acc = (gr ? (brake ? (ai ? 4000 : 5400) * (1 - wt * 0.2) : (ai ? 3200 : 3300) * (1 - wt * 0.22)) * b.map.fr : ai ? 1700 : 2600) * dt;
-      if (f.stepT > 0 && f.ground) { f.stepT -= dt; f.vx *= Math.pow(0.05, dt); } else f.vx += clamp(want - f.vx, -acc, acc);
+      if (f.stepT > 0 && f.ground) { f.stepT -= dt; f.vx *= Math.pow(0.05, dt); } else if (!(f.shoved > 0 && want === 0 && gr)) f.vx += clamp(want - f.vx, -acc, acc); // đang bị xô: không tự phanh chân (khối lượng đã tính trong hộp đẩy)
       if (f.ground && f.st !== 'shoot') setSt2(f, (Math.abs(inp.mx) > 0.1 || f.stepT > 0) && !f.crouch ? 'run' : 'idle'); }
   }
   // máy tính: nhân vật luôn quay mặt về phía con trỏ chuột
@@ -197,23 +200,85 @@ function stepFighter(b, f, dt) {
 }
 function onPlat(b, f) { for (const [px, py, pw] of b.plats) if (Math.abs(f.y - py) < 2 && Math.abs(f.x - px) <= pw / 2) return true; return false; }
 
+// ----- Vật lý thân người: khối lượng, ma sát trượt, hộp đẩy -----
+// khối lượng tương đối (người tay không = 1): vũ khí nặng, thân to, trùm, quái đá nặng hơn → bị đánh văng ít hơn, khó xô hơn
+export function massOf(f) {
+  const B = f.beast ? BEASTS[f.beast] : null, s2 = f.sc * f.sc;
+  let m = B ? (0.4 + (B.hp || 0.5) * 0.8) * s2 : (1 + (f.w.wt || 0) * 0.45) * s2;
+  if (f.boss) m *= 1.5; if (f.fx && f.fx.titan) m *= 1.6; return m;
+}
+// khối lượng "đứng tấn" khi hai thân chạm nhau: đỡ / ngồi trụ chân vững, đang choáng / trên không thì dễ bị xô; người đang lao đòn vào thì tự dừng lại
+function stanceMass(f, dir) {
+  let m = massOf(f);
+  if (!f.ground && !f.fly) m *= 0.5;
+  else if (f.st === 'block') m *= f.crouch ? 2.4 : 2.0;
+  else if (f.crouch) m *= 1.4;
+  else if (f.st === 'hit' || f.st === 'getup') m *= 0.7;
+  else if (f.st === 'atk' && f.vx * dir > 0) m *= 0.55;
+  else if (f.st === 'idle' || (f.st === 'atk' && f.mv && f.mv.hv)) m *= 1.3; // đứng yên: bàn chân bám đất
+  return m;
+}
+export const PUSH_W = 1.35; // bề ngang hộp đẩy so với hw (người: 27 px mỗi bên → hai thân cách nhau tối thiểu 54 px: vai, chân trụ không lồng vào nhau)
+const pushes = (f) => !f.dead && !f.gone && f.st !== 'down' && f.st !== 'dodge' && !(f.st === 'chan' && f.dash) && !(f.st === 'atk' && f.mv && f.mv.thru);
+// Hộp đẩy: hai thân không bao giờ lồng vào nhau. Phần chồng lấn chia theo khối lượng, va chạm mềm (mất vận tốc tiếp cận),
+// người bị ép sát mép sàn không lùi được nữa → người đẩy dừng lại. Cùng phe: tách nhau nhẹ nhàng.
+function pushApart(b) {
+  const F = b.f, n = F.length, lim = b.W - 24; if (n < 2) return;
+  // nhiều thân (đội, bầy thú): giải lặp vài lượt để người bị kẹp giữa cũng không lồng vào ai; vận tốc chỉ xử lý ở lượt đầu
+  for (let it = 0, any = 1; it < (n > 2 ? 6 : 1) && any; it++) { any = 0; for (let i = 0; i < n; i++) { const a = F[i]; if (!pushes(a)) continue;
+    for (let j = i + 1; j < n; j++) { const c = F[j]; if (!pushes(c)) continue;
+      const ha = a.hh * a.sc, hc = c.hh * c.sc;
+      // chỉ thân (vai trở xuống) chạm nhau: nhảy đủ cao vẫn vượt qua đầu được
+      if (a.y <= c.y - hc * 0.78 || c.y <= a.y - ha * 0.78) continue;
+      if (a.ground && c.ground && Math.abs(a.y - c.y) > 40) continue; // đứng trên bục khác tầng
+      const dx = c.x - a.x, ad = Math.abs(dx), min = (a.hw * a.sc + c.hw * c.sc) * PUSH_W; if (ad >= min) continue;
+      any = 1; const s = ad > 0.01 ? sgn(dx) : a.vx !== c.vx ? (a.vx > c.vx ? 1 : -1) : a.x < 0 ? 1 : -1;
+      const ally = a.team === c.team;
+      const aw = Math.abs(a.x) >= lim - 0.5 && sgn(a.x) === -s, cw = Math.abs(c.x) >= lim - 0.5 && sgn(c.x) === s; // đã sát mép phía bị đẩy
+      let ma = stanceMass(a, s), mc = stanceMass(c, -s); if (aw && !cw) ma = 1e6; else if (cw && !aw) mc = 1e6;
+      const ka = mc / (ma + mc), kc = 1 - ka, ov = (min - ad) * (ally ? (it ? 0.08 : 0.25) : 1);
+      a.x -= s * ov * ka; c.x += s * ov * kc;
+      // không lọt qua mép sàn: phần dư dồn sang người kia
+      if (Math.abs(a.x) > lim) { const ex = Math.abs(a.x) - lim; a.x = sgn(a.x) * lim; c.x += s * ex; }
+      if (Math.abs(c.x) > lim) { const ex = Math.abs(c.x) - lim; c.x = sgn(c.x) * lim; a.x -= s * ex; }
+      if (ally || it) continue;
+      // va chạm mềm: hai thân đi chung một vận tốc (bảo toàn động lượng). Người đứng dưới đất chủ động xô thì chỉ xô được chậm:
+      // tốc độ xô tối đa theo tỉ lệ khối lượng (đỡ / ngồi / vũ khí nặng chống lại mạnh hơn); người bị xô không tự phanh chân (f.shoved)
+      const pa = a.vx * s, pc = -c.vx * s;
+      if (pa + pc > 0) { let v = (ma * a.vx + mc * c.vx) / (ma + mc); const P = pa >= pc ? a : c, Q = P === a ? c : a, dir = P === a ? s : -s, mp = P === a ? ma : mc, mq = P === a ? mc : ma;
+        if (P.ground && (free(P) || P.st === 'atk') && mq < 1e5) { const cap = RUN * mp / (mp + mq) * 0.85; if (v * dir > cap) v = dir * cap; Q.shoved = 0.05; }
+        a.vx = v; c.vx = v; }
+      if (!a.ground && a.vy > 0 && !a.fly && a.y < c.y - hc * 0.5) a.vx -= s * 60; // rơi trúng đầu: trượt sang bên
+      if (!c.ground && c.vy > 0 && !c.fly && c.y < a.y - ha * 0.5) c.vx += s * 60;
+    } } }
+}
+// ma sát trượt trên nền: phần cố định (ma sát khô, dừng hẳn) + phần tỉ lệ vận tốc. Đòn nặng → trượt dài hơn, đòn nhẹ chỉ nhích
+function slide(f, dt, mu, lam) { const m = Math.abs(f.vx) * Math.exp(-lam * dt) - mu * dt; f.vx = m > 0 ? sgn(f.vx) * m : 0; }
+export const FR = { hit: [650, 2.6], down: [1100, 2.0], block: [400, 4.0], atkF: [0, 3.5], atk: [0, 9.0], other: [0, 7.4] };
+
 function physics(b, f, dt) {
   const wasGround = f.ground;
   if (f.fly && !f.dead) { const want = clamp((f.hoverY - f.y) * 3, -360, 360); f.vy += (want - f.vy) * Math.min(1, 5 * dt); }
-  else { f.vy += GRAV * b.grav * dt * (f.st === 'chan' ? 0.15 : 1); if (f.st === 'atk' && f.mv && f.mv.dive) f.vy = Math.max(f.vy, 1300); }
+  else { f.vy += GRAV * b.grav * dt * (f.st === 'chan' ? 0.15 : f.st === 'hit' && f.vy > 0 && !f.ground ? 1.12 : 1); if (f.st === 'atk' && f.mv && f.mv.dive) f.vy = Math.max(f.vy, 1300); } // bị hất: rơi xuống nặng hơn lúc bay lên (không lơ lửng)
   const py = f.y, vy0 = f.vy; f.x += f.vx * dt; f.y += f.vy * dt; f.ground = false;
   if (f.y >= 0) { f.y = 0; f.vy = 0; f.ground = true; }
   else if (f.vy >= 0 && f.drop <= 0 && f.st !== 'down' && !f.fly) for (const [px, ppy, pw] of b.plats) if (py <= ppy + 1 && f.y >= ppy && Math.abs(f.x - px) <= pw / 2) { f.y = ppy; f.vy = 0; f.ground = true; }
   if (f.fly && f.y > -30 && !f.dead) f.y = -30;
   // mép sàn: bị đánh văng mạnh vào mép thì dội lại và khựng thêm chút (một lần mỗi combo) – ép góc có lợi nhưng không khoá vô hạn
   const lim = b.W - 24; if (Math.abs(f.x) > lim) { const s = sgn(f.x), v = f.vx * s; f.x = s * lim;
-    if (f.st === 'hit' && v > 320 && !f.wallT && !f.dead) { f.wallT = 1; f.vx = -s * Math.min(260, v * 0.35); f.stun = Math.max(f.stun, f.t + 0.22); b.emit({ k: 'shake', v: 5 }); b.emit({ k: 'land', x: f.x, y: f.y, big: 1 }); b.emit({ k: 'sfx', s: 'hit' }); }
+    if (f.st === 'hit' && v > 320 && !f.wallT && !f.dead) { f.wallT = 1; f.vx = -s * Math.min(260, v * 0.35); f.stun = Math.max(f.stun, f.t + 0.22); b.emit({ k: 'shake', v: 5 }); b.emit({ k: 'land', x: f.x, y: f.y, big: 1 }); b.emit({ k: 'sfx', s: 'hit' }); b.emit({ k: 'wallhit', f: f.id, x: f.x, y: f.y, v }); }
     else f.vx = s > 0 ? Math.min(0, f.vx) : Math.max(0, f.vx); }
-  if (f.ground) { f.jumps = 0; f.airDash = 0; f.jug = 0; f.airAtk = 0; const fr = b.map.fr; if (f.st === 'dodge' && !f.dead) f.vx *= Math.pow(fr < 1 ? 0.3 : 0.008, dt); else if (!free(f) || f.st === 'block' || f.dead) f.vx *= Math.pow(fr < 1 ? 0.3 : 0.0006, dt);
-    if (!wasGround) { if (f.st === 'hit' && f.air) { setSt(f, 'down'); f.air = false; b.emit({ k: 'land', x: f.x, y: f.y, big: 1 }); }
+  if (f.ground) { f.jumps = 0; f.airDash = 0; f.jug = 0; f.airAtk = 0; const fr = b.map.fr;
+    if (f.st === 'dodge' && !f.dead) f.vx *= Math.pow(fr < 1 ? 0.3 : 0.008, dt);
+    else if (!free(f) || f.st === 'block' || f.dead) {
+      if (fr < 1) f.vx *= Math.pow(0.3, dt); // băng: trượt dài
+      else { const st = f.dead ? 'down' : f.st, m = f.mv, P = st === 'atk' ? (m && f.t >= m.a0 && f.t < m.a1 ? FR.atkF : FR.atk) : FR[st] || FR.other; slide(f, dt, P[0], P[1]); } }
+    if (!wasGround) { if (f.st === 'hit' && f.air) { setSt(f, 'down'); f.air = false; b.emit({ k: 'land', x: f.x, y: f.y, big: 1 });
+        // ngã nặng: thân dội lên một nhịp rồi trượt trên nền (chỉ trên mặt đất, không trên bục)
+        if (vy0 > 520 && f.y === 0 && !f.beast) { f.vy = -Math.min(250, (vy0 - 380) * 0.3); f.ground = false; f.vx *= 0.8; f.bnc = 1; b.emit({ k: 'bounce', f: f.id, x: f.x, y: f.y, v: vy0 }); } }
       else if (f.st === 'air') { setSt(f, 'idle'); // tiếp đất: rơi càng mạnh, vũ khí càng nặng thì càng khựng chân (không chặn ra đòn, chỉ chậm bước và chưa nhảy lại ngay)
         if (vy0 > 650 && !f.fly && !f.beast) { f.landT = Math.min(0.2, (0.03 + (vy0 - 650) / 6000) * (1 + (f.w.wt || 0) * 0.7)); f.vx *= 0.55; b.emit({ k: 'land', x: f.x, y: f.y, big: vy0 > 1150 && (f.w.wt || 0) >= 0.6 ? 1 : 0, soft: 1 }); } }
-      else if (!f.dead) b.emit({ k: 'land', x: f.x, y: f.y }); } }
+      else if (!f.dead) { b.emit({ k: 'land', x: f.x, y: f.y, big: f.bnc ? 1 : 0 }); f.bnc = 0; } } }
   else if (f.fly) f.vx *= Math.pow(0.2, dt); else f.vx *= Math.pow(0.6, dt);
 }
 
@@ -315,7 +380,7 @@ function doThrow(b, f, o) {
   setSt(f, 'atk'); f.mv = { id: 'throw', ...MOVES.bash, dur: 0.45, a0: 0.4, a1: 0.42, hitIds: new Set([o.id]), tick: 0 }; f.face = sgn(o.x - f.x) || f.face; f.vx = 0;
   setSt(o, 'hit'); o.stun = 0.4; o.vx = 0; o.mv = null; o.guard = Math.max(0, o.guard - 30);
   b.emit({ k: 'text', s: 'QUẬT NGÃ!', en: 'THROW!', x: o.x, y: o.y - o.hh * o.sc - 30, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'swing' }); b.emit({ k: 'throw', f: f.id, o: o.id, x: o.x, y: o.y }); f.throws = (f.throws || 0) + 1; o.crouch = false;
-  b.later.push({ t: 0.18, fn: () => { if (f.dead || o.dead) return; o.x = clamp(f.x + f.face * 40, -b.W + 30, b.W - 30); hit(b, f, o, { dmg: BASE_DMG * 1.1 * power(f), kb: [f.face * 380, -420], stun: 0.7, down: true, unblock: true, from: f.x, c: f.col, big: true, shake: 9, w: f.w.id }); b.emit({ k: 'slam', x: o.x, y: o.y }); } });
+  b.later.push({ t: 0.18, fn: () => { if (f.dead || o.dead) return; o.x = clamp(f.x + f.face * Math.max(40, (f.hw * f.sc + o.hw * o.sc) * PUSH_W), -b.W + 30, b.W - 30); hit(b, f, o, { dmg: BASE_DMG * 1.1 * power(f), kb: [f.face * 380, -420], stun: 0.7, down: true, unblock: true, from: f.x, c: f.col, big: true, shake: 9, w: f.w.id }); b.emit({ k: 'slam', x: o.x, y: o.y }); } });
 }
 // Túm (tay không): không đỡ được, nhưng hụt nếu đối thủ đang trong khung đánh, đang bất tử, trên không, nằm đất; quái/trùm thì chỉ xô đẩy.
 // Trúng: lên gối (khựng) → quật ngã. Kết thúc bằng ngã nên không nối vô hạn được.
@@ -323,7 +388,7 @@ function grab(b, f, o) {
   if (o.inv > 0 || !o.ground || o.st === 'down' || o.st === 'getup' || o.st === 'dodge' || (o.st === 'atk' && o.mv && o.t >= o.mv.a0 * 0.7 && o.t <= o.mv.a1)) return false;
   if (o.beast || o.boss || o.hh * o.sc > H * 1.3) { hit(b, f, o, { dmg: BASE_DMG * 0.5 * power(f), kb: [f.face * 300, -40], stun: 0.3, from: f.x, melee: true, unblock: true, c: f.col, w: f.w.id }); return true; }
   setSt(f, 'atk'); f.mv = { id: 'grabT', ...MOVES.bash, pose: 'kick', dur: 0.36, a0: 0.3, a1: 0.32, can: 0.36, hitIds: new Set([o.id]), tick: 0 }; f.vx = 0; f.face = sgn(o.x - f.x) || f.face;
-  setSt(o, 'hit'); o.stun = 0.5; o.vx = 0; o.mv = null; o.x = clamp(f.x + f.face * Math.max(34, (f.hw + o.hw) * 0.9), -b.W + 30, b.W - 30);
+  setSt(o, 'hit'); o.stun = 0.5; o.vx = 0; o.mv = null; o.x = clamp(f.x + f.face * Math.max(34, (f.hw * f.sc + o.hw * o.sc) * PUSH_W), -b.W + 30, b.W - 30);
   b.emit({ k: 'text', s: 'TÚM!', en: 'GRAB!', x: o.x, y: o.y - o.hh * o.sc - 30, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'block' }); f.grabs = (f.grabs || 0) + 1;
   b.later.push({ t: 0.12, fn: () => { if (f.dead || o.dead || f.st !== 'atk' || o.st !== 'hit') return; hit(b, f, o, { dmg: BASE_DMG * 0.55 * f.w.dmg * power(f), kb: [f.face * 30, 0], stun: 0.5, from: f.x, melee: true, unblock: true, c: f.col, w: f.w.id, lockW: 0 }); } });
   b.later.push({ t: 0.32, fn: () => { if (f.dead || o.dead || f.st !== 'atk' || o.st !== 'hit') return; doThrow(b, f, o); } });
@@ -339,7 +404,10 @@ function meleeCheck(b, f, m, dt) {
     m.hitIds.add(o.id); const heavy = m.id === 'smash' || m.id === 'uppercut' || m.id === 'dive' || m.id === 'slam' || !!m.big;
     if (m.grab) { if (grab(b, f, o)) return; continue; }
     const cm = m.chgOk && f.chgT > 0.05 ? 1 + Math.min(0.8, f.chgT) : 1, leg = m.leg && !f.beast, kd = leg ? moveSet(f.w).kdmg * 0.95 : f.w.dmg;
-    hit(b, f, o, { unblock: m.full, chg: cm > 1.05, spike: m.spike, chip: m.chip, dmg: BASE_DMG * kd * m.dmg * power(f) * cm / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: leg ? [m.kb[0] * f.face, m.kb[1]] : [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.tpl || f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun * (leg ? 1 : 1 + Math.max(0, (f.w.wt || 0) - 0.3) * 0.4), down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: m.gd || (heavy ? 2.6 : 1), c: f.col, big: heavy, shake: m.shake, w: leg ? 'fist' : f.w.id, lvl: m.lvl, oh: m.oh, leg, push: m.push }); }
+    // lực cú đánh 0..1 (khựng hình, choáng, xoay thân) và độ cao điểm trúng trên thân (0 chân … 1 đỉnh đầu)
+    const force = clamp((m.dmg * kd * cm / Math.sqrt(m.multi || 1) - 0.75) / 1.3 + (leg ? 0 : (f.w.wt || 0) * 0.35) + (heavy ? 0.3 : 0) + (m.hv ? 0.1 : 0) + (m.push ? 0.15 : 0), 0, 1);
+    const hu = hurtbox(o), hy = clamp((o.y - (Math.max(hb.y0, hu.y0) + Math.min(hb.y1, hu.y1)) / 2) / (o.hh * o.sc), 0, 1);
+    hit(b, f, o, { force, hy, multi: m.multi || 0, unblock: m.full, chg: cm > 1.05, spike: m.spike, chip: m.chip, dmg: BASE_DMG * kd * m.dmg * power(f) * cm / (m.multi || 1), lockW: 1 / (m.multi || 1), kb: leg ? [m.kb[0] * f.face, m.kb[1]] : [m.kb[0] * f.face * (1 + f.w.wt * 0.4) * ((f.w.tpl || f.w.base || f.w.id) === 'bat' ? 1.5 : 1), m.kb[1]], stun: m.stun * (leg ? 1 : 1 + Math.max(0, (f.w.wt || 0) - 0.3) * 0.4), down: m.down, launch: m.launch, from: f.x, melee: true, guardDmg: m.gd || (heavy ? 2.6 : 1), c: f.col, big: heavy, shake: m.shake, w: leg ? 'fist' : f.w.id, lvl: m.lvl, oh: m.oh, leg, push: m.push }); }
   m.tick -= dt;
 }
 // chạm đất sau đòn lao xuống: sóng chấn; bổ nhào bằng vũ khí nặng sóng rộng hơn, phá thủ mạnh và khựng người ra đòn lâu hơn
@@ -474,6 +542,8 @@ function wallAhead(b, p) { let best = null, bd = 1e9; for (const w of b.walls) {
 function explode(b, p) { b.emit({ k: 'boom', x: p.x, y: Math.min(p.y, -10), r: p.boom, c: p.c, kind: p.k }); b.emit({ k: 'shake', v: p.boom > 150 ? 14 : 9 }); b.emit({ k: 'sfx', s: p.boom > 150 ? 'bigboom' : 'boom' });
   for (const e of b.f) { if (e.team === p.team || e.dead) continue; const d = Math.hypot(e.x - p.x, (e.y - 70) - p.y); if (d < p.boom + 20) hit(b, p.owner, e, { sk: p.sk, won: p.won, dmg: p.dmg * (1 - Math.min(0.5, d / (p.boom * 2))), kb: [sgn(e.x - p.x) * p.kb[0], p.kb[1]], stun: p.sk ? 0.7 : 0.45, flinch: !p.sk && d > p.boom * 0.55, from: p.x, down: !!p.sk, unblock: !!p.unblock, c: p.c, big: true, proj: true }); } }
 
+// đã sát mép sàn theo hướng dir (không thể lùi thêm)
+function cornered(b, d, dir) { return dir !== 0 && sgn(d.x) === dir && Math.abs(d.x) >= b.W - 24 - 14; }
 // Xử lý trúng đòn. Trả về true (trúng), 'block', 'parry', 'sub' hoặc false
 export function hit(b, a, d, o) {
   if (d.inv > 0 && !d.dead && d.st === 'dodge' && d.ctrl !== 'ai' && a && a.team !== d.team && d.t < 0.2 && b.t - (d._pd || -9) > 1.2) { // né hoàn hảo: chậm thời gian, tăng sát thương đòn kế
@@ -482,6 +552,7 @@ export function hit(b, a, d, o) {
   if (d.dead || d.inv > 0 || (o.once && d['_' + o.once])) return false;
   if (o.melee && d.jug >= 4 && !d.ground) return false; // giới hạn tung hứng: tối đa 4 đòn cận chiến trên không, sau đó rơi xuống if (o.once) d['_' + o.once] = 1;
   const x = d.x, y = d.y - d.hh * 0.6 * d.sc;
+  const F = clamp(o.force != null ? o.force : (o.big ? 0.62 : 0.12) + Math.min(0.35, (o.dmg || 0) / 320), 0, 1); // lực cú đánh 0..1
   // Thế thân khúc gỗ
   if (d.fx.sub > 0 && a && !a.dead) { d.fx.sub = 0; b.emit({ k: 'log', x: d.x, y: d.y, c: '#b98a5a' }); b.emit({ k: 'sfx', s: 'poof' }); d.x = clamp(a.x - a.face * 80, -b.W + 30, b.W - 30); d.y = a.y; d.vy = 0; d.face = sgn(a.x - d.x); d.inv = 0.4; setSt(d, d.ground ? 'idle' : 'air'); d.mv = null; b.emit({ k: 'poof', x: d.x, y: d.y - 70, c: '#fff' }); return 'sub'; }
   // hiệu ứng hệ nguyên tố của chiêu (o.sk) hoặc vũ khí (đòn cận chiến / đạn của súng)
@@ -499,7 +570,12 @@ export function hit(b, a, d, o) {
   if (d.st === 'block' && fromFront && !o.unblock && lvlOk) {
     const bk = d.w.block || 0;
     if (d.t < 0.16 && !(d.atkLock > 0) && o.melee && a) { d.parT = 0.25; b.emit({ k: 'parry', x: x + d.face * 20, y, c: '#fff', f: d.id, by: a.id, w: d.w.id }); b.emit({ k: 'sfx', s: 'parry' }); setSt(a, 'hit'); a.parried = true; a.stun = 0.7; a.vx = -a.face * 260; a.mv = null; d.en = Math.min(100, d.en + 12); b.hitstop = 0.07; d.parries++; return 'parry'; }
-    d.guard -= (o.dmg * 0.5 * (o.guardDmg || 1) + 6) * (1 - bk * 0.6); const chip = o.dmg * Math.max(0.1 * (1 - bk), (o.chip || 0) * (1 - bk * 0.5)); d.hp -= chip; d.taken += chip; d.vx = -d.face * (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)); b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff' }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, 0.02);
+    d.guard -= (o.dmg * 0.5 * (o.guardDmg || 1) + 6) * (1 - bk * 0.6); const chip = o.dmg * Math.max(0.1 * (1 - bk), (o.chip || 0) * (1 - bk * 0.5)); d.hp -= chip; d.taken += chip;
+    // đẩy lùi khi đỡ (theo khối lượng); người đỡ đã sát mép sàn thì lực dội ngược về người đánh
+    const pb = (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)) * Math.pow(massOf(d), -0.35), dirB = o.from != null && Math.abs(o.from - d.x) > 1 ? sgn(d.x - o.from) : -d.face;
+    if (o.melee && a && a.ground && cornered(b, d, dirB)) { d.vx = 0; a.vx = -dirB * pb * 0.85 * Math.pow(massOf(a), -0.35); } else d.vx = dirB * pb;
+    d.blkT = b.t; d.blkForce = F; d.blkN = (d.blkN || 0) + 1;
+    b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff', force: F }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, (2 + 3 * F) / 60);
     if (a && a.ai) a.ai.blocked = b.t; if (d.ai) d.ai.blk = b.t;
     if (o.melee) d.atkLock = Math.max(d.atkLock || 0, Math.min(0.22, (o.stun || 0.3) * 0.4)); // khựng khi đỡ: không phản đòn ngay khung sau
     if (d.guard <= 0) { setSt(d, 'hit'); d.stun = 1.1; d.gbT = 0.5; d.mv = null; b.emit({ k: 'gbreak', f: d.id, x, y }); b.emit({ k: 'text', s: 'PHÁ THỦ!', en: 'GUARD BREAK!', x, y: y - 60, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'break' }); d.guard = 40; }
@@ -513,16 +589,25 @@ export function hit(b, a, d, o) {
   if (E) { if (E.leech && a && !a.dead) a.hp = Math.min(a.maxHp, a.hp + dmg * E.leech); if (o.crit) b.emit({ k: 'text', s: 'CHÍ MẠNG!', en: 'CRIT!', x, y: y - 50, c: '#fff6a8' }); if (o.shock) b.emit({ k: 'bolt', x: d.x, c: '#f2e14e' }); } if (a) { a.dealt += dmg; a.hits++; if (!a.clone) a.en = Math.min(100, a.en + 4); }
   d.en = Math.min(100, d.en + 2.5); d.combo++; d.comboT = 1.1; if (o.melee) d.lock = (d.lock || 0) + (o.lockW || 1); if (a) a.maxCombo = Math.max(a.maxCombo, d.combo);
   if (o.burn) { d.fx.burn = Math.max(d.fx.burn, o.burn); d.fx.burnDps = Math.max(o.burnDps || 14, d.fx.burn > 0 ? d.fx.burnDps : 0); } if (o.slow) d.fx.slow = Math.max(d.fx.slow, o.slow); if (o.root) d.fx.root = Math.max(d.fx.root, d.boss ? o.root * 0.5 : o.root);
-  b.emit({ k: 'hit', x: x - d.face * 4, y: y + (b.rand() - 0.5) * 30, c: o.c || '#fff', big: !!o.big, dmg, combo: d.combo, f: d.id, team: d.team, dir: sgn(o.kb[0] || 1), w: o.w || (o.won && a && a.w ? a.w.id : undefined), sk: o.sk, ch: !!o.ch, by: a ? a.id : null, leg: !!o.leg, lvl: o.lvl });
-  b.emit({ k: 'sfx', s: o.big ? 'hitBig' : o.w && WEAPON[o.w] && WEAPON[o.w].g === 'blade' ? 'cut' : 'hit' }); b.hitstop = Math.max(b.hitstop, o.big ? 0.085 : o.melee ? 0.045 : 0.028); if (o.big || o.shake) b.emit({ k: 'shake', v: o.shake || 5 });
+  b.emit({ k: 'hit', x: x - d.face * 4, y: y + (b.rand() - 0.5) * 30, c: o.c || '#fff', big: !!o.big, dmg, force: F, combo: d.combo, f: d.id, team: d.team, dir: sgn(o.kb[0] || 1), w: o.w || (o.won && a && a.w ? a.w.id : undefined), sk: o.sk, ch: !!o.ch, by: a ? a.id : null, leg: !!o.leg, lvl: o.lvl });
+  b.emit({ k: 'sfx', s: o.big ? 'hitBig' : o.w && WEAPON[o.w] && WEAPON[o.w].g === 'blade' ? 'cut' : 'hit' }); // khựng hình theo sức nặng: đòn nhẹ 3–4 khung (60 fps), đòn nặng 7–9; đạn/chiêu nhẹ hơn; đòn nhiều nhát chia nhỏ
+  b.hitstop = Math.max(b.hitstop, (o.melee ? (3 + 6 * F) : (2 + 4 * F)) / 60 * (o.multi > 1 ? 0.6 : 1)); if (o.big || o.shake) b.emit({ k: 'shake', v: o.shake || 5 });
+  // trường cho hoạt ảnh: hướng lực (thế giới), lực, độ cao điểm trúng, xoắn thân (+ = bị đẩy ngửa ra sau, − = bị đánh sau lưng)
+  { const hd = sgn(o.kb[0] || (o.from != null ? d.x - o.from : -d.face) || 1); d.hitDir = hd; d.hitForce = F; d.hitT = b.t; d.hitN = (d.hitN || 0) + 1; d.hitLvl = o.lvl || 'mid';
+    d.hitY = o.hy != null ? o.hy : o.lvl === 'high' ? 0.85 : o.lvl === 'low' ? 0.2 : 0.6; d.hitSpin = (hd === -d.face ? 1 : -1) * Math.max(0, (F - 0.3) / 0.7); }
   const heavyArmor = d.st === 'atk' && d.mv && (d.mv.id === 'smash' || d.mv.id === 'slam') && d.w.wt >= 0.6 && d.t >= d.mv.a0 * 0.5 && !o.big && dmg < 90;
   const armor = heavyArmor || (d.boss && !o.big && (d.st === 'atk' || d.st === 'cast' || d.st === 'chan') && dmg < 70) || (d.fx.titan && !o.big) || (d.beast === 'golem' && !o.big && dmg < 60) || (d.fx.rage > 0 && !o.big && dmg < 45);
-  if (d.hp <= 0) { d.hp = 0; d.dead = true; setSt(d, 'dead'); d.vx = o.kb[0] * 1.3 || sgn(d.x - (o.from || 0)) * 400; d.vy = Math.min(-420, o.kb[1] - 200); d.ground = false; d.mv = null; d.fly = false;
+  if (d.hp <= 0) { d.hp = 0; d.dead = true; setSt(d, 'dead'); d.vx = (o.kb[0] * 1.3 || sgn(d.x - (o.from || 0)) * 400) * Math.pow(massOf(d), -0.35); if (d.main) b.hitstop = Math.max(b.hitstop, 0.16); d.vy = Math.min(-420, o.kb[1] - 200); d.ground = false; d.mv = null; d.fly = false;
     let k = a; if (k && k.clone) k = b.f.find((q) => q.main && q.team === k.team) || k; if (k) k.kills++; b.emit({ k: 'die', f: d.id, team: d.team, beast: d.beast, boss: d.boss, main: d.main, by: k ? k.id : null, x: d.x, y: d.y }); return true; }
   if (armor) { b.emit({ k: 'armor', x, y, f: d.id }); return true; }
   if (d.st === 'cast' || d.st === 'chan') { d.castFn = null; d.chanEnd = null; d.dash = 0; }
   if (o.flinch && d.ground && d.st !== 'down' && d.st !== 'getup') { d.vx += sgn(o.kb[0]) * Math.min(60, dmg * 2.5); d.flinchT = 0.12; return true; }
-  d.mv = null; d.vx = o.kb[0] * (d.boss ? 0.6 : 1); const air = !d.ground || o.launch || o.down || o.kb[1] < -300;
+  // đẩy lùi theo khối lượng; đà lao của người đánh truyền một phần sang (đòn chạy tới văng xa hơn), đòn chạm thân thì người đánh mất đà
+  let kbx = o.kb[0];
+  if (o.melee && a && !a.dead && kbx) { const s = sgn(kbx), ap = a.vx * s; if (ap > 0) { kbx += s * Math.min(160, ap * 0.3); a.vx -= s * ap * 0.6; } }
+  d.mv = null; d.vx = kbx * (d.boss ? 0.6 : Math.pow(massOf(d), -0.35)); const air = !d.ground || o.launch || o.down || o.kb[1] < -300;
+  // ép góc: người bị đánh không lùi được nữa → người đánh bị dội ngược ra (không ép góc vô hạn)
+  if (o.melee && a && a.ground && d.ground && !air && a.st === 'atk' && cornered(b, d, sgn(d.vx || 0))) a.vx = sgn(a.x - d.x || -a.face) * Math.min(320, Math.abs(d.vx) * 0.6 + 60) * Math.pow(massOf(a), -0.35);
   if (o.melee && !d.ground && !d.fly && !d.beast && (d.jug = (d.jug || 0) + 1) >= 4) { d.vy = Math.max(d.vy, 260); d.air = true; d.ground = false; setSt(d, 'hit'); d.stun = 0.3; return true; }
   if (o.spike && !d.ground && !d.fly) { d.vy = Math.max(d.vy, o.kb[1]); d.vx *= 0.5; d.air = true; } // đập xuống: kẻ trên không cắm xuống đất → ngã
   else if (air && !d.fly) { d.vy = Math.min(d.vy * 0.3, o.kb[1] || -200); if (d.ground && (o.down || o.launch)) d.vy = Math.min(d.vy, -260); d.ground = false; d.air = true; } else { d.air = false; if (d.fly) d.vy = (o.kb[1] || 0) * 0.5; }
@@ -531,7 +616,7 @@ export function hit(b, a, d, o) {
   if (d.lock >= brk && !d.clone) { d.lock = 0; d.inv = 0.55; d.stun = 0.12; setSt(d, 'hit'); d.vx = sgn(d.x - (a ? a.x : o.from || 0)) * 380; if (d.ground) d.vy = 0;
     if (a && !a.dead) { a.vx = sgn(a.x - d.x) * 420; if (a.st === 'atk') { a.mv = null; setSt(a, a.ground ? 'idle' : 'air'); } }
     b.emit({ k: 'text', s: 'THOÁT COMBO!', en: 'COMBO BREAK!', x, y: y - 60, c: '#7affc8' }); b.emit({ k: 'shake', v: 4 }); b.emit({ k: 'sfx', s: 'parry' }); return true; }
-  setSt(d, 'hit'); d.stun = o.stun * (d.boss ? 0.7 : 1) * ((d.lock || 0) <= 3 ? 1 : Math.max(0.4, 1 - (d.lock - 3) * 0.2)); return true;
+  setSt(d, 'hit'); d.stun = o.stun * (0.94 + 0.12 * F) * (d.boss ? 0.7 : 1) * ((d.lock || 0) <= 3 ? 1 : Math.max(0.4, 1 - (d.lock - 3) * 0.2)); return true;
 }
 
 // ----- Máy chơi (người) -----

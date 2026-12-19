@@ -32,7 +32,7 @@ export const MOVES = {
   plunge:   { dur: 0.6, a: [0.1, 0.6], hb: [-20, -70, 1, 100], dmg: 1.0, kb: [300, -240], stun: 0.55, pose: 'smash', down: true, dive: true, plunge: true, big: 1, hv: 1, lvl: 'mid', oh: 1 },
   // ---- đòn riêng theo nhóm vũ khí (sp: chỉ ra bằng phím đòn nặng) ----
   // đao: gồng đủ lực rồi thả → bạt đao lướt qua đối thủ, cực nhanh, không đỡ được, thu đao rất lâu
-  iai:      { dur: 0.66, a: [0.07, 0.15], hb: [-40, -125, 1.15, 95], dmg: 2.6, kb: [240, -80], stun: 0.6, pose: 'spin', lunge: 640, lungeT: 1, big: 1, hv: 1, sp: 'katana', shake: 8, lvl: 'mid' },
+  iai:      { dur: 0.66, a: [0.07, 0.15], hb: [-40, -125, 1.15, 95], dmg: 2.6, kb: [240, -80], stun: 0.6, pose: 'spin', lunge: 640, lungeT: 1, thru: 1, big: 1, hv: 1, sp: 'katana', shake: 8, lvl: 'mid' },
   // giáo: lùi nửa bước rồi đâm thẳng tay, tầm với rất xa – giữ khoảng cách
   poke:     { dur: 0.5, a: [0.17, 0.25], hb: [0, -105, 1.42, 30], dmg: 1.0, kb: [330, -40], stun: 0.34, pose: 'thrust', lunge: -210, back: true, sp: 'spear', lvl: 'mid' },
   // vũ khí nặng: lao tới bổ thẳng – phá thủ cực mạnh, xuyên một phần sát thương qua thế đỡ
