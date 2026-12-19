@@ -34,7 +34,7 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
+      "name": "Leo hạng",
       "name_en": "Hard CPU"
     },
     {
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi bên 12 quân trên lưới 6×6 điểm. Hai đường vòng màu tím và xanh nối các hàng/cột bên trong bằng những vòng cung ở góc.\n\nĐi thường: một bước sang điểm trống kề bên (cả chéo).\n\nĂn quân: chạy quân dọc theo một đường màu, đi qua ít nhất một vòng cung, mọi điểm trên đường phải trống, và dừng lên quân đối thủ đầu tiên gặp phải. Khi chọn quân, các quân đối thủ ăn được sẽ có vòng vàng.\n\nĂn hết quân đối thủ là thắng. Sau 160 lượt, bên còn nhiều quân hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Twelve pieces each on a 6×6 grid of points. Two circuits, lilac and mint, link the inner rows and columns through loops at the corners.\n\nNormal move: one step to any adjacent empty point (diagonals too).\n\nCapture: ride a coloured circuit through at least one loop, over empty points only, and land on the first enemy piece you meet. When you select a piece, capturable enemies get a gold ring.\n\nCapture every enemy piece to win. After 160 moves, whoever has more pieces wins.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi bên 12 quân trên lưới 6×6 điểm. Hai đường vòng màu tím và xanh nối các hàng/cột bên trong bằng những vòng cung ở góc.\n\nĐi thường: một bước sang điểm trống kề bên (cả chéo).\n\nĂn quân: chạy quân dọc theo một đường màu, đi qua ít nhất một vòng cung, mọi điểm trên đường phải trống, và dừng lên quân đối thủ đầu tiên gặp phải. Khi chọn quân, các quân đối thủ ăn được sẽ có vòng vàng.\n\nĂn hết quân đối thủ là thắng. Sau 160 lượt, bên còn nhiều quân hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Twelve pieces each on a 6×6 grid of points. Two circuits, lilac and mint, link the inner rows and columns through loops at the corners.\n\nNormal move: one step to any adjacent empty point (diagonals too).\n\nCapture: ride a coloured circuit through at least one loop, over empty points only, and land on the first enemy piece you meet. When you select a piece, capturable enemies get a gold ring.\n\nCapture every enemy piece to win. After 160 moves, whoever has more pieces wins.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",

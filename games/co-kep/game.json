@@ -34,7 +34,7 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
+      "name": "Leo hạng",
       "name_en": "Hard CPU"
     },
     {
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi bên 7 quân trên hàng cuối bàn 7×7.\n\nMỗi lượt đi một quân theo hàng ngang hoặc dọc, bao nhiêu ô trống cũng được (như quân xe).\n\nĂn quân: sau khi đi, nếu một hoặc cả dãy quân đối thủ nằm kẹp giữa quân vừa đi và một quân khác của bạn (ngang hoặc dọc) thì cả dãy bị ăn. Quân đối thủ ở góc bàn bị ăn khi bạn chặn cả hai ô cạnh nó. Đi vào giữa hai quân đối thủ thì an toàn.\n\nĂn 5 quân trước là thắng. Sau 150 lượt, bên ăn nhiều hơn thắng. Chấm đỏ khi chọn quân là những ô đi vào sẽ ăn được quân.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Seven pieces each on the back rows of a 7×7 board.\n\nMove one piece any number of empty squares horizontally or vertically (like a rook).\n\nCapture: after your move, any enemy piece or line of enemy pieces sandwiched between the moved piece and another of yours (horizontally or vertically) is captured. An enemy in a corner is captured when you block both squares beside it. Moving between two enemies yourself is safe.\n\nFirst to capture 5 wins. After 150 moves, whoever captured more wins. Red dots show moves that capture.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi bên 7 quân trên hàng cuối bàn 7×7.\n\nMỗi lượt đi một quân theo hàng ngang hoặc dọc, bao nhiêu ô trống cũng được (như quân xe).\n\nĂn quân: sau khi đi, nếu một hoặc cả dãy quân đối thủ nằm kẹp giữa quân vừa đi và một quân khác của bạn (ngang hoặc dọc) thì cả dãy bị ăn. Quân đối thủ ở góc bàn bị ăn khi bạn chặn cả hai ô cạnh nó. Đi vào giữa hai quân đối thủ thì an toàn.\n\nĂn 5 quân trước là thắng. Sau 150 lượt, bên ăn nhiều hơn thắng. Chấm đỏ khi chọn quân là những ô đi vào sẽ ăn được quân.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Seven pieces each on the back rows of a 7×7 board.\n\nMove one piece any number of empty squares horizontally or vertically (like a rook).\n\nCapture: after your move, any enemy piece or line of enemy pieces sandwiched between the moved piece and another of yours (horizontally or vertically) is captured. An enemy in a corner is captured when you block both squares beside it. Moving between two enemies yourself is safe.\n\nFirst to capture 5 wins. After 150 moves, whoever captured more wins. Red dots show moves that capture.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",

@@ -34,7 +34,7 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
+      "name": "Leo hạng",
       "name_en": "Hard CPU"
     },
     {
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Bàn 5×5 khối gỗ, ban đầu đều trống.\n\nMỗi lượt:\n1. Chọn một khối ở viền bàn – khối trống hoặc khối mang ký hiệu của bạn (không được lấy khối của đối thủ).\n2. Chọn một đầu khác của cùng hàng hoặc cùng cột (mũi tên vàng). Khối được khắc ký hiệu của bạn và đẩy vào từ đầu đó, cả hàng trượt lấp chỗ trống.\n\nAi có 5 khối thẳng hàng (ngang, dọc, chéo) là thắng. Cẩn thận: nếu cú đẩy của bạn tạo hàng 5 cho đối thủ thì đối thủ thắng! Sau 120 lượt, bên có thế cờ tốt hơn thắng, ngang nhau thì hòa.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "A 5×5 board of wooden cubes, all blank at the start.\n\nEach turn:\n1. Pick a cube on the edge – blank or showing your mark (never your opponent's).\n2. Pick another end of the same row or column (gold arrows). The cube gets your mark and is pushed in from that end, sliding the line along.\n\nFive of your marks in a line (row, column, diagonal) wins. Careful: if your push completes a line for your opponent, they win! After 120 moves the stronger position wins; level means a draw.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Bàn 5×5 khối gỗ, ban đầu đều trống.\n\nMỗi lượt:\n1. Chọn một khối ở viền bàn – khối trống hoặc khối mang ký hiệu của bạn (không được lấy khối của đối thủ).\n2. Chọn một đầu khác của cùng hàng hoặc cùng cột (mũi tên vàng). Khối được khắc ký hiệu của bạn và đẩy vào từ đầu đó, cả hàng trượt lấp chỗ trống.\n\nAi có 5 khối thẳng hàng (ngang, dọc, chéo) là thắng. Cẩn thận: nếu cú đẩy của bạn tạo hàng 5 cho đối thủ thì đối thủ thắng! Sau 120 lượt, bên có thế cờ tốt hơn thắng, ngang nhau thì hòa.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "A 5×5 board of wooden cubes, all blank at the start.\n\nEach turn:\n1. Pick a cube on the edge – blank or showing your mark (never your opponent's).\n2. Pick another end of the same row or column (gold arrows). The cube gets your mark and is pushed in from that end, sliding the line along.\n\nFive of your marks in a line (row, column, diagonal) wins. Careful: if your push completes a line for your opponent, they win! After 120 moves the stronger position wins; level means a draw.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: chọn khối ở viền rồi chọn đầu hàng để đẩy vào · Z hoàn tác",
     "keyboard_en": "Mouse: pick an edge cube, then an end to push it in · Z to undo",
