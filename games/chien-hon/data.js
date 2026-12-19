@@ -233,7 +233,7 @@ export const ARMORS = [
   A('h2', 'Mặt Nạ Ninja', 'Ninja Mask', 'head', 2, 400, { spd: 5, dmg: 5 }, { t: 'mask', c: '#2a2a3a' }),
   A('h3', 'Mũ Lông Thú', 'Fur Hood', 'head', 3, 600, { hp: 8, def: 3 }, { t: 'hood', c: '#d8d0c0' }),
   A('h4', 'Mũ Sừng Lửa', 'Horned Helm', 'head', 4, 900, { hp: 6, def: 5, dmg: 4 }, { t: 'horns', c: '#5a3a3a' }),
-  A('h5', 'Vương Miện Sấm', 'Storm Crown', 'head', 5, 1300, { en: 12, dmg: 7, hp: 3 }, { t: 'crown', c: '#f2e14e' }),
+  A('h5', 'Vương Miện Sấm', 'Storm Crown', 'head', 5, 1300, { en: 12, dmg: 7, hp: 3 }, { t: 'crown', c: '#a8884a' }),
   A('h6', 'Mũ Samurai', 'Samurai Kabuto', 'head', 6, 1500, { hp: 9, def: 9 }, { t: 'kabuto', c: '#3a2a4a' }),
   A('h7', 'Hào Quang Hư Không', 'Void Halo', 'head', 7, 2400, { en: 14, dmg: 7, hp: 6 }, { t: 'halo', c: '#b48aff' }),
   A('b0', 'Áo Võ Sinh', 'Training Gi', 'body', 0, 100, { hp: 5 }, { t: 'gi', c: '#f2f2f2' }),

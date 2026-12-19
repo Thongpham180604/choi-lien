@@ -574,7 +574,7 @@ export class Scene {
     if (f.fx.slow) { ctx.save(); ctx.globalAlpha = 0.45; ctx.drawImage(puffS('#dcecf6', 3), x - 36 * s, y - 26 * s, 72 * s, 32 * s); ctx.restore(); if (Math.random() < dt * 10) this.sp('mote', f.x + (Math.random() - 0.5) * 40 * f.sc, f.y - Math.random() * f.hh * f.sc, 0, -20, 0.6, '#e4f4ff', 1.2, 0); }
     if (f.fx.sub) { ctx.font = 'bold ' + (16 * z | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🪵', x, y - (f.hh + 24) * s); }
     // thanh máu nhỏ trên đầu (quái, đồng đội, máy phụ)
-    if (opt && opt.bars && !f.dead && (f.beast || !f.main || opt.bars === 'all') && f.hp < f.maxHp) { const bw = 50 * z, bx = x - bw / 2, by = y - (f.hh * f.sc + 18) * z; ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 6); ctx.fillStyle = f.team === 0 ? '#7cf29a' : '#ff5a6a'; ctx.fillRect(bx, by, bw * f.hp / f.maxHp, 4); }
+    if (opt && opt.bars && !f.dead && (f.beast || !f.main || opt.bars === 'all') && f.hp < f.maxHp) { const bw = 50 * z, bx = x - bw / 2, by = y - (f.hh * f.sc + 18) * z; ctx.fillStyle = 'rgba(10,8,6,0.6)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 4); ctx.fillStyle = f.team === 0 ? 'rgba(236,226,206,0.9)' : '#b5492c'; ctx.fillRect(bx, by, bw * f.hp / f.maxHp, 2); ctx.fillStyle = 'rgba(236,226,206,0.25)'; ctx.fillRect(bx - 1, by - 2, bw + 2, 1); }
     if (opt && opt.names && f.lvTag && !f.dead) (this._tags || (this._tags = [])).push(f, x, y - (f.hh * f.sc + 26) * z);
   }
   // bảng tên quái (phiêu lưu): xếp chồng theo chiều dọc khi đứng sát nhau, giữ trong mép màn hình (màn dọc)
