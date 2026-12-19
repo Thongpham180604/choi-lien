@@ -101,7 +101,9 @@ export function secondary(f, v, dt) {
   if ((f.blkN || 0) !== v.bN) { v.bN = f.blkN || 0; const F = f.blkForce || 0.2, s = f.hitDir === f.face ? -1 : 1; v.flv += s * (6 + F * 14); v.svv += s * F * 45; }
   const acc = Math.max(-4000, Math.min(4000, ((f.vx || 0) - v.lvx) / Math.max(dt, 1 / 240))); v.lvx = f.vx || 0;
   const tl = f.ground && (f.st === 'run' || f.st === 'idle' || f.st === 'block') ? Math.max(-9, Math.min(9, acc * f.face * 0.006)) : 0;
-  const d = Math.min(dt, 1 / 30);
+  // khựng hình (thời gian trận đứng yên lúc trúng đòn): lò xo phụ chạy chậm lại → giữ dáng va chạm, nhả ra khi trận chạy tiếp
+  const frz = (f.st === 'hit' || f.st === 'atk') && f.t === v.sLT; v.sLT = f.t;
+  const d = Math.min(dt, 1 / 30) * (frz ? 0.3 : 1);
   // lò xo tắt dần (hơi vọt qua rồi về) → cảm giác có khối lượng
   v.lnv += ((tl - v.ln) * 160 - v.lnv * 20) * d; v.ln += v.lnv * d;
   v.flv += (-v.fl * 260 - v.flv * 28) * d; v.fl += v.flv * d;
