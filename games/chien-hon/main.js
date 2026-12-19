@@ -110,7 +110,9 @@ export const API = {
   setGfx(m) { S.opt.gfx = m; S.opt.gfxLv = null; qLv = startLv(); resK = ladder()[qLv][1]; const q = gfxQ(); S.opt.quality = q; scene.quality = q; QC.reset(); persist(); resize(false); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); },
   gfxLevel: () => ({ lv: qLv, q: scene.quality, resK, dpr: DPR, hz: QC.hz() }),
   portrait: (f, P, flip) => portrait(f, P, flip),
-  gfxMode, touchRelayout() { layoutTouch(G && G.kind === 'duo' ? 2 : 1); }
+  gfxMode, touchRelayout() { layoutTouch(G && G.kind === 'duo' ? 2 : 1); },
+  // (perf) dựng trước phông bản đồ trong luồng phụ (gọi khi người chơi đang xem màn chọn chương/trùm/vùng) → vào trận không khựng; Promise(true = sẵn)
+  prebake: (id) => (MAP[id] ? scene.prebake(id, SC) : Promise.resolve(false))
 };
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); return b; }
@@ -474,7 +476,13 @@ function tick() {
   if (!paused) drawn = false;
   fpsN++; fpsT += raw; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
   QC.frame(raw, (performance.now() - t0) / 1000, !paused && !!G && G.kind !== 'demo' && G.phase !== 'end' && !!$('ui').hidden);
+  if ((preT += raw) > 0.7) { preT = 0; preLoop(); }
 }
+// (perf) dựng trước phông trong luồng phụ: ở menu → bản đồ trận đang chọn (bấm Đấu là vào ngay); hết trận → bản đồ cảnh minh hoạ kế tiếp (về menu không khựng)
+let preT = 0;
+function preLoop() { if (!G || document.hidden) return;
+  if (G.kind === 'demo') { const m = S.opt.map; if (m && MAP[m]) scene.prebake(m, SC); return; }
+  if (G.phase === 'end' && G.kind !== 'adv') { const m = demoMap(); if (m) scene.prebake(m, SC); } }
 // tuỳ chọn hiệu ứng: tắt số sát thương, giảm/tăng độ rung (chỉ co giãn phần rung mới phát sinh)
 let shPrev = 0, kPrev = 0;
 function fxPrefs() { if (S.opt.nums === 0) scene.nums.length = 0; const k = S.opt.shake == null ? 1 : S.opt.shake; if (k === 1) return;
@@ -862,7 +870,12 @@ resize();
 // đợi người chơi ngừng chạm/bấm ~1 s rồi mới dựng (đang bấm vào trận ngay thì khỏi dựng phông thừa, menu không bị khựng giữa lúc bấm);
 // cảnh minh hoạ hiện dần (độ mờ canvas do trình tổng hợp làm, không tốn vẽ)
 let demoBootT = 0, demoBootN = 0;
-const bootDemo = () => { removeEventListener('pointerdown', armDemo, true); removeEventListener('keydown', armDemo, true); if (G) return;
+// (perf) phông cảnh minh hoạ dựng sẵn trong luồng phụ ngay từ đầu (song song với menu) → lúc hiện cảnh chỉ việc lấy, menu không khựng; tối đa chờ 4 s rồi dựng như cũ
+const demoMap = () => { const D = DEMO_SETS[demoN % DEMO_SETS.length]; return MAP[D.map] ? D.map : null; };
+const demoPre = demoMap() ? scene.prebake(demoMap(), SC) : Promise.resolve(false);
+let demoWait = false;
+const bootDemo = () => { removeEventListener('pointerdown', armDemo, true); removeEventListener('keydown', armDemo, true); if (G || demoWait) return;
+  if (demoPre && !demoPre.done) { demoWait = true; let fired = false; const go = () => { if (fired) return; fired = true; demoPre.done = true; demoWait = false; bootDemo(); }; demoPre.then(go); setTimeout(go, 4000); return; }
   cv.style.opacity = '0'; demo(); resize(); requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'opacity .6s ease-out'; cv.style.opacity = '1'; setTimeout(() => { cv.style.transition = ''; }, 700); })); };
 const armDemo = () => { clearTimeout(demoBootT); demoBootT = setTimeout(bootDemo, ++demoBootN > 6 ? 0 : 1000); };
 // trận xếp hạng bị bỏ dở lần trước (đóng tab / tải lại giữa trận): tính thua một lần

@@ -86,20 +86,47 @@ function reflSpr() { const c = document.createElement('canvas'); c.width = 32; c
 // bảng chỉnh màu theo bản đồ: [màu bóng (tối, cho viền + nửa dưới), màu sáng (nửa trên), cường độ lớp soft-light]
 const GRADE = { temple: ['#14202c', '#f2c49a', 0.3], bamboo: ['#102018', '#e8e2bc', 0.28], roof: ['#0a0e1e', '#d8c49c', 0.32], snow: ['#16202e', '#eef2f6', 0.22], volcano: ['#1e0806', '#ffb070', 0.3],
   storm: ['#10161e', '#c4ccd4', 0.3], sakura: ['#1c1420', '#f4d8c8', 0.26], void: ['#0c0818', '#c8b4ec', 0.3], desert: ['#24160c', '#ffd8a0', 0.28], cavern: ['#081216', '#b4dce4', 0.3], shrine: ['#121620', '#e4d0b0', 0.28], field: ['#141c16', '#f2dcb0', 0.26], dojo: ['#1a1410', '#f0d8b4', 0.26] };
+// ---------- (perf) bộ nhớ đệm phông đã dựng + dựng trong luồng phụ ----------
+// Khoá id|bs|q (cùng tham số → cùng ảnh, bakeMap tất định theo id). Giữ theo LRU, trần tổng điểm ảnh (máy ít RAM giữ ít hơn); không bao giờ bỏ phông đang dùng.
+// Luồng phụ (bgw.js) chạy đúng bakeMap trên OffscreenCanvas rồi chuyển ImageBitmap về; trình duyệt không hỗ trợ → setMap dựng đồng bộ như cũ.
+const BK = new Map(), BKW = new Map(); let BKcur = null, bkW = null, bkDead = false;
+const BK_BUD = (() => { const dm = typeof navigator !== 'undefined' && navigator.deviceMemory, b = !dm ? 10e6 : dm <= 2 ? 6e6 : dm <= 4 ? 10e6 : 16e6; // điện thoại/máy tính bảng: ~2 phông (đang dùng + 1 dựng sẵn)
+  return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? Math.min(b, 8e6) : b; })();
+const bkKey = (id, bs, q) => id + '|' + bs + '|' + (q ? 1 : 0);
+const bkPx = (B) => { let n = B.fore ? B.fore.width * B.fore.height : 0; for (const l of B.layers) n += l.c.width * l.c.height; return n; };
+function bkFree(B) { for (const c of [...B.layers.map((l) => l.c), B.fore, B.gtile]) if (c) { if (c.close) c.close(); else c.width = c.height = 0; } }
+function bkPut(key, B) { BK.delete(key); BK.set(key, B); let tot = 0; for (const v of BK.values()) tot += v._px || (v._px = bkPx(v));
+  for (const [k, v] of BK) { if (tot <= BK_BUD || BK.size <= 1) break; if (k === key || k === BKcur) continue; BK.delete(k); tot -= v._px; bkFree(v); } }
+function bkWorker() { if (bkW || bkDead) return bkW; try { if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') throw 0;
+    bkW = new Worker(new URL('./bgw.js', import.meta.url), { type: 'module' });
+    bkW.onmessage = (e) => { const d = e.data; if (d.hello) { // bộ lọc mờ (filter) phải có ở cả hai luồng, nếu không ảnh tiền cảnh sẽ khác → thôi dùng luồng phụ
+        const f0 = typeof document.createElement('canvas').getContext('2d').filter; if (d.filt !== f0) bkKill(); return; }
+      const w = BKW.get(d.key); BKW.delete(d.key); if (d.err || !d.B) { if (d.err) console.warn('bake worker', d.err); bkKill(); w && w.res(false); return; }
+      if (!BK.has(d.key)) bkPut(d.key, d.B); else bkFree(d.B); w && w.res(true); };
+    bkW.onerror = (e) => { e.preventDefault && e.preventDefault(); bkKill(); };
+  } catch (e) { bkDead = true; bkW = null; } return bkW; }
+function bkKill() { bkDead = true; if (bkW) bkW.terminate(); bkW = null; for (const w of BKW.values()) w.res(false); BKW.clear(); }
+function bkPre(id, m, bs, q) { const key = bkKey(id, bs, q); if (BK.has(key)) return Promise.resolve(true); const w0 = BKW.get(key); if (w0) return w0.p;
+  const W = bkWorker(); if (!W) return Promise.resolve(false); let res; const p = new Promise((r) => { res = r; }); BKW.set(key, { p, res });
+  W.postMessage({ key, id, m, bs, q }); return p; }
 export class Scene {
   constructor() { this.layers = null; this.mapId = null; this.cam = { x: 0, y: 0, z: 1, tx: 0, ty: 0, tz: 1 }; this.shake = 0; this.kx = 0; this.ky = 0; this.fx = []; this.parts = []; this.pool = []; this.nums = []; this.vis = new Map(); this.time = 0; this.flash = 0; this.flashC = '#fff'; this.amb = []; this.bolt = 0; this.koT = 0; this.texts = []; this.quality = 1; this._dt = 0.016; this.pad = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; }
   setMap(id, s) {
     const m = MAP[id] || MAP.temple; this.map = m; const bs = Math.max(0.75, Math.min(1.5, s * (this.quality ? 0.85 : 0.55)));
     if (this.mapId === id && this.bgScale === bs) return; this.mapId = id; this.bgScale = bs;
-    const B = bakeMap(id, m, bs, this.quality); this.layers = B.layers; this.bgProps = B.props; this.bgMists = B.mists; this.V = B.V; this.skyTop = B.skyTop; this.amb = []; this.vis.clear();
+    const key = bkKey(id, bs, this.quality); let B = BK.get(key); if (B) { BK.delete(key); BK.set(key, B); } else { B = bakeMap(id, m, bs, this.quality); bkPut(key, B); } BKcur = key; B.V = VIS[id] || VIS.temple; this.layers = B.layers; this.bgProps = B.props; this.bgMists = B.mists; this.V = B.V; this.skyTop = B.skyTop; this.amb = []; this.vis.clear();
     this.light = lightOf(id); this.fore = B.fore; this.gtile = B.gtile; this.skyG = null; this.gG = null; this.gapG = null; this.fogG = null;
     { const L = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; let a = 0; for (const c of m.sky) a += L(c); this.bright = Math.max(0, Math.min(1, (a / m.sky.length - 0.35) / 0.45)); }
     for (const p of B.props) if (p.k === 'lamp' || p.k === 'fire') glowS(p.c);
     // vẽ sẵn các ảnh mẫu hay dùng ngay khi nạp bản đồ để trận đấu không bị khựng lần đầu
     for (const c of ['#ffe6b8', '#fff4dc', '#ffc070', '#ffe2a8', '#ffe0a0', '#ff9038', '#b03814', '#ffb04a', '#ff6a2a', '#ffc870', '#d8ecff', '#e0f4ff', '#140a06']) glowS(c);
-    for (const c of [this.dustC(), '#3a3034', '#c8c0c8', '#3a3036', '#d8ccb8', '#b8a890']) for (let v = 0; v < 4; v++) puffS(c, v); for (let i = 0; i < 3; i++) crackS(i); vfxWarm(hexOf(this.dustC()));
+    // (perf) khói/bụi/vết nứt/lửa: xếp vào hàng việc vẽ dần ≤ 4 ms mỗi khung (warmRun) thay vì chặn luồng chính lúc nạp bản đồ; cần sớm hơn thì tự vẽ như trước
+    { const Q = this._wq || (this._wq = []), dc = this.dustC(); for (const c of [dc, '#3a3034', '#c8c0c8', '#3a3036', '#d8ccb8', '#b8a890']) for (let v = 0; v < 4; v++) Q.push(() => puffS(c, v)); for (let i = 0; i < 3; i++) Q.push(() => crackS(i)); Q.push(() => vfxWarm(hexOf(dc))); }
     fogS(this.V.mist); for (const c of ['#ffffff', '#ff8a3a', '#ffe0a8', '#f4ffd8', '#b49aff', ...Object.values(this.V.ambC || {})]) softS(c);
   }
+  // (perf) dựng trước phông một bản đồ trong luồng phụ (OffscreenCanvas) → setMap sau đó lấy ngay, luồng chính không khựng; trả về Promise (true = đã sẵn)
+  prebake(id, s) { const bs = Math.max(0.75, Math.min(1.5, s * (this.quality ? 0.85 : 0.55))); return bkPre(id, MAP[id] || MAP.temple, bs, this.quality); }
+  bakeInfo() { return { keys: [...BK.keys()], pending: [...BKW.keys()], worker: !!bkW, dead: bkDead, cur: BKcur, budget: BK_BUD }; }
   reset() { this.fx.length = 0; this.parts.length = 0; this.nums.length = 0; this.texts.length = 0; this.vis.clear(); this.koT = 0; this.flash = 0; this.kx = this.ky = 0; this.zpA = 0; this.cv = null; this.lastHit = null; }
   // hạt dùng lại từ bể (đỡ rác bộ nhớ trên điện thoại); mọi hạt cùng một khuôn trường
   sp(t, x, y, vx, vy, life, c, r, g) { const p = this.pool.pop() || {}; p.t = t; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.life = life; p.l0 = life; p.c = c; p.r = r || 3; p.g = g || 0; p.rot = Math.random() * TAU; p.vr = 0; this.parts.push(p); return p; }
@@ -114,7 +141,7 @@ export class Scene {
   gyF(vw, vh) { return vh > vw ? 0.62 : this.pad ? 0.83 : 0.855; }
   frame(b, focus, vw, vh, dt, adv) {
     const c = this.cam; let x0 = 1e9, x1 = -1e9, yHead = 0, yLow = -1e9, H = 0, n = 0;
-    if (this._wb !== b || (b.f.length !== this._wn)) { this._wb = b; this._wn = b.f.length; this.warmSk(b); }
+    if (this._wb !== b || (b.f.length !== this._wn)) { this._wb = b; this._wn = b.f.length; this.warmSk(b); } this.warmRun();
     let list = focus && focus.length ? focus : b.f.filter((f) => f.main && !f.dead);
     // K.O.: người gục vẫn ở trong khung (cú kết liễu + cái ngã là khoảnh khắc chính), sau đó máy quay dồn về người thắng
     const ko = this.koT > 0 && !adv, kel = ko ? 2.4 - this.koT : 0; if (this.koT > 0 && dt > 0) this.koT -= dt;
@@ -1501,10 +1528,13 @@ Object.assign(Scene.prototype, {
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; },
   // hào quang chiêu bổ trợ theo chiêu đã dùng (Thần Tốc Lôi Thể: điện; Bát Môn: hơi xanh; Cự Nhân: hơi nóng)
   // vẽ sẵn ảnh hiệu ứng của mọi chiêu đấu sĩ đang mang (đầu trận / khi có người mới vào) → lần tung chiêu đầu không khựng
-  warmSk(b) { const W = this._warmed || (this._warmed = new Set()), ids = []; for (const f of b.f) for (const id of f.skills || []) if (id && !W.has(id)) { W.add(id); ids.push(id); } if (!ids.length) return; vfxWarmSk(ids);
-    for (const id of ids) { const I = skInfo(id); if (!I) continue; const P = I.P; bloomS(P[1]); bloomS(P[2]); ringS(P[1]); rayS(P[1]);
-      switch (I.el) { case 'fire': for (let v = 0; v < 4; v++) flameS(P[0], P[2]); for (let v = 0; v < 4; v++) flameS(P[1], P[2]); for (let v = 0; v < 4; v++) flameS(P[1], '#c43c14'); break; case 'ice': for (let v = 0; v < 3; v++) crystS(P[1], P[3]); break; case 'dark': for (let v = 0; v < 4; v++) puffS(P[3], v); break;
-        case 'earth': for (let v = 0; v < 3; v++) rockS(v, P[2]); break; case 'water': case 'venom': bubS(P[1]); break; default: for (let v = 0; v < 4; v++) flameS(P[1], P[2]); } } },
+  // (hiệu năng) vẽ sẵn ảnh chiêu theo từng việc nhỏ, rải qua các khung đầu trận (≤ 4 ms/khung, lúc giới thiệu VS) thay vì dồn ~100–300 ms vào khung đầu;
+  // chiêu dùng trước khi kịp vẽ sẵn thì tự vẽ khi cần như trước (cùng bộ nhớ đệm → ảnh y hệt)
+  warmSk(b) { const W = this._warmed || (this._warmed = new Set()), ids = []; for (const f of b.f) for (const id of f.skills || []) if (id && !W.has(id)) { W.add(id); ids.push(id); } if (!ids.length) return; const Q = this._wq || (this._wq = []); Q.push(() => vfxWarmSk(ids));
+    for (const id of ids) { const I = skInfo(id); if (!I) continue; const P = I.P; Q.push(() => { bloomS(P[1]); bloomS(P[2]); }, () => ringS(P[1]), () => rayS(P[1]));
+      switch (I.el) { case 'fire': Q.push(() => { for (let v = 0; v < 4; v++) flameS(P[0], P[2]); }, () => { for (let v = 0; v < 4; v++) flameS(P[1], P[2]); }, () => { for (let v = 0; v < 4; v++) flameS(P[1], '#c43c14'); }); break; case 'ice': for (let v = 0; v < 3; v++) Q.push(() => crystS(P[1], P[3])); break; case 'dark': for (let v = 0; v < 4; v++) Q.push(() => puffS(P[3], v)); break;
+        case 'earth': for (let v = 0; v < 3; v++) Q.push(() => rockS(v, P[2])); break; case 'water': case 'venom': Q.push(() => bubS(P[1])); break; default: Q.push(() => { for (let v = 0; v < 4; v++) flameS(P[1], P[2]); }); } } },
+  warmRun() { const Q = this._wq; if (!Q || !Q.length) return; const t = performance.now(); do Q.shift()(); while (Q.length && performance.now() - t < 4); },
   skAura(ctx, f, x, y, s) { const id = this.fsk && this.fsk.get(f.id), I = skInfo(id); if (!I || !(f.fx.aura || f.fx.titan)) return false; const A = I.anime, T = this.time, P = I.P;
     if (A === 'godspeed') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#bfe0ff', x, y - 80 * s, 70 * s, 0.22); const r = srandF((T * 20) | 0); for (let i = 0; i < 3; i++) { const y0 = y - r() * 150 * s, x0 = x + (r() - 0.5) * 70 * s; boltDraw(ctx, r, x0, y0, x0 + (r() - 0.5) * 60 * s, y0 - (20 + r() * 40) * s, 0.9, '#9ac0ff', 0.85, 3); } ctx.restore(); return true; }
     if (A === 'gates') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#7cf29a', x, y - 80 * s, 90 * s, 0.35); for (let i = 0; i < 6; i++) { const ph = (T * 1.6 + i / 6) % 1; tongue(ctx, P, x + Math.sin(i * 2.3) * 30 * s, y - ph * 40 * s, -Math.PI / 2 + Math.sin(T * 8 + i) * 0.2, (90 + (i % 3) * 30) * s * (1 - ph * 0.5), 0.45 * (1 - ph)); } ctx.restore();
