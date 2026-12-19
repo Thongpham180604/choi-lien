@@ -273,16 +273,16 @@ export const skillUpCost = (s, lv) => Math.round((s.price || 200) * 0.45 * lv + 
 
 // Bản đồ: w nửa chiều rộng, plats bệ [x, y, rộng], hz mối nguy, fr ma sát
 export const MAPS = [
-  { id: 'temple', vi: 'Đền Hoàng Hôn', en: 'Sunset Temple', w: 900, plats: [], hz: null, fr: 1, sky: ['#ff9a6a', '#ffd9a8', '#ff7a5a'], ground: '#3a2a3a', fog: '#ffcf9a' },
-  { id: 'bamboo', vi: 'Rừng Trúc', en: 'Bamboo Grove', w: 950, plats: [[-330, -150, 190], [330, -150, 190]], hz: null, fr: 1, sky: ['#9fd8b0', '#e8f6dc', '#6fb88a'], ground: '#2f4a3a', fog: '#d8f0d0' },
-  { id: 'roof', vi: 'Mái Phố Đêm', en: 'Night Rooftops', w: 1000, plats: [[0, -170, 240]], hz: null, fr: 1, sky: ['#141030', '#3a2f6a', '#5a3f8a'], ground: '#17142a', fog: '#4a3f7a' },
-  { id: 'snow', vi: 'Đỉnh Tuyết', en: 'Snow Peak', w: 900, plats: [[-380, -130, 160], [380, -130, 160]], hz: 'ice', fr: 0.35, sky: ['#bcdcff', '#f2f8ff', '#a8c8ee'], ground: '#e8f2ff', fog: '#ffffff' },
-  { id: 'volcano', vi: 'Lò Dung Nham', en: 'Magma Forge', w: 880, plats: [[0, -160, 220]], hz: 'lava', fr: 1, sky: ['#2a1010', '#7a2a1a', '#c84a1a'], ground: '#2a1414', fog: '#ff7a3a' },
+  { id: 'temple', vi: 'Đền Hoàng Hôn', en: 'Sunset Temple', w: 900, plats: [], hz: null, fr: 1, sky: ['#d8987a', '#f0d4b0', '#c88468'], ground: '#3a3034', fog: '#f0cca4' },
+  { id: 'bamboo', vi: 'Rừng Trúc', en: 'Bamboo Grove', w: 950, plats: [[-330, -150, 190], [330, -150, 190]], hz: null, fr: 1, sky: ['#a8c8b0', '#e4eedc', '#7aa088'], ground: '#33423a', fog: '#d4e4d0' },
+  { id: 'roof', vi: 'Mái Phố Đêm', en: 'Night Rooftops', w: 1000, plats: [[0, -170, 240]], hz: null, fr: 1, sky: ['#14122a', '#34305a', '#4c4470'], ground: '#191824', fog: '#4a4668' },
+  { id: 'snow', vi: 'Đỉnh Tuyết', en: 'Snow Peak', w: 900, plats: [[-380, -130, 160], [380, -130, 160]], hz: 'ice', fr: 0.35, sky: ['#b8cce4', '#eef2f8', '#a4b8d4'], ground: '#c4ccd8', fog: '#eef2f8' },
+  { id: 'volcano', vi: 'Lò Dung Nham', en: 'Magma Forge', w: 880, plats: [[0, -160, 220]], hz: 'lava', fr: 1, sky: ['#2a1412', '#6a2e22', '#a8502a'], ground: '#2a1a18', fog: '#d8784a' },
   { id: 'storm', vi: 'Thung Lũng Sấm', en: 'Storm Valley', w: 960, plats: [[-300, -140, 170], [300, -140, 170]], hz: 'storm', fr: 1, sky: ['#1f2438', '#4a5070', '#6a7090'], ground: '#1f2234', fog: '#8a90b0' },
-  { id: 'sakura', vi: 'Đảo Anh Đào', en: 'Blossom Isle', w: 900, plats: [], hz: 'wind', fr: 1, sky: ['#ffc6de', '#fff0f6', '#f6a6c5'], ground: '#5a3a4a', fog: '#ffe0ee' },
-  { id: 'void', vi: 'Hư Không', en: 'The Void', w: 1000, plats: [[-360, -170, 170], [0, -260, 170], [360, -170, 170]], hz: 'void', fr: 1, sky: ['#07051a', '#1d1440', '#3a1f6a'], ground: '#120e28', fog: '#6a4ad8' },
-  { id: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', w: 940, plats: [[-340, -150, 180], [340, -150, 180]], hz: null, fr: 1, sky: ['#5a3468', '#f6a060', '#e8783a'], ground: '#8a5a3e', fog: '#f0b080' },
-  { id: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', w: 900, plats: [[0, -170, 220]], hz: null, fr: 1, sky: ['#081420', '#14384a', '#3ab8d8'], ground: '#1a2a36', fog: '#4ab8d8' },
+  { id: 'sakura', vi: 'Đảo Anh Đào', en: 'Blossom Isle', w: 900, plats: [], hz: 'wind', fr: 1, sky: ['#e8c4d0', '#f6eef0', '#d8aab8'], ground: '#4a3c42', fog: '#f4e2e8' },
+  { id: 'void', vi: 'Hư Không', en: 'The Void', w: 1000, plats: [[-360, -170, 170], [0, -260, 170], [360, -170, 170]], hz: 'void', fr: 1, sky: ['#0a0818', '#1e1a38', '#3a2c5c'], ground: '#16141e', fog: '#6a5aa8' },
+  { id: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', w: 940, plats: [[-340, -150, 180], [340, -150, 180]], hz: null, fr: 1, sky: ['#5a4060', '#e0a070', '#c8804a'], ground: '#7a5c44', fog: '#e8b088' },
+  { id: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', w: 900, plats: [[0, -170, 220]], hz: null, fr: 1, sky: ['#0a141c', '#183440', '#4a98a8'], ground: '#1c2830', fog: '#5a9aa8' },
   { id: 'shrine', vi: 'Đền Mưa Đêm', en: 'Rain Shrine', w: 950, plats: [], hz: null, fr: 1, sky: ['#0a0e1a', '#24304a', '#d8463a'], ground: '#2a2e3a', fog: '#7a88a8' },
   { id: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', w: 1000, plats: [[-360, -140, 170], [360, -140, 170]], hz: null, fr: 1, sky: ['#7a7c78', '#cdc8b4', '#8a6a4a'], ground: '#3e3a30', fog: '#d8d4c4' }
 ];

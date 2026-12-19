@@ -27,19 +27,23 @@ export const LAYERS = [
 // ---------- bảng hình ảnh theo bản đồ (scene.js đọc): hướng bóng, viền sáng, sương, màu bụi/mép đất/bệ, hạt môi trường ----------
 // ldir: hướng + độ dài bóng đổ (âm: bóng ngả trái, tức nguồn sáng bên phải). L: véc-tơ về phía nguồn sáng (viền sáng nền vẽ sẵn)
 export const VIS = {
-  temple: { ldir: -0.9, L: [1, -0.45], rim: '#ffd9a0', rimA: 0.55, hz: 0.5, day: 0.85, sun: [1180, 400], dust: '#c8b8a8', top: '#6a4a5a', plat: '#5a3a3a', mist: '#ffcf9a', mistA: 0.45, amb: [['dust', 34], ['leafo', 9]] },
-  bamboo: { ldir: 0.8, L: [-1, -0.6], rim: '#fffbe0', rimA: 0.45, hz: 0.55, day: 0.75, sun: [380, 230], dust: '#b8b090', top: '#4f7a4a', plat: '#7a5a34', mist: '#d8f0d0', mistA: 0.6, amb: [['dust', 26], ['leaf', 16]] },
-  roof: { ldir: -0.3, L: [1, -0.8], rim: '#b8b0ff', rimA: 0.4, hz: 0.42, dust: '#6a6488', top: '#3a3460', plat: '#2c2650', mist: '#8a7ac8', mistA: 0.35, amb: [['drizzle', 56]], wet: 0.5 },
-  snow: { ldir: -0.5, L: [1, -0.5], rim: '#ffffff', rimA: 0.5, hz: 0.55, day: 0.4, sun: [1150, 170], dust: '#ffffff', top: '#ffffff', plat: '#dfe9f8', mist: '#ffffff', mistA: 0.6, amb: [['snow', 64]] },
-  volcano: { ldir: 0, L: [0, 1], rim: '#ff7a3a', rimA: 0.55, hz: 0.3, dust: '#5a3a3a', top: '#4a1e1a', plat: '#3a1a1a', mist: '#ff9a6a', mistA: 0.6, amb: [['ember', 34], ['ash', 24]] },
-  storm: { ldir: 0, L: [-0.5, -1], rim: '#b8c4ee', rimA: 0.3, hz: 0.42, dust: '#8a8ea8', top: '#353a54', plat: '#5a3a3a', mist: '#b8c0d8', mistA: 0.6, amb: [['rain', 110]] },
-  sakura: { ldir: -0.55, L: [1, -0.5], rim: '#fff4f8', rimA: 0.5, hz: 0.5, day: 0.45, sun: [1120, 220], dust: '#e8c0d0', top: '#8a5a6a', plat: '#5a3a3a', mist: '#ffe0ee', mistA: 0.6, amb: [['petal', 40]] },
-  void: { ldir: 0, L: [-0.7, -0.7], rim: '#b48aff', rimA: 0.5, hz: 0.38, dust: '#8a7ad8', top: '#5a3fb0', plat: '#3a2a7a', mist: '#8a6ae8', mistA: 0.6, amb: [['mote', 44]] },
-  desert: { ldir: -1, L: [1, -0.25], rim: '#ffc07a', rimA: 0.6, hz: 0.5, day: 0.7, sun: [1130, 470], dust: '#d8a878', top: '#a8704a', plat: '#7a5a40', mist: '#f0a878', mistA: 0.45, amb: [['dust', 40], ['sand', 30]], ambC: { dust: '#ffd4a0' } },
-  cavern: { ldir: 0, L: [0.35, -1], rim: '#9af0ff', rimA: 0.45, hz: 0.4, dust: '#5a8a9a', top: '#2a4050', plat: '#24384a', mist: '#4ab8d8', mistA: 0.4, amb: [['mote', 40], ['drip', 10]], ambC: { mote: '#8af0ff' }, y0: [0, 0, 0, 0, 0, 380] },
-  shrine: { ldir: 0, L: [0.4, -1], rim: '#9ab0d8', rimA: 0.3, hz: 0.45, dust: '#6a7088', top: '#3a3e50', plat: '#4a3a3a', mist: '#7a88a8', mistA: 0.45, amb: [['rain', 90]], wet: 1 },
-  field: { ldir: 0.35, L: [-1, -0.7], rim: '#f4e6c8', rimA: 0.35, hz: 0.62, day: 0.3, sun: [430, 250], dust: '#9a9480', top: '#4a4638', plat: '#4a4034', mist: '#d8d4c4', mistA: 0.75, amb: [['ash', 30], ['dust', 16]], ambC: { dust: '#e8e0c8' } }
+  temple: { key: '#ffc890', keyK: 0.85, ldir: -0.9, L: [1, -0.45], rim: '#ffd9a0', rimA: 0.55, hz: 0.5, day: 0.85, sun: [1180, 400], dust: '#c8b8a8', top: '#6a4a5a', plat: '#5a3a3a', mist: '#ffcf9a', mistA: 0.45, amb: [['dust', 34], ['leafo', 9]] },
+  bamboo: { key: '#fff2d0', keyK: 0.7, ldir: 0.8, L: [-1, -0.6], rim: '#fffbe0', rimA: 0.45, hz: 0.55, day: 0.75, sun: [380, 230], dust: '#b8b090', top: '#4f7a4a', plat: '#7a5a34', mist: '#d8f0d0', mistA: 0.6, amb: [['dust', 26], ['leaf', 16]] },
+  roof: { key: '#c8c0ff', keyK: 0.45, ldir: -0.3, L: [1, -0.8], rim: '#b8b0ff', rimA: 0.4, hz: 0.42, dust: '#6a6488', top: '#3a3460', plat: '#2c2650', mist: '#8a7ac8', mistA: 0.35, amb: [['drizzle', 56]], wet: 0.5 },
+  snow: { key: '#f0f4ff', keyK: 0.6, ldir: -0.5, L: [1, -0.5], rim: '#ffffff', rimA: 0.5, hz: 0.55, day: 0.4, sun: [1150, 170], dust: '#ffffff', top: '#ffffff', plat: '#dfe9f8', mist: '#ffffff', mistA: 0.6, amb: [['snow', 64]] },
+  volcano: { key: '#ff8a4a', keyK: 0.8, ldir: 0, L: [0, 1], rim: '#ff7a3a', rimA: 0.55, hz: 0.3, dust: '#5a3a3a', top: '#4a1e1a', plat: '#3a1a1a', mist: '#ff9a6a', mistA: 0.6, amb: [['ember', 34], ['ash', 24]] },
+  storm: { key: '#c0c8e0', keyK: 0.45, ldir: 0, L: [-0.5, -1], rim: '#b8c4ee', rimA: 0.3, hz: 0.42, dust: '#8a8ea8', top: '#353a54', plat: '#5a3a3a', mist: '#b8c0d8', mistA: 0.6, amb: [['rain', 110]] },
+  sakura: { key: '#fff0e8', keyK: 0.65, ldir: -0.55, L: [1, -0.5], rim: '#fff4f8', rimA: 0.5, hz: 0.5, day: 0.45, sun: [1120, 220], dust: '#e8c0d0', top: '#8a5a6a', plat: '#5a3a3a', mist: '#ffe0ee', mistA: 0.6, amb: [['petal', 40]] },
+  void: { key: '#c8a8ff', keyK: 0.55, ldir: 0, L: [-0.7, -0.7], rim: '#b48aff', rimA: 0.5, hz: 0.38, dust: '#8a7ad8', top: '#5a3fb0', plat: '#3a2a7a', mist: '#8a6ae8', mistA: 0.6, amb: [['mote', 44]] },
+  desert: { key: '#ffb070', keyK: 0.9, ldir: -1, L: [1, -0.25], rim: '#ffc07a', rimA: 0.6, hz: 0.5, day: 0.7, sun: [1130, 470], dust: '#d8a878', top: '#a8704a', plat: '#7a5a40', mist: '#f0a878', mistA: 0.45, amb: [['dust', 40], ['sand', 30]], ambC: { dust: '#ffd4a0' } },
+  cavern: { key: '#8ae8ff', keyK: 0.55, ldir: 0, L: [0.35, -1], rim: '#9af0ff', rimA: 0.45, hz: 0.4, dust: '#5a8a9a', top: '#2a4050', plat: '#24384a', mist: '#4ab8d8', mistA: 0.4, amb: [['mote', 40], ['drip', 10]], ambC: { mote: '#8af0ff' }, y0: [0, 0, 0, 0, 0, 380] },
+  shrine: { key: '#a8b8e0', keyK: 0.45, ldir: 0, L: [0.4, -1], rim: '#9ab0d8', rimA: 0.3, hz: 0.45, dust: '#6a7088', top: '#3a3e50', plat: '#4a3a3a', mist: '#7a88a8', mistA: 0.45, amb: [['rain', 90]], wet: 1 },
+  field: { key: '#f0e4c8', keyK: 0.55, ldir: 0.35, L: [-1, -0.7], rim: '#f4e6c8', rimA: 0.35, hz: 0.62, day: 0.3, sun: [430, 250], dust: '#9a9480', top: '#4a4638', plat: '#4a4034', mist: '#d8d4c4', mistA: 0.75, amb: [['ash', 30], ['dust', 16]], ambC: { dust: '#e8e0c8' } }
 };
+
+// ánh sáng cho nhân vật (paint.js đọc qua opt.light) – xem /tmp/ad/cam/LIGHT.md
+export function lightOf(id) { const V = VIS[id] || VIS.temple, g = GR[id] || GR.temple, n = Math.hypot(V.L[0], V.L[1]) || 1;
+  return { x: V.L[0] / n, y: V.L[1] / n, key: V.key || V.rim, k: V.keyK != null ? V.keyK : 0.6, rim: V.rim, rimA: V.rimA, amb: g[1], ambK: 0.25 + g[2], fog: V.mist, ldir: V.ldir || 0 }; }
 
 // ---------- công cụ vẽ ----------
 // độ cao dãy núi: tổng các sóng sin có tần số nguyên lần chu kỳ TW → lớp nền lặp liền mạch
@@ -74,11 +78,16 @@ function sun(x, cx, cy, rad, core, halo, a) { bglow(x, cx, cy, rad * 9, halo, 0.
 // tia nắng xuyên mây (cộng sáng)
 function rays(x, sx, sy, col, a, n, a0, a1, len) { x.globalCompositeOperation = 'lighter'; for (let i = 0; i < n; i++) { const an = a0 + (a1 - a0) * (i + 0.5) / n + Math.sin(i * 7.3) * 0.03, w = 0.025 + (i % 3) * 0.018, gg = x.createLinearGradient(sx, sy, sx + Math.cos(an) * len, sy + Math.sin(an) * len); gg.addColorStop(0, ca(col, a)); gg.addColorStop(1, ca(col, 0)); x.fillStyle = gg; x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx + Math.cos(an - w) * len, sy + Math.sin(an - w) * len); x.lineTo(sx + Math.cos(an + w) * len, sy + Math.sin(an + w) * len); x.closePath(); x.fill(); } over(x); }
 // mây kiểu sơn dầu: mảng tối phía dưới, mảng sáng lệch về phía nguồn sáng (under: ánh sáng hắt từ dưới lên)
-function cloud(x, r, cx, cy, w, h, cL, cS, a, under) { const B = [], n = 4 + Math.round(w / 45);
-  for (let i = 0; i < n; i++) { const u = i / (n - 1), bulge = Math.sin(u * Math.PI); B.push([cx + (u - 0.5) * w + (r() - 0.5) * 18, cy - bulge * h * (0.2 + r() * 0.4), h * (0.3 + r() * 0.3) * (0.45 + bulge * 0.7)]); }
-  const s = under ? 1 : -1;
-  for (const dx of wrapOff(cx, w)) { x.fillStyle = ca(cS, a); x.beginPath(); for (const [bx, by, br] of B) { x.moveTo(bx + dx + br * 1.7, by); x.ellipse(bx + dx, by, br * 1.7, br, 0, 0, TAU); } x.fill();
-    x.fillStyle = ca(cL, a); x.beginPath(); for (const [bx, by, br] of B) { x.moveTo(bx + dx + br * 1.3, by + s * br * 0.3); x.ellipse(bx + dx - br * 0.15, by + s * br * 0.3, br * 1.3, br * 0.66, 0, 0, TAU); } x.fill(); } }
+// mây kiểu sơn dầu mềm: nhiều mảng khói mờ (ảnh mẫu tròn mềm) – thân tối phía dưới, mép sáng lệch về phía nguồn sáng, đáy phẳng; không viền cứng
+const PUFF = new Map();
+function puffImg(col) { let c = PUFF.get(col); if (!c) { c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, ca(col, 1)); g.addColorStop(0.45, ca(col, 0.55)); g.addColorStop(0.75, ca(col, 0.18)); g.addColorStop(1, ca(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); PUFF.set(col, c); } return c; }
+function cloud(x, r0, cx, cy, w, h, cL, cS, a, under) { const r = srand(Math.round(cx * 7 + cy * 13 + w)), n = 6 + Math.round(w / 16), B = [];
+  for (let i = 0; i < n; i++) { const u = r(), bulge = Math.sin(u * Math.PI), rr = h * (0.35 + r() * 0.55) * (0.5 + bulge * 0.8); B.push([cx + (u - 0.5) * w * 1.05, cy - bulge * h * (0.15 + r() * 0.55) + rr * 0.2, rr]); }
+  const s = under ? 1 : -1, S = puffImg(cS), L = puffImg(cL), M = puffImg(mix(cS, cL, 0.5));
+  for (const dx of wrapOff(cx, w)) { x.globalAlpha = a * 0.55; for (const [bx, by, br] of B) x.drawImage(S, bx + dx - br * 2.2, by - br * 1.1, br * 4.4, br * 2.2);
+    x.globalAlpha = a * 0.45; for (const [bx, by, br] of B) x.drawImage(M, bx + dx - br * 1.7, by + s * br * 0.15 - br * 0.85, br * 3.4, br * 1.7);
+    x.globalAlpha = a * 0.5; for (const [bx, by, br] of B) if (r() < 0.75) x.drawImage(L, bx + dx - br * 1.3 + br * 0.2, by + s * br * 0.38 - br * 0.6, br * 2.6, br * 1.2); }
+  x.globalAlpha = 1; }
 function streaks(x, r, n, y0, y1, cols, a) { for (let i = 0; i < n; i++) { const cx = r() * TW, cy = y0 + r() * (y1 - y0), w = 160 + r() * 360, h = 3 + r() * 8; x.fillStyle = ca(cols[i % cols.length], a * (0.5 + r() * 0.5)); for (const dx of wrapOff(cx, w)) { x.beginPath(); x.ellipse(cx + dx, cy, w / 2, h, 0, 0, TAU); x.fill(); } } }
 function birds(x, r, n, cx, cy, sp, col) { x.strokeStyle = col; x.lineWidth = 1.3; for (let i = 0; i < n; i++) { const bx = cx + (r() - 0.5) * sp * 2, by = cy + (r() - 0.5) * sp * 0.5, s = 3 + r() * 4; x.beginPath(); x.moveTo(bx - s, by - s * 0.5); x.quadraticCurveTo(bx - s * 0.4, by - s * 0.7, bx, by); x.quadraticCurveTo(bx + s * 0.4, by - s * 0.7, bx + s, by - s * 0.5); x.stroke(); } }
 // đỉnh núi tuyết: mặt khuất bóng tối hơn + mũ tuyết (lx: phía có nắng)
@@ -107,18 +116,46 @@ function lantern(P, i, cx, base, s, col, light) { const x = P.L[i]; x.fillStyle 
 function chochin(P, i, cx, cy, s, col, light) { const x = P.L[i]; x.fillStyle = '#1a1010'; x.fillRect(cx - 5 * s, cy - 13 * s, 10 * s, 3 * s); x.fillRect(cx - 5 * s, cy + 10 * s, 10 * s, 3 * s); const g = x.createRadialGradient(cx - 2 * s, cy - 2 * s, 1, cx, cy, 11 * s); g.addColorStop(0, sh(col, 0.55)); g.addColorStop(0.7, col); g.addColorStop(1, sh(col, -0.35)); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, 8 * s, 11 * s, 0, 0, TAU); x.fill(); x.strokeStyle = ca('#000000', 0.25); x.lineWidth = 0.8 * s; for (let k = -2; k <= 2; k++) { x.beginPath(); x.moveTo(cx - 8 * s * Math.cos(k * 0.45), cy + k * 4 * s); x.lineTo(cx + 8 * s * Math.cos(k * 0.45), cy + k * 4 * s); x.stroke(); }
   if (light) P.prop(i, { k: 'lamp', x: cx, y: cy, r: 30 * s, c: light, a: 0.55 }); }
 // cây tán tròn: lớp tối → lớp chính → lớp sáng phía có nắng (lx)
-function tree(x, r, cx, base, s, trunk, leaf, blossom, light, lx) { lx = lx || 1; x.strokeStyle = trunk; x.lineCap = 'round'; x.lineWidth = 10 * s; x.beginPath(); x.moveTo(cx, base); x.quadraticCurveTo(cx - 10 * s, base - 60 * s, cx + 6 * s, base - 110 * s); x.stroke(); x.lineWidth = 5 * s; x.beginPath(); x.moveTo(cx + 2 * s, base - 70 * s); x.lineTo(cx + 40 * s, base - 110 * s); x.moveTo(cx - 2 * s, base - 80 * s); x.lineTo(cx - 36 * s, base - 120 * s); x.stroke();
-  const B = []; for (let i = 0; i < 14; i++) B.push([cx + (r() - 0.5) * 124 * s, base - 124 * s + (r() - 0.5) * 66 * s, (18 + r() * 20) * s]);
-  x.fillStyle = sh(leaf, -0.28); x.beginPath(); for (const [a, b2, rr] of B) { x.moveTo(a + rr, b2 + 5 * s); x.arc(a, b2 + 5 * s, rr, 0, TAU); } x.fill();
-  const U = () => { x.beginPath(); for (const [a, b2, rr] of B) { x.moveTo(a + rr * 0.86, b2); x.arc(a, b2, rr * 0.86, 0, TAU); } };
-  x.fillStyle = mix(leaf, light || blossom || sh(leaf, 0.4), 0.55); U(); x.fill(); x.save(); U(); x.clip();
-  x.fillStyle = leaf; x.beginPath(); for (const [a, b2, rr] of B) { const hx2 = a - lx * rr * 0.3, hy = b2 + rr * 0.24; x.moveTo(hx2 + rr * 0.84, hy); x.arc(hx2, hy, rr * 0.84, 0, TAU); } x.fill(); x.restore();
-  if (blossom) { x.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = 0; i < 26; i++) { const [a, b2, rr] = B[(r() * B.length) | 0]; x.fillRect(a + (r() - 0.5) * rr * 1.6, b2 + (r() - 0.5) * rr * 1.4, 2.2 * s, 2.2 * s); } } }
-function pine(x, cx, base, s, col, snow, lx) { const sd = lx || 1; for (let i = 0; i < 4; i++) { const w = (44 - i * 9) * s, y = base - i * 26 * s; x.fillStyle = col; x.beginPath(); x.moveTo(cx - w, y); x.lineTo(cx, y - 44 * s); x.lineTo(cx + w, y); x.closePath(); x.fill(); x.fillStyle = 'rgba(0,10,30,0.2)'; x.beginPath(); x.moveTo(cx - sd * w * 0.1, y - 40 * s); x.lineTo(cx, y - 44 * s); x.lineTo(cx - sd * w, y); x.lineTo(cx - sd * w * 0.2, y); x.closePath(); x.fill(); if (snow) { x.fillStyle = snow; x.beginPath(); x.moveTo(cx - w * 0.5, y - 22 * s); x.lineTo(cx, y - 44 * s); x.lineTo(cx + w * 0.5, y - 22 * s); x.quadraticCurveTo(cx, y - 28 * s, cx - w * 0.5, y - 22 * s); x.fill(); } } x.fillStyle = '#3a2a2a'; x.fillRect(cx - 4 * s, base, 8 * s, 10 * s); }
+// cây thật: thân thuôn có vỏ, cành phân nhánh đệ quy, tán là hàng nghìn nét lá nhỏ (không khối tròn, không viền) gom theo đầu cành;
+// sắc độ lá theo hướng sáng (lx) + độ sâu trong tán; khe hở để trời lọt qua. rng riêng theo vị trí → bản lặp ở mép ghép khít
+function tree(x, r0, cx, base, s, trunk, leaf, blossom, light, lx) { lx = lx || 1; const r = srand(Math.round((((cx % TW) + TW) % TW) * 131 + base * 7 + s * 1000));
+  const lit = light || blossom || sh(leaf, 0.35), T5 = [mix(leaf, '#0a0810', 0.55), mix(leaf, '#0a0810', 0.32), mix(leaf, '#0a0810', 0.12), mix(leaf, lit, 0.3), mix(leaf, lit, 0.62)], tips = [];
+  const bark = mix(trunk, '#000000', 0.15), barkL = mix(trunk, lit, 0.25);
+  const seg = (px, py, ex, ey, w0, w1, bend) => { const dx = ex - px, dy = ey - py, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, mx = (px + ex) / 2 + nx * bend, my = (py + ey) / 2 + ny * bend;
+    x.fillStyle = bark; x.beginPath(); x.moveTo(px + nx * w0, py + ny * w0); x.quadraticCurveTo(mx + nx * (w0 + w1) / 2, my + ny * (w0 + w1) / 2, ex + nx * w1, ey + ny * w1); x.lineTo(ex - nx * w1, ey - ny * w1); x.quadraticCurveTo(mx - nx * (w0 + w1) / 2, my - ny * (w0 + w1) / 2, px - nx * w0, py - ny * w0); x.closePath(); x.fill();
+    if (w0 > 1.6 * s) { x.strokeStyle = ca(barkL, 0.45); x.lineWidth = Math.max(0.6, w0 * 0.28); x.beginPath(); const sd = lx > 0 ? -1 : 1; x.moveTo(px - nx * w0 * 0.55 * sd, py - ny * w0 * 0.55 * sd); x.quadraticCurveTo(mx - nx * w0 * 0.5 * sd, my - ny * w0 * 0.5 * sd, ex - nx * w1 * 0.5 * sd, ey - ny * w1 * 0.5 * sd); x.stroke(); } };
+  const br = (px, py, an, len, w, d) => { const ex = px + Math.sin(an) * len, ey = py - Math.cos(an) * len; seg(px, py, ex, ey, w, w * 0.66, (r() - 0.5) * len * 0.22);
+    if (d <= 0) { tips.push([ex, ey, len]); return; } if (d <= 3 && r() < 0.8) tips.push([(px + ex) / 2 + (r() - 0.5) * len * 0.5, (py + ey) / 2, len * (d <= 2 ? 0.8 : 1.1)]);
+    const k = d >= 5 ? 2 : 2 + (r() < 0.5 ? 1 : 0), spr = d >= 4 ? 0.95 : 0.55; for (let i = 0; i < k; i++) br(ex, ey, an * 0.75 + (i - (k - 1) / 2) * (spr + r() * 0.3) + (r() - 0.5) * 0.35, len * (0.72 + r() * 0.16), w * 0.66, d - 1); };
+  br(cx, base + 2, (r() - 0.5) * 0.12, 40 * s, 6.5 * s, 5);
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [a, b] of tips) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+  const ccx = (x0 + x1) / 2, ccy = (y0 + y1) / 2, RX = (x1 - x0) / 2 + 16 * s, RY = (y1 - y0) / 2 + 16 * s, P5 = [[], [], [], [], []], lxn = lx / Math.hypot(lx, 0.9), lyn = -0.9 / Math.hypot(lx, 0.9);
+  // khối lá: mỗi đầu cành một chùm; sắc độ = vị trí chùm trong tán (hướng sáng) + vị trí lá trong chùm (mặt trên sáng, mặt dưới tối) → đọc thành các khối lá có hình khối
+  for (const [tx, ty, L] of tips) { const R = (8 + r() * 9) * s + L * 0.2, n = Math.round(18 + R / s * 2), cv = ((tx - ccx) / RX * lxn + (ty - ccy) / RY * lyn) * 0.8 + (r() - 0.5) * 0.3;
+    for (let i = 0; i < n; i++) { const an = r() * TAU, d = Math.sqrt(r()) * R, ox = Math.cos(an) * d * 1.2, oy = Math.sin(an) * d * 0.8, px = tx + ox, py = ty + oy - R * 0.2;
+      const v = cv + (ox / R * lxn * 0.6 - oy / R * 0.9) * 0.9 + (r() - 0.5) * 0.35;
+      P5[v < -0.7 ? 0 : v < -0.15 ? 1 : v < 0.3 ? 2 : v < 0.75 ? 3 : 4].push(px, py, (1.5 + r() * 2.4) * s, r() * Math.PI); } }
+  for (let k = 0; k < 5; k++) { const A = P5[k]; if (!A.length) continue; x.fillStyle = T5[k]; x.beginPath(); for (let i = 0; i < A.length; i += 4) { const rr = A[i + 2]; x.moveTo(A[i] + rr, A[i + 1]); x.ellipse(A[i], A[i + 1], rr, rr * 0.6, A[i + 3], 0, TAU); } x.fill(); }
+  if (blossom) { x.fillStyle = ca(blossom, 0.6); x.beginPath(); for (let k = 3; k < 5; k++) { const A = P5[k]; for (let i = 0; i < A.length; i += 16) { const rr = A[i + 2] * 0.55; x.moveTo(A[i] + rr, A[i + 1]); x.arc(A[i], A[i + 1], rr, 0, TAU); } } x.fill(); } }
+// tùng/thông thật: thân thẳng, các cành rủ xuống thành tầng lởm chởm (nét kim), mặt hứng sáng nhạt hơn, tuyết đọng trên mặt cành
+function pine(x, cx, base, s, col, snow, lx) { const sd = lx || 1, r = srand(Math.round((((cx % TW) + TW) % TW) * 97 + base * 3 + s * 500)), H = 150 * s * (0.85 + r() * 0.3), dk = mix(col, '#06080e', 0.4), lt = mix(col, '#ffffff', 0.12);
+  x.fillStyle = mix(col, '#1a1210', 0.55); x.beginPath(); x.moveTo(cx - 3 * s, base + 4 * s); x.lineTo(cx - 0.7 * s, base - H); x.lineTo(cx + 0.7 * s, base - H); x.lineTo(cx + 3 * s, base + 4 * s); x.closePath(); x.fill();
+  // cành rủ: mỗi cành một chùm kim lởm chởm; độ dài cành ngẫu nhiên mạnh (cây thật không đều), khoảng cách tầng không đều
+  const B = []; let y = base - H; while (y < base - H * 0.08) { const u = (y - (base - H)) / H; for (const side of [-1, 1]) { if (r() < 0.12) continue; const w = (5 + u * 44) * s * (0.55 + r() * 0.6); B.push([y + r() * 3 * s, w, side]); } y += (4 + r() * 7) * s * (0.6 + u * 0.7); }
+  const shape = (ax, ay, w, side, k) => { const ex = ax + side * w, ey = ay + w * (0.22 + r() * 0.2); x.moveTo(ax, ay - 1.5 * s); x.quadraticCurveTo(ax + side * w * 0.6, ay - 2.5 * s * k, ex, ey);
+    const nn = Math.max(3, Math.round(w / (3 * s))); for (let j = nn; j >= 0; j--) { const u = j / nn, px = ax + (ex - ax) * u, py = ay + (ey - ay) * u; x.lineTo(px + side * 1.3 * s, py + (2 + r() * 5) * s * (0.5 + u) * k); x.lineTo(px - side * 1.2 * s, py + r() * 1.5 * s); } x.closePath(); };
+  x.fillStyle = dk; x.beginPath(); for (const [by, w, side] of B) shape(cx, by, w, side, 1.15); x.fill();
+  x.fillStyle = col; x.beginPath(); for (const [by, w, side] of B) if (side === sd ? r() < 0.9 : r() < 0.45) shape(cx + side * w * 0.1, by - 1.5 * s, w * 0.85, side, 0.7); x.fill();
+  x.fillStyle = lt; x.beginPath(); for (const [by, w, side] of B) if (side === sd && r() < 0.55) shape(cx + side * w * 0.35, by - 2.5 * s, w * 0.6, side, 0.45); x.fill();
+  if (snow) { x.fillStyle = snow; x.beginPath(); for (const [by, w, side] of B) { if (r() < 0.25) continue; const a0 = 0.1 + r() * 0.3, a1 = Math.min(1, a0 + 0.2 + r() * 0.45), ey = by + w * 0.3;
+      const X = (u) => cx + side * w * u, Y = (u) => by - 2 * s + (ey - by) * u * u; x.moveTo(X(a0), Y(a0)); x.quadraticCurveTo(X((a0 + a1) / 2), Y((a0 + a1) / 2) - 2.2 * s, X(a1), Y(a1)); x.quadraticCurveTo(X((a0 + a1) / 2), Y((a0 + a1) / 2) + 1.2 * s, X(a0), Y(a0)); } x.fill(); } }
 // tuyết tùng cao (sugi) – thân thẳng, tán tầng nhọn
 function cedar(x, r, cx, base, h, w, col) { x.fillStyle = sh(col, -0.2); x.fillRect(cx - w * 0.06, base - h, w * 0.12, h); x.fillStyle = col; const n = 9; for (let i = 0; i < n; i++) { const u = i / n, y = base - h * 0.25 - u * h * 0.78, ww = w * (1 - u * 0.85) * (0.8 + r() * 0.3); x.beginPath(); x.moveTo(cx - ww, y + 10); x.quadraticCurveTo(cx - ww * 0.3, y - 4, cx, y - 26); x.quadraticCurveTo(cx + ww * 0.3, y - 4, cx + ww, y + 10); x.quadraticCurveTo(cx, y + 2, cx - ww, y + 10); x.fill(); } }
-function building(x, r, bx, base, w, h, col, win, wa) { x.fillStyle = col; x.fillRect(bx, base - h, w, h); if (win) { x.globalAlpha = wa || 1; for (let yy = base - h + 12; yy < base - 10; yy += 16) for (let xx = bx + 8; xx < bx + w - 10; xx += 14) if (r() < 0.42) { x.fillStyle = win[(r() * win.length) | 0]; x.fillRect(xx, yy, 7, 9); } x.globalAlpha = 1; }
-  x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(bx, base - h, 3, h); }
+function building(x, r, bx, base, w, h, col, win, wa) { const g = x.createLinearGradient(0, base - h, 0, base); g.addColorStop(0, sh(col, 0.06)); g.addColorStop(1, sh(col, -0.12)); x.fillStyle = g; x.fillRect(bx, base - h, w, h);
+  // cửa sổ: đa số tắt; đèn sợi đốt ấm, thỉnh thoảng ánh lạnh; độ sáng khác nhau, rèm che nửa → mặt tiền như ảnh chụp đêm, không lưới ô màu
+  if (win) { const fl = 16, cw = 14; for (let yy = base - h + 12; yy < base - 10; yy += fl) { x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(bx, yy - 3, w, 1); for (let xx = bx + 8; xx < bx + w - 10; xx += cw) { const v = r(); if (v > 0.3) { x.fillStyle = ca(sh(col, -0.25), 0.6); x.fillRect(xx, yy, 7, 9); continue; }
+    const c0 = win[(r() * win.length) | 0], c = mix(c0, r() < 0.75 ? '#e8b070' : '#a8b8c8', 0.55); x.globalAlpha = (wa || 1) * (0.35 + r() * 0.55); x.fillStyle = c; x.fillRect(xx, yy, 7, 9); if (r() < 0.4) { x.fillStyle = ca('#000000', 0.35); x.fillRect(xx, yy, 7, 3 + r() * 4); } x.globalAlpha = 1; } } }
+  x.fillStyle = 'rgba(255,255,255,0.04)'; x.fillRect(bx, base - h, 2, h); x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(bx + w - 3, base - h, 3, h); }
 function deadTree(x, r, cx, base, s, col, depth) { x.strokeStyle = col; x.lineCap = 'round'; const br = (px, py, an, len, w, d) => { const ex = px + Math.sin(an) * len, ey = py - Math.cos(an) * len; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.sin(an + 0.3) * len * 0.5, py - Math.cos(an + 0.3) * len * 0.5, ex, ey); x.stroke(); if (d > 0) { const k = 2 + (r() < 0.4 ? 1 : 0); for (let i = 0; i < k; i++) br(ex, ey, an + (r() - 0.5) * 1.5, len * (0.55 + r() * 0.2), w * 0.62, d - 1); } };
   br(cx, base, (r() - 0.5) * 0.3, 70 * s, 9 * s, depth || 3); }
 function crystal(x, cx, base, h, w, col, a, tilt) { const t = tilt || 0; x.fillStyle = ca(col, a); x.beginPath(); x.moveTo(cx - w, base); x.lineTo(cx - w * 0.7 + t * h * 0.5, base - h * 0.75); x.lineTo(cx + t * h, base - h); x.lineTo(cx + w * 0.8 + t * h * 0.5, base - h * 0.7); x.lineTo(cx + w, base); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,0.28)'; x.beginPath(); x.moveTo(cx - w * 0.7 + t * h * 0.5, base - h * 0.75); x.lineTo(cx + t * h, base - h); x.lineTo(cx - w * 0.1, base); x.lineTo(cx - w, base); x.closePath(); x.fill(); }
@@ -514,19 +551,32 @@ function rimPass(l, lx, ly, col, a, w, t, soft) { const c = l.c, k = soft ? 0.5 
   tx.globalCompositeOperation = 'destination-out'; for (const q of [-1, 0, 1]) if (!q || Math.abs(dx) > 0.01) tx.drawImage(c, -dx + q * W, -dy, W, H);
   if (dy > 0) tx.fillRect(0, H - dy - 1, W, dy + 2); else if (dy < 0) tx.fillRect(0, 0, W, -dy + 1);
   const x = l.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.drawImage(t, 0, 0, W, H, 0, 0, c.width, c.height); x.restore(); }
-let RT = null; // canvas tạm dùng chung cho rimPass (không cấp phát lại mỗi lớp)
-function grade(l, i, m, V, r) { const x = l.x, d = l.d, y0 = l.y0;
+let RT = null, RM = null; // canvas tạm dùng chung cho rimPass / mặt nạ alpha khi chỉnh màu (không cấp phát lại mỗi lớp)
+// chỉnh màu kiểu phim (một lần khi nạp): giảm bão hoà, bóng ngả lạnh / sáng ngả ấm, phối cảnh không khí, nén tương phản theo độ xa,
+// mờ theo chiều sâu (thu nhỏ rồi phóng lại – chạy mọi trình duyệt, không cần ctx.filter). Nền luôn nhạt & mềm hơn người đấu.
+const GR = { temple: [0.42, '#5a5c8a', 0.16], bamboo: [0.38, '#3a5a6a', 0.14], roof: [0.55, '#30365a', 0.12], snow: [0.22, '#6a7aa0', 0.12], volcano: [0.3, '#3a2030', 0.12], storm: [0.25, '#30384e', 0.12],
+  sakura: [0.45, '#6a6a8e', 0.14], void: [0.6, '#2a2a4a', 0.12], desert: [0.32, '#5a4a6a', 0.14], cavern: [0.52, '#1a3040', 0.12], shrine: [0.3, '#283048', 0.12], field: [0.2, '#4a4a54', 0.1] };
+function grade(l, i, m, V, r, id) { const x = l.x, d = l.d, y0 = l.y0, g0 = V.gr || GR[id] || GR.temple, W = l.c.width, H = l.c.height;
+  const M = RM || (RM = document.createElement('canvas')); if (M.width !== W || M.height !== H) { M.width = W; M.height = H; } const mx = M.getContext('2d'); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = 'copy'; mx.drawImage(l.c, 0, 0);
   if (i > 0) { const t = RT || (RT = document.createElement('canvas'));
     // phối cảnh không khí: lớp càng xa càng ngả về màu sương, chân lớp đọng sương
-    x.globalCompositeOperation = 'source-atop'; x.fillStyle = ca(m.fog, V.hz * 0.42 * Math.pow(1 - d, 1.5)); x.fillRect(0, y0, TW, LH - y0);
-    const g = x.createLinearGradient(0, Math.max(y0, LH - 200), 0, LH); g.addColorStop(0, ca(V.mist, 0)); g.addColorStop(1, ca(V.mist, V.hz * 0.45 * (1 - d * 0.7))); x.fillStyle = g; x.fillRect(0, y0, TW, LH - y0); over(x);
-    const [lx, ly] = V.L; rimPass(l, lx, ly, V.rim, V.rimA * (0.45 + 0.55 * d), 1.4 + d * 1.2, t); rimPass(l, lx, ly, V.rim, V.rimA * 0.22 * (0.4 + d), 7, t, 1);
-    if (d > 0.45) rimPass(l, -lx, -ly, '#000000', 0.14 * d, 5, t, 1); }
+    x.globalCompositeOperation = 'source-atop'; x.fillStyle = ca(m.fog, V.hz * 0.5 * Math.pow(1 - d, 1.3)); x.fillRect(0, y0, TW, LH - y0);
+    const g = x.createLinearGradient(0, Math.max(y0, LH - 220), 0, LH); g.addColorStop(0, ca(V.mist, 0)); g.addColorStop(1, ca(V.mist, V.hz * 0.5 * (1 - d * 0.75))); x.fillStyle = g; x.fillRect(0, y0, TW, LH - y0); over(x);
+    // viền sáng mảnh & mềm (không viền tối – đó là thứ làm nền trông như tranh hoạt hình)
+    const [lx, ly] = V.L; rimPass(l, lx, ly, V.rim, V.rimA * (0.25 + 0.35 * d), 1.2 + d, t); rimPass(l, lx, ly, V.rim, V.rimA * 0.16 * (0.4 + d), 7, t, 1); }
   // nét cọ: vệt ngang mảnh + hạt sơn, chỉ nằm trên phần đã vẽ
-  x.globalCompositeOperation = 'source-atop'; const area = (LH - y0) / LH, n1 = Math.round(220 * area), n2 = Math.round((i ? 2000 : 900) * area);
-  for (let k = 0; k < n1; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.035)' : 'rgba(255,255,255,0.03)'; x.fillRect(r() * TW, y0 + r() * (LH - y0), 20 + r() * 70, 1 + r() * 2); }
+  x.globalCompositeOperation = 'source-atop'; const area = (LH - y0) / LH, n1 = Math.round(260 * area), n2 = Math.round((i ? 2600 : 900) * area);
+  for (let k = 0; k < n1; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.03)'; x.fillRect(r() * TW, y0 + r() * (LH - y0), 20 + r() * 70, 1 + r() * 2); }
   for (let k = 0; k < n2; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.045)'; const s2 = 1 + r() * 2.2; x.fillRect(r() * TW, y0 + r() * (LH - y0), s2, s2); }
-  over(x); }
+  // chỉnh màu: giảm bão hoà (xa giảm thêm), bóng lạnh phía dưới (nhân), nâng nền về màu sương (nén tương phản)
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+  x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,' + Math.min(0.85, g0[0] + (1 - d) * 0.16).toFixed(3) + ')'; x.fillRect(0, 0, W, H);
+  { x.globalCompositeOperation = 'multiply'; const gg = x.createLinearGradient(0, 0, 0, H); gg.addColorStop(0, ca(g0[1], 0)); gg.addColorStop(1, ca(g0[1], g0[2] + d * 0.12)); x.fillStyle = gg; x.fillRect(0, 0, W, H); }
+  if (i > 0) { x.globalCompositeOperation = 'screen'; x.fillStyle = ca(mix(m.fog, '#808080', 0.4), 0.05 + (1 - d) * 0.1); x.fillRect(0, 0, W, H); }
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(M, 0, 0); x.restore(); over(x);
+  // mờ theo chiều sâu
+  const f = 1 + Math.pow(1 - d, 1.5) * 1.9; if (f > 1.12) { const w2 = Math.max(1, Math.round(W / f)), h2 = Math.max(1, Math.round(H / f)); if (M.width !== w2 || M.height !== h2) { M.width = w2; M.height = h2; } const m2 = M.getContext('2d'); m2.imageSmoothingQuality = 'high'; m2.globalCompositeOperation = 'copy'; m2.drawImage(l.c, 0, 0, w2, h2);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'copy'; x.imageSmoothingQuality = 'high'; x.drawImage(M, 0, 0, w2, h2, 0, 0, W, H); x.restore(); over(x); } }
 
 // ---------- nạp bản đồ: vẽ các lớp, trả về { layers, props, mists, fore, gtile } ----------
 export function bakeMap(id, m, bs, q) {
@@ -534,7 +584,9 @@ export function bakeMap(id, m, bs, q) {
   LAYERS.forEach((sp, i) => { const y0 = y0s[i], s = bs * sp.res * (q ? 1 : 0.8), [c, x] = mk(TW, LH - y0, s); x.translate(0, -y0); C.push({ c, x, y0, s, par: sp.par, zk: sp.zk, yk: sp.yk, d: sp.d }); L.push(x); });
   const props = [], mists = [], P = { L, r, m, V, prop: (i, o) => { o.L = i; props.push(o); }, mist: (i, y, h, a, sp) => mists.push({ L: i, y, h, a, sp }) };
   (PAINT[id] || PAINT.temple)(P);
-  C.forEach((l, i) => grade(l, i, m, V, r));
+  { const g0 = (V.gr || GR[id] || GR.temple)[0], gr = (c) => { const A = hx(c), m3 = (A[0] + A[1] + A[2]) / 3; return toH([m3, m3, m3]); }, dz = (c, k) => (typeof c === 'string' && c[0] === '#' ? mix(c, gr(c), k) : c);
+    for (const p of props) { const k = p.k === 'lamp' || p.k === 'fire' || p.k === 'neon' ? g0 * 0.45 : g0 * 0.85; p.c = dz(p.c, k); if (p.c2) p.c2 = dz(p.c2, k); if (p.cols) p.cols = p.cols.map((c) => dz(c, k)); } }
+  C.forEach((l, i) => grade(l, i, m, V, r, id));
   // gộp trời + núi xa (thị sai gần như nhau) thành một ảnh; chất lượng thấp gộp thêm lớp điểm nhấn; bỏ phần trong suốt phía trên mỗi lớp → ít điểm ảnh phải tô mỗi khung
   const merge = (ls, res, sp) => { const s = bs * res * (q ? 1 : 0.8), [c, x] = mk(TW, LH, s); for (const l of ls) x.drawImage(l.c, 0, l.y0, TW, LH - l.y0); return { c, y0: 0, s, par: sp.par, zk: sp.zk, yk: sp.yk, d: sp.d }; };
   const shift = () => { for (const p of props) p.L = Math.max(0, p.L - 1); for (const p of mists) p.L = Math.max(0, p.L - 1); };
@@ -546,7 +598,7 @@ export function bakeMap(id, m, bs, q) {
     const top = Math.min(A.y - A.h * 0.8, B.y - B.h * 0.8), bot = Math.max(A.y + A.h * 0.8, B.y + B.h * 0.8); A.y = (top + bot) / 2; A.h = (bot - top) / 1.6; A.a = Math.max(A.a, B.a) * 0.92; A.sp = (A.sp + B.sp) / 2; mists.splice(j, 1); }
   for (let i = 1; i < layers.length; i++) trimLayer(layers[i]);
   layers[0].parts = [[0, 0, layers[0].c.width, layers[0].c.height]];
-  RT = null;
+  RT = null; RM = null;
   for (const l of layers) delete l.x; for (const l of C) delete l.x;
   return { layers, props, mists, V, skyTop, fore: foreLayer(id, m, bs, r), gtile: groundTile(id, m, Math.min(1.25, bs), r) };
 }
@@ -608,7 +660,15 @@ function groundTile(id, m, s, r) {
   const [c, x] = mk(GTW, GTH, s), dk = (a) => 'rgba(0,0,0,' + a + ')', lt = (a) => 'rgba(255,255,255,' + a + ')';
   const pebbles = (n, col, y0, y1) => { for (let i = 0; i < n; i++) { const px = r() * GTW, py = y0 + r() * (y1 - y0), rr = 1.5 + r() * 3.5 * (0.5 + (py - y0) / (y1 - y0)); for (const dx of px < 8 ? [0, GTW] : px > GTW - 8 ? [0, -GTW] : [0]) { x.fillStyle = col; x.beginPath(); x.ellipse(px + dx, py, rr * 1.4, rr * 0.7, 0, 0, TAU); x.fill(); x.fillStyle = lt(0.08); x.fillRect(px + dx - rr * 0.6, py - rr * 0.6, rr, 1); } } };
   const tufts = (n, col, h) => { x.strokeStyle = col; x.lineWidth = 1.4; x.lineCap = 'round'; for (let i = 0; i < n; i++) { const px = 4 + r() * (GTW - 8), py = 6 + r() * 4; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(px + k * 2, py); x.quadraticCurveTo(px + k * 2 + (r() - 0.5) * 6, py - h * 0.5, px + k * 2 + (r() - 0.5) * 8, py - h * (0.5 + r() * 0.6)); x.stroke(); } } };
-  const slabs = (a1, a2, glint) => { let y = 8; for (let row = 0; y < GTH; row++) { const h = 10 + row * 7, w = 64 + row * 18, off = row % 2 ? w / 2 : 0; for (let xx = -off; xx < GTW; xx += w) { x.fillStyle = r() < 0.5 ? lt(a1) : dk(a2); x.fillRect(xx + 1, y + 1, w - 2, h - 2); if (glint && r() < 0.5) { x.fillStyle = lt(glint); x.fillRect(xx + w * 0.2, y + h * 0.3, w * 0.5, 1.2); } } x.fillStyle = dk(0.3); x.fillRect(0, y + h - 1.5, GTW, 1.5); for (let xx = -off; xx < GTW; xx += w) x.fillRect(xx, y, 1.5, h); x.fillStyle = lt(0.06); x.fillRect(0, y, GTW, 1); y += h; } };
+  // đá lát thật: bề rộng chia hết chu kỳ ô (lặp liền), mỗi phiến một sắc độ + loang màu, vát mép trên sáng / mép dưới tối, mạch vữa sâu, nứt & sứt góc
+  const slabs = (a1, a2, glint) => { const NS = [8, 6, 5, 4, 4, 3, 3, 2, 2]; let y = 6; for (let row = 0; y < GTH; row++) { const h = 9 + row * 6.5, n = NS[Math.min(row, NS.length - 1)], w = GTW / n, off = row % 2 ? w * (0.35 + r() * 0.3) : 0;
+      for (let k = -1; k < n; k++) { const xx = off + k * w, v = r(); x.fillStyle = v < 0.5 ? lt(a1 * (0.3 + v * 1.6)) : dk(a2 * (0.4 + (v - 0.5) * 2)); x.fillRect(xx + 1.5, y + 1.5, w - 3, h - 3);
+        for (let q = 0; q < 3; q++) { x.fillStyle = r() < 0.5 ? lt(0.025) : dk(0.05); x.beginPath(); x.ellipse(xx + r() * w, y + r() * h, 6 + r() * w * 0.25, 2 + r() * h * 0.3, 0, 0, TAU); x.fill(); }
+        x.fillStyle = lt(0.07); x.fillRect(xx + 2, y + 1.5, w - 4, 1); x.fillStyle = dk(0.22); x.fillRect(xx + 2, y + h - 3, w - 4, 1.5);
+        if (glint && r() < 0.5) { x.fillStyle = lt(glint); x.fillRect(xx + w * 0.2, y + h * 0.35, w * 0.45, 1); }
+        if (r() < 0.3) { x.strokeStyle = dk(0.35); x.lineWidth = 0.9; x.beginPath(); let cx2 = xx + w * (0.2 + r() * 0.6), cy2 = y + 2; x.moveTo(cx2, cy2); while (cy2 < y + h - 3) { cx2 += (r() - 0.5) * 8; cy2 += 2 + r() * 3; x.lineTo(cx2, cy2); } x.stroke(); }
+        if (r() < 0.35) { x.fillStyle = dk(0.4); x.beginPath(); x.moveTo(xx + 1, y + 1); x.lineTo(xx + 5 + r() * 5, y + 1); x.lineTo(xx + 1, y + 4 + r() * 4); x.fill(); } }
+      x.fillStyle = dk(0.45); x.fillRect(0, y + h - 1.5, GTW, 2); for (let k = -1; k < n; k++) x.fillRect(off + k * w - 0.5, y, 2, h); y += h; } };
   { const g = x.createLinearGradient(0, 0, 0, 30); g.addColorStop(0, lt(0.06)); g.addColorStop(1, lt(0)); x.fillStyle = g; x.fillRect(0, 0, GTW, 30); }
   if (id === 'temple') { slabs(0.035, 0.06); pebbles(10, dk(0.25), 10, 60); for (let i = 0; i < 16; i++) { x.fillStyle = ca(r() < 0.5 ? '#c8603a' : '#e89048', 0.7); x.save(); x.translate(r() * GTW, 8 + r() * (GTH - 8)); x.rotate(r() * TAU); x.beginPath(); x.ellipse(0, 0, 4, 2, 0, 0, TAU); x.fill(); x.restore(); } }
   else if (id === 'bamboo') { pebbles(40, dk(0.25), 12, GTH); for (let i = 0; i < 40; i++) { x.fillStyle = ca(r() < 0.5 ? '#6a8a3a' : '#8a7a3a', 0.45); x.save(); x.translate(r() * GTW, 14 + r() * (GTH - 14)); x.rotate(r() * TAU); x.beginPath(); x.ellipse(0, 0, 5, 1.8, 0, 0, TAU); x.fill(); x.restore(); } tufts(26, '#5a8a4a', 14); }
@@ -622,5 +682,8 @@ function groundTile(id, m, s, r) {
   else if (id === 'cavern') { pebbles(40, dk(0.35), 8, GTH); for (let i = 0; i < 10; i++) { const px = r() * GTW, py = 20 + r() * (GTH - 30), w = 30 + r() * 60; x.fillStyle = 'rgba(90,200,240,0.1)'; x.beginPath(); x.ellipse(px, py, w, 3, 0, 0, TAU); x.fill(); } for (let i = 0; i < 40; i++) { x.fillStyle = ca(r() < 0.5 ? '#7ae8ff' : '#b89aff', 0.4 + r() * 0.4); x.fillRect(r() * GTW, 6 + r() * GTH, 1.5, 1.5); } }
   else if (id === 'shrine') { slabs(0.03, 0.08, 0.1); for (let i = 0; i < 8; i++) { const px = r() * GTW, py = 20 + r() * (GTH - 30), w = 30 + r() * 50; x.fillStyle = 'rgba(160,180,230,0.12)'; x.beginPath(); x.ellipse(px, py, w, 3 + w * 0.04, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,190,120,0.1)'; x.fillRect(px - w * 0.3, py - 0.5, w * 0.5, 1); } }
   else if (id === 'field') { pebbles(30, dk(0.3), 10, GTH); tufts(40, '#4a4a3a', 14); x.strokeStyle = 'rgba(30,26,22,0.6)'; x.lineWidth = 1.4; for (let i = 0; i < 10; i++) { const px = 10 + r() * (GTW - 20), py = 20 + r() * (GTH - 30), an = -0.6 - r() * 0.8; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * 14, py + Math.sin(an) * 14); x.stroke(); } for (let i = 0; i < 8; i++) { x.fillStyle = dk(0.12); x.beginPath(); x.ellipse(r() * GTW, 20 + r() * (GTH - 20), 20 + r() * 30, 4, 0, 0, TAU); x.fill(); } }
+  // hạt & loang vật liệu chung (bụi, mòn, ẩm) – mặt đất không bao giờ phẳng màu
+  for (let i = 0; i < 40; i++) { const px = r() * GTW, py = 4 + r() * GTH, rw = 10 + r() * 40; for (const dx of px < rw ? [0, GTW] : px > GTW - rw ? [0, -GTW] : [0]) { x.fillStyle = r() < 0.55 ? dk(0.05 + r() * 0.06) : lt(0.03); x.beginPath(); x.ellipse(px + dx, py, rw, rw * 0.22, 0, 0, TAU); x.fill(); } }
+  for (let i = 0; i < 1400; i++) { x.fillStyle = r() < 0.55 ? dk(0.1 + r() * 0.12) : lt(0.04 + r() * 0.05); const sz = 0.6 + r() * 1.3; x.fillRect(r() * GTW, 2 + r() * GTH, sz, sz * 0.7); }
   return c;
 }
