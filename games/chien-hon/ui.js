@@ -75,12 +75,40 @@ const inspTxt = (s) => s.insp ? '<br><span class="insp">💡 ' + T('Ý tưởng 
 function sStats(s) { const P = s.p; const parts = []; if (P.dmg) parts.push(T('Sát thương ', 'Damage ') + sNum(s).dmg); parts.push(T('Khí ', 'Ki ') + s.cost); parts.push(T('Hồi ', 'CD ') + s.cd + 's'); parts.push(T('Vận ', 'Cast ') + s.cast + 's'); return parts.join(' · '); }
 
 // ---------- khung màn hình ----------
-function show(html, cls) { stopPreview(); root.innerHTML = '<div class="scr ' + (cls || '') + '">' + html + '</div>'; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); return s; }
+function show(html, cls) { stopPreview(); root.innerHTML = '<div class="scr ' + (cls || '') + '">' + html + '</div>'; root.dataset.scr = String(cls || '').split(' ')[0]; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); return s; }
 const handlers = {};
 function clickHandler(e) { const a = e.target.closest('[data-a]'); if (!a) return; const h = handlers[a.dataset.a]; if (h) { sfx('ui'); h(a.dataset.v, a, e); } }
 function hdr(title, back) { const i = title.indexOf(' · '), h = i > 0 ? title.slice(0, i) + '<small>' + title.slice(i + 3) + '</small>' : title;
   return '<header class="hd"><button class="back" data-a="' + (back || 'home') + '" aria-label="' + T('Quay lại', 'Back') + '"><i></i></button><h2>' + h + '</h2><span class="gold">' + coin() + S.gold.toLocaleString() + '</span></header>'; }
 const coin = () => '<i class="coin" aria-hidden="true"></i>';
+// biểu tượng nét mảnh (SVG nội tuyến, theo màu chữ) – thay emoji ở giao diện chính
+const GLY = {
+  map: 'M3 6.5l5.5-2 7 2.5 5.5-2v13l-5.5 2-7-2.5-5.5 2z M8.5 4.5v13 M15.5 7v13',
+  scroll: 'M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2V4z M6 4a2 2 0 0 0-2 2v1h2 M9.5 9h6 M9.5 12.5h6 M9.5 16h4',
+  rank: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
+  duel: 'M4 4l10 10 M4 4v3.5 M4 4h3.5 M12.5 15.5l3 3 M15.5 15.5l-3 3 M20 4L10 14 M20 4v3.5 M20 4h-3.5 M11.5 15.5l-3 3 M8.5 15.5l3 3',
+  squad: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3.5 20c.6-3.4 2.8-5.5 5.5-5.5s4.9 2.1 5.5 5.5 M16 5.4a3 3 0 0 1 0 5.2 M17.5 14.8c1.7.7 2.8 2.5 3.2 5.2',
+  flame: 'M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.3 3.8-8.8 2 1.5 2.4 3.6 2.3 5 1-.8 1.8-2.4 1.9-4 2.8 2.3 5 5 5 7.9 0 3.6-2.6 6.1-6.5 6.1z M12 21c-1.6 0-2.7-1.1-2.7-2.6 0-1.7 1.6-2.6 2.7-4.4 1.1 1.8 2.7 2.7 2.7 4.4 0 1.5-1.1 2.6-2.7 2.6z',
+  crown: 'M4 18h16 M4.5 15.5L3 7l5 4 4-6 4 6 5-4-1.5 8.5z',
+  lab: 'M12 3v4 M12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z M12 13v8 M7 21h10 M5 10h4 M15 10h4',
+  duo: 'M7.5 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M16.5 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 19c.5-3 2.2-5 4.5-5s4 2 4.5 5 M12 19c.5-3 2.2-5 4.5-5s4 2 4.5 5',
+  lesson: 'M3 7.5L12 4l9 3.5-9 3.5z M6.5 9v5c1.6 1.4 3.5 2 5.5 2s3.9-.6 5.5-2V9 M21 7.5v5',
+  quests: 'M5 4h14v17H5z M8.5 3v3 M15.5 3v3 M8.5 11l2 2 4-4 M8.5 17h7',
+  prog: 'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10z M9 13.2L7.5 21l4.5-2.5 4.5 2.5-1.5-7.8',
+  load: 'M9 3l3 2.5L15 3l5 3-2 4.5-2-1V21H8V9.5l-2 1L4 6z',
+  book: 'M4 5c2.8-1 5.5-1 8 1 2.5-2 5.2-2 8-1v14c-2.8-1-5.5-1-8 1-2.5-2-5.2-2-8-1z M12 6v14',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M12 2.8v2.6 M12 18.6v2.6 M2.8 12h2.6 M18.6 12h2.6 M5.5 5.5l1.8 1.8 M16.7 16.7l1.8 1.8 M5.5 18.5l1.8-1.8 M16.7 7.3l1.8-1.8',
+  exit: 'M14 4h5v16h-5 M10 8l-4 4 4 4 M6 12h10',
+  edit: 'M4 20l1-4.5L16 4.5 19.5 8 8.5 19z M14 7l3 3',
+  dice: 'M4.5 4.5h15v15h-15z M9 9h.01 M15 15h.01 M15 9h.01 M9 15h.01 M12 12h.01',
+  tool: 'M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5L17 12l-5-5z',
+  play: 'M7 4.5v15L19 12z',
+  shield: 'M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z',
+  sword: 'M18.5 3.5H21v2.5L9.5 17.5 6.5 14.5z M4 20l3-3 M6 13l5 5 M3.5 15.5l5 5',
+  lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  gift: 'M4 9h16v4H4z M5.5 13h13v7h-13z M12 9v11 M12 9c-1.5-3-5-3.5-5-1.2C7 9 9.5 9 12 9z M12 9c1.5-3 5-3.5 5-1.2C17 9 14.5 9 12 9z'
+};
+const gl = (k, cls) => '<svg class="gl' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + GLY[k] + '"/></svg>';
 // độ hiếm theo vùng đất bán món đồ: vùng càng sâu càng hiếm
 const RAR = [['c', 'Thường', 'Common'], ['r', 'Hiếm', 'Rare'], ['e', 'Sử thi', 'Epic'], ['l', 'Huyền thoại', 'Legendary']];
 function rar(it) { return !it || !it.price ? RAR[0] : RAR[Math.min(3, (it.r || 0) >> 1)]; }
@@ -100,36 +128,38 @@ export const UI = {
 
 // ---------- trang chủ ----------
 function home() {
-  const st = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), adv = S.adv;
-  show(`<div class="logo"><div class="kicker">${T('Võ đài huyền thoại', 'Legendary arena')}</div><h1>CHIẾN HỒN</h1><div class="sub">${WEAPONS.length} ${T('vũ khí', 'weapons')} · ${SKILLS.length} ${T('chiêu thức', 'skills')} · ${ARMORS.length} ${T('món giáp', 'armors')} · ${MAPS.length} ${T('đấu trường', 'arenas')}</div></div>
-  <div class="gold big">${coin()}${S.gold.toLocaleString()}</div>
-  ${tutCall()}
+  const st = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), adv = S.adv, tk = TIERS[tierOf()];
+  const md = (a, g, t, sub, x) => `<button class="mode${x ? ' ' + x : ''}" data-a="${a}"><i class="mi" aria-hidden="true">${gl(g)}</i><span class="mt"><b>${t}</b><small>${sub}</small></span></button>`;
+  const sb = (a, g, t, on, badge) => `<button class="btn hs ${on ? 'primary' : ''}" data-a="${a}">${gl(g)}<span>${t}</span>${badge ? ' <span class="badge">' + badge + '</span>' : ''}</button>`;
+  show(`<div class="hbrand"><div class="kicker">${T('Võ đài huyền thoại', 'Legendary arena')}</div><h1>CHIẾN HỒN</h1><div class="sub">${WEAPONS.length} ${T('vũ khí', 'weapons')} · ${SKILLS.length} ${T('chiêu thức', 'skills')} · ${ARMORS.length} ${T('món giáp', 'armors')} · ${MAPS.length} ${T('đấu trường', 'arenas')}</div>
+  <div class="gold big">${coin()}${S.gold.toLocaleString()}</div></div>
+  <div class="hmenu">${tutCall()}
   <div class="modes">
-    <button class="mode hero" data-a="adv"><i class="mi">🗺️</i><b>${T('Phiêu lưu', 'Adventure')}</b><small>${adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + regionName(adv.region) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses')}</small></button>
-    <button class="mode" data-a="camp"><i class="mi">📜</i><b>${T('Chiến dịch', 'Campaign')}</b><small>${st}/90 ★</small></button>
-    <button class="mode" data-a="rank" style="--rk:${TIERS[tierOf()].c}"><i class="mi">🏆</i><b>${T('Xếp hạng', 'Ranked')}</b><small><span style="color:${TIERS[tierOf()].c}">${esc(L(TIERS[tierOf()]))}</span> · ${rankPts()} ${T('điểm', 'pts')}</small></button>
-    <button class="mode" data-a="solo"><i class="mi">⚔️</i><b>${T('Đấu đơn', 'Duel')}</b><small>${T('1 đấu 1 với máy', '1 vs CPU')}</small></button>
-    <button class="mode" data-a="squad"><i class="mi">👥</i><b>${T('Một chọi đội', '1 vs Squad')}</b><small>${T('Hạ cả nhóm máy', 'Beat a whole squad')}</small></button>
-    <button class="mode" data-a="surv"><i class="mi">🔥</i><b>${T('Sinh tồn', 'Survival')}</b><small>${T('Kỷ lục: ', 'Best: ')}${S.best.surv} ${T('đợt', 'waves')}</small></button>
-    <button class="mode" data-a="bossm"><i class="mi">👑</i><b>${T('Đấu trùm', 'Boss Rush')}</b><small>${T('Chọn trùm bất kỳ, đồ mở hết', 'Pick any boss, all gear')}</small></button>
-    <button class="mode" data-a="lab"><i class="mi">🧪</i><b>${T('Phòng tập', 'Training room')}</b><small>${T('Thử mọi vũ khí, chiêu trên hình nộm', 'Try any weapon and skill on dummies')}</small></button>
-    <button class="mode" data-a="duo"><i class="mi">🎮</i><b>${T('2 người', '2 Players')}</b><small>${T('Chung một máy', 'Same device')}</small></button>
+    ${md('adv', 'map', T('Phiêu lưu', 'Adventure'), adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + esc(regionName(adv.region)) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses'), 'hero')}
+    ${md('camp', 'scroll', T('Chiến dịch', 'Campaign'), st + ' / 90 ' + T('sao', 'stars'))}
+    ${md('rank', 'rank', T('Xếp hạng', 'Ranked'), `<span style="color:${tk.c}">${esc(L(tk))}</span> · ${rankPts()} ${T('điểm', 'pts')}`)}
+    ${md('solo', 'duel', T('Đấu đơn', 'Duel'), T('1 đấu 1 với máy', '1 vs CPU'))}
+    ${md('squad', 'squad', T('Một chọi đội', '1 vs Squad'), T('Hạ cả nhóm máy', 'Beat a whole squad'))}
+    ${md('surv', 'flame', T('Sinh tồn', 'Survival'), T('Kỷ lục: ', 'Best: ') + S.best.surv + ' ' + T('đợt', 'waves'))}
+    ${md('bossm', 'crown', T('Đấu trùm', 'Boss Rush'), T('Chọn trùm bất kỳ, đồ mở hết', 'Pick any boss, all gear'))}
+    ${md('lab', 'lab', T('Phòng tập', 'Training room'), T('Thử mọi vũ khí, chiêu trên hình nộm', 'Try any weapon and skill on dummies'))}
+    ${md('duo', 'duo', T('2 người', '2 Players'), T('Chung một máy', 'Same device'))}
   </div>
-  <div class="row">
-    <button class="btn ${tutLeft() && S.stats.played < 8 ? 'primary' : ''}" data-a="tut">🎓 ${T('Hướng dẫn', 'Tutorial')}${tutLeft() ? '' : ' ✓'}</button>
-    <button class="btn ${qReady() ? 'primary' : ''}" data-a="quests">📅 ${T('Nhiệm vụ', 'Quests')}${qReady() ? ' <span class="badge">' + qReady() + '</span>' : ''}</button>
-    <button class="btn ${progReady() ? 'primary' : ''}" data-a="prog">🏅 ${T('Tiến trình', 'Progress')}${progReady() ? ' <span class="badge">' + progReady() + '</span>' : ''}</button>
-    <button class="btn" data-a="load">🎽 ${T('Trang bị', 'Loadout')}</button>
-    <button class="btn" data-a="cat">📖 ${T('Phụ lục', 'Catalog')}</button>
-    <button class="btn" data-a="opts">⚙️ ${T('Cài đặt & phím', 'Settings & keys')}</button>
-    ${window.parent !== window ? `<button class="btn" data-a="quit">🚪 ${T('Thoát ra trang chủ', 'Exit to site')}</button>` : ''}
-  </div>`, 'home');
+  <nav class="row hsec" aria-label="${T('Khác', 'More')}">
+    ${sb('tut', 'lesson', T('Hướng dẫn', 'Tutorial') + (tutLeft() ? '' : ' ✓'), tutLeft() && S.stats.played < 8)}
+    ${sb('quests', 'quests', T('Nhiệm vụ', 'Quests'), qReady(), qReady())}
+    ${sb('prog', 'prog', T('Tiến trình', 'Progress'), progReady(), progReady())}
+    ${sb('load', 'load', T('Trang bị', 'Loadout'))}
+    ${sb('cat', 'book', T('Phụ lục', 'Catalog'))}
+    ${sb('opts', 'gear', T('Cài đặt', 'Settings'))}
+    ${window.parent !== window ? sb('quit', 'exit', T('Thoát', 'Exit')) : ''}
+  </nav></div>`, 'home');
 }
 // hướng dẫn: gợi ý ở lần đầu mở game (chưa từng vào / chưa bấm "Để sau"); S.tut = { done: {id: 1}, seen, paid } (tutorial.js)
 const tutS = () => (S.tut && typeof S.tut === 'object' ? S.tut : null);
 function tutLeft() { const t = tutS(); return !(t && t.paid); }
 function tutCall() { const t = tutS(); if ((t && t.seen) || S.stats.played > 2) return '';
-  return `<div class="tutcall" role="note"><i aria-hidden="true">🎓</i><span><b>${T('Mới đến võ đài?', 'New to the arena?')}</b><small>${T('Học từng đòn với hình nộm trong vài phút – hoàn thành nhận ', 'Learn every move on a training dummy in a few minutes – finish it for ')}${coin()}${TUT_GOLD}</small></span><button class="btn primary" data-a="tut">${T('Học ngay', 'Start')}</button><button class="btn" data-a="tutno">${T('Để sau', 'Later')}</button></div>`; }
+  return `<div class="tutcall" role="note"><i aria-hidden="true">${gl('lesson')}</i><span><b>${T('Mới đến võ đài?', 'New to the arena?')}</b><small>${T('Học từng đòn với hình nộm trong vài phút – hoàn thành nhận ', 'Learn every move on a training dummy in a few minutes – finish it for ')}${coin()}${TUT_GOLD}</small></span><button class="btn primary" data-a="tut">${T('Học ngay', 'Start')}</button><button class="btn" data-a="tutno">${T('Để sau', 'Later')}</button></div>`; }
 export const TUT_GOLD = 300;
 handlers.tut = () => API.start('tut', {});
 handlers.tutno = () => { S.tut = { done: {}, ...(tutS() || {}), seen: 1 }; persist(); home(); };
@@ -141,14 +171,14 @@ handlers.rank = () => { const t = tierOf(), R = S.rank || { w: 0, l: 0, best: 0 
   show(hdr(T('Võ đài xếp hạng', 'Ranked arena')) + `<p class="note">${T('Đấu 1–1, thắng 2 hiệp. Dùng bộ trang bị Chiến dịch (đồ đã sở hữu). Thắng +25 điểm (chuỗi thắng cộng thêm), thua bị trừ nhưng không rớt bậc. Bậc càng cao đối thủ càng mạnh, thưởng càng lớn.', 'First to 2 rounds. Uses your Campaign loadout (owned gear). Win +25 pts (win streaks add more); losses cost points but never drop your tier. Higher tiers bring tougher foes and bigger rewards.')}</p>
   <div class="tiers">${TIERS.map((x, i) => `<div class="tier ${i === t ? 'on' : ''} ${i < t ? 'done' : ''}" style="--c:${x.c}"><b>${esc(L(x))}</b><small>${x.at} ${T('điểm', 'pts')}</small></div>`).join('')}</div>
   <p class="note">${T('Điểm hiện tại', 'Points')}: <b>${rankPts()}</b> · ${T('Cao nhất', 'Best')}: ${R.best || 0} · ${T('Thắng/thua', 'W/L')}: ${R.w || 0}/${R.l || 0}</p>
-  <div class="row"><button class="btn primary" data-a="rankgo">⚔️ ${T('Tìm đối thủ', 'Find opponent')}</button><button class="btn" data-a="rankload">🎽 ${T('Trang bị', 'Loadout')}</button></div>`, 'setup'); };
+  <div class="row"><button class="btn primary" data-a="rankgo">${T('Tìm đối thủ', 'Find opponent')}</button><button class="btn" data-a="rankload">${gl('load')}${T('Trang bị', 'Loadout')}</button></div>`, 'setup'); };
 handlers.rankload = () => loadout({ prog: true, back: () => handlers.rank() });
 handlers.rankgo = () => API.start('rank', { tier: tierOf() });
 function quests() { const D = daily(), en = Hub.lang() === 'en';
   const rows = D.q.map((q, i) => { const I = qInfo(q.id), ok = q.p >= I.n; return `<div class="quest ${q.c ? 'done' : ''}"><div class="qt"><b>${esc(qText(q, en ? 'en' : 'vi'))}</b><small>${Math.floor(q.p).toLocaleString()} / ${I.n.toLocaleString()} · ${coin()}${I.g}</small><i style="width:${Math.min(100, q.p / I.n * 100)}%"></i></div>${q.c ? '<span class="qok">✓</span>' : `<button class="btn ${ok ? 'primary' : ''}" data-a="qclaim" data-v="${i}" ${ok ? '' : 'disabled'}>${T('Nhận', 'Claim')}</button>`}</div>`; }).join('');
   show(hdr(T('Nhiệm vụ hôm nay', 'Today’s quests')) + `
-  <div class="quest streak"><div class="qt"><b>🔥 ${T('Chuỗi ngày chơi', 'Daily streak')}: ${D.streak} ${T('ngày', 'days')}</b><small>${T('Vào chơi mỗi ngày để thưởng tăng dần (tối đa ngày 7)', 'Play every day for growing rewards (max on day 7)')} · ${coin()}${streakGold(D.streak)}</small></div>${D.bonus ? '<span class="qok">✓</span>' : '<button class="btn primary" data-a="qstreak">' + T('Nhận', 'Claim') + '</button>'}</div>
-  ${rows}<div class="row"><button class="btn" data-a="prog" data-v="week">📜 ${T('Nhiệm vụ tuần', 'Weekly quests')}</button></div><p class="note">${T('Xong cả 3 nhiệm vụ được thưởng thêm 💰150. Nhiệm vụ mới mỗi ngày (Phòng tập và chế độ 2 người không tính).', 'Finish all 3 for a bonus 💰150. New quests every day (Training room and 2-player do not count).')}</p>`, 'setup'); }
+  <div class="quest streak"><div class="qt"><b>${T('Chuỗi ngày chơi', 'Daily streak')}: ${D.streak} ${T('ngày', 'days')}</b><small>${T('Vào chơi mỗi ngày để thưởng tăng dần (tối đa ngày 7)', 'Play every day for growing rewards (max on day 7)')} · ${coin()}${streakGold(D.streak)}</small></div>${D.bonus ? '<span class="qok">✓</span>' : '<button class="btn primary" data-a="qstreak">' + T('Nhận', 'Claim') + '</button>'}</div>
+  ${rows}<div class="row"><button class="btn" data-a="prog" data-v="week">${gl('scroll')}${T('Nhiệm vụ tuần', 'Weekly quests')}</button></div><p class="note">${T('Xong cả 3 nhiệm vụ được thưởng thêm 💰150. Nhiệm vụ mới mỗi ngày (Phòng tập và chế độ 2 người không tính).', 'Finish all 3 for a bonus 💰150. New quests every day (Training room and 2-player do not count).')}</p>`, 'setup'); }
 handlers.quests = () => quests();
 // màn Tiến trình (progression.js): thành tựu, nhiệm vụ tuần, mùa giải, thông thạo, danh hiệu
 handlers.prog = (v) => progUI({ show, hdr, esc, coin, sfx, back: 'home' }, v);
@@ -169,21 +199,21 @@ handlers.opts = () => options();
 let setupKind = 'solo', foeCfg = null;
 function setup(kind) {
   setupKind = kind; const o = S.opt;
-  const maps = MAPS.map((m) => `<button class="mapc ${o.map === m.id ? 'on' : ''}" data-a="map" data-v="${m.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>${L(m)}</span>${m.hz ? '<i>' + ({ ice: '❄', lava: '🌋', storm: '⚡', wind: '🍃', void: '🌌' }[m.hz]) + '</i>' : ''}</button>`).join('');
+  const maps = MAPS.map((m) => `<button class="mapc ${o.map === m.id ? 'on' : ''}" data-a="map" data-v="${m.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>${L(m)}</span>${m.hz ? '<i class="hz">' + T(...({ ice: ['Băng trơn', 'Ice'], lava: ['Dung nham', 'Lava'], storm: ['Sấm sét', 'Storm'], wind: ['Gió', 'Wind'], void: ['Hư không', 'Void'] }[m.hz] || ['', ''])) + '</i>' : ''}</button>`).join('');
   const diff = DIFF.map((d, i) => `<button class="chip ${o.diff === i ? 'on' : ''}" data-a="diff" data-v="${i}">${Hub.lang() === 'en' ? d[1] : d[0]}</button>`).join('');
   const title = { boss: T('Đấu trùm', 'Boss Rush'), solo: T('Đấu đơn', 'Duel'), squad: T('Một chọi đội', '1 vs Squad'), surv: T('Sinh tồn', 'Survival'), duo: T('2 người', '2 Players') }[kind];
   let extra = '';
   if (kind === 'solo' || kind === 'duo') extra += `<h3>${T('Số hiệp', 'Rounds')}</h3><div class="chips">${[1, 3, 5].map((n) => `<button class="chip ${o.rounds === n ? 'on' : ''}" data-a="rounds" data-v="${n}">${n === 1 ? T('1 hiệp', '1 round') : T('Thắng ', 'Best of ') + n}</button>`).join('')}</div>`;
   if (kind === 'squad') extra += `<h3>${T('Số kẻ địch', 'Enemies')}</h3><div class="chips">${[2, 3, 4, 5].map((n) => `<button class="chip ${o.squadN === n ? 'on' : ''}" data-a="sqn" data-v="${n}">${n}</button>`).join('')}</div>`;
-  if (kind === 'solo') extra += `<h3>${T('Đối thủ', 'Opponent')}</h3><div class="chips"><button class="chip ${!foeCfg ? 'on' : ''}" data-a="foe" data-v="rand">🎲 ${T('Ngẫu nhiên', 'Random')}</button><button class="chip ${foeCfg ? 'on' : ''}" data-a="foe" data-v="pick">🛠 ${T('Tự chọn đồ cho máy', 'Pick CPU gear')}</button></div>${foeCfg ? '<p class="note">' + L(WEAPON[foeCfg.w]) + ' + ' + foeCfg.s.map((s) => L(SKILL[s])).join(', ') + '</p>' : ''}`;
+  if (kind === 'solo') extra += `<h3>${T('Đối thủ', 'Opponent')}</h3><div class="chips"><button class="chip ${!foeCfg ? 'on' : ''}" data-a="foe" data-v="rand">${T('Ngẫu nhiên', 'Random')}</button><button class="chip ${foeCfg ? 'on' : ''}" data-a="foe" data-v="pick">${T('Tự chọn đồ cho máy', 'Pick CPU gear')}</button></div>${foeCfg ? '<p class="note">' + L(WEAPON[foeCfg.w]) + ' + ' + foeCfg.s.map((s) => L(SKILL[s])).join(', ') + '</p>' : ''}`;
   if (kind === 'boss') { const BL = API.bossList(); if (!BL.some((b) => b.id === o.boss)) o.boss = BL[0].id;
-    extra = `<h3>${T('Chọn trùm', 'Pick a boss')}</h3><div class="maps">${BL.map((b) => { const m = MAP[b.map]; return `<button class="mapc boss ${o.boss === b.id ? 'on' : ''}" data-a="bpick" data-v="${b.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>👑 ${esc(T(b.vi, b.en))}<small>${esc(L(WEAPON[b.w]))} · ${b.s.map((k) => SKILL[k].icon).join('')}</small></span></button>`; }).join('')}</div>` + extra; }
+    extra = `<h3>${T('Chọn trùm', 'Pick a boss')}</h3><div class="maps">${BL.map((b) => { const m = MAP[b.map]; return `<button class="mapc boss ${o.boss === b.id ? 'on' : ''}" data-a="bpick" data-v="${b.id}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}"><span>${esc(T(b.vi, b.en))}<small>${esc(L(WEAPON[b.w]))} · ${b.s.map((k) => SKILL[k].icon).join('')}</small></span></button>`; }).join('')}</div>` + extra; }
   show(hdr(title) + `${kind === 'boss' ? '' : '<h3>' + T('Đấu trường', 'Arena') + '</h3><div class="maps">' + maps + '</div>'}${kind !== 'duo' ? '<h3>' + T('Độ khó', 'Difficulty') + '</h3><div class="chips">' + diff + '</div>' : ''}${extra}
   <div class="loadrow">${loadChip(S.load, 'P1')}${kind === 'duo' ? loadChip(S.load2, 'P2') : ''}</div>
   <p class="note">${T('Chế độ tự do: mở khoá toàn bộ vũ khí, chiêu và giáp. Cấp nâng cấp chiêu và rèn vũ khí bạn đã có vẫn được tính.', 'Free mode: every weapon, skill and armor is unlocked. Your skill and weapon upgrades still apply.')}${kind === 'duo' ? '<br>' + keyLine('p1') + '<br>' + keyLine('p2') : ''}</p>
-  <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')} ▶</button></div>`, 'setup');
+  <div class="row"><button class="btn primary big" data-a="go">${T('VÀO TRẬN', 'FIGHT')}</button></div>`, 'setup');
 }
-function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>✎</em></button>`; }
+function loadChip(Ld, who) { return `<button class="loadc" data-a="loadfor" data-v="${who}"><img alt="" src="${weaponThumb(Ld.w)}"><span><b>${who} · ${esc(L(WEAPON[Ld.w]))}</b><small>${Ld.s.map((s) => SKILL[s].icon + ' ' + esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small></span><em>${gl('edit')}</em></button>`; }
 function keyLine(who) { const k = (who === 'solo' && Hub.lang() === 'en' && KEYHELP.soloEn) || KEYHELP[who]; return `<b>${who.toUpperCase()}</b>: ${T('đi', 'move')} ${k.move} · ${T('nhảy', 'jump')} ${k.jump} · ${T('đỡ', 'block')} ${k.block} · ${T('ngồi', 'crouch')} ${k.crouch} · ${T('đánh', 'atk')} ${k.atk} · ${T('đá', 'kick')} ${k.kick} · ${T('đòn nặng', 'heavy')} ${k.hvy} · ${T('lướt', 'dodge')} ${k.dodge} · ${T('chiêu', 'skills')} ${k.skills} · ${T('nộ hồn', 'rage')} ${k.rage}`; }
 handlers.map = (v) => { S.opt.map = v; persist(); setup(setupKind); };
 handlers.diff = (v) => { S.opt.diff = +v; persist(); setup(setupKind); };
@@ -198,12 +228,12 @@ function campaign() {
   let unlocked = true, html = '';
   CAMPAIGN.forEach((ch, ci) => {
     const nodes = ch.fights.map((e, fi) => { const key = ci + '-' + fi, st = S.camp.stars[key] || 0, open = unlocked; if (!st) unlocked = false;
-      const rw = campReward(campIndex(CAMPAIGN, ci, fi), campTotal(CAMPAIGN)), rwTxt = rw ? `<i class="rw ${st ? 'got' : ''}">${st ? '✓' : '🎁'} ${esc(L(rw.it))}</i>` : '';
-      return `<button class="node ${e.boss ? 'boss' : ''} ${open ? '' : 'lock'}" ${open ? 'data-a="cfight" data-v="' + key + '"' : 'disabled'}><span class="nm">${open ? esc(L({ vi: e.name, en: e.en })) : '🔒'}</span><span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span><small>${open ? L(WEAPON[e.w]) + (e.s.length ? ' + ' + e.s.map((s) => SKILL[s].icon).join('') : '') : ''}</small>${rwTxt}</button>`; }).join('');
+      const rw = campReward(campIndex(CAMPAIGN, ci, fi), campTotal(CAMPAIGN)), rwTxt = rw ? `<i class="rw ${st ? 'got' : ''}">${st ? '✓' : gl('gift')} ${esc(L(rw.it))}</i>` : '';
+      return `<button class="node ${e.boss ? 'boss' : ''} ${open ? '' : 'lock'}" ${open ? 'data-a="cfight" data-v="' + key + '"' : 'disabled'}><span class="nm">${open ? esc(L({ vi: e.name, en: e.en })) : gl('lock')}</span><span class="st">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span><small>${open ? L(WEAPON[e.w]) + (e.s.length ? ' + ' + e.s.map((s) => SKILL[s].icon).join('') : '') : ''}</small>${rwTxt}</button>`; }).join('');
     html += `<section class="chap" style="--a:${MAP[ch.map].sky[0]};--b:${MAP[ch.map].sky[2]}"><h3>${L(ch)}</h3><div class="nodes">${nodes}</div></section>`;
   });
   const Lo = validLoad(S.loadP, true), warn = Lo.w !== S.loadP.w || Lo.s.length !== S.loadP.s.length;
-  show(hdr(T('Chiến dịch', 'Campaign')) + `<p class="note">${T('Mỗi trận thắng lần đầu mở khoá 1 món mới 🎁 (vũ khí, chiêu hoặc giáp) dùng được cả ở Phiêu lưu. Chiến dịch dùng đồ bạn đã có. Thắng càng ít mất máu càng nhiều sao.', 'Each first win unlocks a new item 🎁 (weapon, skill or armor), usable in Adventure too. The campaign uses gear you own. Lose less health for more stars.')}${warn ? '<br><b class="warn">' + T('Một số đồ trong bộ trang bị chưa sở hữu, sẽ được thay bằng đồ có sẵn.', 'Some loadout items are not owned yet and will be replaced.') + '</b>' : ''}</p>
+  show(hdr(T('Chiến dịch', 'Campaign')) + `<p class="note">${T('Mỗi trận thắng lần đầu mở khoá 1 món mới (vũ khí, chiêu hoặc giáp) dùng được cả ở Phiêu lưu. Chiến dịch dùng đồ bạn đã có. Thắng càng ít mất máu càng nhiều sao.', 'Each first win unlocks a new item (weapon, skill or armor), usable in Adventure too. The campaign uses gear you own. Lose less health for more stars.')}${warn ? '<br><b class="warn">' + T('Một số đồ trong bộ trang bị chưa sở hữu, sẽ được thay bằng đồ có sẵn.', 'Some loadout items are not owned yet and will be replaced.') + '</b>' : ''}</p>
   <div class="loadrow">${loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-a="loadprog"')}</div>${html}`, 'camp');
 }
 handlers.loadprog = () => loadout({ prog: true, back: () => campaign() });
@@ -284,7 +314,7 @@ function loGrid() { const kind = loTab, F = FS.lo, base = (kind === 'w' ? WEAPON
   if (!R.list.length) return emptyRes(); if (!R.flat) return gcards(kind, R.list);
   return R.list.slice(0, F.n).map((it) => card(kind, it, kind === 'w' ? LO.w === it.id : LO.s.includes(it.id))).join('') + moreBtn('lo', R.list.length - F.n); }
 function renderLoad(keepY) {
-  const tabs = [['w', '🗡 ' + T('Vũ khí', 'Weapon')], ['s', '✨ ' + T('Chiêu (4)', 'Skills (4)')], ['a', '🛡 ' + T('Giáp', 'Armor')], ['l', '🎨 ' + T('Ngoại hình', 'Look')]].filter((t) => !(loFoe && (t[0] === 'a')));
+  const tabs = [['w', T('Vũ khí', 'Weapon')], ['s', T('Chiêu (4)', 'Skills (4)')], ['a', T('Giáp', 'Armor')], ['l', T('Ngoại hình', 'Look')]].filter((t) => !(loFoe && (t[0] === 'a')));
   let body = '';
   if (loTab === 'w') { body = chipsGroups(WGROUP) + toolbar('lo', 'w') + '<div class="grid" id="fgrid">' + loGrid() + '</div>'; }
   else if (loTab === 's') { body = `<div class="slots">${[0, 1, 2, 3].map((i) => { const id = LO.s[i]; return id ? `<button class="slot on" data-a="unsk" data-v="${id}" style="--c:${SKILL[id].c}"><span>${SKILL[id].icon}</span><small>${esc(L(SKILL[id]))}</small><i>✕</i></button>` : '<div class="slot empty">' + (i + 1) + '</div>'; }).join('')}</div>` + chipsGroups(SGROUP) + toolbar('lo', 's') + '<div class="grid" id="fgrid">' + loGrid() + '</div>'; }
@@ -395,8 +425,8 @@ function preview(c, spec, o) {
   const draw = () => { const dpr = fit(), s = Math.min(ch / 235, cw / 190), bx = cw * (gun ? 0.38 : 0.4), by = ch * 0.87;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
     // bệ đứng: vòng sáng theo hệ vũ khí
-    const gc = el ? el.c : '#e0b45a', g = x.createRadialGradient(bx, by, 4, bx, by, 90 * s); g.addColorStop(0, rgba(gc, 0.42)); g.addColorStop(1, rgba(gc, 0)); x.fillStyle = g; x.beginPath(); x.ellipse(bx, by, 96 * s, 20 * s, 0, 0, 7); x.fill();
-    x.strokeStyle = rgba(gc, 0.55); x.lineWidth = 1.2; x.beginPath(); x.ellipse(bx, by, 62 * s, 11 * s, 0, 0, 7); x.stroke();
+    const gc = el ? el.c : '#d8ccb4', g = x.createRadialGradient(bx, by, 4, bx, by, 90 * s); g.addColorStop(0, rgba(gc, el ? 0.22 : 0.16)); g.addColorStop(1, rgba(gc, 0)); x.fillStyle = g; x.beginPath(); x.ellipse(bx, by, 96 * s, 20 * s, 0, 0, 7); x.fill();
+    x.strokeStyle = rgba(gc, 0.22); x.lineWidth = 1; x.beginPath(); x.ellipse(bx, by, 62 * s, 11 * s, 0, 0, 7); x.stroke();
     x.fillStyle = 'rgba(0,0,0,0.35)'; x.beginPath(); x.ellipse(bx, by, 44 * s, 7 * s, 0, 0, 7); x.fill();
     x.save(); x.translate(bx, by); x.scale(s, s);
     // hiệu ứng chiêu: vòng tụ khí rồi bung ra phía trước
@@ -429,7 +459,7 @@ function facePreview(c) {
   const f = fighter({ w: 'sword', gear: [], col: LO.col, look: pvSpec(LO).look, name: 'pvface', s: [] }); f.ground = true;
   const v = visOf(new Map(), f); v.seed = 2.1; const x = c.getContext('2d'); let t = 0, acc = 1, cw = 0, ch = 0;
   const draw = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth || 160, h = c.clientHeight || 160; if (w !== cw || h !== ch) { cw = w; ch = h; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch); const g = x.createRadialGradient(cw * 0.5, ch * 0.42, 6, cw * 0.5, ch * 0.5, cw * 0.62); g.addColorStop(0, rgba(LO.col, 0.28)); g.addColorStop(1, rgba(LO.col, 0)); x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch); const g = x.createRadialGradient(cw * 0.5, ch * 0.42, 6, cw * 0.5, ch * 0.5, cw * 0.62); g.addColorStop(0, rgba(LO.col, 0.12)); g.addColorStop(1, rgba(LO.col, 0)); x.fillStyle = g; x.fillRect(0, 0, cw, ch);
     const s = Math.min(cw, ch) / 84; x.save(); x.translate(cw * 0.5 - 4 * s, ch * 0.4 + 138 * s); x.scale(s, s); drawHuman(x, f, v, t, { noWeapon: true }); x.restore(); };
   const P = { c, f, step(dt) { t += dt; acc += dt; stepPose(f, v, dt); if (acc >= 1 / 30) { acc = 0; draw(); } } };
   for (let i = 0; i < 30; i++) stepPose(f, v, 0.016); draw();
@@ -533,6 +563,15 @@ export function dirList(w, keys) {
 export const FOOT_D = 'M-.42-.92L-.06-.92L.02-.2Q.3-.04.6.06Q.9.16.86.4Q.82.56.56.56L-.5.56Q-.74.54-.72.24L-.5-.2Z';
 const footSvg = () => '<svg class="foot" viewBox="-1 -1 2 2" aria-hidden="true"><path d="' + FOOT_D + '"/></svg>';
 let FOOTP = null;
+// biểu tượng nét mảnh cho nút cảm ứng (dùng ở main.js drawTouch và bản xem trước trong Cài đặt) – không emoji
+export function drawTouchGlyph(c, id, x, y, r, col) { c.save(); c.translate(x, y); c.strokeStyle = col || '#ece6da'; c.lineWidth = Math.max(1.4, r * 0.075); c.lineCap = 'round'; c.lineJoin = 'round'; const u = r * 0.42; c.beginPath();
+  if (id === 'atk') { c.moveTo(-u * 0.55, u * 0.55); c.lineTo(u, -u); c.moveTo(-u * 0.95, u * 0.15); c.lineTo(-u * 0.15, u * 0.95); c.moveTo(-u * 0.6, u * 0.6); c.lineTo(-u, u); }
+  else if (id === 'hvy') { c.moveTo(-u * 0.85, u * 0.95); c.lineTo(u * 0.25, -u * 0.15); c.stroke(); c.beginPath(); c.moveTo(-u * 0.05, -u * 0.75); c.lineTo(u * 0.45, -u * 1.05); c.lineTo(u * 1.05, -u * 0.05); c.lineTo(u * 0.75, u * 0.45); c.closePath(); }
+  else if (id === 'jump') { c.moveTo(-u * 0.7, u * 0.1); c.lineTo(0, -u * 0.6); c.lineTo(u * 0.7, u * 0.1); c.moveTo(0, -u * 0.6); c.lineTo(0, u * 0.8); c.moveTo(-u * 0.8, -u * 0.95); c.lineTo(u * 0.8, -u * 0.95); }
+  else if (id === 'dodge') { c.moveTo(-u, u * 0.5); c.quadraticCurveTo(-u * 0.1, -u * 0.6, u * 0.9, -u * 0.2); c.moveTo(u * 0.4, -u * 0.6); c.lineTo(u * 0.9, -u * 0.2); c.lineTo(u * 0.45, u * 0.2); c.moveTo(-u * 0.9, u * 0.95); c.lineTo(-u * 0.2, u * 0.95); }
+  else if (id === 'block') { c.moveTo(0, -u); c.lineTo(u * 0.82, -u * 0.62); c.lineTo(u * 0.82, 0); c.quadraticCurveTo(u * 0.75, u * 0.75, 0, u); c.quadraticCurveTo(-u * 0.75, u * 0.75, -u * 0.82, 0); c.lineTo(-u * 0.82, -u * 0.62); c.closePath(); }
+  else if (id === 'rage') { c.moveTo(0, u); c.bezierCurveTo(-u, u, -u * 0.9, 0, -u * 0.2, -u); c.bezierCurveTo(-u * 0.15, -u * 0.3, u * 0.3, -u * 0.3, u * 0.35, -u * 0.6); c.bezierCurveTo(u, -u * 0.1, u * 0.9, u, 0, u); }
+  c.stroke(); c.restore(); }
 export function drawFoot(c, x, y, r, col) { if (!FOOTP && typeof Path2D !== 'undefined') FOOTP = new Path2D(FOOT_D); if (!FOOTP) return; c.save(); c.translate(x, y); c.scale(r, r); c.fillStyle = col || '#fff'; c.fill(FOOTP);
   c.lineWidth = 0.09; c.lineCap = 'round'; c.strokeStyle = col || '#fff'; c.globalAlpha *= 0.7; c.beginPath(); c.moveTo(-0.95, -0.42); c.lineTo(-0.68, -0.42); c.moveTo(-1.02, -0.08); c.lineTo(-0.8, -0.08); c.stroke(); c.restore(); }
 // bảng chung: mặc định cho mọi vũ khí + khác biệt theo nhóm (lấy thẳng từ MOVESET)
@@ -609,8 +648,8 @@ function options(keepY) {
   if (keepY) root.scrollTop = y;
   const nm = sc.querySelector('#nm'); nm.addEventListener('change', () => { S.name = nm.value.trim().slice(0, 14); persist(); });
   const cv = sc.querySelector('#tpv'), draw = () => touchPreview(cv);
-  for (const r of sc.querySelectorAll('input[type=range][data-o]')) { const out = sc.querySelector('output[data-o="' + r.dataset.o + '"]'), k = r.dataset.o, f = k === 'shake' ? (v) => (+v ? pct(+v) : T('Tắt', 'Off')) : pct;
-    r.addEventListener('input', () => { S.opt[k] = Math.round(+r.value * 100) / 100; out.textContent = f(r.value); if (k !== 'shake') { API.touchRelayout && API.touchRelayout(); draw(); } });
+  for (const r of sc.querySelectorAll('input[type=range][data-o]')) { const out = sc.querySelector('output[data-o="' + r.dataset.o + '"]'), k = r.dataset.o, f = k === 'shake' ? (v) => (+v ? pct(+v) : T('Tắt', 'Off')) : pct, fillP = () => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); fillP();
+    r.addEventListener('input', () => { fillP(); S.opt[k] = Math.round(+r.value * 100) / 100; out.textContent = f(r.value); if (k !== 'shake') { API.touchRelayout && API.touchRelayout(); draw(); } });
     r.addEventListener('change', () => { persist(); if (k === 'shake' && API.scene) API.scene.shake = Math.max(API.scene.shake, 9 * S.opt.shake); }); }
   draw(); addEventListener('resize', draw, { once: true });
 }
@@ -618,11 +657,11 @@ function options(keepY) {
 function touchPreview(c) { if (!c || !c.isConnected) return; const dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth || 300, h = c.clientHeight || 170; c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d');
   API.touchRelayout && API.touchRelayout(); const VW = API.vw(), VH = API.vh(), bs = Touch.btns.filter((b) => b.side === 0 || Touch.sides === 1); if (!bs.length) return;
   let mx = 1e9, my = 1e9; for (const b of bs) { mx = Math.min(mx, b.x - b.r); my = Math.min(my, b.y - b.r); } const sz = S.opt.tbSz || 1, rw = (VW - mx) / sz * 1.3 + 16, rh = (VH - my) / sz * 1.3 + 16, k = Math.min(w / rw, h / rh), ox = VW - w / k, oy = VH - h / k, A = S.opt.tbA || 1;
-  x.setTransform(dpr, 0, 0, dpr, 0, 0); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3a2e48'); g.addColorStop(0.7, '#6a4a3a'); g.addColorStop(0.7, '#2a2230'); g.addColorStop(1, '#1a1520'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.setTransform(dpr, 0, 0, dpr, 0, 0); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a2420'); g.addColorStop(0.7, '#4a3a30'); g.addColorStop(0.7, '#1c1815'); g.addColorStop(1, '#100e0c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   x.globalAlpha = A; for (const b of bs) { const px = (b.x - ox) * k, py = (b.y - oy) * k, r = b.r * k; if (px + r < 0 || py + r < 0) continue;
-    x.fillStyle = b.id === 'atk' ? 'rgba(150,24,40,0.6)' : b.id === 'kick' ? 'rgba(150,62,24,0.58)' : 'rgba(12,10,22,0.45)'; x.strokeStyle = 'rgba(224,180,90,0.7)'; x.lineWidth = 1.4; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.stroke();
-    if (b.id === 'kick') { drawFoot(x, px + r * 0.04, py + r * 0.02, r * 0.56, '#fff'); continue; }
-    x.fillStyle = '#fff'; x.font = (r * 0.78 | 0) + 'px system-ui'; x.textAlign = 'center'; x.fillText(b.id[0] === 's' ? String(+b.id[1] + 1) : b.label, px, py + r * 0.28); }
+    x.fillStyle = b.id === 'atk' ? 'rgba(120,40,24,0.4)' : 'rgba(10,9,8,0.4)'; x.strokeStyle = b.id === 'atk' ? 'rgba(224,138,110,0.8)' : 'rgba(236,230,218,0.45)'; x.lineWidth = 1; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.stroke();
+    if (b.id === 'kick') { drawFoot(x, px + r * 0.04, py + r * 0.02, r * 0.5, '#ece6da'); continue; }
+    if (b.id[0] === 's') { x.fillStyle = '#ece6da'; x.font = '700 ' + (r * 0.7 | 0) + 'px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(String(+b.id[1] + 1), px, py + r * 0.25); } else drawTouchGlyph(x, b.id, px, py, r); }
   x.globalAlpha = 1; }
 handlers.gfx = (v) => { if (API.setGfx) API.setGfx(v); else API.setQuality(v === 'low' ? 0 : 1); options(true); };
 handlers.nums = () => { S.opt.nums = S.opt.nums === 0 ? 1 : 0; persist(); options(true); };
@@ -662,7 +701,7 @@ handlers.rmenu = () => API.menu();
 let shopO = null;
 function shop(o) {
   shopO = o; const items = o.items().map((it, i) => { const k = it.it ? (WEAPON[it.it.id] === it.it ? 'w' : 's') : ''; return `<div class="card shopi ${it.done ? 'on' : ''}${it.it ? cardAttr(k, it.it) : ' r-c'}"><span class="cv">${it.icon}</span><span class="ct">${it.it ? '<span class="cm">' + rarTag(it.it) + '</span>' : ''}<b>${esc(it.name)}</b><small>${it.desc}</small></span><button class="btn ${it.can && !it.done ? 'primary' : ''}" data-a="sbuy" data-v="${i}" ${it.done ? 'disabled' : ''}>${String(it.label).replace('💰 ', coin())}</button></div>`; }).join('');
-  show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${esc(o.leave || T('Rời cửa hàng', 'Leave shop'))}</button>${o.equip ? '<button class="btn" data-a="sequip">🎽 ' + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
+  show(hdr(o.title, 'sclose') + `<p class="note">${o.note || ''}</p><div class="grid wide">${items || '<p class="note">' + T('Đã mua hết.', 'Sold out.') + '</p>'}</div><div class="row"><button class="btn" data-a="sclose">${esc(o.leave || T('Rời cửa hàng', 'Leave shop'))}</button>${o.equip ? '<button class="btn" data-a="sequip">' + gl('load') + T('Thay trang bị', 'Change loadout') + '</button>' : ''}</div>`, 'shop');
 }
 handlers.sbuy = (v) => { const it = shopO.items()[+v]; if (it && it.open) { sfx('ui'); it.open(); return; } if (!it || it.done) return; if (!it.can) { sfx('err'); Hub.toast(it.why || T('Không đủ vàng', 'Not enough gold')); return; } it.buy(); sfx('buy'); persist(); shop(shopO); };
 handlers.sclose = () => { const o = shopO; shopO = null; UI.hide(); o && o.close && o.close(); };
