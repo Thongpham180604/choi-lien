@@ -376,9 +376,9 @@ export class Scene {
     this._b = b; if (this._tags) this._tags.length = 0; for (const f of order) this.drawFighter(ctx, f, WX, WY, z, dt, opt);
     if (this._tags && this._tags.length) this.drawTags(ctx, vw, vh, z);
     // dấu mục tiêu đang khoá
-    if (opt && opt.lt && !opt.lt.dead) { const f = opt.lt, x = WX(f.rx != null ? f.rx : f.x), yb = WY(f.ry != null ? f.ry : f.y), top = yb - ((f.hh || 150) * f.sc + 34) * z - Math.abs(Math.sin(T * 5)) * 6 * z, k = Math.max(0.7, z);
-      ctx.save(); ctx.strokeStyle = 'rgba(255,214,90,0.85)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, yb + 2, 38 * f.sc * z, 9 * z, 0, 0, TAU); ctx.stroke();
-      ctx.fillStyle = '#ffd65a'; ctx.strokeStyle = 'rgba(60,30,0,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top + 12 * k); ctx.lineTo(x - 9 * k, top); ctx.lineTo(x + 9 * k, top); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    if (opt && opt.lt && !opt.lt.dead) { const f = opt.lt, x = WX(f.rx != null ? f.rx : f.x), yb = WY(f.ry != null ? f.ry : f.y), top = yb - ((f.hh || 150) * f.sc + 18) * z - Math.abs(Math.sin(T * 3)) * 3 * z, k = Math.min(1.2, Math.max(0.7, z));
+      ctx.save(); ctx.strokeStyle = 'rgba(224,138,110,0.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, yb + 2, 34 * f.sc * z, 7 * z, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = 'rgba(224,138,110,0.85)'; ctx.strokeStyle = 'rgba(20,10,8,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, top + 8 * k); ctx.lineTo(x - 6 * k, top); ctx.lineTo(x + 6 * k, top); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
     // đạn/chiêu
     for (const p of b.p) this.drawProj(ctx, p, WX, WY, z, T);
     this.drawFx(ctx, b, WX, WY, z, dt, 1);

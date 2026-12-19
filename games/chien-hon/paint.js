@@ -660,7 +660,7 @@ function drawScarf(ctx, S, c, O, flat) {
     ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(L[0], L[1]); for (let i = 1; i < n; i++) ctx.lineTo(L[i * 2] * 0.7 + P[i * 2] * 0.3, L[i * 2 + 1] * 0.7 + P[i * 2 + 1] * 0.3); ctx.stroke(); }
 }
 // ---------- vũ khí ---------- (vẽ trong wpn.js: tỉ lệ & chất liệu thật)
-import { drawWeapon, drawShield, WV, tipOut } from './wpn.js';
+import { drawWeapon, drawShield, WV, tipOut, gripOf } from './wpn.js';
 export { drawWeapon };
 function poly(ctx, P, n) { ctx.beginPath(); ctx.moveTo(P[0], P[1]); for (let i = 2; i < (n || P.length); i += 2) ctx.lineTo(P[i], P[i + 1]); ctx.closePath(); }
 
@@ -939,7 +939,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   const wAng = rag ? Math.atan2(J[8] - J[6], J[9] - J[7]) / R + 10 : yw ? Math.atan2(Math.sin(p[11] * R) * Math.max(0.25, yw[0]), Math.cos(p[11] * R)) / R : p[11];
   { const d = f.w.draw || {}, gun = f.w.kind === 'gun', two = !rag && !(opt && opt.noWeapon) && !d.twin && !d.shield && (gun ? d.t !== 'bow' && d.t !== 'xbow' : f.w.g === 'heavy' || d.t === 'pole' || d.t === 'bat' || styleOf(f) === 'katana' || styleOf(f) === 'great');
     if (two && f.st !== 'hit' && f.st !== 'down' && f.st !== 'dodge' && f.st !== 'cast' && f.st !== 'chan' && !(f.st === 'atk' && f.mv && f.mv.pose === 'kick' && !f.mv.leg)) {
-      const ux = Math.sin(wAng * R), uy = Math.cos(wAng * R), off = gun ? (rifle(d) ? (d.len || 30) * 0.42 : (d.len || 30) >= 34 || d.wide || d.tube || d.barrels ? 15 : 3) : d.t === 'pole' ? -16 : styleOf(f) === 'great' ? -13 : d.t === 'blade' || d.t === 'saber' ? -8 : -10, gx = J[8] + ux * off, gy = J[9] + uy * off, sx = J[24], sy = J[25];
+      const ux = Math.sin(wAng * R), uy = Math.cos(wAng * R), off = gun ? (rifle(d) ? (d.len || 30) * 0.42 : (d.len || 30) >= 34 || d.wide || d.tube || d.barrels ? 15 : 3) : Math.max(-30, Math.min(-6, (gripOf(f.w) || {}).off2 ?? (d.t === 'pole' ? -16 : -10))), gx = J[8] + ux * off, gy = J[9] + uy * off, sx = J[24], sy = J[25];
       const L1 = 30, L2 = 27, dx = gx - sx, dy = gy - sy, dd = Math.hypot(dx, dy);
       if (dd < (L1 + L2) * 0.99 && dd > 8) { const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + dd * dd - L2 * L2) / (2 * L1 * dd)))), base = Math.atan2(dy, dx);
         let ex = sx + Math.cos(base + a) * L1, ey = sy + Math.sin(base + a) * L1; const ex2 = sx + Math.cos(base - a) * L1, ey2 = sy + Math.sin(base - a) * L1; if (ey2 > ey) { ex = ex2; ey = ey2; }

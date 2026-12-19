@@ -103,11 +103,11 @@ export function secondary(f, v, dt) {
   const tl = f.ground && (f.st === 'run' || f.st === 'idle' || f.st === 'block') ? Math.max(-9, Math.min(9, acc * f.face * 0.006)) : 0;
   const d = Math.min(dt, 1 / 30);
   // lò xo tắt dần (hơi vọt qua rồi về) → cảm giác có khối lượng
-  v.lnv += ((tl - v.ln) * 160 - v.lnv * 16) * d; v.ln += v.lnv * d;
-  v.flv += (-v.fl * 260 - v.flv * 14) * d; v.fl += v.flv * d;
+  v.lnv += ((tl - v.ln) * 160 - v.lnv * 20) * d; v.ln += v.lnv * d;
+  v.flv += (-v.fl * 260 - v.flv * 28) * d; v.fl += v.flv * d;
   // đẩy lùi: lò xo cứng hơn, tắt nhanh (thân dồn về sau rồi chân kéo theo), xoắn: lò xo chậm hơn, nặng
-  v.svv += (-v.sv * 170 - v.svv * 19) * d; v.sv += v.svv * d;
-  v.tqv += (-v.tq * 120 - v.tqv * 13) * d; v.tq += v.tqv * d;
+  v.svv += (-v.sv * 170 - v.svv * 22) * d; v.sv += v.svv * d;
+  v.tqv += (-v.tq * 120 - v.tqv * 19) * d; v.tq += v.tqv * d;
   const p = v.dp || (v.dp = new Float32Array(v.p.length)), k = v.fl, sv = v.sv, tq = v.tq; p.set(v.p);
   if (Math.abs(k) + Math.abs(v.ln) + Math.abs(sv) * 0.05 + Math.abs(tq) < 0.002) return;
   p[0] += v.ln - k * 16 - sv * 0.9; p[1] += k * 22; p[2] -= k * 18 - tq * 14; p[4] -= k * 24 + tq * 20; p[10] += Math.abs(k) * 4 + Math.abs(sv) * 0.25;

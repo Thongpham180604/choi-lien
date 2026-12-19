@@ -295,7 +295,7 @@ handlers.fmore = (v) => { FS[v].n += 120; const g = root.querySelector('#fgrid')
 let LO = null, loTab = 'w', loGroup = 'all', loWho = 1, loFoe = false, loBack = null, loProg = false;
 function loadout(o) {
   loWho = o.who || 1; loFoe = !!o.foe; loProg = !!o.prog && !loFoe; loBack = o.back || null; LO = loFoe ? JSON.parse(JSON.stringify(foeCfg || { w: 'katana', s: ['fire', 'blink'], gear: [], col: '#5ad8ff', look: { skin: '#e8b98f', hair: 'short', hairC: '#3a2a20' } })) : (loWho === 2 ? S.load2 : loProg ? S.loadP : S.load);
-  LO.look = LO.look || { skin: '#f3d2b5', hair: 'spiky', hairC: '#1e1a2a' }; LO.gear = LO.gear || [];
+  LO.look = LO.look || { skin: '#f3d2b5', hair: 'topknot', hairC: '#1e1a2a' }; LO.gear = LO.gear || [];
   renderLoad();
 }
 const GI = { head: '⛑', body: '🥋', feet: '🥾', charm: '📿' };
@@ -365,14 +365,14 @@ function lookBody() { const lk = LO.look, fit = lk.fit && LOOKS.OUTFITS.find((o)
   const mk = lk.mark == null ? null : lk.mark, bd = lk.beard == null ? null : lk.beard;
   return `<h3>${T('Bộ trang phục', 'Outfit set')}</h3><div class="fits">${fits}</div>
     <h3>${fit ? T('Màu nhấn · hào quang', 'Accent · aura colour') : T('Màu áo', 'Outfit colour')}</h3><div class="chips">${COLORS.map((c) => lkSw('col', c, LO.col === c)).join('')}</div>
-    <h3>${T('Kiểu tóc', 'Hair')}</h3><div class="chips lkc">${LOOKS.HAIRS_ALL.map((h) => lkChip('hair', h, (lk.hair || 'spiky') === h, NM(LOOKS.HAIR_NAMES, h))).join('')}</div>
+    <h3>${T('Kiểu tóc', 'Hair')}</h3><div class="chips lkc">${LOOKS.HAIRS_ALL.map((h) => lkChip('hair', h, (lk.hair || 'topknot') === h, NM(LOOKS.HAIR_NAMES, h))).join('')}</div>
     <h3>${T('Màu tóc', 'Hair colour')}</h3><div class="chips">${LOOKS.HAIRC.map((c) => lkSw('hairc', c, lk.hairC === c)).join('')}</div>
     <h3>${T('Râu', 'Beard')}</h3><div class="chips lkc">${LOOKS.BEARDS.map((b) => lkChip('beard', b, bd === b, NM(LOOKS.BEARD_NAMES, b))).join('')}</div>
     <h3>${T('Dấu trên mặt', 'Face mark')}</h3><div class="chips lkc">${LOOKS.MARKS.map((m) => lkChip('mark', m, mk === m, NM(LOOKS.MARK_NAMES, m))).join('')}</div>
     <h3>${T('Màu mắt', 'Eyes')}</h3><div class="chips">${LOOKS.EYES.map((c) => lkSw('eye', c, (lk.eye || LOOKS.EYES[0]) === c)).join('')}</div>
     <h3>${T('Màu da', 'Skin')}</h3><div class="chips">${LOOKS.SKINS.map((c) => lkSw('skin', c, lk.skin === c)).join('')}</div>`; }
 function lookSum() { const lk = LO.look, fit = lk.fit && LOOKS.OUTFITS.find((o) => o.id === lk.fit), b = lk.beard == null ? null : lk.beard, m = lk.mark == null ? null : lk.mark;
-  return '<b>' + esc(fit ? L(fit) : T('Theo màu áo', 'Custom colour')) + '</b><span>' + esc(NM(LOOKS.HAIR_NAMES, lk.hair || 'spiky')) + (b ? ' · ' + esc(NM(LOOKS.BEARD_NAMES, b)) : '') + (m ? ' · ' + esc(NM(LOOKS.MARK_NAMES, m)) : '') + '</span>'; }
+  return '<b>' + esc(fit ? L(fit) : T('Theo màu áo', 'Custom colour')) + '</b><span>' + esc(NM(LOOKS.HAIR_NAMES, lk.hair || 'topkky')) + (b ? ' · ' + esc(NM(LOOKS.BEARD_NAMES, b)) : '') + (m ? ' · ' + esc(NM(LOOKS.MARK_NAMES, m)) : '') + '</span>'; }
 function lookSet(fn) { fn(LO.look); save(); const sp = pvSpec(LO);
   for (const P of [loPV, loFace]) if (P && P.f) { P.f.look = sp.look; P.f.col = LO.col; if (RM) P.step(0.016); }
   const el = root.querySelector('#lookp'), sm = root.querySelector('#lksum'); if (sm) sm.innerHTML = lookSum(); if (el) el.innerHTML = lookBody(); else renderLoad(true); }
