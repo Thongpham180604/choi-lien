@@ -1,5 +1,5 @@
 // Máy Bay Giấy – giữ để ngóc mũi lên, thả để chúc xuống lấy đà. Chui qua vòng gió để tăng tốc, nhặt sao, né cây và đàn chim. Bay được bao xa?
-import { arcade, Hub, T, text, rand, irand, pick, clamp } from './arcade.js';
+import { arcade, Hub, T, text, rand, irand, pick, clamp, hud } from './arcade.js';
 const W = 360, H = 600, GROUND = H - 56, SX = 110;
 arcade({
   perks: [['lift', '🪶', 'Giấy nhẹ', 'Light paper', 'Rơi chậm và mất ít đà khi bay lên', 'Sink slower and lose less speed climbing', 3, 50], ['boost', '🌀', 'Vòng gió mạnh', 'Strong rings', 'Vòng gió tăng tốc thêm 12%', 'Wind rings give 12% more speed', 3, 60], ['tape', '🩹', 'Băng dính', 'Tape patch', 'Chịu được 1 lần va chạm', 'Survive one crash into a bird or tree', 2, 140]],
@@ -49,7 +49,7 @@ arcade({
       else { const y = o.y + Math.sin(o.ph + g.x * 0.01) * 10; ctx.fillStyle = o.c; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x - 6, y - 30, 12, 60); ctx.strokeStyle = '#8a6440'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 14, y + 26); ctx.lineTo(x - 8, y + 44); ctx.moveTo(x + 14, y + 26); ctx.lineTo(x + 8, y + 44); ctx.stroke(); ctx.fillStyle = '#c99a62'; ctx.fillRect(x - 9, y + 42, 18, 12); } }
     ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2; ctx.beginPath(); g.trail.forEach(([tx, ty], i) => (i ? ctx.lineTo(tx - cx, ty) : ctx.moveTo(tx - cx, ty))); ctx.stroke();
     ctx.save(); ctx.translate(SX, g.y); ctx.rotate(g.a); ctx.globalAlpha = g.inv > 0 && (api.t * 12 | 0) % 2 ? 0.5 : 1; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-18, -12); ctx.lineTo(-10, 0); ctx.lineTo(-18, 10); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#e2d8f2'; ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-10, 0); ctx.lineTo(-14, 6); ctx.closePath(); ctx.fill(); ctx.restore();
-    text(ctx, Math.floor(g.x / 10) + ' m', W / 2, 40, 24, '#352d5c', 'center', 900); text(ctx, '⭐ ' + g.stars + '  🌀 ' + g.rings + (g.hp ? '  🩹 ' + g.hp : ''), W / 2, 62, 13, '#655e85', 'center', 800);
+    text(ctx, Math.floor(g.x / 10) + ' m', W / 2, 40, 24, '#352d5c', 'center', 900); hud(ctx, [['star', String(g.stars)], ['ring', String(g.rings)]].concat(g.hp ? [['aid', String(g.hp)]] : []), W / 2, 64, 13, '#655e85');
     const sp = clamp((g.sp - 70) / 390, 0, 1); ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.fillRect(W - 24, 90, 8, 120); ctx.fillStyle = sp > 0.6 ? '#3fb47a' : sp < 0.15 ? '#e8536f' : '#f2c14e'; ctx.fillRect(W - 24, 210 - 120 * sp, 8, 120 * sp);
   }
 });

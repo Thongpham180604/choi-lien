@@ -34,11 +34,12 @@ duel({
     const dx = op.x - me.x; return { x: Math.sign(dx) * 0.8, y: Math.sin(performance.now() / 500) * 0.4, hold: false }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    ctx.fillStyle = '#d9f0e4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#cbe8d8'; for (let y = 0; y < H; y += 40) ctx.fillRect(0, y, W, 20);
+    for (let y = 0, k = 0; y < H; y += 30, k++) { ctx.fillStyle = k % 2 ? '#a6dca0' : '#9bd695'; ctx.fillRect(0, y, W, 30); } ctx.fillStyle = 'rgba(255,255,255,.3)'; for (let k = 0; k < 40; k++) { const x = (k * 89) % W, y = (k * 137) % H; ctx.fillRect(x, y, 2, 5); ctx.fillRect(x + 3, y + 1, 2, 4); }
+    ctx.fillStyle = 'rgba(95,184,232,.18)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse((k * 71 + 30) % W, (k * 113 + 80) % H, 22, 9, 0, 0, 7); ctx.fill(); } // vũng nước
     ctx.fillStyle = '#fff'; ctx.fillRect(0, H / 2 - 2, W, 4);
     if (g.pick) { const s = 1 + Math.sin(t * 6) * 0.1; ctx.fillStyle = '#5fb8e8'; ctx.beginPath(); ctx.ellipse(g.pick.x, g.pick.y, 10 * s, 12 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(g.pick.x - 3, g.pick.y - 4, 3, 0, 7); ctx.fill(); }
     g.box.forEach((b) => { ctx.fillStyle = '#b98a5a'; ctx.beginPath(); ctx.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 4); ctx.fill(); ctx.strokeStyle = '#8a6440'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x - b.w / 2 + 4, b.y - b.h / 2 + 4); ctx.lineTo(b.x + b.w / 2 - 4, b.y + b.h / 2 - 4); ctx.moveTo(b.x + b.w / 2 - 4, b.y - b.h / 2 + 4); ctx.lineTo(b.x - b.w / 2 + 4, b.y + b.h / 2 - 4); ctx.stroke(); });
-    ctx.fillStyle = '#6fc3ef'; g.d.forEach((d) => { ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, 7); ctx.fill(); });
+    g.d.forEach((d) => { ctx.fillStyle = 'rgba(111,195,239,.35)'; ctx.beginPath(); ctx.arc(d.x, d.y, 5, 0, 7); ctx.fill(); ctx.fillStyle = '#4fb0e6'; ctx.beginPath(); ctx.arc(d.x, d.y, 3, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(d.x - 1, d.y - 1, 1, 0, 7); ctx.fill(); });
     g.p.forEach((p, i) => { if (!p) return; const e = g.p[1 - i], a = Math.atan2(e.y - p.y, e.x - p.x);
       ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 12, 16, 5, 0, 0, 7); ctx.fill();
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(a); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.roundRect(6, -5, 22, 10, 4); ctx.fill(); ctx.fillStyle = COL[i]; ctx.fillRect(22, -3, 8, 6); ctx.restore();
@@ -47,7 +48,7 @@ duel({
       if (p.has) { ctx.fillStyle = '#5fb8e8'; ctx.beginPath(); ctx.arc(p.x + 16, p.y - 14, 6, 0, 7); ctx.fill(); }
       ctx.save(); if (i) { ctx.translate(W, H); ctx.rotate(Math.PI); } const bx = 14, by = H - 22; ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(bx, by, 120, 9, 4); ctx.fill(); ctx.fillStyle = '#6fc3ef'; ctx.beginPath(); ctx.roundRect(bx, by, 120 * p.tank / 100, 9, 4); ctx.fill();
       ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(W - 134, by, 120, 9, 4); ctx.fill(); ctx.fillStyle = '#2f7fc4'; ctx.beginPath(); ctx.roundRect(W - 134, by, 120 * Math.min(1, p.wet / 100), 9, 4); ctx.fill();
-      ctx.font = '700 10px system-ui'; ctx.fillStyle = '#352d5c'; ctx.textAlign = 'left'; ctx.fillText(T('🔫 Bình nước', '🔫 Tank'), bx, by - 3); ctx.textAlign = 'right'; ctx.fillText(T('💧 Độ ướt ', '💧 Wet ') + Math.min(100, Math.round(p.wet)) + '%', W - 14, by - 3); ctx.restore(); });
+      ctx.font = '800 10px system-ui'; ctx.fillStyle = '#24543a'; ctx.textAlign = 'left'; ctx.fillText(T('Bình nước', 'Tank') + (p.tank < 15 ? T(' – sắp cạn!', ' – low!') : ''), bx, by - 3); ctx.textAlign = 'right'; ctx.fillText(T('Độ ướt ', 'Wet ') + Math.min(100, Math.round(p.wet)) + '%', W - 14, by - 3); ctx.restore(); });
     g.bal.forEach((b) => { const x = b.x0 + (b.x1 - b.x0) * b.t, y = b.y0 + (b.y1 - b.y0) * b.t, h = Math.sin(b.t * Math.PI) * 60; ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.ellipse(x, y, 8, 3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#5fb8e8'; ctx.beginPath(); ctx.arc(x, y - h, 8 + h * 0.06, 0, 7); ctx.fill(); });
   }
 });

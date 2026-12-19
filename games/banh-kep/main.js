@@ -1,5 +1,5 @@
 // Bánh Kẹp Nhanh Tay – khách xếp hàng gọi bánh, bạn xếp đúng thứ tự nguyên liệu thật nhanh. Mỗi ca một ngày; đạt chỉ tiêu để mở ngày mới với món phức tạp hơn.
-import { arcade, Hub, T, text, panel, rand, irand, pick, clamp } from './arcade.js';
+import { arcade, Hub, T, text, panel, rand, irand, pick, clamp, hud } from './arcade.js';
 const W = 360, H = 600;
 // [id, vi, en, màu, độ dày]
 const ING = [['bot', 'Bánh dưới', 'Bottom bun', '#e8b06a', 14], ['top', 'Bánh trên', 'Top bun', '#e8b06a', 22], ['meat', 'Thịt', 'Patty', '#8a5a3a', 12], ['cheese', 'Phô mai', 'Cheese', '#f2c14e', 5], ['lettuce', 'Xà lách', 'Lettuce', '#7fc96a', 7], ['tomato', 'Cà chua', 'Tomato', '#e8536f', 7], ['egg', 'Trứng', 'Egg', '#fff8ec', 7], ['onion', 'Hành tím', 'Onion', '#b48ad8', 6]];
@@ -33,9 +33,9 @@ arcade({
     for (let i = 0; i < g.nIng; i++) { const b = BTN(i), hint = cur && cur.o[g.stack.length] === i && g.day <= 2; panel(ctx, b[0], b[1], b[2], b[3], 14, hint ? '#efe9ff' : '#fff'); if (hint) { ctx.strokeStyle = '#a99be0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(b[0], b[1], b[2], b[3], 14); ctx.stroke(); }
       drawIng(ctx, b[0] + b[2] / 2, b[1] + 26, i, 0.7); text(ctx, T(ING[i][1], ING[i][2]), b[0] + b[2] / 2, b[1] + 54, 10.5, '#655e85', 'center', 800); text(ctx, String(i + 1), b[0] + 9, b[1] + 15, 10, '#b8b0d0', 'center', 900); }
     if (g.flash > 0) { ctx.fillStyle = 'rgba(232,83,111,' + g.flash * 0.6 + ')'; ctx.fillRect(0, 184, W, 256); }
-    panel(ctx, 8, 190, 110, 26, 13, 'rgba(255,255,255,.85)'); text(ctx, '🪙 ' + g.score + ' / ' + target(g.day), 63, 208, 12.5, g.score >= target(g.day) ? '#3fb47a' : '#352d5c', 'center', 900);
-    panel(ctx, W - 118, 190, 110, 26, 13, 'rgba(255,255,255,.85)'); text(ctx, '⏱ ' + Math.ceil(g.time) + '  ' + '❤️'.repeat(Math.max(0, g.lives)), W - 63, 208, 12, '#352d5c', 'center', 800);
-    if (g.combo >= 3) text(ctx, '🔥 x' + g.combo, W / 2, 240, 15, '#e8536f', 'center', 900);
+    panel(ctx, 8, 190, 110, 26, 13, 'rgba(255,255,255,.85)'); hud(ctx, [['coin', g.score + ' / ' + target(g.day)]], 63, 208, 12.5, g.score >= target(g.day) ? '#3fb47a' : '#352d5c', 'center', 900);
+    panel(ctx, W - 118, 190, 110, 26, 13, 'rgba(255,255,255,.85)'); hud(ctx, [['clock', String(Math.ceil(g.time))], ['heart', String(Math.max(0, g.lives))]], W - 63, 208, 12, g.time < 10 ? '#e8536f' : '#352d5c');
+    if (g.combo >= 3) hud(ctx, [['flame', 'x' + g.combo]], W / 2, 240, 15, '#e8536f', 'center', 900);
     if (api.state === 'ready') text(ctx, T('Ngày ', 'Day ') + g.day, W / 2, 300, 40, 'rgba(53,45,92,.18)', 'center', 900);
   }
 });
@@ -44,7 +44,7 @@ function add(g, api, i) { const c = g.q[0]; if (!c) return; const need = c.o[g.s
   if (i !== need) { g.fall = { s: g.stack.slice(), t: 0 }; g.stack = []; g.combo = 0; g.miss++; g.flash = 0.4; c.p -= 1; Hub.sound.tone(170, 0.12, 'square', 0.07); Hub.vibrate(40); api.shake(3); return; }
   g.stack.push(i); Hub.sound.tone(420 + g.stack.length * 50, 0.04, 'triangle', 0.07);
   if (g.stack.length === c.o.length) { g.combo++; g.best = Math.max(g.best, g.combo); if (g.combo >= 10) Hub.unlock('combo10'); const base = 4 + (c.o.length - 2) * 3, tip = Math.round(base * clamp(c.p / c.pm, 0, 1) * g.tipK), mult = 1 + Math.min(1, g.combo * 0.1), earn = Math.round((base + tip) * mult);
-    g.score += earn; g.served++; g.time += 1; api.P.text(W / 2, 360, '+' + earn + ' 🪙', '#3fb47a'); api.P.burst(W / 2, 390, '#f2c14e', 14, 140, 200); Hub.sound.play('bonus'); g.stack = []; g.q.shift(); if (!g.q.length) { g.q.push(cust(g)); } g.next = Math.min(g.next, 1.2); } }
+    g.score += earn; g.served++; g.time += 1; api.P.text(W / 2, 360, '+' + earn, '#3fb47a'); api.P.burst(W / 2, 390, '#f2c14e', 14, 140, 200); Hub.sound.play('bonus'); g.stack = []; g.q.shift(); if (!g.q.length) { g.q.push(cust(g)); } g.next = Math.min(g.next, 1.2); } }
 function drawStack(ctx, x, y, s, k, n) { let yy = y; for (let j = 0; j < n; j++) { const th = ING[s[j]][4] * k; drawIng(ctx, x, yy - th / 2, s[j], k); yy -= th + 1; } }
 function drawIng(ctx, x, y, i, k) { const w = 70 * k, c = ING[i][3]; ctx.fillStyle = c; ctx.strokeStyle = 'rgba(53,45,92,.2)'; ctx.lineWidth = 1.2; ctx.beginPath();
   if (i === 0) ctx.roundRect(x - w / 2, y - 7 * k, w, 14 * k, [3 * k, 3 * k, 8 * k, 8 * k]);

@@ -26,6 +26,10 @@ function tentIco(ctx, x, y, r, bad) { ctx.fillStyle = bad ? '#e8536f' : '#f29c3c
 puzzle({
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 37), par: (s) => s.par,
+  solve(s) { // gợi ý: gỡ lều đặt sai trước, rồi dựng lều còn thiếu theo lời giải
+    for (let c = 0; c < s.b.length; c++) if (s.b[c] === 1 && !s.sol[c]) return c;
+    for (const want of [0, 2]) for (let c = 0; c < s.b.length; c++) if (s.sol[c] && s.b[c] === want) return c;
+    return null; },
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; const q = r * n + c; ui.cur = q; return s.tree[q] ? null : q; },
   key(c, s, ui, go) { const n = s.n; ui.cur = ui.cur ?? 0; const x = ui.cur % n, y = (ui.cur / n) | 0; ui.kb = true;
     if (c === 'ArrowLeft') ui.cur = y * n + Math.max(0, x - 1); if (c === 'ArrowRight') ui.cur = y * n + Math.min(n - 1, x + 1); if (c === 'ArrowUp') ui.cur = Math.max(0, y - 1) * n + x; if (c === 'ArrowDown') ui.cur = Math.min(n - 1, y + 1) * n + x;

@@ -35,8 +35,11 @@ duel({
   onEnd(i, mode, wins) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#e9e2fb'); sky.addColorStop(1, '#fbf6ee'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#7fc89a'; ctx.fillRect(0, GY, W, H - GY); ctx.fillStyle = '#fff'; ctx.fillRect(14, GY, W - 28, 3); ctx.fillRect(NX - 1, GY, 2, 12);
-    ctx.fillStyle = '#9aa0b5'; ctx.fillRect(NX - 2, GY - NH - 6, 4, NH + 6); ctx.fillStyle = 'rgba(53,45,92,.25)'; for (let y = GY - NH; y < GY - 20; y += 7) ctx.fillRect(NX - 1, y, 2, 4); ctx.fillStyle = '#fff'; ctx.fillRect(NX - 3, GY - NH - 6, 6, 5);
+    // nhà thi đấu: tường gạch nhạt, cửa sổ cao, băng rôn, khán đài
+    ctx.fillStyle = 'rgba(123,104,200,.08)'; for (let x = 30; x < W; x += 110) { ctx.beginPath(); ctx.roundRect(x, 22, 60, 70, [30, 30, 4, 4]); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.roundRect(x + 5, 27, 50, 60, [25, 25, 3, 3]); ctx.fill(); ctx.fillStyle = 'rgba(123,104,200,.08)'; }
+    ctx.fillStyle = '#5b4f94'; ctx.fillRect(0, GY - 46, W, 10); for (let x = 8; x < W; x += 16) { ctx.fillStyle = ['#7b68c8', '#e8536f', '#f2c14e', '#3fb47a'][(x / 16 | 0) % 4]; ctx.beginPath(); ctx.arc(x, GY - 52 + Math.sin(t * 4 + x) * 1.2, 5, 0, 7); ctx.fill(); } // hàng khán giả
+    ctx.fillStyle = '#4fae7a'; ctx.fillRect(0, GY, W, H - GY); ctx.fillStyle = '#3f9a68'; ctx.fillRect(0, GY + 14, W, H - GY - 14); ctx.fillStyle = '#fff'; ctx.fillRect(14, GY, W - 28, 3); ctx.fillRect(14, GY, 3, 10); ctx.fillRect(W - 17, GY, 3, 10); ctx.fillRect(NX - 120, GY, 2, 8); ctx.fillRect(NX + 118, GY, 2, 8); ctx.fillRect(NX - 1, GY, 2, 12);
+    ctx.fillStyle = '#9aa0b5'; ctx.fillRect(NX - 2, GY - NH - 6, 4, NH + 6); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(NX - 4, GY - NH, 8, 34); ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let y = GY - NH + 4; y < GY - NH + 34; y += 5) { ctx.moveTo(NX - 4, y); ctx.lineTo(NX + 4, y); } ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(NX - 4, GY - NH - 2, 8, 4); ctx.fillStyle = '#fff'; ctx.fillRect(NX - 3, GY - NH - 6, 6, 5);
     g.p.forEach((p, i) => { if (!p) return; const f = p.f, sw = p.sw > 0 ? 1 - p.sw / 0.22 : 0;
       ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.ellipse(p.x, GY + 2, 18, 5, 0, 0, 7); ctx.fill();
       ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x - 6, p.y - 22); ctx.lineTo(p.x - 9, p.y); ctx.moveTo(p.x + 6, p.y - 22); ctx.lineTo(p.x + 9, p.y); ctx.stroke();

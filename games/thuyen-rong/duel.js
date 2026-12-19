@@ -1,7 +1,7 @@
 // Khung game đối kháng thời gian thực 2 người cho GameGame: 2 người cùng máy (bàn phím chia đôi hoặc mỗi người nửa màn hình cảm ứng) hoặc đấu máy.
 // Điều khiển trả về { x, y } trong khoảng -1..1 và a (nút hành động). P1: W A S D + Space/F · P2: mũi tên + Enter/L (đấu máy: P1 dùng được cả hai).
-import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT } from './kit.js';
-export { Hub, T, $, text, panel, particles };
+import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT, icon, icons, iconText, ease, accent } from './kit.js';
+export { Hub, T, $, text, panel, particles, icon, icons, iconText, ease };
 const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function duel(cfg) {
@@ -10,7 +10,8 @@ export function duel(cfg) {
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
-  let lv = Hub.get('lv', 1), aiLast = null, aiDt = 0; // bậc thang đấu máy 1..10: máy phản xạ nhanh dần
+  let lv = Hub.get('lv', 1), aiLast = null, aiQ = []; // bậc thang đấu máy 1..10: máy phản xạ nhanh dần (độ trễ phản xạ 0,2 s → 0,02 s)
+  let stop = 0, flash = 0, shake = 0, bannerT = 0, goT = 0, lastPt = -1; // cảm giác: khựng hình khi ghi điểm, chớp sáng, rung màn, chữ BẮT ĐẦU
   const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter', 'KeyF', 'KeyL'].includes(c)) begin(); press(c); if (state === 'play' && cfg.key) cfg.key(c, g, api); });
   const tap = [false, false], touch = [null, null], tapPos = [null, null];
@@ -34,15 +35,15 @@ export function duel(cfg) {
   C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
   const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
-  function reset() { wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
+  function reset() { aiQ = []; aiLast = null; stop = flash = shake = goT = 0; wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
   function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
-  function newRound() { cfg.round(g, mode); state = 'count'; cd = 2.4; Hub.sound.tone(440, 0.08, 'sine', 0.1); }
+  function newRound() { cfg.round(g, mode); state = 'count'; cd = 2.4; aiQ = []; aiLast = null; Hub.sound.tone(440, 0.08, 'sine', 0.1); }
   function point(i, why) {
-    if (state !== 'play') return; wins[i]++; state = 'point'; banner = 1.6; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
+    if (state !== 'play') return; wins[i]++; state = 'point'; banner = 1.6; bannerT = 0; lastPt = i; stop = 0.16; flash = 1; if (!Hub.reducedMotion) shake = 7; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
     Hub.sound.play(cpu() && i === 1 ? 'lose' : 'bonus'); Hub.vibrate && Hub.vibrate(40);
     if (wins[i] >= (cfg.rounds || 3)) { state = 'over'; setTimeout(() => finish(i), 900); }
   }
-  function tie(why) { if (state !== 'play') return; state = 'point'; banner = 1.4; msg = why || T('Hòa hiệp này!', 'Round drawn!'); Hub.sound.play('click'); }
+  function tie(why) { if (state !== 'play') return; state = 'point'; banner = 1.4; bannerT = 0; lastPt = -1; msg = why || T('Hòa hiệp này!', 'Round drawn!'); Hub.sound.play('click'); }
   function name(i) { return cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1); }
   function finish(i) {
     const won = !cpu() || i === 0; if (cfg.onEnd) cfg.onEnd(i, mode, wins, g);
@@ -50,26 +51,55 @@ export function duel(cfg) {
     if (mode === 'duo') { const t = Hub.get('tally', [0, 0]); t[i]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1]); }
     Hub.sound.play(won ? 'win' : 'lose');
     const n = cpu() && i === 0 ? Hub.get('wins', 0) + 1 : Hub.get('wins', 0); if (cpu() && i === 0) Hub.set('wins', n);
+    if (cpu()) { const sk = i === 0 ? Hub.get('streak', 0) + 1 : 0, bs = Math.max(sk, Hub.get('bestStreak', 0)); Hub.set('streak', sk); Hub.set('bestStreak', bs); if (sk >= 2) extra.push(T('Chuỗi thắng: ', 'Win streak: ') + sk + T(' (kỷ lục ', ' (best ') + bs + ')'); }
     Hub.gameOver({ score: cpu() && i === 0 ? n : 0, mode, won, title: cpu() ? (i === 0 ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins')) : name(i) + T(' thắng!', ' wins!'), lines: (cpu() && i === 0 ? [wins[0] + ' – ' + wins[1]] : []).concat(extra), delay: 300, format: cpu() && i === 0 ? (v) => v + T(' trận thắng', ' wins') : () => wins[0] + ' – ' + wins[1] });
   }
   function update(dt) {
-    tg += dt; P.update(dt);
-    if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
+    tg += dt; P.update(dt); flash = Math.max(0, flash - dt * 4); shake = Math.max(0, shake - dt * 30); bannerT += dt; goT = Math.max(0, goT - dt);
+    if (stop > 0) { stop -= dt; return; } // khựng hình ngắn khi có điểm – cú đánh "có lực" hơn
+    if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; goT = 0.6; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
-    if (state === 'play') { const a = ctl(0); let b; if (cpu()) { aiDt += dt; const react = mode === 'cpu' ? 0.3 + 0.07 * lv : 1; if (!aiLast || Math.random() < react) { aiLast = cfg.ai(g, aiDt) || { x: 0, y: 0, a: false }; aiDt = 0; b = aiLast; } else b = { ...aiLast, a: false, tap: null }; } else b = ctl(1); cfg.update(dt, g, [a, b], api); }
+    if (state === 'play') { const a = ctl(0); let b;
+      if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì
+        const delay = mode === 'cpu' ? Math.max(0.02, 0.2 - 0.02 * (lv - 1)) : 0.02, out = cfg.ai(g, dt) || { x: 0, y: 0, a: false };
+        aiQ.push({ t: tg, c: out }); let fire = null; while (aiQ.length && aiQ[0].t <= tg - delay) { const q = aiQ.shift(); aiLast = q.c; if (q.c.a) fire = q.c; }
+        if (aiQ.length > 240) aiQ.splice(0, aiQ.length - 240);
+        b = aiLast ? { ...aiLast, a: !!fire, tap: fire ? fire.tap : null } : { x: 0, y: 0, a: false }; }
+      else b = ctl(1); cfg.update(dt, g, [a, b], api); }
     else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }
   }
+  const R = () => cfg.rounds || 3;
+  function pips(ctx, x, y, n, col, dir) { const N = R(); if (N > 7) return text(ctx, String(n), x, y + 5, 15, col, dir > 0 ? 'left' : 'right', 900); for (let k = 0; k < N; k++) { const px = x + dir * (k * 13 + 5); ctx.beginPath(); ctx.arc(px, y, 4.6, 0, 7); if (k < n) { ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalAlpha = 1; } } }
+  function card(ctx, h, col) { const pw = Math.min(W - 24, 320), x = W / 2 - pw / 2, y = H / 2 - h / 2; ctx.save(); ctx.shadowColor = 'rgba(30,20,70,.35)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6; panel(ctx, x, y, pw, h, 20, 'rgba(255,255,255,.97)'); ctx.restore(); accent(ctx, x, y, pw, h, 20, col); return { x, y, w: pw }; }
+  function wrap(ctx, sub, size) { ctx.font = '700 ' + size + 'px ' + FONT; if (ctx.measureText(sub).width <= Math.min(W - 24, 320) - 28) return [sub]; const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } return [w.slice(0, best).join(' '), w.slice(best).join(' ')]; }
   function render() {
-    const ctx = C.ctx; cfg.draw(ctx, g, tg, api); P.draw(ctx);
-    // điểm
+    const ctx = C.ctx; ctx.save(); if (shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+    cfg.draw(ctx, g, tg, api); P.draw(ctx); ctx.restore();
+    if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
+    // bảng điểm: chấm tròn số hiệp đã thắng (đọc nhanh hơn số)
     const top = cfg.scoreY ?? 26;
-    if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 18, H / 2); text(ctx, String(wins[0]), 0, 34, 26, '#6c58bf', 'center', 900); ctx.rotate(Math.PI); text(ctx, String(wins[1]), 0, 34, 26, '#e8536f', 'center', 900); ctx.restore(); }
-    else { text(ctx, name(0) + ' ' + wins[0], 12, top, 15, '#6c58bf', 'left', 900); text(ctx, wins[1] + ' ' + name(1), W - 12, top, 15, '#e8536f', 'right', 900); }
-    const big = (s, sub) => { ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H / 2 - 50, W, 100); text(ctx, s, W / 2, H / 2 + 6, 30, '#fff', 'center', 900); if (sub) { ctx.font = '700 13px ' + FONT; let L = [sub]; if (ctx.measureText(sub).width > W - 24) { const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } L = [w.slice(0, best).join(' '), w.slice(best).join(' ')]; } const fs = Math.min(13, 13 * (W - 24) / Math.max(...L.map((l) => ctx.measureText(l).width))); L.forEach((l, k) => text(ctx, l, W / 2, H / 2 + (L.length > 1 ? 28 : 34) + k * 15, fs, '#fff', 'center', 700)); } };
-    if (state === 'ready') { const sub = mode === 'cpu' ? rk() : mode === 'duo' && Hub.get('tally', [0, 0])[0] + Hub.get('tally', [0, 0])[1] ? T('Tổng tỉ số: ', 'Overall: ') + Hub.get('tally', [0, 0]).join(' – ') : ''; if (sub) { ctx.fillStyle = 'rgba(53,45,92,.5)'; ctx.fillRect(0, H / 2 - 80, W, 28); text(ctx, sub, W / 2, H / 2 - 61, 13, '#fff', 'center', 800); } }
-    if (state === 'ready') big(T('Chạm để bắt đầu', 'Tap to start'), cfg.split === 'lr' && Hub.isTouch && innerHeight > innerWidth ? T('📱↻ Xoay ngang điện thoại để chơi thoải mái hơn', '📱↻ Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + (cfg.rounds || 3) + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter')));
-    else if (state === 'count') big(String(Math.ceil(cd / 0.8)), T('Thắng ', 'First to ') + (cfg.rounds || 3));
-    else if (state === 'point' || state === 'over') big(msg.length > 28 ? name(wins[0] > wins[1] ? 0 : 1) + ' ★' : msg);
+    if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 14, H / 2); ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.beginPath(); ctx.roundRect(-11, -16 - R() * 13, 22, 32 + R() * 26, 11); ctx.fill(); ctx.rotate(-Math.PI / 2); pips(ctx, -12, 0, wins[0], '#6c58bf', -1); pips(ctx, 12, 0, wins[1], '#e8536f', 1); ctx.restore(); }
+    else { ctx.font = '900 15px ' + FONT; const n0 = name(0), n1 = name(1); text(ctx, n0, 12, top, 15, '#6c58bf', 'left', 900); pips(ctx, 18 + ctx.measureText(n0).width, top - 5, wins[0], '#6c58bf', 1); ctx.font = '900 15px ' + FONT; text(ctx, n1, W - 12, top, 15, '#e8536f', 'right', 900); ctx.font = '900 15px ' + FONT; pips(ctx, W - 18 - ctx.measureText(n1).width, top - 5, wins[1], '#e8536f', -1); }
+    const pop = (t) => (Hub.reducedMotion ? 1 : ease.back(Math.min(1, t * 4)));
+    if (state === 'ready') {
+      const tally = Hub.get('tally', [0, 0]), hint = W > H && Hub.isTouch && innerHeight > innerWidth ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + R() + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter'));
+      const L = wrap(ctx, hint, 12.5), extraH = mode === 'cpu' ? 50 : mode === 'duo' && tally[0] + tally[1] ? 26 : 0, h = 74 + L.length * 16 + extraH, c = card(ctx, h, '#7b68c8');
+      let y = c.y + 38; text(ctx, T('Chạm để bắt đầu', 'Tap to start'), W / 2, y, 22, '#352d5c', 'center', 900); y += 24;
+      L.forEach((l) => { text(ctx, l, W / 2, y, 12.5, '#655e85', 'center', 700); y += 16; });
+      if (mode === 'cpu') { y += 8; icon(ctx, lv >= 10 ? 'crown' : 'medal', c.x + 30, y + 8, 13); text(ctx, T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]), c.x + 50, y + 6, 14, '#352d5c', 'left', 900);
+        for (let k = 0; k < 10; k++) { ctx.fillStyle = k < lv ? (k >= 9 ? '#f2c14e' : '#7b68c8') : '#e3dcef'; ctx.beginPath(); ctx.roundRect(c.x + 50 + k * ((c.w - 70) / 10), y + 16, (c.w - 70) / 10 - 3, 6, 3); ctx.fill(); }
+        const sk = Hub.get('streak', 0); text(ctx, sk >= 2 ? T('Chuỗi thắng ', 'Win streak ') + sk : T('Thắng để lên bậc – máy mạnh dần', 'Win to climb – the CPU gets tougher'), c.x + 50, y + 38, 11.5, sk >= 2 ? '#e8536f' : '#8a83a8', 'left', 800); }
+      else if (extraH) { y += 6; text(ctx, T('Tổng tỉ số: ', 'Overall: ') + tally.join(' – '), W / 2, y + 6, 13.5, '#6c58bf', 'center', 900); }
+    } else if (state === 'count') {
+      const n = Math.ceil(cd / 0.8), k = pop(0.8 - (cd - (n - 1) * 0.8)), mp = wins[0] === R() - 1 || wins[1] === R() - 1;
+      ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.fillStyle = 'rgba(40,32,78,.55)'; ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.fill(); text(ctx, String(n), 0, 14, 40, '#fff', 'center', 900); ctx.restore();
+      const sub = mp ? T('Điểm quyết định!', 'Match point!') : T('Hiệp ', 'Round ') + (wins[0] + wins[1] + 1) + ' · ' + T('thắng ', 'first to ') + R();
+      ctx.font = '800 13px ' + FONT; const sw = ctx.measureText(sub).width + 24; panel(ctx, W / 2 - sw / 2, H / 2 + 50, sw, 26, 13, mp ? '#e8536f' : 'rgba(40,32,78,.55)'); text(ctx, sub, W / 2, H / 2 + 68, 13, '#fff', 'center', 800);
+    } else if (state === 'play' && goT > 0) { const a = Math.min(1, goT * 3), k = 1 + (0.6 - goT) * 0.6; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.font = '900 34px ' + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(40,32,78,.75)'; ctx.strokeText(T('BẮT ĐẦU!', 'GO!'), 0, 12); ctx.fillStyle = '#fff'; ctx.fillText(T('BẮT ĐẦU!', 'GO!'), 0, 12); ctx.restore(); }
+    else if (state === 'point' || state === 'over') {
+      const col = lastPt === 0 ? '#7b68c8' : lastPt === 1 ? '#e8536f' : '#9aa0b5', L = wrap(ctx, msg, 15), k = pop(bannerT);
+      ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); const c = card(ctx, 52 + L.length * 20, col);
+      L.forEach((l, j) => text(ctx, l, W / 2, c.y + 36 + j * 20, 16, '#352d5c', 'center', 900)); pips(ctx, W / 2 - 8, c.y + 44 + L.length * 20 - 6, wins[0], '#6c58bf', -1); pips(ctx, W / 2 + 8, c.y + 44 + L.length * 20 - 6, wins[1], '#e8536f', 1); ctx.restore(); }
   }
   const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, W, H, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
   seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });

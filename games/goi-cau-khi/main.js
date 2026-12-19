@@ -1,5 +1,5 @@
 // Đánh Gối Cầu Khỉ – hai người đứng trên khúc gỗ bắc qua suối. Giữ thăng bằng bằng cách nghiêng ngược lại, vụt gối cao/thấp; cúi để né đòn cao, nhảy để né đòn thấp. Ai rơi xuống suối thua hiệp.
-import { duel, Hub, T } from './duel.js';
+import { duel, Hub, T, icon } from './duel.js';
 const W = 640, H = 360, LOGY = 230, X = [262, 378], COL = ['#7b68c8', '#e8536f'], WIND = 0.28;
 duel({
   W, H, split: 'lr', rounds: 5,
@@ -31,13 +31,14 @@ duel({
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#cfe9ff'); sky.addColorStop(1, '#f6efe2'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#b9dcb0'; ctx.beginPath(); ctx.moveTo(0, 200); for (let x = 0; x <= W; x += 40) ctx.lineTo(x, 150 - Math.sin(x * 0.011) * 30 - Math.sin(x * 0.03) * 8); ctx.lineTo(W, 200); ctx.fill(); // núi xa
     ctx.fillStyle = '#9fd49a'; ctx.beginPath(); ctx.moveTo(0, 190); ctx.lineTo(150, 200); ctx.lineTo(170, H); ctx.lineTo(0, H); ctx.fill(); ctx.beginPath(); ctx.moveTo(W, 190); ctx.lineTo(W - 150, 200); ctx.lineTo(W - 170, H); ctx.lineTo(W, H); ctx.fill();
-    ctx.fillStyle = '#7cc3e8'; ctx.fillRect(150, 270, W - 300, H - 270); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; for (let k = 0; k < 8; k++) { const x = 160 + ((k * 61 + t * 40) % (W - 330)); ctx.beginPath(); ctx.moveTo(x, 290 + (k % 3) * 20); ctx.lineTo(x + 20, 290 + (k % 3) * 20); ctx.stroke(); }
-    ctx.fillStyle = '#9a6a4a'; ctx.beginPath(); ctx.roundRect(140, LOGY, W - 280, 18, 9); ctx.fill(); ctx.fillStyle = '#b98a5a'; ctx.fillRect(140, LOGY + 3, W - 280, 4);
+    const wg = ctx.createLinearGradient(0, 260, 0, H); wg.addColorStop(0, '#8fd0ee'); wg.addColorStop(1, '#4f9fcf'); ctx.fillStyle = wg; ctx.fillRect(150, 262, W - 300, H - 262); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.ellipse(W / 2, 266, (W - 300) / 2, 5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; for (let k = 0; k < 8; k++) { const x = 160 + ((k * 61 + t * 40) % (W - 330)); ctx.beginPath(); ctx.moveTo(x, 290 + (k % 3) * 20); ctx.lineTo(x + 20, 290 + (k % 3) * 20); ctx.stroke(); }
+    ctx.fillStyle = '#5a3a24'; for (const x of [160, W - 166]) ctx.fillRect(x, LOGY + 10, 6, 270 - LOGY); ctx.fillStyle = '#8a5a3a'; ctx.beginPath(); ctx.roundRect(140, LOGY, W - 280, 18, 9); ctx.fill(); ctx.fillStyle = '#b98a5a'; ctx.fillRect(146, LOGY + 3, W - 292, 4); ctx.strokeStyle = 'rgba(80,50,30,.4)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 170; x < W - 170; x += 50) { ctx.moveTo(x, LOGY + 9); ctx.lineTo(x + 26, LOGY + 11); } ctx.stroke(); ctx.fillStyle = '#d8aa78'; ctx.beginPath(); ctx.ellipse(140, LOGY + 9, 5, 9, 0, 0, 7); ctx.ellipse(W - 140, LOGY + 9, 5, 9, 0, 0, 7); ctx.fill();
     g.f.forEach((f, i) => { if (!f) return; const dir = i ? -1 : 1, x = X[i], ang = f.b * 0.9; ctx.save(); ctx.translate(x, LOGY); ctx.rotate(ang);
       const duck = f.pose === 1 ? 14 : 0, hop = f.pose === -1 ? 10 : 0; ctx.translate(0, -hop);
       ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-6, -24 + duck * 0.5); ctx.lineTo(-9, 0); ctx.moveTo(6, -24 + duck * 0.5); ctx.lineTo(9, 0); ctx.stroke();
-      ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.roundRect(-13, -54 + duck, 26, 32 - duck * 0.3, 9); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -66 + duck, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(dir * 5, -68 + duck, 2, 0, 7); ctx.fill(); if (f.hit > 0) { ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', 0, -86); }
+      ctx.fillStyle = COL[i]; ctx.beginPath(); ctx.roundRect(-13, -54 + duck, 26, 32 - duck * 0.3, 9); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -66 + duck, 13, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(dir * 5, -68 + duck, 2, 0, 7); ctx.fill(); if (f.hit > 0) for (let k = 0; k < 3; k++) { const a = t * 6 + k * 2.09; icon(ctx, 'star', Math.cos(a) * 15, -86 + duck + Math.sin(a) * 4, 4.5); }
       // gối
       const hy = f.h === 'hi' ? -80 : f.h === 'lo' ? -20 : -48; let px = dir * 14, py = -60 + duck, pa = -0.8 * dir;
       if (f.st === 'wind') { px = -dir * 22; py = hy - 18; pa = 0.9 * dir; } else if (f.st === 'swing') { px = dir * 44; py = hy; pa = 0; } else if (f.st === 'rec') { px = dir * 30; py = hy + 10; pa = -0.4 * dir; }

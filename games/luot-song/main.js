@@ -1,5 +1,5 @@
 // Lướt Sóng – Bông lướt trên những con sóng. Giữ để nặng người lao dốc lấy đà, thả để bay qua đỉnh sóng. Tiếp nước êm đúng chiều dốc để được thưởng tốc độ và thêm giờ trước khi mặt trời lặn.
-import { arcade, Hub, T, text, bong, rand, clamp } from './arcade.js';
+import { arcade, Hub, T, text, bong, rand, clamp, hud } from './arcade.js';
 const W = 360, H = 600, G = 520, SX = 110, BASE = H * 0.64;
 const amp = (x) => 50 + Math.min(95, x / 450);
 const hy = (x) => BASE - amp(x) * (0.62 * Math.sin(x * 0.0105) + 0.38 * Math.sin(x * 0.0221 + 1.3));
@@ -36,9 +36,9 @@ arcade({
     ctx.save(); ctx.translate(SX, g.y); ctx.rotate(g.rot); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.ellipse(0, -2, 26, 5, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(-14, -4, 28, 2); ctx.restore();
     bong(ctx, SX - Math.sin(g.rot) * 18, g.y - Math.cos(g.rot) * 18 - 2, 13, { rot: g.rot * 0.6, sq: g.hold ? 0.12 : 0 });
     if (g.y < 0) { ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(SX, 8); ctx.lineTo(SX - 8, 20); ctx.lineTo(SX + 8, 20); ctx.fill(); }
-    text(ctx, Math.floor(g.x / 10) + ' m', W / 2, 40, 22, '#352d5c', 'center', 900); const tc = g.time < 8 ? '#e8536f' : '#352d5c'; text(ctx, '☀️ ' + g.time.toFixed(1) + ' s', 16, 40, 16, tc, 'left', 900); text(ctx, '🐚 ' + g.got, W - 16, 40, 15, '#352d5c', 'right', 900);
-    const p = (g.x % ISLE) / ISLE; ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.fillRect(40, 54, W - 80, 6); ctx.fillStyle = '#3fb47a'; ctx.fillRect(40, 54, (W - 80) * p, 6); text(ctx, '🏝️', W - 32, 62, 14, '#000', 'center', 400);
-    if (g.streak >= 2) text(ctx, '✨ x' + g.streak, W / 2, 84, 14, '#3fb47a', 'center', 900);
+    text(ctx, Math.floor(g.x / 10) + ' m', W / 2, 40, 22, '#352d5c', 'center', 900); const tc = g.time < 8 ? '#e8536f' : '#352d5c'; hud(ctx, [['clock', g.time.toFixed(1) + ' s']], 16, 40, 15, tc, 'left', 900); hud(ctx, [['gem', String(g.got)]], W - 16, 40, 15, '#352d5c', 'right', 900);
+    const p = (g.x % ISLE) / ISLE; ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.fillRect(40, 54, W - 80, 6); ctx.fillStyle = '#3fb47a'; ctx.fillRect(40, 54, (W - 80) * p, 6); ctx.fillStyle = '#f2d59a'; ctx.beginPath(); ctx.ellipse(W - 32, 60, 10, 4, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W - 32, 58); ctx.quadraticCurveTo(W - 30, 50, W - 27, 46); ctx.stroke(); ctx.strokeStyle = '#3fb47a'; ctx.beginPath(); ctx.moveTo(W - 27, 46); ctx.lineTo(W - 36, 48); ctx.moveTo(W - 27, 46); ctx.lineTo(W - 19, 49); ctx.stroke();
+    if (g.streak >= 2) hud(ctx, [['star', 'x' + g.streak]], W / 2, 84, 14, '#3fb47a', 'center', 900);
   }
 });
 function Y(g, x) { const k = g.mode === 'storm' ? 1.5 : 1; return BASE - (BASE - hy(x)) * k; }

@@ -35,6 +35,10 @@ puzzle({
   move(x, y, isDown, s, ui) { if (isDown && ui.drag && ui.sel != null) ui.tgt = towards(s, ui.sel, x, y); return null; },
   up(x, y, s, ui) { if (!ui.drag) return null; ui.drag = false; const t = ui.tgt; ui.tgt = -1; if (ui.sel != null && t >= 0) { const a = ui.sel; ui.sel = null; return [a, t]; } return null; },
   key(c, s, ui, go) { ui.kb = true; if (ui.sel == null) ui.sel = 0; if (c === 'Space' || c === 'Enter') { ui.link = !ui.link; return; } const dir = { ArrowRight: 0, ArrowLeft: 1, ArrowDown: 2, ArrowUp: 3 }[c]; if (dir == null) return; const t = s.nb[ui.sel][dir]; if (t < 0) return; if (ui.link) { ui.link = false; const a = ui.sel; go([a, t]); ui.sel = a; } else ui.sel = t; },
+  solve(s) { // gợi ý: bỏ cầu thừa/sai trước, rồi thêm cầu còn thiếu theo lời giải
+    for (const k in s.br) if ((s.sol[k] || 0) !== s.br[k] && (!s.sol[k] || s.br[k] > s.sol[k])) return k.split(',').map(Number);
+    for (const k in s.sol) if ((s.br[k] || 0) < s.sol[k]) { const m = k.split(',').map(Number); if (!crosses(s, m[0], m[1]) || s.br[k]) return m; }
+    return null; },
   apply(s, [a, b]) { if (!s.nb[a].includes(b)) return null; const k = keyOf(a, b), cur = s.br[k] || 0; if (!cur && crosses(s, a, b)) { Hub.sound.tone(180, 0.08, 'square', 0.05); return null; } const nx = (cur + 1) % 3; if (nx) s.br[k] = nx; else delete s.br[k]; Hub.sound.tone(nx ? 500 + nx * 120 : 280, 0.05, 'sine', 0.08); return s; },
   solved: (s) => { const d = deg(s); return d.every((v, k) => v === s.need[k]) && connected(s); },
   onSolve(mode, i) { if (mode === 's11' && i >= 19) Hub.unlock('architect'); },

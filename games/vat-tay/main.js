@@ -1,5 +1,5 @@
 // Vật Tay – kim lực chạy qua lại, chạm đúng lúc kim vào vùng xanh để ép tay đối thủ. Chạm trượt vào vùng đỏ sẽ bị trượt tay. Giữ (hoặc giữ phím) để gồng chống đỡ, tốn sức.
-import { duel, Hub, T } from './duel.js';
+import { duel, Hub, T, icon } from './duel.js';
 const W = 360, H = 600, CX = W / 2, CY = H / 2, COL = ['#7b68c8', '#e8536f'];
 duel({
   W, H, split: 'tb', rounds: 5,
@@ -25,7 +25,10 @@ duel({
     return { x: 0, y: 0, a: go || sloppy, hold: brace && !go }; },
   onEnd(i, mode, wins) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) { Hub.unlock('win'); if (wins[1] === 0) Hub.unlock('iron'); } },
   draw(ctx, g, t) {
-    ctx.fillStyle = '#f3ece2'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#c9a77a'; ctx.beginPath(); ctx.roundRect(20, 150, W - 40, 300, 22); ctx.fill(); ctx.fillStyle = '#d8b88a'; ctx.beginPath(); ctx.roundRect(28, 158, W - 56, 284, 18); ctx.fill();
+    const bg = ctx.createRadialGradient(CX, CY, 40, CX, CY, 380); bg.addColorStop(0, '#6b5a8f'); bg.addColorStop(1, '#2e2646'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const spot = ctx.createRadialGradient(CX, CY, 10, CX, CY, 230); spot.addColorStop(0, 'rgba(255,240,200,.35)'); spot.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = spot; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(24, 158, W - 40, 300, 22); ctx.fill(); ctx.fillStyle = '#c9a77a'; ctx.beginPath(); ctx.roundRect(20, 150, W - 40, 300, 22); ctx.fill(); ctx.fillStyle = '#d8b88a'; ctx.beginPath(); ctx.roundRect(28, 158, W - 56, 284, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,100,60,.25)'; ctx.lineWidth = 1; ctx.beginPath(); for (let y = 172; y < 440; y += 14) { ctx.moveTo(32, y); ctx.bezierCurveTo(120, y + 5, 240, y - 5, W - 32, y); } ctx.stroke(); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(CX, CY, 30, 0, 7); ctx.fill(); ctx.fillStyle = '#d8b88a'; ctx.beginPath(); ctx.arc(CX, CY, 26, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.fillRect(28, CY + 8, W - 56, 4); ctx.fillStyle = 'rgba(232,83,111,.25)'; ctx.fillRect(28, CY - 12, W - 56, 4);
     // hai cánh tay: góc theo pos (+ nghiêng về phía P2 = P1 đang thắng)
     const ang = (g.pos || 0) * 1.25;
@@ -39,8 +42,8 @@ duel({
     g.p.forEach((p, i) => { if (!p) return; ctx.save(); if (i) { ctx.translate(W, H); ctx.rotate(Math.PI); } const x = 40, y = H - 110, w = W - 80, h = 26;
       ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 13); ctx.fill(); ctx.fillStyle = '#f2c14e'; ctx.fillRect(x + w * (0.5 - zone), y, w * zone * 2, h); ctx.fillStyle = '#7fd08a'; ctx.fillRect(x + w * (0.5 - zone * 0.5), y, w * zone, h); ctx.fillStyle = '#3fb47a'; ctx.fillRect(x + w * (0.5 - zone * 0.25), y, w * zone * 0.5, h);
       ctx.fillStyle = p.stun > 0 ? '#9aa0b5' : '#352d5c'; ctx.beginPath(); ctx.roundRect(x + w * p.n - 4, y - 8, 8, h + 16, 4); ctx.fill();
-      ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(x, y + h + 12, w, 8, 4); ctx.fill(); ctx.fillStyle = p.brace ? '#f2c14e' : COL[i]; ctx.beginPath(); ctx.roundRect(x, y + h + 12, w * p.st / 100, 8, 4); ctx.fill();
-      ctx.font = '700 11px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = '#352d5c'; ctx.fillText(p.brace ? T('💪 Đang gồng', '💪 Bracing') : T('💪 Sức gồng', '💪 Brace'), x, y + h + 34);
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.roundRect(x, y + h + 12, w, 8, 4); ctx.fill(); ctx.fillStyle = p.brace ? '#f2c14e' : COL[i]; ctx.beginPath(); ctx.roundRect(x, y + h + 12, w * p.st / 100, 8, 4); ctx.fill();
+      ctx.font = '700 11px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = p.brace ? '#f2c14e' : '#fff'; ctx.fillText(p.brace ? T('Đang gồng', 'Bracing') : T('Sức gồng (giữ để gồng)', 'Brace (hold)'), x, y + h + 34);
       if (p.tt > 0) { ctx.globalAlpha = Math.min(1, p.tt * 2); ctx.font = '900 22px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = COL[i]; ctx.fillText(p.txt, W / 2, y - 18); ctx.globalAlpha = 1; } ctx.restore(); });
   }
 });
