@@ -18,7 +18,7 @@ turns({
   start(g, i) { g.wind = Math.round((Math.random() * 2 - 1) * 60); },
   tapAt(x, y, g, A) { if (y > H - 38) { const k = Math.floor((x - (W / 2 - 112)) / 56); if (k >= 0 && k < 4 && g.ammo[A.cur][k] > 0) { g.wsel[A.cur] = k; Hub.sound.tone(620, 0.05, 'sine', 0.05); } return true; } return false; },
   key(c, g, A) { const k = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(c); if (k >= 0 && A.state === 'aim' && A.human() && g.ammo[A.cur][k] > 0) g.wsel[A.cur] = k; },
-  score: (g) => g.tk.map((t) => Math.max(0, Math.round(t.hp)) + '❤'),
+  score: (g) => g.tk.map((t) => Math.max(0, Math.round(t.hp)) + ' HP'),
   status: (g, A) => (A.state === 'ready' ? T('Tính gió · chọn đạn ở dưới (1–4)', 'Mind the wind · pick ammo below (1–4)') : (g.wind ? (g.wind < 0 ? '◀ ' : '') + T('Gió ', 'Wind ') + Math.abs(g.wind) + (g.wind > 0 ? ' ▶' : '') : T('Lặng gió', 'Calm'))),
   fire(g, i, a) { g.ang[i] = a.ang; (g.pow ||= [0.6, 0.6])[i] = a.pow; const w = g.wsel[i]; if (WEAP[w][5] < 99) g.ammo[i][w]--; const sp = 200 + a.pow * 520, [mx, my] = muzzle(g, i, a.ang); const angs = w === 1 ? [a.ang - 0.06, a.ang, a.ang + 0.06] : [a.ang];
     g.shells = angs.map((an) => ({ x: mx, y: my, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, w, trail: [], live: true, k: 0 })); if (g.ammo[i][w] <= 0) g.wsel[i] = 0; Hub.sound.tone(90, 0.25, 'sawtooth', 0.12); g.dmgTurn = 0; g.settleT = 0; },
@@ -31,8 +31,8 @@ turns({
     let fall = false; for (const t of g.tk) { const gy = ground(g, t.x); if (t.y < gy - 0.5) { t.y = Math.min(gy, t.y + 160 * dt); fall = true; } else t.y = gy; if (t.flash) t.flash = Math.max(0, t.flash - dt); }
     if (g.shells.some((s) => s.live) || fall) return false; g.settleT += dt; return g.settleT > 0.5; },
   settle(g, i, A) { const humanT = !A.cpu() || i === 0; g.shells = []; if (humanT && g.dmgTurn >= 45) Hub.unlock('direct'); if (g.dmgTurn > 0) g.hitN[i]++;
-    const dead = g.tk.map((t) => t.hp <= 0); if (dead[0] || dead[1]) { const w = dead[0] && dead[1] ? -1 : dead[0] ? 1 : 0; if (w >= 0 && humanT && w === i && g.tk[i].hp >= HP) Hub.unlock('flawless'); return A.end(w, [g.tk.map((t) => Math.max(0, t.hp) + '❤').join(' – ')]); }
-    A.next(1 - i, g.dmgTurn ? '-' + g.dmgTurn + ' 💥' : T('Trượt!', 'Miss!'), ''); },
+    const dead = g.tk.map((t) => t.hp <= 0); if (dead[0] || dead[1]) { const w = dead[0] && dead[1] ? -1 : dead[0] ? 1 : 0; if (w >= 0 && humanT && w === i && g.tk[i].hp >= HP) Hub.unlock('flawless'); return A.end(w, [g.tk.map((t) => Math.max(0, t.hp) + ' HP').join(' – ')]); }
+    A.next(1 - i, g.dmgTurn ? '-' + g.dmgTurn + ' HP' : T('Trượt!', 'Miss!'), ''); },
   ai(g, i, A) { const tg = g.tk[1 - i]; let best = null, bd = 1e9; const s = i === 0 ? 1 : -1;
     for (let a = 0.15; a <= 1.35; a += 0.05) for (let p = 0.25; p <= 1.001; p += 0.025) { const ang = i === 0 ? -a : -Math.PI + a; const [x, y, miss] = path(g, i, ang, p, g.wind); if (miss) continue; const d = Math.hypot(x - tg.x, y - tg.y + 6) + (Math.hypot(x - g.tk[i].x, y - g.tk[i].y) < 40 ? 500 : 0); if (d < bd) { bd = d; best = { ang, pow: p }; } }
     const am = g.ammo[i]; g.wsel[i] = am[3] && tg.hp > 30 && bd < 30 ? 3 : am[1] && bd < 50 && Math.random() < 0.5 ? 1 : am[2] && tg.hp < 25 ? 2 : 0; return best || { ang: i ? -Math.PI + 0.8 : -0.8, pow: 0.6 }; },
@@ -49,6 +49,14 @@ turns({
     for (const f of g.fx) { ctx.fillStyle = 'rgba(242,166,90,' + (0.7 - f.t) + ')'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + f.t), 0, 7); ctx.fill(); }
     if (A.state === 'aim') { const a = A.aim; ctx.fillStyle = COLS[A.cur]; let n = 0; path(g, A.cur, a.ang, a.pow, 0, (x, y, k) => { if (k % 6 === 0) { ctx.globalAlpha = 0.7 - n / 14; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); n++; } return k > 40; }); ctx.globalAlpha = 1;
       text(ctx, Math.round(Math.abs(A.cur === 0 ? -a.ang : Math.PI + a.ang) * 180 / Math.PI) + '° · ' + Math.round(a.pow * 100) + '%', g.tk[A.cur].x, g.tk[A.cur].y - 46, 12, COLS[A.cur], 'center', 900);
-      if (A.human()) WEAP.forEach((w, k) => { const x = W / 2 - 112 + k * 56, y = H - 36, on = g.wsel[A.cur] === k, n = g.ammo[A.cur][k]; ctx.globalAlpha = n > 0 ? 1 : 0.35; ctx.fillStyle = on ? COLS[A.cur] : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(x + 2, y, 52, 32, 9); ctx.fill(); text(ctx, w[0], x + 15, y + 21, 14, '#000', 'center', 900); text(ctx, n >= 99 ? '∞' : '×' + n, x + 38, y + 14, 10, on ? '#fff' : '#352d5c', 'center', 900); text(ctx, T(w[1], w[2]), x + 38, y + 27, 7.5, on ? '#fff' : '#655e85', 'center', 800); ctx.globalAlpha = 1; }); }
+      if (A.human()) WEAP.forEach((w, k) => { const x = W / 2 - 112 + k * 56, y = H - 36, on = g.wsel[A.cur] === k, n = g.ammo[A.cur][k]; ctx.globalAlpha = n > 0 ? 1 : 0.35; ctx.fillStyle = on ? COLS[A.cur] : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(x + 2, y, 52, 32, 9); ctx.fill(); wicon(ctx, k, x + 15, y + 16, on ? '#fff' : '#352d5c'); text(ctx, n >= 99 ? '∞' : '×' + n, x + 38, y + 14, 10, on ? '#fff' : '#352d5c', 'center', 900); text(ctx, T(w[1], w[2]), x + 38, y + 27, 7.5, on ? '#fff' : '#655e85', 'center', 800); ctx.globalAlpha = 1; }); }
   }
 });
+
+// Biểu tượng đạn vẽ tay: thường, ba nòng, đào đất, hạng nặng
+function wicon(ctx, k, x, y, c) { ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  if (k === 0) { ctx.beginPath(); ctx.arc(x, y + 1, 5.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 3, y - 4); ctx.quadraticCurveTo(x + 6, y - 9, x + 9, y - 7); ctx.stroke(); }
+  else if (k === 1) { for (const d of [-1, 0, 1]) { ctx.beginPath(); ctx.arc(x + d * 6, y + 3 - (d ? 0 : 5), 3, 0, 7); ctx.fill(); } }
+  else if (k === 2) { ctx.beginPath(); ctx.moveTo(x - 6, y - 6); ctx.lineTo(x + 6, y - 6); ctx.lineTo(x, y + 8); ctx.closePath(); ctx.fill(); ctx.fillRect(x - 1.5, y - 10, 3, 5); }
+  else { ctx.beginPath(); ctx.arc(x, y + 2, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.moveTo(x - 5, y - 4); ctx.quadraticCurveTo(x - 7, y - 11, x - 2, y - 12); ctx.quadraticCurveTo(x, y - 7, x + 4, y - 11); ctx.quadraticCurveTo(x + 7, y - 6, x + 5, y - 3); ctx.fill(); }
+  ctx.lineCap = 'butt'; }

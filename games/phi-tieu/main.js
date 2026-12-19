@@ -23,7 +23,7 @@ const api = turns({
   clamp(a) { a.x = Math.max(10, Math.min(W - 10, a.x)); a.y = Math.max(40, Math.min(H - 20, a.y)); },
   start(g, i) { if (!g.left) { g.left = 3; g.start = g.rem[i]; g.darts = []; g.turnPts = 0; } },
   score: (g) => g.rem,
-  status: (g, a) => (a.state === 'ready' ? T('301 · về đúng 0', '301 · hit exactly 0') : '🎯 ' + (3 - g.left + (a.state === 'aim' ? 1 : 0)) + '/3 · +' + g.turnPts),
+  status: (g, a) => (a.state === 'ready' ? T('301 · về đúng 0', '301 · hit exactly 0') : T('Phi ', 'Dart ') + (3 - g.left + (a.state === 'aim' ? 1 : 0)) + '/3 · +' + g.turnPts),
   fire(g, i, a) { const [sx, sy] = sway(g.t, i); g.fly = { x0: W / 2 + (i ? 60 : -60), y0: H + 20, x: a.x + sx, y: a.y + sy, t: 0 }; Hub.sound.tone(700, 0.05, 'triangle', 0.06); },
   update(dt, g) { g.fly.t += dt / 0.32; return g.fly.t >= 1; },
   settle(g, i, A) {
@@ -31,7 +31,7 @@ const api = turns({
     A.P.burst(f.x, f.y, pts ? COLS[i] : '#9a93b8', pts >= 50 ? 22 : 8, 90, 0); Hub.sound.tone(pts ? 300 + Math.min(pts, 60) * 8 : 160, 0.08, 'square', 0.05);
     if (tag === 'bull' && (!A.cpu() || i === 0)) Hub.unlock('bull');
     const nr = g.rem[i] - pts;
-    if (nr < 0) { g.rem[i] = g.start; g.left = 0; return A.next(1 - i, T('Lố điểm! 💥', 'Bust! 💥'), T('Lượt này bị huỷ', 'This turn doesn\'t count')); }
+    if (nr < 0) { g.rem[i] = g.start; g.left = 0; return A.next(1 - i, T('Lố điểm!', 'Bust!'), T('Lượt này bị huỷ', 'This turn doesn\'t count')); }
     g.rem[i] = nr; g.turnPts += pts; if (g.turnPts > g.best[i]) g.best[i] = g.turnPts;
     if ((!A.cpu() || i === 0) && g.turnPts >= 100) Hub.unlock('ton'); if ((!A.cpu() || i === 0) && g.turnPts >= 180) Hub.unlock('max');
     if (nr === 0) return A.end(i, [T('Lượt kết thúc: ', 'Checkout turn: ') + g.turnPts]);
@@ -53,7 +53,7 @@ const api = turns({
     ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.arc(CX, CY, RO, 0, 7); ctx.fill(); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(CX, CY, RB, 0, 7); ctx.fill();
     for (const d of g.darts) { ctx.strokeStyle = '#655e85'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + 9, d.y + 14); ctx.stroke(); ctx.fillStyle = COLS[d.i]; ctx.beginPath(); ctx.moveTo(d.x + 9, d.y + 14); ctx.lineTo(d.x + 18, d.y + 16); ctx.lineTo(d.x + 12, d.y + 24); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(d.x, d.y, 2, 0, 7); ctx.fill(); }
     if (g.fly) { const f = g.fly, u = f.t, x = f.x0 + (f.x - f.x0) * u, y = f.y0 + (f.y - f.y0) * u - Math.sin(u * Math.PI) * 60, s = 1.8 - u * 0.8; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.strokeStyle = '#655e85'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(9, 14); ctx.stroke(); ctx.fillStyle = COLS[A.cur]; ctx.beginPath(); ctx.moveTo(9, 14); ctx.lineTo(18, 16); ctx.lineTo(12, 24); ctx.closePath(); ctx.fill(); ctx.restore(); }
-    if (A.state === 'aim') { const a = A.aim, [sx, sy] = sway(g.t, A.cur), x = a.x + sx, y = a.y + sy; ctx.strokeStyle = COLS[A.cur]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.moveTo(x - 15, y); ctx.lineTo(x - 4, y); ctx.moveTo(x + 4, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 4); ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 15); ctx.stroke(); const [p, tag] = scoreAt(x, y); text(ctx, tag === 'miss' ? '–' : tag.replace('S', '').replace('T', '×3 ').replace('D', '×2 ').replace('obull', '25').replace('bull', '50 🎯'), x, y - 22, 12, COLS[A.cur], 'center', 900); }
+    if (A.state === 'aim') { const a = A.aim, [sx, sy] = sway(g.t, A.cur), x = a.x + sx, y = a.y + sy; ctx.strokeStyle = COLS[A.cur]; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.moveTo(x - 15, y); ctx.lineTo(x - 4, y); ctx.moveTo(x + 4, y); ctx.lineTo(x + 15, y); ctx.moveTo(x, y - 15); ctx.lineTo(x, y - 4); ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 15); ctx.stroke(); const [p, tag] = scoreAt(x, y); text(ctx, tag === 'miss' ? '–' : tag.replace('S', '').replace('T', '×3 ').replace('D', '×2 ').replace('obull', '25').replace('bull', '50 ★'), x, y - 22, 12, COLS[A.cur], 'center', 900); }
     for (const i of [0, 1]) { const x = i ? W - 14 : 14; text(ctx, T('Kỷ lục lượt: ', 'Best turn: ') + g.best[i], x, H - 30, 11, COLS[i], i ? 'right' : 'left', 800); }
   }
 });

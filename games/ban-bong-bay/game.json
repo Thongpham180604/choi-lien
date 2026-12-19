@@ -34,8 +34,8 @@
       "name_en": "Tiny balloons"
     }
   ],
-  "help": "Chạm vào bóng để bắn. Mỗi 5 quả liên tiếp tăng hệ số nhân; bắn trượt hoặc để bóng thường bay mất sẽ giảm chuỗi. ★ bóng vàng 50 điểm, ❄️ làm chậm 4 giây, ⏱️ cộng 4 giây, 💣 bị trừ 5 giây và mất chuỗi.\n\nBàn phím: dùng phím mũi tên di chuyển tâm ngắm, Space để bắn. Chế độ Bóng nhỏ: bóng bé hơn nhưng điểm ×2.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!",
-  "help_en": "Tap balloons to pop them. Every 5 in a row raises your multiplier; misses or escaped balloons cut the chain. ★ golden = 50 points, ❄️ slows for 4 s, ⏱️ adds 4 s, 💣 costs 5 s and your chain.\n\nKeyboard: move the crosshair with the arrows, Space to shoot. Tiny mode: smaller balloons, double points.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!",
+  "help": "Chạm vào bóng để bắn. Mỗi 5 quả liên tiếp tăng hệ số nhân; bắn trượt hoặc để bóng thường bay mất sẽ giảm chuỗi. ★ bóng vàng 50 điểm, ❄️ làm chậm 4 giây, ⏱️ cộng 4 giây, 💣 bị trừ 5 giây và mất chuỗi.\n\nBàn phím: dùng phím mũi tên di chuyển tâm ngắm, Space để bắn. Chế độ Bóng nhỏ: bóng bé hơn nhưng điểm ×2.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.",
+  "help_en": "Tap balloons to pop them. Every 5 in a row raises your multiplier; misses or escaped balloons cut the chain. ★ golden = 50 points, ❄️ slows for 4 s, ⏱️ adds 4 s, 💣 costs 5 s and your chain.\n\nKeyboard: move the crosshair with the arrows, Space to shoot. Tiny mode: smaller balloons, double points.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.",
   "controls": {
     "keyboard": "Mũi tên + Space",
     "keyboard_en": "Arrows + Space",
@@ -82,6 +82,22 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "ms5",
+      "icon": "🚩",
+      "name": "Leo mốc",
+      "name_en": "Climber",
+      "desc": "Đạt mốc điểm thứ 5 trên thang 15 mốc",
+      "desc_en": "Reach milestone 5 of 15"
+    },
+    {
+      "id": "ms10",
+      "icon": "🏔️",
+      "name": "Đỉnh cao",
+      "name_en": "Summit",
+      "desc": "Đạt mốc điểm thứ 10",
+      "desc_en": "Reach milestone 10"
     }
   ]
 }

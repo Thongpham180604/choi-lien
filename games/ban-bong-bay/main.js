@@ -7,8 +7,8 @@ function spawn(g) { const r = Math.random(), lvl = g.elapsed / 60; let k = 'n'; 
 arcade({
   perks: [['dart', '🎯', 'Phi tiêu to', 'Big darts', 'Vùng chạm trúng rộng hơn', 'Wider hit area', 3, 40], ['time', '⏱️', 'Thêm giờ', 'Extra time', '+4 giây mỗi ván', '+4 seconds per run', 3, 50], ['combo', '🔗', 'Giữ nhịp', 'Steady hand', 'Chuỗi lâu mất hơn', 'Chains decay slower', 3, 60], ['lucky', '🍀', 'May mắn', 'Lucky', 'Nhiều bóng vàng hơn', 'More golden balloons', 3, 70]],
   coins: (s) => s / 25,
-  W, H, modes: [['normal', 'Bình thường', 'Normal'], ['sniper', 'Bóng nhỏ', 'Tiny balloons']],
-  sub: (m) => (m === 'sniper' ? T('Bóng nhỏ hơn · điểm ×2', 'Smaller balloons · score ×2') : T('Chạm để bắn · tránh bóng 💣', 'Tap to pop · avoid 💣')),
+  goal: 250, W, H, modes: [['normal', 'Bình thường', 'Normal'], ['sniper', 'Bóng nhỏ', 'Tiny balloons']],
+  sub: (m) => (m === 'sniper' ? T('Bóng nhỏ hơn · điểm ×2', 'Smaller balloons · score ×2') : T('Chạm để bắn · tránh bóng bom đen', 'Tap to pop · avoid black bombs')),
   startOnTap: false,
   init: (mode, api) => ({ mode, bs: [], t: 0, elapsed: 0, time: 45 + api.perk('time') * 4, spawnT: 0, score: 0, chain: 0, chainT: 0, best: 0, golds: 0, slow: 0, fx: [], shots: [], dart: 1 + api.perk('dart') * 0.12, decay: 1.6 + api.perk('combo') * 0.35, lucky: api.perk('lucky'), cx: W / 2, cy: H / 2, miss: 0 }),
   down(x, y, g, api) { shoot(g, x, y, api); },
@@ -29,12 +29,12 @@ arcade({
     for (const b of g.bs) { ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x, b.y + b.r); ctx.quadraticCurveTo(b.x + Math.sin(b.ph) * 8, b.y + b.r + 20, b.x, b.y + b.r + 40); ctx.stroke();
       const c = b.k === 'gold' ? '#f2c14e' : b.k === 'bomb' ? '#4a4170' : b.k === 'ice' ? '#bfe6ff' : b.k === 'clock' ? '#9fe0c0' : b.c; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r * 0.86, b.r, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(b.x - 4, b.y + b.r + 4); ctx.lineTo(b.x + 4, b.y + b.r + 4); ctx.lineTo(b.x, b.y + b.r - 2); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(b.x - b.r * 0.32, b.y - b.r * 0.38, b.r * 0.18, b.r * 0.28, -0.4, 0, 7); ctx.fill();
-      if (b.k !== 'n') text(ctx, b.k === 'gold' ? '★' : b.k === 'bomb' ? '💣' : b.k === 'ice' ? '❄️' : '⏱️', b.x, b.y + b.r * 0.3, b.r * 0.85, b.k === 'gold' ? '#fff' : '#000', 'center', 900); }
+      if (b.k !== 'n') badge(ctx, b.k, b.x, b.y, b.r * 0.42); }
     for (const s of g.shots) { ctx.strokeStyle = 'rgba(53,45,92,' + (1 - s.t * 4) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.x, s.y, 8 + s.t * 60, 0, 7); ctx.stroke(); }
     for (const f of g.fx) text(ctx, f.s, f.x, f.y - f.t * 50, 16, f.c, 'center', 900);
     if (api.held && (api.held.has('ArrowLeft') || api.held.has('ArrowRight') || api.held.has('ArrowUp') || api.held.has('ArrowDown') || api.held.has('KeyA') || api.held.has('KeyD'))) { ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.cx, g.cy, 12, 0, 7); ctx.moveTo(g.cx - 18, g.cy); ctx.lineTo(g.cx + 18, g.cy); ctx.moveTo(g.cx, g.cy - 18); ctx.lineTo(g.cx, g.cy + 18); ctx.stroke(); }
     if (g.slow > 0) { ctx.fillStyle = 'rgba(191,230,255,.2)'; ctx.fillRect(0, 0, W, H); }
-    text(ctx, String(g.total || 0), 20, 58, 24, '#352d5c', 'left', 900); text(ctx, '⏱ ' + Math.max(0, Math.ceil(g.time)), W - 20, 58, 20, g.time < 8 ? '#e8536f' : '#352d5c', 'right', 900); if (g.chain > 1) text(ctx, T('Chuỗi ×', 'Chain ×') + g.chain, W / 2, 58, 15, '#e8536f', 'center', 900); }
+    text(ctx, String(g.total || 0), 20, 58, 24, '#352d5c', 'left', 900); text(ctx, Math.max(0, Math.ceil(g.time)) + 's', W - 20, 58, 20, g.time < 8 ? '#e8536f' : '#352d5c', 'right', 900); if (g.chain > 1) text(ctx, T('Chuỗi ×', 'Chain ×') + g.chain, W / 2, 58, 15, '#e8536f', 'center', 900); }
 });
 function shoot(g, x, y, api) { g.shots.push({ x, y, t: 0 }); let hit = null, bd = 1e9; for (const b of g.bs) { const d = Math.hypot((b.x - x) / 0.86, b.y - y); if (d < b.r * g.dart + 6 && d < bd) { bd = d; hit = b; } }
   if (!hit) { g.chain = Math.max(0, g.chain - 2); g.miss++; Hub.sound.tone(200, 0.04, 'square', 0.03); return; } hit.gone = true; const c = hit.k === 'gold' ? '#f2c14e' : hit.k === 'bomb' ? '#4a4170' : hit.c; api.P.burst(hit.x, hit.y, c, 14, 140, 200);
@@ -43,3 +43,11 @@ function shoot(g, x, y, api) { g.shots.push({ x, y, t: 0 }); let hit = null, bd 
   let pts = (hit.k === 'gold' ? 50 : 10) * mult; if (hit.k === 'ice') { g.slow = 4; pts = 10; } if (hit.k === 'clock') { g.time += 4; g.fx.push({ x: hit.x, y: hit.y + 20, s: '+4s', t: 0, c: '#3fb47a' }); } if (hit.k === 'gold') { g.golds++; if (g.golds >= 20) Hub.unlock('gold20'); }
   g.score += pts; g.fx.push({ x: hit.x, y: hit.y, s: '+' + pts, t: 0, c: '#352d5c' }); Hub.sound.tone(500 + Math.min(g.chain, 30) * 25, 0.06, 'triangle', 0.08);
   if (g.chain >= 30) Hub.unlock('combo30'); const tot = g.score * (g.mode === 'sniper' ? 2 : 1); if (tot >= 1000) Hub.unlock('s1000'); if (tot >= 3000) Hub.unlock('s3000'); }
+
+// Biểu tượng vẽ tay trên bóng đặc biệt
+function badge(ctx, k, x, y, s) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (k === 'gold') { ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? s * 0.45 : s; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); }
+  else if (k === 'bomb') { ctx.fillStyle = '#1f1a38'; ctx.beginPath(); ctx.arc(x, y + s * 0.15, s * 0.8, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2b53c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + s * 0.4, y - s * 0.5); ctx.quadraticCurveTo(x + s * 0.7, y - s * 1.1, x + s, y - s * 0.9); ctx.stroke(); ctx.fillStyle = '#ff7a3c'; ctx.beginPath(); ctx.arc(x + s, y - s * 0.95, s * 0.2, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.arc(x - s * 0.3, y - s * 0.1, s * 0.2, 0, 7); ctx.fill(); }
+  else if (k === 'ice') { ctx.strokeStyle = '#2f7fc0'; ctx.lineWidth = 2.2; for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * s, y - Math.sin(a) * s); ctx.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); ctx.stroke(); } }
+  else if (k === 'clock') { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#2a8a5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, s * 0.85, 0, 7); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - s * 0.55); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.4, y + s * 0.1); ctx.stroke(); }
+  ctx.restore(); }

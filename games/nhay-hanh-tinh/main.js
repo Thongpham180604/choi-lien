@@ -9,7 +9,7 @@ function addPlanet(g) { const last = g.ps[g.ps.length - 1], lvl = Math.min(1, g.
 arcade({
   perks: [['reach', '🧲', 'Trọng lực mạnh', 'Strong gravity', 'Bán kính hút hành tinh +8%', 'Planet catch radius +8%', 3, 40], ['slow', '🐢', 'Quay chậm', 'Slow orbit', 'Quay quanh hành tinh chậm hơn 6%', 'Orbit 6% slower', 3, 50], ['shield', '🛡️', 'Khiên năng lượng', 'Energy shield', 'Lạc ra ngoài thì được kéo về 1 lần', 'Rescued once when lost in space', 2, 150], ['star', '⭐', 'Sao sáng', 'Bright stars', 'Mỗi ngôi sao +1 điểm', '+1 point per star', 3, 40]],
   coins: (s, g) => s / 6 + g.starN / 3,
-  W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],
+  goal: 20, W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],
   sub: (m) => (m === 'chaos' ? T('Hành tinh di chuyển · điểm ×1.5', 'Moving planets · score ×1.5') : T('Chạm để phóng ra khỏi quỹ đạo', 'Tap to launch out of orbit')),
   init: (mode, api) => { const g = { mode, ps: [], stars: [], holes: [], count: 0, cur: null, ang: Math.PI / 2, x: 0, y: 0, vx: 0, vy: 0, fly: false, cam: 0, score: 0, starN: 0, reach: 1 + api.perk('reach') * 0.08, slow: 1 - api.perk('slow') * 0.06, shield: api.perk('shield'), starV: 1 + api.perk('star'), trail: [], last: null, total: 0, combo: 0 };
     g.ps.push({ x: W / 2, y: 420, r: 40, c: PC[0], spin: 1.8 * g.slow, mv: 0, ph: 0, bx: W / 2 }); g.cur = g.ps[0]; for (let i = 0; i < 6; i++) addPlanet(g); return g; },
@@ -19,7 +19,7 @@ arcade({
     else { g.x += g.vx * dt; g.y += g.vy * dt; g.trail.push([g.x, g.y]); if (g.trail.length > 24) g.trail.shift();
       for (const p of g.ps) { if (p === g.last) continue; const d = Math.hypot(g.x - p.x, g.y - p.y); if (d < (p.r + 14) * g.reach + 4) { land(g, p, api); break; } }
       for (const h of g.holes) { const d = Math.hypot(g.x - h.x, g.y - h.y); if (d < h.r * 3.2) { g.vx += (h.x - g.x) / d * 260 * dt; g.vy += (h.y - g.y) / d * 260 * dt; } if (d < h.r * 0.8) return die(g, api, T('Bị lỗ đen nuốt mất!', 'Swallowed by a black hole!')); }
-      if (g.x < -30 || g.x > W + 30 || g.y > g.cam + H + 40 || g.y < g.cam - 140) { if (g.shield > 0) { g.shield--; g.fly = false; g.cur = g.last; g.ang = Math.atan2(g.y - g.cur.y, g.x - g.cur.x); Hub.toast(T('🛡️ Khiên kéo bạn về!', '🛡️ Shield pulled you back!')); Hub.sound.play('bonus'); } else return die(g, api, T('Lạc vào vũ trụ!', 'Lost in space!')); } }
+      if (g.x < -30 || g.x > W + 30 || g.y > g.cam + H + 40 || g.y < g.cam - 140) { if (g.shield > 0) { g.shield--; g.fly = false; g.cur = g.last; g.ang = Math.atan2(g.y - g.cur.y, g.x - g.cur.x); Hub.toast(T('Khiên kéo bạn về!', 'Shield pulled you back!')); Hub.sound.play('bonus'); } else return die(g, api, T('Lạc vào vũ trụ!', 'Lost in space!')); } }
     for (const s of g.stars) if (!s.got && Math.hypot(s.x - g.x, s.y - g.y) < 18) { s.got = true; g.starN++; g.score += g.starV; api.P.burst(s.x, s.y - g.cam, '#ffe9a8', 6, 60, 0); Hub.sound.tone(1100, 0.04, 'triangle', 0.05); if (g.starN >= 100) Hub.unlock('star100'); }
     const target = (g.fly ? g.y : g.cur.y) - H * 0.68; g.cam += (target - g.cam) * Math.min(1, dt * 3);
     while (g.ps[g.ps.length - 1].y > g.cam - 300) addPlanet(g); g.ps = g.ps.filter((p) => p.y < g.cam + H + 120 || p === g.cur || p === g.last); g.stars = g.stars.filter((s) => s.y < g.cam + H + 40 && !s.got); g.holes = g.holes.filter((h) => h.y < g.cam + H + 60);
@@ -33,7 +33,7 @@ arcade({
     if (g.fly) { ctx.strokeStyle = 'rgba(196,183,240,.5)'; ctx.lineWidth = 3; ctx.beginPath(); g.trail.forEach(([x, y], i) => (i ? ctx.lineTo(x, y - cam) : ctx.moveTo(x, y - cam))); ctx.stroke(); }
     else { const tx = -Math.sin(g.ang) * Math.sign(g.cur.spin), ty = Math.cos(g.ang) * Math.sign(g.cur.spin); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.x, g.y - cam); ctx.lineTo(g.x + tx * 70, g.y - cam + ty * 70); ctx.stroke(); ctx.setLineDash([]); }
     bong(ctx, g.x, g.y - cam, 12, { rot: g.fly ? Math.atan2(g.vy, g.vx) + Math.PI / 2 : g.ang + Math.PI / 2 });
-    text(ctx, String(g.total), W / 2, 46, 26, '#fff', 'center', 900); text(ctx, '⭐ ' + g.starN + (g.shield ? '   🛡️ ' + g.shield : ''), W / 2, 68, 13, '#ffe9a8', 'center', 800); }
+    text(ctx, String(g.total), W / 2, 46, 26, '#fff', 'center', 900); text(ctx, '★ ' + g.starN + (g.shield ? T('   khiên ', '   shield ') + g.shield : ''), W / 2, 68, 13, '#ffe9a8', 'center', 800); }
 });
 function launch(g, api) { if (g.fly) return; const s = Math.sign(g.cur.spin), sp = 430; g.vx = -Math.sin(g.ang) * s * sp; g.vy = Math.cos(g.ang) * s * sp; g.fly = true; g.last = g.cur; g.trail = []; Hub.sound.tone(520, 0.06, 'sine', 0.07); }
 function land(g, p, api) { g.fly = false; g.cur = p; g.ang = Math.atan2(g.y - p.y, g.x - p.x); const fresh = !p.visited; p.visited = true; if (fresh) { g.combo = p.y < g.last.y ? g.combo + 1 : 0; g.score += 1 + (g.combo >= 5 ? 1 : 0); api.P.burst(g.x, g.y - g.cam, p.c, 10, 90, 0); Hub.sound.tone(660 + Math.min(g.combo, 10) * 30, 0.08, 'triangle', 0.08); const n = g.ps.filter((q) => q.visited).length; }

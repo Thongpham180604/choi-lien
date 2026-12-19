@@ -29,7 +29,7 @@ turns({
   settle(g, i, A) { for (const m of g.ms) if (!m.out && !inRing(m)) { m.out = true; g.got.push(m); } const n = g.got.length; g.pts[i] += n; const humanT = !A.cpu() || i === 0;
     if (g.pts[i] >= 7) return A.end(i, [g.pts.join(' – ')]); if (!left(g)) return A.end(g.pts[0] > g.pts[1] ? 0 : g.pts[1] > g.pts[0] ? 1 : -1, [g.pts.join(' – ')]);
     if (n && humanT) { if (n >= 2) Hub.unlock('double'); }
-    if (n && inRing(g.sh)) { g.keep = true; g.run += n; if (humanT && g.run >= 4) Hub.unlock('streak'); return A.next(i, '+' + n + ' 🔵', T('Bi cái còn trong vòng – bắn tiếp!', 'Shooter stayed in – go again!')); }
+    if (n && inRing(g.sh)) { g.keep = true; g.run += n; if (humanT && g.run >= 4) Hub.unlock('streak'); return A.next(i, '+' + n + T(' bi', ' marbles'), T('Bi cái còn trong vòng – bắn tiếp!', 'Shooter stayed in – go again!')); }
     g.run = 0; A.next(1 - i, n ? '+' + n : T('Hụt rồi', 'No marble out'), n ? T('Bi cái ra khỏi vòng – đổi lượt', 'Shooter left the ring – switch') : ''); },
   ai(g, i) { let best = null, bv = -1e9; const opts = [];
     const fromList = g.keep || (g.sh && inRing(g.sh)) ? [[g.sh.x, g.sh.y, null]] : Array.from({ length: 16 }, (_, k) => { const th = k * Math.PI / 8; const [x, y] = edgePos(th); return [x, y, th]; });

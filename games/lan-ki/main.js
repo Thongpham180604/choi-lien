@@ -38,9 +38,9 @@ turns({
   settle(g, i, A) { const fr = g.fr[i]; const knocked = g.pins.filter((p) => p.down && !p.counted).length; g.pins.forEach((p) => { if (p.down) p.counted = true; }); fr.push(knocked); g.rolls[i].push(knocked); const humanT = !A.cpu() || i === 0;
     const last = fr.fi === FR - 1; let m = knocked + T(' ki', ' pins'), sub = '';
     const standing = g.pins.filter((p) => !p.down).length;
-    if (knocked === 10 && (fr.length === 1 || (last && (fr[fr.length - 2] === 10 || fr[fr.length - 2] + fr[fr.length - 3] === 10 || fr.length === 3)))) { m = 'STRIKE! 🎳'; g.strikes[i]++; if (humanT) { Hub.unlock('strike'); if (g.strikes[i] >= 3) Hub.unlock('turkey'); } A.P.burst(LC, PINY - 30, '#f2c14e', 30, 160, 0); }
-    else if (standing === 0) { m = 'SPARE! ✨'; if (humanT) Hub.unlock('spare'); }
-    else if (g.ball && g.ball.gut && knocked === 0) m = T('Rãnh! 😅', 'Gutter! 😅');
+    if (knocked === 10 && (fr.length === 1 || (last && (fr[fr.length - 2] === 10 || fr[fr.length - 2] + fr[fr.length - 3] === 10 || fr.length === 3)))) { m = 'STRIKE!'; g.strikes[i]++; if (humanT) { Hub.unlock('strike'); if (g.strikes[i] >= 3) Hub.unlock('turkey'); } A.P.burst(LC, PINY - 30, '#f2c14e', 30, 160, 0); }
+    else if (standing === 0) { m = 'SPARE!'; if (humanT) Hub.unlock('spare'); }
+    else if (g.ball && g.ball.gut && knocked === 0) m = T('Rãnh!', 'Gutter!');
     if (last && standing === 0 && fr.length < 3) fr.fresh = true;
     if (!frameDone(fr)) return A.next(i, m, T('Lăn tiếp', 'Roll again'));
     fr.fresh = true; const done = (k) => g.fr[k].fi >= FR; fr.fi++; fr.length = 0;
