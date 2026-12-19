@@ -43,7 +43,7 @@
       browseCats: 'Duyệt theo thể loại', becausePlayed: 'Vì bạn đã chơi {g}', becauseSub: 'Cùng thể loại, có thể bạn sẽ thích', recentSub: 'Mở lại đúng chỗ bạn dừng',
       instT: 'Cài GameGame như ứng dụng', instS: 'Mở nhanh từ màn hình chính, toàn màn hình, chơi cả khi mất mạng.', instBtn: 'Cài đặt', later: 'Để sau', instIos: 'Bấm {s} Chia sẻ rồi chọn “Thêm vào MH chính”.', instDone: 'Đã cài GameGame. Chúc bạn chơi vui!',
       tags: 'Từ khóa', clearAll: 'Xóa bộ lọc', sortPop: 'Phổ biến', sortShort: 'Ngắn nhất', sortRecent: 'Chơi gần đây', loadingMore: 'Đang tải thêm…',
-      details: 'Chi tiết', close: 'Đóng', playsN: 'lượt chơi', timePlayed: 'đã chơi', yourRecords: 'Thành tích của bạn', about2: 'Giới thiệu', playHere: 'Chơi ngay',
+      details: 'Chi tiết', more: 'Thêm', close: 'Đóng', playsN: 'lượt chơi', timePlayed: 'đã chơi', yourRecords: 'Thành tích của bạn', about2: 'Giới thiệu', playHere: 'Chơi ngay',
       achOf: '{a}/{b} thành tích', unlockedOn: 'Mở khóa {d}', lockedAch: 'Chưa mở khóa', lastPlayed: 'Lần chơi gần nhất', never: 'Chưa chơi', cmdK: 'Tìm nhanh',
       gameReady: 'Sẵn sàng', moreInfo: 'Thông tin game', favAdded: 'Đã thêm vào Yêu thích', favRemoved: 'Đã bỏ khỏi Yêu thích'
     },
@@ -88,7 +88,7 @@
       browseCats: 'Browse by category', becausePlayed: 'Because you played {g}', becauseSub: 'Same genre, you might like these', recentSub: 'Pick up right where you left off',
       instT: 'Install GameGame as an app', instS: 'Launch from your home screen, play fullscreen and offline.', instBtn: 'Install', later: 'Not now', instIos: 'Tap {s} Share, then “Add to Home Screen”.', instDone: 'GameGame installed. Have fun!',
       tags: 'Tags', clearAll: 'Clear filters', sortPop: 'Popular', sortShort: 'Shortest', sortRecent: 'Recently played', loadingMore: 'Loading more…',
-      details: 'Details', close: 'Close', playsN: 'plays', timePlayed: 'played', yourRecords: 'Your progress', about2: 'About', playHere: 'Play now',
+      details: 'Details', more: 'More', close: 'Close', playsN: 'plays', timePlayed: 'played', yourRecords: 'Your progress', about2: 'About', playHere: 'Play now',
       achOf: '{a}/{b} achievements', unlockedOn: 'Unlocked {d}', lockedAch: 'Locked', lastPlayed: 'Last played', never: 'Never', cmdK: 'Quick search',
       gameReady: 'Ready', moreInfo: 'Game info', favAdded: 'Added to Favourites', favRemoved: 'Removed from Favourites'
     }

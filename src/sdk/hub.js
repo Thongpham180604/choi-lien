@@ -575,6 +575,13 @@
     else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
     else if (c === 'help') showHelp();
     else if (c === 'back') post('backres', handleBack());
+    else if (c === 'safe') {
+      // vùng tai thỏ / thanh home khi game chạy tràn viền (Siêu phẩm): Hub.safe {t,r,b,l} (px) + biến CSS --hub-sa-t/r/b/l + sự kiện 'safearea'
+      var d = e.data.data || {}, ds = doc.documentElement.style;
+      Hub.safe = { t: +d.t || 0, r: +d.r || 0, b: +d.b || 0, l: +d.l || 0 };
+      ['t', 'r', 'b', 'l'].forEach(function (k) { ds.setProperty('--hub-sa-' + k, Hub.safe[k] + 'px'); });
+      emit('safearea', Hub.safe);
+    }
   });
   function showHelp() {
     // game.json: "help" (tiếng Việt) + "help_en"; vẫn nhận dạng cũ { vi, en }
@@ -607,6 +614,22 @@
     lastTouch = now;
   }, { passive: false });
   doc.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  // Điện thoại: game gọi focus()/scrollIntoView() có thể kéo cả trang cổng game (khung ngoài) trôi xuống phần chi tiết bên dưới.
+  // Giữ nguyên hành vi trong game, chỉ trả trang ngoài về đúng chỗ cũ (cùng nguồn nên đọc/ghi được vị trí cuộn).
+  if (inFrame && isTouch) {
+    var guard = function (fn) {
+      return function () {
+        var p = null, x = 0, y = 0;
+        try { p = root.parent; x = p.scrollX; y = p.scrollY; } catch (e) { p = null; }
+        var r = fn.apply(this, arguments);
+        if (p && (p.scrollX !== x || p.scrollY !== y)) try { p.scrollTo(x, y); } catch (e) { /* */ }
+        return r;
+      };
+    };
+    var EP = root.Element && root.Element.prototype, HP = root.HTMLElement && root.HTMLElement.prototype;
+    if (EP && EP.scrollIntoView) EP.scrollIntoView = guard(EP.scrollIntoView);
+    if (HP && HP.focus) HP.focus = guard(HP.focus);
+  }
 
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
@@ -624,7 +647,7 @@
     get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
     set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
     daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
-    error: reportError, _looping: false, textInput: false, idle: false
+    error: reportError, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 }
   };
   post('ready');
 })(window);

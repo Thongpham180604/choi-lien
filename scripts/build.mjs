@@ -47,6 +47,8 @@ async function main() {
     if (meta.hidden) continue;
     for (const k of REQUIRED) if (meta[k] == null) fail(`games/${slug}/game.json thiếu trường "${k}"`);
     if (!CATS.includes(meta.cat)) fail(`games/${slug}: thể loại "${meta.cat}" không hợp lệ (${CATS.join(', ')})`);
+    // "orientation": "landscape" = game tự xoay khi điện thoại dựng đứng; cổng game nhường trọn màn hình, không hiện gợi ý xoay
+    if (meta.orientation != null && !['landscape', 'portrait', 'any'].includes(meta.orientation)) fail(`games/${slug}: "orientation" phải là landscape, portrait hoặc any`);
     for (const f of ['index.html', 'cover.svg']) {
       try { await fs.access(path.join(dir, f)); } catch { fail(`games/${slug} thiếu file ${f}`); }
     }
