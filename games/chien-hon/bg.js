@@ -191,7 +191,7 @@ function tileRoof(x, cx, y, w, h, col, lx, ov) { const o = ov || 0.16, L = cx - 
   for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(cx + sd * (tw / 2 + 6), top - 5); x.quadraticCurveTo(cx + sd * (tw / 2 + 14), top - 10, cx + sd * (tw / 2 + 16), top - 14); x.lineTo(cx + sd * (tw / 2 + 12), top + 1); x.closePath(); x.fillStyle = sh(col, -0.4); x.fill(); }
   x.strokeStyle = 'rgba(10,8,8,0.55)'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(L - w * o, y + 4); x.quadraticCurveTo(cx, y - h * 0.06, Rr + w * o, y + 4); x.stroke(); }
 // võ đường: nền đá, sàn hiên gỗ, hàng cột, vách trát vữa trắng khung gỗ, cửa giấy shoji kéo mở (trong tối ấm), mái ngói hai tầng, biển gỗ
-function dojoHall(P, i, cx, base, s, lx) { const x = P.L[i], w = 520 * s, h = 118 * s, wood = '#3e2e24', woodL = '#5a4334', plaster = '#d8d0bf', L = cx - w / 2;
+function dojoHall(P, i, cx, base, s, lx) { const x = P.L[i], w = 520 * s, h = 118 * s, wood = '#3e2e24', woodL = '#5a4334', plaster = '#c8bea9', L = cx - w / 2;
   x.fillStyle = '#6c665c'; x.fillRect(L - 30 * s, base - 16 * s, w + 60 * s, 16 * s); x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(L - 30 * s, base - 16 * s, w + 60 * s, 2);
   x.fillStyle = 'rgba(0,0,0,0.25)'; for (let k = 0; k < 18; k++) x.fillRect(L - 30 * s + k * (w + 60 * s) / 18, base - 16 * s, 1.5, 16 * s);
   for (let k = 0; k < 4; k++) { x.fillStyle = k % 2 ? '#5e584e' : '#666056'; x.fillRect(cx - 50 * s + k * 4 * s, base - (4 + k * 4) * s, 100 * s - k * 8 * s, 4 * s); }
@@ -201,7 +201,7 @@ function dojoHall(P, i, cx, base, s, lx) { const x = P.L[i], w = 520 * s, h = 11
   const dy = wy + h * 0.42, dh = h * 0.58, nb = 8, bw = w / nb; x.fillStyle = '#1e1410'; x.fillRect(L, dy, w, dh);
   const gl = x.createLinearGradient(0, dy, 0, dy + dh); gl.addColorStop(0, 'rgba(150,100,60,0.5)'); gl.addColorStop(1, 'rgba(60,36,22,0.2)'); x.fillStyle = gl; x.fillRect(L, dy, w, dh);
   for (let k = 0; k < nb; k++) { const bx = L + k * bw, open = k === 2 || k === 3 || k === 5; if (open) { x.fillStyle = 'rgba(210,160,100,0.12)'; x.fillRect(bx + bw * 0.25, dy + dh * 0.55, bw * 0.5, dh * 0.45); x.fillStyle = 'rgba(40,26,18,0.9)'; x.fillRect(bx + bw * 0.42, dy + dh * 0.1, 3 * s, dh * 0.75); x.fillRect(bx + bw * 0.62, dy + dh * 0.1, 3 * s, dh * 0.75); continue; }
-    x.fillStyle = '#e6ddc8'; x.fillRect(bx + 3 * s, dy + 2 * s, bw - 6 * s, dh - 4 * s); x.fillStyle = 'rgba(120,90,60,0.14)'; x.fillRect(bx + 3 * s, dy + dh * 0.55, bw - 6 * s, dh * 0.45);
+    x.fillStyle = '#d8ccb2'; x.fillRect(bx + 3 * s, dy + 2 * s, bw - 6 * s, dh - 4 * s); x.fillStyle = 'rgba(120,90,60,0.14)'; x.fillRect(bx + 3 * s, dy + dh * 0.55, bw - 6 * s, dh * 0.45);
     x.strokeStyle = 'rgba(70,52,40,0.85)'; x.lineWidth = 1.1 * s; x.beginPath(); for (let q = 1; q < 4; q++) { x.moveTo(bx + 3 * s + q * (bw - 6 * s) / 4, dy + 2 * s); x.lineTo(bx + 3 * s + q * (bw - 6 * s) / 4, dy + dh - 2 * s); } for (let q = 1; q < 6; q++) { x.moveTo(bx + 3 * s, dy + q * dh / 6); x.lineTo(bx + bw - 3 * s, dy + q * dh / 6); } x.stroke();
     x.fillStyle = wood; x.fillRect(bx + 3 * s, dy + dh - 7 * s, bw - 6 * s, 5 * s); }
   x.fillStyle = wood; for (let k = 0; k <= nb; k++) { const px = L + k * bw - 4 * s; x.fillRect(px, wy - 4 * s, 8 * s, h + 4 * s); x.fillStyle = lx < 0 ? 'rgba(255,240,220,0.14)' : 'rgba(0,0,0,0.2)'; x.fillRect(px, wy, 2 * s, h); x.fillStyle = wood; }
@@ -257,7 +257,7 @@ const PAINT = {
   dojo(P) {
     const [S, A, B, C, D, E] = P.L, r = P.r, lx = -1;
     // trời sáng sớm hơi sương: xanh xám nhạt → ngà ấm sát chân trời; nắng xiên từ trái
-    skyG(S, [[0, '#6f8296'], [0.35, '#9fadb8'], [0.7, '#d8d0c0'], [1, '#ecdcc2']]);
+    skyG(S, [[0, '#5c6f84'], [0.35, '#93a1ad'], [0.7, '#d4c8b2'], [1, '#e8d4b4']]);
     sun(S, 300, 170, 40, '#fffaf0', '#f6e8cc', 0.55);
     for (let i = 0; i < 9; i++) cloud(S, r, r() * TW, 60 + r() * 190, 240 + r() * 300, 40, '#eee8dc', '#9aa2aa', 0.42);
     rays(S, 300, 170, '#fff4dc', 0.035, 6, 0.05, Math.PI * 0.45, 900);
@@ -266,10 +266,10 @@ const PAINT = {
     const hb = range(B, r, { base: 540, amp: 120, col: ['#6f7a70', '#87908a'], jag: 0.15, k: 3, lx, lit: '#f4f0dc', litA: 0.22, dark: '#2a3438', darkA: 0.18 });
     for (let i = 0; i < 26; i++) { const cx = r() * TW; for (const dx of wrapOff(cx, 40)) tree(B, r, cx + dx, hb(cx) + 14, 0.32 + r() * 0.16, '#3a4038', r() < 0.5 ? '#56625a' : '#4c5850', null, '#a8b0a0', lx); }
     pagoda(B, 1330, hb(1330) + 10, 0.42, '#4c4e52', 3);
-    fogBand(B, 400, 600, '#e4dccb', 0.45);
+    fogBand(B, 400, 600, '#e4dccb', 0.34);
     // tầng giữa: tán thông / phong sau tường, mái võ đường, tường rào trát vữa chạy suốt
     for (let i = 0; i < 12; i++) { const cx = r() * TW; if (Math.abs(cx - 800) < 300) continue; for (const dx of wrapOff(cx, 90)) tree(C, r, cx + dx, 560, 0.75 + r() * 0.3, '#2e2620', r() < 0.25 ? '#7a4a30' : '#3e5040', null, '#c8c4a0', lx); }
-    yardWall(C, r, 604, 74, '#d6cebd');
+    yardWall(C, r, 604, 74, '#c2b8a2');
     dojoHall(P, 2, 800, 604, 1, lx);
     fogBand(C, 500, 620, '#e4dccb', 0.08);
     // sân tập: giá vũ khí, cọc đấm, bia rơm, trống, đèn đá, cờ dọc (nobori) bay trong gió
@@ -281,7 +281,7 @@ const PAINT = {
     // mép sàn: thanh gỗ viền sàn tập, bao rơm, thùng nước, kiếm gỗ dựa
     E.fillStyle = '#4e3a2a'; E.fillRect(0, 610, TW, 10); E.fillStyle = 'rgba(255,240,215,0.07)'; E.fillRect(0, 610, TW, 1); E.fillStyle = 'rgba(0,0,0,0.3)'; for (let xx = 0; xx < TW; xx += 160) E.fillRect(xx, 610, 1.5, 10);
     barrel(E, 860, 612, 1, lx); barrel(E, 205, 612, 0.85, lx);
-    for (const cx of [620, 1520]) { for (let k = 0; k < 3; k++) { const bx = cx + (k - 1) * 30, by = 612 - (k === 1 ? 0 : 0); E.fillStyle = k % 2 ? '#a89064' : '#9a8458'; E.beginPath(); E.ellipse(bx, by - 11, 16, 11, 0, 0, TAU); E.fill(); E.strokeStyle = 'rgba(60,44,24,0.55)'; E.lineWidth = 1; E.beginPath(); E.moveTo(bx - 4, by - 22); E.lineTo(bx - 4, by); E.moveTo(bx + 5, by - 22); E.lineTo(bx + 5, by); E.stroke(); } E.fillStyle = '#9a8458'; E.beginPath(); E.ellipse(cx - 15, 590, 16, 10, 0, 0, TAU); E.fill(); }
+    for (const cx of [620, 1520]) { for (let k = 0; k < 3; k++) { const bx = cx + (k - 1) * 30, by = 612 - (k === 1 ? 0 : 0); E.fillStyle = k % 2 ? '#7e6a44' : '#74603c'; E.beginPath(); E.ellipse(bx, by - 11, 16, 11, 0, 0, TAU); E.fill(); E.strokeStyle = 'rgba(200,176,120,0.3)'; E.lineWidth = 0.7; E.beginPath(); for (let q = -3; q <= 3; q++) { E.moveTo(bx - 14, by - 11 + q * 2.6); E.quadraticCurveTo(bx, by - 13 + q * 3, bx + 14, by - 11 + q * 2.6); } E.stroke(); E.strokeStyle = 'rgba(40,28,14,0.7)'; E.lineWidth = 1.4; E.beginPath(); E.moveTo(bx - 5, by - 21); E.lineTo(bx - 5, by - 1); E.moveTo(bx + 5, by - 21); E.lineTo(bx + 5, by - 1); E.stroke(); } E.fillStyle = '#806c46'; E.beginPath(); E.ellipse(cx - 15, 590, 16, 10, 0, 0, TAU); E.fill(); }
     P.mist(1, 520, 90, 0.5, 4); P.mist(2, 570, 70, 0.4, 7); P.mist(3, 606, 40, 0.3, 11);
   },
   temple(P) {
@@ -659,7 +659,7 @@ let RT = null, RM = null; // canvas tạm dùng chung cho rimPass / mặt nạ a
 // chỉnh màu kiểu phim (một lần khi nạp): giảm bão hoà, bóng ngả lạnh / sáng ngả ấm, phối cảnh không khí, nén tương phản theo độ xa,
 // mờ theo chiều sâu (thu nhỏ rồi phóng lại – chạy mọi trình duyệt, không cần ctx.filter). Nền luôn nhạt & mềm hơn người đấu.
 const GR = { temple: [0.42, '#5a5c8a', 0.16], bamboo: [0.38, '#3a5a6a', 0.14], roof: [0.55, '#30365a', 0.12], snow: [0.22, '#6a7aa0', 0.12], volcano: [0.3, '#3a2030', 0.12], storm: [0.25, '#30384e', 0.12],
-  sakura: [0.45, '#6a6a8e', 0.14], void: [0.6, '#2a2a4a', 0.12], desert: [0.32, '#5a4a6a', 0.14], cavern: [0.52, '#1a3040', 0.12], shrine: [0.3, '#283048', 0.12], field: [0.2, '#4a4a54', 0.1], dojo: [0.22, '#4a4a58', 0.12] };
+  sakura: [0.45, '#6a6a8e', 0.14], void: [0.6, '#2a2a4a', 0.12], desert: [0.32, '#5a4a6a', 0.14], cavern: [0.52, '#1a3040', 0.12], shrine: [0.3, '#283048', 0.12], field: [0.2, '#4a4a54', 0.1], dojo: [0.2, '#3e3a48', 0.2] };
 function grade(l, i, m, V, r, id) { const x = l.x, d = l.d, y0 = l.y0, g0 = V.gr || GR[id] || GR.temple, W = l.c.width, H = l.c.height;
   const M = RM || (RM = document.createElement('canvas')); if (M.width !== W || M.height !== H) { M.width = W; M.height = H; } const mx = M.getContext('2d'); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = 'copy'; mx.drawImage(l.c, 0, 0);
   if (i > 0) { const t = RT || (RT = document.createElement('canvas'));
