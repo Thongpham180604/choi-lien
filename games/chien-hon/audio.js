@@ -466,14 +466,24 @@ export function foley(b, dt) {
 // ---------- âm nền theo bản đồ (rất nhẹ, theo âm lượng nhạc) ----------
 // bake: lớp dựng sẵn một lần thành vòng lặp (mưa: hàng trăm hạt/giây chỉ tốn 2 nút); L: các lớp ồn lọc chạy liên tục [kiểu lọc, tần số, Q, âm lượng, LFO Hz, độ sâu LFO, ồn nâu]; drone: hai sin trầm; ev: nốt rời đặt lịch theo bộ hẹn giờ nhạc
 const AMB = {
-  temple: { L: [['lowpass', 520, 0.7, 0.5, 0.07, 0.45]] },
-  bamboo: { L: [['bandpass', 900, 1.4, 0.55, 0.13, 0.6]] },
-  roof: { L: [['lowpass', 260, 0.7, 0.6, 0.05, 0.3]], drone: 49 },
-  snow: { L: [['bandpass', 1300, 6, 0.4, 0.09, 0.7]] },
-  volcano: { L: [['lowpass', 140, 0.8, 1, 0.11, 0.5, 1]] },
-  storm: { L: [['highpass', 2600, 0.6, 0.3, 0.04, 0.25]], drone: 41 },
-  sakura: { L: [['bandpass', 700, 1.2, 0.45, 0.1, 0.55]] },
-  void: { L: [['lowpass', 300, 0.7, 0.35, 0.06, 0.4]], drone: 55 },
+  // đền hoàng hôn: gió chiều qua tán phong + dế bắt đầu kêu, chuông chùa đồng vọng xa, chuông gió mái hiên
+  temple: { L: [['lowpass', 520, 0.7, 0.5, 0.07, 0.45]], ev: 'dusk' },
+  // rừng trúc: lá xào xạc theo cơn gió, thân trúc va nhau lốc cốc, chim chích hót
+  bamboo: { L: [['bandpass', 900, 1.4, 0.55, 0.13, 0.6], ['bandpass', 2600, 1.2, 0.12, 0.2, 0.5]], ev: 'grove' },
+  // mái phố đêm: mưa phùn trên ngói + ù thành phố xa; máng xối nhỏ giọt, sấm rất xa
+  roof: { bake: 'rain', bv: 0.32, L: [['lowpass', 260, 0.7, 0.6, 0.05, 0.3]], drone: 49, ev: 'city' },
+  // đỉnh tuyết: gió núi rít qua đèo, từng cơn giật cuốn tuyết, cờ phướn quất phần phật
+  snow: { L: [['bandpass', 1300, 6, 0.4, 0.09, 0.7], ['lowpass', 380, 0.7, 0.4, 0.05, 0.5, 1]], ev: 'gust' },
+  // lò dung nham: ù trầm lòng núi, bong bóng dung nham ục ục, xì hơi nóng, đá lăn
+  volcano: { L: [['lowpass', 140, 0.8, 1, 0.11, 0.5, 1]], ev: 'lava' },
+  // thung lũng sấm: màn mưa nặng + gió; sấm do scene.js gọi đúng lúc tia chớp loé (ambThunder)
+  storm: { bake: 'rain', bv: 0.95, L: [['highpass', 2600, 0.6, 0.3, 0.04, 0.25], ['bandpass', 500, 1.4, 0.4, 0.06, 0.5]], drone: 41 },
+  // đảo anh đào: gió xuân nhẹ, chuông gió thuỷ tinh, chim họa mi
+  sakura: { L: [['bandpass', 700, 1.2, 0.45, 0.1, 0.55]], ev: 'spring' },
+  // hư không: ù trầm + tiếng ngân thuỷ tinh rời rạc trôi trong vang dài
+  void: { L: [['lowpass', 300, 0.7, 0.35, 0.06, 0.4]], drone: 55, ev: 'ether' },
+  // sân võ đường buổi sớm: gió nhẹ, chim sẻ ríu rít, tiếng kiếm gỗ va nhau từ sân bên, chuông sớm
+  dojo: { L: [['lowpass', 600, 0.7, 0.4, 0.06, 0.4], ['bandpass', 2200, 1.1, 0.06, 0.17, 0.5]], ev: 'yard' },
   // đền mưa đêm: màn mưa rộng + tiếng rào trầm trên mái + lấp lánh hạt mưa; giọt rơi vũng nước, sấm rền xa
   shrine: { bake: 'rain', bv: 0.75, L: [['lowpass', 650, 0.6, 0.6, 0.08, 0.25, 1]], ev: 'rain' },
   // phế tích hoàng hôn: gió hú cộng hưởng + cát rít mảnh; từng cơn gió cuộn cát
@@ -537,6 +547,31 @@ const AEV = {
       if (Math.random() < 0.5) noise(3.2, 1.1, 'bandpass', 300, 700, 2.5, 0.5, 1.4); }); // cơn gió đồng
     return R(5.5, 11); }
 };
+// chim nhỏ: chuỗi tiếng líu vút lên/xuống; bell: chuông đồng (các hoạ âm không hài hoà, tắt rất dài); chime: chuông gió thuỷ tinh
+const chirp = (f, n, v, d0) => { for (let i = 0; i < n; i++) { const ff = f * R(0.92, 1.1); tone(ff, R(0.04, 0.08), 'sine', v * R(0.6, 1), ff * R(1.15, 1.5), d0 + i * R(0.07, 0.13), 0.004); } };
+const bell = (f, v, d0) => { for (const [k, a, d] of [[1, 1, 7], [2.02, 0.5, 5], [2.76, 0.35, 4], [3.93, 0.22, 3], [5.4, 0.12, 2]]) tone(f * k, d, 'sine', v * a, f * k * 0.998, d0, 0.006); noise(0.08, v * 0.3, 'bandpass', f * 6, null, 3, d0, 0.002); };
+const chime = (v, d0) => { const B = [1568, 1760, 2093, 2349, 2637]; for (let i = 0, n = 2 + ((Math.random() * 3) | 0); i < n; i++) { const f = B[(Math.random() * B.length) | 0]; tone(f, R(1.4, 2.4), 'sine', v * R(0.5, 1), f * 0.999, d0 + i * R(0.12, 0.35), 0.002); tone(f * 2.71, 0.5, 'sine', v * 0.2, null, d0 + i * 0.2, 0.002); } };
+const knock = (f, v, d0) => { tone(f, 0.09, 'triangle', v, f * 0.8, d0, 0.001); noise(0.05, v * 0.5, 'bandpass', f * 2.2, null, 4, d0, 0.001); };
+Object.assign(AEV, {
+  dusk: (t) => { aAt(t, () => { const k = Math.random(); if (k < 0.55) { for (let j = 0; j < 3 + ((Math.random() * 4) | 0); j++) for (let i = 0; i < 3; i++) tone(R(4300, 4500), 0.018, 'sine', 0.12, null, j * 0.32 + i * 0.04, 0.002); } // dế
+      else if (k < 0.7) bell(R(78, 92), 0.5, 0); else chime(0.1, 0); }); return R(1.6, 4.5); },
+  grove: (t) => { aAt(t, () => { const k = Math.random(); if (k < 0.4) { const f = R(500, 700); for (let i = 0; i < 2 + ((Math.random() * 3) | 0); i++) knock(f * R(0.9, 1.15), R(0.25, 0.45), i * R(0.18, 0.4)); } // thân trúc va nhau
+      else if (k < 0.75) chirp(R(2600, 3800), 3 + ((Math.random() * 4) | 0), 0.14, 0); else noise(R(1.8, 3), R(0.6, 0.9), 'bandpass', R(1800, 2600), R(3200, 4200), 0.9, 0, 0.8); }); return R(1.2, 3.8); }, // cơn gió lùa lá
+  city: (t) => { aAt(t, () => { const f = R(1200, 2600); tone(f, 0.04, 'sine', R(0.2, 0.45), f * 0.6, 0, 0.002); if (Math.random() < 0.4) tone(f * 0.8, 0.04, 'sine', 0.2, f * 0.5, R(0.25, 0.5), 0.002); // máng xối nhỏ giọt
+      if (Math.random() < 0.04) { noise(3.2, 0.9, 'lowpass', 220, 40, 0.6, 0.2, 0.9, true); tone(38, 2.6, 'sine', 0.5, 28, 0.2, 0.8); } }); return R(0.5, 1.6); }, // sấm rất xa
+  gust: (t) => { aAt(t, () => { const d = R(2.2, 4.2), f = R(700, 1100); noise(d, R(0.9, 1.4), 'bandpass', f, f * R(1.6, 2.2), 2.4, 0, d * 0.4); noise(d * 0.7, R(0.25, 0.4), 'highpass', 5000, 8000, 0.7, d * 0.25, d * 0.3); // cơn gió giật cuốn tuyết
+      if (Math.random() < 0.5) for (let i = 0; i < 6; i++) noise(0.06, R(0.15, 0.3), 'bandpass', R(500, 900), null, 1.2, d * 0.3 + i * R(0.09, 0.14), 0.004); }); return R(3, 7.5); }, // cờ phướn quất
+  lava: (t) => { aAt(t, () => { const k = Math.random(); if (k < 0.6) { for (let i = 0; i < 1 + ((Math.random() * 3) | 0); i++) { const f = R(70, 140); tone(f, R(0.12, 0.25), 'sine', R(0.5, 0.9), f * R(1.6, 2.4), i * R(0.1, 0.3), 0.01); } } // ục ục
+      else if (k < 0.85) noise(R(1, 1.8), R(0.3, 0.5), 'highpass', 3000, 5000, 0.7, 0, 0.15); else { noise(1.6, 1, 'lowpass', 300, 50, 0.7, 0, 0.1, true); for (let i = 0; i < 5; i++) knock(R(180, 320), 0.18, 0.2 + i * R(0.12, 0.25)); } }); return R(0.8, 2.6); }, // xì hơi / đá lăn
+  spring: (t) => { aAt(t, () => { const k = Math.random(); if (k < 0.5) chirp(R(2200, 3200), 4 + ((Math.random() * 5) | 0), 0.12, 0); else if (k < 0.85) chime(0.12, 0); else noise(R(2, 3), 0.6, 'bandpass', 900, 1500, 1, 0, 1); }); return R(1.5, 4.2); },
+  ether: (t) => { aAt(t, () => { const B = [220, 261.6, 329.6, 392, 440, 523.3], f = B[(Math.random() * B.length) | 0] * (Math.random() < 0.3 ? 2 : 1); tone(f, R(3, 5), 'sine', R(0.12, 0.22), f * 1.003, 0, R(1, 1.8)); tone(f * 1.5, R(2.5, 4), 'sine', 0.06, f * 1.505, 0.3, 1.5); }); return R(2.5, 6); },
+  yard: (t) => { aAt(t, () => { const k = Math.random(); if (k < 0.45) chirp(R(3400, 4600), 2 + ((Math.random() * 4) | 0), 0.1, 0); // chim sẻ
+      else if (k < 0.75) { const n = 2 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) knock(R(820, 980), R(0.14, 0.24), i * R(0.22, 0.45)); } // kiếm gỗ sân bên
+      else if (k < 0.82) bell(R(110, 124), 0.32, 0); else noise(R(2, 3.2), 0.5, 'bandpass', 700, 1200, 1, 0, 1); }); return R(1.4, 3.6); }
+});
+// sấm đi kèm tia chớp nền (scene.js gọi đúng lúc loé): xa → trễ & trầm & nhỏ; gần → tiếng rạch giòn rồi rền
+export function ambThunder(dist) { if (!amb || !ac || ambMap !== 'storm') return; const d = Math.max(0, Math.min(1, dist)), t = ac.currentTime + 0.15 + d * 2.2;
+  aAt(t, () => { if (d < 0.4) noise(0.25, 0.9 * (1 - d), 'highpass', 1500, 600, 0.6, 0, 0.003); noise(2.6 + d * 1.6, 1.4 - d * 0.6, 'lowpass', 520 - d * 300, 40, 0.6, 0.05, 0.06 + d * 0.4, true); tone(46, 2.2, 'sine', 0.9 - d * 0.4, 28, 0.05, 0.1 + d * 0.3); for (let i = 0; i < 3; i++) noise(0.9, (0.6 - d * 0.3) * R(0.5, 1), 'lowpass', 300, 60, 0.7, 0.5 + i * R(0.3, 0.7), 0.2, true); }); }
 function ambTick(until) { if (!amb || !ambEv) return; if (ambNext < ac.currentTime) ambNext = ac.currentTime + 0.05; let n = 0; while (ambNext < until && n++ < 8) ambNext += ambEv(ambNext); }
 
 // ---------- nhạc nền thích ứng (music.js): menu / theo bản đồ / trùm / nhạc hiệu thắng–thua ----------

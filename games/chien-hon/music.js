@@ -35,10 +35,16 @@ const THEMES = {
   // động pha lê: đàn tranh cao, chuông pha lê, nền drone dày, ít trống
   cavern: { root: 68, sc: 'ryukyu', bpm: 80, prog: [0, 3, 0, 2, 0, 3, 4, 1], dr: 'calm', lead: 0.6, drone: 1.3, sw: 0.03, seed: 121, bell: 1, pl: 12 },
   // cổ chiến trường: trống trận dồn mỗi phách, giai điệu trầm hùng
-  field: { root: 57, sc: 'shang', bpm: 108, prog: [0, 0, 3, 3, 0, 0, 4, 2], dr: 'war', lead: 0.8, drone: 0.9, sw: 0, seed: 131, fo: -12 }
+  field: { root: 57, sc: 'shang', bpm: 108, prog: [0, 0, 3, 3, 0, 0, 4, 2], dr: 'war', lead: 0.8, drone: 0.9, sw: 0, seed: 131, fo: -12 },
+  // sân võ đường buổi sớm: nhịp luyện tập đều đặn (mõ gõ đếm phách như hô bài quyền), đàn tranh trầm tĩnh, sáo thưa – tập trung, kỷ luật
+  dojo: { root: 62, sc: 'zhi', bpm: 88, prog: [0, 0, 2, 3, 0, 0, 4, 2], dr: 'drill', lead: 0.7, drone: 0.6, sw: 0.04, seed: 141, bell: 0.25 }
 };
+// sắc thái riêng từng đấu trường (tránh nhiều bản đồ cùng một kiểu trống/chuông): đền chiều có chuông chùa, rừng trúc nhịp nhún lơi,
+// phố đêm nhịp nghịch phách, đỉnh tuyết chuông pha lê trong, đảo anh đào nhịp hội làng sáng sủa với đàn tranh cao
+Object.assign(THEMES.temple, { bell: 0.3 }); Object.assign(THEMES.bamboo, { dr: 'skip', sw: 0.14 }); Object.assign(THEMES.roof, { dr: 'noir' });
+Object.assign(THEMES.snow, { bell: 0.45 }); Object.assign(THEMES.sakura, { dr: 'fest', pl: 12 });
 const DARK = { gong: 'yu', shang: 'yu', zhi: 'hira', yu: 'hira', hira: 'in', in: 'in', iwato: 'iwato', hijaz: 'in', ryukyu: 'hira' };
-const DRUP = { calm: 'march', march: 'drive', drive: 'heavy', heavy: 'heavy', baladi: 'drive', war: 'heavy' };
+const DRUP = { calm: 'march', march: 'drive', drive: 'heavy', heavy: 'heavy', baladi: 'drive', war: 'heavy', drill: 'march', skip: 'drive', noir: 'drive', fest: 'drive' };
 function theme(map, boss) {
   const b = THEMES[map] || THEMES.temple; if (!boss) return b;
   return { ...b, sc: DARK[b.sc], bpm: Math.round(Math.max(96, b.bpm * 1.14)), dr: b.dr === 'calm' ? 'drive' : 'heavy', lead: b.lead * 0.8, drone: b.drone, sw: 0, seed: b.seed + 5, boss: 1 };
@@ -52,7 +58,11 @@ const DR = {
   drive: { o: '9.......8.......', t: '9..7..7.9..7.6..', k: '....8..5....8.5.', h: '4343434343434343' },
   heavy: { o: '9.....7.9.....7.', t: '9..8..8.9.78..8.', k: '....9.......9...', h: '5353535353535353' },
   baladi: { o: '8.......6.......', t: '9.7...8.9...7...', k: '......6.....6.4.', h: '..3...3...3...3.' }, // dum-dum-tek-dum-tek
-  war: { o: '9...7...9...7...', t: '9..6..6.9..6.67.', k: '....7.......7...', h: '..4...4...4...4.' } // trống trận mỗi phách
+  war: { o: '9...7...9...7...', t: '9..6..6.9..6.67.', k: '....7.......7...', h: '..4...4...4...4.' }, // trống trận mỗi phách
+  drill: { o: '8.......6.......', t: '........7.......', k: '7...5...7...5...', h: '..3...3...3...3.' }, // mõ đếm phách đều như hô bài quyền
+  skip: { o: '8.....5.....6...', t: '..6...7...6...5.', k: '....5.......5..4', h: '3.3.3.3.3.3.3.3.' }, // nhún lơi kiểu bước chân trong rừng
+  noir: { o: '9.........7.....', t: '......6.....6...', k: '....7.......7..5', h: '..3...3...3...3.' }, // nghịch phách phố đêm
+  fest: { o: '7.......6.......', t: '..5.5...7.5.5...', k: '....6.......6...', h: '3.3.3.3.3.3.3.3.' } // nhịp hội xuân
 };
 const V = (s, i) => (s && s[i] && s[i] !== '.' ? +s[i] / 9 : 0);
 // đàn tranh: rải hợp âm (chỉ số âm trong hợp âm ngũ cung)
