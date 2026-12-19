@@ -266,6 +266,15 @@ for (const s of SKILLS) if (INSP[s.id]) s.insp = INSP[s.id];
 expand(WEAPONS, SKILLS, WGROUP, SGROUP);
 export const SKILL = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 export const WEAPON = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
+// Tầm thật theo hình vẽ (đo đầu mũi vũ khí trên từng khung đánh của mọi vũ khí – /tmp/ad9/combat/t/tip.mjs + fit5.mjs, sai số trung bình ~4 cm):
+// w.vr = khoảng tay cầm → mũi (cm, đã tính cách cầm của từng món); MOVES[id].hr[nhóm] = khoảng tâm thân → tay cầm lúc lưỡi duỗi xa nhất.
+// Nhóm tư thế (w.vg): b kiếm/đao · r dao găm cầm ngược · d dao đôi/vuốt · s cán dài · h rìu/búa cán · g đại kiếm/gậy nặng · k khiên/quạt.
+// Mép xa hộp đánh = (hr + vr) × tỉ lệ thân → lưỡi chạm thân là trúng: không trúng gió, không chém xuyên người mà không trúng.
+// Không có vr (tay không, vuốt, côn, roi, súng, vũ khí "dài ra" như gậy như ý) → giữ công thức tầm cũ theo w.reach.
+const VR = { dagger: 40, sword: 76, katana: 85, rapier: 88, great: 111, twin: 54, cleaver: 68, energy: 91, sawblade: 77, spear: 124, staff: 93, trident: 120, halberd: 139, scythe: 86, axe: 82, hammer: 87, mace: 83, bat: 75, anchor: 90, pan: 57, sshield: 68, fan: 37, shortsw: 60, broad: 83, machete: 70, scim: 80, longsw: 103, bamboo: 84, dragonc: 123, serrate: 73, willow: 76, peach: 76, crystal: 86, kukri: 43, twinsw: 62, nodachi: 110, lightsab: 68, lance: 135, longstaff: 93, ji: 131, serpent: 128, magestaff: 97, harpoon: 122, dscythe: 64, oar: 99, broom: 97, daxe: 90, forge: 67, mstar: 95, pillar: 100, club: 75, pipe: 79, wrench: 89, pick: 82, tetsubo: 99, tower: 68, axeshield: 64, ironfan: 37, umbrella: 58, spikesh: 68, monkstaff: 106, gladius: 58, falchion: 74, claymore: 117, zweih: 129, flamberge: 97, estoc: 95, sabre: 81, wakizashi: 64, dao: 72, butterfly: 52, karam: 37, stiletto: 44, obsid: 88, bone: 80, ninjato: 74, vampire: 90, tidesw: 69, lumbersaw: 82, naginata: 142, guandao: 153, pike: 131, bisento: 143, kama: 51, reaper: 100, bostaff: 94, fork: 121, sledge: 84, warpick: 82, battleaxe: 96, tomahawk: 58, anvil: 99, gada: 98, shovel: 85, guitar: 86, sign: 101, bigwok: 57, ship: 89, buckler: 68, legion: 68, mirror: 68, warfan: 37, featherfan: 36, zangetsu: 117, senbon: 85, hyorin: 86, nichirin: 86, thunderk: 85, santoryu: 68, yoru: 124, tessen: 37, triscythe: 86, samehada: 86, kusanagi: 80, antisword: 115, chainsaw: 82, odm: 74 }, RGRIP = { dagger: 1, kukri: 1, karam: 1, stiletto: 1 }, VG = { dagger: 'd', spear: 's', shield: 'k', katana: 'b' };
+for (const w of WEAPONS) if (w.kind === 'melee') { const id = w.el ? w.base : w.id, v = VR[id]; if (!v) continue; const c = weaponClass(w); w.vr = v; w.vg = RGRIP[id] ? 'r' : c === 'heavy' ? ((w.draw || {}).t === 'pole' ? 'h' : 'g') : VG[c] || 'b'; }
+const HR = {rapid: { s: 91 }, thrust: { s: 87, b: 98, g: 93, r: 71, d: 89, k: 96, h: 99 }, lungeAtk: { s: 125, b: 120, g: 119, k: 120, r: 65, h: 81, d: 104 }, backSlash: { s: 51, b: 47, g: 47, k: 48, r: 25, h: 39, d: 46 }, lowThrust: { s: 114 }, rise: { s: 36, b: 37, g: 38, k: 41, r: 41, h: 30, d: 41 }, slash: { b: 74, g: 76, k: 88, r: 42, s: 73, h: 67, d: 70 }, slash2: { b: 56, g: 54, k: 44, r: 51, h: 44, d: 26, s: 63 }, spin: { b: 74, s: 72, k: 88, d: 75 }, uppercut: { b: 37, k: 30, r: 57, s: 26, d: 5 }, stepCut: { b: 112, r: 81, d: 111 }, lowSlash: { b: 99, k: 99, r: 42, d: 91 }, smash: { s: 73, g: 78, h: 69, k: 82, b: 82, r: 81 }, cleave: { g: 99, h: 92 }, reap: { g: 117, h: 107 }, poke: { r: 115, b: 116, s: 122, h: 108 }, backstab: { r: 106, b: 100, s: 102, h: 94 }, crush: { r: 101, b: 102, s: 112, h: 100 }, iai: { r: 95, b: 97, s: 104, h: 93 } };
+for (const k in HR) MOVES[k].hr = HR[k];
 export const ARMOR = Object.fromEntries(ARMORS.map((a) => [a.id, a]));
 // Nâng cấp chiêu: cấp 1–5, mỗi cấp +15% sát thương, −6% hồi chiêu
 export const SKILL_MAX = 5;
@@ -394,22 +403,22 @@ const BK = [
   ['Trưởng Làng Cướp', 'Bandit Chief', { c: '#f2c14e', hp: 1.5, dm: 1.62, k: -0.08, ph: [
     { rest: 1.1, gap: 2.6, pause: 0.5, sig: [['combo', 'thrust thrust | spin'], ['delay', 0.2, 0.55, 0], ['combo', 'sweep | uppercut'], ['sp', 'poke'], ['mix', 'OH', 'sweep', 0.25, 0.6]] },
     { at: 0.5, t: ['Thủ Lĩnh Liều Mạng', 'The Chief Goes for Broke'], rest: 0.9, gap: 2, pause: 0.42, sig: [['combo', 'thrust thrust | spin thrust'], ['grab'], ['skill', 'orb', 1], ['delay', 0.3, 0.75, 0.2], ['sp', 'poke'], ['combo', 'thrust lowThrust | riseKick'], ['mix', 'OH', 'sweep', 0.2, 0.7]] }] }],
-  ['Đao Sư Bạch Hổ', 'White Tiger Master', { c: '#f2f2f2', dm: 1.7, k: -0.05, ph: [
+  ['Đao Sư Bạch Hổ', 'White Tiger Master', { c: '#f2f2f2', dm: 1.55, k: -0.05, ph: [
     { rest: 1.1, gap: 2.4, pause: 0.5, sig: [['combo', 'slash slash2 | smash'], ['delay', 0.3, 0.75, 0.2], ['leap', 1], ['sp', 'crush', 0.2], ['mix', 'cleave', 'reap', 0.3, 0.75]] },
     { at: 0.5, t: ['Hổ Vương Gầm Thét', 'The Tiger King Roars'], rest: 0.9, gap: 1.9, pause: 0.45, sig: [['combo', 'slash slash2 | slash smash'], ['leap', 2], ['delay', 0.35, 0.8, 0.45], ['grab'], ['skill', 'fist', 1], ['sp', 'crush', 0.15], ['combo', 'slash slash2 heelFin'], ['mix', 'cleave', 'reap', 0.3, 0.9]] }] }],
-  ['Xạ Thủ Bóng Đêm', 'Night Marksman', { c: '#5ad8ff', dm: 1.52, k: -0.05, ph: [
+  ['Xạ Thủ Bóng Đêm', 'Night Marksman', { c: '#5ad8ff', dm: 1.67, k: -0.05, ph: [
     { rest: 0.9, gap: 2.2, pause: 0.4, sig: [['aim', 0.35, 0.9, 1], ['skill', 'chain', 0], ['skill', 'blink', 0]] },
     { at: 0.5, t: ['Đêm Không Trăng', 'Moonless Night'], rest: 0.8, gap: 1.7, pause: 0.35, sig: [['aim', 0.3, 0.7, 3], ['skill', 'beam', 1], ['skill', 'chain', 0], ['skill', 'blink', 0]] }] }],
-  ['Pháp Sư Băng Hà', 'Glacier Mage', { c: '#9fe3ff', dm: 1.27, wv: { freeze: { dm: 0.66 }, staff: { dm: 0.935 } }, k: -0.05, ph: [
+  ['Pháp Sư Băng Hà', 'Glacier Mage', { c: '#9fe3ff', dm: 1.27, wv: { freeze: { dm: 0.66 }, staff: { dm: 0.88 } }, k: -0.05, ph: [
     { rest: 1, gap: 2.4, pause: 0.5, sig: [['skill', 'freeze', 1], ['nova', 210, 1.4, 0.8, 0, 'frost'], ['combo', 'thrust | spin'], ['skill', 'ice', 0], ['aim', 0.3, 0.6, 6], ['sp', 'poke'], ['combo', 'fKick rhKick | lowThrust']] },
     { at: 0.5, t: ['Kỷ Băng Hà', 'The Long Winter'], open: ['shield'], rest: 0.85, gap: 1.9, pause: 0.45, sig: [['skill', 'beam', 1], ['nova', 250, 1.6, 0.75, 0, 'frost'], ['skill', 'freeze', 1], ['skill', 'water', 1], ['combo', 'thrust thrust | spin']] }] }],
-  ['Chiến Thần Dung Nham', 'Magma Warlord', { c: '#ff8a3a', dm: 0.99, k: -0.05, ph: [
+  ['Chiến Thần Dung Nham', 'Magma Warlord', { c: '#ff8a3a', dm: 0.87, k: -0.05, ph: [
     { rest: 1.2, gap: 2.6, pause: 0.55, sig: [['delay', 0.3, 0.8, 0.3], ['nova', 240, 1.5, 0.85, 1, 'quake'], ['combo', 'slash2 | smash'], ['sp', 'crush', 0.2], ['mix', 'cleave', 'reap', 0.35, 0.85]] },
     { at: 0.5, t: ['Lò Rèn Thức Giấc', 'The Forge Awakens'], open: ['aura'], rest: 1, gap: 2, pause: 0.5, sig: [['leap', 1], ['skill', 'meteor', 1], ['skill', 'firefist', 0], ['combo', 'smash slash2 | smash'], ['nova', 270, 1.6, 0.8, 1, 'quake'], ['sp', 'crush', 0.12], ['mix', 'cleave', 'reap', 0.3, 0.95]] }] }],
-  ['Chúa Tể Sấm Sét', 'Storm Sovereign', { c: '#f2e14e', dm: 1.93, wv: { halberd: { dm: 1.09 }, spear: { dm: 0.946 } }, k: -0.05, ph: [
+  ['Chúa Tể Sấm Sét', 'Storm Sovereign', { c: '#f2e14e', dm: 1.93, wv: { halberd: { dm: 0.98 }, spear: { dm: 0.92 } }, k: -0.05, ph: [
     { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'thrust thrust | spin'], ['skill', 'raikiri', 1], ['skill', 'thunder', 1], ['sp', 'poke'], ['mix', 'OH', 'lowKick', 0.2, 0.6]] },
     { at: 0.5, t: ['Mắt Bão', 'Eye of the Storm'], open: ['aura'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'storm', 1], ['leap', 1], ['delay', 0.3, 0.8, 0.4], ['nova', 260, 1.5, 0.7, 0, 'flash'], ['skill', 'raikiri', 1], ['combo', 'thrust lowThrust | spinKick']] }] }],
-  ['Nữ Hoàng Hoa', 'Blossom Empress', { c: '#f6a6c5', dm: 1.24, k: -0.05, ph: [
+  ['Nữ Hoàng Hoa', 'Blossom Empress', { c: '#f6a6c5', dm: 1.15, k: -0.05, ph: [
     { rest: 1, gap: 2.3, pause: 0.45, sig: [['combo', 'thrust thrust | spin'], ['skill', 'sword3', 1], ['grab'], ['sp', 'poke'], ['mix', 'OH', 'slide', 0.25, 0.6]] },
     { at: 0.5, t: ['Hoa Rụng Như Mưa', 'Petals Fall Like Rain'], open: ['clone'], rest: 0.85, gap: 1.8, pause: 0.4, sig: [['skill', 'water', 1], ['combo', 'thrust thrust | spin thrust'], ['skill', 'sword3', 1], ['grab'], ['skill', 'heal', 1], ['combo', 'fKick rhKick | lowKick'], ['mix', 'OH', 'slide', 0.2, 0.7]] }] }],
   ['Hư Không Vương', 'King of the Void', { c: '#b48aff', dm: 1.0, wv: { energy: { dm: 0.83 } }, k: -0.05, ph: [
