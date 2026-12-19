@@ -234,7 +234,10 @@ function home() {
     ${sb('opts', 'gear', T('Cài đặt', 'Settings'))}
     ${window.parent !== window ? sb('quit', 'exit', T('Thoát', 'Exit')) : ''}
   </nav></div>`, 'home');
+  // vẽ sẵn ảnh xem trước đấu trường khi menu rảnh (luồng phụ, máy ≥ 4 nhân) → mở Đấu đơn / Đấu trùm là có ảnh ngay
+  if (!mtPre && !mtOff && (navigator.hardwareConcurrency || 4) >= 4) { mtPre = 1; setTimeout(() => { const go = () => { mapThumb(S.opt.map || MAPS[0].id); for (const m of MAPS) mapThumb(m.id); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else go(); }, 6000); }
 }
+let mtPre = 0;
 // hướng dẫn: gợi ý ở lần đầu mở game (chưa từng vào / chưa bấm "Để sau"); S.tut = { done: {id: 1}, seen, paid } (tutorial.js)
 const tutS = () => (S.tut && typeof S.tut === 'object' ? S.tut : null);
 function tutLeft() { const t = tutS(); return !(t && t.paid); }
@@ -280,11 +283,14 @@ handlers.opts = () => options();
 const MTH = new Map(), MTQ = []; let mtW = null, mtCur = null, mtOff = !(typeof Worker === 'function' && typeof OffscreenCanvas === 'function' && OffscreenCanvas.prototype && 'convertToBlob' in OffscreenCanvas.prototype), mtIdleT = 0;
 const MT_W = 400, MT_H = 200;
 function mapThumb(id, front) { if (MTH.has(id)) return MTH.get(id); if (mtOff) return ''; const i = MTQ.indexOf(id); if (i >= 0) MTQ.splice(i, 1); if (id !== mtCur) { if (front) MTQ.unshift(id); else MTQ.push(id); } mtPump(); return ''; }
-function mtPump() { if (mtCur || !MTQ.length || mtOff) return; clearTimeout(mtIdleT);
+let mtWait = 0;
+function mtPump() { if (mtCur || !MTQ.length || mtOff) return;
+  // đang đánh (menu ẩn): không vẽ thêm để luồng phụ không giành CPU với trận đấu; quay lại menu thì làm tiếp
+  if (root.hidden) { if (!mtWait) mtWait = setTimeout(() => { mtWait = 0; mtPump(); }, 2500); return; } clearTimeout(mtIdleT);
   if (!mtW) { try { mtW = new Worker(new URL('./thumbw.js', import.meta.url), { type: 'module' }); } catch (e) { mtOff = true; return; }
     mtW.onmessage = (e) => { const d = e.data || {}; const u = d.blob ? URL.createObjectURL(d.blob) : ''; MTH.set(d.id, u); mtCur = null; if (u) mtPaint(d.id, u); mtPump(); };
     mtW.onerror = () => { mtOff = true; mtCur = null; try { mtW.terminate(); } catch (e) { /* */ } mtW = null; }; }
-  mtCur = MTQ.shift(); mtW.postMessage({ id: mtCur, w: MT_W, h: MT_H });
+  mtCur = MTQ.shift(); mtW.postMessage({ id: mtCur, m: MAP[mtCur], w: MT_W, h: MT_H });
   // hàng đợi xong → nghỉ 8 s rồi giải phóng luồng phụ (bộ nhớ ảnh lớp nền), lần sau tạo lại
   mtIdleT = setTimeout(function idle() { if (mtCur || MTQ.length) { mtIdleT = setTimeout(idle, 8000); return; } if (mtW) { mtW.terminate(); mtW = null; } }, 8000); }
 function mtPaint(id, u) { for (const el of root.querySelectorAll('[data-mth="' + id + '"]')) { if (el.querySelector(':scope > img.mth')) continue; el.insertAdjacentHTML('afterbegin', '<img class="mth in" alt="" src="' + u + '">'); } }

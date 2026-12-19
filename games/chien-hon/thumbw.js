@@ -3,16 +3,16 @@
 // (bản đồ nhiều cây/mái ngói tốn 1–3 s vẽ thủ tục). Không ảnh dựng sẵn lúc build: vẽ khi cần, nhớ trong bộ nhớ phiên.
 // bg.js tạo canvas qua document.createElement → giả lập bằng OffscreenCanvas trong worker.
 if (typeof document === 'undefined') self.document = { createElement: () => new OffscreenCanvas(1, 1) };
-const ready = Promise.all([import('./bg.js'), import('./data.js')]);
+const ready = import('./bg.js');
 
 const hx = (h) => { let c = String(h).replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) || 0); };
 const mixC = (a, b, t) => { const A = hx(a), B = hx(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
 const rgbaC = (h, a) => { const A = hx(h); return 'rgba(' + A.join(',') + ',' + a + ')'; };
 
 // khung nhìn logic giống trong trận (máy quay ở giữa sàn, zoom vừa) rồi thu về kích thước ảnh
-async function render(id, W, H) {
-  const [B, D] = await ready; const m = D.MAP[id] || D.MAPS[0], VWl = 1000, VHl = VWl * H / W, gy = VHl * 0.8, k = W / VWl, s = 0.86;
-  const bk = B.bakeMap(id, m, 0.42, 1), c = new OffscreenCanvas(W, H), x = c.getContext('2d');
+async function render(id, m, W, H) {
+  const B = await ready, VWl = 1000, VHl = VWl * H / W, gy = VHl * 0.8, k = W / VWl, s = 0.86;
+  const bk = B.bakeMap(id, m, 0.36, 0), c = new OffscreenCanvas(W, H), x = c.getContext('2d');
   x.setTransform(k, 0, 0, k, 0, 0); x.imageSmoothingQuality = 'high';
   x.fillStyle = bk.skyTop || m.sky[0]; x.fillRect(0, 0, VWl, VHl);
   bk.layers.forEach((L, i) => { const w = B.TW * s, h = (B.LH - L.y0) * s, top = gy - h, ox = ((VWl / 2 - w / 2) % w + w) % w - w;
@@ -39,6 +39,6 @@ async function render(id, W, H) {
   return c.convertToBlob({ type: 'image/webp', quality: 0.86 });
 }
 
-self.onmessage = async (e) => { const { id, w, h, n } = e.data || {};
-  try { const blob = await render(id, w, h); self.postMessage({ id, n, blob }); }
+self.onmessage = async (e) => { const { id, m, w, h, n } = e.data || {};
+  try { const blob = await render(id, m, w, h); self.postMessage({ id, n, blob }); }
   catch (err) { self.postMessage({ id, n, err: String(err && err.message || err) }); } };
