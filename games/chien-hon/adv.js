@@ -390,7 +390,7 @@ export class Adventure {
     const vw = this.api.vw(), vh = this.api.vh(), bs = Touch.btns, A = this.A;
     const set = (id, want, x, y, r, label) => { let b = bs.find((q) => q.id === id); if (want && !b) { b = { id, side: 0, x, y, r, label }; bs.push(b); } if (!want && b) bs.splice(bs.indexOf(b), 1); if (b) { b.x = x; b.y = y; b.label = label; } };
     set('act', !!this.near, vw / 2, vh - 150, 40, '…');
-    set('pot', Touch.on && A.potMax > 0, vw - 46, vh - 350, 26, '🧪');
+    set('pot', Touch.on && A.potMax > 0, vw - 46, vh - 350, 30, '🧪');
   }
   drink() {
     const p = this.p, A = this.A; if (p.dead || this.potCd > 0) return;

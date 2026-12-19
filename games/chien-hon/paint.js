@@ -76,7 +76,7 @@ export function lookFor(f) {
 }
 // nét riêng từng đấu sĩ máy (theo tên): râu, sẹo, vẽ mặt, vóc người, trang phục & mũ khi không mặc giáp
 const extCache = new WeakMap();
-function extOf(f) {
+export function extOf(f) {
   let e = extCache.get(f); if (e && e.n === f.name) return e;
   // hình xem trước ở màn Trang bị ('pv', 'pvface') là người chơi dù fighter() mặc định ctrl = 'ai'
   const h = hash((f.name || f.id || '') + '#'), ai = f.ctrl === 'ai' && !f.dummy && f.name !== 'pv' && f.name !== 'pvface', boss = ai && f.boss;

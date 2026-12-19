@@ -14,8 +14,10 @@ const mix = (a, b, t) => a + (b - a) * t;
 // ---------- nhiễu giá trị (tuần hoàn để ảnh lặp không nối vết) ----------
 function h2(i, j, s) { let n = (i * 374761393 + j * 668265263 + s * 2246822519) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
 function vn(x, y, s, P) { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
-  const w = (i) => (P ? ((i % P) + P) % P : i), a = h2(w(xi), w(yi), s), b = h2(w(xi + 1), w(yi), s), c = h2(w(xi), w(yi + 1), s), d = h2(w(xi + 1), w(yi + 1), s);
-  return mix(mix(a, b, u), mix(c, d, u), v); }
+  // (hiệu năng) không tạo hàm bao mỗi lần gọi: ảnh 128² × 3 tầng gọi vn ~50 nghìn lần → rác GC và khựng lúc chiêu mới xuất hiện lần đầu
+  let x0 = xi, x1 = xi + 1, y0 = yi, y1 = yi + 1; if (P) { x0 = ((x0 % P) + P) % P; x1 = ((x1 % P) + P) % P; y0 = ((y0 % P) + P) % P; y1 = ((y1 % P) + P) % P; }
+  const a = h2(x0, y0, s), b = h2(x1, y0, s), c = h2(x0, y1, s), d = h2(x1, y1, s), ab = a + (b - a) * u;
+  return ab + (c + (d - c) * u - ab) * v; }
 function fbm(x, y, s, oct, P) { let a = 0, amp = 0.5, f = 1, n = 0; for (let o = 0; o < oct; o++) { a += vn(x * f, y * f, s + o * 17, P ? P * f : 0) * amp; n += amp; amp *= 0.5; f *= 2; } return a / n; }
 // tạo ảnh từ hàm điểm ảnh → [r,g,b,a] (0..255)
 function paintPx(w, h, fn) { const c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data, o = [0, 0, 0, 0];

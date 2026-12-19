@@ -1,4 +1,5 @@
 // Chiến Hồn – bối cảnh, camera, đạn/chiêu, hiệu ứng.
+import { drawIcon } from './icons.js';
 import { ragWanted, ragStart, ragStep, flinch, ragHand } from './rag.js';
 import { MAP, SKILL, WEAPON, ARMOR } from './data.js';
 import * as PNT from './paint.js';
@@ -615,7 +616,7 @@ export class Scene {
   }
   drawFighter(ctx, f, WX, WY, z, dt, opt) {
     const v = visOf(this.vis, f); if (f.dead && f.deadT > 2.5 && !f.main) return;
-    if (!f.beast) { stepPose(f, v, dt);
+    if (!f.beast) { stepPose(f, v, this._b && this._b.slow > 0 ? dt * 0.3 : dt);
       const b = this._b;
       let thud = 0;
       if (ragWanted(f)) { if (!v.rag || v.rag.blend > 0) ragStart(f, v, b ? b.grav : 1); if (f.dead && !v.wdone) { v.wdone = 1; this.dropWeapon(f, v); } thud = ragStep(f, v, dt, b && b.W); }
@@ -670,7 +671,7 @@ export class Scene {
     if (f.fx.heal && Math.random() < dt * 14) this.sp('plus', f.x + (Math.random() - 0.5) * 40, f.y - Math.random() * 120, 0, -70, 0.7, '#7cf29a', 4, 0);
     if (f.fx.root) { ctx.save(); ctx.globalAlpha = 0.6; for (let k = -1; k <= 1; k++) ctx.drawImage(puffS('#1a1028', k + 1), x + k * 14 * z - 16 * z, y - 18 * z, 32 * z, 22 * z); ctx.restore(); }
     if (f.fx.slow) { ctx.save(); ctx.globalAlpha = 0.45; ctx.drawImage(puffS('#dcecf6', 3), x - 36 * s, y - 26 * s, 72 * s, 32 * s); ctx.restore(); if (Math.random() < dt * 10) this.sp('mote', f.x + (Math.random() - 0.5) * 40 * f.sc, f.y - Math.random() * f.hh * f.sc, 0, -20, 0.6, '#e4f4ff', 1.2, 0); }
-    if (f.fx.sub) { ctx.font = 'bold ' + (16 * z | 0) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText('🪵', x, y - (f.hh + 24) * s); }
+    if (f.fx.sub) { drawIcon(ctx, 'log', x - 8 * z, y - (f.hh + 38) * s, 16 * z, '#e8dcc0', 1.6); }
     // thanh máu nhỏ trên đầu (quái, đồng đội, máy phụ)
     if (opt && opt.bars && !f.dead && (f.beast || !f.main || opt.bars === 'all') && f.hp < f.maxHp) { const bw = 50 * z, bx = x - bw / 2, by = y - (f.hh * f.sc + 18) * z; ctx.fillStyle = 'rgba(10,8,6,0.6)'; ctx.fillRect(bx - 1, by - 1, bw + 2, 4); ctx.fillStyle = f.team === 0 ? 'rgba(236,226,206,0.9)' : '#b5492c'; ctx.fillRect(bx, by, bw * f.hp / f.maxHp, 2); ctx.fillStyle = 'rgba(236,226,206,0.25)'; ctx.fillRect(bx - 1, by - 2, bw + 2, 1); }
     if (opt && opt.names && f.lvTag && !f.dead) (this._tags || (this._tags = [])).push(f, x, y - (f.hh * f.sc + 26) * z);
