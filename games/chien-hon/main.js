@@ -2,7 +2,8 @@
 import { Battle, fighter, rng } from './logic.js';
 import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEASTS, REGIONS } from './data.js';
 import { Scene } from './scene.js';
-import { rgba, LOOKS, drawHuman, visOf } from './paint.js';
+import { rgba, LOOKS, drawHuman, drawBeast, visOf, stepPose } from './paint.js';
+import { J as PJ, solve as pSolve } from './pose.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
 import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint, moveSfx } from './audio.js';
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
@@ -100,6 +101,7 @@ export const API = {
   setQuality(q) { S.opt.gfx = q ? 'high' : 'low'; API.setGfx(S.opt.gfx); },
   setGfx(m) { S.opt.gfx = m; S.opt.gfxLv = null; qLv = startLv(); resK = ladder()[qLv][1]; const q = gfxQ(); S.opt.quality = q; scene.quality = q; QC.reset(); persist(); resize(false); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); },
   gfxLevel: () => ({ lv: qLv, q: scene.quality, resK, dpr: DPR, hz: QC.hz() }),
+  portrait: (f, P, flip) => portrait(f, P, flip),
   gfxMode, touchRelayout() { layoutTouch(G && G.kind === 'duo' ? 2 : 1); }
 };
 
@@ -217,10 +219,53 @@ function rankForfeit() {
   Hub.toast && Hub.toast('🏳 ' + T('Bỏ trận xếp hạng: tính thua', 'Ranked match abandoned: counted as a loss') + (r && r.d ? ' (' + r.d + ' ' + T('điểm', 'pts') + ')' : ''), 3500);
   return r;
 }
-// trận minh hoạ chạy sau menu
+// trận minh hoạ sau menu: cảnh nền điện ảnh có chủ đích – hai võ sĩ trang bị đầy đủ tập đối luyện (đánh – đỡ – gạt – lùi),
+// không ai ngã/chết, không số sát thương; bản đồ chọn sẵn đẹp, máy quay trôi chậm
+const DEMO_SETS = [
+  { map: 'temple', a: { w: 'katana', gear: ['b2', 'f1'], look: { skin: '#c99a74', hair: 'topknot', hairC: '#1e1a1a', outfitC: '#3a4058', pantsC: '#22212a', scarf: '#9e1f2a', belt: '#1c1a20', beard: 'stubble' } },
+    c: { w: 'spear', gear: ['h1', 'b1', 'f0'], look: { skin: '#b07a56', hair: 'tied', hairC: '#2a2220', outfitC: '#a08a68', pantsC: '#4a3f33', scarf: null, belt: '#3a2a1e', beard: 'mustache' } } },
+  { map: 'shrine', a: { w: 'sword', gear: ['b5', 'f5'], look: { skin: '#d0a27c', hair: 'ponytail', hairC: '#2a2420', outfitC: '#2a2830', pantsC: '#18171c', scarf: '#5a1a24', belt: '#3a3440' } },
+    c: { w: 'great', gear: ['h6', 'b4', 'f3'], look: { skin: '#a8724e', hair: 'shaved', hairC: '#1a1816', outfitC: '#8a2a1e', pantsC: '#2a1c18', belt: '#1a1210', beard: 'full' } } },
+  { map: 'sakura', a: { w: 'rapier', gear: ['b6', 'f1'], look: { skin: '#e0b08c', hair: 'long', hairC: '#3a2a20', outfitC: '#4a2a68', pantsC: '#1e1828', scarf: '#d8b45a', belt: '#2a1a10' } },
+    c: { w: 'halberd', gear: ['h0', 'b3', 'f3'], look: { skin: '#c08a64', hair: 'braid', hairC: '#3a3430', outfitC: '#3a6a52', pantsC: '#22302a', belt: '#1a2620', beard: 'goatee' } } },
+  { map: 'bamboo', a: { w: 'twin', gear: ['h2', 'b2', 'f1'], look: { skin: '#c99a74', hair: 'short', hairC: '#1e1a1a', outfitC: '#2a2830', pantsC: '#18171c', scarf: '#5a1a24', belt: '#3a3440' } },
+    c: { w: 'katana', gear: ['b0', 'f0'], look: { skin: '#b88660', hair: 'bun', hairC: '#4a3a30', outfitC: '#d4d2cc', pantsC: '#3a3d48', scarf: '#3a5a8a', belt: '#2a2c34', beard: 'chin' } } }
+];
+let demoN = Math.floor(Math.random() * DEMO_SETS.length);
 function demo() {
-  const map = pick(MAPS).id, b = newBattle(map, { noEnd: true }); const a = b.add(mkFighter(randomFoe(6, 9), 0, -200, 1)), c = b.add(mkFighter(randomFoe(6, 9), 1, 200, -1));
-  a.en = c.en = 100; G = { kind: 'demo', b, phase: 'fight', phaseT: 0 };
+  const D = DEMO_SETS[demoN++ % DEMO_SETS.length], b = newBattle(MAP[D.map] ? D.map : pick(MAPS).id, { noEnd: true });
+  const mk = (o, team, x, face, nm) => { const f = b.add(mkFighter({ ...o, s: [], lv: 8, hp: 1, col: o.look.outfitC, name: nm }, team, x, face, 'demo')); f.en = 0; return f; };
+  const a = mk(D.a, 0, -150, 1, 'Demo A'), c = mk(D.c, 1, 150, -1, 'Demo B');
+  G = { kind: 'demo', b, phase: 'fight', phaseT: 0, dm: { att: Math.random() < 0.5 ? a : c, ph: 'feel', t: 1.2, n: 0, hits: 0, parry: false, cx: 0, cz: 0, ct: 0 }, set: D };
+}
+// biên đạo đối luyện: 'feel' (dò khoảng cách, nhích chân) → 'in' (người công áp sát) → 'atk' (1–3 nhát, người thủ đỡ / gạt đúng lúc) → 'out' (cả hai lùi bước) → đổi vai
+function demoDrive(dt) {
+  const b = G.b, D = G.dm, [p, q] = b.f, R = Math.random; if (!p || !q) return;
+  for (const f of b.f) { f.hp = f.maxHp; f.guard = 100; f.rage = 0; f.en = 0; const i = f.in; i.mx = 0; i.block = false; i.crouch = false; const o = f === p ? q : p; if (f.st === 'idle' || f.st === 'run' || f.st === 'block') f.face = Math.sign(o.x - f.x) || f.face; }
+  const A = D.att, B = A === p ? q : p, dist = Math.abs(A.x - B.x), dir = Math.sign(B.x - A.x) || 1, reach = Math.max(70, A.w.reach * A.sc);
+  D.t -= dt;
+  if (D.ph === 'feel') { // hai bên giữ thế, nhích chân, giữ khoảng ~ tầm vũ khí dài hơn + 100 (|mx| < 0.2: bước lùi không quay lưng; xa quá thì lướt lùi một bước)
+    const want = Math.max(A.w.reach, B.w.reach) + 100; for (const f of b.f) { const o = f === p ? q : p, d = Math.abs(o.x - f.x), s = Math.sign(o.x - f.x) || f.face;
+      if (d < want - 70 && f.stepCd <= 0 && (f === p ? 1 : 0) === (Math.floor(b.t * 1.7) & 1)) f.in.step = -s; else if (d < want - 20) f.in.mx = -s * 0.19; else if (d > want + 40) f.in.mx = s * 0.5; else if (Math.sin(b.t * 1.3 + (f === p ? 0 : 2)) > 0.75) f.in.mx = s * 0.19; }
+    if (D.t <= 0) { // chọn người công: người đứng xa tâm sàn hơn (đẩy người thủ về giữa, cảnh không trôi ra mép)
+      const far = Math.abs(p.x) > Math.abs(q.x) + 40 ? p : Math.abs(q.x) > Math.abs(p.x) + 40 ? q : B; D.att = far; D.ph = 'in'; D.t = 2.2; D.n = 1 + Math.floor(R() * 3); D.hits = 0; D.parry = R() < 0.35; D.pT = 0; }
+  } else if (D.ph === 'in') {
+    if (dist > reach * 0.95 + 20) { if (D.t > 1.6 && dist > reach + 120 && A.stepCd <= 0) A.in.step = dir; else A.in.mx = dir * 0.85; } else { D.ph = 'atk'; D.t = 2.4; D.next = 0; }
+    if (D.t <= 0) { D.ph = 'out'; D.t = 0.9; }
+    B.in.block = !D.parry && dist < reach + 90;
+  } else if (D.ph === 'atk') {
+    D.next -= dt; if (D.next <= 0 && D.hits < D.n && (A.st === 'idle' || A.st === 'run' || (A.st === 'atk' && A.mv && A.t >= (A.mv.can || A.mv.a1)))) { A.in.atk = true; D.hits++; D.next = 0.34 + R() * 0.18; }
+    if (dist > reach * 0.95 + 24 && A.st !== 'atk') A.in.mx = dir * 0.7;
+    // người thủ: giữ đỡ; lượt gạt thì chỉ giơ thủ ngay trước khung trúng (đỡ hoàn hảo → người công khựng)
+    if (D.parry) { const m = A.mv; B.in.block = B.st === 'block' || (A.st === 'atk' && m && A.t >= m.a0 - 0.1); } else B.in.block = true;
+    if ((D.hits >= D.n && A.st !== 'atk') || D.t <= 0 || A.st === 'hit') { D.ph = 'out'; D.t = 0.7 + R() * 0.4; D.back = 0; }
+  } else if (D.ph === 'out') { // tách ra: cả hai lùi một bước lướt, giữ thế
+    B.in.block = D.t > 0.5; if (!D.back) { D.back = 1; for (const f of b.f) if (f.stepCd <= 0 && f.st !== 'hit') { const o = f === p ? q : p; f.in.step = -Math.sign(o.x - f.x) || -1; } }
+    if (D.t <= 0) { D.ph = 'feel'; D.t = 1.1 + R() * 1.4; D.att = R() < 0.7 ? B : A; }
+  }
+  // an toàn: không bao giờ để ngã / bay người (ngoài ý muốn của biên đạo)
+  for (const f of b.f) { if (f.st === 'down' || (f.st === 'hit' && !f.ground)) { f.air = false; f.st = 'idle'; f.t = 0; f.vy = Math.max(0, f.vy); }
+    if (Math.abs(f.x) > b.W - 60) f.x = Math.sign(f.x) * (b.W - 60); }
 }
 
 // ---------- cập nhật ----------
@@ -241,6 +286,7 @@ function update(dt) {
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
   if (G.kind === 'tut') Tut.pre(dt);
+  if (G.kind === 'demo') demoDrive(dt);
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
@@ -249,7 +295,7 @@ function update(dt) {
   if (G.kind !== 'demo' && !sandbox()) musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
   if (G.kind === 'adv') G.adv.postStep(dt);
   Input.endFrame();
-  if (G.kind === 'demo') { for (const f of b.f) if (f.dead && f.deadT > 2) { f.dead = false; f.hp = f.maxHp; f.st = 'idle'; f.x = -f.face * 200; f.y = 0; f.vx = f.vy = 0; } return; }
+  if (G.kind === 'demo') { scene.nums.length = 0; scene.texts.length = 0; return; }
   if (G.kind === 'surv') { if (G.p1.dead) { if ((G.phaseT += dt) > 2.2 && G.phase !== 'end') endMatch(false); } else if (!b.f.some((f) => f.team === 1 && f.main && !f.dead)) { G.phaseT += dt; if (G.phaseT > 1.6) { G.phaseT = 0; S.best.surv = Math.max(S.best.surv, G.wave); b.f = b.f.filter((f) => f.team === 0 || !f.dead); nextWave(); } } return; }
   if (G.kind === 'adv' || sandbox()) return;
   if (b.over && G.phase === 'fight') { G.phase = 'ko'; G.phaseT = 0; sfx('ko'); }
@@ -298,7 +344,7 @@ function endRound(winner) {
 function collect() { const p = G.p1; if (!p) return; G.stats.dealt += p.dealt; G.stats.taken += p.taken; G.stats.combo = Math.max(G.stats.combo, p.maxCombo); S.stats.maxCombo = Math.max(S.stats.maxCombo, p.maxCombo); }
 function endMatch(win) {
   if (G.phase === 'end') return; G.phase = 'end'; musicMode(win || G.kind === 'duo' ? 'win' : 'lose'); Input.active = false;
-  const k = G.kind, st = G.stats, res = { kind: k, win, stats: st, gold: 0, lines: [] };
+  const k = G.kind, st = G.stats, res = { kind: k, win, stats: st, gold: 0, lines: [] }; st.time = Math.round((performance.now() - (G.t0 || performance.now())) / 1000);
   if (k === 'surv') { collect(); const w = G.wave - 1; res.win = true; res.title = T('Trụ được ', 'Survived ') + w + T(' đợt', ' waves'); res.gold = w * 25; if (w > S.best.surv) S.best.surv = w; res.best = S.best.surv; Hub.saveScore(w, 'surv'); if (w >= 10) Hub.unlock('surv10'); }
   else if (k === 'duo') { res.title = win ? T('P1 THẮNG!', 'P1 WINS!') : T('P2 THẮNG!', 'P2 WINS!'); res.score = G.wins.join(' – '); }
   else {
@@ -418,13 +464,43 @@ function render(alpha, dt) {
   if (G.kind === 'adv') focus = G.adv.focus(); else if (G.kind !== 'demo') { focus = FOCUS; focus.length = 0; for (const f of b.f) if (f.main && !f.dead && (f.team === 0 || Math.abs(f.x - G.p1.x) < 900)) focus.push(f); }
   if (!paused || snapCam) scene.frame(b, focus, VW, VH, paused ? 0 : dt, G.kind === 'adv');
   if (snapCam) { snapCam = false; const c = scene.cam; c.x = c.tx; c.y = c.ty; c.z = c.tz; }
+  if (G.kind === 'demo') demoCam(dt, paused);
   fxPrefs();
   const o = DOPT, adv = G.kind === 'adv'; o.lt = G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null; o.en = Hub.lang() === 'en'; o.scale = SC; o.bars = G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || adv ? 1 : 0; o.names = adv; o.under = adv ? G.adv.under : null; o.over = adv ? G.adv.over : null;
   scene.draw(ctx, b, VW, VH, paused ? 0 : dt, o);
   shPrev = scene.shake; kPrev = Math.hypot(scene.kx, scene.ky);
-  if (G.kind === 'demo') { ctx.fillStyle = 'rgba(8,7,6,0.22)'; ctx.fillRect(0, 0, VW, VH); return; }
+  if (G.kind === 'demo') { demoPost(); return; }
   drawHUD(dt); if (G.kind === 'lab') labHUD();
   if (S.opt.fps) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8 + Touch.safe.l, VH - 8 - Touch.safe.b); }
+}
+
+// máy quay cảnh nền: khung cố định hơi rộng, trôi ngang + "thở" zoom rất chậm; cặp võ sĩ đặt lệch sang phải khi trình đơn chiếm bên trái
+let demoSide = 0.5, demoSideT = 0, demoBand = null;
+function demoCam(dt, paused) {
+  const c = scene.cam, D = G.dm, b = G.b, [p, q] = b.f; if (!p || !q) return;
+  if ((demoSideT -= dt) <= 0) { demoSideT = 0.5; const m = document.querySelector('#ui:not([hidden]) .home .hmenu') || document.querySelector('#ui:not([hidden]) .home'); let side = 0.5;
+    { const br = document.querySelector('#ui:not([hidden]) .home .hbrand .gold') || document.querySelector('#ui:not([hidden]) .home .hbrand'), k = VW / Math.max(1, innerWidth); if (br && m && VH > VW) { const a = br.getBoundingClientRect().bottom * k, bt = m.getBoundingClientRect().top * k; demoBand = bt - a > 60 ? [a, bt] : null; } else demoBand = null; }
+    if (m && VW > VH * 1.2) { const r = m.getBoundingClientRect(), k = VW / Math.max(1, innerWidth), right = (r.right) * k; if (right < VW * 0.72) side = Math.min(0.74, (right + VW) / 2 / VW + 0.02); } demoSide = side; }
+  const mid = ((p.rx ?? p.x) + (q.rx ?? q.x)) / 2, land = VW >= VH, T = scene.time;
+  // cỡ người ≈ 52% chiều cao màn (khung "điện ảnh" rộng hơn trận đấu một chút), màn dọc thì bé hơn
+  const H = (p.hh || 150) * (p.sc || 1) + 14, zt = Math.max(0.3, Math.min(2.1, (land ? 0.44 : demoBand ? (demoBand[1] - demoBand[0]) * 0.8 / VH : 0.17) * VH / H)) * (1 + Math.sin(T * 0.11) * 0.035);
+  const span = Math.abs((p.rx ?? p.x) - (q.rx ?? q.x)) / 2 + 115, halfW = Math.min(demoSide, 1 - demoSide) * VW - 12; let zf = Math.min(zt, Math.max(0.3, halfW * 1.2 / span));
+  if (!D.ct) { D.cx = mid; D.cz = zf; D.ct = 1; }
+  const k = paused ? 0 : 1 - Math.exp(-dt * 0.9); D.cx += (mid - D.cx) * k; D.cz += (zf - D.cz) * (paused ? 0 : 1 - Math.exp(-dt * (zf < D.cz ? 1.6 : 0.5)));
+  const cf = scene.cf || 0.5, z = D.cz; c.z = z; c.x = D.cx - (demoSide - cf) * VW / z + Math.sin(T * 0.07) * 26; c.tz = z; c.tx = c.x;
+  if (!land) { const gyT = demoBand ? (demoBand[1] - 6) / VH : 0.565; c.y = (scene.gyF(VW, VH) - gyT) * VH / z; c.ty = c.y; } // màn dọc: đặt cặp võ sĩ vào khoảng trống dưới tên game
+}
+// hậu kỳ cảnh nền: tối nhẹ + vignette + hạt phim (ảnh đệm sẵn, đổi vị trí hạt ~12 lần/giây)
+let dvigC = null, dvigK = '', grainC = null, grainT = 0, grainX = 0, grainY = 0;
+function demoPost() {
+  ctx.fillStyle = 'rgba(8,7,6,0.16)'; ctx.fillRect(0, 0, VW, VH);
+  const key = VW + 'x' + VH; if (dvigK !== key) { dvigK = key; dvigC = document.createElement('canvas'); dvigC.width = 256; dvigC.height = Math.max(64, Math.round(256 * VH / VW)); const g = dvigC.getContext('2d'), w = dvigC.width, h = dvigC.height;
+    const rg = g.createRadialGradient(w * 0.6, h * 0.48, Math.min(w, h) * 0.18, w * 0.55, h * 0.5, Math.hypot(w, h) * 0.62); rg.addColorStop(0, 'rgba(6,5,4,0)'); rg.addColorStop(0.6, 'rgba(6,5,4,0.18)'); rg.addColorStop(1, 'rgba(6,5,4,0.72)'); g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    const lg = g.createLinearGradient(0, 0, 0, h); lg.addColorStop(0, 'rgba(6,5,4,0.35)'); lg.addColorStop(0.18, 'rgba(6,5,4,0)'); lg.addColorStop(0.82, 'rgba(6,5,4,0)'); lg.addColorStop(1, 'rgba(6,5,4,0.5)'); g.fillStyle = lg; g.fillRect(0, 0, w, h); }
+  ctx.drawImage(dvigC, 0, 0, VW, VH);
+  if (!grainC) { grainC = document.createElement('canvas'); grainC.width = grainC.height = 160; const g = grainC.getContext('2d'), id = g.createImageData(160, 160), d = id.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255 | 0; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } g.putImageData(id, 0, 0); grainC._p = ctx.createPattern(grainC, 'repeat'); }
+  if ((grainT -= 1 / 60) <= 0) { grainT = 1 / 12; grainX = Math.random() * 160 | 0; grainY = Math.random() * 160 | 0; }
+  if (grainC._p && scene.quality) { ctx.save(); ctx.globalAlpha = 0.045; ctx.globalCompositeOperation = 'overlay'; ctx.translate(-grainX, -grainY); ctx.fillStyle = grainC._p; ctx.fillRect(grainX, grainY, VW, VH); ctx.restore(); }
 }
 
 // ---------- HUD ----------
@@ -456,14 +532,38 @@ function bar(x, y, w, h, v, max, col, back, f, flip, seg) {
   ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
 }
 function rr(x, y, w, h, r) { ctx.beginPath(); r = Math.min(r, w / 2, h / 2); if (w <= 0) { ctx.rect(x, y, 0, 0); return; } ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// chân dung HUD: tượng bán thân (đầu + vai) vẽ một lần vào ảnh đệm theo từng võ sĩ, đặt đầu theo khớp thật (pose.js J) nên đúng với mọi tỉ lệ thân / thế thủ
+const PORT = new WeakMap(), PORTV = new Map();
+function portrait(f, P, flip) {
+  const px = Math.max(1, Math.round(P * SC)), key = px + '|' + (flip ? 1 : 0) + '|' + f.name + '|' + (f.gear || []).join(',') + '|' + (f.look ? (f.look.hair || '') + (f.look.hairC || '') + (f.look.skin || '') + (f.look.outfitC || f.look.outfit || '') + (f.look.head || '') + (f.look.beard || '') : '') + '|' + f.col;
+  let e = PORT.get(f); if (e && e.k === key) return e.c;
+  const c = e ? e.c : document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, px, px); x.scale(px / P, px / P);
+  // nền: tối, ngả theo màu áo + quầng sáng sau đầu (ánh viền), đáy tối dần
+  const g0 = x.createLinearGradient(0, 0, 0, P); g0.addColorStop(0, shadeHex(f.col || '#888888', -0.66)); g0.addColorStop(1, '#0a0908'); x.fillStyle = g0; x.fillRect(0, 0, P, P);
+  const g1 = x.createRadialGradient(P * (flip ? 0.38 : 0.62), P * 0.36, 1, P * 0.5, P * 0.42, P * 0.62); g1.addColorStop(0, 'rgba(236,222,200,0.2)'); g1.addColorStop(1, 'rgba(236,222,200,0)'); x.fillStyle = g1; x.fillRect(0, 0, P, P);
+  const q = Object.assign({}, f, { st: 'idle', t: 0, mv: null, vx: 0, vy: 0, ground: true, dead: false, air: false, crouch: false, stun: 0, fx: {}, skillId: null, dash: 0, lockOn: false, face: 1 });
+  try {
+    if (f.beast) { PORTV.clear(); const v = visOf(PORTV, q); x.save(); const s = P / 70; x.translate(P * 0.5, P * 0.98); x.scale(flip ? -s : s, s); drawBeast(x, q, v, 0.6, {}); x.restore(); }
+    else {
+      PORTV.clear(); const v = visOf(PORTV, q); v.seed = 2.1; for (let i = 0; i < 40; i++) stepPose(q, v, 1 / 60);
+      for (const pp of [v.p, v.dp]) if (pp) { pp[0] = 5; pp[1] = -3; pp[2] = 12; pp[3] = 24; pp[4] = -8; pp[5] = 6; } // tượng bán thân: tay buông, thân thẳng (không che ngực)
+      const foot = pSolve(v.dp || v.p), lift = Math.min(0, -foot), hx = PJ[4], hy = PJ[5] + lift, nx = PJ[2];
+      // khung: đỉnh đầu ~16% từ trên, cằm ~58%, thấy vai + ngực trên; mặt hướng vào giữa màn
+      const s = P / 56, cx = P * 0.5 + (flip ? 1 : -1) * P * 0.05;
+      x.save(); x.translate(cx, P * 0.47); x.scale(flip ? -s : s, s); x.translate(-(hx * 0.7 + nx * 0.3), -hy); drawHuman(x, q, v, 0.6, { noWeapon: true }); x.restore();
+    }
+  } catch (err) { /* chân dung hỏng không được làm hỏng HUD */ }
+  // viền trong + tối dần mép dưới để nối với tấm kính HUD
+  const g2 = x.createLinearGradient(0, P * 0.62, 0, P); g2.addColorStop(0, 'rgba(10,9,8,0)'); g2.addColorStop(1, 'rgba(10,9,8,0.55)'); x.fillStyle = g2; x.fillRect(0, 0, P, P);
+  PORT.set(f, { k: key, c }); return c;
+}
 // bảng võ sĩ: chân dung vuông nhỏ, tên in hoa giãn chữ, máu mảnh màu ngà, khí + thủ là chỉ mảnh bên dưới, nộ là 4 vạch
 function panel(f, x, y, w, flip, label) {
   ctx.save(); const r = f.hp / f.maxHp, narrow = w < 300, P = narrow ? 34 : 42, hpC = r < 0.3 ? HC.hpLo : HC.hp;
   // chân dung
-  const px = flip ? x + w - P : x; ctx.fillStyle = HC.plate; ctx.fillRect(px, y, P, P);
-  ctx.save(); ctx.beginPath(); ctx.rect(px, y, P, P); ctx.clip(); const g0 = ctx.createLinearGradient(0, y, 0, y + P); g0.addColorStop(0, shadeHex(f.col || '#888888', -0.72)); g0.addColorStop(1, 'rgba(8,7,6,0.9)'); ctx.fillStyle = g0; ctx.fillRect(px, y, P, P);
-  const ps = P / 40; ctx.translate(px + P / 2 - (flip ? -4 : 4) * ps, y + 112 * ps); ctx.scale((flip ? -0.9 : 0.9) * ps, 0.9 * ps); if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, { noWeapon: true }); ctx.restore();
+  const px = flip ? x + w - P : x; ctx.drawImage(portrait(f, P, flip), px, y, P, P);
   if (f.st === 'hit') { ctx.fillStyle = 'rgba(201,87,59,0.3)'; ctx.fillRect(px, y, P, P); }
+  if (f.dead) { ctx.fillStyle = 'rgba(8,7,6,0.62)'; ctx.fillRect(px, y, P, P); }
   ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, y + 0.5, P - 1, P - 1);
   const bx = flip ? x : x + P + 10, bw = w - P - 10;
   // tên + danh hiệu (màu theo độ hiếm f.look.ttlC), cấp độ máy, số máu ở đầu kia
@@ -572,7 +672,7 @@ function drawHUD(dt) {
     const w = narrow ? (VW - L - R - 16) / 2 : Math.min(420, (VW - sa.l - sa.r) * 0.4); panel(p1, L, TP, w, false, k === 'duo' ? 'P1' : null); const foe = k === 'duo' ? G.p2 : G.foe; if (foe) panel(foe, VW - R - w, TP, w, true, k === 'duo' ? 'P2' : null);
     // số hiệp thắng + tên hiệp: giữa trên (màn dọc: xuống dưới thanh máu)
     const need = k === 'camp' || k === 'boss' ? 1 : k === 'rank' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2), cy = (narrow ? 84 : 20) + sa.t;
-    const rl = (k === 'camp' ? CAMPAIGN[G.cfg.ch].fights[G.cfg.fi][Hub.lang() === 'en' ? 'en' : 'name'] : T('HIỆP ', 'ROUND ') + G.round).toUpperCase();
+    const rl = (k === 'camp' ? T('CHƯƠNG ', 'CH. ') + (G.cfg.ch + 1) + ' · ' + (G.cfg.fi + 1) + '/' + CAMPAIGN[G.cfg.ch].fights.length : T('HIỆP ', 'ROUND ') + G.round).toUpperCase(); // chiến dịch: tên đối thủ đã có ở bảng phải → giữa ghi chương · trận
     ctx.font = '800 10px system-ui, sans-serif'; ls(3); let rs = rl, mw = narrow ? VW * 0.5 : Math.max(120, VW - 2 * (L + w) - 40); while (rs.length > 4 && ctx.measureText(rs).width > mw) rs = rs.slice(0, -2) + '…'; ls(0);
     capsText(rs, VW / 2, cy + 4, 10, 3, HC.mut);
     if (need > 1) for (let t = 0; t < 2; t++) for (let i = 0; i < need; i++) { const x = VW / 2 + (t ? 1 : -1) * (12 + i * 12), yy = cy + 16; ctx.beginPath(); ctx.arc(x, yy, 3, 0, 7); if (i < G.wins[t]) { ctx.fillStyle = HC.ink; ctx.fill(); } else { ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.stroke(); } }
@@ -673,7 +773,11 @@ function drawTouch() {
     if (bt.id === 'rage') { if (f.rage < 100 || f.fx.rage > 0) { ring = 'rgba(224,138,110,0.28)'; cdK = f.fx.rage > 0 ? 0 : 1 - f.rage / 100; rdy = f.fx.rage > 0; } else { const p = 0.5 + 0.5 * Math.sin(now / 220); fill = 'rgba(150,52,32,' + (0.35 + p * 0.25).toFixed(2) + ')'; ring = HC.accL; } }
     const r = bt.r * (held ? 0.94 : 1);
     ctx.fillStyle = held ? 'rgba(236,230,218,0.22)' : fill; ctx.beginPath(); ctx.arc(bt.x, bt.y, r, 0, 7); ctx.fill();
-    ctx.strokeStyle = ring; ctx.lineWidth = bt.id === 'atk' ? 1.6 : 1.1; ctx.stroke();
+    // viền tối ngoài (nổi trên nền sáng), viền chỉ ngà, cung sáng mép trên (kính), nút ĐÁNH thêm vòng trong
+    ctx.strokeStyle = 'rgba(6,5,4,0.38)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 1.6, 0, 7); ctx.stroke();
+    ctx.strokeStyle = ring; ctx.lineWidth = bt.id === 'atk' ? 1.6 : 1.1; ctx.beginPath(); ctx.arc(bt.x, bt.y, r, 0, 7); ctx.stroke();
+    if (!held) { ctx.strokeStyle = 'rgba(255,248,236,0.1)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 3, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+    if (bt.id === 'atk') { ctx.strokeStyle = 'rgba(224,138,110,0.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 7, 0, 7); ctx.stroke(); }
     if (cdK > 0) { ctx.fillStyle = 'rgba(4,4,3,0.42)'; ctx.beginPath(); ctx.moveTo(bt.x, bt.y); ctx.arc(bt.x, bt.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdK); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = bt.id === 'rage' ? HC.accL : 'rgba(236,230,218,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 1, -Math.PI / 2 + Math.PI * 2 * cdK, Math.PI * 1.5); ctx.stroke(); }
     ctx.globalAlpha = (rdy || !sk ? 0.95 : 0.4) * Math.max(0.6, tA);
