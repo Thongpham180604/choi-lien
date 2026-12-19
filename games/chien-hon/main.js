@@ -153,7 +153,7 @@ function setupRound() {
 const LAB = { n: 1, beh: 'stand', inf: true, nocd: true, map: null };
 const BEH = [['stand', 'Đứng yên', 'Stand'], ['block', 'Đỡ đòn', 'Block'], ['walk', 'Đi lại', 'Walk'], ['fight', 'Đánh trả', 'Fight back']];
 function setupLab() {
-  const map = LAB.map || S.opt.map; G.b = newBattle(map, { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; G.lab = { log: [], combo: 0, last: 0, lastT: -9, best: 0 };
+  const map = LAB.map || 'dojo'; G.b = newBattle(map, { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; G.lab = { log: [], combo: 0, last: 0, lastT: -9, best: 0 };
   labPlayer(-220); labDummies(); labBar(true);
 }
 function labPlayer(x) { const b = G.b; if (G.p1) b.f.splice(b.f.indexOf(G.p1), 1); const L1 = validLoad(S.load, false); G.p1 = b.add(mkFighter({ ...playerSpec(L1, { progress: false, name: S.name || T('Bạn', 'You') }), train: {} }, 0, x, 1, 'human')); }
@@ -193,7 +193,7 @@ function labBar(on) {
   labEl.innerHTML = `<button data-l="tog" class="ltog">🧪 ${T('Phòng tập', 'Lab')} ▾</button><div class="lbody"><button data-l="gear">🎒 ${T('Đổi vũ khí & chiêu', 'Weapon & skills')}</button><button data-l="beh">🎯 ${T(b[1], b[2])}</button><button data-l="n">👥 ×${LAB.n}</button><button data-l="inf" class="${LAB.inf ? 'on' : ''}">⚡ ${T('Khí vô hạn', 'Infinite ki')}</button><button data-l="cd" class="${LAB.nocd ? 'on' : ''}">⏱ ${T('Không hồi chiêu', 'No cooldown')}</button><button data-l="map">🗺</button><button data-l="reset">↺</button><button data-l="quit">✕ ${T('Thoát', 'Quit')}</button></div>`;
 }
 // ---------- hướng dẫn (tutorial.js): sân tập riêng, bài học tự nhận biết thành công ----------
-function setupTut() { G.b = newBattle(LAB.map || 'temple', { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; Tut.start(G, { mk: mkFighter, scene, menu: toMenu, start: API.start, vw: () => VW }); }
+function setupTut() { G.b = newBattle(LAB.map || 'dojo', { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; Tut.start(G, { mk: mkFighter, scene, menu: toMenu, start: API.start, vw: () => VW }); }
 const sandbox = () => G.kind === 'lab' || G.kind === 'tut';
 function nextWave() {
   const b = G.b; G.wave++; const w = G.wave, lv = Math.min(10, 1 + Math.floor(w / 2)), n = Math.min(4, 1 + Math.floor((w - 1) / 3));

@@ -284,7 +284,8 @@ export const MAPS = [
   { id: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', w: 940, plats: [[-340, -150, 180], [340, -150, 180]], hz: null, fr: 1, sky: ['#5a4060', '#e0a070', '#c8804a'], ground: '#7a5c44', fog: '#e8b088' },
   { id: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', w: 900, plats: [[0, -170, 220]], hz: null, fr: 1, sky: ['#0a141c', '#183440', '#4a98a8'], ground: '#1c2830', fog: '#5a9aa8' },
   { id: 'shrine', vi: 'Đền Mưa Đêm', en: 'Rain Shrine', w: 950, plats: [], hz: null, fr: 1, sky: ['#0a0e1a', '#24304a', '#d8463a'], ground: '#2a2e3a', fog: '#7a88a8' },
-  { id: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', w: 1000, plats: [[-360, -140, 170], [360, -140, 170]], hz: null, fr: 1, sky: ['#7a7c78', '#cdc8b4', '#8a6a4a'], ground: '#3e3a30', fog: '#d8d4c4' }
+  { id: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', w: 1000, plats: [[-360, -140, 170], [360, -140, 170]], hz: null, fr: 1, sky: ['#7a7c78', '#cdc8b4', '#8a6a4a'], ground: '#3e3a30', fog: '#d8d4c4' },
+  { id: 'dojo', vi: 'Sân Võ Đường', en: 'Training Yard', w: 900, plats: [], hz: null, fr: 1, sky: ['#7f8d9c', '#d6d2c6', '#8a6a4c'], ground: '#6a5240', fog: '#e4ded0' }
 ];
 export const MAP = Object.fromEntries(MAPS.map((m) => [m.id, m]));
 
