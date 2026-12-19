@@ -50,6 +50,7 @@ self.addEventListener('fetch', function (e) {
   var p = url.pathname;
   if (req.mode === 'navigate' && p.indexOf('/games/') < 0) { e.respondWith(networkFirst(req, SHELL)); return; }
   if (/\/(games\.json|manifest\.webmanifest)$/.test(p)) { e.respondWith(networkFirst(req, SHELL)); return; }
-  if (p.indexOf('/games/') >= 0) { e.respondWith(staleWhileRevalidate(req)); return; }
+  // game files: network first so every update shows at once; cache only as offline fallback
+  if (p.indexOf('/games/') >= 0) { e.respondWith(networkFirst(req, GAMES)); return; }
   e.respondWith(cacheFirst(req));
 });
