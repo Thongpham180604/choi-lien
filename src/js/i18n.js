@@ -41,7 +41,7 @@
       spRecent: 'Tìm gần đây', spPlayed: 'Vừa chơi', spCats: 'Thể loại', spAll: 'Xem tất cả {n} kết quả', spNone: 'Không có game khớp “{q}”', spTry: 'Có thể bạn muốn', spHint: 'chọn', spOpen: 'mở', spClose: 'đóng', spTag: 'từ khóa',
       agoNow: 'vừa xong', agoM: '{n} phút trước', agoH: '{n} giờ trước', agoD: '{n} ngày trước', resumeT: 'Chơi tiếp', resumeSave: 'Ván đang dở', dismiss: 'Ẩn',
       browseCats: 'Duyệt theo thể loại', becausePlayed: 'Vì bạn đã chơi {g}', becauseSub: 'Cùng thể loại, có thể bạn sẽ thích', recentSub: 'Mở lại đúng chỗ bạn dừng',
-      instT: 'Cài GameGame như một ứng dụng', instS: 'Mở nhanh từ màn hình chính, toàn màn hình, chơi cả khi mất mạng.', instBtn: 'Cài đặt', later: 'Để sau', instIos: 'Bấm {s} Chia sẻ rồi chọn “Thêm vào MH chính”.', instDone: 'Đã cài GameGame. Chúc bạn chơi vui!',
+      instT: 'Cài GameGame như ứng dụng', instS: 'Mở nhanh từ màn hình chính, toàn màn hình, chơi cả khi mất mạng.', instBtn: 'Cài đặt', later: 'Để sau', instIos: 'Bấm {s} Chia sẻ rồi chọn “Thêm vào MH chính”.', instDone: 'Đã cài GameGame. Chúc bạn chơi vui!',
       tags: 'Từ khóa', clearAll: 'Xóa bộ lọc', sortPop: 'Phổ biến', sortShort: 'Ngắn nhất', sortRecent: 'Chơi gần đây', loadingMore: 'Đang tải thêm…',
       details: 'Chi tiết', close: 'Đóng', playsN: 'lượt chơi', timePlayed: 'đã chơi', yourRecords: 'Thành tích của bạn', about2: 'Giới thiệu', playHere: 'Chơi ngay',
       achOf: '{a}/{b} thành tích', unlockedOn: 'Mở khóa {d}', lockedAch: 'Chưa mở khóa', lastPlayed: 'Lần chơi gần nhất', never: 'Chưa chơi', cmdK: 'Tìm nhanh',

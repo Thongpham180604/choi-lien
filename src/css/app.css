@@ -483,7 +483,7 @@ mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 0 1
 .btn.sm .i { width: 16px; height: 16px; }
 .btn.icon { padding: 0; width: 38px; min-width: 38px; }
 .btn.faved .i { fill: currentColor; color: #ff6b81; }
-@media (max-width: 600px) { .inst { flex-wrap: wrap; } .inst-a { width: 100%; } .inst-a .btn { flex: 1; } }
+@media (max-width: 600px) { .inst { gap: 10px; padding: 10px 10px 10px 12px; } .inst img { width: 40px; height: 40px; border-radius: 11px; } .inst-t b { font-size: .88rem; line-height: 1.25; } .inst:not(.ios) .inst-t small { display: none; } .inst.ios { flex-wrap: wrap; } .inst-a { flex-wrap: nowrap; } .inst-a .btn { min-height: 36px; padding: 0 12px; } }
 
 /* ---------- thẻ xem trước khi rê chuột ---------- */
 .pv { position: absolute; z-index: 45; background: var(--surface); border: 1px solid var(--line-2); border-radius: 18px; box-shadow: var(--shadow-2), 0 34px 60px -34px color-mix(in srgb, var(--hue) 75%, transparent); overflow: hidden; opacity: 0; visibility: hidden; transform: scale(.9); pointer-events: none; transition: opacity .16s, transform .2s var(--ease), visibility 0s .2s; }
@@ -552,3 +552,5 @@ mark { background: var(--mark); color: inherit; border-radius: 4px; padding: 0 1
 @keyframes instUp { from { opacity: 0; transform: translateY(40px); } }
 .inst.float.bye { transform: translateY(40px); }
 @media (max-width: 759px) { .inst.float { left: 10px; right: 10px; width: auto; bottom: calc(74px + env(safe-area-inset-bottom)); } body.inst-on .resume { display: none; } }
+.inst [data-instno] .i { display: none; }
+@media (max-width: 600px) { .inst [data-instno] { width: 36px; padding: 0; } .inst [data-instno] .lt { display: none; } .inst [data-instno] .i { display: block; } }

@@ -358,7 +358,7 @@
   function spHead(txt, extra) { return '<div class="sp-h" role="presentation"><span>' + esc(txt) + '</span>' + (extra || '') + '</div>'; }
   function spRender() {
     if (!sp) return;
-    var v = q.value.trim(), html = '', n = 0;
+    var v = q.value.trim(), html = '', n = 0, pre = false;
     if (!v) {
       var rs = searches(), rc = recent().slice(0, 4);
       if (rs.length) html += spHead(t('spRecent'), '<button class="sp-x" data-spclear aria-label="' + t('clearSearch') + '">' + ic('x') + '</button>') + '<div class="sp-chips">' + rs.map(function (s) { return '<button class="sp-c" role="option" id="sp' + (n++) + '" data-k data-q="' + esc(s) + '">' + ic('history') + esc(s) + '</button>'; }).join('') + '</div>';
@@ -369,6 +369,7 @@
       var cats = Object.keys(I.CATS).filter(function (c) { return hit(catName(c) + ' ' + catShort(c), words); });
       if (!res.length && !cats.length) html += '<div class="sp-none">' + ic('search') + '<span>' + esc(t('spNone', { q: v })) + '</span></div>' + spHead(t('spTry')) + GAMES.filter(function (g) { return g.featured; }).slice(0, 3).map(function (g) { return spRow(g, null, n++); }).join('');
       else {
+        pre = true;
         html += res.slice(0, 7).map(function (r) { return spRow(r.g, { h: r.h, why: r.why }, n++); }).join('');
         if (cats.length) html += spHead(t('spCats')) + '<div class="sp-chips">' + cats.map(function (c) { return '<a class="sp-c cat" role="option" id="sp' + (n++) + '" data-k href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '">' + ic(catIc(c)) + esc(catName(c)) + '</a>'; }).join('') + '</div>';
         if (res.length) html += '<a class="sp-all" role="option" id="sp' + (n++) + '" data-k href="#/kham-pha?q=' + encodeURIComponent(v) + '">' + ic('search') + '<span>' + esc(t('spAll', { n: res.length })) + '</span>' + ic('right') + '</a>';
@@ -377,7 +378,7 @@
     html += '<div class="sp-foot" role="presentation" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> ' + t('spHint') + '</span><span><kbd>↵</kbd> ' + t('spOpen') + '</span><span><kbd>Esc</kbd> ' + t('spClose') + '</span></div>';
     sp.innerHTML = html;
     spItems = [].slice.call(sp.querySelectorAll('[data-k]'));
-    spSet(v && spItems.length ? 0 : -1);
+    spSet(pre && spItems.length ? 0 : -1);
   }
   function spSet(i) {
     if (spAct >= 0 && spItems[spAct]) spItems[spAct].removeAttribute('aria-selected');
@@ -392,7 +393,7 @@
   }
   function spClose() { if (!sp || sp.hidden) return; sp.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); document.body.classList.remove('sp-on'); }
   if (sp) {
-    sp.addEventListener('mousedown', function (e) { if (!e.target.closest('a')) e.preventDefault(); });
+    sp.addEventListener('mousedown', function (e) { e.preventDefault(); }); // giữ tiêu điểm ở ô tìm: nhấn giữ lâu vẫn mở được mục
     sp.addEventListener('mousemove', function (e) { var a = e.target.closest('[data-k]'); if (a) { var i = spItems.indexOf(a); if (i !== spAct) spSet(i); } });
     sp.addEventListener('click', function (e) {
       var c = e.target.closest('[data-spclear]');
@@ -563,9 +564,9 @@
     if (standalone() || Date.now() < (Core.get('instNo', 0) || 0)) return '';
     var ios = !installEvt && isIos() && (Core.get('visits', 0) || 0) >= 2;
     if (!installEvt && !ios) return '';
-    return '<div class="inst" role="region" aria-label="' + t('instT') + '"><img src="icons/logo-96.webp" alt="" width="52" height="52"><span class="inst-t"><b>' + t('instT') + '</b><small>' +
+    return '<div class="inst' + (ios ? ' ios' : '') + '" role="region" aria-label="' + t('instT') + '"><img src="icons/logo-96.webp" alt="" width="52" height="52"><span class="inst-t"><b>' + t('instT') + '</b><small>' +
       (ios ? t('instIos', { s: ic('ios-share') }) : t('instS')) + '</small></span><span class="inst-a">' +
-      (ios ? '' : '<button class="btn primary sm" data-inst>' + ic('download') + t('instBtn') + '</button>') + '<button class="btn ghost sm" data-instno>' + t('later') + '</button></span></div>';
+      (ios ? '' : '<button class="btn primary sm" data-inst>' + ic('download') + t('instBtn') + '</button>') + '<button class="btn ghost sm" data-instno aria-label="' + t('later') + '"><span class="lt">' + t('later') + '</span>' + ic('x') + '</button></span></div>';
   }
   function bindInst() {
     var s = $('#instSlot'); if (!s) return;
