@@ -21,3 +21,14 @@
 .kr { display: flex; gap: 5px; justify-content: center; }
 .key { flex: 1; min-width: 0; max-width: 46px; height: 52px; border: 0; border-radius: 8px; background: var(--surface-2); font-weight: 800; text-transform: uppercase; padding: 0; font-size: .95rem; }
 .key.wide { max-width: 72px; flex: 1.6; font-size: .75rem; }
+/* Điện thoại xoay ngang: lưới chữ bên trái, bàn phím bên phải */
+@media (orientation: landscape) and (max-height: 560px) {
+  .app { display: grid; grid-template-columns: auto minmax(0, 470px); grid-template-rows: auto 1fr; grid-template-areas: "board top" "board kb"; justify-content: center; align-items: center; column-gap: 20px; row-gap: 8px; padding: 8px 12px; }
+  .topbar { grid-area: top; }
+  .seg button { min-height: 34px; padding: 0 10px; }
+  .board { grid-area: board; height: calc(100vh - 16px); max-height: none; gap: 4px; }
+  .row { gap: 4px; }
+  .tile { font-size: clamp(1rem, 6vh, 1.6rem); }
+  .kb { grid-area: kb; width: 100%; align-self: start; gap: 5px; }
+  .key { height: min(48px, calc((100vh - 120px) / 3)); }
+}

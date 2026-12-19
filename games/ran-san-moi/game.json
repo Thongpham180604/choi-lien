@@ -4,18 +4,25 @@
   "desc": "Điều khiển chú rắn đi ăn mồi để dài ra. Đừng đâm vào tường, vật cản hay chính mình!",
   "desc_en": "Steer the snake to eat and grow longer. Don't hit walls, rocks or yourself!",
   "cat": "action",
-  "tags": ["ran", "snake", "san moi", "co dien"],
+  "tags": [
+    "ran",
+    "snake",
+    "san moi",
+    "co dien"
+  ],
   "duration": "1–5",
   "touch": true,
   "keyboard": true,
   "gamepad": true,
-  "players": [1],
+  "players": [
+    1
+  ],
   "featured": true,
   "order": 2,
   "added": "2026-12-14",
   "cardMode": "_best",
-  "help": "Rắn tự bò về phía trước. Đổi hướng để ăn quả đỏ: mỗi quả giúp rắn dài thêm và được cộng điểm. Sau mỗi 5 quả sẽ có quả vàng xuất hiện trong ít giây, ăn được thưởng nhiều điểm. Rắn càng dài càng chạy nhanh.\n\nCó tường: chạm tường là thua. Xuyên tường: đi qua mép này sẽ ra mép đối diện. Vật cản: có thêm tảng đá trên bàn.\nĐộ khó càng cao, rắn càng nhanh và điểm mỗi quả càng nhiều.",
-  "help_en": "The snake keeps moving forward. Turn to eat red fruit: each one makes you longer and scores points. After every 5 fruits a golden fruit appears for a few seconds for bonus points. The longer the snake, the faster it goes.\n\nWalls: hitting a wall ends the game. Wrap: leave one edge and come back on the other. Rocks: extra obstacles on the board.\nHigher difficulty means a faster snake and more points per fruit.",
+  "help": "Rắn tự bò về phía trước. Đổi hướng để ăn quả đỏ: mỗi quả giúp rắn dài thêm và được cộng điểm. Sau mỗi 5 quả sẽ có quả vàng xuất hiện trong ít giây, ăn được thưởng nhiều điểm. Rắn càng dài càng chạy nhanh.\n\nCó tường: chạm tường là thua. Xuyên tường: đi qua mép này sẽ ra mép đối diện. Vật cản: có thêm tảng đá trên bàn.\nĐộ khó càng cao, rắn càng nhanh và điểm mỗi quả càng nhiều.\n\nChiến dịch: 30 màn với bản đồ riêng (cột đá, hành lang, bốn phòng, xoắn ốc…); 10 màn giữa là bản đồ xuyên tường, 10 màn cuối nhanh hơn. Ăn đủ số mồi để qua màn, càng nhanh càng nhiều sao.",
+  "help_en": "The snake keeps moving forward. Turn to eat red fruit: each one makes you longer and scores points. After every 5 fruits a golden fruit appears for a few seconds for bonus points. The longer the snake, the faster it goes.\n\nWalls: hitting a wall ends the game. Wrap: leave one edge and come back on the other. Rocks: extra obstacles on the board.\nHigher difficulty means a faster snake and more points per fruit.\n\nCampaign: 30 levels with their own maps (pillars, corridors, four rooms, spiral…); the middle 10 wrap around the edges and the last 10 are faster. Eat enough fruit to clear a level; the faster you are, the more stars.",
   "controls": {
     "keyboard": "Mũi tên hoặc W A S D để đổi hướng · P hoặc Esc để tạm dừng",
     "keyboard_en": "Arrow keys or WASD to turn · P or Esc to pause",
@@ -23,17 +30,99 @@
     "touch_en": "Swipe on the screen or use the on-screen pad"
   },
   "modes": [
-    { "id": "walls", "name": "Có tường", "name_en": "Walls" },
-    { "id": "wrap", "name": "Xuyên tường", "name_en": "Wrap" },
-    { "id": "obstacles", "name": "Vật cản", "name_en": "Rocks" }
+    {
+      "id": "camp",
+      "name": "Chiến dịch",
+      "name_en": "Campaign"
+    },
+    {
+      "id": "walls",
+      "name": "Có tường",
+      "name_en": "Walls"
+    },
+    {
+      "id": "wrap",
+      "name": "Xuyên tường",
+      "name_en": "Wrap"
+    },
+    {
+      "id": "obstacles",
+      "name": "Vật cản",
+      "name_en": "Rocks"
+    }
   ],
   "achievements": [
-    { "id": "eat10", "icon": "🍎", "name": "Bữa no", "name_en": "Full belly", "desc": "Ăn 10 quả trong một ván", "desc_en": "Eat 10 fruits in one game" },
-    { "id": "len30", "icon": "🐍", "name": "Rắn dài", "name_en": "Long snake", "desc": "Dài tới 30 đốt", "desc_en": "Grow to 30 segments" },
-    { "id": "gold", "icon": "⭐", "name": "Quả vàng", "name_en": "Golden fruit", "desc": "Ăn được một quả vàng", "desc_en": "Eat a golden fruit" },
-    { "id": "s100", "icon": "💯", "name": "Trăm điểm", "name_en": "Hundred", "desc": "Đạt 100 điểm", "desc_en": "Score 100 points" },
-    { "id": "wrap25", "icon": "🌀", "name": "Xuyên không", "name_en": "Portal pro", "desc": "Ăn 25 quả ở chế độ Xuyên tường", "desc_en": "Eat 25 fruits in Wrap mode" },
-    { "id": "rock20", "icon": "🪨", "name": "Lách đá", "name_en": "Rock dodger", "desc": "Ăn 20 quả ở chế độ Vật cản", "desc_en": "Eat 20 fruits in Rocks mode" },
-    { "id": "hard15", "icon": "⚡", "name": "Tia chớp", "name_en": "Lightning", "desc": "Ăn 15 quả ở độ khó Khó", "desc_en": "Eat 15 fruits on Hard" }
+    {
+      "id": "eat10",
+      "icon": "🍎",
+      "name": "Bữa no",
+      "name_en": "Full belly",
+      "desc": "Ăn 10 quả trong một ván",
+      "desc_en": "Eat 10 fruits in one game"
+    },
+    {
+      "id": "len30",
+      "icon": "🐍",
+      "name": "Rắn dài",
+      "name_en": "Long snake",
+      "desc": "Dài tới 30 đốt",
+      "desc_en": "Grow to 30 segments"
+    },
+    {
+      "id": "gold",
+      "icon": "⭐",
+      "name": "Quả vàng",
+      "name_en": "Golden fruit",
+      "desc": "Ăn được một quả vàng",
+      "desc_en": "Eat a golden fruit"
+    },
+    {
+      "id": "s100",
+      "icon": "💯",
+      "name": "Trăm điểm",
+      "name_en": "Hundred",
+      "desc": "Đạt 100 điểm",
+      "desc_en": "Score 100 points"
+    },
+    {
+      "id": "wrap25",
+      "icon": "🌀",
+      "name": "Xuyên không",
+      "name_en": "Portal pro",
+      "desc": "Ăn 25 quả ở chế độ Xuyên tường",
+      "desc_en": "Eat 25 fruits in Wrap mode"
+    },
+    {
+      "id": "rock20",
+      "icon": "🪨",
+      "name": "Lách đá",
+      "name_en": "Rock dodger",
+      "desc": "Ăn 20 quả ở chế độ Vật cản",
+      "desc_en": "Eat 20 fruits in Rocks mode"
+    },
+    {
+      "id": "hard15",
+      "icon": "⚡",
+      "name": "Tia chớp",
+      "name_en": "Lightning",
+      "desc": "Ăn 15 quả ở độ khó Khó",
+      "desc_en": "Eat 15 fruits on Hard"
+    },
+    {
+      "id": "camp10",
+      "icon": "🗺️",
+      "name": "Rắn du hành",
+      "name_en": "Wanderer",
+      "desc": "Qua màn 10 Chiến dịch",
+      "desc_en": "Clear Campaign level 10"
+    },
+    {
+      "id": "camp30",
+      "icon": "🐍",
+      "name": "Chúa tể mê cung",
+      "name_en": "Maze lord",
+      "desc": "Qua cả 30 màn Chiến dịch",
+      "desc_en": "Clear all 30 Campaign levels"
+    }
   ]
 }

@@ -115,12 +115,16 @@ function drawMark(ctx, i, p, alpha = 1) {
 function render() {
   const ctx = view.ctx;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  ctx.fillStyle = dark ? '#252040' : '#fffefb'; ctx.fillRect(0, 0, SIZE, SIZE);
-  ctx.strokeStyle = dark ? '#3d3562' : '#e3e9f7'; ctx.lineWidth = 1;
+  ctx.fillStyle = dark ? '#252040' : '#fffdf6'; ctx.fillRect(0, 0, SIZE, SIZE);
+  // giấy ô li: đường kẻ rõ, mỗi 5 ô đậm hơn và có chấm sao ở giữa để dễ ước lượng vị trí
   for (let k = 1; k < N; k++) {
+    const major = k % 5 === 0;
+    ctx.strokeStyle = dark ? (major ? '#5a4f8c' : '#3d3562') : (major ? '#b8c1dc' : '#d7ddee'); ctx.lineWidth = major ? 1.4 : 1;
     ctx.beginPath(); ctx.moveTo(k * CS, 0); ctx.lineTo(k * CS, SIZE); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(0, k * CS); ctx.lineTo(SIZE, k * CS); ctx.stroke();
   }
+  ctx.fillStyle = dark ? '#6d62a3' : '#b3bad6';
+  for (const cx of [3, Math.floor(N / 2), N - 4]) for (const cy of [3, Math.floor(N / 2), N - 4]) { ctx.beginPath(); ctx.arc((cx + 0.5) * CS, (cy + 0.5) * CS, 2.2, 0, 7); ctx.fill(); }
   if (moves.length) {
     const last = moves[moves.length - 1];
     ctx.fillStyle = dark ? 'rgba(244,212,138,.18)' : 'rgba(253,227,160,.6)';
@@ -131,6 +135,13 @@ function render() {
     for (const i of win) ctx.fillRect((i % N) * CS + 1, Math.floor(i / N) * CS + 1, CS - 2, CS - 2);
   }
   for (let i = 0; i < N * N; i++) if (board[i]) drawMark(ctx, i, board[i]);
+  if (win && win.length > 1) {
+    // gạch nối dãy thắng
+    const pts = win.map((i) => [(i % N) * CS + CS / 2, Math.floor(i / N) * CS + CS / 2]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const a = pts[0], b = pts[pts.length - 1];
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(46,196,182,.85)'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
   const ghost = preview >= 0 ? preview : hover;
   if (!over && !thinking && ghost >= 0 && !board[ghost] && (!vsAI() || turn === 1)) {
     drawMark(ctx, ghost, turn, 0.35);

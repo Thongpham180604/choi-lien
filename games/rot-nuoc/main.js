@@ -10,8 +10,8 @@ $('undo').onclick = () => { if (!hist.length || anim) return; s = JSON.parse(his
 $('redo').onclick = () => { load(lv); Hub.sound.play('click'); };
 $('add').onclick = () => { if (extra || done) return; hist.push(JSON.stringify(s)); s.push([]); extra = true; Hub.sound.play('bonus'); bar(); };
 function layout() {
-  const n = s.length, perRow = n <= 7 ? n : Math.ceil(n / 2), rows = n <= 7 ? 1 : 2, tw = Math.min(42, (W - 20) / perRow - 8), th = tw * 3.4;
-  return s.map((_, i) => { const r = Math.floor(i / perRow), inRow = Math.min(perRow, n - r * perRow), c = i - r * perRow; const gap = (W - inRow * tw) / (inRow + 1); return { x: gap + c * (tw + gap), y: rows === 1 ? 160 : 70 + r * (th + 70), w: tw, h: th }; });
+  const n = s.length, perRow = n <= 7 ? n : Math.ceil(n / 2), rows = n <= 7 ? 1 : 2, tw = Math.min(54, (W - 20) / perRow - 9), th = tw * 3.4, y0 = Math.max(60, (H - 40 - rows * th - (rows - 1) * 64) / 2 + 10);
+  return s.map((_, i) => { const r = Math.floor(i / perRow), inRow = Math.min(perRow, n - r * perRow), c = i - r * perRow; const gap = (W - inRow * tw) / (inRow + 1); return { x: gap + c * (tw + gap), y: y0 + r * (th + 64), w: tw, h: th }; });
 }
 function tap(x, y) {
   if (anim || done) return;

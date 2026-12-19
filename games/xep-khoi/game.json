@@ -4,20 +4,107 @@
   "desc": "Kéo thả 3 khối vào bàn 10×10, lấp đầy hàng hoặc cột để xóa. Xóa liên tiếp để nhân điểm. Hết chỗ đặt là thua.",
   "desc_en": "Drag 3 blocks onto a 10×10 board and fill rows or columns to clear them. Clear in a row to multiply points. No room left means game over.",
   "cat": "puzzle",
-  "tags": ["xep khoi", "block", "10x10", "puzzle", "khoi go"],
+  "tags": [
+    "xep khoi",
+    "block",
+    "10x10",
+    "puzzle",
+    "khoi go"
+  ],
   "duration": "5–15",
-  "touch": true, "keyboard": true, "players": [1],
-  "featured": true, "order": 22, "added": "2026-12-15",
-  "help": "Mỗi lượt có 3 khối. Kéo từng khối xuống bàn (không xoay được). Khi một hàng ngang hoặc cột dọc đầy thì được xóa và cộng điểm.\n\n• Mỗi ô đặt xuống: +1 điểm.\n• Xóa 1 đường: +10, 2 đường cùng lúc: +30, 3 đường: +60…\n• Xóa ở nhiều lượt liên tiếp (🔥) thì nhân điểm, tối đa ×5.\n• Xóa sạch bàn: +300.\n\nĐặt hết 3 khối thì nhận 3 khối mới. Khi không khối nào còn chỗ đặt thì hết ván. Khối mờ trong khay là khối hiện không còn chỗ.",
-  "help_en": "You get 3 blocks at a time. Drag each one onto the board (no rotating). A full row or column is cleared for points.\n\n• Each placed square: +1.\n• 1 line: +10, 2 at once: +30, 3 at once: +60…\n• Clearing on consecutive moves (🔥) multiplies points, up to ×5.\n• Clearing the whole board: +300.\n\nPlace all 3 to get 3 new ones. The game ends when none of your blocks fit. A faded block in the tray has no room right now.",
-  "controls": { "keyboard": "1 2 3 hoặc X chọn khối · Mũi tên di chuyển · Space/Enter đặt", "keyboard_en": "1 2 3 or X to pick · Arrows to move · Space/Enter to place", "touch": "Kéo khối từ khay lên bàn", "touch_en": "Drag a block from the tray onto the board" },
-  "modes": [{ "id": "classic", "name": "Cổ điển", "name_en": "Classic" }],
+  "touch": true,
+  "keyboard": true,
+  "players": [
+    1
+  ],
+  "featured": true,
+  "order": 22,
+  "added": "2026-12-15",
+  "help": "Mỗi lượt có 3 khối. Kéo từng khối xuống bàn (không xoay được). Khi một hàng ngang hoặc cột dọc đầy thì được xóa và cộng điểm.\n\n• Mỗi ô đặt xuống: +1 điểm.\n• Xóa 1 đường: +10, 2 đường cùng lúc: +30, 3 đường: +60…\n• Xóa ở nhiều lượt liên tiếp (🔥) thì nhân điểm, tối đa ×5.\n• Xóa sạch bàn: +300.\n\nĐặt hết 3 khối thì nhận 3 khối mới. Khi không khối nào còn chỗ đặt thì hết ván. Khối mờ trong khay là khối hiện không còn chỗ.\n\nPhiêu lưu: 40 màn. Bàn có sẵn ô đá và ô ngọc đỏ; xóa hàng hoặc cột chứa ngọc để nhặt. Nhặt hết ngọc là qua màn, dùng ít khối để được 3 sao.",
+  "help_en": "You get 3 blocks at a time. Drag each one onto the board (no rotating). A full row or column is cleared for points.\n\n• Each placed square: +1.\n• 1 line: +10, 2 at once: +30, 3 at once: +60…\n• Clearing on consecutive moves (🔥) multiplies points, up to ×5.\n• Clearing the whole board: +300.\n\nPlace all 3 to get 3 new ones. The game ends when none of your blocks fit. A faded block in the tray has no room right now.\n\nAdventure: 40 levels. The board starts with stones and red gems; clear a row or column holding a gem to collect it. Collect every gem to win; use few pieces for 3 stars.",
+  "controls": {
+    "keyboard": "1 2 3 hoặc X chọn khối · Mũi tên di chuyển · Space/Enter đặt",
+    "keyboard_en": "1 2 3 or X to pick · Arrows to move · Space/Enter to place",
+    "touch": "Kéo khối từ khay lên bàn",
+    "touch_en": "Drag a block from the tray onto the board"
+  },
+  "modes": [
+    {
+      "id": "adv",
+      "name": "Phiêu lưu",
+      "name_en": "Adventure"
+    },
+    {
+      "id": "classic",
+      "name": "Cổ điển",
+      "name_en": "Classic"
+    }
+  ],
   "achievements": [
-    { "id": "double", "icon": "✌️", "name": "Một mũi tên hai đích", "name_en": "Double", "desc": "Xóa 2 đường cùng lúc", "desc_en": "Clear 2 lines at once" },
-    { "id": "triple", "icon": "🎯", "name": "Ba đường", "name_en": "Triple", "desc": "Xóa 3 đường cùng lúc", "desc_en": "Clear 3 lines at once" },
-    { "id": "streak", "icon": "🔥", "name": "Nóng tay", "name_en": "On fire", "desc": "Xóa 5 lượt liên tiếp", "desc_en": "Clear on 5 moves in a row" },
-    { "id": "perfect", "icon": "✨", "name": "Sạch bàn", "name_en": "Clean board", "desc": "Xóa sạch toàn bộ bàn", "desc_en": "Clear the entire board" },
-    { "id": "s1000", "icon": "🥈", "name": "1.000 điểm", "name_en": "1,000 points", "desc": "Đạt 1.000 điểm trong một ván", "desc_en": "Score 1,000 in one game" },
-    { "id": "s3000", "icon": "🥇", "name": "3.000 điểm", "name_en": "3,000 points", "desc": "Đạt 3.000 điểm trong một ván", "desc_en": "Score 3,000 in one game" }
-  ]
+    {
+      "id": "double",
+      "icon": "✌️",
+      "name": "Một mũi tên hai đích",
+      "name_en": "Double",
+      "desc": "Xóa 2 đường cùng lúc",
+      "desc_en": "Clear 2 lines at once"
+    },
+    {
+      "id": "triple",
+      "icon": "🎯",
+      "name": "Ba đường",
+      "name_en": "Triple",
+      "desc": "Xóa 3 đường cùng lúc",
+      "desc_en": "Clear 3 lines at once"
+    },
+    {
+      "id": "streak",
+      "icon": "🔥",
+      "name": "Nóng tay",
+      "name_en": "On fire",
+      "desc": "Xóa 5 lượt liên tiếp",
+      "desc_en": "Clear on 5 moves in a row"
+    },
+    {
+      "id": "perfect",
+      "icon": "✨",
+      "name": "Sạch bàn",
+      "name_en": "Clean board",
+      "desc": "Xóa sạch toàn bộ bàn",
+      "desc_en": "Clear the entire board"
+    },
+    {
+      "id": "s1000",
+      "icon": "🥈",
+      "name": "1.000 điểm",
+      "name_en": "1,000 points",
+      "desc": "Đạt 1.000 điểm trong một ván",
+      "desc_en": "Score 1,000 in one game"
+    },
+    {
+      "id": "s3000",
+      "icon": "🥇",
+      "name": "3.000 điểm",
+      "name_en": "3,000 points",
+      "desc": "Đạt 3.000 điểm trong một ván",
+      "desc_en": "Score 3,000 in one game"
+    },
+    {
+      "id": "adv10",
+      "icon": "💎",
+      "name": "Thợ săn ngọc",
+      "name_en": "Gem hunter",
+      "desc": "Qua màn Phiêu lưu 10",
+      "desc_en": "Clear Adventure level 10"
+    },
+    {
+      "id": "adv40",
+      "icon": "👑",
+      "name": "Kho báu đầy",
+      "name_en": "Treasure trove",
+      "desc": "Qua cả 40 màn Phiêu lưu",
+      "desc_en": "Clear all 40 Adventure levels"
+    }
+  ],
+  "cardMode": "classic"
 }

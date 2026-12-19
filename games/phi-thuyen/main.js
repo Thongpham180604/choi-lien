@@ -7,6 +7,19 @@ const cv = document.getElementById('cv');
 const area = document.getElementById('area');
 const view = Hub.fitCanvas(cv, W, H);
 let mode = Hub.get('mode', 'easy');
+// Xưởng nâng cấp: sao nhặt được tích vào kho để nâng cấp phi thuyền (lưu lâu dài)
+const UPG = [
+  { id: 'shield', vi: 'Khiên', en: 'Shield', d: ['Bắt đầu có khiên', 'Start with a shield', 'Khiên tự hồi sau 45 giây', 'Shield regenerates every 45s', 'Khiên tự hồi sau 30 giây', 'Shield regenerates every 30s'] },
+  { id: 'magnet', vi: 'Nam châm', en: 'Magnet', d: ['Hút sao ở gần', 'Pulls nearby stars'] },
+  { id: 'slow', vi: 'Đồng hồ chậm', en: 'Slow-mo', d: ['Thời gian chậm kéo dài hơn', 'Longer slow-motion'] },
+  { id: 'engine', vi: 'Động cơ', en: 'Engine', d: ['Bay ngang nhanh hơn', 'Faster strafing'] }
+];
+const MAXL = { shield: 3, magnet: 4, slow: 4, engine: 4 }, COST = [15, 40, 90, 160];
+const bank = { get n() { return Hub.get('bank', 0); }, add(k) { Hub.set('bank', this.n + k); } };
+const lvOf = (id) => Hub.get('u_' + id, 0);
+const SECTORS = [['Vành đai đá', 'Rock belt'], ['Mưa sao chổi', 'Comet shower'], ['Tinh vân tím', 'Violet nebula'], ['Bức tường đá', 'Rock walls'], ['Vùng sâu thẳm', 'The deep']];
+const SECTOR_T = 30;
+let sector = 0, regenT = 0, wallT = 8;
 let ship, rocks, items, parts, stars, t, score, starCount, spawnT, itemT, slowT, alive, started, keys = { l: false, r: false }, drag = null, shake = 0;
 
 const bg = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 0.7 }));
@@ -14,6 +27,7 @@ const bg = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.ran
 function reset() {
   ship = { x: W / 2, y: H - 80, r: 16, tx: W / 2, vx: 0, shield: false, tilt: 0 };
   rocks = []; items = []; parts = []; t = 0; score = 0; starCount = 0; spawnT = 0.6; itemT = 4; slowT = 0; alive = true; started = false; shake = 0;
+  sector = 0; regenT = 0; wallT = 8; ship.shield = lvOf('shield') >= 1;
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
 }
 function begin() { if (!started && alive) { started = true; Hub.started(); Hub.music.start(150); } }
@@ -22,6 +36,19 @@ function spawnRock(d) {
   const r = 12 + Math.random() * 20;
   const pts = Array.from({ length: 9 }, (_, k) => ({ a: k / 9 * Math.PI * 2, m: 0.75 + Math.random() * 0.3 }));
   rocks.push({ x: r + Math.random() * (W - 2 * r), y: -r - 10, r, vy: fallSpeed(d, t) * (0.8 + Math.random() * 0.4), vx: (Math.random() - 0.5) * 40, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 3, pts });
+}
+function spawnComet(d) {
+  const fromL = Math.random() < 0.5, r = 9;
+  rocks.push({ x: fromL ? -10 : W + 10, y: 40 + Math.random() * 160, r, vy: fallSpeed(d, t) * 1.25, vx: (fromL ? 1 : -1) * (120 + Math.random() * 80), rot: 0, vr: 0, pts: [], comet: true });
+}
+function spawnWall(d) {
+  // một hàng đá chừa một khe để lách qua
+  const gap = 90 - Math.min(20, sector * 3), gx = 30 + Math.random() * (W - 60 - gap);
+  for (let x = 14; x < W; x += 30) {
+    if (x > gx - 10 && x < gx + gap + 10) continue;
+    const r = 14, pts = Array.from({ length: 8 }, (_, k) => ({ a: k / 8 * Math.PI * 2, m: 0.8 + Math.random() * 0.25 }));
+    rocks.push({ x, y: -20, r, vy: fallSpeed(d, t) * 0.75, vx: 0, rot: Math.random() * 6, vr: 1, pts });
+  }
 }
 function spawnItem() {
   const roll = Math.random();
@@ -58,7 +85,7 @@ function update(dt) {
   // điều khiển
   const gp = readGamepad();
   const dir = (keys.r ? 1 : 0) - (keys.l ? 1 : 0) || gp;
-  if (dir) { ship.tx = clampX(ship.x + dir * 420 * dt, ship.r); }
+  if (dir) { ship.tx = clampX(ship.x + dir * 420 * (1 + 0.09 * lvOf('engine')) * dt, ship.r); }
   const prev = ship.x;
   ship.x += (ship.tx - ship.x) * Math.min(1, dt * 18);
   ship.x = clampX(ship.x, ship.r);
@@ -66,6 +93,14 @@ function update(dt) {
   // sinh vật thể
   spawnT -= dt * slow;
   if (spawnT <= 0) { spawnRock(d); spawnT = spawnEvery(d, t); if (t > 30 && Math.random() < 0.3) spawnRock(d); }
+  const sec = Math.floor(t / SECTOR_T);
+  if (sec > sector) { sector = sec; Hub.toast('🛰 ' + T('Khu vực ', 'Sector ') + (sector + 1) + ': ' + T(...SECTORS[Math.min(sector, SECTORS.length - 1)])); Hub.sound.play('bonus'); score += 100; if (sector >= 3) Hub.unlock('sector4'); }
+  if (sector >= 1 && Math.random() < dt * (0.25 + sector * 0.08)) spawnComet(d);
+  if (sector >= 3) { wallT -= dt * slow; if (wallT <= 0) { spawnWall(d); wallT = Math.max(5, 9 - sector); } }
+  const sl = lvOf('shield');
+  if (sl >= 2 && !ship.shield) { regenT += dt; if (regenT >= (sl >= 3 ? 30 : 45)) { regenT = 0; ship.shield = true; Hub.sound.play('bonus'); } }
+  const mag = [0, 50, 80, 110, 140][lvOf('magnet')];
+  if (mag) for (const it of items) if (it.k === 'star') { const dx = ship.x - it.x, dy = ship.y - it.y, dd = Math.hypot(dx, dy); if (dd < mag && dd > 1) { it.x += dx / dd * 260 * dt; it.y += dy / dd * 260 * dt; } }
   itemT -= dt;
   if (itemT <= 0) { spawnItem(); itemT = 3 + Math.random() * 4; }
   for (const r of rocks) { r.y += r.vy * dt * slow; r.x += r.vx * dt * slow; r.rot += r.vr * dt; if (r.x < r.r || r.x > W - r.r) r.vx *= -1; }
@@ -78,7 +113,7 @@ function update(dt) {
       it.got = true;
       if (it.k === 'star') { score += 25; starCount++; Hub.sound.play('eat'); burst(it.x, it.y, '#ffc93c', 10, 90); if (starCount >= 10) Hub.unlock('stars10'); }
       else if (it.k === 'shield') { ship.shield = true; Hub.sound.play('bonus'); }
-      else { slowT = 5; Hub.sound.play('bonus'); }
+      else { slowT = 5 + 1.5 * lvOf('slow'); Hub.sound.play('bonus'); }
     }
   }
   items = items.filter((i) => !i.got);
@@ -101,7 +136,8 @@ function die() {
   alive = false; shake = 0.5;
   burst(ship.x, ship.y, '#ff7a5c', 30, 220);
   Hub.sound.play('boom'); Hub.vibrate([80, 40, 80]); Hub.music.stop();
-  Hub.gameOver({ score: Math.floor(score), mode, title: T('Phi thuyền trúng thiên thạch!', 'Ship destroyed!'), lines: [T('Thời gian bay', 'Flight time') + ': ' + Math.floor(t) + 's · ⭐ ' + starCount], delay: 900 });
+  bank.add(starCount);
+  Hub.gameOver({ score: Math.floor(score), mode, title: T('Phi thuyền trúng thiên thạch!', 'Ship destroyed!'), lines: [T('Thời gian bay', 'Flight time') + ': ' + Math.floor(t) + 's · ' + T('khu vực ', 'sector ') + (sector + 1), '+' + starCount + T(' sao vào kho · tổng ', ' stars banked · total ') + bank.n + T(' (mở Xưởng để nâng cấp)', ' (open the Hangar to upgrade)')], delay: 900 });
 }
 
 function render() {
@@ -109,7 +145,8 @@ function render() {
   ctx.save();
   if (shake && !Hub.reducedMotion) ctx.translate((Math.random() - 0.5) * 8 * shake * 4, (Math.random() - 0.5) * 8 * shake * 4);
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#120c2a'); g.addColorStop(1, slowT > 0 ? '#1d3a5a' : '#2b1a46');
+  const SK = [['#120c2a', '#2b1a46'], ['#0c1430', '#1d2f5a'], ['#1e0c32', '#4a1d5e'], ['#1a1010', '#40202a'], ['#05040f', '#151030']][Math.min(sector, 4)];
+  g.addColorStop(0, SK[0]); g.addColorStop(1, slowT > 0 ? '#1d3a5a' : SK[1]);
   ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
   for (const s of bg) { ctx.fillStyle = `rgba(255,255,255,${0.3 + s.z * 0.6})`; ctx.fillRect(s.x, s.y, s.z * 2.2, s.z * 2.2); }
   // vật phẩm
@@ -121,14 +158,20 @@ function render() {
       ctx.fill();
     } else {
       ctx.fillStyle = it.k === 'shield' ? '#2ec4b6' : '#8ab4ff';
-      ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(it.k === 'shield' ? 'S' : 'T', 0, 1);
+      ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 15 + Math.sin(performance.now() / 150) * 2, 0, 7); ctx.stroke();
+      if (it.k === 'shield') shieldIcon(ctx, 0, 0, 8, '#fff'); else glassIcon(ctx, 0, 0, 8, '#fff');
     }
     ctx.restore();
   }
   // thiên thạch
   for (const r of rocks) {
+    if (r.comet) {
+      const a = Math.atan2(r.vy, r.vx), gl = ctx.createLinearGradient(r.x, r.y, r.x - Math.cos(a) * 60, r.y - Math.sin(a) * 60);
+      gl.addColorStop(0, 'rgba(140,220,255,.9)'); gl.addColorStop(1, 'rgba(140,220,255,0)');
+      ctx.strokeStyle = gl; ctx.lineWidth = 10; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - Math.cos(a) * 60, r.y - Math.sin(a) * 60); ctx.stroke();
+      ctx.fillStyle = '#e6f7ff'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.fill(); continue;
+    }
     ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot);
     ctx.fillStyle = '#8d7b6c'; ctx.beginPath();
     r.pts.forEach((p, i) => { const x = Math.cos(p.a) * r.r * p.m, y = Math.sin(p.a) * r.r * p.m; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
@@ -154,26 +197,57 @@ function render() {
   ctx.fillText(String(Math.floor(score)), 14, 12);
   ctx.font = '700 13px "Be Vietnam Pro",system-ui'; ctx.fillStyle = 'rgba(255,255,255,.75)';
   ctx.fillText(T('Kỷ lục', 'Best') + ' ' + (Hub.best(mode) || 0), 14, 40);
-  ctx.textAlign = 'right';
-  ctx.fillText('⭐ ' + starCount + (ship.shield ? '  🛡' : '') + (slowT > 0 ? '  ⏳' + Math.ceil(slowT) : ''), W - 14, 14);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ffc93c';
+  ctx.fillText(String(starCount), W - 14, 14); starIcon(ctx, W - 30 - ctx.measureText(String(starCount)).width, 21, 8);
+  let hx = W - 24;
+  if (ship.shield) { shieldIcon(ctx, hx, 46, 8, '#2ec4b6'); hx -= 24; }
+  if (slowT > 0) { glassIcon(ctx, hx, 46, 8, '#8ab4ff'); ctx.fillStyle = '#8ab4ff'; ctx.fillText(String(Math.ceil(slowT)), hx - 12, 39); }
+  ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '700 11px "Be Vietnam Pro",system-ui'; ctx.fillText(T('Khu vực ', 'Sector ') + (sector + 1), 14, 58);
   if (!started && alive) {
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '800 24px "Be Vietnam Pro",system-ui';
     ctx.fillText(T('Sẵn sàng cất cánh?', 'Ready for lift-off?'), W / 2, H / 2 - 40);
     ctx.font = '400 15px "Be Vietnam Pro",system-ui';
     ctx.fillText(Hub.isTouch ? T('Chạm và kéo ngang để bay', 'Touch and drag to fly') : T('Giữ ← → để bay', 'Hold ← → to fly'), W / 2, H / 2);
+    ctx.font = '700 13px "Be Vietnam Pro",system-ui'; ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.fillText(T('Mỗi 30 giây sang khu vực mới, nguy hiểm hơn', 'A new, deadlier sector every 30 seconds'), W / 2, H / 2 + 28);
   }
 }
+function starIcon(ctx, x, y, r) { ctx.fillStyle = '#ffc93c'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); }
+function shieldIcon(ctx, x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x + r * 0.6, y - r * 0.6, x + r, y - r * 0.7); ctx.quadraticCurveTo(x + r, y + r * 0.5, x, y + r * 1.1); ctx.quadraticCurveTo(x - r, y + r * 0.5, x - r, y - r * 0.7); ctx.quadraticCurveTo(x - r * 0.6, y - r * 0.6, x, y - r); ctx.fill(); }
+function glassIcon(ctx, x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - r * 0.75, y - r); ctx.lineTo(x + r * 0.75, y - r); ctx.lineTo(x + r * 0.1, y); ctx.lineTo(x + r * 0.75, y + r); ctx.lineTo(x - r * 0.75, y + r); ctx.lineTo(x - r * 0.1, y); ctx.closePath(); ctx.fill(); }
+// ---------- Xưởng nâng cấp ----------
+const hangar = document.getElementById('hangar');
+function openHangar() {
+  if (started && alive) return;
+  hangar.innerHTML = '<div class="sbox" role="dialog" aria-label="' + T('Xưởng', 'Hangar') + '"><h3>' + T('Xưởng phi thuyền', 'Ship hangar') + ' <span class="sc">★ ' + bank.n + '</span></h3>' +
+    UPG.map((u) => { const l = lvOf(u.id), max = MAXL[u.id], cost = COST[l]; const d = u.id === 'shield' ? T(u.d[Math.min(l, 2) * 2] || u.d[4], u.d[Math.min(l, 2) * 2 + 1] || u.d[5]) : T(u.d[0], u.d[1]);
+      return '<div class="up"><div><b>' + T(u.vi, u.en) + '</b><small>' + d + '</small><span class="pips">' + '<i class="on"></i>'.repeat(l) + '<i></i>'.repeat(max - l) + '</span></div>' + (l >= max ? '<em>' + T('Tối đa', 'Max') + '</em>' : '<button data-u="' + u.id + '" ' + (bank.n < cost ? 'disabled' : '') + '>★ ' + cost + '</button>') + '</div>'; }).join('') +
+    '<p>' + T('Sao nhặt được trong mỗi chuyến bay được cất vào kho.', 'Stars you collect on each flight go into the bank.') + '</p><button class="close" data-x>' + T('Xong', 'Done') + '</button></div>';
+  hangar.hidden = false;
+}
+hangar.onclick = (e) => {
+  if (e.target === hangar || e.target.closest('[data-x]')) { hangar.hidden = true; return; }
+  const b = e.target.closest('[data-u]'); if (!b || b.disabled) return;
+  const id = b.dataset.u, l = lvOf(id), cost = COST[l];
+  if (bank.n < cost || l >= MAXL[id]) return;
+  bank.add(-cost); Hub.set('u_' + id, l + 1); Hub.sound.play('bonus'); Hub.unlock('upgrade');
+  if (UPG.every((u) => lvOf(u.id) >= MAXL[u.id])) Hub.unlock('maxed');
+  if (id === 'shield' && !started) ship.shield = true;
+  openHangar();
+};
+document.getElementById('hbtn').onclick = openHangar;
 
 // điều khiển
 const KL = ['ArrowLeft', 'KeyA'], KR = ['ArrowRight', 'KeyD'];
 window.addEventListener('keydown', (e) => {
+  if (!hangar.hidden) { if (e.code === 'Escape') hangar.hidden = true; return; }
   if (KL.includes(e.code)) { keys.l = true; begin(); e.preventDefault(); }
   if (KR.includes(e.code)) { keys.r = true; begin(); e.preventDefault(); }
 });
 window.addEventListener('keyup', (e) => { if (KL.includes(e.code)) keys.l = false; if (KR.includes(e.code)) keys.r = false; });
 window.addEventListener('blur', () => { keys.l = keys.r = false; });
 area.addEventListener('pointerdown', (e) => {
-  if (Hub.paused || !alive) return;
+  if (Hub.paused || !alive || !hangar.hidden) return;
   begin();
   drag = { id: e.pointerId, fx: e.clientX, sx: ship.x };
   try { area.setPointerCapture(e.pointerId); } catch (er) { /* */ }
@@ -193,8 +267,10 @@ document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mo
 function labels() {
   const m = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; });
+  document.getElementById('hbtn').textContent = T('Xưởng', 'Hangar');
 }
 Hub.on('settings', labels);
 labels();
 reset();
 Hub.loop(update, render).start();
+window.__pt = { get alive() { return alive; }, get sector() { return sector; }, set time(v) { t = v; }, begin, set god(v) { ship.shield = v; } };

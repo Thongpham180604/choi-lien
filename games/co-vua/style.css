@@ -15,4 +15,4 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; cur
 .promo { position: fixed; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--bg) 60%, transparent); z-index: 20; }
 .promo[hidden] { display: none; }
 .promo div { background: var(--surface); padding: 14px; border-radius: 18px; box-shadow: var(--shadow); display: flex; gap: 8px; }
-.promo button { width: 60px; height: 60px; font-size: 40px; line-height: 1; border-radius: 14px; border: 2px solid var(--surface-2); background: var(--surface-2); }
+.promo button { width: 64px; height: 64px; padding: 4px; line-height: 1; border-radius: 14px; border: 2px solid var(--surface-2); background: var(--surface-2); }

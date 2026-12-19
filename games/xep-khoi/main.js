@@ -1,5 +1,5 @@
 // Xếp Khối 10×10 – kéo thả 3 khối vào bàn, xóa hàng/cột đầy.
-import { N, newGame, place, canPlace, shapeCells, shapeSize, fullLines, fitsAnywhere } from './logic.js';
+import { N, newGame, place, canPlace, shapeCells, shapeSize, fullLines, fitsAnywhere, advGame, advSpec, advStars, gemsLeft, ADV_LEN, GEM, STONE } from './logic.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -13,13 +13,33 @@ const CB = ['#0072b2', '#cc79a7', '#56b4e9', '#f0e442', '#009e73', '#d55e00', '#
 const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best'), streakEl = document.getElementById('streak');
 
 const col = (k) => (Hub.settings.colorblind ? CB : COLORS)[k % 7];
+let mode = Hub.get('mode', 'adv'), al = Hub.get('al', 0);
+const advAll = () => Hub.get('astars', {});
+const modeEl = document.getElementById('modes'), lvEl = document.getElementById('lvbar');
+function bars() {
+  modeEl.innerHTML = '<button data-m="adv" aria-pressed="' + (mode === 'adv') + '">' + T('Phiêu lưu', 'Adventure') + '</button><button data-m="classic" aria-pressed="' + (mode === 'classic') + '">' + T('Cổ điển', 'Classic') + '</button>';
+  lvEl.hidden = mode !== 'adv';
+  if (mode === 'adv') { const k = advAll()[al] || 0, max = Hub.get('amax', 0); lvEl.innerHTML = '<button class="ib" data-l="-1" ' + (al <= 0 ? 'disabled' : '') + ' aria-label="' + T('Màn trước', 'Previous') + '">‹</button><span><b>' + T('Màn ', 'Level ') + (al + 1) + '</b><small>' + '★'.repeat(k) + '☆'.repeat(3 - k) + ' · 3★ ≤ ' + advSpec(al).par + T(' khối', ' pieces') + '</small></span><button class="ib" data-l="1" ' + (al >= max ? 'disabled' : '') + ' aria-label="' + T('Màn sau', 'Next') + '">›</button>'; }
+}
+modeEl.onclick = (e) => { const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === mode) return; mode = b.dataset.m; Hub.set('mode', mode); Hub.sound.play('click'); reset(); };
+lvEl.onclick = (e) => { const b = e.target.closest('[data-l]'); if (!b || b.disabled) return; al = Math.max(0, Math.min(Hub.get('amax', 0), al + +b.dataset.l)); Hub.set('al', al); Hub.sound.play('click'); reset(); };
+// Ô đá và ô ngọc
+function stone(x, y, size) { ctx.fillStyle = '#9a93ad'; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, size - 2, size - 2, 5); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.arc(x + size * 0.35, y + size * 0.4, size * 0.12, 0, 7); ctx.arc(x + size * 0.65, y + size * 0.65, size * 0.09, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 5, y + size - 7); ctx.lineTo(x + size * 0.45, y + size * 0.55); ctx.stroke(); }
+function gem(x, y, size, a = 1) {
+  ctx.globalAlpha = a; ctx.fillStyle = '#fff7e0'; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, size - 2, size - 2, 5); ctx.fill();
+  const cx = x + size / 2, cy = y + size / 2, r = size * 0.36, t = performance.now() / 600;
+  ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r, cy - r * 0.2); ctx.lineTo(cx, cy + r); ctx.lineTo(cx - r, cy - r * 0.2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,' + (0.45 + 0.25 * Math.sin(t + x)) + ')'; ctx.beginPath(); ctx.moveTo(cx, cy - r); ctx.lineTo(cx + r * 0.45, cy - r * 0.2); ctx.lineTo(cx - r * 0.45, cy - r * 0.2); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
 function reset() {
-  s = newGame(); drag = null; kb = null; fx = []; pops = []; ended = false;
-  Hub.started(); hud(); draw(); Hub.save({ s });
+  s = mode === 'adv' ? advGame(al) : newGame(); drag = null; kb = null; fx = []; pops = []; ended = false;
+  bars(); Hub.started(); hud(); draw(); Hub.save({ s });
 }
 function hud() {
-  scoreEl.textContent = s.score;
-  bestEl.textContent = Math.max(Hub.best('classic') || 0, s.score);
+  if (s.adv != null) { scoreEl.textContent = (s.gems - s.gemsLeft) + '/' + s.gems; bestEl.textContent = s.placed; }
+  else { scoreEl.textContent = s.score; bestEl.textContent = Math.max(Hub.best('classic') || 0, s.score); }
+  document.querySelectorAll('[data-adv]').forEach((el) => { el.textContent = s.adv != null ? T(...el.dataset.adv.split('|')) : T(el.dataset.vi, el.dataset.en); });
   streakEl.textContent = s.streak > 1 ? '🔥 ×' + s.streak : '';
 }
 function slotRect(i) { return { x: i * (W / 3), y: TY, w: W / 3, h: TH }; }
@@ -66,7 +86,9 @@ function draw() {
   if (ghost && ghost.ok) glow = previewLines(ghost.k, ghost.x, ghost.y);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const v = s.grid[y * N + x], px = BX + x * C, py = BY + y * C;
-    if (v) block(px, py, C, col(v - 1), glow.has(y * N + x) ? 0.6 : 1);
+    if (v === STONE) stone(px, py, C);
+    else if (v === GEM) gem(px, py, C, glow.has(y * N + x) ? 0.6 : 1);
+    else if (v) block(px, py, C, col(v - 1), glow.has(y * N + x) ? 0.6 : 1);
     else { ctx.fillStyle = dark ? '#3a3358' : '#fffdfb'; ctx.beginPath(); ctx.roundRect(px + 1.5, py + 1.5, C - 3, C - 3, 5); ctx.fill(); }
   }
   if (ghost) {
@@ -117,7 +139,8 @@ function commit(slot, x, y) {
   const r = place(s, slot, x, y, Math.random, k + 1);
   if (!r) { Hub.sound.play('error'); return false; }
   const t = performance.now();
-  for (const i of r.cleared) fx.push({ i, t, c: col((before[i] || k + 1) - 1) });
+  for (const i of r.cleared) fx.push({ i, t, c: before[i] === GEM ? '#e8536f' : before[i] === STONE ? '#9a93ad' : col((before[i] || k + 1) - 1) });
+  if (s.adv != null) { const g0 = s.gemsLeft; s.gemsLeft = gemsLeft(s.grid); if (s.gemsLeft < g0) { Hub.sound.play('bonus'); pops.push({ text: '💎 ' + (s.gems - s.gemsLeft) + '/' + s.gems, x: W / 2, y: BY + N * C / 2, t }); } }
   Hub.sound.play(r.lines ? (r.lines >= 2 ? 'bonus' : 'merge') : 'move');
   if (r.lines) {
     Hub.vibrate(r.lines >= 2 ? 30 : 15);
@@ -132,11 +155,23 @@ function commit(slot, x, y) {
   if (s.score >= 3000) Hub.unlock('s3000');
   if (kb && s.tray[kb.slot] == null) { const n = s.tray.findIndex((t) => t != null); kb.slot = n < 0 ? 0 : n; }
   hud(); draw();
-  if (s.over) gameOver(); else Hub.save({ s });
+  if (s.adv != null && !s.gemsLeft) advWin();
+  else if (s.over) gameOver(); else Hub.save({ s });
   return true;
+}
+function advWin() {
+  if (ended) return; ended = true; s.over = true; Hub.clearSave();
+  const sp = advSpec(s.adv), k = advStars(s.placed, sp), all = advAll(), done = s.adv;
+  if (k > (all[done] || 0)) { all[done] = k; Hub.set('astars', all); }
+  if (done + 1 > Hub.get('amax', 0)) Hub.set('amax', Math.min(ADV_LEN - 1, done + 1));
+  if (done + 1 >= 10) Hub.unlock('adv10'); if (done + 1 >= ADV_LEN) Hub.unlock('adv40');
+  if (al < ADV_LEN - 1 && al === done) { al++; Hub.set('al', al); }
+  const total = Object.values(all).reduce((a, b) => a + b, 0);
+  Hub.gameOver({ won: true, score: total, mode: 'adv', format: (v) => v + ' ★', title: T('Nhặt đủ ngọc – qua màn ', 'All gems collected – level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + s.placed + T(' khối đã đặt', ' pieces placed')], delay: 700 });
 }
 function gameOver() {
   if (ended) return; ended = true;
+  if (s.adv != null) { Hub.clearSave(); Hub.sound.play('lose'); Hub.gameOver({ won: false, record: false, title: T('Hết chỗ đặt khối!', 'No room left!'), lines: [T('Màn ', 'Level ') + (s.adv + 1) + ' · ' + T('còn ', '') + s.gemsLeft + T(' ngọc', ' gems left'), T('Mẹo: ưu tiên xóa hàng có ngọc, chừa chỗ cho khối 3×3.', 'Tip: clear gem lines first and keep room for 3×3 pieces.')], delay: 700 }); return; }
   Hub.clearSave();
   Hub.sound.play('lose');
   Hub.gameOver({ score: s.score, mode: 'classic', title: T('Hết chỗ đặt khối!', 'No room left!'), lines: [T('Đã xóa ', 'Lines cleared: ') + s.lines + T(' hàng/cột', '')], delay: 700 });
@@ -194,7 +229,8 @@ addEventListener('keydown', (e) => {
 });
 Hub.on('restart', reset);
 function labels() { document.querySelectorAll('[data-en]').forEach((el) => { el.textContent = T(el.dataset.vi, el.dataset.en); }); }
-Hub.on('settings', () => { labels(); draw(); });
+Hub.on('settings', () => { labels(); bars(); hud(); draw(); });
 labels();
 const saved = Hub.load();
-if (saved && saved.s && Array.isArray(saved.s.grid) && !saved.s.over) { s = saved.s; Hub.started(); hud(); draw(); } else reset();
+if (saved && saved.s && Array.isArray(saved.s.grid) && !saved.s.over && (saved.s.adv != null) === (mode === 'adv')) { s = saved.s; if (s.adv != null) al = s.adv; bars(); Hub.started(); hud(); draw(); } else reset();
+window.__xk = { get s() { return s; }, commit, reset };

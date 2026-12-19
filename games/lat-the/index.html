@@ -12,9 +12,10 @@
 <body>
 <main class="app">
   <div class="seg" role="group" aria-label="Độ khó">
-    <button data-mode="easy">Dễ</button><button data-mode="medium">Vừa</button><button data-mode="hard">Khó</button>
+    <button data-mode="journey">Hành trình</button><button data-mode="easy">Dễ</button><button data-mode="medium">Vừa</button><button data-mode="hard">Khó</button>
   </div>
   <div class="bar"><span class="pill">⏱ <b id="time">0</b>s</span><span class="pill">🔁 <b id="moves">0</b></span><span class="pill">✅ <b id="pairs">0</b></span></div>
+  <div class="jbar" id="jbar" hidden></div>
   <div class="area" id="area"><div class="cards" id="cards" role="group"></div></div>
 </main>
 <script type="module" src="main.js"></script>

@@ -1,5 +1,6 @@
 // Cờ Vua – giao diện Canvas. Máy tính nước đi trong Web Worker (ai.js).
 import { parse, legalMoves, makeMove, undoMove, result, inCheck, colorOf, bestMove, san } from './logic.js';
+import { drawPieceArt, pieceSVG } from './pieces.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -12,7 +13,6 @@ const flipBtn = document.getElementById('flip');
 const movesEl = document.getElementById('moves');
 const promoEl = document.getElementById('promo');
 const view = Hub.fitCanvas(cv, W, W);
-const GL = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
 
 let mode = Hub.get('mode', 'medium');
 let me = Hub.get('side', 'w');
@@ -126,7 +126,7 @@ function tryMove(to) {
   if (!cands.length) return false;
   if (cands[0].promo) {
     const w = colorOf(s.board[cands[0].from]) === 'w';
-    promoEl.innerHTML = '<div role="group" aria-label="' + T('Phong cấp', 'Promote') + '">' + 'QRBN'.split('').map((q) => '<button data-q="' + q + '" style="color:' + (w ? '#fff' : '#352d5c') + ';-webkit-text-stroke:1.5px #352d5c">' + GL[q] + '︎</button>').join('') + '</div>';
+    promoEl.innerHTML = '<div role="group" aria-label="' + T('Phong cấp', 'Promote') + '">' + 'QRBN'.split('').map((q) => '<button data-q="' + q + '" aria-label="' + q + '">' + pieceSVG(w ? q : q.toLowerCase()) + '</button>').join('') + '</div>';
     promoEl.hidden = false;
     promoEl.onclick = (e) => {
       const b = e.target.closest('[data-q]'); if (!b) { promoEl.hidden = true; return; }
@@ -166,17 +166,7 @@ cv.addEventListener('pointerup', (e) => {
 });
 cv.addEventListener('pointercancel', () => { drag = null; });
 
-function drawPiece(ctx, p, x, y, size) {
-  const w = colorOf(p) === 'w';
-  ctx.font = size + 'px "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 3; ctx.strokeStyle = w ? '#352d5c' : '#f3effc';
-  const g = GL[p.toUpperCase()] + '︎';
-  ctx.strokeText(g, x, y);
-  ctx.fillStyle = w ? '#ffffff' : '#352d5c';
-  ctx.fillText(g, x, y);
-}
+function drawPiece(ctx, p, x, y, size) { drawPieceArt(ctx, p, x, y - 1, size * 1.04); }
 function render(now) {
   const ctx = view.ctx;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';

@@ -1,5 +1,5 @@
 // Rắn Săn Mồi – vẽ bằng Canvas, vòng lặp bước thời gian cố định (giống nhau trên màn 60 Hz và 120 Hz).
-import { create, step, turn, freeCell } from './logic.js';
+import { create, step, turn, freeCell, campaign, createCampaign, CAMP_LEN } from './logic.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -11,9 +11,30 @@ const scoreEl = document.getElementById('score');
 const bestEl = document.getElementById('best');
 const view = Hub.fitCanvas(cv, W * CELL, H * CELL);
 
-let mode = Hub.get('mode', 'walls');
+let mode = Hub.get('mode', 'camp');
 let diff = Hub.get('diff', 'normal');
 let s, score, started, acc, bonusTimer, flash, deadAt, particles;
+// Chiến dịch 30 màn
+let cl = Hub.get('cl', 0), camp = null, playT = 0;
+const isCamp = () => mode === 'camp', campStars = () => Hub.get('cstars', {});
+const lvbar = document.getElementById('lvbar'), diffsEl = document.getElementById('diffs');
+function drawBar() {
+  lvbar.hidden = !isCamp(); diffsEl.hidden = isCamp();
+  if (!isCamp()) return;
+  const k = campStars()[cl] || 0, max = Hub.get('cmax', 0);
+  lvbar.innerHTML = '<button class="ib" data-l="-1" ' + (cl <= 0 ? 'disabled' : '') + ' aria-label="' + T('Màn trước', 'Previous') + '">‹</button><span><b>' + T('Màn ', 'Level ') + (cl + 1) + ' · ' + T(camp.name[0], camp.name[1]) + '</b><small>' + '★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + T('ăn ', 'eat ') + camp.target + (camp.wrap ? T(' · xuyên tường', ' · wrap') : '') + '</small></span><button class="ib" data-l="1" ' + (cl >= max ? 'disabled' : '') + ' aria-label="' + T('Màn sau', 'Next') + '">›</button>';
+}
+lvbar.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (!b || b.disabled || (started && s.alive)) return; cl = Math.max(0, Math.min(Hub.get('cmax', 0), cl + +b.dataset.l)); Hub.set('cl', cl); Hub.sound.play('click'); reset(); b.blur(); });
+function campWin() {
+  s.alive = false; Hub.music.stop(); Hub.sound.play('win');
+  const k = playT <= camp.par ? 3 : playT <= camp.par * 1.6 ? 2 : 1, all = campStars();
+  if (k > (all[cl] || 0)) { all[cl] = k; Hub.set('cstars', all); }
+  if (cl + 1 > Hub.get('cmax', 0)) Hub.set('cmax', Math.min(CAMP_LEN - 1, cl + 1));
+  const total = Object.values(all).reduce((a, b) => a + b, 0), done = cl;
+  if (done + 1 >= 10) Hub.unlock('camp10'); if (done + 1 >= CAMP_LEN) Hub.unlock('camp30');
+  if (cl < CAMP_LEN - 1) { cl++; Hub.set('cl', cl); }
+  Hub.gameOver({ won: true, score: total, mode: 'camp', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + Math.round(playT) + T(' giây (3★ ≤ ', 's (3★ ≤ ') + Math.round(camp.par) + 's)'], delay: 600 });
+}
 
 function palette() {
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -26,21 +47,25 @@ function palette() {
 }
 
 function reset() {
-  s = create({ w: W, h: H, mode });
-  score = 0; started = false; acc = 0; bonusTimer = 0; flash = 0; deadAt = 0; particles = [];
+  camp = isCamp() ? campaign(cl) : null;
+  s = camp ? createCampaign(cl) : create({ w: W, h: H, mode });
+  score = 0; playT = 0; started = false; acc = 0; bonusTimer = 0; flash = 0; deadAt = 0; particles = [];
   scoreEl.textContent = 0;
   bestEl.textContent = Hub.best(mode) || 0;
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
   document.querySelectorAll('[data-diff]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.diff === diff));
+  scoreEl.textContent = camp ? '0/' + camp.target : 0;
+  drawBar();
 }
 
-function speed() { const d = DIFF[diff]; return Math.min(d.max, d.tps + s.eaten * 0.18); }
+function speed() { if (camp) return Math.min(camp.tps + 5, camp.tps + s.eaten * 0.12); const d = DIFF[diff]; return Math.min(d.max, d.tps + s.eaten * 0.18); }
 
 function update(dt) {
   if (!started || !s.alive) { if (deadAt) deadAt += dt; tickParticles(dt); return; }
   if (s.bonus) { bonusTimer -= dt; if (bonusTimer <= 0) s.bonus = null; }
   flash = Math.max(0, flash - dt);
   tickParticles(dt);
+  playT += dt;
   acc += dt;
   const period = 1 / speed();
   while (acc >= period && s.alive) {
@@ -51,7 +76,8 @@ function update(dt) {
       if (s.eaten % 5 === 0) { s.bonus = freeCell(s); bonusTimer = 6; }
     }
     if (ev.bonus) { score += 5 * DIFF[diff].mult; Hub.sound.play('bonus'); flash = 0.3; burst(s.snake[0], palette().gold); Hub.unlock('gold'); }
-    if (ev.ate || ev.bonus) { scoreEl.textContent = score; achievements(); }
+    if (ev.ate || ev.bonus) { scoreEl.textContent = camp ? s.eaten + '/' + camp.target : score; achievements(); }
+    if (camp && ev.ate && s.eaten >= camp.target) { campWin(); return; }
     if (ev.died) die();
   }
 }
@@ -68,6 +94,7 @@ function achievements() {
 function die() {
   Hub.sound.play('boom'); Hub.vibrate([60, 40, 60]); Hub.music.stop();
   deadAt = 0.0001;
+  if (camp) { Hub.gameOver({ won: false, record: false, delay: 700, title: T('Rắn bị đâm rồi!', 'Crash!'), lines: [T('Màn ', 'Level ') + (cl + 1) + ' · ' + s.eaten + '/' + camp.target + T(' mồi', ' fruits'), T('Chơi lại để thử tiếp màn này', 'Play again to retry this level')] }); return; }
   const names = { walls: T('Có tường', 'Walls'), wrap: T('Xuyên tường', 'Wrap'), obstacles: T('Vật cản', 'Rocks') };
   const dn = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') };
   Hub.gameOver({
@@ -88,15 +115,22 @@ function tickParticles(dt) {
   particles = particles.filter((q) => q.life > 0);
 }
 
+// Nền ô cờ vẽ sẵn một lần (đỡ 400 lệnh vẽ mỗi khung hình)
+let bgCache = null, bgKey = '';
+function board(P) {
+  const k = P.bg1 + P.bg2;
+  if (bgCache && bgKey === k) return bgCache;
+  bgCache = document.createElement('canvas'); bgCache.width = W * CELL * 2; bgCache.height = H * CELL * 2; bgKey = k;
+  const c = bgCache.getContext('2d'); c.scale(2, 2);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = (x + y) % 2 ? P.bg1 : P.bg2; c.fillRect(x * CELL, y * CELL, CELL, CELL); }
+  return bgCache;
+}
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill(); }
 
 function render() {
   const ctx = view.ctx, P = palette();
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    ctx.fillStyle = (x + y) % 2 ? P.bg1 : P.bg2;
-    ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
-  }
-  if (mode !== 'wrap') { ctx.strokeStyle = P.wall; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W * CELL - 4, H * CELL - 4); }
+  ctx.drawImage(board(P), 0, 0, W * CELL, H * CELL);
+  if (s.mode !== 'wrap') { ctx.strokeStyle = P.wall; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W * CELL - 4, H * CELL - 4); }
   else { ctx.setLineDash([6, 6]); ctx.strokeStyle = P.wall; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W * CELL - 2, H * CELL - 2); ctx.setLineDash([]); }
   // vật cản
   ctx.fillStyle = P.rock;
@@ -170,7 +204,8 @@ Hub.on('resume', () => { if (started && s.alive) Hub.music.start(132); });
 document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; Hub.set('mode', mode); Hub.music.stop(); reset(); b.blur(); }; });
 document.querySelectorAll('[data-diff]').forEach((b) => { b.onclick = () => { diff = b.dataset.diff; Hub.set('diff', diff); Hub.music.stop(); reset(); b.blur(); }; });
 function labels() {
-  const m = { walls: T('Có tường', 'Walls'), wrap: T('Xuyên tường', 'Wrap'), obstacles: T('Vật cản', 'Rocks') };
+  if (camp) drawBar();
+  const m = { camp: T('Chiến dịch', 'Campaign'), walls: T('Có tường', 'Walls'), wrap: T('Xuyên tường', 'Wrap'), obstacles: T('Vật cản', 'Rocks') };
   const d = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; });
   document.querySelectorAll('[data-diff]').forEach((b) => { b.textContent = d[b.dataset.diff]; });
@@ -179,3 +214,4 @@ Hub.on('settings', labels);
 labels();
 reset();
 Hub.loop(update, render).start();
+window.__sn = { get s() { return s; }, get camp() { return camp; }, win: () => campWin() };

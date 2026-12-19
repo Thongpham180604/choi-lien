@@ -77,3 +77,45 @@ export function step(s, rand = Math.random) {
   }
   return ev;
 }
+
+// ---------- Chiến dịch: 30 màn bản đồ cố định, ăn đủ mồi để qua ----------
+export const CAMP_LEN = 30;
+const PATTERNS = [
+  ['Đồng cỏ', 'Meadow', () => []],
+  ['Bốn cột đá', 'Four pillars', () => [[4, 4], [5, 4], [4, 5], [5, 5], [14, 4], [15, 4], [14, 5], [15, 5], [4, 14], [5, 14], [4, 15], [5, 15], [14, 14], [15, 14], [14, 15], [15, 15]]],
+  ['Hai thanh chắn', 'Two bars', () => { const o = []; for (let x = 4; x < 16; x++) o.push([x, 5], [x, 14]); return o; }],
+  ['Hành lang', 'Corridor', () => { const o = []; for (let y = 2; y < 18; y++) if (y < 8 || y > 12) o.push([6, y], [13, y]); return o; }],
+  ['Hộp giữa', 'Centre box', () => { const o = []; for (let k = 6; k < 14; k++) { if (k < 9 || k > 11) o.push([k, 6], [k, 13]); o.push([6, k]); if (k !== 10) o.push([13, k]); } return o.filter(([x, y]) => !(y === 10)); }],
+  ['Bốn phòng', 'Four rooms', () => { const o = []; for (let k = 0; k < 20; k++) { if (k % 10 < 3 || k % 10 > 6) { o.push([k, 9]); } if (k % 10 < 3 || k % 10 > 6) o.push([9, k]); } return o; }],
+  ['Rừng cột', 'Pillar forest', () => { const o = []; for (let y = 3; y < 18; y += 4) for (let x = 3 + (y % 8 === 3 ? 2 : 0); x < 18; x += 4) o.push([x, y]); return o; }],
+  ['Bậc thang', 'Stairs', () => { const o = []; for (let k = 0; k < 6; k++) o.push([3 + k * 2, 3 + k], [4 + k * 2, 3 + k], [16 - k * 2, 16 - k], [15 - k * 2, 16 - k]); return o; }],
+  ['Răng lược', 'Comb', () => { const o = []; for (let x = 2; x < 18; x += 3) for (let y = 1; y < 7; y++) o.push([x, y], [x + 1 > 18 ? x : x + 1, 19 - y]); return o; }],
+  ['Xoắn ốc', 'Spiral', () => { const o = []; for (let x = 3; x < 17; x++) o.push([x, 3]); for (let y = 3; y < 17; y++) o.push([16, y]); for (let x = 5; x < 17; x++) o.push([x, 16]); for (let y = 6; y < 16; y++) if (y < 9 || y > 11) o.push([5, y]); for (let x = 5; x < 13; x++) o.push([x, 6]); return o; }]
+];
+export function campaign(n) {
+  const p = PATTERNS[n % PATTERNS.length], round = Math.floor(n / PATTERNS.length);
+  const w = 20, h = 20, cx = 10, cy = 10;
+  // giữ trống hàng xuất phát quanh đầu rắn
+  const cells = p[2]().filter(([x, y]) => x >= 0 && y >= 0 && x < w && y < h && !(y === cy && x >= cx - 3 && x <= cx + 5));
+  return { n, name: [p[0], p[1]], wrap: round === 1, cells, target: 8 + n, tps: 7 + round * 1.5 + (n % PATTERNS.length) * 0.15, par: (8 + n) * 3.2 };
+}
+export function createCampaign(n, rand = Math.random) {
+  const c = campaign(n);
+  const s = create({ w: 20, h: 20, mode: c.wrap ? 'wrap' : 'walls', rand });
+  c.cells.forEach(([x, y]) => s.obstacles.add(key(x, y)));
+  s.food = freeCell(s, rand);
+  return s;
+}
+// Ô nào đi tới được từ đầu rắn (kiểm tra bản đồ không có vùng kín)
+export function reachable(s) {
+  const seen = new Set([key(s.snake[0].x, s.snake[0].y)]), q = [s.snake[0]];
+  while (q.length) {
+    const p = q.pop();
+    for (const d of Object.values(DIRS)) {
+      let x = p.x + d.x, y = p.y + d.y;
+      if (s.mode === 'wrap') { x = (x + s.w) % s.w; y = (y + s.h) % s.h; } else if (x < 0 || y < 0 || x >= s.w || y >= s.h) continue;
+      const k = key(x, y); if (seen.has(k) || s.obstacles.has(k)) continue; seen.add(k); q.push({ x, y });
+    }
+  }
+  return seen.size;
+}

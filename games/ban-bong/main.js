@@ -1,5 +1,5 @@
 // Bắn Bong Bóng – ngắm, bắn, ghép từ 3 bóng cùng màu để nổ; bóng hết chỗ bám sẽ rơi.
-import { R, W, H, LIMIT_Y, cellPos, cluster, floating, makeGrid, pushRow, snapCell, place, trim, lowestY, colorsLeft } from './logic.js';
+import { R, W, H, LIMIT_Y, cellPos, cluster, floating, makeGrid, pushRow, snapCell, place, trim, lowestY, colorsLeft, advLevel, advStars, ADV_LEN, MASK_NAMES } from './logic.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -10,23 +10,52 @@ const CB = ['#d55e00', '#0072b2', '#f0e442', '#009e73', '#cc79a7', '#56b4e9'];
 const SHAPES = ['●', '■', '▲', '◆', '★', '✚'];
 const SX = W / 2, SY = 515;
 
-let mode = Hub.get('mode', 'normal');
+let mode = Hub.get('mode', 'adv');
 let g, parity, score, cur, next, shot, aim, misses, over, parts, falling, combo, nColors, shotsTotal, started;
+// Phiêu lưu: màn hiện tại, số phát còn lại, sao từng màn
+let al = Hub.get('al', 0), lvl = null, shotsLeft = 0;
+const adv = () => mode === 'adv', advStarsAll = () => Hub.get('astars', {});
+const lvbar = document.getElementById('lvbar');
+function drawBar() {
+  lvbar.hidden = !adv(); if (!adv()) return;
+  const max = Hub.get('amax', 0), k = advStarsAll()[al] || 0, nm = MASK_NAMES[lvl.spec.mask];
+  lvbar.innerHTML = '<button class="ib" data-l="-1" ' + (al <= 0 ? 'disabled' : '') + ' aria-label="' + T('Màn trước', 'Previous') + '">‹</button><span><b>' + T('Màn ', 'Level ') + (al + 1) + '</b> <i>' + '★'.repeat(k) + '☆'.repeat(3 - k) + '</i><small>' + T(nm[0], nm[1]) + ' · ' + lvl.colors + T(' màu', ' colours') + '</small></span><button class="ib" data-l="1" ' + (al >= max ? 'disabled' : '') + ' aria-label="' + T('Màn sau', 'Next') + '">›</button>';
+}
+lvbar.addEventListener('click', (e) => { const b = e.target.closest('[data-l]'); if (!b || b.disabled || (started && !over)) return; al = Math.max(0, Math.min(Hub.get('amax', 0), al + +b.dataset.l)); Hub.set('al', al); Hub.sound.play('click'); reset(); });
 
 function rnd() { return Math.random(); }
 function pickColor() { const left = colorsLeft(g); const pool = left.length ? left : [0]; return pool[Math.floor(Math.random() * pool.length)]; }
 function reset() {
   nColors = mode === 'easy' ? 4 : mode === 'hard' ? 6 : 5;
-  parity = 0; g = makeGrid(mode === 'easy' ? 5 : 6, nColors, rnd, parity);
+  parity = 0;
+  if (adv()) { lvl = advLevel(al); g = lvl.g.map((r) => r.slice()); nColors = lvl.colors; shotsLeft = lvl.shots; }
+  else g = makeGrid(mode === 'easy' ? 5 : 6, nColors, rnd, parity);
   score = 0; misses = 0; over = false; parts = []; falling = []; shot = null; combo = 0; shotsTotal = 0; started = false;
   cur = pickColor(); next = pickColor(); aim = -Math.PI / 2;
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  drawBar();
   Hub.started();
+}
+function advWin() {
+  over = true; Hub.music.stop();
+  const k = advStars(shotsLeft, lvl.shots), all = advStarsAll();
+  if (k > (all[al] || 0)) { all[al] = k; Hub.set('astars', all); }
+  if (al + 1 > Hub.get('amax', 0)) Hub.set('amax', Math.min(ADV_LEN - 1, al + 1));
+  const total = Object.values(all).reduce((a, b) => a + b, 0), done = al;
+  if (done + 1 >= 10) Hub.unlock('adv10'); if (done + 1 >= ADV_LEN) Hub.unlock('adv60'); if (k === 3) Hub.unlock('adv3');
+  if (al < ADV_LEN - 1) { al++; Hub.set('al', al); }
+  Hub.gameOver({ won: true, score: total, mode: 'adv', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + T('còn ', '') + shotsLeft + T(' phát', ' shots left'), T('Điểm ván: ', 'Score: ') + score], delay: 800 });
+}
+function advFail(why) {
+  over = true; Hub.music.stop();
+  Hub.gameOver({ won: false, record: false, title: why, lines: [T('Màn ', 'Level ') + (al + 1) + ' · ' + T('mẹo: bắn vào chỗ nối để cả chùm rơi', 'tip: hit the joints so whole clusters drop')], delay: 700 });
 }
 const missLimit = () => (mode === 'easy' ? 7 : mode === 'hard' ? 4 : 5);
 function fire() {
   if (shot || over || Hub.paused) return;
+  if (adv() && shotsLeft <= 0) return;
   if (!started) { started = true; Hub.music.start(110); }
+  if (adv()) shotsLeft--;
   const sp = 760;
   shot = { x: SX, y: SY, vx: Math.cos(aim) * sp, vy: Math.sin(aim) * sp, c: cur };
   cur = next; next = pickColor();
@@ -55,7 +84,12 @@ function land(x, y) {
     trim(g);
   } else {
     combo = 0; misses++; Hub.sound.play('move');
-    if (misses >= missLimit()) { misses = 0; parity = pushRow(g, nColors, rnd, parity); Hub.sound.play('flag'); }
+    if (!adv() && misses >= missLimit()) { misses = 0; parity = pushRow(g, nColors, rnd, parity); Hub.sound.play('flag'); }
+  }
+  if (adv()) {
+    if (!colorsLeft(g).length) { score += 1000 + shotsLeft * 50; Hub.unlock('clear'); return advWin(); }
+    if (lowestY(g, parity) + R > LIMIT_Y) return advFail(T('Bóng chạm vạch rồi!', 'The bubbles reached the line!'));
+    if (shotsLeft <= 0) return advFail(T('Hết bóng để bắn!', 'Out of shots!'));
   }
   if (!colorsLeft(g).length) {
     score += 1000; Hub.unlock('clear'); Hub.sound.play('win'); Hub.toast('✨ ' + T('Sạch bàn! +1000', 'Board cleared! +1000'));
@@ -164,6 +198,11 @@ function render() {
   ctx.fillStyle = dark ? '#f3effc' : '#352d5c'; ctx.font = '800 16px "Be Vietnam Pro",sans-serif'; ctx.textAlign = 'left';
   ctx.fillText(T('Điểm ', 'Score ') + score, 10, H - 20);
   ctx.textAlign = 'right'; ctx.font = '700 11px "Be Vietnam Pro",sans-serif';
+  if (adv()) {
+    ctx.font = '800 20px "Be Vietnam Pro",sans-serif'; ctx.fillStyle = shotsLeft <= 3 ? '#e8536f' : dark ? '#f3effc' : '#352d5c';
+    ctx.fillText(String(shotsLeft), W - 10, H - 30); ctx.font = '700 11px "Be Vietnam Pro",sans-serif'; ctx.fillText(T('phát còn lại', 'shots left'), W - 10, H - 12);
+    return;
+  }
   const left = missLimit() - misses;
   ctx.fillText(T('hàng mới', 'new row'), W - 10, H - 12);
   for (let i = 0; i < missLimit(); i++) { ctx.fillStyle = i < left ? '#7b68c8' : 'rgba(123,104,200,.2)'; ctx.beginPath(); ctx.arc(W - 14 - i * 10, H - 30, 3.5, 0, 7); ctx.fill(); }
@@ -190,8 +229,10 @@ document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mo
 Hub.on('restart', () => { Hub.music.stop(); reset(); });
 Hub.on('pause', () => Hub.music.stop());
 Hub.on('resume', () => { if (started && !over) Hub.music.start(110); });
-function labels() { const m = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') }; document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; }); }
+function labels() { if (lvl) drawBar(); const m = { adv: T('Phiêu lưu', 'Adventure'), easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') }; document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; }); }
 Hub.on('settings', labels); labels();
 reset();
 Hub.loop(update, render, 60).start();
 
+
+window.__bb2 = { get g() { return g; }, get shotsLeft() { return shotsLeft; }, get over() { return over; }, get lvl() { return lvl; } };
