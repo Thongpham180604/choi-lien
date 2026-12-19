@@ -16,7 +16,9 @@ const LESSON_GOLD = 20; // thưởng lần đầu mỗi bài (cộng TUT_GOLD kh
 // kb: bàn phím (+ chuột), touch: nút trên màn hình, pad: tay cầm (màu nút kiểu phổ thông)
 const KB = { jump: 'W', up: 'W', crouch: 'Z', down: 'S', block: 'S', atk: 'J', kick: 'C', hvy: 'K', dodge: 'Shift', rage: 'V', skill: 'Q' };
 const MOUSE = { atk: 'l', hvy: 'r', kick: 'm' };
-const TB = { jump: '⤒', block: '🛡', atk: '⚔', hvy: '💥', dodge: '➶', rage: '🔥', skill: '1' };
+// nút cảm ứng vẽ bằng nét mảnh – khớp với biểu tượng trên nút thật trong trận (main.js tGlyph)
+const tbs = (d) => '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const TB = { jump: tbs('M7 12l5-5 5 5 M12 7v12 M6 4h12'), block: tbs('M12 3l7.5 3v5.5c0 4.5-3.2 8.2-7.5 9.5-4.3-1.3-7.5-5-7.5-9.5V6z'), atk: tbs('M8 16L19 5 M4.5 13l6.5 6.5 M6.5 17.5L4 20'), hvy: tbs('M4.5 20.5l8-8 M11 7.5l3.5-3 6 6-3 3.5z'), dodge: tbs('M4 15c3-6 9-8 15-6 M15 5l4 4-4 3 M4 19h6'), rage: tbs('M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.3 3.8-8.8 2 1.5 2.4 3.6 2.3 5 1-.8 1.8-2.4 1.9-4 2.8 2.3 5 5 5 7.9 0 3.6-2.6 6.1-6.5 6.1z'), skill: '1' };
 const PAD = { jump: ['A', 'pa'], block: ['LB', 'pl'], atk: ['X', 'px'], kick: ['Y', 'py'], hvy: ['RB', 'pl'], dodge: ['B', 'pb'], rage: ['L3', 'pl'], skill: ['View', 'pl'] };
 const footSvg = '<svg class="foot" viewBox="-1 -1 2 2" aria-hidden="true"><path d="' + FOOT_D + '"/></svg>';
 const mouseSvg = (side) => '<svg class="mouse" viewBox="0 0 16 22" aria-hidden="true"><rect x="1" y="1" width="14" height="20" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1v8" stroke="currentColor" stroke-width="1.4"/>' +
@@ -30,6 +32,9 @@ function pollPad() { const now = performance.now(); if (now - devT < 200) return
 
 // hướng "tới" (về phía hình nộm) và "lùi" đổi theo vị trí thật → phím A/D đổi theo
 function side() { const p = st && st.p, d = st && st.d; return p && d && d.x < p.x ? -1 : 1; }
+// biểu tượng nét mảnh cho nút khung bài học (không emoji)
+const tsv = (d) => '<svg class="gl" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const TG = { list: tsv('M5 7h14 M5 12h14 M5 17h14'), skip: tsv('M6 6l6 6-6 6 M13 6l6 6-6 6'), quit: tsv('M6 6l12 12 M18 6L6 18'), duel: tsv('M18.5 3.5H21v2.5L9.5 17.5 6.5 14.5z M4 20l3-3 M6 13l5 5') };
 const kbd = (txt, cls) => '<kbd class="k ' + (cls || '') + '">' + txt + '</kbd>';
 function key(a, short) {
   const s = side(), fw = s > 0 ? 'D' : 'A', bk = s > 0 ? 'A' : 'D', ar = (d) => (d > 0 ? '→' : '←');
@@ -229,20 +234,20 @@ function bar(on) {
   el.hidden = !on; if (!on) { el.innerHTML = ''; el.classList.remove('open'); return; } render();
 }
 function goalHTML(g) {
-  const ok = g.c >= g.n, mv = g.mv ? [g.mv[0] && ('⚔ ' + esc(mvName(g.mv[0])) + ' ' + lvlTag(g.mv[0])), g.mv[1] && (footSvg + ' ' + esc(mvName(g.mv[1])) + ' ' + lvlTag(g.mv[1]))].filter(Boolean).join(' · ') : g.lv ? lvlTag(g.lv) : '';
+  const ok = g.c >= g.n, mv = g.mv ? [g.mv[0] && (esc(mvName(g.mv[0])) + ' ' + lvlTag(g.mv[0])), g.mv[1] && (footSvg + ' ' + esc(mvName(g.mv[1])) + ' ' + lvlTag(g.mv[1]))].filter(Boolean).join(' · ') : g.lv ? lvlTag(g.lv) : '';
   return '<li class="' + (ok ? 'ok' : '') + (st.pulse === g.id ? ' pop' : '') + '"><span class="gt"><b>' + esc(T(g.t[0], g.t[1])) + '</b>' + (mv ? '<small class="gm">' + mv + '</small>' : '') + '</span>' + keys(g.k) + '<em class="gc">' + (ok ? '✓' : g.c + '/' + g.n) + '</em></li>';
 }
 function render() {
   if (!el || !st) return; st.dirty = 0; const L = lesson(), D = tutS().done, n = LESSONS.length;
-  if (st.end) { el.className = 'tutbar end'; el.innerHTML = `<div class="tcard fin"><div class="tk">🎓 ${T('Hoàn thành khoá huấn luyện', 'Training complete')}</div><h2>${T('Bạn đã sẵn sàng!', 'You are ready!')}</h2>
-    <p>${T('Đã học ', 'Lessons cleared: ')}<b>${LESSONS.filter((l) => D[l.id]).length}/${n}</b>${st.gold ? ' · <b class="tg">+' + st.gold + ' 💰</b>' : ''}</p>
-    <div class="trow"><button class="tbtn pri" data-t="duel">⚔️ ${T('Đấu thử (dễ)', 'Try a duel (easy)')}</button><button class="tbtn" data-t="list">☰ ${T('Các bài', 'Lessons')}</button><button class="tbtn" data-t="quit">✕ ${T('Về menu', 'Menu')}</button></div>${st.list ? listHTML() : ''}</div>`; return; }
-  const desc = L.id === 'special' ? specDesc() : L.d, msg = st.msg && performance.now() - st.msgT < 4000 ? '<p class="tmsg" role="status">⚠ ' + esc(T(st.msg[0], st.msg[1])) + '</p>' : '';
+  if (st.end) { el.className = 'tutbar end'; el.innerHTML = `<div class="tcard fin"><div class="tk">${T('Hoàn thành khoá huấn luyện', 'Training complete')}</div><h2>${T('Bạn đã sẵn sàng!', 'You are ready!')}</h2>
+    <p>${T('Đã học ', 'Lessons cleared: ')}<b>${LESSONS.filter((l) => D[l.id]).length}/${n}</b>${st.gold ? ' · <b class="tg">+' + st.gold + ' ' + T('vàng', 'gold') + '</b>' : ''}</p>
+    <div class="trow"><button class="tbtn pri" data-t="duel">${TG.duel}${T('Đấu thử (dễ)', 'Try a duel (easy)')}</button><button class="tbtn" data-t="list">${TG.list}${T('Các bài', 'Lessons')}</button><button class="tbtn" data-t="quit">${TG.quit}${T('Về menu', 'Menu')}</button></div>${st.list ? listHTML() : ''}</div>`; return; }
+  const desc = L.id === 'special' ? specDesc() : L.d, msg = st.msg && performance.now() - st.msgT < 4000 ? '<p class="tmsg" role="status">' + esc(T(st.msg[0], st.msg[1])) + '</p>' : '';
   el.className = 'tutbar' + (st.done ? ' clear' : '') + (el.classList.contains('open') ? ' open' : '');
-  el.innerHTML = `<div class="tcard"><div class="thd"><span class="tn">${st.i + 1}/${n}</span><b class="tt"><i aria-hidden="true">${L.ic}</i> ${esc(T(L.t[0], L.t[1]))}${D[L.id] ? ' <span class="tdone">✓</span>' : ''}</b>
-    <span class="tbs"><button class="tbtn ic more" data-t="more" aria-label="${T('Giải thích', 'Explain')}">?</button><button class="tbtn ic" data-t="list" aria-label="${T('Danh sách bài', 'Lesson list')}">☰</button><button class="tbtn skip" data-t="skip" aria-label="${T('Bỏ qua bài', 'Skip lesson')}"><span>${T('Bỏ qua', 'Skip')} </span>⏭</button><button class="tbtn ic" data-t="quit" aria-label="${T('Thoát', 'Quit')}">✕</button></span></div>
+  el.innerHTML = `<div class="tcard"><div class="thd"><span class="tn">${st.i + 1}/${n}</span><b class="tt">${esc(T(L.t[0], L.t[1]))}${D[L.id] ? ' <span class="tdone">✓</span>' : ''}</b>
+    <span class="tbs"><button class="tbtn ic more" data-t="more" aria-label="${T('Giải thích', 'Explain')}">?</button><button class="tbtn ic" data-t="list" aria-label="${T('Danh sách bài', 'Lesson list')}">${TG.list}</button><button class="tbtn skip" data-t="skip" aria-label="${T('Bỏ qua bài', 'Skip lesson')}"><span>${T('Bỏ qua', 'Skip')}</span>${TG.skip}</button><button class="tbtn ic" data-t="quit" aria-label="${T('Thoát', 'Quit')}">${TG.quit}</button></span></div>
     <p class="td">${esc(T(desc[0], desc[1]))}</p>${msg}
-    ${goalsHTML()}${st.done ? '<div class="tclear">✓ ' + T('Hoàn thành!', 'Cleared!') + (st.gold ? ' +' + st.gold + ' 💰' : '') + '</div>' : ''}${st.list ? listHTML() : ''}</div>`;
+    ${goalsHTML()}${st.done ? '<div class="tclear">✓ ' + T('Hoàn thành!', 'Cleared!') + (st.gold ? ' · +' + st.gold + ' ' + T('vàng', 'gold') : '') + '</div>' : ''}${st.list ? listHTML() : ''}</div>`;
   fitCard();
 }
 // khung không được che nút cảm ứng: giới hạn chiều cao tới mép trên nút cao nhất nằm dưới khung (cuộn bên trong nếu cần)
@@ -257,8 +262,8 @@ function goalsHTML() { const G = st.goals;
   return '<ul class="tg">' + show.map(goalHTML).join('') + '</ul><p class="tsum">' + G.map((g) => '<span class="' + (g.c >= g.n ? 'ok' : show.includes(g) ? 'cur' : '') + '">' + (g.c >= g.n ? '✓' : '○') + ' ' + esc(T(g.t[0], g.t[1]).replace(/ \(.*\)$/, '')) + '</span>').join('') + '</p>'; }
 addEventListener('resize', () => { if (st) st.dirty = 1; });
 function listHTML() { const D = tutS().done;
-  return '<div class="tlist">' + LESSONS.map((l, i) => '<button class="tli ' + (i === st.i && !st.end ? 'cur' : '') + (D[l.id] ? ' ok' : '') + '" data-t="go" data-v="' + i + '"><i aria-hidden="true">' + l.ic + '</i><span>' + (i + 1) + '. ' + esc(T(l.t[0], l.t[1])) + '</span><em>' + (D[l.id] ? '✓' : '') + '</em></button>').join('') +
-    '<p class="tnote">' + T('Mỗi bài lần đầu +' + LESSON_GOLD + ' 💰 · xong cả khoá +' + TUT_GOLD + ' 💰', 'First clear of each lesson +' + LESSON_GOLD + ' 💰 · whole course +' + TUT_GOLD + ' 💰') + (tutS().paid ? ' ✓' : '') + '</p></div>'; }
+  return '<div class="tlist">' + LESSONS.map((l, i) => '<button class="tli ' + (i === st.i && !st.end ? 'cur' : '') + (D[l.id] ? ' ok' : '') + '" data-t="go" data-v="' + i + '"><i aria-hidden="true">' + String(i + 1).padStart(2, '0') + '</i><span>' + esc(T(l.t[0], l.t[1])) + '</span><em>' + (D[l.id] ? '✓' : '') + '</em></button>').join('') +
+    '<p class="tnote">' + T('Mỗi bài lần đầu +' + LESSON_GOLD + ' vàng · xong cả khoá +' + TUT_GOLD + ' vàng', 'First clear of each lesson +' + LESSON_GOLD + ' gold · whole course +' + TUT_GOLD + ' gold') + (tutS().paid ? ' ✓' : '') + '</p></div>'; }
 // thời gian báo lỗi: tự vẽ lại khi lời nhắc hết hạn
 setInterval(() => { if (st && st.msg && performance.now() - st.msgT > 4000) { st.msg = null; st.dirty = 1; } }, 500);
 export { LESSONS };
