@@ -17,7 +17,7 @@ function build(a) {
   const comp = ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 2.5; comp.attack.value = 0.012; comp.release.value = 0.25; comp.connect(lim); // nén keo nhẹ: tấn công chậm để giữ độ "chát" của va chạm
   const sub = ac.createBiquadFilter(); sub.type = 'highpass'; sub.frequency.value = 34; sub.Q.value = 0.6; sub.connect(comp); // cả bản phối: bỏ siêu trầm không nghe được (ồn nâu, đuôi vang) – giữ headroom cho nén
   const rev = makeReverb(ac, sub); revIn = rev;
-  out = ac.createGain(); out.connect(sub); const ss = ac.createGain(); ss.gain.value = 0.1; out.connect(ss); ss.connect(rev); // đuôi vang của tiếng va chạm
+  out = ac.createGain(); outL = -1; out.connect(sub); const ss = ac.createGain(); ss.gain.value = 0.1; out.connect(ss); ss.connect(rev); // đuôi vang của tiếng va chạm
   // 5 bus vị trí: tiếng đặt theo toạ độ người phát so với tâm khung hình (không tạo bộ pan cho từng tiếng)
   pans = [-0.5, -0.25, 0, 0.25, 0.5].map((v) => { if (!ac.createStereoPanner) return out; const p = ac.createStereoPanner(); p.pan.value = v; p.connect(out); return p; }); dst = pans[2];
   musicG = ac.createGain(); musicG.gain.value = 0; musicG.connect(sub); musicW = ac.createGain(); musicW.gain.value = 0; musicW.connect(rev);
@@ -45,7 +45,9 @@ const lastBy = {};
 function ok(name) { if (!ac || document.hidden) return false; vols(); if (vMute) return false; const t = now();
   if (t - recentT > 0.06) { recentT = t; recent = 0; } if (++recent > 6) return false;
   if (name && t - (lastBy[name] || -1) < 0.028) return false; lastBy[name] = t;
-  out.gain.value = vS * 0.8; return true; }
+  outV(); return true; }
+// âm lượng tổng: chỉ ghi AudioParam khi đổi (mỗi lần ghi là một thông điệp sang luồng âm thanh; foley gọi 60–120 lần/giây)
+let outL = -1; function outV() { const v = vS * 0.8; if (v !== outL) { outL = v; out.gain.value = v; } }
 // ---------- khối dựng: mỗi tiếng chỉ 2–3 nút ----------
 function tone(f, d, type, v, f2, delay, atk) { const t = now() + (delay || 0), o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + (atk || 0.004)); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + 0.02); }
 function noise(d, v, type, f, f2, q, delay, atk, brown) { const t = now() + (delay || 0), s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = brown ? brownBuf : noiseBuf; s.loop = true; fl.type = type || 'lowpass'; fl.frequency.setValueAtTime(f || 1200, t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + d); fl.Q.value = q || 0.8;
@@ -440,7 +442,7 @@ export function foley(b, dt) {
   if (p) for (const f of b.f) if (!f.dead && f.team !== p.team) { const d = Math.abs(f.x - p.x); if (d < dq) { dq = d; q = f; } }
   listenX = p ? (q && dq < 900 ? (p.x + q.x) / 2 : p.x) : 0;
   if (b !== fB) { fB = b; let i = 0; for (const f of b.f) if (f.main !== false && !f.beast && f.w && i < 4) { const x = f.x, w = f.w, d = 0.35 + 0.45 * i++; setTimeout(() => { if (fB !== b || !ac) return; here(); pos(x); if (!ok('draw')) return; try { drawSfx(w, 0); } catch (e) { /* bỏ qua */ } }, d * 1000); } }
-  if (!(dt > 0)) return; out.gain.value = vS * 0.8;
+  if (!(dt > 0)) return; outV();
   for (const f of b.f) {
     let s = FS.get(f); if (!s) { s = { ph: 0.4, vx: 0, st: f.st, n: 0 }; FS.set(f, s); }
     const st = f.st, spd = Math.abs(f.vx || 0), sc = f.sc || 1, w = f.w || {}, heavy = w.g === 'heavy' || (w.wt || 0) >= 0.7;
