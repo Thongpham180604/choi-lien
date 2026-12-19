@@ -86,10 +86,12 @@ function crystTex(c, dk, v) { const W = 48, H = 128, cv = mk(W, H), x = cv.getCo
 export const crystS = (c, dk) => { const v = (CV++) % 3; return cache('cr' + c + dk + v, () => crystTex(c, dk, v)); };
 
 // ---------- đá: khối gồ ghề có vân nhiễu, sáng góc trên trái, viền sậm mảnh (không phải viền đen dày) ----------
+// (hiệu năng) trường sáng fbm của từng dạng đá tính một lần, màu mới chỉ nhân lại
+const RKL = [];
 export const rockS = (v, c) => cache('rk' + v + c, () => { const N = 48, R = (() => { let a = v * 977 + 5; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })(), P = [];
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * 0.45, rr = 15 + R() * 7; P.push(24 + Math.cos(a) * rr, 24 + Math.sin(a) * rr * 0.9); }
   const cv = mk(N, N), x = cv.getContext('2d'); x.fillStyle = c; x.beginPath(); for (let i = 0; i < P.length; i += 2) x.lineTo(P[i], P[i + 1]); x.closePath(); x.fill();
-  const im = x.getImageData(0, 0, N, N), d = im.data; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j * N + i) * 4; if (!d[k + 3]) continue; const n = fbm(i / 9 + v * 3, j / 9, 77 + v, 4), lit = 1.18 - ((i + j) / N) * 0.42 + (n - 0.5) * 0.55; d[k] *= lit; d[k + 1] *= lit; d[k + 2] *= lit; }
+  const im = x.getImageData(0, 0, N, N), d = im.data, LT = RKL[v] || (RKL[v] = new Float32Array(N * N).fill(NaN)); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j * N + i) * 4; if (!d[k + 3]) continue; let lit = LT[j * N + i]; if (lit !== lit) { const n = fbm(i / 9 + v * 3, j / 9, 77 + v, 4); lit = LT[j * N + i] = 1.18 - ((i + j) / N) * 0.42 + (n - 0.5) * 0.55; } d[k] *= lit; d[k + 1] *= lit; d[k + 2] *= lit; }
   x.putImageData(im, 0, 0);
   x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(20,12,8,0.45)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(P[4], P[5]); x.lineTo(24 + R() * 4, 26); x.lineTo(P[12], P[13]); x.stroke();
   x.strokeStyle = 'rgba(255,240,210,0.28)'; x.beginPath(); x.moveTo(P[8], P[9]); x.lineTo(P[10], P[11]); x.lineTo(P[12], P[13]); x.stroke();
@@ -136,8 +138,11 @@ export const streakS = (col) => cache('st' + col, () => { const [r, g, b] = hex(
 export const beamS = (col) => cache('bm' + col, () => { const [r, g, b] = hex(col); return paintPx(4, 64, (i, j, o) => { const w = (j + 0.5) / 64 * 2 - 1, a = 0.85 * Math.exp(-w * w * 5.5), core = Math.exp(-w * w * 26) * 0.7;
   o[0] = mix(r, 255, core); o[1] = mix(g, 255, core); o[2] = mix(b, 255, core); o[3] = Math.min(1, a + core * 0.2) * 255; }); });
 // vòng sóng xung kích: vành Gauss mỏng, mật độ lổn nhổn theo góc (không phải nét tròn đều)
-export const ringS = (col) => cache('rg' + col, () => { const [r, g, b] = hex(col), N = 128; return paintPx(N, N, (i, j, o) => { const u = i / N * 2 - 1, w = j / N * 2 - 1, rr = Math.hypot(u, w), an = Math.atan2(w, u), n = fbm((an / TAU + 0.5) * 12, rr * 3, 5, 3, 12);
-  const a = (Math.exp(-Math.pow((rr - 0.82) / 0.07, 2)) * 0.9 + Math.exp(-Math.pow((rr - 0.72) / 0.2, 2)) * 0.18) * (0.35 + n * 0.95) * (rr > 1 ? 0 : 1); o[0] = r; o[1] = g; o[2] = b; o[3] = Math.min(1, a) * 255; }); });
+// (hiệu năng) mặt nạ alpha (fbm 5 tầng, ~15–30 ms) vẽ MỘT lần rồi nhuộm màu bằng source-in (~0,1 ms) → màu đòn mới giữa trận không còn khựng
+let RGM = null;
+export const ringS = (col) => cache('rg' + col, () => { const [r, g, b] = hex(col), N = 128; if (!RGM) RGM = paintPx(N, N, (i, j, o) => { const u = i / N * 2 - 1, w = j / N * 2 - 1, rr = Math.hypot(u, w), an = Math.atan2(w, u), n = fbm((an / TAU + 0.5) * 12, rr * 3, 5, 3, 12);
+  const a = (Math.exp(-Math.pow((rr - 0.82) / 0.07, 2)) * 0.9 + Math.exp(-Math.pow((rr - 0.72) / 0.2, 2)) * 0.18) * (0.35 + n * 0.95) * (rr > 1 ? 0 : 1); o[0] = 255; o[1] = 255; o[2] = 255; o[3] = Math.min(1, a) * 255; });
+  const c = mk(N, N), x = c.getContext('2d'); x.drawImage(RGM, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')'; x.fillRect(0, 0, N, N); return c; });
 // giọt/bọt chất lỏng nhỏ có điểm loá
 export const bubS = (col) => cache('bb' + col, () => { const [r, g, b] = hex(col); return paintPx(32, 32, (i, j, o) => { const u = i / 32 * 2 - 1, w = j / 32 * 2 - 1, rr = Math.hypot(u, w), rim = Math.exp(-Math.pow((rr - 0.7) / 0.12, 2)), hl = Math.exp(-(Math.pow(u + 0.3, 2) + Math.pow(w + 0.35, 2)) * 40);
   o[0] = mix(r, 255, hl); o[1] = mix(g, 255, hl); o[2] = mix(b, 255, hl); o[3] = Math.min(1, (rr < 0.8 ? 0.18 : 0) + rim * 0.75 + hl) * (rr > 0.92 ? 0 : 1) * 255; }); });

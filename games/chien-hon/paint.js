@@ -5,15 +5,18 @@ import { SKILL, weaponClass, MOVES } from './data.js';
 import { ARMOR, BEASTS } from './data.js';
 
 const R = Math.PI / 180;
-const shadeCache = new Map();
+// (hiệu năng) bộ nhớ đệm hai tầng màu → hệ số: tra cứu không ghép chuỗi khoá (hàng trăm lần mỗi khung → bớt rác GC); trần 6000 mục như cũ
+const shadeCache = new Map(), RGC = new Map(); let shN = 0;
+const shGet = (M, a, b) => { const m = M.get(a); return m && m.get(b); };
+const shSet = (M, a, b, v) => { if (shN > 6000) { shadeCache.clear(); RGC.clear(); shN = 0; } let m = M.get(a); if (!m) M.set(a, m = new Map()); m.set(b, v); shN++; return v; };
 export function shade(hex, k) {
-  const key = hex + k; let v = shadeCache.get(key); if (v) return v; if (shadeCache.size > 6000) shadeCache.clear();
+  let v = shGet(shadeCache, hex, k); if (v) return v;
   let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
   let r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
   if (k < 0) { r *= 1 + k; g *= 1 + k; b *= 1 + k; } else { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; }
-  v = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; shadeCache.set(key, v); return v;
+  v = 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; return shSet(shadeCache, hex, k, v);
 }
-export function rgba(hex, a) { const key = hex + '@' + a; let v = shadeCache.get(key); if (v) return v; if (shadeCache.size > 6000) shadeCache.clear(); let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; v = 'rgba(' + parseInt(c.slice(0, 2), 16) + ',' + parseInt(c.slice(2, 4), 16) + ',' + parseInt(c.slice(4, 6), 16) + ',' + a + ')'; shadeCache.set(key, v); return v; }
+export function rgba(hex, a) { let v = shGet(RGC, hex, a); if (v) return v; let c = hex.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; v = 'rgba(' + parseInt(c.slice(0, 2), 16) + ',' + parseInt(c.slice(2, 4), 16) + ',' + parseInt(c.slice(4, 6), 16) + ',' + a + ')'; return shSet(RGC, hex, a, v); }
 const OUT = '#14101f', OL = 'rgba(20,13,14,0.6)';
 // 5 tông da đầu giữ nguyên thứ tự (đấu sĩ máy & NPC chọn theo % 5); thêm tông mới ở cuối
 const SKINS = ['#f3d2b5', '#e8b98f', '#c98d63', '#8d5a3b', '#f6e0c8', '#dcae86', '#b27a52', '#6e4430', '#4e3226', '#e9c4a4'];
@@ -48,7 +51,10 @@ function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Ma
 // trộn hai màu hex → hex (có bộ nhớ đệm), dùng để làm màu vải trầm, da thuộc, kim loại
 function hx2(c) { c = c.replace('#', ''); if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2]; return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; }
 const mixCache = new Map();
-function mix(a, b, t) { const key = a + b + t; let v = mixCache.get(key); if (v) return v; const A = hx2(a), B = hx2(b); v = '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join(''); mixCache.set(key, v); return v; }
+// (hiệu năng) khoá ba tầng a → b → t (không ghép chuỗi mỗi lần tra); trần 8000 mục
+const MXC = new Map(); let mxN = 0;
+function mix(a, b, t) { let m1 = MXC.get(a), m2 = m1 && m1.get(b), v = m2 && m2.get(t); if (v) return v; const A = hx2(a), B = hx2(b); v = '#' + A.map((x, i) => Math.round(x + (B[i] - x) * t).toString(16).padStart(2, '0')).join('');
+  if (++mxN > 8000) { MXC.clear(); mxN = 1; m1 = m2 = null; } if (!m1) MXC.set(a, m1 = new Map()); if (!m2) m1.set(b, m2 = new Map()); m2.set(t, v); return v; }
 // vải trầm: bớt bão hoà + tối nhẹ (không loè loẹt kiểu đồ chơi)
 function mute(c) { if (!c || c[0] !== '#') return c; const key = c + '~'; let v = mixCache.get(key); if (v) return v; const A = hx2(c), l = A[0] * 0.3 + A[1] * 0.55 + A[2] * 0.15, mx = Math.max(A[0], A[1], A[2]), mn = Math.min(A[0], A[1], A[2]), sat = mx ? (mx - mn) / mx : 0;
   // vải nhuộm thật: kéo về xám theo độ bão hoà (màu càng chói càng bị dìm), nén độ sáng vào dải trung tính, ngả ấm nhẹ (vải cũ, bụi)

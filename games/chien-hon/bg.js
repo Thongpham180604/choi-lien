@@ -10,7 +10,9 @@ const ca = (h, a) => { const c = hx(h); return 'rgba(' + c[0] + ',' + c[1] + ','
 const toH = (A) => '#' + A.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
 const mix = (a, b, t) => { const A = hx(a), B = hx(b); return toH(A.map((v, i) => v + (B[i] - v) * t)); };
 const sh = (h, k) => (k >= 0 ? mix(h, '#ffffff', k) : mix(h, '#000000', -k));
-function mk(w, h, s) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * s)); c.height = Math.max(1, Math.ceil(h * s)); const x = c.getContext('2d'); x.scale(s, s); return [c, x]; }
+// (perf) canvas dùng được cả trong luồng phụ (bgw.js: OffscreenCanvas) lẫn luồng chính (thẻ canvas như cũ)
+function cnv(w, h) { if (typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; } return new OffscreenCanvas(w, h); }
+function mk(w, h, s) { const c = cnv(Math.max(1, Math.ceil(w * s)), Math.max(1, Math.ceil(h * s))); const x = c.getContext('2d'); x.scale(s, s); return [c, x]; }
 const wrapOff = (cx, w) => (cx - w < 0 ? [0, TW] : cx + w > TW ? [0, -TW] : [0]);
 const over = (x) => { x.globalCompositeOperation = 'source-over'; };
 
@@ -92,7 +94,7 @@ function rays(x, sx, sy, col, a, n, a0, a1, len) { x.globalCompositeOperation = 
 // mây kiểu sơn dầu: mảng tối phía dưới, mảng sáng lệch về phía nguồn sáng (under: ánh sáng hắt từ dưới lên)
 // mây kiểu sơn dầu mềm: nhiều mảng khói mờ (ảnh mẫu tròn mềm) – thân tối phía dưới, mép sáng lệch về phía nguồn sáng, đáy phẳng; không viền cứng
 const PUFF = new Map();
-function puffImg(col) { let c = PUFF.get(col); if (!c) { c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, ca(col, 1)); g.addColorStop(0.45, ca(col, 0.55)); g.addColorStop(0.75, ca(col, 0.18)); g.addColorStop(1, ca(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); PUFF.set(col, c); } return c; }
+function puffImg(col) { let c = PUFF.get(col); if (!c) { c = cnv(64, 64); const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, ca(col, 1)); g.addColorStop(0.45, ca(col, 0.55)); g.addColorStop(0.75, ca(col, 0.18)); g.addColorStop(1, ca(col, 0)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); PUFF.set(col, c); } return c; }
 function cloud(x, r0, cx, cy, w, h, cL, cS, a, under) { const r = srand(Math.round(cx * 7 + cy * 13 + w)), n = 6 + Math.round(w / 16), B = [];
   for (let i = 0; i < n; i++) { const u = r(), bulge = Math.sin(u * Math.PI), rr = h * (0.35 + r() * 0.55) * (0.5 + bulge * 0.8); B.push([cx + (u - 0.5) * w * 1.05, cy - bulge * h * (0.15 + r() * 0.55) + rr * 0.2, rr]); }
   const s = under ? 1 : -1, S = puffImg(cS), L = puffImg(cL), M = puffImg(mix(cS, cL, 0.5));
@@ -127,6 +129,7 @@ function chochin(P, i, cx, cy, s, col, light) { const x = P.L[i]; x.fillStyle = 
 // lá/cánh hoa nhỏ: lục giác dẹt nhọn hai đầu (chỉ lineTo) – trông như elip ở cỡ 2–5 px nhưng dựng đường nhanh hơn ~10 lần (tán cây có hàng nghìn lá)
 function leaf6(x, cx, cy, rr, a, k) { const c = Math.cos(a) * rr, s = Math.sin(a) * rr, w = (k || 0.6) * 0.92, ux = -s * w, uy = c * w;
   x.moveTo(cx + c, cy + s); x.lineTo(cx + c * 0.38 + ux, cy + s * 0.38 + uy); x.lineTo(cx - c * 0.38 + ux, cy - s * 0.38 + uy); x.lineTo(cx - c, cy - s); x.lineTo(cx - c * 0.38 - ux, cy - s * 0.38 - uy); x.lineTo(cx + c * 0.38 - ux, cy + s * 0.38 - uy); }
+const LEAFB = 48 * 4;
 function tree(x, r0, cx, base, s, trunk, leaf, blossom, light, lx) { lx = lx || 1; const r = srand(Math.round((((cx % TW) + TW) % TW) * 131 + base * 7 + s * 1000));
   const lit = light || blossom || sh(leaf, 0.35), T5 = [mix(leaf, '#0a0810', 0.55), mix(leaf, '#0a0810', 0.32), mix(leaf, '#0a0810', 0.12), mix(leaf, lit, 0.3), mix(leaf, lit, 0.62)], tips = [];
   const bark = mix(trunk, '#000000', 0.15), barkL = mix(trunk, lit, 0.25);
@@ -144,7 +147,7 @@ function tree(x, r0, cx, base, s, trunk, leaf, blossom, light, lx) { lx = lx || 
     for (let i = 0; i < n; i++) { const an = r() * TAU, d = Math.sqrt(r()) * R, ox = Math.cos(an) * d * 1.2, oy = Math.sin(an) * d * 0.8, px = tx + ox, py = ty + oy - R * 0.2;
       const v = cv + (ox / R * lxn * 0.6 - oy / R * 0.9) * 0.9 + (r() - 0.5) * 0.35;
       P5[v < -0.7 ? 0 : v < -0.15 ? 1 : v < 0.3 ? 2 : v < 0.75 ? 3 : 4].push(px, py, (1.5 + r() * 2.4) * s, r() * Math.PI); } }
-  for (let k = 0; k < 5; k++) { const A = P5[k]; if (!A.length) continue; x.fillStyle = T5[k]; x.beginPath(); for (let i = 0; i < A.length; i += 4) { const rr = A[i + 2]; leaf6(x, A[i], A[i + 1], rr, A[i + 3]); } x.fill(); }
+  for (let k = 0; k < 5; k++) { const A = P5[k]; if (!A.length) continue; x.fillStyle = T5[k]; for (let j = 0; j < A.length; j += LEAFB) { x.beginPath(); for (let i = j, e = Math.min(A.length, j + LEAFB); i < e; i += 4) leaf6(x, A[i], A[i + 1], A[i + 2], A[i + 3]); x.fill(); } }
   if (blossom) { x.fillStyle = ca(blossom, 0.6); x.beginPath(); for (let k = 3; k < 5; k++) { const A = P5[k]; for (let i = 0; i < A.length; i += 16) { leaf6(x, A[i], A[i + 1], A[i + 2] * 0.55, A[i + 3] * 2, 0.9); } } x.fill(); } }
 // tùng/thông thật: thân thẳng, các cành rủ xuống thành tầng lởm chởm (nét kim), mặt hứng sáng nhạt hơn, tuyết đọng trên mặt cành
 function pine(x, cx, base, s, col, snow, lx) { const sd = lx || 1, r = srand(Math.round((((cx % TW) + TW) % TW) * 97 + base * 3 + s * 500)), H = 150 * s * (0.85 + r() * 0.3), dk = mix(col, '#06080e', 0.4), lt = mix(col, '#ffffff', 0.12);
@@ -670,14 +673,14 @@ function rimPass(l, lx, ly, col, a, w, t, soft) { const c = l.c, k = soft ? 0.5 
   tx.globalCompositeOperation = 'destination-out'; for (const q of [-1, 0, 1]) if (!q || Math.abs(dx) > 0.01) tx.drawImage(c, -dx + q * W, -dy, W, H);
   if (dy > 0) tx.fillRect(0, H - dy - 1, W, dy + 2); else if (dy < 0) tx.fillRect(0, 0, W, -dy + 1);
   const x = l.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.drawImage(t, 0, 0, W, H, 0, 0, c.width, c.height); x.restore(); }
-let RT = null, RM = null; // canvas tạm dùng chung cho rimPass / mặt nạ alpha khi chỉnh màu (không cấp phát lại mỗi lớp)
+let RT = null, RM = null, GRA = null, GRB = null; // canvas tạm dùng chung cho rimPass / mặt nạ alpha khi chỉnh màu (không cấp phát lại mỗi lớp)
 // chỉnh màu kiểu phim (một lần khi nạp): giảm bão hoà, bóng ngả lạnh / sáng ngả ấm, phối cảnh không khí, nén tương phản theo độ xa,
 // mờ theo chiều sâu (thu nhỏ rồi phóng lại – chạy mọi trình duyệt, không cần ctx.filter). Nền luôn nhạt & mềm hơn người đấu.
 const GR = { temple: [0.42, '#5a5c8a', 0.16], bamboo: [0.38, '#3a5a6a', 0.14], roof: [0.55, '#30365a', 0.12], snow: [0.22, '#6a7aa0', 0.12], volcano: [0.3, '#3a2030', 0.12], storm: [0.25, '#30384e', 0.12],
   sakura: [0.45, '#6a6a8e', 0.14], void: [0.6, '#2a2a4a', 0.12], desert: [0.32, '#5a4a6a', 0.14], cavern: [0.52, '#1a3040', 0.12], shrine: [0.3, '#283048', 0.12], field: [0.2, '#4a4a54', 0.1], dojo: [0.2, '#3e3a48', 0.2] };
 function grade(l, i, m, V, r, id) { const x = l.x, d = l.d, y0 = l.y0, g0 = V.gr || GR[id] || GR.temple, W = l.c.width, H = l.c.height;
-  const M = RM || (RM = document.createElement('canvas')); if (M.width !== W || M.height !== H) { M.width = W; M.height = H; } const mx = M.getContext('2d'); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = 'copy'; mx.drawImage(l.c, 0, 0);
-  if (i > 0) { const t = RT || (RT = document.createElement('canvas'));
+  const M = RM || (RM = cnv(300, 150)); if (M.width !== W || M.height !== H) { M.width = W; M.height = H; } const mx = M.getContext('2d'); mx.setTransform(1, 0, 0, 1, 0, 0); mx.globalCompositeOperation = 'copy'; mx.drawImage(l.c, 0, 0);
+  if (i > 0) { const t = RT || (RT = cnv(300, 150));
     // phối cảnh không khí: lớp càng xa càng ngả về màu sương, chân lớp đọng sương
     x.globalCompositeOperation = 'source-atop'; x.fillStyle = ca(m.fog, V.hz * 0.5 * Math.pow(1 - d, 1.3)); x.fillRect(0, y0, TW, LH - y0);
     const g = x.createLinearGradient(0, Math.max(y0, LH - 220), 0, LH); g.addColorStop(0, ca(V.mist, 0)); g.addColorStop(1, ca(V.mist, V.hz * 0.5 * (1 - d * 0.75))); x.fillStyle = g; x.fillRect(0, y0, TW, LH - y0); over(x);
@@ -686,7 +689,9 @@ function grade(l, i, m, V, r, id) { const x = l.x, d = l.d, y0 = l.y0, g0 = V.gr
   // nét cọ: vệt ngang mảnh + hạt sơn, chỉ nằm trên phần đã vẽ
   x.globalCompositeOperation = 'source-atop'; const area = (LH - y0) / LH, n1 = Math.round(260 * area), n2 = Math.round((i ? 2600 : 900) * area);
   for (let k = 0; k < n1; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.03)'; x.fillRect(r() * TW, y0 + r() * (LH - y0), 20 + r() * 70, 1 + r() * 2); }
-  for (let k = 0; k < n2; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.045)'; const s2 = 1 + r() * 2.2; x.fillRect(r() * TW, y0 + r() * (LH - y0), s2, s2); }
+  // (perf) hạt sơn gom theo màu thành 2 lần tô (cùng thứ tự số ngẫu nhiên, cùng vị trí/cỡ) thay vì ~2600 lần đổi màu + tô; chỉ khác ở vài điểm hạt chồng nhau
+  { const GA = GRA || (GRA = []), GB = GRB || (GRB = []); GA.length = GB.length = 0; for (let k = 0; k < n2; k++) { const L = r() < 0.5 ? GA : GB, s2 = 1 + r() * 2.2; L.push(r() * TW, y0 + r() * (LH - y0), s2); }
+    for (let j = 0; j < 2; j++) { const L = j ? GB : GA; if (!L.length) continue; x.fillStyle = j ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.06)'; x.beginPath(); for (let i = 0; i < L.length; i += 3) x.rect(L[i], L[i + 1], L[i + 2], L[i + 2]); x.fill(); } }
   // chỉnh màu: giảm bão hoà (xa giảm thêm), bóng lạnh phía dưới (nhân), nâng nền về màu sương (nén tương phản)
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,' + Math.min(0.85, g0[0] + (1 - d) * 0.16).toFixed(3) + ')'; x.fillRect(0, 0, W, H);
@@ -728,11 +733,11 @@ export function bakeMap(id, m, bs, q) {
 // dải kề nhau có đoạn gần giống được gộp. Kết quả l.parts = [[sx, sy, sw, sh], …] theo điểm ảnh của l.c – dùng với blitLayer().
 const AK = 2, SWL = 64, GAP = 10, MRG = 2;
 function trimLayer(l) {
-  const W = l.c.width, H = l.c.height, w = Math.ceil(W / AK), h = Math.ceil(H / AK), sc = document.createElement('canvas'); sc.width = w; sc.height = h;
+  const W = l.c.width, H = l.c.height, w = Math.ceil(W / AK), h = Math.ceil(H / AK), sc = cnv(w, h);
   const sx = sc.getContext('2d', { willReadFrequently: true }); sx.drawImage(l.c, 0, 0, w, h); const D = sx.getImageData(0, 0, w, h).data;
   const occ = (x0, x1, y) => { for (let k = (y * w + x0) * 4 + 3, e = (y * w + x1) * 4; k < e; k += 4) if (D[k] > 1) return true; return false; };
   let t = 0; while (t < h && !occ(0, w, t)) t++;
-  t = Math.max(0, t - MRG) * AK; if (t > 8) { const c = document.createElement('canvas'); c.width = W; c.height = H - t; c.getContext('2d').drawImage(l.c, 0, -t); l.c = c; l.y0 += t / l.s; }
+  t = Math.max(0, t - MRG) * AK; if (t > 8) { const c = cnv(W, H - t); c.getContext('2d').drawImage(l.c, 0, -t); l.c = c; l.y0 += t / l.s; }
   const t2 = t / AK, H2 = l.c.height;
   // các đoạn hàng có nội dung của từng dải (toạ độ ảnh thu nhỏ, đã bù phần cắt trên)
   const strips = [];
