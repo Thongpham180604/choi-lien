@@ -1,5 +1,6 @@
 // Chiến Hồn – bối cảnh, camera, đạn/chiêu, hiệu ứng.
 import { drawIcon } from './icons.js';
+import { ambThunder } from './audio.js';
 import { ragWanted, ragStart, ragStep, flinch, ragHand } from './rag.js';
 import { MAP, SKILL, WEAPON, ARMOR } from './data.js';
 import * as PNT from './paint.js';
@@ -7,7 +8,7 @@ const TURN_T = 0.13;
 const ZN = 1.8; // zoom danh nghĩa: phông nền được bố cục cho mức zoom này
 import { drawHuman, drawBeast, drawWeapon, visOf, stepPose, rgba, shade } from './paint.js';
 import { J as PJ, solve as pSolve } from './pose.js';
-import { TW, LH, VIS, GTW, GTH, bakeMap, blitLayer, lightOf } from './bg.js';
+import { TW, LH, VIS, GTW, GTH, bakeMap, blitLayer, lightOf, platSprite } from './bg.js';
 import { bloomS, smokeS, flameS, fireBallS, crystS, rockS, spireS, streakS, beamS, ringS, bubS, grainS, boltDraw, toneC, vfxFrame, vfxWarm, vfxWarmSk, slabS, ghostBladeS } from './vfx.js';
 function lerpC(a, b, t) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
@@ -92,6 +93,8 @@ export class Scene {
     const m = MAP[id] || MAP.temple; this.map = m; const bs = Math.max(0.75, Math.min(1.5, s * (this.quality ? 0.85 : 0.55)));
     if (this.mapId === id && this.bgScale === bs) return; this.mapId = id; this.bgScale = bs;
     const B = bakeMap(id, m, bs, this.quality); this.layers = B.layers; this.bgProps = B.props; this.bgMists = B.mists; this.V = B.V; this.skyTop = B.skyTop; this.amb = []; this.vis.clear();
+    // vẽ sẵn ảnh bệ đứng ngay khi nạp (tránh khựng khung đầu tiên)
+    { const dpr = typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, kb = Math.max(1, Math.min(2.6, Math.round(dpr * 1.25 * 4) / 4)), C = this.platC = new Map(); C.id = id; for (const [, py, pw] of m.plats || []) { const H = Math.max(20, Math.round(-py)); C.set((pw * 1000 + H) * 16 + kb * 4, platSprite(id, pw, H, kb)); } }
     this.light = lightOf(id); this.fore = B.fore; this.gtile = B.gtile; this.skyG = null; this.gG = null; this.gapG = null; this.fogG = null;
     { const L = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }; let a = 0; for (const c of m.sky) a += L(c); this.bright = Math.max(0, Math.min(1, (a / m.sky.length - 0.35) / 0.45)); }
     for (const p of B.props) if (p.k === 'lamp' || p.k === 'fire') glowS(p.c);
@@ -484,7 +487,12 @@ export class Scene {
       for (let x = ox; x < vw; x += w) blitLayer(ctx, L, x, top, w + 1, h);
       if (i === 0 && this._gl > base + 1) { ctx.fillStyle = this.gapG || (this.gapG = rgba(lerpC(hexOf(m.fog), hexOf(m.ground), 0.55), 1)); ctx.fillRect(0, base - 1, vw, this._gl - base + 2); }
       if (i === 0 && q && this.V && this.V.birds) this.drawBirds(ctx, vw, top, h, c, z, L, T, dt);
-      if (i === 0) { if (this.bolt > 0) { this.bolt -= dt; ctx.fillStyle = ra('#e6ebff', this.bolt * 3); ctx.fillRect(0, 0, vw, vh); } if (m.hz === 'storm' && Math.random() < dt * 0.25) this.bolt = 0.12; }
+      if (i === 0) { if (this.bolt > 0) { this.bolt -= dt; ctx.fillStyle = ra('#e6ebff', this.bolt * 3 * (this.boltK || 1)); ctx.fillRect(0, 0, vw, vh); }
+        // tia chớp thật trên nền trời (sau núi xa, trước tầng giữa): nhánh rẽ, loé 2 nhịp, mây quanh đó sáng bừng; sấm (audio) trễ theo khoảng cách
+        if (m.hz === 'storm' && Math.random() < dt * 0.25) { const R = Math.random, d = R(); this.bolt = 0.12; this.boltK = 0.35 + (1 - d) * 0.65; this.bf = { x: vw * (0.08 + R() * 0.84), y0: top + h * 0.04, y1: base - h * (0.18 + d * 0.3), sd: (R() * 1e6) | 0, t: 0.26, d }; ambThunder(d); }
+        const bf = this.bf; if (bf && bf.t > 0) { bf.t -= dt; const u = bf.t, on = u > 0.17 || (u < 0.12 && u > 0.04) ? 1 : 0.25, a = on * (0.55 + (1 - bf.d) * 0.45);
+          ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#b8c8ff', bf.x, (bf.y0 + bf.y1) / 2, (bf.y1 - bf.y0) * 0.9, a * 0.5); ctx.globalCompositeOperation = 'source-over';
+          if (q) boltDraw(ctx, srandF(bf.sd), bf.x, bf.y0, bf.x + (srandF(bf.sd + 1)() - 0.5) * vw * 0.12, bf.y1, Math.max(1, 1.8 * (1.2 - bf.d)), '#a8b8ff', a, 6); } }
       if (q) for (const M of this.mistL[i]) { const S = fogS(this.V.mist), hh = M.h * s * 1.6, my = base - (LH - M.y) * s - hh / 2; ctx.globalAlpha = M.a * 0.85;
         for (let k = 0; k < 2; k++) { const ww = vw * (0.8 + k * 0.2), span = vw + ww, xx = ((T * M.sp * (1 + k * 0.35) - c.x * z * L.par + k * 431) % span + span) % span - ww; ctx.drawImage(S, xx, my + k * hh * 0.12, ww, hh); } ctx.globalAlpha = 1; }
       const PL = this.propsL[i]; if (PL.length) for (let x = ox; x < vw; x += w) for (const p of PL) { const sx = x + p.x * s; if (sx < -140 || sx > vw + 140) continue; this.drawProp(ctx, p, sx, base - (LH - p.y) * s, s, T, q, i, lamps); } }
@@ -507,7 +515,7 @@ export class Scene {
       case 'fire': { if (!q) break; const w = p.w * s, h = p.h * s, wb = Math.sin(T * 11 + ph) * w * 0.25, hk = 0.85 + 0.15 * Math.sin(T * 17 + ph * 3); ctx.globalCompositeOperation = 'lighter';
         for (let k = 0; k < 2; k++) { const kw = k ? 0.5 : 1; ctx.fillStyle = k ? '#ffe8a0' : p.c; ctx.globalAlpha = k ? 0.9 : 0.75; ctx.beginPath(); ctx.moveTo(sx - w / 2 * kw, sy); ctx.quadraticCurveTo(sx - w * 0.45 * kw + wb, sy - h * 0.5 * kw, sx + wb * 1.4, sy - h * hk * (k ? 0.6 : 1)); ctx.quadraticCurveTo(sx + w * 0.45 * kw + wb, sy - h * 0.45 * kw, sx + w / 2 * kw, sy); ctx.fill(); }
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; break; }
-      case 'ban': { const w = p.w * s, h = p.h * s, n = q ? 5 : 3, A = h * 0.13, pts = this._bp || (this._bp = []); pts.length = 0;
+      case 'ban': { const w = p.w * s, h = p.h * s, n = q ? 5 : 3, A = h * 0.13 * (0.55 + (this.gust || 0.5) * 0.7), pts = this._bp || (this._bp = []); pts.length = 0;
         for (let k = 0; k <= n; k++) { const v = k / n, o = (Math.sin(T * 1.7 + ph + v * 2.4) + 0.4 * Math.sin(T * 3.1 + ph * 2 + v * 4)) * v * A; pts.push(o); }
         ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(sx, sy); for (let k = 1; k <= n; k++) ctx.lineTo(sx + pts[k], sy + h * k / n); ctx.lineTo(sx + w * 0.5 + pts[n] * 0.9, sy + h * 0.9); ctx.lineTo(sx + w + pts[n], sy + h); for (let k = n - 1; k >= 0; k--) ctx.lineTo(sx + w + pts[k] * 1.05, sy + h * k / n); ctx.closePath(); ctx.fill();
         if (p.c2) { ctx.fillStyle = p.c2; ctx.globalAlpha = 0.7; ctx.beginPath(); ctx.moveTo(sx + w * 0.62, sy); for (let k = 1; k <= n; k++) ctx.lineTo(sx + w * 0.62 + pts[k] * 1.02 + Math.sin(T * 2 + ph + k) * w * 0.05, sy + h * k / n); for (let k = n; k >= 0; k--) ctx.lineTo(sx + w + pts[k] * 1.05, sy + h * k / n); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
@@ -520,9 +528,9 @@ export class Scene {
             else { ctx.moveTo(ox - gw * 0.2, yy); ctx.lineTo(ox + gw * 0.1, yy + gh * 0.18); ctx.moveTo(ox - gw * 0.5, yy + gh * 0.4); ctx.lineTo(ox + gw * 0.5, yy + gh * 0.35); ctx.moveTo(ox + gw * 0.1, yy + gh * 0.4); ctx.quadraticCurveTo(ox, yy + gh * 0.8, ox - gw * 0.4, yy + gh); ctx.moveTo(ox + gw * 0.15, yy + gh * 0.7); ctx.lineTo(ox + gw * 0.4, yy + gh); }
             ctx.stroke(); }
           ctx.globalAlpha = 1; } break; }
-      case 'flag': { const w = p.w * s, h = p.h * s, n = q ? 6 : 3; ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(sx, sy);
-        for (let k = 1; k <= n; k++) { const u = k / n; ctx.lineTo(sx + w * u, sy + Math.sin(T * 3.2 + ph - u * 3.4) * u * h * 0.28 + u * h * 0.08); }
-        for (let k = n; k >= 0; k--) { const u = k / n, yy = sy + h * (1 - u * 0.25) + Math.sin(T * 3.2 + ph - u * 3.4) * u * h * 0.28; ctx.lineTo(sx + w * u - (k === n ? w * 0.12 : 0), yy - (k === n ? h * 0.3 : 0)); }
+      case 'flag': { const w = p.w * s, h = p.h * s, n = q ? 6 : 3, fa = h * 0.28 * (0.6 + (this.gust || 0.5) * 0.6); ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(sx, sy);
+        for (let k = 1; k <= n; k++) { const u = k / n; ctx.lineTo(sx + w * u, sy + Math.sin(T * 3.2 + ph - u * 3.4) * u * fa + u * h * 0.08); }
+        for (let k = n; k >= 0; k--) { const u = k / n, yy = sy + h * (1 - u * 0.25) + Math.sin(T * 3.2 + ph - u * 3.4) * u * fa; ctx.lineTo(sx + w * u - (k === n ? w * 0.12 : 0), yy - (k === n ? h * 0.3 : 0)); }
         ctx.closePath(); ctx.fill(); ctx.fillStyle = p.c2; ctx.fillRect(sx, sy, Math.max(2, 4 * s), h); break; }
       case 'pf': { if (!q) break; const n = p.n, x1 = sx + (p.x1 - p.x) * s, y1 = sy + (p.y1 - p.y) * s, my = Math.max(sy, y1) + p.sag * 2 * s, fw = (x1 - sx) / n * 0.7, fh = 12 * s;
         for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), cc = u * u, px = a * sx + b * (sx + x1) / 2 + cc * x1, py = a * sy + b * my + cc * y1, sw = Math.sin(T * 3 + ph + k * 0.9) * fh * 0.35;
@@ -562,25 +570,20 @@ export class Scene {
   }
   // bệ đứng: vật liệu thật theo bản đồ (gỗ có giàn chống xuống đất, đá có trụ, pha lê/đá trôi lơ lửng, sắt treo xích), không viền đen
   drawPlat(ctx, x, y, w, z) {
-    const id = this.mapId, V = this.V || VIS.temple, col = V.plat, gy = this._gy || y + 200, h = 13 * z, rim = V.rim;
-    const mat = id === 'void' || id === 'cavern' ? 'cry' : id === 'volcano' ? 'iron' : id === 'snow' || id === 'desert' || id === 'storm' || id === 'field' ? 'stone' : 'wood';
-    const dk = lerpC(col, '#000000', 0.45), md = lerpC(col, '#000000', 0.2);
-    if (mat === 'wood' || mat === 'stone') { // trụ/giàn chống (lùi sau, tối & mờ hơn)
-      const pw = (mat === 'wood' ? 6 : 14) * z; ctx.fillStyle = rgba(dk, 0.92); for (const u of [0.14, 0.86]) { const px = x + w * u - pw / 2; ctx.fillRect(px, y + h, pw, gy - y - h); }
-      if (mat === 'wood') { ctx.strokeStyle = rgba(dk, 0.85); ctx.lineWidth = 3.5 * z; ctx.beginPath(); ctx.moveTo(x + w * 0.14, y + h + 4 * z); ctx.lineTo(x + w * 0.38, Math.min(gy, y + h + 60 * z)); ctx.moveTo(x + w * 0.86, y + h + 4 * z); ctx.lineTo(x + w * 0.62, Math.min(gy, y + h + 60 * z)); ctx.stroke(); }
-      else { ctx.fillStyle = 'rgba(0,0,0,0.25)'; for (const u of [0.14, 0.86]) ctx.fillRect(x + w * u - pw / 2, y + h, pw * 0.35, gy - y - h); } }
-    if (mat === 'iron') { ctx.strokeStyle = 'rgba(30,20,20,0.85)'; ctx.lineWidth = 2 * z; ctx.setLineDash([5 * z, 3 * z]); ctx.beginPath(); for (const u of [0.1, 0.9]) { ctx.moveTo(x + w * u, y); ctx.lineTo(x + w * u + (u - 0.5) * 30 * z, 0); } ctx.stroke(); ctx.setLineDash([]); }
-    // bóng đổ mềm dưới bệ
-    ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(x + 4 * z, y + h, w - 8 * z, 5 * z);
-    if (mat === 'cry') { // khối đá/pha lê trôi: mặt trên phẳng, đáy lởm chởm thu nhọn
-      const g = ctx.createLinearGradient(0, y, 0, y + 46 * z); g.addColorStop(0, shade(col, 0.1)); g.addColorStop(1, rgba(dk, 0.2)); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.92, y + h * 1.4); ctx.lineTo(x + w * 0.7, y + h * 2.4); ctx.lineTo(x + w * 0.56, y + h * 3.6); ctx.lineTo(x + w * 0.42, y + h * 2.6); ctx.lineTo(x + w * 0.22, y + h * 2.1); ctx.lineTo(x + w * 0.06, y + h * 1.2); ctx.closePath(); ctx.fill();
-      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = rgba(rim, 0.22); ctx.fillRect(x + 2, y, w - 4, Math.max(1.5, 2 * z)); ctx.globalCompositeOperation = 'source-over'; return; }
-    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, shade(col, 0.08)); g.addColorStop(0.5, col); g.addColorStop(1, md); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    if (mat === 'wood') { ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 1; k < 3; k++) { ctx.moveTo(x, y + h * k / 3); ctx.lineTo(x + w, y + h * k / 3 + (k - 1.5) * z); } for (let k = 1; k < 5; k++) { const xx = x + w * k / 5 + ((k * 37) % 11) * z; ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); } ctx.stroke(); }
-    else if (mat === 'stone') { ctx.fillStyle = 'rgba(0,0,0,0.16)'; for (let k = 1; k < 4; k++) ctx.fillRect(x + w * k / 4 + ((k * 13) % 7) * z, y, 1.5 * z, h); ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(x, y + h * 0.5, w, 1); }
-    else { ctx.fillStyle = 'rgba(0,0,0,0.3)'; for (let k = 0; k < w; k += 8 * z) ctx.fillRect(x + k, y + 3 * z, 4 * z, h - 6 * z); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,90,30,0.18)'; ctx.fillRect(x, y + h - 2 * z, w, 2 * z); ctx.globalCompositeOperation = 'source-over'; }
-    // mép trên hứng sáng + mép dưới tối (không viền)
-    ctx.fillStyle = rgba(rim, 0.3); ctx.fillRect(x, y, w, Math.max(1, 1.5 * z)); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(x, y + h - Math.max(1, 2 * z), w, Math.max(1, 2 * z));
+    // ảnh bệ vẽ sẵn một lần theo bản đồ (bg.js platSprite: tre buộc thừng, chòi gỗ phủ tuyết, xà đá sa thạch, lưới sắt treo xích, trụ đá hang, đảo đá trôi…)
+    const id = this.mapId, pw = Math.round(w / z), H = Math.max(20, Math.round((this._gy - y) / z)), dpr = this._vw ? ctx.canvas.width / this._vw : 1, kb = Math.max(1, Math.min(2.6, Math.round(dpr * 1.25 * 4) / 4)), key = (pw * 1000 + H) * 16 + kb * 4; // khoá số: không tạo chuỗi mỗi khung
+    let C = this.platC; if (!C || C.id !== id) C = this.platC = new Map(), C.id = id; let S = C.get(key); if (!S) { if (C.size > 12) { C.clear(); C.id = id; } S = platSprite(id, pw, H, kb); C.set(key, S); }
+    const T = this.time, ox = x - S.ox * z, oy = y - S.oy * z, sw = S.w * z;
+    // bóng mềm của bệ trên mặt đất (bệ trôi: bóng nhạt & loang hơn)
+    if (this.shSpr && id !== 'void') { ctx.globalAlpha = id === 'volcano' ? 0.3 : 0.5; ctx.drawImage(this.shSpr, x - w * 0.12, this._gy - 7 * z, w * 1.24, 16 * z); ctx.globalAlpha = 1; }
+    else if (this.shSpr) { ctx.globalAlpha = 0.22; ctx.drawImage(this.shSpr, x - w * 0.2, this._gy - 9 * z, w * 1.4, 18 * z); ctx.globalAlpha = 1; }
+    if (id === 'volcano') { // xích treo: mắt xích (nét đứt dày tối + nét đứt mảnh sáng lệch nửa nhịp) lên tới mép trên màn hình
+      ctx.lineCap = 'butt'; for (const u of [0.1, 0.9]) { const cx = x + w * u, y0 = y - 18 * z; if (y0 <= 0) continue; ctx.setLineDash([7 * z, 3 * z]); ctx.strokeStyle = '#1a1312'; ctx.lineWidth = 3.4 * z; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + (u - 0.5) * 24 * z, 0); ctx.stroke();
+        ctx.setLineDash([2.5 * z, 7.5 * z]); ctx.lineDashOffset = -6 * z; ctx.strokeStyle = 'rgba(255,150,90,0.35)'; ctx.lineWidth = 1.2 * z; ctx.beginPath(); ctx.moveTo(cx + 0.8 * z, y0); ctx.lineTo(cx + 0.8 * z + (u - 0.5) * 24 * z, 0); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.lineDashOffset = 0; }
+    const Lp = S.L; blitLayer(ctx, Lp, ox, oy + Lp.y0 * z, sw, Lp.c.height / Lp.s * z);
+    if (S.G && this.quality) { const a = id === 'volcano' ? 0.7 + 0.2 * Math.sin(T * 2.1 + x * 0.01) + 0.1 * Math.sin(T * 13 + x) : id === 'roof' ? 0.82 + 0.1 * Math.sin(T * 9.1) + 0.08 * Math.sin(T * 23.7) : id === 'void' ? 0.55 + 0.4 * Math.sin(T * 1.6 + x * 0.003) : 0.6 + 0.3 * Math.sin(T * 1.2 + x * 0.004);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, a)); const Gp = S.G; blitLayer(ctx, Gp, ox, oy + Gp.y0 * z, sw, Gp.c.height / Gp.s * z); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   }
   // vạch cảnh báo dưới đất: nền tối để đọc được trên mọi bản đồ (kể cả tuyết/sa mạc sáng), vành màu đậm + viền tối,
   // lõi lấp đầy dần theo thời gian còn lại, nhịp nhấp nháy nhanh dần; dấu riêng cho chiêu trùm (nhảy đập / vòng nổ / ngắm bắn)
@@ -978,6 +981,8 @@ export class Scene {
     const id = this.mapId, conf = AMB[id]; if (!conf) return; const c = this.cam, T = this.time, R = Math.random, q = this.quality;
     if (!this.amb.length || this.ambK !== id) { this.amb = conf.map(([k, n]) => ({ k, n: Math.round(n * (q ? 1 : 0.35)), a: [] })); this.ambK = id; this.spl = []; this.acx = c.x; }
     const dcx = (c.x - this.acx) * z; this.acx = c.x;
+    // gió giật: cường độ lên xuống chậm (0,1–1) → tuyết/cánh hoa/lá/cát lúc lững lờ lúc bị cuốn ngang (cảnh có hơi thở, không trôi đều như máy)
+    const gust = this.gust = 0.55 + 0.45 * Math.sin(T * 0.31) * Math.sin(T * 0.17 + 1.3), gk = 0.35 + gust * 1.3;
     for (const G of this.amb) { const A = G.a, k = G.k; while (A.length < G.n) A.push({ x: R() * vw, y: R() * vh, s: 0.35 + R() * 1.25, ph: R() * 6 });
       const add = k === 'ember' || k === 'dust' || k === 'mote'; if (add) ctx.globalCompositeOperation = 'lighter';
       const ac = this.V && this.V.ambC, col = ac && ac[k] ? ac[k] : k === 'snow' ? '#ffffff' : k === 'ember' ? '#ff8a3a' : k === 'dust' ? (id === 'bamboo' ? '#f4ffd8' : '#ffe0a8') : k === 'mote' ? '#b49aff' : null, S = col ? softS(col) : null;
@@ -990,9 +995,10 @@ export class Scene {
           case 'mote': p.y -= (10 + 20 * s) * dt; p.x += Math.sin(T * 0.8 + p.ph) * 14 * dt; break;
           case 'dust': p.y += Math.sin(T * 0.6 + p.ph) * 8 * dt; p.x += (6 + Math.sin(T * 0.4 + p.ph) * 10) * dt; break;
           case 'ash': p.y += (14 + 18 * s) * dt; p.x += (Math.sin(T * 1.2 + p.ph) * 20 - 10) * dt; break;
-          case 'sand': p.x += (140 + 160 * s) * dt; p.y += Math.sin(T * 2 + p.ph) * 12 * dt; break;
+          case 'sand': p.x += (140 + 160 * s) * dt * (0.5 + gust); p.y += Math.sin(T * 2 + p.ph) * 12 * dt; break;
+          case 'snow': p.y += (28 + 38 * s) * dt; p.x += (Math.sin(T * 1.3 + p.ph) * 34 * s - 18 * s) * dt * gk - gust * gust * 60 * s * dt; break;
           case 'drip': p.y += (380 + 300 * s) * dt; break;
-          default: p.y += (28 + 38 * s) * dt; p.x += (Math.sin(T * 1.3 + p.ph) * 34 * s - 18 * s) * dt;
+          default: p.y += (28 + 38 * s) * dt; p.x += (Math.sin(T * 1.3 + p.ph) * 34 * s - 18 * s) * dt * gk;
         }
         if (p.y > vh + 12) { p.y = -12; p.x = R() * vw; } if (p.y < -12) { p.y = vh + 12; p.x = R() * vw; } if (p.x < -14) p.x += vw + 28; if (p.x > vw + 14) p.x -= vw + 28;
         switch (k) {
@@ -1009,6 +1015,14 @@ export class Scene {
           case 'leaf': case 'leafo': { ctx.globalAlpha = 0.45 + Math.min(1, s) * 0.45; ctx.fillStyle = k === 'leaf' ? (s < 0.8 ? '#9ac890' : '#6aa860') : (s < 0.8 ? '#e8a070' : '#c86a3a'); ctx.beginPath(); ctx.ellipse(p.x, p.y, 2.5 + s * 3.5, 1 + s * 0.9, T * 1.5 + p.ph, 0, TAU); ctx.fill(); break; }
         } }
       if (add) ctx.globalCompositeOperation = 'source-over'; }
+    // vòng gợn trên mặt sàn ướt (đền mưa, mái phố, thung lũng sấm): vòng elip nở theo phối cảnh, gần máy quay to hơn
+    if (q && (this.V && this.V.wet || id === 'storm')) { const RP = this.rip || (this.rip = Array.from({ length: 22 }, () => ({ x: 0, d: 0, t: 9 }))), rate = id === 'storm' ? 34 : id === 'roof' ? 12 : 24; if (R() < dt * rate) { const o = RP.find((e) => e.t > 0.55); if (o) { o.x = R() * vw; o.d = R(); o.t = 0; } }
+      ctx.strokeStyle = '#c8d4f4'; ctx.lineWidth = 1; for (const r0 of RP) { if (r0.t > 0.55) continue; r0.t += dt; const u = r0.t / 0.55, pd = 0.35 + r0.d * 0.9, yy = gy + (vh - gy) * (0.08 + r0.d * r0.d * 0.85), rx = (2 + u * 13) * pd * z; ctx.globalAlpha = (1 - u) * (1 - u) * 0.32; ctx.beginPath(); ctx.ellipse(r0.x, yy, rx, rx * 0.2, 0, 0, TAU); ctx.stroke(); } }
+    // động pha lê: tinh thể nền thỉnh thoảng loé sáng (hình sao 4 cánh mảnh)
+    if (q && id === 'cavern') { const GL = this.glint || (this.glint = Array.from({ length: 4 }, () => ({ x: 0, y: 0, t: 9, s: 1 }))); if (R() < dt * 1.6) { const o = GL.find((e) => e.t > 0.7); if (o) { o.x = R() * vw; o.y = gy * (0.3 + R() * 0.62); o.t = 0; o.s = 0.6 + R() * 0.8; } } const S = softS('#c8f8ff'); ctx.globalCompositeOperation = 'lighter'; 
+      for (const g0 of GL) { if (g0.t > 0.7) continue; g0.t += dt; const u = g0.t / 0.7, a = Math.sin(u * Math.PI), L = (5 + 9 * g0.s) * a * Math.max(0.7, z); ctx.globalAlpha = a * 0.8; ctx.drawImage(S, g0.x - L * 0.7, g0.y - L * 0.7, L * 1.4, L * 1.4); ctx.fillStyle = '#eaffff'; ctx.fillRect(g0.x - L, g0.y - 0.6, L * 2, 1.2); ctx.fillRect(g0.x - 0.6, g0.y - L * 0.8, 1.2, L * 1.6); }
+      ctx.globalCompositeOperation = 'source-over'; }
+    ctx.globalAlpha = 1;
     // bọt mưa bắn trên mặt đất
     if (this.spl && this.spl.length) { ctx.strokeStyle = '#c8d4f4'; ctx.lineWidth = 1; let w = 0; for (const s of this.spl) { s.t -= dt; if (s.t <= 0) continue; this.spl[w++] = s; const u = 1 - s.t / 0.16; ctx.globalAlpha = (1 - u) * 0.5; ctx.beginPath(); ctx.ellipse(s.x, s.y, 2 + u * 7, 1 + u * 1.6, 0, Math.PI, TAU); ctx.stroke(); } this.spl.length = w; }
     ctx.globalAlpha = 1;
