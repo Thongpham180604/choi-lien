@@ -33,19 +33,19 @@ export const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc',
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function boardGame(cfg) {
   const C = canvas(cfg.W, cfg.H), P = particles();
-  const MODES = cfg.modes || [['easy', 'Máy dễ', 'Easy CPU'], ['hard', 'Máy khó', 'Hard CPU'], ['duo', '2 người', '2 players']];
+  const MODES = cfg.modes || [['easy', 'Máy dễ', 'Easy CPU'], ['hard', 'Leo hạng', 'Ranked'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let s, hist, ui, over, cancel = null, started = false, thinking = false, tg = 0;
   const duo = () => mode === 'duo' || mode === 'duo4';
   let lv = Hub.get('lv', 1); // bậc thang đấu máy khó 1..10: máy mạnh dần
-  const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + ' · ' + T(...RANKS[lv - 1]);
+  const rk = () => T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
   const tally = () => Hub.get('tally', [0, 0, 0]);
   const human = (pl) => duo() || pl === 1;
   const st = $('status');
   function say() {
     if (!st) return; if (over) return;
     const pl = cfg.turn(s), nm = cfg.names ? cfg.names(pl, mode) : (duo() ? T('Người ', 'Player ') + pl : pl === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
-    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra && cfg.extra(s, mode) ? ' · ' + cfg.extra(s, mode) : '') + (mode === 'hard' && !hist.length ? ' · ' + rk() : '') + (mode === 'duo' && !hist.length && tally()[0] + tally()[1] ? ' · ' + tally()[0] + '–' + tally()[1] : '');
+    st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra && cfg.extra(s, mode) ? ' · ' + cfg.extra(s, mode) : '') + (mode === 'hard' ? ' · ' + (hist.length || (cfg.extra && cfg.extra(s, mode)) ? T('Bậc ', 'Tier ') + lv : rk()) : '') + (mode === 'duo' && !hist.length && tally()[0] + tally()[1] ? ' · ' + tally()[0] + '–' + tally()[1] : '');
   }
   function reset() { if (cancel) cancel(); cancel = null; thinking = false; s = cfg.init(mode); hist = []; ui = { sel: null, last: null, hover: null, t: 0, mode, flash: [] }; over = false; P.clear(); say(); next(); }
   function apply(m, by) {

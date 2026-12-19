@@ -34,8 +34,8 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
-      "name_en": "Hard CPU"
+      "name": "Leo hạng",
+      "name_en": "Ranked"
     },
     {
       "id": "duo",
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Giai đoạn 1: lần lượt đặt 9 quân lên các điểm trống. Giai đoạn 2: di chuyển một quân sang điểm kề bên theo đường kẻ.\n\nMỗi khi xếp được 3 quân thẳng hàng trên một đường (cối xay), bạn được bắt một quân đối thủ – ưu tiên quân không nằm trong cối xay. Khi chỉ còn 3 quân, quân của bạn được bay tới bất kỳ điểm trống nào.\n\nĐối thủ còn dưới 3 quân hoặc không đi được là bạn thắng.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Phase 1: take turns placing your 9 pieces on empty points. Phase 2: slide a piece to an adjacent point along a line.\n\nWhenever you form three in a row on a line (a mill), remove one enemy piece – one that is not in a mill if possible. With only three pieces left, your pieces may fly to any empty point.\n\nYou win when your opponent has fewer than three pieces or cannot move.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Giai đoạn 1: lần lượt đặt 9 quân lên các điểm trống. Giai đoạn 2: di chuyển một quân sang điểm kề bên theo đường kẻ.\n\nMỗi khi xếp được 3 quân thẳng hàng trên một đường (cối xay), bạn được bắt một quân đối thủ – ưu tiên quân không nằm trong cối xay. Khi chỉ còn 3 quân, quân của bạn được bay tới bất kỳ điểm trống nào.\n\nĐối thủ còn dưới 3 quân hoặc không đi được là bạn thắng.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Phase 1: take turns placing your 9 pieces on empty points. Phase 2: slide a piece to an adjacent point along a line.\n\nWhenever you form three in a row on a line (a mill), remove one enemy piece – one that is not in a mill if possible. With only three pieces left, your pieces may fly to any empty point.\n\nYou win when your opponent has fewer than three pieces or cannot move.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",

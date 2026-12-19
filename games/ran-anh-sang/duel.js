@@ -10,7 +10,7 @@ export function duel(cfg) {
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
-  let lv = Hub.get('lv', 1), aiLast = null, aiDt = 0; // bậc thang đấu máy 1..10: máy phản xạ nhanh dần
+  let lv = Hub.get('lv', 1), aiLast = null, aiDt = 0, aiClock = 0; // bậc thang đấu máy 1..10: máy phản xạ nhanh dần
   const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter', 'KeyF', 'KeyL'].includes(c)) begin(); press(c); if (state === 'play' && cfg.key) cfg.key(c, g, api); });
   const tap = [false, false], touch = [null, null], tapPos = [null, null];
@@ -56,7 +56,12 @@ export function duel(cfg) {
     tg += dt; P.update(dt);
     if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
-    if (state === 'play') { const a = ctl(0); let b; if (cpu()) { aiDt += dt; const react = mode === 'cpu' ? 0.3 + 0.07 * lv : 1; if (!aiLast || Math.random() < react) { aiLast = cfg.ai(g, aiDt) || { x: 0, y: 0, a: false }; aiDt = 0; b = aiLast; } else b = { ...aiLast, a: false, tap: null }; } else b = ctl(1); cfg.update(dt, g, [a, b], api); }
+    if (state === 'play') { const a = ctl(0); let b; if (cpu()) {
+        // Thang bậc thật sự: máy bậc thấp phản xạ chậm (độ trễ quyết định) và di chuyển chậm hơn; bậc 10 gần như tức thì
+        const L = mode === 'cpu' ? lv : 10; aiDt += dt; aiClock -= dt;
+        if (!aiLast || aiClock <= 0) { const o = cfg.ai(g, aiDt, L) || { x: 0, y: 0, a: false }; aiDt = 0; aiClock = mode === 'cpu' && cfg.aiLag !== false ? 0.19 - 0.019 * (L - 1) : 0; const k = mode === 'cpu' && cfg.aiSlow !== false ? 0.72 + 0.031 * (L - 1) : 1; aiLast = { ...o, x: (o.x || 0) * k, y: (o.y || 0) * k }; b = aiLast; }
+        else b = { ...aiLast, a: false, tap: null };
+      } else b = ctl(1); cfg.update(dt, g, [a, b], api); }
     else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }
   }
   function render() {

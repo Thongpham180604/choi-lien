@@ -34,8 +34,8 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
-      "name_en": "Hard CPU"
+      "name": "Leo hạng",
+      "name_en": "Ranked"
     },
     {
       "id": "duo",
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Chạm vào khoảng giữa hai chấm cạnh nhau để kẻ một cạnh. Nếu cạnh đó khép kín một ô vuông (đủ 4 cạnh), ô thuộc về bạn và bạn được kẻ tiếp.\n\nHết cạnh thì ai nhiều ô hơn thắng. Mẹo: tránh kẻ cạnh thứ 3 của một ô, vì đối thủ sẽ khép ô đó và có thể ăn cả chuỗi dài.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Tap between two neighbouring dots to draw an edge. If it completes a box (all 4 sides), the box is yours and you go again.\n\nWhen all edges are drawn, the most boxes wins. Tip: avoid drawing the 3rd side of a box – your opponent will close it and may take a whole chain.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Chạm vào khoảng giữa hai chấm cạnh nhau để kẻ một cạnh. Nếu cạnh đó khép kín một ô vuông (đủ 4 cạnh), ô thuộc về bạn và bạn được kẻ tiếp.\n\nHết cạnh thì ai nhiều ô hơn thắng. Mẹo: tránh kẻ cạnh thứ 3 của một ô, vì đối thủ sẽ khép ô đó và có thể ăn cả chuỗi dài.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Tap between two neighbouring dots to draw an edge. If it completes a box (all 4 sides), the box is yours and you go again.\n\nWhen all edges are drawn, the most boxes wins. Tip: avoid drawing the 3rd side of a box – your opponent will close it and may take a whole chain.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",

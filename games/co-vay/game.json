@@ -35,8 +35,8 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
-      "name_en": "Hard CPU"
+      "name": "Leo hạng",
+      "name_en": "Ranked"
     },
     {
       "id": "duo",
@@ -44,8 +44,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Đen (bạn) đi trước. Mỗi lượt đặt một quân vào giao điểm trống. Một nhóm quân bị bao kín, không còn khí (giao điểm trống kề bên) thì bị bắt khỏi bàn. Không được đặt quân tự sát, và không được bắt lại ngay một quân vừa bắt mình (luật cướp cờ).\n\nHai bên lần lượt bỏ lượt thì ván kết thúc. Điểm = số quân trên bàn + số giao điểm trống chỉ do mình bao quanh; Trắng được cộng 6,5. Hãy bắt hết các quân \"chết\" trong đất mình trước khi bỏ lượt.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Black (you) plays first. Place a stone on an empty point each turn. A group with no liberties (adjacent empty points) is captured. Suicide is illegal, and you may not immediately recapture a single stone (ko).\n\nThe game ends after two passes in a row. Score = your stones on the board + empty points surrounded only by you; White gets 6.5 extra. Capture dead stones inside your territory before passing.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Đen (bạn) đi trước. Mỗi lượt đặt một quân vào giao điểm trống. Một nhóm quân bị bao kín, không còn khí (giao điểm trống kề bên) thì bị bắt khỏi bàn. Không được đặt quân tự sát, và không được bắt lại ngay một quân vừa bắt mình (luật cướp cờ).\n\nHai bên lần lượt bỏ lượt thì ván kết thúc. Điểm = số quân trên bàn + số giao điểm trống chỉ do mình bao quanh; Trắng được cộng 6,5. Hãy bắt hết các quân \"chết\" trong đất mình trước khi bỏ lượt.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Black (you) plays first. Place a stone on an empty point each turn. A group with no liberties (adjacent empty points) is captured. Suicide is illegal, and you may not immediately recapture a single stone (ko).\n\nThe game ends after two passes in a row. Score = your stones on the board + empty points surrounded only by you; White gets 6.5 extra. Capture dead stones inside your territory before passing.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",

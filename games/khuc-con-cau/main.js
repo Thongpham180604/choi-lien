@@ -20,7 +20,10 @@ duel({
       if (p.y > H + PR) { g.serve = 0; api.P.burst(p.x, H - 10, '#e8536f', 20, 160, 0); return api.point(1, T('Vào!', 'Goal!')); }
       for (const m of g.m) { const dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy); if (d < MR + PR && d > 0) { const nx = dx / d, ny = dy / d; p.x = m.x + nx * (MR + PR); p.y = m.y + ny * (MR + PR); const rv = (p.vx - m.vx) * nx + (p.vy - m.vy) * ny; if (rv < 0) { p.vx -= 1.9 * rv * nx; p.vy -= 1.9 * rv * ny; } g.hits++; api.sound.tone(520, 0.03, 'triangle', 0.08); } }
     }
-    const sp = Math.hypot(p.vx, p.vy); if (sp > 1300) { p.vx *= 1300 / sp; p.vy *= 1300 / sp; } p.vx *= Math.exp(-0.25 * dt); p.vy *= Math.exp(-0.25 * dt);
+    const sp = Math.hypot(p.vx, p.vy);
+    // đĩa nằm yên quá lâu thì tự trôi nhẹ sang phía bên kia (tránh ván bị treo)
+    g.idle = sp < 25 ? (g.idle || 0) + dt : 0; if (g.idle > 3.5) { g.idle = 0; p.vy = p.y > H / 2 ? -160 : 160; p.vx = (Math.random() - 0.5) * 80; api.sound.tone(700, 0.06, 'sine', 0.06); }
+    if (sp > 1300) { p.vx *= 1300 / sp; p.vy *= 1300 / sp; } p.vx *= Math.exp(-0.25 * dt); p.vy *= Math.exp(-0.25 * dt);
     if (sp > 1100 && api.cpu()) Hub.unlock('smash');
   },
   ai(g, dt) {

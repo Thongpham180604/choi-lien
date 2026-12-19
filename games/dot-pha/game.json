@@ -34,8 +34,8 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
-      "name_en": "Hard CPU"
+      "name": "Leo hạng",
+      "name_en": "Ranked"
     },
     {
       "id": "duo",
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi lượt đi một quân lên trước một ô: thẳng hoặc chéo vào ô trống. Chỉ được ăn quân đối thủ theo đường chéo (không ăn thẳng).\n\nThắng khi đưa một quân tới hàng cuối cùng phía đối thủ, hoặc ăn hết quân đối thủ. Mẹo: giữ đội hình sát nhau để quân này bảo vệ quân kia.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Move one piece one step forward per turn: straight or diagonally onto an empty square. Captures are diagonal only.\n\nWin by reaching the far row or capturing every enemy piece. Tip: keep your pieces together so they protect each other.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi lượt đi một quân lên trước một ô: thẳng hoặc chéo vào ô trống. Chỉ được ăn quân đối thủ theo đường chéo (không ăn thẳng).\n\nThắng khi đưa một quân tới hàng cuối cùng phía đối thủ, hoặc ăn hết quân đối thủ. Mẹo: giữ đội hình sát nhau để quân này bảo vệ quân kia.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "Move one piece one step forward per turn: straight or diagonally onto an empty square. Captures are diagonal only.\n\nWin by reaching the far row or capturing every enemy piece. Tip: keep your pieces together so they protect each other.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn quân và ô đích · Z hoàn tác",
     "keyboard_en": "Mouse: click a piece, then a target · Z to undo",

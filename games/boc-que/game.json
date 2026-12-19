@@ -34,8 +34,8 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
-      "name_en": "Hard CPU"
+      "name": "Leo hạng",
+      "name_en": "Ranked"
     },
     {
       "id": "duo",
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi lượt chọn một hàng và bốc ít nhất 1 que (bao nhiêu cũng được) trong hàng đó: chạm vào một que để bốc que đó cùng các que bên phải nó. Ai phải bốc que cuối cùng trên bàn thì thua.\n\nMáy dễ đôi khi đi sai. Máy khó chơi hoàn hảo nhưng ván luôn được xếp sao cho người đi trước có đường thắng – hãy tìm ra bí quyết (gợi ý: viết số que mỗi hàng ở hệ nhị phân).\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "On your turn pick one row and take at least one stick from it: tap a stick to take it and every stick to its right. Whoever takes the very last stick loses.\n\nThe easy CPU makes mistakes. The hard CPU plays perfectly, but games are always set up so the first player can win – find the trick (hint: write each row in binary).\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi lượt chọn một hàng và bốc ít nhất 1 que (bao nhiêu cũng được) trong hàng đó: chạm vào một que để bốc que đó cùng các que bên phải nó. Ai phải bốc que cuối cùng trên bàn thì thua.\n\nMáy dễ đôi khi đi sai. Leo hạng: máy chơi mạnh dần, bậc cao chơi hoàn hảo nhưng ván luôn được xếp sao cho người đi trước có đường thắng – hãy tìm ra bí quyết (gợi ý: viết số que mỗi hàng ở hệ nhị phân).\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "On your turn pick one row and take at least one stick from it: tap a stick to take it and every stick to its right. Whoever takes the very last stick loses.\n\nThe easy CPU makes mistakes. The hard CPU plays perfectly, but games are always set up so the first player can win – find the trick (hint: write each row in binary).\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",
