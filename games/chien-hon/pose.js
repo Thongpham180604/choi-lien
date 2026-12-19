@@ -13,11 +13,12 @@ export const POSE = {
   guardPole:P([8, -2, 46, 100, 12, 92, 26, -6, -24, -36, 6, 100, 0]),      // cán dài: hai tay giữ ngang hông, mũi hơi chếch lên
   guardShield:P([8, -2, 30, 126, 62, 128, 24, -6, -22, -34, 6, 128, 0]),   // khiên: tay sau đẩy khiên ra trước ngực, kiếm thủ sau khiên
   block:    P([-6, 6, 64, 168, 56, 158, 30, -6, -26, -40, 12, 172, 0]),    // đỡ: lùi vai, hạ trọng tâm, vũ khí dựng chắn trước mặt
-  hit:      P([-26, 26, 34, 92, -34, 16, 16, -14, -28, -48, 4, 78, 0]),    // trúng đòn: đầu giật ngửa, vai bật ra sau, tay rời thế thủ
+  hit:      P([-16, 20, 22, 118, -14, 66, 20, -10, -26, -46, 7, 78, 0]),   // trúng đòn: đầu giật ngửa, vai bị đẩy ra sau, tay trước bật lên che mặt, tay sau buông giữ thăng bằng, gối chùng    // trúng đòn: đầu giật ngửa, vai bật ra sau, tay rời thế thủ
   kneel:    P([24, -4, 50, 70, 22, 74, 86, -6, -24, -98, 20, 110, 0]),     // quỳ một gối chống dậy
   tuck:     P([12, 2, 54, 132, 30, 116, 104, -6, 56, -36, 0, 128, 0]),     // đỉnh cú nhảy: co gối
-  stagger:  P([-26, 22, 64, 112, -46, -10, 38, 6, -30, -56, 6, 76, 0]),    // loạng choạng: ngả ra sau, tay vung lấy thăng bằng, chân trước nhấc
-  hitGut:   P([30, -20, 24, 100, 16, 92, 30, -12, -22, -40, 8, 66, 0]),    // trúng bụng: gập người, tay ôm bụng
+  stagger:  P([-22, 24, 40, 138, -34, 24, 24, -6, -26, -44, 8, 76, 0]),    // loạng choạng: ngả ra sau, tay trước co lên che, tay sau dang lấy thăng bằng    // loạng choạng: ngả ra sau, tay vung lấy thăng bằng, chân trước nhấc
+  hitGut:   P([28, -16, 12, 120, 4, 112, 30, -12, -22, -40, 10, 66, 0]),   // trúng bụng: gập người, tay ôm bụng
+  hitBack:  P([20, -18, -8, 64, -26, 40, 36, -4, -24, -42, 8, 60, 0]),     // trúng sau lưng: bị đẩy chúi tới, đầu gập, tay văng ra sau    // trúng bụng: gập người, tay ôm bụng
   air:      P([6, 0, 52, 136, 10, 96, 64, -10, -6, -52, 0, 128, 0]),       // bật nhảy: chân trước co, chân sau duỗi đẩy
   fall:     P([2, -6, 70, 140, -20, 50, 34, 4, -12, -26, 0, 132, 0]),      // rơi: duỗi chân đón đất, tay dang giữ thăng bằng
   cast:     P([6, -4, 82, 92, 76, 92, 30, -4, -30, -40, 10, 100, 0]),
