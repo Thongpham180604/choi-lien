@@ -60,9 +60,9 @@ arcade({
     if (g.shieldLeft > 0) { ctx.strokeStyle = 'rgba(74,143,224,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(CX, CY, R0 + 10, 0, 7); ctx.stroke(); }
     ctx.save(); ctx.translate(CX, CY); ctx.rotate(g.ang); panel(ctx, 0, -6, 36, 12, 5, '#352d5c'); ctx.restore(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(CX, CY, 9, 0, 7); ctx.fill();
     for (const f of g.fx) text(ctx, f.s, f.x, f.y - f.t * 40, 15, f.c, 'center', 900);
-    for (let i = 0; i < g.maxhp; i++) text(ctx, i < g.hp ? '❤' : '♡', 18 + i * 17 - (g.maxhp > 18 ? i * 6 : 0), 92, 15, '#e8536f', 'left', 900);
+    for (let i = 0; i < g.maxhp; i++) heartIc(ctx, 18 + i * 17 - (g.maxhp > 18 ? i * 6 : 0), 86, 6.5, i < g.hp ? '#e8536f' : 'rgba(232,83,111,.22)'); if (0) text(ctx, '', 0, 92, 15, '#e8536f', 'left', 900);
     text(ctx, String(g.total || 0), 18, 64, 22, '#352d5c', 'left', 900); text(ctx, T('Đợt ', 'Wave ') + g.wave, W - 18, 64, 18, '#352d5c', 'right', 900);
-    if (g.banner > 0 && !g.cards) { ctx.globalAlpha = Math.min(1, g.banner); text(ctx, (g.wave % 5 === 0 ? '👑 ' : '') + T('Đợt ', 'Wave ') + g.wave, CX, 170, 30, g.wave % 5 === 0 ? '#e8536f' : '#7b68c8', 'center', 900); ctx.globalAlpha = 1; }
+    if (g.banner > 0 && !g.cards) { ctx.globalAlpha = Math.min(1, g.banner); text(ctx, (g.wave % 5 === 0 ? T('TRÙM · ', 'BOSS · ') : '') + T('Đợt ', 'Wave ') + g.wave, CX, 170, 30, g.wave % 5 === 0 ? '#e8536f' : '#7b68c8', 'center', 900); ctx.globalAlpha = 1; }
     if (g.cards) { ctx.fillStyle = 'rgba(53,45,92,.55)'; ctx.fillRect(0, 0, W, H); text(ctx, T('Chọn nâng cấp', 'Pick an upgrade'), CX, 150, 24, '#fff', 'center', 900);
       g.cards.forEach((u, i) => { const y = 180 + i * 110, sel = (g.sel || 0) === i; panel(ctx, 30, y, W - 60, 96, 16, sel ? '#fff7d6' : '#fff'); if (sel) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(30, y, W - 60, 96, 16); ctx.stroke(); }
         text(ctx, u[1], 66, y + 58, 30, '#000', 'center', 900); text(ctx, T(u[2], u[3]), 100, y + 42, 18, '#352d5c', 'left', 900); text(ctx, T(u[4], u[5]), 100, y + 68, 13, '#6b6490', 'left', 700); text(ctx, String(i + 1), W - 48, y + 30, 13, '#9aa0b5', 'right', 900); }); } }
@@ -73,3 +73,5 @@ function kill(g, e, api) { if (e.dead) return; e.dead = true; g.kills++; g.score
   if (g.kills >= 500) Hub.unlock('kill500'); }
 function pickAt(g, x, y, api) { if (g.pickT < 0.35) return; for (let i = 0; i < g.cards.length; i++) { const yy = 180 + i * 110; if (x > 30 && x < W - 30 && y > yy && y < yy + 96) { choose(g, i, api); return; } } }
 function choose(g, i, api) { if (!g.cards || !g.cards[i] || g.pickT < 0.35) return; apply(g, g.cards[i][0]); g.cards = null; g.sel = 0; startWave(g); Hub.sound.tone(990, 0.1, 'triangle', 0.08); }
+
+function heartIc(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y + s * 0.9); ctx.bezierCurveTo(x - s * 1.3, y, x - s * 0.7, y - s * 0.95, x, y - s * 0.3); ctx.bezierCurveTo(x + s * 0.7, y - s * 0.95, x + s * 1.3, y, x, y + s * 0.9); ctx.fill(); }

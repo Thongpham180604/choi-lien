@@ -19,7 +19,7 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.wl && s.b[s.wl[0]] === 3) Hub.unlock('red'); } },
   draw(ctx, s, ui, t) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
-    text(ctx, T('Ô trống → 🟢 → 🟡 → 🔴 · 3 đèn cùng màu thẳng hàng là thắng', 'Empty → 🟢 → 🟡 → 🔴 · 3 of a colour in a row wins'), W / 2, 34, 12, '#655e85', 'center', 800);
+    { const seq = [['#c9c3dd', T('trống', 'empty')], ['#3fb47a', T('xanh', 'green')], ['#f2c14e', T('vàng', 'yellow')], ['#e8536f', T('đỏ', 'red')]]; let x = W / 2 - 150; ctx.font = '800 12px ' + '"Be Vietnam Pro",system-ui,sans-serif'; seq.forEach(([c, l], i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + 6, 22, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#655e85'; ctx.textAlign = 'left'; ctx.fillText(l + (i < 3 ? '  →' : ''), x + 15, 26); x += 15 + ctx.measureText(l + (i < 3 ? '  →' : '')).width + 10; }); text(ctx, T('3 đèn cùng màu thẳng hàng là thắng · mỗi lượt đổi 1 đèn sang màu kế', '3 of a colour in a row wins · each turn advance one light'), W / 2, 44, 11.5, '#655e85', 'center', 800); }
     ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.roundRect(OX - 10, OY - 10, C * CS + 20, R * CS + 20, 18); ctx.fill();
     for (let i = 0; i < C * R; i++) { const x = OX + (i % C) * CS + CS / 2, y = OY + ((i / C) | 0) * CS + CS / 2, v = s.b[i], win = s.wl && s.wl.includes(i);
       ctx.fillStyle = '#4a4170'; ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.fill();
