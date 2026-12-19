@@ -112,7 +112,8 @@ function stepFighter(b, f, dt) {
   if (fx.burn > 0) { f.hp -= fx.burnDps * dt; if (f.hp <= 1) f.hp = 1; }
   if (!f.clone) f.en = Math.min(100, f.en + 6.5 * f.enMul * (fx.gold ? 3.5 : fx.aura ? 2.2 : 1) * dt);
   // thủ: không đỡ thì hồi; giữ đỡ quá 1 giây thì thanh thủ tự cạn dần (không thể rùa mãi)
-  if (f.st !== 'block') f.guard = Math.min(100, f.guard + 22 * dt); else if (f.t > 1) f.guard = Math.max(0, f.guard - 12 * dt);
+  // vừa đỡ một đòn: thế thủ còn rung, hồi chậm (bị ép liên tục thì thủ cạn dần thật sự)
+  if (f.st !== 'block') f.guard = Math.min(100, f.guard + 22 * dt * (b.t - (f.blkT || -9) < 0.6 ? 0.3 : 1)); else if (f.t > 1) f.guard = Math.max(0, f.guard - 12 * dt);
   if (f.reload > 0) { f.reload -= dt; if (f.reload <= 0) { f.ammo = f.w.fire.mag; b.emit({ k: 'sfx', s: 'reload' }); } }
   // bộ đệm phím: nhấn sớm một chút vẫn ra đòn
   // người chơi: đòn / chiêu đệm 0,26 s (bấm sớm trong lúc thu đòn / khựng đòn vẫn ra đúng khung đầu tiên được phép – không nhanh hơn khi bấm loạn: cổng thu đòn vẫn giữ nhịp);
@@ -717,7 +718,7 @@ const SIG = { brute: 'aggr', duelist: 'bal', lancer: 'def', trickster: 'trick', 
 const PERS_W = { hand: [25, 35, 10, 30], blade: [35, 25, 20, 20], pole: [30, 15, 35, 20], heavy: [30, 40, 25, 5], shield: [25, 10, 55, 10], gun: [40, 20, 20, 20] };
 function hashS(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; }
 // độ khôn theo cấp 1–10: tăng đều tới cấp 6 rồi thoải dần (cấp 7 ~ khá, 8 ~ khó, 9–10 tinh anh) – tránh bước nhảy gắt từ 6 lên 8
-const AI_K = [0, 0.046, 0.122, 0.25, 0.335, 0.44, 0.49, 0.55, 0.6, 0.74];
+const AI_K = [0, 0.046, 0.122, 0.25, 0.335, 0.44, 0.49, 0.56, 0.59, 0.72];
 // Hồ sơ máy theo cấp (1–10): cấp thấp phản xạ chậm, ít đỡ, hay đánh hụt; cấp cao giữ khoảng cách, trừng phạt sơ hở, đỡ/gạt đòn nặng
 export function aiProfile(f) {
   const ai = f.ai; if (ai.p) return ai.p;
@@ -798,7 +799,7 @@ function bossGrab(b, f, o, K) {
 }
 function bossCast(b, f, K, t, sk, fn) { setSt(f, 'cast'); f.castT = t; f.vx = 0; f.mv = null; f.skillId = sk; f.castFn = fn; b.emit({ k: 'cast', id: 'boss', x: f.x, y: f.y - 80, c: K.c, f: f.id, t }); }
 // cân bằng trùm sau khi tầm đánh khớp hình vẽ + va kiếm / hụt đòn / nhử đòn (đo bw4.mjs: người chơi đúng tiến độ thắng ~40–55%)
-const BOSS_DM = 0.95, BOSS_TUNE = { 'Mẫu Hậu Pha Lê': 0.9, 'Crystal Matriarch': 0.9, 'Kiếm Quỷ Vũ Dạ': 0.9, 'Rainnight Blade Demon': 0.9 };
+const BOSS_DM = 0.95, BOSS_TUNE = { 'Kiếm Quỷ Vũ Dạ': 0.94, 'Rainnight Blade Demon': 0.94, 'Chiến Hồn Nguyên Thủy': 1.06, 'The First War Soul': 1.06 };
 function bossThink(b, f, dt, K) {
   const ai = f.ai, inp = f.in, T = b.nearestEnemy(f); if (!T || f.dead) return false;
   const R = b.rand, dx = T.x - f.x, dist = Math.abs(dx), dir = sgn(dx);
@@ -1259,7 +1260,9 @@ export function aiThink(b, f, dt) {
       if (fr && wc === 'fist' && dist < moveReach(f, 'grab') + T.hw * T.sc - 8 && (T.st === 'block' || T.st === 'idle' || (ai.turt || 0) > 0.3) && aiSp(f, inp, 'grab')) return;
       if (fr && wc === 'heavy' && (T.guard < 45 || (ai.turt || 0) > 0.3) && dist > throwR && dist < moveReach(f, 'crush') + T.hw * T.sc - 8 && aiSp(f, inp, 'crush')) return; }
     if (aiMix(b, f, T, P, dist, dir, busy)) return;
-    if (r < (0.16 + (P.cls === 'heavy' ? 0.04 : 0)) * (T.st === 'atk' ? 1 - press : 1)) { if (!busy && free(f) && f.ground && T.st !== 'hit' && T.st !== 'down' && R() < P.feint) { inp.hvy = true; ai.plan = 'feint'; ai.planT = 0.25; ai.fK = 0.25 + R() * 0.3; ai.str = 0; return; } if (k > 0.45 && free(f) && f.ground && R() < P.charge && (dist > tR || P.sig === 'brute')) { ai.plan = 'charge'; ai.planT = hA0 + (P.sig === 'brute' && R() < 0.6 ? 0.82 + R() * 0.1 : 0.2 + R() * 0.4); inp.hvyH = true; } inp.hvy = true; }
+    // nhử đòn: hay bị phản đòn / gạt đòn thì nhử nhiều hơn (đối thủ quen chen vào → đâm vào thế đỡ)
+    if (!busy && free(f) && f.ground && T.st !== 'hit' && T.st !== 'down' && !gun && R() < P.feint * 0.28 * (1 + Math.min(2, ai.pun || 0) * 0.5)) { inp.hvy = true; ai.plan = 'feint'; ai.planT = 0.25; ai.fK = 0.25 + R() * 0.3; ai.str = 0; return; }
+    if (r < (0.16 + (P.cls === 'heavy' ? 0.04 : 0)) * (T.st === 'atk' ? 1 - press : 1)) { if (k > 0.45 && free(f) && f.ground && R() < P.charge && (dist > tR || P.sig === 'brute')) { ai.plan = 'charge'; ai.planT = hA0 + (P.sig === 'brute' && R() < 0.6 ? 0.82 + R() * 0.1 : 0.2 + R() * 0.4); inp.hvyH = true; } inp.hvy = true; }
     else if (r > 1 - dm && dist < myR * 0.5) { inp.dmv = 'backSlash'; inp.mx = -dir; inp.atk = true; }
     else if (r > 1 - dm * (P.pers === 'trick' ? 0.7 : 0.4) && f.st !== 'atk') { inp.dmv = R() < 0.5 ? 'sweep' : 'lowKick'; inp.atk = true; inp.mx = 0; }
     else { inp.atk = true; inp.mx = 0; }
