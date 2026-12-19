@@ -321,7 +321,7 @@ function edge(w, mv) { // đòn trúng bằng lưỡi sắc? (kiếm, mũi giáo
   return w.g === 'heavy' && /axe|cleav|pick|scy/.test(w.tpl || w.base || w.id);
 }
 // nền bản đồ: đá, gỗ, đất, tuyết, ướt; bục nổi trên cao thường là gỗ
-const GMAT = { temple: 'stone', bamboo: 'dirt', roof: 'wood', snow: 'snow', volcano: 'stone', storm: 'wet', sakura: 'dirt', void: 'stone', desert: 'dirt', cavern: 'stone', shrine: 'wet', field: 'dirt' };
+const GMAT = { temple: 'stone', bamboo: 'dirt', roof: 'wood', snow: 'snow', volcano: 'stone', storm: 'wet', sakura: 'dirt', void: 'stone', desert: 'dirt', cavern: 'stone', shrine: 'wet', field: 'dirt', dojo: 'wood' };
 const PMAT = { snow: 'snow', cavern: 'stone', void: 'stone', volcano: 'stone' };
 let fB = null, gMap = 'temple';
 function gmat(y) { return y < -4 ? PMAT[gMap] || 'wood' : GMAT[gMap] || 'stone'; }
