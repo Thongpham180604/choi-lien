@@ -93,7 +93,7 @@ let savedAt = -1e9, savShow = -1e9; const save = () => { persist(); savedAt = pe
 // đợt 11 – bản đồ thế giới: toạ độ 12 vùng trên khung 1000×600 (đường đi uốn từ tây nam lên đông bắc, Hồi II vòng về phía nam) + kiểu riêng (tiêm một lần)
 const AMP = [[92, 470], [196, 352], [322, 444], [388, 272], [520, 352], [604, 206], [724, 300], [812, 148], [900, 270], [866, 430], [718, 500], [548, 520]];
 const AMCSS = `.advmap{max-width:1180px}.advmap .am{display:flex;gap:14px;align-items:stretch}.advmap .amv{flex:1 1 auto;min-width:0;position:relative}
-.advmap svg{display:block;width:100%;height:auto;max-height:calc(100vh - 120px)}.advmap .bg{fill:#14110e;stroke:rgba(236,230,218,.18)}.advmap .fr{fill:none;stroke:rgba(236,230,218,.08);stroke-dasharray:2 6}
+.advmap svg{display:block;width:100%;height:auto;max-height:calc(100cqh - 120px)}.advmap .bg{fill:#14110e;stroke:rgba(236,230,218,.18)}.advmap .fr{fill:none;stroke:rgba(236,230,218,.08);stroke-dasharray:2 6}
 .advmap .mt{fill:none;stroke:rgba(236,230,218,.16);stroke-width:1.2;stroke-linejoin:round}.advmap .wv{fill:none;stroke:rgba(150,180,200,.2);stroke-width:1.2}
 .advmap .rd{fill:none;stroke:rgba(236,230,218,.18);stroke-width:2;stroke-dasharray:3 7;stroke-linecap:round}.advmap .rd.on{stroke:rgba(224,138,110,.55);stroke-dasharray:none}.advmap .rd.sea{stroke-dasharray:1 9;stroke-width:2.6}
 .advmap .act{fill:rgba(236,230,218,.36);font:700 11px system-ui,sans-serif;letter-spacing:.32em}.advmap .cmp circle{fill:none;stroke:rgba(236,230,218,.2)}.advmap .cmp path{fill:rgba(236,230,218,.25)}.advmap .cmp text{fill:rgba(236,230,218,.4);font:700 10px system-ui;text-anchor:middle}
@@ -109,8 +109,8 @@ const AMCSS = `.advmap{max-width:1180px}.advmap .am{display:flex;gap:14px;align-
 .advmap .amd{margin:0 0 6px;font:italic 400 .9rem/1.45 var(--serif,Georgia,serif);color:rgba(236,230,218,.72)}.advmap .amr{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid rgba(236,230,218,.08);font-size:.8rem;color:rgba(236,230,218,.55)}
 .advmap .amr b{color:#ece6da;font-weight:600;text-align:right;display:grid}.advmap .amr b small{font-weight:400;font-style:italic;color:rgba(236,230,218,.5);font-size:.74rem}.advmap .amr b.ok{color:#c8a464}.advmap .amr b.hot{color:#e08a6e}
 .advmap .amb{margin-top:auto;padding-top:8px}.advmap .amb .btn{width:100%}
-@media (max-width:760px),(max-height:460px){.advmap .ami{flex-basis:230px;padding:10px 12px;gap:4px}.advmap .ami h3{font-size:1.05rem}.advmap .amd{font-size:.78rem}.advmap .amr{padding:3px 0;font-size:.72rem}.advmap svg{max-height:calc(100vh - 86px)}}
-@media (max-aspect-ratio:1/1){.advmap .am{flex-direction:column}.advmap .ami{flex-basis:auto}}`;
+@container vp (max-width:760px) or (max-height:460px){.advmap .ami{flex-basis:230px;padding:10px 12px;gap:4px}.advmap .ami h3{font-size:1.05rem}.advmap .amd{font-size:.78rem}.advmap .amr{padding:3px 0;font-size:.72rem}.advmap svg{max-height:calc(100cqh - 86px)}}
+@container vp (max-aspect-ratio:1/1){.advmap .am{flex-direction:column}.advmap .ami{flex-basis:auto}}`;
 // nút cảm ứng riêng của Phiêu lưu (bình thuốc, tương tác): kí hiệu nét vẽ sẵn ra ảnh, main.js vẽ như mọi nút khác (không emoji)
 const BTG = new Map();
 function btnG(kind, r, sc, n) { const key = kind + '|' + r.toFixed(2) + '|' + sc + '|' + (n == null ? '' : n); let cv = BTG.get(key); if (cv) return cv; if (BTG.size > 48) BTG.clear();

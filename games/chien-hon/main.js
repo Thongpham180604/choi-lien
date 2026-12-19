@@ -68,7 +68,9 @@ function resize(rebake) {
   if (grown && G && G.b && boot <= 0) render(Hub.paused ? 1 : acc / STEP, 0);
 }
 let snapCam = false;
-const toLogical = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * VW, (cy - r.top) / r.height * VH]; };
+// toạ độ chạm → đơn vị logic của canvas; khi game đang xoay 90° (orient.js) đổi toạ độ màn hình về khung game trước
+const ORI = window.ChOrient || { rot: false, toLocal: (x, y) => [x, y], rect: (e) => e.getBoundingClientRect(), get w() { return innerWidth; }, get h() { return innerHeight; }, onChange() {} };
+const toLogical = (cx, cy) => { const r = ORI.rect(cv), p = ORI.toLocal(cx, cy); return [(p[0] - r.left) / r.width * VW, (p[1] - r.top) / r.height * VH]; };
 toLogical.vw = () => VW;
 new ResizeObserver(() => resize()).observe(cv.parentElement); window.addEventListener('resize', () => resize());
 
@@ -218,7 +220,8 @@ function labHUD() { const L = G.lab; if (!L) return; if (LAB.hb) labBoxes(); con
   // bảng số liệu phòng tập: 3 cột (đòn vừa rồi · chuỗi · DPS), nhãn in hoa nhỏ, số kiểu serif; chuỗi đang chạy thì vạch than hồng sáng lên
   const narrow = VW < 700, sa = Touch.safe, cw = narrow ? 72 : 92, w = cw * 3, h = narrow ? 46 : 54, x = narrow ? 14 + sa.l : VW - 18 - sa.r - w, y = (narrow ? (VH > VW ? 104 : 86) : 22) + sa.t, live = b.t - L.lastT < 2;
   const cols = [[T('ĐÒN CUỐI', 'LAST HIT'), Math.round(L.last)], [T('CHUỖI', 'CHAIN'), Math.round(L.combo), T('cao nhất ', 'best ') + Math.round(L.best)], ['DPS', Math.round(sum / span)]];
-  ctx.save(); ctx.fillStyle = 'rgba(10,9,8,0.62)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = 'rgba(236,230,218,0.14)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  ctx.save(); if (HK !== 1) { const ax = x + w; ctx.translate(ax, y); ctx.scale(HK, HK); ctx.translate(-ax, -y); } // điện thoại: bảng số phóng quanh góc phải trên
+  ctx.fillStyle = 'rgba(10,9,8,0.62)'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = 'rgba(236,230,218,0.14)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   ctx.fillStyle = live ? HC.acc : 'rgba(236,230,218,0.18)'; ctx.fillRect(x, y + h - 2, w, 2);
   for (let i = 0; i < 3; i++) { const cx = x + i * cw, c = cols[i]; if (i) { ctx.fillStyle = 'rgba(236,230,218,0.1)'; ctx.fillRect(cx, y + 9, 1, h - 18); }
     capsText(c[0], cx + 12, y + (narrow ? 15 : 17), narrow ? 8 : 9, 1.6, HC.dim, 'left');
@@ -570,8 +573,8 @@ let demoSide = 0.5, demoSideT = 0, demoBand = null;
 function demoCam(dt, paused) {
   const c = scene.cam, D = G.dm, b = G.b, [p, q] = b.f; if (!p || !q) return;
   if ((demoSideT -= dt) <= 0) { demoSideT = 0.5; const m = document.querySelector('#ui:not([hidden]) .home .hmenu') || document.querySelector('#ui:not([hidden]) .home'); let side = 0.5;
-    { const br = document.querySelector('#ui:not([hidden]) .home .hbrand .gold') || document.querySelector('#ui:not([hidden]) .home .hbrand'), k = VW / Math.max(1, innerWidth); if (br && m && VH > VW) { const a = br.getBoundingClientRect().bottom * k, bt = m.getBoundingClientRect().top * k; demoBand = bt - a > 60 ? [a, bt] : null; } else demoBand = null; }
-    if (m && VW > VH * 1.2) { const r = m.getBoundingClientRect(), k = VW / Math.max(1, innerWidth), right = (r.right) * k; if (right < VW * 0.72) side = Math.min(0.74, (right + VW) / 2 / VW + 0.02); } demoSide = side; }
+    { const br = document.querySelector('#ui:not([hidden]) .home .hbrand .gold') || document.querySelector('#ui:not([hidden]) .home .hbrand'), k = VW / Math.max(1, ORI.w); if (br && m && VH > VW) { const a = ORI.rect(br).bottom * k, bt = ORI.rect(m).top * k; demoBand = bt - a > 60 ? [a, bt] : null; } else demoBand = null; }
+    if (m && VW > VH * 1.2) { const r = ORI.rect(m), k = VW / Math.max(1, ORI.w), right = (r.right) * k; if (right < VW * 0.72) side = Math.min(0.74, (right + VW) / 2 / VW + 0.02); } demoSide = side; }
   const mid = ((p.rx ?? p.x) + (q.rx ?? q.x)) / 2, land = VW >= VH, T = scene.time;
   // cỡ người ≈ 52% chiều cao màn (khung "điện ảnh" rộng hơn trận đấu một chút), màn dọc thì bé hơn
   const H = (p.hh || 150) * (p.sc || 1) + 14, zt = Math.max(0.3, Math.min(2.1, (land ? 0.44 : demoBand ? (demoBand[1] - demoBand[0]) * 0.8 / VH : 0.17) * VH / H)) * (1 + Math.sin(T * 0.11) * 0.035);
@@ -654,8 +657,13 @@ function portrait(f, P, flip) {
   PORT.set(f, { k: key, c }); return c;
 }
 // bảng võ sĩ: chân dung vuông nhỏ, tên in hoa giãn chữ, máu mảnh màu ngà, khí + thủ là chỉ mảnh bên dưới, nộ là 4 vạch
+// điện thoại: HUD phóng theo kích thước THẬT (1 đơn vị logic ≈ 0,6–0,75 px CSS trên điện thoại ngang → chữ 12 thành 8 px) – HK = đơn vị logic / px CSS, tối đa 1,7.
+// Máy tính: HK = 1, không đổi gì.
+let HK = 1;
+function hudK() { return ORI.phone ? Math.min(1.7, Math.max(1, VH / Math.max(1, boxH || VH))) : 1; }
+function panelK(f, x, y, w, flip, label) { if (HK === 1) { panel(f, x, y, w, flip, label); return; } ctx.save(); ctx.translate(x, y); ctx.scale(HK, HK); panel(f, 0, 0, w / HK, flip, label); ctx.restore(); }
 function panel(f, x, y, w, flip, label) {
-  ctx.save(); const r = f.hp / f.maxHp, narrow = w < 300, P = narrow ? 34 : 42, hpC = r < 0.3 ? HC.hpLo : HC.hp;
+  ctx.save(); const r = f.hp / f.maxHp, narrow = w < 300 && HK === 1, P = narrow ? 34 : 42, hpC = r < 0.3 ? HC.hpLo : HC.hp;
   // chân dung
   const px = flip ? x + w - P : x; ctx.drawImage(portrait(f, P, flip), px, y, P, P);
   if (f.st === 'hit') { ctx.fillStyle = 'rgba(201,87,59,0.3)'; ctx.fillRect(px, y, P, P); }
@@ -721,11 +729,11 @@ function hudEvent(e) {
   else if (e.k === 'rage') { const s = side(e.f); if (s >= 0) banner(s, 'NỘ HỒN', 'SOUL RAGE', HC.accL); }
 }
 function comboHUD(dt, b) {
-  const p1 = G.p1, fs = [p1, G.kind === 'duo' ? G.p2 : null], narrow = VW < 700, sa = Touch.safe, y0 = (narrow ? (VH > VW ? 150 : 104) : 98) + sa.t;
+  const p1 = G.p1, fs = [p1, G.kind === 'duo' ? G.p2 : null], narrow = VW < 700, sa = Touch.safe, y0 = (narrow ? (VH > VW ? 150 : 104) : 98) * HK + sa.t;
   fs.forEach((f, si) => { const C = HFX.combo[si]; if (!f) return; const foe = b.f.find((o) => o.team !== f.team && o.combo >= 2 && o.lastBy && (o.lastBy === f || o.lastBy.team === f.team)), n = foe ? foe.combo : 0;
     if (n > C.n) { C.pop = 1; C.t = 0; C.best = Math.max(C.best, n); } if (n >= 2) { C.n = n; C.t = 0; } else C.t += dt; if (n < 2 && C.t > 0.7) C.n = 0; C.pop = Math.max(0, C.pop - dt * 5);
     if (C.n < 2) return; const right = si === 1, x = right ? VW - 18 - sa.r : 18 + sa.l, a = n >= 2 ? 1 : Math.max(0, 1 - C.t / 0.7), s = 1 + C.pop * 0.12, hot = C.n >= 10;
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y0 + (narrow ? 30 : 36)); ctx.scale(s, s); ctx.textAlign = right ? 'right' : 'left';
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y0 + (narrow ? 30 : 36) * HK); ctx.scale(s * HK, s * HK); ctx.textAlign = right ? 'right' : 'left';
     const big = narrow ? 30 : 38; ctx.font = '400 ' + big + 'px ' + SERIF; const ns = C.n + '', nw = ctx.measureText(ns).width;
     ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,4,3,0.55)'; ctx.strokeText(ns, 0, 0); ctx.fillStyle = hot ? HC.accL : HC.ink; ctx.fillText(ns, 0, 0);
     ctx.font = '800 ' + (narrow ? 9 : 10) + 'px system-ui, sans-serif'; ls(3); const hx = right ? -nw - 8 : nw + 8; ctx.fillStyle = HC.mut; ctx.fillText(T('ĐÒN', 'HITS'), hx, -4);
@@ -734,8 +742,8 @@ function comboHUD(dt, b) {
     ctx.restore(); });
   // dòng chú thích: gạch chỉ + chữ in hoa giãn, trượt nhẹ vào rồi mờ đi
   HFX.ban = HFX.ban.filter((B) => (B.t += dt) < 1.3);
-  for (const B of HFX.ban) { const right = B.side === 1, k = Math.min(1, B.t / 0.15), out = B.t > 1 ? (B.t - 1) / 0.3 : 0, y = y0 + (narrow ? 56 : 66), dx = (1 - k) * 18 * (right ? 1 : -1);
-    ctx.save(); ctx.globalAlpha = (1 - out) * k; ctx.font = '800 ' + (narrow ? 10 : 11) + 'px system-ui, sans-serif'; ls(3); const tw = ctx.measureText(B.s).width, x0 = right ? VW - 18 - sa.r + dx : 18 + sa.l + dx;
+  for (const B of HFX.ban) { const right = B.side === 1, k = Math.min(1, B.t / 0.15), out = B.t > 1 ? (B.t - 1) / 0.3 : 0, y = y0 + (narrow ? 56 : 66) * HK, dx = (1 - k) * 18 * (right ? 1 : -1);
+    ctx.save(); ctx.globalAlpha = (1 - out) * k; ctx.font = '800 ' + Math.round((narrow ? 10 : 11) * HK) + 'px system-ui, sans-serif'; ls(3); const tw = ctx.measureText(B.s).width, x0 = right ? VW - 18 - sa.r + dx : 18 + sa.l + dx;
     ctx.fillStyle = B.c; ctx.fillRect(right ? x0 - 22 : x0, y - 4, 16, 1); ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(B.s, right ? x0 - 30 : x0 + 30, y); ls(0);
     if (B.t < 0.25) { ctx.globalAlpha = 0.5 * (1 - B.t / 0.25); ctx.fillRect(right ? x0 - 30 - tw : x0 + 30, y + 5, tw, 1); } ctx.restore(); }
 }
@@ -749,28 +757,32 @@ function capsText(s, x, y, px, sp, col, align) { ctx.font = '800 ' + px + 'px sy
 let scrG = null, scrK = '';
 function topScrim(sa) { const br = Math.round((scene.bright || 0) * 4) / 4, h = Math.min(130, VH * 0.2) * (1 + br * 0.25) + sa.t, key = VW + 'x' + h + 'b' + br; if (scrK !== key) { scrK = key; scrG = ctx.createLinearGradient(0, 0, 0, h); scrG.addColorStop(0, 'rgba(6,5,4,' + (0.62 + br * 0.18).toFixed(2) + ')'); scrG.addColorStop(0.55, 'rgba(6,5,4,' + (0.28 + br * 0.2).toFixed(2) + ')'); scrG.addColorStop(1, 'rgba(6,5,4,0)'); } ctx.fillStyle = scrG; ctx.fillRect(0, 0, VW, h); }
 function drawHUD(dt) {
-  ADVH.touch = Touch.on; const k = G.kind, b = G.b, p1 = G.p1, touch = Touch.on, narrow = VW < 700, sa = Touch.safe, L = 18 + sa.l, R = 18 + sa.r, TP = 14 + sa.t; // lề an toàn: tai thỏ/Dynamic Island/thanh home
+  HK = hudK(); ADVH.touch = Touch.on; const k = G.kind, b = G.b, p1 = G.p1, touch = Touch.on, narrow = VW < 700, sa = Touch.safe, L = 18 + sa.l, R = 18 + sa.r, TP = 14 + sa.t; // lề an toàn: tai thỏ/Dynamic Island/thanh home
   ctx.save();
   if (k !== 'duo') lowHP(p1);
   topScrim(sa);
   if (G.phase === 'ko') { const t = G.phaseT, lb = Math.min(1, t / 0.35) * (1 - Math.max(0, (t - 2.1) / 0.3)) * VH * 0.09; ctx.fillStyle = 'rgba(4,4,3,0.94)'; ctx.fillRect(0, 0, VW, lb); ctx.fillRect(0, VH - lb, VW, lb); }
-  if (k === 'adv') { ctx.save(); ctx.translate(sa.l, sa.t); G.adv.hud(ctx, VW - sa.l - sa.r, VH - sa.t - sa.b, ADVH); ctx.restore(); } // HUD phiêu lưu vẽ trong khung an toàn
-  else if (k === 'lab' || k === 'tut') panel(p1, L, TP, Math.min(360, VW * 0.38), false);
+  if (k === 'adv') { ctx.save(); ctx.translate(sa.l, sa.t); if (HK !== 1) ctx.scale(HK, HK); G.adv.hud(ctx, (VW - sa.l - sa.r) / HK, (VH - sa.t - sa.b) / HK, ADVH); ctx.restore(); } // điện thoại: cả HUD phiêu lưu phóng theo HK // HUD phiêu lưu vẽ trong khung an toàn
+  else if (k === 'lab' || k === 'tut') panelK(p1, L, TP, Math.min(360 * HK, VW * (HK > 1 ? 0.27 : 0.38)), false);
   else if (k === 'squad' || k === 'surv') {
-    panel(p1, L, TP, Math.min(360, narrow ? VW * 0.5 : VW * 0.38), false);
-    const foes = SQF2; foes.length = 0; for (const f of b.f) if (f.team === 1 && f.main && !f.dead) foes.push(f); const lw = narrow ? 130 : 170, x = VW - R - lw;
-    const head = ((k === 'surv' ? T('ĐỢT ', 'WAVE ') + G.wave + '   ·   ' : '') + T('CÒN ', 'LEFT ') + foes.length); capsText(head, VW - R, TP + 10, narrow ? 10 : 11, 2.5, HC.ink, 'right');
-    ctx.fillStyle = HC.acc; ctx.fillRect(VW - R - 24, TP + 16, 24, 1);
-    for (let i = 0, n = Math.min(foes.length, narrow ? 3 : 5); i < n; i++) { const f = foes[i], y = TP + 28 + i * 24; capsText((f.name || '').toUpperCase(), VW - R, y + 8, narrow ? 9 : 10, 1.5, f.boss ? HC.accL : HC.mut, 'right'); bar(x, y + 13, lw, 3, f.hp, f.maxHp, HC.hp, null, f, true, 0); }
+    panelK(p1, L, TP, Math.min(360 * HK, narrow ? VW * 0.5 : VW * 0.38), false);
+    const foes = SQF2; foes.length = 0; for (const f of b.f) if (f.team === 1 && f.main && !f.dead) foes.push(f); const lw = narrow ? 130 : 170;
+    let RX = VW - R, TY = TP; if (HK !== 1) { ctx.save(); ctx.translate(RX, TY); ctx.scale(HK, HK); RX = 0; TY = 0; } const x = RX - lw;
+    const head = ((k === 'surv' ? T('ĐỢT ', 'WAVE ') + G.wave + '   ·   ' : '') + T('CÒN ', 'LEFT ') + foes.length); capsText(head, RX, TY + 10, narrow ? 10 : 11, 2.5, HC.ink, 'right');
+    ctx.fillStyle = HC.acc; ctx.fillRect(RX - 24, TY + 16, 24, 1);
+    for (let i = 0, n = Math.min(foes.length, narrow || HK !== 1 ? 3 : 5); i < n; i++) { const f = foes[i], y = TY + 28 + i * 24; capsText((f.name || '').toUpperCase(), RX, y + 8, narrow ? 9 : 10, 1.5, f.boss ? HC.accL : HC.mut, 'right'); bar(x, y + 13, lw, 3, f.hp, f.maxHp, HC.hp, null, f, true, 0); }
+    if (HK !== 1) ctx.restore();
   } else {
-    const w = narrow ? (VW - L - R - 16) / 2 : Math.min(420, (VW - sa.l - sa.r) * 0.4); panel(p1, L, TP, w, false, k === 'duo' ? 'P1' : null); const foe = k === 'duo' ? G.p2 : G.foe; if (foe) panel(foe, VW - R - w, TP, w, true, k === 'duo' ? 'P2' : null);
+    const w = narrow ? (VW - L - R - 16) / 2 : Math.min(420 * (HK > 1 ? 1.15 : 1), (VW - sa.l - sa.r) * 0.4); panelK(p1, L, TP, w, false, k === 'duo' ? 'P1' : null); const foe = k === 'duo' ? G.p2 : G.foe; if (foe) panelK(foe, VW - R - w, TP, w, true, k === 'duo' ? 'P2' : null);
+    if (HK !== 1) { ctx.save(); ctx.translate(VW / 2, sa.t); ctx.scale(HK, HK); ctx.translate(-VW / 2, -sa.t); } // số hiệp phóng theo HK quanh giữa trên
     // số hiệp thắng + tên hiệp: giữa trên (màn dọc: xuống dưới thanh máu)
     const need = k === 'camp' || k === 'boss' ? 1 : k === 'rank' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2), cy = (narrow ? 84 : 20) + sa.t;
     const rl = (k === 'camp' ? T('CHƯƠNG ', 'CH. ') + (G.cfg.ch + 1) + ' · ' + (G.cfg.fi + 1) + '/' + CAMPAIGN[G.cfg.ch].fights.length : T('HIỆP ', 'ROUND ') + G.round).toUpperCase(); // chiến dịch: tên đối thủ đã có ở bảng phải → giữa ghi chương · trận
-    ctx.font = '800 10px system-ui, sans-serif'; ls(3); let rs = rl, mw = narrow ? VW * 0.5 : Math.max(120, VW - 2 * (L + w) - 40); while (rs.length > 4 && ctx.measureText(rs).width > mw) rs = rs.slice(0, -2) + '…'; ls(0);
+    ctx.font = '800 10px system-ui, sans-serif'; ls(3); let rs = rl, mw = (narrow ? VW * 0.5 : Math.max(120, VW - 2 * (L + w) - 40)) / HK; while (rs.length > 4 && ctx.measureText(rs).width > mw) rs = rs.slice(0, -2) + '…'; ls(0);
     capsText(rs, VW / 2, cy + 4, 10, 3, 'rgba(236,230,218,0.8)');
     if (need > 1) for (let t = 0; t < 2; t++) for (let i = 0; i < need; i++) { const x = VW / 2 + (t ? 1 : -1) * (12 + i * 12), yy = cy + 16; ctx.beginPath(); ctx.arc(x, yy, 3, 0, 7); if (i < G.wins[t]) { ctx.fillStyle = HC.ink; ctx.fill(); } else { ctx.fillStyle = 'rgba(6,5,4,0.45)'; ctx.fill(); ctx.strokeStyle = 'rgba(236,230,218,0.5)'; ctx.lineWidth = 1; ctx.stroke(); } }
     else { ctx.fillStyle = HC.hair; ctx.fillRect(VW / 2 - 14, cy + 12, 28, 1); }
+    if (HK !== 1) ctx.restore();
   }
   comboHUD(dt, b);
   RU.hud(ctx, G, VW, VH, sa); // giờ, mục tiêu sao, đối thủ phụ, biến thể đợt (rules.js)
@@ -783,7 +795,7 @@ function drawHUD(dt) {
     if (t >= 0) { const s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH', 'FIGHT'); big(s, t < 0.9 ? HC.ink : HC.accL, 1 + Math.max(0, 0.2 - (t % 0.9)) * 0.4, t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6); } }
   if (G.phase === 'ko') koHUD(b);
   // nút tạm dừng (cảm ứng): vòng chỉ mảnh
-  if (touch && !(G.phase === 'intro' && vsOn() && G.phaseT < VS_T)) { const [px, py] = pausePos(); ctx.fillStyle = 'rgba(10,9,8,0.42)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 18, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = HC.ink; ctx.fillRect(px - 5, py - 6, 2.5, 12); ctx.fillRect(px + 2.5, py - 6, 2.5, 12); }
+  if (touch && !(G.phase === 'intro' && vsOn() && G.phaseT < VS_T)) { const [px, py] = pausePos(), q = HK; ctx.fillStyle = 'rgba(10,9,8,0.42)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 18 * q, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = HC.ink; ctx.fillRect(px - 5 * q, py - 6 * q, 2.5 * q, 12 * q); ctx.fillRect(px + 2.5 * q, py - 6 * q, 2.5 * q, 12 * q); }
   ctx.restore();
 }
 // ---------- màn VS trước trận: hai võ sĩ trong bóng tối, tên chữ có chân, chỉ mảnh ở giữa ----------
@@ -886,7 +898,7 @@ function big(s, c, sc, life, sub, subA, P) { const narrow = VW < 700, fsz = narr
 // nút tạm dừng: tránh tai thỏ và vùng vuốt thanh home (Touch.safe theo đơn vị logic); mảng dùng lại, không tạo rác mỗi khung
 const PP = [0, 0];
 // màn dọc: góc trên trái dưới thanh máu – góc dưới trái là chỗ ngón cái đặt cần di chuyển (chạm nhầm = dừng trận)
-function pausePos() { const sa = Touch.safe; if (VH > VW) { PP[0] = 34 + sa.l; PP[1] = 118 + sa.t; } else { PP[0] = VW / 2; PP[1] = VH - 26 - sa.b; } return PP; }
+function pausePos() { const sa = Touch.safe; if (VH > VW) { PP[0] = 34 + sa.l; PP[1] = 118 + sa.t; } else { PP[0] = VW / 2; PP[1] = VH - 26 * HK - sa.b; } return PP; }
 // nút cảm ứng vẽ sẵn thành ảnh theo (kiểu, màu, bán kính, độ nét màn hình): mỗi khung chỉ còn 2 drawImage/nút thay vì 4–5 đường tròn khử răng cưa + biểu tượng nhiều nét
 // (11 nút × 120 Hz trên điện thoại). Trông y hệt bản vẽ trực tiếp; cache tự xoá khi đổi cỡ / bậc chất lượng.
 const BTC = new Map(); let btcSC = 0;
@@ -907,7 +919,7 @@ function drawTouch() {
   const fs = TFS; TFS[0] = G.p1; TFS[1] = G.kind === 'duo' ? G.p2 : null; const now = performance.now(), tA = S.opt.tbA || 1; ctx.save(); ctx.globalAlpha = tA;
   for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(10,9,8,0.22)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(st.ox, st.oy, 70, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(236,230,218,0.3)'; ctx.beginPath(); ctx.arc(st.x, st.y, 26, 0, 7); ctx.fill(); }
   if (Touch.sticks[0].id != null) G.moved = true;
-  if (Touch.sticks[0].id == null && Touch.sides === 1 && !G.moved) capsText(T('CHẠM & KÉO ĐỂ DI CHUYỂN', 'TOUCH & DRAG TO MOVE'), VW * (VH > VW ? 0.3 : 0.2), VH - (VH > VW ? 90 : 30), 9, 2.5, HC.dim);
+  if (Touch.sticks[0].id == null && Touch.sides === 1 && !G.moved) capsText(T('CHẠM & KÉO ĐỂ DI CHUYỂN', 'TOUCH & DRAG TO MOVE'), VW * (VH > VW ? 0.3 : 0.2), VH - (VH > VW ? 90 : 30) - Touch.safe.b, Math.round(9 * HK), 2.5, HK > 1 ? HC.mut : HC.dim);
   const hl = G.kind === 'tut' ? Tut.hl() : null; // hướng dẫn: nút cần bấm nháy vòng sáng
   for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.key || (bt.key = bt.side + bt.id)); let fill = 'rgba(10,9,8,0.32)', ring = 'rgba(236,230,218,0.34)', cdK = 0, rdy = true, sk = null;
     if (bt.id[0] === 's') { const id = f.skills[+bt.id[1]]; if (!id) continue; sk = SKILL[id]; const cd = Math.max(0, f.cd[id] || 0); cdK = cd / (sk.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1))); rdy = cd <= 0 && f.en >= sk.cost; ring = rdy ? 'rgba(236,230,218,0.5)' : 'rgba(236,230,218,0.16)'; }
@@ -922,13 +934,17 @@ function drawTouch() {
       ctx.strokeStyle = bt.id === 'rage' ? HC.accL : 'rgba(236,230,218,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 1, -Math.PI / 2 + Math.PI * 2 * cdK, Math.PI * 1.5); ctx.stroke(); }
     ctx.globalAlpha = (rdy || !sk ? 0.95 : 0.4) * Math.max(0.6, tA);
     if (sk) { const gs = r * 1.05; const g2 = gs * 0.82; ctx.drawImage(skGlyph(sk, g2), bt.x - g2 / 2, bt.y - g2 / 2, g2, g2); }
+    // điện thoại: số giây hồi chiêu ngay trên nút (dễ đọc hơn cung mảnh) · thiếu khí: chấm đỏ góc dưới
+    if (sk && HK > 1) { const cd = Math.max(0, f.cd[f.skills[+bt.id[1]]] || 0); ctx.globalAlpha = Math.max(0.85, tA);
+      if (cd > 0) { ctx.font = '800 ' + Math.round(r * 0.62) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,4,3,0.7)'; const cs = cd < 1 ? cd.toFixed(1) : Math.ceil(cd) + ''; ctx.strokeText(cs, bt.x, bt.y + r * 0.22); ctx.fillStyle = HC.ink; ctx.fillText(cs, bt.x, bt.y + r * 0.22); }
+      else if (f.en < sk.cost) { ctx.fillStyle = HC.accL; ctx.beginPath(); ctx.arc(bt.x + r * 0.68, bt.y + r * 0.68, Math.max(3, r * 0.14), 0, 7); ctx.fill(); } }
     else { let sp = bt.spG; if (!sp || bt.spGr !== r || bt.spGSC !== SC) { sp = bt.spG = btnGlyph(bt.id, r); bt.spGr = r; bt.spGSC = SC; } const h = sp.h; ctx.drawImage(sp, bt.x - h, bt.y - h, h * 2, h * 2); }
     ctx.globalAlpha = tA;
     if (hl && bt.side === 0 && hl.includes(bt.id)) { const k = (now % 1100) / 1100; ctx.strokeStyle = 'rgba(224,138,110,' + (0.9 - k * 0.85).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 4 + k * 12, 0, 7); ctx.stroke(); ctx.strokeStyle = HC.accL; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 2, 0, 7); ctx.stroke(); } }
   ctx.restore();
 }
 // chạm nút tạm dừng
-cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 32) { e.stopImmediatePropagation(); Hub.pause(); } });
+cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 32 * HK) { e.stopImmediatePropagation(); Hub.pause(); } });
 // chuột: nhân vật quay theo con trỏ
 let mouseL = null, mouseT = 0, touchT = 0;
 cv.addEventListener('mousemove', (e) => { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; mouseL = toLogical(e.clientX, e.clientY); mouseT = performance.now(); });
@@ -1004,7 +1020,7 @@ window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v
   // gợi ý xoay ngang: khi đang hiện thì GIỮ trận (rotHold – cả màn VS lẫn giao tranh đứng yên), xoay ngang hoặc bấm "Vẫn chơi dọc" là chạy tiếp
   const rp = rot.querySelector('p'), rb = $('rotok'); let lang = '';
   const texts = () => { const l = Hub.lang(); if (l === lang) return; lang = l; { const ic = rot.querySelector('div'); if (ic) ic.innerHTML = svgIcon('rotate'); } rp.textContent = T('Xoay ngang điện thoại để chơi đã nhất', 'Rotate your phone to landscape for the best experience'); rb.textContent = T('Vẫn chơi dọc', 'Keep portrait'); cv.setAttribute('aria-label', T('Đấu trường', 'Arena')); };
-  const checkRot = () => { texts(); const portrait = innerHeight > innerWidth * 1.1; rot.hidden = dismissed || !Hub.isTouch || !portrait || !G || G.kind === 'demo' || !$('ui').hidden; rotHold = !rot.hidden && !!G && G.kind !== 'demo'; };
+  const checkRot = () => { texts(); const portrait = ORI.h > ORI.w * 1.1; /* đang tự xoay ngang (orient.js): khung game đã ngang → không gợi ý */ rot.hidden = dismissed || !Hub.isTouch || !portrait || !G || G.kind === 'demo' || !$('ui').hidden; rotHold = !rot.hidden && !!G && G.kind !== 'demo'; };
   $('rotok').onclick = () => { dismissed = true; rot.hidden = true; rotHold = false; };
   setInterval(() => { checkRot(); $('app').classList.toggle('fight', !!G && G.kind !== 'demo' && $('ui').hidden && Touch.on); }, 250); addEventListener('resize', checkRot); rotCheck = checkRot; checkRot();
 })();

@@ -1,0 +1,274 @@
+/* Chiến Hồn – giao diện riêng cho ĐIỆN THOẠI cầm ngang (html.phl: ngang thật hoặc game tự xoay 90°, orient.js).
+   Máy tính không bao giờ có lớp này → giao diện máy tính giữ nguyên từng điểm ảnh.
+   Nguyên tắc: chữ thân ≥ 13 px, tiêu đề ≥ 16 px, vùng chạm ≥ 44 px, ít mục mỗi màn, nút chính ở tầm ngón cái (đáy / cạnh phải),
+   danh sách cuộn mượt, không có gì chỉ hiện khi rê chuột. */
+
+/* ---------- chữ tối thiểu 13 px (sinh tự động từ mọi quy tắc có cỡ chữ < 13 px trong style.css / ui2.css / modeui.js / adv.js) ---------- */
+html.phl .advmap .act,
+html.phl .advmap .amd,
+html.phl .advmap .amk,
+html.phl .advmap .amn .num,
+html.phl .advmap .amr,
+html.phl .advmap .amr b small,
+html.phl .ahero .ah-tags i,
+html.phl .ahero p,
+html.phl .ahero small,
+html.phl .btn,
+html.phl .card em,
+html.phl .card small,
+html.phl .chip,
+html.phl .chips.segc .chip,
+html.phl .cmpb small,
+html.phl .cmpnote,
+html.phl .cmpr,
+html.phl .dirl .dn,
+html.phl .dirl .dn kbd,
+html.phl .dirw .dirl li,
+html.phl .dirw summary,
+html.phl .fit b,
+html.phl .grade small,
+html.phl .hd h2 small,
+html.phl .howto .spl li,
+html.phl .howto2 summary,
+html.phl .hub-btn,
+html.phl .labbar .lbody button,
+html.phl .labbar .lhd,
+html.phl .labbar .li,
+html.phl .labbar .li .lv2,
+html.phl .labbar .ltog,
+html.phl .labbar button,
+html.phl .labbar.tch .li,
+html.phl .labbar.tch .ltog,
+html.phl .lksum,
+html.phl .lksum b,
+html.phl .loadc small,
+html.phl .lookw .lkc .chip,
+html.phl .lv,
+html.phl .malt small,
+html.phl .malt span,
+html.phl .mapc i.hz,
+html.phl .mapc span,
+html.phl .mapc.boss small,
+html.phl .mb-foe small,
+html.phl .mch-k,
+html.phl .mchest b,
+html.phl .mchest small,
+html.phl .mini.empty,
+html.phl .mlab,
+html.phl .mn-chal small,
+html.phl .mn-main small,
+html.phl .mnode .mn,
+html.phl .mnode .mt small,
+html.phl .mo-card small,
+html.phl .mo-k,
+html.phl .mobj em.new,
+html.phl .mobj li em,
+html.phl .mr-cur small,
+html.phl .mr-stats small,
+html.phl .mres-story small,
+html.phl .mrule b,
+html.phl .mrule small,
+html.phl .mrw,
+html.phl .mrwd small,
+html.phl .mstory.out b,
+html.phl .mswin b,
+html.phl .mswin small,
+html.phl .mtab b,
+html.phl .mtab i,
+html.phl .mtab small,
+html.phl .mtier b,
+html.phl .mtier em,
+html.phl .mtier small,
+html.phl .node .rw,
+html.phl .node small,
+html.phl .pvgs,
+html.phl .pvinfo small,
+html.phl .pvl,
+html.phl .pvn small,
+html.phl .pvst,
+html.phl .pz .note,
+html.phl .pz-b,
+html.phl .pz-k,
+html.phl .pz-keys,
+html.phl .pz-sm small,
+html.phl .pz-st b em,
+html.phl .pz-st small,
+html.phl .pz-stats small,
+html.phl .pz-sub,
+html.phl .pz-tabs button,
+html.phl .pz-tabs button span,
+html.phl .pz-tip,
+html.phl .pz-tip b,
+html.phl .pz-w small,
+html.phl .quest .qt small,
+html.phl .res .kicker,
+html.phl .reward small,
+html.phl .rmeta,
+html.phl .row .btn,
+html.phl .rt,
+html.phl .rtip b,
+html.phl .sb,
+html.phl .seg button b,
+html.phl .seg button small,
+html.phl .setup2 .mapc span,
+html.phl .shopi .btn,
+html.phl .sinfo .where,
+html.phl .slot i,
+html.phl .slot small,
+html.phl .stats small,
+html.phl .tabs button,
+html.phl .tgl small,
+html.phl .tier small,
+html.phl .tutbar .fin .tk,
+html.phl .tutbar .gc,
+html.phl .tutbar .gm,
+html.phl .tutbar .gm .lv,
+html.phl .tutbar .gt b,
+html.phl .tutbar .tbtn,
+html.phl .tutbar .tli,
+html.phl .tutbar .tli i,
+html.phl .tutbar .tmsg,
+html.phl .tutbar .tn,
+html.phl .tutbar .tnote,
+html.phl .tutbar .tsum,
+html.phl .tutbar .tt,
+html.phl .tutcall small,
+html.phl .vdots,
+html.phl .vdots b,
+html.phl h3:not([class]) { font-size: 13px; }
+
+/* ---------- nền tảng ---------- */
+html.phl .ui { padding: max(6px, var(--sa-t)) max(12px, var(--sa-r)) max(8px, var(--sa-b)) max(12px, var(--sa-l)); scroll-behavior: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+html.phl .scr { max-width: none; }
+html.phl :is(.ui, .hub-ov, .labbar, .tutbar, .mo-ov) { -webkit-tap-highlight-color: transparent; }
+/* chữ phụ: không nhỏ hơn 13 px; chữ in hoa giãn ít lại cho dễ đọc */
+html.phl .ui small, html.phl .mo-ov small, html.phl .hub-ov small { font-size: 13px; letter-spacing: .01em; }
+html.phl .ui h3:not([class]), html.phl .mo-ov h3:not([class]) { font-size: 13px; letter-spacing: .14em; margin: 12px 0 8px; }
+html.phl .note, html.phl .ui p { font-size: 14px; line-height: 1.5; }
+html.phl .btn { min-height: 48px; font-size: 14px; letter-spacing: .1em; padding: 0 18px; }
+html.phl .row .btn { min-height: 48px; font-size: 14px; }
+html.phl .chip, html.phl .chips.segc .chip { min-height: 44px; font-size: 13px; letter-spacing: .06em; padding: 6px 14px; }
+html.phl .tabs { margin-bottom: 8px; }
+html.phl .tabs button { min-height: 46px; font-size: 13.5px; letter-spacing: .08em; padding: 0 14px; }
+html.phl .kicker { font-size: 13px !important; letter-spacing: .2em !important; }
+html.phl .badge { font-size: 13px; min-width: 20px; height: 20px; }
+html.phl .rt, html.phl .insp, html.phl .pg-rn { font-size: 13px; }
+html.phl input, html.phl select, html.phl textarea { font-size: 16px; } /* iOS: chữ < 16 px làm trang tự phóng to khi gõ */
+html.phl .tools input, html.phl .tools select { min-height: 44px; }
+
+/* ---------- thanh tiêu đề màn phụ: gọn 52 px, nút lùi to bên trái, vàng + phóng to bên phải ---------- */
+html.phl .hd { padding: 4px 58px 6px 2px; gap: 10px; min-height: 52px; background: linear-gradient(180deg, rgba(10,9,8,.96) 70%, rgba(10,9,8,0)); }
+html.phl .hd h2 { font-size: 18px; letter-spacing: .12em; }
+html.phl .hd h2 small { font-size: 13px; letter-spacing: .12em; }
+html.phl .hd .gold { font-size: 15px; padding: 6px 12px; }
+html.phl .back { width: 46px; height: 46px; }
+html.phl .ui:not([hidden]) ~ .fs { width: 46px; height: 46px; top: max(6px, var(--sa-t)); right: max(10px, var(--sa-r)); }
+
+/* ---------- trang chủ: thanh thương hiệu · hàng "tiếp theo" · băng chế độ cuộn ngang 2 tầng · thanh điều hướng đáy ---------- */
+html.phl .ui[data-scr="home"] { overflow: hidden; background: linear-gradient(90deg, rgba(8,7,6,.9) 0%, rgba(8,7,6,.62) 55%, rgba(8,7,6,.2) 100%); }
+html.phl .scr.home { width: 100%; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 0; justify-items: stretch; align-content: stretch; }
+html.phl .scr.home .hbrand { display: flex; align-items: center; gap: 12px; padding: 0 60px 0 2px; min-height: 46px; text-align: left; }
+html.phl .scr.home .hbrand .kicker, html.phl .scr.home .hbrand .sub { display: none; }
+html.phl .scr.home .hbrand h1 { font-size: 22px; letter-spacing: .2em; margin: 0; white-space: nowrap; }
+html.phl .scr.home .hbrand .gold.big { font-size: 15px; padding: 5px 12px; margin: 0; }
+html.phl .scr.home .hmenu { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px; min-height: 0; width: 100%; padding: 0; }
+html.phl .scr.home .tutcall { margin: 0; }
+html.phl .scr.home .mnext { margin: 0; min-height: 0; gap: 8px; }
+html.phl .scr.home .mnext > button { min-height: 52px; }
+html.phl .scr.home .mnext b { font-size: 15px; }
+/* chế độ: thẻ to (biểu tượng + tên 15 px + mô tả 13 px), 2 tầng, vuốt ngang, bắt dính từng cột */
+html.phl .scr.home .modes { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, minmax(0, 1fr)); grid-template-columns: none; grid-auto-columns: minmax(176px, calc((100% - 24px) / 3.3)); gap: 8px; width: auto; min-height: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 calc(-1 * max(12px, var(--sa-r))) 0 0; padding-right: max(12px, var(--sa-r)); }
+html.phl .scr.home .modes::-webkit-scrollbar { display: none; }
+html.phl .scr.home .mode, html.phl .scr.home .mode.hero { grid-column: auto; grid-row: auto; scroll-snap-align: start; min-height: 0; height: auto; padding: 10px 12px; display: grid; grid-template-columns: 30px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: start; gap: 4px 10px; text-align: left; box-shadow: none; overflow: hidden; }
+html.phl .scr.home .mode.hero { grid-row: span 2; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); align-content: end; padding: 14px; background: linear-gradient(160deg, rgba(150,52,32,.55), rgba(14,12,11,.92) 70%); box-shadow: inset 3px 0 0 var(--acc-h); }
+html.phl .scr.home .mode .mi, html.phl .scr.home .mode.hero .mi { position: static; transform: none; width: 30px; height: 30px; font-size: 0; opacity: 1; display: grid; place-items: center; color: var(--gold2); }
+html.phl .scr.home .mode .mi .gl { width: 24px; height: 24px; }
+html.phl .scr.home .mode.hero .mi { width: 40px; height: 40px; } html.phl .scr.home .mode.hero .mi .gl { width: 34px; height: 34px; }
+html.phl .scr.home .mode .mt { display: grid; gap: 3px; min-width: 0; grid-row: span 2; align-content: center; }
+html.phl .scr.home .mode.hero .mt { grid-row: auto; }
+html.phl .scr.home .mode b, html.phl .scr.home .mode.hero b { font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.phl .scr.home .mode.hero b { font-family: var(--serif); font-size: 22px; font-weight: 600; letter-spacing: .12em; }
+html.phl .scr.home .mode small, html.phl .scr.home .mode.hero small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.3; color: var(--mut); letter-spacing: 0; text-transform: none; }
+html.phl .scr.home .mode.hero small { -webkit-line-clamp: 3; color: rgba(236,230,218,.82); }
+/* điều hướng đáy: 6 ô ngang, biểu tượng trên chữ, trong tầm ngón cái */
+html.phl .scr.home .hsec { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 0; margin: 0 calc(-1 * max(12px, var(--sa-r))) calc(-1 * max(8px, var(--sa-b))) calc(-1 * max(12px, var(--sa-l))); padding: 0 max(12px, var(--sa-r)) max(2px, var(--sa-b)) max(12px, var(--sa-l)); border-top: 1px solid var(--line2); background: rgba(10,9,8,.94); }
+html.phl .scr.home .hsec .btn { position: relative; min-height: 54px; height: 54px; padding: 4px 2px 3px; display: grid; grid-template-rows: 22px auto; justify-items: center; align-content: center; gap: 3px; border: 0; border-radius: 0; background: none; font-size: 13px; letter-spacing: .03em; white-space: nowrap; color: var(--mut); }
+html.phl .scr.home .hsec .btn .gl { width: 20px; height: 20px; color: var(--gold); }
+html.phl .scr.home .hsec .btn.primary { background: none; color: var(--ink); box-shadow: inset 0 2px 0 var(--acc-h); }
+html.phl .scr.home .hsec .btn .badge { position: absolute; top: 4px; left: calc(50% + 8px); margin: 0; }
+html.phl .scr.home .hsec .btn > span:not(.badge) { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+@container vp (max-height: 345px) {
+  html.phl .scr.home .hbrand { min-height: 40px; } html.phl .scr.home .hbrand h1 { font-size: 19px; }
+  html.phl .scr.home .mnext > button { min-height: 46px; } html.phl .scr.home .mnext small { display: none; }
+  html.phl .scr.home .mode small { -webkit-line-clamp: 1; } html.phl .scr.home .mode { padding: 6px 10px; }
+  html.phl .scr.home .hsec .btn { min-height: 50px; height: 50px; }
+}
+
+/* ---------- chuẩn bị trận (Đấu đơn / 2 người / Một chọi đội / Sinh tồn): hai ngăn cuộn riêng ----------
+   trái: lưới đấu trường 2 cột thẻ to · phải: ảnh đấu trường đã chọn, bộ đồ, độ khó, số hiệp, đối thủ + nút VÀO TRẬN luôn ở đáy (ngón cái phải) */
+html.phl .ui:has(> .scr > .setup2) { overflow: hidden; padding-bottom: 0; }
+html.phl .scr:has(> .setup2) { height: 100%; display: flex; flex-direction: column; }
+html.phl .scr:has(> .setup2) > .hd { flex: none; position: static; margin: 0 -4px; }
+html.phl .setup2 { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; margin: 0; }
+html.phl .setup2 > .s-main, html.phl .setup2 > .s-side { min-height: 0; height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; position: static; display: block; padding-bottom: max(8px, var(--sa-b)); }
+html.phl .setup2 > .s-main::-webkit-scrollbar, html.phl .setup2 > .s-side::-webkit-scrollbar { display: none; }
+html.phl .setup2 > .s-side { padding-bottom: 0; }
+html.phl .setup2 .s-main > h3:first-child, html.phl .setup2 .s-side > h3:first-child { margin-top: 2px; }
+html.phl .setup2 .maps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; gap: 8px; overflow: visible; margin: 0; padding: 0; }
+html.phl .setup2 .mapc { height: 78px; aspect-ratio: auto; width: 100%; }
+html.phl .setup2 .mapc span { font-size: 13.5px; letter-spacing: .06em; padding: 6px 9px; }
+html.phl .setup2 .mapc i.hz { font-size: 13px; letter-spacing: .04em; }
+html.phl .setup2 .ahero { display: grid; aspect-ratio: auto; height: 104px; max-height: none; width: 100%; margin: 2px 0 8px; }
+html.phl .setup2 .ahero b { font-size: 17px; } html.phl .setup2 .ahero small { font-size: 13px; letter-spacing: .1em; } html.phl .setup2 .ahero .ah-tags i { font-size: 13px; padding: 3px 6px; letter-spacing: .04em; } html.phl .setup2 .ahero p { display: none; }
+html.phl .setup2 .s-side h3 { margin: 10px 0 6px; }
+html.phl .setup2 .loadc { min-height: 56px; }
+html.phl .setup2 .loadc b { font-size: 15px; } html.phl .setup2 .loadc small { font-size: 13px; }
+html.phl .chips.segc { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); }
+html.phl .chips.segc .chip { font-size: 13px; letter-spacing: .04em; line-height: 1.15; padding-left: 4px; padding-right: 4px; min-height: 46px; height: auto; white-space: normal; }
+html.phl .setup2 .gorow { position: sticky; bottom: 0; margin: 10px 0 0; padding: 10px 0 max(8px, var(--sa-b)); background: linear-gradient(180deg, rgba(11,10,9,0), rgba(11,10,9,.96) 28%); }
+html.phl .setup2 .gorow .btn.big { min-height: 54px; font-size: 16px; letter-spacing: .26em; }
+
+/* ---------- phòng tập / hướng dẫn: thanh công cụ không đè bảng võ sĩ, khung hướng dẫn hẹp hơn để không chồng thanh công cụ ---------- */
+html.phl .labbar.tch { left: calc(max(12px, var(--sa-l)) + 28cqw); transform: none; top: max(6px, var(--sa-t)); align-items: flex-start; }
+html.phl .labbar.tch .ltog { min-height: 46px; font-size: 13px; letter-spacing: .12em; padding: 0 12px; }
+html.phl .labbar.tch .li { min-height: 46px; font-size: 13px; }
+html.phl .labbar.tch.open .lbody { width: min(440px, 60cqw); max-height: calc(100cqh - 70px); }
+html.phl .tutbar { width: min(380px, 44cqw); top: max(6px, var(--sa-t)); right: max(10px, var(--sa-r)); font-size: 14px; }
+html.phl .tutbar .tbtn { min-width: 44px; min-height: 44px; }
+@container vp (max-width: 620px) { html.phl .labbar.tch .ltog > span { display: none; } html.phl .labbar.tch { left: calc(max(12px, var(--sa-l)) + 29cqw); } html.phl .tutbar { width: 48cqw; } }
+
+/* ---------- tạm dừng: thẻ một dòng, nút to, cột trái gọn ---------- */
+html.phl .pz-tabs button { min-height: 48px; gap: 6px; padding: 0 4px; font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
+html.phl .pz-tabs button span { display: inline; font-size: 13px; }
+html.phl .pz-tabs button .gl { width: 18px; height: 18px; }
+@container vp (max-width: 700px) { html.phl .pz-tabs button span { display: none; } html.phl .pz-tabs button .gl { width: 22px; height: 22px; } }
+html.phl .pz-b { min-height: 50px; font-size: 14px; letter-spacing: .14em; }
+html.phl .pz-b kbd, html.phl .pz-keys, html.phl .pz-sm kbd { display: none; }
+html.phl .pz-k { font-size: 13px; letter-spacing: .2em; }
+html.phl .pz-sub { font-size: 13.5px; }
+html.phl body:has(.tutbar) .labbar.tch .ltog > span { display: none; }
+html.phl body:has(.tutbar) .tutbar { width: min(460px, calc(72cqw - 110px - var(--sa-l) - var(--sa-r))); }
+@container vp (max-width: 620px) { html.phl body:has(.tutbar) .tutbar { width: calc(71cqw - 96px - var(--sa-l) - var(--sa-r)); } }
+
+/* ---------- kết quả: hạng chữ không đè nút phóng to; nút hành động to ở đáy ---------- */
+html.phl .grade { right: calc(max(10px, var(--sa-r)) + 54px); top: 10px; }
+html.phl .res .row .btn { min-height: 50px; }
+
+/* đang tự xoay: cuộn do orient.js điều khiển theo trục của khung game → tắt bắt dính / cử chỉ gốc của trình duyệt trên các khung cuộn */
+html.rot90 * { scroll-snap-type: none !important; }
+html.rot90 .ui, html.rot90 .ui *, html.rot90 .hub-ov, html.rot90 .hub-ov *, html.rot90 .labbar *, html.rot90 .tutbar *, html.rot90 .mo-ov * { touch-action: none; }
+html.rot90, html.rot90 body { overscroll-behavior: none; }
+
+/* ---------- sửa sau kiểm tra iPhone SE / tiếng Anh ---------- */
+html.phl .scr.home .mode.hero b { font-size: 19px; letter-spacing: .08em; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+html.phl .scr.home .hsec .btn { text-transform: none; letter-spacing: .01em; font-size: 13px; }
+html.phl .setup2 .ahero { display: none; }
+/* kết quả: 4 chỉ số trên một hàng, tiêu đề gọn hơn → nút hành động thấy ngay không cần cuộn */
+html.phl .res { padding-top: 14px; padding-bottom: 12px; }
+html.phl .res h1 { font-size: clamp(26px, 6cqw, 40px); margin-top: 2px; }
+html.phl .res .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; margin-bottom: 8px; }
+html.phl .res .stats div { padding: 6px 4px; border-left: 1px solid var(--line); border-top: 0; }
+html.phl .res .stats div:first-child { border-left: 0; }
+html.phl .res .stats b { font-size: 24px; }
+@container vp (max-height: 345px) { html.phl .res .kicker { display: none; } html.phl .res h1 { font-size: 26px; } html.phl .res .stats b { font-size: 20px; } }
+html.phl .setup2 .loadc { gap: 8px; padding-left: 8px; } html.phl .setup2 .loadc img { width: 56px; height: 30px; object-fit: contain; }

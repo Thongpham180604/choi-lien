@@ -47,7 +47,7 @@ let tCanvas = null, lastLay = '';
 // đọc env(safe-area-inset-*) bằng một phần tử dò (CSS px)
 let probe = null;
 function safeCss() {
-  if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(probe); }
+  if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sa-t,env(safe-area-inset-top)) var(--sa-r,env(safe-area-inset-right)) var(--sa-b,env(safe-area-inset-bottom)) var(--sa-l,env(safe-area-inset-left))'; document.body.appendChild(probe); }
   const cs = getComputedStyle(probe); return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
 }
 function layout(vw, vh, sides) {
@@ -59,7 +59,8 @@ function layout(vw, vh, sides) {
   const tall = !one && vh > vw;
   // cỡ nút theo KÍCH THƯỚC THẬT (px CSS ≈ mm trên mọi máy), không theo đơn vị logic: máy tính bảng / laptop cảm ứng có 1 đơn vị logic = 1,2–1,5 px CSS
   // → trước đây nút to gấp đôi điện thoại và cụm nút trải 540 px, ngón cái không với tới. Điện thoại (≈0,7 px CSS/đơn vị) giữ nguyên.
-  const phys = cw ? Math.min(1, Math.max(0.5, 0.85 * k)) : 1;
+  // điện thoại rất nhỏ (iPhone SE đời đầu xoay ngang: 1 đơn vị logic ≈ 0,59 px CSS) → phóng nút tới ~1,2 lần để nút nhỏ nhất vẫn ≥ 40 px CSS
+  const phn = !!(window.ChOrient && ChOrient.phone), phys = cw ? (phn ? Math.max(1, Math.min(1.2, 0.68 * k)) : Math.min(1, Math.max(0.5, 0.85 * k))) : 1;
   const R0 = phys * (one ? 1 : tall ? Math.max(0.8, Math.min(1, ((vw - S.l - S.r) / 2 - 6) / 274)) : Math.max(0.8, Math.min(0.94, (vw - S.l - S.r) / 2 / 380)));
   for (let s = 0; s < sides; s++) {
     const R = R0, rightSide = one || s === 1, ox = rightSide ? vw - S.r : S.l, dir = rightSide ? -1 : 1;
@@ -73,8 +74,9 @@ function layout(vw, vh, sides) {
     }
     // cụm nút: ĐÁNH to ở góc, ĐÁ ngay cạnh; nặng / lướt / nhảy / đỡ vòng quanh, chiêu ở vòng ngoài
     add('atk', 86, 86, 46, '⚔'); add('kick', 190, 66, 38, '🦶'); add('hvy', 262, 132, 30, '💥'); add('jump', 70, 196, 32, '⤒'); add('dodge', 168, 160, 30, '➶'); add('block', 286, 48, 30, '🛡'); add('rage', 44, 290, 30, '🔥');
-    const sk = [[324, 178], [262, 216], [192, 250], [118, 282]];
-    for (let i = 0; i < 4; i++) add('s' + i, sk[i][0], sk[i][1] + (one ? 0 : 20), 30, String(i + 1));
+    // điện thoại (1 người): nút chiêu to hơn (r 34) và lùi ra ngoài một chút – dễ bấm, số hồi chiêu đọc được
+    const ph = one && window.ChOrient && ChOrient.phone, sk = ph ? [[330, 182], [266, 224], [194, 258], [118, 288]] : [[324, 178], [262, 216], [192, 250], [118, 282]];
+    for (let i = 0; i < 4; i++) add('s' + i, sk[i][0], sk[i][1] + (one ? 0 : 20), ph ? 34 : 30, String(i + 1));
   }
   Touch.btns = B;
   // đổi hướng màn hình / kích thước: nhả mọi ngón đang giữ (toạ độ cũ không còn đúng, tránh kẹt nút)
@@ -185,3 +187,4 @@ export const Input = {
   nearAct: false,
   endFrame() { pressed.clear(); Touch.tapped.clear(); Touch.step[0] = Touch.step[1] = 0; Input.nearAct = false; }
 };
+if (window.ChOrient) ChOrient.onChange(releaseAll);

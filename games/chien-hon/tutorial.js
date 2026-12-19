@@ -276,14 +276,16 @@ function render() {
   fitCard();
 }
 // khung không được che nút cảm ứng: giới hạn chiều cao tới mép trên nút cao nhất nằm dưới khung (cuộn bên trong nếu cần)
-function fitCard() { const c = el.querySelector('.tcard'); if (!c) return; c.style.maxHeight = ''; if (!Touch.on || !Touch.btns.length) return; const cv = document.getElementById('cv'), R = cv.getBoundingClientRect(), k = R.width / (env.vw ? env.vw() : R.width), b = c.getBoundingClientRect();
-  let lim = innerHeight; for (const t of Touch.btns) { const l = R.left + (t.x - t.r) * k, r = R.left + (t.x + t.r) * k, top = R.top + (t.y - t.r) * k; if (r > b.left && l < b.right && top > b.top) lim = Math.min(lim, top - 8); }
+// khung game có thể đang xoay 90° (orient.js): kích thước / toạ độ theo khung game, không theo cửa sổ
+const VPW = () => (window.ChOrient ? ChOrient.w : innerWidth), VPH = () => (window.ChOrient ? ChOrient.h : innerHeight), BR = (e) => (window.ChOrient ? ChOrient.rect(e) : e.getBoundingClientRect());
+function fitCard() { const c = el.querySelector('.tcard'); if (!c) return; c.style.maxHeight = ''; if (!Touch.on || !Touch.btns.length) return; const cv = document.getElementById('cv'), R = BR(cv), k = R.width / (env.vw ? env.vw() : R.width), b = BR(c);
+  let lim = VPH(); for (const t of Touch.btns) { const l = R.left + (t.x - t.r) * k, r = R.left + (t.x + t.r) * k, top = R.top + (t.y - t.r) * k; if (r > b.left && l < b.right && top > b.top) lim = Math.min(lim, top - 8); }
   if (b.bottom > lim) c.style.maxHeight = Math.max(90, lim - b.top) + 'px'; }
 // màn thấp/hẹp: chỉ hiện 2 mục tiêu chưa xong (đủ phím), các mục còn lại gói thành một dòng chấm tiến độ
-const compact = () => innerHeight < 600 || innerWidth < 700;
+const compact = () => VPH() < 600 || VPW() < 700;
 function goalsHTML() { const G = st.goals;
-  if (!compact() || G.length <= (innerHeight < 420 ? 1 : 2)) return '<ul class="tg">' + G.map(goalHTML).join('') + '</ul>';
-  const open = G.filter((g) => g.c < g.n), show = (open.length ? open : G).slice(0, innerHeight < 420 ? 1 : 2);
+  if (!compact() || G.length <= (VPH() < 420 ? 1 : 2)) return '<ul class="tg">' + G.map(goalHTML).join('') + '</ul>';
+  const open = G.filter((g) => g.c < g.n), show = (open.length ? open : G).slice(0, VPH() < 420 ? 1 : 2);
   return '<ul class="tg">' + show.map(goalHTML).join('') + '</ul><p class="tsum">' + G.map((g) => '<span class="' + (g.c >= g.n ? 'ok' : show.includes(g) ? 'cur' : '') + '">' + (g.c >= g.n ? '✓' : '○') + ' ' + esc(T(g.t[0], g.t[1]).replace(/ \(.*\)$/, '')) + '</span>').join('') + '</p>'; }
 addEventListener('resize', () => { if (st) st.dirty = 1; });
 function listHTML() { const D = tutS().done;

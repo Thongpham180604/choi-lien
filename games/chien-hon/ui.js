@@ -764,7 +764,7 @@ function options(keepY) {
   <div class="tpv"><canvas id="tpv" role="img" aria-label="${T('Xem trước nút cảm ứng', 'Touch button preview')}"></canvas></div>
   ${rng('tbSz', T('Cỡ nút', 'Button size'), 0.8, 1.3, 0.05, o.tbSz || 1, pct)}
   ${rng('tbA', T('Độ đậm', 'Opacity'), 0.3, 1, 0.05, o.tbA || 1, pct)}
-  <button class="btn" data-a="treset">↺ ${T('Mặc định', 'Reset')}</button></section>
+  <button class="btn" data-a="treset">↺ ${T('Mặc định', 'Reset')}</button>${ORI && ORI.phone ? tgl('arot', ORI.on, T('Tự xoay ngang', 'Auto landscape'), T('Cầm máy dọc vẫn chơi ngang: game tự xoay, không cần xoay máy', 'Hold the phone upright and still play in landscape: the game rotates itself')) : ''}</section>
   <section class="og wide"><h3>${T('Điều khiển', 'Controls')}</h3><div class="chips"><button class="chip ${!S.opt.aim || S.opt.aim === 'auto' ? 'on' : ''}" data-a="aim" data-v="auto">${T('Tự động (chuột trên máy tính, khoá mục tiêu trên điện thoại)', 'Auto (mouse on PC, target lock on touch)')}</button><button class="chip ${S.opt.aim === 'mouse' ? 'on' : ''}" data-a="aim" data-v="mouse">${T('Theo chuột', 'Follow mouse')}</button><button class="chip ${S.opt.aim === 'lock' ? 'on' : ''}" data-a="aim" data-v="lock">${T('Khoá mục tiêu', 'Target lock')}</button><button class="chip ${S.opt.aim === 'free' ? 'on' : ''}" data-a="aim" data-v="free">${T('Tự chọn hướng', 'Manual facing')}</button></div><p class="note">${T('Theo chuột: nhân vật luôn nhìn về phía con trỏ, đánh và chiêu bay theo hướng đó. Khoá mục tiêu: bấm hoặc chạm vào kẻ địch để chọn (Tab để đổi), đánh và chiêu tự quay về phía nó.', 'Follow mouse: your fighter always faces the cursor. Target lock: click or tap an enemy (Tab cycles); attacks and skills turn toward it.')}</p></section>
   <section class="og wide"><h3>${T('Tên của bạn', 'Your name')}</h3><input id="nm" maxlength="14" value="${esc(S.name || '')}" placeholder="${T('Bạn', 'You')}" aria-label="${T('Tên của bạn', 'Your name')}"></section></div>
   <details class="howto2"><summary>${T('Hướng dẫn & mẹo chiến đấu', 'How to play & combat tips')}</summary>${howto()}</details>
@@ -793,6 +793,8 @@ handlers.gfx = (v) => { if (API.setGfx) API.setGfx(v); else API.setQuality(v ===
 handlers.nums = () => { S.opt.nums = S.opt.nums === 0 ? 1 : 0; persist(); options(true); };
 handlers.treset = () => { S.opt.tbSz = 1; S.opt.tbA = 1; persist(); API.touchRelayout && API.touchRelayout(); options(true); };
 handlers.aim = (v) => { S.opt.aim = v; persist(); options(true); };
+const ORI = window.ChOrient;
+handlers.arot = () => { if (ORI) ORI.on = !ORI.on; options(true); };
 handlers.fps = () => { S.opt.fps = !S.opt.fps; persist(); options(true); };
 handlers.flash = () => { S.opt.flash = S.opt.flash === 0 ? 1 : 0; persist(); options(true); };
 handlers.vib = () => { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ vibrate: !(C.settings().vibrate !== false) }); options(true); };
@@ -818,7 +820,7 @@ function pzSettings() { const o = S.opt, gm = API.gfxMode ? API.gfxMode() : (o.q
   ${r('music', T('Nhạc', 'Music'), 0, 1, 0.05, cs.music ?? 0.4, pct)}${r('sfx', T('Hiệu ứng âm thanh', 'Sound effects'), 0, 1, 0.05, cs.sfx ?? 0.8, pct)}
   ${r('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}
   ${tgl('pnums', o.nums !== 0, T('Số sát thương', 'Damage numbers')).replace('data-a=', 'data-p=')}${tgl('pflash', o.flash !== 0, T('Chớp sáng màn hình', 'Screen flashes'), T('Tắt nếu nhạy cảm với ánh chớp', 'Turn off if sensitive to flashing')).replace('data-a=', 'data-p=')}
-  ${tgl('pfps', !!o.fps, T('Hiện FPS', 'Show FPS')).replace('data-a=', 'data-p=')}</div>`; }
+  ${tgl('pfps', !!o.fps, T('Hiện FPS', 'Show FPS')).replace('data-a=', 'data-p=')}${ORI && ORI.phone ? tgl('parot', ORI.on, T('Tự xoay ngang', 'Auto landscape'), T('Cầm máy dọc vẫn chơi ngang', 'Play landscape while holding the phone upright')).replace('data-a=', 'data-p=') : ''}</div>`; }
 function pzSkills(f) { const ids = (f && f.skills || []).filter((id) => SKILL[id]); if (!ids.length) return '<p class="note">' + T('Bộ đồ này không mang chiêu.', 'This loadout has no skills.') + '</p>';
   const keys = (Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo).skills.split(' ').filter((k) => /^[A-Z]$/.test(k));
   return '<ul class="pz-sk">' + ids.map((id, i) => { const k = SKILL[id], lv = f.slv && f.slv[id] || 1; return `<li style="--c:${k.c || '#ece6da'}"><span class="pz-si">${skI(k)}</span><span class="pz-st"><b>${esc(L(k))}${lv > 1 ? ' <em>Lv ' + lv + '</em>' : ''}</b><small>${esc(L({ vi: k.d, en: k.de }))}</small></span><span class="pz-sm"><kbd>${Touch.on ? i + 1 : (keys[i] || i + 1)}</kbd><small>${k.cost} ${T('khí', 'ki')} · ${k.cd}s</small></span></li>`; }).join('') + '</ul>'; }
@@ -860,6 +862,7 @@ function pauseMenu(ov, info) {
     else if (p === 'pnums') o.nums = o.nums === 0 ? 1 : 0;
     else if (p === 'pflash') o.flash = o.flash === 0 ? 1 : 0;
     else if (p === 'pfps') o.fps = !o.fps;
+    else if (p === 'parot' && ORI) ORI.on = !ORI.on;
     persist(); const y = ov.querySelector('.pz-body') ? ov.querySelector('.pz-body').scrollTop : 0; pzRender(ov, info); const nb = ov.querySelector('.pz-body'); if (nb && p !== 'tab') nb.scrollTop = y;
     const f = ov.querySelector(p === 'tab' ? '.pz-tabs .on' : '[data-p="' + p + '"]'); if (f) try { f.focus({ preventScroll: true, focusVisible: e.detail === 0 }); if (e.detail !== 0) f.blur(); } catch (err) { /* */ } }, true);
   const b = ov.querySelector('.pz-b.pri'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }
