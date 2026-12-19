@@ -84,10 +84,11 @@ async function main() {
   // 2) Gắn mã băm cho tài nguyên dùng chung (cache dài hạn)
   const all = await walk(DIST);
   const textFiles = () => walk(DIST).then((l) => l.filter((f) => TEXT.test(f) && !f.startsWith('fonts/OFL')));
+  // thứ tự quan trọng: file được tham chiếu phải băm trước file tham chiếu nó (app.js nạp trễ pages.js/pages.css)
   const order = [
     ...all.filter((f) => /^fonts\/.*\.woff2$/.test(f)),
-    'css/fonts.css', 'sdk/hub.css', 'css/app.css',
-    ...all.filter((f) => /^js\/.*\.js$/.test(f)), 'sdk/hub.js'
+    'css/fonts.css', 'sdk/hub.css', ...all.filter((f) => /^css\/.*\.css$/.test(f) && !['css/fonts.css', 'css/app.css'].includes(f)), 'css/app.css',
+    ...all.filter((f) => /^js\/.*\.js$/.test(f) && f !== 'js/app.js'), 'js/app.js', 'sdk/hub.js'
   ];
   const renamed = {};
   for (const rel of order) {
@@ -129,6 +130,10 @@ async function main() {
     return o;
   });
   await fs.writeFile(path.join(DIST, 'details.json'), JSON.stringify(details));
+  // Chỉ mục tìm kiếm nhỏ (mô tả + từ khóa) cho ô tìm nhanh và thẻ xem trước – nhẹ hơn details.json rất nhiều
+  const search = {};
+  for (const g of games) search[g.slug] = [String(g.desc || ''), (g.tags || []).join(',')];
+  await fs.writeFile(path.join(DIST, 'search.json'), JSON.stringify(search));
   // Gom các danh sách chế độ chơi lặp lại thành bảng dùng chung để games.json gọn hơn; app.js bung lại khi tải
   const sets = [], setIdx = new Map();
   const share = (v) => { const k = JSON.stringify(v); if (!setIdx.has(k)) { setIdx.set(k, sets.length); sets.push(v); } return setIdx.get(k); };
@@ -139,7 +144,7 @@ async function main() {
   await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, sets, games: light }));
 
   // 4) Service worker
-  const precache = ['./', 'index.html', '404.html', 'games.json', 'games.en.json', 'details.json', 'manifest.webmanifest',
+  const precache = ['./', 'index.html', '404.html', 'games.json', 'games.en.json', 'details.json', 'search.json', 'manifest.webmanifest',
     ...(await walk(DIST)).filter((f) => /^(css|js|sdk|fonts|icons)\//.test(f))];
   const swTpl = await fs.readFile(path.join(DIST, 'sw.js'), 'utf8');
   await fs.writeFile(path.join(DIST, 'sw.js'), swTpl.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)));
