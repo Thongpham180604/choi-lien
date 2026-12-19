@@ -44,6 +44,8 @@ export function ragStep(f, v, dt, W) {
   r.imp = 0; r.thudT -= dt;
   r.acc += Math.min(dt, 0.05); const h = 1 / 120, g = 3050 * r.grav; // trọng lực hơi mạnh hơn thực tế màn hình: rơi dứt khoát, không lơ lửng
   const gvx = (f.ground || f.dead) && !(f.vy < -1) ? (f.vx || 0) * h : 0; // thân đang trượt trên nền (lõi trận đấu): điểm chạm đất trượt theo, ma sát kéo về vận tốc trượt
+  const st0 = r.settle0 == null && r.t > 0.5 ? (r.settle0 = r.t) : r.settle0, ts = f.dead && f.main && !f.clone && st0 != null ? r.t - Math.max(1.0, st0 + 0.5) : -1;
+  const sg = ts < 0 ? 0 : ts < 0.5 ? Math.sin(Math.PI / 2 * ts / 0.5) : ts < 0.95 ? 0.94 + 0.06 * Math.sin(ts * 31) : ts < 1.25 ? 1 - (ts - 0.95) / 0.3 : 0;
   while (r.acc >= h) { r.acc -= h;
     const { P, Q } = r;
     for (let i = 0; i < NP; i++) {
@@ -64,6 +66,8 @@ export function ragStep(f, v, dt, W) {
           if (it === 0 && HEAVY[i] && vin > r.imp * h) { r.imp = vin / h; r.impX = P[i * 2]; } }
         if (W) { const lim = W - rr; if (P[i * 2] > lim) { P[i * 2] = lim; Q[i * 2] = lim + (P[i * 2] - Q[i * 2]) * 0; } else if (P[i * 2] < -lim) { P[i * 2] = -lim; Q[i * 2] = -lim; } } }
     }
+    // gục K.O. (đấu sĩ chính): ~1 s sau khi nằm yên cố gượng dậy – chống tay nâng vai, ngẩng đầu – rồi kiệt sức đổ xuống lại (thua cuộc, không bất động như vật vô tri)
+    if (sg > 0) { const k = 0.05 * sg; for (let q = 0; q < 4; q++) { const i = STR[q], ty = -STRH[q] * r.s; if (P[i * 2 + 1] > ty) P[i * 2 + 1] += (ty - P[i * 2 + 1]) * k; } }
     // dây neo mềm: giữ hông gần vị trí của lõi trận đấu để lúc đứng dậy không bị lệch
     const tx = f.x - P[0], ty = Math.min(0, f.y - 80 * r.s * 0.2) - P[1]; const kx = f.ground || f.dead ? 0.01 : 0.03, ky = f.ground || f.dead ? 0 : 0.02;
     if (Math.abs(tx) > 4) for (let i = 0; i < NP; i++) { P[i * 2] += tx * kx; Q[i * 2] += tx * kx; }
@@ -73,6 +77,7 @@ export function ragStep(f, v, dt, W) {
   if (r.imp > 260 && r.thudT <= 0) { r.thudT = 0.18; return r.imp; }
   return 0;
 }
+const STR = [1, 2, 11, 12], STRH = [30, 40, 28, 24]; // cổ, đầu, hai vai: độ cao gượng dậy (đơn vị cục bộ)
 const KNEES = [7, 8, 9, 10]; // [gối, bàn chân] trái, phải – hằng số module (không tạo mảng mỗi bước 120 Hz)
 // gối gập về phía trước của cơ thể (đỡ bị gập ngược trông gãy chân)
 function kneeHint(r) {

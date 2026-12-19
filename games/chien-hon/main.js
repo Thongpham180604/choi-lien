@@ -295,7 +295,7 @@ function update(dt) {
   if (!G) return; const b = G.b;
   if (rotHold && G.kind !== 'demo') { Input.endFrame(); return; } // gợi ý xoay ngang đang che màn hình: giữ nguyên trận (cả màn VS) tới khi xoay/đóng gợi ý
   if (G.kind !== 'demo') foley(b, G.phase === 'intro' ? 0 : dt); // foley: bước chân theo nền, vải, rút vũ khí đầu hiệp (audio.js)
-  if (G.phase === 'intro') { G.phaseT += dt; if (G.phaseT > introLen()) { G.phase = 'fight'; G.phaseT = 0; } Input.endFrame(); return; }
+  if (G.phase === 'intro') { G.phaseT += dt; if (G.phaseT > introLen()) { G.phase = 'fight'; G.phaseT = 0; } const ir = G.phase === 'intro' && G.kind !== 'adv' ? introLen() - G.phaseT : 0; for (const f of b.f) f.intro = ir; Input.endFrame(); return; } // f.intro: vào sàn + trình vũ khí (paint.js introPose)
   if (G.kind !== 'demo') {
     if (G.kind === 'duo') { Input.apply(G.p1, 'p1', 0); Input.apply(G.p2, 'p2', 1); }
     else if (G.p1 && !G.p1.dead) Input.apply(G.p1, 'solo', 0);

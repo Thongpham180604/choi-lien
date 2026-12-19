@@ -3,7 +3,7 @@
 import { MOVES, WEAPON, SKILL, MAP, BEASTS, AI_STYLE, BOSS_KIT, MOB_ARCH, gearStats, weaponClass, moveSet } from './data.js';
 
 export const GUN_MUL = 0.412;
-export const GRAV = 2300, RUN = 340, JUMP = 900, AIRJ = 800, BASE_DMG = 66, H = 150;
+export const GRAV = 2300, RUN = 340, JUMP = 800, AIRJ = 800, BASE_DMG = 66, H = 150;
 const sgn = (v) => (v < 0 ? -1 : 1);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
