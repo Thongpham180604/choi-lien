@@ -37,7 +37,15 @@
       dailySub: 'Mỗi thử thách hoàn thành được cộng XP', quick: 'Chơi nhanh', quickSub: 'Không biết chơi gì? Để GameGame chọn giúp',
       notFoundTitle: 'Lạc đường rồi!', notFoundSub: 'Trang này không tồn tại hoặc đã đổi địa chỉ. Quay về trang chủ, hoặc thử bắt đom đóm một lúc.', playMini: 'Chơi mini game',
       aboutGame: 'Giới thiệu', menu: 'Menu', ofAch: 'thành tích', gameLoading: 'Đang tải game…', p12: '1–2 người', inPage: 'Trong trang',
-      fsHint: 'Nhấn Esc hoặc nút thu nhỏ để thoát toàn màn hình', medals: 'Huy hiệu', lvShort: 'Cấp', perGameAch: 'Theo từng game', notStarted: 'Chưa chơi'
+      fsHint: 'Nhấn Esc hoặc nút thu nhỏ để thoát toàn màn hình', medals: 'Huy hiệu', lvShort: 'Cấp', perGameAch: 'Theo từng game', notStarted: 'Chưa chơi',
+      spRecent: 'Tìm gần đây', spPlayed: 'Vừa chơi', spCats: 'Thể loại', spAll: 'Xem tất cả {n} kết quả', spNone: 'Không có game khớp “{q}”', spTry: 'Có thể bạn muốn', spHint: 'chọn', spOpen: 'mở', spClose: 'đóng', spTag: 'từ khóa',
+      agoNow: 'vừa xong', agoM: '{n} phút trước', agoH: '{n} giờ trước', agoD: '{n} ngày trước', resumeT: 'Chơi tiếp', resumeSave: 'Ván đang dở', dismiss: 'Ẩn',
+      browseCats: 'Duyệt theo thể loại', becausePlayed: 'Vì bạn đã chơi {g}', becauseSub: 'Cùng thể loại, có thể bạn sẽ thích', recentSub: 'Mở lại đúng chỗ bạn dừng',
+      instT: 'Cài GameGame như ứng dụng', instS: 'Mở nhanh từ màn hình chính, toàn màn hình, chơi cả khi mất mạng.', instBtn: 'Cài đặt', later: 'Để sau', instIos: 'Bấm {s} Chia sẻ rồi chọn “Thêm vào MH chính”.', instDone: 'Đã cài GameGame. Chúc bạn chơi vui!',
+      tags: 'Từ khóa', clearAll: 'Xóa bộ lọc', sortPop: 'Phổ biến', sortShort: 'Ngắn nhất', sortRecent: 'Chơi gần đây', loadingMore: 'Đang tải thêm…',
+      details: 'Chi tiết', close: 'Đóng', playsN: 'lượt chơi', timePlayed: 'đã chơi', yourRecords: 'Thành tích của bạn', about2: 'Giới thiệu', playHere: 'Chơi ngay',
+      achOf: '{a}/{b} thành tích', unlockedOn: 'Mở khóa {d}', lockedAch: 'Chưa mở khóa', lastPlayed: 'Lần chơi gần nhất', never: 'Chưa chơi', cmdK: 'Tìm nhanh',
+      gameReady: 'Sẵn sàng', moreInfo: 'Thông tin game', favAdded: 'Đã thêm vào Yêu thích', favRemoved: 'Đã bỏ khỏi Yêu thích'
     },
     en: {
       search: 'Search games', searchPh: 'Search games, genres…', theme: 'Toggle light/dark', settings: 'Settings',
@@ -74,7 +82,15 @@
       dailySub: 'Every finished challenge earns XP', quick: 'Quick play', quickSub: 'Not sure what to play? Let GameGame pick',
       notFoundTitle: 'Lost your way!', notFoundSub: 'This page does not exist or has moved. Head home, or catch some fireflies for a bit.', playMini: 'Play the mini game',
       aboutGame: 'About', menu: 'Menu', ofAch: 'achievements', gameLoading: 'Loading game…', p12: '1–2 players', inPage: 'In page',
-      fsHint: 'Press Esc or the shrink button to leave fullscreen', medals: 'Badges', lvShort: 'Lv', perGameAch: 'Per game', notStarted: 'Not played'
+      fsHint: 'Press Esc or the shrink button to leave fullscreen', medals: 'Badges', lvShort: 'Lv', perGameAch: 'Per game', notStarted: 'Not played',
+      spRecent: 'Recent searches', spPlayed: 'Recently played', spCats: 'Categories', spAll: 'See all {n} results', spNone: 'No games match “{q}”', spTry: 'You might like', spHint: 'select', spOpen: 'open', spClose: 'close', spTag: 'tag',
+      agoNow: 'just now', agoM: '{n} min ago', agoH: '{n} h ago', agoD: '{n} days ago', resumeT: 'Jump back in', resumeSave: 'Game in progress', dismiss: 'Hide',
+      browseCats: 'Browse by category', becausePlayed: 'Because you played {g}', becauseSub: 'Same genre, you might like these', recentSub: 'Pick up right where you left off',
+      instT: 'Install GameGame as an app', instS: 'Launch from your home screen, play fullscreen and offline.', instBtn: 'Install', later: 'Not now', instIos: 'Tap {s} Share, then “Add to Home Screen”.', instDone: 'GameGame installed. Have fun!',
+      tags: 'Tags', clearAll: 'Clear filters', sortPop: 'Popular', sortShort: 'Shortest', sortRecent: 'Recently played', loadingMore: 'Loading more…',
+      details: 'Details', close: 'Close', playsN: 'plays', timePlayed: 'played', yourRecords: 'Your progress', about2: 'About', playHere: 'Play now',
+      achOf: '{a}/{b} achievements', unlockedOn: 'Unlocked {d}', lockedAch: 'Locked', lastPlayed: 'Last played', never: 'Never', cmdK: 'Quick search',
+      gameReady: 'Ready', moreInfo: 'Game info', favAdded: 'Added to Favourites', favRemoved: 'Removed from Favourites'
     }
   };
   var CATS = {
