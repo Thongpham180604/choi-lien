@@ -8,7 +8,9 @@ import { Input, Touch, bindTouch, touchLayout } from './input.js';
 import { sfx, music, impact, swingSfx, castSfx, musicMode, musicHint, moveSfx, foley } from './audio.js';
 import { qAdd, mAdd, rankFoe, rankResult, tierOf, TIERS } from './quests.js';
 import { matchEnd } from './progression.js';
-import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
+import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal, campKey, campRecord, chapStars, CHEST_AT } from './state.js';
+import * as RU from './rules.js';
+import { MUI } from './modeui.js';
 import { UI, drawFoot, drawTouchGlyph } from './ui.js';
 import { iconCanvas, iconOfSkill, deEmoji, svgIcon, drawIcon } from './icons.js';
 // Phiêu lưu (adv.js + advart.js ~130 KB) và Hướng dẫn (~32 KB) không cần cho menu → nạp sau (import động), tải sẵn lúc rảnh sau khi menu hiện
@@ -115,7 +117,7 @@ export const API = {
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); return b; }
 function startMode(kind, cfg) {
-  UI.hide(); hudReset(); if (Tut) Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
+  UI.hide(); MUI.closeOv(); hudReset(); if (Tut) Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
   G = { kind, cfg, round: 1, wins: [0, 0], phase: 'intro', phaseT: 0, wave: 0, stats: { dealt: 0, taken: 0, combo: 0, parries: 0, kills: 0 }, t0: performance.now() };
   layoutTouch(kind === 'duo' ? 2 : 1); if (rotCheck) setTimeout(rotCheck, 0); // hiện gợi ý xoay ngay khi vào trận (không đợi nhịp 250 ms)
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1, map: G.b.map && G.b.map.id }); Hub.started(); return; }
@@ -125,32 +127,43 @@ function startMode(kind, cfg) {
   if (kind === 'rank') { S.rankLive = 1; persist(true); } else persist(); // trận xếp hạng đang dở: đóng/tải lại trang giữa trận vẫn tính thua (xem rankForfeit lúc khởi động)
 }
 function setupRound() {
-  const k = G.kind, c = G.cfg, map = c.map || S.opt.map; G.phase = 'intro'; G.phaseT = 0; hudReset();
-  const own = k === 'camp' || k === 'rank'; const L1 = own ? validLoad(S.loadP, true) : validLoad(S.load, false);
+  const k = G.kind, c = G.cfg; let map = c.map || S.opt.map; G.phase = 'intro'; G.phaseT = 0; hudReset(); G.ms = null;
+  const own = k === 'camp' || k === 'rank' || !!c.chal; const L1 = own ? validLoad(S.loadP, true) : validLoad(S.load, false);
   const p1spec = playerSpec(L1, { progress: true, name: S.name || T('Bạn', 'You') });
+  // đấu trường đúng của trận (chiến dịch / trùm / thử thách) phải có từ lúc tạo trận: bề rộng sân, mối nguy và ảnh nền đều theo bản đồ này
+  const CF = k === 'camp' ? RU.campFight(c.ch, c.fi, c.alt) : null, BOSS = k === 'boss' ? bossList().find((x) => x.id === (c.tower ? c.tower.list[c.tower.floor] : c.boss)) || bossList()[0] : null;
+  if (CF) map = CF.map; else if (BOSS) map = BOSS.map; else if (c.chal) map = c.chal.map;
   if (k === 'duo') {
     G.b = newBattle(map); const L2 = validLoad(S.load2, false);
     G.p1 = G.b.add(mkFighter({ ...playerSpec(L1, { progress: false, name: 'P1' }), train: {} }, 0, -260, 1, 'human'));
     G.p2 = G.b.add(mkFighter({ ...playerSpec(L2, { progress: false, name: 'P2' }), train: {} }, 1, 260, -1, 'human'));
     return;
   }
-  if (k === 'surv') { G.b = newBattle(map, { noEnd: true }); G.p1 = G.b.add(mkFighter(p1spec, 0, -200, 1, 'human')); G.wave = 0; nextWave(); G.phase = 'fight'; G.phaseT = 0; return; }
+  if (k === 'surv') { G.b = newBattle(map, { noEnd: true }); G.p1 = G.b.add(mkFighter(p1spec, 0, -200, 1, 'human')); G.wave = 0; G.surv = { mods: [], boons: [], pick: 0 }; nextWave(); G.phase = 'fight'; G.phaseT = 0; return; }
   G.b = newBattle(map);
   G.p1 = G.b.add(mkFighter(p1spec, 0, -260, 1, 'human'));
+  const env = { mk: (spec, team, x, face, ctrl) => G.b.add(mkFighter(spec, team, x, face, ctrl)) };
   if (k === 'camp') {
-    const ch = CAMPAIGN[c.ch], e = ch.fights[c.fi];
-    G.b.map = MAP[ch.map]; G.foe = G.b.add(mkFighter({ w: e.w, s: e.s, lv: e.lv, hp: e.hp, sc: e.sc || 1, col: e.col, name: T(e.name, e.en), boss: !!e.boss, slv: Object.fromEntries(e.s.map((s) => [s, Math.min(5, 1 + Math.floor(e.lv / 3))])), dmgMul: 0.85 + e.lv * 0.035 }, 1, 260, -1));
+    const spec = RU.foeSpec(CF.e); if (CF.rule.mirror) { spec.w = L1.w; spec.s = L1.s.slice(); spec.slv = Object.fromEntries(L1.s.map((x) => [x, Math.min(5, 1 + Math.floor(CF.e.lv / 3))])); }
+    G.foe = G.b.add(mkFighter(spec, 1, 260, -1));
+    RU.setup(G, CF.rule, env, { obj: CF.obj }); MUI.intro(G, CF);
   } else if (k === 'boss') {
-    const d = c.diff != null ? c.diff : S.opt.diff, B = bossList().find((x) => x.id === c.boss) || bossList()[0];
-    G.b.map = MAP[B.map]; G.foe = G.b.add(mkFighter(bossSpec(B, d), 1, 260, -1)); G.foe.en = 60;
+    const d = c.diff != null ? c.diff : S.opt.diff;
+    G.foe = G.b.add(mkFighter(bossSpec(BOSS, d), 1, 260, -1)); G.foe.en = 60;
+    if (c.tower) { const tw = c.tower; RU.applyBoons(G.p1, tw.boons); if (tw.hp != null) G.p1.hp = Math.max(1, Math.round(G.p1.maxHp * tw.hp)); RU.setup(G, {}, env, { obj: [] });
+      G.b.emit({ k: 'text', s: 'THÁP TRÙM · TẦNG ' + (tw.floor + 1) + '/' + tw.list.length, en: 'BOSS TOWER · FLOOR ' + (tw.floor + 1) + '/' + tw.list.length, x: 0, y: -300, c: '#e8dcc0', screen: 1 }); }
   } else if (k === 'squad') {
     const d = c.diff != null ? c.diff : S.opt.diff, n = c.n || S.opt.squadN, lv = DLV[d];
-    for (let i = 0; i < n; i++) G.b.add(mkFighter(randomFoe(Math.max(1, lv - 1), 0.42 * HMUL[d], { dmgMul: 0.7 * DMUL[d] }), 1, 160 + i * 110, -1));
+    RU.squadSetup(G, { ...env, randFoe: (l) => randomFoe(l, 1) }, n, lv, d, HMUL, DMUL);
     G.b.squad = true;
   } else if (k === 'rank') {
     const t = c.tier != null ? c.tier : tierOf(), R = rankFoe(t);
     if (!G.foeSpec) G.foeSpec = { ...randomFoe(R.lv, 1), name: pick(NAMES1) + ' ' + pick(NAMES2) };
     G.foe = G.b.add(mkFighter({ ...G.foeSpec, lv: R.lv, hp: (G.foeSpec.hp || 1) * R.hp, dmgMul: (G.foeSpec.dmgMul || 1) * R.dmg, slv: Object.fromEntries(G.foeSpec.s.map((s) => [s, 1 + Math.floor(t / 1.5)])) }, 1, 260, -1));
+  } else if (c.chal) {
+    // thử thách ngày/tuần: đối thủ + luật + mục tiêu cố định theo ngày (rules.chalSpec)
+    const C = c.chal, spec = RU.foeSpec(C.foe); if (C.rule.mirror) { spec.w = L1.w; spec.s = L1.s.slice(); }
+    G.foe = G.b.add(mkFighter(spec, 1, 260, -1)); RU.setup(G, C.rule, env, { obj: C.obj }); MUI.intro(G, null, C);
   } else {
     const d = c.diff != null ? c.diff : S.opt.diff, lv = DLV[d];
     const spec = c.foe ? { ...c.foe, lv, name: c.foe.name || pick(NAMES1) + ' ' + pick(NAMES2) } : randomFoe(lv, 1);
@@ -217,20 +230,23 @@ function labBar(on) {
 // ---------- hướng dẫn (tutorial.js): sân tập riêng, bài học tự nhận biết thành công ----------
 function setupTut() { G.b = newBattle(LAB.map || 'dojo', { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; Tut.start(G, { mk: mkFighter, scene, menu: toMenu, start: API.start, vw: () => VW }); }
 const sandbox = () => G.kind === 'lab' || G.kind === 'tut';
+// Sinh tồn: mỗi đợt một biến thể (rules.SURV_MODS), trước đợt 6/11/16… dừng lại chọn 1 trong 3 phúc lành
 function nextWave() {
-  const b = G.b; G.wave++; const w = G.wave, lv = Math.min(10, 1 + Math.floor(w / 2)), n = Math.min(4, 1 + Math.floor((w - 1) / 3));
-  for (let i = 0; i < n; i++) { const side = i % 2 ? -1 : 1, x = Math.max(-b.W + 80, Math.min(b.W - 80, G.p1.x + side * (420 + i * 60)));
-    if (w % 5 === 0 && i === 0) b.add(mkFighter({ ...randomFoe(Math.min(10, lv + 2), 1.4 + w * 0.05, { sc: 1.18, boss: true }), name: T('Trùm đợt ', 'Wave boss ') + w }, 1, x, -side));
-    else if (Math.random() < 0.3) { const sp = pick(Object.keys(BEASTS)); b.add(mkFighter({ beast: sp, lv, hp: 0.8 + w * 0.08, dmgMul: 0.6 + w * 0.04, col: undefined, name: BEASTS[sp].vi }, 1, x, -side)); }
-    else b.add(mkFighter(randomFoe(lv, 0.4 + w * 0.04, { dmgMul: 0.6 + w * 0.03 }), 1, x, -side)); }
+  const b = G.b, S2 = G.surv || (G.surv = { mods: [], boons: [], pick: 0 });
+  if (RU.survMilestone(G.wave + 1) && S2.pick < G.wave + 1) { S2.pick = G.wave + 1; G.ms = G.ms || { pickOnly: 1, obj: [], ev: {} };
+    const G0 = G; G.ms.pick = { opts: RU.boonOffer(Math.random, S2.boons), done: (id) => { if (G !== G0) return; S2.boons.push(id); RU.applyBoons(G.p1, [id]); G.ms.pick = null; sfx('round'); nextWave(); } }; MUI.boon(G); return; }
+  G.wave++; const w = G.wave, W = RU.survWave(G, { mk: (spec, team, x, face, ctrl) => b.add(mkFighter(spec, team, x, face, ctrl)), randFoe: (lv) => randomFoe(lv, 1), randW: () => pick(WEAPONS).id });
+  if (W.mod) S2.mods.push(W.mod.id); G.survMod = W.mod;
   scene.texts.push({ s: T('ĐỢT ', 'WAVE ') + w, x: 0, y: 0, life: 1.6, c: '#e8dcc0', sz: 40, screen: 1 }); sfx('round');
+  if (W.mod) b.emit({ k: 'text', s: W.mod.t[0].toUpperCase() + ' · ' + W.mod.d[0], en: W.mod.t[1].toUpperCase() + ' · ' + W.mod.d[1], x: 0, y: -250, c: '#c8b893', screen: 1 });
   if (w > 1) G.p1.hp = Math.min(G.p1.maxHp, G.p1.hp + G.p1.maxHp * 0.25);
+  if (S2.boons.includes('fury')) G.p1.rage = Math.max(G.p1.rage, 60);
 }
 
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#e8dcc0', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  labBar(false); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
+  labBar(false); MUI.closeOv(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
 }
 // ---------- xếp hạng: bỏ trận = thua ----------
 const rankLive = () => !!G && G.kind === 'rank' && G.phase !== 'end';
@@ -309,6 +325,7 @@ function update(dt) {
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
   if (G.kind === 'tut') Tut.pre(dt);
+  if (G.ms && RU.pre(G, dt, { mk: (spec, team, x, face, ctrl) => b.add(mkFighter(spec, team, x, face, ctrl)) })) { Input.endFrame(); return; } // luật trận (rules.js) · true = đang chọn phúc lành
   if (G.kind === 'demo') demoDrive(dt);
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
@@ -338,6 +355,7 @@ function onEvent(e) {
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
   if (e.k === 'hit' && G.kind === 'lab') labHit(e);
   if (G.kind === 'tut') Tut.event(e);
+  if (G.ms) RU.event(G, e);
   if (e.k === 'hit' && G.kind === 'adv') G.adv.onHit(e);
   const QK = !sandbox() && G.kind !== 'duo';
   if (e.k === 'parry' && G.p1 && (e.f == null || e.f === G.p1.id)) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
@@ -366,39 +384,58 @@ function endRound(winner) {
 }
 function collect() { const p = G.p1; if (!p) return; G.stats.dealt += p.dealt; G.stats.taken += p.taken; G.stats.combo = Math.max(G.stats.combo, p.maxCombo); S.stats.maxCombo = Math.max(S.stats.maxCombo, p.maxCombo); }
 function endMatch(win) {
-  if (G.phase === 'end') return; G.phase = 'end'; musicMode(win || G.kind === 'duo' ? 'win' : 'lose'); Input.active = false;
-  const k = G.kind, st = G.stats, res = { kind: k, win, stats: st, gold: 0, lines: [] }; st.time = Math.round((performance.now() - (G.t0 || performance.now())) / 1000);
-  if (k === 'surv') { collect(); const w = G.wave - 1; res.win = true; res.title = T('Trụ được ', 'Survived ') + w + T(' đợt', ' waves'); res.gold = w * 25; if (w > S.best.surv) S.best.surv = w; res.best = S.best.surv; Hub.saveScore(w, 'surv'); if (w >= 10) Hub.unlock('surv10'); }
+  if (G.phase === 'end') return; G.phase = 'end'; Input.active = false;
+  const k = G.kind, st = G.stats, c = G.cfg, res = { kind: k, win, stats: st, gold: 0, lines: [] }; st.time = Math.round((performance.now() - (G.t0 || performance.now())) / 1000);
+  // Tháp Trùm: thắng tầng giữa → không ra màn kết quả, chọn phúc lành rồi lên tầng tiếp (máu mang theo)
+  if (k === 'boss' && c.tower && win && c.tower.floor + 1 < c.tower.list.length) { collect(); S.stats.wins++; S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); qAdd('win'); persist();
+    const tw = { ...c.tower, floor: c.tower.floor + 1, hp: Math.min(1, G.p1.hp / G.p1.maxHp + 0.35) }; S.best.tower = Math.max(S.best.tower || 0, tw.floor); musicMode('win'); Hub.sound.play('win');
+    const G0 = G; setTimeout(() => { if (G === G0) MUI.towerStep(tw, (next) => { if (G === G0) startMode('boss', { ...c, tower: next }); }); }, 900); return; }
+  musicMode(win || k === 'duo' ? 'win' : 'lose');
+  if (k === 'surv') { collect(); const w = G.wave - 1, S2 = G.surv || { mods: [], boons: [] }; res.win = true; res.title = T('Trụ được ', 'Survived ') + w + T(' đợt', ' waves'); res.gold = RU.survGold(w); if (w > S.best.surv) { S.best.surv = w; res.lines.push(T('Kỷ lục mới!', 'New record!')); } res.best = S.best.surv; Hub.saveScore(w, 'surv'); if (w >= 10) Hub.unlock('surv10');
+    if (S2.boons.length) res.lines.push(T('Phúc lành: ', 'Boons: ') + S2.boons.map((id) => T(...RU.BOON[id].t)).join(' · '));
+    const nm = (Math.floor(w / 5) + 1) * 5; res.lines.push(T('Mốc tiếp: đợt ', 'Next milestone: wave ') + nm + ' (+' + (RU.survGold(nm) - RU.survGold(w)) + T(' vàng', ' gold') + ')'); }
   else if (k === 'duo') { res.title = win ? T('P1 THẮNG!', 'P1 WINS!') : T('P2 THẮNG!', 'P2 WINS!'); res.score = G.wins.join(' – '); }
   else {
     if (win) S.stats.wins++; else S.stats.losses++;
     const hpPct = G.p1.hp / G.p1.maxHp;
-    if (k === 'camp') { const key = G.cfg.ch + '-' + G.cfg.fi, stars = win ? (hpPct >= 0.75 ? 3 : hpPct >= 0.4 ? 2 : 1) : 0, prev = S.camp.stars[key] || 0; res.stars = stars;
-      if (win) { res.gold = prev ? 20 + G.cfg.ch * 5 : 80 + G.cfg.ch * 45 + (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].boss ? 150 + G.cfg.ch * 60 : 0); S.camp.stars[key] = Math.max(prev, stars);
+    if (k === 'camp') { const key = campKey(c.ch, c.fi), CH = CAMPAIGN[c.ch], E = CH.fights[c.fi], J = RU.judge(G, win), prevS = S.camp.stars[key] || 0, cs0 = chapStars(c.ch), R = campRecord(key, win, J);
+      res.stars = R.stars; res.obj = J.map((r, i) => ({ txt: r.txt, ok: r.ok, isNew: R.newObj[i] })); res.camp = { ch: c.ch, fi: c.fi };
+      if (win) { res.gold = prevS ? 20 + c.ch * 5 : 80 + c.ch * 45 + (E.boss ? 150 + c.ch * 60 : 0); res.gold += R.newObj.filter(Boolean).length * (30 + c.ch * 10); // mục tiêu mới đạt: thưởng thêm
         // phần thưởng lần đầu: đã có sẵn (mua ở Phiêu lưu) → đổi thành 50% giá bằng vàng và báo rõ, không hiện "Mở khoá" suông
-        if (!prev) { const rw = campReward(campIndex(CAMPAIGN, G.cfg.ch, G.cfg.fi), campTotal(CAMPAIGN)); if (rw) { if (owns(rw.k, rw.id)) { const g = Math.round((rw.it.price || 0) * 0.5); res.gold += g; res.dupe = { ...rw, gold: g }; setTimeout(() => Hub.toast && Hub.toast('🎁 ' + T('Đã có ', 'Already owned: ') + esc(T(rw.it.vi || rw.it.name || rw.id, rw.it.en || rw.it.vi || rw.id)) + ' → +' + g + ' ' + T('vàng', 'gold'), 3800), 900); } else { grant(rw.k, rw.id); res.unlock = rw; } } }
+        if (!prevS) { const rw = campReward(campIndex(CAMPAIGN, c.ch, c.fi), campTotal(CAMPAIGN)); if (rw) { if (owns(rw.k, rw.id)) { const g = Math.round((rw.it.price || 0) * 0.5); res.gold += g; res.dupe = { ...rw, gold: g }; } else { grant(rw.k, rw.id); res.unlock = rw; } } }
         // trùm chiến dịch cũng tính vào chỉ số/nhiệm vụ/thành tựu "hạ trùm"
-        if (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].boss) { S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); }
-        if (CAMPAIGN[G.cfg.ch].fights[G.cfg.fi].final) Hub.unlock('champion'); if (G.cfg.fi === 4) Hub.unlock('ch' + (G.cfg.ch + 1)); }
+        if (E.boss) { S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); if (!prevS && CH.story) res.story = { t: T(...CH.t), s: T(...CH.story.outro), next: CAMPAIGN[c.ch + 1] ? T(CAMPAIGN[c.ch + 1].vi, CAMPAIGN[c.ch + 1].en) : null }; }
+        if (E.final) Hub.unlock('champion'); if (c.fi === CH.fights.length - 1) Hub.unlock('ch' + (c.ch + 1));
+        const cs1 = chapStars(c.ch), ch = CHEST_AT.findIndex((n) => cs0 < n && cs1 >= n); if (ch >= 0) res.lines.push(T('Mở được rương ', 'Chest unlocked at ') + CHEST_AT[ch] + T('★ – nhận ở bản đồ chiến dịch', '★ – claim it on the campaign map')); }
       const total = Object.values(S.camp.stars).reduce((a, b) => a + b, 0); if (total >= 90) Hub.unlock('allstars'); }
-    else if (k === 'squad') { if (win) { res.gold = 40 * (G.cfg.n || S.opt.squadN) * (1 + (G.cfg.diff ?? S.opt.diff) * 0.5); if ((G.cfg.n || S.opt.squadN) >= 5 && (G.cfg.diff ?? S.opt.diff) >= 3) Hub.unlock('squad5'); } }
-    else if (k === 'boss') { if (win) { res.gold = 60 + (G.cfg.diff ?? S.opt.diff) * 45; S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); } }
-    else if (k === 'rank') { S.rankLive = 0; const r = rankResult(win); res.gold = r.gold; res.rank = r; res.score = G.wins.join(' – '); if (win) qAdd('rank'); if (r.tier >= 6) Hub.unlock('legend'); }
-    else { if (win) { res.gold = 30 + (G.cfg.diff ?? S.opt.diff) * 30; if ((G.cfg.diff ?? S.opt.diff) >= 4) Hub.unlock('legend'); } res.score = G.wins.join(' – '); }
-    res.title = win ? T('CHIẾN THẮNG!', 'VICTORY!') : T('THẤT BẠI', 'DEFEAT');
-    if (win) { qAdd('win'); if (hpPct >= 0.75) qAdd('flaw'); const L1 = k === 'camp' || k === 'rank' ? S.loadP : S.load; res.star = mAdd(L1.w, 1); }
+    else if (k === 'squad') { if (win) { const n = c.n || S.opt.squadN, d = c.diff ?? S.opt.diff; res.gold = 40 * n * (1 + d * 0.5); if (G.squadComp && n >= 3) { res.gold *= 1.15; res.lines.push(T('Hạ đội trưởng ', 'Captain defeated: ') + T(G.squadComp.cap[0], G.squadComp.cap[1]) + ' · +15%'); } if (n >= 5 && d >= 3) Hub.unlock('squad5'); } if (G.squadComp) res.lines.unshift(T(...G.squadComp.t)); }
+    else if (k === 'boss') { const d = c.diff ?? S.opt.diff; if (c.tower) { const fl = c.tower.floor + (win ? 1 : 0); S.best.tower = Math.max(S.best.tower || 0, fl); res.gold = RU.towerGold(fl, d); res.title = win ? T('CHINH PHỤC THÁP!', 'TOWER CLEARED!') : T('DỪNG Ở TẦNG ', 'FELL ON FLOOR ') + (c.tower.floor + 1);
+        res.lines.push(T('Tầng đã vượt: ', 'Floors cleared: ') + fl + '/' + c.tower.list.length + T(' · Kỷ lục ', ' · Best ') + S.best.tower); if (c.tower.boons.length) res.lines.push(T('Phúc lành: ', 'Boons: ') + c.tower.boons.map((id) => T(...RU.BOON[id].t)).join(' · '));
+        if (win) { S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); } }
+      else if (win) { res.gold = 60 + d * 45; S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); } }
+    else if (k === 'rank') { S.rankLive = 0; const r = rankResult(win); res.gold = r.gold; res.rank = r; res.score = G.wins.join(' – '); if (win) qAdd('rank'); if (r.tier >= 6) Hub.unlock('legend');
+      const nt = TIERS[r.tier + 1]; res.lines.push(nt ? T('Còn ', '') + (nt.at - r.pts) + T(' điểm tới ', ' pts to ') + T(nt.vi, nt.en) + T(' (thưởng lên hạng ', ' (promotion bonus ') + (200 + (r.tier + 1) * 100) + T(' vàng)', ' gold)') : T('Bậc cao nhất – giữ vững tới cuối mùa', 'Top tier – hold it until the season ends')); }
+    else if (c.chal) { const C = c.chal, J = RU.judge(G, win), rec = S.chal[C.kind] && S.chal[C.kind].key === C.key ? S.chal[C.kind] : (S.chal[C.kind] = { key: C.key, won: 0, bits: 0 });
+      res.obj = J.map((r, i) => ({ txt: r.txt, ok: r.ok, isNew: r.ok && !(rec.bits & (1 << i)) })); res.chal = C.kind;
+      if (win) { if (!rec.won) { rec.won = 1; res.gold += C.gold; res.lines.push(T('Phần thưởng thử thách ', 'Challenge reward ') + (C.kind === 'd' ? T('ngày', '(daily)') : T('tuần', '(weekly)'))); } J.forEach((r, i) => { if (r.ok && !(rec.bits & (1 << i))) { rec.bits |= 1 << i; res.gold += C.og; } }); }
+      res.stars = win ? 1 + [0, 1].filter((i) => rec.bits & (1 << i)).length : 0; }
+    else { if (win) { res.gold = 30 + (c.diff ?? S.opt.diff) * 30; if ((c.diff ?? S.opt.diff) >= 4) Hub.unlock('legend'); } res.score = G.wins.join(' – '); }
+    if (!res.title) res.title = win ? T('CHIẾN THẮNG!', 'VICTORY!') : T('THẤT BẠI', 'DEFEAT');
+    if (G.ms && G.ms.timeout) res.lines.unshift(T('Hết giờ – phân định theo máu còn lại', 'Time out – decided on remaining health'));
+    if (win) { qAdd('win'); if (hpPct >= 0.75) qAdd('flaw'); const L1 = k === 'camp' || k === 'rank' || c.chal ? S.loadP : S.load; res.star = mAdd(L1.w, 1); }
     if (win && hpPct >= 0.999) Hub.unlock('flawless');
   }
   if (st.combo >= 15) Hub.unlock('combo15'); if (st.parries >= 5) Hub.unlock('parry5');
   // tiến trình dài hạn (progression.js): chỉ số, nhiệm vụ tuần, thành tựu, danh hiệu
-  res.prog = matchEnd({ kind: k, win: res.win, hp: G.p1 ? G.p1.hp / G.p1.maxHp : 0, diff: G.cfg.diff ?? S.opt.diff, wave: (G.wave || 1) - 1, tier: G.cfg.tier });
+  res.prog = matchEnd({ kind: k, win: res.win, hp: G.p1 ? G.p1.hp / G.p1.maxHp : 0, diff: c.diff ?? S.opt.diff, wave: (G.wave || 1) - 1, tier: c.tier });
   res.gold = Math.round(res.gold); if (res.gold) addGold(res.gold); persist(true);
   if (res.prog && res.prog.ach && res.prog.ach.length) setTimeout(() => sfx('achieve'), 1500); // tiếng mở thành tựu sau nhạc hiệu
   if (win && k !== 'duo') Hub.sound.play('win'); else if (!win) Hub.sound.play('lose');
   setTimeout(() => UI.result(res), 400);
 }
 API.retry = () => { const k = G && G.kind, c = G && G.cfg; G.foeSpec = null; startMode(k, c); };
-API.next = () => { const c = G.cfg; let fi = c.fi + 1, ch = c.ch; if (fi >= 5) { fi = 0; ch++; } if (ch >= CAMPAIGN.length) { toMenu(); return; } startMode('camp', { ch, fi }); };
+// trận tiếp: mở màn chuẩn bị (luật, mục tiêu, chọn lối đi) thay vì ném thẳng vào trận
+API.next = () => { const c = G.cfg; let fi = c.fi + 1, ch = c.ch; if (fi >= CAMPAIGN[ch].fights.length) { fi = 0; ch++; } if (ch >= CAMPAIGN.length) { toMenu(); return; } G = null; Input.active = false; musicMode('menu'); demo(); MUI.brief(ch, fi); };
 API.pause = () => Hub.pause();
 API.current = () => G;
 
@@ -708,6 +745,7 @@ function drawHUD(dt) {
     else { ctx.fillStyle = HC.hair; ctx.fillRect(VW / 2 - 14, cy + 12, 28, 1); }
   }
   comboHUD(dt, b);
+  RU.hud(ctx, G, VW, VH, sa); // giờ, mục tiêu sao, đối thủ phụ, biến thể đợt (rules.js)
   // thanh chiêu: góc dưới trái (không che võ sĩ ở giữa màn)
   if (!touch && k !== 'adv' && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, L, VH - 52 - sa.b, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - R - G.p2.skills.length * 44 + 6, VH - 52 - sa.b, ['K', 'L', ';', "'"], true); } else skillBar(p1, L, VH - 58 - sa.b, ['Q', 'E', 'R', 'F']); }
   if (touch) drawTouch();
@@ -868,7 +906,7 @@ const armDemo = () => { clearTimeout(demoBootT); demoBootT = setTimeout(bootDemo
 // trận xếp hạng bị bỏ dở lần trước (đóng tab / tải lại giữa trận): tính thua một lần
 if (S.rankLive) { S.rankLive = 0; S.stats.losses++; const r = rankResult(false); matchEnd({ kind: 'rank', win: false, hp: 0 }); persist(true); setTimeout(() => Hub.toast && Hub.toast('🏳 ' + T('Trận xếp hạng bỏ dở lần trước đã tính thua', 'Your unfinished ranked match counted as a loss') + (r && r.d ? ' (' + r.d + ')' : ''), 4000), 800); }
 { const t0 = Hub.toast; if (t0 && !t0._de) { Hub.toast = (h, ms) => t0(deEmoji(h), ms); Hub.toast._de = 1; } }
-UI.init(API); UI.home(); musicMode('menu');
+UI.init(API); MUI.setApi(API); UI.home(); musicMode('menu');
 // Hub.loop chỉ dùng để nhận nhịp rAF + đọc tay cầm; bước logic do tick() tự quản (hz = 1 → update rỗng 1 lần/giây)
 Hub.loop(() => {}, tick, 1).start();
 addEventListener('pointerdown', armDemo, true); addEventListener('keydown', armDemo, true);

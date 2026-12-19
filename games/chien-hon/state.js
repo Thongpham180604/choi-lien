@@ -17,8 +17,8 @@ export function fresh() {
     load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { ...LOOK0 } }, lookV: 2,
     loadP: null,
     load2: { w: 'katana', s: ['fire', 'blink', 'shield'], gear: [], col: '#5ad8ff', look: { skin: '#c99a72', hair: 'tied', hairC: '#2e2219', fit: 'shadow', outfitC: '#2a2830', pantsC: '#18171c', scarf: '#5a1a24', belt: '#3a3440' } },
-    camp: { stars: {} }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
-    best: { surv: 0, squad: 0 },
+    camp: { stars: {}, obj: {}, chest: {} }, chal: {}, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
+    best: { surv: 0, squad: 0, tower: 0 },
     opt: { quality: 1, diff: 2, map: 'temple', rounds: 3, squadN: 3, bars: 1 }, name: '',
     wm: {}, cos: {}, ach: {}, titles: {}, title: '', tut: null, daily: null, weekly: null, rank: null, prog: { bestStreak: 0, freeze: 0, weeks: 0, sDays: {} } };
 }
@@ -69,7 +69,8 @@ export function migrate(raw) {
     if (L.hair === 'spiky' && (L.hairC === '#1e1a2a' || !L.fit)) { L.hair = LOOK0.hair; L.hairC = LOOK0.hairC; if (L.skin === '#f3d2b5') L.skin = LOOK0.skin; }
     if (!L.fit && !L.outfitC) { L.fit = LOOK0.fit; L.outfitC = LOOK0.outfitC; L.pantsC = LOOK0.pantsC; if (!L.scarf) L.scarf = LOOK0.scarf; if (!L.belt) L.belt = LOOK0.belt; } }
   s.lookV = 2;
-  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars) };
+  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest) };
+  s.chal = isObj(raw.chal) ? { ...raw.chal } : {};
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
   s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
   s.opt = options(b.opt, raw.opt); s.name = str(raw.name, '').slice(0, 14);
@@ -165,3 +166,32 @@ export function wCos(id) {
 }
 
 export { TRAIN, SKILL_MAX };
+
+// ---------- chiến dịch: mục tiêu sao (nhớ riêng từng mục tiêu qua mọi lần đấu) và rương sao mỗi chương ----------
+// S.camp.obj[key] = bit mục tiêu đã đạt (bit 0 = mục tiêu 1…) · sao = 1 (thắng) + số mục tiêu đã đạt; save cũ (sao theo máu) giữ nguyên số sao cũ
+export const campKey = (ch, fi) => ch + '-' + fi;
+export const campBits = (key) => (S.camp.obj && S.camp.obj[key]) || 0;
+export function campObjDone(key, i) { const b = campBits(key); if (b & (1 << i)) return true; const st = S.camp.stars[key] || 0; return !b && st >= i + 2; } // save cũ: 2 sao = mục tiêu 1, 3 sao = cả hai
+export function campRecord(key, win, res) {
+  if (!S.camp.obj) S.camp.obj = {}; const prev = S.camp.stars[key] || 0, b0 = campBits(key); let b = b0;
+  if (win) (res || []).forEach((r, i) => { if (r.ok) b |= 1 << i; });
+  const objN = (res || []).length, got = [0, 1].filter((i) => campObjDone(key, i) || (b & (1 << i))).length;
+  const stars = win ? Math.min(3, 1 + Math.max(got, 0)) : 0; if (b !== b0) S.camp.obj[key] = b;
+  const best = Math.max(prev, stars); if (win) S.camp.stars[key] = best;
+  return { stars: win ? best : 0, prev, newObj: (res || []).map((r, i) => !!(r.ok && win && !(b0 & (1 << i)) && !(prev >= i + 2 && !b0))), objN };
+}
+export const chapStars = (ci, n) => { let s = 0; for (let fi = 0; fi < (n || 5); fi++) s += S.camp.stars[campKey(ci, fi)] || 0; return s; };
+// rương sao: 5★ vàng · 10★ vàng nhiều hơn · 15★ bí kíp (+1 cấp rèn luyện miễn phí, theo chương) + vàng
+export const CHEST_AT = [5, 10, 15];
+const BK_STAT = ['hp', 'atk', 'def', 'en', 'hp', 'atk'];
+export function chestReward(ci, i) { const g = [100 + 50 * ci, 220 + 100 * ci, 300 + 150 * ci][i]; return i === 2 ? { gold: g, train: BK_STAT[ci % BK_STAT.length] } : { gold: g }; }
+export const chestGot = (ci, i) => !!(((S.camp.chest && S.camp.chest[ci]) || 0) & (1 << i));
+export const chestReady = (ci) => CHEST_AT.filter((n, i) => chapStars(ci) >= n && !chestGot(ci, i)).length;
+export function chestClaim(ci, i) {
+  if (chestGot(ci, i) || chapStars(ci) < CHEST_AT[i]) return null; if (!S.camp.chest) S.camp.chest = {}; S.camp.chest[ci] = ((S.camp.chest[ci] || 0) | (1 << i));
+  const R = chestReward(ci, i); let gold = R.gold, tr = null;
+  if (R.train) { const lv = S.train[R.train] || 0; if (lv < 10) { S.train[R.train] = lv + 1; tr = R.train; } else gold += 400; } // đã tối đa → đổi vàng
+  addGold(gold); persist(true); return { gold, train: tr };
+}
+// trận chiến dịch tiếp theo cần đánh (chưa thắng lần nào) – null khi đã thắng hết
+export function campNext(C) { for (let ci = 0; ci < C.length; ci++) for (let fi = 0; fi < C[ci].fights.length; fi++) if (!S.camp.stars[campKey(ci, fi)]) return { ch: ci, fi }; return null; }

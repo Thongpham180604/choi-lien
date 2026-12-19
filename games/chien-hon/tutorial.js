@@ -105,7 +105,16 @@ const LESSONS = [
   { id: 'rage', ic: '🔥', t: ['Nộ Hồn', 'Soul Rage'], d: ['Thanh nộ (đỏ) đầy dần khi đánh và bị đánh. Đầy thì kích Nộ Hồn: +30% sát thương, nhanh hơn, không bị khựng bởi đòn nhẹ.', 'The rage bar (red) fills as you hit and get hit. When full, trigger Soul Rage: +30% damage, faster, shrugs off light hits.'],
     dx: 130, goals: () => [{ id: 'on', n: 1, t: ['Kích Nộ Hồn', 'Trigger Soul Rage'], k: ['rage'] }, { id: 'rh', n: 3, t: ['Đánh trúng khi đang nộ', 'Hit while enraged'], k: ['atk|kick'] }] },
   { id: 'perfect', ic: '⚡', t: ['Đỡ & né hoàn hảo', 'Perfect parry & dodge'], d: ['Bấm đỡ ĐÚNG LÚC đòn sắp trúng (0,16 giây) để phản: đối thủ choáng. Lướt tới xuyên qua đòn đúng lúc đó để né hoàn hảo: thời gian chậm lại.', 'Press block RIGHT as the hit lands (0.16 s) to parry and stun the attacker. Roll in through the hit at that moment for a perfect dodge: time slows.'],
-    dx: 150, foe: { seq: ['mid'], gap: 1.9, tele: 1 }, goals: () => [{ id: 'par', n: 1, t: ['Đỡ hoàn hảo', 'Perfect parry'], k: ['block'] }, { id: 'pd', n: 1, t: ['Né hoàn hảo (lướt tới xuyên qua đòn)', 'Perfect dodge (roll in through the hit)'], k: ['fwd', '+', 'dodge'] }] }
+    dx: 150, foe: { seq: ['mid'], gap: 1.9, tele: 1 }, goals: () => [{ id: 'par', n: 1, t: ['Đỡ hoàn hảo', 'Perfect parry'], k: ['block'] }, { id: 'pd', n: 1, t: ['Né hoàn hảo (lướt tới xuyên qua đòn)', 'Perfect dodge (roll in through the hit)'], k: ['fwd', '+', 'dodge'] }] },
+  // --- nâng cao: đọc nhịp đối thủ ---
+  { id: 'feint', ic: '🎭', t: ['Nhử đòn', 'Feint'], d: ['Giữ đòn nặng để gồng, rồi bấm ĐỠ trước khi lưỡi lao tới: đòn bị huỷ, bạn về thế thủ ngay. Hình nộm này thấy bạn gồng là giơ đỡ – nhử cho nó đỡ rồi áp sát VẬT NGÃ (vật ngã xuyên qua thế đỡ).', 'Hold heavy to wind up, then press BLOCK before the blade swings: the attack is cancelled and you are back on guard. This dummy blocks whenever you wind up – feint to make it block, then step in and THROW (throws beat blocks).'],
+    dx: 150, foe: { react: 'guard' }, goals: () => [{ id: 'fe', n: 2, t: ['Nhử đòn', 'Feint'], k: ['hold:hvy', '>', 'block'] }, { id: 'ft', n: 1, t: ['Nhử rồi vật ngã', 'Feint, then throw'], k: ['block', '>', 'fwd', '+', 'atk'], mv: ['throw', null] }] },
+  { id: 'counter', ic: '⚔', t: ['Phản đòn', 'Counter-hit'], d: ['Đánh trúng đối thủ ĐANG GỒNG đòn (trước khi lưỡi lao tới) là PHẢN ĐÒN: +30% sát thương, choáng lâu hơn. Hình nộm gồng đòn nặng rất chậm – lướt vào đánh ngay khi thấy nó gồng.', 'Hitting a foe WHILE THEY WIND UP (before the blade swings) is a COUNTER-HIT: +30% damage and a longer stun. The dummy winds up a slow heavy – dash in and strike the moment you see it charge.'],
+    dx: 200, foe: { seq: ['charge'], gap: 2.2, tele: 1 }, goals: () => [{ id: 'ch', n: 2, t: ['Phản đòn', 'Counter-hit'], k: ['dash', '>', 'atk|kick'] }] },
+  { id: 'whiff', ic: '💨', t: ['Trừng phạt đòn hụt', 'Whiff punish'], d: ['Đòn chém vào khoảng không phải thu lâu hơn và không huỷ được. Hình nộm sẽ chém hụt ngoài tầm – lao vào đánh ngay lúc nó đang thu đòn: TRỪNG PHẠT (+15% sát thương). Vào sớm quá sẽ ăn đòn.', 'A swing that hits only air has a longer recovery that cannot be cancelled. The dummy will whiff out of range – rush in while it recovers: PUNISH (+15% damage). Go too early and you eat the hit.'],
+    dx: 260, foe: { seq: ['bait'], gap: 2, tele: 1 }, goals: () => [{ id: 'pu', n: 2, t: ['Trừng phạt đòn hụt', 'Whiff-punish'], k: ['dash', '>', 'atk'] }] },
+  { id: 'clash', ic: '✖', t: ['Va kiếm', 'Blade clash'], d: ['Hai lưỡi cùng vung chạm nhau thì VA KIẾM: cả hai bật ra, không ai mất máu, về thế ngang nhau – ai ra đòn kế tiếp nhanh hơn sẽ trúng trước. (Đòn nặng hơn hẳn còn GẠT VĂNG lưỡi nhẹ.) Vung đúng lúc hình nộm chém.', 'When two blades meet mid-swing they CLASH: both bounce off unharmed and reset to even – whoever strikes next, faster, lands first. (A far heavier swing even OVERPOWERS a light one.) Swing right as the dummy slashes.'],
+    dx: 150, foe: { seq: ['blade'], gap: 1.8, tele: 1 }, blade: 1, goals: () => [{ id: 'cl', n: 2, t: ['Va kiếm', 'Clash'], k: ['atk'] }, { id: 'ov', n: 1, t: ['Va kiếm rồi đánh trúng trước', 'Clash, then land the next hit'], k: ['atk', '>', 'atk'] }] }
 ];
 const DIRT = { fwd: ['Tới', 'Forward'], back: ['Lùi', 'Back'], down: ['Xuống / ngồi', 'Down / crouch'], up: ['Lên (cùng lúc)', 'Up (together)'], air: ['Trên không', 'In the air'], run: ['Đang chạy tới', 'Running in'] };
 // đòn riêng theo nhóm vũ khí (giống phím trong ui.js WSP)
@@ -128,6 +137,8 @@ function load(i) {
   b.f.length = 0; b.t = b.t || 0;
   const L1 = validLoad(S.load, false); if (WEAPON[L1.w] && WEAPON[L1.w].kind === 'gun') L1.w = 'sword'; // súng không có chuỗi đánh / đòn theo hướng – học bằng kiếm
   if (!L1.s.length) L1.s = ['fire', 'blink'];
+  if (L.blade && ((WEAPON[L1.w].draw || {}).t === 'none' || WEAPON[L1.w].kind === 'gun' || weaponClass(WEAPON[L1.w]) === 'fist')) L1.w = 'sword'; // va kiếm cần lưỡi
+  st.fT = -9; st.c0 = 0; st.guardT = 0; st.hold = 0;
   const p = st.p = b.add(env.mk({ ...playerSpec(L1, { progress: false, name: S.name || T('Bạn', 'You') }), train: {} }, 0, -L.dx / 2 - 40, 1, 'human'));
   const d = st.d = b.add(env.mk({ w: 'sword', s: [], lv: 4, hp: 30, name: T('Hình nộm', 'Dummy'), col: '#c9a46a', look: { skin: '#d8b07a', hair: 'short', hairC: '#6b4f3a', outfit: '#c9a46a', pants: '#6b4f3a' }, dmgMul: 0.3 }, 1, L.dx / 2 - 40, -1, 'none'));
   d.dummy = true; d.home = d.x; p.lockOn = true; p.target = d;
@@ -148,17 +159,23 @@ function next() { if (st.i + 1 < LESSONS.length) load(st.i + 1); else finish(); 
 function finish() { st.end = true; st.dirty = 1; }
 
 // ---------- hình nộm ra đòn: báo trước (chữ trên đầu) rồi ra đòn bằng đúng phím như người chơi ----------
-const TELE = { low: ['THẤP ↓', 'LOW ↓', '#d9a77c'], oh: ['BỔ ↑', 'OVERHEAD ↑', '#e08a6e'], high: ['CAO', 'HIGH', '#a9c4d8'], sweep: ['QUÉT ↓', 'SWEEP ↓', '#d9a77c'], mid: ['!', '!', '#ece6da'] };
+const TELE = { charge: ['GỒNG…', 'CHARGING…', '#e0b45a'], bait: ['!', '!', '#ece6da'], blade: ['CHÉM', 'SLASH', '#ece6da'], low: ['THẤP ↓', 'LOW ↓', '#d9a77c'], oh: ['BỔ ↑', 'OVERHEAD ↑', '#e08a6e'], high: ['CAO', 'HIGH', '#a9c4d8'], sweep: ['QUÉT ↓', 'SWEEP ↓', '#d9a77c'], mid: ['!', '!', '#ece6da'] };
 function foeAI(dt) {
   const L = lesson(), d = st.d, p = st.p, inp = d.in; inp.atk = inp.kick = inp.hvy = inp.jump = inp.dodge = false; inp.s.fill(false); inp.mx = 0; inp.crouch = false; inp.block = false; inp.down = false; inp.up = false;
   const dx = p.x - d.x, dir = Math.sign(dx) || 1, dist = Math.abs(dx);
+  // bài trừng phạt: hình nộm chém hụt thì thu đòn chậm hơn thật một chút (0,4 giây) – đủ thời gian để học nhịp lao vào
+  if (L.id === 'whiff' && d.st === 'atk' && d.mv && d.mv.whiff && !d.mv._slow) { d.mv._slow = 1; d.mv.dur += 0.4; d.mv.can = (d.mv.can || d.mv.a1) + 0.4; }
   const free = d.st === 'idle' || d.st === 'walk' || d.st === 'run';
   if (!L.foe || st.done) { // đứng yên: tự về chỗ cũ, quay mặt về người chơi; hình nộm nặng – không bị đánh văng xa (combo nối được)
     if (d.st === 'hit' && d.ground && L.id !== 'throw') d.vx *= 0.5;
     if (free && Math.abs(d.x - d.home) > 30 && st.b.t - (st.hitT || -9) > 1.2) inp.mx = Math.sign(d.home - d.x) * 0.5;
     if (free) d.face = dir; return; }
   if (free) d.face = dir;
-  const F = L.foe, kind = F.seq[st.qi % F.seq.length], R = kind === 'oh' ? 112 : kind === 'low' ? 92 : 80; // tầm ra đòn thật (đòn chân ngắn ~62 px + lướt)
+  // bài nhử đòn: thấy người chơi gồng đòn nặng là giơ đỡ, giữ thêm 1,3 giây sau khi người chơi thôi gồng
+  if (L.foe.react === 'guard') { const wind = p.st === 'atk' && p.mv && p.mv.btn === 'hvy'; if (wind) st.guardT = 1.3; else st.guardT -= dt;
+    if (st.guardT > 0 && d.st !== 'hit' && d.st !== 'down') { inp.block = true; inp.mx = 0; } else if (free && Math.abs(d.x - d.home) > 30) inp.mx = Math.sign(d.home - d.x) * 0.5; return; }
+  if (st.hold > 0) { st.hold -= dt; if (d.st === 'atk') inp.hvyH = true; return; } // đang gồng đòn nặng (bài phản đòn)
+  const F = L.foe, kind = F.seq[st.qi % F.seq.length], R = kind === 'oh' ? 112 : kind === 'low' ? 92 : kind === 'bait' ? 240 : kind === 'charge' ? 150 : kind === 'blade' ? 100 : 80; // tầm ra đòn thật (đòn chân ngắn ~62 px + lướt)
   if (st.tele) { st.tele.t -= dt; if (st.tele.t > 0) return; // hết báo trước → ra đòn
     st.tele = null; st.qi++; st.atkCd = F.gap + Math.random() * 0.5;
     if (kind === 'mid') inp.kick = true;
@@ -166,6 +183,9 @@ function foeAI(dt) {
     else if (kind === 'low') { inp.crouch = true; inp.atk = true; }
     else if (kind === 'sweep') { inp.crouch = true; inp.kick = true; }
     else if (kind === 'oh') { inp.mx = dir * 0.6; inp.atk = true; }
+    else if (kind === 'bait') { inp.hvy = true; } // chém nặng vào khoảng không (ngoài tầm) → hụt, thu đòn lâu
+    else if (kind === 'charge') { inp.hvy = true; inp.hvyH = true; st.hold = 0.9; } // gồng chậm: cửa sổ phản đòn
+    else if (kind === 'blade') { inp.atk = true; }
     return; }
   if (!free) return;
   if (dist > R + 12) { inp.mx = dir * 0.55; return; }
@@ -215,6 +235,11 @@ export const Tut = {
       case 'skills': if (e.k === 'cast' && e.f === p.id) inc('cast'); break;
       case 'rage': if (e.k === 'rage' && e.f === p.id) inc('on'); if (e.k === 'hit' && e.by === p.id && p.fx.rage > 0) inc('rh'); break;
       case 'perfect': if (e.k === 'parry' && e.f === p.id) inc('par'); if (e.k === 'pdodge' && e.f === p.id) inc('pd'); break;
+      case 'feint': if (e.k === 'feint' && e.f === p.id) { inc('fe'); st.fT = st.b.t; } if (e.k === 'throw' && e.f === p.id) { if (st.b.t - st.fT < 2) inc('ft'); else say(['Vật được rồi – giờ thử NHỬ trước để nó giơ đỡ, rồi mới vật.', 'Nice throw – now FEINT first so it raises its guard, then throw.']); }
+        if (e.k === 'swing' && e.f === p.id && e.btn === 'hvy' && p.mv && p.mv.btn === 'hvy' && p.t > p.mv.a0) say(['Bấm ĐỠ sớm hơn – trước khi lưỡi lao ra.', 'Press BLOCK sooner – before the blade comes out.']); break;
+      case 'counter': if (e.k === 'counter') { const c = p.counters || 0; if (c > st.c0) { st.c0 = c; inc('ch'); } } if (e.k === 'hit' && e.f === p.id && d.mv && d.mv.btn === 'hvy') say(['Chậm quá – nó đã ra đòn. Vào ngay khi thấy chữ GỒNG.', 'Too late – it already swung. Go in as soon as you see CHARGING.']); break;
+      case 'whiff': if (e.k === 'punish' && e.by === p.id) inc('pu'); if (e.k === 'hit' && e.f === p.id) say(['Vào sớm quá! Chờ nó chém HỤT rồi mới lao vào.', 'Too early! Wait for it to WHIFF, then rush in.']); break;
+      case 'clash': if (e.k === 'clash' && (e.a === p.id || e.b === p.id)) { inc('cl'); st.fT = st.b.t; if (e.win === p.id) inc('ov'); } if (e.k === 'hit' && e.by === p.id && st.b.t - st.fT < 1.4) inc('ov'); if (e.k === 'hit' && e.f === p.id) say(['Vung cùng lúc với nó – nhìn chữ CHÉM.', 'Swing together with it – watch for SLASH.']); break;
     }
   },
   // nút cảm ứng cần nháy sáng (main.js drawTouch)

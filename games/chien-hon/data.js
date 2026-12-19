@@ -339,33 +339,96 @@ export const BEASTS = {
   spirit: { vi: 'Hồn Ma', en: 'Spirit', hp: 0.5, sp: 0.8, atk: 'bite', reach: 40, sc: 0.85, fly: 1, cast: 'kiball', hw: 24, hh: 96, dmg: 0.8 }
 };
 
-// Chiến dịch: mỗi chương 5 trận, trận cuối là trùm
+// Chiến dịch "Hồn Kiếm Thanh Phong": 6 chương × 5 trận, trận cuối là trùm. Mỗi chương có truyện ngắn (story: mở đầu / kết chương),
+// mỗi trận: say (lời đối thủ trước trận), rule (luật trận – rules.js), obj (2 mục tiêu sao; thắng = sao 1), map (đấu trường riêng),
+// alt (chọn lối đi trước trận: mỗi lối một bản đồ + luật khác nhau). Tên đối thủ là khoá của AI_STYLE / BOSS_KIT – đừng đổi.
+// Mục tiêu: [loại, n] – hp: còn ≥ n% máu · time: thắng trong n giây · parry/pdodge/combo/counter/punish/throw/feint/clash/fin/kick/skill: số lần
+//   noskill: không dùng tuyệt chiêu · rage: kích Nộ Hồn · ally: đồng đội còn sống
 const E = (name, en, w, s, lv, hp = 1, extra = {}) => ({ name, en, w, s, lv, hp, ...extra });
+const say = (vi, en) => [vi, en];
 export const CAMPAIGN = [
-  { map: 'bamboo', vi: 'Chương 1 · Rừng Trúc', en: 'Chapter 1 · Bamboo Grove', fights: [
-    E('Kẻ Cướp Đường', 'Road Bandit', 'fist', [], 1, 0.6, { col: '#9aa0b5' }), E('Võ Sinh Áo Xám', 'Grey Pupil', 'dagger', ['blink'], 2, 0.75, { col: '#8a93a8' }),
-    E('Thợ Săn Trúc', 'Bamboo Hunter', 'bow', ['orb'], 2, 0.8, { col: '#5fb47a' }), E('Côn Đồ', 'Brawler', 'nunchaku', ['fire'], 3, 0.9, { col: '#c97a3a' }),
-    E('Đao Sư Bạch Hổ', 'White Tiger Master', 'great', ['orb', 'fist'], 4, 1.45, { boss: 1, sc: 1.18, col: '#f2f2f2' }) ] },
-  { map: 'roof', vi: 'Chương 2 · Mái Phố Đêm', en: 'Chapter 2 · Night Rooftops', fights: [
-    E('Tay Súng Đường Phố', 'Street Gunner', 'pistol', ['blink'], 3, 0.9, { col: '#e8536f' }), E('Sát Thủ Mặt Nạ', 'Masked Assassin', 'twin', ['blink', 'clone'], 4, 0.95, { col: '#8a5ad8' }),
-    E('Vệ Sĩ Găng Sắt', 'Iron Bodyguard', 'gaunt', ['shield', 'fist'], 4, 1.1, { col: '#8a93a8' }), E('Kẻ Phun Lửa', 'Fire Spitter', 'flamer', ['fire', 'breath'], 5, 1, { col: '#ff7a3a' }),
-    E('Xạ Thủ Bóng Đêm', 'Night Marksman', 'rifle', ['blink', 'chain', 'beam'], 5, 1.1, { boss: 1, sc: 1.1, col: '#5ad8ff' }) ] },
-  { map: 'snow', vi: 'Chương 3 · Đỉnh Tuyết', en: 'Chapter 3 · Snow Peak', fights: [
-    E('Lính Gác Núi', 'Mountain Guard', 'spear', ['ice'], 5, 1, { col: '#9fe3ff' }), E('Nữ Cung Thủ Tuyết', 'Snow Archer', 'crossbow', ['ice', 'tornado'], 5, 1, { col: '#cfe6ff' }),
-    E('Võ Tăng', 'Warrior Monk', 'staff', ['heal', 'orb', 'rush'], 6, 1.1, { col: '#f2c14e' }), E('Thợ Rèn Băng', 'Frost Smith', 'hammer', ['freeze', 'shield'], 6, 1.15, { col: '#7ab8ff' }),
-    E('Pháp Sư Băng Hà', 'Glacier Mage', 'freeze', ['ice', 'water', 'shield', 'beam'], 6, 1.7, { boss: 1, sc: 1.12, col: '#9fe3ff' }) ] },
-  { map: 'volcano', vi: 'Chương 4 · Lò Dung Nham', en: 'Chapter 4 · Magma Forge', fights: [
-    E('Lính Đúc Thép', 'Forge Soldier', 'axe', ['fire'], 6, 1.1, { col: '#ff7a3a' }), E('Pháo Thủ', 'Cannoneer', 'bazooka', ['wall', 'blink'], 7, 1.05, { col: '#4f6a3a' }),
-    E('Song Kiếm Lửa', 'Flame Duelist', 'twin', ['dragon', 'blink', 'aura'], 7, 1.1, { col: '#ff5a3a' }), E('Đấu Sĩ Lưỡi Hái', 'Reaper', 'scythe', ['chain', 'blackfire'], 7, 1.2, { col: '#3d3560' }),
-    E('Chiến Thần Dung Nham', 'Magma Warlord', 'hammer', ['meteor', 'firefist', 'aura', 'quake'], 8, 1.62, { boss: 1, sc: 1.25, col: '#ff8a3a' }) ] },
-  { map: 'storm', vi: 'Chương 5 · Thung Lũng Sấm', en: 'Chapter 5 · Storm Valley', fights: [
-    E('Kỵ Sĩ Sấm', 'Thunder Knight', 'sshield', ['thunder', 'shield'], 7, 1.2, { col: '#f2e14e' }), E('Xạ Thủ Hoa Cải', 'Shotgunner', 'shotgun', ['blink', 'thunder'], 8, 1.15, { col: '#5a4636' }),
-    E('Phù Thủy Gió', 'Wind Witch', 'stars', ['tornado', 'windcut', 'clone'], 8, 1.15, { col: '#bdf2dc' }), E('Ảnh Vệ', 'Shadow Warden', 'katana', ['clone', 'raikiri', 'sub'], 8, 1.2, { col: '#a99be0' }),
-    E('Chúa Tể Sấm Sét', 'Storm Sovereign', 'halberd', ['thunder', 'storm', 'aura', 'raikiri'], 9, 1.2, { boss: 1, sc: 1.22, col: '#f2e14e' }) ] },
-  { map: 'void', vi: 'Chương 6 · Hư Không', en: 'Chapter 6 · The Void', fights: [
-    E('Bóng Hư Không', 'Void Shade', 'scythe', ['gravity', 'blink'], 9, 1.3, { col: '#6c58bf' }), E('Thủ Thư Cấm', 'Forbidden Librarian', 'staff', ['grimoire', 'anti', 'heal'], 9, 1.3, { col: '#c9a46a' }),
-    E('Kiếm Thánh Sa Ngã', 'Fallen Swordsaint', 'katana', ['getsu', 'omni', 'gold'], 10, 1.4, { col: '#e8536f' }), E('Pháo Đài Sống', 'Living Fortress', 'minigun', ['wall', 'meteor', 'titan'], 10, 1.6, { col: '#5a5470' }),
-    E('Hư Không Vương', 'King of the Void', 'energy', ['ball', 'gravity', 'omega', 'clone', 'gold'], 10, 1.1, { boss: 1, sc: 1.32, col: '#b48aff', final: 1 }) ] }
+  { map: 'bamboo', vi: 'Chương 1 · Rừng Trúc', en: 'Chapter 1 · Bamboo Grove', t: ['Lửa Trong Rừng Trúc', 'Fire in the Bamboo'],
+    story: { intro: ['Đêm qua võ đường Thanh Phong bốc cháy. Sư phụ ngã xuống, thanh Hồn Kiếm – nơi giữ chiến hồn của bao đời chưởng môn – bị cướp mất. Dấu chân bọn cướp dẫn vào rừng trúc.', 'Last night the Clear Wind school burned. Your master fell, and the Soul Blade – vessel of every past grandmaster’s war soul – was stolen. The raiders’ tracks lead into the bamboo.'],
+      outro: ['Đao Sư Bạch Hổ quỳ xuống: “Ta chỉ là kẻ được thuê. Kẻ trả tiền đeo mặt nạ không mặt, bắn súng từ trên mái phố.” Mảnh hồn đầu tiên đã không còn ở đây.', 'The White Tiger Master kneels: “I was only hired. The one who paid wore a faceless mask and shot from the city rooftops.” The first soul shard is already gone.'] },
+    fights: [
+      E('Kẻ Cướp Đường', 'Road Bandit', 'fist', [], 1, 0.6, { col: '#9aa0b5', say: say('Võ đường cháy rụi rồi, nhóc. Để cái túi lại!', 'Your school is ashes, kid. Leave the bag!'), obj: [['hp', 50], ['combo', 3]] }),
+      E('Võ Sinh Áo Xám', 'Grey Pupil', 'dagger', ['blink'], 2, 0.75, { col: '#8a93a8', say: say('Sư phụ ngươi dạy chậm quá. Để ta dạy nhanh.', 'Your master taught too slowly. Let me teach you fast.'), obj: [['parry', 1], ['hp', 40]] }),
+      E('Thợ Săn Trúc', 'Bamboo Hunter', 'bow', ['orb'], 2, 0.8, { col: '#5fb47a', say: say('Trong rừng này, mũi tên của ta tới trước bước chân ngươi.', 'In this grove my arrows arrive before your footsteps.'), obj: [['fin', 1], ['hp', 45]],
+        alt: [{ vi: 'Lối mòn rậm', en: 'Thicket trail', d: ['Lối hẹp giữa thân trúc: cung thủ không lùi được xa', 'A narrow trail between stalks: the archer cannot back away'], map: 'bamboo', rule: { narrow: 640 } },
+          { vi: 'Bãi trống ven đền', en: 'Temple clearing', d: ['Sân rộng, gió lùa từng cơn đẩy cả hai', 'Wide ground, gusts shove both fighters'], map: 'temple', rule: { hz: 'wind' } }] }),
+      E('Côn Đồ', 'Brawler', 'nunchaku', ['fire'], 3, 0.9, { col: '#c97a3a', say: say('Một mình à? Bọn ta thì không.', 'Alone? We aren’t.'), obj: [['throw', 1], ['hp', 35]],
+        rule: { pair: [E('Đàn Em Côn Đồ', 'Brawler’s Lackey', 'fist', [], 2, 0.45, { col: '#7a6a5a' })] } }),
+      E('Đao Sư Bạch Hổ', 'White Tiger Master', 'great', ['orb', 'fist'], 4, 1.35, { boss: 1, sc: 1.18, col: '#f2f2f2', say: say('Đao của ta chém gãy cả trúc lẫn người. Quay về đi.', 'My blade cuts bamboo and men alike. Turn back.'), obj: [['punish', 2], ['hp', 40]],
+        rule: { summon: { at: 0.5, t: ['Đệ tử Bạch Hổ xông vào!', 'A Tiger disciple charges in!'], foes: [E('Đệ Tử Bạch Hổ', 'Tiger Disciple', 'staff', [], 2, 0.4, { col: '#d8d2c4' })] } } })
+    ] },
+  { map: 'roof', vi: 'Chương 2 · Mái Phố Đêm', en: 'Chapter 2 · Night Rooftops', t: ['Thành Phố Không Ngủ', 'The Sleepless City'],
+    story: { intro: ['Thành phố không bao giờ tắt đèn. Trên mái ngói, những kẻ đeo mặt nạ của Hư Môn canh giữ đường đi của Xạ Thủ Bóng Đêm.', 'The city never turns its lamps off. Across the tiles, masked agents of the Void Gate guard the Night Marksman’s trail.'],
+      outro: ['Chiếc mặt nạ vỡ của Xạ Thủ khắc ấn Hư Môn. Trong túi hắn: bản đồ lên Đỉnh Tuyết, nơi mảnh hồn thứ hai đang được “thanh tẩy”.', 'The Marksman’s broken mask bears the Void Gate seal. In his pouch: a map to Snow Peak, where the second shard is being “purified”.'] },
+    fights: [
+      E('Tay Súng Đường Phố', 'Street Gunner', 'pistol', ['blink'], 3, 0.9, { col: '#e8536f', say: say('Chạy đi. Mái này hẹp lắm.', 'Run. These roofs are narrow.'), obj: [['pdodge', 1], ['time', 60]], rule: { narrow: 640 } }),
+      E('Sát Thủ Mặt Nạ', 'Masked Assassin', 'twin', ['blink', 'clone'], 4, 0.95, { col: '#8a5ad8', say: say('Ngươi sẽ không kịp thấy nhát thứ hai.', 'You won’t see the second cut.'), obj: [['counter', 1], ['hp', 45]], rule: { time: 75 } }),
+      E('Vệ Sĩ Găng Sắt', 'Iron Bodyguard', 'gaunt', ['shield', 'fist'], 4, 1.1, { col: '#8a93a8', say: say('Không ai qua cánh cửa này.', 'Nobody passes this door.'), obj: [['throw', 1], ['hp', 40]],
+        alt: [{ vi: 'Cửa chính', en: 'Front door', d: ['Hai vệ sĩ cùng gác – đông người nhưng thoáng', 'Two guards at once – crowded but open ground'], map: 'roof', rule: { pair: [E('Vệ Sĩ Gác Cửa', 'Door Guard', 'tonfa', [], 3, 0.5, { col: '#6a7080' })] } },
+          { vi: 'Ngõ mưa sau đền', en: 'Rain alley', d: ['Một chọi một, nhưng mưa lạnh: khí không tự hồi – lấy khí bằng đòn đánh', 'One on one, but the cold rain stops ki regen – earn ki by landing hits'], map: 'shrine', rule: { noki: 1 } }] }),
+      E('Kẻ Phun Lửa', 'Fire Spitter', 'flamer', ['fire', 'breath'], 5, 1, { col: '#ff7a3a', say: say('Hai đứa à? Càng nhiều củi càng cháy to.', 'Two of you? More firewood, bigger fire.'), obj: [['ally', 1], ['combo', 5]],
+        rule: { ally: E('Người Đưa Tin', 'Courier', 'dagger', ['blink'], 4, 0.75, { col: '#5a7a9a' }) } }),
+      E('Xạ Thủ Bóng Đêm', 'Night Marksman', 'rifle', ['blink', 'chain', 'beam'], 5, 1.1, { boss: 1, sc: 1.1, col: '#5ad8ff', say: say('Một phát. Một mạng. Mưa giông sẽ che tiếng súng.', 'One shot, one life. The storm will cover the sound.'), obj: [['pdodge', 2], ['hp', 40]], rule: { hz: 'storm' } })
+    ] },
+  { map: 'snow', vi: 'Chương 3 · Đỉnh Tuyết', en: 'Chapter 3 · Snow Peak', t: ['Tu Viện Băng Phong', 'The Frozen Monastery'],
+    story: { intro: ['Tu viện trên đỉnh tuyết từng giữ một mảnh chiến hồn. Giờ các nhà sư đánh như bị thôi miên, mắt phủ sương giá.', 'The monastery on the peak once guarded a war-soul shard. Now its monks fight as if entranced, eyes glazed with frost.'],
+      outro: ['Băng tan khỏi mắt Pháp Sư. “Họ mang mảnh hồn xuống Lò Dung Nham… để nung chảy và rèn lại thành vũ khí.”', 'The frost leaves the Mage’s eyes. “They took the shard down to the Magma Forge… to melt it and reforge it into a weapon.”'] },
+    fights: [
+      E('Lính Gác Núi', 'Mountain Guard', 'spear', ['ice'], 5, 1, { col: '#9fe3ff', say: say('Đèo này có hai người gác. Ngươi sẽ gặp cả hai.', 'Two guards hold this pass. You’ll meet both.'), obj: [['hp', 35], ['parry', 2]],
+        rule: { tag: [E('Lính Canh Đèo', 'Pass Sentry', 'spear', [], 4, 0.55, { col: '#bfe6f2' })] } }),
+      E('Nữ Cung Thủ Tuyết', 'Snow Archer', 'crossbow', ['ice', 'tornado'], 4, 0.7, { col: '#cfe6ff', say: say('Hơi thở ngươi đóng băng trước khi chạm tới ta.', 'Your breath will freeze before it reaches me.'), obj: [['pdodge', 1], ['time', 70]], rule: { noki: 1 } }),
+      E('Võ Tăng', 'Warrior Monk', 'staff', ['heal', 'orb', 'rush'], 6, 0.92, { col: '#f2c14e', say: say('Chùa có luật của chùa.', 'The temple keeps its own law.'), obj: [['feint', 1], ['hp', 45]],
+        alt: [{ vi: 'Chính điện', en: 'Main hall', d: ['Luật chùa: cả hai đều không được dùng tuyệt chiêu', 'Temple law: neither fighter may use skills'], map: 'shrine', rule: { seal: 2 } },
+          { vi: 'Sân tuyết', en: 'Snow court', d: ['Tự do ra chiêu, nhưng băng trơn và nhà sư tự hồi máu khi được nghỉ', 'Skills allowed, but the ice is slick and the monk heals whenever he gets a breather'], map: 'snow', rule: { regen: 0.006 } }] }),
+      E('Thợ Rèn Băng', 'Frost Smith', 'hammer', ['freeze', 'shield'], 5, 0.85, { col: '#7ab8ff', say: say('Thép tốt phải qua búa. Người cũng vậy.', 'Good steel must pass the hammer. So must men.'), obj: [['clash', 1], ['punish', 1]], rule: { wound: 0.75 } }),
+      E('Pháp Sư Băng Hà', 'Glacier Mage', 'freeze', ['ice', 'water', 'shield', 'beam'], 6, 1.7, { boss: 1, sc: 1.12, col: '#9fe3ff', say: say('Mọi linh hồn đều sẽ yên lặng dưới băng.', 'Every soul falls quiet under the ice.'), obj: [['pdodge', 2], ['hp', 35]],
+        rule: { summon: { at: 0.5, t: ['Người đá trong băng thức dậy!', 'A golem breaks out of the ice!'], foes: [{ beast: 'golem', lv: 5, hp: 0.55, dmgMul: 0.6, name: ['Người Đá Băng', 'Ice Golem'] }] } } })
+    ] },
+  { map: 'volcano', vi: 'Chương 4 · Lò Dung Nham', en: 'Chapter 4 · Magma Forge', t: ['Lò Rèn Hồn', 'The Soul Forge'],
+    story: { intro: ['Sâu trong lòng núi lửa, Hư Môn nung chảy những mảnh chiến hồn để rèn vũ khí cho một đội quân. Tiếng búa vang như nhịp tim.', 'Deep inside the volcano the Void Gate melts war-soul shards into weapons for an army. The hammers beat like a heart.'],
+      outro: ['Lò tắt. Thanh kiếm vừa rèn đã bị mang đi – về Thung Lũng Sấm, nơi Chúa Tể Sấm Sét đang xé rách bầu trời.', 'The forge goes dark. The freshly forged blade is gone – carried to Storm Valley, where the Storm Sovereign is tearing the sky open.'] },
+    fights: [
+      E('Lính Đúc Thép', 'Forge Soldier', 'axe', ['fire'], 6, 0.95, { col: '#ff7a3a', say: say('Thêm một kẻ cho lò.', 'One more for the furnace.'), obj: [['fin', 1], ['hp', 45]],
+        rule: { pair: [E('Thợ Đúc', 'Foundry Hand', 'fist', [], 3, 0.35, { col: '#8a5a3a' })] } }),
+      E('Pháo Thủ', 'Cannoneer', 'bazooka', ['wall', 'blink'], 7, 1.05, { col: '#4f6a3a', say: say('Hầm này hẹp. Đạn của ta thì không.', 'This tunnel is narrow. My shells aren’t.'), obj: [['time', 50], ['hp', 45]], rule: { narrow: 620 } }),
+      E('Song Kiếm Lửa', 'Flame Duelist', 'twin', ['dragon', 'blink', 'aura'], 7, 1.1, { col: '#ff5a3a', say: say('Hai lưỡi, một ngọn lửa.', 'Two blades, one flame.'), obj: [['counter', 2], ['hp', 40]],
+        alt: [{ vi: 'Cầu dung nham', en: 'Lava bridge', d: ['Dung nham phun lên ngẫu nhiên – thấy vạch đỏ thì tránh', 'Lava erupts at random – step off the red marks'], map: 'volcano', rule: {} },
+          { vi: 'Kho vũ khí nguội', en: 'Cold armoury', d: ['Không dung nham, nhưng hắn đã kịp khai hào quang (+40% sát thương lúc đầu trận)', 'No lava, but he lit his aura first (+40% damage early on)'], map: 'desert', rule: { aura: 10 } }] }),
+      E('Đấu Sĩ Lưỡi Hái', 'Reaper', 'scythe', ['chain', 'blackfire'], 7, 1.2, { col: '#3d3560', say: say('Một nhát. Không cần nhát thứ hai.', 'One stroke. There is no second.'), obj: [['parry', 1], ['noskill', 1]], rule: { duel: 0.3 } }),
+      E('Chiến Thần Dung Nham', 'Magma Warlord', 'hammer', ['meteor', 'firefist', 'aura', 'quake'], 8, 1.45, { boss: 1, sc: 1.25, col: '#ff8a3a', say: say('Lò sắp nổ. Ngươi và ta – chỉ một người bước ra.', 'The forge is about to blow. You or I – only one walks out.'), obj: [['clash', 1], ['hp', 30]], rule: { time: 120 } })
+    ] },
+  { map: 'storm', vi: 'Chương 5 · Thung Lũng Sấm', en: 'Chapter 5 · Storm Valley', t: ['Bầu Trời Rách', 'The Torn Sky'],
+    story: { intro: ['Bầu trời trên thung lũng nứt toác như tấm lụa cũ. Mỗi tia sét lại khoét rộng cánh cửa dẫn vào Hư Không.', 'The sky over the valley splits like old silk. Every bolt widens the door into the Void.'],
+      outro: ['Chúa Tể Sấm Sét gục xuống, nhưng cánh cửa đã mở. Phía bên kia, Hư Không Vương đang chờ cùng thanh Hồn Kiếm của sư phụ.', 'The Storm Sovereign falls, but the door is open. On the other side, the King of the Void waits with your master’s Soul Blade.'] },
+    fights: [
+      E('Kỵ Sĩ Sấm', 'Thunder Knight', 'sshield', ['thunder', 'shield'], 7, 1.2, { col: '#f2e14e', say: say('Khiên của ta chưa từng vỡ.', 'My shield has never broken.'), obj: [['throw', 2], ['hp', 45]] }),
+      E('Xạ Thủ Hoa Cải', 'Shotgunner', 'shotgun', ['blink', 'thunder'], 7, 0.9, { col: '#5a4636', say: say('Đứng yên. Bạn ta ngắm chưa xong.', 'Hold still. My friend is still aiming.'), obj: [['pdodge', 2], ['hp', 40]],
+        rule: { pair: [E('Lính Bắn Tỉa', 'Sharpshooter', 'bow', [], 5, 0.35, { col: '#6a5a40' })] } }),
+      E('Phù Thủy Gió', 'Wind Witch', 'stars', ['tornado', 'windcut', 'clone'], 8, 1.15, { col: '#bdf2dc', say: say('Gió là của ta. Ngươi chỉ đang mượn nó để thở.', 'The wind is mine. You only borrow it to breathe.'), obj: [['combo', 6], ['hp', 40]],
+        alt: [{ vi: 'Đỉnh gió', en: 'Wind crest', d: ['Gió giật đổi chiều liên tục', 'Gusts that keep changing direction'], map: 'sakura', rule: {} },
+          { vi: 'Lòng thung lũng', en: 'Valley floor', d: ['Sét đánh xuống ngẫu nhiên và chỉ có 90 giây', 'Random lightning and only 90 seconds'], map: 'storm', rule: { time: 90 } }] }),
+      E('Ảnh Vệ', 'Shadow Warden', 'katana', ['clone', 'raikiri', 'sub'], 8, 1.2, { col: '#a99be0', say: say('Ta là cái bóng của ngươi. Ngươi đánh thế nào, ta đánh thế ấy.', 'I am your shadow. However you fight, so do I.'), obj: [['feint', 1], ['punish', 2]], rule: { mirror: 1 } }),
+      E('Chúa Tể Sấm Sét', 'Storm Sovereign', 'halberd', ['thunder', 'storm', 'aura', 'raikiri'], 9, 1.2, { boss: 1, sc: 1.22, col: '#f2e14e', say: say('Trời đã rách. Không ai khâu lại được nữa.', 'The sky is torn. No one can mend it now.'), obj: [['parry', 3], ['hp', 30]],
+        rule: { summon: { at: 0.35, t: ['Lính sấm lao xuống trợ chiến!', 'A storm soldier dives in to help!'], foes: [E('Lính Sấm', 'Storm Soldier', 'spear', [], 5, 0.25, { col: '#f2e14e' })] } } })
+    ] },
+  { map: 'void', vi: 'Chương 6 · Hư Không', en: 'Chapter 6 · The Void', t: ['Cửa Hư Không', 'The Void Gate'],
+    story: { intro: ['Không trời, không đất, chỉ những bậc đá trôi giữa bóng tối. Mỗi bước đi, bạn nghe tiếng sư phụ gọi từ trong thanh kiếm bị giam.', 'No sky, no ground – only stone steps drifting in the dark. With every step you hear your master calling from the imprisoned blade.'],
+      outro: ['Hư Không Vương tan thành bụi sao. Thanh Hồn Kiếm rơi vào tay bạn, ấm như bàn tay người thầy cũ. Chiến hồn các đời chưởng môn trở về – và từ nay, bạn là người giữ kiếm.', 'The King of the Void scatters into starlight. The Soul Blade falls into your hand, warm as your old master’s grip. The war souls return home – and from now on, you are the keeper of the blade.'] },
+    fights: [
+      E('Bóng Hư Không', 'Void Shade', 'scythe', ['gravity', 'blink'], 9, 1.3, { col: '#6c58bf', say: say('Một cái bóng ngã xuống, cái bóng khác đứng lên.', 'One shade falls, another rises.'), obj: [['hp', 35], ['combo', 6]],
+        rule: { tag: [E('Bóng Thứ Hai', 'Second Shade', 'scythe', ['blink'], 8, 0.5, { col: '#4c3a8f' })] } }),
+      E('Thủ Thư Cấm', 'Forbidden Librarian', 'staff', ['grimoire', 'anti', 'heal'], 9, 1.15, { col: '#c9a46a', say: say('Ở thư viện này, chiêu thức của ngươi thuộc về ta.', 'In this library, your techniques belong to me.'), obj: [['counter', 2], ['time', 75]], rule: { seal: 1 } }),
+      E('Kiếm Thánh Sa Ngã', 'Fallen Swordsaint', 'katana', ['getsu', 'omni', 'gold'], 9, 1.2, { col: '#e8536f', say: say('Ta từng là học trò của sư phụ ngươi.', 'I was once your master’s student.'), obj: [['clash', 2], ['parry', 2]],
+        alt: [{ vi: 'Cầu ánh trăng', en: 'Moonlit bridge', d: ['Nhất kiếm định sinh tử: cả hai chỉ còn 30% máu', 'One cut decides it: both start at 30% health'], map: 'void', rule: { duel: 0.3 } },
+          { vi: 'Điện đổ nát', en: 'Ruined hall', d: ['Đủ máu, nhưng hắn đã khai hào quang', 'Full health, but he has lit his aura'], map: 'shrine', rule: { aura: 6 } }] }),
+      E('Pháo Đài Sống', 'Living Fortress', 'minigun', ['wall', 'meteor', 'titan'], 10, 1.6, { col: '#5a5470', say: say('Đạn đã lên nòng. Chín mươi giây nữa, cánh cửa đóng lại mãi mãi.', 'Rounds chambered. In ninety seconds the door closes forever.'), obj: [['pdodge', 2], ['hp', 35]], rule: { time: 90 } }),
+      E('Hư Không Vương', 'King of the Void', 'energy', ['ball', 'gravity', 'omega', 'clone', 'gold'], 10, 1.1, { boss: 1, sc: 1.32, col: '#b48aff', final: 1, say: say('Chiến hồn của thầy ngươi giờ là của ta. Đến lấy đi – nếu đủ sức.', 'Your master’s war soul is mine now. Come take it – if you can.'), obj: [['hp', 25], ['rage', 1]],
+        rule: { allyAt: { at: 0.3, t: ['Hồn sư phụ trở về kề vai!', 'Your master’s soul stands beside you!'], spec: E('Hồn Sư Phụ', 'Master’s Soul', 'sword', ['blink'], 10, 0.6, { col: '#d8d0c0', look: { skin: '#c8b8a0', hair: 'topknot', hairC: '#d8d4cc', outfitC: '#d4d2cc', pantsC: '#5a5a62', beard: 'full', belt: '#3a3440' } }) } } })
+    ] }
 ];
 
 // Lối đánh của máy theo tên (cả tên Việt lẫn Anh, vì main.js/adv.js chỉ truyền tên). Tính cách: aggr hung hăng · def phòng thủ · trick láu cá · bal cân bằng.
