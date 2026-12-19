@@ -34,8 +34,8 @@
     },
     {
       "id": "hard",
-      "name": "Máy khó",
-      "name_en": "Hard CPU"
+      "name": "Leo hạng",
+      "name_en": "Ranked"
     },
     {
       "id": "duo",
@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Bàn lớn gồm 9 bàn caro nhỏ. Thắng một bàn nhỏ (3 dấu thẳng hàng) thì bàn đó thành dấu của bạn trên bàn lớn. Thắng 3 bàn nhỏ thẳng hàng là thắng cả ván.\n\nLuật then chốt: ô bạn đánh trong bàn nhỏ chỉ định bàn nhỏ mà đối thủ phải đi tiếp (ví dụ đánh ô góc trên-phải thì đối thủ phải đi ở bàn góc trên-phải). Nếu bàn đó đã xong thì đối thủ được đi ở bất kỳ bàn nào. Bàn được phép đi được tô sáng.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "The big board holds 9 small tic-tac-toe boards. Win a small board (3 in a row) to claim that square on the big board. Three claimed boards in a row wins the game.\n\nKey rule: the cell you play in a small board sends your opponent to the matching small board (top-right cell → top-right board). If that board is finished, they may play anywhere. Allowed boards are highlighted.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Bàn lớn gồm 9 bàn caro nhỏ. Thắng một bàn nhỏ (3 dấu thẳng hàng) thì bàn đó thành dấu của bạn trên bàn lớn. Thắng 3 bàn nhỏ thẳng hàng là thắng cả ván.\n\nLuật then chốt: ô bạn đánh trong bàn nhỏ chỉ định bàn nhỏ mà đối thủ phải đi tiếp (ví dụ đánh ô góc trên-phải thì đối thủ phải đi ở bàn góc trên-phải). Nếu bàn đó đã xong thì đối thủ được đi ở bất kỳ bàn nào. Bàn được phép đi được tô sáng.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
+  "help_en": "The big board holds 9 small tic-tac-toe boards. Win a small board (3 in a row) to claim that square on the big board. Three claimed boards in a row wins the game.\n\nKey rule: the cell you play in a small board sends your opponent to the matching small board (top-right cell → top-right board). If that board is finished, they may play anywhere. Allowed boards are highlighted.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",

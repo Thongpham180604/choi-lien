@@ -21,8 +21,8 @@
   "order": 50,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Chạm (hoặc Space) để phóng dao. Cắm hết số dao ở góc trái để phá khúc gỗ và qua màn. Dao chạm vào dao đã cắm là thua.\n\nCắm trúng quả táo để được thêm điểm. Từ màn 4 gỗ quay đổi chiều, giật cục; màn thứ 5 mỗi chặng là trùm.",
-  "help_en": "Tap (or Space) to throw. Land all the knives shown on the left to break the log and clear the stage. Hitting another knife ends the run.\n\nHit apples for bonus points. From stage 4 the log reverses and stutters; every 5th stage is a boss.",
+  "help": "Chạm (hoặc Space) để phóng dao. Cắm hết số dao ở góc trái để phá khúc gỗ và qua màn. Dao chạm vào dao đã cắm là thua.\n\nCắm trúng quả táo để được thêm điểm. Từ màn 4 gỗ quay đổi chiều, giật cục; màn thứ 5 mỗi chặng là trùm.\n\nMỗi lượt cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở dao mới (gỗ, ngọc, lửa, băng, vàng – chạm thẻ dao hoặc phím C ở màn chờ để đổi) và từ cấp 3 được bắt đầu lại ngay sau trùm gần nhất đã hạ.",
+  "help_en": "Tap (or Space) to throw. Land all the knives shown on the left to break the log and clear the stage. Hitting another knife ends the run.\n\nHit apples for bonus points. From stage 4 the log reverses and stutters; every 5th stage is a boss.\n\nEvery run gives XP; the 3 open missions give bonus XP. Levels unlock new knives (wood, jade, ember, frost, gold – tap the knife card or press C on the start screen) and from level 3 you can restart right after the last boss you beat.",
   "controls": {
     "keyboard": "Space / Enter / ↑",
     "keyboard_en": "Space / Enter / ↑",

@@ -38,7 +38,7 @@ function finishWalk() {
   if (r.done) { Hub.sound.play('bonus'); if (human[turn]) Hub.unlock('home1'); }
   if (finished(st, turn)) { st.over = true; const won = human[turn];
     if (mode.startsWith('h')) Hub.gameOver({ won: true, title: T('Ngựa ', 'Team ') + T(NAME[turn][0], NAME[turn][1]) + T(' về đích trước!', ' wins!') });
-    else { if (won) { Hub.unlock('win'); if (mode === 'b3') Hub.unlock('win3'); } Hub.gameOver({ won, score: won ? 1 : null, mode, title: won ? T('Bạn thắng!', 'You win!') : T('Ngựa ', 'Team ') + T(NAME[turn][0], NAME[turn][1]) + T(' thắng!', ' wins!') }); }
+    else { if (won) { Hub.unlock('win'); if (mode === 'b3') Hub.unlock('win3'); } const tl = Hub.get('tally:' + mode, [0, 0, 0]); tl[won ? 0 : 1]++; tl[2] = won ? (tl[2] || 0) + 1 : 0; Hub.set('tally:' + mode, tl); if (won) Hub.set('wins', Hub.get('wins', 0) + 1); Hub.gameOver({ won, score: won ? Hub.get('wins', 0) : null, format: won ? (v) => v + T(' trận thắng', ' wins') : undefined, lines: [T('Thắng ', 'Won ') + tl[0] + ' · ' + T('thua ', 'lost ') + tl[1] + (tl[2] >= 2 ? ' · ' + T('chuỗi thắng ', 'win streak ') + tl[2] : '')], mode, title: won ? T('Bạn thắng!', 'You win!') : T('Ngựa ', 'Team ') + T(NAME[turn][0], NAME[turn][1]) + T(' thắng!', ' wins!') }); }
     return; }
   next(roll === 6 || r.captured != null);
 }
@@ -81,7 +81,7 @@ function render() {
   const pipsAt = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] };
   if (face) for (const [px, py] of pipsAt[face]) { ctx.beginPath(); ctx.arc(44 + px * 16, by + 27 + py * 16, 5, 0, 7); ctx.fill(); } else text(ctx, '?', 60, by + 52, 26, '#fff', 'center', 900);
   const msg = phase === 'roll' && human[turn] ? T('Chạm xúc xắc để gieo', 'Tap the die to roll') : phase === 'pick' ? T('Chọn ngựa đang sáng để đi ', 'Pick a glowing horse to move ') + roll : phase === 'wait' && roll && ![0, 1, 2, 3].some((h) => canMove(st, turn, h, roll)) ? T('Không đi được, mất lượt', 'No move – pass') : '';
-  text(ctx, msg, 110, by + 40, 12, '#352d5c', 'left', 800); text(ctx, T('Ra quân khi gieo 1 hoặc 6 · gieo 6 được gieo thêm', 'Roll 1 or 6 to enter · a 6 rolls again'), 110, by + 60, 10, '#655e85', 'left', 700);
+  text(ctx, msg, 110, by + 40, 12, '#352d5c', 'left', 800); text(ctx, T('Ra quân khi gieo 1 hoặc 6', 'Roll 1 or 6 to enter'), 110, by + 60, 10, '#655e85', 'left', 700); text(ctx, T('Gieo 6 được gieo thêm · đá ngựa về chuồng', 'A 6 rolls again · kick rivals home'), 110, by + 74, 10, '#655e85', 'left', 700);
 }
 pointer(C.cv, W, H, { down(x, y) {
   if (st.over || !human[turn]) return;

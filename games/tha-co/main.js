@@ -1,8 +1,9 @@
 // Thả Cờ 4 – thả quân vào cột, ai xếp 4 quân liền hàng ngang, dọc hoặc chéo trước thì thắng.
-import { Hub, T, canvas, pointer, keys, particles, text, panel, seg } from './kit.js';
+import { Hub, T, canvas, pointer, keys, particles, text, panel, seg, ladder } from './kit.js';
 import { COLS, ROWS, empty, drop, winLine, full, ai } from './logic.js';
 const CS = 48, OX = (360 - COLS * CS) / 2, OY = 110, W = 360, H = OY + ROWS * CS + 50, C = canvas(W, H), P = particles();
-const LV = { easy: 2, normal: 4, hard: 6 };
+const LV = { easy: 2, normal: 4, hard: 6 }, LAD = ladder(), LDEPTH = [1, 2, 2, 3, 4, 4, 5, 6, 6, 7], LBLUN = [0.3, 0.25, 0.12, 0.1, 0.08, 0.05, 0.03, 0.02, 0, 0];
+const depth = () => (mode === 'ladder' ? LDEPTH[LAD.lv - 1] : LV[mode]);
 let mode = Hub.get('mode', 'normal'), b, turn, state, fall = null, hover = 3, think = 0, win = null, tg = 0, started = false;
 function reset() { b = empty(); turn = 1; state = 'play'; fall = null; think = 0; win = null; started = false; P.clear(); }
 function put(c) {
@@ -14,7 +15,7 @@ function landed() {
   const w = winLine(b);
   if (w) { win = w; state = 'over'; const youWin = w.p === 1;
     if (mode === 'duo') Hub.gameOver({ won: true, title: w.p === 1 ? T('Đỏ thắng!', 'Red wins!') : T('Vàng thắng!', 'Yellow wins!'), delay: 900 });
-    else { if (youWin) Hub.unlock('win_' + mode); Hub.gameOver({ won: youWin, score: youWin ? 1 : null, mode, title: youWin ? T('Bạn thắng!', 'You win!') : T('Máy thắng!', 'Computer wins!'), delay: 900 }); if (youWin) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); if (n >= 10) Hub.unlock('win10'); } }
+    else { if (youWin) Hub.unlock('win_' + (mode === 'ladder' ? (LAD.lv >= 7 ? 'hard' : LAD.lv >= 4 ? 'normal' : 'easy') : mode)); const extra = mode === 'ladder' ? (youWin ? LAD.win() : LAD.lose()) : []; Hub.gameOver({ won: youWin, score: youWin ? 1 : null, mode, title: youWin ? T('Bạn thắng!', 'You win!') : T('Máy thắng!', 'Computer wins!'), lines: extra, delay: 900 }); if (youWin) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); if (n >= 10) Hub.unlock('win10'); } }
     return; }
   if (full(b)) { state = 'over'; Hub.gameOver({ title: T('Hòa!', 'Draw!'), delay: 500 }); return; }
   turn = 3 - turn; if (mode !== 'duo' && turn === 2) think = 0.4;
@@ -22,13 +23,14 @@ function landed() {
 function update(dt) {
   tg += dt; P.update(dt);
   if (fall) { fall.v = (fall.v || 0) + 2400 * dt; fall.y += fall.v * dt; const ty = OY + fall.r * CS; if (fall.y >= ty) { fall.y = ty; landed(); } }
-  if (state === 'play' && think > 0 && !fall) { think -= dt; if (think <= 0) put(ai(b, 2, LV[mode])); }
+  if (state === 'play' && think > 0 && !fall) { think -= dt; if (think <= 0) { let c = ai(b, 2, depth()); if (mode === 'ladder' && Math.random() < LBLUN[LAD.lv - 1]) { const ok = [0, 1, 2, 3, 4, 5, 6].filter((k) => !b[0][k]); c = ok[Math.floor(Math.random() * ok.length)]; } put(c); } }
 }
 function disc(ctx, x, y, p, a = 1) { ctx.globalAlpha = a; ctx.fillStyle = p === 1 ? '#e8536f' : '#f2c14e'; ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, CS * 0.28, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
 function render() {
   const ctx = C.ctx; ctx.fillStyle = '#f3eefb'; ctx.fillRect(0, 0, W, H);
   const who = state !== 'play' ? '' : mode === 'duo' ? (turn === 1 ? T('Lượt Đỏ', 'Red\'s turn') : T('Lượt Vàng', 'Yellow\'s turn')) : turn === 1 ? T('Lượt bạn (Đỏ)', 'Your turn (Red)') : T('Máy đang nghĩ...', 'Thinking...');
   text(ctx, who, W / 2, 32, 16, '#352d5c', 'center', 900);
+  if (mode === 'ladder') text(ctx, LAD.name(), W / 2, 52, 12, '#7b68c8', 'center', 800);
   if (state === 'play' && !fall && (mode === 'duo' || turn === 1)) disc(ctx, OX + hover * CS + CS / 2, OY - CS * 0.7, turn, 0.6);
   if (fall) disc(ctx, OX + fall.c * CS + CS / 2, fall.y + CS / 2, fall.p);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (b[r][c]) disc(ctx, OX + c * CS + CS / 2, OY + r * CS + CS / 2, b[r][c]);
@@ -39,7 +41,7 @@ function render() {
 const human = () => mode === 'duo' || turn === 1;
 pointer(C.cv, W, H, { move(x) { hover = Math.max(0, Math.min(COLS - 1, Math.floor((x - OX) / CS))); }, down(x) { hover = Math.max(0, Math.min(COLS - 1, Math.floor((x - OX) / CS))); if (human() && think <= 0) { if (!started) { started = true; Hub.started(); } put(hover); } } });
 keys((c) => { if (c === 'ArrowLeft') hover = Math.max(0, hover - 1); if (c === 'ArrowRight') hover = Math.min(COLS - 1, hover + 1); if ((c === 'Space' || c === 'Enter' || c === 'ArrowDown') && human()) put(hover); const n = parseInt(c.replace('Digit', ''), 10); if (n >= 1 && n <= 7 && human()) put(n - 1); });
-seg([['easy', 'Dễ', 'Easy'], ['normal', 'Vừa', 'Normal'], ['hard', 'Khó', 'Hard'], ['duo', '2 người', '2 players']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+seg([['ladder', 'Thang hạng', 'Ladder'], ['easy', 'Dễ', 'Easy'], ['normal', 'Vừa', 'Normal'], ['hard', 'Khó', 'Hard'], ['duo', '2 người', '2 players']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);
 reset(); Hub.loop(update, render, 60).start();
 window.__t = { get b() { return b; }, get state() { return state; }, get turn() { return turn; }, put, get fall() { return fall; } };

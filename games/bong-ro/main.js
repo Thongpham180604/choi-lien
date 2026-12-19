@@ -1,10 +1,22 @@
 // Ném Bóng Rổ – vuốt lên để ném. 60 giây ghi càng nhiều càng tốt, vào liên tiếp thì điểm nhân lên, rổ bắt đầu di chuyển.
 // Chế độ 2 người: thay phiên mỗi người 10 quả.
-import { Hub, T, canvas, pointer, particles, text, prompt, seg } from './kit.js';
+import { Hub, T, canvas, pointer, particles, text, prompt, seg, career } from './kit.js';
 const W = 360, H = 600, BR = 18, G = 1300, C = canvas(W, H), P = particles();
 const MODES = [['time', '60 giây', '60 seconds'], ['duo', '2 người', '2 players']];
+const CAR = career({
+  missions: [
+    { id: 's', stat: 'score', n: [15, 25, 40, 55, 75, 100], vi: 'Ghi {n} điểm trong 60 giây', en: 'Score {n} in 60 seconds' },
+    { id: 'k', stat: 'streak', n: [3, 5, 8, 12], vi: 'Ném vào liền {n} quả', en: 'Hit {n} in a row' },
+    { id: 'w', stat: 'swish', n: [3, 6, 10, 15], vi: '{n} cú Swish (không chạm vành)', en: '{n} swishes (no rim)' },
+    { id: 'f', stat: 'fire', n: [1, 2, 4], vi: 'Bóng lửa {n} lần', en: 'Catch fire {n} times' },
+    { id: 'm', stat: 'made', n: [12, 20, 30, 40], vi: 'Ném vào {n} quả', en: 'Make {n} baskets' }
+  ],
+  unlocks: [{ lv: 2, vi: 'Bóng xanh biển', en: 'Ocean ball' }, { lv: 3, vi: '+5 giây khởi đầu', en: '+5 starting seconds' }, { lv: 5, vi: 'Bóng tím ngân hà', en: 'Galaxy ball' }, { lv: 7, vi: 'Bóng lửa kéo dài hơn', en: 'Longer fire' }, { lv: 9, vi: 'Bóng vàng', en: 'Golden ball' }]
+});
+const BALL = () => (CAR.has(9) ? ['#f2c14e', '#a87a1a'] : CAR.has(5) ? ['#7b68c8', '#3a2a7a'] : CAR.has(2) ? ['#4a8fe0', '#1f4a8a'] : ['#f29c3c', '#8a4a2a']);
+let fire = 0;
 let mode = Hub.get('mode', 'time'), ball, hoop, state, score, streak, timeLeft, sw, tg = 0, made, duo;
-function reset() { score = 0; streak = 0; made = 0; timeLeft = 60; state = 'ready'; duo = mode === 'duo' ? { p: 0, shots: [0, 0], pts: [0, 0] } : null; hoop = { x: W / 2, y: 190, vx: 0 }; newBall(); P.clear(); }
+function reset() { CAR.begin(); fire = 0; score = 0; streak = 0; made = 0; timeLeft = 60 + (CAR.has(3) ? 5 : 0); state = 'ready'; duo = mode === 'duo' ? { p: 0, shots: [0, 0], pts: [0, 0] } : null; hoop = { x: W / 2, y: 190, vx: 0 }; newBall(); P.clear(); }
 function newBall() { ball = { x: 80 + Math.random() * 200, y: H - 70, vx: 0, vy: 0, fly: false, scored: false, passTop: false, r: 0, z: 1 }; }
 const rims = () => [[hoop.x - 34, hoop.y], [hoop.x + 34, hoop.y]];
 function throwBall(dx, dy, dt) {
@@ -16,24 +28,25 @@ function throwBall(dx, dy, dt) {
 }
 function scored() {
   ball.scored = true; streak++; made++; const pts = streak >= 3 ? 3 : streak >= 2 ? 2 : 1, swish = !ball.touched;
-  const add = pts + (swish ? 1 : 0);
-  if (duo) duo.pts[duo.p] += add; else score += add;
+  const add = (pts + (swish ? 1 : 0)) * (fire > 0 ? 2 : 1);
+  if (duo) duo.pts[duo.p] += add; else { score += add; CAR.max('score', score); CAR.max('streak', streak); CAR.add('made'); if (swish) { CAR.add('swish'); timeLeft += 1.5; P.text(W - 40, 60, '+1.5s', '#3fb47a'); } }
+  if (streak === 4 && fire <= 0) { fire = CAR.has(7) ? 12 : 8; if (!duo) CAR.add('fire'); Hub.toast(T('Bóng lửa! Điểm ×2', 'On fire! Points ×2'), 1500); Hub.sound.play('record'); }
   P.burst(hoop.x, hoop.y + 20, '#f29c3c', 16, 140); P.text(hoop.x, hoop.y - 30, (swish ? 'Swish! ' : '') + '+' + add, '#e8862a');
   Hub.sound.tone(660, 0.1, 'triangle', 0.15); setTimeout(() => Hub.sound.tone(990, 0.12, 'triangle', 0.15), 90);
   if (swish) Hub.unlock('swish'); if (streak >= 10) Hub.unlock('streak10'); if (!duo && score >= 40) Hub.unlock('s40');
 }
 function endShot() {
-  if (!ball.scored) streak = 0;
+  if (!ball.scored) { streak = 0; fire = 0; }
   if (duo) { duo.shots[duo.p]++; if (duo.shots[0] >= 10 && duo.shots[1] >= 10) return finish(); duo.p = duo.shots[0] > duo.shots[1] ? 1 : 0; Hub.toast(T('Lượt người ', 'Player ') + (duo.p + 1)); }
   newBall();
 }
 function finish() {
   state = 'over'; Hub.sound.play('win');
   if (duo) { const [a, b] = duo.pts; Hub.unlock('duo'); Hub.gameOver({ score: 0, mode, won: true, title: a === b ? T('Hòa!', 'Draw!') : T('Người ', 'Player ') + (a > b ? 1 : 2) + T(' thắng!', ' wins!'), lines: ['P1 ' + a + ' – ' + b + ' P2'], format: () => '–', delay: 600 }); return; }
-  Hub.gameOver({ score, mode, title: T('Hết giờ!', "Time's up!"), lines: [T('Ném vào ', 'Baskets: ') + made], delay: 600 });
+  Hub.gameOver({ score, mode, title: T('Hết giờ!', "Time's up!"), lines: [T('Ném vào ', 'Baskets: ') + made].concat(CAR.end(score * 1.5)), delay: 600 });
 }
 function update(dt) {
-  tg += dt; P.update(dt);
+  tg += dt; P.update(dt); if (fire > 0 && state === 'run') { fire -= dt; if (ball.fly && Math.random() < 0.7) P.burst(ball.x, ball.y, Math.random() < 0.5 ? '#f29c3c' : '#e8536f', 1, 60, -200); }
   if (state === 'run' && !duo) { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; if (!ball.fly) return finish(); } }
   const lvl = duo ? duo.shots[0] + duo.shots[1] : made;
   if (lvl >= 5) { const sp = Math.min(130, 30 + lvl * 4); if (!hoop.vx) hoop.vx = sp; hoop.vx = Math.sign(hoop.vx) * sp; hoop.x += hoop.vx * dt; if (hoop.x < 70 || hoop.x > W - 70) { hoop.vx = -hoop.vx; hoop.x = Math.max(70, Math.min(W - 70, hoop.x)); } }
@@ -55,7 +68,7 @@ function render() {
   // bảng
   ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = '#7b68c8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(hoop.x - 60, hoop.y - 96, 120, 82, 8); ctx.fill(); ctx.stroke(); ctx.strokeRect(hoop.x - 22, hoop.y - 58, 44, 34);
   const behind = ball.passTop && ball.vy > 0;
-  const drawBall = () => { ctx.save(); ctx.translate(ball.x, ball.y); ctx.scale(ball.z, ball.z); ctx.rotate(ball.r); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.arc(0, 0, BR, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a4a2a'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, BR, 0, 7); ctx.moveTo(-BR, 0); ctx.lineTo(BR, 0); ctx.moveTo(0, -BR); ctx.lineTo(0, BR); ctx.stroke(); ctx.restore(); };
+  const drawBall = () => { ctx.save(); ctx.translate(ball.x, ball.y); ctx.scale(ball.z, ball.z); ctx.rotate(ball.r); const bc = BALL(); if (fire > 0) { ctx.fillStyle = 'rgba(242,156,60,.35)'; ctx.beginPath(); ctx.arc(0, 0, BR + 7, 0, 7); ctx.fill(); } ctx.fillStyle = bc[0]; ctx.beginPath(); ctx.arc(0, 0, BR, 0, 7); ctx.fill(); ctx.strokeStyle = bc[1]; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, BR, 0, 7); ctx.moveTo(-BR, 0); ctx.lineTo(BR, 0); ctx.moveTo(0, -BR); ctx.lineTo(0, BR); ctx.stroke(); ctx.restore(); };
   // lưới
   ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.5; for (let i = 0; i <= 6; i++) { const x0 = hoop.x - 32 + i * 64 / 6; ctx.beginPath(); ctx.moveTo(x0, hoop.y); ctx.lineTo(hoop.x - 20 + i * 40 / 6, hoop.y + 40); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(hoop.x - 26, hoop.y + 20); ctx.lineTo(hoop.x + 26, hoop.y + 20); ctx.stroke();
@@ -66,9 +79,9 @@ function render() {
   P.draw(ctx);
   if (duo) { [0, 1].forEach((p) => text(ctx, 'P' + (p + 1) + ': ' + duo.pts[p] + ' (' + duo.shots[p] + '/10)', p ? W - 14 : 14, 34, 15, duo.p === p ? (p ? '#e8536f' : '#6c58bf') : '#9a92b8', p ? 'right' : 'left', 900)); }
   else { text(ctx, String(score), 16, 40, 30, '#352d5c', 'left', 900); text(ctx, Math.ceil(timeLeft) + 's', W - 16, 40, 24, timeLeft < 10 ? '#e8536f' : '#352d5c', 'right', 900); }
-  if (streak >= 2) text(ctx, '🔥 ×' + (streak >= 3 ? 3 : 2), W / 2, 40, 18, '#e8862a', 'center', 900);
+  if (fire > 0) text(ctx, T('BÓNG LỬA ×2', 'ON FIRE ×2') + ' · ' + Math.ceil(fire), W / 2, 40, 15, '#e8536f', 'center', 900); else if (streak >= 2) text(ctx, T('Chuỗi ×', 'Streak ×') + (streak >= 3 ? 3 : 2), W / 2, 40, 16, '#e8862a', 'center', 900);
   if (sw && !ball.fly) { ctx.strokeStyle = 'rgba(108,88,191,.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sw.x0, sw.y0); ctx.lineTo(sw.x, sw.y); ctx.stroke(); }
-  if (state === 'ready') prompt(ctx, W, H, T('Vuốt lên để ném', 'Swipe up to shoot'), duo ? T('Mỗi người 10 quả', '10 shots each') : T('Vào liên tiếp được nhân điểm', 'Streaks multiply points'));
+  if (state === 'ready') { prompt(ctx, W, H - 120, T('Vuốt lên để ném', 'Swipe up to shoot'), duo ? T('Mỗi người 10 quả', '10 shots each') : T('Vào liền 4 quả: Bóng lửa ×2', '4 in a row: On fire ×2')); ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H - 120, W, 120); if (!duo) CAR.draw(ctx, W / 2, H / 2 + 6, 290); }
 }
 pointer(C.cv, W, H, {
   down(x, y) { if (ball.fly) return; sw = { x0: x, y0: y, x, y, t: performance.now() }; },
@@ -85,4 +98,4 @@ addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(
 seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);
 reset(); Hub.loop(update, render, 120).start();
-window.__t = { get ball() { return ball; }, get hoop() { return hoop; }, get state() { return state; }, get score() { return score; }, get duo() { return duo; }, throwBall, aim };
+window.__t = { CAR, get ball() { return ball; }, get hoop() { return hoop; }, get state() { return state; }, get score() { return score; }, get duo() { return duo; }, throwBall, aim };
