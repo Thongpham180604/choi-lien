@@ -38,7 +38,8 @@ arcade({
     HOUSES.forEach((hx, i) => { if (g.h[i]) { const c = ['#f6a6c5', '#f2c14e', '#a99be0', '#5ad8d0', '#f29c3c', '#9ed8a8'][i]; ctx.fillStyle = c; ctx.fillRect(hx - 16, GY - 22, 32, 22); ctx.beginPath(); ctx.moveTo(hx - 20, GY - 22); ctx.lineTo(hx, GY - 38); ctx.lineTo(hx + 20, GY - 22); ctx.fill(); ctx.fillStyle = '#fff6b0'; ctx.fillRect(hx - 9, GY - 16, 7, 7); ctx.fillRect(hx + 3, GY - 16, 7, 7); } else { ctx.fillStyle = '#5a4f80'; ctx.beginPath(); ctx.moveTo(hx - 16, GY); ctx.lineTo(hx - 10, GY - 10); ctx.lineTo(hx - 2, GY - 6); ctx.lineTo(hx + 6, GY - 12); ctx.lineTo(hx + 16, GY); ctx.fill(); } });
     ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.arc(BASE.x, GY, 22, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#a99be0'; ctx.fillRect(BASE.x - 4, GY - 32, 8, 14);
     text(ctx, String(g.score), 16, 36, 24, '#fff', 'left', 900); text(ctx, T('Đợt ', 'Wave ') + g.wave, W - 16, 36, 16, '#c9b8ff', 'right', 900);
-    text(ctx, '🚀 ' + g.ammo, W / 2, H - 16, 15, g.ammo ? '#fff' : '#e8536f', 'center', 900);
+    { const n = Math.min(g.ammo, 16), x0 = W / 2 - 40 - n * 4; for (let k = 0; k < n; k++) { const x = x0 + k * 8; ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.moveTo(x, H - 30); ctx.lineTo(x + 3, H - 24); ctx.lineTo(x + 3, H - 12); ctx.lineTo(x - 3, H - 12); ctx.lineTo(x - 3, H - 24); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f29c3c'; ctx.fillRect(x - 2, H - 12, 4, 3); }
+      text(ctx, String(g.ammo), x0 + n * 8 + 14, H - 14, 15, g.ammo ? '#fff' : '#e8536f', 'left', 900); if (!g.ammo && g.r.length) text(ctx, T('Hết tên lửa!', 'Out of missiles!'), W / 2, H - 36, 12, '#f6a6c5', 'center', 900); }
     if (g.banner > 0) { ctx.globalAlpha = Math.min(1, g.banner); text(ctx, T('Đợt ', 'Wave ') + g.wave, W / 2, H / 2 - 40, 34, '#fff', 'center', 900); ctx.globalAlpha = 1; }
   }
 });

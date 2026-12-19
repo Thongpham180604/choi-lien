@@ -9,7 +9,7 @@ export function arcade(cfg) {
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', t = 0, shake = 0, shop = false, best0 = 0, nbT = 0, nbDone = false;
   // Tiến trình lâu dài: xu tích lũy qua các ván + nâng cấp vĩnh viễn (cfg.perks)
-  const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {});
+  const PERKS = cfg.perks ? cfg.perks.concat([['coinx', '👛', 'Túi xu', 'Coin purse', '+20% xu nhận được mỗi ván', '+20% coins from every run', 3, 90]]) : null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {});
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
   const SHOPB = [W / 2 - 92, H / 2 + 92, 184, 44];
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
@@ -21,7 +21,7 @@ export function arcade(cfg) {
     shake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); },
     perk: (id) => perks[id] || 0,
     start, end(score, o = {}) { if (state === 'over') return; state = 'over'; Hub.sound.play(o.won ? 'win' : 'lose');
-      if (PERKS) { const got = Math.max(0, Math.floor(cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10))); coins += got; Hub.set('coins', coins); o = Object.assign({}, o, { lines: (o.lines || []).concat([T('🪙 +', '🪙 +') + got + T(' xu · tổng ', ' coins · total ') + coins + T(' (mua nâng cấp ở màn chờ)', ' (spend them on upgrades)')]) }); }
+      if (PERKS) { const got = Math.max(0, Math.floor((cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10)) * (1 + 0.2 * (perks.coinx || 0)))); coins += got; Hub.set('coins', coins); const afford = PERKS.some((pk) => (perks[pk[0]] || 0) < pk[6] && coins >= cost(pk)); o = Object.assign({}, o, { lines: (o.lines || []).concat(['🪙 +' + got + T(' xu · tổng ', ' coins · total ') + coins + (afford ? T(' · đủ xu mua nâng cấp!', ' · an upgrade is affordable!') : '')]) }); }
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
   function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; best0 = +Hub.best(MODES ? mode : undefined) || 0; nbT = 0; nbDone = false; }
   function start() { if (state !== 'ready') return; state = 'run'; Hub.started(); if (cfg.onStart) cfg.onStart(g, api); }
