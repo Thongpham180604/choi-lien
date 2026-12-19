@@ -327,7 +327,7 @@ export class Adventure {
     if (!f.aw) { const k = (f.idle === 'sit' ? 0.62 : f.idle === 'statue' ? 0.4 : f.idle === 'roost' ? 0.55 : f.idle === 'roam' ? 1.25 : 1) * (f.site ? 0.8 : 1);
       // bãi bên cạnh đang đánh nhau: bãi này mải việc của mình, chỉ tỉnh khi người chơi tới thật gần hoặc đánh trúng (không kéo hai bãi một lúc)
       const busy = f.site && !f.site.alert && f.site.busy;
-      if (!p.dead && (!f.back || f.arr) && (d < f.aggro * k * (busy ? 0.5 : 1) || f.hp < f.maxHp || (f.site && f.site.alert))) this.alertMob(f); else { this.idleMob(f, dt, p); return; } }
+      if (!p.dead && (!f.back || f.arr) && (d < f.aggro * k * (busy ? 0.6 : 1) || f.hp < f.maxHp || (f.site && f.site.alert))) this.alertMob(f); else { this.idleMob(f, dt, p); return; } }
     if (f.alertT > 0) { f.alertT -= dt; this.calmIn(f); if (Math.abs(p.x - f.x) > 6) f.face = p.x > f.x ? 1 : -1; if (f.idle === 'roost') f.hoverY = -170; return; }
     // dây buộc: bị kéo quá xa chỗ của mình mà lâu không giao chiến thì bỏ về
     if (!f.wild && f.home != null && Math.abs(f.x - f.home) > 1300 && d > 650 && this.b.t - (f.hitT || 0) > 5) { f.aw = false; f.back = true; if (f.site) f.site.alert = false; this.calmIn(f); return; }
@@ -398,7 +398,7 @@ export class Adventure {
     // chúc phúc của miếu
     if (this.buff) { this.buff.t -= dt; if (this.buff.id === 'spring') { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.025 * dt); p.en = Math.min(100, p.en + 6 * dt); } if (this.buff.t <= 0) { const id = this.buff.id; this.buff = null; if (id === 'war' || id === 'stone') this.makePlayer(p.x, p.hp / p.maxHp); return; } }
     // quái thức dậy khi thấy người chơi; thuộc tính của tinh anh (bãi kề một bãi đang đánh nhau: 'busy' – tính một lần mỗi khung)
-    { const SS = this.sites; for (const s of SS) s.busy = false; for (const o of SS) if (o.alert && o.st === 1) for (const s of SS) if (s !== o && Math.abs(o.x - s.x) < 1300) s.busy = true; }
+    { const SS = this.sites; for (const s of SS) s.busy = false; for (const o of SS) if (o.alert && o.st === 1) for (const s of SS) if (s !== o && Math.abs(o.x - s.x) < 1000) s.busy = true; }
     let alive = 0; for (const f of b.f) { if (!f.mob || f.dead) continue; if (!f.boss) alive++; this.mobAI(f, dt, p);
       if (!f.boss && f.x < this.camp + 40) { f.x = this.camp + 40; f.vx = Math.max(0, f.vx); }
       if (f.aff && f.aff.length) {
