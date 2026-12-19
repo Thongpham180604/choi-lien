@@ -80,3 +80,26 @@ export function place(s, slot, x, y, rand = Math.random, color = 1) {
 }
 // 1 đường = 10, 2 = 30, 3 = 60, … (n(n+1)/2 × 10), nhân thêm theo chuỗi xóa liên tiếp.
 export function lineScore(n, streak) { return 10 * n * (n + 1) / 2 * Math.min(1 + (streak - 1) * 0.5, 5); }
+
+// ---------- Phiêu lưu: 40 màn, nhặt hết ngọc (ô 9) bằng cách xóa hàng/cột chứa chúng; ô đá (8) là chướng ngại ----------
+export const ADV_LEN = 40, GEM = 9, STONE = 8;
+function rng(seed) { let x = (seed >>> 0) || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 4294967296; }; }
+export function advSpec(n) { return { n, gems: Math.min(14, 3 + Math.floor(n / 3)), stones: Math.min(12, Math.floor(n * 0.45)), filler: Math.min(16, 6 + Math.floor(n * 0.4)), par: 10 + Math.floor(n / 2) }; }
+export function advGame(n, rand = Math.random) {
+  // thử vài hạt giống cho tới khi bàn còn đủ chỗ cho khối 3×3 và thanh 4 ô ngang/dọc
+  let best = null;
+  for (let t = 0; t < 30; t++) { best = advTry(n, t, rand); if ([10, 5, 6].every((k) => fitsAnywhere(best.grid, k))) break; }
+  return best;
+}
+function advTry(n, attempt, rand) {
+  const sp = advSpec(n), r = rng(n * 977 + 5 + attempt * 7919), grid = emptyGrid();
+  const free = () => { for (let t = 0; t < 200; t++) { const i = Math.floor(r() * N * N); if (!grid[i]) return i; } return -1; };
+  // không để hàng/cột nào đầy sẵn
+  const safe = (i) => { const y = (i / N) | 0, x = i % N; let rc = 0, cc = 0; for (let j = 0; j < N; j++) { if (grid[y * N + j]) rc++; if (grid[j * N + x]) cc++; } return rc < N - 2 && cc < N - 2; };
+  for (let k = 0; k < sp.filler; k++) { const i = free(); if (i >= 0 && safe(i)) grid[i] = 1 + Math.floor(r() * 7); }
+  for (let k = 0; k < sp.stones; k++) { const i = free(); if (i >= 0 && safe(i)) grid[i] = STONE; }
+  let g = 0; for (let t = 0; t < 400 && g < sp.gems; t++) { const i = free(); if (i >= 0 && safe(i)) { grid[i] = GEM; g++; } }
+  return { grid, tray: deal(grid, rand), score: 0, streak: 0, lines: 0, placed: 0, over: false, adv: n, gems: g, gemsLeft: g };
+}
+export const gemsLeft = (grid) => grid.filter((v) => v === GEM).length;
+export const advStars = (placed, sp) => (placed <= sp.par ? 3 : placed <= sp.par * 1.6 ? 2 : 1);

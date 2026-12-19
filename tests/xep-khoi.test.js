@@ -57,3 +57,19 @@ test('chơi tự động 100 ván: luôn kết thúc, không ô nào ngoài bàn
     assert.equal(s.grid.length, 100);
   }
 });
+import { advGame, ADV_LEN, gemsLeft, GEM, STONE } from '../games/xep-khoi/logic.js';
+test('phiêu lưu xếp khối: 40 màn có ngọc, không có hàng đầy sẵn, đặt được khối đầu', () => {
+  for (let n = 0; n < ADV_LEN; n++) {
+    const s = advGame(n, () => 0.3);
+    assert.ok(s.gems >= 3 && gemsLeft(s.grid) === s.gems);
+    const { rows, cols } = fullLines(s.grid); assert.equal(rows.length + cols.length, 0);
+    assert.ok(s.tray.some((k) => fitsAnywhere(s.grid, k)), 'màn ' + n);
+  }
+  // xóa hàng chứa ngọc thì ngọc biến mất
+  const s = advGame(0, () => 0); const gi = s.grid.indexOf(GEM), y = Math.floor(gi / 10);
+  for (let x = 0; x < 10; x++) if (!s.grid[y * 10 + x]) s.grid[y * 10 + x] = 1;
+  s.grid[y * 10 + (gi % 10 === 0 ? 1 : 0)] = 0; s.tray = [0, null, null];
+  const before = gemsLeft(s.grid); assert.deepEqual(SHAPES[0][0], [[0, 0]]);
+  assert.ok(place(s, 0, gi % 10 === 0 ? 1 : 0, y)); assert.ok(gemsLeft(s.grid) < before);
+  assert.ok(STONE !== GEM);
+});
