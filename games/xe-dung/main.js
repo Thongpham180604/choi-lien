@@ -30,7 +30,10 @@ duel({
     for (let i = 0; i < 2; i++) if (g.c[i].hp <= 0) { if (api.cpu() && i === 1 && g.c[0].hp === 3) Hub.unlock('clean'); return api.point(1 - i, T('Vỡ hết bóng!', 'All popped!')); }
   },
   ai(g) { const me = g.c[1], op = g.c[0]; if (!me) return null; const lv = g.lv || 1;
-    const tx = op.x - Math.cos(op.a) * (30 + lv * 3), ty = op.y - Math.sin(op.a) * (30 + lv * 3); let dx = tx - me.x, dy = ty - me.y; const d = Math.hypot(dx, dy) || 1;
+    // chọn điểm tấn công: đuôi hoặc hai hông đối thủ (bỏ điểm nằm ngoài sân), tới gần thì lao thẳng vào thân xe
+    const off = 34 + lv * 2, cands = [[-Math.cos(op.a), -Math.sin(op.a)], [-Math.sin(op.a), Math.cos(op.a)], [Math.sin(op.a), -Math.cos(op.a)]].map(([ux, uy]) => [op.x + ux * off, op.y + uy * off]).filter(([x, y]) => x > M + CR && x < W - M - CR && y > M + CR && y < H - M - CR);
+    let [tx, ty] = cands.length ? cands.sort((p, q) => Math.hypot(p[0] - me.x, p[1] - me.y) - Math.hypot(q[0] - me.x, q[1] - me.y))[0] : [op.x, op.y]; if (Math.hypot(tx - me.x, ty - me.y) < 30) { tx = op.x; ty = op.y; }
+    let dx = tx - me.x, dy = ty - me.y; const d = Math.hypot(dx, dy) || 1;
     const opAim = (Math.cos(op.a) * (me.x - op.x) + Math.sin(op.a) * (me.y - op.y)) / (Math.hypot(me.x - op.x, me.y - op.y) || 1);
     if (opAim > 0.8 && d < 170 && op.v > 120 && Math.random() < 0.4 + lv * 0.05) { const px = -Math.sin(op.a), py = Math.cos(op.a); return { x: px, y: py, a: false }; }
     const aimMe = (Math.cos(me.a) * dx + Math.sin(me.a) * dy) / d; return { x: dx / d, y: dy / d, a: aimMe > 0.9 && d < 160 && Math.random() < 0.05 + lv * 0.02 }; },

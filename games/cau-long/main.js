@@ -26,11 +26,11 @@ duel({
   },
   ai(g) { const me = g.p[1], s = g.s; if (!me || !s) return null; const lv = g.lv || 1;
     if (s.wait > 0) return { x: Math.max(-1, Math.min(1, (490 - me.x) / 60)), y: 0, a: s.serve === 1 && s.wait < 0.7 };
-    const land = s.last === 1 || s.vx < 0 ? simLand(s) : 490; const err = (10 - lv) * 9 * Math.sin(g.rally * 1.7);
+    const land = s.last !== 1 && s.vx > 0 ? simLand(s) : 490; const err = (10 - lv) * 9 * Math.sin(g.rally * 1.7);
     const target = Math.max(NX + 30, Math.min(W - 30, land + 22 + err)); let x = Math.max(-1, Math.min(1, (target - me.x) / 40));
     const hx = me.x + me.f * 18, d = Math.hypot(s.x - hx, s.y - (me.y - 64)); let y = 0, a = false;
     if (s.last !== 1 && s.x > NX) { if (s.y < GY - 120 && Math.abs(s.x - me.x) < 60 && s.vy > -50 && lv >= 4 && me.y >= GY) y = -1;
-      if (d < REACH - 8 && Math.random() < 0.35 + lv * 0.06) { a = true; y = me.y < GY - 20 && s.y < GY - 100 ? 1 : Math.random() < 0.25 ? (Math.random() < 0.5 ? -1 : 1) : 0; } }
+      if (d < REACH - 8 && Math.random() < 0.35 + lv * 0.06) { a = true; y = me.y < GY - 20 && s.y < GY - 100 ? 1 : s.x - NX < 70 && s.y > GY - 150 ? -1 : Math.random() < 0.25 ? (Math.random() < 0.5 ? -1 : 1) : 0; } }
     return { x, y, a }; },
   onEnd(i, mode, wins) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {

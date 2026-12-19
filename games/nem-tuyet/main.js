@@ -21,7 +21,8 @@ duel({
   ai(g) { const me = g.p[1], op = g.p[0]; if (!me) return null; const lv = g.lv || 1; let tx = op.x, ty = TOP + 50;
     const danger = g.balls.find((b) => b.o === 0 && b.y < me.y + 160 && b.y > me.y - 10 && Math.abs(b.x - me.x) < 26);
     if (danger) tx = me.x + (danger.x < me.x ? 70 : -70); else if (me.ammo === 0) { const f = g.forts.filter((q) => q.side === 1 && q.hp > 0).sort((a, b) => Math.abs(a.x - op.x) - Math.abs(b.x - op.x))[0]; if (f) { tx = f.x; ty = f.y - 45; } }
-    else { tx = op.x + op.vx * 0.35; ty = MID - 60; }
+    else { tx = op.x + op.vx * 0.35; ty = MID - 33; } // đứng trước dãy ụ nhà mình để không tự bắn vào ụ
+    for (const f of g.forts) if (f.side === 1 && f.hp > 0 && Math.abs(me.x - f.x) < 40 && (f.y - me.y) * (ty - f.y) > 0) { const sx = f.x + (me.x <= f.x ? -50 : 50); tx = sx < R || sx > W - R ? f.x + (me.x <= f.x ? 50 : -50) : sx; ty = me.y; break; } // vòng qua ụ tuyết thay vì húc vào
     const dx = tx - me.x, dy = ty - me.y, blocked = g.forts.some((f) => f.side === 1 && f.hp > 0 && Math.abs(f.x - me.x) < 26 && f.y > me.y);
     return { x: Math.max(-1, Math.min(1, dx / 30)), y: Math.max(-1, Math.min(1, dy / 40)), a: !danger && !blocked && me.ammo > 0 && Math.abs(me.x - (op.x + op.vx * 0.3)) < 30 + (10 - lv) * 4 && Math.random() < 0.2 }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },

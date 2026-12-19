@@ -3,7 +3,7 @@ import { duel, Hub, T } from './duel.js';
 import { bong } from './kit.js';
 const W = 360, H = 600, R = 15, MID = H / 2, TOP = 36, BOT = H - 10;
 const BUSH = [[70, 210], [290, 210], [180, 250], [70, 390], [290, 390], [180, 350]];
-const home = (i) => ({ x: W / 2, y: i ? TOP + 30 : BOT - 30 });
+const home = (i) => ({ x: W / 2, y: i ? TOP + 30 + 64 : BOT - 30 - 64 }); // xuất phát trước vòng bảo vệ cờ (không đứng đè lên cờ nhà)
 duel({
   W, H, split: 'tb', rounds: 3,
   hint: (m) => (m === 'duo' ? T('Kéo để chạy, chạm nhanh để bứt tốc · mang cờ đối thủ về sân nhà · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to run, tap to sprint · bring the enemy flag home · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để chạy, chạm nhanh để bứt tốc · mang cờ đối thủ về sân nhà', 'Drag to run, tap to sprint · bring the enemy flag home')),
@@ -21,9 +21,11 @@ duel({
       const victim = aHome && !bHome ? b : bHome && !aHome ? a : null;
       if (victim) { const vi = g.p.indexOf(victim); api.P.burst(victim.x, victim.y, vi ? '#e8536f' : '#7b68c8', 20, 160, 0); api.sound.tone(200, 0.12, 'square', 0.07); if (victim.has) { victim.has = false; g.flags[1 - vi].at = true; } Object.assign(victim, home(vi)); victim.jail = 1.2; if (vi === 0) g.tagged = true; if (api.cpu() && vi === 1) Hub.unlock('tag'); } } },
   ai(g) { const me = g.p[1], op = g.p[0]; if (!me) return null; const lv = g.lv || 1; let tx, ty, a = false;
-    if (me.has) { tx = me.x + (me.x < op.x ? -60 : 60); ty = TOP + 20; if (Math.hypot(op.x - me.x, op.y - me.y) < 90) a = true; }
+    if (me.has) { const sd = me.x < op.x ? -1 : 1; if (op.y > MID && op.y < me.y + 20 && Math.abs(op.x - me.x) < 90) { tx = Math.max(R, Math.min(W - R, op.x + sd * 95)); ty = me.y - 30; } else { tx = me.x + sd * 60; ty = TOP + 20; } if (Math.hypot(op.x - me.x, op.y - me.y) < 90) a = true; }
     else if (op.has || (op.y < MID - 20 && Math.hypot(op.x - me.x, op.y - me.y) < 70 + 12 * lv)) { tx = op.x; ty = Math.min(op.y, MID - R - 2); a = Math.hypot(op.x - me.x, op.y - me.y) < 70; }
-    else { tx = g.flags[0].x; ty = g.flags[0].y; if (me.y > MID && Math.hypot(op.x - me.x, op.y - me.y) < 90 && op.y > MID) { tx = me.x + (me.x < op.x ? -90 : 90); ty = Math.max(op.y, g.flags[0].y - 40); a = me.cd <= 0 && Math.random() < 0.03 * lv; } a = me.y > MID + 100 && Math.random() < 0.02 * lv; }
+    else { tx = g.flags[0].x; ty = g.flags[0].y; const fx = tx - me.x, fy = ty - me.y, fl = Math.hypot(fx, fy) || 1, u = Math.max(0, Math.min(1, ((op.x - me.x) * fx + (op.y - me.y) * fy) / (fl * fl))), gap = Math.hypot(me.x + fx * u - op.x, me.y + fy * u - op.y); // đối thủ có chắn đường tới cờ không?
+      const blocked = gap < 2 * R + 18 && Math.hypot(op.x - me.x, op.y - me.y) < 160 && op.y > MID; a = me.y > MID + 100 && Math.random() < 0.02 * lv;
+      if (blocked) { const sd = me.x < op.x ? -1 : 1, wx = Math.max(R + 4, Math.min(W - R - 4, op.x + sd * 70)); tx = wx; ty = Math.abs(me.x - wx) > 20 ? Math.min(me.y, op.y - 10) : op.y + 40; } } // vòng sang bên rồi mới bọc vào cờ
     let dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
     for (const [bx, by] of BUSH) { const ox = bx - me.x, oy = by - me.y, along = ox * dx + oy * dy, side = ox * dy - oy * dx; if (along > 0 && along < 70 && Math.abs(side) < R + 26) { const k = side >= 0 ? 1.4 : -1.4, px = dy, py = -dx; dx -= px * k; dy -= py * k; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l; } }
     const sp = Math.min(1, 0.66 + 0.04 * lv); return { x: dx * sp, y: dy * sp, a }; },

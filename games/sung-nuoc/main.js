@@ -31,7 +31,10 @@ duel({
     if (me.tank < 15 + (10 - lv) * 3) { // tìm chỗ nấp
       const cov = g.box.filter((b) => b.y < H / 2).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]; if (cov) { const tx = cov.x, ty = cov.y - 30, dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy); if (d > 6) return { x: dx / d, y: dy / d, hold: false }; } return { x: 0, y: 0, hold: false }; }
     if (clear) return { x: 0, y: 0, hold: Math.random() < 0.6 + lv * 0.04 };
-    const dx = op.x - me.x; return { x: Math.sign(dx) * 0.8, y: Math.sin(performance.now() / 500) * 0.4, hold: false }; },
+    // bị chắn: tìm vị trí ngang gần nhất có tầm bắn thẳng tới đối thủ rồi chạy tới đó
+    const see = (x) => !g.box.some((bx) => { for (let k = 1; k < 10; k++) if (hitBox(bx, x + (op.x - x) * k / 10, me.y + (op.y - me.y) * k / 10, 3)) return true; return false; }) && !g.box.some((bx) => hitBox(bx, x, me.y, PR));
+    let best = null; for (let x = PR; x <= W - PR; x += 12) if (see(x) && (best == null || Math.abs(x - me.x) < Math.abs(best - me.x))) best = x;
+    const tx = best == null ? (me.x < W / 2 ? W - 60 : 60) : best, dx = tx - me.x; return { x: Math.abs(dx) < 4 ? 0 : Math.sign(dx), y: Math.sin(performance.now() / 500) * 0.3, hold: false }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     for (let y = 0, k = 0; y < H; y += 30, k++) { ctx.fillStyle = k % 2 ? '#a6dca0' : '#9bd695'; ctx.fillRect(0, y, W, 30); } ctx.fillStyle = 'rgba(255,255,255,.3)'; for (let k = 0; k < 40; k++) { const x = (k * 89) % W, y = (k * 137) % H; ctx.fillRect(x, y, 2, 5); ctx.fillRect(x + 3, y + 1, 2, 4); }

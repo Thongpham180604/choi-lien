@@ -2,7 +2,7 @@
 import { duel, Hub, T } from './duel.js';
 const W = 640, H = 360, LANE = H / 2, LEN = 3600, COL = ['#7b68c8', '#e8536f'];
 duel({
-  W, H, split: 'tb', rounds: 3,
+  W, H, split: 'tb', rounds: 3, aiDelay: 0, // trò canh nhịp: máy tự có sai số theo bậc
   hint: (m) => (m === 'duo' ? T('Chạm đúng nhịp trống để chèo · kéo lên/xuống né gỗ · P1 Space + W S · P2 Enter + ↑ ↓', 'Tap on the drum beat to row · drag up/down to dodge logs · P1 Space + W S · P2 Enter + ↑ ↓') : T('Chạm đúng nhịp trống · né khúc gỗ · về đích trước máy!', 'Tap on the beat · dodge logs · beat the CPU to the finish!')),
   init: () => ({ b: [], obs: [] }),
   round(g) { g.b = [0, 1].map(() => ({ x: 0, v: 0, y: 0, combo: 0, best: 0, slow: 0, fx: '', ft: 0, last: -9, row: 0 })); g.beat = 0; g.bpm = 92; g.t = 0; g.obs = []; let x = 500; while (x < LEN - 200) { g.obs.push({ x, y: Math.random() < 0.5 ? -1 : 1 }); x += 260 + Math.random() * 260; } },

@@ -2,7 +2,7 @@
 import { duel, Hub, T, icon } from './duel.js';
 const W = 360, H = 600, CX = W / 2, CY = H / 2, COL = ['#7b68c8', '#e8536f'];
 duel({
-  W, H, split: 'tb', rounds: 5,
+  W, H, split: 'tb', rounds: 5, aiDelay: 0, // trò canh nhịp: máy tự có sai số theo bậc, không cộng thêm độ trễ phản xạ
   hint: (m) => (m === 'duo' ? T('Chạm khi kim vào vùng xanh · giữ để gồng · P1 Space · P2 Enter', 'Tap when the needle is in the green · hold to brace · P1 Space · P2 Enter') : T('Chạm đúng vùng xanh để ép tay · giữ để gồng chống đỡ', 'Tap in the green to push · hold to brace')),
   init: () => ({ p: [], pos: 0 }),
   round(g) { g.pos = 0; g.time = 0; g.p = [0, 1].map((i) => ({ n: Math.random(), dir: 1, sp: 0.9, st: 100, stun: 0, flash: 0, txt: '', tt: 0, brace: false, perf: 0 })); },
