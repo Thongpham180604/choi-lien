@@ -22,8 +22,8 @@
   "order": 122,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Kéo ngang ở bất kỳ đâu (hoặc ← →) để lái thuyền. Qua giữa hai phao của một cổng được cộng điểm; qua liên tiếp nhiều cổng thì hệ số nhân tăng (tối đa ×5). Bỏ lỡ cổng thì mất hệ số.\n\nVa vào bờ, đá, khúc gỗ hoặc phao sẽ mất một tim. Bạn có 3 tim.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Drag sideways anywhere (or ← →) to steer. Passing between a gate's two buoys scores; consecutive gates raise your multiplier (up to ×5). Missing a gate resets it.\n\nHitting the bank, rocks, logs or buoys costs a heart. You have 3 hearts.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Kéo ngang ở bất kỳ đâu (hoặc ← →) để lái thuyền. Qua giữa hai phao của một cổng được cộng điểm; qua liên tiếp nhiều cổng thì hệ số nhân tăng (tối đa ×5). Bỏ lỡ cổng thì mất hệ số.\n\nVa vào bờ, đá, khúc gỗ hoặc phao sẽ mất một tim. Bạn có 3 tim.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
+  "help_en": "Drag sideways anywhere (or ← →) to steer. Passing between a gate's two buoys scores; consecutive gates raise your multiplier (up to ×5). Missing a gate resets it.\n\nHitting the bank, rocks, logs or buoys costs a heart. You have 3 hearts.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
   "controls": {
     "keyboard": "← → / A D",
     "keyboard_en": "← → / A D",

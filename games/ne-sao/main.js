@@ -3,35 +3,41 @@ import { arcade, Hub, T, text, panel, rand, bong } from './arcade.js';
 const W = 360, H = 600, MAXB = 520, CX = W / 2, CY = 120;
 const PAT = ['ring', 'spiral', 'aim', 'rain', 'flower', 'cross'];
 function emit(g, x, y, a, sp, c, r = 5) { if (g.b.length < MAXB) g.b.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c, r }); }
-function pattern(g, dt) { g.pt += dt; const lv = 1 + g.t / 40, k = g.pat;
-  if (k === 'ring') { if ((g.cool -= dt) <= 0) { g.cool = 1.1 / lv; const n = 14 + Math.floor(lv * 4), off = rand(0, 1); for (let i = 0; i < n; i++) emit(g, g.ex, g.ey, (i + off) / n * 6.283, 90 + lv * 12, 0); } }
-  if (k === 'spiral') { if ((g.cool -= dt) <= 0) { g.cool = 0.07 / Math.sqrt(lv); g.spin += 0.37; for (let j = 0; j < 3; j++) emit(g, g.ex, g.ey, g.spin + j * 2.094, 110 + lv * 10, 1); } }
-  if (k === 'aim') { if ((g.cool -= dt) <= 0) { g.cool = 0.75 / lv; const a = Math.atan2(g.py - g.ey, g.px - g.ex); for (let j = -2; j <= 2; j++) emit(g, g.ex, g.ey, a + j * 0.18, 160 + lv * 15, 2, 6); } }
-  if (k === 'rain') { if ((g.cool -= dt) <= 0) { g.cool = 0.09 / lv; emit(g, rand(0, W), -10, Math.PI / 2 + rand(-0.15, 0.15), rand(120, 190) + lv * 10, 3, 4); } }
-  if (k === 'flower') { if ((g.cool -= dt) <= 0) { g.cool = 0.16 / Math.sqrt(lv); g.spin += 0.11; const n = 6; for (let i = 0; i < n; i++) emit(g, g.ex, g.ey, g.spin * (i % 2 ? 1 : -1) + i / n * 6.283, 100 + lv * 8, 4); } }
-  if (k === 'cross') { if ((g.cool -= dt) <= 0) { g.cool = 0.5 / lv; for (const x of [40, W - 40]) { const a = Math.atan2(g.py - 60, g.px - x); for (let j = 0; j < 3; j++) emit(g, x, 60, a + (j - 1) * 0.12, 150 + lv * 12, 5, 5); } } }
-  if (g.pt > 7) { g.pt = 0; let n; do n = PAT[Math.floor(Math.random() * PAT.length)]; while (n === g.pat); g.pat = n; g.cool = 0.6; g.wave++; } }
+const PN = { ring: ['Vòng nổ', 'Burst ring'], spiral: ['Xoắn ốc', 'Spiral'], aim: ['Ngắm bắn', 'Aimed fan'], rain: ['Mưa sao', 'Star rain'], flower: ['Hoa nở', 'Bloom'], cross: ['Gọng kìm', 'Pincer'] };
+function pattern(g, e, dt) { e.pt += dt; const lv = 1 + g.t / 40, k = e.pat, ex = e.x, ey = e.y;
+  if (k === 'ring') { if ((e.cool -= dt) <= 0) { e.cool = 1.1 / lv; const n = 14 + Math.floor(lv * 4), off = rand(0, 1); for (let i = 0; i < n; i++) emit(g, ex, ey, (i + off) / n * 6.283, 90 + lv * 12, 0); } }
+  if (k === 'spiral') { if ((e.cool -= dt) <= 0) { e.cool = 0.07 / Math.sqrt(lv); e.spin += 0.37; for (let j = 0; j < 3; j++) emit(g, ex, ey, e.spin + j * 2.094, 110 + lv * 10, 1); } }
+  if (k === 'aim') { if ((e.cool -= dt) <= 0) { e.cool = 0.75 / lv; const a = Math.atan2(g.py - ey, g.px - ex); for (let j = -2; j <= 2; j++) emit(g, ex, ey, a + j * 0.18, 160 + lv * 15, 2, 6); } }
+  if (k === 'rain') { if ((e.cool -= dt) <= 0) { e.cool = 0.09 / lv; emit(g, rand(0, W), -10, Math.PI / 2 + rand(-0.15, 0.15), rand(120, 190) + lv * 10, 3, 4); } }
+  if (k === 'flower') { if ((e.cool -= dt) <= 0) { e.cool = 0.16 / Math.sqrt(lv); e.spin += 0.11; const n = 6; for (let i = 0; i < n; i++) emit(g, ex, ey, e.spin * (i % 2 ? 1 : -1) + i / n * 6.283, 100 + lv * 8, 4); } }
+  if (k === 'cross') { if ((e.cool -= dt) <= 0) { e.cool = 0.5 / lv; for (const x of [40, W - 40]) { const a = Math.atan2(g.py - 60, g.px - x); for (let j = 0; j < 3; j++) emit(g, x, 60, a + (j - 1) * 0.12, 150 + lv * 12, 5, 5); } } }
+  if (e.pt > 7) { e.pt = 0; let n; do n = PAT[Math.floor(Math.random() * PAT.length)]; while (g.em.some((o) => o.pat === n)); e.pat = n; e.cool = 0.6; g.wave++; g.banner = [T(...PN[n]), 1.4]; } }
+// phụ trợ: trong chế độ song tấu (sau 50 s) bộ phát thứ hai chỉ dùng mẫu thưa để vẫn có đường luồn
+const BOMBB = [W - 58, H - 58, 50, 50];
 const COL = ['#f2c14e', '#a17be8', '#e8536f', '#5ad8d0', '#f6a6c5', '#f29c3c'];
 arcade({
   perks: [['shield', '🛡️', 'Khiên sao', 'Star shield', 'Đỡ được 1 lần trúng mỗi ván', 'Absorb one hit per game', 2, 150], ['small', '🔹', 'Nhỏ gọn', 'Tiny heart', 'Vùng bị trúng nhỏ hơn 12%', 'Hitbox 12% smaller', 3, 60], ['star', '⭐', 'Mưa sao', 'Star shower', 'Ngôi sao xuất hiện thường hơn', 'Stars appear more often', 3, 40]],
   coins: (score) => score / 40,
   W, H, modes: [['normal', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard']],
-  sub: () => T('Kéo ngón tay ở bất kỳ đâu để lướt (hoặc mũi tên) · giữ Shift để đi chậm', 'Drag anywhere to glide (or arrows) · hold Shift to slow down'),
-  init: (mode, api) => ({ shield: api.perk('shield'), hb: 3 * (1 - api.perk('small') * 0.12), starK: 1 - api.perk('star') * 0.2, inv: 0, px: W / 2, py: H - 120, b: [], t: 0, pat: 'ring', pt: 0, cool: 1, spin: 0, ex: CX, ey: CY, drag: null, stars: [], got: 0, graze: 0, wave: 0, hard: mode === 'hard', starT: 2 }),
-  down(x, y, g) { g.drag = [x, y, g.px, g.py]; },
+  sub: () => T('Kéo ở bất kỳ đâu để lướt (hoặc mũi tên) · Shift đi chậm · 3 ngôi sao = 1 bom (X / nút 💥)', 'Drag anywhere to glide (or arrows) · Shift to slow · 3 stars = 1 bomb (X / 💥 button)'),
+  init: (mode, api) => ({ bombs: 1, sc: 0, banner: null, flash: 0, em: [{ pat: 'ring', pt: 0, cool: 1, spin: 0, x: CX, y: CY }], shield: api.perk('shield'), hb: 3 * (1 - api.perk('small') * 0.12), starK: 1 - api.perk('star') * 0.2, inv: 0, px: W / 2, py: H - 120, b: [], t: 0, pat: 'ring', pt: 0, cool: 1, spin: 0, ex: CX, ey: CY, drag: null, stars: [], got: 0, graze: 0, wave: 0, hard: mode === 'hard', starT: 2 }),
+  down(x, y, g, api) { if (x > BOMBB[0] && y > BOMBB[1] && g.bombs > 0) return bomb(g, api); g.drag = [x, y, g.px, g.py]; },
+  key(c, g, api) { if (c === 'KeyX' || c === 'Space' || c === 'KeyB') bomb(g, api); },
   move(x, y, d, g) { if (d && g.drag) { g.px = Math.max(8, Math.min(W - 8, g.drag[2] + (x - g.drag[0]) * 1.2)); g.py = Math.max(60, Math.min(H - 10, g.drag[3] + (y - g.drag[1]) * 1.2)); } },
   up(x, y, g) { g.drag = null; },
   update(dt, g, api) {
     const sdt = g.hard ? dt * 1.3 : dt; g.t += dt; const h = api.held, sp = h.has('ShiftLeft') || h.has('ShiftRight') ? 90 : 220;
     g.px += ((h.has('ArrowRight') || h.has('KeyD') ? 1 : 0) - (h.has('ArrowLeft') || h.has('KeyA') ? 1 : 0)) * sp * dt; g.py += ((h.has('ArrowDown') || h.has('KeyS') ? 1 : 0) - (h.has('ArrowUp') || h.has('KeyW') ? 1 : 0)) * sp * dt;
     g.px = Math.max(8, Math.min(W - 8, g.px)); g.py = Math.max(60, Math.min(H - 10, g.py));
-    g.ex = CX + Math.sin(g.t * 0.7) * 110; g.ey = CY + Math.sin(g.t * 1.3) * 30;
-    pattern(g, sdt);
+    g.ex = CX + Math.sin(g.t * 0.7) * 110; g.ey = CY + Math.sin(g.t * 1.3) * 30; g.em[0].x = g.ex; g.em[0].y = g.ey;
+    if (g.t > 50 && g.em.length < 2) { g.em.push({ pat: 'flower', pt: 3.5, cool: 1.5, spin: 0, x: W - g.ex, y: g.ey }); g.banner = [T('Song tấu!', 'Duet!'), 1.6]; Hub.sound.play('unlock'); }
+    if (g.em[1]) { g.em[1].x = W - g.ex; g.em[1].y = CY + Math.cos(g.t * 1.1) * 30; }
+    g.em.forEach((e, i) => pattern(g, e, i ? sdt * 0.55 : sdt)); if (g.banner && (g.banner[1] -= dt) <= 0) g.banner = null; g.flash = Math.max(0, g.flash - dt * 2);
     for (const b of g.b) { b.x += b.vx * sdt; b.y += b.vy * sdt; const d2 = (b.x - g.px) ** 2 + (b.y - g.py) ** 2;
       if (d2 < (b.r + g.hb) ** 2 && g.inv <= 0) { if (g.shield > 0) { g.shield--; g.inv = 1.5; g.b = g.b.filter((q) => (q.x - g.px) ** 2 + (q.y - g.py) ** 2 > 90 ** 2); Hub.sound.play('boom'); api.shake(5); api.P.burst(g.px, g.py, '#5ad8d0', 20, 160, 0); break; } return over(g, api); } if (d2 < (b.r + 14) ** 2 && !b.gz) { b.gz = 1; g.graze++; if (g.graze % 10 === 0) Hub.sound.tone(1200, 0.03, 'sine', 0.03); } }
     g.inv = Math.max(0, g.inv - dt); g.b = g.b.filter((b) => b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);
     if ((g.starT -= dt) <= 0) { g.starT = rand(2, 4) * g.starK; g.stars.push({ x: rand(30, W - 30), y: rand(250, H - 40), t: 0 }); }
-    for (const s of g.stars) { s.t += dt; if ((s.x - g.px) ** 2 + (s.y - g.py) ** 2 < 22 ** 2) { s.got = 1; g.got++; Hub.sound.play('bonus'); api.P.burst(s.x, s.y, '#f2c14e', 10, 120, 0); } }
+    for (const s of g.stars) { s.t += dt; if ((s.x - g.px) ** 2 + (s.y - g.py) ** 2 < 22 ** 2) { s.got = 1; g.got++; Hub.sound.play('bonus'); if (g.got % 3 === 0 && g.bombs < 3) { g.bombs++; Hub.toast(T('💥 +1 bom sao', '💥 +1 star bomb')); } api.P.burst(s.x, s.y, '#f2c14e', 10, 120, 0); } }
     g.stars = g.stars.filter((s) => !s.got && s.t < 7);
     if (g.t >= 60) Hub.unlock('t60'); if (g.t >= 120) Hub.unlock('t120'); if (g.graze >= 300) Hub.unlock('graze');
   },
@@ -39,14 +45,19 @@ arcade({
     const bgc = ctx.createLinearGradient(0, 0, 0, H); bgc.addColorStop(0, '#1d1838'); bgc.addColorStop(1, '#3d2c58'); ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 50; i++) { const y = ((i * 89 + api.t * (20 + (i % 3) * 15)) % H); ctx.fillRect((i * 67) % W, y, 1.5, 1.5); }
     // bộ phát
-    ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.arc(g.ex, g.ey, 22, 0, 7); ctx.fill(); ctx.fillStyle = '#c9bff0'; ctx.beginPath(); ctx.arc(g.ex, g.ey, 12 + Math.sin(api.t * 8) * 3, 0, 7); ctx.fill();
+    for (const e of g.em) { const ex = e.x ?? g.ex, ey = e.y ?? g.ey; ctx.fillStyle = 'rgba(108,88,191,.25)'; ctx.beginPath(); ctx.arc(ex, ey, 32 + Math.sin(api.t * 4) * 3, 0, 7); ctx.fill(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.arc(ex, ey, 22, 0, 7); ctx.fill(); ctx.fillStyle = '#c9bff0'; ctx.beginPath(); ctx.arc(ex, ey, 12 + Math.sin(api.t * 8) * 3, 0, 7); ctx.fill(); }
     for (const s of g.stars) text(ctx, '⭐', s.x, s.y + 8, 22, '#fff', 'center', 400);
+    ctx.globalAlpha = 0.22; for (let c = 0; c < COL.length; c++) { ctx.fillStyle = COL[c]; ctx.beginPath(); for (const b of g.b) if (b.c === c) { ctx.moveTo(b.x + b.r * 1.9, b.y); ctx.arc(b.x, b.y, b.r * 1.9, 0, 6.283); } ctx.fill(); } ctx.globalAlpha = 1;
     for (let c = 0; c < COL.length; c++) { ctx.fillStyle = COL[c]; ctx.beginPath(); for (const b of g.b) if (b.c === c) { ctx.moveTo(b.x + b.r, b.y); ctx.arc(b.x, b.y, b.r, 0, 6.283); } ctx.fill(); }
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); for (const b of g.b) { ctx.moveTo(b.x + b.r * 0.4, b.y); ctx.arc(b.x, b.y, b.r * 0.4, 0, 6.283); } ctx.fill();
     if (g.shield > 0 || g.inv > 0) { ctx.strokeStyle = 'rgba(90,216,208,' + (g.inv > 0 ? 0.3 + 0.3 * Math.sin(api.t * 20) : 0.6) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.px, g.py, 19, 0, 7); ctx.stroke(); } bong(ctx, g.px, g.py, 12, {}); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(g.px, g.py, 3, 0, 7); ctx.fill();
+    if (g.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${g.flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
+    if (api.state === 'run') { const [bx, by, bw] = BOMBB; ctx.globalAlpha = g.bombs ? 0.9 : 0.35; ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(bx + bw / 2, by + bw / 2, bw / 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); text(ctx, '💥', bx + bw / 2, by + bw / 2 + 7, 20, '#fff', 'center', 400); text(ctx, '×' + g.bombs, bx + 4, by + 6, 12, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
+    if (g.banner) { ctx.globalAlpha = Math.min(1, g.banner[1] * 2); text(ctx, g.banner[0], W / 2, 82, 16, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
     panel(ctx, 8, 8, W - 16, 34, 12, 'rgba(255,255,255,.12)');
     text(ctx, '⏱ ' + g.t.toFixed(1) + 's', 20, 31, 15, '#fff', 'left', 900); text(ctx, '⭐ ' + g.got + '   ✨ ' + g.graze, W - 20, 31, 13, '#fff', 'right', 800);
   }
 });
-function over(g, api) { Hub.vibrate(80); api.shake(8); api.P.burst(g.px, g.py, '#fff', 24, 180, 0); const score = Math.floor(g.t * 10) + g.got * 50 + g.graze;
+function over(g, api) { Hub.vibrate(80); api.shake(8); api.P.burst(g.px, g.py, '#fff', 24, 180, 0); const score = Math.floor(g.t * 10) + g.got * 50 + g.graze + g.sc;
   api.end(score, { title: T('Trúng sao rồi!', 'Hit by a star!'), lines: [T('Trụ được ', 'Survived ') + g.t.toFixed(1) + ' s', T('Sao nhặt: ', 'Stars: ') + g.got + T(' · sượt qua: ', ' · grazes: ') + g.graze] }); }
+function bomb(g, api) { if (g.bombs <= 0 || api.state !== 'run') return; g.bombs--; const n = g.b.length; for (let i = 0; i < g.b.length; i += 6) api.P.burst(g.b[i].x, g.b[i].y, COL[g.b[i].c], 1, 60, 0); g.b = []; g.sc += n; g.inv = Math.max(g.inv, 1); g.flash = 1; api.shake(6); Hub.sound.play('boom'); api.P.text(g.px, g.py - 24, '+' + n, '#f2c14e'); }

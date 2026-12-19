@@ -8,14 +8,18 @@ arcade({
   coins: (score) => score / 2,
   W, H, modes: [['normal', 'Bóng đá', 'Football'], ['feather', 'Lông vũ', 'Feather']],
   sub: (m) => T('Chạm vào bóng để hất lên · chạm lệch bên để đẩy sang ngang', 'Tap a ball to kick it up · tap off-centre to send it sideways'),
-  init: (mode, api) => { const g = { balls: [], score: 0, next: 15, mode, combo: 0, t: 0, rr: R * (1 + api.perk('big') * 0.08), gk: 1 - api.perk('soft') * 0.06, saves: api.perk('save') }; addBall(g); return g; },
+  onStart: (g) => { g.balls[0].vy = -480; },
+  bestFmt: (v) => v + T(' lần chạm', ' touches'),
+  init: (mode, api) => { const g = { ring: null, ringT: 5, rings: 0, balls: [], score: 0, next: 15, mode, combo: 0, t: 0, rr: R * (1 + api.perk('big') * 0.08), gk: 1 - api.perk('soft') * 0.06, saves: api.perk('save') }; addBall(g); return g; },
   down(x, y, g, api) { if (api.state !== 'run') return; let best = null, bd = 1e9; for (const b of g.balls) { const d = Math.hypot(b.x - x, b.y - y); if (d < b.r + 26 && d < bd) { bd = d; best = b; } }
     if (!best) { g.combo = 0; return; } const off = clamp((best.x - x) / best.r, -1.2, 1.2); best.vy = -(g.mode === 'feather' ? 520 : 610) - Math.random() * 40; best.vx = clamp(best.vx * 0.3 + off * 220, -300, 300); best.spin = off * 8; best.flash = 0.15;
-    g.score++; g.combo++; Hub.sound.tone(260 + Math.min(600, g.combo * 12), 0.05, 'triangle', 0.1); api.P.burst(x, y, '#fff', 5, 100, 200); if (g.combo >= 10 && g.combo % 10 === 0) api.P.text(best.x, best.y - 40, 'x' + g.combo, '#f2c14e');
+    g.score++; g.combo++; if (Math.abs(off) < 0.18) { g.score++; api.P.text(best.x, best.y - best.r - 10, T('Chuẩn! +1', 'Perfect! +1'), '#6c58bf'); } Hub.sound.tone(260 + Math.min(600, g.combo * 12), 0.05, 'triangle', 0.1); api.P.burst(x, y, '#fff', 5, 100, 200); if (g.combo >= 10 && g.combo % 10 === 0) api.P.text(best.x, best.y - 40, 'x' + g.combo, '#f2c14e');
     if (g.score >= g.next && g.balls.length < 4) { g.next += 20 + g.balls.length * 15; addBall(g); Hub.toast(T('Thêm một quả bóng!', 'Another ball!')); }
     if (g.score >= 50) Hub.unlock('s50'); if (g.score >= 150) Hub.unlock('s150'); if (g.balls.length >= 3) Hub.unlock('three'); },
   key(c, g, api) { if (c !== 'Space' && c !== 'ArrowUp') return; let low = null; for (const b of g.balls) if (!low || b.y > low.y) low = b; if (low && low.y > H * 0.45) this.down(low.x + rand(-6, 6), low.y + 6, g, api); },
-  update(dt, g, api) { g.t += dt; const grav = (g.mode === 'feather' ? GR * 0.55 : GR) * g.gk;
+  update(dt, g, api) { g.t += dt;
+    if (!g.ring && (g.ringT -= dt) <= 0) g.ring = { x: rand(60, W - 60), y: rand(150, 300), t: 0 };
+    if (g.ring) { g.ring.t += dt; for (const b of g.balls) if (Math.hypot(b.x - g.ring.x, b.y - g.ring.y) < 30) { g.score += 5; g.rings++; api.P.burst(g.ring.x, g.ring.y, '#f2c14e', 18, 160, 100); api.P.text(g.ring.x, g.ring.y - 30, '+5', '#c99a2e'); Hub.sound.play('bonus'); g.ring = null; g.ringT = rand(3, 6); break; } if (g.ring && g.ring.t > 8) { g.ring = null; g.ringT = rand(2, 4); } } const grav = (g.mode === 'feather' ? GR * 0.55 : GR) * g.gk;
     for (const b of g.balls) { b.vy += grav * dt; if (g.mode === 'feather') b.vy = Math.min(b.vy, 260); b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.spin * dt; b.spin *= 0.99; b.flash = Math.max(0, b.flash - dt);
       if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.8; } if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.8; } if (b.y < b.r + 40) { b.y = b.r + 40; b.vy = Math.abs(b.vy) * 0.4; }
       if (b.y > GROUND - b.r && g.saves > 0) { g.saves--; b.y = GROUND - b.r; b.vy = -640; g.combo = 0; Hub.sound.play('bonus'); Hub.toast(T('🛟 Cứu thua! Còn ', '🛟 Rescued! Left: ') + g.saves); continue; }
@@ -29,6 +33,7 @@ arcade({
       if (g.mode === 'feather') { ctx.fillStyle = b.c; ctx.beginPath(); ctx.ellipse(0, 6, 12, 26, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-1, -20, 2, 46); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 24, 10, 0, 7); ctx.fill(); }
       else { ctx.fillStyle = b.flash > 0 ? '#fff' : '#fff'; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.fill(); ctx.fillStyle = b.c; for (let k = 0; k < 5; k++) { const a = k * 1.2566; ctx.beginPath(); ctx.arc(Math.cos(a) * b.r * 0.62, Math.sin(a) * b.r * 0.62, b.r * 0.24, 0, 7); ctx.fill(); } ctx.beginPath(); ctx.arc(0, 0, b.r * 0.28, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.2)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, 7); ctx.stroke(); }
       ctx.restore(); if (b.y < 70) { ctx.fillStyle = b.c; ctx.beginPath(); ctx.moveTo(b.x, 46); ctx.lineTo(b.x - 7, 58); ctx.lineTo(b.x + 7, 58); ctx.fill(); } }
+    if (g.ring) { const r = g.ring, a = Math.min(1, r.t * 3, (8 - r.t) * 2), pu = 1 + Math.sin(r.t * 6) * 0.06; ctx.globalAlpha = a; ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(r.x, r.y, 24 * pu, 0, 7); ctx.stroke(); ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#c99a2e'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('+5', r.x, r.y + 5); ctx.globalAlpha = 1; }
     text(ctx, String(g.score), W / 2, 110, 54, 'rgba(53,45,92,.18)', 'center', 900);
     if (g.combo >= 5) text(ctx, T('Chuỗi ', 'Combo ') + g.combo, W / 2, 140, 14, '#6c58bf', 'center', 800);
   }

@@ -10,13 +10,18 @@ const LANES = [100, 169, 238];
 const FL = [{ x: 108, y: 530, len: 54, side: 1, a: 0.5, rest: 0.5, up: -0.45, w: 0 }, { x: 228, y: 530, len: 54, side: -1, a: 0.5, rest: 0.5, up: -0.45, w: 0 }];
 function seg(b, x1, y1, x2, y2, bounce, vx0 = 0, vy0 = 0) { const dx = x2 - x1, dy = y2 - y1, l2 = dx * dx + dy * dy, t = clamp(((b.x - x1) * dx + (b.y - y1) * dy) / l2, 0, 1), px = x1 + dx * t, py = y1 + dy * t, ex = b.x - px, ey = b.y - py, d = Math.hypot(ex, ey);
   if (d >= BR || d === 0) return false; const nx = ex / d, ny = ey / d; b.x = px + nx * BR; b.y = py + ny * BR; const rvx = b.vx - vx0, rvy = b.vy - vy0, vn = rvx * nx + rvy * ny; if (vn < 0) { b.vx -= (1 + bounce) * vn * nx; b.vy -= (1 + bounce) * vn * ny; } return true; }
+// nhiệm vụ: hoàn thành để nhận thưởng lớn; mỗi 2 nhiệm vụ thêm 1 viên bi
+const MIS = [['bump', 12, 'Đập nấm 12 lần', 'Hit bumpers 12 times'], ['lane', 3, 'Thắp 3 đèn làn', 'Light 3 lane lights'], ['sling', 6, 'Nảy cạnh hồng 6 lần', 'Hit the pink kickers 6 times'], ['bump', 25, 'Đập nấm 25 lần', 'Hit bumpers 25 times'], ['lane', 6, 'Thắp 6 đèn làn', 'Light 6 lane lights'], ['score', 30000, 'Ghi 30 000 điểm trong viên này', 'Score 30,000 on this ball'], ['sling', 12, 'Nảy cạnh hồng 12 lần', 'Hit the pink kickers 12 times']];
+function newMission(g) { const m = MIS[g.misN % MIS.length], k = 1 + Math.floor(g.misN / MIS.length); g.mis = { id: m[0], need: m[1] * k, have: 0, vi: m[2].replace(String(m[1]), String(m[1] * k)), en: m[3].replace(String(m[1]), String(m[1] * k)), base: g.score }; }
+function tickMission(g, id, n, api) { if (!g.mis || g.mis.id !== id) return; g.mis.have = id === 'score' ? g.score - g.mis.base : g.mis.have + n; if (g.mis.have >= g.mis.need) { const prize = 2500 * (1 + g.misN); g.score += prize * g.mult; g.misN++; g.misDone = 2.2; Hub.sound.play('record'); api.P.text(W / 2, 300, T('Nhiệm vụ xong! +', 'Mission complete! +') + prize * g.mult, '#f2c14e'); api.P.burst(W / 2, 300, '#f2c14e', 30, 220, 100); if (g.misN % 2 === 0) { g.balls++; Hub.toast(T('Thêm 1 viên bi!', 'Extra ball!')); } newMission(g); } }
 function flipEnd(f) { const a = f.side > 0 ? f.a : Math.PI - f.a; return [f.x + Math.cos(a) * f.len, f.y + Math.sin(a) * f.len]; }
 arcade({
   W, H,
   perks: [['save', '🛟', 'Cứu bi lâu', 'Longer save', '+3 giây cứu bi', '+3 s ball save', 3, 60], ['extra', '⚪', 'Thêm bi', 'Extra ball', '+1 viên bi mỗi ván', '+1 ball per game', 2, 200], ['bump', '🍄', 'Nấm vàng', 'Golden bumpers', 'Nấm nảy +25% điểm', 'Bumpers score +25%', 4, 50]],
   coins: (score) => score / 80,
   sub: () => T('Chạm nửa trái/phải để gạt (hoặc ← → / Z M) · giữ Space hoặc chạm để bắn bi', 'Tap left/right half to flip (or ← → / Z M) · hold Space or tap to launch'),
-  init: (mode, api) => ({ saveT: 6 + api.perk('save') * 3, bumpK: 1 + api.perk('bump') * 0.25, ball: null, balls: 3 + api.perk('extra'), score: 0, mult: 1, lanes: [0, 0, 0], plunge: 0, charging: false, touch: [false, false], lit: 0, bumpHit: [0, 0, 0], save: 6, lastBall: 0 }),
+  init: (mode, api) => ({ saveT: 6 + api.perk('save') * 3, bumpK: 1 + api.perk('bump') * 0.25, ball: null, balls: 3 + api.perk('extra'), score: 0, mult: 1, lanes: [0, 0, 0], plunge: 0, charging: false, touch: [false, false], lit: 0, bumpHit: [0, 0, 0], save: 6, lastBall: 0, misN: 0, mis: null, misDone: 0 }),
+  onStart: (g) => newMission(g),
   down(x, y, g) { if (!g.ball) { g.charging = true; return; } g.touch[x < W / 2 ? 0 : 1] = true; g.tp = x < W / 2 ? 0 : 1; },
   up(x, y, g) { if (g.charging) { launch(g); return; } g.touch = [false, false]; },
   update(dt, g, api) {
@@ -29,14 +34,14 @@ arcade({
       const sp = Math.hypot(b.vx, b.vy); if (sp > 1100) { b.vx *= 1100 / sp; b.vy *= 1100 / sp; }
       for (const w of WALLS) seg(b, ...w, 0.45);
       if (b.x > 320 && b.y > 170) { /* làn bắn */ } else seg(b, 320, 170, 320, 600, 0.4);
-      for (const [x1, y1, x2, y2] of SLING) if (seg(b, x1, y1, x2, y2, 0.4)) { const nx = (y2 - y1), ny = -(x2 - x1), l = Math.hypot(nx, ny), sgn = Math.sign((b.x - x1) * nx + (b.y - y1) * ny) || 1; b.vx += nx / l * 260 * sgn; b.vy += ny / l * 260 * sgn; add(g, 10, api); Hub.sound.tone(500, 0.04, 'square', 0.05); }
-      BUMP.forEach(([bx, by, r], i) => { const dx = b.x - bx, dy = b.y - by, d = Math.hypot(dx, dy); if (d < r + BR) { const nx = dx / d, ny = dy / d; b.x = bx + nx * (r + BR); b.y = by + ny * (r + BR); const vn = b.vx * nx + b.vy * ny; b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; b.vx += nx * 320; b.vy += ny * 320; g.bumpHit[i] = 0.15; add(g, Math.round(50 * g.bumpK), api); Hub.sound.tone(700 + i * 120, 0.05, 'triangle', 0.08); api.P.burst(bx + nx * r, by + ny * r, '#f2c14e', 4, 90, 0); } });
+      for (const [x1, y1, x2, y2] of SLING) if (seg(b, x1, y1, x2, y2, 0.4)) { const nx = (y2 - y1), ny = -(x2 - x1), l = Math.hypot(nx, ny), sgn = Math.sign((b.x - x1) * nx + (b.y - y1) * ny) || 1; b.vx += nx / l * 260 * sgn; b.vy += ny / l * 260 * sgn; add(g, 10, api); tickMission(g, 'sling', 1, api); Hub.sound.tone(500, 0.04, 'square', 0.05); }
+      BUMP.forEach(([bx, by, r], i) => { const dx = b.x - bx, dy = b.y - by, d = Math.hypot(dx, dy); if (d < r + BR) { const nx = dx / d, ny = dy / d; b.x = bx + nx * (r + BR); b.y = by + ny * (r + BR); const vn = b.vx * nx + b.vy * ny; b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; b.vx += nx * 320; b.vy += ny * 320; g.bumpHit[i] = 0.15; add(g, Math.round(50 * g.bumpK), api); tickMission(g, 'bump', 1, api); Hub.sound.tone(700 + i * 120, 0.05, 'triangle', 0.08); api.P.burst(bx + nx * r, by + ny * r, '#f2c14e', 4, 90, 0); } });
       for (const f of FL) { const [ex, ey] = flipEnd(f), dx = ex - f.x, dy = ey - f.y, t = clamp(((b.x - f.x) * dx + (b.y - f.y) * dy) / (f.len * f.len), 0, 1), r = t * f.len, vxs = -Math.sin(f.side > 0 ? f.a : Math.PI - f.a) * (f.side > 0 ? f.w : -f.w) * r, vys = Math.cos(f.side > 0 ? f.a : Math.PI - f.a) * (f.side > 0 ? f.w : -f.w) * r; seg(b, f.x, f.y, ex, ey, 0.3, vxs, vys); }
       // làn trên cùng
-      if (b.y < 74 && b.vy < 0) LANES.forEach((lx, i) => { if (Math.abs(b.x - lx) < 14 && !g.lanes[i]) { g.lanes[i] = 1; add(g, 100, api); Hub.sound.play('bonus'); if (g.lanes.every(Boolean)) { g.lanes = [0, 0, 0]; g.mult = Math.min(5, g.mult + 1); Hub.toast(T('Nhân điểm ×', 'Multiplier ×') + g.mult); Hub.sound.play('record'); if (g.mult >= 3) Hub.unlock('mult3'); } } });
+      if (b.y < 74 && b.vy < 0) LANES.forEach((lx, i) => { if (Math.abs(b.x - lx) < 14 && !g.lanes[i]) { g.lanes[i] = 1; add(g, 100, api); tickMission(g, 'lane', 1, api); Hub.sound.play('bonus'); if (g.lanes.every(Boolean)) { g.lanes = [0, 0, 0]; g.mult = Math.min(5, g.mult + 1); Hub.toast(T('Nhân điểm ×', 'Multiplier ×') + g.mult); Hub.sound.play('record'); if (g.mult >= 3) Hub.unlock('mult3'); } } });
     }
-    g.bumpHit = g.bumpHit.map((v) => Math.max(0, v - dt)); g.save = Math.max(0, g.save - dt);
-    if (g.ball.y > H + 20) { if (g.save > 0) { g.ball = null; g.plunge = 0; Hub.toast(T('Bi được cứu! Bắn lại', 'Ball saved! Launch again')); return; } g.balls--; g.ball = null; g.plunge = 0; Hub.sound.play('lose'); api.shake(5); if (g.balls <= 0) { if (g.score >= 10000) Hub.unlock('s10k'); return api.end(g.score, { title: T('Hết bi!', 'No balls left!'), lines: [T('Hệ số cao nhất ×', 'Top multiplier ×') + g.mult] }); } }
+    tickMission(g, 'score', 0, api); g.misDone = Math.max(0, g.misDone - dt); g.bumpHit = g.bumpHit.map((v) => Math.max(0, v - dt)); g.save = Math.max(0, g.save - dt);
+    if (g.ball.y > H + 20) { if (g.save > 0) { g.ball = null; g.plunge = 0; Hub.toast(T('Bi được cứu! Bắn lại', 'Ball saved! Launch again')); return; } g.balls--; g.ball = null; g.plunge = 0; if (g.mis && g.mis.id === 'score') g.mis.base = g.score; Hub.sound.play('lose'); api.shake(5); if (g.balls <= 0) { if (g.score >= 10000) Hub.unlock('s10k'); return api.end(g.score, { title: T('Hết bi!', 'No balls left!'), lines: [T('Hệ số cao nhất ×', 'Top multiplier ×') + g.mult] }); } }
   },
   draw(ctx, g, api) {
     const bgc = ctx.createLinearGradient(0, 0, 0, H); bgc.addColorStop(0, '#2b2148'); bgc.addColorStop(1, '#4a3b70'); ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
@@ -52,6 +57,7 @@ arcade({
     const b = g.ball || { x: LANE_X, y: 548 + g.plunge * 30 };
     ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(b.x + 2, b.y + 3, BR, 0, 7); ctx.fill(); const gr = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, BR); gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#9aa0b5'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.fill();
     panel(ctx, 70, 8, 220, 30, 10, 'rgba(255,255,255,.12)'); text(ctx, String(g.score), W / 2, 30, 18, '#fff', 'center', 900); text(ctx, '●'.repeat(g.balls), 296, 30, 12, '#f2c14e', 'right', 900);
+    if (g.mis) { const m = g.mis, pr = Math.min(1, m.have / m.need); panel(ctx, W / 2 - 96, 98, 192, 30, 10, g.misDone > 0 ? 'rgba(242,193,78,.35)' : 'rgba(0,0,0,.28)'); text(ctx, '🎯 ' + T(m.vi, m.en), W / 2 - 2, 112, 10, '#fff', 'center', 800); ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.fillRect(W / 2 - 84, 119, 168, 4); ctx.fillStyle = '#f2c14e'; ctx.fillRect(W / 2 - 84, 119, 168 * pr, 4); }
     if (!g.ball) text(ctx, T('Giữ để nén lò xo, thả để bắn', 'Hold to pull the plunger, release'), W / 2, 420, 13, '#fff', 'center', 800);
     if (g.ball && g.save > 0) text(ctx, T('Cứu bi', 'Ball save'), W / 2, 590, 11, '#5ad8d0', 'center', 800);
   }
