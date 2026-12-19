@@ -11,8 +11,12 @@ import { matchEnd } from './progression.js';
 import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, campIndex, campTotal } from './state.js';
 import { UI, drawFoot, drawTouchGlyph } from './ui.js';
 import { iconCanvas, iconOfSkill, deEmoji, svgIcon, drawIcon } from './icons.js';
-import { Tut } from './tutorial.js';
-import { Adventure } from './adv.js';
+// Phiêu lưu (adv.js + advart.js ~130 KB) và Hướng dẫn (~32 KB) không cần cho menu → nạp sau (import động), tải sẵn lúc rảnh sau khi menu hiện
+// → trang chủ phải tải/biên dịch ít mã hơn trước khi bấm được. Chạy offline bình thường: service worker đã lưu mọi file của game.
+let Tut = null, Adventure = null;
+const LAZY = { adv: () => import('./adv.js').then((m) => { Adventure = m.Adventure; }), tut: () => import('./tutorial.js').then((m) => { Tut = m.Tut; }) };
+const lazyP = {}; let lazyTok = 0; // bấm liên tục khi đang tải: chỉ lần bấm cuối được vào
+function lazy(k) { return lazyP[k] || (lazyP[k] = LAZY[k]().catch((e) => { lazyP[k] = null; throw e; })); }
 
 const Hub = window.Hub; Hub.textInput = true;
 const T = (vi, en) => Hub.t(vi, en);
@@ -37,7 +41,9 @@ scene.quality = S.opt.quality = gfxQ();
 
 // nút cảm ứng theo cài đặt: phóng to/thu nhỏ quanh góc màn hình (S.opt.tbSz), độ đậm vẽ ở drawTouch (S.opt.tbA)
 // co giãn quanh góc AN TOÀN (đã trừ tai thỏ/thanh home) → nút nhỏ lại không lấn vào vùng tai thỏ
-function layoutTouch(sides) { touchLayout(VW, VH, sides); const k = S.opt.tbSz || 1; if (k === 1) return; const sa = Touch.safe, oy = VH - sa.b;
+function layoutTouch(sides) { touchLayout(VW, VH, sides); let k = S.opt.tbSz || 1; if (k === 1) return; const sa = Touch.safe, oy = VH - sa.b;
+  // 2 người: phóng to không được làm hai cụm nút lấn qua giữa màn (nút người này chồng nút người kia)
+  if (sides === 2 && k > 1) { let ext = 0; for (const b of Touch.btns) if (b.side === 0) ext = Math.max(ext, b.x - sa.l + b.r); if (ext > 0) k = Math.max(1, Math.min(k, ((VW - sa.l - sa.r) / 2 - 6) / ext)); if (k === 1) return; }
   for (const b of Touch.btns) { const ox = sides === 1 || b.side === 1 ? VW - sa.r : sa.l; b.x = ox + (b.x - ox) * k; b.y = oy + (b.y - oy) * k; b.r *= k; } }
 // ---------- canvas thích ứng mọi màn hình ----------
 // DPR trần: hiệu ứng đủ → tối đa 2; nhẹ → 1.5 (điện thoại) / 1.25; thêm trần tổng điểm ảnh để máy tính bảng/màn 4K không vẽ 6–15 triệu px mỗi khung
@@ -96,7 +102,8 @@ function mkFighter(spec, team, x, face, ctrl) { const f = fighter({ ...spec, tea
 export const API = {
   bossList,
   get S() { return S; }, T, scene,
-  start(kind, cfg) { startMode(kind, cfg || {}); },
+  start(kind, cfg) { lazyTok++; const need = kind === 'adv' && !Adventure ? 'adv' : kind === 'tut' && !Tut ? 'tut' : null; if (!need) { startMode(kind, cfg || {}); return; }
+    const tok = ++lazyTok; return lazy(need).then(() => { if (tok === lazyTok) startMode(kind, cfg || {}); }, (e) => { console.warn('lazy load', need, e); Hub.toast && Hub.toast(T('Không tải được – thử lại', 'Could not load – try again')); }); },
   menu() { toMenu(); },
   resize, sc: () => SC, vw: () => VW, vh: () => VH,
   setQuality(q) { S.opt.gfx = q ? 'high' : 'low'; API.setGfx(S.opt.gfx); },
@@ -108,7 +115,7 @@ export const API = {
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); return b; }
 function startMode(kind, cfg) {
-  UI.hide(); hudReset(); Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
+  UI.hide(); hudReset(); if (Tut) Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
   G = { kind, cfg, round: 1, wins: [0, 0], phase: 'intro', phaseT: 0, wave: 0, stats: { dealt: 0, taken: 0, combo: 0, parries: 0, kills: 0 }, t0: performance.now() };
   layoutTouch(kind === 'duo' ? 2 : 1); if (rotCheck) setTimeout(rotCheck, 0); // hiện gợi ý xoay ngay khi vào trận (không đợi nhịp 250 ms)
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1, map: G.b.map && G.b.map.id }); Hub.started(); return; }
@@ -223,7 +230,7 @@ function nextWave() {
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#e8dcc0', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  labBar(false); Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
+  labBar(false); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
 }
 // ---------- xếp hạng: bỏ trận = thua ----------
 const rankLive = () => !!G && G.kind === 'rank' && G.phase !== 'end';
@@ -400,6 +407,7 @@ API.current = () => G;
 // Khử rung nhịp: khung dài gần đúng bội số bước (120 Hz → 1 bước, 60 Hz → 2 bước) được khớp vào bội số đó, phần lệch dồn lại
 // và trả dần → không còn xen kẽ 0/2 bước mỗi khung trên màn 120 Hz. Tối đa 12 bước/khung (máy quá chậm → chậm lại chứ không xoắn ốc).
 const STEP = 1 / 120, MAXSTEP = 12;
+let demoEma = 1 / 60, demoN2 = 0, demoSlow = false, demoSkipped = false;
 let last = 0, acc = 0, drift = 0, fps = 0, fpsN = 0, fpsT = 0, rdt = 0, odd = false, boot = 12, idle = false;
 const nowT = () => { const t = document.timeline && document.timeline.currentTime; return typeof t === 'number' ? t : performance.now(); };
 // Bộ điều chỉnh chất lượng: đo khoảng cách khung (gồm cả thời gian GPU/raster) và thời gian JS mỗi khung theo cửa sổ 0.5 s.
@@ -452,10 +460,12 @@ function tick() {
     let d = Math.min(raw, MAXSTEP * STEP); const k = Math.round(d / STEP);
     if (k >= 1 && Math.abs(d - k * STEP) < 0.0007 * k) { drift += d - k * STEP; d = k * STEP; if (Math.abs(drift) > STEP * 0.5) { d += drift; drift = 0; } }
     acc += d; let s = 0; while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } if (s >= MAXSTEP) acc = 0;
-  } else { acc = 0; drift = 0; }
+  } else { acc = 0; drift = 0; if (G && G.kind !== 'demo' && $('ui').hidden && Input.padStart()) Hub.resume(); }
   // tạm dừng: khung đã vẽ giữ nguyên dưới lớp phủ → không vẽ lại mỗi khung (đỡ pin/GPU)
   // trận minh hoạ sau menu trên màn > 75 Hz: vẽ 1 khung / 2 (60 fps là đủ, đỡ nóng máy)
-  const demoSkip = G && G.kind === 'demo' && (demoThrottle(raw) || (QC.hz() > 75 && (odd = !odd)));
+  // máy yếu không giữ nổi 50 fps cho cảnh minh hoạ (bộ chỉnh chất lượng không chạy ở menu): vẽ đều 1 khung / 2 thay vì giật lúc nhanh lúc chậm
+  if (G && G.kind === 'demo' && !paused) { if (!demoSkipped) demoEma += (Math.min(0.1, raw) - demoEma) * 0.05; if (!demoSlow) { demoN2 = demoEma > 1 / 48 ? demoN2 + 1 : 0; if (demoN2 > 90) demoSlow = true; } } else { demoEma = 1 / 60; demoN2 = 0; demoSlow = false; }
+  const demoSkip = G && G.kind === 'demo' && (demoThrottle(raw) || ((QC.hz() > 75 || demoSlow) && (odd = !odd))); demoSkipped = !!demoSkip;
   rdt += Math.min(0.05, raw);
   // 12 khung đầu chỉ đo nhịp màn hình (trang vừa hiện, chưa cần vẽ); đo khi khung trước cũng không vẽ thì mới đúng nhịp thật
   let skip = boot > 0; if (skip) boot--;
@@ -777,39 +787,50 @@ function big(s, c, sc, life, sub, subA) { const narrow = VW < 700, fsz = narrow 
   ctx.restore(); }
 // nút tạm dừng: tránh tai thỏ và vùng vuốt thanh home (Touch.safe theo đơn vị logic); mảng dùng lại, không tạo rác mỗi khung
 const PP = [0, 0];
-function pausePos() { const sa = Touch.safe; if (VH > VW) { PP[0] = 34 + sa.l; PP[1] = VH - 34 - sa.b; } else { PP[0] = VW / 2; PP[1] = VH - 26 - sa.b; } return PP; }
-const tGlyph = (id, x, y, r) => drawTouchGlyph(ctx, id, x, y, r, HC.ink);
+// màn dọc: góc trên trái dưới thanh máu – góc dưới trái là chỗ ngón cái đặt cần di chuyển (chạm nhầm = dừng trận)
+function pausePos() { const sa = Touch.safe; if (VH > VW) { PP[0] = 34 + sa.l; PP[1] = 118 + sa.t; } else { PP[0] = VW / 2; PP[1] = VH - 26 - sa.b; } return PP; }
+// nút cảm ứng vẽ sẵn thành ảnh theo (kiểu, màu, bán kính, độ nét màn hình): mỗi khung chỉ còn 2 drawImage/nút thay vì 4–5 đường tròn khử răng cưa + biểu tượng nhiều nét
+// (11 nút × 120 Hz trên điện thoại). Trông y hệt bản vẽ trực tiếp; cache tự xoá khi đổi cỡ / bậc chất lượng.
+const BTC = new Map(); let btcSC = 0;
+function btnCv(key, rad, draw) { if (btcSC !== SC || BTC.size > 160) { BTC.clear(); btcSC = SC; } let c = BTC.get(key); if (c) return c;
+  const h = rad + 3, n = Math.max(8, Math.ceil(h * 2 * SC)); c = document.createElement('canvas'); c.width = c.height = n; c.h = h; const x = c.getContext('2d'); const k = n / (h * 2); x.setTransform(k, 0, 0, k, n / 2, n / 2); draw(x); BTC.set(key, c); return c; }
+function btnDisc(atk, fill, ring, held, r) {
+  return btnCv('d' + (atk ? 1 : 0) + fill + ring + (held ? 1 : 0) + r.toFixed(2), r, (x) => {
+    x.fillStyle = fill; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill();
+    // viền tối ngoài (nổi trên nền sáng), viền chỉ ngà, cung sáng mép trên (kính), nút ĐÁNH thêm vòng trong
+    x.strokeStyle = 'rgba(6,5,4,0.38)'; x.lineWidth = 2.4; x.beginPath(); x.arc(0, 0, r + 1.6, 0, 7); x.stroke();
+    x.strokeStyle = ring; x.lineWidth = atk ? 1.6 : 1.1; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke();
+    if (!held) { x.strokeStyle = 'rgba(255,248,236,0.1)'; x.lineWidth = 1; x.beginPath(); x.arc(0, 0, r - 3, Math.PI * 1.15, Math.PI * 1.85); x.stroke(); }
+    if (atk) { x.strokeStyle = 'rgba(224,138,110,0.28)'; x.lineWidth = 1; x.beginPath(); x.arc(0, 0, r - 7, 0, 7); x.stroke(); } }); }
+function btnGlyph(id, r) { return btnCv('g' + id + r.toFixed(2), r, (x) => { if (id === 'kick') drawFoot(x, r * 0.04, r * 0.02, r * 0.5, HC.ink); else drawTouchGlyph(x, id, 0, 0, r, HC.ink); }); }
 // nút cảm ứng: đĩa kính tối trong suốt, viền chỉ ngà; ĐÁNH viền than hồng; chiêu có cung hồi chiêu mảnh chạy quanh viền
+const TFS = [null, null];
 function drawTouch() {
-  const fs = [G.p1, G.kind === 'duo' ? G.p2 : null], now = performance.now(), tA = S.opt.tbA || 1; ctx.save(); ctx.globalAlpha = tA;
+  const fs = TFS; TFS[0] = G.p1; TFS[1] = G.kind === 'duo' ? G.p2 : null; const now = performance.now(), tA = S.opt.tbA || 1; ctx.save(); ctx.globalAlpha = tA;
   for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(10,9,8,0.22)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(st.ox, st.oy, 70, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(236,230,218,0.3)'; ctx.beginPath(); ctx.arc(st.x, st.y, 26, 0, 7); ctx.fill(); }
   if (Touch.sticks[0].id != null) G.moved = true;
   if (Touch.sticks[0].id == null && Touch.sides === 1 && !G.moved) capsText(T('CHẠM & KÉO ĐỂ DI CHUYỂN', 'TOUCH & DRAG TO MOVE'), VW * (VH > VW ? 0.3 : 0.2), VH - (VH > VW ? 90 : 30), 9, 2.5, HC.dim);
   const hl = G.kind === 'tut' ? Tut.hl() : null; // hướng dẫn: nút cần bấm nháy vòng sáng
-  for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.side + bt.id); let fill = 'rgba(10,9,8,0.32)', ring = 'rgba(236,230,218,0.34)', cdK = 0, rdy = true, sk = null;
+  for (const bt of Touch.btns) { const f = fs[bt.side]; if (!f) continue; const held = Touch.held.has(bt.key || (bt.key = bt.side + bt.id)); let fill = 'rgba(10,9,8,0.32)', ring = 'rgba(236,230,218,0.34)', cdK = 0, rdy = true, sk = null;
     if (bt.id[0] === 's') { const id = f.skills[+bt.id[1]]; if (!id) continue; sk = SKILL[id]; const cd = Math.max(0, f.cd[id] || 0); cdK = cd / (sk.cd * (1 - 0.06 * ((f.slv[id] || 1) - 1))); rdy = cd <= 0 && f.en >= sk.cost; ring = rdy ? 'rgba(236,230,218,0.5)' : 'rgba(236,230,218,0.16)'; }
     if (bt.id === 'atk') { fill = 'rgba(120,40,24,0.34)'; ring = 'rgba(224,138,110,0.75)'; }
     if (bt.id === 'kick') { fill = 'rgba(10,9,8,0.38)'; ring = 'rgba(236,230,218,0.55)'; }
-    if (bt.id === 'rage') { if (f.rage < 100 || f.fx.rage > 0) { ring = 'rgba(224,138,110,0.28)'; cdK = f.fx.rage > 0 ? 0 : 1 - f.rage / 100; rdy = f.fx.rage > 0; } else { const p = 0.5 + 0.5 * Math.sin(now / 220); fill = 'rgba(150,52,32,' + (0.35 + p * 0.25).toFixed(2) + ')'; ring = HC.accL; } }
+    if (bt.id === 'rage') { if (f.rage < 100 || f.fx.rage > 0) { ring = 'rgba(224,138,110,0.28)'; cdK = f.fx.rage > 0 ? 0 : 1 - f.rage / 100; rdy = f.fx.rage > 0; } else { const p = 0.5 + 0.5 * Math.sin(now / 220); fill = 'rgba(150,52,32,' + (0.35 + Math.round(p * 6) / 6 * 0.25).toFixed(3) + ')'; ring = HC.accL; } }
     const r = bt.r * (held ? 0.94 : 1);
-    ctx.fillStyle = held ? 'rgba(236,230,218,0.22)' : fill; ctx.beginPath(); ctx.arc(bt.x, bt.y, r, 0, 7); ctx.fill();
-    // viền tối ngoài (nổi trên nền sáng), viền chỉ ngà, cung sáng mép trên (kính), nút ĐÁNH thêm vòng trong
-    ctx.strokeStyle = 'rgba(6,5,4,0.38)'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 1.6, 0, 7); ctx.stroke();
-    ctx.strokeStyle = ring; ctx.lineWidth = bt.id === 'atk' ? 1.6 : 1.1; ctx.beginPath(); ctx.arc(bt.x, bt.y, r, 0, 7); ctx.stroke();
-    if (!held) { ctx.strokeStyle = 'rgba(255,248,236,0.1)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 3, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
-    if (bt.id === 'atk') { ctx.strokeStyle = 'rgba(224,138,110,0.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 7, 0, 7); ctx.stroke(); }
+    { const fl = held ? 'rgba(236,230,218,0.22)' : fill; let sp = bt.spD; // ảnh đĩa nhớ ngay trên nút: trạng thái không đổi → không dựng khoá chuỗi, không cấp phát
+      if (!sp || bt.spF !== fl || bt.spR !== ring || bt.spH !== held || bt.spRad !== r || bt.spSC !== SC) { sp = bt.spD = btnDisc(bt.id === 'atk', fl, ring, held, r); bt.spF = fl; bt.spR = ring; bt.spH = held; bt.spRad = r; bt.spSC = SC; }
+      const h = sp.h; ctx.drawImage(sp, bt.x - h, bt.y - h, h * 2, h * 2); }
     if (cdK > 0) { ctx.fillStyle = 'rgba(4,4,3,0.42)'; ctx.beginPath(); ctx.moveTo(bt.x, bt.y); ctx.arc(bt.x, bt.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * cdK); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = bt.id === 'rage' ? HC.accL : 'rgba(236,230,218,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, r - 1, -Math.PI / 2 + Math.PI * 2 * cdK, Math.PI * 1.5); ctx.stroke(); }
     ctx.globalAlpha = (rdy || !sk ? 0.95 : 0.4) * Math.max(0.6, tA);
     if (sk) { const gs = r * 1.05; const g2 = gs * 0.82; ctx.drawImage(skGlyph(sk, g2), bt.x - g2 / 2, bt.y - g2 / 2, g2, g2); }
-    else if (bt.id === 'kick') drawFoot(ctx, bt.x + r * 0.04, bt.y + r * 0.02, r * 0.5, HC.ink);
-    else tGlyph(bt.id, bt.x, bt.y, r);
+    else { let sp = bt.spG; if (!sp || bt.spGr !== r || bt.spGSC !== SC) { sp = bt.spG = btnGlyph(bt.id, r); bt.spGr = r; bt.spGSC = SC; } const h = sp.h; ctx.drawImage(sp, bt.x - h, bt.y - h, h * 2, h * 2); }
     ctx.globalAlpha = tA;
     if (hl && bt.side === 0 && hl.includes(bt.id)) { const k = (now % 1100) / 1100; ctx.strokeStyle = 'rgba(224,138,110,' + (0.9 - k * 0.85).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 4 + k * 12, 0, 7); ctx.stroke(); ctx.strokeStyle = HC.accL; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(bt.x, bt.y, r + 2, 0, 7); ctx.stroke(); } }
   ctx.restore();
 }
 // chạm nút tạm dừng
-cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 26) { e.stopImmediatePropagation(); Hub.pause(); } });
+cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 32) { e.stopImmediatePropagation(); Hub.pause(); } });
 // chuột: nhân vật quay theo con trỏ
 let mouseL = null, mouseT = 0, touchT = 0;
 cv.addEventListener('mousemove', (e) => { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; mouseL = toLogical(e.clientX, e.clientY); mouseT = performance.now(); });
@@ -835,13 +856,27 @@ Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTi
 Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(true, { bpm: 132 }); else if (!G || G.kind === 'demo') musicMode('menu'); });
 
 // ---------- khởi động ----------
-resize(); demo();
+// menu hiện TRƯỚC: vẽ phông trận minh hoạ (bakeMap) tốn 0,5–2 s trên điện thoại → để sau khung hình đầu tiên của menu,
+// người chơi thấy menu ngay thay vì màn đen. Nếu đã vào trận trước khi kịp dựng (G có rồi) thì bỏ qua.
+resize();
+// đợi người chơi ngừng chạm/bấm ~1 s rồi mới dựng (đang bấm vào trận ngay thì khỏi dựng phông thừa, menu không bị khựng giữa lúc bấm);
+// cảnh minh hoạ hiện dần (độ mờ canvas do trình tổng hợp làm, không tốn vẽ)
+let demoBootT = 0, demoBootN = 0;
+const bootDemo = () => { removeEventListener('pointerdown', armDemo, true); removeEventListener('keydown', armDemo, true); if (G) return;
+  cv.style.opacity = '0'; demo(); resize(); requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'opacity .6s ease-out'; cv.style.opacity = '1'; setTimeout(() => { cv.style.transition = ''; }, 700); })); };
+const armDemo = () => { clearTimeout(demoBootT); demoBootT = setTimeout(bootDemo, ++demoBootN > 6 ? 0 : 1000); };
 // trận xếp hạng bị bỏ dở lần trước (đóng tab / tải lại giữa trận): tính thua một lần
 if (S.rankLive) { S.rankLive = 0; S.stats.losses++; const r = rankResult(false); matchEnd({ kind: 'rank', win: false, hp: 0 }); persist(true); setTimeout(() => Hub.toast && Hub.toast('🏳 ' + T('Trận xếp hạng bỏ dở lần trước đã tính thua', 'Your unfinished ranked match counted as a loss') + (r && r.d ? ' (' + r.d + ')' : ''), 4000), 800); }
 { const t0 = Hub.toast; if (t0 && !t0._de) { Hub.toast = (h, ms) => t0(deEmoji(h), ms); Hub.toast._de = 1; } }
 UI.init(API); UI.home(); musicMode('menu');
 // Hub.loop chỉ dùng để nhận nhịp rAF + đọc tay cầm; bước logic do tick() tự quản (hz = 1 → update rỗng 1 lần/giây)
 Hub.loop(() => {}, tick, 1).start();
+addEventListener('pointerdown', armDemo, true); addEventListener('keydown', armDemo, true);
+requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout(bootDemo, 250); }));
+// tải sẵn mô-đun nạp sau khi máy rảnh (bấm vào Phiêu lưu / Hướng dẫn là vào ngay)
+// tải tệp ngay (ưu tiên thấp, chưa biên dịch) để service worker lưu lại: mở game vài giây rồi mất mạng vẫn vào được Phiêu lưu / Hướng dẫn
+requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.js']) fetch(f, { priority: 'low' }).catch(() => {}); });
+setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
 window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; } };
 
