@@ -1,0 +1,135 @@
+{
+  "name": "Ném Đĩa Đối Kháng",
+  "name_en": "Disc Clash",
+  "desc": "Môn thể thao đĩa bay tốc độ cao cho hai người: bắt đĩa, ném thẳng hoặc ném xoáy, dội tường, lao người cứu đĩa và ghi điểm vào tường sau lưng đối thủ (vùng vàng 5 điểm). Bắt đẹp để nạp siêu cú ném lửa. 6 sân: nhà thi đấu, bãi biển, cột chắn, sân gió, sân băng, sân neon.",
+  "desc_en": "A fast flying-disc sport for two: catch, throw straight or curve it, bank it off the walls, dive for saves and slam it into the wall behind your rival (gold zone = 5 points). Great catches charge a blazing super throw. 6 courts: sports hall, beach, blockers, windy court, ice court, neon arena.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "dia bay",
+    "frisbee",
+    "the thao",
+    "2 nguoi",
+    "doi khang",
+    "party",
+    "nem"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 278,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người giữ một nửa sân. Đĩa bay về phía bạn sẽ tự được bắt khi chạm người.\n\n• Di chuyển & ngắm: kéo cần điều khiển, W A S D (P1) hoặc mũi tên (P2). Khi đang cầm đĩa, hướng cần điều khiển là hướng ném.\n• Nút 🥏 (Space / Enter): ném thẳng. Khi không cầm đĩa: lao người để bắt đĩa ở xa.\n• Nút 🌀 (G / K): ném xoáy – đĩa bay cong.\n• Ném ngay sau khi bắt (vòng trắng còn đầy) sẽ nhanh hơn. Cầm quá 1,4 giây đĩa tự bay đi.\n• Lao người bắt đẹp nạp thanh siêu ném; đầy thanh thì cú ném tiếp theo là đĩa lửa lượn sóng cực nhanh.\n\nĐiểm: đĩa chạm tường sau lưng đối thủ – vùng vàng giữa 5 điểm, hai bên 3 điểm. Ai đạt 12 điểm trước thắng hiệp.\n\nSân: Nhà Thi Đấu, Bãi Biển (chạy chậm hơn), Cột Chắn, Sân Gió, Sân Băng (trơn), Sân Neon (rào chắn di động ở lưới). Mở bằng điểm hạng.",
+  "help_en": "Each player guards one half. A disc flying towards you is caught automatically when it touches you.\n\n• Move & aim: drag the stick, W A S D (P1) or arrows (P2). While holding the disc, the stick direction is your throw direction.\n• 🥏 button (Space / Enter): straight throw. Without the disc: dive to reach far catches.\n• 🌀 button (G / K): curve shot – the disc bends in flight.\n• Throwing right after a catch (white ring still full) is faster. Hold it longer than 1.4 s and it flies off by itself.\n• Diving catches charge the super bar; when full, your next throw is a blazing, weaving super disc.\n\nScoring: hit the wall behind your rival – the gold middle zone is worth 5, the sides 3. First to 12 points wins the set.\n\nCourts: Sports Hall, Beach (slower running), Blockers, Windy Court, Ice Court (slippery), Neon Arena (moving barrier at the net). Unlocked with rank points.",
+  "controls": {
+    "keyboard": "P1: W A S D · Space ném/lao · G xoáy · P2: mũi tên · Enter · K",
+    "keyboard_en": "P1: W A S D · Space throw/dive · G curve · P2: arrows · Enter · K",
+    "touch": "Kéo để chạy & ngắm, 🥏 ném/lao, 🌀 ném xoáy",
+    "touch_en": "Drag to move & aim, 🥏 throw/dive, 🌀 curve",
+    "gamepad": "Cần trái chạy/ngắm, A ném, B xoáy",
+    "gamepad_en": "Left stick move/aim, A throw, B curve"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "diver",
+      "icon": "🤸",
+      "name": "Cứu thua",
+      "name_en": "Diving save",
+      "desc": "Lao người bắt đĩa 5 lần trong một trận",
+      "desc_en": "Make 5 diving catches in one match"
+    },
+    {
+      "id": "super",
+      "icon": "🔥",
+      "name": "Đĩa lửa",
+      "name_en": "Blazing disc",
+      "desc": "Tung 3 cú siêu ném trong một trận",
+      "desc_en": "Throw 3 super discs in one match"
+    },
+    {
+      "id": "gold",
+      "icon": "🥇",
+      "name": "Trúng vùng vàng",
+      "name_en": "Gold rush",
+      "desc": "Ghi 5 cú vào vùng vàng trong một trận",
+      "desc_en": "Hit the gold zone 5 times in one match"
+    }
+  ]
+}

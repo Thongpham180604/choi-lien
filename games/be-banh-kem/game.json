@@ -1,0 +1,103 @@
+{
+  "name": "Bê Bánh Kem",
+  "name_en": "Cake Carriers",
+  "desc": "Trò chơi hợp tác: hai đầu bếp khiêng chung một khay bánh kem ba tầng qua bếp, vườn, xưởng bánh và sân thượng lộng gió. Đi đều bước, nâng hạ khay cho thăng bằng, cùng nhảy qua hố – chơi với bạn hoặc với đầu bếp máy.",
+  "desc_en": "A co-op game: two chefs carry one three-tier cake on a shared tray through a kitchen, a garden, a cake factory and a windy rooftop. Walk in step, raise and lower the tray to keep it level, and jump the gaps together – with a friend or a CPU chef.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "hop tac",
+    "co-op",
+    "banh kem",
+    "2 nguoi",
+    "vat ly",
+    "party",
+    "dau bep"
+  ],
+  "duration": "1–3",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 272,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Cùng máy",
+      "name_en": "With CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Hai đầu bếp khiêng chung một khay bánh kem. Mang bánh tới bàn tiệc 🏁 mà không làm rơi!\n\n• Đi: trái/phải (A D hoặc ← →, cần điều khiển).\n• Nâng/hạ tay: lên/xuống (W S hoặc ↑ ↓). Nghiêng khay ngược chiều bánh đang trượt để giữ thăng bằng; hạ khay để lách dưới kệ treo.\n• Nhảy: nút ⤒, Space (P1) hoặc Enter (P2). Bậc cao và hố phải nhảy qua – nhảy lệch nhịp sẽ làm khay nghiêng.\n\nBánh rơi khi trượt khỏi khay, nghiêng đổ quá mức, hoặc vỡ hết 3 tầng (mỗi lần đụng kệ mất 1 tầng). Đầu bếp rơi xuống hố cũng thua.\n\nSao: ★ giao bánh · ★ còn đủ 3 tầng · ★ về đích trong thời gian mốc. Thu anh đào 🍒 bằng cách để bánh chạm vào chúng.\n\nChơi một mình: bạn điều khiển đầu bếp sau, máy là đầu bếp trước (chọn độ khéo: Dễ = bạn đồng hành khéo nhất). 8 màn: bếp, cầu thang, kệ treo, vườn ao, sàn xà phòng, băng chuyền, cán bột lăn, sân thượng gió.",
+  "help_en": "Two chefs share one cake tray. Get the cake to the party table 🏁 without dropping it!\n\n• Walk: left/right (A D or ← →, the stick).\n• Raise/lower arms: up/down (W S or ↑ ↓). Tilt the tray against the way the cake slides to keep it level; lower it to pass under hanging shelves.\n• Jump: the ⤒ button, Space (P1) or Enter (P2). Tall steps and gaps must be jumped – jumping out of sync tilts the tray.\n\nThe cake is lost if it slides off, tips over, or loses all 3 tiers (each shelf bump knocks one off). A chef falling into a gap also fails.\n\nStars: ★ delivered · ★ all 3 tiers intact · ★ under par time. Collect cherries 🍒 by touching them with the cake.\n\nSolo: you control the back chef and the CPU is the front chef (pick its skill: Easy = the most helpful partner). 8 levels: kitchen, stairs, shelves, pond garden, soapy floor, conveyor belts, rolling pins, windy rooftop.",
+  "controls": {
+    "keyboard": "P1: A D đi · W S nâng/hạ · Space nhảy · P2: ← → · ↑ ↓ · Enter",
+    "keyboard_en": "P1: A D walk · W S raise/lower · Space jump · P2: ← → · ↑ ↓ · Enter",
+    "touch": "Cần điều khiển đi & nâng/hạ khay, nút ⤒ nhảy",
+    "touch_en": "Stick to walk & tilt the tray, ⤒ to jump",
+    "gamepad": "Cần trái đi & nâng/hạ, A nhảy",
+    "gamepad_en": "Left stick walk & tilt, A jump"
+  },
+  "achievements": [
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "first",
+      "icon": "🎂",
+      "name": "Giao bánh đầu tiên",
+      "name_en": "First delivery",
+      "desc": "Giao bánh thành công một màn",
+      "desc_en": "Deliver a cake on any level"
+    },
+    {
+      "id": "perfect",
+      "icon": "⭐",
+      "name": "Ba sao",
+      "name_en": "Three stars",
+      "desc": "Đạt 3 sao ở một màn",
+      "desc_en": "Get 3 stars on a level"
+    },
+    {
+      "id": "cherry",
+      "icon": "🍒",
+      "name": "Hái anh đào",
+      "name_en": "Cherry picker",
+      "desc": "Thu hết anh đào trong một màn và giao bánh",
+      "desc_en": "Collect every cherry on a level and deliver"
+    },
+    {
+      "id": "roof",
+      "icon": "🌬️",
+      "name": "Vượt gió",
+      "name_en": "Wind rider",
+      "desc": "Giao bánh ở Sân Thượng Gió",
+      "desc_en": "Deliver on the Windy Rooftop"
+    },
+    {
+      "id": "master",
+      "icon": "👨‍🍳",
+      "name": "Bếp trưởng",
+      "name_en": "Head chef",
+      "desc": "Đạt 3 sao ở cả 8 màn",
+      "desc_en": "Get 3 stars on all 8 levels"
+    }
+  ]
+}

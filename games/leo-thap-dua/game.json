@@ -1,0 +1,135 @@
+{
+  "name": "Đua Leo Tháp",
+  "name_en": "Tower Race",
+  "desc": "Hai người đua nhau leo lên đỉnh tháp cao vút trong khi dung nham dâng lên từ dưới. Nhảy bục, bật lò xo, nhảy tường, đấm đối thủ rớt xuống – ai chạm lá cờ trên đỉnh trước sẽ thắng!",
+  "desc_en": "Two climbers race up a towering spire while lava rises from below. Hop ledges, bounce on springs, wall-jump and punch your rival off – first to the flag on top wins!",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "leo thap",
+    "nhay",
+    "platformer",
+    "dua",
+    "2 nguoi",
+    "dung nham",
+    "party"
+  ],
+  "duration": "2–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 274,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Leo lên lá cờ 🏁 trên đỉnh tháp trước đối thủ. Dung nham dâng dần từ dưới lên – rơi vào là thua hiệp. Bị bỏ lại quá xa (khoảng một màn hình) thì dung nham sẽ dâng vọt bắt kịp bạn!\n\n• Chạy: kéo cần điều khiển, hoặc A D (P1), ← → (P2).\n• Nhảy: nút ⤒, hoặc W / Space (P1), ↑ / Enter (P2). Giữ lâu nhảy cao, nhấn nhẹ nhảy thấp.\n• Nhảy tường: đang rơi sát tường tháp, giữ hướng vào tường rồi nhảy để bật ngược lên.\n• Đấm: nút 👊, hoặc G (P1), K (P2) – hất đối thủ văng ra. Nhảy lên đầu đối thủ cũng làm họ choáng.\n\nBục: thường, bục vỡ (sụp sau khi đứng lên, mọc lại sau 3 giây), bục chạy ngang, lò xo (bật rất cao), bục băng (trơn).\nVật phẩm: 🚀 tên lửa, 🪶 lông vũ (nhảy đôi), ⚡ sét (làm đối thủ choáng), 🥊 găng đấm.\n\n6 tháp mở bằng điểm hạng: Lâu Đài, Rừng Rậm, Băng, Đồng Hồ, Bão (gió ngang), Sao Trời. Tháp được tạo ngẫu nhiên mỗi hiệp.",
+  "help_en": "Reach the 🏁 flag at the top before your rival. Lava rises from below – fall in and you lose the round. Fall too far behind (about a screen) and the lava surges up to catch you!\n\n• Run: drag the stick, or A D (P1), ← → (P2).\n• Jump: the ⤒ button, or W / Space (P1), ↑ / Enter (P2). Hold for a high jump, tap for a hop.\n• Wall-jump: while falling against a tower wall, hold towards it and jump to kick off.\n• Punch: the 👊 button, or G (P1), K (P2) – knocks your rival away. Landing on their head stuns them too.\n\nLedges: normal, crumbling (collapse after you land, regrow after 3 seconds), sliding, springs (huge bounce), ice (slippery).\nPower-ups: 🚀 rocket, 🪶 feather (double jump), ⚡ zap (stuns your rival), 🥊 power glove.\n\n6 towers unlocked with rank points: Castle, Jungle, Ice, Clock, Storm (crosswinds), Star. Towers are generated fresh every round.",
+  "controls": {
+    "keyboard": "P1: A D + W/Space nhảy + G đấm · P2: ← → + ↑/Enter + K",
+    "keyboard_en": "P1: A D + W/Space jump + G punch · P2: ← → + ↑/Enter + K",
+    "touch": "Kéo để chạy · ⤒ nhảy · 👊 đấm",
+    "touch_en": "Drag to run · ⤒ jump · 👊 punch",
+    "gamepad": "Cần trái chạy, A nhảy, B đấm",
+    "gamepad_en": "Left stick run, A jump, B punch"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "summit",
+      "icon": "🏁",
+      "name": "Chinh phục đỉnh",
+      "name_en": "Summit",
+      "desc": "Thắng một hiệp bằng cách chạm lá cờ trên đỉnh",
+      "desc_en": "Win a round by reaching the flag"
+    },
+    {
+      "id": "wall",
+      "icon": "🧗",
+      "name": "Nhện tường",
+      "name_en": "Wall spider",
+      "desc": "Nhảy tường 10 lần trong một trận",
+      "desc_en": "Wall-jump 10 times in one match"
+    },
+    {
+      "id": "boxer",
+      "icon": "🥊",
+      "name": "Tay đấm",
+      "name_en": "Brawler",
+      "desc": "Đấm trúng đối thủ 5 lần trong một trận",
+      "desc_en": "Land 5 punches in one match"
+    }
+  ]
+}

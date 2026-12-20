@@ -1,0 +1,135 @@
+{
+  "name": "Rồng Con Đớp Ngọc",
+  "name_en": "Pearl Gobblers",
+  "desc": "Bốn rồng con quanh một ao thần tranh nhau đớp ngọc lăn tung toé. Trượt dọc bờ, canh đúng lúc vươn cổ thật dài để đớp ngọc trắng, ngọc vàng, ngọc cầu vồng – nhưng né cầu gai! 2 người cùng 2 rồng máy, hoặc 1 người đấu 3 máy.",
+  "desc_en": "Four baby dragons around a magic pond race to gobble rolling pearls. Slide along your bank and time a long neck-lunge to chomp white, golden and rainbow pearls – but dodge the spiky urchins! 2 players plus 2 CPU dragons, or 1 player against 3.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "rong",
+    "dop ngoc",
+    "4 nguoi",
+    "2 nguoi",
+    "party",
+    "phan xa",
+    "hungry"
+  ],
+  "duration": "2–4",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 275,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người điều khiển một rồng con ở một cạnh ao. Ngọc được phun ra từ đài phun giữa ao và lăn khắp nơi.\n\n• Trượt dọc bờ: kéo ngang (cảm ứng), A/D (P1) hoặc ◀ ▶ (P2).\n• Đớp: nút 🐲, Space (P1) hoặc Enter (P2) – rồng vươn cổ thẳng ra trước rồi rút về, cần canh đúng thời điểm.\n\nĐiểm: ngọc trắng +1, ngọc vàng +3, ngọc cầu vồng +5, cầu gai −2 và bị choáng 1,4 giây. Đớp liên tục trong 1,2 giây để tạo chuỗi.\n\nHiệp kết thúc khi hết ngọc hoặc hết 45 giây; rồng nhiều điểm nhất thắng hiệp. Thắng đủ số hiệp để thắng trận.\n\nĐấu trường: Ao Sen, Đá Nảy, Xoáy Nước, Hồ Băng (ngọc trượt nhanh), Đêm Đom Đóm (nhiều ngọc vàng), Mưa Ngọc. Mở bằng điểm hạng.",
+  "help_en": "Each player controls a baby dragon on one side of the pond. Pearls shoot out of the central fountain and roll everywhere.\n\n• Slide along the bank: drag sideways (touch), A/D (P1) or ◀ ▶ (P2).\n• Chomp: the 🐲 button, Space (P1) or Enter (P2) – the dragon lunges its neck straight out and pulls back, so timing matters.\n\nPoints: white pearl +1, gold +3, rainbow +5, urchin −2 and a 1.4 s daze. Chomp again within 1.2 s to build a combo.\n\nA round ends when the pearls run out or after 45 seconds; the dragon with the most points wins it. Win enough rounds to take the match.\n\nArenas: Lotus Pond, Bumper Rocks, Whirlpool, Frozen Lake (fast pearls), Firefly Night (lots of gold), Pearl Storm. Unlocked with rank points.",
+  "controls": {
+    "keyboard": "P1: A D + Space đớp · P2: ◀ ▶ + Enter",
+    "keyboard_en": "P1: A D + Space chomp · P2: ◀ ▶ + Enter",
+    "touch": "Kéo ngang để trượt, nút 🐲 để đớp",
+    "touch_en": "Drag sideways to slide, 🐲 to chomp",
+    "gamepad": "Cần trái trượt, A đớp",
+    "gamepad_en": "Left stick slide, A chomp"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "rainbow",
+      "icon": "🌈",
+      "name": "Thợ săn cầu vồng",
+      "name_en": "Rainbow hunter",
+      "desc": "Đớp 3 ngọc cầu vồng trong một trận",
+      "desc_en": "Chomp 3 rainbow pearls in one match"
+    },
+    {
+      "id": "combo",
+      "icon": "🔥",
+      "name": "Đớp liên hoàn",
+      "name_en": "Chomp combo",
+      "desc": "Đạt chuỗi 5 lần đớp liên tục",
+      "desc_en": "Reach a 5-chomp combo"
+    },
+    {
+      "id": "clean",
+      "icon": "🛡️",
+      "name": "Không dính gai",
+      "name_en": "Spotless",
+      "desc": "Thắng trận đấu máy mà không đớp phải cầu gai nào",
+      "desc_en": "Win a CPU match without biting an urchin"
+    }
+  ]
+}

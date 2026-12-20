@@ -1,0 +1,135 @@
+{
+  "name": "Phá Gạch Đối Kháng",
+  "name_en": "Brick Duel",
+  "desc": "Phá gạch kiểu đối kháng: hai thanh đỡ ở hai đầu, một bức tường gạch ở giữa. Đập bóng phá tường, nhặt quà rơi ra (laze, nhân bóng, thanh dài, bóng lửa…) và ghi bàn qua thanh đỡ của đối thủ.",
+  "desc_en": "Brick-breaking as a duel: one paddle at each end, a brick wall in the middle. Smash through, grab the power-ups that fly out (lasers, multiball, wide paddle, fireball…) and score past your rival's paddle.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "pha gach",
+    "breakout",
+    "pong",
+    "2 nguoi",
+    "doi khang",
+    "bong",
+    "party"
+  ],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 276,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Đỡ bóng bằng thanh đỡ của bạn, đánh bóng phá tường gạch ở giữa. Bóng lọt qua thanh đỡ của ai thì người kia ghi bàn. Đủ bàn là thắng hiệp.\n\n• Di chuyển: kéo ngón tay trong vùng của bạn (thanh đỡ đi theo ngón tay), hoặc P1: W S, P2: ↑ ↓.\n• Phát bóng / bắn laze: nút ⚡, hoặc Space (P1), Enter (P2). Bóng tự phát sau 3 giây.\n• Đánh bóng bằng đầu thanh đỡ để bóng đi chéo gắt; thanh đang di chuyển sẽ làm bóng xoáy thêm.\n• Bóng nhanh dần sau mỗi lần đỡ.\n\nGạch: thường, gạch cứng (2 lần), thép (không vỡ), gạch quà ? (thả quà bay về phía người phá), gạch bom (nổ cả gạch xung quanh).\nQuà: thanh dài, nhân bóng, laze (bắn gạch và làm choáng thanh đỡ đối thủ), chậm lại, thu nhỏ đối thủ, bóng lửa (xuyên gạch), lưới chắn (đỡ hộ một lần).\n\n6 đấu trường mở bằng điểm hạng: Bức Tường, Bàn Cờ, Pháo Đài, Tường Trượt, Kim Cương, Mê Cung Cầu Vồng.",
+  "help_en": "Return the ball with your paddle and smash the brick wall in the middle. If the ball gets past a paddle, the other player scores. Reach the goal count to win the round.\n\n• Move: drag your finger in your area (the paddle follows), or P1: W S, P2: ↑ ↓.\n• Serve / fire lasers: the ⚡ button, or Space (P1), Enter (P2). The ball serves itself after 3 seconds.\n• Hit with the paddle's end for a sharp angle; a moving paddle adds spin.\n• The ball speeds up after every return.\n\nBricks: normal, hard (2 hits), steel (unbreakable), gift ? (drops a power-up that flies to whoever broke it), bomb (blows up its neighbours).\nPower-ups: wide paddle, multiball, lasers (break bricks and stun the rival's paddle), slow-mo, shrink rival, fireball (pierces bricks), safety net (saves one goal).\n\n6 arenas unlocked with rank points: The Wall, Checkerboard, Fortress, Sliding Wall, Diamond, Rainbow Maze.",
+  "controls": {
+    "keyboard": "P1: W S + Space · P2: ↑ ↓ + Enter",
+    "keyboard_en": "P1: W S + Space · P2: ↑ ↓ + Enter",
+    "touch": "Kéo để di thanh đỡ · nút ⚡ phát bóng / bắn",
+    "touch_en": "Drag to move the paddle · ⚡ to serve / fire",
+    "gamepad": "Cần trái di chuyển, A phát bóng / bắn",
+    "gamepad_en": "Left stick move, A serve / fire"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "breaker",
+      "icon": "🧱",
+      "name": "Thợ phá tường",
+      "name_en": "Wrecker",
+      "desc": "Phá 40 viên gạch trong một trận",
+      "desc_en": "Break 40 bricks in one match"
+    },
+    {
+      "id": "sniper",
+      "icon": "🎯",
+      "name": "Xạ thủ laze",
+      "name_en": "Laser sniper",
+      "desc": "Bắn choáng thanh đỡ đối thủ 3 lần trong một trận",
+      "desc_en": "Stun the rival's paddle 3 times in one match"
+    },
+    {
+      "id": "boom",
+      "icon": "💣",
+      "name": "Nổ dây chuyền",
+      "name_en": "Chain reaction",
+      "desc": "Kích nổ 3 gạch bom trong một trận",
+      "desc_en": "Detonate 3 bomb bricks in one match"
+    }
+  ]
+}

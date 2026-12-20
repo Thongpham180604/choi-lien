@@ -1,0 +1,143 @@
+{
+  "name": "Quyền Anh Robot",
+  "name_en": "Robo Boxing",
+  "desc": "Hai robot đấm bốc trên võ đài: đấm thẳng nhanh, cú móc nặng, đỡ đòn, né lùi, phản đòn đúng lúc và tung siêu đấm tên lửa khi đầy năng lượng. Quản lý thể lực, hạ K.O. đối thủ! 6 võ đài: gara, neon, sàn băng, dây điện, sấm sét, băng chuyền.",
+  "desc_en": "Two robots slug it out in the ring: quick jabs, heavy hooks, guarding, back-dodges, perfectly timed counters and a rocket super punch when your meter is full. Manage stamina and go for the K.O.! 6 rings: garage, neon, ice, live ropes, thunder dome, conveyor.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "dam boc",
+    "boxing",
+    "robot",
+    "2 nguoi",
+    "doi khang",
+    "doi dau",
+    "party"
+  ],
+  "duration": "1–4",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 279,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Hạ đối thủ K.O. (hết máu) hoặc còn nhiều máu hơn khi hết 60 giây để thắng hiệp.\n\n• Tiến/lùi: trái/phải (A D hoặc ← →).\n• Đỡ đòn: giữ xuống (S hoặc ↓) – giảm gần hết sát thương nhưng tốn thể lực; hết thể lực sẽ bị vỡ thủ.\n• Né: gạt lên (W hoặc ↑) – lùi nhanh, tránh mọi đòn trong chốc lát.\n• Đấm thẳng 👊 (Space / Enter): nhanh, sát thương nhỏ.\n• Đấm móc 💥 (G / K): chậm hơn, sát thương lớn. Khi thanh ⚡ đầy, nút này tung SIÊU ĐẤM tên lửa.\n• Đánh trúng khi đối thủ đang lấy đà = PHẢN ĐÒN, sát thương x1,5.\n\nĐấm tốn thể lực (thanh xanh lá); đứng yên hoặc đỡ sẽ hồi lại.\n\nVõ đài: Gara Cũ, Neon (khán giả cổ vũ, chuỗi đòn nạp ⚡ nhanh), Sàn Băng (trơn), Dây Điện (chạm dây bị giật), Sấm Sét (né vạch báo sét!), Băng Chuyền (sàn trôi). Mở bằng điểm hạng.",
+  "help_en": "Knock your rival out (zero health) or have more health when the 60 seconds run out to win the round.\n\n• Move in/out: left/right (A D or ← →).\n• Guard: hold down (S or ↓) – blocks most damage but costs stamina; run out and your guard breaks.\n• Dodge: flick up (W or ↑) – a quick back-step that avoids every punch for a moment.\n• Jab 👊 (Space / Enter): fast, light damage.\n• Hook 💥 (G / K): slower, heavy damage. When the ⚡ meter is full this button fires a rocket SUPER PUNCH.\n• Hit your rival while they wind up = COUNTER for 1.5× damage.\n\nPunching uses stamina (green bar); standing still or guarding recovers it.\n\nRings: Old Garage, Neon (the crowd cheers – combos charge ⚡ faster), Ice (slippery), Live Ropes (touching them shocks you), Thunder Dome (step off the warning marks!), Conveyor (the floor drifts). Unlocked with rank points.",
+  "controls": {
+    "keyboard": "P1: A D · S đỡ · W né · Space đấm · G móc · P2: ← → · ↓ · ↑ · Enter · K",
+    "keyboard_en": "P1: A D · S guard · W dodge · Space jab · G hook · P2: ← → · ↓ · ↑ · Enter · K",
+    "touch": "Cần: trái/phải đi, xuống đỡ, lên né · 👊 đấm thẳng · 💥 móc/siêu đấm",
+    "touch_en": "Stick: left/right move, down guard, up dodge · 👊 jab · 💥 hook/super",
+    "gamepad": "Cần trái đi/đỡ/né, A đấm, B móc",
+    "gamepad_en": "Left stick move/guard/dodge, A jab, B hook"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "knockout",
+      "icon": "🥊",
+      "name": "Tay đấm K.O.",
+      "name_en": "Knockout artist",
+      "desc": "Thắng 2 hiệp bằng K.O. trong một trận",
+      "desc_en": "Win 2 rounds by K.O. in one match"
+    },
+    {
+      "id": "counter",
+      "icon": "⚡",
+      "name": "Bậc thầy phản đòn",
+      "name_en": "Counter king",
+      "desc": "Phản đòn 3 lần trong một trận",
+      "desc_en": "Land 3 counters in one match"
+    },
+    {
+      "id": "rocket",
+      "icon": "🚀",
+      "name": "Đấm tên lửa",
+      "name_en": "Rocket fist",
+      "desc": "Trúng 2 siêu đấm trong một trận",
+      "desc_en": "Land 2 super punches in one match"
+    },
+    {
+      "id": "combo",
+      "icon": "🔥",
+      "name": "Chuỗi 5 đòn",
+      "name_en": "Five-hit combo",
+      "desc": "Đánh trúng 5 đòn liên tiếp",
+      "desc_en": "Land a 5-hit combo"
+    }
+  ]
+}

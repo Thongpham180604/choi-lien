@@ -1,0 +1,135 @@
+{
+  "name": "Đấu Bóng Bay",
+  "name_en": "Balloon Brawl",
+  "desc": "Hai chú thú bông đeo bóng bay vỗ cánh lượn trên trời. Bay cao hơn rồi đáp xuống chọc vỡ bóng của đối thủ – hết bóng là rơi! 6 đấu trường với sét, gai, gió lốc, pháo hoa và vật phẩm.",
+  "desc_en": "Two fluffy critters float on balloons and flap through the sky. Get above your rival and stomp their balloons – no balloons, no flight! 6 arenas with lightning, spikes, gusts, fireworks and power-ups.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "bong bay",
+    "bay",
+    "dau tay doi",
+    "2 nguoi",
+    "vui nhon",
+    "balloon",
+    "party"
+  ],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 270,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người có 2 (hoặc 3) quả bóng bay. Vỗ cánh để bay lên, lượn trái/phải và đáp từ TRÊN xuống chùm bóng của đối thủ để chọc vỡ. Mất hết bóng là rơi và thua hiệp.\n\n• Vỗ cánh: chạm nút 🪽 (giữ để vỗ liên tục), hoặc Space / W (P1), Enter / ↑ (P2).\n• Lượn: kéo cần điều khiển, hoặc A D (P1), ← → (P2).\n• Bay ra mép trái sẽ hiện ra ở mép phải.\n• Còn 1 bóng thì rơi nhanh hơn – cẩn thận!\n• Bóng xà phòng bay lên từ dưới chứa vật phẩm: 🎈 thêm bóng, mũ gai (chạm là chọc vỡ), 🛡 khiên đỡ 1 lần, ⚡ tăng tốc.\n\nHết giờ: ai còn nhiều bóng hơn thắng hiệp.\n\nĐấu trường: Đồi Cỏ, Hồ Sen (nước làm vỡ bóng), Mây Giông (sét đánh theo cột – nhìn vạch vàng báo trước), Hang Gai (gai trần và đáy, bục di động), Đỉnh Gió (gió lốc + cối xay), Đêm Pháo Hoa. Đấu trường mở khoá bằng điểm hạng: thắng máy được 1–4 điểm tuỳ độ khó, mỗi trận 2 người được 1 điểm. Thắng máy ở một mức sẽ mở mức khó hơn.\n\n2 người cùng máy: xoay ngang, người trái dùng nửa trái, người phải dùng nửa phải.",
+  "help_en": "Each player has 2 (or 3) balloons. Flap to rise, steer left/right and land on your rival's balloons FROM ABOVE to pop them. Lose all your balloons and you fall – round lost.\n\n• Flap: tap the 🪽 button (hold to keep flapping), or Space / W (P1), Enter / ↑ (P2).\n• Steer: drag the stick, or A D (P1), ← → (P2).\n• Fly off the left edge to appear on the right.\n• With only 1 balloon you sink faster – careful!\n• Soap bubbles rising from below hold power-ups: 🎈 extra balloon, spike hat (pop on any touch), 🛡 shield blocks one pop, ⚡ turbo.\n\nTime up: more balloons wins the round.\n\nArenas: Meadow Hills, Lotus Lake (water pops balloons), Thunder Clouds (lightning strikes a column – watch the yellow warning), Spike Cavern (ceiling and floor spikes, moving ledge), Windy Peaks (gusts + windmill), Firework Night. Arenas unlock with rank points: beating the CPU gives 1–4 points by difficulty, each 2-player match gives 1. Beating the CPU on one level unlocks the next.\n\n2 players on one device: hold it sideways, left player uses the left half, right player the right half.",
+  "controls": {
+    "keyboard": "P1: A D lượn · Space / W vỗ cánh · P2: ← → · Enter / ↑",
+    "keyboard_en": "P1: A D steer · Space / W flap · P2: ← → · Enter / ↑",
+    "touch": "Kéo để lượn, nút 🪽 để vỗ cánh; 2 người: mỗi người nửa màn hình",
+    "touch_en": "Drag to steer, 🪽 to flap; 2 players: half the screen each",
+    "gamepad": "Cần trái lượn, A vỗ cánh",
+    "gamepad_en": "Left stick steer, A flap"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "popper",
+      "icon": "📌",
+      "name": "Thợ chọc bóng",
+      "name_en": "Balloon popper",
+      "desc": "Chọc vỡ 10 quả bóng trong một trận",
+      "desc_en": "Pop 10 balloons in one match"
+    },
+    {
+      "id": "night",
+      "icon": "🎆",
+      "name": "Ngôi sao đêm",
+      "name_en": "Night star",
+      "desc": "Thắng máy ở Đêm Pháo Hoa",
+      "desc_en": "Beat the CPU at Firework Night"
+    },
+    {
+      "id": "collector",
+      "icon": "🫧",
+      "name": "Săn bong bóng",
+      "name_en": "Bubble hunter",
+      "desc": "Nhặt 5 vật phẩm trong một trận",
+      "desc_en": "Grab 5 power-ups in one match"
+    }
+  ]
+}
