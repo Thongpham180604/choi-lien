@@ -1,0 +1,39 @@
+{
+  "name": "Tiệm Hoa Bông",
+  "name_en": "Blossom Shop",
+  "desc": "Mở tiệm hoa nhỏ: khách ghé quầy đặt bó hoa – đủ loại hoa, đủ số cành, đúng giấy gói và ruy băng. Bó thật nhanh, trao tận tay để nhận tiền boa, giữ combo, phục vụ khách VIP và nâng cấp tiệm qua 30 ngày.",
+  "desc_en": "Run a little flower shop: customers come to the counter and order bouquets – the right flowers, the right stem count, the right wrap and ribbon. Arrange fast, hand them over for tips, keep combos going, serve VIPs and upgrade your shop over 30 days.",
+  "cat": "relax",
+  "tags": ["hoa", "flower", "ban hang", "shop", "quan ly", "time management", "nau an", "casual"],
+  "duration": "2–30",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 264,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "scoreFormat": "number",
+  "modes": [
+    { "id": "stars", "name": "Tổng sao 30 ngày", "name_en": "Stars (30 days)" },
+    { "id": "endless", "name": "Ca vô tận", "name_en": "Endless shift" }
+  ],
+  "help": "Mỗi ngày tiệm mở 2 phút. Khách đứng ở quầy, bong bóng trên đầu cho biết họ muốn gì: các loại hoa kèm số cành, màu giấy gói (hình nón) và màu ruy băng (hình nơ). Thanh màu là độ kiên nhẫn.\n\n1. Chạm xô hoa để thêm từng cành.\n2. Chạm một tờ giấy gói để gói bó hoa.\n3. Chạm một ruy băng để thắt nơ.\n4. Chạm vào khách để trao hoa. Đúng hết thì khách trả tiền + tiền boa (càng nhanh boa càng nhiều). Sai thì khách lắc đầu và mất bớt kiên nhẫn.\nThùng rác: bỏ bó hoa đang làm.\n\nKiếm đủ mục tiêu để được 1 sao (×1.25 = 2 sao, ×1.6 = 3 sao) và mở ngày tiếp theo. Hoa mới, giấy gói mới mở dần theo ngày. Khách đội vương miện là VIP: trả gấp đôi nhưng kém kiên nhẫn. Phục vụ liên tục để giữ combo (+10% boa mỗi bậc).\n\nCuối ngày, dùng xu nâng cấp: nhạc dịu êm, hũ tiền boa, quầy thứ tư, máy thắt nơ, trang trí tiệm.\n\nCa vô tận: khách đến ngày càng dồn dập, để 3 khách bỏ đi là hết ca.",
+  "help_en": "Each day the shop is open for 2 minutes. Customers stand at the counter and their speech bubble shows what they want: flower types with stem counts, a wrap colour (the cone) and a ribbon colour (the bow). The bar is their patience.\n\n1. Tap a flower bucket to add a stem.\n2. Tap a wrapping paper to wrap the bouquet.\n3. Tap a ribbon to tie a bow.\n4. Tap the customer to hand it over. All correct: they pay plus a tip (faster = bigger tip). Wrong: they shake their head and lose some patience.\nBin: throw away the bouquet in progress.\n\nEarn the goal for 1 star (×1.25 = 2 stars, ×1.6 = 3 stars) and unlock the next day. New flowers and wraps arrive as the days go on. Customers with a crown are VIPs: they pay double but are less patient. Serve back-to-back to keep a combo (+10% tips per step).\n\nAt the end of each day spend coins on upgrades: calm music, tip jar, a fourth counter, a bow machine and shop decor.\n\nEndless shift: customers come faster and faster; let 3 walk out and the shift is over.",
+  "controls": {
+    "touch": "Chạm xô hoa · Chạm giấy gói · Chạm ruy băng · Chạm khách để trao",
+    "touch_en": "Tap buckets · Tap a wrap · Tap a ribbon · Tap a customer to hand over",
+    "keyboard": "1–0: thêm hoa · Q W E R T: giấy gói · A S D F: ruy băng · Z X C V: trao cho khách 1–4 · Backspace: bỏ bó hoa · Esc: về tiệm",
+    "keyboard_en": "1–0: add flowers · Q W E R T: wraps · A S D F: ribbons · Z X C V: hand to customer 1–4 · Backspace: bin bouquet · Esc: shop"
+  },
+  "achievements": [
+    { "id": "first", "icon": "💐", "name": "Bó hoa đầu tiên", "name_en": "First bouquet", "desc": "Trao bó hoa đầu tiên", "desc_en": "Hand over your first bouquet" },
+    { "id": "vip", "icon": "👑", "name": "Khách sang", "name_en": "VIP service", "desc": "Phục vụ một khách VIP", "desc_en": "Serve a VIP customer" },
+    { "id": "combo5", "icon": "🔥", "name": "Tay thoăn thoắt", "name_en": "Quick hands", "desc": "Đạt combo 5", "desc_en": "Reach a 5 combo" },
+    { "id": "served100", "icon": "🌸", "name": "Trăm bó hoa", "name_en": "Hundred bouquets", "desc": "Phục vụ tổng cộng 100 khách", "desc_en": "Serve 100 customers in total" },
+    { "id": "day1", "icon": "🌷", "name": "Khai trương", "name_en": "Grand opening", "desc": "Đạt mục tiêu một ngày", "desc_en": "Reach a day's goal" },
+    { "id": "day10", "icon": "🏵️", "name": "Tiệm quen", "name_en": "Local favourite", "desc": "Hoàn thành ngày 10", "desc_en": "Complete day 10" },
+    { "id": "day30", "icon": "🏆", "name": "Tiệm hoa nổi tiếng", "name_en": "Famous florist", "desc": "Hoàn thành ngày 30", "desc_en": "Complete day 30" },
+    { "id": "nolost", "icon": "😊", "name": "Không ai phải về", "name_en": "Nobody left", "desc": "Đạt mục tiêu mà không để khách nào bỏ đi", "desc_en": "Reach a goal without losing a customer" },
+    { "id": "upgrade", "icon": "🛠️", "name": "Sửa sang tiệm", "name_en": "Renovation", "desc": "Mua một nâng cấp", "desc_en": "Buy an upgrade" }
+  ]
+}
