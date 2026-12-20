@@ -90,14 +90,19 @@ export const crystS = (c, dk) => { const v = (CV++) % 3; return cache('cr' + c +
 // ---------- đá: khối gồ ghề có vân nhiễu, sáng góc trên trái, viền sậm mảnh (không phải viền đen dày) ----------
 // (hiệu năng) trường sáng fbm của từng dạng đá tính một lần, màu mới chỉ nhân lại
 const RKL = [];
-export const rockS = (v, c) => cache('rk' + v + c, () => { const N = 48, R = (() => { let a = v * 977 + 5; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })(), P = [];
-  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + R() * 0.45, rr = 15 + R() * 7; P.push(24 + Math.cos(a) * rr, 24 + Math.sin(a) * rr * 0.9); }
+export const rockS = (v, c) => cache('rk' + v + c, () => { const N = 64, R = (() => { let a = v * 977 + 5; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })(), P = [];
+  for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + R() * 0.4, rr = 20 + R() * 9; P.push(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr * 0.88); }
   const cv = mk(N, N), x = cv.getContext('2d'); x.fillStyle = c; x.beginPath(); for (let i = 0; i < P.length; i += 2) x.lineTo(P[i], P[i + 1]); x.closePath(); x.fill();
-  const im = x.getImageData(0, 0, N, N), d = im.data, LT = RKL[v] || (RKL[v] = new Float32Array(N * N).fill(NaN)); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j * N + i) * 4; if (!d[k + 3]) continue; let lit = LT[j * N + i]; if (lit !== lit) { const n = fbm(i / 9 + v * 3, j / 9, 77 + v, 4); lit = LT[j * N + i] = 1.18 - ((i + j) / N) * 0.42 + (n - 0.5) * 0.55; } d[k] *= lit; d[k + 1] *= lit; d[k + 2] *= lit; }
+  // mặt vát: mỗi điểm thuộc mặt của hạt Voronoi gần nhất, mặt có pháp tuyến riêng (sáng trên-trái) → khối đá có góc cạnh, khe giữa các mặt tối
+  const im = x.getImageData(0, 0, N, N), d = im.data; let LT = RKL[v]; if (!LT) { LT = RKL[v] = new Float32Array(N * N); const S = []; for (let k = 0; k < 9; k++) { const a = R() * TAU, rr = 6 + R() * 22; S.push(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr, (R() - 0.5) * 1.6, (R() - 0.5) * 1.6); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let b1 = 1e9, b2 = 1e9, bk = 0; for (let k = 0; k < S.length; k += 4) { const dd = (i - S[k]) ** 2 + (j - S[k + 1]) ** 2; if (dd < b1) { b2 = b1; b1 = dd; bk = k; } else if (dd < b2) b2 = dd; }
+      const sph = 1 - ((i - 32) * 0.55 + (j - 32) * 0.8) / 48, fc = 1 - S[bk + 2] * 0.16 - S[bk + 3] * 0.2, n = fbm(i / 6 + v * 3, j / 6, 77 + v, 3), edge = Math.sqrt(b2) - Math.sqrt(b1);
+      LT[j * N + i] = Math.max(0.2, Math.min(1.35, sph * fc * (edge < 1.2 ? 0.62 : 1) * 0.92 + (n - 0.5) * 0.5)); } }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = (j * N + i) * 4; if (!d[k + 3]) continue; const lit = LT[j * N + i]; d[k] = Math.min(255, d[k] * lit); d[k + 1] = Math.min(255, d[k + 1] * lit); d[k + 2] = Math.min(255, d[k + 2] * lit); }
   x.putImageData(im, 0, 0);
-  x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(20,12,8,0.45)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(P[4], P[5]); x.lineTo(24 + R() * 4, 26); x.lineTo(P[12], P[13]); x.stroke();
-  x.strokeStyle = 'rgba(255,240,210,0.28)'; x.beginPath(); x.moveTo(P[8], P[9]); x.lineTo(P[10], P[11]); x.lineTo(P[12], P[13]); x.stroke();
-  x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(18,12,10,0.55)'; x.lineWidth = 1.1; x.beginPath(); for (let i = 0; i < P.length; i += 2) x.lineTo(P[i], P[i + 1]); x.closePath(); x.stroke(); return cv; });
+  x.globalCompositeOperation = 'source-atop'; x.strokeStyle = 'rgba(18,10,6,0.5)'; x.lineWidth = 0.9; x.beginPath(); x.moveTo(P[4], P[5]); x.lineTo(P[4] * 0.6 + 13, P[5] * 0.6 + 14 + R() * 4); x.lineTo(P[6] * 0.5 + 18, P[7] * 0.5 + 19); x.stroke();
+  const g = x.createLinearGradient(14, 12, 50, 54); g.addColorStop(0, 'rgba(255,244,220,0.14)'); g.addColorStop(0.45, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,4,0.6)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+  x.globalCompositeOperation = 'source-over'; x.strokeStyle = 'rgba(18,12,10,0.5)'; x.lineWidth = 1; x.beginPath(); for (let i = 0; i < P.length; i += 2) x.lineTo(P[i], P[i + 1]); x.closePath(); x.stroke(); return cv; });
 // cột đá trồi lên (Thổ): khối thuôn gồ ghề, vân lớp, chân phủ đất vụn. Neo chân giữa (0.5, 1)
 export const spireS = (c, v) => cache('sp' + c + v, () => { const W = 64, H = 160, R = (() => { let a = 4111 + v * 331; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })(), cv = mk(W, H), x = cv.getContext('2d');
   const Lp = [], Rp = []; for (let k = 0; k <= 8; k++) { const t = k / 8, w = (1 - Math.pow(t, 1.3)) * 28 + 2; Lp.push(32 - w + (R() - 0.5) * 6 + t * (v - 1) * 6, H - t * (H - 4)); Rp.push(32 + w + (R() - 0.5) * 6 + t * (v - 1) * 6, H - t * (H - 4)); }
