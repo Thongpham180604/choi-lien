@@ -1,0 +1,38 @@
+{
+  "name": "Cú Vụt Vàng",
+  "name_en": "Home Run Hitter",
+  "desc": "Đứng sau gôn nhà, chạm vào bóng đúng chỗ và đúng lúc nó bay qua vùng đánh để vụt bóng bay khỏi sân! Bóng thẳng, bóng chậm, bóng xoáy, bóng chìm, bóng lắc… 30 trận mùa giải, Derby vô tận và thi đánh 2 người.",
+  "desc_en": "Step up to the plate and tap the ball right where and when it crosses the zone to send it out of the park! Fastballs, changeups, curves, splitters, knuckleballs… a 30-game season, an endless Derby and a 2-player hit-off.",
+  "cat": "action",
+  "tags": ["bong chay", "baseball", "home run", "danh bong", "the thao", "phan xa", "2 nguoi", "timing"],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 235,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Mùa giải (tổng sao)", "name_en": "Season (total stars)" },
+    { "id": "endless", "name": "Derby", "name_en": "Derby" }
+  ],
+  "help": "Người ném bóng ở xa, bóng bay về phía vùng đánh (khung nét đứt). Chạm/nhấp ĐÚNG VÀO quả bóng ngay khi nó tới vùng đánh để vụt:\n• Đúng lúc → bóng bay thẳng giữa sân; sớm quá → lệch trái; muộn quá → lệch phải (ra ngoài vạch là bóng hỏng).\n• Chạm hơi dưới tâm quả bóng → bóng bổng cao và xa; chạm trên tâm → bóng sệt.\n• Trúng cả chỗ lẫn lúc = ĐIỂM VÀNG: bay xa nhất.\nBàn phím/tay cầm: Space vụt theo thời điểm (tự ngắm theo bóng, chỉ cần canh nhịp).\n\nBay qua tường rào (≈112 m trở lên) là HOME RUN. Mọi cú khác, vụt hụt, hay để bóng đẹp bay qua mà không vụt đều tính 1 lượt hỏng. Bóng xấu (ngoài vùng) thì đừng vụt – bỏ qua được thưởng điểm.\n\nKiểu ném mở dần: bóng chậm lừa nhịp, bóng xoáy lượn ngang, bóng trượt, bóng chìm rơi gấp, bóng lắc, bóng lửa siêu tốc. 6 trận đầu có vòng vàng gợi ý chỗ bóng tới.\n\nMùa giải: 30 trận, đánh đủ số home run trước khi hết lượt; dư thêm 1–3 cú để lấy 2–3 sao. Lên cấp để mở gậy mới có điểm vàng to hơn.\nDerby: đánh tới khi hỏng 10 lượt, home run liên tiếp nhân điểm.\n2 người: thay phiên đánh, mỗi lượt 5 lần hỏng, 2 hiệp; tổng mét home run cao hơn thắng.",
+  "help_en": "The pitcher throws from the mound toward the strike zone (dashed box). Tap/click RIGHT ON the ball just as it reaches the zone to swing:\n• On time → straight up the middle; early → pulled left; late → pushed right (outside the lines is a foul).\n• Hit slightly below the ball's centre → high, long fly; above it → a grounder.\n• Perfect place and timing = SWEET SPOT: maximum distance.\nKeyboard/gamepad: Space swings on timing (auto-aims at the ball, you just time it).\n\nClear the fence (≈112 m+) for a HOME RUN. Anything else, a miss, or taking a hittable pitch counts as an out. Balls outside the zone – don't swing; laying off earns points.\n\nPitches unlock as you go: changeups, curveballs, sliders, splitters, knuckleballs and blazing heaters. The first 6 games show a gold ring where the pitch will cross.\n\nSeason: 30 games – hit the target number of homers before your outs run out; 1–3 extra for 2–3 stars. Level up for new bats with bigger sweet spots.\nDerby: hit until you make 10 outs; consecutive homers multiply points.\n2 players: alternate at bat, 5 outs per turn, 2 rounds – most home run metres wins.",
+  "controls": {
+    "keyboard": "Chuột: nhấp vào bóng · Space / Enter: vụt theo nhịp",
+    "keyboard_en": "Mouse: click the ball · Space / Enter: timed swing",
+    "touch": "Chạm vào bóng khi nó tới vùng đánh",
+    "touch_en": "Tap the ball as it reaches the zone"
+  },
+  "achievements": [
+    { "id": "first", "icon": "⚾", "name": "Trận thắng đầu", "name_en": "First win", "desc": "Thắng một trận mùa giải", "desc_en": "Win a season game" },
+    { "id": "ace", "icon": "🔥", "name": "Hạ át chủ bài", "name_en": "Ace beater", "desc": "Thắng một trận gặp người ném át chủ bài", "desc_en": "Beat an ace pitcher" },
+    { "id": "moon", "icon": "🌕", "name": "Lên tận mặt trăng", "name_en": "Moonshot", "desc": "Home run xa từ 150 m", "desc_en": "A 150 m home run" },
+    { "id": "streak5", "icon": "🎆", "name": "Năm phát liền", "name_en": "Five straight", "desc": "5 home run liên tiếp", "desc_en": "5 home runs in a row" },
+    { "id": "derby20", "icon": "🏟️", "name": "Vua Derby", "name_en": "Derby king", "desc": "20 home run trong một lượt Derby", "desc_en": "20 homers in one Derby" },
+    { "id": "all", "icon": "🏆", "name": "Vô địch mùa giải", "name_en": "Season champion", "desc": "Thắng cả 30 trận", "desc_en": "Win all 30 games" },
+    { "id": "duel", "icon": "🤝", "name": "Thi đánh", "name_en": "Hit-off", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "Kiếm Sĩ Đỡ Tên",
+  "name_en": "Arrow Parry",
+  "desc": "Kiếm sĩ đội nón lá đứng giữa sân, cung thủ bắn tới từ bốn phía. Chém đúng hướng đúng lúc mũi tên chạm vòng kiếm – đỡ Hoàn hảo sẽ bật tên ngược hạ cung thủ! 30 ải có trùm ninja, chế độ sinh tồn.",
+  "desc_en": "A straw-hatted swordsman stands in the courtyard while archers fire from all four sides. Slash the right way at the right moment as each arrow reaches your blade ring – a perfect parry sends it back at the archer! 30 stages with ninja bosses, plus survival.",
+  "cat": "action",
+  "tags": ["kiem si", "do ten", "parry", "phan xa", "samurai", "ninja", "nhip", "cung thu"],
+  "duration": "1–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": false,
+  "order": 232,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Chiến dịch (tổng sao)", "name_en": "Campaign (total stars)" },
+    { "id": "endless", "name": "Sinh tồn", "name_en": "Survival" }
+  ],
+  "help": "Cung thủ đứng ở 4 hướng quanh sân. Khi họ giương cung (cung kéo căng, đầu tên loé sáng) là sắp bắn. Mũi tên bay thẳng về phía bạn – khi nó chạm vòng kiếm (cung sáng vàng), hãy chém về hướng đó:\n• Điện thoại: chạm vào phía có mũi tên (trên/dưới/trái/phải so với kiếm sĩ).\n• Bàn phím: phím mũi tên hoặc W A S D. Tay cầm: phím hướng.\n\nĐúng khoảnh khắc = Hoàn hảo: tên bật ngược và trúng cung thủ. Hơi lệch = Đỡ: chặn được nhưng không phản đòn. Chém hụt khi không có tên làm bạn khựng một chút – đừng chém bừa! Bị trúng mất 1 tim (giáo nặng mất 2).\n\nĐòn mới mở dần: tên đôi, phi tiêu nhanh, tên lừa (dừng giữa đường rồi lao tới), giáo nặng (đỡ Tốt bị choáng), tên lửa (bật lại gây 2 sát thương). Ải 5, 10, 15… là trùm Ninja dịch chuyển giữa các hướng.\n\nTâm Kiếm: mỗi lần đỡ Hoàn hảo nạp 20%. Đầy thì chạm nút Tâm (hoặc chạm vào kiếm sĩ / Space) để làm chậm thời gian 3 giây.\n\nSao: không mất tim = 3 sao. Lên cấp để mở lưỡi kiếm mới.",
+  "help_en": "Archers stand on all four sides. When one draws (string pulled, arrowhead glinting) a shot is coming. The arrow flies straight at you – the moment it reaches your blade ring (the arc glows gold), slash that way:\n• Phone: tap on the arrow's side (above/below/left/right of the swordsman).\n• Keyboard: arrow keys or W A S D. Gamepad: d-pad.\n\nRight on time = Perfect: the arrow flies back and hits the archer. Slightly off = Block: stopped, but no counter. Slashing at nothing staggers you briefly – don't spam! A hit costs a heart (heavy spears cost 2).\n\nNew attacks unlock as you go: double arrows, fast darts, feints (stop mid-flight, then dash), heavy spears (a Good block stuns you), fire arrows (reflect for 2 damage). Stages 5, 10, 15… are teleporting ninja bosses.\n\nFocus: each perfect parry charges 20%. When full, tap the Focus button (or the swordsman / Space) to slow time for 3 seconds.\n\nStars: no hearts lost = 3 stars. Level up to unlock new blades.",
+  "controls": {
+    "keyboard": "← ↑ → ↓ hoặc W A S D chém · Space Tâm Kiếm",
+    "keyboard_en": "← ↑ → ↓ or W A S D slash · Space Focus",
+    "touch": "Chạm về phía mũi tên · chạm kiếm sĩ để làm chậm",
+    "touch_en": "Tap toward the arrow · tap the swordsman for Focus"
+  },
+  "achievements": [
+    { "id": "first", "icon": "⚔️", "name": "Nhát kiếm đầu", "name_en": "First blood", "desc": "Qua ải đầu tiên", "desc_en": "Clear your first stage" },
+    { "id": "boss", "icon": "🥷", "name": "Hạ ninja", "name_en": "Ninja slayer", "desc": "Thắng một trận trùm", "desc_en": "Defeat a boss" },
+    { "id": "untouched", "icon": "🛡️", "name": "Không một vết xước", "name_en": "Untouched", "desc": "3 sao từ ải 10 trở đi", "desc_en": "Three stars on stage 10 or later" },
+    { "id": "combo50", "icon": "🌀", "name": "Bức tường thép", "name_en": "Wall of steel", "desc": "Chuỗi 50 lần đỡ", "desc_en": "A 50-parry streak" },
+    { "id": "all", "icon": "👑", "name": "Kiếm thánh", "name_en": "Sword saint", "desc": "Qua cả 30 ải", "desc_en": "Clear all 30 stages" },
+    { "id": "endless20", "icon": "🏯", "name": "Giữ thành", "name_en": "Holding the gate", "desc": "Hạ 20 cung thủ trong chế độ sinh tồn", "desc_en": "Defeat 20 archers in Survival" }
+  ]
+}

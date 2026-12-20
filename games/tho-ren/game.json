@@ -1,0 +1,41 @@
+{
+  "name": "Lò Rèn Nhịp Búa",
+  "name_en": "Rhythm Forge",
+  "desc": "Gõ búa đúng lúc kim chạy vào vùng vàng để rèn dao, kiếm, rìu, khiên… theo đơn của khách. Giữ lửa đủ nóng, đừng để phôi nứt vỡ! 30 ngày chiến dịch, xưởng nâng cấp, chế độ vô tận và đấu rèn 2 người.",
+  "desc_en": "Strike when the needle hits the gold zone to forge daggers, swords, axes, shields… for your customers. Keep the metal hot and don't let it crack! 30-day campaign, upgrade workshop, endless mode and a 2-player forge duel.",
+  "cat": "action",
+  "tags": ["ren", "tho ren", "forge", "timing", "go bua", "phan xa", "2 nguoi", "nhip"],
+  "duration": "2–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 230,
+  "added": "2026-12-20",
+  "cardMode": "camp",
+  "modes": [
+    { "id": "camp", "name": "Chiến dịch (tổng sao)", "name_en": "Campaign (total stars)" },
+    { "id": "endless", "name": "Vô tận", "name_en": "Endless" }
+  ],
+  "help": "Phôi kim loại nằm trên đe, kim chạy qua lại trên thước bên dưới. Chạm (hoặc Space) để gõ búa:\n• Vùng vàng = Hoàn hảo, vùng xanh = Tốt, ngoài vùng = Trượt và phôi bị nứt.\n• Nứt 3 lần là phôi vỡ, phải rèn lại từ đầu.\n• Kim loại nguội dần – khi vòng lửa gần cạn, bấm nút Nung (phím E) để đưa phôi vào lò. Gõ lúc nguội luôn bị trượt.\n• 5 nhát hoàn hảo liên tiếp bật LỬA VÀNG: vùng rộng gấp rưỡi và phôi luôn nóng.\n\nMỗi loại vũ khí có kiểu kim riêng: rìu đổi chỗ vùng vàng sau mỗi nhát, khiên có vùng trôi, giáo chạy nhanh dần ở giữa, mũ trụ thu hẹp vùng, chuỳ chiến lúc nhanh lúc chậm…\n\nChiến dịch: 30 ngày, mỗi ngày phải xong mọi đơn trước khi hết giờ; ngày 5, 10, 15… có đơn hoàng gia Kiếm cổ ngữ. Chất lượng trung bình quyết định số sao. Vàng kiếm được dùng mua nâng cấp: búa nặng, ống bễ, mắt tinh, đe thép tốt.\n\nVô tận: khách đến liên tục, ai cũng có thời gian chờ; vỡ món hoặc để khách bỏ đi mất 1 tim.\n\n2 người: mỗi người nửa màn hình, ai rèn xong 5 món trước thắng.",
+  "help_en": "A metal blank sits on the anvil while a needle sweeps across the gauge below. Tap (or Space) to strike:\n• Gold zone = Perfect, green zone = Good, outside = Miss and the blank cracks.\n• Three cracks shatter it and you must start that item again.\n• Metal cools – when the flame ring runs low, press Heat (E key) to put it back in the forge. Striking cold metal always misses.\n• Five perfects in a row ignite GOLDEN FIRE: wider zones and the metal stays hot.\n\nEvery weapon has its own needle: axes move the gold zone after each strike, shields drift, spears speed up in the middle, helmets shrink the zone, war hammers stutter…\n\nCampaign: 30 days, finish every order before the clock runs out; days 5, 10, 15… bring a royal Rune Blade commission. Average quality sets your stars. Spend gold on upgrades: heavy hammer, bellows, keen eye, fine anvil.\n\nEndless: customers keep coming, each with limited patience; a shattered item or a customer who walks out costs a heart.\n\n2 players: each gets half the screen – first to forge 5 items wins.",
+  "controls": {
+    "keyboard": "Space / F gõ búa · E nung lại · 2 người: F/D và J/K",
+    "keyboard_en": "Space / F strike · E reheat · 2 players: F/D and J/K",
+    "touch": "Chạm màn hình để gõ · nút lửa để nung",
+    "touch_en": "Tap to strike · flame button to reheat"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🔨", "name": "Món đầu tay", "name_en": "First piece", "desc": "Rèn xong một món", "desc_en": "Forge your first item" },
+    { "id": "perfect10", "icon": "✨", "name": "Tay búa vàng", "name_en": "Golden hand", "desc": "10 nhát hoàn hảo liên tiếp", "desc_en": "10 perfect strikes in a row" },
+    { "id": "day10", "icon": "📅", "name": "Thợ cả", "name_en": "Journeyman", "desc": "Xong ngày 10 chiến dịch", "desc_en": "Finish campaign day 10" },
+    { "id": "day30", "icon": "🏰", "name": "Thợ rèn hoàng gia", "name_en": "Royal smith", "desc": "Xong cả 30 ngày", "desc_en": "Finish all 30 days" },
+    { "id": "master", "icon": "👑", "name": "Bậc thầy lò rèn", "name_en": "Forge master", "desc": "Đạt 3 sao cả 30 ngày", "desc_en": "Three stars on all 30 days" },
+    { "id": "legend", "icon": "🗡️", "name": "Bảo kiếm", "name_en": "Legendary blade", "desc": "Rèn Kiếm cổ ngữ với chất lượng 100%", "desc_en": "Forge a Rune Blade at 100% quality" },
+    { "id": "rich", "icon": "💰", "name": "Túi vàng nặng", "name_en": "Heavy purse", "desc": "Kiếm tổng cộng 2000 vàng", "desc_en": "Earn 2000 gold in total" },
+    { "id": "maxed", "icon": "⚙️", "name": "Xưởng tối tân", "name_en": "State of the art", "desc": "Nâng tối đa cả 4 món", "desc_en": "Max out all 4 upgrades" },
+    { "id": "endless25", "icon": "🔥", "name": "Lò không tắt", "name_en": "Eternal flame", "desc": "Rèn 25 món trong chế độ vô tận", "desc_en": "Forge 25 items in Endless" },
+    { "id": "duel", "icon": "🤝", "name": "Đấu rèn", "name_en": "Forge duel", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player duel" }
+  ]
+}

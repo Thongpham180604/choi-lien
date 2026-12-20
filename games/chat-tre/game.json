@@ -1,0 +1,37 @@
+{
+  "name": "Chặt Tre Thần Tốc",
+  "name_en": "Bamboo Chop",
+  "desc": "Làm tiều phu đội nón lá chặt cây tre khổng lồ: chạm trái hoặc phải để chặt, né cành gai rơi xuống đầu, phá đốt cứng, chặt đốt vàng – trước khi thanh thời gian cạn. 30 ải qua 5 cảnh rừng, chế độ vô tận và đua chặt 2 người.",
+  "desc_en": "Be a straw-hatted woodcutter felling a giant bamboo: tap left or right to chop, dodge the thorny branches dropping onto your side, smash hard knots and grab golden segments – before the timer runs dry. 30 stages across 5 forests, endless mode and a 2-player chop race.",
+  "cat": "action",
+  "tags": ["chat tre", "tieu phu", "chop", "phan xa", "nhanh tay", "2 nguoi", "bamboo", "timer"],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 236,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Các ải (tổng sao)", "name_en": "Stages (total stars)" },
+    { "id": "endless", "name": "Vô tận", "name_en": "Endless" }
+  ],
+  "help": "Chạm nửa trái hoặc nửa phải màn hình (phím ← → hoặc A D): tiều phu nhảy sang bên đó và chặt đốt tre dưới cùng. Cả cây tụt xuống một đốt.\n• Cành gai mọc ở bên nào thì đừng đứng bên đó khi cành xuống tới đầu – trúng cành là thua.\n• Thanh thời gian ở trên cạn dần, mỗi nhát chặt nạp lại một chút; càng chặt nhiều, thời gian cạn càng nhanh.\n• Đốt vàng: +10 điểm và thêm thời gian. Đốt cứng (có vết nứt, từ ải 4): phải chặt 2 nhát.\n• Cành có dấu ↔ (từ ải 9) sẽ ĐỔI PHÍA ngay sau khi bạn chặt – để ý!\n• Chuỗi 50 nhát liền: THẦN TỐC – điểm ×2, thời gian cạn chậm.\n\nCác ải: chặt đủ số đốt yêu cầu; thời gian còn nhiều thì được 3 sao. 5 cảnh: rừng sáng, hoàng hôn, đêm trăng, mưa rừng, tuyết núi. Lên cấp để mở rìu mới.\n2 người: mỗi người một cây giống hệt nhau, trúng cành chỉ bị choáng; ai chặt đủ 120 đốt trước thắng.",
+  "help_en": "Tap the left or right half of the screen (← → or A D): the woodcutter hops to that side and chops the bottom segment. The whole bamboo drops by one.\n• Never stand on the side of a thorny branch when it reaches your head – a hit ends the run.\n• The timer bar drains; every chop refills a little, and it drains faster the more you chop.\n• Golden segments: +10 and extra time. Hard knots (cracked, from stage 4): take 2 chops.\n• Branches marked ↔ (from stage 9) FLIP SIDES right after you chop – watch out!\n• A 50-chop streak triggers FRENZY: double points, slower timer.\n\nStages: chop the target number of segments; lots of time left = 3 stars. 5 scenes: morning grove, sunset, moonlit night, rainy forest, snowy peaks. Level up for new axes.\n2 players: identical bamboo for each, branch hits only stun – first to 120 segments wins.",
+  "controls": {
+    "keyboard": "← → hoặc A D chặt · 2 người: A/D và ←/→",
+    "keyboard_en": "← → or A D chop · 2 players: A/D and ←/→",
+    "touch": "Chạm nửa trái / phải",
+    "touch_en": "Tap the left / right half"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🪓", "name": "Bó tre đầu tiên", "name_en": "First bundle", "desc": "Qua ải đầu tiên", "desc_en": "Clear your first stage" },
+    { "id": "storm", "icon": "🍃", "name": "Vượt bão lá", "name_en": "Through the storm", "desc": "Qua một ải bão lá", "desc_en": "Clear a leaf-storm stage" },
+    { "id": "fast", "icon": "⚡", "name": "Tay nhanh như gió", "name_en": "Wind hands", "desc": "8 nhát trong một giây", "desc_en": "8 chops in one second" },
+    { "id": "all", "icon": "🎋", "name": "Vua rừng tre", "name_en": "Bamboo king", "desc": "Qua cả 30 ải", "desc_en": "Clear all 30 stages" },
+    { "id": "endless300", "icon": "♾️", "name": "Ba trăm đốt", "name_en": "Three hundred", "desc": "Chặt 300 đốt trong chế độ vô tận", "desc_en": "Chop 300 in Endless" },
+    { "id": "duel", "icon": "🤝", "name": "Đua chặt", "name_en": "Chop race", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player race" }
+  ]
+}

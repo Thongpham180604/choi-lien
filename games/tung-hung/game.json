@@ -1,0 +1,39 @@
+{
+  "name": "Xiếc Tung Hứng",
+  "name_en": "Circus Juggle",
+  "desc": "Làm nghệ sĩ xiếc tung hứng: chạm tay trái hoặc phải đúng lúc bóng, chuỳ, vòng, trứng, đuốc rơi xuống để bắt và tung sang tay kia. Đừng bắt nhầm bom! 24 tiết mục, chế độ vô tận và đấu 2 người.",
+  "desc_en": "Be a circus juggler: tap your left or right hand just as balls, clubs, rings, eggs and torches drop in, catching and tossing them across. Never catch a bomb! 24 acts, endless mode and a 2-player juggle-off.",
+  "cat": "action",
+  "tags": ["xiec", "tung hung", "juggle", "circus", "phan xa", "nhip", "2 nguoi", "bat bong"],
+  "duration": "1–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 231,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Tiết mục (tổng sao)", "name_en": "Acts (total stars)" },
+    { "id": "endless", "name": "Vô tận", "name_en": "Endless" }
+  ],
+  "help": "Mỗi vật bay theo đường vòng cung sang tay bên kia. Khi vật rơi xuống đến tay (vòng sáng vàng), chạm nửa màn hình bên trái để bắt bằng tay trái, bên phải để bắt bằng tay phải – bắt xong vật được tung ngay sang tay kia.\n• Đúng khoảnh khắc = Hoàn hảo (điểm gấp đôi, đường tung chuẩn).\n• Hơi sớm/muộn = Tốt, nhưng đường tung bị lệch nên nhịp khó hơn.\n• Để vật rơi xuống sàn = mất 1 tim. Hết 3 tim là hỏng tiết mục.\n\nVật đặc biệt: trứng và đuốc chỉ được bắt Hoàn hảo (bắt Tốt là vỡ trứng/bỏng tay); vòng và sao nhiều điểm hơn; bom do chú hề ném vào – ĐỪNG chạm tay đó khi bom rơi tới, để bom rơi qua là được điểm né.\n\nChuỗi bắt liên tiếp tăng hệ số điểm (+0,5 mỗi 10 lần). 24 tiết mục từ 1 đến 7 vật; sao = số tim còn lại. Lên cấp để mở trang phục mới.\n\nVô tận: bắt đầu 3 bóng, cứ 20 lần bắt thêm một vật (tối đa 7) và bom dày hơn.\n2 người: mỗi người nửa màn hình, ai rơi 3 lần trước thì thua.",
+  "help_en": "Every object arcs across to the other hand. When it drops to a hand (the ring glows gold), tap the left half of the screen to catch with the left hand, the right half for the right hand – the catch instantly tosses it back across.\n• Exactly on time = Perfect (double points, a clean toss).\n• A little early/late = Good, but the toss wobbles and the rhythm gets messier.\n• Letting anything hit the floor costs a heart. Lose 3 and the act flops.\n\nSpecial objects: eggs and torches must be caught Perfect (a Good catch cracks the egg / burns your hand); rings and stars score more; bombs are thrown in by a clown – DON'T tap that hand when a bomb drops in, let it fall through for dodge points.\n\nCatch streaks raise your multiplier (+0.5 every 10). 24 acts with 1 to 7 objects; stars = hearts left. Level up to unlock new outfits.\n\nEndless: start with 3 balls, every 20 catches adds another object (up to 7) and more bombs.\n2 players: each gets half the screen – first to drop 3 times loses.",
+  "controls": {
+    "keyboard": "A / ← tay trái · D / → tay phải · 2 người: A/D và ←/→",
+    "keyboard_en": "A / ← left hand · D / → right hand · 2 players: A/D and ←/→",
+    "touch": "Chạm nửa trái / phải màn hình",
+    "touch_en": "Tap the left / right half of the screen"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🤹", "name": "Ra mắt", "name_en": "Debut", "desc": "Hoàn thành tiết mục đầu tiên", "desc_en": "Complete your first act" },
+    { "id": "three", "icon": "⚾", "name": "Ba bóng cổ điển", "name_en": "Classic three", "desc": "Hoàn thành tiết mục 3 vật", "desc_en": "Complete a three-object act" },
+    { "id": "five", "icon": "🎪", "name": "Năm vật trên không", "name_en": "Five in the air", "desc": "Hoàn thành tiết mục 5 vật", "desc_en": "Complete a five-object act" },
+    { "id": "eggs", "icon": "🥚", "name": "Tay nhẹ như lông", "name_en": "Feather hands", "desc": "3 sao một tiết mục có trứng", "desc_en": "Three stars on an act with eggs" },
+    { "id": "combo100", "icon": "🔥", "name": "Trăm lần liền tay", "name_en": "Hundred streak", "desc": "Chuỗi 100 lần bắt", "desc_en": "A 100-catch streak" },
+    { "id": "allacts", "icon": "👑", "name": "Ngôi sao rạp xiếc", "name_en": "Star of the circus", "desc": "Hoàn thành cả 24 tiết mục", "desc_en": "Complete all 24 acts" },
+    { "id": "endless200", "icon": "♾️", "name": "Không bao giờ hạ màn", "name_en": "Never-ending show", "desc": "200 lần bắt trong chế độ vô tận", "desc_en": "200 catches in Endless" },
+    { "id": "duel", "icon": "🤝", "name": "So tài", "name_en": "Juggle-off", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" }
+  ]
+}
