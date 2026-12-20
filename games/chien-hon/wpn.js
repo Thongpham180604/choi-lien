@@ -688,10 +688,22 @@ function flailSticks(ctx, d, v, hx, hy, a, ux, uy, nx, ny, active) { // côn: ha
 // back: chiều dài đoạn sau tay trước; reach: khoảng cách tay → mũi; tilt: góc lệch khuyến nghị giữa cẳng tay và vũ khí (độ).
 export function gripOf(w) {
   const d = (w && w.draw) || {}, id = (w && (w.base || w.id)) || '', v = WV[id] || null, L = d.len || 40;
-  if (d.t === 'blade' || d.t === 'saw' || d.t === 'cleaver' || d.t === 'saber') { const vv = v || (d.t === 'cleaver' ? 'cleaver' : 'arming'), gl = (vv === 'jp' && JPH[id]) || HILT[vv] || 10, two = gl >= 20; return { two, off2: two ? -(gl - 8) : 0, back: gl - 4.5, reach: L + 6, tilt: vv === 'jp' ? 100 : 95 }; }
-  if (d.t === 'pole') { const pv = v && v !== 'jp' ? v : d.both && !d.tip ? 'bo' : d.tip || 'bo', [back, fwd] = poleSpec(d, pv, L); const short = back < 12; return { two: !short || pv === 'mstar', off2: short ? 0 : -Math.min(back - 6, pv === 'bo' || pv === 'gold' || pv === 'rings' ? 50 : 44), back, reach: fwd + 20, tilt: short ? 90 : 75 }; }
-  if (d.t === 'bat') return { two: true, off2: -7, back: 12, reach: L, tilt: 95 };
-  if (d.t === 'gun' || d.t === 'xbow') { const k = d.t === 'xbow' ? 'xbow' : v || (d.barrels ? 'mini' : d.tank ? 'flame' : d.tube ? 'tube' : d.scope ? 'rifle' : d.wide ? 'pump' : d.mag ? 'smg' : 'pistol'); const fo = { rifle: 36, hunter: 36, pump: 34, double: 30, blunder: 30, assault: 30, smg: 14, mini: 26, tube: 26, drum: 20, flame: 26, xbow: 30, cannon: 10 }[k]; return { two: !!fo, off2: fo || 0, back: 0, reach: 30, tilt: 0 }; }
-  if (d.t === 'bow') return { two: false, off2: -38, back: 0, reach: 0, tilt: 0 };
-  return { two: false, off2: 0, back: 0, reach: L, tilt: 90 };
+  const k = id + '|' + L + '|' + d.t + '|' + (d.tip || '') + (d.both ? 'b' : ''); let r = GOC.get(k); if (r) return r; if (GOC.size > 400) GOC.clear(); r = gripOf0(d, id, v, L); GOC.set(k, r); return r;
+}
+const GOC = new Map();
+// đợt 13 – khoảng cách hai tay như người thật (cm, đo dọc trục từ tâm nắm tay trước): lo/hi = đoạn cán tay sau được phép trượt tới khi với không tới
+// (cán dài: tay trượt dọc cán như võ sĩ thật; chuôi kiếm: cố định trong chiều dài chuôi). Kiếm Nhật: tay phải sát tsuba, tay trái ôm đầu chuôi (cách một nắm tay);
+// đại kiếm/trường kiếm: hai tay tách xa trên chuôi dài; giáo/côn/kích: hai tay cách ~ bề rộng vai, tay sau gần đuôi cán; búa tạ: tay sau ở núm đuôi, tay trước nắm cao;
+// rìu/chuỳ cán ngắn: tay trước ở đuôi cán, tay kia nắm cao hơn về phía đầu (choke-up)
+function gripOf0(d, id, v, L) {
+  if (d.t === 'blade' || d.t === 'saw' || d.t === 'cleaver' || d.t === 'saber') { const vv = v || (d.t === 'cleaver' ? 'cleaver' : 'arming'), gl = (vv === 'jp' && JPH[id]) || HILT[vv] || 10, two = gl >= 20, o = two ? -(gl - 8) : 0;
+    return { two, off2: o, lo: two ? o - 1.5 : 0, hi: two ? Math.min(-9, o + 4) : 0, back: gl - 4.5, reach: L + 6, tilt: vv === 'jp' ? 100 : 95 }; }
+  if (d.t === 'pole') { const pv = v && v !== 'jp' ? v : d.both && !d.tip ? 'bo' : d.tip || 'bo', [back, fwd] = poleSpec(d, pv, L); const short = back < 12;
+    if (short) { const o = pv === 'mace' || pv === 'mstar' ? 12 : pv === 'kama' || pv === 'sickle' || pv === 'tomahawk' ? 9 : 18; return { two: pv === 'mstar' || pv === 'axe' || pv === 'mace', off2: o, lo: 9, hi: Math.max(10, Math.min(fwd - 16, o + 8)), back, reach: fwd + 20, tilt: 90 }; }
+    const bo = pv === 'bo' || pv === 'gold' || pv === 'rings' || pv === 'orb' || pv === 'broom', hv = back < 40, o = hv ? -(back - 5) : -Math.min(back - 6, bo ? 52 : 50);
+    return { two: true, off2: o, lo: -(back - 3), hi: hv ? -12 : -24, back, reach: fwd + 20, tilt: 75 }; }
+  if (d.t === 'bat') return { two: true, off2: -7.5, lo: -9, hi: -7, back: 12, reach: L, tilt: 95 };
+  if (d.t === 'gun' || d.t === 'xbow') { const k = d.t === 'xbow' ? 'xbow' : v || (d.barrels ? 'mini' : d.tank ? 'flame' : d.tube ? 'tube' : d.scope ? 'rifle' : d.wide ? 'pump' : d.mag ? 'smg' : 'pistol'); const fo = { rifle: 36, hunter: 36, pump: 34, double: 30, blunder: 30, assault: 30, smg: 14, mini: 26, tube: 26, drum: 20, flame: 26, xbow: 30, cannon: 10 }[k]; return { two: !!fo, off2: fo || 0, lo: fo || 0, hi: fo || 0, back: 0, reach: 30, tilt: 0 }; }
+  if (d.t === 'bow') return { two: false, off2: -38, lo: -38, hi: -38, back: 0, reach: 0, tilt: 0 };
+  return { two: false, off2: 0, lo: 0, hi: 0, back: 0, reach: L, tilt: 90 };
 }

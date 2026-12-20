@@ -242,15 +242,19 @@ const B3 = (a, b, c) => [B(a), B(b), B(c)];
 const two = (o) => ({ ...o, b: 'two' });
 // ---------------- thế thủ ----------------
 // kiếm một tay (langort/ochs thấp): chuôi trước ngực, mũi chĩa mặt đối thủ, tay sau khép trước bụng – không dựng kiếm trước mặt
-POSE.guard = B({ l: 8, h: -2, f: [36, 30], b: [12, 22], w: 110, ft: 26, bt: -32, hd: 7 });
+POSE.guard = B({ l: 8, h: -2, f: [44, 31], b: [17, 33], w: 112, ft: 26, bt: -32, hd: 7 });
 // đao hai tay chūdan: chuôi cách rốn một nắm tay, mũi ngang cổ họng đối thủ
-POSE.guardKatana = B(two({ l: 6, h: -2, f: [30, 20], w: 113, ft: 27, bt: -33, hd: 8, go: 13 }));
+POSE.guardKatana = B(two({ l: 6, h: -2, f: [42, 22], w: 124, ft: 27, bt: -33, hd: 8, go: 17 }));
 // đại kiếm (pflug thấp): chuôi trước hông, lưỡi chếch lên – sức nặng dồn xuống chân
-POSE.guardGreat = B(two({ l: 8, h: -2, f: [24, 12], w: 114, ft: 29, bt: -35, hd: 10, go: 16 }));
+POSE.guardGreat = B(two({ l: 8, h: -2, f: [34, 20], w: 136, ft: 29, bt: -35, hd: 10, go: 22 }));
 // vũ khí nặng: vác cán trên vai, đầu búa sau gáy (nghỉ tay giữa các đòn – nhìn rõ sức nặng)
-POSE.guardHeavy = B(two({ l: 6, h: -2, f: [20, 24], w: 226, ft: 28, bt: -34, hd: 9, go: 12 }));
+POSE.guardHeavy = B(two({ l: 6, h: -2, f: [25, 38], w: 236, ft: 28, bt: -34, hd: 9, go: 25 }));
+// rìu/chuỳ cán ngắn: vác vai một tay (tay giữ đuôi cán trước ngực), tay kia thả lỏng trước bụng
+POSE.guardHeavy1 = B({ l: 6, h: -2, f: [23, 44], b: [12, 9], w: 246, ft: 28, bt: -34, hd: 9 });
 // cán dài: tay trước giữ cán trước hông, mũi chĩa ngực đối thủ, chuôi tì hông sau
-POSE.guardPole = B(two({ l: 6, h: -2, f: [30, 18], w: 98, ft: 28, bt: -36, hd: 8, go: 30 }));
+POSE.guardPole = B(two({ l: 6, h: -2, f: [38, 22], w: 97, ft: 28, bt: -36, hd: 8, go: 50 }));
+// côn/gậy dài cầm giữa: hai tay cách hơn vai, gậy chéo trước người, đầu trước chếch lên
+POSE.guardStaff = B(two({ l: 6, h: -2, f: [34, 30], w: 116, ft: 28, bt: -36, hd: 8, go: 52 }));
 // khiên: khiên đẩy trước ngực, kiếm đặt trên mép khiên chĩa tới
 POSE.guardShield = B({ l: 8, h: -2, f: [24, 34], b: [36, 34], w: 112, ft: 26, bt: -32, hd: 8 });
 // tay không (kickboxing): tay trước ngang mắt hơi đưa ra, tay sau áp cằm, khuỷu khép che sườn, cằm cúi
@@ -263,6 +267,20 @@ POSE.guardWhip = B({ l: 6, h: -2, f: [26, 14], b: [12, 26], w: 36, ft: 26, bt: -
 POSE.guardFan = B({ l: 6, h: -4, f: [32, 40], b: [-14, 10], w: 134, ft: 25, bt: -31, hd: 6 });
 // kiếm liễu (fencing): đứng nghiêng, tay kiếm duỗi gần thẳng, mũi ngang mắt; tay sau giơ cong sau đầu giữ thăng bằng
 STYLE.rapier.guard = B({ l: 2, h: -4, f: [44, 42], b: [-20, 50], w: 98, ft: 32, bt: -32, hd: 10 });
+// ---------------- mang vũ khí ngoài trận / đi dò (đợt 13): như người thật đi đường ----------------
+// kiếm/đao một tay buông thấp cạnh đùi, mũi chúc trước; đao Nhật cầm một tay hạ mũi; đại kiếm gác vai (sống lưỡi tì vai); búa/rìu vác vai một tay;
+// giáo/côn dựng gần thẳng đứng cạnh người, tay nắm ngang ngực; dao găm cầm ngược áp cẳng tay; tay rảnh buông thõng (đung đưa theo bước ở gaitArms)
+export const CARRYP = {
+  one: B({ l: 2, h: 0, f: [9, -2], b: [0, -5], w: 46, ft: 26, bt: -32, hd: 6 }),
+  katana: B({ l: 2, h: 0, f: [10, -1], b: [0, -5], w: 58, ft: 26, bt: -32, hd: 6 }),
+  dagger: B({ l: 2, h: 0, f: [8, -1], b: [0, -5], w: 'rev', ft: 26, bt: -32, hd: 6 }),
+  great: B({ l: 2, h: 0, f: [22, 42], b: [0, -5], w: 240, ft: 26, bt: -32, hd: 6 }),
+  heavy: B({ l: 3, h: 0, f: [23, 44], b: [0, -5], w: 246, ft: 26, bt: -32, hd: 6 }),
+  pole: B({ l: 2, h: 0, f: [15, 27], b: [0, -5], w: 172, ft: 26, bt: -32, hd: 6 }),
+  shield: B({ l: 2, h: 0, f: [9, -2], b: [12, 8], w: 46, ft: 26, bt: -32, hd: 6 }),
+  twin: B({ l: 2, h: 0, f: [9, -2], b: [4, -4], w: 40, ft: 26, bt: -32, hd: 6 }),
+  limp: B({ l: 2, h: 0, f: [9, -1], b: [0, -5], w: 14, ft: 26, bt: -32, hd: 6 })
+};
 // ---------------- kiếm một tay (mặc định) ----------------
 // chém bổ chéo: kiếm vòng qua vai sau, ngả người → bước dồn, hông xoay, lưỡi đi chéo từ vai đối thủ xuống → kết thúc thấp trước hông, tay sau rút về hông
 POSE.slashDown = B3({ l: -8, h: -4, f: [-4, 74], b: [24, 32], w: 230, ft: 24, bt: -30, hd: 5 },
