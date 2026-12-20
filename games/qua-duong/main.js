@@ -86,27 +86,34 @@ function update(dt) {
 
 // ---------- Vẽ ----------
 const CAR = ['#f29cb8', '#7cc4f0', '#f2c14e', '#a99be0', '#5cc49a'];
+// Nền tĩnh vẽ sẵn một lần theo độ phân giải màn hình: bờ cỏ có hoa, sông có gradient sâu, mặt đường nhựa có lề, tổ rơm
+let bgC = null, bgS = 0;
+function bgPaint(c) { const RH = ROWS * TILE;
+  const gr = (y, h) => { const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#7fc98f'); g.addColorStop(1, '#5fb381'); c.fillStyle = g; c.fillRect(0, y, W, h); c.fillStyle = 'rgba(255,255,255,.12)'; for (let x = 4; x < W; x += 9) c.fillRect(x, y + ((x * 7) % (h - 4)), 1.5, 3); for (let x = 10; x < W; x += 37) { c.fillStyle = ['#fff', '#f6e27a', '#f6a6c5'][x % 3]; c.beginPath(); c.arc(x, y + 6 + (x % 11), 1.6, 0, 7); c.fill(); } };
+  gr(0, TILE); const rv = c.createLinearGradient(0, TILE, 0, TILE * 6); rv.addColorStop(0, '#5aa8dc'); rv.addColorStop(0.5, '#4a94cc'); rv.addColorStop(1, '#5aa8dc'); c.fillStyle = rv; c.fillRect(0, TILE, W, TILE * 5);
+  c.fillStyle = 'rgba(0,30,60,.18)'; c.fillRect(0, TILE, W, 4); c.fillRect(0, TILE * 6 - 4, W, 4);
+  for (let i = 0; i < NESTS.length; i++) { const x = NESTS[i] * TILE; c.fillStyle = '#4a94cc'; c.fillRect(x - 3, 4, TILE + 6, TILE - 4); c.fillStyle = '#b08a52'; c.beginPath(); c.ellipse(x + TILE / 2, TILE / 2 + 3, 11, 7, 0, 0, 7); c.fill(); c.strokeStyle = '#d9b98a'; c.lineWidth = 1; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(x + TILE / 2, TILE / 2 + 3, 8 + (k % 2), k, k + 1.2); c.stroke(); } c.fillStyle = '#7a5a30'; c.beginPath(); c.ellipse(x + TILE / 2, TILE / 2 + 2, 6, 3, 0, 0, 7); c.fill(); }
+  gr(MID * TILE, TILE); gr(START * TILE, TILE);
+  const rd = c.createLinearGradient(0, ROAD[0] * TILE, 0, ROAD[0] * TILE + TILE * 5); rd.addColorStop(0, '#4f4868'); rd.addColorStop(1, '#3e3856'); c.fillStyle = rd; c.fillRect(0, ROAD[0] * TILE, W, TILE * 5);
+  c.globalAlpha = 0.08; c.fillStyle = '#fff'; for (let i = 0; i < 500; i++) c.fillRect((i * 7919) % W, ROAD[0] * TILE + (i * 104729) % (TILE * 5), 1, 1); c.globalAlpha = 1;
+  c.fillStyle = '#c9c3dd'; c.fillRect(0, ROAD[0] * TILE, W, 2.5); c.fillRect(0, (ROAD[4] + 1) * TILE - 2.5, W, 2.5);
+  c.fillStyle = 'rgba(255,255,255,.45)'; for (const y of ROAD.slice(1)) for (let x = 4; x < W; x += 30) c.fillRect(x, y * TILE - 1, 14, 2); }
+function bg(ctx) { const sc = Math.min(3, Math.max(1, ctx.getTransform().a)); if (!bgC || bgS !== sc) { bgS = sc; bgC = document.createElement('canvas'); bgC.width = Math.ceil(W * sc); bgC.height = Math.ceil(ROWS * TILE * sc); const c = bgC.getContext('2d'); c.scale(sc, sc); bgPaint(c); } ctx.drawImage(bgC, 0, 0, W, ROWS * TILE); }
 function render() {
   const ctx = view.ctx;
   ctx.fillStyle = '#2b2640'; ctx.fillRect(0, 0, W, H);
   if (!L) return;
   ctx.save(); ctx.translate(0, TOP);
   // nền
-  ctx.fillStyle = '#5fb381'; ctx.fillRect(0, 0, W, TILE);
-  for (let i = 0; i < NESTS.length; i++) { const x = NESTS[i] * TILE; ctx.fillStyle = '#6cb6e8'; ctx.fillRect(x - 3, 4, TILE + 6, TILE - 4); ctx.fillStyle = '#c9a36b'; ctx.beginPath(); ctx.ellipse(x + TILE / 2, TILE / 2 + 3, 10, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#a37c45'; ctx.beginPath(); ctx.ellipse(x + TILE / 2, TILE / 2 + 2, 6, 3, 0, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#6cb6e8'; ctx.fillRect(0, TILE, W, TILE * 5);
-  ctx.fillStyle = 'rgba(255,255,255,.18)'; for (const y of RIVER) for (let k = 0; k < 5; k++) { const x = ((k * 97 + y * 41 + tg * 14 * (y % 2 ? 1 : -1)) % (W + 30)) - 15; ctx.fillRect(x, y * TILE + 9 + (k % 2) * 6, 14, 2); }
-  ctx.fillStyle = '#86d3a3'; ctx.fillRect(0, MID * TILE, W, TILE); ctx.fillRect(0, START * TILE, W, TILE);
-  ctx.fillStyle = '#a6e0c6'; for (let x = 6; x < W; x += 22) { ctx.fillRect(x, MID * TILE + 6, 3, 3); ctx.fillRect(x + 11, START * TILE + 14, 3, 3); }
-  ctx.fillStyle = '#4a4363'; ctx.fillRect(0, ROAD[0] * TILE, W, TILE * 5);
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; for (const y of ROAD.slice(1)) for (let x = 4; x < W; x += 30) ctx.fillRect(x, y * TILE - 1, 14, 2);
+  bg(ctx);
+  ctx.fillStyle = 'rgba(255,255,255,.2)'; for (const y of RIVER) for (let k = 0; k < 5; k++) { const x = ((k * 97 + y * 41 + tg * 14 * (y % 2 ? 1 : -1)) % (W + 30)) - 15; ctx.fillRect(x, y * TILE + 9 + (k % 2) * 6, 14, 2); }
   // làn sông và đường
   for (const y of [...RIVER, ...ROAD]) {
     const lane = L[y];
     for (const it of itemsAt(lane, t)) {
       const x = it.sx, py = y * TILE;
-      if (lane.kind === 'log') { ctx.fillStyle = '#a37c45'; rr(ctx, x, py + 3, it.len, TILE - 6, 8); ctx.fill(); ctx.fillStyle = '#c9a36b'; for (let k = 10; k < it.len - 6; k += 18) ctx.fillRect(x + k, py + 8, 8, 2); ctx.fillStyle = '#d9b98a'; ctx.beginPath(); ctx.ellipse(x + it.len - 4, py + TILE / 2, 3, 7, 0, 0, 7); ctx.fill(); }
-      else if (lane.kind === 'pad') { const s = sinkState(lane, it.i, t); if (s === 2) { ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; for (let k = 0; k < it.len; k += TILE) { ctx.beginPath(); ctx.arc(x + k + TILE / 2, py + TILE / 2, 8, 0, 7); ctx.stroke(); } continue; } ctx.globalAlpha = s === 1 ? 0.55 : 1; for (let k = 0; k < it.len; k += TILE) { ctx.fillStyle = '#5cc49a'; ctx.beginPath(); ctx.moveTo(x + k + TILE / 2, py + TILE / 2); ctx.arc(x + k + TILE / 2, py + TILE / 2, 10, 0.4, Math.PI * 2 - 0.1); ctx.closePath(); ctx.fill(); if ((it.i + k / TILE) % 3 === 0) { ctx.fillStyle = '#f6a6c5'; ctx.beginPath(); ctx.arc(x + k + TILE / 2 - 2, py + TILE / 2 - 2, 3, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; }
+      if (lane.kind === 'log') { ctx.fillStyle = 'rgba(0,30,60,.22)'; rr(ctx, x + 2, py + 6, it.len, TILE - 6, 8); ctx.fill(); ctx.fillStyle = '#8f6838'; rr(ctx, x, py + 3, it.len, TILE - 6, 8); ctx.fill(); ctx.fillStyle = '#a97f4a'; rr(ctx, x + 1, py + 4, it.len - 2, 7, 4); ctx.fill(); ctx.fillStyle = 'rgba(70,45,20,.45)'; for (let k = 10; k < it.len - 6; k += 18) { ctx.fillRect(x + k, py + 12, 9, 1.5); ctx.fillRect(x + k + 6, py + 16, 7, 1.5); } ctx.fillStyle = '#e0c08e'; ctx.beginPath(); ctx.ellipse(x + it.len - 4, py + TILE / 2, 3.5, 8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#a97f4a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x + it.len - 4, py + TILE / 2, 1.8, 4.5, 0, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(x - 2, py + TILE - 3); ctx.lineTo(x + it.len + 2, py + TILE - 3); ctx.stroke(); }
+      else if (lane.kind === 'pad') { const s = sinkState(lane, it.i, t); if (s === 2) { ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1.5; for (let k = 0; k < it.len; k += TILE) { ctx.beginPath(); ctx.arc(x + k + TILE / 2, py + TILE / 2, 8, 0, 7); ctx.stroke(); } continue; } ctx.globalAlpha = s === 1 ? 0.55 : 1; for (let k = 0; k < it.len; k += TILE) { ctx.fillStyle = 'rgba(0,30,60,.2)'; ctx.beginPath(); ctx.arc(x + k + TILE / 2 + 1.5, py + TILE / 2 + 2, 10, 0, 7); ctx.fill(); ctx.fillStyle = '#4fb88a'; ctx.beginPath(); ctx.moveTo(x + k + TILE / 2, py + TILE / 2); ctx.arc(x + k + TILE / 2, py + TILE / 2, 10, 0.4, Math.PI * 2 - 0.1); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(30,110,70,.6)'; ctx.lineWidth = 1; ctx.beginPath(); for (let v = 0; v < 5; v++) { const a = 0.9 + v * 1.1; ctx.moveTo(x + k + TILE / 2, py + TILE / 2); ctx.lineTo(x + k + TILE / 2 + Math.cos(a) * 8, py + TILE / 2 + Math.sin(a) * 8); } ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x + k + TILE / 2 - 3, py + TILE / 2 - 4, 3, 0, 7); ctx.fill(); if ((it.i + k / TILE) % 3 === 0) { ctx.fillStyle = '#f6a6c5'; ctx.beginPath(); ctx.arc(x + k + TILE / 2 - 2, py + TILE / 2 - 2, 3, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; }
       else drawVehicle(ctx, lane, it, x, py);
     }
   }
@@ -116,7 +123,7 @@ function render() {
   if (state === 'dead') {
     const k = 1 - stateT, x = duck.x + TILE / 2, y = duck.y * TILE + TILE / 2;
     if (deathKind === 'water') { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.arc(x, y, 4 + k * 12, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, 2 + k * 6, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
-    else { ctx.globalAlpha = 1 - k * 0.8; drawDuck(ctx, x, y, duck.dir, 1, k); ctx.globalAlpha = 1; ctx.font = '14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', x, y - 14 - k * 6); }
+    else { ctx.globalAlpha = 1 - k * 0.8; drawDuck(ctx, x, y, duck.dir, 1, k); ctx.globalAlpha = 1; for (let q = 0; q < 3; q++) { const a = tg * 6 + q * 2.1; ctx.fillStyle = '#f2c14e'; ctx.beginPath(); for (let j = 0; j < 10; j++) { const aa = -Math.PI / 2 + j * Math.PI / 5, r = j % 2 ? 1.6 : 3.8; ctx.lineTo(x + Math.cos(a) * 10 + Math.cos(aa) * r, y - 14 - k * 6 + Math.sin(a) * 3 + Math.sin(aa) * r); } ctx.fill(); } }
   } else if (state !== 'over') {
     const k = duck.hop > 0 ? duck.hop / 0.13 : 0;
     const x = (duck.x * (1 - k) + duck.fx * k) + TILE / 2, y = (duck.y * (1 - k) + duck.fy * k) * TILE + TILE / 2 - Math.sin(k * Math.PI) * 6;
@@ -124,8 +131,8 @@ function render() {
   }
   ctx.textAlign = 'center'; ctx.font = '800 12px "Be Vietnam Pro",system-ui'; ctx.fillStyle = '#fff';
   for (const p of pops) ctx.fillText(p.text, p.x, p.y + 14 - (1.2 - p.t) * 12);
-  if (state === 'ready') { ctx.fillStyle = 'rgba(43,38,64,.8)'; ctx.fillRect(20, MID * TILE - 34, W - 40, 92); ctx.fillStyle = '#fff'; ctx.font = '800 18px "Be Vietnam Pro",system-ui'; ctx.textBaseline = 'middle'; ctx.fillText(T('Đưa 5 vịt con về tổ!', 'Get 5 ducklings home!'), W / 2, MID * TILE - 10); ctx.font = '600 12px "Be Vietnam Pro",system-ui'; ctx.fillText(Hub.isTouch ? T('Vuốt, chạm hoặc bấm nút hướng để nhảy', 'Swipe, tap or use the d-pad to hop') : T('Bấm phím mũi tên để nhảy', 'Press an arrow key to hop'), W / 2, MID * TILE + 16); ctx.fillText(T('Né xe, nhảy lên gỗ và lá sen để qua sông', 'Dodge cars, ride logs and lily pads across'), W / 2, MID * TILE + 36); }
-  if (state === 'clear') { ctx.fillStyle = 'rgba(43,38,64,.8)'; ctx.fillRect(20, MID * TILE - 20, W - 40, 64); ctx.fillStyle = '#fff'; ctx.font = '800 18px "Be Vietnam Pro",system-ui'; ctx.textBaseline = 'middle'; ctx.fillText(T('Cả nhà đã về tổ! +1000', 'Everyone is home! +1000'), W / 2, MID * TILE + 12); }
+  if (state === 'ready') { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; ctx.fillStyle = 'rgba(43,38,64,.92)'; rr(ctx, 20, MID * TILE - 34, W - 40, 92, 16); ctx.fill(); ctx.restore(); ctx.fillStyle = '#f2c14e'; ctx.fillRect(36, MID * TILE - 34, W - 72, 3); ctx.fillStyle = '#fff'; ctx.font = '800 18px "Be Vietnam Pro",system-ui'; ctx.textBaseline = 'middle'; ctx.fillText(T('Đưa 5 vịt con về tổ!', 'Get 5 ducklings home!'), W / 2, MID * TILE - 10); ctx.font = '600 12px "Be Vietnam Pro",system-ui'; ctx.fillText(Hub.isTouch ? T('Vuốt, chạm hoặc bấm nút hướng để nhảy', 'Swipe, tap or use the d-pad to hop') : T('Bấm phím mũi tên để nhảy', 'Press an arrow key to hop'), W / 2, MID * TILE + 16); ctx.fillText(T('Né xe, nhảy lên gỗ và lá sen để qua sông', 'Dodge cars, ride logs and lily pads across'), W / 2, MID * TILE + 36); }
+  if (state === 'clear') { ctx.fillStyle = 'rgba(43,38,64,.9)'; rr(ctx, 20, MID * TILE - 20, W - 40, 64, 16); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 18px "Be Vietnam Pro",system-ui'; ctx.textBaseline = 'middle'; ctx.fillText(T('Cả nhà đã về tổ! +1000', 'Everyone is home! +1000'), W / 2, MID * TILE + 12); }
   ctx.restore();
   // HUD
   ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = '800 16px "Be Vietnam Pro",system-ui'; ctx.fillText(String(score), 10, TOP / 2);
@@ -140,8 +147,10 @@ function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arc
 function drawVehicle(ctx, lane, it, x, py) {
   const c = CAR[(lane.y + it.i) % CAR.length], f = lane.dir > 0;
   if (lane.kind === 'bike') { ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(x + 5, py + 17, 4, 0, 7); ctx.arc(x + 19, py + 17, 4, 0, 7); ctx.fill(); ctx.fillStyle = c; rr(ctx, x + 4, py + 7, 16, 8, 3); ctx.fill(); ctx.fillStyle = '#fde3a0'; ctx.beginPath(); ctx.arc(x + 12, py + 6, 4, 0, 7); ctx.fill(); return; }
-  ctx.fillStyle = c; rr(ctx, x + 1, py + 3, it.len - 2, TILE - 6, 6); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; rr(ctx, x + 2, py + 5, it.len - 2, TILE - 6, 6); ctx.fill();
+  ctx.fillStyle = '#2b2440'; ctx.fillRect(x + 4, py + 2, 5, 3); ctx.fillRect(x + it.len - 9, py + 2, 5, 3); ctx.fillRect(x + 4, py + TILE - 5, 5, 3); ctx.fillRect(x + it.len - 9, py + TILE - 5, 5, 3);
+  ctx.fillStyle = c; rr(ctx, x + 1, py + 3, it.len - 2, TILE - 6, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.25)'; rr(ctx, x + 3, py + 4, it.len - 6, 4, 2); ctx.fill();
+  ctx.fillStyle = 'rgba(210,235,255,.85)';
   if (lane.kind === 'truck') { rr(ctx, f ? x + it.len - 14 : x + 4, py + 6, 10, TILE - 12, 3); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(f ? x + 4 : x + 16, py + 6, it.len - 22, TILE - 12); }
   else { rr(ctx, x + 6, py + 6, it.len - 12, TILE - 12, 3); ctx.fill(); ctx.fillStyle = c; ctx.fillRect(x + it.len / 2 - 1, py + 6, 2, TILE - 12); }
   ctx.fillStyle = '#fff6d8'; ctx.fillRect(f ? x + it.len - 3 : x + 1, py + 5, 2, 3); ctx.fillRect(f ? x + it.len - 3 : x + 1, py + TILE - 8, 2, 3);
@@ -149,7 +158,8 @@ function drawVehicle(ctx, lane, it, x, py) {
 function drawDuck(ctx, x, y, dir, s, sq = 0) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s * (1 + sq * 0.4), s * (1 - sq * 0.5));
   ctx.rotate({ up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[dir]);
-  ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(0, 2, 8, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(1.5, 4, 8, 9, 0, 0, 7); ctx.fill();
+  { const g = ctx.createRadialGradient(-3, -2, 1, 0, 2, 10); g.addColorStop(0, '#ffe08a'); g.addColorStop(1, '#e9a92a'); ctx.fillStyle = g; } ctx.beginPath(); ctx.ellipse(0, 2, 8, 9, 0, 0, 7); ctx.fill();
   ctx.fillStyle = '#e9b23a'; ctx.beginPath(); ctx.ellipse(-6, 4, 3, 5, 0.3, 0, 7); ctx.ellipse(6, 4, 3, 5, -0.3, 0, 7); ctx.fill();
   ctx.fillStyle = '#f7cf62'; ctx.beginPath(); ctx.arc(0, -5, 5.5, 0, 7); ctx.fill();
   ctx.fillStyle = '#f2853c'; ctx.beginPath(); ctx.ellipse(0, -10.5, 3, 2.2, 0, 0, 7); ctx.fill();
@@ -171,4 +181,4 @@ Hub.on('pause', () => Hub.music.stop());
 Hub.on('resume', () => { if (state === 'play') Hub.music.start(118); });
 newGame();
 Hub.loop(update, render).start();
-window.__qd = { st: () => ({ state, level, lives, score, duck: { x: Math.round(duck.x), y: duck.y }, nests: nests.filter(Boolean).length, timer: Math.round(timer) }), home: () => { duck.y = 1; duck.x = NESTS[nests.indexOf(false)] * TILE; duck.hop = 0; hop('up'); }, god: () => { lives = 99; } };
+window.__t = window.__qd = { st: () => ({ state, level, lives, score, duck: { x: Math.round(duck.x), y: duck.y }, nests: nests.filter(Boolean).length, timer: Math.round(timer) }), home: () => { duck.y = 1; duck.x = NESTS[nests.indexOf(false)] * TILE; duck.hop = 0; hop('up'); }, god: () => { lives = 99; } };

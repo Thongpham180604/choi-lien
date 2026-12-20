@@ -5,7 +5,7 @@ export { Hub, T, $, text, panel, particles, icon, icons, iconText, ease };
 const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function duel(cfg) {
-  // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
+  // cfg: { W, H, aiSlow? (máy bậc thấp di chuyển chậm hơn), stick? (false = không vẽ cần điều khiển ảo), split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
   const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H;
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
@@ -61,7 +61,7 @@ export function duel(cfg) {
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
     if (state === 'play') { const a = ctl(0); let b;
       if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì
-        const delay = window.__aiDelay ?? (mode === 'cpu' ? Math.max(0.02, 0.2 - 0.02 * (lv - 1)) : 0.02) * (cfg.aiDelay ?? 1), out = cfg.ai(g, dt) || { x: 0, y: 0, a: false };
+        const L = mode === 'cpu' ? lv : 10, delay = window.__aiDelay ?? (mode === 'cpu' ? Math.max(0.02, 0.2 - 0.02 * (lv - 1)) : 0.02) * (cfg.aiDelay ?? 1), o0 = cfg.ai(g, dt, L) || { x: 0, y: 0, a: false }, sk = cfg.aiSlow && mode === 'cpu' ? 0.72 + 0.031 * (L - 1) : 1, out = sk === 1 ? o0 : { ...o0, x: (o0.x || 0) * sk, y: (o0.y || 0) * sk };
         aiQ.push({ t: tg, c: out }); let fire = null; while (aiQ.length && aiQ[0].t <= tg - delay) { const q = aiQ.shift(); aiLast = q.c; if (q.c.a) fire = q.c; }
         if (aiQ.length > 240) aiQ.splice(0, aiQ.length - 240);
         b = aiLast ? { ...aiLast, a: !!fire, tap: fire ? fire.tap : null } : { x: 0, y: 0, a: false }; }
@@ -75,6 +75,7 @@ export function duel(cfg) {
   function render() {
     const ctx = C.ctx; ctx.save(); if (shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
     cfg.draw(ctx, g, tg, api); P.draw(ctx); ctx.restore();
+    if (state === 'play' && cfg.stick !== false) for (let i = 0; i < 2; i++) { const tt = touch[i]; if (!tt) continue; const dx = tt.x - tt.x0, dy = tt.y - tt.y0, m = Math.hypot(dx, dy), k = m > 40 ? 40 / m : 1, col = i ? '232,83,111' : '108,88,191'; ctx.fillStyle = 'rgba(' + col + ',.12)'; ctx.strokeStyle = 'rgba(' + col + ',.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tt.x0, tt.y0, 40, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(' + col + ',.5)'; ctx.beginPath(); ctx.arc(tt.x0 + dx * k, tt.y0 + dy * k, 15, 0, 7); ctx.fill(); }
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
     // bảng điểm: chấm tròn số hiệp đã thắng (đọc nhanh hơn số)
     const top = cfg.scoreY ?? 26;
