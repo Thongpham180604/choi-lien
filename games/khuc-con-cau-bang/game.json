@@ -1,0 +1,37 @@
+{
+  "name": "Khúc Côn Cầu Băng",
+  "name_en": "Ice Hockey Clash",
+  "desc": "Khúc côn cầu trên băng nhìn từ trên: mỗi đội 2 cầu thủ và thủ môn. Trượt lướt quán tính, dẫn puck, chuyền nhanh, giữ để sút căng vào góc xa, lao vào va chạm để cướp puck. Cúp băng 7 đội, nâng cấp giày – gậy – găng – thủ môn, áo đấu, và đối đầu 2 người trên một màn hình.",
+  "desc_en": "Top-down ice hockey: two skaters and a goalie per team. Glide with real momentum, carry the puck, zip passes, hold to rip a slapshot into the far corner, throw body checks to steal it. A 7-team Ice Cup, skate/stick/glove/goalie upgrades, jerseys and head-to-head 2-player on one screen.",
+  "cat": "action",
+  "tags": ["khuc con cau", "hockey", "ice hockey", "bang", "the thao", "sport", "2 nguoi", "doi khang"],
+  "duration": "4–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 248,
+  "added": "2026-12-20",
+  "modes": [{ "id": "cup", "name": "Sao Cúp băng", "name_en": "Ice Cup stars" }],
+  "help": "Bạn điều khiển cầu thủ có vòng sáng dưới chân (tự đổi sang người gần puck nhất). Trên băng có quán tính – buông cần là trượt tiếp.\n\nCó puck: giữ SÚT để lấy lực (vòng đỏ đầy là sút căng nhất) rồi thả; hướng mặt về khung thì cú sút tự nhắm góc xa thủ môn. CHUYỀN đưa puck cho đồng đội và chuyển quyền điều khiển sang người đó.\n\nKhông có puck: SÚT = lao người va chạm (đối thủ đang giữ puck sẽ bị choáng và rơi puck), CHUYỀN = đổi cầu thủ. Đứng sát gậy đối phương để cướp puck.\n\nTrận 3 hiệp × 80 giây; hoà thì hiệp phụ bàn vàng. Cúp băng: thắng để gặp đội mạnh hơn; 3 sao = thắng, cách 2 bàn, giữ sạch lưới. Xu dùng nâng cấp giày trượt, gậy, găng và thủ môn.\n\n2 người: mỗi người một đội. Máy tính: W A S D + F (sút) + G (chuyền) và phím mũi tên + Enter (sút) + Shift phải (chuyền). Tay cầm: mỗi người một tay cầm.",
+  "help_en": "You control the skater with the glowing ring (it auto-switches to whoever is nearest the puck). Ice has momentum – let go and you keep gliding.\n\nWith the puck: hold SHOOT to wind up (a full red ring is a slapshot) then release; facing the net, shots auto-aim at the goalie's far side. PASS sends the puck to your teammate and switches control to them.\n\nWithout the puck: SHOOT = body check (a checked puck carrier is stunned and drops it), PASS = switch skater. Get your stick close to the carrier to steal.\n\n3 periods × 80 s; ties go to golden-goal overtime. Ice Cup: win to face stronger teams; 3 stars = win, by 2+, clean sheet. Coins upgrade skates, stick, gloves and goalie.\n\n2 players: one team each. Keyboard: W A S D + F (shoot) + G (pass) vs arrows + Enter (shoot) + Right Shift (pass). Gamepads: one each.",
+  "controls": {
+    "keyboard": "W A S D / ← →↑↓: trượt · giữ Space: sút · K / Shift: chuyền · 2 người: WASD+F+G và mũi tên+Enter+Shift phải · Tay cầm: cần trái, giữ A sút, X/B chuyền",
+    "keyboard_en": "W A S D / arrows: skate · hold Space: shoot · K / Shift: pass · 2 players: WASD+F+G vs arrows+Enter+Right Shift · Gamepad: left stick, hold A shoot, X/B pass",
+    "touch": "Cần ảo bên trái để trượt · giữ SÚT rồi thả · CHUYỀN",
+    "touch_en": "Left joystick to skate · hold SHOOT and release · PASS"
+  },
+  "achievements": [
+    { "id": "goal1", "icon": "🥅", "name": "Bàn đầu tiên", "name_en": "First goal", "desc": "Ghi một bàn thắng", "desc_en": "Score a goal" },
+    { "id": "hattrick", "icon": "🎩", "name": "Hat-trick", "name_en": "Hat trick", "desc": "Một cầu thủ ghi 3 bàn trong trận", "desc_en": "One skater scores 3 in a match" },
+    { "id": "slap", "icon": "💥", "name": "Sút như búa", "name_en": "Slapshot", "desc": "Ghi bàn bằng cú sút căng tối đa", "desc_en": "Score with a full-power slapshot" },
+    { "id": "shutout", "icon": "🧱", "name": "Giữ sạch lưới", "name_en": "Shutout", "desc": "Thắng mà không thủng lưới", "desc_en": "Win without conceding" },
+    { "id": "rout", "icon": "🌪️", "name": "Huỷ diệt", "name_en": "Rout", "desc": "Thắng cách biệt 5 bàn", "desc_en": "Win by 5 goals" },
+    { "id": "comeback", "icon": "🔥", "name": "Lội ngược dòng", "name_en": "Comeback", "desc": "Thắng sau khi bị dẫn 2 bàn", "desc_en": "Win after trailing by 2" },
+    { "id": "cup", "icon": "🏆", "name": "Nâng cúp băng", "name_en": "Ice Cup champion", "desc": "Thắng Rồng Băng", "desc_en": "Beat the Ice Dragons" },
+    { "id": "allup", "icon": "🛠️", "name": "Đội hình tối thượng", "name_en": "Fully upgraded", "desc": "Nâng tối đa mọi món", "desc_en": "Max out every upgrade" },
+    { "id": "duo", "icon": "🤝", "name": "Derby trong nhà", "name_en": "Living-room derby", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" }
+  ],
+  "cats": ["duo"]
+}

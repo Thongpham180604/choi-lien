@@ -1,0 +1,10 @@
+:root { --acc: #2f8cff; --accd: #1a5ac8; --acc2: #ffd23f; --accg: rgba(47, 140, 255, .4); --accs: rgba(47, 140, 255, .25); --bg1: #0b1428; }
+.k-logo { background: linear-gradient(180deg, #ffffff 15%, #cfe8ff 50%, #4aa8ff); -webkit-background-clip: text; background-clip: text; }
+.tcard { border-left: 6px solid var(--a) !important; box-shadow: inset 0 -3px 0 var(--b); }
+.jers { display: flex; flex-wrap: wrap; gap: 10px; }
+.jer { width: 52px; height: 52px; border-radius: 14px; border: 3px solid rgba(255, 255, 255, .2); background: linear-gradient(90deg, var(--a) 0 35%, var(--b) 35% 50%, var(--a) 50%); cursor: pointer; }
+.jer[aria-pressed="true"] { border-color: var(--acc2); box-shadow: 0 0 0 3px var(--accs); }
+.joy { position: absolute; pointer-events: auto; touch-action: none; }
+.joy i { position: absolute; left: 90px; top: calc(100% - 100px); width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: radial-gradient(circle, rgba(255, 255, 255, .28) 0 26%, rgba(255, 255, 255, .08) 27%); transition: opacity .2s; opacity: .55; }
+.joy.on i { opacity: 1; }
+.joy.p2 i { left: calc(100% - 90px); top: 100px; border-color: rgba(120, 190, 255, .6); }
