@@ -171,12 +171,23 @@ function building(x, r, bx, base, w, h, col, win, wa) { const g = x.createLinear
 function deadTree(x, r, cx, base, s, col, depth) { x.strokeStyle = col; x.lineCap = 'round'; const br = (px, py, an, len, w, d) => { const ex = px + Math.sin(an) * len, ey = py - Math.cos(an) * len; x.lineWidth = w; x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.sin(an + 0.3) * len * 0.5, py - Math.cos(an + 0.3) * len * 0.5, ex, ey); x.stroke(); if (d > 0) { const k = 2 + (r() < 0.4 ? 1 : 0); for (let i = 0; i < k; i++) br(ex, ey, an + (r() - 0.5) * 1.5, len * (0.55 + r() * 0.2), w * 0.62, d - 1); } };
   br(cx, base, (r() - 0.5) * 0.3, 70 * s, 9 * s, depth || 3); }
 // tinh thể: 3 mặt (mặt khuất tối, mặt hứng sáng, mặt vát đỉnh sáng nhất), lõi đậm dần về chân, sống cạnh sáng mảnh – đọc thành khối trong suốt, không phải mảng phẳng
-function crystal(x, cx, base, h, w, col, a, tilt) { const t = tilt || 0, tx = cx + t * h, ty = base - h, lx0 = cx - w * 0.7 + t * h * 0.5, ly0 = base - h * 0.75, rx0 = cx + w * 0.8 + t * h * 0.5, ry0 = base - h * 0.7, mx = cx - w * 0.1 + t * h * 0.12;
-  const g = x.createLinearGradient(0, ty, 0, base); g.addColorStop(0, ca(sh(col, 0.25), a)); g.addColorStop(1, ca(sh(col, -0.35), a)); x.fillStyle = g; x.beginPath(); x.moveTo(cx - w, base); x.lineTo(lx0, ly0); x.lineTo(tx, ty); x.lineTo(rx0, ry0); x.lineTo(cx + w, base); x.closePath(); x.fill();
-  x.fillStyle = ca(sh(col, -0.45), a * 0.45); x.beginPath(); x.moveTo(cx - w, base); x.lineTo(lx0, ly0); x.lineTo(tx, ty); x.lineTo(mx, base); x.fill();
-  x.fillStyle = 'rgba(255,255,255,0.16)'; x.beginPath(); x.moveTo(mx, base); x.lineTo(tx, ty); x.lineTo(rx0, ry0); x.lineTo(cx + w * 0.55, base); x.fill();
-  x.fillStyle = 'rgba(255,255,255,0.3)'; x.beginPath(); x.moveTo(tx, ty); x.lineTo(rx0, ry0); x.lineTo(lx0 + (rx0 - lx0) * 0.55, ly0 + (ry0 - ly0) * 0.5 + h * 0.06); x.fill();
-  x.strokeStyle = 'rgba(255,255,255,0.4)'; x.lineWidth = Math.max(0.6, w * 0.06); x.beginPath(); x.moveTo(tx, ty); x.lineTo(mx, base - h * 0.1); x.stroke(); }
+// tinh thể thạch anh: thân lăng trụ (2 mặt thấy được: mặt khuất tối, mặt đón sáng), đầu nhọn có mặt vát riêng, sống cạnh sáng, lõi phát sáng từ chân lên, vết rạn bên trong
+function crystal(x, cx, base, h, w, col, a, tilt) { const t = tilt || 0, L = Math.hypot(t * h, h), ux = t * h / L, uy = -h / L, nx = -uy, ny = ux, P = (k, m) => [cx + ux * h * k * (L / h) + nx * w * m, base + uy * h * k * (L / h) + ny * w * m];
+  const sk = 0.7, B0 = P(0, -1), B1 = P(0, 0.18), B2 = P(0, 1), S0 = P(sk, -0.92), S1 = P(sk * 1.04, 0.2), S2 = P(sk, 0.9), T = P(1, 0.05), F = (pts, f) => { x.fillStyle = f; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) x.lineTo(pts[k][0], pts[k][1]); x.closePath(); x.fill(); };
+  const g = x.createLinearGradient(0, base - h, 0, base); g.addColorStop(0, ca(sh(col, 0.05), a)); g.addColorStop(1, ca(sh(col, -0.55), a)); F([B0, S0, T, S2, B2], g);
+  F([B0, S0, S1, B1], ca(sh(col, -0.5), a * 0.55)); F([S0, T, S1], ca(sh(col, -0.25), a * 0.5));
+  const g2 = x.createLinearGradient(0, base - h, 0, base); g2.addColorStop(0, ca(sh(col, 0.6), a * 0.55)); g2.addColorStop(1, ca(sh(col, 0.15), a * 0.12)); F([B1, S1, S2, B2], g2); F([S1, T, S2], ca(sh(col, 0.75), a * 0.6));
+  x.globalCompositeOperation = 'lighter'; const c0 = P(0.2, 0), gl = x.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], Math.max(w, h * 0.5)); gl.addColorStop(0, ca(col, 0.35 * a)); gl.addColorStop(1, ca(col, 0)); F([B0, S0, T, S2, B2], gl);
+  x.strokeStyle = ca(sh(col, 0.85), 0.55 * a); x.lineWidth = Math.max(0.6, w * 0.07); x.beginPath(); x.moveTo(B1[0], B1[1]); x.lineTo(S1[0], S1[1]); x.lineTo(T[0], T[1]); x.lineTo(S2[0], S2[1]); x.stroke();
+  if (h > 40) { x.strokeStyle = ca('#ffffff', 0.18 * a); x.lineWidth = Math.max(0.5, w * 0.04); const q1 = P(0.25, -0.5), q2 = P(0.45, 0.4), q3 = P(0.55, -0.2); x.beginPath(); x.moveTo(q1[0], q1[1]); x.lineTo(q2[0], q2[1]); x.lineTo(q3[0], q3[1]); x.stroke(); }
+  over(x); }
+// đảo đá nổi: mặt trên phẳng có mép sáng, đáy lởm chởm nhiều mặt vát (mặt hướng sáng nhạt, mặt khuất tối), vân đá ngang, rễ/thạch nhũ rủ ở mũi đáy
+function isle(x, r, cx, yy, w, D, top, dark, lip, glow) { const pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([cx - w + 2 * w * u + (k % 10 ? (r() - 0.5) * w * 0.08 : 0), yy + D * Math.pow(Math.sin(u * Math.PI), 0.75) * (k % 10 ? 0.6 + r() * 0.55 : 0)]); }
+  const g = x.createLinearGradient(0, yy, 0, yy + D); g.addColorStop(0, top); g.addColorStop(1, dark); x.fillStyle = g; x.beginPath(); x.moveTo(cx - w, yy); for (const [a, b] of pts) x.lineTo(a, b); x.closePath(); x.fill();
+  for (let k = 1; k < 10; k++) { const [a, b] = pts[k], [a2, b2] = pts[k + 1], lit = k < 5; x.fillStyle = lit ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.22)'; x.beginPath(); x.moveTo(a, yy + 4); x.lineTo(a, b); x.lineTo(a2, b2); x.lineTo(a + (a2 - a) * 0.5, yy + 4); x.fill(); }
+  x.strokeStyle = 'rgba(0,0,0,0.25)'; x.lineWidth = 1; for (let k = 1; k <= 3; k++) { const y = yy + D * k * 0.16, ww = w * (1 - k * 0.2); x.beginPath(); x.moveTo(cx - ww, y); x.quadraticCurveTo(cx, y + (r() - 0.5) * 6, cx + ww, y + (r() - 0.5) * 4); x.stroke(); }
+  x.fillStyle = dark; const tip = pts[5]; for (let k = 0; k < 3; k++) { const tx = tip[0] + (k - 1) * w * 0.18, ty = tip[1] - 6 - k * 4, L = 8 + r() * D * 0.3; x.beginPath(); x.moveTo(tx - 3, ty); x.lineTo(tx + 3, ty); x.lineTo(tx, ty + L); x.fill(); }
+  x.fillStyle = lip; x.fillRect(cx - w, yy - 4, w * 2, 5); if (glow) { x.fillStyle = glow; x.fillRect(cx - w, yy - 5, w * 2, 1.4); } }
 function rock(x, r, cx, base, w, h, col, lx, hi) { const n = 7, P = []; for (let i = 0; i <= n; i++) { const u = i / n, a = Math.PI * u; P.push([cx - Math.cos(a) * w * (0.9 + r() * 0.2), base - Math.sin(a) * h * (0.75 + r() * 0.35)]); }
   x.fillStyle = col; x.beginPath(); x.moveTo(cx - w, base); for (const [a, b] of P) x.lineTo(a, b); x.lineTo(cx + w, base); x.closePath(); x.fill();
   x.fillStyle = hi || ca('#ffffff', 0.12); x.beginPath(); const sd = lx >= 0 ? 1 : -1; x.moveTo(cx, base - h * 0.9); for (const [a, b] of P) if ((a - cx) * sd > 0) x.lineTo(a, b); x.lineTo(cx + sd * w * 0.3, base - h * 0.2); x.closePath(); x.fill(); }
@@ -446,9 +457,18 @@ const PAINT = {
       for (let i = 0; i < 4; i++) cloud(C, r, cx - 10 + i * 10, 300 - i * 50, 60 + i * 40, 26 + i * 8, '#5a2a22', '#201214', 0.7 - i * 0.12); }
     for (let i = 0; i < 6; i++) { const xx = 80 + i * 150 + r() * 40, h = 60 + r() * 90; C.fillStyle = '#261010'; C.beginPath(); C.moveTo(xx - 30, 610); C.lineTo(xx - 6, 610 - h); C.lineTo(xx + 14, 610 - h - 8); C.lineTo(xx + 34, 610); C.fill(); }
     fogBand(C, 500, 620, '#ff7a3a', 0.2);
-    for (let i = 0; i < 13; i++) { const xx = r() * TW, w = 30 + r() * 50, h = 80 + r() * 220; for (const dx of wrapOff(xx, w)) { const X = xx + dx; D.fillStyle = '#220c0c'; D.beginPath(); D.moveTo(X, 600); D.lineTo(X + w * 0.2, 600 - h); D.lineTo(X + w * 0.7, 600 - h - 10); D.lineTo(X + w, 600); D.fill();
-      D.fillStyle = 'rgba(0,0,0,0.3)'; D.beginPath(); D.moveTo(X, 600); D.lineTo(X + w * 0.2, 600 - h); D.lineTo(X + w * 0.38, 600); D.fill();
-      D.globalCompositeOperation = 'lighter'; D.strokeStyle = 'rgba(255,110,40,0.75)'; D.lineWidth = 2; D.beginPath(); D.moveTo(X + w * 0.4, 600 - h * 0.6); D.lineTo(X + w * 0.5, 600 - h * 0.3); D.lineTo(X + w * 0.4, 600); D.stroke(); over(D); } }
+    // cụm cột bazan (đá nguội nứt lục giác) trên dốc đá vụn: cột so le bậc thang (giữa cao), mặt đỉnh lục giác hắt ánh miệng núi, mặt trái tối, mặt phải hắt dung nham, vết nứt ngang
+    for (let i = 0; i < 7; i++) { const n = 4 + Math.floor(r() * 4), cw = 15 + r() * 6, H0 = 70 + r() * 130, xx = r() * TW, X0 = xx - n * cw / 2;
+      for (const dx of wrapOff(xx, n * cw)) { let X = X0 + dx; const mid = (n - 1) / 2;
+        for (let k = 0; k < n; k++) { const w = cw * (0.85 + r() * 0.3), h = H0 * (1 - Math.pow(Math.abs(k - mid) / (mid + 1), 1.3) * 0.75) * (0.85 + r() * 0.3), top = 604 - h, sk = (k < mid ? -1 : 1) * (2 + r() * 3);
+          D.fillStyle = '#1c0b09'; D.fillRect(X, top, w, h); D.fillStyle = '#0e0605'; D.fillRect(X, top, w * 0.4, h); D.fillStyle = 'rgba(255,255,255,0.03)'; D.fillRect(X + w * 0.4, top, 1, h);
+          D.fillStyle = '#5a2618'; D.beginPath(); D.moveTo(X - 0.5, top + sk * 0.4); D.lineTo(X + w * 0.4, top - 2.5); D.lineTo(X + w + 0.5, top - sk * 0.4); D.lineTo(X + w * 0.6, top + 2.5); D.closePath(); D.fill();
+          D.fillStyle = 'rgba(0,0,0,0.55)'; for (let y = top + 14 + r() * 16; y < 596; y += 18 + r() * 30) { const lft = r() < 0.5; D.fillRect(X + (lft ? 0 : w * 0.4), y, w * (lft ? 0.4 : 0.6), 1.4); }
+          D.globalCompositeOperation = 'lighter'; const hh = Math.min(h, 110), gl = D.createLinearGradient(0, 604 - hh, 0, 604); gl.addColorStop(0, 'rgba(255,90,30,0)'); gl.addColorStop(1, 'rgba(255,100,40,0.5)'); D.fillStyle = gl; D.fillRect(X + w * 0.4, 604 - hh, w * 0.6, hh);
+          if (r() < 0.35) { D.fillStyle = 'rgba(255,140,60,0.75)'; D.fillRect(X + w - 0.8, 604 - h * (0.15 + r() * 0.35), 1.6, h * 0.2); } over(D); X += w; }
+        // dốc đá vụn dưới chân cụm
+        const L = X0 + dx - 26, R = X + 26; D.fillStyle = '#160807'; D.beginPath(); D.moveTo(L, 606); for (let u = 0; u <= 8; u++) { const px = L + (R - L) * u / 8, e = 1 - Math.abs(u / 8 - 0.5) * 2; D.lineTo(px, 604 - e * 22 - r() * 6); } D.lineTo(R, 606); D.closePath(); D.fill();
+        D.fillStyle = 'rgba(255,110,50,0.18)'; for (let u = 0; u < 10; u++) D.fillRect(L + r() * (R - L), 590 + r() * 14, 2 + r() * 4, 1.2); } }
     { D.globalCompositeOperation = 'lighter'; const g = D.createLinearGradient(0, 520, 0, 610); g.addColorStop(0, 'rgba(255,90,30,0)'); g.addColorStop(1, 'rgba(255,110,40,0.4)'); D.fillStyle = g; D.fillRect(0, 520, TW, 100); over(D); }
     for (let i = 0; i < 7; i++) rock(E, r, r() * TW, 616, 30 + r() * 30, 20 + r() * 20, '#1a0a0a', 0, 'rgba(255,120,60,0.2)');
     for (const cx of [260, 860, 1420]) { E.fillStyle = '#140808'; E.beginPath(); E.moveTo(cx - 16, 616); E.lineTo(cx - 4, 580); E.lineTo(cx + 4, 580); E.lineTo(cx + 16, 616); E.fill(); E.fillRect(cx - 18, 570, 36, 12); E.fillStyle = '#ffb050'; E.fillRect(cx - 14, 566, 28, 5); P.prop(5, { k: 'lamp', x: cx, y: 562, r: 40, c: '#ff8a30', a: 0.65 }); P.prop(5, { k: 'fire', x: cx, y: 568, w: 14, h: 26, c: '#ff8a30' }); }
@@ -525,13 +545,13 @@ const PAINT = {
       over(S); S.fillStyle = '#05030c'; S.beginPath(); S.arc(cx, cy, R, 0, TAU); S.fill(); { const g = S.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 0, cx, cy, R); g.addColorStop(0, 'rgba(60,50,90,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)'); S.fillStyle = g; S.beginPath(); S.arc(cx, cy, R, 0, TAU); S.fill(); }
       const ba = -0.7; bglow(S, cx + Math.cos(ba) * R, cy + Math.sin(ba) * R, 26, '#ffffff', 0.9, 1); bglow(S, cx + Math.cos(ba) * R, cy + Math.sin(ba) * R, 70, '#d8c8ff', 0.35, 1);
       S.globalCompositeOperation = 'lighter'; S.fillStyle = 'rgba(255,255,255,0.5)'; const bx = cx + Math.cos(ba) * R, by = cy + Math.sin(ba) * R; S.fillRect(bx - 30, by - 0.6, 60, 1.2); S.fillRect(bx - 0.6, by - 18, 1.2, 36); over(S); }
-    for (let i = 0; i < 16; i++) { const xx = r() * TW, yy = 280 + r() * 240, w = 12 + r() * 26; A.fillStyle = 'rgba(46,34,100,0.8)'; A.beginPath(); A.moveTo(xx - w, yy); A.lineTo(xx + w, yy); A.lineTo(xx + w * 0.2, yy + w); A.closePath(); A.fill(); A.fillStyle = 'rgba(150,120,255,0.35)'; A.fillRect(xx - w, yy - 1, w * 2, 1.5); }
+    for (let i = 0; i < 16; i++) { const xx = r() * TW, yy = 280 + r() * 240, w = 12 + r() * 26; isle(A, r, xx, yy, w, w * 1.1, 'rgba(56,42,116,0.85)', 'rgba(20,14,48,0.85)', 'rgba(90,70,170,0.8)', 'rgba(170,140,255,0.35)'); }
     // đảo nổi lớn mang đền hoang, thác đổ vào hư không
-    { const cx = 340, yy = 400, w = 230; const g = B.createLinearGradient(0, yy, 0, yy + 200); g.addColorStop(0, '#3a2a6a'); g.addColorStop(1, '#100a26'); B.fillStyle = g; B.beginPath(); B.moveTo(cx - w, yy); B.lineTo(cx + w, yy); B.lineTo(cx + w * 0.5, yy + 90); B.lineTo(cx + w * 0.15, yy + 200); B.lineTo(cx - w * 0.3, yy + 120); B.lineTo(cx - w * 0.7, yy + 60); B.closePath(); B.fill(); B.fillStyle = '#4a3a8a'; B.fillRect(cx - w, yy - 6, w * 2, 8);
+    { const cx = 340, yy = 400, w = 230; isle(B, r, cx, yy, w, 200, '#3a2a6a', '#100a26', '#4a3a8a', 'rgba(180,150,255,0.4)');
       pagoda(B, cx - 40, yy - 4, 0.75, '#22184a', 4, '#b48aff'); for (let k = 0; k < 3; k++) { B.fillStyle = '#22184a'; column(B, cx + 90 + k * 40, yy - 4, 70 - k * 18, 12, '#2a1e58', k > 0, r, -1); }
       B.globalCompositeOperation = 'lighter'; const gw = B.createLinearGradient(0, yy, 0, yy + 240); gw.addColorStop(0, 'rgba(180,160,255,0.6)'); gw.addColorStop(1, 'rgba(180,160,255,0)'); B.fillStyle = gw; B.fillRect(cx + w - 30, yy, 14, 240); B.fillRect(cx + w - 12, yy, 5, 200); over(B); }
-    for (let i = 0; i < 6; i++) { const xx = 700 + r() * 800, yy = 300 + r() * 160, w = 30 + r() * 40; B.fillStyle = '#2a1e58'; B.beginPath(); B.moveTo(xx - w, yy); B.lineTo(xx + w, yy); B.lineTo(xx, yy + w * 1.2); B.closePath(); B.fill(); B.fillStyle = 'rgba(150,120,255,0.4)'; B.fillRect(xx - w, yy - 2, w * 2, 2); }
-    for (let i = 0; i < 7; i++) { const xx = r() * TW, yy = 300 + r() * 220, w = 60 + r() * 80; for (const dx of wrapOff(xx, w)) { const X = xx + dx, g = C.createLinearGradient(0, yy, 0, yy + w * 0.9); g.addColorStop(0, '#3a2a68'); g.addColorStop(1, '#140e30'); C.fillStyle = g; C.beginPath(); C.moveTo(X - w, yy); C.lineTo(X + w, yy); C.lineTo(X + w * 0.3, yy + w * 0.9); C.lineTo(X - w * 0.4, yy + w * 0.6); C.closePath(); C.fill(); C.fillStyle = '#4a3a8a'; C.fillRect(X - w, yy - 6, w * 2, 8);
+    for (let i = 0; i < 6; i++) { const xx = 700 + r() * 800, yy = 300 + r() * 160, w = 30 + r() * 40; isle(B, r, xx, yy, w, w * 1.2, '#30245e', '#120c2a', '#3a2c70', 'rgba(150,120,255,0.4)'); }
+    for (let i = 0; i < 7; i++) { const xx = r() * TW, yy = 300 + r() * 220, w = 60 + r() * 80; for (const dx of wrapOff(xx, w)) { const X = xx + dx; isle(C, srand(xx * 7 | 0), X, yy, w, w * 0.9, '#3a2a68', '#140e30', '#4a3a8a', 'rgba(190,160,255,0.45)');
       bglow(C, X, yy - 2, w * 0.9, '#9a7aff', 0.12, 1);
       for (let k = 0; k < 3; k++) crystal(C, X - w * 0.6 + k * w * 0.5 + r() * 10, yy - 6, 14 + r() * 26, 5 + r() * 5, '#b48aff', 0.8); } }
     for (let i = 0; i < 9; i++) { const xx = 60 + i * 180 + r() * 60, h = 120 + r() * 200, w = 16 + r() * 18; crystal(D, xx, 604, h, w, '#5a3aa8', 0.95, (r() - 0.5) * 0.3); crystal(D, xx + w * 1.3, 604, h * 0.5, w * 0.6, '#7a5ad0', 0.95, 0.2); bglow(D, xx, 604 - h * 0.6, w * 3, '#b48aff', 0.18, 1); }
@@ -673,7 +693,31 @@ function rimPass(l, lx, ly, col, a, w, t, soft) { const c = l.c, k = soft ? 0.5 
   tx.globalCompositeOperation = 'destination-out'; for (const q of [-1, 0, 1]) if (!q || Math.abs(dx) > 0.01) tx.drawImage(c, -dx + q * W, -dy, W, H);
   if (dy > 0) tx.fillRect(0, H - dy - 1, W, dy + 2); else if (dy < 0) tx.fillRect(0, 0, W, -dy + 1);
   const x = l.x; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = a; x.drawImage(t, 0, 0, W, H, 0, 0, c.width, c.height); x.restore(); }
-let RT = null, RM = null, GRA = null, GRB = null; // canvas tạm dùng chung cho rimPass / mặt nạ alpha khi chỉnh màu (không cấp phát lại mỗi lớp)
+// ---------- chất liệu tranh vẽ (dùng chung mọi bản đồ, dựng một lần mỗi phiên/luồng) ----------
+// NZ: nhiễu giá trị lặp liền theo chiều ngang (đệm 2 cột) → phóng to mượt thành vệt loang như lớp sơn lót; BR: ô nét cọ 320×160 (TW chia hết) lặp liền
+let NZ = null, BR = null;
+function nzC(w, h, seed) { const W2 = w + 4, c = cnv(W2, h), x = c.getContext('2d'), r = srand(seed), D = x.createImageData(W2, h), v = new Float32Array(w * h);
+  for (let k = 0; k < w * h; k++) v[k] = r(); for (let y = 0; y < h; y++) for (let j = 0; j < W2; j++) { const g = Math.round(v[y * w + ((j - 2 + w) % w)] * 255), o = (y * W2 + j) * 4; D.data[o] = D.data[o + 1] = D.data[o + 2] = g; D.data[o + 3] = 255; }
+  x.putImageData(D, 0, 0); return c; }
+function brushTile() { const c = cnv(320, 160), x = c.getContext('2d'), r = srand(4242); x.lineCap = 'round';
+  for (let k = 0; k < 520; k++) { const px = r() * 320, py = r() * 160, L = 6 + r() * 22, an = -0.5 + (r() - 0.5) * 0.7, lt = r() < 0.5; x.strokeStyle = lt ? 'rgba(255,255,255,' + (0.05 + r() * 0.12).toFixed(3) + ')' : 'rgba(0,0,0,' + (0.06 + r() * 0.14).toFixed(3) + ')'; x.lineWidth = 1 + r() * 3.2;
+    for (const dx of [-320, 0, 320]) for (const dy of [-160, 0, 160]) { const ax = px + dx, ay = py + dy; if (ax + L < 0 || ax - L > 320 || ay + L < 0 || ay - L > 160) continue; x.beginPath(); x.moveTo(ax - Math.cos(an) * L / 2, ay - Math.sin(an) * L / 2); x.quadraticCurveTo(ax, ay + (r() - 0.5) * 3, ax + Math.cos(an) * L / 2, ay + Math.sin(an) * L / 2); x.stroke(); } }
+  return c; }
+// (perf) mọi thứ dựng trên một ảnh xám trung tính nửa độ phân giải (vẽ thường, rẻ) rồi phủ lên lớp bằng ĐÚNG MỘT lần soft-light (xám 50% = không đổi)
+let PT = null;
+function paintTex(x, l, i, d, y0, V, g0) { const W = l.c.width, H = l.c.height, s = l.s, w2 = Math.ceil(W / 2), h2 = Math.ceil(H / 2);
+  if (!NZ) NZ = [nzC(36, 14, 77), nzC(150, 58, 91)]; if (!BR) BR = brushTile();
+  const T = PT || (PT = cnv(w2, h2)); if (T.width !== w2 || T.height !== h2) { T.width = w2; T.height = h2; } const t = T.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalAlpha = 1; t.globalCompositeOperation = 'source-over'; t.fillStyle = '#808080'; t.fillRect(0, 0, w2, h2); t.imageSmoothingEnabled = true; t.imageSmoothingQuality = 'high';
+  // vệt loang lớn (mây sơn) + vệt nhỏ; lớp gần đậm hơn, trời rất nhẹ
+  const kA = i ? 0.42 + d * 0.2 : 0.22; for (let j = 0; j < 2; j++) { const N = NZ[j]; t.globalAlpha = kA * (j ? 0.55 : 1); t.drawImage(N, 2, 0, N.width - 4, N.height, 0, 0, w2, h2); }
+  // ánh nắng/ánh trăng loang theo chiều ngang (hàm tuần hoàn TW → lặp liền): sáng ấm phía nguồn, tối lạnh phía khuất – tạo khối cho cả mảng nền phẳng
+  { const sx = V.sun ? V.sun[0] : TW / 2 + V.L[0] * TW * 0.3, g = t.createLinearGradient(0, 0, w2, 0), kc = V.key || V.rim;
+    for (let k = 0; k <= 8; k++) { const u = k / 8, dd = Math.abs(((u * TW - sx) / TW + 1.5) % 1 - 0.5) * 2, w = Math.pow(1 - dd, 2); g.addColorStop(u, w > 0.5 ? ca(kc, (w - 0.5) * 1.2) : ca(g0[1], (0.5 - w) * 1.1)); }
+    t.globalAlpha = Math.min(0.9, (V.keyK || 0.6) * (i ? 0.55 + d * 0.45 : 0.8)); t.fillStyle = g; t.fillRect(0, 0, w2, h2); }
+  // nét cọ: chỉ ở lớp có vật (không ở trời), đậm dần về gần; toạ độ thế giới → lặp liền theo TW
+  if (i) { t.globalAlpha = 0.3 + d * 0.4; t.setTransform(s / 2, 0, 0, s / 2, 0, -y0 * s / 2); t.fillStyle = t.createPattern(BR, 'repeat'); t.fillRect(0, y0, TW, LH - y0); }
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'soft-light'; x.imageSmoothingEnabled = true; x.drawImage(T, 0, 0, w2, h2, 0, 0, W, H); x.restore(); over(x); }
+let RT = null, RM = null; // canvas tạm dùng chung cho rimPass / mặt nạ alpha khi chỉnh màu (không cấp phát lại mỗi lớp)
 // chỉnh màu kiểu phim (một lần khi nạp): giảm bão hoà, bóng ngả lạnh / sáng ngả ấm, phối cảnh không khí, nén tương phản theo độ xa,
 // mờ theo chiều sâu (thu nhỏ rồi phóng lại – chạy mọi trình duyệt, không cần ctx.filter). Nền luôn nhạt & mềm hơn người đấu.
 const GR = { temple: [0.42, '#5a5c8a', 0.16], bamboo: [0.38, '#3a5a6a', 0.14], roof: [0.55, '#30365a', 0.12], snow: [0.22, '#6a7aa0', 0.12], volcano: [0.3, '#3a2030', 0.12], storm: [0.25, '#30384e', 0.12],
@@ -686,12 +730,8 @@ function grade(l, i, m, V, r, id) { const x = l.x, d = l.d, y0 = l.y0, g0 = V.gr
     const g = x.createLinearGradient(0, Math.max(y0, LH - 220), 0, LH); g.addColorStop(0, ca(V.mist, 0)); g.addColorStop(1, ca(V.mist, V.hz * 0.5 * (1 - d * 0.75))); x.fillStyle = g; x.fillRect(0, y0, TW, LH - y0); over(x);
     // viền sáng mảnh & mềm (không viền tối – đó là thứ làm nền trông như tranh hoạt hình)
     const [lx, ly] = V.L; rimPass(l, lx, ly, V.rim, V.rimA * (0.25 + 0.35 * d), 1.2 + d, t); rimPass(l, lx, ly, V.rim, V.rimA * 0.16 * (0.4 + d), 7, t, 1); }
-  // nét cọ: vệt ngang mảnh + hạt sơn, chỉ nằm trên phần đã vẽ
-  x.globalCompositeOperation = 'source-atop'; const area = (LH - y0) / LH, n1 = Math.round(260 * area), n2 = Math.round((i ? 2600 : 900) * area);
-  for (let k = 0; k < n1; k++) { x.fillStyle = r() < 0.5 ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.03)'; x.fillRect(r() * TW, y0 + r() * (LH - y0), 20 + r() * 70, 1 + r() * 2); }
-  // (perf) hạt sơn gom theo màu thành 2 lần tô (cùng thứ tự số ngẫu nhiên, cùng vị trí/cỡ) thay vì ~2600 lần đổi màu + tô; chỉ khác ở vài điểm hạt chồng nhau
-  { const GA = GRA || (GRA = []), GB = GRB || (GRB = []); GA.length = GB.length = 0; for (let k = 0; k < n2; k++) { const L = r() < 0.5 ? GA : GB, s2 = 1 + r() * 2.2; L.push(r() * TW, y0 + r() * (LH - y0), s2); }
-    for (let j = 0; j < 2; j++) { const L = j ? GB : GA; if (!L.length) continue; x.fillStyle = j ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.06)'; x.beginPath(); for (let i = 0; i < L.length; i += 3) x.rect(L[i], L[i + 1], L[i + 2], L[i + 2]); x.fill(); } }
+  // chất liệu tranh vẽ (một lần, rẻ): loang màu tần số thấp + nét cọ xiên theo hướng sáng (mẫu lặp liền), ánh nắng loang từ phía nguồn sáng
+  paintTex(x, l, i, d, y0, V, g0);
   // chỉnh màu: giảm bão hoà (xa giảm thêm), bóng lạnh phía dưới (nhân), nâng nền về màu sương (nén tương phản)
   x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalCompositeOperation = 'saturation'; x.fillStyle = 'rgba(128,128,128,' + Math.min(0.85, g0[0] + (1 - d) * 0.16).toFixed(3) + ')'; x.fillRect(0, 0, W, H);
@@ -899,6 +939,7 @@ const PLAT = {
     const pts = [[-10, 0]]; for (let k = 1; k < 9; k++) { const u = k / 9, xx = -10 + (pw + 20) * u, dd = D * Math.pow(Math.sin(u * Math.PI), 0.8) * (0.75 + r() * 0.4); pts.push([xx, dd]); } pts.push([pw + 10, 0]);
     const g = x.createLinearGradient(0, 0, 0, D); g.addColorStop(0, '#3e3474'); g.addColorStop(1, '#120e28'); x.fillStyle = g; x.beginPath(); x.moveTo(-12, -2); for (const [a, b] of pts) x.lineTo(a, b); x.lineTo(pw + 12, -2); x.fill();
     x.globalCompositeOperation = 'source-atop'; for (let k = 0; k < 7; k++) { const yy = D * (0.12 + k * 0.13) + (r() - 0.5) * 6, x0 = r() * pw * 0.5, x1 = x0 + pw * (0.3 + r() * 0.7); x.fillStyle = ca(k % 2 ? '#0a0818' : '#6a58b0', k % 2 ? 0.35 : 0.18); x.beginPath(); x.moveTo(x0, yy); x.quadraticCurveTo((x0 + x1) / 2, yy + (r() - 0.5) * 8, x1, yy + (r() - 0.5) * 5); x.lineTo(x1, yy + 2 + r() * 2); x.quadraticCurveTo((x0 + x1) / 2, yy + 3, x0, yy + 1.5); x.fill(); }
+    for (let k = 1; k < pts.length - 2; k++) { const [a, b] = pts[k], [a2, b2] = pts[k + 1], lit = (k < pts.length / 2) === (lx < 0); x.fillStyle = lit ? 'rgba(200,180,255,0.1)' : 'rgba(0,0,0,0.3)'; x.beginPath(); x.moveTo(a + (r() - 0.5) * 8, 3); x.lineTo(a, b); x.lineTo(a2, b2); x.lineTo(a + (a2 - a) * (0.3 + r() * 0.4), b * 0.3); x.fill(); x.strokeStyle = 'rgba(10,8,24,0.4)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(a, b); x.lineTo(a + (r() - 0.5) * 10, b * 0.35); x.stroke(); }
     { const gs = x.createLinearGradient(-10, 0, pw + 10, 0); gs.addColorStop(lx > 0 ? 0 : 1, ca('#000000', 0.35)); gs.addColorStop(lx > 0 ? 1 : 0, ca('#b8a0ff', 0.14)); x.fillStyle = gs; x.fillRect(-12, -6, pw + 24, D + 6); } x.globalCompositeOperation = 'source-over';
     x.fillStyle = sh(rk, 0.25); x.fillRect(-12, -4, pw + 24, 5); x.fillStyle = ca('#d8c8ff', 0.35); x.fillRect(-12, -4, pw + 24, 1);
     x.strokeStyle = '#1a1430'; x.lineWidth = 1; for (let i = 0; i < 6; i++) { const rx = 10 + r() * (pw - 20), ry = D * 0.3 + r() * D * 0.4; x.beginPath(); x.moveTo(rx, ry); x.quadraticCurveTo(rx + (r() - 0.5) * 10, ry + 14, rx + (r() - 0.5) * 8, ry + 22 + r() * 20); x.stroke(); }
