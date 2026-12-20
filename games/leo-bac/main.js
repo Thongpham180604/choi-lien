@@ -17,11 +17,15 @@ arcade({
     if (z >= 2) { ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 40; k++) ctx.fillRect((k * 97) % W, ((k * 61 + g.cam * 6) % H), 2, 2); } else { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 4; k++) { const y = ((k * 160 + g.cam * 10) % (H + 80)) - 40, x = (k * 113) % W; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.arc(x + 22, y - 6, 22, 0, 7); ctx.arc(x + 44, y, 16, 0, 7); ctx.fill(); } }
     const sx = (j) => W / 2 + (g.st[j].c - lerpC(g)) * DX, sy = (j) => PY + (g.cam - j) * DY;
     for (let j = Math.max(0, Math.floor(g.cam) - 6); j < Math.min(g.st.length, g.i + 16); j++) { const x = sx(j), y = sy(j); if (y < -30 || y > H + 30) continue; const hue = (j * 7 + z * 60) % 360;
-      ctx.fillStyle = 'hsl(' + hue + ',55%,62%)'; ctx.fillRect(x - SW / 2, y + 6, SW, SH - 6); ctx.fillStyle = 'hsl(' + hue + ',65%,78%)'; ctx.fillRect(x - SW / 2, y, SW, 8);
+      ctx.fillStyle = 'rgba(30,20,60,.16)'; ctx.fillRect(x - SW / 2 + 5, y + SH, SW - 2, 6);
+      ctx.fillStyle = 'hsl(' + hue + ',50%,50%)'; ctx.beginPath(); ctx.roundRect(x - SW / 2, y + 6, SW, SH - 6, [0, 0, 6, 6]); ctx.fill();
+      ctx.fillStyle = 'hsl(' + hue + ',55%,62%)'; ctx.beginPath(); ctx.roundRect(x - SW / 2, y + 6, SW - 6, SH - 9, [0, 0, 4, 4]); ctx.fill();
+      ctx.fillStyle = 'hsl(' + hue + ',70%,80%)'; ctx.beginPath(); ctx.roundRect(x - SW / 2, y, SW, 9, 4); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(x - SW / 2 + 4, y + 2, SW - 8, 2);
       if (g.st[j].coin && j > g.i) { const s = Math.abs(Math.cos(api.t * 4 + j)); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(x, y - 14, 7 * s + 1, 7, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#c99a2e'; ctx.lineWidth = 1.5; ctx.stroke(); }
       if (j % 100 === 0 && j > 0) text(ctx, j + '', x, y + 19, 11, '#fff', 'center', 900); }
     const px = sx(g.i), py = sy(g.i) - 14 - Math.sin(g.hop * Math.PI) * 14 + g.fall * g.fall * 400; bong(ctx, px, py, 14, { look: g.face, sq: g.hop * 0.15 });
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(40, 24, W - 80, 16, 8); ctx.fill(); ctx.fillStyle = g.bar < 0.25 ? '#e8536f' : g.bar < 0.5 ? '#f2c14e' : '#3fb47a'; ctx.beginPath(); ctx.roundRect(42, 26, (W - 84) * clamp(g.bar, 0, 1), 12, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(40, 24, W - 80, 16, 8); ctx.fill(); ctx.fillStyle = g.bar < 0.25 ? '#e8536f' : g.bar < 0.5 ? '#f2c14e' : '#3fb47a'; ctx.beginPath(); ctx.roundRect(42, 26, Math.max(6, (W - 84) * clamp(g.bar, 0, 1)), 12, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(48, 28, Math.max(0, (W - 96) * clamp(g.bar, 0, 1)), 3);
+    if (g.bar < 0.25 && api.state === 'run') { ctx.strokeStyle = 'rgba(232,83,111,' + (0.4 + 0.4 * Math.sin(api.t * 16)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(38, 22, W - 76, 20, 10); ctx.stroke(); }
     const dark = z >= 2; text(ctx, String(g.i), W / 2, 86, 40, dark ? 'rgba(255,255,255,.85)' : 'rgba(53,45,92,.75)', 'center', 900); hud(ctx, [['coin', String(g.coins)]].concat(g.guard ? [['chute', String(g.guard)]] : [], [['star', T(s0[2], s0[3])]]), W / 2, 110, 12.5, dark ? '#e6defa' : '#655e85');
     if (api.state === 'run' && g.i < 3) { text(ctx, '◀', 40, H - 60, 34, 'rgba(108,88,191,.35)', 'center', 900); text(ctx, '▶', W - 40, H - 60, 34, 'rgba(108,88,191,.35)', 'center', 900); }
   }
