@@ -1,5 +1,6 @@
 // Vật Tay – kim lực chạy qua lại, chạm đúng lúc kim vào vùng xanh để ép tay đối thủ. Chạm trượt vào vùng đỏ sẽ bị trượt tay. Giữ (hoặc giữ phím) để gồng chống đỡ, tốn sức.
 import { duel, Hub, T, icon } from './duel.js';
+let GR = null;
 const W = 360, H = 600, CX = W / 2, CY = H / 2, COL = ['#7b68c8', '#e8536f'];
 duel({
   W, H, split: 'tb', rounds: 5, aiDelay: 0, // trò canh nhịp: máy tự có sai số theo bậc, không cộng thêm độ trễ phản xạ
@@ -25,8 +26,8 @@ duel({
     return { x: 0, y: 0, a: go || sloppy, hold: brace && !go }; },
   onEnd(i, mode, wins) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) { Hub.unlock('win'); if (wins[1] === 0) Hub.unlock('iron'); } },
   draw(ctx, g, t) {
-    const bg = ctx.createRadialGradient(CX, CY, 40, CX, CY, 380); bg.addColorStop(0, '#6b5a8f'); bg.addColorStop(1, '#2e2646'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    const spot = ctx.createRadialGradient(CX, CY, 10, CX, CY, 230); spot.addColorStop(0, 'rgba(255,240,200,.35)'); spot.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = spot; ctx.fillRect(0, 0, W, H);
+    if (!GR) { /* chuyển sắc nền dựng một lần thay vì mỗi khung hình */ const bg = ctx.createRadialGradient(CX, CY, 40, CX, CY, 380); bg.addColorStop(0, '#6b5a8f'); bg.addColorStop(1, '#2e2646'); const spot = ctx.createRadialGradient(CX, CY, 10, CX, CY, 230); spot.addColorStop(0, 'rgba(255,240,200,.35)'); spot.addColorStop(1, 'rgba(255,240,200,0)'); GR = [bg, spot]; }
+    ctx.fillStyle = GR[0]; ctx.fillRect(0, 0, W, H); ctx.fillStyle = GR[1]; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect(24, 158, W - 40, 300, 22); ctx.fill(); ctx.fillStyle = '#c9a77a'; ctx.beginPath(); ctx.roundRect(20, 150, W - 40, 300, 22); ctx.fill(); ctx.fillStyle = '#d8b88a'; ctx.beginPath(); ctx.roundRect(28, 158, W - 56, 284, 18); ctx.fill();
     ctx.strokeStyle = 'rgba(140,100,60,.25)'; ctx.lineWidth = 1; ctx.beginPath(); for (let y = 172; y < 440; y += 14) { ctx.moveTo(32, y); ctx.bezierCurveTo(120, y + 5, 240, y - 5, W - 32, y); } ctx.stroke(); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(CX, CY, 30, 0, 7); ctx.fill(); ctx.fillStyle = '#d8b88a'; ctx.beginPath(); ctx.arc(CX, CY, 26, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.fillRect(28, CY + 8, W - 56, 4); ctx.fillStyle = 'rgba(232,83,111,.25)'; ctx.fillRect(28, CY - 12, W - 56, 4);

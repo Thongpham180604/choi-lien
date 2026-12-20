@@ -1,6 +1,7 @@
 // Xoay Góc – đặt một viên bi rồi xoay một trong bốn góc bàn 90°. Ai có 5 viên thẳng hàng trước thắng.
 import { boardGame, Hub, T, text } from './board.js';
 import { piece, ring } from './grid.js';
+let BG = null; // nền chuyển sắc dựng một lần
 const N = 6, CS = 44, W = 360, BW = N * CS, OX = (W - BW) / 2, OY = 76, H = OY + BW + 56;
 const LINES = []; { const add = (c) => LINES.push(c);
   for (let y = 0; y < N; y++) for (let s = 0; s < 2; s++) add([0, 1, 2, 3, 4].map((k) => y * N + s + k));
@@ -41,7 +42,7 @@ boardGame({
   onMove(m, a, b, ui) { ui.rq = m[1]; ui.rd = m[2]; Hub.sound.tone(470, 0.12, 'triangle', 0.1); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.n <= 13) Hub.unlock('fast'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     const human = ui.mode === 'duo' || s.p === 1;
     text(ctx, ui.sel != null && human ? T('Giờ chọn một nút để xoay góc bàn', 'Now pick an arrow to rotate a quarter') : T('Đặt bi rồi xoay một góc · 5 bi thẳng hàng thắng', 'Place, then twist a quarter · 5 in a row wins'), W / 2, 24, 12, ui.sel != null ? '#6c58bf' : '#655e85', 'center', 800);
     for (let q = 0; q < 4; q++) { const ox = OX + (q % 2) * CS * 3, oy = OY + (q >> 1) * CS * 3; ctx.save(); const anim = ui.last && ui.rq === q && ui.t < 0.35 ? (1 - ui.t / 0.35) * -ui.rd * Math.PI / 2 : 0;

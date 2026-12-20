@@ -57,7 +57,7 @@ export function duel(cfg) {
   function update(dt) {
     tg += dt; P.update(dt); flash = Math.max(0, flash - dt * 4); shake = Math.max(0, shake - dt * 30); bannerT += dt; goT = Math.max(0, goT - dt);
     if (stop > 0) { stop -= dt; return; } // khựng hình ngắn khi có điểm – cú đánh "có lực" hơn
-    if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; goT = 0.6; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
+    if (state === 'count') { const n0 = Math.ceil(cd / 0.8); cd -= dt; if (cd > 0 && Math.ceil(cd / 0.8) < n0) Hub.sound.tone(520, 0.06, 'sine', 0.08); /* tiếng tích mỗi nhịp đếm ngược */ if (cd <= 0) { state = 'play'; goT = 0.6; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
     if (state === 'play') { const a = ctl(0); let b;
       if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì

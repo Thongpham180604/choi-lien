@@ -70,7 +70,7 @@ export function puzzle(cfg) {
   const hasHint = !!cfg.reveal && !cfg.noUndo;
   const BTN = hasHint ? { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], title: [60, 6, W - 120, 46], undo: [W / 2 - 168, H - 52, 108, 40], hint: [W / 2 - 54, H - 52, 108, 40], reset: [W / 2 + 60, H - 52, 108, 40] }
     : { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], title: [60, 6, W - 120, 46], undo: [W / 2 - 128, H - 52, 120, 40], reset: cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : [W / 2 + 8, H - 52, 120, 40] };
-  const inR = (x, y, r) => r && x >= r[0] - 4 && y >= r[1] - 4 && x <= r[0] + r[2] + 4 && y <= r[1] + r[3] + 4; // vùng chạm rộng hơn nút vẽ một chút
+  const inR = (x, y, r) => r && x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   // bảng chọn màn
   const GP = [14, 64, W - 28, H - 128];
   const gcols = 5, gcell = () => { const n = cfg.count(mode), rows = Math.ceil(n / gcols), cw = (GP[2] - 24) / gcols, ch = Math.min(cw, (GP[3] - 110) / rows); return { n, rows, cw, ch, x0: GP[0] + 12, y0: GP[1] + 64 }; };
@@ -157,4 +157,4 @@ export function puzzle(cfg) {
   return { go, get s() { return s; } };
 }
 function arrow(ctx, r, dir, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1], r[2], r[3], 12, '#ece6fb'); const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2; ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(cx + dir * 7, cy); ctx.lineTo(cx - dir * 5, cy - 8); ctx.lineTo(cx - dir * 5, cy + 8); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
-function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; if (on) panel(ctx, r[0], r[1] + 2.5, r[2], r[3], r[3] / 2, 'rgba(90,70,160,.16)'); panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); if (label) text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }
+function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); if (label) text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }

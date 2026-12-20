@@ -146,8 +146,9 @@ R.safe = {
   start(c) {
     const p = L.genSafe(c.d, c.l, c.attempt); c.p = p; c.cur = []; c.hist = []; c.known = {};
     $('pl-ask').textContent = T('Mã gồm ' + p.len + ' chữ số từ 0 đến ' + (p.base - 1) + (p.rep ? ', có thể lặp' : ', không lặp') + '. Còn ' + p.tries + ' lượt.', p.len + ' digits from 0 to ' + (p.base - 1) + (p.rep ? ', may repeat' : ', no repeats') + '. ' + p.tries + ' tries.');
-    board().innerHTML = '<p class="legend"><i style="background:#3fb47a"></i>' + T('đúng số đúng chỗ', 'right digit, right place') + '<i style="background:#f2c14e"></i>' + T('đúng số sai chỗ', 'right digit, wrong place') + '</p><div class="safe" id="hist"></div><div class="kb" id="kp" style="max-width:380px"></div>';
-    $('kp').innerHTML = Array.from({ length: p.base }, (_, i) => '<button data-k="' + i + '">' + i + '</button>').join('') + '<button class="w2" data-k="DEL">⌫</button><button class="ok w2" data-k="OK">' + T('Thử', 'Try') + '</button>';
+    board().innerHTML = '<p class="legend"><i style="background:#3fb47a"></i>' + T('đúng số đúng chỗ', 'right digit, right place') + '<i style="background:#f2c14e"></i>' + T('đúng số sai chỗ', 'right digit, wrong place') + '</p><div class="safe" id="hist"></div><div class="kpad" id="kp"></div>';
+    // bàn phím số: các số chia đều 2 hàng (nút to, dễ bấm), hàng dưới là Xoá + Thử
+    $('kp').innerHTML = '<div class="kb" style="grid-template-columns:repeat(' + Math.ceil(p.base / 2) + ',minmax(0,1fr))">' + Array.from({ length: p.base }, (_, i) => '<button data-k="' + i + '">' + i + '</button>').join('') + '</div><div class="kb" style="grid-template-columns:1fr 2fr"><button data-k="DEL" aria-label="' + T('Xoá', 'Delete') + '">⌫</button><button class="ok" data-k="OK">' + T('Thử', 'Try') + '</button></div>';
     $('kp').onclick = (e) => { const b = e.target.closest('[data-k]'); if (b) this.key(c, b.dataset.k); };
     this.draw(c);
   },

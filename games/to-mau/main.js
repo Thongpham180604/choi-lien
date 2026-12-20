@@ -88,6 +88,7 @@ function undo() {
   p.grid = p.hist.pop(); p.moves--; anim = null;
   Hub.sound.play('click'); hud(); markCurrent(); draw(); Hub.save({ p });
 }
+const pops = [];
 function draw() {
   if (!p) return;
   const n = p.n, cs = SZ / n, now = performance.now();
@@ -104,8 +105,14 @@ function draw() {
     }
     const x = (i % n) * cs, y = ((i / n) | 0) * cs;
     ctx.fillStyle = col(c); ctx.fillRect(x, y, cs + 0.6, cs + 0.6);
+    // ô có khối nổi nhẹ: viền sáng trên-trái, bóng dưới-phải
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x, y, cs, cs * 0.14); ctx.fillStyle = 'rgba(0,0,0,.08)'; ctx.fillRect(x, y + cs * 0.86, cs, cs * 0.14);
+    if (anim && anim.from[i] !== undefined && !Hub.reducedMotion) { const k = (now - (anim.t0 + anim.dist[i] * 22)) / 200; if (k >= 0 && k < 1) { still = true; pops.push(i, k); } }
     if (cb) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillText(SYM[c], x + cs / 2, y + cs / 2 + 1); }
   }
+  // ô vừa đổi màu nảy lên một nhịp (vẽ sau cùng để nằm trên các ô bên cạnh)
+  for (let j = 0; j < pops.length; j += 2) { const i = pops[j], k = pops[j + 1], s = 1 + Math.sin(k * Math.PI) * 0.22, x = (i % n) * cs + cs / 2, y = ((i / n) | 0) * cs + cs / 2, h = cs * s / 2; ctx.fillStyle = col(p.grid[i]); ctx.beginPath(); ctx.roundRect(x - h, y - h, h * 2, h * 2, cs * 0.18); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,' + (0.35 * (1 - k)).toFixed(3) + ')'; ctx.fill(); }
+  pops.length = 0;
   // viền vùng đang sở hữu
   const reg = region(p.grid, p.n).dist;
   ctx.strokeStyle = dark ? '#fff' : '#352d5c'; ctx.lineWidth = 2.5; ctx.beginPath();

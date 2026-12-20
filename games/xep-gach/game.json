@@ -15,8 +15,8 @@
   "controls": {
     "keyboard": "← → di chuyển · ↓ rơi nhanh · ↑ xoay phải · Z xoay trái · Space thả thẳng · C, X hoặc Shift giữ khối",
     "keyboard_en": "← → move · ↓ soft drop · ↑ rotate right · Z rotate left · Space hard drop · C, X or Shift hold",
-    "touch": "Nút ◀ ▶ di chuyển, ▼ rơi nhanh, ▲ xoay, nút THẢ thả thẳng, nút GIỮ cất khối. Chạm vào bàn để xoay.",
-    "touch_en": "◀ ▶ move, ▼ soft drop, ▲ rotate, DROP for hard drop, HOLD to store. Tap the board to rotate."
+    "touch": "Trên bàn: kéo ngang để dời khối, kéo xuống để rơi nhanh, vuốt nhanh xuống để thả thẳng, vuốt lên để cất khối, chạm để xoay (chạm phía trái xoay ngược). Hoặc dùng nút ◀ ▶ ▼ ▲, THẢ, GIỮ.",
+    "touch_en": "On the board: drag sideways to move, drag down to soft drop, flick down to hard drop, flick up to hold, tap to rotate (tap the left side to rotate back). Or use the ◀ ▶ ▼ ▲, DROP and HOLD buttons."
   },
   "modes": [
     { "id": "easy", "name": "Dễ", "name_en": "Easy" },

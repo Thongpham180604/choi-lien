@@ -1,6 +1,7 @@
 // Vây Vua – cờ vây vua kiểu Bắc Âu trên bàn 9×9. Phe Tím: vua + 8 vệ binh, cần đưa vua chạy ra mép bàn. Phe Hồng: 16 quân tấn công đi trước, kẹp bắt quân và vây bắt vua.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, ring, board, pick2 } from './grid.js';
+let BG = null; // nền chuyển sắc dựng một lần
 const N = 9, CS = 36, W = 360, OX = (W - N * CS) / 2, OY = 58, H = OY + N * CS + 46, TH = 40, K = 3;
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const side = (v) => (v === 2 ? 2 : v ? 1 : 0);
@@ -37,6 +38,8 @@ function aiMove(s, lv, cb) {
   cb(best);
 }
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
+// quân vừa đi trượt mượt từ ô cũ sang ô mới
+const slide = (i, ui) => { const p = pos(i); if (!ui.last || ui.last[1] !== i || ui.t >= 0.22) return p; const q = pos(ui.last[0]), k = 1 - Math.pow(1 - ui.t / 0.22, 3); return [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]; };
 boardGame({
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím (phe Vua)', 'Purple (King)') : T('Hồng (vây bắt)', 'Pink (Hunters)')) : p === 1 ? T('Bạn (phe Vua)', 'You (King)') : T('Máy (vây bắt)', 'CPU (Hunters)')),
@@ -49,14 +52,14 @@ boardGame({
   onMove(m, a, b, ui, P, by) { const [x, y] = pos(m[1]); P.burst(x, y, by === 1 ? '#7b68c8' : '#e8536f', b.cap ? 18 : 6, b.cap ? 150 : 90, 0); Hub.sound.tone(b.cap ? 300 : by === 1 ? 520 : 400, b.cap ? 0.14 : 0.06, b.cap ? 'square' : 'triangle', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.b.filter((v) => v === 1).length >= 6) Hub.unlock('guard'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     text(ctx, T('Đưa 👑 ra mép bàn · kẹp 2 bên để bắt quân', 'Get the 👑 to any edge · sandwich pieces to capture'), W / 2, 30, 12, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
     ctx.fillStyle = 'rgba(242,193,78,.18)'; ctx.fillRect(OX, OY, N * CS, CS / 6); ctx.fillRect(OX, OY + N * CS - CS / 6, N * CS, CS / 6); ctx.fillRect(OX, OY, CS / 6, N * CS); ctx.fillRect(OX + N * CS - CS / 6, OY, CS / 6, N * CS);
     { const [x, y] = pos(TH); ctx.strokeStyle = '#c9a646'; ctx.lineWidth = 2; ctx.strokeRect(x - CS / 2 + 4, y - CS / 2 + 4, CS - 8, CS - 8); if (s.b[TH] !== K) text(ctx, '♛', x, y + 6, 16, 'rgba(201,166,70,.5)', 'center', 900); }
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.3)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     const kp = s.b.indexOf(K);
-    for (let i = 0; i < 81; i++) if (s.b[i]) { const [x, y] = pos(i); if (s.b[i] === K) { ctx.fillStyle = 'rgba(242,193,78,' + (0.35 + Math.sin(t * 4) * 0.12) + ')'; ctx.beginPath(); ctx.arc(x, y, CS * 0.5, 0, 7); ctx.fill(); piece(ctx, x, y, CS * 0.4, 1); text(ctx, '👑', x, y + 5, 15, '#fff', 'center', 900); } else piece(ctx, x, y, CS * 0.34, s.b[i]); }
+    for (let i = 0; i < 81; i++) if (s.b[i]) { const [x, y] = slide(i, ui); if (s.b[i] === K) { ctx.fillStyle = 'rgba(242,193,78,' + (0.35 + Math.sin(t * 4) * 0.12) + ')'; ctx.beginPath(); ctx.arc(x, y, CS * 0.5, 0, 7); ctx.fill(); piece(ctx, x, y, CS * 0.4, 1); text(ctx, '👑', x, y + 5, 15, '#fff', 'center', 900); } else piece(ctx, x, y, CS * 0.34, s.b[i]); }
     if (kp >= 0 && kingPaths(s.b) && !s.w) { const kx = kp % N, ky = (kp / N) | 0; ctx.strokeStyle = 'rgba(242,193,78,.6)'; ctx.lineWidth = 2; ctx.setLineDash([3, 4]); for (const [dx, dy] of D4) { let cx = kx + dx, cy = ky + dy, ok = true; while (cx >= 0 && cy >= 0 && cx < N && cy < N) { if (s.b[cy * N + cx]) { ok = false; break; } cx += dx; cy += dy; } if (ok && (cx !== kx + dx || cy !== ky + dy)) { const [a, b] = pos(kp); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(a + dx * CS * Math.max(Math.abs(cx - kx), Math.abs(cy - ky) ) - dx * CS / 2, b + dy * CS * Math.max(Math.abs(cx - kx), Math.abs(cy - ky)) - dy * CS / 2); ctx.stroke(); } } ctx.setLineDash([]); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.46); for (const m of moves(s)) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ctx.fillStyle = edge(m[1]) && s.b[ui.sel] === K ? 'rgba(242,193,78,.9)' : 'rgba(123,104,200,.45)'; ctx.beginPath(); ctx.arc(a, b, 5.5, 0, 7); ctx.fill(); } }
     text(ctx, T('Vua ở/gần ngai ♛ phải bị vây 4 phía; ra xa chỉ cần kẹp 2 bên', 'King on/next to the throne ♛ needs 4 hunters; elsewhere 2 sides'), W / 2, H - 14, 10.5, '#655e85', 'center', 700);

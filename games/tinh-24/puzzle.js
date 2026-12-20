@@ -55,8 +55,9 @@ export function puzzle(cfg) {
   function gridTap(x, y) { if (y > H - 58) return openGrid(false); const c = Math.floor((x - GX) / GW), r = Math.floor((y - GY) / GW), i = r * GC + c; if (c < 0 || c >= GC || r < 0 || i >= cfg.count(mode)) return; if (i > unlocked()) { Hub.sound.play('error'); return; } grid = false; load(i); Hub.sound.play('click'); }
   const BTN = cfg.solve ? { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], undo: [W / 2 - 168, H - 52, 106, 40], hint: [W / 2 - 53, H - 52, 106, 40], reset: [W / 2 + 62, H - 52, 106, 40] } : { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], undo: [W / 2 - 128, H - 52, 120, 40], reset: [W / 2 + 8, H - 52, 120, 40] };
   const inR = (x, y, r) => x >= r[0] - 4 && y >= r[1] - 4 && x <= r[0] + r[2] + 4 && y <= r[1] + r[3] + 4; // vùng chạm rộng hơn nút vẽ một chút
+  const rip = { x: 0, y: 0, t: 9 }; // gợn tròn tại chỗ chạm – phản hồi tức thì cho mọi cú chạm
   pointer(C.cv, W, H, {
-    down(x, y) { if (Hub.paused) return; if (grid) return gridTap(x, y);
+    down(x, y) { if (Hub.paused) return; rip.x = x; rip.y = y; rip.t = 0; if (grid) return gridTap(x, y);
       if (!won && inR(x, y, TITLE)) return openGrid(true);
       if (won) { if (wonT > 0.5) { if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
       if (inR(x, y, BTN.prev)) return nav(-1); if (inR(x, y, BTN.next)) return nav(1);
@@ -87,7 +88,7 @@ export function puzzle(cfg) {
       btn(ctx, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset, T('⟲ Chơi lại', '⟲ Reset'), moves > 0 && !won, '#ece6fb', '#6c58bf');
       if (BTN.hint) { btn(ctx, BTN.hint, T('Gợi ý ', 'Hint ') + hints, hints > 0 && !won, '#fff2c9', '#a8781e'); }
       if (cfg.hint && !won) { const h = cfg.hint(s, mode); if (h) text(ctx, h, W / 2, H - BOT - 6, 11, '#8a83a8', 'center', 700); }
-      P.draw(ctx);
+      P.draw(ctx); if (rip.t < 0.35) { rip.t += 1 / 60; const k = rip.t / 0.35; ctx.strokeStyle = 'rgba(108,88,191,' + (0.45 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(rip.x, rip.y, 8 + k * 22, 0, 6.2832); ctx.stroke(); }
       if (won) { const a = Math.min(1, wonT * 3), st = starsOf(lv); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(40,32,78,.4)'; ctx.fillRect(0, 0, W, H);
         const ph = cfg.par ? 168 : 132, py = H / 2 - ph / 2; ctx.save(); ctx.shadowColor = 'rgba(30,20,70,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, W / 2 - 145, py, 290, ph, 22, '#fff'); ctx.restore();
         accent(ctx, W / 2 - 145, py, 290, ph, 22, '#3fb47a', 8);
