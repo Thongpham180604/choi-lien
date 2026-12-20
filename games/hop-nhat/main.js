@@ -13,7 +13,7 @@ const CAR = career({
   unlocks: [{ lv: 2, vi: 'Hiện đường rơi rõ hơn', en: 'Clearer drop guide' }, { lv: 3, vi: 'Búa phá trái (nhận khi tạo Táo trở lên)', en: 'Hammer (earned from Apple+)' }, { lv: 5, vi: 'Bắt đầu với 1 búa', en: 'Start with a hammer' }, { lv: 8, vi: 'Đổi trái đang cầm (phím X)', en: 'Swap held fruit (X key)' }]
 });
 let s, state, tg = 0, aimX = W / 2, cool = 0, overT = 0, hammer = false, chainT = 0, chain = 0;
-const HB = [18, 58, 36, 36], SB = [60, 58, 36, 36], inB = (x, y, b) => x >= b[0] && y >= b[1] && x <= b[0] + b[2] && y <= b[1] + b[3];
+const HB = [14, 54, 44, 44], SB = [64, 54, 44, 44], inB = (x, y, b) => x >= b[0] && y >= b[1] && x <= b[0] + b[2] && y <= b[1] + b[3];
 function reset() { s = { b: [], score: 0, next: rnd(), cur: rnd(), best: 0, hm: CAR.has(5) ? 1 : 0, swaps: CAR.has(8) ? 2 : 0, drops: 0 }; state = 'ready'; P.clear(); overT = 0; hammer = false; chain = 0; CAR.begin(); }
 function swap() { if (!s.swaps || state === 'over') return; s.swaps--; [s.cur, s.next] = [s.next, s.cur]; Hub.sound.play('click'); }
 function rnd() { return Math.floor(Math.random() * 5); }
@@ -74,9 +74,16 @@ function fruit(ctx, k, x, y, r, pop) {
   ctx.fillStyle = '#352d5c'; const e = Math.max(1.5, rr * 0.09); ctx.beginPath(); ctx.arc(x - rr * 0.28, y + rr * 0.05, e, 0, 7); ctx.arc(x + rr * 0.28, y + rr * 0.05, e, 0, 7); ctx.fill();
   ctx.strokeStyle = '#352d5c'; ctx.lineWidth = Math.max(1, e * 0.6); ctx.beginPath(); ctx.arc(x, y + rr * 0.15, rr * 0.13, 0.2, Math.PI - 0.2); ctx.stroke();
 }
+let BGG = null, JAR = null;
 function render() {
-  const ctx = C.ctx; ctx.fillStyle = '#fff6e8'; ctx.fillRect(0, 0, W, H);
-  panel(ctx, L - 6, 108, R - L + 12, B - 108 + 8, 16, '#f6e2c4'); panel(ctx, L, 112, R - L, B - 112, 12, '#fffaf2');
+  const ctx = C.ctx;
+  if (!BGG) { BGG = ctx.createLinearGradient(0, 0, 0, H); BGG.addColorStop(0, '#fff3df'); BGG.addColorStop(1, '#f9dfc0'); JAR = ctx.createLinearGradient(L, 0, R, 0); JAR.addColorStop(0, 'rgba(255,255,255,.92)'); JAR.addColorStop(0.5, 'rgba(255,252,246,.98)'); JAR.addColorStop(1, 'rgba(250,238,222,.95)'); }
+  ctx.fillStyle = BGG; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc((k * 71 + 30) % W, 120 + ((k * 113) % (H - 160)), 18 + (k % 3) * 10, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#c99566'; ctx.beginPath(); ctx.roundRect(L - 14, B + 3, R - L + 28, 11, 5); ctx.fill();
+  ctx.save(); ctx.shadowColor = 'rgba(140,90,40,.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; panel(ctx, L - 6, 108, R - L + 12, B - 108 + 8, 16, '#f2d7b0'); ctx.restore();
+  panel(ctx, L, 112, R - L, B - 112, 12, JAR);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.roundRect(L + 6, 122, 6, B - 150, 3); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.roundRect(L + 16, 122, 3, (B - 150) * 0.6, 2); ctx.fill();
   ctx.strokeStyle = overT > 0 ? 'rgba(232,83,111,' + (0.4 + Math.sin(tg * 15) * 0.3) + ')' : 'rgba(232,83,111,.25)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, TOP); ctx.lineTo(R, TOP); ctx.stroke(); ctx.setLineDash([]);
   if (state !== 'over' && cool <= 0 && !hammer) { ctx.strokeStyle = CAR.has(2) ? 'rgba(123,104,200,.55)' : 'rgba(123,104,200,.25)'; ctx.lineWidth = CAR.has(2) ? 2 : 1; ctx.beginPath(); ctx.moveTo(aimX, 110); ctx.lineTo(aimX, B); ctx.stroke(); }
   for (const o of s.b) fruit(ctx, o.k, o.x, o.y, o.r, o.pop);

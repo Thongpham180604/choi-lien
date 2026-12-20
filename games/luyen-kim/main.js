@@ -53,7 +53,8 @@ idle({
   key(c, st, ui, api) { if (c === 'ArrowLeft') this.click('prev', st, ui, api); if (c === 'ArrowRight') this.click('next', st, ui, api); if (c === 'KeyH') this.click('hint', st, ui, api); if (c === 'Escape') { ui.fresh = null; ui.book = false; st.a = st.b = -1; } if (c === 'Enter' && ui.fresh) ui.fresh = null; },
   frame(dt, st, ui) { if (ui.hintShow) { ui.hintShow.t -= dt; if (ui.hintShow.t <= 0) ui.hintShow = null; } if (ui.shake) ui.shake = Math.max(0, ui.shake - dt); if (ui.pop) ui.pop = Math.max(0, ui.pop - dt); },
   draw(ctx, st, ui, api) {
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b2148'); g.addColorStop(1, '#4a3b70'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(bgc(), 0, 0, W, H);
+    for (let j = 0; j < 10; j++) { const ph = (ui.t * (0.12 + j * 0.013) + j * 0.37) % 1, x = 24 + ((j * 97) % (W - 48)) + Math.sin(ui.t * 2 + j) * 6; ctx.globalAlpha = 0.5 * (1 - ph); ctx.fillStyle = j % 3 ? '#a17be8' : '#f2c14e'; ctx.beginPath(); ctx.arc(x, 200 - ph * 130, 2 + (j % 3), 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
     // tiêu đề
     text(ctx, T('Đã khám phá ', 'Discovered ') + st.got.length + '/' + N, 16, 30, 15, '#fff', 'left', 900); panel(ctx, 16, 40, 170, 7, 3.5, '#4a3d70'); panel(ctx, 16, 40, Math.max(7, 170 * st.got.length / N), 7, 3.5, '#f2c14e');
     api.btn('hint', W - 176, 14, 80, 38, '💡 ' + st.hint, { bg: st.hint ? '#f2c14e' : '#5a5274', fg: '#352d5c', size: 14 }); api.btn('book', W - 88, 14, 76, 38, T('📒 Sổ', '📒 Book'), { bg: '#7b68c8', size: 13 });
@@ -61,7 +62,7 @@ idle({
     panel(ctx, 12, 62, W - 24, 140, 20, 'rgba(255,255,255,.08)'); const sx = ui.shake ? Math.sin(ui.shake * 60) * 6 : 0;
     const slot = (id, x, k) => { api.btn(id, x - 46 + sx, 84, 92, 92, '', { bg: k >= 0 ? '#fff' : 'rgba(255,255,255,.14)', r: 20 }); if (k >= 0) { drawE(ctx, k, x + sx, 126, 40); text(ctx, NAME(k), x + sx, 170, 10.5, '#352d5c', 'center', 800); } else text(ctx, '?', x, 142, 30, 'rgba(255,255,255,.4)', 'center', 900); };
     slot('sa', 80, st.a); text(ctx, '+', W / 2 - 34, 142, 28, '#fff', 'center', 900); slot('sb', 180, st.b);
-    text(ctx, '=', 248, 142, 26, '#fff', 'center', 900); ctx.save(); ctx.translate(304, 130); const pz = ui.pop ? 1 + ui.pop : 1; ctx.scale(pz, pz);
+    text(ctx, '=', 248, 142, 26, '#fff', 'center', 900); { const a = ui.last != null ? 0.55 + 0.25 * Math.sin(ui.t * 4) : 0.25; ctx.globalAlpha = a; ctx.drawImage(glow(), 304 - 52, 130 - 52, 104, 104); ctx.globalAlpha = 1; } ctx.save(); ctx.translate(304, 130); const pz = ui.pop ? 1 + ui.pop : 1; ctx.scale(pz, pz);
     if (ui.last != null) drawE(ctx, ui.last, 0, 0, 36); else { bong(ctx, 0, 4, 18); } ctx.restore();
     if (ui.msg) text(ctx, ui.msg, W / 2, 196, 11, '#d6cff0', 'center', 800);
     // thư viện
@@ -74,6 +75,7 @@ idle({
     else text(ctx, Hub.isTouch ? T('Chạm hai thứ để trộn', 'Tap two things to mix') : T('Bấm hai thứ để trộn · H gợi ý', 'Click two things to mix · H for a hint'), W / 2, H - 22, 11.5, '#b8afd8', 'center', 700);
     if (ui.hintShow) { const h = ui.hintShow; panel(ctx, 40, H - 96, W - 80, 44, 14, '#3fb47a'); text(ctx, '💡 ' + E[h.a][1] + ' ' + NAME(h.a) + ' + ' + E[h.b][1] + ' ' + NAME(h.b), W / 2, H - 69, 12.5, '#fff', 'center', 900); }
     if (ui.fresh != null) { const k = ui.fresh; ctx.fillStyle = 'rgba(20,14,35,.7)'; ctx.fillRect(0, 0, W, H); panel(ctx, 40, 170, W - 80, 250, 24, '#fff');
+      ctx.save(); ctx.translate(W / 2, 250); ctx.rotate(ui.t * 0.6); ctx.fillStyle = 'rgba(242,193,78,.22)'; for (let j = 0; j < 12; j++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -78); ctx.lineTo(10, -78); ctx.fill(); } ctx.restore();
       ctx.save(); ctx.translate(W / 2, 250); ctx.rotate(Math.sin(ui.t * 3) * 0.08); if (E[k][0] === 'bong') bong(ctx, 0, 0, 36); else text(ctx, E[k][1], 0, 22, 64, '#000', 'center', 400); ctx.restore();
       text(ctx, T('Khám phá mới!', 'New discovery!'), W / 2, 196, 13, '#6c58bf', 'center', 900); text(ctx, NAME(k), W / 2, 322, 22, '#352d5c', 'center', 900);
       const [a, b] = ui.freshFrom; text(ctx, E[a][1] + ' ' + NAME(a) + '  +  ' + E[b][1] + ' ' + NAME(b), W / 2, 350, 11, '#8a83a8', 'center', 700);
@@ -93,3 +95,11 @@ function mix(st, ui, api) { const a = st.a, b = st.b, key = Math.min(a, b) + ','
   if (st.got.includes(k)) { ui.msg = NAME(k) + T(' – đã có rồi', ' – already found'); Hub.sound.play('pop'); return; }
   st.got.push(k); ui.fresh = k; ui.freshFrom = [a, b]; ui.msg = ''; if (st.got.length % 3 === 0) st.hint++; Hub.sound.play('record'); api.P.burst(304, 130, '#f2c14e', 18, 140);
   const n = st.got.length; if (n >= 25) Hub.unlock('d25'); if (n >= 60) Hub.unlock('d60'); if (n >= N) Hub.unlock('all'); if (E[k][0] === 'bong') Hub.unlock('bong'); st.page = Math.ceil(n / PER) - 1; api.save(); }
+
+let BG = null, GL = null;
+function mk(w, h) { const c = document.createElement('canvas'), d = Math.min(3, window.devicePixelRatio || 1); c.width = w * d; c.height = h * d; const x = c.getContext('2d'); x.scale(d, d); return [c, x]; }
+function bgc() { if (BG) return BG; const [c, x] = mk(W, H); const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#271d44'); g.addColorStop(0.5, '#33295a'); g.addColorStop(1, '#4a3b70'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  for (let j = 0; j < 60; j++) { x.globalAlpha = 0.15 + ((j * 37) % 10) / 25; x.fillStyle = '#fff'; x.beginPath(); x.arc((j * 151) % W, (j * 89) % H, 0.6 + (j % 3) * 0.4, 0, 7); x.fill(); } x.globalAlpha = 1;
+  const r = x.createRadialGradient(W / 2, 132, 10, W / 2, 132, 190); r.addColorStop(0, 'rgba(161,123,232,.35)'); r.addColorStop(1, 'rgba(161,123,232,0)'); x.fillStyle = r; x.fillRect(0, 0, W, 330);
+  x.strokeStyle = 'rgba(255,255,255,.14)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(12.75, 62.75, W - 25.5, 138.5, 20); x.stroke(); BG = c; return c; }
+function glow() { if (GL) return GL; const [c, x] = mk(104, 104); const r = x.createRadialGradient(52, 52, 4, 52, 52, 52); r.addColorStop(0, 'rgba(255,220,120,.9)'); r.addColorStop(0.4, 'rgba(242,156,60,.35)'); r.addColorStop(1, 'rgba(242,156,60,0)'); x.fillStyle = r; x.fillRect(0, 0, 104, 104); GL = c; return c; }

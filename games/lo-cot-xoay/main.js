@@ -21,6 +21,15 @@ function edge() { const a = rand(0, Math.PI * 2), d = 360; return [CX + Math.cos
 function startWave(g) { g.queue = waveList(g); g.spawnT = 0.6; g.shieldLeft = g.shieldMax; g.banner = 1.6; }
 function offer(g) { const pool = shuffle(UP.filter((u) => !(u[0] === 'heal' && g.hp >= g.maxhp) && !(u[0] === 'multi' && g.multi >= 5) && !(u[0] === 'drone' && g.drones >= 4))); g.cards = pool.slice(0, 3); g.pickT = 0; }
 function apply(g, id) { if (id === 'dmg') g.dmg *= 1.3; if (id === 'rate') g.rate *= 1.22; if (id === 'multi') g.multi++; if (id === 'pierce') g.pierce++; if (id === 'heal') g.hp = g.maxhp; if (id === 'maxhp') { g.maxhp += 3; g.hp += 3; } if (id === 'slow') g.slowR += 45; if (id === 'drone') g.drones++; if (id === 'crit') g.crit += 0.12; g.taken.push(id); }
+let TUR = null, FIELD = null;
+// Nền sân vẽ sẵn (×2): sân lát đá tỏa tròn quanh lô cốt
+function field() {
+  if (FIELD) return FIELD; const S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+  const bg = x.createRadialGradient(CX, CY, 20, CX, CY, 420); bg.addColorStop(0, '#f6f2ff'); bg.addColorStop(1, '#d2c8f2'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.strokeStyle = 'rgba(123,104,200,.13)'; x.lineWidth = 1; for (let r = 60; r < 420; r += 60) { x.beginPath(); x.arc(CX, CY, r, 0, 7); x.stroke(); const n = Math.round(r / 12); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + r; x.beginPath(); x.moveTo(CX + Math.cos(a) * r, CY + Math.sin(a) * r); x.lineTo(CX + Math.cos(a) * (r + 60), CY + Math.sin(a) * (r + 60)); x.stroke(); } }
+  const v = x.createRadialGradient(CX, CY, 200, CX, CY, 460); v.addColorStop(0, 'rgba(53,45,92,0)'); v.addColorStop(1, 'rgba(53,45,92,.16)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+  return (FIELD = c);
+}
 arcade({
   perks: [['dmg', '💥', 'Nòng thép', 'Steel barrel', '+12% sát thương gốc', '+12% base damage', 5, 40], ['rate', '⚡', 'Cơ cấu nạp', 'Autoloader', '+8% tốc bắn gốc', '+8% base fire rate', 5, 45], ['hp', '❤️', 'Vỏ dày', 'Thick hull', '+2 máu khởi đầu', '+2 starting HP', 4, 50], ['shield', '🔰', 'Khiên đợt', 'Wave shield', 'Chặn 1 đòn mỗi đợt', 'Blocks 1 hit per wave', 3, 80]],
   coins: (s, g) => s / 30 + (g ? g.wave * 2 : 0),
@@ -35,7 +44,7 @@ arcade({
     if (g.cards) { g.pickT += dt; return; }
     const k = api.held, rot = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0); if (rot) g.aimA += rot * 3.6 * dt;
     let d = g.aimA - g.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); g.ang += clamp(d, -9 * dt, 9 * dt);
-    g.cd -= dt; if (g.cd <= 0) { g.cd = 1 / g.rate; const n = g.multi, spread = 0.13; for (let i = 0; i < n; i++) { const a = g.ang + (i - (n - 1) / 2) * spread; g.bs.push({ x: CX + Math.cos(a) * 30, y: CY + Math.sin(a) * 30, vx: Math.cos(a) * 470, vy: Math.sin(a) * 470, p: g.pierce, hit: new Set(), t: 0 }); } Hub.sound.tone(720, 0.025, 'square', 0.02); }
+    g.cd -= dt; if (g.cd <= 0) { g.cd = 1 / g.rate; const n = g.multi, spread = 0.13; for (let i = 0; i < n; i++) { const a = g.ang + (i - (n - 1) / 2) * spread; g.muz = 0.06; g.bs.push({ x: CX + Math.cos(a) * 30, y: CY + Math.sin(a) * 30, vx: Math.cos(a) * 470, vy: Math.sin(a) * 470, p: g.pierce, hit: new Set(), t: 0 }); } Hub.sound.tone(720, 0.025, 'square', 0.02); }
     if (g.drones) { g.droneA += dt * 2.4; g.droneCd -= dt; if (g.droneCd <= 0) { g.droneCd = 0.7; for (let i = 0; i < g.drones; i++) { const a = g.droneA + i * Math.PI * 2 / g.drones, dx = CX + Math.cos(a) * 52, dy = CY + Math.sin(a) * 52; let best = null, bd = 200; for (const e of g.es) { const dd = Math.hypot(e.x - dx, e.y - dy); if (dd < bd) { bd = dd; best = e; } } if (best) { const aa = Math.atan2(best.y - dy, best.x - dx); g.bs.push({ x: dx, y: dy, vx: Math.cos(aa) * 420, vy: Math.sin(aa) * 420, p: 0, hit: new Set(), t: 0, dr: 1 }); } } } }
     g.spawnT -= dt; if (g.queue.length && g.spawnT <= 0) { const kk = g.queue.shift(); const [x, y] = edge(); mob(g, kk, x, y); g.spawnT = Math.max(0.18, 1.25 - g.wave * 0.05) * (g.mode === 'swarm' ? 0.6 : 1) * rand(0.6, 1.3); }
     for (const b of g.bs) { b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
@@ -48,17 +57,25 @@ arcade({
     if (g.hp <= 0) { api.end(g.total, { title: T('Lô cốt thất thủ!', 'Fort has fallen!'), lines: [T('Đợt: ', 'Wave: ') + g.wave, T('Hạ: ', 'Kills: ') + g.kills] }); return; }
     if (!g.queue.length && !g.es.length) { g.score += g.wave * 50; if (g.wave >= 10) Hub.unlock('w10'); if (g.wave >= 25) Hub.unlock('w25'); g.wave++; g.bs = []; offer(g); Hub.sound.tone(660, 0.12, 'triangle', 0.08); } },
   idle(dt, g) { g.t += dt; g.ang += dt * 0.6; },
-  draw(ctx, g, api) { const bg = ctx.createRadialGradient(CX, CY, 20, CX, CY, 420); bg.addColorStop(0, '#f4f0ff'); bg.addColorStop(1, '#d9d0f5'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(123,104,200,.15)'; ctx.lineWidth = 1; for (let r = 60; r < 400; r += 60) { ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.stroke(); }
+  draw(ctx, g, api) { ctx.drawImage(field(), 0, 0, W, H); if (g.muz > 0) g.muz -= 1 / 60;
+    ctx.strokeStyle = 'rgba(123,104,200,' + (0.1 + 0.06 * Math.sin(api.t * 2)) + ')'; ctx.lineWidth = 2; ctx.setLineDash([4, 10]); ctx.beginPath(); ctx.arc(CX, CY, 120 + (api.t * 20) % 60, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(53,45,92,.14)'; for (const e of g.es) { ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + e.r * 0.85, e.r * 0.9, e.r * 0.3, 0, 0, 7); ctx.fill(); }
     if (g.slowR) { ctx.fillStyle = 'rgba(159,199,240,.18)'; ctx.beginPath(); ctx.arc(CX, CY, 60 + g.slowR, 0, 7); ctx.fill(); }
     for (const e of g.es) { const K = KIND[e.k]; ctx.fillStyle = e.hit > 0 ? '#fff' : K.c; ctx.beginPath(); if (e.k === 'tank' || e.k === 'boss') { ctx.roundRect(e.x - e.r, e.y - e.r, e.r * 2, e.r * 2, e.r * 0.35); } else if (e.k === 'fast') { const a = Math.atan2(CY - e.y, CX - e.x); ctx.moveTo(e.x + Math.cos(a) * e.r * 1.4, e.y + Math.sin(a) * e.r * 1.4); ctx.lineTo(e.x + Math.cos(a + 2.4) * e.r, e.y + Math.sin(a + 2.4) * e.r); ctx.lineTo(e.x + Math.cos(a - 2.4) * e.r, e.y + Math.sin(a - 2.4) * e.r); } else ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(e.x - e.r * 0.3, e.y - e.r * 0.15, e.r * 0.22, 0, 7); ctx.arc(e.x + e.r * 0.3, e.y - e.r * 0.15, e.r * 0.22, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(e.x - e.r * 0.3, e.y - e.r * 0.1, e.r * 0.1, 0, 7); ctx.arc(e.x + e.r * 0.3, e.y - e.r * 0.1, e.r * 0.1, 0, 7); ctx.fill();
       if (e.hp < e.max && (e.k === 'tank' || e.k === 'boss' || e.k === 'split')) { panel(ctx, e.x - e.r, e.y - e.r - 8, e.r * 2, 4, 2, 'rgba(0,0,0,.2)'); panel(ctx, e.x - e.r, e.y - e.r - 8, e.r * 2 * Math.max(0, e.hp / e.max), 4, 2, '#3fb47a'); } }
-    ctx.fillStyle = '#f2c14e'; for (const b of g.bs) { ctx.beginPath(); ctx.arc(b.x, b.y, b.dr ? 3 : 4, 0, 7); ctx.fill(); }
+    for (const b of g.bs) { const sp = Math.hypot(b.vx, b.vy) || 1; ctx.strokeStyle = 'rgba(242,193,78,.45)'; ctx.lineWidth = b.dr ? 3 : 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.x - b.vx / sp * 12, b.y - b.vy / sp * 12); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.lineCap = 'butt'; ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(b.x, b.y, b.dr ? 2.6 : 3.4, 0, 7); ctx.fill(); }
     for (let i = 0; i < g.drones; i++) { const a = g.droneA + i * Math.PI * 2 / g.drones; ctx.fillStyle = '#4a8fe0'; ctx.beginPath(); ctx.arc(CX + Math.cos(a) * 52, CY + Math.sin(a) * 52, 6, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#8a7fc0'; ctx.beginPath(); ctx.arc(CX, CY, R0 + 4, 0, 7); ctx.fill(); ctx.fillStyle = g.flash > 0 ? '#e8536f' : '#7b68c8'; ctx.beginPath(); ctx.arc(CX, CY, R0, 0, 7); ctx.fill();
+    // lô cốt: chân đế bát giác bằng đá + tháp tròn bóng, nòng có ánh kim, chớp lửa đầu nòng
+    ctx.fillStyle = 'rgba(53,45,92,.22)'; ctx.beginPath(); ctx.ellipse(CX + 3, CY + 8, R0 + 10, R0 + 6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#8f86b8'; ctx.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8; ctx.lineTo(CX + Math.cos(a) * (R0 + 9), CY + Math.sin(a) * (R0 + 9)); } ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#6f6698'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.fillRect(CX + Math.cos(a) * (R0 + 5) - 2, CY + Math.sin(a) * (R0 + 5) - 2, 4, 4); }
+    if (!TUR) { TUR = ctx.createRadialGradient(CX - 8, CY - 10, 2, CX, CY, R0); TUR.addColorStop(0, '#b3a5f5'); TUR.addColorStop(1, '#5a47b0'); }
+    ctx.fillStyle = g.flash > 0 ? '#e8536f' : TUR; ctx.beginPath(); ctx.arc(CX, CY, R0, 0, 7); ctx.fill();
     if (g.shieldLeft > 0) { ctx.strokeStyle = 'rgba(74,143,224,.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(CX, CY, R0 + 10, 0, 7); ctx.stroke(); }
-    ctx.save(); ctx.translate(CX, CY); ctx.rotate(g.ang); panel(ctx, 0, -6, 36, 12, 5, '#352d5c'); ctx.restore(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(CX, CY, 9, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(CX, CY); ctx.rotate(g.ang); const rc = g.muz > 0 ? -3 : 0; panel(ctx, rc, -7, 38, 14, 5, '#2b2448'); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(rc + 6, -5, 28, 3); panel(ctx, rc + 32, -8.5, 8, 17, 3, '#3d3463');
+    if (g.muz > 0) { ctx.fillStyle = 'rgba(255,220,120,.9)'; ctx.beginPath(); ctx.moveTo(42, 0); ctx.lineTo(52, -7); ctx.lineTo(60, 0); ctx.lineTo(52, 7); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(46, 0, 3.5, 0, 7); ctx.fill(); }
+    ctx.restore(); ctx.fillStyle = '#efeaff'; ctx.beginPath(); ctx.arc(CX, CY, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.arc(CX, CY, 4, 0, 7); ctx.fill();
     for (const f of g.fx) text(ctx, f.s, f.x, f.y - f.t * 40, 15, f.c, 'center', 900);
     for (let i = 0; i < g.maxhp; i++) heartIc(ctx, 18 + i * 17 - (g.maxhp > 18 ? i * 6 : 0), 86, 6.5, i < g.hp ? '#e8536f' : 'rgba(232,83,111,.22)'); if (0) text(ctx, '', 0, 92, 15, '#e8536f', 'left', 900);
     text(ctx, String(g.total || 0), 18, 64, 22, '#352d5c', 'left', 900); text(ctx, T('Đợt ', 'Wave ') + g.wave, W - 18, 64, 18, '#352d5c', 'right', 900);

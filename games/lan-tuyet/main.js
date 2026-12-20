@@ -2,6 +2,7 @@
 import { arcade, Hub, T, text, rand, irand, clamp } from './arcade.js';
 const W = 360, H = 600, BY = 210; // cầu ở trên, vật cản trồi lên từ dưới – nhìn thấy trước ~390px
 const KIND = { tree: [18, '🌲', 3], rock: [13, '🪨', 2], man: [16, '⛄', 4], cabin: [42, '🏠', 15], flag: [9, '🚩', 1], pile: [0, '', 0], ski: [11, '⛷️', 5] };
+let SNOW = null;
 arcade({
   perks: [['start', '❄️', 'Cầu khởi đầu', 'Head start', 'Bắt đầu với cầu tuyết to hơn', 'Start with a bigger snowball', 4, 40], ['grip', '🧤', 'Lái mượt', 'Smooth steering', 'Đánh lái nhanh hơn 10%', 'Steer 10% faster', 3, 50], ['armor', '🧊', 'Tuyết nén', 'Packed snow', 'Va chạm mất ít tuyết hơn', 'Lose less snow in crashes', 3, 70], ['magnet', '🌨️', 'Hút tuyết', 'Snow magnet', 'Đống tuyết cho thêm 25% kích thước', 'Snow piles give 25% more size', 3, 60]],
   coins: (s, g) => s / 12 + g.smashN / 2,
@@ -27,7 +28,12 @@ arcade({
     g.total = Math.floor(m * (g.mode === 'storm' ? 1.5 : 1) + g.score);
     if (g.r < 6.5) api.end(g.total, { title: T('Cầu tuyết tan mất rồi!', 'Your snowball crumbled!'), lines: [T('Quãng đường: ', 'Distance: ') + Math.floor(m) + ' m', T('Nghiền nát: ', 'Smashed: ') + g.smashN, T('To nhất: ', 'Biggest: ') + Math.round(g.big)] }); },
   idle(dt, g) { g.rot += dt * 2; },
-  draw(ctx, g, api) { ctx.fillStyle = '#f4f8ff'; ctx.fillRect(0, 0, W, H);
+  draw(ctx, g, api) {
+    if (!SNOW) { SNOW = ctx.createLinearGradient(0, 0, W, 0); SNOW.addColorStop(0, '#dfe9f9'); SNOW.addColorStop(0.18, '#f6f9ff'); SNOW.addColorStop(0.82, '#f6f9ff'); SNOW.addColorStop(1, '#dfe9f9'); }
+    ctx.fillStyle = SNOW; ctx.fillRect(0, 0, W, H);
+    // lấp lánh tuyết trôi theo quãng đường + rặng thông mờ hai mép dốc
+    for (let k = 0; k < 26; k++) { const y = ((k * 89 + g.d) % (H + 20)) - 10, x = (k * 137) % W, tw = 0.35 + 0.65 * Math.abs(Math.sin(api.t * 2 + k)); ctx.fillStyle = 'rgba(160,190,240,' + (tw * 0.55).toFixed(2) + ')'; ctx.fillRect(x, y, 2, 2); }
+    ctx.fillStyle = 'rgba(70,120,110,.16)'; for (let k = 0; k < 9; k++) { const y = ((k * 83 + g.d) % (H + 80)) - 40; for (const sx of [6 + (k % 2) * 8, W - 6 - (k % 2) * 8]) { ctx.beginPath(); ctx.moveTo(sx - 10, y + 16); ctx.lineTo(sx, y - 12); ctx.lineTo(sx + 10, y + 16); ctx.fill(); } }
     ctx.strokeStyle = 'rgba(150,175,215,.25)'; ctx.lineWidth = 2; for (let k = 0; k < 14; k++) { const y = ((k * 53 + g.d * 1) % (H + 60)) - 30; ctx.beginPath(); ctx.moveTo((k * 97) % W, y); ctx.lineTo((k * 97) % W + 30, y + 6); ctx.stroke(); }
     g.trail.push([g.x, g.d]); if (g.trail.length > 90) g.trail.shift(); ctx.strokeStyle = 'rgba(176,196,232,.55)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = g.r * 1.3; ctx.beginPath(); g.trail.forEach(([tx, td], i) => { const ty = BY - (g.d - td); i ? ctx.lineTo(tx, ty) : ctx.moveTo(tx, ty); }); ctx.lineTo(g.x, BY); ctx.stroke(); ctx.lineCap = 'butt';
     const list = g.obs.filter((o) => !o.hit).map((o) => ({ o, y: BY - (g.d - o.y) })).filter((q) => q.y > -60 && q.y < H + 60).sort((a, b) => a.y - b.y);
