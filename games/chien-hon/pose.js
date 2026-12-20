@@ -375,6 +375,15 @@ STYLE.cleaver.slashDown = B3({ l: -14, h: -6, f: [-8, 78], b: [24, 34], w: 226, 
 // ---------------- tay không: cross xoay hông dồn gót sau, jab gọn trở về cằm ----------------
 STYLE.fist.punch = B3({ l: 6, h: -6, f: [28, 56], b: [22, 54], w: 120, ft: 25, bt: -31, hd: 8 }, { l: 18, h: -4, f: [86, 56], b: [22, 56], w: 95, ft: 32, bt: -34, hd: 10 }, { l: 20, h: -4, f: [88, 56], b: [22, 56], w: 95, ft: 33, bt: -35, hd: 10 });
 STYLE.fist.punch2 = B3({ l: 4, h: -6, f: [30, 58], b: [14, 50], w: 120, ft: 25, bt: -31, hd: 8 }, { l: 26, h: -6, f: [26, 60], b: [86, 54], w: 120, ft: 34, bt: -44, hd: 12, by: 3 }, { l: 28, h: -6, f: [24, 60], b: [88, 54], w: 120, ft: 35, bt: -45, hd: 12, by: 3 });
+// đợt 14: jab bật ra – thu về cằm nhanh như lúc ra (theo đà = đã rút nửa đường, không treo tay ngoài); cross: gót sau xoay nhón, hông lật hết, tay trước kéo về che cằm
+STYLE.fist.punch[2] = B({ l: 14, h: -5, f: [66, 57], b: [22, 55], w: 108, ft: 31, bt: -33, hd: 9 });
+STYLE.fist.punch2[2] = B({ l: 22, h: -6, f: [24, 60], b: [68, 56], w: 120, ft: 34, bt: -43, hd: 11, by: 3 });
+// móc ngược: hạ gối, vai trước chùng, nắm tay rơi xuống ngang sườn → đạp đất, hông bung, nắm tay đi lên dưới cằm đối thủ (khuỷu gập ~90°, không vươn thẳng lên trời) → gót sau nhón, nắm tay tới ngang mắt rồi thu
+STYLE.fist.uppercut = B3({ l: 22, h: 6, f: [18, 26], b: [22, 52], w: 120, ft: 30, bt: -34, hd: 18 },
+  { l: 0, h: -8, f: [44, 62], b: [18, 56], w: 120, ft: 31, bt: -33, hd: 4, by: 4 },
+  { l: -4, h: -10, f: [36, 74], b: [16, 58], w: 120, ft: 30, bt: -32, hd: 2, by: 5 });
+// đá thẳng (chuỗi tay không): co gối cao lên ngực → bật cẳng, ngả vai vừa phải (không ngửa người) → cẳng chân bắt đầu co về
+STYLE.fist.kick = T3([-6, 0, 44, 156, 24, 150, 104, -14, -14, -26, 4, 120, 0], [-14, 4, 58, 154, 4, 124, 100, 96, -10, -20, -4, 120, 0], [-12, 3, 54, 154, 10, 130, 98, 64, -10, -22, -3, 120, 0]);
 // ---------------- thế đỡ theo nhóm: chắn chéo, không dựng thẳng lưỡi trước mặt ----------------
 export const BLOCK = {
   one: B({ l: -4, h: 4, f: [34, 58], b: [14, 40], w: 130, ft: 28, bt: -36, hd: 11 }),
