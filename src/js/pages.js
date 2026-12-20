@@ -4,15 +4,47 @@
   var G = window.GG; if (!G) return;
   var Core = G.Core, I = G.I, t = G.t, $ = G.$, esc = G.esc, ic = G.ic, en = G.en, main = G.main;
 
+  function L(vi, en_) { return en() ? en_ : vi; }
+  var KEY = /^(Space|Enter|Esc|Shift|Ctrl|Alt|Tab|Backspace|Del|Home|End|PgUp|PgDn|[A-Z0-9]|F\d{1,2}|[←→↑↓]|\[|\]|[+\-]|[1-9][–-][1-9])$/;
+  function kbd(k) { return '<span class="kbd' + (k.length > 2 ? ' w' : '') + '">' + esc(k) + '</span>'; }
   function ctlText(s) {
     // tô phím tắt dạng "Space", "WASD", "← →" thành phím vẽ
     return esc(s).replace(/(^|[\s(\/,:])((?:Space|Enter|Esc|Shift|Ctrl|Tab|WASD|[A-Z0-9]|[←→↑↓])(?=[\s),\/.:]|$))/g, '$1<span class="kbd">$2</span>');
   }
+  // một dòng điều khiển → [cụm phím vẽ, việc làm]; không tách được thì trả null (hiện cả câu, phím vẫn được tô)
+  function ctlSplit(line) {
+    var tk = line.trim().split(/\s+/), keys = [], i = 0, sep = false;
+    for (; i < tk.length; i++) {
+      var w = tk[i], lw = w.toLowerCase().replace(/[:,]$/, ''), colon = /:$/.test(w), bare = w.replace(/[:,]$/, '');
+      if (/^(mũi|arrow)$/i.test(lw) && tk[i + 1] && /^(tên|keys?)[:,]?$/i.test(tk[i + 1])) { keys.push('<span class="kc-ar">' + ['←', '↑', '↓', '→'].map(kbd).join('') + '</span>'); i++; if (/:$/.test(tk[i])) { i++; break; } continue; }
+      if (/^(chuột|mouse)$/i.test(lw)) { keys.push('<span class="kbd w mouse">' + esc(bare) + '</span>'); if (colon) { i++; break; } continue; }
+      if (/^[←→↑↓]{2,4}$/.test(bare)) { keys.push(bare.split('').map(kbd).join('')); if (colon) { i++; break; } continue; }
+      if (bare === 'WASD') { keys.push('W A S D'.split(' ').map(kbd).join('')); if (colon) { i++; break; } continue; }
+      if (bare.indexOf('/') > 0 && bare.split('/').every(function (x) { return KEY.test(x); })) { keys.push(bare.split('/').map(kbd).join('<i class="kc-or">/</i>')); if (colon) { i++; break; } continue; }
+      if (KEY.test(bare)) { keys.push(kbd(bare)); if (colon) { i++; break; } continue; }
+      if (keys.length && /^(\/|hoặc|or|\+|,|và|and|rồi|then)$/i.test(lw)) { keys.push('<i class="kc-or">' + esc(lw) + '</i>'); continue; }
+      if (keys.length && /^(giữ|hold)$/i.test(lw)) break;
+      if (!keys.length && /^(giữ|hold|nhấn|bấm|press)$/i.test(lw)) { keys.push('<i class="kc-or kc-v">' + esc(bare) + '</i>'); continue; }
+      break;
+    }
+    var real = keys.filter(function (k) { return k.indexOf('kbd') >= 0; }).length;
+    if (!real || i >= tk.length) return null;
+    while (/^<i class="kc-or">/.test(keys[keys.length - 1])) keys.pop();
+    var rest = tk.slice(i).join(' ').replace(/^(để|to)\s+/i, '');
+    if (!rest) return null;
+    if (!/kc-v/.test(keys[0])) rest = rest.charAt(0).toUpperCase() + rest.slice(1);
+    return [keys.join(''), ctlText(rest)];
+  }
+  function ctlRow(line) {
+    var r = ctlSplit(line);
+    return r ? '<li class="kc"><span class="kc-k">' + r[0] + '</span><span class="kc-a">' + r[1] + '</span></li>' : '<li class="kc kc-t">' + ctlText(line) + '</li>';
+  }
   function achHtml(a, when) {
-    return '<div class="ach' + (when ? '' : ' locked') + '"><span class="ic" aria-hidden="true">' + esc(a.icon || '🏅') + (when ? '<i class="ok">' + ic('check') + '</i>' : '') + '</span><div><b>' + esc(I.pick(a, 'name')) + '</b><small>' +
+    return '<div class="ach' + (when ? '' : ' locked') + '"><span class="ic" aria-hidden="true">' + esc(a.icon || '🏅') + (when ? '<i class="ok">' + ic('check') + '</i>' : '<i class="lk">' + ic('lock') + '</i>') + '</span><div><b>' + esc(I.pick(a, 'name')) + '</b><small>' +
       esc(I.pick(a, 'desc')) + '</small>' + (when ? '<em>' + t('unlockedOn', { d: G.fmtDate(when) }) + '</em>' : '') + '</div></div>';
   }
   function stat(icn, v, l, cls) { return '<div class="gs' + (cls ? ' ' + cls : '') + '"><span class="gs-i">' + ic(icn) + '</span><b>' + v + '</b><small>' + l + '</small></div>'; }
+  function ph(icn, title, extra) { return '<h2><span class="ph-i">' + ic(icn) + '</span>' + title + (extra || '') + '</h2>'; }
 
   // ---------- thông tin game: đầu trang kiểu cửa hàng + cách chơi, điều khiển, thành tích, kỷ lục, game tương tự ----------
   function info(g) {
@@ -34,10 +66,11 @@
     var achSorted = achs.slice().sort(function (a, b) { return (un[b.id] ? 1 : 0) - (un[a.id] ? 1 : 0); });
     var kb = ctl.keyboard ? String(I.pick(ctl, 'keyboard')).split(/\s+·\s+/) : [], tc = ctl.touch ? String(I.pick(ctl, 'touch')).split(/\s+·\s+/) : [];
     var desc = I.pick(g, 'desc'); if (!desc || desc === ' ') desc = g.desc || '';
+    var me = (Core.settings().name || '').trim();
     box.innerHTML =
       '<section class="gi-head" style="--hue:' + G.hueOf(g) + '"><span class="gi-bg" aria-hidden="true"><img src="' + G.art(g, true) + '" alt="" loading="lazy"></span>' +
-      '<img class="gi-cover" src="' + G.art(g) + '" alt="" width="320" height="240">' +
-      '<div class="gi-txt"><span class="gi-cat">' + ic(G.catIc(g.cat)) + esc(G.catName(g.cat)) + '</span><h2>' + esc(G.gName(g)) + '</h2><p class="lead">' + esc(desc) + '</p>' +
+      '<span class="gi-cv' + (g.keyart ? ' wide' : '') + '"><img class="gi-cover" src="' + G.art(g) + '" alt="" width="320" height="240"></span>' +
+      '<div class="gi-txt"><span class="gi-cat">' + ic(G.catIc(g.cat)) + esc(G.catName(g.cat)) + (g.premium ? '<i class="gi-prem">' + ic('gem') + t('premTag') + '</i>' : '') + '</span><h2>' + esc(G.gName(g)) + '</h2><p class="lead">' + esc(desc) + '</p>' +
       '<div class="gi-chips"><span>' + ic('clock') + esc(G.durTxt(g)) + '</span><span>' + ic(G.plIc(g)) + G.plTxt(g) + '</span>' +
       (g.touch ? '<span>' + ic('touch') + t('touch') + '</span>' : '') + (g.keyboard ? '<span>' + ic('keyboard') + t('keyboard') + '</span>' : '') + (g.gamepad ? '<span>' + ic('pad') + 'Gamepad</span>' : '') + '</div>' +
       '<div class="gi-acts">' + (sheet ? '' : '<button class="btn primary" data-play>' + ic('play') + t('playHere') + '</button>') +
@@ -48,21 +81,21 @@
       stat('play', st.plays || 0, t('playsN')) + stat('clock', st.time ? G.fmtDur(st.time) : '–', t('timePlayed')) +
       (achs.length ? '<div class="gs ach-r">' + G.ring(pct, '') + '<b>' + nUn + '/' + achs.length + '</b><small>' + t('achievements') + '</small></div>' : '') + '</div></section>' +
       '<div class="gi-grid"><div class="gi-col">' +
-      '<div class="panel"><h2>' + ic('help') + t('howTo') + '</h2><p class="help-t">' + esc(help) + '</p></div>' +
-      (kb.length || tc.length || g.gamepad ? '<div class="panel"><h2>' + ic('pad') + t('controls') + '</h2><div class="ctl">' +
-        (kb.length ? '<div class="ctl-g"><span class="ci">' + ic('keyboard') + '</span><ul>' + kb.map(function (x) { return '<li>' + ctlText(x) + '</li>'; }).join('') + '</ul></div>' : '') +
-        (tc.length ? '<div class="ctl-g"><span class="ci">' + ic('touch') + '</span><ul>' + tc.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
-        (g.gamepad ? '<div class="ctl-g"><span class="ci">' + ic('pad') + '</span><ul><li>' + (en() ? 'Gamepad supported' : 'Hỗ trợ tay cầm chơi game') + '</li></ul></div>' : '') + '</div></div>' : '') +
-      (achs.length ? '<div class="panel"><h2>' + ic('medal') + t('achievements') + '<small>' + nUn + '/' + achs.length + '</small></h2><div class="bar ach-bar"><i style="width:' + pct + '%"></i></div><div class="ach-list">' +
+      '<div class="panel gi-help">' + ph('help', t('howTo')) + '<p class="help-t">' + esc(help) + '</p></div>' +
+      (kb.length || tc.length || g.gamepad ? '<div class="panel">' + ph('pad', t('controls')) + '<div class="ctl">' +
+        (kb.length ? '<div class="ctl-g"><span class="ctl-h">' + ic('keyboard') + t('keyboard') + '</span><ul>' + kb.map(ctlRow).join('') + '</ul></div>' : '') +
+        (tc.length ? '<div class="ctl-g"><span class="ctl-h">' + ic('touch') + t('touch') + '</span><ul>' + tc.map(function (x) { return '<li class="kc kc-t kc-tc">' + esc(x) + '</li>'; }).join('') + '</ul></div>' : '') +
+        (g.gamepad ? '<div class="ctl-g"><span class="ctl-h">' + ic('pad') + 'Gamepad</span><ul><li class="kc kc-t kc-tc">' + L('Hỗ trợ tay cầm chơi game', 'Gamepad supported') + '</li></ul></div>' : '') + '</div></div>' : '') +
+      (achs.length ? '<div class="panel gi-achs">' + ph('medal', t('achievements'), '<small>' + nUn + '/' + achs.length + ' · ' + pct + '%</small>') + '<div class="bar ach-bar"><i style="width:' + pct + '%"></i></div><div class="ach-list">' +
         achSorted.map(function (a) { return achHtml(a, un[a.id]); }).join('') + '</div></div>' : '') + '</div>' +
       '<div class="gi-col">' +
-      '<div class="panel"><h2>' + ic('trophy') + t('topScores') + '</h2>' +
+      '<div class="panel gi-rec">' + ph('trophy', t('topScores')) +
       (modes.length > 1 ? '<div class="tabs" role="group">' + modes.map(function (m) { return '<button data-mode="' + m.id + '" aria-pressed="' + (m.id === curMode) + '">' + esc(I.pick(m, 'name')) + '</button>'; }).join('') + '</div>' : '') +
-      (list.length ? '<table class="scores"><thead><tr><th>#</th><th>' + (en() ? 'Name' : 'Tên') + '</th><th>' + (en() ? 'Score' : 'Điểm') + '</th><th>' + (en() ? 'Date' : 'Ngày') + '</th></tr></thead><tbody>' +
-        list.map(function (s, i) { return '<tr' + (i < 3 ? ' class="top' + (i + 1) + '"' : '') + '><td><span class="rk">' + (i + 1) + '</span></td><td>' + esc(s.n) + '</td><td><b>' + esc(G.fmtScore(g, s.s, curMode)) + '</b></td><td>' + G.fmtDate(s.d) + '</td></tr>'; }).join('') + '</tbody></table>'
-        : '<p class="empty-s">' + ic('trophy') + t('noScores') + '</p>') +
+      (list.length ? '<table class="scores"><thead><tr><th>#</th><th>' + L('Tên', 'Name') + '</th><th>' + L('Điểm', 'Score') + '</th><th>' + L('Ngày', 'Date') + '</th></tr></thead><tbody>' +
+        list.map(function (s, i) { return '<tr class="' + (i < 3 ? 'top' + (i + 1) : '') + (me && s.n === me ? ' me' : '') + '"><td><span class="rk">' + (i + 1) + '</span></td><td>' + esc(s.n) + '</td><td><b>' + esc(G.fmtScore(g, s.s, curMode)) + '</b></td><td>' + G.fmtDate(s.d) + '</td></tr>'; }).join('') + '</tbody></table>'
+        : '<div class="empty-s"><span class="es-i">' + ic('trophy') + '</span><span>' + t('noScores') + '</span></div>') +
       (st.last ? '<p class="gi-last">' + ic('history') + t('lastPlayed') + ': <b>' + G.ago(st.last) + '</b></p>' : '') + '</div>' +
-      (sheet ? '' : '<div class="panel"><h2>' + ic('grid') + t('similar') + '</h2><div class="sim">' + similar.map(G.card).join('') + '</div></div>') + '</div></div>';
+      (sheet ? '' : '<div class="panel gi-sim">' + ph('grid', t('similar')) + '<div class="sim">' + similar.map(G.card).join('') + '</div></div>') + '</div></div>';
     box.dataset.mode = curMode;
     box.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { box.dataset.mode = b.dataset.mode; info(g); }; });
     $('#favBtn').onclick = function () { var on = G.toggleFav(g.slug); G.toast(t(on ? 'favAdded' : 'favRemoved')); document.querySelectorAll('[data-c="fav"]').forEach(function (b) { b.setAttribute('aria-pressed', on); }); info(g); };
@@ -89,15 +122,17 @@
     }).filter(function (r) { return r.achs.length; }).sort(function (a, b) { return (b.n / b.achs.length) - (a.n / a.achs.length) || G.plays(b.g.slug) - G.plays(a.g.slug) || a.g._i - b.g._i; });
     var pct = total ? Math.round(got * 100 / total) : 0;
     var badges = [[10, '#cd7f4f'], [25, '#c0c6d6'], [50, '#ffc95c'], [75, '#5cd6ff'], [100, '#b48cff']];
+    var mN = badges.filter(function (b) { return pct >= b[0]; }).length;
     page(t('achievements'),
-      '<div class="panel lvh">' + G.ring(pl.pct, '<small>' + t('lvShort') + '</small><b>' + pl.lv + '</b>') + '<div style="flex:1;min-width:0;width:100%"><h2>' + t('level') + ' ' + pl.lv + ' · ' + pl.xp + ' XP</h2><div class="bar"><i style="width:' + pl.pct + '%"></i></div><p>' + t('xpHint').replace('{n}', pl.toNext) + '</p>' +
-      '<p style="margin-top:8px"><b style="color:var(--text)">' + got + '/' + total + '</b> ' + t('unlocked') + ' (' + pct + '%)</p></div></div>' +
-      '<div class="medals" aria-label="' + t('medals') + '">' + badges.map(function (b) { return '<div class="medal' + (pct >= b[0] ? '' : ' off') + '" style="--mc:' + b[1] + '">' + ic('medal') + b[0] + '%</div>'; }).join('') + '</div>' +
-      '<div class="section-head"><span class="hic">' + ic('grid') + '</span><h2>' + t('perGameAch') + '</h2></div>' +
+      '<section class="lvh"><div class="lvh-ring">' + G.ring(pl.pct, '<small>' + t('lvShort') + '</small><b>' + pl.lv + '</b>') + '</div><div class="lvh-t"><span class="eyebrow">' + L('Hồ sơ người chơi', 'Player profile') + '</span><h2>' + t('level') + ' ' + pl.lv + ' <span>· ' + pl.xp + ' XP</span></h2><div class="bar"><i style="width:' + pl.pct + '%"></i></div><p>' + t('xpHint').replace('{n}', pl.toNext) + '</p></div>' +
+      '<div class="lvh-n"><div><b>' + got + '<small>/' + total + '</small></b><span>' + t('unlocked') + '</span></div><div><b>' + pct + '<small>%</small></b><span>' + L('Hoàn thành', 'Complete') + '</span></div><div><b>' + mN + '<small>/5</small></b><span>' + t('medals') + '</span></div></div></section>' +
+      '<div class="medals" aria-label="' + t('medals') + '">' + badges.map(function (b) { var on = pct >= b[0]; return '<div class="medal' + (on ? '' : ' off') + '" style="--mc:' + b[1] + '"><span class="md-i">' + ic(on ? 'medal' : 'lock') + '</span><b>' + b[0] + '%</b><span class="bar"><i style="width:' + Math.min(100, Math.round(pct * 100 / b[0])) + '%"></i></span></div>'; }).join('') + '</div>' +
+      '<div class="section-head"><span class="hic">' + ic('grid') + '</span><h2>' + t('perGameAch') + '</h2></div><div class="achgs">' +
       rows.map(function (r) {
-        return '<details class="achg"><summary><img src="' + G.art(r.g) + '" alt="" loading="lazy" width="56" height="42"><span><b>' + esc(G.gName(r.g)) + '</b><span class="bar"><i style="width:' + Math.round(r.n * 100 / r.achs.length) + '%"></i></span></span><em>' + r.n + '/' + r.achs.length + '</em>' + ic('right') + '</summary>' +
+        var p = Math.round(r.n * 100 / r.achs.length);
+        return '<details class="achg' + (p === 100 ? ' done' : '') + '"><summary><img src="' + G.art(r.g) + '" alt="" loading="lazy" width="56" height="42"><span><b>' + esc(G.gName(r.g)) + '</b><span class="bar"><i style="width:' + p + '%"></i></span></span><em>' + r.n + '/' + r.achs.length + '</em>' + ic('right') + '</summary>' +
           '<div class="ach-list">' + r.achs.map(function (a) { return achHtml(a, r.un[a.id]); }).join('') + '</div><div class="go"><a class="btn" href="#/g/' + r.g.slug + '">' + ic('play') + t('play') + '</a></div></details>';
-      }).join(''), 'trophy', '#ffc95c');
+      }).join('') + '</div>', 'trophy', '#ffc95c');
   }
 
   // ---------- thống kê ----------
@@ -109,13 +144,13 @@
       return { g: g, s: s };
     }).sort(function (a, b) { return (b.s.plays || 0) - (a.s.plays || 0) || (b.s.time || 0) - (a.s.time || 0); });
     var played = rows.filter(function (r) { return r.s.plays; }), mx = played.length ? played[0].s.plays : 1;
-    function tile(icn, hue, v, l) { return '<div class="stat"><span class="hic" style="--hue:' + hue + '">' + ic(icn) + '</span><b>' + v + '</b><span>' + l + '</span></div>'; }
+    function tile(icn, hue, v, l) { return '<div class="stat" style="--hue:' + hue + '"><span class="hic">' + ic(icn) + '</span><b>' + v + '</b><span>' + l + '</span></div>'; }
     page(t('stats'), '<div class="stat-grid">' + tile('play', '#8f7dff', totalPlays, t('totalPlays')) + tile('clock', '#5cb8ff', G.fmtDur(totalTime), t('totalTime')) +
       tile('flame', '#ff8a3d', st.currentStreak || 0, t('streak')) + tile('star', '#ffc95c', st.bestStreak || 0, t('bestStreak')) + tile('cal', '#3ddc97', st.days || 0, t('daysPlayed')) + '</div>' +
-      '<div class="panel"><h2>' + ic('grid') + t('perGame') + '<small>' + played.length + '/' + GAMES.length + '</small></h2>' +
+      '<div class="panel st-p">' + ph('grid', t('perGame'), '<small>' + played.length + '/' + GAMES.length + '</small>') +
       (played.length ? '<div class="tbl-wrap"><table class="scores"><thead><tr><th>Game</th><th>' + t('totalPlays') + '</th><th>' + t('totalTime') + '</th><th>' + t('best') + '</th></tr></thead><tbody>' +
         played.map(function (r) { return '<tr><td><a class="st-g" href="#/g/' + r.g.slug + '"><img src="' + G.art(r.g) + '" alt="" width="40" height="30" loading="lazy">' + esc(G.gName(r.g)) + '</a></td><td><span class="st-bar"><i style="width:' + Math.max(4, Math.round((r.s.plays || 0) * 100 / mx)) + '%"></i></span>' + (r.s.plays || 0) + '</td><td>' + G.fmtDur(r.s.time || 0) + '</td><td>' + esc(G.fmtScore(r.g, Core.best(r.g.slug, r.g.cardMode || '_best'), r.g.cardMode)) + '</td></tr>'; }).join('') +
-        '</tbody></table></div>' : '<p class="empty-s">' + ic('play') + t('noScores') + '</p>') + '</div>', 'chart', '#5cb8ff');
+        '</tbody></table></div>' : '<div class="empty-s"><span class="es-i">' + ic('play') + '</span><span>' + t('noScores') + '</span></div>') + '</div>', 'chart', '#5cb8ff');
   }
 
   // ---------- cài đặt ----------
@@ -125,22 +160,22 @@
   function settings() {
     var s = Core.settings();
     page(t('settings'), (Core.storageOK ? '' : '<p class="notice">' + ic('lock') + t('storageOff') + '</p>') +
-      '<div class="panel set-g"><h2>' + (en() ? 'Look & language' : 'Giao diện & ngôn ngữ') + '</h2>' +
+      '<div class="panel set-g"><h2>' + ic('moon') + (en() ? 'Look & language' : 'Giao diện & ngôn ngữ') + '</h2>' +
       '<div class="set-row"><span class="lb"><span class="ci">' + ic('moon') + '</span>' + t('setTheme') + '</span>' + seg('sTheme', [['system', t('themeSystem'), 'sliders'], ['light', t('themeLight'), 'sun'], ['dark', t('themeDark'), 'moon']], s.theme) + '</div>' +
       '<div class="set-row"><span class="lb"><span class="ci">' + ic('compass') + '</span>' + t('setLang') + '</span>' + seg('sLang', [['vi', 'Tiếng Việt'], ['en', 'English']], s.lang) + '</div>' +
       srow('user', 'sName', t('setName'), '<input class="field" id="sName" maxlength="16" value="' + esc(s.name) + '">') + '</div>' +
-      '<div class="panel set-g"><h2>' + (en() ? 'Sound & feel' : 'Âm thanh & cảm giác') + '</h2>' +
+      '<div class="panel set-g"><h2>' + ic('vol') + (en() ? 'Sound & feel' : 'Âm thanh & cảm giác') + '</h2>' +
       srow('vol', 'sMusic', t('setMusic'), '<span class="rng"><input type="range" id="sMusic" min="0" max="1" step="0.05" value="' + s.music + '"><output>' + Math.round(s.music * 100) + '</output></span>') +
       srow('bolt', 'sSfx', t('setSfx'), '<span class="rng"><input type="range" id="sSfx" min="0" max="1" step="0.05" value="' + s.sfx + '"><output>' + Math.round(s.sfx * 100) + '</output></span>') +
       srow('touch', 'sVib', t('setVibrate'), sw('sVib', s.vibrate)) + '</div>' +
-      '<div class="panel set-g"><h2>' + (en() ? 'Accessibility' : 'Trợ năng') + '</h2>' +
+      '<div class="panel set-g"><h2>' + ic('leaf') + (en() ? 'Accessibility' : 'Trợ năng') + '</h2>' +
       srow('leaf', 'sRM', t('setRM'), sw('sRM', s.reducedMotion)) +
       srow('target', 'sCB', t('setCB'), sw('sCB', s.colorblind)) + '</div>' +
-      '<div class="panel set-g"><h2>' + t('backup') + '</h2><div class="set-acts">' +
+      '<div class="panel set-g"><h2>' + ic('download') + t('backup') + '</h2><div class="set-acts">' +
       '<button class="btn" id="expBtn">' + ic('download') + t('exportBtn') + '</button>' +
       '<label class="btn" style="cursor:pointer">' + ic('share') + t('importBtn') + '<input type="file" id="impFile" accept="application/json,.json" class="sr"></label>' +
       '<button class="btn ghost" id="resetBtn" style="color:var(--coral)">' + ic('x') + t('resetBtn') + '</button></div></div>' +
-      '<div class="panel set-g"><h2>' + t('offlineTitle') + '</h2><div class="set-acts"><button class="btn" id="offlineBtn">' + ic('download') + t('offlineBtn') + (G.total() ? ' · ' + G.fmtBytes(G.total()) : '') + '</button></div>' +
+      '<div class="panel set-g"><h2>' + ic('wifi') + t('offlineTitle') + '</h2><div class="set-acts"><button class="btn" id="offlineBtn">' + ic('download') + t('offlineBtn') + (G.total() ? ' · ' + G.fmtBytes(G.total()) : '') + '</button></div>' +
       '<p class="ver">GameGame v' + esc(G.ver()) + ' · ' + G.games().length + ' game</p></div>', 'sliders');
     function save(patch) { Core.setSettings(patch); Core.applyTheme(document); }
     function segBind(id, fn) { var el = $('#' + id); el.onclick = function (e) { var b = e.target.closest('[data-v]'); if (!b) return; el.querySelectorAll('[data-v]').forEach(function (x) { x.setAttribute('aria-checked', x === b); }); fn(b.dataset.v); }; }
