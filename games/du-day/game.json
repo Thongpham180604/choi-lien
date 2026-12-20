@@ -82,6 +82,14 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "d2000",
+      "icon": "🌈",
+      "name": "Vượt chân trời",
+      "name_en": "Beyond the horizon",
+      "desc": "Đu xa 2000 m",
+      "desc_en": "Swing 2000 m"
     }
   ]
 }

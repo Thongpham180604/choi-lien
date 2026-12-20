@@ -16,7 +16,7 @@ function whack(g, api, i) {
   if (h.k === 'helm' && h.hp > 1) { h.hp--; Hub.sound.tone(900, 0.04, 'square', 0.08); api.P.burst(o.x, o.y - 30, '#9aa0b5', 6, 90, 200); return; }
   h.hit = 0.35; const base = KIND[h.k].p;
   if (base < 0) { g.score = Math.max(0, g.score + base); g.combo = 0; api.shake(8); Hub.vibrate(60); Hub.sound.play('lose'); api.P.text(o.x, o.y - 50, base + '', '#e8536f'); if (h.k === 'bomb') { g.time = Math.max(0, g.time - 3); api.P.burst(o.x, o.y - 30, '#f29c3c', 24, 200, 100); } return; }
-  g.combo++; if (g.combo % 15 === 0) { g.fever = 6; Hub.sound.play('bonus'); api.P.text(W / 2, 150, T('SỐT ĐẬP! ×2', 'FEVER! ×2'), '#e8862a'); } const mult = (1 + Math.min(4, Math.floor(g.combo / 5))) * (g.fever > 0 ? 2 : 1), pts = base * mult; g.score += pts; g.hits++;
+  g.combo++; if (g.combo % 15 === 0) { g.fever = 6; Hub.unlock('fever'); Hub.sound.play('bonus'); api.P.text(W / 2, 150, T('SỐT ĐẬP! ×2', 'FEVER! ×2'), '#e8862a'); } const mult = (1 + Math.min(4, Math.floor(g.combo / 5))) * (g.fever > 0 ? 2 : 1), pts = base * mult; g.score += pts; g.hits++;
   if (h.k === 'gold') { g.gold++; if (g.gold >= 10) Hub.unlock('gold10'); }
   if (g.combo >= 20) Hub.unlock('combo20');
   api.P.burst(o.x, o.y - 30, h.k === 'gold' ? '#f2c14e' : '#b98a5a', 10, 120, 300); api.P.text(o.x, o.y - 60, '+' + pts, mult > 1 ? '#e8862a' : '#352d5c');
@@ -65,7 +65,7 @@ arcade({
     if (g.next <= 0) { spawn(g); if (TIME - g.time > 20 && Math.random() < 0.35) spawn(g); g.next = Math.max(0.3, 0.85 - (TIME - g.time) * 0.009); }
     for (const h of g.h) if (h.k) { h.t += dt; if (h.hit) { h.hit -= dt; if (h.hit <= 0) h.k = null; } else if (h.t > h.life + 0.5) { if (h.k === 'mole' || h.k === 'gold' || h.k === 'helm') g.combo = 0; h.k = null; } }
     if (g.hammer) { g.hammer.t -= dt; if (g.hammer.t <= 0) g.hammer = null; }
-    if (g.time <= 0) { g.time = 0; if (g.score >= 500) Hub.unlock('s500'); if (g.score >= 1000) Hub.unlock('s1000'); api.end(g.score, { title: T('Hết giờ!', 'Time\'s up!'), lines: [T('Đập trúng ', 'Hits: ') + g.hits] }); }
+    if (g.time <= 0) { g.time = 0; if (g.score >= 500) Hub.unlock('s500'); if (g.score >= 1000) Hub.unlock('s1000'); if (g.score >= 2000) Hub.unlock('s2000'); api.end(g.score, { title: T('Hết giờ!', 'Time\'s up!'), lines: [T('Đập trúng ', 'Hits: ') + g.hits] }); }
   },
   down(x, y, g, api) { let bi = -1, bd = 1e9; HOLES.forEach((o, i) => { const d = Math.hypot(x - o.x, y - (o.y - 20)); if (d < bd) { bd = d; bi = i; } }); if (bd < 62) whack(g, api, bi); },
   key(c, g, api) { const m = { Numpad7: 0, Numpad8: 1, Numpad9: 2, Numpad4: 3, Numpad5: 4, Numpad6: 5, Numpad1: 6, Numpad2: 7, Numpad3: 8, KeyQ: 0, KeyW: 1, KeyE: 2, KeyA: 3, KeyS: 4, KeyD: 5, KeyZ: 6, KeyX: 7, KeyC: 8 }; if (c in m) whack(g, api, m[c]); },

@@ -29,7 +29,7 @@ arcade({
     const fdt = Math.min(0.05, Math.max(0, api.t - (g.lt ?? api.t))); g.lt = api.t;
     const sc = Math.min(3, Math.max(1, ctx.getTransform().a)); if (!BG || BG.sc !== sc) BG = scene(sc); ctx.drawImage(BG, 0, 0, W, H);
     // mây trôi theo gió
-    g.cx = ((g.cx || 0) + (8 + g.wind * 0.4) * fdt + W + 120) % (W + 120); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const [ox, oy, k] of [[0, 150, 1], [190, 118, 0.8]]) { const cx = (g.cx + ox) % (W + 120) - 60; ctx.beginPath(); ctx.arc(cx, oy, 14 * k, 0, 7); ctx.arc(cx + 18 * k, oy - 7 * k, 18 * k, 0, 7); ctx.arc(cx + 38 * k, oy, 13 * k, 0, 7); ctx.fill(); }
+    g.cx = ((g.cx || 0) + (8 + g.wind * 0.4) * fdt + W + 120) % (W + 120); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const [ox, oy, k] of [[0, 175, 1], [190, 140, 0.8]]) { const cx = (g.cx + ox) % (W + 120) - 60; ctx.beginPath(); ctx.arc(cx, oy, 14 * k, 0, 7); ctx.arc(cx + 18 * k, oy - 7 * k, 18 * k, 0, 7); ctx.arc(cx + 38 * k, oy, 13 * k, 0, 7); ctx.fill(); }
     // gió
     panel(ctx, W / 2 - 70, 70, 140, 34, 17, 'rgba(255,255,255,.85)'); text(ctx, g.wind === 0 ? T('Lặng gió', 'No wind') : '💨 ' + Math.round(Math.abs(g.wind * g.calm)) + ' ' + (g.wind > 0 ? '→' : '←'), W / 2, 93, 14, '#352d5c', 'center', 800);
     // bia

@@ -55,4 +55,4 @@ function settle(g, dt) { for (const p of g.pz) { p.vy += 900 * dt; p.y += p.vy *
 function drop(g, api) { if (g.st !== 'aim' || g.tokens <= 0 || api.state !== 'run') return; g.tokens--; g.st = 'down'; g.open = 1; Hub.sound.tone(400, 0.06, 'triangle', 0.06); }
 function win(g, api, p) { const r = P[p.k][1], v = RAR[r][0]; g.score += v; api.P.burst((CH[0] + CH[1]) / 2, FLOOR - 40, RAR[r][1], 20, 160, 200); Hub.sound.play(r >= 2 ? 'win' : 'bonus');
   const al = Hub.get('album', {}), fresh = !al[p.k]; al[p.k] = (al[p.k] || 0) + 1; Hub.set('album', al); const n = Object.keys(al).length;
-  Hub.toast(P[p.k][0] + ' ' + T(RAR[r][2], RAR[r][3]) + ' +' + v + (fresh ? T(' · Mới! ', ' · New! ') + n + '/24' : '')); Hub.unlock('first'); if (r === 3) Hub.unlock('legend'); if (n >= 12) Hub.unlock('album12'); if (n >= 24) Hub.unlock('album24'); }
+  Hub.toast(P[p.k][0] + ' ' + T(RAR[r][2], RAR[r][3]) + ' +' + v + (fresh ? T(' · Mới! ', ' · New! ') + n + '/24' : '')); Hub.unlock('first'); if (r === 3) Hub.unlock('legend'); if (n >= 6) Hub.unlock('album6'); if (n >= 12) Hub.unlock('album12'); if (n >= 24) Hub.unlock('album24'); }

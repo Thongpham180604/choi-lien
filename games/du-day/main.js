@@ -18,7 +18,7 @@ arcade({
     for (const o of g.hooks) if (o.amp) { o.ph += o.w * dt; o.x = o.bx + Math.sin(o.ph) * o.amp; }
     g.vx *= Math.pow(0.995, dt * 60); if (g.y < 30) { g.y = 30; g.vy = Math.max(0, g.vy); } g.rot += g.vx * dt * 0.03;
     g.cam += (g.x - 120 - g.cam) * Math.min(1, dt * 4); if (g.x - g.cam < 20) g.x = g.cam + 20;
-    gen(g); g.best = Math.max(g.best, g.x); g.score = Math.floor(g.best / 10 * (g.mode === 'far' ? 1.5 : 1)); const m = g.best / 10; if (m >= 300) Hub.unlock('d300'); if (m >= 1000) Hub.unlock('d1000');
+    gen(g); g.best = Math.max(g.best, g.x); g.score = Math.floor(g.best / 10 * (g.mode === 'far' ? 1.5 : 1)); const m = g.best / 10; if (m >= 300) Hub.unlock('d300'); if (m >= 1000) Hub.unlock('d1000'); if (m >= 2000) Hub.unlock('d2000');
     for (const it of g.items) if (!it.got && Math.hypot(it.x - g.x, it.y - g.y) < R + 10) { it.got = true; g.coins++; Hub.sound.tone(990, 0.04, 'triangle', 0.06); if (g.coins >= 30) Hub.unlock('c30'); }
     g.items = g.items.filter((i) => !i.got && i.x > g.cam - 40); g.hooks = g.hooks.filter((o) => o.x > g.cam - 300 || o === g.hook);
     if (g.y > WATER - R) { if (g.float > 0) { g.float--; g.y = WATER - R; g.vy = -760; g.vx = Math.max(g.vx, 160); g.hook = null; Hub.sound.play('bonus'); Hub.toast(T('🛟 Phao cứu! Còn ', '🛟 Saved by the float! Left: ') + g.float); api.P.burst(g.x - g.cam, WATER, '#bfe0ff', 16, 160, 300); return; }
