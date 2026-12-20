@@ -1,0 +1,135 @@
+{
+  "name": "Bi Lật Đối Đầu",
+  "name_en": "Flipper Duel",
+  "desc": "Bàn bi lật cho hai người đối mặt: mỗi người giữ một khung thành với hai cánh lật. Đánh bi qua nấm bật, cổng thần kỳ, thanh quay… vào khung đối thủ. Ô năng lượng cho cánh khổng lồ, khiên, thêm bi, bi lửa.",
+  "desc_en": "Face-to-face pinball for two: each player guards a goal with two flippers. Bat the ball past bumpers, warp gates and spinners into the rival's goal. Power targets give giant flippers, shields, multiball and fireballs.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "bi lat",
+    "pinball",
+    "2 nguoi",
+    "doi khang",
+    "flipper",
+    "neon",
+    "party"
+  ],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 271,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi người giữ một đầu bàn. Bi lọt qua giữa hai cánh lật của bạn là đối thủ ghi bàn. Đủ số bàn (3 hoặc 5) là thắng hiệp, thắng đủ hiệp là thắng trận.\n\n• Lật cánh: chạm nửa màn hình phía cánh đó (mỗi cánh một nửa), hoặc P1: W / A cánh trên, S / D cánh dưới; P2: ↑ / ← và ↓ / →.\n• Bi chạm đầu cánh khi đang lật sẽ bay xa và nhanh nhất – canh thời điểm!\n• Bi đổi màu theo người chạm cuối. Bi chạm ô năng lượng vàng sẽ tặng quà cho người chạm cuối: cánh lật khổng lồ, khiên chặn khung thành 6 giây, thêm một bi, hoặc bi lửa lao thẳng về khung đối thủ.\n\nĐấu trường: Cổ Điển, Con Quay, Cổng Thần Kỳ, Mưa Bi (2 bi), Cổng Chắn, Hố Xoáy. Mở bằng điểm hạng: thắng máy 1–4 điểm theo độ khó, mỗi trận 2 người 1 điểm.\n\n2 người: đặt máy nằm giữa – trên điện thoại dọc, người dưới dùng nửa dưới, người trên dùng nửa trên (đã xoay sẵn về phía bạn).",
+  "help_en": "Each player guards one end of the table. If the ball slips between your two flippers, your rival scores. Reach the goal count (3 or 5) to win the round; win enough rounds to win the match.\n\n• Flip: tap the half of your area next to that flipper, or P1: W / A upper flipper, S / D lower; P2: ↑ / ← and ↓ / →.\n• Hitting the ball with the tip of a moving flipper sends it fastest – time it!\n• The ball takes the colour of whoever touched it last. Hitting a golden power target rewards that player: giant flippers, a 6-second goal shield, an extra ball, or a fireball that rockets at the rival's goal.\n\nArenas: Classic, Spinner, Warp Gates, Ball Storm (2 balls), Sliding Walls, Gravity Well. Unlock them with rank points: 1–4 per CPU win by difficulty, 1 per 2-player match.\n\n2 players: lay the device between you – on a phone in portrait the bottom player uses the bottom half, the top player the top half (already turned to face you).",
+  "controls": {
+    "keyboard": "P1: W/A cánh trên · S/D cánh dưới · P2: ↑/← · ↓/→",
+    "keyboard_en": "P1: W/A upper · S/D lower · P2: ↑/← · ↓/→",
+    "touch": "Chạm nửa màn hình phía cánh lật",
+    "touch_en": "Tap the half next to a flipper",
+    "gamepad": "A / B lật hai cánh",
+    "gamepad_en": "A / B flip"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "power",
+      "icon": "⚡",
+      "name": "Nạp năng lượng",
+      "name_en": "Powered up",
+      "desc": "Ăn 3 ô năng lượng trong một trận",
+      "desc_en": "Hit 3 power targets in one match"
+    },
+    {
+      "id": "hole",
+      "icon": "🌀",
+      "name": "Chúa tể hố xoáy",
+      "name_en": "Well master",
+      "desc": "Thắng máy ở Hố Xoáy",
+      "desc_en": "Beat the CPU at Gravity Well"
+    },
+    {
+      "id": "rally",
+      "icon": "🏓",
+      "name": "Loạt đánh dài",
+      "name_en": "Long rally",
+      "desc": "Hai bên đánh qua lại 10 lần không lọt",
+      "desc_en": "Trade 10 hits without a goal"
+    }
+  ]
+}

@@ -1,0 +1,135 @@
+{
+  "name": "Rượt Đuổi",
+  "name_en": "Tag Rush",
+  "desc": "Trò đuổi bắt nhìn từ trên xuống: một người đuổi, một người chạy, đổi vai mỗi hiệp. Người chạy phải sống sót 18 giây hoặc nhặt đủ 5 sao; người đuổi phải chạm được đối thủ. Lướt, giày gió, đóng băng, xuyên tường, cổng dịch chuyển, băng chuyền…",
+  "desc_en": "Top-down tag: one player chases, one runs, and you swap every round. The runner must survive 18 seconds or grab 5 stars; the chaser has to touch them. Dashes, wind shoes, freeze, ghost walk, warp pads, conveyor belts…",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "duoi bat",
+    "tag",
+    "chay",
+    "2 nguoi",
+    "doi khang",
+    "party",
+    "me cung"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 273,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Mỗi hiệp một người là NGƯỜI ĐUỔI (có sừng đỏ, chạy nhanh hơn một chút), người kia là NGƯỜI CHẠY. Hiệp sau đổi vai.\n\n• Người đuổi thắng hiệp nếu chạm được người chạy.\n• Người chạy thắng hiệp nếu sống sót 18 giây HOẶC nhặt đủ 5 ngôi sao.\n\nĐiều khiển: kéo cần điều khiển (hoặc W A S D / mũi tên) để chạy; nút 💨 (Space / Enter) để lướt nhanh một đoạn ngắn, có thời gian hồi. Người đuổi lướt xong sẽ hơi chậm lại một chút – đừng lướt bừa!\n\nVật phẩm (ai chạm trước được dùng ngay): giày gió (nhanh hơn), bông tuyết (đóng băng đối thủ), bóng ma (đi xuyên tường), nam châm (hút sao về phía người chạy).\n\nĐấu trường: Công Viên, Mê Cung Rào, Sân Băng (trơn trượt), Sảnh Dịch Chuyển, Vườn Đêm (chỉ thấy quanh mình và đèn lồng), Nhà Máy (băng chuyền). Mở bằng điểm hạng.",
+  "help_en": "Each round one player is the CHASER (red horns, a little faster) and the other is the RUNNER. Roles swap next round.\n\n• The chaser wins the round by touching the runner.\n• The runner wins by surviving 18 seconds OR collecting 5 stars.\n\nControls: drag the stick (or W A S D / arrows) to run; the 💨 button (Space / Enter) dashes a short burst with a cooldown. After a dash the chaser slows down briefly – don't dash blindly!\n\nPower-ups (whoever touches first uses it instantly): wind shoes (faster), snowflake (freezes your rival), ghost (walk through walls), magnet (pulls stars to the runner).\n\nArenas: Park, Hedge Maze, Ice Rink (slippery), Warp Hall, Night Garden (you only see around yourself and the lanterns), Factory (conveyor belts). Unlocked with rank points.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space lướt · P2: mũi tên + Enter",
+    "keyboard_en": "P1: W A S D + Space dash · P2: arrows + Enter",
+    "touch": "Kéo để chạy, nút 💨 để lướt",
+    "touch_en": "Drag to run, 💨 to dash",
+    "gamepad": "Cần trái chạy, A lướt",
+    "gamepad_en": "Left stick run, A dash"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "quick",
+      "icon": "⚡",
+      "name": "Bắt chớp nhoáng",
+      "name_en": "Lightning tag",
+      "desc": "Bắt được máy trong 6 giây đầu hiệp",
+      "desc_en": "Tag the CPU within 6 seconds"
+    },
+    {
+      "id": "stars",
+      "icon": "⭐",
+      "name": "Thu sao",
+      "name_en": "Star collector",
+      "desc": "Nhặt đủ 5 sao khi làm người chạy",
+      "desc_en": "Collect all 5 stars as the runner"
+    },
+    {
+      "id": "frost",
+      "icon": "❄️",
+      "name": "Băng giá",
+      "name_en": "Deep freeze",
+      "desc": "Đóng băng đối thủ và thắng trận đấu máy",
+      "desc_en": "Freeze your rival and win a CPU match"
+    }
+  ]
+}

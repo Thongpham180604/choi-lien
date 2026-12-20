@@ -1,0 +1,135 @@
+{
+  "name": "Lăn Sơn",
+  "name_en": "Paint Rollers",
+  "desc": "Hai con lăn sơn tranh nhau phủ màu sân chơi trong 45 giây. Lăn qua màu đối thủ để giành lại, lướt húc văng đối phương, nhặt bom sơn, con lăn khổng lồ, tăng tốc, làm khô sơn của đối thủ. 6 sân: vườn, cột đá, sân băng, dòng sông, cánh quạt rửa, đệm nảy.",
+  "desc_en": "Two paint rollers race to colour the arena in 45 seconds. Roll over your rival's colour to take it back, dash to bump them away, and grab paint bombs, giant rollers, speed and a drying spell for your rival. 6 arenas: backyard, pillars, ice rink, river, scrubber, bumper park.",
+  "cat": "duo",
+  "cats": [
+    "action"
+  ],
+  "tags": [
+    "son",
+    "paint",
+    "to mau",
+    "2 nguoi",
+    "doi khang",
+    "party",
+    "chiem dien tich"
+  ],
+  "duration": "2–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 277,
+  "added": "2026-12-20",
+  "cardMode": "_best",
+  "modes": [
+    {
+      "id": "cpu",
+      "name": "Đấu máy",
+      "name_en": "vs CPU"
+    },
+    {
+      "id": "duo",
+      "name": "2 người",
+      "name_en": "2 players"
+    }
+  ],
+  "help": "Lăn con lăn khắp sân để phủ màu của bạn. Hết 45 giây, ai phủ nhiều % sàn hơn thắng hiệp.\n\n• Di chuyển: kéo cần điều khiển, W A S D (P1) hoặc mũi tên (P2).\n• Lướt: nút ⚡, Space (P1) hoặc Enter (P2) – lướt nhanh, húc trúng đối thủ làm họ choáng và văng ra.\n• Lăn qua màu đối thủ sẽ phủ lại bằng màu của bạn.\n\nVật phẩm: 💥 bom sơn (phủ cả vùng lớn), ↔ con lăn to (6 giây), ⚡ tăng tốc (5 giây), ☀ làm khô sơn đối thủ (4 giây không sơn được).\n\nSân: Sân Vườn, Cột Đá, Sân Băng (trơn trượt), Dòng Sông (chỉ qua bằng cầu), Cánh Quạt Rửa (xoá sơn và hất văng), Đệm Nảy. Mở bằng điểm hạng.",
+  "help_en": "Roll all over the arena to spread your colour. After 45 seconds, whoever covers the larger % of the floor wins the round.\n\n• Move: drag the stick, W A S D (P1) or arrows (P2).\n• Dash: the ⚡ button, Space (P1) or Enter (P2) – a quick burst; ramming your rival dazes them and knocks them away.\n• Rolling over your rival's colour repaints it in yours.\n\nPower-ups: 💥 paint bomb (covers a big area), ↔ wide roller (6 s), ⚡ speed (5 s), ☀ dries your rival's roller (no paint for 4 s).\n\nArenas: Backyard, Stone Pillars, Ice Rink (slippery), River Crossing (bridges only), Scrubber (wipes paint and flings you), Bumper Park. Unlocked with rank points.",
+  "controls": {
+    "keyboard": "P1: W A S D + Space lướt · P2: mũi tên + Enter",
+    "keyboard_en": "P1: W A S D + Space dash · P2: arrows + Enter",
+    "touch": "Kéo để lăn, nút ⚡ để lướt",
+    "touch_en": "Drag to roll, ⚡ to dash",
+    "gamepad": "Cần trái lăn, A lướt",
+    "gamepad_en": "Left stick roll, A dash"
+  },
+  "achievements": [
+    {
+      "id": "win1",
+      "icon": "🎉",
+      "name": "Hạ gục máy",
+      "name_en": "Beat the CPU",
+      "desc": "Thắng máy một trận",
+      "desc_en": "Win a match against the CPU"
+    },
+    {
+      "id": "hard",
+      "icon": "💪",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Thắng máy ở mức Khó",
+      "desc_en": "Beat the CPU on Hard"
+    },
+    {
+      "id": "insane",
+      "icon": "👑",
+      "name": "Không thể cản",
+      "name_en": "Unstoppable",
+      "desc": "Thắng máy ở mức Siêu khó",
+      "desc_en": "Beat the CPU on Insane"
+    },
+    {
+      "id": "flawless",
+      "icon": "✨",
+      "name": "Thắng trắng",
+      "name_en": "Flawless",
+      "desc": "Thắng máy (Vừa trở lên) mà không thua hiệp nào",
+      "desc_en": "Beat the CPU (Normal+) without losing a round"
+    },
+    {
+      "id": "streak5",
+      "icon": "🔥",
+      "name": "Chuỗi 5 trận",
+      "name_en": "Hot streak",
+      "desc": "Thắng máy 5 trận liên tiếp",
+      "desc_en": "Beat the CPU 5 matches in a row"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Chơi cùng bạn",
+      "name_en": "Play together",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    },
+    {
+      "id": "arenas",
+      "icon": "🗺️",
+      "name": "Nhà thám hiểm",
+      "name_en": "Explorer",
+      "desc": "Mở khoá mọi đấu trường",
+      "desc_en": "Unlock every arena"
+    },
+    {
+      "id": "sixty",
+      "icon": "🎨",
+      "name": "Phủ kín",
+      "name_en": "Covered",
+      "desc": "Phủ được 60% sàn trong một hiệp",
+      "desc_en": "Cover 60% of the floor in one round"
+    },
+    {
+      "id": "bomber",
+      "icon": "💥",
+      "name": "Thợ bom sơn",
+      "name_en": "Splat master",
+      "desc": "Nhặt 3 bom sơn trong một trận",
+      "desc_en": "Grab 3 paint bombs in one match"
+    },
+    {
+      "id": "bumper",
+      "icon": "💨",
+      "name": "Húc liên hoàn",
+      "name_en": "Battering roller",
+      "desc": "Húc trúng đối thủ 5 lần trong một trận",
+      "desc_en": "Ram your rival 5 times in one match"
+    }
+  ]
+}
