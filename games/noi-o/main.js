@@ -1,5 +1,6 @@
 // Nối Ô Vuông – lần lượt kẻ một cạnh giữa hai chấm. Ai khép kín ô vuông thì chiếm ô đó và được kẻ tiếp. Nhiều ô hơn thì thắng.
 import { boardGame, Hub, T, text } from './board.js';
+import { icon } from './kit.js';
 const B = 5, D = B + 1, NH = D * B, NL = NH * 2, W = 360, H = 400, G = 60, OX = 30, OY = 70;
 // cạnh ngang h: id = y*B + x (y 0..B, x 0..B-1); cạnh dọc v: id = NH + y*D + x (y 0..B-1, x 0..B)
 const sides = (bx, by) => [by * B + bx, (by + 1) * B + bx, NH + by * D + bx, NH + by * D + bx + 1];
@@ -44,14 +45,18 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.own.filter((v) => v === 1).length >= 18) Hub.unlock('big'); } },
   draw(ctx, s, ui) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < B * B; i++) if (s.own[i]) { ctx.fillStyle = s.own[i] === 1 ? 'rgba(123,104,200,.28)' : 'rgba(232,83,111,.25)'; ctx.fillRect(OX + (i % B) * G + 3, OY + ((i / B) | 0) * G + 3, G - 6, G - 6); text(ctx, s.own[i] === 1 ? '★' : '♥', OX + (i % B) * G + G / 2, OY + ((i / B) | 0) * G + G / 2 + 8, 22, s.own[i] === 1 ? '#7b68c8' : '#e8536f', 'center', 900); }
+    ctx.fillStyle = 'rgba(123,104,200,.05)'; ctx.beginPath(); ctx.roundRect(OX - 14, OY - 14, B * G + 28, B * G + 28, 18); ctx.fill();
+    for (let i = 0; i < B * B; i++) { const bx = OX + (i % B) * G, by = OY + ((i / B) | 0) * G;
+      if (s.own[i]) { const p1 = s.own[i] === 1; ctx.fillStyle = p1 ? 'rgba(123,104,200,.30)' : 'rgba(232,83,111,.26)'; ctx.beginPath(); ctx.roundRect(bx + 5, by + 5, G - 10, G - 10, 8); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(bx + 8, by + 8, G - 16, (G - 16) * 0.35, 5); ctx.fill(); icon(ctx, p1 ? 'star' : 'heart', bx + G / 2, by + G / 2, Math.min(14, G * 0.24), { c: p1 ? '#7b68c8' : '#e8536f', line: 'rgba(53,45,92,.25)' }); }
+      else if (filled(s, i) === 3) { ctx.fillStyle = 'rgba(242,193,78,' + (0.12 + 0.08 * Math.sin(ui.t * 4 || 0)) + ')'; ctx.beginPath(); ctx.roundRect(bx + 5, by + 5, G - 10, G - 10, 8); ctx.fill(); } }
     const seg = (l) => (l < NH ? [OX + (l % B) * G, OY + ((l / B) | 0) * G, OX + (l % B + 1) * G, OY + ((l / B) | 0) * G] : [OX + ((l - NH) % D) * G, OY + (((l - NH) / D) | 0) * G, OX + ((l - NH) % D) * G, OY + ((((l - NH) / D) | 0) + 1) * G]);
     ctx.lineCap = 'round';
     for (let l = 0; l < NL; l++) { const [a, b, c, d] = seg(l); const v = s.l[l];
       ctx.strokeStyle = v === 1 ? '#7b68c8' : v === 2 ? '#e8536f' : ui.hover === l ? 'rgba(108,88,191,.35)' : '#ece6f5'; ctx.lineWidth = v ? 7 : 5; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke();
       if (ui.last === l) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); } }
-    ctx.fillStyle = '#352d5c'; for (let y = 0; y <= B; y++) for (let x = 0; x <= B; x++) { ctx.beginPath(); ctx.arc(OX + x * G, OY + y * G, 5, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#352d5c'; ctx.beginPath(); for (let y = 0; y <= B; y++) for (let x = 0; x <= B; x++) { ctx.moveTo(OX + x * G + 5.5, OY + y * G); ctx.arc(OX + x * G, OY + y * G, 5.5, 0, 7); } ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); for (let y = 0; y <= B; y++) for (let x = 0; x <= B; x++) { ctx.moveTo(OX + x * G - 0.5, OY + y * G - 2); ctx.arc(OX + x * G - 1.5, OY + y * G - 2, 1.6, 0, 7); } ctx.fill();
     const a = s.own.filter((v) => v === 1).length, b = s.own.filter((v) => v === 2).length;
-    text(ctx, '★ ' + a + '   –   ' + b + ' ♥', W / 2, 36, 20, '#352d5c', 'center', 900);
+    icon(ctx, 'star', W / 2 - 64, 29, 11, { c: '#7b68c8', line: 'rgba(53,45,92,.25)' }); text(ctx, a + '   –   ' + b, W / 2, 36, 22, '#352d5c', 'center', 900); icon(ctx, 'heart', W / 2 + 64, 29, 11);
   }
 });

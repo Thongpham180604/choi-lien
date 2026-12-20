@@ -1,8 +1,19 @@
 // Ném Tuyết – mỗi bên một nửa sân tuyết với 3 ụ tuyết che chắn. Chạy né, nấp sau ụ, nặn đủ bóng rồi ném trúng đối thủ.
 import { duel, Hub, T } from './duel.js';
-import { bong } from './kit.js';
+import { bong, layer } from './kit.js';
 const W = 360, H = 600, R = 15, MID = H / 2, TOP = 44, BOT = H - 12, AMMO = 3;
 const FORTS = (side) => [70, 180, 290].map((x) => ({ x, y: side ? MID - 70 : MID + 70, hp: 4, side }));
+function field(c, W, H) {
+    const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#dcecf8'); sky.addColorStop(0.5, '#f4f9fd'); sky.addColorStop(1, '#dcecf8'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
+    // gò tuyết lượn sóng + vệt bóng xanh nhạt cho có chiều sâu
+    c.fillStyle = 'rgba(160,200,230,.18)'; for (let k = 0; k < 7; k++) { const y = TOP + 40 + k * 78; c.beginPath(); c.ellipse((k * 97) % W, y, 120, 16, 0, 0, 7); c.fill(); }
+    // cây thông hai bên mép sân
+    const pine = (x, y, s) => { c.fillStyle = 'rgba(40,80,90,.18)'; c.beginPath(); c.ellipse(x, y + s * 0.9, s * 0.7, s * 0.18, 0, 0, 7); c.fill(); c.fillStyle = '#7a5a3a'; c.fillRect(x - s * 0.08, y + s * 0.5, s * 0.16, s * 0.4); for (let k = 0; k < 3; k++) { const yy = y - s * 0.5 + k * s * 0.35, ww = s * (0.35 + k * 0.17); c.fillStyle = k % 2 ? '#2f8f6a' : '#3aa37a'; c.beginPath(); c.moveTo(x, yy - s * 0.3); c.lineTo(x + ww, yy + s * 0.25); c.lineTo(x - ww, yy + s * 0.25); c.closePath(); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x, yy - s * 0.3); c.lineTo(x + ww * 0.45, yy - s * 0.05); c.lineTo(x - ww * 0.45, yy - s * 0.05); c.closePath(); c.fill(); } };
+    pine(-4, 140, 34); pine(W + 2, 220, 30); pine(-2, 430, 30); pine(W + 4, 500, 36);
+    c.fillStyle = 'rgba(232,83,111,.06)'; c.fillRect(0, TOP, W, MID - TOP); c.fillStyle = 'rgba(123,104,200,.06)'; c.fillRect(0, MID, W, BOT - MID);
+    c.strokeStyle = '#a9d4ec'; c.lineWidth = 4; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(0, MID); c.lineTo(W, MID); c.stroke(); c.setLineDash([]);
+  c.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 60; k++) { c.beginPath(); c.arc((k * 61.7) % W, TOP + (k * 97.3) % (BOT - TOP), 1 + (k % 3) * 0.5, 0, 7); c.fill(); }
+}
 duel({
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo để chạy, chạm nhanh để ném · nấp sau ụ tuyết · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to run, tap to throw · hide behind snow forts · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để chạy, chạm nhanh để ném · bóng tự nặn lại theo thời gian', 'Drag to run, tap to throw · snowballs refill over time')),
@@ -27,14 +38,7 @@ duel({
     return { x: Math.max(-1, Math.min(1, dx / 30)), y: Math.max(-1, Math.min(1, dy / 40)), a: !danger && !blocked && me.ammo > 0 && Math.abs(me.x - (op.x + op.vx * 0.3)) < 30 + (10 - lv) * 4 && Math.random() < 0.2 }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#dcecf8'); sky.addColorStop(0.5, '#f4f9fd'); sky.addColorStop(1, '#dcecf8'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    // gò tuyết lượn sóng + vệt bóng xanh nhạt cho có chiều sâu
-    ctx.fillStyle = 'rgba(160,200,230,.18)'; for (let k = 0; k < 7; k++) { const y = TOP + 40 + k * 78; ctx.beginPath(); ctx.ellipse((k * 97) % W, y, 120, 16, 0, 0, 7); ctx.fill(); }
-    // cây thông hai bên mép sân
-    const pine = (x, y, s) => { ctx.fillStyle = 'rgba(40,80,90,.18)'; ctx.beginPath(); ctx.ellipse(x, y + s * 0.9, s * 0.7, s * 0.18, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#7a5a3a'; ctx.fillRect(x - s * 0.08, y + s * 0.5, s * 0.16, s * 0.4); for (let k = 0; k < 3; k++) { const yy = y - s * 0.5 + k * s * 0.35, ww = s * (0.35 + k * 0.17); ctx.fillStyle = k % 2 ? '#2f8f6a' : '#3aa37a'; ctx.beginPath(); ctx.moveTo(x, yy - s * 0.3); ctx.lineTo(x + ww, yy + s * 0.25); ctx.lineTo(x - ww, yy + s * 0.25); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, yy - s * 0.3); ctx.lineTo(x + ww * 0.45, yy - s * 0.05); ctx.lineTo(x - ww * 0.45, yy - s * 0.05); ctx.closePath(); ctx.fill(); } };
-    pine(-4, 140, 34); pine(W + 2, 220, 30); pine(-2, 430, 30); pine(W + 4, 500, 36);
-    ctx.fillStyle = 'rgba(232,83,111,.06)'; ctx.fillRect(0, TOP, W, MID - TOP); ctx.fillStyle = 'rgba(123,104,200,.06)'; ctx.fillRect(0, MID, W, BOT - MID);
-    ctx.strokeStyle = '#a9d4ec'; ctx.lineWidth = 4; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(0, MID); ctx.lineTo(W, MID); ctx.stroke(); ctx.setLineDash([]);
+    layer(ctx, W, H, field, 'field');
     for (const f of g.forts) if (f.hp > 0) { const r = 12 + f.hp * 3; ctx.fillStyle = 'rgba(70,110,150,.2)'; ctx.beginPath(); ctx.ellipse(f.x + 3, f.y + 8, r + 6, r * 0.55, 0, 0, 7); ctx.fill();
       // ụ tuyết xếp bằng các khối – mất máu thì thấp dần, nứt vỡ
       for (let k = 0; k < f.hp; k++) { const yy = f.y + 6 - k * 7, ww = r + 4 - k * 3; const sg = ctx.createLinearGradient(0, yy - 7, 0, yy + 5); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#d4e9f6'); ctx.fillStyle = sg; ctx.strokeStyle = '#a9d4ec'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(f.x - ww, yy - 7, ww * 2, 12, 6); ctx.fill(); ctx.stroke(); }

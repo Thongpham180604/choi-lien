@@ -1,5 +1,5 @@
 // Nối Thú – chọn 2 ô cùng con vật, nối được bằng đường không quá 2 lần rẽ thì cả hai biến mất.
-import { Hub, T, canvas, pointer, particles, text, panel, EMOJI } from './kit.js';
+import { Hub, T, canvas, pointer, particles, text, panel, EMOJI, icon, prompt } from './kit.js';
 import { COLS, ROWS, make, path, anyPair, shuffle, gravity, empty } from './logic.js';
 const TW = 40, TH = 46, OX = 20, OY = 62, W = 360, H = OY + ROWS * TH + 16;
 const C = canvas(W, H), P = particles();
@@ -33,25 +33,32 @@ function update(dt) {
   if (state !== 'play') return; time -= dt;
   if (time <= 0) { state = 'over'; if (score >= 2000) Hub.unlock('s2000'); Hub.gameOver({ score, title: T('Hết giờ!', 'Time\'s up!'), lines: [T('Tới màn ', 'Reached level ') + (lv + 1)] }); }
 }
+// Ô thú vẽ sẵn vào ảnh đệm theo độ phân giải màn hình (emoji vẽ 1 lần thay vì 70+ lần mỗi khung)
+const TILES = new Map();
+function tile(ctx, v, X, Y) { const sc = ctx.getTransform().a || 1, key = v + '@' + sc; let c = TILES.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = Math.ceil(TW * sc); c.height = Math.ceil((TH + 2) * sc); const o = c.getContext('2d'); o.setTransform(sc, 0, 0, sc, 0, 0);
+    o.fillStyle = 'rgba(53,45,92,.15)'; o.beginPath(); o.roundRect(2, 4, TW - 4, TH - 4, 8); o.fill(); o.fillStyle = BG[v % 6]; o.beginPath(); o.roundRect(2, 1, TW - 4, TH - 4, 8); o.fill();
+    o.fillStyle = 'rgba(255,255,255,.45)'; o.beginPath(); o.roundRect(5, 3, TW - 10, 5, 3); o.fill();
+    o.fillStyle = '#000'; o.font = '25px ' + EMOJI; o.textAlign = 'center'; o.textBaseline = 'middle'; o.fillText(PIC[v], TW / 2, TH / 2 - 1); TILES.set(key, c); }
+  ctx.drawImage(c, X, Y, TW, TH + 2); }
 function render() {
   const ctx = C.ctx; ctx.fillStyle = '#eaf6ff'; ctx.fillRect(0, 0, W, H);
   panel(ctx, 8, 8, W - 16, 44, 12, '#fff');
   text(ctx, T('Màn ', 'Lv ') + (lv + 1), 18, 26, 13, '#7b68c8', 'left', 900); text(ctx, GV[lv % 5][Hub.lang() === 'en' ? 1 : 0], 18, 43, 10, '#655e85', 'left', 700);
   text(ctx, String(score), W / 2, 36, 20, '#352d5c', 'center', 900);
-  text(ctx, '💡' + hints, W - 70, 36, 14, hints ? '#352d5c' : '#bbb', 'center'); text(ctx, '🔀' + mixes, W - 30, 36, 14, mixes ? '#352d5c' : '#bbb', 'center');
+  for (const [bx, n, ic] of [[W - 70, hints, 'bolt'], [W - 30, mixes, 'spread']]) { ctx.globalAlpha = n ? 1 : 0.4; panel(ctx, bx - 19, 16, 38, 30, 15, '#f1ecfb'); icon(ctx, ic, bx - 6, 31, 7, { c: ic === 'bolt' ? '#f2c14e' : '#7b68c8' }); text(ctx, String(n), bx + 9, 36, 13, '#352d5c', 'center', 900); ctx.globalAlpha = 1; }
   panel(ctx, 8, 54, W - 16, 5, 3, '#dde4f0'); panel(ctx, 8, 54, (W - 16) * Math.max(0, time / maxT), 5, 3, time < 30 ? '#e8536f' : '#3fb47a');
   ctx.textBaseline = 'middle';
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const v = g[y][x]; if (v < 0) continue; const X = OX + x * TW, Y = OY + y * TH;
     const s = sel && sel[0] === x && sel[1] === y, h = hintPair && hintPair.some((p) => p[0] === x && p[1] === y) && Math.floor(tg * 4) % 2;
-    ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(X + 2, Y + 4, TW - 4, TH - 4, 8); ctx.fill();
-    panel(ctx, X + 2, Y + 1 - (s ? 2 : 0), TW - 4, TH - 4, 8, s ? '#fde3a0' : h ? '#c8f0d8' : BG[v % 6]);
-    ctx.font = '25px ' + EMOJI; ctx.textAlign = 'center'; ctx.fillText(PIC[v], X + TW / 2, Y + TH / 2 - 1 - (s ? 2 : 0));
+    if (s || h) { ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(X + 2, Y + 4, TW - 4, TH - 4, 8); ctx.fill(); panel(ctx, X + 2, Y + 1 - (s ? 2 : 0), TW - 4, TH - 4, 8, s ? '#fde3a0' : '#c8f0d8'); ctx.font = '25px ' + EMOJI; ctx.textAlign = 'center'; ctx.fillText(PIC[v], X + TW / 2, Y + TH / 2 - 1 - (s ? 2 : 0)); if (s) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(X + 2, Y - 1, TW - 4, TH - 4, 8); ctx.stroke(); } }
+    else tile(ctx, v, X, Y);
   }
   ctx.textBaseline = 'alphabetic';
   if (line && lineT > 0) { ctx.strokeStyle = 'rgba(232,83,111,' + Math.min(1, lineT * 6) + ')'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.beginPath(); line.forEach(([x, y], i) => { const X = OX + x * TW + TW / 2, Y = OY + y * TH + TH / 2; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }); ctx.stroke(); }
   P.draw(ctx);
-  if (state === 'ready') { ctx.fillStyle = 'rgba(53,45,92,.3)'; ctx.fillRect(0, 0, W, H); panel(ctx, 40, H / 2 - 60, W - 80, 120, 18, '#fff'); text(ctx, T('Nối 2 con giống nhau', 'Connect matching pairs'), W / 2, H / 2 - 22, 17, '#352d5c', 'center', 900); text(ctx, T('Đường nối rẽ tối đa 2 lần', 'The link may turn at most twice'), W / 2, H / 2 + 4, 12, '#655e85', 'center', 700); text(ctx, T('Chạm để bắt đầu', 'Tap to start'), W / 2, H / 2 + 34, 13, '#7b68c8', 'center', 900); }
+  if (state === 'ready') { ctx.textBaseline = 'alphabetic'; const bs = +Hub.best() || 0; prompt(ctx, W, H, T('Nối 2 con giống nhau', 'Connect matching pairs'), T('Đường nối rẽ tối đa 2 lần · ', 'The link may turn at most twice · ') + (Hub.isTouch ? T('chạm để bắt đầu', 'tap to start') : T('nhấn để bắt đầu', 'click to start')), { best: bs > 0 ? T('Kỷ lục: ', 'Best: ') + bs : '' }); }
 }
 pointer(C.cv, W, H, { down(x, y) { if (y < 56 && state === 'play') { if (x > W - 90 && x < W - 50) return useHint(); if (x >= W - 50) return useMix(); } if (state === 'ready') { state = 'play'; Hub.started(); return; } pick(x, y); } });
 addEventListener('keydown', (e) => { if (e.code === 'KeyH') useHint(); if (e.code === 'KeyS') useMix(); });

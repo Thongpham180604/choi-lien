@@ -1,15 +1,15 @@
 .app { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 8px; gap: 8px; }
 .seg { display: flex; background: var(--surface-2); border-radius: 99px; padding: 3px; max-width: 100%; overflow-x: auto; flex: none; }
-.seg button { border: 0; background: none; min-height: 40px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.seg button { border: 0; background: none; min-height: 44px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .score { display: flex; gap: 10px; align-items: center; font-weight: 800; background: var(--surface); border-radius: 14px; padding: 8px 14px; box-shadow: var(--shadow); border: 3px solid transparent; transition: border-color .2s; }
 .score.turn { border-color: var(--sun); }
 .score b { font-size: 1.3rem; color: var(--primary); }
 .area { flex: 1; width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; }
 .area .msg { margin-top: -40px; }
-.board { --c: min(12.2vw, 96px, 11vh); display: grid; grid-template-columns: calc(var(--c) * 1.15) repeat(5, var(--c)) calc(var(--c) * 1.15); grid-template-rows: var(--c) var(--c); gap: 0; background: #f3d9ad; border: 4px solid #b98a52; border-radius: calc(var(--c) * .9); padding: 6px; box-shadow: var(--shadow); }
+.board { --c: min(12.2vw, 96px, 11vh); display: grid; grid-template-columns: calc(var(--c) * 1.15) repeat(5, var(--c)) calc(var(--c) * 1.15); grid-template-rows: var(--c) var(--c); gap: 0; background: radial-gradient(120% 140% at 30% 20%, #f8e3bd, #e2bd85 70%, #d1a76b); border: 4px solid #9c6f3c; border-radius: calc(var(--c) * .9); padding: 6px; box-shadow: var(--shadow), inset 0 2px 0 rgba(255,255,255,.45), inset 0 -4px 0 rgba(120,80,40,.18), 0 10px 24px rgba(90,60,30,.22); }
 [data-theme="dark"] .board { background: #4a3f6b; border-color: #8a77d9; }
-.cell { position: relative; border: 2px solid #b98a52; background: transparent; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px; padding: 6px; transition: background .15s; }
+.cell { position: relative; border: 2px solid #b98a52; background: linear-gradient(180deg, rgba(120,80,40,.10), rgba(255,255,255,.08)); box-shadow: inset 0 3px 6px rgba(110,70,30,.18); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px; padding: 6px; transition: background .15s; }
 [data-theme="dark"] .cell { border-color: #8a77d9; }
 .cell.q { grid-row: 1 / span 2; border-radius: calc(var(--c) * .9) 0 0 calc(var(--c) * .9); }
 .cell.q.r { border-radius: 0 calc(var(--c) * .9) calc(var(--c) * .9) 0; }
@@ -18,12 +18,15 @@
 .cell .n { position: absolute; right: 4px; bottom: 2px; font-size: .75rem; font-weight: 800; color: #6b4a22; }
 [data-theme="dark"] .cell .n { color: #e7e0f5; }
 .cell.mine { cursor: pointer; }
-.cell.mine:hover, .cell.sel { background: rgba(253,227,160,.7); }
+.cell.mine:hover, .cell.sel { background: rgba(253,227,160,.75); }
+.cell.sel { box-shadow: inset 0 0 0 3px #f2c14e, 0 0 14px rgba(242,193,78,.6); }
+.cell i { transition: transform .15s; }
+@media (hover: hover) { .cell.mine:hover i { transform: translateY(-1px); } }
 .cell.hl { background: rgba(140,196,239,.55); }
 .cell.cap { background: rgba(232,83,111,.35); }
 .arrows { position: absolute; inset: auto 0 -2px 0; display: flex; justify-content: space-between; transform: translateY(100%); z-index: 3; }
 .arrows.up { top: -2px; bottom: auto; transform: translateY(-100%); }
-.arrows button { width: 46%; min-height: 40px; border: 0; border-radius: 10px; background: var(--primary); color: var(--primary-ink); font-weight: 800; font-size: 1.1rem; box-shadow: var(--shadow); }
+.arrows button { width: 46%; min-height: 44px; border: 0; border-radius: 10px; background: var(--primary); color: var(--primary-ink); font-weight: 800; font-size: 1.1rem; box-shadow: var(--shadow); }
 .msg { margin: 0; min-height: 1.4em; font-weight: 700; color: var(--muted); text-align: center; }
 @media (max-width: 400px) { .seg button { padding: 0 9px; font-size: .8rem; } }
 @media (orientation: landscape) and (max-height: 520px) {

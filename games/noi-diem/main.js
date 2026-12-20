@@ -37,7 +37,7 @@ function showMenu() {
 $('packs').onclick = (e) => { const b = e.target.closest('[data-pack]'); if (b) { pack = b.dataset.pack; Hub.set('pack', pack); Hub.sound.play('click'); showMenu(); } };
 $('levels').onclick = (e) => {
   const b = e.target.closest('[data-lv]'); if (!b) return;
-  if (b.classList.contains('locked')) { Hub.sound.play('error'); Hub.toast(T('Giải màn trước để mở khóa', 'Solve the previous level first')); return; }
+  if (b.classList.contains('locked')) { Hub.sound.play('error'); b.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], 220); if (performance.now() - (window.__lt || 0) > 1800) { window.__lt = performance.now(); Hub.toast(T('Giải màn trước để mở khóa', 'Solve the previous level first')); } return; }
   start(+b.dataset.lv);
 };
 $('daily').onclick = () => startDaily();

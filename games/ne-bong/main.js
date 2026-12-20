@@ -1,7 +1,16 @@
 // Bóng Né – một quả bóng, hai người, mỗi người một nửa sân. Nhặt bóng rồi ném trúng đối thủ để ghi điểm. Bị ném thì né – hoặc chạm đúng lúc bóng tới để bắt gọn!
 import { duel, Hub, T } from './duel.js';
-import { bong } from './kit.js';
+import { bong, layer } from './kit.js';
 const W = 360, H = 600, R = 16, MID = H / 2, TOP = 40, BOT = H - 12, BR = 9;
+function court(c, W, H) {
+    c.fillStyle = '#5b4f94'; c.fillRect(0, 0, W, H);
+    // sàn gỗ nhà thi đấu: ván dọc xen màu + vân sáng
+    for (let x = 0, k = 0; x < W; x += 24, k++) { c.fillStyle = ['#e9c896', '#e2bd88', '#edd0a2'][k % 3]; c.fillRect(x, TOP, 24, BOT - TOP); c.fillStyle = 'rgba(150,100,50,.12)'; c.fillRect(x, TOP, 1, BOT - TOP); for (let y = TOP + ((k * 53) % 120); y < BOT; y += 140) c.fillRect(x, y, 24, 1); }
+    const sh = c.createLinearGradient(0, TOP, 0, BOT); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.22)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = sh; c.fillRect(0, TOP, W, BOT - TOP);
+    c.fillStyle = 'rgba(232,83,111,.14)'; c.fillRect(4, TOP + 2, W - 8, MID - TOP - 2); c.fillStyle = 'rgba(123,104,200,.14)'; c.fillRect(4, MID, W - 8, BOT - MID - 2);
+    c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(4, TOP + 2, W - 8, BOT - TOP - 4); c.beginPath(); c.moveTo(4, MID); c.lineTo(W - 4, MID); c.stroke(); c.beginPath(); c.arc(W / 2, MID, 40, 0, 7); c.stroke();
+  const v = c.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,25,70,.14)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
+}
 duel({
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo để chạy · có bóng: chạm để ném · bóng bay tới: chạm đúng lúc để bắt · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to run · holding the ball: tap to throw · ball incoming: tap just in time to catch · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để chạy · chạm để ném · chạm đúng lúc để bắt bóng', 'Drag to run · tap to throw · tap just in time to catch')),
@@ -28,13 +37,8 @@ duel({
     const dx = tx - me.x, dy = ty - me.y; return { x: Math.max(-1, Math.min(1, dx / 25)), y: Math.max(-1, Math.min(1, dy / 25)), a }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    ctx.fillStyle = '#5b4f94'; ctx.fillRect(0, 0, W, H);
-    // sàn gỗ nhà thi đấu: ván dọc xen màu + vân sáng
-    for (let x = 0, k = 0; x < W; x += 24, k++) { ctx.fillStyle = ['#e9c896', '#e2bd88', '#edd0a2'][k % 3]; ctx.fillRect(x, TOP, 24, BOT - TOP); ctx.fillStyle = 'rgba(150,100,50,.12)'; ctx.fillRect(x, TOP, 1, BOT - TOP); for (let y = TOP + ((k * 53) % 120); y < BOT; y += 140) ctx.fillRect(x, y, 24, 1); }
-    const sh = ctx.createLinearGradient(0, TOP, 0, BOT); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.22)'); sh.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = sh; ctx.fillRect(0, TOP, W, BOT - TOP);
-    ctx.fillStyle = 'rgba(232,83,111,.14)'; ctx.fillRect(4, TOP + 2, W - 8, MID - TOP - 2); ctx.fillStyle = 'rgba(123,104,200,.14)'; ctx.fillRect(4, MID, W - 8, BOT - MID - 2);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeRect(4, TOP + 2, W - 8, BOT - TOP - 4); ctx.beginPath(); ctx.moveTo(4, MID); ctx.lineTo(W - 4, MID); ctx.stroke(); ctx.beginPath(); ctx.arc(W / 2, MID, 40, 0, 7); ctx.stroke();
-    ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(4, MID - 90); ctx.lineTo(W - 4, MID - 90); ctx.moveTo(4, MID + 90); ctx.lineTo(W - 4, MID + 90); ctx.stroke(); ctx.setLineDash([]);
+    layer(ctx, W, H, court, 'court');
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(4, MID - 90); ctx.lineTo(W - 4, MID - 90); ctx.moveTo(4, MID + 90); ctx.lineTo(W - 4, MID + 90); ctx.stroke(); ctx.setLineDash([]);
     const B = g.ball; if (!B) return;
     // bóng đổ của bóng (bay cao khi đang lao) giúp đoán điểm rơi
     ctx.fillStyle = 'rgba(60,40,20,.25)'; ctx.beginPath(); ctx.ellipse(B.x + (B.live ? 7 : 3), B.y + (B.live ? 10 : 5), BR, BR * 0.45, 0, 0, 7); ctx.fill();

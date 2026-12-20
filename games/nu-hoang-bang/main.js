@@ -1,6 +1,7 @@
 // Nữ Hoàng Băng – bàn 6×6, mỗi bên 4 nữ hoàng. Mỗi lượt: đi một nữ hoàng như quân hậu (ngang/dọc/chéo, không vượt chướng ngại), rồi từ ô mới bắn một khối băng theo đường hậu. Băng chặn đường vĩnh viễn. Ai hết nước đi là thua.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, ring, board } from './grid.js';
+import { layer } from './kit.js';
 const N = 6, CS = 52, W = 360, OX = (W - N * CS) / 2, OY = 46, H = OY + N * CS + 22;
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const ICE = 3;
@@ -21,6 +22,8 @@ function rolloutMove(s) { const qs = []; for (let i = 0; i < N * N; i++) if (s.b
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
 function crown(ctx, x, y, r, p, t, faded) { piece(ctx, x, y, r, p, faded); if (faded) ctx.globalAlpha = 0.4; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - r * 0.5, y + r * 0.25); ctx.lineTo(x - r * 0.55, y - r * 0.3); ctx.lineTo(x - r * 0.22, y - r * 0.02); ctx.lineTo(x, y - r * 0.45); ctx.lineTo(x + r * 0.22, y - r * 0.02); ctx.lineTo(x + r * 0.55, y - r * 0.3); ctx.lineTo(x + r * 0.5, y + r * 0.25); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
 function ice(ctx, x, y, r) { ctx.fillStyle = '#bfe3f5'; ctx.beginPath(); ctx.roundRect(x - r, y - r, 2 * r, 2 * r, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(x - r * 0.6, y + r * 0.3); ctx.lineTo(x - r * 0.1, y - r * 0.6); ctx.lineTo(x + r * 0.1, y - r * 0.6); ctx.lineTo(x - r * 0.4, y + r * 0.3); ctx.fill(); ctx.strokeStyle = '#8cc8e6'; ctx.lineWidth = 2; ctx.strokeRect(x - r + 1, y - r + 1, 2 * r - 2, 2 * r - 2); }
+function icy(c, W, H) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f4f9ff'); g.addColorStop(1, '#ece8fb'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(120,160,220,.16)'; c.lineWidth = 1.4; c.lineCap = 'round'; for (let k = 0; k < 14; k++) { const x = (k * 97.3) % W, y = (k * 151.7) % H, r = 5 + (k % 3) * 3; c.beginPath(); for (let a = 0; a < 6; a++) { const q = a * Math.PI / 3; c.moveTo(x, y); c.lineTo(x + Math.cos(q) * r, y + Math.sin(q) * r); } c.stroke(); } }
 boardGame({
   W, H, ai: { easy: [300, 400], hard: [1500, 5000] }, maxDepth: 10, rolloutMove, judge,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
@@ -38,7 +41,7 @@ boardGame({
   onMove(m, a, b, ui, P, by) { ui.to = null; const [x, y] = pos(m[2]); P.burst(x, y, '#8cc8e6', 14, 120, 160); Hub.sound.tone(by === 1 ? 880 : 740, 0.08, 'triangle', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); let free = 0; for (let i = 0; i < N * N; i++) if (s.b[i] === 1 && slide(s.b, i, -1, []).length) free++; if (free >= 4) Hub.unlock('free'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    layer(ctx, W, H, icy, 'icy');
     const stage = ui.to != null ? T('Bước 3: chọn ô bắn băng ❄️', 'Step 3: pick where to fire ice ❄️') : ui.sel != null ? T('Bước 2: chọn ô để đi', 'Step 2: pick a destination') : T('Chọn nữ hoàng → ô đi → ô bắn băng', 'Queen → move → fire ice');
     text(ctx, stage, W / 2, 28, 13, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);

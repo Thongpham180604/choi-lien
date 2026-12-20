@@ -6,6 +6,7 @@ const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]
 // P1 trại dưới-trái (0,7) → đích trên-phải (7,0); P2 ngược lại
 const dist = (i, p) => { const x = i % N, y = (i / N) | 0; return p === 1 ? 7 - x + y : x + 7 - y; };
 const CAMP = { 1: [], 2: [] }; for (let i = 0; i < 64; i++) { if (dist(i, 2) <= 3) CAMP[1].push(i); if (dist(i, 1) <= 3) CAMP[2].push(i); } // CAMP[p] = trại xuất phát của p
+let BGG = null;
 const GOAL = { 1: CAMP[2], 2: CAMP[1] };
 function targets(b, i) {
   const o = new Set(), x = i % N, y = (i / N) | 0;
@@ -40,9 +41,10 @@ boardGame({
   onMove(m, a, b, ui, P, by) { const [x, y] = pos(m[1]); const [u, v] = pos(m[0]); const far = Math.abs(x - u) > CS * 1.5 || Math.abs(y - v) > CS * 1.5; P.burst(x, y, by === 1 ? '#7b68c8' : '#e8536f', far ? 14 : 7, 100, 0); Hub.sound.tone(far ? 660 : by === 1 ? 520 : 400, 0.07, 'triangle', 0.08); if (by === 1 && Math.max(Math.abs(x - u), Math.abs(y - v)) >= CS * 5.5) ui.big = true; },
   onEnd(w, mode, s, ui) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.n <= 90) Hub.unlock('fast'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    if (!BGG) { BGG = ctx.createLinearGradient(0, 0, 0, H); BGG.addColorStop(0, '#fcf8f5'); BGG.addColorStop(1, '#f1ecfa'); } ctx.fillStyle = BGG; ctx.fillRect(0, 0, W, H);
     text(ctx, T('Đi 1 ô hoặc nhảy liên tiếp qua quân · lấp đầy trại đối diện', 'Step 1 square or chain jumps · fill the opposite camp'), W / 2, 30, 11.5, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
+    for (const p of [1, 2]) { ctx.fillStyle = p === 1 ? 'rgba(123,104,200,.13)' : 'rgba(232,83,111,.12)'; for (const c of CAMP[p]) ctx.fillRect(OX + (c % N) * CS, OY + ((c / N) | 0) * CS, CS, CS); }
     for (const p of [1, 2]) for (const c of GOAL[p]) { const [x, y] = pos(c); ctx.fillStyle = p === 1 ? 'rgba(123,104,200,.13)' : 'rgba(232,83,111,.12)'; ctx.fillRect(x - CS / 2 + 1, y - CS / 2 + 1, CS - 2, CS - 2); }
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.3)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     const me = (ui.mode === 'duo' || s.p === 1) && !s.w;

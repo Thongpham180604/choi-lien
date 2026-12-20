@@ -1,5 +1,6 @@
 // Oẳn Tù Tì – Búa, Bao, Kéo đối đầu. Chọn bí mật trước khi đếm xong; búa đập kéo, kéo cắt bao, bao bọc búa. Ai thắng 5 hiệp trước thắng trận.
 import { duel, Hub, T, text } from './duel.js';
+import { FONT } from './kit.js';
 const W = 360, H = 600, IC = ['✊', '✋', '✌️'], NM = [['Búa', 'Rock'], ['Bao', 'Paper'], ['Kéo', 'Scissors']];
 const BX = [W / 2 - 105, W / 2, W / 2 + 105];
 const beats = (a, b) => (a === 0 && b === 2) || (a === 2 && b === 1) || (a === 1 && b === 0);
@@ -43,12 +44,12 @@ duel({
       const cy = H / 2 + 120, shake = !show && api.state === 'play' ? Math.sin(t * 9) * 10 : 0;
       ctx.font = '84px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(show && mine >= 0 ? IC[mine] : show ? '❔' : '✊', W / 2, cy + shake - 20); ctx.textBaseline = 'alphabetic';
-      if (!show && mine >= 0) text(ctx, T('✓ Đã chọn', '✓ Picked'), W / 2, cy + 38, 14, '#3fb47a', 'center', 900);
+      if (!show && mine >= 0 && !cpuSide) text(ctx, T('✓ Đã chọn', '✓ Picked'), W / 2, cy + 38, 14, '#3fb47a', 'center', 900);
       if (!cpuSide) for (let k = 0; k < 3; k++) { const x = BX[k], y = H - 92, sel = mine === k; ctx.fillStyle = sel ? (i ? '#e8536f' : '#7b68c8') : '#fff'; ctx.beginPath(); ctx.arc(x, y, 40, 0, 7); ctx.fill(); ctx.strokeStyle = i ? '#f6a6c5' : '#a99be0'; ctx.lineWidth = 3; ctx.stroke();
         ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = mine >= 0 && !sel ? 0.35 : 1; ctx.fillText(IC[k], x, y - 4); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
         text(ctx, T(...NM[k]), x, y + 56, 11, '#655e85', 'center', 800); }
-      else text(ctx, T('Máy đang chọn…', 'CPU choosing…'), W / 2, H - 70, 14, '#9a92b8', 'center', 800);
-      ctx.restore(); }
+      ctx.restore();
+      if (cpuSide && !show) { const done = mine >= 0, lb = done ? T('✓ Máy đã chọn', '✓ CPU picked') : T('Máy đang chọn', 'CPU choosing') + '.'.repeat(1 + Math.floor(t * 3) % 3); ctx.font = '800 14px ' + FONT; const lw = ctx.measureText(lb).width + 28; ctx.fillStyle = done ? 'rgba(63,180,122,.14)' : 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.roundRect(W / 2 - lw / 2, 52, lw, 30, 15); ctx.fill(); text(ctx, lb, W / 2, 72, 14, done ? '#2f9a63' : '#7a7299', 'center', 800); } }
     if (g.phase === 'chant' && api.state === 'play') { const w = ['Oẳn…', 'Tù…', 'Tì!', T('Ra cái gì?', 'Go!')][Math.min(3, Math.floor(g.t / 0.7))]; ctx.save(); ctx.translate(W / 2, H / 2); text(ctx, w, 0, 10, 26, '#352d5c', 'center', 900); if (!api.cpu()) { ctx.rotate(Math.PI); text(ctx, w, 0, 10, 26, '#352d5c', 'center', 900); } ctx.restore(); }
   }
 });

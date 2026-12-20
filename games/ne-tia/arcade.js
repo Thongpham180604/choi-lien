@@ -15,7 +15,7 @@ export function arcade(cfg) {
   // Tiến trình lâu dài: xu tích lũy qua các ván + nâng cấp vĩnh viễn (cfg.perks)
   const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {});
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
-  const SHOPB = [W / 2 - 80, H / 2 + 62, 160, 42];
+  const SHOPB = [W / 2 - 80, H / 2 + 92, 160, 44];
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   function buy(i) { const pk = PERKS[i]; if (!pk) return; const lv = perks[pk[0]] || 0; if (lv >= pk[6]) return; const c = cost(pk); if (coins < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; }
     coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(W / 2, 120 + i * 64, '#f2c14e', 12, 120, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6])) Hub.unlock('maxed'); }
@@ -42,8 +42,8 @@ export function arcade(cfg) {
   Hub.loop((dt) => { t += dt; P.update(dt); shake = Math.max(0, shake - dt * 30); if (stop > 0) { stop -= dt; return; }
       if (state === 'run') { cfg.update(dt, g, api); if (!bestShown && best0 > 0 && scoreOf() > best0) { bestShown = true; Hub.sound.play('bonus'); P.text(W / 2, H * 0.3, T('KỶ LỤC MỚI!', 'NEW BEST!'), '#e8536f'); P.burst(W / 2, H * 0.3, '#f2c14e', 18, 160, 120); } } else if (cfg.idle) cfg.idle(dt, g, api); },
     () => { const ctx = C.ctx; ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake)); cfg.draw(ctx, g, api); P.draw(ctx); ctx.restore();
-      if (state === 'ready') { prompt(ctx, W, H, cfg.title ? cfg.title(mode) : T('Chạm để bắt đầu', 'Tap to start'), cfg.sub ? cfg.sub(mode) : '');
-        const b = bestNow(), gl = GOALS[goal], gy = H / 2 - 92; // dải thông tin: kỷ lục + mốc kế tiếp
+      if (state === 'ready') { const card = prompt(ctx, W, H, cfg.title ? cfg.title(mode) : T('Chạm để bắt đầu', 'Tap to start'), cfg.sub ? cfg.sub(mode) : '');
+        const b = bestNow(), gl = GOALS[goal], gy = card ? card.y - 54 : H / 2 - 92; // dải thông tin: kỷ lục + mốc kế tiếp
         ctx.font = '800 12.5px ' + FONT; const info = (b ? T('Kỷ lục ', 'Best ') + fmt(b) + '   ' : '') + (gl ? T('Mốc kế: ', 'Next goal: ') + fmt(gl) + (PERKS ? '  +' + goalBonus(gl) : '') : T('Đã chinh phục mọi mốc!', 'Every goal conquered!')), iw = ctx.measureText(info).width + (PERKS && gl ? 52 : 34);
         panel(ctx, W / 2 - iw / 2, gy - 15, iw, 28, 14, 'rgba(255,255,255,.92)'); icon(ctx, 'trophy', W / 2 - iw / 2 + 16, gy - 1, 8); text(ctx, info, W / 2 - iw / 2 + 28, gy + 4, 12.5, '#352d5c', 'left', 800); if (PERKS && gl) icon(ctx, 'coin', W / 2 + iw / 2 - 14, gy - 1, 7);
         if (PERKS) { ctx.save(); ctx.shadowColor = 'rgba(160,110,20,.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3; panel(ctx, SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 21, '#f5c542'); ctx.restore(); const aff = PERKS.some((pk) => (perks[pk[0]] || 0) < pk[6] && coins >= cost(pk));

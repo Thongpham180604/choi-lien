@@ -25,7 +25,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's7' && i >= 19) Hub.unlock('zones'); },
   hint: (s) => T('Ô còn trống: ', 'Empty cells: ') + s.b.filter((v) => !v).length,
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), B = bad(s);
-    for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs; ctx.fillStyle = ui.sel === c ? '#fff2c9' : TINT[s.col[s.reg[c]] % TINT.length]; ctx.fillRect(x, y, cs, cs);
+    for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs; ctx.fillStyle = ui.sel === c ? '#fff2c9' : TINT[s.col[s.reg[c]] % TINT.length]; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x + 1, y + 1, cs - 2, 2); if (ui.sel === c) { ctx.fillStyle = 'rgba(242,193,78,' + (0.15 + 0.12 * Math.sin((ui.t || 0) * 5)) + ')'; ctx.fillRect(x, y, cs, cs); }
       if (s.b[c]) text(ctx, String(s.b[c]), x + cs / 2, y + cs / 2 + 1, cs * 0.5, B.has(c) ? '#e8536f' : s.fix[c] ? '#352d5c' : '#6c58bf', 'center', 900);
       else { const k = s.sz[s.reg[c]]; if (k === 1) text(ctx, '1?', x + cs / 2, y + cs / 2 + 1, cs * 0.28, '#d3cbe6', 'center', 800); } }
     ctx.strokeStyle = '#e3dcf5'; ctx.lineWidth = 1; for (let k = 1; k < n; k++) { ctx.beginPath(); ctx.moveTo(ox + k * cs, oy); ctx.lineTo(ox + k * cs, oy + n * cs); ctx.moveTo(ox, oy + k * cs); ctx.lineTo(ox + n * cs, oy + k * cs); ctx.stroke(); }

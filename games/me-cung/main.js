@@ -12,6 +12,10 @@ const GH = [
   { name: 'Sấm', name_en: 'Thunder', c: '#e8536f' }, { name: 'Chớp', name_en: 'Flash', c: '#f29cb8' },
   { name: 'Gió', name_en: 'Gust', c: '#5bb8e8' }, { name: 'Mưa', name_en: 'Drizzle', c: '#f2a65c' }
 ];
+// màu tường đổi theo màn: [mặt trên, bóng, chân]
+const WALLC = [['#9a87ec', '#3d2f86', '#6c58bf'], ['#6fb6f0', '#1f4f8a', '#3f80c8'], ['#5fd0a6', '#1d6a52', '#2f9a77'], ['#f0a0c0', '#7a2f5a', '#c25a8a'], ['#f2c46e', '#7a5418', '#c98a2c']];
+const XYC = new Map(), XY = (k) => { let v = XYC.get(k); if (!v) { v = k.split(',').map(Number); XYC.set(k, v); } return v; };
+let BG = null;
 const FRUITS = ['🍓', '🍊', '🍉', '🍇', '🍍', '🍒', '🥭', '⭐'], FRUIT_PTS = [100, 300, 500, 700, 1000, 2000, 3000, 5000];
 let auto = false, level, lives, score, P, maze, pac, ghosts, want, state, stateT, frightT, combo, phaseT, eaten, fruit, pops = [], tg = 0, extra, lvlDeaths, chomp = 0, ghostsEaten;
 const pad = Hub.isTouch ? makePad($('app'), { onDir: (d) => setWant(d) }) : null;
@@ -127,11 +131,11 @@ function over() {
 // ---------- Vẽ ----------
 function render() {
   const ctx = view.ctx;
-  ctx.fillStyle = '#25214a'; ctx.fillRect(0, 0, W, H);
+  if (!BG) { BG = ctx.createRadialGradient(W / 2, H * 0.45, 30, W / 2, H * 0.45, H * 0.75); BG.addColorStop(0, '#2e2860'); BG.addColorStop(1, '#16132f'); }
+  ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
   if (!maze) return;
   ctx.save(); ctx.translate(0, TOP);
   const flashWall = state === 'clear' && Math.floor(stateT * 5) % 2;
-  ctx.fillStyle = flashWall ? '#fff' : '#7b68c8';
   const m = maze.m, wall = (x, y) => y >= 0 && y < ROWS && x >= 0 && x < COLS && m[y][x] === '#';
   if (!maze.path) {
     const P2 = new Path2D();
@@ -143,14 +147,27 @@ function render() {
       if (wall(x, y + 1)) P2.rect(px + 3, py + TS - 4, TS - 6, 8);
       if (wall(x + 1, y) && wall(x, y + 1) && wall(x + 1, y + 1)) P2.rect(px + TS - 4, py + TS - 4, 8, 8);
     }
-    maze.path = P2;
+    maze.path = P2; maze.pts = null;
   }
-  ctx.fill(maze.path);
+  // tường khối: bóng đổ + mặt trên sáng + viền neon, vẽ sẵn vào ảnh đệm theo độ phân giải màn hình (không tốn công mỗi khung)
+  const sc = view.scale || 1, key = (flashWall ? 'f' : 'n') + sc + level;
+  if (!maze.wc || maze.wk !== key) {
+    const oc = maze.wc || document.createElement('canvas'); oc.width = Math.ceil(W * sc); oc.height = Math.ceil(ROWS * TS * sc) + Math.ceil(4 * sc);
+    const o = oc.getContext('2d'); o.setTransform(sc, 0, 0, sc, 0, 0); o.clearRect(0, 0, W, ROWS * TS + 4);
+    const hue = WALLC[level % WALLC.length];
+    o.save(); o.shadowColor = flashWall ? '#fff' : hue[2]; o.shadowBlur = 10 * sc; o.fillStyle = flashWall ? '#fff' : hue[1]; o.translate(0, 2); o.fill(maze.path); o.restore();
+    const gr = o.createLinearGradient(0, 0, 0, ROWS * TS); gr.addColorStop(0, flashWall ? '#fff' : hue[0]); gr.addColorStop(1, flashWall ? '#e8e4ff' : hue[2]);
+    o.fillStyle = gr; o.fill(maze.path);
+    maze.wc = oc; maze.wk = key;
+  }
+  ctx.drawImage(maze.wc, 0, 0, W, maze.wc.height / sc);
   ctx.fillStyle = '#f29cb8'; ctx.fillRect(9 * TS + 1, 8 * TS + 7, TS - 2, 4);
   // đậu & mặt trời
-  ctx.fillStyle = '#fde3a0';
-  for (const k of maze.dots) { const [x, y] = k.split(',').map(Number); ctx.fillRect(x * TS + TS / 2 - 2, y * TS + TS / 2 - 2, 4, 4); }
-  for (const k of maze.suns) { const [x, y] = k.split(',').map(Number); const r = 5 + Math.sin(tg * 6) * 1.2; ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x * TS + 9, y * TS + 9, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5; for (let a = 0; a < 8; a++) { const aa = a * Math.PI / 4 + tg; ctx.beginPath(); ctx.moveTo(x * TS + 9 + Math.cos(aa) * (r + 2), y * TS + 9 + Math.sin(aa) * (r + 2)); ctx.lineTo(x * TS + 9 + Math.cos(aa) * (r + 4), y * TS + 9 + Math.sin(aa) * (r + 4)); ctx.stroke(); } }
+  ctx.fillStyle = 'rgba(253,227,160,.16)'; ctx.beginPath();
+  for (const k of maze.dots) { const q = XY(k), cx = q[0] * TS + 9, cy = q[1] * TS + 9; ctx.moveTo(cx + 3.6, cy); ctx.arc(cx, cy, 3.6, 0, 6.283); } ctx.fill();
+  ctx.fillStyle = '#ffe9b0'; ctx.beginPath();
+  for (const k of maze.dots) { const q = XY(k), cx = q[0] * TS + 9, cy = q[1] * TS + 9; ctx.moveTo(cx + 2.1, cy); ctx.arc(cx, cy, 2.1, 0, 6.283); } ctx.fill();
+  for (const k of maze.suns) { const [x, y] = XY(k); ctx.fillStyle = 'rgba(255,209,102,.22)'; ctx.beginPath(); ctx.arc(x * TS + 9, y * TS + 9, 9 + Math.sin(tg * 6) * 1.5, 0, 7); ctx.fill(); const r = 5 + Math.sin(tg * 6) * 1.2; ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x * TS + 9, y * TS + 9, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.5; for (let a = 0; a < 8; a++) { const aa = a * Math.PI / 4 + tg; ctx.beginPath(); ctx.moveTo(x * TS + 9 + Math.cos(aa) * (r + 2), y * TS + 9 + Math.sin(aa) * (r + 2)); ctx.lineTo(x * TS + 9 + Math.cos(aa) * (r + 4), y * TS + 9 + Math.sin(aa) * (r + 4)); ctx.stroke(); } }
   if (fruit) { ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(FRUITS[Math.min(level, 7)], FRUIT.x * TS + 9, FRUIT.y * TS + 10); }
   // mây giông
   for (const g of ghosts) { const p = g.st === 'roam' || g.st === 'eyes' ? rpos(g) : { x: g.fx, y: g.fy }; if (state === 'dying' && stateT < 1.2) continue; drawGhost(ctx, g, p); }
