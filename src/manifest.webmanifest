@@ -1,18 +1,35 @@
 {
+  "id": "./",
   "name": "GameGame – Cổng game nhỏ",
   "short_name": "GameGame",
-  "description": "Nhiều game nhỏ tự làm, mở là chơi, không quảng cáo, chơi được khi mất mạng.",
+  "description": "Hơn 200 game nhỏ tự làm: mở là chơi, không cài đặt, không quảng cáo, không theo dõi – chơi được cả khi mất mạng.",
   "lang": "vi",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#fcf8f5",
-  "theme_color": "#f3eefb",
-  "categories": ["games", "entertainment"],
+  "background_color": "#08080d",
+  "theme_color": "#08080d",
+  "categories": ["games", "entertainment", "kids", "education"],
+  "prefer_related_applications": false,
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Khám phá game", "short_name": "Khám phá", "description": "Lọc theo thể loại, thời lượng, cách điều khiển", "url": "./#/kham-pha", "icons": [{ "src": "icons/sc-explore.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Chiến Hồn: Võ Đài Huyền Thoại", "short_name": "Chiến Hồn", "description": "Siêu phẩm đối kháng võ thuật", "url": "./#/g/chien-hon", "icons": [{ "src": "icons/sc-chien-hon.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Game hai người", "short_name": "Hai người", "description": "Chơi cùng bạn trên một máy", "url": "./#/kham-pha?cat=duo", "icons": [{ "src": "icons/sc-duo.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Thành tích của bạn", "short_name": "Thành tích", "description": "Cấp độ, huy hiệu và kỷ lục", "url": "./#/thanh-tich", "icons": [{ "src": "icons/sc-trophy.png", "sizes": "96x96", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "icons/shots/home-narrow.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Trang chủ: Siêu phẩm, chơi tiếp, game của ngày" },
+    { "src": "icons/shots/explore-narrow.webp", "sizes": "780x1688", "type": "image/webp", "form_factor": "narrow", "label": "Khám phá hơn 200 game theo thể loại" },
+    { "src": "icons/shots/home-wide.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "GameGame trên máy tính" },
+    { "src": "icons/shots/explore-wide.webp", "sizes": "1920x1080", "type": "image/webp", "form_factor": "wide", "label": "Bộ lọc game trên máy tính" }
   ]
 }

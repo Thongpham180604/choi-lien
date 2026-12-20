@@ -4,6 +4,8 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -47,7 +49,8 @@ function squeezeJs(src) {
   while (i < n) {
     const c = src[i];
     if (c === ' ' || c === '\t') { if (out.length && out[out.length - 1] !== '\n') pend = true; i++; continue; }
-    if (c === '\n') { pend = false; while (out.endsWith(' ')) out = out.slice(0, -1); out += '\n'; i++; continue; }
+    // xuống dòng ngay sau ; { , thì bỏ hẳn: dòng sau chắc chắn nối tiếp, không phụ thuộc tự chèn dấu chấm phẩy
+    if (c === '\n') { pend = false; while (out.endsWith(' ')) out = out.slice(0, -1); const l = out[out.length - 1]; if (l !== ';' && l !== '{' && l !== ',') out += '\n'; i++; continue; }
     if (c === '"' || c === "'") { let j = i + 1; while (j < n && src[j] !== c) { if (src[j] === '\\') j++; if (src[j] === '\n') return src; j++; } put(src.slice(i, j + 1)); i = j + 1; continue; }
     if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
     if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); if (e < 0) return src; i = e + 2; pend = true; continue; }
@@ -64,6 +67,20 @@ function squeezeJs(src) {
     put(src.slice(i, j)); i = j;
   }
   try { new Function(out); } catch (e) { return src; }
+  return out;
+}
+
+// Thu gọn CSS không cần thư viện: bỏ chú thích/khoảng trắng, xuống dòng; 0.5 → .5; #aabbcc → #abc.
+function minCss(s) {
+  return s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').replace(/\s*([{};,>])\s*/g, '$1').replace(/;}/g, '}').replace(/:\s+/g, ':')
+    .replace(/([\s:,(])0\.(\d)/g, '$1.$2').replace(/([\s:,(])-0\.(\d)/g, '$1-.$2')
+    .replace(/#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3(?![0-9a-fA-F])/g, '#$1$2$3').trim();
+}
+// Gộp @import url('x.css') cùng thư mục vào file gọi nó: bỏ một vòng tải nối tiếp (app.css → fonts.css → font) trên đường găng.
+// Đường dẫn url(...) trong file con vẫn đúng vì hai file nằm chung thư mục.
+async function inlineImports(file, s) {
+  const re = /@import\s+url\(['"]?([a-z0-9-]+\.css)['"]?\)\s*;/g; let m, out = s;
+  while ((m = re.exec(s))) { try { out = out.replace(m[0], await fs.readFile(path.join(path.dirname(file), m[1]), 'utf8')); } catch { /* giữ @import */ } }
   return out;
 }
 
@@ -115,7 +132,7 @@ async function main() {
   // 1b) Thu gọn CSS/JS của cổng game (bỏ chú thích, khoảng trắng đầu dòng) – an toàn vì mã viết kiểu ES5, không có chuỗi nhiều dòng
   for (const rel of (await walk(DIST)).filter((f) => /^(css|js)\/.*\.(css|js)$/.test(f) || f === 'sdk/hub.css')) {
     const p = path.join(DIST, rel); let s = await fs.readFile(p, 'utf8');
-    if (rel.endsWith('.css')) s = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '\n').replace(/\n+/g, '\n').replace(/\s*([{};,>])\s*/g, '$1').replace(/;}/g, '}').replace(/:\s+/g, ':').trim();
+    if (rel.endsWith('.css')) s = minCss(rel === 'css/app.css' ? await inlineImports(p, s) : s);
     else { const t = s.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n'); s = squeezeJs(t); }
     await fs.writeFile(p, s + '\n');
   }
@@ -160,6 +177,13 @@ async function main() {
   const light = games.map((g) => {
     const o = { ...g }; details[g.slug] = {};
     for (const k of HEAVY) { if (o[k] !== undefined) details[g.slug][k] = o[k]; delete o[k]; }
+    // Danh sách chế độ chơi (tên vi/en) chỉ dùng ở trang game → để ở details.json (gộp vào game khi tải).
+    // Trang chủ chỉ cần định dạng điểm của chế độ nào khác scoreFormat (để hiện kỷ lục trên thẻ) → giữ {id, format}.
+    if (Array.isArray(o.modes)) {
+      details[g.slug].modes = o.modes;
+      const fm = o.modes.filter((m) => m && m.format).map((m) => ({ id: m.id, format: m.format }));
+      if (fm.length) o.modes = fm; else delete o.modes;
+    }
     o.achN = (g.achievements || []).length;
     // bỏ các trường mặc định/không dùng ở trang chủ (thứ tự đã nằm sẵn trong mảng)
     delete o.order; delete o.size;
@@ -186,8 +210,9 @@ async function main() {
   await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, sets, games: light }));
 
   // 4) Service worker
-  const precache = ['./', 'index.html', '404.html', 'games.json', 'games.en.json', 'details.json', 'search.json', 'manifest.webmanifest',
-    ...(await walk(DIST)).filter((f) => /^(css|js|sdk|fonts|icons)\//.test(f))];
+  // ảnh màn hình chờ iOS, ảnh chụp cho hộp thoại cài đặt và biểu tượng lối tắt chỉ hệ điều hành dùng → không tải sẵn
+  const precache = ['./', 'index.html', '404.html', 'offline.html', 'games.json', 'games.en.json', 'details.json', 'search.json', 'manifest.webmanifest',
+    ...(await walk(DIST)).filter((f) => /^(css|js|sdk|fonts|icons)\//.test(f) && !/^icons\/(splash|shots)\/|^icons\/sc-/.test(f))];
   const swTpl = await fs.readFile(path.join(DIST, 'sw.js'), 'utf8');
   await fs.writeFile(path.join(DIST, 'sw.js'), swTpl.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)));
 
@@ -202,17 +227,31 @@ async function main() {
   }
   await fs.writeFile(path.join(DIST, '_headers'), headers);
 
-  // 6) Kiểm tra dung lượng trang chủ
-  const html = await fs.readFile(path.join(DIST, 'index.html'), 'utf8');
-  const refs = [...html.matchAll(/(?:href|src)="([^"#]+)"/g)].map((m) => m[1]).filter((u) => !/^(https?:|#)/.test(u) && u !== 'games.json');
-  let home = Buffer.byteLength(html) + (await fs.stat(path.join(DIST, 'games.json'))).size;
+  // 5b) Thẻ <head> cho bản cài iOS (mở toàn màn hình, tên dưới biểu tượng); màn hình chờ do theme-boot.js chọn đúng máy
+  let html = await fs.readFile(path.join(DIST, 'index.html'), 'utf8');
+  const headAdd = [];
+  if (!/apple-mobile-web-app-capable/.test(html)) headAdd.push('<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-title" content="GameGame">');
+  // Đã thử nạp sớm ảnh băng rôn Siêu phẩm (ảnh LCP, 51 KB): trên mạng chậm 1.6 Mbps + CPU chậm 4x nó tranh băng thông với
+  // app.js nên FCP 860 → 1200 ms, LCP 1950 → 2870 ms (xấu hơn). Vì vậy KHÔNG nạp sớm ảnh; ảnh chỉ tải khi app.js vẽ băng rôn.
+  if (headAdd.length) { html = html.replace(/(<link rel="stylesheet")/, headAdd.join('\n') + '\n$1'); await fs.writeFile(path.join(DIST, 'index.html'), html); }
+
+  // 6) Kiểm tra dung lượng trang chủ (chưa tính ảnh game ở games/ – bìa, ảnh băng rôn)
+  const refs = [...html.matchAll(/(?:href|src|imagesrcset)="([^"#]+)"/g)].map((m) => m[1]).filter((u) => !/^(https?:|#|games\/)/.test(u) && u !== 'games.json');
+  const homeFiles = [['index.html', Buffer.byteLength(html)], ['games.json', (await fs.stat(path.join(DIST, 'games.json'))).size]];
   const seen = new Set();
-  for (const r of refs) { if (seen.has(r)) continue; seen.add(r); try { home += (await fs.stat(path.join(DIST, r))).size; } catch { /* */ } }
-  for (const f of await walk(DIST)) if (/^fonts\/.*woff2$/.test(f) && !seen.has(f)) home += (await fs.stat(path.join(DIST, f))).size;
+  for (const r of refs) { if (seen.has(r)) continue; seen.add(r); try { homeFiles.push([r, (await fs.stat(path.join(DIST, r))).size]); } catch { /* */ } }
+  for (const f of await walk(DIST)) if (/^fonts\/.*woff2$/.test(f) && !seen.has(f)) homeFiles.push([f, (await fs.stat(path.join(DIST, f))).size]);
+  const home = homeFiles.reduce((s, f) => s + f[1], 0);
+  const gz = (f) => (/\.(html|css|js|json|webmanifest|svg)$/.test(f) ? zlib.gzipSync(readFileSync(path.join(DIST, f)), { level: 9 }).length : 0);
+  if (process.argv.includes('--sizes') || home > HOME_BUDGET) {
+    console.log('  Trang chủ, từng file (gốc / gzip):');
+    for (const [f, n] of homeFiles.sort((a, b) => b[1] - a[1])) { const z = gz(f); console.log(`    ${f.padEnd(44)} ${(n / 1024).toFixed(1).padStart(6)} KB${z ? ' / ' + (z / 1024).toFixed(1).padStart(5) + ' KB' : ''}`); }
+  }
   if (home > HOME_BUDGET) fail(`Trang chủ nặng ${(home / 1024).toFixed(0)} KB, vượt 300 KB`);
+  const homeGz = homeFiles.reduce((s, [f, n]) => s + (gz(f) || n), 0);
 
   console.log(`✓ Đã dựng dist/ – phiên bản ${version}`);
-  console.log(`  Trang chủ: ${(home / 1024).toFixed(0)} KB (giới hạn 300 KB, chưa tính bìa game)`);
+  console.log(`  Trang chủ: ${(home / 1024).toFixed(0)} KB (giới hạn 300 KB, chưa tính bìa game) · nén gzip ≈ ${(homeGz / 1024).toFixed(0)} KB · chi tiết: node scripts/build.mjs --sizes`);
   for (const g of games) console.log(`  • ${g.slug.padEnd(16)} ${(g.size / 1024).toFixed(0).padStart(4)} KB  ${g.name}`);
   console.log(`  Tổng ${games.length} game, ${(totalSize / 1024).toFixed(0)} KB khi tải offline`);
 }

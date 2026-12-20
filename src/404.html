@@ -4,56 +4,92 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>404 – Lạc đường rồi! · GameGame</title>
+<meta name="robots" content="noindex">
 <meta name="theme-color" content="#08080d">
 <link rel="icon" href="/icons/favicon-48.png" type="image/png">
 <link rel="stylesheet" href="/css/app.css">
 <script src="/js/core.js"></script>
 <script src="/js/theme-boot.js"></script>
 <style>
-  body { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
-  .nf4 { position: relative; isolation: isolate; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(28px, 6vw, 80px); width: min(1120px, 100%); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) var(--pad, 24px) max(32px, env(safe-area-inset-bottom)); }
-  .nf4::before { content: ''; position: fixed; inset: -20% -10% auto; height: 80vh; z-index: -1; pointer-events: none; background: radial-gradient(40% 50% at 30% 40%, rgba(143, 125, 255, .22), transparent 70%), radial-gradient(30% 40% at 75% 55%, rgba(255, 201, 92, .12), transparent 70%); }
-  .nf4-top { position: absolute; top: max(18px, env(safe-area-inset-top)); left: var(--pad, 24px); display: flex; align-items: center; gap: 9px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 1.08rem; letter-spacing: -.02em; }
-  .nf4-top img { width: 34px; height: 34px; }
-  .nf4-top b { color: var(--primary); }
-  .nf4-t { display: grid; gap: 14px; justify-items: start; }
-  .nf4-k { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px; font-size: .7rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--primary); background: var(--primary-soft); }
-  .nf4-big { font-size: clamp(6rem, 20vw, 11rem); font-weight: 800; line-height: .85; letter-spacing: -.07em; margin: 0; background: linear-gradient(140deg, #fff 0%, var(--primary-2) 45%, var(--moon) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 20px 40px rgba(143, 125, 255, .25)); }
-  [data-theme="light"] .nf4-big { background-image: linear-gradient(140deg, var(--primary) 0%, var(--primary-2) 50%, #e09a1a 100%); }
-  .nf4 h1 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.4rem); letter-spacing: -.03em; line-height: 1.1; }
-  .nf4 p { margin: 0; color: var(--muted); max-width: 44ch; font-size: 1.02rem; line-height: 1.6; }
-  .nf4 p b { color: var(--text); }
-  .nf4-a { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-  .nf4-g { position: relative; display: grid; gap: 14px; justify-items: center; padding: 16px; border-radius: 32px; background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .02)), var(--surface); border: 1px solid var(--line-2); box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .8), 0 0 80px -30px rgba(143, 125, 255, .55); }
-  .nf4-g canvas { display: block; width: min(340px, 78vw); height: auto; aspect-ratio: 1; border-radius: 22px; background: #12121f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); touch-action: manipulation; cursor: pointer; }
-  .nf4-g #msg { margin: 0 0 4px; font-weight: 800; color: var(--text); font-size: .98rem; text-align: center; font-variant-numeric: tabular-nums; min-height: 1.5em; }
-  .nf4-h { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 99px; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #2a1a00; background: linear-gradient(180deg, #ffe08a, #f5b83d); box-shadow: 0 8px 20px -8px #f5b83d; }
-  @media (max-width: 820px) {
-    .nf4 { grid-template-columns: 1fr; justify-items: center; text-align: center; padding-top: max(84px, calc(env(safe-area-inset-top) + 70px)); gap: 36px; }
-    .nf4-t { justify-items: center; }
-    .nf4-a { justify-content: center; }
-    .nf4-top { left: 50%; transform: translateX(-50%); }
+  /* [w15-pwa] trang 404 */
+  body { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; display: flex; flex-direction: column; }
+  .nf { position: relative; isolation: isolate; flex: 1; width: min(1180px, 100%); margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) var(--pad, 22px) max(36px, env(safe-area-inset-bottom)); display: grid; gap: clamp(28px, 5vw, 56px); align-content: start; justify-items: stretch; text-align: start; }
+  .nf::before { content: ''; position: fixed; inset: -25% -15% auto; height: 85vh; z-index: -1; pointer-events: none; background: radial-gradient(36% 46% at 28% 40%, var(--aur-1, rgba(143, 125, 255, .22)), transparent 70%), radial-gradient(26% 36% at 76% 50%, var(--aur-2, rgba(255, 201, 92, .12)), transparent 70%); }
+  .nf-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .nf-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 1.08rem; letter-spacing: -.02em; border-radius: 10px; }
+  .nf-brand img { width: 34px; height: 34px; }
+  .nf-brand b { color: var(--primary); }
+  .nf-main { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); align-items: center; gap: clamp(28px, 5vw, 72px); }
+  .nf-t { display: grid; gap: 16px; justify-items: start; }
+  .nf-k { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 99px; font-size: .7rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--primary); background: var(--primary-soft); }
+  .nf-big { position: relative; font-size: clamp(5.5rem, 17vw, 10.5rem); font-weight: 800; line-height: .82; letter-spacing: -.07em; margin: 0 0 4px -.04em; background: linear-gradient(140deg, var(--text) 0%, var(--primary-2) 48%, var(--moon) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 18px 40px rgba(143, 125, 255, .25)); }
+  .nf h1 { margin: 0; font-size: var(--fs-2xl, 2.3rem); letter-spacing: -.03em; line-height: 1.08; }
+  .nf-p { margin: 0; color: var(--muted); max-width: 46ch; font-size: 1.02rem; line-height: 1.6; }
+  .nf-p code { font: 800 .86em/1 var(--font); color: var(--text); background: var(--surface-2); padding: 3px 7px; border-radius: 7px; word-break: break-all; }
+  .nf-s { position: relative; width: min(440px, 100%); margin-top: 4px; }
+  .nf-s input { width: 100%; height: 52px; padding: 0 88px 0 46px; border-radius: 16px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font: 400 1rem var(--font); box-shadow: var(--shadow-1); }
+  .nf-s input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+  .nf-s svg { position: absolute; left: 15px; top: 50%; width: 20px; height: 20px; transform: translateY(-50%); fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  .nf-s .btn { position: absolute; right: 6px; top: 6px; height: 40px; }
+  .nf-a { display: flex; flex-wrap: wrap; gap: 10px; }
+  .nf-g { position: relative; justify-self: center; width: min(420px, 100%); display: grid; gap: 12px; padding: 14px; border-radius: 30px; background: linear-gradient(180deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)), var(--surface); border: 1px solid var(--line-2); box-shadow: var(--shadow-3), 0 0 90px -30px rgba(143, 125, 255, .6); }
+  .nf-g canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 20px; background: #0d0c1c; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); touch-action: manipulation; cursor: crosshair; }
+  .nf-g canvas:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+  .nf-gh { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 6px 0; }
+  .nf-gh b { font-size: .95rem; }
+  .nf-gh small { color: var(--faint); font-weight: 800; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+  .nf-msg { margin: 0; padding: 0 6px 4px; color: var(--muted); font-weight: 800; font-size: .92rem; font-variant-numeric: tabular-nums; min-height: 1.4em; text-align: center; }
+  .nf-sec h2 { margin: 0 0 14px; font-size: var(--fs-xl, 1.4rem); letter-spacing: -.025em; }
+  .nf-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+  .nf-c { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 12px; padding: 8px; border-radius: 18px; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); transition: transform var(--d2, .24s) var(--ease, ease), box-shadow var(--d2, .24s), border-color var(--d1, .14s); }
+  .nf-c:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+  .nf-c:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .nf-c img { width: 96px; height: 72px; object-fit: cover; border-radius: 12px; background: var(--surface-2); }
+  .nf-c b { display: block; font-size: .95rem; line-height: 1.25; }
+  .nf-c small { display: block; margin-top: 4px; color: var(--faint); font-size: .76rem; font-weight: 800; }
+  .nf-c small.hit { color: var(--primary); }
+  @media (max-width: 860px) {
+    .nf-main { grid-template-columns: 1fr; }
+    .nf-t { justify-items: center; text-align: center; }
+    .nf-a { justify-content: center; width: min(440px, 100%); }
+    .nf-a .btn { flex: 1 1 160px; justify-content: center; }
+    .nf-s { margin-inline: auto; }
   }
+  @media (prefers-reduced-motion: reduce) { .nf-c { transition: none; } }
 </style>
 </head>
 <body>
-<main class="nf4 view">
-  <a class="nf4-top" href="/" aria-label="GameGame – trang chủ"><img src="/icons/logo-96.webp" alt="" width="34" height="34"><span>Game<b>Game</b></span></a>
-  <div class="nf4-t">
-    <span class="nf4-k">Lỗi 404 · Không tìm thấy trang</span>
-    <div class="nf4-big" aria-hidden="true">404</div>
-    <h1>Lạc đường rồi!</h1>
-    <p>Trang này không tồn tại hoặc đã được đổi chỗ. Trong lúc chờ, thử <b>bắt đom đóm</b> nhé: chạm vào chấm sáng càng nhanh càng tốt trong 15 giây.</p>
-    <div class="nf4-a">
-      <a class="btn primary lg" href="/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>Về trang chủ</a>
-      <a class="btn lg" href="/#/kham-pha"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>Khám phá game</a>
+<main class="nf view" id="main">
+  <div class="nf-bar">
+    <a class="nf-brand" href="/" aria-label="GameGame – trang chủ"><img src="/icons/logo-96.webp" alt="" width="34" height="34"><span>Game<b>Game</b></span></a>
+    <a class="btn ghost sm" href="/#/cai-dat" id="nfSet">Cài đặt</a>
+  </div>
+  <div class="nf-main">
+    <div class="nf-t">
+      <span class="nf-k" id="nfK">Lỗi 404 · Không tìm thấy trang</span>
+      <div class="nf-big" aria-hidden="true">404</div>
+      <h1 id="nfH">Lạc đường rồi!</h1>
+      <p class="nf-p" id="nfP">Trang <code id="nfPath">/</code> không tồn tại hoặc đã đổi chỗ. Tìm game khác, hoặc thử <b>bắt đom đóm</b> trong lúc chờ nhé.</p>
+      <form class="nf-s" id="nfForm" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+        <input id="nfQ" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="Tìm game" placeholder="Tìm trong hơn 200 game…">
+        <button class="btn primary sm" type="submit" id="nfGo">Tìm</button>
+      </form>
+      <div class="nf-a">
+        <a class="btn primary lg" href="/" id="nfHome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span>Về trang chủ</span></a>
+        <a class="btn lg" href="/#/kham-pha" id="nfEx"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Khám phá game</span></a>
+      </div>
+    </div>
+    <div class="nf-g">
+      <div class="nf-gh"><b id="nfGT">Bắt đom đóm</b><small id="nfBest"></small></div>
+      <canvas id="c" width="640" height="640" tabindex="0" aria-label="Mini game bắt đom đóm: chạm vào đom đóm, 20 giây"></canvas>
+      <p class="nf-msg" id="msg" aria-live="polite">Chạm để bắt đầu</p>
     </div>
   </div>
-  <div class="nf4-g">
-    <span class="nf4-h">Mini game · Bắt đom đóm</span>
-    <canvas id="c" width="320" height="320" aria-label="Mini game bắt đom đóm"></canvas>
-    <p id="msg">Chạm để bắt đầu</p>
-  </div>
+  <section class="nf-sec" id="nfSug" hidden aria-labelledby="nfSugT">
+    <h2 id="nfSugT">Có thể bạn đang tìm</h2>
+    <div class="nf-list" id="nfList"></div>
+  </section>
 </main>
 <script src="/js/mini404.js"></script>
 </body>

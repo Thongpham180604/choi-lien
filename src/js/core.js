@@ -233,7 +233,43 @@
     memory = {};
   }
 
+  // ---- Ứng dụng (PWA): chỉ ở cổng game (cửa sổ chính có manifest), không chạy trong game ----
+  // Sự kiện trên window để giao diện (app.js) hiện thông báo theo kiểu của mình:
+  //   'gg:update'       detail {apply()}   – có bản mới đã tải xong, đang chờ; gọi apply() để dùng ngay (trang tự tải lại)
+  //   'gg:sw-activated' detail {version}   – bản mới vừa nhận quyền (sau khi tải lại, hoặc ở các tab khác)
+  // Hàm: HubCore.pwa.version() / cachedGames() → Promise (null/[] khi chưa có service worker), standalone() → true khi mở từ biểu tượng đã cài
+  var pwa = {
+    standalone: function () { try { return root.matchMedia('(display-mode: standalone)').matches || root.navigator.standalone === true; } catch (e) { return false; } },
+    version: function () { return swAsk({ type: 'GET_VERSION' }).then(function (d) { return d && d.version || null; }); },
+    cachedGames: function () { return swAsk({ type: 'CACHED_GAMES' }).then(function (d) { return (d && d.slugs) || []; }); }
+  };
+  function swAsk(msg) {
+    return new Promise(function (res) {
+      var sw = root.navigator.serviceWorker, c = sw && sw.controller;
+      if (!c || !root.MessageChannel) return res(null);
+      var ch = new MessageChannel(), t = setTimeout(function () { res(null); }, 4000);
+      ch.port1.onmessage = function (e) { clearTimeout(t); res(e.data); };
+      c.postMessage(msg, [ch.port2]);
+    });
+  }
+  function emit(name, detail) { try { root.dispatchEvent(new CustomEvent(name, { detail: detail })); } catch (e) { /* */ } }
+  (function () {
+    var sw = root.navigator && root.navigator.serviceWorker, doc = root.document;
+    if (!sw || root.top !== root || !doc || !doc.querySelector('link[rel="manifest"]')) return;
+    sw.addEventListener('message', function (e) { if (e.data && e.data.type === 'SW_ACTIVATED') emit('gg:sw-activated', { version: e.data.version }); });
+    sw.ready.then(function (reg) {
+      var hadCtl = !!sw.controller;
+      function waiting(w) { if (w && hadCtl) emit('gg:update', { apply: function () { w.postMessage({ type: 'SKIP_WAITING' }); } }); }
+      waiting(reg.waiting);
+      reg.addEventListener('updatefound', function () {
+        var w = reg.installing; if (!w) return;
+        w.addEventListener('statechange', function () { if (w.state === 'installed') waiting(w); });
+      });
+    }).catch(function () { /* */ });
+  })();
+
   root.HubCore = {
+    pwa: pwa,
     storageOK: storageOK, get: get, set: set, del: del, update: update,
     settings: settings, setSettings: setSettings, applyTheme: applyTheme, reducedMotion: reducedMotion,
     normalize: normalize, dayKey: dayKey, dayDiff: dayDiff, hashStr: hashStr, rng: rng,

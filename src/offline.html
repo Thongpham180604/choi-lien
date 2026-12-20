@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ngoại tuyến · GameGame</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08080d">
+<link rel="icon" href="icons/favicon-48.png" type="image/png">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/core.js"></script>
+<script src="js/theme-boot.js"></script>
+<style>
+  /* [w15-pwa] trang ngoại tuyến – service worker trả trang này khi mất mạng mà trang/game chưa được lưu */
+  body { min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+  .ofl { position: relative; isolation: isolate; width: min(1080px, 100%); margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) var(--pad, 20px) max(40px, env(safe-area-inset-bottom)); display: grid; gap: 34px; }
+  .ofl::before { content: ''; position: fixed; inset: -25% -10% auto; height: 75vh; z-index: -1; pointer-events: none; background: radial-gradient(38% 50% at 50% 40%, var(--aur-1, rgba(143, 125, 255, .2)), transparent 70%), radial-gradient(26% 34% at 72% 58%, var(--aur-2, rgba(242, 178, 50, .1)), transparent 70%); }
+  .ofl-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--text); text-decoration: none; font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; justify-self: center; }
+  .ofl-brand img { width: 32px; height: 32px; }
+  .ofl-brand b { color: var(--primary); }
+  .ofl-hero { display: grid; justify-items: center; text-align: center; gap: 14px; padding-top: 4vh; }
+  .ofl-art { width: 132px; height: 132px; display: grid; place-items: center; border-radius: 40px; color: var(--primary); background: linear-gradient(160deg, var(--surface-2), var(--surface)); border: 1px solid var(--line-2); box-shadow: var(--shadow-3), 0 0 70px -20px var(--primary); }
+  .ofl-art svg { width: 64px; height: 64px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .ofl-art .moon { fill: var(--moon); stroke: none; }
+  .ofl h1 { margin: 6px 0 0; font-size: var(--fs-2xl, 2.2rem); letter-spacing: -.03em; line-height: 1.1; }
+  .ofl-sub { margin: 0; color: var(--muted); max-width: 46ch; line-height: 1.6; }
+  .ofl-wait { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px; border-radius: 99px; font-size: .78rem; font-weight: 800; color: var(--muted); background: var(--surface); border: 1px solid var(--line); }
+  .ofl-wait i { width: 8px; height: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 0 var(--coral); animation: oflp 1.6s ease-out infinite; }
+  .ofl-wait.on i { background: var(--mint); }
+  @keyframes oflp { 0% { box-shadow: 0 0 0 0 rgba(229, 72, 77, .55); } 100% { box-shadow: 0 0 0 10px rgba(229, 72, 77, 0); } }
+  [data-rm="1"] .ofl-wait i { animation: none; }
+  .ofl-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+  .ofl-sec h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; font-size: var(--fs-xl, 1.4rem); letter-spacing: -.025em; }
+  .ofl-sec h2 small { font-size: .8rem; color: var(--faint); font-weight: 800; }
+  .ofl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 168px), 1fr)); gap: 14px; }
+  .ofl-c { display: grid; align-content: start; gap: 6px; text-decoration: none; color: var(--text); border-radius: var(--r, 16px); padding: 8px 8px 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-1); transition: transform var(--d2, .24s) var(--ease, ease), box-shadow var(--d2, .24s); }
+  .ofl-c:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+  .ofl-c:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .ofl-c .ph { position: relative; aspect-ratio: 4 / 3; border-radius: 11px; overflow: hidden; display: grid; place-items: center; font-size: 2rem; font-weight: 800; color: #fff; background: linear-gradient(150deg, hsl(var(--h) 70% 58%), hsl(calc(var(--h) + 40) 65% 38%)); }
+  .ofl-c .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ofl-c b { font-size: .92rem; line-height: 1.25; padding: 0 4px; }
+  .ofl-c small { color: var(--faint); font-size: .74rem; font-weight: 800; padding: 0 4px; display: flex; align-items: center; gap: 5px; }
+  .ofl-c small::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint); }
+  .ofl-empty { padding: 22px; border-radius: var(--r-l, 22px); background: var(--surface); border: 1px dashed var(--line-2); color: var(--muted); text-align: center; line-height: 1.6; }
+  /* trong khung game (iframe): gọn hơn */
+  .in-frame .ofl { gap: 22px; padding-top: 22px; }
+  .in-frame .ofl-brand { display: none; }
+  .in-frame .ofl-hero { padding-top: 0; }
+  .in-frame .ofl-art { width: 92px; height: 92px; border-radius: 28px; }
+  .in-frame .ofl-art svg { width: 46px; height: 46px; }
+  @media (prefers-reduced-motion: reduce) { .ofl-wait i { animation: none; } .ofl-c { transition: none; } }
+</style>
+</head>
+<body>
+<main class="ofl" id="main">
+  <a class="ofl-brand" href="./" data-top><img src="icons/logo-96.webp" alt="" width="32" height="32"><span>Game<b>Game</b></span></a>
+  <section class="ofl-hero" aria-labelledby="oflT">
+    <div class="ofl-art" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="moon" d="M19.6 7.2A4.2 4.2 0 1 1 15 2.6a3.3 3.3 0 0 0 4.6 4.6z"/><path d="M2.5 11.5a13.5 13.5 0 0 1 9-3.4M5.6 14.8a9 9 0 0 1 6.4-2.6M8.8 18a4.6 4.6 0 0 1 4.5-1.1M12 21h.01M3 3l18 18"/></svg></div>
+    <span class="ofl-wait" id="oflWait" role="status" aria-live="polite"><i></i><span id="oflWaitT">Đang chờ kết nối mạng…</span></span>
+    <h1 id="oflT">Bạn đang ngoại tuyến</h1>
+    <p class="ofl-sub" id="oflS">Không sao cả – các game đã lưu trên máy vẫn chơi được bình thường. Khi có mạng lại, trang sẽ tự tải tiếp.</p>
+    <div class="ofl-act">
+      <button class="btn primary lg" id="oflRetry" type="button"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9M4.5 4.5V9H9"/></svg><span id="oflRetryT">Thử lại</span></button>
+      <a class="btn lg" href="./" data-top><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg><span id="oflHomeT">Về trang chủ</span></a>
+    </div>
+  </section>
+  <section class="ofl-sec" aria-labelledby="oflG">
+    <h2 id="oflG"><span id="oflGT">Chơi ngay, không cần mạng</span> <small id="oflN"></small></h2>
+    <div class="ofl-grid" id="oflList"></div>
+  </section>
+</main>
+<script src="js/offline.js"></script>
+</body>
+</html>
