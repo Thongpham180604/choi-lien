@@ -24,7 +24,7 @@ const api0 = duel({
       const base = i ? ['#fff0f2', '#ffe0e6'] : ['#f1ecff', '#e4dcff']; gr.addColorStop(0, mine ? (hot ? '#ffc9c9' : base[0]) : '#fdf8f1'); gr.addColorStop(1, mine ? (hot ? '#ff9f9f' : base[1]) : '#f6eee3'); ctx.fillStyle = gr; ctx.fillRect(0, y0, W, H / 2); }
     ctx.fillStyle = '#e2d8f2'; ctx.fillRect(0, H / 2 - 2, W, 4);
     // nhãn hai phía
-    ctx.save(); ctx.globalAlpha = 0.12; text(ctx, api.name(0), W / 2, H - 120, 46, '#6c58bf', 'center', 900); ctx.translate(W, 0); ctx.rotate(Math.PI); text(ctx, api.name(1), W / 2, -105, 46, '#e8536f', 'center', 900); ctx.restore();
+    ctx.save(); ctx.globalAlpha = 0.12; text(ctx, api.name(0), W / 2, H / 2 + 64, 40, '#6c58bf', 'center', 900); ctx.translate(W, 0); ctx.rotate(Math.PI); text(ctx, api.name(1), W / 2, -(H / 2 - 64), 40, '#e8536f', 'center', 900); ctx.restore();
     const y0 = g.hold === 0 ? H * 0.72 : H * 0.28, y1 = g.hold === 0 ? H * 0.28 : H * 0.72, k = g.fly, y = y0 + (y1 - y0) * k, arc = Math.sin(k * Math.PI) * 60;
     const sx = W / 2 + arc, sh = hot ? Math.sin(t * 50) * 3 : warm ? Math.sin(t * 30) * 1.2 : 0, pulse = hot ? 1 + Math.sin(t * 18) * 0.05 : 1;
     if (api.state !== 'ready') {

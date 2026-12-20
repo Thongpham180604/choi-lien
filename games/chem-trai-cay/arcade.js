@@ -19,7 +19,7 @@ export function arcade(cfg) {
   const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {}), ms = Hub.get('ms', 0), msRun = 0;
   const GOAL = cfg.goal || 0, msNeed = (i) => Math.round(GOAL * LADDER[i]), msPrize = (i) => 15 + i * 10;
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
-  const CARD = [24, H / 2 - 150, W - 48, 296], SHOPB = [W / 2 - 92, H / 2 - 150 + 214, 184, 40];
+  const CARD = [24, H / 2 - 150, W - 48, 296], SHOPB = [W / 2 - 92, H / 2 - 150 + 232, 184, 44];
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   const live = () => (g ? (cfg.live ? cfg.live(g) : cfg.score ? cfg.score(g) : g.total != null ? g.total : g.score || 0) : 0), bfmt = (v) => (cfg.bestFmt ? cfg.bestFmt(v, mode) : cfg.fmt ? cfg.fmt(v) : fmt(v));
   const bestOf = () => { try { return +Hub.best(MODES ? mode : undefined) || 0; } catch (e) { return 0; } };
@@ -65,7 +65,7 @@ export function arcade(cfg) {
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-118, -18, 236, 6); text(ctx, b.s, 0, 7, 18, '#fff', 'center', 900); if (b.sub) text(ctx, b.sub, 0, 24, 12, '#fff', 'center', 800); ctx.restore(); }
   function drawCard(ctx) {
     const a = Math.min(1, readyT * 4); ctx.globalAlpha = a; const dim = ctx.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(30,24,60,.30)'); dim.addColorStop(1, 'rgba(30,24,60,.55)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, W, H);
-    const [x, y, w] = CARD, h = PERKS ? 268 : 214; ctx.shadowColor = 'rgba(20,14,48,.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; panel(ctx, x, y, w, h, 24, '#fffdf9'); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    const [x, y, w] = CARD, h = PERKS ? 290 : 234; ctx.shadowColor = 'rgba(20,14,48,.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; panel(ctx, x, y, w, h, 24, '#fffdf9'); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     const hd = ctx.createLinearGradient(x, y, x + w, y + 64); hd.addColorStop(0, '#7f6ad6'); hd.addColorStop(1, '#a66bc9'); ctx.fillStyle = hd; ctx.beginPath(); ctx.roundRect(x, y, w, 64, [24, 24, 0, 0]); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + 30 + k * 70, y + 64, 26 + (k % 2) * 10, Math.PI, 0); ctx.fill(); }
     const nm = Hub.meta && Hub.meta.name && Hub.meta.name !== Hub.slug ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : '';
@@ -81,9 +81,9 @@ export function arcade(cfg) {
     else { text(ctx, T('Lượt chơi', 'Runs'), mx + 36, by + 20, 11, '#5f8f70', 'left', 800); text(ctx, String(Hub.get('runs', 0)), mx + 36, by + 41, 18, '#2a6b45', 'left', 900); }
     if (GOAL) { const pw = w - 32; ctx.fillStyle = '#ece6f6'; ctx.beginPath(); ctx.roundRect(x + 16, by + 62, pw, 6, 3); ctx.fill(); ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.roundRect(x + 16, by + 62, pw * ms / LADDER.length, 6, 3); ctx.fill(); }
     // nút bắt đầu nhấp nháy
-    const pulse = 1 + Math.sin(t * 4) * 0.035, sy = y + 182; ctx.save(); ctx.translate(W / 2, sy); ctx.scale(pulse, pulse); const bg = ctx.createLinearGradient(0, -22, 0, 22); bg.addColorStop(0, '#ff7a93'); bg.addColorStop(1, '#e8536f'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-104, -22, 208, 44, 22); ctx.fill();
+    const pulse = 1 + Math.sin(t * 4) * 0.035, sy = y + 198; ctx.save(); ctx.translate(W / 2, sy); ctx.scale(pulse, pulse); const bg = ctx.createLinearGradient(0, -22, 0, 22); bg.addColorStop(0, '#ff7a93'); bg.addColorStop(1, '#e8536f'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-104, -22, 208, 44, 22); ctx.fill();
     const lb = Hub.isTouch ? T('Chạm để chơi', 'Tap to play') : T('Nhấn để chơi', 'Click to play'); ctx.font = '900 16px ' + FONT; const lw = Math.min(150, ctx.measureText(lb).width), lx = -(lw + 24) / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(lx, -8); ctx.lineTo(lx + 13, 0); ctx.lineTo(lx, 8); ctx.closePath(); ctx.fill(); ctx.textAlign = 'left'; ctx.fillText(lb, lx + 24, 6); ctx.restore();
-    if (PERKS) { panel(ctx, SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22, '#fff1cc'); ctx.strokeStyle = '#f0cf7a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22); ctx.stroke(); coin(ctx, SHOPB[0] + 24, SHOPB[1] + 20, 10); text(ctx, T('Nâng cấp · ', 'Upgrades · ') + fmt(coins), W / 2 + 12, SHOPB[1] + 25, 14, '#7a5512', 'center', 900); }
+    if (PERKS) { panel(ctx, SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22, '#fff1cc'); ctx.strokeStyle = '#f0cf7a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22); ctx.stroke(); coin(ctx, SHOPB[0] + 24, SHOPB[1] + 22, 10); text(ctx, T('Nâng cấp · ', 'Upgrades · ') + fmt(coins), W / 2 + 12, SHOPB[1] + 27, 14, '#7a5512', 'center', 900); }
     if (!Hub.isTouch) text(ctx, T('Space để chơi', 'Space to play') + (PERKS ? T(' · B mở cửa hàng', ' · B for shop') : ''), W / 2, y + h + 22, 11, 'rgba(255,255,255,.8)', 'center', 700);
     ctx.globalAlpha = 1; }
   function drawShop(ctx) { ctx.fillStyle = 'rgba(30,24,60,.62)'; ctx.fillRect(0, 0, W, H); panel(ctx, 12, 40, W - 24, H - 70, 22, '#fcf9ff');

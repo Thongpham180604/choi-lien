@@ -28,7 +28,7 @@ arcade({
     g.trains = g.trains.filter((t) => !t.end);
     if (g.lives <= 0) api.end(Math.floor(g.score), { title: T('Nhà ga hỗn loạn!', 'Station chaos!'), lines: [T('Đã giao: ', 'Delivered: ') + g.done + T(' chuyến', ' trains'), T('Chuỗi đúng dài nhất: ', 'Best streak: ') + g.best] }); },
   idle(dt, g) { g.t += dt; },
-  draw(ctx, g, api) { ctx.fillStyle = '#e9f3df'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#dcebd0'; for (let k = 0; k < 14; k++) { ctx.beginPath(); ctx.arc((k * 97) % W, (k * 173) % H, 30 + (k % 3) * 10, 0, 7); ctx.fill(); }
+  draw(ctx, g, api) { A = api; ctx.fillStyle = '#e9f3df'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#dcebd0'; for (let k = 0; k < 14; k++) { ctx.beginPath(); ctx.arc((k * 97) % W, (k * 173) % H, 30 + (k % 3) * 10, 0, 7); ctx.fill(); }
     // rails
     for (const j of JUNC) for (const b of [0, 1]) { const c = node(j.d + 1, j.i * 2 + b), on = g.sw[j.d + '_' + j.i] === b; rail(ctx, j, c, on); }
     rail(ctx, { x: W / 2, y: 0 }, node(0, 0), true);
@@ -45,7 +45,8 @@ arcade({
 });
 function rail(ctx, a, b, on) { const ang = Math.atan2(b.y - a.y, b.x - a.x), L = Math.hypot(b.x - a.x, b.y - a.y); ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(ang); ctx.fillStyle = on ? '#a07b55' : '#cdbfa8'; for (let s = 6; s < L; s += 12) ctx.fillRect(s, -8, 4, 16); ctx.strokeStyle = on ? '#6b6490' : '#b9b3cc'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(L, -5); ctx.moveTo(0, 5); ctx.lineTo(L, 5); ctx.stroke(); ctx.restore(); }
 function shade(c) { const n = parseInt(c.slice(1), 16), r = (n >> 16) * 0.8, g = ((n >> 8) & 255) * 0.8, b = (n & 255) * 0.8; return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; }
-function flip(g, j) { const k = j.d + '_' + j.i; g.sw[k] ^= 1; g.sel = JUNC.indexOf(j); Hub.sound.tone(520, 0.04, 'square', 0.04); }
+let A = null;
+function flip(g, j) { const k = j.d + '_' + j.i; g.sw[k] ^= 1; g.sel = JUNC.indexOf(j); Hub.sound.tone(520, 0.04, 'square', 0.04); Hub.vibrate && Hub.vibrate(8); if (A) A.P.ring(j.x, j.y, '#6c58bf', 34, 0.3); }
 function arrive(g, tr, api) { const l = tr.at, ok = g.stations[l.i] === tr.c; g.flash[l.i] = 0.6;
   if (ok) { g.done++; g.streak++; g.best = Math.max(g.best, g.streak); const pts = (10 + Math.min(g.streak, 20)) * g.mul; g.score += pts; g.fx.push({ x: l.x, y: l.y - 10, s: '+' + Math.round(pts), t: 0, c: '#3fb47a' }); api.P.burst(l.x, l.y, COL[tr.c], 12, 120, 200); Hub.sound.tone(660 + Math.min(g.streak, 12) * 30, 0.08, 'triangle', 0.07); grow(g);
     if (g.done >= 50) Hub.unlock('t50'); if (g.done >= 200) Hub.unlock('t200'); if (g.streak >= 20) Hub.unlock('perfect20'); }

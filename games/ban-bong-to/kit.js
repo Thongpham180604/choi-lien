@@ -58,7 +58,7 @@ export function particles() {
   const ps = [], MAX = 360;
   const add = (p) => { if (ps.length >= MAX) ps.splice(0, ps.length - MAX + 1); ps.push(p); return p; };
   return {
-    burst(x, y, c, n = 10, sp = 120, g = 300) { if (Hub.reducedMotion) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); add({ k: i % 3 === 0 ? 1 : 0, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.4, t: 0, c, r: 2 + Math.random() * 2.5 }); } },
+    burst(x, y, c, n = 10, sp = 120, g = 300) { if (Hub.reducedMotion) n = Math.min(n, 3); else if (n >= 12) add({ k: 2, x, y, vx: 0, vy: 0, g: 0, life: 0.35, t: 0, c, r: Math.max(18, Math.min(70, sp * 0.3)) }); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); add({ k: i % 3 === 0 ? 1 : 0, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.4, t: 0, c, r: 2 + Math.random() * 2.5 }); } },
     ring(x, y, c, r = 30, life = 0.45) { if (!Hub.reducedMotion) add({ k: 2, x, y, vx: 0, vy: 0, g: 0, life, t: 0, c, r }); },
     text(x, y, s, c, size = 15) { add({ k: 3, x, y, vx: 0, vy: -46, g: 0, life: 0.95, t: 0, c, s, r: size }); },
     update(dt) { let j = 0; for (let i = 0; i < ps.length; i++) { const p = ps[i]; p.t += dt; if (p.t >= p.life) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (p.k === 3) p.vy *= 1 - 2.2 * dt; ps[j++] = p; } ps.length = j; },

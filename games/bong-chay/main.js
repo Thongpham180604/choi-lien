@@ -36,8 +36,9 @@ function burst(x, y, c, n) { if (Hub.reducedMotion) return; for (let i = 0; i < 
 
 function update(dt) {
   tG += dt;
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt; p.life -= dt; }
-  parts = parts.filter((p) => p.life > 0);
+  let j = 0; for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt; p.life -= dt; if (p.life > 0) parts[j++] = p; } parts.length = j;
+  // bụi chân khi chạy trên mặt đất
+  if (state === 'run' && !Hub.reducedMotion && r && r.y + PH >= GROUND - 1 && Math.random() < dt * 14) parts.push({ x: PX + 4, y: GROUND - 2, vx: -60 - Math.random() * 60, vy: -30 - Math.random() * 40, life: 0.35, c: 'rgba(200,170,120,.8)' });
   squash *= Math.pow(0.001, dt);
   flash = Math.max(0, flash - dt);
   if (state !== 'run') return;
@@ -46,7 +47,7 @@ function update(dt) {
     if (e === 'coin') { Hub.sound.play('eat'); burst(PX + PW, r.y + PH / 2, '#f2c14e', 5); if (r.coinsGot === 100) Hub.unlock('coins100'); }
     else if (e === 'shield') { Hub.sound.play('bonus'); Hub.toast(T('Lá chắn: đỡ được 1 lần va', 'Leaf shield: blocks one hit')); }
     else if (e === 'block') { Hub.sound.play('flag'); Hub.vibrate(30); flash = 0.3; Hub.unlock('shield'); burst(PX + PW, r.y + PH / 2, '#5cc49a', 14); }
-    else if (e === 'land') { squash = 0.3; }
+    else if (e === 'land') { squash = 0.3; if (!Hub.reducedMotion) for (let k = 0; k < 6; k++) parts.push({ x: PX + PW / 2 + (k - 2.5) * 5, y: GROUND - 2, vx: (k - 2.5) * 30, vy: -40 - Math.random() * 40, life: 0.4, c: 'rgba(200,170,120,.85)' }); }
     else if (e === 'hit') die();
   }
   const m = meters(r);
