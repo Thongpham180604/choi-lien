@@ -26,7 +26,7 @@ export const TITLES = {
   steady: { vi: 'Bền Chí', en: 'Steadfast', q: 1 }, undying: { vi: 'Bất Diệt', en: 'Undying', q: 3 },
   iron: { vi: 'Kỷ Luật Thép', en: 'Iron Discipline', q: 2 },
   unbroken: { vi: 'Bất Khuất', en: 'Unbroken', q: 2 }, allstar: { vi: 'Trọn Sao', en: 'All-Star', q: 2 },
-  wander: { vi: 'Du Hiệp', en: 'Wandering Hero', q: 2 }, relic: { vi: 'Tầm Bảo Nhân', en: 'Relic Hunter', q: 2 }, unbeaten: { vi: 'Bất Bại', en: 'Undefeated', q: 3 },
+  wander: { vi: 'Du Hiệp', en: 'Wandering Hero', q: 2 }, seeker: { vi: 'Tầm Bí Khách', en: 'Secret Seeker', q: 2 }, warden: { vi: 'Trấn Thủ', en: 'Warden of the Land', q: 1 }, liberator: { vi: 'Bình Định Thiên Hạ', en: 'Pacifier of the Realm', q: 3 }, relic: { vi: 'Tầm Bảo Nhân', en: 'Relic Hunter', q: 2 }, unbeaten: { vi: 'Bất Bại', en: 'Undefeated', q: 3 },
   sz2: { vi: 'Đấu Sĩ Vàng', en: 'Gold Duelist', q: 1, c: TIERS[2].c }, sz3: { vi: 'Đấu Sĩ Bạch Kim', en: 'Platinum Duelist', q: 2, c: TIERS[3].c },
   sz4: { vi: 'Đấu Sĩ Kim Cương', en: 'Diamond Duelist', q: 2, c: TIERS[4].c }, sz5: { vi: 'Cao Thủ Mùa Giải', en: 'Season Master', q: 3, c: TIERS[5].c },
   sz6: { vi: 'Huyền Thoại Mùa Giải', en: 'Season Legend', q: 3, c: TIERS[6].c }
@@ -39,6 +39,9 @@ hooks.title = curTitle;
 
 // ---------- thành tựu nhiều bậc ----------
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+// đợt 14 – bí mật (bitmask 3 bit mỗi vùng) và vùng đã chinh phục trọn trong Phiêu lưu
+const secCount = () => Object.values((S.adv && S.adv.sec) || {}).reduce((a, m) => a + (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1), 0);
+const conqCount = () => Object.values((S.adv && S.adv.mast) || {}).filter(Boolean).length;
 const starTotal = () => Object.keys(S.wm || {}).reduce((a, k) => a + mStars(k), 0);
 const soulCount = () => Object.keys(S.wm || {}).filter((k) => mStars(k) >= MSTEP.length).length;
 const st = (k) => S.stats[k] || 0;
@@ -57,6 +60,8 @@ export const TRACKS = [
   { id: 'camp', ic: '⭐', cat: 2, vi: 'Đạt {n} sao Chiến dịch', en: 'Earn {n} Campaign stars', v: () => sum(S.camp && S.camp.stars), n: [30, 60, CAMPAIGN.length * 15], g: [200, 500, 1200], t: { 2: 'allstar' } },
   { id: 'adv', ic: '🗺️', cat: 2, vi: 'Đạt cấp {n} Phiêu lưu', en: 'Reach Adventure level {n}', v: () => (S.adv && S.adv.lv) || 0, n: [10, 30, 60], g: [200, 600, 1500], t: { 2: 'wander' } },
   { id: 'relic', ic: '🏺', cat: 2, vi: 'Sưu tầm {n} cấp bảo vật Phiêu lưu', en: 'Collect {n} Adventure relic levels', v: () => sum(S.adv && S.adv.relic), n: [5, 20, ADV_RELICS.length * 3], g: [200, 600, 1500], t: { 2: 'relic' } },
+  { id: 'secret', ic: '🗝️', cat: 2, vi: 'Tìm {n} bí mật Phiêu lưu', en: 'Find {n} Adventure secrets', v: secCount, n: [3, 15, 36], g: [150, 500, 1500], t: { 2: 'seeker' } },
+  { id: 'conq', ic: '🏯', cat: 2, vi: 'Chinh phục trọn {n} vùng đất', en: 'Fully conquer {n} lands', v: conqCount, n: [1, 6, 12], g: [300, 900, 2500], t: { 1: 'warden', 2: 'liberator' } },
   { id: 'stars', ic: '✦', cat: 3, vi: 'Tổng {n} sao thông thạo', en: '{n} total mastery stars', v: starTotal, n: [5, 25, 60], g: [150, 500, 1500], t: { 2: 'arms' } },
   { id: 'soulw', ic: '🗡️', cat: 3, vi: '{n} vũ khí thông thạo 5★', en: '{n} weapons at 5★ mastery', v: soulCount, n: [1, 3, 10], g: [400, 1000, 2500], t: { 0: 'soul', 2: 'saint' } },
   { id: 'rank', ic: '🏆', cat: 4, vi: 'Đạt bậc {n} Xếp hạng', en: 'Reach ranked tier {n}', v: () => (S.rank ? tierOf(S.rank.best || 0, true) : 0), n: [2, 4, 6], g: [300, 800, 2000], t: { 2: 'wargod' }, fmt: (n) => [TIERS[n].vi, TIERS[n].en] },

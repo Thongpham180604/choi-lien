@@ -288,6 +288,21 @@ const BUILD = {
     ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(22, 0); ctx.lineTo(20, -7); ctx.lineTo(12, -7); ctx.closePath(); ctx.fillStyle = '#5a4a32'; ctx.fill(); edge(ctx, 0.4); ctx.strokeStyle = '#8a3a2a'; ctx.lineWidth = 0.6; ctx.beginPath(); for (const x of [14, 16, 18]) { ctx.moveTo(x, -7); ctx.lineTo(x + (x - 16) * 0.6, -18); } ctx.stroke();
     ctx.strokeStyle = '#7a6a48'; ctx.lineWidth = 0.7; ctx.beginPath(); for (let k = 0; k < 22; k++) { const x = -70 + rnd() * 140; ctx.moveTo(x, 0); ctx.lineTo(x + (rnd() - 0.5) * 6, -4 - rnd() * 9); } ctx.stroke();
   }),
+  // đợt 14 – bí mật: arg = kiểu*2 + đã tìm. 0 ụ đá đánh dấu chỗ chôn hũ, 1 bia cổ phủ rêu khắc chữ, 2 khám thờ đá nhỏ có cửa gỗ
+  secret: (L, a) => bake(120, 120, 60, 112, L, (ctx) => { const k = a >> 1, got = a & 1, moss = 'rgba(78,96,58,0.5)';
+    const stone = (x, y, w, h, c) => { ctx.beginPath(); ctx.ellipse(x, y - h / 2, w / 2, h / 2, 0, 0, TAU); ctx.fillStyle = lg(ctx, x - w / 2 * LS, y - h, x + w / 2 * LS, y, [0, lt(c, 0.14), 0.5, c, 1, dk(c, 0.45)]); ctx.fill(); edge(ctx, 0.6); };
+    if (k === 0) { ctx.beginPath(); ctx.ellipse(got ? 14 : 4, 0, 30, 5, 0, 0, TAU); ctx.fillStyle = got ? '#2a2018' : '#4a3a2a'; ctx.fill();
+      if (got) { jar(ctx, 18, -1, 6, 10, '#6a4a30'); ctx.fillStyle = '#14100c'; ctx.beginPath(); ctx.ellipse(18, -10, 3.2, 1.2, 0, 0, TAU); ctx.fill(); for (const [x, y, w, h, c] of [[-26, 0, 16, 10, '#6a645c'], [-12, 0, 13, 9, '#5e5852'], [-34, 0, 10, 7, '#57524c'], [-20, -8, 10, 7, '#706a62']]) stone(x, y, w, h, c); }
+      else { for (const [x, y, w, h, c] of [[-10, 0, 20, 12, '#6a645c'], [10, 0, 18, 11, '#5e5852'], [0, -10, 16, 11, '#706a62'], [2, -19, 11, 8, '#77716a'], [-18, 0, 10, 7, '#57524c']]) stone(x, y, w, h, c); ctx.strokeStyle = '#8a3a2a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(2, -26); ctx.quadraticCurveTo(10, -30, 14, -22); ctx.stroke(); } // dải vải đỏ buộc trên ụ đá
+      ctx.strokeStyle = '#6a6a40'; ctx.lineWidth = 0.7; ctx.beginPath(); for (let j = 0; j < 10; j++) { const x = -36 + rnd() * 72; ctx.moveTo(x, 0); ctx.lineTo(x + (rnd() - 0.5) * 5, -3 - rnd() * 7); } ctx.stroke(); }
+    else if (k === 1) { block(ctx, -24, -7, 48, 7, '#57524c'); const w = 30, h = 86; ctx.save(); ctx.translate(0, -6); ctx.rotate(0.04); ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2, -h + 8); ctx.quadraticCurveTo(0, -h - 8, w / 2, -h + 8); ctx.lineTo(w / 2, 0); ctx.closePath();
+      ctx.fillStyle = lg(ctx, -w / 2 * LS, 0, w / 2 * LS, 0, [0, dk('#7a756a', 0.45), 0.55, '#7a756a', 1, lt('#7a756a', 0.16)]); ctx.fill(); edge(ctx, 0.8);
+      ctx.strokeStyle = got ? 'rgba(200,164,100,0.55)' : 'rgba(22,18,14,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); for (let c2 = -1; c2 <= 1; c2++) for (let y = -h + 16; y < -16; y += 7 + (c2 + 1)) { ctx.moveTo(c2 * 7 - 2, y); ctx.lineTo(c2 * 7 + 2, y); } ctx.stroke();
+      ctx.fillStyle = moss; ctx.beginPath(); ctx.ellipse(-8, -h + 12, 10, 5, 0.4, 0, TAU); ctx.ellipse(10, -6, 9, 8, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    else { block(ctx, -26, -10, 52, 10, '#5e5852'); block(ctx, -22, -58, 44, 48, '#6e6a62'); ctx.beginPath(); ctx.moveTo(-30, -58); ctx.lineTo(0, -74); ctx.lineTo(30, -58); ctx.closePath(); ctx.fillStyle = '#4a4640'; ctx.fill(); edge(ctx, 0.7);
+      ctx.fillStyle = '#120e0c'; ctx.fillRect(-12, -50, 24, 36); if (got) { ctx.fillStyle = '#5a412c'; ctx.fillRect(-20, -50, 8, 36); ctx.fillRect(12, -50, 8, 36); ctx.fillStyle = '#2a2018'; ctx.fillRect(-4, -22, 8, 4); }
+      else { planks(ctx, -12, -50, 24, 36, WOOD_D, true, 2); ctx.fillStyle = '#b8924a'; ctx.beginPath(); ctx.arc(0, -32, 1.8, 0, TAU); ctx.fill(); } ctx.fillStyle = moss; ctx.beginPath(); ctx.ellipse(-18, -60, 9, 4, 0.2, 0, TAU); ctx.ellipse(22, -8, 8, 5, 0, 0, TAU); ctx.fill(); }
+  }),
   rubble: (L) => bake(150, 40, 75, 36, L, (ctx) => { for (let k = 0; k < 7; k++) { const x = -56 + k * 17 + (rnd() - 0.5) * 6, w = 10 + rnd() * 12, h = 5 + rnd() * 8; block(ctx, x, -h, w, h, k % 2 ? '#6a645c' : '#57524c'); } }),
   lantern: (L) => bake(40, 80, 20, 76, L, (ctx) => { // đèn đá
     block(ctx, -12, -8, 24, 8, '#625c56'); ctx.beginPath(); ctx.rect(-4, -40, 8, 32); ctx.fillStyle = lg(ctx, -4, 0, 4, 0, [0, '#3a3834', 1, '#6e6a64']); ctx.fill(); edge(ctx);
