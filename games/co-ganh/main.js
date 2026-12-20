@@ -1,5 +1,5 @@
 // Cờ Gánh – cờ dân gian Việt Nam trên bàn 5×5 có đường chéo. Đi một bước theo đường kẻ; đứng giữa hai quân địch thì "gánh" cả hai về phe mình; quân địch bị vây hết đường thì bị "chẹt" đổi màu.
-import { boardGame, Hub, T, text } from './board.js';
+import { boardGame, Hub, T, text, orb, frame, lastMark } from './board.js';
 const W = 360, H = 400, G = 70, OX = 40, OY = 70;
 const xy = (i) => [i % 5, (i / 5) | 0];
 const NB = []; for (let i = 0; i < 25; i++) { const [x, y] = xy(i), o = []; const dg = (x + y) % 2 === 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], ...(dg ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : [])]) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < 5 && b < 5) o.push(b * 5 + a); } NB.push(o); }
@@ -30,17 +30,19 @@ boardGame({
     if (s.b[i] === s.p) { ui.sel = i; Hub.sound.tone(700, 0.03, 'sine', 0.06); return null; } if (ui.sel == null) return null; return [ui.sel, i]; },
   onMove(m, a, b, ui, P, by) { const got = cnt(b.b, a.p) - cnt(a.b, a.p); if (got > 0) { const [x, y] = xy(m[1]); P.burst(OX + x * G, OY + y * G, a.p === 1 ? '#7b68c8' : '#e8536f', 14, 120, 0); P.text(OX + x * G, OY + y * G - 26, '+' + got, '#e8862a'); Hub.sound.tone(760, 0.12, 'triangle', 0.14); if (by === 1 && got >= 4) Hub.unlock('big'); if (by === 1) Hub.unlock('ganh'); } else Hub.sound.tone(480, 0.05, 'triangle', 0.08); },
   onEnd(w, mode) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) Hub.unlock(mode === 'hard' ? 'hard' : 'win'); },
-  draw(ctx, s, ui) {
-    ctx.fillStyle = '#f6ecd8'; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#a07a4e'; ctx.lineWidth = 3; ctx.beginPath();
-    for (let i = 0; i < 25; i++) for (const n of NB[i]) if (n > i) { const [x, y] = xy(i), [a, b] = xy(n); ctx.moveTo(OX + x * G, OY + y * G); ctx.lineTo(OX + a * G, OY + b * G); } ctx.stroke();
-    const legal = ui.sel != null ? NB[ui.sel].filter((n) => !s.b[n]) : [];
-    for (const n of legal) { const [x, y] = xy(n); ctx.fillStyle = 'rgba(108,88,191,.45)'; ctx.beginPath(); ctx.arc(OX + x * G, OY + y * G, 9, 0, 7); ctx.fill(); }
-    if (ui.last) for (const c of ui.last) { const [x, y] = xy(c); ctx.strokeStyle = 'rgba(242,193,78,.9)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(OX + x * G, OY + y * G, 24, 0, 7); ctx.stroke(); }
-    for (let i = 0; i < 25; i++) { const v = s.b[i]; if (!v) continue; const [x, y] = xy(i), px = OX + x * G, py = OY + y * G;
-      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(px + 1, py + 3, 20, 0, 7); ctx.fill();
-      ctx.fillStyle = v === 1 ? '#7b68c8' : '#e8536f'; ctx.beginPath(); ctx.arc(px, py, 20, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(px - 6, py - 7, 7, 0, 7); ctx.fill();
-      if (i === ui.sel) { ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 24, 0, 7); ctx.stroke(); } }
-    text(ctx, T('Tím ', 'Purple ') + cnt(s.b, 1) + '  ·  ' + T('Hồng ', 'Pink ') + cnt(s.b, 2), W / 2, 30, 15, '#655e85', 'center', 800);
+  draw(ctx, s, ui, tg) {
+    ctx.fillStyle = '#f7efe1'; ctx.fillRect(0, 0, W, H);
+    frame(ctx, OX - 30, OY - 30, 4 * G + 60, 4 * G + 60, 20, '#ecd2a2');
+    ctx.lineCap = 'round'; ctx.beginPath();
+    for (let i = 0; i < 25; i++) for (const n of NB[i]) if (n > i) { const [x, y] = xy(i), [a, b] = xy(n); ctx.moveTo(OX + x * G, OY + y * G); ctx.lineTo(OX + a * G, OY + b * G); }
+    ctx.save(); ctx.translate(0, 1.5); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 5; ctx.stroke(); ctx.restore(); ctx.strokeStyle = '#8f6a40'; ctx.lineWidth = 3; ctx.stroke();
+    const legal = ui.sel != null ? NB[ui.sel].filter((n) => !s.b[n]) : [], k = 1 + 0.15 * Math.sin(tg * 6);
+    for (const n of legal) { const [x, y] = xy(n); ctx.fillStyle = 'rgba(108,88,191,.22)'; ctx.beginPath(); ctx.arc(OX + x * G, OY + y * G, 17 * k, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(108,88,191,.7)'; ctx.beginPath(); ctx.arc(OX + x * G, OY + y * G, 8 * k, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 25; i++) { const v = s.b[i]; if (!v) continue; const [x, y] = xy(i), px = OX + x * G, lift = i === ui.sel ? 5 : 0, py = OY + y * G - lift, fresh = ui.last && ui.last.includes(i) ? Math.min(1, 0.6 + ui.t * 3) : 1;
+      orb(ctx, px, py, 21 * fresh, v === 1 ? '#7b68c8' : '#e8536f');
+      if (i === ui.sel) { ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 26, 0, 7); ctx.stroke(); } }
+    if (ui.last) for (const c of ui.last) { const [x, y] = xy(c); lastMark(ctx, OX + x * G, OY + y * G, 27, tg); }
+    orb(ctx, W / 2 - 66, 24, 8, '#7b68c8'); orb(ctx, W / 2 + 22, 24, 8, '#e8536f');
+    text(ctx, T('Tím ', 'Purple ') + cnt(s.b, 1), W / 2 - 54, 30, 15, '#4f4870', 'left', 900); text(ctx, T('Hồng ', 'Pink ') + cnt(s.b, 2), W / 2 + 34, 30, 15, '#4f4870', 'left', 900);
   }
 });

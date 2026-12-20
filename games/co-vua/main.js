@@ -167,11 +167,14 @@ cv.addEventListener('pointerup', (e) => {
 cv.addEventListener('pointercancel', () => { drag = null; });
 
 function drawPiece(ctx, p, x, y, size) { drawPieceArt(ctx, p, x, y - 1, size * 1.04); }
+let SHEEN = null;
 function render(now) {
   const ctx = view.ctx;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const L = dark ? '#5d5287' : '#f3eefb', D = dark ? '#3a3260' : '#b9acec';
   for (let i = 0; i < 64; i++) { const [x, y] = px(i); ctx.fillStyle = ((i >> 3) + (i & 7)) % 2 ? D : L; ctx.fillRect(x, y, CS, CS); }
+  if (!SHEEN) { SHEEN = ctx.createLinearGradient(0, 0, W, W); SHEEN.addColorStop(0, 'rgba(255,255,255,.18)'); SHEEN.addColorStop(0.5, 'rgba(255,255,255,0)'); SHEEN.addColorStop(1, 'rgba(40,20,90,.1)'); }
+  ctx.fillStyle = SHEEN; ctx.fillRect(0, 0, W, W);
   const last = s.history[s.history.length - 1];
   if (last) { ctx.fillStyle = 'rgba(253,227,160,.75)'; for (const q of [last.m.from, last.m.to]) { const [x, y] = px(q); ctx.fillRect(x, y, CS, CS); } }
   if (sel >= 0) { const [x, y] = px(sel); ctx.fillStyle = 'rgba(140,196,239,.7)'; ctx.fillRect(x, y, CS, CS); }
@@ -189,13 +192,14 @@ function render(now) {
     if (drag && drag.moved && i === sel) continue;
     let [x, y] = px(i);
     if (at && at.to === i) { const k = (now - at.t0) / 170, e = 1 - (1 - k) * (1 - k); const [ax, ay] = px(at.from); x = ax + (x - ax) * e; y = ay + (y - ay) * e; }
+    ctx.fillStyle = 'rgba(30,20,70,.16)'; ctx.beginPath(); ctx.ellipse(x + CS / 2, y + CS - 7, CS * 0.3, CS * 0.09, 0, 0, 7); ctx.fill();
     drawPiece(ctx, p, x + CS / 2, y + CS / 2 + 2, 40);
   }
   for (const m of targets) {
     const [x, y] = px(m.to);
     ctx.fillStyle = 'rgba(53,45,92,.28)';
     if (s.board[m.to] || m.ep) { ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.beginPath(); ctx.arc(x + CS / 2, y + CS / 2, CS / 2 - 3, 0, 7); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(x + CS / 2, y + CS / 2, 7, 0, 7); ctx.fill(); }
+    else { const k = 1 + 0.12 * Math.sin(now / 160); ctx.beginPath(); ctx.arc(x + CS / 2, y + CS / 2, 7.5 * k, 0, 7); ctx.fill(); }
   }
   if (drag && drag.moved && sel >= 0 && s.board[sel]) drawPiece(ctx, s.board[sel], drag.x, drag.y, 46);
 }

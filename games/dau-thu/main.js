@@ -1,5 +1,6 @@
 // Đấu Thú – cờ thú dân gian: con lớn ăn con nhỏ, nhưng chuột ăn được voi. Đi vào hang đối thủ là thắng.
-import { boardGame, Hub, T, text } from './board.js';
+import { boardGame, Hub, T, text, orb, frame, lastMark } from './board.js';
+let GS = null, GM = null, TRS = null; const genC = (s) => (GS === s ? GM : (GS = s, GM = gen(s)));
 const C = 7, R = 9, W = 360, H = 470, G = 46, OX = 19, OY = 44;
 // Đầu thú vẽ bằng hình (thay emoji): 1 chuột · 2 mèo · 3 chó · 4 sói · 5 báo · 6 hổ · 7 sư tử · 8 voi
 function animal(ctx, k, x, y, r) {
@@ -61,21 +62,23 @@ boardGame({
     if (s.b[i] && own(s.b[i]) === s.p) { ui.sel = i; Hub.sound.tone(700, 0.03, 'sine', 0.06); return null; } return ui.sel == null ? null : [ui.sel, i]; },
   onMove(m, a, b, ui, P, by) { const d = a.b[m[1]]; if (d) { P.burst(OX + (m[1] % C) * G + G / 2, OY + ((m[1] / C) | 0) * G + G / 2, '#f2c14e', 12, 100, 0); Hub.sound.tone(300, 0.14, 'square', 0.1); if (by === 1 && rk(a.b[m[0]]) === 1 && rk(d) === 8) Hub.unlock('mouse'); } else Hub.sound.tone(520, 0.05, 'triangle', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); const [x, y] = DEN[1]; if (own(s.b[y * C + x]) === 1) Hub.unlock('den'); } },
-  draw(ctx, s, ui) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
-    const ms = gen(s), dest = ui.sel != null ? ms.filter((m) => m[0] === ui.sel).map((m) => m[1]) : [];
+  draw(ctx, s, ui, tg) {
+    ctx.fillStyle = '#f4f8ee'; ctx.fillRect(0, 0, W, H);
+    if (!TRS) { TRS = new Set(); for (const [a, b] of TRAP[0].concat(TRAP[1])) TRS.add(b * C + a); }
+    frame(ctx, OX - 6, OY - 6, C * G + 12, R * G + 12, 12, '#8cc47f');
+    const ms = genC(s), dest = ui.sel != null ? ms.filter((m) => m[0] === ui.sel).map((m) => m[1]) : [];
     for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { const px = OX + x * G, py = OY + y * G, i = y * C + x;
-      ctx.fillStyle = water(x, y) ? '#9fd0f5' : (x + y) % 2 ? '#bfe5b9' : '#cdebc5'; ctx.fillRect(px, py, G, G);
-      if (TRAP[0].concat(TRAP[1]).some(([a, b]) => a === x && b === y)) { ctx.strokeStyle = '#a07a4e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 8, py + 8); ctx.lineTo(px + G - 8, py + G - 8); ctx.moveTo(px + G - 8, py + 8); ctx.lineTo(px + 8, py + G - 8); ctx.stroke(); }
+      ctx.fillStyle = water(x, y) ? '#8cc6f0' : (x + y) % 2 ? '#bfe5b9' : '#cdebc5'; ctx.fillRect(px, py, G, G); if (water(x, y)) { ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.6; ctx.beginPath(); for (let k = 0; k < 2; k++) { const wy = py + 14 + k * 18 + Math.sin(tg * 2 + x + k) * 2; ctx.moveTo(px + 8, wy); ctx.quadraticCurveTo(px + G / 2, wy - 5, px + G - 8, wy); } ctx.stroke(); }
+      if (TRS.has(i)) { ctx.strokeStyle = '#a07a4e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 8, py + 8); ctx.lineTo(px + G - 8, py + G - 8); ctx.moveTo(px + G - 8, py + 8); ctx.lineTo(px + 8, py + G - 8); ctx.stroke(); }
       if (DEN.some(([a, b]) => a === x && b === y)) { ctx.fillStyle = y ? 'rgba(123,104,200,.45)' : 'rgba(232,83,111,.4)'; ctx.fillRect(px + 3, py + 3, G - 6, G - 6); house(ctx, px + G / 2, py + G / 2 - 1, y ? '#5a49a8' : '#c84a5a'); }
       if (ui.last && ui.last.includes(i)) { ctx.fillStyle = 'rgba(242,193,78,.35)'; ctx.fillRect(px, py, G, G); }
-      if (dest.includes(i)) { ctx.fillStyle = 'rgba(108,88,191,.5)'; ctx.beginPath(); ctx.arc(px + G / 2, py + G / 2, 7, 0, 7); ctx.fill(); } }
+      if (dest.includes(i)) { const k = 1 + 0.15 * Math.sin(tg * 6); ctx.fillStyle = s.b[i] ? 'rgba(232,83,111,.3)' : 'rgba(108,88,191,.22)'; ctx.beginPath(); ctx.arc(px + G / 2, py + G / 2, 16 * k, 0, 7); ctx.fill(); ctx.fillStyle = s.b[i] ? 'rgba(232,83,111,.8)' : 'rgba(108,88,191,.7)'; ctx.beginPath(); ctx.arc(px + G / 2, py + G / 2, 7 * k, 0, 7); ctx.fill(); } }
     ctx.textBaseline = 'middle';
-    for (let i = 0; i < C * R; i++) { const v = s.b[i]; if (!v) continue; const px = OX + (i % C) * G + G / 2, py = OY + ((i / C) | 0) * G + G / 2;
-      ctx.fillStyle = own(v) === 1 ? '#7b68c8' : '#e8536f'; ctx.beginPath(); ctx.arc(px, py, 20, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 16.5, 0, 7); ctx.fill();
+    for (let i = 0; i < C * R; i++) { const v = s.b[i]; if (!v) continue; let px = OX + (i % C) * G + G / 2, py = OY + ((i / C) | 0) * G + G / 2;
+      const lift = i === ui.sel ? 4 : 0; py -= lift; orb(ctx, px, py, 20.5, own(v) === 1 ? '#7b68c8' : '#e8536f'); ctx.fillStyle = '#fffdf8'; ctx.beginPath(); ctx.arc(px, py, 16, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.08)'; ctx.lineWidth = 1.5; ctx.stroke();
       animal(ctx, rk(v), px, py, 14);
       ctx.fillStyle = own(v) === 1 ? '#7b68c8' : '#e8536f'; ctx.beginPath(); ctx.arc(px + 14, py + 14, 7, 0, 7); ctx.fill(); ctx.font = '900 10px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(String(rk(v)), px + 14, py + 14.5);
-      if (i === ui.sel) { ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 22, 0, 7); ctx.stroke(); } }
+      if (i === ui.sel) { ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 23, 0, 7); ctx.stroke(); } if (ui.last && ui.last[1] === i) lastMark(ctx, px, py, 24, tg); }
     ctx.textBaseline = 'alphabetic';
     const hv = ui.sel != null ? s.b[ui.sel] : 0; text(ctx, hv ? T(NAME[rk(hv)][0], NAME[rk(hv)][1]) + ' (' + rk(hv) + ')' : T('Chọn một con thú của bạn', 'Pick one of your animals'), W / 2, 28, 14, '#655e85', 'center', 800);
   }

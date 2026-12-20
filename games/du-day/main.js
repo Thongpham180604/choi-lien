@@ -1,6 +1,7 @@
 // Đu Dây – giữ để móc dây vào cái móc gần nhất phía trước, thả tay để bay vút đi. Đừng rơi xuống sông! Nhặt xu trên đường bay.
 import { arcade, Hub, T, text, bong, rand, irand, clamp, hud } from './arcade.js';
 const W = 360, H = 600, WATER = H - 50, R = 14, G = 900;
+let SKY = null;
 arcade({
   perks: [['reach', '🪝', 'Dây dài', 'Long rope', 'Tầm móc dây xa hơn 10%', 'Rope reaches 10% farther', 3, 50], ['boost', '💨', 'Bật mạnh', 'Spring', 'Tốc độ khi thả dây +5%', '+5% speed on release', 3, 60], ['float', '🛟', 'Phao bơi', 'Float', 'Rơi xuống sông được nảy lên 1 lần', 'Bounce back once from the river', 2, 150]],
   coins: (s, g) => s / 10 + g.coins,
@@ -17,12 +18,14 @@ arcade({
     for (const o of g.hooks) if (o.amp) { o.ph += o.w * dt; o.x = o.bx + Math.sin(o.ph) * o.amp; }
     g.vx *= Math.pow(0.995, dt * 60); if (g.y < 30) { g.y = 30; g.vy = Math.max(0, g.vy); } g.rot += g.vx * dt * 0.03;
     g.cam += (g.x - 120 - g.cam) * Math.min(1, dt * 4); if (g.x - g.cam < 20) g.x = g.cam + 20;
-    gen(g); g.best = Math.max(g.best, g.x); g.score = Math.floor(g.best / 10 * (g.mode === 'far' ? 1.5 : 1)); const m = g.best / 10; if (m >= 300) Hub.unlock('d300'); if (m >= 1000) Hub.unlock('d1000');
+    gen(g); g.best = Math.max(g.best, g.x); g.score = Math.floor(g.best / 10 * (g.mode === 'far' ? 1.5 : 1)); const m = g.best / 10; if (m >= 300) Hub.unlock('d300'); if (m >= 1000) Hub.unlock('d1000'); if (m >= 2000) Hub.unlock('d2000');
     for (const it of g.items) if (!it.got && Math.hypot(it.x - g.x, it.y - g.y) < R + 10) { it.got = true; g.coins++; Hub.sound.tone(990, 0.04, 'triangle', 0.06); if (g.coins >= 30) Hub.unlock('c30'); }
     g.items = g.items.filter((i) => !i.got && i.x > g.cam - 40); g.hooks = g.hooks.filter((o) => o.x > g.cam - 300 || o === g.hook);
     if (g.y > WATER - R) { if (g.float > 0) { g.float--; g.y = WATER - R; g.vy = -760; g.vx = Math.max(g.vx, 160); g.hook = null; Hub.sound.play('bonus'); Hub.toast(T('🛟 Phao cứu! Còn ', '🛟 Saved by the float! Left: ') + g.float); api.P.burst(g.x - g.cam, WATER, '#bfe0ff', 16, 160, 300); return; }
       api.P.burst(g.x - g.cam, WATER, '#bfe0ff', 26, 200, 300); Hub.sound.tone(160, 0.25, 'sine', 0.1); Hub.vibrate(60); return api.end(g.score, { title: T('Tõm! Rơi xuống sông', 'Splash! Into the river'), lines: [T('Quãng đường: ', 'Distance: ') + Math.floor(g.best / 10) + ' m', T('Số móc: ', 'Hooks swung: ') + g.used + ' · 🪙 ' + g.coins] }); } },
-  draw(ctx, g, api) { const cam = g.cam, sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#ffd9c2'); sky.addColorStop(0.6, '#fff1e2'); sky.addColorStop(1, '#e6f4ff'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  draw(ctx, g, api) { const cam = g.cam, sky = SKY || (SKY = (() => { const q = ctx.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#ffcfb4'); q.addColorStop(0.6, '#fff1e2'); q.addColorStop(1, '#e6f4ff'); return q; })()); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,214,150,.55)'; ctx.beginPath(); ctx.arc(W * 0.72, 150, 46, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,236,200,.9)'; ctx.beginPath(); ctx.arc(W * 0.72, 150, 30, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; for (let k = 0; k < 3; k++) { const cx = ((k * 170 - cam * 0.1) % (W + 140) + W + 140) % (W + 140) - 70, cy = 80 + k * 55; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, 7); ctx.arc(cx + 18, cy - 7, 18, 0, 7); ctx.arc(cx + 38, cy, 13, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#d9c7ee'; ctx.beginPath(); ctx.moveTo(0, WATER); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, WATER - 120 - Math.sin((x + cam * 0.2) * 0.01) * 50 - Math.sin((x + cam * 0.2) * 0.027) * 20); ctx.lineTo(W, WATER); ctx.fill();
     ctx.fillStyle = '#b6e0d0'; ctx.beginPath(); ctx.moveTo(0, WATER); for (let x = 0; x <= W; x += 20) ctx.lineTo(x, WATER - 50 - Math.sin((x + cam * 0.5) * 0.02) * 20); ctx.lineTo(W, WATER); ctx.fill();
     ctx.fillStyle = '#7cc4ee'; ctx.fillRect(0, WATER, W, H - WATER); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; for (let x = -((cam * 1.2) % 40); x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, WATER + 14); ctx.quadraticCurveTo(x + 10, WATER + 8, x + 20, WATER + 14); ctx.stroke(); }

@@ -1,6 +1,8 @@
 // Cờ Kẹp – bàn 7×7, mỗi bên 7 quân xếp ở hàng cuối. Quân đi như xe (ngang/dọc bao nhiêu ô cũng được). Kẹp một hoặc cả hàng quân đối thủ giữa hai quân mình (ngang/dọc) để ăn. Ăn được 5 quân là thắng.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, ring, board, pick2 } from './grid.js';
+import { lastMark } from './board.js';
+let MS0 = null, MS1 = null; const movesC = (s) => (MS0 === s ? MS1 : (MS0 = s, MS1 = moves(s)));
 const N = 7, CS = 46, W = 360, OX = (W - N * CS) / 2, OY = 50, H = OY + N * CS + 44, NEED = 5, LIMIT = 150;
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function moves(s) { if (s.n >= LIMIT) return []; const o = []; for (let i = 0; i < N * N; i++) if (s.b[i] === s.p) { const x0 = i % N, y0 = (i / N) | 0; for (const [dx, dy] of D4) { let x = x0 + dx, y = y0 + dy; while (x >= 0 && y >= 0 && x < N && y < N && !s.b[y * N + x]) { o.push([i, y * N + x]); x += dx; y += dy; } } } return o; }
@@ -29,8 +31,9 @@ boardGame({
     text(ctx, T('Đi như xe · kẹp quân đối thủ giữa 2 quân mình để ăn', 'Move like a rook · sandwich enemies to capture'), W / 2, 28, 12, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
     if (Array.isArray(ui.last)) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.28)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
-    const human = ui.mode === 'duo' || s.p === 1, ms = human ? moves(s) : [];
+    const human = ui.mode === 'duo' || s.p === 1, ms = human ? movesC(s) : [];
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); const can = human && s.b[i] === s.p && ms.some((m) => m[0] === i); piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.1 : 0), CS * 0.36, s.b[i], human && s.b[i] === s.p && !can); }
+    if (Array.isArray(ui.last) && s.b[ui.last[1]]) { const [x, y] = pos(ui.last[1]); lastMark(ctx, x, y, CS * 0.46, t); }
     if (ui.sel != null && s.b[ui.sel] === s.p) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.45);
       for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); const bd = s.b.slice(); bd[m[1]] = bd[m[0]]; bd[m[0]] = 0; const hit = caught(bd, m[1], s.p).length; ctx.fillStyle = hit ? 'rgba(232,83,111,.55)' : 'rgba(123,104,200,.35)'; ctx.beginPath(); ctx.arc(a, b, hit ? 9 : 6, 0, 7); ctx.fill(); } }
     else if (human && ui.hover != null && s.b[ui.hover] === s.p) { const [x, y] = pos(ui.hover); ring(ctx, x, y, CS * 0.45, '#c9bfe0', 2); }

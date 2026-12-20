@@ -62,6 +62,22 @@
       "name_en": "Tidy warehouse",
       "desc": "Giải hết 40 màn",
       "desc_en": "Solve all 40 levels"
+    },
+    {
+      "id": "lv5",
+      "icon": "📦",
+      "name": "Thợ khuân vác",
+      "name_en": "Mover",
+      "desc": "Giải xong màn 5",
+      "desc_en": "Clear level 5"
+    },
+    {
+      "id": "lv30",
+      "icon": "🏗️",
+      "name": "Kho trưởng",
+      "name_en": "Warehouse boss",
+      "desc": "Giải xong màn 30",
+      "desc_en": "Clear level 30"
     }
   ]
 }

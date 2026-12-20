@@ -7,7 +7,7 @@ h2 { margin: 4px 0; font-size: 1.3rem; }
 .topic span { font-size: 1.6rem; }
 .topic[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
 .seg { display: flex; background: var(--surface-2); border-radius: 99px; padding: 3px; justify-self: center; }
-.seg button { border: 0; background: none; min-height: 42px; padding: 0 18px; border-radius: 99px; font-weight: 700; }
+.seg button { border: 0; background: none; min-height: 44px; padding: 0 18px; border-radius: 99px; font-weight: 700; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .go { min-height: 54px; border-radius: 99px; border: 0; background: var(--primary); color: var(--primary-ink); font-weight: 800; font-size: 1.1rem; }
 .top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
@@ -23,3 +23,16 @@ h2 { margin: 4px 0; font-size: 1.3rem; }
 .ans button.right b::after { content: ' ✓'; } .ans button.wrong b::after { content: ' ✗'; }
 .exp { background: var(--surface-2); border-radius: 16px; padding: 12px 14px; line-height: 1.5; }
 .exp small { display: block; color: var(--muted); margin-top: 6px; }
+/* [w16] chiều sâu + phản hồi khi chạm */
+.q { background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--primary) 6%, var(--surface))); border: 1px solid color-mix(in srgb, var(--primary) 14%, transparent); }
+.ans button { box-shadow: 0 2px 0 var(--surface-2), 0 6px 14px -8px rgba(40,30,100,.25); transition: transform .12s, border-color .15s, background .2s, box-shadow .15s; }
+.ans button:active:not(:disabled) { transform: translateY(2px) scale(.99); box-shadow: 0 0 0 var(--surface-2); }
+@media (hover: hover) { .ans button:not(:disabled):hover { border-color: color-mix(in srgb, var(--primary) 45%, transparent); } .topic:hover { transform: translateY(-2px); } }
+.topic { transition: transform .15s, border-color .15s; }
+.ans button b { background: color-mix(in srgb, var(--primary) 14%, var(--surface-2)); color: var(--primary); }
+.ans button.right { animation: okpop .35s ease; } .ans button.wrong { animation: shake .35s ease; }
+@keyframes okpop { 40% { transform: scale(1.03); } }
+@keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.go { box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 60%, #000), 0 10px 20px -8px color-mix(in srgb, var(--primary) 60%, transparent); transition: transform .1s, box-shadow .1s; }
+.go:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 60%, #000); }
+@media (prefers-reduced-motion: reduce) { .ans button.right, .ans button.wrong { animation: none; } }

@@ -9,9 +9,10 @@ const TRACKS = [
 TRACKS.push(...TRACKS.map((tr) => tr.map(([x, y]) => [W - x, y]))); // bản soi gương: chạy chiều ngược lại – gấp đôi số đường đua
 function segDist(px, py, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], l = vx * vx + vy * vy, t = Math.max(0, Math.min(1, ((px - a[0]) * vx + (py - a[1]) * vy) / l)); return Math.hypot(px - a[0] - vx * t, py - a[1] - vy * t); }
 const onTrack = (tr, x, y) => tr.some((a, k) => segDist(x, y, a, tr[(k + 1) % tr.length]) < HW);
+const GB = {}; // gradient thân xe theo màu, tạo một lần
 function car(ctx, c, col) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.roundRect(-11, -5, 25, 15, 5); ctx.fill();
   ctx.fillStyle = '#2a2240'; for (const [x, y] of [[-9, -9.5], [4, -9.5], [-9, 6.5], [4, 6.5]]) { ctx.beginPath(); ctx.roundRect(x, y, 7, 3.5, 1.5); ctx.fill(); }
-  const gb = ctx.createLinearGradient(0, -7, 0, 7); gb.addColorStop(0, '#fff'); gb.addColorStop(0.25, col); gb.addColorStop(1, col); ctx.fillStyle = gb; ctx.beginPath(); ctx.moveTo(-12, -6); ctx.lineTo(8, -7); ctx.quadraticCurveTo(14, -6, 14, 0); ctx.quadraticCurveTo(14, 6, 8, 7); ctx.lineTo(-12, 6); ctx.closePath(); ctx.fill();
+  const gb = GB[col] || (GB[col] = (() => { const q = ctx.createLinearGradient(0, -7, 0, 7); q.addColorStop(0, '#fff'); q.addColorStop(0.25, col); q.addColorStop(1, col); return q; })()); ctx.fillStyle = gb; ctx.beginPath(); ctx.moveTo(-12, -6); ctx.lineTo(8, -7); ctx.quadraticCurveTo(14, -6, 14, 0); ctx.quadraticCurveTo(14, 6, 8, 7); ctx.lineTo(-12, 6); ctx.closePath(); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(-10, -1.5, 22, 3); // sọc đua
   ctx.fillStyle = '#2a2240'; ctx.beginPath(); ctx.roundRect(-14, -7, 3, 14, 1); ctx.fill(); // cánh gió
   ctx.fillStyle = 'rgba(180,220,255,.9)'; ctx.beginPath(); ctx.roundRect(1, -4.5, 5, 9, 2); ctx.fill(); ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(13, -4, 1.6, 0, 7); ctx.arc(13, 4, 1.6, 0, 7); ctx.fill(); ctx.restore(); }

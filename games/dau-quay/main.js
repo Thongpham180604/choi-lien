@@ -1,5 +1,6 @@
 // Đấu Con Quay – hai con quay trong lòng chảo. Kéo để lái, chạm để lao tới (tốn vòng quay). Văng khỏi chảo hoặc hết vòng quay là thua hiệp.
 import { duel, Hub, T, icon } from './duel.js';
+const GC = {}; // gradient tĩnh: tạo một lần, không cấp phát mỗi khung hình
 const W = 360, H = 600, CX = W / 2, CY = H / 2, R = 160, TR = 20;
 const COL = ['#7b68c8', '#e8536f'];
 duel({
@@ -42,18 +43,18 @@ duel({
     return { x: gx / gd, y: gy / gd, a: dash }; },
   onEnd(i, mode, wins) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) { Hub.unlock('win'); if (wins[1] === 0) Hub.unlock('flawless'); } },
   draw(ctx, g, t) {
-    const bg = ctx.createRadialGradient(CX, CY, 60, CX, CY, 420); bg.addColorStop(0, '#5a4c96'); bg.addColorStop(1, '#2a2346'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const bg = GC.bg1 || (GC.bg1 = (() => { const bg = ctx.createRadialGradient(CX, CY, 60, CX, CY, 420); bg.addColorStop(0, '#5a4c96'); bg.addColorStop(1, '#2a2346'); return bg; })()); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1; for (let k = 0; k < 24; k++) { const a = k * 0.2618; ctx.beginPath(); ctx.moveTo(CX + Math.cos(a) * (R + 30), CY + Math.sin(a) * (R + 30)); ctx.lineTo(CX + Math.cos(a) * 420, CY + Math.sin(a) * 420); ctx.stroke(); }
     ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(CX, CY + 14, R + 22, R + 18, 0, 0, 7); ctx.fill();
-    const gr = ctx.createRadialGradient(CX, CY, 20, CX, CY, R + 12); gr.addColorStop(0, '#fbf8ff'); gr.addColorStop(0.75, '#e4dcf5'); gr.addColorStop(1, '#c9bfe0');
-    const rim = ctx.createLinearGradient(0, CY - R, 0, CY + R); rim.addColorStop(0, '#e3dcf7'); rim.addColorStop(1, '#8f80c4'); ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(CX, CY, R + 14, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c14e'; for (let k = 0; k < 16; k++) { const a = k * 0.3927 + t * 0.2; ctx.beginPath(); ctx.arc(CX + Math.cos(a) * (R + 7), CY + Math.sin(a) * (R + 7), 2.2, 0, 7); ctx.fill(); } ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(123,104,200,.25)'; ctx.lineWidth = 2; for (const r of [50, 100, 140]) { ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.stroke(); } const sh = ctx.createRadialGradient(CX - 40, CY - 60, 10, CX, CY, R); sh.addColorStop(0, 'rgba(255,255,255,.5)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.fill();
+    const gr = GC.gr2 || (GC.gr2 = (() => { const gr = ctx.createRadialGradient(CX, CY, 20, CX, CY, R + 12); gr.addColorStop(0, '#fbf8ff'); gr.addColorStop(0.75, '#e4dcf5'); gr.addColorStop(1, '#c9bfe0'); return gr; })());
+    const rim = GC.rim3 || (GC.rim3 = (() => { const rim = ctx.createLinearGradient(0, CY - R, 0, CY + R); rim.addColorStop(0, '#e3dcf7'); rim.addColorStop(1, '#8f80c4'); return rim; })()); ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(CX, CY, R + 14, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c14e'; for (let k = 0; k < 16; k++) { const a = k * 0.3927 + t * 0.2; ctx.beginPath(); ctx.arc(CX + Math.cos(a) * (R + 7), CY + Math.sin(a) * (R + 7), 2.2, 0, 7); ctx.fill(); } ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(123,104,200,.25)'; ctx.lineWidth = 2; for (const r of [50, 100, 140]) { ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.stroke(); } const sh = GC.sh4 || (GC.sh4 = (() => { const sh = ctx.createRadialGradient(CX - 40, CY - 60, 10, CX, CY, R); sh.addColorStop(0, 'rgba(255,255,255,.5)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); return sh; })()); ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(CX, CY, R, 0, 7); ctx.fill();
     g.t.forEach((o, i) => { if (!o) return;
       ctx.save(); ctx.translate(o.x, o.y); ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.ellipse(3, 5, TR, TR * 0.8, 0, 0, 7); ctx.fill();
       if (o.fl > 0) { ctx.fillStyle = 'rgba(242,193,78,.45)'; ctx.beginPath(); ctx.arc(0, 0, TR + 8, 0, 7); ctx.fill(); }
       const wob = o.sp < 30 ? Math.sin(t * 20) * (30 - o.sp) * 0.012 : 0; ctx.rotate(o.a + wob);
       if (o.sp > 20) { ctx.strokeStyle = COL[i]; ctx.globalAlpha = 0.35; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, TR + 4, 0, 2.5); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, TR + 4, 3.14, 5.6); ctx.stroke(); ctx.globalAlpha = 1; }
-      const tg = ctx.createRadialGradient(-6, -6, 2, 0, 0, TR); tg.addColorStop(0, '#fff'); tg.addColorStop(0.3, COL[i]); tg.addColorStop(1, i ? '#a8304a' : '#4a3a9a'); ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 0, TR, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, TR - 1, 0, 7); ctx.stroke();
+      const tg = GC['tg' + i] || (GC['tg' + i] = (() => { const q = ctx.createRadialGradient(-6, -6, 2, 0, 0, TR); q.addColorStop(0, '#fff'); q.addColorStop(0.3, COL[i]); q.addColorStop(1, i ? '#a8304a' : '#4a3a9a'); return q; })()); ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 0, TR, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, TR - 1, 0, 7); ctx.stroke();
       ctx.fillStyle = '#fff'; for (let k = 0; k < 3; k++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, TR - 3, 0, 0.6); ctx.closePath(); ctx.fill(); }
       ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, 7); ctx.fill(); ctx.restore(); });
     // thanh vòng quay mỗi bên

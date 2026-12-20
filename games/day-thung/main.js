@@ -26,19 +26,23 @@ puzzle({
     const bi = s.box.indexOf(n); if (bi >= 0) { const t = n + d; if (s.wall[t] || s.box.includes(t)) { ui.bump = ui.t; return null; } s.box[bi] = t; s.push++; if (s.goal[t]) { Hub.sound.play('merge'); } else Hub.sound.tone(200, 0.06, 'square', 0.05); }
     s.p = n; ui.step = ui.t; return s; },
   solved: (s) => s.box.every((b) => s.goal[b]),
-  onSolve(mode, i, moves, s) { if (i >= 19) Hub.unlock('hard'); if (i >= LV.length - 1) Hub.unlock('all'); },
+  onSolve(mode, i, moves, s) { if (i >= 4) Hub.unlock('lv5'); if (i >= 29) Hub.unlock('lv30'); if (i >= 19) Hub.unlock('hard'); if (i >= LV.length - 1) Hub.unlock('all'); },
   hint: (s) => T('Đã đẩy ', 'Pushes: ') + s.push + T(' lần · thùng đúng chỗ ', ' · boxes home ') + s.box.filter((b) => s.goal[b]).length + '/' + s.box.length,
   draw(ctx, s, ui) {
     const { cs, ox, oy } = geo(s);
     for (let i = 0; i < s.w * s.h; i++) { const x = ox + (i % s.w) * cs, y = oy + ((i / s.w) | 0) * cs;
-      if (s.wall[i]) { // tường chỉ vẽ khi giáp sàn
-        const near = [1, -1, s.w, -s.w, s.w + 1, s.w - 1, -s.w + 1, -s.w - 1].some((d) => { const n = i + d; return n >= 0 && n < s.wall.length && !s.wall[n] && Math.abs((n % s.w) - (i % s.w)) <= 1; });
-        if (near) { ctx.fillStyle = '#8a7fc0'; ctx.fillRect(x, y, cs + 0.5, cs + 0.5); ctx.fillStyle = '#a99be0'; ctx.fillRect(x + 2, y + 2, cs - 4, cs * 0.45); } continue; }
+      if (s.wall[i]) { // tường chỉ vẽ khi giáp sàn (tính sẵn một lần cho mỗi màn)
+        if (s.near0 !== s.wall) { s.near0 = s.wall; s.near = s.wall.map((v, j) => v && [1, -1, s.w, -s.w, s.w + 1, s.w - 1, -s.w + 1, -s.w - 1].some((d) => { const n = j + d; return n >= 0 && n < s.wall.length && !s.wall[n] && Math.abs((n % s.w) - (j % s.w)) <= 1; })); }
+        if (s.near[i]) { const fh = cs * 0.22, below = !s.wall[i + s.w]; ctx.fillStyle = '#7a6db3'; ctx.fillRect(x, y, cs + 0.5, cs + 0.5); ctx.fillStyle = '#a99be0'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - (below ? fh : 2)); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x + 1, y + 1, cs - 2, 3);
+          ctx.strokeStyle = 'rgba(70,55,140,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y + cs * 0.4); ctx.lineTo(x + cs, y + cs * 0.4); ctx.moveTo(x + cs * ((i % 2) ? 0.3 : 0.65), y + 1); ctx.lineTo(x + cs * ((i % 2) ? 0.3 : 0.65), y + cs * 0.4); ctx.stroke();
+          if (below) { ctx.fillStyle = '#5f5299'; ctx.fillRect(x, y + cs - fh, cs + 0.5, fh + 0.5); } } continue; }
       ctx.fillStyle = (i % s.w + ((i / s.w) | 0)) % 2 ? '#f6efe3' : '#efe5d4'; ctx.fillRect(x, y, cs + 0.5, cs + 0.5);
       if (s.goal[i]) { ctx.strokeStyle = '#3fb47a'; ctx.lineWidth = 3; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.3, 0, 7); ctx.stroke(); ctx.setLineDash([]); } }
     for (const b of s.box) { const x = ox + (b % s.w) * cs, y = oy + ((b / s.w) | 0) * cs, on = s.goal[b], p = cs * 0.1;
       ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.fillRect(x + p + 2, y + p + 4, cs - p * 2, cs - p * 2);
-      ctx.fillStyle = on ? '#3fb47a' : '#d39b5a'; ctx.beginPath(); ctx.roundRect(x + p, y + p, cs - p * 2, cs - p * 2, 6); ctx.fill();
+      if (on) { ctx.save(); ctx.shadowColor = '#3fd38a'; ctx.shadowBlur = 12; ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.roundRect(x + p, y + p, cs - p * 2, cs - p * 2, 6); ctx.fill(); ctx.restore(); }
+      ctx.fillStyle = on ? '#2f9a66' : '#b07a42'; ctx.beginPath(); ctx.roundRect(x + p, y + p + 3, cs - p * 2, cs - p * 2 - 3, 6); ctx.fill();
+      ctx.fillStyle = on ? '#3fb47a' : '#d39b5a'; ctx.beginPath(); ctx.roundRect(x + p, y + p, cs - p * 2, cs - p * 2 - 3, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x + p + 3, y + p + 2, cs - p * 2 - 6, 3);
       ctx.strokeStyle = on ? '#2a8a5c' : '#a8733c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + p + 4, y + p + 4); ctx.lineTo(x + cs - p - 4, y + cs - p - 4); ctx.moveTo(x + cs - p - 4, y + p + 4); ctx.lineTo(x + p + 4, y + cs - p - 4); ctx.stroke();
       ctx.strokeRect(x + p + 1.5, y + p + 1.5, cs - p * 2 - 3, cs - p * 2 - 3); }
     const px = ox + (s.p % s.w) * cs + cs / 2, py = oy + ((s.p / s.w) | 0) * cs + cs / 2, hop = ui.step != null ? Math.max(0, 1 - (ui.t - ui.step) * 8) : 0, bump = ui.bump != null ? Math.max(0, 1 - (ui.t - ui.bump) * 6) : 0;

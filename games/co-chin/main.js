@@ -1,5 +1,6 @@
 // Cờ Chín Quân – mỗi bên 9 quân. Lần lượt đặt rồi di chuyển quân theo đường kẻ; xếp 3 quân thẳng hàng (một "cối xay") thì được bắt một quân đối thủ. Còn 3 quân thì được bay tự do.
-import { boardGame, Hub, T, text } from './board.js';
+import { boardGame, Hub, T, text, orb, frame, lastMark } from './board.js';
+let BG = null;
 const W = 360, H = 430, OX = 30, OY = 76, U = 50;
 const P = [[0, 0], [3, 0], [6, 0], [1, 1], [3, 1], [5, 1], [2, 2], [3, 2], [4, 2], [0, 3], [1, 3], [2, 3], [4, 3], [5, 3], [6, 3], [2, 4], [3, 4], [4, 4], [1, 5], [3, 5], [5, 5], [0, 6], [3, 6], [6, 6]];
 const ADJ = [[1, 9], [0, 2, 4], [1, 14], [4, 10], [1, 3, 5, 7], [4, 13], [7, 11], [4, 6, 8], [7, 12], [0, 10, 21], [3, 9, 11, 18], [6, 10, 15], [8, 13, 17], [5, 12, 14, 20], [2, 13, 23], [11, 16], [15, 17, 19], [12, 16], [10, 19], [16, 18, 20, 22], [13, 19], [9, 22], [19, 21, 23], [14, 22]];
@@ -36,19 +37,24 @@ boardGame({
   },
   onMove(m, a, b, ui, P2, by) { if (m.r >= 0) { P2.burst(OX + P[m.r][0] * U, OY + P[m.r][1] * U, '#f2c14e', 14, 110, 0); Hub.sound.tone(300, 0.14, 'square', 0.1); if (by === 1) Hub.unlock('mill'); } else Hub.sound.tone(520, 0.05, 'triangle', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (cnt(s.b, 1) + s.hand[0] >= 7) Hub.unlock('clean'); } },
-  draw(ctx, s, ui) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#f3e2c4'; ctx.beginPath(); ctx.roundRect(OX - 20, OY - 20, 6 * U + 40, 6 * U + 40, 16); ctx.fill();
-    ctx.strokeStyle = '#a07a4e'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 24; i++) for (const j of ADJ[i]) if (j > i) { ctx.moveTo(OX + P[i][0] * U, OY + P[i][1] * U); ctx.lineTo(OX + P[j][0] * U, OY + P[j][1] * U); } ctx.stroke();
+  draw(ctx, s, ui, tg0) {
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fbf4ea'); BG.addColorStop(1, '#efe2cf'); }
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    frame(ctx, OX - 22, OY - 22, 6 * U + 44, 6 * U + 44, 18, '#e9cf9f');
+    const path = () => { ctx.beginPath(); for (let i = 0; i < 24; i++) for (const j of ADJ[i]) if (j > i) { ctx.moveTo(OX + P[i][0] * U, OY + P[i][1] * U); ctx.lineTo(OX + P[j][0] * U, OY + P[j][1] * U); } };
+    ctx.lineCap = 'round'; path(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 5; ctx.save(); ctx.translate(0, 1.5); ctx.stroke(); ctx.restore(); ctx.strokeStyle = '#8f6a40'; ctx.lineWidth = 3; ctx.stroke();
+    // cối xay đang có: vệt sáng nối 3 quân
+    for (const m of MILLS) { const v = s.b[m[0]]; if (v && s.b[m[1]] === v && s.b[m[2]] === v) { ctx.strokeStyle = v === 1 ? 'rgba(123,104,200,.45)' : 'rgba(232,83,111,.45)'; ctx.lineWidth = 12; ctx.beginPath(); ctx.moveTo(OX + P[m[0]][0] * U, OY + P[m[0]][1] * U); ctx.lineTo(OX + P[m[2]][0] * U, OY + P[m[2]][1] * U); ctx.stroke(); } }
     const ms = gen(s), tg = ui.sel && !ui.sel.need ? ms.filter((m) => m.f === ui.sel.f).map((m) => m.t) : s.hand[s.p - 1] > 0 ? ms.map((m) => m.t) : [];
     const rm = ui.sel && ui.sel.need ? ms.filter((m) => m.f === ui.sel.f && m.t === ui.sel.t).map((m) => m.r) : [];
     for (let i = 0; i < 24; i++) { const x = OX + P[i][0] * U, y = OY + P[i][1] * U, v = ui.sel && ui.sel.need && i === ui.sel.t ? s.p : ui.sel && ui.sel.need && i === ui.sel.f ? 0 : s.b[i];
-      ctx.fillStyle = '#a07a4e'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
-      if (!v && tg.includes(i) && (ui.mode === 'duo' || s.p === 1)) { ctx.fillStyle = 'rgba(108,88,191,.35)'; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); }
-      if (v) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(x + 1, y + 3, 17, 0, 7); ctx.fill(); ctx.fillStyle = v === 1 ? '#fff' : '#4a4363'; ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fill(); ctx.strokeStyle = v === 1 ? '#c9bfe0' : '#2e2945'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke(); }
-      if (rm.includes(i)) { ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.stroke(); }
+      ctx.fillStyle = '#8f6a40'; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill(); ctx.fillStyle = '#f6e7cc'; ctx.beginPath(); ctx.arc(x - 1, y - 1, 2, 0, 7); ctx.fill();
+      if (!v && tg.includes(i) && (ui.mode === 'duo' || s.p === 1)) { const k = 1 + 0.12 * Math.sin(tg0 * 5); ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.arc(x, y, 15 * k, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(108,88,191,.55)'; ctx.beginPath(); ctx.arc(x, y, 7 * k, 0, 7); ctx.fill(); }
+      if (v) { const lift = ui.sel && ui.sel.f === i && !ui.sel.need ? 3 : 0, pop = ui.last && ui.last.t === i ? Math.min(1, 0.55 + ui.t * 4) : 1; orb(ctx, x, y - lift, 18 * pop, v === 1 ? '#f3f0fb' : '#4a4363'); ctx.strokeStyle = v === 1 ? 'rgba(123,104,200,.55)' : 'rgba(232,83,111,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - lift, 10 * pop, 0, 7); ctx.stroke();
+        if (ui.last && ui.last.t === i) lastMark(ctx, x, y, 23, tg0); }
+      if (rm.includes(i)) { ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 21 + 2 * Math.sin(tg0 * 8), 0, 7); ctx.stroke(); }
       if (ui.sel && ui.sel.f === i && !ui.sel.need) { ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.stroke(); } }
-    const hand = (p, y) => { for (let k = 0; k < s.hand[p - 1]; k++) { ctx.fillStyle = p === 1 ? '#fff' : '#4a4363'; ctx.strokeStyle = '#c9bfe0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(W / 2 - 80 + k * 20, y, 8, 0, 7); ctx.fill(); ctx.stroke(); } };
+    const hand = (p, y) => { for (let k = 0; k < s.hand[p - 1]; k++) orb(ctx, W / 2 - 80 + k * 20, y, 8.5, p === 1 ? '#f3f0fb' : '#4a4363'); };
     hand(2, 30); hand(1, 410);
     if (s.hand[0] + s.hand[1] === 0) text(ctx, T('Giai đoạn di chuyển', 'Moving phase') + (cnt(s.b, s.p) === 3 ? T(' · được bay!', ' · flying!') : ''), W / 2, 34, 13, '#655e85', 'center', 800);
   }

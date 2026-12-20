@@ -1,5 +1,6 @@
 // Cờ Vây 9×9 – vây đất và bắt quân. Tính điểm khu vực (quân + đất), quân Trắng được cộng 6,5 điểm (komi).
-import { boardGame, Hub, T, text } from './board.js';
+import { boardGame, Hub, T, text, orb, frame, lastMark } from './board.js';
+let WG = null;
 const N = 9, NN = 81, PASS = 81, W = 360, H = 430, G = 36, OX = 36, OY = 66, KOMI = 6.5;
 const NB = []; for (let i = 0; i < NN; i++) { const x = i % N, y = (i / N) | 0, o = []; if (x) o.push(i - 1); if (x < N - 1) o.push(i + 1); if (y) o.push(i - N); if (y < N - 1) o.push(i + N); NB.push(o); }
 function group(b, i) { const c = b[i], g = [i], seen = new Set(g); let libs = 0; const L = new Set(); for (let k = 0; k < g.length; k++) for (const n of NB[g[k]]) { if (!b[n]) { if (!L.has(n)) { L.add(n); libs++; } } else if (b[n] === c && !seen.has(n)) { seen.add(n); g.push(n); } } return { g, libs }; }
@@ -35,22 +36,24 @@ boardGame({
   winner(s) { if (s.passes >= 2 || s.n >= 220) { const [a, c] = score(s.b); return a > c ? 1 : 2; } return 0; },
   judge(s) { const [a, c] = score(s.b); return a > c ? 1 : 2; },
   score: (s) => score(s.b).map((v) => v),
-  click(x, y, s) { if (y > OY + N * G + 4 && Math.abs(x - W / 2) < 70) return PASS; const cx = Math.round((x - OX) / G), cy = Math.round((y - OY) / G); if (cx < 0 || cy < 0 || cx >= N || cy >= N) return null; return cy * N + cx; },
-  onMove(m, a, b, ui, P, by) { if (m === PASS) { Hub.toast((by === 1 && ui.mode !== 'duo') ? T('Bạn bỏ lượt', 'You passed') : (ui.mode !== 'duo' ? T('Máy bỏ lượt', 'CPU passed') : T('Bỏ lượt', 'Pass'))); return; } const got = b.cap[a.p - 1] - a.cap[a.p - 1]; Hub.sound.tone(got ? 300 : 560, got ? 0.14 : 0.04, got ? 'square' : 'triangle', 0.1); if (got) { P.text(OX + (m % N) * G, OY + ((m / N) | 0) * G - 20, '+' + got, '#e8862a'); if (by === 1) Hub.unlock('capture'); } },
+  click(x, y, s) { if (y > OY + (N - 1) * G + 26 && Math.abs(x - W / 2) < 90) return PASS; const cx = Math.round((x - OX) / G), cy = Math.round((y - OY) / G); if (cx < 0 || cy < 0 || cx >= N || cy >= N) return null; return cy * N + cx; },
+  onMove(m, a, b, ui, P, by) { if (m === PASS) { Hub.toast((by === 1 && ui.mode !== 'duo') ? T('Bạn bỏ lượt', 'You passed') : (ui.mode !== 'duo' ? T('Máy bỏ lượt', 'CPU passed') : T('Bỏ lượt', 'Pass'))); return; } const got = b.cap[a.p - 1] - a.cap[a.p - 1]; Hub.sound.tone(got ? 300 : 560, got ? 0.14 : 0.04, got ? 'square' : 'triangle', 0.1); if (got) { P.text(OX + (m % N) * G, OY + ((m / N) | 0) * G - 20, '+' + got, '#e8862a'); P.burst(OX + (m % N) * G, OY + ((m / N) | 0) * G, '#f2c14e', 8 + got * 2, 100, 0); Hub.vibrate && Hub.vibrate(20); if (by === 1) Hub.unlock('capture'); } },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); const [a, c] = score(s.b); if (a - c >= 20) Hub.unlock('big'); } },
-  draw(ctx, s, ui) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#e8c68a'; ctx.beginPath(); ctx.roundRect(OX - 24, OY - 24, (N - 1) * G + 48, (N - 1) * G + 48, 10); ctx.fill();
+  hoverAt(x, y, s) { const cx = Math.round((x - OX) / G), cy = Math.round((y - OY) / G); if (cx < 0 || cy < 0 || cx >= N || cy >= N) return null; const i = cy * N + cx; return s.b[i] ? null : i; },
+  draw(ctx, s, ui, tg) {
+    ctx.fillStyle = '#f7f1e8'; ctx.fillRect(0, 0, W, H);
+    frame(ctx, OX - 24, OY - 22, (N - 1) * G + 48, (N - 1) * G + 46, 12, '#d9ad66');
+    if (!WG) { WG = ctx.createLinearGradient(OX - 24, OY - 22, OX + (N - 1) * G + 24, OY + (N - 1) * G + 24); WG.addColorStop(0, 'rgba(255,240,205,.35)'); WG.addColorStop(0.5, 'rgba(255,255,255,0)'); WG.addColorStop(1, 'rgba(120,70,20,.12)'); }
+    ctx.fillStyle = WG; ctx.beginPath(); ctx.roundRect(OX - 24, OY - 22, (N - 1) * G + 48, (N - 1) * G + 46, 12); ctx.fill();
     ctx.strokeStyle = '#7a5a30'; ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 0; k < N; k++) { ctx.moveTo(OX, OY + k * G); ctx.lineTo(OX + (N - 1) * G, OY + k * G); ctx.moveTo(OX + k * G, OY); ctx.lineTo(OX + k * G, OY + (N - 1) * G); } ctx.stroke();
     ctx.fillStyle = '#7a5a30'; for (const [x, y] of [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]]) { ctx.beginPath(); ctx.arc(OX + x * G, OY + y * G, 3.5, 0, 7); ctx.fill(); }
     for (let i = 0; i < NN; i++) { const v = s.b[i]; if (!v) continue; const x = OX + (i % N) * G, y = OY + ((i / N) | 0) * G;
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.arc(x + 1.5, y + 2.5, 16, 0, 7); ctx.fill();
-      const gr = ctx.createRadialGradient(x - 5, y - 6, 2, x, y, 17); if (v === 1) { gr.addColorStop(0, '#6a6480'); gr.addColorStop(1, '#1f1b2e'); } else { gr.addColorStop(0, '#fff'); gr.addColorStop(1, '#d8d2e6'); }
-      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill();
+      const pop = ui.last === i ? Math.min(1, 0.6 + ui.t * 4) : 1; orb(ctx, x, y, 16.5 * pop, v === 1 ? '#2e2944' : '#f6f3fb', { flat: 1 });
       if (ui.last === i) { ctx.strokeStyle = v === 1 ? '#fff' : '#e8536f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke(); } }
+    if (ui.hover != null && !s.b[ui.hover] && (ui.mode === 'duo' || s.p === 1)) orb(ctx, OX + (ui.hover % N) * G, OY + ((ui.hover / N) | 0) * G, 16, s.p === 1 ? '#2e2944' : '#f6f3fb', { flat: 1, a: 0.4 });
     const [a, c] = score(s.b);
-    text(ctx, T('Đen ', 'Black ') + a + '  ·  ' + T('Trắng ', 'White ') + c + T(' (gồm 6,5 komi)', ' (incl. 6.5 komi)'), W / 2, 30, 13, '#655e85', 'center', 800);
-    text(ctx, T('Ăn: ', 'Captures: ') + s.cap[0] + ' – ' + s.cap[1], W / 2, 48, 12, '#9a92b8', 'center', 700);
-    const by = OY + N * G + 2; ctx.fillStyle = '#ece6ff'; ctx.beginPath(); ctx.roundRect(W / 2 - 66, by, 132, 36, 18); ctx.fill(); text(ctx, T('Bỏ lượt', 'Pass'), W / 2, by + 24, 15, '#6c58bf', 'center', 900);
+    text(ctx, T('Đen ', 'Black ') + a + '  ·  ' + T('Trắng ', 'White ') + c + T(' (gồm 6,5 komi)', ' (incl. 6.5 komi)'), W / 2, 19, 13, '#4f4870', 'center', 900);
+    text(ctx, T('Ăn: ', 'Captures: ') + s.cap[0] + ' – ' + s.cap[1], W / 2, 36, 11.5, '#8a82a8', 'center', 800);
+    const by = OY + N * G + 2; ctx.fillStyle = '#c9bdf0'; ctx.beginPath(); ctx.roundRect(W / 2 - 70, by + 3, 140, 34, 17); ctx.fill(); ctx.fillStyle = '#ece6ff'; ctx.beginPath(); ctx.roundRect(W / 2 - 70, by, 140, 34, 17); ctx.fill(); text(ctx, T('Bỏ lượt', 'Pass') + (s.passes ? T(' (kết thúc ván)', ' (ends game)') : ''), W / 2, by + 23, s.passes ? 12.5 : 15, '#6c58bf', 'center', 900);
   }
 });

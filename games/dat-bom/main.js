@@ -201,19 +201,21 @@ function render() {
     const c = g[idx(x, y)], px = x * TS, py = y * TS;
     ctx.fillStyle = theme.floor[(x + y) % 2]; ctx.fillRect(px, py, TS, TS);
     if (c === SOLID) { ctx.fillStyle = theme.solid; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(px + 2, py + 2, TS - 4, 5); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(px + 2, py + TS - 6, TS - 4, 4); }
-    else if (c === CRATE) { ctx.fillStyle = theme.crate; rr(ctx, px + 2, py + 2, TS - 4, TS - 4, 5); ctx.fill(); ctx.strokeStyle = 'rgba(90,60,30,.35)'; ctx.lineWidth = 2; ctx.strokeRect(px + 6, py + 6, TS - 12, TS - 12); ctx.beginPath(); ctx.moveTo(px + 6, py + 6); ctx.lineTo(px + TS - 6, py + TS - 6); ctx.stroke(); }
+    else if (c === CRATE) { ctx.fillStyle = 'rgba(0,0,0,.22)'; rr(ctx, px + 3, py + 5, TS - 5, TS - 5, 5); ctx.fill(); ctx.fillStyle = theme.crate; rr(ctx, px + 2, py + 2, TS - 4, TS - 4, 5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(px + 4, py + 3, TS - 8, 3); ctx.fillStyle = 'rgba(60,35,10,.18)'; ctx.fillRect(px + 4, py + TS - 7, TS - 8, 4); ctx.strokeStyle = 'rgba(90,60,30,.4)'; ctx.lineWidth = 2; ctx.strokeRect(px + 6, py + 6, TS - 12, TS - 12); ctx.beginPath(); ctx.moveTo(px + 6, py + 6); ctx.lineTo(px + TS - 6, py + TS - 6); ctx.moveTo(px + 6, py + TS / 2); ctx.lineTo(px + TS - 6, py + TS / 2); ctx.stroke(); ctx.fillStyle = 'rgba(90,60,30,.5)'; for (const [nx, ny] of [[7, 7], [TS - 7, 7], [7, TS - 7], [TS - 7, TS - 7]]) { ctx.beginPath(); ctx.arc(px + nx, py + ny, 1.3, 0, 7); ctx.fill(); } }
     else if (items.has(idx(x, y))) { const it = items.get(idx(x, y)); ctx.fillStyle = '#fff'; rr(ctx, px + 4, py + 4, TS - 8, TS - 8, 7); ctx.fill(); ctx.font = '16px system-ui'; ctx.textAlign = 'center'; ctx.fillText(it === 'bomb' ? '💣' : it === 'fire' ? '🔥' : '👟', px + TS / 2, py + TS / 2 + 1); }
   }
   for (const d of debris) { ctx.globalAlpha = d.t / 0.4; ctx.fillStyle = theme.crate; for (let k = 0; k < 4; k++) ctx.fillRect(d.x * TS + 6 + (k % 2) * 14 + (k % 2 ? 1 : -1) * (0.4 - d.t) * 30, d.y * TS + 6 + Math.floor(k / 2) * 14 - (0.4 - d.t) * 20, 8, 8); ctx.globalAlpha = 1; }
   // bom
   for (const b of bombs) {
     const px = b.x * TS + TS / 2, py = b.y * TS + TS / 2, s = 1 + Math.sin(tg * (b.t < 0.8 ? 26 : 10)) * 0.07;
-    ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(px, py + 2, 11 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(px, py + 12, 10 * s, 3.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = b.t < 0.8 && Math.floor(tg * 14) % 2 ? '#7a2a3e' : '#352d5c'; ctx.beginPath(); ctx.arc(px, py + 2, 11 * s, 0, 7); ctx.fill(); ctx.fillStyle = '#5a4f86'; ctx.fillRect(px - 3.5, py - 10 * s, 7, 4);
     ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(px - 4, py - 2, 3, 0, 7); ctx.fill();
     ctx.strokeStyle = '#8a7a5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px + 5, py - 7); ctx.quadraticCurveTo(px + 9, py - 13, px + 12, py - 11); ctx.stroke();
     ctx.fillStyle = Math.floor(tg * 12) % 2 ? '#ffd166' : '#f29c5c'; ctx.beginPath(); ctx.arc(px + 12, py - 11, 2.6, 0, 7); ctx.fill();
   }
-  // lửa
+  // lửa: quầng sáng cộng màu phía sau
+  if (flames.length) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,140,60,.22)'; for (const f of flames) { ctx.beginPath(); ctx.arc(f.x * TS + TS / 2, f.y * TS + TS / 2, TS * 0.75, 0, 7); ctx.fill(); } ctx.restore(); }
   for (const f of flames) {
     const k = f.t / FLAME, px = f.x * TS, py = f.y * TS, w = TS * (0.45 + 0.4 * k);
     ctx.fillStyle = '#f29c5c'; if (f.kind === 'h') rr(ctx, px, py + (TS - w) / 2, TS, w, w / 2); else if (f.kind === 'v') rr(ctx, px + (TS - w) / 2, py, w, TS, w / 2); else rr(ctx, px + 2, py + 2, TS - 4, TS - 4, 12); ctx.fill();

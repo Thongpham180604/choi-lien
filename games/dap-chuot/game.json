@@ -69,6 +69,22 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "fever",
+      "icon": "🔥",
+      "name": "Sốt đập",
+      "name_en": "Fever",
+      "desc": "Đạt combo 15 để kích hoạt Sốt đập ×2",
+      "desc_en": "Reach a 15 combo to trigger Fever ×2"
+    },
+    {
+      "id": "s2000",
+      "icon": "👑",
+      "name": "Vua đập chuột",
+      "name_en": "Whack king",
+      "desc": "Đạt 2000 điểm một ván",
+      "desc_en": "Score 2000 in one game"
     }
   ]
 }

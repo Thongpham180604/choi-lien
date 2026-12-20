@@ -1,6 +1,7 @@
 // Cờ Trượt – bàn 4×4, mỗi bên 4 quân. Quân trượt theo 8 hướng tới khi gặp vật cản. Thắng khi 4 quân thẳng hàng ngang/dọc, xếp thành ô vuông 2×2, hoặc chiếm cả 4 góc. Bị dồn một quân vào góc bởi 3 quân đối thủ là thua.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, ring, board, pick2 } from './grid.js';
+import { lastMark } from './fx.js';
 const N = 4, CS = 76, W = 360, OX = (W - N * CS) / 2, OY = 60, H = OY + N * CS + 40;
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const WINS = []; for (let k = 0; k < 4; k++) { WINS.push([0, 1, 2, 3].map((x) => k * 4 + x)); WINS.push([0, 1, 2, 3].map((y) => y * 4 + k)); } for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) WINS.push([y * 4 + x, y * 4 + x + 1, y * 4 + x + 4, y * 4 + x + 5]); WINS.push([0, 3, 12, 15]);
@@ -28,5 +29,6 @@ boardGame({
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     const ms = moves(s); for (let i = 0; i < 16; i++) if (s.b[i]) { const [x, y] = pos(i); const can = (ui.mode === 'duo' || s.p === 1) && s.b[i] === s.p && !s.w; piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.2 : 0), CS * 0.34, s.b[i]); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.42); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ctx.fillStyle = 'rgba(123,104,200,.35)'; ctx.beginPath(); ctx.arc(a, b, 10, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(123,104,200,.35)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(a, b); ctx.stroke(); ctx.setLineDash([]); } }
+    if (Array.isArray(ui.last) && s.b[ui.last[ui.last.length - 1]]) { const [lx, ly] = pos(ui.last[ui.last.length - 1]); lastMark(ctx, lx, ly, CS * 0.46, t); }
   }
 });

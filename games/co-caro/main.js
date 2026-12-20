@@ -100,21 +100,29 @@ cv.addEventListener('pointerdown', (e) => {
 cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') hover = cellAt(e); });
 cv.addEventListener('pointerleave', () => { hover = -1; });
 
-function drawMark(ctx, i, p, alpha = 1) {
+// nét vẽ tay: bóng mực mờ phía dưới + nét chính; k (0..1) = tiến độ nét khi vừa đánh (vẽ dần như bút)
+function drawMark(ctx, i, p, alpha = 1, k = 1) {
   const x = (i % N) * CS + CS / 2, y = Math.floor(i / N) * CS + CS / 2, r = CS * 0.3;
-  ctx.globalAlpha = alpha; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
-  if (p === 1) {
-    ctx.strokeStyle = Hub.settings.colorblind ? '#d55e00' : '#e0679a';
-    ctx.beginPath(); ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke();
-  } else {
-    ctx.strokeStyle = Hub.settings.colorblind ? '#0072b2' : '#6c58bf';
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+  ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+  const col = p === 1 ? (Hub.settings.colorblind ? '#d55e00' : '#e0679a') : (Hub.settings.colorblind ? '#0072b2' : '#6c58bf');
+  for (let pass = 0; pass < 2; pass++) {
+    ctx.strokeStyle = pass ? col : 'rgba(40,30,80,.13)'; ctx.lineWidth = pass ? 4.6 : 5; const o = pass ? 0 : 1.6;
+    ctx.beginPath();
+    if (p === 1) { const a = Math.min(1, k * 2), b = Math.max(0, k * 2 - 1); ctx.moveTo(x - r, y - r + o); ctx.lineTo(x - r + 2 * r * a, y - r + 2 * r * a + o); if (b > 0) { ctx.moveTo(x + r, y - r + o); ctx.lineTo(x + r - 2 * r * b, y - r + 2 * r * b + o); } }
+    else ctx.arc(x, y + o, r, -Math.PI / 2, -Math.PI / 2 + 6.2832 * k);
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
+let lastSig = '', placedAt = 0, rz = 0;
+if (window.ResizeObserver) new ResizeObserver(() => rz++).observe(cv.parentElement); addEventListener('resize', () => rz++);
 function render() {
-  const ctx = view.ctx;
+  const ctx = view.ctx, now = performance.now();
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  // chỉ vẽ lại khi có thay đổi hoặc đang có hoạt ảnh (đỡ tốn pin)
+  const sig = moves.length + '|' + hover + '|' + preview + '|' + over + '|' + thinking + '|' + dark + '|' + view.scale + '|' + rz + '|' + Hub.settings.colorblind + '|' + (win ? win.length : 0);
+  if (sig !== lastSig) { if (moves.length && !lastSig.startsWith(moves.length + '|')) placedAt = now; lastSig = sig; }
+  else if (now - placedAt > 260 && !win) return;
   ctx.fillStyle = dark ? '#252040' : '#fffdf6'; ctx.fillRect(0, 0, SIZE, SIZE);
   // giấy ô li: đường kẻ rõ, mỗi 5 ô đậm hơn và có chấm sao ở giữa để dễ ước lượng vị trí
   for (let k = 1; k < N; k++) {
@@ -134,12 +142,13 @@ function render() {
     ctx.fillStyle = 'rgba(143,216,182,.45)';
     for (const i of win) ctx.fillRect((i % N) * CS + 1, Math.floor(i / N) * CS + 1, CS - 2, CS - 2);
   }
-  for (let i = 0; i < N * N; i++) if (board[i]) drawMark(ctx, i, board[i]);
+  const lastI = moves.length ? moves[moves.length - 1] : -1, kk = Math.min(1, (now - placedAt) / 220);
+  for (let i = 0; i < N * N; i++) if (board[i]) drawMark(ctx, i, board[i], 1, i === lastI ? kk : 1);
   if (win && win.length > 1) {
     // gạch nối dãy thắng
     const pts = win.map((i) => [(i % N) * CS + CS / 2, Math.floor(i / N) * CS + CS / 2]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const a = pts[0], b = pts[pts.length - 1];
-    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(46,196,182,.85)'; ctx.lineWidth = 6;
+    ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(46,196,182,' + (0.7 + 0.25 * Math.sin(now / 160)).toFixed(3) + ')'; ctx.lineWidth = 6 + 1.5 * Math.sin(now / 160);
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }
   const ghost = preview >= 0 ? preview : hover;

@@ -82,6 +82,14 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "album6",
+      "icon": "🧸",
+      "name": "Bộ sưu tập nhỏ",
+      "name_en": "Little collection",
+      "desc": "Sưu tầm 6 bé khác nhau",
+      "desc_en": "Collect 6 different plushies"
     }
   ]
 }

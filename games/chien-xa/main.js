@@ -1,5 +1,6 @@
 // Chiến Xa Tí Hon – hai xe tăng đồ chơi đấu nhau giữa mê cung khối gỗ. Đạn nảy tường 2 lần; nhặt hộp quà để có khiên, đạn ba hoặc tăng tốc. Mỗi hiệp một bản đồ mới.
 import { duel, Hub, T, icon } from './duel.js';
+const GC = {}; // gradient tĩnh: tạo một lần, không cấp phát mỗi khung hình
 const W = 360, H = 600, R = 13, TOP = 40, BOT = H - 10;
 const MAPS = [
   [[60, 200, 60, 24], [240, 200, 60, 24], [150, 290, 60, 24], [60, 376, 60, 24], [240, 376, 60, 24]],
@@ -24,7 +25,7 @@ function tank(ctx, t, col, dark, tm) { ctx.save(); ctx.translate(t.x, t.y);
   // bánh xích có vạch chuyển động
   ctx.fillStyle = '#3a3150'; ctx.beginPath(); ctx.roundRect(-R - 1, -R, 2 * R + 2, 7, 3); ctx.roundRect(-R - 1, R - 7, 2 * R + 2, 7, 3); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.5; const off = ((t.tr || 0) % 6); ctx.beginPath(); for (let k = -R + off; k < R; k += 6) { ctx.moveTo(k, -R + 1); ctx.lineTo(k, -R + 6); ctx.moveTo(k, R - 6); ctx.lineTo(k, R - 1); } ctx.stroke();
-  const gb = ctx.createLinearGradient(0, -R, 0, R); gb.addColorStop(0, col); gb.addColorStop(1, dark); ctx.fillStyle = gb; ctx.beginPath(); ctx.roundRect(-R + 1, -R + 5, 2 * R - 2, 2 * R - 10, 5); ctx.fill();
+  const gb = GC['gb' + col] || (GC['gb' + col] = (() => { const gb = ctx.createLinearGradient(0, -R, 0, R); gb.addColorStop(0, col); gb.addColorStop(1, dark); return gb; })()); ctx.fillStyle = gb; ctx.beginPath(); ctx.roundRect(-R + 1, -R + 5, 2 * R - 2, 2 * R - 10, 5); ctx.fill();
   const rc = t.rc || 0; ctx.fillStyle = dark; ctx.beginPath(); ctx.roundRect(2 - rc * 5, -3, R + 9, 6, 2); ctx.fill(); ctx.fillStyle = '#2a2240'; ctx.fillRect(R + 7 - rc * 5, -3.5, 4, 7);
   ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, 8, 0, 7); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(-2.5, -2.5, 2.6, 0, 7); ctx.fill();
   if (t.mf > 0) { ctx.fillStyle = 'rgba(255,214,102,' + t.mf * 6 + ')'; ctx.beginPath(); ctx.arc(R + 13, 0, 7 * t.mf * 8, 0, 7); ctx.fill(); }
@@ -59,7 +60,7 @@ duel({
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     ctx.fillStyle = '#e6d6bb'; ctx.fillRect(0, 0, W, H);
-    const fl = ctx.createLinearGradient(0, TOP, 0, BOT); fl.addColorStop(0, '#f5ead6'); fl.addColorStop(0.5, '#fbf4e6'); fl.addColorStop(1, '#f5ead6'); ctx.fillStyle = fl; ctx.fillRect(0, TOP, W, BOT - TOP);
+    const fl = GC.fl1 || (GC.fl1 = (() => { const fl = ctx.createLinearGradient(0, TOP, 0, BOT); fl.addColorStop(0, '#f5ead6'); fl.addColorStop(0.5, '#fbf4e6'); fl.addColorStop(1, '#f5ead6'); return fl; })()); ctx.fillStyle = fl; ctx.fillRect(0, TOP, W, BOT - TOP);
     ctx.strokeStyle = 'rgba(160,112,60,.10)'; ctx.lineWidth = 1; ctx.beginPath(); for (let y = TOP; y < BOT; y += 24) { ctx.moveTo(0, y); ctx.lineTo(W, y); } for (let x = 0; x < W; x += 24) { ctx.moveTo(x, TOP); ctx.lineTo(x, BOT); } ctx.stroke();
     ctx.fillStyle = 'rgba(232,83,111,.08)'; ctx.fillRect(0, TOP, W, 70); ctx.fillStyle = 'rgba(123,104,200,.08)'; ctx.fillRect(0, BOT - 70, W, 70);
     ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(53,45,92,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke(); ctx.setLineDash([]);

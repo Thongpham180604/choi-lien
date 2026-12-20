@@ -38,11 +38,21 @@ arcade({
     text(ctx, g.won.slice(-12).map((p) => P[p.k][0]).join(''), W / 2, 30, 16, '#000', 'center', 400);
   }
 });
-function drawP(ctx, p) { const c = RAR[P[p.k][1]][1]; ctx.fillStyle = c; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; text(ctx, P[p.k][0], p.x, p.y + p.r * 0.55, p.r * 1.5, '#000', 'center', 400); }
+// thú bông: ảnh emoji + bong bóng màu độ hiếm vẽ sẵn theo cỡ/độ nét (vẽ chữ emoji mỗi khung rất tốn trên điện thoại)
+const SPR = new Map();
+function drawP(ctx, p) {
+  const sc = Math.min(3, Math.max(1, ctx.getTransform().a)), key = p.k + '|' + Math.round(p.r * sc); let s = SPR.get(key);
+  if (!s) { const R = p.r * sc, n = Math.ceil(R * 2.4), c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'), col = RAR[P[p.k][1]][1];
+    x.globalAlpha = 0.4; x.fillStyle = col; x.beginPath(); x.arc(n / 2, n / 2, R, 0, 7); x.fill(); x.globalAlpha = 1;
+    const hl = x.createRadialGradient(n / 2 - R * 0.4, n / 2 - R * 0.45, 0, n / 2 - R * 0.4, n / 2 - R * 0.45, R * 0.7); hl.addColorStop(0, 'rgba(255,255,255,.6)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = hl; x.beginPath(); x.arc(n / 2, n / 2, R, 0, 7); x.fill();
+    x.font = '400 ' + (R * 1.5) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.fillText(P[p.k][0], n / 2, n / 2 + R * 0.55);
+    s = { c, d: n / sc }; if (SPR.size > 300) SPR.clear(); SPR.set(key, s); }
+  ctx.drawImage(s.c, p.x - s.d / 2, p.y - s.d / 2, s.d, s.d);
+}
 function settle(g, dt) { for (const p of g.pz) { p.vy += 900 * dt; p.y += p.vy * dt; p.x += p.vx * dt; p.vx *= 0.9; }
   for (let it = 0; it < 3; it++) { for (let i = 0; i < g.pz.length; i++) for (let j = i + 1; j < g.pz.length; j++) { const a = g.pz[i], b = g.pz[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01, m = a.r + b.r - 4; if (d < m) { const nx = dx / d, ny = dy / d, q = (m - d) / 2; a.x -= nx * q; a.y -= ny * q; b.x += nx * q; b.y += ny * q; if (ny > 0.3) { b.vy = Math.min(b.vy, 0); } else if (ny < -0.3) a.vy = Math.min(a.vy, 0); } }
     for (const p of g.pz) { if (p.y > FLOOR - p.r * 0.85) { p.y = FLOOR - p.r * 0.85; p.vy = 0; } p.x = clamp(p.x, CH[1] + p.r * 0.8, R - p.r * 0.8); } } }
 function drop(g, api) { if (g.st !== 'aim' || g.tokens <= 0 || api.state !== 'run') return; g.tokens--; g.st = 'down'; g.open = 1; Hub.sound.tone(400, 0.06, 'triangle', 0.06); }
 function win(g, api, p) { const r = P[p.k][1], v = RAR[r][0]; g.score += v; api.P.burst((CH[0] + CH[1]) / 2, FLOOR - 40, RAR[r][1], 20, 160, 200); Hub.sound.play(r >= 2 ? 'win' : 'bonus');
   const al = Hub.get('album', {}), fresh = !al[p.k]; al[p.k] = (al[p.k] || 0) + 1; Hub.set('album', al); const n = Object.keys(al).length;
-  Hub.toast(P[p.k][0] + ' ' + T(RAR[r][2], RAR[r][3]) + ' +' + v + (fresh ? T(' · Mới! ', ' · New! ') + n + '/24' : '')); Hub.unlock('first'); if (r === 3) Hub.unlock('legend'); if (n >= 12) Hub.unlock('album12'); if (n >= 24) Hub.unlock('album24'); }
+  Hub.toast(P[p.k][0] + ' ' + T(RAR[r][2], RAR[r][3]) + ' +' + v + (fresh ? T(' · Mới! ', ' · New! ') + n + '/24' : '')); Hub.unlock('first'); if (r === 3) Hub.unlock('legend'); if (n >= 6) Hub.unlock('album6'); if (n >= 12) Hub.unlock('album12'); if (n >= 24) Hub.unlock('album24'); }

@@ -28,7 +28,7 @@ boardGame({
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
     text(ctx, T('Đi như quân hậu · ô vừa rời sẽ vỡ · hết đường là thua', 'Move like a queen · the cell you leave breaks · no move = lose'), W / 2, 26, 12, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
-    for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); ctx.fillStyle = '#3d3560'; ctx.beginPath(); ctx.roundRect(x - CS / 2 + 3, y - CS / 2 + 3, CS - 6, CS - 6, 8); ctx.fill(); ctx.strokeStyle = '#5a5180'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 8, y - 10); ctx.lineTo(x + 2, y); ctx.lineTo(x - 4, y + 10); ctx.moveTo(x + 2, y); ctx.lineTo(x + 10, y - 4); ctx.stroke(); }
+    for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); ctx.fillStyle = '#2a2445'; ctx.beginPath(); ctx.roundRect(x - CS / 2 + 3, y - CS / 2 + 3, CS - 6, CS - 6, 8); ctx.fill(); ctx.fillStyle = '#463d6e'; ctx.beginPath(); ctx.roundRect(x - CS / 2 + 3, y - CS / 2 + 3, CS - 6, 5, [8, 8, 0, 0]); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.roundRect(x - CS / 2 + 7, y - CS / 2 + 10, CS - 14, CS - 16, 6); ctx.fill(); ctx.strokeStyle = '#6a5f99'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x - 8, y - 10); ctx.lineTo(x + 2, y); ctx.lineTo(x - 4, y + 10); ctx.moveTo(x + 2, y); ctx.lineTo(x + 10, y - 4); ctx.stroke(); }
     const ms = moves(s), human = ui.mode === 'duo' || s.p === 1;
     if (human) for (const m of ms) { const [x, y] = pos(m); dot(ctx, x, y, ui.hover === m ? 10 : 6, s.p === 1 ? '#7b68c8' : '#e8536f'); }
     for (const p of [1, 2]) { const [x, y] = pos(s.q[p - 1]), bob = s.p === p ? Math.sin(t * 5) * 2 : 0; piece(ctx, x, y + bob, CS * 0.38, p);

@@ -20,10 +20,11 @@ function aiMove(s, lv, cb) { const ms = moves(s); if (ms[0][0] !== 'p') return c
     if (lv === 'hard') { const n = play(s, m), mine = n.hands[s.p - 1]; v += mine.filter((t) => TILES[t].includes(n.L) || TILES[t].includes(n.R)).length * 2; } if (v > bv) { bv = v; best = m; } }
   cb(best); }
 function tile(ctx, x, y, a, b, vert, o = {}) { const w = vert ? TH * (o.k || 1) : TW * (o.k || 1), h = vert ? TW * (o.k || 1) : TH * (o.k || 1);
-  ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.roundRect(x + 1, y + 2, w, h, 4); ctx.fill(); ctx.fillStyle = o.back ? '#7b68c8' : o.dim ? '#ece8f3' : '#fffdf8'; ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill(); if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); } if (o.back) return;
+  ctx.fillStyle = 'rgba(10,30,22,.35)'; ctx.beginPath(); ctx.roundRect(x + 1, y + 3, w, h, 5); ctx.fill(); ctx.fillStyle = o.back ? '#4d3f99' : o.dim ? '#bdb6cc' : '#d9cfb8'; ctx.beginPath(); ctx.roundRect(x, y + 1.5, w, h, 5); ctx.fill(); ctx.fillStyle = o.back ? '#7b68c8' : o.dim ? '#ece8f3' : '#fffdf8'; ctx.beginPath(); ctx.roundRect(x, y, w, h - 1, 5); ctx.fill(); if (!o.dim) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 1.5, w - 4, Math.min(5, h * 0.18), 3); ctx.fill(); } if (o.back) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, h - 7, 3); ctx.stroke(); } if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); } if (o.back) return;
   ctx.strokeStyle = '#c9bfe0'; ctx.lineWidth = 1; ctx.beginPath(); if (vert) { ctx.moveTo(x + 3, y + h / 2); ctx.lineTo(x + w - 3, y + h / 2); } else { ctx.moveTo(x + w / 2, y + 3); ctx.lineTo(x + w / 2, y + h - 3); } ctx.stroke();
   const P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }, hs = (vert ? w : h) / 2;
   [a, b].forEach((v, k) => { const cx = vert ? x + w / 2 : x + w / 4 + k * w / 2, cy = vert ? y + h / 4 + k * h / 2 : y + h / 2; ctx.fillStyle = '#352d5c'; for (const [i, j] of P[v] || []) { ctx.beginPath(); ctx.arc(cx + i * hs * 0.5, cy + j * hs * 0.5, Math.max(1.3, hs * 0.13), 0, 7); ctx.fill(); } }); }
+let FELT = null;
 const handX = (n, i) => { const sp = Math.min(HW + 6, (W - 30 - HW) / Math.max(1, n - 1)); return W / 2 - (sp * (n - 1) + HW) / 2 + i * sp; };
 const PER = 6, CY0 = 100;
 boardGame({
@@ -42,7 +43,7 @@ boardGame({
   onMove(m, a, b, ui, P) { Hub.sound.tone(m[0] === 'p' ? 420 : 300, 0.06, 'triangle', 0.1); if (m[0] === 'p' && TILES[a.hands[a.p - 1][m[1]]][0] === TILES[a.hands[a.p - 1][m[1]]][1]) Hub.sound.tone(620, 0.05, 'triangle', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.hands[0].length) Hub.unlock('block'); } },
   draw(ctx, s, ui) {
-    ctx.fillStyle = '#2f7a62'; ctx.fillRect(0, 0, W, H);
+    if (!FELT) { FELT = ctx.createRadialGradient(W / 2, H * 0.45, 30, W / 2, H * 0.45, H * 0.75); FELT.addColorStop(0, '#3a917a'); FELT.addColorStop(1, '#1f5e4b'); } ctx.fillStyle = FELT; ctx.fillRect(0, 0, W, H);
     const duo = ui.mode === 'duo', viewer = duo ? s.p : 1, other = 3 - viewer, hidden = duo && ui.cover !== s.p;
     const oh = s.hands[other - 1]; oh.forEach((t, i) => tile(ctx, handX(oh.length, i) + 4, 26, 0, 0, true, { back: true, k: 0.75 }));
     text(ctx, (duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' quân', ' tiles') + ' · ' + T('kho ', 'stock ') + s.bone.length, W / 2, 18, 11, '#fff', 'center', 800);

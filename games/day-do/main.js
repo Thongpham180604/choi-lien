@@ -1,6 +1,7 @@
 // Đẩy Đổ – bàn 6×5 kín quân xen kẽ. Mỗi lượt đẩy một quân của mình sang ô kề bên (ngang/dọc) đang có quân đối thủ và hất văng nó. Ai không còn nước đi là thua.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, dot, ring, board, pick2 } from './grid.js';
+import { lastMark } from './board.js';
 const C = 6, R = 6, CS = 50, W = 360, OX = (W - C * CS) / 2, OY = 44, H = OY + R * CS + 20;
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function moves(s) { const o = []; for (let i = 0; i < C * R; i++) if (s.b[i] === s.p) { const x = i % C, y = (i / C) | 0; for (const [dx, dy] of NB) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (s.b[j] === 3 - s.p) o.push([i, j]); } } return o; }
@@ -28,5 +29,6 @@ boardGame({
     for (let i = 0; i < C * R; i++) if (s.b[i]) { const [x, y] = pos(i); const can = (ui.mode === 'duo' || s.p === 1) && s.b[i] === s.p && ms.some((m) => m[0] === i); piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.2 : 0), CS * 0.36, s.b[i], s.b[i] === s.p && !can); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.44); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ring(ctx, a, b, CS * 0.42, '#e8536f', 3); } }
     else if (ui.hover != null && s.b[ui.hover] === s.p) { const [x, y] = pos(ui.hover); ring(ctx, x, y, CS * 0.44, '#c9bfe0', 2); }
+    if (Array.isArray(ui.last) && s.b[ui.last[ui.last.length - 1]]) { const [lx, ly] = pos(ui.last[ui.last.length - 1]); lastMark(ctx, lx, ly, CS * 0.46, t); }
   }
 });
