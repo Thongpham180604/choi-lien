@@ -96,8 +96,10 @@ function load() {
 export const S = load();
 // chỉ dùng cho test: nạp lại S từ một bản lưu thô
 export function _reload(raw) { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, migrate(raw)); return S; }
-let tm = 0; export function persist(now) { clearTimeout(tm); if (now) Hub.set('save', S); else tm = setTimeout(() => Hub.set('save', S), 300); }
+let tm = 0; export function persist(now) { clearTimeout(tm); tm = 0; if (now) Hub.set('save', S); else tm = setTimeout(() => { tm = 0; Hub.set('save', S); }, 300); }
 if (W && W.addEventListener) W.addEventListener('pagehide', () => Hub.set('save', S));
+// iPhone/Android: chuyển app rồi bị hệ điều hành đóng hẳn thường KHÔNG có pagehide, hẹn giờ 300 ms cũng bị đóng băng → ghi ngay lần lưu đang chờ khi trang bị ẩn
+if (W && W.document && W.document.addEventListener) W.document.addEventListener('visibilitychange', () => { if (W.document.hidden && tm) persist(true); });
 export const owns = (k, id) => S.owned[k].includes(id);
 export function grant(k, id) { if (!owns(k, id)) S.owned[k].push(id); persist(); }
 // phần thưởng mở khoá của từng trận chiến dịch (trận thứ g tính từ đầu): xen kẽ vũ khí / chiêu / giáp, rẻ → xịn
