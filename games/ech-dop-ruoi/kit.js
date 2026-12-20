@@ -12,14 +12,25 @@ export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export function shuffle(a, r = Math.random) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function fmt(n) { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
 
-// Canvas khớp khung, trả về ngữ cảnh vẽ theo tọa độ game W×H
-export function canvas(W, H) {
-  const cv = $('cv'), view = Hub.fitCanvas(cv, W, H);
-  return { cv, view, W, H, get ctx() { return view.ctx; } };
+// Canvas khớp khung, trả về ngữ cảnh vẽ theo tọa độ game W×H.
+// o.rotate: game nằm ngang (W > H) trên điện thoại dọc → xoay canvas -90° cho to gấp ~3 lần (người chơi cầm ngang máy).
+export function canvas(W, H, o = {}) {
+  const cv = $('cv');
+  if (!o.rotate) { const view = Hub.fitCanvas(cv, W, H, (v) => { v.ctx.imageSmoothingQuality = 'high'; }); view.ctx.imageSmoothingQuality = 'high'; return { cv, view, W, H, get ctx() { return view.ctx; } }; }
+  const ctx = cv.getContext('2d'), box = cv.parentElement, view = { ctx, scale: 1, w: W, h: H, rot: false };
+  function fit() { const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    const s0 = Math.min(bw / W, bh / H), s1 = Math.min(bh / W, bw / H), rot = Hub.isTouch && bh > bw && s1 > s0 * 1.3, s = rot ? s1 : s0;
+    const cw = Math.floor(W * s), ch = Math.floor(H * s), dpr = Math.min(devicePixelRatio || 1, 3);
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    cv.style.transform = rot ? 'translate(-50%,-50%) rotate(-90deg)' : ''; cv.style.position = rot ? 'absolute' : ''; cv.style.left = cv.style.top = rot ? '50%' : ''; box.style.position = 'relative'; box.style.overflow = rot ? 'hidden' : ''; cv._rot = view.rot = rot; view.scale = s * dpr; ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0); ctx.imageSmoothingQuality = 'high'; }
+  view.resize = fit; if (window.ResizeObserver) new ResizeObserver(fit).observe(box); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
+  return { cv, view, W, H, get ctx() { return view.ctx; }, get rot() { return view.rot; } };
 }
+// Toạ độ con trỏ → toạ độ game (tính cả canvas đang xoay)
+export function toGame(cv, e, W, H) { const r = cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height; return cv._rot ? [(1 - v) * W, u * H] : [u * W, v * H]; }
 // Chuột/chạm quy về tọa độ game
 export function pointer(cv, W, H, h) {
-  const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  const at = (e) => toGame(cv, e, W, H);
   let down = false;
   cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } const [x, y] = at(e); h.down && h.down(x, y, e); });
   cv.addEventListener('pointermove', (e) => { const [x, y] = at(e); h.move && h.move(x, y, down, e); });

@@ -53,3 +53,21 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
 .goal .mini { display: inline-grid; place-items: center; min-width: 34px; height: 26px; padding: 0 6px; border-radius: 8px; color: #352d5c; font-size: .8rem; background: #f7f4fd; }
 .goal .v8 { background: #fdd9bd; } .goal .v16 { background: #fbbf8c; } .goal .v32 { background: #f8b4cf; } .goal .v64 { background: #f08bb0; color: #fff; } .goal .v128 { background: #fde3a0; } .goal .v256 { background: #f6cf6a; } .goal .v512 { background: #8fd8b6; } .goal .v1024 { background: #7db8ea; color: #fff; } .goal .v2048 { background: #7b68c8; color: #fff; } .goal .vbig { background: #352d5c; color: #fde3a0; }
 @media (max-height: 560px) { .foot { display: none; } }
+
+/* ==== w16 fit: bàn chơi to hết khung (iPad, máy tính), ngang: bảng điều khiển thành cột bên trái sát bàn ==== */
+.app { max-width: none; width: min(100%, max(640px, calc(100dvh - 120px))); }
+.modes button { font-size: clamp(.85rem, .45rem + 1vmin, 1.2rem); min-height: clamp(44px, 5.2vmin, 58px); padding: 0 clamp(12px, 1.6vmin, 22px); }
+.acts button { font-size: clamp(.95rem, .5rem + 1vmin, 1.25rem); min-height: clamp(44px, 5.2vmin, 58px); padding: 0 clamp(12px, 1.6vmin, 22px); }
+.sbox { min-width: clamp(70px, 9vmin, 110px); padding: clamp(4px, .7vmin, 8px) clamp(12px, 1.6vmin, 20px); }
+.sbox span { font-size: clamp(.65rem, .4rem + .5vmin, .85rem); }
+.sbox b { font-size: clamp(1.15rem, .6rem + 1.4vmin, 1.8rem); }
+.foot { font-size: clamp(.85rem, .5rem + .8vmin, 1.1rem); }
+@media (min-aspect-ratio: 6/5) {
+  .app { width: 100%; display: grid; grid-template-columns: clamp(190px, 22vw, 300px) minmax(0, auto); grid-template-rows: minmax(0, 1fr) auto; justify-content: center; column-gap: clamp(12px, 2.4vmin, 32px); }
+  .app > .top { grid-column: 1; grid-row: 1 / -1; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: center; gap: clamp(8px, 1.6vmin, 16px); }
+  .app > .top .modes { flex-direction: column; border-radius: 22px; }
+  .app > .top .scores, .app > .top .acts { justify-content: stretch; }
+  .app > .top .sbox, .app > .top .acts button { flex: 1; }
+  .app > .board-wrap { grid-column: 2; grid-row: 1; width: min(calc(100vw - clamp(190px, 22vw, 300px) - 80px), calc(100dvh - 70px)); }
+  .app > .foot { grid-column: 2; grid-row: 2; }
+}
