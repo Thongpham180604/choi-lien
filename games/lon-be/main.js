@@ -26,12 +26,12 @@ puzzle({
   hint: (s) => T('Ô còn trống: ', 'Empty cells: ') + s.b.filter((v) => !v).length,
   draw(ctx, s, ui) { const n = s.n, { cs, gap } = geo(n), B = bad(s);
     for (let c = 0; c < n * n; c++) { const [x, y] = cellXY(n, c), sel = ui.sel === c;
-      ctx.fillStyle = sel ? '#fff2c9' : s.fix[c] ? '#e9e1f7' : '#fff'; ctx.strokeStyle = sel ? '#f2c14e' : '#d8cdef'; ctx.lineWidth = sel ? 3 : 2; ctx.beginPath(); ctx.roundRect(x, y, cs, cs, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = s.fix[c] ? '#c9bde6' : sel ? '#f2c14e' : '#ddd3f1'; ctx.beginPath(); ctx.roundRect(x, y + 3, cs, cs, 10); ctx.fill(); if (sel) { ctx.save(); ctx.shadowColor = 'rgba(242,193,78,.7)'; ctx.shadowBlur = 14; } ctx.fillStyle = sel ? '#fff2c9' : s.fix[c] ? '#e9e1f7' : '#fff'; ctx.strokeStyle = sel ? '#f2c14e' : '#d8cdef'; ctx.lineWidth = sel ? 3 : 1.5; ctx.beginPath(); ctx.roundRect(x, y, cs, cs, 10); ctx.fill(); if (sel) ctx.restore(); ctx.stroke(); if (B.has(c)) { ctx.fillStyle = 'rgba(232,83,111,.12)'; ctx.fill(); }
       if (s.b[c]) text(ctx, String(s.b[c]), x + cs / 2, y + cs / 2 + 1, cs * 0.5, B.has(c) ? '#e8536f' : s.fix[c] ? '#352d5c' : '#6c58bf', 'center', 900); }
     for (const [a, b] of s.ineq) { const [ax, ay] = cellXY(n, a), [bx, by] = cellXY(n, b), hz = ay === by; const mx = (ax + bx) / 2 + cs / 2, my = (ay + by) / 2 + cs / 2;
       const sym = hz ? (ax < bx ? '>' : '<') : (ay < by ? '∨' : '∧'); const okk = !(s.b[a] && s.b[b]) || s.b[a] > s.b[b]; text(ctx, sym, mx, my + 1, Math.min(22, gap + 6), okk ? '#7b68c8' : '#e8536f', 'center', 900); }
     const py = padY(n), bw = Math.min(48, (W - 20) / (n + 1) - 6);
-    for (let k = 0; k <= n; k++) { const bx = W / 2 - ((n + 1) * (bw + 6)) / 2 + k * (bw + 6); ctx.fillStyle = k === n ? '#fde3ea' : '#ece6fb'; ctx.beginPath(); ctx.roundRect(bx, py, bw, 48, 12); ctx.fill(); text(ctx, k === n ? '⌫' : String(k + 1), bx + bw / 2, py + 25, 20, k === n ? '#e8536f' : '#6c58bf', 'center', 900); }
-    text(ctx, T('Mỗi hàng/cột đủ 1…', 'Each row/column holds 1…') + n + T(' · đúng mọi dấu > <', ' · obey every > <'), W / 2, py + 70, 11.5, '#8a83a8', 'center', 700);
+    for (let k = 0; k <= n; k++) { const bx = W / 2 - ((n + 1) * (bw + 6)) / 2 + k * (bw + 6); ctx.fillStyle = k === n ? '#f5c3d0' : '#d5cbf2'; ctx.beginPath(); ctx.roundRect(bx, py + 3, bw, 48, 12); ctx.fill(); ctx.fillStyle = k === n ? '#fde3ea' : '#ece6fb'; ctx.beginPath(); ctx.roundRect(bx, py, bw, 48, 12); ctx.fill(); text(ctx, k === n ? '⌫' : String(k + 1), bx + bw / 2, py + 25, 20, k === n ? '#e8536f' : '#6c58bf', 'center', 900); }
+    text(ctx, T('Mỗi hàng/cột đủ 1…', 'Each row/column holds 1…') + n + T(' · đúng mọi dấu > <', ' · obey every > <') + (Hub.isTouch ? '' : T(' · phím mũi tên + số', ' · arrows + digits')), W / 2, py + 70, 11.5, '#8a83a8', 'center', 700);
   }
 });

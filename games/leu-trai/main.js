@@ -21,8 +21,16 @@ function check(s) { const n = s.n, touch = new Set(), lone = new Set(); let tent
   const rc = [], cc = []; for (let k = 0; k < n; k++) { let a = 0, b = 0; for (let j = 0; j < n; j++) { if (s.b[k * n + j] === 1) a++; if (s.b[j * n + k] === 1) b++; } rc.push(a); cc.push(b); }
   return { touch, lone, rc, cc, tents }; }
 const geo = (n) => { const cs = Math.min(Math.floor((W - 54) / n), 52); return { cs, ox: (W - cs * n) / 2 + 12, oy: TOP + 46 }; };
-function treeIco(ctx, x, y, r) { ctx.fillStyle = '#8a5a30'; ctx.fillRect(x - r * 0.12, y + r * 0.2, r * 0.24, r * 0.55); ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.arc(x, y - r * 0.1, r * 0.55, 0, 7); ctx.arc(x - r * 0.35, y + r * 0.15, r * 0.38, 0, 7); ctx.arc(x + r * 0.35, y + r * 0.15, r * 0.38, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x - r * 0.2, y - r * 0.3, r * 0.16, 0, 7); ctx.fill(); }
-function tentIco(ctx, x, y, r, bad) { ctx.fillStyle = bad ? '#e8536f' : '#f29c3c'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.lineTo(x + r * 0.75, y + r * 0.55); ctx.lineTo(x - r * 0.75, y + r * 0.55); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#6b3b1a'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.05); ctx.lineTo(x + r * 0.25, y + r * 0.55); ctx.lineTo(x - r * 0.25, y + r * 0.55); ctx.closePath(); ctx.fill(); }
+function treeIco(ctx, x, y, r) { ctx.fillStyle = 'rgba(30,70,30,.22)'; ctx.beginPath(); ctx.ellipse(x + r * 0.1, y + r * 0.72, r * 0.62, r * 0.18, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#7a4a22'; ctx.fillRect(x - r * 0.12, y + r * 0.15, r * 0.24, r * 0.58); ctx.fillStyle = '#5e3816'; ctx.fillRect(x + r * 0.02, y + r * 0.15, r * 0.1, r * 0.58);
+  ctx.fillStyle = '#2e8f5c'; ctx.beginPath(); ctx.arc(x, y - r * 0.05, r * 0.56, 0, 7); ctx.arc(x - r * 0.36, y + r * 0.2, r * 0.38, 0, 7); ctx.arc(x + r * 0.36, y + r * 0.2, r * 0.38, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.arc(x - r * 0.06, y - r * 0.12, r * 0.46, 0, 7); ctx.arc(x - r * 0.38, y + r * 0.1, r * 0.28, 0, 7); ctx.arc(x + r * 0.3, y + r * 0.08, r * 0.28, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(x - r * 0.22, y - r * 0.32, r * 0.15, 0, 7); ctx.fill(); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(x + r * 0.22, y + r * 0.02, r * 0.07, 0, 7); ctx.arc(x - r * 0.3, y + r * 0.22, r * 0.06, 0, 7); ctx.fill(); }
+function tentIco(ctx, x, y, r, bad) { ctx.fillStyle = 'rgba(60,40,20,.22)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.6, r * 0.85, r * 0.14, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = bad ? '#e8536f' : '#f29c3c'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.lineTo(x + r * 0.78, y + r * 0.55); ctx.lineTo(x - r * 0.78, y + r * 0.55); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = bad ? '#c23a55' : '#d9772a'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.lineTo(x + r * 0.78, y + r * 0.55); ctx.lineTo(x + r * 0.3, y + r * 0.55); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#5a3015'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.05); ctx.lineTo(x + r * 0.25, y + r * 0.55); ctx.lineTo(x - r * 0.25, y + r * 0.55); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.lineTo(x, y - r * 0.95); ctx.stroke(); ctx.fillStyle = bad ? '#fff' : '#e8536f'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.95); ctx.lineTo(x + r * 0.3, y - r * 0.86); ctx.lineTo(x, y - r * 0.77); ctx.fill(); }
 puzzle({
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 37), par: (s) => s.par,
@@ -39,8 +47,8 @@ puzzle({
   onSolve(mode, i) { if (mode === 's10' && i >= 19) Hub.unlock('ranger'); },
   hint: (s) => { const k = check(s), trees = s.tree.filter(Boolean).length; return '⛺ ' + k.tents + '/' + trees + (k.touch.size ? T(' · lều đang chạm nhau', ' · tents touching') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), k = check(s);
-    ctx.fillStyle = '#cfe9c8'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 6, cs * n + 12, cs * n + 12, 12); ctx.fill();
-    for (let c = 0; c < n * n; c++) { const X = c % n, Y = (c / n) | 0, x = ox + X * cs, y = oy + Y * cs; ctx.fillStyle = s.b[c] === 2 ? '#b8e0ae' : (X + Y) % 2 ? '#eef8ea' : '#f6fbf3'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+    ctx.fillStyle = 'rgba(60,110,60,.18)'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 2, cs * n + 12, cs * n + 12, 12); ctx.fill(); ctx.fillStyle = '#a9d49b'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 6, cs * n + 12, cs * n + 12, 12); ctx.fill();
+    for (let c = 0; c < n * n; c++) { const X = c % n, Y = (c / n) | 0, x = ox + X * cs, y = oy + Y * cs; ctx.fillStyle = s.b[c] === 2 ? '#b8e0ae' : (X + Y) % 2 ? '#e3f3dc' : '#eef8e9'; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, cs - 2, cs - 2, 4); ctx.fill(); ctx.fillStyle = 'rgba(80,150,70,.16)'; ctx.fillRect(x + ((c * 7) % 5 + 3) * cs / 10, y + cs * 0.78, 1.5, cs * 0.1); ctx.fillRect(x + ((c * 3) % 5 + 2) * cs / 10, y + cs * 0.2, 1.5, cs * 0.1);
       const cx = x + cs / 2, cy = y + cs / 2, pop = ui.pop === c ? Math.max(0, 1 - (ui.t - ui.pt) * 5) : 0;
       if (s.tree[c]) treeIco(ctx, cx, cy, cs * 0.42); else if (s.b[c] === 1) tentIco(ctx, cx, cy, cs * (0.38 + pop * 0.08), k.touch.has(c) || k.lone.has(c)); else if (s.b[c] === 2) { ctx.strokeStyle = '#6cbf72'; ctx.lineWidth = 2; ctx.beginPath(); for (const o of [-0.15, 0, 0.15]) { ctx.moveTo(cx + o * cs, cy + cs * 0.12); ctx.lineTo(cx + o * cs * 1.5, cy - cs * 0.1); } ctx.stroke(); }
       if (ui.kb && ui.cur === c) { ctx.strokeStyle = '#5ad8d0'; ctx.lineWidth = 3; ctx.strokeRect(x + 2.5, y + 2.5, cs - 5, cs - 5); } }

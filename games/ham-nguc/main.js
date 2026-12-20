@@ -8,6 +8,7 @@ const BOSS = [['🐉', 'Rồng Lửa', 'Fire Dragon'], ['🦂', 'Bọ Cạp Chú
 const UPS = { hp: [40, 20, 1.25, '❤️', 'Máu tối đa +6', 'Max HP +6'], atk: [40, 30, 1.28, '⚔️', 'Tấn công +1', 'Attack +1'], def: [30, 40, 1.32, '🛡️', 'Phòng thủ +1', 'Defense +1'], pot: [5, 60, 2.1, '🧪', 'Bình máu mang theo +1', 'Start with +1 potion'], luck: [15, 50, 1.6, '🍀', 'Vàng nhặt được +10%', 'Gold found +10%'] };
 const upCost = (k, lv) => Math.round(UPS[k][1] * Math.pow(UPS[k][2], lv));
 const xpNeed = (lv) => Math.round(10 * Math.pow(lv, 1.45));
+const FINE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches, KH = (k) => (FINE ? k : '');
 const DIR = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 const at = (r, x, y) => r.map[y * MC + x];
 function genFloor(st, fl, keep) {
@@ -97,20 +98,33 @@ idle({
     api.btn('abandon', W - 86, 16, 70, 44, T('Về trại', 'Retreat'), { bg: '#4a3d70', size: 11.5 });
     // bản đồ
     const bx = ui.bump && ui.bump.t > 0 ? ui.bump.dx * 4 : 0, by = ui.bump && ui.bump.t > 0 ? ui.bump.dy * 4 : 0;
+    ctx.fillStyle = '#120e20'; ctx.fillRect(MX - 4, MY - 4, MC * CS + 8, MR * CS + 8);
     for (let y = 0; y < MR; y++) for (let x = 0; x < MC; x++) { const s = r.seen[y * MC + x], X = MX + x * CS, Y = MY + y * CS; if (!s) continue;
-      const wall = at(r, x, y); ctx.fillStyle = wall ? (s === 2 ? '#5b4f86' : '#3a3258') : (s === 2 ? ((x + y) % 2 ? '#d9cdb4' : '#d2c5aa') : '#4b4363'); ctx.fillRect(X, Y, CS, CS);
-      if (wall && s === 2) { ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(X, Y, CS, 5); } }
+      if (at(r, x, y)) { const open = y + 1 < MR && !at(r, x, y + 1); ctx.fillStyle = s === 2 ? '#4d4275' : '#2f2848'; ctx.fillRect(X, Y, CS, CS);
+        ctx.fillStyle = s === 2 ? '#5e5290' : '#3a3258'; ctx.fillRect(X + 1, Y + 1, 14, 9); ctx.fillRect(X + 17, Y + 1, 14, 9); ctx.fillRect(X + 1, Y + 12, 6, 9); ctx.fillRect(X + 9, Y + 12, 14, 9); ctx.fillRect(X + 25, Y + 12, 6, 9);
+        if (open) { ctx.fillStyle = s === 2 ? '#3a3160' : '#241e38'; ctx.fillRect(X, Y + CS - 9, CS, 9); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(X, Y + CS - 2, CS, 2); }
+        if (s === 2) { ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(X, Y, CS, 2); } }
+      else { const lit = s === 2; ctx.fillStyle = lit ? ((x * 7 + y * 3) % 5 ? '#cdbf9f' : '#c4b593') : '#3d3654'; ctx.fillRect(X, Y, CS, CS);
+        if (lit) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(X + 1, Y + 1, CS - 2, 1.5); ctx.fillStyle = 'rgba(60,40,20,.22)'; ctx.fillRect(X, Y + CS - 1.5, CS, 1.5); ctx.fillRect(X + CS - 1.5, Y, 1.5, CS);
+          if ((x * 13 + y * 7) % 9 === 0) { ctx.strokeStyle = 'rgba(80,60,40,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X + 6, Y + 8); ctx.lineTo(X + 14, Y + 15); ctx.lineTo(X + 12, Y + 24); ctx.stroke(); }
+          if (y > 0 && at(r, x, y - 1)) { ctx.fillStyle = 'rgba(20,10,40,.28)'; ctx.fillRect(X, Y, CS, 7); } } } }
+    { const cx = MX + p.x * CS + 16, cy = MY + p.y * CS + 16, fl = 1 + 0.04 * Math.sin(ui.t * 9) + 0.03 * Math.sin(ui.t * 23);
+      const lg = ctx.createRadialGradient(cx, cy, 10, cx, cy, 150 * fl); lg.addColorStop(0, 'rgba(255,190,90,.16)'); lg.addColorStop(0.45, 'rgba(255,140,60,.04)'); lg.addColorStop(1, 'rgba(10,5,25,.45)');
+      ctx.fillStyle = lg; ctx.fillRect(MX, MY, MC * CS, MR * CS); }
     for (let y = 0; y < MR; y++) for (let x = 0; x < MC; x++) if (r.seen[y * MC + x] === 2) r.seen[y * MC + x] = 1; vis(r);
     const show = (x, y) => r.seen[y * MC + x] === 2;
+    if (r.seen[r.stairs.y * MC + r.stairs.x]) { ctx.fillStyle = 'rgba(120,200,255,' + (0.18 + 0.1 * Math.sin(ui.t * 4)) + ')'; ctx.beginPath(); ctx.arc(MX + r.stairs.x * CS + 16, MY + r.stairs.y * CS + 16, 15, 0, 7); ctx.fill(); }
     if (r.seen[r.stairs.y * MC + r.stairs.x]) text(ctx, '⬇️', MX + r.stairs.x * CS + 16, MY + r.stairs.y * CS + 24, 20, '#000', 'center', 400);
     const IC = { gold: '🪙', pot: '🧪', scr: '📜', food: '🍙', chest: '🎁' }; for (const it of r.items) if (show(it.x, it.y)) text(ctx, IC[it.k], MX + it.x * CS + 16, MY + it.y * CS + 23, 18, '#000', 'center', 400);
-    for (const m of r.mons) if (show(m.x, m.y)) { const X = MX + m.x * CS, Y = MY + m.y * CS; text(ctx, m.e, X + 16, Y + (m.boss ? 26 : 23), m.boss ? 27 : 20, '#000', 'center', 400); if (m.hp < m.mhp || m.boss) { panel(ctx, X + 3, Y + 1, 26, 4, 2, '#2e2748'); panel(ctx, X + 3, Y + 1, Math.max(3, 26 * m.hp / m.mhp), 4, 2, '#e8536f'); } if (m.aggro && !m.boss) text(ctx, '!', X + 28, Y + 10, 10, '#f29c3c', 'center', 900); }
+    for (const m of r.mons) if (show(m.x, m.y)) { const X = MX + m.x * CS, Y = MY + m.y * CS; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(X + 16, Y + 28, m.boss ? 13 : 10, 3.5, 0, 0, 7); ctx.fill(); text(ctx, m.e, X + 16, Y + (m.boss ? 26 : 23), m.boss ? 27 : 20, '#000', 'center', 400); if (m.hp < m.mhp || m.boss) { panel(ctx, X + 3, Y + 1, 26, 4, 2, '#2e2748'); panel(ctx, X + 3, Y + 1, Math.max(3, 26 * m.hp / m.mhp), 4, 2, '#e8536f'); } if (m.aggro && !m.boss) text(ctx, '!', X + 28, Y + 10, 10, '#f29c3c', 'center', 900); }
+    ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(MX + p.x * CS + 16 + bx, MY + p.y * CS + 29 + by, 10, 3.5, 0, 0, 7); ctx.fill();
     bong(ctx, MX + p.x * CS + 16 + bx, MY + p.y * CS + 18 + by, 11, { c: ui.hurt ? '#ffd0d8' : '#fff' }); if (p.wpn) text(ctx, '🗡️', MX + p.x * CS + 28 + bx, MY + p.y * CS + 28 + by, 10, '#000', 'center', 400);
+    if (ui.hurt) { ctx.fillStyle = 'rgba(232,83,111,' + Math.min(0.3, ui.hurt) + ')'; ctx.fillRect(0, 0, W, H); }
     // thanh dưới
     const yb = MY + MR * CS + 8; panel(ctx, 8, yb, W - 16, 26, 10, '#2e2748'); text(ctx, r.log || '', W / 2, yb + 17, 11.5, '#efeaff', 'center', 800);
-    api.btn('pot', 8, yb + 32, 112, 46, '🧪 ×' + p.pot + T('\nUống (Q)', '\nDrink (Q)'), { bg: p.pot && p.hp < p.mhp ? '#e8536f' : '#4a3d70', size: 13 });
-    api.btn('scr', 124, yb + 32, 112, 46, '📜 ×' + p.scr + T('\nPhép lửa (E)', '\nFire (E)'), { bg: p.scr ? '#f29c3c' : '#4a3d70', size: 13 });
-    api.btn('wait', 240, yb + 32, 112, 46, T('⏳ Chờ\n(Space)', '⏳ Wait\n(Space)'), { bg: '#4a3d70', size: 13 });
+    api.btn('pot', 8, yb + 32, 112, 46, '🧪 ×' + p.pot + T('\nUống', '\nDrink') + KH(' (Q)'), { bg: p.pot && p.hp < p.mhp ? '#e8536f' : '#4a3d70', size: 13 });
+    api.btn('scr', 124, yb + 32, 112, 46, '📜 ×' + p.scr + T('\nPhép lửa', '\nFire') + KH(' (E)'), { bg: p.scr ? '#f29c3c' : '#4a3d70', size: 13 });
+    api.btn('wait', 240, yb + 32, 112, 46, T('⏳ Chờ', '⏳ Wait') + KH('\n(Space)'), { bg: '#4a3d70', size: 13 });
     if (ui.ab) { ctx.fillStyle = 'rgba(15,10,30,.6)'; ctx.fillRect(0, 0, W, H); panel(ctx, 30, 210, W - 60, 160, 18, '#fff'); text(ctx, T('Rút lui về trại?', 'Retreat to camp?'), W / 2, 252, 17, '#352d5c', 'center', 900); text(ctx, T('Bạn vẫn giữ 🪙 ', 'You keep 🪙 ') + r.gold + T(' đã nhặt', ' collected'), W / 2, 278, 12, '#655e85', 'center', 700);
       api.btn('abandon', 50, 306, 120, 42, T('Ở lại', 'Stay'), { bg: '#ece6fb', fg: '#6c58bf' }); api.btn('abyes', W - 170, 306, 120, 42, T('Rút lui', 'Retreat'), { bg: '#e8536f' }); }
     if (r.dead) { ctx.fillStyle = 'rgba(15,10,30,.7)'; ctx.fillRect(0, 0, W, H); panel(ctx, 30, 170, W - 60, 230, 20, '#fff'); text(ctx, '💫', W / 2, 220, 38, '#000', 'center', 400);
