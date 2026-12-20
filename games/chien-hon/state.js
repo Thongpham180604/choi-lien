@@ -72,13 +72,16 @@ export function migrate(raw) {
   s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest) };
   s.chal = isObj(raw.chal) ? { ...raw.chal } : {};
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
+  // số của phiêu lưu: save hỏng có chuỗi/null (vd. lv: "x") → so sánh NaN ở progression.achCheck mở trọn thành tựu và cộng vàng oan ngay lúc khởi động
+  if (s.adv) { const A = s.adv, D = ADV0(); for (const k of ['region', 'unlocked', 'lv', 'xp', 'kills']) A[k] = Math.floor(num(A[k], D[k], 0)); A.lv = Math.max(1, A.lv); A.region = Math.min(A.region, A.unlocked);
+    for (const k of ['pot', 'potMax']) if (k in A) A[k] = Math.floor(num(A[k], 3, 0)); if ('relic' in A) A.relic = numMap(A.relic); if ('stat' in A) A.stat = numMap(A.stat); }
   s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
   s.opt = options(b.opt, raw.opt); s.name = str(raw.name, '').slice(0, 14);
   s.wm = numMap(raw.wm); s.cos = isObj(raw.cos) ? { ...raw.cos } : {}; s.ach = numMap(raw.ach); s.titles = numMap(raw.titles); s.title = str(raw.title, '');
   s.daily = isObj(raw.daily) && Array.isArray(raw.daily.q) ? raw.daily : null;
   s.weekly = isObj(raw.weekly) && Array.isArray(raw.weekly.q) ? raw.weekly : null;
   if (isObj(raw.rank)) { const R = { ...RANK0(), ...raw.rank }; for (const k of ['pts', 'best', 'w', 'l', 'streak', 'sPeak', 'sw', 'sm', 'seasons']) R[k] = num(R[k], 0, 0); if (!Array.isArray(R.sClaim)) R.sClaim = []; if (!Array.isArray(R.hist)) R.hist = []; s.rank = R; } else s.rank = null;
-  s.prog = { ...b.prog, ...(isObj(raw.prog) ? raw.prog : {}) }; if (!isObj(s.prog.sDays)) s.prog.sDays = {};
+  s.prog = { ...b.prog, ...(isObj(raw.prog) ? raw.prog : {}) }; if (!isObj(s.prog.sDays)) s.prog.sDays = {}; for (const k of ['bestStreak', 'freeze', 'weeks']) s.prog[k] = num(s.prog[k], 0, 0);
   // các bước nâng cấp theo lược đồ
   if (from < 2) { s.prog.bestStreak = Math.max(s.prog.bestStreak || 0, (s.daily && s.daily.streak) || 0); }
   return s;
@@ -93,8 +96,10 @@ function load() {
 export const S = load();
 // chỉ dùng cho test: nạp lại S từ một bản lưu thô
 export function _reload(raw) { for (const k of Object.keys(S)) delete S[k]; Object.assign(S, migrate(raw)); return S; }
-let tm = 0; export function persist(now) { clearTimeout(tm); if (now) Hub.set('save', S); else tm = setTimeout(() => Hub.set('save', S), 300); }
+let tm = 0; export function persist(now) { clearTimeout(tm); tm = 0; if (now) Hub.set('save', S); else tm = setTimeout(() => { tm = 0; Hub.set('save', S); }, 300); }
 if (W && W.addEventListener) W.addEventListener('pagehide', () => Hub.set('save', S));
+// iPhone/Android: chuyển app rồi bị hệ điều hành đóng hẳn thường KHÔNG có pagehide, hẹn giờ 300 ms cũng bị đóng băng → ghi ngay lần lưu đang chờ khi trang bị ẩn
+if (W && W.document && W.document.addEventListener) W.document.addEventListener('visibilitychange', () => { if (W.document.hidden && tm) persist(true); });
 export const owns = (k, id) => S.owned[k].includes(id);
 export function grant(k, id) { if (!owns(k, id)) S.owned[k].push(id); persist(); }
 // phần thưởng mở khoá của từng trận chiến dịch (trận thứ g tính từ đầu): xen kẽ vũ khí / chiêu / giáp, rẻ → xịn

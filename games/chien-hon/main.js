@@ -258,7 +258,7 @@ const sandbox = () => G.kind === 'lab' || G.kind === 'tut';
 // Sinh tồn: mỗi đợt một biến thể (rules.SURV_MODS), trước đợt 6/11/16… dừng lại chọn 1 trong 3 phúc lành
 function nextWave() {
   const b = G.b, S2 = G.surv || (G.surv = { mods: [], boons: [], pick: 0 });
-  if (RU.survMilestone(G.wave + 1) && S2.pick < G.wave + 1) { S2.pick = G.wave + 1; G.ms = G.ms || { pickOnly: 1, obj: [], ev: {} };
+  if (RU.survMilestone(G.wave + 1) && S2.pick < G.wave + 1) { S2.pick = G.wave + 1; G.ms = G.ms || { pickOnly: 1, obj: [], ev: {}, rule: {}, lastHit: {}, done: {} }; // đủ trường cho rules.event (thiếu lastHit → mọi đòn trúng sau đợt 5 ném lỗi, sinh tồn đứng hình)
     const G0 = G; G.ms.pick = { opts: RU.boonOffer(Math.random, S2.boons), done: (id) => { if (G !== G0) return; S2.boons.push(id); RU.applyBoons(G.p1, [id]); G.ms.pick = null; sfx('round'); nextWave(); } }; MUI.boon(G); return; }
   G.wave++; const w = G.wave, W = RU.survWave(G, { mk: (spec, team, x, face, ctrl) => b.add(mkFighter(spec, team, x, face, ctrl)), randFoe: (lv) => randomFoe(lv, 1), randW: () => pick(WEAPONS).id });
   if (W.mod) S2.mods.push(W.mod.id); G.survMod = W.mod;
@@ -350,12 +350,12 @@ function update(dt) {
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
   if (G.kind === 'tut') Tut.pre(dt);
-  if (G.ms && RU.pre(G, dt, { mk: (spec, team, x, face, ctrl) => b.add(mkFighter(spec, team, x, face, ctrl)) })) { Input.endFrame(); return; } // luật trận (rules.js) · true = đang chọn phúc lành
+  if (G.ms && RU.pre(G, dt, G.env || (G.env = { mk: (spec, team, x, face, ctrl) => G.b.add(mkFighter(spec, team, x, face, ctrl)) }))) { Input.endFrame(); return; } // luật trận (rules.js) · true = đang chọn phúc lành
   if (G.kind === 'demo') demoDrive(dt);
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
-  for (const e of b.ev) onEvent(e); b.ev.length = 0;
+  for (let i = 0; i < b.ev.length; i++) { try { onEvent(b.ev[i]); } catch (err) { fault('event ' + b.ev[i].k, err); } } b.ev.length = 0; // một sự kiện lỗi không được chặn các sự kiện sau / làm hàng đợi phình mãi
   if (G.kind === 'tut') Tut.post(dt);
   if (G.kind !== 'demo' && !sandbox()) musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
   if (G.kind === 'adv') G.adv.postStep(dt);
@@ -367,10 +367,10 @@ function update(dt) {
   if (G.phase === 'ko') { G.phaseT += dt; if (G.phaseT > 2.4) endRound(b.winner); }
 }
 // đội máy: chỉ 2 kẻ gần nhất được áp sát, số còn lại vờn quanh
-const SQF = [];
+const SQF = []; let sqP = null; const sqCmp = (a, c) => Math.abs(a.x - sqP.x) - Math.abs(c.x - sqP.x);
 function squadThrottle(b) {
-  const p = G.p1, foes = SQF; foes.length = 0; for (const f of b.f) if (f.team === 1 && !f.dead) foes.push(f); foes.sort((a, c) => Math.abs(a.x - p.x) - Math.abs(c.x - p.x));
-  foes.forEach((f, i) => { f.hold = i >= 2; if (f.hold && f.ctrl === 'ai' && f.st !== 'atk' && f.st !== 'cast' && f.st !== 'chan') { const d = Math.abs(f.x - p.x); f.ai.t = Math.max(f.ai.t, 0.05); f.in.mx = d < 300 ? -Math.sign(p.x - f.x) : d > 420 ? Math.sign(p.x - f.x) : 0; f.in.atk = false; } });
+  const p = sqP = G.p1, foes = SQF; foes.length = 0; for (const f of b.f) if (f.team === 1 && !f.dead) foes.push(f); foes.sort(sqCmp);
+  for (let i = 0; i < foes.length; i++) { const f = foes[i]; f.hold = i >= 2; if (f.hold && f.ctrl === 'ai' && f.st !== 'atk' && f.st !== 'cast' && f.st !== 'chan') { const d = Math.abs(f.x - p.x); f.ai.t = Math.max(f.ai.t, 0.05); f.in.mx = d < 300 ? -Math.sign(p.x - f.x) : d > 420 ? Math.sign(p.x - f.x) : 0; f.in.atk = false; } }
 }
 function onEvent(e) {
   scene.event(e, G.b);
@@ -380,7 +380,7 @@ function onEvent(e) {
   if (e.k === 'hit' && G.p1) { if (e.f === G.p1.id) Hub.vibrate && Hub.vibrate(e.big ? 35 : 15); }
   if (e.k === 'hit' && G.kind === 'lab') labHit(e);
   if (G.kind === 'tut') Tut.event(e);
-  if (G.ms) RU.event(G, e);
+  if (G.ms && !G.ms.pickOnly) RU.event(G, e);
   if (e.k === 'hit' && G.kind === 'adv') G.adv.onHit(e);
   const QK = !sandbox() && G.kind !== 'duo';
   if (e.k === 'parry' && G.p1 && (e.f == null || e.f === G.p1.id)) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
@@ -456,7 +456,7 @@ function endMatch(win) {
   res.gold = Math.round(res.gold); if (res.gold) addGold(res.gold); persist(true);
   if (res.prog && res.prog.ach && res.prog.ach.length) setTimeout(() => sfx('achieve'), 1500); // tiếng mở thành tựu sau nhạc hiệu
   if (win && k !== 'duo') Hub.sound.play('win'); else if (!win) Hub.sound.play('lose');
-  setTimeout(() => UI.result(res), 400);
+  const G0 = G; setTimeout(() => { if (G === G0) UI.result(res); }, 400); // đã rời trận (Back/Menu) trong 0,4 s → không bật màn kết quả đè lên menu
 }
 API.retry = () => { const k = G && G.kind, c = G && G.cfg; G.foeSpec = null; startMode(k, c); };
 // trận tiếp: mở màn chuẩn bị (luật, mục tiêu, chọn lối đi) thay vì ném thẳng vào trận
@@ -515,23 +515,27 @@ function setLv(lv) {
   if (gfxMode() === 'auto') { S.opt.gfxLv = qLv; const n = performance.now(); if (n - lvSaveT > 5000) { lvSaveT = n; persist(); } }
 }
 function tick() {
-  const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
+  frameNo++; const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
   if (document.hidden) return; // tab ẩn: không vẽ, không chạy logic
   const paused = Hub.paused, t0 = performance.now();
   if (!paused) {
     let d = Math.min(raw, MAXSTEP * STEP); const k = Math.round(d / STEP);
     if (k >= 1 && Math.abs(d - k * STEP) < 0.0007 * k) { drift += d - k * STEP; d = k * STEP; if (Math.abs(drift) > STEP * 0.5) { d += drift; drift = 0; } }
-    acc += d; let s = 0; while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } if (s >= MAXSTEP) acc = 0;
+    acc += d; let s = 0; try { while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } } catch (err) { fault('update', err); acc = 0; } if (s >= MAXSTEP) acc = 0;
+    if (PF) { PF.up += performance.now() - t0; PF.steps += s; }
   } else { acc = 0; drift = 0; if (G && G.kind !== 'demo' && $('ui').hidden && Input.padStart()) Hub.resume(); }
   // tạm dừng: khung đã vẽ giữ nguyên dưới lớp phủ → không vẽ lại mỗi khung (đỡ pin/GPU)
   // trận minh hoạ sau menu trên màn > 75 Hz: vẽ 1 khung / 2 (60 fps là đủ, đỡ nóng máy)
   // máy yếu không giữ nổi 50 fps cho cảnh minh hoạ (bộ chỉnh chất lượng không chạy ở menu): vẽ đều 1 khung / 2 thay vì giật lúc nhanh lúc chậm
   if (G && G.kind === 'demo' && !paused) { if (!demoSkipped) demoEma += (Math.min(0.1, raw) - demoEma) * 0.05; if (!demoSlow) { demoN2 = demoEma > 1 / 48 ? demoN2 + 1 : 0; if (demoN2 > 90) demoSlow = true; } } else { demoEma = 1 / 60; demoN2 = 0; demoSlow = false; }
-  const demoSkip = G && G.kind === 'demo' && (demoThrottle(raw) || ((QC.hz() > 75 || demoSlow) && (odd = !odd))); demoSkipped = !!demoSkip;
+  // hết trận, màn kết quả / trang bị đang phủ trận: trận phía sau chỉ còn chuyển động nền → vẽ ~12 khung/giây như màn phụ của cảnh minh hoạ (đỡ pin/nóng máy)
+  const demoSkip = G && (G.kind === 'demo' ? demoThrottle(raw) || ((QC.hz() > 75 || demoSlow) && (odd = !odd)) : G.phase === 'end' && !uiEl.hidden && !paused && demoThrottle(raw)); demoSkipped = !!demoSkip && G.kind === 'demo';
   rdt += Math.min(0.05, raw);
   // 12 khung đầu chỉ đo nhịp màn hình (trang vừa hiện, chưa cần vẽ); đo khi khung trước cũng không vẽ thì mới đúng nhịp thật
   let skip = boot > 0; if (skip) boot--;
-  if (!skip && !(paused && drawn) && !demoSkip) { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); rdt = 0; drawn = paused; } else skip = true;
+  const t1 = PF ? performance.now() : 0;
+  if (!skip && !(paused && drawn) && !demoSkip) { try { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); } catch (err) { fault('render', err); if (ctx.reset) ctx.reset(); else cv.width = cv.width; } rdt = 0; drawn = paused; } else skip = true; // lỗi vẽ: xoá ngăn xếp save() dở dang của khung lỗi
+  if (PF) { if (!skip) { PF.rn += performance.now() - t1; PF.draws++; } PF.frames++; }
   if (skip && idle) QC.probe(raw); idle = skip;
   if (!paused) drawn = false;
   fpsN++; fpsT += raw; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
@@ -540,9 +544,19 @@ function tick() {
 }
 // (perf) dựng trước phông trong luồng phụ: ở menu → bản đồ trận đang chọn (bấm Đấu là vào ngay); hết trận → bản đồ cảnh minh hoạ kế tiếp (về menu không khựng)
 let preT = 0;
+// đo hiệu năng (chỉ khi công cụ kiểm thử đặt __dsq.pf = {}): ms logic / ms vẽ cộng dồn
+let PF = null;
+// lỗi bất ngờ trong vòng lặp: ghi một lần mỗi loại (kiểm thử vẫn bắt được) nhưng game chạy tiếp thay vì đứng hình
+const FAULTS = new Set();
+// lỗi lặp lại liên tục (> 90 khung liền) thì không nuốt nữa: ném ra để Hub hiện hộp "game gặp lỗi / tải lại" thay vì màn hình đứng im
+let frameNo = 0, faultLast = -9, faultRun = 0;
+function fault(where, err) { if (faultLast !== frameNo) { faultRun = faultLast === frameNo - 1 ? faultRun + 1 : 1; faultLast = frameNo; if (faultRun > 90) { faultRun = 0; throw err; } }
+  const k = where + ':' + (err && err.message); if (FAULTS.has(k) || FAULTS.size > 20) return; FAULTS.add(k); console.error('[chien-hon] ' + where, err); }
 function preLoop() { if (!G || document.hidden) return;
   if (G.kind === 'demo') { const m = S.opt.map; if (m && MAP[m]) scene.prebake(m, SC); return; }
-  if (G.phase === 'end' && G.kind !== 'adv') { const m = demoMap(); if (m) scene.prebake(m, SC); } }
+  if (G.phase === 'end' && G.kind !== 'adv') { const m = demoMap(); if (m) scene.prebake(m, SC);
+    // trận đã xong mà người chơi đã rời màn kết quả về trang chủ / bản đồ chiến dịch (không qua API.menu) → thay trận đứng hình phía sau bằng cảnh minh hoạ
+    const sc = uiEl.dataset.scr; if (!uiEl.hidden && (sc === 'home' || sc === 'camp') && !Hub.paused) { G = null; Input.active = false; demo(); if (sc === 'home') musicMode('menu'); } } }
 // tuỳ chọn hiệu ứng: tắt số sát thương, giảm/tăng độ rung (chỉ co giãn phần rung mới phát sinh)
 let shPrev = 0, kPrev = 0;
 function fxPrefs() { if (S.opt.nums === 0) scene.nums.length = 0; if (S.opt.flash === 0) { if (scene.flash > 0.03) scene.flash = 0.03; scene.bolt = 0; } const k = S.opt.shake == null ? 1 : S.opt.shake; if (k === 1) return;
@@ -564,7 +578,7 @@ function render(alpha, dt) {
   scene.draw(ctx, b, VW, VH, paused ? 0 : dt, o);
   shPrev = scene.shake; kPrev = Math.hypot(scene.kx, scene.ky);
   if (G.kind === 'demo') { demoPost(); return; }
-  drawHUD(dt); if (G.kind === 'lab') labHUD();
+  const th = PF ? performance.now() : 0; drawHUD(dt); if (G.kind === 'lab') labHUD(); if (PF) PF.hud = (PF.hud || 0) + performance.now() - th;
   if (S.opt.fps) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8 + Touch.safe.l, VH - 8 - Touch.safe.b); }
 }
 
@@ -634,8 +648,11 @@ function rr(x, y, w, h, r) { ctx.beginPath(); r = Math.min(r, w / 2, h / 2); if 
 // chân dung HUD: tượng bán thân (đầu + vai) vẽ một lần vào ảnh đệm theo từng võ sĩ, đặt đầu theo khớp thật (pose.js J) nên đúng với mọi tỉ lệ thân / thế thủ
 const PORT = new WeakMap(), PORTV = new Map();
 function portrait(f, P, flip) {
-  const px = Math.max(1, Math.round(P * SC)), key = px + '|' + (flip ? 1 : 0) + '|' + f.name + '|' + (f.gear || []).join(',') + '|' + (f.look ? (f.look.hair || '') + (f.look.hairC || '') + (f.look.skin || '') + (f.look.outfitC || f.look.outfit || '') + (f.look.head || '') + (f.look.beard || '') : '') + '|' + f.col;
-  let e = PORT.get(f); if (e && e.k === key) return e.c;
+  const px = Math.max(1, Math.round(P * SC)); let e = PORT.get(f);
+  // đường nhanh mỗi khung: cùng cỡ/hướng và cùng đối tượng ngoại hình/giáp/tên → khỏi dựng chuỗi khoá (đỡ cấp phát 2–6 lần mỗi khung)
+  if (e && e.px === px && e.fl === flip && e.lk === f.look && e.gr === f.gear && e.nm === f.name && e.col === f.col) return e.c;
+  const key = px + '|' + (flip ? 1 : 0) + '|' + f.name + '|' + (f.gear || []).join(',') + '|' + (f.look ? (f.look.hair || '') + (f.look.hairC || '') + (f.look.skin || '') + (f.look.outfitC || f.look.outfit || '') + (f.look.head || '') + (f.look.beard || '') : '') + '|' + f.col;
+  if (e && e.k === key) { e.px = px; e.fl = flip; e.lk = f.look; e.gr = f.gear; e.nm = f.name; e.col = f.col; return e.c; }
   const c = e ? e.c : document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, px, px); x.scale(px / P, px / P);
   // nền: tối, ngả theo màu áo + quầng sáng sau đầu (ánh viền), đáy tối dần
   const g0 = x.createLinearGradient(0, 0, 0, P); g0.addColorStop(0, shadeHex(f.col || '#888888', -0.66)); g0.addColorStop(1, '#0a0908'); x.fillStyle = g0; x.fillRect(0, 0, P, P);
@@ -654,7 +671,7 @@ function portrait(f, P, flip) {
   } catch (err) { /* chân dung hỏng không được làm hỏng HUD */ }
   // viền trong + tối dần mép dưới để nối với tấm kính HUD
   const g2 = x.createLinearGradient(0, P * 0.62, 0, P); g2.addColorStop(0, 'rgba(10,9,8,0)'); g2.addColorStop(1, 'rgba(10,9,8,0.55)'); x.fillStyle = g2; x.fillRect(0, 0, P, P);
-  PORT.set(f, { k: key, c }); return c;
+  PORT.set(f, { k: key, c, px, fl: flip, lk: f.look, gr: f.gear, nm: f.name, col: f.col }); return c;
 }
 // bảng võ sĩ: chân dung vuông nhỏ, tên in hoa giãn chữ, máu mảnh màu ngà, khí + thủ là chỉ mảnh bên dưới, nộ là 4 vạch
 // điện thoại: HUD phóng theo kích thước THẬT (1 đơn vị logic ≈ 0,6–0,75 px CSS trên điện thoại ngang → chữ 12 thành 8 px) – HK = đơn vị logic / px CSS, tối đa 1,7.
@@ -699,7 +716,8 @@ function panel(f, x, y, w, flip, label) {
 }
 // biểu tượng chiêu đơn sắc: emoji/kí hiệu vẽ 1 lần ra canvas phụ rồi đổi thành màu ngà theo độ sáng (không lọc mỗi khung)
 // biểu tượng chiêu vẽ tay (icons.js) đệm sẵn theo cỡ điểm ảnh thật
-const skGlyph = (s, px) => iconCanvas(iconOfSkill(s), Math.max(16, Math.ceil(px * SC)), '#ece6da', 1.7);
+const SKGC = new Map(); // chiêu → (cỡ px → ảnh): khỏi dựng chuỗi khoá iconCanvas mỗi khung cho từng ô chiêu / nút chạm
+const skGlyph = (s, px) => { const d = Math.max(16, Math.ceil(px * SC)); let m = SKGC.get(s); if (!m) { if (SKGC.size > 64) SKGC.clear(); SKGC.set(s, m = new Map()); } let c = m.get(d); if (!c) { if (m.size > 6) m.clear(); m.set(d, c = iconCanvas(iconOfSkill(s), d, '#ece6da', 1.7)); } return c; };
 // lúc chiêu vừa hồi xong: lóe sáng viền một nhịp
 const cdPrev = new Set(); // võ sĩ đang giữ trạng thái lóe hồi chiêu (xoá ở hudReset)
 function readyFlash(f, id, cd) { const m = f._cdp || (f._cdp = {}); let p = m[id]; if (!p) { p = m[id] = { cd, fl: 0 }; cdPrev.add(f); } let fl = p.fl; if (p.cd > 0 && cd <= 0) fl = 1; fl = Math.max(0, fl - 0.05); p.cd = cd; p.fl = fl; return fl; }
@@ -728,20 +746,22 @@ function hudEvent(e) {
   else if (e.k === 'pdodge') { const s = side(e.f); if (s >= 0) banner(s, 'NÉ HOÀN HẢO', 'PERFECT DODGE', HC.ink); }
   else if (e.k === 'rage') { const s = side(e.f); if (s >= 0) banner(s, 'NỘ HỒN', 'SOUL RAGE', HC.accL); }
 }
+const TFS2 = [null, null];
 function comboHUD(dt, b) {
-  const p1 = G.p1, fs = [p1, G.kind === 'duo' ? G.p2 : null], narrow = VW < 700, sa = Touch.safe, y0 = (narrow ? (VH > VW ? 150 : 104) : 98) * HK + sa.t;
-  fs.forEach((f, si) => { const C = HFX.combo[si]; if (!f) return; const foe = b.f.find((o) => o.team !== f.team && o.combo >= 2 && o.lastBy && (o.lastBy === f || o.lastBy.team === f.team)), n = foe ? foe.combo : 0;
+  TFS2[0] = G.p1; TFS2[1] = G.kind === 'duo' ? G.p2 : null;
+  const p1 = G.p1, fs = TFS2, narrow = VW < 700, sa = Touch.safe, y0 = (narrow ? (VH > VW ? 150 : 104) : 98) * HK + sa.t;
+  for (let si = 0; si < 2; si++) { const f = fs[si], C = HFX.combo[si]; if (!f) continue; let foe = null; for (const o of b.f) if (o.team !== f.team && o.combo >= 2 && o.lastBy && (o.lastBy === f || o.lastBy.team === f.team)) { foe = o; break; } const n = foe ? foe.combo : 0;
     if (n > C.n) { C.pop = 1; C.t = 0; C.best = Math.max(C.best, n); } if (n >= 2) { C.n = n; C.t = 0; } else C.t += dt; if (n < 2 && C.t > 0.7) C.n = 0; C.pop = Math.max(0, C.pop - dt * 5);
-    if (C.n < 2) return; const right = si === 1, x = right ? VW - 18 - sa.r : 18 + sa.l, a = n >= 2 ? 1 : Math.max(0, 1 - C.t / 0.7), s = 1 + C.pop * 0.12, hot = C.n >= 10;
+    if (C.n < 2) continue; const right = si === 1, x = right ? VW - 18 - sa.r : 18 + sa.l, a = n >= 2 ? 1 : Math.max(0, 1 - C.t / 0.7), s = 1 + C.pop * 0.12, hot = C.n >= 10;
     ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y0 + (narrow ? 30 : 36) * HK); ctx.scale(s * HK, s * HK); ctx.textAlign = right ? 'right' : 'left';
     const big = narrow ? 30 : 38; ctx.font = '400 ' + big + 'px ' + SERIF; const ns = C.n + '', nw = ctx.measureText(ns).width;
     ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,4,3,0.55)'; ctx.strokeText(ns, 0, 0); ctx.fillStyle = hot ? HC.accL : HC.ink; ctx.fillText(ns, 0, 0);
     ctx.font = '800 ' + (narrow ? 9 : 10) + 'px system-ui, sans-serif'; ls(3); const hx = right ? -nw - 8 : nw + 8; ctx.fillStyle = HC.mut; ctx.fillText(T('ĐÒN', 'HITS'), hx, -4);
     const lbl = C.n >= 15 ? T('VÔ SONG', 'UNSTOPPABLE') : C.n >= 10 ? T('KHỦNG KHIẾP', 'BRUTAL') : C.n >= 6 ? T('TUYỆT VỜI', 'GREAT') : '';
     if (lbl) { ctx.fillStyle = hot ? HC.accL : HC.mut; ctx.fillText(lbl, 0, narrow ? 14 : 16); } ls(0);
-    ctx.restore(); });
+    ctx.restore(); }
   // dòng chú thích: gạch chỉ + chữ in hoa giãn, trượt nhẹ vào rồi mờ đi
-  HFX.ban = HFX.ban.filter((B) => (B.t += dt) < 1.3);
+  { const A = HFX.ban; let j = 0; for (let i = 0; i < A.length; i++) if ((A[i].t += dt) < 1.3) A[j++] = A[i]; A.length = j; } // lọc tại chỗ (không cấp mảng mới mỗi khung)
   for (const B of HFX.ban) { const right = B.side === 1, k = Math.min(1, B.t / 0.15), out = B.t > 1 ? (B.t - 1) / 0.3 : 0, y = y0 + (narrow ? 56 : 66) * HK, dx = (1 - k) * 18 * (right ? 1 : -1);
     ctx.save(); ctx.globalAlpha = (1 - out) * k; ctx.font = '800 ' + Math.round((narrow ? 10 : 11) * HK) + 'px system-ui, sans-serif'; ls(3); const tw = ctx.measureText(B.s).width, x0 = right ? VW - 18 - sa.r + dx : 18 + sa.l + dx;
     ctx.fillStyle = B.c; ctx.fillRect(right ? x0 - 22 : x0, y - 4, 16, 1); ctx.textAlign = right ? 'right' : 'left'; ctx.fillText(B.s, right ? x0 - 30 : x0 + 30, y); ls(0);
@@ -971,7 +991,8 @@ function pauseInfo() { const k = G.kind, c = G.cfg || {}, m = scene.map, sub = [
   return { kind: k, title: T(n[0], n[1]), sub: sub.join(' · '), f: p, stats: st, rk, retry: k !== 'adv' && !rk, inFrame: window.parent !== window, tip: pzTip++,
     onMenu: () => { Hub.resume(); if (G && G.kind === 'adv') persist(true); rankForfeit(); toMenu(); } }; }
 Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTimeout(() => { const ov = [...document.querySelectorAll('.hub-ov')].pop(); if (!ov || ov.classList.contains('dsq-pause') || !ov.querySelector('[data-a="resume"]') || !Hub.paused) return; UI.pause(ov, pauseInfo()); }, 0); });
-Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(true, { bpm: 132 }); else if (!G || G.kind === 'demo') musicMode('menu'); });
+// tiếp tục: phòng tập / hướng dẫn vốn tắt nhạc → không bật nhạc trận
+Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') { if (!sandbox()) music(true, { bpm: 132 }); } else if (!G || G.kind === 'demo') musicMode('menu'); });
 
 // ---------- khởi động ----------
 // menu hiện TRƯỚC: vẽ phông trận minh hoạ (bakeMap) tốn 0,5–2 s trên điện thoại → để sau khung hình đầu tiên của menu,
@@ -1001,7 +1022,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout
 requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.js']) fetch(f, { priority: 'low' }).catch(() => {}); });
 setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
-window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; } };
+window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; }, run(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n && G; i++) update(STEP); }, get pf() { return PF; }, set pf(v) { PF = v && Object.assign(v, { up: 0, rn: 0, steps: 0, draws: 0, frames: 0 }); } };
 
 // ---------- toàn màn hình + gợi ý xoay ngang ----------
 (function () {
