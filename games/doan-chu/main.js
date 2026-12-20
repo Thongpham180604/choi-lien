@@ -95,6 +95,7 @@ function submit() {
   persist();
   render(true);
   Hub.sound.play(won ? 'win' : 'open');
+  if (won && !Hub.reducedMotion) setTimeout(() => { const rs = document.querySelectorAll('.row'), r = rs[st.rows.length - 1]; if (r) { r.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * 0.08 + 's'; }); r.classList.add('win'); } Hub.vibrate && Hub.vibrate([20, 40, 20]); }, 950);
   if (st.done) setTimeout(() => showEnd(false), Hub.reducedMotion ? 200 : 900);
 }
 

@@ -1,5 +1,6 @@
 // Đèn Giao Thông – bàn 3×4 dùng chung. Mỗi lượt: đặt đèn xanh vào ô trống, hoặc nâng xanh → vàng, vàng → đỏ. Ai tạo được 3 đèn cùng màu thẳng hàng là thắng.
-import { boardGame, Hub, T, text, orb, frame, lastMark } from './board.js';
+import { boardGame, Hub, T, text } from './board.js';
+import { orb, frame, lastMark } from './fx.js';
 import { cellAt } from './grid.js';
 const C = 4, R = 3, CS = 78, W = 360, OX = (W - C * CS) / 2, OY = 70, H = OY + R * CS + 60;
 const LC = ['#e9e1f7', '#3fb47a', '#f2c14e', '#e8536f'];

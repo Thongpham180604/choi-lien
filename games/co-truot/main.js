@@ -1,7 +1,7 @@
 // Cờ Trượt – bàn 4×4, mỗi bên 4 quân. Quân trượt theo 8 hướng tới khi gặp vật cản. Thắng khi 4 quân thẳng hàng ngang/dọc, xếp thành ô vuông 2×2, hoặc chiếm cả 4 góc. Bị dồn một quân vào góc bởi 3 quân đối thủ là thua.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, ring, board, pick2 } from './grid.js';
-import { lastMark } from './board.js';
+import { lastMark } from './fx.js';
 const N = 4, CS = 76, W = 360, OX = (W - N * CS) / 2, OY = 60, H = OY + N * CS + 40;
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 const WINS = []; for (let k = 0; k < 4; k++) { WINS.push([0, 1, 2, 3].map((x) => k * 4 + x)); WINS.push([0, 1, 2, 3].map((y) => y * 4 + k)); } for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) WINS.push([y * 4 + x, y * 4 + x + 1, y * 4 + x + 4, y * 4 + x + 5]); WINS.push([0, 3, 12, 15]);

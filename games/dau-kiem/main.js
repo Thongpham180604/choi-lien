@@ -1,5 +1,6 @@
 // Đấu Kiếm – hai kiếm sĩ trên đường đấu dọc. Chạm nhanh để đâm tới; lùi lại đúng lúc để gạt kiếm đối thủ (gạt thành công làm họ choáng). Bị dồn ra khỏi vạch cuối cũng mất điểm.
 import { duel, Hub, T, icon } from './duel.js';
+const GC = {}; // gradient tĩnh: tạo một lần, không cấp phát mỗi khung hình
 import { bong } from './kit.js';
 const W = 360, H = 600, CX = W / 2, END0 = H - 40, END1 = 40, REACH = 70, R = 18;
 duel({
@@ -27,13 +28,13 @@ duel({
     return { x: 0, y: Math.sin(performance.now() / 300) * 0.5, a: op.st !== 'lunge' && op.back <= 0 && Math.random() < 0.004 + lv * 0.0015 }; },
   onEnd(i, mode, wins) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) { Hub.unlock('win'); if (wins[1] === 0) Hub.unlock('flawless'); } },
   draw(ctx, g, t) {
-    const bg = ctx.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, '#2e2850'); bg.addColorStop(0.5, '#463c78'); bg.addColorStop(1, '#2e2850'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const bg = GC.bg1 || (GC.bg1 = (() => { const bg = ctx.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, '#2e2850'); bg.addColorStop(0.5, '#463c78'); bg.addColorStop(1, '#2e2850'); return bg; })()); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // khán đài hai bên: hàng người xem (bóng tròn) lắc lư nhẹ
     for (let side = 0; side < 2; side++) for (let r = 0; r < 3; r++) for (let k = 0; k < 15; k++) { const x = side ? W - 18 - r * 26 : 18 + r * 26, y = 40 + k * 38 + (r % 2) * 19, bob = Math.sin(t * 3 + k * 1.7 + r) * 1.5; ctx.fillStyle = ['#5b4f94', '#6a5da6', '#51477f'][(k + r) % 3]; ctx.beginPath(); ctx.arc(x, y + bob, 9, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y + 16 + bob, 12, 7, 0, Math.PI, 0); ctx.fill(); }
     // ánh đèn chiếu xuống đường đấu
-    const lg = ctx.createRadialGradient(CX, H / 2, 20, CX, H / 2, 300); lg.addColorStop(0, 'rgba(255,248,220,.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    const lg = GC.lg2 || (GC.lg2 = (() => { const lg = ctx.createRadialGradient(CX, H / 2, 20, CX, H / 2, 300); lg.addColorStop(0, 'rgba(255,248,220,.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)'); return lg; })()); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
     // đường đấu kim loại
-    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(CX - 58, 24, 116, H - 40); const pg = ctx.createLinearGradient(CX - 54, 0, CX + 54, 0); pg.addColorStop(0, '#b9b4cc'); pg.addColorStop(0.5, '#eeebf6'); pg.addColorStop(1, '#b9b4cc'); ctx.fillStyle = pg; ctx.fillRect(CX - 54, 20, 108, H - 40);
+    ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(CX - 58, 24, 116, H - 40); const pg = GC.pg3 || (GC.pg3 = (() => { const pg = ctx.createLinearGradient(CX - 54, 0, CX + 54, 0); pg.addColorStop(0, '#b9b4cc'); pg.addColorStop(0.5, '#eeebf6'); pg.addColorStop(1, '#b9b4cc'); return pg; })()); ctx.fillStyle = pg; ctx.fillRect(CX - 54, 20, 108, H - 40);
     ctx.strokeStyle = 'rgba(90,80,130,.18)'; ctx.lineWidth = 1; ctx.beginPath(); for (let y = 30; y < H - 20; y += 16) { ctx.moveTo(CX - 54, y); ctx.lineTo(CX + 54, y); } ctx.stroke();
     ctx.fillStyle = '#e8536f'; ctx.fillRect(CX - 54, END1 - 2, 108, 4); ctx.fillStyle = '#7b68c8'; ctx.fillRect(CX - 54, END0 - 2, 108, 4); ctx.fillStyle = '#8a83a8'; ctx.fillRect(CX - 54, H / 2 - 1, 108, 2);
     ctx.fillStyle = 'rgba(232,83,111,.18)'; ctx.fillRect(CX - 54, 20, 108, END1 - 20); ctx.fillStyle = 'rgba(123,104,200,.18)'; ctx.fillRect(CX - 54, END0, 108, H - 20 - END0);

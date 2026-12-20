@@ -74,6 +74,30 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "r5",
+      "icon": "🥉",
+      "name": "Xạ thủ",
+      "name_en": "Marksman",
+      "desc": "Vượt tới vòng 5",
+      "desc_en": "Reach round 5"
+    },
+    {
+      "id": "r10",
+      "icon": "🥇",
+      "name": "Thần tiễn",
+      "name_en": "Sharpshooter",
+      "desc": "Vượt tới vòng 10",
+      "desc_en": "Reach round 10"
+    },
+    {
+      "id": "bull10",
+      "icon": "🎯",
+      "name": "Mười hồng tâm",
+      "name_en": "Ten bullseyes",
+      "desc": "10 lần trúng hồng tâm trong một ván",
+      "desc_en": "10 bullseyes in one run"
     }
   ]
 }

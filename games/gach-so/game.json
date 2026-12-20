@@ -62,6 +62,30 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "turn8",
+      "icon": "🎯",
+      "name": "Một phát ăn tám",
+      "name_en": "Eight in one",
+      "desc": "Phá 8 khối trong một lượt bắn",
+      "desc_en": "Break 8 blocks with a single volley"
+    },
+    {
+      "id": "t100",
+      "icon": "🏰",
+      "name": "Trăm lượt",
+      "name_en": "Centurion",
+      "desc": "Trụ được 100 lượt",
+      "desc_en": "Survive 100 turns"
+    },
+    {
+      "id": "b500",
+      "icon": "🌋",
+      "name": "Máy nghiền gạch",
+      "name_en": "Brick crusher",
+      "desc": "Phá 500 khối trong một ván",
+      "desc_en": "Break 500 bricks in one game"
     }
   ]
 }

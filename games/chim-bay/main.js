@@ -57,21 +57,21 @@ function update(dt) {
 }
 function render() {
   const ctx = C.ctx, B = biome(), night = B === BIOME[2];
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, B.sky[0]); g.addColorStop(1, B.sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const g = B.grad || (B.grad = (() => { const q = ctx.createLinearGradient(0, 0, 0, H); q.addColorStop(0, B.sky[0]); q.addColorStop(1, B.sky[1]); return q; })()); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(255,255,255,.7)'; const off = (s.dist * 0.2) % 200;
   for (let i = -1; i < 3; i++) { const x = i * 200 - off + 40, y = 80 + (i & 1) * 60; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.arc(x + 26, y - 8, 26, 0, 7); ctx.arc(x + 54, y, 20, 0, 7); ctx.fill(); }
   if (night) { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let i = 0; i < 30; i++) ctx.fillRect((i * 97 - s.dist * 0.05) % W + (i * 97 - s.dist * 0.05 < 0 ? W : 0), (i * 53) % (H - 200), 2, 2); }
   if (B === BIOME[3]) { ctx.fillStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 40; i++) { const fx = (i * 61 + Math.sin(tg + i) * 12 - s.dist * 0.3) % W, fy = (i * 37 + tg * (30 + i % 5 * 8)) % H; ctx.beginPath(); ctx.arc(fx < 0 ? fx + W : fx, fy, 1.5 + (i % 3) * 0.6, 0, 7); ctx.fill(); } }
   ctx.fillStyle = B.hill; const o2 = (s.dist * 0.45) % 140; ctx.beginPath(); ctx.moveTo(0, H - 74); for (let x = -o2; x < W + 140; x += 140) { ctx.quadraticCurveTo(x + 35, H - 150, x + 70, H - 110); ctx.quadraticCurveTo(x + 105, H - 70, x + 140, H - 100); } ctx.lineTo(W, H - 74); ctx.fill();
   for (const p of s.pipes) { for (const [y0, y1] of [[0, p.y], [p.y + p.g, H - 74]]) { ctx.fillStyle = B.pole[0]; ctx.fillRect(p.x, y0, PW, y1 - y0); ctx.fillStyle = B.pole[1]; for (let y = y0 + 30; y < y1; y += 46) ctx.fillRect(p.x, y, PW, 5); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(p.x + 8, y0, 8, y1 - y0); } ctx.fillStyle = B.pole[2]; ctx.fillRect(p.x - 5, p.y - 14, PW + 10, 14); ctx.fillRect(p.x - 5, p.y + p.g, PW + 10, 14); }
-  for (const c of s.coins) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 8 * Math.abs(Math.cos(tg * 4)) + 2, 9, 0, 0, 7); ctx.fill(); }
+  for (const c of s.coins) { const cw = 8 * Math.abs(Math.cos(tg * 4)) + 2; ctx.fillStyle = '#c98f1e'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 1.5, cw, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f7c948'; ctx.beginPath(); ctx.ellipse(c.x, c.y, cw, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.beginPath(); ctx.ellipse(c.x - cw * 0.3, c.y - 3, cw * 0.25, 3, 0, 0, 7); ctx.fill(); }
   ctx.fillStyle = B.ground; ctx.fillRect(0, H - 74, W, 74); ctx.fillStyle = '#8fd3a6'; ctx.fillRect(0, H - 74, W, 12); ctx.fillStyle = 'rgba(0,0,0,.08)'; const o3 = s.dist % 30; for (let x = -o3; x < W; x += 30) ctx.fillRect(x, H - 56, 14, 4);
   const wing = Math.sin(tg * (state === 'run' ? 30 : 10)) * 0.6;
   ctx.save(); ctx.translate(110, s.y); ctx.rotate(s.rot); ctx.fillStyle = '#fde3a0'; ctx.beginPath(); ctx.ellipse(-12, 2, 12, 6, -0.6 + wing, 0, 7); ctx.fill(); ctx.restore();
   bong(ctx, 110, s.y, 15, { rot: s.rot * 0.6, c: ch.c }); hat(ctx, 110, s.y, 15, s.rot * 0.6, ch.hat);
   panel(ctx, 10, H - 40, 74, 26, 13, 'rgba(255,255,255,.85)'); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(24, H - 27, 7, 0, 7); ctx.fill(); text(ctx, String(wallet.n + s.got), 36, H - 22, 13, '#352d5c', 'left', 900);
   P.draw(ctx);
-  text(ctx, String(s.score), W / 2, 70, 44, '#ffffff', 'center', 900); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.strokeText(String(s.score), W / 2, 70);
+  ctx.save(); ctx.font = '900 46px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(53,45,92,.55)'; ctx.strokeText(String(s.score), W / 2, 72); ctx.fillStyle = '#fff'; ctx.fillText(String(s.score), W / 2, 72); ctx.restore();
   if (state === 'ready') prompt(ctx, W, H, T('Chạm để bay', 'Tap to fly'), T('Kỷ lục: ', 'Best: ') + (Hub.best(mode) || 0) + ' · ' + T('Huy chương: 15 · 40 · 80', 'Medals: 15 · 40 · 80'));
 }
 // Mũ/phụ kiện của nhân vật
