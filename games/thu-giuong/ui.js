@@ -1,0 +1,167 @@
+// Thủ Giường – màn hình menu, thiết lập trận, cửa hàng, nâng cấp đội, tạm dừng, cài đặt, hồ sơ
+import { SHOP, SHOP_CATS, ITEMS, UPGRADES, TRAPS, TRAP_COST, RES, THEMES, TEAMS, TOOL_TIERS } from './data.js';
+import { itemIcon, SKINS } from './atlas.js';
+import { DIFF } from './ai.js';
+import { CAMPAIGN, COURSES, dailyCfg, MODS } from './modes.js';
+import { AURAS, KILLFX, xpNeed, nextUnlock } from './prog.js';
+import { resIcon } from './hud.js';
+const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
+const L = (o) => T(o.vi, o.en);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export class UI {
+  constructor(root, app) { this.root = root; this.app = app; this.layer = document.createElement('div'); this.layer.className = 'menus'; root.appendChild(this.layer); this.qs = app.prof.quick || { teams: 2, size: 1, diff: 1, theme: -1 }; }
+  clear() { this.layer.innerHTML = ''; this.layer.className = 'menus'; }
+  click() { this.app.sfx('click'); }
+  screen(cls, html) { this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
+  bind(box, map) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); }
+  // ---------- menu chính ----------
+  main() {
+    const a = this.app, p = a.prof; const need = xpNeed(p.level);
+    const nu = nextUnlock(p.level);
+    const box = this.screen('main', `
+      <div class="logo"><div class="lg1">${T('THỦ GIƯỜNG', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
+      <div class="mgrid">
+        <button class="mb big" data-a="quick"><span>⚔️</span><b>${T('Đấu nhanh', 'Quick match')}</b><small>${T('2–4 đội · máy thông minh', '2–4 teams · smart bots')}</small></button>
+        <button class="mb" data-a="camp"><span>📜</span><b>${T('Chiến dịch', 'Campaign')}</b><small>${Object.values(p.camp).reduce((s, v) => s + v, 0)}/36 ★</small></button>
+        <button class="mb" data-a="two"><span>👥</span><b>${T('2 người', '2 players')}</b><small>${T('Chia đôi màn hình', 'Split screen')}</small></button>
+        <button class="mb" data-a="prac"><span>🧱</span><b>${T('Luyện tập', 'Practice')}</b><small>${T('Bắc cầu · sân tập', 'Bridging · arena')}</small></button>
+        <button class="mb" data-a="daily"><span>📅</span><b>${T('Thử thách ngày', 'Daily challenge')}</b><small>${p.daily[Hub.daily.key] ? '✓ ' + T('Đã xong', 'Done') : T('Phần thưởng ×2 XP', 'Reward ×2 XP')}</small></button>
+      </div>
+      <div class="lvbar"><b>${T('Cấp', 'Lv')} ${p.level}</b><i><u style="width:${Math.round(p.xp / need * 100)}%"></u></i><small>${p.xp}/${need} XP${nu ? ' · ' + T('Mở khoá tiếp', 'Next unlock') + ': ' + esc(L(nu)) + ' (' + T('cấp', 'lv') + ' ' + nu.lvl + ')' : ''}</small></div>
+      <div class="mfoot"><button class="sb2" data-a="prof">🎖️ ${T('Hồ sơ & trang phục', 'Profile & looks')}</button><button class="sb2" data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button class="sb2" data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button></div>`);
+    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp() });
+  }
+  seg(name, opts, cur) { return `<div class="seg" data-seg="${name}">` + opts.map(([v, lab]) => `<button data-a="seg" data-v="${name}:${v}" aria-pressed="${String(v) === String(cur)}">${lab}</button>`).join('') + '</div>'; }
+  quick() {
+    const q = this.qs;
+    const box = this.screen('panel', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>⚔️ ${T('Đấu nhanh', 'Quick match')}</h2></div>
+      <div class="form">
+        <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2'], [3, '3'], [4, '4']], q.teams)}
+        <label>${T('Cỡ đội', 'Team size')}</label>${this.seg('size', [[1, T('Đơn', 'Solo')], [2, T('Đôi (có đồng đội máy)', 'Duo (bot partner)')]], q.size)}
+        <label>${T('Độ khó máy', 'Bot difficulty')}</label>${this.seg('diff', DIFF.map((d, i) => [i, L(d)]), q.diff)}
+        <label>${T('Bản đồ', 'Map')}</label>${this.seg('theme', [[-1, '🎲 ' + T('Ngẫu nhiên', 'Random')]].concat(THEMES.map((t, i) => [i, L(t)])), q.theme)}
+      </div>
+      <button class="go" data-a="go">▶ ${T('Vào trận', 'Start match')}</button>`);
+    this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = +val; this.app.prof.quick = q; this.quick(); }, go: () => this.app.startQuick(q) });
+  }
+  two() {
+    const q = this.qs2 || (this.qs2 = { mode: 'vs', bots: 0, diff: 1, theme: -1 });
+    const box = this.screen('panel', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>👥 ${T('2 người cùng máy', '2 players, one device')}</h2></div>
+      <div class="form">
+        <label>${T('Kiểu chơi', 'Mode')}</label>${this.seg('mode', [['vs', T('Đối đầu', 'Versus')], ['coop', T('Cùng đội đánh máy', 'Co-op vs bots')]], q.mode)}
+        ${q.mode === 'vs' ? `<label>${T('Thêm đội máy', 'Extra bot teams')}</label>${this.seg('bots', [[0, '0'], [1, '1'], [2, '2']], q.bots)}` : ''}
+        <label>${T('Độ khó máy', 'Bot difficulty')}</label>${this.seg('diff', DIFF.map((d, i) => [i, L(d)]), q.diff)}
+        <label>${T('Bản đồ', 'Map')}</label>${this.seg('theme', [[-1, '🎲']].concat(THEMES.map((t, i) => [i, L(t)])), q.theme)}
+        <p class="note">${Hub.isTouch ? T('Mỗi người giữ một nửa màn hình: cần ảo bên trái, nút bấm bên phải của nửa mình.', 'Each player holds one half of the screen: stick on the left, buttons on the right of your half.') : T('Người 1: W A S D + chuột (nhấp để khoá chuột), Space nhảy, Shift ngồi, 1–9 chọn đồ, E cửa hàng.<br>Người 2: phím mũi tên đi, I J K L nhìn, U đánh, O đặt/dùng, Enter nhảy, M ngồi, Y/P đổi đồ, H cửa hàng.<br>Tay cầm: mỗi tay cầm điều khiển một người.', 'Player 1: W A S D + mouse (click to lock), Space jump, Shift sneak, 1–9 items, E shop.<br>Player 2: arrows move, I J K L look, U attack, O place/use, Enter jump, M sneak, Y/P items, H shop.<br>Gamepads: one pad per player.')}</p>
+      </div>
+      <button class="go" data-a="go">▶ ${T('Bắt đầu', 'Start')}</button>`);
+    this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = isNaN(+val) ? val : +val; this.two(); }, go: () => this.app.startTwo(q) });
+  }
+  camp() {
+    const p = this.app.prof; let open = true;
+    const box = this.screen('panel', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>📜 ${T('Chiến dịch', 'Campaign')}</h2></div>
+      <p class="note">${T('★ hoàn thành · ★★ không chết lần nào · ★★★ nhanh hơn thời gian chuẩn', '★ complete · ★★ never die · ★★★ beat the par time')}</p>
+      <div class="clist">${CAMPAIGN.map((c, i) => { const st = p.camp[c.id] || 0; const lock = !open; if (!st) open = false; return `<button class="cm${lock ? ' lock' : ''}" data-a="${lock ? '' : 'go'}" data-v="${i}" ${lock ? 'disabled' : ''}><em>${i + 1}</em><span><b>${esc(L(c))}</b><small>${esc(T(c.d[0], c.d[1]))}</small></span><i>${lock ? '🔒' : '★'.repeat(st) + '<s>' + '★'.repeat(3 - st) + '</s>'}</i></button>`; }).join('')}</div>`);
+    this.bind(box, { back: () => this.main(), go: (v) => this.app.startCampaign(+v) });
+  }
+  prac() {
+    const p = this.app.prof; const medal = (c) => { const b = p.prac[c.id]; if (!b) return '—'; return (b <= c.medal[0] ? '🥇' : b <= c.medal[1] ? '🥈' : b <= c.medal[2] ? '🥉' : '') + ' ' + b.toFixed(1) + 's'; };
+    const box = this.screen('panel', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>🧱 ${T('Luyện tập', 'Practice')}</h2></div>
+      <h3>${T('Bài bắc cầu (khối vô hạn, tính giờ)', 'Bridging courses (infinite blocks, timed)')}</h3>
+      <div class="clist">${COURSES.map((c, i) => `<button class="cm" data-a="course" data-v="${i}"><em>${i + 1}</em><span><b>${esc(L(c))}</b><small>🥇 ${c.medal[0]}s · 🥈 ${c.medal[1]}s · 🥉 ${c.medal[2]}s</small></span><i>${medal(c)}</i></button>`).join('')}</div>
+      <h3>${T('Sân tập', 'Training arena')}</h3>
+      <div class="clist"><button class="cm" data-a="arena"><em>🎯</em><span><b>${T('Sân tập tự do', 'Free training')}</b><small>${T('Mua miễn phí mọi thứ, thử vũ khí trên bù nhìn, tập phá giường', 'Everything is free – try weapons on dummies, practice breaking beds')}</small></span><i>›</i></button></div>`);
+    this.bind(box, { back: () => this.main(), course: (v) => this.app.startCourse(+v), arena: () => this.app.startArena() });
+  }
+  daily() {
+    const d = dailyCfg(Hub.daily.seed); const done = this.app.prof.daily[Hub.daily.key];
+    const box = this.screen('panel', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>📅 ${T('Thử thách ngày', 'Daily challenge')} · ${Hub.daily.label()}</h2></div>
+      <div class="dcard"><p><b>${T('Bản đồ', 'Map')}:</b> ${esc(L(THEMES[d.theme]))}</p><p><b>${T('Biến thể', 'Twist')}:</b> ${esc(L(d.mod))}</p><p><b>${T('Đối thủ', 'Opponents')}:</b> ${d.teams - 1} ${T('đội', 'teams')} · ${esc(L(DIFF[d.diff]))}</p><p>${done ? '✓ ' + T('Bạn đã thắng thử thách hôm nay! Chơi lại để luyện tay.', 'You beat today\'s challenge! Replay for practice.') : T('Thắng để nhận gấp đôi XP.', 'Win to earn double XP.')}</p></div>
+      <button class="go" data-a="go">▶ ${T('Chiến!', 'Fight!')}</button>`);
+    this.bind(box, { back: () => this.main(), go: () => this.app.startDaily(d) });
+  }
+  profile(tab = 'look') {
+    const a = this.app, p = a.prof, s = p.stats;
+    const lockTxt = (lv) => '🔒 ' + T('Cấp', 'Lv') + ' ' + lv;
+    const ach = (Hub.meta.achievements || []); const un = Hub.unlocked() || {};
+    const box = this.screen('panel wide', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>🎖️ ${T('Hồ sơ', 'Profile')} · ${T('Cấp', 'Level')} ${p.level}</h2></div>
+      ${this.seg('tab', [['look', T('Trang phục', 'Looks')], ['stats', T('Thống kê', 'Stats')], ['ach', T('Thành tích', 'Achievements')]], tab)}
+      ${tab === 'look' ? `
+      <div class="lookrow"><canvas class="skprev" width="240" height="300"></canvas><div class="looks">
+        <h3>${T('Nhân vật', 'Character')}</h3><div class="chips">${SKINS.map((k) => `<button class="chip${p.skin === k.id ? ' on' : ''}" data-a="${p.level >= k.lvl ? 'skin' : ''}" data-v="${k.id}" ${p.level >= k.lvl ? '' : 'disabled'}>${esc(L(k))}${p.level >= k.lvl ? '' : '<small>' + lockTxt(k.lvl) + '</small>'}</button>`).join('')}</div>
+        <h3>${T('Màu da', 'Skin tone')}</h3><div class="chips">${[0, 1, 2, 3, 4].map((t) => `<button class="chip tone t${t}${p.tone === t ? ' on' : ''}" data-a="tone" data-v="${t}" aria-label="${t + 1}"></button>`).join('')}</div>
+        <h3>${T('Hào quang vũ khí', 'Weapon aura')}</h3><div class="chips">${AURAS.map((k) => `<button class="chip${p.aura === k.id ? ' on' : ''}" data-a="${p.level >= k.lvl ? 'aura' : ''}" data-v="${k.id}" ${p.level >= k.lvl ? '' : 'disabled'}>${esc(L(k))}${p.level >= k.lvl ? '' : '<small>' + lockTxt(k.lvl) + '</small>'}</button>`).join('')}</div>
+        <h3>${T('Hiệu ứng hạ gục', 'Kill effect')}</h3><div class="chips">${KILLFX.map((k) => `<button class="chip${p.killfx === k.id ? ' on' : ''}" data-a="${p.level >= k.lvl ? 'kfx' : ''}" data-v="${k.id}" ${p.level >= k.lvl ? '' : 'disabled'}>${esc(L(k))}${p.level >= k.lvl ? '' : '<small>' + lockTxt(k.lvl) + '</small>'}</button>`).join('')}</div>
+      </div></div>` : tab === 'stats' ? `
+      <div class="stats">${[[T('Trận', 'Matches'), s.matches], [T('Thắng', 'Wins'), s.wins], [T('Tỉ lệ thắng', 'Win rate'), s.matches ? Math.round(s.wins / s.matches * 100) + '%' : '—'], [T('Hạ gục', 'Kills'), s.kills], [T('Hạ gục cuối', 'Final kills'), s.finals], [T('Giường đã phá', 'Beds broken'), s.beds], [T('Số lần chết', 'Deaths'), s.deaths], [T('K/D', 'K/D'), (s.kills / Math.max(1, s.deaths)).toFixed(2)], [T('Đẩy xuống vực', 'Void knockouts'), s.voids], [T('Khối đã đặt', 'Blocks placed'), s.placed], [T('Khối đã phá', 'Blocks broken'), s.broken], [T('Thời gian chơi', 'Time played'), Math.round(s.time / 60) + ' ' + T('phút', 'min')]].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>` : `
+      <div class="achl">${ach.map((x) => `<div class="ac${un[x.id] ? ' on' : ''}"><span>${x.icon}</span><b>${esc(T(x.name, x.name_en))}</b><small>${esc(T(x.desc, x.desc_en))}</small></div>`).join('')}</div>`}`);
+    this.bind(box, { back: () => { a.saveProf(); this.main(); }, seg: (v) => this.profile(v.split(':')[1]), skin: (v) => { p.skin = v; this.profile(); }, tone: (v) => { p.tone = +v; this.profile(); }, aura: (v) => { p.aura = v; this.profile(); }, kfx: (v) => { p.killfx = v; this.profile(); } });
+    const cv = box.querySelector('.skprev'); if (cv) a.previewSkin(cv);
+  }
+  settings(back) {
+    const s = this.app.prof.set;
+    const rng = (k, lab, mn, mx, st, fmt) => `<label class="rg">${lab}<input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-k="${k}"><output>${fmt ? fmt(s[k]) : s[k]}</output></label>`;
+    const tg = (k, lab) => `<button class="tgl" data-a="tg" data-v="${k}" role="switch" aria-checked="${!!s[k]}">${lab}<i></i></button>`;
+    const box = this.screen('panel', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>⚙️ ${T('Cài đặt', 'Settings')}</h2></div>
+      <div class="form">
+        ${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
+        ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
+        <label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
+        <label>${T('Góc máy mặc định', 'Default camera')}</label>${this.seg('cam', [[0, T('Thứ nhất', 'First person')], [1, T('Thứ ba', 'Third person')]], s.cam)}
+        ${tg('autoJump', T('Tự nhảy bậc (cảm ứng/tay cầm)', 'Auto-jump (touch/gamepad)'))}
+        ${tg('autoSprint', T('Luôn chạy nhanh', 'Always sprint'))}
+        ${tg('invertY', T('Đảo trục dọc', 'Invert look Y'))}
+        ${tg('bob', T('Lắc góc nhìn khi đi', 'View bobbing'))}
+        ${tg('shake', T('Rung màn hình', 'Screen shake'))}
+        ${tg('hints', T('Gợi ý trong trận', 'In-game hints'))}
+      </div>`);
+    this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.settings(back); }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); } });
+    box.addEventListener('input', (e) => { const r = e.target.closest('[data-k]'); if (!r) return; s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.dataset.k === 'sens' ? (+r.value).toFixed(2) : r.value; this.app.applySettings(); });
+  }
+  loading(txt) { this.screen('loading', `<div class="ld"><div class="spin"></div><p>${esc(txt)}</p></div>`); }
+}
+
+// ---------- cửa hàng trong trận (gắn vào khung nhìn của người chơi) ----------
+export class Shop {
+  constructor(view, app, hi) { this.view = view; this.app = app; this.hi = hi; this.el = null; this.cat = 'blocks'; this.kind = 'shop'; }
+  get open() { return !!this.el; }
+  show(kind) { this.kind = kind; if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.el.addEventListener('pointerdown', (e) => this.onClick(e)); this.el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); } this.render(); }
+  close() { if (this.el) { this.el.remove(); this.el = null; } }
+  render() {
+    const g = this.app.game, p = this.app.humans[this.hi], atlas = this.app.atlas; if (!this.el || !p) return;
+    const rc = (c) => c.map((v, i) => v ? `<span class="cost r${i}${p.res[i] < v ? ' no' : ''}"><img src="${resIcon(atlas, i)}" alt="">${v}</span>` : '').join('');
+    const resBar = `<div class="sres">${RES.map((r, i) => `<span class="rc r${i}"><img src="${resIcon(atlas, i)}" alt=""><b>${p.res[i]}</b></span>`).join('')}</div>`;
+    let body = '';
+    if (this.kind === 'shop') {
+      const list = SHOP.filter((e) => e.cat === this.cat);
+      body = `<div class="stabs">${SHOP_CATS.map((c) => `<button data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}"><img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt=""><span>${esc(L(c))}</span></button>`).join('')}</div>
+        <div class="sbody"><div class="sgrid">${list.map((e) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor'][e.arm]) : L(it);
+          const poor = c && !g.canAfford(p, c) && !g.cfg.freeShop; return `<button class="si${owned || !c ? ' own' : ''}${poor ? ' poor' : ''}" data-a="buy" data-v="${e.id}"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}<b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${owned || !c ? '✓ ' + T('Đã có', 'Owned') : g.cfg.freeShop ? T('Miễn phí', 'Free') : rc(c)}</span></button>`; }).join('')}</div></div>`;
+    } else {
+      const Tm = g.teams[p.team];
+      body = `<div class="sbody"><div class="sgrid upg">${UPGRADES.map((u) => { const lv = Tm.upg[u.id], c = g.upgCost(p.team, u.id); const poor = c != null && p.res[2] < c && !g.cfg.freeShop; return `<button class="si${c == null ? ' own' : ''}${poor ? ' poor' : ''}" data-a="upg" data-v="${u.id}"><img src="${u.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, u.ic, p.team)}" alt=""><b>${esc(L(u))} ${u.max > 1 ? '<i class="lv">' + '●'.repeat(lv) + '○'.repeat(u.max - lv) + '</i>' : ''}</b><small>${esc(T(u.d[0], u.d[1]))}</small><span class="pr">${c == null ? '✓ ' + T('Tối đa', 'Maxed') : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div>
+        <h4>${T('Bẫy đảo (kích hoạt khi kẻ địch đặt chân lên đảo)', 'Island traps (trigger when an enemy sets foot on your island)')} · ${T('hàng chờ', 'queue')}: ${Tm.traps.map((t) => '[' + esc(L(TRAPS.find((x) => x.id === t))) + ']').join(' ') || '—'}</h4>
+        <div class="sgrid upg">${TRAPS.map((t) => { const c = Tm.traps.length < 3 ? TRAP_COST[Tm.traps.length] : null; const poor = c != null && p.res[2] < c && !g.cfg.freeShop; return `<button class="si noimg${c == null ? ' own' : ''}${poor ? ' poor' : ''}" data-a="trap" data-v="${t.id}"><b>${esc(L(t))}</b><small>${esc(T(t.d[0], t.d[1]))}</small><span class="pr">${c == null ? T('Đầy', 'Full') : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div></div>`;
+    }
+    this.el.innerHTML = `<div class="shead"><h3>${this.kind === 'shop' ? '🛒 ' + T('Cửa hàng', 'Shop') : '⬆ ' + T('Nâng cấp đội', 'Team upgrades')}</h3>${resBar}<button class="sx" data-a="close" aria-label="${T('Đóng', 'Close')}">✕</button></div>${body}
+      <p class="shint">${Hub.isTouch ? '' : T('E hoặc Esc để đóng · trận đấu vẫn tiếp diễn!', 'E or Esc to close · the match keeps going!')}</p>`;
+  }
+  onClick(e) {
+    const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+    const g = this.app.game, p = this.app.humans[this.hi], a = b.dataset.a, v = b.dataset.v;
+    if (a === 'close') { this.app.closeShop(this.hi); return; }
+    if (a === 'cat') { this.cat = v; this.app.sfx('click'); this.render(); return; }
+    let r;
+    if (a === 'buy') r = g.buy(p, v); else if (a === 'upg') r = g.buyUpgrade(p, v); else if (a === 'trap') r = g.buyTrap(p, v);
+    if (r === 'ok') { b.classList.add('flash'); this.app.onBought(this.hi, v); setTimeout(() => this.render(), 120); }
+    else { this.app.sfx('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); const msg = { poor: T('Không đủ tài nguyên', 'Not enough resources'), full: T('Túi đồ đầy', 'Inventory full'), owned: T('Đã sở hữu', 'Already owned'), max: T('Đã tối đa', 'Maxed out') }[r]; if (msg) this.app.huds[this.hi].popup(msg, 'bad'); }
+  }
+}

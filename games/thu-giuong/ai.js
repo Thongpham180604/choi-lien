@@ -1,0 +1,339 @@
+// Thủ Giường – trí tuệ máy: thu thập, mua đồ, xây phòng thủ giường, bắc cầu tấn công, giao chiến
+import { ITEMS, BLOCKS, B, SHOP, UPGRADES, TRAPS } from './data.js';
+import { angDiff, clamp } from './math.js';
+import { G } from './world.js';
+
+export const DIFF = [
+  { id: 'easy', vi: 'Dễ', en: 'Easy', react: 0.55, aim: 0.22, turn: 4.5, place: 0.42, cps: 0.55, strafe: 0.2, jumpCrit: 0, clutch: 0, fireball: 0, bow: 0.2, rushAt: 75, buyMul: 0.6, sneakBridge: true },
+  { id: 'normal', vi: 'Thường', en: 'Normal', react: 0.32, aim: 0.12, turn: 7.5, place: 0.3, cps: 0.42, strafe: 0.45, jumpCrit: 0.2, clutch: 0.25, fireball: 0.3, bow: 0.5, rushAt: 55, buyMul: 0.85, sneakBridge: true },
+  { id: 'hard', vi: 'Khó', en: 'Hard', react: 0.2, aim: 0.06, turn: 11, place: 0.2, cps: 0.38, strafe: 0.75, jumpCrit: 0.5, clutch: 0.6, fireball: 0.6, bow: 0.8, rushAt: 40, buyMul: 1, sneakBridge: false },
+  { id: 'insane', vi: 'Điên cuồng', en: 'Insane', react: 0.12, aim: 0.03, turn: 16, place: 0.15, cps: 0.34, strafe: 0.95, jumpCrit: 0.75, clutch: 0.9, fireball: 0.8, bow: 1, rushAt: 30, buyMul: 1.15, sneakBridge: false },
+];
+// thứ tự mua sắm (id cửa hàng, điều kiện)
+const PLAN = [
+  ['wool', (g, p) => g.count(p, 'wool') < 32],
+  ['sw1', (g, p) => g.bestSword(p) < 1],
+  ['armor1', (g, p) => p.armor < 1],
+  ['wool', (g, p) => g.count(p, 'wool') < 48],
+  ['pick0', (g, p) => p.tiers.pick < 0],
+  ['sw2', (g, p) => g.bestSword(p) < 2],
+  ['shears', (g, p) => !p.hasShears],
+  ['fireball', (g, p, d) => d.fireball > 0 && g.count(p, 'fireball') < 1],
+  ['heal', (g, p) => g.count(p, 'heal') < 1],
+  ['armor2', (g, p) => p.armor < 2],
+  ['plank', (g, p) => g.count(p, 'plank') < 16],
+  ['bow', (g, p, d) => d.bow > 0.4 && g.count(p, 'bow') < 1],
+  ['arrow', (g, p, d) => d.bow > 0.4 && g.count(p, 'bow') > 0 && g.count(p, 'arrow') < 16],
+  ['pick0', (g, p) => p.tiers.pick < 2],
+  ['axe0', (g, p) => p.tiers.axe < 1],
+  ['tnt', (g, p, d) => d.fireball > 0.5 && g.count(p, 'tnt') < 1],
+  ['sw3', (g, p) => g.bestSword(p) < 3],
+  ['armor3', (g, p) => p.armor < 3],
+  ['apple', (g, p) => g.count(p, 'apple') < 2],
+  ['rock', (g, p) => g.count(p, 'rock') < 12],
+];
+
+
+// ---------- tìm đường trên mặt đất có sẵn (A*) ----------
+const NAV_MAX = 3500;
+export function findPath(w, sx, sy, sz, gx, gy, gz) {
+  const key = (x, y, z) => (y * w.sz + z) * w.sx + x;
+  const stand = (x, y, z) => { if (!w.in(x, y, z)) return false; return w.solidAt(x, y - 1, z) && !w.solidAt(x, y, z) && !w.solidAt(x, y + 1, z); };
+  // điểm xuất phát: ô đứng gần nhất
+  if (!stand(sx, sy, sz)) { if (stand(sx, sy + 1, sz)) sy++; else if (stand(sx, sy - 1, sz)) sy--; else return null; }
+  const open = [], came = new Map(), gS = new Map(); const h = (x, y, z) => Math.hypot(x - gx, z - gz) + Math.abs(y - gy) * 0.5;
+  const k0 = key(sx, sy, sz); gS.set(k0, 0); open.push([h(sx, sy, sz), 0, sx, sy, sz]); came.set(k0, -1);
+  let best = [sx, sy, sz], bh = h(sx, sy, sz), n = 0;
+  while (open.length && n < NAV_MAX) {
+    // lấy phần tử f nhỏ nhất (đống nhị phân đơn giản)
+    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+    const cur = open[bi]; open[bi] = open[open.length - 1]; open.pop(); n++;
+    const [, g0, x, y, z] = cur; const hc = h(x, y, z);
+    if (hc < bh) { bh = hc; best = [x, y, z]; }
+    if (Math.abs(x - gx) <= 1 && Math.abs(z - gz) <= 1 && Math.abs(y - gy) <= 2) { best = [x, y, z]; break; }
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, nz = z + dz;
+      for (const dy of [0, 1, -1, -2, -3]) {
+        const ny = y + dy; if (!stand(nx, ny, nz)) continue;
+        if (dy > 0 && w.solidAt(x, y + 2, z)) continue;
+        if (dy < 0) { let ok = true; for (let k = 0; k > dy; k--) if (w.solidAt(nx, y + k, nz) || w.solidAt(nx, y + k + 1, nz)) ok = false; if (!ok) continue; }
+        const nk = key(nx, ny, nz), ng = g0 + 1 + (dy > 0 ? 0.6 : dy < 0 ? 0.2 : 0);
+        if (gS.has(nk) && gS.get(nk) <= ng) break;
+        gS.set(nk, ng); came.set(nk, key(x, y, z)); open.push([ng + h(nx, ny, nz) * 1.1, ng, nx, ny, nz]); break;
+      }
+    }
+  }
+  // dựng lại đường tới ô tốt nhất
+  const path = []; let k = key(best[0], best[1], best[2]);
+  while (k !== -1 && k != null) { const x = k % w.sx, z = ((k / w.sx) | 0) % w.sz, y = (k / (w.sx * w.sz)) | 0; path.push([x + 0.5, y, z + 0.5]); k = came.get(k); if (path.length > 400) break; }
+  path.reverse(); return { path, full: bh < 2 };
+}
+
+export class Bot {
+  constructor(game, p, diff, role) {
+    this.g = game; this.p = p; this.d = DIFF[diff] || DIFF[1]; this.role = role || 'rush';
+    this.state = 'gather'; this.t = 0; this.react = 0; this.enemy = null; this.target = null; this.defended = 0; this.stuck = 0; this.last = [p.x, p.z]; this.side = 1; this.sideT = 0;
+    this.placeT = 0; this.aimOff = [0, 0]; this.aimT = 0; this.avoidT = 0; this.avoidDir = 1; this.wantYaw = p.yaw; this.wantPitch = 0; this.gatherT = 12 + Math.random() * 10; this.buyT = 0; this.home = game.map.teams[p.team];
+    this.thinkT = 0; this.plan = null; this.chaseT = 0; this.jumpT = 0; this.bridging = false;
+  }
+  think(dt) {
+    const g = this.g, p = this.p, c = p.ctl, d = this.d;
+    c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; c.sneak = false; c.sprint = false; c.autoJump = true; c.edge = false;
+    this.t += dt; this.react -= dt; this.placeT -= dt; this.aimT -= dt; this.buyT -= dt; this.sideT -= dt; this.thinkT -= dt;
+    if (this.aimT <= 0) { this.aimT = 0.4 + Math.random() * 0.5; this.aimOff = [(Math.random() - 0.5) * d.aim * 2, (Math.random() - 0.5) * d.aim * 1.4]; }
+    // cứu nguy: đang rơi xuống hư không → đặt khối dưới chân
+    if (!p.onGround && p.vy < -6 && this.noGround(p.x, p.y, p.z, 6) && Math.random() < d.clutch * dt * 8) { this.selBlock(); const y = Math.floor(p.y) - 1; if (this.g.canPlaceAt(Math.floor(p.x), y, Math.floor(p.z), p)) this.place(Math.floor(p.x), y, Math.floor(p.z), true); }
+    // uống thuốc khi máu thấp
+    if (p.hp < 7 && p.useCd <= 0) { for (const id of ['heal', 'apple']) { const i = p.inv.findIndex((s) => s && s.id === id); if (i >= 0) { p.sel = i; c.use = true; this.turn(dt); return; } } }
+    // kẻ địch gần
+    if (this.thinkT <= 0) { this.thinkT = 0.25; this.enemy = this.findEnemy(); this.decide(); }
+    if (this.enemy && this.enemy.alive) { const e = this.enemy; const dist = Math.hypot(e.x - p.x, e.z - p.z); if (dist < (this.state === 'defend' ? 16 : 11) || this.state === 'hunt') { this.fight(e, dist, dt); this.turn(dt); return; } }
+    switch (this.state) {
+      case 'gather': this.gather(dt); break;
+      case 'shop': this.goShop(dt); break;
+      case 'defend': this.defend(dt); break;
+      case 'rush': this.rush(dt); break;
+      case 'hunt': this.rush(dt); break;
+      case 'crys': this.goCrys(dt); break;
+      case 'home': { const sp = this.home.spawn; if (this.moveTo(sp[0], sp[1], sp[2], dt, 2, false)) { this.state = 'gather'; this.gatherT = this.t + 8; } break; }
+    }
+    this.turn(dt);
+  }
+  // ---------- quyết định ----------
+  decide() {
+    const g = this.g, p = this.p, T = g.teams[p.team];
+    const wool = g.count(p, 'wool') + g.count(p, 'plank') + g.count(p, 'rock');
+    const want = this.nextBuy();
+    const nearHome = this.dist2(this.home.c) < 14;
+    if (this.state === 'gather' && this.t > this.gatherT) this.state = (want && nearHome) ? 'shop' : 'rush';
+    if (this.state !== 'shop' && want && nearHome && this.buyT <= 0) this.state = 'shop';
+    if (this.state === 'shop' && !want) this.state = T.bed && this.defended < 2 && wool >= 16 ? 'defend' : (this.role === 'defend' ? 'defend' : 'rush');
+    if (this.state === 'rush' && wool < 6 && !g.cfg.infinite) { this.state = nearHome ? 'gather' : 'home'; this.gatherT = this.t + 8; }
+    if (this.state === 'home') { if (nearHome) { this.state = 'gather'; this.gatherT = this.t + 10; } }
+    // giường nhà bị tấn công
+    if (T.bed && (this.role === 'defend' || this.dist2(this.home.c) < 30)) { for (const q of g.players) if (q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 8) { this.state = 'defend'; this.enemy = q; break; } }
+    if (this.role === 'defend' && this.state === 'rush' && g.time < (this.d.rushAt + 120)) this.state = 'defend';
+    if (this.state === 'defend' && this.role !== 'defend' && this.defended >= 2 && g.time > this.d.rushAt) this.state = 'rush';
+    // mục tiêu tấn công
+    if ((this.state === 'rush' || this.state === 'hunt') && (this.target == null || !this.validTarget(this.target))) this.target = this.pickTarget();
+    if (this.state === 'rush' && this.target == null) this.state = this.role === 'defend' ? 'defend' : 'gather';
+    if (this.state === 'gather' && T.upg && p.res[2] >= 2 && nearHome) this.buyUpgrades();
+  }
+  nextBuy() { const g = this.g, p = this.p; for (const [id, cond] of PLAN) { if (!cond(g, p, this.d)) continue; const e = SHOP.find((x) => x.id === id); const c = g.shopCost(p, e); if (!c || g.owned(p, e)) continue; if (g.canAfford(p, c) && g.roomFor(p, g.shopItemFor(p, e), e.n)) return id; return null; } return null; }
+  buyUpgrades() { const g = this.g, p = this.p; for (const u of ['sharp', 'prot', 'forge', 'haste', 'pool']) { const c = g.upgCost(p.team, u); if (c != null && p.res[2] >= c) { g.buyUpgrade(p, u); return; } } if (g.teams[p.team].traps.length < 1 && p.res[2] >= 1) g.buyTrap(p, Math.random() < 0.5 ? 'alarm' : 'slow'); }
+  validTarget(t) { const g = this.g; const T = g.teams[t]; return T && T.alive && t !== this.p.team; }
+  pickTarget() {
+    const g = this.g, p = this.p; let best = null, bs = 1e9;
+    for (const T of g.teams) { if (!T || !T.alive || T.id === p.team) continue; const c = g.map.teams[T.id].c; const s = this.dist2(c) * (T.bed ? 1 : 1.6) + Math.random() * 20; if (s < bs) { bs = s; best = T.id; } }
+    return best;
+  }
+  findEnemy() {
+    const g = this.g, p = this.p; let best = null, bs = 1e9;
+    for (const q of g.players) {
+      if (!q.alive || q.team === p.team || q.dummy && !g.cfg.dummyTargets) continue; if (q.eff.invis && !q.eff.revealed && Math.hypot(q.x - p.x, q.z - p.z) > 4) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (d > 24) continue;
+      if (d > 4 && !g.world.los(p.x, p.y + 1.5, p.z, q.x, q.y + 1.5, q.z)) continue;
+      const s = d + (q.hp < 8 ? -3 : 0); if (s < bs) { bs = s; best = q; }
+    }
+    if (best && best !== this.enemy) this.react = this.d.react;
+    return best;
+  }
+  dist2(c) { const p = this.p; return Math.hypot(c[0] + 0.5 - p.x, c[2] + 0.5 - p.z); }
+  // ---------- hành vi ----------
+  gather(dt) { const gen = this.home.gen; this.moveTo(gen[0] + 0.5, gen[1], gen[2] + 0.5, dt, 0.4); this.lookAhead(); }
+  goShop(dt) {
+    const g = this.g, p = this.p, s = this.home.shop; const d = Math.hypot(s[0] - p.x, s[2] - p.z);
+    if (d > 3.2) { this.moveTo(s[0], s[1], s[2], dt, 2.5); this.lookAhead(); return; }
+    const id = this.nextBuy(); if (id) { g.buy(p, id); this.buyT = 0.35 / this.d.buyMul; } else this.state = 'defend';
+    this.wantYaw = Math.atan2(-(s[0] - p.x), -(s[2] - p.z)); this.wantPitch = -0.1;
+  }
+  goCrys(dt) { const c = this.g.map.crys[0]; if (c) this.moveTo(c[0] + 0.5, c[1], c[2] + 0.5, dt, 0.5); }
+  defenseCells() {
+    const g = this.g, bd = this.home.bed; if (!bd) return [];
+    const cells = []; const add = (x, y, z) => { if (!g.world.get(x, y, z)) cells.push([x, y, z]); };
+    const ax = bd[3] - bd[0], az = bd[5] - bd[2]; const sx = -az, sz = ax;
+    // lớp 1: ôm sát giường; lớp 2: bọc ngoài
+    for (let L = 1; L <= 2; L++) {
+      for (const k of [0, 1]) { const x = bd[0] + ax * k, z = bd[2] + az * k; add(x, bd[1] + L - 1 + 1, z); for (let h = 0; h < L; h++) { add(x + sx * L, bd[1] + h, z + sz * L); add(x - sx * L, bd[1] + h, z - sz * L); } if (L === 2) { add(x + sx, bd[1] + 1, z + sz); add(x - sx, bd[1] + 1, z - sz); } }
+      for (let h = 0; h < L; h++) { add(bd[0] - ax * L, bd[1] + h, bd[2] - az * L); add(bd[3] + ax * L, bd[4] + h, bd[5] + az * L); }
+      if (L === 2) { add(bd[0] - ax, bd[1] + 1, bd[2] - az); add(bd[3] + ax, bd[4] + 1, bd[5] + az); }
+    }
+    return cells;
+  }
+  defend(dt) {
+    const g = this.g, p = this.p, bd = this.home.bed;
+    if (!g.teams[p.team].bed || !bd) { this.state = 'rush'; return; }
+    const cells = this.defenseCells();
+    if (cells.length && this.hasBlocks()) {
+      // tới gần giường rồi xây
+      const c = cells.find((q) => q[1] <= bd[1] + 1 && g.hasNeighbor(q[0], q[1], q[2])) || cells.find((q) => g.hasNeighbor(q[0], q[1], q[2]));
+      if (!c) { this.defended = 2; return; }
+      const d = Math.hypot(c[0] + 0.5 - p.x, c[2] + 0.5 - p.z);
+      if (d > 3.4 || d < 1.1) { const away = d < 1.1; const tx = away ? p.x + (p.x - c[0] - 0.5) * 2 : c[0] + 0.5, tz = away ? p.z + (p.z - c[2] - 0.5) * 2 : c[2] + 0.5; this.moveTo(tx, p.y, tz, dt, 0.3); this.lookAhead(); }
+      else { this.aimAt(c[0] + 0.5, c[1] + 0.5, c[2] + 0.5, 0); if (this.placeT <= 0 && g.canPlaceAt(c[0], c[1], c[2], p)) { this.selBlock(c[1] > bd[1] ? 'hard' : 'wool'); this.place(c[0], c[1], c[2]); } }
+    } else {
+      this.defended = Math.max(this.defended, cells.length ? 1 : 2); if (!cells.length) this.defended = 2;
+      // canh giường
+      const gx = bd[3] + (bd[3] - bd[0]) * 3 + 0.5, gz = bd[5] + (bd[5] - bd[2]) * 3 + 0.5; this.moveTo(gx, p.y, gz, dt, 1.5);
+      this.wantYaw += dt * 0.4; this.wantPitch = -0.05;
+      if (this.t > this.gatherT + 30 && this.role !== 'defend') this.state = 'rush';
+      if (this.nextBuy() && this.dist2(this.home.c) < 14) this.state = 'shop';
+    }
+  }
+  rush(dt) {
+    const g = this.g, p = this.p; if (this.target == null) return;
+    const tg = g.map.teams[this.target], T = g.teams[this.target];
+    let goal;
+    if (T.bed) goal = [tg.bed[0] + 0.5, tg.bed[1], tg.bed[2] + 0.5];
+    else { // tìm người của đội đó
+      let best = null, bs = 1e9; for (const q of T.players) if (q.alive) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bs) { bs = d; best = q; } }
+      goal = best ? [best.x, best.y, best.z] : [tg.spawn[0], tg.spawn[1], tg.spawn[2]];
+    }
+    const d = Math.hypot(goal[0] - p.x, goal[2] - p.z);
+    if (T.bed && d < 3.4 && Math.abs(goal[1] - p.y) < 3) { this.breakBed(tg, dt); return; }
+    this.moveTo(goal[0], goal[1], goal[2], dt, T.bed ? 2.2 : 1.0, true);
+  }
+  breakBed(tg, dt) {
+    const g = this.g, p = this.p; const bd = tg.bed;
+    // chọn nửa giường gần nhất; dò tia từ mắt → khối đầu tiên chặn sẽ bị đào
+    const halves = [[bd[0], bd[1], bd[2]], [bd[3], bd[4], bd[5]]].sort((a, b) => Math.hypot(a[0] + 0.5 - p.x, a[2] + 0.5 - p.z) - Math.hypot(b[0] + 0.5 - p.x, b[2] + 0.5 - p.z));
+    const h = halves[0]; this.aimAt(h[0] + 0.5, h[1] + 0.3, h[2] + 0.5, 0);
+    const o = g.eye(p), dir = g.look(p); const hit = g.world.ray(o[0], o[1], o[2], dir[0], dir[1], dir[2], 4.6);
+    if (hit) { const b = hit.b; this.selTool(b); c(p).attack = true; if (!g.breakable(p, hit.x, hit.y, hit.z)) { // không phá được: lên trên mà đào
+        c(p).jump = true; } }
+    else { // ngoài tầm: tiến lại
+      this.moveTo(h[0] + 0.5, h[1], h[2] + 0.5, dt, 1.2, true); }
+  }
+  fight(e, dist, dt) {
+    const g = this.g, p = this.p, d = this.d, c = p.ctl;
+    if (this.react > 0) { this.aimAt(e.x, e.y + 1.4, e.z, 1); return; }
+    const it = this.pickWeapon(dist, e);
+    this.aimAt(e.x + (e.vx || 0) * (it === 'bow' ? dist / 35 : 0.05), e.y + (it === 'bow' ? 1.2 + dist * 0.03 : 1.3), e.z + (e.vz || 0) * (it === 'bow' ? dist / 35 : 0.05), 1);
+    const yawErr = Math.abs(angDiff(p.yaw, this.wantYaw));
+    if (it === 'bow') { c.use = p.draw < 0.85 || yawErr > 0.15; if (dist < 5) this.moveTo(e.x, e.y, e.z, dt, 1, true); return; }
+    if (it === 'fireball' || it === 'bomb') { if (yawErr < 0.12) c.use = true; return; }
+    // cận chiến: lao tới, đánh khi trong tầm, lượn ngang
+    if (this.sideT <= 0) { this.sideT = 0.5 + Math.random() * 0.9; this.side = Math.random() < 0.5 ? -1 : 1; }
+    const reach = (ITEMS[p.inv[p.sel] ? p.inv[p.sel].id : 'fist'] || ITEMS.fist).reach || 3;
+    if (dist > reach - 0.6) { this.moveTo(e.x, e.y, e.z, dt, 0.6, true); c.sprint = dist > 3; }
+    else { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); const sx = this.side * d.strafe; this.walkWorld(fx * 0.3 + rx * sx, fz * 0.3 + rz * sx, dt, true); }
+    if (dist < reach + 0.2 && yawErr < 0.4 + d.aim) { if (p.cd <= -d.cps * 0.3 * Math.random()) c.attack = true; }
+    if (dist < 3.2 && p.onGround && Math.random() < d.jumpCrit * dt * 3) c.jump = true;
+  }
+  pickWeapon(dist, e) {
+    const g = this.g, p = this.p, d = this.d;
+    const has = (id) => p.inv.findIndex((s) => s && s.id === id);
+    const onBridge = e && !e.onGround === false && this.noGround(e.x, e.y + 0.1, e.z, 3) === false && this.isBridge(e);
+    if (dist > 9 && dist < 26 && has('bow') >= 0 && g.count(p, 'arrow') > 0 && Math.random() < d.bow) { p.sel = has('bow'); return 'bow'; }
+    if (dist > 7 && dist < 22 && has('fireball') >= 0 && onBridge && Math.random() < d.fireball * 0.2) { p.sel = has('fireball'); return 'fireball'; }
+    let best = -1, bd = -1; p.inv.forEach((s, i) => { if (!s) return; const it = ITEMS[s.id]; if (it.kind === 'melee' && it.dmg > bd) { bd = it.dmg; best = i; } });
+    if (best >= 0) p.sel = best; return 'melee';
+  }
+  isBridge(e) { // đứng trên khối người chơi đặt, xa đảo
+    const g = this.g; return g.world.isPlaced(Math.floor(e.x), Math.floor(e.y - 0.5), Math.floor(e.z));
+  }
+  // ---------- di chuyển + bắc cầu ----------
+  walkWorld(wx, wz, dt, combat) {
+    const p = this.p, c = p.ctl; const l = Math.hypot(wx, wz); if (l < 1e-3) return; wx /= l; wz /= l;
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
+    // an toàn mép vực khi giao chiến: không bước ra chỗ không có nền
+    if (this.noGround(p.x + wx * 0.9, p.y, p.z + wz * 0.9, 4) && !this.dropping) { c.edge = true; }
+    c.mz = wx * fx + wz * fz; c.mx = wx * rx + wz * rz;
+  }
+  moveTo(tx, ty, tz, dt, stopR = 0.6, build = false) {
+    const g = this.g, p = this.p, c = p.ctl, w = g.world;
+    let dx = tx - p.x, dz = tz - p.z; const d = Math.hypot(dx, dz);
+    if (d < stopR) { this.path = null; return true; }
+    // đi theo đường có sẵn (A*), hết đường mới bắc cầu thẳng
+    this.pathT = (this.pathT || 0) - dt;
+    const goalKey = Math.round(tx) + ',' + Math.round(tz);
+    if (!this.path || this.pathT <= 0 || this.pathGoal !== goalKey) {
+      this.pathT = 1.2 + Math.random() * 0.6; this.pathGoal = goalKey;
+      const r = p.onGround ? findPath(w, Math.floor(p.x), Math.floor(p.y + 0.01), Math.floor(p.z), Math.floor(tx), Math.floor(ty), Math.floor(tz)) : null;
+      if (r) { this.path = r.path; this.pathFull = r.full; this.pi = 0; } else if (p.onGround) this.path = null;
+    }
+    let following = false;
+    if (this.path && this.path.length > 1) {
+      while (this.pi < this.path.length - 1 && Math.hypot(this.path[this.pi][0] - p.x, this.path[this.pi][2] - p.z) < 0.7) this.pi++;
+      const wp = this.path[this.pi]; const last = this.pi >= this.path.length - 1;
+      const wd = Math.hypot(wp[0] - p.x, wp[2] - p.z);
+      if (!(last && wd < 0.7)) { dx = wp[0] - p.x; dz = wp[2] - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; following = true; ty = Math.max(ty, wp[1]); if (wp[1] > p.y + 0.5) c.jump = p.onGround; }
+    }
+    if (!following) { dx /= d; dz /= d; }
+    // né chướng ngại cố định
+    if (this.avoidT > 0) { this.avoidT -= dt; const ox = -dz * this.avoidDir, oz = dx * this.avoidDir; dx = dx * 0.3 + ox; dz = dz * 0.3 + oz; const l = Math.hypot(dx, dz); dx /= l; dz /= l; }
+    // kẹt
+    if (Math.hypot(p.x - this.last[0], p.z - this.last[1]) > 0.6) { this.last = [p.x, p.z]; this.stuck = 0; } else { this.stuck += dt; if (this.stuck > 1.6) { this.stuck = 0; this.avoidT = 1.2; this.avoidDir = Math.random() < 0.5 ? -1 : 1; c.jump = true; } }
+    const fy = Math.floor(p.y + 0.01);
+    const ax = Math.floor(p.x + dx * 0.75), az = Math.floor(p.z + dz * 0.75);
+    const groundAhead = w.solidAt(ax, fy - 1, az);
+    const dropOK = !groundAhead && !this.noGround(ax + 0.5, fy, az + 0.5, ty < p.y - 1 ? 5 : 2);
+    // tường phía trước
+    const wallFoot = w.solidAt(ax, fy, az), wallHead = w.solidAt(ax, fy + 1, az);
+    const wantUp = ty > p.y + 0.9 && d < 6;
+    this.wantYaw = Math.atan2(-dx, -dz); this.wantPitch = 0;
+    if (wallHead || (wallFoot && w.solidAt(Math.floor(p.x), fy + 2, Math.floor(p.z)))) {
+      // đào xuyên nếu là khối người chơi đặt, không thì vòng
+      const hx = wallHead ? fy + 1 : fy;
+      if (g.breakable(p, ax, hx, az)) { this.aimAt(ax + 0.5, hx + 0.5, az + 0.5, 0); this.selTool(w.get(ax, hx, az)); c.attack = true; return false; }
+      if (wallFoot && g.breakable(p, ax, fy, az)) { this.aimAt(ax + 0.5, fy + 0.5, az + 0.5, 0); this.selTool(w.get(ax, fy, az)); c.attack = true; return false; }
+      if (this.avoidT <= 0) { this.avoidT = 0.9; this.avoidDir = Math.random() < 0.5 ? -1 : 1; }
+    }
+    if (!groundAhead && !dropOK && p.onGround) {
+      // cần bắc cầu
+      if (!this.hasBlocks()) { this.state = 'home'; return false; }
+      this.bridging = true; this.selBlock();
+      c.sneak = this.d.sneakBridge; c.edge = true;
+      const cell = [ax, fy - 1, az];
+      // cầu lên dốc khi mục tiêu cao hơn
+      if (ty > p.y + 1.5 && w.solidAt(Math.floor(p.x), fy - 1, Math.floor(p.z)) && this.placeT <= 0 && Math.random() < 0.5 && g.canPlaceAt(ax, fy, az, p) && w.solidAt(ax, fy - 1, az)) { this.place(ax, fy, az); }
+      this.aimAt(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5, 0);
+      if (this.placeT <= 0 && g.canPlaceAt(cell[0], cell[1], cell[2], p)) { if (g.hasNeighbor(cell[0], cell[1], cell[2])) this.place(cell[0], cell[1], cell[2]); else { const cx2 = Math.floor(p.x + dx * 0.4), cz2 = Math.floor(p.z + dz * 0.4); if (g.canPlaceAt(cx2, fy - 1, cz2, p) && g.hasNeighbor(cx2, fy - 1, cz2)) this.place(cx2, fy - 1, cz2); } }
+      // tiến chậm theo nhịp đặt khối
+      if (w.solidAt(ax, fy - 1, az)) { this.walkWorld(dx, dz, dt); c.mz *= 0.55; c.mx *= 0.55; }
+      this.wantYaw = Math.atan2(-dx, -dz); this.wantPitch = -0.85;
+      return false;
+    }
+    this.bridging = false;
+    // xây cột lên khi mục tiêu ở cao ngay gần
+    if (wantUp && d < 2.5 && build && this.hasBlocks()) { c.jump = true; this.selBlock(); const cy = Math.floor(p.y - 0.3); if (!p.onGround && p.y - cy > 0.95 && g.canPlaceAt(Math.floor(p.x), cy, Math.floor(p.z), p)) this.place(Math.floor(p.x), cy, Math.floor(p.z)); this.wantPitch = -1.4; return false; }
+    if (wallFoot && !wallHead) c.jump = true;
+    this.walkWorld(dx, dz, dt);
+    c.sprint = d > 6 && !this.bridging;
+    return false;
+  }
+  noGround(x, y, z, depth) { const w = this.g.world; const fy = Math.floor(y + 0.01); for (let k = 1; k <= depth; k++) if (w.solidAt(Math.floor(x), fy - k, Math.floor(z))) return false; return true; }
+  hasBlocks() { const p = this.p; if (this.g.cfg.infinite) return true; return p.inv.some((s) => s && ITEMS[s.id].kind === 'block'); }
+  selBlock(pref) {
+    const p = this.p; let idx = -1;
+    if (pref === 'hard') idx = p.inv.findIndex((s) => s && (s.id === 'rock' || s.id === 'plank' || s.id === 'sandstone' || s.id === 'obs' || s.id === 'glass'));
+    if (idx < 0) idx = p.inv.findIndex((s) => s && s.id === 'wool');
+    if (idx < 0) idx = p.inv.findIndex((s) => s && ITEMS[s.id].kind === 'block');
+    if (idx >= 0) p.sel = idx;
+  }
+  selTool(b) {
+    const p = this.p, k = BLOCKS[b] || {}; let idx = -1;
+    if (k.wool != null || k.cut) idx = p.inv.findIndex((s) => s && s.id === 'shears');
+    if (idx < 0 && k.tool === 'pick') idx = p.inv.findIndex((s) => s && ITEMS[s.id].kind === 'pick');
+    if (idx < 0 && k.tool === 'axe') idx = p.inv.findIndex((s) => s && (ITEMS[s.id].kind === 'axe'));
+    if (idx < 0 && b === B.BED) idx = p.inv.findIndex((s) => s && (ITEMS[s.id].kind === 'pick' || ITEMS[s.id].kind === 'axe'));
+    if (idx < 0) idx = p.inv.findIndex((s) => s && ITEMS[s.id].kind === 'melee');
+    if (idx >= 0) p.sel = idx;
+  }
+  place(x, y, z, now) {
+    const g = this.g, p = this.p; const s = p.inv[p.sel]; if (!s) return false; const it = ITEMS[s.id]; if (it.kind !== 'block') return false;
+    const e = g.eye(p); if (Math.hypot(x + 0.5 - e[0], y + 0.5 - e[1], z + 0.5 - e[2]) > 5.2) return false;
+    if (!g.hasNeighbor(x, y, z)) return false;
+    g.placeBlock(p, s, it, x, y, z); this.placeT = this.d.place * (0.8 + Math.random() * 0.4); return true;
+  }
+  aimAt(x, y, z, err) {
+    const p = this.p, e = this.g.eye(p); const dx = x - e[0], dy = y - e[1], dz = z - e[2];
+    this.wantYaw = Math.atan2(-dx, -dz) + (err ? this.aimOff[0] : 0); this.wantPitch = Math.atan2(dy, Math.hypot(dx, dz)) + (err ? this.aimOff[1] : 0);
+  }
+  lookAhead() { this.wantPitch = -0.15; }
+  turn(dt) {
+    const p = this.p, r = this.d.turn * dt; const dy = angDiff(p.yaw, this.wantYaw); p.yaw += clamp(dy, -r, r);
+    p.pitch += clamp(this.wantPitch - p.pitch, -r, r); p.pitch = clamp(p.pitch, -1.55, 1.55);
+  }
+}
+function c(p) { return p.ctl; }
