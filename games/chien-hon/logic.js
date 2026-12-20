@@ -134,6 +134,7 @@ function stepFighter(b, f, dt) {
   if (f.st === 'run' && f.ground && Math.abs(f.vx) > RUN * 0.55 && sgn(f.vx) === f.face) f.runT += dt; else f.runT = 0;
   const spd = (fx.gold ? 1.3 : fx.aura ? 1.25 : 1) * (fx.rage ? 1.15 : 1) * (fx.slow ? 0.55 : 1) * (1 - f.w.wt * 0.1) * f.spdMul;
   const tgt = b.nearestEnemy(f);
+  f.foeD = tgt ? Math.abs(tgt.x - f.x) : 1e9; // hình vẽ: không có đối thủ gần → đi bộ thả lỏng thay vì bước thủ
   // khoá mục tiêu (người chơi): mục tiêu đang chọn, hoặc kẻ địch gần nhất
   const lock = f.lockOn && f.ctrl !== 'ai';
   if (lock) { if (f.target && (f.target.dead || f.target.team === f.team)) f.target = null; const n = f.target || tgt; f.lt = n && Math.abs(n.x - f.x) < 1100 ? n : null; } else f.lt = null;
