@@ -777,211 +777,36 @@
   }
 
   // ---------- trang game ----------
-  function barBtns(muted, withPause) {
-    return (withPause ? '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '" title="' + t('pause') + '"><span data-pi>' + ic('pause') + '</span></button>' +
-      '<button class="cbtn" data-c="restart" aria-label="' + t('restart') + '" title="' + t('restart') + '">' + ic('restart') + '</button>' : '') +
-      '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '" title="' + t('sound') + '"><span data-mi>' + ic(muted ? 'mute' : 'vol') + '</span></button>' +
-      '<button class="cbtn" data-c="help" aria-label="' + t('help') + '" title="' + t('help') + '">' + ic('help') + '</button>' +
-      '<button class="cbtn" data-c="fs" aria-label="' + t('fullscreen') + '" title="' + t('fullscreen') + '"><span data-fi>' + ic('expand') + '</span></button>';
-  }
-  // thanh thu gọn ở mép trái (điện thoại xoay ngang, Siêu phẩm): khung game được trọn chiều cao màn hình
-  function miniBar(g, muted, cls, withPause) {
-    return '<div class="prem-bar ' + cls + '" role="toolbar" aria-label="' + esc(gName(g)) + '"><button class="cbtn pb-t" data-c="menu" aria-label="' + t('menu') + '" aria-expanded="false">' + ic('dots') + '</button>' +
-      '<a class="cbtn pb-x" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">' + ic('x') + '</a>' + barBtns(muted, withPause) + '</div>';
-  }
-  function bindBar(bar, slug, stage) {
-    var barT = 0;
-    function close() { if (!bar.classList.contains('prem-bar')) return; bar.classList.remove('open'); var t0 = bar.querySelector('.pb-t'); if (t0) t0.setAttribute('aria-expanded', 'false'); }
-    bar.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-c]'); if (!b) return;
-      var c = b.dataset.c;
-      clearTimeout(barT);
-      if (c === 'menu') { var o = !bar.classList.contains('open'); bar.classList.toggle('open', o); b.setAttribute('aria-expanded', o); if (o) barT = setTimeout(close, 5000); return; }
-      if (c === 'more') { popOpen(bar, b.getAttribute('aria-expanded') !== 'true'); return; }
-      popOpen(bar, false);
-      if (c === 'info') { var inf = $('#info'); pinT = 0; if (inf) inf.scrollIntoView({ behavior: smooth(), block: 'start' }); return; }
-      if (c === 'pause') send('toggle-pause');
-      else if (c === 'restart') send('restart');
-      else if (c === 'help') send('help');
-      else if (c === 'mute') toggleMute(slug);
-      else if (c === 'fs') toggleFs(stage);
-      else if (c === 'fav') { var on = toggleFav(slug); syncFav(on); toast(t(on ? 'favAdded' : 'favRemoved')); }
-      close();
-      if (c !== 'info' && c !== 'more') focusFrame();
-    });
-  }
-  // menu "⋯" của thanh điều khiển trên điện thoại (chơi lại, hướng dẫn, yêu thích, chi tiết)
-  function popOpen(bar, o) { var p = bar.querySelector('.cb-pop'), b = bar.querySelector('[data-c="more"]'); if (!p) return; p.hidden = !o; b.setAttribute('aria-expanded', o); }
-  document.addEventListener('click', function (e) { var p = $('.cb-pop:not([hidden])'); if (p && !e.target.closest('.cb-more')) popOpen(p.closest('.ctrlbar'), false); });
-  function syncFav(on) { document.querySelectorAll('[data-c="fav"]').forEach(function (b) { b.setAttribute('aria-pressed', on); }); }
-  function loader(g) {
-    return '<div class="loading" id="ld"><span class="ld-art"><img src="' + art(g) + '" alt="" width="320" height="240" style="view-transition-name:gart"></span><b>' + esc(gName(g)) + '</b><span class="ld-bar"><i></i></span><small>' + t('gameLoading') + '</small></div>';
-  }
+  // [w15-game] trang chơi (khung game, thanh điều khiển, toàn màn hình, màn chờ Siêu phẩm, trang chi tiết) nằm ở play.js + play.css,
+  // nạp trễ cùng pages.js nên trang chủ nhẹ hơn. Ở đây chỉ giữ phần dùng chung: trạng thái, gửi lệnh cho game, chặn nút quay lại.
   function renderGame(slug) {
     var g = BY[slug];
     if (!g) return renderNotFound();
-    if (g.premium) return renderPremium(g);
     document.body.classList.add('in-game');
+    if (g.premium) document.body.classList.add('in-prem');
     currentSlug = slug;
     pushRecent(slug);
-    var muted = !!Core.settings().muted[slug], fav = isFav(slug);
-    main.innerHTML =
-      '<div class="game-page" style="--hue:' + hueOf(g) + '"><div class="ctrlbar" role="toolbar" aria-label="' + esc(gName(g)) + '">' +
-      '<a class="cbtn back" href="#/" aria-label="' + t('exit') + '">' + ic('left') + '<span class="lbl">' + t('exit') + '</span></a>' +
-      '<div class="cb-id"><img src="' + art(g) + '" alt="" width="36" height="27"><span><h1>' + esc(gName(g)) + '</h1><small>' + esc(catName(g.cat)) + ' · ' + esc(durTxt(g)) + '</small></span></div>' +
-      '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '" title="' + t('pause') + '"><span data-pi>' + ic('pause') + '</span><span class="lbl" data-pl>' + t('pause') + '</span></button>' +
-      '<button class="cbtn" data-c="restart" aria-label="' + t('restart') + '" title="' + t('restart') + '">' + ic('restart') + '<span class="lbl">' + t('restart') + '</span></button>' +
-      '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '" title="' + t('sound') + '"><span data-mi>' + ic(muted ? 'mute' : 'vol') + '</span><span class="lbl">' + t('sound') + '</span></button>' +
-      '<button class="cbtn" data-c="help" aria-label="' + t('help') + '" title="' + t('help') + '">' + ic('help') + '<span class="lbl">' + t('help') + '</span></button>' +
-      '<button class="cbtn fav" data-c="fav" aria-pressed="' + fav + '" aria-label="' + t('fav') + '" title="' + t('fav') + '">' + ic('heart') + '</button>' +
-      '<span class="cb-more"><button class="cbtn" data-c="more" aria-haspopup="true" aria-expanded="false" aria-label="' + t('more') + '">' + ic('dots') + '</button><span class="cb-pop" hidden>' +
-      '<button class="cbtn" data-c="restart">' + ic('restart') + t('restart') + '</button><button class="cbtn" data-c="help">' + ic('help') + t('help') + '</button>' +
-      '<button class="cbtn fav" data-c="fav" aria-pressed="' + fav + '">' + ic('heart') + t('fav') + '</button><button class="cbtn" data-c="info">' + ic('info') + t('details') + '</button></span></span>' +
-      '<span class="cb-sep"></span>' +
-      '<button class="cbtn" data-c="fs" aria-label="' + t('fullscreen') + '" title="' + t('fullscreen') + '"><span data-fi>' + ic('expand') + '</span><span class="lbl">' + t('fullscreen') + '</span></button>' +
-      '</div>' +
-      '<div class="stage' + (g.orientation === 'landscape' ? ' landscape' : '') + '" id="stage">' + loader(g) + miniBar(g, muted, 'mini', true) + '</div>' +
-      '<div class="wrap"><div class="game-info" id="info"><div class="gi-sk"><i></i><i></i><i></i></div></div></div></div>';
-    var stage = $('#stage');
-    frameEl = document.createElement('iframe');
-    frameEl.title = gName(g);
-    frameEl.setAttribute('allow', 'fullscreen; gamepad; autoplay');
-    frameEl.src = 'games/' + slug + '/index.html';
-    var loadTimer = setTimeout(function () {
-      var l = $('#ld');
-      if (!navigator.onLine && l) l.innerHTML = ic('wifi') + '<div style="text-align:center">' + t('loadErr') + '<br><br><button class="btn" id="retry">' + ic('restart') + t('tryAgain') + '</button></div>';
-      var rr = $('#retry'); if (rr) rr.onclick = function () { renderGame(slug); };
-    }, 8000);
-    frameEl.onload = function () { pushGuard(); clearTimeout(loadTimer); hideLoader(); pinTop(1500); focusFrame(); safeArea(); };
-    stage.insertBefore(frameEl, stage.firstChild);
-    bindBar(main.querySelector('.ctrlbar'), slug, stage);
-    bindBar(stage.querySelector('.prem-bar'), slug, stage);
-    need(function () { if (currentSlug === slug) GG.pages.info(g); });
-    pinTop();
+    GG.play.render(g);
   }
-  function hideLoader() { var l = $('#ld'); if (!l || l.classList.contains('out')) return; l.classList.add('out'); setTimeout(function () { if (l.parentNode) l.remove(); }, rm() ? 0 : 320); }
-  function toggleMute(slug) {
-    var m = Core.settings().muted; m[slug] = !m[slug]; Core.setSettings({ muted: m });
-    document.querySelectorAll('[data-c="mute"]').forEach(function (b) { b.setAttribute('aria-pressed', !!m[slug]); b.querySelector('[data-mi]').innerHTML = ic(m[slug] ? 'mute' : 'vol'); });
-    send('settings');
-  }
-  // ---------- trang riêng cho Siêu phẩm: màn chờ điện ảnh rồi vào toàn màn hình ----------
-  function renderPremium(g) {
-    var slug = g.slug;
-    document.body.classList.add('in-game', 'in-prem');
-    currentSlug = slug;
-    pushRecent(slug);
-    var muted = !!Core.settings().muted[slug];
-    var best = Core.best(slug, g.cardMode || '_best'), save = hasSave(slug);
-    // iPhone không có Fullscreen API: trang Siêu phẩm vốn đã phủ trọn màn hình nên chỉ cần một nút "Chơi ngay"
-    var canFs = document.fullscreenEnabled || document.webkitFullscreenEnabled;
-    main.innerHTML = '<div class="prem-page' + (g.orientation === 'landscape' ? ' landscape' : '') + '" id="stage" style="--pc:' + esc(g.accent || '#8f7dff') + '">' +
-      '<div class="ps' + (g.keyart ? '' : ' svg') + '" id="ps"><img class="ps-bg" src="' + art(g, true) + '"' + artSet(g) + ' sizes="100vw" alt="" width="1280" height="720" fetchpriority="high" style="view-transition-name:gart">' +
-      '<div class="ps-top"><a class="ps-back" href="#/">' + ic('left') + t('backHome') + '</a><span class="logo"><img src="icons/logo-96.webp" alt="" width="30" height="30"><span>Game<b>Game</b></span></span></div>' +
-      '<div class="ps-box"><img class="ps-cover" src="' + cover(g) + '" alt="" width="320" height="240">' +
-      '<div class="ps-text"><span class="pc-tag">' + ic('gem') + t('premTag') + '</span><h1>' + esc(gName(g)) + '</h1><p>' + esc(I.pick(g, 'tagline') || '') + '</p>' +
-      '<div class="ps-meta">' + premMeta(g) + (g.achN ? '<span>' + ic('trophy') + achGot(slug) + '/' + g.achN + ' ' + t('ofAch') + '</span>' : '') + (best != null ? '<span>' + ic('star') + t('best') + ': ' + esc(fmtScore(g, best, g.cardMode)) + '</span>' : '') + '</div>' +
-      '<div class="ps-actions"><button class="btn light ps-go" id="psFs">' + ic(save || !canFs ? 'play' : 'expand') + (save ? t('playing') : canFs ? t('playFs') : t('playHere')) + '</button>' + (canFs ? '<button class="btn glass" id="psWin">' + ic('play') + t('playWin') + '</button>' : '') +
-      '<button class="btn glass" id="psInfo">' + ic('info') + t('details') + '</button></div>' +
-      '<span class="ps-hint">' + t('fsHint') + '</span></div></div></div>' + miniBar(g, muted, '', false).replace('class="prem-bar ', 'hidden class="prem-bar ') + '</div>';
-    var stage = $('#stage'), bar = stage.querySelector('.prem-bar');
-    function start(fs) {
-      if (fs) toggleFs(stage);
-      var ps = $('#ps'); if (ps) ps.remove();
-      var sh = $('#sheet'); if (sh) sh.remove();
-      bar.hidden = false;
-      frameEl = document.createElement('iframe');
-      frameEl.title = gName(g);
-      frameEl.setAttribute('allow', 'fullscreen; gamepad; autoplay');
-      frameEl.src = 'games/' + slug + '/index.html';
-      frameEl.onload = function () { pushGuard(); focusFrame(); safeArea(); };
-      stage.insertBefore(frameEl, bar);
-    }
-    $('#psFs').onclick = function () { start(true); };
-    if (canFs) $('#psWin').onclick = function () { start(false); };
-    $('#psInfo').onclick = function () { openSheet(g, stage, start); };
-    bindBar(bar, slug, stage);
-    pinTop();
-  }
-  // bảng chi tiết (giới thiệu, điều khiển, thành tích, kỷ lục) trượt lên trên màn chờ Siêu phẩm
-  function openSheet(g, stage, start) {
-    need(function () {
-      if (currentSlug !== g.slug || $('#sheet')) return;
-      var prev = document.activeElement;
-      var sh = document.createElement('div'); sh.className = 'sheet'; sh.id = 'sheet';
-      sh.innerHTML = '<div class="sh-in" role="dialog" aria-modal="true" aria-label="' + esc(gName(g)) + '" tabindex="-1"><div class="sh-top"><b>' + esc(gName(g)) + '</b><button class="btn light sm" data-shplay>' + ic('play') + t('playHere') + '</button><button class="cbtn sh-x" data-shx aria-label="' + t('close') + '">' + ic('x') + '</button></div><div class="game-info in-sheet" id="info"><div class="gi-sk"><i></i><i></i><i></i></div></div></div>';
-      stage.appendChild(sh);
-      var box = sh.firstChild;
-      function close() { sh.classList.remove('on'); document.removeEventListener('keydown', key); setTimeout(function () { sh.remove(); }, rm() ? 0 : 300); if (prev && prev.focus) prev.focus(); }
-      function key(e) { if (e.key === 'Escape') close(); }
-      document.addEventListener('keydown', key);
-      sh.addEventListener('click', function (e) { if (e.target === sh || e.target.closest('[data-shx]')) close(); else if (e.target.closest('[data-shplay]')) { document.removeEventListener('keydown', key); start(false); } });
-      GG.pages.info(g);
-      requestAnimationFrame(function () { sh.classList.add('on'); box.focus({ preventScroll: true }); });
-    });
-  }
-  function fsIcons(on) { document.querySelectorAll('[data-fi]').forEach(function (fi) { fi.innerHTML = ic(on ? 'shrink' : 'expand'); }); }
-  document.addEventListener('fullscreenchange', function () {
-    var on = !!document.fullscreenElement; fsIcons(on);
-    if (!on) try { screen.orientation.unlock(); } catch (e) { /* */ }
-  });
-  function send(cmd) { if (frameEl && frameEl.contentWindow) frameEl.contentWindow.postMessage({ hub: 1, cmd: cmd }, location.origin); }
-  // toàn màn hình thật (máy tính, Android); iPhone không có Fullscreen API cho trang web → lớp phủ cố định trọn màn hình
-  function toggleFs(stage) {
-    var d = document;
-    if (d.fullscreenElement || d.webkitFullscreenElement) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
-    if (stage.classList.contains('fs')) return fakeFs(stage);
-    var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
-    if (req) {
-      try { var p = req.call(stage, { navigationUI: 'hide' }); if (p && p.then) p.then(lockOri, function () { fakeFs(stage); }); else lockOri(); return; } catch (e) { /* */ }
-    }
-    fakeFs(stage);
-  }
-  // game khai báo "orientation": "landscape" trong game.json: khóa ngang khi đã toàn màn hình (Android); iOS không hỗ trợ – game tự xoay
-  function lockOri() { var g = BY[currentSlug]; try { if (g && g.orientation === 'landscape' && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () { /* */ }); } catch (e) { /* */ } }
-  function fakeFs(stage) {
-    if (stage.classList.contains('prem-page')) return;
-    var on = !stage.classList.contains('fs');
-    stage.classList.toggle('fs', on); fsIcons(on);
-    if (on) scrollTo(0, 0);
-    setTimeout(safeArea, 60);
-  }
-  // vùng tai thỏ / thanh home: gửi cho game chạy tràn viền (Siêu phẩm) để game tự chừa chỗ cho nút bấm (Hub.safe, biến CSS --hub-sa-*)
-  var saProbe = null, saT = 0;
-  function safeArea() {
-    if (!frameEl || !frameEl.contentWindow) return;
-    if (!saProbe) { saProbe = document.createElement('i'); saProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(saProbe); }
-    var cs = getComputedStyle(saProbe), full = document.body.classList.contains('in-prem');
-    var v = function (k) { return full ? Math.round(parseFloat(cs['padding' + k]) || 0) : 0; };
-    try { frameEl.contentWindow.postMessage({ hub: 1, cmd: 'safe', data: { t: v('Top'), r: v('Right'), b: v('Bottom'), l: v('Left') } }, location.origin); } catch (e) { /* */ }
-  }
-  window.addEventListener('resize', function () { clearTimeout(saT); saT = setTimeout(safeArea, 200); });
-
+  function send(cmd, data) { if (frameEl && frameEl.contentWindow) frameEl.contentWindow.postMessage({ hub: 1, cmd: cmd, data: data }, location.origin); }
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.hub !== 1) return;
     var d = e.data;
-    if (d.type === 'fs' && currentSlug && $('#stage')) { toggleFs($('#stage')); return; }
-    if (!currentSlug || d.slug !== currentSlug) return;
-    if (d.type === 'ready') hideLoader();
-    else if (d.type === 'pausestate') {
-      document.querySelectorAll('[data-pi]').forEach(function (pi) { pi.innerHTML = ic(d.data ? 'play' : 'pause'); });
-      var pl = $('[data-pl]'); if (pl) pl.textContent = d.data ? t('resume') : t('pause');
-    } else if (d.type === 'backres') { if (backCb) backCb(!!d.data); }
-    else if (d.type === 'other') { goHome(); }
-    else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var g = BY[currentSlug]; if (g && GG.pages && $('#info')) GG.pages.info(g); }
+    if (d.type === 'backres') { if (backCb && currentSlug && d.slug === currentSlug) backCb(!!d.data); return; }
+    if (d.type === 'other' && currentSlug && d.slug === currentSlug) { goHome(); return; }
+    if (GG.play && currentSlug) GG.play.msg(d);
   });
-
   // ---------- nạp trễ trang phụ (pages.js + pages.css) ----------
   var moreState = 0, moreCbs = [];
+  // [w15-game] cùng lúc nạp play.js + play.css (trang chơi game); play.css nạp sau pages.css nên được ưu tiên
   function need(cb) {
-    if (GG.pages) return cb();
+    if (GG.pages && GG.play) return cb();
     moreCbs.push(cb);
     if (moreState) return; moreState = 1;
-    var n = 2, failed = false;
-    function done() { if (--n) return; moreState = 0; var w = moreCbs; moreCbs = []; if (GG.pages) w.forEach(function (f) { f(); }); else if (failed) toast(t('loadErr')); }
-    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/pages.css'; l.onload = l.onerror = done;
-    var s = document.createElement('script'); s.src = 'js/pages.js'; s.onload = done; s.onerror = function () { failed = true; done(); };
-    document.head.appendChild(l); document.head.appendChild(s);
+    var n = 4, failed = false;
+    function done() { if (--n) return; moreState = 0; var w = moreCbs; moreCbs = []; if (GG.pages && GG.play) w.forEach(function (f) { f(); }); else if (failed) toast(t('loadErr')); }
+    ['css/pages.css', 'css/play.css'].forEach(function (h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = l.onerror = done; document.head.appendChild(l); });
+    ['js/pages.js', 'js/play.js'].forEach(function (h) { var s = document.createElement('script'); s.src = h; s.async = false; s.onload = done; s.onerror = function () { failed = true; done(); }; document.head.appendChild(s); });
   }
   function pageHead(title, icon, hue) {
     return '<a class="back" href="#/">' + ic('left') + t('back') + '</a><div class="pg-h"><h1>' + (icon ? '<span class="hic" style="--hue:' + (hue || 'var(--primary)') + '">' + ic(icon) + '</span>' : '') + esc(title) + '</h1></div>';
@@ -1021,7 +846,7 @@
     document.body.classList.remove('in-prem');
     if (parts[0] !== 'kham-pha' && q.value && document.activeElement !== q) { q.value = ''; }
     if (!h) renderHome();
-    else if (parts[0] === 'g') { var sl = parts[1]; if (GG.pages) renderGame(sl); else { main.innerHTML = ''; need(function () { if (location.hash.split('?')[0] === '#/g/' + sl) renderGame(sl); }); } }
+    else if (parts[0] === 'g') { var sl = parts[1]; if (GG.pages && GG.play) renderGame(sl); else { main.innerHTML = ''; need(function () { if (location.hash.split('?')[0] === '#/g/' + sl) renderGame(sl); }); } }
     else if (parts[0] === 'kham-pha') renderExplore(qs);
     else if (PAGES[parts[0]]) subPage(parts[0]);
     else renderNotFound();
@@ -1102,6 +927,9 @@
     gName: gName, hueOf: hueOf, fmtScore: fmtScore, fmtDate: fmtDate, fmtDur: fmtDur, fmtBytes: fmtBytes, ago: ago, plays: plays, lastPlayed: lastPlayed, gStat: gStat,
     toast: toast, playerLevel: playerLevel, ring: ring, isFav: isFav, toggleFav: toggleFav, hasSave: hasSave, details: details, pageHead: pageHead, inCat: inCat, plTxt: plTxt, plIc: plIc, durTxt: durTxt,
     main: main, ui: ui, send: send, syncChrome: syncChrome, loadEn: loadEn, rm: rm, smooth: smooth, morphFrom: morphFrom,
+    // [w15-game] dùng cho play.js
+    pinTop: pinTop, unpin: function () { pinT = 0; }, focusFrame: focusFrame, pushGuard: pushGuard, goHome: goHome, coarse: coarse, artSet: artSet, premMeta: premMeta, achGot: achGot, need: need,
+    frame: function (f) { if (f !== undefined) frameEl = f; return frameEl; }, play: null,
     games: function () { return GAMES; }, by: function () { return BY; }, cur: function () { return currentSlug; }, ver: function () { return VERSION; }, total: function () { return TOTAL_SIZE; },
     pages: null
   };
