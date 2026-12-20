@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" width="320" height="240">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1a3a"/><stop offset="1" stop-color="#07070f"/></linearGradient>
+<radialGradient id="cone" cx="0" cy="0.5" r="1"><stop offset="0" stop-color="#ffe07a" stop-opacity=".55"/><stop offset="1" stop-color="#ffe07a" stop-opacity="0"/></radialGradient>
+<radialGradient id="dia" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#9ff2ff"/><stop offset="1" stop-color="#3aa0ff"/></radialGradient>
+<pattern id="fl" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#26223f"/><rect width="23" height="23" fill="#2c2848"/></pattern>
+</defs>
+<rect width="320" height="240" fill="url(#bg)"/>
+<rect x="12" y="40" width="296" height="188" rx="6" fill="url(#fl)"/>
+<rect x="12" y="40" width="296" height="14" fill="#4a4370"/><rect x="12" y="214" width="296" height="14" fill="#4a4370"/>
+<rect x="150" y="54" width="14" height="80" fill="#4a4370"/><rect x="150" y="164" width="14" height="50" fill="#4a4370"/>
+<path d="M232 170 L310 120 L310 228 Z" fill="url(#cone)"/>
+<circle cx="232" cy="170" r="13" fill="#2b3a66" stroke="#0a0a18" stroke-width="3"/><circle cx="232" cy="170" r="7" fill="#3f5aa3"/><rect x="238" y="166" width="10" height="5" rx="2" fill="#ffe07a"/>
+<rect x="60" y="80" width="56" height="44" rx="6" fill="#3a2f5a" stroke="#7a6bb8" stroke-width="3"/>
+<polygon points="88,88 102,100 88,118 74,100" fill="url(#dia)" stroke="#fff" stroke-width="1.5"/>
+<line x1="20" y1="150" x2="148" y2="150" stroke="#ff2b4a" stroke-width="2.5" opacity=".9"/>
+<g transform="translate(110 180)"><ellipse cx="0" cy="12" rx="14" ry="4" fill="#000" opacity=".4"/><circle r="13" fill="#15131f" stroke="#000" stroke-width="2"/><rect x="-11" y="-4" width="22" height="7" rx="3" fill="#ffd36a"/><circle cx="-4" cy="-1" r="2" fill="#111"/><circle cx="4" cy="-1" r="2" fill="#111"/></g>
+<circle cx="250" cy="70" r="5" fill="#ffd36a"/><circle cx="270" cy="84" r="5" fill="#ffd36a"/><circle cx="196" cy="74" r="7" fill="#7fd6ff"/>
+<text x="160" y="30" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="24" fill="#ffd36a" stroke="#07070f" stroke-width="4" paint-order="stroke">SIÊU TRỘM BÓNG ĐÊM</text>
+</svg>
