@@ -1,0 +1,135 @@
+{
+  "name": "Lật Trọng Lực",
+  "name_en": "Gravity Flip",
+  "desc": "Chạy tự động trong đường hầm neon, chạm để đảo trọng lực giữa sàn và trần, né hố, gai, cột chắn và khối di động. 4 khu × 10 màn với 3 ngôi sao mỗi màn, chạy vô tận ngày càng nhanh, đấu 2 người chia đôi màn hình hoặc đấu máy.",
+  "desc_en": "Auto-run through neon tunnels and tap to flip gravity between floor and ceiling, dodging pits, spikes, pillars and crushers. 4 zones × 10 levels with 3 stars each, an ever-faster endless run, and split-screen 2-player or vs-CPU races.",
+  "cat": "action",
+  "cats": [
+    "duo"
+  ],
+  "tags": [
+    "trong luc",
+    "gravity",
+    "chay vo tan",
+    "runner",
+    "neon",
+    "mot cham",
+    "phan xa",
+    "2 nguoi",
+    "chia doi man hinh"
+  ],
+  "duration": "1–30",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 251,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    {
+      "id": "endless",
+      "name": "Vô tận",
+      "name_en": "Endless"
+    },
+    {
+      "id": "stars",
+      "name": "Sao chiến dịch",
+      "name_en": "Campaign stars"
+    }
+  ],
+  "help": "Nhân vật tự chạy về phía trước. Chạm màn hình (hoặc Space / ↑) để đảo trọng lực: đang ở sàn thì bay lên trần, đang ở trần thì rơi xuống sàn. Chỉ lật được khi đang chạm sàn hoặc trần.\n\nĐâm vào mặt khối, chạm gai, khối nghiền di động hay bay ra khỏi đường hầm là vỡ tan. Khi làn của bạn sắp có hố hoặc cột chắn, hãy lật sớm sang làn kia. Đừng lật khi đang chạy dưới hoặc trên một khối giữa đường. Quả cầu mũi tên tự đảo trọng lực khi chạm vào.\n\nChiến dịch: 4 khu × 10 màn, mỗi màn giấu 3 ngôi sao (có ngôi phải lật thật muộn mới lấy được). Cột sáng giữa màn là điểm lưu. Gom sao để mở khu mới, gom xu để mua nhân vật và vệt sáng.\n\nVô tận: càng chạy càng nhanh, ghi số mét. 2 người: mỗi người một nửa màn hình trên cùng một đường; ai vỡ trước thua hiệp, thắng 3 hiệp là thắng trận. Có thể đấu với máy 3 mức.",
+  "help_en": "Your runner moves forward on its own. Tap (or Space / ↑) to flip gravity: from the floor you fly to the ceiling and back. You can only flip while touching the floor or ceiling.\n\nHitting the front of a block, spikes, a moving crusher or flying out of the tunnel shatters you. When your lane has a pit or pillar coming, flip early. Don't flip while running under or over a mid-air block. Arrow orbs flip you automatically.\n\nCampaign: 4 zones × 10 levels, each hiding 3 stars (some need a last-moment flip). Light gates are checkpoints. Stars open new zones; coins buy runners and trails.\n\nEndless gets faster and faster – score in metres. 2 players: each gets half the screen on the same track; crash first and you lose the round, first to 3 rounds wins. You can also race the CPU on 3 levels.",
+  "controls": {
+    "keyboard": "Space / ↑ / W: lật trọng lực · 2 người: Người 1 W (hoặc Space), Người 2 ↑ (hoặc Enter) · Esc: tạm dừng",
+    "keyboard_en": "Space / ↑ / W: flip gravity · 2 players: Player 1 W (or Space), Player 2 ↑ (or Enter) · Esc: pause",
+    "touch": "Chạm bất kỳ đâu để lật · 2 người: nửa trên cho người 1, nửa dưới cho người 2",
+    "touch_en": "Tap anywhere to flip · 2 players: top half is player 1, bottom half is player 2"
+  },
+  "achievements": [
+    {
+      "id": "zone1",
+      "icon": "🏁",
+      "name": "Hết khu",
+      "name_en": "Zone clear",
+      "desc": "Hoàn thành màn 10 của một khu",
+      "desc_en": "Finish level 10 of a zone"
+    },
+    {
+      "id": "all40",
+      "icon": "🌌",
+      "name": "Chúa tể trọng lực",
+      "name_en": "Gravity lord",
+      "desc": "Hoàn thành cả 40 màn",
+      "desc_en": "Finish all 40 levels"
+    },
+    {
+      "id": "stars30",
+      "icon": "⭐",
+      "name": "Thợ săn sao",
+      "name_en": "Star hunter",
+      "desc": "Gom 30 ngôi sao",
+      "desc_en": "Collect 30 stars"
+    },
+    {
+      "id": "stars120",
+      "icon": "🌟",
+      "name": "Bầu trời đầy sao",
+      "name_en": "Full sky",
+      "desc": "Gom đủ 120 ngôi sao",
+      "desc_en": "Collect all 120 stars"
+    },
+    {
+      "id": "perfect",
+      "icon": "💎",
+      "name": "Hoàn hảo",
+      "name_en": "Perfect run",
+      "desc": "Qua màn với 3 sao mà không vỡ lần nào",
+      "desc_en": "Clear a level with 3 stars and no crashes"
+    },
+    {
+      "id": "run1000",
+      "icon": "🏃",
+      "name": "Một nghìn mét",
+      "name_en": "One kilometre",
+      "desc": "Chạy 1000 m ở chế độ vô tận",
+      "desc_en": "Run 1000 m in endless"
+    },
+    {
+      "id": "run3000",
+      "icon": "🚀",
+      "name": "Siêu tốc",
+      "name_en": "Hyperspeed",
+      "desc": "Chạy 3000 m ở chế độ vô tận",
+      "desc_en": "Run 3000 m in endless"
+    },
+    {
+      "id": "versus",
+      "icon": "🏆",
+      "name": "Nhà vô địch",
+      "name_en": "Champion",
+      "desc": "Thắng một trận đấu 2 người hoặc đấu máy",
+      "desc_en": "Win a 2-player or CPU match"
+    },
+    {
+      "id": "flips",
+      "icon": "🔄",
+      "name": "Lộn nhào",
+      "name_en": "Flipper",
+      "desc": "Lật trọng lực tổng cộng 1000 lần",
+      "desc_en": "Flip gravity 1000 times in total"
+    },
+    {
+      "id": "shopper",
+      "icon": "🎨",
+      "name": "Sành điệu",
+      "name_en": "Stylish",
+      "desc": "Sở hữu 5 món trong cửa hàng",
+      "desc_en": "Own 5 shop items"
+    }
+  ]
+}

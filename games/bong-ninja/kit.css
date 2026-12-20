@@ -93,3 +93,13 @@ canvas#cv { display: block; touch-action: none; }
 .u-keys kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; margin: 0 1px; border-radius: 6px; background: rgba(255,255,255,.12); box-shadow: inset 0 -2px 0 rgba(0,0,0,.3); font: inherit; font-weight: 800; color: #fff; }
 .u-hero { width: min(100%, 420px); height: auto; }
 @media (max-height: 520px) { .ui { gap: 10px; padding-top: calc(10px + var(--hub-sa-t, 0px)); } .u-logo { font-size: clamp(1.7rem, 6vh, 2.6rem); } .btn.pri { min-height: 52px; } .u-top { top: calc(-10px - var(--hub-sa-t, 0px)); margin-top: calc(-10px - var(--hub-sa-t, 0px)); } }
+/* thẻ chọn thế giới / khu */
+.w-tabs { display: flex; gap: 8px; overflow-x: auto; width: min(100%, 640px); padding: 2px 2px 6px; scrollbar-width: none; }
+.w-tab { flex: 1 0 104px; min-height: 70px; border: 0; border-radius: 16px; color: #fff; font-weight: 800; padding: 8px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); position: relative; overflow: hidden; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.w-tab small { font-size: .7rem; opacity: .85; font-weight: 700; }
+.w-tab[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ac2, #ffd36a); }
+.w-tab[disabled] { filter: grayscale(.8) brightness(.6); }
+.stars3 { display: flex; gap: 10px; justify-content: center; }
+.bigstar { font-size: 3.2rem; line-height: 1; color: rgba(255,255,255,.18); animation: starPop .5s calc(var(--i) * .18s + .2s) both cubic-bezier(.2,1.5,.4,1); }
+.bigstar.on { color: #ffe36a; text-shadow: 0 0 18px rgba(255,227,106,.8), 0 4px 0 #b8860b; }
+@keyframes starPop { from { transform: scale(0) rotate(-60deg); opacity: 0; } }
