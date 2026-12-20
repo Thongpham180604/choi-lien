@@ -272,3 +272,22 @@ html.phl .res .stats div:first-child { border-left: 0; }
 html.phl .res .stats b { font-size: 24px; }
 @container vp (max-height: 345px) { html.phl .res .kicker { display: none; } html.phl .res h1 { font-size: 26px; } html.phl .res .stats b { font-size: 20px; } }
 html.phl .setup2 .loadc { gap: 8px; padding-left: 8px; } html.phl .setup2 .loadc img { width: 56px; height: 30px; object-fit: contain; }
+/* ---------- đợt 14: hoàn thiện cho iPhone ---------- */
+/* iPhone (không có Fullscreen API) hoặc đã mở từ Màn hình chính: ẩn nút toàn màn hình vô dụng (giữa đáy màn đấu nằm sát nút tạm dừng) */
+html.nofs .fs { display: none !important; }
+/* dải chế độ vuốt ngang: mép phải mờ dần → thấy rõ là còn thẻ để vuốt, thẻ bị cắt không trông như lỗi */
+html.phl .scr.home .modes { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), rgba(0,0,0,.15)); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), rgba(0,0,0,.15)); }
+/* thiết lập trận: 5 mức độ khó trên MỘT hàng (trước: 4 + 1 rớt dòng, đẩy Số hiệp xuống dưới nút VÀO TRẬN trên iPhone SE) */
+html.phl .setup2 .chips.segc { grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 5px; }
+html.phl .setup2 .chips.segc .chip { padding-left: 2px; padding-right: 2px; letter-spacing: .02em; min-height: 44px; }
+/* nút VÀO TRẬN dính đáy: dải tối dày hơn phía trên → nội dung cuộn bên dưới mờ hẳn, không lộ nửa nút bị cắt */
+html.phl .setup2 .gorow { padding-top: 22px; margin-top: 4px; background: linear-gradient(180deg, rgba(11,10,9,0), rgba(11,10,9,.94) 46%, rgba(11,10,9,.98)); }
+/* màn thấp (iPhone SE xoay ngang ≤ 380 px): tiêu đề mục gọn hơn để cột phải vừa một màn */
+@container vp (max-height: 380px) {
+  html.phl .setup2 .s-side h3 { margin: 6px 0 4px; }
+  html.phl .setup2 .loadc { min-height: 50px; }
+  html.phl .setup2 .chips.segc .chip { min-height: 42px; }
+  html.phl .setup2 .gorow .btn.big { min-height: 48px; }
+}
+/* tên chế độ dài ("Một chọi đội", "1 vs Squad") xuống tối đa 2 dòng thay vì bị cắt "MỘT CHỌI …" */
+html.phl .scr.home .mode:not(.hero) b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.12; letter-spacing: .04em; }
