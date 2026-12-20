@@ -1,0 +1,38 @@
+{
+  "name": "Săn Trùm Mưa Đạn",
+  "name_en": "Boss Hunter",
+  "desc": "Bắn máy bay màn hình dọc chỉ toàn trùm: 12 trùm khổng lồ, mỗi trùm 3–5 giai đoạn với mưa đạn xoắn ốc, tia laser quét, đạn đóng băng rồi đổi hướng. Sượt sát đạn để nạp bom, chọn nâng cấp sau mỗi trận, mở khoá 3 tàu bay. Chơi 1 người hoặc 2 người hợp sức.",
+  "desc_en": "A vertical shooter that's all bosses: 12 giant foes, each with 3–5 phases of spiral bullet storms, sweeping lasers and bullets that freeze then re-aim. Graze bullets to charge bombs, pick an upgrade after every fight and unlock 3 ships. Solo or 2-player co-op.",
+  "cat": "action",
+  "cats": ["action", "duo"],
+  "tags": ["ban may bay", "shmup", "mua dan", "bullet hell", "trum", "boss rush", "2 nguoi", "hop suc", "nang cap"],
+  "duration": "3–20",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 258,
+  "added": "2026-12-20",
+  "cardMode": "run",
+  "modes": [{ "id": "run", "name": "Chiến dịch", "name_en": "Campaign" }],
+  "help": "Tàu tự bắn liên tục, bạn chỉ cần bay né đạn. Chấm trắng giữa tàu là điểm trúng đạn duy nhất – thân tàu và cánh chạm đạn không sao.\n\nSượt đạn: bay thật sát viên đạn mà không chạm sẽ được điểm và nạp thanh vàng; đầy thanh được thêm 1 bom. Bom xoá sạch đạn trên màn hình, gây sát thương và cho bạn bất tử vài giây.\n\nMỗi trùm có nhiều giai đoạn (vạch trên thanh máu). Hết một giai đoạn, đạn biến thành điểm. Hạ trùm nhanh, không trúng đạn, không dùng bom để có thưởng lớn. Sau mỗi trùm chọn 1 trong 3 nâng cấp: sát thương, tốc bắn, vệ tinh phụ, mạng, bom, khiên tự hồi, chí mạng…\n\nMảnh ◆ nhặt được dùng ở Xưởng: mở khoá tàu Mũi Giáo (laser tập trung) và Đom Đóm (kim đuổi, tâm nhỏ), cải tiến vĩnh viễn. Hạ đủ 4 hoặc 8 trùm để mở lối bắt đầu từ giữa chiến dịch. Luyện trùm để đua thời gian và huy chương không trúng đạn.",
+  "help_en": "Your ship fires automatically – you just dodge. The white dot in the middle of the ship is your only hitbox; bullets brushing the wings are harmless.\n\nGraze: fly very close to bullets without touching them to score and fill the yellow gauge; a full gauge gives +1 bomb. Bombs wipe every bullet on screen, deal damage and make you briefly invincible.\n\nEach boss has several phases (notches on its health bar). Ending a phase turns all bullets into points. Beat bosses fast, without being hit and without bombs for big bonuses. After each boss pick 1 of 3 upgrades: damage, fire rate, option drones, lives, bombs, regenerating shield, crits…\n\nSpend collected chips ◆ in the Hangar to unlock the Lancer (focused laser) and the Wisp (homing needles, tiny hitbox) plus permanent upgrades. Beat 4 or 8 bosses to unlock starting mid-campaign. Use Boss practice to chase times and no-hit medals.",
+  "controls": {
+    "keyboard": "Mũi tên hoặc W A S D bay (tự bắn) · Shift / Z bay chậm chính xác · X / Space / K thả bom · 2 người: P1 W A S D, F bom, G bay chậm – P2 mũi tên, Enter bom, Shift phải bay chậm",
+    "keyboard_en": "Arrows or W A S D fly (auto-fire) · Shift / Z precise slow flight · X / Space / K bomb · Co-op: P1 W A S D, F bomb, G slow – P2 arrows, Enter bomb, Right Shift slow",
+    "touch": "Kéo ngón tay ở bất cứ đâu để lái tàu theo ngón tay · nút 💣 thả bom · 2 người: mỗi người kéo trên một nửa màn hình, mỗi người một nút bom",
+    "touch_en": "Drag anywhere to steer the ship with your finger · 💣 button bombs · Co-op: each player drags on their half of the screen and has their own bomb button"
+  },
+  "achievements": [
+    { "id": "b1", "icon": "💥", "name": "Thợ săn tập sự", "name_en": "Rookie hunter", "desc": "Hạ trùm đầu tiên", "desc_en": "Defeat your first boss" },
+    { "id": "half", "icon": "⚔️", "name": "Nửa chặng đường", "name_en": "Halfway", "desc": "Hạ 6 trùm trong một lần chơi từ đầu", "desc_en": "Defeat 6 bosses in one run from the start" },
+    { "id": "clear", "icon": "🏆", "name": "Tim hư không vỡ nát", "name_en": "Void shattered", "desc": "Hạ Trái Tim Hư Không trong chiến dịch", "desc_en": "Defeat the Void Heart in the campaign" },
+    { "id": "hard", "icon": "🔥", "name": "Thợ săn huyền thoại", "name_en": "Legendary hunter", "desc": "Hoàn thành chiến dịch ở độ Khó", "desc_en": "Clear the campaign on Hard" },
+    { "id": "nohit", "icon": "🛡️", "name": "Không một vết xước", "name_en": "Untouched", "desc": "Hạ một trùm mà không trúng đạn", "desc_en": "Defeat a boss without getting hit" },
+    { "id": "perfect", "icon": "💎", "name": "Hoàn hảo", "name_en": "Perfect", "desc": "Hạ trùm thứ 7 trở đi không trúng đạn và không dùng bom", "desc_en": "Defeat boss 7 or later with no hits and no bombs" },
+    { "id": "graze", "icon": "🌀", "name": "Lướt trên lưỡi dao", "name_en": "Razor's edge", "desc": "Sượt 300 viên đạn trong một lần chơi", "desc_en": "Graze 300 bullets in one run" },
+    { "id": "coop", "icon": "👥", "name": "Đồng đội ăn ý", "name_en": "Wingmates", "desc": "Hạ một trùm khi chơi 2 người", "desc_en": "Defeat a boss in co-op" },
+    { "id": "ships", "icon": "🚀", "name": "Đội bay đầy đủ", "name_en": "Full squadron", "desc": "Mở khoá cả 3 tàu bay", "desc_en": "Unlock all 3 ships" }
+  ]
+}
