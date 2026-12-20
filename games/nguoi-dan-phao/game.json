@@ -1,0 +1,38 @@
+{
+  "name": "Người Đạn Pháo",
+  "name_en": "Cannon Flyer",
+  "desc": "Chui vào nòng pháo xiếc, chốt góc, chốt lực và BÙM! Nảy trên bạt nhún, kích nổ thùng thuốc súng, xuyên vòng tăng tốc, bật tên lửa và lượn bằng cánh dơi để bay qua 5 vùng đất tới tận Mặt Trăng. 30 nhiệm vụ, 6 dòng nâng cấp, 5 bộ đồ diễn, đấu 2 người.",
+  "desc_en": "Climb into the circus cannon, lock the angle, nail the power and BOOM! Bounce on trampolines, set off powder kegs, fly through boost rings, fire your rocket pack and glide in a wingsuit across 5 lands all the way to the Moon. 30 missions, 6 upgrade lines, 5 costumes and a 2-player duel.",
+  "cat": "action",
+  "tags": ["phao", "cannon", "launch", "bay xa", "distance", "nang cap", "upgrade", "physics", "2 nguoi"],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 245,
+  "added": "2026-12-20",
+  "modes": [{ "id": "dist", "name": "Bay xa nhất (m)", "name_en": "Longest flight (m)" }],
+  "help": "Bắn: kim góc tự lắc lên xuống – chạm (Space/chuột) để chốt góc; thanh lực chạy qua lại – chạm lần nữa để bắn. Lực ở vạch HOÀN HẢO bên phải cho thêm 10% tốc độ. Góc khoảng 38–50° thường bay xa nhất.\n\nKhi bay: 🚀 (Space/↑) đẩy tên lửa – vừa tăng tốc vừa đẩy lên, có cả khi đang trượt trên đất. Giữ 🪂 (Shift/↓) để mở cánh lượn, rơi chậm và trôi xa hơn – có giới hạn thời gian.\n\nTrên đường: bạt nhún bật bạn lên cao, thùng thuốc súng nổ hất bạn đi xa, vòng vàng tăng tốc, bóng bay cho xu và nâng nhẹ. Tránh đống rơm/tuyết/lốp xe – chúng làm bạn khựng lại.\n\nMỗi lần bắn nhận xu theo quãng bay và xu nhặt được. Hoàn thành nhiệm vụ để lên cấp danh hiệu và nhận thưởng. Qua mốc 1 200 m, 2 800 m, 4 800 m, 7 500 m để tới Hẻm núi, Núi tuyết, Thành phố đêm và Mặt Trăng (trọng lực yếu!).\n\n2 người: thay phiên 3 lượt mỗi người, cùng địa hình, cùng nâng cấp.",
+  "help_en": "Firing: the angle needle swings – tap (Space/click) to lock it; the power bar sweeps – tap again to fire. Hitting the PERFECT mark on the right adds 10% speed. Around 38–50° usually flies furthest.\n\nIn flight: 🚀 (Space/↑) fires the rocket pack – speed and lift, even while sliding. Hold 🪂 (Shift/↓) to open the wingsuit, falling slower and drifting further – it runs out.\n\nOn the way: trampolines bounce you high, powder kegs blast you onward, gold rings boost, balloons give coins and a little lift. Avoid hay, snowdrifts and tyre stacks – they stop you dead.\n\nEach shot pays coins for distance and pickups. Complete missions to rank up and earn rewards. Pass 1,200 m, 2,800 m, 4,800 m and 7,500 m to reach the Canyon, Snow peaks, Night city and the Moon (low gravity!).\n\n2 players: alternate 3 shots each on the same terrain with the same gear.",
+  "controls": {
+    "keyboard": "Space / Enter / chuột: chốt góc, bắn, tên lửa · giữ Shift / ↓: lượn · Tay cầm: A bắn/tên lửa, giữ B hoặc RT lượn",
+    "keyboard_en": "Space / Enter / click: lock angle, fire, rocket · hold Shift / ↓: glide · Gamepad: A fire/rocket, hold B or RT glide",
+    "touch": "Chạm màn hình để chốt góc rồi bắn · khi bay: nút 🚀 tên lửa, giữ 🪂 để lượn",
+    "touch_en": "Tap the screen to lock angle then fire · in flight: 🚀 rocket, hold 🪂 to glide"
+  },
+  "achievements": [
+    { "id": "km1", "icon": "🏁", "name": "Một cây số", "name_en": "One kilometre", "desc": "Bay 1 000 m trong một lần", "desc_en": "Fly 1,000 m in one shot" },
+    { "id": "km3", "icon": "🏜️", "name": "Băng hẻm núi", "name_en": "Canyon crosser", "desc": "Bay 3 000 m trong một lần", "desc_en": "Fly 3,000 m in one shot" },
+    { "id": "km6", "icon": "🌃", "name": "Đèn thành phố", "name_en": "City lights", "desc": "Bay 6 000 m trong một lần", "desc_en": "Fly 6,000 m in one shot" },
+    { "id": "moon", "icon": "🌙", "name": "Lên Mặt Trăng", "name_en": "Moonshot", "desc": "Tới vùng Mặt Trăng", "desc_en": "Reach the Moon" },
+    { "id": "sky", "icon": "☁️", "name": "Chạm mây", "name_en": "Cloud toucher", "desc": "Lên cao 300 m", "desc_en": "Reach 300 m altitude" },
+    { "id": "boing", "icon": "🤸", "name": "Nảy nảy nảy", "name_en": "Boing boing", "desc": "Nảy 5 bạt nhún trong một lần", "desc_en": "Hit 5 trampolines in one shot" },
+    { "id": "perfect", "icon": "💯", "name": "Lực hoàn hảo", "name_en": "Perfect power", "desc": "Bắn đúng vạch HOÀN HẢO", "desc_en": "Fire a PERFECT shot" },
+    { "id": "rank5", "icon": "🎖️", "name": "Sao chổi", "name_en": "Comet", "desc": "Hoàn thành 15 nhiệm vụ", "desc_en": "Complete 15 missions" },
+    { "id": "maxed", "icon": "🛠️", "name": "Đồ nghề tối đa", "name_en": "Fully loaded", "desc": "Nâng tối đa mọi món", "desc_en": "Max out every upgrade" },
+    { "id": "duo", "icon": "🤝", "name": "So tài pháo thủ", "name_en": "Cannon duel", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player duel" }
+  ],
+  "cats": ["duo"]
+}

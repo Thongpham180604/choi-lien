@@ -1,0 +1,18 @@
+:root { --acc: #ff4d2a; --accd: #c42a12; --acc2: #ffd23f; --accg: rgba(255, 77, 42, .4); --accs: rgba(255, 77, 42, .25); --bg1: #1a0f2e; }
+.k-logo { background: linear-gradient(180deg, #fff 10%, #ffd23f 50%, #ff6a2a); -webkit-background-clip: text; background-clip: text; }
+.lands { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.land { border-radius: 12px; padding: 18px 4px 6px; text-align: center; background: linear-gradient(180deg, var(--c1) 0 62%, var(--c2) 62%); opacity: .45; filter: saturate(.4); border: 1.5px solid rgba(255, 255, 255, .15); min-width: 0; }
+.land.on { opacity: 1; filter: none; }
+.land b { display: block; font-size: .7rem; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.land small { font-size: .62rem; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); }
+.suits { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.suit { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; min-height: 44px; border-radius: 14px; border: 1.5px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .05); color: #fff; font: inherit; cursor: pointer; }
+.suit.on { border-color: var(--acc2); box-shadow: 0 0 0 2px var(--accs); }
+.suit:disabled { opacity: .45; cursor: default; }
+.suit i { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 50% 32%, var(--h) 0 30%, transparent 31%), linear-gradient(90deg, var(--a) 0 42%, var(--b) 42% 58%, var(--a) 58%); border: 2px solid rgba(255, 255, 255, .3); }
+.suit b { font-size: .78rem; }
+.suit small { font-size: .7rem; opacity: .8; display: flex; align-items: center; gap: 3px; }
+.suit small .k-coin { width: 13px; height: 13px; }
+.k-tb { flex-direction: column; gap: 0; }
+.tb-i { font-size: 1.7rem; line-height: 1; }
+.tb-l { font-size: .72rem; font-weight: 900; }
