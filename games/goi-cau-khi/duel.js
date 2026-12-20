@@ -6,7 +6,7 @@ const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silve
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
-  const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H;
+  const C = canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H }), P = particles(), W = cfg.W, H = cfg.H;
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
@@ -28,7 +28,7 @@ export function duel(cfg) {
     // Kéo theo đúng hướng ngón tay trên màn hình (cả người ngồi đối diện phía trên) – điều khiển trực quan nhất khi dùng chung một máy
     return o;
   }
-  const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const at = (e) => { const r = C.cv.getBoundingClientRect(), u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height; return C.cv._rot ? { x: (1 - v) * W, y: u * H } : { x: u * W, y: v * H }; };
   const owner = new Map();
   const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
@@ -82,7 +82,7 @@ export function duel(cfg) {
     else { ctx.font = '900 15px ' + FONT; const n0 = name(0), n1 = name(1); text(ctx, n0, 12, top, 15, '#6c58bf', 'left', 900); pips(ctx, 18 + ctx.measureText(n0).width, top - 5, wins[0], '#6c58bf', 1); ctx.font = '900 15px ' + FONT; text(ctx, n1, W - 12, top, 15, '#e8536f', 'right', 900); ctx.font = '900 15px ' + FONT; pips(ctx, W - 18 - ctx.measureText(n1).width, top - 5, wins[1], '#e8536f', -1); }
     const pop = (t) => (Hub.reducedMotion ? 1 : ease.back(Math.min(1, t * 4)));
     if (state === 'ready') {
-      const tally = Hub.get('tally', [0, 0]), hint = W > H && Hub.isTouch && innerHeight > innerWidth ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + R() + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter'));
+      const tally = Hub.get('tally', [0, 0]), hint = W > H && Hub.isTouch && innerHeight > innerWidth && !C.cv._rot ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + R() + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter'));
       const L = wrap(ctx, hint, 12.5), extraH = mode === 'cpu' ? 50 : mode === 'duo' && tally[0] + tally[1] ? 26 : 0, h = 74 + L.length * 16 + extraH, c = card(ctx, h, '#7b68c8');
       let y = c.y + 38; text(ctx, T('Chạm để bắt đầu', 'Tap to start'), W / 2, y, 22, '#352d5c', 'center', 900); y += 24;
       L.forEach((l) => { text(ctx, l, W / 2, y, 12.5, '#655e85', 'center', 700); y += 16; });

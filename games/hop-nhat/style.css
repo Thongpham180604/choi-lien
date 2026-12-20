@@ -23,3 +23,24 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
 .seg button:active, .ib:active:not(:disabled) { transform: scale(.93); }
 @media (hover: hover) { .seg button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--primary) 10%, transparent); } .ib:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); } }
 canvas { box-shadow: 0 0 0 1px var(--hub-line, rgba(0,0,0,.06)), var(--shadow); }
+/* ==== w16 fit: khung chơi vừa mọi màn hình (fit.js chọn bố cục: thanh ở trên hoặc cột sát bên canvas) ==== */
+.fit-on { gap: clamp(6px, 1.3vmin, 16px); }
+.fit-on.fit-col { flex-direction: column !important; }
+.fit-on.fit-col > .area { flex: 1 1 0 !important; width: 100% !important; height: auto !important; min-height: 0; align-self: stretch !important; }
+.fit-on.fit-col > .top { flex-direction: row !important; max-width: 100% !important; }
+.fit-on.fit-row { flex-direction: row !important; justify-content: center !important; align-items: center !important; }
+.fit-on.fit-row > .area { flex: none !important; align-self: stretch !important; height: auto !important; min-width: 0; max-width: 100%; }
+.fit-on.fit-row > :not(.area) { flex: 0 1 clamp(150px, 17vw, 270px) !important; width: clamp(150px, 17vw, 270px); max-width: 34% !important; max-height: 100%; overflow-y: auto; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; justify-content: center !important; scrollbar-width: none; }
+.fit-on.fit-row > :not(.area) > * { max-width: 100%; text-align: center; justify-content: center; }
+.fit-on.fit-row .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 24px; }
+.fit-on.fit-row .seg button { width: 100%; }
+.fit-on.fit-row .status { justify-content: center; text-align: center; flex-wrap: wrap; border-radius: 22px; }
+.fit-on.fit-row .lvbar { justify-content: space-between; }
+.fit-on.fit-row .ib { align-self: center; }
+/* chữ & nút lớn dần theo khung (iPad, màn máy tính lớn); điện thoại vẫn ≥ 44 px */
+.fit-on .seg button { min-width: 44px; font-size: clamp(.9rem, .5rem + 1.05vmin, 1.28rem); min-height: clamp(44px, 5.2vmin, 60px); padding-inline: clamp(14px, 1.8vmin, 24px); }
+.fit-on .status { font-size: clamp(.92rem, .52rem + 1vmin, 1.24rem); min-height: clamp(44px, 5.2vmin, 60px); padding-inline: clamp(14px, 1.8vmin, 24px); }
+.fit-on .ib { flex: none; width: clamp(44px, 5.2vmin, 60px); height: clamp(44px, 5.2vmin, 60px); font-size: clamp(1.2rem, .7rem + 1.2vmin, 1.6rem); }
+.fit-on .lvbar { font-size: clamp(.92rem, .52rem + 1vmin, 1.24rem); }
+.fit-on .lvbar span { min-width: clamp(70px, 9vmin, 120px); }
+/* ==== /w16 fit ==== */

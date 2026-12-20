@@ -48,3 +48,21 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
 @keyframes breathe { 50% { scale: 1.04; } }
 #inp { box-shadow: var(--shadow); }
 @media (prefers-reduced-motion: reduce) { .start { animation: none; } }
+
+/* ==== w16 fit: sân chơi rộng hết khung, chữ & nút lớn dần theo màn hình; ngang: thanh chế độ + điểm chung một hàng ==== */
+.field { width: min(1400px, 100%); }
+.typebox { width: min(820px, 100%); }
+.seg button { font-size: clamp(.85rem, .45rem + 1vmin, 1.2rem); min-height: clamp(44px, 5.2vmin, 58px); padding: 0 clamp(12px, 1.6vmin, 22px); }
+.stat { font-size: clamp(1rem, .55rem + 1.1vmin, 1.35rem); min-height: clamp(40px, 5vmin, 56px); padding: 6px clamp(12px, 1.6vmin, 20px); }
+.stat b { font-size: 1.15em; }
+#inp { font-size: clamp(1.25rem, .7rem + 1.7vmin, 2rem); }
+.tip { font-size: clamp(.85rem, .5rem + .8vmin, 1.1rem); }
+.word { font-size: clamp(1.15rem, .55rem + 1.7vmin, 2.1rem); }
+.start { font-size: clamp(1.2rem, .8rem + 1.2vmin, 1.7rem); }
+@media (min-aspect-ratio: 5/4) and (min-height: 380px) {
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); justify-items: center; column-gap: 12px; }
+  .app > .seg { grid-column: 1; justify-self: end; }
+  .app > .bar { grid-column: 2; justify-self: start; }
+  .app > .typebox, .app > .field { grid-column: 1 / -1; }
+  .app > .field { align-self: stretch; height: auto; min-height: 0; }
+}

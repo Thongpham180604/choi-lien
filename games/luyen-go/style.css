@@ -83,3 +83,20 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
 .words { box-shadow: 0 0 0 1px var(--hub-line, rgba(0,0,0,.06)), 0 14px 34px -16px rgba(60,40,160,.45); }
 .w.cur::after { height: 4px; background: linear-gradient(90deg, #f5b83d, #f6a6c5); box-shadow: 0 0 10px rgba(245,184,61,.6); }
 .chip { box-shadow: 0 0 0 1px var(--hub-line, rgba(0,0,0,.06)), var(--shadow); }
+
+/* ==== w16 fit: bài gõ to rõ trên iPad / màn lớn, căn giữa khung, nút chạm ≥ 44 px ==== */
+@media (min-height: 521px) {
+  .app { justify-content: safe center; gap: clamp(12px, 2.2vmin, 28px); }
+  .cfg, .test, .res, .hist { width: min(1280px, 96%); }
+  .seg button { min-height: clamp(40px, 4.8vmin, 56px); font-size: clamp(.82rem, .42rem + .95vmin, 1.15rem); padding: 0 clamp(11px, 1.5vmin, 20px); }
+  @media (pointer: coarse) { .seg button { min-height: 44px; } }
+  .words { font-size: clamp(1.15rem, .5rem + 2.7vmin, 2.7rem); padding: 0 clamp(16px, 2.4vmin, 32px); border-radius: clamp(16px, 2vmin, 26px); }
+  .live .big { font-size: clamp(1.9rem, 1rem + 3vmin, 3.6rem); }
+  .chip { font-size: clamp(1rem, .6rem + 1.1vmin, 1.45rem); padding: .3em .7em; }
+  .chip.hint { font-size: clamp(.85rem, .5rem + .8vmin, 1.1rem); }
+  #inp { font-size: clamp(1.25rem, .6rem + 2vmin, 2.2rem); padding: .45em .8em; }
+  .icon { min-width: clamp(52px, 7vmin, 76px); font-size: clamp(1.5rem, 1rem + 1.4vmin, 2.1rem); }
+  .tip { font-size: clamp(.85rem, .5rem + .85vmin, 1.12rem); }
+}
+.seg button { min-width: 44px; }
+@media (pointer: coarse) { .seg button { min-height: 44px; } }

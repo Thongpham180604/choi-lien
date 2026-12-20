@@ -50,3 +50,6 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
 @media (hover: hover) { .card:not(.up):not(.done):hover .in { transform: translateY(-3px); } }
 .card:active:not(.done) .in { scale: .96; }
 @media (prefers-reduced-motion: reduce) { .card.done .f::after { animation: none; } }
+
+/* w16 fit: nút chạm ≥ 44 px, chữ lớn dần theo khung */
+.seg button { min-height: 44px; font-size: clamp(.85rem, .45rem + 1vmin, 1.2rem); padding: 0 clamp(14px, 1.8vmin, 22px); }

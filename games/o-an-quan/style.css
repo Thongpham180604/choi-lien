@@ -36,3 +36,7 @@
   .score { padding: 4px 12px; }
   .board { --c: min(12.2vw, 96px, 15vh); }
 }
+
+/* w16 fit: nút chạm ≥ 44 px kể cả khi điện thoại xoay ngang; chữ lớn dần theo khung */
+.seg button { font-size: clamp(.85rem, .45rem + 1vmin, 1.2rem); padding: 0 clamp(12px, 1.6vmin, 22px); }
+@media (pointer: coarse) { .seg button { min-height: 44px !important; } }
