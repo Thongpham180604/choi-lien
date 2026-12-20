@@ -7,3 +7,8 @@
 .medal { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 2.6rem; margin: 0 auto; animation: pop .5s cubic-bezier(.2,1.4,.4,1); box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.4); }
 @keyframes pop { from { transform: scale(.2) rotate(-30deg); opacity: 0; } }
 .skin-c canvas { height: 84px; }
+
+/* màn lớn (máy tính/iPad): menu phủ phóng to theo khung để chữ/nút không bé tí giữa màn hình rộng */
+@media (min-width: 900px) and (min-height: 740px) { .ui { zoom: 1.15; } }
+@media (min-width: 1200px) and (min-height: 870px) { .ui { zoom: 1.3; } }
+@media (max-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 1000px) { .ui { zoom: 1.2; } }

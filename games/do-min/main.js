@@ -38,11 +38,12 @@ function cellSize() {
   const pad = 20;
   const fit = Math.floor(Math.min((scroller.clientWidth - pad) / b.w, (scroller.clientHeight - pad) / b.h)) - 2;
   const min = Hub.isTouch ? 30 : 22;
-  return Math.max(min, Math.min(48, fit)) + zoom * 6;
+  return Math.max(min, Math.min(80, fit)) + zoom * 6;
 }
 function build() {
   boardEl.innerHTML = '';
   boardEl.style.gridTemplateColumns = `repeat(${b.w}, var(--cs))`;
+  document.documentElement.style.setProperty('--ar', (b.w / b.h).toFixed(4));
   boardEl.style.setProperty('--cs', cellSize() + 'px');
   els = b.cells.map((c, i) => {
     const e = document.createElement('div');

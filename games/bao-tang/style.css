@@ -113,8 +113,9 @@ select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; co
 /* Màn hình ngang / rộng: chiến trường bên trái, bảng bên phải */
 @media (min-width: 720px) and (min-aspect-ratio: 5/4), (max-height: 520px) and (min-aspect-ratio: 4/3) {
   .app { flex-direction: row; }
-  .top { width: 50%; max-width: 640px; flex: none; justify-content: center; padding: 6px; }
-  .area { aspect-ratio: auto; height: auto; flex: 1; min-height: 0; max-height: 360px; }
+  .top { width: clamp(50%, 100% - 400px, 66%); max-width: none; flex: none; justify-content: center; padding: 6px; }
+  .area { aspect-ratio: 36 / 22; height: auto; width: 100%; flex: 0 1 auto; min-height: 0; max-height: none; }
+  .side { flex: 1; min-width: 0; }
   .side { padding-top: 6px; }
 }
 @media (max-height: 520px) and (min-aspect-ratio: 4/3) {
@@ -158,3 +159,7 @@ select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; co
 .finds b { position: absolute; top: -6px; right: -4px; font-size: .58rem; padding: 1px 5px; border-radius: 99px; color: #fff; }
 .finds .nw { background: #e8536f; } .finds .lu { background: #3fb47a; }
 .sheet .big { font-size: 3rem; text-align: center; }
+
+/* màn lớn (máy tính/iPad Pro): chữ và nút to theo */
+@media (min-width: 1100px) and (min-height: 760px) { html { font-size: 17.5px; } }
+@media (min-width: 1500px) and (min-height: 900px) { html { font-size: 20px; } .top { width: clamp(50%, 100% - 520px, 66%); } }

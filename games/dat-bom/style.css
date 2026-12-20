@@ -24,3 +24,9 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; }
   .apad-d.two { width: 150px; height: 64px; } .two .k-left, .two .k-right { top: 8px; }
   .apad-b { width: 66px; height: 66px; opacity: .85; } .apad-b.alt { width: 54px; height: 54px; }
 }
+/* khung ngang rộng (iPad/máy tính cảm ứng): phím ảo nằm đè hai lề trống hai bên đấu trường thay vì chiếm chiều cao bên dưới */
+@media (min-aspect-ratio: 7/5) and (min-height: 521px) {
+  .apad { position: absolute; left: 0; right: 0; bottom: 10px; pointer-events: none; z-index: 3; padding: 0 12px; }
+  .apad > * { pointer-events: auto; opacity: .92; }
+}
+@media (min-width: 1000px) and (min-height: 640px) { .seg button { min-height: 48px; font-size: 1rem; padding: 0 20px; } }

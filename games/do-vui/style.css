@@ -36,3 +36,10 @@ h2 { margin: 4px 0; font-size: 1.3rem; }
 .go { box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 60%, #000), 0 10px 20px -8px color-mix(in srgb, var(--primary) 60%, transparent); transition: transform .1s, box-shadow .1s; }
 .go:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 60%, #000); }
 @media (prefers-reduced-motion: reduce) { .ans button.right, .ans button.wrong { animation: none; } }
+/* màn lớn (iPad/máy tính): nội dung căn giữa theo chiều dọc, chữ/nút to theo khung thay vì cột 640px nhỏ ở mép trên */
+.app > .wrap { margin-block: auto; }
+@media (min-width: 900px) and (min-height: 600px) { html { font-size: 18px; } .wrap { width: min(780px, 100%); gap: 18px; } .topic { min-height: 92px; } .topics { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
+@media (min-width: 1400px) and (min-height: 850px) { html { font-size: 21px; } .wrap { width: min(920px, 100%); } .topic { min-height: 110px; } .topics { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
+@media (max-aspect-ratio: 1/1) and (min-width: 700px) and (min-height: 900px) { html { font-size: 19px; } .wrap { width: min(720px, 100%); } }
+@media (min-width: 900px) and (min-height: 600px) { .ans button { min-height: 64px; font-size: 1.05rem; } }
+@media (min-width: 1400px) and (min-height: 850px) { .ans button { min-height: 76px; } }

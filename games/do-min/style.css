@@ -27,3 +27,12 @@
 @keyframes rv { from { transform: scale(.7); opacity: .4; } }
 .c:active:not(.o) { transform: scale(.92); }
 @media (prefers-reduced-motion: reduce) { .c.reveal, .c.boom { animation: none; } }
+
+/* khung ngang rộng (iPad/máy tính): độ khó + thanh công cụ thành cột sát cạnh bàn mìn, bàn mìn cao trọn khung */
+@media (min-aspect-ratio: 5/4) and (min-height: 300px) and (min-width: 640px) {
+  .app { flex-flow: column wrap; align-content: center; justify-content: center; align-items: stretch; column-gap: clamp(12px, 2vw, 28px); }
+  .app > .seg { flex-direction: column; width: 220px; border-radius: 24px; }
+  .app > .bar { flex-wrap: wrap; justify-content: center; width: 220px; }
+  .scroller { order: 9; flex: none; height: 100%; width: min(calc(100% - 260px), calc((100vh - 18px) * var(--ar, 1) + 20px)); }
+}
+@media (min-width: 1000px) and (min-height: 640px) { .seg button { min-height: 50px; font-size: 1rem; } }
