@@ -1,0 +1,39 @@
+{
+  "name": "Cá Sấu Tức Giận",
+  "name_en": "Angry Crocodile",
+  "desc": "Cầm miếng thịt đút vào miệng cá sấu đang há rồi rút tay ra thật nhanh – chậm một nhịp là bị cắn! Đọc ánh mắt, nghe tiếng gầm, né đòn giả vờ, vứt ớt và bom. 24 màn, chế độ vô tận, 2 người cùng máy, cửa hàng găng tay.",
+  "desc_en": "Hold the meat, push it into the crocodile's open mouth and pull your hand out fast – one beat too slow and you get bitten! Read its eyes, hear the growl, dodge bluffs, bin peppers and bombs. 24 levels, endless mode, 2 players on one device and a glove shop.",
+  "cat": "action",
+  "tags": ["ca sau", "crocodile", "cho an", "phan xa", "hai huoc", "2 nguoi", "keo tha", "cang thang"],
+  "duration": "2–20",
+  "touch": true,
+  "keyboard": true,
+  "players": [1, 2],
+  "order": 228,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "campaign", "name": "Chiến dịch", "name_en": "Campaign" },
+    { "id": "endless", "name": "Vô tận", "name_en": "Endless" }
+  ],
+  "help": "Bàn tay của bạn cầm sẵn đồ ăn. Khi cá sấu há miệng, kéo miếng thịt vào sâu trong miệng – thịt sẽ rơi lên lưỡi. Rút tay ra ngay: tay vừa ra là cá sấu đớp và nuốt. Nếu hàm khép lại khi tay còn trong miệng – bị cắn, thua!\n\nĐọc tín hiệu: đồng hồ vòng trên đầu cho biết thời gian còn há. Trước khi đớp, cá sấu nheo mắt, mắt đỏ lên, nhíu mày, gầm gừ, run hàm và quẫy đuôi. Hàm giật nửa chừng mà mắt vẫn mở to là giả vờ. Cá sấu ranh mãnh (dấu ?) giấu đồng hồ – chỉ còn cách nhìn mắt.\n\nĐút càng muộn càng nhiều điểm (Gan dạ). Đút đúng lúc nó đang gầm gừ mà vẫn thoát được là HÚ HỒN: thưởng lớn. Cho ăn liên tục để tăng combo.\n\nĐồ trong tay: thịt, đùi gà, cá, xúc xích. Thịt vàng = +50 điểm và nhiều xu. Ớt hiểm và bom: KHÔNG cho ăn – kéo vào thùng VỨT ở góc trái. Bom để trong tay quá lâu sẽ nổ. Cá sấu kén ăn chỉ ăn món trong bong bóng, sai món sẽ nhổ ra. Mỗi lần ớt, bom, sai món là 1 lỗi – đủ 3 lỗi là thua.\n\nCá sấu con: miệng nhỏ, đớp nhanh, điểm x2. Vua cá sấu: to, hay giả vờ, điểm x3.\n\nChiến dịch 24 màn ở 4 vùng: cho ăn đủ số miếng trước khi hết giờ; mỗi màn tối đa 3 sao. Vô tận: thanh kiên nhẫn cạn dần, cho ăn để nạp lại, càng lâu càng nhiều cá sấu. 2 người: chơi lần lượt hoặc đua chia đôi màn hình.\n\nXu dùng để mua găng tay (găng bếp, tay máy, găng hiệp sĩ đỡ được cú cắn) và da cá sấu.",
+  "help_en": "Your hand is holding food. When the croc opens wide, push the meat deep into its mouth – it drops onto the tongue. Pull your hand out right away: the moment it leaves, the croc chomps and swallows. If the jaws close while your hand is still inside – you get bitten and lose!\n\nRead the signs: the ring above its head shows how long the mouth stays open. Right before a real snap the croc narrows its eyes, they glow red, it frowns, growls, shakes its jaw and twitches its tail. A half jaw-twitch with wide-open eyes is a bluff. Sneaky crocs (the ? mark) hide their timer – watch their eyes.\n\nThe later you feed, the more points (Daring). Feeding while it is already growling and still escaping is a CLOSE CALL: big bonus. Keep feeding to build a combo.\n\nFoods: steak, drumstick, fish, sausage. Golden meat = +50 points and lots of coins. Hot peppers and bombs: do NOT feed – drag them into the BIN on the left. Bombs held too long explode. Picky crocs only eat the food in their bubble and spit out anything else. Each pepper, bomb or wrong food is 1 strike – 3 strikes and you're out.\n\nBaby crocs: tiny mouths, quick snaps, x2 points. The Croc King: big, loves to bluff, x3 points.\n\nCampaign: 24 levels in 4 areas – feed enough pieces before the clock runs out, up to 3 stars each. Endless: the patience bar drains, feed to refill it, more crocs join over time. 2 players: take turns or race split-screen.\n\nSpend coins on gloves (oven mitt, robo hand and knight gauntlet block bites) and croc skins.",
+  "controls": {
+    "touch": "Kéo ngón tay để di chuyển bàn tay (đồ ăn nằm phía trên ngón tay) · Nhấc ngón tay: tay tự rụt về · 2 người đối đầu: mỗi người kéo trên nửa màn hình của mình",
+    "touch_en": "Drag your finger to move the hand (the food sits just above your finger) · Lift your finger: the hand pulls back · 2-player race: each player drags on their own half",
+    "keyboard": "Chuột: di chuyển bàn tay, con trỏ là miếng thịt · Mũi tên / W A S D: di chuyển tay · Space: rụt tay về · 2 người: P1 W A S D + Space, P2 mũi tên + Enter · Esc: tạm dừng",
+    "keyboard_en": "Mouse moves the hand, the cursor is the meat · Arrows / W A S D: move the hand · Space: pull back · 2 players: P1 W A S D + Space, P2 arrows + Enter · Esc: pause"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🍖", "name": "Bữa đầu tiên", "name_en": "First meal", "desc": "Cho cá sấu ăn lần đầu", "desc_en": "Feed a crocodile for the first time" },
+    { "id": "golden", "icon": "✨", "name": "Thịt vàng", "name_en": "Golden treat", "desc": "Cho cá sấu ăn thịt vàng", "desc_en": "Feed golden meat" },
+    { "id": "daring", "icon": "😱", "name": "Hú hồn", "name_en": "Close call", "desc": "Đút lúc cá sấu đang gầm gừ mà vẫn thoát", "desc_en": "Feed while it growls and still escape" },
+    { "id": "combo10", "icon": "🔥", "name": "Phục vụ liên hoàn", "name_en": "Rapid service", "desc": "Đạt combo 10", "desc_en": "Reach a 10 combo" },
+    { "id": "armor", "icon": "🛡️", "name": "Nhờ có găng", "name_en": "Saved by the glove", "desc": "Găng tay đỡ được một cú cắn", "desc_en": "A glove blocks a bite" },
+    { "id": "zone1", "icon": "🌿", "name": "Vua đầm lầy", "name_en": "Swamp master", "desc": "Qua màn 6", "desc_en": "Clear level 6" },
+    { "id": "campaign", "icon": "👑", "name": "Người nuôi cá sấu", "name_en": "Croc keeper", "desc": "Qua cả 24 màn", "desc_en": "Clear all 24 levels" },
+    { "id": "stars30", "icon": "⭐", "name": "30 sao", "name_en": "30 stars", "desc": "Thu thập 30 sao chiến dịch", "desc_en": "Collect 30 campaign stars" },
+    { "id": "endless50", "icon": "♾️", "name": "Bếp trưởng đầm lầy", "name_en": "Swamp chef", "desc": "Cho ăn 50 lần trong một lượt vô tận", "desc_en": "Feed 50 times in one endless run" },
+    { "id": "duel", "icon": "🤝", "name": "Thắng đối thủ", "name_en": "Rival beaten", "desc": "Thắng một ván 2 người", "desc_en": "Win a 2-player game" }
+  ]
+}
