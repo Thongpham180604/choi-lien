@@ -133,7 +133,6 @@ export function puzzle(cfg) {
     text(ctx, moves + T(' nước', ' moves') + ' · ' + mmss(clock) + (newBest ? T(' · kỷ lục mới!', ' · new best!') : ''), W / 2, py + 138, 14, newBest ? '#2f9a63' : '#655e85', 'center', 800);
     text(ctx, earned < 3 ? (hints ? T('Giải không dùng gợi ý để được 3 sao', 'Solve without hints for 3 stars') : T('Về đích trong số nước chuẩn để được 3 sao', 'Finish within par for 3 stars')) : T('Hoàn hảo!', 'Perfect!'), W / 2, py + 158, 11.5, '#8a83a8', 'center', 700);
     btn(ctx, WB.grid, T('Chọn màn', 'Levels'), true, '#ece6fb', '#6c58bf'); btn(ctx, WB.again, T('Chơi lại', 'Replay'), true, '#ece6fb', '#6c58bf');
-    if (wonT > 0.5) { ctx.fillStyle = 'rgba(40,30,80,.72)'; ctx.beginPath(); ctx.roundRect(W / 2 - 150, py + 232, 300, 30, 15); ctx.fill(); }
     if (wonT > 0.5) text(ctx, lv + 1 < n ? T('Chạm chỗ khác để sang màn tiếp ▶', 'Tap anywhere else for the next level ▶') : T('Bạn đã qua màn cuối!', 'Final level cleared!'), W / 2, py + 252, 13, '#fff', 'center', 800);
     ctx.globalAlpha = 1;
   }
