@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+<defs><radialGradient id="b" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#1d1450"/><stop offset="1" stop-color="#05040f"/></radialGradient>
+<filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>
+<rect width="320" height="240" fill="url(#b)"/>
+<g stroke="#5a46c8" stroke-opacity=".45" fill="none"><path d="M0 40 H320 M0 80 Q160 96 320 80 M0 120 Q160 150 320 120 M0 160 Q160 178 320 160 M0 200 H320"/><path d="M40 0 V240 M80 0 Q96 120 80 240 M120 0 Q150 120 120 240 M200 0 Q170 120 200 240 M240 0 Q224 120 240 240 M280 0 V240"/></g>
+<g filter="url(#g)" opacity=".7"><circle cx="160" cy="124" r="40" fill="none" stroke="#36e2ff" stroke-width="6"/></g>
+<g fill="none" stroke-width="3">
+<path d="M96 150 l22 -10 l-8 10 l8 10z" stroke="#36e2ff" fill="#36e2ff" fill-opacity=".25" transform="rotate(-30 105 150)"/>
+<path d="M220 160 l-22 -10 l8 10 l-8 10z" stroke="#ffb13d" fill="#ffb13d" fill-opacity=".25" transform="rotate(35 212 160)"/>
+<g stroke="#ff4f7a"><path d="M150 50 l16 6 l-16 6 l4 -6z"/><path d="M60 70 l14 6 l-14 6 l4 -6z"/></g>
+<rect x="244" y="54" width="22" height="22" stroke="#b86bff" transform="rotate(20 255 65)"/>
+<path d="M270 110 l10 -10 l10 10 l-10 10z" stroke="#3dffb0"/>
+<path d="M30 180 l12 -7 l12 7 l0 14 l-12 7 l-12 -7z" stroke="#5ac8ff"/>
+</g>
+<g stroke-linecap="round"><path d="M124 136 L176 104" stroke="#36e2ff" stroke-width="5"/><path d="M124 136 L176 104" stroke="#fff" stroke-width="2"/><path d="M196 150 L250 120" stroke="#ff4fd8" stroke-width="8" opacity=".5"/><path d="M196 150 L250 120" stroke="#fff" stroke-width="2.5"/></g>
+<g fill="#36e2ff"><circle cx="190" cy="94" r="3"/><circle cx="204" cy="86" r="3"/></g>
+<g fill="#7dff6a"><rect x="140" y="190" width="7" height="7" transform="rotate(45 143 193)"/><rect x="162" y="200" width="7" height="7" transform="rotate(45 165 203)"/></g>
+<g stroke="#36e2ff" stroke-width="2" fill="none" opacity=".8"><polygon points="160,104 177,114 177,134 160,144 143,134 143,114"/></g>
+</svg>
