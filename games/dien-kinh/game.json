@@ -1,0 +1,37 @@
+{
+  "name": "Đại Hội Điền Kinh",
+  "name_en": "Track Day",
+  "desc": "Năm môn điền kinh trong một đại hội: 100 m, 110 m rào, nhảy xa, ném lao và nhảy cao. Bấm luân phiên thật nhanh để chạy, canh thời điểm để bật, giậm nhảy và chọn góc ném. 3 cấp đại hội, mốc huy chương từng môn, tập luyện nâng chỉ số và 2 người đua song song.",
+  "desc_en": "Five athletics events in one meet: 100 m, 110 m hurdles, long jump, javelin and high jump. Mash alternately to sprint, time your hurdles, take-offs and release angles. 3 championship tiers, medal marks per event, training upgrades and 2-player side-by-side racing.",
+  "cat": "action",
+  "tags": ["dien kinh", "athletics", "chay", "nhay xa", "nem lao", "nhay cao", "olympic", "2 nguoi", "the thao"],
+  "duration": "2–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 244,
+  "added": "2026-12-20",
+  "modes": [{ "id": "champ", "name": "Điểm đại hội", "name_en": "Meet points" }],
+  "help": "Chạy: bấm hai nút L và R (hoặc ← →, A D) luân phiên thật nhanh – nhịp càng dày, chạy càng nhanh. Bấm trước tiếng súng là phạm quy; phạm quy 2 lần bị loại.\n\n110 m rào: nút ▲ để bật qua rào ngay trước rào. Va rào sẽ mất tốc độ.\n\nNhảy xa: chạy đà rồi bấm ▲ ngay trước ván giậm (vượt vạch đỏ là phạm quy), giữ ▲ để nâng góc và thả ở vùng xanh. Ném lao: chạy đà, giữ ▲ trước vạch ném rồi thả ở góc đẹp. Nhảy cao: giữ tốc độ trong vùng xanh, ▲ ở vạch giậm, rồi ▲ lần nữa đúng đỉnh để ưỡn người qua xà; hỏng 2 lần là hết lượt.\n\nĐại hội: 5 môn liên tiếp, điểm theo bảng kiểu mười môn phối hợp. Vô địch để mở cấp Quốc gia và Thế giới. Mỗi môn có mốc Đồng/Bạc/Vàng. Xu dùng để tập luyện tăng tốc độ, sức bật, lực ném. 2 người: chạy song song, thay phiên nhảy và ném.",
+  "help_en": "Running: tap L and R (or ← →, A D) alternately as fast as you can – the faster the rhythm, the faster you run. Moving before the gun is a false start; two means disqualification.\n\n110 m hurdles: ▲ to jump just before each hurdle. Clipping one costs speed.\n\nLong jump: run up, press ▲ just before the board (past the red line is a foul), hold ▲ to raise the angle and release in the green. Javelin: run up, hold ▲ before the line and release at a good angle. High jump: keep your speed in the green, ▲ at the take-off mark, then ▲ again right at the peak to arch over the bar; two misses ends your turn.\n\nChampionship: 5 events in a row scored on a decathlon-style table. Win to unlock National and World tiers. Each event has Bronze/Silver/Gold marks. Coins buy training for speed, spring and arm. 2 players: race side by side, alternate jumps and throws.",
+  "controls": {
+    "keyboard": "← → (A D) luân phiên: chạy · Space / ↑: hành động · 2 người: A D + W và ← → + ↑ · Tay cầm: LB/RB (X/B) luân phiên, A hành động",
+    "keyboard_en": "Alternate ← → (A D): run · Space / ↑: action · 2 players: A D + W and ← → + ↑ · Gamepad: alternate LB/RB (X/B), A action",
+    "touch": "Bấm L và R luân phiên để chạy · nút hành động để nhảy, ném",
+    "touch_en": "Tap L and R alternately to run · action button to jump and throw"
+  },
+  "achievements": [
+    { "id": "sub11", "icon": "⚡", "name": "Dưới 11 giây", "name_en": "Sub 11", "desc": "Chạy 100 m dưới 11 giây", "desc_en": "Run 100 m under 11 s" },
+    { "id": "sub10", "icon": "🚀", "name": "Dưới 10 giây", "name_en": "Sub 10", "desc": "Chạy 100 m dưới 10 giây", "desc_en": "Run 100 m under 10 s" },
+    { "id": "long8", "icon": "🦘", "name": "Bay 8 mét", "name_en": "8 metres", "desc": "Nhảy xa 8 mét", "desc_en": "Long jump 8 m" },
+    { "id": "jav80", "icon": "🎯", "name": "Cánh tay vàng", "name_en": "Golden arm", "desc": "Ném lao 80 mét", "desc_en": "Throw the javelin 80 m" },
+    { "id": "high220", "icon": "⬆️", "name": "Vượt 2,20 m", "name_en": "Over 2.20", "desc": "Nhảy cao 2,20 mét", "desc_en": "High jump 2.20 m" },
+    { "id": "champ", "icon": "🥇", "name": "Nhà vô địch", "name_en": "Champion", "desc": "Vô địch một đại hội", "desc_en": "Win a championship" },
+    { "id": "world", "icon": "🌍", "name": "Vô địch thế giới", "name_en": "World champion", "desc": "Vô địch Đại hội Thế giới", "desc_en": "Win the World Games" },
+    { "id": "allgold", "icon": "👑", "name": "Toàn năng", "name_en": "All-rounder", "desc": "Đạt mốc vàng cả 5 môn", "desc_en": "Gold mark in all 5 events" },
+    { "id": "duo", "icon": "🤝", "name": "Đua cùng bạn", "name_en": "Friendly rivals", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player meet" }
+  ],
+  "cats": ["duo"]
+}
