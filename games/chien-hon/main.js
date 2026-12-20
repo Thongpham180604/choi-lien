@@ -355,7 +355,7 @@ function update(dt) {
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
-  for (const e of b.ev) onEvent(e); b.ev.length = 0;
+  for (let i = 0; i < b.ev.length; i++) { try { onEvent(b.ev[i]); } catch (err) { fault('event ' + b.ev[i].k, err); } } b.ev.length = 0; // một sự kiện lỗi không được chặn các sự kiện sau / làm hàng đợi phình mãi
   if (G.kind === 'tut') Tut.post(dt);
   if (G.kind !== 'demo' && !sandbox()) musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
   if (G.kind === 'adv') G.adv.postStep(dt);
@@ -515,25 +515,26 @@ function setLv(lv) {
   if (gfxMode() === 'auto') { S.opt.gfxLv = qLv; const n = performance.now(); if (n - lvSaveT > 5000) { lvSaveT = n; persist(); } }
 }
 function tick() {
-  const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
+  frameNo++; const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
   if (document.hidden) return; // tab ẩn: không vẽ, không chạy logic
   const paused = Hub.paused, t0 = performance.now();
   if (!paused) {
     let d = Math.min(raw, MAXSTEP * STEP); const k = Math.round(d / STEP);
     if (k >= 1 && Math.abs(d - k * STEP) < 0.0007 * k) { drift += d - k * STEP; d = k * STEP; if (Math.abs(drift) > STEP * 0.5) { d += drift; drift = 0; } }
-    acc += d; let s = 0; while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } if (s >= MAXSTEP) acc = 0;
+    acc += d; let s = 0; try { while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } } catch (err) { fault('update', err); acc = 0; } if (s >= MAXSTEP) acc = 0;
     if (PF) { PF.up += performance.now() - t0; PF.steps += s; }
   } else { acc = 0; drift = 0; if (G && G.kind !== 'demo' && $('ui').hidden && Input.padStart()) Hub.resume(); }
   // tạm dừng: khung đã vẽ giữ nguyên dưới lớp phủ → không vẽ lại mỗi khung (đỡ pin/GPU)
   // trận minh hoạ sau menu trên màn > 75 Hz: vẽ 1 khung / 2 (60 fps là đủ, đỡ nóng máy)
   // máy yếu không giữ nổi 50 fps cho cảnh minh hoạ (bộ chỉnh chất lượng không chạy ở menu): vẽ đều 1 khung / 2 thay vì giật lúc nhanh lúc chậm
   if (G && G.kind === 'demo' && !paused) { if (!demoSkipped) demoEma += (Math.min(0.1, raw) - demoEma) * 0.05; if (!demoSlow) { demoN2 = demoEma > 1 / 48 ? demoN2 + 1 : 0; if (demoN2 > 90) demoSlow = true; } } else { demoEma = 1 / 60; demoN2 = 0; demoSlow = false; }
-  const demoSkip = G && G.kind === 'demo' && (demoThrottle(raw) || ((QC.hz() > 75 || demoSlow) && (odd = !odd))); demoSkipped = !!demoSkip;
+  // hết trận, màn kết quả / trang bị đang phủ trận: trận phía sau chỉ còn chuyển động nền → vẽ ~12 khung/giây như màn phụ của cảnh minh hoạ (đỡ pin/nóng máy)
+  const demoSkip = G && (G.kind === 'demo' ? demoThrottle(raw) || ((QC.hz() > 75 || demoSlow) && (odd = !odd)) : G.phase === 'end' && !uiEl.hidden && !paused && demoThrottle(raw)); demoSkipped = !!demoSkip && G.kind === 'demo';
   rdt += Math.min(0.05, raw);
   // 12 khung đầu chỉ đo nhịp màn hình (trang vừa hiện, chưa cần vẽ); đo khi khung trước cũng không vẽ thì mới đúng nhịp thật
   let skip = boot > 0; if (skip) boot--;
   const t1 = PF ? performance.now() : 0;
-  if (!skip && !(paused && drawn) && !demoSkip) { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); rdt = 0; drawn = paused; } else skip = true;
+  if (!skip && !(paused && drawn) && !demoSkip) { try { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); } catch (err) { fault('render', err); if (ctx.reset) ctx.reset(); else cv.width = cv.width; } rdt = 0; drawn = paused; } else skip = true; // lỗi vẽ: xoá ngăn xếp save() dở dang của khung lỗi
   if (PF) { if (!skip) { PF.rn += performance.now() - t1; PF.draws++; } PF.frames++; }
   if (skip && idle) QC.probe(raw); idle = skip;
   if (!paused) drawn = false;
@@ -545,6 +546,12 @@ function tick() {
 let preT = 0;
 // đo hiệu năng (chỉ khi công cụ kiểm thử đặt __dsq.pf = {}): ms logic / ms vẽ cộng dồn
 let PF = null;
+// lỗi bất ngờ trong vòng lặp: ghi một lần mỗi loại (kiểm thử vẫn bắt được) nhưng game chạy tiếp thay vì đứng hình
+const FAULTS = new Set();
+// lỗi lặp lại liên tục (> 90 khung liền) thì không nuốt nữa: ném ra để Hub hiện hộp "game gặp lỗi / tải lại" thay vì màn hình đứng im
+let frameNo = 0, faultLast = -9, faultRun = 0;
+function fault(where, err) { if (faultLast !== frameNo) { faultRun = faultLast === frameNo - 1 ? faultRun + 1 : 1; faultLast = frameNo; if (faultRun > 90) { faultRun = 0; throw err; } }
+  const k = where + ':' + (err && err.message); if (FAULTS.has(k) || FAULTS.size > 20) return; FAULTS.add(k); console.error('[chien-hon] ' + where, err); }
 function preLoop() { if (!G || document.hidden) return;
   if (G.kind === 'demo') { const m = S.opt.map; if (m && MAP[m]) scene.prebake(m, SC); return; }
   if (G.phase === 'end' && G.kind !== 'adv') { const m = demoMap(); if (m) scene.prebake(m, SC);
@@ -641,8 +648,11 @@ function rr(x, y, w, h, r) { ctx.beginPath(); r = Math.min(r, w / 2, h / 2); if 
 // chân dung HUD: tượng bán thân (đầu + vai) vẽ một lần vào ảnh đệm theo từng võ sĩ, đặt đầu theo khớp thật (pose.js J) nên đúng với mọi tỉ lệ thân / thế thủ
 const PORT = new WeakMap(), PORTV = new Map();
 function portrait(f, P, flip) {
-  const px = Math.max(1, Math.round(P * SC)), key = px + '|' + (flip ? 1 : 0) + '|' + f.name + '|' + (f.gear || []).join(',') + '|' + (f.look ? (f.look.hair || '') + (f.look.hairC || '') + (f.look.skin || '') + (f.look.outfitC || f.look.outfit || '') + (f.look.head || '') + (f.look.beard || '') : '') + '|' + f.col;
-  let e = PORT.get(f); if (e && e.k === key) return e.c;
+  const px = Math.max(1, Math.round(P * SC)); let e = PORT.get(f);
+  // đường nhanh mỗi khung: cùng cỡ/hướng và cùng đối tượng ngoại hình/giáp/tên → khỏi dựng chuỗi khoá (đỡ cấp phát 2–6 lần mỗi khung)
+  if (e && e.px === px && e.fl === flip && e.lk === f.look && e.gr === f.gear && e.nm === f.name && e.col === f.col) return e.c;
+  const key = px + '|' + (flip ? 1 : 0) + '|' + f.name + '|' + (f.gear || []).join(',') + '|' + (f.look ? (f.look.hair || '') + (f.look.hairC || '') + (f.look.skin || '') + (f.look.outfitC || f.look.outfit || '') + (f.look.head || '') + (f.look.beard || '') : '') + '|' + f.col;
+  if (e && e.k === key) { e.px = px; e.fl = flip; e.lk = f.look; e.gr = f.gear; e.nm = f.name; e.col = f.col; return e.c; }
   const c = e ? e.c : document.createElement('canvas'); c.width = c.height = px; const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, px, px); x.scale(px / P, px / P);
   // nền: tối, ngả theo màu áo + quầng sáng sau đầu (ánh viền), đáy tối dần
   const g0 = x.createLinearGradient(0, 0, 0, P); g0.addColorStop(0, shadeHex(f.col || '#888888', -0.66)); g0.addColorStop(1, '#0a0908'); x.fillStyle = g0; x.fillRect(0, 0, P, P);
@@ -661,7 +671,7 @@ function portrait(f, P, flip) {
   } catch (err) { /* chân dung hỏng không được làm hỏng HUD */ }
   // viền trong + tối dần mép dưới để nối với tấm kính HUD
   const g2 = x.createLinearGradient(0, P * 0.62, 0, P); g2.addColorStop(0, 'rgba(10,9,8,0)'); g2.addColorStop(1, 'rgba(10,9,8,0.55)'); x.fillStyle = g2; x.fillRect(0, 0, P, P);
-  PORT.set(f, { k: key, c }); return c;
+  PORT.set(f, { k: key, c, px, fl: flip, lk: f.look, gr: f.gear, nm: f.name, col: f.col }); return c;
 }
 // bảng võ sĩ: chân dung vuông nhỏ, tên in hoa giãn chữ, máu mảnh màu ngà, khí + thủ là chỉ mảnh bên dưới, nộ là 4 vạch
 // điện thoại: HUD phóng theo kích thước THẬT (1 đơn vị logic ≈ 0,6–0,75 px CSS trên điện thoại ngang → chữ 12 thành 8 px) – HK = đơn vị logic / px CSS, tối đa 1,7.
@@ -706,7 +716,8 @@ function panel(f, x, y, w, flip, label) {
 }
 // biểu tượng chiêu đơn sắc: emoji/kí hiệu vẽ 1 lần ra canvas phụ rồi đổi thành màu ngà theo độ sáng (không lọc mỗi khung)
 // biểu tượng chiêu vẽ tay (icons.js) đệm sẵn theo cỡ điểm ảnh thật
-const skGlyph = (s, px) => iconCanvas(iconOfSkill(s), Math.max(16, Math.ceil(px * SC)), '#ece6da', 1.7);
+const SKGC = new Map(); // chiêu → (cỡ px → ảnh): khỏi dựng chuỗi khoá iconCanvas mỗi khung cho từng ô chiêu / nút chạm
+const skGlyph = (s, px) => { const d = Math.max(16, Math.ceil(px * SC)); let m = SKGC.get(s); if (!m) { if (SKGC.size > 64) SKGC.clear(); SKGC.set(s, m = new Map()); } let c = m.get(d); if (!c) { if (m.size > 6) m.clear(); m.set(d, c = iconCanvas(iconOfSkill(s), d, '#ece6da', 1.7)); } return c; };
 // lúc chiêu vừa hồi xong: lóe sáng viền một nhịp
 const cdPrev = new Set(); // võ sĩ đang giữ trạng thái lóe hồi chiêu (xoá ở hudReset)
 function readyFlash(f, id, cd) { const m = f._cdp || (f._cdp = {}); let p = m[id]; if (!p) { p = m[id] = { cd, fl: 0 }; cdPrev.add(f); } let fl = p.fl; if (p.cd > 0 && cd <= 0) fl = 1; fl = Math.max(0, fl - 0.05); p.cd = cd; p.fl = fl; return fl; }
@@ -980,7 +991,8 @@ function pauseInfo() { const k = G.kind, c = G.cfg || {}, m = scene.map, sub = [
   return { kind: k, title: T(n[0], n[1]), sub: sub.join(' · '), f: p, stats: st, rk, retry: k !== 'adv' && !rk, inFrame: window.parent !== window, tip: pzTip++,
     onMenu: () => { Hub.resume(); if (G && G.kind === 'adv') persist(true); rankForfeit(); toMenu(); } }; }
 Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTimeout(() => { const ov = [...document.querySelectorAll('.hub-ov')].pop(); if (!ov || ov.classList.contains('dsq-pause') || !ov.querySelector('[data-a="resume"]') || !Hub.paused) return; UI.pause(ov, pauseInfo()); }, 0); });
-Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') music(true, { bpm: 132 }); else if (!G || G.kind === 'demo') musicMode('menu'); });
+// tiếp tục: phòng tập / hướng dẫn vốn tắt nhạc → không bật nhạc trận
+Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') { if (!sandbox()) music(true, { bpm: 132 }); } else if (!G || G.kind === 'demo') musicMode('menu'); });
 
 // ---------- khởi động ----------
 // menu hiện TRƯỚC: vẽ phông trận minh hoạ (bakeMap) tốn 0,5–2 s trên điện thoại → để sau khung hình đầu tiên của menu,
