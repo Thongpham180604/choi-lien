@@ -55,7 +55,7 @@ let mode = 'menu', R = null, L = null, tAll = 0, camY = 0;
 // ---------- ván chơi ----------
 function newRun(daily) {
   const st = STYLES.find((s) => s.id === D.style) || STYLES[0];
-  R = { daily: !!daily, seed: daily ? Hub.daily.seed('gieng') : (Math.random() * 1e9) | 0, idx: 0, gems: 0, kills: 0, ups: {}, maxHp: 4 + st.hp, hp: 4 + st.hp, ammoX: st.ammo, gun: 'std', style: st, gemAcc: 0, bestCombo: 0, t: 0 };
+  R = { daily: !!daily, seed: daily ? (Hub.daily.seed >>> 0) : (Math.random() * 1e9) | 0, idx: 0, gems: 0, kills: 0, ups: {}, maxHp: 4 + st.hp, hp: 4 + st.hp, ammoX: st.ammo, gun: 'std', style: st, gemAcc: 0, bestCombo: 0, t: 0 };
   D.runs++; sv.save();
   startLevel();
 }
@@ -499,7 +499,7 @@ function showOver(won) {
   mode = 'menu'; pad.show(false); $('pauseBtn').hidden = true; music.stop();
   const score = R.gems + R.idx * 100 + (won ? 1000 : 0);
   Hub.saveScore(score, { mode: R.daily ? 'daily' : 'run' });
-  if (R.daily) Hub.daily.complete && Hub.daily.complete('gieng', score);
+  if (R.daily) Hub.daily.complete(score);
   D.bank += R.gems; if (score > D.best) D.best = score; sv.save();
   if (won) snd.win();
   U.show(`<div class="sp"></div><h2 class="u-logo" style="font-size:clamp(1.8rem,7vw,2.8rem)">${won ? T('Chạm đáy vực!', 'You reached the bottom!') : T('Gục ngã…', 'Fallen…')}</h2>
