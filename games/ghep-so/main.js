@@ -16,7 +16,9 @@ const undoBtn = document.getElementById('undo');
 
 let st = null;      // trạng thái ván: { mode, tiles, score, won, over, usedUndo, prev }
 let tileEls = new Map();
-let busy = false;
+let busy = false, shownScore = -1;
+const goalEl = document.getElementById('goal');
+document.getElementById('kh').textContent = matchMedia('(hover: hover) and (pointer: fine)').matches ? T('Phím mũi tên/WASD · U hoàn tác · N ván mới', 'Arrows/WASD · U undo · N new game') : T('Vuốt để gộp các ô', 'Swipe to merge tiles');
 
 function labels() {
   document.querySelectorAll('[data-t]').forEach((e) => {
@@ -50,7 +52,7 @@ function buildBoard() {
   const n = MODES[st.mode].n;
   boardEl.style.setProperty('--n', n);
   boardEl.innerHTML = '';
-  tileEls = new Map();
+  tileEls = new Map(); shownScore = -1;
   for (let i = 0; i < n * n; i++) { const c = document.createElement('div'); c.className = 'cell'; boardEl.appendChild(c); }
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === st.mode));
   layout();
@@ -108,7 +110,9 @@ function render(consumed = []) {
     if (el) { el.style.zIndex = 1; place(el, { ...c, v: +el.textContent }); setTimeout(() => el.remove(), Hub.reducedMotion ? 0 : 120); tileEls.delete(c.id); }
   }
   tileEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); tileEls.delete(id); } });
-  scoreEl.textContent = st.score;
+  if (st.score > shownScore && shownScore >= 0) { const g = st.score - shownScore, sp = document.createElement('i'); sp.className = 'plus'; sp.textContent = '+' + g; scoreEl.parentElement.appendChild(sp); setTimeout(() => sp.remove(), 700); }
+  shownScore = st.score; scoreEl.textContent = st.score;
+  const mx = maxTile(st.tiles), nx = Math.max(8, 2 ** (Math.floor(Math.log2(mx)) + 1)); goalEl.innerHTML = T('Mục tiêu kế', 'Next goal') + ' <b class="mini v' + (nx <= 2048 ? nx : 'big') + '">' + nx + '</b>';
   const best = Math.max(Hub.best(st.mode) || 0, st.score);
   bestEl.textContent = best;
   undoBtn.disabled = !MODES[st.mode].undo || !st.prev;
@@ -129,7 +133,7 @@ function doMove(dir) {
   setTimeout(() => { busy = false; }, Hub.reducedMotion ? 0 : 90);
   render(res.consumed);
   st.tiles.forEach((t) => { delete t.merged; delete t.fresh; });
-  if (res.merged.length) { Hub.sound.play('merge', Math.log2(Math.max(...res.merged))); Hub.vibrate(10); }
+  if (res.merged.length) { const big = Math.max(...res.merged); Hub.sound.play('merge', Math.log2(big)); Hub.vibrate(big >= 128 ? 25 : 10); if (big >= 128 && !Hub.reducedMotion) { boardEl.classList.remove('bump'); void boardEl.offsetWidth; boardEl.classList.add('bump'); } }
   else Hub.sound.play('move');
   checkAchievements(res);
   if (!canMove(st.tiles, cfg.n)) {

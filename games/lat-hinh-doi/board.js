@@ -90,8 +90,11 @@ export function boardGame(cfg) {
   const ub = $('undo'); if (ub) ub.onclick = undo;
   seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', reset);
-  Hub.loop((dt) => { tg += dt; ui.t += dt; P.update(dt); if (cfg.tick) cfg.tick(dt, s, ui); }, () => { const ctx = C.ctx; cfg.draw(ctx, s, ui, tg); P.draw(ctx); }, 60).start();
+  Hub.loop((dt) => { tg += dt; ui.t += dt; P.update(dt); if (cfg.tick) cfg.tick(dt, s, ui); }, () => { const ctx = C.ctx; cfg.draw(ctx, s, ui, tg); P.draw(ctx); if (thinking && !st) thinkDots(ctx, cfg.W, tg); }, 60).start();
   reset();
   const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, get s() { return s; }, get over() { return over; }, get thinking() { return thinking; }, get mode() { return mode; }, apply: (m) => apply(m, cfg.turn(s)), moves: () => cfg.moves(s), setMode(m) { mode = m; reset(); }, reset, undo, P, ui: () => ui };
   window.__t = api; return api;
 }
+
+// Chấm "đang nghĩ" nhảy nhịp trên đầu bàn khi máy tính nước – người chơi luôn biết game không bị treo
+function thinkDots(ctx, W, t) { const x = W / 2, y = 14; ctx.save(); ctx.globalAlpha = 0.92; ctx.fillStyle = 'rgba(53,45,92,.78)'; ctx.beginPath(); ctx.roundRect(x - 26, y - 9, 52, 18, 9); ctx.fill(); for (let k = 0; k < 3; k++) { const b = Math.max(0, Math.sin(t * 8 - k * 0.9)); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 12 + k * 12, y - b * 3.5, 3.2, 0, 7); ctx.fill(); } ctx.restore(); }

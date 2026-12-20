@@ -44,17 +44,26 @@ export function seg(list, cur, onPick) {
 }
 // Hạt hiệu ứng
 export function particles() {
-  let ps = [];
+  // mảng dùng lại (không cấp phát mỗi khung) · chấm co dần + vòng sóng xung kích + chữ nảy có viền
+  const ps = [];
+  const add = (o) => { if (ps.length >= 360) ps.splice(0, 40); ps.push(o); };
   return {
-    burst(x, y, c, n = 10, sp = 120, g = 300) { if (Hub.reducedMotion) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); ps.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.4, t: 0, c, r: 2 + Math.random() * 2.5 }); } if (ps.length > 300) ps = ps.slice(-300); },
-    text(x, y, s, c) { ps.push({ x, y, vx: 0, vy: -40, g: 0, life: 0.9, t: 0, c, s }); },
-    update(dt) { for (const p of ps) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } ps = ps.filter((p) => p.t < p.life); },
-    draw(ctx) { for (const p of ps) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.c; if (p.s) { ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(p.s, p.x, p.y); } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; },
-    clear() { ps = []; }
+    burst(x, y, c, n = 10, sp = 120, g = 300) { const rm = Hub.reducedMotion; if (rm) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); add({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.4, t: 0, c, r: 2 + Math.random() * 2.5, s: null, ring: 0 }); } if (n >= 6 && !rm) add({ x, y, vx: 0, vy: 0, g: 0, life: 0.38, t: 0, c, r: 0, s: null, ring: Math.min(64, 12 + sp * 0.2) }); },
+    text(x, y, s, c) { add({ x, y, vx: 0, vy: -44, g: 0, life: 1, t: 0, c, r: 0, s: String(s), ring: 0 }); },
+    update(dt) { let j = 0; for (let i = 0; i < ps.length; i++) { const p = ps[i]; p.t += dt; if (p.t >= p.life) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (p.s) p.vy *= 0.94; ps[j++] = p; } ps.length = j; },
+    draw(ctx) { if (!ps.length) return; ctx.save(); for (let i = 0; i < ps.length; i++) { const p = ps[i], k = p.t / p.life;
+        if (p.ring) { ctx.globalAlpha = (1 - k) * 0.75; ctx.strokeStyle = p.c; ctx.lineWidth = 3.5 * (1 - k) + 0.5; ctx.beginPath(); ctx.arc(p.x, p.y, p.ring * (1 - (1 - k) * (1 - k) * (1 - k)), 0, 6.2832); ctx.stroke(); }
+        else if (p.s) { const sc = k < 0.12 ? 0.55 + k / 0.12 * 0.6 : k < 0.24 ? 1.15 - (k - 0.12) / 0.12 * 0.15 : 1; ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; ctx.font = '900 ' + (15 * sc).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.strokeText(p.s, p.x, p.y); ctx.fillStyle = p.c; ctx.fillText(p.s, p.x, p.y); }
+        else { ctx.globalAlpha = 1 - k * k; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.55), 0, 6.2832); ctx.fill(); } }
+      ctx.restore(); },
+    clear() { ps.length = 0; }
   };
 }
 export function text(ctx, s, x, y, size, color, align = 'center', weight = 800) {
-  ctx.font = weight + ' ' + size + 'px ' + FONT; ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(s, x, y);
+  ctx.font = weight + ' ' + size + 'px ' + FONT; ctx.textAlign = align; ctx.fillStyle = color;
+  const tf = ctx.getTransform(), sc = tf.a || 1, cw = ctx.canvas.width / sc, mw = align === 'center' ? 2 * Math.min(x, cw - x) - 10 : align === 'right' ? x - 5 : cw - x - 5;
+  if (!tf.b && !tf.e && !tf.f && mw > 40 && mw < 2000) { const w = ctx.measureText(s).width; if (w > mw) ctx.font = weight + ' ' + Math.max(7, size * mw / w).toFixed(1) + 'px ' + FONT; }
+  ctx.fillText(s, x, y);
 }
 export function panel(ctx, x, y, w, h, r, fill) { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); }
 // Lời nhắc bắt đầu ở giữa màn

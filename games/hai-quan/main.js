@@ -12,6 +12,29 @@ function analyse(s) { const n = s.n, ship = (c) => s.b[c] === 2, seen = new Set(
   const r = new Array(n).fill(0), cc = new Array(n).fill(0); for (let c = 0; c < n * n; c++) if (ship(c)) { r[(c / n) | 0]++; cc[c % n]++; }
   return { comps, badC, r, c: cc }; }
 function fleetLeft(s, a) { const need = s.fleet.slice(); for (const k of a.comps) { if (!k.ok) continue; const closed = k.cells.every((c) => { const x = c % s.n, y = (c / s.n) | 0; return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => { const X = x + dx, Y = y + dy; return X < 0 || Y < 0 || X >= s.n || Y >= s.n || s.b[Y * s.n + X] === 1 || s.b[Y * s.n + X] === 2; }); }); if (!closed) continue; const i = need.indexOf(k.len); if (i >= 0) need.splice(i, 1); } return need; }
+// Thân tàu nhìn từ trên: mũi thon ở đầu, đuôi bo, boong sáng + ô cửa tròn; tàu 1 ô là tàu ngầm tròn
+let WG = null; const WATER = (ctx) => { if (!WG) { WG = ctx.createLinearGradient(0, 0, 0, 600); WG.addColorStop(0, '#9fd0f0'); WG.addColorStop(1, '#6fb0e0'); } return WG; };
+function hull(ctx, cx, cy, cs, L, R, U, D, col) {
+  ctx.save(); ctx.translate(cx, cy); const ver = (U || D) && !(L || R); if (ver) ctx.rotate(Math.PI / 2);
+  const a = ver ? U : L, b = ver ? D : R, h = cs * 0.58, hw = cs / 2, m = cs * 0.1;
+  ctx.fillStyle = 'rgba(20,50,90,.22)'; ctx.beginPath(); ctx.ellipse(0, h * 0.62, hw * 0.9, h * 0.22, 0, 0, 7); if (!ver) ctx.fill();
+  ctx.beginPath();
+  if (!a && !b) { ctx.ellipse(0, 0, hw - m, h / 2, 0, 0, 7); }
+  else {
+    const x0 = a ? -hw - 0.5 : -hw + m, x1 = b ? hw + 0.5 : hw - m;
+    ctx.moveTo(a ? x0 : x0 + hw * 0.55, -h / 2);
+    ctx.lineTo(b ? x1 : x1 - hw * 0.35, -h / 2);
+    if (b) ctx.lineTo(x1, h / 2); else { ctx.quadraticCurveTo(x1, -h / 2, x1, 0); ctx.quadraticCurveTo(x1, h / 2, x1 - hw * 0.35, h / 2); }
+    ctx.lineTo(a ? x0 : x0 + hw * 0.55, h / 2);
+    if (a) ctx.lineTo(x0, -h / 2); else { ctx.quadraticCurveTo(x0 + hw * 0.15, h / 2, x0, 0); ctx.quadraticCurveTo(x0 + hw * 0.15, -h / 2, x0 + hw * 0.55, -h / 2); }
+    ctx.closePath();
+  }
+  const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, '#8d93ad'); g.addColorStop(0.45, col); g.addColorStop(1, '#2c2f45'); ctx.fillStyle = col === '#e8536f' ? col : g; ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(a ? -hw : -hw * 0.45, -h * 0.12, (a ? hw : hw * 0.45) + (b ? hw : hw * 0.55), h * 0.1);
+  if (!a && !b) { ctx.fillStyle = '#c9cfe4'; ctx.beginPath(); ctx.arc(0, -h * 0.05, cs * 0.1, 0, 7); ctx.fill(); }
+  else { ctx.fillStyle = '#d9e6f5'; ctx.beginPath(); ctx.arc(0, h * 0.18, cs * 0.06, 0, 7); ctx.fill(); if (a && b) { ctx.fillStyle = 'rgba(30,30,50,.55)'; ctx.beginPath(); ctx.roundRect(-cs * 0.14, -h * 0.4, cs * 0.28, h * 0.32, 3); ctx.fill(); } }
+  ctx.restore();
+}
 puzzle({
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: () => N, level, reveal(s) { const n = s.n * s.n, tg = (c) => (s.sol[c] ? 2 : 1), sk = (c) => s.giv[c]; let c = -1; for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== 0 && s.b[k] !== tg(k)) c = k; if (c < 0) for (const pass of [0, 1]) for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== tg(k) && (pass || s.sol[k])) c = k; if (c < 0) return null; s.b[c] = tg(c); return c; }, cellRect: (s, c) => { const n = s.n, { cs, ox, oy } = geo(n); return [ox + (c % n) * cs, oy + ((c / n) | 0) * cs, cs, cs]; },
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; ui.cur = r * n + c; ui.kb = false; return s.giv[r * n + c] ? null : r * n + c; },
@@ -23,13 +46,12 @@ puzzle({
   onSolve(mode, i) { if (mode === 's10' && i >= 19) Hub.unlock('admiral'); },
   hint: (s) => { const a = analyse(s); return T('Tàu chưa tìm thấy: ', 'Ships left: ') + fleetLeft(s, a).length + (a.badC.size ? T(' · ⚠️ tàu chạm nhau', ' · ⚠️ ships touching') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), a = analyse(s);
-    ctx.fillStyle = '#cfe6f7'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
+    ctx.save(); ctx.shadowColor = 'rgba(30,70,120,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.fillStyle = '#b5d6ef'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill(); ctx.restore();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, b = s.b[c], cx = x + cs / 2, cy = y + cs / 2;
-      ctx.fillStyle = b === 1 ? '#9fcdec' : '#eaf5ff'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
+      ctx.fillStyle = b === 1 ? WATER(ctx) : b === 2 ? '#d7ebfa' : '#f2f8ff'; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, cs - 2, cs - 2, Math.min(6, cs * 0.12)); ctx.fill();
       if (b === 1) { ctx.strokeStyle = s.giv[c] ? '#4a8fe0' : '#6fb0e0'; ctx.lineWidth = Math.max(1.5, cs * 0.05); ctx.beginPath(); for (let k = 0; k < 2; k++) { const yy = cy - cs * 0.08 + k * cs * 0.18; ctx.moveTo(cx - cs * 0.22, yy); ctx.quadraticCurveTo(cx - cs * 0.11, yy - cs * 0.08, cx, yy); ctx.quadraticCurveTo(cx + cs * 0.11, yy + cs * 0.08, cx + cs * 0.22, yy); } ctx.stroke(); }
       if (b === 2) { const sh = (dx, dy) => { const X = c % n + dx, Y = ((c / n) | 0) + dy; return X >= 0 && Y >= 0 && X < n && Y < n && s.b[Y * n + X] === 2; }, L = sh(-1, 0), R = sh(1, 0), U = sh(0, -1), D = sh(0, 1), m = cs * 0.14, col = a.badC.has(c) ? '#e8536f' : s.giv[c] ? '#352d5c' : '#5b5f7a';
-        ctx.fillStyle = col; ctx.beginPath(); if (!L && !R && !U && !D) ctx.arc(cx, cy, cs * 0.34, 0, 7); else { const x0 = x + (L ? 0 : m), x1 = x + cs - (R ? 0 : m), y0 = y + (U ? 0 : m), y1 = y + cs - (D ? 0 : m), rad = cs * 0.34; ctx.roundRect(x0, y0, x1 - x0, y1 - y0, [!L && !U ? rad : 2, !R && !U ? rad : 2, !R && !D ? rad : 2, !L && !D ? rad : 2]); } ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.1, 0, 7); ctx.fill(); }
+        hull(ctx, cx, cy, cs, L, R, U, D, col); }
       if (ui.kb && ui.cur === c) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.strokeRect(x + 2, y + 2, cs - 4, cs - 4); } }
     const col = (v, t) => (v === t ? '#2f9a63' : v > t ? '#e8536f' : '#352d5c');
     for (let k = 0; k < n; k++) { text(ctx, String(s.R[k]), ox + n * cs + cs * 0.5, oy + k * cs + cs / 2 + 1, cs * 0.42, col(a.r[k], s.R[k]), 'center', 900); text(ctx, String(s.C[k]), ox + k * cs + cs / 2, oy + n * cs + cs * 0.5, cs * 0.42, col(a.c[k], s.C[k]), 'center', 900); }

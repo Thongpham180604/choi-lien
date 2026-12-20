@@ -16,3 +16,13 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 .status { display: flex; align-items: center; gap: 8px; font-weight: 800; background: var(--surface); border-radius: 99px; padding: 6px 14px; box-shadow: 0 2px 8px rgba(108,88,191,.12); min-height: 36px; font-size: .92rem; }
 .status .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
 .status .dot.p1 { background: #7b68c8; } .status .dot.p2 { background: #e8536f; } .status .dot.p3 { background: #3fb47a; } .status .dot.p4 { background: #f2c14e; }
+/* w16: chạm ≥ 44 px, chừa vùng tai thỏ/thanh home, nền có chiều sâu, phản hồi khi bấm */
+body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in srgb, var(--primary) 13%, var(--bg)) 0%, var(--bg) 62%) fixed, var(--bg); }
+.app { padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+.seg { box-shadow: inset 0 1px 2px rgba(20,18,50,.08); }
+.seg button { min-height: 44px; padding: 0 16px; transition: background-color .15s, color .15s, transform .12s; }
+.ib { width: 44px; height: 44px; transition: transform .12s, background-color .15s; }
+.status { min-height: 44px; }
+.seg button:active, .ib:active:not(:disabled) { transform: scale(.93); }
+@media (hover: hover) { .seg button:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--primary) 10%, transparent); } .ib:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); } }
+canvas { box-shadow: 0 0 0 1px var(--hub-line, rgba(0,0,0,.06)), var(--shadow); }

@@ -14,6 +14,7 @@ function hud() {
   $('lives').textContent = '❤️'.repeat(lives) + '🤍'.repeat(Math.max(0, 3 - lives));
   $('lvl').textContent = T('Mức ', 'Lv ') + levelFor(cleared);
   $('combo').textContent = combo >= 3 ? '🔥 ×' + combo : '';
+  field.style.setProperty('--heat', Math.min(1, combo / 20));
 }
 function reset() {
   words.forEach((w) => w.el.remove()); words = [];
@@ -42,7 +43,7 @@ function update(dt) {
   tPlay += dt;
   spawnT -= dt;
   if (spawnT <= 0 || !words.length) { spawn(); spawnT = spawnGap(levelFor(cleared)); }
-  for (const w of words.slice()) {
+  for (let i = words.length - 1; i >= 0; i--) { const w = words[i]; if (!w) continue;
     w.y += w.v * dt;
     if (w.y >= 1) { miss(w); if (state !== 'run') return; }
   }
@@ -82,6 +83,7 @@ function tryClear() {
   const lvl = levelFor(cleared);
   const pts = points(w.text, combo, lvl);
   score += pts; chars += norm(w.text).length + 1;
+  sparks(w.x + w.el.offsetWidth / 2, w.y * (field.clientHeight - 36) + 16, Math.min(14, 6 + combo));
   w.el.classList.add('pop'); w.el.querySelector('b').textContent = '+' + pts; w.el.querySelector('span').textContent = '';
   setTimeout(() => w.el.remove(), 350);
   Hub.sound.play(combo % 10 === 0 ? 'bonus' : 'merge');
@@ -94,6 +96,11 @@ function tryClear() {
   if (tPlay > 30 && wpm(chars, tPlay) >= 40) Hub.unlock('wpm40');
   hud(); highlight();
   return true;
+}
+// tia sáng khi gõ trúng (DOM nhẹ, tự xoá sau hoạt ảnh)
+function sparks(x, y, n) {
+  if (Hub.reducedMotion) n = 3;
+  for (let k = 0; k < n; k++) { const s = document.createElement('i'), a = Math.random() * 6.283, d = 30 + Math.random() * 50; s.className = 'spark'; s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px'); s.style.background = ['#fde3a0', '#5ad8d0', '#f6a6c5', '#a99cf0'][k % 4]; field.appendChild(s); setTimeout(() => s.remove(), 600); }
 }
 function over() {
   state = 'over'; inp.disabled = true; inp.blur(); Hub.music.stop(); Hub.sound.play('lose');
@@ -119,7 +126,7 @@ function labels() {
   const m = { vi: '🇻🇳 ' + T('Tiếng Việt', 'Vietnamese'), en: '🇬🇧 ' + T('Tiếng Anh', 'English'), mix: '🔀 ' + T('Trộn', 'Mixed') };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; b.setAttribute('aria-pressed', b.dataset.mode === mode); });
   inp.placeholder = T('Gõ từ đang rơi…', 'Type a falling word…');
-  $('start').textContent = '⌨️ ' + T('Bắt đầu', 'Start');
+  $('start').innerHTML = '<span class="go">⌨️ ' + T('Bắt đầu', 'Start') + '</span><small>' + (Hub.best(mode) ? T('Kỷ lục: ', 'Best: ') + Hub.best(mode) + ' · ' : '') + (matchMedia('(hover: hover) and (pointer: fine)').matches ? T('Enter để bắt đầu', 'Press Enter to start') : T('Chạm để bắt đầu', 'Tap to start')) + '</small>';
   $('tip').textContent = mode === 'en' ? T('Gõ đúng từ, tự xóa khi khớp', 'Type the word; it clears when it matches') : T('Gõ có dấu hay không dấu đều được', 'Diacritics are optional');
 }
 Hub.on('restart', reset);
