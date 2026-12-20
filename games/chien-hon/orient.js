@@ -26,7 +26,12 @@
     if (rot) { de.style.setProperty('--lw', sh + 'px'); de.style.setProperty('--lh', sw + 'px'); } else { de.style.removeProperty('--lw'); de.style.removeProperty('--lh'); }
     if (ch || force) for (var i = 0; i < O.subs.length; i++) try { O.subs[i](O); } catch (e) { /* */ }
   }
+  // iPhone: không có Fullscreen API (chỉ video) → nút toàn màn hình vô dụng, ẩn đi (html.nofs) · ứng dụng thêm vào Màn hình chính đã toàn màn hình sẵn
+  var sa = false; try { sa = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; } catch (e) { /* */ }
+  de.classList.toggle('nofs', sa || !(de.requestFullscreen || de.webkitRequestFullscreen));
   O.rot = null; update(true);
+  // iOS Safari bỏ qua user-scalable=no: chặn cử chỉ chụm phóng to (gesturestart chỉ có trên WebKit); chạm đúp đã chặn bằng touch-action trong CSS
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
   var later = function () { update(); requestAnimationFrame(function () { update(); }); setTimeout(update, 120); setTimeout(update, 400); };
   addEventListener('resize', later); addEventListener('orientationchange', later); addEventListener('pageshow', later);
   if (window.visualViewport) visualViewport.addEventListener('resize', function () { update(); });

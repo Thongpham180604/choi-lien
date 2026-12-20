@@ -43,7 +43,7 @@ const touches = new Map(); // pointerId -> {btn} | {stick: side, t0, fx} | {none
 export const Touch = { on: false, sides: 1, btns: [], sticks: [{ id: null, ox: 0, oy: 0, x: 0, y: 0 }, { id: null, ox: 0, oy: 0, x: 0, y: 0 }], held: new Set(), tapped: new Set(), skillInfo: null,
   safe: { l: 0, r: 0, b: 0, t: 0 }, // vùng an toàn (tai thỏ, thanh home) theo đơn vị logic của canvas
   step: [0, 0], flick: [{ d: 0, t: -1e9 }, { d: 0, t: -1e9 }] };
-let tCanvas = null, lastLay = '';
+let tCanvas = null, lastLay = null;
 // đọc env(safe-area-inset-*) bằng một phần tử dò (CSS px)
 let probe = null;
 function safeCss() {
@@ -80,35 +80,41 @@ function layout(vw, vh, sides) {
   }
   Touch.btns = B;
   // đổi hướng màn hình / kích thước: nhả mọi ngón đang giữ (toạ độ cũ không còn đúng, tránh kẹt nút)
-  const key = vw + 'x' + vh + ':' + sides; if (lastLay && key !== lastLay) releaseAll(); lastLay = key;
+  // chỉ nhả khi đổi hướng / số người / cỡ đổi > 12%: thanh công cụ Safari hiện-ẩn (chạm gần mép khi cầm ngang) làm khung đổi vài chục px
+  // → trước đây ngón đang giữ cần/nút bị nhả giữa trận (mất lệnh đi). Cỡ đổi nhỏ: giữ nguyên, toạ độ cần tự khớp ở lần move kế tiếp
+  const P0 = lastLay; if (P0 && (P0[2] !== sides || (P0[0] > P0[1]) !== (vw > vh) || Math.abs(vw / P0[0] - 1) > 0.12 || Math.abs(vh / P0[1] - 1) > 0.12)) releaseAll(); else if (P0 && (P0[0] !== vw || P0[1] !== vh)) for (const st of Touch.sticks) st.re = 1; lastLay = [vw, vh, sides];
 }
 export function touchLayout(vw, vh, sides) { Touch.sides = sides; layout(vw, vh, sides); }
 // nhả tất cả: dùng khi rời tab, mất focus, xoay màn hình (iOS đôi khi không gửi pointercancel)
 export function releaseAll() {
   touches.clear(); Touch.held.clear(); for (const st of Touch.sticks) st.id = null; Touch.step[0] = Touch.step[1] = 0;
 }
-function hitBtn(x, y) { let best = null, bd = 1e9; for (const b of Touch.btns) { const d = Math.hypot(x - b.x, y - b.y); if (d < b.r + 14 && d < bd) { bd = d; best = b; } } return best; }
-const FLICK_MS = 400, FLICK_GAP = 340, FLICK_DX = 26; // vuốt ngắn (<0,4 s), lần 2 trong 0,34 s sau khi nhấc tay
+// pad: vùng nhận thêm quanh nút. Trượt tay giữa các nút ở cụm phải (ngón cái chạm lệch) → nhận nút gần nhất trong r + 30 (trừ NỘ: không bật nộ nhầm)
+function hitBtn(x, y, pad = 14) { let best = null, bd = 1e9; for (const b of Touch.btns) { const d = Math.hypot(x - b.x, y - b.y) - b.r; if (d < (b.id === 'rage' ? 14 : pad) && d < bd) { bd = d; best = b; } } return best; }
+// vuốt ngắn (<0,45 s từ lúc chạm tới lúc nhấc) · lần 2: ngón CHẠM XUỐNG trong 0,34 s sau lần nhấc trước (tính theo lúc chạm, không theo lúc vượt ngưỡng:
+// máy giật khung làm sự kiện move tới trễ vẫn nhận bước lướt – trước đây mất lệnh khi khung hình chậm)
+const FLICK_MS = 450, FLICK_GAP = 340, FLICK_DX = 26;
 export function bindTouch(canvas, toLogical, isActive) {
   tCanvas = canvas;
   const down = (e) => {
     if (!isActive()) return; if (e.pointerType === 'mouse') return; Touch.on = true; e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (er) { /* */ }
     const [x, y] = toLogical(e.clientX, e.clientY), vw = toLogical.vw();
-    const b = hitBtn(x, y);
+    const right = Touch.sides === 1 ? x > vw * 0.55 : false, b = hitBtn(x, y) || (right ? hitBtn(x, y, 30) : null);
     if (b) { touches.set(e.pointerId, { btn: b }); Touch.held.add(b.side + b.id); Touch.tapped.add(b.side + b.id); return; }
     const side = Touch.sides === 1 ? 0 : (x < vw / 2 ? 0 : 1), st = Touch.sticks[side];
     if (Touch.sides === 1 && x > vw * 0.55) { touches.set(e.pointerId, { none: 1 }); return; }
-    if (st.id == null) { st.id = e.pointerId; st.ox = x; st.oy = y; st.x = x; st.y = y; touches.set(e.pointerId, { stick: side, t0: performance.now(), fx: 0 }); }
+    if (st.id == null) { const now = performance.now(), F = Touch.flick[side]; st.id = e.pointerId; st.re = 0; st.ox = x; st.oy = y; st.x = x; st.y = y; touches.set(e.pointerId, { stick: side, t0: now, fx: 0, ch: F.d && now - F.t < FLICK_GAP ? F.d : 0 }); }
     else touches.set(e.pointerId, { none: 1 });
   };
   const move = (e) => { const t = touches.get(e.pointerId); if (!t) return; e.preventDefault(); if (t.stick == null) return;
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null, last = evs && evs.length ? evs[evs.length - 1] : e;
     const [x, y] = toLogical(last.clientX, last.clientY), st = Touch.sticks[t.stick]; if (st.id !== e.pointerId) return;
+    if (st.re) { st.ox = x - (st.x - st.ox); st.oy = y - (st.y - st.oy); st.re = 0; } // khung vừa co giãn: giữ nguyên độ lệch cần, chỉ dời tâm theo ngón
     st.x = x; st.y = y; const dx = x - st.ox, dy = y - st.oy, d = Math.hypot(dx, dy), m = 70; if (d > m) { st.ox = x - dx / d * m; st.oy = y - dy / d * m; }
     // vuốt nhanh lần 2 cùng hướng ngay sau lần 1 → bước lướt
     const sd = dx > FLICK_DX ? 1 : dx < -FLICK_DX ? -1 : 0;
-    if (sd && !t.fx) { t.fx = sd; const F = Touch.flick[t.stick], now = performance.now(); if (F.d === sd && now - F.t < FLICK_GAP) { Touch.step[t.stick] = sd; F.d = 0; F.t = -1e9; t.used = 1; } }
+    if (sd && !t.fx) { t.fx = sd; const F = Touch.flick[t.stick]; if (t.ch === sd && performance.now() - t.t0 < FLICK_MS) { Touch.step[t.stick] = sd; F.d = 0; F.t = -1e9; t.used = 1; } }
   };
   const up = (e) => { const t = touches.get(e.pointerId); if (!t) return; touches.delete(e.pointerId); if (t.btn) Touch.held.delete(t.btn.side + t.btn.id);
     if (t.stick != null) { const st = Touch.sticks[t.stick]; if (st.id === e.pointerId) st.id = null; const now = performance.now(), F = Touch.flick[t.stick];
@@ -116,6 +122,9 @@ export function bindTouch(canvas, toLogical, isActive) {
   canvas.addEventListener('pointerdown', down, { passive: false }); canvas.addEventListener('pointermove', move, { passive: false });
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
   canvas.style.touchAction = 'none';
+  // iOS Safari: chặn mặc định của touchstart trên khung đấu (preventDefault ở pointerdown không đủ trên iOS) → không kính lúp/chọn chữ khi giữ lâu,
+  // không phóng to khi chạm đúp, không sinh sự kiện chuột giả. Chỉ khi đang đấu: ở menu/màn demo canvas vẫn như thường.
+  canvas.addEventListener('touchstart', (e) => { if (isActive() && e.cancelable) e.preventDefault(); }, { passive: false });
 }
 // không giữ nút/cần khi rời tab, mất focus, ẩn trang, xoay máy
 window.addEventListener('blur', releaseAll);
@@ -189,4 +198,5 @@ export const Input = {
   nearAct: false,
   endFrame() { pressed.clear(); Touch.tapped.clear(); Touch.step[0] = Touch.step[1] = 0; Input.nearAct = false; }
 };
-if (window.ChOrient) ChOrient.onChange(releaseAll);
+// xoay khung (tự xoay bật/tắt, máy dọc ↔ ngang) → nhả hết; khung chỉ co giãn chút ít (thanh Safari, bàn phím) → giữ ngón đang bấm
+if (window.ChOrient) { const kf = (O) => O.rot + ':' + (O.w > O.h); let pr = kf(ChOrient); ChOrient.onChange((O) => { const k = kf(O); if (k !== pr) releaseAll(); pr = k; }); }
