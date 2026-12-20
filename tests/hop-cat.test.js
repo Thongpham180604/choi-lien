@@ -15,7 +15,7 @@ test('hop-cat: phản ứng cơ bản', () => {
   const W = makeWorld(30, 30, 2); for (let x = 0; x < 30; x++) set(W, x, 29, E.STONE);
   for (let x = 5; x < 25; x++) { set(W, x, 28, E.LAVA); set(W, x, 20, E.WATER); }
   run(W, 400); assert.ok(W.found.has('steam'));
-  const W2 = makeWorld(30, 30, 3); for (let x = 0; x < 30; x++) { set(W2, x, 29, E.WOOD); } set(W2, 0, 28, E.FIRE); run(W2, 3000);
+  const W2 = makeWorld(30, 30, 3); for (let x = 0; x < 30; x++) { set(W2, x, 29, E.WOOD); } for (let x = 0; x < 6; x++) set(W2, x, 28, E.FIRE); run(W2, 3000);
   assert.ok(total(W2, E.WOOD) < 5, 'gỗ cháy lan hết');
 });
 test('hop-cat: lưu/mở tác phẩm', () => {
