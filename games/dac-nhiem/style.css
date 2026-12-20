@@ -1,0 +1,25 @@
+:root { --bg0: #120c0a; --bg1: #3a1a10; --ac: #ffb13d; --ac2: #ff5a4a; --ink: #1a0c00; }
+.goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 10px; }
+.goals span { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.5); font-weight: 700; font-size: .9rem; }
+.goals span.on { background: rgba(255,177,61,.18); color: #ffe0a8; box-shadow: inset 0 0 0 1.5px rgba(255,177,61,.6); }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; width: min(100%, 760px); }
+.mcard { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 112px; padding: 12px 12px 10px; border: 0; border-radius: 16px; color: #fff; text-align: left; cursor: pointer; font: inherit;
+  background: linear-gradient(160deg, var(--a), var(--b)); box-shadow: inset 0 -6px 0 var(--c), 0 6px 18px rgba(0,0,0,.35); transition: transform .15s; }
+.mcard:hover:not([disabled]), .mcard:focus-visible { transform: translateY(-3px); outline: 2px solid #fff; }
+.mcard[disabled] { filter: grayscale(.85) brightness(.55); cursor: default; }
+.mcard .mn { font-size: 1.6rem; font-weight: 900; line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.mcard b { font-size: .95rem; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.mcard small { font-size: .72rem; opacity: .9; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.mcard i { font-style: normal; color: #ffde59; letter-spacing: 2px; text-shadow: 0 1px 2px rgba(0,0,0,.6); margin-top: auto; }
+.tp-btn[aria-label="fire"] { --bc: #ff5a4a; }
+.tp-stick.p1 .tp-knob { background: radial-gradient(circle at 35% 30%, #fff, #ff4f4f 70%); }
+.tp-stick.p2 .tp-knob { background: radial-gradient(circle at 35% 30%, #fff, #4fa8ff 70%); }
+.tp.coop { gap: 4px; padding-left: 6px; padding-right: 6px; }
+.tp.coop .tp-c { gap: 6px; }
+.tp.coop .tp-stick { min-width: 104px; }
+.tp.coop .tp-base { width: 104px; height: 104px; margin: -52px 0 0 -52px; }
+.tp.coop .tp-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+.tp.coop .tp-btn.sm { width: 56px; height: 56px; font-size: .72rem; }
+.play.tp-ov .tp.coop .tp-base { margin-top: 0; }
+.w-tabs.modes .w-tab { min-height: 48px; justify-content: center; align-items: center; background: rgba(255,255,255,.08); font-size: .95rem; }
+.w-tabs.modes .w-tab[aria-pressed="true"] { background: linear-gradient(160deg, #ffb13d, #ff6a3d); color: #1a0c00; text-shadow: none; box-shadow: none; }

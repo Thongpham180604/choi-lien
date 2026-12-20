@@ -1,0 +1,9 @@
+:root { --bg0: #1a1438; --bg1: #3a2048; --ac: #ffb060; --ac2: #a8e0ff; --ink: #1a0c00; }
+.abil { display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 420px; padding: 22px 20px; border-radius: 20px; background: linear-gradient(170deg, #3a2a58, #1a1228); box-shadow: inset 0 0 0 2px #ffd34a, 0 0 40px rgba(255,211,74,.25); text-align: center; animation: abIn .5s both cubic-bezier(.2,1.3,.4,1); }
+.abil span { font-size: 3.2rem; filter: drop-shadow(0 0 12px rgba(255,211,74,.7)); }
+.abil p { margin: 0; opacity: .9; line-height: 1.45; }
+@keyframes abIn { from { opacity: 0; transform: scale(.7); } }
+.tp-btn[aria-label="jump"] { --bc: #ffb060; }
+.tp-btn[aria-label="attack"] { --bc: #d84a5a; font-size: 1.6rem; }
+.tp-btn[aria-label="dash"] { --bc: #6a5ad8; }
+.tp-btn[aria-label="map"] { --bc: #4a6a8a; font-size: 1.3rem; }

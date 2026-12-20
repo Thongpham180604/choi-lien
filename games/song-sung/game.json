@@ -1,0 +1,42 @@
+{
+  "name": "Song Súng Neon",
+  "name_en": "Neon Twin Blasters",
+  "desc": "Bắn súng hai cần trong đấu trường neon: một cần chạy, một cần ngắm. 30 đợt quái hình học, 6 trùm nhiều pha, 7 loại vũ khí, chọn nâng cấp sau mỗi đợt, xưởng nâng cấp vĩnh viễn. Chơi 1 người hoặc 2 người hợp sức trên cùng máy.",
+  "desc_en": "Twin-stick neon arena shooter: one stick moves, one aims. 30 waves of geometric foes, 6 multi-phase bosses, 7 weapons, an upgrade pick after every wave and a permanent garage. Play solo or 2-player co-op on one device.",
+  "cat": "action",
+  "cats": ["duo"],
+  "tags": ["ban sung", "twin stick", "hai can", "neon", "dau truong", "trum", "nang cap", "2 nguoi", "hop suc", "co-op", "roguelite"],
+  "duration": "5–40",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 252,
+  "added": "2026-12-20",
+  "cardMode": "solo",
+  "modes": [
+    { "id": "solo", "name": "1 người", "name_en": "Solo" },
+    { "id": "coop", "name": "2 người hợp sức", "name_en": "2-player co-op" }
+  ],
+  "help": "Sống sót qua 30 đợt quái neon. Mỗi đợt thứ 5 là một trùm nhiều pha: Lõi Lục Giác, Rắn Song Sinh, Lăng Kính Laser, Mẹ Tổ Ong, Khổng Lồ Khiên và Mắt Hư Không.\n\nBắn hạ liên tục để tăng hệ số nhân điểm (tối đa x8) – trúng đòn sẽ mất một nửa hệ số. Lướt giúp xuyên qua đạn trong chốc lát. Bom nạp dần khi hạ quái: xoá sạch đạn quanh bạn và gây sát thương lớn.\n\nQuái để rơi ngọc (tín dụng), trái tim và hộp vũ khí: Súng Chùm, Tia Laser, Tên Lửa tự dẫn, Đạn Nảy, Súng Ray xuyên thấu, Phun Lửa. Nhặt cùng loại để lên cấp (tối đa III). Hết mỗi đợt, chọn một nâng cấp: sát thương, tốc bắn, vệ tinh bắn, khiên tự hồi, đạn xuyên…\n\nQuái đặc biệt: hình vuông vỡ thành hai, kim cương bắn từ xa, mũi tên vàng nhắm rồi lao tới, quả cầu cam tự nổ, lục giác đẻ quái con, xe tăng có khiên phía trước – hãy vòng ra sau. Tín dụng sau mỗi ván dùng để nâng cấp vĩnh viễn và mua phi thuyền.\n\n2 người hợp sức: hai tàu chung màn hình, camera tự thu phóng. Một người hạ gục sẽ hồi sinh ở đợt sau nếu đồng đội còn sống.",
+  "help_en": "Survive 30 waves of neon foes. Every 5th wave is a multi-phase boss: Hexa Core, Twin Serpent, Laser Prism, Hive Mother, Shield Titan and the Void Eye.\n\nChain kills to grow your score multiplier (up to x8) – getting hit halves it. Dashing makes you briefly immune. Your bomb charges with kills: it wipes nearby bullets and deals heavy damage.\n\nEnemies drop gems (credits), hearts and weapon crates: Spread, Laser, homing Rockets, Ricochet, piercing Railgun and Flamer. Grab the same type to level it up (max III). After each wave pick an upgrade: damage, fire rate, orbit drones, regen shield, pierce…\n\nSpecial foes: squares split in two, diamonds shoot from range, yellow arrows aim and charge, orange orbs explode, hexagons spawn minions, tanks shield their front – flank them. Credits after each run buy permanent upgrades and ships.\n\n2-player co-op: two ships share the screen and the camera zooms to fit. A fallen player revives next wave if the partner survives.",
+  "controls": {
+    "keyboard": "1 người: W A S D chạy · chuột hoặc ← ↑ → ↓ ngắm và bắn · Shift lướt · Space bom · 2 người: P1 W A S D, Shift lướt, Q bom – P2 phím mũi tên, L lướt, Enter bom (tự ngắm) · 1 2 3: chọn nâng cấp",
+    "keyboard_en": "Solo: W A S D move · mouse or arrows aim & fire · Shift dash · Space bomb · Co-op: P1 W A S D, Shift dash, Q bomb – P2 arrows, L dash, Enter bomb (auto-aim) · 1 2 3: pick upgrade",
+    "touch": "Cần trái: chạy · cần phải: ngắm và bắn (thả ra thì tự ngắm) · BOM và LƯỚT · 2 người: mỗi người một cần, tự ngắm bắn",
+    "touch_en": "Left stick: move · right stick: aim & fire (release for auto-aim) · BOMB and DASH · Co-op: one stick each, auto-aim"
+  },
+  "achievements": [
+    { "id": "boss1", "icon": "👾", "name": "Hạ trùm", "name_en": "Boss down", "desc": "Hạ một trùm", "desc_en": "Defeat a boss" },
+    { "id": "victory", "icon": "🏆", "name": "Bá chủ đấu trường", "name_en": "Arena master", "desc": "Hạ Mắt Hư Không ở đợt 30", "desc_en": "Defeat the Void Eye on wave 30" },
+    { "id": "wave15", "icon": "🌊", "name": "Kiên cường", "name_en": "Steadfast", "desc": "Vượt qua đợt 15", "desc_en": "Clear wave 15" },
+    { "id": "untouched", "icon": "💎", "name": "Không một vết xước", "name_en": "Untouched", "desc": "Hạ một trùm mà không trúng đòn", "desc_en": "Beat a boss without getting hit" },
+    { "id": "combo8", "icon": "✖️", "name": "Nhân tám", "name_en": "Times eight", "desc": "Đạt hệ số nhân x8", "desc_en": "Reach a x8 multiplier" },
+    { "id": "coop10", "icon": "🤝", "name": "Song kiếm hợp bích", "name_en": "Better together", "desc": "Vượt đợt 10 khi chơi 2 người", "desc_en": "Clear wave 10 in co-op" },
+    { "id": "laser3", "icon": "🔦", "name": "Tia laser cực đại", "name_en": "Full beam", "desc": "Nâng Tia Laser lên cấp III", "desc_en": "Upgrade the Laser to level III" },
+    { "id": "kills1000", "icon": "☄️", "name": "Nghìn mục tiêu", "name_en": "Thousand targets", "desc": "Hạ tổng cộng 1000 kẻ địch", "desc_en": "Destroy 1000 enemies in total" },
+    { "id": "score100k", "icon": "💯", "name": "Trăm nghìn điểm", "name_en": "100K club", "desc": "Đạt 100.000 điểm trong một ván", "desc_en": "Score 100,000 in one run" },
+    { "id": "garage", "icon": "🛠️", "name": "Kỹ sư", "name_en": "Engineer", "desc": "Mua mọi loại nâng cấp trong xưởng ít nhất 1 cấp", "desc_en": "Buy every garage upgrade at least once" }
+  ]
+}

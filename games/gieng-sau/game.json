@@ -1,0 +1,38 @@
+{
+  "name": "Giếng Sâu Vô Tận",
+  "name_en": "Endless Well",
+  "desc": "Lao xuống giếng sâu với đôi giày súng: nhảy rồi bắn xuống để hãm rơi và hạ quái, giẫm lên đầu chúng để nạp đạn, gom ngọc, mua đồ trong vách, chọn nâng cấp sau mỗi tầng và hạ 4 trùm. Mỗi lần lặn là một giếng mới.",
+  "desc_en": "Dive down a deep well in gun boots: jump, then shoot downward to slow your fall and blast foes, stomp heads to reload, grab gems, shop inside the walls, pick an upgrade after each level and beat 4 bosses. Every dive is a fresh well.",
+  "cat": "action",
+  "cats": [],
+  "tags": ["roguelite", "rơi", "roi", "giay sung", "ban xuong", "gieng", "ngoc", "trum", "nang cap", "doc", "thu thach ngay"],
+  "duration": "3–20",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": false,
+  "order": 255,
+  "added": "2026-12-20",
+  "cardMode": "run",
+  "modes": [{ "id": "run", "name": "Điểm lặn", "name_en": "Dive score" }, { "id": "daily", "name": "Thử thách ngày", "name_en": "Daily dive" }],
+  "help": "Mục tiêu: lao xuống qua 4 vùng (Giếng Rêu Cổ, Hang Pha Lê, Lò Dung Nham, Vực Hư Không), mỗi vùng 3 tầng, tầng cuối có trùm.\n\nTrên mặt đất, nút NHẢY để nhảy. Khi đang ở trên không, nhấn (hoặc giữ) lại để bắn xuống dưới chân – mỗi phát đẩy bạn lên một chút. Đạn hết thì phải chạm đất hoặc giẫm quái để nạp lại.\n\nGiẫm lên quái thường để hạ và nạp đầy đạn. Quái đỏ (có gai, có mắt đỏ) không giẫm được – phải bắn. Hạ quái liên tiếp không chạm đất để tăng COMBO; chạm đất sẽ nhận thưởng ngọc theo combo.\n\nKhối có viên ngọc đỏ chứa nhiều ngọc. Bong bóng giày súng đổi sang loại khác: Hoa cải, Laser, Liên thanh, Xuyên phá. Mỗi tầng có một cửa hàng trong vách. Hết tầng được chọn 1 trong 3 nâng cấp.\n\nNgọc gom được gửi vào kho để mở phong cách mới: Lông vũ, Bọc thép, Thợ mỏ, Bộc phá. Thử thách ngày dùng cùng một giếng cho mọi người.",
+  "help_en": "Goal: dive through 4 zones (Mossy Well, Crystal Caves, Magma Forge, The Void), 3 levels each, with a boss at the bottom of every zone.\n\nOn the ground the JUMP button jumps. In mid-air press (or hold) it again to fire straight down – each shot pushes you up a little. When you run dry, land or stomp a foe to reload.\n\nStomp normal foes to kill them and fully reload. Red foes (spiky or red-eyed) can't be stomped – shoot them. Chain kills without touching the ground to build a COMBO; landing cashes it in for gems.\n\nBlocks with a red gem hold extra gems. Boot bubbles swap your gun: Shotgun, Laser, Burst, Piercer. Every level hides a shop in the wall. After each level choose 1 of 3 upgrades.\n\nGems go to your bank to unlock styles: Feather, Ironclad, Miner and Demolisher. The daily dive gives everyone the same well.",
+  "controls": {
+    "keyboard": "A D hoặc ← →: di chuyển · Space / K / Z / W / ↑: nhảy, nhấn lại trên không để bắn xuống · 1 2 3: chọn nâng cấp",
+    "keyboard_en": "A D or ← →: move · Space / K / Z / W / ↑: jump, press again mid-air to shoot down · 1 2 3: pick upgrade",
+    "touch": "◀ ▶: di chuyển · NHẢY/BẮN: nhảy trên mặt đất, chạm lại trên không để bắn xuống",
+    "touch_en": "◀ ▶: move · JUMP/FIRE: jump on the ground, tap again mid-air to shoot down"
+  },
+  "achievements": [
+    { "id": "z1", "icon": "🪱", "name": "Diệt sâu", "name_en": "Worm slayer", "desc": "Hạ Sâu Đá Khổng Lồ", "desc_en": "Defeat the Giant Rock Worm" },
+    { "id": "win", "icon": "🏆", "name": "Chạm đáy", "name_en": "Rock bottom", "desc": "Hạ Mắt Vực Thẳm và tới đáy giếng", "desc_en": "Defeat the Abyss Eye and reach the bottom" },
+    { "id": "combo15", "icon": "🔥", "name": "Combo 15", "name_en": "Combo 15", "desc": "Hạ 15 quái liên tiếp không chạm đất", "desc_en": "Chain 15 kills without landing" },
+    { "id": "nohit", "icon": "🛡️", "name": "Rơi êm", "name_en": "Clean fall", "desc": "Qua một tầng mà không mất máu", "desc_en": "Clear a level without losing health" },
+    { "id": "rich", "icon": "💎", "name": "Túi nặng", "name_en": "Heavy pockets", "desc": "Có 500 ngọc trong một lần lặn", "desc_en": "Hold 500 gems in one dive" },
+    { "id": "guns", "icon": "👢", "name": "Sưu tầm giày", "name_en": "Boot collector", "desc": "Thử 4 loại giày súng đặc biệt", "desc_en": "Try 4 special gun boots" },
+    { "id": "shopper", "icon": "🛒", "name": "Khách quen", "name_en": "Regular", "desc": "Mua 10 món ở cửa hàng trong vách", "desc_en": "Buy 10 items from wall shops" },
+    { "id": "styles", "icon": "🎨", "name": "Tủ đồ đầy", "name_en": "Full wardrobe", "desc": "Mở khoá mọi phong cách", "desc_en": "Unlock every style" },
+    { "id": "kills500", "icon": "☠️", "name": "Năm trăm", "name_en": "Five hundred", "desc": "Hạ tổng cộng 500 quái", "desc_en": "Defeat 500 foes in total" }
+  ]
+}

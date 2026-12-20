@@ -1,0 +1,38 @@
+{
+  "name": "Siêu Trộm Bóng Đêm",
+  "name_en": "Night Heist",
+  "desc": "Lẻn vào toà nhà canh gác nghiêm ngặt, tránh tầm nhìn lính gác và camera, vô hiệu hoá két bằng thẻ khoá, cuỗm kim cương rồi biến mất. 30 phi vụ ở 3 khu phố, bom khói, chuông mồi, hạ gục từ phía sau và cửa hàng đồ nghề.",
+  "desc_en": "Sneak into guarded buildings, dodge guard vision cones and cameras, unlock the vault with a keycard, grab the diamond and vanish. 30 heists in 3 districts, smoke bombs, decoy bells, takedowns from behind and a gear shop.",
+  "cat": "action",
+  "cats": ["puzzle"],
+  "tags": ["lén lút", "len lut", "stealth", "trộm", "trom", "kim cuong", "linh gac", "camera", "laser", "phieu luu"],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": false,
+  "order": 253,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "modes": [{ "id": "stars", "name": "Tổng sao", "name_en": "Total stars" }],
+  "help": "Mỗi phi vụ: tìm thẻ khoá xanh để mở két, lấy viên kim cương rồi thoát ra cửa thoát hiểm phát sáng.\n\nLính gác có hình nón tầm nhìn. Khi bạn đứng trong tầm nhìn, thanh nghi ngờ trên đầu họ đầy dần – vàng là nghi ngờ (họ sẽ tới kiểm tra), đỏ là phát hiện và báo động. Phòng tối khiến tầm nhìn ngắn hơn. Camera quét qua lại, tia laser đỏ kích hoạt báo động ngay lập tức.\n\nĐi bộ là im lặng; chạy nhanh gây tiếng động khiến lính gác gần đó quay sang. Tới sát phía sau lính gác để hạ gục họ. Bom khói che tầm nhìn, chuông mồi dụ lính gác đến chỗ khác.\n\n3 sao: lấy kim cương và thoát · gom hết tiền · không bị báo động. Tiền dùng để mua đồ nghề: thêm bom khói, chuông mồi, giày êm, áo choàng tàng hình, chân nhanh.",
+  "help_en": "Each heist: find the blue keycard to unlock the vault, grab the diamond and escape through the glowing exit.\n\nGuards have vision cones. While you stand inside one their suspicion meter fills – yellow means suspicious (they come to check), red means spotted and the alarm goes off. Dark rooms shorten their sight. Cameras sweep back and forth and red lasers trip the alarm instantly.\n\nWalking is silent; sprinting makes noise that turns nearby guards. Get right behind a guard to take them down. Smoke bombs block sight and the decoy bell lures guards away.\n\n3 stars: grab the diamond and escape · collect all the cash · never trigger the alarm. Cash buys gear: more smoke, more decoys, soft shoes, a cloak and quick legs.",
+  "controls": {
+    "keyboard": "W A S D hoặc phím mũi tên: đi · Shift: chạy (ồn) · Space: hạ gục · Q: bom khói · F: chuông mồi",
+    "keyboard_en": "W A S D or arrows: move · Shift: sprint (noisy) · Space: takedown · Q: smoke bomb · F: decoy bell",
+    "touch": "Cần trái: đi (đẩy hết cỡ để chạy) · HẠ GỤC · 💨 bom khói · 🔔 chuông mồi",
+    "touch_en": "Left stick: move (push fully to sprint) · TAKE DOWN · 💨 smoke bomb · 🔔 decoy bell"
+  },
+  "achievements": [
+    { "id": "first", "icon": "💎", "name": "Phi vụ đầu tiên", "name_en": "First score", "desc": "Hoàn thành một phi vụ", "desc_en": "Complete a heist" },
+    { "id": "ghost", "icon": "👻", "name": "Bóng ma", "name_en": "Ghost", "desc": "Hoàn thành phi vụ không báo động", "desc_en": "Finish a heist without an alarm" },
+    { "id": "shadow", "icon": "🌑", "name": "Vô hình", "name_en": "Unseen", "desc": "Không bị nghi ngờ, không hạ gục ai, không báo động", "desc_en": "No suspicion, no takedowns, no alarm" },
+    { "id": "greedy", "icon": "💰", "name": "Vét sạch", "name_en": "Clean sweep", "desc": "Gom hết tiền trong một phi vụ", "desc_en": "Grab all the cash in a heist" },
+    { "id": "city", "icon": "🏙️", "name": "Chúa tể khu phố", "name_en": "District boss", "desc": "Hoàn thành phi vụ cuối của một khu", "desc_en": "Finish the last heist of a district" },
+    { "id": "legend", "icon": "🎩", "name": "Huyền thoại", "name_en": "Legend", "desc": "Hoàn thành cả 30 phi vụ", "desc_en": "Finish all 30 heists" },
+    { "id": "stars60", "icon": "⭐", "name": "Sao sáng", "name_en": "Star thief", "desc": "Thu thập 60 sao", "desc_en": "Collect 60 stars" },
+    { "id": "ko25", "icon": "🥊", "name": "Bàn tay nhung", "name_en": "Velvet glove", "desc": "Hạ gục tổng cộng 25 lính gác", "desc_en": "Take down 25 guards in total" },
+    { "id": "gear", "icon": "🧰", "name": "Đủ đồ nghề", "name_en": "Fully kitted", "desc": "Mua mỗi loại đồ nghề ít nhất 1 cấp", "desc_en": "Buy every gear item at least once" }
+  ]
+}

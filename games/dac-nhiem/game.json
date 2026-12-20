@@ -1,0 +1,39 @@
+{
+  "name": "Đặc Nhiệm Mưa Đạn",
+  "name_en": "Bullet Rain Commando",
+  "desc": "Bắn súng cuộn ngang dồn dập: chạy, nhảy, ngắm 8 hướng, ném lựu đạn qua 8 nhiệm vụ từ rừng mưa tới hang ổ lõi đen. Mỗi nhiệm vụ kết thúc bằng một trùm khổng lồ. Nhặt 5 loại vũ khí, giải cứu con tin, nâng cấp quân nhu. Chơi 1 người hoặc 2 người hợp sức.",
+  "desc_en": "Hard-hitting side-scrolling run-and-gun: run, jump, aim 8 ways and lob grenades through 8 missions from monsoon jungle to the black core lair. Every mission ends with a giant boss. Grab 5 weapon types, rescue hostages and upgrade your armory. Solo or 2-player co-op.",
+  "cat": "action",
+  "cats": ["duo"],
+  "tags": ["ban sung", "cuon ngang", "run and gun", "dac nhiem", "trum", "vu khi", "luu dan", "2 nguoi", "hop suc", "co-op", "phieu luu"],
+  "duration": "3–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 254,
+  "added": "2026-12-20",
+  "cardMode": "score",
+  "modes": [{ "id": "score", "name": "Tổng điểm chiến dịch", "name_en": "Campaign score" }],
+  "help": "Tiến về bên phải, hạ kẻ địch và vượt địa hình tới đấu trường trùm ở cuối mỗi nhiệm vụ. Có thể ngắm 8 hướng: lên, xuống (khi đang nhảy), chéo; ngồi xuống để né đạn bay ngang. Xuống + nhảy để rơi qua sàn mỏng.\n\nBắn vỡ bình bay và thùng có ngôi sao để nhận vũ khí: M súng máy, S súng chùm, L tia laser xuyên thấu, F phun lửa, R tên lửa tự dẫn. Nhặt cùng loại để lên cấp tới III; mất một mạng sẽ tụt một cấp.\n\nKẻ địch: lính súng trường, lính đột kích, lính bắn tỉa (có tia đỏ báo trước), tháp pháo, máy bay không người lái, lính khiên (chặn đạn phía trước – dùng lựu đạn hoặc laser), pháo cối và người máy mini.\n\n8 trùm: Xe Tăng Thép Rừng, Trực Thăng Bọ Cạp, Nhện Thép Băng Giá, Pháo Đài Thép (chỉ bắn được lõi khi mở), Sâu Khoan Lòng Đất (chú ý mặt đất nứt), Chiến Hạm Mây Đen, Người Máy Titan và Lõi Ý Thức. Vùng nhấp nháy đỏ là đòn sắp tới.\n\n3 sao: hạ trùm · cứu cả 3 con tin · không mất mạng. Cờ xanh là điểm hồi sinh. Huân chương dùng để mua áo giáp, lựu đạn, đạn xuyên giáp, quân tiếp viện và súng máy khởi đầu. Hoàn thành chiến dịch để mở chế độ Khó.",
+  "help_en": "Push right, take down enemies and cross the terrain to the boss arena at the end of each mission. Aim in 8 directions: up, down (while jumping) and diagonals; crouch to duck horizontal shots. Down + jump drops through thin platforms.\n\nShoot flying capsules and star crates for weapons: M machine gun, S spread, L piercing laser, F flamer, R homing rockets. Grab the same letter to level it up to III; losing a life drops one level.\n\nEnemies: riflemen, rushers, snipers (a red line warns of the shot), turrets, drones, shield troopers (block shots from the front – use grenades or the laser), mortars and mini mechs.\n\n8 bosses: Jungle Iron Tank, Scorpion Gunship, Frost Spider Mech, Steel Bastion (only the open core can be hurt), Burrow Drill Worm (watch the cracking ground), Storm Airship, Titan Robot and the Overmind Core. Flashing red zones are incoming attacks.\n\n3 stars: beat the boss · rescue all 3 hostages · lose no lives. Green flags are checkpoints. Medals buy armor, grenades, AP rounds, reinforcements and a starting machine gun. Finish the campaign to unlock Hard mode.",
+  "controls": {
+    "keyboard": "A D hoặc ← →: chạy · W S hoặc ↑ ↓: ngắm/ngồi · J: bắn · K hoặc Space: nhảy · L: lựu đạn · 2 người: P1 W A S D + F bắn, G nhảy, H lựu đạn – P2 phím mũi tên + , bắn, . nhảy, / lựu đạn",
+    "keyboard_en": "A D or ← →: move · W S or ↑ ↓: aim/crouch · J: fire · K or Space: jump · L: grenade · Co-op: P1 W A S D + F fire, G jump, H grenade – P2 arrows + , fire, . jump, / grenade",
+    "touch": "Cần trái: chạy và ngắm 8 hướng · giữ BẮN (thả cần để tự ngắm) · NHẢY · 💣 lựu đạn · 2 người: mỗi người một cần + NHẢY + 💣, tự động bắn",
+    "touch_en": "Left stick: move & aim 8 ways · hold FIRE (release the stick to auto-aim) · JUMP · 💣 grenade · Co-op: one stick + JUMP + 💣 each, auto-fire"
+  },
+  "achievements": [
+    { "id": "m1", "icon": "🎖️", "name": "Tân binh", "name_en": "Recruit", "desc": "Hoàn thành một nhiệm vụ", "desc_en": "Complete a mission" },
+    { "id": "all8", "icon": "🏆", "name": "Anh hùng chiến dịch", "name_en": "Campaign hero", "desc": "Hạ Lõi Ý Thức ở nhiệm vụ 8", "desc_en": "Defeat the Overmind Core in mission 8" },
+    { "id": "coop", "icon": "🤝", "name": "Đồng đội", "name_en": "Brothers in arms", "desc": "Hoàn thành nhiệm vụ khi chơi 2 người", "desc_en": "Complete a mission in co-op" },
+    { "id": "nohit", "icon": "🛡️", "name": "Không trầy xước", "name_en": "Untouchable", "desc": "Hoàn thành nhiệm vụ mà không trúng đòn", "desc_en": "Complete a mission without getting hit" },
+    { "id": "pows", "icon": "🙌", "name": "Không bỏ ai lại", "name_en": "Leave no one behind", "desc": "Cứu cả 3 con tin trong một nhiệm vụ", "desc_en": "Rescue all 3 hostages in a mission" },
+    { "id": "gren50", "icon": "💣", "name": "Chuyên gia chất nổ", "name_en": "Demolitions expert", "desc": "Hạ 50 kẻ địch bằng lựu đạn", "desc_en": "Take down 50 enemies with grenades" },
+    { "id": "wmax", "icon": "🔫", "name": "Hoả lực tối đa", "name_en": "Max firepower", "desc": "Nâng một vũ khí lên cấp III", "desc_en": "Level a weapon up to III" },
+    { "id": "armory", "icon": "🧰", "name": "Kho đầy ắp", "name_en": "Fully stocked", "desc": "Mua mỗi món quân nhu ít nhất 1 cấp", "desc_en": "Buy every armory item at least once" },
+    { "id": "hard", "icon": "🔥", "name": "Thép tôi", "name_en": "Tempered steel", "desc": "Hoàn thành một nhiệm vụ ở chế độ Khó", "desc_en": "Complete a mission on Hard" },
+    { "id": "score", "icon": "💯", "name": "Ba mươi nghìn", "name_en": "30K", "desc": "Đạt 30.000 điểm trong một nhiệm vụ", "desc_en": "Score 30,000 in a single mission" }
+  ]
+}

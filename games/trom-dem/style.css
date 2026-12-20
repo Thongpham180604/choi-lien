@@ -1,0 +1,7 @@
+:root { --bg0: #07070f; --bg1: #1c1a3a; --ac: #ffd36a; --ac2: #7fd6ff; --ink: #1a1200; }
+.goals { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 10px; }
+.goals span { padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.07); color: rgba(255,255,255,.5); font-weight: 700; font-size: .9rem; text-decoration: line-through; }
+.goals span.on { background: rgba(255,211,106,.18); color: #ffe6a3; box-shadow: inset 0 0 0 1.5px rgba(255,211,106,.6); text-decoration: none; }
+.tp-btn.smoke { --bc: #9aa3b8; }
+.tp-btn.bell { --bc: #ffb13d; }
+.tp-btn.ko { --bc: #ff5a7a; }
