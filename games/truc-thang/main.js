@@ -1,5 +1,6 @@
 // Trực Thăng Hang Động – giữ để bay lên, thả để hạ xuống. Luồn lách qua hang đá hẹp dần và các khối đá chắn đường.
-import { arcade, Hub, T, text, rand, clamp } from './arcade.js';
+import { arcade, Hub, T, text, rand, clamp, star } from './arcade.js';
+let BG = null, ROCK = null; // chuyển sắc dựng một lần
 const W = 360, H = 600, SEG = 12;
 function addSeg(g) { const d = g.dist, gap = Math.max(170, 330 - d / 60) * (g.wideK || 1), last = g.cave[g.cave.length - 1], mid = clamp(last.mid + rand(-26, 26) * (1 + d / 4000), gap / 2 + 20, H - gap / 2 - 20);
   g.cave.push({ x: last.x + SEG, mid, gap }); if (Math.random() < Math.min(0.05, 0.015 + d / 80000) && g.cave.length > 4 && !g.blk.some((b) => last.x - b.x < 160)) g.blk.push({ x: last.x + SEG, y: mid + rand(-gap / 2 + 40, gap / 2 - 90), h: rand(50, 80) }); }
@@ -27,16 +28,30 @@ arcade({
   down(x, y, g) { g.hold = true; }, up(x, y, g) { g.hold = false; },
   idle(dt, g, api) { g.y = H / 2 + Math.sin(api.t * 2) * 10; },
   draw(ctx, g, api) {
-    const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#2b2148'); gr.addColorStop(1, '#4a3b70'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#7b5c9e'; ctx.beginPath(); ctx.moveTo(-SEG, 0); for (const c of g.cave) ctx.lineTo(c.x, c.mid - c.gap / 2); ctx.lineTo(W + SEG, 0); ctx.fill();
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#1f1838'); BG.addColorStop(0.5, '#33275a'); BG.addColorStop(1, '#241b42'); ROCK = ctx.createLinearGradient(0, 0, 0, H); ROCK.addColorStop(0, '#4a3670'); ROCK.addColorStop(0.5, '#6d519a'); ROCK.addColorStop(1, '#4a3670'); }
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    // lớp xa: tinh thể phát sáng trôi chậm (thị sai)
+    for (let k = 0; k < 9; k++) { const x = ((k * 97 - g.dist * 0.25) % (W + 60) + W + 60) % (W + 60) - 30, y = 60 + (k * 173) % (H - 120), r = 3 + (k % 3) * 2, a = 0.25 + 0.15 * Math.sin(api.t * 2 + k);
+      ctx.fillStyle = 'rgba(122,214,255,' + a.toFixed(3) + ')'; ctx.beginPath(); ctx.moveTo(x, y - r * 2); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 2); ctx.lineTo(x - r, y); ctx.fill(); }
+    // vách hang: khối đá chuyển sắc + viền sáng + lớp bóng trong
+    ctx.fillStyle = ROCK; ctx.beginPath(); ctx.moveTo(-SEG, 0); for (const c of g.cave) ctx.lineTo(c.x, c.mid - c.gap / 2); ctx.lineTo(W + SEG, 0); ctx.fill();
     ctx.beginPath(); ctx.moveTo(-SEG, H); for (const c of g.cave) ctx.lineTo(c.x, c.mid + c.gap / 2); ctx.lineTo(W + SEG, H); ctx.fill();
-    ctx.strokeStyle = '#a98bd0'; ctx.lineWidth = 3; ctx.beginPath(); g.cave.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](c.x, c.mid - c.gap / 2)); ctx.stroke(); ctx.beginPath(); g.cave.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](c.x, c.mid + c.gap / 2)); ctx.stroke();
-    for (const b of g.blk) { ctx.fillStyle = '#9b7cc4'; ctx.beginPath(); ctx.roundRect(b.x, b.y, 22, b.h, 6); ctx.fill(); }
-    for (const c of g.coins) { ctx.fillStyle = '#f2c14e'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('★', c.x, c.y + 6); }
-    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 4; ctx.beginPath(); g.trail.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p.x - 16, p.y)); ctx.stroke();
+    ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(20,12,40,.45)'; ctx.lineWidth = 9; ctx.beginPath(); g.cave.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](c.x, c.mid - c.gap / 2 - 5)); ctx.stroke(); ctx.beginPath(); g.cave.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](c.x, c.mid + c.gap / 2 + 5)); ctx.stroke();
+    ctx.strokeStyle = '#c3a6ef'; ctx.lineWidth = 3; ctx.beginPath(); g.cave.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](c.x, c.mid - c.gap / 2)); ctx.stroke(); ctx.beginPath(); g.cave.forEach((c, i) => ctx[i ? 'lineTo' : 'moveTo'](c.x, c.mid + c.gap / 2)); ctx.stroke();
+    // nhũ đá nhỏ treo trên trần
+    ctx.fillStyle = '#5a4282'; for (let k = 2; k < g.cave.length; k += 3) { const c = g.cave[k], h = 6 + ((k * 7 + Math.floor(g.dist / SEG)) % 5) * 3, y = c.mid - c.gap / 2; ctx.beginPath(); ctx.moveTo(c.x - 4, y - 1); ctx.lineTo(c.x, y + h * 0.6); ctx.lineTo(c.x + 4, y - 1); ctx.fill(); }
+    for (const b of g.blk) { ctx.fillStyle = 'rgba(10,6,24,.35)'; ctx.beginPath(); ctx.roundRect(b.x + 3, b.y + 4, 22, b.h, 6); ctx.fill(); ctx.fillStyle = '#9b7cc4'; ctx.beginPath(); ctx.roundRect(b.x, b.y, 22, b.h, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(b.x + 4, b.y + 4, 4, b.h - 8); ctx.fillStyle = 'rgba(40,24,70,.3)'; ctx.fillRect(b.x + 14, b.y + 4, 4, b.h - 8); }
+    for (const c of g.coins) { const s = 1 + Math.sin(api.t * 6 + c.y) * 0.12; ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.beginPath(); ctx.arc(c.x, c.y, 15, 0, 7); ctx.fill(); star(ctx, c.x, c.y, 10 * s, '#f2c14e', '#b8860b'); }
+    // vệt khói phía sau
+    for (let i = 0; i < g.trail.length; i += 2) { const p = g.trail[i], a = i / g.trail.length; ctx.fillStyle = 'rgba(255,255,255,' + (a * 0.22).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(p.x - 22, p.y + 2, 2 + (1 - a) * 6, 0, 7); ctx.fill(); }
     ctx.save(); ctx.translate(90, g.y); ctx.rotate(clamp(g.vy / 900, -0.35, 0.35));
-    ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(0, 0, 18, 11, 0, 0, 7); ctx.fill(); ctx.fillRect(-30, -3, 16, 5); ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.ellipse(7, -2, 7, 6, 0, 0, 7); ctx.fill();
-    ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, -15); ctx.stroke(); const bl = Math.cos(api.t * 40) * 22; ctx.beginPath(); ctx.moveTo(-bl, -15); ctx.lineTo(bl, -15); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(10, 12); ctx.stroke(); ctx.restore();
+    if (g.inv > 0 && Math.floor(api.t * 12) % 2) ctx.globalAlpha = 0.45;
+    const beam = ctx.createLinearGradient(18, 0, 120, 0); beam.addColorStop(0, 'rgba(255,240,170,.35)'); beam.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(16, 2); ctx.lineTo(120, -22); ctx.lineTo(120, 30); ctx.fill();
+    ctx.fillStyle = '#d99a1e'; ctx.beginPath(); ctx.ellipse(1, 2, 18, 11, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.ellipse(0, 0, 18, 10.5, 0, 0, 7); ctx.fill(); ctx.fillRect(-31, -3, 17, 5); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(-31, -1, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.ellipse(7, -2, 7.5, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(9, -4, 3, 2, -0.4, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -15); ctx.stroke(); ctx.fillStyle = 'rgba(220,220,255,.28)'; ctx.beginPath(); ctx.ellipse(0, -15, 24, 2.6, 0, 0, 7); ctx.fill(); const bl = Math.cos(api.t * 40) * 22; ctx.beginPath(); ctx.moveTo(-bl, -15); ctx.lineTo(bl, -15); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-8, 12); ctx.lineTo(10, 12); ctx.moveTo(-4, 9); ctx.lineTo(-4, 12); ctx.moveTo(6, 9); ctx.lineTo(6, 12); ctx.stroke();
+    if (g.shield > 0) { ctx.strokeStyle = 'rgba(90,216,208,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.stroke(); }
+    ctx.restore();
     text(ctx, Math.floor(g.dist / 10) + ' m', W / 2, 40, 26, '#fff', 'center', 900);
   }
 });

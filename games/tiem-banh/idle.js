@@ -8,14 +8,14 @@ export function dur(s) { s = Math.max(0, Math.ceil(s)); if (s < 60) return s + '
           click?(id, st, ui, api), down?(x, y, st, ui, api), move?, up?, key?(code, st, ui, api), score?(st) -> điểm lưu bảng xếp hạng, offlineMax? (giây, mặc định 8h),
           offlineMsg?(st, secs, before) -> chuỗi, frame?(dt, st, ui, api) (hiệu ứng chỉ khi đang xem) } */
 export function idle(cfg) {
-  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles(), ui = { t: 0, tab: 0 };
+  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles(), ui = { t: 0, tab: 0 }, press = { id: null, t: -9 }; // nút vừa bấm: lún xuống + sáng lên một nhịp
   let st = load(), btns = [], started = false, last = Date.now(), dirty = 0;
   function load() { const s = Hub.load(); if (s && s.v === cfg.version && s.st) return s.st; return cfg.init(); }
   function save() { st.savedAt = Date.now(); Hub.save({ v: cfg.version, st }); if (cfg.score) { const sc = Math.floor(cfg.score(st)); if (sc > (st._best || 0)) { st._best = sc; Hub.saveScore(sc); } } }
   function run(secs) { secs = Math.min(secs, cfg.offlineMax || 8 * 3600); const step = secs > 600 ? secs / 600 : 1; let left = secs; while (left > 0) { const d = Math.min(step, left); cfg.tick(st, d, api); left -= d; } }
   function catchUp(show) { const now = Date.now(), away = (now - (st.savedAt || now)) / 1000; if (away > 5) { const before = structuredClone(st); run(away); if (show && away > 30 && cfg.offlineMsg) { const m = cfg.offlineMsg(st, Math.min(away, cfg.offlineMax || 8 * 3600), before); if (m) ui.welcome = { msg: m, t: 0 }; } } st.savedAt = now; last = performance.now(); }
   const api = { P, W, H, ui, save, get st() { return st; },
-    btn(id, x, y, w, h, label, o = {}) { btns.push({ id, x, y, w, h, o }); if (o.hidden) return; ctx().globalAlpha = o.disabled ? 0.45 : 1; panel(ctx(), x, y, w, h, o.r ?? Math.min(14, h / 2), o.bg || '#6c58bf'); if (o.ring) { ctx().strokeStyle = o.ring; ctx().lineWidth = 3; ctx().beginPath(); ctx().roundRect(x + 1.5, y + 1.5, w - 3, h - 3, o.r ?? Math.min(14, h / 2)); ctx().stroke(); }
+    btn(id, x, y, w, h, label, o = {}) { btns.push({ id, x, y, w, h, o }); if (o.hidden) return; ctx().globalAlpha = o.disabled ? 0.45 : 1; const rr = o.r ?? Math.min(14, h / 2), pr = press.id === id && ui.t - press.t < 0.16; if (!o.flat && !pr) panel(ctx(), x, y + 2, w, h, rr, 'rgba(40,30,80,.16)'); if (pr) { y += 1.5; } panel(ctx(), x, y, w, h, rr, o.bg || '#6c58bf'); if (pr) panel(ctx(), x, y, w, h, rr, 'rgba(255,255,255,.22)'); if (o.ring) { ctx().strokeStyle = o.ring; ctx().lineWidth = 3; ctx().beginPath(); ctx().roundRect(x + 1.5, y + 1.5, w - 3, h - 3, o.r ?? Math.min(14, h / 2)); ctx().stroke(); }
       if (label) { const lines = String(label).split('\n'); lines.forEach((l, i) => text(ctx(), l, x + w / 2, y + h / 2 + (i - (lines.length - 1) / 2) * (o.size || 13) * 1.2 + (o.size || 13) * 0.36, i ? (o.size || 13) * 0.85 : o.size || 13, o.fg || '#fff', 'center', i ? 700 : 800)); } ctx().globalAlpha = 1; },
     reset() { Hub.clearSave(); st = cfg.init(); save(); },
     toast: (m) => Hub.toast(m), sound: Hub.sound };
@@ -23,7 +23,7 @@ export function idle(cfg) {
   pointer(C.cv, W, H, {
     down(x, y) { if (Hub.paused) return; if (!started) { started = true; Hub.started(); }
       if (ui.welcome) { ui.welcome = null; Hub.sound.play('click'); return; }
-      for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h) { if (b.o.disabled) { Hub.sound.play('error'); return; } if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
+      for (let pad = 0; pad <= 6; pad += 6) for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad) { press.id = b.id; press.t = ui.t; if (b.o.disabled) { Hub.sound.play('error'); return; } if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
       if (cfg.down) cfg.down(x, y, st, ui, api); },
     move(x, y, d) { if (cfg.move) cfg.move(x, y, d, st, ui, api); },
     up(x, y) { if (cfg.up) cfg.up(x, y, st, ui, api); }

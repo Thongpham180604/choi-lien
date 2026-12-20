@@ -25,17 +25,30 @@ function renderHand() {
   handEl.innerHTML = '';
   const h = sorted(st.hands[0]);
   const w = handEl.clientWidth || 360, cw = window.innerHeight <= 640 ? 48 : 58;
-  const ov = h.length > 1 ? Math.min(-4, Math.max(-cw + 14, (w - 8 - cw * h.length) / (h.length - 1))) : 0;
-  handEl.style.setProperty('--ov', ov + 'px');
-  for (const c of h) {
-    const d = cardEl(c);
-    d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-pressed', sel.has(c));
-    if (sel.has(c)) d.classList.add('sel');
-    d.onclick = () => { if (sel.has(c)) sel.delete(c); else sel.add(c); Hub.sound.play('click'); renderHand(); updateButtons(); };
-    d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); d.click(); } };
-    handEl.appendChild(d);
+  // màn hẹp: chia 2 hàng để mỗi lá đủ rộng cho ngón tay (thay vì 13 lá chồng sát nhau)
+  const step1 = h.length > 1 ? (w - 8 - cw) / (h.length - 1) : cw, two = h.length > 7 && step1 < 34;
+  const rows = two ? [h.slice(0, Math.ceil(h.length / 2)), h.slice(Math.ceil(h.length / 2))] : [h];
+  handEl.classList.toggle('two', two);
+  for (const row of rows) {
+    const r = document.createElement('div'); r.className = 'hrow';
+    const ov = row.length > 1 ? Math.min(-4, Math.max(-cw + 14, (w - 8 - cw * row.length) / (row.length - 1))) : 0;
+    r.style.setProperty('--ov', ov + 'px');
+    for (const c of row) {
+      const d = cardEl(c); d.dataset.c = c;
+      d.tabIndex = 0; d.setAttribute('role', 'button'); d.setAttribute('aria-pressed', sel.has(c));
+      if (sel.has(c)) d.classList.add('sel');
+      d.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(c, !sel.has(c)); } };
+      r.appendChild(d);
+    }
+    handEl.appendChild(r);
   }
 }
+function toggle(c, on) { if (sel.has(c) === on) return; if (on) sel.add(c); else sel.delete(c); Hub.sound.tone(on ? 760 : 520, 0.04, 'triangle', 0.05); renderHand(); updateButtons(); }
+// chạm để chọn / bỏ chọn; kéo ngón tay lướt qua nhiều lá để chọn cả dãy (sảnh, đôi thông) một lần
+let drag = null;
+handEl.addEventListener('pointerdown', (e) => { const d = e.target.closest('.card'); if (!d || !st) return; e.preventDefault(); const c = +d.dataset.c; drag = { on: !sel.has(c), last: c }; toggle(c, drag.on); });
+addEventListener('pointermove', (e) => { if (!drag) return; const el = document.elementFromPoint(e.clientX, e.clientY), d = el && el.closest && el.closest('.hand .card'); if (!d) return; const c = +d.dataset.c; if (c === drag.last) return; drag.last = c; toggle(c, drag.on); });
+addEventListener('pointerup', () => { drag = null; }); addEventListener('pointercancel', () => { drag = null; });
 function renderOpps() {
   for (let p = 1; p <= 3; p++) {
     const el = document.querySelector('.opp[data-p="' + p + '"]');
@@ -48,8 +61,9 @@ function renderOpps() {
   document.querySelector('.meinfo').classList.toggle('turn', st.turn === 0 && !over(st));
   $('pts').textContent = T('Điểm', 'Points') + ': ' + pts;
 }
+const FROM = [[0, 160], [150, 0], [0, -150], [-150, 0]]; let lastBy = 0;
 function renderPile() {
-  pileEl.innerHTML = '';
+  pileEl.innerHTML = ''; pileEl.style.setProperty('--fx', FROM[lastBy][0] + 'px'); pileEl.style.setProperty('--fy', FROM[lastBy][1] + 'px');
   if (st.last && st.lastCards) for (const c of st.lastCards.slice().sort((a, b) => a - b)) pileEl.appendChild(cardEl(c));
   pileEl.classList.toggle('chop', chopped);
 }
@@ -79,7 +93,7 @@ function renderAll() { renderOpps(); renderPile(); renderHand(); updateButtons()
 function minOpp(p) { return Math.min(...[0, 1, 2, 3].filter((q) => q !== p && st.hands[q].length).map((q) => st.hands[q].length), 13); }
 function afterMove(p, cards) {
   if (cards) {
-    const c = classify(cards);
+    lastBy = p; const c = classify(cards);
     chopped = st.log.length && st.log[st.log.length - 1].chop;
     bubble(p, chopped ? T('Chặt! ', 'Chop! ') + comboName(c) : comboName(c));
     Hub.sound.play(chopped ? 'boom' : c.type === 'quad' || c.type === 'dseq' ? 'bonus' : 'move');
@@ -114,6 +128,7 @@ function humanPass() { if (pass(st, 0)) { sel.clear(); afterMove(0, null); } }
 function hint() {
   const pick = aiChoose(st.hands[0], { last: st.last, mustHave: st.first ?? undefined, minOpp: minOpp(0), level: 'hard' });
   sel = new Set(pick || []);
+  if (pick) Hub.sound.tone(990, 0.06, 'sine', 0.06);
   if (!pick) bubble(0, T('Nên bỏ lượt', 'Better pass'));
   renderHand(); updateButtons();
 }

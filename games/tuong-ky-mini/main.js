@@ -1,7 +1,7 @@
 // Tướng Kỳ Mini – cờ tướng kiểu Nhật thu nhỏ 5×5: quân bị ăn đổi phe và được thả lại xuống bàn, vào hàng cuối thì phong cấp. Chiếu bí vua đối thủ để thắng.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, ring, board } from './grid.js';
-const N = 5, CS = 58, W = 360, OX = (W - N * CS) / 2, OY = 92, H = OY + N * CS + 92;
+const N = 5, CS = 58, W = 360, OX = (W - N * CS) / 2, OY = 92, H = OY + N * CS + 112; // chừa một dòng dưới khay quân để chữ gợi ý không đè lên nhau
 // loại quân: 1 Vua, 2 Kim, 3 Ngân, 4 Tượng, 5 Xe, 6 Tốt, 7 Ngân+, 8 Tượng+ (Long Mã), 9 Xe+ (Long Vương), 10 Tốt+
 const NM = [0, ['Vua', 'King'], ['Kim', 'Gold'], ['Ngân', 'Silver'], ['Tượng', 'Bishop'], ['Xe', 'Rook'], ['Tốt', 'Pawn'], ['Ngân', 'Silver'], ['Tượng', 'Bishop'], ['Xe', 'Rook'], ['Tốt', 'Pawn']];
 const VAL = [0, 0, 6, 5, 8, 10, 1, 6, 11, 13, 6], HANDV = [0, 0, 7, 6, 9, 11, 1.4];

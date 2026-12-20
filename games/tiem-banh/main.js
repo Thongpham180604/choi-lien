@@ -6,6 +6,7 @@ const P = [ // [emoji, vi, en, giá gốc, thời gian (s), doanh thu gốc, gi�
   ['🥐', 'Sừng bò', 'Croissants', 103680, 24, 51840, 9e5], ['🍮', 'Pudding', 'Pudding', 1244160, 48, 622080, 9e6], ['🎂', 'Bánh kem', 'Cakes', 14929920, 96, 7464960, 9e7], ['🥮', 'Bánh trung thu', 'Mooncakes', 179159040, 192, 89579520, 9e8]];
 const UPG = [[0, 3, 2.5e3], [1, 3, 5e4], [2, 3, 6e5], [3, 3, 7e6], [4, 3, 9e7], [5, 3, 1e9], [6, 3, 1.3e10], [7, 3, 1.6e11], [-1, 3, 5e11], [-1, 3, 5e13], [-1, 5, 5e15]]; // [dòng (-1 = tất cả), hệ số, giá]
 const MS = [25, 50, 100, 200, 300, 400];
+const FX = []; // mẻ bánh vừa ra lò (chỉ để vẽ hiệu ứng xu bay lên khi đang xem)
 const cost = (i, lv, n) => { const b = P[i][3], r = 1.07 + i * 0.01; return b * Math.pow(r, lv) * (Math.pow(r, n) - 1) / (r - 1); };
 const maxBuy = (i, lv, coins) => { let n = 0; while (n < 1000 && cost(i, lv, n + 1) <= coins) n++; return n; };
 const speedMul = (lv) => Math.pow(2, MS.filter((m) => lv >= m).length);
@@ -18,7 +19,8 @@ idle({
   W, H, version: 1,
   init: () => ({ coins: 4, life: 0, lv: [1, 0, 0, 0, 0, 0, 0, 0], mgr: [0, 0, 0, 0, 0, 0, 0, 0], prog: [0, 0, 0, 0, 0, 0, 0, 0], run: [0, 0, 0, 0, 0, 0, 0, 0], ups: [], stars: 0, buy: 0, resets: 0 }),
   tick(st, dt) { for (let i = 0; i < P.length; i++) { if (!st.lv[i] || (!st.run[i] && !st.mgr[i])) continue; const t = timeOf(st, i); st.prog[i] += dt;
-    if (st.prog[i] >= t) { const n = st.mgr[i] ? Math.floor(st.prog[i] / t) : 1; const g = rev(st, i) * n; st.coins += g; st.life += g; st.prog[i] = st.mgr[i] ? st.prog[i] - n * t : 0; if (!st.mgr[i]) st.run[i] = 0; } } },
+    if (st.prog[i] >= t) { const n = st.mgr[i] ? Math.floor(st.prog[i] / t) : 1; const g = rev(st, i) * n; st.coins += g; st.life += g; if (FX.length < 16) FX.push([i, g]); st.prog[i] = st.mgr[i] ? st.prog[i] - n * t : 0; if (!st.mgr[i]) st.run[i] = 0; } } },
+  frame(dt, st, ui, api) { if (FX.length > 6) FX.splice(0, FX.length - 6); while (FX.length) { const [i, g] = FX.shift(); if (ui.tab !== 0) continue; const y = 112 + i * 55; api.P.text(34 + Math.random() * 12, y + 8, '+' + big(g), '#e0a526'); if (!st.mgr[i] || Math.random() < 0.25) api.P.burst(34, y + 26, '#f5c542', 5, 70, 160); } ui.coinPop = Math.max(0, (ui.coinPop || 0) - dt * 3); if (st.coins > (ui.lastCoins || 0) + 0.5) ui.coinPop = 1; ui.lastCoins = st.coins; },
   score: (st) => Math.min(1e15, st.life),
   offlineMsg: (st, secs, b) => (st.coins - b.coins > 0 ? T('Trong ', 'In ') + dur(secs) + T(' vắng mặt, thợ đã nướng được\n', ' away your bakers earned\n') + '🪙 ' + big(st.coins - b.coins) : ''),
   click(id, st, ui, api) {
@@ -39,7 +41,7 @@ idle({
     const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff3e6'); bg.addColorStop(1, '#fde8ef'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // đầu trang
     panel(ctx, 8, 8, W - 16, 58, 16, '#fff'); bong(ctx, 38, 37, 17, { c: '#fff' }); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(38, 19, 13, 7, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#e6def5'; ctx.stroke();
-    text(ctx, '🪙 ' + big(st.coins), 66, 34, 20, '#352d5c', 'left', 900); text(ctx, '+' + big(income(st)) + T('/giây', '/s') + (st.stars ? '  ·  ⭐ ' + st.stars + ' (+' + st.stars * 5 + '%)' : ''), 66, 54, 11.5, '#8a83a8', 'left', 800);
+    text(ctx, '🪙 ' + big(st.coins), 66, 34, 20 + (ui.coinPop || 0) * 2, '#352d5c', 'left', 900); text(ctx, '+' + big(income(st)) + T('/giây', '/s') + (st.stars ? '  ·  ⭐ ' + st.stars + ' (+' + st.stars * 5 + '%)' : ''), 66, 54, 11.5, '#8a83a8', 'left', 800);
     const tabs = [T('🧁 Tiệm', '🧁 Shop'), T('✨ Nâng cấp', '✨ Upgrades'), T('⭐ Danh tiếng', '⭐ Fame')];
     tabs.forEach((l, i) => api.btn('tab' + i, 8 + i * 116, 72, 112, 34, l, { bg: ui.tab === i ? '#6c58bf' : '#ece6fb', fg: ui.tab === i ? '#fff' : '#6c58bf', size: 12.5 }));
     if (ui.tab === 0) {

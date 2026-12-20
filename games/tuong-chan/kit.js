@@ -46,11 +46,19 @@ export function seg(list, cur, onPick) {
 export function particles() {
   let ps = [];
   return {
-    burst(x, y, c, n = 10, sp = 120, g = 300) { if (Hub.reducedMotion) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); ps.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.4, t: 0, c, r: 2 + Math.random() * 2.5 }); } if (ps.length > 300) ps = ps.slice(-300); },
-    text(x, y, s, c) { ps.push({ x, y, vx: 0, vy: -40, g: 0, life: 0.9, t: 0, c, s }); },
-    update(dt) { for (const p of ps) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } ps = ps.filter((p) => p.t < p.life); },
-    draw(ctx) { for (const p of ps) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.c; if (p.s) { ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(p.s, p.x, p.y); } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; },
-    clear() { ps = []; }
+    burst(x, y, c, n = 10, sp = 120, g = 300) { if (Hub.reducedMotion) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); ps.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.45, t: 0, c, r: 2 + Math.random() * 2.6, k: i % 3, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 14 }); } if (ps.length > 320) ps.splice(0, ps.length - 320); },
+    text(x, y, s, c) { ps.push({ x, y, vx: 0, vy: -46, g: 0, life: 1, t: 0, c, s }); },
+    // cập nhật tại chỗ (không tạo mảng mới mỗi khung hình)
+    update(dt) { let j = 0; const fr = Math.max(0, 1 - dt * 1.4); for (let i = 0; i < ps.length; i++) { const p = ps[i]; p.t += dt; if (p.t >= p.life) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (!p.s) { p.vx *= fr; p.rot += p.vr * dt; } ps[j++] = p; } ps.length = j; },
+    // hạt tròn / mảnh giấy xoay / tia lấp lánh, nhỏ dần rồi mờ; chữ nảy lên có viền cho dễ đọc trên mọi nền
+    draw(ctx) { for (const p of ps) { const f = p.t / p.life; ctx.globalAlpha = f < 0.6 ? 1 : (1 - f) / 0.4; ctx.fillStyle = p.c;
+      if (p.s) { const k = f < 0.12 ? 0.55 + f / 0.12 * 0.6 : f < 0.24 ? 1.15 - (f - 0.12) * 1.25 : 1; ctx.font = '900 ' + (15 * k).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(30,24,64,.35)'; ctx.strokeText(p.s, p.x, p.y); ctx.fillText(p.s, p.x, p.y); continue; }
+      const r = p.r * (1 - f * 0.55);
+      if (p.k === 1) { const c = Math.cos(p.rot) * r, s = Math.sin(p.rot) * r; ctx.beginPath(); ctx.moveTo(p.x + c, p.y + s); ctx.lineTo(p.x - s * 0.6, p.y + c * 0.6); ctx.lineTo(p.x - c, p.y - s); ctx.lineTo(p.x + s * 0.6, p.y - c * 0.6); ctx.closePath(); ctx.fill(); }
+      else if (p.k === 2) { const q = r * 1.7, w = r * 0.42; ctx.beginPath(); ctx.moveTo(p.x, p.y - q); ctx.lineTo(p.x + w, p.y - w); ctx.lineTo(p.x + q, p.y); ctx.lineTo(p.x + w, p.y + w); ctx.lineTo(p.x, p.y + q); ctx.lineTo(p.x - w, p.y + w); ctx.lineTo(p.x - q, p.y); ctx.lineTo(p.x - w, p.y - w); ctx.closePath(); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill(); } } ctx.globalAlpha = 1; },
+    clear() { ps.length = 0; },
+    get n() { return ps.length; }
   };
 }
 export function text(ctx, s, x, y, size, color, align = 'center', weight = 800) {

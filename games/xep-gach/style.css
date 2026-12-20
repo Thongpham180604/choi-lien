@@ -10,3 +10,7 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; }
   .app { padding-top: 4px; gap: 4px; }
   .hub-has-pad .area { margin-bottom: 0; width: calc(100% - 380px); align-self: center; }
 }
+
+/* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
+@media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
+.app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }
