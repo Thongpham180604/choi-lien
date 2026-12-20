@@ -1,0 +1,35 @@
+{
+  "name": "Vườn Bonsai",
+  "name_en": "Bonsai Garden",
+  "desc": "Chăm một cây bonsai qua từng mùa: cây tự đâm cành, ra lá; bạn vạch kéo để cắt tỉa và dùng dây đồng uốn cành sao cho tán cây khớp với dáng mẫu – tán tròn, trực thẳng, hướng gió, song tán… 18 cây, 5 loài (phong đỏ, thông, anh đào, tùng, bạch quả), vườn trưng bày và chế độ trồng tự do.",
+  "desc_en": "Tend a bonsai season by season: it sprouts branches and leaves on its own, while you swipe to prune and wire branches so the canopy matches the target style – round crown, formal upright, windswept, twin crowns… 18 trees, 5 species (red maple, pine, cherry, juniper, ginkgo), a display garden and a free-grow mode.",
+  "cat": "puzzle",
+  "tags": ["bonsai", "cay canh", "tree", "cat tia", "prune", "thu gian", "relax", "sang tao", "creative"],
+  "duration": "3–20",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 269,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "scoreFormat": "number",
+  "modes": [{ "id": "stars", "name": "Tổng sao", "name_en": "Total stars" }],
+  "help": "Đường nét đứt là dáng mẫu. Thanh 'Khớp dáng' cho biết tán lá trùng với dáng mẫu bao nhiêu % (lá thừa ra ngoài và chỗ trống bên trong đều làm giảm điểm).\n\n• Kéo cắt: vạch ngón tay (hoặc kéo chuột) qua cành để cắt cả nhánh đó.\n• Uốn cành: chạm vào đầu một cành rồi kéo để bẻ cành sang hướng khác (tối đa khoảng 60°). Cành đã uốn có dây đồng quấn quanh.\n• Qua mùa: cây lớn thêm – mỗi đầu cành dài ra và thường tách đôi, cành có xu hướng vươn lên.\n• Hoàn tác: bỏ lần cắt/uốn vừa rồi.\n\nMẹo: cắt đầu một cành thì mùa sau chỗ đó lại đâm chồi – dùng cách này để làm tán dày hơn ở nơi cần. Cắt sớm những cành mọc lệch hẳn ra ngoài dáng. Hết số mùa, tỉa lần cuối rồi bấm Hoàn thành. Mốc sao hiện trên thanh khớp dáng.\n\nCây đẹp nhất mỗi màn và cây trồng tự do được đặt trong Vườn trưng bày. Sao mở thêm kiểu chậu.",
+  "help_en": "The dashed outline is the target style. The 'Match' bar shows how much of the canopy overlaps the target (leaves sticking out and gaps inside both lower it).\n\n• Shears: swipe your finger (or drag the mouse) across branches to cut that whole limb.\n• Wire: touch a branch tip and drag to bend it in another direction (up to about 60°). Wired branches show a copper coil.\n• Next season: the tree grows – each tip lengthens and usually forks, and branches tend to reach upward.\n• Undo: revert the last cut or bend.\n\nTip: cutting a branch tip makes it bud again next season – use that to thicken the canopy where you need it. Remove branches that grow way outside the style early. When the seasons run out, do a final trim and press Finish. Star marks are shown on the match bar.\n\nYour best tree from each level and your free-grown trees go to the Display garden. Stars unlock new pots.",
+  "controls": {
+    "touch": "Vạch qua cành để cắt · Chế độ Uốn: kéo đầu cành · Nút Qua mùa để cây lớn",
+    "touch_en": "Swipe across branches to cut · Wire mode: drag a branch tip · Next season to grow",
+    "keyboard": "Chuột kéo: cắt / uốn · Space/Enter: qua mùa · C: kéo cắt · B: uốn cành · Z: hoàn tác · Esc: quay lại",
+    "keyboard_en": "Mouse drag: cut / bend · Space/Enter: next season · C: shears · B: wire · Z: undo · Esc: back"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🌱", "name": "Cây đầu tiên", "name_en": "First tree", "desc": "Hoàn thành một cây đạt sao", "desc_en": "Finish a tree with at least one star" },
+    { "id": "three", "icon": "⭐", "name": "Dáng chuẩn", "name_en": "Textbook style", "desc": "Đạt 3 sao một cây", "desc_en": "Get 3 stars on a tree" },
+    { "id": "perfect", "icon": "🎋", "name": "Nghệ nhân", "name_en": "Master", "desc": "Khớp dáng từ 80%", "desc_en": "Reach an 80% shape match" },
+    { "id": "ch1", "icon": "🪴", "name": "Vườn nhỏ", "name_en": "Small garden", "desc": "Hoàn thành 6 cây đầu", "desc_en": "Finish the first 6 trees" },
+    { "id": "all", "icon": "🏯", "name": "Vườn hoàn chỉnh", "name_en": "Complete garden", "desc": "Hoàn thành cả 18 cây", "desc_en": "Finish all 18 trees" },
+    { "id": "cut200", "icon": "✂️", "name": "Kéo không ngơi", "name_en": "Busy shears", "desc": "Cắt tổng cộng 200 cành", "desc_en": "Cut 200 branches in total" },
+    { "id": "wire", "icon": "🪢", "name": "Dây đồng", "name_en": "Copper wire", "desc": "Uốn một cành", "desc_en": "Bend a branch with wire" },
+    { "id": "free", "icon": "🌳", "name": "Tác phẩm riêng", "name_en": "My own tree", "desc": "Trưng bày một cây trồng tự do", "desc_en": "Display a free-grown tree" }
+  ]
+}
