@@ -38,7 +38,9 @@ function smokeMask(v) { if (SMK[v]) return SMK[v]; const N = 96, A = new Float32
     L[j * N + i] = Math.max(0, Math.min(1, 0.62 - w * 0.3 + (n2 - 0.5) * 0.7 + (n - 0.5) * 0.4)); }
   return (SMK[v] = { A, L, N }); }
 // col: màu khói; v: biến thể 0..3. Phần sáng ngả về màu nhạt hơn, phần tối về màu sậm (khối cuộn)
-export const smokeS = (col, v) => cache('sm' + col + (v & 3), () => { const M = smokeMask(v & 3), [r, g, b] = hex(col), N = M.N;
+// (perf) gọi theo từng hạt khói mỗi khung: tra mảng theo màu thay vì dựng chuỗi khoá + closure mỗi lần (đỡ ~200 KB/s rác)
+const SMC = new Map(); export const smokeS = (col, v) => { let a = SMC.get(col); if (!a) SMC.set(col, a = []); const i = v & 3; return a[i] || (a[i] = smokeS0(col, i)); };
+const smokeS0 = (col, v) => cache('sm' + col + (v & 3), () => { const M = smokeMask(v & 3), [r, g, b] = hex(col), N = M.N;
   return paintPx(N, N, (i, j, o) => { const k = j * N + i, l = M.L[k], f = 0.55 + l * 0.75, hi = Math.max(0, l - 0.7) * 0.5; o[0] = Math.min(255, r * f + 255 * hi * 0.3); o[1] = Math.min(255, g * f + 255 * hi * 0.3); o[2] = Math.min(255, b * f + 255 * hi * 0.3); o[3] = M.A[k] * 255; }); });
 
 // ---------- lửa: hình lưỡi uốn theo nhiễu (domain warp), dải nhiệt lõi trắng-vàng → cam → đỏ sẫm → trong suốt ----------

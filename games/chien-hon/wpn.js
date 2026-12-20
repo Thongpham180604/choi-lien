@@ -617,12 +617,13 @@ function chainLine(ctx, pts, n, x0, y0, c, w) { ctx.lineCap = 'round'; ctx.strok
 
 // ---------- vẽ vũ khí ----------
 export function drawWeapon(ctx, w, hx, hy, a, f, active, time) {
+  if (!(a === a)) a = 0; if (!(hx === hx) || !(hy === hy)) { tipOut[0] = tipOut[2] = hx || 0; tipOut[1] = tipOut[3] = hy || 0; return tipOut; }
   let d = w.draw || { t: 'none' }; EL = w.el && ET[w.el] ? w.el : d.glow && d.t !== 'saber' && !d.coil ? elNear(d.glow) : null; if (w.el) d = elDraw(w, d);
   const id = w.base || w.id, ux = Math.sin(a * R), uy = Math.cos(a * R), nx = -uy, ny = ux, v = WV[id] || null;
   tipOut[0] = hx + ux * 30; tipOut[1] = hy + uy * 30; tipOut[2] = hx; tipOut[3] = hy;
   if (d.t === 'none' || d.t === 'gaunt' || d.t === 'claw' || d.t === 'katar' || d.t === 'tonfa') return tipOut;
   const L = d.len || 40, c = d.c || '#ccc'; T = time || 0; ACT = active; CTX = ctx;
-  K = nx * LX + ny * LY; KX = ux * LX + uy * LY;
+  K = nx * LX + ny * LY; KX = ux * LX + uy * LY; if (!(K === K)) K = 0; if (!(KX === KX)) KX = 0;
   { const m = ctx.getTransform(); const sc = Math.hypot(m.a, m.b) || 1; Q = sc >= 1.15; PX = 1 / sc; }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const loc = () => { ctx.save(); ctx.translate(hx, hy); ctx.rotate(-a * R + Math.PI / 2); };

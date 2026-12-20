@@ -77,7 +77,7 @@ export function achTotal() { let a = 0, b = 0; for (const tr of TRACKS) { b += t
 // kiểm tra & mở thành tựu mới (cộng vàng, mở danh hiệu). quiet: không hiện thông báo
 export function achCheck(quiet) {
   const out = [];
-  for (const tr of TRACKS) { const v = tr.v(); for (let i = 0; i < tr.n.length; i++) { const id = achId(tr, i); if (S.ach[id] || v < tr.n[i]) continue; S.ach[id] = Math.floor(Date.now() / 1000); addGold(tr.g[i]); const ttl = tr.t[i]; if (ttl) S.titles[ttl] = 1; out.push({ id, tr, i, gold: tr.g[i], title: ttl || null }); } }
+  for (const tr of TRACKS) { const v = tr.v(); for (let i = 0; i < tr.n.length; i++) { const id = achId(tr, i); if (S.ach[id] || !(v >= tr.n[i])) continue; /* !(>=): NaN không tính là đạt */ S.ach[id] = Math.floor(Date.now() / 1000); addGold(tr.g[i]); const ttl = tr.t[i]; if (ttl) S.titles[ttl] = 1; out.push({ id, tr, i, gold: tr.g[i], title: ttl || null }); } }
   if (out.length) { persist(); if (!quiet) toastAch(out); }
   return out;
 }

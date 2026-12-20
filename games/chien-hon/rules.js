@@ -116,7 +116,7 @@ export function pre(G, dt, env) {
 }
 function end(b, w) { b.over = true; b.winner = w; b.slow = 0.9; b.emit({ k: 'ko' }); }
 export function event(G, e) {
-  const st = G.ms; if (!st) return; const p = G.p1; if (!p) return;
+  const st = G.ms; if (!st || st.pickOnly || !st.lastHit) return; const p = G.p1; if (!p) return;
   if (e.k === 'hit') { if (e.f) st.lastHit[e.f] = G.b.t;
     if (e.by === p.id && e.f !== p.id) { if (e.leg) { st.ev.kick++; if (p.mv && p.mv.dir === 'fin') st.ev.fin++; } if (st.rule.noki && !e.sk) p.en = Math.min(100, p.en + 5); } }
   else if (e.k === 'throw' && e.f === p.id) st.ev.throw++;
