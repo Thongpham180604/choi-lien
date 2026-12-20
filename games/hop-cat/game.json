@@ -1,0 +1,35 @@
+{
+  "name": "Hộp Cát Diệu Kỳ",
+  "name_en": "Magic Sandbox",
+  "desc": "Hộp cát nguyên tố sống động: cát, nước, lửa, dung nham, băng, cây, axit, thuốc nổ, mây… Giải 20 thử thách với lượng vật liệu có hạn, khám phá 16 phản ứng và tự do sáng tạo.",
+  "desc_en": "A living element sandbox: sand, water, fire, lava, ice, plants, acid, powder, clouds… Solve 20 challenges on a material budget, discover 16 reactions and create freely.",
+  "cat": "relax",
+  "tags": ["hop cat", "sandbox", "vat ly", "physics", "nguyen to", "elements", "sang tao", "creative"],
+  "duration": "5–30",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 261,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "modes": [{ "id": "stars", "name": "Sao thử thách", "name_en": "Challenge stars" }],
+  "help": "Chọn một nguyên tố ở bảng bên dưới (hoặc bên phải) rồi vẽ lên khung để thả nó vào thế giới. Mỗi nguyên tố có tính chất riêng:\n• Cát, hạt giống, tuyết, thuốc nổ rơi và chất đống. Nước, dầu, axit, dung nham chảy và lan ra (dầu nổi trên nước).\n• Lửa đốt gỗ, cây, dầu; nước dập lửa thành hơi nước. Dung nham gặp nước nguội thành đá, nung cát thành thủy tinh.\n• Cây hút nước để lớn. Hạt giống rơi xuống đất có nước gần bên sẽ nảy mầm và nở hoa.\n• Băng làm nước kề bên đóng băng dần và tan khi gặp nhiệt. Mây tạo mưa. Axit ăn mòn gần như mọi thứ trừ thủy tinh và nước. Thuốc nổ gặp lửa sẽ nổ tung.\n\nThử thách: 20 màn, mỗi màn có mục tiêu (đổ đầy vùng, đốt hết gỗ, tạo đủ thủy tinh…) và lượng vật liệu giới hạn. Dùng càng ít vật liệu càng nhiều sao (≤50% = 3 sao, ≤80% = 2 sao). Qua màn mở khóa nguyên tố mới cho hộp cát tự do.\n\nSổ khám phá ghi lại 16 phản ứng bạn đã tìm ra. Hộp cát tự do có 3 ô lưu tác phẩm.\n\nNút ×3 tua nhanh thời gian, nút tạm dừng để vẽ thoải mái, nút vòng tròn để làm lại.",
+  "help_en": "Pick an element from the palette (bottom or right) and paint on the frame to drop it into the world. Each element behaves differently:\n• Sand, seeds, snow and powder fall and pile up. Water, oil, acid and lava flow and spread (oil floats on water).\n• Fire burns wood, plants and oil; water douses fire into steam. Lava meeting water cools into stone and fuses sand into glass.\n• Plants drink water to grow. Seeds that land with water nearby sprout and bloom.\n• Ice slowly freezes touching water and melts near heat. Clouds rain. Acid eats almost anything except glass and water. Powder explodes when lit.\n\nChallenges: 20 levels, each with a goal (fill a zone, burn all the wood, make enough glass…) and a limited material budget. Use less for more stars (≤50% = 3 stars, ≤80% = 2 stars). Clearing levels unlocks new elements for the free sandbox.\n\nThe Discovery book records the 16 reactions you have found. The free sandbox has 3 save slots.\n\nThe ×3 button fast-forwards time, pause lets you paint calmly, the circular arrow restarts.",
+  "controls": {
+    "keyboard": "Chuột: kéo để vẽ, cuộn để đổi cỡ cọ · 1–9 chọn nguyên tố · [ ] cỡ cọ · Space tạm dừng · F tua nhanh · R làm lại",
+    "keyboard_en": "Mouse: drag to paint, wheel changes brush size · 1–9 pick element · [ ] brush size · Space pause · F fast-forward · R restart",
+    "touch": "Kéo ngón tay trên khung để vẽ · Chạm nguyên tố để chọn · Chạm chấm tròn để đổi cỡ cọ",
+    "touch_en": "Drag a finger over the frame to paint · Tap an element to pick it · Tap a dot to change brush size"
+  },
+  "achievements": [
+    { "id": "first", "icon": "⏳", "name": "Hạt cát đầu tiên", "name_en": "First grain", "desc": "Hoàn thành một thử thách", "desc_en": "Complete a challenge" },
+    { "id": "ten", "icon": "🧪", "name": "Nhà thí nghiệm", "name_en": "Experimenter", "desc": "Hoàn thành 10 thử thách", "desc_en": "Complete 10 challenges" },
+    { "id": "all", "icon": "🏆", "name": "Bậc thầy giả kim", "name_en": "Master alchemist", "desc": "Hoàn thành cả 20 thử thách", "desc_en": "Complete all 20 challenges" },
+    { "id": "perfect", "icon": "🌟", "name": "Tiết kiệm tuyệt đối", "name_en": "Thrifty genius", "desc": "3 sao ở mọi thử thách", "desc_en": "3 stars on every challenge" },
+    { "id": "found8", "icon": "🔍", "name": "Tò mò", "name_en": "Curious mind", "desc": "Khám phá 8 phản ứng", "desc_en": "Discover 8 reactions" },
+    { "id": "found_all", "icon": "📖", "name": "Sổ đầy trang", "name_en": "Full notebook", "desc": "Khám phá cả 16 phản ứng", "desc_en": "Discover all 16 reactions" },
+    { "id": "boom", "icon": "💥", "name": "Bùm!", "name_en": "Kaboom!", "desc": "Gây một vụ nổ", "desc_en": "Set off an explosion" },
+    { "id": "bloom", "icon": "🌸", "name": "Người làm vườn", "name_en": "Gardener", "desc": "Cho một hạt giống nở hoa", "desc_en": "Make a seed bloom" },
+    { "id": "artist", "icon": "🎨", "name": "Nghệ sĩ cát", "name_en": "Sand artist", "desc": "Lưu một tác phẩm hộp cát", "desc_en": "Save a sandbox creation" }
+  ]
+}
