@@ -1,6 +1,8 @@
 // Tám Điên – đánh bài cùng chất hoặc cùng số với lá trên cùng. Lá 8 là lá "điên": đánh lúc nào cũng được và đổi chất tùy ý. Ai hết bài trước thắng.
 import { boardGame, Hub, T, text } from './board.js';
 import { button, inRect } from './grid.js';
+import { baked } from './kit.js';
+let FELT = null; // mặt bàn nỉ có vân, quầng đèn giữa bàn, viền gỗ – vẽ sẵn một lần
 const W = 360, H = 560, CW = 48, CH = 68, SU = ['♠', '♥', '♦', '♣'], RK = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 const rank = (c) => c % 13, suit = (c) => (c / 13) | 0, red = (s) => s === 1 || s === 2;
 const HY = H - CH - 70, DRAW = [W / 2 - 90, 230, CW, CH], PILE = [W / 2 + 20, 230, CW, CH];
@@ -19,8 +21,8 @@ function aiMove(s, lv, cb) { const ms = moves(s); if (ms[0][0] !== 'p') return c
   cb(best); }
 function card(ctx, x, y, c, o = {}) { ctx.save(); ctx.translate(x, y); if (o.lift) ctx.translate(0, -o.lift);
   ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.roundRect(1, 3, CW, CH, 7); ctx.fill();
-  if (c == null) { ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.roundRect(0, 0, CW, CH, 7); ctx.fill(); ctx.strokeStyle = '#a99be0'; ctx.lineWidth = 2; ctx.strokeRect(5, 5, CW - 10, CH - 10); ctx.fillStyle = '#a99be0'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✦', CW / 2, CH / 2 + 6); ctx.restore(); return; }
-  ctx.fillStyle = o.dim ? '#ece8f3' : '#fff'; ctx.beginPath(); ctx.roundRect(0, 0, CW, CH, 7); ctx.fill(); if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); }
+  if (c == null) { const bg = ctx.createLinearGradient(0, 0, CW, CH); bg.addColorStop(0, '#8b78d8'); bg.addColorStop(1, '#5b48b0'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(0, 0, CW, CH, 7); ctx.fill(); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1; for (let k = -CH; k < CW; k += 6) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + CH, CH); ctx.stroke(); } ctx.strokeStyle = '#a99be0'; ctx.lineWidth = 2; ctx.strokeRect(5, 5, CW - 10, CH - 10); ctx.fillStyle = '#a99be0'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✦', CW / 2, CH / 2 + 6); ctx.restore(); return; }
+  ctx.fillStyle = o.dim ? '#ddd8e6' : '#fffdf9'; ctx.beginPath(); ctx.roundRect(0, 0, CW, CH, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.15)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(3, 2, CW - 6, 2); if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); }
   const col = red(suit(c)) ? '#e8536f' : '#352d5c'; ctx.fillStyle = col; ctx.font = '800 15px system-ui'; ctx.textAlign = 'left'; ctx.fillText(RK[rank(c)], 5, 17); ctx.font = '14px system-ui'; ctx.fillText(SU[suit(c)], 5, 32);
   ctx.font = '26px system-ui'; ctx.textAlign = 'center'; ctx.fillText(rank(c) === 7 ? '★' : SU[suit(c)], CW / 2 + 6, CH - 14); ctx.restore(); }
 const handPos = (n, i) => { const sp = Math.min(CW + 4, (W - 30 - CW) / Math.max(1, n - 1)), w = sp * (n - 1) + CW; return W / 2 - w / 2 + i * sp; };
@@ -42,7 +44,10 @@ boardGame({
   onMove(m, a, b, ui, P, by) { if (m[0] === 'p') { Hub.sound.tone(rank(b.top) === 7 ? 880 : 520, 0.07, 'triangle', 0.1); P.burst(PILE[0] + CW / 2, PILE[1] + CH / 2, rank(b.top) === 7 ? '#f2c14e' : '#c9bfe0', rank(b.top) === 7 ? 18 : 6, 110, 100); if (rank(b.top) === 7 && (ui.mode === 'duo' || by === 1)) { ui.crazy = (ui.crazy || 0) + 1; if (ui.crazy >= 3) Hub.unlock('crazy'); } } else Hub.sound.tone(330, 0.05, 'sine', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.hands[1].length >= 8) Hub.unlock('crush'); } },
   draw(ctx, s, ui) {
-    ctx.fillStyle = '#3d8a72'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.ellipse(W / 2, H / 2, 200, 170, 0, 0, 7); ctx.fill();
+    if (!FELT) FELT = baked(W, H, (c) => { const g = c.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, '#4aa286'); g.addColorStop(0.7, '#357c66'); g.addColorStop(1, '#245a4a'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.globalAlpha = 0.06; c.fillStyle = '#000'; for (let i = 0; i < 1500; i++) c.fillRect((i * 7919) % W, (i * 104729) % H, 1, 1); c.fillStyle = '#fff'; for (let i = 0; i < 900; i++) c.fillRect((i * 3571) % W, (i * 6007) % H, 1, 1); c.globalAlpha = 1;
+      c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(W / 2, H / 2, W * 0.46, H * 0.22, 0, 0, 7); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = '#6a4a2a'; c.lineWidth = 8; c.strokeRect(0, 0, W, H); c.strokeStyle = 'rgba(255,220,170,.25)'; c.lineWidth = 1.5; c.strokeRect(4, 4, W - 8, H - 8); }); FELT(ctx);
     const duo = ui.mode === 'duo', viewer = duo ? s.p : 1, other = 3 - viewer, hidden = duo && ui.cover !== s.p;
     const oh = s.hands[other - 1]; oh.forEach((c, i) => card(ctx, handPos(oh.length, i), 30, null));
     text(ctx, (duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' lá', ' cards'), W / 2, 22, 12, '#fff', 'center', 800);

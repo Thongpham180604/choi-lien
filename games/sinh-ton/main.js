@@ -1,5 +1,7 @@
 // Bông Sinh Tồn – di chuyển né bầy quái, Bông tự bắn. Nhặt ngọc kinh nghiệm để lên cấp, chọn vũ khí/sức mạnh mới. Trụ đủ 5 phút để thắng – rồi ở lại vô tận để kiếm thêm xu!
 import { arcade, Hub, T, text, panel, rand, pick, clamp, bong } from './arcade.js';
+import { baked, vignette, icon } from './kit.js';
+let VIG = null; // viền tối + ánh nắng giữa sân, vẽ sẵn
 const W = 360, H = 600, WIN_T = 300, MAXE = 150;
 // [id, biểu tượng, tên vi, tên en, mô tả vi, mô tả en, cấp tối đa, loại: 'w' vũ khí / 's' chỉ số]
 const UPS = [
@@ -108,6 +110,7 @@ arcade({
       if (k < 3) { ctx.strokeStyle = '#b9dca5'; ctx.lineWidth = 2; ctx.beginPath(); const bx = x + (h >> 4) % 30, by = y + (h >> 9) % 30; ctx.moveTo(bx, by); ctx.lineTo(bx - 3, by - 7); ctx.moveTo(bx + 3, by); ctx.lineTo(bx + 3, by - 9); ctx.moveTo(bx + 6, by); ctx.lineTo(bx + 9, by - 6); ctx.stroke(); }
       else if (k === 3) { const bx = x + (h >> 5) % 30, by = y + (h >> 10) % 30; ctx.fillStyle = ['#f6a6c5', '#fff', '#f2c14e'][h % 3]; for (let p = 0; p < 5; p++) { ctx.beginPath(); ctx.arc(bx + Math.cos(p * 1.256) * 3, by + Math.sin(p * 1.256) * 3, 2.2, 0, 7); ctx.fill(); } ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.arc(bx, by, 1.6, 0, 7); ctx.fill(); }
       else if (k === 4) { ctx.fillStyle = '#cfe3c0'; ctx.beginPath(); ctx.ellipse(x + (h >> 6) % 30, y + (h >> 11) % 30, 6, 4, 0, 0, 7); ctx.fill(); } }
+    if (!VIG) VIG = baked(W, H, (c) => { const g2 = c.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.6); g2.addColorStop(0, 'rgba(255,250,210,.25)'); g2.addColorStop(1, 'rgba(255,250,210,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, H); vignette(c, W, H, 0.28, '30,50,20'); }); VIG(ctx);
     // vòng gai
     const al = lvOf(g, 'aura'); if (al) { const ar = 44 + al * 9; ctx.fillStyle = 'rgba(108,88,191,.10)'; ctx.beginPath(); ctx.arc(W / 2, H / 2, ar, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(108,88,191,.45)'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -T0 * 30; ctx.beginPath(); ctx.arc(W / 2, H / 2, ar, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     for (const m of g.gems) { const x = m.x - cx, y = m.y - cy; if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
@@ -126,7 +129,7 @@ arcade({
       ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(-e.r * 0.35, -e.r * 0.45, e.r * 0.28, e.r * 0.18, -0.5, 0, 7); ctx.fill();
       const lk = clamp((g.px - e.x) / 200, -1, 1) * e.r * 0.08; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-e.r * 0.3, -e.r * 0.1, e.r * 0.22, 0, 7); ctx.arc(e.r * 0.3, -e.r * 0.1, e.r * 0.22, 0, 7); ctx.fill();
       ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(-e.r * 0.3 + lk, -e.r * 0.08, e.r * 0.12, 0, 7); ctx.arc(e.r * 0.3 + lk, -e.r * 0.08, e.r * 0.12, 0, 7); ctx.fill(); ctx.restore();
-      if (e.boss) { text(ctx, '👑', x, y - e.r - 6, 22, '#000', 'center', 400); }
+      if (e.boss) icon(ctx, 'crown', x, y - e.r - 12, 12);
       if ((e.boss || e.elite || e.k === 3) && e.hp < e.max) { const bw = e.boss ? 60 : 34; ctx.fillStyle = 'rgba(53,45,92,.7)'; ctx.fillRect(x - bw / 2, y + e.r + 6, bw, 4); ctx.fillStyle = '#e8536f'; ctx.fillRect(x - bw / 2, y + e.r + 6, bw * Math.max(0, e.hp / e.max), 4); } }
     ctx.fillStyle = '#56b870'; for (const p of g.spit) { ctx.beginPath(); ctx.arc(p.x - cx, p.y - cy, 5, 0, 7); ctx.fill(); } ctx.fillStyle = '#d9f5dd'; for (const p of g.spit) { ctx.beginPath(); ctx.arc(p.x - cx - 1.5, p.y - cy - 1.5, 2, 0, 7); ctx.fill(); }
     for (const b of g.bu) { const x = b.x - cx, y = b.y - cy; ctx.strokeStyle = 'rgba(108,88,191,.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - b.vx * 0.025, y - b.vy * 0.025); ctx.stroke(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }

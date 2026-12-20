@@ -46,12 +46,13 @@ arcade({
   },
   draw(ctx, g, api) {
     const cx = g.cam[0] - W / 2, cy = g.cam[1] - H / 2;
-    ctx.fillStyle = '#120f24'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#1f1a3a'; ctx.beginPath(); ctx.arc(-cx, -cy, R, 0, 7); ctx.fill(); ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = '#0c0a1c'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 50; k++) { const x = ((k * 97 - cx * 0.3) % W + W) % W, y = ((k * 151 - cy * 0.3) % H + H) % H; ctx.fillRect(x, y, k % 7 ? 1 : 1.8, k % 7 ? 1 : 1.8); }
+    { const ag = ctx.createRadialGradient(-cx, -cy, R * 0.2, -cx, -cy, R); ag.addColorStop(0, '#2a2350'); ag.addColorStop(1, '#1a1535'); ctx.fillStyle = ag; } ctx.beginPath(); ctx.arc(-cx, -cy, R, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(232,83,111,.25)'; ctx.lineWidth = 14; ctx.stroke(); ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 3; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,.04)'; ctx.lineWidth = 1; const gs = 50; ctx.beginPath(); for (let x = -((cx % gs) + gs) % gs; x < W; x += gs) { ctx.moveTo(x, 0); ctx.lineTo(x, H); } for (let y = -((cy % gs) + gs) % gs; y < H; y += gs) { ctx.moveTo(0, y); ctx.lineTo(W, y); } ctx.stroke();
-    for (const f of g.food) { const x = f.x - cx, y = f.y - cy; if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue; const r = (f.v > 1 ? 5 : 3.5) + Math.sin(api.t * 4 + f.ph); ctx.fillStyle = 'hsl(' + f.c + ',80%,70%)'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    for (const f of g.food) { const x = f.x - cx, y = f.y - cy; if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue; const r = (f.v > 1 ? 5 : 3.5) + Math.sin(api.t * 4 + f.ph); const fc = f._c || (f._c = ['hsl(' + f.c + ',80%,70%)', 'hsla(' + f.c + ',90%,70%,.22)']); ctx.fillStyle = fc[1]; ctx.beginPath(); ctx.arc(x, y, r * 2.2, 0, 7); ctx.fill(); ctx.fillStyle = fc[0]; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
     for (let wi = g.ws.length - 1; wi >= 0; wi--) { const w = g.ws[wi]; if (!w.alive) continue; const [hx, hy] = w.pts[0]; if (Math.abs(hx - g.cam[0]) > W + w.len * SEG || Math.abs(hy - g.cam[1]) > H + w.len * SEG) continue;
-      for (let i = w.pts.length - 1; i >= 0; i--) { const p = w.pts[i], x = p[0] - cx, y = p[1] - cy; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; const hu = w.id ? w.hue : SKINS[g.skin][3][Math.floor(i / 3) % SKINS[g.skin][3].length]; ctx.fillStyle = 'hsl(' + hu + ',' + (w.id ? 70 : g.skin === 5 ? 85 : 75) + '%,' + (i % 6 < 3 ? 64 : 56) + '%)'; ctx.beginPath(); ctx.arc(x, y, w.r, 0, 7); ctx.fill(); }
+      for (let i = w.pts.length - 1; i >= 0; i--) { const p = w.pts[i], x = p[0] - cx, y = p[1] - cy; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; const hu = w.id ? w.hue : SKINS[g.skin][3][Math.floor(i / 3) % SKINS[g.skin][3].length], sat = w.id ? 70 : g.skin === 5 ? 85 : 75, ck = hu * 1000 + sat; let cc = COLC.get(ck); if (!cc) { cc = ['hsl(' + hu + ',' + sat + '%,64%)', 'hsl(' + hu + ',' + sat + '%,56%)', 'hsl(' + hu + ',' + sat + '%,38%)']; COLC.set(ck, cc); }
+        ctx.fillStyle = cc[2]; ctx.beginPath(); ctx.arc(x, y + 1.5, w.r, 0, 7); ctx.fill(); ctx.fillStyle = cc[i % 6 < 3 ? 0 : 1]; ctx.beginPath(); ctx.arc(x, y, w.r * 0.94, 0, 7); ctx.fill(); if (i % 3 === 0) { ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.arc(x - w.r * 0.3, y - w.r * 0.35, w.r * 0.3, 0, 7); ctx.fill(); } }
       if (w.boost) { ctx.strokeStyle = 'hsla(' + w.hue + ',90%,80%,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(hx - cx, hy - cy, w.r + 4, 0, 7); ctx.stroke(); }
       for (const s of [-1, 1]) { const ex = hx - cx + Math.cos(w.ang + s * 0.6) * w.r * 0.6, ey = hy - cy + Math.sin(w.ang + s * 0.6) * w.r * 0.6; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, w.r * 0.32, 0, 7); ctx.fill(); ctx.fillStyle = '#120f24'; ctx.beginPath(); ctx.arc(ex + Math.cos(w.ang) * 1.5, ey + Math.sin(w.ang) * 1.5, w.r * 0.16, 0, 7); ctx.fill(); } }
     // bảng & bản đồ nhỏ
@@ -60,6 +61,7 @@ arcade({
     text(ctx, T('Độ dài ', 'Length ') + g.ws[0].len, W / 2, H - 20, 14, '#fff', 'center', 900);
   }
 });
+const COLC = new Map(); // màu thân sâu đã dựng sẵn (tránh tạo chuỗi màu mới cho từng đốt mỗi khung hình)
 function ai(g, w, dt) { w.think -= dt; const [hx, hy] = w.pts[0];
   // tránh mép và thân khác ở phía trước
   const ahead = [hx + Math.cos(w.ang) * 40, hy + Math.sin(w.ang) * 40]; let danger = Math.hypot(...ahead) > R - 60;

@@ -30,16 +30,16 @@ puzzle({
   hint: (s) => T('Chạm cọc để nhấc đĩa, chạm cọc khác để đặt · đích: cọc phải', 'Tap a peg to lift, another to drop · goal: right peg'),
   draw(ctx, s, ui) {
     const n = s.n, maxW = W / 3 - 14, minW = 34, dh = Math.min(30, 300 / n);
-    panel(ctx, 10, BASE, W - 20, 16, 8, '#b98a5a'); panel(ctx, 10, BASE + 12, W - 20, 6, 3, '#8a6440');
+    ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.ellipse(W / 2, BASE + 22, W / 2 - 4, 8, 0, 0, 7); ctx.fill(); panel(ctx, 10, BASE + 12, W - 20, 8, 4, '#7a5434'); { const wg = ctx.createLinearGradient(0, BASE, 0, BASE + 16); wg.addColorStop(0, '#d8a874'); wg.addColorStop(1, '#a87a4a'); panel(ctx, 10, BASE, W - 20, 16, 8, wg); } ctx.strokeStyle = 'rgba(120,80,40,.3)'; ctx.lineWidth = 1; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(24 + k * 30, BASE + 5 + (k % 2) * 4); ctx.bezierCurveTo(100, BASE + 3 + k * 2, 220, BASE + 11 - k, W - 24, BASE + 6 + (k % 3) * 2); ctx.stroke(); }
     text(ctx, T('ĐÍCH', 'GOAL'), PX[2], BASE + 46, 12, '#3fb47a', 'center', 900);
     for (let p = 0; p < 3; p++) {
       if (ui.sel === p) { ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.beginPath(); ctx.roundRect(PX[p] - W / 6 + 6, TOP + 30, W / 3 - 12, BASE - TOP - 26, 16); ctx.fill(); }
       if (ui.flash > 0 && ui.bad === p) { ctx.fillStyle = 'rgba(232,83,111,' + ui.flash + ')'; ctx.beginPath(); ctx.roundRect(PX[p] - W / 6 + 6, TOP + 30, W / 3 - 12, BASE - TOP - 26, 16); ctx.fill(); }
-      panel(ctx, PX[p] - 5, BASE - n * dh - 50, 10, n * dh + 52, 5, p === 2 ? '#9ed8a8' : '#d8cdef');
+      { const pg = ctx.createLinearGradient(PX[p] - 5, 0, PX[p] + 5, 0); pg.addColorStop(0, p === 2 ? '#7cc48a' : '#bfb2e0'); pg.addColorStop(0.4, p === 2 ? '#c4f0cc' : '#f0ebfb'); pg.addColorStop(1, p === 2 ? '#6ab078' : '#a99bd0'); panel(ctx, PX[p] - 5, BASE - n * dh - 50, 10, n * dh + 52, 5, pg); }
       s.pegs[p].forEach((d, k) => { const w = minW + (maxW - minW) * (d - 1) / Math.max(1, n - 1); let y = BASE - (k + 1) * dh; const top = k === s.pegs[p].length - 1 && ui.sel === p; if (top) y = BASE - n * dh - 90 + Math.sin(ui.t * 6) * 4;
         ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2, y + 3, w, dh - 3, (dh - 3) / 2); ctx.fill();
         ctx.fillStyle = COLS[(d - 1) % COLS.length]; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2, y, w, dh - 3, (dh - 3) / 2); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2 + 6, y + 3, w - 12, (dh - 3) * 0.3, 4); ctx.fill(); });
+        ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2 + 3, y + (dh - 3) * 0.62, w - 6, (dh - 3) * 0.3, 4); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2 + 6, y + 3, w - 12, (dh - 3) * 0.3, 4); ctx.fill(); if (top) { ctx.strokeStyle = 'rgba(242,193,78,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(PX[p] - w / 2 - 2, y - 2, w + 4, dh + 1, (dh + 1) / 2); ctx.stroke(); } });
       text(ctx, String(p + 1), PX[p], BASE + 30, 13, '#8a83a8', 'center', 800);
     }
   }
