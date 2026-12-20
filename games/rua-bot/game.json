@@ -1,0 +1,35 @@
+{
+  "name": "Tiệm Rửa Bọt Biển",
+  "name_en": "Sparkle Wash",
+  "desc": "Cầm vòi xịt áp lực và rửa sạch bong ghế công viên, xe đạp, ô tô, thuyền buồm, đầu máy hơi nước… Bùn, bụi, rêu, dầu mỡ, gỉ sét – mỗi loại một cách rửa. Nhận việc, kiếm xu, nâng cấp vòi và máy nén, hoặc thư giãn và đua 2 người.",
+  "desc_en": "Grab a pressure washer and blast park benches, bikes, cars, sailboats and steam engines spotless. Mud, dust, moss, grease and rust each need their own approach. Take jobs, earn coins, upgrade nozzles and pumps – or just relax, or race a friend.",
+  "cat": "relax",
+  "tags": ["rua", "wash", "power wash", "asmr", "thu gian", "satisfying", "lam sach", "clean", "2 nguoi"],
+  "duration": "1–20",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1, 2],
+  "featured": false,
+  "order": 266,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "scoreFormat": "number",
+  "modes": [{ "id": "stars", "name": "Tổng sao", "name_en": "Total stars" }],
+  "help": "Giữ ngón tay (hoặc chuột) và rê để xịt nước. Trên điện thoại, tia nước bắn hơi phía trên ngón tay để bạn nhìn rõ chỗ đang rửa (vòng nét đứt).\n\nMỗi món đồ chia thành nhiều bộ phận (bánh xe, kính, thân…). Rửa sạch một bộ phận sẽ có tiếng 'ting'. Rửa sạch 100% là xong việc – càng nhanh càng nhiều sao và xu.\n\nCác loại bẩn:\n• Bụi: trôi rất nhanh.\n• Bùn: bình thường.\n• Rêu: bám chắc, cần xịt lâu hơn.\n• Dầu mỡ (đen): nước gần như không trôi – bật Xà phòng, phủ bọt trắng lên rồi xịt nước.\n• Gỉ sét (nâu cam): rất cứng – vòi xoáy và áp lực cao rửa nhanh hơn nhiều.\n\nVòi 15° hẹp mà mạnh, 25°/40° rộng hơn nhưng yếu hơn. Nút Soi bẩn tô cam những chỗ còn sót. Mua vòi và nâng máy nén trong Cửa hàng.\n\nRửa thư giãn: rửa lại món đã làm, không tính giờ, vết bẩn mới mỗi lần. Đua 2 người: mỗi người một nửa màn hình, ai rửa sạch trước thắng.",
+  "help_en": "Hold your finger (or mouse) and drag to spray. On phones the jet lands a little above your finger so you can see where you're washing (dashed circle).\n\nEach object has several parts (wheels, windows, body…). Cleaning a part gives a 'ding'. Reach 100% to finish the job – faster means more stars and coins.\n\nDirt types:\n• Dust: washes off very fast.\n• Mud: normal.\n• Moss: sticky, needs longer spraying.\n• Grease (black): water barely moves it – toggle Soap, cover it in white foam, then rinse.\n• Rust (orange-brown): very tough – the turbo nozzle and higher pressure are much faster.\n\nThe 15° nozzle is narrow and strong, 25°/40° are wider but weaker. Scan highlights leftover spots in orange. Buy nozzles and pump upgrades in the Shop.\n\nRelax wash: wash finished objects again with no timer and fresh dirt every time. 2-player race: each player gets half the screen, first to spotless wins.",
+  "controls": {
+    "touch": "Giữ & rê để xịt · Chạm nút dưới để đổi vòi / xà phòng / soi bẩn",
+    "touch_en": "Hold & drag to spray · Bottom buttons switch nozzle / soap / scan",
+    "keyboard": "Giữ chuột trái & rê để xịt · 1–4: đổi vòi · S: xà phòng · Q: soi bẩn · Esc: quay lại",
+    "keyboard_en": "Hold left mouse & drag to spray · 1–4: nozzles · S: soap · Q: scan · Esc: back"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🧽", "name": "Sạch bong", "name_en": "Spotless", "desc": "Rửa sạch món đồ đầu tiên", "desc_en": "Clean your first object" },
+    { "id": "ten", "icon": "🚿", "name": "Thợ rửa chăm chỉ", "name_en": "Hard worker", "desc": "Hoàn thành 10 việc", "desc_en": "Finish 10 jobs" },
+    { "id": "all", "icon": "🏆", "name": "Tiệm nổi tiếng", "name_en": "Famous shop", "desc": "Hoàn thành cả 20 việc", "desc_en": "Finish all 20 jobs" },
+    { "id": "gold10", "icon": "⭐", "name": "Nhanh như chớp", "name_en": "Lightning fast", "desc": "Đạt 3 sao ở 10 việc", "desc_en": "Get 3 stars on 10 jobs" },
+    { "id": "soap", "icon": "🫧", "name": "Bọt trắng xóa", "name_en": "Foam party", "desc": "Rửa sạch món đồ dính dầu mỡ", "desc_en": "Clean a greasy object" },
+    { "id": "turbo", "icon": "🌀", "name": "Vòi xoáy", "name_en": "Turbo time", "desc": "Mua vòi xoáy", "desc_en": "Buy the turbo nozzle" },
+    { "id": "maxpress", "icon": "💪", "name": "Áp lực tối đa", "name_en": "Max pressure", "desc": "Nâng máy nén lên cấp cao nhất", "desc_en": "Fully upgrade the pump" },
+    { "id": "duel", "icon": "🤝", "name": "Ai sạch hơn", "name_en": "Wash-off", "desc": "Chơi đua 2 người", "desc_en": "Play a 2-player race" }
+  ]
+}
