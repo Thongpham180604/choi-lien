@@ -1,0 +1,38 @@
+{
+  "name": "Phân Loại Thần Tốc",
+  "name_en": "Sort Rush",
+  "desc": "Đồ vật trượt xuống bàn xoay liên tục – vuốt hoặc chạm để đẩy chúng vào đúng thùng trước khi hết giờ. Luật cứ đổi xoành xoạch: theo màu, theo hình, số chẵn/lẻ, phân loại rác, màu mực đánh lừa mắt… Có bom phải để yên! 30 ca làm, chế độ vô tận và thi phân loại 2 người.",
+  "desc_en": "Items keep sliding onto the turntable – swipe or tap to push each one into the right bin before time runs out. The rules keep changing: by colour, by shape, odd/even, recycling, tricky ink colours… and leave the bombs alone! 30 shifts, an endless line and a 2-player sort-off.",
+  "cat": "action",
+  "tags": ["phan loai", "sort", "phan xa", "nhanh tay", "vuot", "2 nguoi", "reaction", "recycling"],
+  "duration": "1–4",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 239,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Ca làm (tổng sao)", "name_en": "Shifts (total stars)" },
+    { "id": "endless", "name": "Vô tận", "name_en": "Endless" }
+  ],
+  "help": "Mỗi món đồ rơi xuống bàn xoay ở giữa. Vuốt về phía thùng đúng, hoặc chạm vào thùng đó (phím mũi tên / WASD, tay cầm: hướng).\n• Luật hiện ở trên: Theo MÀU, Theo HÌNH, Theo SỐ (chẵn/lẻ, nhỏ/lớn, 1–3/4–6/7–9), Phân loại RÁC (nhựa, kim loại, giấy, hữu cơ), Theo MÀU MỰC (đừng đọc chữ!).\n• Luật và vị trí thùng ĐỔI sau vài món – có thông báo vàng, đọc nhanh rồi làm tiếp.\n• Vòng sáng quanh bàn xoay là thời gian; hết vòng là trễ.\n• Ngôi sao vàng: thùng nào cũng được, +50. Bom (từ ca 9): ĐỪNG đụng vào, để nó tự tắt được +20.\n• Chuỗi đúng liên tiếp tăng hệ số điểm; đẩy thật nhanh được thưởng \"Nhanh!\".\n\nCa làm: phân loại đủ số món; sai thùng hoặc trễ mất 1 tim, còn bao nhiêu tim bấy nhiêu sao. Ca thứ 5, 10, 15… là Giờ cao điểm. Lên cấp để mở xưởng mới.\nVô tận: càng lúc càng nhanh, thêm thùng và luật mới.\n2 người: mỗi người một bàn với 2 thùng, 60 giây, sai bị choáng – ai nhiều điểm hơn thắng.",
+  "help_en": "Each item drops onto the turntable in the middle. Swipe toward the right bin or tap that bin (arrow keys / WASD, gamepad: d-pad).\n• The rule shows on top: By COLOUR, By SHAPE, By NUMBER (odd/even, small/large, 1–3/4–6/7–9), RECYCLING (plastic, metal, paper, organic), By INK colour (don't read the word!).\n• Rules and bin positions CHANGE every few items – a yellow banner tells you; read it fast and keep going.\n• The glowing ring around the table is your time; when it runs out you're late.\n• Gold stars: any bin, +50. Bombs (from shift 9): DON'T touch them – let them fizzle for +20.\n• Correct streaks raise your multiplier; very fast pushes earn a \"Quick!\" bonus.\n\nShifts: sort the target number of items; a wrong bin or a late item costs a heart, hearts left = stars. Every 5th shift is Rush Hour. Level up for new plant themes.\nEndless: faster and faster, with more bins and rules.\n2 players: each gets a table with 2 bins, 60 seconds, mistakes stun you – most points wins.",
+  "controls": {
+    "keyboard": "Mũi tên / WASD đẩy vào thùng · 2 người: A/D và ←/→",
+    "keyboard_en": "Arrows / WASD push into a bin · 2 players: A/D and ←/→",
+    "touch": "Vuốt hoặc chạm về phía thùng",
+    "touch_en": "Swipe or tap toward a bin"
+  },
+  "achievements": [
+    { "id": "first", "icon": "📦", "name": "Ca đầu tiên", "name_en": "First shift", "desc": "Hoàn thành ca làm đầu tiên", "desc_en": "Complete your first shift" },
+    { "id": "rush", "icon": "⏱️", "name": "Giờ cao điểm", "name_en": "Rush hour", "desc": "Vượt qua một ca giờ cao điểm", "desc_en": "Survive a rush-hour shift" },
+    { "id": "combo50", "icon": "🔥", "name": "Không trượt phát nào", "name_en": "On a roll", "desc": "Chuỗi 50 món đúng liền", "desc_en": "Sort 50 in a row" },
+    { "id": "ink", "icon": "🎨", "name": "Không bị lừa", "name_en": "Not fooled", "desc": "Qua một ca có luật màu mực", "desc_en": "Clear a shift with the ink rule" },
+    { "id": "all", "icon": "🏭", "name": "Quản đốc", "name_en": "Foreman", "desc": "Hoàn thành cả 30 ca", "desc_en": "Complete all 30 shifts" },
+    { "id": "endless150", "icon": "♾️", "name": "Băng chuyền bất tận", "name_en": "Endless belt", "desc": "Phân loại 150 món trong chế độ vô tận", "desc_en": "Sort 150 items in Endless" },
+    { "id": "duel", "icon": "🤝", "name": "Thi phân loại", "name_en": "Sort-off", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player sort-off" }
+  ]
+}

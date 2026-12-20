@@ -1,0 +1,39 @@
+{
+  "name": "Gỡ Bom Cấp Tốc",
+  "name_en": "Bomb Defusal Rush",
+  "desc": "Đồng hồ đang đếm ngược! Mỗi quả bom gồm nhiều mô-đun nhỏ phải giải thật nhanh: cắt đúng dây, bấm phím số theo thứ tự, giữ nút và thả đúng màu, gạt công tắc, canh kim đồng hồ, dừng bánh xe mã, nhớ chuỗi đèn, bơm làm mát. 30 quả bom, chế độ Dây chuyền và Bom chuyền tay 2 người.",
+  "desc_en": "The clock is ticking! Each bomb is a stack of quick modules: cut the right wire, punch the keypad in order, hold and release on the right colour, flip switches, time the needle, stop the code wheels, repeat the light sequence, pump the coolant. 30 bombs, an endless Chain mode and a 2-player hot-potato bomb.",
+  "cat": "action",
+  "tags": ["go bom", "bomb", "phan xa", "nhanh tay", "reaction", "2 nguoi", "timer", "cang thang"],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": false,
+  "players": [1, 2],
+  "featured": false,
+  "order": 238,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Chiến dịch (tổng sao)", "name_en": "Campaign (total stars)" },
+    { "id": "endless", "name": "Dây chuyền", "name_en": "Chain" }
+  ],
+  "help": "Đọc yêu cầu trên đầu mô-đun và làm thật nhanh trước khi đồng hồ về 0. Làm sai = 1 lỗi và mất 4 giây; 3 lỗi là bom nổ.\n• Cắt dây: chạm vào sợi dây đúng màu / đúng vị trí / có sọc / khác màu.\n• Bàn phím số: bấm các số từ nhỏ đến lớn (hoặc ngược lại khi được yêu cầu).\n• Nút giữ: giữ nút đỏ, dải đèn đổi màu liên tục – thả tay đúng lúc đèn có màu được yêu cầu.\n• Công tắc: gạt cho khớp đèn (xanh = bật, đỏ = tắt); có lúc phải gạt NGƯỢC lại.\n• Đồng hồ kim: chạm khi kim nằm trong vùng xanh, đủ số lần.\n• Mã quay: chạm từng bánh xe để dừng đúng chữ số của mã.\n• Đèn nhớ: nhìn chuỗi đèn rồi bấm lại đúng thứ tự.\n• Bơm làm mát: chạm liên tục cho đầy bình trước khi nó rò hết.\n\nBàn phím: số 1–6 chọn phần tử, Space để giữ/bơm/canh kim.\nChiến dịch: 30 quả bom, mô-đun mới mở dần; bom đặc biệt (10, 20, 30) bị chập điện, đèn tắt từng lúc. 3 sao = gỡ xong, còn nhiều thời gian, không lỗi.\nDây chuyền: mỗi mô-đun gỡ xong được cộng giờ.\n2 người: chuyền tay nhau gỡ từng mô-đun, mỗi người 2 mạng, đồng hồ mỗi lượt ngắn dần.",
+  "help_en": "Read the instruction on top of each module and act fast before the clock hits zero. A mistake is a strike and costs 4 seconds; 3 strikes and it blows.\n• Wires: tap the wire with the right colour / position / stripe / odd colour.\n• Keypad: press the numbers from smallest to largest (or the reverse when told).\n• Hold button: hold the red button, the strip cycles colours – release on the requested colour.\n• Switches: match the lights (green = on, red = off); sometimes you must set them OPPOSITE.\n• Needle gauge: tap while the needle is in the green zone, enough times.\n• Code wheels: tap each wheel to stop it on its code digit.\n• Memory lights: watch the sequence, then repeat it.\n• Coolant pump: tap repeatedly to fill the tank before it leaks out.\n\nKeyboard: number keys 1–6 pick elements, Space holds/pumps/taps the gauge.\nCampaign: 30 bombs, new modules unlock as you go; special bombs (10, 20, 30) suffer power cuts. 3 stars = defused with time to spare and no strikes.\nChain: every module solved adds time.\n2 players: pass the device and solve modules in turns, 2 lives each, and the turn clock keeps shrinking.",
+  "controls": {
+    "keyboard": "1–6 chọn · Space giữ/bơm/canh kim",
+    "keyboard_en": "1–6 pick · Space hold/pump/tap",
+    "touch": "Chạm, giữ và chạm liên tục",
+    "touch_en": "Tap, hold and tap fast"
+  },
+  "achievements": [
+    { "id": "first", "icon": "💣", "name": "Lần gỡ đầu tiên", "name_en": "First defusal", "desc": "Gỡ xong quả bom đầu tiên", "desc_en": "Defuse your first bomb" },
+    { "id": "clean", "icon": "🧤", "name": "Tay không run", "name_en": "Steady hands", "desc": "Gỡ một quả bom không mắc lỗi nào", "desc_en": "Defuse a bomb with no strikes" },
+    { "id": "fast", "icon": "⚡", "name": "Chớp nhoáng", "name_en": "Lightning", "desc": "Giải một mô-đun dưới 1 giây", "desc_en": "Solve a module in under 1 second" },
+    { "id": "close", "icon": "😰", "name": "Thót tim", "name_en": "Too close", "desc": "Gỡ bom khi còn chưa đến 1 giây", "desc_en": "Defuse with under 1 second left" },
+    { "id": "boss", "icon": "🔦", "name": "Gỡ trong bóng tối", "name_en": "In the dark", "desc": "Gỡ một quả bom đặc biệt", "desc_en": "Defuse a special bomb" },
+    { "id": "all", "icon": "🎖️", "name": "Chuyên gia gỡ bom", "name_en": "Bomb expert", "desc": "Gỡ cả 30 quả bom", "desc_en": "Defuse all 30 bombs" },
+    { "id": "endless30", "icon": "⛓️", "name": "Dây chuyền 30", "name_en": "Chain of 30", "desc": "Giải 30 mô-đun trong chế độ Dây chuyền", "desc_en": "Solve 30 modules in Chain" },
+    { "id": "duel", "icon": "🤝", "name": "Chuyền tay", "name_en": "Hot potato", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player game" }
+  ]
+}

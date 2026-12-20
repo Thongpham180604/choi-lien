@@ -1,0 +1,39 @@
+{
+  "name": "Bắn Đĩa Bay",
+  "name_en": "Skeet Range",
+  "desc": "Đứng giữa trường bắn ngoài trời, ngắm và bắn vỡ những chiếc đĩa đất sét bay vút lên trời. Hai viên mỗi lượt, đĩa đôi, đĩa mini, đĩa lăn, đĩa lật nghiêng, đĩa vàng – và đừng bắn nhầm bồ câu! 30 trường bắn, gió, chế độ sinh tồn và thi bắn 2 người.",
+  "desc_en": "Stand on an open-air range and shatter clay discs flung into the sky. Two shells per pull, doubles, minis, ground rabbits, flipping discs, golden clays – and never shoot the dove! 30 ranges with wind, a survival mode and a 2-player shoot-off.",
+  "cat": "action",
+  "tags": ["ban dia", "skeet", "ngam ban", "shooter", "phan xa", "2 nguoi", "aim", "clay"],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 237,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Các trường bắn (tổng sao)", "name_en": "Ranges (total stars)" },
+    { "id": "endless", "name": "Sinh tồn", "name_en": "Survival" }
+  ],
+  "help": "Chạm thẳng vào đĩa để bắn (chuột: nhấp; bàn phím: mũi tên/WASD di tâm ngắm, Space bắn).\n• Mỗi lượt phóng có 2 viên đạn; hết đạn phải nạp lại 0,75 giây.\n• Chùm đạn có độ rộng: bắn trúng ngay tâm đĩa = TAN THÀNH KHÓI, điểm ×2.\n• Đĩa mini nhỏ và nhanh, đĩa lăn (thỏ) chạy sát mặt đất, đĩa lật chỉ trúng được khi đang quay mặt về phía bạn, đĩa vàng +50.\n• Bồ câu trắng: KHÔNG được bắn – bị trừ điểm.\n• Từ trường 12 có gió làm đĩa trôi ngang.\n\nCác trường: 10 lượt phóng, vỡ đủ số đĩa yêu cầu để qua, càng ít trượt càng nhiều sao. Lên cấp để mở súng có chùm đạn rộng hơn.\nSinh tồn: 5 mạng, mỗi đĩa lọt mất 1 mạng, đĩa ngày càng nhiều và nhanh.\n2 người: thay phiên mỗi người một lượt, 16 lượt, ai bắn vỡ nhiều đĩa hơn thắng.",
+  "help_en": "Tap right on a disc to fire (mouse: click; keyboard: arrows/WASD move the sight, Space fires).\n• Each pull gives you 2 shells; once empty you reload for 0.75 s.\n• The shot has a spread: a dead-centre hit SMOKES the clay for double points.\n• Minis are small and quick, rabbits roll along the ground, flippers can only be hit while facing you, golden clays give +50.\n• White doves: DON'T shoot – it costs points.\n• From range 12, wind pushes the clays sideways.\n\nRanges: 10 pulls, break the target number to pass; fewer misses earn more stars. Level up for guns with a wider pattern.\nSurvival: 5 lives, every clay that escapes costs one, and they come faster and thicker.\n2 players: take turns pull by pull, 16 pulls, most clays broken wins.",
+  "controls": {
+    "keyboard": "Mũi tên/WASD ngắm · Space/Enter bắn",
+    "keyboard_en": "Arrows/WASD aim · Space/Enter fire",
+    "touch": "Chạm vào đĩa để bắn",
+    "touch_en": "Tap a disc to fire"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🎯", "name": "Phát súng đầu", "name_en": "First range", "desc": "Qua trường bắn đầu tiên", "desc_en": "Clear your first range" },
+    { "id": "double", "icon": "✌️", "name": "Hạ gọn đĩa đôi", "name_en": "Clean double", "desc": "Bắn vỡ cả hai đĩa của một lượt đôi", "desc_en": "Break both clays of a double" },
+    { "id": "gold", "icon": "🥇", "name": "Đĩa vàng", "name_en": "Golden clay", "desc": "Bắn vỡ một đĩa vàng", "desc_en": "Break a golden clay" },
+    { "id": "combo20", "icon": "🔥", "name": "Tay súng lạnh", "name_en": "Ice cold", "desc": "20 đĩa liên tiếp không trượt", "desc_en": "20 clays in a row" },
+    { "id": "flawless", "icon": "💯", "name": "Không trượt phát nào", "name_en": "Flawless", "desc": "Qua một trường không để lọt đĩa nào", "desc_en": "Clear a range without missing a clay" },
+    { "id": "all", "icon": "🏆", "name": "Vua trường bắn", "name_en": "Range master", "desc": "Qua cả 30 trường bắn", "desc_en": "Clear all 30 ranges" },
+    { "id": "hundred", "icon": "♾️", "name": "Trăm đĩa", "name_en": "Hundred clays", "desc": "Bắn vỡ 100 đĩa trong chế độ sinh tồn", "desc_en": "Break 100 clays in Survival" },
+    { "id": "duel", "icon": "🤝", "name": "Thi bắn", "name_en": "Shoot-off", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player shoot-off" }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Đập Muỗi Đêm Hè",
+  "name_en": "Summer Night Swat",
+  "desc": "Đêm hè oi bức, ông đang ngủ say mà muỗi kéo đến vo ve! Đập muỗi đang bay, đừng đập mạnh vào người ông, dùng tay, vỉ đập ruồi và vợt muỗi điện. 30 đêm, đêm dài vô tận và thi đập muỗi 2 người.",
+  "desc_en": "A hot summer night, Grandpa is fast asleep and the mosquitoes are buzzing in! Swat them mid-air, don't slap Grandpa, and use your hand, a fly swatter and an electric zapper. 30 nights, an endless night and a 2-player swat-off.",
+  "cat": "action",
+  "tags": ["dap muoi", "muoi", "mosquito", "swat", "vot muoi", "phan xa", "2 nguoi", "dem he"],
+  "duration": "1–10",
+  "touch": true,
+  "keyboard": false,
+  "gamepad": false,
+  "players": [1, 2],
+  "featured": false,
+  "order": 234,
+  "added": "2026-12-20",
+  "cardMode": "endless",
+  "modes": [
+    { "id": "camp", "name": "Các đêm (tổng sao)", "name_en": "Nights (total stars)" },
+    { "id": "endless", "name": "Đêm dài", "name_en": "Endless night" }
+  ],
+  "help": "Giữ cho ông ngủ say tới sáng! Thanh Giấc ngủ giảm khi muỗi đốt hoặc khi bạn đập vào người ông; về 0 là ông tỉnh giấc.\n• Chạm/nhấp vào muỗi để đập. Đập trúng con đang bay được điểm gấp đôi.\n• Muỗi đậu lên mặt, tay, chân ông sẽ hiện vòng đỏ – đầy vòng là bị đốt. Đập lúc nó đậu trên người ông vẫn được, nhưng ông bị giật mình (mất một ít giấc ngủ).\n• Đom đóm phát sáng là bạn – đừng đập!\n\nCông cụ (chọn ở góc dưới, phím 1 2 3):\n• Tay: nhanh, vùng nhỏ.\n• Vỉ đập (mở ở đêm 4): vùng rộng, hồi chậm hơn – một nhát hạ nhiều con.\n• Vợt muỗi điện (mở ở đêm 10): giữ và kéo để chích điện mọi con chạm lưới; tốn pin, tự sạc lại. Tuyệt đối đừng chạm vợt vào ông!\n\nNhang muỗi thỉnh thoảng xuất hiện – chạm để thắp, muỗi chậm lại và đốt lâu hơn.\n30 đêm với muỗi vằn, ruồi, muỗi bự 2 nhát, đom đóm, bầy muỗi nhỏ… Sao theo giấc ngủ còn lại.\n\n2 người: mỗi người canh một phòng trong 60 giây, nhiều điểm hơn thì thắng.",
+  "help_en": "Keep Grandpa asleep until dawn! The Sleep bar drops when a mosquito bites or when you slap Grandpa; at zero he wakes up.\n• Tap/click a bug to swat it. Mid-air kills score double.\n• Mosquitoes that land on Grandpa's face, arm or foot show a red ring – when it fills, they bite. Swatting them there works, but Grandpa twitches (a little sleep lost).\n• Glowing fireflies are friends – don't swat them!\n\nTools (bottom corner, keys 1 2 3):\n• Hand: quick, small area.\n• Swatter (night 4): big area, slower – hit several at once.\n• Electric zapper (night 10): hold and drag to zap anything touching the mesh; drains battery, recharges. Never touch Grandpa with it!\n\nMosquito coils appear now and then – tap one to light it: bugs slow down and bite slower.\n30 nights with tiger mosquitoes, flies, fat two-hit mosquitoes, fireflies and mini swarms. Stars depend on the sleep left.\n\n2 players: each guards a room for 60 seconds – most points wins.",
+  "controls": {
+    "keyboard": "Chuột: nhấp để đập · 1 2 3 đổi công cụ · Space đập tại con trỏ",
+    "keyboard_en": "Mouse: click to swat · 1 2 3 switch tool · Space swats at the cursor",
+    "touch": "Chạm để đập · giữ kéo vợt điện",
+    "touch_en": "Tap to swat · hold and drag the zapper"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🌙", "name": "Đêm yên giấc", "name_en": "Peaceful night", "desc": "Qua đêm đầu tiên", "desc_en": "Survive your first night" },
+    { "id": "nobite", "icon": "🛡️", "name": "Không một vết đốt", "name_en": "Not a single bite", "desc": "Qua một đêm mà ông không bị đốt", "desc_en": "A night with zero bites" },
+    { "id": "triple", "icon": "💥", "name": "Một nhát ba con", "name_en": "Three in one", "desc": "Hạ 3 con trong một nhát", "desc_en": "Swat 3 bugs at once" },
+    { "id": "hundred", "icon": "🦟", "name": "Thợ săn muỗi", "name_en": "Mosquito hunter", "desc": "Đập 100 con trong một lượt", "desc_en": "Swat 100 in one run" },
+    { "id": "ten", "icon": "⚡", "name": "Cầm vợt điện", "name_en": "Zapper in hand", "desc": "Qua đêm 10", "desc_en": "Survive night 10" },
+    { "id": "all", "icon": "🌅", "name": "Ba mươi đêm hè", "name_en": "Thirty summer nights", "desc": "Qua cả 30 đêm", "desc_en": "Survive all 30 nights" },
+    { "id": "allnight", "icon": "♾️", "name": "Thức trắng", "name_en": "All-nighter", "desc": "Trụ 3 phút trong Đêm dài", "desc_en": "Last 3 minutes in Endless" },
+    { "id": "duel", "icon": "🤝", "name": "Thi đập muỗi", "name_en": "Swat-off", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" }
+  ]
+}
