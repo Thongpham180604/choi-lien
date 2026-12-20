@@ -106,6 +106,11 @@
     relax: { vi: 'Thư giãn', en: 'Relaxing', sv: 'Thư giãn', se: 'Relax', ic: 'leaf', hue: '#8fd65c' },
     duo: { vi: 'Hai người cùng máy', en: 'Two players', sv: '2 người', se: '2 players', ic: 'users', hue: '#a98bff' }
   };
+  /* [w15-design] chuỗi khung trang: đầu trang, menu, chân trang */
+  [['vi', { footTag: 'Hơn 200 game nhỏ tự làm: mở là chơi, không cài đặt, không đăng ký. Chơi trên điện thoại, máy tính, cả khi mất mạng.', ftF1: 'Mở là chơi', ftF2: 'Chơi offline', ftF3: 'Không quảng cáo',
+    ftPlay: 'Chơi', ftYou: 'Của bạn', ftInfo: 'Thông tin', mnDark: 'Tối', mnLight: 'Sáng', mnTheme: 'Giao diện', mnLang: 'Ngôn ngữ', mnToNext: 'Còn {n} XP để lên cấp {l}', mnNote: 'Tiến trình được lưu ngay trên máy này' }],
+  ['en', { footTag: '200+ small home-made games: open and play, no install, no sign-up. Play on phone or computer, even offline.', ftF1: 'Instant play', ftF2: 'Works offline', ftF3: 'No ads',
+    ftPlay: 'Play', ftYou: 'You', ftInfo: 'Info', mnDark: 'Dark', mnLight: 'Light', mnTheme: 'Theme', mnLang: 'Language', mnToNext: '{n} XP to level {l}', mnNote: 'Progress is saved on this device' }]].forEach(function (x) { for (var k in x[1]) D[x[0]][k] = x[1][k]; });
   function lang() { try { return root.HubCore.settings().lang === 'en' ? 'en' : 'vi'; } catch (e) { return 'vi'; } }
   function t(k, v) { var l = lang(), s = (D[l] && D[l][k]) || D.vi[k] || k; if (v) for (var x in v) s = s.split('{' + x + '}').join(v[x]); return s; }
   function pick(obj, key) {

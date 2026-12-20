@@ -638,7 +638,7 @@
     // từ khóa + mô tả nằm trong search.json: nạp xong thì vẽ lại hàng từ khóa (và kết quả nếu đang lọc theo nó)
     if (!SIDX) sidx(function () { if (!onExplore()) return; var tr = $('#tagRow'); if (tr) tr.outerHTML = tagsHtml(); if (ui.q || ui.tag) refreshGrid(); });
   }
-  function meHtml() { var p = playerLevel(); return ring(p.pct, '<b>' + p.lv + '</b>') + '<span class="me-t">' + p.xp + ' XP</span>'; }
+  function meHtml() { var p = playerLevel(); return ring(p.pct, '<b>' + p.lv + '</b>') + '<span class="me-t">' + p.xp + ' XP<span class="bar"><i style="width:' + p.pct + '%"></i></span></span>'; }
   function dashHtml() {
     var p = playerLevel(), st = Core.stats(), g = gameOfDay();
     var offline = ('serviceWorker' in navigator && 'caches' in window);
@@ -998,12 +998,109 @@
   }
 
   // ---------- điều hướng ----------
+  // [w15-design] khung trang: mục đang chọn (vệt trượt ở menu trên & thanh dưới), chip cấp, nút ngôn ngữ, công tắc ở chân trang & menu
+  function curName() { return (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || 'home'; }
   function syncChrome(name) {
-    if (name == null) name = (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]) || 'home';
+    if (name == null) name = curName();
     document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    var tbar = $('#tabbar'), ti = -1;
+    if (tbar) { [].forEach.call(tbar.querySelectorAll('a'), function (a, i) { if (a.dataset.nav === name) ti = i; }); tbar.style.setProperty('--ti', Math.max(0, ti)); tbar.setAttribute('data-ti', ti); }
+    navInd(true);
     var me = $('#meBtn');
-    if (me && GAMES.length) { var p = playerLevel(); me.innerHTML = meHtml(); me.setAttribute('aria-label', t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP'); }
+    if (me && GAMES.length) {
+      var p = playerLevel(); me.innerHTML = meHtml(); me.setAttribute('aria-label', t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP');
+      $('#mbLv').textContent = p.lv;
+    }
+    var lb = $('#langBtn'), to = en() ? 'vi' : 'en';
+    lb.setAttribute('aria-label', to === 'en' ? 'English' : 'Tiếng Việt'); lb.setAttribute('lang', to); $('#langT').textContent = to.toUpperCase();
+    syncSw();
   }
+  function navInd(anim) {
+    var n = $('#topnav'); if (!n || !n.offsetWidth) return;
+    var a = n.querySelector('a[aria-current="page"]');
+    if (!a) { n.classList.remove('ind'); return; }
+    if (!anim || !n.classList.contains('ind')) n.classList.add('noanim');
+    n.style.setProperty('--nx', a.offsetLeft + 'px'); n.style.setProperty('--nw', a.offsetWidth + 'px');
+    n.classList.add('ind');
+    if (n.classList.contains('noanim')) { void n.offsetWidth; n.classList.remove('noanim'); }
+  }
+  var niT = 0;
+  window.addEventListener('resize', function () { clearTimeout(niT); niT = setTimeout(function () { navInd(false); }, 120); });
+  try { document.fonts.ready.then(function () { navInd(false); }); } catch (e) { /* */ }
+  function segTheme() {
+    var d = document.documentElement.getAttribute('data-theme') === 'dark';
+    return '<div class="seg2" role="group" aria-label="' + t('mnTheme') + '"><button type="button" data-th="dark" aria-pressed="' + d + '">' + ic('moon') + t('mnDark') + '</button><button type="button" data-th="light" aria-pressed="' + !d + '">' + ic('sun') + t('mnLight') + '</button></div>';
+  }
+  function segLang() {
+    var e = en();
+    return '<div class="seg2" role="group" aria-label="' + t('mnLang') + '"><button type="button" data-lg="vi" lang="vi" aria-pressed="' + !e + '">Tiếng Việt</button><button type="button" data-lg="en" lang="en" aria-pressed="' + e + '">English</button></div>';
+  }
+  function syncSw() {
+    var fs = $('#footSw'); if (fs) fs.innerHTML = segTheme() + segLang();
+    var d = document.documentElement.getAttribute('data-theme');
+    document.querySelectorAll('[data-th]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.th === d); });
+  }
+  // đổi sáng/tối: lan tròn từ nút bấm (View Transitions), đổi ngay khi giảm chuyển động
+  function setTheme(next, from) {
+    if (document.documentElement.getAttribute('data-theme') === next) return;
+    function apply() { Core.setSettings({ theme: next }); Core.applyTheme(document); if (frameEl) send('settings'); syncSw(); }
+    if (!document.startViewTransition || rm() || !from) return apply();
+    var r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    var de = document.documentElement; de.classList.add('vt-theme');
+    var tr = document.startViewTransition(apply);
+    tr.ready.then(function () { de.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] }, { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' }); }).catch(function () { /* */ });
+    tr.finished.then(function () { de.classList.remove('vt-theme'); }, function () { de.classList.remove('vt-theme'); });
+  }
+  function setLang(l) {
+    if (I.lang() === l) return;
+    Core.setSettings({ lang: l }); Core.applyTheme(document); I.apply();
+    var y = scrollY, ae = document.activeElement, go = function () {
+      if (currentSlug) { syncChrome(); if (frameEl) send('settings'); if (GG.pages && $('#info')) GG.pages.info(BY[currentSlug]); }
+      else { route(); scrollTo(0, y); if (ae && ae !== document.body && document.contains(ae) && !mnDlg.contains(ae)) ae.focus({ preventScroll: true }); }
+      if (mnDlg.classList.contains('on')) { mnDlg.innerHTML = menuHtml(); var b = mnDlg.querySelector('[data-lg="' + l + '"]'); if (b) b.focus({ preventScroll: true }); }
+    };
+    if (l === 'en') loadEn(go); else go();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-th], [data-lg]'); if (!b || b.closest('#main')) return;
+    if (b.dataset.th) setTheme(b.dataset.th, b); else setLang(b.dataset.lg);
+  });
+  // menu (bảng trượt dưới trên điện thoại, bảng nổi góc phải trên máy tính)
+  var mnDlg = $('#menuDlg'), mnBtn = $('#menuBtn'), mnPrev = null;
+  var MN = [['home', 'home', 'navHome', '#8f7dff'], ['kham-pha', 'compass', 'navExplore', '#5cb8ff'], ['thanh-tich', 'trophy', 'achievements', '#ffc95c'], ['thong-ke', 'chart', 'stats', '#45d6a4'],
+    ['cai-dat', 'sliders', 'settings', '#a98bff'], ['gioi-thieu', 'info', 'about', '#ff7fbf'], ['giay-phep', 'book', 'licenses', '#8fd65c'], ['rieng-tu', 'shield', 'privacy', '#ff8a3d']];
+  function menuHtml() {
+    var p = playerLevel(), cur = curName();
+    return '<div class="dlg-p" tabindex="-1"><div class="dlg-h"><h2 id="mnT">' + t('menu') + '</h2><button class="dlg-x" type="button" data-mnx aria-label="' + t('close') + '">' + ic('x') + '</button></div>' +
+      '<a class="mn-lv" href="#/thanh-tich">' + ring(p.pct, '<b>' + p.lv + '</b>') + '<span><strong class="num">' + t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP</strong><span class="bar"><i style="width:' + p.pct + '%"></i></span><small class="num">' + t('mnToNext', { n: p.toNext, l: p.lv + 1 }) + '</small></span></a>' +
+      '<nav class="mn-g" aria-label="' + t('menu') + '">' + MN.map(function (m) {
+        return '<a href="#/' + (m[0] === 'home' ? '' : m[0]) + '"' + (m[0] === cur ? ' aria-current="page"' : '') + '><span class="hic" style="--hue:' + m[3] + '">' + ic(m[1]) + '</span>' + t(m[2]) + '</a>';
+      }).join('') + '</nav>' +
+      '<div class="mn-s"><div class="mn-r"><span>' + ic('moon') + t('mnTheme') + '</span>' + segTheme() + '</div><div class="mn-r"><span>' + ic('globe') + t('mnLang') + '</span>' + segLang() + '</div></div>' +
+      '<p class="mn-note">' + ic('lock') + ' ' + t('mnNote') + '</p></div>';
+  }
+  function openMenu() {
+    if (mnDlg.classList.contains('on')) return;
+    mnDlg.innerHTML = menuHtml(); mnPrev = document.activeElement; spClose();
+    void mnDlg.offsetWidth; mnDlg.classList.add('on'); document.body.classList.add('menu-on'); mnBtn.setAttribute('aria-expanded', 'true');
+    mnDlg.firstChild.focus({ preventScroll: true });
+  }
+  function closeMenu(noFocus) {
+    if (!mnDlg.classList.contains('on')) return;
+    mnDlg.classList.remove('on'); document.body.classList.remove('menu-on'); mnBtn.setAttribute('aria-expanded', 'false');
+    if (!noFocus && mnPrev && mnPrev.focus) mnPrev.focus({ preventScroll: true });
+  }
+  mnBtn.onclick = function () { if (mnDlg.classList.contains('on')) closeMenu(); else openMenu(); };
+  mnDlg.addEventListener('click', function (e) { if (e.target === mnDlg || e.target.closest('[data-mnx]')) closeMenu(); else if (e.target.closest('a[href]')) closeMenu(true); });
+  document.addEventListener('keydown', function (e) {
+    if (!mnDlg.classList.contains('on')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeMenu(); return; }
+    if (e.key !== 'Tab') return;
+    var f = mnDlg.querySelectorAll('a[href], button'), a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === a || document.activeElement === mnDlg.firstChild)) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
+  window.addEventListener('hashchange', function () { closeMenu(true); });
+  try { new MutationObserver(syncSw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* */ }
   var PAGES = { 'thanh-tich': 'achievements', 'thong-ke': 'stats', 'cai-dat': 'settings', 'gioi-thieu': 'about', 'giay-phep': 'licenses', 'rieng-tu': 'privacy' };
   function route() {
     var nh = location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#', wasGame = /^#\/g\//.test(prevHash);
@@ -1049,21 +1146,8 @@
   var tb = $('#topbar'), tbOn = false;
   window.addEventListener('scroll', function () { var on = scrollY > 6; if (on !== tbOn) { tbOn = on; tb.classList.toggle('scrolled', on); } }, { passive: true });
 
-  // đổi sáng/tối: lan tròn từ nút bấm (View Transitions), đổi ngay khi giảm chuyển động
-  $('#themeBtn').onclick = function (e) {
-    function apply() {
-      var cur = document.documentElement.getAttribute('data-theme');
-      Core.setSettings({ theme: cur === 'dark' ? 'light' : 'dark' });
-      Core.applyTheme(document);
-      if (frameEl) send('settings');
-    }
-    if (!document.startViewTransition || rm()) return apply();
-    var r = this.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    var de = document.documentElement; de.classList.add('vt-theme');
-    var tr = document.startViewTransition(apply);
-    tr.ready.then(function () { de.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + R + 'px at ' + x + 'px ' + y + 'px)'] }, { duration: 520, easing: 'cubic-bezier(.2,.7,.2,1)', pseudoElement: '::view-transition-new(root)' }); }).catch(function () { /* */ });
-    tr.finished.then(function () { de.classList.remove('vt-theme'); }, function () { de.classList.remove('vt-theme'); });
-  };
+  $('#themeBtn').onclick = function () { setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', this); };
+  $('#langBtn').onclick = function () { setLang(en() ? 'vi' : 'en'); };
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { Core.applyTheme(document); }); } catch (e) { /* */ }
   window.addEventListener('storage', function (e) { if (e.key === 'cl:settings') Core.applyTheme(document); });
 
@@ -1101,7 +1185,7 @@
     Core: Core, I: I, t: t, $: $, esc: esc, ic: ic, en: en, art: art, cover: cover, card: card, catName: catName, catHue: catHue, catIc: catIc, catShort: catShort,
     gName: gName, hueOf: hueOf, fmtScore: fmtScore, fmtDate: fmtDate, fmtDur: fmtDur, fmtBytes: fmtBytes, ago: ago, plays: plays, lastPlayed: lastPlayed, gStat: gStat,
     toast: toast, playerLevel: playerLevel, ring: ring, isFav: isFav, toggleFav: toggleFav, hasSave: hasSave, details: details, pageHead: pageHead, inCat: inCat, plTxt: plTxt, plIc: plIc, durTxt: durTxt,
-    main: main, ui: ui, send: send, syncChrome: syncChrome, loadEn: loadEn, rm: rm, smooth: smooth, morphFrom: morphFrom,
+    main: main, ui: ui, send: send, syncChrome: syncChrome, openMenu: openMenu, setLang: setLang, setTheme: setTheme, loadEn: loadEn, rm: rm, smooth: smooth, morphFrom: morphFrom,
     games: function () { return GAMES; }, by: function () { return BY; }, cur: function () { return currentSlug; }, ver: function () { return VERSION; }, total: function () { return TOTAL_SIZE; },
     pages: null
   };
