@@ -96,6 +96,14 @@
       "name_en": "Complete 10×10",
       "desc": "Giải hết mọi màn bảng 10×10",
       "desc_en": "Solve every 10×10 level"
+    },
+    {
+      "id": "star3",
+      "icon": "⭐",
+      "name": "Ba sao",
+      "name_en": "Three stars",
+      "desc": "Giải một màn đạt 3 sao (không gợi ý, trong số nước chuẩn)",
+      "desc_en": "Solve a level with 3 stars (no hints, within par)"
     }
   ]
 }

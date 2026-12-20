@@ -1,11 +1,14 @@
 // Tiện ích vẽ/chọn ô cho các game cờ lưới (dùng cùng board.js)
 export const COL = { 1: '#7b68c8', 2: '#e8536f', 1.5: '#a99be0', 2.5: '#f6a6c5', ink: '#352d5c', mute: '#655e85', bg: '#fcf8f5', sel: '#f2c14e' };
 export function cellAt(x, y, ox, oy, cs, cols, rows = cols) { const c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); return c >= 0 && r >= 0 && c < cols && r < rows ? r * cols + c : null; }
+const SHD = {};
+function darker(c) { if (SHD[c]) return SHD[c]; const n = parseInt(c.slice(1), 16), f = (v) => Math.round(v * 0.68); return (SHD[c] = 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'); }
 export function piece(ctx, x, y, r, p, faded) {
   ctx.globalAlpha = faded ? 0.4 : 1;
-  ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.22, r, r * 0.92, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = COL[p]; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.32, r * 0.34, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.ellipse(x, y + r * 0.24, r, r * 0.92, 0, 0, 7); ctx.fill();
+  const c = COL[p] || '#9aa0b5', gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.08, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(0.32, c); gr.addColorStop(1, darker(c));
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, r * 0.1); ctx.beginPath(); ctx.arc(x, y, r * 0.72, Math.PI * 1.1, Math.PI * 1.5); ctx.stroke();
   ctx.globalAlpha = 1;
 }
 export function dot(ctx, x, y, r = 6, c = '#6c58bf') { ctx.fillStyle = c; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }

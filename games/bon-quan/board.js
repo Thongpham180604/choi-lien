@@ -72,6 +72,7 @@ export function boardGame(cfg) {
     else if (duo()) { title = (cfg.names ? cfg.names(w, mode) : T('Người ', 'Player ') + w) + T(' thắng!', ' wins!'); won = true; Hub.sound.play('win'); }
     else { won = w === 1; title = won ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins'); Hub.sound.play(won ? 'win' : 'lose'); }
     if (st) st.innerHTML = '<span class="dot p' + pl + '"></span>' + title;
+    if (won || w === 3) { const cs = ['#7b68c8', '#e8536f', '#f2c14e', '#3fb47a', '#4a8fe0']; for (let k = 0; k < (w === 3 ? 3 : 8); k++) setTimeout(() => { P.burst(cfg.W * (0.15 + Math.random() * 0.7), cfg.H * (0.2 + Math.random() * 0.5), cs[k % 5], 18, 220, 260); P.ring(cfg.W / 2, cfg.H / 2, cs[k % 5], 120 + k * 20); }, k * 110); } // confetti
     if (cfg.onEnd) cfg.onEnd(w, mode, s);
     const points = !duo() && won ? (mode === 'hard' ? 3 : 1) : 0;
     if (points) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); }
@@ -90,7 +91,8 @@ export function boardGame(cfg) {
   const ub = $('undo'); if (ub) ub.onclick = undo;
   seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', reset);
-  Hub.loop((dt) => { tg += dt; ui.t += dt; P.update(dt); if (cfg.tick) cfg.tick(dt, s, ui); }, () => { const ctx = C.ctx; cfg.draw(ctx, s, ui, tg); P.draw(ctx); }, 60).start();
+  Hub.loop((dt) => { tg += dt; ui.t += dt; P.update(dt); if (cfg.tick) cfg.tick(dt, s, ui); }, () => { const ctx = C.ctx; cfg.draw(ctx, s, ui, tg); P.draw(ctx);
+    if (thinking) { const x = cfg.W - 30, y = 14; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.roundRect(x - 22, y - 9, 44, 18, 9); ctx.fill(); for (let k = 0; k < 3; k++) { ctx.fillStyle = '#e8536f'; ctx.globalAlpha = 0.35 + 0.65 * Math.max(0, Math.sin(tg * 6 - k * 0.8)); ctx.beginPath(); ctx.arc(x - 10 + k * 10, y, 3.2, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; } }, 60).start();
   reset();
   const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, get s() { return s; }, get over() { return over; }, get thinking() { return thinking; }, get mode() { return mode; }, apply: (m) => apply(m, cfg.turn(s)), moves: () => cfg.moves(s), setMode(m) { mode = m; reset(); }, reset, undo, P, ui: () => ui };
   window.__t = api; return api;

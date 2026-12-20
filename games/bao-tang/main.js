@@ -91,7 +91,7 @@ function render() {
   if (lv >= 5) { ctx.strokeStyle = '#c84a4a'; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { const x = SPOTS[4 + i].x; ctx.beginPath(); ctx.moveTo(x - 30, 156); ctx.quadraticCurveTo(x, 164, x + 30, 156); ctx.stroke(); } ctx.fillStyle = '#f2c14e'; for (let i = 0; i <= 4; i++) { const x = SPOTS[4].x - 30 + i * 82; if (i === 4) break; ctx.fillRect(x - 1.5, 146, 3, 14); ctx.fillRect(x + 58.5, 146, 3, 14); } }
   for (const v of visitors) drawVisitor(ctx, v);
   ctx.textAlign = 'center'; ctx.font = '900 11px "Be Vietnam Pro",system-ui';
-  for (const c of coinsFx) { ctx.globalAlpha = 1 - c.t / 1.1; ctx.fillStyle = '#4a3500'; ctx.fillText(c.txt, c.x, c.y); }
+  ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.85)'; for (const c of coinsFx) { ctx.globalAlpha = 1 - c.t / 1.1; ctx.strokeText(c.txt, c.x, c.y); ctx.fillStyle = '#7a5200'; ctx.fillText(c.txt, c.x, c.y); }
   ctx.globalAlpha = 1;
   if (lv >= 10) { ctx.fillStyle = 'rgba(253,227,160,.9)'; for (let i = 0; i < 8; i++) { const k = (tg * 0.3 + i / 8) % 1; ctx.globalAlpha = Math.sin(k * Math.PI); ctx.fillRect((i * 47 + 20) % W, 20 + (i * 31) % 100, 2, 2); } ctx.globalAlpha = 1; }
 }
@@ -108,6 +108,7 @@ function drawSpot(ctx, i, lv) {
   }
   const cy = s.wall ? s.y : s.y - 12;
   if (own) {
+    if (it.r >= 2) { ctx.save(); ctx.globalAlpha = 0.28 + Math.sin(tg * 2 + i) * 0.1; ctx.fillStyle = R.c; ctx.shadowColor = R.c; ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(s.x, cy, 13, 0, 7); ctx.fill(); ctx.restore(); }
     ctx.font = '26px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(it.e, s.x, cy + 1 + (it.r >= 3 ? Math.sin(tg * 2) * 1.5 : 0)); ctx.textBaseline = 'alphabetic';
     if (st.featured === id) { ctx.fillStyle = '#f2c14e'; ctx.font = '900 9px "Be Vietnam Pro",system-ui'; ctx.fillText('★×3', s.x + 16, cy - 14); }

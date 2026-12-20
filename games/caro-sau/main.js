@@ -35,7 +35,7 @@ boardGame({
   draw(ctx, s, ui, t) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
     text(ctx, T('6 quân liền hàng để thắng · mỗi lượt đặt 2 quân', 'Six in a row wins · two stones per turn'), W / 2, 28, 13, '#655e85', 'center', 800);
-    ctx.fillStyle = '#f1e7d4'; ctx.beginPath(); ctx.roundRect(OX - 6, OY - 6, N * CS + 12, N * CS + 12, 12); ctx.fill();
+    ctx.save(); ctx.shadowColor = 'rgba(120,90,40,.3)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4; { const gr = ctx.createLinearGradient(0, OY, 0, OY + N * CS); gr.addColorStop(0, '#f6ecd8'); gr.addColorStop(1, '#ead9b8'); ctx.fillStyle = gr; } ctx.beginPath(); ctx.roundRect(OX - 6, OY - 6, N * CS + 12, N * CS + 12, 12); ctx.fill(); ctx.restore();
     ctx.strokeStyle = '#d4c19c'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 0; k < N; k++) { const a = OX + k * CS + CS / 2; ctx.moveTo(a, OY + CS / 2); ctx.lineTo(a, OY + N * CS - CS / 2); ctx.moveTo(OX + CS / 2, a - OX + OY); ctx.lineTo(OX + N * CS - CS / 2, a - OX + OY); } ctx.stroke();
     ctx.fillStyle = '#c4ad80'; for (const [x, y] of [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]]) { const [a, b] = pos(y * N + x); ctx.beginPath(); ctx.arc(a, b, 3, 0, 7); ctx.fill(); }
     const lastSet = s.lst || [];

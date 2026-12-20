@@ -25,7 +25,7 @@ turns({
   score: (g) => g.pts,
   status: (g, A) => (A.state === 'ready' ? T('Ai đẩy được nhiều bi hơn thắng (7/13)', 'Most marbles wins (7 of 13)') : T('Còn ', 'Left: ') + left(g) + T(' bi', ' marbles')),
   fire(g, i, a) { g.got = []; g.clk = 0; const sp = 110 + a.pow * 400; g.sh.vx = Math.cos(a.ang) * sp; g.sh.vy = Math.sin(a.ang) * sp; Hub.sound.tone(800, 0.04, 'triangle', 0.08); },
-  update(dt, g, A) { const c0 = g.clk, n0 = g.got.length; let mv = false; const n = Math.ceil(dt * 120); for (let k = 0; k < n; k++) mv = step(g, dt / n); if (g.clk > c0) Hub.sound.tone(1300, 0.03, 'sine', 0.06); for (const m of g.got.slice(n0)) { A.P.burst(m.x, m.y, m.c, 10, 90, 0); Hub.sound.tone(700, 0.08, 'triangle', 0.08); } return !mv; },
+  update(dt, g, A) { const c0 = g.clk, n0 = g.got.length; let mv = false; const n = Math.ceil(dt * 120); for (let k = 0; k < n; k++) mv = step(g, dt / n); if (g.clk > c0) { Hub.sound.tone(1300 + Math.random() * 300, 0.03, 'sine', 0.06); Hub.vibrate && Hub.vibrate(8); } for (const m of g.got.slice(n0)) { A.P.burst(m.x, m.y, m.c, 12, 110, 0); A.P.ring(m.x, m.y, m.c, 26); A.P.text(m.x, m.y - 14, '+1', m.c, 16); Hub.sound.tone(700, 0.08, 'triangle', 0.08); } return !mv; },
   settle(g, i, A) { for (const m of g.ms) if (!m.out && !inRing(m)) { m.out = true; g.got.push(m); } const n = g.got.length; g.pts[i] += n; const humanT = !A.cpu() || i === 0;
     if (g.pts[i] >= 7) return A.end(i, [g.pts.join(' – ')]); if (!left(g)) return A.end(g.pts[0] > g.pts[1] ? 0 : g.pts[1] > g.pts[0] ? 1 : -1, [g.pts.join(' – ')]);
     if (n && humanT) { if (n >= 2) Hub.unlock('double'); }
@@ -44,10 +44,20 @@ turns({
     ctx.strokeStyle = 'rgba(178,138,90,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(CX - 76, CY); ctx.lineTo(CX + 76, CY); ctx.moveTo(CX, CY - 76); ctx.lineTo(CX, CY + 76); ctx.stroke();
     for (const m of g.ms) if (!m.out) marble(ctx, m.x, m.y, MR, m.c);
     if (A.state === 'aim' && g.sh) { const a = A.aim, dx = Math.cos(a.ang), dy = Math.sin(a.ang); ctx.strokeStyle = COLS[A.cur]; ctx.globalAlpha = 0.55; ctx.setLineDash([4, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(g.sh.x, g.sh.y); ctx.lineTo(g.sh.x + dx * (30 + a.pow * 110), g.sh.y + dy * (30 + a.pow * 110)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-      const hx = g.sh.x - dx * (18 + a.pow * 20), hy = g.sh.y - dy * (18 + a.pow * 20); ctx.fillStyle = '#f2d2b0'; ctx.beginPath(); ctx.ellipse(hx, hy, 11, 8, a.ang, 0, 7); ctx.fill();
+      const hx = g.sh.x - dx * (18 + a.pow * 20), hy = g.sh.y - dy * (18 + a.pow * 20); ctx.fillStyle = '#f2d2b0'; ctx.beginPath(); ctx.ellipse(hx, hy, 11, 8, a.ang, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(160,110,70,.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+      { const bx = g.sh.x - 34, by = g.sh.y + 18, bw = 68; ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(bx, by, bw, 7, 3.5); ctx.fill(); ctx.fillStyle = a.pow > 0.8 ? '#e8536f' : a.pow > 0.5 ? '#f29c3c' : '#3fb47a'; ctx.beginPath(); ctx.roundRect(bx, by, Math.max(7, bw * a.pow), 7, 3.5); ctx.fill(); }
       if (A.human() && Math.hypot(g.sh.x - CX, g.sh.y - CY) >= RR) text(ctx, T('Chạm mép vòng để đổi chỗ bắn (Q/E)', 'Tap the ring edge to move (Q/E)'), W / 2, 58, 11, '#655e85', 'center', 800); }
+    if (g.sh && (g.sh.vx || g.sh.vy)) { const v = Math.hypot(g.sh.vx, g.sh.vy); ctx.strokeStyle = COLS[A.cur]; ctx.globalAlpha = Math.min(0.35, v / 900); ctx.lineCap = 'round'; ctx.lineWidth = SR * 1.6; ctx.beginPath(); ctx.moveTo(g.sh.x, g.sh.y); ctx.lineTo(g.sh.x - g.sh.vx * 0.06, g.sh.y - g.sh.vy * 0.06); ctx.stroke(); ctx.globalAlpha = 1; }
     if (g.sh) marble(ctx, g.sh.x, g.sh.y, SR, COLS[A.cur], true);
     for (const i of [0, 1]) for (let k = 0; k < g.pts[i]; k++) marble(ctx, i ? W - 16 - (k % 7) * 15 : 16 + (k % 7) * 15, H - 40 + ((k / 7) | 0) * 15, 5.5, COLS[i]);
   }
 });
-function marble(ctx, x, y, r, c, big) { ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.arc(x + 1.5, y + 2.5, r, 0, 7); ctx.fill(); const gr = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, 1, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(0.35, c); gr.addColorStop(1, c); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); if (big) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r - 3, 0.5, 2.2); ctx.stroke(); } }
+function marble(ctx, x, y, r, c, big) {
+  ctx.fillStyle = 'rgba(53,45,92,.22)'; ctx.beginPath(); ctx.ellipse(x + 1.5, y + r * 0.45, r * 1.02, r * 0.7, 0, 0, 7); ctx.fill();
+  const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, c); gr.addColorStop(1, shade(c)); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  // xoắn màu bên trong viên bi thuỷ tinh
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r * 0.92, 0, 7); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = r * 0.22; ctx.beginPath(); ctx.moveTo(x - r, y + r * 0.2); ctx.quadraticCurveTo(x, y - r * 0.5, x + r, y + r * 0.35); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(x - r * 0.38, y - r * 0.42, r * 0.22, r * 0.14, -0.6, 0, 7); ctx.fill();
+  if (big) { ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r + 2.5, 0, 7); ctx.stroke(); }
+}
+const SH = {}; function shade(c) { if (SH[c]) return SH[c]; const n = parseInt(c.slice(1), 16), f = (v) => Math.round(v * 0.62); return (SH[c] = 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'); }

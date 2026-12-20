@@ -16,7 +16,7 @@ function newMission(g) { const m = MIS[g.misN % MIS.length], k = 1 + Math.floor(
 function tickMission(g, id, n, api) { if (!g.mis || g.mis.id !== id) return; g.mis.have = id === 'score' ? g.score - g.mis.base : g.mis.have + n; if (g.mis.have >= g.mis.need) { const prize = 2500 * (1 + g.misN); g.score += prize * g.mult; g.misN++; g.misDone = 2.2; Hub.sound.play('record'); api.P.text(W / 2, 300, T('Nhiệm vụ xong! +', 'Mission complete! +') + prize * g.mult, '#f2c14e'); api.P.burst(W / 2, 300, '#f2c14e', 30, 220, 100); if (g.misN % 2 === 0) { g.balls++; Hub.toast(T('Thêm 1 viên bi!', 'Extra ball!')); } newMission(g); } }
 function flipEnd(f) { const a = f.side > 0 ? f.a : Math.PI - f.a; return [f.x + Math.cos(a) * f.len, f.y + Math.sin(a) * f.len]; }
 arcade({
-  W, H,
+  W, H, goal: 1000,
   perks: [['save', '🛟', 'Cứu bi lâu', 'Longer save', '+3 giây cứu bi', '+3 s ball save', 3, 60], ['extra', '⚪', 'Thêm bi', 'Extra ball', '+1 viên bi mỗi ván', '+1 ball per game', 2, 200], ['bump', '🍄', 'Nấm vàng', 'Golden bumpers', 'Nấm nảy +25% điểm', 'Bumpers score +25%', 4, 50]],
   coins: (score) => score / 80,
   sub: () => T('Chạm nửa trái/phải để gạt (hoặc ← → / Z M) · giữ Space hoặc chạm để bắn bi', 'Tap left/right half to flip (or ← → / Z M) · hold Space or tap to launch'),

@@ -6,8 +6,9 @@ const ING = [['bot', 'Bánh dưới', 'Bottom bun', '#e8b06a', 14], ['top', 'Bá
 const FACES = ['#f6d2b8', '#e8b898', '#c99a7a', '#f2dcc8', '#a87a5a'];
 const BTN = (i) => [10 + (i % 4) * 86, 452 + Math.floor(i / 4) * 70, 80, 62];
 function order(g) { const n = g.nIng, len = irand(1, g.maxLen), fill = []; for (let i = 0; i < len; i++) fill.push(irand(2, n - 1)); return [0, ...fill, 1]; }
-function cust(g) { const p = g.pat * rand(0.9, 1.15) * (1 + (g.maxLen - 1) * 0.12); return { o: order(g), p, pm: p, face: pick(FACES), hat: Math.random() < 0.4 ? pick(['#7b68c8', '#4a8fe0', '#e8536f', '#3fb47a']) : null, mood: 0 }; }
+function cust(g) { const p = g.pat * rand(0.9, 1.15) * (1 + (g.maxLen - 1) * 0.12); return { o: order(g), p, pm: p, shirt: pick(['#7fb7e8', '#f4a3b8', '#9fd6b2', '#f2c97a', '#b9a6ec', '#f0a77d']), face: pick(FACES), hat: Math.random() < 0.4 ? pick(['#7b68c8', '#4a8fe0', '#e8536f', '#3fb47a']) : null, mood: 0 }; }
 arcade({
+  goal: 60,
   perks: [['calm', '⏳', 'Khách kiên nhẫn', 'Patient guests', 'Khách chờ lâu hơn 8%', 'Guests wait 8% longer', 3, 50], ['tip', '💵', 'Tiền boa', 'Big tips', 'Tiền boa nhiều hơn 10%', '10% bigger tips', 3, 60], ['heart', '❤️', 'Thêm tim', 'Extra heart', 'Thêm 1 tim mỗi ca', '1 more heart per shift', 2, 120]],
   coins: (s) => s / 2,
   W, H, startKeys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'],
@@ -21,12 +22,16 @@ arcade({
     const gone = g.q.filter((c) => c.p <= 0); if (gone.length) { g.q = g.q.filter((c) => c.p > 0); g.lives -= gone.length; g.combo = 0; g.stack = []; api.shake(5); Hub.sound.tone(150, 0.2, 'sawtooth', 0.07); Hub.toast(T('😤 Khách bỏ đi!', '😤 A guest walked out!')); if (!g.q.length) { g.q.push(cust(g)); } }
     if (g.lives <= 0 || g.time <= 0) { g.time = Math.max(0, g.time); const t = target(g.day), ok = g.score >= t; if (ok) { Hub.set('day', g.day + 1); if (g.day + 1 >= 5) Hub.unlock('day5'); if (g.day + 1 >= 10) Hub.unlock('day10'); if (g.miss === 0 && g.served >= 10) Hub.unlock('clean'); }
       return api.end(g.score, { won: ok, title: ok ? T('Đạt chỉ tiêu! Mở ngày ', 'Target reached! Day ') + (g.day + 1) + T('', ' unlocked') : g.lives <= 0 ? T('Hết tim rồi', 'Out of hearts') : T('Hết ca – chưa đạt chỉ tiêu', 'Shift over – target missed'), lines: [T('Ngày ', 'Day ') + g.day + ' · ' + T('chỉ tiêu ', 'target ') + t + T(' xu', ' coins'), T('Phục vụ: ', 'Served: ') + g.served + ' · ' + T('chuỗi dài nhất ', 'best streak ') + g.best] }); } },
-  draw(ctx, g, api) { ctx.fillStyle = '#fff4e6'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#f6e0c8'; for (let x = 0; x < W; x += 40) ctx.fillRect(x, 0, 20, 170); ctx.fillStyle = '#c99a62'; ctx.fillRect(0, 168, W, 16); ctx.fillStyle = '#e8d2b0'; ctx.fillRect(0, 184, W, 256);
+  draw(ctx, g, api) { ctx.fillStyle = '#fff4e6'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#f6e0c8'; for (let x = 0; x < W; x += 40) ctx.fillRect(x, 0, 20, 170);
+    // khách: thân áo dưới khuôn mặt (vẽ trước quầy)
+    g.q.forEach((c, i) => { const x = 60 + i * 120; ctx.fillStyle = c.shirt || '#9aa0b5'; ctx.globalAlpha = 1; ctx.beginPath(); ctx.ellipse(x, 172, 34, 30, 0, Math.PI, 0); ctx.fill(); ctx.globalAlpha = 1; });
+    ctx.fillStyle = '#b8864f'; ctx.fillRect(0, 164, W, 20); ctx.fillStyle = '#d8a96e'; ctx.fillRect(0, 164, W, 5); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(0, 184, W, 4);
+    ctx.fillStyle = '#e8d2b0'; ctx.fillRect(0, 188, W, 252); ctx.fillStyle = 'rgba(160,120,70,.08)'; for (let y = 200; y < 440; y += 22) ctx.fillRect(0, y, W, 2);
     g.q.forEach((c, i) => { const x = 60 + i * 120, y = 112; ctx.fillStyle = c.face; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); if (c.hat) { ctx.fillStyle = c.hat; ctx.beginPath(); ctx.arc(x, y - 14, 22, Math.PI, 0); ctx.fill(); ctx.fillRect(x - 28, y - 16, 56, 6); }
       ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(x - 9, y - 2, 3, 0, 7); ctx.arc(x + 9, y - 2, 3, 0, 7); ctx.fill(); ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2.5; ctx.beginPath(); const md = c.mood > 0.5 ? 1 : c.mood > 0.25 ? 0 : -1; ctx.moveTo(x - 8, y + 10); ctx.quadraticCurveTo(x, y + 10 + md * 6, x + 8, y + 10); ctx.stroke();
       ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.fillRect(x - 40, y + 34, 80, 7); ctx.fillStyle = c.mood > 0.5 ? '#3fb47a' : c.mood > 0.25 ? '#f2c14e' : '#e8536f'; ctx.fillRect(x - 40, y + 34, 80 * clamp(c.mood, 0, 1), 7);
       panel(ctx, x - 50, 14, 100, 58, 12, i === 0 ? '#fff' : 'rgba(255,255,255,.7)'); drawStack(ctx, x, 66, c.o, Math.min(0.6, 50 / c.o.reduce((a, j) => a + ING[j][4] + 1, 0)), c.o.length); if (i === 0) { ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(x - 50, 14, 100, 58, 12); ctx.stroke(); } });
-    const cur = g.q[0]; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(W / 2, 410, 92, 16, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#d8cdef'; ctx.lineWidth = 3; ctx.stroke();
+    const cur = g.q[0]; ctx.fillStyle = 'rgba(80,50,20,.15)'; ctx.beginPath(); ctx.ellipse(W / 2, 418, 96, 15, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(W / 2, 410, 92, 16, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#d8cdef'; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(W / 2, 408, 70, 9, 0, 3.6, 5.4); ctx.stroke();
     if (g.fall) { ctx.save(); ctx.globalAlpha = 1 - g.fall.t / 0.6; ctx.translate(W / 2 + g.fall.t * 140, 404 + g.fall.t * g.fall.t * 300); ctx.rotate(g.fall.t * 2); drawStack(ctx, 0, 0, g.fall.s, 1, g.fall.s.length); ctx.restore(); }
     drawStack(ctx, W / 2, 404, g.stack, 1, g.stack.length);
     if (cur && g.stack.length < cur.o.length) { const nx = cur.o[g.stack.length]; text(ctx, T('Tiếp theo: ', 'Next: ') + T(ING[nx][1], ING[nx][2]), W / 2, 214, 13, '#8a6440', 'center', 800); }
@@ -44,7 +49,7 @@ function add(g, api, i) { const c = g.q[0]; if (!c) return; const need = c.o[g.s
   if (i !== need) { g.fall = { s: g.stack.slice(), t: 0 }; g.stack = []; g.combo = 0; g.miss++; g.flash = 0.4; c.p -= 1; Hub.sound.tone(170, 0.12, 'square', 0.07); Hub.vibrate(40); api.shake(3); return; }
   g.stack.push(i); Hub.sound.tone(420 + g.stack.length * 50, 0.04, 'triangle', 0.07);
   if (g.stack.length === c.o.length) { g.combo++; g.best = Math.max(g.best, g.combo); if (g.combo >= 10) Hub.unlock('combo10'); const base = 4 + (c.o.length - 2) * 3, tip = Math.round(base * clamp(c.p / c.pm, 0, 1) * g.tipK), mult = 1 + Math.min(1, g.combo * 0.1), earn = Math.round((base + tip) * mult);
-    g.score += earn; g.served++; g.time += 1; api.P.text(W / 2, 360, '+' + earn, '#3fb47a'); api.P.burst(W / 2, 390, '#f2c14e', 14, 140, 200); Hub.sound.play('bonus'); g.stack = []; g.q.shift(); if (!g.q.length) { g.q.push(cust(g)); } g.next = Math.min(g.next, 1.2); } }
+    g.score += earn; g.served++; g.time += 1; api.P.text(W / 2, 360, '+' + earn, '#3fb47a'); api.P.burst(W / 2, 390, '#f2c14e', 14, 140, 200); api.P.ring(W / 2, 400, '#3fb47a', 70); Hub.vibrate(15); Hub.sound.play('bonus'); g.stack = []; g.q.shift(); if (!g.q.length) { g.q.push(cust(g)); } g.next = Math.min(g.next, 1.2); } }
 function drawStack(ctx, x, y, s, k, n) { let yy = y; for (let j = 0; j < n; j++) { const th = ING[s[j]][4] * k; drawIng(ctx, x, yy - th / 2, s[j], k); yy -= th + 1; } }
 function drawIng(ctx, x, y, i, k) { const w = 70 * k, c = ING[i][3]; ctx.fillStyle = c; ctx.strokeStyle = 'rgba(53,45,92,.2)'; ctx.lineWidth = 1.2; ctx.beginPath();
   if (i === 0) ctx.roundRect(x - w / 2, y - 7 * k, w, 14 * k, [3 * k, 3 * k, 8 * k, 8 * k]);

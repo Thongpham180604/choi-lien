@@ -8,6 +8,7 @@ function spawn(g) { const side = Math.random() < 0.5, z = g.zone, big = Math.ran
   if (z >= 1 && Math.random() < 0.08 + z * 0.02) return g.fish.push({ jelly: true, x: rand(40, W - 40), y: H + 30, vx: 0, vy: -rand(25, 45), r: 14, ph: rand(0, 6) });
   g.fish.push({ x: side ? -r * 2 : W + r * 2, y: rand(TOP + 20, H - 30), vx: (side ? 1 : -1) * sp, vy: 0, r: clamp(r, 5, 90), c: pick(FC), ph: rand(0, 6), shark: r > 55 }); }
 arcade({
+  goal: 150,
   perks: [['fin', '🐟', 'Vây khỏe', 'Strong fins', 'Bơi nhanh hơn 8%', 'Swim 8% faster', 3, 50], ['life', '❤️', 'Thêm mạng', 'Extra life', 'Thêm 1 mạng mỗi ván', '1 more life per run', 2, 120], ['grow', '🍤', 'Ăn khỏe', 'Big appetite', 'Lớn nhanh hơn 8%', 'Grow 8% faster', 3, 60]],
   coins: (s) => s / 6,
   W, H, modes: [['normal', '3 mạng', '3 lives'], ['hard', '1 mạng', '1 life']],
@@ -25,7 +26,7 @@ arcade({
     g.fish = g.fish.filter((f) => !f.gone && f.x > -200 && f.x < W + 200 && f.y > -60);
     for (const f of g.fish) { const dd = Math.hypot(f.x - g.x, f.y - g.y); if (dd > f.r + g.r * 0.85) continue;
       if (f.jelly || f.r > g.r * 1.02) { if (g.inv > 0) continue; g.lives--; g.inv = 1.6; api.shake(7); Hub.vibrate(80); Hub.sound.tone(150, 0.2, 'sawtooth', 0.08); api.P.burst(g.x, g.y, '#fff', 18, 160, 0); if (g.lives <= 0) return api.end(g.score, { title: f.jelly ? T('Bị sứa chích!', 'Jellyfish sting!') : T('Bị nuốt chửng!', 'Gobbled up!'), lines: [T('Vùng biển: ', 'Zone: ') + (g.zone + 1) + ' · ' + T(ZONES[g.zone % 5][2], ZONES[g.zone % 5][3]), T('Đã ăn: ', 'Fish eaten: ') + g.eaten] }); g.x = W / 2; g.y = TOP + 40; g.tx = g.x; g.ty = g.y; break; }
-      if (dd < g.r) { f.gone = true; g.mouth = 1; g.eaten++; const pts = Math.round(f.r * (1 + g.zone * 0.5)); g.score += pts; g.r = Math.sqrt(g.r * g.r + f.r * f.r * 0.22 * g.gr); api.P.text(f.x, f.y - 10, '+' + pts, '#fff'); Hub.sound.tone(380 + Math.min(500, g.r * 6), 0.05, 'triangle', 0.08);
+      if (dd < g.r) { f.gone = true; g.mouth = 1; api.P.ring(f.x, f.y, '#ffffff', f.r * 2.2, 0.3); g.eaten++; const pts = Math.round(f.r * (1 + g.zone * 0.5)); g.score += pts; g.r = Math.sqrt(g.r * g.r + f.r * f.r * 0.22 * g.gr); api.P.text(f.x, f.y - 10, '+' + pts, '#fff'); Hub.sound.tone(380 + Math.min(500, g.r * 6), 0.05, 'triangle', 0.08);
         if (f.r >= 30) Hub.unlock('big'); if (g.eaten >= 100) Hub.unlock('eat100'); } }
     if (g.r >= 46) { g.zone++; g.r = 13; g.score += 100 * g.zone; Hub.sound.play('unlock'); Hub.toast(T('🌊 Vùng biển mới: ', '🌊 New zone: ') + T(ZONES[g.zone % 5][2], ZONES[g.zone % 5][3])); for (const f of g.fish) if (f.r > 20) f.gone = true; g.inv = 1.5; if (g.zone >= 3) Hub.unlock('zone3'); if (g.zone >= 6) Hub.unlock('zone6'); }
     if (Math.random() < dt * 3) g.bub.push({ x: rand(0, W), y: H + 5, r: rand(2, 5) }); for (const b of g.bub) b.y -= 40 * dt; g.bub = g.bub.filter((b) => b.y > -10); },

@@ -34,6 +34,7 @@ function launch(g, n) {
 }
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return Math.hypot(px - ax - dx * t, py - ay - dy * t); }
 arcade({
+  goal: 20,
   perks: [['life', '❤️', 'Thêm mạng', 'Extra life', '+1 mạng (cổ điển)', '+1 life (classic)', 2, 100], ['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây (chế độ 60 giây)', '+5 s (timed mode)', 3, 60], ['guard', '🧯', 'Gỡ bom', 'Defuser', 'Bom đầu tiên không nổ', 'Your first bomb fizzles', 2, 150]],
   coins: (score) => score / 5,
   W, H, modes: [['classic', 'Cổ điển', 'Classic'], ['time', '60 giây', '60 seconds']],

@@ -47,7 +47,7 @@ arcade({
         if (t === u.id + 1) { kill(g, u, api); if (u.id === 0) return finish(g, api, T('Bạn cắt phải đuôi của chính mình!', 'You crossed your own trail!')); continue; }
         if (t) { const v = g.units[t - 1]; kill(g, v, api, u.id); if (v.id === 0 && !v.alive) return finish(g, api, T('Đuôi của bạn bị cắt!', 'Your trail was cut!')); }
         u.x = X; u.y = Y;
-        if (g.own[k] === u.id + 1) { if (g.units.length && [...g.tr].some((v) => v === u.id + 1)) { const got = capture(g, u); if (u.id === 0 && got) { Hub.sound.play('merge'); api.P.text(W / 2, H / 2 - 30, '+' + got, '#6c58bf'); if (got >= 150) Hub.unlock('big'); } } }
+        if (g.own[k] === u.id + 1) { if (g.units.length && g.tr.some((v) => v === u.id + 1)) { const got = capture(g, u); if (u.id === 0 && got) { Hub.sound.play('merge'); api.P.text(W / 2, H / 2 - 30, '+' + got, '#6c58bf', 20); api.P.ring((u.x - g.cx) * CS + CS / 2, (u.y - g.cy) * CS + CS / 2, '#7b68c8', 60 + Math.min(120, got)); api.shake(Math.min(6, 2 + got / 40)); Hub.vibrate(20); if (got >= 150) Hub.unlock('big'); } } }
         else g.tr[k] = u.id + 1; }
       for (const [v, by] of g.pendingKill) { kill(g, v, api, by); if (v.id === 0 && !v.alive) return finish(g, api, T('Bạn bị vây trọn!', 'You were enclosed!')); } g.pendingKill = [];
     }
@@ -70,7 +70,16 @@ arcade({
     // bảng xếp hạng
     panel(ctx, 8, 8, 132, 18 + g.units.length * 17, 10, 'rgba(255,255,255,.88)');
     g.units.map((u) => [u, share(g, u.id + 1)]).sort((a, b) => b[1] - a[1]).forEach(([u, s], i) => { ctx.fillStyle = COLS[u.id][0]; ctx.fillRect(16, 19 + i * 17, 10, 10); text(ctx, T(NAMES[u.id][0], NAMES[u.id][1]) + (u.alive ? '' : ' 💤'), 32, 28 + i * 17, 11.5, '#352d5c', 'left', 800); text(ctx, (s * 100).toFixed(1) + '%', 132, 28 + i * 17, 11.5, '#352d5c', 'right', 900); });
+    // bản đồ nhỏ toàn vùng (cập nhật 6 lần/giây)
+    if (api.state !== 'ready') { mmT -= 1 / 60; if (mmT <= 0 || !mm) { mmT = 0.16; drawMini(g); } const ms = 84, mx = W - ms - 10, my = H - ms - 10; panel(ctx, mx - 4, my - 4, ms + 8, ms + 8, 10, 'rgba(255,255,255,.88)'); ctx.imageSmoothingEnabled = false; ctx.drawImage(mm, mx, my, ms, ms); ctx.imageSmoothingEnabled = true;
+      ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 1.5; ctx.strokeRect(mx + g.cx / N * ms, my + g.cy / N * ms, W / CS / N * ms, H / CS / N * ms); }
     const sh = share(g, 1); panel(ctx, W - 118, 10, 108, 14, 7, 'rgba(255,255,255,.8)'); ctx.fillStyle = COLS[0][0]; ctx.fillRect(W - 116, 12, 104 * Math.min(1, sh / WIN), 10); text(ctx, T('Mục tiêu 50%', 'Goal 50%'), W - 64, 38, 10.5, '#352d5c', 'center', 800);
   }
 });
+let mm = null, mmT = 0, mmD = null;
+const RGB = COLS.map((c) => [1, 0].map((k) => { const n = parseInt(c[k].slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }));
+function drawMini(g) { if (!mm) { mm = document.createElement('canvas'); mm.width = mm.height = N; mmD = mm.getContext('2d').createImageData(N, N); } const d = mmD.data;
+  for (let i = 0; i < N * N; i++) { const o = g.own[i], t = g.tr[i], c = t ? RGB[t - 1][0] : o ? RGB[o - 1][1] : [247, 244, 251]; d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; }
+  for (const u of g.units) if (u.alive && u.x >= 0 && u.y >= 0 && u.x < N && u.y < N) { const i = (u.y * N + u.x) * 4; d[i] = d[i + 1] = d[i + 2] = u.id ? 60 : 30; }
+  mm.getContext('2d').putImageData(mmD, 0, 0); }
 function finish(g, api, title, won) { const pct = Math.round(g.best * 1000) / 10; api.end(Math.round(g.best * 1000), { won, title, lines: [T('Diện tích lớn nhất: ', 'Best share: ') + pct + '%', T('Hạ gục: ', 'Knockouts: ') + g.kos], format: (v) => (v / 10).toFixed(1) + '%' }); }
