@@ -1,0 +1,36 @@
+{
+  "name": "Bàn Xoay Gốm",
+  "name_en": "Pottery Wheel",
+  "desc": "Làm thợ gốm: định tâm cục đất trên bàn xoay, nặn theo dáng khách đặt, phủ men, vẽ viền, chấm bi, sóng nước rồi cho vào lò nung. Bán hàng, mua men và đất mới, trưng bày tác phẩm đẹp nhất.",
+  "desc_en": "Be a potter: center the clay on the wheel, throw it into the shape your customer ordered, glaze it, paint bands, dots and waves, then fire it in the kiln. Sell, buy new glazes and clays, and display your best work.",
+  "cat": "relax",
+  "tags": ["gom", "pottery", "nan", "sang tao", "creative", "thu gian", "asmr"],
+  "duration": "3–30",
+  "touch": true, "keyboard": false, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 263,
+  "added": "2026-12-20",
+  "cardMode": "earned",
+  "scoreFormat": "number",
+  "modes": [{ "id": "earned", "name": "Tổng thu nhập", "name_en": "Total earnings" }],
+  "help": "Mỗi khách đặt một món gốm: dáng (bát, ly, hũ, bình hoa, chai, hồ lô…), màu men và số đường viền.\n\n1. Định tâm: giữ ngón tay (hoặc chuột) lên cục đất đang lắc cho tới khi đầy thanh.\n2. Nặn: đường nét đứt là dáng khách muốn. Kéo ngón tay sát thành đất để bóp vào hoặc kéo ra. Đất giữ nguyên thể tích – bóp hẹp thì bình cao lên, kéo rộng thì bình thấp xuống. Xem % khớp dáng rồi bấm Xong dáng.\n3. Tráng men: chọn màu, bấm Phủ men để nhúng cả bình (chấm trắng = màu khách muốn). Chọn Viền / Chấm bi / Sóng / Lá rồi chạm hoặc kéo lên bình để vẽ theo vòng.\n4. Nung: bình vào lò và ra lò bóng loáng.\n\nGiá bán phụ thuộc mức khớp dáng, đúng men, đúng số viền và loại đất (sành ×1.2, sứ ×1.45). Bán nhiều để mở dáng mới (3/6/10/15 món). Mua men, hoa văn, đất và bàn xoay tốt hơn trong Cửa hàng. Món đẹp nhất mỗi dáng được đặt lên Kệ trưng bày.\n\nNặn tự do: chọn dáng bất kỳ và nặn thoải mái, không cần bán.",
+  "help_en": "Each customer orders a piece: a shape (bowl, cup, jar, vase, bottle, gourd…), a glaze colour and a number of bands.\n\n1. Centering: hold your finger (or the mouse) on the wobbling clay until the bar fills.\n2. Throwing: the dashed outline is the shape the customer wants. Drag along the clay wall to squeeze in or pull out. Clay keeps its volume – squeeze it thin and it grows taller, widen it and it gets shorter. Watch the match % and press Shape done.\n3. Glazing: pick a colour and press Dip to glaze the whole piece (white dot = the customer's colour). Pick Band / Dots / Waves / Leaves and tap or drag on the piece to paint a ring.\n4. Firing: into the kiln it goes and out it comes, glossy.\n\nThe price depends on shape match, correct glaze, correct band count and clay (stoneware ×1.2, porcelain ×1.45). Sell more to unlock new shapes (3/6/10/15 pieces). Buy glazes, patterns, clays and better wheels in the Shop. Your best piece of each shape goes on the Display shelves.\n\nFree throwing: pick any shape and throw at your leisure, nothing to sell.",
+  "controls": {
+    "touch": "Giữ ngón tay lên đất để định tâm · Kéo sát thành đất để nặn · Chạm / kéo lên bình để vẽ men",
+    "touch_en": "Hold a finger on the clay to center · Drag along the wall to shape · Tap / drag on the piece to paint",
+    "keyboard": "Chuột: giữ để định tâm, kéo để nặn và vẽ · Enter: bước tiếp theo · Esc: về xưởng",
+    "keyboard_en": "Mouse: hold to center, drag to shape and paint · Enter: next step · Esc: back to the studio"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🏺", "name": "Món gốm đầu tay", "name_en": "First piece", "desc": "Nung xong món gốm đầu tiên", "desc_en": "Fire your first piece" },
+    { "id": "m90", "icon": "🎯", "name": "Tay nghề vững", "name_en": "Steady hands", "desc": "Khớp dáng từ 90%", "desc_en": "Reach a 90% shape match" },
+    { "id": "m96", "icon": "💎", "name": "Nghệ nhân", "name_en": "Master potter", "desc": "Khớp dáng từ 96%", "desc_en": "Reach a 96% shape match" },
+    { "id": "perfect", "icon": "😍", "name": "Đúng ý khách", "name_en": "Exactly right", "desc": "Đúng dáng (88%+), đúng men, đúng số viền", "desc_en": "Right shape (88%+), glaze and band count" },
+    { "id": "sold10", "icon": "🛍️", "name": "Mười món", "name_en": "Ten sold", "desc": "Bán 10 món gốm", "desc_en": "Sell 10 pieces" },
+    { "id": "sold40", "icon": "🏪", "name": "Lò gốm nổi tiếng", "name_en": "Famous kiln", "desc": "Bán 40 món gốm", "desc_en": "Sell 40 pieces" },
+    { "id": "gallery", "icon": "🖼️", "name": "Kệ đầy đủ", "name_en": "Full shelves", "desc": "Trưng bày đủ 10 dáng gốm", "desc_en": "Display all 10 shapes" },
+    { "id": "allglaze", "icon": "🎨", "name": "Bảng men đầy đủ", "name_en": "Full palette", "desc": "Sở hữu cả 10 màu men", "desc_en": "Own all 10 glazes" },
+    { "id": "rich", "icon": "💰", "name": "Nghìn xu", "name_en": "A thousand coins", "desc": "Kiếm tổng cộng 1.000 xu", "desc_en": "Earn 1,000 coins in total" }
+  ]
+}
