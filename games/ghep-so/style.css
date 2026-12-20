@@ -71,3 +71,4 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
   .app > .board-wrap { grid-column: 2; grid-row: 1; width: min(calc(100vw - clamp(190px, 22vw, 300px) - 80px), calc(100dvh - 70px)); }
   .app > .foot { grid-column: 2; grid-row: 2; }
 }
+.acts button { min-width: 44px; }
