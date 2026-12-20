@@ -4,7 +4,8 @@
 (function () {
   'use strict';
   var G = window.GG; if (!G) return;
-  var Core = G.Core, I = G.I, t = G.t, $ = G.$, esc = G.esc, ic = G.ic, en = G.en, main = G.main;
+  var Core = G.Core, I = G.I, t = G.t, $ = G.$, esc = G.esc, ic = G.ic, en = G.en;
+  function vw() { return G.view ? G.view() : G.main; } // [w16-perf] nơi vẽ trang game (cạnh trang chủ đang được giữ ẩn)
   function L(vi, en_) { return en() ? en_ : vi; }
   function rm() { return G.rm(); }
 
@@ -31,7 +32,7 @@
       if (c === 'menu') { var o = !bar.classList.contains('open'); bar.classList.toggle('open', o); b.setAttribute('aria-expanded', o); if (o) barT = setTimeout(close, 5000); return; }
       if (c === 'more') { popOpen(bar, b.getAttribute('aria-expanded') !== 'true'); return; }
       popOpen(bar, false);
-      if (c === 'info') { var inf = $('#info'); G.unpin(); if (inf) inf.scrollIntoView({ behavior: G.smooth(), block: 'start' }); return; }
+      if (c === 'info') { var inf = $('#info'); G.unpin(); ensureInfo(G.by()[slug]); if (inf) inf.scrollIntoView({ behavior: G.smooth(), block: 'start' }); return; }
       if (c === 'pause') G.send('toggle-pause');
       else if (c === 'restart') G.send('restart');
       else if (c === 'help') G.send('help');
@@ -80,6 +81,7 @@
     var slug = g.slug;
     var muted = !!Core.settings().muted[slug], fav = G.isFav(slug);
     var best = Core.best(slug, g.cardMode || '_best');
+    var main = vw();
     main.innerHTML =
       '<div class="game-page" style="--hue:' + G.hueOf(g) + '"><span class="gp-amb" aria-hidden="true"><img src="' + G.art(g) + '" alt="" width="320" height="240"></span><div class="ctrlbar" role="toolbar" aria-label="' + esc(G.gName(g)) + '">' +
       '<a class="cbtn back" href="#/" aria-label="' + t('exit') + '">' + ic('left') + '<span class="lbl">' + t('exit') + '</span></a>' +
@@ -98,7 +100,7 @@
       '</div>' +
       '<div class="stage' + (g.orientation === 'landscape' ? ' landscape' : '') + '" id="stage">' + loader(g) + miniBar(g, muted, 'mini', true) + '</div>' +
       '<button class="gp-down" data-c="info" aria-label="' + t('details') + '">' + ic('info') + '<span>' + L('Cách chơi, thành tích & bảng điểm', 'How to play, achievements & scores') + '</span>' + ic('right', 'gp-dn') + '</button>' +
-      '<div class="wrap"><div class="gd" id="info">' + skel() + '</div></div></div>';
+      '<div class="wrap"><div class="gd gd-off" id="info">' + skel() + '</div></div></div>';
     var stage = $('#stage');
     var frameEl = newFrame(g);
     var loadTimer = setTimeout(function () {
@@ -106,12 +108,18 @@
       if (!navigator.onLine && l) l.innerHTML = ic('wifi') + '<div style="text-align:center">' + t('loadErr') + '<br><br><button class="btn" id="retry">' + ic('restart') + t('tryAgain') + '</button></div>';
       var rr = $('#retry'); if (rr) rr.onclick = function () { render(g); };
     }, 8000);
-    frameEl.onload = function () { G.pushGuard(); clearTimeout(loadTimer); hideLoader(); G.pinTop(1500); G.focusFrame(); safeArea(); sendNext(g); };
+    frameEl.onload = function () {
+      clearTimeout(loadTimer);
+      if (G.frame() !== frameEl || G.cur() !== slug) return; // đã rời trang (khung cũ đang được gỡ)
+      G.pushGuard(); hideLoader(); G.pinTop(1500); G.focusFrame(); safeArea(); sendNext(g); lazyInfo(g, 900);
+    };
     stage.insertBefore(frameEl, stage.firstChild);
     bindBar(main.querySelector('.ctrlbar'), slug, stage);
     bindBar(stage.querySelector('.prem-bar'), slug, stage);
-    main.querySelector('.gp-down').onclick = function () { var inf = $('#info'); G.unpin(); if (inf) inf.scrollIntoView({ behavior: G.smooth(), block: 'start' }); };
-    info(g);
+    main.querySelector('.gp-down').onclick = function () { var inf = $('#info'); G.unpin(); ensureInfo(g); if (inf) inf.scrollIntoView({ behavior: G.smooth(), block: 'start' }); };
+    // [w16-perf] phần chi tiết bên dưới (cách chơi, thành tích, bảng điểm…) vẽ sau khi game đã tải và trình duyệt rảnh,
+    // hoặc ngay khi người chơi cuộn/bấm tới – không tranh CPU với lúc game đang khởi động
+    lazyInfo(g, 6000);
     G.pinTop();
   }
   function skel() { return '<div class="gd-sk"><i></i><i></i><i></i></div>'; }
@@ -130,6 +138,7 @@
       (st.time ? '<span class="pss">' + ic('clock') + '<b>' + esc(G.fmtDur(st.time)) + '</b><small>' + t('timePlayed') + '</small></span>' : '') +
       (n ? '<span class="pss pss-ach">' + ic('medal') + '<b>' + got + '/' + n + '</b><small>' + t('achievements') + '</small><i class="pss-bar"><i style="width:' + Math.round(got * 100 / n) + '%"></i></i></span>' : '') + '</div>' : '';
     var ori = g.orientation === 'landscape' ? '<span class="ps-ori">' + rotIc() + L('Chơi ngang đẹp nhất – trên điện thoại game tự xoay', 'Best in landscape – rotates itself on phones') + '</span>' : '';
+    var main = vw();
     main.innerHTML = '<div class="prem-page' + (g.orientation === 'landscape' ? ' landscape' : '') + '" id="stage" style="--pc:' + esc(g.accent || '#8f7dff') + '">' +
       '<div class="ps' + (g.keyart ? '' : ' svg') + '" id="ps"><img class="ps-bg" src="' + G.art(g, true) + '"' + G.artSet(g) + ' sizes="100vw" alt="" width="1280" height="720" fetchpriority="high" style="view-transition-name:gart">' +
       '<span class="ps-vig" aria-hidden="true"></span><span class="ps-grain" aria-hidden="true"></span>' +
@@ -152,7 +161,7 @@
       // màn chờ ở lại làm lớp chuyển cảnh (mờ dần khi game sẵn sàng), không chặn chạm/nhấp vào game
       function done() { if (!ps || !ps.parentNode) return; ps.classList.add('gone'); setTimeout(function () { if (ps.parentNode) ps.remove(); }, rm() ? 0 : 520); }
       if (ps) { ps.classList.add('starting'); setTimeout(done, 4000); }
-      frameEl.onload = function () { G.pushGuard(); G.focusFrame(); safeArea(); sendNext(g); setTimeout(done, rm() ? 0 : 250); };
+      frameEl.onload = function () { if (G.frame() !== frameEl || G.cur() !== slug) return; G.pushGuard(); G.focusFrame(); safeArea(); sendNext(g); setTimeout(done, rm() ? 0 : 250); };
       stage.insertBefore(frameEl, ps || bar);
     }
     $('#psFs').onclick = function () { start(true); };
@@ -262,7 +271,7 @@
       var pl = $('[data-pl]'); if (pl) pl.textContent = d.data ? t('resume') : t('pause');
     } else if (d.type === 'next') goNext();
     else if (d.type === 'mute') syncMute(!!Core.settings().muted[d.slug]);
-    else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { if (g && $('#info')) { clearTimeout(msg.t); msg.t = setTimeout(function () { if (G.cur() === g.slug) info(g); }, 300); } }
+    else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var bx = $('#info'); if (g && bx && bx.dataset.done) { bx.dataset.dirty = 1; clearTimeout(msg.t); msg.t = setTimeout(function () { if (G.cur() === g.slug) infoIfSeen(g); }, 600); } }
   }
 
   // ---------- sơ đồ điều khiển: bàn phím thu nhỏ + chuột + cử chỉ cảm ứng ----------
@@ -370,9 +379,42 @@
       return '<li' + (me && s.n === me ? ' class="me"' : '') + '><span class="rk">' + (k + 4) + '</span><span class="nm">' + esc(s.n || '—') + '</span><b>' + esc(G.fmtScore(g, s.s, mode)) + '</b><small>' + G.fmtDate(s.d) + '</small></li>';
     }).join('') + '</ol>' : '');
   }
+  // [w16-perf] vẽ phần chi tiết: khi rảnh (sau ms) hoặc khi khung chi tiết sắp lọt vào màn hình; sau đó chỉ vẽ lại khi đang nhìn thấy
+  var infoObs = null, offObs = null;
+  function lazyInfo(g, ms) {
+    var box = $('#info'); if (!box || box.dataset.done) return;
+    clearTimeout(box._lt);
+    var go = function () { if (G.cur() === g.slug && box.isConnected) ensureInfo(g); };
+    box._lt = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else go(); }, ms);
+    if (infoObs) infoObs.disconnect();
+    if ('IntersectionObserver' in window) {
+      infoObs = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting || !e.target.isConnected) return; if (!e.target.dataset.done || e.target.dataset.dirty) ensureInfo(G.by()[G.cur()] || g);
+        });
+      }, { rootMargin: '300px 0px' });
+      infoObs.observe(box);
+      // khuất màn hình: dừng mọi hiệu ứng lặp của phần chi tiết (chúng chạy chung luồng với game, gây giật khi đang chơi)
+      if (offObs) offObs.disconnect();
+      offObs = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('gd-off', !e.isIntersecting); }); }, { rootMargin: '-48px 0px' });
+      offObs.observe(box);
+    }
+  }
+  function ensureInfo(g) { var box = $('#info'); if (!g || !box) return; if (!box.dataset.done || box.dataset.dirty) info(g); }
+  function infoIfSeen(g) { var box = $('#info'); if (!box) return; var r = box.getBoundingClientRect(); if (r.top < innerHeight + 300 && r.bottom > -300) info(g); }
+  // chi tiết của MỘT game: đọc thẳng games/<slug>/game.json (khung game cũng đọc file này nên thường đã có sẵn) thay vì cả details.json ~1 MB
+  function oneDetails(g, cb) {
+    fetch('games/' + g.slug + '/game.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      ['desc', 'help', 'help_en', 'controls', 'achievements', 'tags', 'modes'].forEach(function (k) { if (j[k] !== undefined) g[k] = j[k]; });
+      if (!g.achievements) g.achievements = [];
+      cb();
+    }).catch(function () { G.details(cb); });
+  }
   function info(g) {
     var box = $('#info'); if (!box) return;
-    if (!g.achievements && !g._det) { g._det = 1; return G.details(function () { if (G.cur() === g.slug) info(g); }); }
+    if (g._det === 1) return; // đang tải chi tiết – vẽ khi xong
+    if (!g.achievements && !g._det) { g._det = 1; return oneDetails(g, function () { g._det = 2; if (G.cur() === g.slug) info(g); }); }
+    box.dataset.done = 1; delete box.dataset.dirty;
     if (en() && !g.desc_en) return G.loadEn(function () { g.desc_en = g.desc_en || ' '; if (G.cur() === g.slug) info(g); });
     var sheet = box.classList.contains('in-sheet');
     var help = I.pick(g, 'help') || '', ctl = g.controls || {};

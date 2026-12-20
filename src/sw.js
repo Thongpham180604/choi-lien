@@ -17,6 +17,7 @@ var SHELL = 'cl-shell-' + VERSION;
 var GAMES = 'cl-games';
 var PRECACHE = __PRECACHE__;
 var NAV_WAIT = 3500;
+var GAME_WAIT = 2500;
 
 self.addEventListener('install', function (e) {
   // cache: 'reload' – bỏ qua bộ nhớ đệm HTTP để bản tải sẵn chắc chắn là bản mới nhất
@@ -115,8 +116,10 @@ self.addEventListener('fetch', function (e) {
   var p = url.pathname;
   var inGames = p.indexOf('/games/') >= 0;
   if (req.mode === 'navigate' && !inGames) { e.respondWith(networkFirst(e, req, url, SHELL, isAppShellNav(url) ? NAV_WAIT : 0)); return; }
-  if (/\/(games\.json|manifest\.webmanifest)$/.test(p)) { e.respondWith(networkFirst(e, req, url, SHELL, 0)); return; }
+  // [w16-perf] mạng chập chờn (bắt được sóng mà không tải được): có bản lưu thì chỉ chờ mạng GAME_WAIT ms rồi dùng bản lưu –
+  // không còn cảnh vào game/mở trang đứng hình hàng chục giây rồi báo lỗi. Mạng tốt thì vẫn luôn lấy bản mới nhất.
+  if (/\/(games\.json|manifest\.webmanifest)$/.test(p)) { e.respondWith(networkFirst(e, req, url, SHELL, GAME_WAIT)); return; }
   // game files: network first so every update shows at once; cache only as offline fallback
-  if (inGames) { e.respondWith(networkFirst(e, req, url, GAMES, 0)); return; }
+  if (inGames) { e.respondWith(networkFirst(e, req, url, GAMES, GAME_WAIT)); return; }
   e.respondWith(cacheFirst(req));
 });

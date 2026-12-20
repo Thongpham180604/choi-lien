@@ -10,7 +10,11 @@
   var currentSlug = null, frameEl = null, prevHash = location.hash, backHome = false, booted = false;
   function assign(a, b) { for (var k in b) a[k] = b[k]; return a; }
   // thoát game: nếu trang trước là trang chủ thì lùi lịch sử (để vuốt quay lại không nhảy vào game lần nữa)
-  function goHome() { var g = history.state && history.state.guard ? 1 : 0; if (backHome) { backHome = false; history.go(-1 - g); } else location.hash = '#/'; }
+  // [w16-perf] lùi lịch sử của trình duyệt mất 150–300 ms (điện thoại còn lâu hơn) trước khi có hashchange → vẽ trang chủ NGAY rồi mới lùi;
+  // khi hashchange tới mà đã đúng trang chủ thì bỏ qua (không vẽ lại lần nữa)
+  var fastHome = false;
+  function isHomeHash(x) { return !x || x === '#' || x === '#/'; }
+  function goHome() { var g = history.state && history.state.guard ? 1 : 0; if (backHome) { backHome = false; fastHome = true; route('#/'); history.go(-1 - g); } else location.hash = '#/'; }
   // chặn nút quay lại khi đang trong game: hỏi game lùi một bước trước, game không lùi được mới thoát ra
   var backCb = null;
   function pushGuard() { if (history.pushState && !(history.state && history.state.guard)) history.pushState({ gg: 1, guard: 1 }, '', location.href); }
@@ -273,6 +277,8 @@
   // chuyển cảnh: ảnh thẻ game "bay" thành màn tải của trang chơi (View Transitions; bỏ qua khi giảm chuyển động)
   var morphEl = null;
   function morphFrom(img) { if (!document.startViewTransition || rm()) return; if (morphEl) morphEl.style.viewTransitionName = ''; morphEl = img; img.style.viewTransitionName = 'gart'; }
+  // [w16-perf] chạm/nhấn xuống một thẻ game: nạp sẵn mã trang chơi (play.js…) ngay, trước cả khi nhả tay
+  main.addEventListener('pointerdown', function (e) { if (!GG.play && e.target.closest && e.target.closest('a[href^="#/g/"]')) need(function () { /* */ }); }, { passive: true });
   main.addEventListener('click', function (e) {
     var a = e.target.closest('a.card, a.pcard, a.daily-card, a.gotd'); if (!a) return;
     var im = a.querySelector('img'); if (im) morphFrom(im);
@@ -280,31 +286,44 @@
 
   // ---------- trang chủ ----------
   var heroTimer = 0, rsObs = null;
+  // [w16-perf] các khối trang chủ đổi theo lần chơi (Chơi tiếp, Dành cho bạn, bảng cấp, thử thách ngày, "Vì bạn đã chơi", Yêu thích, nút chơi tiếp):
+  // mỗi khối nằm trong một ô <div data-slot style="display:contents"> để khi thoát game chỉ vẽ lại đúng các ô này (không dựng lại cả trang)
+  function homeSlots() {
+    var r = recent().map(function (s) { return BY[s]; });
+    var fv = favs().filter(function (s) { return BY[s]; }).map(function (s) { return BY[s]; });
+    var o = {};
+    // [w15-home] "Chơi tiếp": ván đang dở lên trước, rồi game vừa chơi
+    var cont = r.filter(function (g) { return hasSave(g.slug); }).concat(r.filter(function (g) { return !hasSave(g.slug); })).slice(0, 10);
+    o.cont = shelf(t('continue'), cont, { ic: 'play', hue: '#3ddc97', wide: true, sub: t('recentSub') });
+    var lk = (Core.get('likes', []) || []).filter(function (c) { return I.CATS[c]; });
+    o.fy = lk.length ? shelf(t('forYou'), GAMES.filter(function (g) { return !g.premium && lk.some(function (c) { return inCat(g, c); }) && plays(g.slug) === 0; }).sort(daySort).slice(0, 14), { ic: 'target', hue: '#ff6b81', sub: t('forYouSub') }) : '';
+    o.dash = dashHtml();
+    o.daily = dailySection();
+    o.bec = '';
+    if (r[0]) {
+      var seen = {}; r.forEach(function (g) { seen[g.slug] = 1; });
+      var like = GAMES.filter(function (g) { return !seen[g.slug] && inCat(g, r[0].cat); }).sort(function (a, b) { return popRank(b) - popRank(a) || a._i - b._i; }).slice(0, 12);
+      o.bec = shelf(t('becausePlayed', { g: gName(r[0]).split(':')[0] }), like, { ic: 'compass', hue: catHue(r[0].cat), sub: t('becauseSub') });
+    }
+    o.fav = shelf(t('favorites'), fv, { ic: 'heart', hue: '#ff6b81', empty: r.length ? t('favEmpty') : '' });
+    o.rs = resumePill(r[0]);
+    o.r = r;
+    return o;
+  }
+  function slot(k, html) { return '<div data-slot="' + k + '" style="display:contents">' + html + '</div>'; }
+  function daySort(a, b) { return popRank(b) - popRank(a) || Core.hashStr(a.slug + Core.dayKey()) % 7 - Core.hashStr(b.slug + Core.dayKey()) % 7; }
   function renderHome() {
     document.body.classList.remove('in-game');
     assign(ui, DEF_UI); ui.limit = PAGE;
     shelfN = 0;
-    var r = recent().map(function (s) { return BY[s]; });
-    var fv = favs().filter(function (s) { return BY[s]; }).map(function (s) { return BY[s]; });
+    var S = homeSlots(), r = S.r;
     var html = '<div class="wrap view home">';
     if (!Core.storageOK) html += '<p class="notice">' + ic('lock') + t('storageOff') + '</p>';
     html += premiumSection();
     html += '<div id="instSlot">' + instBanner() + '</div>';
     if (!Core.get('onb', 0) && !r.length) html += onbHtml();
-    // [w15-home] "Chơi tiếp": ván đang dở lên trước, rồi game vừa chơi
-    var cont = r.filter(function (g) { return hasSave(g.slug); }).concat(r.filter(function (g) { return !hasSave(g.slug); })).slice(0, 10);
-    html += shelf(t('continue'), cont, { ic: 'play', hue: '#3ddc97', wide: true, sub: t('recentSub') });
-    var lk = (Core.get('likes', []) || []).filter(function (c) { return I.CATS[c]; });
-    var daySort = function (a, b) { return popRank(b) - popRank(a) || Core.hashStr(a.slug + Core.dayKey()) % 7 - Core.hashStr(b.slug + Core.dayKey()) % 7; };
+    html += slot('cont', S.cont) + slot('fy', S.fy) + slot('dash', S.dash) + slot('daily', S.daily) + slot('bec', S.bec);
     var np = GAMES.filter(function (g) { return !g.premium; });
-    if (lk.length) html += shelf(t('forYou'), np.filter(function (g) { return lk.some(function (c) { return inCat(g, c); }) && plays(g.slug) === 0; }).sort(daySort).slice(0, 14), { ic: 'target', hue: '#ff6b81', sub: t('forYouSub') });
-    html += dashHtml();
-    html += dailySection();
-    if (r[0]) {
-      var seen = {}; r.forEach(function (g) { seen[g.slug] = 1; });
-      var like = GAMES.filter(function (g) { return !seen[g.slug] && inCat(g, r[0].cat); }).sort(function (a, b) { return popRank(b) - popRank(a) || a._i - b._i; }).slice(0, 12);
-      html += shelf(t('becausePlayed', { g: gName(r[0]).split(':')[0] }), like, { ic: 'compass', hue: catHue(r[0].cat), sub: t('becauseSub') });
-    }
     html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }), { ic: 'star', hue: '#ffc95c', big: true });
     function durMax(g) { var m = String(g.duration).match(/(\d+)\s*$/); return m ? +m[1] : 99; }
     var qk = np.filter(function (g) { return durMax(g) <= 3; });
@@ -312,14 +331,52 @@
     html += shelf(t('newest'), np.slice().sort(function (a, b) { return String(b.added).localeCompare(String(a.added)) || a._i - b._i; }).slice(0, 16), { ic: 'flame', hue: '#ff8a3d', sub: t('newestSub') });
     var duo = np.filter(function (g) { return (g.players || [1]).indexOf(2) >= 0; });
     html += shelf(t('duoT'), duo.slice().sort(function (a, b) { return popRank(b) - popRank(a) || a._i - b._i; }).slice(0, 14), { ic: 'users', hue: '#a98bff', sub: t('duoSub'), href: '#/kham-pha?ply=2', total: duo.length });
-    html += shelf(t('favorites'), fv, { ic: 'heart', hue: '#ff6b81', empty: r.length ? t('favEmpty') : '' });
+    html += slot('fav', S.fav);
     html += catExplorer();
     html += allSection() + '</div>';
-    html += resumePill(r[0]);
-    main.innerHTML = html;
+    html += slot('rs', S.rs);
+    main.innerHTML = '<div class="hroot">' + html + '</div>';
     bindList();
     bindHome();
     startHero();
+  }
+  // [w16-perf] giữ nguyên trang chủ khi vào game: trang chủ nằm trong <div class="hroot">, khi chơi chỉ được ẩn bằng content-visibility:hidden
+  // (trình duyệt giữ sẵn bố cục, không vẽ, không tốn gì) và trang game vẽ vào <div id="gview"> bên cạnh. Thoát game: hiện lại trong ~2 ms
+  // thay vì dựng lại cả trang (~150 ms, hơn nữa trên điện thoại chậm); ảnh đã giải mã, vị trí cuộn, hàng ngang, bộ lọc còn nguyên.
+  // Chỉ vẽ lại các ô phụ thuộc lần chơi + thẻ của game vừa chơi.
+  var homeKeep = null, viewEl = null;
+  function stashHome() {
+    var root = main.querySelector(':scope > .hroot');
+    if (!root || !root.querySelector('.view.home') || root.querySelector('#onb')) { homeKeep = null; return; }
+    homeKeep = { el: root, lang: I.lang(), day: Core.dayKey(), t: Date.now(), slugs: {} };
+    root.classList.add('hkeep'); root.setAttribute('aria-hidden', 'true'); root.inert = true;
+  }
+  // nơi vẽ trang game: cạnh trang chủ đang cất (nếu có), không thì cả <main>
+  function gameView() {
+    if (!homeKeep || !homeKeep.el.isConnected) { homeKeep = null; return (viewEl = main); }
+    var gv = main.querySelector(':scope > #gview');
+    if (!gv) { gv = document.createElement('div'); gv.id = 'gview'; main.appendChild(gv); }
+    return (viewEl = gv);
+  }
+  function restoreHome() {
+    var k = homeKeep; homeKeep = null;
+    if (!k || !k.el.isConnected || k.lang !== I.lang() || k.day !== Core.dayKey() || Date.now() - k.t > 36e5) return false;
+    for (var s in k.slugs) if (!BY[s] || BY[s].premium) return false;
+    document.body.classList.remove('in-game');
+    // trang game: ẩn ngay, gỡ (và hủy khung game) sau khi trang chủ đã hiện – việc dọn dẹp không chặn khung hình đầu
+    var old = [].slice.call(main.childNodes).filter(function (n) { return n !== k.el; });
+    old.forEach(function (n) { if (n.nodeType === 1) { n.style.display = 'none'; n.removeAttribute('id'); n.querySelectorAll('[id]').forEach(function (x) { x.removeAttribute('id'); }); } else n.remove(); });
+    setTimeout(function () { requestAnimationFrame(function () { setTimeout(function () { old.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); }); }, 0); }); }, 0);
+    k.el.classList.remove('hkeep'); k.el.removeAttribute('aria-hidden'); k.el.inert = false;
+    viewEl = null;
+    var S = homeSlots();
+    main.querySelectorAll('.hroot [data-slot]').forEach(function (el) { var h = S[el.dataset.slot]; if (h != null && el.innerHTML !== h) el.innerHTML = h; });
+    Object.keys(k.slugs).forEach(function (s) {
+      main.querySelectorAll('.hroot a.card[data-slug="' + s + '"]:not(.wcard)').forEach(function (c) { if (c.closest('[data-slot]')) return; var d = document.createElement('div'); d.innerHTML = card(BY[s]); if (c.className !== d.firstChild.className) d.firstChild.className = c.className; c.replaceWith(d.firstChild); });
+    });
+    bindList();
+    bindHome(true);
+    return true;
   }
   // lời chào lần đầu: nằm ngay trong trang (không chặn thao tác), chọn thể loại thích để có hàng "Dành cho bạn"
   function onbHtml() {
@@ -482,12 +539,13 @@
     function restart() {
       hero.querySelectorAll('.hc-th').forEach(function (b, k) { b.setAttribute('aria-current', 'false'); if (k === cur) { void b.offsetWidth; b.setAttribute('aria-current', 'true'); } });
     }
-    function sync() { hero.classList.toggle('paused', !!(hold || stop)); if (pp) { pp.innerHTML = ic(stop ? 'play' : 'pause'); pp.setAttribute('aria-label', t(stop ? 'resume' : 'pause')); pp.setAttribute('aria-pressed', stop); } }
+    var off = 0;
+    function sync() { hero.classList.toggle('paused', !!(hold || stop || off)); if (pp) { pp.innerHTML = ic(stop ? 'play' : 'pause'); pp.setAttribute('aria-label', t(stop ? 'resume' : 'pause')); pp.setAttribute('aria-pressed', stop); } }
     var st = 0;
     tr.addEventListener('scroll', function () { clearTimeout(st); st = setTimeout(function () { var i = Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, n > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : tr.clientWidth))); if (i !== cur) mark(i); }, 90); }, { passive: true });
     hero.addEventListener('animationend', function (e) {
       if (!e.target.matches('.hc-th[aria-current="true"]') || !/^hc/.test(e.animationName)) return;
-      if (document.hidden) restart(); else if (!hold && !stop && !rm()) go(cur + 1);
+      if (document.hidden || off) restart(); else if (!hold && !stop && !rm()) go(cur + 1);
     });
     hero.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hi],#hcPP'); if (!b) return;
@@ -497,6 +555,8 @@
     function pause(on) { return function () { hold = on; sync(); }; }
     hero.addEventListener('mouseenter', pause(1)); hero.addEventListener('mouseleave', pause(0));
     hero.addEventListener('focusin', pause(1)); hero.addEventListener('focusout', pause(0));
+    // [w16-perf] băng rôn đã cuộn khuất: dừng vạch tiến độ (không tốn khung hình khi không ai nhìn thấy)
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { off = es[0].isIntersecting ? 0 : 1; sync(); }).observe(hero);
     sync();
   }
   function dailySection() {
@@ -511,12 +571,12 @@
       }).join('') + '</div></section>';
   }
   // các hàng ngang: mũi tên trái/phải tự mờ khi đã cuộn tới đầu/cuối
-  function arrows(r) {
-    var sec = r.closest('.section'); if (!sec) return;
-    var b = sec.querySelectorAll('[data-sc]'); if (b.length < 2) return;
-    var mx = r.scrollWidth - r.clientWidth - 4;
-    b[0].disabled = r.scrollLeft <= 4; b[1].disabled = r.scrollLeft >= mx;
-    sec.classList.toggle('fade-l', r.scrollLeft > 4); sec.classList.toggle('fade-r', r.scrollLeft < mx);
+  // [w16-perf] đọc hết kích thước trước rồi mới ghi (không ép trình duyệt tính lại bố cục cho từng hàng)
+  function arrows(r) { arrowsAll([r]); }
+  function arrowsAll(rows) {
+    var w = [];
+    rows.forEach(function (r) { var sec = r.closest('.section'); if (!sec) return; var b = sec.querySelectorAll('[data-sc]'); if (b.length < 2) return; w.push([sec, b, r.scrollLeft, r.scrollWidth - r.clientWidth - 4]); });
+    w.forEach(function (x) { var sl = x[2], mx = x[3]; x[1][0].disabled = sl <= 4; x[1][1].disabled = sl >= mx; x[0].classList.toggle('fade-l', sl > 4); x[0].classList.toggle('fade-r', sl < mx); });
   }
   function bindList() {
     main.onchange = function (e) { var s = e.target.closest('[data-f]'); if (s) { ui[s.dataset.f] = s.value; ui.limit = PAGE; refreshGrid(); } };
@@ -530,9 +590,13 @@
       else if (m.dataset.rsx) { try { sessionStorage.setItem('gg-rs', m.dataset.rsx); } catch (er) { /* */ } var p = $('#resume'); if (p) { p.classList.add('bye'); setTimeout(function () { p.remove(); }, rm() ? 0 : 260); } }
       else if (m.dataset.sc) { var r = document.getElementById(m.dataset.for); if (r) r.scrollBy({ left: (+m.dataset.sc) * r.clientWidth * 0.85, behavior: smooth() }); }
     };
-    main.querySelectorAll('.row').forEach(function (r) { arrows(r); r.addEventListener('scroll', function () { arrows(r); }, { passive: true }); });
+    var rows = [].slice.call(main.querySelectorAll('.row'));
+    // đo hàng ngang sau khung hình đầu (không ép tính bố cục cả trang ngay khi đang vẽ trang chủ)
+    var fresh = rows.filter(function (r) { return !r._ab; });
+    requestAnimationFrame(function () { setTimeout(function () { arrowsAll(fresh.filter(function (r) { return r.isConnected; })); }, 0); });
+    rows.forEach(function (r) { if (r._ab) return; r._ab = 1; r.addEventListener('scroll', function () { arrows(r); }, { passive: true }); });
   }
-  function bindHome() {
+  function bindHome(partial) {
     var rb = $('#randomBtn');
     if (rb) rb.onclick = function () {
       // xáo vài game trên nút rồi mới vào (vui hơn bấm là nhảy luôn)
@@ -548,7 +612,8 @@
     };
     var ob = $('#offlineBtn');
     if (ob) ob.onclick = function () { need(function () { GG.pages.downloadAll(ob); }); };
-    bindInst(); bindOnb(); bindCx();
+    if (!partial) { bindInst(); bindOnb(); bindCx(); }
+    if (rsObs) { rsObs.disconnect(); rsObs = null; }
     // nút "chơi tiếp" chỉ hiện khi đã cuộn qua hàng "Chơi tiếp" (không trùng lặp ngay đầu trang)
     var rp = $('#resume'), ws = main.querySelector('.shelf.wide');
     if (rp && ws && 'IntersectionObserver' in window) {
@@ -567,11 +632,14 @@
     if (g.premium) document.body.classList.add('in-prem');
     currentSlug = slug;
     pushRecent(slug);
+    gameView();
     GG.play.render(g);
   }
   function send(cmd, data) { if (frameEl && frameEl.contentWindow) frameEl.contentWindow.postMessage({ hub: 1, cmd: cmd, data: data }, location.origin); }
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || e.data.hub !== 1) return;
+    // [w16-perf] chỉ nghe khung game đang mở (khung cũ đang được gỡ không làm lẫn trạng thái game mới)
+    if (!frameEl || e.source !== frameEl.contentWindow) return;
     var d = e.data;
     if (d.type === 'backres') { if (backCb && currentSlug && d.slug === currentSlug) backCb(!!d.data); return; }
     if (d.type === 'other' && currentSlug && d.slug === currentSlug) { goHome(); return; }
@@ -611,7 +679,7 @@
     document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.dataset.nav === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     var tbar = $('#tabbar'), ti = -1;
     if (tbar) { [].forEach.call(tbar.querySelectorAll('a'), function (a, i) { if (a.dataset.nav === name) ti = i; }); tbar.style.setProperty('--ti', Math.max(0, ti)); tbar.setAttribute('data-ti', ti); }
-    navInd(true);
+    requestAnimationFrame(function () { navInd(true); }); // [w16-perf] đo sau khi vẽ, không ép tính bố cục lúc đổi trang
     var me = $('#meBtn');
     if (me && GAMES.length) {
       var p = playerLevel(); me.innerHTML = meHtml(); me.setAttribute('aria-label', t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP');
@@ -661,7 +729,7 @@
     if (I.lang() === l) return;
     Core.setSettings({ lang: l }); Core.applyTheme(document); I.apply();
     var y = scrollY, ae = document.activeElement, go = function () {
-      if (currentSlug) { syncChrome(); if (frameEl) send('settings'); if (GG.pages && $('#info')) GG.pages.info(BY[currentSlug]); }
+      if (currentSlug) { syncChrome(); if (frameEl) send('settings'); var ib = $('#info'); if (GG.play && ib && ib.dataset.done) GG.play.info(BY[currentSlug]); }
       else { route(); scrollTo(0, y); if (ae && ae !== document.body && document.contains(ae) && !mnDlg.contains(ae)) ae.focus({ preventScroll: true }); }
       if (mnDlg.classList.contains('on')) { mnDlg.innerHTML = menuHtml(); var b = mnDlg.querySelector('[data-lg="' + l + '"]'); if (b) b.focus({ preventScroll: true }); }
     };
@@ -708,11 +776,11 @@
   window.addEventListener('hashchange', function () { closeMenu(true); });
   try { new MutationObserver(syncSw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* */ }
   var PAGES = { 'thanh-tich': 'achievements', 'thong-ke': 'stats', 'cai-dat': 'settings', 'gioi-thieu': 'about', 'giay-phep': 'licenses', 'rieng-tu': 'privacy', 'ho-so': 'profile', 'yeu-thich': 'favorites' }; // [w15-pages] +ho-so, yeu-thich
-  function route() {
-    var nh = location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#', wasGame = /^#\/g\//.test(prevHash);
+  function route(forced) {
+    var nh = forced || location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#', wasGame = /^#\/g\//.test(prevHash);
     backHome = /^#\/g\//.test(nh) && wasHome; prevHash = nh;
     if (/^#\/g\//.test(nh) && !wasGame) homeY = wasHome ? scrollY : 0;
-    var h = location.hash.replace(/^#\/?/, ''), qi = h.indexOf('?'), qs = qi >= 0 ? h.slice(qi + 1) : '';
+    var h = nh.replace(/^#\/?/, ''), qi = h.indexOf('?'), qs = qi >= 0 ? h.slice(qi + 1) : '';
     if (qi >= 0) h = h.slice(0, qi);
     var parts = h.split('/');
     currentSlug = null; frameEl = null;
@@ -723,8 +791,11 @@
     document.body.classList.toggle('in-game', parts[0] === 'g');
     document.body.classList.remove('in-prem');
     if (parts[0] !== 'kham-pha' && q.value && document.activeElement !== q) { q.value = ''; }
-    if (!h) renderHome();
-    else if (parts[0] === 'g') { var sl = parts[1]; if (GG.pages && GG.play) renderGame(sl); else { main.innerHTML = ''; need(function () { if (location.hash.split('?')[0] === '#/g/' + sl) renderGame(sl); }); } }
+    // [w16-perf] trang chủ → game: cất trang chủ; game → trang chủ: gắn lại; sang trang khác: bỏ bản cất
+    if (parts[0] === 'g') { if (wasHome && !homeKeep) stashHome(); if (homeKeep) homeKeep.slugs[parts[1]] = 1; }
+    else if (h) homeKeep = null;
+    if (!h) { if (!(homeKeep && wasGame && restoreHome())) { homeKeep = null; renderHome(); } }
+    else if (parts[0] === 'g') { var sl = parts[1]; if (GG.pages && GG.play) renderGame(sl); else { gameView().innerHTML = '<div class="page view"><div class="pg-sk"><i></i><i></i><i></i></div></div>'; need(function () { if (location.hash.split('?')[0] === '#/g/' + sl) renderGame(sl); }); } }
     else if (parts[0] === 'kham-pha') renderExplore(qs);
     else if (PAGES[parts[0]]) subPage(parts[0]);
     else renderNotFound();
@@ -736,8 +807,10 @@
   }
   // chuyển trang mượt bằng View Transitions (trình duyệt hỗ trợ), mờ dần khi không hỗ trợ; tắt khi giảm chuyển động
   function nav() {
+    if (fastHome) { fastHome = false; if (isHomeHash(location.hash) && !currentSlug) { prevHash = location.hash; return; } }
     var named = morphEl; morphEl = null;
-    if (!document.startViewTransition || rm() || document.hidden || currentSlug) { /* rời trang chơi: đổi ngay, không chụp khung game */ if (named) named.style.viewTransitionName = ''; route(); return; }
+    // [w16-perf] vào game: đổi ngay, không dùng View Transition – chụp cả trang chủ dài + chờ khung hình làm chậm ~0.8 s (đo trên điện thoại 4× chậm)
+    if (!document.startViewTransition || rm() || document.hidden || currentSlug || /^#\/g\//.test(location.hash)) { /* rời trang chơi: đổi ngay, không chụp khung game */ if (named) named.style.viewTransitionName = ''; route(); return; }
     try {
       var tr = document.startViewTransition(route);
       tr.ready.catch(function () { /* bị hủy khi đổi cỡ màn hình (thanh địa chỉ điện thoại) – nội dung vẫn đổi */ });
@@ -794,7 +867,7 @@
     main: main, ui: ui, send: send, syncChrome: syncChrome, openMenu: openMenu, setLang: setLang, setTheme: setTheme, loadEn: loadEn, rm: rm, smooth: smooth, morphFrom: morphFrom,
     // [w15-game] dùng cho play.js
     pinTop: pinTop, unpin: function () { pinT = 0; }, focusFrame: focusFrame, pushGuard: pushGuard, goHome: goHome, coarse: coarse, artSet: artSet, premMeta: premMeta, achGot: achGot, need: need,
-    frame: function (f) { if (f !== undefined) frameEl = f; return frameEl; }, play: null,
+    frame: function (f) { if (f !== undefined) frameEl = f; return frameEl; }, play: null, view: function () { return viewEl && viewEl.isConnected ? viewEl : main; },
     games: function () { return GAMES; }, by: function () { return BY; }, cur: function () { return currentSlug; }, ver: function () { return VERSION; }, total: function () { return TOTAL_SIZE; },
     pages: null
   };

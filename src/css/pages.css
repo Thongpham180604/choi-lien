@@ -258,8 +258,8 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
 .cb-pop .cbtn[data-c="info"]::before { content: ''; position: absolute; left: 8px; right: 8px; top: -3px; height: 1px; background: var(--line); }
 /* máy tính / máy tính bảng: thanh điều khiển gọn trên nền trang, khung chơi bo góc nổi trên ánh màu game */
 @media (min-width: 760px) and (min-height: 521px) {
-  .game-page { --cbh: 64px; }
-  .ctrlbar { height: 64px; background: transparent; border-bottom: 0; gap: 2px; }
+  .game-page { --pad-g: clamp(8px, 1.2vw, 20px); --r-gs: clamp(16px, 1.6vw, 26px); }
+  .ctrlbar { background: transparent; border-bottom: 0; gap: 2px; }
   .ctrlbar a.cbtn { height: 42px; border-radius: 99px; padding: 0 16px 0 10px; margin-right: 4px; }
   .ctrlbar > [data-c] { height: 42px; background: color-mix(in srgb, var(--surface-2) 80%, transparent); border: 1px solid var(--line); border-radius: 6px; }
   .ctrlbar > [data-c="pause"] { border-radius: 99px 6px 6px 99px; padding-left: 14px; }
@@ -268,8 +268,13 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
   .ctrlbar > [data-c="fs"] { border-radius: 99px; padding: 0 16px; color: var(--primary); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
   .ctrlbar > [data-c="fs"]:hover { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--text); }
   .cb-sep { background: transparent; width: 4px; margin: 0; }
+  /* [w16-perf] máy tính bảng / máy tính: khi chơi bỏ thanh trên của cổng (thanh điều khiển game đã có nút Thoát) –
+     khung game dùng gần trọn màn hình dưới một thanh điều khiển mảnh */
+  body.in-game .topbar { display: none; }
+  .game-page { --cbh: calc(58px + env(safe-area-inset-top)); }
+  .ctrlbar { height: var(--cbh); padding-top: env(safe-area-inset-top); padding-left: max(var(--pad-g), env(safe-area-inset-left)); padding-right: max(var(--pad-g), env(safe-area-inset-right)); }
   .game-page .stage {
-    margin: 0 var(--pad); height: calc(100vh - 65px - 64px - 20px); height: calc(100dvh - 65px - 64px - 20px); border-radius: var(--r-xl, 28px); overflow: hidden;
+    margin: 0 max(var(--pad-g), env(safe-area-inset-right)) 0 max(var(--pad-g), env(safe-area-inset-left)); height: calc(100vh - var(--cbh) - var(--pad-g)); height: calc(100dvh - var(--cbh) - var(--pad-g)); border-radius: var(--r-gs); overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--hue, var(--primary)) 22%, var(--line-2));
     box-shadow: var(--shadow-3, var(--shadow-2)), 0 0 120px -50px var(--hue, var(--primary));
   }

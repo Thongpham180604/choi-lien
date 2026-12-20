@@ -179,7 +179,7 @@
   var lastTick = performance.now();
   function loop(update, render, hz) {
     var step = 1 / (hz || 60);
-    var acc = 0, running = false, raf = 0;
+    var acc = 0, running = false, raf = 0, lastDraw = 0;
     function frame(now) {
       if (!running) return;
       raf = requestAnimationFrame(frame);
@@ -189,7 +189,12 @@
       if (!paused) {
         acc += dt;
         while (acc >= step) { update(step); acc -= step; }
-      } else acc = 0;
+      } else {
+        acc = 0;
+        // [w16-perf] đang tạm dừng: hình đứng yên dưới lớp phủ (lớp phủ làm mờ nền) → chỉ vẽ lại ~5 lần/giây cho đỡ nóng máy, đỡ giật
+        if (now - lastDraw < 200) return;
+      }
+      lastDraw = now;
       render(acc / step);
     }
     return {
@@ -203,12 +208,20 @@
     var ctx = canvas.getContext('2d');
     var box = canvas.parentElement;
     var info = { ctx: ctx, scale: 1, w: w, h: h };
-    function resize() {
+    var last = '';
+    function resize(e) {
       var bw = box.clientWidth, bh = box.clientHeight;
       if (!bw || !bh) return;
       var s = Math.min(bw / w, bh / h);
       var cw = Math.floor(w * s), ch = Math.floor(h * s);
-      var dpr = Math.min(root.devicePixelRatio || 1, 3);
+      // [w16-perf] sắc nét theo DPR (tối đa 3) nhưng giữ tổng số điểm ảnh ≤ ~4.2 triệu: khung lớn trên iPad/máy tính retina
+      // không còn vẽ 5–9 triệu điểm ảnh mỗi khung hình (nguyên nhân giật/lag), mắt thường không thấy khác
+      var dpr = Math.min(root.devicePixelRatio || 1, 3), px = cw * ch;
+      if (px * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / px));
+      // ResizeObserver + resize + orientationchange cùng gọi: cỡ không đổi thì thôi (gán canvas.width sẽ xóa hình và tốn công)
+      var key = cw + 'x' + ch + '@' + dpr;
+      if (e !== true && key === last) return;
+      last = key;
       canvas.style.width = cw + 'px';
       canvas.style.height = ch + 'px';
       canvas.width = Math.round(cw * dpr);
@@ -217,11 +230,11 @@
       ctx.setTransform(info.scale, 0, 0, info.scale, 0, 0);
       if (onResize) onResize(info);
     }
-    info.resize = resize;
-    if (root.ResizeObserver) new ResizeObserver(resize).observe(box);
-    root.addEventListener('resize', resize);
+    info.resize = function () { resize(true); };
+    if (root.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(box);
+    root.addEventListener('resize', function () { resize(); });
     root.addEventListener('orientationchange', function () { setTimeout(resize, 200); });
-    resize();
+    resize(true);
     return info;
   }
 
@@ -356,6 +369,15 @@
     target.addEventListener('touchend', function () { active = false; }, { passive: true });
   }
   var isTouch = (function () { try { return root.matchMedia('(pointer: coarse)').matches; } catch (e) { return 'ontouchstart' in root; } })();
+  // [w16-perf] loại máy (theo màn hình thật, không theo cỡ khung game): 'phone' | 'tablet' | 'desktop' → Hub.form + <html data-hub-form>
+  // iPad (kể cả iPadOS báo là Mac) là 'tablet': nên dùng bố cục rộng như máy tính nhưng nút to như cảm ứng.
+  function formFactor() {
+    var sw = Math.min(root.screen.width || 0, root.screen.height || 0), ipad = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (ipad) return 'tablet';
+    if (!isTouch) return 'desktop';
+    return sw >= 600 ? 'tablet' : 'phone';
+  }
+  var form = 'desktop'; try { form = formFactor(); doc.documentElement.setAttribute('data-hub-form', form); } catch (e) { /* */ }
   function pad(opts) {
     opts = opts || {};
     if (!isTouch && !opts.always) return null;
@@ -628,8 +650,24 @@
     });
     ready(function () { showOverlay(box); });
   }
-  root.addEventListener('error', function (e) { reportError(e.error || e.message); });
-  root.addEventListener('unhandledrejection', function (e) { reportError(e.reason); });
+  // [w16-perf] không coi là "game hỏng" những lỗi vô hại hay gặp trên iPhone/iPad: vòng lặp ResizeObserver khi xoay/đổi cỡ,
+  // "Script error." từ tiện ích trình duyệt, và các lời hứa bị từ chối vì trình duyệt chặn (phát âm thanh khi chưa chạm,
+  // toàn màn hình, khóa xoay, rung…). Chỉ ghi cảnh báo, game vẫn chạy tiếp.
+  function benign(x, msg) {
+    var n = x && x.name, m = String(msg || (x && x.message) || x || '');
+    return /ResizeObserver loop/i.test(m) || /^Script error\.?$/i.test(m) ||
+      /^(NotAllowedError|AbortError|NotSupportedError|SecurityError|InvalidStateError)$/.test(n || '') ||
+      /play\(\) (request|failed)|interrupted by a call to pause|user (didn't|did not) interact|not allowed by the user agent|fullscreen|orientation|wake ?lock/i.test(m);
+  }
+  root.addEventListener('error', function (e) {
+    if (!e.error && benign(null, e.message)) { try { console.warn('[Hub] bỏ qua:', e.message); } catch (er) { /* */ } return; }
+    if (e.filename && e.filename.indexOf(root.location.origin) !== 0 && !/^(blob:|data:)/.test(e.filename)) return;
+    reportError(e.error || e.message);
+  });
+  root.addEventListener('unhandledrejection', function (e) {
+    if (benign(e.reason)) { try { console.warn('[Hub] bỏ qua:', e.reason && (e.reason.name + ': ' + e.reason.message)); } catch (er) { /* */ } if (e.preventDefault) e.preventDefault(); return; }
+    reportError(e.reason);
+  });
 
   // ---------- Lệnh từ cổng game ----------
   root.addEventListener('message', function (e) {
@@ -711,7 +749,7 @@
 
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
-    on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
+    form: form, on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
     get paused() { return paused; }, get over() { return gameIsOver; },
     loop: function (u, r, hz) { Hub._looping = true; return loop(u, r, hz); },
     fitCanvas: fitCanvas, sound: sound, music: music, vibrate: vibrate,
