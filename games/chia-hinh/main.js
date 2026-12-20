@@ -29,6 +29,8 @@ puzzle({
     if (c === 'Escape') ui.anchor = null; },
   apply(s, m) { if (m[0] === 'del') { s.rs.splice(m[1], 1); Hub.sound.tone(260, 0.06, 'triangle', 0.07); return s; }
     const R = m.slice(1); if (R[2] * R[3] === 1 && !s.num[R[1] * s.n + R[0]]) return null; s.rs = s.rs.filter((q) => !overl(q, R)); s.rs.push(R); Hub.sound.tone(good(s, R) ? 720 : 420, 0.06, 'sine', 0.08); return s; },
+  // Gợi ý: đặt hộ một hình đúng của lời giải mà bạn chưa vẽ
+  reveal(s) { const R = s.sol.find((q) => !s.rs.some((r) => r[0] === q[0] && r[1] === q[1] && r[2] === q[2] && r[3] === q[3])); return R ? { move: ['add', R[0], R[1], R[2], R[3]] } : null; },
   solved: (s) => s.rs.reduce((a, R) => a + R[2] * R[3], 0) === s.n * s.n && s.rs.every((R) => good(s, R)),
   onSolve(mode, i) { if (mode === 's10' && i >= 19) Hub.unlock('carpenter'); },
   hint: (s) => T('Đã phủ ', 'Covered ') + s.rs.reduce((a, R) => a + R[2] * R[3], 0) + '/' + s.n * s.n + T(' ô', ' cells'),

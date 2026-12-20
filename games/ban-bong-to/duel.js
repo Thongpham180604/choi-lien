@@ -1,18 +1,18 @@
 // Khung game đối kháng thời gian thực 2 người cho GameGame: 2 người cùng máy (bàn phím chia đôi hoặc mỗi người nửa màn hình cảm ứng) hoặc đấu máy.
 // Điều khiển trả về { x, y } trong khoảng -1..1 và a (nút hành động). P1: W A S D + Space/F · P2: mũi tên + Enter/L (đấu máy: P1 dùng được cả hai).
-import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT, icon, icons, iconText, ease, accent } from './kit.js';
-export { Hub, T, $, text, panel, particles, icon, icons, iconText, ease };
-const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
+import { Hub, T, $, canvas, toGame, keys, particles, text, panel, seg, FONT, icon, ease, accent } from './kit.js';
+export * from './kit.js';
+const RANKS_ = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
-  const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H;
+  const C = canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H }), P = particles(), W = cfg.W, H = cfg.H;
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
   let lv = Hub.get('lv', 1), aiLast = null, aiQ = []; // bậc thang đấu máy 1..10: máy phản xạ nhanh dần (độ trễ phản xạ 0,2 s → 0,02 s)
   let stop = 0, flash = 0, shake = 0, bannerT = 0, goT = 0, lastPt = -1; // cảm giác: khựng hình khi ghi điểm, chớp sáng, rung màn, chữ BẮT ĐẦU
-  const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
+  const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS_[lv - 1]);
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter', 'KeyF', 'KeyL'].includes(c)) begin(); press(c); if (state === 'play' && cfg.key) cfg.key(c, g, api); });
   const tap = [false, false], touch = [null, null], tapPos = [null, null];
   function press(c) { if (['Space', 'KeyF'].includes(c) || (cpu() && c === 'Enter')) tap[0] = true; if (!cpu() && ['Enter', 'KeyL', 'ShiftRight'].includes(c)) tap[1] = true; }
@@ -28,7 +28,7 @@ export function duel(cfg) {
     // Kéo theo đúng hướng ngón tay trên màn hình (cả người ngồi đối diện phía trên) – điều khiển trực quan nhất khi dùng chung một máy
     return o;
   }
-  const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const at = (e) => { const [x, y] = toGame(C.cv, e, W, H); return { x, y }; };
   const owner = new Map();
   const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
@@ -61,7 +61,7 @@ export function duel(cfg) {
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
     if (state === 'play') { const a = ctl(0); let b;
       if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì
-        const delay = window.__aiDelay ?? (mode === 'cpu' ? Math.max(0.02, 0.2 - 0.02 * (lv - 1)) : 0.02) * (cfg.aiDelay ?? 1), out = cfg.ai(g, dt) || { x: 0, y: 0, a: false };
+        const delay = window.__aiDelay ?? (mode === 'cpu' ? Math.max(0.02, 0.2 - 0.02 * (lv - 1)) : 0.02) * (cfg.aiDelay ?? 1), out = cfg.ai(g, dt, mode === 'cpu' ? lv : 10) || { x: 0, y: 0, a: false };
         aiQ.push({ t: tg, c: out }); let fire = null; while (aiQ.length && aiQ[0].t <= tg - delay) { const q = aiQ.shift(); aiLast = q.c; if (q.c.a) fire = q.c; }
         if (aiQ.length > 240) aiQ.splice(0, aiQ.length - 240);
         b = aiLast ? { ...aiLast, a: !!fire, tap: fire ? fire.tap : null } : { x: 0, y: 0, a: false }; }
@@ -82,11 +82,11 @@ export function duel(cfg) {
     else { ctx.font = '900 15px ' + FONT; const n0 = name(0), n1 = name(1); text(ctx, n0, 12, top, 15, '#6c58bf', 'left', 900); pips(ctx, 18 + ctx.measureText(n0).width, top - 5, wins[0], '#6c58bf', 1); ctx.font = '900 15px ' + FONT; text(ctx, n1, W - 12, top, 15, '#e8536f', 'right', 900); ctx.font = '900 15px ' + FONT; pips(ctx, W - 18 - ctx.measureText(n1).width, top - 5, wins[1], '#e8536f', -1); }
     const pop = (t) => (Hub.reducedMotion ? 1 : ease.back(Math.min(1, t * 4)));
     if (state === 'ready') {
-      const tally = Hub.get('tally', [0, 0]), hint = W > H && Hub.isTouch && innerHeight > innerWidth ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + R() + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter'));
+      const tally = Hub.get('tally', [0, 0]), hint = W > H && Hub.isTouch && innerHeight > innerWidth && !C.rot ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + R() + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter'));
       const L = wrap(ctx, hint, 12.5), extraH = mode === 'cpu' ? 50 : mode === 'duo' && tally[0] + tally[1] ? 26 : 0, h = 74 + L.length * 16 + extraH, c = card(ctx, h, '#7b68c8');
       let y = c.y + 38; text(ctx, T('Chạm để bắt đầu', 'Tap to start'), W / 2, y, 22, '#352d5c', 'center', 900); y += 24;
       L.forEach((l) => { text(ctx, l, W / 2, y, 12.5, '#655e85', 'center', 700); y += 16; });
-      if (mode === 'cpu') { y += 8; icon(ctx, lv >= 10 ? 'crown' : 'medal', c.x + 30, y + 8, 13); text(ctx, T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]), c.x + 50, y + 6, 14, '#352d5c', 'left', 900);
+      if (mode === 'cpu') { y += 8; icon(ctx, lv >= 10 ? 'crown' : 'medal', c.x + 30, y + 8, 13); text(ctx, T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS_[lv - 1]), c.x + 50, y + 6, 14, '#352d5c', 'left', 900);
         for (let k = 0; k < 10; k++) { ctx.fillStyle = k < lv ? (k >= 9 ? '#f2c14e' : '#7b68c8') : '#e3dcef'; ctx.beginPath(); ctx.roundRect(c.x + 50 + k * ((c.w - 70) / 10), y + 16, (c.w - 70) / 10 - 3, 6, 3); ctx.fill(); }
         const sk = Hub.get('streak', 0); text(ctx, sk >= 2 ? T('Chuỗi thắng ', 'Win streak ') + sk : T('Thắng để lên bậc – máy mạnh dần', 'Win to climb – the CPU gets tougher'), c.x + 50, y + 38, 11.5, sk >= 2 ? '#e8536f' : '#8a83a8', 'left', 800); }
       else if (extraH) { y += 6; text(ctx, T('Tổng tỉ số: ', 'Overall: ') + tally.join(' – '), W / 2, y + 6, 13.5, '#6c58bf', 'center', 900); }

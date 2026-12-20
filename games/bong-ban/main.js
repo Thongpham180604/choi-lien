@@ -48,7 +48,7 @@ function update(dt) {
       const edge = side === 0 ? py - PH / 2 - BR : py + PH / 2 + BR;
       const crossed = side === 0 ? ball.y >= edge && ball.y <= py + PH : ball.y <= edge && ball.y >= py - PH;
       if (crossed && Math.abs(ball.x - pads[side].x) <= PW / 2 + BR) {
-        const v = bounce(ball, pads[side].x, pads[side].vx, side); ball.vx = v.vx; ball.vy = v.vy; ball.y = edge;
+        const v = bounce(ball, pads[side].x, pads[side].vx, side); ball.vx = v.vx; ball.vy = v.vy; ball.y = edge; hitFx[side] = 1;
         rally++; maxRally = Math.max(maxRally, rally);
         Hub.sound.tone(side === 0 ? 520 : 440, 0.05, 'square', 0.06); Hub.vibrate(8);
         burst(ball.x, ball.y, side === 0 ? '#f2c14e' : '#7cc4f0', 6);
@@ -107,13 +107,18 @@ function end() {
 function burst(x, y, c, n) { if (Hub.reducedMotion) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 60 + Math.random() * 140; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.4 + Math.random() * 0.3, c }); } }
 
 // ---------- Vẽ ----------
+let TB = null; const hitFx = [0, 0];
 function render() {
+  hitFx[0] = Math.max(0, hitFx[0] - 0.06); hitFx[1] = Math.max(0, hitFx[1] - 0.06);
   const ctx = view.ctx;
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2f6b5a'); g.addColorStop(1, '#3d8a72');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.strokeRect(10, 10, W - 20, H - 20);
-  ctx.lineWidth = 2; ctx.setLineDash([10, 10]); ctx.beginPath(); ctx.moveTo(10, H / 2); ctx.lineTo(W - 10, H / 2); ctx.stroke(); ctx.setLineDash([]);
-  ctx.beginPath(); ctx.moveTo(W / 2, 10); ctx.lineTo(W / 2, H - 10); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.stroke();
+  if (!TB || TB.c !== ctx) { const g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.7); g.addColorStop(0, '#3f9a7e'); g.addColorStop(1, '#2a6453'); TB = { g, c: ctx }; }
+  ctx.fillStyle = '#1f3d36'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = TB.g; ctx.beginPath(); ctx.roundRect(4, 4, W - 8, H - 8, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.strokeRect(10, 10, W - 20, H - 20);
+  ctx.beginPath(); ctx.moveTo(W / 2, 10); ctx.lineTo(W / 2, H - 10); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1.5; ctx.stroke();
+  // lưới: bóng đổ + mắt lưới + cọc hai đầu
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(4, H / 2 + 2, W - 8, 6);
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 8; x < W - 6; x += 6) { ctx.moveTo(x, H / 2 - 3); ctx.lineTo(x, H / 2 + 3); } ctx.stroke();
+  ctx.fillStyle = '#f4f4f4'; ctx.fillRect(4, H / 2 - 3, W - 8, 2); ctx.fillStyle = '#2b2b3a'; ctx.fillRect(0, H / 2 - 5, 6, 10); ctx.fillRect(W - 6, H / 2 - 5, 6, 10);
   // điểm số
   ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.font = '800 72px "Be Vietnam Pro",system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(score[1], W / 2, H / 2 - 70); ctx.fillText(score[0], W / 2, H / 2 + 74);
@@ -124,14 +129,17 @@ function render() {
   // vợt
   for (const side of [0, 1]) {
     const p = pads[side], y = PY[side];
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; rr(ctx, p.x - PW / 2 + 2, y - PH / 2 + 4, PW, PH, 6); ctx.fill();
+    ctx.fillStyle = '#c99a62'; rr(ctx, p.x - PW / 2 - 1.5, y - PH / 2 - 1.5, PW + 3, PH + 3, 7); ctx.fill();
     ctx.fillStyle = side === 0 ? '#f2c14e' : '#7cc4f0';
     rr(ctx, p.x - PW / 2, y - PH / 2, PW, PH, 6); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.5)'; rr(ctx, p.x - PW / 2 + 6, y - PH / 2 + 2, PW - 12, 3, 2); ctx.fill();
+    if (hitFx[side] > 0) { ctx.strokeStyle = 'rgba(255,255,255,' + hitFx[side].toFixed(2) + ')'; ctx.lineWidth = 3; rr(ctx, p.x - PW / 2 - 5, y - PH / 2 - 5, PW + 10, PH + 10, 9); ctx.stroke(); }
   }
   // bóng
   for (let i = 0; i < trail.length; i++) { ctx.globalAlpha = i / trail.length * 0.35; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(trail[i].x, trail[i].y, BR * (0.5 + i / trail.length * 0.5), 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
-  if (state !== 'over') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, BR, 0, 7); ctx.fill(); ctx.fillStyle = '#f29c5c'; ctx.beginPath(); ctx.arc(ball.x - 2, ball.y - 2, 2.2, 0, 7); ctx.fill(); }
+  if (state !== 'over') { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(ball.x + 4, ball.y + 6, BR, BR * 0.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, BR, 0, 7); ctx.fill(); ctx.fillStyle = '#f29c5c'; ctx.beginPath(); ctx.arc(ball.x - 2, ball.y - 2, 2.2, 0, 7); ctx.fill(); }
   for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2.5); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
   ctx.globalAlpha = 1;
   if (flash) { ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); }

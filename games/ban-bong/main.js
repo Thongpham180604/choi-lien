@@ -75,7 +75,7 @@ function land(x, y) {
     const fl = floating(g, parity);
     for (const [r, c] of fl) { const p = cellPos(r, c, parity); falling.push({ x: p.x, y: p.y, vy: 0, vx: (Math.random() - 0.5) * 120, c: g[r][c] }); g[r][c] = -1; }
     const gain = grp.length * 10 + fl.length * 20 * Math.max(1, fl.length >= 5 ? 2 : 1) + (combo > 1 ? combo * 10 : 0);
-    score += gain;
+    score += gain; { const p0 = cellPos(cell[0], cell[1], parity); floats.push({ x: p0.x, y: p0.y, t: 0, s: '+' + gain + (combo > 1 ? ' ×' + combo : '') }); } if (fl.length >= 5) flashT = 0.6;
     Hub.sound.play(fl.length ? 'bonus' : 'merge', grp.length);
     Hub.vibrate(fl.length ? [15, 20, 15] : 12);
     if (fl.length >= 8) Hub.unlock('avalanche');
@@ -104,10 +104,12 @@ function end() {
   over = true; Hub.music.stop();
   Hub.gameOver({ score, mode, title: T('Bóng chạm vạch rồi!', 'The bubbles reached the line!'), lines: [T('Số phát bắn', 'Shots') + ': ' + shotsTotal] });
 }
-function burst(x, y, c) { if (Hub.reducedMotion) return; for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 120; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, c }); } }
+let floats = [], ringsFx = [], flashT = 0;
+function burst(x, y, c) { if (Hub.reducedMotion) return; ringsFx.push({ x, y, c, t: 0 }); for (let i = 0; i < 6; i++) { const a = Math.random() * 6.28, s = 60 + Math.random() * 120; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45, c }); } }
 function update(dt) {
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
-  parts = parts.filter((p) => p.life > 0);
+  let j = 0; for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; if (p.life > 0) parts[j++] = p; } parts.length = j;
+  j = 0; for (const f of floats) { f.t += dt; f.y -= 40 * dt; if (f.t < 1) floats[j++] = f; } floats.length = j;
+  j = 0; for (const r of ringsFx) { r.t += dt; if (r.t < 0.35) ringsFx[j++] = r; } ringsFx.length = j; flashT = Math.max(0, flashT - dt * 3);
   for (const f of falling) { f.vy += 1400 * dt; f.y += f.vy * dt; f.x += f.vx * dt; }
   falling = falling.filter((f) => f.y < H + 30);
   if (!shot || over) return;
@@ -146,13 +148,17 @@ function sprite(c, r) {
   const x = cv2.getContext('2d'); x.scale(sc, sc);
   const col = pal()[c], m = r + 1 / sc;
   const gr = x.createRadialGradient(m - r * 0.35, m - r * 0.4, r * 0.1, m, m, r);
-  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.25, col); gr.addColorStop(1, col);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.22, col); gr.addColorStop(0.8, col); gr.addColorStop(1, dim(col));
   x.fillStyle = gr; x.beginPath(); x.arc(m, m, r - 1, 0, 7); x.fill();
-  x.strokeStyle = 'rgba(0,0,0,.12)'; x.lineWidth = 1; x.stroke();
+  x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 1; x.stroke();
+  // vệt phản chiếu cong + chấm sáng – bóng trông bóng loáng như kẹo
+  x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = r * 0.14; x.lineCap = 'round'; x.beginPath(); x.arc(m, m, r * 0.68, Math.PI * 1.05, Math.PI * 1.45); x.stroke();
+  x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(m + r * 0.25, m + r * 0.42, r * 0.38, r * 0.16, -0.3, 0, 7); x.fill();
   if (Hub.settings.colorblind) { x.fillStyle = 'rgba(255,255,255,.9)'; x.font = '700 ' + Math.round(r) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(SHAPES[c], m, m + 1); }
   sprites.set(key, cv2);
   return cv2;
 }
+function dim(c) { const n = parseInt(c.slice(1), 16), f = (v) => Math.round(v * 0.7); return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')'; }
 function bubble(ctx, x, y, c, r = R) {
   const sp = sprite(c, r), d = sp.width / Math.max(1, Math.ceil(view.scale || 1));
   ctx.drawImage(sp, x - d / 2, y - d / 2, d, d);
@@ -165,17 +171,24 @@ function hitsAny(x, y) {
   }
   return false;
 }
+let bgC = null;
 function render() {
   const ctx = view.ctx;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, dark ? '#252040' : '#f3eefb'); bg.addColorStop(1, dark ? '#1b1730' : '#fdf3e7');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  if (!bgC || bgC.dark !== dark || bgC.ctx !== ctx) { const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, dark ? '#252040' : '#f3eefb'); bg.addColorStop(1, dark ? '#1b1730' : '#fdf3e7'); bgC = { g: bg, dark, ctx }; }
+  ctx.fillStyle = bgC.g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = dark ? 'rgba(255,255,255,.03)' : 'rgba(123,104,200,.05)'; for (let yy = 12; yy < LIMIT_Y; yy += 24) for (let xx = (yy / 24 % 2) * 12 + 6; xx < W; xx += 24) { ctx.beginPath(); ctx.arc(xx, yy, 2, 0, 7); ctx.fill(); }
   // vạch giới hạn
   ctx.strokeStyle = 'rgba(232,83,111,.5)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, LIMIT_Y); ctx.lineTo(W, LIMIT_Y); ctx.stroke(); ctx.setLineDash([]);
   g.forEach((row, r) => row.forEach((v, c) => { if (v >= 0) { const p = cellPos(r, c, parity); bubble(ctx, p.x, p.y, v); } }));
   for (const f of falling) bubble(ctx, f.x, f.y, f.c);
   for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life * 2.2); ctx.fillStyle = pal()[p.c]; ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, 7); ctx.fill(); }
+  ctx.lineWidth = 3; for (const r of ringsFx) { ctx.globalAlpha = 1 - r.t / 0.35; ctx.strokeStyle = pal()[r.c]; ctx.beginPath(); ctx.arc(r.x, r.y, R * (0.8 + r.t * 3), 0, 7); ctx.stroke(); }
   ctx.globalAlpha = 1;
+  ctx.font = '900 16px "Be Vietnam Pro",sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 4;
+  for (const f of floats) { ctx.globalAlpha = Math.min(1, (1 - f.t) * 2); ctx.strokeStyle = 'rgba(40,30,80,.5)'; ctx.strokeText(f.s, f.x, f.y); ctx.fillStyle = '#fff'; ctx.fillText(f.s, f.x, f.y); }
+  ctx.globalAlpha = 1;
+  if (flashT > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flashT * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
   // đường ngắm (một lần nảy)
   if (!shot && !over) {
     ctx.fillStyle = dark ? 'rgba(255,255,255,.55)' : 'rgba(108,88,191,.55)';
@@ -188,9 +201,10 @@ function render() {
     }
   }
   // bệ bắn
-  ctx.fillStyle = dark ? '#3a3260' : '#e7e0f5'; ctx.beginPath(); ctx.arc(SX, SY + 6, 30, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = dark ? '#3a3260' : '#e7e0f5'; ctx.beginPath(); ctx.arc(SX, SY + 6, 34, Math.PI, 0); ctx.fill();
+  ctx.save(); ctx.translate(SX, SY); ctx.rotate(aim + Math.PI / 2); ctx.fillStyle = dark ? '#6c5fb0' : '#a99be0'; ctx.beginPath(); ctx.moveTo(-7, -R - 4); ctx.lineTo(0, -R - 16); ctx.lineTo(7, -R - 4); ctx.closePath(); ctx.fill(); ctx.restore();
   if (!over) bubble(ctx, SX, SY, cur);
-  if (shot) bubble(ctx, shot.x, shot.y, shot.c);
+  if (shot) { ctx.globalAlpha = 0.25; bubble(ctx, shot.x - shot.vx * 0.02, shot.y - shot.vy * 0.02, shot.c, R * 0.8); ctx.globalAlpha = 1; bubble(ctx, shot.x, shot.y, shot.c); }
   bubble(ctx, SX + 56, SY + 16, next, R * 0.75);
   ctx.fillStyle = dark ? '#bcb4d9' : '#655e85'; ctx.font = '700 11px "Be Vietnam Pro",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(T('tiếp ⇄', 'next ⇄'), SX + 56, SY + 38);
@@ -212,7 +226,7 @@ let pressed = false;
 cv.addEventListener('pointerdown', (e) => {
   if (over || Hub.paused) return;
   const p = setAim(e);
-  if (Math.hypot(p.x - (SX + 56), p.y - (SY + 16)) < 22) { swap(); return; }
+  if (Math.hypot(p.x - (SX + 56), p.y - (SY + 16)) < 28) { swap(); return; }
   pressed = true;
   if (e.pointerType === 'mouse') { fire(); pressed = false; }
 });
@@ -232,7 +246,7 @@ Hub.on('resume', () => { if (started && !over) Hub.music.start(110); });
 function labels() { if (lvl) drawBar(); const m = { adv: T('Phiêu lưu', 'Adventure'), easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') }; document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; }); }
 Hub.on('settings', labels); labels();
 reset();
-Hub.loop(update, render, 60).start();
+Hub.loop(update, render, 120).start();
 
 
 window.__bb2 = { get g() { return g; }, get shotsLeft() { return shotsLeft; }, get over() { return over; }, get lvl() { return lvl; } };

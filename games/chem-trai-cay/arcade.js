@@ -1,58 +1,100 @@
-// Khung game arcade 1 người: trạng thái chờ → chơi → hết, chế độ (tùy chọn), hạt hiệu ứng, móc kiểm thử window.__t.
-import { Hub, T, $, canvas, pointer, keys, particles, text, panel, prompt, seg, bong, rand, irand, pick, clamp, shuffle, fmt, PAL, FONT, EMOJI, coin, star, wrap } from './kit.js';
-export { Hub, T, $, text, panel, prompt, bong, rand, irand, pick, clamp, shuffle, fmt, PAL, FONT, EMOJI, coin, star, wrap };
+// Khung game arcade 1 người: màn chờ có thẻ tiêu đề, kỷ lục và thang mốc điểm, cửa hàng nâng cấp vĩnh viễn, băng-rôn thông báo, móc kiểm thử window.__t.
+import { Hub, T, canvas, pointer, keys, particles, text, panel, seg, rand, fmt, FONT, wrap } from './kit.js';
+export * from './kit.js';
+const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 /* cfg: { W, H, modes?: [[id, vi, en]], init(mode, api) -> g, update(dt, g, api), draw(ctx, g, api), idle?(dt, g, api),
-          down?(x, y, g, api), move?(x, y, isDown, g, api), up?(x, y, g, api), key?(code, g, api), title?, sub?(mode), startOnTap? (mặc định true: chạm đầu chỉ để bắt đầu), hz? } */
+          down?(x, y, g, api), move?(x, y, isDown, g, api), up?(x, y, g, api), key?(code, g, api), title?, sub?(mode), startOnTap? (mặc định true: chạm đầu chỉ để bắt đầu), hz?,
+          goal? (điểm của mốc đầu tiên – thang 15 mốc tăng dần, mỗi mốc thưởng xu), live?(g) -> điểm hiện tại (mặc định g.total ?? g.score) } */
+const LADDER = [1, 2, 3.5, 5, 7, 10, 14, 19, 25, 33, 43, 55, 70, 90, 115];
+// Đồng xu vẽ tay
+export function coin(ctx, x, y, r) { ctx.fillStyle = '#c9901c'; ctx.beginPath(); ctx.arc(x, y + r * 0.12, r, 0, 7); ctx.fill(); ctx.fillStyle = '#f6c443'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#d99c22'; ctx.lineWidth = Math.max(1, r * 0.16); ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.2, 0, 7); ctx.fill(); }
+function trophy(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - s * 0.5, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.5); ctx.quadraticCurveTo(x + s * 0.48, y + s * 0.1, x, y + s * 0.18); ctx.quadraticCurveTo(x - s * 0.48, y + s * 0.1, x - s * 0.5, y - s * 0.5); ctx.fill(); ctx.fillRect(x - s * 0.08, y + s * 0.12, s * 0.16, s * 0.24); ctx.fillRect(x - s * 0.3, y + s * 0.34, s * 0.6, s * 0.14); ctx.strokeStyle = c; ctx.lineWidth = s * 0.1; ctx.beginPath(); ctx.arc(x - s * 0.5, y - s * 0.25, s * 0.18, Math.PI * 0.5, Math.PI * 1.5); ctx.moveTo(x + s * 0.5, y - s * 0.43); ctx.arc(x + s * 0.5, y - s * 0.25, s * 0.18, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke(); }
+function flag(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.fillRect(x - s * 0.36, y - s * 0.5, s * 0.1, s); ctx.beginPath(); ctx.moveTo(x - s * 0.26, y - s * 0.5); ctx.lineTo(x + s * 0.42, y - s * 0.3); ctx.lineTo(x - s * 0.26, y - s * 0.08); ctx.fill(); }
 export function arcade(cfg) {
   const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles();
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
-  let g, state = 'ready', t = 0, shake = 0, shop = false, best0 = 0, nbT = 0, nbDone = false;
-  // Tiến trình lâu dài: xu tích lũy qua các ván + nâng cấp vĩnh viễn (cfg.perks)
-  const PERKS = cfg.perks ? cfg.perks.concat([['coinx', '👛', 'Túi xu', 'Coin purse', '+20% xu nhận được mỗi ván', '+20% coins from every run', 3, 90]]) : null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {});
+  let g, state = 'ready', t = 0, shake = 0, shop = false, flashA = 0, flashC = '#fff', banners = [], runBest = 0, bestShown = false, readyT = 0;
+  // Tiến trình lâu dài: xu tích lũy qua các ván + nâng cấp vĩnh viễn (cfg.perks) + thang mốc điểm (cfg.goal)
+  const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {}), ms = Hub.get('ms', 0), msRun = 0;
+  const GOAL = cfg.goal || 0, msNeed = (i) => Math.round(GOAL * LADDER[i]), msPrize = (i) => 15 + i * 10;
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
-  const SHOPB = [W / 2 - 92, H / 2 + 92, 184, 44];
+  const CARD = [24, H / 2 - 150, W - 48, 296], SHOPB = [W / 2 - 92, H / 2 - 150 + 214, 184, 40];
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
+  const live = () => (g ? (cfg.live ? cfg.live(g) : cfg.score ? cfg.score(g) : g.total != null ? g.total : g.score || 0) : 0), bfmt = (v) => (cfg.bestFmt ? cfg.bestFmt(v, mode) : cfg.fmt ? cfg.fmt(v) : fmt(v));
+  const bestOf = () => { try { return +Hub.best(MODES ? mode : undefined) || 0; } catch (e) { return 0; } };
   function buy(i) { const pk = PERKS[i]; if (!pk) return; const lv = perks[pk[0]] || 0; if (lv >= pk[6]) return; const c = cost(pk); if (coins < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; }
-    coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(W / 2, 120 + i * 64, '#f2c14e', 12, 120, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6])) Hub.unlock('maxed'); }
-  function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 96) / 64); if (i >= 0 && i < PERKS.length && x > W - 120) buy(i); }
-  const live = () => (cfg.live ? cfg.live(g) : g && typeof g.score === 'number' ? g.score : null);
-  const api = { P, W, H, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound,
+    coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(W - 74, 126 + i * 64, '#f2c14e', 14, 130, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6]) && hasAch('maxed')) Hub.unlock('maxed'); }
+  function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 100) / 64); if (i >= 0 && i < PERKS.length && x > W - 128) buy(i); }
+  function banner(s, c = '#6c58bf', sub = '') { banners.push({ s, c, sub, t: 0 }); if (banners.length > 3) banners.shift(); }
+  const api = { P, W, H, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound, coin, banner,
     shake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); },
+    flash(c = '#fff', a = 0.5) { if (!Hub.reducedMotion) { flashC = c; flashA = Math.max(flashA, a); } },
     perk: (id) => perks[id] || 0,
     start, end(score, o = {}) { if (state === 'over') return; state = 'over'; Hub.sound.play(o.won ? 'win' : 'lose');
-      if (PERKS) { const got = Math.max(0, Math.floor((cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10)) * (1 + 0.2 * (perks.coinx || 0)))); coins += got; Hub.set('coins', coins); const afford = PERKS.some((pk) => (perks[pk[0]] || 0) < pk[6] && coins >= cost(pk)); o = Object.assign({}, o, { lines: (o.lines || []).concat(['🪙 +' + got + T(' xu · tổng ', ' coins · total ') + coins + (afford ? T(' · đủ xu mua nâng cấp!', ' · an upgrade is affordable!') : '')]) }); }
+      const add = []; if (msRun) add.push(T('Đạt ', 'Reached ') + msRun + T(' mốc mới · tổng ', ' new milestone(s) · ') + ms + '/' + LADDER.length);
+      if (PERKS) { const got = Math.max(0, Math.floor(cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10))); coins += got; Hub.set('coins', coins); add.push(T('Xu: +', 'Coins: +') + got + T(' · đang có ', ' · you have ') + coins + T(' (mua nâng cấp ở màn chờ)', ' (spend them on upgrades)')); }
+      if (GOAL && ms < LADDER.length) add.push(T('Mốc tiếp theo: ', 'Next milestone: ') + bfmt(msNeed(ms)) + T(' điểm', ' pts'));
+      o = Object.assign({}, o, { lines: (o.lines || []).concat(add) });
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
-  function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; best0 = +Hub.best(MODES ? mode : undefined) || 0; nbT = 0; nbDone = false; }
-  function start() { if (state !== 'ready') return; state = 'run'; Hub.started(); if (cfg.onStart) cfg.onStart(g, api); }
+  function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; banners = []; msRun = 0; bestShown = false; readyT = 0; runBest = bestOf(); }
+  function start() { if (state !== 'ready') return; state = 'run'; shop = false; Hub.started(); Hub.set('runs', Hub.get('runs', 0) + 1); runBest = bestOf(); if (cfg.onStart) cfg.onStart(g, api); }
+  function checkLive() {
+    const v = live(); if (!(v > 0)) return;
+    if (GOAL) while (ms < LADDER.length && v >= msNeed(ms)) { const pz = msPrize(ms); ms++; msRun++; coins += pz; Hub.set('ms', ms); Hub.set('coins', coins); banner(T('Mốc ', 'Milestone ') + ms + T(' đạt!', ' reached!'), '#2f9a63', '+' + pz + T(' xu', ' coins')); Hub.sound.play('bonus'); api.flash('#fff6c8', 0.25); if (ms >= 5 && hasAch('ms5')) Hub.unlock('ms5'); if (ms >= 10 && hasAch('ms10')) Hub.unlock('ms10'); }
+    if (!bestShown && runBest > 0 && v > runBest) { bestShown = true; banner(T('Kỷ lục mới!', 'New best!'), '#e8536f'); Hub.sound.play('unlock'); P.burst(W / 2, cfg.nbY ?? H * 0.24, '#f2c14e', 16, 160, 120); }
+  }
   pointer(C.cv, W, H, {
     down(x, y, e) { if (Hub.paused || state === 'over') return; if (state === 'ready' && PERKS) { if (shop) return shopTap(x, y); if (inR(x, y, SHOPB)) { shop = true; Hub.sound.play('click'); return; } }
       if (state === 'ready') { start(); if (cfg.startOnTap !== false) return; } if (cfg.down) cfg.down(x, y, g, api, e); },
-    move(x, y, d, e) { if (cfg.move && !Hub.paused) cfg.move(x, y, d, g, api, e); },
+    move(x, y, d, e) { if (cfg.move && !Hub.paused && !shop) cfg.move(x, y, d, g, api, e); },
     up(x, y, e) { if (cfg.up && state === 'run' && !Hub.paused) cfg.up(x, y, g, api, e); }
   });
   api.held = keys((c, e) => { if (Hub.paused || state === 'over') return;
     if (state === 'ready' && PERKS) { if (shop) { if (c === 'Escape' || c === 'Enter' || c === 'KeyB') shop = false; const i = c.startsWith('Digit') ? +c.slice(5) - 1 : -1; if (i >= 0) buy(i); return; } if (c === 'KeyB') { shop = true; return; } } if (state === 'ready' && (c === 'Space' || c === 'Enter' || (cfg.startKeys || []).includes(c))) { start(); if (cfg.startOnTap !== false) return; } if (state === 'run' && cfg.key) cfg.key(c, g, api, e); });
   if (MODES) seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', reset);
-  Hub.loop((dt) => { t += dt; P.update(dt); shake = Math.max(0, shake - dt * 30); if (state === 'run') { cfg.update(dt, g, api); const v = live(); if (!nbDone && best0 > 0 && v != null && v > best0) { nbDone = true; nbT = 1.8; Hub.sound.play('bonus'); P.burst(W / 2, cfg.nbY ?? H * 0.3, '#f2c14e', 16, 160, 120); } } else if (cfg.idle) cfg.idle(dt, g, api); nbT = Math.max(0, nbT - dt); },
+  Hub.loop((dt) => { t += dt; readyT += dt; P.update(dt); shake = Math.max(0, shake - dt * 30); flashA = Math.max(0, flashA - dt * 2.5); let bj = 0; for (const b of banners) { b.t += dt; if (b.t < 1.8) banners[bj++] = b; } banners.length = bj;
+      if (state === 'run') { cfg.update(dt, g, api); checkLive(); } else if (cfg.idle) cfg.idle(dt, g, api); },
     () => { const ctx = C.ctx; ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake)); cfg.draw(ctx, g, api); P.draw(ctx); ctx.restore();
-      if (nbT > 0 && state === 'run') { const a = Math.min(1, nbT * 2), sc = 1 + Math.max(0, nbT - 1.5) * 1.2; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, cfg.nbY ?? H * 0.3); ctx.scale(sc, sc); panel(ctx, -78, -17, 156, 30, 15, 'rgba(242,193,78,.95)'); star(ctx, -60, -2, 8, '#fff'); text(ctx, T('KỶ LỤC MỚI!', 'NEW BEST!'), 8, 4, 14, '#5a3e00', 'center', 900); ctx.restore(); }
-      if (state === 'ready') { const bv = best0 > 0 ? T('Kỷ lục: ', 'Best: ') + (cfg.fmt ? cfg.fmt(best0) : fmt(best0)) : ''; const card = prompt(ctx, W, H, cfg.title ? cfg.title(mode) : T('Chạm để bắt đầu', 'Tap to start'), cfg.sub ? cfg.sub(mode) : '', { best: bv });
-        if (PERKS) { SHOPB[1] = Math.min(H - 56, card.y + card.h + 14); drawShopBtn(ctx); if (shop) drawShop(ctx); } } }, cfg.hz || 120).start();
-  function drawShopBtn(ctx) { const [x, y, w, h] = SHOPB, can = PERKS.some((pk) => (perks[pk[0]] || 0) < pk[6] && coins >= cost(pk));
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; const gr = ctx.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, '#ffd866'); gr.addColorStop(1, '#f2b53a'); panel(ctx, x, y, w, h, h / 2, gr); ctx.restore();
-    ctx.font = '900 14px ' + FONT; const lab = T('Nâng cấp', 'Upgrades'), cs = String(coins), lw = ctx.measureText(lab).width, nw = ctx.measureText(cs).width, tot = lw + 34 + nw, x0 = W / 2 - tot / 2;
-    text(ctx, lab, x0, y + 28, 14, '#4a3300', 'left', 900); coin(ctx, x0 + lw + 17, y + h / 2, 8); text(ctx, cs, x0 + lw + 30, y + 28, 14, '#4a3300', 'left', 900);
-    if (can) { const p = 1 + Math.sin(t * 6) * 0.15; ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(x + w - 8, y + 6, 6 * p, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); } }
-  function drawShop(ctx) { ctx.fillStyle = 'rgba(53,45,92,.6)'; ctx.fillRect(0, 0, W, H); panel(ctx, 12, 40, W - 24, H - 70, 20, '#fcf8f5');
-    text(ctx, T('Nâng cấp vĩnh viễn', 'Permanent upgrades'), W / 2, 70, 18, '#352d5c', 'center', 900); ctx.font = '900 13px ' + FONT; const cw0 = ctx.measureText(String(coins)).width; coin(ctx, W / 2 - cw0 / 2 - 9, 86, 6.5); text(ctx, String(coins), W / 2 + 6, 90, 13, '#b07d12', 'center', 900);
-    PERKS.forEach((pk, i) => { const y = 100 + i * 64, lv = perks[pk[0]] || 0, max = lv >= pk[6], c = cost(pk); panel(ctx, 24, y, W - 48, 58, 14, '#fff');
-      ctx.fillStyle = max ? '#e3f5ea' : '#efe9ff'; ctx.beginPath(); ctx.arc(46, y + 29, 19, 0, 7); ctx.fill(); text(ctx, pk[1], 46, y + 37, 21, '#000', 'center', 400); text(ctx, T(pk[2], pk[3]), 70, y + 24, 14, '#352d5c', 'left', 900); { const ds = T(pk[4], pk[5]); ctx.font = '700 10.5px ' + FONT; const fs = Math.min(10.5, 10.5 * (W - 196) / Math.max(1, ctx.measureText(ds).width)); text(ctx, ds, 70, y + 41, fs, '#655e85', 'left', 700); }
-      for (let k = 0; k < pk[6]; k++) { ctx.fillStyle = k < lv ? '#6c58bf' : '#e3dcef'; ctx.beginPath(); ctx.roundRect(70 + k * 15, y + 46, 12, 5, 2.5); ctx.fill(); }
-      panel(ctx, W - 116, y + 13, 84, 32, 16, max ? '#e3dcef' : coins >= c ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 74, y + 34, 12.5, '#8a83a8', 'center', 900); else { ctx.font = '900 12.5px ' + FONT; const nw = ctx.measureText(String(c)).width; coin(ctx, W - 74 - nw / 2 - 6, y + 29, 6); text(ctx, String(c), W - 74 + 7, y + 34, 12.5, '#fff', 'center', 900); } });
+      if (flashA > 0) { ctx.globalAlpha = flashA; ctx.fillStyle = flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      banners.forEach((b, i) => drawBanner(ctx, b, i));
+      if (state === 'ready') { drawCard(ctx); if (shop) drawShop(ctx); } }, cfg.hz || 120).start();
+  function drawBanner(ctx, b, i) { const a = b.t < 0.15 ? b.t / 0.15 : b.t > 1.5 ? (1.8 - b.t) / 0.3 : 1, y = (cfg.nbY ?? H * 0.24) + i * 50, sc = b.t < 0.15 ? 0.7 + b.t * 2 : 1;
+    ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(W / 2, y); ctx.scale(sc, sc); ctx.fillStyle = b.c; ctx.beginPath(); ctx.moveTo(-130, -18); ctx.lineTo(130, -18); ctx.lineTo(118, 0); ctx.lineTo(130, 18 + (b.sub ? 12 : 0)); ctx.lineTo(-130, 18 + (b.sub ? 12 : 0)); ctx.lineTo(-118, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-118, -18, 236, 6); text(ctx, b.s, 0, 7, 18, '#fff', 'center', 900); if (b.sub) text(ctx, b.sub, 0, 24, 12, '#fff', 'center', 800); ctx.restore(); }
+  function drawCard(ctx) {
+    const a = Math.min(1, readyT * 4); ctx.globalAlpha = a; const dim = ctx.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(30,24,60,.30)'); dim.addColorStop(1, 'rgba(30,24,60,.55)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, W, H);
+    const [x, y, w] = CARD, h = PERKS ? 268 : 214; ctx.shadowColor = 'rgba(20,14,48,.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; panel(ctx, x, y, w, h, 24, '#fffdf9'); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    const hd = ctx.createLinearGradient(x, y, x + w, y + 64); hd.addColorStop(0, '#7f6ad6'); hd.addColorStop(1, '#a66bc9'); ctx.fillStyle = hd; ctx.beginPath(); ctx.roundRect(x, y, w, 64, [24, 24, 0, 0]); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + 30 + k * 70, y + 64, 26 + (k % 2) * 10, Math.PI, 0); ctx.fill(); }
+    const nm = Hub.meta && Hub.meta.name && Hub.meta.name !== Hub.slug ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : '';
+    text(ctx, cfg.title ? cfg.title(mode) : nm || T('Sẵn sàng?', 'Ready?'), W / 2, y + 30, 22, '#fff', 'center', 900);
+    const md = MODES ? MODES.find((m) => m[0] === mode) : null; if (md) text(ctx, T(md[1], md[2]), W / 2, y + 51, 12, 'rgba(255,255,255,.85)', 'center', 800);
+    if (cfg.sub) { ctx.font = '700 12px ' + FONT; const L = wrap(ctx, cfg.sub(mode), w - 28).slice(0, 2); L.forEach((l, k) => text(ctx, l, W / 2, y + (L.length > 1 ? 81 : 88) + k * 15, 12, '#655e85', 'center', 700)); }
+    else if (!Hub.isTouch && cfg.keysHint) text(ctx, cfg.keysHint(mode), W / 2, y + 88, 12, '#655e85', 'center', 700);
+    // kỷ lục + mốc
+    const by = y + 106; panel(ctx, x + 16, by, (w - 40) / 2, 52, 14, '#f4effc'); panel(ctx, x + 24 + (w - 40) / 2, by, (w - 40) / 2, 52, 14, '#eef8f1');
+    trophy(ctx, x + 36, by + 25, 18, '#e0a526'); text(ctx, T('Kỷ lục', 'Best'), x + 52, by + 20, 11, '#8a83a8', 'left', 800); text(ctx, runBest > 0 ? bfmt(runBest) : '—', x + 52, by + 41, 18, '#352d5c', 'left', 900);
+    const mx = x + 24 + (w - 40) / 2; flag(ctx, mx + 20, by + 26, 20, '#2f9a63');
+    if (GOAL) { text(ctx, T('Mốc ', 'Goal ') + Math.min(ms + 1, LADDER.length) + '/' + LADDER.length, mx + 36, by + 20, 11, '#5f8f70', 'left', 800); text(ctx, ms >= LADDER.length ? T('Hoàn tất!', 'All done!') : bfmt(msNeed(ms)), mx + 36, by + 41, 18, '#2a6b45', 'left', 900); }
+    else { text(ctx, T('Lượt chơi', 'Runs'), mx + 36, by + 20, 11, '#5f8f70', 'left', 800); text(ctx, String(Hub.get('runs', 0)), mx + 36, by + 41, 18, '#2a6b45', 'left', 900); }
+    if (GOAL) { const pw = w - 32; ctx.fillStyle = '#ece6f6'; ctx.beginPath(); ctx.roundRect(x + 16, by + 62, pw, 6, 3); ctx.fill(); ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.roundRect(x + 16, by + 62, pw * ms / LADDER.length, 6, 3); ctx.fill(); }
+    // nút bắt đầu nhấp nháy
+    const pulse = 1 + Math.sin(t * 4) * 0.035, sy = y + 182; ctx.save(); ctx.translate(W / 2, sy); ctx.scale(pulse, pulse); const bg = ctx.createLinearGradient(0, -22, 0, 22); bg.addColorStop(0, '#ff7a93'); bg.addColorStop(1, '#e8536f'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-104, -22, 208, 44, 22); ctx.fill();
+    const lb = Hub.isTouch ? T('Chạm để chơi', 'Tap to play') : T('Nhấn để chơi', 'Click to play'); ctx.font = '900 16px ' + FONT; const lw = Math.min(150, ctx.measureText(lb).width), lx = -(lw + 24) / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(lx, -8); ctx.lineTo(lx + 13, 0); ctx.lineTo(lx, 8); ctx.closePath(); ctx.fill(); ctx.textAlign = 'left'; ctx.fillText(lb, lx + 24, 6); ctx.restore();
+    if (PERKS) { panel(ctx, SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22, '#fff1cc'); ctx.strokeStyle = '#f0cf7a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22); ctx.stroke(); coin(ctx, SHOPB[0] + 24, SHOPB[1] + 20, 10); text(ctx, T('Nâng cấp · ', 'Upgrades · ') + fmt(coins), W / 2 + 12, SHOPB[1] + 25, 14, '#7a5512', 'center', 900); }
+    if (!Hub.isTouch) text(ctx, T('Space để chơi', 'Space to play') + (PERKS ? T(' · B mở cửa hàng', ' · B for shop') : ''), W / 2, y + h + 22, 11, 'rgba(255,255,255,.8)', 'center', 700);
+    ctx.globalAlpha = 1; }
+  function drawShop(ctx) { ctx.fillStyle = 'rgba(30,24,60,.62)'; ctx.fillRect(0, 0, W, H); panel(ctx, 12, 40, W - 24, H - 70, 22, '#fcf9ff');
+    text(ctx, T('Nâng cấp vĩnh viễn', 'Permanent upgrades'), W / 2, 72, 18, '#352d5c', 'center', 900); coin(ctx, W / 2 - 30, 88, 7); text(ctx, fmt(coins), W / 2 - 18, 93, 14, '#b07d12', 'left', 900);
+    PERKS.forEach((pk, i) => { const y = 104 + i * 64, lv = perks[pk[0]] || 0, max = lv >= pk[6], c = cost(pk); panel(ctx, 24, y, W - 48, 58, 14, '#fff'); ctx.strokeStyle = '#eee7fa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(24, y, W - 48, 58, 14); ctx.stroke();
+      ctx.fillStyle = ['#efe9fd', '#e6f6ee', '#fff1d6', '#fde7ee', '#e5f1fd'][i % 5]; ctx.beginPath(); ctx.arc(48, y + 29, 18, 0, 7); ctx.fill(); text(ctx, pk[1], 48, y + 36, 19, '#000', 'center', 400);
+      text(ctx, T(pk[2], pk[3]), 74, y + 24, 14, '#352d5c', 'left', 900); text(ctx, T(pk[4], pk[5]), 74, y + 40, 10.5, '#655e85', 'left', 700);
+      for (let k = 0; k < pk[6]; k++) { ctx.fillStyle = k < lv ? '#6c58bf' : '#e3dcef'; ctx.beginPath(); ctx.roundRect(74 + k * 13, y + 47, 10, 5, 2.5); ctx.fill(); }
+      panel(ctx, W - 122, y + 13, 90, 32, 16, max ? '#e3dcef' : coins >= c ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 77, y + 34, 12.5, '#8a83a8', 'center', 900); else { coin(ctx, W - 104, y + 29, 7); text(ctx, fmt(c), W - 70, y + 34, 12.5, '#fff', 'center', 900); } });
     panel(ctx, W / 2 - 70, H - 74, 140, 44, 22, '#6c58bf'); text(ctx, T('Xong', 'Done'), W / 2, H - 46, 15, '#fff', 'center', 900); }
   reset();
-  window.__t = { get g() { return g; }, get coins() { return coins; }, set coins(v) { coins = v; }, buy, get shop() { return shop; }, get state() { return state; }, get mode() { return mode; }, start, api, reset, setMode(m) { mode = m; reset(); } };
+  window.__t = { get g() { return g; }, get coins() { return coins; }, set coins(v) { coins = v; }, buy, get shop() { return shop; }, get state() { return state; }, get mode() { return mode; }, get ms() { return ms; }, start, api, reset, setMode(m) { mode = m; reset(); } };
   return api;
 }

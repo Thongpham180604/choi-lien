@@ -70,6 +70,22 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "ms5",
+      "icon": "🚩",
+      "name": "Leo mốc",
+      "name_en": "Climber",
+      "desc": "Đạt mốc điểm thứ 5 trên thang 15 mốc",
+      "desc_en": "Reach milestone 5 of 15"
+    },
+    {
+      "id": "ms10",
+      "icon": "🏔️",
+      "name": "Đỉnh cao",
+      "name_en": "Summit",
+      "desc": "Đạt mốc điểm thứ 10",
+      "desc_en": "Reach milestone 10"
     }
   ]
 }

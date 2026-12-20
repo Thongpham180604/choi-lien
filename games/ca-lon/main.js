@@ -8,6 +8,7 @@ function spawn(g) { const side = Math.random() < 0.5, z = g.zone, big = Math.ran
   if (z >= 1 && Math.random() < 0.08 + z * 0.02) return g.fish.push({ jelly: true, x: rand(40, W - 40), y: H + 30, vx: 0, vy: -rand(25, 45), r: 14, ph: rand(0, 6) });
   g.fish.push({ x: side ? -r * 2 : W + r * 2, y: rand(TOP + 20, H - 30), vx: (side ? 1 : -1) * sp, vy: 0, r: clamp(r, 5, 90), c: pick(FC), ph: rand(0, 6), shark: r > 55 }); }
 arcade({
+  goal: 150,
   perks: [['fin', '🐟', 'Vây khỏe', 'Strong fins', 'Bơi nhanh hơn 8%', 'Swim 8% faster', 3, 50], ['life', '❤️', 'Thêm mạng', 'Extra life', 'Thêm 1 mạng mỗi ván', '1 more life per run', 2, 120], ['grow', '🍤', 'Ăn khỏe', 'Big appetite', 'Lớn nhanh hơn 8%', 'Grow 8% faster', 3, 60]],
   coins: (s) => s / 6,
   W, H, modes: [['normal', '3 mạng', '3 lives'], ['hard', '1 mạng', '1 life']],
