@@ -1,5 +1,6 @@
 // Chiến Hồn – vẽ nhân vật, quái thú và vũ khí (vector, không ảnh).
 import { ragLocal, secondary } from './rag.js';
+import { rxHit, rxAir, rxGetUp, rxBlock } from './react.js'; // react hook
 import { POSE, N, solve, J, lerpP, ease, easeOut, STYLE, follow, castPose, castKey, CAST, CAST_TW, pickVar, track, BLOCK, GUARD2, CS, castStyleId, castKeys, castSide, castStow, castPhases, armTo, CAST_WK, CARRYP } from './pose.js';
 import { SKILL, weaponClass, MOVES } from './data.js';
 import { ARMOR, BEASTS } from './data.js';
@@ -304,6 +305,7 @@ function hitPose(f, v, out, g) {
     lerpA(TMPP, g, POSE.guardBreak, 0.7);
     if (t < 0.1) lerpA(out, g, TMPP, easeOut(t / 0.1)); else lerpA(out, TMPP, g, ease((t - 0.1) / Math.max(0.1, stun - 0.1)) * 0.9);
     return 60; }
+  { const rk = rxHit(f, v, out, g); if (rk) return rk; } // react hook
   const s = v.hS || 0, back = v.hB !== false, lvl = v.hL || 'mid';
   // đường bao lực: bật NGAY ở khung chạm (đồng hồ hình ảnh v.hcl chạy cả trong lúc khựng hình – f.t đứng yên), giữ theo độ choáng, nhả dần theo thời gian trận
   const ea = easeOut(clamp01((v.hcl || 0) / 0.028)), hold = 0.03 + s * stun * 0.3, r0 = clamp01(1 - (t - hold) / Math.max(0.14, stun * (0.55 + 0.3 * s))), e = ea * r0 * r0 * (3 - 2 * r0);
@@ -707,19 +709,17 @@ export function targetPose(f, v, dt) {
       const fa = m.leg || f.w.g === 'hand' ? 0 : clamp01((0.1 - a0) / 0.035) * rise * fall; if (fa > 0) { out[2] -= 12 * fa; out[3] -= 18 * fa; out[11] -= 14 * fa; out[0] -= 3 * fa; }
       v.twT -= (m.back ? -0.2 : 0.3) * c; v.coil = c; } else v.coil = 0;
   } else if (st === 'block') { blockPose(f, out); k = 40; if (v.bk > 0 && !(v.bkR > 0)) { const q = v.bk / 0.14; out[0] -= 8 * q; out[2] -= 10 * q; out[4] -= 8 * q; out[1] += 6 * q; out[11] -= 6 * q; }
-    if (v.bkR > 0) { const u = 1 - v.bkR / v.bkR0, F = v.bkF, e = u < 0.16 ? easeOut(u / 0.16) : 1 - ease((u - 0.16) / 0.84), a = (0.5 + 1.3 * F) * e;
-      out[0] -= 9 * a; out[1] += 7 * a; out[2] -= 12 * a; out[3] -= 10 * a; out[4] -= 9 * a; out[5] -= 8 * a; out[11] -= 10 * a; v.lungeT = -(3 + 9 * F) * e;
-      const kb = F * e; out[6] += 7 * kb; out[7] -= 9 * kb; out[8] -= 7 * kb; out[9] -= 6 * kb; k = 90; }
-    if (Math.abs(f.vx) > 15) { gait(f, v, TMPP, dt, POSE.block, true); for (let i = 6; i <= 10; i++) out[i] = TMPP[i]; }
+    if (v.bkR > 0) k = rxBlock(f, v, out); // react hook
+    if (Math.abs(f.vx) > 15 && !(v.rxSkid > 0)) { gait(f, v, TMPP, dt, POSE.block, true); for (let i = 6; i <= 10; i++) out[i] = TMPP[i]; }
     // gạt đỡ đúng lúc: hất vũ khí đối thủ lệch ra, nhích chân tới
     if (v.parT > 0) { const u = 1 - v.parT / 0.3, e = u < 0.22 ? easeOut(u / 0.22) : 1 - ease((u - 0.22) / 0.78); lerpA(out, out, POSE.parry, e); v.lungeT = 7 * e; k = 90; } }
   else if (st === 'hit') { const g = guardPose(f);
-    if (f.air && !f.ground) { lerpA(out, POSE.hit, POSE.fall, 0.5); k = 40; } else k = hitPose(f, v, out, g);
+    if (f.air && !f.ground) k = rxAir(f, v, out, dt); /* react hook */ else k = hitPose(f, v, out, g);
     v.twT = v.hk ? 0 : v.hitV ? 0.3 : -0.35 * (0.5 + (v.hS || 0));
     if (v.wallS > 0) { const u = 1 - v.wallS / 0.3, e = u < 0.18 ? u / 0.18 : 1 - ease((u - 0.18) / 0.82); lerpA(out, out, POSE.wallSplat, e); out[1] += Math.sin(u * Math.PI * 2) * 10 * e; k = 90; } }
   else if (st === 'down') { out.set(POSE.down); k = 18; }
   else if (st === 'getup' && v.qr) k = quickRise(f, v, out);
-  else if (st === 'getup') k = getUp(f, v, out);
+  else if (st === 'getup') k = f.w.g === 'hand' && f.w.kind !== 'gun' && !v.rxProne ? getUp(f, v, out) : rxGetUp(f, v, out, guardPose(f), riseW(f)); // react hook
   else if (st === 'dodge' && f.wakeRoll) k = wakeRoll(f, v, out);
   else if (st === 'dodge') { if (f.dodgeDir === f.face) { out.set(POSE.roll); out[12] = 360 * ease(f.t / 0.3); } else out.set(POSE.backstep); k = 60; }
   else if (st === 'cast' || st === 'chan') k = castPoseT(f, v, out, dt);
@@ -822,7 +822,7 @@ function footLock(f, v, dt) {
   // quay mặt tại chỗ: hai bàn chân giữ nguyên chỗ trên đất, chân gần máy quay đổi bên → đổi ghim của hai chân (mỗi chân chỉ chỉnh một bước ngắn)
   if (v.flFace != null && v.flFace !== f.face && v.fl2) { const L2 = v.fl2, t = L2[0]; L2[0] = L2[1]; L2[1] = t; const O2 = v.flO; if (O2) { let q = O2[0]; O2[0] = O2[2]; O2[2] = q; q = O2[1]; O2[1] = O2[3]; O2[3] = q; } }
   v.flFace = f.face;
-  const ok = f.ground && !f.dead && !f.beast && !f.fly && !v.rag && v.pivY == null && !(v.hop > 0.5) && v.tw == null && !v.yaw && !p[12] && st !== 'dodge' && st !== 'down' && st !== 'getup' && st !== 'air' && !(st === 'atk' && m && (m.leg && PLANT[m.id] === -1 || m.dive)) && Math.abs(f.vx || 0) < (f.stepT > 0 ? 700 : 380);
+  const ok = !(v.rxSkid > 0) /* react hook */ && f.ground && !f.dead && !f.beast && !f.fly && !v.rag && v.pivY == null && !(v.hop > 0.5) && v.tw == null && !v.yaw && !p[12] && st !== 'dodge' && st !== 'down' && st !== 'getup' && st !== 'air' && !(st === 'atk' && m && (m.leg && PLANT[m.id] === -1 || m.dive)) && Math.abs(f.vx || 0) < (f.stepT > 0 ? 700 : 380);
   const L = v.fl2 || (v.fl2 = [null, null]), O = v.flO || (v.flO = new Float32Array(4));
   // nhả ghim: phần sửa góc chân tắt dần ~0.1 s (không giật về tư thế gốc)
   const fade = () => { const q = Math.exp(-dt / 0.045); for (let i = 0; i < 4; i++) { O[i] *= q; p[6 + i] += O[i]; } };
