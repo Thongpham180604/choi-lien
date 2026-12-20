@@ -129,7 +129,7 @@ window.addEventListener('touchend', (e) => { if (!e.cancelable) e.stopPropagatio
 window.addEventListener('contextmenu', (e) => { if (e.target && e.target.id === 'cv') e.preventDefault(); });
 
 // ---------- tay cầm ----------
-const padPrev = [{}, {}];
+const padPrev = [{}, {}], TRIG = [['s1', 7], ['s2', 6]];
 // chỗ tay cầm thứ i = tay cầm ĐANG CẮM thứ i (rút ra cắm lại, Bluetooth hay nhận lại ở chỉ số 1, 2… → vẫn điều khiển được P1)
 // getGamepads() khá tốn trên Chrome điện thoại → chỉ gọi khi đã từng có tay cầm (gamepadconnected bắn khi bấm nút đầu tiên)
 let padN = 0;
@@ -140,6 +140,8 @@ function readPad(i) {
   const B = (n) => !!(g.buttons[n] && g.buttons[n].pressed), prev = padPrev[i], now = {};
   const names = { jump: [0, 12], dodge: [1], atk: [2], kick: [3], hvy: [5], block: [4], rage: [10], s0: [8], s1: [7], s2: [6], s3: [11], start: [9] };
   for (const k in names) now[k] = names[k].some(B);
+  // cò analog (RT/LT = chiêu): trình duyệt báo 'pressed' từ ~10 % hành trình → chạm nhẹ cũng bung chiêu. Phải bóp quá nửa (nhả dưới 30 %)
+  for (const [k, n] of TRIG) { const q = g.buttons[n], v = q ? Math.max(q.value || 0, q.pressed && q.value == null ? 1 : 0) : 0; now[k] = v > (prev[k] ? 0.3 : 0.5); }
   const a0 = g.axes[0] || 0, dz = prev.__x ? 0.18 : 0.25, ax = Math.abs(a0) > dz ? Math.sign(a0) * Math.min(1, Math.max(0.3, (Math.abs(a0) - 0.15) / 0.6)) : (B(14) ? -1 : B(15) ? 1 : 0), ay = g.axes[1] > 0.55 || B(13), y = g.axes[1] || 0;
   // ngồi: cần kéo xuống rõ (không ngồi nhầm khi đi chéo) · lên: cần kéo lên (A/d-pad lên vẫn là nhảy)
   // ngồi / lên có trễ: vào 0,6 ra 0,45 (cần analog rung quanh ngưỡng không làm nhân vật đứng lên ngồi xuống liên tục)
