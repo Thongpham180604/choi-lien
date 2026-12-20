@@ -1,0 +1,34 @@
+{
+  "name": "Vẽ Đường Bi",
+  "name_en": "Draw the Path",
+  "desc": "Vẽ những nét mực để dẫn viên bi lăn vào lọ thủy tinh. Né gai, nảy trên nấm, đi qua cổng thần kỳ, đón bệ trượt – 24 màn, gom đủ 3 sao và sưu tập các viên bi đẹp.",
+  "desc_en": "Draw ink strokes that guide a marble into the glass jar. Dodge spikes, bounce on mushrooms, warp through portals, ride sliders – 24 levels, 3 stars each and a marble collection.",
+  "cat": "puzzle",
+  "tags": ["ve", "draw", "vat ly", "physics", "bi", "marble", "giai do"],
+  "duration": "2–20",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 262,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "modes": [{ "id": "stars", "name": "Tổng sao", "name_en": "Total stars" }],
+  "help": "Kéo ngón tay (hoặc chuột) trên trang giấy để vẽ nét mực. Nét vẽ thành đường cứng cho viên bi lăn trên đó. Vẽ xong bấm Thả bi – bi rơi xuống theo trọng lực và lăn theo các nét bạn vẽ. Đưa bi vào lọ thủy tinh để qua màn.\n\n• Mực có hạn (thanh xanh ở trên). Nút hoàn tác xóa nét cuối, nút thùng rác xóa hết.\n• Bạn vẫn có thể vẽ thêm khi bi đang lăn!\n• Gom 3 ngôi sao trên đường đi để được 3 sao.\n• Gai đỏ làm vỡ bi; vùng gạch chéo đỏ là vùng cấm vẽ.\n• Nấm hồng nảy bi lên cao, lò xo xanh bật bi, mặt băng rất trơn, cổng xoáy dịch chuyển bi sang cổng kia, bệ xanh dương trượt qua lại.\n• Màn có nhiều viên bi: tất cả phải vào lọ.\n\n24 màn trong 3 chương. Sao mở khóa các viên bi mới trong Bộ sưu tập.",
+  "help_en": "Drag a finger (or the mouse) on the paper to draw ink strokes. Strokes become solid tracks the marble rolls on. When ready press Drop – the marble falls under gravity and rolls along your strokes. Get it into the glass jar to clear the level.\n\n• Ink is limited (blue bar at the top). Undo removes the last stroke, the bin clears all.\n• You can keep drawing while the marble rolls!\n• Collect the 3 stars along the way for a 3-star rating.\n• Red spikes shatter the marble; red hatched areas are no-draw zones.\n• Pink mushrooms bounce the marble high, green springs launch it, ice is slippery, swirling portals teleport it to the twin portal, blue sliders move back and forth.\n• Levels with several marbles: all must land in the jar.\n\n24 levels in 3 chapters. Stars unlock new marbles in the Collection.",
+  "controls": {
+    "keyboard": "Chuột: kéo để vẽ · Space / Enter: thả bi / đặt lại · Z: hoàn tác · C: xóa hết · R: chơi lại",
+    "keyboard_en": "Mouse: drag to draw · Space / Enter: drop / reset · Z: undo · C: clear all · R: retry",
+    "touch": "Kéo ngón tay để vẽ · Nút Thả bi để bắt đầu · Nút hoàn tác / thùng rác để sửa nét",
+    "touch_en": "Drag a finger to draw · Drop button to start · Undo / bin buttons to fix strokes"
+  },
+  "achievements": [
+    { "id": "first", "icon": "✏️", "name": "Nét đầu tiên", "name_en": "First stroke", "desc": "Đưa bi vào lọ lần đầu", "desc_en": "Land the marble in a jar" },
+    { "id": "ch1", "icon": "📘", "name": "Hết chương 1", "name_en": "Chapter one", "desc": "Qua cả 8 màn chương 1", "desc_en": "Clear all 8 chapter-1 levels" },
+    { "id": "all", "icon": "🏆", "name": "Họa sĩ đường lăn", "name_en": "Path artist", "desc": "Qua cả 24 màn", "desc_en": "Clear all 24 levels" },
+    { "id": "allstars", "icon": "🌟", "name": "Bầu trời sao", "name_en": "Starry sky", "desc": "Gom đủ 72 sao", "desc_en": "Collect all 72 stars" },
+    { "id": "oneline", "icon": "〰️", "name": "Một nét duy nhất", "name_en": "Single stroke", "desc": "Qua màn từ 5 trở đi chỉ với một nét", "desc_en": "Clear level 5 or later with a single stroke" },
+    { "id": "thrifty", "icon": "💧", "name": "Tiết kiệm mực", "name_en": "Ink saver", "desc": "Qua màn mà dùng không quá 30% mực", "desc_en": "Clear a level using at most 30% ink" },
+    { "id": "portal", "icon": "🌀", "name": "Du hành cổng", "name_en": "Portal hopper", "desc": "Qua màn sau khi đi qua cổng", "desc_en": "Clear a level after using a portal" },
+    { "id": "bounce", "icon": "🍄", "name": "Nảy tưng tưng", "name_en": "Boing!", "desc": "Qua màn có dùng nấm hoặc lò xo", "desc_en": "Clear a level using a mushroom or spring" }
+  ]
+}
