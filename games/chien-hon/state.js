@@ -72,13 +72,16 @@ export function migrate(raw) {
   s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest) };
   s.chal = isObj(raw.chal) ? { ...raw.chal } : {};
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
+  // số của phiêu lưu: save hỏng có chuỗi/null (vd. lv: "x") → so sánh NaN ở progression.achCheck mở trọn thành tựu và cộng vàng oan ngay lúc khởi động
+  if (s.adv) { const A = s.adv, D = ADV0(); for (const k of ['region', 'unlocked', 'lv', 'xp', 'kills']) A[k] = Math.floor(num(A[k], D[k], 0)); A.lv = Math.max(1, A.lv); A.region = Math.min(A.region, A.unlocked);
+    for (const k of ['pot', 'potMax']) if (k in A) A[k] = Math.floor(num(A[k], 3, 0)); if ('relic' in A) A.relic = numMap(A.relic); if ('stat' in A) A.stat = numMap(A.stat); }
   s.stats = mergeNums(b.stats, raw.stats); s.best = mergeNums(b.best, raw.best);
   s.opt = options(b.opt, raw.opt); s.name = str(raw.name, '').slice(0, 14);
   s.wm = numMap(raw.wm); s.cos = isObj(raw.cos) ? { ...raw.cos } : {}; s.ach = numMap(raw.ach); s.titles = numMap(raw.titles); s.title = str(raw.title, '');
   s.daily = isObj(raw.daily) && Array.isArray(raw.daily.q) ? raw.daily : null;
   s.weekly = isObj(raw.weekly) && Array.isArray(raw.weekly.q) ? raw.weekly : null;
   if (isObj(raw.rank)) { const R = { ...RANK0(), ...raw.rank }; for (const k of ['pts', 'best', 'w', 'l', 'streak', 'sPeak', 'sw', 'sm', 'seasons']) R[k] = num(R[k], 0, 0); if (!Array.isArray(R.sClaim)) R.sClaim = []; if (!Array.isArray(R.hist)) R.hist = []; s.rank = R; } else s.rank = null;
-  s.prog = { ...b.prog, ...(isObj(raw.prog) ? raw.prog : {}) }; if (!isObj(s.prog.sDays)) s.prog.sDays = {};
+  s.prog = { ...b.prog, ...(isObj(raw.prog) ? raw.prog : {}) }; if (!isObj(s.prog.sDays)) s.prog.sDays = {}; for (const k of ['bestStreak', 'freeze', 'weeks']) s.prog[k] = num(s.prog[k], 0, 0);
   // các bước nâng cấp theo lược đồ
   if (from < 2) { s.prog.bestStreak = Math.max(s.prog.bestStreak || 0, (s.daily && s.daily.streak) || 0); }
   return s;
