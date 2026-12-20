@@ -1,0 +1,38 @@
+{
+  "name": "Đồng Cỏ Bươm Bướm",
+  "name_en": "Butterfly Meadow",
+  "desc": "Cầm vợt dạo đồng cỏ, rón rén tiến lại gần rồi chụp thật nhanh! 30 loài bướm tưởng tượng với hoa văn riêng, từ bướm cải trắng hiền lành tới loài huyền thoại lấp lánh. Ghi đầy sổ tay, mở bờ suối mùa hè, rừng thu và vườn đêm đom đóm – hoặc đua bắt bướm với bạn.",
+  "desc_en": "Take your net into the meadow, sneak up slowly and swoop! 30 imaginary butterfly species with their own wing patterns, from gentle whites to shimmering legends. Fill your journal, unlock the summer brook, autumn woods and firefly night garden – or race a friend.",
+  "cat": "relax",
+  "tags": ["buom", "butterfly", "suu tam", "collection", "thien nhien", "nature", "thu gian", "2 nguoi"],
+  "duration": "1–15",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1, 2],
+  "featured": false,
+  "order": 268,
+  "added": "2026-12-20",
+  "cardMode": "journal",
+  "scoreFormat": "number",
+  "modes": [
+    { "id": "journal", "name": "Số loài trong sổ", "name_en": "Species recorded" },
+    { "id": "trip", "name": "Điểm một chuyến", "name_en": "Best trip" }
+  ],
+  "help": "Mỗi chuyến đi dài 90 giây. Bướm bay lượn, thỉnh thoảng đậu lên hoa.\n\nĐiện thoại: chạm giữ để giơ vợt (vợt nằm phía trên ngón tay), rê tới gần bướm rồi THẢ tay để chụp.\nMáy tính: rê chuột để di chuyển vợt, bấm để chụp. Hoặc dùng phím mũi tên (giữ Shift để đi chậm) và Space.\n\nNhiều loài nhát: nếu vợt lao tới quá nhanh chúng sẽ giật mình bay vụt đi. Hãy di chuyển thật chậm khi đến gần – loài càng hiếm càng nhát. Bướm đang đậu trên hoa dễ bắt hơn.\n\nĐiểm: thường 10, hiếm 25, rất hiếm 60, huyền thoại 150 (có vệt lấp lánh và thông báo khi xuất hiện). Chụp trúng 2 con một lần là combo!\n\nMỗi loài mới được ghi vào Sổ tay. Ghi đủ 5 / 11 / 17 loài để mở Bờ suối mùa hè, Rừng mùa thu và Vườn đêm. Cứ 8 loài, vợt to thêm một chút.\n\nĐua 2 người (60 giây): hai người chạm hai nửa màn hình; trên máy tính, người Hồng dùng chuột, người Lam dùng phím mũi tên + Enter.",
+  "help_en": "Each trip lasts 90 seconds. Butterflies flutter around and sometimes rest on flowers.\n\nPhone: touch and hold to raise the net (it sits above your finger), move close to a butterfly and LET GO to swoop.\nComputer: move the mouse to move the net, click to swoop. Or use the arrow keys (hold Shift to sneak) and Space.\n\nMany species are shy: if the net rushes at them they dart away. Move very slowly when you get close – rarer species are shyer. Butterflies resting on flowers are easier.\n\nPoints: common 10, uncommon 25, rare 60, legendary 150 (they sparkle and are announced). Catch 2 in one swoop for a combo!\n\nEvery new species goes into your Journal. Record 5 / 11 / 17 species to unlock the Summer brook, Autumn woods and Night garden. Every 8 species your net gets a little bigger.\n\n2-player race (60 s): each player touches their half of the screen; on a computer Pink uses the mouse and Blue uses the arrow keys + Enter.",
+  "controls": {
+    "touch": "Chạm giữ để giơ vợt · Rê chậm · Thả tay để chụp",
+    "touch_en": "Hold to raise the net · Move slowly · Release to swoop",
+    "keyboard": "Chuột: di chuyển vợt, bấm để chụp · Mũi tên (+Shift đi chậm) & Space/Enter: vợt bằng phím · Esc: quay lại",
+    "keyboard_en": "Mouse: move the net, click to swoop · Arrows (+Shift to sneak) & Space/Enter: keyboard net · Esc: back"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🦋", "name": "Con bướm đầu tiên", "name_en": "First catch", "desc": "Bắt được con bướm đầu tiên", "desc_en": "Catch your first butterfly" },
+    { "id": "combo", "icon": "🎯", "name": "Một vợt hai con", "name_en": "Double swoop", "desc": "Bắt 2 con trong một lần chụp", "desc_en": "Catch 2 in one swoop" },
+    { "id": "new10", "icon": "📖", "name": "Nhà sưu tầm", "name_en": "Collector", "desc": "Ghi 10 loài vào sổ tay", "desc_en": "Record 10 species" },
+    { "id": "all", "icon": "🏆", "name": "Sổ tay hoàn chỉnh", "name_en": "Complete journal", "desc": "Ghi đủ 30 loài", "desc_en": "Record all 30 species" },
+    { "id": "legend", "icon": "✨", "name": "Huyền thoại", "name_en": "Legendary", "desc": "Bắt một loài huyền thoại", "desc_en": "Catch a legendary species" },
+    { "id": "night", "icon": "🌙", "name": "Đêm lấp lánh", "name_en": "Night owl", "desc": "Bắt bướm trong Vườn đêm", "desc_en": "Catch something in the Night garden" },
+    { "id": "score500", "icon": "💐", "name": "Chuyến đi bội thu", "name_en": "Bumper trip", "desc": "Đạt 500 điểm trong một chuyến", "desc_en": "Score 500 in one trip" },
+    { "id": "duel", "icon": "🤝", "name": "Đua bắt bướm", "name_en": "Net race", "desc": "Chơi chế độ 2 người", "desc_en": "Play the 2-player race" }
+  ]
+}

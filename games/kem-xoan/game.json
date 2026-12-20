@@ -1,0 +1,38 @@
+{
+  "name": "Kem Xoắn Bông",
+  "name_en": "Swirly Scoops",
+  "desc": "Đứng quầy máy kem tươi: giữ để rót, kéo ốc quế lên xuống giữ đúng khoảng cách vòi để từng vòng kem xoắn tròn đều. Đổi vị giữa các tầng, rắc cốm, rưới sốt, cắm anh đào… 24 ngày bán hàng, 7 vị kem, 6 loại topping và chế độ Tháp kem cao vút.",
+  "desc_en": "Run a soft-serve counter: hold to pour and move the cone up and down to keep the perfect nozzle gap so every ring of the swirl comes out round and neat. Switch flavors between rings, add sprinkles, sauce and cherries… 24 days, 7 flavors, 6 toppings and a sky-high Tower mode.",
+  "cat": "relax",
+  "tags": ["kem", "ice cream", "nau an", "cooking", "ban hang", "shop", "asmr", "thu gian", "casual"],
+  "duration": "2–20",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 267,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "scoreFormat": "number",
+  "modes": [
+    { "id": "stars", "name": "Tổng sao", "name_en": "Total stars" },
+    { "id": "tower", "name": "Tháp kem", "name_en": "Tower", "scoreFormat": "number" }
+  ],
+  "help": "Mỗi ngày có 3 khách. Phiếu đặt hàng ghi: loại vật đựng (ốc quế, cốc giấy, ốc nhúng sô-cô-la), số vòng kem và vị của từng vòng (từ dưới lên), cùng topping.\n\n1. Chọn vật đựng (nút bên phải, trước khi rót).\n2. Giữ ngón tay trên màn hình để rót kem. Bàn xoay quay đều, mỗi vòng quay là một vòng kem.\n3. Vừa giữ vừa kéo lên/xuống để di chuyển ốc quế. Thước bên trái cho biết khoảng cách vòi: vùng XANH là đẹp nhất. Quá gần kem bị bẹp, quá xa kem bị lệch và rơi ra ngoài. Kem càng cao thì càng phải hạ ốc quế xuống từ từ.\n4. Muốn đổi vị: nhả tay, chọn vị mới, giữ tiếp. Vị của mỗi vòng là vị chiếm nhiều nhất trong vòng đó.\n5. Bấm Xong rót, thêm topping theo phiếu rồi Mời khách!\n\nĐiểm tính theo số vòng, đúng vị, độ đẹp của kem, topping và vật đựng. Trung bình 60% qua ngày (75% = 2★, 90% = 3★). Vị, topping và vật đựng mới mở dần theo ngày. Dùng xu mua nâng cấp máy.\n\nTháp kem: rót càng nhiều vòng càng tốt. Vòng nào rót ẩu sẽ làm tháp nghiêng – nghiêng quá là đổ!",
+  "help_en": "Each day has 3 customers. The ticket shows the container (cone, paper cup, choco-dipped cone), the number of rings and the flavor of each ring (bottom to top), plus toppings.\n\n1. Pick the container (buttons on the right, before pouring).\n2. Hold your finger on the screen to pour. The turntable spins; each turn makes one ring.\n3. While holding, drag up/down to move the cone. The gauge on the left shows the nozzle gap: the GREEN zone is best. Too close squashes the cream, too far makes it wobble and miss. As the swirl grows, keep lowering the cone.\n4. To switch flavors: let go, pick a new flavor, hold again. A ring's flavor is whichever fills most of it.\n5. Press Done, add the toppings on the ticket, then Serve!\n\nScore covers ring count, flavors, neatness, toppings and container. Average 60% to pass a day (75% = 2★, 90% = 3★). New flavors, toppings and containers unlock as days go by. Spend coins on machine upgrades.\n\nTower: pour as many rings as you can. Sloppy rings make the tower lean – lean too far and it topples!",
+  "controls": {
+    "touch": "Giữ để rót · Kéo lên/xuống để di chuyển ốc quế · Chạm nút để đổi vị / thêm topping",
+    "touch_en": "Hold to pour · Drag up/down to move the cone · Tap buttons for flavors / toppings",
+    "keyboard": "Giữ Space hoặc chuột: rót · ↑↓ hoặc kéo chuột: di chuyển ốc quế · 1–7: vị · Q–Y: topping · C: vật đựng · Enter: xong / mời khách · Esc: quay lại",
+    "keyboard_en": "Hold Space or mouse: pour · ↑↓ or drag: move cone · 1–7: flavors · Q–Y: toppings · C: container · Enter: done / serve · Esc: back"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🍦", "name": "Ly kem đầu tiên", "name_en": "First swirl", "desc": "Phục vụ ly kem đầu tiên", "desc_en": "Serve your first ice cream" },
+    { "id": "perfect", "icon": "💯", "name": "Hoàn hảo", "name_en": "Perfection", "desc": "Đạt từ 95% một ly", "desc_en": "Score 95%+ on an order" },
+    { "id": "neat", "icon": "🌀", "name": "Tay rót vàng", "name_en": "Golden pour", "desc": "Độ đẹp 98% với ly từ 4 vòng", "desc_en": "98% neatness on a 4+ ring swirl" },
+    { "id": "rainbow", "icon": "🌈", "name": "Cầu vồng kem", "name_en": "Rainbow swirl", "desc": "Rót một ly có 5 vị khác nhau", "desc_en": "Serve a swirl with 5 different flavors" },
+    { "id": "tower10", "icon": "🗼", "name": "Tháp mười tầng", "name_en": "Ten high", "desc": "Tháp kem 10 vòng", "desc_en": "Build a 10-ring tower" },
+    { "id": "tower25", "icon": "🏙️", "name": "Chọc trời", "name_en": "Skyscraper", "desc": "Tháp kem 25 vòng", "desc_en": "Build a 25-ring tower" },
+    { "id": "stars50", "icon": "⭐", "name": "Tiệm 5 sao", "name_en": "Five-star shop", "desc": "Đạt 50 sao", "desc_en": "Earn 50 stars" },
+    { "id": "all", "icon": "🏆", "name": "Vua kem tươi", "name_en": "Soft-serve legend", "desc": "Qua cả 24 ngày", "desc_en": "Pass all 24 days" }
+  ]
+}

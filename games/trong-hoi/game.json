@@ -1,0 +1,41 @@
+{
+  "name": "Trống Hội Nhịp Điệu",
+  "name_en": "Festival Drums",
+  "desc": "Nốt nhạc bay từ chiếc chiêng ra bốn mặt trống – gõ đúng nhịp để chơi giai điệu. 24 bài qua 4 mùa lễ hội, bài ngẫu nhiên vô tận, bài hôm nay và đấu trống 2 người.",
+  "desc_en": "Notes fly from the gong out to four drums – hit them on the beat to play the melody. 24 songs over 4 festivals, endless random songs, a daily song and a 2-player drum duel.",
+  "cat": "action",
+  "tags": ["nhip dieu", "rhythm", "am nhac", "music", "trong", "drum", "le hoi", "2 nguoi"],
+  "duration": "2–10",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1, 2],
+  "featured": false,
+  "order": 260,
+  "added": "2026-12-20",
+  "daily": true,
+  "cardMode": "d1",
+  "modes": [
+    { "id": "d0", "name": "Lễ hội · Dễ", "name_en": "Festival · Easy" },
+    { "id": "d1", "name": "Lễ hội · Vừa", "name_en": "Festival · Normal" },
+    { "id": "d2", "name": "Lễ hội · Khó", "name_en": "Festival · Hard" },
+    { "id": "quick", "name": "Ngẫu nhiên", "name_en": "Random" },
+    { "id": "daily", "name": "Hôm nay", "name_en": "Today" }
+  ],
+  "help": "Nốt nhạc (quả cầu sáng) bay từ chiếc chiêng ở giữa ra bốn mặt trống: trái, trên, phải, dưới. Gõ mặt trống đúng lúc quả cầu chạm vào trống – mỗi lần trúng bạn sẽ nghe một nốt của giai điệu.\n\n• Nốt có vòng trắng là nốt đôi: gõ hai trống cùng lúc.\n• Nốt có đuôi dài là nốt giữ: gõ rồi giữ đến hết đuôi để được thêm điểm.\n• Tuyệt / Tốt / Được tùy độ chính xác. Combo càng dài điểm càng nhân lên (tối đa ×2).\n• Thanh vàng đầy → LỄ HỘI: điểm ×2 trong 8 giây, pháo hoa rợp trời.\n• Trượt nhiều làm cạn thanh tinh thần (thanh đỏ-xanh) là thua bài.\n\nMùa lễ hội: 4 lễ hội × 6 bài, mỗi bài 3 độ khó, mỗi độ khó tối đa 3 sao (qua bài · chính xác 85% · chính xác 95%). Gom sao để mở lễ hội mới và các mẫu trống trong Tủ trống.\n\nBài ngẫu nhiên: mỗi lần là một bài hát mới hoàn toàn. Bài hôm nay: cùng một bài cho mọi người trong ngày.\n\nĐấu trống 2 người: mỗi người một vòng trống trên cùng một màn hình, cùng một bài – ai nhiều điểm hơn thắng.\n\nCài đặt nhịp (nút bánh răng): chỉnh độ lệch âm thanh nếu bạn dùng tai nghe bluetooth và tốc độ bay của nốt.",
+  "help_en": "Notes (glowing orbs) fly from the gong in the middle out to four drums: left, top, right and bottom. Hit a drum exactly as the orb reaches it – every hit plays a note of the melody.\n\n• Orbs with a white ring are doubles: hit both drums together.\n• Orbs with a long tail are holds: hit and keep holding to the end of the tail for bonus points.\n• Perfect / Great / Good depends on timing. Longer combos multiply your score (up to ×2).\n• Fill the gold bar for FESTIVAL: double points for 8 seconds and fireworks.\n• Too many misses empty the spirit bar and you fail the song.\n\nFestival season: 4 festivals × 6 songs, each in 3 difficulties with up to 3 stars (clear · 85% accuracy · 95% accuracy). Stars unlock new festivals and drum styles in the Drum collection.\n\nRandom song: a brand-new generated song every time. Today's song: the same song for everyone today.\n\n2-player drum duel: one drum ring each on the same screen, same song – the higher score wins.\n\nTiming settings (gear button): adjust audio offset for Bluetooth headphones and note speed.",
+  "controls": {
+    "keyboard": "← ↑ → ↓ hoặc D F K J: gõ trống trái / trên / phải / dưới · Giữ phím cho nốt giữ · Đấu đôi: P1 W A S D, P2 mũi tên hoặc I J K L",
+    "keyboard_en": "← ↑ → ↓ or D F K J: hit left / top / right / bottom drum · Hold the key for hold notes · Duel: P1 W A S D, P2 arrows or I J K L",
+    "touch": "Chạm vào phía có trống (chia màn hình theo 4 hướng quanh chiêng) · Dùng nhiều ngón cho nốt đôi · Giữ ngón cho nốt giữ",
+    "touch_en": "Tap the side of the screen where the drum is (4 directions around the gong) · Use two fingers for doubles · Keep your finger down for holds"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🥁", "name": "Tiếng trống đầu", "name_en": "First beat", "desc": "Hoàn thành một bài", "desc_en": "Finish a song" },
+    { "id": "combo100", "icon": "🔥", "name": "Trăm nhịp", "name_en": "Hundred beats", "desc": "Đạt combo 100", "desc_en": "Reach a 100 combo" },
+    { "id": "fullcombo", "icon": "💯", "name": "Không trượt nhịp nào", "name_en": "Full combo", "desc": "Hoàn thành bài không trượt nốt nào", "desc_en": "Finish a song without a single miss" },
+    { "id": "rank_s", "icon": "🌟", "name": "Hạng S", "name_en": "S rank", "desc": "Chính xác từ 95% trở lên", "desc_en": "Finish with 95% accuracy or more" },
+    { "id": "hard", "icon": "🐉", "name": "Tay trống cứng", "name_en": "Iron hands", "desc": "Hoàn thành một bài độ khó Khó", "desc_en": "Finish a song on Hard" },
+    { "id": "stars30", "icon": "⭐", "name": "Ba mươi sao", "name_en": "Thirty stars", "desc": "Gom 30 sao trong Mùa lễ hội", "desc_en": "Collect 30 festival stars" },
+    { "id": "allfest", "icon": "🏮", "name": "Trọn mùa lễ hội", "name_en": "Whole season", "desc": "Qua cả 24 bài của 4 lễ hội", "desc_en": "Clear all 24 festival songs" },
+    { "id": "duel", "icon": "🤝", "name": "Song tấu", "name_en": "Drum duet", "desc": "Chơi xong một trận đấu trống 2 người", "desc_en": "Finish a 2-player drum duel" }
+  ]
+}
