@@ -407,7 +407,7 @@ function hud(c, W, H, X, Y, from) {
   }
 }
 // ---------- Menu ----------
-const TABS = [['career', 'Giải đấu', 'Regattas'], ['quick', 'Đua nhanh', 'Quick race'], ['duo', '2 người', '2 players'], ['shop', 'Bến thuyền', 'Marina']];
+const TABS = [['career', 'Giải đấu', 'Regattas'], ['quick', 'Đua lẻ', 'Quick'], ['duo', '2 người', '2P'], ['shop', 'Thuyền', 'Boats']];
 function menu() {
   mode = 'menu'; Hub.idle = true; show('menu'); $('back').hidden = true; touchEl.hidden = true; series = null;
   $('logo').textContent = T('ĐUA THUYỀN BUỒM', 'SAIL REGATTA');

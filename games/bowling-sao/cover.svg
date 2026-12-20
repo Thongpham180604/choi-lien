@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0620"/><stop offset=".45" stop-color="#2a1050"/><stop offset="1" stop-color="#140a26"/></linearGradient>
+<linearGradient id="ln" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a8a"/><stop offset="1" stop-color="#e8c48a"/></linearGradient>
+<radialGradient id="ball" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#d8c0ff"/><stop offset=".45" stop-color="#8a5cff"/><stop offset="1" stop-color="#1a0a4a"/></radialGradient>
+<linearGradient id="pin" x1="0" x2="1"><stop offset="0" stop-color="#cfd0da"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#a0a0b0"/></linearGradient>
+<g id="p"><path d="M-6 0C-13-10-11-18-4-25C-3-29-6-36 0-40C6-36 3-29 4-25C11-18 13-10 6 0Z" fill="url(#pin)"/><rect x="-4" y="-29" width="8" height="1.6" fill="#e8283a"/><rect x="-4" y="-27" width="8" height="1.6" fill="#e8283a"/></g></defs>
+<rect width="400" height="300" fill="url(#bg)"/>
+<path d="M0 70H400" stroke="#ff3df0" stroke-width="3" opacity=".8"/>
+<g fill="#fff" opacity=".6"><circle cx="40" cy="30" r="1.5"/><circle cx="120" cy="18" r="1"/><circle cx="300" cy="40" r="1.5"/><circle cx="360" cy="22" r="1"/><circle cx="220" cy="12" r="1"/></g>
+<path d="M170 110 L230 110 L330 300 L70 300Z" fill="url(#ln)"/>
+<path d="M150 110 L170 110 L70 300 L30 300Z M230 110 L250 110 L370 300 L330 300Z" fill="#2a2a36"/>
+<g transform="translate(200 128)"><use href="#p" transform="translate(0 0)"/><use href="#p" transform="translate(-9 -5) scale(.92)"/><use href="#p" transform="translate(9 -5) scale(.92)"/><use href="#p" transform="translate(-18 -10) scale(.85)"/><use href="#p" transform="translate(0 -10) scale(.85)"/><use href="#p" transform="translate(18 -10) scale(.85)"/></g>
+<g transform="translate(232 112) rotate(60)"><use href="#p"/></g>
+<g transform="translate(170 118) rotate(-70) scale(.9)"><use href="#p"/></g>
+<circle cx="214" cy="240" r="40" fill="url(#ball)"/>
+<g fill="#0a0620" opacity=".85"><circle cx="203" cy="226" r="5"/><circle cx="222" cy="226" r="5"/><circle cx="212" cy="243" r="5.5"/></g>
+<ellipse cx="200" cy="218" rx="10" ry="5" fill="#fff" opacity=".5" transform="rotate(-30 200 218)"/>
+<text x="200" y="56" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="30" fill="#ffd23f">STRIKE!</text>
+</svg>
