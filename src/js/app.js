@@ -5,7 +5,7 @@
   var Core = window.HubCore, I = window.I18N, t = I.t;
   var main = document.getElementById('main');
   var GAMES = [], BY = {}, TOTAL_SIZE = 0, VERSION = '';
-  var DEF_UI = { cat: 'all', dur: 'any', ctl: 'any', ply: 'any', sort: 'pop', q: '', tag: '' };
+  var DEF_UI = { cat: 'all', dur: 'any', ctl: 'any', ply: 'any', sort: 'pop', q: '', tag: '', diff: 'any', fav: '', unp: '', nw: '', view: '' }; // [w15-explore]
   var ui = assign({}, DEF_UI);
   var currentSlug = null, frameEl = null, prevHash = location.hash, backHome = false, booted = false;
   function assign(a, b) { for (var k in b) a[k] = b[k]; return a; }
@@ -188,271 +188,61 @@
       '</div><div class="row" id="' + id + '">' + list.map(o.wide ? cardWide : card).join('') + '</div></section>';
   }
 
-  // ---------- lọc, sắp xếp, từ khóa ----------
-  // từ khóa phổ biến (game.json ghi không dấu để tìm) -> nhãn hiển thị đẹp
-  var TAGS = { 'logic': ['Logic', 'Logic'], 'tri tue': ['Trí tuệ', 'Brainy'], 'phan xa': ['Phản xạ', 'Reflex'], 'chien thuat': ['Chiến thuật', 'Strategy'],
-    'the thao': ['Thể thao', 'Sports'], 'co dien': ['Cổ điển', 'Classic'], 'arcade': ['Arcade', 'Arcade'], 'idle': ['Treo máy', 'Idle'], 'vat ly': ['Vật lý', 'Physics'],
-    'mot cham': ['Một chạm', 'One-tap'], 'nhap vai': ['Nhập vai', 'RPG'], 'co dan gian': ['Cờ dân gian', 'Folk games'], 'sinh ton': ['Sinh tồn', 'Survival'],
-    'me cung': ['Mê cung', 'Maze'], 'vo tan': ['Vô tận', 'Endless'], 'trum': ['Đánh trùm', 'Boss fights'], 'retro': ['Retro', 'Retro'], 'chill': ['Thư thái', 'Chill'],
-    'tri nho': ['Trí nhớ', 'Memory'], 'xuc xac': ['Xúc xắc', 'Dice'], 'so': ['Con số', 'Numbers'], 'hang ngay': ['Hằng ngày', 'Daily'] };
-  function tagName(k) { return TAGS[k] ? TAGS[k][en() ? 1 : 0] : k; }
-  function durMax(g) { var m = String(g.duration).match(/(\d+)\s*$/); return m ? +m[1] : 99; }
+  // ---------- [w15-explore] khám phá + tìm nhanh: mã nằm ở explore.js + explore.css, nạp trễ (lần đầu chạm ô tìm, mở Khám phá, hoặc khi rảnh) ----------
+  var PAGE = 24, moreObs = null, X = null, xState = 0, xCbs = [];
+  function xLoad(cb) {
+    if (X) return cb && cb();
+    if (cb) xCbs.push(cb);
+    if (xState) return; xState = 1;
+    var n = 2, bad = false;
+    function done() {
+      if (--n) return; xState = 0;
+      X = GG.xp ? GG.xp(xHooks()) : null;
+      var w = xCbs; xCbs = [];
+      if (X) w.forEach(function (f) { f(); }); else if (bad) toast(t('loadErr'));
+    }
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/explore.css'; l.onload = l.onerror = done;
+    var s = document.createElement('script'); s.src = 'js/explore.js'; s.onload = done; s.onerror = function () { bad = true; done(); };
+    document.head.appendChild(l); document.head.appendChild(s);
+  }
+  function xHooks() {
+    return { GAMES: function () { return GAMES; }, BY: BY, ui: ui, DEF_UI: DEF_UI, PAGE: PAGE, q: q, sp: sp, main: main, sidx: sidx, idx: function () { return !!SIDX; },
+      card: card, isNew: isNew, popRank: popRank, inCat: inCat, plays: plays, lastPlayed: lastPlayed, recent: recent, favs: favs, isFav: isFav, hasSave: hasSave, achGot: achGot,
+      ago: ago, art: art, hueOf: hueOf, catHue: catHue, catIc: catIc, catName: catName, catShort: catShort, gName: gName, esc: esc, ic: ic, t: t, en: en, Core: Core, I: I, rm: rm,
+      fmtScore: fmtScore, plTxt: plTxt, plIc: plIc, morphFrom: morphFrom, toast: toast, assign: assign, setPrev: function (h) { prevHash = h; }, setMoreObs: function (o) { moreObs = o; } };
+  }
   function inCat(g, c) { return g.cat === c || (g.cats || []).indexOf(c) >= 0; }
   function popRank(g) { return (g.premium ? 4 : 0) + (g.featured ? 2 : 0) + (plays(g.slug) ? 1 : 0); }
-  function filtered() {
-    var list = ui.q ? searchGames(ui.q).map(function (r) { return r.g; }) : GAMES.slice();
-    list = list.filter(function (g) {
-      if (ui.cat !== 'all' && !inCat(g, ui.cat)) return false;
-      if (ui.tag && (g.kw || []).indexOf(ui.tag) < 0) return false;
-      if (ui.dur === 'short' && durMax(g) > 3) return false;
-      if (ui.dur === 'mid' && (durMax(g) <= 3 || durMax(g) > 10)) return false;
-      if (ui.dur === 'long' && durMax(g) <= 10) return false;
-      if (ui.ctl === 'touch' && !g.touch) return false;
-      if (ui.ctl === 'keyboard' && !g.keyboard) return false;
-      if (ui.ctl === 'gamepad' && !g.gamepad) return false;
-      if (ui.ply !== 'any' && (g.players || [1]).indexOf(+ui.ply) < 0) return false;
-      return true;
-    });
-    var key = ui.sort;
-    if (ui.q && key === 'pop') return list; // đã xếp theo mức khớp
-    list.sort(function (a, b) {
-      if (key === 'az') return gName(a).localeCompare(gName(b), 'vi');
-      if (key === 'played') return plays(b.slug) - plays(a.slug) || a._i - b._i;
-      if (key === 'recent') return lastPlayed(b.slug) - lastPlayed(a.slug) || a._i - b._i;
-      if (key === 'short') return durMax(a) - durMax(b) || a._i - b._i;
-      if (key === 'new') return String(b.added).localeCompare(String(a.added)) || a._i - b._i;
-      return popRank(b) - popRank(a) || a._i - b._i;
-    });
-    return list;
-  }
-  function sel(id, label, opts, val) {
-    return '<label class="fsel' + (val !== opts[0][0] && id !== 'sort' ? ' on' : '') + '"><span>' + label + '</span><select data-f="' + id + '">' + opts.map(function (o) {
-      return '<option value="' + o[0] + '"' + (o[0] === val ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
-    }).join('') + '</select>' + ic('right', 'chev') + '</label>';
-  }
-  function chipsHtml() {
-    return '<div class="chips" role="group" aria-label="' + t('byCat') + '"><button class="chip" data-cat="all" aria-pressed="' + (ui.cat === 'all') + '">' + ic('grid') + t('catAll') + ' <small>' + GAMES.length + '</small></button>' +
-      Object.keys(I.CATS).map(function (c) {
-        var n = GAMES.filter(function (g) { return inCat(g, c); }).length;
-        return '<button class="chip" data-cat="' + c + '" style="--hue:' + catHue(c) + '" aria-pressed="' + (ui.cat === c) + '">' + ic(catIc(c)) + esc(catName(c)) + (n ? ' <small>' + n + '</small>' : '') + '</button>';
-      }).join('') + '</div>';
-  }
-  function tagsHtml() {
-    if (!SIDX) return '<div class="tags" id="tagRow"></div>';
-    return '<div class="tags" id="tagRow" role="group" aria-label="' + t('tags') + '">' + ic('tag') + Object.keys(TAGS).map(function (k) {
-      return '<button class="tagc" data-tag="' + k + '" aria-pressed="' + (ui.tag === k) + '">' + esc(tagName(k)) + '</button>';
-    }).join('') + '</div>';
-  }
-  function filtersHtml() {
-    return sel('sort', ic('sort'), [['pop', t('sortPop')], ['new', t('sortNew')], ['recent', t('sortRecent')], ['played', t('sortPlayed')], ['short', t('sortShort')], ['az', t('sortAZ')]], ui.sort) +
-      sel('dur', t('duration'), [['any', t('any')], ['short', '≤ 3 ' + t('minutes')], ['mid', '3–10 ' + t('minutes')], ['long', '> 10 ' + t('minutes')]], ui.dur) +
-      sel('ctl', t('control'), [['any', t('any')], ['touch', t('touch')], ['keyboard', t('keyboard')], ['gamepad', en() ? 'Gamepad' : 'Tay cầm']], ui.ctl) +
-      sel('ply', t('players'), [['any', t('any')], ['1', t('p1')], ['2', t('p2')]], ui.ply);
-  }
-  function anyFilter() { return ui.cat !== 'all' || ui.tag || ui.dur !== 'any' || ui.ctl !== 'any' || ui.ply !== 'any' || ui.q; }
-  function allSection(explore) {
-    var list = filtered();
-    return '<section class="section' + (explore ? ' xp' : '') + '" id="all"><div class="section-head"><span class="hic">' + ic(ui.q ? 'search' : 'compass') + '</span><span class="hd-t"><h2 id="allH">' + headTxt(list) + '</h2>' +
-      '<span class="sub" id="allN" role="status">' + t('gamesN', { n: list.length }) + '</span></span></div>' +
-      '<div class="xbar">' + chipsHtml() + (explore ? tagsHtml() : '') + '<div class="filters">' + filtersHtml() +
-      '<button class="btn ghost sm clr" data-clearall' + (anyFilter() ? '' : ' hidden') + '>' + ic('x') + t('clearAll') + '</button></div></div>' +
-      '<div id="allGrid">' + gridHtml(list) + '</div></section>';
-  }
-  function headTxt(list) { return esc(ui.q ? t('results', { n: list.length, q: ui.q }) : ui.cat !== 'all' ? catName(ui.cat) : t('allGames')); }
-  var PAGE = 24;
-  function gridHtml(list) {
-    if (!list.length) {
-      var sug = GAMES.filter(function (g) { return g.featured; }).slice(0, 4);
-      return '<div class="empty">' + ic('search') + '<p>' + t('noResult') + '</p><div class="acts">' + (ui.q ? '<button class="btn" data-clear>' + ic('x') + t('clearSearch') + '</button>' : '') +
-        (anyFilter() ? '<button class="btn" data-clearall>' + ic('x') + t('clearAll') + '</button>' : '') + '</div>' +
-        (sug.length ? '<p class="eyebrow">' + t('spTry') + '</p><div class="grid sug">' + sug.map(card).join('') + '</div>' : '') + '</div>';
-    }
-    var n = Math.min(list.length, ui.limit || PAGE);
-    return '<div class="grid">' + list.slice(0, n).map(card).join('') + '</div>' +
-      (list.length > n ? '<div class="more"><button class="btn" data-more>' + t('showMore', { n: Math.min(PAGE * 2, list.length - n) }) + ic('right') + '</button></div>' : '');
-  }
-  function refreshGrid() {
-    var g = $('#allGrid'); if (!g) return;
-    var list = filtered();
-    g.innerHTML = gridHtml(list);
-    var n = $('#allN'); if (n) n.textContent = t('gamesN', { n: list.length });
-    var h = $('#allH'); if (h) h.innerHTML = headTxt(list);
-    main.querySelectorAll('[data-cat]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.cat === ui.cat); });
-    main.querySelectorAll('[data-tag]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.tag === ui.tag); });
-    main.querySelectorAll('.fsel').forEach(function (l) { var s = l.querySelector('select'); l.classList.toggle('on', s.dataset.f !== 'sort' && s.selectedIndex > 0); });
-    var c = main.querySelector('.filters [data-clearall]'); if (c) c.hidden = !anyFilter();
-    watchMore();
-    if (/^#\/kham-pha/.test(location.hash)) syncUrl();
-  }
-  // trạng thái lọc nằm trên địa chỉ trang: quay lại / chia sẻ link giữ nguyên bộ lọc
-  function syncUrl() {
-    var p = [];
-    ['cat', 'tag', 'q', 'sort', 'dur', 'ctl', 'ply'].forEach(function (k) { if (ui[k] && ui[k] !== DEF_UI[k]) p.push(k + '=' + encodeURIComponent(ui[k])); });
-    var h = '#/kham-pha' + (p.length ? '?' + p.join('&') : '');
-    if (h !== location.hash && history.replaceState) { history.replaceState(history.state, '', location.pathname + location.search + h); prevHash = h; }
-  }
-  function readUrl(qs) {
-    assign(ui, DEF_UI); ui.limit = PAGE;
-    (qs || '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) { var k = kv.slice(0, i); if (k in DEF_UI) try { ui[k] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* */ } } });
-  }
-  // cuộn vô tận ở trang Khám phá (nút "Xem thêm" vẫn còn cho bàn phím/trình đọc màn hình)
-  var moreObs = null;
-  function watchMore() {
-    if (moreObs) moreObs.disconnect();
-    document.body.classList.remove('inst-on');
-    if (rsObs) { rsObs.disconnect(); rsObs = null; }
-    var m = main.querySelector('.xp .more'); if (!m || !('IntersectionObserver' in window)) return;
-    moreObs = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { var b = m.querySelector('[data-more]'); if (b) b.click(); } }, { rootMargin: '600px 0px' });
-    moreObs.observe(m);
-  }
-
-  // ---------- tìm kiếm: khớp đầu từ, không dấu, tô sáng, gõ sai một chữ vẫn ra ----------
-  var NC = {};
-  function nch(c) { var r = NC[c]; if (r == null) r = NC[c] = c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase(); return r; }
-  function nmap(s) { var o = '', m = []; for (var i = 0; i < s.length; i++) { var c = nch(s[i]); for (var k = 0; k < c.length; k++) { o += c[k]; m.push(i); } } return { s: o, m: m }; }
-  function qWords(q) { return Core.normalize(q).split(/[^a-z0-9]+/).filter(Boolean); }
-  function hit(str, words) {
-    if (!str) return null;
-    var N = nmap(str), s = N.s, rs = [], q = 0;
-    for (var j = 0; j < words.length; j++) {
-      var w = words[j], i = -1, k = 0;
-      while ((k = s.indexOf(w, k)) >= 0) { if (k === 0 || !/[a-z0-9]/.test(s[k - 1])) { i = k; break; } k++; }
-      if (i < 0) { if (w.length < 3 || (i = s.indexOf(w)) < 0) return null; q += 1; } else q += i === 0 ? 4 : 3;
-      rs.push([N.m[i], N.m[i + w.length - 1] + 1]);
-    }
-    return { r: rs, q: q, pre: s.indexOf(words.join(' ')) === 0 };
-  }
-  function mark(str, h) {
-    if (!h) return esc(str);
-    var rs = h.r.slice().sort(function (a, b) { return a[0] - b[0]; }), out = '', p = 0;
-    rs.forEach(function (r) { if (r[0] < p) return; out += esc(str.slice(p, r[0])) + '<mark>' + esc(str.slice(r[0], r[1])) + '</mark>'; p = r[1]; });
-    return out + esc(str.slice(p));
-  }
-  function near(a, b) { // khoảng cách sửa ≤ 1 (thêm/bớt/đổi/đảo một chữ)
-    if (Math.abs(a.length - b.length) > 1) return false;
-    var i = 0; while (i < a.length && a[i] === b[i]) i++;
-    if (i === a.length && i === b.length) return true;
-    return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
-  }
-  function searchGames(q) {
-    var words = qWords(q); if (!words.length) return [];
-    var out = [];
-    GAMES.forEach(function (g) {
-      var nm = gName(g), alt = en() ? g.name : g.name_en, h = hit(nm, words), ha = !h && hit(alt, words), s = 0, why = null;
-      if (h) s = 100 + h.q * 10 + (h.pre ? 40 : 0);
-      else if (ha) { s = 70 + ha.q * 5; why = { t: 'alt', s: alt, h: ha }; }
-      else {
-        var kw = (g.kw || []), kh = null, kk = '';
-        for (var i = 0; i < kw.length && !kh; i++) { kh = hit(kw[i], words); kk = kw[i]; }
-        if (kh) { s = 40 + kh.q; why = { t: 'tag', s: TAGS[kk] ? tagName(kk) : kk, h: TAGS[kk] ? null : kh }; }
-        else if (hit(catName(g.cat) + ' ' + catShort(g.cat), words)) s = 30;
-        else if (hit(I.pick(g, 'desc'), words)) s = 15;
-      }
-      if (s) out.push({ g: g, s: s + popRank(g), h: h, why: why });
-    });
-    if (!out.length) { // không khớp: thử gõ sai một chữ
-      GAMES.forEach(function (g) {
-        var nw = qWords(gName(g) + ' ' + (g.name_en || '')), ok = words.every(function (w) { return w.length < 4 ? nw.some(function (x) { return x.indexOf(w) === 0; }) : nw.some(function (x) { return near(w, x) || near(w, x.slice(0, w.length)); }); });
-        if (ok) out.push({ g: g, s: 10 + popRank(g), h: null, why: null });
-      });
-    }
-    out.sort(function (a, b) { return b.s - a.s || a.g._i - b.g._i; });
-    return out;
-  }
-
-  // ---------- ô tìm nhanh (bảng gợi ý, điều khiển bằng bàn phím) ----------
-  var q = $('#q'), sp = $('#sp'), qTimer = 0, spItems = [], spAct = -1;
-  function searches() { return Core.get('searches', []) || []; }
-  function saveSearch(s) { s = s.trim(); if (s.length < 2) return; Core.update('searches', function (l) { l = (l || []).filter(function (x) { return x.toLowerCase() !== s.toLowerCase(); }); l.unshift(s); return l.slice(0, 6); }, []); }
-  function spRow(g, o, i) {
-    o = o || {};
-    return '<a class="sp-g" role="option" id="sp' + i + '" data-k href="#/g/' + g.slug + '" style="--hue:' + hueOf(g) + '"><img src="' + art(g) + '" alt="" width="64" height="48" loading="lazy">' +
-      '<span class="sp-t"><b>' + (o.h ? mark(gName(g), o.h) : esc(gName(g))) + '</b><small><i class="dot"></i>' + esc(catShort(g.cat)) + ' · ' + esc(g.duration) + '′' +
-      (o.why ? ' · <span class="sp-why">' + (o.why.t === 'tag' ? ic('tag') : '') + (o.why.h ? mark(o.why.s, o.why.h) : esc(o.why.s)) + '</span>' : o.sub ? ' · ' + esc(o.sub) : '') + '</small></span>' +
-      (hasSave(g.slug) ? '<span class="sp-save">' + ic('play') + '</span>' : '') + ic('enter', 'sp-ent') + '</a>';
-  }
-  function spHead(txt, extra) { return '<div class="sp-h" role="presentation"><span>' + esc(txt) + '</span>' + (extra || '') + '</div>'; }
-  function spRender() {
-    if (!sp) return;
-    var v = q.value.trim(), html = '', n = 0, pre = false;
-    if (!v) {
-      var rs = searches(), rc = recent().slice(0, 4);
-      if (rs.length) html += spHead(t('spRecent'), '<button class="sp-x" data-spclear aria-label="' + t('clearSearch') + '">' + ic('x') + '</button>') + '<div class="sp-chips">' + rs.map(function (s) { return '<button class="sp-c" role="option" id="sp' + (n++) + '" data-k data-q="' + esc(s) + '">' + ic('history') + esc(s) + '</button>'; }).join('') + '</div>';
-      if (rc.length) html += spHead(t('spPlayed')) + rc.map(function (s) { return spRow(BY[s], { sub: ago(lastPlayed(s)) }, n++); }).join('');
-      html += spHead(t('spCats')) + '<div class="sp-chips">' + Object.keys(I.CATS).map(function (c) { return '<a class="sp-c cat" role="option" id="sp' + (n++) + '" data-k href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '">' + ic(catIc(c)) + esc(catShort(c)) + '</a>'; }).join('') + '</div>';
-    } else {
-      var res = searchGames(v), words = qWords(v);
-      var cats = Object.keys(I.CATS).filter(function (c) { return hit(catName(c) + ' ' + catShort(c), words); });
-      if (!res.length && !cats.length) html += '<div class="sp-none">' + ic('search') + '<span>' + esc(t('spNone', { q: v })) + '</span></div>' + spHead(t('spTry')) + GAMES.filter(function (g) { return g.featured; }).slice(0, 3).map(function (g) { return spRow(g, null, n++); }).join('');
-      else {
-        pre = true;
-        html += res.slice(0, 7).map(function (r) { return spRow(r.g, { h: r.h, why: r.why }, n++); }).join('');
-        if (cats.length) html += spHead(t('spCats')) + '<div class="sp-chips">' + cats.map(function (c) { return '<a class="sp-c cat" role="option" id="sp' + (n++) + '" data-k href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '">' + ic(catIc(c)) + esc(catName(c)) + '</a>'; }).join('') + '</div>';
-        if (res.length) html += '<a class="sp-all" role="option" id="sp' + (n++) + '" data-k href="#/kham-pha?q=' + encodeURIComponent(v) + '">' + ic('search') + '<span>' + esc(t('spAll', { n: res.length })) + '</span>' + ic('right') + '</a>';
-      }
-    }
-    html += '<div class="sp-foot" role="presentation" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> ' + t('spHint') + '</span><span><kbd>↵</kbd> ' + t('spOpen') + '</span><span><kbd>Esc</kbd> ' + t('spClose') + '</span></div>';
-    sp.innerHTML = html;
-    spItems = [].slice.call(sp.querySelectorAll('[data-k]'));
-    spSet(pre && spItems.length ? 0 : -1);
-  }
-  function spSet(i) {
-    if (spAct >= 0 && spItems[spAct]) spItems[spAct].removeAttribute('aria-selected');
-    spAct = i;
-    if (i >= 0 && spItems[i]) { spItems[i].setAttribute('aria-selected', 'true'); q.setAttribute('aria-activedescendant', spItems[i].id); spItems[i].scrollIntoView({ block: 'nearest' }); }
-    else q.removeAttribute('aria-activedescendant');
-  }
   function onExplore() { return /^#\/kham-pha/.test(location.hash); }
-  function spOpen() {
-    if (!sp || onExplore()) return;
-    spRender(); sp.hidden = false; q.setAttribute('aria-expanded', 'true'); document.body.classList.add('sp-on');
+  // "Tất cả game" cuối trang chủ: khung giữ chỗ (đúng chiều cao) rồi gắn bộ lọc + lưới khi mã khám phá nạp xong
+  function allSection() {
+    var sk = ''; for (var i = 0; i < 8; i++) sk += '<i></i>';
+    setTimeout(xMount, 0); // trang chủ gán innerHTML ngay sau khi gọi hàm này
+    return '<section class="section xall" id="all" data-xmount><div class="section-head"><span class="hic">' + ic('compass') + '</span><span class="hd-t"><h2>' + t('allGames') + '</h2><span class="sub">' + t('gamesN', { n: GAMES.length }) + '</span></span></div><div class="x-sk">' + sk + '</div></section>';
   }
-  function spClose() { if (!sp || sp.hidden) return; sp.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); document.body.classList.remove('sp-on'); }
-  if (sp) {
-    sp.addEventListener('mousedown', function (e) { e.preventDefault(); }); // giữ tiêu điểm ở ô tìm: nhấn giữ lâu vẫn mở được mục
-    sp.addEventListener('mousemove', function (e) { var a = e.target.closest('[data-k]'); if (a) { var i = spItems.indexOf(a); if (i !== spAct) spSet(i); } });
-    sp.addEventListener('click', function (e) {
-      var c = e.target.closest('[data-spclear]');
-      if (c) { Core.set('searches', []); spRender(); q.focus(); return; }
-      var b = e.target.closest('[data-q]');
-      if (b) { q.value = b.dataset.q; spRender(); q.focus(); return; }
-      if (e.target.closest('a')) { saveSearch(q.value); spClose(); q.blur(); }
-    });
+  function xMount() {
+    var el = main.querySelector('[data-xmount]'); if (!el) return;
+    var go = function () { xLoad(function () { var e2 = main.querySelector('[data-xmount]'); if (e2) X.mount(e2); }); };
+    if (!('IntersectionObserver' in window)) return go();
+    var o = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { o.disconnect(); go(); } }, { rootMargin: '1200px 0px' });
+    o.observe(el);
   }
-  q.addEventListener('focus', function () { sidx(function () { if (document.activeElement === q && !sp.hidden) spRender(); }); spOpen(); });
+  function refreshGrid() { if (X) X.refresh(); }
+  function spClose() { if (X) X.spClose(); }
+  // ô tìm ở thanh trên: mở bảng gợi ý (mã nạp trễ; gõ trước khi nạp xong vẫn giữ nguyên chữ)
+  var q = $('#q'), sp = $('#sp');
+  q.addEventListener('focus', function () { sidx(); xLoad(function () { if (document.activeElement === q) X.spOpen(); }); });
+  q.addEventListener('input', function () { if (X) X.onInput(); else xLoad(function () { X.onInput(); }); });
+  q.addEventListener('keydown', function (e) { if (X) X.onKey(e); else if (e.key === 'Enter') { e.preventDefault(); var v = q.value.trim(); if (v) location.hash = '#/kham-pha?q=' + encodeURIComponent(v); } });
   q.addEventListener('blur', function () { setTimeout(function () { if (document.activeElement !== q) spClose(); }, 120); });
-  q.addEventListener('input', function () {
-    clearTimeout(qTimer);
-    if (onExplore()) {
-      qTimer = setTimeout(function () { sidx(function () { ui.q = q.value.trim(); ui.limit = PAGE; refreshGrid(); }); }, 120);
-      return;
-    }
-    if (sp.hidden) spOpen(); else spRender();
-  });
-  q.addEventListener('keydown', function (e) {
-    var k = e.key;
-    if (k === 'ArrowDown' || k === 'ArrowUp') {
-      if (onExplore()) { if (k === 'ArrowDown') { var a = $('#allGrid .card'); if (a) { e.preventDefault(); a.focus(); } } return; }
-      e.preventDefault(); if (sp.hidden) spOpen();
-      var n = spItems.length; if (!n) return;
-      spSet(k === 'ArrowDown' ? (spAct + 1) % n : (spAct <= 0 ? n - 1 : spAct - 1));
-    } else if (k === 'Enter') {
-      e.preventDefault();
-      if (onExplore()) { saveSearch(q.value); var c = $('#allGrid .card'); if (c && ui.q) c.focus(); return; }
-      var it = spAct >= 0 && spItems[spAct];
-      if (it) it.click();
-      else if (q.value.trim()) { saveSearch(q.value); spClose(); location.hash = '#/kham-pha?q=' + encodeURIComponent(q.value.trim()); }
-    } else if (k === 'Escape') {
-      if (q.value) { q.value = ''; q.dispatchEvent(new Event('input')); } else { spClose(); q.blur(); }
-    }
-  });
   // phím tắt "/" hoặc Ctrl/⌘+K để tìm (như các cổng game và kho ứng dụng lớn)
   document.addEventListener('keydown', function (e) {
     var tag = (e.target && e.target.tagName) || '';
     if (document.body.classList.contains('in-game')) return;
-    if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag)) || ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K'))) { e.preventDefault(); q.focus(); q.select(); }
+    if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(tag) && !e.target.isContentEditable) || ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K'))) { e.preventDefault(); q.focus(); q.select(); }
   });
-
+  // nạp sẵn khi rảnh để ô tìm mở tức thì
+  setTimeout(function () { (window.requestIdleCallback || function (f) { setTimeout(f, 800); })(function () { xLoad(); }); }, 4500);
   // ---------- thẻ xem trước khi rê chuột (máy tính) ----------
   var pv = null, pvT = 0, pvHideT = 0, pvCard = null;
   function pvHide(now) {
@@ -627,16 +417,12 @@
 
   function renderExplore(qs) {
     document.body.classList.remove('in-game');
-    readUrl(qs);
-    if (q.value.trim() !== ui.q) q.value = ui.q;
-    var go = function () {
-      main.innerHTML = '<div class="wrap view"><div class="ex-head"><h1>' + t('navExplore') + '</h1><p>' + t('exploreSub') + '</p></div>' + allSection(true) + '</div>';
-      bindList();
-      watchMore();
-    };
-    go();
-    // từ khóa + mô tả nằm trong search.json: nạp xong thì vẽ lại hàng từ khóa (và kết quả nếu đang lọc theo nó)
-    if (!SIDX) sidx(function () { if (!onExplore()) return; var tr = $('#tagRow'); if (tr) tr.outerHTML = tagsHtml(); if (ui.q || ui.tag) refreshGrid(); });
+    document.body.classList.remove('inst-on');
+    if (rsObs) { rsObs.disconnect(); rsObs = null; }
+    if (X) return X.render(qs);
+    var sk = ''; for (var i = 0; i < 12; i++) sk += '<i></i>';
+    main.innerHTML = '<div class="wrap view xpv"><div class="ex-head"><h1>' + t('navExplore') + '</h1><p>' + t('exploreSub') + '</p></div><div class="x-sk">' + sk + '</div></div>';
+    xLoad(function () { if (onExplore()) X.render(location.hash.split('?')[1] || ''); });
   }
   function meHtml() { var p = playerLevel(); return ring(p.pct, '<b>' + p.lv + '</b>') + '<span class="me-t">' + p.xp + ' XP</span>'; }
   function dashHtml() {
