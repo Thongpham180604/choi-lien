@@ -772,7 +772,8 @@ export const GUARD2 = {
 // Toạ độ đích tay so với khớp hông (y lên), như B(): đứng thẳng vai ở ~(2, 49), tay vươn tối đa 57, đầu ~(0, 66)
 const CK = (o, sh, ex) => ({ p: B(o), o, sh: sh || [['palm', null, 1], ['palm', null, 1]], tw: 0, L: 0, ...(ex || {}) });
 const CW = (need, org, W, R, o) => ({ need, org, W, R, tR: 0.08, chan: 'hold', hold: 1, ...(o || {}) });
-const KN = { ft: 30, bt: -38, hd: 16 }, LUN = { ft: 46, bt: -46, hd: 18 }, LOW = { ft: 40, bt: -46, hd: 26 }, TALL = { ft: 22, bt: -28, hd: 4 };
+// đợt 14: thế tấn rộng & thấp hơn (gồng chiêu là dồn trọng lượng xuống chân: bàn chân mở rộng hơn thế thủ, gối khuỵu, hông hạ)
+const KN = { ft: 36, bt: -44, hd: 20 }, LUN = { ft: 48, bt: -52, hd: 22 }, LOW = { ft: 42, bt: -50, hd: 30 }, TALL = { ft: 26, bt: -34, hd: 8 };
 const KNEEL = [86, -4, -12, -96]; // quỳ một gối: đùi trước nằm ngang, gối sau chạm đất
 export const CS = {
   // Thần chưởng: khum hai bàn tay ôm khối khí ở hông sau (tay trên úp, tay dưới ngửa), vặn hông ra sau → đẩy song chưởng: hai cổ tay áp nhau, mười ngón xoè trên-dưới
@@ -890,11 +891,11 @@ export const CS = {
   pray: CW('two', 'mid', CK({ l: 4, h: 12, f: [22, 40], b: [21, 43], ...TALL }, [['seal', 178, 1], ['seal', 178, -1]], { tw: 0, join: [-1, -3] }),
     CK({ l: -4, h: -8, f: [36, 34], b: [-26, 32], ...TALL }, [['palm', 140, -1], ['palm', -140, 1]], { tw: 0 }), { tR: 0.1 }),
   // bộc phát khí: khom người, hai nắm tay siết cạnh hông, run → bung ngực, ngửa đầu hét
-  powerup: CW('keep', 'mid', CK({ l: 22, h: 14, f: [12, 10], b: [-12, 12], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }),
-    CK({ l: -10, h: -16, f: [26, -2], b: [-30, 2], ...TALL }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.1, hold: 2 }),
+  powerup: CW('keep', 'mid', CK({ l: 24, h: 16, f: [14, 6], b: [-8, 8], ...LOW }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }),
+    CK({ l: -12, h: -20, f: [20, 14], b: [-20, 16], ft: 40, bt: -46, hd: 24 }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.1, hold: 2 }),
   // uy áp: đứng thẳng, ưỡn ngực, mắt trừng – không cần tay
   will: CW('keep', 'eye', CK({ l: 6, h: 6, f: [20, 18], b: [-12, 16], ...KN }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }),
-    CK({ l: -8, h: -10, f: [24, 8], b: [-22, 10], ...TALL }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.08 }),
+    CK({ l: -8, h: -10, f: [22, 12], b: [-18, 14], ft: 34, bt: -40, hd: 14 }, [['fist', null, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.08 }),
   // thế thân / bản năng: thả lỏng một nhịp, tay kết ấn nhanh
   calm: CW('keep', 'C', CK({ l: 2, h: 2, f: [22, 40], b: [8, 24], ...KN }, [['two', 178, 1], ['fist', null, 1]], { tw: 0 }),
     CK({ l: 0, h: 0, f: [22, 42], b: [8, 24], ...KN }, [['two', 178, 1], ['fist', null, 1]], { tw: 0 }), { tR: 0.04 }),
