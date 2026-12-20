@@ -1,5 +1,5 @@
 // Đèn Giao Thông – bàn 3×4 dùng chung. Mỗi lượt: đặt đèn xanh vào ô trống, hoặc nâng xanh → vàng, vàng → đỏ. Ai tạo được 3 đèn cùng màu thẳng hàng là thắng.
-import { boardGame, Hub, T, text } from './board.js';
+import { boardGame, Hub, T, text, orb, frame, lastMark } from './board.js';
 import { cellAt } from './grid.js';
 const C = 4, R = 3, CS = 78, W = 360, OX = (W - C * CS) / 2, OY = 70, H = OY + R * CS + 60;
 const LC = ['#e9e1f7', '#3fb47a', '#f2c14e', '#e8536f'];
@@ -20,12 +20,12 @@ boardGame({
   draw(ctx, s, ui, t) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
     { const seq = [['#c9c3dd', T('trống', 'empty')], ['#3fb47a', T('xanh', 'green')], ['#f2c14e', T('vàng', 'yellow')], ['#e8536f', T('đỏ', 'red')]]; let x = W / 2 - 150; ctx.font = '800 12px ' + '"Be Vietnam Pro",system-ui,sans-serif'; seq.forEach(([c, l], i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x + 6, 22, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#655e85'; ctx.textAlign = 'left'; ctx.fillText(l + (i < 3 ? '  →' : ''), x + 15, 26); x += 15 + ctx.measureText(l + (i < 3 ? '  →' : '')).width + 10; }); text(ctx, T('3 đèn cùng màu thẳng hàng là thắng · mỗi lượt đổi 1 đèn sang màu kế', '3 of a colour in a row wins · each turn advance one light'), W / 2, 44, 11.5, '#655e85', 'center', 800); }
-    ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.roundRect(OX - 10, OY - 10, C * CS + 20, R * CS + 20, 18); ctx.fill();
+    frame(ctx, OX - 10, OY - 10, C * CS + 20, R * CS + 20, 18, '#3b3266');
     for (let i = 0; i < C * R; i++) { const x = OX + (i % C) * CS + CS / 2, y = OY + ((i / C) | 0) * CS + CS / 2, v = s.b[i], win = s.wl && s.wl.includes(i);
-      ctx.fillStyle = '#4a4170'; ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.fill();
-      if (v) { if (win) { ctx.fillStyle = LC[v]; ctx.globalAlpha = 0.35 + Math.sin(t * 8) * 0.15; ctx.beginPath(); ctx.arc(x, y, CS * 0.48, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } ctx.fillStyle = LC[v]; ctx.beginPath(); ctx.arc(x, y, CS * 0.34, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(x - 8, y - 9, 8, 0, 7); ctx.fill(); }
+      ctx.fillStyle = '#251f42'; ctx.beginPath(); ctx.arc(x, y, CS * 0.41, 0, 7); ctx.fill(); ctx.fillStyle = '#463d72'; ctx.beginPath(); ctx.arc(x, y + 2, CS * 0.37, 0, 7); ctx.fill();
+      if (v) { if (win) { ctx.fillStyle = LC[v]; ctx.globalAlpha = 0.35 + Math.sin(t * 8) * 0.15; ctx.beginPath(); ctx.arc(x, y, CS * 0.48, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } const pop = ui.last === i ? Math.min(1, 0.55 + ui.t * 4) : 1; ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = LC[v]; ctx.shadowColor = LC[v]; ctx.shadowBlur = 22; ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.fill(); ctx.restore(); orb(ctx, x, y, CS * 0.34 * pop, LC[v], { flat: 1 }); }
       const me = ui.mode === 'duo' || s.p === 1; if (me && ui.hover === i && v < 3 && !s.w) { ctx.strokeStyle = LC[v + 1]; ctx.lineWidth = 4; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-      if (ui.last === i) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, CS * 0.44, 0, 7); ctx.stroke(); } }
+      if (ui.last === i) lastMark(ctx, x, y, CS * 0.45, t, '#fff'); }
     const left = s.b.reduce((a, v) => a + 3 - v, 0); text(ctx, T('Còn ', '') + left + T(' lượt đổi đèn trên bàn', ' light changes left on the board'), W / 2, OY + R * CS + 40, 12, '#655e85', 'center', 700);
   }
 });

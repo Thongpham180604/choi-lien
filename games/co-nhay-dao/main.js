@@ -1,6 +1,7 @@
 // Cờ Nhảy Đảo – bàn 6×6 phủ kín quân hai màu xen kẽ. Hai nước đầu mỗi bên nhấc một quân ở giữa/góc; sau đó chỉ được nhảy qua quân đối thủ (ngang/dọc) vào ô trống, có thể nhảy liên tiếp theo một hướng. Hết nước nhảy là thua.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, dot, ring, board, pick2 } from './grid.js';
+import { lastMark } from './board.js';
 const N = 6, CS = 50, W = 360, OX = (W - N * CS) / 2, OY = 44, H = OY + N * CS + 20;
 const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const OPEN1 = [0, 35, 14, 21, 15, 20]; // ô Tím được nhấc mở màn (góc hoặc giữa)
@@ -37,5 +38,6 @@ boardGame({
     if (human && s.n < 2) for (const m of ms) { const [x, y] = pos(m[0]); ring(ctx, x, y, CS * 0.44, '#f2c14e', 3); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.44); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); dot(ctx, a, b, 8, '#6c58bf'); } }
     else if (human && s.n >= 2) for (const m of ms) { const [x, y] = pos(m[0]); dot(ctx, x, y + CS * 0.3, 3, '#352d5c'); }
+    if (Array.isArray(ui.last) && s.b[ui.last[ui.last.length - 1]]) { const [lx, ly] = pos(ui.last[ui.last.length - 1]); lastMark(ctx, lx, ly, CS * 0.46, t); }
   }
 });

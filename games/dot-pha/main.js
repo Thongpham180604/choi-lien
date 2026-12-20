@@ -1,6 +1,7 @@
 // Đột Phá – mỗi bên 14 quân trên bàn 7×7. Đi thẳng hoặc chéo lên một ô, chỉ ăn chéo. Ai đưa được một quân tới hàng cuối là thắng.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, piece, dot, ring, board, pick2 } from './grid.js';
+import { lastMark } from './board.js';
 const N = 7, CS = 46, W = 360, OX = (W - N * CS) / 2, OY = 44, H = OY + N * CS + 20;
 const DIR = { 1: -1, 2: 1 };
 function moves(s) {
@@ -44,5 +45,6 @@ boardGame({
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); piece(ctx, x, y, CS * 0.36, s.b[i]); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.42); for (const m of moves(s)) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); dot(ctx, a, b, s.b[m[1]] ? 10 : 7, s.b[m[1]] ? '#e8536f' : '#6c58bf'); } }
     else if (ui.hover != null && s.b[ui.hover] === s.p) { const [x, y] = pos(ui.hover); ring(ctx, x, y, CS * 0.42, '#c9bfe0', 2); }
+    if (Array.isArray(ui.last) && s.b[ui.last[ui.last.length - 1]]) { const [lx, ly] = pos(ui.last[ui.last.length - 1]); lastMark(ctx, lx, ly, CS * 0.46, t); }
   }
 });

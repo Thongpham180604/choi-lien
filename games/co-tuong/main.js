@@ -131,14 +131,16 @@ cv.addEventListener('pointerdown', (e) => {
   } else { sel = -1; targets = []; }
 });
 
+let PG = null, BG = null, BGd = null;
 function drawPiece(ctx, p, x, y, lift) {
   const red = colorOf(p) === 'w', R = CS * 0.43;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
   const ink = red ? '#c73a5c' : (dark ? '#2a2342' : '#3b3355');
-  ctx.save();
-  if (lift) { ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4; }
-  ctx.fillStyle = '#fff8ec'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
-  ctx.restore();
+  // quân gỗ có độ dày: cạnh tối phía dưới + mặt chuyển sắc (gradient tạo 1 lần quanh gốc 0,0 rồi dịch tới vị trí quân)
+  if (!PG) { PG = ctx.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05); PG.addColorStop(0, '#fffdf7'); PG.addColorStop(0.7, '#f8ead0'); PG.addColorStop(1, '#e9d3ad'); }
+  ctx.fillStyle = 'rgba(60,35,10,.22)'; ctx.beginPath(); ctx.ellipse(x + 1, y + (lift ? 7 : 4.5), R, R * 0.96, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#cfa877'; ctx.beginPath(); ctx.arc(x, y + 3, R, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = PG; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill(); ctx.restore();
   ctx.lineWidth = 2.5; ctx.strokeStyle = ink; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
   ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, R - 4, 0, 7); ctx.stroke();
   ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -149,7 +151,8 @@ function line(ctx, a, b, c, d) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c
 function render(now) {
   const ctx = view.ctx;
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  ctx.fillStyle = dark ? '#3a3150' : '#fbe9c8'; ctx.fillRect(0, 0, W, H);
+  if (!BG) { BG = ctx.createLinearGradient(0, 0, W, H); BG.addColorStop(0, '#fdf0d6'); BG.addColorStop(0.5, '#f7e0b5'); BG.addColorStop(1, '#efd29e'); BGd = ctx.createLinearGradient(0, 0, W, H); BGd.addColorStop(0, '#41375c'); BGd.addColorStop(1, '#2f2745'); }
+  ctx.fillStyle = dark ? BGd : BG; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = dark ? '#a48bd0' : '#b98a52'; ctx.lineWidth = 1.5;
   for (let r = 0; r < 10; r++) line(ctx, M, M + r * CS, M + 8 * CS, M + r * CS);
   for (let c = 0; c < 9; c++) {
@@ -179,13 +182,13 @@ function render(now) {
   // tướng bị chiếu
   if (!over && inCheckCached()) {
     const k = s.board.indexOf(s.turn === 'w' ? 'K' : 'k');
-    if (k >= 0) { const [x, y] = px(k); ctx.strokeStyle = '#e0435f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, CS * 0.5, 0, 7); ctx.stroke(); }
+    if (k >= 0) { const [x, y] = px(k), pu = 0.5 + 0.5 * Math.sin(now / 120); ctx.save(); ctx.shadowColor = '#e0435f'; ctx.shadowBlur = 8 + 8 * pu; ctx.strokeStyle = '#e0435f'; ctx.lineWidth = 3 + pu; ctx.beginPath(); ctx.arc(x, y, CS * 0.5 + pu * 2, 0, 7); ctx.stroke(); ctx.restore(); }
   }
   if (last) { const [x, y] = px(last.to); ctx.strokeStyle = '#7b68c8'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, CS * 0.48, 0, 7); ctx.stroke(); }
   for (const m of targets) {
     const [x, y] = px(m.to);
     ctx.fillStyle = s.board[m.to] ? 'rgba(224,67,95,.35)' : 'rgba(47,138,90,.55)';
-    ctx.beginPath(); ctx.arc(x, y, s.board[m.to] ? CS * 0.48 : 7, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, s.board[m.to] ? CS * 0.48 : 7 * (1 + 0.12 * Math.sin(now / 160)), 0, 7); ctx.fill();
   }
 }
 let ckKey = '', ckVal = false;

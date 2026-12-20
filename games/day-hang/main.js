@@ -15,8 +15,8 @@ function judge(s) { let a = 0, b = 0; for (const l of LN) { let m = 0, o = 0; fo
 function rolloutMove(s) { const ms = moves(s); if (!ms.length) return null; if (Math.random() < 0.3) for (const m of ms) { const b = shift(s.b, m[0], m[1], s.p); if (full(b, s.p) && !full(b, 3 - s.p)) return m; } return ms[(Math.random() * ms.length) | 0]; }
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
 const cellAt = (x, y) => { const c = Math.floor((x - OX) / CS), r = Math.floor((y - OY) / CS); return c >= 0 && r >= 0 && c < N && r < N ? r * N + c : null; };
-function cube(ctx, x, y, v, o = {}) { const r = CS * 0.43; ctx.globalAlpha = o.fade ? 0.45 : 1; ctx.fillStyle = 'rgba(53,45,92,.2)'; ctx.beginPath(); ctx.roundRect(x - r + 2, y - r + 5, 2 * r, 2 * r, 9); ctx.fill();
-  ctx.fillStyle = o.lift ? '#fff6dc' : '#f3e2c4'; ctx.beginPath(); ctx.roundRect(x - r, y - r - (o.lift ? 4 : 0), 2 * r, 2 * r, 9); ctx.fill(); ctx.strokeStyle = '#d8b98a'; ctx.lineWidth = 2; ctx.stroke(); const yy = y - (o.lift ? 4 : 0);
+function cube(ctx, x, y, v, o = {}) { const r = CS * 0.43; ctx.globalAlpha = o.fade ? 0.45 : 1; ctx.fillStyle = 'rgba(53,45,92,.22)'; ctx.beginPath(); ctx.roundRect(x - r + 1, y - r + 7, 2 * r, 2 * r, 9); ctx.fill(); const L = o.lift ? 6 : 0; ctx.fillStyle = '#c99d66'; ctx.beginPath(); ctx.roundRect(x - r, y - r - L + 5, 2 * r, 2 * r, 9); ctx.fill();
+  ctx.fillStyle = o.lift ? '#fff6dc' : '#f5e6cb'; ctx.beginPath(); ctx.roundRect(x - r, y - r - L, 2 * r, 2 * r, 9); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(x - r + 2, y - r - L + 2, 2 * r - 4, 2 * r - 4, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(150,105,55,.18)'; ctx.lineWidth = 1; for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(x - r + 6, y - L + k * r * 0.5 + 3); ctx.quadraticCurveTo(x, y - L + k * r * 0.5 - 2, x + r - 6, y - L + k * r * 0.5 + 3); ctx.stroke(); } const yy = y - L;
   ctx.lineWidth = 6; ctx.lineCap = 'round'; if (v === 1) { ctx.strokeStyle = '#7b68c8'; ctx.beginPath(); ctx.arc(x, yy, r * 0.48, 0, 7); ctx.stroke(); } else if (v === 2) { ctx.strokeStyle = '#e8536f'; const k = r * 0.42; ctx.beginPath(); ctx.moveTo(x - k, yy - k); ctx.lineTo(x + k, yy + k); ctx.moveTo(x + k, yy - k); ctx.lineTo(x - k, yy + k); ctx.stroke(); } ctx.globalAlpha = 1; }
 boardGame({
   W, H, ai: { easy: [300, 500], hard: [1500, 7000] }, maxDepth: 30, rolloutMove, judge,
@@ -34,7 +34,7 @@ boardGame({
   draw(ctx, s, ui, t) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
     text(ctx, ui.sel != null ? T('Chọn đầu hàng để đẩy khối vào (mũi tên)', 'Pick an end to push the cube back in') : T('Rút khối ở viền (trống hoặc của bạn)', 'Take an edge cube (blank or yours)'), W / 2, 30, 13, '#655e85', 'center', 800);
-    ctx.fillStyle = '#c9a57a'; ctx.beginPath(); ctx.roundRect(OX - 8, OY - 8, N * CS + 16, N * CS + 16, 14); ctx.fill();
+    ctx.fillStyle = '#a77a4c'; ctx.beginPath(); ctx.roundRect(OX - 8, OY - 6, N * CS + 16, N * CS + 16, 14); ctx.fill(); ctx.fillStyle = '#c9a57a'; ctx.beginPath(); ctx.roundRect(OX - 8, OY - 10, N * CS + 16, N * CS + 16, 14); ctx.fill();
     const human = ui.mode === 'duo' || s.p === 1, sel = ui.sel != null && (s.b[ui.sel] === 0 || s.b[ui.sel] === s.p) ? ui.sel : null;
     if (ui.push) { ui.push.k = Math.min(1, ui.push.k + 1 / 12); }
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); const can = human && !s.w && BORDER.includes(i) && (s.b[i] === 0 || s.b[i] === s.p); cube(ctx, x, y, s.b[i], { lift: i === sel, fade: human && !s.w && BORDER.includes(i) && !can && sel == null }); }

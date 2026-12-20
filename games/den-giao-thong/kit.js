@@ -48,8 +48,8 @@ export function particles() {
   return {
     burst(x, y, c, n = 10, sp = 120, g = 300) { if (Hub.reducedMotion) n = Math.min(n, 3); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()); ps.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - sp * 0.3, g, life: 0.5 + Math.random() * 0.4, t: 0, c, r: 2 + Math.random() * 2.5 }); } if (ps.length > 300) ps = ps.slice(-300); },
     text(x, y, s, c) { ps.push({ x, y, vx: 0, vy: -40, g: 0, life: 0.9, t: 0, c, s }); },
-    update(dt) { for (const p of ps) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; } ps = ps.filter((p) => p.t < p.life); },
-    draw(ctx) { for (const p of ps) { ctx.globalAlpha = 1 - p.t / p.life; ctx.fillStyle = p.c; if (p.s) { ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(p.s, p.x, p.y); } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; },
+    update(dt) { let j = 0; for (let i = 0; i < ps.length; i++) { const p = ps[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (p.t < p.life) ps[j++] = p; } ps.length = j; }, // gọn tại chỗ: không cấp phát mảng mới mỗi khung
+    draw(ctx) { if (!ps.length) return; ctx.save(); ctx.font = '900 15px ' + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(30,22,60,.55)'; for (const p of ps) { const k = p.t / p.life; ctx.globalAlpha = 1 - k * k; ctx.fillStyle = p.c; if (p.s) { const sc = k < 0.15 ? 0.6 + k / 0.15 * 0.4 : 1; if (sc !== 1) { ctx.save(); ctx.translate(p.x, p.y); ctx.scale(sc, sc); ctx.strokeText(p.s, 0, 0); ctx.fillText(p.s, 0, 0); ctx.restore(); } else { ctx.strokeText(p.s, p.x, p.y); ctx.fillText(p.s, p.x, p.y); } } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 - k * 0.55), 0, 7); ctx.fill(); } } ctx.restore(); },
     clear() { ps = []; }
   };
 }
