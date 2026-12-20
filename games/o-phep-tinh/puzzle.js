@@ -1,6 +1,10 @@
 // Khung game giải đố nhiều màn: chọn màn, đi lại, làm lại, lưu tiến độ, hiệu ứng qua màn, móc kiểm thử window.__t.
-import { Hub, T, $, canvas, pointer, keys, particles, text, panel, seg, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL } from './kit.js';
+import { Hub, T, $, canvas, pointer, keys, particles, text, panel, seg, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL , layer } from './kit.js';
 export { Hub, T, $, text, panel, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL };
+// Nền giấy kẻ chấm nhẹ (vẽ sẵn một lần)
+function paperBg(c, W, H) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fdfaf6'); g.addColorStop(1, '#f3eefb'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(123,104,200,.07)'; for (let y = 12; y < H; y += 18) for (let x = 12 + (y / 18 % 2) * 9; x < W; x += 18) { c.beginPath(); c.arc(x, y, 1.1, 0, 7); c.fill(); }
+  const v = c.createRadialGradient(W / 2, H * 0.4, 40, W / 2, H * 0.4, H * 0.8); v.addColorStop(0, 'rgba(255,255,255,.5)'); v.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = v; c.fillRect(0, 0, W, H); }
 // Bộ sinh số ngẫu nhiên có hạt giống (màn chơi luôn giống nhau trên mọi máy)
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const TOP = 58, BOT = 64;
@@ -61,7 +65,7 @@ export function puzzle(cfg) {
   Hub.on('restart', restart);
   Hub.loop((dt) => { t += dt; ui.t += dt; ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
     () => { const ctx = C.ctx;
-      ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+      layer(ctx, W, H, paperBg, 'paper');
       // thanh trên
       const n = cfg.count(mode), canNext = lv + 1 < n && lv + 1 <= unlocked();
       arrow(ctx, BTN.prev, '◀', lv > 0); arrow(ctx, BTN.next, '▶', canNext);

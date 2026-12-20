@@ -1,7 +1,14 @@
 // Né Tia Sáng – sàn đấu tròn đầy tia laser: tia quét, tia xoay, vòng sóng có khe hở. Kéo để di chuyển, nhặt ngọc, sống càng lâu càng tốt. Mỗi 15 giây một đợt mới khó hơn.
 import { arcade, Hub, T, text, bong, rand, irand, pick, clamp, hud, icons } from './arcade.js';
+import { layer, icon } from './kit.js';
 const W = 360, H = 600, CX = 180, CY = 330, AR = 160;
 const segDist = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
+function arena(c, W, H) { const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1c1838'); bg.addColorStop(1, '#2a2350'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 40; k++) { c.beginPath(); c.arc((k * 89.7) % W, (k * 131.3) % H, k % 6 ? 0.7 : 1.2, 0, 7); c.fill(); }
+  c.save(); c.shadowColor = 'rgba(123,104,200,.6)'; c.shadowBlur = 24; c.fillStyle = '#2f2a5a'; c.beginPath(); c.arc(CX, CY, AR + 10, 0, 7); c.fill(); c.restore();
+  const fl = c.createRadialGradient(CX, CY - AR * 0.3, 10, CX, CY, AR); fl.addColorStop(0, '#4a4290'); fl.addColorStop(1, '#2f2a62'); c.fillStyle = fl; c.beginPath(); c.arc(CX, CY, AR, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; for (let r = 40; r < AR; r += 40) { c.beginPath(); c.arc(CX, CY, r, 0, 7); c.stroke(); } for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.beginPath(); c.moveTo(CX + Math.cos(a) * 20, CY + Math.sin(a) * 20); c.lineTo(CX + Math.cos(a) * AR, CY + Math.sin(a) * AR); c.stroke(); }
+  c.strokeStyle = 'rgba(201,191,240,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(CX, CY, AR, 0, 7); c.stroke(); }
 arcade({
   perks: [['heart', '❤️', 'Thêm tim', 'Extra heart', 'Thêm 1 tim mỗi ván', '1 more heart per run', 2, 120], ['small', '🔹', 'Nhỏ gọn', 'Compact', 'Thân nhỏ hơn 8%, khó trúng hơn', '8% smaller hitbox', 3, 70], ['sense', '👁️', 'Giác quan', 'Sixth sense', 'Cảnh báo tia sớm hơn 12%', 'Warnings last 12% longer', 3, 60]],
   coins: (s) => s / 10,
@@ -33,8 +40,7 @@ arcade({
     g.hz = g.hz.filter((h) => !h.done);
     if (hit && g.inv <= 0) { g.lives--; g.inv = 1.3; g.safe = 0; api.shake(7); Hub.vibrate(70); Hub.sound.tone(140, 0.2, 'sawtooth', 0.08); api.P.burst(g.x, g.y, '#e8536f', 20, 180, 0);
       if (g.lives <= 0) return api.end(g.score, { title: T('Trúng tia!', 'Zapped!'), lines: [T('Sống sót: ', 'Survived: ') + g.t.toFixed(1) + ' s · ' + T('đợt ', 'wave ') + g.wave, T('Ngọc: ', 'Orbs: ') + g.got] }); } },
-  draw(ctx, g, api) { ctx.fillStyle = '#231f45'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#2f2a5a'; ctx.beginPath(); ctx.arc(CX, CY, AR + 10, 0, 7); ctx.fill(); ctx.fillStyle = '#3a3470'; ctx.beginPath(); ctx.arc(CX, CY, AR, 0, 7); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.05)'; ctx.lineWidth = 1; for (let r = 40; r < AR; r += 40) { ctx.beginPath(); ctx.arc(CX, CY, r, 0, 7); ctx.stroke(); }
+  draw(ctx, g, api) { layer(ctx, W, H, arena, 'arena');
     ctx.save(); ctx.beginPath(); ctx.arc(CX, CY, AR, 0, 7); ctx.clip();
     for (const h of g.hz) { if (h.k === 'line') { const nx = Math.cos(h.a), ny = Math.sin(h.a), ox = CX - ny * h.off, oy = CY + nx * h.off, on = h.t > h.warn;
         ctx.strokeStyle = on ? '#ff6b8a' : 'rgba(255,107,138,' + (0.15 + 0.25 * (h.t / h.warn)) + ')'; ctx.lineWidth = on ? h.w : 2; if (!on) ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(ox - nx * 400, oy - ny * 400); ctx.lineTo(ox + nx * 400, oy + ny * 400); ctx.stroke(); ctx.setLineDash([]);
@@ -42,8 +48,9 @@ arcade({
       else if (h.k === 'ring') { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(CX, CY, Math.max(1, h.r), h.gap + h.gw / 2, h.gap - h.gw / 2 + Math.PI * 2); ctx.stroke(); }
       else { const on = h.t > h.warn; for (let i = 0; i < h.n; i++) { const a = h.a + i * Math.PI * 2 / h.n; ctx.strokeStyle = on ? '#5ad8d0' : 'rgba(90,216,208,.3)'; ctx.lineWidth = on ? 6 : 2; if (!on) ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(CX, CY); ctx.lineTo(CX + Math.cos(a) * AR, CY + Math.sin(a) * AR); ctx.stroke(); ctx.setLineDash([]); } } }
     ctx.restore();
-    for (const o of g.orbs) { const p = 1 + Math.sin(o.t * 6) * 0.15; ctx.fillStyle = 'rgba(90,216,208,.3)'; ctx.beginPath(); ctx.arc(o.x, o.y, 12 * p, 0, 7); ctx.fill(); ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.arc(o.x, o.y, 6, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#4a4185'; ctx.beginPath(); ctx.arc(CX, CY, 8, 0, 7); ctx.fill();
+    for (const o of g.orbs) { const p = 1 + Math.sin(o.t * 6) * 0.15; ctx.fillStyle = 'rgba(90,216,208,.25)'; ctx.beginPath(); ctx.arc(o.x, o.y, 13 * p, 0, 7); ctx.fill(); icon(ctx, 'gem', o.x, o.y, 7.5, { rot: Math.sin(o.t * 3) * 0.25 }); }
+    ctx.fillStyle = '#4a4185'; ctx.beginPath(); ctx.arc(CX, CY, 9, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(201,195,255,' + (0.4 + 0.3 * Math.sin(api.t * 4)) + ')'; ctx.beginPath(); ctx.arc(CX, CY, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(g.x, g.y + g.r + 2, g.r, 3, 0, 0, 7); ctx.fill();
     ctx.globalAlpha = g.inv > 0 && (api.t * 12 | 0) % 2 ? 0.4 : 1; bong(ctx, g.x, g.y, g.r + 2); ctx.globalAlpha = 1;
     text(ctx, g.t.toFixed(1) + ' s', W / 2, 60, 26, '#fff', 'center', 900); hud(ctx, [['flame', T('Đợt ', 'Wave ') + g.wave], ['gem', String(g.got)]], W / 2, 86, 13, '#c9c3ff'); icons(ctx, 'heart', Math.max(0, g.lives), Math.max(g.lives, g.maxL || g.lives), W / 2, H - 46, 9, 5, 'center');
   }

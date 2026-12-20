@@ -122,6 +122,8 @@ function cloud(ctx, c) {
   ctx.fillStyle = 'rgba(53,45,92,.10)'; ctx.beginPath(); ctx.ellipse(x + c.w / 2, y + 17, c.w / 2 - 4, 4, 0, 0, 7); ctx.fill();
   ctx.fillStyle = c.t === 1 ? '#e2eeff' : c.t === 3 ? '#fff3c4' : '#ffffff';
   ctx.beginPath(); ctx.arc(x + 14 * s2, y + 5, 11, 0, 7); ctx.arc(x + 33 * s2, y - 1, 16, 0, 7); ctx.arc(x + 52 * s2, y + 5, 11, 0, 7); ctx.roundRect(x + 4, y + 2, c.w - 8, 14, 7); ctx.fill();
+  ctx.fillStyle = c.t === 1 ? 'rgba(74,143,224,.14)' : c.t === 3 ? 'rgba(242,156,60,.16)' : 'rgba(120,140,200,.16)'; ctx.beginPath(); ctx.roundRect(x + 6, y + 9, c.w - 12, 7, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.ellipse(x + 30 * s2, y - 8, 7, 3, -0.3, 0, 7); ctx.fill();
   if (c.t === 1) { ctx.fillStyle = 'rgba(74,143,224,.5)'; ctx.beginPath(); ctx.moveTo(x + 6, y + 9); ctx.lineTo(x + 12, y + 5); ctx.lineTo(x + 12, y + 13); ctx.moveTo(x + c.w - 6, y + 9); ctx.lineTo(x + c.w - 12, y + 5); ctx.lineTo(x + c.w - 12, y + 13); ctx.fill(); }
   if (c.t === 2) { ctx.strokeStyle = 'rgba(53,45,92,.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 30, y - 10); ctx.lineTo(x + 36, y + 3); ctx.lineTo(x + 29, y + 15); ctx.stroke(); }
   if (c.t === 3) { ctx.fillStyle = 'rgba(242,156,60,.55)'; for (let j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(x + 20 + j * 13, y + 9, 2, 0, 7); ctx.fill(); } }

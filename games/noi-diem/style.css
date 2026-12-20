@@ -3,14 +3,16 @@
 .menu[hidden], .play[hidden] { display: none; }
 .menu { overflow-y: auto; padding-bottom: 12px; }
 .seg { display: flex; background: var(--surface-2); border-radius: 99px; padding: 3px; max-width: 100%; overflow-x: auto; flex: none; }
-.seg button { border: 0; background: none; min-height: 40px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .9rem; white-space: nowrap; }
+.seg button { border: 0; background: none; min-height: 44px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .9rem; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .progress { margin: 0; color: var(--muted); font-weight: 700; }
-.levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; }
-.levels button { aspect-ratio: 1; border-radius: 14px; border: 2px solid var(--surface-2); background: var(--surface); font-weight: 800; font-size: 1.05rem; position: relative; display: grid; place-items: center; }
-.levels button.done { background: color-mix(in srgb, var(--primary) 14%, var(--surface)); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
-.levels button small { position: absolute; bottom: 3px; left: 0; right: 0; font-size: .6rem; letter-spacing: -1px; }
-.levels button.locked { opacity: .45; }
+.levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: min(100%, 62vh); }
+.levels button { aspect-ratio: 1; min-height: 44px; border-radius: 14px; border: 2px solid var(--surface-2); background: linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--surface-2) 60%, var(--surface))); font-weight: 800; font-size: 1.05rem; position: relative; display: grid; place-items: center; box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 16%, var(--surface-2)), 0 6px 12px rgba(40,30,80,.08); transition: transform .12s, box-shadow .12s; }
+.levels button:not(.locked):active { transform: translateY(2px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 16%, var(--surface-2)); }
+@media (hover: hover) { .levels button:not(.locked):hover { transform: translateY(-2px); } }
+.levels button.done { color: var(--primary); background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 10%, var(--surface)), color-mix(in srgb, var(--primary) 22%, var(--surface))); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
+.levels button small { position: absolute; bottom: 3px; left: 0; right: 0; font-size: .6rem; letter-spacing: -1px; color: #e0a526; }
+.levels button.locked { opacity: .45; box-shadow: none; }
 .tool { min-height: 44px; border-radius: 12px; border: 2px solid var(--surface-2); background: var(--surface); font-weight: 700; padding: 0 12px; }
 .tool.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
 .tool:disabled { opacity: .4; }

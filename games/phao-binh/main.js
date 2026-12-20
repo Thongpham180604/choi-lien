@@ -9,7 +9,12 @@ function boom(g, x, y, r) { for (let k = Math.max(0, Math.floor(x - r)); k <= Ma
 function muzzle(g, i, ang) { const t = g.tk[i]; return [t.x + Math.cos(ang) * 18, t.y - 12 + Math.sin(ang) * 18]; }
 function path(g, i, ang, pow, wind, cb) { let [x, y] = muzzle(g, i, ang); const sp = 200 + pow * 520; let vx = Math.cos(ang) * sp, vy = Math.sin(ang) * sp; for (let k = 0; k < 1500; k++) { const dt = 1 / 120; vx += wind * dt; vy += GRV * dt; x += vx * dt; y += vy * dt; if (cb && cb(x, y, k)) return [x, y]; if (x < -40 || x > W + 40 || y > H) return [x, y, true]; if (x >= 0 && x < W && y >= ground(g, x)) return [x, y]; for (const j of [0, 1]) { const t = g.tk[j]; if (k > 6 && Math.hypot(t.x - x, t.y - 6 - y) < 13) return [x, y]; } } return [x, y, true]; }
 let G;
+// Gợi ý ngắm dạng nhãn nổi phía trên vòng/túi (không đè lên vật ném như dòng chữ sát đáy cũ)
+function aimTip(ctx, t, A, W, H) { if (A.state !== 'aim' || !A.human() || A.dragging || t % 6 >= 3) return; const hs = T('Kéo lùi để ngắm & lấy lực · thả tay (hoặc Space)', 'Pull back to aim & power · release (or Space)');
+  ctx.font = '800 11px ' + FONTX; const hw = Math.min(W - 16, ctx.measureText(hs).width + 24), a = Math.min(1, (t % 6) * 3, (3 - t % 6) * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(43,33,72,.8)'; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, H - 96, hw, 24, 12); ctx.fill(); text(ctx, hs, W / 2, H - 80, 11, '#fff', 'center', 800); ctx.globalAlpha = 1; }
+const FONTX = '"Be Vietnam Pro",system-ui,sans-serif';
 turns({
+  aimHint: false,
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.8, touchLift: 0,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => { const g = (G = { h: terrain((Math.random() * 99999) | 0), tk: [{ x: 50 + Math.random() * 30, hp: HP, y: 0 }, { x: W - 50 - Math.random() * 30, hp: HP, y: 0 }], wind: 0, shells: [], ammo: [WEAP.map((w) => w[5]), WEAP.map((w) => w[5])], wsel: [0, 0], ang: [-0.8, -Math.PI + 0.8], fx: [], hitN: [0, 0] }); for (const t of g.tk) t.y = ground(g, t.x); return g; },
@@ -38,7 +43,8 @@ turns({
     const am = g.ammo[i]; g.wsel[i] = am[3] && tg.hp > 30 && bd < 30 ? 3 : am[1] && bd < 50 && Math.random() < 0.5 ? 1 : am[2] && tg.hp < 25 ? 2 : 0; return best || { ang: i ? -Math.PI + 0.8 : -0.8, pow: 0.6 }; },
   aiErr: () => ({ ang: 0.035, pow: 0.03 }),
   onEnd(w, mode) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 0) Hub.unlock('win'); },
-  draw(ctx, g, t, A) {
+  draw(ctx, g, t, A) { this.drawBody(ctx, g, t, A); aimTip(ctx, t, A, W, H); },
+  drawBody(ctx, g, t, A) {
     const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#d7ecff'); sky.addColorStop(1, '#fbeffa'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 4; k++) { const x = ((k * 140 + t * g.wind * 0.3) % (W + 120) + W + 120) % (W + 120) - 60; ctx.beginPath(); ctx.ellipse(x, 60 + k * 18, 34, 10, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = '#8fcf8a'; ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x < W; x += 2) ctx.lineTo(x, g.h[x]); ctx.lineTo(W, H); ctx.fill(); ctx.strokeStyle = '#5fa85a'; ctx.lineWidth = 3; ctx.beginPath(); for (let x = 0; x < W; x += 2) x ? ctx.lineTo(x, g.h[x]) : ctx.moveTo(x, g.h[x]); ctx.stroke();

@@ -1,5 +1,6 @@
 // Móc Kho Báu – chiếc móc đung đưa dưới thuyền Bông. Chạm để thả móc, kéo vàng, đá quý và túi bí ẩn lên trước khi hết giờ. Đạt đủ chỉ tiêu để qua màn!
 import { arcade, Hub, T, text, panel, rand, pick, bong } from './arcade.js';
+import { layer, icon } from './kit.js';
 const W = 360, H = 600, OX = W / 2, OY = 118, TIME = 60;
 const KIND = {
   g1: { r: 13, v: 50, w: 1.6, c: '#f2c14e' }, g2: { r: 22, v: 150, w: 3.4, c: '#f2c14e' }, g3: { r: 34, v: 500, w: 7, c: '#f2c14e' },
@@ -15,8 +16,18 @@ function makeLevel(lv, gems = 0) { const items = [], tries = 400, place = (k) =>
   for (let i = 0; i < n(3, 5) + Math.min(4, lv); i++) place(Math.random() < 0.5 ? 'r1' : 'r2'); for (let i = 0; i < Math.min(6, Math.floor(lv / 2) + 1 + gems); i++) place('dia'); for (let i = 0; i < n(1, 3); i++) place('bag'); if (lv >= 2) for (let i = 0; i < n(1, 2); i++) place('tnt');
   if (lv >= 2) for (let i = 0; i < Math.min(4, lv - 1); i++) { const y = rand(260, H - 40), k = Math.random() < 0.45 ? 'moled' : 'mole'; items.push({ k, x: rand(30, W - 30), y, r: 13, rot: 0, vx: (Math.random() < 0.5 ? -1 : 1) * rand(28, 40 + lv * 3), mob: true }); }
   return items; }
+function paintBg(c, W, H) {
+  const sky = c.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(1, '#e6f5ff'); c.fillStyle = sky; c.fillRect(0, 0, W, 170);
+  c.fillStyle = 'rgba(255,236,150,.55)'; c.beginPath(); c.arc(56, 50, 30, 0, 7); c.fill(); c.fillStyle = '#ffe48a'; c.beginPath(); c.arc(56, 50, 20, 0, 7); c.fill();
+  c.fillStyle = '#b6e3b0'; c.beginPath(); c.moveTo(0, 165); for (let x = 0; x <= W; x += 20) c.lineTo(x, 140 + Math.sin(x * 0.03) * 12 + Math.sin(x * 0.011) * 8); c.lineTo(W, 165); c.fill();
+  const strata = [['#b07e54', '#9c6c46'], ['#97663f', '#835834'], ['#7d5332', '#6c472a'], ['#64412a', '#553622'], ['#4f3322', '#43291b']], bh = (H - 170) / strata.length;
+  strata.forEach(([a, b], i) => { const y0 = 170 + i * bh, gr = c.createLinearGradient(0, y0, 0, y0 + bh); gr.addColorStop(0, a); gr.addColorStop(1, b); c.fillStyle = gr; c.beginPath(); c.moveTo(0, y0 + (i ? Math.sin(i) * 6 : 0)); for (let x = 0; x <= W; x += 24) c.lineTo(x, y0 + (i ? Math.sin(x * 0.04 + i * 2) * 6 : 0)); c.lineTo(W, H); c.lineTo(0, H); c.fill(); });
+  for (let i = 0; i < 70; i++) { const x = (i * 97 + 13) % W, y = 185 + (i * 53) % (H - 195), r = 1.5 + (i % 4) * 1.1; c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, y + 1, r * 1.2, r, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,230,200,.12)'; c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.3, r * 0.6, r * 0.4, 0, 0, 7); c.fill(); }
+  c.strokeStyle = 'rgba(70,45,25,.5)'; c.lineWidth = 2; c.lineCap = 'round'; for (const x0 of [40, 250, 320]) { c.beginPath(); c.moveTo(x0, 172); c.quadraticCurveTo(x0 + 8, 196, x0 - 4, 214); c.moveTo(x0 + 3, 190); c.lineTo(x0 + 14, 200); c.stroke(); }
+  c.fillStyle = '#6fc27c'; c.fillRect(0, 158, W, 14); c.fillStyle = '#8bd096'; c.fillRect(0, 158, W, 5); c.fillStyle = '#5aa967'; for (let x = 3; x < W; x += 7) { c.beginPath(); c.moveTo(x, 160); c.lineTo(x + 2.5, 153 - (x % 5)); c.lineTo(x + 5, 160); c.fill(); }
+}
 function drawItem(ctx, o, t) { const K = KIND[o.k], x = o.x, y = o.y, r = o.r;
-  if (o.k[0] === 'g') { ctx.fillStyle = '#c99a2e'; ctx.beginPath(); ctx.ellipse(x, y + 2, r, r * 0.82, o.rot * 0.2, 0, 7); ctx.fill(); ctx.fillStyle = K.c; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, o.rot * 0.2, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.3, r * 0.25, r * 0.15, -0.5, 0, 7); ctx.fill(); }
+  if (o.k[0] === 'g') { ctx.fillStyle = '#c99a2e'; ctx.beginPath(); ctx.ellipse(x, y + 2, r, r * 0.82, o.rot * 0.2, 0, 7); ctx.fill(); ctx.fillStyle = K.c; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, o.rot * 0.2, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(x - r * 0.15, y - r * 0.15, r * 0.7, r * 0.55, o.rot * 0.2, 0, 7); ctx.fill(); ctx.fillStyle = '#fff3c4'; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.3, r * 0.25, r * 0.15, -0.5, 0, 7); ctx.fill(); if (r > 20) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + o.rot * 5); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + r * 0.4, y - r * 0.35, 1.8, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } }
   else if (o.k[0] === 'r') { ctx.fillStyle = K.c; ctx.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * 6.283 + o.rot, rr = r * (0.82 + ((k * 37) % 5) / 25); ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.85); } ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.25, 0, 7); ctx.fill(); }
   else if (o.k === 'dia') { ctx.fillStyle = K.c; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y - r * 0.2); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y - r * 0.2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 5 + o.rot); ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.35, 2.5, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
   else if (o.k === 'bag') { ctx.fillStyle = K.c; ctx.beginPath(); ctx.ellipse(x, y + 3, r, r * 0.85, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#8a6440'; ctx.fillRect(x - 5, y - r * 0.9, 10, 6); text(ctx, '?', x, y + 8, 15, '#fff', 'center', 900); }
@@ -47,22 +58,24 @@ arcade({
     if (!g.items.some((o) => o.k !== 'tnt' && o.k[0] !== 'r') && g.state === 'swing' && g.time > 0) g.time = Math.min(g.time, 0.01);
   },
   draw(ctx, g, api) {
-    const sky = ctx.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, '#bfe6ff'); sky.addColorStop(1, '#e6f5ff'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 170);
-    const soil = ctx.createLinearGradient(0, 170, 0, H); soil.addColorStop(0, '#a8774f'); soil.addColorStop(1, '#5d3f2a'); ctx.fillStyle = soil; ctx.fillRect(0, 170, W, H - 170);
-    ctx.fillStyle = 'rgba(0,0,0,.08)'; for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc((i * 97) % W, 190 + (i * 53) % (H - 200), 3 + (i % 4), 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#8bd096'; ctx.fillRect(0, 160, W, 12);
+    layer(ctx, W, H, paintBg, 'bg');
+    // mây trôi
+    ctx.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 3; k++) { const cx = ((k * 151 + api.t * (6 + k * 3)) % (W + 120)) - 60, cy = 30 + k * 22; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, 7); ctx.arc(cx + 14, cy - 5, 14, 0, 7); ctx.arc(cx + 30, cy, 10, 0, 7); ctx.rect(cx, cy, 30, 10); ctx.fill(); }
     // trạm tời
-    panel(ctx, OX - 46, 92, 92, 26, 8, '#7b68c8'); ctx.fillStyle = '#5a48a6'; ctx.beginPath(); ctx.arc(OX, 112, 12, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5b4635'; ctx.fillRect(OX - 40, 112, 8, 52); ctx.fillRect(OX + 32, 112, 8, 52);
+    const wg = ctx.createLinearGradient(0, 90, 0, 118); wg.addColorStop(0, '#9a87ec'); wg.addColorStop(1, '#5a48a6'); panel(ctx, OX - 46, 92, 92, 26, 8, wg); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(OX - 40, 95, 80, 3);
+    ctx.save(); ctx.translate(OX, 112); ctx.rotate(g.state === 'back' ? -api.t * 9 : g.state === 'out' ? api.t * 9 : 0); ctx.fillStyle = '#4a3a90'; for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.fillRect(-3, -15, 6, 5); } ctx.beginPath(); ctx.arc(0, 0, 12, 0, 7); ctx.fill(); ctx.fillStyle = '#c9bff0'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, 7); ctx.fill(); ctx.restore();
     bong(ctx, OX + 64, 100, 16, { look: -1, sq: g.state === 'back' ? Math.sin(api.t * 20) * 0.08 : 0 });
     for (const o of g.items) drawItem(ctx, o, api.t);
     const hx = OX + Math.sin(g.ang) * g.len, hy = OY + Math.cos(g.ang) * g.len;
-    ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(OX, OY - 6); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.strokeStyle = '#4a3b2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(OX, OY - 6); ctx.lineTo(hx, hy); ctx.stroke(); ctx.strokeStyle = '#c8a36e'; ctx.lineWidth = 1.4; ctx.setLineDash([3, 3]); ctx.lineDashOffset = -g.len * 0.5; ctx.beginPath(); ctx.moveTo(OX, OY - 6); ctx.lineTo(hx, hy); ctx.stroke(); ctx.setLineDash([]);
+    if (g.state === 'swing') { ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(OX, OY); ctx.lineTo(OX + Math.sin(g.ang) * 900, OY + Math.cos(g.ang) * 900); ctx.stroke(); ctx.setLineDash([]); }
     if (g.got && !g.got.frag) drawItem(ctx, g.got, api.t); else if (g.got) { ctx.fillStyle = '#8b86a3'; ctx.beginPath(); ctx.arc(g.got.x, g.got.y, 7, 0, 7); ctx.fill(); }
-    ctx.save(); ctx.translate(hx, hy); ctx.rotate(-g.ang); ctx.strokeStyle = '#655e85'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-10, 8); ctx.quadraticCurveTo(-10, -2, 0, -2); ctx.quadraticCurveTo(10, -2, 10, 8); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(hx, hy); ctx.rotate(-g.ang); ctx.strokeStyle = '#3d3558'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-10, 8); ctx.quadraticCurveTo(-10, -2, 0, -2); ctx.quadraticCurveTo(10, -2, 10, 8); ctx.stroke(); ctx.strokeStyle = '#b9c0cc'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-10, 8); ctx.quadraticCurveTo(-10, -2, 0, -2); ctx.quadraticCurveTo(10, -2, 10, 8); ctx.stroke(); ctx.restore();
     // HUD
-    panel(ctx, 8, 8, 160, 60, 12, 'rgba(255,255,255,.9)'); text(ctx, '💰 ' + g.money, 18, 32, 17, '#352d5c', 'left', 900); text(ctx, T('Chỉ tiêu: ', 'Target: ') + target(g.lv), 18, 54, 12, g.money >= target(g.lv) ? '#3fb47a' : '#655e85', 'left', 800);
-    panel(ctx, W - 108, 8, 100, 60, 12, 'rgba(255,255,255,.9)'); text(ctx, '⏱ ' + Math.ceil(g.time), W - 58, 32, 17, g.time < 10 ? '#e8536f' : '#352d5c', 'center', 900); text(ctx, T('Màn ', 'Level ') + (g.lv + 1), W - 58, 54, 12, '#655e85', 'center', 800);
-    if (g.dyn > 0) { panel(ctx, W - 66, H - 50, 58, 40, 12, 'rgba(255,255,255,.88)'); text(ctx, '🧨', W - 50, H - 22, 18, '#000', 'center', 400); text(ctx, '×' + g.dyn, W - 26, H - 23, 14, '#c23655', 'center', 900); if (g.state === 'back' && g.got && !g.got.frag && KIND[g.got.k].v < 30) text(ctx, T('Chạm để nổ!', 'Tap to blast!'), W - 37, H - 56, 11, '#fff', 'center', 900); }
+    panel(ctx, 8, 8, 160, 60, 12, 'rgba(255,255,255,.9)'); icon(ctx, 'coin', 28, 26, 9); text(ctx, String(g.money), 44, 32, 17, '#352d5c', 'left', 900); text(ctx, T('Chỉ tiêu: ', 'Target: ') + target(g.lv), 18, 54, 12, g.money >= target(g.lv) ? '#3fb47a' : '#655e85', 'left', 800);
+    panel(ctx, W - 108, 8, 100, 60, 12, 'rgba(255,255,255,.9)'); icon(ctx, 'clock', W - 80, 26, 9, { c: g.time < 10 ? '#e8536f' : '#6c58bf' }); text(ctx, String(Math.ceil(g.time)), W - 52, 32, 17 + (g.time < 10 ? Math.abs(Math.sin(api.t * 6)) * 3 : 0), g.time < 10 ? '#e8536f' : '#352d5c', 'center', 900); text(ctx, T('Màn ', 'Level ') + (g.lv + 1), W - 58, 54, 12, '#655e85', 'center', 800);
+    if (g.dyn > 0) { panel(ctx, W - 66, H - 50, 58, 40, 12, 'rgba(255,255,255,.88)'); icon(ctx, 'bomb', W - 48, H - 28, 11, { c: '#c23655' }); text(ctx, '×' + g.dyn, W - 26, H - 23, 14, '#c23655', 'center', 900); if (g.state === 'back' && g.got && !g.got.frag && KIND[g.got.k].v < 30) text(ctx, T('Chạm để nổ!', 'Tap to blast!'), W - 37, H - 56, 11, '#fff', 'center', 900); }
     if (g.store) drawStore(ctx, g);
     if (g.msg && g.pause > 0) { panel(ctx, 30, 250, W - 60, 70, 16, 'rgba(255,255,255,.95)'); text(ctx, g.msg[0], W / 2, 292, 18, g.msg[1], 'center', 900); }
   }

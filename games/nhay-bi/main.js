@@ -9,6 +9,7 @@ const LV = ["0000000000100000001100000000000000000000000000000","000000000001000
 const geo = () => { const cs = Math.min((W - 24) / N, 64); return { cs, ox: (W - cs * N) / 2, oy: TOP + (H - TOP - BOT - cs * N) / 2 - 4 }; };
 const jumps = (s, c) => { const x = c % N, y = (c / N) | 0, out = []; if (!s.b[c]) return out; for (const [dx, dy] of D) { const mx = x + dx, my = y + dy, tx = x + 2 * dx, ty = y + 2 * dy; if (ok(tx, ty) && s.b[my * N + mx] && !s.b[ty * N + tx]) out.push(ty * N + tx); } return out; };
 const anyMove = (s) => s.b.some((v, c) => v && jumps(s, c).length);
+let BOARD = null, MARBLE = null;
 puzzle({
   W, H, count: () => NL,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + NL,
@@ -22,14 +23,19 @@ puzzle({
   hint: (s) => (!anyMove(s) ? T('Hết nước đi! Bấm Đi lại hoặc Chơi lại', 'No moves left! Undo or reset') : T('Còn ', '') + s.b.filter(Boolean).length + T(' viên · chạm bi rồi chạm lỗ trống', ' marbles left · tap a marble, then a hole')),
   draw(ctx, s, ui) {
     const { cs, ox, oy } = geo(), r = cs * 0.34, tg = ui.sel != null ? jumps(s, ui.sel) : [];
-    ctx.fillStyle = '#e9dcc6'; ctx.beginPath(); ctx.arc(ox + cs * 3.5, oy + cs * 3.5, cs * 3.9, 0, 7); ctx.fill();
-    ctx.fillStyle = '#d9c7a8'; ctx.beginPath(); ctx.arc(ox + cs * 3.5, oy + cs * 3.5, cs * 3.6, 0, 7); ctx.fill();
+    const bx = ox + cs * 3.5, by = oy + cs * 3.5;
+    ctx.fillStyle = 'rgba(80,55,30,.22)'; ctx.beginPath(); ctx.ellipse(bx, by + cs * 0.28, cs * 3.95, cs * 3.9, 0, 0, 7); ctx.fill();
+    if (!BOARD || BOARD.cs !== cs) { const g1 = ctx.createRadialGradient(bx - cs, by - cs * 1.4, cs * 0.5, bx, by, cs * 3.9); g1.addColorStop(0, '#f4e7cf'); g1.addColorStop(1, '#d8c19b'); const g2 = ctx.createRadialGradient(bx + cs, by + cs, cs * 0.5, bx, by, cs * 3.6); g2.addColorStop(0, '#e2cfac'); g2.addColorStop(1, '#cdb48c'); BOARD = { cs, g1, g2 }; }
+    ctx.fillStyle = BOARD.g1; ctx.beginPath(); ctx.arc(bx, by, cs * 3.9, 0, 7); ctx.fill();
+    ctx.fillStyle = BOARD.g2; ctx.beginPath(); ctx.arc(bx, by, cs * 3.6, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(140,105,60,.18)'; ctx.lineWidth = 1.2; for (let k = 1; k < 6; k++) { ctx.beginPath(); ctx.arc(bx + cs * 0.4, by - cs * 0.2, cs * (0.55 * k), 0.3 * k, 0.3 * k + 2.2); ctx.stroke(); }
     for (let c = 0; c < N * N; c++) { const x = c % N, y = (c / N) | 0; if (!HOLE(x, y)) continue; const px = ox + x * cs + cs / 2, py = oy + y * cs + cs / 2;
-      ctx.fillStyle = '#b89d78'; ctx.beginPath(); ctx.arc(px, py, r * 0.62, 0, 7); ctx.fill();
-      if (tg.includes(c)) { ctx.strokeStyle = '#3fb47a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, r * 0.9, 0, 7); ctx.stroke(); }
+      ctx.fillStyle = '#a3865f'; ctx.beginPath(); ctx.arc(px, py, r * 0.62, 0, 7); ctx.fill(); ctx.fillStyle = '#c4a77f'; ctx.beginPath(); ctx.arc(px, py + r * 0.14, r * 0.5, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(px, py, r * 0.64, 0.4, Math.PI - 0.4); ctx.arc(px, py, r * 0.56, Math.PI - 0.4, 0.4, true); ctx.fill();
+      if (tg.includes(c)) { const k = (ui.t * 1.5) % 1; ctx.strokeStyle = 'rgba(63,180,122,' + (1 - k) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, r * (0.7 + k * 0.5), 0, 7); ctx.stroke(); ctx.fillStyle = 'rgba(63,180,122,.35)'; ctx.beginPath(); ctx.arc(px, py, r * 0.62, 0, 7); ctx.fill(); }
       if (s.b[c]) { const lift = ui.sel === c ? 5 + Math.sin(ui.t * 8) * 2 : 0;
         ctx.fillStyle = 'rgba(53,45,92,.22)'; ctx.beginPath(); ctx.ellipse(px, py + r * 0.3, r, r * 0.8, 0, 0, 7); ctx.fill();
-        const g = ctx.createRadialGradient(px - r * 0.35, py - lift - r * 0.35, r * 0.1, px, py - lift, r); g.addColorStop(0, '#d4c9ff'); g.addColorStop(1, '#6c58bf'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py - lift, r, 0, 7); ctx.fill();
+        if (!MARBLE || MARBLE.r !== r) { const g = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r); g.addColorStop(0, '#e4ddff'); g.addColorStop(0.45, '#8f7be0'); g.addColorStop(1, '#4f3ea6'); MARBLE = { r, g }; }
+        ctx.save(); ctx.translate(px, py - lift); ctx.fillStyle = MARBLE.g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(-r * 0.38, -r * 0.42, r * 0.2, r * 0.12, -0.7, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = Math.max(1, r * 0.08); ctx.beginPath(); ctx.arc(0, 0, r * 0.7, 0.3, 1.6); ctx.stroke(); ctx.restore(); ctx.beginPath(); ctx.arc(px, py - lift, r, 0, 7);
         if (ui.sel === c) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.stroke(); } } }
   }
 });

@@ -51,7 +51,7 @@ function showMenu() {
 $('levels').onclick = (e) => {
   const b = e.target.closest('[data-i]'); if (!b) return;
   const i = +b.dataset.i;
-  if (!unlocked(i)) { Hub.sound.play('error'); Hub.toast(T('Qua màn trước để mở khóa', 'Clear the previous stage first')); return; }
+  if (!unlocked(i)) { Hub.sound.play('error'); if (performance.now() - (window.__lt || 0) > 1800) { window.__lt = performance.now(); Hub.toast(T('Qua màn trước để mở khóa', 'Clear the previous stage first')); } return; }
   startLevel(i);
 };
 

@@ -29,10 +29,13 @@ const PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]]
 export function die(ctx, x, y, s, v, o = {}) {
   ctx.save(); ctx.translate(x, y); if (o.rot) ctx.rotate(o.rot);
   ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(-s / 2 + 2, -s / 2 + 4, s, s, s * 0.2); ctx.fill();
-  ctx.fillStyle = o.bg || '#fff'; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.2); ctx.fill();
+  ctx.fillStyle = '#ddd6ec'; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2 + s * 0.06, s, s * 0.94, s * 0.2); ctx.fill();
+  ctx.fillStyle = o.bg || '#fff'; ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s * 0.92, s * 0.2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.roundRect(-s / 2 + s * 0.12, -s / 2 + s * 0.06, s * 0.76, s * 0.12, s * 0.06); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(-s / 2, -s / 2, s, s, s * 0.2);
   if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); }
   ctx.fillStyle = o.pip || (v === 1 ? '#e8536f' : '#352d5c');
-  for (const [a, b] of PIPS[v] || []) { ctx.beginPath(); ctx.arc(a * s * 0.26, b * s * 0.26, s * (v === 1 ? 0.12 : 0.09), 0, 7); ctx.fill(); }
+  for (const [a, b] of PIPS[v] || []) { ctx.beginPath(); ctx.arc(a * s * 0.26, b * s * 0.26 - s * 0.03, s * (v === 1 ? 0.12 : 0.09), 0, 7); ctx.fill(); }
   ctx.restore();
 }
 export function button(ctx, x, y, w, h, label, o = {}) {

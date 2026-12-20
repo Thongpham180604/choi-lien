@@ -7,7 +7,12 @@ function pegX(g, p, t) { return p.row === 2 && g.round === ROUNDS ? p.x0 + Math.
 const FT = (d) => 0.55 + d / 900;
 function land(a) { const dev = a.ang + Math.PI / 2, dist = 90 + a.pow * 330; return [Math.sin(dev) * dist, Math.cos(dev) * dist, dist]; }
 let G;
+// Gợi ý ngắm dạng nhãn nổi phía trên vòng/túi (không đè lên vật ném như dòng chữ sát đáy cũ)
+function aimTip(ctx, t, A, W, H) { if (A.state !== 'aim' || !A.human() || A.dragging || t % 6 >= 3) return; const hs = T('Kéo lùi để ngắm & lấy lực · thả tay (hoặc Space)', 'Pull back to aim & power · release (or Space)');
+  ctx.font = '800 11px ' + FONTX; const hw = Math.min(W - 16, ctx.measureText(hs).width + 24), a = Math.min(1, (t % 6) * 3, (3 - t % 6) * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(43,33,72,.8)'; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, H - 96, hw, 24, 12); ctx.fill(); text(ctx, hs, W / 2, H - 80, 11, '#fff', 'center', 800); ctx.globalAlpha = 1; }
+const FONTX = '"Be Vietnam Pro",system-ui,sans-serif';
 turns({
+  aimHint: false,
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.4,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => (G = { pts: [0, 0], round: 1, used: [0, 0], rings: [], fly: null, t: 0, wind: 0, five: [0, 0], rr: [0, 0] }),
@@ -35,9 +40,13 @@ turns({
     return best; },
   aiErr: () => ({ ang: 0.05, pow: 0.06 }),
   onEnd(w, mode) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 0) Hub.unlock('win'); },
-  draw(ctx, g, t, A) {
+  draw(ctx, g, t, A) { this.drawBody(ctx, g, t, A); aimTip(ctx, t, A, W, H); },
+  drawBody(ctx, g, t, A) {
     const sky = ctx.createLinearGradient(0, 0, 0, 330); sky.addColorStop(0, '#cfe8ff'); sky.addColorStop(1, '#f4e9ff'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#f2c14e'; ctx.globalAlpha = 0.4; for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.moveTo(k * 60, 170); ctx.lineTo(k * 60 + 30, 130); ctx.lineTo(k * 60 + 60, 170); ctx.fill(); } ctx.globalAlpha = 1;
+    // lều hội chợ sọc + dây cờ đuôi nheo đung đưa
+    for (let k = 0; k < 6; k++) { const x0 = k * 64 - 6, c1 = ['#e8536f', '#7b68c8', '#f29c3c', '#3fb47a', '#4a8fe0', '#e8536f'][k]; ctx.fillStyle = '#fff6e8'; ctx.fillRect(x0 + 6, 150, 52, 22); ctx.fillStyle = c1; ctx.globalAlpha = 0.75; for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.moveTo(x0 + 32, 118); ctx.lineTo(x0 + 6 + j * 13, 152); ctx.lineTo(x0 + 12.5 + j * 13, 152); ctx.fill(); } ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x0 + 32, 117, 2.5, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(53,45,92,.25)'; ctx.fillRect(x0 + 26, 158, 12, 14); }
+    ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x <= W; x += 6) { const y = 82 + Math.pow((x - W / 2) / (W / 2), 2) * -16 + 16; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    for (let k = 0; k < 14; k++) { const x = 8 + k * 26.5, y = 82 + Math.pow((x - W / 2) / (W / 2), 2) * -16 + 16, sw = Math.sin(t * 2 + k) * 2; ctx.fillStyle = ['#e8536f', '#f2c14e', '#5ad8d0', '#7b68c8'][k % 4]; ctx.beginPath(); ctx.moveTo(x - 7, y); ctx.lineTo(x + 7, y); ctx.lineTo(x + sw, y + 14); ctx.fill(); }
     const gr = ctx.createLinearGradient(0, 190, 0, H); gr.addColorStop(0, '#9fd49a'); gr.addColorStop(1, '#c9ebb4'); ctx.fillStyle = gr; ctx.beginPath(); const [l0x, l0y] = proj(-150, 420), [r0x] = proj(150, 420), [l1x, l1y] = proj(-150, -60), [r1x] = proj(150, -60); ctx.moveTo(0, l0y); ctx.lineTo(W, l0y); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
     ctx.fillStyle = '#f6ead2'; ctx.beginPath(); ctx.moveTo(l0x, l0y); ctx.lineTo(r0x, l0y); ctx.lineTo(r1x, l1y); ctx.lineTo(l1x, l1y); ctx.fill();
     const items = PEGS.map((p, k) => ({ z: p.z, f: () => { const x = pegX(g, p, g.t), [sx, sy, s] = proj(x, p.z); ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(sx, sy, 10 * s, 4 * s, 0, 0, 7); ctx.fill(); ctx.fillStyle = p.v >= 5 ? '#e8a93a' : '#b88a5a'; ctx.fillRect(sx - 5 * s, sy - 88 * s, 10 * s, 88 * s); ctx.fillStyle = p.v >= 5 ? "#f2c14e" : "#fff"; ctx.beginPath(); ctx.arc(sx, sy - 88 * s, 8 * s, 0, 7); ctx.fill(); text(ctx, String(p.v), sx, sy - 102 * s, 15 * s + 3, p.v >= 5 ? '#c98a00' : '#352d5c', 'center', 900);

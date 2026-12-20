@@ -1,5 +1,6 @@
 // Né Mưa Sao – lướt Bông qua những màn mưa đạn sao rực rỡ. Chỉ chấm tim nhỏ giữa người mới bị trúng – hãy luồn lách thật khéo!
 import { arcade, Hub, T, text, panel, rand, bong } from './arcade.js';
+import { layer, icon, hud } from './kit.js';
 const W = 360, H = 600, MAXB = 520, CX = W / 2, CY = 120;
 const PAT = ['ring', 'spiral', 'aim', 'rain', 'flower', 'cross'];
 function emit(g, x, y, a, sp, c, r = 5) { if (g.b.length < MAXB) g.b.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c, r }); }
@@ -12,6 +13,8 @@ function pattern(g, e, dt) { e.pt += dt; const lv = 1 + g.t / 40, k = e.pat, ex 
   if (k === 'flower') { if ((e.cool -= dt) <= 0) { e.cool = 0.16 / Math.sqrt(lv); e.spin += 0.11; const n = 6; for (let i = 0; i < n; i++) emit(g, ex, ey, e.spin * (i % 2 ? 1 : -1) + i / n * 6.283, 100 + lv * 8, 4); } }
   if (k === 'cross') { if ((e.cool -= dt) <= 0) { e.cool = 0.5 / lv; for (const x of [40, W - 40]) { const a = Math.atan2(g.py - 60, g.px - x); for (let j = 0; j < 3; j++) emit(g, x, 60, a + (j - 1) * 0.12, 150 + lv * 12, 5, 5); } } }
   if (e.pt > 7) { e.pt = 0; let n; do n = PAT[Math.floor(Math.random() * PAT.length)]; while (g.em.some((o) => o.pat === n)); e.pat = n; e.cool = 0.6; g.wave++; g.banner = [T(...PN[n]), 1.4]; } }
+function sky(c, W, H) { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16122e'); g.addColorStop(0.6, '#2c2150'); g.addColorStop(1, '#45305e'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  for (const [x, y, r, col] of [[90, 160, 170, 'rgba(123,104,200,.20)'], [290, 420, 200, 'rgba(232,83,111,.10)']]) { const q = c.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, W, H); } }
 // phụ trợ: trong chế độ song tấu (sau 50 s) bộ phát thứ hai chỉ dùng mẫu thưa để vẫn có đường luồn
 const BOMBB = [W - 58, H - 58, 50, 50];
 const COL = ['#f2c14e', '#a17be8', '#e8536f', '#5ad8d0', '#f6a6c5', '#f29c3c'];
@@ -42,20 +45,20 @@ arcade({
     if (g.t >= 60) Hub.unlock('t60'); if (g.t >= 120) Hub.unlock('t120'); if (g.graze >= 300) Hub.unlock('graze');
   },
   draw(ctx, g, api) {
-    const bgc = ctx.createLinearGradient(0, 0, 0, H); bgc.addColorStop(0, '#1d1838'); bgc.addColorStop(1, '#3d2c58'); ctx.fillStyle = bgc; ctx.fillRect(0, 0, W, H);
+    layer(ctx, W, H, sky, 'sky');
     ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 50; i++) { const y = ((i * 89 + api.t * (20 + (i % 3) * 15)) % H); ctx.fillRect((i * 67) % W, y, 1.5, 1.5); }
     // bộ phát
-    for (const e of g.em) { const ex = e.x ?? g.ex, ey = e.y ?? g.ey; ctx.fillStyle = 'rgba(108,88,191,.25)'; ctx.beginPath(); ctx.arc(ex, ey, 32 + Math.sin(api.t * 4) * 3, 0, 7); ctx.fill(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.arc(ex, ey, 22, 0, 7); ctx.fill(); ctx.fillStyle = '#c9bff0'; ctx.beginPath(); ctx.arc(ex, ey, 12 + Math.sin(api.t * 8) * 3, 0, 7); ctx.fill(); }
-    for (const s of g.stars) text(ctx, '⭐', s.x, s.y + 8, 22, '#fff', 'center', 400);
+    for (const e of g.em) { const ex = e.x ?? g.ex, ey = e.y ?? g.ey; ctx.fillStyle = 'rgba(108,88,191,.25)'; ctx.beginPath(); ctx.arc(ex, ey, 32 + Math.sin(api.t * 4) * 3, 0, 7); ctx.fill(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.arc(ex, ey, 22, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(201,191,240,.7)'; ctx.lineWidth = 2; ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = api.t * 2 + k * 1.047; ctx.moveTo(ex + Math.cos(a) * 25, ey + Math.sin(a) * 25); ctx.lineTo(ex + Math.cos(a) * 31, ey + Math.sin(a) * 31); } ctx.stroke(); ctx.fillStyle = '#c9bff0'; ctx.beginPath(); ctx.arc(ex, ey, 12 + Math.sin(api.t * 8) * 3, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex - 3, ey - 3, 3.5, 0, 7); ctx.fill(); }
+    for (const s of g.stars) { const fade = s.t > 5.5 ? (Math.floor(s.t * 8) % 2 ? 0.35 : 1) : 1; ctx.globalAlpha = 0.25 * fade; ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(s.x, s.y, 17 + Math.sin(api.t * 5) * 2, 0, 7); ctx.fill(); ctx.globalAlpha = fade; icon(ctx, 'star', s.x, s.y, 12, { rot: Math.sin(api.t * 3 + s.x) * 0.3 }); ctx.globalAlpha = 1; }
     ctx.globalAlpha = 0.22; for (let c = 0; c < COL.length; c++) { ctx.fillStyle = COL[c]; ctx.beginPath(); for (const b of g.b) if (b.c === c) { ctx.moveTo(b.x + b.r * 1.9, b.y); ctx.arc(b.x, b.y, b.r * 1.9, 0, 6.283); } ctx.fill(); } ctx.globalAlpha = 1;
     for (let c = 0; c < COL.length; c++) { ctx.fillStyle = COL[c]; ctx.beginPath(); for (const b of g.b) if (b.c === c) { ctx.moveTo(b.x + b.r, b.y); ctx.arc(b.x, b.y, b.r, 0, 6.283); } ctx.fill(); }
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); for (const b of g.b) { ctx.moveTo(b.x + b.r * 0.4, b.y); ctx.arc(b.x, b.y, b.r * 0.4, 0, 6.283); } ctx.fill();
     if (g.shield > 0 || g.inv > 0) { ctx.strokeStyle = 'rgba(90,216,208,' + (g.inv > 0 ? 0.3 + 0.3 * Math.sin(api.t * 20) : 0.6) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.px, g.py, 19, 0, 7); ctx.stroke(); } bong(ctx, g.px, g.py, 12, {}); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(g.px, g.py, 3, 0, 7); ctx.fill();
     if (g.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${g.flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
-    if (api.state === 'run') { const [bx, by, bw] = BOMBB; ctx.globalAlpha = g.bombs ? 0.9 : 0.35; ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(bx + bw / 2, by + bw / 2, bw / 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); text(ctx, '💥', bx + bw / 2, by + bw / 2 + 7, 20, '#fff', 'center', 400); text(ctx, '×' + g.bombs, bx + 4, by + 6, 12, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
+    if (api.state === 'run') { const [bx, by, bw] = BOMBB; ctx.globalAlpha = g.bombs ? 0.9 : 0.35; ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(bx + bw / 2, by + bw / 2, bw / 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); icon(ctx, 'bomb', bx + bw / 2, by + bw / 2 + 3, 12, { c: '#2b2148' }); text(ctx, '×' + g.bombs, bx + 4, by + 6, 12, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
     if (g.banner) { ctx.globalAlpha = Math.min(1, g.banner[1] * 2); text(ctx, g.banner[0], W / 2, 82, 16, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
     panel(ctx, 8, 8, W - 16, 34, 12, 'rgba(255,255,255,.12)');
-    text(ctx, '⏱ ' + g.t.toFixed(1) + 's', 20, 31, 15, '#fff', 'left', 900); text(ctx, '⭐ ' + g.got + '   ✨ ' + g.graze, W - 20, 31, 13, '#fff', 'right', 800);
+    hud(ctx, [['clock', g.t.toFixed(1) + 's']], 18, 31, 15, '#fff', 'left', 900); hud(ctx, [['star', String(g.got)], ['spread', String(g.graze)]], W - 18, 31, 13, '#fff', 'right', 800);
   }
 });
 function over(g, api) { Hub.vibrate(80); api.shake(8); api.P.burst(g.px, g.py, '#fff', 24, 180, 0); const score = Math.floor(g.t * 10) + g.got * 50 + g.graze + g.sc;
