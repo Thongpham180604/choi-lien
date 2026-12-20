@@ -935,18 +935,18 @@ function limbGrad(ctx, col) { const key = col + LKEY; let g = LG.get(key); if (g
   g = ctx.createLinearGradient(1, 0, -1, 0); g.addColorStop(0, lt(col, -0.5)); g.addColorStop(0.3, lt(col, -0.37)); g.addColorStop(0.47, lt(col, -0.09)); g.addColorStop(0.72, col); g.addColorStop(0.9, lt(col, 0.1)); g.addColorStop(1, lt(col, 0.02)); LG.set(key, g); return g; }
 function limb(ctx, ax, ay, bx, by, cx, cy, w, col, dk, O, flat, cloth) {
   limbPts(ax, ay, bx, by, cx, cy, w); limbPath(ctx);
-  if (flat || !HI) { ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); if (flat) return; }
+  if (flat) { ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); return; }
   // ánh sáng định hướng mạnh: dải màu ngang chi – mặt khuất tối hẳn, vùng chuyển mềm, mặt hứng sáng ấm (một lần tô, không vẽ sọc)
+  // (đợt 14) cả ở cỡ nhỏ (điện thoại) cũng tô dải khối này thay cho nét bóng phẳng – chi tròn khối ở mọi mức zoom, cùng số lệnh vẽ
   const sd = LNX[2] * LX + LNY[2] * LY > 0 ? -1 : 1, wm = Math.max(LW[1], LW[3]);
-  if (HI) { let qx = cx - ax, qy = cy - ay; const ql = Math.hypot(qx, qy); let nx, ny; if (ql > 6) { nx = -qy / ql; ny = qx / ql; } else { nx = LNX[2]; ny = LNY[2]; }
+  if (!HI) { ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); const W1 = (sd > 0 ? LWP : LWM)[0]; ctx.strokeStyle = 'rgba(10,6,14,0.3)'; ctx.lineWidth = wm * 0.62; ctx.beginPath(); ctx.moveTo(LPX[0] + LNX[0] * W1 * sd * 0.62, LPY[0] + LNY[0] * W1 * sd * 0.62); side(ctx, sd, 0.62, false); ctx.stroke(); }
+  else { let qx = cx - ax, qy = cy - ay; const ql = Math.hypot(qx, qy); let nx, ny; if (ql > 6) { nx = -qy / ql; ny = qx / ql; } else { nx = LNX[2]; ny = LNY[2]; }
     if ((nx * LX + ny * LY) > 0) { nx = -nx; ny = -ny; } // n hướng về phía khuất sáng
     const mx = (ax + cx) / 2 * 0.5 + bx * 0.5, my = (ay + cy) / 2 * 0.5 + by * 0.5, W = wm * 0.62 + (ql > 6 ? Math.abs((bx - (ax + cx) / 2) * nx + (by - (ay + cy) / 2) * ny) * 0.5 : 0);
     // dải màu dựng sẵn theo màu (hệ toạ độ đơn vị), đặt bằng phép biến đổi lúc tô → không tạo gradient mới mỗi khung
     ctx.save(); ctx.transform(nx * W, ny * W, -ny * W, nx * W, mx, my); ctx.fillStyle = limbGrad(ctx, col); ctx.fill(); ctx.restore();
-    if (cloth && CLOTH) { ctx.fillStyle = CLOTH; ctx.fill(); if (WR > 0.1) dustFill(ctx, 0.62); } ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); }
-  const band = (k, lw, c) => { const W0 = (sd * k > 0 ? LWP : LWM)[0]; ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(LPX[0] + LNX[0] * W0 * sd * k, LPY[0] + LNY[0] * W0 * sd * k); side(ctx, sd, k, false); ctx.stroke(); };
-  if (!HI) band(0.62, wm * 0.62, 'rgba(10,6,14,0.3)');
-  band(0.86, 0.8, RIMS);
+    if (cloth && CLOTH && HI) { ctx.fillStyle = CLOTH; ctx.fill(); if (WR > 0.1) dustFill(ctx, 0.62); } ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); }
+  const W0 = (sd * 0.86 > 0 ? LWP : LWM)[0]; ctx.strokeStyle = RIMS; ctx.lineWidth = HI ? 0.8 : 1.1; ctx.beginPath(); ctx.moveTo(LPX[0] + LNX[0] * W0 * sd * 0.86, LPY[0] + LNY[0] * W0 * sd * 0.86); side(ctx, sd, 0.86, false); ctx.stroke();
 }
 // hoạ tiết vải (sợi dệt + hạt nhiễu), dựng một lần, phủ mờ lên áo quần để không còn mặt nhựa trơn
 let CLOTH = null, clothTried = false;
@@ -991,7 +991,7 @@ function slabHL(ctx, w0, w1, k, c, lw, add) {
   ctx.moveTo(SG.sx + SG.nx * w0 * s + SG.dx * 1.5, SG.sy + SG.ny * w0 * s + SG.dy * 1.5); ctx.lineTo(SG.ex + SG.nx * w1 * s - SG.dx * 1, SG.ey + SG.ny * w1 * s - SG.dy * 1); ctx.stroke(); if (add) ctx.globalCompositeOperation = 'source-over';
 }
 // thân người: ngực, eo, mông, vai tròn – toạ độ theo trục sống lưng u và pháp tuyến n (+n = phía trước)
-const TW = [-0.1, 12, 13, 0.08, 12.6, 13.8, 0.36, 10.6, 10.8, 0.64, 16.2, 13.8, 0.88, 16, 17.4, 1.04, 9.4, 12.6];
+const TW = [-0.1, 12, 13.2, 0.08, 12.6, 14.6, 0.36, 10.2, 10, 0.64, 16.6, 14.8, 0.86, 16, 18, 1.04, 9.4, 12.6];
 // thân người nặng ký: bụng nhô phía trước, eo dày; TWC trỏ tới bảng đang dùng cho nhân vật đang vẽ
 const TWB = new Float64Array(18); let TWC = TW;
 function torsoTable(b) { if (!b) return TW; for (let i = 0; i < 18; i++) TWB[i] = TW[i]; TWB[1] += 1.6 * b; TWB[4] += 2.6 * b; TWB[7] += 4.2 * b; TWB[8] += 1.4 * b; TWB[10] += 1.2 * b; TWB[5] += 0.8 * b; return TWB; }
@@ -999,7 +999,9 @@ function torsoPath(ctx, x0, y0, ux, uy, nx, ny, k) {
   if (k && k !== 1) { nx *= k; ny *= k; }
   ctx.beginPath(); ctx.moveTo(x0 + ux * TWC[0] + nx * TWC[1], y0 + uy * TWC[0] + ny * TWC[1]);
   for (let i = 3; i < 18; i += 3) { const ax = x0 + ux * TWC[i] + nx * TWC[i + 1], ay = y0 + uy * TWC[i] + ny * TWC[i + 1]; if (i < 15) { const j = i + 3, bx = x0 + ux * TWC[j] + nx * TWC[j + 1], by = y0 + uy * TWC[j] + ny * TWC[j + 1]; ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2); } else ctx.lineTo(ax, ay); }
-  ctx.quadraticCurveTo(x0 + ux * 1.16, y0 + uy * 1.16, x0 + ux * TWC[15] - nx * TWC[17], y0 + uy * TWC[15] - ny * TWC[17]);
+  // (đợt 14) đỉnh thân: xương đòn cong lên hõm cổ, chân cổ, rồi dốc cơ thang lõm xuống bả vai sau (không còn nắp vòm tròn như búp bê)
+  ctx.quadraticCurveTo(x0 + ux * 1.1 + nx * 6.4, y0 + uy * 1.1 + ny * 6.4, x0 + ux * 1.15 + nx * 3, y0 + uy * 1.15 + ny * 3); ctx.lineTo(x0 + ux * 1.19 - nx * 3.6, y0 + uy * 1.19 - ny * 3.6);
+  ctx.quadraticCurveTo(x0 + ux * 1.05 - nx * 6.8, y0 + uy * 1.05 - ny * 6.8, x0 + ux * TWC[15] - nx * TWC[17], y0 + uy * TWC[15] - ny * TWC[17]);
   for (let i = 12; i >= 0; i -= 3) { const ax = x0 + ux * TWC[i] - nx * TWC[i + 2], ay = y0 + uy * TWC[i] - ny * TWC[i + 2]; if (i > 0) { const j = i - 3, bx = x0 + ux * TWC[j] - nx * TWC[j + 2], by = y0 + uy * TWC[j] - ny * TWC[j + 2]; ctx.quadraticCurveTo(ax, ay, (ax + bx) / 2, (ay + by) / 2); } else ctx.lineTo(ax, ay); }
   ctx.closePath();
 }
@@ -1220,6 +1222,7 @@ function drawHair(ctx, look, hx, hy, sw, t, flat, part) {
       for (let i = 0; i < tailN; i++) { const x = (TP[i * 2] + TP[i * 2 + 2]) / 2, y = (TP[i * 2 + 1] + TP[i * 2 + 3]) / 2, a = Math.atan2(TP[i * 2 + 3] - TP[i * 2 + 1], TP[i * 2 + 2] - TP[i * 2]), w = w0 - (w0 - w1) * i / tailN; ctx.moveTo(x + Math.cos(a) * 3.4, y + Math.sin(a) * 3.4); ctx.ellipse(x, y, 3.4, w, a, 0, 7); } }
     else hTailPath(ctx, tailN, w0, w1, st === 'wild' ? 0.9 : 0.6);
     paint(); ctx.strokeStyle = OLH; ctx.lineWidth = 0.8; ctx.stroke();
+    if (!flat && !HI && st !== 'braid') { ctx.strokeStyle = rgba(mix(c, '#000000', 0.6), 0.5); ctx.lineWidth = 1; ctx.beginPath(); hTailStrands(ctx, tailN, w0, w1, [-0.3, 0.4]); ctx.stroke(); } // lọn tóc tách khối cả ở cỡ nhỏ
     if (!flat && HI) { ctx.strokeStyle = rgba(mix(c, '#000000', 0.6), 0.4); ctx.lineWidth = 0.6; ctx.beginPath();
       if (st === 'braid') for (let i = 0; i < tailN; i++) { const x = (TP[i * 2] + TP[i * 2 + 2]) / 2, y = (TP[i * 2 + 1] + TP[i * 2 + 3]) / 2; ctx.moveTo(x - 2, y - 1.6); ctx.quadraticCurveTo(x, y + 0.6, x + 2.2, y - 1.2); }
       else hTailStrands(ctx, tailN, w0, w1, [-0.55, -0.1, 0.35, 0.7]);
@@ -1711,6 +1714,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (tw) { for (let i = 3; i < 13; i++) J[i * 2] += JZ[i] * tw * (i >= 7 && i <= 10 ? 0.35 : 1.1); hipF += 4 * tw; hipB -= 4 * tw; }
   ctx.save(); const hS = e.hS || 1; if (hS !== 1) ctx.scale(hS, hS); // vóc cao/thấp: phóng quanh gót chân
   const rot = rag || v.pivY != null ? 0 : p[12]; const lift = !rag && (f.ground || f.dead) && v.pivY == null ? -foot : 0; ctx.translate(0, lift > 0 ? 0 : lift);
+  if (!(white || sil) && !rag && f.ground && !f.dead && v.pivY == null && f.st !== 'down' && lift <= 0) { footAO(ctx, J[20], J[21], foot); footAO(ctx, J[16], J[17], foot); } // bóng tiếp đất
   if (rot) { const cy = J[1]; ctx.translate(0, cy + (f.st === 'down' || f.dead ? 62 : 0)); ctx.rotate(rot * R); ctx.translate(0, -cy); }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const tc = (k) => C(shade(top, k)), flat = white || sil;
@@ -1774,6 +1778,8 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (gripB) { wristAt(gBx, gBy, haB, glove); J[12] = WPX; J[13] = WPY; }
   limb(ctx, J[24], J[25], J[10], J[11], J[12], J[13], AWs, armBack, null, O, flat);
   const castH = f.st === 'cast' || f.st === 'chan';
+  const hem = bare && (bt === 'gi' || bt === 'vest' || bt === 'cloak') && !gB;
+  if (hem) sleeveHem(ctx, J[10], J[11], J[12], J[13], armBack, O, flat, CSW);
   if (bare) { cuff(ctx, J[10], J[11], J[12], J[13], 0.6, 7.6, 6.4, skinBack, O); if (!flat) wraps(ctx, J[10], J[11], J[12], J[13], 6.6, O); }
   else if (!sleeve && !flat && !bracer) wraps(ctx, J[10], J[11], J[12], J[13], 6.4, O);
   if (bracer && (HI || metal)) { slab(ctx, J[10], J[11], J[12], J[13], 0.32, 0.86, 4.6, 4, C(shade(bracer, -0.3)), O); }
@@ -1781,8 +1787,13 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (hsB && !(gB && hsB[0] === 'fist')) castHand(ctx, J[12], J[13], Math.atan2(J[13] - J[11], J[12] - J[10]), hsB, gB ? C(shade(f.w.draw.c || '#8a93a8', -0.3)) : glove ? C(shade(gloveC, -0.3)) : skinBack, O, flat, gB ? 2 : glove, true);
   else if (gB) handWeapon(ctx, 'gaunt', f.w.draw, f.w.base || f.w.id, J[12], J[13], Math.atan2(J[13] - J[11], J[12] - J[10]), C, O, flat, true); else hand(ctx, J[12], J[13], haB, glove ? C(shade(gloveC, -0.3)) : skinBack, O, flat, castH, glove);
   J[12] = gBx; J[13] = gBy;
+  const x0 = J[0], y0 = J[1], ux = J[2] - J[0], uy = J[3] - J[1], ln = Math.hypot(ux, uy) || 1, nx = -uy / ln, ny = ux / ln, tk = e.tk || 1; TWC = torsoTable(e.belly);
+  const X = (u, s) => x0 + ux * u + nx * s * tk, Y = (u, s) => y0 + uy * u + ny * s * tk;
   const pantsBack = C(shade(pants, -0.36));
   drawLeg(ctx, hipB, J[1], J[18], J[19], J[20], J[21], pantsBack, legM, C(shade(bootC, -0.3)), O, flat, feet, true, skinBack, !rag && v.fp ? v.fp[1] : 0);
+  // vạt áo dưới đai (đợt 14): tấm sau theo đùi sau
+  const skL = bt === 'gi' ? 21 : bt === 'coat' ? 30 : bt === 'cloak' ? 22 : 0, bossFlap = boss && bt !== 'regalia' && (!e.bid || bt === 'plate');
+  if (skL && !(bt === 'coat' && capeT)) skirt(ctx, X, Y, ux, uy, hipB, J[1], J[18], J[19], -13.4 * tk, 0, skL, C(shade(top, -0.3)), O, flat, CSW * 0.45);
   // vũ khí phụ ở tay sau (song kiếm, song súng, khiên)
   const dw = f.w.draw || {};
   if (dw.twin && !white && !wSo) { const a2 = p[11] + 25; drawWeapon(ctx, { draw: { ...dw, twin: 0 }, id: f.w.base || f.w.id }, J[12], J[13], a2, f, false, time); if (gripB) fingerWrap(ctx, J[12], J[13], haB, a2, glove ? C(shade(gloveC, -0.3)) : skinBack, O, flat, glove); }
@@ -1791,8 +1802,6 @@ export function drawHuman(ctx, f, v, time, opt) {
   // chân trước (vẽ trước thân để vạt áo phủ lên gốc đùi)
   drawLeg(ctx, hipF, J[1], J[14], J[15], J[16], J[17], C(pants), legM, C(bootC), O, flat, feet, false, C(skin), !rag && v.fp ? v.fp[0] : 0);
   // thân
-  const x0 = J[0], y0 = J[1], ux = J[2] - J[0], uy = J[3] - J[1], ln = Math.hypot(ux, uy) || 1, nx = -uy / ln, ny = ux / ln, tk = e.tk || 1; TWC = torsoTable(e.belly);
-  const X = (u, s) => x0 + ux * u + nx * s * tk, Y = (u, s) => y0 + uy * u + ny * s * tk;
   // cổ (vẽ trước thân để cổ áo che chân cổ)
   { const nx2 = (J[2] + J[4]) / 2 + (J[4] - J[2]) * 0.12, ny2 = (J[3] + J[5]) / 2 + (J[5] - J[3]) * 0.12; ctx.lineCap = 'round';
     ctx.strokeStyle = O; ctx.lineWidth = 12.6 * tk; ctx.beginPath(); ctx.moveTo(J[2], J[3]); ctx.lineTo(nx2, ny2); ctx.stroke(); ctx.strokeStyle = C(shade(skin, -0.16)); ctx.lineWidth = 11 * tk; ctx.stroke();
@@ -1823,8 +1832,9 @@ export function drawHuman(ctx, f, v, time, opt) {
     // viền sáng sau lưng + vai
     ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = RIMS; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 3; i < 18; i += 3) { const k = i === 15 ? 0.7 : 0.9, x = X(TWC[i], -TWC[i + 2] * k), y = Y(TWC[i], -TWC[i + 2] * k); if (i === 3) ctx.moveTo(x, y); else ctx.lineTo(x, y); } ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
   }
+  if (skL && !bossFlap) skirt(ctx, X, Y, ux, uy, hipF, J[1], J[14], J[15], -1, 13.8 * tk, skL, C(shade(top, -0.04)), O, flat, CSW * 0.4);
   torsoOver(ctx, bt, X, Y, top, acc, C, O, flat, time, f, v, J, nx, ny);
-  if (boss && bt !== 'regalia' && (!e.bid || bt === 'plate')) { // vạt áo trước của trùm: tấm vải dày viền vàng, phù hiệu, đung đưa theo bước
+  if (bossFlap) { // vạt áo trước của trùm: tấm vải dày viền vàng, phù hiệu, đung đưa theo bước
     const ax = J[0] + (J[14] - J[0]) * 0.72 - x0, ay = J[1] + (J[15] - J[1]) * 0.72 - y0, sw = Math.sin(time * 2 + v.seed) * 0.8 + Math.max(-8, Math.min(8, CSW * 0.4));
     const ax0 = X(0.05, 1), ay0 = Y(0.05, 1), ax1 = X(0.05, 13), ay1 = Y(0.05, 13), bx0 = ax0 + ax + sw, by0 = ay0 + ay, bx1 = ax1 + ax * 0.94 + sw, by1 = ay1 + ay * 0.94, mx = (bx0 + bx1) / 2 + ax * 0.12, my = (by0 + by1) / 2 + ay * 0.12;
     ctx.fillStyle = C(mix(acc, '#120c10', 0.5)); ctx.strokeStyle = O; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ax0, ay0); ctx.lineTo(bx0, by0); ctx.lineTo(mx, my); ctx.lineTo(bx1, by1); ctx.lineTo(ax1, ay1); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -1874,6 +1884,8 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (fast && v.gh) { ctx.globalAlpha *= 0.28; limb(ctx, v.gh[0], v.gh[1], v.gh[2], v.gh[3], v.gh[4], v.gh[5], AWs, armF, armF, 'rgba(0,0,0,0)', true); ctx.globalAlpha /= 0.28; }
   if (!v.gh) v.gh = new Float32Array(6); v.gh[0] = J[22]; v.gh[1] = J[23]; v.gh[2] = J[6]; v.gh[3] = J[7]; v.gh[4] = J[8]; v.gh[5] = J[9];
   limb(ctx, J[22], J[23], J[6], J[7], J[8], J[9], AWs, armF, null, O, flat);
+  if (!pauK && HI) deltoid(ctx, J[22], J[23], J[6], J[7], AWs[0], armF, O, flat, sleeve > 0);
+  if (hem && wt !== 'gaunt') sleeveHem(ctx, J[6], J[7], J[8], J[9], armF, O, flat, CSW);
   if (!flat && sleeve === 0 && bt === 'bare') { // bắp tay: rãnh cơ delta / nhị đầu
     const ax = J[6] - J[22], ay = J[7] - J[23], al = Math.hypot(ax, ay) || 1, qx = -ay / al, qy = ax / al; ctx.strokeStyle = 'rgba(70,28,20,0.28)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(J[22] + ax * 0.12 + qx * 4, J[23] + ay * 0.12 + qy * 4); ctx.quadraticCurveTo(J[22] + ax * 0.4 + qx * 1, J[23] + ay * 0.4 + qy * 1, J[22] + ax * 0.5 - qx * 4, J[23] + ay * 0.5 - qy * 4); ctx.stroke(); }
   if (bare && wt !== 'gaunt') { cuff(ctx, J[6], J[7], J[8], J[9], 0.6, 7.8, 6.6, C(shade(skin, -0.04)), O); const cx = J[6] + (J[8] - J[6]) * 0.6, cy = J[7] + (J[9] - J[7]) * 0.6, ax = J[8] - J[6], ay = J[9] - J[7], al = Math.hypot(ax, ay) || 1;
@@ -2029,12 +2041,19 @@ function torsoDetail(ctx, bt, X, Y, top, acc, skin, e, time, f, v) {
     ctx.lineCap = 'butt'; ctx.strokeStyle = OL; ctx.lineWidth = 5.2; ctx.beginPath(); ln(1.06, -13, 0.02, 14); ctx.stroke(); ctx.strokeStyle = '#3a2a1e'; ctx.lineWidth = 3.4; ctx.stroke(); ctx.strokeStyle = 'rgba(255,225,185,0.2)'; ctx.lineWidth = 0.8; ctx.beginPath(); ln(1.06, -12, 0.02, 15); ctx.stroke(); ctx.lineCap = 'round';
     ctx.fillStyle = '#a8a090'; ctx.strokeStyle = OL; ctx.lineWidth = 1; ctx.beginPath(); ctx.rect(X(0.56, 0.6) - 2.4, Y(0.56, 0.6) - 2.4, 4.8, 4.8); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3a2a1e'; ctx.fillRect(X(0.56, 0.6) - 1, Y(0.56, 0.6) - 1, 2, 2);
   } else if (bt === 'bare') {
-    // thân trần: khối ngực (bóng dưới cơ ngực), xương đòn, sáu múi mờ, cơ răng cưa, rãnh cơ lưng xô; bóng lõi dọc lưng
-    const dkc = 'rgba(60,22,14,', ltc = 'rgba(255,236,214,';
-    ctx.fillStyle = dkc + '0.26)'; ctx.beginPath(); ctx.moveTo(X(0.86, 16), Y(0.86, 16)); ctx.quadraticCurveTo(X(0.62, 17), Y(0.62, 17), X(0.6, 6), Y(0.6, 6)); ctx.quadraticCurveTo(X(0.66, 11), Y(0.66, 11), X(0.86, 16), Y(0.86, 16)); ctx.fill(); // bóng dưới cơ ngực
-    ctx.fillStyle = dkc + '0.2)'; ctx.beginPath(); ctx.moveTo(X(0.96, -14), Y(0.96, -14)); ctx.quadraticCurveTo(X(0.6, -6), Y(0.6, -6), X(0.16, -10), Y(0.16, -10)); ctx.lineTo(X(0.1, -16), Y(0.1, -16)); ctx.lineTo(X(1, -18), Y(1, -18)); ctx.closePath(); ctx.fill(); // lưng khuất sáng
-    ctx.strokeStyle = dkc + '0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ln(0.97, 6, 0.9, 13); qd(0.52, 10.6, 0.36, 11.8, 0.14, 10.6); ln(0.46, 7.4, 0.47, 12.4); ln(0.34, 7.6, 0.35, 12.2); ln(0.23, 8, 0.24, 11.8); qd(0.7, -12, 0.5, -8.4, 0.3, -9.8); qd(0.6, 3.6, 0.54, 5.6, 0.52, 7.6); qd(0.52, 2.6, 0.46, 4.6, 0.44, 6.8); ctx.stroke();
-    ctx.strokeStyle = ltc + '0.16)'; ctx.lineWidth = 1.6; ctx.beginPath(); qd(0.96, 2, 0.9, 9, 0.8, 13.6); qd(0.5, 12.6, 0.36, 13.4, 0.18, 12.4); qd(0.6, 8, 0.52, 6, 0.5, 2); ctx.stroke();
+    // thân trần (đợt 14): khối cơ bằng mảng sáng–tối mềm thay cho nét mảnh – ngực nhô, bụng sáu múi, cơ chéo, răng cưa, bả vai, rãnh lưng
+    const dkc = 'rgba(60,22,14,', ltc = 'rgba(255,236,214,', P = (u, s2) => ctx.lineTo(X(u, s2), Y(u, s2)), M = (u, s2) => ctx.moveTo(X(u, s2), Y(u, s2)), Q = (uc, sc, u, s2) => ctx.quadraticCurveTo(X(uc, sc), Y(uc, sc), X(u, s2), Y(u, s2));
+    ctx.fillStyle = dkc + '0.2)'; ctx.beginPath(); M(0.96, -14); Q(0.6, -6, 0.16, -10); P(0.1, -16); P(1, -18); ctx.closePath(); ctx.fill(); // lưng khuất sáng
+    ctx.fillStyle = dkc + '0.3)'; ctx.beginPath(); M(0.88, 17); Q(0.62, 18, 0.58, 5); Q(0.66, 11, 0.88, 17); ctx.fill(); // bóng dưới cơ ngực
+    ctx.fillStyle = dkc + '0.16)'; ctx.beginPath(); M(0.62, 4); Q(0.4, 3, 0.12, 7); P(0.12, 10.4); Q(0.36, 7.4, 0.6, 7.6); ctx.closePath(); ctx.fill(); // rãnh cơ chéo bên sườn
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = ltc + '0.13)'; ctx.beginPath(); M(0.96, 4); Q(0.84, 6, 0.74, 10); Q(0.72, 15, 0.8, 16.6); Q(0.92, 16, 0.98, 11); ctx.closePath(); ctx.fill(); // mặt trên cơ ngực bắt sáng
+    ctx.fillStyle = ltc + '0.1)'; ctx.beginPath(); for (const u of [0.53, 0.41, 0.29, 0.18]) { M(u + 0.05, 10); Q(u + 0.07, 14.6, u, 14.4); Q(u - 0.02, 11.4, u + 0.05, 10); } ctx.fill(); // múi bụng
+    ctx.fillStyle = ltc + '0.08)'; ctx.beginPath(); M(0.9, -15); Q(0.82, -8, 0.66, -13); Q(0.76, -16, 0.9, -15); ctx.fill(); // bả vai
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = dkc + '0.36)'; ctx.lineWidth = HI ? 1 : 1.3; ctx.beginPath(); M(0.97, 6); P(0.9, 13); for (const u of [0.47, 0.35, 0.235]) { M(u, 9.6); Q(u - 0.01, 12, u + 0.01, 14.6); } M(0.6, 9.4); Q(0.36, 10.4, 0.12, 9.4);
+    M(0.72, -12); Q(0.5, -8.4, 0.3, -9.8); for (const k of [0, 1, 2]) { const u = 0.68 - k * 0.07; M(u, 3.4 + k * 0.4); Q(u - 0.02, 5.4, u - 0.04, 7.4); } M(0.22, 13.4); Q(0.12, 12, 0.05, 8.6); ctx.stroke();
+    if (HI) { ctx.strokeStyle = ltc + '0.16)'; ctx.lineWidth = 1.6; ctx.beginPath(); M(0.96, 2); Q(0.9, 9, 0.8, 13.6); ctx.stroke(); }
     if (e.paint) { ctx.strokeStyle = rgba(e.paint, 0.5); ctx.lineWidth = 2.4; ctx.beginPath(); qd(0.9, -10, 0.7, 0, 0.75, 14); qd(0.8, -10, 0.6, 0, 0.66, 14); ctx.stroke(); }
   } else if (bt === 'mail') {
     ctx.fillStyle = shade(acc, -0.2); ctx.beginPath(); ctx.moveTo(X(1.02, 6), Y(1.02, 6)); ctx.lineTo(X(1.02, 24), Y(1.02, 24)); ctx.lineTo(X(-0.2, 24), Y(-0.2, 24)); ctx.lineTo(X(-0.2, 5), Y(-0.2, 5)); ctx.closePath(); ctx.fill();
@@ -2077,12 +2096,68 @@ function torsoOver(ctx, bt, X, Y, top, acc, C, O, flat, time, f, v, J, nx, ny) {
   const kx = X(by + 0.01, 10.6), ky = Y(by + 0.01, 10.6);
   if (gi || sash) { // nút thắt đai phía trước, hai đuôi đai rủ xuống, bay theo chuyển động
     { const sw = Math.sin(time * 2.3 + v.seed) * 0.8, dr = Math.max(-14, Math.min(14, CSW * 0.75)), lf = CSL * 0.6, L = sash ? 1.1 : 0.72;
-      ctx.strokeStyle = O; ctx.lineWidth = (sash ? 4.2 : 2.6) + 2; ctx.beginPath(); ctx.moveTo(kx, ky); ctx.quadraticCurveTo(kx + 3 + dr * 0.4, ky + 8 * L + sw - lf, kx + 1 + dr, ky + 18 * L + sw - Math.abs(dr) * 0.5 - lf); ctx.moveTo(kx, ky); ctx.quadraticCurveTo(kx - 2 + dr * 0.4, ky + 7 * L - sw - lf, kx - 4 + dr * 1.2, ky + 15 * L - sw - Math.abs(dr) * 0.6 - lf); ctx.stroke();
-      ctx.strokeStyle = C(bc); ctx.lineWidth = sash ? 4.2 : 2.6; ctx.stroke();
+      // (đợt 14) đuôi đai là dải vải dẹt: thon dần, xoắn nhẹ (mặt sáng/tối đổi bên), đầu cắt xéo có tua – không còn ống tròn
+      const w = sash ? 2.5 : 1.7, c2 = C(bc);
+      ribbon(ctx, kx, ky, kx - 2 + dr * 0.4, ky + 7 * L - sw - lf, kx - 4 + dr * 1.2, ky + 15 * L - sw - Math.abs(dr) * 0.6 - lf, w * 0.9, w * 0.75, C(shade(bc, -0.25)), O, flat);
+      ribbon(ctx, kx, ky, kx + 3 + dr * 0.4, ky + 8 * L + sw - lf, kx + 1 + dr, ky + 18 * L + sw - Math.abs(dr) * 0.5 - lf, w, w * 0.8, c2, O, flat);
       ctx.fillStyle = C(bc); ctx.strokeStyle = O; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(kx, ky, 2.8, 2.2, 0.4, 0, 7); ctx.fill(); ctx.stroke(); }
   } else { ctx.fillStyle = C(bt === 'regalia' ? '#d8b45a' : '#9a9488'); ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.rect(kx - 2.8, ky - 2.8, 5.6, 5.6); ctx.fill(); ctx.stroke(); if (!flat) { ctx.fillStyle = C(bc); ctx.fillRect(kx - 1.2, ky - 1.2, 2.4, 2.4); }
     if (!flat && (bt === 'leather' || bt === 'coat')) { ctx.fillStyle = '#3e2c20'; ctx.strokeStyle = O; ctx.lineWidth = 1.2; const px = X(by - 0.06, -6), py = Y(by - 0.06, -6); ctx.beginPath(); ctx.rect(px - 3.4, py - 1, 6.8, 7); ctx.fill(); ctx.stroke(); ctx.strokeStyle = 'rgba(255,225,185,0.25)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(px - 3, py + 1.6); ctx.lineTo(px + 3, py + 1.6); ctx.stroke(); } }
 }
+// ---------- đợt 14: vải có trọng lượng + khối cơ ----------
+// tô một hình đã dựng path bằng dải sáng của chi (gradient dựng sẵn theo màu, đặt bằng phép biến đổi): n = pháp tuyến bề ngang, W = nửa bề rộng
+function volFill(ctx, col, mx, my, nx, ny, W) { if ((nx * LX + ny * LY) > 0) { nx = -nx; ny = -ny; } ctx.save(); ctx.transform(nx * W, ny * W, -ny * W, nx * W, mx, my); ctx.fillStyle = limbGrad(ctx, col); ctx.fill(); ctx.restore(); }
+// vạt áo dưới đai (áo võ, áo khoác): một tấm trước phủ đùi trước, một tấm sau phủ đùi sau; rủ theo hướng đùi + trọng lực, lò xo vải (CSW/CSL) làm vạt
+// văng theo quán tính khi chạy, lùi, nhảy. s0/s1: mép trên theo bề ngang thân; L: độ dài vạt
+function skirt(ctx, X, Y, ux, uy, hx, hy, kx, ky, s0, s1, L, col, O, flat, sw) {
+  const ul = Math.hypot(ux, uy) || 1, dnx = -ux / ul, dny = -uy / ul; let tx = kx - hx, ty = ky - hy; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+  let dx = dnx * 0.5 + tx * 0.5, dy = dny * 0.5 + ty * 0.5 + 0.12; const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+  const ax = X(0.07, s0), ay = Y(0.07, s0), bx = X(0.07, s1), by = Y(0.07, s1), ox = dx * L + sw, oy = dy * L - Math.abs(sw) * 0.22 - CSL * 0.35;
+  const fl = 1.12, cx = (ax + bx) / 2, cy = (ay + by) / 2, a2x = cx + (ax - cx) * fl + ox, a2y = cy + (ay - cy) * fl + oy, b2x = cx + (bx - cx) * fl + ox, b2y = cy + (by - cy) * fl + oy;
+  ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + a2x) / 2 - dy * 1.2, (ay + a2y) / 2 + dx * 1.2, a2x, a2y);
+  ctx.quadraticCurveTo((a2x + b2x) / 2 + dx * 2.4, (a2y + b2y) / 2 + dy * 2.4, b2x, b2y); ctx.quadraticCurveTo((bx + b2x) / 2 + dy * 1.2, (by + b2y) / 2 - dx * 1.2, bx, by); ctx.closePath();
+  if (flat) { ctx.fillStyle = col; ctx.fill(); return; }
+  if (!HI) { ctx.fillStyle = col; ctx.fill(); } else volFill(ctx, col, cx + ox * 0.5, cy + oy * 0.5, (bx - ax) / (Math.hypot(bx - ax, by - ay) || 1), (by - ay) / (Math.hypot(bx - ax, by - ay) || 1), Math.hypot(bx - ax, by - ay) * 0.55);
+  ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke();
+  // nếp vải: hai nếp rủ từ đai xuống gấu (vải dày gập), gấu sẫm hơn
+  ctx.strokeStyle = 'rgba(6,3,8,0.32)'; ctx.lineWidth = HI ? 1 : 1.3; ctx.beginPath();
+  for (const k of [0.34, 0.68]) { const px = ax + (bx - ax) * k, py = ay + (by - ay) * k, qx = a2x + (b2x - a2x) * (k + 0.04), qy = a2y + (b2y - a2y) * (k + 0.04); ctx.moveTo(px + dx * 3, py + dy * 3); ctx.quadraticCurveTo((px + qx) / 2 + sw * 0.15, (py + qy) / 2, qx, qy); }
+  ctx.stroke(); ctx.strokeStyle = 'rgba(6,3,8,0.28)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a2x - dx * 1.2, a2y - dy * 1.2); ctx.quadraticCurveTo((a2x + b2x) / 2 + dx * 1.2, (a2y + b2y) / 2 + dy * 1.2, b2x - dx * 1.2, b2y - dy * 1.2); ctx.stroke();
+}
+// gấu tay áo võ: miệng tay áo loe rộng, phía dưới (trọng lực) chùng xuống, lòng tay áo tối – cẳng tay thò ra từ trong
+function sleeveHem(ctx, ex, ey, wx, wy, col, O, flat, sw) {
+  let tx = wx - ex, ty = wy - ey; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; let nx = -ty, ny = tx; if (ny < 0) { nx = -nx; ny = -ny; } // n: phía rủ xuống
+  const u0 = 0.32, u1 = 0.6, sg = 0.6 + ny * 1.6, px = ex + tx * l * u0, py = ey + ty * l * u0, qx = ex + tx * l * u1 + sw * 0.12, qy = ey + ty * l * u1 + ny * sg * 0.5;
+  const w0 = 5.2, wu = 6.1, wd = 6.3 + sg;
+  ctx.beginPath(); ctx.moveTo(px - nx * w0, py - ny * w0); ctx.lineTo(qx - nx * wu, qy - ny * wu); ctx.quadraticCurveTo(qx + tx * 2.4, qy + ty * 2.4, qx + nx * wd + tx * 1.4, qy + ny * wd + ty * 1.4); ctx.quadraticCurveTo(px + tx * l * 0.2 + nx * (w0 + sg), py + ty * l * 0.2 + ny * (w0 + sg), px + nx * w0, py + ny * w0); ctx.closePath();
+  if (flat) { ctx.fillStyle = col; ctx.fill(); return; }
+  ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.fillStyle = 'rgba(8,4,8,0.78)'; ctx.beginPath(); ctx.ellipse(qx + tx * 0.6 + nx * (wd - wu) * 0.5, qy + ty * 0.6 + ny * (wd - wu) * 0.5, 1.5, (wu + wd) * 0.46, Math.atan2(ty, tx), 0, 7); ctx.fill(); // lòng tay áo
+  ctx.strokeStyle = 'rgba(6,3,8,0.34)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px + nx * 3 - tx * 2, py + ny * 3 - ty * 2); ctx.quadraticCurveTo((px + qx) / 2 + nx * 5.4, (py + qy) / 2 + ny * 5.4, qx + nx * (wd - 1.6), qy + ny * (wd - 1.6)); ctx.stroke(); // nếp chùng dưới
+}
+// cơ delta: khối tròn trùm khớp vai, phủ lên gốc cánh tay (vai ngang, không còn ống tay cắm vào thân)
+function deltoid(ctx, sx, sy, ex, ey, w, col, O, flat, seam) {
+  let tx = ex - sx, ty = ey - sy; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l; const nx = -ty, ny = tx, cx = sx + tx * l * 0.13, cy = sy + ty * l * 0.13, a = l * 0.3, b = w * 0.53, ang = Math.atan2(ty, tx);
+  ctx.beginPath(); ctx.ellipse(cx, cy, a, b, ang, 0, 7);
+  if (flat) { ctx.fillStyle = col; ctx.fill(); return; }
+  volFill(ctx, col, cx + tx * a * 0.3, cy + ty * a * 0.3, nx, ny, b * 1.15);
+  // mép trên tròn của vai (viền mờ) + rãnh bám cơ phía khuỷu – không viền kín để khối vai liền vào cánh tay
+  ctx.strokeStyle = seam ? 'rgba(20,13,14,0.4)' : 'rgba(60,24,16,0.22)'; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.ellipse(cx, cy, a, b, ang, 2.5, 3.8); ctx.stroke();
+  ctx.strokeStyle = seam ? 'rgba(6,3,8,0.4)' : 'rgba(60,24,16,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, a, b, ang, -0.75, 0.75); ctx.stroke();
+}
+// dải vải dẹt theo đường cong bậc hai (đuôi đai, dây buộc): rộng w0 → w1, đầu cắt xéo có tua, nếp xoắn tối giữa dải
+function ribbon(ctx, x0, y0, cx, cy, x1, y1, w0, w1, col, O, flat) {
+  const n = 6; ctx.beginPath();
+  for (let pass = 0; pass < 2; pass++) for (let j = 0; j <= n; j++) { const i = pass ? n - j : j, t = i / n, a = 1 - t, x = a * a * x0 + 2 * a * t * cx + t * t * x1, y = a * a * y0 + 2 * a * t * cy + t * t * y1;
+    let dx = 2 * a * (cx - x0) + 2 * t * (x1 - cx), dy = 2 * a * (cy - y0) + 2 * t * (y1 - cy); const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+    const w = (w0 + (w1 - w0) * t) * (1 - 0.35 * Math.sin(t * 3.4) ** 2) * (pass ? -1 : 1), ex = pass === 0 && i === n ? dx * 1.6 : 0, ey = pass === 0 && i === n ? dy * 1.6 : 0; ctx.lineTo(x - dy * w + ex, y + dx * w + ey);
+    if (pass === 0 && i === n) { ctx.lineTo(x + dx * 0.4, y + dy * 0.4 + 0.6); } }
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.1; ctx.stroke(); if (flat) return;
+  ctx.strokeStyle = 'rgba(6,3,8,0.4)'; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo((x0 + cx) / 2, (y0 + cy) / 2); ctx.quadraticCurveTo(cx + (x1 - cx) * 0.3 + 0.6, cy + (y1 - cy) * 0.3, x1 - 0.4, y1 - 1); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,244,228,0.16)'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(x0 + 0.8, y0 + 2); ctx.quadraticCurveTo(cx - 0.8, cy, (cx + x1) / 2 - 0.9, (cy + y1) / 2); ctx.stroke();
+}
+// bóng tiếp đất dưới bàn chân (ambient occlusion): đậm khi bàn chân chạm đất, nhạt dần khi nhấc lên
+function footAO(ctx, x, y, gy) { const h = gy - y; if (h > 14) return; const k = 1 - Math.max(0, h) / 14; ctx.fillStyle = 'rgba(6,4,6,' + (0.34 * k).toFixed(3) + ')'; ctx.beginPath(); ctx.ellipse(x + 5, gy + 2.4, 13 - h * 0.3, 2.6, 0, 0, 7); ctx.fill(); }
 // tấm che đùi treo từ đai xuống (giáp phiến hoặc váy lưới)
 function tassets(ctx, x0, y0, kx, ky, hx, metal, top, C, O, flat) {
   const c = metal ? top : '#6a6c72';
@@ -2110,7 +2185,11 @@ function drawLeg(ctx, hx, hy, kx, ky, fx, fy, pc, m, bc, O, flat, feet, back, sk
     ctx.strokeStyle = 'rgba(255,240,220,0.09)'; ctx.lineWidth = 1.3; ctx.beginPath();
     fold(hx + n1x * 5.6 + t1x * 1.4, hy + n1y * 5.6 + t1y * 1.4, hx + ax * 0.42 - n1x * 0.6, hy + ay * 0.42 - n1y * 0.6, hx + ax * 0.8 - n1x * 6.6, hy + ay * 0.8 - n1y * 6.6);
     ctx.stroke(); }
-  if ((m === 'wrap' || m === 'sandal') && !flat) { wraps(ctx, kx, ky, fx, fy, 8.6, O, 0.52, 0.97, 5, back ? '#6e675c' : '#9a9080'); }
+  if (m === 'wrap' || m === 'sandal') { // ống quần bó vào xà cạp: vải dồn phồng trên mép băng, nếp gom về chỗ buộc (đợt 14)
+    const tx = bx / l2, ty = by / l2, wA = LGWs[3] * 0.5, P = (u, w) => kx + tx * l2 * u + n2x * w, Qy = (u, w) => ky + ty * l2 * u + n2y * w;
+    if (!flat) { ctx.strokeStyle = 'rgba(6,3,8,0.34)'; ctx.lineWidth = HI ? 0.9 : 1.2; ctx.beginPath(); for (const w of [-0.62, 0, 0.62]) { ctx.moveTo(P(0.42, w * wA), Qy(0.42, w * wA)); ctx.quadraticCurveTo(P(0.5, w * wA * 0.9 + 0.5), Qy(0.5, w * wA * 0.9 + 0.5), P(0.55, w * 3.2), Qy(0.55, w * 3.2)); } ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,220,0.1)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(P(0.45, -wA * 0.25), Qy(0.45, -wA * 0.25)); ctx.quadraticCurveTo(P(0.51, -wA * 0.5), Qy(0.51, -wA * 0.5), P(0.54, -3.4), Qy(0.54, -3.4)); ctx.stroke(); }
+    if (!flat) { wraps(ctx, kx, ky, fx, fy, 8.6, O, 0.54, 0.97, 5, back ? '#6e675c' : '#9a9080'); ctx.strokeStyle = 'rgba(6,3,8,0.4)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(P(0.565, -4.6), Qy(0.565, -4.6)); ctx.lineTo(P(0.565, 4.6), Qy(0.565, 4.6)); ctx.stroke(); } }
   else if (m === 'boot') { // ủng da: ống thẳng miệng phẳng có viền gập, ôm sát bắp chân, nếp nhăn ở cổ chân
     slab(ctx, kx, ky, fx, fy, 0.46, 0.97, 6.3, 5.4, bc, O);
     if (!flat) { slabHL(ctx, 6.3, 5.4, 0.55, back ? 'rgba(255,236,210,0.07)' : 'rgba(255,236,210,0.16)', 1.4, false); const r0 = 0.46, r1 = 0.54, ax0 = kx + bx * r0, ay0 = ky + by * r0, ax1 = kx + bx * r1, ay1 = ky + by * r1;
