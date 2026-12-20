@@ -1,0 +1,41 @@
+{
+  "name": "Đường Đua Hoàng Hôn",
+  "name_en": "Sunset Highway",
+  "desc": "Đua xe góc nhìn sau xe đậm chất arcade qua 5 vùng đất: biển hoàng hôn, hẻm núi, rừng thông, đèo tuyết và thành phố đêm. Giải đua Đồng – Bạc – Vàng 15 chặng, Hành trình vượt trạm kiểm soát, nitro, hút gió, gara nâng cấp và đua 2 người chia đôi màn hình.",
+  "desc_en": "Arcade behind-the-car racing through 5 lands: sunset coast, red canyon, pine forest, snow pass and night city. A 15-race Bronze-Silver-Gold cup, a checkpoint Journey, nitro, drafting, garage upgrades and 2-player split-screen racing.",
+  "cat": "action",
+  "tags": ["dua xe", "racing", "arcade", "o to", "nitro", "2 nguoi", "chia man hinh", "3d"],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 241,
+  "added": "2026-12-20",
+  "modes": [
+    { "id": "journey", "name": "Hành trình (m)", "name_en": "Journey (m)" },
+    { "id": "cup", "name": "Sao giải đua", "name_en": "Cup stars" }
+  ],
+  "cardMode": "journey",
+  "help": "Giải đua: 3 vòng với 5 tay đua máy. Về nhất được 3 sao, nhì 2 sao, ba 1 sao. Có sao ở một chặng thì mở chặng tiếp theo; 3 cúp Đồng, Bạc, Vàng với đối thủ ngày càng nhanh.\n\nNitro (thanh xanh): giữ để tăng tốc. Nạp nitro bằng cách chạy sát phía sau xe khác (hút gió) hoặc lướt sát qua xe trong Hành trình. Ra khỏi đường sẽ bị chậm, đâm cây hay biển quảng cáo thì gần như dừng hẳn. Vào cua nhanh, xe bị văng ra phía ngoài – hãy giữ lái vào trong.\n\nHành trình: chạy liên tục qua 5 vùng đất, mỗi trạm kiểm soát cộng thêm giây. Hết giờ là kết thúc; quãng đường là điểm.\n\nXu dùng để nâng cấp động cơ, hộp số, hệ thống lái và bình nitro, hoặc đổi màu xe. 2 người: chia đôi màn hình, cùng đua với 4 xe máy.",
+  "help_en": "Cup: 3 laps against 5 AI racers. 1st gives 3 stars, 2nd 2 stars, 3rd 1 star. Any star unlocks the next race; three cups – Bronze, Silver and Gold – with ever faster rivals.\n\nNitro (blue bar): hold to boost. Refill it by tucking in behind another car (drafting) or skimming past traffic in Journey. Leaving the road slows you down, hitting trees or billboards nearly stops you. Fast corners push you outward – steer into the bend.\n\nJourney: drive through 5 lands non-stop; every checkpoint adds seconds. When time runs out the run ends; distance is your score.\n\nCoins upgrade engine, gearbox, handling and nitro tank, or repaint the car. 2 players: split screen, racing together with 4 AI cars.",
+  "controls": {
+    "keyboard": "← → lái · ↑ ga · ↓ phanh · Space nitro · 2 người: W A S D + Space và mũi tên + Enter · Tay cầm: RT ga, LT phanh, X nitro",
+    "keyboard_en": "← → steer · ↑ gas · ↓ brake · Space nitro · 2 players: W A S D + Space and arrows + Enter · Gamepad: RT gas, LT brake, X nitro",
+    "touch": "◀ ▶ lái · NITRO · PHANH · xe tự ga (tắt được trong Gara)",
+    "touch_en": "◀ ▶ steer · NITRO · BRAKE · auto-gas (toggle in Garage)"
+  },
+  "achievements": [
+    { "id": "win", "icon": "🏆", "name": "Về nhất", "name_en": "Winner", "desc": "Thắng một chặng giải đua", "desc_en": "Win a cup race" },
+    { "id": "comeback", "icon": "🚀", "name": "Từ bét lên nhất", "name_en": "Last to first", "desc": "Thắng sau khi từng ở cuối đoàn", "desc_en": "Win after being in last place" },
+    { "id": "overtake", "icon": "💨", "name": "Vua vượt xe", "name_en": "Overtaker", "desc": "Vượt 10 lần trong một chặng", "desc_en": "Make 10 overtakes in one race" },
+    { "id": "near20", "icon": "😬", "name": "Trong gang tấc", "name_en": "Close shave", "desc": "20 lần né sát nút trong một hành trình", "desc_en": "20 near misses in one Journey" },
+    { "id": "j10", "icon": "🛣️", "name": "10 km", "name_en": "10 km", "desc": "Đi 10 km trong Hành trình", "desc_en": "Drive 10 km in Journey" },
+    { "id": "j30", "icon": "🌄", "name": "Kẻ du mục", "name_en": "Road nomad", "desc": "Đi 30 km trong Hành trình", "desc_en": "Drive 30 km in Journey" },
+    { "id": "gold", "icon": "👑", "name": "Cúp Vàng hoàn hảo", "name_en": "Golden sweep", "desc": "Gom đủ 45 sao", "desc_en": "Collect all 45 stars" },
+    { "id": "maxed", "icon": "🔧", "name": "Xe tối thượng", "name_en": "Fully tuned", "desc": "Nâng cấp tối đa mọi bộ phận", "desc_en": "Max every upgrade" },
+    { "id": "duo", "icon": "🤝", "name": "Đua cùng bạn", "name_en": "Side by side", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player race" }
+  ],
+  "cats": ["duo"]
+}

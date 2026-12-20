@@ -1,0 +1,40 @@
+{
+  "name": "Vua Drift",
+  "name_en": "Drift King",
+  "desc": "Thả đuôi xe, giữ góc trượt và nối chuỗi drift để nhân điểm trên 5 đường đua ngày đêm. 15 sự kiện sự nghiệp, gara 5 xe với nâng cấp và sơn màu, drift tự do và song đấu 2 người chia đôi màn hình.",
+  "desc_en": "Kick the tail out, hold the slide and chain drifts for huge multipliers across 5 day and night tracks. 15 career events, a 5-car garage with upgrades and paint, free drift and a split-screen 2-player duel.",
+  "cat": "action",
+  "tags": ["drift", "dua xe", "racing", "o to", "2 nguoi", "chia man hinh", "the thao toc do"],
+  "duration": "2–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 240,
+  "added": "2026-12-20",
+  "modes": [
+    { "id": "drift", "name": "Điểm drift", "name_en": "Drift score" }
+  ],
+  "help": "Giữ ga và đánh lái vào cua, rồi giữ phanh tay (DRIFT) để đuôi xe văng ra. Khi xe đã trượt, nhả phanh tay, giữ ga và đánh lái ngược để giữ góc – càng nhanh, góc càng sâu thì điểm càng nhiều.\n\nDrift liên tục để tăng hệ số ×2 … ×6 (vòng tròn vàng). Ngừng trượt hơn 1 giây thì chuỗi được cộng vào điểm; đâm mạnh vào tường thì mất trọn chuỗi đang có. Drift sát tường được ×1,5, trong vùng vàng ×1,5.\n\nSự nghiệp có 3 kiểu: Điểm drift, Đua giờ (về đích nhanh) và Vùng drift (chỉ tính điểm trong vùng vàng, ×2). Mỗi sự kiện có 3 sao; gom sao để mở sự kiện tiếp theo. Xu thưởng dùng để mua xe mới, nâng cấp động cơ, lốp, phanh tay và đổi màu sơn.\n\n2 người: chia đôi màn hình, 3 vòng, ai nhiều điểm drift hơn thắng. Trên điện thoại dựng đứng, nửa trên xoay ngược cho người ngồi đối diện.",
+  "help_en": "Hold gas and turn in, then hold the handbrake (DRIFT) to kick the tail out. Once sliding, release the handbrake, keep the gas on and counter-steer to hold the angle – the faster and deeper, the more points.\n\nKeep drifting to raise the multiplier ×2 … ×6 (yellow ring). Stop sliding for over a second and the chain is banked; hit a wall hard and you lose the whole chain. Drifting close to the wall gives ×1.5, inside yellow zones ×1.5.\n\nCareer has 3 event types: Drift score, Time attack (finish fast) and Zone drift (only yellow zones score, ×2). Each event has 3 stars; collect stars to unlock more events. Coins buy new cars, engine, tyre and handbrake upgrades and paint.\n\n2 players: split screen, 3 laps, most drift points wins. On a portrait phone the top half is flipped for the player sitting opposite.",
+  "controls": {
+    "keyboard": "← → lái · ↑ ga · ↓ phanh · Space phanh tay (drift) · 2 người: W A S D + Space và mũi tên + Enter · Tay cầm: cần trái lái, RT ga, LT phanh, X drift",
+    "keyboard_en": "← → steer · ↑ gas · ↓ brake · Space handbrake (drift) · 2 players: W A S D + Space and arrows + Enter · Gamepad: left stick, RT gas, LT brake, X drift",
+    "touch": "◀ ▶ lái · giữ DRIFT để thả đuôi · PHANH · xe tự ga (tắt được trong Gara)",
+    "touch_en": "◀ ▶ steer · hold DRIFT to slide · BRAKE · auto-gas (can be turned off in the Garage)"
+  },
+  "achievements": [
+    { "id": "chain10k", "icon": "🔥", "name": "Chuỗi 10 nghìn", "name_en": "10K chain", "desc": "Một chuỗi drift đạt 10.000 điểm", "desc_en": "Bank a single 10,000-point drift chain" },
+    { "id": "chain50k", "icon": "🌋", "name": "Chuỗi huyền thoại", "name_en": "Legend chain", "desc": "Một chuỗi drift đạt 50.000 điểm", "desc_en": "Bank a single 50,000-point drift chain" },
+    { "id": "mult6", "icon": "✖️", "name": "Hệ số ×6", "name_en": "Max multiplier", "desc": "Giữ drift đến hệ số ×6", "desc_en": "Hold a drift up to ×6" },
+    { "id": "clean", "icon": "🧼", "name": "Vòng sạch", "name_en": "Clean lap", "desc": "Chạy trọn một vòng không chạm tường", "desc_en": "Complete a lap without touching a wall" },
+    { "id": "zone", "icon": "🟨", "name": "Vua vùng drift", "name_en": "Zone master", "desc": "Đạt 3 sao một sự kiện Vùng drift", "desc_en": "3 stars in a Zone drift event" },
+    { "id": "stars20", "icon": "⭐", "name": "20 sao", "name_en": "20 stars", "desc": "Gom 20 sao sự nghiệp", "desc_en": "Collect 20 career stars" },
+    { "id": "stars45", "icon": "👑", "name": "Vua Drift", "name_en": "Drift King", "desc": "Gom đủ 45 sao", "desc_en": "Collect all 45 stars" },
+    { "id": "car", "icon": "🚗", "name": "Xe mới", "name_en": "New ride", "desc": "Mua chiếc xe đầu tiên", "desc_en": "Buy your first new car" },
+    { "id": "rong", "icon": "🐉", "name": "Rồng Đỏ", "name_en": "Red Dragon", "desc": "Sở hữu Rồng Đỏ R", "desc_en": "Own the Red Dragon R" },
+    { "id": "duo", "icon": "🤝", "name": "Song đấu", "name_en": "Duel", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player duel" }
+  ],
+  "cats": ["duo"]
+}
