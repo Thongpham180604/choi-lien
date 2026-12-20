@@ -45,7 +45,7 @@ function render() {
   P.draw(ctx);
 }
 const human = () => mode === 'duo' || turn === 1;
-pointer(C.cv, W, H, { move(x) { hover = Math.max(0, Math.min(COLS - 1, Math.floor((x - OX) / CS))); }, down(x) { hover = Math.max(0, Math.min(COLS - 1, Math.floor((x - OX) / CS))); if (human() && think <= 0) { if (!started) { started = true; Hub.started(); } put(hover); } } });
+pointer(C.cv, W, H, { move(x) { hover = Math.max(0, Math.min(COLS - 1, Math.floor((x - OX) / CS))); }, down(x) { if (x < OX - CS || x > OX + COLS * CS + CS) return; hover = Math.max(0, Math.min(COLS - 1, Math.floor((x - OX) / CS))); if (human() && think <= 0) { if (!started) { started = true; Hub.started(); } put(hover); } } });
 keys((c) => { if (c === 'ArrowLeft') hover = Math.max(0, hover - 1); if (c === 'ArrowRight') hover = Math.min(COLS - 1, hover + 1); if ((c === 'Space' || c === 'Enter' || c === 'ArrowDown') && human()) put(hover); const n = parseInt(c.replace('Digit', ''), 10); if (n >= 1 && n <= 7 && human()) put(n - 1); });
 seg([['ladder', 'Thang hạng', 'Ladder'], ['easy', 'Dễ', 'Easy'], ['normal', 'Vừa', 'Normal'], ['hard', 'Khó', 'Hard'], ['duo', '2 người', '2 players']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);

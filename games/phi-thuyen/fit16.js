@@ -47,8 +47,7 @@ export function fit16(cv, W, H, o = {}) {
     margin = bw - cw > 24 || bh - chh > 24; wrap.hidden = !margin; if (margin) tint();
     if (view.onResize) view.onResize(view);
   }
-  // nền mờ: chép cảnh thu nhỏ vài lần mỗi giây (rẻ), CSS làm mờ
-  // cảnh thu nhỏ đặt đúng chỗ, mép cảnh kéo dài ra lề → nền mờ như cảnh nối tiếp ra ngoài
+    // cảnh thu nhỏ đặt đúng chỗ, mép cảnh kéo dài ra lề → nền mờ như cảnh nối tiếp ra ngoài
   function tint() {
     try {
       const bw = app.clientWidth, bh = app.clientHeight, r = cv.getBoundingClientRect(), ar = app.getBoundingClientRect(); if (!bw || !bh || !cv.width) return;
@@ -59,7 +58,8 @@ export function fit16(cv, W, H, o = {}) {
       if (y0 > 0) { actx.drawImage(amb, 0, y0 + 0.5, AW, 1, 0, 0, AW, y0 + 0.5); actx.drawImage(amb, 0, y0 + h0 - 1.5, AW, 1, 0, y0 + h0 - 0.5, AW, AH - y0 - h0 + 0.5); }
     } catch (er) { /* */ }
   }
-  setInterval(() => { if (margin && !document.hidden) tint(); }, 320);
+  // nền chỉ cần đổi màu chậm theo cảnh: 1,2 s một lần (đọc ngược canvas lớn tốn kém, không làm mỗi khung hình)
+  setInterval(() => { if (margin && !document.hidden) tint(); }, 1200);
   // ResizeObserver: dời sang khung hình kế tiếp (đổi bố cục ngay trong callback gây lỗi "ResizeObserver loop")
   let rq = 0; const later = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); }); };
   if (window.ResizeObserver) { const ro = new ResizeObserver(later); ro.observe(app); if (top) ro.observe(top); }
