@@ -282,7 +282,7 @@ export function expand(WEAPONS, SKILLS, WGROUP, SGROUP) {
     o.r = Math.max(w.r, e.r); o.price = r50((w.price || 250) * 1.7 + 350 + o.r * 60);
     o.on = { ...(w.on || {}), ...e.w };
     if (o.fire) o.fire.dmg = Math.round(o.fire.dmg * 1.03); else o.dmg = +(o.dmg * 1.03).toFixed(3);
-    o.draw = { ...d, c: d.t === 'none' ? d.c : mix(d.c || '#cccccc', e.c, 0.55), glow: e.c };
+    o.draw = { ...d, c: d.t === 'none' ? d.c : mix(d.c || '#cccccc', e.c, 0.55), glow: e.c, c0: d.c || null }; // c0: màu gốc – wpn.js vẽ chất liệu thật + hoa văn hệ (không nhuộm cả vũ khí)
     o.d = (w.d ? w.d + ' ' : '') + 'Hệ ' + e.vi + ': ' + e.dv; o.de = (w.de ? w.de + ' ' : '') + e.en + ': ' + e.de;
     WEAPONS.push(o);
   }
