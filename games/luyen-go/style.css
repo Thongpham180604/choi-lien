@@ -73,3 +73,13 @@
 .dlg .acts { justify-content: flex-end; margin-top: 10px; }
 @media (max-width: 520px) { .live .big { font-size: 1.5rem; } .score span { font-size: 2.8rem; } .seg button { padding: 0 9px; font-size: .78rem; } }
 @media (prefers-reduced-motion: reduce) { .track { transition: none; } .w i.caret, .w i.caret-end { animation: none; } }
+/* w16: nút ≥ 44 px trên màn cảm ứng, vùng an toàn, nền có chiều sâu, khung chữ nổi + con trỏ dịu */
+body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in srgb, var(--primary) 13%, var(--bg)) 0%, var(--bg) 62%) fixed, var(--bg); }
+.app { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+@media (pointer: coarse) { .seg button { min-height: 44px; } }
+.seg button { transition: background-color .15s, color .15s, transform .12s; }
+.seg button:active { transform: scale(.94); }
+@media (hover: hover) { .seg button:not([aria-pressed="true"]):hover { color: var(--text); background: color-mix(in srgb, var(--primary) 9%, transparent); } }
+.words { box-shadow: 0 0 0 1px var(--hub-line, rgba(0,0,0,.06)), 0 14px 34px -16px rgba(60,40,160,.45); }
+.w.cur::after { height: 4px; background: linear-gradient(90deg, #f5b83d, #f6a6c5); box-shadow: 0 0 10px rgba(245,184,61,.6); }
+.chip { box-shadow: 0 0 0 1px var(--hub-line, rgba(0,0,0,.06)), var(--shadow); }
