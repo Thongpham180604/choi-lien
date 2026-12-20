@@ -651,6 +651,7 @@ export class Scene {
   // lõi lấp đầy dần theo thời gian còn lại, nhịp nhấp nháy nhanh dần; dấu riêng cho chiêu trùm (nhảy đập / vòng nổ / ngắm bắn)
   drawMark(ctx, mk, WX, WY, z) {
     if (mk._t0 == null || mk.t > mk._t0) mk._t0 = Math.max(0.05, mk.t);
+    if (mk.c && (mk.k === 'bolt' || mk.k === 'meteor') && this.ckI(mk.c)) this.skMark(ctx, mk, WX, WY, z); // [skf] tụ lực của chiêu giáng từ trời
     const a = Math.max(0, Math.min(1, 1 - mk.t / 1.2)), p = Math.max(0, Math.min(1, 1 - mk.t / mk._t0)), x = WX(mk.x), y = WY(0) + 2 * z, w = (mk.w || 80) * z, hw = w / 2, eh = Math.max(7, Math.min(22, hw * 0.16)) * Math.max(0.7, z);
     const c = mk.k === 'lava' ? '#ff7a3a' : mk.c || (mk.k === 'storm' || mk.k === 'bolt' ? '#f2e14e' : '#ff5a6a'), boss = mk.k === 'leap' || mk.k === 'nova' || mk.k === 'aim';
     const blink = 0.75 + 0.25 * Math.sin(this.time * (10 + p * 22));
@@ -908,6 +909,7 @@ export class Scene {
     if (p.sk && this.quality && !p.anchor && k !== 'flame' && k !== 'fireball' && k !== 'meteor' && k !== 'dragon' && k !== 'water') { const el = elOfSkill(SKILL[p.sk]); if (el) this.trailEl(p, el, c); }
   }
   drawFx(ctx, b, WX, WY, z, dt, layer) {
+    this.ltFlush(ctx, b, WX, WY, z, layer); // [skf] ánh sáng chiêu (sàn trước người, thân sau người)
     const L = this.fx; let w = 0; if (L.length > 160) L.splice(0, L.length - 160);
     for (let i = 0; i < L.length; i++) { const e = L[i]; if (layer === 1) e.life -= dt; if (e.life <= 0) continue; L[w++] = e;
       const u = 1 - e.life / e.l0, q = 1 - u;
@@ -1203,10 +1205,10 @@ Object.assign(Scene.prototype, {
         ctx.globalAlpha = 0.35; rimg(ctx, puffS('#2a2024', (sd * 3 | 0) & 3), x + bx * r * 2.2, y + by * r * 2.2 - r * 0.4, T * 0.7 + sd, r * 2.6, r * 2.6, 0.5, 0.5);
         for (let i = 0; i < 7; i++) { const f = Math.sin(T * 23 + i * 1.9 + sd), a = ba + (i - 3) * 0.24 + f * 0.12, L = r * (2.5 + 0.6 * f - Math.abs(i - 3) * 0.32); ctx.globalAlpha = 0.92; rimg(ctx, flameS(P[1], i % 2 ? P[2] : '#c43c14'), x + Math.cos(a) * r * 0.15, y + Math.sin(a) * r * 0.15, a + Math.PI / 2, L * 0.5, L, 0.5, 50 / 64); }
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[1], x, y, r * 1.25, 0.6); glow(ctx, P[0], x, y, r * 0.55, 0.85); break; }
-      case 'ice': { // khối băng: chùm tinh thể nhọn có mặt cắt + sương lạnh kéo sau
-        glow(ctx, P[2], x, y, r * 2.2, 0.22); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.45; rimg(ctx, puffS('#e6f4ff', (sd * 3 | 0) & 3), x + bx * r * 1.6, y + by * r * 1.6, T + sd, r * 2.8, r * 2, 0.5, 0.5); ctx.globalAlpha = 1;
-        for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + T * 1.2 + sd, L = r * (i % 2 ? 1.05 : 1.5) * (i === 0 ? 1.25 : 1); cryst(ctx, I, x + Math.cos(a) * r * 0.08, y + Math.sin(a) * r * 0.08, a, L, 0.96); }
-        ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffffff', x, y, r * 0.55, 0.5); break; }
+      case 'ice': { // mũi băng: tinh thể chính chĩa theo hướng bay, chùm gai nhỏ xoè ra sau như sao chổi, sương lạnh kéo dài, loé sáng lạnh ở mặt cắt
+        const fa = Math.atan2(uy, ux); glow(ctx, P[2], x, y, r * 2, 0.2); ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.32 - i * 0.08; rimg(ctx, puffS('#e6f4ff', (i + (sd * 3 | 0)) & 3), x + bx * r * (1.3 + i * 1.1), y + by * r * (1.3 + i * 1.1), T * 0.8 + i + sd, r * (2 + i * 0.6), r * (1.4 + i * 0.4), 0.5, 0.5); } ctx.globalAlpha = 1;
+        for (let i = 0; i < 5; i++) { const a = ba + (i - 2) * 0.42 + Math.sin(T * 3 + i) * 0.04; cryst(ctx, I, x, y, a, r * (1.5 - Math.abs(i - 2) * 0.25), 0.95); }
+        cryst(ctx, I, x + bx * r * 0.5, y + by * r * 0.5, fa, r * 2.5, 1); ctx.globalCompositeOperation = 'lighter'; glow(ctx, '#ffffff', x + ux * r * 0.5, y + uy * r * 0.5, r * 0.6, 0.55); ctx.globalAlpha = 0.6 + Math.sin(T * 17 + sd) * 0.3; rimg(ctx, rayS('#ffffff'), x + ux * r * 1.7, y + uy * r * 1.7, fa + 2.2, r * 0.9, 1.2, 0.5, 0.5); rimg(ctx, rayS('#ffffff'), x + ux * r * 1.7, y + uy * r * 1.7, fa - 0.6, r * 0.9, 1.2, 0.5, 0.5); break; }
       case 'bolt': { // cầu sét: plasma nhỏ, vài tia phân nhánh mảnh nhảy ra, một tia kéo sau
         glow(ctx, P[2], x, y, r * 2.4, 0.35); glow(ctx, P[1], x, y, r * 0.9, 0.7); const rr = srandF(((T * 24) | 0) * 7 + sd * 100);
         for (let i = 0; i < 3; i++) { const a = rr() * TAU, L = r * (1.3 + rr() * 1.2); boltDraw(ctx, rr, x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, Math.max(0.8, r * 0.07), P[2], 0.9, 3); }
@@ -1216,34 +1218,39 @@ Object.assign(Scene.prototype, {
         ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 4; i++) { const a = T * (9 - i) + i * 1.7 + sd, R2 = r * (1.1 + i * 0.25); ctx.globalAlpha = 0.24 - i * 0.03; rimg(ctx, puffS('#e8f4ee', i), x + bx * r * i * 0.35, y + by * r * i * 0.35, a, R2 * 2, R2 * 1.6, 0.5, 0.5); }
         ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const o = (i - 1.5) * r * 0.45, L = r * (3 + (i % 2) * 1.4); ctx.globalAlpha = 0.4; rimg(ctx, rayS(P[1]), x - uy * o, y + ux * o, Math.atan2(uy, ux), L, r * 0.22, 1, 0.5); }
         ctx.globalAlpha = 1; glow(ctx, '#ffffff', x, y, r * 0.5, 0.35); break; }
-      case 'earth': { // tảng đá xoay, mảnh vụn bám quanh, bụi kéo sau
-        ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.45; rimg(ctx, puffS('#a8906a', (sd * 3 | 0) & 3), x + bx * r * 1.8, y + by * r * 1.8, T + sd, r * 2.6, r * 2.2, 0.5, 0.5); ctx.globalAlpha = 1;
-        const v = (sd * 3 | 0) % 3; rimg(ctx, rockS(v, P[2]), x, y, T * 6 + sd, r * 2.4, r * 2.4, 0.5, 0.5);
-        for (let i = 0; i < 4; i++) { const a = T * 8 + i * 1.6 + sd; rimg(ctx, rockS((v + i + 1) % 3, '#8a7458'), x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 0.8, a * 2, r * 0.5, r * 0.5, 0.5, 0.5); } break; }
-      case 'water': { // khối nước: cầu trong, vành sáng khúc xạ, giọt bắn và vệt nước sau
-        glow(ctx, P[2], x, y, r * 2, 0.25); ctx.globalAlpha = 0.55; rimg(ctx, rayS(P[1]), x, y, Math.atan2(uy, ux), r * 4, r * 1.2, 1, 0.5); ctx.globalCompositeOperation = 'source-over'; const wb = Math.sin(T * 14 + sd) * 0.07;
-        ctx.globalAlpha = 0.72; rimg(ctx, massS(P[2], P[3], 0), x, y, T * 2.2 + sd, r * 2.3 * (1 + wb), r * 2.3 * (1 - wb), 0.5, 0.5); ctx.globalAlpha = 0.45; rimg(ctx, massS(P[1], P[2], 1), x, y, -T * 3.1 + sd, r * 1.9 * (1 - wb), r * 1.9 * (1 + wb), 0.5, 0.5);
-        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; rimg(ctx, rayS('#ffffff'), x - r * 0.35, y - r * 0.55, -0.5, r * 0.9, r * 0.12, 0.5, 0.5); ctx.globalAlpha = 1; break; }
+      case 'earth': { // tảng đá bị ném: khối có góc cạnh quay chậm, khe nứt hắt ánh hổ phách, mảnh vụn bay theo, vệt bụi dài phía sau
+        ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.4 - i * 0.1; rimg(ctx, puffS('#a8906a', (i + (sd * 3 | 0)) & 3), x + bx * r * (1.4 + i * 1.2), y + by * r * (1.4 + i * 1.2) - i * r * 0.2, T * 0.6 + sd + i, r * (2.2 + i * 0.7), r * (1.8 + i * 0.5), 0.5, 0.5); } ctx.globalAlpha = 1;
+        const v = (sd * 3 | 0) % 3; for (let i = 0; i < 3; i++) { const o = r * (1.5 + i * 0.9 + ((T * 3 + i * 0.37) % 1) * 0.6), w2 = (i - 1) * r * 0.5; rimg(ctx, rockS((v + i + 1) % 3, '#8a7458'), x + bx * o - by * w2, y + by * o + bx * w2, T * (5 + i) + i, r * (0.55 - i * 0.1), r * (0.55 - i * 0.1), 0.5, 0.5); }
+        rimg(ctx, rockS(v, P[2]), x, y, T * 2.4 + sd, r * 2.5, r * 2.5, 0.5, 0.5); ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[1], x - r * 0.5, y - r * 0.6, r * 0.9, 0.16); break; }
+      case 'water': { // khối nước: thân trong suốt cuộn xoáy bên trong, mép khúc xạ sáng, bụi nước & giọt văng kéo sau
+        glow(ctx, P[2], x, y, r * 2, 0.22); ctx.globalAlpha = 0.45; rimg(ctx, rayS(P[1]), x, y, Math.atan2(uy, ux), r * 4.2, r * 1.1, 1, 0.5); ctx.globalCompositeOperation = 'source-over'; const wb = Math.sin(T * 14 + sd) * 0.08;
+                ctx.globalAlpha = 0.6; rimg(ctx, massS(P[2], P[3], 0), x, y, T * 2.2 + sd, r * 2.3 * (1 + wb), r * 2.2 * (1 - wb), 0.5, 0.5); ctx.globalAlpha = 0.4; rimg(ctx, massS(P[1], P[2], 1), x, y, -T * 3.1 + sd, r * 1.8 * (1 - wb), r * 1.8 * (1 + wb), 0.5, 0.5);
+        this.liquid(ctx, x, y, r, T, ux, uy, sd, P[1], '#ffffff'); break; }
       case 'dark': { // hắc khí: lõi đen, khói tím sẫm cuộn, viền loé tím mảnh
         glow(ctx, P[2], x, y, r * 2.4, 0.3); ctx.globalCompositeOperation = 'source-over';
         for (let i = 0; i < 5; i++) { const f = Math.sin(T * 7 + i * 1.7 + sd), a = ba + (i - 2) * 0.5, d0 = r * (0.6 + i * 0.35 + f * 0.15); ctx.globalAlpha = 0.6 - i * 0.07; rimg(ctx, puffS(P[3], i), x + Math.cos(a) * d0, y + Math.sin(a) * d0, T * 2 + i, r * (2 + i * 0.3), r * (2 + i * 0.3), 0.5, 0.5); }
-        ctx.globalAlpha = 0.95; ctx.drawImage(bloomS('#06020c'), x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4; ctx.drawImage(ringS(P[1]), x - r * 1.05, y - r * 1.05, r * 2.1, r * 2.1); ctx.globalAlpha = 1; break; }
+        ctx.globalAlpha = 0.95; ctx.drawImage(bloomS('#06020c'), x - r * 1.2, y - r * 1.2, r * 2.4, r * 2.4); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18; ctx.drawImage(ringS(P[1]), x - r * 1.05, y - r * 1.05, r * 2.1, r * 2.1); ctx.globalAlpha = 0.55; for (let i = 0; i < 3; i++) { const a = T * (5 + i * 2) * (i % 2 ? -1 : 1) + i * 2.1 + sd; rimg(ctx, rayS(P[1]), x + Math.cos(a) * r * 0.95, y + Math.sin(a) * r * 0.95, a + Math.PI / 2, r * 1.1, 1.2, 1, 0.5); } ctx.globalAlpha = 1; break; }
       case 'light': { glow(ctx, P[2], x, y, r * 2.8, 0.38); ctx.globalAlpha = 0.45; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + T * 0.6 + sd; rimg(ctx, rayS(P[1]), x, y, a, r * (i % 2 ? 1.8 : 2.6), r * 0.3, 0, 0.5); }
         ctx.globalAlpha = 1; glow(ctx, P[1], x, y, r * 1.1, 0.65); glow(ctx, '#ffffff', x, y, r * 0.5, 0.8); break; }
       case 'venom': { // độc: khối nhầy xanh sẫm sủi bọt, hơi độc toả sau
         ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.4; rimg(ctx, puffS(P[2], (sd * 3 | 0) & 3), x + bx * r * 1.6, y + by * r * 1.6, T + sd, r * 2.8, r * 2.4, 0.5, 0.5);
         ctx.globalAlpha = 0.9; rimg(ctx, massS(P[2], P[3], 0), x, y, T * 1.6 + sd, r * 2.2, r * 2.05, 0.5, 0.5); ctx.globalAlpha = 0.5; rimg(ctx, massS(P[1], P[3], 1), x, y, -T * 2.4, r * 1.7, r * 1.8, 0.5, 0.5);
         for (let i = 0; i < 4; i++) { const ph = (T * 1.8 + i * 0.25 + sd) % 1, a = i * 1.7 + sd * 3, R2 = r * (0.2 + ph * 0.35); ctx.globalAlpha = 1 - ph; ctx.drawImage(bubS(P[1]), x + Math.cos(a) * r * 0.8 - R2, y + Math.sin(a) * r * 0.8 - R2 - ph * r * 0.6, R2 * 2, R2 * 2); }
-        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[1], x - r * 0.25, y - r * 0.3, r * 0.5, 0.4); break; }
+        ctx.globalAlpha = 1; this.liquid(ctx, x, y, r * 0.9, T, ux, uy, sd, P[1], P[0]); break; }
       case 'blood': { // huyết: giọt máu sẫm đặc, đuôi nhỏ giọt
         glow(ctx, P[2], x, y, r * 2.2, 0.28); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.85; rimg(ctx, rayS(P[3]), x, y, Math.atan2(uy, ux), r * 4.5, r * 1.3, 1, 0.5);
-        ctx.globalAlpha = 0.95; rimg(ctx, massS(P[2], P[3], 0), x, y, T * 2 + sd, r * 2.3, r * 2.1, 0.5, 0.5); ctx.globalAlpha = 0.4; rimg(ctx, massS(P[1], P[3], 1), x, y, -T * 2.8, r * 1.8, r * 1.7, 0.5, 0.5); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[1], x + ux * r * 0.3 - r * 0.2, y - r * 0.3, r * 0.45, 0.5); break; }
+        ctx.globalAlpha = 0.95; rimg(ctx, massS(P[2], P[3], 0), x, y, T * 2 + sd, r * 2.3, r * 2.1, 0.5, 0.5); ctx.globalAlpha = 0.4; rimg(ctx, massS(P[1], P[3], 1), x, y, -T * 2.8, r * 1.8, r * 1.7, 0.5, 0.5); ctx.globalAlpha = 1; this.liquid(ctx, x, y, r, T, ux, uy, sd, P[2], P[0]); break; }
       default: { // khí công: lõi sáng ấm vừa phải + đuôi hồn lửa mờ
         glow(ctx, P[2], x, y, r * 2.4, 0.38); for (let i = 0; i < 3; i++) { const f = Math.sin(T * 12 + i * 2 + sd), a = ba + f * 0.25 + (i - 1) * 0.2; ctx.globalAlpha = 0.5; rimg(ctx, flameS(P[1], P[2]), x, y, a + Math.PI / 2, r * 1.2, r * (3 - i * 0.5), 0.5, 50 / 64); }
         ctx.globalAlpha = 1; glow(ctx, P[1], x, y, r * 1.1, 0.6); glow(ctx, '#ffffff', x, y, r * 0.5, 0.75); }
     }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   },
+  // chất lỏng: vệt xoáy sáng bên trong (vân chảy), viền khúc xạ mảnh, đốm loé, giọt văng kéo theo sau (thủ tục, không tạo hạt)
+  liquid(ctx, x, y, r, T, ux, uy, sd, c, hl) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; for (let i = 0; i < 2; i++) { const a = T * (7 + i * 3) + i * 3.1 + sd; rimg(ctx, rayS(c), x + Math.cos(a) * r * (0.35 + i * 0.18), y + Math.sin(a) * r * (0.35 + i * 0.18), a + Math.PI / 2, r * (0.9 + i * 0.25), Math.max(1, r * 0.08), 1, 0.5); }
+    ctx.globalAlpha = 0.75; rimg(ctx, rayS(hl), x - r * 0.3, y - r * 0.6, -0.55, r * 0.75, Math.max(1, r * 0.11), 0.5, 0.5); glow(ctx, hl, x - r * 0.38, y - r * 0.5, r * 0.32, 0.55);
+    ctx.globalCompositeOperation = 'source-over'; const S = hl === '#ffffff' ? dropS() : rayS(c); for (let i = 0; i < 3; i++) { const ph = (T * 3.2 + i * 0.333 + sd) % 1, o = r * (1 + ph * 3), w = ((i * 37) % 10 / 10 - 0.5) * r * (1.2 + ph * 1.6); ctx.globalAlpha = (1 - ph) * 0.85; rimg(ctx, S, x - ux * o - uy * w, y - uy * o + ux * w + ph * ph * r * 1.5, Math.atan2(uy, ux), r * 0.7, r * 0.22, 0.5, 0.5); }
+    ctx.globalAlpha = 1; },
   // đầu đạn rơi (mưa chiêu): hình kéo dài theo hướng rơi
   elFall(ctx, x, y, r, I, T, ux, uy, sd) {
     const P = I.P, a = Math.atan2(uy, ux); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.35; rimg(ctx, rayS(P[2]), x, y, a, r * 9, r * 1.2, 1, 0.5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; rimg(ctx, rayS(P[1]), x, y, a, r * 7, r * 0.7, 1, 0.5); ctx.globalAlpha = 1;
@@ -1305,6 +1312,7 @@ Object.assign(Scene.prototype, {
       const R = Math.max(26 * z, (p.r || 20) * z * 2.2); ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[2], x - ux * R * 0.4, y - uy * R * 0.4, R * 1.8, 0.22); const ph = (T * 3 + sd) % 1; ctx.globalAlpha = 0.4 * (1 - ph); ctx.drawImage(ringS(P[1]), x + ux * R * 0.3 - R * (0.6 + ph * 0.6), y - R * (0.6 + ph * 0.6), R * (1.2 + ph * 1.2), R * (1.2 + ph * 1.2)); ctx.globalAlpha = 1; }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     if (this.quality && !p.anchor && k !== 'dragon') this.trailEl(p, A === 'sakura' ? null : I.el, P[1]);
+    if (k !== 'beam' && k !== 'omega' && (p.r || 16) >= 12) this.skLight(p.x, p.y, Math.max(36, (p.r || 16) * 3) * K, P[2], I.el === 'dark' ? 0.22 : 0.55);
     return true;
   },
   elSpark(x, y, I, vx, vy, s) { const R = Math.random, P = I.P; if (this.parts.length > (this.quality ? 300 : 120)) return; // ngân sách hạt: đông chiêu thì bớt hạt phụ
@@ -1337,9 +1345,9 @@ Object.assign(Scene.prototype, {
   skDisc(ctx, x, y, r, I, T, sd, z, ux) { const P = I.P, el = I.el, rot = T * 18 + sd, dd = ux < 0 ? -1 : 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[2], x, y, r * 2, 0.28);
     // vệt khí bị lưỡi xoay xé phía sau + mặt phẳng lưỡi mờ (đĩa đang quay nhoè) – không chỉ là vòng elip mảnh
     ctx.globalAlpha = 0.38; rimg(ctx, rayS(P[1]), x - dd * r * 0.3, y, dd > 0 ? 0 : Math.PI, r * 4.2, r * 0.62, 1, 0.5); ctx.globalAlpha = 0.6; rimg(ctx, rayS(P[0]), x, y, dd > 0 ? 0 : Math.PI, r * 2.4, r * 0.16, 1, 0.5); ctx.globalAlpha = 1;
-    ctx.translate(x, y); ctx.rotate(-0.18 * dd); ctx.scale(1, 0.42); ctx.globalAlpha = 0.32; ctx.drawImage(bloomS(P[2]), -r * 1.15, -r * 1.15, r * 2.3, r * 2.3); ctx.globalAlpha = 0.5; ctx.drawImage(ringS(P[0]), -r * 0.7, -r * 0.7, r * 1.4, r * 1.4);
+    ctx.translate(x, y); ctx.rotate(-0.18 * dd); ctx.scale(1, 0.42); ctx.globalAlpha = 0.32; ctx.drawImage(bloomS(P[2]), -r * 1.15, -r * 1.15, r * 2.3, r * 2.3); ctx.globalAlpha = 0.22; ctx.drawImage(ringS(P[0]), -r * 0.7, -r * 0.7, r * 1.4, r * 1.4);
     // vành quay nhoè chuyển động: hai lưỡi đối xứng, mỗi lưỡi là dải cung mờ dần về phía sau
-    ctx.globalAlpha = 0.6; ctx.drawImage(ringS(P[1]), -r * 1.15, -r * 1.15, r * 2.3, r * 2.3); ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.35; ctx.drawImage(ringS(P[1]), -r * 1.15, -r * 1.15, r * 2.3, r * 2.3); ctx.lineCap = 'round';
     for (let bl = 0; bl < 2; bl++) for (let k = 0; k < 6; k++) { const a0 = rot + bl * Math.PI - k * 0.22; ctx.globalAlpha = 0.55 * (1 - k / 6); ctx.strokeStyle = k < 2 ? P[0] : P[1]; ctx.lineWidth = Math.max(1, (k < 2 ? 2.2 : 3.4) * z); ctx.beginPath(); ctx.arc(0, 0, r, a0 - 0.24, a0); ctx.stroke(); }
     ctx.globalAlpha = 1; const n = 6; if (el === 'earth' || el === 'ice' || el === 'blood' || el === 'dark') ctx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < n; i++) { const a = rot + i / n * TAU, cx = Math.cos(a) * r, cy = Math.sin(a) * r;
@@ -1403,7 +1411,7 @@ Object.assign(Scene.prototype, {
       ctx.fillStyle = '#aab2be'; ctx.beginPath(); ctx.moveTo(0, -t2); ctx.lineTo(L - 18 * z, -t2); ctx.lineTo(L, 0); ctx.lineTo(L - 18 * z, t2); ctx.lineTo(0, t2); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#eef2f8'; ctx.fillRect(0, -t2, L - 18 * z, t2 * 0.7); ctx.fillStyle = 'rgba(30,34,44,0.6)'; ctx.fillRect(0, t2 * 0.45, L - 18 * z, t2 * 0.55);
       ctx.globalCompositeOperation = 'lighter'; const gx = ((T * 1.6) % 1) * L; ctx.globalAlpha = 0.8 * fade; rimg(ctx, rayS('#ffffff'), gx, -t2 * 0.4, 0, 90 * z, 3 * z, 1, 0.5); glow(ctx, '#e8f0ff', L - 4 * z, 0, 16 * z, 0.6 * fade); ctx.globalAlpha = 1; ctx.scale(d, 1); ctx.translate(-x, -y); return; }
-    const c1 = A === 'cero' ? '#c8203a' : P[2], c2 = A === 'cero' ? '#ff8a9a' : P[1], dark = (el === 'dark' && A !== 'purple') || A === 'cero', q = this.quality, hq = q && !this.pad; // điện thoại: bỏ các lớp phụ (vỏ rối thứ hai, quầng ngoài, gợn khí nóng) để giữ tốc độ khung
+    const c1 = A === 'cero' ? '#c8203a' : P[2], c2 = A === 'cero' ? '#ff8a9a' : P[1], dark = (el === 'dark' && A !== 'purple') || A === 'cero', q = this.quality, hq = q && !this.pad, bm = dark ? 0 : Math.max(0, Math.min(1, ((this.bright || 0) - 0.2) / 0.6)); // điện thoại: bỏ các lớp phụ (vỏ rối thứ hai, quầng ngoài, gợn khí nóng) để giữ tốc độ khung
     // điểm chạm: người đầu tiên của phe kia nằm trên đường chưởng → bắn toé ở đó, phần xuyên qua sau lưng nhạt đi
     let hitL = -1; { const B = this._b; if (B) for (const f of B.f) { if (f.dead || f.team === p.team) continue; const dx = (f.x - p.x) * d; if (dx > 0 && dx < p.len + 20 && Math.abs(f.y - 85 * f.sc - p.y) < 90 + p.w * 0.5) { const l = Math.max(0, dx - 16 * f.sc) * z; if (hitL < 0 || l < hitL) hitL = l; } } }
     // ánh chưởng đổ xuống đất (màu luồng hắt lên mặt sân) – trước khi lật trục
@@ -1418,11 +1426,12 @@ Object.assign(Scene.prototype, {
       const k = am * fade, tA = T * 620 * z, tB = T * 1500 * z;
       if (dark) { ctx.globalCompositeOperation = 'source-over'; til(beamTurbS(A === 'cero' ? '#2a0410' : P[3], 0), -w * 1.1, w * 2.2, tA * 0.7, x0, x1, 0.8 * k); ctx.globalCompositeOperation = 'lighter';
         til(beamTurbS(c1, 1), -w * 1.35, w * 2.7, tA, x0, x1, 0.5 * k); til(beamFilS(c2, 0), -w * 0.9, w * 1.8, tB, x0, x1, 0.75 * k); return; }
-      til(beamTurbS(c1, 0), -w * 1.35, w * 2.7, tA, x0, x1, (hq ? 0.55 : 0.66) * k); if (hq) til(beamTurbS(c1, 1), -w * 1.05, w * 2.1, -tA * 0.6 + 300, x0, x1, 0.35 * k);
-      til(beamFilS(c2, 0), -w * 0.7, w * 1.4, tB, x0, x1, 0.85 * k); if (hq) til(beamFilS(P[0], 1), -w * 0.5, w * 1.0, tB * 1.3 + 90, x0, x1, 0.35 * k);
-      ctx.globalAlpha = 0.4 * k; ctx.drawImage(beamS(P[0]), x0, -w * 0.2, x1 - x0, w * 0.4); };
+      if (bm > 0) { ctx.globalCompositeOperation = 'source-over'; til(beamTurbS(c1, 0), -w * 1.2, w * 2.4, tA, x0, x1, 0.85 * bm * k); ctx.globalCompositeOperation = 'lighter'; } // nền sáng: thân luồng vẽ chồng thường (giữ sắc màu), chỉ lõi cộng sáng
+      const nb = 1 - bm * 0.6; til(beamTurbS(c1, 0), -w * 1.35, w * 2.7, tA, x0, x1, (hq ? 0.55 : 0.66) * k * nb); if (hq) til(beamTurbS(c1, 1), -w * 1.05, w * 2.1, -tA * 0.6 + 300, x0, x1, 0.35 * k * nb);
+      til(beamFilS(c2, 0), -w * 0.7, w * 1.4, tB, x0, x1, 0.85 * k * (1 - bm * 0.35)); if (hq) til(beamFilS(P[0], 1), -w * 0.5, w * 1.0, tB * 1.3 + 90, x0, x1, 0.35 * k);
+      ctx.globalAlpha = 0.4 * k; ctx.drawImage(beamS(P[0]), x0, -w * 0.2, x1 - x0, w * 0.4); ctx.globalAlpha = 0.5 * k; ctx.drawImage(beamS('#ffffff'), x0, -w * 0.07, x1 - x0, w * 0.14); };
     // quầng ngoài rộng mờ (có đầu thon) → các lớp thân; đoạn sau điểm chạm nhạt 45%
-    if (hq) { ctx.globalAlpha = 0.16 * fade; ctx.drawImage(beamCapS(c1, 5.5), 0, -w * 1.7, cap, w * 3.4); if (L > cap) ctx.drawImage(beamS(c1), cap, -w * 1.7, L - cap, w * 3.4); }
+    if (hq) { ctx.globalAlpha = 0.16 * fade * (1 - bm * 0.7); ctx.drawImage(beamCapS(c1, 5.5), 0, -w * 1.7, cap, w * 3.4); if (L > cap) ctx.drawImage(beamS(c1), cap, -w * 1.7, L - cap, w * 3.4); }
     ctx.globalAlpha = 0.5 * fade; ctx.drawImage(beamCapS(dark ? (A === 'cero' ? '#3a0410' : P[3]) : c2, 9), 0, -w * 0.8, cap, w * 1.6);
     const xs = w * 0.1, xr = Math.min(L, w * 1.3), xh = hitL >= 0 && hitL < L ? Math.max(xr, hitL) : L; const ns = hq ? 4 : 2; for (let i = 0; i < ns; i++) seg(xs + (xr - xs) * i / ns, xs + (xr - xs) * (i + 1) / ns, (i + 0.5) / ns); seg(xr, xh, 1); if (xh < L) seg(xh, L, 0.45);
     // méo khí nóng: gợn sáng/tối rất nhạt trên & dưới luồng, trôi chậm (vẽ chồng thường)
@@ -1464,7 +1473,8 @@ Object.assign(Scene.prototype, {
       if (q && R0() < dt * 16 * k && hitL >= 0) { const pk = this.sp('rock', ex - d * R0() * 30, -2, -d * (40 + R0() * 120) + (R0() - 0.5) * 80, -160 - R0() * 260, 0.7, shade(this.map ? this.map.ground : '#5a4a4a', 0.25), 1.6 + R0() * 2.4, 1400); pk.vr = (R0() - 0.5) * 18; }
       if (R0() < dt * 10 * k) this.sp('fdust', p.x - d * 10, -1, -d * (60 + R0() * 120), -4 - R0() * 12, 0.45, dust, 6 + R0() * 5, 0);
       let S = p._scr; if (!S || S.life <= 0) { S = p._scr = { t: 'bscorch', x0: p.x, x1: p.x, life: 2.6, l0: 2.6, k, c: el === 'ice' ? '' : c1, sd: R0() < 0.5 ? 0 : 1 }; this.fx.push(S); }
-      S.x0 = p.x; S.x1 = ex; S.k = Math.max(S.k, k); S.life = S.l0 = 2.6; S.hot = 1; } },
+      S.x0 = p.x; S.x1 = ex; S.k = Math.max(S.k, k); S.life = S.l0 = 2.6; S.hot = 1; }
+    this.skLight(p.x + d * 20, p.y, 80 + p.w, c1, (dark ? 0.35 : 0.75) * fade); this.skLight(ex, p.y, 100 + p.w, c2, (dark ? 0.3 : 0.85) * fade); },
   skDash(ctx, p, x, y, z, I, T, sd) { const P = I.P, A = I.anime, d = Math.sign(p.vx || (p.owner && p.owner.face) || 1), r = p.r * z * (p.k === 'kick' ? 1.3 : 1), el = I.el; ctx.globalCompositeOperation = 'lighter';
     // vệt tốc độ phía sau
     ctx.globalAlpha = 0.7; for (let i = 0; i < 5; i++) { const o = (i - 2) * r * 0.42; rimg(ctx, rayS(P[1]), x - d * r * 0.3, y + o, d > 0 ? 0 : Math.PI, r * (3.5 + (i % 2) * 1.5), r * 0.3, 1, 0.5); } ctx.globalAlpha = 1;
@@ -1477,7 +1487,7 @@ Object.assign(Scene.prototype, {
     const ro = r * (p.big ? 1.25 : 1.0), ox = x + d * ro * 0.75; // khối năng lượng dồn ở nắm tay dẫn đầu (không trùm kín thân); thân chỉ có quầng mờ
     glow(ctx, P[2], x - d * r * 0.4, y + r * 0.2, r * 2.6, 0.22); this.elOrb(ctx, ox, y, ro, I, T, d, 0, sd); ctx.globalCompositeOperation = 'lighter'; { const ph = (T * 6) % 1; ctx.globalAlpha = 0.32 * (1 - ph * 0.5); ctx.drawImage(ringS(P[1]), ox + d * ro * (0.75 + ph * 0.2) - ro * 0.4, y - ro * 1.45, ro * 0.8, ro * 2.9); } ctx.globalAlpha = 1; // sóng nén phía trước (không vòng tròn quanh khối)
     if (p.big && !(A === 'sunbr' || A === 'flamebr' || el === 'fire')) { ctx.globalAlpha = 0.5; for (let i = 0; i < 8; i++) { const a = T * 9 + i / 8 * TAU, rr = ro * (0.95 + (i % 3) * 0.12); rimg(ctx, rayS(P[1]), ox + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.92, a + Math.PI / 2, ro * 1.1, ro * 0.12, 1, 0.5); } for (let i = 0; i < 2; i++) { const ph = (T * 3 + i / 2) % 1, rw = ro * (1.1 + ph * 0.5); ctx.globalAlpha = 0.35 * (1 - ph); ctx.drawImage(ringS(P[1]), ox - rw, y - rw, rw * 2, rw * 2); } ctx.globalAlpha = 1; }
-    if (A === 'sunbr' || A === 'flamebr' || (p.big && el === 'fire')) { ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 10; i++) { const a = T * (A === 'flamebr' ? -6 : 6) + i / 10 * TAU, L = ro * (1.4 + (i % 3) * 0.4), back = (d > 0 ? Math.PI : 0) + Math.sin(a) * 0.7; ctx.globalAlpha = 0.85; rimg(ctx, flameS(P[1], i % 2 ? P[2] : '#c43c14'), ox + Math.cos(a) * ro * 0.8, y + Math.sin(a) * ro * 0.8, back + Math.PI / 2, L * 0.5, L, 0.5, 50 / 64); } ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; }
+    if (A === 'sunbr' || A === 'flamebr' || (p.big && el === 'fire')) { ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 10; i++) { const f = Math.sin(T * 23 + i * 1.9), sp = (i / 9 - 0.5), a = (d > 0 ? 0 : Math.PI) + sp * 2.6, L = ro * (2.4 - Math.abs(sp) * 1.6 + f * 0.35), back = (d > 0 ? Math.PI : 0) + sp * 0.9 + f * 0.1; ctx.globalAlpha = 0.85; rimg(ctx, flameS(P[1], i % 2 ? P[2] : '#c43c14'), ox + Math.cos(a) * ro * 0.7, y + Math.sin(a) * ro * 0.7, back + Math.PI / 2, L * 0.45, L, 0.5, 50 / 64); } /* lửa bọc nắm đấm quét ra sau như sao chổi */ ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; }
         if (Math.random() < this._dt * 30) this.elSpark(p.x - d * p.r, p.y + (Math.random() - 0.5) * p.r, I, -d * 200, -40, p.r * 0.5); },
   skDragon(ctx, p, WX, WY, z, I, T) { const s = p.seg, n = s.length >> 1; if (n < 4) return; const P = I.P, el = I.el, d = Math.sign(p.vx) || 1;
     // thân rồng = dòng chất liệu thật (lửa cuộn, băng, đá, khói…) uốn theo đường bay, thon về đuôi; đầu là khối đặc nhất
@@ -1518,14 +1528,14 @@ Object.assign(Scene.prototype, {
       case 'wave': { const I = this.ckI(e.c); if (!I) return false; if (I.anime === 'timestop') { this.fx.push({ t: 'tstop', x: e.x, y: e.y, life: 2.6, l0: 2.6, r: e.r }); this.flash = 0.15; this.flashC = '#fffbe0'; return true; }
         if (e.kind && e.kind !== 'repel') return false; this.fx.push({ t: 'nova', x: e.x, y: e.y, r: e.r, I, life: 0.7, l0: 0.7, red: I.anime === 'red' });
         const n = q ? 14 : 7; for (let i = 0; i < n; i++) { const a = R() * TAU, s = e.r * (1.2 + R() * 1.2); this.elSpark(e.x + Math.cos(a) * 30, e.y + Math.sin(a) * 30, I, Math.cos(a) * s, Math.sin(a) * s * 0.6, 12); }
-        if (I.el === 'earth' || I.el === 'water' || I.max) this.groundHit(e.x, I.max ? 1.3 : 0.9, null); if (I.max || I.ult) { this.flash = 0.08; this.flashC = I.P[1]; } return true; }
+        this.skAfter(e.x, Math.min(-10, e.y), I, 1.6, 1); if (I.el === 'earth' || I.el === 'water' || I.max) this.groundHit(e.x, I.max ? 1.3 : 0.9, null); if (I.max || I.ult) { this.flash = 0.08; this.flashC = I.P[1]; } return true; }
       case 'boom': { const I = this.ckI(e.c); if (I && I.el !== 'fire' && I.el !== 'ki') { this.fx.push({ t: 'skhit', x: e.x, y: e.y, I, s: Math.max(1.2, (e.r || 90) / 70), life: 0.45, l0: 0.45, a: R() * TAU }); } return false; }
       case 'spike': { const I = this.ckI(e.c); if (I && I.anime === 'halfhalf') { this._hh = (this._hh || 0) + 1; if (this._hh % 2) { this.fx.push({ t: 'pillar', x: e.x, w: 46, I: skInfo('hoa_tru'), life: 0.6, l0: 0.6, small: 1 }); for (let i = 0; i < 4; i++) this.sp('ember', e.x + (R() - 0.5) * 30, -20, (R() - 0.5) * 120, -300 - R() * 200, 0.6, '#ffb04a', 2, 300); return true; } } return false; }
       case 'pop': { const I = this.ckI(e.c); if (!I) return false; this.fx.push({ t: 'skhit', x: e.x, y: Math.min(e.y, -6), I, s: 0.75 * I.K, life: 0.3, l0: 0.3, a: R() * TAU, d: 1 }); for (let i = 0; i < (q ? 4 : 2); i++) { const a = -Math.PI / 2 + (R() - 0.5) * 2.2, v = 150 + R() * 250; this.elSpark(e.x, Math.min(e.y, -6), I, Math.cos(a) * v, Math.sin(a) * v, 8); } return true; }
       case 'slashfx': { const I = this.ckI(e.c); if (I && I.anime === 'asura') { for (let k = -1; k <= 1; k++) this.fx.push({ t: 'cut', x: e.x, y: e.y + k * 22, a: (R() - 0.5) * 0.6 + k * 0.35, d: e.d || 1, life: 0.3, l0: 0.3, s: e.big ? 2.2 : 1.7, c: k ? '#9ad89a' : '#ffffff' }); return true; } return false; }
       case 'hit': { if (!e.sk) return false; const I = skInfo(e.sk); if (!I) return false; const tk = this.hT.get(e.sk) || -9; if (this.time - tk < 0.07) return false; this.hT.set(e.sk, this.time);
         const s = (e.big ? 1.25 : 0.85) * I.K; this.fx.push({ t: 'skhit', x: e.x, y: e.y, I, s, life: 0.36 * Math.min(1.4, s), l0: 0.36 * Math.min(1.4, s), a: R() * TAU, d: e.dir || 1 });
-        const n = Math.round((q ? 6 : 3) * s); for (let i = 0; i < n; i++) { const a = (e.dir > 0 ? 0 : Math.PI) + (R() - 0.5) * 2.4, v = 150 + R() * 350; this.elSpark(e.x, e.y, I, Math.cos(a) * v, Math.sin(a) * v - 80, 10); }
+        { const D = this._dbT || (this._dbT = new Map()); if (this.time - (D.get(e.sk) || -9) > 0.16) { D.set(e.sk, this.time); this.skDebris(e.x, e.y, I, s, e.dir || 1); } } this.skAfter(e.x, e.y, I, s); // mảnh vỡ: chưởng/liên hoàn trúng liên tục thì thưa lại
         if (I.anime === 'blackflash') { this.fx.push({ t: 'bflash', x: e.x, y: e.y, life: 0.35, l0: 0.35, seed: R() * 99 }); this.flash = 0.06; this.flashC = '#ff2a4a'; this.shake = Math.max(this.shake, 8); }
         if (I.max && e.big) { this.fx.push({ t: 'ring2', x: e.x, y: e.y, life: 0.35, l0: 0.35, r: 120, c: I.P[1] }); this.kick((e.dir || 1) * 4, 2); }
         return false; }
@@ -1543,7 +1553,111 @@ Object.assign(Scene.prototype, {
     this.flash = Math.max(this.flash, 0.05); this.flashC = P[1]; this.kick(0, 4);
     for (let i = 0; i < (this.quality ? 12 : 6); i++) { const a = -Math.PI / 2 + (R() - 0.5) * 2.4, s = 250 + R() * 500; this.elSpark(x + (R() - 0.5) * w * 0.5, -8, I, Math.cos(a) * s, Math.sin(a) * s, 14); }
     if (I.el === 'earth' || I.el === 'ice' || I.el === 'blood') this.groundHit(x, 0.9, null);
-    if (I.el !== 'light' && I.el !== 'wind') this.fx.push({ t: 'scorch', x, life: 1.6, l0: 1.6, s: 0.55 }); },
+    if (I.el !== 'light' && I.el !== 'wind') this.fx.push({ t: 'scorch', x, life: 1.6, l0: 1.6, s: 0.55 }); this.skAfter(x, -10, I, 1.5, 1); this.skDebris(x, -20, I, 1.2, 0); },
+  // ---------- ánh sáng chiêu: đèn điểm (thế giới) đổ xuống sàn + hắt lên thân người gần đó. Gom trong khung trước, vẽ ở khung này (2 drawImage/đèn) ----------
+  skLight(x, y, r, c, a) { const L = this._ltC || (this._ltC = []); if (a < 0.08) return; if (L.length < (this.quality ? 40 : 20)) { L.push(x, y, r, c, a); return; } let m = 4; for (let i = 9; i < L.length; i += 5) if (L[i] < L[m]) m = i; if (L[m] < a) { L[m - 4] = x; L[m - 3] = y; L[m - 2] = r; L[m - 1] = c; L[m] = a; } }, // tối đa 8 đèn (thấp: 4), thay đèn yếu nhất
+  ltFlush(ctx, b, WX, WY, z, layer) {
+    if (layer === 0) { const t = this._ltD || []; this._ltD = this._ltC || []; this._ltC = t; t.length = 0; }
+    const L = this._ltD; if (!L || !L.length || (layer && !this.quality)) return; const br = this.bright || 0, gy = WY(0); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < L.length; i += 5) { const x = L[i], y = L[i + 1], r = L[i + 2], S = bloomS(L[i + 3]), a = L[i + 4] * (1 - br * 0.5);
+      if (layer === 0) { const h = Math.max(0, -y), k = a * Math.max(0, 1 - h / (r * 2.4)); if (k < 0.02) continue; const R = r * z * (1.2 + h / r * 0.6), X = WX(x);
+        ctx.globalAlpha = Math.min(0.8, k * 0.6); ctx.drawImage(S, X - R, gy - R * 0.14, R * 2, R * 0.28); continue; }
+      if (a < 0.2) continue; for (const f of b.f) { if (f.dead || f.beast) continue; const fx = f.rx != null ? f.rx : f.x, fy = (f.ry != null ? f.ry : f.y) - 80 * f.sc, dx = x - fx, dy = y - fy, d = Math.hypot(dx, dy), R = r * 2.2 + 40; if (d > R) continue;
+        const k = a * Math.pow(1 - d / R, 1.5) * 0.45, o = Math.min(d, 24 * f.sc) / (d || 1), w = 34 * f.sc * z, h = 96 * f.sc * z; if (k < 0.04) continue;
+        ctx.globalAlpha = Math.min(0.6, k); ctx.drawImage(S, WX(fx + dx * o) - w, WY(fy + dy * o * 0.5) - h, w * 2, h * 2); } }
+    ctx.restore(); },
+  // ---------- tụ khí ở tay: vệt/hạt chất liệu bị hút vào, lõi xoáy lớn dần, tia lách tách (sét), sàn & thân sáng theo ----------
+  chgDraw(ctx, e, f, I, x, y, hx, hy, k, B, z) { const P = I.P, el = I.el, T = this.time, q = this.quality, sd = (e.x * 0.37) % 7, ke = k * k * (3 - 2 * k), R0 = (7 + ke * 19) * z * B, gl = this._gl || y + 100 * z, dk = el === 'dark';
+    this.skLight(hx, hy, (40 + 90 * ke) * B, P[2], dk ? 0.25 : 0.3 + 0.55 * ke);
+    const N = Math.round((q ? 7 : 4) * (B > 1 ? 1.4 : 1)), D = (58 + 46 * (1 - ke)) * z * B, spin = el === 'wind' ? 2.6 : el === 'water' || dk ? 1.3 : el === 'venom' ? 0.8 : 0.35;
+    for (let i = 0; i < N; i++) { const ph = (T * (1.5 + ke * 1.8) + i * 0.618) % 1, a0 = i * 2.399 + sd, a = a0 + ph * spin, dd = R0 * 0.5 + D * Math.pow(1 - ph, 1.6), px = x + Math.cos(a) * dd, py = y + Math.sin(a) * dd * 0.8, al = Math.sin(ph * Math.PI) * (0.35 + 0.65 * ke), dir = Math.atan2(y - py, x - px), Ls = (8 + 24 * ke) * z * (1.2 - ph * 0.6) * (1 + spin * 0.2);
+      switch (el) {
+        case 'earth': { // sỏi đá bị nhấc từ mặt đất bay lên tay
+          const sx = x + Math.cos(a0) * D * 0.9 * (1 - ph), sy = gl + (y - gl) * (1 - (1 - ph) * (1 - ph)), r = (3 + (i % 3) * 1.6) * z * B; ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, al * 1.8); rimg(ctx, rockS(i % 3, P[2]), sx, sy, T * 5 + i, r * 2, r * 2, 0.5, 0.5);
+          if (i % 3 === 0) { ctx.globalAlpha = al * 0.35; ctx.drawImage(puffS(hexOf(this.dustC()), i & 3), sx - r * 3, gl - r * 2.4, r * 6, r * 3); } break; }
+        case 'ice': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, al * 1.5); rimg(ctx, crystS(P[1], P[3]), px, py, dir + Math.PI / 2, 4 * z * B, (7 + 7 * ke) * z * B, 0.5, 0.5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.5; rimg(ctx, rayS(P[1]), px, py, dir, Ls, 1.4 * z, 1, 0.5); break;
+        case 'dark': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al * 0.55; rimg(ctx, puffS(P[3], i & 3), px, py, a, Ls * 1.3, Ls * 0.7, 0.5, 0.5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.5; rimg(ctx, rayS(P[1]), px, py, dir, Ls * 1.2, 1.3 * z, 1, 0.5); break;
+        case 'blood': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, al * 1.4); rimg(ctx, rayS(P[2]), px, py, dir, Ls, 2.4 * z, 1, 0.5); break;
+        case 'venom': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al; { const r = (2.5 + (i % 3)) * z * B; ctx.drawImage(bubS(P[1]), px - r, py - r, r * 2, r * 2); } if (i % 2) { ctx.globalAlpha = al * 0.3; rimg(ctx, puffS(P[2], i & 3), px, py, a, Ls * 1.4, Ls, 0.5, 0.5); } break;
+        case 'water': ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.8; rimg(ctx, rayS(P[1]), px, py, dir + 0.5, Ls * 1.3, 2 * z, 1, 0.5); if (i % 2) { const r = 2.6 * z * B; ctx.globalAlpha = al; ctx.drawImage(bubS(P[1]), px - r, py - r, r * 2, r * 2); } break;
+        case 'wind': ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = al * 0.25; rimg(ctx, puffS('#e8efe8', i & 3), px, py, a, Ls * 1.6, Ls * 0.6, 0.5, 0.5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.55; rimg(ctx, rayS(P[1]), px, py, dir + 1.1, Ls * 2.2, 1.2 * z, 1, 0.5); break;
+        case 'light': ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.6; rimg(ctx, rayS(P[1]), x, y, a0 + T * 0.4, R0 * (1.6 + ke * 2.2) * (0.6 + (i % 3) * 0.25), (1.2 + ke * 1.8) * z, 0, 0.5); ctx.globalAlpha = al; glow(ctx, P[1], px, py, 4 * z * B, al); break;
+        case 'fire': ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.7; rimg(ctx, rayS(P[1]), px, py, dir, Ls, 1.6 * z, 1, 0.5); glow(ctx, i % 2 ? P[1] : P[2], px, py, 3.5 * z * B, al); if (i % 3 === 0) tongue(ctx, P, x + Math.cos(a0) * R0 * 0.5, y + R0 * 0.2, -Math.PI / 2 + Math.sin(T * 9 + i) * 0.35, R0 * (1.4 + ke), 0.55 * al + 0.2); break;
+        default: ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.75; rimg(ctx, rayS(P[1]), px, py, dir, Ls, 1.6 * z, 1, 0.5); ctx.globalAlpha = al; glow(ctx, P[1], px, py, 3 * z * B, al * 0.8);
+      } }
+    // lõi xoáy: quầng màu hệ + 3 vệt quay quanh tâm (ngược chiều nhau) + quả cầu chất liệu + tâm trắng chập chờn khi gần đầy
+    ctx.globalCompositeOperation = 'lighter'; const fl = 1 + Math.sin(T * 41) * 0.05 * ke + Math.sin(T * 67) * 0.04; glow(ctx, P[2], x, y, R0 * 2.3 * fl, (dk ? 0.22 : 0.26) + 0.32 * ke);
+    ctx.globalAlpha = 0.35 + 0.45 * ke; for (let j = 0; j < 2; j++) { const sg = j === 1 ? -1 : 1, a = T * (11 + j * 4) * sg + j * 2.1, rr = R0 * (0.55 + 0.18 * j), tx = x + Math.cos(a) * rr, ty = y + Math.sin(a) * rr * 0.75; rimg(ctx, rayS(dk ? P[1] : P[0]), tx, ty, a + sg * Math.PI / 2, R0 * (1.1 + 0.4 * j), Math.max(1, R0 * 0.1), 1, 0.5); }
+    ctx.globalAlpha = 1; this.elOrb(ctx, x, y, R0 * 0.48, I, T, f.face || 1, 0, sd); ctx.globalCompositeOperation = 'lighter';
+    glow(ctx, P[1], x, y, R0 * 1.15 * fl, 0.4 + 0.3 * ke); if (!dk) glow(ctx, '#ffffff', x, y, R0 * 0.42 * fl, 0.35 + 0.55 * ke);
+    if (el === 'bolt' || (el === 'ki' && ke > 0.5) || I.anime === 'raikiri') { const rr = srandF(((T * 26) | 0) * 13 + (e.f | 0) * 7), n = 2 + Math.round(ke * 3); // điện lách tách: tia ngắn phân nhánh đổi hình 26 lần/giây, gần đầy thì có tia đánh xuống đất
+      for (let i = 0; i < n; i++) { const a = rr() * TAU, L = R0 * (0.9 + rr() * 1.5); boltDraw(ctx, rr, x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, Math.max(0.7, 0.9 * z), P[2], 0.5 + 0.4 * ke, 3); }
+      if (ke > 0.55 && rr() < 0.5) { const gx = x + (rr() - 0.5) * 80 * z; boltDraw(ctx, rr, x, y, gx, gl, Math.max(0.9, 1.3 * z), P[2], ke, 5); glow(ctx, P[1], gx, gl, 16 * z, 0.6); } }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    // hạt thật (rơi theo vật lý) bổ sung: thưa – phần hội tụ chính đã vẽ thủ tục ở trên
+    if (Math.random() < this._dt * (e.big ? 24 : 12)) { const a = Math.random() * TAU, d0 = (60 + Math.random() * 50) * B, px = hx + Math.cos(a) * d0, py = hy + Math.sin(a) * d0;
+      if (el === 'fire') this.sp('ember', hx + (Math.random() - 0.5) * 20, hy, (Math.random() - 0.5) * 60, -90 - Math.random() * 80, 0.6, P[1], 1.3, -40);
+      else if (el === 'ice') this.sp('fdust', hx, hy + 10, (Math.random() - 0.5) * 50, 30, 0.6, '#e6f4ff', 5, 0);
+      else if (el === 'dark') this.sp('wisp', px, py, (hx - px) * 2.6, (hy - py) * 2.6, 0.35, P[3], 7, 0);
+      else if (el !== 'earth') this.sp('mote', px, py, (hx - px) * 2.7, (hy - py) * 2.7, 0.36, P[1], 1.4, 0); } },
+  // báo trước chiêu giáng (Thiên Trụ/Thiên Cầu): sợi sáng mảnh từ trời dày & sáng dần, đất dưới chân hắt sáng, bụi bị hút xoáy vào tâm, chất liệu hệ tụ lại
+  skMark(ctx, mk, WX, WY, z) { const I = this.ckI(mk.c), P = I.P, el = I.el, p = Math.max(0, Math.min(1, 1 - mk.t / mk._t0)), x = WX(mk.x), gy = WY(0), T = this.time, w = Math.min(160, mk.w || 80) * z, H = Math.max(60, gy + 20), q = this.quality, R = Math.random, dt = this._dt, met = mk.k === 'meteor';
+    this.skLight(mk.x, -20, 50 + 90 * p, P[2], 0.15 + 0.6 * p * p); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    if (!met) { ctx.globalAlpha = 0.06 + 0.26 * p * p; rimg(ctx, beamS(P[1]), x, gy, -Math.PI / 2, H, w * (0.25 + 0.4 * p), 0, 0.5); ctx.globalAlpha = 0.12 + 0.5 * p * p; rimg(ctx, rayS(P[0]), x, gy - H, Math.PI / 2, H * (0.4 + 0.6 * p), (1.5 + 3 * p) * z, 1, 0.5); }
+    glow(ctx, P[2], x, gy, w * (0.6 + 0.6 * p), 0.15 + 0.35 * p);
+    if ((el === 'bolt' || el === 'light' || el === 'ki') && q && !met) { const rr = srandF(((T * 20) | 0) * 7 + (mk.x | 0)); if (rr() < 0.25 + p * 0.5) { const yy = gy - H * (0.6 + rr() * 0.35); boltDraw(ctx, rr, x + (rr() - 0.5) * w, yy, x + (rr() - 0.5) * w * 2, yy + 60 * z * rr(), 0.9, P[2], 0.5 + p * 0.4, 4); } }
+    ctx.globalCompositeOperation = 'source-over'; const dc = el === 'ice' ? '#e6f4ff' : el === 'dark' ? P[3] : el === 'venom' ? P[2] : hexOf(this.dustC());
+    for (let i = 0; i < (q ? 6 : 3); i++) { const ph = (T * 0.9 + i / 6) % 1, an = i * 1.05 + T * (el === 'wind' ? 3 : 1.2), rad = w * (1.6 - ph * 1.2), r2 = (10 + ph * 8) * z; ctx.globalAlpha = Math.sin(ph * Math.PI) * (0.18 + 0.3 * p); rimg(ctx, puffS(dc, i & 3), x + Math.cos(an) * rad, gy - 4 * z + Math.sin(an) * rad * 0.1, an, r2 * 2.4, r2 * 1.2, 0.5, 0.5); }
+    ctx.restore();
+    if (R() < dt * (6 + 30 * p) * (q ? 1 : 0.5)) { const ox = mk.x + (R() - 0.5) * (mk.w || 80) * 1.4;
+      switch (el) { case 'fire': this.sp('ember', ox, -2, (R() - 0.5) * 30, -120 - R() * 160, 0.8, P[1], 1.3, -20); break; case 'earth': { const r2 = this.sp('rock', ox, -2, (R() - 0.5) * 40, -120 - R() * 200 * p, 0.6, P[2], 1.5 + R() * 2, 1200); r2.vr = 8; break; }
+        case 'ice': this.sp('shard', ox, -2, (R() - 0.5) * 30, -60 - R() * 80, 0.5, '#e6f8ff', 2, 300); break; case 'water': case 'venom': this.sp('drop', ox, -2, (R() - 0.5) * 60, -160 - R() * 160, 0.5, P[1], 1.4, 1300); break;
+        case 'dark': this.sp('wisp', ox, -6, 0, -50, 0.8, P[3], 9, -10); break; default: this.sp('mote', ox, -4, (mk.x - ox) * 0.8, -80 - R() * 120, 0.7, P[1], 1.4, -40); } } },
+  // ---------- mảnh vỡ theo hệ khi chiêu trúng (hạt vật lý dùng pool chung, số lượng theo chất lượng đồ hoạ) ----------
+  skDebris(x, y, I, s, d) { const R = Math.random, P = I.P, q = this.quality, n = Math.round((q ? 7 : 3) * Math.min(1.6, s)), b0 = d > 0 ? 0 : d < 0 ? Math.PI : -Math.PI / 2, spr = d ? 2.2 : 3;
+    if (this.parts.length > (q ? 330 : 140)) return;
+    for (let i = 0; i < n; i++) { const a = b0 + (R() - 0.5) * spr, v = (160 + R() * 380) * (0.7 + s * 0.3), vx = Math.cos(a) * v, vy = Math.sin(a) * v - 120;
+      switch (I.el) {
+        case 'fire': this.sp('ember', x, y, vx * 0.8, vy - 80, 0.5 + R() * 0.5, i % 2 ? P[1] : '#ffd890', 1.3 + R(), 500); if (i < 2) this.sp('fire', x, y, vx * 0.3, vy * 0.3 - 30, 0.3 + R() * 0.2, 'F', 10 * s, -60); break;
+        case 'ice': { const sh = this.sp('shard', x, y, vx, vy - 60, 0.7 + R() * 0.4, i % 2 ? '#e6f8ff' : P[1], 2.5 + R() * 2.5, 1300); sh.vr = (R() - 0.5) * 30; if (i < 1) this.sp('fdust', x, y, vx * 0.2, -20, 0.8, '#e6f4ff', 10 * s, 0); break; }
+        case 'bolt': this.sp('spark', x, y, vx * 1.6, vy * 1.6, 0.12 + R() * 0.1, P[1], 1, 0); break;
+        case 'earth': { const r2 = this.sp('rock', x, y, vx * 0.8, vy - 100, 0.9 + R() * 0.5, i % 2 ? P[2] : '#6a5a48', 2 + R() * 3.5 * s, 1500); r2.vr = (R() - 0.5) * 20; if (i < 2) this.sp('dust', x, y, vx * 0.25, -30 - R() * 40, 0.9, hexOf(this.dustC()), 11 * s, 0); break; }
+        case 'water': this.sp('drop', x, y, vx * 0.8, vy - 160, 0.6 + R() * 0.3, i % 3 ? P[1] : '#ffffff', 1.6 + R() * 1.6, 1400); if (i < 1) this.sp('fdust', x, y, vx * 0.2, -30, 0.7, '#d8ecf8', 10 * s, 0); break;
+        case 'wind': { const t = a + Math.PI / 2; this.sp('fdust', x + Math.cos(a) * 20, y + Math.sin(a) * 20, Math.cos(t) * 260 + vx * 0.3, Math.sin(t) * 160 - 60, 0.6 + R() * 0.3, '#e2ebe4', 8 + R() * 6, 0); break; }
+        case 'dark': if (i < 4) this.sp('wisp', x, y, vx * 0.35, vy * 0.25 - 30, 0.6 + R() * 0.3, i % 2 ? P[3] : '#1a0e26', 7 + R() * 6 * s, -30); if (i % 3 === 0) this.sp('spark', x, y, vx, vy, 0.12, P[1], 1, 0); break;
+        case 'light': this.sp('mote', x, y, vx * 0.6, vy * 0.6 - 60, 0.6 + R() * 0.5, i % 2 ? P[1] : '#ffffff', 1.6 + R(), -120); break;
+        case 'venom': if (i === 1) this.sp('wisp', x, y, vx * 0.25, -40, 0.8, P[2], 9 * s, -10); else this.sp('mote', x, y, vx * 0.4, vy * 0.4, 0.4, P[1], 1.4, 300); break;
+        case 'blood': if (i < 2) this.sp('wisp', x, y, vx * 0.15, -20, 0.8, P[3], 12 * s, 0); break;
+        default: this.sp('mote', x, y, vx * 0.6, vy * 0.6, 0.45, P[1], 1.8, 200); if (i % 2) this.sp('spark', x, y, vx, vy, 0.12, P[1], 1, 0);
+      } } },
+  // dư âm sau va chạm: khói/hơi lạnh/bụi lắng/khí độc… bốc lên rồi tan (1,4–2,4 s). Mỗi hệ tối đa 1 lần / 0,3 s
+  skAfter(x, y, I, s, gnd) { const T = this._aftT || (this._aftT = {}); if (this.time - (T[I.el] || -9) < 0.5) return; T[I.el] = this.time; let n = 0; for (const e of this.fx) if (e.t === 'aft') n++; if (n >= (this.quality ? 3 : 1)) return;
+    const L = { fire: 2.2, ice: 2, bolt: 1.4, earth: 1.8, water: 1.8, wind: 1.4, dark: 2.2, light: 1.6, venom: 2.4, blood: 1.6 }[I.el] || 1.4; this.fx.push({ t: 'aft', x, y, I, s: Math.min(1.8, s), life: L, l0: L, g: gnd || 0, sd: Math.random() * 10 });
+    if (I.el === 'fire' || I.el === 'bolt' || I.el === 'dark') this.fx.push({ t: 'scorch', x, life: 2.4, l0: 2.4, s: 0.28 * Math.min(1.6, s) }); },
+  drawAft(ctx, e, WX, WY, z, u) { const I = e.I, P = I.P, el = I.el, T = this.time, s = e.s * z, x = WX(e.x), gy = WY(0), y = Math.min(WY(e.y), gy - 8 * z), a = Math.min(1, u * 6) * Math.pow(1 - u, 1.3), t = u * e.l0, sd = e.sd, R = Math.random, dt = this._dt;
+    ctx.globalCompositeOperation = 'source-over';
+    switch (el) {
+      case 'fire': case 'dark': case 'bolt': { // cột khói bốc lên, xoắn nhẹ, nở dần; lửa: đáy còn hắt đỏ + than hồng bay lên
+        const c = el === 'dark' ? P[3] : el === 'bolt' ? '#6a6a72' : '#2e2628', n = el === 'bolt' ? 2 : 3;
+        for (let i = 0; i < n; i++) { const h = (t * 38 + i * 20) * z, w = Math.sin(T * 1.3 + i * 1.7 + sd) * 10 * z * (1 + u * 2), r2 = (13 + i * 5 + t * 9) * s; ctx.globalAlpha = a * (el === 'dark' ? 0.55 : 0.4) * (1 - i * 0.16); rimg(ctx, puffS(c, (i + (sd | 0)) & 3), x + w, y - h, sd + i + t * 0.5, r2 * 2, r2 * 1.7, 0.5, 0.5); }
+        if (el === 'fire') { ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[2], x, y + 6 * z, 34 * s, Math.pow(1 - u, 3) * 0.5); if (R() < dt * 10 * (1 - u)) this.sp('ember', e.x + (R() - 0.5) * 30, e.y, (R() - 0.5) * 40, -60 - R() * 60, 0.9, P[1], 1.2, -30); }
+        else if (el === 'bolt' && u < 0.45 && this.quality) { ctx.globalCompositeOperation = 'lighter'; const rr = srandF(((T * 18) | 0) + sd * 9); if (rr() < 0.6) { const a2 = rr() * TAU, L = (14 + rr() * 26) * s; boltDraw(ctx, rr, x, y, x + Math.cos(a2) * L, y + Math.sin(a2) * L * 0.6, 0.8, P[2], (1 - u / 0.45) * 0.8, 3); } }
+        else if (el === 'dark' && R() < dt * 6 * (1 - u)) this.sp('wisp', e.x + (R() - 0.5) * 40, e.y, (R() - 0.5) * 20, -50, 0.8, P[3], 8, -20);
+        break; }
+      case 'ice': case 'water': case 'venom': case 'blood': case 'earth': { // hơi lạnh / hơi nước / khí độc / sương máu / bụi lắng: lớp mây thấp loang ngang sát đất
+        const c = el === 'ice' ? '#e6f4ff' : el === 'water' ? '#d8ecf8' : el === 'venom' ? P[2] : el === 'blood' ? P[3] : hexOf(this.dustC()), al = el === 'earth' ? 0.5 : el === 'venom' ? 0.34 : 0.3, base = e.g ? gy - 10 * z : (y + gy) * 0.5;
+        for (let i = 0; i < 3; i++) { const sg = i % 2 ? 1 : -1, ox = sg * (8 + t * (30 + i * 12)) * z, r2 = (15 + t * 8 + i * 4) * s, rise = el === 'earth' ? -t * 4 * z : (t * 10 + i * 4) * z; ctx.globalAlpha = a * al * (1 - i * 0.12); rimg(ctx, puffS(c, (i + (sd | 0)) & 3), x + ox, base - rise, sd + i * 1.3 + t * 0.3 * sg, r2 * 2.2, r2 * 1.2, 0.5, 0.5); }
+        if (el === 'ice' && this.quality) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const ph = (t * 1.3 + i * 0.29 + sd) % 1, tw = Math.sin(ph * Math.PI); ctx.globalAlpha = a * tw * 0.8; const gx = x + ((i * 37 + sd * 13) % 60 - 30) * s * 0.8, gyy = base - ((i * 23) % 30) * z, r2 = 5 * z * tw + 1; rimg(ctx, starS('#d8ecff'), gx, gyy, 0.3, r2 * 2, r2 * 2, 0.5, 0.5); } }
+        if (el === 'venom' && this.quality) for (let i = 0; i < 3; i++) { const ph = (t * 1.1 + i * 0.33 + sd) % 1, r2 = (2 + ph * 4) * z; ctx.globalAlpha = a * (1 - ph) * 0.8; ctx.drawImage(bubS(P[1]), x + ((i * 29 + sd * 7) % 50 - 25) * z - r2, gy - 4 * z - ph * 18 * z - r2, r2 * 2, r2 * 2); }
+        break; }
+      case 'wind': { // lốc bụi nhỏ xoáy tại chỗ rồi tan
+        for (let i = 0; i < 4; i++) { const an = T * 7 + i * 1.57 + sd, rad = (34 - 18 * u) * s * (0.6 + i * 0.12), h = (8 + i * 11 + t * 26) * z; ctx.globalAlpha = a * 0.32; rimg(ctx, puffS('#e2ebe4', i & 3), x + Math.cos(an) * rad, gy - h, an, 24 * s, 12 * s, 0.5, 0.5); } break; }
+      case 'light': { // đốm sáng bay lên + vệt sáng dọc mờ, tắt dần
+        ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[2], x, y, 50 * s, Math.pow(1 - u, 2) * 0.3); ctx.globalAlpha = a * 0.25; rimg(ctx, rayS(P[1]), x, y + 10 * z, -Math.PI / 2, 130 * s * (0.6 + u * 0.4), 10 * s, 0, 0.5);
+        for (let i = 0; i < 7; i++) { const ph = (t * 0.6 + i * 0.143 + sd) % 1; glow(ctx, P[1], x + Math.sin(i * 2.3 + T + sd) * 26 * s, y - ph * 90 * z, 4 * z, a * Math.sin(ph * Math.PI)); } break; }
+      default: ctx.globalAlpha = a * 0.3; rimg(ctx, puffS('#6a6670', (sd | 0) & 3), x, y - t * 30 * z, sd, 40 * s, 34 * s, 0.5, 0.5);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; },
   // ---------- vẽ hiệu ứng chiêu (gọi từ drawFx) ----------
   skFx(ctx, e, WX, WY, z, u, q, b) {
     switch (e.t) {
@@ -1559,25 +1673,20 @@ Object.assign(Scene.prototype, {
         ctx.globalAlpha = 0.14 * a; ctx.drawImage(bloomS(P[1]), x - R * 0.5, y - R * 1.5, R, R * 1.6); ctx.globalCompositeOperation = 'source-over';
         if (f && Math.random() < this._dt * 26) { const R2 = Math.random, rk = this.sp('rock', f.x + (R2() - 0.5) * 160, -2, (R2() - 0.5) * 40, -160 - R2() * 160, 0.9, shade(this.map ? this.map.ground : '#5a4a4a', 0.25), 1.5 + R2() * 2.5, 180); rk.vr = (R2() - 0.5) * 6; }
         if (f && Math.random() < this._dt * 18) { const sd = Math.random() < 0.5 ? -1 : 1; this.sp('fdust', f.x + sd * (20 + Math.random() * 50), -1, sd * (40 + Math.random() * 80), -6, 0.7, this.dustC(), 7 + Math.random() * 6, 0); } break; }
-      case 'chg': { const f = b.f.find((f2) => f2.id === e.f); if (!f || f.dead) { e.life = 0; break; } const I = e.I, P = I.P, sc = f.sc, hw = this.handW(f), hx = hw ? hw[4] : f.x + f.face * 30 * sc, hy = hw ? hw[5] : f.y - 96 * sc, x = WX(hx), y = WY(hy), k = Math.min(1, u * 1.15), B = e.big ? 1.5 : 1;
-        if (f.st !== 'cast') { // xả chiêu: loé ngắn ở tay + sóng khí nhỏ
-          e.life = 0; this.fx.push({ t: 'ring2', x: hx, y: hy, life: 0.2, l0: 0.2, r: 40 * B, c: P[1] }); this.fx.push({ t: 'impact', x: hx, y: hy, life: 0.12, l0: 0.12, s: 0.8 * B, a: f.face > 0 ? 0 : Math.PI, c: P[1] }); if (e.big) { this.shake = Math.max(this.shake, 6); this.flash = Math.max(this.flash, 0.04); this.flashC = P[1]; } break; }
-        // tụ khí: chất liệu theo hệ cuộn quanh tay, sáng dần (không vòng cung hình học)
-        ctx.globalCompositeOperation = 'lighter'; const R0 = (10 + k * 22) * z * B, fl = 1 + Math.sin(this.time * 31) * 0.06; glow(ctx, P[2], x, y, R0 * 2.2 * fl, 0.3 + k * 0.25); glow(ctx, P[1], x, y, R0 * 0.9 * fl, 0.55 + k * 0.2); glow(ctx, '#ffffff', x, y, R0 * 0.35, k * 0.7);
-        this.elOrb(ctx, x, y, R0 * 0.42, I, this.time, f.face, 0, e.x * 0.01);
-        // hạt hội tụ về tay
-        if (Math.random() < this._dt * (e.big ? 60 : 34)) { const a = Math.random() * TAU, d0 = (70 + Math.random() * 60) * B, px = hx + Math.cos(a) * d0, py = hy + Math.sin(a) * d0, el = I.el;
-          if (el === 'earth') { const r2 = this.sp('rock', f.x + (Math.random() - 0.5) * 120, -2, (hx - f.x) * 0.5, -260, 0.4, P[2], 2 + Math.random() * 2, 300); r2.vr = 8; }
-          else if (el === 'fire') this.sp('ember', px, py + 40, (hx - px) * 2.5, (hy - py) * 2.5 - 40, 0.35, P[1], 1.4, 0);
-          else if (el === 'dark') this.sp('wisp', px, py, (hx - px) * 2.6, (hy - py) * 2.6, 0.35, P[3], 8, 0);
-          else if (el === 'ice') { const s2 = this.sp('shard', px, py, (hx - px) * 2.6, (hy - py) * 2.6, 0.36, '#e6f8ff', 2.4, 0); s2.vr = 10; }
-          else if (el === 'wind') this.sp('dust', px, py, (hx - px) * 2.6, (hy - py) * 2.6, 0.36, '#e8efe8', 6, 0);
-          else this.sp('mote', px, py, (hx - px) * 2.7, (hy - py) * 2.7, 0.36, P[1], 1.6, 0); }
-        break; }
+      case 'chg': { const f = b.f.find((f2) => f2.id === e.f); if (!f || f.dead) { e.life = 0; break; } const I = e.I, P = I.P, sc = f.sc, hw = this.handW(f), hx = hw ? hw[4] : f.x + f.face * 30 * sc, hy = hw ? hw[5] : f.y - 96 * sc, k = Math.min(1, u * 1.15), B = e.big ? 1.5 : 1, CK = this.chgK || (this.chgK = new Map());
+        if (f.st !== 'cast') { // xả chiêu: chớp trắng rất ngắn ở tay, vệt loé ngang, sóng khí nhỏ, sàn loé theo
+          e.life = 0; CK.set(f.id, 0); (this.relT || (this.relT = new Map())).set(f.id, this.time); this.fx.push({ t: 'rel', x: hx, y: hy, I, B, d: f.face || 1, life: 0.17, l0: 0.17 });
+          if (e.big) { this.shake = Math.max(this.shake, 6); this.flash = Math.max(this.flash, 0.04); this.flashC = P[1]; } break; }
+        CK.set(f.id, k); this.chgDraw(ctx, e, f, I, WX(hx), WY(hy), hx, hy, k, B, z); break; }
+      case 'rel': { const P = e.I.P, x = WX(e.x), y = WY(e.y), k = 1 - u, B = e.B, dk = e.I.el === 'dark'; this.skLight(e.x, e.y, 170 * B, P[1], k * 1.1); ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, P[2], x, y, 95 * z * B * (0.7 + u * 0.6), k * 0.55); glow(ctx, dk ? P[1] : '#ffffff', x, y, 34 * z * B * (0.8 + u), k * k);
+        ctx.globalAlpha = k * 0.85; const L = 150 * z * B * (0.6 + u * 0.8), h = 7 * z * B * k + 1; rimg(ctx, rayS(P[0]), x, y, 0, L, h, 1, 0.5); rimg(ctx, rayS(P[0]), x, y, Math.PI, L, h, 1, 0.5); ctx.globalAlpha = k * 0.4; rimg(ctx, rayS(P[1]), x, y, Math.PI / 2, L * 0.35, h * 0.8, 1, 0.5); rimg(ctx, rayS(P[1]), x, y, -Math.PI / 2, L * 0.35, h * 0.8, 1, 0.5);
+        ctx.globalAlpha = k; rimg(ctx, starS(hexOf(P[1])), x, y, e.d * 0.2, 70 * z * B, 70 * z * B, 0.5, 0.5); break; }
       case 'pillarB': { const x = WX(e.x), y = WY(0), P = e.I.P, W = e.w * z, k = Math.min(1, e.life / 0.8); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4 * k; ctx.drawImage(bloomS(P[2]), x - W * 1.4, y - W * 0.2, W * 2.8, W * 0.4); ctx.globalAlpha = 1; break; }
       case 'pillar': this.drawPillar(ctx, e, WX, WY, z, u, q); break;
       case 'nova': this.drawNova(ctx, e, WX, WY, z, u, q); break;
       case 'skhit': this.drawSkHit(ctx, e, WX, WY, z, u, q); break;
+      case 'aft': this.drawAft(ctx, e, WX, WY, z, u); break;
       case 'rods': { const x = WX(e.x), P = e.I.P; ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const t0 = i * 0.03, k = Math.max(0, Math.min(1, (u * e.l0 - t0) / 0.12)), a = (i % 2 ? -1 : 1) * (0.25 + (i >> 1) * 0.22), yy = WY(-55 - (i >> 1) * 22), L = 70 * z, off = (1 - k) * 260 * z, fa = Math.min(1, e.life / 0.3);
           const cx = x + Math.cos(a) * (i % 2 ? 1 : -1) * (20 * z + off), cy = yy - Math.sin(Math.abs(a)) * off * 0.3; ctx.globalAlpha = fa * 0.55; rimg(ctx, beamS(P[2]), cx, cy, a, L * 2, 8 * z, 0.5, 0.5); ctx.globalAlpha = fa * 0.7; rimg(ctx, rayS(P[0]), cx, cy, a, L * 1.6, 2.4 * z, 0.5, 0.5); ctx.globalAlpha = 1; } glow(ctx, P[1], x, WY(-80), 60 * z, Math.min(1, e.life / 0.3) * 0.3); break; }
       case 'casket': { // quan tài đen: cột khói đặc trồi lên bọc mục tiêu, mép loé tím mảnh, mũi gai đen đâm xuyên
@@ -1633,7 +1742,9 @@ Object.assign(Scene.prototype, {
           ctx.globalAlpha = Math.min(1, q * 1.4) * 0.8; rimg(ctx, fireBallS(u < 0.3 ? 0 : u < 0.6 ? 1 : 2, i), cx, cy, a + T, B * 2, B * 2, 0.5, 0.5); ctx.globalAlpha = 1; break; }
         case 'ice': cryst(ctx, I, x + Math.cos(a) * R * 0.75, y + Math.sin(a) * R * 0.75, a, (34 + (i % 2) * 22) * z * Math.min(1, q * 2), Math.min(1, q * 2)); break;
         case 'light': ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * 0.4; rimg(ctx, rayS(P[1]), x, y, a, R * (1 + (i % 2) * 0.3), 7 * z, 0, 0.5); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; break;
-        case 'dark': case 'venom': case 'wind': case 'water': { const c2 = el === 'dark' ? P[3] : el === 'venom' ? P[2] : el === 'water' ? '#b8dcf0' : '#e2ebe4', rr = (30 + (i % 3) * 10) * z; ctx.globalAlpha = q * (el === 'dark' ? 0.65 : 0.4); rimg(ctx, puffS(c2, i & 3), cx, cy, a + u * 2, rr * 2, rr * 1.4, 0.5, 0.5); ctx.globalAlpha = 1;
+        case 'dark': case 'venom': case 'wind': case 'water': { const c2 = el === 'dark' ? P[3] : el === 'venom' ? P[2] : el === 'water' ? '#b8dcf0' : '#e2ebe4', rr = (el === 'dark' ? 20 + (i % 3) * 8 : 30 + (i % 3) * 10) * z;
+          if (el === 'dark') { ctx.globalAlpha = Math.min(1, q * 1.6) * 0.85; rimg(ctx, rayS('#0c0614'), x + Math.cos(a) * R * 1.05, y + Math.sin(a) * R * 1.05, a + Math.sin(T * 4 + i) * 0.35, R * 0.75, (7 + (i % 3) * 3) * z, 1, 0.5); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * 0.5; rimg(ctx, rayS(P[1]), x + Math.cos(a) * R * 1.02, y + Math.sin(a) * R * 1.02, a + Math.sin(T * 4 + i) * 0.35, R * 0.55, 1.5 * z, 1, 0.5); ctx.globalCompositeOperation = 'source-over'; } // hắc khí: xúc tu khói đen vươn ra, mép loé tím
+          ctx.globalAlpha = q * (el === 'dark' ? 0.5 : 0.4); rimg(ctx, puffS(c2, i & 3), cx, cy, a + u * 2, rr * 2, rr * 1.4, 0.5, 0.5); ctx.globalAlpha = 1;
           if (el === 'water' && i % 2) { ctx.globalAlpha = q * 0.8; ctx.drawImage(bubS(P[1]), cx - 6 * z, cy - 6 * z, 12 * z, 12 * z); ctx.globalAlpha = 1; } break; }
         case 'blood': ctx.globalAlpha = Math.min(1, q * 2); rimg(ctx, crystS(P[2], P[3]), x + Math.cos(a) * R * 0.7, y + Math.sin(a) * R * 0.7, a + Math.PI / 2, 14 * z, 46 * z, 0.5, 1); ctx.globalAlpha = 1; break;
         case 'earth': if (i % 2) { ctx.globalAlpha = Math.min(1, q * 2); rimg(ctx, rockS(i % 3, P[2]), cx, cy, a + u * 4, 24 * z, 24 * z, 0.5, 0.5); ctx.globalAlpha = 1; } break;
@@ -1646,11 +1757,12 @@ Object.assign(Scene.prototype, {
     if (el === 'bolt') { ctx.globalCompositeOperation = 'lighter'; const r = srandF(((T * 24) | 0) + 3); for (let i = 0; i < 6; i++) { const a = r() * TAU; boltDraw(ctx, r, x, y, x + Math.cos(a) * R, y + Math.sin(a) * R, 1.1, P[2], q, 4); } }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; },
   drawSkHit(ctx, e, WX, WY, z, u, q) { const I = e.I, P = I.P, el = I.el, x = WX(e.x), y = WY(e.y), s = e.s * z, R = 52 * s * (0.4 + easeO(u) * 0.8); ctx.globalCompositeOperation = 'lighter';
-    glow(ctx, P[2], x, y, R * 1.1, q * 0.38); glow(ctx, '#fff8ec', x, y, 14 * s * q, q * 0.6);
+    glow(ctx, P[2], x, y, R * 1.1, q * 0.38); glow(ctx, el === 'dark' ? P[1] : '#fff8ec', x, y, 14 * s * q, q * 0.6); this.skLight(e.x, e.y, 110 * e.s, P[1], q * q * (el === 'dark' ? 0.4 : 1));
+    if (u < 0.45 && e.s > 0.95) { const k2 = 1 - u / 0.45, Rw = s * (24 + 80 * easeO(u / 0.45)); ctx.globalAlpha = k2 * k2 * 0.45; ctx.drawImage(ringS(P[1]), x - Rw, y - Rw * 0.9, Rw * 2, Rw * 1.8); ctx.globalAlpha = 1; } // sóng xung kích mảnh lan nhanh
     switch (el) {
       case 'fire': ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 6; i++) { const a = e.a + i / 6 * TAU; tongue(ctx, P, x + Math.cos(a) * R * 0.25, y + Math.sin(a) * R * 0.25, a, R * 0.8 * q + 8 * s, 0.85 * q); } ctx.globalAlpha = q * 0.5; ctx.drawImage(puffS('#2e2426', 1), x - R * 0.7, y - R * 1.1, R * 1.4, R * 1.2); break;
       case 'ice': ctx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 4; i++) { const a = e.a + i * 1.7; cryst(ctx, I, x + Math.cos(a) * 8 * s, y + Math.sin(a) * 8 * s, a, (i % 2 ? 12 : 20) * s * Math.min(1, u * 6), Math.min(1, q * 2.5)); } ctx.globalAlpha = q * 0.55; ctx.drawImage(puffS('#e6f4ff', 2), x - R, y - R * 0.7, R * 2, R * 1.4); break;
-      case 'bolt': { const r = srandF(e.a * 100 + ((u * 20) | 0)); for (let i = 0; i < 4; i++) { const a = r() * TAU; boltDraw(ctx, r, x, y, x + Math.cos(a) * R * 1.3, y + Math.sin(a) * R * 1.3, 1, P[2], q, 4); } break; }
+      case 'bolt': { const r = srandF(e.a * 100 + ((u * 24) | 0)); for (let i = 0, n = e.s > 0.95 ? 6 : 3; i < n; i++) { const a = r() * TAU, L = R * (0.9 + r() * 1.1); boltDraw(ctx, r, x, y, x + Math.cos(a) * L, y + Math.sin(a) * L, i < 2 ? 1.5 : 0.9, P[2], q, i < 2 ? 5 : 3); } if (u < 0.3) { const gy = WY(0); if (gy - y < 260 * z) boltDraw(ctx, r, x, y, x + (r() - 0.5) * 60 * z, gy, 1.2, P[2], 1 - u / 0.3, 5); } glow(ctx, '#ffffff', x, y, 22 * s * q, q * 0.7); break; }
       case 'wind': case 'earth': case 'water': case 'dark': case 'venom': { const c2 = el === 'earth' ? hexOf(this.dustC()) : el === 'water' ? '#b8dcf0' : el === 'dark' ? P[3] : el === 'venom' ? P[2] : '#e2ebe4'; ctx.globalCompositeOperation = 'source-over';
         for (let i = 0; i < 5; i++) { const a = e.a + i / 5 * TAU, rr = R * (0.4 + u * 0.7), B = R * (0.5 + (i % 2) * 0.2); ctx.globalAlpha = q * (el === 'dark' ? 0.7 : 0.5); rimg(ctx, puffS(c2, i & 3), x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.8, a, B * 2, B * 1.5, 0.5, 0.5); }
         if ((el === 'water' || el === 'venom') && !e.sp) { e.sp = 1; const R0 = Math.random; for (let i = 0; i < (this.quality ? 9 : 4); i++) { const a = e.a + (R0() - 0.5) * 2.4 - Math.PI / 2 * 0.3, v = 160 + R0() * 380; this.sp('drop', e.x, e.y, Math.cos(a) * v, Math.sin(a) * v - 120, 0.45 + R0() * 0.3, P[1], 1.6 + R0() * 1.8, 1300); } }
@@ -1666,7 +1778,7 @@ Object.assign(Scene.prototype, {
   // hào quang chiêu bổ trợ theo chiêu đã dùng (Thần Tốc Lôi Thể: điện; Bát Môn: hơi xanh; Cự Nhân: hơi nóng)
   // vẽ sẵn ảnh hiệu ứng của mọi chiêu đấu sĩ đang mang (đầu trận / khi có người mới vào) → lần tung chiêu đầu không khựng
   warmSk(b) { const W = this._warmed || (this._warmed = new Set()), ids = []; for (const f of b.f) for (const id of f.skills || []) if (id && !W.has(id)) { W.add(id); ids.push(id); } if (!ids.length) return; const Q = this._wq || (this._wq = []); Q.push(() => vfxWarmSk(ids));
-    for (const id of ids) { const I = skInfo(id); if (!I) continue; const P = I.P; Q.push(() => { bloomS(P[1]); bloomS(P[2]); }, () => ringS(P[1]), () => rayS(P[1]));
+    for (const id of ids) { const I = skInfo(id); if (!I) continue; const P = I.P; Q.push(() => { bloomS(P[1]); bloomS(P[2]); }, () => ringS(P[1]), () => rayS(P[1]), () => rayS(P[0]), () => starS(hexOf(P[1])));
       Q.push(() => { switch (I.el) { case 'fire': for (let v = 0; v < 4; v++) flameS(P[0], P[2]); for (let v = 0; v < 4; v++) flameS(P[1], P[2]); for (let v = 0; v < 4; v++) flameS(P[1], '#c43c14'); break; case 'ice': for (let v = 0; v < 3; v++) crystS(P[1], P[3]); break; case 'dark': for (let v = 0; v < 4; v++) puffS(P[3], v); break;
         case 'earth': for (let v = 0; v < 3; v++) rockS(v, P[2]); break; case 'water': case 'venom': bubS(P[1]); break; default: for (let v = 0; v < 4; v++) flameS(P[1], P[2]); } });
       // ảnh nặng của chiêu mới (dải chưởng có cấu trúc, khối chất lỏng): xếp hàng vẽ dần theo lát thời gian trong lúc mở màn → lần tung đầu không khựng
