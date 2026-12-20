@@ -88,3 +88,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .crow .cs-btn { flex: 1 1 110px; background: #e3efd6; white-space: nowrap; padding: 0 12px; }
 .crow .cs-btn.pri { background: linear-gradient(180deg, #8be05a, #4fae32); }
 .p1c { color: #2f6fd6; } .p2c { color: #e0702a; }
+
+/* màn lớn (máy tính/iPad): menu phủ phóng to theo khung để chữ/nút không bé tí giữa màn hình rộng */
+@media (min-width: 900px) and (min-height: 740px) { .scr { zoom: 1.15; } }
+@media (min-width: 1200px) and (min-height: 870px) { .scr { zoom: 1.3; } }
+@media (max-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 1000px) { .scr { zoom: 1.2; } }

@@ -14,7 +14,24 @@ export function fmt(n) { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(
 
 // Canvas khớp khung, trả về ngữ cảnh vẽ theo tọa độ game W×H.
 // o.rotate: game nằm ngang (W > H) trên điện thoại dọc → xoay canvas -90° cho to gấp ~3 lần (người chơi cầm ngang máy).
+// Khung rộng hơn hẳn tỉ lệ game (iPad/máy tính ngang): thanh chế độ/trạng thái thành cột sát cạnh canvas để canvas cao trọn khung;
+// phần lề còn trống phủ một bản mờ, nhòe của chính khung hình game (ánh nền) thay vì khoảng trắng
+function sideFit(W, H) {
+  const cv = $('cv'), app = cv && cv.closest('.app'), top = app && app.querySelector('.top'), area = cv && cv.parentElement;
+  if (!top || !area || !window.ResizeObserver || area.parentElement !== app) return;
+  const ar = W / H; app.style.setProperty('--ar', ar.toFixed(4));
+  let on = null, amb = null, tm = 0;
+  const glow = () => { tm = 0; if (!amb || document.hidden || !cv.width) return; try { const c = amb.getContext('2d'); c.drawImage(cv, 0, 0, amb.width, amb.height); } catch (e) { /* */ } };
+  const chk = () => { const w = app.clientWidth, h = app.clientHeight; if (!w || !h) return;
+    const v = top.childElementCount > 0 && h > 430 && w >= h * ar + 250;
+    if (v !== on) { on = v; app.classList.toggle('side', v); }
+    const wide = Math.min(w / ar, h) * Math.min(w, h * ar) < w * h * 0.72;
+    if (wide && !amb) { amb = document.createElement('canvas'); amb.className = 'amb'; amb.setAttribute('aria-hidden', 'true'); amb.width = 40; amb.height = Math.max(8, Math.round(40 / ar)); app.prepend(amb); setInterval(() => { if (!tm) tm = requestAnimationFrame(glow); }, 250); }
+    if (amb) amb.hidden = !wide; };
+  new ResizeObserver(chk).observe(app); new MutationObserver(chk).observe(top, { childList: true }); chk();
+}
 export function canvas(W, H, o = {}) {
+  sideFit(W, H);
   const cv = $('cv');
   if (!o.rotate) { const view = Hub.fitCanvas(cv, W, H, (v) => { v.ctx.imageSmoothingQuality = 'high'; }); view.ctx.imageSmoothingQuality = 'high'; return { cv, view, W, H, get ctx() { return view.ctx; } }; }
   const ctx = cv.getContext('2d'), box = cv.parentElement, view = { ctx, scale: 1, w: W, h: H, rot: false };

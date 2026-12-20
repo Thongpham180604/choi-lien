@@ -25,3 +25,8 @@
 .tp.duo .tp-btn.sm { width: 56px; height: 56px; font-size: .72rem; }
 .play.tp-ov .tp.duo .tp-base { margin-top: 0; }
 .w-tabs.modes .w-tab { flex: 1 1 0; min-width: 0; }
+
+/* màn lớn (máy tính/iPad): menu phủ phóng to theo khung để chữ/nút không bé tí giữa màn hình rộng */
+@media (min-width: 900px) and (min-height: 740px) { .ui { zoom: 1.15; } }
+@media (min-width: 1200px) and (min-height: 870px) { .ui { zoom: 1.3; } }
+@media (max-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 1000px) { .ui { zoom: 1.2; } }
