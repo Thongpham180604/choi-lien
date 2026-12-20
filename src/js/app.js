@@ -1004,7 +1004,7 @@
     var me = $('#meBtn');
     if (me && GAMES.length) { var p = playerLevel(); me.innerHTML = meHtml(); me.setAttribute('aria-label', t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP'); }
   }
-  var PAGES = { 'thanh-tich': 'achievements', 'thong-ke': 'stats', 'cai-dat': 'settings', 'gioi-thieu': 'about', 'giay-phep': 'licenses', 'rieng-tu': 'privacy' };
+  var PAGES = { 'thanh-tich': 'achievements', 'thong-ke': 'stats', 'cai-dat': 'settings', 'gioi-thieu': 'about', 'giay-phep': 'licenses', 'rieng-tu': 'privacy', 'ho-so': 'profile', 'yeu-thich': 'favorites' }; // [w15-pages] +ho-so, yeu-thich
   function route() {
     var nh = location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#', wasGame = /^#\/g\//.test(prevHash);
     backHome = /^#\/g\//.test(nh) && wasHome; prevHash = nh;
