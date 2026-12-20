@@ -1,0 +1,37 @@
+{
+  "name": "Bowling Ngôi Sao",
+  "name_en": "Strike Alley",
+  "desc": "Bowling góc nhìn 3D sau lưng với vật lý ki thật: ki va ki đổ dây chuyền, bóng trượt trên lớp dầu rồi móc vào túi. Vuốt để ném, chọn chỗ đứng và độ xoáy. Giải đấu 7 đối thủ, thử thách strike & cứu ki lẻ, 5 quả bóng, 4 sân (có sân neon vũ trụ) và chơi 2–4 người chung máy.",
+  "desc_en": "Behind-the-bowler 3D bowling with real pin physics: pins scatter into pins, the ball skids on the oil then hooks into the pocket. Swipe to bowl, pick your spot and spin. A 7-rival tour, strike and spare challenges, 5 balls, 4 lanes (including cosmic neon) and 2–4 player pass-and-play.",
+  "cat": "action",
+  "tags": ["bowling", "strike", "ki", "pins", "the thao", "sport", "vuot", "swipe", "nhieu nguoi", "party"],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2, 3, 4],
+  "featured": false,
+  "order": 247,
+  "added": "2026-12-20",
+  "modes": [{ "id": "game", "name": "Điểm một ván (10 frame)", "name_en": "Game score (10 frames)" }],
+  "help": "Mỗi ván có 10 frame, mỗi frame tối đa 2 lần ném. Hạ cả 10 ki ở lần đầu là STRIKE (cộng thêm điểm 2 lần ném sau), hạ hết sau 2 lần là SPARE (cộng thêm lần ném sau). Frame 10 được ném thêm nếu strike/spare. Điểm tối đa 300.\n\nĐiện thoại: kéo ngang để chọn chỗ đứng, chọn độ xoáy bằng ↶ ↷, rồi VUỐT LÊN để ném – vuốt nhanh thì bóng mạnh, vuốt lệch thì đổi hướng, vuốt cong thì móc thêm. Máy tính: ← → chỗ đứng, ↑ ↓ xoáy, Space để ngắm rồi Space chốt lực (hoặc vuốt bằng chuột).\n\nMẹo: bóng chạy thẳng trên phần dầu, tới cuối đường băng mới móc. Đánh vào 'túi' giữa ki 1 và ki 3 (hoặc 1–2 nếu xoáy ngược) với góc móc là dễ strike nhất. Đường chấm trắng cho biết hướng bóng đoạn đầu.\n\nGiải đấu: thắng từng đối thủ để mở người kế. Thử thách Strike: 10 lượt, đếm số strike. Cứu ki: 10 thế ki lẻ khó. Xu mua bóng móc mạnh hơn và sân mới.",
+  "help_en": "A game is 10 frames of up to 2 balls. All ten on the first ball is a STRIKE (plus your next 2 balls), all ten with two balls is a SPARE (plus your next ball). The 10th frame gives bonus balls. Max score 300.\n\nPhone: drag sideways to pick your spot, set spin with ↶ ↷, then SWIPE UP to bowl – a fast swipe is a strong ball, an angled swipe changes direction, a curved swipe adds hook. Desktop: ← → position, ↑ ↓ spin, Space to aim then Space to lock power (or swipe with the mouse).\n\nTip: the ball runs straight on the oil and hooks near the end. Hitting the pocket between pins 1 and 3 (or 1–2 with reverse spin) at an angle strikes most often. The white dotted line shows the early path.\n\nTour: beat each rival to unlock the next. Strike challenge: 10 balls, count strikes. Spare pickup: 10 tough leaves. Coins buy hookier balls and new lanes.",
+  "controls": {
+    "keyboard": "← →: chỗ đứng · ↑ ↓: xoáy · Space: ngắm → chốt lực · Chuột: vuốt lên để ném · Tay cầm: cần trái, LB/RB xoáy, A",
+    "keyboard_en": "← →: position · ↑ ↓: spin · Space: aim → lock power · Mouse: swipe up to bowl · Gamepad: left stick, LB/RB spin, A",
+    "touch": "Kéo ngang chọn chỗ · ↶ ↷ xoáy · vuốt lên để ném",
+    "touch_en": "Drag sideways to position · ↶ ↷ spin · swipe up to bowl"
+  },
+  "achievements": [
+    { "id": "strike1", "icon": "🎳", "name": "Strike đầu tiên", "name_en": "First strike", "desc": "Ghi một strike", "desc_en": "Bowl a strike" },
+    { "id": "turkey", "icon": "🦃", "name": "Gà tây", "name_en": "Turkey", "desc": "3 strike liên tiếp", "desc_en": "3 strikes in a row" },
+    { "id": "split", "icon": "🪓", "name": "Cứu ki tách", "name_en": "Split converted", "desc": "Spare một thế ki tách", "desc_en": "Convert a split" },
+    { "id": "s200", "icon": "💯", "name": "Câu lạc bộ 200", "name_en": "200 club", "desc": "Đạt 200 điểm một ván", "desc_en": "Score 200 in a game" },
+    { "id": "perfect", "icon": "👑", "name": "Ván hoàn hảo", "name_en": "Perfect game", "desc": "Đạt 300 điểm", "desc_en": "Score 300" },
+    { "id": "champ", "icon": "⭐", "name": "Ngôi sao sân bowling", "name_en": "Alley star", "desc": "Thắng đối thủ cuối cùng", "desc_en": "Beat the final rival" },
+    { "id": "spares", "icon": "🎯", "name": "Bậc thầy cứu ki", "name_en": "Spare master", "desc": "3 sao thử thách cứu ki", "desc_en": "3 stars in Spare pickup" },
+    { "id": "cosmic", "icon": "🌌", "name": "Bowling vũ trụ", "name_en": "Cosmic bowling", "desc": "Mở sân neon vũ trụ", "desc_en": "Unlock the cosmic neon lane" },
+    { "id": "party", "icon": "🎉", "name": "Tiệc bowling", "name_en": "Bowling party", "desc": "Chơi xong một ván nhiều người", "desc_en": "Finish a multiplayer game" }
+  ],
+  "cats": ["duo"]
+}

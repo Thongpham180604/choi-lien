@@ -1,0 +1,3 @@
+:root { --acc: #2a8cff; --accd: #1a5ad0; --acc2: #bfe6ff; --accg: rgba(42, 140, 255, .4); --accs: rgba(42, 140, 255, .25); --bg1: #0b1430; }
+.k-logo { background: linear-gradient(180deg, #ffffff 20%, #bfe6ff 60%, #7ab8ff); -webkit-background-clip: text; background-clip: text; }
+.k-scr { background: linear-gradient(180deg, rgba(10, 20, 50, .05), rgba(10, 20, 50, .66) 40%, rgba(8, 14, 34, .92)); }

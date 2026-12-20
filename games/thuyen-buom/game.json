@@ -1,0 +1,37 @@
+{
+  "name": "Đua Thuyền Buồm",
+  "name_en": "Sail Regatta",
+  "desc": "Đua thuyền buồm nhìn từ trên với gió thật: không thể đi thẳng ngược gió, phải zíc zắc đổi mạn, săn cơn gió giật, né vùng gió bẩn sau thuyền khác và canh vạch xuất phát. 6 giải đấu từ vịnh ngọc tới mũi bão và đêm trăng, 5 loại thuyền, 2 người cùng đua trên một màn hình.",
+  "desc_en": "Top-down sailing with real wind: you can't sail straight upwind, so tack in zig-zags, hunt the gusts, dodge the dirty air behind rivals and time the start line. 6 regattas from a jade bay to a storm cape and a moonlit cup, 5 boat classes and 2 players racing on one screen.",
+  "cat": "action",
+  "tags": ["thuyen buom", "sailing", "regatta", "dua thuyen", "gio", "wind", "boat", "2 nguoi", "the thao"],
+  "duration": "2–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 246,
+  "added": "2026-12-20",
+  "modes": [{ "id": "cup", "name": "Huy chương giải (sao)", "name_en": "Regatta medals (stars)" }],
+  "help": "Bẻ lái bằng ◀ ▶ (← →). Thuyền chạy nhờ gió: mũi tên xanh trên la bàn cho biết gió thổi từ đâu. Vùng đỏ trên la bàn là vùng cấm – hướng mũi vào đó buồm sẽ bay phần phật và thuyền dừng lại. Vùng xanh (gió ngang) là nhanh nhất.\n\nMuốn đi ngược gió, hãy zíc zắc khoảng 45–55° so với gió và đổi mạn (nút ĐỔI MẠN / Space tự quay mũi qua gió sang mạn kia). Xuôi gió thẳng hơi chậm – chạy chéo sẽ nhanh hơn.\n\nVùng nước sẫm màu là cơn gió giật – vào đó để tăng tốc. Ngay sau thuyền khác theo hướng gió là vùng gió bẩn làm chậm bạn.\n\nXuất phát: có 10 giây đếm ngược; vượt vạch vàng trước tiếng còi là OCS – phải quay lại phía sau vạch rồi đi lại. Lần lượt vào vòng tròn quanh từng phao theo số, rồi băng qua vạch đích.\n\nGiải đấu 3 chặng tính điểm theo thứ hạng (ít điểm thắng). Có huy chương để mở giải tiếp theo. Xu để mua thuyền nhanh hơn: thuyền lướt, thuyền đôi, thuyền cánh ngầm.",
+  "help_en": "Steer with ◀ ▶ (← →). Wind drives the boat: the blue arrow on the compass shows where the wind blows from. The red wedge is the no-go zone – point into it and your sails luff and you stop. The green zones (beam reach) are fastest.\n\nTo go upwind, zig-zag about 45–55° off the wind and tack (TACK button / Space swings the bow through the wind to the other side). Dead downwind is slowish – broad reaching is faster.\n\nDark patches on the water are gusts – sail into them for speed. Right behind another boat, downwind, is dirty air that slows you.\n\nStart: 10-second countdown; crossing the yellow line before the gun is OCS – return behind the line and start again. Round each numbered mark by entering its circle, then cross the finish line.\n\nRegattas have 3 races scored by place (low points wins). Win a medal to unlock the next event. Coins buy faster boats: skiff, catamaran, foiler.",
+  "controls": {
+    "keyboard": "← → (A D): bẻ lái · Space / ↑: đổi mạn · 2 người: A D + W và ← → + ↑ · Tay cầm: cần trái bẻ lái, A đổi mạn",
+    "keyboard_en": "← → (A D): steer · Space / ↑: tack · 2 players: A D + W and ← → + ↑ · Gamepad: left stick steers, A tacks",
+    "touch": "◀ ▶ bẻ lái · ĐỔI MẠN để quay qua gió",
+    "touch_en": "◀ ▶ steer · TACK to swing through the wind"
+  },
+  "achievements": [
+    { "id": "win1", "icon": "🏁", "name": "Về nhất", "name_en": "Line honours", "desc": "Thắng một chặng đua", "desc_en": "Win a race" },
+    { "id": "gold", "icon": "🏆", "name": "Vô địch giải", "name_en": "Regatta champion", "desc": "Vô địch một giải 3 chặng", "desc_en": "Win a 3-race regatta" },
+    { "id": "allven", "icon": "🗺️", "name": "Thuỷ thủ khắp nơi", "name_en": "World sailor", "desc": "Có huy chương ở cả 6 giải", "desc_en": "Medal at all 6 regattas" },
+    { "id": "pstart", "icon": "⏱️", "name": "Xuất phát hoàn hảo", "name_en": "Perfect start", "desc": "Qua vạch trong 3 giây đầu với tốc độ cao", "desc_en": "Cross the line within 3 s at full speed" },
+    { "id": "comeback", "icon": "🔥", "name": "Lội ngược dòng", "name_en": "Comeback", "desc": "Thắng chặng dù cuối đoàn ở phao 1", "desc_en": "Win after rounding mark 1 last" },
+    { "id": "clean", "icon": "🧼", "name": "Sạch sẽ", "name_en": "Clean race", "desc": "Thắng mà không va chạm", "desc_en": "Win without any collision" },
+    { "id": "storm", "icon": "⛈️", "name": "Chế ngự bão", "name_en": "Storm tamer", "desc": "Thắng một chặng ở Mũi Bão", "desc_en": "Win a race at Storm Cape" },
+    { "id": "foil", "icon": "🚀", "name": "Bay trên nước", "name_en": "Flying boat", "desc": "Mua thuyền cánh ngầm", "desc_en": "Buy the foiler" },
+    { "id": "duo", "icon": "🤝", "name": "Đồng đội trên biển", "name_en": "Sailing buddies", "desc": "Đua xong một trận 2 người", "desc_en": "Finish a 2-player race" }
+  ],
+  "cats": ["duo"]
+}

@@ -1,0 +1,43 @@
+{
+  "name": "Nhảy Cầu Tuyết",
+  "name_en": "Ski Jump",
+  "desc": "Giữ để cúi người lao xuống đường băng, thả đúng mép bục để bật, giữ góc bay trước gió giật rồi tiếp đất kiểu telemark. 4 cầu nhảy từ K60 đến cầu bay K200, thi đấu 2 vòng với 9 đối thủ, World Cup, huy chương, trang bị và 2 người thay phiên.",
+  "desc_en": "Hold to tuck down the inrun, release right at the table edge, hold your flight angle against gusts and land a telemark. 4 hills from K60 to the K200 flying hill, 2-round competitions against 9 rivals, a World Cup, medals, gear and 2-player hot-seat.",
+  "cat": "action",
+  "tags": ["nhay cau", "ski jump", "truot tuyet", "the thao mua dong", "the thao", "2 nguoi", "olympic"],
+  "duration": "1–8",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 243,
+  "added": "2026-12-20",
+  "modes": [
+    { "id": "n60", "name": "K60 (m)", "name_en": "K60 (m)" },
+    { "id": "n95", "name": "K95 (m)", "name_en": "K95 (m)" },
+    { "id": "l125", "name": "K125 (m)", "name_en": "K125 (m)" },
+    { "id": "f200", "name": "K200 (m)", "name_en": "K200 (m)" }
+  ],
+  "help": "Xuất phát: chạm và giữ (hoặc giữ Space). Giữ suốt đường lao để cúi người lấy tốc độ, rồi THẢ ra ngay mép bục (vạch xanh trên thanh thời điểm) để bật cao nhất. Thả quá sớm hay quá muộn đều bay thấp và bị trừ điểm phong cách.\n\nKhi bay: giữ = ngả người về trước, thả = thân bị gió đẩy ngửa ra sau. Chạm nhịp nhàng để giữ kim GÓC BAY trong vùng xanh – đó là góc bay xa nhất. Gió ngược (xanh lá) giúp bay xa, gió xuôi (đỏ) làm rơi nhanh.\n\nTiếp đất: bấm TELEMARK (↑ / Enter) khoảng nửa giây trước khi chạm tuyết. Không telemark sẽ bị trừ điểm; đáp quá xa vạch HS mà không telemark sẽ ngã.\n\nĐiểm = điểm cự ly (60 điểm tại vạch K, mỗi mét hơn/kém cộng/trừ) + điểm phong cách của 5 giám khảo (bỏ cao nhất và thấp nhất) + bù gió. Top 3 nhận huy chương và mở cầu kế tiếp. Xu mua bộ đồ bay, ván, giày tốt hơn.",
+  "help_en": "Start: touch and hold (or hold Space). Keep holding down the inrun to tuck for speed, then RELEASE right at the table edge (the green mark on the timing bar) for the best take-off. Too early or too late means a low flight and style deductions.\n\nIn flight: hold = lean forward, release = the air pushes you back. Tap rhythmically to keep the ANGLE needle in the green – that is the longest-flying angle. Headwind (green) carries you further, tailwind (red) drops you faster.\n\nLanding: press TELEMARK (↑ / Enter) about half a second before touching the snow. No telemark costs points; landing far beyond the HS line without one means a fall.\n\nScore = distance points (60 at the K line, plus/minus per metre) + style from 5 judges (highest and lowest dropped) + wind compensation. Top 3 win medals and unlock the next hill. Coins buy better suits, skis and boots.",
+  "controls": {
+    "keyboard": "Giữ Space: cúi lao / ngả người về trước · thả Space ở mép bục: bật · ↑ hoặc Enter: telemark · Tay cầm: giữ A, B telemark",
+    "keyboard_en": "Hold Space: tuck / lean forward · release at the edge: take off · ↑ or Enter: telemark · Gamepad: hold A, B telemark",
+    "touch": "Chạm giữ màn hình: cúi lao / ngả về trước · thả ra: bật · nút TELEMARK",
+    "touch_en": "Touch & hold: tuck / lean forward · release: take off · TELEMARK button"
+  },
+  "achievements": [
+    { "id": "kpoint", "icon": "🎯", "name": "Qua vạch K", "name_en": "Past the K line", "desc": "Nhảy tới hoặc qua vạch K", "desc_en": "Reach or pass the K line" },
+    { "id": "hs", "icon": "🟧", "name": "Vượt HS", "name_en": "Hill size", "desc": "Tiếp đất an toàn qua vạch HS", "desc_en": "Land safely beyond the HS line" },
+    { "id": "style", "icon": "🎨", "name": "Phong cách đỉnh", "name_en": "Style master", "desc": "Đạt 57 điểm phong cách", "desc_en": "Score 57 style points" },
+    { "id": "gold", "icon": "🥇", "name": "Huy chương vàng", "name_en": "Gold medal", "desc": "Thắng một cuộc thi", "desc_en": "Win a competition" },
+    { "id": "allgold", "icon": "👑", "name": "Vua cầu tuyết", "name_en": "King of the hills", "desc": "Vàng ở cả 4 cầu", "desc_en": "Gold on all 4 hills" },
+    { "id": "wc", "icon": "🏆", "name": "Vô địch World Cup", "name_en": "World Cup champion", "desc": "Thắng World Cup", "desc_en": "Win the World Cup" },
+    { "id": "fly200", "icon": "🦅", "name": "Bay 200 m", "name_en": "200 m flight", "desc": "Nhảy xa 200 mét", "desc_en": "Fly 200 metres" },
+    { "id": "fall", "icon": "❄️", "name": "Ăn tuyết", "name_en": "Face full of snow", "desc": "Ngã lần đầu", "desc_en": "Your first fall" },
+    { "id": "maxed", "icon": "🎽", "name": "Trang bị tối thượng", "name_en": "Pro kit", "desc": "Nâng cấp tối đa mọi trang bị", "desc_en": "Max out all gear" },
+    { "id": "duo", "icon": "🤝", "name": "Song tấu", "name_en": "Duet", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" }
+  ],
+  "cats": ["duo"]
+}

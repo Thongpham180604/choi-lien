@@ -1,0 +1,9 @@
+:root { --acc: #ff3df0; --accd: #b01aa8; --acc2: #ffd23f; --accg: rgba(255, 61, 240, .4); --accs: rgba(255, 61, 240, .25); --bg1: #140a26; }
+.k-logo { background: linear-gradient(180deg, #ffffff 10%, #ffd6fb 45%, #ff3df0); -webkit-background-clip: text; background-clip: text; }
+.k-go.alt { background: linear-gradient(180deg, #4a3a8a, #2a1f5a); }
+.np { margin: 8px 0; }
+.bdot, .tdot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 8px; vertical-align: -3px; background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--a) 30%, var(--b)); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.tdot { border-radius: 5px; background: linear-gradient(135deg, var(--a) 0 55%, var(--b) 55%); }
+.spinbox { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--hub-sa-b, 0px)); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(10, 8, 25, .6); pointer-events: auto; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.spinbox button { width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .1); color: #fff; font-size: 1.5rem; font-weight: 900; cursor: pointer; }
+.spinbox span { min-width: 84px; text-align: center; color: #ffd23f; font-weight: 900; font-size: .95rem; }

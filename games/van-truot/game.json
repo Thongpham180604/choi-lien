@@ -1,0 +1,38 @@
+{
+  "name": "Ván Trượt Lòng Chảo",
+  "name_en": "Halfpipe Hero",
+  "desc": "Lấy đà trong lòng chảo, bay vọt khỏi thành ván để tung flip, grab, lộn vòng 360–1080° rồi tiếp đất thật chuẩn. 6 công viên với 30 mục tiêu, nhặt chữ S-K-A-T-E, tuyệt chiêu, 5 ván trượt, trang phục và chế độ 2 người thay phiên.",
+  "desc_en": "Pump the halfpipe, launch off the coping for flips, grabs and 360–1080° loops, then stick the landing. 6 parks with 30 goals, S-K-A-T-E letters, special tricks, 5 boards, outfits and a 2-player hot-seat mode.",
+  "cat": "action",
+  "tags": ["truot van", "skateboard", "halfpipe", "dong tac", "the thao", "2 nguoi", "flip"],
+  "duration": "1–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 242,
+  "added": "2026-12-20",
+  "modes": [{ "id": "run", "name": "Điểm 1 lượt", "name_en": "Run score" }],
+  "help": "Lấy đà: giữ ↓ (hoặc chạm giữ màn hình) khi đang ở đoạn cong của lòng chảo – càng lấy đà đều tay, bạn bay càng cao. Bay khỏi thành ván là lúc làm động tác.\n\nTrên không: Space/FLIP tung flip (giữ ↑ hoặc ↓ để đổi kiểu: 360 Flip, Impossible), giữ K/GRAB để grab (giữ càng lâu càng nhiều điểm), ← → hoặc ⟲ ⟳ để lộn vòng. Mỗi động tác trong một lần bay nhân điểm: 3 động tác = ×3.\n\nTiếp đất: phải xong flip, đã thả grab và lộn tròn vòng (bội số 360°) – nếu không bạn sẽ ngã và mất combo. Lặp lại một động tác vừa làm sẽ bị giảm điểm, hãy đa dạng!\n\nThanh cam đầy: FLIP khi đang giữ GRAB = tuyệt chiêu 3.000 điểm. Sự nghiệp: mỗi lượt 60 giây, hoàn thành mục tiêu (điểm, độ cao, combo, chữ S-K-A-T-E…) để mở công viên và ván mới. 2 người: thay phiên, ai nhiều điểm hơn thắng.",
+  "help_en": "Pump: hold ↓ (or touch and hold the screen) on the curved parts of the pipe – steady pumping sends you higher. Launching off the coping is when tricks happen.\n\nIn the air: Space/FLIP for flips (hold ↑ or ↓ for 360 Flip / Impossible), hold K/GRAB to grab (longer = more points), ← → or ⟲ ⟳ to loop. Every trick in one air multiplies: 3 tricks = ×3.\n\nLanding: the flip must be finished, the grab released and your loop complete (multiple of 360°) – otherwise you bail and lose the combo. Repeating a recent trick scores less, so mix it up!\n\nFull orange bar: FLIP while holding GRAB = 3,000-point special. Career: 60-second runs, complete goals (score, height, combos, S-K-A-T-E letters…) to unlock parks and boards. 2 players: take turns, higher score wins.",
+  "controls": {
+    "keyboard": "↓ lấy đà · ← → lộn vòng · Space flip (↑/↓ đổi kiểu) · giữ K grab · Space khi giữ K = tuyệt chiêu · Tay cầm: LT/RT lấy đà, A flip, B grab",
+    "keyboard_en": "↓ pump · ← → loop · Space flip (↑/↓ variants) · hold K grab · Space while holding K = special · Gamepad: LT/RT pump, A flip, B grab",
+    "touch": "Giữ màn hình ở đoạn cong để lấy đà · ⟲ ⟳ lộn vòng · FLIP · giữ GRAB",
+    "touch_en": "Hold the screen on curves to pump · ⟲ ⟳ loop · FLIP · hold GRAB"
+  },
+  "achievements": [
+    { "id": "skate", "icon": "🔤", "name": "S-K-A-T-E", "name_en": "S-K-A-T-E", "desc": "Nhặt đủ 5 chữ trong một lượt", "desc_en": "Collect all 5 letters in one run" },
+    { "id": "big", "icon": "💥", "name": "Cú bay 10 nghìn", "name_en": "10K air", "desc": "Một lần bay được 10.000 điểm", "desc_en": "Score 10,000 in a single air" },
+    { "id": "combo5", "icon": "🔗", "name": "Combo ×5", "name_en": "×5 combo", "desc": "5 động tác trong một lần bay", "desc_en": "5 tricks in one air" },
+    { "id": "flip720", "icon": "🌀", "name": "Lộn 720°", "name_en": "720 loop", "desc": "Tiếp đất cú lộn 720°", "desc_en": "Land a 720° loop" },
+    { "id": "air5", "icon": "🚀", "name": "Bay 5 mét", "name_en": "5 m air", "desc": "Bay cao 5 mét khỏi thành ván", "desc_en": "Get 5 m above the coping" },
+    { "id": "special", "icon": "🌪️", "name": "Tuyệt chiêu", "name_en": "Special", "desc": "Tiếp đất một tuyệt chiêu", "desc_en": "Land a special trick" },
+    { "id": "goals15", "icon": "🎯", "name": "15 mục tiêu", "name_en": "15 goals", "desc": "Hoàn thành 15 mục tiêu", "desc_en": "Complete 15 goals" },
+    { "id": "goals30", "icon": "👑", "name": "Huyền thoại ván trượt", "name_en": "Skate legend", "desc": "Hoàn thành cả 30 mục tiêu", "desc_en": "Complete all 30 goals" },
+    { "id": "gold", "icon": "🛹", "name": "Ván Hoàng Kim", "name_en": "Golden deck", "desc": "Trượt bằng ván Hoàng Kim", "desc_en": "Ride the Golden board" },
+    { "id": "duo", "icon": "🤝", "name": "So tài", "name_en": "Showdown", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" }
+  ],
+  "cats": ["duo"]
+}
