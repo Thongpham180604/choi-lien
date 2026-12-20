@@ -1,0 +1,120 @@
+{
+  "name": "Đỗ Xe Tài Tình",
+  "name_en": "Park Pro",
+  "desc": "Thử thách đỗ xe nhìn từ trên cao: 30 bãi đỗ từ dễ đến khó với đỗ thẳng, lùi chuồng, đỗ song song, đỗ chéo, lượn cọc và vào gara. Cảm biến lùi kêu bíp, đổ nón bị trừ sao, đỗ càng ngay ngắn càng nhiều sao. Mua xe mới, đổi màu sơn và thách bạn bè giành một chỗ đỗ duy nhất.",
+  "desc_en": "Top-down parking challenge: 30 lots from easy to tricky with bay, reverse, parallel, angled, slalom and garage parking. Sensors beep as you close in, knocked cones cost stars and a neater park earns more. Buy new cars, repaint them and race a friend for the only free spot.",
+  "cat": "action",
+  "tags": [
+    "do xe",
+    "parking",
+    "lai xe",
+    "xe hoi",
+    "car",
+    "driving",
+    "2 nguoi",
+    "lui chuong"
+  ],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": false,
+  "order": 249,
+  "added": "2026-12-20",
+  "modes": [
+    {
+      "id": "stars",
+      "name": "Tổng sao",
+      "name_en": "Total stars"
+    }
+  ],
+  "help": "Lái xe vào ô đỗ màu xanh và dừng hẳn trong ô khoảng 1 giây. Nút TIẾN và LÙI để ga (nhả ra là xe tự phanh), ◀ ▶ để đánh lái. Cảm biến kêu bíp càng nhanh khi càng gần vật cản.\n\nMỗi màn có thời gian chuẩn. Đỗ trong thời gian chuẩn, không đổ nón và không va chạm để được 3 sao; va chạm 3 lần trở lên chỉ còn 1 sao. Màn có mũi tên trong ô bắt buộc đỗ đúng chiều (ví dụ lùi đuôi vào).\n\nSao mở khóa màn mới, xu mua xe nhỏ gọn, xe thể thao, SUV và màu sơn. 2 người: hai xe cùng giành một chỗ đỗ duy nhất, ai đỗ xong trước thắng.",
+  "help_en": "Drive into the green bay and come to a full stop inside it for about 1 second. FWD and REV buttons accelerate (release to brake), ◀ ▶ steer. Sensors beep faster as you get closer to obstacles.\n\nEach level has a par time. Park within par without knocking cones or bumping anything for 3 stars; 3 or more bumps leaves just 1 star. Bays with an arrow must be entered the right way round (e.g. backed in).\n\nStars unlock new levels, coins buy the mini, sports car, SUV and paints. 2 players: two cars race for the one free spot, first to park wins.",
+  "controls": {
+    "keyboard": "↑ ↓ (W S): tiến / lùi · ← → (A D): lái · 2 người: W A S D và phím mũi tên · Tay cầm: cần trái lái, RT tiến, LT lùi",
+    "keyboard_en": "↑ ↓ (W S): forward / reverse · ← → (A D): steer · 2 players: W A S D and arrow keys · Gamepad: left stick steer, RT forward, LT reverse",
+    "touch": "◀ ▶ đánh lái · TIẾN / LÙI để chạy",
+    "touch_en": "◀ ▶ steer · FWD / REV to drive"
+  },
+  "achievements": [
+    {
+      "id": "first",
+      "icon": "🅿️",
+      "name": "Lần đỗ đầu tiên",
+      "name_en": "First park",
+      "desc": "Hoàn thành một màn",
+      "desc_en": "Complete a level"
+    },
+    {
+      "id": "perfect",
+      "icon": "⭐",
+      "name": "Hoàn hảo",
+      "name_en": "Perfect",
+      "desc": "Đạt 3 sao một màn",
+      "desc_en": "Get 3 stars on a level"
+    },
+    {
+      "id": "parallel",
+      "icon": "↔️",
+      "name": "Vua đỗ song song",
+      "name_en": "Parallel king",
+      "desc": "3 sao một màn đỗ song song",
+      "desc_en": "3 stars on a parallel level"
+    },
+    {
+      "id": "garage",
+      "icon": "🏠",
+      "name": "Về nhà",
+      "name_en": "Home sweet home",
+      "desc": "Đỗ xe vào gara",
+      "desc_en": "Park in a garage"
+    },
+    {
+      "id": "clean5",
+      "icon": "🧼",
+      "name": "Tay lái sạch",
+      "name_en": "Clean driver",
+      "desc": "5 màn liên tiếp không va chạm",
+      "desc_en": "5 levels in a row without a crash"
+    },
+    {
+      "id": "half",
+      "icon": "🚗",
+      "name": "Nửa chặng đường",
+      "name_en": "Halfway",
+      "desc": "Hoàn thành 15 màn",
+      "desc_en": "Complete 15 levels"
+    },
+    {
+      "id": "all",
+      "icon": "🏆",
+      "name": "Bậc thầy đỗ xe",
+      "name_en": "Parking master",
+      "desc": "Hoàn thành cả 30 màn",
+      "desc_en": "Complete all 30 levels"
+    },
+    {
+      "id": "suv",
+      "icon": "🚙",
+      "name": "Xe to",
+      "name_en": "Big wheels",
+      "desc": "Mua chiếc SUV",
+      "desc_en": "Buy the SUV"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Giành chỗ",
+      "name_en": "Spot fight",
+      "desc": "Chơi xong một trận 2 người",
+      "desc_en": "Finish a 2-player match"
+    }
+  ],
+  "cats": [
+    "duo"
+  ]
+}
