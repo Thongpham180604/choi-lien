@@ -1,0 +1,38 @@
+{
+  "name": "Chạy Parkour Phố",
+  "name_en": "Parkour City Run",
+  "desc": "Chạy tự động trên mái nhà thành phố: nhảy qua khe, trượt dưới ống gió, chạy tường, đu dây cáp, lộn nhào tiếp đất và nhào lộn trên không để ghi combo. 4 khu phố đổi cảnh, nhiệm vụ lên hạng nhân điểm, 8 bộ trang phục.",
+  "desc_en": "Auto-run across the city rooftops: leap gaps, slide under vents, wall-run, ride ziplines, roll your landings and flip in mid-air for combos. 4 changing districts, rank-up missions that multiply your score and 8 outfits.",
+  "cat": "action",
+  "cats": ["action"],
+  "tags": ["parkour", "chay", "runner", "vo tan", "endless", "mai nha", "nhao lon", "nhiem vu", "trang phuc"],
+  "duration": "1–5",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": false,
+  "order": 257,
+  "added": "2026-12-20",
+  "cardMode": "score",
+  "modes": [{ "id": "score", "name": "Điểm cao", "name_en": "High score" }],
+  "help": "Bạn tự động chạy về phía trước, nhân viên bảo vệ đuổi phía sau. Vấp ngã hay chạy chậm thì thanh truy đuổi đầy dần – bị bắt hoặc rơi xuống phố là hết lượt.\n\nNHẢY để vượt khe và chướng ngại, giữ lâu nhảy cao hơn. Đang trên không bấm NHẢY lần nữa để nhào lộn (phải xoay xong trước khi chạm đất). TRƯỢT để chui dưới ống gió và drone. Ngay trước khi tiếp đất từ chỗ cao, bấm TRƯỢT để lộn nhào – giữ nguyên tốc độ và được điểm.\n\nTấm tường xanh: nhảy vào để chạy tường. Dây cáp: chạm vào để đu xuống thật nhanh. Bệ bật nhảy hất bạn lên cao. Vật phẩm: nam châm hút xu, khiên đỡ một lần vấp, nhân đôi xu.\n\nMỗi lần hoàn thành cả 3 nhiệm vụ, bạn lên hạng: hệ số điểm tăng và nhận thêm xu. Dùng xu mua trang phục trong Tủ đồ.",
+  "help_en": "You run forward automatically with security on your tail. Stumble or slow down and the chase meter fills – get caught or fall to the street and the run ends.\n\nJUMP over gaps and obstacles; hold for a higher jump. Tap JUMP again in mid-air to flip (finish the spin before landing). SLIDE under vents and drones. Just before landing from a big drop, tap SLIDE to roll – keep your speed and score points.\n\nBlue wall panels: jump into them to wall-run. Ziplines: touch to ride down fast. Jump pads launch you high. Power-ups: coin magnet, a shield that absorbs one stumble, double coins.\n\nComplete all 3 missions to rank up: your score multiplier grows and you earn bonus coins. Spend coins on outfits in the Wardrobe.",
+  "controls": {
+    "keyboard": "Space / W / ↑ / K nhảy (giữ để nhảy cao, bấm trên không để nhào lộn) · S / ↓ / J trượt và lộn nhào tiếp đất",
+    "keyboard_en": "Space / W / ↑ / K jump (hold for height, tap in air to flip) · S / ↓ / J slide and roll on landing",
+    "touch": "Nút NHẢY bên phải (bấm trên không để nhào lộn) · Nút TRƯỢT bên trái (bấm khi sắp chạm đất để lộn nhào)",
+    "touch_en": "JUMP button on the right (tap in air to flip) · SLIDE button on the left (tap just before landing to roll)"
+  },
+  "achievements": [
+    { "id": "combo10", "icon": "🔥", "name": "Chuỗi lửa", "name_en": "On fire", "desc": "Đạt combo x10", "desc_en": "Reach a x10 combo" },
+    { "id": "km1", "icon": "🏃", "name": "Một cây số", "name_en": "One kilometre", "desc": "Chạy 1000m trong một lượt", "desc_en": "Run 1000m in one run" },
+    { "id": "km3", "icon": "🌃", "name": "Xuyên thành phố", "name_en": "Across the city", "desc": "Chạy 3000m trong một lượt", "desc_en": "Run 3000m in one run" },
+    { "id": "flips", "icon": "🤸", "name": "Nghệ sĩ nhào lộn", "name_en": "Flip artist", "desc": "10 cú nhào lộn trong một lượt", "desc_en": "Land 10 flips in one run" },
+    { "id": "acro", "icon": "🧗", "name": "Người nhện phố", "name_en": "Street acrobat", "desc": "10 lần chạy tường hoặc đu dây trong một lượt", "desc_en": "10 wall-runs or ziplines in one run" },
+    { "id": "rank5", "icon": "⭐", "name": "Hạng 5", "name_en": "Rank 5", "desc": "Lên hạng 5", "desc_en": "Reach rank 5" },
+    { "id": "rank10", "icon": "🌟", "name": "Huyền thoại mái nhà", "name_en": "Rooftop legend", "desc": "Lên hạng 10", "desc_en": "Reach rank 10" },
+    { "id": "marathon", "icon": "🏅", "name": "Marathon", "name_en": "Marathon", "desc": "Tổng cộng chạy 20 km", "desc_en": "Run 20 km in total" },
+    { "id": "closet", "icon": "👕", "name": "Tủ đồ đầy", "name_en": "Full closet", "desc": "Sở hữu cả 8 trang phục", "desc_en": "Own all 8 outfits" }
+  ]
+}
