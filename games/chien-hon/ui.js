@@ -923,3 +923,61 @@ function gshop(kind, build, parent) { const list = build(), out = [], seen = new
   return out; }
 export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };
 modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb }); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
+
+// ---------- điều hướng menu bằng phím mũi tên / tay cầm (W14) ----------
+// Mũi tên: chuyển tiêu điểm theo không gian (phần tử gần nhất theo hướng); Enter/Space/A: bấm; Esc/Backspace/B: lùi một màn; Q/E, [ ], LB/RB: đổi thẻ (tab).
+const navScope = () => { const pz = document.querySelector('.hub-ov.dsq-pause'); if (pz && pz.isConnected && getComputedStyle(pz).display !== 'none') return pz; if (root.hidden || !root.firstChild) return null; return root.querySelector('.sheetbg') || root; };
+const navVis = (e) => { if (e.disabled || e.closest('[hidden],[inert]')) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < innerHeight + 400; };
+function navItems(sc) { return [...sc.querySelectorAll('button, input:not([type=hidden]), select, [tabindex="0"], a[href]')].filter(navVis); }
+function navScroll(e) { // cuộn khung chứa (không dùng scrollIntoView: trên iPhone trong iframe nó kéo cả trang)
+  const hc = e.closest('.chips.scroll, .tabs, .modes, .labbar .lbody'); if (hc && hc.scrollWidth > hc.clientWidth) { const a = hc.getBoundingClientRect(), r = e.getBoundingClientRect(); if (r.left < a.left + 24) hc.scrollLeft -= a.left + 40 - r.left; else if (r.right > a.right - 24) hc.scrollLeft += r.right - a.right + 40; }
+  let sc = e.parentElement; while (sc && sc !== document.body) { const cs = getComputedStyle(sc); if (/(auto|scroll)/.test(cs.overflowY) && sc.scrollHeight > sc.clientHeight + 2) break; sc = sc.parentElement; }
+  if (!sc || sc === document.body) return; const a = sc.getBoundingClientRect(), r = e.getBoundingClientRect(), hd = sc.querySelector(':scope > .scr > .hd'), top = a.top + (hd ? hd.offsetHeight : 0) + 8, bot = a.bottom - 70;
+  if (r.top < top) sc.scrollTop -= top - r.top; else if (r.bottom > bot) sc.scrollTop += Math.min(r.top - top, r.bottom - bot); }
+function navFocus(e, sc) { (sc.classList.contains('hub-ov') ? sc : root).classList.add('kbnav'); try { e.focus({ preventScroll: true, focusVisible: true }); } catch (err) { e.focus(); } navScroll(e); }
+function navMove(dx, dy) {
+  const sc = navScope(); if (!sc) return false; const items = navItems(sc); if (!items.length) return false; const cur = document.activeElement;
+  if (!items.includes(cur) || !(sc.classList.contains('kbnav') || root.classList.contains('kbnav'))) { navFocus(items.find((e) => e.classList.contains('primary') || e.classList.contains('pri')) || items.find((e) => !e.classList.contains('back')) || items[0], sc); return true; }
+  const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = null, bs = 1e9;
+  for (const e of items) { if (e === cur || e.contains(cur) || cur.contains(e)) continue; const r = e.getBoundingClientRect();
+    const main = dx ? (dx > 0 ? r.left - a.right + a.width * 0.5 : a.left - r.right + a.width * 0.5) : (dy > 0 ? r.top - a.bottom + a.height * 0.5 : a.top - r.bottom + a.height * 0.5); if (main <= 0) continue;
+    const ov = dx ? Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) : Math.min(r.right, a.right) - Math.max(r.left, a.left), cross = dx ? Math.abs(r.top + r.height / 2 - ay) : Math.abs(r.left + r.width / 2 - ax);
+    const s = main + (ov > 0 ? 0 : cross * 2 + 40); if (s < bs) { bs = s; best = e; } }
+  if (best) navFocus(best, sc); return !!best; }
+function navBack() { const sc = navScope(); if (!sc) return false;
+  if (sc.classList.contains('hub-ov')) { const r = sc.querySelector('[data-a="resume"], .pz-b.pri'); if (r) { r.click(); return true; } return false; }
+  const b = sc.querySelector('[data-a="xsheet"], [data-a="sclose"].back, .hd .back'); if (sc.classList.contains('sheetbg')) { closeSheet(); return true; } if (b) { b.click(); return true; } return false; }
+function navTab(d) { const sc = navScope(); if (!sc) return false; const tb = sc.querySelector('.tabs, .pz-tabs'); if (!tb) return false; const bs = [...tb.querySelectorAll('button')].filter(navVis), i = bs.findIndex((b) => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true'); const n = bs[(Math.max(0, i) + d + bs.length) % bs.length]; if (!n || n === bs[i]) return false; n.click(); return true; }
+let navHintEl = null, navHintT = 0;
+function navHint(pad) { if (!navHintEl) { navHintEl = document.createElement('div'); navHintEl.className = 'navhint'; navHintEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(navHintEl); }
+  navHintEl.innerHTML = pad ? `<span><b>A</b>${T('Chọn', 'Select')}</span><span><b>B</b>${T('Lùi', 'Back')}</span><span><b>LB RB</b>${T('Đổi thẻ', 'Tabs')}</span>` : `<span><b>↵</b>${T('Chọn', 'Select')}</span><span><b>Esc</b>${T('Lùi', 'Back')}</span><span><b>Q E</b>${T('Đổi thẻ', 'Tabs')}</span>`;
+  navHintEl.classList.add('on'); clearTimeout(navHintT); navHintT = setTimeout(() => navHintEl.classList.remove('on'), 2600); }
+const NAVK = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+addEventListener('keydown', (e) => { const sc = navScope(); if (!sc || e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target, typing = t && (t.tagName === 'INPUT' && t.type !== 'range' && t.type !== 'checkbox' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+  const d = NAVK[e.key];
+  if (d) { if (typing && d[0]) return; if (t && t.type === 'range' && d[0]) return; if (navMove(d[0], d[1])) { e.preventDefault(); e.stopPropagation(); if (!sc.classList.contains('hub-ov')) navHint(false); } return; }
+  if (typing) return;
+  if ((e.key === 'Enter' || e.key === ' ') && t && t.tagName === 'BUTTON' && sc.contains(t)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) t.click(); return; }
+  if ((e.key === 'Escape' || e.key === 'Backspace') && sc !== root.querySelector('.sheetbg') && !sc.classList.contains('hub-ov') && root.querySelector('.hd .back')) { e.preventDefault(); e.stopPropagation(); root.querySelector('.hd .back').click(); return; }
+  if (!sc.classList.contains('hub-ov') && (e.code === 'KeyQ' || e.code === 'BracketLeft' || e.code === 'KeyE' || e.code === 'BracketRight')) { if (navTab(e.code === 'KeyQ' || e.code === 'BracketLeft' ? -1 : 1)) { e.preventDefault(); e.stopPropagation(); } }
+}, true);
+addEventListener('pointerdown', () => { root.classList.remove('kbnav'); const pz = document.querySelector('.hub-ov.kbnav'); if (pz) pz.classList.remove('kbnav'); }, true);
+// tay cầm: chỉ thăm dò khi đã có tay cầm và đang ở menu / bảng tạm dừng (không tốn gì khi chơi bằng chạm)
+let padOn = 0, padRAF = 0; const padHeld = {}, padRep = {};
+addEventListener('gamepadconnected', () => { padOn++; if (!padRAF) padRAF = requestAnimationFrame(padPoll); });
+addEventListener('gamepaddisconnected', () => { padOn = Math.max(0, padOn - 1); });
+function padPoll(now) { padRAF = 0; if (!padOn) return; padRAF = requestAnimationFrame(padPoll); const sc = navScope(); if (!sc) { for (const k in padHeld) padHeld[k] = 1; return; }
+  const gs = navigator.getGamepads ? navigator.getGamepads() : []; let g = null; for (const x of gs) if (x && x.connected !== false) { g = x; break; } if (!g) return;
+  const B = (i) => !!(g.buttons[i] && g.buttons[i].pressed), ax = g.axes[0] || 0, ay = g.axes[1] || 0;
+  const st = { u: B(12) || ay < -0.55, d: B(13) || ay > 0.55, l: B(14) || ax < -0.55, r: B(15) || ax > 0.55, a: B(0), b: B(1), lb: B(4), rb: B(5), st: B(9) };
+  for (const k in st) { const on = st[k], was = padHeld[k]; if (!on) { padHeld[k] = 0; continue; } if (was === 1) continue; // 1 = giữ từ trước khi vào menu → bỏ qua đến khi nhả
+    const first = !was; if (!first && now < padRep[k]) continue; padHeld[k] = 2; padRep[k] = now + (first ? 380 : 110);
+    if (k === 'u' || k === 'd' || k === 'l' || k === 'r') { if (navMove(k === 'l' ? -1 : k === 'r' ? 1 : 0, k === 'u' ? -1 : k === 'd' ? 1 : 0) && !sc.classList.contains('hub-ov')) navHint(true); }
+    else if (!first) continue; else if (k === 'a') { const e = document.activeElement; if (e && sc.contains(e) && e !== sc) e.click(); else navMove(0, 1); }
+    else if (k === 'b') navBack(); else if (k === 'lb' || k === 'rb') navTab(k === 'lb' ? -1 : 1);
+    else if (k === 'st' && sc.classList.contains('hub-ov')) navBack(); } }
+// thanh lọc một dòng: lăn chuột dọc → cuộn ngang; mép mờ theo vị trí cuộn
+root.addEventListener('wheel', (e) => { const c = e.target.closest && e.target.closest('.chips.scroll'); if (!c || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || c.scrollWidth <= c.clientWidth + 2) return; const m = c.scrollWidth - c.clientWidth; if ((e.deltaY < 0 && c.scrollLeft <= 0) || (e.deltaY > 0 && c.scrollLeft >= m - 1)) return; e.preventDefault(); c.style.scrollBehavior = 'auto'; c.scrollLeft += e.deltaY; c.style.scrollBehavior = ''; }, { passive: false });
+function edgeMask(c) { const m = c.scrollWidth - c.clientWidth; c.classList.toggle('sn', m <= 2); c.classList.toggle('sl', m > 2 && c.scrollLeft > 4 && c.scrollLeft < m - 4); c.classList.toggle('se', m > 2 && c.scrollLeft >= m - 4); }
+root.addEventListener('scroll', (e) => { const c = e.target; if (c.classList && c.classList.contains('chips') && c.classList.contains('scroll')) edgeMask(c); }, true);
+new MutationObserver(() => { for (const c of root.querySelectorAll('.chips.filt.scroll')) { edgeMask(c); const on = c.querySelector('.chip.on'); if (on && on.offsetLeft + on.offsetWidth > c.clientWidth && !c.dataset.sc) { c.dataset.sc = 1; c.style.scrollBehavior = 'auto'; c.scrollLeft = on.offsetLeft - 40; c.style.scrollBehavior = ''; edgeMask(c); } } }).observe(root, { childList: true });
