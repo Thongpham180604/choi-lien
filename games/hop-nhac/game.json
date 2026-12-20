@@ -1,0 +1,35 @@
+{
+  "name": "Hộp Nhạc Ký Ức",
+  "name_en": "Memory Music Box",
+  "desc": "Chiếc hộp nhạc cũ đã quên những giai điệu của mình. Nghe kỹ, đục lỗ đúng nốt trên băng giấy để hộp nhạc chơi lại. 40 giai điệu trong 4 đĩa nhạc, mở khóa 6 nhạc cụ và tự sáng tác trong xưởng nhạc.",
+  "desc_en": "An old music box has forgotten its songs. Listen closely and punch the right notes into the paper tape so the box can play them again. 40 melodies on 4 discs, 6 instruments to unlock and a free composer.",
+  "cat": "puzzle",
+  "tags": ["am nhac", "music", "nghe", "ear training", "giai dieu", "melody", "sang tac", "compose", "thu gian"],
+  "duration": "3–30",
+  "touch": true, "keyboard": true, "gamepad": false,
+  "players": [1],
+  "featured": false,
+  "order": 265,
+  "added": "2026-12-20",
+  "cardMode": "stars",
+  "scoreFormat": "number",
+  "modes": [{ "id": "stars", "name": "Tổng sao", "name_en": "Total stars" }],
+  "help": "Bật âm thanh để chơi!\n\nMỗi màn, hộp nhạc chơi một giai điệu mẫu. Băng giấy có 8 cột nốt (Đô Rê Mi Fa Son La Si Đố – nốt trầm bên trái, cao bên phải; trên máy ngang thì nốt cao ở trên) và mỗi hàng là một nhịp, chơi từ trên xuống.\n\n• Chạm một ô để đục lỗ (nghe luôn nốt đó), chạm lại để lấp. Kéo ngón tay để đục nhiều ô.\n• Nghe mẫu: nghe lại giai điệu bao nhiêu lần cũng được.\n• Băng của tôi: nghe thử băng bạn đã đục.\n• Kiểm tra: nhịp đúng sáng xanh, nhịp sai sáng đỏ.\n• Gợi ý: điền sẵn một nhịp đúng (mất 1 sao).\n\nSao: đúng ngay lần kiểm tra đầu = 3 sao, ≤3 lần = 2 sao. Mẹo: nghe hướng đi của giai điệu – đi lên hay xuống, liền bậc hay nhảy xa; hầu hết giai điệu kết thúc ở nốt Đô.\n\nĐĩa 1 dùng ít nốt và cho sẵn nốt đầu, đĩa 3 có nhịp nghỉ (để trống), đĩa 4 có hợp âm hai nốt. Sao mở đĩa mới và nhạc cụ mới. Trong Xưởng sáng tác, đục tự do 16 nhịp, đổi nhạc cụ, chỉnh tốc độ, lưu 4 ô, hoặc nạp giai điệu đã giải để phối lại.",
+  "help_en": "Turn the sound on!\n\nIn each level the box plays a melody. The paper tape has 8 note columns (C D E F G A B C – low on the left, high on the right; in landscape the high notes are on top) and each row is one step, played top to bottom.\n\n• Tap a cell to punch a hole (you hear the note), tap again to fill it. Drag to punch several.\n• Listen: hear the melody again, as often as you like.\n• My tape: hear what you've punched.\n• Check: correct steps glow green, wrong ones red.\n• Hint: fills one correct step (costs a star).\n\nStars: right on the first check = 3 stars, within 3 checks = 2. Tip: follow the melody's direction – up or down, step or leap; most melodies end on C.\n\nDisc 1 uses few notes and gives you the first note, disc 3 adds rests (empty steps), disc 4 adds two-note chords. Stars unlock discs and instruments. In the Composer punch 16 steps freely, change instrument and tempo, save 4 slots or load solved melodies to remix.",
+  "controls": {
+    "touch": "Chạm / kéo trên băng để đục lỗ · Nút dưới: nghe mẫu, nghe băng, kiểm tra, gợi ý, xóa",
+    "touch_en": "Tap / drag on the tape to punch · Bottom buttons: listen, my tape, check, hint, clear",
+    "keyboard": "Mũi tên: di chuyển · 1–8: đặt nốt rồi sang nhịp sau · Space: đục/lấp · Backspace: xóa nhịp · L: nghe mẫu · P: nghe băng · Enter: kiểm tra · H: gợi ý · Esc: quay lại",
+    "keyboard_en": "Arrows: move · 1–8: place a note and advance · Space: punch/fill · Backspace: clear step · L: listen · P: my tape · Enter: check · H: hint · Esc: back"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🎵", "name": "Nốt nhạc đầu tiên", "name_en": "First tune", "desc": "Giải giai điệu đầu tiên", "desc_en": "Solve your first melody" },
+    { "id": "perfect", "icon": "👂", "name": "Đôi tai vàng", "name_en": "Golden ears", "desc": "Đúng ngay lần kiểm tra đầu, không gợi ý", "desc_en": "Right on the first check without hints" },
+    { "id": "long", "icon": "📜", "name": "Băng dài", "name_en": "Long tape", "desc": "Giải giai điệu từ 14 nhịp", "desc_en": "Solve a melody of 14+ steps" },
+    { "id": "album1", "icon": "📦", "name": "Hộp gỗ nhỏ", "name_en": "Little box", "desc": "Giải hết đĩa đầu tiên", "desc_en": "Finish the first disc" },
+    { "id": "all", "icon": "🏰", "name": "Hộp nhạc hoàn chỉnh", "name_en": "Box restored", "desc": "Giải cả 40 giai điệu", "desc_en": "Solve all 40 melodies" },
+    { "id": "stars90", "icon": "🌟", "name": "Nhạc sĩ tài ba", "name_en": "Virtuoso", "desc": "Đạt 90 sao", "desc_en": "Earn 90 stars" },
+    { "id": "inst", "icon": "🎼", "name": "Dàn nhạc đủ bộ", "name_en": "Full orchestra", "desc": "Mở khóa cả 6 nhạc cụ", "desc_en": "Unlock all 6 instruments" },
+    { "id": "compose", "icon": "✍️", "name": "Nhà soạn nhạc", "name_en": "Composer", "desc": "Phát bản nhạc trong Xưởng sáng tác", "desc_en": "Play a tune in the Composer" }
+  ]
+}
