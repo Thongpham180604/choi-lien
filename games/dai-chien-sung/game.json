@@ -1,0 +1,37 @@
+{
+  "name": "Đại Chiến Súng Ống",
+  "name_en": "Gun Brawl Arena",
+  "desc": "Đấu súng một màn hình tốc độ cao: thùng vũ khí rơi bằng dù, giành lấy súng hoa cải, bazooka, súng bắn tỉa, laser, súng máy quay… và hất đối thủ xuống vực. 8 đấu trường với dung nham, cổng dịch chuyển, sàn băng, trọng lực thấp. Leo hạng với 8 đối thủ máy hoặc đấu 2 người.",
+  "desc_en": "Fast single-screen gun duels: weapon crates parachute in – grab the shotgun, bazooka, sniper, laser, minigun… and blast your rival off the stage. 8 arenas with lava, portals, slippery ice and low gravity. Climb a ladder of 8 CPU rivals or fight 2-player versus.",
+  "cat": "duo",
+  "cats": ["action"],
+  "tags": ["ban sung", "doi khang", "2 nguoi", "versus", "platform", "vu khi", "dau truong", "bot", "leo hang", "may"],
+  "duration": "2–6",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1, 2],
+  "featured": false,
+  "order": 256,
+  "added": "2026-12-20",
+  "cardMode": "ladder",
+  "modes": [{ "id": "ladder", "name": "Bậc leo hạng", "name_en": "Ladder rank" }],
+  "help": "Mỗi hiệp, hạ đối thủ bằng cách bắn hết máu hoặc hất họ rơi xuống vực, dung nham hay khỏi đoàn tàu. Ai thắng đủ số hiệp (3, 5 hoặc 7) trước sẽ thắng trận.\n\nAi cũng bắt đầu với súng lục vô hạn đạn. Thùng gỗ rơi bằng dù chứa vũ khí ngẫu nhiên: tiểu liên, súng hoa cải (đẩy lùi mạnh ở gần), súng bắn tỉa (một phát gần chết), bazooka và súng phóng lựu (nổ lan, đẩy văng), súng laser xuyên tức thời, súng máy quay (cần quay nòng, đi chậm khi bắn). Hết đạn sẽ trở lại súng lục. Hộp chữ thập trắng hồi máu.\n\nĐấu trường: Sân Thượng Đêm có vực giữa, Nhà Kho Cảng có bệ bật nhảy, Miệng Núi Lửa có dung nham, Phòng Thí Nghiệm có cổng dịch chuyển, Rừng Tre có gió đẩy, Nóc Tàu Tốc Hành không có sàn dưới, Đấu Trường Băng trơn trượt, Phi Thuyền Mặt Trăng trọng lực thấp.\n\nLeo hạng: đánh bại lần lượt 8 đối thủ máy, mỗi người một tính cách và độ khôn khác nhau.",
+  "help_en": "Each round, defeat your rival by draining their health or knocking them into a pit, the lava or off the train. First to win the set number of rounds (3, 5 or 7) takes the match.\n\nEveryone starts with an infinite pistol. Parachuting crates hold random weapons: SMG, shotgun (huge close-range knockback), sniper (near one-shot), bazooka and grenade launcher (splash and blast-back), instant piercing laser, and the minigun (spins up, slows you while firing). Run dry and you're back to the pistol. White cross boxes heal.\n\nArenas: Night Rooftop has a central pit, Dock Warehouse has jump pads, Volcano Rim has lava, Portal Lab has teleporters, Windy Bamboo pushes you around, Express Train has nothing below, Ice Coliseum is slippery and Moon Station has low gravity.\n\nLadder: beat 8 CPU rivals in turn, each with their own style and smarts.",
+  "controls": {
+    "keyboard": "1 người: A D hoặc ← → chạy · W / Space / K nhảy · S rơi qua sàn · J hoặc F bắn · 2 người: P1 W A S D + F bắn – P2 phím mũi tên + , bắn",
+    "keyboard_en": "Solo: A D or ← → move · W / Space / K jump · S drop through · J or F fire · Versus: P1 W A S D + F fire – P2 arrows + , fire",
+    "touch": "Cần trái chạy (gạt lên nhảy, gạt xuống rơi qua sàn) · NHẢY · BẮN · 2 người: mỗi người một bên màn hình với cần + BẮN + NHẢY",
+    "touch_en": "Left stick moves (flick up to jump, down to drop) · JUMP · FIRE · Versus: each player gets one side with a stick + FIRE + JUMP"
+  },
+  "achievements": [
+    { "id": "first", "icon": "🥇", "name": "Trận thắng đầu", "name_en": "First win", "desc": "Thắng một trận với máy", "desc_en": "Win a match against the CPU" },
+    { "id": "ladder4", "icon": "🪜", "name": "Nửa đường", "name_en": "Halfway up", "desc": "Vượt qua 4 đối thủ leo hạng", "desc_en": "Beat 4 ladder rivals" },
+    { "id": "ladder", "icon": "🏆", "name": "Vua đấu trường", "name_en": "Arena king", "desc": "Đánh bại Bóng Ma Vũ Trụ", "desc_en": "Defeat the Cosmic Phantom" },
+    { "id": "versus", "icon": "👥", "name": "Kình địch", "name_en": "Rivals", "desc": "Chơi xong một trận 2 người", "desc_en": "Finish a 2-player match" },
+    { "id": "ringout", "icon": "🕳️", "name": "Ra khỏi sàn", "name_en": "Ring out", "desc": "Thắng hiệp khi đối thủ rơi khỏi đấu trường", "desc_en": "Win a round by knocking your rival out" },
+    { "id": "flawless", "icon": "💎", "name": "Không tì vết", "name_en": "Flawless", "desc": "Thắng một hiệp mà không mất máu", "desc_en": "Win a round without taking damage" },
+    { "id": "sniper", "icon": "🎯", "name": "Một phát ăn ngay", "name_en": "One shot", "desc": "Hạ đối thủ bằng súng bắn tỉa", "desc_en": "Finish a rival with the sniper" },
+    { "id": "arsenal", "icon": "🧰", "name": "Kho vũ khí", "name_en": "Arsenal", "desc": "Nhặt đủ 7 loại vũ khí đặc biệt", "desc_en": "Pick up all 7 special weapons" }
+  ]
+}

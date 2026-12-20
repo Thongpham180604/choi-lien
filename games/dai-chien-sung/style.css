@@ -1,0 +1,27 @@
+:root { --bg0: #2a0f1a; --bg1: #0f1a3a; --ac: #ff5a4a; --ac2: #4f8aff; --ink: #1a0400; }
+.lgrid, .agrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; width: min(100%, 720px); }
+.lcard, .acard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border: 0; border-radius: 16px; color: #fff; font: inherit; cursor: pointer; transition: transform .15s; }
+.lcard { background: linear-gradient(170deg, color-mix(in srgb, var(--c) 35%, #1a1426), #120e1c); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 60%, transparent); }
+.lcard canvas { width: 64px; height: 64px; }
+.lcard b { font-size: .9rem; text-align: center; } .lcard small { font-size: .7rem; opacity: .75; text-align: center; }
+.lcard i { position: absolute; top: 6px; right: 9px; font-style: normal; }
+.lcard.done { box-shadow: inset 0 0 0 2px #ffde59; }
+.lcard[disabled], .acard[disabled] { filter: grayscale(.9) brightness(.5); cursor: default; }
+.lcard:hover:not([disabled]), .acard:hover, .lcard:focus-visible, .acard:focus-visible { transform: translateY(-3px); outline: 2px solid #fff; }
+.acard { min-height: 74px; justify-content: flex-end; align-items: flex-start; background: linear-gradient(160deg, var(--a), var(--b)); box-shadow: inset 0 -5px 0 var(--c); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.acard[aria-pressed="true"] { outline: 3px solid #ffde59; }
+.acard b { font-size: .9rem; } .acard small { font-size: .7rem; opacity: .9; }
+.w-tabs.modes { margin-top: 4px; }
+.w-tabs.modes .w-tab { min-height: 44px; justify-content: center; align-items: center; background: rgba(255,255,255,.08); font-size: .9rem; }
+.w-tabs.modes .w-tab[aria-pressed="true"] { background: linear-gradient(160deg, #ff8a3d, #ff4f4a); color: #1a0400; text-shadow: none; box-shadow: none; }
+.tp-btn[aria-label="fire"] { --bc: #ff5a4a; }
+.tp-stick.p1 .tp-knob { background: radial-gradient(circle at 35% 30%, #fff, #e8483a 70%); }
+.tp-stick.p2 .tp-knob { background: radial-gradient(circle at 35% 30%, #fff, #3a8ae8 70%); }
+.tp.duo { gap: 4px; padding-left: 6px; padding-right: 6px; }
+.tp.duo .tp-c { gap: 6px; }
+.tp.duo .tp-stick { min-width: 104px; }
+.tp.duo .tp-base { width: 104px; height: 104px; margin: -52px 0 0 -52px; }
+.tp.duo .tp-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
+.tp.duo .tp-btn.sm { width: 56px; height: 56px; font-size: .72rem; }
+.play.tp-ov .tp.duo .tp-base { margin-top: 0; }
+.w-tabs.modes .w-tab { flex: 1 1 0; min-width: 0; }
