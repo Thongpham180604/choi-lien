@@ -1,0 +1,37 @@
+{
+  "name": "Lâu Đài Bí Ẩn",
+  "name_en": "Secret Castle",
+  "desc": "Phiêu lưu khám phá một lâu đài cổ gồm 20 căn phòng nối liền: tìm Giày Gió để nhảy đôi, Áo Choàng Bóng để lướt phá tường nứt, Móng Vuốt để leo tường – mỗi năng lực mở ra lối đi mới. Hạ 3 trùm, tìm bình máu và ngọc ẩn giấu, xem bản đồ và săn 100%.",
+  "desc_en": "Explore an ancient castle of 20 interconnected rooms: find the Wind Boots to double jump, the Shadow Cloak to dash through cracked walls and the Climbing Claws to scale walls – each ability opens new paths. Defeat 3 bosses, find hidden heart vessels and gems, check the map and hunt for 100%.",
+  "cat": "action",
+  "cats": ["action"],
+  "tags": ["phieu luu", "kham pha", "metroidvania", "lau dai", "platform", "trum", "kiem", "ban do", "bi mat"],
+  "duration": "20–40",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": false,
+  "order": 259,
+  "added": "2026-12-20",
+  "cardMode": "score",
+  "modes": [{ "id": "score", "name": "Điểm phá đảo", "name_en": "Clear score" }],
+  "help": "Bạn là hiệp sĩ nhỏ lạc vào lâu đài của Chúa Tể Bóng Đêm. Đi qua mép màn hình để sang phòng bên cạnh; bản đồ (phím M hoặc nút 🗺️) ghi lại mọi phòng đã đến, đánh dấu tượng lưu 🗿, trùm 💀 và kho báu chưa lấy ✦.\n\nChém kẻ địch bằng kiếm; giữ ↑ để chém lên, đang trên không giữ ↓ để chém xuống – chém trúng kẻ địch hay gai sẽ bật nảy lên cao. Chạm tượng đá để lưu và hồi đầy máu. Rơi vào gai mất 1 tim và quay lại chỗ đứng an toàn; hết tim thì trở về tượng lưu gần nhất.\n\nNăng lực: Giày Gió (nhảy đôi) nằm sau Hiệp Sĩ Thạch Quỷ, Áo Choàng Bóng (lướt, phá tường nứt) ở Kho Vũ Khí, Móng Vuốt (bám và leo tường) sau Nhện Chúa. Tường có vết nứt có thể phá bằng cú lướt. 5 bình máu tăng tim tối đa, 17 viên ngọc rải khắp lâu đài.\n\nHạ Chúa Tể Bóng Đêm để phá đảo, sau đó có thể tiếp tục khám phá tìm 100%.",
+  "help_en": "You are a small knight lost in the Lord of Shadows' castle. Walk off the screen edge to reach the next room; the map (M key or 🗺️ button) records every room you've visited and marks save statues 🗿, bosses 💀 and uncollected treasure ✦.\n\nSlash foes with your sword; hold ↑ to slash upward and, in mid-air, hold ↓ to slash downward – hitting a foe or spikes bounces you up. Touch a stone statue to save and fully heal. Spikes cost 1 heart and return you to safe ground; lose every heart and you wake at the last statue.\n\nAbilities: the Wind Boots (double jump) lie beyond the Gargoyle Knight, the Shadow Cloak (dash, smashes cracked walls) waits in the Armory, the Climbing Claws (cling and climb walls) beyond the Broodmother. Cracked walls crumble to a dash. 5 heart vessels raise your max health and 17 gems are scattered around the castle.\n\nDefeat the Lord of Shadows to finish, then keep exploring for 100%.",
+  "controls": {
+    "keyboard": "← → hoặc A D đi · Space / K / Z nhảy · J / X chém (giữ ↑ hoặc ↓ để chém lên/xuống) · L / Shift / C lướt · ↓ + nhảy để xuống qua sàn gỗ · M / Tab bản đồ",
+    "keyboard_en": "← → or A D move · Space / K / Z jump · J / X slash (hold ↑ or ↓ to aim) · L / Shift / C dash · ↓ + jump to drop through wooden floors · M / Tab map",
+    "touch": "Cần trái di chuyển (gạt lên/xuống để chém lên/xuống, leo tường) · NHẢY · ⚔️ chém · LƯỚT · 🗺️ bản đồ",
+    "touch_en": "Left stick moves (push up/down to aim slashes and climb) · JUMP · ⚔️ slash · DASH · 🗺️ map"
+  },
+  "achievements": [
+    { "id": "boss1", "icon": "🗿", "name": "Đá vỡ", "name_en": "Stone broken", "desc": "Hạ Hiệp Sĩ Thạch Quỷ", "desc_en": "Defeat the Gargoyle Knight" },
+    { "id": "boss2", "icon": "🕷️", "name": "Gác chuông im tiếng", "name_en": "Silent belfry", "desc": "Hạ Nhện Chúa Gác Chuông", "desc_en": "Defeat the Belfry Broodmother" },
+    { "id": "win", "icon": "👑", "name": "Giải phóng lâu đài", "name_en": "Castle freed", "desc": "Hạ Chúa Tể Bóng Đêm", "desc_en": "Defeat the Lord of Shadows" },
+    { "id": "hearts", "icon": "❤️", "name": "Trái tim sắt", "name_en": "Iron heart", "desc": "Tìm đủ 5 bình máu", "desc_en": "Find all 5 heart vessels" },
+    { "id": "gems", "icon": "💎", "name": "Kẻ săn ngọc", "name_en": "Gem hunter", "desc": "Nhặt đủ 17 viên ngọc", "desc_en": "Collect all 17 gems" },
+    { "id": "full", "icon": "🗺️", "name": "Không còn bí mật", "name_en": "No secrets left", "desc": "Đạt 100% hoàn thành", "desc_en": "Reach 100% completion" },
+    { "id": "speed", "icon": "⏱️", "name": "Tốc hành", "name_en": "Speedrunner", "desc": "Phá đảo dưới 15 phút", "desc_en": "Finish in under 15 minutes" },
+    { "id": "deathless", "icon": "✨", "name": "Bất khả chiến bại", "name_en": "Undefeated", "desc": "Phá đảo mà không gục ngã lần nào", "desc_en": "Finish without falling once" }
+  ]
+}
