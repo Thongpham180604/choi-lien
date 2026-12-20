@@ -1,5 +1,11 @@
 // Thị Trấn Bông – xây thị trấn trên lưới 8×8: nhà ở sinh dân, cửa hàng ăn theo dân quanh nó, công viên làm dân vui, nhà máy ra tiền nhưng ồn ào. Mở đất, nâng cấp, lên hạng từ Làng tới Đô Thị. Thu thuế cả khi vắng mặt.
-import { idle, big, dur, Hub, T, text, panel, bong } from './idle.js';
+import { idle, big, dur, Hub, T, text, panel, bong, baked, vignette, glow, shadow } from './idle.js';
+let LAND = null;
+const SKY = baked(360, 600, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#9fd3ff'); g.addColorStop(0.35, '#cfe9ff'); g.addColorStop(1, '#e4f5d8'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const sun = c.createRadialGradient(300, 90, 4, 300, 90, 90); sun.addColorStop(0, 'rgba(255,246,200,.9)'); sun.addColorStop(1, 'rgba(255,246,200,0)'); c.fillStyle = sun; c.fillRect(0, 0, W, 220);
+  c.fillStyle = 'rgba(255,255,255,.85)'; for (const [x, y, r] of [[70, 92, 16], [92, 86, 20], [116, 94, 14], [230, 100, 12], [248, 96, 16], [266, 102, 11]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+  c.fillStyle = '#b5dca4'; c.beginPath(); c.moveTo(0, 130); for (let x = 0; x <= W; x += 20) c.lineTo(x, 112 + Math.sin(x * 0.03) * 10 + Math.sin(x * 0.011) * 8); c.lineTo(W, H); c.lineTo(0, H); c.fill(); vignette(c, W, H, 0.18, '40,60,40'); });
+
 const W = 360, H = 600, N = 8, TS = 42, GX = (W - N * TS) / 2, GY = 112;
 // [emoji, vi, en, giá, cấp thị trấn cần, mô tả vi, en]
 const B = { house: ['🏠', 'Nhà ở', 'House', 30, 1, 'Dân +5/cấp, vui thì thêm dân', '+5 people per level, more if happy'], shop: ['🏪', 'Cửa hàng', 'Shop', 80, 1, 'Thu tiền theo dân ở 8 ô quanh', 'Earns from people in the 8 tiles around'],
@@ -40,26 +46,26 @@ idle({
   },
   key(c, st, ui) { if (c === 'Escape') { ui.menu = null; ui.sel = -1; ui.confirm = false; } },
   draw(ctx, st, ui, api) { if (!CC) CC = calc(st); const c = CC;
-    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#cfe9ff'); g.addColorStop(1, '#e9f7e1'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    panel(ctx, 8, 8, W - 16, 62, 16, '#fff'); bong(ctx, 34, 40, 15);
+    SKY(ctx);
+    ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.roundRect(8, 11, W - 16, 62, 16); ctx.fill(); panel(ctx, 8, 8, W - 16, 62, 16, '#fff'); bong(ctx, 34, 40, 15);
     text(ctx, '🪙 ' + big(st.coins), 58, 32, 18, '#352d5c', 'left', 900); text(ctx, '+' + big(c.inc) + T('/giây', '/s') + '   👥 ' + big(c.P), 58, 54, 11.5, '#8a83a8', 'left', 800);
     const r = st.rank, nx = RANK[r + 1]; text(ctx, T(RANK[r][1], RANK[r][2]), W - 20, 30, 13, '#6c58bf', 'right', 900); if (nx) { panel(ctx, W - 120, 42, 100, 8, 4, '#ece6fb'); panel(ctx, W - 120, 42, Math.max(8, 100 * Math.min(1, c.P / nx[0])), 8, 4, '#7b68c8'); text(ctx, '→ ' + big(nx[0]) + ' 👥', W - 20, 62, 9.5, '#8a83a8', 'right', 800); }
     api.btn('info', 8, 76, 110, 30, T('⭐ Xây lại', '⭐ Rebuild') + (st.stars ? ' ' + st.stars : ''), { bg: '#f2c14e', fg: '#352d5c', size: 11.5 });
     text(ctx, Hub.isTouch ? T('Chạm ô để xây · chạm nhà để nâng cấp', 'Tap a tile to build · tap a building to upgrade') : T('Bấm ô để xây · bấm công trình để nâng cấp', 'Click a tile to build · click a building to upgrade'), 128, 96, 10, '#655e85', 'left', 700);
     // lưới
-    panel(ctx, GX - 6, GY - 6, N * TS + 12, N * TS + 12, 14, 'rgba(120,180,110,.35)');
+    if (!LAND) LAND = baked(W, H, (q) => drawLand(q, LAND.land)); LAND.land = st.land; LAND(ctx, st.land.join(''));
     for (let i = 0; i < N * N; i++) { const x = GX + (i % N) * TS, y = GY + Math.floor(i / N) * TS, b = st.g[i];
-      if (!st.land[i]) { ctx.fillStyle = (i + Math.floor(i / N)) % 2 ? '#a8cfa0' : '#9fc797'; ctx.fillRect(x, y, TS, TS); if (Math.random() < 0) {} text(ctx, '🌲', x + TS / 2, y + TS / 2 + 6, 15, 'rgba(0,0,0,.5)', 'center', 400); continue; }
-      ctx.fillStyle = (i + Math.floor(i / N)) % 2 ? '#c8e8b8' : '#bfe2ae'; ctx.fillRect(x, y, TS, TS);
+      if (!st.land[i]) continue;
       const h = c.hap[i]; if (ui.showHap && h) { ctx.fillStyle = h > 0 ? 'rgba(63,180,122,' + Math.min(0.5, h * 0.1) + ')' : 'rgba(232,83,111,' + Math.min(0.5, -h * 0.2) + ')'; ctx.fillRect(x, y, TS, TS); }
-      if (b) { const s = ui.pop && ui.pop.i === i ? 1 + ui.pop.t : 1; ctx.save(); ctx.translate(x + TS / 2, y + TS / 2); ctx.scale(s, s); text(ctx, B[b.k][0], 0, 9, 25, '#000', 'center', 400); ctx.restore();
-        if (b.l > 1) { for (let k = 0; k < b.l; k++) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(x + 6 + k * 6, y + TS - 5, 2.3, 0, 7); ctx.fill(); } }
+      if (b) { const s = ui.pop && ui.pop.i === i ? 1 + ui.pop.t : 1; shadow(ctx, x + TS / 2, y + TS - 9, 14, 4, 0.22); if (b.k === 'tower' || b.k === 'fountain') glow(ctx, x + TS / 2, y + TS / 2, 30, '#fff3b0', 0.4 + Math.sin(ui.t * 3) * 0.15); ctx.save(); ctx.translate(x + TS / 2, y + TS / 2); ctx.scale(s, s); text(ctx, B[b.k][0], 0, 9, 25, '#000', 'center', 400); ctx.restore();
+        if (b.l > 1) { ctx.fillStyle = 'rgba(53,45,92,.55)'; ctx.beginPath(); ctx.roundRect(x + 2, y + TS - 9, Math.min(TS - 4, b.l * 6 + 3), 8, 4); ctx.fill(); for (let k = 0; k < b.l; k++) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(x + 6 + k * 6, y + TS - 5, 2.3, 0, 7); ctx.fill(); } }
         if (b.k === 'house' && c.hap[i] > 0) text(ctx, '♥', x + TS - 7, y + 11, 9, '#e8536f', 'center', 900); if (b.k === 'house' && c.hap[i] < 0) text(ctx, '☹', x + TS - 7, y + 11, 10, '#655e85', 'center', 900); } }
-    if (ui.sel >= 0 && ui.menu) { const x = GX + (ui.sel % N) * TS, y = GY + Math.floor(ui.sel / N) * TS; ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, TS - 3, TS - 3); }
+    if (ui.sel >= 0 && ui.menu) { const x = GX + (ui.sel % N) * TS, y = GY + Math.floor(ui.sel / N) * TS; const pu = 1 + Math.sin(ui.t * 6) * 0.5; ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x + 1.5 - pu, y + 1.5 - pu, TS - 3 + pu * 2, TS - 3 + pu * 2, 6); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.stroke(); }
     api.btn('grid', GX, GY, N * TS, N * TS, '', { hidden: true });
+    if (!ui.ct || ui.t > ui.ct) { ui.ct = ui.t + 2.6; const earn = []; st.g.forEach((b, i) => { if (b && b.k !== 'house' && b.k !== 'park' && b.k !== 'fountain') earn.push(i); }); if (earn.length && c.inc > 0 && !ui.menu) { const i = earn[(Math.random() * earn.length) | 0]; api.P.text(GX + (i % N) * TS + TS / 2, GY + Math.floor(i / N) * TS + 4, '+' + big(c.inc * 2.6 / earn.length), '#e0a21e'); } }
     if (ui.pop) { ui.pop.t -= 1 / 60; if (ui.pop.t <= 0) ui.pop = null; }
     // bảng dưới
-    const yb = GY + N * TS + 10; panel(ctx, 8, yb, W - 16, H - yb - 8, 16, '#fff'); ui.showHap = ui.menu === 'build' || ui.menu === 'bld';
+    const yb = GY + N * TS + 10; ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.roundRect(8, yb + 3, W - 16, H - yb - 8, 16); ctx.fill(); panel(ctx, 8, yb, W - 16, H - yb - 8, 16, '#fff'); ui.showHap = ui.menu === 'build' || ui.menu === 'bld';
     if (!ui.menu) { text(ctx, T('Thị trấn của Bông', "Bông's town"), 20, yb + 26, 14, '#352d5c', 'left', 900); text(ctx, T('Dân vui (♥) thì nhà đông người hơn. Cửa hàng cạnh nhiều nhà', 'Happy homes (♥) hold more people. Shops next to many'), 20, yb + 50, 10.5, '#655e85', 'left', 700); text(ctx, T('thì thu nhiều tiền. Nhà máy kiếm đậm nhưng ồn ào.', 'houses earn more. Factories pay well but are noisy.'), 20, yb + 66, 10.5, '#655e85', 'left', 700);
       text(ctx, T('Hạng tiếp theo mở công trình mới.', 'Each new rank unlocks new buildings.'), 20, yb + 86, 10.5, '#8a83a8', 'left', 700); }
     if (ui.menu === 'land') { const cst = landCost(ui.sel); text(ctx, T('🌲 Đất rừng', '🌲 Wild land'), 20, yb + 28, 14, '#352d5c', 'left', 900); text(ctx, T('Khai hoang để mở rộng thị trấn', 'Clear it to grow your town'), 20, yb + 50, 11, '#655e85', 'left', 700);
@@ -80,3 +86,13 @@ idle({
       api.btn('no', 50, 318, 120, 42, T('Thôi', 'Cancel'), { bg: '#ece6fb', fg: '#6c58bf' }); api.btn('yes', W - 170, 318, 120, 42, T('Đồng ý', 'Confirm'), { bg: '#3fb47a' }); }
   }
 });
+
+function drawLand(c, land) { c.fillStyle = 'rgba(53,45,92,.18)'; c.beginPath(); c.roundRect(GX - 6, GY - 2, N * TS + 12, N * TS + 12, 14); c.fill(); c.fillStyle = '#8dbb7f'; c.beginPath(); c.roundRect(GX - 6, GY - 6, N * TS + 12, N * TS + 12, 14); c.fill();
+  let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < N * N; i++) { const x = GX + (i % N) * TS, y = GY + Math.floor(i / N) * TS, ch = (i + Math.floor(i / N)) % 2;
+    if (!land[i]) { c.fillStyle = ch ? '#8fbf84' : '#86b77b'; c.fillRect(x, y, TS, TS); for (let k = 0; k < 2; k++) { const tx = x + 11 + k * 18 + rnd() * 4, ty = y + 26 + (k ? -8 : 2); c.fillStyle = 'rgba(30,50,30,.18)'; c.beginPath(); c.ellipse(tx, ty + 9, 7, 2.5, 0, 0, 7); c.fill(); c.fillStyle = '#6b4a2e'; c.fillRect(tx - 1.2, ty + 2, 2.4, 6); for (let j = 0; j < 3; j++) { c.fillStyle = j ? (j === 1 ? '#3d8a4c' : '#4fa35d') : '#2f7340'; c.beginPath(); c.moveTo(tx, ty - 12 + j * 5); c.lineTo(tx - 8 + j, ty + 3 - j * 2); c.lineTo(tx + 8 - j, ty + 3 - j * 2); c.closePath(); c.fill(); } } continue; }
+    const gg = c.createLinearGradient(x, y, x, y + TS); gg.addColorStop(0, ch ? '#d2edc2' : '#c9e8b6'); gg.addColorStop(1, ch ? '#c2e3ae' : '#b9dda4'); c.fillStyle = gg; c.fillRect(x, y, TS, TS);
+    c.strokeStyle = 'rgba(80,140,70,.35)'; c.lineWidth = 1; for (let k = 0; k < 5; k++) { const bx = x + 4 + rnd() * (TS - 8), by = y + 6 + rnd() * (TS - 10); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + 1, by - 3); c.moveTo(bx + 2, by); c.lineTo(bx + 3.5, by - 2.5); c.stroke(); }
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.strokeRect(x + 0.5, y + 0.5, TS - 1, TS - 1); }
+  // mép đất đã mở: viền sáng
+  c.strokeStyle = 'rgba(255,250,220,.9)'; c.lineWidth = 2; for (let i = 0; i < N * N; i++) { if (!land[i]) continue; const xx = i % N, yy = (i / N) | 0, x = GX + xx * TS, y = GY + yy * TS; c.beginPath(); if (yy === 0 || !land[i - N]) { c.moveTo(x, y); c.lineTo(x + TS, y); } if (yy === N - 1 || !land[i + N]) { c.moveTo(x, y + TS); c.lineTo(x + TS, y + TS); } if (xx === 0 || !land[i - 1]) { c.moveTo(x, y); c.lineTo(x, y + TS); } if (xx === N - 1 || !land[i + 1]) { c.moveTo(x + TS, y); c.lineTo(x + TS, y + TS); } c.stroke(); } }

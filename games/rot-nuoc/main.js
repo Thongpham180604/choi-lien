@@ -27,7 +27,7 @@ function tap(x, y) {
 }
 function update(dt) {
   tg += dt; P.update(dt);
-  if (anim) { anim.t += dt; if (anim.t > 0.35) { const L = layout()[anim.to]; if (s[anim.to].length === CAP && run(s[anim.to]) === CAP) { P.burst(L.x + L.w / 2, L.y, COL[anim.c], 14, 110); Hub.sound.play('bonus'); } anim = null; if (solved(s)) win(); } }
+  if (anim) { anim.t += dt; if (anim.t > 0.35) { const L = layout()[anim.to]; if (s[anim.to].length === CAP && run(s[anim.to]) === CAP) { P.burst(L.x + L.w / 2, L.y, COL[anim.c], 14, 110); P.ring(L.x + L.w / 2, L.y - 10, COL[anim.c], 30, 0.4); P.spark(L.x + L.w / 2, L.y - 10, '#fff', 8, 160); Hub.sound.play('bonus'); } anim = null; if (solved(s)) win(); } }
 }
 function win() {
   done = true; Hub.sound.play('win'); P.burst(W / 2, H / 2, '#f2c14e', 40, 200);
@@ -37,12 +37,18 @@ function win() {
 function drawTube(ctx, b, t, lift) {
   const y = b.y - lift, seg = (b.h - 10) / CAP;
   ctx.save(); ctx.beginPath(); ctx.moveTo(b.x, y); ctx.lineTo(b.x, y + b.h - b.w / 2); ctx.arc(b.x + b.w / 2, y + b.h - b.w / 2, b.w / 2, Math.PI, 0, true); ctx.lineTo(b.x + b.w, y); ctx.closePath();
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill(); ctx.save(); ctx.clip();
-  t.forEach((c, k) => { ctx.fillStyle = COL[c]; ctx.fillRect(b.x, y + b.h - (k + 1) * seg, b.w, seg + 0.5); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(b.x, y + b.h - (k + 1) * seg, b.w, 3); });
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(b.x + 5, y + 6, 5, b.h - 20);
-  ctx.restore(); ctx.lineWidth = 3; ctx.strokeStyle = '#8a7fc4'; ctx.stroke(); ctx.restore();
-  ctx.fillStyle = '#8a7fc4'; ctx.fillRect(b.x - 4, y - 3, b.w + 8, 5);
+  ctx.fillStyle = 'rgba(53,45,92,.10)'; ctx.beginPath(); ctx.ellipse(b.x + b.w / 2, b.y + b.h + 6, b.w * 0.7, 5, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(b.x, y); ctx.lineTo(b.x, y + b.h - b.w / 2); ctx.arc(b.x + b.w / 2, y + b.h - b.w / 2, b.w / 2, Math.PI, 0, true); ctx.lineTo(b.x + b.w, y); ctx.closePath();
+  const gl = ctx.createLinearGradient(b.x, 0, b.x + b.w, 0); gl.addColorStop(0, 'rgba(255,255,255,.75)'); gl.addColorStop(0.5, 'rgba(255,255,255,.35)'); gl.addColorStop(1, 'rgba(220,214,245,.6)'); ctx.fillStyle = gl; ctx.fill(); ctx.save(); ctx.clip();
+  const tt = performance.now() / 1000;
+  t.forEach((c, k) => { const yy = y + b.h - (k + 1) * seg; ctx.fillStyle = COL[c]; ctx.fillRect(b.x, yy, b.w, seg + 0.5); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(b.x + b.w * 0.7, yy, b.w * 0.3, seg + 0.5);
+    if (k === t.length - 1) { ctx.fillStyle = COL[c]; ctx.beginPath(); ctx.moveTo(b.x, yy); for (let q = 0; q <= 8; q++) ctx.lineTo(b.x + b.w * q / 8, yy - 1.5 + Math.sin(tt * 4 + q * 0.9 + b.x) * 1.3); ctx.lineTo(b.x + b.w, yy + 4); ctx.lineTo(b.x, yy + 4); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(b.x, yy - 1, b.w, 2.5); } else { ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(b.x, yy, b.w, 2); } });
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.roundRect(b.x + 4, y + 6, 4, b.h - 24, 2); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(b.x + 10, y + 6, 2, b.h - 30);
+  ctx.restore(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#8a7fc4'; ctx.stroke(); ctx.restore();
+  const full = t.length === CAP && t.every((c) => c === t[0]);
+  if (full) { ctx.fillStyle = '#b98a5a'; ctx.beginPath(); ctx.roundRect(b.x + 3, y - 12, b.w - 6, 12, 3); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(b.x + 5, y - 10, b.w - 10, 2); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(b.x + b.w / 2, y - 18, 3 + Math.sin(tt * 4) * 0.6, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#8a7fc4'; ctx.beginPath(); ctx.roundRect(b.x - 4, y - 3, b.w + 8, 5, 2.5); ctx.fill();
 }
+const lifts = [];
 function render() {
   const ctx = C.ctx, g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f3eefb'); g.addColorStop(1, '#fdf8f2'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const L = layout();
@@ -50,9 +56,9 @@ function render() {
     let t = s[i];
     if (anim && i === anim.to && anim.t < 0.35) t = t.slice(0, t.length - anim.n + Math.floor(anim.n * Math.min(1, anim.t / 0.3)));
     if (anim && i === anim.from && anim.t < 0.35) t = t.concat(new Array(anim.n - Math.floor(anim.n * Math.min(1, anim.t / 0.3))).fill(anim.c));
-    drawTube(ctx, b, t, sel === i ? 18 : 0);
+    lifts[i] = (lifts[i] || 0) + ((sel === i ? 18 : 0) - (lifts[i] || 0)) * 0.3; drawTube(ctx, b, t, lifts[i]);
   });
-  if (anim && anim.t < 0.3) { const a = L[anim.from], b = L[anim.to]; ctx.strokeStyle = COL[anim.c]; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(a.x + a.w / 2, a.y - 8); ctx.quadraticCurveTo((a.x + b.x) / 2 + b.w / 2, Math.min(a.y, b.y) - 60, b.x + b.w / 2, b.y + 4); ctx.stroke(); }
+  if (anim && anim.t < 0.3) { const a = L[anim.from], b = L[anim.to]; ctx.lineCap = 'round'; ctx.strokeStyle = COL[anim.c]; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(a.x + a.w / 2, a.y - 8); ctx.quadraticCurveTo((a.x + b.x) / 2 + b.w / 2, Math.min(a.y, b.y) - 60, b.x + b.w / 2, b.y + 4); ctx.stroke(); }
   P.draw(ctx);
   text(ctx, T('Chạm ống để chọn, chạm ống khác để rót', 'Tap a tube, then another to pour'), W / 2, H - 22, 12, '#655e85', 'center', 700);
 }

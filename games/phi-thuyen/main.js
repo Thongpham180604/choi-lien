@@ -22,6 +22,16 @@ const SECTOR_T = 30;
 let sector = 0, regenT = 0, wallT = 8;
 let ship, rocks, items, parts, stars, t, score, starCount, spawnT, itemT, slowT, alive, started, keys = { l: false, r: false }, drag = null, shake = 0;
 
+// Nền mỗi khu vực vẽ sẵn một lần ở đúng độ phân giải (tinh vân, bụi sao) – mỗi khung hình chỉ cần drawImage
+const SKS = [['#120c2a', '#2b1a46', 'rgba(123,104,200,.35)', 'rgba(90,216,208,.12)'], ['#0c1430', '#1d2f5a', 'rgba(74,143,224,.35)', 'rgba(140,220,255,.16)'], ['#1e0c32', '#4a1d5e', 'rgba(200,90,220,.38)', 'rgba(246,166,197,.2)'], ['#1a1010', '#40202a', 'rgba(232,110,60,.3)', 'rgba(242,193,78,.12)'], ['#05040f', '#151030', 'rgba(90,70,180,.25)', 'rgba(232,83,111,.1)']];
+const bgCache = {}; let bgScale = 0;
+function sky(ctx, k) { const sc = Math.min(3, Math.max(1, ctx.getTransform().a)); if (sc !== bgScale) { bgScale = sc; for (const q in bgCache) delete bgCache[q]; }
+  let c = bgCache[k]; if (!c) { c = document.createElement('canvas'); c.width = Math.ceil((W + 20) * sc); c.height = Math.ceil((H + 20) * sc); const x = c.getContext('2d'); x.scale(sc, sc); x.translate(10, 10); const S = SKS[k];
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, S[0]); g.addColorStop(1, S[1]); x.fillStyle = g; x.fillRect(-10, -10, W + 20, H + 20);
+    for (const [cx, cy, r, col] of [[W * 0.2, H * 0.25, 240, S[2]], [W * 0.85, H * 0.7, 260, S[3]], [W * 0.6, H * 0.15, 140, S[3]]]) { const n = x.createRadialGradient(cx, cy, 0, cx, cy, r); n.addColorStop(0, col); n.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = n; x.fillRect(-10, -10, W + 20, H + 20); }
+    for (let i = 0; i < 300; i++) { x.fillStyle = 'rgba(255,255,255,' + (0.08 + ((i * 37) % 10) / 40).toFixed(2) + ')'; x.fillRect((i * 7919) % W, (i * 104729) % H, 1, 1); }
+    bgCache[k] = c; }
+  ctx.drawImage(c, -10, -10, W + 20, H + 20); }
 const bg = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 0.7 }));
 
 function reset() {
@@ -144,18 +154,16 @@ function render() {
   const ctx = view.ctx;
   ctx.save();
   if (shake && !Hub.reducedMotion) ctx.translate((Math.random() - 0.5) * 8 * shake * 4, (Math.random() - 0.5) * 8 * shake * 4);
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  const SK = [['#120c2a', '#2b1a46'], ['#0c1430', '#1d2f5a'], ['#1e0c32', '#4a1d5e'], ['#1a1010', '#40202a'], ['#05040f', '#151030']][Math.min(sector, 4)];
-  g.addColorStop(0, SK[0]); g.addColorStop(1, slowT > 0 ? '#1d3a5a' : SK[1]);
-  ctx.fillStyle = g; ctx.fillRect(-10, -10, W + 20, H + 20);
+  sky(ctx, Math.min(sector, 4)); if (slowT > 0) { ctx.fillStyle = 'rgba(60,140,220,.18)'; ctx.fillRect(-10, -10, W + 20, H + 20); }
   for (const s of bg) { ctx.fillStyle = `rgba(255,255,255,${0.3 + s.z * 0.6})`; ctx.fillRect(s.x, s.y, s.z * 2.2, s.z * 2.2); }
   // vật phẩm
   for (const it of items) {
     ctx.save(); ctx.translate(it.x, it.y);
     if (it.k === 'star') {
+      const tw = 1 + Math.sin(performance.now() / 160 + it.x) * 0.1; ctx.fillStyle = 'rgba(255,201,60,.22)'; ctx.beginPath(); ctx.arc(0, 0, 20 * tw, 0, 7); ctx.fill(); ctx.rotate(Math.sin(performance.now() / 400 + it.y) * 0.3); ctx.scale(tw, tw);
       ctx.fillStyle = '#ffc93c'; ctx.beginPath();
       for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 6 : 14; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-      ctx.fill();
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#e09a12'; ctx.lineWidth = 1.5; ctx.lineJoin = 'round'; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(-3, -4, 2.2, 0, 7); ctx.fill();
     } else {
       ctx.fillStyle = it.k === 'shield' ? '#2ec4b6' : '#8ab4ff';
       ctx.beginPath(); ctx.arc(0, 0, 15, 0, 7); ctx.fill();
@@ -173,23 +181,25 @@ function render() {
       ctx.fillStyle = '#e6f7ff'; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.fill(); continue;
     }
     ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot);
-    ctx.fillStyle = '#8d7b6c'; ctx.beginPath();
+    ctx.beginPath();
     r.pts.forEach((p, i) => { const x = Math.cos(p.a) * r.r * p.m, y = Math.sin(p.a) * r.r * p.m; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#6e5e52'; ctx.beginPath(); ctx.arc(-r.r * 0.25, -r.r * 0.2, r.r * 0.22, 0, 7); ctx.arc(r.r * 0.3, r.r * 0.25, r.r * 0.15, 0, 7); ctx.fill();
+    ctx.closePath(); ctx.fillStyle = '#8d7b6c'; ctx.fill(); ctx.rotate(-r.rot);
+    const lg = ctx.createRadialGradient(-r.r * 0.45, -r.r * 0.5, r.r * 0.1, 0, 0, r.r * 1.15); lg.addColorStop(0, 'rgba(255,230,200,.35)'); lg.addColorStop(0.55, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(10,5,20,.45)'); ctx.fillStyle = lg; ctx.fill(); ctx.rotate(r.rot);
+    ctx.strokeStyle = 'rgba(255,240,220,.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#6e5e52'; ctx.beginPath(); ctx.arc(-r.r * 0.25, -r.r * 0.2, r.r * 0.22, 0, 7); ctx.arc(r.r * 0.3, r.r * 0.25, r.r * 0.15, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(-r.r * 0.29, -r.r * 0.25, r.r * 0.12, 0, 7); ctx.fill();
     ctx.restore();
   }
   // phi thuyền
   if (alive) {
     ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.tilt);
-    if (started) { ctx.fillStyle = Math.random() < 0.5 ? '#ffc93c' : '#ff7a5c'; ctx.beginPath(); ctx.moveTo(-7, 16); ctx.lineTo(0, 30 + Math.random() * 10); ctx.lineTo(7, 16); ctx.fill(); }
-    ctx.fillStyle = '#a996e6'; ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(18, 16); ctx.lineTo(0, 9); ctx.lineTo(-18, 16); ctx.closePath(); ctx.fill();
+    if (started) { const fl = 30 + Math.random() * 10, fg = ctx.createLinearGradient(0, 14, 0, fl); fg.addColorStop(0, '#fff6c8'); fg.addColorStop(0.35, '#ffc93c'); fg.addColorStop(1, 'rgba(255,122,92,0)'); ctx.fillStyle = 'rgba(255,170,80,.25)'; ctx.beginPath(); ctx.ellipse(0, 22, 12, 16, 0, 0, 7); ctx.fill(); ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(-7, 14); ctx.quadraticCurveTo(0, fl + 6, 7, 14); ctx.fill(); }
+    { const hg = ctx.createLinearGradient(-18, 0, 18, 0); hg.addColorStop(0, '#7a64c8'); hg.addColorStop(0.5, '#c9bbf7'); hg.addColorStop(1, '#7a64c8'); ctx.fillStyle = hg; } ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(18, 16); ctx.lineTo(0, 9); ctx.lineTo(-18, 16); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(7, 4); ctx.lineTo(-7, 4); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#5bc0ff'; ctx.beginPath(); ctx.arc(0, -4, 4.5, 0, 7); ctx.fill();
-    if (ship.shield) { ctx.strokeStyle = 'rgba(46,196,182,.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.stroke(); }
+    if (ship.shield) { const sg = ctx.createRadialGradient(0, 0, 18, 0, 0, 30); sg.addColorStop(0, 'rgba(46,196,182,0)'); sg.addColorStop(1, 'rgba(46,196,182,.35)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(160,255,240,' + (0.65 + 0.25 * Math.sin(performance.now() / 120)).toFixed(2) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.stroke(); }
     ctx.restore();
   }
-  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.color; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  for (const p of parts) { const a = Math.min(1, p.life * 2); ctx.globalAlpha = a; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, 1 + 2.3 * a, 0, 6.2832); ctx.fill(); }
   ctx.globalAlpha = 1;
   ctx.restore();
   // HUD
@@ -204,6 +214,7 @@ function render() {
   if (slowT > 0) { glassIcon(ctx, hx, 46, 8, '#8ab4ff'); ctx.fillStyle = '#8ab4ff'; ctx.fillText(String(Math.ceil(slowT)), hx - 12, 39); }
   ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '700 11px "Be Vietnam Pro",system-ui'; ctx.fillText(T('Khu vực ', 'Sector ') + (sector + 1), 14, 58);
   if (!started && alive) {
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = 'rgba(28,22,58,.9)'; ctx.beginPath(); ctx.roundRect(22, H / 2 - 62, W - 44, 124, 22); ctx.fill(); ctx.restore(); ctx.strokeStyle = 'rgba(169,150,230,.5)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(22.75, H / 2 - 61.25, W - 45.5, 122.5, 21); ctx.stroke();
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '800 24px "Be Vietnam Pro",system-ui';
     ctx.fillText(T('Sẵn sàng cất cánh?', 'Ready for lift-off?'), W / 2, H / 2 - 40);
     ctx.font = '400 15px "Be Vietnam Pro",system-ui';

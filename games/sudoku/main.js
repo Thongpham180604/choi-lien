@@ -69,6 +69,7 @@ function render() {
     else if (sv && v === sv) cls += ' same';
     else if (peers.has(i)) cls += ' peer';
     if (bad.has(i)) cls += ' bad';
+    if (v && !st.puzzle[i] && e.dataset.v !== String(v)) cls += ' new'; e.dataset.v = v || '';
     e.className = cls;
     if (v) { e.textContent = v; e.setAttribute('aria-label', String(v)); }
     else if (st.notes[i]) {

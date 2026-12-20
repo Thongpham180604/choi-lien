@@ -32,7 +32,7 @@ arcade({
   idle(dt, g) { g.th += dt * 0.3; },
   draw(ctx, g, api) {
     const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#c9b8ff'); gr.addColorStop(1, '#f6c3d2'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    const off = BY - g.cam; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(W / 2 - 22, 0, 44, H);
+    const off = BY - g.cam; { const pg = ctx.createLinearGradient(W / 2 - 22, 0, W / 2 + 22, 0); pg.addColorStop(0, 'rgba(255,255,255,.35)'); pg.addColorStop(0.35, 'rgba(255,255,255,.85)'); pg.addColorStop(1, 'rgba(180,160,230,.55)'); ctx.fillStyle = pg; ctx.fillRect(W / 2 - 22, 0, 44, H); }
     const i0 = Math.max(0, Math.floor((g.cam - BY) / GAP) - 1), i1 = i0 + Math.ceil(H / GAP) + 2;
     for (let half = 0; half < 2; half++) for (let i = i1; i >= i0; i--) { const L = g.lv[i]; if (!L || L.gone) continue; const y = i * GAP + off + 6, hue = (i * 23) % 360;
       for (let k = 0; k < SEGN; k++) { const s = L.segs[k]; if (!s) continue; const a0 = k * TAU / SEGN + g.th, a1 = a0 + TAU / SEGN, mid = (a0 + a1) / 2, front = Math.sin(mid) > 0; if ((half === 0) === front) continue;
@@ -40,8 +40,8 @@ arcade({
         ctx.fillStyle = s === 2 ? '#f6a6c5' : 'hsl(' + hue + ',60%,' + (front ? 82 : 66) + '%)'; ctx.beginPath(); ctx.ellipse(W / 2, y, RX, RY, 0, a0, a1); ctx.ellipse(W / 2, y, RX - 44, RY - 12, 0, a1, a0, true); ctx.closePath(); ctx.fill(); }
       if (half === 1 && i === Math.floor((g.by + BR) / GAP) + 0) {} }
     for (const b of g.broken) { ctx.globalAlpha = 1 - b.t / 0.8; ctx.fillStyle = '#f2c14e'; for (let k = 0; k < 8; k++) { ctx.beginPath(); ctx.arc(W / 2 + Math.cos(k) * (RX * 0.6 + b.t * 200), b.y + off + Math.sin(k) * 20 + b.t * 300, 8, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
-    const sy = BY + (g.by - g.cam); ctx.fillStyle = g.smash ? '#f29c3c' : '#fff'; ctx.beginPath(); ctx.arc(W / 2, sy, BR, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.25)'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(W / 2 - 3.5, sy - 1, 1.8, 0, 7); ctx.arc(W / 2 + 3.5, sy - 1, 1.8, 0, 7); ctx.fill();
+    const sy = BY + (g.by - g.cam); ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.ellipse(W / 2 + 3, sy + BR * 0.9, BR * 0.9, BR * 0.3, 0, 0, 7); ctx.fill(); { const bg = ctx.createRadialGradient(W / 2 - BR * 0.35, sy - BR * 0.4, 1, W / 2, sy, BR); bg.addColorStop(0, '#fff'); bg.addColorStop(1, g.smash ? '#e07a20' : '#ddd6f0'); ctx.fillStyle = bg; } ctx.beginPath(); ctx.arc(W / 2, sy, BR, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.25)'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(W / 2 - 3.5, sy - 1, 1.8, 0, 7); ctx.arc(W / 2 + 3.5, sy - 1, 1.8, 0, 7); ctx.fill();
     if (g.smash) { ctx.strokeStyle = 'rgba(242,156,60,.5)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, sy, BR + 5, 0, 7); ctx.stroke(); }
-    text(ctx, String(g.score), W / 2, 56, 40, '#fff', 'center', 900); if (g.combo >= 2) text(ctx, '×' + g.combo, W / 2, 82, 16, '#fff6b0', 'center', 900);
+    ctx.save(); ctx.font = '900 40px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(80,50,140,.35)'; ctx.strokeText(String(g.score), W / 2, 56); ctx.restore(); text(ctx, String(g.score), W / 2, 56, 40, '#fff', 'center', 900); if (g.combo >= 2) text(ctx, '×' + g.combo, W / 2, 82, 16, '#fff6b0', 'center', 900);
   }
 });

@@ -1,5 +1,5 @@
 // Phím Đàn Rơi – chạm đúng phím tối đang rơi, đừng chạm ô trắng và đừng để phím trôi qua.
-import { Hub, T, canvas, pointer, keys, particles, text, prompt, seg, career } from './kit.js';
+import { Hub, T, canvas, pointer, keys, particles, text, prompt, seg, career, baked } from './kit.js';
 const W = 360, H = 600, LW = W / 4, TH = 150, C = canvas(W, H), P = particles();
 const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880];
 // Giao diện + nhạc cụ mở theo cấp
@@ -14,11 +14,15 @@ const CAR = career({
   ],
   unlocks: [{ lv: 2, vi: 'Giao diện Đêm', en: 'Night theme' }, { lv: 3, vi: 'Nhạc cụ Hộp nhạc', en: 'Music box sound' }, { lv: 4, vi: 'Giao diện Kẹo', en: 'Candy theme' }, { lv: 6, vi: 'Nhạc cụ Chuông', en: 'Bell sound' }, { lv: 7, vi: 'Giao diện Lá', en: 'Leaf theme' }]
 });
+// Nền mỗi giao diện vẽ sẵn: gradient nhẹ, vạch làn, vân giấy nhạc mờ
+const BG = THEMES.map((th, k) => baked(W, H, (c) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg); g.addColorStop(1, k === 1 ? '#14112a' : th.hit[0]); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.strokeStyle = th.ln; c.lineWidth = 1.5; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(i * LW, 0); c.lineTo(i * LW, H); c.stroke(); }
+  c.globalAlpha = 0.25; c.strokeStyle = th.ln; c.lineWidth = 1; for (let y = 40; y < H; y += 150) for (let k2 = 0; k2 < 5; k2++) { c.beginPath(); c.moveTo(0, y + k2 * 7); c.lineTo(W, y + k2 * 7); c.stroke(); } c.globalAlpha = 1; }));
 let theme = Hub.get('theme', 0); if (!CAR.has(THEMES[theme].lv)) theme = 0;
 const INST = () => (CAR.has(6) ? 2 : CAR.has(3) ? 1 : 0);
 function play(f) { const k = INST(); if (k === 0) { Hub.sound.tone(f, 0.3, 'triangle', 0.22); } else if (k === 1) { Hub.sound.tone(f * 2, 0.35, 'sine', 0.16); Hub.sound.tone(f * 4, 0.15, 'sine', 0.05); } else { Hub.sound.tone(f, 0.5, 'sine', 0.2); Hub.sound.tone(f * 2.76, 0.25, 'sine', 0.06); } }
 let mode = Hub.get('mode', 'classic'), s, state, tg = 0;
-function reset() { CAR.begin(); s = { tiles: [], y0: 0, speed: 380, n: 0, hit: 0, t: 0, note: 4, miss: null, flash: 0 }; for (let i = 0; i < 6; i++) add(); state = 'ready'; P.clear(); }
+function reset() { CAR.begin(); s = { tiles: [], y0: 0, speed: 380, n: 0, hit: 0, t: 0, note: 4, miss: null, flash: 0, lf: [0, 0, 0, 0], pop: 0 }; for (let i = 0; i < 6; i++) add(); state = 'ready'; P.clear(); }
 function add() { let lane; do lane = Math.floor(Math.random() * 4); while (s.tiles.length && s.tiles[s.tiles.length - 1].lane === lane && Math.random() < 0.7); s.tiles.push({ lane, row: s.n++, hit: false }); }
 const ty = (t) => H - TH * (t.row + 1) + s.y0;
 function press(lane, y) {
@@ -28,7 +32,7 @@ function press(lane, y) {
   if (lane === next.lane && (y == null || (y >= ty(next) - (mode === 'endless' ? 30 : 90) && y <= ty(next) + TH + (mode === 'endless' ? 30 : 90)))) {
     next.hit = true; s.hit++; s.note = Math.max(0, Math.min(SCALE.length - 1, s.note + [-2, -1, -1, 0, 1, 1, 2][Math.floor(Math.random() * 7)]));
     play(SCALE[s.note]); CAR.add('total'); if (mode === 'endless') CAR.max('endless', s.hit + 1); if (mode === 'rush') CAR.max('rush', s.hit + 1); if (s.hit % 4 === 0) Hub.sound.tone(SCALE[s.note] / 2, 0.4, 'sine', 0.12);
-    P.burst(lane * LW + LW / 2, ty(next) + TH / 2, '#b3a5f0', 6, 90, 0);
+    P.burst(lane * LW + LW / 2, ty(next) + TH / 2, '#b3a5f0', 6, 90, 0); P.ring(lane * LW + LW / 2, ty(next) + TH / 2, theme === 1 ? '#fde3a0' : '#7b68c8', 40, 0.35); s.lf[lane] = 1; s.pop = 1; if (s.hit % 10 === 0) P.text(W / 2, 110, s.hit + '!', THEMES[theme].ink, 22);
     add(); if (s.hit >= 100) Hub.unlock('t100'); if (s.hit >= 300) Hub.unlock('t300');
     if (mode === 'classic' && s.hit >= 50) finish();
   } else { s.miss = { lane, y: y == null ? ty(next) : Math.floor((y - s.y0) / TH) }; fail(T('Chạm nhầm ô trắng!', 'Wrong tile!')); }
@@ -37,7 +41,7 @@ function finish() { state = 'over'; const ms = Math.round(s.t * 1000); Hub.unloc
 function rushEnd() { if (state === 'over') return; state = 'over'; Hub.sound.play('win'); Hub.gameOver({ score: s.hit, mode, won: true, title: T('Hết giờ!', 'Time!'), lines: [s.hit + T(' phím trong 30 giây', ' tiles in 30 seconds')].concat(CAR.end(s.hit * 0.8)), delay: 300 }); }
 function fail(msg) { if (state === 'over') return; state = 'over'; s.flash = 1; Hub.sound.play('error'); Hub.vibrate(80); if (mode === 'classic') Hub.gameOver({ title: msg, lines: [s.hit + ' / 50'].concat(CAR.end(s.hit / 3)), delay: 700 }); else Hub.gameOver({ score: s.hit, mode, title: msg, lines: [s.hit + T(' phím', ' tiles')].concat(CAR.end(s.hit / 2.5)), delay: 700 }); }
 function update(dt) {
-  tg += dt; P.update(dt); s.flash = Math.max(0, s.flash - dt); if (state !== 'run') return;
+  tg += dt; P.update(dt); s.flash = Math.max(0, s.flash - dt); s.pop = Math.max(0, s.pop - dt * 6); for (let i = 0; i < 4; i++) s.lf[i] = Math.max(0, s.lf[i] - dt * 4); if (state !== 'run') return;
   s.t += dt;
   // 50 phím & Nước rút: bàn phím trôi theo từng lần chạm (đo tốc độ tay); Vô tận: phím tự rơi nhanh dần
   if (mode !== 'endless') { if (mode === 'rush' && s.t >= 30) return rushEnd(); const want = s.hit * TH; s.y0 += (want - s.y0) * Math.min(1, dt * 22); }
@@ -46,12 +50,20 @@ function update(dt) {
   s.tiles = s.tiles.filter((t) => ty(t) < H + TH || !t.hit);
 }
 function render() {
-  const ctx = C.ctx, th = THEMES[theme]; ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = th.ln; ctx.lineWidth = 1; for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(i * LW, 0); ctx.lineTo(i * LW, H); ctx.stroke(); }
-  for (const t of s.tiles) { const y = ty(t); if (y > H || y + TH < 0) continue; const g = ctx.createLinearGradient(0, y, 0, y + TH); g.addColorStop(0, t.hit ? th.hit[0] : th.a); g.addColorStop(1, t.hit ? th.hit[1] : th.b); ctx.fillStyle = g; ctx.fillRect(t.lane * LW + 1, y + 1, LW - 2, TH - 2); if (!t.hit && state === 'ready' && t === s.tiles.find((x) => !x.hit)) text(ctx, T('Bắt đầu', 'Start'), t.lane * LW + LW / 2, y + TH / 2 + 5, 14, '#fff'); }
+  const ctx = C.ctx, th = THEMES[theme]; BG[theme](ctx);
+  for (let i = 0; i < 4; i++) if (s.lf[i] > 0) { const g = ctx.createLinearGradient(0, H, 0, 0); g.addColorStop(0, th.a + '55'); g.addColorStop(1, th.a + '00'); ctx.globalAlpha = s.lf[i]; ctx.fillStyle = g; ctx.fillRect(i * LW, 0, LW, H); ctx.globalAlpha = 1; }
+  const first = s.tiles.find((x) => !x.hit);
+  for (const t of s.tiles) { const y = ty(t); if (y > H || y + TH < 0) continue; const x = t.lane * LW + 3;
+    if (t.hit) { ctx.fillStyle = th.hit[0]; ctx.beginPath(); ctx.roundRect(x, y + 3, LW - 6, TH - 6, 10); ctx.fill(); continue; }
+    ctx.fillStyle = 'rgba(20,14,40,.18)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 6, LW - 6, TH - 6, 10); ctx.fill();
+    const g = ctx.createLinearGradient(0, y, 0, y + TH); g.addColorStop(0, th.a); g.addColorStop(1, th.b); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, y + 3, LW - 6, TH - 6, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.roundRect(x + 4, y + 7, LW - 14, 16, 7); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x + 8, y + TH - 14, LW - 22, 3);
+    if (state === 'ready' && t === first) { const pu = 1 + Math.sin(tg * 5) * 0.06; ctx.save(); ctx.translate(x + (LW - 6) / 2, y + TH / 2); ctx.scale(pu, pu); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(0, -4, 24, 0, 7); ctx.fill(); ctx.restore(); text(ctx, T('Bắt đầu', 'Start'), t.lane * LW + LW / 2, y + TH / 2 + 5, 14, '#fff'); } }
+  if (!Hub.isTouch) for (let i = 0; i < 4; i++) text(ctx, 'DFJK'[i], i * LW + LW / 2, H - 10, 11, theme === 1 ? 'rgba(255,255,255,.35)' : 'rgba(53,45,92,.3)', 'center', 900);
   if (s.miss && s.flash > 0 && Math.floor(s.flash * 8) % 2) { ctx.fillStyle = 'rgba(232,83,111,.6)'; ctx.fillRect(s.miss.lane * LW, 0, LW, H); }
   P.draw(ctx);
-  text(ctx, mode === 'classic' ? s.hit + ' / 50' : String(s.hit), W / 2, 44, 30, th.ink, 'center', 900);
+  { const k = 1 + s.pop * 0.18; ctx.save(); ctx.translate(W / 2, 44); ctx.scale(k, k); ctx.font = '900 30px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = theme === 1 ? 'rgba(20,16,40,.8)' : 'rgba(255,255,255,.9)'; const sc = mode === 'classic' ? s.hit + ' / 50' : String(s.hit); ctx.strokeText(sc, 0, 0); ctx.fillStyle = th.ink; ctx.fillText(sc, 0, 0); ctx.restore(); }
+  if (mode === 'classic' && state === 'run') { ctx.fillStyle = theme === 1 ? 'rgba(255,255,255,.12)' : 'rgba(53,45,92,.1)'; ctx.fillRect(0, 0, W, 4); ctx.fillStyle = th.ink; ctx.fillRect(0, 0, W * s.hit / 50, 4); }
   if (mode === 'classic') text(ctx, s.t.toFixed(2) + ' s', W / 2, 66, 13, theme === 1 ? '#c8c0e8' : '#655e85', 'center', 800);
   if (mode === 'rush') { const left = Math.max(0, 30 - s.t); text(ctx, left.toFixed(1) + ' s', W / 2, 66, 13, left < 5 ? '#e8536f' : theme === 1 ? '#c8c0e8' : '#655e85', 'center', 800); }
   if (state === 'ready') {

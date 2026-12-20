@@ -118,11 +118,13 @@ function tickParticles(dt) {
 // Nền ô cờ vẽ sẵn một lần (đỡ 400 lệnh vẽ mỗi khung hình)
 let bgCache = null, bgKey = '';
 function board(P) {
-  const k = P.bg1 + P.bg2;
+  const sc = Math.min(3, Math.max(2, Math.ceil(view.scale || 2))), k = P.bg1 + P.bg2 + sc;
   if (bgCache && bgKey === k) return bgCache;
-  bgCache = document.createElement('canvas'); bgCache.width = W * CELL * 2; bgCache.height = H * CELL * 2; bgKey = k;
-  const c = bgCache.getContext('2d'); c.scale(2, 2);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = (x + y) % 2 ? P.bg1 : P.bg2; c.fillRect(x * CELL, y * CELL, CELL, CELL); }
+  bgCache = document.createElement('canvas'); bgCache.width = W * CELL * sc; bgCache.height = H * CELL * sc; bgKey = k;
+  const c = bgCache.getContext('2d'); c.scale(sc, sc);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { c.fillStyle = (x + y) % 2 ? P.bg1 : P.bg2; c.fillRect(x * CELL, y * CELL, CELL, CELL); c.fillStyle = 'rgba(255,255,255,.07)'; c.fillRect(x * CELL, y * CELL, CELL, 2); }
+  c.globalAlpha = 0.35; for (let i = 0; i < 60; i++) { const x = (i * 7919) % (W * CELL), y = (i * 104729) % (H * CELL); c.strokeStyle = P.wall; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 1.5, y - 4); c.moveTo(x + 2, y); c.lineTo(x + 3, y - 3.5); c.stroke(); } c.globalAlpha = 1;
+  const v = c.createRadialGradient(W * CELL / 2, H * CELL / 2, W * CELL * 0.3, W * CELL / 2, H * CELL / 2, W * CELL * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(20,40,10,.18)'); c.fillStyle = v; c.fillRect(0, 0, W * CELL, H * CELL);
   return bgCache;
 }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fill(); }
@@ -133,8 +135,7 @@ function render() {
   if (s.mode !== 'wrap') { ctx.strokeStyle = P.wall; ctx.lineWidth = 4; ctx.strokeRect(2, 2, W * CELL - 4, H * CELL - 4); }
   else { ctx.setLineDash([6, 6]); ctx.strokeStyle = P.wall; ctx.lineWidth = 2; ctx.strokeRect(1, 1, W * CELL - 2, H * CELL - 2); ctx.setLineDash([]); }
   // vật cản
-  ctx.fillStyle = P.rock;
-  s.obstacles.forEach((k) => { const [x, y] = k.split(',').map(Number); rr(ctx, x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2, 5); });
+  s.obstacles.forEach((k) => { const [x, y] = k.split(',').map(Number); ctx.fillStyle = 'rgba(0,0,0,.22)'; rr(ctx, x * CELL + 2, y * CELL + 3, CELL - 2, CELL - 2, 6); ctx.fillStyle = P.rock; rr(ctx, x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2, 6); ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(ctx, x * CELL + 3, y * CELL + 3, CELL - 8, 5, 3); ctx.fillStyle = 'rgba(0,0,0,.15)'; rr(ctx, x * CELL + 4, y * CELL + CELL - 6, CELL - 8, 3, 2); });
   // mồi
   const now = performance.now() / 1000;
   if (s.food) drawFruit(ctx, s.food, P.food, 1 + Math.sin(now * 5) * 0.06);
@@ -142,16 +143,15 @@ function render() {
     if (bonusTimer > 1.5 || Math.floor(now * 8) % 2) drawFruit(ctx, s.bonus, P.gold, 1.1 + Math.sin(now * 8) * 0.08, true);
   }
   // thân rắn
-  const n = s.snake.length;
-  s.snake.forEach((p, i) => {
-    if (i === 0) return;
-    ctx.fillStyle = i % 2 ? P.body : P.body2;
-    const shrink = Math.min(4, (i / n) * 5);
-    rr(ctx, p.x * CELL + 1 + shrink / 2, p.y * CELL + 1 + shrink / 2, CELL - 2 - shrink, CELL - 2 - shrink, 6);
-  });
+  // thân rắn liền mạch: nét bo tròn nối tâm các đốt (bóng → viền → thân → vệt sáng), vảy chấm xen kẽ; ngắt nét khi đi xuyên tường
+  const n = s.snake.length, B = s.snake; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const path = (ox, oy) => { ctx.beginPath(); ctx.moveTo(B[0].x * CELL + CELL / 2 + ox, B[0].y * CELL + CELL / 2 + oy); for (let i = 1; i < n; i++) { const x = B[i].x * CELL + CELL / 2 + ox, y = B[i].y * CELL + CELL / 2 + oy; if (Math.abs(B[i].x - B[i - 1].x) + Math.abs(B[i].y - B[i - 1].y) > 1) ctx.moveTo(x, y); else ctx.lineTo(x, y); } };
+  if (n > 1) { path(1.5, 2.5); ctx.strokeStyle = 'rgba(0,0,0,.2)'; ctx.lineWidth = CELL - 3; ctx.stroke(); path(0, 0); ctx.strokeStyle = P.head; ctx.lineWidth = CELL - 3; ctx.stroke(); ctx.strokeStyle = P.body; ctx.lineWidth = CELL - 6; ctx.stroke();
+    ctx.fillStyle = P.body2; for (let i = 1; i < n; i += 2) { ctx.beginPath(); ctx.arc(B[i].x * CELL + CELL / 2, B[i].y * CELL + CELL / 2, Math.max(2, 4.5 - i / n * 2.5), 0, 7); ctx.fill(); }
+    path(-1.5, -2.5); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 3; ctx.stroke(); }
   const h = s.snake[0];
   ctx.fillStyle = deadAt && Math.floor(deadAt * 10) % 2 ? '#e8413a' : P.head;
-  rr(ctx, h.x * CELL, h.y * CELL, CELL, CELL, 7);
+  ctx.beginPath(); ctx.arc(h.x * CELL + CELL / 2, h.y * CELL + CELL / 2, CELL / 2 + 0.5, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(h.x * CELL + CELL / 2 - 3, h.y * CELL + CELL / 2 - 3, 4, 0, 7); ctx.fill();
   // mắt
   const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[s.dir];
   const ex = h.x * CELL + CELL / 2 + d[0] * 4, ey = h.y * CELL + CELL / 2 + d[1] * 4;
@@ -161,11 +161,11 @@ function render() {
   ctx.fillStyle = '#111';
   [[ex + px + d[0], ey + py + d[1]], [ex - px + d[0], ey - py + d[1]]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, 7); ctx.fill(); });
   // hạt
-  for (const q of particles) { ctx.globalAlpha = Math.max(0, q.life * 2); ctx.fillStyle = q.color; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+  for (const q of particles) { const a = Math.max(0, Math.min(1, q.life * 2)); ctx.globalAlpha = a; ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x, q.y, 1 + 2.2 * a, 0, 6.2832); ctx.fill(); }
   ctx.globalAlpha = 1;
   if (flash) { ctx.fillStyle = `rgba(255,201,60,${flash})`; ctx.fillRect(0, 0, W * CELL, H * CELL); }
   if (!started) {
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, H * CELL / 2 - 46, W * CELL, 92);
+    ctx.fillStyle = 'rgba(20,30,15,.3)'; ctx.fillRect(0, 0, W * CELL, H * CELL); ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6; ctx.fillStyle = 'rgba(28,48,32,.92)'; ctx.beginPath(); ctx.roundRect(24, H * CELL / 2 - 50, W * CELL - 48, 96, 20); ctx.fill(); ctx.restore(); ctx.fillStyle = '#4fc47c'; ctx.fillRect(44, H * CELL / 2 - 50, W * CELL - 88, 3);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 22px "Be Vietnam Pro", system-ui, sans-serif';
     ctx.fillText(T('Sẵn sàng?', 'Ready?'), W * CELL / 2, H * CELL / 2 - 10);
     ctx.font = '400 14px "Be Vietnam Pro", system-ui, sans-serif';

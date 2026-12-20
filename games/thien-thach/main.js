@@ -1,6 +1,9 @@
 // Mưa Thiên Thạch – lái phi thuyền xoay 360°, bắn vỡ thiên thạch. Có chế độ 2 người hợp tác.
 // Phím: P1 W/A/D + Space (một mình dùng được cả mũi tên); P2 mũi tên + Enter. Cảm ứng: kéo để lái, tự bắn (2 người: mỗi người một nửa màn).
-import { Hub, T, canvas, keys, particles, text, prompt, seg, career } from './kit.js';
+import { Hub, T, canvas, keys, particles, text, prompt, seg, career, baked, glow, vignette } from './kit.js';
+const SPACE = baked(360, 600, (c, W, H) => { c.fillStyle = '#120f2a'; c.fillRect(0, 0, W, H); for (const [x, y, r, col] of [[80, 140, 190, 'rgba(120,80,200,.30)'], [300, 420, 220, 'rgba(60,140,200,.22)'], [200, 560, 160, 'rgba(232,83,111,.14)'], [320, 60, 120, 'rgba(90,216,208,.12)']]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 160; i++) { c.globalAlpha = 0.2 + rnd() * 0.5; c.fillStyle = rnd() < 0.2 ? '#c9d8ff' : '#fff'; c.beginPath(); c.arc(rnd() * W, rnd() * H, rnd() * 0.8 + 0.2, 0, 7); c.fill(); } c.globalAlpha = 1; vignette(c, W, H, 0.5, '4,2,14'); });
+let shake = 0;
 const W = 360, H = 600, C = canvas(W, H), P = particles();
 const MODES = [['solo', 'Một mình', 'Solo'], ['coop', '2 người hợp tác', '2-player co-op']];
 const CAR = career({
@@ -28,12 +31,12 @@ function fire(s) { if (s.cd > 0 || !s.alive) return; s.cd = s.rap > 0 ? 0.1 : 0.
 function split(r, i) {
   rocks.splice(i, 1); score += [0, 100, 50, 20][r.size]; pops++; CAR.add('pops'); CAR.max('score', score);
   if (r.size >= 2 && Math.random() < (CAR.has(8) ? 0.13 : 0.09)) { const k = Math.random(); pows.push({ x: r.x, y: r.y, k: k < 0.08 ? 'h' : k < 0.4 ? 't' : k < 0.7 ? 'r' : 's', t: 8 }); } if (pops >= 100) Hub.unlock('pop100');
-  P.burst(r.x, r.y, '#c9b8ff', 6 + r.size * 3, 90 + r.size * 20, 0); Hub.sound.tone(120 + r.size * 30, 0.1, 'triangle', 0.12);
+  P.burst(r.x, r.y, '#c9b8ff', 6 + r.size * 3, 90 + r.size * 20, 0); P.ring(r.x, r.y, '#c9b8ff', r.r * 1.6, 0.35); P.spark(r.x, r.y, '#fff6b0', 3 + r.size * 2, 200); if (r.size === 3) shake = Math.max(shake, 0.25); Hub.sound.tone(120 + r.size * 30, 0.1, 'triangle', 0.12);
   if (r.size > 1) for (let k = 0; k < 2; k++) rocks.push(rock(r.x, r.y, r.size - 1));
 }
 function die(s) {
   if (s.shield) { s.shield = 0; s.inv = 1.2; P.burst(s.x, s.y, '#8cc4ef', 18, 150, 0); Hub.sound.play('boom'); return; }
-  s.alive = false; lives--; P.burst(s.x, s.y, '#f29c3c', 26, 180, 0); Hub.sound.play('lose'); Hub.vibrate && Hub.vibrate(70);
+  s.alive = false; lives--; P.burst(s.x, s.y, '#f29c3c', 26, 180, 0); P.ring(s.x, s.y, '#f29c3c', 60, 0.6); P.spark(s.x, s.y, '#fff', 14, 260); shake = 0.6; Hub.sound.play('lose'); Hub.vibrate && Hub.vibrate(70);
   if (lives <= 0 && ships.every((q) => !q.alive)) return over();
   if (lives > 0) setTimeout(() => { if (state !== 'run') return; Object.assign(s, ship(s.id), { inv: 2.5 }); }, 1200);
   else if (ships.every((q) => !q.alive)) over();
@@ -52,7 +55,7 @@ function control(s, dt) {
   if (fr) fire(s);
 }
 function update(dt) {
-  tg += dt; P.update(dt); for (const st of stars) { st[1] += (st[2] * 10 + 4) * dt; if (st[1] > H) st[1] = 0; }
+  tg += dt; P.update(dt); if (shake > 0) shake = Math.max(0, shake - dt * 2); for (const st of stars) { st[1] += (st[2] * 10 + 4) * dt; if (st[1] > H) st[1] = 0; }
   if (state !== 'run') return;
   for (const p of pows) { p.t -= dt; for (const s of ships) if (s.alive && !p.got && Math.hypot(p.x - s.x, p.y - s.y) < 20) { p.got = true; CAR.add('pow'); Hub.sound.play('bonus'); P.text(p.x, p.y - 14, T(POW[p.k][1], POW[p.k][2]), POW[p.k][0]); if (p.k === 't') s.tri = 9; else if (p.k === 'r') s.rap = 9; else if (p.k === 's') s.shield = 1; else lives++; } }
   pows = pows.filter((p) => p.t > 0 && !p.got);
@@ -73,22 +76,23 @@ function update(dt) {
   if (!rocks.length && state === 'run') { score += wave * 100; nextWave(); }
 }
 function render() {
-  const ctx = C.ctx; ctx.fillStyle = '#1d1838'; ctx.fillRect(0, 0, W, H);
-  for (const [x, y, z] of stars) { ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + z * 0.6) + ')'; ctx.fillRect(x, y, 1 + z * 1.5, 1 + z * 1.5); }
+  const ctx = C.ctx; SPACE(ctx); ctx.save(); if (shake > 0 && !Hub.reducedMotion) ctx.translate((Math.random() - 0.5) * shake * 14, (Math.random() - 0.5) * shake * 14);
+  ctx.fillStyle = '#fff'; for (const [x, y, z] of stars) { ctx.globalAlpha = 0.3 + z * 0.5 + Math.sin(tg * 3 + x) * 0.15; ctx.beginPath(); ctx.arc(x, y, 0.5 + z * 1.1, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1;
   ctx.lineWidth = 2;
-  for (const r of rocks) { ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot); ctx.fillStyle = '#6a5f8f'; ctx.strokeStyle = '#c9b8ff'; ctx.beginPath(); r.pts.forEach((p, i) => { const a = i / r.pts.length * 6.283; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r.r * p, Math.sin(a) * r.r * p); }); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.arc(r.r * 0.25, -r.r * 0.2, r.r * 0.2, 0, 7); ctx.fill(); ctx.restore(); }
-  for (const b of bullets) { ctx.fillStyle = b.o < 0 ? '#ff7a8a' : b.o ? '#ffb3c3' : '#fff6b0'; ctx.beginPath(); ctx.arc(b.x, b.y, 2.5, 0, 7); ctx.fill(); }
-  if (ufo) { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.ellipse(ufo.x, ufo.y, 18, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c9fff8'; ctx.beginPath(); ctx.arc(ufo.x, ufo.y - 5, 7, Math.PI, 0); ctx.fill(); }
+  for (const r of rocks) { ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.rot); ctx.fillStyle = '#4c4370'; ctx.strokeStyle = 'rgba(201,184,255,.75)'; ctx.beginPath(); r.pts.forEach((p, i) => { const a = i / r.pts.length * 6.283; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r.r * p, Math.sin(a) * r.r * p); }); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.rotate(-r.rot); ctx.translate(-r.r * 0.14, -r.r * 0.14); ctx.scale(0.74, 0.74); ctx.rotate(r.rot); ctx.fillStyle = '#6f6499'; ctx.beginPath(); r.pts.forEach((p, i) => { const a = i / r.pts.length * 6.283; ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r.r * p, Math.sin(a) * r.r * p); }); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(30,22,60,.35)'; ctx.beginPath(); ctx.arc(r.r * 0.3, -r.r * 0.2, r.r * 0.22, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(-r.r * 0.3, r.r * 0.3, r.r * 0.15, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(r.r * 0.27, -r.r * 0.24, r.r * 0.12, 0, 7); ctx.fill(); ctx.restore(); }
+  ctx.lineCap = 'round'; for (const b of bullets) { const col = b.o < 0 ? '#ff7a8a' : b.o ? '#ffb3c3' : '#fff6b0'; ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(b.x - b.vx * 0.025, b.y - b.vy * 0.025); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, 1.6, 0, 7); ctx.fill(); } ctx.lineCap = 'butt';
+  if (ufo) { glow(ctx, ufo.x, ufo.y, 34, '#5ad8d0', 0.4); ctx.fillStyle = '#2c8f88'; ctx.beginPath(); ctx.ellipse(ufo.x, ufo.y + 2, 18, 6, 0, 0, 7); ctx.fill(); for (let k = 0; k < 5; k++) { ctx.fillStyle = (Math.floor(tg * 8) + k) % 2 ? '#f2c14e' : '#fff'; ctx.beginPath(); ctx.arc(ufo.x - 12 + k * 6, ufo.y + 2, 1.5, 0, 7); ctx.fill(); } ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.ellipse(ufo.x, ufo.y, 18, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#c9fff8'; ctx.beginPath(); ctx.arc(ufo.x, ufo.y - 5, 7, Math.PI, 0); ctx.fill(); }
   for (const s of ships) { if (!s.alive || (s.inv > 0 && tg % 0.2 < 0.1)) continue; ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
-    if (s.thrust) { ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.moveTo(-9, -4); ctx.lineTo(-16 - Math.random() * 6, 0); ctx.lineTo(-9, 4); ctx.fill(); }
+    if (s.thrust) { glow(ctx, -14, 0, 16, '#f29c3c', 0.7); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.moveTo(-9, -5); ctx.lineTo(-18 - Math.random() * 8, 0); ctx.lineTo(-9, 5); ctx.fill(); ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.moveTo(-9, -2.5); ctx.lineTo(-13 - Math.random() * 4, 0); ctx.lineTo(-9, 2.5); ctx.fill(); }
     if (s.shield) { ctx.strokeStyle = 'rgba(140,196,239,' + (0.5 + Math.sin(tg * 6) * 0.25) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 19, 0, 7); ctx.stroke(); }
-    ctx.fillStyle = shipC(s.id); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, -9); ctx.lineTo(-6, 0); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = shipC(s.id); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-10, -9); ctx.lineTo(-6, 0); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(30,22,60,.3)'; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-6, 0); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#e8f6ff'; ctx.beginPath(); ctx.ellipse(3, 0, 4, 2.4, 0, 0, 7); ctx.fill(); ctx.restore();
+    const tc = touchCtl.get(s.id); if (tc) { ctx.strokeStyle = shipC(s.id); ctx.globalAlpha = 0.45; ctx.lineWidth = 2; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tc.x, tc.y); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(tc.x, tc.y, 16, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; } }
   for (const p of pows) { if (p.t < 2 && tg % 0.25 < 0.12) continue; const c = POW[p.k][0], bob = Math.sin(tg * 4 + p.x) * 2; ctx.fillStyle = c; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 14, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y + bob, 10, 0, 7); ctx.stroke(); ctx.fillStyle = c;
     if (p.k === 't') { for (const da of [-0.5, 0, 0.5]) { ctx.beginPath(); ctx.arc(p.x + Math.sin(da) * 6, p.y + bob - Math.cos(da) * 6 + 2, 2, 0, 7); ctx.fill(); } }
     else if (p.k === 'r') { ctx.beginPath(); ctx.moveTo(p.x + 2, p.y + bob - 7); ctx.lineTo(p.x - 4, p.y + bob + 1); ctx.lineTo(p.x, p.y + bob + 1); ctx.lineTo(p.x - 2, p.y + bob + 7); ctx.lineTo(p.x + 4, p.y + bob - 1); ctx.lineTo(p.x, p.y + bob - 1); ctx.fill(); }
     else if (p.k === 's') { ctx.beginPath(); ctx.moveTo(p.x, p.y + bob - 6); ctx.lineTo(p.x + 5, p.y + bob - 3); ctx.lineTo(p.x + 4, p.y + bob + 3); ctx.lineTo(p.x, p.y + bob + 6); ctx.lineTo(p.x - 4, p.y + bob + 3); ctx.lineTo(p.x - 5, p.y + bob - 3); ctx.fill(); }
     else { text(ctx, '♥', p.x, p.y + bob + 5, 13, c, 'center', 900); } }
-  P.draw(ctx);
+  P.draw(ctx); ctx.restore();
   text(ctx, String(score), 14, 30, 20, '#fff', 'left', 900);
   const me = ships[0]; if (me && me.alive) { let yy = 50; if (me.tri > 0) { text(ctx, T('Ba tia ', 'Triple ') + Math.ceil(me.tri), 14, yy, 11, '#f2c14e', 'left', 800); yy += 15; } if (me.rap > 0) text(ctx, T('Bắn nhanh ', 'Rapid ') + Math.ceil(me.rap), 14, yy, 11, '#5ad8d0', 'left', 800); } text(ctx, T('Đợt ', 'Wave ') + wave, W / 2, 30, 15, '#c9b8ff', 'center', 800);
   text(ctx, '♥'.repeat(Math.max(0, lives)), W - 14, 30, 16, '#ff8fa8', 'right', 800);

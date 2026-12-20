@@ -32,7 +32,7 @@ function burst(x, y, c, n = 12, sp = 140) { if (Hub.reducedMotion) n = Math.min(
 function update(dt) {
   tg += dt; flash = Math.max(0, flash - dt);
   for (const c of clouds) { c.y += (state === 'ready' ? 20 : 60) * c.s * dt; if (c.y > H + 60) { c.y = -60; c.x = Math.random() * W; } }
-  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; } parts = parts.filter((p) => p.life > 0);
+  { let j = 0; for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life > 0) parts[j++] = p; } parts.length = j; }
   if (state === 'ready' || state === 'over' || state === 'won') return;
   if (state === 'banner') { bannerT -= dt; if (bannerT <= 0) state = 'play'; }
   // người chơi
@@ -189,28 +189,28 @@ function check() { if (score >= 20000) Hub.unlock('s20k'); }
 const cloudImgs = {};
 function cloudSprite(night) {
   if (cloudImgs[night]) return cloudImgs[night];
-  const c = document.createElement('canvas'); c.width = 168; c.height = 80; const x = c.getContext('2d'); x.scale(2, 2);
+  const SS = spriteScale(); const c = document.createElement('canvas'); c.width = 84 * SS; c.height = 40 * SS; const x = c.getContext('2d'); x.scale(SS, SS);
   x.fillStyle = night ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(42, 24, 40, 14, 0, 0, 7); x.ellipse(60, 16, 22, 14, 0, 0, 7); x.fill();
   return (cloudImgs[night] = c);
 }
 const SKY = [['#bfe6ff', '#fdf3e7'], ['#ffd3c2', '#fde3a0'], ['#c9b8f0', '#f6c6d8'], ['#3a3470', '#7b68c8']];
 function render() {
-  const ctx = view.ctx, si = Math.min(3, Math.floor(waveIdx / 5));
+  const ctx = view.ctx, si = Math.min(3, Math.floor(waveIdx / 5)); spriteScale();
   if (si !== skyKey) { const sk = SKY[si]; skyCache = ctx.createLinearGradient(0, 0, 0, H); skyCache.addColorStop(0, sk[0]); skyCache.addColorStop(1, sk[1]); skyKey = si; }
   ctx.fillStyle = skyCache; ctx.fillRect(0, 0, W, H);
   const cimg = cloudSprite(waveIdx >= 15);
   for (const c of clouds) ctx.drawImage(cimg, c.x - 42 * c.s, c.y - 24 * c.s, 84 * c.s, 40 * c.s);
   // vật phẩm
-  for (const it of items) { ctx.fillStyle = { P: '#7b68c8', S: '#5cc49a', B: '#f29c5c', L: '#e8536f' }[it.k]; ctx.beginPath(); ctx.arc(it.x, it.y, 11, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '800 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.k === 'L' ? '♥' : it.k, it.x, it.y + 1); }
+  for (const it of items) { const c = { P: '#7b68c8', S: '#5cc49a', B: '#f29c5c', L: '#e8536f' }[it.k], pu = 1 + Math.sin(tg * 6 + it.x) * 0.08; ctx.fillStyle = c; ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(it.x, it.y, 17 * pu, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(it.x, it.y, 12 * pu, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.ellipse(it.x - 4, it.y - 5, 4, 2.5, -0.5, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '900 12px "Be Vietnam Pro",system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.k === 'L' ? '♥' : it.k, it.x, it.y + 1); }
   // địch
   for (const f of foes) if (f.st !== 'wait') drawBug(ctx, f);
   if (boss) drawBoss(ctx, boss);
   // đạn
-  ctx.fillStyle = '#fff'; for (const b of pb) { ctx.fillRect(b.x - 1.5, b.y - 7, 3, 12); }
-  for (const b of eb) { ctx.fillStyle = ['#e8536f', '#d14fa0', '#7b4fd1', '#e86f2a'][b.k]; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.35, 0, 7); ctx.fill(); }
+  ctx.fillStyle = 'rgba(255,214,120,.35)'; for (const b of pb) { ctx.beginPath(); ctx.roundRect(b.x - 3.5, b.y - 9, 7, 18, 3.5); ctx.fill(); } ctx.fillStyle = '#fff'; for (const b of pb) { ctx.beginPath(); ctx.roundRect(b.x - 1.5, b.y - 7, 3, 13, 1.5); ctx.fill(); }
+  for (const b of eb) { ctx.fillStyle = ['rgba(232,83,111,.25)', 'rgba(209,79,160,.25)', 'rgba(123,79,209,.25)', 'rgba(232,111,42,.25)'][b.k]; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 3.5, 0, 7); ctx.fill(); ctx.fillStyle = ['#e8536f', '#d14fa0', '#7b4fd1', '#e86f2a'][b.k]; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.35, 0, 7); ctx.fill(); }
   // máy bay
   if (state !== 'over' && (pl.inv <= 0 || Math.floor(tg * 14) % 2)) drawPlane(ctx);
-  for (const p of parts) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  for (const p of parts) { const a = Math.min(1, p.life * 2); ctx.globalAlpha = a; ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 1 + 2.2 * a, 0, 6.2832); ctx.fill(); }
   ctx.globalAlpha = 1;
   if (flash) { ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, 0, W, H); }
   // HUD
@@ -227,7 +227,8 @@ function render() {
   if (boss && boss.y > 0) { ctx.fillStyle = 'rgba(53,45,92,.3)'; ctx.fillRect(40, 70, W - 80, 7); ctx.fillStyle = '#e8536f'; ctx.fillRect(40, 70, (W - 80) * Math.max(0, boss.hp / boss.max), 7); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (state === 'ready') {
-    ctx.fillStyle = 'rgba(53,45,92,.82)'; ctx.fillRect(20, H / 2 - 95, W - 40, 190);
+    ctx.fillStyle = 'rgba(30,22,60,.35)'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.4)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = 'rgba(53,45,92,.94)'; ctx.beginPath(); ctx.roundRect(20, H / 2 - 95, W - 40, 190, 22); ctx.fill(); ctx.restore();
+    { const ag = ctx.createLinearGradient(20, 0, W - 20, 0); ag.addColorStop(0, '#7b68c8'); ag.addColorStop(1, '#e8536f'); ctx.save(); ctx.beginPath(); ctx.roundRect(20, H / 2 - 95, W - 40, 190, 22); ctx.clip(); ctx.fillStyle = ag; ctx.fillRect(20, H / 2 - 95, W - 40, 6); ctx.restore(); }
     ctx.fillStyle = '#fff'; ctx.font = '800 24px "Be Vietnam Pro",system-ui'; ctx.fillText(T('Phi Đội Bầu Trời', 'Sky Squadron'), W / 2, H / 2 - 58);
     ctx.font = '600 14px "Be Vietnam Pro",system-ui';
     const lines = Hub.isTouch ? [T('Kéo ngón tay để bay, tự động bắn', 'Drag to fly, firing is automatic'), T('Nút 💥 thả bom gió xóa đạn', '💥 drops a wind bomb that clears bullets'), T('Chạm để cất cánh!', 'Tap to take off!')]
@@ -241,9 +242,10 @@ function render() {
   }
 }
 function drawPlane(ctx) {
+  ctx.save(); ctx.translate(pl.x + 10, pl.y + 16); ctx.rotate(pl.tilt * 0.5); ctx.scale(0.75, 0.75); ctx.fillStyle = 'rgba(40,30,80,.10)'; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(20, 10); ctx.lineTo(0, 16); ctx.lineTo(-20, 10); ctx.closePath(); ctx.fill(); ctx.restore();
   ctx.save(); ctx.translate(pl.x, pl.y); ctx.rotate(pl.tilt * 0.5);
   ctx.fillStyle = 'rgba(255,190,90,.9)'; ctx.beginPath(); ctx.moveTo(-4, 14); ctx.lineTo(0, 22 + Math.random() * 6); ctx.lineTo(4, 14); ctx.fill();
-  ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(20, 10); ctx.lineTo(6, 8); ctx.lineTo(0, 16); ctx.lineTo(-6, 8); ctx.lineTo(-20, 10); ctx.closePath(); ctx.fill();
+  { const pg = ctx.createLinearGradient(-20, 0, 20, 0); pg.addColorStop(0, '#5d4bb0'); pg.addColorStop(0.5, '#9a88ea'); pg.addColorStop(1, '#5d4bb0'); ctx.fillStyle = pg; } ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(20, 10); ctx.lineTo(6, 8); ctx.lineTo(0, 16); ctx.lineTo(-6, 8); ctx.lineTo(-20, 10); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(5, 6); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#5bc0ff'; ctx.beginPath(); ctx.arc(0, -4, 3.5, 0, 7); ctx.fill();
   if (shield) { ctx.strokeStyle = 'rgba(92,196,154,.9)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 24, 0, 7); ctx.stroke(); }
@@ -252,14 +254,18 @@ function drawPlane(ctx) {
 }
 // Bọ được vẽ sẵn thành ảnh nhỏ (4 khung vỗ cánh × loại × lúc trúng đạn) để mỗi khung hình chỉ cần drawImage
 const bugCache = new Map();
+// Ảnh vẽ sẵn theo đúng độ phân giải màn hình (DPR 2–3) để sắc nét; đổi kích thước thì vẽ lại
+let curSS = 0;
+function spriteScale() { const s = Math.max(2, Math.min(4, Math.ceil(view.scale || 2))); if (s !== curSS) { curSS = s; bugCache.clear(); cloudImgs[0] = cloudImgs[1] = null; } return s; }
 function bugSprite(type, fr, hit) {
   const key = type * 10 + fr * 2 + (hit ? 1 : 0);
   let c = bugCache.get(key); if (c) return c;
-  c = document.createElement('canvas'); c.width = 72; c.height = 72;
-  const x = c.getContext('2d'); x.scale(2, 2); x.translate(18, 18);
+  const SS = spriteScale(); c = document.createElement('canvas'); c.width = 36 * SS; c.height = 36 * SS;
+  const x = c.getContext('2d'); x.scale(SS, SS); x.translate(18, 18);
   const Tp = TYPES[type], w = [0.4, 0.7, 1, 0.7][fr];
   x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(-9, -3, 8, 5 * w, -0.4, 0, 7); x.ellipse(9, -3, 8, 5 * w, 0.4, 0, 7); x.fill();
-  x.fillStyle = hit ? '#fff' : Tp.color; x.beginPath(); x.ellipse(0, 1, 9, 11, 0, 0, 7); x.fill();
+  x.fillStyle = 'rgba(30,20,60,.18)'; x.beginPath(); x.ellipse(1.5, 3, 9, 11, 0, 0, 7); x.fill();
+  if (hit) x.fillStyle = '#fff'; else { const gb = x.createRadialGradient(-3, -4, 1, 0, 1, 12); gb.addColorStop(0, '#ffffff'); gb.addColorStop(0.25, Tp.color); gb.addColorStop(1, Tp.color); x.fillStyle = gb; } x.beginPath(); x.ellipse(0, 1, 9, 11, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(53,45,92,.35)'; x.lineWidth = 1; x.stroke();
   if (type === 1) { x.fillStyle = '#6b4f1d'; x.fillRect(-8, 0, 16, 2.5); x.fillRect(-7, 5, 14, 2.5); }
   if (type === 3) { x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(-1, -9, 2, 19); }
   x.fillStyle = '#352d5c'; x.beginPath(); x.arc(-3.5, 6, 1.8, 0, 7); x.arc(3.5, 6, 1.8, 0, 7); x.fill();
@@ -317,4 +323,4 @@ function labels() { const m = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Nor
 Hub.on('settings', labels);
 labels(); reset();
 Hub.loop(update, render).start();
-window.__pd = { st: () => ({ state, waveIdx, lives, score, power, foes: foes.length, boss: boss && boss.hp, eb: eb.length }), clear: () => { foes = []; if (boss) hurtBoss(boss.hp); }, god: () => { lives = 99; }, wave: (n) => { waveIdx = n; loadWave(); state = 'banner'; bannerT = 0.5; } };
+window.__t = window.__pd = { st: () => ({ state, waveIdx, lives, score, power, foes: foes.length, boss: boss && boss.hp, eb: eb.length }), clear: () => { foes = []; if (boss) hurtBoss(boss.hp); }, god: () => { lives = 99; }, wave: (n) => { waveIdx = n; loadWave(); state = 'banner'; bannerT = 0.5; } };
