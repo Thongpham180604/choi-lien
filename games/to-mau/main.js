@@ -1,5 +1,6 @@
 // Tô Màu Lan Tỏa – chọn màu để vùng từ góc trên trái loang ra phủ kín bàn trong số lượt cho phép.
 import { newPuzzle, flood, region, solved, greedyMove } from './logic.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -10,7 +11,7 @@ const COLORS = ['#e8536f', '#5bb8e8', '#f2c14e', '#5cc49a', '#a88be8', '#f29c5c'
 const CB = ['#d55e00', '#56b4e9', '#f0e442', '#009e73', '#cc79a7', '#0072b2'];
 const SYM = ['●', '■', '▲', '◆', '★', '✚'];
 let p = null, mode = Hub.get('mode', 's14'), anim = null, raf = 0, done = false, hinted = false;
-const view = Hub.fitCanvas(cv, SZ, SZ, () => draw());
+const view = fit16(cv, SZ, SZ, { top: document.querySelector('.hdr'), onResize: () => draw() });
 const ctx = view.ctx;
 const col = (c) => (Hub.settings.colorblind ? CB : COLORS)[c];
 

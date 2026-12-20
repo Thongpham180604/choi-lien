@@ -1,7 +1,7 @@
 // Rót Nước Màu – rót cho mỗi ống chỉ còn một màu. Màn vô hạn, khó dần, có hoàn tác và ống phụ.
 import { Hub, T, $, canvas, pointer, keys, particles, text, panel } from './kit.js';
 import { CAP, canPour, pour, solved, makeLevel, run } from './logic.js';
-const W = 360, H = 560, C = canvas(W, H), P = particles();
+const W = 360, H = 560, C = canvas(W, H, [1500, 1100]), P = particles();
 const COL = ['#e8536f', '#4a8fe0', '#f2c14e', '#3fb47a', '#9b59d6', '#f29c3c', '#5ad8d0', '#f6a6c5', '#8a4a3a', '#2b2640', '#a8d86a', '#9aa0b5'];
 let lv = Hub.get('lv', 0), s, hist, sel, anim, extra, tg = 0, done = false, started = false, moves = 0;
 function load(n) { lv = n; Hub.set('lv', n); s = makeLevel(n); hist = []; sel = -1; anim = null; extra = false; done = false; moves = 0; bar(); }
@@ -50,7 +50,7 @@ function drawTube(ctx, b, t, lift) {
 }
 const lifts = [];
 function render() {
-  const ctx = C.ctx, g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f3eefb'); g.addColorStop(1, '#fdf8f2'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const ctx = C.ctx, g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f3eefb'); g.addColorStop(1, '#fdf8f2'); ctx.fillStyle = g; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
   const L = layout();
   L.forEach((b, i) => {
     let t = s[i];

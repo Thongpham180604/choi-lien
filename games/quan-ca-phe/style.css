@@ -36,3 +36,9 @@ canvas { border-radius: 18px; box-shadow: var(--shadow); touch-action: manipulat
 .rep td:last-child { text-align: right; font-weight: 800; }
 .pos { color: var(--good); } .neg { color: var(--bad); }
 .tipbar { font-size: .85rem; color: var(--muted); text-align: center; }
+
+/* Đợt 16b – màn hình lớn (iPad, máy tính): quán rộng theo khung, chữ/nút to hơn thay vì cột hẹp giữa khoảng trống */
+@media (min-width: 900px) and (min-height: 600px) {
+  html { font-size: clamp(16px, calc(0.7vmin + 10px), 20px); }
+  .app { max-width: min(1240px, 100%); padding: 10px 18px; gap: 10px; }
+}

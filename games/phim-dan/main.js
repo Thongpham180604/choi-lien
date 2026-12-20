@@ -1,6 +1,6 @@
 // Phím Đàn Rơi – chạm đúng phím tối đang rơi, đừng chạm ô trắng và đừng để phím trôi qua.
 import { Hub, T, canvas, pointer, keys, particles, text, prompt, seg, career, baked } from './kit.js';
-const W = 360, H = 600, LW = W / 4, TH = 150, C = canvas(W, H), P = particles();
+const W = 360, H = 600, LW = W / 4, TH = 150, C = canvas(W, H, [1400, 1000]), P = particles();
 const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880];
 // Giao diện + nhạc cụ mở theo cấp
 const THEMES = [{ bg: '#fffdf8', ln: '#e6e0f5', a: '#4a3f70', b: '#2b2640', hit: ['#e6e0f5', '#f3eefb'], ink: '#e8536f', lv: 1 }, { bg: '#1e1a33', ln: '#2f2950', a: '#7b68c8', b: '#5a49a8', hit: ['#2f2950', '#262042'], ink: '#fde3a0', lv: 2 }, { bg: '#fff3f7', ln: '#f8d8e4', a: '#f06a9a', b: '#c84a7a', hit: ['#fde3ee', '#fff3f7'], ink: '#7b68c8', lv: 4 }, { bg: '#eaf8f2', ln: '#cdeee0', a: '#2f9a6a', b: '#1f6a4a', hit: ['#d4f2e4', '#eaf8f2'], ink: '#e8862a', lv: 7 }];
@@ -50,7 +50,10 @@ function update(dt) {
   s.tiles = s.tiles.filter((t) => ty(t) < H + TH || !t.hit);
 }
 function render() {
-  const ctx = C.ctx, th = THEMES[theme]; BG[theme](ctx);
+  const ctx = C.ctx, th = THEMES[theme];
+  // cảnh nở theo khung: nền cùng dải màu phủ cả phần ngoài 4 làn phím
+  if (C.ox > 0.5 || C.oy > 0.5) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, th.bg); g.addColorStop(1, theme === 1 ? '#14112a' : th.hit[0]); ctx.fillStyle = g; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH); ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fillRect(-C.ox, -C.oy, C.ox, C.VH); ctx.fillRect(W, -C.oy, C.ox, C.VH); }
+  BG[theme](ctx);
   for (let i = 0; i < 4; i++) if (s.lf[i] > 0) { const g = ctx.createLinearGradient(0, H, 0, 0); g.addColorStop(0, th.a + '55'); g.addColorStop(1, th.a + '00'); ctx.globalAlpha = s.lf[i]; ctx.fillStyle = g; ctx.fillRect(i * LW, 0, LW, H); ctx.globalAlpha = 1; }
   const first = s.tiles.find((x) => !x.hit);
   for (const t of s.tiles) { const y = ty(t); if (y > H || y + TH < 0) continue; const x = t.lane * LW + 3;
@@ -73,7 +76,7 @@ function render() {
   }
 }
 function nextTheme() { const own = THEMES.map((t, i) => i).filter((i) => CAR.has(THEMES[i].lv)); theme = own[(own.indexOf(theme) + 1) % own.length]; Hub.set('theme', theme); Hub.sound.play('click'); }
-pointer(C.cv, W, H, { down(x, y) { if (state === 'ready' && y > 210 && y < 246 && Math.abs(x - W / 2) < 80 && THEMES.filter((t) => CAR.has(t.lv)).length > 1) return nextTheme(); press(Math.floor(x / LW), y); } });
+pointer(C.cv, W, H, { down(x, y) { if (state === 'ready' && y > 210 && y < 246 && Math.abs(x - W / 2) < 80 && THEMES.filter((t) => CAR.has(t.lv)).length > 1) return nextTheme(); if (x < -24 || x > W + 24) return; press(Math.max(0, Math.min(3, Math.floor(x / LW))), y); } });
 keys((c) => { const i = ['KeyD', 'KeyF', 'KeyJ', 'KeyK'].indexOf(c); if (i >= 0) press(i, null); if (c === 'KeyT' && state === 'ready') nextTheme(); });
 seg([['classic', '50 phím', '50 tiles'], ['endless', 'Vô tận', 'Endless'], ['rush', 'Nước rút 30s', '30s Rush']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);

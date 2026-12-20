@@ -1,12 +1,13 @@
 // Xếp Gạch Rơi – Canvas, vòng lặp bước thời gian cố định.
 import { W, H, SHAPES, bag, emptyBoard, cells, fits, spawnPiece, tryMove, tryRotate, dropDistance, lock, LINE_SCORE, levelFor, gravity } from './logic.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const C = 24, PW = 116, LW = W * C + 10 + PW, LH = H * C;
 const START = { easy: 1, normal: 4, hard: 8 };
 const cv = document.getElementById('cv');
-const view = Hub.fitCanvas(cv, LW, LH);
+const view = fit16(cv, LW, LH, { top: document.querySelector('.app > .seg') });
 let mode = Hub.get('mode', 'easy');
 let board, cur, queue, hold, canHold, score, lines, level, fallT, lockT, lockMoves, over, clearAnim, holds, started;
 let fx = [], pops = [], shake = 0, combo = -1, dropTrail = null; // hạt vỡ hàng, chữ nổi, rung màn, chuỗi xoá liên tiếp, vệt thả nhanh

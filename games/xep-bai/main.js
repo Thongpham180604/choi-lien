@@ -2,7 +2,7 @@
 import { Hub, T, canvas, pointer, keys, particles, text, panel, seg } from './kit.js';
 import { deal, canTab, canFound, validRun, won, canAuto, red } from './logic.js';
 const W = 360, H = 600, CW = 46, CH = 64, GAP = 4, TY = 92;
-const C = canvas(W, H), P = particles();
+const C = canvas(W, H, [1500, 1100]), P = particles();
 const SU = ['♠', '♥', '♦', '♣'], RK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 let mode = Hub.get('mode', 'd1'), g, hist, moves, t0, time, state, drag = null, auto = false, autoT = 0, tg = 0;
 const px = (i) => GAP + i * (CW + GAP);
@@ -63,8 +63,8 @@ function card(ctx, c, x, y) {
 function slot(ctx, x, y, s) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, CW - 2, CH - 2, 6); ctx.stroke(); if (s) text(ctx, s, x + CW / 2, y + CH / 2 + 8, 22, 'rgba(255,255,255,.55)'); }
 function update(dt) { tg += dt; P.update(dt); if (state === 'play') time = (performance.now() - t0) / 1000; if (auto && state === 'play') { autoT -= dt; if (autoT <= 0) { autoT = 0.09; autoStep(); } } }
 function render() {
-  const ctx = C.ctx; ctx.fillStyle = '#3f8f6a'; ctx.fillRect(0, 0, W, H);
-  const gr = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 420); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.15)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  const ctx = C.ctx; ctx.fillStyle = '#3f8f6a'; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
+  const gr = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 420); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.15)'); ctx.fillStyle = gr; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
   const hide = (c) => drag && drag.cards.includes(c);
   g.stock.length ? card(ctx, g.stock[0], px(0), 14) : slot(ctx, px(0), 14, '↻');
   slot(ctx, px(1), 14); const ws = g.waste.slice(mode === 'd3' ? -3 : -1);

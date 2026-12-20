@@ -1,11 +1,12 @@
 // Phi Đội Bầu Trời – bắn máy bay kiểu máy thùng: đội hình, bổ nhào, trùm, 20 đợt.
 import { W, H, COLS, TYPES, TOTAL_WAVES, isBoss, slotPos, bez, entryPath, wave, diffOf, gunPattern, aim, ring, hitC } from './logic.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), area = $('area');
-const view = Hub.fitCanvas(cv, W, H);
+const view = fit16(cv, W, H, { top: document.querySelector('.app > .seg') });
 let mode = Hub.get('mode', 'normal');
 let shotN = 0, skyCache = null, skyKey = -1, D, state, waveIdx, lives, score, power, shield, bombs, pl, foes, boss, pb, eb, items, parts, fireT, diveT, bannerT, tg = 0, hitThisWave, flash = 0, keys = { l: 0, r: 0, u: 0, d: 0 }, drag = null;
 const clouds = Array.from({ length: 7 }, (_, i) => ({ x: Math.random() * W, y: i * 100, s: 0.6 + Math.random() * 0.8 }));

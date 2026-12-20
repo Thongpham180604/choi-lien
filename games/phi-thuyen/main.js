@@ -1,11 +1,12 @@
 // Phi Thuyền Né Thiên Thạch – Canvas, bước thời gian cố định.
 import { W, H, DIFF, hit, fallSpeed, spawnEvery, clampX } from './logic.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const cv = document.getElementById('cv');
 const area = document.getElementById('area');
-const view = Hub.fitCanvas(cv, W, H);
+const view = fit16(cv, W, H, { top: document.querySelector('.top') });
 let mode = Hub.get('mode', 'easy');
 // Xưởng nâng cấp: sao nhặt được tích vào kho để nâng cấp phi thuyền (lưu lâu dài)
 const UPG = [

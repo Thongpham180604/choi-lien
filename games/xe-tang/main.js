@@ -1,13 +1,14 @@
 // Xe Tăng Giữ Thành – bắn xe tăng bảo vệ căn cứ, 1 hoặc 2 người.
 import { T as TS, N, FIELD, EMPTY, BRICK, STEEL, WATER, GRASS, BASE, STAGES, SPAWNS, P_SPAWN, WALL, BASE_POS, buildStage, at, rectHitsMap, overlap, DIRS, snap, bulletVsMap, ENEMY, roster, BONUS_AT, POWERS } from './logic.js';
 import { makePad } from './pad.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const $ = (id) => document.getElementById(id);
 const HUD = 34, W = FIELD, H = FIELD + HUD;
 const cv = $('cv');
-const view = Hub.fitCanvas(cv, W, H);
+const view = fit16(cv, W, H, {  });
 let mode = Hub.get('mode', '1p');
 let reach = Hub.get('reach', 0); // màn xa nhất đã mở (0-based)
 let pick = Math.min(Hub.get('pick', 0), reach);
