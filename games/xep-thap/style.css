@@ -27,3 +27,7 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 .sl small { font-size: .75rem; color: var(--muted); font-weight: 700; }
 .sbox p { font-size: .8rem; color: var(--muted); margin: 10px 0; }
 .sbox .close { width: 100%; min-height: 44px; border: 0; border-radius: 99px; background: var(--primary); color: var(--primary-ink); font-weight: 800; }
+
+/* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
+@media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
+.app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }

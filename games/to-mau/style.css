@@ -22,3 +22,7 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
 @keyframes bump { 50% { transform: translateY(-8px) scale(1.08); } }
 @media (pointer: coarse) { .sw kbd { display: none; } }
 @media (max-width: 460px) { .tool .lbl { display: none; } .tool { min-width: 44px; font-size: 1.1rem; } .bar { gap: 6px; } }
+
+/* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
+@media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } .tool, .stat { min-height: 44px; } }
+.app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }

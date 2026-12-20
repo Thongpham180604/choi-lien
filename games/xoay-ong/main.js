@@ -42,7 +42,7 @@ puzzle({
       ctx.save(); ctx.translate(x, y); ctx.rotate(-sp * Math.PI / 2);
       ctx.lineCap = 'round'; ctx.strokeStyle = on ? '#4a8fe0' : '#a9a3c2'; ctx.lineWidth = w;
       ctx.beginPath(); for (const [dx, dy, a] of DIR) if (s.t[c] & a) { ctx.moveTo(0, 0); ctx.lineTo(dx * cs / 2, dy * cs / 2); } ctx.stroke();
-      if (on) { ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = w * 0.3; ctx.beginPath(); for (const [dx, dy, a] of DIR) if (s.t[c] & a) { ctx.moveTo(0, 0); ctx.lineTo(dx * cs / 2, dy * cs / 2); } ctx.stroke(); }
+      if (on) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = w * 0.3; ctx.setLineDash([w * 0.5, w * 0.9]); ctx.lineDashOffset = -ui.t * cs * 0.8; /* nước chảy: gợn sáng trôi dọc ống */ ctx.beginPath(); for (const [dx, dy, a] of DIR) if (s.t[c] & a) { ctx.moveTo(0, 0); ctx.lineTo(dx * cs / 2, dy * cs / 2); } ctx.stroke(); ctx.setLineDash([]); }
       const deg = [1, 2, 4, 8].filter((b) => s.t[c] & b).length;
       if (deg === 1 && c !== s.src) { ctx.fillStyle = on ? '#3fb47a' : '#c9c3dd'; ctx.beginPath(); ctx.arc(0, 0, cs * 0.2, 0, 7); ctx.fill(); if (on) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-cs * 0.06, -cs * 0.06, cs * 0.05, 0, 7); ctx.fill(); } }
       ctx.restore();

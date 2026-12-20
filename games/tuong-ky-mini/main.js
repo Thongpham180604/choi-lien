@@ -1,7 +1,8 @@
 // Tướng Kỳ Mini – cờ tướng kiểu Nhật thu nhỏ 5×5: quân bị ăn đổi phe và được thả lại xuống bàn, vào hàng cuối thì phong cấp. Chiếu bí vua đối thủ để thắng.
 import { boardGame, Hub, T, text } from './board.js';
 import { cellAt, ring, board } from './grid.js';
-const N = 5, CS = 58, W = 360, OX = (W - N * CS) / 2, OY = 92, H = OY + N * CS + 92;
+let BG = null; // nền chuyển sắc dựng một lần
+const N = 5, CS = 58, W = 360, OX = (W - N * CS) / 2, OY = 92, H = OY + N * CS + 112; // chừa một dòng dưới khay quân để chữ gợi ý không đè lên nhau
 // loại quân: 1 Vua, 2 Kim, 3 Ngân, 4 Tượng, 5 Xe, 6 Tốt, 7 Ngân+, 8 Tượng+ (Long Mã), 9 Xe+ (Long Vương), 10 Tốt+
 const NM = [0, ['Vua', 'King'], ['Kim', 'Gold'], ['Ngân', 'Silver'], ['Tượng', 'Bishop'], ['Xe', 'Rook'], ['Tốt', 'Pawn'], ['Ngân', 'Silver'], ['Tượng', 'Bishop'], ['Xe', 'Rook'], ['Tốt', 'Pawn']];
 const VAL = [0, 0, 6, 5, 8, 10, 1, 6, 11, 13, 6], HANDV = [0, 0, 7, 6, 9, 11, 1.4];
@@ -81,7 +82,7 @@ boardGame({
   onMove(m, a, b, ui, P, by) { const [x, y] = pos(m[1]); P.burst(x, y, b.cap ? '#f2c14e' : by === 1 ? '#7b68c8' : '#e8536f', b.cap ? 16 : 6, b.cap ? 140 : 80, 0); if (b.prom) { P.burst(x, y, '#d23c5a', 14, 120, 0); Hub.sound.tone(880, 0.12, 'sine', 0.09); } Hub.sound.tone(b.cap ? 300 : m[0] >= 100 ? 620 : by === 1 ? 520 : 400, 0.07, b.cap ? 'square' : 'triangle', 0.08); if (b.chk) Hub.sound.tone(990, 0.1, 'square', 0.05); if (by === 1 && m[0] >= 100 && b.w === 1) ui.dropMate = true; },
   onEnd(w, mode, s, ui) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.h[0].reduce((a, v) => a + v, 0) >= 4) Hub.unlock('hoard'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     for (const p of [1, 2]) { const tr = TRAY(p); text(ctx, p === 1 ? T('Quân trong tay bạn (Tím) – chạm để thả', 'Purple hand – tap to drop') : T('Quân trong tay Hồng', 'Pink hand'), W / 2, p === 1 ? tr.y + 62 : tr.y - 6, 10.5, p === 1 ? '#7b68c8' : '#e8536f', 'center', 800);
       ctx.fillStyle = p === 1 ? 'rgba(123,104,200,.08)' : 'rgba(232,83,111,.08)'; ctx.beginPath(); ctx.roundRect(tr.x0 - 6, tr.y - 2, 5 * 52 + 12, 50, 12); ctx.fill();
       for (let k = 0; k < 5; k++) { const ty = 2 + k, cnt = s.h[p - 1][ty], cx = tr.x0 + k * 52 + 26, cy = tr.y + 23; if (cnt) { drawPiece(ctx, cx, cy, p * 16 + ty, 19); if (cnt > 1) text(ctx, '×' + cnt, cx + 20, cy + 18, 11, '#352d5c', 'center', 900); if (ui.sel === 100 + ty && s.p === p) ring(ctx, cx, cy, 24); } else { ctx.fillStyle = 'rgba(53,45,92,.06)'; ctx.beginPath(); ctx.arc(cx, cy, 6, 0, 7); ctx.fill(); } } }
@@ -89,7 +90,7 @@ boardGame({
     ctx.fillStyle = 'rgba(232,83,111,.07)'; ctx.fillRect(OX, OY, N * CS, CS); ctx.fillStyle = 'rgba(123,104,200,.08)'; ctx.fillRect(OX, OY + (N - 1) * CS, N * CS, CS);
     if (ui.last) for (const c of [ui.last[0], ui.last[1]]) if (c < 100) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.32)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     if (s.chk) { const k = kingSq(s.b, s.p); if (k >= 0) { const [x, y] = pos(k); ctx.fillStyle = 'rgba(232,83,111,' + (0.25 + Math.sin(t * 8) * 0.12) + ')'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); } }
-    for (let i = 0; i < 25; i++) if (s.b[i]) { const [x, y] = pos(i); drawPiece(ctx, x, y, s.b[i], CS * 0.42); }
+    for (let i = 0; i < 25; i++) if (s.b[i]) { let [x, y] = pos(i); if (ui.last && ui.last[1] === i && typeof ui.last[0] === 'number' && ui.last[0] >= 0 && ui.last[0] < 25 && ui.t < 0.22) { const [fx, fy] = pos(ui.last[0]), k = 1 - Math.pow(1 - ui.t / 0.22, 3); x = fx + (x - fx) * k; y = fy + (y - fy) * k; } drawPiece(ctx, x, y, s.b[i], CS * 0.42); }
     const me = (ui.mode === 'duo' || s.p === 1) && !s.w;
     if (me && ui.sel != null) { if (ui.sel < 100) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.48); } for (const m of moves(s)) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ctx.fillStyle = s.b[m[1]] ? 'rgba(232,83,111,.55)' : 'rgba(123,104,200,.45)'; ctx.beginPath(); ctx.arc(a, b, s.b[m[1]] ? 9 : 7, 0, 7); ctx.fill(); } }
     if (s.n === 0 && me) text(ctx, T('Vào hàng cuối là phong cấp (chữ đỏ ★)', 'Reach the far row to promote (red ★)'), W / 2, H - 6, 10.5, '#655e85', 'center', 700);

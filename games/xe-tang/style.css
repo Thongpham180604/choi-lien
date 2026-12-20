@@ -36,3 +36,7 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; }
   .apad-d.two { width: 150px; height: 64px; } .two .k-left, .two .k-right { top: 8px; }
   .apad-b { width: 66px; height: 66px; opacity: .85; } .apad-b.alt { width: 54px; height: 54px; }
 }
+
+/* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
+@media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
+.app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }

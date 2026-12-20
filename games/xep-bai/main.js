@@ -71,7 +71,8 @@ function render() {
   ws.forEach((c, i) => { if (!hide(c)) card(ctx, c, px(1) + i * 10, 14); });
   for (let i = 0; i < 4; i++) { const f = g.found[i]; f.length && !hide(f[f.length - 1]) ? card(ctx, f[f.length - 1], px(i + 3), 14) : f.length > 1 ? card(ctx, f[f.length - 2], px(i + 3), 14) : slot(ctx, px(i + 3), 14, SU[i]); }
   for (let p = 0; p < 7; p++) { if (!g.tab[p].length) slot(ctx, px(p), TY, 'K'); g.tab[p].forEach((c, k) => { if (!hide(c)) card(ctx, c, px(p), tabY(p, k)); }); }
-  if (drag) drag.cards.forEach((c, i) => card(ctx, c, drag.x - drag.dx, drag.y - drag.dy + i * 20));
+  if (drag && drag.moved) { /* lá đang kéo được nhấc lên: bóng đổ lớn + hơi nghiêng */ const bx = drag.x - drag.dx, by = drag.y - drag.dy; ctx.fillStyle = 'rgba(20,40,30,.25)'; ctx.beginPath(); ctx.roundRect(bx + 5, by + 8, CW, CH + (drag.cards.length - 1) * 20, 7); ctx.fill(); ctx.save(); ctx.translate(bx + CW / 2, by); ctx.rotate(Math.max(-0.08, Math.min(0.08, (drag.x - downAt[0]) * 0.0015))); drag.cards.forEach((c, i) => card(ctx, c, -CW / 2, i * 20 - 3)); ctx.restore(); }
+  else if (drag) drag.cards.forEach((c, i) => card(ctx, c, drag.x - drag.dx, drag.y - drag.dy + i * 20));
   P.draw(ctx);
   text(ctx, '⏱ ' + Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0') + '   ↔ ' + moves, px(2) + CW / 2, 50, 11, 'rgba(255,255,255,.9)', 'center', 800);
   text(ctx, '↶', px(2) + CW / 2, 78, 18, hist.length ? '#fff' : 'rgba(255,255,255,.35)', 'center', 900);
@@ -80,7 +81,7 @@ let downAt = null;
 pointer(C.cv, W, H, {
   down(x, y) {
     if (state === 'over' || auto) return;
-    if (x > px(2) && x < px(2) + CW && y > 60 && y < 90) { undo(); return; }
+    if (x > px(2) - 2 && x < px(2) + CW + 2 && y > 52 && y < 92) { undo(); return; } // vùng chạm nút hoàn tác rộng hơn
     const p = pileAt(x, y); if (p && p.k === 'stock') { drawStock(); return; }
     const d = take(x, y); if (!d) return; begin();
     const ox = d.from.k === 'tab' ? px(d.from.i) : d.from.k === 'waste' ? px(1) + (Math.min(g.waste.length, mode === 'd3' ? 3 : 1) - 1) * 10 : px(d.from.i + 3);

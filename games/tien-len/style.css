@@ -22,7 +22,8 @@
 .pile .card { margin-left: -26px; animation: drop .25s ease; }
 .pile .card:first-child { margin-left: 0; }
 .pile.chop { filter: drop-shadow(0 0 12px #ffd166); }
-@keyframes drop { from { transform: translateY(-30px) scale(1.1); opacity: 0; } }
+@keyframes drop { from { transform: translate(var(--fx, 0px), var(--fy, -30px)) scale(.7) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.06); } }
+.pile .card { box-shadow: 0 6px 14px rgba(20,40,30,.28); }
 .msg { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font-weight: 800; color: #20443a; background: rgba(255,255,255,.7); padding: 4px 12px; border-radius: 99px; font-size: .85rem; white-space: nowrap; }
 .msg:empty { display: none; }
 .me { display: flex; flex-direction: column; gap: 6px; }
@@ -30,7 +31,9 @@
 .meinfo #meName { border: 3px solid transparent; border-radius: 99px; padding: 0 8px; transition: border-color .2s; }
 .meinfo .bubble { position: static; }
 .pts { color: var(--muted); font-size: .85rem; }
-.hand { display: flex; justify-content: center; padding-top: 16px; min-height: 104px; }
+.hand { display: flex; flex-direction: column; align-items: center; padding-top: 16px; min-height: 104px; touch-action: none; -webkit-user-select: none; user-select: none; }
+.hrow { display: flex; justify-content: center; }
+.hand.two .hrow + .hrow { margin-top: -38px; }
 .card { width: 58px; height: 84px; flex: none; border-radius: 9px; background: #fff; border: 1.5px solid #d9d1ef; box-shadow: 0 2px 5px rgba(53,45,92,.18); position: relative; color: #352d5c; font-weight: 800; transition: transform .15s; }
 .card.red { color: #d0345b; }
 .card .r { position: absolute; left: 5px; top: 3px; font-size: 1.05rem; line-height: 1; text-align: center; }
@@ -38,6 +41,8 @@
 .card .big { position: absolute; right: 6px; bottom: 4px; font-size: 1.6rem; line-height: 1; }
 .hand .card { margin-left: var(--ov, -22px); cursor: pointer; }
 .hand .card:first-child { margin-left: 0; }
+.card { background: linear-gradient(170deg, #fff 60%, #f4f1fb); }
+.card .big { opacity: .9; }
 .hand .card.sel { transform: translateY(-16px); box-shadow: 0 6px 14px rgba(108,88,191,.35); border-color: var(--primary); }
 .hand .card:focus-visible { outline: 3px solid var(--accent); }
 .actions { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
@@ -45,3 +50,8 @@
 .tool.primary { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); min-width: 110px; }
 .tool:disabled { opacity: .4; }
 @media (max-height: 640px) { .card { width: 48px; height: 70px; } .hand { min-height: 88px; } .opp .av { width: 38px; height: 38px; font-size: 1.3rem; } }
+
+@media (max-width: 430px) { .actions { flex-wrap: nowrap; gap: 5px; } .tool { padding: 0 10px; font-size: .9rem; } .tool.primary { min-width: 84px; flex: 1; } }
+/* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
+@media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
+.app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }

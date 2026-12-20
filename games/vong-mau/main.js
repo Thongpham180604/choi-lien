@@ -1,5 +1,6 @@
 // Vòng Màu – chạm để nảy quả bóng lên. Chỉ được đi xuyên qua phần vòng cùng màu với bóng; chạm ngôi sao đổi màu để đổi màu bóng.
 import { arcade, Hub, T, text, rand, pick } from './arcade.js';
+let BG = null; const TR = []; // nền dựng một lần · vệt đuôi bóng
 const W = 360, H = 600, COL = ['#e8536f', '#f2c14e', '#5ad8d0', '#a17be8'], BR = 9;
 function addObs(g) { const y = g.topY - 260, n = g.obs.length, k = Math.random();
   const type = n < 2 ? 'ring' : k < 0.45 ? 'ring' : k < 0.7 ? 'double' : k < 0.85 ? 'bar' : 'cross';
@@ -37,12 +38,19 @@ arcade({
   key(c, g) { if (c === 'Space' || c === 'ArrowUp' || c === 'Enter') g.b.vy = -420; },
   idle(dt, g) { for (const o of g.obs) o.a += o.sp * dt; },
   draw(ctx, g, api) {
-    ctx.fillStyle = '#211b35'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.translate(0, -g.cam);
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#1a1530'); BG.addColorStop(1, '#2b2248'); }
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    // bụi sao thị sai: trôi chậm hơn camera tạo chiều sâu
+    for (let k = 0; k < 30; k++) { const x = (k * 71) % W, y = ((k * 113 - g.cam * 0.35) % H + H) % H; ctx.fillStyle = 'rgba(255,255,255,' + (0.12 + (k % 4) * 0.06).toFixed(2) + ')'; ctx.fillRect(x, y, 2, 2); }
+    ctx.save(); ctx.translate(0, -g.cam);
+    // vệt đuôi bóng
+    if (TR.length && Math.abs(TR[TR.length - 1] - g.b.y) > 120) TR.length = 0; TR.push(g.b.y); if (TR.length > 10) TR.shift();
+    for (let i = 0; i < TR.length - 1; i++) { ctx.globalAlpha = (i + 1) / TR.length * 0.3; ctx.fillStyle = COL[g.b.c]; ctx.beginPath(); ctx.arc(W / 2, TR[i], BR * (0.5 + 0.5 * (i + 1) / TR.length), 0, 7); ctx.fill(); } ctx.globalAlpha = 1;
     for (const o of g.obs) { if (o.type === 'ring' || o.type === 'double') { const rings = o.type === 'double' ? [[o.r, o.a], [o.r - 26, -o.a * 1.3]] : [[o.r, o.a]]; for (const [r, a] of rings) for (let k = 0; k < 4; k++) { ctx.strokeStyle = COL[k]; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(W / 2, o.y, r, a + k * Math.PI / 2 + 0.02, a + (k + 1) * Math.PI / 2 - 0.02); ctx.stroke(); } }
       else if (o.type === 'bar') { const w = W / 4, x0 = ((W / 2 - o.a * 60) % W + W) % W; for (let k = -1; k < 5; k++) { ctx.fillStyle = COL[((k % 4) + 4) % 4]; ctx.fillRect(x0 + k * w - W, o.y - 7, w - 2, 14); ctx.fillRect(x0 + k * w, o.y - 7, w - 2, 14); } }
       else { const cx = W / 2 - 50; ctx.lineCap = 'round'; for (let k = 0; k < 4; k++) { const a = o.a + k * Math.PI / 2; ctx.strokeStyle = COL[k]; ctx.lineWidth = 14; ctx.beginPath(); ctx.moveTo(cx, o.y); ctx.lineTo(cx + Math.cos(a) * o.r, o.y + Math.sin(a) * o.r); ctx.stroke(); } ctx.lineCap = 'butt'; } }
     for (const s of g.sw) { for (let k = 0; k < 4; k++) { ctx.fillStyle = COL[k]; ctx.beginPath(); ctx.moveTo(W / 2, s.y); ctx.arc(W / 2, s.y, 11, k * Math.PI / 2 + api.t * 2, (k + 1) * Math.PI / 2 + api.t * 2); ctx.fill(); } }
-    ctx.fillStyle = COL[g.b.c]; ctx.beginPath(); ctx.arc(W / 2, g.b.y, BR, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(W / 2 - 3, g.b.y - 3, 3, 0, 7); ctx.fill();
+    ctx.globalAlpha = 0.25; ctx.fillStyle = COL[g.b.c]; ctx.beginPath(); ctx.arc(W / 2, g.b.y, BR * 1.9, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = COL[g.b.c]; ctx.beginPath(); ctx.arc(W / 2, g.b.y, BR, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(W / 2 - 3, g.b.y - 3, 3, 0, 7); ctx.fill();
     ctx.restore(); text(ctx, String(g.score), 20, 44, 30, '#fff', 'left', 900);
   }
 });

@@ -1,6 +1,7 @@
 // Tường Chắn – đưa quân sang bờ bên kia trước đối thủ. Mỗi lượt đi quân hoặc đặt một bức tường để chặn đường (không được chặn kín).
 import { boardGame, Hub, T, text } from './board.js';
 import { piece, dot } from './grid.js';
+let BG = null; // nền chuyển sắc dựng một lần
 const N = 7, G = N - 1, CS = 44, W = 360, OX = (W - N * CS) / 2, OY = 58, H = OY + N * CS + 58, WALLS = 6;
 const gi = (gx, gy) => gy * G + gx;
 function blocked(s, x, y, dx, dy) {
@@ -44,6 +45,7 @@ function aiMove(s, lv, cb) {
   cb(best || mine[0]);
 }
 const cpos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
+const wallMid = (m) => [OX + (m[1] % G + 1) * CS, OY + (((m[1] / G) | 0) + 1) * CS]; // tâm khe tường (giao điểm)
 function wallAt(x, y) { const fx = (x - OX) / CS, fy = (y - OY) / CS; if (fx < 0 || fy < 0 || fx > N || fy > N) return null;
   const nx = Math.round(fx), ny = Math.round(fy), dx = Math.abs(fx - nx), dy = Math.abs(fy - ny), TH = 0.2;
   if (dx < TH && dx <= dy && nx > 0 && nx < N) return ['v', gi(nx - 1, Math.max(0, Math.min(G - 1, Math.floor(fy - 0.5))))];
@@ -62,10 +64,10 @@ boardGame({
     if (w) { if (s.w[s.p - 1] <= 0 || !wallOk(s, w[0], w[1])) { ui.sel = null; return w; } if (Hub.isTouch && !same(ui.sel, w)) { ui.sel = w; return null; } ui.sel = null; return w; }
     ui.sel = null; const c = Math.floor((x - OX) / CS), r = Math.floor((y - OY) / CS); return inb(c, r) ? ['m', r * N + c] : null; },
   hoverAt(x, y) { return wallAt(x, y); },
-  onMove(m, a, b, ui, P, by) { if (m[0] === 'm') Hub.sound.tone(by === 1 ? 560 : 440, 0.05, 'triangle', 0.1); else { Hub.sound.tone(180, 0.08, 'square', 0.08); Hub.vibrate(15); } },
+  onMove(m, a, b, ui, P, by) { if (m[0] === 'm') { ui.from = a.q[a.p - 1]; ui.mover = a.p; } else { ui.mover = 0; const [x, y] = wallMid(m); P.burst(x, y, by === 1 ? '#7b68c8' : '#e8536f', 8, 90, 0); } if (m[0] === 'm') Hub.sound.tone(by === 1 ? 560 : 440, 0.05, 'triangle', 0.1); else { Hub.sound.tone(180, 0.08, 'square', 0.08); Hub.vibrate(15); } },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.w[0] === WALLS) Hub.unlock('nowall'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     text(ctx, T('Chạm ô để đi · chạm khe giữa các ô để đặt tường', 'Tap a cell to move · tap a groove to place a wall'), W / 2, 24, 12, '#655e85', 'center', 800);
     text(ctx, T('↑ Đích của Tím', '↑ Purple goal'), W / 2, OY - 10, 11, '#7b68c8', 'center', 800);
     text(ctx, T('Đích của Hồng ↓', 'Pink goal ↓'), W / 2, OY + N * CS + 18, 11, '#e8536f', 'center', 800);
@@ -76,6 +78,6 @@ boardGame({
     for (let g = 0; g < G * G; g++) { if (s.h[g]) drawWall(ctx, 'h', g, '#a0703c'); if (s.v[g]) drawWall(ctx, 'v', g, '#a0703c'); }
     if (ui.last && ui.last[0] !== 'm') drawWall(ctx, ui.last[0], ui.last[1], '#f2c14e', Math.max(0, 1 - ui.t));
     const pv = ui.sel || ui.hover; if (human && pv && s.w[s.p - 1] > 0) { const okw = wallOk(s, pv[0], pv[1]); drawWall(ctx, pv[0], pv[1], okw ? (s.p === 1 ? '#7b68c8' : '#e8536f') : '#999', okw ? 0.55 : 0.25); if (ui.sel && okw) text(ctx, T('Chạm lần nữa để đặt', 'Tap again to place'), W / 2, OY + N * CS + 38, 12, '#352d5c', 'center', 900); }
-    for (const p of [1, 2]) { const [x, y] = cpos(s.q[p - 1]); piece(ctx, x, y + (s.p === p ? Math.sin(t * 5) * 2 : 0), CS * 0.34, p); }
+    for (const p of [1, 2]) { let [x, y] = cpos(s.q[p - 1]); if (ui.mover === p && ui.from != null && ui.t < 0.2) { const [fx, fy] = cpos(ui.from), k = 1 - Math.pow(1 - ui.t / 0.2, 3); x = fx + (x - fx) * k; y = fy + (y - fy) * k - Math.sin(k * Math.PI) * 8; } piece(ctx, x, y + (s.p === p ? Math.sin(t * 5) * 2 : 0), CS * 0.34, p); }
   }
 });

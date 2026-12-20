@@ -1,6 +1,7 @@
 // Vòng Cung – cờ ăn quân qua các vòng cung ở 4 góc (lối chơi kiểu cờ Surakarta). Đi thường: 1 bước sang điểm trống kề bên (cả chéo). Ăn quân: chạy dọc một đường vòng, đi qua ít nhất một vòng cung rồi đáp lên quân đối thủ.
 import { boardGame, Hub, T, text } from './board.js';
 import { piece, ring } from './grid.js';
+let BG = null; // nền chuyển sắc dựng một lần
 const N = 6, SP = 40, W = 360, OX = 80, OY = 112, H = OY + (N - 1) * SP + 112, LIMIT = 160;
 const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function circuit(k) { const o = []; for (let x = 0; x < N; x++) o.push(k * N + x); for (let y = 0; y < N; y++) o.push(y * N + (N - 1 - k)); for (let x = N - 1; x >= 0; x--) o.push((N - 1 - k) * N + x); for (let y = N - 1; y >= 0; y--) o.push(y * N + k); return o; }
@@ -38,7 +39,7 @@ boardGame({
   onMove(m, a, b, ui, P, by) { const [x, y] = pos(m[1]); if (a.b[m[1]]) { ui.anim = { pts: trail(a.b, m[0], m[1]), t: 0, p: a.p }; P.burst(x, y, '#f2c14e', 20, 160, 220); Hub.sound.tone(300, 0.15, 'sawtooth', 0.08); if (by === 1 && ui.mode !== 'duo' && m[2] >= 2) Hub.unlock('loop2'); } else Hub.sound.tone(by === 1 ? 560 : 440, 0.05, 'triangle', 0.08); },
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (count(s, 1) >= 8) Hub.unlock('strong'); } },
   draw(ctx, s, ui, t) {
-    ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+    if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
     text(ctx, T('Ăn quân: chạy theo đường màu, qua ít nhất 1 vòng cung', 'Capture: ride a coloured line through at least 1 loop'), W / 2, 26, 12, '#655e85', 'center', 800);
     const lineCol = ['#b6a8ea', '#8fd3b0'];
     for (let k = 1; k <= 2; k++) { ctx.strokeStyle = lineCol[k - 1]; ctx.lineWidth = 4; ctx.beginPath();

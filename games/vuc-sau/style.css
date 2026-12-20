@@ -131,3 +131,7 @@ select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; co
   .tabs button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 1px; min-height: 46px; font-size: .64rem; line-height: 1.1; }
   .tabs button .ti { font-size: 1.05rem; }
 }
+
+/* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
+@media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
+.app { padding-left: max(0px, var(--hub-sa-l, 0px)); padding-right: max(0px, var(--hub-sa-r, 0px)); padding-bottom: max(0px, var(--hub-sa-b, 0px)); }

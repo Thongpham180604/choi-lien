@@ -71,9 +71,10 @@ export function puzzle(cfg) {
   // vùng nút
   const WRB = [W / 2 - 115, 0, 42, 36];
   const BTN = { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], undo: [W / 2 - 128, H - 52, 120, 40], reset: [W / 2 + 8, H - 52, 120, 40] };
-  const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
+  const inR = (x, y, r) => x >= r[0] - 4 && y >= r[1] - 4 && x <= r[0] + r[2] + 4 && y <= r[1] + r[3] + 4; // vùng chạm rộng hơn nút vẽ một chút
+  const rip = { x: 0, y: 0, t: 9 }; // gợn tròn tại chỗ chạm – phản hồi tức thì cho mọi cú chạm
   pointer(C.cv, W, H, {
-    down(x, y) { if (Hub.paused) return;
+    down(x, y) { if (Hub.paused) return; rip.x = x; rip.y = y; rip.t = 0;
       if (grid) return gridTap(x, y);
       if (!won && inR(x, y, LAB)) return openGrid();
       if (won) { if (wonT > 0.5) { if (inR(x, y, WRB)) return restart(); if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
@@ -94,7 +95,7 @@ export function puzzle(cfg) {
   Hub.on('restart', restart);
   Hub.loop((dt) => { t += dt; gridT += dt; ui.t += dt; if (won) { const k0 = Math.floor((wonT - 0.25) / 0.2), k1 = Math.floor((wonT + dt - 0.25) / 0.2); if (k1 > k0 && k1 >= 0 && k1 < wonStars && cfg.par) Hub.sound.tone(660 + k1 * 220, 0.12, 'triangle', 0.14); } ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
     () => { const ctx = C.ctx;
-      ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+      if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f2edfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
       // thanh trên
       const n = cfg.count(mode), canNext = lv + 1 < n && lv + 1 <= unlocked();
       arrow(ctx, BTN.prev, '◀', lv > 0); arrow(ctx, BTN.next, '▶', canNext);
@@ -109,7 +110,7 @@ export function puzzle(cfg) {
       if (!cfg.noUndo) btn(ctx, BTN.undo, T('↶ Đi lại', '↶ Undo'), hist.length > 0 && !won, '#ece6fb', '#6c58bf');
       btn(ctx, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset, T('⟲ Chơi lại', '⟲ Reset'), moves > 0 && !won, '#ece6fb', '#6c58bf');
       if (cfg.hint && !won) { const h = cfg.hint(s, mode); if (h) text(ctx, h, W / 2, H - BOT - 6, 11, '#8a83a8', 'center', 700); }
-      P.draw(ctx);
+      P.draw(ctx); if (rip.t < 0.35) { rip.t += 1 / 60; const k = rip.t / 0.35; ctx.strokeStyle = 'rgba(108,88,191,' + (0.45 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(rip.x, rip.y, 8 + k * 22, 0, 6.2832); ctx.stroke(); }
       if (won) { const a = Math.min(1, wonT * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(53,45,92,.28)'; ctx.fillRect(0, 0, W, H);
         const sk = 1 - Math.pow(1 - a, 3), ph = cfg.par ? 176 : 132, py = H / 2 - ph / 2 + (1 - sk) * 24;
         ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.3)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, W / 2 - 145, py, 290, ph, 22, '#fff'); ctx.restore();
@@ -127,5 +128,6 @@ export function puzzle(cfg) {
   window.__t = { get grid() { return grid; }, openGrid, stars: (i) => stOf(i ?? lv), starTotal, get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, apply: go, load, undo, restart, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s) };
   return { go, get s() { return s; } };
 }
+let BG = null; // nền chuyển sắc (tạo một lần)
 function arrow(ctx, r, ch, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1], r[2], r[3], 12, '#ece6fb'); text(ctx, ch, r[0] + r[2] / 2, r[1] + r[3] / 2 + 6, 17, '#6c58bf', 'center', 900); ctx.globalAlpha = 1; }
-function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }
+function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; if (on) panel(ctx, r[0], r[1] + 2.5, r[2], r[3], r[3] / 2, 'rgba(90,70,160,.16)'); panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }

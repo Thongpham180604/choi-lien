@@ -32,7 +32,9 @@ puzzle({
     ctx.strokeStyle = '#5d3f2a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx + cs * 0.4, gy + cs * 0.85); ctx.lineTo(gx + cs * 0.4, gy + cs * 0.15); ctx.stroke();
     ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.moveTo(gx + cs * 0.42, gy + cs * 0.15); ctx.lineTo(gx + cs * 0.82, gy + cs * 0.3 + Math.sin(ui.t * 5) * 2); ctx.lineTo(gx + cs * 0.42, gy + cs * 0.45); ctx.fill();
     let px = ox + (s.p % s.w) * cs + cs / 2, py = oy + ((s.p / s.w) | 0) * cs + cs / 2;
-    if (s.from != null && ui.anim != null) { const dur = 0.06 + 0.035 * (ui.dist || 1), k = Math.min(1, (ui.t - ui.anim) / dur), e = 1 - (1 - k) * (1 - k); const fx = ox + (s.from % s.w) * cs + cs / 2, fy = oy + ((s.from / s.w) | 0) * cs + cs / 2; px = fx + (px - fx) * e; py = fy + (py - fy) * e; }
+    if (s.from != null && ui.anim != null) { const dur = 0.06 + 0.035 * (ui.dist || 1), k = Math.min(1, (ui.t - ui.anim) / dur), e = 1 - (1 - k) * (1 - k); const fx = ox + (s.from % s.w) * cs + cs / 2, fy = oy + ((s.from / s.w) | 0) * cs + cs / 2; px = fx + (px - fx) * e; py = fy + (py - fy) * e;
+      /* vệt băng sau lưng khi trượt + bụi tuyết khi dừng */ if (k < 1) { const g = ctx.createLinearGradient(fx, fy, px, py); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.85)'); ctx.strokeStyle = g; ctx.lineWidth = cs * 0.34; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(fx, fy + cs * 0.1); ctx.lineTo(px, py + cs * 0.1); ctx.stroke(); ctx.lineCap = 'butt'; }
+      else { const q = (ui.t - ui.anim - dur) / 0.3; if (q < 1) { ctx.fillStyle = 'rgba(255,255,255,' + (0.8 * (1 - q)).toFixed(3) + ')'; for (let j = 0; j < 6; j++) { const a = j * 1.047 + 0.3; ctx.beginPath(); ctx.arc(px + Math.cos(a) * cs * (0.3 + q * 0.4), py + cs * 0.25 + Math.sin(a) * cs * 0.15 * (1 + q), cs * 0.06 * (1 - q * 0.5), 0, 7); ctx.fill(); } } } }
     const bump = ui.bump != null ? Math.max(0, 1 - (ui.t - ui.bump) * 6) : 0;
     ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.ellipse(px, py + cs * 0.3, cs * 0.3, cs * 0.1, 0, 0, 7); ctx.fill();
     bong(ctx, px + Math.sin(bump * 20) * bump * 3, py, cs * 0.32, { look: s.face });

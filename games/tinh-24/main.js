@@ -33,12 +33,14 @@ puzzle({
   hint: (s) => (s.cards.length === 1 && !(s.cards[0].v[0] === s.tgt && s.cards[0].v[1] === 1) ? T('Chưa đúng – bấm ↶ Đi lại để thử cách khác', 'Not quite – press ↶ Undo and try another way') : ''),
   draw(ctx, s, ui) {
     text(ctx, T('Số đích', 'Target'), W / 2, TOP + 26, 13, '#8a83a8', 'center', 800);
-    ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.roundRect(W / 2 - 62, TOP + 40, 124, 72, 20); ctx.fill(); text(ctx, String(s.tgt), W / 2, TOP + 78, 44, '#fff', 'center', 900);
+    const done = s.cards.length === 1 && s.cards[0].v[0] === s.tgt && s.cards[0].v[1] === 1, tg = ctx.createLinearGradient(0, TOP + 40, 0, TOP + 112); tg.addColorStop(0, done ? '#4fc98a' : '#8a76e0'); tg.addColorStop(1, done ? '#2f9e66' : '#5b45c9');
+    ctx.save(); ctx.shadowColor = done ? 'rgba(47,158,102,.45)' : 'rgba(91,69,201,.4)'; ctx.shadowBlur = 18 + Math.sin(ui.t * 3) * 4; ctx.shadowOffsetY = 6; ctx.fillStyle = tg; ctx.beginPath(); ctx.roundRect(W / 2 - 62, TOP + 40, 124, 72, 20); ctx.fill(); ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.roundRect(W / 2 - 56, TOP + 44, 112, 26, 14); ctx.fill(); text(ctx, String(s.tgt), W / 2, TOP + 78, 44, '#fff', 'center', 900);
     const cr = cardRects(s); s.cards.forEach((c, k) => { const [x, y, w, h] = cr[k], sel = ui.a === k, pop = ui.pop === c.id ? Math.max(0, 1 - (ui.t - ui.pt) * 4) : 0, lift = sel ? 6 : 0;
       ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 6, w, h, 14); ctx.fill();
       ctx.fillStyle = sel ? '#fff2c9' : '#fff'; ctx.strokeStyle = sel ? '#f2c14e' : '#d8cdef'; ctx.lineWidth = sel ? 4 : 2; ctx.beginPath(); ctx.roundRect(x - pop * 4, y - lift - pop * 4, w + pop * 8, h + pop * 8, 14); ctx.fill(); ctx.stroke();
       const f = fmt(c.v); text(ctx, f, x + w / 2, y + h / 2 - lift + 2, f.length > 4 ? 18 : f.length > 2 ? 24 : 34, c.v[1] !== 1 ? '#e8536f' : '#352d5c', 'center', 900); });
-    opRects().forEach((r, k) => { const on = ui.op === OPS[k], en = ui.a != null; ctx.fillStyle = on ? '#6c58bf' : en ? '#ece6fb' : '#f3f0f8'; ctx.beginPath(); ctx.roundRect(r[0], r[1], r[2], r[3], 14); ctx.fill(); text(ctx, OPS[k], r[0] + r[2] / 2, r[1] + r[3] / 2 + 2, 28, on ? '#fff' : en ? '#6c58bf' : '#c3bcd8', 'center', 900); });
+    opRects().forEach((r, k) => { const on = ui.op === OPS[k], en = ui.a != null; if (en && !on) { ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.roundRect(r[0], r[1] + 3, r[2], r[3], 14); ctx.fill(); } ctx.fillStyle = on ? '#6c58bf' : en ? '#ece6fb' : '#f3f0f8'; ctx.beginPath(); ctx.roundRect(r[0], r[1], r[2], r[3], 14); ctx.fill(); text(ctx, OPS[k], r[0] + r[2] / 2, r[1] + r[3] / 2 + 2, 28, on ? '#fff' : en ? '#6c58bf' : '#c3bcd8', 'center', 900); });
     text(ctx, ui.a == null ? T('Chọn một lá số', 'Pick a number card') : !ui.op ? T('Chọn phép tính', 'Pick an operation') : T('Chọn lá số thứ hai', 'Pick the second card'), W / 2, TOP + 340, 13, '#655e85', 'center', 800);
     s.log.forEach((l, k) => text(ctx, l, W / 2, TOP + 372 + k * 22, 15, '#8a83a8', 'center', 800));
     text(ctx, T('Dùng hết mọi lá, mỗi lá đúng một lần', 'Use every card exactly once'), W / 2, TOP + 372 + Math.max(4, s.log.length) * 22 + 8, 11, '#a79fc0', 'center', 700);
