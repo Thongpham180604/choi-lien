@@ -1,12 +1,13 @@
 // Xếp Khối 10×10 – kéo thả 3 khối vào bàn, xóa hàng/cột đầy.
 import { N, newGame, place, canPlace, shapeCells, shapeSize, fullLines, fitsAnywhere, advGame, advSpec, advStars, gemsLeft, ADV_LEN, GEM, STONE } from './logic.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const cv = document.getElementById('cv');
 const W = 360, H = 540, C = 32, BX = 20, BY = 16, TY = 360, TH = 170;
 let s, drag = null, fx = [], pops = [], kb = null, raf = 0, ended = false;
-const view = Hub.fitCanvas(cv, W, H, () => draw());
+const view = fit16(cv, W, H, { top: document.querySelector('.hdr'), onResize: () => draw() });
 const ctx = view.ctx;
 const COLORS = ['#7b68c8', '#ef8aa8', '#5bb8e8', '#f2c14e', '#5cc49a', '#f29c5c', '#a88be8'];
 const CB = ['#0072b2', '#cc79a7', '#56b4e9', '#f0e442', '#009e73', '#d55e00', '#999999'];

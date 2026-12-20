@@ -1,7 +1,7 @@
 // Xếp Tháp Cao – chạm để thả tầng đang trượt; phần thừa rơi mất. Đặt khít liên tiếp để tầng nở rộng lại.
 // Có hai chế độ: Vô tận và Thử thách (40 màn có luật riêng, chấm sao), xu tích lũy để mở kiểu gạch mới.
 import { Hub, T, $, canvas, pointer, keys, particles, text, panel, clamp } from './kit.js';
-const W = 360, H = 600, BH = 26, DEPTH = 9, GROUND = H - 80, C = canvas(W, H), P = particles();
+const W = 360, H = 600, BH = 26, DEPTH = 9, GROUND = H - 80, C = canvas(W, H, [1100, 820]), P = particles();
 let st, state, tg = 0, cam = 0, shake = 0, rings = [], zoneShown = 0;
 let mode = Hub.get('mode', 'endless'), lv = Hub.get('lv', 0);
 const wallet = { get coins() { return Hub.get('coins', 0); }, add(n) { Hub.set('coins', this.coins + n); } };
@@ -140,22 +140,25 @@ function slab(ctx, x, y, w, c, i) {
   ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(x, y + BH - 4, w, 4);
 }
 function render() {
-  const ctx = C.ctx, f = cam / BH, sky = skyAt(f), g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // cảnh nở theo khung: X0..X1 × Y0..Y1 là toàn bộ phần nhìn thấy (lõi 360×600 ở giữa)
+  const ctx = C.ctx, f = cam / BH, sky = skyAt(f), X0 = -C.ox, Y0 = -C.oy, VW = C.VW, VH = C.VH, g = ctx.createLinearGradient(0, Y0, 0, Y0 + VH);
+  g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]); ctx.fillStyle = g; ctx.fillRect(X0, Y0, VW, VH);
   const night = clamp((f - 45) / 20, 0, 1);
-  if (night > 0) { ctx.fillStyle = 'rgba(255,255,255,' + night + ')'; for (let i = 0; i < 46; i++) { const sx = (i * 73) % W, sy = (i * 131 + cam * 0.08) % H, tw = 1 + ((i + Math.floor(tg * 2)) % 5 === 0); ctx.fillRect(sx, sy, tw + 0.5, tw + 0.5); } }
+  if (night > 0) { ctx.fillStyle = 'rgba(255,255,255,' + night + ')'; for (let i = 0, n = Math.round(46 * VW * VH / (W * H)); i < n; i++) { const sx = X0 + (i * 73.3) % VW, sy = Y0 + (i * 131 + cam * 0.08) % VH, tw = 1 + ((i + Math.floor(tg * 2)) % 5 === 0); ctx.fillRect(sx, sy, tw + 0.5, tw + 0.5); } }
   if (f > 80) { ctx.fillStyle = 'rgba(160,140,255,.35)'; ctx.beginPath(); ctx.arc(290, 120 + ((cam * 0.05) % 300), 28, 0, 7); ctx.fill(); }
   // mây trôi ở tầng thấp
   const cloudA = clamp(1 - (f - 30) / 20, 0, 1);
-  if (cloudA > 0) { ctx.fillStyle = 'rgba(255,255,255,' + 0.75 * cloudA + ')'; for (let i = 0; i < 4; i++) { const x = ((i * 130 + tg * (8 + i * 3)) % (W + 140)) - 70, y = ((i * 170 + cam * 0.5) % (H + 100)) - 50; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.arc(x + 22, y - 7, 22, 0, 7); ctx.arc(x + 46, y, 17, 0, 7); ctx.fill(); } }
+  if (cloudA > 0) { ctx.fillStyle = 'rgba(255,255,255,' + 0.75 * cloudA + ')'; for (let i = 0, n = Math.max(4, Math.round(4 * VW / W)); i < n; i++) { const x = X0 + ((i * 130 + tg * (8 + i * 3)) % (VW + 140)) - 70, y = Y0 + ((i * 170 + cam * 0.5) % (VH + 100)) - 50; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.arc(x + 22, y - 7, 22, 0, 7); ctx.arc(x + 46, y, 17, 0, 7); ctx.fill(); } }
   const sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
   ctx.save(); ctx.translate(sx, cam + sy);
   // mặt đất + đồi
-  ctx.fillStyle = '#a8d8b8'; ctx.beginPath(); ctx.moveTo(0, GROUND + BH); ctx.quadraticCurveTo(90, GROUND - 30, 180, GROUND + 6); ctx.quadraticCurveTo(270, GROUND - 40, W, GROUND + BH); ctx.fill();
-  ctx.fillStyle = '#8fd3a6'; ctx.fillRect(0, GROUND + BH, W, 240); ctx.fillStyle = '#7cc293'; ctx.fillRect(0, GROUND + BH, W, 6);
+  // đồi nhấp nhô trải hết bề ngang cảnh
+  ctx.fillStyle = '#b9e0c4'; ctx.beginPath(); ctx.moveTo(X0, GROUND + BH); for (let x = Math.floor(X0 / 180) * 180 - 90; x < X0 + VW + 180; x += 180) ctx.quadraticCurveTo(x + 45, GROUND - 46 - ((x / 180) & 1) * 18, x + 90, GROUND + 4); ctx.lineTo(X0 + VW, GROUND + BH); ctx.fill();
+  ctx.fillStyle = '#a8d8b8'; ctx.beginPath(); ctx.moveTo(X0, GROUND + BH); for (let x = Math.floor(X0 / 180) * 180; x < X0 + VW + 180; x += 180) { ctx.quadraticCurveTo(x + 90, GROUND - 30, x + 180, GROUND + 6); } ctx.lineTo(X0 + VW, GROUND + BH); ctx.fill();
+  ctx.fillStyle = '#8fd3a6'; ctx.fillRect(X0, GROUND + BH, VW, 240 + C.oy); ctx.fillStyle = '#7cc293'; ctx.fillRect(X0, GROUND + BH, VW, 6);
   st.tower.forEach((b, i) => { const y = GROUND - i * BH; if (y - BH + cam > H + 40 || y + cam < -60) return; if (i) slab(ctx, b.x, y, b.w, skin.col(i), i); else { ctx.fillStyle = '#9a7552'; ctx.fillRect(b.x - 6, y, b.w + 12, BH); ctx.fillStyle = '#b98a5a'; ctx.fillRect(b.x - 6, y, b.w + 12, 6); } });
   // mục tiêu của màn
-  if (mode === 'levels' && state !== 'won') { const ty = GROUND - st.spec.target * BH; ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(232,134,42,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(W, ty); ctx.stroke(); ctx.setLineDash([]); text(ctx, '🏁 ' + st.spec.target, 8, ty - 6, 13, '#e8862a', 'left', 900); }
+  if (mode === 'levels' && state !== 'won') { const ty = GROUND - st.spec.target * BH; ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(232,134,42,.9)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X0, ty); ctx.lineTo(X0 + VW, ty); ctx.stroke(); ctx.setLineDash([]); text(ctx, '🏁 ' + st.spec.target, Math.max(8, X0 + VW / 2 - 300), ty - 6, 13, '#e8862a', 'left', 900); }
   if (st.cur) { const y = GROUND - st.tower.length * BH; ctx.globalAlpha = 0.18; ctx.fillStyle = '#352d5c'; const top = st.tower[st.tower.length - 1]; ctx.fillRect(top.x, y, top.w, BH); ctx.globalAlpha = 1; slab(ctx, st.cur.x, y, st.cur.w, skin.col(st.tower.length), st.tower.length); }
   for (const r of rings) { const k = r.t / 0.5; ctx.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; ctx.lineWidth = 3; ctx.strokeRect(r.x - k * 18, r.y - k * 10, r.w + k * 36, BH + k * 20); }
   for (const q of st.falls) { ctx.save(); ctx.translate(q.x + q.w / 2, q.y + BH / 2); ctx.rotate(q.rot); slab(ctx, -q.w / 2, -BH / 2, q.w, q.c, 0); ctx.restore(); }
@@ -165,12 +168,12 @@ function render() {
   const big = String(mode === 'levels' ? floors() + ' / ' + st.spec.target : st.score);
   ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.font = '900 40px ' + '"Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.strokeText(big, W / 2, 62); text(ctx, big, W / 2, 62, 40, '#fff', 'center', 900);
   if (st.perfect >= 2 && state === 'run') text(ctx, '×' + st.perfect, W / 2, 88, 16, '#ffd36b', 'center', 900);
-  panel(ctx, 10, 10, 78, 26, 13, 'rgba(255,255,255,.85)'); coin(ctx, 24, 23, 7); text(ctx, String(wallet.coins + st.coins), 36, 28, 13, '#352d5c', 'left', 900);
+  const cx = W + Math.min(C.ox, 40) - 88; panel(ctx, cx, 10, 78, 26, 13, 'rgba(255,255,255,.85)'); coin(ctx, cx + 14, 23, 7); text(ctx, String(wallet.coins + st.coins), cx + 26, 28, 13, '#352d5c', 'left', 900);
   if (state === 'ready') readyCard(ctx);
 }
 function coin(ctx, x, y, r) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9962a'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#fff3c4'; ctx.fillRect(x - 1, y - r * 0.5, 2, r); }
 function readyCard(ctx) {
-  ctx.fillStyle = 'rgba(53,45,92,.32)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(53,45,92,.32)'; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
   panel(ctx, 30, H / 2 - 92, W - 60, 172, 20, 'rgba(255,255,255,.96)');
   if (mode === 'levels') {
     const sp = st.spec, k = stars()[lv] || 0;

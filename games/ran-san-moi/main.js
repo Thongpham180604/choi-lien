@@ -1,5 +1,6 @@
 // Rắn Săn Mồi – vẽ bằng Canvas, vòng lặp bước thời gian cố định (giống nhau trên màn 60 Hz và 120 Hz).
 import { create, step, turn, freeCell, campaign, createCampaign, CAMP_LEN } from './logic.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -9,7 +10,7 @@ const cv = document.getElementById('cv');
 const area = document.getElementById('area');
 const scoreEl = document.getElementById('score');
 const bestEl = document.getElementById('best');
-const view = Hub.fitCanvas(cv, W * CELL, H * CELL);
+const view = fit16(cv, W * CELL, H * CELL, { top: document.querySelector('.top') });
 
 let mode = Hub.get('mode', 'camp');
 let diff = Hub.get('diff', 'normal');

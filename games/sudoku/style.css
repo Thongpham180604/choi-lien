@@ -53,3 +53,27 @@
 .pill { font-weight: 700; }
 @media (hover: hover) { .cell:hover:not(.sel) { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); } .pad button:hover:not(:disabled) { color: var(--primary); } }
 @media (prefers-reduced-motion: reduce) { .cell.new { animation: none; } }
+
+/* Đợt 16b – iPad/máy tính ngang: lưới to hết chiều cao bên trái, bàn số 3×3 + công cụ bên phải (như điện thoại ngang nhưng cỡ lớn);
+   iPad dọc: lưới và bàn số rộng theo màn hình. Chữ, nút to dần theo khung. */
+@media (min-aspect-ratio: 23/20) and (min-height: 561px) {
+  .app { display: grid; grid-template-columns: auto minmax(0, clamp(280px, 30vw, 420px)); grid-template-areas: "grid seg" "grid bar" "grid pad" "grid tools"; grid-template-rows: auto auto 1fr auto; justify-content: center; align-content: center; column-gap: clamp(18px, 3vw, 40px); row-gap: 10px; overflow: hidden; }
+  .grid { grid-area: grid; --s: min(calc(100vh - 24px), calc(100vw - 360px), 980px); align-self: center; }
+  .seg { grid-area: seg; justify-self: center; }
+  .seg button { min-height: 44px; padding: 0 clamp(8px, 1vw, 16px); font-size: clamp(.8rem, 1.6vh, 1rem); }
+  .bar { grid-area: bar; }
+  .pill { font-size: clamp(.9rem, 1.9vh, 1.15rem); }
+  .pad { grid-area: pad; grid-template-columns: repeat(3, 1fr); width: 100%; align-self: center; gap: clamp(6px, 1vh, 12px); }
+  .pad button { min-height: clamp(56px, calc((100vh - 300px) / 3), 120px); font-size: clamp(1.5rem, 4.4vh, 2.6rem); border-radius: 16px; }
+  .pad button small { font-size: clamp(.6rem, 1.4vh, .85rem); }
+  .tools { grid-area: tools; }
+  .tool { min-height: 48px; font-size: clamp(.85rem, 1.7vh, 1.05rem); }
+}
+@media (max-aspect-ratio: 23/20) and (min-width: 600px) and (min-height: 700px) {
+  .grid { --s: min(calc(100vw - 40px), calc(100vh - 330px), 900px); }
+  .pad { width: min(calc(100vw - 40px), calc(100vh - 330px), 900px); gap: 8px; }
+  .pad button { min-height: clamp(56px, 7vh, 84px); font-size: clamp(1.5rem, 3.4vh, 2.2rem); }
+  .seg button { min-height: 46px; font-size: 1rem; padding: 0 16px; }
+  .tool { min-height: 50px; font-size: 1rem; }
+  .pill { font-size: 1.05rem; }
+}

@@ -24,7 +24,7 @@ function sorted(h) {
 function renderHand() {
   handEl.innerHTML = '';
   const h = sorted(st.hands[0]);
-  const w = handEl.clientWidth || 360, cw = window.innerHeight <= 640 ? 48 : 58;
+  const w = handEl.clientWidth || 360, cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cardw')) || (window.innerHeight <= 640 ? 48 : 58);
   // màn hẹp: chia 2 hàng để mỗi lá đủ rộng cho ngón tay (thay vì 13 lá chồng sát nhau)
   const step1 = h.length > 1 ? (w - 8 - cw) / (h.length - 1) : cw, two = h.length > 7 && step1 < 34;
   const rows = two ? [h.slice(0, Math.ceil(h.length / 2)), h.slice(Math.ceil(h.length / 2))] : [h];

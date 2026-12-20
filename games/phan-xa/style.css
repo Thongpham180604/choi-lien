@@ -50,3 +50,22 @@
 .cgrid button.hid { box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
 .btn { box-shadow: 0 4px 0 color-mix(in srgb, var(--primary) 60%, #000 20%); transition: transform .1s, box-shadow .1s; }
 .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--primary) 60%, #000 20%); }
+
+/* Đợt 16b – màn hình lớn (iPad, máy tính): khung rộng hơn, danh sách 2 cột, chữ/nút/ô bấm to theo màn hình thay vì cột hẹp giữa khoảng trống */
+@media (min-width: 760px) and (min-height: 560px) {
+  html { font-size: clamp(16px, calc(0.8vmin + 10px), 21px); }
+  .menu, .stage { max-width: min(1180px, 96vw); }
+  .tests { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .test { padding: 16px 18px; grid-template-columns: 64px 1fr auto; }
+  .test .ic { width: 64px; height: 64px; font-size: 2.2rem; }
+  .box h3 { font-size: 2.1rem; }
+  .box p { max-width: 640px; font-size: 1.1rem; }
+  .box .big { font-size: clamp(3rem, 9vmin, 6rem); }
+  .btn { min-height: 56px; padding: 0 32px; font-size: 1.15rem; }
+  .target { width: clamp(64px, 9vmin, 104px); height: clamp(64px, 9vmin, 104px); margin: calc(clamp(64px, 9vmin, 104px) / -2) 0 0 calc(clamp(64px, 9vmin, 104px) / -2); }
+  .sgrid { width: min(84vw, 560px, calc(100vh - 230px)); gap: 14px; }
+  .cgrid { width: min(94%, 820px, calc((100vh - 260px) * 1.6)); gap: 10px; }
+  .cgrid button { font-size: clamp(1.2rem, 3vmin, 2rem); }
+  .num-in { width: min(100%, 520px); font-size: clamp(2rem, 5vmin, 3rem); }
+  .bar { width: min(100%, 520px); }
+}

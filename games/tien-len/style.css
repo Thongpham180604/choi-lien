@@ -55,3 +55,28 @@
 /* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
 @media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
 .app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }
+
+/* Đợt 16b – bàn chơi rộng theo màn hình (iPad, máy tính), lá bài, chữ và nút to dần theo khung thay vì cột 760 px giữa khoảng trống */
+:root { --cardw: 58px; --cardh: 84px; }
+@media (max-height: 640px) { :root { --cardw: 48px; --cardh: 70px; } }
+@media (min-width: 900px) and (min-height: 700px) { :root { --cardw: 74px; --cardh: 107px; } }
+@media (min-width: 1200px) and (min-height: 860px) { :root { --cardw: 88px; --cardh: 128px; } }
+.card { width: var(--cardw); height: var(--cardh); border-radius: calc(var(--cardw) * .15); }
+.card .r { font-size: calc(var(--cardw) * .29); left: calc(var(--cardw) * .09); }
+.card .r small { font-size: calc(var(--cardw) * .235); }
+.card .big { font-size: calc(var(--cardw) * .44); }
+.pile .card { margin-left: calc(var(--cardw) * -.45); }
+.hand { min-height: calc(var(--cardh) + 20px); }
+.hand.two .hrow + .hrow { margin-top: calc(var(--cardh) * -.45); }
+@media (min-width: 900px) and (min-height: 700px) {
+  .app { max-width: min(1320px, 100%); gap: 10px; padding: 10px 16px; }
+  .opp { font-size: 1rem; }
+  .opp .av { width: 60px; height: 60px; font-size: 2rem; }
+  .opp .backs i { width: 18px; height: 28px; }
+  .opp .n, .opp .place, .meinfo .place, .bubble { font-size: .9rem; }
+  .msg { font-size: 1.05rem; padding: 6px 16px; }
+  .meinfo { font-size: 1.1rem; } .pts { font-size: 1rem; }
+  .tool { min-height: 54px; font-size: 1.08rem; padding: 0 20px; border-radius: 16px; }
+  .tool.primary { min-width: 150px; }
+  .seg button { min-height: 46px; font-size: 1rem; padding: 0 18px; }
+}

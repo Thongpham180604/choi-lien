@@ -11,12 +11,14 @@
 </head>
 <body>
 <main class="app">
+  <div class="hdr">
   <div class="seg" role="group" aria-label="Cỡ bàn"><button data-mode="s12">12×12</button><button data-mode="s14">14×14</button><button data-mode="s18">18×18</button><button data-mode="daily">Hôm nay</button></div>
   <div class="bar">
     <span class="stat"><span id="lm">Lượt</span> <b id="moves">0 / 0</b></span>
     <span class="stat"><span id="lp">Đã phủ</span> <b id="pct">0%</b></span>
     <button class="tool" id="undo" type="button">Hoàn tác</button>
     <button class="tool" id="hint" type="button">Gợi ý</button>
+  </div>
   </div>
   <div class="area"><canvas id="cv" aria-label="Bàn màu. Phím 1 đến 6 chọn màu, hoặc chạm một ô để chọn màu của ô đó."></canvas></div>
   <div class="pal" id="pal" role="group" aria-label="Bảng màu"></div>

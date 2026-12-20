@@ -31,3 +31,37 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 /* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
 @media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
 .app { padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); padding-bottom: max(6px, var(--hub-sa-b, 0px)); }
+
+/* Đợt 16b – vùng chơi phủ kín khung (iPad, máy tính, điện thoại): canvas định vị tuyệt đối trong .area (không bao giờ đẩy khung to ra),
+   thanh .top nằm gọn trong lề thừa sát vùng chơi, lề thừa phủ nền mờ cùng tông với cảnh; chữ/nút to dần theo màn hình lớn */
+.kit-fit { position: relative; isolation: isolate; overflow: hidden; }
+.kit-fit > .fit-box { position: relative; z-index: 1; }
+.kit-fit > .fit-box > canvas { position: absolute; }
+.kit-amb { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.kit-amb[hidden] { display: none; }
+.kit-amb canvas { position: absolute; inset: -6%; width: 112%; height: 112%; filter: blur(26px) saturate(1.2); opacity: .55; border-radius: 0; box-shadow: none; }
+.kit-amb::after { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 50%, transparent 30%, color-mix(in srgb, var(--bg) 55%, transparent)); }
+.kit-fit[data-lay^="over"] > .fit-top, .kit-fit[data-lay="side"] > .fit-top, .kit-fit[data-lay^="m-"] > .fit-top { position: absolute; z-index: 3; max-width: none; margin: 0; }
+.kit-fit[data-lay^="m-"] > .fit-top { left: 0; top: 0; visibility: hidden; }
+.kit-fit[data-lay="m-row"] > .fit-top, .kit-fit[data-lay="over-top"] > .fit-top { flex-direction: row; flex-wrap: nowrap; }
+.kit-fit[data-lay="m-col"] > .fit-top, .kit-fit[data-lay="over-side"] > .fit-top, .kit-fit[data-lay="side"] > .fit-top { flex-direction: column; align-items: stretch; width: max-content; max-width: 260px; }
+.kit-fit[data-lay="m-col"] .seg, .kit-fit[data-lay="over-side"] .seg, .kit-fit[data-lay="side"] .seg { flex-direction: column; border-radius: 22px; }
+.kit-fit[data-lay="m-col"] .seg button, .kit-fit[data-lay="over-side"] .seg button, .kit-fit[data-lay="side"] .seg button { text-align: left; }
+.kit-fit[data-lay="m-col"] .lvbar, .kit-fit[data-lay="over-side"] .lvbar, .kit-fit[data-lay="side"] .lvbar { justify-content: space-between; }
+.kit-fit[data-lay^="over"] > .fit-top > * { box-shadow: 0 4px 16px rgba(30, 24, 64, .14); }
+.kit-fit[data-lay="flow"] > .fit-box, .kit-fit[data-lay="none"] > .fit-box, .kit-fit[data-lay^="over"] > .fit-box, .kit-fit[data-lay="side"] > .fit-box { flex: 1; min-height: 0; min-width: 0; }
+/* cảm ứng: mọi nút trên thanh ≥ 44 px */
+@media (pointer: coarse) { .kit-fit .fit-top button { min-height: 44px; } .kit-fit .fit-top .ib { min-width: 44px; } }
+/* màn hình lớn (iPad, máy tính): nút và chữ to hơn cho dễ bấm, dễ đọc */
+@media (min-width: 700px) and (min-height: 560px) {
+  .kit-fit .seg button { min-height: 44px; padding: 0 18px; font-size: 1rem; }
+  .kit-fit .ib { width: 44px; height: 44px; font-size: 1.2rem; }
+  .kit-fit .status, .kit-fit .lvbar { font-size: 1rem; }
+  .kit-fit .status { min-height: 44px; padding: 6px 16px; }
+}
+@media (min-width: 1200px) and (min-height: 800px) {
+  .kit-fit .seg button { min-height: 50px; padding: 0 22px; font-size: 1.1rem; }
+  .kit-fit .ib { width: 50px; height: 50px; font-size: 1.35rem; }
+  .kit-fit .status, .kit-fit .lvbar { font-size: 1.1rem; }
+}
+.kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }

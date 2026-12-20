@@ -1,7 +1,7 @@
 // Thả Cờ 4 – thả quân vào cột, ai xếp 4 quân liền hàng ngang, dọc hoặc chéo trước thì thắng.
 import { Hub, T, canvas, pointer, keys, particles, text, panel, seg, ladder } from './kit.js';
 import { COLS, ROWS, empty, drop, winLine, full, ai } from './logic.js';
-const CS = 48, OX = (360 - COLS * CS) / 2, OY = 110, W = 360, H = OY + ROWS * CS + 50, C = canvas(W, H), P = particles();
+const CS = 48, OX = (360 - COLS * CS) / 2, OY = 110, W = 360, H = OY + ROWS * CS + 50, C = canvas(W, H, [1500, 1100]), P = particles();
 const LV = { easy: 2, normal: 4, hard: 6 }, LAD = ladder(), LDEPTH = [1, 2, 2, 3, 4, 4, 5, 6, 6, 7], LBLUN = [0.3, 0.25, 0.12, 0.1, 0.08, 0.05, 0.03, 0.02, 0, 0];
 const depth = () => (mode === 'ladder' ? LDEPTH[LAD.lv - 1] : LV[mode]);
 let mode = Hub.get('mode', 'normal'), b, turn, state, fall = null, hover = 3, think = 0, win = null, tg = 0, started = false;
@@ -29,7 +29,7 @@ function update(dt) {
 function disc(ctx, x, y, p, a = 1) { const r = CS * 0.41, red = p === 1; ctx.globalAlpha = a; const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, red ? '#ff9aac' : '#ffe9a0'); g.addColorStop(0.55, red ? '#e8536f' : '#f2c14e'); g.addColorStop(1, red ? '#b8324a' : '#d09a20'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
   ctx.strokeStyle = red ? 'rgba(120,20,40,.35)' : 'rgba(140,90,0,.35)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r * 0.68, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r * 0.68, 3.6, 5.2); ctx.stroke(); ctx.globalAlpha = 1; }
 function render() {
-  const ctx = C.ctx; { const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f3eefb'); bg.addColorStop(1, '#e6def6'); ctx.fillStyle = bg; } ctx.fillRect(0, 0, W, H);
+  const ctx = C.ctx; { const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f3eefb'); bg.addColorStop(1, '#e6def6'); ctx.fillStyle = bg; } ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
   ctx.fillStyle = 'rgba(53,45,92,.10)'; ctx.beginPath(); ctx.roundRect(OX - 4, OY + 2, COLS * CS + 16, ROWS * CS + 14, 14); ctx.fill(); ctx.fillStyle = 'rgba(40,60,120,.18)'; ctx.fillRect(OX - 8, OY - 6, COLS * CS + 16, ROWS * CS + 14);
   if (state === 'play' && (mode === 'duo' || turn === 1)) { ctx.fillStyle = turn === 1 ? 'rgba(232,83,111,.10)' : 'rgba(242,193,78,.14)'; ctx.fillRect(OX + hover * CS, OY - 6, CS, ROWS * CS + 14); }
   const who = state !== 'play' ? '' : mode === 'duo' ? (turn === 1 ? T('Lượt Đỏ', 'Red\'s turn') : T('Lượt Vàng', 'Yellow\'s turn')) : turn === 1 ? T('Lượt bạn (Đỏ)', 'Your turn (Red)') : T('Máy đang nghĩ...', 'Thinking...');

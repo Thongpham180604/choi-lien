@@ -1,13 +1,14 @@
 // Vịt Con Qua Đường – nhảy qua đường xe, băng qua sông bằng khúc gỗ và lá sen để về tổ.
 import { TILE, COLS, ROWS, W, NESTS, RIVER, ROAD, MID, START, lanes, itemsAt, sinkState, support, hitCar, nestAt, clampX } from './logic.js';
 import { makePad } from './pad.js';
+import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const $ = (id) => document.getElementById(id);
 const TOP = 30, BOT = 28, H = ROWS * TILE + TOP + BOT, TIME = 30, CAMPAIGN = 8;
 const cv = $('cv'), area = $('area');
-const view = Hub.fitCanvas(cv, W, H);
+const view = fit16(cv, W, H, {  });
 let level, lives, score, L, t, duck, nests, best, timer, state, stateT, fly, flyT, deathKind, lvlDeaths, extra, pops = [], tg = 0, started = false;
 const pad = Hub.isTouch ? makePad($('app'), { onDir: (d) => hop(d) }) : null;
 
