@@ -1,0 +1,14 @@
+:root { --bg0: #0c0716; --bg1: #2a1840; --ac: #ff5d73; --ac2: #ffd36a; --ink: #22060c; }
+.w-tabs { display: flex; gap: 8px; overflow-x: auto; width: min(100%, 640px); padding: 2px 2px 6px; scrollbar-width: none; }
+.w-tab { flex: 1 0 104px; min-height: 70px; border: 0; border-radius: 16px; color: #fff; font-weight: 800; padding: 8px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; background-size: cover; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15); position: relative; overflow: hidden; }
+.w-tab small { font-size: .7rem; opacity: .8; font-weight: 700; }
+.w-tab[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ac2); }
+.w-tab[disabled] { filter: grayscale(.8) brightness(.6); }
+.lv i.md { position: absolute; top: 5px; right: 6px; width: 12px; height: 12px; border-radius: 50%; }
+.lv i.sc { position: absolute; top: 4px; left: 6px; font-style: normal; font-size: .8rem; }
+.res { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 360px); }
+.res > div { background: rgba(255,255,255,.08); border-radius: 14px; padding: 10px; }
+.res b { display: block; font-size: 1.35rem; } .res small { font-weight: 700; color: rgba(255,255,255,.65); font-size: .78rem; }
+.medal { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 2.6rem; margin: 0 auto; animation: pop .5s cubic-bezier(.2,1.4,.4,1); box-shadow: 0 0 0 6px rgba(255,255,255,.12), 0 10px 30px rgba(0,0,0,.4); }
+@keyframes pop { from { transform: scale(.2) rotate(-30deg); opacity: 0; } }
+.skin-c canvas { height: 84px; }

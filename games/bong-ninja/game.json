@@ -1,0 +1,41 @@
+{
+  "name": "Ninja Bóng Đêm",
+  "name_en": "Shadow Ninja",
+  "desc": "Platformer thử thách tay nghề: chạy, nhảy, bám tường và lướt trên không qua 5 thế giới × 10 màn – gai, cưa, cột lửa, khối vỡ, bệ trôi, tia laser. Màn cuối mỗi thế giới là cuộc rượt đuổi của trùm. Săn bí kíp, huy chương thời gian, thử thách 3 mạng và màn mỗi ngày.",
+  "desc_en": "A precision platformer: run, jump, wall-jump and air-dash through 5 worlds × 10 stages of spikes, saws, fire jets, crumbling blocks, moving platforms and lasers. Each world ends with a boss chase. Hunt scrolls and time medals, take the 3-life trial and a new daily stage.",
+  "cat": "action",
+  "tags": ["platformer", "ninja", "nhay tuong", "wall jump", "dash", "luot", "thu thach", "toc do", "speedrun", "phieu luu"],
+  "duration": "5–60",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "featured": false,
+  "order": 250,
+  "added": "2026-12-20",
+  "cardMode": "trial",
+  "modes": [
+    { "id": "trial", "name": "Thử thách 3 mạng", "name_en": "3-Life Trial" },
+    { "id": "camp", "name": "Số màn đã qua", "name_en": "Stages cleared" }
+  ],
+  "help": "Đưa ninja tới cổng đỏ cuối màn. Chạm gai, lưỡi cưa, lửa, tia laser hay rơi xuống vực là ngã – bạn hồi sinh ngay ở đèn lồng gần nhất, không giới hạn lượt.\n\nNhảy giữ lâu thì cao hơn. Khi chạm tường trên không, nhấn nhảy để bật ra phía đối diện – nhảy qua lại giữa hai vách để leo lên. Lướt (một lần mỗi lần bay, hồi lại khi chạm đất) theo 8 hướng: giữ hướng rồi nhấn lướt. Khăn quàng đổi sang màu xám là đã hết lượt lướt; pha lê xanh giữa không trung trả lại lượt lướt.\n\nMỗi thế giới thêm cơ chế mới: khối vỡ sập sau khi đứng lên, lò xo bật cao, lưỡi cưa, cột lửa phun theo nhịp, bệ trôi, tia laser bật tắt, giếng sâu đầy gai. Màn 10 của mỗi thế giới: trùm bóng tối đuổi theo từ bên trái – chạy thật nhanh!\n\nVề đích dưới mốc thời gian vàng để nhận 🥇. Mỗi màn giấu một 📜 bí kíp ở chỗ khó. Xu dùng để mua trang phục. Thử thách 3 mạng: các tầng ngày càng khó, ngã 3 lần là hết.",
+  "help_en": "Get the ninja to the red gate at the end. Spikes, saws, fire, lasers and pits make you fall – you instantly respawn at the last lantern, with unlimited tries.\n\nHold jump to jump higher. Touch a wall mid-air and press jump to kick off the other way – bounce between two walls to climb. Dash once per airtime (refreshed on landing) in 8 directions: hold a direction and press dash. A grey scarf means your dash is used; blue crystals in mid-air give it back.\n\nEach world adds a mechanic: crumbling blocks, springs, saws, timed fire jets, moving platforms, blinking lasers and deep spiked shafts. Stage 10 of every world is a boss chase – run!\n\nBeat the gold time for 🥇. Every stage hides one 📜 scroll in a tricky spot. Spend coins on outfits. The 3-life trial throws ever harder floors at you until you fall three times.",
+  "controls": {
+    "keyboard": "← → hoặc A D: chạy · Space / Z / J: nhảy (giữ để cao hơn) · X / K / Shift: lướt, kèm ↑ ↓ để lướt chéo · Esc: tạm dừng",
+    "keyboard_en": "← → or A D: run · Space / Z / J: jump (hold for height) · X / K / Shift: dash, add ↑ ↓ for diagonals · Esc: pause",
+    "touch": "Cần trái: chạy và chọn hướng lướt · NHẢY (nút lớn) · LƯỚT (nút nhỏ)",
+    "touch_en": "Left stick: run and aim the dash · JUMP (big button) · DASH (small button)"
+  },
+  "achievements": [
+    { "id": "w1", "icon": "👹", "name": "Thoát nanh vuốt", "name_en": "Escape artist", "desc": "Vượt qua cuộc rượt đuổi của trùm đầu tiên", "desc_en": "Survive your first boss chase" },
+    { "id": "w5", "icon": "🏯", "name": "Bậc thầy bóng đêm", "name_en": "Master of shadows", "desc": "Hoàn thành cả 5 thế giới", "desc_en": "Finish all 5 worlds" },
+    { "id": "nodeath", "icon": "💎", "name": "Không tì vết", "name_en": "Spotless", "desc": "Qua một màn từ thế giới 2 trở đi mà không ngã lần nào", "desc_en": "Clear a world-2+ stage without falling" },
+    { "id": "flawless", "icon": "⚡", "name": "Nhanh hơn bóng tối", "name_en": "Faster than darkness", "desc": "Qua màn rượt đuổi mà không ngã", "desc_en": "Clear a chase stage without falling" },
+    { "id": "scroll10", "icon": "📜", "name": "Người sưu tầm", "name_en": "Collector", "desc": "Tìm 10 bí kíp", "desc_en": "Find 10 scrolls" },
+    { "id": "scrollall", "icon": "📚", "name": "Thư viện ninja", "name_en": "Ninja library", "desc": "Tìm đủ 50 bí kíp", "desc_en": "Find all 50 scrolls" },
+    { "id": "gold10", "icon": "🥇", "name": "Tốc độ ánh trăng", "name_en": "Moon speed", "desc": "Đạt 10 huy chương vàng", "desc_en": "Earn 10 gold medals" },
+    { "id": "trial10", "icon": "❤️", "name": "Mười tầng thử thách", "name_en": "Ten floors", "desc": "Lên tới tầng 10 trong thử thách 3 mạng", "desc_en": "Reach floor 10 in the 3-life trial" },
+    { "id": "skins", "icon": "🥷", "name": "Tủ đồ phong phú", "name_en": "Fashion ninja", "desc": "Sở hữu 4 bộ trang phục", "desc_en": "Own 4 outfits" },
+    { "id": "deaths100", "icon": "☠️", "name": "Bất khuất", "name_en": "Never give up", "desc": "Ngã 100 lần mà vẫn chơi tiếp", "desc_en": "Fall 100 times and keep going" }
+  ]
+}
