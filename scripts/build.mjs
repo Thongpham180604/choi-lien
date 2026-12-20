@@ -30,6 +30,43 @@ const fail = (msg) => { console.error('✗ ' + msg); process.exit(1); };
 const REQUIRED = ['name', 'desc', 'cat', 'duration', 'help', 'achievements'];
 const CATS = ['puzzle', 'action', 'board', 'memory', 'quiz', 'relax', 'duo'];
 
+// Bỏ khoảng trắng thừa trong mã JS kiểu ES5 (giữ nguyên xuống dòng nên không ảnh hưởng tự chèn dấu chấm phẩy).
+// Đọc từng ký tự: chuỗi, biểu thức chính quy và chú thích được giữ/loại đúng; chỉ giữ dấu cách khi hai bên đều là chữ
+// (vd. "var a", "return x") hoặc khi bỏ đi sẽ ghép thành toán tử khác ("a - -b", "a + +b").
+// Gặp dấu ` (chuỗi mẫu) thì để nguyên cả file; kết quả lỗi cú pháp thì cũng trả về bản gốc.
+function squeezeJs(src) {
+  if (src.includes('`')) return src;
+  const idc = (c) => !!c && /[A-Za-z0-9_$\u0080-\uffff\\]/.test(c);
+  const RX_PREV = /[(,=:[!&|?{};+\-*%<>~^]$/;
+  const RX_KW = /(?:^|[^A-Za-z0-9_$])(?:return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof)$/;
+  let out = '', i = 0, pend = false; const n = src.length;
+  const put = (tok) => {
+    if (pend) { const a = out[out.length - 1], b = tok[0]; if ((idc(a) && idc(b)) || ((a === '+' || a === '-') && b === a) || (a === '/' && b === '/')) out += ' '; pend = false; }
+    out += tok;
+  };
+  while (i < n) {
+    const c = src[i];
+    if (c === ' ' || c === '\t') { if (out.length && out[out.length - 1] !== '\n') pend = true; i++; continue; }
+    if (c === '\n') { pend = false; while (out.endsWith(' ')) out = out.slice(0, -1); out += '\n'; i++; continue; }
+    if (c === '"' || c === "'") { let j = i + 1; while (j < n && src[j] !== c) { if (src[j] === '\\') j++; if (src[j] === '\n') return src; j++; } put(src.slice(i, j + 1)); i = j + 1; continue; }
+    if (c === '/' && src[i + 1] === '/') { while (i < n && src[i] !== '\n') i++; continue; }
+    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); if (e < 0) return src; i = e + 2; pend = true; continue; }
+    if (c === '/') {
+      const prev = out.replace(/ +$/, '');
+      if (!prev.length || prev.endsWith('\n') || RX_PREV.test(prev) || RX_KW.test(prev)) {
+        let j = i + 1, cls = false;
+        while (j < n && (cls || src[j] !== '/')) { if (src[j] === '\\') j++; else if (src[j] === '[') cls = true; else if (src[j] === ']') cls = false; else if (src[j] === '\n') return src; j++; }
+        j++; while (j < n && /[a-z]/.test(src[j])) j++;
+        put(src.slice(i, j)); i = j; continue;
+      }
+    }
+    let j = i; if (idc(c)) { while (j < n && idc(src[j])) j++; } else j = i + 1;
+    put(src.slice(i, j)); i = j;
+  }
+  try { new Function(out); } catch (e) { return src; }
+  return out;
+}
+
 async function main() {
   await fs.rm(DIST, { recursive: true, force: true });
   await fs.cp(SRC, DIST, { recursive: true });
@@ -79,7 +116,7 @@ async function main() {
   for (const rel of (await walk(DIST)).filter((f) => /^(css|js)\/.*\.(css|js)$/.test(f) || f === 'sdk/hub.css')) {
     const p = path.join(DIST, rel); let s = await fs.readFile(p, 'utf8');
     if (rel.endsWith('.css')) s = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, '\n').replace(/\n+/g, '\n').replace(/\s*([{};,>])\s*/g, '$1').replace(/;}/g, '}').replace(/:\s+/g, ':').trim();
-    else s = s.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n');
+    else { const t = s.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n'); s = squeezeJs(t); }
     await fs.writeFile(p, s + '\n');
   }
 
@@ -128,6 +165,9 @@ async function main() {
     delete o.order; delete o.size;
     for (const k of Object.keys(o)) if (o[k] === false || o[k] === '') delete o[k];
     if (o.cardMode === '_best') delete o.cardMode;
+    // gọn hơn: touch/keyboard/gamepad -> "k":"tkg", ngày thêm -> số ngày từ 1970 (app.js bung lại khi tải)
+    const k = (o.touch ? 't' : '') + (o.keyboard ? 'k' : '') + (o.gamepad ? 'g' : ''); delete o.touch; delete o.keyboard; delete o.gamepad; if (k) o.k = k;
+    if (o.added && /^\d{4}-\d\d-\d\d$/.test(o.added)) o.added = Math.round(Date.parse(o.added + 'T00:00:00Z') / 864e5);
     if (Array.isArray(o.players) && o.players.length === 1 && o.players[0] === 1) delete o.players;
     return o;
   });

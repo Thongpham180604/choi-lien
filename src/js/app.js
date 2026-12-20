@@ -532,7 +532,10 @@
     if (!Core.storageOK) html += '<p class="notice">' + ic('lock') + t('storageOff') + '</p>';
     html += premiumSection();
     html += '<div id="instSlot">' + instBanner() + '</div>';
+    if (!Core.get('onb', 0) && !r.length) html += onbHtml();
     html += shelf(t('continue'), r.slice(0, 10), { ic: 'play', hue: '#3ddc97', wide: true, sub: t('recentSub') });
+    var lk = (Core.get('likes', []) || []).filter(function (c) { return I.CATS[c]; });
+    if (lk.length) html += shelf(t('forYou'), GAMES.filter(function (g) { return !g.premium && lk.some(function (c) { return inCat(g, c); }) && plays(g.slug) === 0; }).sort(function (a, b) { return popRank(b) - popRank(a) || Core.hashStr(a.slug + Core.dayKey()) % 7 - Core.hashStr(b.slug + Core.dayKey()) % 7; }).slice(0, 14), { ic: 'target', hue: '#ff6b81', sub: t('forYouSub') });
     html += dashHtml();
     html += dailySection();
     html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }), { ic: 'star', hue: '#ffc95c' });
@@ -555,6 +558,25 @@
     bindList();
     bindHome();
     startHero();
+  }
+  // lời chào lần đầu: nằm ngay trong trang (không chặn thao tác), chọn thể loại thích để có hàng "Dành cho bạn"
+  function onbHtml() {
+    return '<section class="onb" id="onb" aria-labelledby="onbH"><div><span class="eyebrow">' + ic('star') + 'GameGame</span><h2 id="onbH">' + t('onbT') + '</h2><p>' + t('onbS') + '</p><ul class="onb-f">' +
+      ['onbF1', 'onbF2', 'onbF3'].map(function (k, i) { return '<li>' + ic(['bolt', 'wifi', 'lock'][i]) + t(k) + '</li>'; }).join('') + '</ul></div>' +
+      '<div class="onb-q"><b>' + t('onbQ') + '</b><div class="onb-c" role="group" aria-label="' + t('byCat') + '">' + Object.keys(I.CATS).map(function (c) {
+        return '<button class="chip" data-like="' + c + '" aria-pressed="false" style="--hue:' + catHue(c) + '">' + ic(catIc(c)) + esc(catName(c)) + '</button>';
+      }).join('') + '</div><div class="onb-a"><button class="btn primary" data-onb="1">' + ic('play') + t('onbGo') + '</button><button class="btn ghost" data-onb="0">' + t('onbSkip') + '</button></div></div></section>';
+  }
+  function bindOnb() {
+    var o = $('#onb'); if (!o) return;
+    o.onclick = function (e) {
+      var b = e.target.closest('[data-like],[data-onb]'); if (!b) return;
+      if (b.dataset.like) { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); return; }
+      var likes = b.dataset.onb === '1' ? [].map.call(o.querySelectorAll('[data-like][aria-pressed="true"]'), function (x) { return x.dataset.like; }) : [];
+      Core.set('onb', 1); if (likes.length) Core.set('likes', likes);
+      o.classList.add('bye');
+      setTimeout(function () { if (likes.length) { var y = scrollY; renderHome(); scrollTo(0, y); } else if (o.parentNode) o.remove(); }, rm() ? 0 : 240);
+    };
   }
   function catTiles() {
     return '<section class="section"><div class="section-head"><span class="hic">' + ic('grid') + '</span><span class="hd-t"><h2>' + t('browseCats') + '</h2></span></div><div class="cats">' +
@@ -640,7 +662,7 @@
   function premiumSection() {
     var list = premList();
     if (!list.length) return '';
-    return '<section class="prem" id="hero" aria-roledescription="carousel" aria-label="' + t('premium') + '"><div class="hc-track" id="hcTrack">' + list.map(premCard).join('') + '</div>' +
+    return '<section class="prem" id="hero" style="--pc:' + esc(list[0].accent || '#8f7dff') + '" aria-roledescription="carousel" aria-label="' + t('premium') + '"><div class="hc-track" id="hcTrack">' + list.map(premCard).join('') + '</div>' +
       (list.length > 1 ? '<div class="hc-arrows"><button data-hc="-1" aria-label="' + t('prev') + '">' + ic('left') + '</button><button data-hc="1" aria-label="' + t('next') + '">' + ic('right') + '</button></div>' : '') +
       '<div class="hc-thumbs" role="group" aria-label="' + t('premium') + '">' + list.map(function (g, i) {
         return '<button class="hc-th" data-hi="' + i + '" aria-current="' + (i === 0) + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-label="' + esc(gName(g)) + '"><img src="' + art(g) + '" alt="" width="104" height="58" loading="lazy" decoding="async"><span><b>' + esc(gName(g)) + '</b><small>' + esc(catName(g.cat)) + '</small></span></button>';
@@ -662,16 +684,17 @@
       if (i === cur && slides[i].classList.contains('on')) return;
       cur = i;
       for (var k = 0; k < n; k++) slides[k].classList.toggle('on', k === i);
+      hero.style.setProperty('--pc', slides[i].style.getPropertyValue('--pc'));
       hero.querySelectorAll('.hc-th').forEach(function (b, k) { b.setAttribute('aria-current', k === i); });
     }
     function go(i, user) {
       i = (i + n) % n;
-      tr.scrollTo({ left: i * tr.clientWidth, behavior: smooth() });
+      tr.scrollTo({ left: slides[i].offsetLeft - slides[0].offsetLeft, behavior: smooth() });
       mark(i);
       if (user) restart();
     }
     var st = 0;
-    tr.addEventListener('scroll', function () { clearTimeout(st); st = setTimeout(function () { var i = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); if (i !== cur) { mark(i); restart(); } }, 90); }, { passive: true });
+    tr.addEventListener('scroll', function () { clearTimeout(st); st = setTimeout(function () { var i = Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, n > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : tr.clientWidth))); if (i !== cur) { mark(i); restart(); } }, 90); }, { passive: true });
     hero.addEventListener('click', function (e) {
       var b = e.target.closest('[data-hi],[data-hc]'); if (!b) return;
       if (b.dataset.hi != null) go(+b.dataset.hi, true); else go(cur + (+b.dataset.hc), true);
@@ -744,7 +767,7 @@
     };
     var ob = $('#offlineBtn');
     if (ob) ob.onclick = function () { need(function () { GG.pages.downloadAll(ob); }); };
-    bindInst();
+    bindInst(); bindOnb();
     // nút "chơi tiếp" chỉ hiện khi đã cuộn qua hàng "Chơi tiếp" (không trùng lặp ngay đầu trang)
     var rp = $('#resume'), ws = main.querySelector('.shelf.wide');
     if (rp && ws && 'IntersectionObserver' in window) {
@@ -1090,7 +1113,11 @@
   fetch('games.json').then(function (r) { return r.json(); }).then(function (j) {
     VERSION = j.version; TOTAL_SIZE = j.totalSize || 0;
     GAMES = j.games || [];
-    GAMES.forEach(function (g, i) { g._i = i; if (j.sets && typeof g.modes === 'number') g.modes = j.sets[g.modes]; BY[g.slug] = g; });
+    GAMES.forEach(function (g, i) {
+      g._i = i; if (j.sets && typeof g.modes === 'number') g.modes = j.sets[g.modes]; BY[g.slug] = g;
+      if (g.k) { g.touch = g.k.indexOf('t') >= 0; g.keyboard = g.k.indexOf('k') >= 0; g.gamepad = g.k.indexOf('g') >= 0; delete g.k; }
+      if (typeof g.added === 'number') g.added = new Date(g.added * 864e5).toISOString().slice(0, 10);
+    });
     // mở thẳng link một game: chèn trang chủ phía sau để vuốt/bấm "quay lại" về trang chủ chứ không rời trang
     if (/^#\/g\//.test(location.hash) && history.replaceState && !(history.state && history.state.gg)) {
       var gh = location.hash; history.replaceState({ gg: 1 }, '', location.pathname + location.search + '#/'); history.pushState({ gg: 1 }, '', location.pathname + location.search + gh); prevHash = '#/';
