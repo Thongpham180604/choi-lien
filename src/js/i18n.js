@@ -42,6 +42,7 @@
       fsHint: 'Nhấn Esc hoặc nút thu nhỏ để thoát toàn màn hình', medals: 'Huy hiệu', lvShort: 'Cấp', perGameAch: 'Theo từng game', notStarted: 'Chưa chơi',
       spRecent: 'Tìm gần đây', spPlayed: 'Vừa chơi', spCats: 'Thể loại', spAll: 'Xem tất cả {n} kết quả', spNone: 'Không có game khớp “{q}”', spTry: 'Có thể bạn muốn', spHint: 'chọn', spOpen: 'mở', spClose: 'đóng', spTag: 'từ khóa',
       agoNow: 'vừa xong', agoM: '{n} phút trước', agoH: '{n} giờ trước', agoD: '{n} ngày trước', resumeT: 'Chơi tiếp', resumeSave: 'Ván đang dở', dismiss: 'Ẩn',
+      quickT: 'Ván nhanh dưới 3 phút', qkSub: 'Vừa đủ cho giờ giải lao', duoT: 'Chơi cùng bạn bè', duoSub: 'Hai người trên cùng một máy', favEmpty: 'Bấm trái tim ở trang game để lưu game bạn thích vào đây.', cxSub: 'Chọn thể loại để xem nhanh', // [w15-home]
       browseCats: 'Duyệt theo thể loại', becausePlayed: 'Vì bạn đã chơi {g}', becauseSub: 'Cùng thể loại, có thể bạn sẽ thích', recentSub: 'Mở lại đúng chỗ bạn dừng',
       instT: 'Cài GameGame như ứng dụng', instS: 'Mở nhanh từ màn hình chính, toàn màn hình, chơi cả khi mất mạng.', instBtn: 'Cài đặt', later: 'Để sau', instIos: 'Bấm {s} Chia sẻ rồi chọn “Thêm vào MH chính”.', instDone: 'Đã cài GameGame. Chúc bạn chơi vui!',
       tags: 'Từ khóa', clearAll: 'Xóa bộ lọc', sortPop: 'Phổ biến', sortShort: 'Ngắn nhất', sortRecent: 'Chơi gần đây', loadingMore: 'Đang tải thêm…',
@@ -89,6 +90,7 @@
       fsHint: 'Press Esc or the shrink button to leave fullscreen', medals: 'Badges', lvShort: 'Lv', perGameAch: 'Per game', notStarted: 'Not played',
       spRecent: 'Recent searches', spPlayed: 'Recently played', spCats: 'Categories', spAll: 'See all {n} results', spNone: 'No games match “{q}”', spTry: 'You might like', spHint: 'select', spOpen: 'open', spClose: 'close', spTag: 'tag',
       agoNow: 'just now', agoM: '{n} min ago', agoH: '{n} h ago', agoD: '{n} days ago', resumeT: 'Jump back in', resumeSave: 'Game in progress', dismiss: 'Hide',
+      quickT: 'Quick games under 3 min', qkSub: 'Just right for a short break', duoT: 'Play with a friend', duoSub: 'Two players, one device', favEmpty: 'Tap the heart on a game page to keep your favourites here.', cxSub: 'Pick a genre for a quick look', // [w15-home]
       browseCats: 'Browse by category', becausePlayed: 'Because you played {g}', becauseSub: 'Same genre, you might like these', recentSub: 'Pick up right where you left off',
       instT: 'Install GameGame as an app', instS: 'Launch from your home screen, play fullscreen and offline.', instBtn: 'Install', later: 'Not now', instIos: 'Tap {s} Share, then “Add to Home Screen”.', instDone: 'GameGame installed. Have fun!',
       tags: 'Tags', clearAll: 'Clear filters', sortPop: 'Popular', sortShort: 'Shortest', sortRecent: 'Recently played', loadingMore: 'Loading more…',

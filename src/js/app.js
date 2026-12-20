@@ -149,7 +149,7 @@
 
   // ---------- thẻ game ----------
   function card(g) {
-    var best = Core.best(g.slug, g.cardMode || '_best');
+    var best = Core.best(g.slug, g.cardMode || '_best'), got = achGot(g.slug), n = g.achN || 0;
     var b = (g.premium ? '<span class="bdg bdg-prem">' + ic('gem') + t('premTag') + '</span>' : '') +
       (isNew(g) && !g.premium ? '<span class="bdg bdg-new">' + t('new') + '</span>' : '') +
       (g.daily && !g.premium ? '<span class="bdg bdg-daily">' + ic('cal') + (en() ? 'Daily' : 'Hằng ngày') + '</span>' : '');
@@ -157,6 +157,7 @@
       '<span class="card-art"><img src="' + art(g) + '" alt="" loading="lazy" decoding="async" width="320" height="240">' +
       (b ? '<span class="badges">' + b + '</span>' : '') + (isFav(g.slug) ? favMark() : '') +
       (hasSave(g.slug) ? '<span class="card-save">' + ic('play') + t('inProgress') + '</span>' : '') +
+      (got && n ? '<span class="card-pg" title="' + t('achOf', { a: got, b: n }) + '"><i style="width:' + Math.round(got * 100 / n) + '%"></i></span>' : '') +
       '<span class="card-play" aria-hidden="true">' + ic('play') + '</span></span>' +
       '<span class="card-body"><span class="card-title">' + esc(gName(g)) + '</span>' +
       '<span class="card-meta"><span class="c-cat"><i class="dot"></i>' + esc(catShort(g.cat)) + '</span>' +
@@ -178,14 +179,14 @@
   var shelfN = 0;
   function shelf(title, list, o) {
     o = o || {};
-    if (!list.length) return '';
-    var id = 'sh' + (shelfN++);
-    return '<section class="section shelf' + (o.wide ? ' wide' : '') + '" aria-labelledby="' + id + 'h"><div class="section-head">' +
+    if (!list.length && !o.empty) return '';
+    var id = 'sh' + (shelfN++), href = o.href || (o.cat ? '#/kham-pha?cat=' + o.cat : '');
+    return '<section class="section shelf' + (o.wide ? ' wide' : '') + (o.big ? ' big' : '') + '" aria-labelledby="' + id + 'h"><div class="section-head">' +
       '<span class="hic" style="--hue:' + (o.hue || 'var(--primary)') + '">' + ic(o.ic || 'grid') + '</span>' +
       '<span class="hd-t"><h2 id="' + id + 'h">' + esc(title) + '</h2>' + (o.sub ? '<span class="sub">' + esc(o.sub) + '</span>' : '') + '</span><span class="grow"></span>' +
-      (o.cat ? '<a class="see" href="#/kham-pha?cat=' + o.cat + '">' + t('seeAll') + ' <b>' + o.total + '</b>' + ic('right') + '</a>' : '') +
-      '<span class="arr"><button data-sc="-1" data-for="' + id + '" aria-label="' + t('prev') + '" disabled>' + ic('left') + '</button><button data-sc="1" data-for="' + id + '" aria-label="' + t('next') + '">' + ic('right') + '</button></span>' +
-      '</div><div class="row" id="' + id + '">' + list.map(o.wide ? cardWide : card).join('') + '</div></section>';
+      (href ? '<a class="see" href="' + href + '">' + t('seeAll') + (o.total ? ' <b>' + o.total + '</b>' : '') + ic('right') + '</a>' : '') +
+      (list.length ? '<span class="arr"><button data-sc="-1" data-for="' + id + '" aria-label="' + t('prev') + '" disabled>' + ic('left') + '</button><button data-sc="1" data-for="' + id + '" aria-label="' + t('next') + '">' + ic('right') + '</button></span>' : '') +
+      '</div>' + (list.length ? '<div class="row" id="' + id + '">' + list.map(o.wide ? cardWide : card).join('') + '</div>' : '<p class="sh-empty">' + ic(o.ic || 'grid') + '<span>' + esc(o.empty) + '</span></p>') + '</section>';
   }
 
   // ---------- lọc, sắp xếp, từ khóa ----------
@@ -454,63 +455,30 @@
   });
 
   // ---------- thẻ xem trước khi rê chuột (máy tính) ----------
-  var pv = null, pvT = 0, pvHideT = 0, pvCard = null;
-  function pvHide(now) {
-    clearTimeout(pvT); clearTimeout(pvHideT);
-    if (!pv || !pv.classList.contains('on')) { pvCard = null; return; }
-    var f = function () { pv.classList.remove('on'); pvCard = null; };
-    if (now) f(); else pvHideT = setTimeout(f, 140);
-  }
-  function pvFill(g) {
-    var best = Core.best(g.slug, g.cardMode || '_best'), got = achGot(g.slug), n = g.achN || 0, d = I.pick(g, 'desc') || g.desc || '';
-    pv.style.setProperty('--hue', hueOf(g));
-    pv.innerHTML = '<a class="pv-art" href="#/g/' + g.slug + '" tabindex="-1"><img src="' + art(g, true) + '" alt="" width="320" height="240"><span class="card-play">' + ic('play') + '</span></a>' +
-      '<div class="pv-b"><b class="pv-n">' + esc(gName(g)) + '</b><div class="pv-m"><span class="cat">' + ic(catIc(g.cat)) + esc(catShort(g.cat)) + '</span><span>' + ic('clock') + esc(g.duration) + '′</span><span>' + ic(plIc(g)) + plTxt(g) + '</span>' +
-      (g.touch ? '<span title="' + t('touch') + '">' + ic('touch') + '</span>' : '') + (g.keyboard ? '<span title="' + t('keyboard') + '">' + ic('keyboard') + '</span>' : '') + (g.gamepad ? '<span title="Gamepad">' + ic('pad') + '</span>' : '') + '</div>' +
-      (d ? '<p class="pv-d">' + esc(d) + '</p>' : '<p class="pv-d sk"></p>') +
-      '<div class="pv-s">' + (best != null ? '<span class="pv-best">' + ic('trophy') + esc(fmtScore(g, best, g.cardMode)) + '</span>' : '') + (n ? '<span>' + ic('medal') + got + '/' + n + '</span>' : '') + (lastPlayed(g.slug) ? '<span>' + ic('history') + ago(lastPlayed(g.slug)) + '</span>' : '') + '</div>' +
-      '<div class="pv-a"><a class="btn primary sm" href="#/g/' + g.slug + '">' + ic('play') + (hasSave(g.slug) ? t('playing') : t('playNow')) + '</a>' +
-      '<button class="btn sm icon' + (isFav(g.slug) ? ' faved' : '') + '" data-pvfav aria-pressed="' + isFav(g.slug) + '" aria-label="' + t('fav') + '" title="' + t('fav') + '">' + ic('heart') + '</button></div></div>';
-  }
-  function pvShow(c) {
-    var g = BY[c.dataset.slug]; if (!g) return;
-    if (!pv) {
-      pv = document.createElement('div'); pv.className = 'pv'; pv.setAttribute('aria-hidden', 'true'); document.body.appendChild(pv);
-      pv.addEventListener('mouseenter', function () { clearTimeout(pvHideT); });
-      pv.addEventListener('mouseleave', function () { pvHide(); });
-      pv.addEventListener('click', function (e) {
-        var f = e.target.closest('[data-pvfav]');
-        if (f) { var on = toggleFav(pvCard ? pvCard.dataset.slug : ''); f.classList.toggle('faved', on); f.setAttribute('aria-pressed', on); toast(t(on ? 'favAdded' : 'favRemoved')); return; }
-        if (e.target.closest('a')) { var im = pv.querySelector('img'); if (im) morphFrom(im); pvHide(true); }
-      });
-    }
-    pvCard = c; pvFill(g);
-    if (!g.desc && !SIDX) sidx(function () { if (pvCard === c) { var p = pv.querySelector('.pv-d'); if (p) { p.className = 'pv-d'; p.textContent = I.pick(g, 'desc') || g.desc || ''; } } });
-    var r = c.querySelector('.card-art').getBoundingClientRect(), W = Math.max(300, Math.min(360, r.width * 1.55));
-    var x = r.left + r.width / 2 - W / 2, vw = document.documentElement.clientWidth;
-    x = Math.max(12, Math.min(vw - W - 12, x));
-    pv.style.width = W + 'px'; pv.style.left = (x + scrollX) + 'px'; pv.style.top = (r.top + scrollY - 18) + 'px';
-    pv.style.transformOrigin = (r.left + r.width / 2 - x) + 'px 30%';
-    // không tràn đáy màn hình
-    pv.classList.remove('up'); pv.classList.add('on');
-    var pr = pv.getBoundingClientRect();
-    if (pr.bottom > innerHeight - 8) pv.style.top = Math.max(scrollY + 70, scrollY + innerHeight - pr.height - 12) + 'px';
+  // [w15-home] mã + CSS của thẻ nằm ở js/home-pv.js + css/home-pv.css, chỉ nạp khi rê chuột thật lên thẻ (trang chủ nhẹ hơn)
+  var pvT = 0, pvSt = 0, pvWait = null;
+  function pvHide(now) { clearTimeout(pvT); pvWait = null; if (GG.pv) GG.pv.hide(now); }
+  function pvLoad(c) {
+    pvWait = c; if (pvSt) return; pvSt = 1;
+    assign(GG, { achGot: achGot, isNew: isNew, sidx: sidx, sidxOK: function () { return !!SIDX; } });
+    var n = 2, f = function () { if (--n) return; if (GG.pv && pvWait && pvWait.matches(':hover')) GG.pv.show(pvWait); };
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/home-pv.css'; l.onload = l.onerror = f;
+    var s = document.createElement('script'); s.src = 'js/home-pv.js'; s.onload = s.onerror = f;
+    document.head.appendChild(l); document.head.appendChild(s);
   }
   // chỉ với chuột thật (pointerType), máy cảm ứng không bị bật thẻ khi chạm
-  (function () {
-    main.addEventListener('pointerover', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      var c = e.target.closest('.card[data-slug]'); if (!c || c.closest('.sp, .sim, .wcard') || c.classList.contains('wcard')) return;
-      if (c === pvCard) { clearTimeout(pvHideT); return; }
-      clearTimeout(pvT); pvT = setTimeout(function () { if (c.matches(':hover')) pvShow(c); }, 520);
-    });
-    main.addEventListener('pointerout', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      var c = e.target.closest('.card[data-slug]'); if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
-      clearTimeout(pvT); if (pvCard === c && !(e.relatedTarget && pv && pv.contains(e.relatedTarget))) pvHide();
-    });
-    window.addEventListener('scroll', function () { if (pvCard) pvHide(true); }, { passive: true });
-  })();
+  main.addEventListener('pointerover', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var c = e.target.closest('.card[data-slug]'); if (!c || c.closest('.sp, .sim') || c.classList.contains('wcard')) return;
+    if (GG.pv && GG.pv.card() === c) { GG.pv.keep(); return; }
+    clearTimeout(pvT); pvT = setTimeout(function () { if (!c.matches(':hover')) return; if (GG.pv) GG.pv.show(c); else pvLoad(c); }, 520);
+  });
+  main.addEventListener('pointerout', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    var c = e.target.closest('.card[data-slug]'); if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+    clearTimeout(pvT); if (GG.pv && GG.pv.card() === c && !GG.pv.inside(e.relatedTarget)) GG.pv.hide();
+  });
+  window.addEventListener('scroll', function () { if (GG.pv && GG.pv.card()) GG.pv.hide(true); }, { passive: true });
 
   // chuyển cảnh: ảnh thẻ game "bay" thành màn tải của trang chơi (View Transitions; bỏ qua khi giảm chuyển động)
   var morphEl = null;
@@ -533,25 +501,28 @@
     html += premiumSection();
     html += '<div id="instSlot">' + instBanner() + '</div>';
     if (!Core.get('onb', 0) && !r.length) html += onbHtml();
-    html += shelf(t('continue'), r.slice(0, 10), { ic: 'play', hue: '#3ddc97', wide: true, sub: t('recentSub') });
+    // [w15-home] "Chơi tiếp": ván đang dở lên trước, rồi game vừa chơi
+    var cont = r.filter(function (g) { return hasSave(g.slug); }).concat(r.filter(function (g) { return !hasSave(g.slug); })).slice(0, 10);
+    html += shelf(t('continue'), cont, { ic: 'play', hue: '#3ddc97', wide: true, sub: t('recentSub') });
     var lk = (Core.get('likes', []) || []).filter(function (c) { return I.CATS[c]; });
-    if (lk.length) html += shelf(t('forYou'), GAMES.filter(function (g) { return !g.premium && lk.some(function (c) { return inCat(g, c); }) && plays(g.slug) === 0; }).sort(function (a, b) { return popRank(b) - popRank(a) || Core.hashStr(a.slug + Core.dayKey()) % 7 - Core.hashStr(b.slug + Core.dayKey()) % 7; }).slice(0, 14), { ic: 'target', hue: '#ff6b81', sub: t('forYouSub') });
+    var daySort = function (a, b) { return popRank(b) - popRank(a) || Core.hashStr(a.slug + Core.dayKey()) % 7 - Core.hashStr(b.slug + Core.dayKey()) % 7; };
+    var np = GAMES.filter(function (g) { return !g.premium; });
+    if (lk.length) html += shelf(t('forYou'), np.filter(function (g) { return lk.some(function (c) { return inCat(g, c); }) && plays(g.slug) === 0; }).sort(daySort).slice(0, 14), { ic: 'target', hue: '#ff6b81', sub: t('forYouSub') });
     html += dashHtml();
     html += dailySection();
-    html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }), { ic: 'star', hue: '#ffc95c' });
-    html += catTiles();
-    html += shelf(t('newest'), GAMES.filter(function (g) { return !g.premium; }).sort(function (a, b) { return String(b.added).localeCompare(String(a.added)) || a._i - b._i; }).slice(0, 16), { ic: 'flame', hue: '#ff8a3d', sub: t('newestSub') });
-    html += shelf(t('favorites'), fv, { ic: 'heart', hue: '#ff6b81' });
     if (r[0]) {
       var seen = {}; r.forEach(function (g) { seen[g.slug] = 1; });
       var like = GAMES.filter(function (g) { return !seen[g.slug] && inCat(g, r[0].cat); }).sort(function (a, b) { return popRank(b) - popRank(a) || a._i - b._i; }).slice(0, 12);
-      html += shelf(t('becausePlayed', { g: gName(r[0]) }), like, { ic: 'compass', hue: catHue(r[0].cat), sub: t('becauseSub') });
+      html += shelf(t('becausePlayed', { g: gName(r[0]).split(':')[0] }), like, { ic: 'compass', hue: catHue(r[0].cat), sub: t('becauseSub') });
     }
-    Object.keys(I.CATS).forEach(function (c) {
-      var all = GAMES.filter(function (g) { return inCat(g, c); });
-      var top = all.slice().sort(function (a, b) { return (plays(b.slug) > 0) - (plays(a.slug) > 0) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || a._i - b._i; }).slice(0, 14);
-      html += shelf(catName(c), top, { ic: catIc(c), hue: catHue(c), cat: c, total: all.length });
-    });
+    html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }), { ic: 'star', hue: '#ffc95c', big: true });
+    var qk = np.filter(function (g) { return durMax(g) <= 3; });
+    html += shelf(t('quickT'), qk.slice().sort(daySort).slice(0, 16), { ic: 'bolt', hue: '#5cb8ff', sub: t('qkSub'), href: '#/kham-pha?dur=short', total: qk.length });
+    html += shelf(t('newest'), np.slice().sort(function (a, b) { return String(b.added).localeCompare(String(a.added)) || a._i - b._i; }).slice(0, 16), { ic: 'flame', hue: '#ff8a3d', sub: t('newestSub') });
+    var duo = np.filter(function (g) { return (g.players || [1]).indexOf(2) >= 0; });
+    html += shelf(t('duoT'), duo.slice().sort(function (a, b) { return popRank(b) - popRank(a) || a._i - b._i; }).slice(0, 14), { ic: 'users', hue: '#a98bff', sub: t('duoSub'), href: '#/kham-pha?ply=2', total: duo.length });
+    html += shelf(t('favorites'), fv, { ic: 'heart', hue: '#ff6b81', empty: r.length ? t('favEmpty') : '' });
+    html += catExplorer();
     html += allSection() + '</div>';
     html += resumePill(r[0]);
     main.innerHTML = html;
@@ -578,12 +549,43 @@
       setTimeout(function () { if (likes.length) { var y = scrollY; renderHome(); scrollTo(0, y); } else if (o.parentNode) o.remove(); }, rm() ? 0 : 240);
     };
   }
-  function catTiles() {
-    return '<section class="section"><div class="section-head"><span class="hic">' + ic('grid') + '</span><span class="hd-t"><h2>' + t('browseCats') + '</h2></span></div><div class="cats">' +
-      Object.keys(I.CATS).map(function (c) {
-        var n = GAMES.filter(function (g) { return inCat(g, c); }).length;
-        return '<a class="cat-t" href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '"><span class="ct-ic">' + ic(catIc(c)) + '</span><b>' + esc(catName(c)) + '</b><small>' + t('gamesN', { n: n }) + '</small>' + ic(catIc(c), 'ct-bg') + '</a>';
-      }).join('') + '</div></section>';
+  // [w15-home] thể loại: một kệ có thẻ chọn thể loại (thay cho 7 kệ dài + ô thể loại) – trang ngắn hơn, ít thẻ hơn
+  var cxCat = '';
+  function cxTop(c) { return GAMES.filter(function (g) { return inCat(g, c); }).sort(function (a, b) { return (plays(b.slug) > 0) - (plays(a.slug) > 0) || popRank(b) - popRank(a) || a._i - b._i; }); }
+  function catExplorer() {
+    var cs = Object.keys(I.CATS), lk = (Core.get('likes', []) || [])[0];
+    if (!I.CATS[cxCat]) cxCat = I.CATS[lk] ? lk : cs[0];
+    var all = cxTop(cxCat);
+    return '<section class="section shelf cx" id="cx" aria-labelledby="cxh"><div class="section-head"><span class="hic" id="cxIc" style="--hue:' + catHue(cxCat) + '">' + ic(catIc(cxCat)) + '</span>' +
+      '<span class="hd-t"><h2 id="cxh">' + t('browseCats') + '</h2><span class="sub">' + t('cxSub') + '</span></span><span class="grow"></span>' +
+      '<a class="see" id="cxSee" href="#/kham-pha?cat=' + cxCat + '">' + t('seeAll') + ' <b>' + all.length + '</b>' + ic('right') + '</a>' +
+      '<span class="arr"><button data-sc="-1" data-for="cxRow" aria-label="' + t('prev') + '" disabled>' + ic('left') + '</button><button data-sc="1" data-for="cxRow" aria-label="' + t('next') + '">' + ic('right') + '</button></span></div>' +
+      '<div class="cx-tabs" role="tablist" aria-label="' + t('byCat') + '">' + cs.map(function (c) {
+        var on = c === cxCat;
+        return '<button class="cx-t" role="tab" id="cxt-' + c + '" aria-controls="cxRow" aria-selected="' + on + '" tabindex="' + (on ? 0 : -1) + '" data-cx="' + c + '" style="--hue:' + catHue(c) + '">' + ic(catIc(c)) + '<span><b>' + esc(catName(c)) + '</b><small>' + t('gamesN', { n: GAMES.filter(function (g) { return inCat(g, c); }).length }) + '</small></span></button>';
+      }).join('') + '</div><div class="row" id="cxRow" role="tabpanel" aria-labelledby="cxt-' + cxCat + '">' + all.slice(0, 14).map(card).join('') + '</div></section>';
+  }
+  function bindCx() {
+    var sec = $('#cx'); if (!sec) return;
+    var tabs = [].slice.call(sec.querySelectorAll('[data-cx]')), row = $('#cxRow');
+    function pick(b, focus) {
+      var c = b.dataset.cx; if (focus) b.focus();
+      if (c === cxCat) return;
+      cxCat = c; var all = cxTop(c);
+      tabs.forEach(function (x) { var on = x === b; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; });
+      b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: smooth() });
+      var hi = $('#cxIc'); hi.style.setProperty('--hue', catHue(c)); hi.innerHTML = ic(catIc(c));
+      var see = $('#cxSee'); see.href = '#/kham-pha?cat=' + c; see.querySelector('b').textContent = all.length;
+      row.setAttribute('aria-labelledby', b.id); row.scrollLeft = 0;
+      row.innerHTML = all.slice(0, 14).map(card).join('');
+      row.classList.remove('cx-in'); void row.offsetWidth; row.classList.add('cx-in');
+      arrows(row);
+    }
+    sec.querySelector('.cx-tabs').addEventListener('click', function (e) { var b = e.target.closest('[data-cx]'); if (b) pick(b); });
+    sec.querySelector('.cx-tabs').addEventListener('keydown', function (e) {
+      var i = tabs.indexOf(document.activeElement), k = e.key, j = k === 'ArrowRight' ? i + 1 : k === 'ArrowLeft' ? i - 1 : k === 'Home' ? 0 : k === 'End' ? tabs.length - 1 : -2;
+      if (i < 0 || j === -2) return; e.preventDefault(); pick(tabs[(j + tabs.length) % tabs.length], true);
+    });
   }
   // nút "chơi tiếp" nổi: một chạm quay lại game vừa chơi (chỉ khi còn ván dở hoặc vừa chơi trong ngày)
   function resumePill(g) {
@@ -663,10 +665,9 @@
     var list = premList();
     if (!list.length) return '';
     return '<section class="prem" id="hero" style="--pc:' + esc(list[0].accent || '#8f7dff') + '" aria-roledescription="carousel" aria-label="' + t('premium') + '"><div class="hc-track" id="hcTrack">' + list.map(premCard).join('') + '</div>' +
-      (list.length > 1 ? '<div class="hc-arrows"><button data-hc="-1" aria-label="' + t('prev') + '">' + ic('left') + '</button><button data-hc="1" aria-label="' + t('next') + '">' + ic('right') + '</button></div>' : '') +
       '<div class="hc-thumbs" role="group" aria-label="' + t('premium') + '">' + list.map(function (g, i) {
-        return '<button class="hc-th" data-hi="' + i + '" aria-current="' + (i === 0) + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-label="' + esc(gName(g)) + '"><img src="' + art(g) + '" alt="" width="104" height="58" loading="lazy" decoding="async"><span><b>' + esc(gName(g)) + '</b><small>' + esc(catName(g.cat)) + '</small></span></button>';
-      }).join('') + '</div></section>';
+        return '<button class="hc-th" data-hi="' + i + '" aria-current="' + (i === 0) + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-label="' + esc(gName(g)) + '"><img src="' + art(g) + '" alt="" width="104" height="58" loading="lazy" decoding="async"></button>';
+      }).join('') + (list.length > 1 ? '<button class="hc-pp" id="hcPP" aria-pressed="false">' + ic('pause') + '</button>' : '') + '</div></section>';
   }
   function premCard(g, i) {
     return '<a class="pcard' + (i === 0 ? ' first on' : '') + (g.keyart ? '' : ' svg') + '" href="#/g/' + g.slug + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-roledescription="slide" aria-label="' + esc(gName(g)) + ' (' + t('slideOf', { i: i + 1, n: premList().length }) + ')">' +
@@ -676,47 +677,40 @@
       '<span class="pc-cta"><span class="btn light lg pc-play">' + ic('play') + (hasSave(g.slug) ? t('playing') : t('playNow')) + '</span></span></span></a>';
   }
   // băng rôn tự chuyển sau 7 giây; dừng khi rê chuột/đang chọn bằng bàn phím/tab bị ẩn/giảm chuyển động; vuốt được trên điện thoại
+  // [w15-home] nhịp chuyển do chính vạch tiến độ quyết định (animationend) nên vạch và slide luôn khớp nhau; có nút tạm dừng
   function startHero() {
-    clearInterval(heroTimer);
     var hero = $('#hero'), tr = $('#hcTrack'); if (!hero || !tr) return;
-    var slides = tr.children, n = slides.length, cur = 0, hold = false;
+    var slides = tr.children, n = slides.length, cur = 0, hold = 0, stop = n < 2 || rm(), pp = $('#hcPP');
     function mark(i) {
-      if (i === cur && slides[i].classList.contains('on')) return;
       cur = i;
       for (var k = 0; k < n; k++) slides[k].classList.toggle('on', k === i);
       hero.style.setProperty('--pc', slides[i].style.getPropertyValue('--pc'));
-      hero.querySelectorAll('.hc-th').forEach(function (b, k) { b.setAttribute('aria-current', k === i); });
+      restart();
     }
-    function go(i, user) {
+    function go(i) {
       i = (i + n) % n;
       tr.scrollTo({ left: slides[i].offsetLeft - slides[0].offsetLeft, behavior: smooth() });
       mark(i);
-      if (user) restart();
     }
-    var st = 0;
-    tr.addEventListener('scroll', function () { clearTimeout(st); st = setTimeout(function () { var i = Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, n > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : tr.clientWidth))); if (i !== cur) { mark(i); restart(); } }, 90); }, { passive: true });
-    hero.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-hi],[data-hc]'); if (!b) return;
-      if (b.dataset.hi != null) go(+b.dataset.hi, true); else go(cur + (+b.dataset.hc), true);
-    });
-    hero.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (e.target.closest('.hc-track, .hc-thumbs')) { e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1), true); var s = slides[cur]; if (e.target.closest('.hc-track') && s) s.focus({ preventScroll: true }); } } });
-    function pause(on) { hold = on; hero.classList.toggle('paused', on); }
-    hero.addEventListener('mouseenter', function () { pause(true); });
-    hero.addEventListener('mouseleave', function () { pause(false); });
-    hero.addEventListener('focusin', function () { pause(true); });
-    hero.addEventListener('focusout', function () { pause(false); });
     function restart() {
-      clearInterval(heroTimer);
-      var th = hero.querySelector('.hc-th[aria-current="true"]');
-      if (th) { th.setAttribute('aria-current', 'false'); void th.offsetWidth; th.setAttribute('aria-current', 'true'); }
-      if (n < 2 || rm()) { hero.classList.add('paused'); return; }
-      heroTimer = setInterval(function () {
-        if (!document.body.contains(tr)) { clearInterval(heroTimer); return; }
-        if (hold || document.hidden) return;
-        go(cur + 1);
-      }, 7000);
+      hero.querySelectorAll('.hc-th').forEach(function (b, k) { b.setAttribute('aria-current', 'false'); if (k === cur) { void b.offsetWidth; b.setAttribute('aria-current', 'true'); } });
     }
-    restart();
+    function sync() { hero.classList.toggle('paused', !!(hold || stop)); if (pp) { pp.innerHTML = ic(stop ? 'play' : 'pause'); pp.setAttribute('aria-label', t(stop ? 'resume' : 'pause')); pp.setAttribute('aria-pressed', stop); } }
+    var st = 0;
+    tr.addEventListener('scroll', function () { clearTimeout(st); st = setTimeout(function () { var i = Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, n > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : tr.clientWidth))); if (i !== cur) mark(i); }, 90); }, { passive: true });
+    hero.addEventListener('animationend', function (e) {
+      if (!e.target.matches('.hc-th[aria-current="true"]') || !/^hc/.test(e.animationName)) return;
+      if (document.hidden) restart(); else if (!hold && !stop && !rm()) go(cur + 1);
+    });
+    hero.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hi],#hcPP'); if (!b) return;
+      if (b === pp) { stop = !stop || rm(); sync(); restart(); } else go(+b.dataset.hi);
+    });
+    hero.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (e.target.closest('.hc-track, .hc-thumbs')) { e.preventDefault(); go(cur + (e.key === 'ArrowRight' ? 1 : -1)); var s = slides[cur]; if (e.target.closest('.hc-track') && s) s.focus({ preventScroll: true }); } } });
+    function pause(on) { return function () { hold = on; sync(); }; }
+    hero.addEventListener('mouseenter', pause(1)); hero.addEventListener('mouseleave', pause(0));
+    hero.addEventListener('focusin', pause(1)); hero.addEventListener('focusout', pause(0));
+    sync();
   }
   function dailySection() {
     var list = GAMES.filter(function (g) { return g.daily; });
@@ -767,7 +761,7 @@
     };
     var ob = $('#offlineBtn');
     if (ob) ob.onclick = function () { need(function () { GG.pages.downloadAll(ob); }); };
-    bindInst(); bindOnb();
+    bindInst(); bindOnb(); bindCx();
     // nút "chơi tiếp" chỉ hiện khi đã cuộn qua hàng "Chơi tiếp" (không trùng lặp ngay đầu trang)
     var rp = $('#resume'), ws = main.querySelector('.shelf.wide');
     if (rp && ws && 'IntersectionObserver' in window) {

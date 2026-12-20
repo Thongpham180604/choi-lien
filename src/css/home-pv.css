@@ -1,0 +1,29 @@
+/* GameGame – thẻ xem trước khi rê chuột (nạp trễ, chỉ máy tính có chuột) [w15-home] */
+.pv { position: absolute; z-index: 45; background: var(--surface); border: 1px solid var(--line-2); border-radius: 20px; box-shadow: var(--shadow-3), 0 34px 60px -34px color-mix(in srgb, var(--hue) 75%, transparent); overflow: hidden; opacity: 0; visibility: hidden; transform: scale(.9); pointer-events: none; transition: opacity .16s, transform .2s var(--ease), visibility 0s .2s; }
+.pv.on { opacity: 1; visibility: visible; transform: none; pointer-events: auto; transition: opacity .18s, transform .26s var(--ease); }
+.pv-art { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-2); }
+.pv-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pv-art .card-play { opacity: 1; transform: none; }
+.pv-b { padding: 12px 14px 14px; display: grid; gap: 8px; }
+.pv-n { font-size: 1.06rem; line-height: 1.2; }
+.pv-m { display: flex; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); font-size: .76rem; font-weight: 700; }
+.pv-m span { display: inline-flex; align-items: center; gap: 4px; }
+.pv-m .i { width: 14px; height: 14px; }
+.pv-m .cat { color: var(--hue); }
+[data-theme="light"] .pv-m .cat { filter: brightness(.75) saturate(1.3); }
+.pv-d { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pv-d.sk { height: 3.6em; border-radius: 8px; }
+.pv-s { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: .76rem; font-weight: 800; color: var(--muted); }
+.pv-s:empty { display: none; }
+.pv-s span { display: inline-flex; align-items: center; gap: 4px; }
+.pv-s .i { width: 14px; height: 14px; }
+.pv-best { color: var(--moon-ink); }
+.pv-a { display: flex; gap: 8px; }
+.pv-a .primary { flex: 1; }
+.pv-bd { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; gap: 4px; }
+.pv-p { display: flex; align-items: center; gap: 8px; }
+.pv-p .bar { flex: 1; height: 5px; }
+.pv-p em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: .74rem; font-weight: 800; color: var(--moon-ink); font-variant-numeric: tabular-nums; }
+.pv-p .i { width: 14px; height: 14px; }
+.pv.on .pv-art img { animation: pvZ 6s var(--ease) both; }
+@keyframes pvZ { from { transform: scale(1.08); } }
