@@ -1,0 +1,107 @@
+// Thủ Giường – giao diện trong trận: thanh vật phẩm, máu, tài nguyên, đội, bảng tin, thông báo lớn, bản đồ nhỏ
+import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
+import { itemIcon } from './atlas.js';
+import { G } from './world.js';
+const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const resIcon = (atlas, i) => itemIcon(atlas, ['iron', 'gold', 'crys', 'gem'][i]);
+export const fmtT = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+export class Hud {
+  constructor(view, hi, app) {
+    this.v = view; this.hi = hi; this.app = app; this.last = {}; this.annT = 0;
+    view.innerHTML = `
+      <div class="hurt"></div><div class="vig"></div>
+      <div class="topl"><div class="res"></div><div class="tm"><b></b><span></span></div></div>
+      <div class="teams"></div>
+      <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">⏸</button><canvas class="mm" width="132" height="132"></canvas></div>
+      <div class="feed"></div>
+      <div class="xh"><i></i><b class="hm"></b><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg></div>
+      <div class="ann"><b></b><span></span></div>
+      <div class="pop"></div>
+      <div class="prompt"></div>
+      <div class="bottom"><div class="eff"></div><div class="hpbar"><div class="hearts"></div><div class="arm"></div></div><div class="iname"></div><div class="hb"></div></div>
+      <div class="dead" hidden><h2></h2><p></p></div>
+      <div class="sb" hidden></div>
+      <div class="tip" hidden></div>`;
+    const q = (s) => view.querySelector(s);
+    this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), arm: q('.arm'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead p'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
+    this.el.pbtn.addEventListener('click', () => app.openPause());
+    this.el.pbtn.addEventListener('touchend', (e) => { e.preventDefault(); app.openPause(); });
+    // thanh vật phẩm
+    this.slots = [];
+    for (let i = 0; i < 9; i++) { const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<img alt=""><b></b><i></i><em>' + (i + 1) + '</em>'; s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); app.selectSlot(hi, i); }); this.el.hb.appendChild(s); this.slots.push(s); }
+    this.el.res.innerHTML = RES.map((r, i) => `<span class="rc r${i}"><img src="${resIcon(app.atlas, i)}" alt=""><b>0</b></span>`).join('');
+    this.resB = [...this.el.res.querySelectorAll('b')];
+    this.el.hearts.innerHTML = '<i></i>'.repeat(10); this.hearts = [...this.el.hearts.children];
+    this.mmImg = null; this.hurtV = 0; this.feedItems = [];
+  }
+  feed(html, team, ttl = 6) {
+    const d = document.createElement('div'); d.className = 'fi'; d.innerHTML = html; this.el.feed.appendChild(d);
+    while (this.el.feed.children.length > 5) this.el.feed.firstChild.remove();
+    setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ttl * 1000);
+  }
+  announce(title, sub, col, dur = 2.6) { const a = this.el.ann; this.el.annB.textContent = title; this.el.annS.textContent = sub || ''; a.style.setProperty('--c', col || '#fff'); a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); this.annT = dur; }
+  popup(html, cls = '') { const d = document.createElement('div'); d.className = 'pp ' + cls; d.innerHTML = html; this.el.pop.appendChild(d); setTimeout(() => d.remove(), 1600); while (this.el.pop.children.length > 4) this.el.pop.firstChild.remove(); }
+  hit(crit) { const h = this.el.hm; h.classList.remove('on', 'crit'); void h.offsetWidth; h.classList.add('on'); if (crit) h.classList.add('crit'); }
+  hurt(a) { this.hurtV = Math.min(1, this.hurtV + 0.25 + a * 0.05); }
+  tip(html, ms = 5000) { const t = this.el.tip; t.innerHTML = html; t.hidden = false; clearTimeout(this.tipT); if (ms) this.tipT = setTimeout(() => { t.hidden = true; }, ms); }
+  update(dt, g, p) {
+    const L = this.last, el = this.el;
+    // tài nguyên
+    for (let i = 0; i < 4; i++) { if (L['r' + i] !== p.res[i]) { if (L['r' + i] != null && p.res[i] > L['r' + i]) { const c = this.resB[i].parentNode; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } L['r' + i] = p.res[i]; this.resB[i].textContent = p.res[i]; } }
+    // đồng hồ
+    const ts = fmtT(g.time); if (L.ts !== ts) { L.ts = ts; el.tm.textContent = ts; const nx = PHASES[g.phase + 1]; el.tmn.textContent = !g.cfg.noPhases && nx ? T(nx.vi, nx.en) + ' ' + fmtT(nx.t / (g.cfg.phaseMul || 1) - g.time) : ''; }
+    // đội
+    const tk = g.teams.map((Tm) => Tm ? Tm.id + ':' + (Tm.bed ? 1 : 0) + ':' + (Tm.alive ? 1 : 0) + ':' + Tm.players.filter((q) => q.alive).length : '').join('|');
+    if (L.tk !== tk) { L.tk = tk; el.teams.innerHTML = g.teams.filter(Boolean).map((Tm) => { const n = Tm.players.filter((q) => q.alive).length; const tt = TEAMS[Tm.id]; return `<span class="tp${Tm.alive ? '' : ' out'}${Tm.id === p.team ? ' me' : ''}" style="--c:${tt.col}"><i>${Tm.bed ? '🛏' : Tm.alive ? '✖' : '☠'}</i><b>${n}</b></span>`; }).join(''); }
+    // máu
+    const hk = Math.ceil(p.hp) + ':' + Math.ceil(p.absorb) + ':' + p.armor;
+    if (L.hk !== hk) { L.hk = hk; const hp = Math.max(0, p.hp); this.hearts.forEach((h, i) => { const v = hp - i * 2; h.className = v >= 2 ? 'f' : v >= 1 ? 'h' : ''; }); el.arm.textContent = p.armor ? '🛡 ' + T(ARMOR[p.armor].vi, ARMOR[p.armor].en) : ''; el.hearts.classList.toggle('low', hp <= 6); el.hearts.dataset.ab = p.absorb > 0 ? '+' + Math.ceil(p.absorb) : ''; }
+    // thanh vật phẩm
+    for (let i = 0; i < 9; i++) {
+      const s = p.inv[i]; const key = s ? s.id + ':' + s.n + ':' + (s.uses || 0) + ':' + (p.sel === i) : 'e' + (p.sel === i);
+      if (L['s' + i] === key) continue; L['s' + i] = key; const sl = this.slots[i];
+      sl.classList.toggle('sel', p.sel === i); const img = sl.firstChild;
+      if (s) { const src = itemIcon(this.app.atlas, s.id, p.team); if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; sl.children[1].textContent = s.n > 1 || ITEMS[s.id].kind === 'block' ? s.n : ''; const it = ITEMS[s.id]; sl.children[2].style.width = it.uses ? Math.round(s.uses / it.uses * 100) + '%' : '0'; }
+      else { img.hidden = true; sl.children[1].textContent = ''; sl.children[2].style.width = '0'; }
+    }
+    if (L.sel !== p.sel || L.selId !== (p.inv[p.sel] && p.inv[p.sel].id)) { L.sel = p.sel; L.selId = p.inv[p.sel] && p.inv[p.sel].id; const s = p.inv[p.sel]; if (s) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); el.iname.classList.remove('on'); void el.iname.offsetWidth; el.iname.classList.add('on'); } }
+    // hiệu ứng
+    const ek = Object.keys(p.eff).filter((k) => k !== 'revealed').map((k) => k + Math.ceil(p.eff[k])).join(',');
+    if (L.ek !== ek) { L.ek = ek; const N = { speed: ['⚡', 'Tốc độ', 'Speed'], jump: ['🦘', 'Bật nhảy', 'Jump'], invis: ['👻', 'Tàng hình', 'Ghost'], slow: ['🐌', 'Chậm', 'Slowed'], blind: ['🌫', 'Mù', 'Blind'], boost: ['🔥', 'Phản công', 'Counter'] }; el.eff.innerHTML = Object.keys(p.eff).filter((k) => N[k]).map((k) => `<span title="${T(N[k][1], N[k][2])}">${N[k][0]}<b>${Math.ceil(p.eff[k])}</b></span>`).join(''); }
+    // tâm ngắm + vòng kéo cung
+    const draw = p.draw || 0; if (L.draw !== draw) { L.draw = draw; el.ring.style.strokeDashoffset = String(100 - draw * 100); el.xh.classList.toggle('drawing', draw > 0); }
+    // chết / hồi sinh
+    const dk = p.alive ? 'a' : p.elim ? 'e' : 'r' + Math.ceil(p.respawnT);
+    if (L.dk !== dk) { L.dk = dk; el.dead.hidden = p.alive; if (!p.alive) { if (p.elim) { el.deadH.textContent = T('BẠN ĐÃ BỊ LOẠI', 'ELIMINATED'); el.deadP.textContent = T('Giường đã mất – bạn không thể hồi sinh.', 'Your bed is gone – no more respawns.'); } else { el.deadH.textContent = T('BẠN ĐÃ BỊ HẠ', 'YOU DIED'); el.deadP.textContent = T('Hồi sinh sau ', 'Respawning in ') + Math.ceil(p.respawnT) + 's'; } } }
+    // thông báo
+    if (this.annT > 0) { this.annT -= dt; if (this.annT <= 0) el.ann.classList.remove('on'); }
+    // hiệu ứng đau
+    this.hurtV = Math.max(0, this.hurtV - dt * 1.6); el.hurt.style.opacity = this.hurtV.toFixed(2);
+    const low = p.alive && p.hp <= 6 ? 0.35 + Math.sin(g.time * 6) * 0.15 : 0; el.vig.style.opacity = low.toFixed(2);
+  }
+  scoreboard(show, g, p) {
+    const sb = this.el.sb; sb.hidden = !show; if (!show) return;
+    sb.innerHTML = `<h3>${T('Bảng điểm', 'Scoreboard')}</h3><table><tr><th></th><th>${T('Hạ', 'K')}</th><th>${T('Cuối', 'F')}</th><th>${T('Giường', 'B')}</th><th>${T('Chết', 'D')}</th></tr>` +
+      g.teams.filter(Boolean).map((Tm) => Tm.players.map((q) => `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${TEAMS[q.team].col}"></i>${esc(q.name)}${Tm.bed ? '' : ' ✖'}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('')).join('') + '</table>';
+  }
+  prompt(txt) { if (this.last.pr === txt) return; this.last.pr = txt; this.el.prompt.innerHTML = txt || ''; this.el.prompt.classList.toggle('on', !!txt); }
+  // ---------- bản đồ nhỏ ----------
+  minimap(g, p, app) {
+    const cv = this.el.mm, x = cv.getContext('2d'); const W = cv.width;
+    if (!app.mmCanvas) return;
+    const R = 44; // bán kính khối hiển thị
+    x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.clip();
+    x.fillStyle = 'rgba(8,14,28,.55)'; x.fillRect(0, 0, W, W);
+    x.translate(W / 2, W / 2); x.rotate(p.yaw); const s = W / (R * 2);
+    x.imageSmoothingEnabled = false; x.drawImage(app.mmCanvas, -p.x * s, -p.z * s, app.mmCanvas.width * s, app.mmCanvas.height * s);
+    // giường
+    for (const Tm of g.teams) { if (!Tm || !Tm.bed) continue; const b = g.map.teams[Tm.id].bed; x.fillStyle = TEAMS[Tm.id].col; x.strokeStyle = '#fff'; x.lineWidth = 1.5; const bx = (b[0] + 1 - p.x) * s, bz = (b[2] + 1 - p.z) * s; x.fillRect(bx - 4, bz - 4, 8, 8); x.strokeRect(bx - 4, bz - 4, 8, 8); }
+    for (const q of g.players) { if (!q.alive || q === p) continue; if (q.team !== p.team && (q.eff.invis && !q.eff.revealed)) continue; if (q.team !== p.team && Math.hypot(q.x - p.x, q.z - p.z) > 30) continue; x.fillStyle = TEAMS[q.team].col; x.beginPath(); x.arc((q.x - p.x) * s, (q.z - p.z) * s, q.dummy ? 2 : 3.2, 0, 6.283); x.fill(); }
+    x.restore();
+    // mũi tên bản thân
+    x.save(); x.translate(W / 2, W / 2); x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2); x.lineTo(-5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.stroke();
+  }
+}

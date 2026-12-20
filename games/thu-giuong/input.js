@@ -1,0 +1,138 @@
+// Thủ Giường – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
+const O = () => window.TGOrient;
+export function newCtl() { return { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, lx: 0, ly: 0, sel: null, act: [], autoJump: false }; }
+
+export class Input {
+  constructor(root, cv, opts) {
+    this.root = root; this.cv = cv; this.opts = opts; this.keys = new Set(); this.humans = 1; this.ctl = [newCtl(), newCtl()];
+    this.mouse = { l: false, r: false }; this.locked = false; this.wantLock = false; this.lastW = 0; this.sprintTap = false; this.sens = 1; this.invertY = false;
+    this.touchOn = false; this.zones = []; this.enabled = false; this.sneakToggle = [false, false];
+    addEventListener('keydown', (e) => this.key(e, true)); addEventListener('keyup', (e) => this.key(e, false));
+    addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; });
+    cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } if (e.button === 0) this.mouse.l = true; if (e.button === 2) this.mouse.r = true; if (e.button === 1) { this.ctl[0].act.push('pick'); e.preventDefault(); } });
+    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; });
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
+    addEventListener('mousemove', (e) => { if (!this.locked || !this.enabled) return; const k = 0.0024 * this.sens; this.ctl[0].lx += e.movementX * k; this.ctl[0].ly += e.movementY * k * (this.invertY ? -1 : 1); });
+    addEventListener('wheel', (e) => { if (!this.enabled || this.touchOn) return; this.ctl[0].act.push(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
+    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
+    document.addEventListener('pointerlockerror', () => { this.locked = false; });
+  }
+  lock() { try { const r = this.cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { this.cv.requestPointerLock(); } catch (e) { /* */ } }); } catch (e) { try { this.cv.requestPointerLock(); } catch (e2) { /* */ } } }
+  unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  key(e, down) {
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    const c = e.code;
+    if (down) { if (this.keys.has(c)) { if (this.enabled && /^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); return; } this.keys.add(c); } else this.keys.delete(c);
+    if (!this.enabled) return;
+    if (/^(Space|Tab|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Quote|Slash)$/.test(c)) e.preventDefault();
+    if (!down) return;
+    const c0 = this.ctl[0], c1 = this.ctl[1], two = this.humans === 2 && !this.touchOn;
+    // P1
+    if (/^Digit[1-9]$/.test(c)) c0.sel = +c.slice(5) - 1;
+    if (c === 'KeyW') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
+    if (c === 'KeyE') c0.act.push('shop'); if (c === 'KeyV' || c === 'F5') { c0.act.push('cam'); if (c === 'F5') e.preventDefault(); } if (c === 'Tab') c0.act.push('scores'); if (c === 'KeyQ') c0.act.push('prev'); if (c === 'KeyF') c0.act.push('next');
+    if (two) {
+      if (c === 'KeyY') c1.act.push('prev'); if (c === 'KeyP') c1.act.push('next'); if (c === 'KeyH') c1.act.push('shop'); if (c === 'KeyB') c1.act.push('cam');
+      if (/^Numpad[1-9]$/.test(c)) c1.sel = +c.slice(6) - 1;
+    }
+  }
+  setHumans(n) { this.humans = n; }
+  // ---------- cảm ứng ----------
+  buildTouch(zones, labels) {
+    this.touchOn = true; this.zones = zones; this.root.innerHTML = '';
+    this.tz = zones.map((z, i) => {
+      const el = document.createElement('div'); el.className = 'tz'; el.dataset.z = i; this.root.appendChild(el);
+      const mk = (cls, html, aria) => { const b = document.createElement('div'); b.className = 'tb ' + cls; b.innerHTML = html; b.setAttribute('role', 'button'); b.setAttribute('aria-label', aria); el.appendChild(b); return b; };
+      const st = { el, stick: null, look: null, btn: {}, sx: 0, sy: 0, mx: 0, mz: 0, hold: {} };
+      st.base = document.createElement('div'); st.base.className = 'stick'; st.base.innerHTML = '<i></i>'; el.appendChild(st.base);
+      st.btn.jump = mk('bjump', labels.jump, 'jump'); st.btn.attack = mk('batk', labels.attack, 'attack'); st.btn.use = mk('buse', labels.use, 'use');
+      st.btn.sneak = mk('bsneak', labels.sneak, 'sneak'); st.btn.shop = mk('bshop', labels.shop, 'shop'); st.btn.cam = mk('bcam', labels.cam, 'camera');
+      return st;
+    });
+    this.layoutTouch();
+    const opt = { passive: false };
+    this.root.addEventListener('touchstart', (e) => this.tStart(e), opt);
+    this.root.addEventListener('touchmove', (e) => this.tMove(e), opt);
+    this.root.addEventListener('touchend', (e) => this.tEnd(e), opt);
+    this.root.addEventListener('touchcancel', (e) => this.tEnd(e), opt);
+    this.touches = new Map();
+  }
+  layoutTouch() {
+    if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 };
+    this.zones.forEach((z, i) => {
+      const st = this.tz[i]; const s = z.scale || 1; const el = st.el;
+      el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; el.style.width = z.w + 'px'; el.style.height = z.h + 'px';
+      const R = (z.r ? sa.r : 0) + 14, Bt = sa.b + 12;
+      const pos = (b, r, bt, size) => { b.style.right = (R + r * s) + 'px'; b.style.bottom = (Bt + bt * s) + 'px'; b.style.width = b.style.height = (size * s) + 'px'; };
+      pos(st.btn.jump, 0, 0, 78); pos(st.btn.attack, 92, 30, 84); pos(st.btn.use, 8, 96, 68); pos(st.btn.sneak, 100, 128, 54); pos(st.btn.shop, 190, 132, 54); pos(st.btn.cam, 168, 4, 46);
+      st.btn.cam.style.bottom = (z.h - sa.t - 58 * s) + 'px'; st.btn.cam.style.right = (R + 112 * s) + 'px';
+    });
+  }
+  zoneAt(x, y) { for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i]; if (x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h) return i; } return 0; }
+  tStart(e) {
+    if (!this.enabled) return;
+    for (const t of e.changedTouches) {
+      const [x, y] = O().toLocal(t.clientX, t.clientY); const zi = this.zoneAt(x, y), z = this.zones[zi], st = this.tz[zi];
+      const b = t.target.closest ? t.target.closest('.tb') : null;
+      if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam' }; const a = map[k];
+        if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; b.classList.toggle('on', this.sneakToggle[zi]); }
+        else if (a === 'shop' || a === 'cam') this.ctl[zi].act.push(a);
+        else st.hold[a] = t.identifier;
+        b.classList.add('down'); this.touches.set(t.identifier, { kind: 'btn', a, b, zi }); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
+      const lx = x - z.x, ly = y - z.y;
+      if (t.target.closest && t.target.closest('.hb')) continue; // thanh vật phẩm tự xử lý
+      if (lx < z.w * 0.42 && !st.stick) { st.stick = t.identifier; st.sx = x; st.sy = y; st.base.style.left = (lx - 60) + 'px'; st.base.style.top = (ly - 60) + 'px'; st.base.classList.add('on'); st.knob = st.base.firstChild; st.knob.style.transform = ''; this.touches.set(t.identifier, { kind: 'stick', zi }); }
+      else { this.touches.set(t.identifier, { kind: 'look', zi, x, y, t0: performance.now(), moved: 0 }); }
+      e.preventDefault();
+    }
+  }
+  tMove(e) {
+    for (const t of e.changedTouches) {
+      const T = this.touches.get(t.identifier); if (!T) continue; e.preventDefault();
+      const [x, y] = O().toLocal(t.clientX, t.clientY); const st = this.tz[T.zi];
+      if (T.kind === 'stick') { let dx = x - st.sx, dy = y - st.sy; const d = Math.hypot(dx, dy), R = 52; if (d > R) { dx *= R / d; dy *= R / d; } st.mx = dx / R; st.mz = -dy / R; st.knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+      else if (T.kind === 'look') { const dx = x - T.x, dy = y - T.y; T.x = x; T.y = y; T.moved += Math.abs(dx) + Math.abs(dy); const k = 0.0062 * this.sens; this.ctl[T.zi].lx += dx * k; this.ctl[T.zi].ly += dy * k * (this.invertY ? -1 : 1); }
+      else if (T.kind === 'btn' && T.a === 'attack') { // kéo trên nút tấn công cũng xoay nhìn
+        if (T.px != null) { const k = 0.005 * this.sens; this.ctl[T.zi].lx += (x - T.px) * k; this.ctl[T.zi].ly += (y - T.py) * k; } T.px = x; T.py = y; }
+    }
+  }
+  tEnd(e) {
+    for (const t of e.changedTouches) {
+      const T = this.touches.get(t.identifier); if (!T) continue; this.touches.delete(t.identifier); const st = this.tz[T.zi];
+      if (T.kind === 'stick') { st.stick = null; st.mx = st.mz = 0; st.base.classList.remove('on'); }
+      else if (T.kind === 'btn') { T.b.classList.remove('down'); if (st.hold[T.a] === t.identifier) delete st.hold[T.a]; }
+      else if (T.kind === 'look' && T.moved < 10 && performance.now() - T.t0 < 220) { this.ctl[T.zi].act.push('tap'); }
+    }
+  }
+  // ---------- đọc trạng thái mỗi khung ----------
+  poll(dt) {
+    const k = this.keys; const c0 = this.ctl[0], c1 = this.ctl[1];
+    const two = this.humans === 2;
+    if (this.touchOn) {
+      for (let i = 0; i < this.tz.length; i++) { const st = this.tz[i], c = this.ctl[i]; c.mx = st.mx; c.mz = st.mz; c.jump = !!st.hold.jump; c.attack = !!st.hold.attack; c.use = !!st.hold.use; c.sneak = this.sneakToggle[i]; c.sprint = Math.hypot(st.mx, st.mz) > 0.92; c.autoJump = this.opts.autoJump ? this.opts.autoJump() : true; }
+    } else {
+      c0.mx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0); c0.mz = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
+      c0.jump = k.has('Space'); c0.sneak = k.has('ShiftLeft') || k.has('KeyC') && false; c0.attack = this.mouse.l || k.has('KeyJ') && !two; c0.use = this.mouse.r || k.has('KeyK') && !two;
+      if (!k.has('KeyW')) this.sprintTap = false; c0.sprint = k.has('ControlLeft') || this.sprintTap || (this.opts.autoSprint && this.opts.autoSprint());
+      c0.autoJump = false;
+      if (!two) { const t = 2.4 * dt; if (k.has('ArrowLeft')) c0.lx -= t; if (k.has('ArrowRight')) c0.lx += t; if (k.has('ArrowUp')) c0.ly -= t * 0.8; if (k.has('ArrowDown')) c0.ly += t * 0.8; }
+      if (two) {
+        c1.mx = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0); c1.mz = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
+        const t = 2.6 * dt; if (k.has('KeyJ') || k.has('Numpad4')) c1.lx -= t; if (k.has('KeyL') || k.has('Numpad6')) c1.lx += t; if (k.has('KeyI') || k.has('Numpad8')) c1.ly -= t * 0.75; if (k.has('KeyK') || k.has('Numpad5')) c1.ly += t * 0.75;
+        c1.jump = k.has('Enter') || k.has('NumpadEnter') || k.has('ControlRight'); c1.attack = k.has('KeyU') || k.has('Numpad0'); c1.use = k.has('KeyO') || k.has('NumpadDecimal'); c1.sneak = k.has('ShiftRight') || k.has('KeyM'); c1.sprint = false; c1.autoJump = true;
+      }
+    }
+    // tay cầm
+    let pads = []; try { pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); } catch (e) { /* */ }
+    pads.forEach((g, gi) => {
+      const hi = two ? (pads.length >= 2 ? gi : 1) : 0; if (hi > 1) return; const c = this.ctl[hi]; const dz = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+      const ax = dz(g.axes[0] || 0), ay = dz(g.axes[1] || 0), lx = dz(g.axes[2] || 0), ly = dz(g.axes[3] || 0);
+      const bt = (i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4);
+      if (ax || ay) { c.mx = ax; c.mz = -ay; } if (lx || ly) { c.lx += Math.sign(lx) * lx * lx * 3.2 * dt * this.sens; c.ly += Math.sign(ly) * ly * ly * 2.4 * dt * this.sens; }
+      c.jump = c.jump || bt(0); c.attack = c.attack || bt(7); c.use = c.use || bt(6); c.sneak = c.sneak || bt(1); c.sprint = c.sprint || bt(10); c.autoJump = true;
+      const prev = this['gp' + gi] || {}; const now = {};
+      [[4, 'prev'], [5, 'next'], [2, 'shop'], [3, 'cam'], [8, 'scores']].forEach(([b, a]) => { now[b] = bt(b); if (now[b] && !prev[b]) c.act.push(a); });
+      this['gp' + gi] = now; this.padUsed = true;
+    });
+  }
+}
