@@ -171,8 +171,8 @@
 
   // ---------- hộp thoại ----------
   function modal(html, cls) {
-    var d = document.createElement('dialog'); d.className = 'dlg' + (cls ? ' ' + cls : '');
-    d.innerHTML = '<div class="dlg-in">' + html + '</div>';
+    var d = document.createElement('dialog'); d.className = 'pdlg' + (cls ? ' ' + cls : '');
+    d.innerHTML = '<div class="pdlg-in">' + html + '</div>';
     document.body.appendChild(d);
     d.addEventListener('close', function () { d.remove(); });
     d.addEventListener('click', function (e) { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
@@ -180,7 +180,7 @@
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
     return d;
   }
-  function dlgHead(icn, title, sub) { return '<div class="dlg-h"><span class="hic">' + icn + '</span><div><h2>' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><button class="btn sm icon ghost" data-close aria-label="' + L('Đóng', 'Close') + '">' + ic('x') + '</button></div>'; }
+  function dlgHead(icn, title, sub) { return '<div class="pdlg-h"><span class="hic">' + icn + '</span><div><h2>' + title + '</h2>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><button class="btn sm icon ghost" data-close aria-label="' + L('Đóng', 'Close') + '">' + ic('x') + '</button></div>'; }
 
   // ---------- ảnh đại diện tự vẽ (SVG) ----------
   var AVP = [['#8f7dff', '#4b36c9', '#ffe08a'], ['#2dd4bf', '#0b6b84', '#e9fffb'], ['#ff9a62', '#d43f6f', '#fff2e3'], ['#5cb8ff', '#2a4fbf', '#ffd166'], ['#46dc9b', '#127a5a', '#f2fff8'], ['#ff86c8', '#8a46f0', '#ffffff']];
@@ -519,13 +519,13 @@
       else if (e.target.closest('[data-cren]')) colForm(cols().filter(function (c) { return c.id === id; })[0], re);
       else if (e.target.closest('[data-cdel]')) {
         var c = cols().filter(function (x) { return x.id === id; })[0]; if (!c) return;
-        var d = modal(dlgHead(si('trash'), L('Xóa bộ sưu tập?', 'Delete collection?'), esc(c.name) + ' · ' + (c.s || []).length + ' game') + '<p class="dlg-p">' + L('Các game vẫn còn nguyên, chỉ bộ sưu tập bị xóa.', 'The games stay; only the collection is removed.') + '</p><div class="dlg-a"><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn danger-s" id="cdOk">' + si('trash') + L('Xóa', 'Delete') + '</button></div>');
+        var d = modal(dlgHead(si('trash'), L('Xóa bộ sưu tập?', 'Delete collection?'), esc(c.name) + ' · ' + (c.s || []).length + ' game') + '<p class="pdlg-p">' + L('Các game vẫn còn nguyên, chỉ bộ sưu tập bị xóa.', 'The games stay; only the collection is removed.') + '</p><div class="pdlg-a"><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn danger-s" id="cdOk">' + si('trash') + L('Xóa', 'Delete') + '</button></div>');
         d.querySelector('#cdOk').onclick = function () { saveCols(function (l) { return l.filter(function (x) { return x.id !== id; }); }); d.close(); G.toast(L('Đã xóa bộ sưu tập', 'Collection deleted')); re(); };
       }
     };
     var cn = $('#colNew'); if (cn) cn.onclick = function () { colForm(null, re); };
     var hc = $('#hisClr'); if (hc) hc.onclick = function () {
-      var d = modal(dlgHead(ic('history'), L('Xóa lịch sử chơi?', 'Clear play history?')) + '<p class="dlg-p">' + L('Danh sách “Chơi tiếp” và lịch sử sẽ trống. Điểm, thành tích và thống kê vẫn giữ nguyên.', '“Continue” and history will be emptied. Scores, achievements and stats are kept.') + '</p><div class="dlg-a"><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn danger-s" id="hcOk">' + si('trash') + L('Xóa lịch sử', 'Clear history') + '</button></div>');
+      var d = modal(dlgHead(ic('history'), L('Xóa lịch sử chơi?', 'Clear play history?')) + '<p class="pdlg-p">' + L('Danh sách “Chơi tiếp” và lịch sử sẽ trống. Điểm, thành tích và thống kê vẫn giữ nguyên.', '“Continue” and history will be emptied. Scores, achievements and stats are kept.') + '</p><div class="pdlg-a"><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn danger-s" id="hcOk">' + si('trash') + L('Xóa lịch sử', 'Clear history') + '</button></div>');
       d.querySelector('#hcOk').onclick = function () { Core.set('histClr', Date.now()); Core.set('recent', []); d.close(); G.toast(L('Đã xóa lịch sử', 'History cleared')); re(); };
     };
     var hm = $('#hisMore'); if (hm) hm.onclick = function () { LIB.hn += 40; re(); };
@@ -533,9 +533,9 @@
   function colForm(c, done) {
     var cur = c ? c.c : COLC[cols().length % COLC.length];
     var d = modal(dlgHead(si('folder'), c ? L('Đổi tên bộ sưu tập', 'Edit collection') : L('Bộ sưu tập mới', 'New collection')) +
-      '<form class="dlg-f" id="cfF"><label class="dlg-l" for="cfN">' + L('Tên', 'Name') + '</label><input class="field" id="cfN" maxlength="32" required value="' + (c ? esc(c.name) : '') + '" placeholder="' + L('Ví dụ: Chơi cùng bạn', 'e.g. Play with a friend') + '">' +
-      '<span class="dlg-l">' + L('Màu', 'Colour') + '</span><div class="sw-c" role="radiogroup" aria-label="' + L('Màu', 'Colour') + '">' + COLC.map(function (x) { return '<button type="button" role="radio" data-c="' + x + '" aria-checked="' + (x === cur) + '" style="--cc:' + x + '" aria-label="' + x + '"></button>'; }).join('') + '</div>' +
-      '<div class="dlg-a"><button type="button" class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn primary" type="submit">' + si('ok') + (c ? L('Lưu', 'Save') : L('Tạo', 'Create')) + '</button></div></form>');
+      '<form class="pdlg-f" id="cfF"><label class="pdlg-l" for="cfN">' + L('Tên', 'Name') + '</label><input class="field" id="cfN" maxlength="32" required value="' + (c ? esc(c.name) : '') + '" placeholder="' + L('Ví dụ: Chơi cùng bạn', 'e.g. Play with a friend') + '">' +
+      '<span class="pdlg-l">' + L('Màu', 'Colour') + '</span><div class="sw-c" role="radiogroup" aria-label="' + L('Màu', 'Colour') + '">' + COLC.map(function (x) { return '<button type="button" role="radio" data-c="' + x + '" aria-checked="' + (x === cur) + '" style="--cc:' + x + '" aria-label="' + x + '"></button>'; }).join('') + '</div>' +
+      '<div class="pdlg-a"><button type="button" class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn primary" type="submit">' + si('ok') + (c ? L('Lưu', 'Save') : L('Tạo', 'Create')) + '</button></div></form>');
     var inp = d.querySelector('#cfN'); setTimeout(function () { inp.focus(); }, 30);
     d.querySelector('.sw-c').onclick = function (e) { var b = e.target.closest('[data-c]'); if (!b) return; cur = b.dataset.c; this.querySelectorAll('[data-c]').forEach(function (x) { x.setAttribute('aria-checked', x === b); }); };
     d.querySelector('#cfF').onsubmit = function (e) {
@@ -546,8 +546,8 @@
   }
   function colPick(slug) {
     var cl = cols(), g = G.by()[slug];
-    var d = modal(dlgHead(si('folder'), L('Thêm vào bộ sưu tập', 'Add to collection'), esc(G.gName(g))) + (cl.length ? '<div class="pk">' + cl.map(function (c) { var on = (c.s || []).indexOf(slug) >= 0; return '<button class="pk-i" data-pc="' + esc(c.id) + '" aria-pressed="' + on + '" style="--cc:' + esc(c.c) + '"><span class="col-ic">' + si('folder') + '</span><b>' + esc(c.name) + '</b><small>' + (c.s || []).length + '</small><em>' + si('ok') + '</em></button>'; }).join('') + '</div>' : '<p class="dlg-p">' + L('Bạn chưa có bộ sưu tập nào.', 'You have no collections yet.') + '</p>') +
-      '<div class="dlg-a"><button class="btn" id="pkNew">' + si('plus') + L('Bộ mới', 'New') + '</button><button class="btn primary" data-close>' + L('Xong', 'Done') + '</button></div>');
+    var d = modal(dlgHead(si('folder'), L('Thêm vào bộ sưu tập', 'Add to collection'), esc(G.gName(g))) + (cl.length ? '<div class="pk">' + cl.map(function (c) { var on = (c.s || []).indexOf(slug) >= 0; return '<button class="pk-i" data-pc="' + esc(c.id) + '" aria-pressed="' + on + '" style="--cc:' + esc(c.c) + '"><span class="col-ic">' + si('folder') + '</span><b>' + esc(c.name) + '</b><small>' + (c.s || []).length + '</small><em>' + si('ok') + '</em></button>'; }).join('') + '</div>' : '<p class="pdlg-p">' + L('Bạn chưa có bộ sưu tập nào.', 'You have no collections yet.') + '</p>') +
+      '<div class="pdlg-a"><button class="btn" id="pkNew">' + si('plus') + L('Bộ mới', 'New') + '</button><button class="btn primary" data-close>' + L('Xong', 'Done') + '</button></div>');
     d.onclick = function (e) {
       var b = e.target.closest('[data-pc]'); if (b) { var id = b.dataset.pc, on = b.getAttribute('aria-pressed') !== 'true'; saveCols(function (l) { l.forEach(function (c) { if (c.id === id) { c.s = (c.s || []).filter(function (s) { return s !== slug; }); if (on) c.s.unshift(slug); } }); return l; }); b.setAttribute('aria-pressed', on); }
       if (e.target.closest('#pkNew')) { d.close(); colForm(null, function () { var nc = cols()[0]; if (nc) saveCols(function (l) { l[0].s = [slug]; return l; }); G.toast(L('Đã thêm vào ', 'Added to ') + (nc ? nc.name : '')); }); }
@@ -556,12 +556,12 @@
   function gamePick(id, done) {
     var c = cols().filter(function (x) { return x.id === id; })[0]; if (!c) return;
     var sel = (c.s || []).slice(), GAMES = G.games().filter(function (g) { return !g.hidden; });
-    var d = modal(dlgHead(si('plus'), L('Thêm game', 'Add games'), esc(c.name)) + '<label class="flt-q dlg-q">' + ic('search') + '<input type="search" id="gpQ" placeholder="' + L('Tìm game…', 'Search games…') + '" aria-label="' + L('Tìm game', 'Search games') + '"></label><div class="pk pk-g" id="gpL"></div>' +
-      '<div class="dlg-a"><span class="flt-n" id="gpN"></span><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn primary" id="gpOk">' + si('ok') + L('Lưu', 'Save') + '</button></div>', 'dlg-tall');
+    var d = modal(dlgHead(si('plus'), L('Thêm game', 'Add games'), esc(c.name)) + '<label class="flt-q pdlg-q">' + ic('search') + '<input type="search" id="gpQ" placeholder="' + L('Tìm game…', 'Search games…') + '" aria-label="' + L('Tìm game', 'Search games') + '"></label><div class="pk pk-g" id="gpL"></div>' +
+      '<div class="pdlg-a"><span class="flt-n" id="gpN"></span><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn primary" id="gpOk">' + si('ok') + L('Lưu', 'Save') + '</button></div>', 'pdlg-tall');
     function draw() {
       var q = Core.normalize(d.querySelector('#gpQ').value), list = GAMES.filter(function (g) { return !q || Core.normalize(G.gName(g) + ' ' + G.catName(g.cat)).indexOf(q) >= 0; });
       list.sort(function (a, b) { return (sel.indexOf(b.slug) >= 0) - (sel.indexOf(a.slug) >= 0) || (G.isFav(b.slug) - G.isFav(a.slug)) || G.plays(b.slug) - G.plays(a.slug) || a._i - b._i; });
-      d.querySelector('#gpL').innerHTML = list.slice(0, 80).map(function (g) { return '<button class="pk-i" data-gs="' + g.slug + '" aria-pressed="' + (sel.indexOf(g.slug) >= 0) + '"><img src="' + G.art(g) + '" alt="" width="48" height="36" loading="lazy"><b>' + esc(G.gName(g)) + '</b><small>' + esc(G.catShort(g.cat)) + '</small><em>' + si('ok') + '</em></button>'; }).join('') || '<p class="dlg-p">' + L('Không tìm thấy game', 'No games found') + '</p>';
+      d.querySelector('#gpL').innerHTML = list.slice(0, 80).map(function (g) { return '<button class="pk-i" data-gs="' + g.slug + '" aria-pressed="' + (sel.indexOf(g.slug) >= 0) + '"><img src="' + G.art(g) + '" alt="" width="48" height="36" loading="lazy"><b>' + esc(G.gName(g)) + '</b><small>' + esc(G.catShort(g.cat)) + '</small><em>' + si('ok') + '</em></button>'; }).join('') || '<p class="pdlg-p">' + L('Không tìm thấy game', 'No games found') + '</p>';
       d.querySelector('#gpN').textContent = sel.length + L(' đã chọn', ' selected');
     }
     draw();
@@ -643,7 +643,7 @@
         Object.keys(dt.ach || {}).forEach(function (k) { nA += Object.keys(dt.ach[k] || {}).length; }); Object.keys(dt).forEach(function (k) { if (k.indexOf('save:') === 0) nS++; });
         var d = modal(dlgHead(si('upload'), L('Khôi phục từ file sao lưu?', 'Restore from backup?'), esc(f.name)) +
           '<ul class="imp"><li><b>' + (obj.at ? G.fmtDate(Date.parse(obj.at)) : '–') + '</b><span>' + L('Ngày sao lưu', 'Backed up') + '</span></li><li><b>' + nG + '</b><span>' + L('game có số liệu', 'games with stats') + '</span></li><li><b>' + nA + '</b><span>' + L('thành tích', 'achievements') + '</span></li><li><b>' + nS + '</b><span>' + L('ván chơi dở', 'saved games') + '</span></li></ul>' +
-          '<p class="dlg-p">' + L('Dữ liệu cùng loại trên máy này sẽ bị thay bằng dữ liệu trong file.', 'Matching data on this device will be replaced by the file.') + '</p><div class="dlg-a"><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn primary" id="impOk">' + si('upload') + L('Khôi phục', 'Restore') + '</button></div>');
+          '<p class="pdlg-p">' + L('Dữ liệu cùng loại trên máy này sẽ bị thay bằng dữ liệu trong file.', 'Matching data on this device will be replaced by the file.') + '</p><div class="pdlg-a"><button class="btn" data-close>' + L('Hủy', 'Cancel') + '</button><button class="btn primary" id="impOk">' + si('upload') + L('Khôi phục', 'Restore') + '</button></div>');
         d.querySelector('#impOk').onclick = function () { try { Core.importAll(obj); Core.set('daysnap', null); trackDay(); Core.applyTheme(document); I.apply(); G.syncChrome(); G.toast(t('importOk')); } catch (e) { G.toast(t('importBad')); } d.close(); settings(); };
         inp.value = '';
       };
@@ -651,9 +651,9 @@
     };
     $('#resetBtn').onclick = function () {
       var d = modal(dlgHead(si('trash'), L('Xóa toàn bộ dữ liệu?', 'Erase all data?'), L('Không thể hoàn tác.', 'This cannot be undone.')) +
-        '<p class="dlg-p">' + L('Điểm, thành tích, thống kê, yêu thích, bộ sưu tập, ván chơi dở và cài đặt trên máy này sẽ bị xóa. Bạn nên xuất file sao lưu trước.', 'Scores, achievements, stats, favourites, collections, saved games and settings on this device will be erased. Consider exporting a backup first.') + '</p>' +
+        '<p class="pdlg-p">' + L('Điểm, thành tích, thống kê, yêu thích, bộ sưu tập, ván chơi dở và cài đặt trên máy này sẽ bị xóa. Bạn nên xuất file sao lưu trước.', 'Scores, achievements, stats, favourites, collections, saved games and settings on this device will be erased. Consider exporting a backup first.') + '</p>' +
         '<label class="chk"><input type="checkbox" id="rsChk"><span>' + L('Tôi hiểu và muốn xóa hết', 'I understand, erase everything') + '</span></label>' +
-        '<div class="dlg-a"><button class="btn" id="rsExp">' + ic('download') + L('Sao lưu trước', 'Back up first') + '</button><button class="btn danger-s" id="rsOk" disabled>' + si('trash') + L('Xóa hết', 'Erase') + '</button></div>');
+        '<div class="pdlg-a"><button class="btn" id="rsExp">' + ic('download') + L('Sao lưu trước', 'Back up first') + '</button><button class="btn danger-s" id="rsOk" disabled>' + si('trash') + L('Xóa hết', 'Erase') + '</button></div>');
       d.querySelector('#rsChk').onchange = function () { d.querySelector('#rsOk').disabled = !this.checked; };
       d.querySelector('#rsExp').onclick = function () { $('#expBtn').click(); };
       d.querySelector('#rsOk').onclick = function () { Core.resetAll(); Core.applyTheme(document); I.apply(); G.syncChrome(); d.close(); G.toast(t('resetDone')); settings(); };

@@ -306,6 +306,7 @@
       html += shelf(t('becausePlayed', { g: gName(r[0]).split(':')[0] }), like, { ic: 'compass', hue: catHue(r[0].cat), sub: t('becauseSub') });
     }
     html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }), { ic: 'star', hue: '#ffc95c', big: true });
+    function durMax(g) { var m = String(g.duration).match(/(\d+)\s*$/); return m ? +m[1] : 99; }
     var qk = np.filter(function (g) { return durMax(g) <= 3; });
     html += shelf(t('quickT'), qk.slice().sort(daySort).slice(0, 16), { ic: 'bolt', hue: '#5cb8ff', sub: t('qkSub'), href: '#/kham-pha?dur=short', total: qk.length });
     html += shelf(t('newest'), np.slice().sort(function (a, b) { return String(b.added).localeCompare(String(a.added)) || a._i - b._i; }).slice(0, 16), { ic: 'flame', hue: '#ff8a3d', sub: t('newestSub') });
@@ -672,12 +673,12 @@
   });
   // menu (bảng trượt dưới trên điện thoại, bảng nổi góc phải trên máy tính)
   var mnDlg = $('#menuDlg'), mnBtn = $('#menuBtn'), mnPrev = null;
-  var MN = [['home', 'home', 'navHome', '#8f7dff'], ['kham-pha', 'compass', 'navExplore', '#5cb8ff'], ['thanh-tich', 'trophy', 'achievements', '#ffc95c'], ['thong-ke', 'chart', 'stats', '#45d6a4'],
+  var MN = [['home', 'home', 'navHome', '#8f7dff'], ['kham-pha', 'compass', 'navExplore', '#5cb8ff'], ['ho-so', 'user', 'navProf', '#ff9f6b'], ['yeu-thich', 'heart', 'navLib', '#ff6b8a'], ['thanh-tich', 'trophy', 'achievements', '#ffc95c'], ['thong-ke', 'chart', 'stats', '#45d6a4'],
     ['cai-dat', 'sliders', 'settings', '#a98bff'], ['gioi-thieu', 'info', 'about', '#ff7fbf'], ['giay-phep', 'book', 'licenses', '#8fd65c'], ['rieng-tu', 'shield', 'privacy', '#ff8a3d']];
   function menuHtml() {
     var p = playerLevel(), cur = curName();
     return '<div class="dlg-p" tabindex="-1"><div class="dlg-h"><h2 id="mnT">' + t('menu') + '</h2><button class="dlg-x" type="button" data-mnx aria-label="' + t('close') + '">' + ic('x') + '</button></div>' +
-      '<a class="mn-lv" href="#/thanh-tich">' + ring(p.pct, '<b>' + p.lv + '</b>') + '<span><strong class="num">' + t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP</strong><span class="bar"><i style="width:' + p.pct + '%"></i></span><small class="num">' + t('mnToNext', { n: p.toNext, l: p.lv + 1 }) + '</small></span></a>' +
+      '<a class="mn-lv" href="#/ho-so">' + ring(p.pct, '<b>' + p.lv + '</b>') + '<span><strong class="num">' + t('level') + ' ' + p.lv + ' · ' + p.xp + ' XP</strong><span class="bar"><i style="width:' + p.pct + '%"></i></span><small class="num">' + t('mnToNext', { n: p.toNext, l: p.lv + 1 }) + '</small></span></a>' +
       '<nav class="mn-g" aria-label="' + t('menu') + '">' + MN.map(function (m) {
         return '<a href="#/' + (m[0] === 'home' ? '' : m[0]) + '"' + (m[0] === cur ? ' aria-current="page"' : '') + '><span class="hic" style="--hue:' + m[3] + '">' + ic(m[1]) + '</span>' + t(m[2]) + '</a>';
       }).join('') + '</nav>' +
