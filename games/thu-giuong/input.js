@@ -17,7 +17,8 @@ export class Input {
     addEventListener('mousemove', (e) => {
       if (!this.locked || !this.enabled) return; const mx = e.movementX || 0, my = e.movementY || 0; const now = performance.now();
       if (now - this.lockT < 60) return; const m = Math.max(Math.abs(mx), Math.abs(my));
-      if (m > 220 && m > this.lastMv * 6 + 40) { this.lastMv = Math.min(this.lastMv, 40); return; } this.lastMv = m;
+      if (m > 300 && m > this.lastMv * 8 + 60 && !this.spikeSkip) { this.spikeSkip = true; this.lastMv = m; return; } // bỏ đúng 1 cú vọt lẻ; vọt thật liên tiếp vẫn nhận
+      this.spikeSkip = false; this.lastMv = m;
       const k = 0.0024 * this.sens; this.ctl[0].lx += mx * k; this.ctl[0].ly += my * k * (this.invertY ? -1 : 1);
     });
     addEventListener('wheel', (e) => { if (!this.enabled || this.touchOn) return; this.ctl[0].act.push(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
