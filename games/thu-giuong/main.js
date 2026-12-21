@@ -12,6 +12,7 @@ import { THEMES, TEAMS, ITEMS, BLOCKS, B, RES, UPGRADES, TRAPS, woolOf } from '.
 import { CAMPAIGN, COURSES, courseBuilder, arenaBuilder, tutorialBuilder, dailyCfg } from './modes.js';
 import { loadProfile, saveProfile, addXp, unlockedAt, AURAS, KILLFX } from './prog.js';
 import * as Audio from './audio.js';
+import { drawGear, overlayGear } from './gear.js'; // [arsenal]
 import { m4, trs, mul, clamp, lerp, lookDir, angDiff, xform } from './math.js';
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en); const L = (o) => T(o.vi, o.en);
@@ -477,7 +478,7 @@ class App {
     if (p.stepUp) { c.stepOff = (c.stepOff || 0) - p.stepUp; p.stepUp = 0; } c.stepOff = (c.stepOff || 0) * Math.exp(-dt * 14); if (c.stepOff > -0.002) c.stepOff = 0;
     let ex = ix, ey = iy + c.eyeH - c.dip + c.stepOff, ez = iz;
     const sp = Math.hypot(p.vx, p.vz); if (p.onGround && sp > 0.5) c.bob += dt * sp * 1.9; else c.bob += (Math.round(c.bob / Math.PI) * Math.PI - c.bob) * Math.min(1, dt * 6);
-    const fovT = (p.sprint && sp > 3 ? 1.1 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1); c.fovK += (fovT - c.fovK) * (1 - Math.exp(-dt * 7));
+    const fovT = (p.sprint && sp > 3 ? 1.1 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1) * (p.zoom ? 0.42 : 1); // [arsenal] ống ngắm c.fovK += (fovT - c.fovK) * (1 - Math.exp(-dt * 7));
     let fov = c.fov * c.fovK * Math.PI / 180;
     const yaw = p.yaw + syaw, pitch = p.pitch + spit;
     if (c.mode === 0) { if (this.prof.set.bob) { ey += Math.abs(Math.sin(c.bob)) * 0.06 * Math.min(1, sp / 4); } return { x: ex, y: ey, z: ez, yaw, pitch, fov, fp: true, bob: c.bob, roll: (this.prof.set.bob ? Math.sin(c.bob) * 0.006 * Math.min(1, sp / 4) : 0) + (this.prof.set.shake ? c.hroll : 0) }; }
@@ -506,7 +507,7 @@ class App {
       this.drawEntities(v, alpha, cam);
       this.r.clouds(); this.r.terrain(true);
       this.r.beginModels(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); this.scene.drawParts(false); this.scene.drawParts(true); gl.disable(gl.BLEND); this.r.endModels();
-      if (cam.fp && v.p && v.p.alive) { gl.clear(gl.DEPTH_BUFFER_BIT); const it = g.heldItem(v.p); this.scene.firstPerson(v.p, g, it, this.r.time, vw / vh, v.i, cam.bob || 0); this.r.endModels(); }
+      if (cam.fp && v.p && v.p.alive && !v.p.zoom) { /* [arsenal] ẩn tay khi ngắm */ gl.clear(gl.DEPTH_BUFFER_BIT); const it = g.heldItem(v.p); this.scene.firstPerson(v.p, g, it, this.r.time, vw / vh, v.i, cam.bob || 0); this.r.endModels(); }
       this.overlay2d(v, cam);
     }
     gl.disable(gl.SCISSOR_TEST);
@@ -542,6 +543,7 @@ class App {
     // xác ngã, vật phẩm rơi (mô hình khối xoay), máy phát, thùng nổ, đạn, mũi tên cắm
     S.drawCorpses(); r.model(base);
     S.drawDrops(g.drops); S.drawGens(g.gens); S.drawTnts(g.tnts); S.drawProjs(g.projs); r.model(base);
+    drawGear(this, v, alpha, cam); // [arsenal]
     // viền khối đang nhắm + vết nứt
     if (v.p && v.p.alive && this.state === 'match') {
       const it = g.heldItem(v.p); const o = g.eye(v.p), dl = g.look(v.p); const h = g.world.ray(o[0], o[1], o[2], dl[0], dl[1], dl[2], 4.6 + (v.p.assist ? 0.5 : 0));
@@ -640,6 +642,7 @@ class App {
       // số sát thương (nảy ra, trôi lên, tắt dần) + hiệu ứng 2D (chớp nổ, sao chí mạng, vệt trúng, vòng hồi sinh)
       this.fx2d(c, v, R, cam);
       // mũi tên chỉ hướng bị đánh
+      overlayGear(this, v, c, R); // [arsenal]
       if (me && this.cams[v.i] && this.cams[v.i].hurtT > 0) { const cm = this.cams[v.i]; cm.hurtT -= 1 / 60; const a = angDiff(me.yaw, cm.hurtDir); c.save(); c.translate(R.x + R.w / 2, R.y + R.h / 2); c.rotate(-a); c.globalAlpha = Math.min(1, cm.hurtT * 1.5); c.fillStyle = '#ff4040'; c.beginPath(); c.moveTo(0, -Math.min(R.w, R.h) * 0.28 - 14); c.lineTo(14, -Math.min(R.w, R.h) * 0.28); c.lineTo(-14, -Math.min(R.w, R.h) * 0.28); c.closePath(); c.fill(); c.restore(); }
     }
     c.restore();

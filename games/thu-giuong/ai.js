@@ -32,6 +32,22 @@ const PLAN = [
   ['apple', (g, p) => g.count(p, 'apple') < 2],
   ['rock', (g, p) => g.count(p, 'rock') < 12],
 ];
+// [arsenal] đồ mới: mỗi máy có "gu" riêng (vũ khí đặc trưng + món ném) → trận đa dạng; chèn vào kế hoạch theo vị trí
+const STYLES = ['dagger', 'katana', 'scythe', 'mace', 'flail', 'trident', 'katana', 'scythe'];
+const GADGETS = ['javelin', 'sticky', 'frostbomb', 'tribow', 'javelin', 'cluster'];
+const has = (p, id) => p.inv.some((s) => s && s.id === id);
+const PLAN2 = [
+  [3, (b) => b.style, (g, p, d, b) => d.idx >= 1 && g.bestSword(p) >= 1 && !has(p, b.style)],
+  [6, () => 'raft', (g, p, d) => d.clutch > 0.2 && g.count(p, 'raft') < 1],
+  [8, (b) => b.gadget, (g, p, d, b) => d.idx >= 1 && (b.gadget === 'tribow' ? !has(p, 'tribow') : g.count(p, b.gadget) < 2)],
+  [8, () => 'arrow', (g, p, d) => (has(p, 'tribow') || has(p, 'bow')) && g.count(p, 'arrow') < 12],
+  [9, () => 'turret', (g, p, d, b) => b.role === 'defend' && g.teams[p.team].bed && g.count(p, 'turret') < 1 && !g.ents.some((e) => e.kind === 'turret' && e.team === p.team)],
+  [9, () => 'glue', (g, p, d, b) => b.role === 'defend' && g.teams[p.team].bed && g.count(p, 'glue') < 1 && g.ents.filter((e) => e.kind === 'glue' && e.team === p.team).length < 3],
+  [12, () => 'strength', (g, p, d) => d.idx >= 2 && g.count(p, 'strength') < 1],
+  [15, () => 'capple', (g, p, d) => d.idx >= 2 && g.count(p, 'capple') < 1],
+  [15, () => 'arrow_fire', (g, p, d) => d.idx >= 2 && (has(p, 'tribow') || has(p, 'bow')) && g.count(p, 'arrow_fire') < 4],
+];
+const FULL_PLAN = (() => { const out = PLAN.map(([id, cond]) => [() => id, cond, false]); for (const [at, idf, cond] of PLAN2.slice().reverse()) out.splice(at, 0, [idf, cond, true]); return out; })(); // true = tuỳ chọn: chưa đủ tiền thì bỏ qua, không chặn kế hoạch
 
 
 // ---------- tìm đường trên mặt đất có sẵn (A*) ----------
@@ -83,6 +99,8 @@ export class Bot {
     this.placeT = 0; this.aimOff = [0, 0]; this.aimT = 0; this.avoidT = 0; this.avoidDir = 1; this.wantYaw = p.yaw; this.wantPitch = 0; this.gatherT = 12 + Math.random() * 10; this.buyT = 0; this.home = game.map.teams[p.team];
     this.thinkT = 0; this.plan = null; this.chaseT = 0; this.jumpT = 0; this.bridging = false;
     this.aimCur = [0, 0]; this.yawV = 0; this.pitV = 0; this.wtapT = 0; this.lastSwing = 0; this.jitT = Math.random() * 10;
+    this.style = STYLES[(p.id * 7 + (game.cfg.seed || 0)) % STYLES.length]; this.gadget = GADGETS[(p.id * 5 + 3 + (game.cfg.seed || 0)) % GADGETS.length]; this.gearT = 0;
+    if (this.d.idx == null) DIFF.forEach((x, i) => { x.idx = i; });
   }
   think(dt) {
     const g = this.g, p = this.p, c = p.ctl, d = this.d;
@@ -92,9 +110,11 @@ export class Bot {
     // độ lệch ngắm trôi dần (tay người), không nhảy cóc
     const ak = 1 - Math.exp(-dt * 3.5); this.aimCur[0] += (this.aimOff[0] - this.aimCur[0]) * ak; this.aimCur[1] += (this.aimOff[1] - this.aimCur[1]) * ak;
     // cứu nguy: đang rơi xuống hư không → đặt khối dưới chân
+    // [arsenal] phao mây cứu khi rơi xuống vực
+    if (!p.onGround && p.vy < -8 && p.y < this.home.c[1] - 2 && this.noGround(p.x, p.y, p.z, 10) && Math.random() < d.clutch * dt * 10) { const i = p.inv.findIndex((s) => s && s.id === 'raft'); if (i >= 0 && p.useCd <= 0) { p.sel = i; g.useRaft(p, p.inv[i]); } }
     if (!p.onGround && p.vy < -6 && this.noGround(p.x, p.y, p.z, 6) && Math.random() < d.clutch * dt * 8) { this.selBlock(); const y = Math.floor(p.y) - 1; if (this.g.canPlaceAt(Math.floor(p.x), y, Math.floor(p.z), p)) this.place(Math.floor(p.x), y, Math.floor(p.z), true); }
     // uống thuốc khi máu thấp
-    if (p.hp < 7 && p.useCd <= 0) { for (const id of ['heal', 'apple']) { const i = p.inv.findIndex((s) => s && s.id === id); if (i >= 0) { p.sel = i; c.use = true; this.turn(dt); return; } } }
+    if (p.hp < 7 && p.useCd <= 0) { for (const id of ['capple', 'heal', 'apple']) { const i = p.inv.findIndex((s) => s && s.id === id); if (i >= 0) { p.sel = i; c.use = true; this.turn(dt); return; } } }
     // kẻ địch gần
     if (this.thinkT <= 0) { this.thinkT = 0.25; this.enemy = this.findEnemy(); this.decide(); }
     if (this.enemy && this.enemy.alive) { const e = this.enemy; const dist = Math.hypot(e.x - p.x, e.z - p.z); if (dist < (this.state === 'defend' ? 16 : 11) || this.state === 'hunt') { this.fight(e, dist, dt); this.turn(dt); return; } }
@@ -129,8 +149,9 @@ export class Bot {
     if (this.state === 'rush' && this.target == null) this.state = this.role === 'defend' ? 'defend' : 'gather';
     if (this.state === 'gather' && T.upg && p.res[2] >= 2 && nearHome) this.buyUpgrades();
   }
-  nextBuy() { const g = this.g, p = this.p; for (const [id, cond] of PLAN) { if (!cond(g, p, this.d)) continue; const e = SHOP.find((x) => x.id === id); const c = g.shopCost(p, e); if (!c || g.owned(p, e)) continue; if (g.canAfford(p, c) && g.roomFor(p, g.shopItemFor(p, e), e.n)) return id; return null; } return null; }
-  buyUpgrades() { const g = this.g, p = this.p; for (const u of ['sharp', 'prot', 'forge', 'haste', 'pool']) { const c = g.upgCost(p.team, u); if (c != null && p.res[2] >= c) { g.buyUpgrade(p, u); return; } } if (g.teams[p.team].traps.length < 1 && p.res[2] >= 1) g.buyTrap(p, Math.random() < 0.5 ? 'alarm' : 'slow'); }
+  nextBuy() { const g = this.g, p = this.p; for (const [idf, cond, opt] of FULL_PLAN) { if (!cond(g, p, this.d, this)) continue; const id = idf(this); const e = SHOP.find((x) => x.id === id); if (!e) continue; const c = g.shopCost(p, e); if (!c || g.owned(p, e)) continue; if (g.canAfford(p, c) && g.roomFor(p, g.shopItemFor(p, e), e.n)) return id; if (opt) continue; return null; } return null; }
+  buyUpgrades() { const g = this.g, p = this.p; const T = g.teams[p.team]; if (T.bed && !T.upg.dome && p.res[2] >= 3 && g.players.some((q) => q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 7)) { g.buyUpgrade(p, 'dome'); return; }
+    for (const u of ['sharp', 'prot', 'forge', 'hawk', 'haste', 'thorns', 'pool']) { const c = g.upgCost(p.team, u); if (c != null && p.res[2] >= c) { g.buyUpgrade(p, u); return; } } if (g.teams[p.team].traps.length < 1 && p.res[2] >= 1) g.buyTrap(p, ['alarm', 'slow', 'freeze', 'fatigue'][(Math.random() * 4) | 0]); }
   validTarget(t) { const g = this.g; const T = g.teams[t]; return T && T.alive && t !== this.p.team; }
   pickTarget() {
     const g = this.g, p = this.p; let best = null, bs = 1e9;
@@ -141,6 +162,7 @@ export class Bot {
     const g = this.g, p = this.p; let best = null, bs = 1e9;
     for (const q of g.players) {
       if (!q.alive || q.team === p.team || q.dummy && !g.cfg.dummyTargets) continue; if (q.eff.invis && !q.eff.revealed && Math.hypot(q.x - p.x, q.z - p.z) > 4) continue;
+      if ((q.eff.hidden || p.eff.blind || p.eff.flash > 0.6) && Math.hypot(q.x - p.x, q.z - p.z) > (p.eff.flash > 0.6 ? 2 : 4)) continue; // [arsenal] khói / loá mắt
       const d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z); if (d > 24) continue;
       if (d > 4 && !g.world.los(p.x, p.y + 1.5, p.z, q.x, q.y + 1.5, q.z)) continue;
       const s = d + (q.hp < 8 ? -3 : 0); if (s < bs) { bs = s; best = q; }
@@ -176,6 +198,7 @@ export class Bot {
     // danh sách ô phòng thủ: tính lại mỗi 0,3 s hoặc khi vừa đặt khối (tránh rác bộ nhớ mỗi bước)
     if (!this.dCells || this.t - this.dCellsT > 0.3 || this.dPlaced !== p.placed) { this.dCells = this.defenseCells(); this.dCellsT = this.t; this.dPlaced = p.placed; }
     const cells = this.dCells;
+    if ((this.defended >= 2 || !cells.length) && this.deployGear(dt)) return; // [arsenal]
     if (cells.length && this.hasBlocks()) {
       // tới gần giường rồi xây
       const c = cells.find((q) => q[1] <= bd[1] + 1 && g.hasNeighbor(q[0], q[1], q[2])) || cells.find((q) => g.hasNeighbor(q[0], q[1], q[2]));
@@ -187,6 +210,7 @@ export class Bot {
       this.defended = Math.max(this.defended, cells.length ? 1 : 2); if (!cells.length) this.defended = 2;
       // hết khối mà giường còn hở: về máy phát gom tài nguyên rồi đi mua (trước đây đứng im mãi)
       if (cells.length && !this.hasBlocks() && !g.cfg.infinite) { this.state = 'gather'; this.gatherT = this.t + 6; return; }
+      if (this.deployGear(dt)) return;
       // canh giường
       const gx = bd[3] + (bd[3] - bd[0]) * 3 + 0.5, gz = bd[5] + (bd[5] - bd[2]) * 3 + 0.5; this.moveTo(gx, p.y, gz, dt, 1.5);
       this.wantYaw += dt * 0.4; this.wantPitch = -0.05;
@@ -223,10 +247,18 @@ export class Bot {
     const g = this.g, p = this.p, d = this.d, c = p.ctl;
     if (this.react > 0) { this.aimAt(e.x, e.y + 1.4, e.z, 1); return; }
     const it = this.pickWeapon(dist, e);
-    this.aimAt(e.x + (e.vx || 0) * (it === 'bow' ? dist / 35 : 0.05), e.y + (it === 'bow' ? 1.2 + dist * 0.03 : 1.3), e.z + (e.vz || 0) * (it === 'bow' ? dist / 35 : 0.05), 1);
+    const lob = it === 'lob' ? dist * 0.06 + 0.4 : 0;
+    this.aimAt(e.x + (e.vx || 0) * (it === 'bow' ? dist / 35 : lob ? dist / 22 : 0.05), e.y + (it === 'bow' ? 1.2 + dist * 0.03 : lob ? 1 + lob + dist * 0.05 : 1.3), e.z + (e.vz || 0) * (it === 'bow' ? dist / 35 : lob ? dist / 22 : 0.05), 1);
     const yawErr = Math.abs(angDiff(p.yaw, this.wantYaw));
     if (it === 'bow') { c.use = p.draw < 0.85 || yawErr > 0.15; if (dist < 5) this.moveTo(e.x, e.y, e.z, dt, 1, true); return; }
-    if (it === 'fireball' || it === 'bomb') { if (yawErr < 0.12) c.use = true; return; }
+    if (it === 'fireball' || it === 'bomb' || it === 'lob') { if (yawErr < 0.12) c.use = true; return; }
+    // [arsenal] chiêu đặc biệt của vũ khí cận chiến
+    const held = p.inv[p.sel], hit = held && ITEMS[held.id];
+    if (hit && p.useCd <= 0 && yawErr < 0.15 && !held.out) {
+      if (hit.dash && dist > 3.4 && dist < 6.5 && Math.abs(e.y - p.y) < 1.2 && !this.noGround(p.x - Math.sin(p.yaw) * 4, p.y, p.z - Math.cos(p.yaw) * 4, 3)) { g.startDash(p); return; }
+      if (hit.throwDmg && dist > 6 && dist < 15 && Math.random() < d.fireball * dt * 4) { g.throwTrident(p, hit, held); return; }
+    }
+    if (p.eff.strength == null && dist < 9 && d.idx >= 2) { const i = p.inv.findIndex((s) => s && s.id === 'strength'); if (i >= 0 && p.useCd <= 0) { p.sel = i; c.use = true; return; } }
     // cận chiến: lao tới, đánh khi trong tầm, lượn ngang
     if (this.sideT <= 0) { this.sideT = 0.5 + Math.random() * 0.9; this.side = Math.random() < 0.5 ? -1 : 1; }
     const reach = (ITEMS[p.inv[p.sel] ? p.inv[p.sel].id : 'fist'] || ITEMS.fist).reach || 3;
@@ -245,8 +277,31 @@ export class Bot {
     const onBridge = e && !e.onGround === false && this.noGround(e.x, e.y + 0.1, e.z, 3) === false && this.isBridge(e);
     if (dist > 9 && dist < 26 && has('bow') >= 0 && g.count(p, 'arrow') > 0 && Math.random() < d.bow) { p.sel = has('bow'); return 'bow'; }
     if (dist > 7 && dist < 22 && has('fireball') >= 0 && onBridge && Math.random() < d.fireball * 0.2) { p.sel = has('fireball'); return 'fireball'; }
-    let best = -1, bd = -1; p.inv.forEach((s, i) => { if (!s) return; const it = ITEMS[s.id]; if (it.kind === 'melee' && it.dmg > bd) { bd = it.dmg; best = i; } });
+    // [arsenal] ném lao / bom dính / bom băng; cung ba tên như cung
+    if (dist > 9 && dist < 26 && has('tribow') >= 0 && g.hasAmmo(p) && Math.random() < d.bow) { p.sel = has('tribow'); return 'bow'; }
+    for (const id of ['javelin', 'sticky', 'frostbomb', 'cluster']) { const i = has(id); if (i < 0) continue; const [lo, hi] = id === 'javelin' ? [7, 20] : id === 'frostbomb' ? [3.5, 11] : [5, 13]; if (dist > lo && dist < hi && Math.random() < d.fireball * 0.35) { p.sel = i; return 'lob'; } }
+    // cận chiến: điểm = sát thương/giây thực tế theo nhịp bấm của máy, ưu tiên vũ khí "gu" riêng
+    let best = -1, bd = -1; p.inv.forEach((s, i) => { if (!s || s.out) return; const it = ITEMS[s.id]; if (it.kind !== 'melee' || it.id === 'stick') return; const sc = it.dmg / Math.max(it.cd, d.cps) * (it.sweep ? 1.15 : 1) * (it.pierceArm && e && e.armor >= 2 ? 1.25 : 1) * (it.id === this.style ? 1.45 : 1); if (sc > bd) { bd = sc; best = i; } });
     if (best >= 0) p.sel = best; return 'melee';
+  }
+  // [arsenal] thủ giường: đặt tháp canh / bẫy keo quanh giường (chọn ô gần chỗ đang đứng, nhìn thấy mặt trên khối đỡ)
+  deployGear(dt) {
+    const g = this.g, p = this.p, bd = this.home.bed; this.gearT -= dt; if (this.gearT > 0) return false;
+    let id = ['turret', 'glue'].find((k) => p.inv.some((s) => s && s.id === k)); if (!id) return false;
+    const bx = (bd[0] + bd[3]) / 2 + 0.5, bz = (bd[2] + bd[5]) / 2 + 0.5;
+    if (id === 'turret' && g.ents.some((e) => e.kind === 'turret' && e.team === p.team && Math.hypot(e.x - bx, e.z - bz) < 8)) { if (!p.inv.some((s) => s && s.id === 'glue')) return false; id = 'glue'; }
+    const want = id === 'turret' ? 3.5 : 2.2; let best = null, bs = 1e9; const fx = Math.floor(p.x), fz = Math.floor(p.z), fy = Math.floor(p.y + 0.01);
+    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = -3; dy <= 1; dy++) {
+      const x = fx + dx, y = fy + dy, z = fz + dz; const hd = Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z); if (hd < 1.3 || hd > 3.3) continue;
+      const db = Math.hypot(x + 0.5 - bx, z + 0.5 - bz); if (db < 1.6 || db > 6) continue;
+      if (!g.world.solidAt(x, y - 1, z) || !g.canPlaceAt(x, y, z, p)) continue;
+      const sc = Math.abs(db - want) + Math.abs(y - bd[1]) * 0.8 + hd * 0.2; if (sc < bs) { bs = sc; best = [x, y, z]; }
+    }
+    if (!best) { const ax = bd[3] - bd[0], az = bd[5] - bd[2]; this.gearSide = (this.gearSide || 0) + 1; const k = this.gearSide % 2 ? 1 : -1; if (this.gearSide > 6) { this.gearT = 6; this.gearSide = 0; return false; } this.moveTo(bx - az * 3 * k, bd[1], bz + ax * 3 * k, dt, 1); this.gearT = 0.8; return true; }
+    const [x, y, z] = best; this.aimAt(x + 0.5, y + 0.01, z + 0.5, 0); const i = p.inv.findIndex((s) => s && s.id === id); p.sel = i;
+    const t = g.deployCell(p); if (t && t.x === x && t.y === y && t.z === z) { g.deploy(p, ITEMS[id], p.inv[i]); this.gearT = 1.2; }
+    else { this.gearTry = (this.gearTry || 0) + 1; if (this.gearTry > 90) { this.gearTry = 0; this.gearT = 3; } }
+    return true;
   }
   isBridge(e) { // đứng trên khối người chơi đặt, xa đảo
     const g = this.g; return g.world.isPlaced(Math.floor(e.x), Math.floor(e.y - 0.5), Math.floor(e.z));

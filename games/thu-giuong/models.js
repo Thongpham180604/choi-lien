@@ -321,13 +321,218 @@ const ITEM_BUILD = {
     V.set(-2, 1, -4, '#ffffff'); V.set(-3, 0, -3, '#ffffff');
   },
   apple(V) { sphere(V, 0, 0, 0, 3.7, (x, y, z, d) => (x < 0 && y > 0 && z < 0 ? '#fff2a0' : d > 0.88 ? '#d49a10' : '#f5c728')); V.set(0, 3, 0, null); V.box(0, 3, 0, 0, 5, 0, '#6a4a2a'); V.box(1, 5, 0, 2, 5, 1, '#5ccf4a'); V.set(3, 6, 1, '#7ddc6a'); },
-  arrow(V) {
+  arrow(V, it) {
+    const tip = it && it.col ? C(it.col) : null; // [arsenal] tên đặc biệt: mũi + lông màu
     V.box(0, -9, 0, 0, 9, 0, (x, y) => (y & 1 ? '#a07040' : '#b8844c'));
-    V.box(-1, 10, -1, 1, 10, 1, '#9aa4b0'); V.box(0, 11, -1, 0, 11, 1, '#c8d0da'); V.box(-1, 11, 0, 1, 11, 0, '#c8d0da'); V.set(0, 12, 0, '#ffffff');
-    for (let y = -9; y <= -5; y++) { const f = y === -9 || y === -5 ? 1 : 2; for (let i = 1; i <= f; i++) { V.set(i, y, 0, y === -7 ? '#ff5050' : '#f0f0f0'); V.set(-i, y, 0, y === -7 ? '#ff5050' : '#f0f0f0'); V.set(0, y, i, '#e0e0e0'); V.set(0, y, -i, '#e0e0e0'); } }
+    V.box(-1, 10, -1, 1, 10, 1, tip ? kc(tip, 0.8) : '#9aa4b0'); V.box(0, 11, -1, 0, 11, 1, tip || '#c8d0da'); V.box(-1, 11, 0, 1, 11, 0, tip || '#c8d0da'); V.set(0, 12, 0, tip ? kc(tip, 1.25) : '#ffffff');
+    if (tip) { V.box(-1, 8, -1, 1, 9, 1, (x, y, z) => (x && z ? null : kc(tip, 0.65))); }
+    for (let y = -9; y <= -5; y++) { const f = y === -9 || y === -5 ? 1 : 2; for (let i = 1; i <= f; i++) { const fc = y === -7 ? (tip || '#ff5050') : '#f0f0f0'; V.set(i, y, 0, fc); V.set(-i, y, 0, fc); V.set(0, y, i, tip && y === -7 ? tip : '#e0e0e0'); V.set(0, y, -i, tip && y === -7 ? tip : '#e0e0e0'); } }
   },
   trapit(V) { V.box(-5, -2, -5, 4, -1, 4, (x, y) => (y === -1 ? '#6a6e76' : '#4a4e56')); for (const [x, z] of [[-3, -3], [2, -3], [-3, 2], [2, 2], [0, 0]]) { V.box(x - 1, 0, z - 1, x, 1, z, '#c8d0da'); V.box(x - 1, 2, z - 1, x, 3, z - 1, '#e0e6ec'); V.set(x, 4, z, '#ffffff'); } },
 };
+// ================= [arsenal] mô hình voxel cho vũ khí / thiết bị mới =================
+const STEEL = { lite: '#f2f6fa', base: '#c9d1da', mid: '#9aa4b0', dark: '#5f6873' };
+const lerpc = (a, b, k) => { a = C(a); b = C(b); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };
+// khối nhỏ (cạnh n voxel) có viền sáng/tối như một khối thật thu nhỏ
+function miniBlock(V, x0, y0, z0, n, col) { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) { const e = (x === 0 || x === n - 1) + (y === 0 || y === n - 1) + (z === 0 || z === n - 1); V.set(x0 + x, y0 + y, z0 + z, kc(col, e >= 2 ? 0.78 : y === n - 1 ? 1.12 : 1)); } }
+function cyl(V, cx, cz, y0, y1, r, colf) { const R = Math.ceil(r); for (let y = y0; y <= y1; y++) for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) { const d = Math.hypot(x + 0.5, z + 0.5); if (d <= r) V.set(cx + x, y, cz + z, colf(x, y, z, d / r)); } }
+Object.assign(ITEM_BUILD, {
+  dagger(V) {
+    V.box(-1, -6, -1, 0, -6, 0, '#e0b040'); V.set(-1, -7, -1, '#f2d070'); V.set(0, -7, 0, '#b8862a');
+    V.box(-1, -5, -1, 0, 0, 0, (x, y) => (y & 1 ? '#2b2f3a' : '#4a3a5a'));
+    V.box(-4, 1, -1, 3, 1, 0, (x) => (Math.abs(x + 0.5) > 2.5 ? '#c08a24' : '#3a3e48')); V.set(-4, 2, -1, '#e8b840'); V.set(3, 2, 0, '#e8b840'); V.set(-1, 1, -2, '#9b5cff'); V.set(0, 1, 1, '#9b5cff');
+    const W = [2, 2, 2, 2, 2, 2, 1, 1, 1, 0];
+    W.forEach((w, i) => { const y = 2 + i; if (!w) { V.set(-1, y, -1, STEEL.lite); V.set(0, y, 0, STEEL.lite); return; } for (let x = -w; x < w; x++) for (let z = -1; z <= 0; z++) V.set(x, y, z, x === -w ? STEEL.lite : x === w - 1 ? STEEL.base : (x === -1 && i < 7 ? STEEL.mid : STEEL.base)); });
+  },
+  katana(V) {
+    V.box(-1, -10, -1, 0, -10, 0, '#c8a040');
+    V.box(-1, -9, -1, 0, 1, 0, (x, y, z) => (((y + x + z) & 1) ? '#f0ece0' : '#1c1c28'));
+    for (let x = -3; x <= 2; x++) for (let z = -3; z <= 2; z++) { const d = Math.hypot(x + 0.5, z + 0.5); if (d < 3.1) V.set(x, 2, z, d > 2.3 ? '#a07a20' : '#e0b040'); }
+    V.box(-1, 3, -1, 0, 3, 0, '#f2d070');
+    const L = 27;
+    for (let y = 4; y <= L; y++) { const t = (y - 4) / (L - 4), off = -Math.round(t * t * 2.6); for (let x = -1; x <= 0; x++) for (let z = -1; z <= 0; z++) { const edge = x === 0; const wave = Math.sin(y * 1.3) > 0.2; V.set(x + off, y, z, edge ? (wave ? '#ffffff' : '#e4ecf4') : (y % 5 === 0 ? '#8a96a4' : '#a8b4c2')); } }
+    V.set(-3, L + 1, -1, '#ffffff'); V.set(-3, L + 1, 0, '#f2f6fa');
+  },
+  scythe(V) {
+    V.box(-1, -15, -1, 0, 14, 0, (x, y, z) => (y >= -3 && y <= 0 ? wrapAt(y) : y % 7 === 0 ? '#2a2236' : kc('#4a3a5e', x === -1 ? 1.1 : 0.9)));
+    V.box(-1, -16, -1, 0, -16, 0, '#c8d0ff'); V.box(-2, 14, -2, 1, 16, 1, (x, y) => (y === 15 ? '#c8d0ff' : '#5a4a72'));
+    for (let i = 0; i <= 13; i++) { const x = 1 + i, t = i / 13, yTop = 17 - Math.round(t * t * 8), h = Math.max(1, Math.round(4 - t * 3));
+      for (let y = yTop - h + 1; y <= yTop; y++) for (let z = -1; z <= 0; z++) V.set(x, y, z, y === yTop - h + 1 ? '#f4f8ff' : y === yTop ? '#8a90c8' : lerpc('#c9d4ff', '#a7b4f0', t)); }
+    V.box(-4, 15, -1, -2, 16, 0, '#8a90c8'); V.set(-5, 16, -1, '#c9d4ff');
+    V.set(5, 16, -2, '#e6dcff'); V.set(6, 16, -2, '#b9a6ff'); V.set(5, 15, 1, '#e6dcff'); V.set(6, 15, 1, '#b9a6ff'); // ấn trăng
+  },
+  mace(V) {
+    handle(V, -8, 7, (y, z) => (y % 5 === 0 ? '#6a6e76' : woodAt(y, z))); V.box(-1, -9, -1, 0, -9, 0, '#6a6e76'); V.set(-1, -10, -1, '#9aa4b0');
+    for (let y = 8; y <= 15; y++) for (let x = -4; x <= 3; x++) for (let z = -4; z <= 3; z++) { const d = Math.hypot(x + 0.5, (y - 11.5) * 1.0, z + 0.5); if (d <= 3.4) V.set(x, y, z, d > 2.8 ? '#4a505c' : '#6a7280'); }
+    for (const [x, z] of [[-5, -1], [-5, 0], [4, -1], [4, 0], [-1, -5], [0, -5], [-1, 4], [0, 4]]) for (let y = 9; y <= 14; y++) V.set(x, y, z, y === 9 || y === 14 ? '#c9d1da' : '#e8eef4');
+    V.box(-1, 16, -1, 0, 17, 0, '#e8eef4'); V.set(-1, 18, -1, '#ffffff'); V.set(0, 12, -5, '#ff5a3a'); V.set(-1, 11, 4, '#ff5a3a');
+  },
+  flail(V) {
+    handle(V, -7, 3, (y, z) => (y >= -4 && y <= 0 ? wrapAt(y) : woodAt(y, z))); V.box(-1, -8, -1, 0, -8, 0, '#b8862a'); V.box(-2, 4, -2, 1, 5, 1, '#6a6e76'); V.box(-1, 6, -1, 0, 6, 0, '#9aa4b0');
+    for (let k = 1; k <= 6; k++) { const x = Math.round(k * 1.1), y = 6 + Math.round(k * 1.55); V.set(x, y, k & 1 ? -1 : 0, k & 1 ? '#c9d1da' : '#8a929c'); V.set(x, y + 1, k & 1 ? 0 : -1, '#aab2bc'); }
+    const cx = 8, cy = 18; sphere(V, cx, cy, 0, 3.3, (x, y, z, d) => (x < 0 && y > 0 ? '#5a606c' : d > 0.8 ? '#2c3038' : '#3e434d'));
+    for (const [dx, dy, dz] of [[4, 0, 0], [-4, 0, 0], [0, 4, 0], [0, -4, 0], [0, 0, 4], [0, 0, -4], [3, 3, 0], [-3, 3, 0], [3, -3, 0], [-3, -3, 0], [0, 3, 3], [0, 3, -3]]) { V.set(cx + dx, cy + dy, dz, '#e8eef4'); V.set(cx + Math.round(dx * 1.25), cy + Math.round(dy * 1.25), Math.round(dz * 1.25), '#ffffff'); }
+  },
+  trident(V) {
+    V.box(-1, -16, -1, 0, 18, 0, (x, y, z) => (y % 6 === 0 ? '#e0b040' : kc('#2f6f86', x === -1 ? 1.12 : 0.9)));
+    V.box(-1, -17, -1, 0, -17, 0, '#8fe0ff'); V.set(-1, -18, -1, '#e8fbff');
+    V.box(-5, 19, -1, 4, 20, 0, (x, y) => (y === 20 ? '#f2d070' : '#c08a24')); V.box(-2, 18, -2, 1, 18, 1, '#e0b040'); V.set(-1, 19, -2, '#5ee9ff'); V.set(0, 19, 1, '#5ee9ff');
+    const pr = (x0, top) => { for (let y = 21; y <= top; y++) V.box(x0, y, -1, x0 + 1, y, 0, y >= top - 1 ? '#e8fbff' : '#8fe0ff'); V.set(x0, top + 1, -1, '#ffffff'); };
+    pr(-1, 30); pr(-5, 26); pr(3, 26); V.set(-6, 24, -1, '#bff4ff'); V.set(-6, 24, 0, '#8fe0ff'); V.set(5, 24, -1, '#bff4ff'); V.set(5, 24, 0, '#8fe0ff');
+  },
+  saw(V) {
+    handle(V, -7, 2, (y) => (y & 1 ? '#2a2d34' : '#353944')); V.box(-1, -8, -1, 0, -8, 0, '#ff8a1f'); V.set(1, -2, -1, '#ff8a1f'); V.set(1, -1, -1, '#ff8a1f');
+    V.box(-4, 3, -2, 3, 7, 1, (x, y, z) => (y === 5 && (x & 1) ? '#2a2d34' : x === -4 || x === 3 ? '#d86a10' : '#ff8a1f'));
+    const cy = 13, R = 6.6;
+    for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const d = Math.hypot(x + 0.5, y + 0.5); if (d > R + 0.6) continue; const a = Math.atan2(y + 0.5, x + 0.5); const tooth = d > R - 0.4; if (tooth && Math.sin(a * 14) < 0) continue;
+      const col = d < 1.6 ? '#2a2d34' : d < 2.4 ? '#ff8a1f' : tooth ? '#ffffff' : ((Math.round(a * 4) & 1) ? '#c9d1da' : '#aeb7c2'); V.set(x, cy + y, -1, col); V.set(x, cy + y, 0, kc(col, 0.9)); }
+    V.box(-5, 6, -2, 4, 7, -2, '#d86a10'); // tấm chắn
+  },
+  tribow(V, it) {
+    ITEM_BUILD.bow(V, it);
+    for (let y = -9; y <= 9; y++) { const t = y / 9; const x = Math.round(3.0 * t * t) - 3; V.box(x, y, -1, x, y, 0, Math.abs(y) % 3 === 0 ? '#2f6f86' : '#3d8aa6'); }
+    for (const y of [-2, 0, 2]) { V.set(5, y, -1, '#c9d1da'); V.set(6, y, -1, '#f2f6fa'); }
+    V.set(-4, 0, -1, '#5ee9ff'); V.set(-4, 0, 0, '#5ee9ff');
+  },
+  sniper(V) {
+    V.box(-1, -12, -1, 0, 14, 0, (x, y, z) => (y < -5 ? (y & 1 ? '#3a2a1e' : '#4e3826') : z === 0 ? '#5a6070' : '#3e434d'));
+    V.box(-1, -15, -2, 0, -12, 1, '#3a2a1e'); V.box(-1, -15, -3, 0, -13, -3, '#2a1e14');
+    V.box(-1, -4, -3, 0, -3, -2, '#2a2d34'); V.set(-1, -2, -3, '#6a6e76');
+    V.box(-1, 2, 1, 0, 14, 1, '#2a2d34');
+    for (let x = -11; x <= 10; x++) { const ax = Math.abs(x + 0.5); const y = 14 - Math.round(ax * ax * 0.04); V.box(x, y, -1, x, y, 0, ax > 9 ? '#f2f6fa' : ax < 2 ? '#2a2d34' : '#7a8490'); }
+    V.box(-2, 13, -2, 1, 15, 1, '#2a2d34');
+    for (let x = -10; x <= 9; x++) { const ax = Math.abs(x + 0.5); V.set(x, Math.round(6 + (ax / 10) * 7.5), 1, '#eeeeee'); }
+    // ống ngắm
+    cyl(V, -1, 3, -4, 6, 1.6, (x, y, z, d) => (y === -4 || y === 6 ? '#5ee9ff' : d > 0.7 ? '#1c1f26' : '#3a3e48'));
+    V.box(-1, -1, 2, 0, -1, 2, '#2a2d34'); V.box(-1, 3, 2, 0, 3, 2, '#2a2d34');
+  },
+  sling(V) {
+    handle(V, -7, 1, (y) => (y & 1 ? '#6b4429' : '#4a2f1c')); V.box(-1, -8, -1, 0, -8, 0, WOOD[2]);
+    for (let k = 0; k <= 7; k++) { const y = 2 + k, ox = Math.round(k * 0.55); V.box(-1 - ox - 1, y, -1, -1 - ox, y, 0, woodAt(y)); V.box(ox, y, -1, ox + 1, y, 0, woodAt(y + 1)); }
+    V.box(-7, 10, -1, -6, 10, 0, '#e8b840'); V.box(5, 10, -1, 6, 10, 0, '#e8b840');
+    for (let x = -5; x <= 4; x++) V.set(x, 9 - Math.round(Math.abs(x + 0.5) < 2 ? 1 : 0), 1, x >= -2 && x <= 1 ? '#7a4a2a' : '#e04848');
+  },
+  boomer(V) {
+    const arm = (ax, ay) => { for (let i = 0; i <= 7; i++) { const cx = Math.round(ax * i), cy = Math.round(ay * i); const nx = -ay, ny = ax; for (let w = -1; w <= 1; w++) { const x = cx + Math.round(nx * w), y = cy + Math.round(ny * w); V.set(x, y, -1, w === 1 ? STEEL.lite : i % 3 === 1 ? '#2f9fb8' : '#c8864a'); V.set(x, y, 0, w === 1 ? STEEL.base : i % 3 === 1 ? '#257f94' : '#a86c38'); } } };
+    arm(Math.cos(1.9), Math.sin(1.9)); arm(Math.cos(0.25), Math.sin(0.25)); V.set(0, 0, -2, '#ff8a1f'); V.set(0, 0, 1, '#ff8a1f');
+  },
+  javelin(V) {
+    V.box(0, -14, 0, 0, 16, 0, (x, y) => (y % 4 === 0 ? '#8a5a2b' : '#c8945a'));
+    V.box(-1, -2, -1, 1, 2, 1, (x, y, z) => (x === 0 && z === 0 ? null : (y & 1 ? '#4a2f1c' : '#6b4429'))); 
+    const W = [1, 2, 2, 2, 1, 1, 0]; W.forEach((w, i) => { const y = 17 + i; for (let x = -w; x <= w; x++) V.set(x, y, 0, x === -w ? STEEL.lite : x === w ? STEEL.mid : STEEL.base); if (w) V.set(0, y, -1, STEEL.base); });
+    for (let y = -14; y <= -10; y++) { V.set(1, y, 0, y === -12 ? '#ff5050' : '#f0f0f0'); V.set(-1, y, 0, y === -12 ? '#ff5050' : '#f0f0f0'); V.set(0, y, 1, '#e0e0e0'); V.set(0, y, -1, '#e0e0e0'); }
+  },
+  sticky(V) {
+    sphere(V, 0, 0, 0, 3.2, (x, y, z, d) => (y > 1 ? '#2c2f3a' : x < 0 && y > -1 && z < 0 ? '#a8f080' : d > 0.85 ? '#3fae2a' : '#6fd64a'));
+    for (const [x, z, l] of [[-2, 1, 2], [1, -2, 3], [2, 2, 1]]) for (let k = 1; k <= l; k++) V.set(x, -2 - k, z, '#5fc23e');
+    V.box(-1, 3, -1, 0, 4, 0, '#8a929c'); V.set(0, 5, 0, '#ff3b3b'); V.set(-1, 5, -1, '#ff7a6a');
+  },
+  smoke(V) {
+    cyl(V, 0, 0, -4, 4, 2.6, (x, y, z, d) => (y === 0 || y === 1 ? '#2f9fb8' : y === -4 ? '#4a505c' : d > 0.75 ? '#6a7280' : '#8a929c'));
+    cyl(V, 0, 0, 5, 5, 1.6, () => '#3e434d'); V.box(-1, 6, -1, 0, 6, 0, '#c9d1da'); V.box(1, 6, 0, 3, 6, 0, '#c9d1da'); V.set(4, 5, 0, '#e8b840'); V.set(4, 7, 0, '#e8b840'); V.set(5, 6, 0, '#e8b840');
+  },
+  flare(V) {
+    cyl(V, 0, 0, -5, 4, 2.1, (x, y, z, d) => (y === -5 ? '#4a505c' : ((y + 6) >> 1) & 1 ? '#ff3b3b' : '#ffffff'));
+    cyl(V, 0, 0, 5, 6, 1.6, (x, y) => (y === 6 ? '#fff6a0' : '#ffcc33')); V.set(0, 7, 0, '#ffffff'); V.set(-1, 7, -1, '#fff6a0');
+  },
+  cluster(V) {
+    for (const [cx, cy, cz] of [[-2, -1, -1], [2, -1, 0], [0, -1, 2], [0, 2, 0]]) sphere(V, cx, cy, cz, 2.1, (x, y, z, d) => (x < 0 && y > 0 ? '#6a6070' : d > 0.8 ? '#2a1e2a' : '#4a3a4e'));
+    for (let a = 0; a < 16; a++) { const an = a / 16 * Math.PI * 2; V.set(Math.round(Math.cos(an) * 3.4), 0, Math.round(Math.sin(an) * 3.4), '#e0b040'); }
+    V.box(0, 4, 0, 0, 5, 0, '#8a6a40'); V.set(0, 6, 0, '#ffd040'); V.set(1, 6, 0, '#ff7020');
+  },
+  frostbomb(V) {
+    sphere(V, 0, 0, 0, 3.0, (x, y, z, d) => (x < 0 && y > 0 && z < 0 ? '#ffffff' : d > 0.8 ? '#6fcfee' : '#a8ecff'));
+    for (const [dx, dy, dz] of [[4, 0, 0], [-4, 0, 0], [0, 4, 0], [0, -4, 0], [0, 0, 4], [0, 0, -4], [3, 3, 0], [-3, -3, 0], [0, 3, -3], [0, -3, 3]]) { V.set(dx, dy, dz, '#e8fbff'); V.set(Math.round(dx * 0.75), Math.round(dy * 0.75), Math.round(dz * 0.75), '#bff4ff'); }
+  },
+  towerkit(V, it, team) {
+    // tháp canh thu nhỏ: thân 3×3 khối (mỗi khối 2 voxel), 4 tầng, lỗ châu mai, cửa, cờ đội
+    const tc = C(TEAMS[team].col);
+    for (let y = 0; y < 4; y++) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { if (i === 0 && j === 0 && y < 3) continue; miniBlock(V, i * 2 - 1, y * 2 - 5, j * 2 - 1, 2, ((i + j + y) & 1) ? tc : kc(tc, 1.12)); }
+    for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) miniBlock(V, i * 2 - 1, 3, j * 2 - 1, 2, kc(tc, 0.86));
+    V.box(-1, -5, 2, 0, -3, 2, '#3a2616'); V.set(-3, -1, 2, '#1c2030'); V.set(2, -1, 2, '#1c2030');
+    V.box(-1, 5, -1, -1, 9, -1, '#6b4429'); V.box(0, 7, -1, 3, 9, -1, (x, y) => (y === 9 || x === 3 ? '#ffffff' : TEAMS[team].col)); V.box(0, 8, -1, 1, 8, -1, '#ffcc33');
+  },
+  wallkit(V, it, team) {
+    const tc = C(TEAMS[team].col);
+    for (let y = 0; y < 3; y++) for (let k = -2; k <= 2; k++) miniBlock(V, k * 2 - 1, y * 2 - 3, -1, 2, ((k + y) & 1) ? tc : kc(tc, 1.12));
+    for (const k of [-2, 0, 2]) miniBlock(V, k * 2 - 1, 3, -1, 2, kc(tc, 0.85));
+    V.box(-6, -4, -2, 5, -4, 1, '#6a6e76');
+  },
+  padkit(V) {
+    cyl(V, 0, 0, -1, 0, 4.6, (x, y, z, d) => (d > 0.86 ? '#2a2d34' : y === 0 ? ((Math.abs(x + 0.5) + Math.max(0, -z) * 0.0) < 100 ? '#3fcf6e' : '#3fcf6e') : '#2c8a4a'));
+    for (let k = 0; k < 3; k++) for (let x = -2; x <= 1; x++) { const z = 1 - k * 2 - Math.round(Math.abs(x + 0.5) * 0.8); V.set(x, 1, z, '#eafff0'); }
+    cyl(V, 0, 0, -5, -2, 2.2, (x, y) => (y & 1 ? '#c9d1da' : '#7a8490')); cyl(V, 0, 0, -6, -6, 3.4, () => '#3e434d');
+  },
+  turretkit(V, it, team) { buildTurretVox(V, team, true); },
+  gluejar(V) {
+    cyl(V, 0, 0, -4, 3, 2.8, (x, y, z, d) => (d > 0.78 ? (x < 0 && z < 0 ? '#e8f8ff' : '#bfe4f2') : y < 1 ? (y === 0 ? '#ffe070' : '#f5c728') : '#d8f0fa'));
+    cyl(V, 0, 0, 4, 5, 2.2, (x, y) => (y === 5 ? '#c8945a' : '#a07040')); V.set(3, -1, 0, '#f5c728'); V.set(3, -2, 0, '#f5c728'); V.set(3, -3, 0, '#e0b020');
+  },
+  raft(V) {
+    for (const [cx, cy, cz, r] of [[0, 0, 0, 3.2], [-3, -1, 1, 2.4], [3, -1, -1, 2.6], [1, 1, 3, 2.2], [-1, 1, -3, 2.2]]) sphere(V, cx, cy, cz, r, (x, y) => (y > 1 ? '#ffffff' : y < -1 ? '#d6e2ee' : '#f2f7fc'));
+    for (let a = 0; a < 20; a++) { const an = a / 20 * Math.PI * 2; V.set(Math.round(Math.cos(an) * 5.2), -2, Math.round(Math.sin(an) * 5.2), a & 1 ? '#ff5a3a' : '#ffffff'); }
+  },
+  capple(V) { sphere(V, 0, 0, 0, 3.7, (x, y, z, d) => (x < 0 && y > 0 && z < 0 ? '#e8fdff' : d > 0.88 ? '#1a9ab8' : ((x + y + z) & 1 ? '#5ee9ff' : '#3fd6f2'))); V.set(0, 3, 0, null); V.box(0, 3, 0, 0, 5, 0, '#6a4a2a'); V.box(1, 5, 0, 2, 5, 1, '#a8ffef'); V.set(3, 6, 1, '#e8fffa'); V.set(-2, 1, -4, '#ffffff'); },
+  armor(V) {
+    for (let y = -6; y <= 6; y++) for (let x = -6; x <= 5; x++) { const sh = y > 2 && (x < -3 || x > 2); const body = x >= -4 && x <= 3; if (!(sh || body)) continue; if (y > 4 && x > -3 && x < 2) continue; const col = (x === -1 || x === 0) && y < 3 ? '#a8b0b8' : y === -6 ? '#9aa4b0' : '#d8dee6'; V.set(x, y, -1, col); V.set(x, y, 0, kc(col, 0.86)); }
+    V.set(-1, 1, -2, '#5ee9ff'); V.set(0, 1, -2, '#3fb8d6');
+  },
+  ingot_iron(V) { ingot(V, '#f4f8fc', '#c8d0da', '#8a929c'); },
+  ingot_gold(V) { ingot(V, '#ffe070', '#f0b020', '#b07a10'); },
+  gem_crys(V) { gemV(V, '#e0fcff', '#5ee9ff', '#1a8aa8', 1.25); },
+  gem_em(V) { gemV(V, '#b8ffd0', '#38e07b', '#14904a', 0.85); },
+  hawk(V) { buildHawkVox(V, 1, true); },
+});
+function ingot(V, a, b, c) { for (let y = 0; y < 4; y++) { const s = 3 - y; for (let x = -6 + (y > 0 ? 1 : 0); x <= 5 - (y > 0 ? 1 : 0); x++) for (let z = -3 + (y >> 1); z <= 2 - (y >> 1); z++) V.set(x, y - 2, z, y === 3 ? a : (z === -3 + (y >> 1)) ? b : c); void s; } }
+function gemV(V, a, b, c, st) { for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) for (let z = -2; z <= 1; z++) { const d = Math.abs(x + 0.5) * st + Math.abs(y) * (2 - st) * 0.8 + Math.abs(z + 0.5) * 1.2; if (d < 5.2) V.set(x, y, z, d > 4.2 ? c : (x < 0 && y > 0) ? a : b); } }
+// tháp canh: chân ba càng + thân + nòng (head=false: cả khối; true: phần đầu dùng riêng)
+function buildTurretVox(V, team, all, part) {
+  const tc = C(TEAMS[team].col);
+  if (all || part === 'base') {
+    for (const [dx, dz] of [[-4, -3], [3, -3], [0, 4]]) for (let k = 0; k <= 5; k++) { const x = Math.round(dx * (1 - k / 6)), z = Math.round(dz * (1 - k / 6)), c = k === 0 ? '#2a2d34' : '#5a606c'; V.set(x, k - 7, z, c); V.set(x - Math.sign(dx), k - 7, z, c); V.set(x, k - 7, z - Math.sign(dz), c); }
+    cyl(V, 0, 0, -2, -1, 2.6, (x, y) => (y === -1 ? kc(tc, 0.9) : '#3e434d'));
+  }
+  if (all || part === 'head') {
+    const oy = all ? 0 : -2;
+    V.box(-3, oy, -3, 2, oy + 4, 2, (x, y, z) => (y === oy + 4 ? kc(tc, 1.1) : x === -3 || x === 2 ? kc(tc, 0.85) : z === -3 ? '#2a2d34' : tc));
+    V.box(-2, oy + 1, -4, 1, oy + 2, -4, '#ffe070'); // mắt cảm biến phía trước (-Z)
+    for (const x of [-2, 1]) V.box(x, oy + 2, -10, x, oy + 3, -4, (xx, y, z) => (z === -10 ? '#2a2d34' : z & 1 ? '#7a8490' : '#a8b0ba'));
+    V.box(-1, oy + 5, -1, 0, oy + 6, 0, '#9aa4b0'); V.set(-1, oy + 7, -1, '#ff3b3b');
+  }
+}
+function buildHawkVox(V, team, all, part) {
+  const body = '#8a5a34', wing = '#6b4429', lite = '#e8d8b8', beak = '#ffb020';
+  if (all || part === 'body') {
+    sphere(V, 0, 0, 0, 2.2, (x, y, z) => (y > 0 ? '#a06a3c' : lite)); V.box(-1, 0, -4, 0, 2, -3, '#a06a3c'); V.set(-1, 2, -4, '#ffffff'); V.set(0, 2, -4, '#ffffff'); V.box(-1, 1, -5, 0, 1, -5, beak); V.set(-1, 0, -6, beak);
+    for (let k = 0; k < 4; k++) V.box(-1 - (k > 1), -1 + 0, 3 + k, 0 + (k > 1), 0, 3 + k, k & 1 ? '#5a3a20' : body); // đuôi
+    V.set(-2, 3, -3, TEAMS[team].col); V.set(1, 3, -3, TEAMS[team].col);
+  }
+  for (const sd of [-1, 1]) if (all || part === (sd < 0 ? 'wingL' : 'wingR')) for (let i = 0; i < 8; i++) { const x = sd < 0 ? -2 - i : 1 + i; const ln = 3 - Math.floor(i / 3); for (let z = -1; z < -1 + ln + (i < 3 ? 1 : 0); z++) V.set(x, Math.round(i * 0.25), z, i > 5 ? '#3e2614' : (i + z) & 1 ? wing : '#7c5030'); }
+}
+// mô hình thiết bị đặt trên bản đồ (tháp canh, bệ phóng, bẫy keo, ưng) – vẽ bởi gear.js
+export function buildGearMeshes(team) {
+  const m = (f, sc = PX) => { const V = new Vox(); f(V); return V.mesh(sc, 0.06); };
+  return {
+    tBase: m((V) => buildTurretVox(V, team, false, 'base'), 1 / 12), tHead: m((V) => buildTurretVox(V, team, false, 'head'), 1 / 12),
+    pad: m((V) => { cyl(V, 0, 0, 0, 1, 7.4, (x, y, z, d) => (d > 0.88 ? '#2a2d34' : y === 1 ? (((Math.round(Math.hypot(x + 0.5, z + 0.5) * 1.2)) & 1) ? '#3fcf6e' : '#2c8a4a') : '#3e434d')); for (let k = 0; k < 3; k++) for (let x = -3; x <= 2; x++) V.set(x, 2, 2 - k * 3 - Math.round(Math.abs(x + 0.5) * 0.9), '#eafff0'); for (let a = 0; a < 6; a++) { const an = a / 6 * Math.PI * 2; V.set(Math.round(Math.cos(an) * 6), 2, Math.round(Math.sin(an) * 6), TEAMS[team].col); } }, 1 / 16),
+    glue: m((V) => { for (let x = -7; x <= 6; x++) for (let z = -7; z <= 6; z++) { const d = Math.hypot(x + 0.5, z + 0.5) + Math.sin(Math.atan2(z, x) * 5) * 0.8; if (d < 6.2) V.set(x, 0, z, d > 4.8 ? '#d8a820' : '#f5c728'); if (d < 2.5 && (x + z) & 1) V.set(x, 1, z, '#ffe070'); } }, 1 / 16),
+    hBody: m((V) => buildHawkVox(V, team, false, 'body'), 1 / 14), hWingL: m((V) => buildHawkVox(V, team, false, 'wingL'), 1 / 14), hWingR: m((V) => buildHawkVox(V, team, false, 'wingR'), 1 / 14),
+  };
+}
+// vòm bảo hộ giường: cầu thấp đa giác (vẽ trong suốt)
+export function buildDome() {
+  const mb = new MB(); const t = [WT[0], WT[1], WT[0], WT[1]]; const N = 16, M = 8;
+  const P = (i, j) => { const th = i / N * Math.PI * 2, ph = j / M * Math.PI / 2; return [Math.cos(th) * Math.cos(ph), Math.sin(ph), Math.sin(th) * Math.cos(ph)]; };
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = P(i, j + 1), b = P(i + 1, j + 1), c = P(i + 1, j), d = P(i, j); const n = P(i + 0.5, j + 0.5); mb.quad(a, b, c, d, n, t, [1, 1, 1]); }
+  return mb.build();
+}
+export const hasItemModel = (id) => { const it = ITEMS[id]; const s = (it && it.sprite) || id; return s === 'baxe' || !!ITEM_BUILD[s]; };
+// [arsenal] khối voxel của vật phẩm (dùng cho biểu tượng 3D)
+export function itemVox(id, team = 0) {
+  const it = ITEMS[id] || { sprite: id }; const V = new Vox(); const s = it.sprite || id;
+  if (s === 'baxe') ITEM_BUILD.axe(V, it, team, true); else if (ITEM_BUILD[s]) ITEM_BUILD[s](V, it, team); else voxSprite(V, id, team);
+  return V;
+}
 // voxel hoá hình 16×16 (dày 2, mép sáng/tối) – cho vật phẩm chưa có mẫu riêng
 function voxSprite(V, id, team) {
   const P = sprite(id, team);

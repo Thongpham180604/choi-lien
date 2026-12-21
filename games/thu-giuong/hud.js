@@ -1,6 +1,7 @@
 // Thủ Giường – giao diện trong trận: thanh vật phẩm, máu, tài nguyên, đội, bảng tin, thông báo lớn, bản đồ nhỏ
 import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
 import { itemIcon } from './atlas.js';
+import { EFF_LABELS } from './data.js'; // [arsenal]
 import { G } from './world.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -78,7 +79,7 @@ export class Hud {
     if (L.sel !== p.sel || L.selId !== (p.inv[p.sel] && p.inv[p.sel].id)) { L.sel = p.sel; L.selId = p.inv[p.sel] && p.inv[p.sel].id; const s = p.inv[p.sel]; if (s) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); el.iname.classList.remove('on'); void el.iname.offsetWidth; el.iname.classList.add('on'); } }
     // hiệu ứng
     const ek = Object.keys(p.eff).filter((k) => k !== 'revealed').map((k) => k + Math.ceil(p.eff[k])).join(',');
-    if (L.ek !== ek) { L.ek = ek; const N = { speed: ['⚡', 'Tốc độ', 'Speed'], jump: ['🦘', 'Bật nhảy', 'Jump'], invis: ['👻', 'Tàng hình', 'Ghost'], slow: ['🐌', 'Chậm', 'Slowed'], blind: ['🌫', 'Mù', 'Blind'], boost: ['🔥', 'Phản công', 'Counter'] }; el.eff.innerHTML = Object.keys(p.eff).filter((k) => N[k]).map((k) => `<span title="${T(N[k][1], N[k][2])}">${N[k][0]}<b>${Math.ceil(p.eff[k])}</b></span>`).join(''); }
+    if (L.ek !== ek) { L.ek = ek; const N = EFF_LABELS; /* [arsenal] danh sách hiệu ứng trong data.js */ el.eff.innerHTML = Object.keys(p.eff).filter((k) => N[k]).map((k) => `<span title="${T(N[k][1], N[k][2])}">${N[k][0]}<b>${Math.ceil(p.eff[k])}</b></span>`).join(''); }
     // tâm ngắm + vòng kéo cung
     const draw = p.draw || 0; if (L.draw !== draw) { L.draw = draw; el.ring.style.strokeDashoffset = String(100 - draw * 100); el.xh.classList.toggle('drawing', draw > 0); }
     // chết / hồi sinh

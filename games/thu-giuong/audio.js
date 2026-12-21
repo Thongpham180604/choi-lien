@@ -111,6 +111,28 @@ export function play(name, x, y, z, arg) {
     case 'levelup': o = spatial(null, 0, 0, 0.6); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(o, f, 0.22, 'triangle', 0.22, null, i * 0.07)); break;
     case 'win': o = spatial(null, 0, 0, 0.6); [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(o, f, 0.3, 'square', 0.12, null, i * 0.12)); break;
     case 'lose': o = spatial(null, 0, 0, 0.6); [392, 330, 262, 196].forEach((f, i) => tone(o, f, 0.35, 'triangle', 0.25, null, i * 0.18)); break;
+    // [arsenal] âm thanh vũ khí/thiết bị mới
+    case 'sweep': { o = spatial(x, y, z, 0.32); if (!o) return; noise(o, 0.22, 0.6, 'bandpass', 600, 3200, 0, 1.4); tone(o, 880, 0.12, 'sine', 0.06, 1500, 0.04); break; }
+    case 'dash': { o = spatial(x, y, z, 0.45); if (!o) return; noise(o, 0.28, 0.7, 'bandpass', 400, 4200, 0, 1.1); tone(o, 220, 0.2, 'sawtooth', 0.08, 660); break; }
+    case 'shieldBreak': { o = spatial(x, y, z, 0.5); if (!o) return; tone(o, 380, 0.18, 'square', 0.18, 140); noise(o, 0.15, 0.6, 'highpass', 2500); break; }
+    case 'sling': { o = spatial(x, y, z, 0.35); if (!o) return; tone(o, 520, 0.07, 'triangle', 0.25, 180); noise(o, 0.06, 0.4, 'bandpass', 2000); break; }
+    case 'boomer': { o = spatial(x, y, z, 0.35); if (!o) return; for (let i = 0; i < 4; i++) noise(o, 0.08, 0.45, 'bandpass', 900 + i * 150, null, i * 0.09, 3); break; }
+    case 'catch': { o = spatial(x, y, z, 0.35); if (!o) return; tone(o, 660, 0.06, 'square', 0.12); tone(o, 990, 0.08, 'square', 0.1, null, 0.05); break; }
+    case 'javelin': { o = spatial(x, y, z, 0.4); if (!o) return; noise(o, 0.25, 0.55, 'bandpass', 500, 1800, 0, 2); break; }
+    case 'snipe': { o = spatial(x, y, z, 0.7); if (!o) return; tone(o, 110, 0.22, 'square', 0.3, 50); noise(o, 0.18, 0.8, 'highpass', 3200); tone(o, 1800, 0.1, 'sine', 0.08, 600, 0.02); break; }
+    case 'stick': { o = spatial(x, y, z, 0.4); if (!o) return; noise(o, 0.12, 0.6, 'lowpass', 500); tone(o, 160, 0.1, 'sine', 0.25, 90); break; }
+    case 'smoke': { o = spatial(x, y, z, 0.55); if (!o) return; noise(o, 1.1, 0.6, 'lowpass', 2200, 300); break; }
+    case 'flare': { o = spatial(x, y, z, 0.7); if (!o) return; noise(o, 0.35, 0.9, 'highpass', 5000, 1500); tone(o, 2400, 0.5, 'sine', 0.12, 3200); break; }
+    case 'freeze': { o = spatial(x, y, z, 0.6); if (!o) return; [1568, 2093, 2637, 3136].forEach((f, i) => tone(o, f, 0.25, 'sine', 0.1, f * 0.9, i * 0.04)); noise(o, 0.4, 0.5, 'highpass', 4000); break; }
+    case 'deny': o = spatial(null, 0, 0, 0.3); tone(o, 180, 0.12, 'square', 0.12, 140); break;
+    case 'deploy': { o = spatial(x, y, z, 0.45); if (!o) return; tone(o, 300, 0.1, 'square', 0.15, 600); tone(o, 600, 0.12, 'triangle', 0.15, 900, 0.08); noise(o, 0.12, 0.4, 'lowpass', 900); break; }
+    case 'raft': { o = spatial(x, y, z, 0.5); if (!o) return; noise(o, 0.5, 0.6, 'lowpass', 1200, 400); [523, 784].forEach((f, i) => tone(o, f, 0.2, 'sine', 0.15, f * 1.2, i * 0.07)); break; }
+    case 'pad': { o = spatial(x, y, z, 0.55); if (!o) return; tone(o, 180, 0.3, 'sine', 0.5, 720); noise(o, 0.2, 0.4, 'bandpass', 1200, 3000, 0, 2); break; }
+    case 'turret': { o = spatial(x, y, z, 0.32); if (!o) return; tone(o, 900, 0.06, 'square', 0.12, 300); noise(o, 0.05, 0.4, 'highpass', 3000); break; }
+    case 'entHit': { o = spatial(x, y, z, 0.3); if (!o) return; tone(o, 420 * R(), 0.06, 'square', 0.15, 300); break; }
+    case 'entBreak': { o = spatial(x, y, z, 0.55); if (!o) return; noise(o, 0.35, 0.8, 'lowpass', 1800, 200); tone(o, 200, 0.25, 'square', 0.15, 70); break; }
+    case 'glue': { o = spatial(x, y, z, 0.45); if (!o) return; noise(o, 0.25, 0.6, 'lowpass', 400, 200); tone(o, 120, 0.25, 'sine', 0.3, 80); break; }
+    case 'hawk': { o = spatial(x, y, z, 0.5); if (!o) return; tone(o, 2200, 0.35, 'sawtooth', 0.06, 1400); tone(o, 2600, 0.2, 'sine', 0.08, 1900, 0.05); break; }
   }
 }
 // ---------- nhạc nền tự sinh ----------

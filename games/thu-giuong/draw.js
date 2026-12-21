@@ -202,6 +202,7 @@ export class Scene {
     const r = this.r, t = r.time, lo = this.lo;
     for (const s of projs) {
       const ty = s.type;
+      if (s.mdl || ty === 'tbolt') continue; // [arsenal] vẽ trong gear.js
       if (ty === 'arrow' || ty === 'bolt') { this.drawAlong('arrow', s.x, s.y, s.z, s.vx, s.vy, s.vz, ty === 'bolt' ? 0.75 : 0.85); if (!lo && Math.random() < 0.3) this.emit(s.x, s.y, s.z, 0, 0, 0, 0.25, 0.04, 0.95, 0.95, 1, 0, 0, 1, -1, 0); continue; }
       if (ty === 'ice') { r.model({ emis: 1, tint: [0.6, 0.9, 1, 0.6] }); trs(this.M, s.x, s.y, s.z, t * 8, t * 6, 0, 0.25, 0.25, 0.25); r.draw(this.unit, this.M, this.atlasTex); r.model({ emis: 0, tint: ZT }); if (Math.random() < 0.6) this.sparks(s.x, s.y, s.z, [0.6, 0.9, 1], 1, 0.3, 0.4, 0.06, 0); continue; }
       if (ty === 'hook') {
@@ -244,10 +245,11 @@ export class Scene {
     // cú vung mới
     const n = p.swingN || 0;
     if (n !== st.swN) {
-      st.swN = n; const k = it ? it.kind : 'melee';
+      st.swN = n; const k = it ? (it.anim || it.kind) : 'melee'; // [arsenal] it.anim
       if (p.mine) { st.swK = 'mine'; st.swD = 0.25; }
-      else if (k === 'block' || k === 'tnt' || k === 'trap') { st.swK = 'place'; st.swD = 0.2; }
+      else if (k === 'block' || k === 'tnt' || k === 'trap' || k === 'place') { st.swK = 'place'; st.swD = 0.2; }
       else if (k === 'throw' || k === 'wand' || k === 'hook') { st.swK = 'throw'; st.swD = 0.34; }
+      else if (k === 'mine') { st.swK = 'mine'; st.swD = 0.2; } // [arsenal]
       else if (k === 'bow' || k === 'xbow') { st.swK = 'shoot'; st.swD = k === 'xbow' ? 0.36 : 0.22; }
       else { const cd = it && it.cd ? it.cd : 0.35; st.swK = cd >= 0.8 ? 'heavy' : 'slash'; st.swD = clamp(cd * 0.74, 0.24, 0.66); st.side = -st.side; }
       // vung liên tiếp khi đang về tư thế: bỏ qua pha lấy đà để không giật
@@ -519,7 +521,7 @@ export class Scene {
     // ---- vật phẩm ----
     const h = this.heldMesh(showIt, p.team);
     if (h.cube) { sc(I, PO.cube); r.draw(h.mesh, I, this.atlasTex); return; }
-    const emis = showIt.kind === 'wand' || showIt.id === 'fireball' ? 0.35 : 0; if (emis) r.model({ emis });
+    const emis = showIt.kind === 'wand' || showIt.id === 'fireball' ? 0.35 : showIt.glow || 0; if (emis) r.model({ emis }); // [arsenal] glow
     r.draw(h.mesh, I, this.atlasTex); if (emis) r.model({ emis: 0 });
     if (hk === 'bow') this.bowString(I, k, this.hasArrow(p, game));
   }
@@ -528,7 +530,7 @@ export class Scene {
     const A = this.M; ident(A); tr(A, H[0], H[1], H[2]); bas(A, xv, [S[0] - H[0], S[1] - H[1], S[2] - H[2]]); sc(A, scale); for (let i = 0; i < 3; i++) { A[i] *= 1.22; A[8 + i] *= 1.22; }
     tr(A, 0, 9.4 * P, 0); this.r.draw(this.ch.arm, A, this.skinTex); tr(A, 0, 12 * P, 0); this.r.draw(this.ch.arm, A, this.skinTex);
   }
-  hasArrow(p, game) { return !game || !game.count || game.count(p, 'arrow') > 0; }
+  hasArrow(p, game) { return !game || !game.count || (game.hasAmmo ? game.hasAmmo(p) : game.count(p, 'arrow') > 0); } // [arsenal]
   fpShield(p, st, hW, hH, u, uvt) {
     const r = this.r, M = this.M; const k = st.shS; const d = 0.9;
     const x = (-hW + lerp(0.5, 1.2, k) * u) * d, y = (-hH + lerp(0.42, 0.85, k) * u) * d, z = -d * lerp(1, 0.9, k);
@@ -571,6 +573,7 @@ const POSE = {
 };
 function holdKind(it) {
   if (!it || it.id === 'fist') return 'fist';
+  if (it.hold) return it.hold; // [arsenal]
   const k = it.kind;
   if (k === 'block' || k === 'tnt') return 'block';
   if (k === 'bow') return 'bow'; if (k === 'xbow') return 'xbow'; if (k === 'shield') return 'shield';

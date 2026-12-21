@@ -108,7 +108,8 @@ export const RES = [
 ];
 
 // ---- vật phẩm ----
-// kind: block | melee | bow | xbow | arrow | throw | tnt | wand | hook | shield | potion | pick | axe | shears | trap | res
+// kind: block | melee | bow | xbow | arrow | throw | tnt | wand | hook | shield | potion | pick | axe | shears | trap | deploy | gadget | res
+// tuỳ chọn: hold (tư thế cầm: blade|tool|small|bow|xbow|block), anim (kiểu vung: slash|heavy|mine|place|throw|shoot|stab), glow (phát sáng nhẹ)
 export const ITEMS = {
   wool: { kind: 'block', vi: 'Len', en: 'Wool', block: 'team', stack: 64 },
   plank: { kind: 'block', vi: 'Ván gỗ', en: 'Planks', block: B.PLANK, stack: 64 },
@@ -152,6 +153,41 @@ export const ITEMS = {
   axe3: { kind: 'axe', vi: 'Rìu pha lê', en: 'Crystal axe', sprite: 'axe', tier: 3, speed: 7, slot: 'axe', dmg: 4 },
   shears: { kind: 'shears', vi: 'Kéo', en: 'Shears', sprite: 'shears', speed: 6 },
   trap: { kind: 'trap', vi: 'Bẫy gai', en: 'Spike trap', sprite: 'trapit', block: B.TRAP, stack: 8 },
+  // ---- [arsenal] vũ khí cận chiến mới ----
+  dagger: { kind: 'melee', vi: 'Dao găm', en: 'Dagger', dmg: 3.5, cd: 0.26, reach: 2.9, kb: 0.7, sprite: 'dagger', backstab: 2, anim: 'stab' },
+  katana: { kind: 'melee', vi: 'Đao gió', en: 'Wind blade', dmg: 5.5, cd: 0.5, reach: 3.35, kb: 0.95, sprite: 'katana', dash: true },
+  scythe: { kind: 'melee', vi: 'Lưỡi hái trăng', en: 'Moon scythe', dmg: 5, cd: 0.8, reach: 3.7, kb: 1.15, sprite: 'scythe', sweep: 0.45, hold: 'tool', glow: 0.2 },
+  mace: { kind: 'melee', vi: 'Chuỳ phá giáp', en: 'Sunder mace', dmg: 5.5, cd: 0.72, reach: 3.0, kb: 1.05, sprite: 'mace', pierceArm: 0.6, sunder: 5, hold: 'tool' },
+  flail: { kind: 'melee', vi: 'Chuỳ xích sao', en: 'Star flail', dmg: 6, cd: 0.85, reach: 3.9, kb: 1.4, sprite: 'flail', shieldBreak: true, hold: 'tool' },
+  trident: { kind: 'melee', vi: 'Đinh ba sóng', en: 'Tide trident', dmg: 6, cd: 0.62, reach: 3.8, kb: 1.0, sprite: 'trident', throwDmg: 8, anim: 'stab', glow: 0.15 },
+  saw: { kind: 'melee', vi: 'Cưa đĩa', en: 'Buzz saw', dmg: 1.0, cd: 0.12, reach: 2.8, kb: 0.14, sprite: 'saw', rapid: true, axe: 7, cutter: 6, uses: 140, hold: 'tool', anim: 'mine' },
+  // ---- [arsenal] tầm xa mới ----
+  tribow: { kind: 'bow', vi: 'Cung ba tên', en: 'Tri-bow', sprite: 'tribow', multi: 3 },
+  sniper: { kind: 'xbow', vi: 'Nỏ xạ thủ', en: 'Longshot', sprite: 'sniper', zoom: true, reload: 2.4, boltV: 95, boltDmg: 11 },
+  sling: { kind: 'wand', vi: 'Ná cao su', en: 'Slingshot', sprite: 'sling', proj: 'pebble', ucd: 0.42, uses: 40, hold: 'small', anim: 'shoot' },
+  boomer: { kind: 'wand', vi: 'Phi đao cong', en: 'Curveblade', sprite: 'boomer', proj: 'boomer', ucd: 0.5, hold: 'small', anim: 'throw' },
+  javelin: { kind: 'throw', vi: 'Lao phóng', en: 'Javelin', sprite: 'javelin', stack: 8, proj: 'javelin', cd: 0.75, hold: 'blade' },
+  arrow_fire: { kind: 'arrow', vi: 'Tên cháy', en: 'Fire arrow', sprite: 'arrow', col: '#ff7a1f', stack: 16, ar: 'fire' },
+  arrow_ice: { kind: 'arrow', vi: 'Tên băng', en: 'Frost arrow', sprite: 'arrow', col: '#7fe3ff', stack: 16, ar: 'ice' },
+  arrow_venom: { kind: 'arrow', vi: 'Tên độc', en: 'Venom arrow', sprite: 'arrow', col: '#7be04a', stack: 16, ar: 'venom' },
+  arrow_blast: { kind: 'arrow', vi: 'Tên nổ', en: 'Blast arrow', sprite: 'arrow', col: '#ff3b3b', stack: 16, ar: 'blast' },
+  arrow_warp: { kind: 'arrow', vi: 'Tên dịch chuyển', en: 'Warp arrow', sprite: 'arrow', col: '#c08bff', stack: 8, ar: 'warp' },
+  // ---- [arsenal] ném & nổ ----
+  sticky: { kind: 'throw', vi: 'Bom dính', en: 'Sticky bomb', sprite: 'sticky', stack: 16, proj: 'sticky', cd: 0.7 },
+  smoke: { kind: 'throw', vi: 'Bom khói', en: 'Smoke bomb', sprite: 'smoke', stack: 16, proj: 'smoke', cd: 0.7 },
+  flare: { kind: 'throw', vi: 'Pháo chớp', en: 'Flare burst', sprite: 'flare', stack: 16, proj: 'flare', cd: 0.7 },
+  cluster: { kind: 'throw', vi: 'Bom chùm', en: 'Cluster bomb', sprite: 'cluster', stack: 8, proj: 'cluster', cd: 0.9 },
+  frostbomb: { kind: 'throw', vi: 'Bom băng', en: 'Frost bomb', sprite: 'frostbomb', stack: 16, proj: 'frost', cd: 0.7, glow: 0.2 },
+  // ---- [arsenal] tiện ích & phòng thủ ----
+  tower: { kind: 'deploy', vi: 'Tháp bật', en: 'Pop-up tower', sprite: 'towerkit', stack: 4, dep: 'tower', anim: 'place' },
+  wallkit: { kind: 'deploy', vi: 'Tường bật', en: 'Pop-up wall', sprite: 'wallkit', stack: 4, dep: 'wall', anim: 'place' },
+  pad: { kind: 'deploy', vi: 'Bệ phóng', en: 'Launch pad', sprite: 'padkit', stack: 4, dep: 'pad', anim: 'place' },
+  turret: { kind: 'deploy', vi: 'Tháp canh', en: 'Sentry turret', sprite: 'turretkit', stack: 2, dep: 'turret', anim: 'place' },
+  glue: { kind: 'deploy', vi: 'Bẫy keo', en: 'Glue trap', sprite: 'gluejar', stack: 8, dep: 'glue', anim: 'place' },
+  raft: { kind: 'gadget', vi: 'Phao mây', en: 'Cloud raft', sprite: 'raft', stack: 4, anim: 'throw' },
+  strength: { kind: 'potion', vi: 'Bình sức mạnh', en: 'Strength potion', sprite: 'potion', col: '#ff8a2a', stack: 8, eff: 'strength' },
+  resist: { kind: 'potion', vi: 'Bình da đá', en: 'Stoneskin potion', sprite: 'potion', col: '#9aa4b0', stack: 8, eff: 'resist' },
+  capple: { kind: 'potion', vi: 'Táo pha lê', en: 'Crystal apple', sprite: 'capple', stack: 4, eff: 'capple', glow: 0.25 },
   iron: { kind: 'res', vi: 'Sắt', en: 'Iron', sprite: 'ingot_iron', res: 0 },
   gold: { kind: 'res', vi: 'Vàng', en: 'Gold', sprite: 'ingot_gold', res: 1 },
   crys: { kind: 'res', vi: 'Pha lê', en: 'Crystal', sprite: 'gem_crys', res: 2 },
@@ -166,11 +202,14 @@ export const SHOP_CATS = [
   { id: 'blocks', vi: 'Khối', en: 'Blocks', ic: 'wool' },
   { id: 'melee', vi: 'Cận chiến', en: 'Melee', ic: 'sw2' },
   { id: 'ranged', vi: 'Tầm xa', en: 'Ranged', ic: 'bow' },
-  { id: 'tools', vi: 'Dụng cụ', en: 'Tools', ic: 'pick1' },
   { id: 'armor', vi: 'Giáp', en: 'Armor', ic: 'armor' },
-  { id: 'util', vi: 'Tiện ích', en: 'Utility', ic: 'fireball' },
+  { id: 'tools', vi: 'Dụng cụ', en: 'Tools', ic: 'pick1' },
+  { id: 'boom', vi: 'Ném & nổ', en: 'Explosives', ic: 'fireball' },
+  { id: 'util', vi: 'Tiện ích', en: 'Gadgets', ic: 'tower' },
+  { id: 'defense', vi: 'Phòng thủ', en: 'Defense', ic: 'turret' },
   { id: 'potion', vi: 'Thuốc', en: 'Potions', ic: 'heal' },
 ];
+// giá cân theo máy phát: sắt ~48/phút, vàng ~8.5/phút (đảo nhà), pha lê ~2/phút/mỏ, ngọc ~1/phút/mỏ
 export const SHOP = [
   { id: 'wool', cat: 'blocks', n: 16, c: [4, 0, 0, 0], d: ['Đặt nhanh, kéo cắt nhanh', 'Quick to place, shears cut it fast'] },
   { id: 'plank', cat: 'blocks', n: 16, c: [0, 4, 0, 0], d: ['Cứng hơn len, rìu phá nhanh', 'Tougher than wool, axes chop it'] },
@@ -181,31 +220,62 @@ export const SHOP = [
   { id: 'sw1', cat: 'melee', n: 1, c: [10, 0, 0, 0], d: ['Sát thương 5', 'Damage 5'] },
   { id: 'sw2', cat: 'melee', n: 1, c: [0, 7, 0, 0], d: ['Sát thương 6', 'Damage 6'] },
   { id: 'sw3', cat: 'melee', n: 1, c: [0, 0, 0, 4], d: ['Sát thương 7.5', 'Damage 7.5'] },
+  { id: 'dagger', cat: 'melee', n: 1, c: [0, 5, 0, 0], d: ['Đâm cực nhanh · đâm sau lưng ×2', 'Very fast stabs · ×2 from behind'] },
+  { id: 'katana', cat: 'melee', n: 1, c: [0, 9, 0, 0], d: ['Nút phụ: lướt chém 5 khối (hồi 3,5 s)', 'Alt: dash-slash 5 blocks (3.5 s)'] },
+  { id: 'scythe', cat: 'melee', n: 1, c: [0, 10, 0, 0], d: ['Quét vòng cung trúng nhiều người', 'Wide sweep hits every foe in front'] },
+  { id: 'mace', cat: 'melee', n: 1, c: [0, 0, 0, 2], d: ['Xuyên 60% giáp, làm vỡ giáp 5 giây', 'Pierces 60% armor, sunders it 5 s'] },
+  { id: 'flail', cat: 'melee', n: 1, c: [0, 12, 0, 0], d: ['Tầm 3,9 · xuyên khiên · hất mạnh', 'Reach 3.9 · ignores shields · big knockback'] },
+  { id: 'trident', cat: 'melee', n: 1, c: [0, 0, 0, 3], d: ['Đâm xa; nút phụ ném 8 sát thương rồi tự bay về', 'Long thrust; alt throws for 8 and it returns'] },
+  { id: 'saw', cat: 'melee', n: 1, c: [0, 8, 0, 0], d: ['Giữ để cưa liên tục · cắt gỗ/len cực nhanh', 'Hold to grind · shreds wood & wool'] },
   { id: 'spear', cat: 'melee', n: 1, c: [0, 8, 0, 0], d: ['Tầm với 4.4 khối', 'Reach 4.4 blocks'] },
   { id: 'baxe', cat: 'melee', n: 1, c: [0, 10, 0, 0], d: ['Chém chậm, 8 sát thương, chặt gỗ', 'Slow, 8 damage, chops wood'] },
   { id: 'hammer', cat: 'melee', n: 1, c: [0, 0, 0, 3], d: ['Nhảy xuống đập: sóng chấn', 'Jump-slam shockwave'] },
   { id: 'stick', cat: 'melee', n: 1, c: [0, 5, 0, 0], d: ['Hất văng cực mạnh (8 lần)', 'Huge knockback (8 hits)'] },
   { id: 'shield', cat: 'melee', n: 1, c: [0, 6, 0, 0], d: ['Cầm để chặn 70% đòn trước mặt', 'Hold to block 70% from the front'] },
   { id: 'bow', cat: 'ranged', n: 1, c: [0, 12, 0, 0], d: ['Giữ để kéo dây', 'Hold to draw'] },
+  { id: 'tribow', cat: 'ranged', n: 1, c: [0, 18, 0, 0], d: ['Bắn 3 tên hình quạt, tốn 1 tên', 'Fires a 3-arrow fan for 1 arrow'] },
   { id: 'xbow', cat: 'ranged', n: 1, c: [0, 20, 0, 0], d: ['Bắn xuyên, 8 sát thương', 'Piercing bolt, 8 damage'] },
+  { id: 'sniper', cat: 'ranged', n: 1, c: [0, 0, 0, 3], d: ['Nút phụ: ống ngắm · 11 sát thương, nạp 2,4 s', 'Alt: scope · 11 damage, 2.4 s reload'] },
   { id: 'arrow', cat: 'ranged', n: 8, c: [0, 2, 0, 0], d: ['Đạn cho cung và nỏ', 'Ammo for bow and crossbow'] },
+  { id: 'arrow_fire', cat: 'ranged', n: 4, c: [0, 3, 0, 0], d: ['Đốt cháy: 1 sát thương/giây trong 4 giây', 'Burns: 1 damage/s for 4 s'] },
+  { id: 'arrow_ice', cat: 'ranged', n: 4, c: [0, 3, 0, 0], d: ['Làm chậm 3,5 giây', 'Slows for 3.5 s'] },
+  { id: 'arrow_venom', cat: 'ranged', n: 4, c: [0, 4, 0, 0], d: ['Trúng độc 5 giây, chặn hồi máu', 'Poisons 5 s, stops regen'] },
+  { id: 'arrow_blast', cat: 'ranged', n: 2, c: [0, 5, 0, 0], d: ['Nổ nhỏ khi chạm, phá len', 'Small blast on impact, breaks wool'] },
+  { id: 'arrow_warp', cat: 'ranged', n: 1, c: [0, 0, 0, 2], d: ['Dịch chuyển tới nơi tên cắm', 'Teleports you where it lands'] },
+  { id: 'sling', cat: 'ranged', n: 1, c: [30, 0, 0, 0], d: ['Bắn sỏi không cần tên (40 lần)', 'Pebbles, no ammo needed (40 shots)'] },
+  { id: 'boomer', cat: 'ranged', n: 1, c: [0, 8, 0, 0], d: ['Ném đi rồi bay về, trúng 2 lượt', 'Flies out and back, hits twice'] },
+  { id: 'javelin', cat: 'ranged', n: 2, c: [0, 4, 0, 0], d: ['Ném vòng cung: 7 sát thương, hất mạnh', 'Arcing throw: 7 damage, heavy knockback'] },
   { id: 'wand', cat: 'ranged', n: 1, c: [0, 0, 0, 2], d: ['Tia băng làm chậm (8 lần)', 'Slowing frost bolt (8 uses)'] },
   { id: 'snowball', cat: 'ranged', n: 16, c: [12, 0, 0, 0], d: ['Hất nhẹ đối thủ khỏi cầu', 'Nudge foes off bridges'] },
-  { id: 'pick0', cat: 'tools', n: 1, c: [10, 0, 0, 0], up: 'pick', d: ['Đào đá nhanh hơn · lên cấp', 'Mine stone faster · upgrades'] },
-  { id: 'axe0', cat: 'tools', n: 1, c: [10, 0, 0, 0], up: 'axe', d: ['Chặt gỗ nhanh hơn · lên cấp', 'Chop wood faster · upgrades'] },
-  { id: 'shears', cat: 'tools', n: 1, c: [20, 0, 0, 0], d: ['Cắt len tức thì', 'Cuts wool instantly'] },
   { id: 'armor1', cat: 'armor', n: 1, c: [24, 0, 0, 0], arm: 1, d: ['Giáp xích: giảm 25%', 'Chain armor: -25% damage'] },
   { id: 'armor2', cat: 'armor', n: 1, c: [0, 12, 0, 0], arm: 2, d: ['Giáp sắt: giảm 38%', 'Iron armor: -38% damage'] },
   { id: 'armor3', cat: 'armor', n: 1, c: [0, 0, 0, 6], arm: 3, d: ['Giáp pha lê: giảm 50%', 'Crystal armor: -50% damage'] },
-  { id: 'fireball', cat: 'util', n: 1, c: [40, 0, 0, 0], d: ['Nổ hất tung, phá len và gỗ', 'Blast knockback, breaks wool & wood'] },
-  { id: 'tnt', cat: 'util', n: 1, c: [0, 4, 0, 0], d: ['Đặt xuống, nổ sau 3 giây', 'Place it, explodes after 3 s'] },
-  { id: 'bomb', cat: 'util', n: 2, c: [0, 3, 0, 0], d: ['Ném vòng cung, nổ sau 1.5 giây', 'Lob it, 1.5 s fuse'] },
+  { id: 'pick0', cat: 'tools', n: 1, c: [10, 0, 0, 0], up: 'pick', d: ['Đào đá nhanh hơn · lên cấp', 'Mine stone faster · upgrades'] },
+  { id: 'axe0', cat: 'tools', n: 1, c: [10, 0, 0, 0], up: 'axe', d: ['Chặt gỗ nhanh hơn · lên cấp', 'Chop wood faster · upgrades'] },
+  { id: 'shears', cat: 'tools', n: 1, c: [20, 0, 0, 0], d: ['Cắt len tức thì', 'Cuts wool instantly'] },
+  { id: 'fireball', cat: 'boom', n: 1, c: [40, 0, 0, 0], d: ['Nổ hất tung, phá len và gỗ', 'Blast knockback, breaks wool & wood'] },
+  { id: 'tnt', cat: 'boom', n: 1, c: [0, 4, 0, 0], d: ['Đặt xuống, nổ sau 3 giây', 'Place it, explodes after 3 s'] },
+  { id: 'bomb', cat: 'boom', n: 2, c: [0, 3, 0, 0], d: ['Ném vòng cung, nổ sau 1.5 giây', 'Lob it, 1.5 s fuse'] },
+  { id: 'sticky', cat: 'boom', n: 1, c: [0, 4, 0, 0], d: ['Dính vào khối hoặc người, nổ sau 2 giây', 'Sticks to blocks or foes, 2 s fuse'] },
+  { id: 'cluster', cat: 'boom', n: 1, c: [0, 0, 0, 1], d: ['Vỡ thành 5 quả bom nhỏ', 'Splits into 5 bomblets'] },
+  { id: 'frostbomb', cat: 'boom', n: 1, c: [0, 5, 0, 0], d: ['Đóng băng mọi kẻ địch quanh 3,5 khối', 'Freezes every foe within 3.5 blocks'] },
+  { id: 'smoke', cat: 'boom', n: 1, c: [24, 0, 0, 0], d: ['Mây khói 7 giây: che tên, làm mù kẻ địch', '7 s cloud: hides names, blinds foes'] },
+  { id: 'flare', cat: 'boom', n: 1, c: [0, 3, 0, 0], d: ['Chớp sáng làm loá kẻ địch đang nhìn', 'Dazzles foes looking at it'] },
   { id: 'bridge', cat: 'util', n: 1, c: [0, 0, 0, 1], d: ['Ném: tự mọc cây cầu 24 khối', 'Throw: grows a 24-block bridge'] },
+  { id: 'tower', cat: 'util', n: 1, c: [32, 0, 0, 0], d: ['Dựng tức thì tháp xoắn 7 tầng có lan can', 'Instantly builds a 7-high spiral tower'] },
+  { id: 'wallkit', cat: 'util', n: 1, c: [24, 0, 0, 0], d: ['Dựng bức tường 5×3 trước mặt', 'Raises a 5×3 wall in front of you'] },
+  { id: 'pad', cat: 'util', n: 1, c: [0, 4, 0, 0], d: ['Bước lên: bật vọt lên cao và xa', 'Step on it: launches you high & far'] },
+  { id: 'raft', cat: 'util', n: 1, c: [0, 0, 0, 1], d: ['Tạo bè mây 5×5 dưới chân (cứu khi rơi)', 'Spawns a 5×5 cloud raft under you'] },
   { id: 'hook', cat: 'util', n: 1, c: [0, 5, 0, 0], d: ['Móc vào khối rồi kéo mình bay tới (6 lần)', 'Latch on and zip over (6 uses)'] },
   { id: 'blink', cat: 'util', n: 1, c: [0, 0, 0, 4], d: ['Dịch chuyển tới nơi đá rơi', 'Teleport where it lands'] },
-  { id: 'trap', cat: 'util', n: 2, c: [0, 3, 0, 0], d: ['Gai ẩn: gây sát thương và làm chậm', 'Hidden spikes: damage & slow'] },
+  { id: 'turret', cat: 'defense', n: 1, c: [0, 0, 0, 2], d: ['Tự bắn kẻ địch trong 14 khối suốt 60 giây', 'Shoots foes within 14 blocks for 60 s'] },
+  { id: 'glue', cat: 'defense', n: 2, c: [0, 3, 0, 0], d: ['Gần như vô hình: giữ chân kẻ địch 2,5 giây', 'Nearly invisible: roots a foe for 2.5 s'] },
+  { id: 'trap', cat: 'defense', n: 2, c: [0, 3, 0, 0], d: ['Gai ẩn: gây sát thương và làm chậm', 'Hidden spikes: damage & slow'] },
   { id: 'heal', cat: 'potion', n: 1, c: [0, 3, 0, 0], d: ['Hồi 8 máu', 'Restores 8 HP'] },
   { id: 'apple', cat: 'potion', n: 1, c: [0, 3, 0, 0], d: ['Hồi 4 máu + 4 máu ảo', 'Heals 4 + 4 bonus HP'] },
+  { id: 'capple', cat: 'potion', n: 1, c: [0, 0, 0, 3], d: ['Hồi đầy máu + 8 máu ảo + hồi phục', 'Full heal + 8 bonus HP + regen'] },
+  { id: 'strength', cat: 'potion', n: 1, c: [0, 0, 0, 1], d: ['+2 sát thương cận chiến 30 giây', '+2 melee damage for 30 s'] },
+  { id: 'resist', cat: 'potion', n: 1, c: [0, 0, 0, 1], d: ['Giảm 30% sát thương nhận 25 giây', '-30% damage taken for 25 s'] },
   { id: 'speed', cat: 'potion', n: 1, c: [0, 0, 0, 1], d: ['Chạy nhanh 45 giây', 'Speed for 45 s'] },
   { id: 'jump', cat: 'potion', n: 1, c: [0, 0, 0, 1], d: ['Nhảy cao 45 giây', 'High jump for 45 s'] },
   { id: 'invis', cat: 'potion', n: 1, c: [0, 0, 0, 2], d: ['Tàng hình 30 giây', 'Invisible for 30 s'] },
@@ -217,20 +287,33 @@ export const ARMOR = [
 ];
 // ---- nâng cấp đội (trả bằng pha lê) ----
 export const UPGRADES = [
-  { id: 'sharp', vi: 'Lưỡi sắc', en: 'Sharpened blades', d: ['+1 sát thương cận chiến cho cả đội', '+1 melee damage for your team'], cost: [4], max: 1, ic: 'sw2' },
+  { id: 'sharp', vi: 'Lưỡi sắc', en: 'Sharpened blades', d: ['+1 sát thương cận chiến mỗi cấp cho cả đội', '+1 melee damage per level for your team'], cost: [4, 8], max: 2, ic: 'sw2' },
   { id: 'prot', vi: 'Giáp gia cố', en: 'Reinforced armor', d: ['Mỗi cấp giảm thêm 6% sát thương', 'Each level: -6% damage taken'], cost: [2, 4, 8, 16], max: 4, ic: 'armor' },
   { id: 'haste', vi: 'Thợ mỏ', en: 'Miner', d: ['Đào phá nhanh hơn 25%/cấp', 'Break blocks 25% faster per level'], cost: [2, 4], max: 2, ic: 'pick1' },
   { id: 'forge', vi: 'Lò rèn', en: 'Forge', d: ['Máy tạo sắt/vàng nhanh hơn; cấp 3 có ngọc', 'Faster iron/gold; level 3 adds emeralds'], cost: [2, 4, 6, 8], max: 4, ic: 'ingot_gold' },
   { id: 'pool', vi: 'Suối hồi máu', en: 'Healing spring', d: ['Hồi máu khi ở đảo nhà', 'Regenerate on your island'], cost: [1], max: 1, ic: 'heal' },
   { id: 'feather', vi: 'Lông vũ', en: 'Feather fall', d: ['Giảm sát thương rơi, nhảy cao hơn', 'Less fall damage, higher jumps'], cost: [2], max: 1, ic: 'jump' },
+  { id: 'thorns', vi: 'Giáp gai', en: 'Thorn mail', d: ['Phản lại 20% sát thương cận chiến', 'Reflects 20% of melee damage'], cost: [3], max: 1, ic: 'mace' },
+  { id: 'dome', vi: 'Vòm giường', en: 'Bed dome', d: ['Giường bất khả xâm phạm 90 giây (1 lần)', 'Bed is unbreakable for 90 s (once)'], cost: [3], max: 1, ic: 'shield' },
+  { id: 'hawk', vi: 'Ưng hộ vệ', en: 'Guardian hawk', d: ['Chim ưng canh giường, mổ kẻ địch lại gần', 'A hawk guards your bed and strikes intruders'], cost: [5], max: 1, ic: 'hawk' },
 ];
 export const TRAPS = [
   { id: 'alarm', vi: 'Chuông báo', en: 'Alarm bell', d: ['Báo động + lộ kẻ tàng hình', 'Alerts you, reveals invisible foes'] },
   { id: 'slow', vi: 'Lưới chậm', en: 'Snare net', d: ['Làm chậm và mù kẻ địch 6 giây', 'Slows & blinds the intruder for 6 s'] },
   { id: 'counter', vi: 'Phản công', en: 'Counter-strike', d: ['Cả đội được tốc độ + nhảy cao 10 giây', 'Your team gets speed & jump for 10 s'] },
   { id: 'mine', vi: 'Mìn gai', en: 'Spike mine', d: ['Gây 6 sát thương và hất ngược', 'Deals 6 damage and knocks back'] },
+  { id: 'freeze', vi: 'Bẫy đóng băng', en: 'Frost snare', d: ['Đóng băng kẻ địch 2 giây rồi làm chậm', 'Freezes the intruder 2 s, then slows'] },
+  { id: 'fatigue', vi: 'Mỏi tay', en: 'Heavy hands', d: ['Kẻ địch đào phá chậm 65% trong 12 giây', 'Intruder breaks blocks 65% slower for 12 s'] },
 ];
 export const TRAP_COST = [1, 2, 4];
+// hiệu ứng trạng thái: biểu tượng HUD [icon, vi, en]
+export const EFF_LABELS = {
+  speed: ['⚡', 'Tốc độ', 'Speed'], jump: ['🦘', 'Bật nhảy', 'Jump'], invis: ['👻', 'Tàng hình', 'Ghost'], slow: ['🐌', 'Chậm', 'Slowed'], blind: ['🌫', 'Mù', 'Blind'], boost: ['🔥', 'Phản công', 'Counter'],
+  strength: ['💪', 'Sức mạnh', 'Strength'], resist: ['🪨', 'Da đá', 'Stoneskin'], regen: ['💗', 'Hồi phục', 'Regen'], burn: ['🔥', 'Bỏng', 'Burning'], venom: ['☠', 'Trúng độc', 'Poisoned'],
+  frozen: ['🧊', 'Đóng băng', 'Frozen'], rooted: ['🕸', 'Bị dính', 'Rooted'], sunder: ['💔', 'Vỡ giáp', 'Sundered'], fatigue: ['🥱', 'Mỏi tay', 'Heavy hands'], flash: ['✴', 'Loá mắt', 'Dazzled'],
+};
+// thông số đồ đặt/thiết bị
+export const GEAR = { padV: 17, padF: 9, turretHp: 24, turretLife: 60, turretRange: 14, turretCd: 1.1, padHp: 8, glueHp: 4, raftLife: 10, domeT: 90, hawkCd: 1.8, hawkR: 10, smokeT: 7, smokeR: 3.6 };
 
 // ---- chủ đề bản đồ ----
 // [world] 8 bản đồ chủ đề. top/mid/deep: lớp mặt/đất/lõi · bands: dải vách đá · wall/roof/trim/pillar: vật liệu công trình
