@@ -1,6 +1,6 @@
 // Thủ Giường – dựng lưới mô hình: hộp có UV da, vật phẩm ép khối từ pixel, khối, giường
 import { sprite, SKIN_UV } from './atlas.js';
-import { BLOCKS, B, ITEMS, TEAMS } from './data.js';
+import { BLOCKS, B, ITEMS, TEAMS, TIER_COL } from './data.js';
 
 const WT = [(15 * 16 + 8) / 256, (15 * 16 + 8) / 256]; // điểm trắng trong atlas
 export class MB { // bộ dựng lưới: 11 float/đỉnh
@@ -104,3 +104,191 @@ export function buildOutline() { const mb = new MB(); const t = [WT[0], WT[1], W
   const bar = (x0, y0, z0, x1, y1, z1) => mb.box(x0, y0, z0, x1, y1, z1, () => ({ uv: t, col: c }));
   for (const a of [o - e, l - w]) for (const b of [o - e, l - w]) { bar(o, a, b, l, a + w + e, b + w + e); bar(a, o, b, a + w + e, l, b + w + e); bar(a, b, o, a + w + e, b + w + e, l); }
   return mb.build(); }
+
+// ================= mô hình vật phẩm khối voxel (cầm tay) =================
+// Hệ toạ độ vật phẩm: 1 voxel = PX (bằng 1 px da nhân vật); gốc (0,0,0) = giữa chỗ nắm tay;
+// +Y = dọc theo cán/lưỡi, ±Z = mặt phẳng (độ dày), +X = phía lưỡi rìu/dây cung.
+const hexc = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const C = (c) => (typeof c === 'string' ? hexc(c) : c);
+const kc = (c, k) => { c = C(c); return [Math.min(1.25, c[0] * k), Math.min(1.25, c[1] * k), Math.min(1.25, c[2] * k)]; };
+const hsh = (x, y, z) => { let h = (x * 374761393 + y * 668265263 + z * 1442695041) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+export class Vox {
+  constructor() { this.m = new Map(); }
+  k(x, y, z) { return ((x + 64) << 14) | ((y + 64) << 7) | (z + 64); }
+  set(x, y, z, c) { if (c == null) { this.m.delete(this.k(x, y, z)); return; } this.m.set(this.k(x, y, z), [x, y, z, C(c)]); }
+  has(x, y, z) { return this.m.has(this.k(x, y, z)); }
+  // hộp bao gồm 2 đầu; c: màu hoặc hàm (x,y,z) → màu
+  box(x0, y0, z0, x1, y1, z1, c) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const col = typeof c === 'function' ? c(x, y, z) : c; if (col) this.set(x, y, z, col); } }
+  // lưới: chỉ mặt lộ ra; màu nhiễu nhẹ theo voxel (kiểu pixel-art) + mặt trên sáng hơn chút
+  mesh(scale = PX, jit = 0.07, ox = 0, oy = 0, oz = 0) {
+    const mb = new MB(); const t = [WT[0], WT[1], WT[0], WT[1]];
+    for (const [x, y, z, c] of this.m.values()) {
+      const n = 1 + (hsh(x, y, z) - 0.5) * jit * 2;
+      const s = scale, X0 = (x - 0.5 + ox) * s, X1 = X0 + s, Y0 = (y - 0.5 + oy) * s, Y1 = Y0 + s, Z0 = (z - 0.5 + oz) * s, Z1 = Z0 + s;
+      mb.box(X0, Y0, Z0, X1, Y1, Z1, (f) => {
+        if (f === 'left' && this.has(x - 1, y, z)) return null; if (f === 'right' && this.has(x + 1, y, z)) return null;
+        if (f === 'top' && this.has(x, y + 1, z)) return null; if (f === 'bottom' && this.has(x, y - 1, z)) return null;
+        if (f === 'front' && this.has(x, y, z - 1)) return null; if (f === 'back' && this.has(x, y, z + 1)) return null;
+        const k = n * (f === 'top' ? 1.06 : f === 'bottom' ? 0.86 : 1);
+        return { uv: t, col: [c[0] * k, c[1] * k, c[2] * k] };
+      });
+    }
+    return mb.build();
+  }
+}
+const WOOD = ['#9a6634', '#7c4f26', '#5e3a1a'];
+const woodAt = (y, z = 0) => (((y + (z & 1)) % 3 + 3) % 3 === 0 ? WOOD[1] : (y & 1) ? WOOD[0] : kc(WOOD[0], 0.93));
+const wrapAt = (y) => ((y & 1) ? '#4a2f1c' : '#6b4429');
+const tierCols = (tier) => { const tc = TIER_COL[tier] || '#ccc'; return { base: kc(tc, 0.84), lite: kc(tc, 1.06), dark: kc(tc, 0.5), mid: kc(tc, 0.66) }; };
+function sphere(V, cx, cy, cz, r, colf) { const R = Math.ceil(r); for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) { const d = Math.hypot(x + 0.5 - 0.5, y, z); if (d <= r) V.set(cx + x, cy + y, cz + z, colf(x, y, z, d / r)); } }
+// thân cán gỗ 2×2
+const handle = (V, y0, y1, colf = woodAt) => V.box(-1, y0, -1, 0, y1, 0, (x, y, z) => kc(colf(y, z), x === -1 ? 1.04 : 0.96));
+
+const ITEM_BUILD = {
+  sword(V, it) {
+    const T = tierCols(it.tier); const woodBlade = it.tier === 0;
+    // núm chuôi
+    V.box(-2, -5, -1, 1, -5, 0, '#e0b040'); V.box(-1, -6, -1, 0, -6, 0, '#b8862a'); V.set(-1, -5, -2, '#f2d070'); V.set(0, -5, 1, '#9a6a1c');
+    // chuôi quấn da
+    V.box(-1, -4, -1, 0, 2, 0, (x, y) => wrapAt(y));
+    // chắn tay: rộng, dày, hai đầu vểnh lên
+    V.box(-5, 3, -2, 4, 3, 1, (x, y, z) => (Math.abs(x + 0.5) > 3.5 ? '#c08a24' : z === -2 || z === 1 ? '#e8b840' : '#d4a030'));
+    V.box(-4, 4, -1, 3, 4, 0, '#b8862a'); V.set(-6, 4, -1, '#e8b840'); V.set(-6, 4, 0, '#c08a24'); V.set(5, 4, -1, '#e8b840'); V.set(5, 4, 0, '#c08a24');
+    V.set(-1, 3, -3, '#ff3b52'); V.set(0, 3, -3, '#c0182e'); V.set(-1, 3, 2, '#ff3b52'); V.set(0, 3, 2, '#c0182e');
+    // lưỡi: rộng 4, dày 2, sống giữa tối (rãnh), mép sáng; mũi thon
+    const L = 19;
+    for (let y = 5; y <= L; y++) for (let x = -2; x <= 1; x++) for (let z = -1; z <= 0; z++) {
+      let col;
+      if (woodBlade) col = (x === -2 || x === 1) ? kc(WOOD[0], 1.12) : woodAt(y, x);
+      else col = (x === -2 || x === 1) ? T.lite : (y < L - 3 && x === -1 ? T.mid : T.base);
+      if (!woodBlade && y === 5 + ((y * 7) % 11) && x === 1) col = kc(T.lite, 1.1);
+      V.set(x, y, z, col);
+    }
+    V.box(-1, L + 1, -1, 0, L + 1, 0, woodBlade ? kc(WOOD[0], 1.1) : T.lite); V.set(-1, L + 2, -1, woodBlade ? WOOD[0] : T.lite); V.set(0, L + 2, 0, woodBlade ? WOOD[1] : T.base);
+    if (it.tier === 3) for (let y = 7; y < L - 2; y += 3) { V.set(-1, y, -2, '#bff8ff'); V.set(0, y + 1, 1, '#bff8ff'); }
+  },
+  spear(V) {
+    V.box(-1, -10, -1, 0, 20, 0, (x, y, z) => (y % 6 === 0 ? '#3e2614' : woodAt(y, z)));
+    V.box(-1, -11, -1, 0, -11, 0, '#7a7f88');
+    V.box(-2, 19, -2, 1, 20, 1, '#c02a2a'); V.box(-2, 17, -2, 1, 18, 1, (x, y, z) => ((x + z + y) & 1 ? '#e04848' : '#9a1e1e'));
+    // mũi giáo hình lá
+    const W = [2, 3, 3, 3, 2, 2, 1, 1, 0];
+    W.forEach((w, i) => { const y = 21 + i; for (let x = -w; x < w || (w === 0 && x <= 0); x++) { if (w === 0) { V.set(-1, y, -1, '#ffffff'); V.set(0, y, 0, '#ffffff'); break; } const edge = x === -w || x === w - 1; V.box(x, y, -1, x, y, 0, edge ? '#f4f8fc' : x === -1 ? '#9aa4b0' : '#c8d0da'); } });
+  },
+  axe(V, it, _t, big) {
+    const T = big ? { base: C('#c8d0da'), lite: C('#f4f8fc'), dark: C('#7a828c'), mid: C('#a8b0ba') } : tierCols(it.tier);
+    const top = big ? 18 : 15;
+    handle(V, -5, top);
+    V.box(-1, -6, -1, 0, -6, 0, WOOD[2]);
+    if (big) {
+      // rìu chiến 2 lưỡi
+      for (const sd of [1, -1]) for (let i = 0; i < 6; i++) { const h = [2, 3, 4, 5, 6, 6][i]; const x = sd > 0 ? 1 + i : -2 - i; for (let y = top - 3 - h; y <= top - 3 + h; y++) V.box(x, y, -1, x, y, 0, i === 5 ? T.lite : i === 4 ? T.mid : (y === top - 3 ? T.dark : T.base)); }
+      V.box(-2, top - 4, -2, 1, top - 2, 1, '#6a6e76'); V.box(-1, top + 1, -1, 0, top + 3, 0, (x, y) => (y === top + 3 ? T.lite : T.base));
+    } else {
+      // lưỡi rìu về +X, sống nhỏ về -X
+      const prof = [[1, 2], [2, 2], [3, 3], [4, 3], [5, 4]]; // [x, nửa cao]
+      for (const [x, h] of prof) for (let y = top - 2 - h; y <= top - 2 + h; y++) V.box(x, y, -1, x, y, 0, x === 5 ? T.lite : x === 4 ? T.mid : T.base);
+      V.box(-3, top - 3, -1, -2, top - 1, 0, T.dark); V.box(-1, top - 4, -2, 0, top - 1, 1, (x, y, z) => (y & 1 ? '#3e2614' : T.dark));
+      V.box(-1, top + 1, -1, 0, top + 1, 0, T.dark);
+    }
+  },
+  pick(V, it) {
+    const T = tierCols(it.tier); const top = 14;
+    handle(V, -5, top); V.box(-1, -6, -1, 0, -6, 0, WOOD[2]);
+    // đầu cuốc cong
+    for (let x = -8; x <= 7; x++) { const ax = Math.abs(x + 0.5); const y = top + 1 - (ax > 5 ? Math.round((ax - 5) * 1.2) : 0); V.box(x, y, -1, x, y + (ax < 6 ? 1 : 0), 0, ax > 6.5 ? T.lite : (y + (ax < 6 ? 1 : 0)) > top + 1 ? T.mid : T.base); }
+    V.box(-8, top - 3, -1, -8, top - 1, 0, T.lite); V.box(7, top - 3, -1, 7, top - 1, 0, T.lite);
+    V.box(-2, top, -2, 1, top + 2, 1, T.dark); V.box(-1, top - 1, -1, 0, top - 1, 0, '#3e2614');
+  },
+  hammer(V) {
+    handle(V, -6, 12, (y, z) => (y % 4 === 0 ? '#2e5f8a' : woodAt(y, z))); V.box(-1, -7, -1, 0, -7, 0, '#e0b040');
+    V.box(-5, 12, -3, 4, 18, 2, (x, y, z) => { const e = x === -5 || x === 4; if (e) return (y === 12 || y === 18) ? '#a07a20' : '#e0b040'; if (y === 12 || y === 18 || z === -3 || z === 2) return y === 18 ? '#9fe7ff' : '#3a6fa8'; return '#5f9fd6'; });
+    // rune sét phát sáng hai mặt
+    for (const z of [-4, 3]) { V.set(-1, 16, z, '#fff27a'); V.set(0, 15, z, '#fff27a'); V.set(-1, 14, z, '#ffe040'); V.set(0, 13, z, '#ffe040'); }
+  },
+  stick(V) {
+    V.box(-1, -5, -1, 0, 14, 0, (x, y, z) => ((y + x) % 4 === 0 ? '#e8a84e' : x === -1 ? '#c98a3e' : '#a86c2c'));
+    sphere(V, 0, 17, 0, 2.2, (x, y, z, d) => (d < 0.5 ? '#ffffff' : y > 0 && x < 1 ? '#fff6a0' : '#ffcc33'));
+  },
+  wand(V) {
+    V.box(-1, -5, -1, 0, 10, 0, (x, y, z) => (y % 5 === 0 ? '#d8b0ff' : x === -1 ? '#7a5aa0' : '#4a2f6a'));
+    V.box(-2, 9, -2, 1, 10, 1, '#c0c8d8'); V.set(-2, 11, -2, '#c0c8d8'); V.set(1, 11, 1, '#c0c8d8'); V.set(1, 11, -2, '#c0c8d8'); V.set(-2, 11, 1, '#c0c8d8');
+    for (let y = 11; y <= 19; y++) { const r = y < 15 ? (y - 10) * 0.55 : (20 - y) * 0.45; for (let x = -3; x <= 2; x++) for (let z = -3; z <= 2; z++) if (Math.abs(x + 0.5) + Math.abs(z + 0.5) <= r + 0.5) V.set(x, y, z, (y > 15 || x + z < -2) ? '#f0fdff' : (x + z > 0) ? '#3ab8f0' : '#7fd8ff'); }
+  },
+  hook(V) {
+    handle(V, -5, 5); V.box(-1, -6, -1, 0, -6, 0, WOOD[2]); V.box(-2, 3, -2, 1, 5, 1, (x, y) => (y & 1 ? '#6a4a2a' : '#8a6a40'));
+    for (let y = 6; y <= 9; y++) V.set(y & 1 ? -1 : 0, y, y & 1 ? 0 : -1, '#9aa4b0');
+    V.box(-1, 10, -1, 0, 16, 0, (x, y) => (x === -1 ? '#e0e6ec' : '#a8b0b8'));
+    V.box(1, 16, -1, 3, 17, 0, '#c8d0da'); V.box(4, 11, -1, 5, 16, 0, (x, y) => (y < 13 ? '#f4f8fc' : '#b8c0c8')); V.box(2, 11, -1, 3, 12, 0, '#f4f8fc');
+    V.box(-3, 16, -1, -2, 17, 0, '#c8d0da'); V.box(-5, 12, -1, -4, 16, 0, '#b8c0c8'); V.set(-3, 12, -1, '#f4f8fc'); V.set(-3, 12, 0, '#f4f8fc');
+  },
+  shears(V) {
+    for (const [sx, z, a, b] of [[1, -1, '#e8ecf0', '#a8b0b8'], [-1, 0, '#d8dde2', '#98a0a8']]) {
+      for (let y = 0; y <= 10; y++) { const x = Math.round(-sx * (y - 2) * 0.28) + (sx > 0 ? 0 : -1); V.box(x, y, z, x + 1, y, z, y > 8 ? b : a); }
+      for (let i = 0; i < 12; i++) { const an = i / 12 * Math.PI * 2; V.set(Math.round(sx * 2.5 + Math.cos(an) * 2.2) + (sx > 0 ? 0 : -1), Math.round(-3 + Math.sin(an) * 2.2), z, '#d03a3a'); }
+    }
+    V.set(-1, 2, -2, '#6a6e76'); V.set(-1, 2, 1, '#6a6e76');
+  },
+  bow(V) {
+    // thân cung trong mặt XY, dây phía +X; nắm giữa
+    for (let y = -11; y <= 11; y++) { const t = y / 11; const x = Math.round(3.6 * t * t - (Math.abs(y) < 4 ? 0 : 0)); const c = Math.abs(y) <= 2 ? wrapAt(y) : (Math.abs(y) % 4 === 0 ? WOOD[2] : WOOD[0]);
+      V.box(x - 1, y, -1, x, y, 0, c); if (Math.abs(y) > 2 && Math.abs(y) < 10) V.set(x - 2 + (y % 2 === 0 ? 1 : 0), y, -1, null); }
+    V.box(-2, -2, -1, -2, 2, 0, '#4a2f1c');
+    for (const s of [1, -1]) { V.box(3, s * 11, -1, 4, s * 11, 0, '#e0b040'); V.set(4, s * 12, -1, '#f2d070'); V.set(4, s * 12, 0, '#c08a24'); }
+    V.set(-3, 0, -1, '#e0b040'); V.set(-3, 0, 0, '#e0b040');
+  },
+  xbow(V) {
+    // báng dọc +Y (mũi), mặt trên +Z
+    V.box(-1, -8, -1, 0, 9, 0, (x, y, z) => (y < -3 ? (y & 1 ? WOOD[1] : WOOD[0]) : z === 0 ? kc(WOOD[0], 1.1) : WOOD[1]));
+    V.box(-1, -11, -2, 0, -8, 1, WOOD[1]); V.box(-1, -11, -3, 0, -9, -3, WOOD[2]);
+    V.box(-1, -3, -3, 0, -2, -2, '#3a3e46'); V.set(-1, -1, -3, '#6a6e76');
+    V.box(-1, 2, 1, 0, 9, 1, '#4a4e56'); // rãnh tên
+    // cánh nỏ (thép) cong về sau
+    for (let x = -9; x <= 8; x++) { const ax = Math.abs(x + 0.5); const y = 9 - Math.round(ax * ax * 0.045); V.box(x, y, -1, x, y, 0, ax > 7 ? '#f4f8fc' : ax < 2 ? '#3a3e46' : '#7a828c'); }
+    V.box(-2, 8, -2, 1, 10, 1, '#3a3e46');
+    // dây đã lên + mũi tên nạp sẵn
+    for (let x = -8; x <= 7; x++) { const ax = Math.abs(x + 0.5); const y = Math.round(3 + (ax / 8) * 3.6); V.set(x, y, 1, '#eeeeee'); }
+    V.box(0, 3, 2, 0, 12, 2, '#a07040'); V.set(0, 13, 2, '#e9eef4'); V.set(0, 14, 2, '#ffffff'); V.set(-1, 13, 2, '#9aa4b0'); V.set(1, 13, 2, '#9aa4b0');
+  },
+  shield(V, it, team) {
+    const tc = C(TEAMS[team].col);
+    for (let y = -9; y <= 8; y++) { const w = y > -3 ? 7 : 7 - Math.round((-3 - y) * 0.9); for (let x = -w; x < w; x++) {
+      const rim = x === -w || x === w - 1 || y === 8 || (y < -2 && (x === -w + 1 || x === w - 2) && false) || y === -9 + Math.max(0, 0);
+      const bot = y === -9 || (w < 7 && (x <= -w || x >= w - 1));
+      const cross = Math.abs(x + 0.5) < 1.2 || (y >= 1 && y <= 2);
+      const col = rim || bot ? '#c8ccd2' : cross ? '#f5f5f5' : ((x + y) % 5 === 0 ? kc(tc, 0.9) : tc);
+      V.set(x, y, 0, kc(col, 0.88)); V.set(x, y, 1, col);
+      if (rim || bot) V.set(x, y, 2, '#e8ecf0'); } }
+    V.box(-2, 0, 2, 1, 3, 3, '#e0b040'); V.box(-1, 1, 4, 0, 2, 4, '#f2d070'); // núm khiên
+    V.box(-3, -1, -2, 2, 0, -2, '#5e3a1a'); V.box(-3, -1, -1, -3, 0, -1, '#5e3a1a'); V.box(2, -1, -1, 2, 0, -1, '#5e3a1a'); // quai sau
+  },
+  fireball(V) { sphere(V, 0, 0, 0, 3.6, (x, y, z, d) => (d < 0.45 ? '#fffbd0' : d < 0.72 ? '#ffd24a' : (hsh(x, y, z) > 0.55 ? '#ff7a1f' : '#ff4a12'))); for (let i = 0; i < 6; i++) V.set(Math.round(hsh(i, 1, 2) * 4 - 2), 4 + (i % 2), Math.round(hsh(i, 3, 4) * 4 - 2), i % 2 ? '#ff9a30' : '#ffd24a'); },
+  bomb(V) { sphere(V, 0, 0, 0, 3.6, (x, y, z, d) => (x < 0 && y > 0 && z < 0 ? '#5a5f6e' : d > 0.85 ? '#1e2028' : '#2c2f3a')); V.box(-1, 3, -1, 0, 4, 0, '#8a929c'); V.set(0, 5, 0, '#8a6a40'); V.set(1, 6, 0, '#8a6a40'); V.set(1, 7, 0, '#ffd040'); V.set(2, 7, 0, '#ff7020'); V.set(1, 8, 0, '#fff0a0'); },
+  seed(V) { sphere(V, 0, 0, 0, 3, (x, y, z, d) => (d < 0.5 ? '#fff7d8' : x + y > 1 ? '#f0cc70' : '#d0a850')); V.box(0, 3, 0, 0, 4, 0, '#4caf50'); V.set(1, 5, 0, '#7ddc6a'); V.set(-1, 5, 0, '#7ddc6a'); V.set(0, 5, 1, '#5ccf4a'); },
+  blink(V) { for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) for (let z = -2; z <= 2; z++) { const d = Math.abs(x) + Math.abs(y) + Math.abs(z) * 1.6; if (d <= 4.5) V.set(x, y, z, d < 1.8 ? '#f6e8ff' : d < 3.2 ? '#b26bff' : '#6a2fb8'); } },
+  snowball(V) { sphere(V, 0, 0, 0, 3, (x, y, z) => (x + y - z > 1 ? '#ffffff' : hsh(x, y, z) > 0.6 ? '#dbe8f4' : '#f4f9ff')); },
+  potion(V, it) {
+    const c = C(it.col || '#ff4a6a');
+    sphere(V, 0, 0, 0, 3.7, (x, y, z, d) => (d > 0.82 ? (y > 1 ? '#e8f4ff' : kc(c, 0.75)) : y > 1 ? '#d8ecff' : (x < 0 && y > -2 && z < 0) ? kc(c, 1.35) : c));
+    V.box(-1, 3, -1, 0, 5, 0, (x, y) => (y === 3 ? kc(c, 1.15) : '#cfe6f6')); V.box(-2, 6, -2, 1, 6, 1, '#e8f4ff'); V.box(-1, 7, -1, 0, 8, 0, '#8a5a2b');
+    V.set(-2, 1, -4, '#ffffff'); V.set(-3, 0, -3, '#ffffff');
+  },
+  apple(V) { sphere(V, 0, 0, 0, 3.7, (x, y, z, d) => (x < 0 && y > 0 && z < 0 ? '#fff2a0' : d > 0.88 ? '#d49a10' : '#f5c728')); V.set(0, 3, 0, null); V.box(0, 3, 0, 0, 5, 0, '#6a4a2a'); V.box(1, 5, 0, 2, 5, 1, '#5ccf4a'); V.set(3, 6, 1, '#7ddc6a'); },
+  arrow(V) {
+    V.box(0, -9, 0, 0, 9, 0, (x, y) => (y & 1 ? '#a07040' : '#b8844c'));
+    V.box(-1, 10, -1, 1, 10, 1, '#9aa4b0'); V.box(0, 11, -1, 0, 11, 1, '#c8d0da'); V.box(-1, 11, 0, 1, 11, 0, '#c8d0da'); V.set(0, 12, 0, '#ffffff');
+    for (let y = -9; y <= -5; y++) { const f = y === -9 || y === -5 ? 1 : 2; for (let i = 1; i <= f; i++) { V.set(i, y, 0, y === -7 ? '#ff5050' : '#f0f0f0'); V.set(-i, y, 0, y === -7 ? '#ff5050' : '#f0f0f0'); V.set(0, y, i, '#e0e0e0'); V.set(0, y, -i, '#e0e0e0'); } }
+  },
+  trapit(V) { V.box(-5, -2, -5, 4, -1, 4, (x, y) => (y === -1 ? '#6a6e76' : '#4a4e56')); for (const [x, z] of [[-3, -3], [2, -3], [-3, 2], [2, 2], [0, 0]]) { V.box(x - 1, 0, z - 1, x, 1, z, '#c8d0da'); V.box(x - 1, 2, z - 1, x, 3, z - 1, '#e0e6ec'); V.set(x, 4, z, '#ffffff'); } },
+};
+// voxel hoá hình 16×16 (dày 2, mép sáng/tối) – cho vật phẩm chưa có mẫu riêng
+function voxSprite(V, id, team) {
+  const P = sprite(id, team);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const p = P[y * 16 + x]; if (!p) continue; const c = [p[0] / 255, p[1] / 255, p[2] / 255]; V.set(x - 8, 15 - y - 8, -1, c); V.set(x - 8, 15 - y - 8, 0, kc(c, 0.85)); }
+}
+export function buildItem(id, team = 0) {
+  const it = ITEMS[id] || { sprite: id }; const V = new Vox(); const s = it.sprite || id;
+  const f = s === 'baxe' ? (v) => ITEM_BUILD.axe(v, it, team, true) : ITEM_BUILD[s] ? (v) => ITEM_BUILD[s](v, it, team) : null;
+  if (f) f(V); else voxSprite(V, id, team);
+  return V.mesh(PX, 0.08);
+}
