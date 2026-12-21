@@ -21,7 +21,7 @@ export const KILLFX = [
   { id: 'blocks', vi: 'Mưa khối', en: 'Block rain', lvl: 30 },
 ];
 const DEF = { xp: 0, level: 1, skin: 'scout', tone: 0, aura: 'none', killfx: 'poof', stats: { matches: 0, wins: 0, kills: 0, finals: 0, beds: 0, deaths: 0, placed: 0, broken: 0, voids: 0, time: 0, best: 0 }, camp: {}, prac: {}, daily: {},
-  set: { sens: 1, fov: 78, cam: 0, autoJump: true, invertY: false, quality: 1, bob: true, shake: true, hints: true, autoSprint: false }, seen: {} };
+  set: { sens: 1, fov: 78, cam: 0, autoJump: true, invertY: false, quality: (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 0 : 1, bob: true, shake: true, hints: true, autoSprint: false }, seen: {} };
 export function loadProfile() { const p = Hub.get('profile', null); const o = JSON.parse(JSON.stringify(DEF)); if (p) { Object.assign(o, p); o.stats = Object.assign({}, DEF.stats, p.stats || {}); o.set = Object.assign({}, DEF.set, p.set || {}); o.camp = p.camp || {}; o.prac = p.prac || {}; o.daily = p.daily || {}; o.seen = p.seen || {}; } return o; }
 export function saveProfile(p) { Hub.set('profile', p); }
 export const xpNeed = (lv) => 120 + (lv - 1) * 45;
