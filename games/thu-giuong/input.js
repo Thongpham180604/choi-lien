@@ -103,8 +103,8 @@ export class Input {
         // đường cong tăng tốc: kéo chậm = ngắm tinh, vuốt nhanh = quay người nhanh (điện thoại & iPad)
         const now = performance.now(), el = Math.max(4, Math.min(50, now - (T.lt || now - 16))); T.lt = now;
         const v = Math.hypot(dx, dy) / el; T.v = T.v == null ? v : T.v + (v - T.v) * 0.5; // px/ms đã làm mượt
-        const acc = 1 + 0.9 * Math.min(1, Math.max(0, (T.v - 0.25) / 1.6)); const scr = Math.min(1.25, Math.max(0.85, 820 / Math.max(320, Math.min(this.zones[T.zi] ? this.zones[T.zi].w : 820, 1400))));
-        const k = 0.0047 * this.sens * acc * scr; this.ctl[T.zi].lx += dx * k; this.ctl[T.zi].ly += dy * k * 0.92 * (this.invertY ? -1 : 1);
+        const acc = 1 + 1.0 * Math.min(1, Math.max(0, (T.v - 0.25) / 1.5)); const scr = Math.min(1.25, Math.max(0.85, 820 / Math.max(320, Math.min(this.zones[T.zi] ? this.zones[T.zi].w : 820, 1400))));
+        const k = 0.0052 * this.sens * acc * scr; this.ctl[T.zi].lx += dx * k; this.ctl[T.zi].ly += dy * k * 0.92 * (this.invertY ? -1 : 1);
       }
       else if (T.kind === 'btn' && T.a === 'attack') { // kéo trên nút tấn công cũng xoay nhìn
         if (T.px != null) { const k = 0.005 * this.sens; this.ctl[T.zi].lx += (x - T.px) * k; this.ctl[T.zi].ly += (y - T.py) * k * (this.invertY ? -1 : 1); } T.px = x; T.py = y; }

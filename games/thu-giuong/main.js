@@ -19,6 +19,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BOT_NAMES = ['Mèo Ú', 'Tí Sún', 'Cò Lửa', 'Bin Bin', 'Gấu Mập', 'Sóc Nâu', 'Kiến Lửa', 'Cáo Bạc', 'Rồng Con', 'Ốc Sên', 'Bắp Rang', 'Củ Cải', 'Na Na', 'Tôm Hùm', 'Mít Tơ', 'Cú Mèo', 'Bò Sữa', 'Chuột Chũi', 'Vịt Bầu', 'Khỉ Con'];
 const OR = () => window.TGOrient;
+const FONTS = [];
 
 class App {
   constructor() {
@@ -26,7 +27,7 @@ class App {
     this.atlas = buildAtlas(); this.r = new Renderer(this.cv); this.r.setAtlas(this.atlas);
     this.scene = new Scene(this.r); this.scene.setAtlasCanvas(this.atlas);
     this.ctx2 = this.hud2.getContext('2d');
-    this.views = []; this.huds = []; this.shops = []; this.humans = []; this.cams = []; this.dmgNums = []; this.state = 'menu'; this.paused = false; this.def = null; this.game = null;
+    this.twC = new Map(); this.views = []; this.huds = []; this.shops = []; this.humans = []; this.cams = []; this.dmgNums = []; this.state = 'menu'; this.paused = false; this.def = null; this.game = null;
     this.touchRoot = document.createElement('div'); this.touchRoot.className = 'touch'; this.uiRoot.appendChild(this.touchRoot);
     this.viewRoot = document.createElement('div'); this.viewRoot.className = 'views'; this.uiRoot.appendChild(this.viewRoot);
     this.ui = new UI(this.uiRoot, this);
@@ -221,7 +222,7 @@ class App {
       },
       bedBroken: (team, by, silent) => {
         const bd = app.game.map.teams[team].bed; if (bd) { S().blockBurst(bd[0], bd[1], bd[2], woolOf(team), 30); S().blockBurst(bd[3], bd[4], bd[5], B.PLANK, 20); }
-        app.huds.forEach((h, i) => { const p = app.humans[i]; if (p.team === team) { h.announce(T('GIƯỜNG ĐÃ BỊ PHÁ!', 'BED DESTROYED!'), T('Bạn sẽ không hồi sinh nữa', 'You will no longer respawn'), '#ff4d4d', 3.2); Audio.play('bedLost'); } else if (!silent) { h.announce(T('Giường đội ', 'Bed of team ') + L(TEAMS[team]) + T(' bị phá', ' destroyed'), by ? T('bởi ', 'by ') + by.name : '', TEAMS[team].col, 2.6); Audio.play(by && hum(by) ? 'bedWin' : 'phase'); } });
+        app.huds.forEach((h, i) => { const p = app.humans[i]; if (p.team === team) { h.announce(T('GIƯỜNG ĐÃ BỊ PHÁ!', 'BED DESTROYED!'), T('Bạn sẽ không hồi sinh nữa', 'You will no longer respawn'), '#ff4d4d', 3.2); Audio.play('bedLost'); if (app.prof.set.shake && app.cams[i]) app.cams[i].shake = Math.min(1.2, app.cams[i].shake + 0.6); Hub.vibrate([40, 60, 40]); } else if (!silent) { h.announce(T('Giường đội ', 'Bed of team ') + L(TEAMS[team]) + T(' bị phá', ' destroyed'), by ? T('bởi ', 'by ') + by.name : '', TEAMS[team].col, 2.6); Audio.play(by && hum(by) ? 'bedWin' : 'phase'); } });
         feedAll(`🛏 ${T('Giường', 'Bed')} <b style="color:${tc(team)}">${L(TEAMS[team])}</b> ${by ? '← ' + nm(by) : T('sụp đổ', 'collapsed')}`);
         if (by && hum(by)) { Hub.unlock('bed1'); Hub.vibrate([20, 40, 20]); }
       },
@@ -326,6 +327,8 @@ class App {
     const g = this.game, d = this.def; this.matchT += dt;
     // gợi ý / nút cửa hàng
     this.humans.forEach((p, i) => {
+      // đếm ngược hồi sinh 3-2-1 có tiếng
+      if (!p.alive && !p.elim && p.respawnT > 0) { const n = Math.ceil(p.respawnT); if (n !== p.cdBeep && n <= 3) { p.cdBeep = n; if (i === 0 || this.humans.length === 1) Audio.play('count', null, 0, 0, 0); } } else if (p.alive && p.cdBeep) { p.cdBeep = 0; }
       const k = p.alive ? this.nearKiosk(p) : null; const h = this.huds[i];
       if (this.input.touchOn && this.input.tz && this.input.tz[i]) this.input.tz[i].btn.shop.classList.toggle('show', !!k);
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
@@ -559,7 +562,7 @@ class App {
         const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z); if (d > (ally ? 60 : 24)) continue;
         if (!ally && d > 6 && !g.world.los(cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z)) continue;
         const s = this.project(p.x, p.y + 2.15, p.z, R); if (!s) continue; const a = Math.max(0.35, 1 - d / 30);
-        c.globalAlpha = a; c.font = '700 ' + Math.round(13 - Math.min(4, d / 8)) + 'px system-ui,sans-serif'; const tw = c.measureText(p.name).width + 10;
+        c.globalAlpha = a; const fs = Math.round(13 - Math.min(4, d / 8)); c.font = FONTS[fs] || (FONTS[fs] = '700 ' + fs + 'px system-ui,sans-serif'); const mk = fs + p.name; let tw = this.twC.get(mk); if (tw == null) { tw = c.measureText(p.name).width + 10; if (this.twC.size > 300) this.twC.clear(); this.twC.set(mk, tw); }
         c.fillStyle = 'rgba(10,14,24,.55)'; c.fillRect(s[0] - tw / 2, s[1] - 9, tw, 17); c.fillStyle = TEAMS[p.team].col; c.fillText(p.name, s[0], s[1]);
         if (!ally || p.hp < p.maxHp) { const bw = 36; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(s[0] - bw / 2, s[1] + 10, bw, 4); c.fillStyle = p.hp > p.maxHp * 0.5 ? '#4ee07a' : p.hp > p.maxHp * 0.25 ? '#ffc93c' : '#ff4d4d'; c.fillRect(s[0] - bw / 2, s[1] + 10, bw * Math.max(0, p.hp) / p.maxHp, 4); }
       }

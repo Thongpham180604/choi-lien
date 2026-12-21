@@ -163,3 +163,17 @@ test('mesher: chạy lại trên cùng đoạn cho kết quả giống hệt (b�
   assert.ok(a && a.opq && a.opq.n > 0);
   assert.deepEqual([...a.opq.v], [...b.opq.v]); assert.deepEqual([...a.opq.i], [...b.opq.i]);
 });
+test('bắc cầu: giữ nút đặt khối trên cảm ứng tự nối cầu dưới chân, ngồi lùi trên máy tính cũng bắc được', () => {
+  for (const mode of ['touch', 'desk']) {
+    const c = COURSES[0]; const g = new Game({ build: courseBuilder(c), noPhases: true, infinite: true, noGens: true, noWin: true, respawnAlways: true, noBeds: true, voidY: G - 14 });
+    const p = g.addPlayer({ name: 'A', team: 0, human: 0 }); p.sel = p.inv.findIndex((s) => s && s.id === 'wool');
+    const gl = g.map.goal, st = g.map.start; const yawTo = Math.atan2(-(gl[0] - p.x), -(gl[2] - p.z)); let deaths = 0;
+    for (let i = 0; i < 60 * 12; i++) {
+      if (mode === 'touch') { p.assist = true; p.yaw = yawTo; p.pitch = -0.15; p.ctl.mz = 1; p.ctl.use = true; p.ctl.edge = p.onGround; }
+      else { p.yaw = yawTo + Math.PI; p.pitch = -1.25; p.ctl.mz = -1; p.ctl.sneak = true; p.ctl.use = true; }
+      const was = p.alive; g.step(1 / 60); if (was && !p.alive) deaths++;
+    }
+    assert.equal(deaths, 0, mode + ': không rơi');
+    assert.ok(Math.hypot(p.x - st[0], p.z - st[2]) > 12, mode + ': đi được xa ' + Math.hypot(p.x - st[0], p.z - st[2]).toFixed(1));
+  }
+});

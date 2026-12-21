@@ -201,7 +201,7 @@ export class Game {
     const w = this.world, c = idle ? IDLE : p.ctl;
     const T = this.teams[p.team];
     let spd = p.sneak ? SNEAK : p.sprint ? SPRINT : WALK;
-    if (p.eff.speed) spd *= 1.3; if (p.eff.boost) spd *= 1.35; if (p.eff.slow) spd *= 0.5; if (p.shieldUp) spd *= 0.6; if (p.draw > 0) spd *= 0.55;
+    if (p.eff.speed) spd *= 1.3; if (p.eff.boost) spd *= 1.35; if (p.eff.slow) spd *= 0.5; if (p.shieldUp) spd *= 0.6; if (p.draw > 0) spd *= 0.55; if (p.bridgeT > 0) { p.bridgeT -= dt; spd = Math.min(spd, 1.9); }
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     let mx = c.mx || 0, mz = c.mz || 0; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const tx = (fx * mz + rx * mx) * spd, tz = (fz * mz + rz * mx) * spd;
@@ -409,7 +409,7 @@ export class Game {
   assistPlace(p) {
     const w = this.world; if (!p.assist && !p.bot && !(p.human >= 0 && p.pitch < -0.45)) return null;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-    const by = Math.floor(p.y - 0.01) - (p.onGround ? 1 : 1);
+    const by = Math.floor(p.y - 0.98); // ô ngay dưới chân (trước đây lệch xuống 1 tầng → cầu cảm ứng không nối được)
     const cands = [[Math.floor(p.x), by, Math.floor(p.z)], [Math.floor(p.x + fx * 0.9), by, Math.floor(p.z + fz * 0.9)], [Math.floor(p.x + fx * 0.5), by, Math.floor(p.z)], [Math.floor(p.x), by, Math.floor(p.z + fz * 0.5)]];
     if (p.pitch > 0.9) return null;
     for (const [x, y, z] of cands) { if (w.get(x, y, z)) continue; if (this.hasNeighbor(x, y, z)) return { x, y, z }; }
@@ -429,8 +429,10 @@ export class Game {
       // nhắm vào khối ngay dưới chân khi đang đứng trên nó → thử ô hỗ trợ
       t = null;
     }
-    if (!t) t = this.assistPlace(p);
+    let assisted = false; if (!t) { t = this.assistPlace(p); assisted = !!t; }
     if (!t || !this.canPlaceAt(t.x, t.y, t.z, p)) return false;
+    // cầu tự động (cảm ứng): đi chậm lại như khi bắc cầu thật, không chạy băng băng
+    if (assisted && p.assist) p.bridgeT = 0.7;
     return this.placeBlock(p, slot, it, t.x, t.y, t.z);
   }
   placeBlock(p, slot, it, x, y, z) {

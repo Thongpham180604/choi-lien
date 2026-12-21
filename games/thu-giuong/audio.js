@@ -1,5 +1,6 @@
 // Thủ Giường – âm thanh tự sinh (Web Audio): tiếng bước, đặt/phá khối, đòn đánh, nổ, nhạc nền nhẹ
 const SLUG = 'thu-giuong';
+let pickT = 0, pickN = 0;
 let ctx = null, master = null, sfx = null, mus = null, noiseBuf = null, listener = { x: 0, y: 0, z: 0, yaw: 0 }, ok = false;
 function settings() { try { return window.HubCore.settings(); } catch (e) { return { sfx: 1, music: 0.6, muted: {} }; } }
 export function ensure() {
@@ -51,7 +52,12 @@ export function play(name, x, y, z, arg) {
     case 'dig': { o = spatial(x, y, z, 0.25); if (!o) return; noise(o, 0.07, 0.5, 'bandpass', (MAT(arg) === 'stone' ? 1700 : 800) * R(), null, 0, 1.6); break; }
     case 'break': { o = spatial(x, y, z, 0.5); if (!o) return; const m = MAT(arg); noise(o, 0.22, 0.7, 'lowpass', m === 'glass' ? 4000 : m === 'stone' ? 2200 : 1100, 300); if (m === 'glass') { tone(o, 2400, 0.15, 'sine', 0.15, 1800); tone(o, 3100, 0.12, 'sine', 0.1, 2600, 0.03); } else tone(o, 110 * R(), 0.12, 'triangle', 0.3, 60); break; }
     case 'swing': { o = spatial(x, y, z, 0.18); if (!o) return; noise(o, 0.14, 0.5, 'bandpass', 900, 2600, 0, 1.2); break; }
-    case 'hit': { o = spatial(x, y, z, 0.6); if (!o) return; noise(o, 0.08, 0.8, 'lowpass', 2200, 400); tone(o, 220 * R(), 0.1, 'square', 0.18, 90); if (arg) { tone(o, 880, 0.08, 'square', 0.12, 1320); noise(o, 0.12, 0.5, 'highpass', 3000); } break; }
+    case 'hit': { // đòn trúng: tiếng "bịch" trầm + thân tiếng + tiếng tách ngắn; chí mạng thêm tiếng chém sắc
+      o = spatial(x, y, z, 0.62); if (!o) return; const r = R();
+      tone(o, 150 * r, 0.11, 'sine', 0.55, 55, 0, 0.002); noise(o, 0.09, 0.75, 'bandpass', 1300 * r, 500, 0, 1.1); noise(o, 0.025, 0.5, 'highpass', 4200);
+      tone(o, 240 * r, 0.07, 'square', 0.08, 110);
+      if (arg) { noise(o, 0.16, 0.45, 'bandpass', 5200, 2600, 0.01, 3); tone(o, 1180, 0.1, 'triangle', 0.13, 1760, 0.01); }
+      break; }
     case 'hurt': { o = spatial(x, y, z, 0.5); if (!o) return; tone(o, 330 * R(), 0.16, 'square', 0.12, 160); tone(o, 250 * R(), 0.18, 'sawtooth', 0.06, 120, 0.02); break; }
     case 'block': { o = spatial(x, y, z, 0.5); if (!o) return; tone(o, 520, 0.1, 'square', 0.15, 380); noise(o, 0.06, 0.5, 'bandpass', 2500, null, 0, 3); break; }
     case 'death': { o = spatial(x, y, z, 0.6); if (!o) return; [392, 311, 233].forEach((f, i) => tone(o, f, 0.22, 'square', 0.12, f * 0.8, i * 0.09)); break; }
@@ -77,7 +83,10 @@ export function play(name, x, y, z, arg) {
     case 'buy': o = spatial(null, 0, 0, 0.45); tone(o, 988, 0.08, 'square', 0.15); tone(o, 1319, 0.16, 'square', 0.15, null, 0.07); break;
     case 'poor': o = spatial(null, 0, 0, 0.4); tone(o, 220, 0.18, 'square', 0.15, 160); break;
     case 'upgrade': o = spatial(null, 0, 0, 0.45); [523, 659, 784, 1047].forEach((f, i) => tone(o, f, 0.14, 'triangle', 0.25, null, i * 0.06)); break;
-    case 'pickup': { o = spatial(null, 0, 0, 0.22); const f = [660, 880, 1175, 1400][arg || 0]; tone(o, f * R(), 0.07, 'sine', 0.3, f * 1.4); break; }
+    case 'pickup': { // nhặt liên tiếp: cao dần từng nửa cung (vui tai khi đứng ở máy phát)
+      const now = ctx.currentTime; pickN = now - pickT < 0.45 ? Math.min(pickN + 1, 9) : 0; pickT = now;
+      if (pickN > 2 && Math.random() < 0.35) return; // quá dày thì bỏ bớt
+      o = spatial(null, 0, 0, 0.2); const f = [660, 880, 1175, 1400][arg || 0] * Math.pow(2, pickN / 12); tone(o, f, 0.07, 'sine', 0.3, f * 1.4); tone(o, f * 2, 0.05, 'sine', 0.06, null, 0.015); break; }
     case 'click': o = spatial(null, 0, 0, 0.3); tone(o, 760, 0.04, 'square', 0.1); break;
     case 'hitmark': o = spatial(null, 0, 0, 0.35); tone(o, 1500, 0.05, 'square', 0.12, 1100); break;
     case 'kill': o = spatial(null, 0, 0, 0.5); tone(o, 784, 0.1, 'square', 0.15); tone(o, 1175, 0.18, 'square', 0.15, null, 0.08); break;
