@@ -15,6 +15,15 @@ export const ICO = {
   clock: '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path stroke="currentColor" stroke-width="1.6" d="M6 3v3.4l2 1.4"/></svg>',
   pause: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 2h2v8H3zm4 0h2v8H7z"/></svg>',
 };
+// [ui] cỡ giao diện: Nhỏ / Vừa / Lớn (prof.set.ui = 0/1/2, mặc định 1) nhân với tỉ lệ theo khung nhìn
+export const UI_K = [0.85, 1, 1.18];
+export const uiK = (set) => UI_K[set && set.ui != null ? set.ui : 1] || 1;
+// đơn vị --u của HUD (px): 1 ở 1280×720 máy tính → ô vật phẩm 56 px; to dần theo màn hình (≈ 40% chiều ngang như các game cùng thể loại);
+// cảm ứng: theo chiều cao (điện thoại ngang ≈ 0.82 → ô 46 px), không nhỏ hơn mức chạm 44 px
+export function hudUnit(w, h, touch, split, k) {
+  const u = touch ? Math.min(w / 1030, h / 470, w * 0.56 / 540) : Math.min(h / 720, w * (split ? 0.85 : 0.5) / 540);
+  return Math.max(touch ? 0.78 : 0.8, Math.min(touch ? 1.6 : 2.4, u)) * k;
+}
 export const fmtT = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 export class Hud {
@@ -24,7 +33,7 @@ export class Hud {
       <div class="hurt"></div><div class="vig"></div>
       <div class="topl"><div class="res"></div><div class="tm">${ICO.clock}<b></b><span></span></div></div>
       <div class="teams"></div>
-      <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">${ICO.pause}</button><canvas class="mm" width="132" height="132"></canvas></div>
+      <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">${ICO.pause}</button><canvas class="mm" width="150" height="150"></canvas></div>
       <div class="feed"></div>
       <div class="xh"><i></i><b class="hm"></b><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg></div>
       <div class="ann"><b></b><span></span></div>
@@ -56,8 +65,16 @@ export class Hud {
   hit(crit) { const h = this.el.hm; h.classList.remove('on', 'crit'); void h.offsetWidth; h.classList.add('on'); if (crit) h.classList.add('crit'); }
   hurt(a) { this.hurtV = Math.min(1, this.hurtV + 0.25 + a * 0.05); }
   tip(html, ms = 5000) { const t = this.el.tip; t.innerHTML = html; t.hidden = false; clearTimeout(this.tipT); if (ms) this.tipT = setTimeout(() => { t.hidden = true; }, ms); }
+  // [ui] đặt --u cho khung nhìn này (chỉ khi kích thước/cài đặt đổi)
+  scale() {
+    const a = this.app, r = a.rects && a.rects[this.hi]; if (!r) return; const k = uiK(a.prof.set), touch = !!(a.input && a.input.touchOn), key = r.w + 'x' + r.h + ':' + k + ':' + touch + ':' + a.rects.length + ':' + (a.game && a.game.teams ? a.game.teams.length : 0);
+    if (this.last.uk === key) return; this.last.uk = key;
+    this.u = hudUnit(r.w, r.h, touch, a.rects.length > 1, k); this.v.style.setProperty('--u', this.u.toFixed(3) + 'px');
+    const nT = a.game && a.game.teams ? a.game.teams.filter(Boolean).length : 4; this.v.classList.toggle('tight', r.w < (620 + 74 * nT) * this.u); this.v.classList.toggle('rail', r.h < 520 && r.w >= 560);
+    const mw = Math.round((touch ? 132 : 150) * this.u * Math.min(2, devicePixelRatio || 1)); if (this.el.mm.width !== mw) { this.el.mm.width = this.el.mm.height = mw; }
+  }
   update(dt, g, p) {
-    const L = this.last, el = this.el;
+    const L = this.last, el = this.el; this.scale();
     // tài nguyên
     for (let i = 0; i < 4; i++) { if (L['r' + i] !== p.res[i]) { if (L['r' + i] != null && p.res[i] > L['r' + i]) { const c = this.resB[i].parentNode; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } L['r' + i] = p.res[i]; this.resB[i].textContent = p.res[i]; } }
     // đồng hồ
@@ -108,7 +125,7 @@ export class Hud {
   prompt(txt) { if (this.last.pr === txt) return; this.last.pr = txt; this.el.prompt.innerHTML = txt || ''; this.el.prompt.classList.toggle('on', !!txt); }
   // ---------- bản đồ nhỏ ----------
   minimap(g, p, app) {
-    const cv = this.el.mm, x = cv.getContext('2d'); const W = cv.width;
+    const cv = this.el.mm, x = cv.getContext('2d'); const W = cv.width, f = W / 132;
     if (!app.mmCanvas) return;
     const R = 44; // bán kính khối hiển thị
     x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.clip();
@@ -116,11 +133,11 @@ export class Hud {
     x.translate(W / 2, W / 2); x.rotate(p.yaw); const s = W / (R * 2);
     x.imageSmoothingEnabled = false; x.drawImage(app.mmCanvas, -p.x * s, -p.z * s, app.mmCanvas.width * s, app.mmCanvas.height * s);
     // giường
-    for (const Tm of g.teams) { if (!Tm || !Tm.bed) continue; const b = g.map.teams[Tm.id].bed; x.fillStyle = TEAMS[Tm.id].col; x.strokeStyle = '#fff'; x.lineWidth = 1.5; const bx = (b[0] + 1 - p.x) * s, bz = (b[2] + 1 - p.z) * s; x.fillRect(bx - 4, bz - 4, 8, 8); x.strokeRect(bx - 4, bz - 4, 8, 8); }
-    for (const q of g.players) { if (!q.alive || q === p) continue; if (q.team !== p.team && (q.eff.invis && !q.eff.revealed)) continue; if (q.team !== p.team && Math.hypot(q.x - p.x, q.z - p.z) > 30) continue; x.fillStyle = TEAMS[q.team].col; x.beginPath(); x.arc((q.x - p.x) * s, (q.z - p.z) * s, q.dummy ? 2 : 3.2, 0, 6.283); x.fill(); }
+    for (const Tm of g.teams) { if (!Tm || !Tm.bed) continue; const b = g.map.teams[Tm.id].bed; x.fillStyle = TEAMS[Tm.id].col; x.strokeStyle = '#fff'; x.lineWidth = 1.5 * f; const bx = (b[0] + 1 - p.x) * s, bz = (b[2] + 1 - p.z) * s; x.fillRect(bx - 4 * f, bz - 4 * f, 8 * f, 8 * f); x.strokeRect(bx - 4 * f, bz - 4 * f, 8 * f, 8 * f); }
+    for (const q of g.players) { if (!q.alive || q === p) continue; if (q.team !== p.team && (q.eff.invis && !q.eff.revealed)) continue; if (q.team !== p.team && Math.hypot(q.x - p.x, q.z - p.z) > 30) continue; x.fillStyle = TEAMS[q.team].col; x.beginPath(); x.arc((q.x - p.x) * s, (q.z - p.z) * s, (q.dummy ? 2 : 3.2) * f, 0, 6.283); x.fill(); }
     x.restore();
     // mũi tên bản thân
-    x.save(); x.translate(W / 2, W / 2); x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2); x.lineTo(-5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
-    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.stroke();
+    x.save(); x.translate(W / 2, W / 2); x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.beginPath(); x.scale(f, f); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(0, 2); x.lineTo(-5, 5); x.closePath(); x.fill(); x.stroke(); x.restore();
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2 * f; x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.stroke();
   }
 }

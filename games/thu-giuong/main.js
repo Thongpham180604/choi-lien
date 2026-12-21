@@ -592,24 +592,25 @@ class App {
   }
   // ---------- lớp 2D: tên, máu, số sát thương, nhãn máy phát ----------
   // bảng tên: viên thuốc tối, chấm màu đội, cấp giáp, thanh máu có phần "vừa mất" trôi chậm
-  nameTag(c, p, x, y, d, ally) {
+  nameTag(c, p, x, y, d, ally, u = 1) {
     // phần chữ + nền được vẽ sẵn vào canvas nhỏ (đổi khi tên/cỡ/đội đổi) → mỗi khung chỉ 1 drawImage
-    const fs = Math.round(13 - Math.min(4, d / 8)), k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
+    // [ui] cỡ chữ theo --u của khung nhìn (to hơn, dễ đọc trên máy lớn/điện thoại)
+    const fs = Math.round((15.5 - Math.min(4.5, d / 7)) * u), k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
     let tg = p._tag; if (!tg || tg.key !== key) {
       const cv = (tg && tg.cv) || document.createElement('canvas'); const g = cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
-      const tw = Math.ceil(g.measureText(p.name).width + 22), h = fs + 6; cv.width = Math.ceil(tw * k); cv.height = Math.ceil(h * k); g.setTransform(k, 0, 0, k, 0, 0);
-      const col = TEAMS[p.team].col; g.fillStyle = 'rgba(8,12,22,.62)'; rrect(g, 0, 0, tw, h, h / 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(8, h / 2, 3.2, 0, 6.283); g.fill();
-      g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name, tw / 2 + 5, h / 2 + 0.5);
+      const tw = Math.ceil(g.measureText(p.name).width + fs * 1.7), h = Math.round(fs * 1.5); cv.width = Math.ceil(tw * k); cv.height = Math.ceil(h * k); g.setTransform(k, 0, 0, k, 0, 0);
+      const col = TEAMS[p.team].col; g.fillStyle = 'rgba(8,12,22,.62)'; rrect(g, 0, 0, tw, h, h / 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(fs * 0.62, h / 2, fs * 0.25, 0, 6.283); g.fill();
+      g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name, tw / 2 + fs * 0.38, h / 2 + 0.5);
       tg = p._tag = { key, cv, w: tw, h };
     }
     const h = tg.h, y0 = y - h / 2; c.drawImage(tg.cv, x - tg.w / 2, y0, tg.w, h);
     if (!ally || p.hp < p.maxHp) {
-      const bw = 42, bh = 5, bx = x - bw / 2, by = y0 + h + 3; const f = Math.max(0, p.hp) / p.maxHp;
+      const bw = Math.round(50 * u), bh = Math.max(4, Math.round(6 * u)), bx = x - bw / 2, by = y0 + h + 3 * u; const f = Math.max(0, p.hp) / p.maxHp;
       p._hpS = p._hpS == null || p._hpS < f ? f : p._hpS + (f - p._hpS) * 0.06;
       c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       if (p._hpS > f) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(bx, by, bw * p._hpS, bh); }
       c.fillStyle = f > 0.5 ? '#4ee07a' : f > 0.25 ? '#ffc93c' : '#ff4d4d'; c.fillRect(bx, by, bw * f, bh); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw * f, 1.5);
-      if (p.armor) { const ac = ['', '#9aa0a6', '#e9eef4', '#5be6ef', '#ffcc33'][Math.min(4, p.armor)]; c.fillStyle = ac; c.beginPath(); c.moveTo(bx - 9, by - 2); c.lineTo(bx - 4, by - 2); c.lineTo(bx - 4, by + 3); c.lineTo(bx - 6.5, by + 6); c.lineTo(bx - 9, by + 3); c.closePath(); c.fill(); }
+      if (p.armor) { const ac = ['', '#9aa0a6', '#e9eef4', '#5be6ef', '#ffcc33'][Math.min(4, p.armor)]; c.fillStyle = ac; c.beginPath(); c.moveTo(bx - 10 * u, by - 2 * u); c.lineTo(bx - 4 * u, by - 2 * u); c.lineTo(bx - 4 * u, by + 3.5 * u); c.lineTo(bx - 7 * u, by + 7 * u); c.lineTo(bx - 10 * u, by + 3.5 * u); c.closePath(); c.fill(); }
     }
   }
   // nhãn máy phát: tên + cấp, vòng tiến độ và số giây
@@ -625,7 +626,7 @@ class App {
     const t = this.r.time, lo = this.scene.lo;
     for (const d of this.dmgNums) {
       if (v.i != null && d.owner !== v.i) continue; const k = d.t; const s = this.project(d.x, d.y + (1 - Math.pow(1 - Math.min(1, k / 0.9), 2)) * 0.9, d.z, R); if (!s) continue;
-      const pop = k < 0.12 ? 1.6 - (k / 0.12) * 0.6 : 1; const fs = Math.round((d.big ? 21 : 16) * pop);
+      const pop = k < 0.12 ? 1.6 - (k / 0.12) * 0.6 : 1; const fs = Math.round((d.big ? 24 : 18) * pop * (this.tagU || 1)); // [ui]
       c.globalAlpha = Math.max(0, Math.min(1, (0.9 - k) / 0.3)); c.font = FONTS['d' + fs] || (FONTS['d' + fs] = '900 ' + fs + 'px system-ui,sans-serif');
       const x = s[0] + (d.vx || 0) * k; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 4; c.strokeText(d.txt, x, s[1]); c.fillStyle = d.col; c.fillText(d.txt, x, s[1]);
     }
@@ -657,19 +658,21 @@ class App {
   overlay2d(v, cam) {
     const c = this.ctx2, g = this.game, R = v.rect, k = this.d2; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    const me = v.p;
+    const me = v.p; const hd = this.huds[v.i]; const tu = this.tagU = Math.min(1.9, Math.max(0.85, (hd && hd.u) || 1)); // [ui] tỉ lệ chữ 2D theo khung nhìn
     if (this.state === 'match' || this.state === 'over') {
       for (const p of g.players) {
         if (!p.alive || p === me) continue; const ally = me && p.team === me.team; if (p.eff.invis && !p.eff.revealed && !ally) continue;
         const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z); if (d > (ally ? 60 : 24)) continue;
         if (!ally && d > 6 && !g.world.los(cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z)) continue;
-        const s = this.project(p.x, p.y + 2.15, p.z, R); if (!s) continue; const a = Math.max(0.35, 1 - d / 30);
-        c.globalAlpha = a; this.nameTag(c, p, s[0], s[1], d, ally);
+        const sm = g.clouds && g.clouds.length ? smokeVis(g.clouds, cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z) : 1; // [ui] tên bị khói che
+        if (sm <= 0.02 && !ally) continue;
+        const s = this.project(p.x, p.y + 2.15, p.z, R); if (!s) continue; const a = Math.max(0.35, 1 - d / 30) * (ally ? Math.max(0.3, sm) : sm);
+        c.globalAlpha = a; this.nameTag(c, p, s[0], s[1], d, ally, tu);
       }
       c.globalAlpha = 1;
       // nhãn người bán + máy phát
-      for (const ti of g.map.order || []) { const tg = g.map.teams[ti]; if (!tg || !tg.shop) continue; for (const [pos, lab] of [[tg.shop, T('CỬA HÀNG', 'SHOP')], [tg.upg, T('NÂNG CẤP', 'UPGRADES')]]) { if (!pos || pos[1] < 0) continue; const d = Math.hypot(pos[0] - cam.x, pos[2] - cam.z); if (d > 16) continue; const s = this.project(pos[0], pos[1] + 2.4, pos[2], R); if (!s) continue; c.globalAlpha = Math.min(1, (16 - d) / 5); c.font = '800 12px system-ui,sans-serif'; c.fillStyle = ti === (me && me.team) ? '#ffd24a' : '#ddd'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.strokeText(lab, s[0], s[1]); c.fillText(lab, s[0], s[1]); } }
-      for (const gn of g.gens) { if (gn.kind === 'team') continue; const d = Math.hypot(gn.x - cam.x, gn.z - cam.z); if (d > 40) continue; const s = this.project(gn.x, gn.y + 3.4, gn.z, R); if (!s) continue; c.globalAlpha = Math.min(1, (40 - d) / 10); this.genLabel(c, gn, s[0], s[1]); }
+      for (const ti of g.map.order || []) { const tg = g.map.teams[ti]; if (!tg || !tg.shop) continue; for (const [pos, lab] of [[tg.shop, T('CỬA HÀNG', 'SHOP')], [tg.upg, T('NÂNG CẤP', 'UPGRADES')]]) { if (!pos || pos[1] < 0) continue; const d = Math.hypot(pos[0] - cam.x, pos[2] - cam.z); if (d > 16) continue; const s = this.project(pos[0], pos[1] + 2.4, pos[2], R); if (!s) continue; c.globalAlpha = Math.min(1, (16 - d) / 5); c.font = '800 ' + Math.round(14 * tu) + 'px system-ui,sans-serif'; c.fillStyle = ti === (me && me.team) ? '#ffd24a' : '#ddd'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.strokeText(lab, s[0], s[1]); c.fillText(lab, s[0], s[1]); } }
+      for (const gn of g.gens) { if (gn.kind === 'team') continue; const d = Math.hypot(gn.x - cam.x, gn.z - cam.z); if (d > 40) continue; const s = this.project(gn.x, gn.y + 3.4, gn.z, R); if (!s) continue; c.globalAlpha = Math.min(1, (40 - d) / 10); c.save(); c.translate(s[0], s[1]); c.scale(tu * 1.12, tu * 1.12); this.genLabel(c, gn, 0, 0); c.restore(); }
       c.globalAlpha = 1;
       // số sát thương (nảy ra, trôi lên, tắt dần) + hiệu ứng 2D (chớp nổ, sao chí mạng, vệt trúng, vòng hồi sinh)
       this.fx2d(c, v, R, cam);
@@ -687,6 +690,20 @@ class App {
     return { app, get game() { return app.game; }, get state() { return app.state; }, quick: (q) => app.startQuick(Object.assign({ teams: 2, size: 1, diff: 1, theme: 0 }, q || {})), course: (i) => app.startCourse(i || 0), arena: () => app.startArena(), camp: (i) => app.startCampaign(i || 0), two: (q) => app.startTwo(Object.assign({ mode: 'vs', bots: 0, diff: 1, theme: 0 }, q || {})), menu: () => app.menu(),
       me: () => app.humans[0], fast: (n) => { for (let i = 0; i < n; i++) app.game.step(1 / 60); }, rich: () => { app.humans[0].res = [200, 100, 30, 30]; }, autoplay: (i, diff, role) => { const p = app.humans[i || 0]; p.bot = new Bot(app.game, p, diff == null ? 2 : diff, role || 'rush'); } };
   }
+}
+// [ui] độ nhìn thấy qua mây khói (gear.js/sim.js g.clouds): 0 = bị che hẳn, 1 = không có khói giữa mắt và mục tiêu
+// mây ≈ elip tâm (x, y+0.5, z), bán kính ngang r (lớn dần lúc nở như sim), nửa cao 2.5
+function smokeVis(cl, ax, ay, az, bx, by, bz) {
+  let vis = 1;
+  for (const c of cl) {
+    if (!(c.t > 0)) continue; const r = c.r * Math.min(1, (c.max - c.t) * 3 + 0.3), sy = r / 2.5; const cy = c.y + 0.5;
+    const px = ax - c.x, py = (ay - cy) * sy, pz = az - c.z, dx = bx - ax, dy = (by - ay) * sy, dz = bz - az;
+    const L2 = dx * dx + dy * dy + dz * dz || 1; const t = Math.max(0, Math.min(1, -(px * dx + py * dy + pz * dz) / L2));
+    const qx = px + dx * t, qy = py + dy * t, qz = pz + dz * t; const dd = Math.sqrt(qx * qx + qy * qy + qz * qz) / r;
+    const fade = c.t < 1 ? 1 - c.t : 0; // mây tan dần
+    if (dd < 1) vis = Math.min(vis, Math.max(fade, Math.min(1, (dd - 0.72) / 0.28)));
+  }
+  return Math.max(0, vis);
 }
 function rrect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 let app;

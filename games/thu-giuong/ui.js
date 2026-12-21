@@ -4,19 +4,27 @@ import { itemIcon, SKINS, warmIcons } from './atlas.js';
 import { DIFF } from './ai.js';
 import { CAMPAIGN, COURSES, dailyCfg, MODS } from './modes.js';
 import { AURAS, KILLFX, xpNeed, nextUnlock } from './prog.js';
-import { resIcon, ICO } from './hud.js';
+import { resIcon, ICO, uiK } from './hud.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const L = (o) => T(o.vi, o.en);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export class UI {
-  constructor(root, app) { this.root = root; this.app = app; this.layer = document.createElement('div'); this.layer.className = 'menus'; root.appendChild(this.layer); this.qs = app.prof.quick || { teams: 2, size: 1, diff: 1, theme: -1 }; }
+  constructor(root, app) { this.root = root; this.app = app; this.layer = document.createElement('div'); this.layer.className = 'menus'; root.appendChild(this.layer); this.qs = app.prof.quick || { teams: 2, size: 1, diff: 1, theme: -1 };
+    this.applyScale(); addEventListener('resize', () => this.applyScale()); if (window.TGOrient) window.TGOrient.onChange(() => this.applyScale()); }
+  // [ui] --m cho menu/tạm dừng theo cỡ màn hình × cài đặt "Cỡ giao diện"; báo cho phần cảm ứng
+  applyScale() {
+    const O = window.TGOrient || { w: innerWidth, h: innerHeight }; const k = uiK(this.app.prof.set);
+    const m = Math.max(0.9, Math.min(2, Math.min(O.w / 1100, O.h / 620))) * k; document.documentElement.style.setProperty('--m', m.toFixed(3) + 'px');
+    const inp = this.app.input; if (inp && inp.uiK !== k) { inp.uiK = k; inp.layoutTouch(); }
+  }
   clear() { this.layer.innerHTML = ''; this.layer.className = 'menus'; }
   click() { this.app.sfx('click'); }
   screen(cls, html) { this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
   bind(box, map) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); }
   // ---------- menu chính ----------
   main() {
+    this.applyScale();
     const a = this.app, p = a.prof; const need = xpNeed(p.level);
     const nu = nextUnlock(p.level);
     const box = this.screen('main', `
@@ -114,6 +122,7 @@ export class UI {
     const box = this.screen('panel', `
       <div class="ph"><button class="back" data-a="back">‹</button><h2>⚙️ ${T('Cài đặt', 'Settings')}</h2></div>
       <div class="form">
+        <label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
         ${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
         ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
         <label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
@@ -125,7 +134,7 @@ export class UI {
         ${tg('shake', T('Rung màn hình', 'Screen shake'))}
         ${tg('hints', T('Gợi ý trong trận', 'In-game hints'))}
       </div>`);
-    this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.settings(back); }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); } });
+    this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); } });
     box.addEventListener('input', (e) => { const r = e.target.closest('[data-k]'); if (!r) return; s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.dataset.k === 'sens' ? (+r.value).toFixed(2) : r.value; this.app.applySettings(); });
   }
   loading(txt) { this.screen('loading', `<div class="ld"><div class="spin"></div><p>${esc(txt)}</p></div>`); }

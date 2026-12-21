@@ -1,5 +1,7 @@
 // Thủ Giường – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
+import { hudUnit } from './hud.js'; // [ui]
 const O = () => window.TGOrient;
+const TL = { block: () => window.Hub.t('Đỡ', 'Block'), jump: () => window.Hub.t('Nhảy', 'Jump'), use: () => window.Hub.t('Đặt', 'Place'), sneak: () => window.Hub.t('Ngồi', 'Sneak'), shop: () => window.Hub.t('Mua', 'Shop') }; // [ui] nhãn nhỏ dưới biểu tượng
 export function newCtl() { return { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, lx: 0, ly: 0, sel: null, act: [], autoJump: false, clicks: 0 }; } // [combat] clicks: số cú bấm đánh chưa xử lý
 
 export class Input {
@@ -53,11 +55,12 @@ export class Input {
     this.touchOn = true; this.zones = zones; this.root.innerHTML = '';
     this.tz = zones.map((z, i) => {
       const el = document.createElement('div'); el.className = 'tz'; el.dataset.z = i; this.root.appendChild(el);
-      const mk = (cls, html, aria) => { const b = document.createElement('div'); b.className = 'tb ' + cls; b.innerHTML = html; b.setAttribute('role', 'button'); b.setAttribute('aria-label', aria); el.appendChild(b); return b; };
+      const mk = (cls, html, aria) => { const b = document.createElement('div'); b.className = 'tb ' + cls; b.innerHTML = html + (TL[aria] ? '<small>' + TL[aria]() + '</small>' : ''); b.setAttribute('role', 'button'); b.setAttribute('aria-label', aria); el.appendChild(b); return b; };
       const st = { el, stick: null, look: null, btn: {}, sx: 0, sy: 0, mx: 0, mz: 0, hold: {} };
       st.base = document.createElement('div'); st.base.className = 'stick'; st.base.innerHTML = '<i></i>'; el.appendChild(st.base);
       st.btn.jump = mk('bjump', labels.jump, 'jump'); st.btn.attack = mk('batk', labels.attack, 'attack'); st.btn.use = mk('buse', labels.use, 'use');
       st.btn.sneak = mk('bsneak', labels.sneak, 'sneak'); st.btn.shop = mk('bshop', labels.shop, 'shop'); st.btn.cam = mk('bcam', labels.cam, 'camera');
+      st.btn.block = mk('bblock', labels.block || '<span>🛡</span>', 'block'); // [ui] nút đỡ đòn (ẩn; hiện khi input.blockBtn = true → ctl.block khi giữ)
       return st;
     });
     this.layoutTouch();
@@ -68,15 +71,23 @@ export class Input {
     this.root.addEventListener('touchcancel', (e) => this.tEnd(e), opt);
     this.touches = new Map();
   }
+  // [ui] bố cục nút cảm ứng: to hơn (≥ 64 px), cụm ngón cái phải-dưới, nút góc máy cạnh bản đồ nhỏ; đặt --tcr (bề rộng cụm nút sát đáy) lên khung nhìn để thanh vật phẩm né sang trái
   layoutTouch() {
-    if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 };
+    if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 }; const k = this.uiK || 1;
+    const views = document.querySelectorAll('.views > .view');
     this.zones.forEach((z, i) => {
-      const st = this.tz[i]; const s = z.scale || 1; const el = st.el;
+      const st = this.tz[i]; const el = st.el;
+      const s = Math.max(this.zones.length > 1 ? 0.7 : 0.9, Math.min(1.4, Math.min(z.w / 800, z.h / 400))) * Math.max(0.92, k); z.s = s;
+      const u = hudUnit(z.w, z.h, true, this.zones.length > 1, k);
       el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; el.style.width = z.w + 'px'; el.style.height = z.h + 'px';
-      const R = (z.r ? sa.r : 0) + 14, Bt = sa.b + 12;
-      const pos = (b, r, bt, size) => { b.style.right = (R + r * s) + 'px'; b.style.bottom = (Bt + bt * s) + 'px'; b.style.width = b.style.height = (size * s) + 'px'; };
-      pos(st.btn.jump, 0, 0, 78); pos(st.btn.attack, 92, 30, 84); pos(st.btn.use, 8, 96, 68); pos(st.btn.sneak, 100, 128, 54); pos(st.btn.shop, 190, 132, 54); pos(st.btn.cam, 168, 4, 46);
-      st.btn.cam.style.bottom = (z.h - sa.t - 58 * s) + 'px'; st.btn.cam.style.right = (R + 112 * s) + 'px';
+      const split = this.zones.length > 1; const sr = z.r ? sa.r : 0, R = sr + 14, Bt = sa.b + 12 + (split ? Math.round(Math.max(44, 56 * u) + 22 * u + 10) : 0); // chia đôi: cụm nút đứng trên thanh vật phẩm
+      const pos = (b, r, bt, size) => { const px = Math.round(Math.max(64, size * s)); b.style.right = (R + r * s) + 'px'; b.style.bottom = (Bt + bt * s) + 'px'; b.style.top = ''; b.style.width = b.style.height = px + 'px'; b.style.setProperty('--bs', px + 'px'); };
+      pos(st.btn.jump, 0, 0, 96); pos(st.btn.attack, 104, 50, 108); pos(st.btn.use, 6, 108, 86); pos(st.btn.sneak, 124, 172, 70); pos(st.btn.shop, 206, 160, 72); pos(st.btn.block, 214, 0, 78);
+      const blk = !!this.blockBtn; st.btn.block.classList.toggle('show', blk);
+      // nút góc máy: bên trái nút tạm dừng + bản đồ nhỏ (132u + 8u + 52u, lề 12u)
+      const cs = Math.max(48, Math.round(54 * u)); const cb = st.btn.cam; cb.style.bottom = ''; cb.style.top = (sa.t + 12 * u) + 'px'; cb.style.right = (sr + 12 * u + 132 * u + 8 * u + Math.max(44, 52 * u) + 10) + 'px'; cb.style.width = cb.style.height = cs + 'px'; cb.style.setProperty('--bs', cs + 'px');
+      const bw = Math.round(150 * s); st.base.style.width = st.base.style.height = bw + 'px'; st.stickR = 58 * s;
+      const v = views[i]; if (v) { v.style.setProperty('--tcr', split ? '0px' : Math.round(R + (blk ? 298 : 212) * s + 8) + 'px'); v.classList.toggle('tsplit', split); }
     });
   }
   zoneAt(x, y) { for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i]; if (x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h) return i; } return 0; }
@@ -85,14 +96,14 @@ export class Input {
     for (const t of e.changedTouches) {
       const [x, y] = O().toLocal(t.clientX, t.clientY); const zi = this.zoneAt(x, y), z = this.zones[zi], st = this.tz[zi];
       const b = t.target.closest ? t.target.closest('.tb') : null;
-      if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam' }; const a = map[k];
+      if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam', bblock: 'block' }; const a = map[k];
         if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; b.classList.toggle('on', this.sneakToggle[zi]); }
         else if (a === 'shop' || a === 'cam') this.ctl[zi].act.push(a);
         else { st.hold[a] = t.identifier; if (a === 'attack') this.click(zi); } // [combat]
         b.classList.add('down'); this.touches.set(t.identifier, { kind: 'btn', a, b, zi }); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
       const lx = x - z.x, ly = y - z.y;
       if (t.target.closest && t.target.closest('.hb')) continue; // thanh vật phẩm tự xử lý
-      if (lx < z.w * 0.42 && !st.stick) { st.stick = t.identifier; st.sx = x; st.sy = y; st.base.style.left = (lx - 60) + 'px'; st.base.style.top = (ly - 60) + 'px'; st.base.classList.add('on'); st.knob = st.base.firstChild; st.knob.style.transform = ''; this.touches.set(t.identifier, { kind: 'stick', zi }); }
+      if (lx < z.w * 0.42 && !st.stick) { st.stick = t.identifier; st.sx = x; st.sy = y; const hb = (st.base.offsetWidth || 150) / 2; st.base.style.left = (lx - hb) + 'px'; st.base.style.top = (ly - hb) + 'px'; st.base.classList.add('on'); st.knob = st.base.firstChild; st.knob.style.transform = ''; this.touches.set(t.identifier, { kind: 'stick', zi }); }
       else { this.touches.set(t.identifier, { kind: 'look', zi, x, y, t0: performance.now(), moved: 0 }); }
       e.preventDefault();
     }
@@ -101,7 +112,7 @@ export class Input {
     for (const t of e.changedTouches) {
       const T = this.touches.get(t.identifier); if (!T) continue; e.preventDefault();
       const [x, y] = O().toLocal(t.clientX, t.clientY); const st = this.tz[T.zi];
-      if (T.kind === 'stick') { let dx = x - st.sx, dy = y - st.sy; const d = Math.hypot(dx, dy), R = 52; if (d > R) { dx *= R / d; dy *= R / d; } st.mx = dx / R; st.mz = -dy / R; st.knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+      if (T.kind === 'stick') { let dx = x - st.sx, dy = y - st.sy; const d = Math.hypot(dx, dy), R = st.stickR || 58; if (d > R) { dx *= R / d; dy *= R / d; } st.mx = dx / R; st.mz = -dy / R; st.knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
       else if (T.kind === 'look') {
         const dx = x - T.x, dy = y - T.y; T.x = x; T.y = y; T.moved += Math.abs(dx) + Math.abs(dy);
         // đường cong tăng tốc: kéo chậm = ngắm tinh, vuốt nhanh = quay người nhanh (điện thoại & iPad)
@@ -127,7 +138,7 @@ export class Input {
     const k = this.keys; const c0 = this.ctl[0], c1 = this.ctl[1];
     const two = this.humans === 2;
     if (this.touchOn) {
-      for (let i = 0; i < this.tz.length; i++) { const st = this.tz[i], c = this.ctl[i]; c.mx = st.mx; c.mz = st.mz; c.jump = !!st.hold.jump; c.attack = !!st.hold.attack; c.use = !!st.hold.use; c.sneak = this.sneakToggle[i]; c.sprint = Math.hypot(st.mx, st.mz) > 0.92; c.autoJump = this.opts.autoJump ? this.opts.autoJump() : true; }
+      for (let i = 0; i < this.tz.length; i++) { const st = this.tz[i], c = this.ctl[i]; c.mx = st.mx; c.mz = st.mz; c.jump = !!st.hold.jump; c.attack = !!st.hold.attack; c.use = !!st.hold.use; c.block = !!st.hold.block; c.sneak = this.sneakToggle[i]; c.sprint = Math.hypot(st.mx, st.mz) > 0.92; c.autoJump = this.opts.autoJump ? this.opts.autoJump() : true; }
     } else {
       c0.mx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0); c0.mz = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
       c0.jump = k.has('Space'); c0.sneak = k.has('ShiftLeft') || k.has('KeyC') && false; c0.attack = this.mouse.l || k.has('KeyJ') && !two; c0.use = this.mouse.r || k.has('KeyK') && !two;
