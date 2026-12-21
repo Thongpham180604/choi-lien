@@ -327,7 +327,7 @@ class App {
       const c = this.input.ctl[i]; const shop = this.shops[i] && this.shops[i].open;
       if (p.alive) { p.yaw -= c.lx; p.pitch = clamp(p.pitch - c.ly, -1.55, 1.55); }
       c.lx = 0; c.ly = 0;
-      const pc = p.ctl; pc.mx = shop ? 0 : c.mx; pc.mz = shop ? 0 : c.mz; pc.jump = !shop && c.jump; pc.sneak = c.sneak; pc.sprint = c.sprint; if (!p.tapN) pc.attack = !shop && c.attack; pc.use = !shop && c.use; pc.autoJump = c.autoJump && this.prof.set.autoJump;
+      const pc = p.ctl; pc.mx = shop ? 0 : c.mx; pc.mz = shop ? 0 : c.mz; pc.jump = !shop && c.jump; pc.sneak = c.sneak; pc.sprint = c.sprint; if (!p.tapN) pc.attack = !shop && c.attack; pc.use = !shop && c.use; pc.clicks = (pc.clicks || 0) + (shop || !p.alive ? 0 : c.clicks); c.clicks = 0; /* [combat] */ pc.autoJump = c.autoJump && this.prof.set.autoJump;
       // cảm ứng: đang giữ ▣ với khối trên tay thì không bước hụt khỏi mép (bắc cầu an toàn, khối đặt xong mới đi tiếp)
       pc.edge = !!(p.assist && pc.use && p.onGround && p.alive && this.game.heldItem(p).kind === 'block');
       if (c.sel != null) { this.selectSlot(i, c.sel); c.sel = null; }

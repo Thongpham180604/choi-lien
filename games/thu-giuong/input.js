@@ -1,6 +1,6 @@
 // Thủ Giường – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
 const O = () => window.TGOrient;
-export function newCtl() { return { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, lx: 0, ly: 0, sel: null, act: [], autoJump: false }; }
+export function newCtl() { return { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, lx: 0, ly: 0, sel: null, act: [], autoJump: false, clicks: 0 }; } // [combat] clicks: số cú bấm đánh chưa xử lý
 
 export class Input {
   constructor(root, cv, opts) {
@@ -9,7 +9,7 @@ export class Input {
     this.touchOn = false; this.zones = []; this.enabled = false; this.sneakToggle = [false, false];
     addEventListener('keydown', (e) => this.key(e, true)); addEventListener('keyup', (e) => this.key(e, false));
     addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; });
-    cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } if (e.button === 0) this.mouse.l = true; if (e.button === 2) this.mouse.r = true; if (e.button === 1) { this.ctl[0].act.push('pick'); e.preventDefault(); } });
+    cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } if (e.button === 0) { this.mouse.l = true; this.click(0); } if (e.button === 2) this.mouse.r = true; if (e.button === 1) { this.ctl[0].act.push('pick'); e.preventDefault(); } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     // chuột thô: bỏ cú nhảy vọt giả (một số trình duyệt gửi movementX rất lớn ngay khi khoá/mở khoá con trỏ)
@@ -25,6 +25,8 @@ export class Input {
     document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; this.lockT = performance.now(); this.lastMv = 0; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
     document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
+  // [combat] đếm cú bấm (mỗi cú = một cú vung trong mô phỏng, kể cả khi nhấn-nhả trong cùng một khung hình)
+  click(i) { const c = this.ctl[i]; if (c && c.clicks < 4) c.clicks++; }
   lock() { try { const r = this.cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { this.cv.requestPointerLock(); } catch (e) { /* */ } }); } catch (e) { try { this.cv.requestPointerLock(); } catch (e2) { /* */ } } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   key(e, down) {
@@ -37,6 +39,7 @@ export class Input {
     const c0 = this.ctl[0], c1 = this.ctl[1], two = this.humans === 2 && !this.touchOn;
     // P1
     if (/^Digit[1-9]$/.test(c)) c0.sel = +c.slice(5) - 1;
+    if (c === 'KeyJ' && !two) this.click(0); if (two && (c === 'KeyU' || c === 'Numpad0')) this.click(1); // [combat]
     if (c === 'KeyW') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
     if (c === 'KeyE') c0.act.push('shop'); if (c === 'KeyV' || c === 'F5') { c0.act.push('cam'); if (c === 'F5') e.preventDefault(); } if (c === 'Tab') c0.act.push('scores'); if (c === 'KeyQ') c0.act.push('prev'); if (c === 'KeyF') c0.act.push('next');
     if (two) {
@@ -85,7 +88,7 @@ export class Input {
       if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam' }; const a = map[k];
         if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; b.classList.toggle('on', this.sneakToggle[zi]); }
         else if (a === 'shop' || a === 'cam') this.ctl[zi].act.push(a);
-        else st.hold[a] = t.identifier;
+        else { st.hold[a] = t.identifier; if (a === 'attack') this.click(zi); } // [combat]
         b.classList.add('down'); this.touches.set(t.identifier, { kind: 'btn', a, b, zi }); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
       const lx = x - z.x, ly = y - z.y;
       if (t.target.closest && t.target.closest('.hb')) continue; // thanh vật phẩm tự xử lý
@@ -116,7 +119,7 @@ export class Input {
       const T = this.touches.get(t.identifier); if (!T) continue; this.touches.delete(t.identifier); const st = this.tz[T.zi];
       if (T.kind === 'stick') { st.stick = null; st.mx = st.mz = 0; st.base.classList.remove('on'); }
       else if (T.kind === 'btn') { T.b.classList.remove('down'); if (st.hold[T.a] === t.identifier) delete st.hold[T.a]; }
-      else if (T.kind === 'look' && T.moved < 10 && performance.now() - T.t0 < 220) { this.ctl[T.zi].act.push('tap'); }
+      else if (T.kind === 'look' && T.moved < 10 && performance.now() - T.t0 < 220) { this.click(T.zi); } // [combat] chạm nhanh vùng nhìn = một cú đánh
     }
   }
   // ---------- đọc trạng thái mỗi khung ----------
@@ -144,9 +147,10 @@ export class Input {
       const ax = dz(g.axes[0] || 0), ay = dz(g.axes[1] || 0), lx = dz(g.axes[2] || 0), ly = dz(g.axes[3] || 0);
       const bt = (i) => g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4);
       if (ax || ay) { c.mx = ax; c.mz = -ay; } if (lx || ly) { c.lx += Math.sign(lx) * lx * lx * 3.2 * dt * this.sens; c.ly += Math.sign(ly) * ly * ly * 2.4 * dt * this.sens; }
+      if (bt(7) && !(this['gp' + gi] || {})[7]) this.click(hi); // [combat]
       c.jump = c.jump || bt(0); c.attack = c.attack || bt(7); c.use = c.use || bt(6); c.sneak = c.sneak || bt(1); c.sprint = c.sprint || bt(10); c.autoJump = true;
       const prev = this['gp' + gi] || {}; const now = {};
-      [[4, 'prev'], [5, 'next'], [2, 'shop'], [3, 'cam'], [8, 'scores']].forEach(([b, a]) => { now[b] = bt(b); if (now[b] && !prev[b]) c.act.push(a); });
+      [[4, 'prev'], [5, 'next'], [2, 'shop'], [3, 'cam'], [8, 'scores']].forEach(([b, a]) => { now[b] = bt(b); if (now[b] && !prev[b]) c.act.push(a); }); now[7] = bt(7);
       this['gp' + gi] = now; this.padUsed = true;
     });
   }
