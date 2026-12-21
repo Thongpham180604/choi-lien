@@ -1,5 +1,5 @@
 // Thủ Giường – dựng lưới mô hình: hộp có UV da, vật phẩm ép khối từ pixel, khối, giường
-import { sprite, SKIN_UV } from './atlas.js';
+import { sprite, SKIN_UV, LID_UV, PAD_UV } from './atlas.js';
 import { BLOCKS, B, ITEMS, TEAMS, TIER_COL } from './data.js';
 
 const WT = [(15 * 16 + 8) / 256, (15 * 16 + 8) / 256]; // điểm trắng trong atlas
@@ -25,23 +25,63 @@ export class MB { // bộ dựng lưới: 11 float/đỉnh
   build() { return { v: new Float32Array(this.v), i: new Uint16Array(this.i) }; }
 }
 // UV theo bố cục da (64×64, ảnh 1 ô) → 0..1 của ô
-export function skinBox(mb, x0, y0, z0, x1, y1, z1, key, inflate = 0) {
+export function skinBox(mb, x0, y0, z0, x1, y1, z1, key, inflate = 0, mask = null) {
   const [u, v, w, h, d] = SKIN_UV[key]; const S = 64;
   const R = { top: [u + d, v, w, d], bottom: [u + d + w, v, w, d], right: [u, v + d, d, h], front: [u + d, v + d, w, h], left: [u + d + w, v + d, d, h], back: [u + d + w + d, v + d, w, h] };
   const e = 0.02 / S;
-  mb.box(x0 - inflate, y0 - inflate, z0 - inflate, x1 + inflate, y1 + inflate, z1 + inflate, (k) => { const r = R[k]; return { uv: [(r[0] + e) / S, (r[1] + e) / S, (r[0] + r[2] - e) / S, (r[1] + r[3] - e) / S] }; });
+  mb.box(x0 - inflate, y0 - inflate, z0 - inflate, x1 + inflate, y1 + inflate, z1 + inflate, (k) => { if (mask && !mask(key, k)) return null; const r = R[k]; return { uv: [(r[0] + e) / S, (r[1] + e) / S, (r[0] + r[2] - e) / S, (r[1] + r[3] - e) / S] }; });
 }
-// mô hình nhân vật: 1 px = P đơn vị; các phần có gốc xoay tại 0
+// mô hình nhân vật: 1 px = P đơn vị; các phần có gốc xoay tại 0. Mỗi phần = lớp trong + lớp ngoài phồng (áo khoác/giáp) trong 1 lưới → 1 lệnh vẽ.
 export const PX = 1.8 / 32;
-export function buildCharacter() {
-  const P = PX, parts = {};
+const uvRect = (r) => { const e = 0.02; return [(r[0] + e) / 64, (r[1] + e) / 64, (r[0] + r[2] - e) / 64, (r[1] + r[3] - e) / 64]; };
+// mask(key, mặt): lớp ngoài chỉ dựng mặt có điểm ảnh (theo bộ trang phục)
+export function buildCharacter(mask = null) {
+  const P = PX, parts = {}, O = 0.3 * P;
   const mk = (fn) => { const mb = new MB(); fn(mb); return mb.build(); };
-  parts.head = mk((mb) => skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'head'));
-  parts.hat = mk((mb) => skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'hat', 0.5 * P));
-  parts.body = mk((mb) => skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body'));
-  parts.arm = mk((mb) => skinBox(mb, -2 * P, -10 * P, -2 * P, 2 * P, 2 * P, 2 * P, 'arm'));
-  parts.leg = mk((mb) => skinBox(mb, -2 * P, -12 * P, -2 * P, 2 * P, 0, 2 * P, 'leg'));
+  const limb = (mb, k, k2, y0, y1) => { skinBox(mb, -2 * P, y0, -2 * P, 2 * P, y1, 2 * P, k); skinBox(mb, -2 * P, y0, -2 * P, 2 * P, y1, 2 * P, k2, O, mask); };
+  // miếng giáp vai (lệch ra ngoài vai)
+  const pad = (mb, sd) => { const uv = uvRect(PAD_UV); const xi = sd > 0 ? -1.4 * P : -3.1 * P, xo = sd > 0 ? 3.1 * P : 1.4 * P; mb.box(xi, -1.8 * P, -2.9 * P, xo, 3.0 * P, 2.9 * P, () => ({ uv })); };
+  parts.head = mk((mb) => { skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'head'); skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'hat', 0.5 * P, mask); });
+  parts.body = mk((mb) => { skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body'); skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body2', O, mask); });
+  parts.arm = mk((mb) => limb(mb, 'arm', 'arm2', -10 * P, 2 * P));
+  parts.larm = mk((mb) => limb(mb, 'larm', 'larm2', -10 * P, 2 * P));
+  parts.armA = mk((mb) => { limb(mb, 'arm', 'arm2', -10 * P, 2 * P); pad(mb, 1); });
+  parts.larmA = mk((mb) => { limb(mb, 'larm', 'larm2', -10 * P, 2 * P); pad(mb, -1); });
+  parts.leg = mk((mb) => limb(mb, 'leg', 'leg2', -12 * P, 0));
+  parts.lleg = mk((mb) => limb(mb, 'lleg', 'lleg2', -12 * P, 0));
+  // mí mắt (chớp/nheo): mặt phẳng ngay trước mặt, hàng mắt 3–4
+  parts.lid = mk((mb) => { const z = -4 * P - 0.04 * P; mb.quad([4 * P, 5 * P, z], [-4 * P, 5 * P, z], [-4 * P, 3 * P, z], [4 * P, 3 * P, z], [0, 0, -1], uvRect(LID_UV)); });
   return parts;
+}
+// phụ kiện 3D theo trang phục (gắn vào đầu / thân): voxel 1 = PX, voxel (x,y,z) chiếm [x, x+1]·PX; đầu: x,z ∈ [-4,4), y ∈ [0,8); thân: x ∈ [-4,4), y ∈ [0,12), z ∈ [-2,2)
+export function buildAccessory(skin, team) {
+  const T = TEAMS[team] ? TEAMS[team].col : '#e5484d'; const H = new Vox(), Bd = new Vox();
+  const disc = (V, y, r, col, hole = -1) => { for (let x = -Math.ceil(r) - 1; x <= Math.ceil(r); x++) for (let z = -Math.ceil(r) - 1; z <= Math.ceil(r); z++) { const d = Math.hypot(x + 0.5, z + 0.5); if (d <= r && d > hole) V.set(x, y, z, typeof col === 'function' ? col(x, z, d) : col); } };
+  switch (skin) {
+    case 'farmer': for (let i = 0; i < 6; i++) disc(H, 7 + i, 7.2 - i * 1.35, (x, z, d) => (i === 1 && d > 3.2 ? T : (x + z + i) % 3 === 0 ? '#c9ad5a' : '#e6cf80')); break;
+    case 'mage': disc(H, 8, 6.2, (x, z, d) => (d > 5.2 ? '#3a2a72' : '#4a3a8a')); for (let i = 0; i < 9; i++) disc(H, 9 + i, 4.1 - i * 0.42, i === 0 ? '#ffd24a' : '#4a3a8a'); H.set(0, 18, 1, '#ffd24a'); break;
+    case 'northman': for (const sd of [1, -1]) { const P0 = [[5, 5], [6, 6], [6, 7], [7, 8], [7, 9], [7, 10], [6, 11]]; P0.forEach(([x, y], i) => { const xx = sd > 0 ? x - 1 : -x; H.set(xx, y, -1, i > 4 ? '#ffffff' : '#ece2c4'); H.set(xx, y, 0, i > 4 ? '#f4f0e4' : '#d8ccaa'); }); } break;
+    case 'monarch': for (let a = 0; a < 20; a++) { const an = a / 20 * 6.283; const x = Math.round(Math.cos(an) * 4.2 - 0.5), z = Math.round(Math.sin(an) * 4.2 - 0.5); H.set(x, 8, z, '#e8b830'); H.set(x, 9, z, '#ffd24a'); if (a % 4 === 0) { H.set(x, 10, z, '#ffd24a'); H.set(x, 11, z, '#fff0a0'); } } H.set(-1, 9, -5, '#e0405a'); H.set(0, 9, -5, '#e0405a'); break;
+    case 'seraph': for (let a = 0; a < 28; a++) { const an = a / 28 * 6.283; H.set(Math.round(Math.cos(an) * 3.6 - 0.5), 11, Math.round(Math.sin(an) * 3.6 - 0.5), '#fff27a'); } break;
+    case 'cat': for (const sd of [-1, 1]) { const x0 = sd > 0 ? 1 : -4; H.box(x0, 8, -2, x0 + 2, 8, 0, '#26232a'); H.box(x0 + (sd > 0 ? 0 : 1), 9, -2, x0 + (sd > 0 ? 1 : 2), 9, -1, '#26232a'); H.set(x0 + (sd > 0 ? 0 : 2), 10, -2, '#26232a'); H.set(x0 + 1, 8, -3, '#ff9ab0'); } break;
+    case 'bear': case 'panda': { const c = skin === 'bear' ? '#6a4226' : '#1e1e22'; for (const x0 of [-5, 2]) { H.box(x0, 7, -1, x0 + 2, 9, 0, c); H.set(x0 + 1, 8, -2, skin === 'bear' ? '#c99a6a' : '#3a3a40'); } break; }
+    case 'chef': for (let i = 0; i < 6; i++) disc(H, 8 + i, i < 2 ? 4.1 : 4.6 + (i === 4 ? 0.4 : 0), (x, z) => ((x + z + i) % 4 === 0 ? '#e8e8e4' : '#ffffff')); break;
+    case 'robot': H.box(-1, 8, -1, 0, 10, 0, '#6c7684'); H.box(-1, 11, -1, 0, 12, 0, T); break;
+    case 'dragon': for (const sd of [1, -1]) for (let i = 0; i < 5; i++) { const x = sd > 0 ? 2 : -3; H.set(x, 8 + (i >> 1), 1 + i, i > 2 ? '#fffbe8' : '#e8e0c0'); } break;
+    case 'pirate': disc(H, 8, 5.6, (x, z, d) => (d > 4.8 ? '#121216' : '#1e1e24')); disc(H, 9, 4.4, '#1e1e24'); disc(H, 10, 3.2, '#1e1e24'); H.set(-1, 10, -4, '#f0f0f0'); H.set(0, 10, -4, '#f0f0f0'); H.set(-1, 9, -5, T); H.set(0, 9, -5, T); break;
+    case 'knight': for (let z = -2; z <= 4; z++) { const h = z < 0 ? 2 : z < 3 ? 3 : 2; H.box(-1, 8, z, 0, 8 + h, z, (x, y) => (y > 8 + h - 1 ? T : y === 8 ? '#9aa0a8' : T)); } break;
+    case 'neon': for (const [x, z, h] of [[-3, -2, 3], [0, -3, 4], [2, -1, 3], [-2, 1, 4], [1, 2, 3], [-1, -1, 2]]) H.box(x, 8, z, x + 1, 8 + h - 1, z + 1, (xx, y) => (y >= 8 + h - 1 ? '#ffb0f0' : '#ff3ad0')); break;
+    case 'warrior': H.box(-2, 6, 4, 1, 8, 5, '#1a1412'); H.box(-1, 9, 4, 0, 9, 5, '#2a2018'); H.set(-1, 7, 6, T); H.set(0, 7, 6, T); break;
+    case 'frost': for (const [x, h] of [[-4, 2], [-2, 3], [0, 4], [1, 4], [3, 3], [5, 2]]) { const xx = x > 0 ? x - 1 : x; H.box(xx, 8, -4, xx, 8 + h - 1, -4, (a, y) => (y === 8 + h - 1 ? '#ffffff' : '#9ae4ff')); } break;
+    case 'sandking': for (const sd of [-1, 1]) { const x = sd > 0 ? 4 : -5; for (let y = -3; y <= 7; y++) for (let z = -3; z <= 2; z++) if (y > 0 || z < 1) H.set(x, y, z, (y & 1) ? '#ffd24a' : T); } break;
+    case 'phantom': H.box(-2, 8, -1, 1, 8, 3, '#2a2a40'); H.box(-1, 9, 1, 0, 9, 4, '#2a2a40'); H.set(-1, 10, 4, '#2a2a40'); break;
+    case 'diver': for (const z of [-5]) { H.box(-3, 1, z, 2, 6, z, (x, y) => (x === -3 || x === 2 || y === 1 || y === 6 ? '#e0a850' : null)); } H.box(-1, 8, -1, 0, 9, 0, '#e0a850'); break;
+    case 'scout': Bd.box(-3, 3, 2, 2, 10, 3, (x, y) => (y === 10 ? '#9a7044' : y === 6 ? T : '#7a5634')); Bd.box(-2, 4, 4, 1, 6, 4, '#6a4a2e'); Bd.box(-3, 1, 2, 2, 2, 3, '#e6e0d0'); break;
+    case 'astro': Bd.box(-3, 2, 2, 2, 10, 3, (x, y) => (y === 10 ? '#ffffff' : x === -3 || x === 2 ? '#c8ccd4' : '#dfe3ea')); Bd.set(-2, 8, 4, T); Bd.set(1, 8, 4, T); break;
+    case 'diver_': break;
+  }
+  const out = (V) => (V.m.size ? V.mesh(PX, 0.06, 0.5, 0.5, 0.5) : null);
+  return { head: out(H), body: out(Bd) };
 }
 // vật phẩm: ép khối hình pixel 16×16 thành lưới dày 1 px, kích thước 1×1
 export function buildSprite(id, team = 0) {

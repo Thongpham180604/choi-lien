@@ -1,7 +1,7 @@
 // Thủ Giường: Đại Chiến Khối – điều phối: menu, trận đấu, vòng lặp, máy ảnh, hiệu ứng, kết quả
 import { buildAtlas, SKINS, paintSkin } from './atlas.js';
 import { Renderer } from './render.js';
-import { Scene } from './draw.js';
+import { Scene, drawPreview } from './draw.js';
 import { Game } from './sim.js';
 import { G } from './world.js';
 import { Bot, DIFF } from './ai.js';
@@ -195,25 +195,35 @@ class App {
     const app = this; const S = () => app.scene; const hum = (p) => p && p.human >= 0; const hudOf = (p) => hum(p) ? app.huds[p.human] : null;
     const tc = (t) => TEAMS[t].col; const nm = (p) => `<b style="color:${tc(p.team)}">${esc(p.name)}</b>`;
     const feedAll = (html) => app.huds.forEach((h) => h.feed(html));
+    app.fx2 = []; app.pendDeb = []; app.scene.onPoof = (x, y, z) => Audio.play('poof', x, y, z);
     return {
-      sound: (n, x, y, z) => Audio.play(n, x, y, z),
+      sound: (n, x, y, z, p) => { Audio.play(n, x, y, z); if (n === 'spawn' && p) { const c = TEAMS[p.team].rgb; S().sparks(x, y + 0.1, z, c, 18, 2.2, 0.8, 0.07, -2.5); S().smoke(x, y + 0.3, z, 8, 0.16, 1.8, 0.6, 0.92); app.fx2.push({ k: 'ring', x, y: y + 0.05, z, t0: app.r.time, col: TEAMS[p.team].col }); } },
       burst: (x, y, z, col, n, spd, size, grav, life, emis) => S().burst(x, y, z, col, n, spd, size, grav, life, emis),
       hurt: (q, a, crit, blocked, src, kind) => {
         Audio.play(blocked ? 'block' : src ? 'hit' : 'hurt', q.x, q.y + 1, q.z, crit);
-        if (kind !== 'void') S().burst(q.x, q.y + 1.1, q.z, blocked ? [0.8, 0.85, 0.9] : [0.85, 0.08, 0.1], crit ? 12 : 6, 3, 0.09, 1, 0.5);
-        if (crit) S().burst(q.x, q.y + 1.4, q.z, [1, 0.9, 0.4], 10, 4, 0.07, 0.3, 0.5, true);
+        if (kind !== 'void') {
+          // điểm trúng: phía người đánh, ngang ngực
+          let hx = q.x, hz = q.z; if (src && src !== q) { const dx = src.x - q.x, dz = src.z - q.z, d = Math.hypot(dx, dz) || 1; hx += dx / d * 0.32; hz += dz / d * 0.32; }
+          S().burst(hx, q.y + 1.15, hz, blocked ? [0.8, 0.85, 0.9] : [0.82, 0.07, 0.09], crit ? 9 : 5, 2.6, 0.08, 1, 0.45);
+          S().sparks(hx, q.y + 1.2, hz, blocked ? [0.85, 0.92, 1] : [1, 0.97, 0.85], blocked ? 10 : 5, blocked ? 4.5 : 3.2, 0.2, 0.045, 2);
+          if (crit) { S().sparks(hx, q.y + 1.4, hz, [1, 0.85, 0.3], 12, 4.5, 0.5, 0.065, 3); app.fx2.push({ k: 'crit', x: hx, y: q.y + 1.5, z: hz, t0: app.r.time }); }
+          else if (src && src.human >= 0 && !blocked) app.fx2.push({ k: 'hit', x: hx, y: q.y + 1.2, z: hz, t0: app.r.time, owner: src.human });
+        }
         const h = hudOf(q); if (h) { h.hurt(a); const c = app.cams[q.human]; if (c && app.prof.set.shake) c.shake = Math.min(1, c.shake + 0.25 + a * 0.04); if (src) { const ang = Math.atan2(-(src.x - q.x), -(src.z - q.z)); c.hurtDir = ang; c.hurtT = 0.8; c.hroll = (angDiff(q.yaw, ang) > 0 ? 1 : -1) * Math.min(0.09, 0.035 + a * 0.008); } else c.hroll = (Math.random() < 0.5 ? -1 : 1) * 0.04; Hub.vibrate(a > 4 ? 30 : 12); }
-        const hs = hudOf(src); if (hs && src !== q) { hs.hit(crit); app.dmgNums.push({ x: q.x + (Math.random() - 0.5) * 0.5, y: q.y + 2.0, z: q.z + (Math.random() - 0.5) * 0.5, t: 0, txt: (Math.round(a * 10) / 10).toString(), col: crit ? '#ffd24a' : '#fff', owner: src.human }); }
+        const hs = hudOf(src); if (hs && src !== q) { hs.hit(crit); app.dmgNums.push({ x: q.x + (Math.random() - 0.5) * 0.5, y: q.y + 2.0, z: q.z + (Math.random() - 0.5) * 0.5, t: 0, vx: (Math.random() - 0.5) * 40, txt: (crit ? '✦' : '') + (Math.round(a * 10) / 10).toString(), col: crit ? '#ffd24a' : a >= 6 ? '#ff9a3c' : '#fff', big: crit || a >= 6, owner: src.human }); }
       },
       hitmark: (p) => { const h = hudOf(p); if (h) { h.hit(false); Audio.play('hitmark'); } },
       death: (q, killer, cause, final) => {
         const kf = killer && killer.killfx || 'poof';
-        const col = TEAMS[q.team].rgb; S().burst(q.x, q.y + 1, q.z, col, 26, 4, 0.14, 0.6, 1.0); S().burst(q.x, q.y + 1, q.z, [0.9, 0.9, 0.92], 16, 2, 0.2, -0.2, 1.2);
-        if (kf === 'confetti') S().burst(q.x, q.y + 1.5, q.z, [1, 0.4, 0.8], 30, 6, 0.08, 0.6, 1.5, true);
-        if (kf === 'firework') { for (const c of [[1, 0.3, 0.2], [0.3, 0.8, 1], [1, 0.9, 0.3]]) S().burst(q.x, q.y + 3.5, q.z, c, 18, 7, 0.08, 0.2, 1.3, true); }
-        if (kf === 'hearts') S().burst(q.x, q.y + 1.5, q.z, [1, 0.3, 0.5], 24, 2.5, 0.16, -0.3, 1.6, true);
-        if (kf === 'lightning') { for (let k = 0; k < 18; k++) S().burst(q.x, q.y + k * 0.6, q.z, [0.8, 0.9, 1], 2, 0.6, 0.18, 0, 0.5, true); Audio.play('explode', q.x, q.y, q.z); }
-        if (kf === 'blocks') S().blockBurst(Math.floor(q.x), Math.floor(q.y + 2), Math.floor(q.z), woolOf(killer.team), 30);
+        const col = TEAMS[q.team].rgb, sc = S();
+        if (cause !== 'void') sc.corpse(q, app.game.players.indexOf(q), killer && killer !== q ? killer : null); else sc.burst(q.x, q.y + 1, q.z, col, 14, 3, 0.12, 0.6, 0.9);
+        const kx = q.x, ky = q.y, kz = q.z;
+        if (kf !== 'poof' && kf !== 'lightning') Audio.play(kf === 'confetti' ? 'confetti' : kf === 'firework' ? 'firework' : kf === 'hearts' ? 'sparkle' : 'poof', kx, ky + 1, kz);
+        if (kf === 'confetti') { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3], [0.5, 1, 0.5]]) sc.sparks(kx, ky + 1.6, kz, c, 9, 5, 1.6, 0.08, 3); }
+        if (kf === 'firework') { for (let k = 0; k < 8; k++) sc.emit(kx, ky + 1 + k * 0.4, kz, 0, 2, 0, 0.3 + k * 0.03, 0.08, 1, 0.8, 0.4, 0, 0, 1, -1, 0); for (const c of [[1, 0.3, 0.2], [0.3, 0.8, 1], [1, 0.9, 0.3]]) sc.sparks(kx + (Math.random() - 0.5), ky + 4.2 + Math.random(), kz + (Math.random() - 0.5), c, 18, 6, 1.1, 0.07, 2.5); app.fx2.push({ k: 'flash', x: kx, y: ky + 4.5, z: kz, t0: app.r.time, r: 1.5, col: '255,220,160' }); }
+        if (kf === 'hearts') { sc.sparks(kx, ky + 1.5, kz, [1, 0.3, 0.5], 16, 2, 1.6, 0.13, -1.5); app.fx2.push({ k: 'hearts', x: kx, y: ky + 1.6, z: kz, t0: app.r.time }); }
+        if (kf === 'lightning') { let lx = kx, lz = kz; for (let k = 14; k >= 0; k--) { const nx = kx + (Math.random() - 0.5) * (k ? 1.2 : 0), nz = kz + (Math.random() - 0.5) * (k ? 1.2 : 0); for (let j = 0; j < 3; j++) sc.emit(lerp(lx, nx, j / 3), ky + k * 0.8 + j * 0.27, lerp(lz, nz, j / 3), 0, 0, 0, 0.45, 0.2, 0.85, 0.92, 1.3, 0, 0, 1, -1, 0); lx = nx; lz = nz; } sc.sparks(kx, ky + 0.2, kz, [0.8, 0.9, 1], 20, 5, 0.5, 0.06, 6); app.fx2.push({ k: 'flash', x: kx, y: ky + 1, z: kz, t0: app.r.time, r: 3, col: '200,220,255' }); Audio.play('explode', kx, ky, kz); }
+        if (kf === 'blocks') { const b = woolOf(killer.team); for (let k = 0; k < 5; k++) sc.blockBurst(Math.floor(kx + (Math.random() - 0.5) * 2), Math.floor(ky + 3 + Math.random() * 2), Math.floor(kz + (Math.random() - 0.5) * 2), b, 6); }
         Audio.play('death', q.x, q.y, q.z);
         const how = cause === 'void' ? T('hất xuống vực', 'knocked into the void') : cause === 'arrow' ? T('bắn hạ', 'shot') : cause === 'fireball' || cause === 'tnt' || cause === 'bomb' ? T('thổi bay', 'blew up') : T('hạ gục', 'eliminated');
         feedAll(killer ? `${nm(killer)} <i>${cause === 'void' ? '🌌' : cause === 'arrow' ? '🏹' : cause === 'fireball' || cause === 'tnt' || cause === 'bomb' ? '💥' : '⚔'}</i> ${nm(q)}${final ? ' <em>' + T('CUỐI', 'FINAL') + '</em>' : ''}` : `${nm(q)} ${cause === 'void' ? T('rơi xuống vực', 'fell into the void') : T('đã chết', 'died')}${final ? ' <em>' + T('CUỐI', 'FINAL') + '</em>' : ''}`);
@@ -221,25 +231,32 @@ class App {
         if (hum(q)) { const c = app.cams[q.human]; if (c) c.deathAt = [q.x, Math.max(q.y, G), q.z]; Hub.vibrate(60); }
       },
       bedBroken: (team, by, silent) => {
-        const bd = app.game.map.teams[team].bed; if (bd) { S().blockBurst(bd[0], bd[1], bd[2], woolOf(team), 30); S().blockBurst(bd[3], bd[4], bd[5], B.PLANK, 20); }
+        const bd = app.game.map.teams[team].bed; if (bd) { const sc = S(), cx = (bd[0] + bd[3]) / 2 + 0.5, cz = (bd[2] + bd[5]) / 2 + 0.5; sc.blockBurst(bd[0], bd[1], bd[2], woolOf(team), 26, cx, bd[1], cz, 3); sc.blockBurst(bd[3], bd[4], bd[5], B.PLANK, 18, cx, bd[1], cz, 3); sc.sparks(cx, bd[1] + 0.6, cz, [1, 1, 1], 26, 2.2, 1.6, 0.06, 0.6); sc.sparks(cx, bd[1] + 0.6, cz, TEAMS[team].rgb, 16, 4, 0.9, 0.08, 4); sc.smoke(cx, bd[1] + 0.5, cz, 14, 0.28, 2, 1.1, 0.8); app.fx2.push({ k: 'flash', x: cx, y: bd[1] + 0.6, z: cz, t0: app.r.time, r: 1.6, col: '255,240,220' }); Audio.play('bedBreak', cx, bd[1] + 0.5, cz); }
         app.huds.forEach((h, i) => { const p = app.humans[i]; if (p.team === team) { h.announce(T('GIƯỜNG ĐÃ BỊ PHÁ!', 'BED DESTROYED!'), T('Bạn sẽ không hồi sinh nữa', 'You will no longer respawn'), '#ff4d4d', 3.2); Audio.play('bedLost'); if (app.prof.set.shake && app.cams[i]) app.cams[i].shake = Math.min(1.2, app.cams[i].shake + 0.6); Hub.vibrate([40, 60, 40]); } else if (!silent) { h.announce(T('Giường đội ', 'Bed of team ') + L(TEAMS[team]) + T(' bị phá', ' destroyed'), by ? T('bởi ', 'by ') + by.name : '', TEAMS[team].col, 2.6); Audio.play(by && hum(by) ? 'bedWin' : 'phase'); } });
         feedAll(`🛏 ${T('Giường', 'Bed')} <b style="color:${tc(team)}">${L(TEAMS[team])}</b> ${by ? '← ' + nm(by) : T('sụp đổ', 'collapsed')}`);
         if (by && hum(by)) { Hub.unlock('bed1'); Hub.vibrate([20, 40, 20]); }
       },
       place: (x, y, z, b, p) => { Audio.play('place', x + 0.5, y + 0.5, z + 0.5, b); },
-      breakFx: (x, y, z, b, quiet) => { S().blockBurst(x, y, z, b, quiet ? 6 : 16); if (!quiet) Audio.play('break', x + 0.5, y + 0.5, z + 0.5, b); },
+      breakFx: (x, y, z, b, quiet) => { if (quiet) { const L = app.pendDeb || (app.pendDeb = []); if (L.length < 48) L.push(x, y, z, b); } else { S().blockBurst(x, y, z, b, 16); Audio.play('break', x + 0.5, y + 0.5, z + 0.5, b); } },
       dig: (x, y, z, b) => { Audio.play('dig', x + 0.5, y + 0.5, z + 0.5, b); if (Math.random() < 0.6) S().blockBurst(x, y, z, b, 2); },
-      step: (p, b) => Audio.play('step', p.x, p.y, p.z, b),
-      land: (p, fd) => { if (hum(p)) { const c = app.cams[p.human]; if (c) c.dipT = Math.max(c.dipT || 0, Math.min(0.26, 0.035 + fd * 0.028)); } Audio.play('land', p.x, p.y, p.z, fd); if (fd > 3) { const b = app.game.world.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)); if (b) S().blockBurst(Math.floor(p.x), Math.floor(p.y - 1), Math.floor(p.z), b, 6); } },
+      step: (p, b) => { Audio.play('step', p.x, p.y, p.z, b); if (b && (p.sprint || !S().lo)) S().dust(p.x, p.y, p.z, b, p.sprint ? 3 : 1, p.sprint ? 1.2 : 0.7); },
+      land: (p, fd) => { if (hum(p)) { const c = app.cams[p.human]; if (c) c.dipT = Math.max(c.dipT || 0, Math.min(0.26, 0.035 + fd * 0.028)); } Audio.play('land', p.x, p.y, p.z, fd); if (fd > 1.2) { const b = app.game.world.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)); if (b) S().dust(p.x, p.y, p.z, b, Math.min(12, 3 + fd * 1.5) | 0, 1 + fd * 0.2); } },
       pickup: (p, d) => { if (hum(p)) { const it = ITEMS[d.id]; Audio.play('pickup', null, 0, 0, it.res || 0); } },
       loot: (k, res) => { const h = hudOf(k); if (h) h.popup('💰 ' + res.map((v, i) => v ? '+' + v + ' ' + L(RES[i]) : '').filter(Boolean).join(' '), 'good'); },
       drink: (p, it) => { Audio.play('drink'); S().burst(p.x, p.y + 1.4, p.z, [0.9, 0.4, 0.6], 12, 1.5, 0.1, -0.2, 0.8, true); },
       explosion: (x, y, z, r, cause) => {
-        Audio.play('explode', x, y, z, r > 3.5); S().burst(x, y, z, [1, 0.6, 0.15], 30, r * 2.4, 0.22, 0.1, 0.6, true); S().burst(x, y, z, [1, 0.9, 0.5], 14, r * 1.5, 0.3, 0, 0.35, true); S().burst(x, y, z, [0.35, 0.33, 0.32], 24, r * 1.2, 0.35, -0.15, 1.6);
+        Audio.play('explode', x, y, z, r > 3.5); const sc = S();
+        // lõi chớp + quả cầu lửa (khối phát sáng toả nhanh rồi chậm lại, bốc lên) + tàn lửa + khói xám cuộn + mảnh vỡ đúng vân + chớp sáng 2D
+        for (let k = 0; k < 4; k++) sc.emit(x + (Math.random() - 0.5) * 0.6, y + (Math.random() - 0.5) * 0.6, z + (Math.random() - 0.5) * 0.6, 0, 1, 0, 0.16 + Math.random() * 0.08, 0.9 + Math.random() * 0.5, 1.3, 1.2, 0.85, 0, 0, 1, -1, 0.5);
+        for (let k = 0, n = sc.nq(26); k < n; k++) { const a = Math.random() * 6.283, b2 = Math.random() * 1.6 - 0.6, c = Math.sqrt(1 - b2 * b2), sp = r * (1.6 + Math.random() * 1.8); const hot = Math.random(); sc.emit(x, y, z, Math.cos(a) * c * sp, b2 * sp + 1, Math.sin(a) * c * sp, 0.3 + Math.random() * 0.35, 0.28 + Math.random() * 0.3, 1.2, 0.45 + hot * 0.55, 0.08 + hot * 0.3, -2, 3.2, 1, -1, 0.4); }
+        sc.sparks(x, y, z, [1, 0.8, 0.35], 24, r * 3, 0.7, 0.07, 9);
+        sc.smoke(x, y + 0.3, z, 24, 0.42, r * 1.3, 2.2, 0.52);
+        const L = app.pendDeb; if (L && L.length) { for (let i = 0; i < L.length; i += 4) sc.blockBurst(L[i], L[i + 1], L[i + 2], L[i + 3], 4, x, y, z, 6 + r); L.length = 0; }
+        app.fx2.push({ k: 'flash', x, y, z, t0: app.r.time, r, col: '255,200,120' });
         app.humans.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y, p.z - z); if (d < 16 && app.prof.set.shake) app.cams[i].shake = Math.min(1.2, app.cams[i].shake + (1 - d / 16) * 0.9); });
       },
-      trail: (s) => { S().burst(s.x, s.y, s.z, [1, 0.55, 0.1], 2, 0.6, 0.18, -0.1, 0.5, true); S().burst(s.x, s.y, s.z, [0.3, 0.3, 0.3], 1, 0.4, 0.2, -0.2, 0.8); },
-      genPop: (g) => S().burst(g.x, g.y + 1, g.z, g.kind === 'crys' ? [0.37, 0.91, 1] : [0.22, 0.88, 0.48], 12, 2, 0.08, -0.1, 0.8, true),
+      trail: (s) => { const sc = S(); sc.emit(s.x, s.y, s.z, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6 + 0.3, (Math.random() - 0.5) * 0.6, 0.3 + Math.random() * 0.2, 0.22 + Math.random() * 0.12, 1.15, 0.5 + Math.random() * 0.4, 0.1, -1, 2, 1, -1, -0.6); if (Math.random() < 0.5) sc.smoke(s.x, s.y, s.z, 1, 0.22, 0.3, 0.9, 0.32); },
+      genPop: (g) => { const c = g.kind === 'crys' ? [0.37, 0.91, 1] : [0.22, 0.88, 0.48]; Audio.play('gen', g.x, g.y + 2, g.z, g.kind !== 'crys'); S().sparks(g.x, g.y + 2.2, g.z, c, 16, 2.6, 0.8, 0.07, 3); S().sparks(g.x, g.y + 0.8, g.z, [1, 1, 1], 6, 1.2, 0.6, 0.05, 1); },
       trap: (team, intr, tid) => {
         const t = TRAPS.find((x) => x.id === tid);
         app.huds.forEach((h, i) => { const p = app.humans[i]; if (p.team === team) { h.announce(T('⚠ ĐẢO BỊ XÂM NHẬP!', '⚠ INTRUDER ALERT!'), L(t) + ' · ' + intr.name, '#ff9a3c', 2.6); Audio.play('alarm'); } else if (p === intr) { h.announce(T('Trúng bẫy!', 'Trap triggered!'), L(t), '#ff9a3c', 2); Audio.play('trap', p.x, p.y, p.z); } });
@@ -248,7 +265,7 @@ class App {
       teamMsg: (t, m) => app.huds.forEach((h, i) => { if (app.humans[i].team === t) h.feed(esc(T(m[0], m[1]))); }),
       announce: (m, sub, col) => { app.huds.forEach((h) => h.announce(T(m[0], m[1]), sub, col, 2.6)); Audio.play('phase'); },
       gameOver: (w) => { app.endT = 2.2; },
-      stuckArrow: (s) => { S().stuck.push({ x: s.x, y: s.y, z: s.z, yaw: Math.atan2(-s.vx, -s.vz), pitch: Math.atan2(s.vy, Math.hypot(s.vx, s.vz)), t: 8 }); },
+      stuckArrow: (s) => { S().stickArrow(s); S().sparks(s.x, s.y, s.z, [0.9, 0.85, 0.7], 3, 1.5, 0.25, 0.035, 6); },
     };
   }
   // ---------- vòng lặp ----------
@@ -514,28 +531,15 @@ class App {
       const co = this.chOpt || (this.chOpt = { held: null, ally: false }); co.held = g.heldItem(p); co.ally = ally;
       try { S.character(p, g, idx, co); } finally { p.x = ox; p.y = oy; p.z = oz; }
       const ipx = lerp(p.px ?? ox, ox, alpha), ipy = lerp(p.py ?? oy, oy, alpha), ipz = lerp(p.pz ?? oz, oz, alpha);
-      if (p.aura && p.aura !== 'none' && p.swingT > 0.1) { const a = AURAS.find((x) => x.id === p.aura); if (a && a.col) { const col = a.col === 'rainbow' ? [Math.random(), Math.random(), Math.random()] : a.col; const dl = lookDir(p.yaw, p.pitch); S.burst(ipx + dl[0] * 1.2, ipy + 1.3 + dl[1], ipz + dl[2] * 1.2, col, 3, 1.5, 0.08, -0.1, 0.4, true); } }
+      // hào quang: vệt khi vung + hạt sáng lơ lửng quanh chân (thưa hơn ở chế độ Mượt)
+      if (p.aura && p.aura !== 'none' && v.i !== 1) { const a = AURAS.find((x) => x.id === p.aura); if (a && a.col) { const col = a.col === 'rainbow' ? [0.5 + 0.5 * Math.sin(r.time * 3), 0.5 + 0.5 * Math.sin(r.time * 3 + 2.1), 0.5 + 0.5 * Math.sin(r.time * 3 + 4.2)] : a.col;
+        if (p.swingT > 0.1) { const dl = lookDir(p.yaw, p.pitch); S.burst(ipx + dl[0] * 1.2, ipy + 1.3 + dl[1], ipz + dl[2] * 1.2, col, 3, 1.5, 0.08, -0.1, 0.4, true); }
+        if (Math.random() < (S.lo ? 0.03 : 0.1)) { const an = Math.random() * 6.283; S.sparks(ipx + Math.cos(an) * 0.45, ipy + 0.1 + Math.random() * 0.6, ipz + Math.sin(an) * 0.45, col, 1, 0.3, 0.9, 0.05, -1.2); } } }
     });
     r.model(base);
-    // vật phẩm rơi
-    for (const d of g.drops) { if (d.dead) continue; const t = r.time + d.spin; const s = d.id === 'iron' || d.id === 'gold' ? 0.42 : 0.5; const nn = Math.min(3, Math.ceil(d.n / 4)); for (let k = 0; k < nn; k++) { trs(M, d.x + k * 0.12, d.y + 0.32 + Math.sin(t * 2.5) * 0.08 + k * 0.08, d.z - k * 0.1, t * 1.6 + k, 0, 0, s, s, s); r.draw(S.sprite(d.id), M, r.atlas); } }
-    // máy phát pha lê / ngọc: viên đá xoay lơ lửng
-    r.model({ emis: 0.45 });
-    for (const gn of g.gens) { if (gn.kind === 'team') continue; trs(M, gn.x, gn.y + 2.2 + Math.sin(r.time * 1.5) * 0.15, gn.z, r.time * 1.2, 0, 0, 1.1, 1.1, 1.1); r.draw(gn.kind === 'crys' ? S.gemC : S.gemE, M, r.atlas); }
-    r.model({ emis: 0 });
-    // thùng nổ
-    for (const t of g.tnts) { const fl = Math.floor(t.fuse * 4) % 2 === 0; const sc = 1 + (t.fuse < 1 ? (1 - t.fuse) * 0.12 : 0); r.model({ tint: [1, 1, 1, fl ? 0.6 : 0] }); trs(M, t.x, t.y + 0.5, t.z, 0, 0, 0, sc, sc, sc); r.draw(S.tnt, M, r.atlas); }
-    r.model(base);
-    // đạn
-    for (const s of g.projs) {
-      const yaw = Math.atan2(-s.vx, -s.vz), pit = Math.atan2(s.vy, Math.hypot(s.vx, s.vz));
-      if (s.type === 'arrow' || s.type === 'bolt') { trs(tmp, s.x, s.y, s.z, yaw + Math.PI / 2, 0, -pit - Math.PI / 4, 0.7, 0.7, 0.7); r.draw(S.sprite('arrow'), tmp, r.atlas); }
-      else if (s.type === 'fireball') { r.model({ emis: 1 }); trs(M, s.x, s.y, s.z, r.time * 5, r.time * 3, 0, 0.55, 0.55, 0.55); r.draw(S.sprite('fireball'), M, r.atlas); trs(M, s.x, s.y, s.z, r.time * 5 + 1.57, r.time * 3, 0, 0.55, 0.55, 0.55); r.draw(S.sprite('fireball'), M, r.atlas); r.model({ emis: 0 }); }
-      else if (s.type === 'hook') { trs(M, s.x, s.y, s.z, yaw + Math.PI / 2, 0, -pit, 0.5, 0.5, 0.5); r.draw(S.sprite('hook'), M, r.atlas); const o = s.owner; if (o) { const n = 14; r.model({ tint: [0.55, 0.42, 0.3, 1] }); for (let k = 1; k < n; k++) { const f = k / n; trs(M, lerp(o.x, s.x, f), lerp(o.y + 1.3, s.y, f) - Math.sin(f * Math.PI) * 0.3, lerp(o.z, s.z, f), 0, 0, 0, 0.05, 0.05, 0.05); r.draw(S.unit, M, r.atlas); } r.model({ tint: [0, 0, 0, 0] }); } }
-      else { const id = s.type === 'bomb' ? 'bomb' : s.type === 'seed' ? 'bridge' : s.type === 'blink' ? 'blink' : s.type === 'snow' ? 'snowball' : 'wand'; if (s.type === 'ice') { r.model({ emis: 1, tint: [0.6, 0.9, 1, 0.6] }); trs(M, s.x, s.y, s.z, r.time * 8, r.time * 6, 0, 0.25, 0.25, 0.25); r.draw(S.unit, M, r.atlas); r.model({ emis: 0, tint: [0, 0, 0, 0] }); if (Math.random() < 0.6) S.burst(s.x, s.y, s.z, [0.6, 0.9, 1], 1, 0.3, 0.08, 0, 0.4, true); } else { trs(M, s.x, s.y, s.z, r.time * 6, 0, 0, 0.45, 0.45, 0.45); r.draw(S.sprite(id), M, r.atlas); } if (s.type === 'bomb' && Math.random() < 0.5) S.burst(s.x, s.y + 0.25, s.z, [1, 0.8, 0.3], 1, 0.5, 0.05, -0.1, 0.3, true); }
-    }
-    // mũi tên cắm
-    for (const s of S.stuck) { trs(tmp, s.x, s.y, s.z, s.yaw + Math.PI / 2, 0, -s.pitch - Math.PI / 4, 0.7, 0.7, 0.7); r.draw(S.sprite('arrow'), tmp, r.atlas); }
+    // xác ngã, vật phẩm rơi (mô hình khối xoay), máy phát, thùng nổ, đạn, mũi tên cắm
+    S.drawCorpses(); r.model(base);
+    S.drawDrops(g.drops); S.drawGens(g.gens); S.drawTnts(g.tnts); S.drawProjs(g.projs); r.model(base);
     // viền khối đang nhắm + vết nứt
     if (v.p && v.p.alive && this.state === 'match') {
       const it = g.heldItem(v.p); const o = g.eye(v.p), dl = g.look(v.p); const h = g.world.ray(o[0], o[1], o[2], dl[0], dl[1], dl[2], 4.6 + (v.p.assist ? 0.5 : 0));
@@ -547,10 +551,68 @@ class App {
     // bóng tròn
     r.model({ tint: [0, 0, 0, 0], alpha: 0.5, emis: 0 });
     for (const p of g.players) { if (!p.alive || (p.eff.invis && !p.eff.revealed)) continue; const ix = lerp(p.px ?? p.x, p.x, alpha), iz = lerp(p.pz ?? p.z, p.z, alpha), iy = lerp(p.py ?? p.y, p.y, alpha); const gy = g.world.groundY(Math.floor(ix), Math.floor(iz), Math.floor(iy)); if (gy < 0) continue; const top = gy + (BLOCKS[g.world.get(Math.floor(ix), gy, Math.floor(iz))].low || 1); const h = iy - top; if (h > 8) continue; const s = 0.9 * (1 - h / 10); r.model({ alpha: 0.55 * (1 - h / 9) }); trs(M, ix, top + 0.015, iz, 0, 0, 0, s, 1, s); r.draw(S.shadow, M, r.atlas); }
+    S.dropShadows(g.drops);
     gl.depthMask(true); gl.disable(gl.BLEND);
     r.endModels();
   }
   // ---------- lớp 2D: tên, máu, số sát thương, nhãn máy phát ----------
+  // bảng tên: viên thuốc tối, chấm màu đội, cấp giáp, thanh máu có phần "vừa mất" trôi chậm
+  nameTag(c, p, x, y, d, ally) {
+    const fs = Math.round(13 - Math.min(4, d / 8)); c.font = FONTS[fs] || (FONTS[fs] = '700 ' + fs + 'px system-ui,sans-serif');
+    const mk = fs + p.name; let tw = this.twC.get(mk); if (tw == null) { tw = c.measureText(p.name).width + 22; if (this.twC.size > 300) this.twC.clear(); this.twC.set(mk, tw); }
+    const col = TEAMS[p.team].col, h = fs + 6, x0 = x - tw / 2, y0 = y - h / 2;
+    c.fillStyle = 'rgba(8,12,22,.62)'; rrect(c, x0, y0, tw, h, h / 2); c.fill();
+    c.fillStyle = col; c.beginPath(); c.arc(x0 + 8, y, 3.2, 0, 6.283); c.fill();
+    c.fillStyle = col; c.fillText(p.name, x + 5, y + 0.5);
+    if (!ally || p.hp < p.maxHp) {
+      const bw = 42, bh = 5, bx = x - bw / 2, by = y0 + h + 3; const f = Math.max(0, p.hp) / p.maxHp;
+      p._hpS = p._hpS == null || p._hpS < f ? f : p._hpS + (f - p._hpS) * 0.06;
+      c.fillStyle = 'rgba(0,0,0,.65)'; rrect(c, bx - 1, by - 1, bw + 2, bh + 2, 3); c.fill();
+      if (p._hpS > f) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(bx, by, bw * p._hpS, bh); }
+      c.fillStyle = f > 0.5 ? '#4ee07a' : f > 0.25 ? '#ffc93c' : '#ff4d4d'; c.fillRect(bx, by, bw * f, bh); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw * f, 1.5);
+      if (p.armor) { const ac = ['', '#9aa0a6', '#e9eef4', '#5be6ef', '#ffcc33'][Math.min(4, p.armor)]; c.fillStyle = ac; c.beginPath(); c.moveTo(bx - 9, by - 2); c.lineTo(bx - 4, by - 2); c.lineTo(bx - 4, by + 3); c.lineTo(bx - 6.5, by + 6); c.lineTo(bx - 9, by + 3); c.closePath(); c.fill(); }
+    }
+  }
+  // nhãn máy phát: tên + cấp, vòng tiến độ và số giây
+  genLabel(c, gn, x, y) {
+    const cr = gn.kind === 'crys'; const col = cr ? '#5ee9ff' : '#38e07b'; const lab = (cr ? T('Pha lê ', 'Crystal ') : T('Ngọc lục ', 'Emerald ')) + ['', 'I', 'II', 'III'][gn.tier];
+    c.font = '800 12px system-ui,sans-serif'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.fillStyle = col; c.strokeText(lab, x, y); c.fillText(lab, x, y);
+    const per = gn.per || (cr ? [0, 30, 22, 15] : [0, 55, 40, 28])[gn.tier || 1]; const f = 1 - Math.max(0, Math.min(1, gn.t / per));
+    const ry = y + 17; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(x - 16, ry, 6, 0, 6.283); c.stroke();
+    c.strokeStyle = col; c.beginPath(); c.arc(x - 16, ry, 6, -1.5708, -1.5708 + f * 6.283); c.stroke();
+    c.font = '700 11px system-ui,sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; const tt = Math.ceil(gn.t) + 's'; c.textAlign = 'left'; c.strokeText(tt, x - 7, ry); c.fillText(tt, x - 7, ry); c.textAlign = 'center';
+  }
+  fx2d(c, v, R, cam) {
+    const t = this.r.time;
+    for (const d of this.dmgNums) {
+      if (v.i != null && d.owner !== v.i) continue; const k = d.t; const s = this.project(d.x, d.y + (1 - Math.pow(1 - Math.min(1, k / 0.9), 2)) * 0.9, d.z, R); if (!s) continue;
+      const pop = k < 0.12 ? 1.6 - (k / 0.12) * 0.6 : 1; const fs = Math.round((d.big ? 21 : 16) * pop);
+      c.globalAlpha = Math.max(0, Math.min(1, (0.9 - k) / 0.3)); c.font = FONTS['d' + fs] || (FONTS['d' + fs] = '900 ' + fs + 'px system-ui,sans-serif');
+      const x = s[0] + (d.vx || 0) * k; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 4; c.strokeText(d.txt, x, s[1]); c.fillStyle = d.col; c.fillText(d.txt, x, s[1]);
+    }
+    c.globalAlpha = 1;
+    const L = this.fx2; if (!L || !L.length) return; let n = 0;
+    for (const e of L) {
+      const a = t - e.t0; const life = e.k === 'flash' ? 0.32 : e.k === 'ring' ? 0.7 : e.k === 'hearts' ? 1.4 : 0.3; if (a > life || a < 0) continue; L[n++] = e;
+      if (e.k === 'hit' && v.i != null && e.owner !== v.i) continue;
+      const s = this.project(e.x, e.y, e.z, R); if (!s) continue; const f = a / life, px = Math.min(3, 12 / Math.max(1, s[2]));
+      if (e.k === 'flash') {
+        const rad = (40 + e.r * 50) * px * (0.6 + f * 0.8); const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], rad); g.addColorStop(0, 'rgba(' + e.col + ',' + (0.9 * (1 - f)) + ')'); g.addColorStop(0.35, 'rgba(' + e.col + ',' + (0.35 * (1 - f)) + ')'); g.addColorStop(1, 'rgba(' + e.col + ',0)');
+        c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(s[0] - rad, s[1] - rad, rad * 2, rad * 2); c.globalCompositeOperation = 'source-over';
+        const dd = Math.hypot(e.x - cam.x, e.y - cam.y, e.z - cam.z); if (dd < 14) { c.fillStyle = 'rgba(' + e.col + ',' + (0.22 * (1 - f) * (1 - dd / 14)) + ')'; c.fillRect(R.x, R.y, R.w, R.h); }
+      } else if (e.k === 'crit') {
+        c.save(); c.translate(s[0], s[1]); c.rotate(a * 3); c.strokeStyle = 'rgba(255,214,80,' + (1 - f) + ')'; c.lineWidth = 2.5; const r0 = (6 + f * 18) * px, r1 = r0 + 10 * px * (1 - f);
+        c.beginPath(); for (let i = 0; i < 8; i++) { const an = i * 0.785; c.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); c.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); } c.stroke(); c.restore();
+      } else if (e.k === 'hit') {
+        const r1 = (5 + f * 10) * px; c.strokeStyle = 'rgba(255,255,255,' + (1 - f) * 0.9 + ')'; c.lineWidth = 2; c.beginPath(); c.moveTo(s[0] - r1, s[1] - r1 * 0.6); c.lineTo(s[0] + r1, s[1] + r1 * 0.6); c.stroke();
+      } else if (e.k === 'ring') {
+        const rr = (10 + f * 46) * px; c.strokeStyle = e.col; c.globalAlpha = 1 - f; c.lineWidth = 3; c.beginPath(); c.ellipse(s[0], s[1], rr, rr * 0.32, 0, 0, 6.283); c.stroke(); c.globalAlpha = 1;
+      } else if (e.k === 'hearts') {
+        c.font = '900 16px system-ui,sans-serif'; c.fillStyle = 'rgba(255,90,140,' + (1 - f) + ')'; for (let i = 0; i < 5; i++) { const an = i * 1.256 + 0.3; c.fillText('❤', s[0] + Math.cos(an) * (10 + f * 30) * px, s[1] - f * 40 * px + Math.sin(an) * 8 * px); }
+      }
+    }
+    L.length = n;
+  }
   project(x, y, z, R) { const m = this.r.VP; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 0.1) return null; return [R.x + (cx / cw * 0.5 + 0.5) * R.w, R.y + (1 - (cy / cw * 0.5 + 0.5)) * R.h, cw]; }
   overlay2d(v, cam) {
     const c = this.ctx2, g = this.game, R = v.rect, k = this.d2; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip();
@@ -562,31 +624,22 @@ class App {
         const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z); if (d > (ally ? 60 : 24)) continue;
         if (!ally && d > 6 && !g.world.los(cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z)) continue;
         const s = this.project(p.x, p.y + 2.15, p.z, R); if (!s) continue; const a = Math.max(0.35, 1 - d / 30);
-        c.globalAlpha = a; const fs = Math.round(13 - Math.min(4, d / 8)); c.font = FONTS[fs] || (FONTS[fs] = '700 ' + fs + 'px system-ui,sans-serif'); const mk = fs + p.name; let tw = this.twC.get(mk); if (tw == null) { tw = c.measureText(p.name).width + 10; if (this.twC.size > 300) this.twC.clear(); this.twC.set(mk, tw); }
-        c.fillStyle = 'rgba(10,14,24,.55)'; c.fillRect(s[0] - tw / 2, s[1] - 9, tw, 17); c.fillStyle = TEAMS[p.team].col; c.fillText(p.name, s[0], s[1]);
-        if (!ally || p.hp < p.maxHp) { const bw = 36; c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(s[0] - bw / 2, s[1] + 10, bw, 4); c.fillStyle = p.hp > p.maxHp * 0.5 ? '#4ee07a' : p.hp > p.maxHp * 0.25 ? '#ffc93c' : '#ff4d4d'; c.fillRect(s[0] - bw / 2, s[1] + 10, bw * Math.max(0, p.hp) / p.maxHp, 4); }
+        c.globalAlpha = a; this.nameTag(c, p, s[0], s[1], d, ally);
       }
       c.globalAlpha = 1;
       // nhãn người bán + máy phát
       for (const ti of g.map.order || []) { const tg = g.map.teams[ti]; if (!tg || !tg.shop) continue; for (const [pos, lab] of [[tg.shop, T('CỬA HÀNG', 'SHOP')], [tg.upg, T('NÂNG CẤP', 'UPGRADES')]]) { if (!pos || pos[1] < 0) continue; const d = Math.hypot(pos[0] - cam.x, pos[2] - cam.z); if (d > 16) continue; const s = this.project(pos[0], pos[1] + 2.4, pos[2], R); if (!s) continue; c.globalAlpha = Math.min(1, (16 - d) / 5); c.font = '800 12px system-ui,sans-serif'; c.fillStyle = ti === (me && me.team) ? '#ffd24a' : '#ddd'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.strokeText(lab, s[0], s[1]); c.fillText(lab, s[0], s[1]); } }
-      for (const gn of g.gens) { if (gn.kind === 'team') continue; const d = Math.hypot(gn.x - cam.x, gn.z - cam.z); if (d > 40) continue; const s = this.project(gn.x, gn.y + 3.4, gn.z, R); if (!s) continue; c.globalAlpha = Math.min(1, (40 - d) / 10); c.font = '800 12px system-ui,sans-serif'; const lab = (gn.kind === 'crys' ? T('Pha lê ', 'Crystal ') : T('Ngọc lục ', 'Emerald ')) + ['', 'I', 'II', 'III'][gn.tier]; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.fillStyle = gn.kind === 'crys' ? '#5ee9ff' : '#38e07b'; c.strokeText(lab, s[0], s[1]); c.fillText(lab, s[0], s[1]); c.font = '700 11px system-ui,sans-serif'; c.fillStyle = '#fff'; const tt = Math.ceil(gn.t) + 's'; c.strokeText(tt, s[0], s[1] + 14); c.fillText(tt, s[0], s[1] + 14); }
+      for (const gn of g.gens) { if (gn.kind === 'team') continue; const d = Math.hypot(gn.x - cam.x, gn.z - cam.z); if (d > 40) continue; const s = this.project(gn.x, gn.y + 3.4, gn.z, R); if (!s) continue; c.globalAlpha = Math.min(1, (40 - d) / 10); this.genLabel(c, gn, s[0], s[1]); }
       c.globalAlpha = 1;
-      // số sát thương
-      for (const d of this.dmgNums) { if (v.i != null && d.owner !== v.i) continue; const s = this.project(d.x, d.y + d.t * 0.8, d.z, R); if (!s) continue; c.globalAlpha = Math.max(0, 1 - d.t / 0.9); c.font = '900 ' + (16 + (d.col !== '#fff' ? 4 : 0)) + 'px system-ui,sans-serif'; c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 3; c.strokeText(d.txt, s[0], s[1]); c.fillStyle = d.col; c.fillText(d.txt, s[0], s[1]); }
-      c.globalAlpha = 1;
+      // số sát thương (nảy ra, trôi lên, tắt dần) + hiệu ứng 2D (chớp nổ, sao chí mạng, vệt trúng, vòng hồi sinh)
+      this.fx2d(c, v, R, cam);
       // mũi tên chỉ hướng bị đánh
       if (me && this.cams[v.i] && this.cams[v.i].hurtT > 0) { const cm = this.cams[v.i]; cm.hurtT -= 1 / 60; const a = angDiff(me.yaw, cm.hurtDir); c.save(); c.translate(R.x + R.w / 2, R.y + R.h / 2); c.rotate(-a); c.globalAlpha = Math.min(1, cm.hurtT * 1.5); c.fillStyle = '#ff4040'; c.beginPath(); c.moveTo(0, -Math.min(R.w, R.h) * 0.28 - 14); c.lineTo(14, -Math.min(R.w, R.h) * 0.28); c.lineTo(-14, -Math.min(R.w, R.h) * 0.28); c.closePath(); c.fill(); c.restore(); }
     }
     c.restore();
   }
-  // xem trước nhân vật trong hồ sơ (vẽ da phẳng phóng to)
-  previewSkin(cv) {
-    const x = cv.getContext('2d'); const tmp = document.createElement('canvas'); tmp.width = tmp.height = 64; const t2 = tmp.getContext('2d');
-    paintSkin(t2, 0, 0, this.prof.skin, 1, 0, this.prof.tone, 3);
-    x.imageSmoothingEnabled = false; x.clearRect(0, 0, cv.width, cv.height); const s = 9, ox = cv.width / 2 - 4 * s, oy = 14;
-    const part = (u, v, w, h, dx, dy) => x.drawImage(tmp, u, v, w, h, ox + dx * s, oy + dy * s, w * s, h * s);
-    part(8, 8, 8, 8, 0, 0); part(40, 8, 8, 8, 0, 0); part(20, 20, 8, 12, 0, 8); part(44, 20, 4, 12, -4, 8); part(44, 20, 4, 12, 8, 8); part(4, 20, 4, 12, 0, 20); part(4, 20, 4, 12, 4, 20);
-  }
+  // xem trước nhân vật trong hồ sơ (góc 3/4, có lớp ngoài + phụ kiện)
+  previewSkin(cv) { drawPreview(cv, this.prof.skin, this.prof.tone, 1, 0); }
   // ---------- móc kiểm thử ----------
   testApi() {
     const app = this;
@@ -594,5 +647,6 @@ class App {
       me: () => app.humans[0], fast: (n) => { for (let i = 0; i < n; i++) app.game.step(1 / 60); }, rich: () => { app.humans[0].res = [200, 100, 30, 30]; }, autoplay: (i, diff, role) => { const p = app.humans[i || 0]; p.bot = new Bot(app.game, p, diff == null ? 2 : diff, role || 'rush'); } };
   }
 }
+function rrect(c, x, y, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); }
 let app;
 try { app = new App(); } catch (e) { console.error(e); document.body.insertAdjacentHTML('beforeend', '<div class="nogl"><h2>' + T('Thiết bị không hỗ trợ WebGL', 'WebGL is not available') + '</h2><p>' + esc(e.message) + '</p></div>'); }
