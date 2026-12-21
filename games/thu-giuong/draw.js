@@ -245,15 +245,17 @@ export class Scene {
     // cú vung mới
     const n = p.swingN || 0;
     if (n !== st.swN) {
-      st.swN = n; const k = it ? (it.anim || it.kind) : 'melee'; // [arsenal] it.anim
+      st.swN = n; const k = it ? (it.anim || (it.id === 'spear' ? 'stab' : it.kind)) : 'melee'; // [arsenal] it.anim; [combat] giáo dài cũng đâm
       if (p.mine) { st.swK = 'mine'; st.swD = 0.25; }
       else if (k === 'block' || k === 'tnt' || k === 'trap' || k === 'place') { st.swK = 'place'; st.swD = 0.2; }
       else if (k === 'throw' || k === 'wand' || k === 'hook') { st.swK = 'throw'; st.swD = 0.34; }
       else if (k === 'mine') { st.swK = 'mine'; st.swD = 0.2; } // [arsenal]
       else if (k === 'bow' || k === 'xbow') { st.swK = 'shoot'; st.swD = k === 'xbow' ? 0.36 : 0.22; }
-      else { const cd = it && it.cd ? it.cd : 0.35; st.swK = cd >= 0.8 ? 'heavy' : 'slash'; st.swD = clamp(cd * 0.74, 0.24, 0.66); st.side = -st.side; }
-      // vung liên tiếp khi đang về tư thế: bỏ qua pha lấy đà để không giật
-      const f = (t - st.sw0) / st.swD; st.sw0 = (f > 0 && f < 1 && st.swK !== 'mine') ? t - st.swD * 0.08 : t;
+      else if (k === 'stab') { st.swK = 'stab'; st.swD = 0.27; } // [combat] đâm thẳng: dao găm, đinh ba, lao
+      else { const cd = it && it.cd ? it.cd : 0.35; st.swK = cd >= 0.8 ? 'heavy' : 'slash'; st.swD = cd > 0.5 ? clamp(cd * 0.74, 0.3, 0.66) : 0.3; st.side = -st.side; }
+      // [combat] như thể loại gốc: bấm khi cú vung chưa quá nửa thì giữ nguyên cú đang vung (bấm nhanh không làm tay giật); quá nửa thì vung lại
+      const f = (t - st.sw0) / st.swD; const light = st.swK === 'slash' || st.swK === 'stab';
+      if (light && f > 0 && f < 0.5) { /* giữ */ } else st.sw0 = (f > 0 && f < 1 && st.swK !== 'mine') ? t - st.swD * 0.08 : t;
     }
     // uống / ăn
     const uc = p.useCd || 0; if (it && it.kind === 'potion' && uc > st.useCd + 0.3) { st.dr0 = t; st.drIt = it; } st.useCd = uc;
@@ -262,6 +264,7 @@ export class Scene {
     // dây cung (làm mượt giá trị mô phỏng 60 Hz)
     const dTarget = it && it.kind === 'bow' ? (p.draw || 0) : 0; st.ds += (dTarget - st.ds) * (dTarget < st.ds ? 1 : Math.min(1, dt * 22));
     st.shS += ((p.shieldUp ? 1 : 0) - st.shS) * Math.min(1, dt * 16);
+    st.blk = (st.blk || 0) + ((p.blocking ? 1 : 0) - (st.blk || 0)) * Math.min(1, dt * 20); // [combat] đỡ kiếm (mượt)
     return st;
   }
   swingPhase(st, t) { const f = (t - st.sw0) / st.swD; return f >= 0 && f < 1 ? f : -1; }
@@ -305,7 +308,7 @@ export class Scene {
   }
   character(p, game, slot, opt = {}) {
     const r = this.r, M = this.M, root = this.A, tmp = this.C, t = r.time;
-    const team = p.team, hurt = opt.dead != null ? 0.35 * Math.max(0, 1 - opt.dead * 2) : p.hurtT > 0 ? 0.55 * (p.hurtT / 0.35) : 0;
+    const team = p.team, hurt = opt.dead != null ? 0.35 * Math.max(0, 1 - opt.dead * 2) : p.hurtT > 0 ? 0.36 * Math.sqrt(Math.min(1, p.hurtT / 0.3)) : 0; // [combat] chớp đỏ 0,3 s, nhẹ hơn
     const uvt = this.skinSlot(slot, p.skin, team, p.armor || 0, p.tone || 0);
     const ghost = p.eff && p.eff.invis && !p.eff.revealed;
     const alpha = ghost ? (opt.ally ? 0.35 : 0) : 1;
@@ -335,7 +338,9 @@ export class Scene {
     // thân: cúi khi ngồi/chạy, ngửa khi trúng đòn, lắc nhẹ theo bước, xoay theo cú chém
     const it = opt.held; const st = it && !dead ? this.anim('tp' + slot, p, it, t) : null;
     const f = st ? this.swingPhase(st, t) : -1;
-    let twist = 0; if (f >= 0 && (st.swK === 'slash' || st.swK === 'heavy')) { const w = st.swK === 'heavy' ? 0.32 : 0.16; twist = f < w ? -0.25 * sm(f / w) : f < 0.55 ? -0.25 + 0.6 * eo((f - w) / (0.55 - w)) : 0.35 * (1 - eio((f - 0.55) / 0.45)); }
+    const stabA = f >= 0 && st.swK === 'stab' ? stabCurve(f) : 0; const blk = st && !dead ? st.blk || 0 : 0; // [combat]
+    if (st) st.stabK = f >= 0 && st.swK === 'stab' ? Math.min(1, Math.sin(Math.min(1, f / 0.85) * Math.PI) * 1.8) : 0;
+    let twist = 0; if (stabA) twist = -0.22 * Math.max(0, stabA); else if (f >= 0 && (st.swK === 'slash' || st.swK === 'heavy')) { const w = st.swK === 'heavy' ? 0.32 : 0.16; twist = f < w ? -0.25 * sm(f / w) : f < 0.55 ? -0.25 + 0.6 * eo((f - w) / (0.55 - w)) : 0.35 * (1 - eio((f - 0.55) / 0.45)); }
     const lean = sneak * 0.45 + run * 0.13 - hk0 * 0.32 + air * 0.05;
     trs(tmp, 0, 12 * P, 0, twist + Math.sin(ph) * 0.06 * amp, -lean, Math.sin(ph) * 0.025 * amp + (hk0 * 0.12 * (cs.hs || 1)), 1, 1, 1); const body = this.body; mul(body, root, tmp); r.draw(ch.body, body, this.skinTex);
     // đầu (giữ hướng nhìn: bù độ xoay/ngả của thân)
@@ -354,6 +359,7 @@ export class Scene {
     if (it && it.kind !== 'res' && it.id !== 'fist') rArm = 0.32 - leg * 0.3 + (rArm + leg * 0.85) * 0.5;
     if (f >= 0) {
       if (st.swK === 'slash' || st.swK === 'heavy') { const w = st.swK === 'heavy' ? 0.32 : 0.16; const up = f < w ? sm(f / w) : f < 0.5 ? 1 - eo((f - w) / (0.5 - w)) : 0; const sk = f < w ? 0 : f < 0.5 ? eo((f - w) / (0.5 - w)) : 1 - eio((f - 0.5) / 0.5); rArm += 1.9 * up + 0.75 * sk; rArmY = 0.6 * sk; rArmZ = 0.05 + 0.3 * sk; lArm += 0.3 * sk; lArmZ -= 0.15 * sk; }
+      else if (st.swK === 'stab') { const a = stabA; rArm = lerp(rArm, 1.25 + hp * 0.7, Math.min(1, Math.abs(a) * 1.6 + 0.35)) + 0.25 * a; rArmY = 0.12 - 0.18 * Math.max(a, 0); rArmZ = 0.04; } // [combat] đâm: tay duỗi thẳng ra trước
       else if (st.swK === 'mine') { const a = Math.sin(f * Math.PI); rArm += 0.6 + 0.6 * a; rArmY = 0.25 * a; }
       else if (st.swK === 'place') { const a = f < 0.35 ? eo(f / 0.35) : 1 - eio((f - 0.35) / 0.65); rArm += 1.0 * a; }
       else if (st.swK === 'throw') { const a = f < 0.3 ? -sm(f / 0.3) : -1 + 2.2 * eo((f - 0.3) / 0.7) * (1 - (f - 0.3) / 0.7 * 0.55); rArm += 1.2 + a * 1.1; }
@@ -364,6 +370,7 @@ export class Scene {
     if (hk === 'bow' && st && st.ds > 0.02) { const k = st.ds; rArm = 1.5 + hp; lArm = 1.35 + hp; rArmY = 0.32; lArmZ = 0.25 + 0.15 * k; }
     if (hk === 'xbow' && !dead) { rArm = 1.35 + hp * 0.8; lArm = 1.4 + hp * 0.8; rArmY = 0.28; lArmZ = 0.3; }
     if (hk === 'shield' && !dead) { const u = st ? st.shS : 0; lArm = lerp(0.35 + leg * 0.3, 1.25 + hp * 0.5, u); lArmZ = lerp(-0.08, 0.32, u); }
+    if (blk > 0.01 && f < 0) { rArm = lerp(rArm, 1.15 + hp * 0.3, blk); rArmY = lerp(rArmY, -0.7, blk); rArmZ = lerp(rArmZ, 0.15, blk); } // [combat] tư thế đỡ kiếm: tay đưa chéo trước ngực
     if (sneak > 0.01 && !dead) { rArm += sneak * 0.25; lArm += sneak * 0.25; }
     const arm = this.arm, larm = this.larm, ar = (p.armor || 0) > 0;
     trs(tmp, 6 * P, 10 * P, 0, rArmY, rArm, rArmZ, 1, 1, 1); mul(arm, body, tmp); r.draw(ar ? ch.armA : ch.arm, arm, this.skinTex);
@@ -411,7 +418,10 @@ export class Scene {
     }
     if (hk === 'xbow') { bas(M, [1, 0, 0], [0, -1, 0]); tr(M, 0, 3 * P, 0); sc(M, 0.78); r.draw(this.item(it.id, team), M, this.atlasTex); return; }
     // lưỡi/dụng cụ: mũi hướng trước, mép lưỡi hướng xuống, hơi ngóc lên
-    bas(M, [0, -1, 0], [0, 0, -1]); rz(M, 0.5); sc(M, it.id === 'spear' ? 0.8 : 0.74);
+    // [combat] đâm: lưỡi xoay dần theo trục cánh tay (mũi chĩa thẳng ra trước); đỡ: lưỡi dựng chéo ngang người
+    const sa = st ? st.stabK || 0 : 0, th = sa * 1.45, ct = Math.cos(th), stt = Math.sin(th);
+    bas(M, [0, -ct, stt], [0, -stt, -ct]); rz(M, 0.5 * (1 - sa)); const bk = st ? st.blk || 0 : 0; if (bk > 0.01) rz(M, -0.6 * bk);
+    sc(M, it.id === 'spear' ? 0.8 : 0.74);
     r.draw(this.item(it.id, team), M, this.atlasTex);
   }
   // dây cung + mũi tên lắp sẵn, trong khung cung (đơn vị voxel = P)
@@ -428,7 +438,7 @@ export class Scene {
     const fovy = 1.0; persp(this.Pm, fovy, aspect, 0.01, 20);
     r.beginModels(this.Pm, [0, 0, 0]);
     if (r.PM.u.uL) gl.uniform3f(r.PM.u.uL, -0.32, 0.78, 0.54); // ánh sáng cố định theo máy ảnh
-    const hurtT = p.hurtT > 0 ? 0.3 * p.hurtT / 0.35 : 0;
+    const hurtT = p.hurtT > 0 ? 0.2 * Math.min(1, p.hurtT / 0.3) : 0; // [combat]
     r.model({ tint: [1, 0.15, 0.1, hurtT], alpha: 1, emis: 0 });
     const hH = Math.tan(fovy / 2), hW = hH * aspect; const u = Math.min(hH, hW / 1.3); // u = đơn vị bố cục (theo cạnh ngắn hiệu dụng)
     // ---- trạng thái chuyển động ----
@@ -476,6 +486,9 @@ export class Scene {
         x -= 0.46 * U * ap + 0.06 * U * Math.min(a, 0); y += 0.1 * U * Math.sin(Math.PI * f) - 0.1 * U * ap - 0.1 * U * Math.min(a, 0); z -= 0.24 * ap;
         az += 0.85 * a; ax -= 1.3 * a; ay += 0.4 * a;
         if (hk === 'fist') { x += 0.18 * U * ap; z -= 0.12 * ap; ax += 0.6 * a; az -= 0.6 * a; }
+      } else if (K === 'stab') { // [combat] đâm: rút về rồi phóng thẳng vào giữa màn hình, mũi hướng trước
+        const a = stabCurve(f), ap = Math.max(a, 0);
+        x -= 0.3 * U * ap - 0.04 * U * Math.min(a, 0); y += 0.14 * U * ap; z -= 0.42 * a; ax -= 1.3 * ap - 0.15 * Math.min(a, 0); ay += 0.4 * ap; az += 0.2 * ap;
       } else if (K === 'mine') {
         const a = Math.sin(f * Math.PI); x -= 0.12 * U * a; y -= 0.1 * U * a; z -= 0.08 * a; ax -= 0.85 * a; az += 0.25 * a;
       } else if (K === 'place') {
@@ -487,6 +500,9 @@ export class Scene {
         const a = (1 - f) * (1 - f); z += 0.1 * a; ax += (hk === 'xbow' ? 0.35 : 0.12) * a; y += 0.02 * U * a;
       }
     }
+    // [combat] đỡ kiếm (góc 1): kiếm đưa chéo trước màn hình, lưỡi ngả sang trái, tay nâng lên
+    const bk = hk === 'blade' ? st.blk || 0 : 0;
+    if (bk > 0.01) { x -= 0.3 * U * bk; y += 0.17 * U * bk; z += 0.04 * bk; az += 1.0 * bk; ax -= 0.35 * bk; ay -= 0.45 * bk; }
     // cung: kéo dây → đưa vào giữa, run khi căng hết
     let k = 0;
     if (hk === 'bow') { k = st.ds; x -= 0.66 * U * k; y += 0.12 * U * k; z -= 0.25 * k; if (k > 0.97) { x += Math.sin(t * 47) * 0.004 * U; y += Math.cos(t * 39) * 0.004 * U; } }
@@ -585,6 +601,8 @@ function holdKind(it) {
 // ---------- tiện ích ma trận (nhân phải tại chỗ, không cấp phát) ----------
 const sm = (x) => x * x * (3 - 2 * x), eo = (x) => 1 - (1 - x) * (1 - x) * (1 - x), eio = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const lerp = (a, b, k) => a + (b - a) * k;
+// [combat] đường cong đâm: rút về (âm) → phóng nhanh (1) → thu về chậm
+const stabCurve = (f) => (f < 0.2 ? -0.35 * sm(f / 0.2) : f < 0.42 ? -0.35 + 1.35 * eo((f - 0.2) / 0.22) : 1 - eio((f - 0.42) / 0.58));
 const mixv = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 const nrm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 function angDiff(a, b) { let d = (b - a) % 6.283185307; if (d > Math.PI) d -= 6.283185307; if (d < -Math.PI) d += 6.283185307; return d; }

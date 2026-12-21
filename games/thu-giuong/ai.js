@@ -2,12 +2,13 @@
 import { ITEMS, BLOCKS, B, SHOP, UPGRADES, TRAPS } from './data.js';
 import { angDiff, clamp } from './math.js';
 import { G } from './world.js';
+const canBlock = (it) => !!it && it.kind === 'melee' && it.slot === 'sword'; // [combat] giống sim.canBlock
 
 export const DIFF = [
-  { id: 'easy', vi: 'Dễ', en: 'Easy', react: 0.55, aim: 0.22, turn: 4.5, place: 0.42, cps: 0.55, strafe: 0.2, jumpCrit: 0, clutch: 0, fireball: 0, bow: 0.2, rushAt: 75, buyMul: 0.6, sneakBridge: true },
-  { id: 'normal', vi: 'Thường', en: 'Normal', react: 0.32, aim: 0.12, turn: 7.5, place: 0.3, cps: 0.42, strafe: 0.45, jumpCrit: 0.2, clutch: 0.25, fireball: 0.3, bow: 0.5, rushAt: 55, buyMul: 0.85, sneakBridge: true },
-  { id: 'hard', vi: 'Khó', en: 'Hard', react: 0.2, aim: 0.06, turn: 11, place: 0.2, cps: 0.38, strafe: 0.75, jumpCrit: 0.5, clutch: 0.6, fireball: 0.6, bow: 0.8, rushAt: 40, buyMul: 1, sneakBridge: false },
-  { id: 'insane', vi: 'Điên cuồng', en: 'Insane', react: 0.12, aim: 0.03, turn: 16, place: 0.15, cps: 0.34, strafe: 0.95, jumpCrit: 0.75, clutch: 0.9, fireball: 0.8, bow: 1, rushAt: 30, buyMul: 1.15, sneakBridge: false },
+  { id: 'easy', vi: 'Dễ', en: 'Easy', react: 0.55, aim: 0.22, turn: 4.5, place: 0.42, cps: 0.55, strafe: 0.2, jumpCrit: 0, clutch: 0, fireball: 0, bow: 0.2, rushAt: 75, buyMul: 0.6, sneakBridge: true, clk: 3.2, wtap: 0, block: 0, critT: 0, combo: 0 /* [combat] */ },
+  { id: 'normal', vi: 'Thường', en: 'Normal', react: 0.32, aim: 0.12, turn: 7.5, place: 0.3, cps: 0.42, strafe: 0.45, jumpCrit: 0.2, clutch: 0.25, fireball: 0.3, bow: 0.5, rushAt: 55, buyMul: 0.85, sneakBridge: true, clk: 5.5, wtap: 0.3, block: 0.08, critT: 0.25, combo: 0.3 /* [combat] */ },
+  { id: 'hard', vi: 'Khó', en: 'Hard', react: 0.2, aim: 0.06, turn: 11, place: 0.2, cps: 0.38, strafe: 0.75, jumpCrit: 0.5, clutch: 0.6, fireball: 0.6, bow: 0.8, rushAt: 40, buyMul: 1, sneakBridge: false, clk: 8.5, wtap: 0.75, block: 0.3, critT: 0.6, combo: 0.7 /* [combat] */ },
+  { id: 'insane', vi: 'Điên cuồng', en: 'Insane', react: 0.12, aim: 0.03, turn: 16, place: 0.15, cps: 0.34, strafe: 0.95, jumpCrit: 0.75, clutch: 0.9, fireball: 0.8, bow: 1, rushAt: 30, buyMul: 1.15, sneakBridge: false, clk: 11.5, wtap: 0.95, block: 0.5, critT: 0.85, combo: 0.95 /* [combat] */ },
 ];
 // thứ tự mua sắm (id cửa hàng, điều kiện)
 const PLAN = [
@@ -122,7 +123,7 @@ export class Bot {
   }
   think(dt) {
     const g = this.g, p = this.p, c = p.ctl, d = this.d;
-    c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; c.sneak = false; c.sprint = false; c.autoJump = true; c.edge = false;
+    c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; c.sneak = false; c.sprint = false; c.autoJump = true; c.edge = false; c.clicks = 0; // [combat] clicks: cú bấm đánh
     this.t += dt; this.react -= dt; this.placeT -= dt; this.aimT -= dt; this.buyT -= dt; this.sideT -= dt; this.thinkT -= dt;
     if (this.aimT <= 0) { this.aimT = 0.4 + Math.random() * 0.5; this.aimOff[0] = (Math.random() - 0.5) * d.aim * 2; this.aimOff[1] = (Math.random() - 0.5) * d.aim * 1.4; }
     // độ lệch ngắm trôi dần (tay người), không nhảy cóc
@@ -277,17 +278,31 @@ export class Bot {
       if (hit.throwDmg && dist > 6 && dist < 15 && Math.random() < d.fireball * dt * 4) { g.throwTrident(p, hit, held); return; }
     }
     if (p.eff.strength == null && dist < 9 && d.idx >= 2) { const i = p.inv.findIndex((s) => s && s.id === 'strength'); if (i >= 0 && p.useCd <= 0) { p.sel = i; c.use = true; return; } }
-    // cận chiến: lao tới, đánh khi trong tầm, lượn ngang
-    if (this.sideT <= 0) { this.sideT = 0.5 + Math.random() * 0.9; this.side = Math.random() < 0.5 ? -1 : 1; }
-    const reach = (ITEMS[p.inv[p.sel] ? p.inv[p.sel].id : 'fist'] || ITEMS.fist).reach || 3;
-    if (dist > reach - 0.6) { this.moveTo(e.x, e.y, e.z, dt, 0.6, true); c.sprint = dist > 3; }
-    else { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); const sx = this.side * d.strafe; const fwd = dist > 1.6 ? 0.45 : -0.2; this.walkWorld(fx * fwd + rx * sx, fz * fwd + rz * sx, dt, true); c.sprint = d.strafe > 0.4 && dist > 2.2; }
-    // nhả tiến ngắn sau mỗi đòn trúng (đòn chạy kế tiếp hất mạnh hơn) – máy khó trở lên
-    if (p.swingN !== this.lastSwing) { this.lastSwing = p.swingN; if (d.strafe > 0.6 && Math.random() < d.strafe) this.wtapT = 0.09 + Math.random() * 0.06; }
+    // [combat] cận chiến kiểu người chơi PvP: lao tới (chạy), lượn ngang khi trong tầm, nhả tiến sau đòn (W-tap) để đòn chạy kế tiếp hất mạnh,
+    // nhảy rồi đánh lúc đang rơi (chí mạng), đỡ kiếm khi chưa đánh được (nạn nhân còn miễn thương), bấm chuột theo nhịp CPS có dao động
+    if (this.sideT <= 0) { this.sideT = 0.45 + Math.random() * 0.9; this.side = Math.random() < 0.5 ? -1 : 1; }
+    const held2 = p.inv[p.sel], wit = (held2 && ITEMS[held2.id]) || ITEMS.fist; const reach = (wit.reach || 3) - 0.15;
+    const dy = e.y - p.y;
+    if (dist > reach - 0.5) { this.moveTo(e.x, e.y, e.z, dt, 0.6, true); c.sprint = dist > 2.2; }
+    else { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); const sx = this.side * d.strafe; const fwd = dist > 2.1 ? 0.8 : dist > 1.5 ? 0.35 : -0.3; this.walkWorld(fx * fwd + rx * sx, fz * fwd + rz * sx, dt, true); c.sprint = d.strafe > 0.4 && dist > 2.0; }
+    // W-tap: sau mỗi đòn trúng nhả tiến một chút (lấy lại trạng thái chạy)
+    if (e.hurtT > 0.27 && e.lastHit === p && this.lastHitSeen !== e.lastHitT) { this.lastHitSeen = e.lastHitT; if (Math.random() < d.wtap) this.wtapT = 0.07 + Math.random() * 0.06; }
     if (this.wtapT > 0) { this.wtapT -= dt; c.mz = Math.min(c.mz, 0); c.sprint = false; }
-    // nhấp chuột không đều như người thật; đôi khi đánh hụt khi lệch hướng
-    if (dist < reach + 0.2 && yawErr < 0.4 + d.aim) { if (p.cd <= -d.cps * 0.3 * Math.random() && Math.random() < 0.55 + d.strafe * 0.4) c.attack = true; }
-    if (dist < 3.2 && p.onGround && Math.random() < d.jumpCrit * dt * 3) c.jump = true;
+    // nhịp bấm: khoảng cách ngẫu nhiên quanh 1/CPS (người thật không đều)
+    this.clkT = (this.clkT || 0) - dt;
+    const inReach = dist < reach + 0.35 && Math.abs(dy) < 2.4, aimOk = yawErr < 0.3 + d.aim;
+    // chí mạng: đang bay lên thì nhịn bấm, chờ bắt đầu rơi (máy khó trở lên); combo: kẻ địch đang miễn thương thì canh đúng lúc hết
+    const waitCrit = !p.onGround && p.vy > 0.5 && this.critPlan;
+    const eIf = e.iframe || 0; const waitIf = eIf > 0.12 && Math.random() < d.combo;
+    if (p.onGround) this.critPlan = false;
+    if (inReach && aimOk && this.clkT <= 0 && !waitCrit && !waitIf) { c.clicks = 1; this.clkT = (1 / d.clk) * (0.6 + Math.random() * 0.8); }
+    // đỡ kiếm khi đứng sát mà chưa thể gây sát thương (đỡ-đánh)
+    if (canBlock(wit) && d.block > 0 && dist < 3.6 && !c.clicks) {
+      if (this.blockT > 0) { this.blockT -= dt; c.use = true; c.sprint = false; }
+      else if ((waitIf || (e.cd > 0 && e.swingT > 0.15)) && Math.random() < d.block * dt * 12) this.blockT = 0.12 + Math.random() * 0.2;
+    } else this.blockT = 0;
+    // nhảy để đánh chí mạng (trên mặt đất phẳng, không nhảy khi sát mép vực)
+    if (dist < 3.4 && dist > 1.2 && p.onGround && !this.noGround(p.x - Math.sin(p.yaw) * 1.2, p.y, p.z - Math.cos(p.yaw) * 1.2, 3) && Math.random() < d.jumpCrit * dt * 2.5) { c.jump = true; this.critPlan = Math.random() < d.critT; }
   }
   pickWeapon(dist, e) {
     const g = this.g, p = this.p, d = this.d;

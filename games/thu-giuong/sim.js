@@ -7,6 +7,22 @@ const IDLE = { mx: 0, mz: 0 };
 const STEP = { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 };
 const NOFX = new Proxy({}, { get: () => () => {} });
 export const GRAV = 28, JUMP = 8.6, WALK = 4.3, SPRINT = 5.7, SNEAK = 1.35, REACH_B = 4.6;
+// [combat] luật đánh kiểu PvP khối cổ điển: bấm = vung (không thanh nạp), miễn thương 0,5 s mỗi nạn nhân,
+// hất = nửa vận tốc cũ + xung đẩy ra xa người đánh + nhấc nhẹ; đòn chạy / phù phép hất cộng thêm theo hướng nhìn người đánh
+export const COMBAT = {
+  IFRAME: 0.5, HURT: 0.3, // miễn thương sau đòn trúng; thời gian chớp đỏ
+  KB_H: 8.0, KB_V: 7.9, // xung hất cơ bản (khối/giây) ngang / đứng (tối đa)
+  KB_XH: 7.2, KB_XV: 1.8, // mỗi cấp hất thêm (đòn chạy = 1 cấp)
+  KB_DRAG: 1.9, KB_AIR: 0.85, // lực cản ngang khi đang bay vì bị hất; phần điều khiển trên không còn lại
+  CRIT: 1.5, BLOCK: 0.5, BLOCK_SPD: 0.3, // chí mạng khi đang rơi; đỡ kiếm giảm nửa sát thương, đi chậm
+  GAP: 0.05, HOLD_TOUCH: 0.11, HOLD_MOUSE: 0.2, // khoảng cách tối thiểu giữa 2 cú vung; giữ nút = tự vung (cảm ứng ~9/s, chuột ~5/s)
+  REACH_ASSIST: 0.35, BOW_T: 1.0, SPRINT_LOCK: 0.8, // tầm với thêm (cảm ứng); thời gian kéo cung căng; khoá chạy sau đòn chạy (nhả tiến = chạy lại)
+};
+// [combat] lực cung theo thời gian kéo (đường cong thể loại gốc): f = (t² + 2t) / 3
+export const bowPower = (t) => { const k = Math.min(1, Math.max(0, t)); return Math.min(1, (k * k + 2 * k) / 3); };
+// [combat] vũ khí đỡ được (kiếm)
+export const canBlock = (it) => !!it && it.kind === 'melee' && it.slot === 'sword';
+const isLight = (it) => !(it.cd > 0.5) && !it.rapid; // cưa đĩa (rapid) giữ nhịp riêng
 const RES_ITEMS = ['iron', 'gold', 'crys', 'gem'];
 const REPL = new Uint8Array(256); for (let i = 0; i < BLOCKS.length; i++) { const k = BLOCKS[i]; if (k && k.thru && !k.solid) REPL[i] = 1; } // [flow] khối đặt được đè lên (cây cỏ, nước/dung nham chảy)
 const AR_COL = { fire: [1, 0.5, 0.1], ice: [0.5, 0.9, 1], venom: [0.45, 0.95, 0.3], blast: [1, 0.25, 0.2], warp: [0.75, 0.5, 1] };
@@ -56,7 +72,7 @@ export class Game {
     const tg = this.map.teams[p.team]; const sp = (p.dummy && p.dpos) ? p.dpos : tg.spawn;
     const k = this.teams[p.team] ? this.teams[p.team].players.indexOf(p) : 0;
     p.x = sp[0] + (k % 2) * 0.8 - 0.4 * (k > 0); p.y = sp[1]; p.z = sp[2] + ((k >> 1) % 2) * 0.8; p.yaw = sp[3] || 0; p.pitch = 0;
-    p.px = p.x; p.py = p.y; p.pz = p.z; p.atkBuf = 0;
+    p.px = p.x; p.py = p.y; p.pz = p.z; p.atkBuf = 0; p.lastDmg = 1e9; p.blocking = false; p.holdT = 0; p.kbT = 0; if (p.ctl && p.ctl.clicks) p.ctl.clicks = 0; // [combat]
     p.vx = p.vy = p.vz = 0; p.hp = p.maxHp; p.absorb = 0; p.alive = true; p.eff = {}; p.mine = null; p.draw = 0; p.grapple = null; p.fallFrom = null; p.spawnProt = first ? 0 : 2.5; p.iframe = 0.5; p.shieldUp = false; p.zoom = false; p.dashT = 0; p.padSafe = false;
     // trang bị: giữ dụng cụ (tụt 1 cấp), giáp; mất phần còn lại
     const keep = [];
@@ -158,8 +174,9 @@ export class Game {
     for (const k in p.eff) { p.eff[k] -= dt; if (p.eff[k] <= 0) delete p.eff[k]; }
     p.cd -= dt; p.placeCd -= dt; p.useCd -= dt; p.hurtT -= dt; p.iframe -= dt; p.swingT -= dt; p.combatT += dt; p.spawnProt -= dt; p.xbowT -= dt;
     p.sprintLock -= dt; p.kbT -= dt;
+    p.holdT -= dt; p.blockOff -= dt;
     if (p.sprintLock > 0 && !(c.mz > 0.3)) p.sprintLock = 0; // nhả phím tiến = chạy lại được ngay (W-tap)
-    p.sneak = !!c.sneak; p.sprint = !!c.sprint && c.mz > 0.3 && !p.sneak && !p.eff.slow && !(p.sprintLock > 0);
+    p.sneak = !!c.sneak; p.sprint = !!c.sprint && c.mz > 0.3 && !p.sneak && !p.eff.slow && !(p.sprintLock > 0) && !p.blocking;
     // hồi máu
     const T = this.teams[p.team];
     p.regenT += dt;
@@ -173,28 +190,34 @@ export class Game {
     else p.dotT = 0;
     if (!p.alive) return;
     // [arsenal] đóng băng: không đi, không đánh
-    if (p.eff.frozen) { c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; }
+    if (p.eff.frozen) { c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; if (c.clicks) c.clicks = 0; }
     // khiên (chuỳ xích làm rơi khiên vài giây)
     p.shieldUp = it.kind === 'shield' && c.use && !p.eff.shieldOff;
+    // [combat] đỡ kiếm: giữ nút phụ khi cầm kiếm (bấm đánh = tạm hạ kiếm để ra đòn – "đỡ-đánh")
+    p.blocking = canBlock(it) && !!c.use && !(p.blockOff > 0) && !p.eff.frozen;
     p.zoom = !!it.zoom && c.use;
     if (p.dashT > 0) this.dashStep(p, dt);
     this.physics(p, dt);
     if (!p.alive) return;
     // hành động
-    const aPress = c.attack && !p.prev.attack, uPress = c.use && !p.prev.use, aRel = !c.attack && p.prev.attack, uRel = !c.use && p.prev.use;
+    // [combat] mỗi cú bấm được đếm (c.clicks) để bấm nhanh trong cùng một khung không bị mất; bot cũ dùng cạnh lên của c.attack
+    let aPress = c.attack && !p.prev.attack; if (c.clicks != null) { aPress = c.clicks > 0; if (aPress) c.clicks--; }
+    const uPress = c.use && !p.prev.use, aRel = !c.attack && p.prev.attack, uRel = !c.use && p.prev.use;
     const ranged = it.kind === 'bow' || it.kind === 'xbow' || it.kind === 'throw' || it.kind === 'wand' || it.kind === 'hook';
     if (ranged) {
       const hold = c.attack || c.use, press = aPress || uPress, rel = (aRel && !c.use) || (uRel && !c.attack);
-      if (it.kind === 'bow') { if (hold && this.hasAmmo(p)) p.draw = Math.min(1, p.draw + dt / 0.9); else if (rel && p.draw > 0.1) { this.shootArrow(p, p.draw, false, it); p.draw = 0; } else if (!hold) p.draw = 0; }
+      if (it.kind === 'bow') { if (hold && this.hasAmmo(p)) p.draw = Math.min(1, p.draw + dt / COMBAT.BOW_T); else if (rel && p.draw > 0.1) { this.shootArrow(p, bowPower(p.draw), false, it); p.draw = 0; } else if (!hold) p.draw = 0; }
       else if (it.kind === 'xbow') { const fire = it.zoom ? aPress : press; if (fire && p.xbowT <= 0 && this.hasAmmo(p)) { this.shootArrow(p, 1, true, it); p.xbowT = it.reload || 1.3; } }
       else if (press && p.useCd <= 0) this.useItem(p, it, slot);
       p.mine = null;
     } else {
-      // đệm nhấp: bấm sớm một chút trước khi hồi chiêu xong vẫn ra đòn (không "nuốt" cú bấm)
-      if (aPress) p.atkBuf = 0.2; else p.atkBuf -= dt;
-      if (c.attack) this.attackHold(p, it, aPress, dt);
-      else { p.mine = null; if (p.atkBuf > 0 && p.cd <= 0) { const tgt = this.meleeTarget(p, it.kind === 'melee' ? it.reach : 3.0, p.assist); if (tgt) { this.swingAt(p, tgt, it); p.atkBuf = 0; } } }
-      if (c.use) this.useHold(p, it, slot, uPress, dt);
+      // [combat] mỗi cú bấm = một cú vung (trúng hay hụt); bấm trong lúc vũ khí nặng chưa hồi thì được đệm lại
+      if (aPress) p.atkBuf = 0.15; else p.atkBuf -= dt;
+      const press = p.atkBuf > 0 && p.cd <= 0;
+      if (press && p.blocking) { p.blocking = false; p.blockOff = 0.12; } // đỡ-đánh
+      if (c.attack || press) this.attackHold(p, it, press, dt, c.attack);
+      else p.mine = null;
+      if (c.use && !p.blocking) this.useHold(p, it, slot, uPress, dt);
     }
     p.prev.attack = c.attack; p.prev.use = c.use;
     // nhặt đồ (vật phẩm đã bay tới gần nhờ lực hút)
@@ -215,13 +238,13 @@ export class Game {
     const w = this.world, c = idle ? IDLE : p.ctl;
     const T = this.teams[p.team];
     let spd = p.sneak ? SNEAK : p.sprint ? SPRINT : WALK;
-    if (p.eff.speed) spd *= 1.3; if (p.eff.boost) spd *= 1.35; if (p.eff.slow) spd *= 0.5; if (p.shieldUp) spd *= 0.6; if (p.draw > 0) spd *= 0.55; if (p.bridgeT > 0) { p.bridgeT -= dt; spd = Math.min(spd, 1.9); }
+    if (p.eff.speed) spd *= 1.3; if (p.eff.boost) spd *= 1.35; if (p.eff.slow) spd *= 0.5; if (p.shieldUp) spd *= 0.6; if (p.draw > 0) spd *= 0.55; if (p.blocking) spd *= COMBAT.BLOCK_SPD; if (p.bridgeT > 0) { p.bridgeT -= dt; spd = Math.min(spd, 1.9); }
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     let mx = c.mx || 0, mz = c.mz || 0; if (p.eff.rooted || p.eff.frozen) { mx = 0; mz = 0; } const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const tx = (fx * mz + rx * mx) * spd, tz = (fz * mz + rz * mx) * spd;
     const below = w.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z));
     const slip = below && BLOCKS[below].slip;
-    const acc = p.onGround ? (slip ? 2.5 : 16) : p.kbT > 0 ? 0.9 : 2.6; // đang bị hất: khó bẻ lái giữa không trung
+    const acc = p.onGround ? (slip ? 2.5 : 16) : 2.6; // đang bị hất: khó bẻ lái giữa không trung
     if (p.dashT > 0) { /* [arsenal] lướt chém: vận tốc đã đặt trong dashStep */ }
     else if (p.grapple) {
       const g = p.grapple; g.t -= dt; const dx = g.x - p.x, dy = g.y - p.y, dz = g.z - p.z, d = Math.hypot(dx, dy, dz);
@@ -229,7 +252,9 @@ export class Game {
     } else {
       // gia tốc về vận tốc mong muốn; trong không trung giữ quán tính (hất văng bay xa)
       const k = Math.min(1, dt * acc);
-      if (p.onGround || ml > 0.05) { p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; }
+      if (p.kbT > 0 && !p.onGround) { // [combat] đang bay vì bị hất: lực cản không khí như thể loại gốc, chỉ điều khiển nhẹ
+        const kd = 1 - Math.exp(-dt * COMBAT.KB_DRAG), a = ml > 0.05 ? COMBAT.KB_AIR : 0; p.vx += (tx * a - p.vx) * kd; p.vz += (tz * a - p.vz) * kd; }
+      else if (p.onGround || ml > 0.05) { p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; }
       else { p.vx *= 1 - dt * 0.3; p.vz *= 1 - dt * 0.3; }
     }
     p.vy -= GRAV * dt; if (p.vy < -55) p.vy = -55;
@@ -252,7 +277,7 @@ export class Game {
       }
     }
     if (r.hitX) p.vx = 0; if (r.hitZ) p.vz = 0;
-    if (r.hitY) { if (p.vy < 0) { p.onGround = true; } p.vy = 0; } else p.onGround = false;
+    if (r.hitY) { if (p.vy < 0) { p.onGround = true; if (p.kbT < 1.1) p.kbT = 0; } p.vy = 0; } else p.onGround = false;
     // tự nhảy (cảm ứng / bot): đụng khối 1 tầng khi đang đi
     if ((r.hitX || r.hitZ) && p.onGround && (c.autoJump) && ml > 0.2 && !p.sneak) {
       const ax = Math.floor(p.x + Math.sign(tx) * 0.6), az = Math.floor(p.z + Math.sign(tz) * 0.6), ay = Math.floor(p.y);
@@ -299,18 +324,21 @@ export class Game {
     }
     return best;
   }
-  attackHold(p, it, press, dt) {
-    const reach = it.kind === 'melee' ? it.reach : 3.0;
-    if (p.cd <= 0) {
+  // [combat] tầm với cận chiến (cảm ứng/bot được hỗ trợ thêm chút)
+  reachOf(p, it) { return (it.kind === 'melee' ? it.reach : 3.0) + (p.assist ? COMBAT.REACH_ASSIST : 0); }
+  attackHold(p, it, press, dt, held = true) {
+    const reach = this.reachOf(p, it);
+    // bấm: vung ngay; giữ: tự vung đều (cảm ứng ~9 lần/giây, chuột ~5) khi có mục tiêu trong tầm
+    if (p.cd <= 0 && (press || p.holdT <= 0)) {
       const tgt = this.meleeTarget(p, reach, p.assist);
       if (tgt) { this.swingAt(p, tgt, it); return; }
     }
     // [arsenal] đánh vỡ thiết bị địch (tháp canh, bệ phóng, bẫy keo)
-    if (p.cd <= 0 && this.ents.length) { const o2 = this.eye(p), d2 = this.look(p); const he = this.entRay(o2, d2, reach, p.team); if (he) { const blk = this.world.ray(o2[0], o2[1], o2[2], d2[0], d2[1], d2[2], reach); if (!blk || blk.t > he.t) { this.hurtEnt(he.e, (it.dmg || 1) + (it.rapid ? 0.6 : 0), p); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; return; } } }
+    if (p.cd <= 0 && (press || p.holdT <= 0) && this.ents.length) { const o2 = this.eye(p), d2 = this.look(p); const he = this.entRay(o2, d2, reach, p.team); if (he) { const blk = this.world.ray(o2[0], o2[1], o2[2], d2[0], d2[1], d2[2], reach); if (!blk || blk.t > he.t) { this.hurtEnt(he.e, (it.dmg || 1) + (it.rapid ? 0.6 : 0), p); p.cd = Math.max(it.cd || 0.35, 0.3); p.holdT = p.cd; p.swingT = 0.25; p.swingN++; p.mine = null; return; } } }
     // đào khối
     const o = this.eye(p), d = this.look(p);
     const h = this.world.ray(o[0], o[1], o[2], d[0], d[1], d[2], REACH_B + (p.assist ? 0.4 : 0));
-    if (h && this.breakable(p, h.x, h.y, h.z)) {
+    if (h && held && this.breakable(p, h.x, h.y, h.z)) {
       if (!p.mine || p.mine.x !== h.x || p.mine.y !== h.y || p.mine.z !== h.z) p.mine = { x: h.x, y: h.y, z: h.z, prog: 0, snd: 0 };
       const need = this.breakTime(p, h.b, it);
       p.mine.prog += dt / need; p.mine.snd -= dt; if (p.mine.snd <= 0) { p.mine.snd = 0.22; this.fx.dig(h.x, h.y, h.z, h.b); }
@@ -318,11 +346,13 @@ export class Game {
       if (p.mine.prog >= 1) { this.breakBlock(p, h.x, h.y, h.z); p.mine = null; p.cd = 0.08; }
     } else {
       p.mine = null;
-      if (press && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = 0.2; this.fx.sound('swing', p.x, p.y, p.z, p); }
+      if (press && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = isLight(it) ? COMBAT.GAP : it.cd * 0.5; p.atkBuf = 0; p.holdT = p.assist ? COMBAT.HOLD_TOUCH : COMBAT.HOLD_MOUSE; this.fx.sound('swing', p.x, p.y, p.z, p); }
     }
   }
   swingAt(p, tgt, it) {
-    this.melee(p, tgt, it); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; p.atkBuf = 0;
+    // [combat] không có thanh nạp: kiếm/dao/tay vung theo tốc độ bấm (miễn thương nạn nhân giới hạn sát thương); vũ khí nặng giữ nhịp riêng
+    this.melee(p, tgt, it); p.cd = isLight(it) ? COMBAT.GAP : it.cd; p.swingT = 0.25; p.swingN++; p.mine = null; p.atkBuf = 0;
+    p.holdT = it.rapid ? p.cd : Math.max(p.cd, p.assist ? COMBAT.HOLD_TOUCH : COMBAT.HOLD_MOUSE); if (!it.rapid) this.fx.sound('swing', p.x, p.y, p.z, p);
     // [arsenal] lưỡi hái: quét trúng mọi kẻ địch khác trong hình nón phía trước
     if (it.sweep) {
       const o = this.eye(p), d = this.look(p); let n = 0;
@@ -376,8 +406,8 @@ export class Game {
     const T = this.teams[p.team];
     let dmg = it.dmg || 1; if (T && T.upg.sharp && it.kind === 'melee' && it.id !== 'fist' && it.id !== 'stick') dmg += T.upg.sharp * (it.rapid ? 0.25 : 1);
     if (p.eff.strength && it.id !== 'stick') dmg += it.rapid ? 0.5 : 2;
-    const crit = !p.onGround && p.vy < -1 && it.kind !== 'shears' && !it.rapid;
-    if (crit) dmg *= 1.5;
+    const crit = this.isCrit(p, it);
+    if (crit) dmg *= COMBAT.CRIT;
     dmg *= mul;
     // [arsenal] dao găm: đâm sau lưng gấp đôi
     let back = false;
@@ -387,24 +417,38 @@ export class Game {
     this._pierce = it.pierceArm || 0;
     if (it.rapid) { const d0 = Math.hypot(q.x - p.x, q.z - p.z) || 1; this.damage(q, dmg, p, 'saw', null, 0); this._pierce = 0; q.vx += (q.x - p.x) / d0 * 0.9; q.vz += (q.z - p.z) / d0 * 0.9; if (this.tick % 4 === 0) this.fx.burst(q.x, q.y + 1.1, q.z, [1, 0.85, 0.4], 3, 3, 0.05, 1, 0.25, true); this.wearHeld(p); return; }
     if (it.slam && p.fallFrom != null && p.fallFrom - p.y > 1.5) { this.explode(q.x, q.y + 0.5, q.z, 3.2, 6, 0, p, 'slam'); p.cd = it.cd; return; }
-    // hướng hất: phần lớn theo hướng nhìn của người đánh, một phần theo vị trí (như thể loại gốc)
-    const d = Math.hypot(q.x - p.x, q.z - p.z) || 1; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
-    let kx = fx * 0.65 + (q.x - p.x) / d * 0.35, kz = fz * 0.65 + (q.z - p.z) / d * 0.35; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
-    const sprintHit = p.sprint && Math.hypot(p.vx, p.vz) > 4.5;
-    const kb = (it.kb || 1) * (sprintHit ? 1.5 : 1);
-    this.damage(q, dmg, p, 'melee', [kx, kz], kb, crit || back, sprintHit); this._pierce = 0;
-    if (it.uses) this.wearHeld(p);
-    // đánh khi chạy: người đánh khựng lại (mất đà chạy, phải nhả/bấm lại tiến để chạy tiếp)
-    if (sprintHit) { p.vx *= 0.6; p.vz *= 0.6; p.sprintLock = 0.25; }
-    p.sprint = false;
+    // [combat] hất kiểu thể loại gốc: xung cơ bản theo vị trí (người đánh → nạn nhân); đòn chạy + phù phép hất cộng thêm theo hướng nhìn người đánh
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); let d = Math.hypot(q.x - p.x, q.z - p.z);
+    const dir = this._kdir || (this._kdir = [0, 0]); if (d > 0.05) { dir[0] = (q.x - p.x) / d; dir[1] = (q.z - p.z) / d; } else { dir[0] = fx; dir[1] = fz; }
+    const sprintHit = p.sprint && Math.hypot(p.vx, p.vz) > 3.5;
+    const X = this._kbX || (this._kbX = { lv: 0, fx: 0, fz: 0 }); X.lv = (sprintHit ? 1 : 0) + Math.max(0, (it.kb == null ? 1 : it.kb) - 1) * 1.25; X.fx = fx; X.fz = fz; this._kbUse = X;
+    const got = this.damage(q, dmg, p, 'melee', dir, Math.min(1, it.kb == null ? 1 : it.kb), crit || back, sprintHit); this._pierce = 0; this._kbUse = null;
+    if (got > 0 && it.uses) this.wearHeld(p);
+    // đòn chạy trúng: người đánh khựng lại, mất trạng thái chạy (nhả rồi bấm lại tiến – "W-tap" – để có đòn chạy tiếp)
+    if (got > 0 && this._fullHit && p.sprint) { p.vx *= 0.6; p.vz *= 0.6; p.sprint = false; p.sprintLock = COMBAT.SPRINT_LOCK; }
+  }
+  // [combat] chí mạng: đang rơi (không chạm đất, không trong nước), không phải cưa/kéo
+  isCrit(p, it) {
+    if (p.onGround || !(p.vy < 0) || it.kind === 'shears' || it.rapid || p.grapple) return false;
+    const b = this.world.get(Math.floor(p.x), Math.floor(p.y + 0.3), Math.floor(p.z)); return b !== B.WATER && b !== B.LAVA;
+  }
+  // [combat] hất văng (đơn vị khối/giây): vận tốc cũ còn một nửa (bị thay chứ không cộng dồn) + xung đẩy + nhấc (tối đa KB_V)
+  knock(q, dx, dz, base, xlv, xfx, xfz) {
+    const H = COMBAT.KB_H * base, V = COMBAT.KB_V * base;
+    q.vx = q.vx * 0.5 + dx * H; q.vz = q.vz * 0.5 + dz * H;
+    q.vy = Math.min(V, q.vy * 0.5 + V);
+    if (xlv > 0) { q.vx += xfx * COMBAT.KB_XH * xlv; q.vz += xfz * COMBAT.KB_XH * xlv; q.vy += COMBAT.KB_XV; }
+    q.onGround = false; q.kbT = 1.2; q.fallFrom = null;
   }
   wearHeld(p) { const s = this.held(p); if (s && s.uses) { s.uses--; if (s.uses <= 0) { p.inv[p.sel] = null; this.fx.sound('breakTool', p.x, p.y, p.z, p); } } }
   // gây sát thương: dir = hướng hất (x,z)
   damage(q, amt, src, kind, dir, kb = 1, crit = false, sprintHit = false) {
     if (!q.alive || amt <= 0) return 0;
-    if (kind === 'melee' && q.iframe > 0) return 0;
     if (q.spawnProt > 0 && src) return 0;
     if (src && src.team === q.team && !q.dummy && src !== q) return 0;
+    // [combat] miễn thương 0,5 s (đòn đánh + tên): trong lúc này chỉ đòn MẠNH HƠN đòn trước mới gây phần chênh lệch, không hất, không chớp đỏ
+    let full = true; this._fullHit = false;
+    if ((kind === 'melee' || kind === 'arrow') && q.iframe > 0) { if (amt <= q.lastDmg) return 0; const raw = amt; amt -= q.lastDmg; q.lastDmg = raw; full = false; }
     let a = amt;
     const T = this.teams[q.team];
     let red = ARMOR[q.armor].red + (T ? T.upg.prot * 0.06 : 0);
@@ -415,17 +459,19 @@ export class Game {
     // khiên chặn phía trước
     let blocked = false;
     if (q.shieldUp && src && kind !== 'fall' && kind !== 'void') { const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw); const sx = src.x - q.x, sz = src.z - q.z, sd = Math.hypot(sx, sz) || 1; if ((fx * sx + fz * sz) / sd > 0.35) { a *= 0.3; kb *= 0.35; blocked = true; } }
+    // [combat] đỡ bằng kiếm: giảm nửa sát thương (không giảm hất – như thể loại gốc)
+    if (q.blocking && src && kind !== 'fall' && kind !== 'void' && kind !== 'burn' && kind !== 'venom') { a *= COMBAT.BLOCK; blocked = blocked || 'sword'; }
     if (q.absorb > 0) { const k = Math.min(q.absorb, a); q.absorb -= k; a -= k; }
-    q.hp -= a; q.hurtT = kind === 'saw' || kind === 'burn' || kind === 'venom' ? Math.max(q.hurtT, 0.12) : 0.35; if (kind === 'melee') q.iframe = 0.38; q.combatT = 0;
+    q.hp -= a; q.combatT = 0;
+    if (full) { q.hurtT = kind === 'saw' || kind === 'burn' || kind === 'venom' ? Math.max(q.hurtT, 0.12) : COMBAT.HURT; if (kind === 'melee' || kind === 'arrow') { q.iframe = COMBAT.IFRAME; q.lastDmg = amt; } this._fullHit = true; }
     // [arsenal] giáp gai: phản sát thương cận chiến
     if ((kind === 'melee' || kind === 'saw') && src && src !== q && src.alive && T && T.upg.thorns && !this._thorn) { this._thorn = true; this.damage(src, a * 0.2, q, 'thorns'); this._thorn = false; }
     if (src && src !== q) { q.lastHit = src; q.lastHitT = this.time; src.dmgDealt += a; src.combatT = 0; }
-    if (dir && kb > 0) {
-      // hất văng: giảm nửa vận tốc hiện có rồi cộng xung (chạy ngược chiều cũng vẫn bị đẩy lùi rõ)
-      const k = 5.6 * kb; q.vx = q.vx * 0.45 + dir[0] * k; q.vz = q.vz * 0.45 + dir[1] * k;
-      q.vy = Math.max(q.vy * 0.5, Math.min(8.2, 5.4 + (kb - 1) * 1.2 + (sprintHit ? 0.6 : 0))); q.onGround = false; q.kbT = 0.35;
+    if (dir && kb > 0 && full) {
+      // [combat] hất: hệ số > 1 (bẫy, lao…) = thêm cấp hất theo cùng hướng; đòn cận chiến truyền cấp thêm qua _kbUse
+      const X = this._kbUse; if (X) this.knock(q, dir[0], dir[1], kb, X.lv, X.fx, X.fz); else this.knock(q, dir[0], dir[1], Math.min(1, kb), Math.max(0, kb - 1) * 1.25, dir[0], dir[1]);
     }
-    this.fx.hurt(q, a, crit, blocked, src, kind);
+    if (full || a >= 0.5) this.fx.hurt(q, a, crit, blocked, src, kind);
     if (q.hp <= 0) this.kill(q, src && src !== q ? src : (q.lastHit && this.time - q.lastHitT < 10 ? q.lastHit : null), kind);
     return a;
   }
@@ -549,13 +595,13 @@ export class Game {
   shootArrow(p, power, bolt, it) {
     const ammo = this.ammoFor(p); if (!ammo || !this.take(p, ammo, 1)) return;
     const ar = ITEMS[ammo].ar || null;
-    const o = this.eye(p), d = this.look(p); const v = bolt ? (it && it.boltV) || 52 : 16 + power * 36;
+    const o = this.eye(p), d = this.look(p); const v = bolt ? (it && it.boltV) || 52 : 10 + power * 48; // [combat] power = bowPower(thời gian kéo)
     const n = (!bolt && it && it.multi) || 1;
     for (let k = 0; k < n; k++) {
       const off = n > 1 ? (k - (n - 1) / 2) * 0.1 : 0; const ca = Math.cos(off), sa = Math.sin(off);
       const dx = d[0] * ca + d[2] * sa, dz = -d[0] * sa + d[2] * ca; const mid = k === (n - 1) >> 1;
       this.projs.push({ type: bolt ? 'bolt' : 'arrow', x: o[0] + dx * 0.4, y: o[1] + d[1] * 0.4 - 0.08, z: o[2] + dz * 0.4, vx: dx * v, vy: d[1] * v, vz: dz * v, grav: bolt ? (it && it.zoom ? 3 : 9) : 17, owner: p, team: p.team, life: 5, t: 0,
-        dmg: bolt ? (it && it.boltDmg) || 8 : (1.5 + power * 5.5) * (n > 1 ? 0.7 : 1), pierce: bolt ? 2 : 0, hitIds: [], ar: mid ? ar : null, pw: power });
+        dmg: bolt ? (it && it.boltDmg) || 8 : (1 + power * 7 + (power >= 1 ? 1.5 : 0)) * (n > 1 ? 0.7 : 1), pierce: bolt ? 2 : 0, hitIds: [], ar: mid ? ar : null, pw: power, crit: !bolt && power >= 1, punch: (it && it.punch) || 0 });
     }
     this.fx.sound(bolt ? (it && it.zoom ? 'snipe' : 'xbow') : 'bow', p.x, p.y, p.z, p); p.swingT = 0.15;
   }
@@ -598,10 +644,15 @@ export class Game {
     }
     this.projs = this.projs.filter((s) => !s.dead);
   }
+  // [combat] tên trúng người: hất cơ bản như đòn tay (theo hướng bay), cung "đấm" (it.punch) hất thêm; tên căng hết = chí mạng
+  arrowHit(s, q, dir) {
+    const X = this._kbX || (this._kbX = { lv: 0, fx: 0, fz: 0 }); X.lv = (s.punch || 0) * 1.2; X.fx = dir[0]; X.fz = dir[1]; this._kbUse = X;
+    this.damage(q, s.dmg, s.owner, 'arrow', dir, s.pw != null && s.type === 'arrow' ? 0.6 + 0.4 * s.pw : 1, !!s.crit); this._kbUse = null;
+  }
   projHitEnt(s, q) {
     const d = Math.hypot(s.vx, s.vz) || 1, dir = [s.vx / d, s.vz / d];
     switch (s.type) {
-      case 'arrow': case 'bolt': this.damage(q, s.dmg, s.owner, 'arrow', dir, 0.55); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); if (s.ar) this.arrowFx(s, q); if (s.pierce > 0) { s.pierce--; s.hitIds.push(q.id); return false; } return true;
+      case 'arrow': case 'bolt': this.arrowHit(s, q, dir); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); if (s.ar) this.arrowFx(s, q); if (s.pierce > 0) { s.pierce--; s.hitIds.push(q.id); return false; } return true;
       case 'pebble': this.damage(q, 2, s.owner, 'arrow', dir, 0.9); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); this.fx.burst(s.x, s.y, s.z, [0.6, 0.58, 0.55], 6, 2, 0.06, 1, 0.4); return true;
       case 'javelin': this.damage(q, s.dmg, s.owner, 'arrow', dir, 1.35); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); return true;
       case 'tbolt': this.damage(q, s.dmg, s.owner, 'turret', dir, 0.5); this.fx.burst(s.x, s.y, s.z, [1, 0.85, 0.3], 6, 2, 0.06, 0, 0.3, true); return true;

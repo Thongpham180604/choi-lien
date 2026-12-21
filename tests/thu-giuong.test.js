@@ -374,3 +374,91 @@ test('[flow] máy: bắc cầu vòng qua tường cao sang đảo bên kia mà k
     assert.ok(t < 60 * 60, 'tới đảo bên kia trong 60 s (độ khó ' + diff + '), đang ở ' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + p.z.toFixed(1));
   }
 });
+
+// ================= [combat] PvP kiểu thể loại gốc: miễn thương, hất, đòn chạy, chí mạng, đỡ kiếm, cung, bot =================
+{
+  const { COMBAT, bowPower } = await import('../games/thu-giuong/sim.js');
+  const { DIFF } = await import('../games/thu-giuong/ai.js');
+  // đánh một cú bằng cú bấm thật (ctl.clicks) – như người chơi
+  const click = (g, p, n = 1) => { p.ctl.clicks = (p.ctl.clicks || 0) + n; g.step(1 / 60); };
+  const kbDist = (sprint, it = ITEMS.sw0) => {
+    const t = pair(); const { g, a, b } = t; b.armor = 0; a.sprint = sprint; a.vz = sprint ? -5.7 : 0; const z0 = b.z;
+    g.melee(a, b, it); let air = 0; for (let i = 0; i < 120; i++) { g.step(1 / 60); if (!b.onGround) air++; }
+    return { d: z0 - b.z, air: air / 60, a };
+  };
+  test('[combat] miễn thương 0,5 s: bấm liên tục chỉ gây sát thương 2 lần/giây; đòn mạnh hơn trong lúc miễn chỉ cộng phần chênh', () => {
+    const { g, a, b } = pair(); b.armor = 0; hold(g, a, 'sw0'); b.hp = 200; b.maxHp = 200;
+    let hits = 0; const hurt = g.fx.hurt; g.fx = Object.assign(Object.create(g.fx), { hurt: () => { hits++; } });
+    for (let i = 0; i < 60; i++) { b.x = a.x; b.z = a.z - 2; b.y = a.y; b.vx = b.vz = 0; if (i % 6 === 0) click(g, a); else g.step(1 / 60); } // 10 cú/giây trong 1 s
+    assert.ok(a.swingN >= 9, 'mỗi cú bấm đều vung: ' + a.swingN);
+    assert.ok(hits === 2, 'chỉ 2 đòn trúng trong 1 s: ' + hits); void hurt;
+    const t = pair(); t.b.armor = 0; t.g.melee(t.a, t.b, ITEMS.sw0); const h1 = t.b.hp; t.g.melee(t.a, t.b, ITEMS.sw0); assert.equal(t.b.hp, h1, 'cùng sát thương bị chặn');
+    t.g.melee(t.a, t.b, ITEMS.sw3); assert.ok(Math.abs((h1 - t.b.hp) - (ITEMS.sw3.dmg - ITEMS.sw0.dmg) * 0.9) < 0.01, 'chỉ cộng phần chênh: ' + (h1 - t.b.hp));
+    assert.equal(COMBAT.IFRAME, 0.5);
+  });
+  test('[combat] hất: thường ~3 khối, đòn chạy xa gấp đôi, gậy hất (phù phép) xa nhất; nạn nhân bị nhấc lên', () => {
+    const n = kbDist(false), s = kbDist(true), k = kbDist(false, ITEMS.stick);
+    assert.ok(n.d > 2.3 && n.d < 3.6, 'thường ' + n.d.toFixed(2));
+    assert.ok(s.d > 4.8 && s.d < 7.5 && s.d > n.d * 1.7, 'đòn chạy ' + s.d.toFixed(2));
+    assert.ok(k.d > s.d, 'gậy hất ' + k.d.toFixed(2));
+    assert.ok(n.air > 0.4 && n.air < 0.75, 'thời gian bay ' + n.air.toFixed(2));
+  });
+  test('[combat] vận tốc nạn nhân bị thay (giảm nửa) chứ không cộng dồn: lao tới vẫn bị đẩy lùi', () => {
+    const { g, a, b } = pair(); b.vz = 5.7; g.melee(a, b, ITEMS.sw0); // B đang chạy về phía A (+z)
+    assert.ok(b.vz < 0, 'bị đẩy lùi dù đang lao tới: ' + b.vz.toFixed(2));
+    assert.ok(Math.abs(b.vz - (5.7 * 0.5 - COMBAT.KB_H)) < 0.01);
+  });
+  test('[combat] đòn chạy: người đánh mất trạng thái chạy; nhả tiến (W-tap) thì chạy lại được ngay', () => {
+    const { g, a, b } = pair(); hold(g, a, 'sw0'); a.ctl.sprint = true; a.ctl.mz = 1;
+    for (let i = 0; i < 20 && !a.sprint; i++) g.step(1 / 60); for (let i = 0; i < 6; i++) g.step(1 / 60);
+    b.x = a.x; b.z = a.z - 2; b.y = a.y; b.iframe = 0; click(g, a);
+    assert.ok(b.hp < 20 && !a.sprint && a.sprintLock > 0, 'đòn chạy trúng, mất chạy');
+    g.step(1 / 60); assert.ok(!a.sprint, 'giữ tiến: chưa chạy lại');
+    a.ctl.mz = 0; g.step(1 / 60); a.ctl.mz = 1; g.step(1 / 60); assert.ok(a.sprint, 'W-tap: chạy lại');
+  });
+  test('[combat] chí mạng ×1,5 khi đang rơi; trên đất hoặc đang bay lên thì không', () => {
+    const t1 = pair(); t1.b.armor = 0; t1.g.melee(t1.a, t1.b, ITEMS.sw0); const base = 20 - t1.b.hp;
+    const t2 = pair(); t2.b.armor = 0; t2.a.onGround = false; t2.a.vy = -2; t2.g.melee(t2.a, t2.b, ITEMS.sw0); const cr = 20 - t2.b.hp;
+    assert.ok(Math.abs(cr - base * COMBAT.CRIT) < 0.01, 'chí mạng ' + cr + ' / ' + base);
+    const t3 = pair(); t3.b.armor = 0; t3.a.onGround = false; t3.a.vy = 3; t3.g.melee(t3.a, t3.b, ITEMS.sw0); assert.equal(20 - t3.b.hp, base, 'đang bay lên: không chí mạng');
+  });
+  test('[combat] đỡ kiếm: giảm nửa sát thương, đi chậm, không chạy; khiên/dao không đỡ', () => {
+    const t1 = pair(); t1.b.armor = 0; t1.g.melee(t1.a, t1.b, ITEMS.sw2); const open = 20 - t1.b.hp;
+    const t2 = pair(); t2.b.armor = 0; hold(t2.g, t2.b, 'sw2'); t2.b.ctl.use = true; t2.g.step(1 / 60); assert.ok(t2.b.blocking, 'đang đỡ');
+    t2.g.melee(t2.a, t2.b, ITEMS.sw2); assert.ok(Math.abs((20 - t2.b.hp) - open * COMBAT.BLOCK) < 0.01, 'đỡ ' + (20 - t2.b.hp) + ' / ' + open);
+    const t3 = pair(); hold(t3.g, t3.a, 'sw0'); t3.a.ctl.use = true; t3.a.ctl.mz = 1; t3.a.ctl.sprint = true; run(t3.g, 0.6); const v = Math.hypot(t3.a.vx, t3.a.vz);
+    assert.ok(!t3.a.sprint && v < 4.3 * COMBAT.BLOCK_SPD + 0.1, 'đỡ thì đi chậm: ' + v.toFixed(2));
+    const t4 = pair(); hold(t4.g, t4.b, 'dagger'); t4.b.ctl.use = true; t4.g.step(1 / 60); assert.ok(!t4.b.blocking, 'dao găm không đỡ');
+  });
+  test('[combat] bấm khi đang đỡ: hạ kiếm ra đòn (đỡ-đánh)', () => {
+    const { g, a, b } = pair(); hold(g, a, 'sw0'); a.ctl.use = true; g.step(1 / 60); assert.ok(a.blocking);
+    b.x = a.x; b.z = a.z - 2; b.y = a.y; click(g, a); assert.ok(b.hp < 20, 'đòn trúng khi đang giữ đỡ');
+  });
+  test('[combat] cảm ứng: giữ nút đánh tự vung ~9 lần/giây, tầm với thêm một chút', () => {
+    const { g, a, b } = pair(); hold(g, a, 'sw0'); a.assist = true; b.hp = 500; b.maxHp = 500; b.z = a.z - 3.3;
+    const n0 = a.swingN; a.ctl.attack = true; for (let i = 0; i < 60; i++) { b.x = a.x; b.z = a.z - 3.3; b.y = a.y; b.vx = b.vz = 0; g.step(1 / 60); } a.ctl.attack = false;
+    const cps = a.swingN - n0; assert.ok(cps >= 8 && cps <= 10, 'nhịp tự vung ' + cps); assert.ok(b.hp < 500, 'tầm 3,3 khối trúng khi có hỗ trợ');
+  });
+  test('[combat] cung: lực theo thời gian kéo (căng hết sau 1 s), tên hất lùi nạn nhân', () => {
+    assert.equal(bowPower(1), 1); assert.ok(bowPower(0.5) > 0.38 && bowPower(0.5) < 0.45); assert.ok(bowPower(0.1) < 0.08);
+    const { g, a, b } = pair(); b.armor = 0; b.z = a.z - 8; hold(g, a, 'bow'); a.inv[2] = { id: 'arrow', n: 8 };
+    a.ctl.use = true; run(g, 1.05); assert.equal(a.draw, 1); a.ctl.use = false; g.step(1 / 60);
+    const s = g.projs.find((q) => q.type === 'arrow'); assert.ok(s && s.crit && Math.hypot(s.vx, s.vy, s.vz) > 50, 'tên căng hết bay nhanh, chí mạng');
+    const z0 = b.z; run(g, 0.5); assert.ok(b.hp < 12, 'tên căng hết gây ~9 sát thương: ' + b.hp.toFixed(1)); assert.ok(z0 - b.z > 1.2, 'tên hất lùi ' + (z0 - b.z).toFixed(2));
+  });
+  test('[combat] độ khó bot: nhịp bấm, W-tap, đỡ, chí mạng tăng dần; khó thắng dễ trong đấu tay đôi', () => {
+    for (let i = 1; i < DIFF.length; i++) for (const k of ['clk', 'wtap', 'block', 'critT', 'combo']) assert.ok(DIFF[i][k] >= DIFF[i - 1][k], k + ' tăng theo độ khó');
+    assert.equal(DIFF[0].block, 0); assert.equal(DIFF[0].wtap, 0); assert.ok(DIFF[3].clk >= 10 && DIFF[0].clk <= 4);
+    let win = 0; const N = 12;
+    for (let s = 0; s < N; s++) {
+      const g = new Game({ theme: 0, nTeams: 2, seed: 200 + s, noPhases: true }); const [ta, tb] = g.map.order;
+      const a = g.addPlayer({ name: 'A', team: ta }), b = g.addPlayer({ name: 'B', team: tb }); const C = g.map.center, py = G + 22;
+      for (let z = -12; z <= 12; z++) for (let x = -12; x <= 12; x++) g.world.set(C[0] + x, py, C[2] + z, B.STONE);
+      for (const [p, dx] of [[a, -3], [b, 3]]) { p.x = C[0] + 0.5 + dx; p.z = C[2] + 0.5; p.y = py + 1; p.inv[0] = { id: 'sw2', n: 1 }; p.sel = 0; p.armor = 1; p.spawnProt = 0; }
+      a.bot = new Bot(g, a, 3, 'rush'); b.bot = new Bot(g, b, 0, 'rush');
+      for (let i = 0; i < 60 * 40 && !a.deaths && !b.deaths; i++) { a.bot.enemy = b; b.bot.enemy = a; a.bot.thinkT = b.bot.thinkT = 1; a.bot.state = b.bot.state = 'hunt'; g.step(1 / 60); }
+      if (b.deaths && !a.deaths) win++;
+    }
+    assert.ok(win >= N * 0.7, 'bot điên cuồng thắng bot dễ ' + win + '/' + N);
+  });
+}
