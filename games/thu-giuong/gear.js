@@ -5,6 +5,7 @@ import { buildGearMeshes, buildDome } from './models.js';
 import { m4, trs } from './math.js';
 
 const T4 = [0, 0, 0, 0];
+const hsh = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 function gearOf(S, r) {
   if (S.__gear) return S.__gear;
   const g = S.__gear = { team: [], dome: r.mesh(buildDome()), M: m4(), N: m4(), tint: [0, 0, 0, 0] };
@@ -82,9 +83,19 @@ export function drawGear(app, v, alpha, cam) {
       else if (it.dep === 'wall') { for (const [x, y, z] of g.wallCells(c.x, c.y, c.z, me)) { trs(M, x + 0.5, y + 0.5, z + 0.5, 0, 0, 0, 1, 1, 1); r.draw(S.unit, M, r.atlas); } }
       else { trs(M, c.x + 0.5, c.y + 0.1, c.z + 0.5, 0, 0, 0, 0.9, 0.2, 0.9); r.draw(S.unit, M, r.atlas); } } }
   }
+  // ---- mây khói: các cụm khối mờ phồng lên, trôi chậm rồi tan ----
+  for (const c of g.clouds) {
+    const age = c.max - c.t, grow = Math.min(1, age * 2.2 + 0.15), fade = Math.min(1, c.t / 1.6);
+    const np = r.q ? 22 : 13; // máy yếu: ít cụm hơn, cụm to hơn
+    for (let k = 0; k < np; k++) {
+      const h1 = hsh(k, 1, c.x), h2 = hsh(k, 2, c.z), h3 = hsh(k, 3, c.y), h4 = hsh(k, 4, 7);
+      const a = h1 * 6.283 + age * (h4 - 0.5) * 0.3, d = Math.sqrt(h2) * c.r * (0.35 + 0.65 * grow), sz = (1.1 + h3 * 1.1) * grow * (np < 20 ? 1.2 : 1);
+      const gy = c.y - 0.7 + h3 * 2.6 * grow + age * 0.12; const gv = 0.74 + h4 * 0.16;
+      r.model({ alpha: (0.34 + h2 * 0.2) * fade, tint: [gv, gv + 0.01, gv + 0.04, 1], emis: 0.25 });
+      trs(M, c.x + Math.cos(a) * d, gy, c.z + Math.sin(a) * d, age * (h1 - 0.5) * 0.6 + h2 * 3, h3, 0, sz, sz * 0.85, sz); r.draw(S.unit, M, r.atlas);
+    }
+  }
   r.model({ alpha: 1, tint: T4, emis: 0 }); gl.depthMask(true); gl.disable(gl.BLEND);
-  // ---- mây khói: hạt to xám, ít dần khi tan ----
-  if (g.clouds.length && !app.paused) for (const c of g.clouds) { const k = Math.min(1, c.t / 2); const n = Math.random() < 0.7 * k ? 2 : 1; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * c.r; S.burst(c.x + Math.cos(a) * d, c.y - 0.6 + Math.random() * 2.6, c.z + Math.sin(a) * d, [0.72, 0.74, 0.78], 1, 0.25, 0.9 + Math.random() * 0.5, -0.05, 1.6); } }
   // tên đang cháy: tia lửa trên người
   if (!app.paused) for (const p of g.players) if (p.alive && p.eff.burn && Math.random() < 0.5) S.burst(p.x + (Math.random() - 0.5) * 0.5, p.y + Math.random() * 1.7, p.z + (Math.random() - 0.5) * 0.5, [1, 0.5 + Math.random() * 0.3, 0.1], 1, 0.4, 0.08, -1.2, 0.45, true);
 }

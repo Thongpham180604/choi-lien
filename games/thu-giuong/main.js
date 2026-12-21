@@ -488,7 +488,7 @@ class App {
       this.drawEntities(v, alpha, cam);
       this.r.clouds(); this.r.terrain(true);
       this.r.beginModels(); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); this.scene.drawParts(false); this.scene.drawParts(true); gl.disable(gl.BLEND); this.r.endModels();
-      if (cam.fp && v.p && v.p.alive) { gl.clear(gl.DEPTH_BUFFER_BIT); const it = g.heldItem(v.p); this.scene.firstPerson(v.p, g, it, this.r.time, vw / vh, v.i, cam.bob || 0); this.r.endModels(); }
+      if (cam.fp && v.p && v.p.alive && !v.p.zoom) { /* [arsenal] ẩn tay khi ngắm */ gl.clear(gl.DEPTH_BUFFER_BIT); const it = g.heldItem(v.p); this.scene.firstPerson(v.p, g, it, this.r.time, vw / vh, v.i, cam.bob || 0); this.r.endModels(); }
       this.overlay2d(v, cam);
     }
     gl.disable(gl.SCISSOR_TEST);
