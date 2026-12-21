@@ -32,7 +32,7 @@ export function buildAtlas() {
   const bevel = (tile, k1 = 1.18, k2 = 0.72, w = 1) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = get(tile, x, y); let k = 1; if (x < w || y < w) k = k1; if (x > 15 - w || y > 15 - w) k = k2; if (k !== 1) putc(tile, x, y, shadeC(c, k), c[3]); } };
 
   // 0 cỏ trên: cụm lá cỏ 4 sắc + vài ngọn sáng
-  const GR = pal('#3f7d2e', '#4c9236', '#58a33d', '#66b445', '#79c553');
+  const GR = pal('#4b8f35', '#59a33f', '#66b548', '#74c352', '#8ad264');
   fill(0, (x, y) => { const t = fbm(x, y, 11) * 0.75 + N(x, y, 12) * 0.25; let c = pick(GR, t * 1.05 - 0.02); if (N(x, y, 13) > 0.93) c = GR[4]; if (N(x, y, 14) < 0.05) c = GR[0]; return c; });
   // 2 đất
   const DI = pal('#6b4a30', '#7c573a', '#8b6444', '#98704d');
@@ -213,23 +213,34 @@ export function sprite(id, team = 0) {
 
 // biểu tượng HTML (dataURL) cho vật phẩm: sprite phóng to, hoặc khối vẽ đẳng cự
 const iconCache = new Map();
+// 128 px (8 px/điểm ảnh) để vẫn sắc ở DPR 3; vật phẩm có bóng đổ chéo + viền tối như được "ép nổi"
 export function itemIcon(atlas, id, team = 0) {
   const key = id + ':' + team; if (iconCache.has(key)) return iconCache.get(key);
-  const it = ITEMS[id]; const c = mk(64, 64), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+  const it = ITEMS[id]; const Z = 128, k = Z / 64; const c = mk(Z, Z), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   let blockId = null; if (it && (it.kind === 'block')) blockId = it.block === 'team' ? B.WOOL0 + team : it.block;
   if (id === 'tnt') blockId = -1;
   if (blockId != null) {
     const t = blockId === -1 ? [49, 48, 48] : BLOCKS[blockId].t;
     const top = tileCanvas(atlas, t[0]), side = tileCanvas(atlas, t[1]);
+    // bóng mềm dưới khối
+    const g = x.createRadialGradient(32 * k, 58 * k, 2, 32 * k, 58 * k, 26 * k); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 40 * k, Z, 24 * k);
     // đẳng cự: mặt trên, trái, phải
-    x.save(); x.setTransform(1.75, 0.875, -1.75, 0.875, 32, 4); x.drawImage(top, 0, 0); x.restore();
-    x.save(); x.setTransform(1.75, 0.875, 0, 1.95, 4, 18); x.drawImage(side, 0, 0); x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(0, 0, 16, 16); x.restore();
-    x.save(); x.setTransform(1.75, -0.875, 0, 1.95, 32, 32); x.drawImage(side, 0, 0); x.fillStyle = 'rgba(0,0,0,.4)'; x.fillRect(0, 0, 16, 16); x.restore();
+    x.save(); x.setTransform(1.75 * k, 0.875 * k, -1.75 * k, 0.875 * k, 32 * k, 4 * k); x.drawImage(top, 0, 0); x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(0, 0, 16, 16); x.restore();
+    x.save(); x.setTransform(1.75 * k, 0.875 * k, 0, 1.95 * k, 4 * k, 18 * k); x.drawImage(side, 0, 0); x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(0, 0, 16, 16); x.restore();
+    x.save(); x.setTransform(1.75 * k, -0.875 * k, 0, 1.95 * k, 32 * k, 32 * k); x.drawImage(side, 0, 0); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, 16, 16); x.restore();
+    // cạnh sáng phía trên
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = k; x.beginPath(); x.moveTo(4 * k, 18 * k); x.lineTo(32 * k, 4 * k); x.lineTo(60 * k, 18 * k); x.stroke();
   } else {
-    const P = sprite(id, team);
-    // viền tối 1 px để nổi trên nền
-    for (let y = 0; y < 16; y++) for (let xx = 0; xx < 16; xx++) { if (P[y * 16 + xx]) continue; let nb = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = xx + dx, b = y + dy; if (a >= 0 && b >= 0 && a < 16 && b < 16 && P[b * 16 + a]) nb = true; } if (nb) { x.fillStyle = 'rgba(10,12,20,.55)'; x.fillRect(xx * 4, y * 4, 4, 4); } }
-    for (let i = 0; i < 256; i++) { const p = P[i]; if (!p) continue; x.fillStyle = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')'; x.fillRect((i % 16) * 4, (i >> 4) * 4, 4, 4); }
+    const P = sprite(id, team); const q = 4 * k;
+    const has = (xx, y) => xx >= 0 && y >= 0 && xx < 16 && y < 16 && !!P[y * 16 + xx];
+    // bóng đổ chéo xuống-phải
+    x.fillStyle = 'rgba(0,0,0,.32)'; for (let i = 0; i < 256; i++) if (P[i]) x.fillRect((i % 16) * q + k * 2, (i >> 4) * q + k * 3, q, q);
+    // viền tối 1 điểm ảnh để nổi trên mọi nền
+    x.fillStyle = 'rgba(10,12,20,.7)'; for (let y = 0; y < 16; y++) for (let xx = 0; xx < 16; xx++) { if (P[y * 16 + xx]) continue; if (has(xx + 1, y) || has(xx - 1, y) || has(xx, y + 1) || has(xx, y - 1)) x.fillRect(xx * q, y * q, q, q); }
+    for (let i = 0; i < 256; i++) { const p = P[i]; if (!p) continue; const xx = i % 16, y = i >> 4; x.fillStyle = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')'; x.fillRect(xx * q, y * q, q, q);
+      // vát nhẹ: sáng cạnh trên-trái, tối cạnh dưới-phải của khối điểm ảnh
+      if (!has(xx, y - 1)) { x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(xx * q, y * q, q, k); }
+      if (!has(xx, y + 1)) { x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(xx * q, (y + 1) * q - k, q, k); } }
   }
   const u = c.toDataURL(); iconCache.set(key, u); return u;
 }

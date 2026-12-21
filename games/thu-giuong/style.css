@@ -7,7 +7,7 @@ html.rot90 body { position: fixed; left: 0; top: 0; width: var(--lw); height: va
 #hud { pointer-events: none; }
 #ui { position: absolute; inset: 0; pointer-events: none; }
 .views, .touch { position: absolute; inset: 0; pointer-events: none; }
-.view { position: absolute; overflow: hidden; pointer-events: none; }
+.view { position: absolute; overflow: hidden; pointer-events: none; container-type: size; }
 button { font: inherit; color: inherit; cursor: pointer; }
 kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-bottom-width: 3px; font: 700 13px var(--f); text-align: center; }
 
@@ -229,3 +229,6 @@ html.touch .topr { flex-direction: column-reverse; align-items: flex-end; gap: 6
 html.touch .slot { width: 44px; height: 44px; } html.touch .hb { gap: 3px; padding: 3px; }
 html.touch .shint { display: none; }
 @media (min-width: 1500px) and (min-height: 800px) { html:not(.touch) .slot { width: 56px; height: 56px; } html:not(.touch) .rc { height: 34px; font-size: 17px; } html:not(.touch) .rc img { width: 25px; height: 25px; } html:not(.touch) .tp { height: 34px; font-size: 17px; } html:not(.touch) .mm { width: 132px; height: 132px; } html:not(.touch) .feed { top: calc(150px + var(--sa-t)); } }
+
+/* khung nhìn hẹp (chia đôi màn hình, máy nhỏ): chip đội xuống dưới hàng tài nguyên để không đè nhau */
+@container (max-width: 700px) { .teams { top: calc(46px + var(--sa-t)); } .tp { height: 26px; min-width: 42px; font-size: 13px; padding: 0 8px; } .tp svg { width: 15px; height: 12px; } }

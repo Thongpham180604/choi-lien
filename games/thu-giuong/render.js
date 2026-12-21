@@ -52,9 +52,9 @@ void main(){
   vec3 rel=vW-uCam; float dist=length(rel);
 #ifdef GL2
   // lọc điểm ảnh khử răng cưa: sắc nét ở gần, mượt (mipmap) ở xa, cạnh ô lặp đúng nhờ mảng vân
-  vec2 t=vUV*16.0; vec2 tt=t;
-  if(uPix>0.5){ vec2 fw=min(max(fwidth(t),vec2(1e-4)),vec2(1.0)); vec2 sn=floor(t+0.5); tt=sn+clamp((t-sn)/fw,-0.5,0.5); }
-  vec4 c=textureGrad(uArr,vec3(tt/16.0,vTile),dFdx(vUV),dFdy(vUV));
+  vec4 c;
+  if(uPix>0.5){ vec2 t=vUV*16.0; vec2 fw=min(max(fwidth(t),vec2(1e-4)),vec2(1.0)); vec2 sn=floor(t+0.5); vec2 tt=sn+clamp((t-sn)/fw,-0.5,0.5); c=textureGrad(uArr,vec3(tt/16.0,vTile),dFdx(vUV),dFdy(vUV)); }
+  else c=texture(uArr,vec3(vUV,vTile));
   vec3 n=cross(dFdx(vW),dFdy(vW)); vec3 an=abs(n);
   n = an.y>=an.x && an.y>=an.z ? vec3(0.0,sign(n.y),0.0) : an.x>=an.z ? vec3(sign(n.x),0.0,0.0) : vec3(0.0,0.0,sign(n.z));
   if(dot(n,rel)>0.0) n=-n;
@@ -68,6 +68,7 @@ void main(){
   if(vLight>1.5) col=c.rgb*(vLight-0.75);
   else {
 #ifdef GL2
+    if(uPix<0.5){ col=c.rgb*uTint*(vLight*uDay+0.08); } else {
     float base = n.y>0.5 ? 1.0 : n.y<-0.5 ? 0.5 : abs(n.x)>0.5 ? 0.8 : 0.66;
     float ao = clamp(vLight/base,0.0,1.0); ao = mix(1.0, ao, uAOk);
     float ndl = max(dot(n,uL),0.0);
@@ -75,7 +76,7 @@ void main(){
     vec3 amb = mix(uAmbG,uAmbS,n.y*0.5+0.5) * (abs(n.z)>0.5 ? 0.9 : 1.0);
     vec3 li = amb*ao + uSunC*ndl*sh*(0.55+0.45*ao);
     vec3 bp=floor(vW-n*0.5); float bh=fract(sin(dot(bp,vec3(12.9898,78.233,37.719)))*43758.5453);
-    col = c.rgb*li*uTint*uDay*(0.98+0.04*bh);
+    col = c.rgb*li*uTint*uDay*(0.98+0.04*bh); }
 #else
     col=c.rgb*uTint*(vLight*uDay+0.08);
 #endif
@@ -193,6 +194,8 @@ export class Renderer {
     this.time = 0; this.env = null; this.cam = [0, 0, 0];
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     this.planes = new Float32Array(24);
+    // trình vẽ phần mềm (không có GPU): luôn dùng mức Mượt
+    try { const di = gl.getExtension('WEBGL_debug_renderer_info'); const rn = di ? String(gl.getParameter(di.UNMASKED_RENDERER_WEBGL)) : ''; this.soft = /swiftshader|llvmpipe|software|softpipe/i.test(rn) && !/[?&]hq\b/.test(location.search); } catch (e) { this.soft = false; }
     this.q = -1; this.setQuality(1);
     this.shDirty = true; this.shLast = 0; this.shOK = false;
     if (gl2) { // ô bóng giả 1×1 (luôn sáng) để bộ lấy mẫu bóng không bao giờ trỏ vào vân rỗng
@@ -203,7 +206,7 @@ export class Renderer {
   }
   // 0 = mượt (không bóng đổ, lọc dị hướng thấp) · 1 = đẹp · 2 = sắc nét nhất
   setQuality(q) {
-    q = q == null ? 1 : q | 0; if (q === this.q) return; this.q = q;
+    q = q == null ? 1 : q | 0; if (this.soft) q = 0; if (q === this.q) return; this.q = q;
     this.anisoN = this.aniso ? Math.min([1, 4, 16][q] || 4, this.gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
     if (this.arr) this.texParams();
     this.shSize = this.gl2 ? [0, 2048, 3072][q] : 0; this.freeShadow(); this.shDirty = true;
@@ -281,7 +284,7 @@ export class Renderer {
     this.env = e; const night = !!e.night;
     const L = norm3(e.light || [0.45, 0.72, -0.5]); e.L = L; e.sunN = norm3(e.sunDir || L);
     const warm = night ? [0.62, 0.58, 0.95] : mixc([1.0, 0.93, 0.8], e.hor, 0.18);
-    e.sunC = scl(warm, night ? 0.4 : 0.56);
+    e.sunC = scl(warm, night ? 0.4 : 0.6);
     e.ambS = scl(mixc([1, 1, 1], e.top, night ? 0.5 : 0.35), night ? 0.66 : 0.64);
     e.ambG = scl(mixc([1, 1, 1], night ? [1.0, 0.5, 0.35] : e.hor, 0.45), night ? 0.46 : 0.42);
     e.sunGlow = night ? [0.9, 0.55, 0.5] : [1.0, 0.88, 0.62];
