@@ -127,7 +127,8 @@ test('chế độ: chiến dịch, bài bắc cầu, sân tập, thử thách ng
 function duel(sprint) {
   const g = new Game({ theme: 0, nTeams: 2, seed: 3 }); const [ta, tb] = g.map.order;
   const a = g.addPlayer({ name: 'A', team: ta }), b = g.addPlayer({ name: 'B', team: tb });
-  const C = g.map.center; const gy = g.world.groundY(C[0], C[2]) + 1;
+  // sân phẳng riêng trên cao (không phụ thuộc trang trí ở giữa bản đồ)
+  const C = g.map.center, py = G + 18; for (let z = -9; z <= 9; z++) for (let x = -6; x <= 6; x++) g.world.set(C[0] + x, py, C[2] + z, B.STONE); const gy = py + 1;
   a.x = C[0] + 0.5; a.z = C[2] + 0.5; a.y = gy; b.x = C[0] + 0.5; b.z = C[2] - 2; b.y = gy; a.yaw = 0; a.pitch = 0;
   for (let i = 0; i < 30; i++) g.step(1 / 60);
   a.spawnProt = b.spawnProt = 0; b.iframe = 0; b.vx = b.vz = 0; a.sprint = sprint; a.vx = 0; a.vz = sprint ? -5.7 : 0;
@@ -175,5 +176,31 @@ test('bắc cầu: giữ nút đặt khối trên cảm ứng tự nối cầu d
     }
     assert.equal(deaths, 0, mode + ': không rơi');
     assert.ok(Math.hypot(p.x - st[0], p.z - st[2]) > 12, mode + ': đi được xa ' + Math.hypot(p.x - st[0], p.z - st[2]).toFixed(1));
+  }
+});
+
+// ---------- bản đồ (đợt 17 – world) ----------
+test('bản đồ: 8 chủ đề × 3 bố cục dựng được, chỗ chơi trống, máy tìm được đường trên đảo nhà', () => {
+  for (let th = 0; th < 8; th++) for (const nt of [2, 4, 8]) {
+    const w = new World(128, 64, 128); const m = genMap(w, th, nt, 9);
+    assert.equal(m.order.length, nt);
+    for (const ti of m.order) {
+      const t = m.teams[ti], tag = `chủ đề ${th}, ${nt} đội, đội ${ti}`;
+      assert.equal(w.get(t.bed[0], t.bed[1], t.bed[2]), B.BED, tag + ': giường'); assert.equal(w.get(t.bed[3], t.bed[4], t.bed[5]), B.BED, tag);
+      const sx = Math.floor(t.spawn[0]), sz = Math.floor(t.spawn[2]);
+      assert.ok(w.solidAt(sx, G, sz) && !w.solidAt(sx, G + 1, sz) && !w.solidAt(sx, G + 2, sz), tag + ': chỗ hồi sinh');
+      assert.equal(w.get(t.gen[0], G, t.gen[2]), B.IRONB, tag + ': máy phát');
+      for (const [gx, gz] of [[t.gen[0], t.gen[2]], [Math.floor(t.shop[0]), Math.floor(t.shop[2])], [Math.floor(t.upg[0]), Math.floor(t.upg[2])]]) {
+        const r = findPath(w, sx, G + 1, sz, gx, G + 1, gz); assert.ok(r && r.full, tag + ': đường tới ' + gx + ',' + gz);
+      }
+    }
+    assert.ok(m.crys.length >= 4 && m.gems.length >= 2);
+  }
+});
+test('bản đồ: lưới khối gọn cho điện thoại (≤ 45k tam giác, ≤ 130 đoạn)', () => {
+  for (const [th, nt] of [[0, 4], [5, 4], [2, 8], [7, 2]]) {
+    const w = new World(128, 64, 128); genMap(w, th, nt, 5); let tris = 0, ch = 0;
+    for (let cy = 0; cy < w.cy; cy++) for (let cz = 0; cz < w.cz; cz++) for (let cx = 0; cx < w.cx; cx++) { const m = meshChunk(w, cx, cy, cz); if (!m) continue; let any = false; for (const k of ['opq', 'trn', 'cut', 'xp']) if (m[k]) { tris += m[k].n / 3; any = true; } if (any) ch++; }
+    assert.ok(tris < 45000 && ch <= 130, `chủ đề ${th}/${nt} đội: ${tris} tam giác, ${ch} đoạn`);
   }
 });

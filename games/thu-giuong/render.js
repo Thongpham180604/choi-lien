@@ -2,7 +2,7 @@
 // WebGL2 (khi có): mảng vân + mipmap + lọc dị hướng (hết nhấp nháy ở xa, không lem ô), bóng đổ mặt trời cho địa hình,
 // sương mù trùng màu bầu trời. WebGL1: đường dự phòng đơn giản.
 import { meshChunk } from './mesher.js';
-import { CS } from './world.js';
+import { CS, SEA_Y } from './world.js';
 import { m4, persp, viewYP, mul, invert, ident } from './math.js';
 
 // màu bầu trời theo hướng nhìn – dùng chung cho trời, sương mù địa hình và mô hình (sương luôn khớp đường chân trời)
@@ -33,9 +33,21 @@ float shadowAt(vec3 p, vec3 n, float ndl){ return 1.0; }
 const LIT = `uniform vec3 uL; uniform vec3 uAmbS; uniform vec3 uAmbG; uniform vec3 uTint;`;
 
 const VS_T = `attribute vec3 aPos; attribute vec2 aUV; attribute float aTile; attribute float aLight;
-uniform mat4 uVP;
+uniform mat4 uVP; uniform float uTimeT;
 varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW;
-void main(){ vUV=aUV; vTile=aTile; vLight=aLight; vW=aPos; gl_Position=uVP*vec4(aPos,1.0); }`;
+#ifdef FAST
+// [world] mức Mượt: sương mù tính theo đỉnh (đỡ phép tính màu trời cho từng điểm ảnh)
+uniform vec3 uCam; uniform vec2 uFogR;
+${SKYF}
+varying vec4 vFog;
+#endif
+void main(){ vUV=aUV; vTile=aTile; vLight=aLight; vW=aPos;
+#ifdef FAST
+  { vec3 rel=aPos-uCam; float dist=length(rel); float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); vFog=vec4(skyCol(rel/max(dist,1e-3)), fg*fg*(3.0-2.0*fg)); }
+#endif
+  // [world] ô động: thác nước (64) / dung nham (65) cuộn dọc
+  if(abs(aTile-64.0)<0.5) vUV.y-=uTimeT*1.7; else if(abs(aTile-65.0)<0.5) vUV.y-=uTimeT*0.45;
+  gl_Position=uVP*vec4(aPos,1.0); }`;
 const FS_T = `precision highp float;
 #ifdef GL2
 precision highp sampler2DArray;
@@ -48,16 +60,21 @@ ${SKYF}
 ${LIT}
 ${SHF}
 varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW;
+#ifdef FAST
+varying vec4 vFog;
+#endif
 void main(){
   vec3 rel=vW-uCam; float dist=length(rel);
 #ifdef GL2
   // lọc điểm ảnh khử răng cưa: sắc nét ở gần, mượt (mipmap) ở xa, cạnh ô lặp đúng nhờ mảng vân
   vec4 c;
+#ifdef FAST
+  c=texture(uArr,vec3(vUV,vTile));
+#else
   if(uPix>0.5){ vec2 t=vUV*16.0; vec2 fw=min(max(fwidth(t),vec2(1e-4)),vec2(1.0)); vec2 sn=floor(t+0.5); vec2 tt=sn+clamp((t-sn)/fw,-0.5,0.5); c=textureGrad(uArr,vec3(tt/16.0,vTile),dFdx(vUV),dFdy(vUV)); }
   else c=texture(uArr,vec3(vUV,vTile));
-  vec3 n=cross(dFdx(vW),dFdy(vW)); vec3 an=abs(n);
-  n = an.y>=an.x && an.y>=an.z ? vec3(0.0,sign(n.y),0.0) : an.x>=an.z ? vec3(sign(n.x),0.0,0.0) : vec3(0.0,0.0,sign(n.z));
-  if(dot(n,rel)>0.0) n=-n;
+#endif
+
 #else
   vec2 tl=vec2(mod(vTile,16.0), floor(vTile/16.0));
   vec4 c=texture2D(uAtlas,(tl*16.0+clamp(fract(vUV)*16.0,0.01,15.99))/256.0);
@@ -68,7 +85,13 @@ void main(){
   if(vLight>1.5) col=c.rgb*(vLight-0.75);
   else {
 #ifdef GL2
+#ifdef FAST
+    col=c.rgb*uTint*(vLight*uDay+0.08);
+#else
     if(uPix<0.5){ col=c.rgb*uTint*(vLight*uDay+0.08); } else {
+    vec3 n=cross(dFdx(vW),dFdy(vW)); vec3 an=abs(n); // [world] pháp tuyến chỉ tính ở mức Đẹp+ (mức Mượt không cần)
+    n = an.y>=an.x && an.y>=an.z ? vec3(0.0,sign(n.y),0.0) : an.x>=an.z ? vec3(sign(n.x),0.0,0.0) : vec3(0.0,0.0,sign(n.z));
+    if(dot(n,rel)>0.0) n=-n;
     float base = n.y>0.5 ? 1.0 : n.y<-0.5 ? 0.5 : abs(n.x)>0.5 ? 0.8 : 0.66;
     float ao = clamp(vLight/base,0.0,1.0); ao = mix(1.0, ao, uAOk);
     float ndl = max(dot(n,uL),0.0);
@@ -77,14 +100,19 @@ void main(){
     vec3 li = amb*ao + uSunC*ndl*sh*(0.55+0.45*ao);
     vec3 bp=floor(vW-n*0.5); float bh=fract(sin(dot(bp,vec3(12.9898,78.233,37.719)))*43758.5453);
     col = c.rgb*li*uTint*uDay*(0.98+0.04*bh); }
+#endif
 #else
     col=c.rgb*uTint*(vLight*uDay+0.08);
 #endif
   }
-  float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); fg=fg*fg*(3.0-2.0*fg);
   float vd=clamp((20.0-vW.y)/22.0,0.0,1.0)*0.55;
   col=mix(col,uVoid,vd);
+#ifdef FAST
+  float fg=vFog.w; col=mix(col,vFog.rgb,fg);
+#else
+  float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); fg=fg*fg*(3.0-2.0*fg);
   if(fg>0.0) col=mix(col,skyCol(rel/max(dist,1e-3)),fg);
+#endif
   gl_FragColor=vec4(col, uTrans>0.5? c.a*(1.0-fg*0.5) : 1.0);
 }`;
 // bóng đổ: chỉ ghi độ sâu (lá/kính lọc bằng kênh alpha)
@@ -118,7 +146,7 @@ void main(){
 }`;
 const VS_S = `attribute vec2 aP; varying vec2 vP; void main(){ vP=aP; gl_Position=vec4(aP,0.9999,1.0); }`;
 const FS_S = `precision highp float;
-uniform mat4 uInv; uniform float uTime;
+uniform mat4 uInv; uniform float uTime; uniform vec4 uSky2; uniform vec3 uFar;
 ${SKYF}
 varying vec2 vP;
 float h(vec3 p){ return fract(sin(dot(p,vec3(12.9898,78.233,45.164)))*43758.5453); }
@@ -130,29 +158,127 @@ void main(){
   float disc=smoothstep(0.9985,0.9993,sd);
   col=mix(col, uNight>0.5? vec3(1.0,0.86,0.8) : vec3(1.0,0.97,0.88)*1.25, disc*(uNight>0.5?0.85:1.0));
   col+=uSunC*pow(sd,180.0)*0.5;
-  if(uNight>0.5 && d.y>0.0){ vec3 q=floor(d*180.0); float s=h(q); if(s>0.996) col+=vec3(0.9,0.85,1.0)*(s-0.996)*220.0*d.y*(0.6+0.4*sin(uTime*2.0+s*90.0)); }
+#ifdef STARS
+  if(d.y>0.0){ vec3 q=floor(d*180.0); float s=h(q); if(s>0.996) col+=vec3(0.9,0.85,1.0)*(s-0.996)*220.0*d.y*(0.6+0.4*sin(uTime*2.0+s*90.0)); }
+#endif
+  // [world] cực quang · tinh vân · tia nắng · đảo xa mờ ở chân trời
+#ifdef SK_AUR
+  if(d.y>0.05){ float az=atan(d.z,d.x); float w=sin(az*3.0+uTime*0.05+sin(az*7.0+uTime*0.11)*0.6); float band=exp(-pow((d.y-0.32-w*0.08)*9.0,2.0)); float fl=0.6+0.4*sin(az*40.0+uTime*0.7+w*6.0); col+=mix(vec3(0.15,0.95,0.6),vec3(0.55,0.35,1.0),smoothstep(0.2,0.6,d.y+w*0.1))*band*fl*0.55; }
+#endif
+#ifdef SK_NEB
+  if(d.y>-0.05){ vec3 p3=d*3.0+vec3(uTime*0.004,0.0,0.0); float n=0.0; float a=0.5; for(int i=0;i<3;i++){ vec3 ip=floor(p3), fp=fract(p3); fp=fp*fp*(3.0-2.0*fp); float v=mix(mix(mix(h(ip),h(ip+vec3(1,0,0)),fp.x),mix(h(ip+vec3(0,1,0)),h(ip+vec3(1,1,0)),fp.x),fp.y),mix(mix(h(ip+vec3(0,0,1)),h(ip+vec3(1,0,1)),fp.x),mix(h(ip+vec3(0,1,1)),h(ip+vec3(1,1,1)),fp.x),fp.y),fp.z); n+=v*a; a*=0.5; p3*=2.1; } n=smoothstep(0.45,0.9,n); col+=mix(vec3(0.9,0.2,0.7),vec3(0.2,0.5,1.0),smoothstep(0.0,0.6,d.y))*n*0.32*smoothstep(-0.05,0.25,d.y); }
+#endif
+#ifdef SK_RAY
+  { float sa=max(dot(d,uSunN),0.0); vec3 sx=normalize(cross(uSunN,vec3(0,1,0))); vec3 sy=cross(sx,uSunN); float ra=atan(dot(d,sy),dot(d,sx)); col+=uSunC*pow(sa,6.0)*(0.5+0.5*sin(ra*18.0+uTime*0.1))*0.22; }
+#endif
+  if(d.y<0.1 && d.y>-0.16){ float az=atan(d.z,d.x)*7.0+3.0; float ci=floor(az); float hh=h(vec3(ci,7.0,3.0)); if(hh>0.55){ float h2=h(vec3(ci,2.0,9.0)); float fx=fract(az)-0.25-h2*0.5; float wdt=0.08+h2*0.16; float y0=-0.05+hh*0.09+h2*0.03; float k=1.0-(fx/wdt)*(fx/wdt); if(k>0.0){ float top=y0+0.006*sqrt(k); float bot=y0-k*k*wdt*0.55; if(d.y<top && d.y>bot){ col=mix(col,uFar,0.12+0.12*hh); } } } }
   // nhiễu hạt rất nhẹ chống vệt dải màu
-  col+= (h(vec3(gl_FragCoord.xy,1.0))-0.5)/255.0;
+  col+= (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0; // [world] nhiễu chống dải màu rẻ (không sin)
   gl_FragColor=vec4(col,1.0);
 }`;
 const VS_C = `attribute vec2 aP; uniform mat4 uVP; uniform vec3 uCam; uniform float uY; varying vec2 vW; varying vec3 vRel;
 void main(){ vec3 w=vec3(uCam.x+aP.x*420.0, uY, uCam.z+aP.y*420.0); vW=w.xz; vRel=w-uCam; gl_Position=uVP*vec4(w,1.0); }`;
 const FS_C = `precision highp float;
-uniform float uTime; uniform vec3 uCol; uniform vec3 uShade;
+uniform float uTime; uniform vec3 uCol; uniform vec3 uShade; uniform float uCA; uniform sampler2D uNz;
 ${SKYF}
 varying vec2 vW; varying vec3 vRel;
-float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
 void main(){
-  vec2 p=vW*0.05+vec2(uTime*0.02,uTime*0.008);
-  float v=n2(p)*0.5+n2(p*2.03+3.1)*0.25+n2(p*4.1-1.7)*0.15+n2(p*8.3+5.3)*0.1;
+  // [world] nhiễu đọc từ vân 64×64 lặp (4 kênh = 4 quãng tám) thay cho 16 phép băm sin mỗi điểm ảnh
+  vec2 p=(vW*0.05+vec2(uTime*0.02,uTime*0.008))/64.0;
+  float v=texture2D(uNz,p).r*0.5+texture2D(uNz,p*2.03+0.05).g*0.25+texture2D(uNz,p*4.1-0.03).b*0.15+texture2D(uNz,p*8.3+0.08).a*0.1;
   float a=smoothstep(0.44,0.6,v);
   float hi=smoothstep(0.5,0.78,v);
   vec3 col=mix(uShade,uCol,0.5+hi*0.5);
   float L=length(vRel); float fg=clamp(L/380.0,0.0,1.0);
-  gl_FragColor=vec4(mix(col,uHor,fg*0.85),a*(1.0-fg*fg)*0.97);
+  gl_FragColor=vec4(mix(col,uHor,fg*0.85),a*(1.0-fg*fg)*0.97*uCA);
 }`;
 
+// [world] biển dưới đảo: nước / băng / đầm lầy / chất nhờn neon / dung nham – gợn sóng, phản chiếu trời, lấp lánh nắng
+const VS_W = `attribute vec2 aP; uniform mat4 uVP; uniform vec3 uCam; uniform float uY; varying vec2 vW; varying vec3 vRel;
+void main(){ vec3 w=vec3(uCam.x+aP.x*420.0, uY, uCam.z+aP.y*420.0); vW=w.xz; vRel=w-uCam; gl_Position=uVP*vec4(w,1.0); }`;
+const FS_W = `precision highp float;
+uniform float uTime; uniform vec3 uCol; uniform float uKind; uniform vec2 uFogR; uniform float uQ; uniform sampler2D uNz;
+${SKYF}
+varying vec2 vW; varying vec3 vRel;
+float n2(vec2 p){ return texture2D(uNz,p*0.015625).r; }
+float n2g(vec2 p){ return texture2D(uNz,p*0.015625).g; }
+float n2b(vec2 p){ return texture2D(uNz,p*0.015625).b; }
+void main(){
+  float L=length(vRel); vec3 v=vRel/max(L,1e-3);
+  vec2 p=vW*0.09; float t=uTime;
+  float fg=clamp((L-uFogR.x*0.6)/(uFogR.y*1.6-uFogR.x*0.6),0.0,1.0); fg=fg*fg*(3.0-2.0*fg);
+  vec3 fogc=skyCol(v);
+  if(fg>0.995){ gl_FragColor=vec4(fogc,1.0); return; }
+  vec3 col;
+#ifdef SEA_LAVA
+  { // dung nham: dòng chảy chậm, vết nứt nguội tối, lõi sáng
+    float a=n2(p*0.7+vec2(t*0.05,t*0.03));
+#ifdef HQ
+    a=a*0.6+n2g(p*1.9-vec2(t*0.08,0.0))*0.4;
+#endif
+
+    float cr=abs(a-0.5);
+    col=mix(vec3(0.35,0.05,0.02),uCol*1.3,smoothstep(0.02,0.2,cr));
+    col=mix(col,vec3(1.4,1.05,0.45),smoothstep(0.32,0.5,cr));
+  }
+#else
+  {
+    float h1=n2(p+vec2(t*0.11,t*0.07)), h2=n2g(p*2.3-vec2(t*0.13,-t*0.05)), h3=0.5;
+#ifdef HQ
+    h3=n2b(p*5.1+vec2(t*0.21,t*0.17));
+#endif
+
+    vec3 n=normalize(vec3((h1-0.5)*0.6+(h2-0.5)*0.35+(h3-0.5)*0.18, 1.0, (h2-0.5)*0.6+(h3-0.5)*0.3));
+    
+#ifdef SEA_ICE
+    n=normalize(mix(n,vec3(0,1,0),0.75));
+#endif
+
+    vec3 r=reflect(v,n); float fr=0.12+0.88*pow(1.0-max(dot(-v,n),0.0),4.0);
+    
+#ifdef HQ
+    vec3 sky=skyCol(vec3(r.x,abs(r.y),r.z));
+#else
+    vec3 sky=mix(uHor,uTop,clamp(r.y*1.5,0.0,1.0));
+#endif
+
+    col=mix(uCol,sky,fr*0.8);
+    float sp=pow(max(dot(r,uSunN),0.0),160.0); col+=uSunC*sp*1.6*(1.0-uNight*0.6);
+#ifdef SEA_SWAMP
+    { col+=vec3(0.2,0.9,0.6)*smoothstep(0.8,0.95,h2)*0.3; } // đầm: đốm sáng lân tinh
+#endif
+#ifdef SEA_GOO
+    { col=mix(col,uCol*1.1,0.35); col+=vec3(0.9,0.3,0.9)*smoothstep(0.65,0.9,h2)*0.22; } // nhờn neon
+#endif
+#ifdef SEA_ICE
+    { float c=abs(h2-0.5); col=mix(col,vec3(0.95,0.98,1.0),smoothstep(0.03,0.0,c)*0.6+0.15); }
+#endif
+    float fo=smoothstep(0.75,0.92,h1); col=mix(col,vec3(0.92,0.97,1.0),fo*0.16*(1.0-uNight*0.7));
+  }
+#endif
+  gl_FragColor=vec4(mix(col,fogc,fg),1.0);
+}`;
+// [world] hạt thời tiết trên GPU: một bộ đệm tĩnh, vị trí quấn quanh máy ảnh theo thời gian (CPU không tốn gì)
+const VS_P = `attribute vec4 aP; uniform mat4 uVP; uniform vec3 uCam; uniform float uTime; uniform vec3 uBox; uniform vec3 uVel; uniform float uSize; uniform float uSway;
+varying float vA; varying float vS;
+void main(){
+  float s=aP.w; vec3 p=aP.xyz*uBox + uVel*uTime*(0.65+0.7*s);
+  p.x+=sin(uTime*(0.7+s)+s*40.0)*uSway; p.z+=cos(uTime*(0.6+s*0.8)+s*23.0)*uSway;
+  p=mod(p-uCam+uBox*0.5,uBox)+uCam-uBox*0.5;
+  vec4 c=uVP*vec4(p,1.0); gl_Position=c;
+  float d=length(p-uCam); vA=smoothstep(1.2,3.5,d)*(1.0-smoothstep(uBox.x*0.32,uBox.x*0.5,d)); vS=s;
+  gl_PointSize=clamp(uSize/max(c.w,0.1),1.0,48.0);
+}`;
+const FS_P = `precision highp float; uniform vec3 uPC; uniform float uKindP; uniform float uTime; varying float vA; varying float vS;
+void main(){
+  vec2 q=gl_PointCoord-0.5; float d=length(q);
+  float a=smoothstep(0.5,0.2,d);
+  vec3 c=uPC;
+  if(uKindP>6.5){ c=vS<0.2?vec3(1.0,0.35,0.7):vS<0.4?vec3(0.3,0.9,1.0):vS<0.6?vec3(1.0,0.9,0.3):vS<0.8?vec3(0.6,1.0,0.5):vec3(0.8,0.5,1.0); a=step(abs(q.x),0.32)*step(abs(q.y),0.18+0.14*sin(uTime*3.0+vS*30.0)); } // giấy màu
+  else if(uKindP>1.5 && uKindP<2.5){ a*=0.7+0.3*sin(uTime*9.0+vS*50.0); c*=1.0+smoothstep(0.25,0.0,d)*0.6; } // than hồng nhấp nháy
+  else if(uKindP>2.5 && uKindP<3.5){ a=smoothstep(0.5,0.3,length(q*vec2(1.0,1.9))); c*=0.85+vS*0.3; } // cánh hoa dẹt
+  gl_FragColor=vec4(c, a*vA);
+}`;
 // GLSL 100 → 300 es khi có WebGL2 (bật các khối #ifdef GL2)
 function conv(src, frag, gl2) {
   if (!gl2) return src;
@@ -183,8 +309,21 @@ export class Renderer {
     if (!gl) throw new Error('WebGL unavailable');
     this.gl = gl; this.cv = canvas; this.gl2 = gl2;
     if (!this.PT) this.PT = prog(gl, VS_T, FS_T, gl2);
+    // [world] bản không discard cho khối đặc: GPU kiểm tra độ sâu sớm (early-Z) + vẽ đoạn gần trước → bớt tô đè điểm ảnh
+    this.cOrd = []; this.pv = new Map(); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), '');
     this.PM = prog(gl, VS_M, FS_M, gl2); this.PS = prog(gl, VS_S, FS_S, gl2); this.PC = prog(gl, VS_C, FS_C, gl2);
     if (gl2) this.PSH = prog(gl, VS_SH, FS_SH, true);
+    // [world] biển + hạt thời tiết
+    this.PP = prog(gl, VS_P, FS_P, gl2);
+    { // vân nhiễu 64×64 lặp: mỗi kênh là nhiễu giá trị mượt độc lập (nội suy smoothstep sẵn ở 2 tầng)
+      const N = 64, d = new Uint8Array(N * N * 4); let sd = 777; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      const base = []; for (let c = 0; c < 4; c++) { const a = new Float32Array(N * N); for (let i = 0; i < N * N; i++) a[i] = rr(); base.push(a); }
+      for (let c = 0; c < 4; c++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (const [cell, wgt] of [[1, 0.75], [4, 0.25]]) { const gx = x / cell, gy = y / cell, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), M = N / cell; const at = (a, b) => base[c][(((b % M) + M) % M) * cell * N + (((a % M) + M) % M) * cell]; v += wgt * ((at(x0, y0) * (1 - sx) + at(x0 + 1, y0) * sx) * (1 - sy) + (at(x0, y0 + 1) * (1 - sx) + at(x0 + 1, y0 + 1) * sx) * sy); } d[(y * N + x) * 4 + c] = Math.round(v * 255); }
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, d);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); this.nzTex = t;
+    }
+    { const N = 1400, a = new Float32Array(N * 4); let sd = 12345; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < N * 4; i++) a[i] = rr(); this.wxN = N; this.wxB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.wxB); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); }
     this.aniso = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     this.chunks = new Map();
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -204,12 +343,15 @@ export class Renderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); this.shDummy = t;
     }
   }
+  // [world] biến thể chương trình theo #define (nhánh uniform bị trình vẽ phần mềm/GPU yếu chạy cả hai phía → tách hẳn)
+  variant(key, vs, fs, defs) { const k = key + '|' + defs; let P = this.pv.get(k); if (!P) { const d = defs ? defs.split(',').map((x) => '#define ' + x + ' 1\n').join('') : ''; P = prog(this.gl, d + vs, d + fs, this.gl2); this.pv.set(k, P); } return P; }
   // 0 = mượt (không bóng đổ, lọc dị hướng thấp) · 1 = đẹp · 2 = sắc nét nhất
   setQuality(q) {
     q = q == null ? 1 : q | 0; if (this.soft) q = 0; if (q === this.q) return; this.q = q;
     this.anisoN = this.aniso ? Math.min([1, 4, 16][q] || 4, this.gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
     if (this.arr) this.texParams();
     this.shSize = this.gl2 ? [0, 2048, 3072][q] : 0; this.freeShadow(); this.shDirty = true;
+    if (this.pv) { const f = q === 0 && this.gl2 ? 'FAST' : ''; this.PT = this.variant('t', VS_T, FS_T, f); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), f); if (this.env) this.worldEnv(this.env); }
   }
   // mượt: 1 lần đọc vân (gần nhất + mipmap gần nhất) · đẹp/sắc nét: lọc ba chiều + dị hướng + khử răng cưa điểm ảnh
   texParams() {
@@ -243,7 +385,7 @@ export class Renderer {
   }
   // ---- địa hình ----
   clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); this.shDirty = true; this.bounds = null; }
-  freeChunk(c) { const gl = this.gl; for (const k of ['opq', 'trn']) if (c[k]) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); } }
+  freeChunk(c) { const gl = this.gl; for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k]) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); } }
   upload(m) { if (!m) return null; const gl = this.gl; const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); return { vb, ib, n: m.n }; }
   rebuild(world, budget = 1e9, cam = null) {
     if (!world.dirty.size) return 0;
@@ -255,8 +397,8 @@ export class Renderer {
       const cx = k % world.cx, cz = ((k / world.cx) | 0) % world.cz, cy = (k / (world.cx * world.cz)) | 0;
       const old = this.chunks.get(k); if (old) this.freeChunk(old);
       const m = meshChunk(world, cx, cy, cz);
-      if (!m || (!m.opq && !m.trn)) { this.chunks.delete(k); continue; }
-      this.chunks.set(k, { opq: this.upload(m.opq), trn: this.upload(m.trn), x: cx * CS, y: cy * CS, z: cz * CS });
+      if (!m || (!m.opq && !m.trn && !m.cut && !m.xp)) { this.chunks.delete(k); continue; }
+      this.chunks.set(k, { opq: this.upload(m.opq), trn: this.upload(m.trn), cut: this.upload(m.cut), xp: this.upload(m.xp), x: cx * CS, y: cy * CS, z: cz * CS });
     }
     if (n) { this.shDirty = true; this.bounds = null; }
     return n;
@@ -288,7 +430,45 @@ export class Renderer {
     e.ambS = scl(mixc([1, 1, 1], e.top, night ? 0.5 : 0.35), night ? 0.66 : 0.64);
     e.ambG = scl(mixc([1, 1, 1], night ? [1.0, 0.5, 0.35] : e.hor, 0.45), night ? 0.46 : 0.42);
     e.sunGlow = night ? [0.9, 0.55, 0.5] : [1.0, 0.88, 0.62];
+    this.worldEnv(e);
     this.shDirty = true;
+  }
+  // [world] biển / thời tiết / hiệu ứng trời theo chủ đề bản đồ (e.theme do main.setEnv truyền vào)
+  worldEnv(e) {
+    const th = e.theme || {}, SK = { water: 0, swamp: 1, goo: 2, ice: 3, lava: 4 };
+    e.seaK = th.sea && th.sea !== 'cloud' && SK[th.sea] != null ? SK[th.sea] : -1;
+    e.seaCol = th.seaCol || [0.2, 0.45, 0.7]; e.seaY = SEA_Y - 0.4;
+    e.cloudY = e.seaK >= 0 ? 92 : e.clY; e.cloudA = e.seaK >= 0 ? 0.75 : 1;
+    const s2 = th.sky2 || ''; e.sky2 = [s2 === 'stars' ? 1 : 0, s2 === 'aurora' ? 1 : 0, s2 === 'nebula' ? 1 : 0, s2 === 'rays' ? 1 : 0];
+    e.far = mixc(e.hor, e.night ? [0.05, 0.04, 0.09] : e.top, e.night ? 0.55 : 0.32);
+    // kind: 1 tuyết, 2 than hồng/tia lửa, 3 cánh hoa, 4 bụi cát, 5 đốm sáng, 6 bào tử, 7 giấy màu
+    const W = { snow: [1, [0.95, 0.97, 1], [0.3, -2.2, 0.2], 0.9, 0.06, 1, 0], embers: [2, [1, 0.5, 0.15], [0.2, 1.6, 0.1], 0.6, 0.05, 0.7, 1], sparks: [2, [1, 0.7, 0.3], [0.6, -1.2, 0.3], 0.35, 0.035, 0.45, 1],
+      petals: [3, [1, 0.72, 0.84], [0.8, -0.9, 0.5], 1.2, 0.08, 0.45, 0], dust: [4, [0.95, 0.82, 0.6], [2.2, -0.2, 0.8], 0.5, 0.035, 0.6, 0], motes: [5, [1, 0.88, 0.5], [0.1, 0.35, 0.1], 0.9, 0.05, 0.45, 1],
+      spores: [6, [0.45, 1, 0.75], [0.1, 0.45, -0.1], 1.1, 0.055, 0.6, 1], confetti: [7, [1, 1, 1], [0.3, -1.1, 0.2], 0.8, 0.07, 0.55, 0] };
+    const sk = [e.sky2[1] ? 'SK_AUR' : '', e.sky2[2] ? 'SK_NEB' : '', e.sky2[3] ? 'SK_RAY' : '', e.sky2[0] || e.night ? 'STARS' : ''].filter(Boolean).join(',');
+    this.PS = this.variant('s', VS_S, FS_S, sk);
+    if (e.seaK >= 0) this.PW = this.variant('w', VS_W, FS_W, [['SEA_WATER', 'SEA_SWAMP', 'SEA_GOO', 'SEA_ICE', 'SEA_LAVA'][e.seaK], this.q > 0 ? 'HQ' : ''].filter(Boolean).join(','));
+    const wx = W[th.weather]; e.wx = wx ? { kind: wx[0], col: wx[1], vel: wx[2], sway: wx[3], size: wx[4], n: wx[5], add: wx[6] } : null;
+  }
+  drawSea() {
+    const gl = this.gl, P = this.PW, e = this.env; gl.useProgram(P.p);
+    gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam); gl.uniform1f(P.u.uY, e.seaY); gl.uniform1f(P.u.uTime, this.time % 2000);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.nzTex); gl.uniform1i(P.u.uNz, 2); gl.activeTexture(gl.TEXTURE0);
+    gl.uniform3fv(P.u.uCol, e.seaCol); gl.uniform1f(P.u.uKind, e.seaK); gl.uniform1f(P.u.uQ, this.q > 0 ? 1 : 0); gl.uniform2f(P.u.uFogR, e.fogN, e.fogF); this.skyU(P);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.plane); gl.enableVertexAttribArray(P.a.aP); gl.vertexAttribPointer(P.a.aP, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(P.a.aP);
+  }
+  drawWeather() {
+    const e = this.env, wx = e.wx; if (!wx || this.noWeather) return;
+    const gl = this.gl, P = this.PP; gl.useProgram(P.p);
+    const n = Math.round(this.wxN * wx.n * [0.22, 0.6, 1][this.q < 0 ? 1 : this.q]);
+    gl.enable(gl.BLEND); if (wx.add) gl.blendFunc(gl.SRC_ALPHA, gl.ONE); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam); gl.uniform1f(P.u.uTime, this.time % 600);
+    gl.uniform3f(P.u.uBox, 46, 30, 46); gl.uniform3fv(P.u.uVel, wx.vel); gl.uniform1f(P.u.uSway, wx.sway);
+    gl.uniform1f(P.u.uSize, wx.size * gl.drawingBufferHeight * 0.5 * this.P[5] * (e.splitK || 1)); gl.uniform3fv(P.u.uPC, wx.col); gl.uniform1f(P.u.uKindP, wx.kind);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.wxB); gl.enableVertexAttribArray(P.a.aP); gl.vertexAttribPointer(P.a.aP, 4, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.POINTS, 0, n); gl.disableVertexAttribArray(P.a.aP);
+    gl.depthMask(true); gl.disable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   }
   skyU(P) {
     const gl = this.gl, e = this.env, U = P.u;
@@ -304,15 +484,21 @@ export class Renderer {
   drawSky() {
     this.skyPending = false;
     const gl = this.gl, P = this.PS; gl.useProgram(P.p); gl.depthMask(false);
-    gl.uniformMatrix4fv(P.u.uInv, false, this.inv); this.skyU(P); gl.uniform1f(P.u.uTime, this.time);
+    gl.uniformMatrix4fv(P.u.uInv, false, this.inv); this.skyU(P); gl.uniform1f(P.u.uTime, this.time % 3000);
+    gl.uniform4fv(P.u.uSky2, this.env.sky2 || [0, 0, 0, 0]); gl.uniform3fv(P.u.uFar, this.env.far || this.env.hor); // [world]
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.enableVertexAttribArray(P.a.aP); gl.vertexAttribPointer(P.a.aP, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(P.a.aP); gl.depthMask(true);
   }
   clouds() {
+    const e = this.env; if (e.seaK >= 0) this.drawSea(); // [world] biển dưới đảo, mây lên cao (bỏ ở mức Mượt để tiết kiệm điểm ảnh)
+    if (e.seaK < 0 || this.q > 0) this.cloudPlane(); this.drawWeather();
+  }
+  cloudPlane() {
     const gl = this.gl, P = this.PC, e = this.env; gl.useProgram(P.p);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam); gl.uniform1f(P.u.uY, e.clY); gl.uniform1f(P.u.uTime, this.time);
+    gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam); gl.uniform1f(P.u.uY, e.cloudY != null ? e.cloudY : e.clY); gl.uniform1f(P.u.uTime, this.time % 3000); if (P.u.uCA) gl.uniform1f(P.u.uCA, e.cloudA || 1);
     gl.uniform3fv(P.u.uCol, e.cloud); gl.uniform3fv(P.u.uShade, e.cloudShade); this.skyU(P);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.nzTex); gl.uniform1i(P.u.uNz, 2); gl.activeTexture(gl.TEXTURE0);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.plane); gl.enableVertexAttribArray(P.a.aP); gl.vertexAttribPointer(P.a.aP, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLES, 0, 6); gl.disableVertexAttribArray(P.a.aP);
     gl.depthMask(true); gl.disable(gl.BLEND);
@@ -359,7 +545,7 @@ export class Renderer {
     const P = this.PSH, A = P.a; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uLVP, false, M);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0);
     gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile);
-    for (const c of this.chunks.values()) for (const m of [c.opq, c.trn]) {
+    for (const c of this.chunks.values()) for (const m of [c.opq, c.cut, c.xp, c.trn]) {
       if (!m) continue; gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
       gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20);
       gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
@@ -370,19 +556,35 @@ export class Renderer {
     this.shOK = true; this.shDirty = false; this.shLast = now;
   }
   terrain(trans) {
-    const gl = this.gl, P = this.PT, e = this.env; gl.useProgram(P.p);
+    if (trans) { this.terrainPass(this.PT, 'trn', true); return 0; }
+    // [world] đặc: không discard, sắp gần → xa; rồi khối cắt alpha (lá, cỏ); cuối cùng là trời ở độ sâu xa nhất
+    const cam = this.cam, ord = this.cOrd; ord.length = 0;
+    for (const c of this.chunks.values()) { if (!this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue; const dx = c.x + 8 - cam[0], dy = c.y + 8 - cam[1], dz = c.z + 8 - cam[2]; c.d2 = dx * dx + dy * dy + dz * dz; ord.push(c); }
+    ord.sort((a, b) => a.d2 - b.d2);
+    // khối đặc là bề mặt kín, quay mặt nhất quán → loại mặt sau (GPU khỏi dựng nửa số tam giác)
+    const gl = this.gl; gl.enable(gl.CULL_FACE); gl.cullFace(this.cullBack === false ? gl.FRONT : gl.BACK);
+    const n = this.terrainPass(this.PTO, 'opq', false, ord);
+    // lá: mức Mượt vẽ đặc (lỗ lá tô màu trung bình, không discard → kiểm tra độ sâu sớm), mức Đẹp+ cắt alpha
+    this.terrainPass(this.q === 0 ? this.PTO : this.PT, 'cut', false, ord); gl.disable(gl.CULL_FACE);
+    this.terrainPass(this.PT, 'xp', false, ord);
+    if (this.skyPending) this.drawSky();
+    return n;
+  }
+  terrainPass(P, key, trans, list) {
+    const gl = this.gl, e = this.env; gl.useProgram(P.p);
     gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam);
     gl.activeTexture(gl.TEXTURE0);
     if (this.gl2) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0); } else { gl.bindTexture(gl.TEXTURE_2D, this.atlas); gl.uniform1i(P.u.uAtlas, 0); }
     gl.uniform2f(P.u.uFogR, e.fogN, e.fogF); gl.uniform1f(P.u.uTrans, trans ? 1 : 0); gl.uniform1f(P.u.uDay, e.day); gl.uniform3fv(P.u.uTint, e.tint); gl.uniform3fv(P.u.uVoid, e.bot);
+    if (P.u.uTimeT) gl.uniform1f(P.u.uTimeT, this.time % 1000); // [world]
     if (P.u.uAOk) gl.uniform1f(P.u.uAOk, this.q === 0 ? 0.85 : 1); if (P.u.uPix) gl.uniform1f(P.u.uPix, this.q === 0 ? 0 : 1);
     this.skyU(P); if (this.gl2) this.litU(P);
     const A = P.a; gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile); gl.enableVertexAttribArray(A.aLight);
     if (trans) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
     let drawn = 0;
-    for (const c of this.chunks.values()) {
-      const m = trans ? c.trn : c.opq; if (!m) continue;
-      if (!this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue;
+    for (const c of (list || this.chunks.values())) {
+      const m = c[key]; if (!m) continue;
+      if (!list && !this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue;
       gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
       gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12);
       gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(A.aLight, 1, gl.FLOAT, false, 28, 24);
@@ -390,7 +592,6 @@ export class Renderer {
     }
     gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aTile); gl.disableVertexAttribArray(A.aLight);
     if (trans) { gl.disable(gl.BLEND); gl.depthMask(true); }
-    if (!trans && this.skyPending) this.drawSky();
     return drawn;
   }
   // ---- mô hình ----

@@ -22,7 +22,7 @@ export class UI {
     const box = this.screen('main', `
       <div class="logo"><div class="lg1">${T('THỦ GIƯỜNG', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
       <div class="mgrid">
-        <button class="mb big" data-a="quick"><span>⚔️</span><b>${T('Đấu nhanh', 'Quick match')}</b><small>${T('2–4 đội · máy thông minh', '2–4 teams · smart bots')}</small></button>
+        <button class="mb big" data-a="quick"><span>⚔️</span><b>${T('Đấu nhanh', 'Quick match')}</b><small>${T('2–8 đội · 8 bản đồ', '2–8 teams · 8 maps')}</small></button>
         <button class="mb" data-a="camp"><span>📜</span><b>${T('Chiến dịch', 'Campaign')}</b><small>${Object.values(p.camp).reduce((s, v) => s + v, 0)}/36 ★</small></button>
         <button class="mb" data-a="two"><span>👥</span><b>${T('2 người', '2 players')}</b><small>${T('Chia đôi màn hình', 'Split screen')}</small></button>
         <button class="mb" data-a="prac"><span>🧱</span><b>${T('Luyện tập', 'Practice')}</b><small>${T('Bắc cầu · sân tập', 'Bridging · arena')}</small></button>
@@ -32,19 +32,21 @@ export class UI {
       <div class="mfoot"><button class="sb2" data-a="prof">🎖️ ${T('Hồ sơ & trang phục', 'Profile & looks')}</button><button class="sb2" data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button class="sb2" data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button></div>`);
     this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp() });
   }
+  // [world] chọn bản đồ bằng thẻ ảnh thu nhỏ (maps/<id>.webp)
+  mapPick(cur) { return '<div class="mpick" data-seg="theme">' + [[-1, '🎲 ' + T('Ngẫu nhiên', 'Random'), '']].concat(THEMES.map((t, i) => [i, L(t), t.id])).map(([v, lab, id]) => `<button class="mcard${id ? '' : ' rnd'}" data-a="seg" data-v="theme:${v}" aria-pressed="${String(v) === String(cur)}">${id ? `<img src="maps/${id}.webp" alt="" loading="lazy" decoding="async">` : '<i>🎲</i>'}<b>${esc(lab)}</b></button>`).join('') + '</div>'; }
   seg(name, opts, cur) { return `<div class="seg" data-seg="${name}">` + opts.map(([v, lab]) => `<button data-a="seg" data-v="${name}:${v}" aria-pressed="${String(v) === String(cur)}">${lab}</button>`).join('') + '</div>'; }
   quick() {
     const q = this.qs;
     const box = this.screen('panel', `
       <div class="ph"><button class="back" data-a="back">‹</button><h2>⚔️ ${T('Đấu nhanh', 'Quick match')}</h2></div>
       <div class="form">
-        <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2'], [3, '3'], [4, '4']], q.teams)}
+        <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2 · ' + T('song đấu', 'duel')], [3, '3'], [4, '4'], [8, '8 · ' + T('vòng tròn', 'ring')]], q.teams)}
         <label>${T('Cỡ đội', 'Team size')}</label>${this.seg('size', [[1, T('Đơn', 'Solo')], [2, T('Đôi (có đồng đội máy)', 'Duo (bot partner)')]], q.size)}
         <label>${T('Độ khó máy', 'Bot difficulty')}</label>${this.seg('diff', DIFF.map((d, i) => [i, L(d)]), q.diff)}
-        <label>${T('Bản đồ', 'Map')}</label>${this.seg('theme', [[-1, '🎲 ' + T('Ngẫu nhiên', 'Random')]].concat(THEMES.map((t, i) => [i, L(t)])), q.theme)}
+        <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(q.theme)}
       </div>
       <button class="go" data-a="go">▶ ${T('Vào trận', 'Start match')}</button>`);
-    this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = +val; this.app.prof.quick = q; this.quick(); }, go: () => this.app.startQuick(q) });
+    this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = +val; this.app.prof.quick = q; const st = this.layer.scrollTop; this.quick(); this.layer.scrollTop = st; }, go: () => this.app.startQuick(q) });
   }
   two() {
     const q = this.qs2 || (this.qs2 = { mode: 'vs', bots: 0, diff: 1, theme: -1 });
@@ -54,11 +56,11 @@ export class UI {
         <label>${T('Kiểu chơi', 'Mode')}</label>${this.seg('mode', [['vs', T('Đối đầu', 'Versus')], ['coop', T('Cùng đội đánh máy', 'Co-op vs bots')]], q.mode)}
         ${q.mode === 'vs' ? `<label>${T('Thêm đội máy', 'Extra bot teams')}</label>${this.seg('bots', [[0, '0'], [1, '1'], [2, '2']], q.bots)}` : ''}
         <label>${T('Độ khó máy', 'Bot difficulty')}</label>${this.seg('diff', DIFF.map((d, i) => [i, L(d)]), q.diff)}
-        <label>${T('Bản đồ', 'Map')}</label>${this.seg('theme', [[-1, '🎲']].concat(THEMES.map((t, i) => [i, L(t)])), q.theme)}
+        <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(q.theme)}
         <p class="note">${Hub.isTouch ? T('Mỗi người giữ một nửa màn hình: cần ảo bên trái, nút bấm bên phải của nửa mình.', 'Each player holds one half of the screen: stick on the left, buttons on the right of your half.') : T('Người 1: W A S D + chuột (nhấp để khoá chuột), Space nhảy, Shift ngồi, 1–9 chọn đồ, E cửa hàng.<br>Người 2: phím mũi tên đi, I J K L nhìn, U đánh, O đặt/dùng, Enter nhảy, M ngồi, Y/P đổi đồ, H cửa hàng.<br>Tay cầm: mỗi tay cầm điều khiển một người.', 'Player 1: W A S D + mouse (click to lock), Space jump, Shift sneak, 1–9 items, E shop.<br>Player 2: arrows move, I J K L look, U attack, O place/use, Enter jump, M sneak, Y/P items, H shop.<br>Gamepads: one pad per player.')}</p>
       </div>
       <button class="go" data-a="go">▶ ${T('Bắt đầu', 'Start')}</button>`);
-    this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = isNaN(+val) ? val : +val; this.two(); }, go: () => this.app.startTwo(q) });
+    this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = isNaN(+val) ? val : +val; const st = this.layer.scrollTop; this.two(); this.layer.scrollTop = st; }, go: () => this.app.startTwo(q) });
   }
   camp() {
     const p = this.app.prof; let open = true;

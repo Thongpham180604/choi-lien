@@ -83,7 +83,7 @@ class App {
   menu() {
     this.state = 'menu'; this.def = null; Hub.textInput = false; this.input.enabled = false; this.input.unlock(); this.closePauseMenu();
     this.teardownViews(); this.touchRoot.innerHTML = ''; this.input.touchOn = false; this.input.tz = null;
-    const theme = (Math.random() * 4) | 0;
+    const theme = (Math.random() * THEMES.length) | 0;
     this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true });
     for (let t = 0; t < 4; t++) this.addBot(t, 1 + (t % 2), t % 2 ? 'rush' : 'defend', BOT_NAMES[t]);
     this.orbit = Math.random() * 6; this.ui.main(); Audio.music(true, theme * 2); this.musicKey = theme * 2;
@@ -98,12 +98,14 @@ class App {
   addBot(team, diff, role, name) { const g = this.game; const p = g.addPlayer({ name: name || BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0], team, skin: SKINS[(Math.random() * SKINS.length) | 0].id, tone: (Math.random() * 5) | 0 }); p.bot = new Bot(g, p, diff, role); return p; }
   setEnv(theme) {
     const th = THEMES[theme] || THEMES[0]; const s = th.sky; const night = !!th.night;
-    this.r.setEnv({ top: s[0], hor: s[1], bot: [s[1][0] * 0.55, s[1][1] * 0.6, s[1][2] * 0.75], sunDir: night ? [-0.3, 0.6, 0.5] : [0.45, 0.55, -0.6], night, fog: th.fog, fogN: 50, fogF: 175, day: night ? 0.9 : 1, tint: night ? [0.82, 0.8, 1.0] : theme === 1 ? [1.05, 0.98, 0.9] : [1, 1, 1], clY: th.clY, cloud: th.cloud, cloudShade: night ? [0.16, 0.08, 0.12] : [s[1][0] * 0.75, s[1][1] * 0.78, s[1][2] * 0.88], light: night ? [-0.35, 0.65, 0.55] : [0.45, 0.72, -0.5] });
+    // [world] hướng nắng/sắc ánh sáng theo chủ đề; truyền cả chủ đề để bộ vẽ dựng biển, thời tiết, hiệu ứng trời
+    const sd = th.sunDir || (night ? [-0.3, 0.6, 0.5] : [0.45, 0.55, -0.6]); const li = th.sunDir ? [sd[0], Math.max(0.62, sd[1] * 1.6), sd[2]] : (night ? [-0.35, 0.65, 0.55] : [0.45, 0.72, -0.5]);
+    this.r.setEnv({ theme: th, top: s[0], hor: s[1], bot: [s[1][0] * 0.55, s[1][1] * 0.6, s[1][2] * 0.75], sunDir: sd, night, fog: th.fog, fogN: 50, fogF: 175, day: night ? 0.9 : 1, tint: th.tint || (night ? [0.82, 0.8, 1.0] : [1, 1, 1]), clY: th.clY, cloud: th.cloud, cloudShade: night ? [0.16, 0.08, 0.12] : [s[1][0] * 0.75, s[1][1] * 0.78, s[1][2] * 0.88], light: li });
     this.theme = theme;
   }
   // ---------- bắt đầu các chế độ ----------
-  startQuick(q) { this.saveProf(); const theme = q.theme < 0 ? (Math.random() * 4) | 0 : q.theme; this.startMatch({ kind: 'quick', theme, teams: q.teams, size: q.size, diff: q.diff, humans: 1, seed: (Math.random() * 1e6) | 0 }); }
-  startTwo(q) { const theme = q.theme < 0 ? (Math.random() * 4) | 0 : q.theme; this.startMatch({ kind: 'two', mode: q.mode, theme, teams: q.mode === 'coop' ? 4 : 2 + q.bots, size: q.mode === 'coop' ? 2 : 1, diff: q.diff, humans: 2, seed: (Math.random() * 1e6) | 0 }); }
+  startQuick(q) { this.saveProf(); const theme = q.theme < 0 ? (Math.random() * THEMES.length) | 0 : q.theme; this.startMatch({ kind: 'quick', theme, teams: q.teams, size: q.size, diff: q.diff, humans: 1, seed: (Math.random() * 1e6) | 0 }); }
+  startTwo(q) { const theme = q.theme < 0 ? (Math.random() * THEMES.length) | 0 : q.theme; this.startMatch({ kind: 'two', mode: q.mode, theme, teams: q.mode === 'coop' ? 4 : 2 + q.bots, size: q.mode === 'coop' ? 2 : 1, diff: q.diff, humans: 2, seed: (Math.random() * 1e6) | 0 }); }
   startCampaign(i) { const c = CAMPAIGN[i]; this.startMatch({ kind: 'camp', ci: i, c, theme: c.theme, teams: c.teams || 2, size: c.size || 1, esize: c.esize, diff: c.diff || 0, humans: 1, seed: 1000 + i * 77, kit: c.kit, res: c.res }); }
   startCourse(i) { this.startMatch({ kind: 'course', course: COURSES[i], ci: i, theme: 0, humans: 1 }); }
   startArena() { this.startMatch({ kind: 'arena', theme: 0, humans: 1 }); }
@@ -351,7 +353,7 @@ class App {
   attractLogic(dt) {
     const g = this.game; if (g.over && !this.attractEnd) this.attractEnd = 4; if (this.attractEnd) { this.attractEnd -= dt; if (this.attractEnd <= 0) { this.attractEnd = 0; const keep = this.ui.layer.innerHTML; this.menuGameOnly(); } }
   }
-  menuGameOnly() { const theme = (Math.random() * 4) | 0; this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true }); for (let t = 0; t < 4; t++) this.addBot(t, 1 + (t % 2), t % 2 ? 'rush' : 'defend'); this.setEnv(theme); }
+  menuGameOnly() { const theme = (Math.random() * THEMES.length) | 0; this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true }); for (let t = 0; t < 4; t++) this.addBot(t, 1 + (t % 2), t % 2 ? 'rush' : 'defend'); this.setEnv(theme); }
   // ---------- bài bắc cầu ----------
   courseLogic(dt) {
     const g = this.game, p = this.humans[0], c = this.def.course, gl = g.map.goal, st = g.map.start; const h = this.huds[0];

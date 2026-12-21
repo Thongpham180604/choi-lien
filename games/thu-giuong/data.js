@@ -4,7 +4,13 @@ export const TEAMS = [
   { id: 1, vi: 'Lam', en: 'Blue', col: '#3d8bff', rgb: [0.24, 0.55, 1], wool: 14 },
   { id: 2, vi: 'Lục', en: 'Green', col: '#3fcf6e', rgb: [0.25, 0.81, 0.43], wool: 15 },
   { id: 3, vi: 'Vàng', en: 'Gold', col: '#f5c02e', rgb: [0.96, 0.75, 0.18], wool: 16 },
+  // [world] đội 5–8 cho chế độ 8 đội (đơn/đôi)
+  { id: 4, vi: 'Ngọc', en: 'Aqua', col: '#1fd1c4', rgb: [0.12, 0.82, 0.77], wool: 40, sheet: 60 },
+  { id: 5, vi: 'Hồng', en: 'Pink', col: '#f064c2', rgb: [0.94, 0.39, 0.76], wool: 41, sheet: 61 },
+  { id: 6, vi: 'Cam', en: 'Orange', col: '#ff8c2e', rgb: [1, 0.55, 0.18], wool: 42, sheet: 62 },
+  { id: 7, vi: 'Tím', en: 'Violet', col: '#9a6bff', rgb: [0.6, 0.42, 1], wool: 43, sheet: 63 },
 ];
+for (let i = 0; i < 4; i++) TEAMS[i].sheet = 50 + i;
 // ---- khối ----  t: [trên, cạnh, dưới] ô trong atlas; h: độ cứng (giây với tay không); tool: dụng cụ hợp; br: kháng nổ (0 = nổ phá được)
 export const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, ROCK: 4, PLANK: 5, LOG: 6, LEAF: 7, SAND: 8, SANDSTONE: 9, OBS: 10, GLASS: 11, CORE: 12,
   WOOL0: 13, WOOL1: 14, WOOL2: 15, WOOL3: 16, SNOW: 17, ICE: 18, BASALT: 19, MAGMA: 20, PAD: 21, BRICK: 22, CRYS: 23, WOOLW: 24, TRAP: 25, MOSS: 26, LAMP: 27, BED: 28, EMER: 29, IRONB: 30, GOLDB: 31, CLOUD: 32 };
@@ -43,10 +49,55 @@ BLOCKS[B.EMER] = blk('Mỏ ngọc', 'Gem ore', [35, 35, 35], -1, null, 9, { map:
 BLOCKS[B.IRONB] = blk('Khối sắt', 'Iron block', [36, 36, 36], -1, null, 9, { map: true });
 BLOCKS[B.GOLDB] = blk('Khối vàng', 'Gold block', [37, 37, 37], -1, null, 9, { map: true });
 BLOCKS[B.CLOUD] = blk('Mây đặc', 'Cloud block', [38, 38, 38], 0.5, null, 0, { map: true });
-for (const b of BLOCKS) { if (b.solid == null) b.solid = true; }
+// [world] khối bản đồ mới (id 40..79): len đội 5–8, nước/dung nham chảy, cây cỏ trang trí (hình chữ thập), vật liệu chủ đề
+// shape: 'cross' = hai mặt chéo (hoa, cỏ), 'post' = cột mảnh (rào, ống), 'lantern' = đèn lồng nhỏ; thru = tia nhắm/tầm nhìn xuyên qua
+Object.assign(B, { WOOL4: 40, WOOL5: 41, WOOL6: 42, WOOL7: 43, WATER: 44, LAVA: 45, FLOWER_R: 46, FLOWER_Y: 47, FLOWER_B: 48, TGRASS: 49, SHROOM: 50, CRYST: 51, DBUSH: 52, LOLLI: 53,
+  PATH: 54, MARBLE: 55, PILLAR: 56, ROOF: 57, CLAY_R: 58, CLAY_O: 59, MYCEL: 60, CAP_R: 61, STEM: 62, CAP_B: 63, BRASS: 64, COPPER: 65, GEAR: 66, RBRICK: 67, PIPE: 68,
+  FROST: 69, CHOCO: 70, CANDY: 71, NEON_C: 72, NEON_M: 73, LANTERN: 74, FENCE: 75, LEAF_P: 76, LEAF_D: 77, LEAF_A: 78, CAKE: 79 });
+const MAPB = (vi, en, t, o = {}) => blk(vi, en, t, -1, null, 9, { map: true, ...o });
+const PLANT = (vi, en, t, o = {}) => MAPB(vi, en, [t, t, t], { solid: false, shape: 'cross', thru: true, ...o });
+[['Len ngọc', 'Aqua wool', 56], ['Len hồng', 'Pink wool', 57], ['Len cam', 'Orange wool', 58], ['Len tím', 'Violet wool', 59]].forEach(([vi, en, t], i) => { BLOCKS[40 + i] = blk(vi, en, [t, t, t], 1.0, 'shears', 0, { wool: 4 + i }); });
+BLOCKS[B.WATER] = MAPB('Thác nước', 'Waterfall', [64, 64, 64], { solid: false, thru: true, anim: 1 });
+BLOCKS[B.LAVA] = MAPB('Thác dung nham', 'Lavafall', [65, 65, 65], { solid: false, thru: true, anim: 2, glow: 1 });
+BLOCKS[B.FLOWER_R] = PLANT('Hoa đỏ', 'Red flower', 66);
+BLOCKS[B.FLOWER_Y] = PLANT('Hoa vàng', 'Yellow flower', 67);
+BLOCKS[B.FLOWER_B] = PLANT('Hoa lam', 'Blue flower', 68);
+BLOCKS[B.TGRASS] = PLANT('Cỏ cao', 'Tall grass', 69);
+BLOCKS[B.SHROOM] = PLANT('Nấm phát sáng', 'Glow cap', 70, { glow: 1 });
+BLOCKS[B.CRYST] = PLANT('Cụm pha lê', 'Crystal cluster', 71, { glow: 1 });
+BLOCKS[B.DBUSH] = PLANT('Bụi khô', 'Dry bush', 72);
+BLOCKS[B.LOLLI] = PLANT('Kẹo mút', 'Lollipop', 73);
+BLOCKS[B.PATH] = MAPB('Đường lát', 'Cobble path', [74, 74, 2]);
+BLOCKS[B.MARBLE] = MAPB('Cẩm thạch', 'Marble', [75, 75, 75]);
+BLOCKS[B.PILLAR] = MAPB('Cột cẩm thạch', 'Marble pillar', [75, 76, 75]);
+BLOCKS[B.ROOF] = MAPB('Ngói', 'Roof tiles', [77, 77, 77]);
+BLOCKS[B.CLAY_R] = MAPB('Đất nung đỏ', 'Red clay', [78, 78, 78]);
+BLOCKS[B.CLAY_O] = MAPB('Đất nung cam', 'Amber clay', [79, 79, 79]);
+BLOCKS[B.MYCEL] = MAPB('Đất nấm', 'Mycelium', [80, 81, 2]);
+BLOCKS[B.CAP_R] = MAPB('Mũ nấm đỏ', 'Red cap', [82, 82, 84]);
+BLOCKS[B.STEM] = MAPB('Thân nấm', 'Mushroom stem', [84, 83, 84]);
+BLOCKS[B.CAP_B] = MAPB('Mũ nấm lam', 'Blue cap', [85, 85, 84], { glow: 1 });
+BLOCKS[B.BRASS] = MAPB('Đồng thau', 'Brass plate', [86, 86, 86]);
+BLOCKS[B.COPPER] = MAPB('Đồng xanh', 'Weathered copper', [87, 87, 87]);
+BLOCKS[B.GEAR] = MAPB('Bánh răng', 'Gear block', [86, 88, 86]);
+BLOCKS[B.RBRICK] = MAPB('Gạch đỏ', 'Red bricks', [89, 89, 89]);
+BLOCKS[B.PIPE] = MAPB('Ống đồng', 'Brass pipe', [86, 90, 86], { shape: 'post' });
+BLOCKS[B.FROST] = MAPB('Kem phủ', 'Frosting', [91, 92, 93]);
+BLOCKS[B.CHOCO] = MAPB('Sô-cô-la', 'Chocolate', [94, 94, 94]);
+BLOCKS[B.CANDY] = MAPB('Kẹo sọc', 'Candy stripe', [96, 95, 96]);
+BLOCKS[B.NEON_C] = MAPB('Đèn neon lam', 'Cyan neon', [97, 97, 97], { glow: 1 });
+BLOCKS[B.NEON_M] = MAPB('Đèn neon hồng', 'Magenta neon', [98, 98, 98], { glow: 1 });
+BLOCKS[B.LANTERN] = MAPB('Đèn lồng', 'Lantern', [100, 99, 100], { shape: 'lantern', glow: 1 });
+BLOCKS[B.FENCE] = MAPB('Hàng rào', 'Fence', [7, 6, 7], { shape: 'post' });
+BLOCKS[B.LEAF_P] = MAPB('Lá hoa đào', 'Blossom leaves', [101, 101, 101], { cut: true });
+BLOCKS[B.LEAF_D] = MAPB('Lá kim', 'Pine needles', [102, 102, 102], { cut: true });
+BLOCKS[B.LEAF_A] = MAPB('Lá vàng', 'Golden leaves', [103, 103, 103], { cut: true, glow: 0 });
+BLOCKS[B.CAKE] = MAPB('Bánh xốp', 'Sponge cake', [93, 93, 93]);
+for (let i = 0; i < BLOCKS.length; i++) { if (!BLOCKS[i]) BLOCKS[i] = blk('?', '?', [0, 0, 0], 0, null, 0, { solid: false, air: true }); const b = BLOCKS[i]; if (b.solid == null) b.solid = true; }
 export const TILE_CRACK = 40; // 40..47 vết nứt
 export const TILE_WHITE = 255;
-export const woolOf = (team) => B.WOOL0 + team;
+const WOOL_OF = [13, 14, 15, 16, 40, 41, 42, 43];
+export const woolOf = (team) => WOOL_OF[team] || B.WOOL0;
 
 // ---- tài nguyên ----
 export const RES = [
@@ -182,15 +233,42 @@ export const TRAPS = [
 export const TRAP_COST = [1, 2, 4];
 
 // ---- chủ đề bản đồ ----
+// [world] 8 bản đồ chủ đề. top/mid/deep: lớp mặt/đất/lõi · bands: dải vách đá · wall/roof/trim/pillar: vật liệu công trình
+// trees: kiểu cây · flora: cỏ hoa rải · sea: biển dưới đảo (water/lava/goo/swamp/cloud) · falls: khối thác · weather: hạt thời tiết
+// sky: [đỉnh, chân trời] · sky2: hiệu ứng trời (stars/aurora/nebula/rays) · sunDir: hướng mặt trời
 export const THEMES = [
-  { id: 'meadow', vi: 'Đảo Cỏ Xanh', en: 'Meadow Isles', top: B.GRASS, mid: B.DIRT, deep: B.STONE, deco: B.MOSS, tree: true,
-    sky: [[0.45, 0.68, 0.98], [0.78, 0.89, 1.0]], fog: [0.72, 0.85, 1.0], sun: [0.6, 0.75, 0.35], amb: 0.5, cloud: [1, 1, 1], clY: 6 },
-  { id: 'dunes', vi: 'Hoang Mạc Nắng', en: 'Sunlit Dunes', top: B.SAND, mid: B.SAND, deep: B.SANDSTONE, deco: B.SANDSTONE, tree: false, cactus: true,
-    sky: [[0.98, 0.66, 0.4], [1.0, 0.88, 0.66]], fog: [1.0, 0.84, 0.64], sun: [0.4, 0.55, 0.6], amb: 0.55, cloud: [1, 0.92, 0.82], clY: 6 },
-  { id: 'frost', vi: 'Đỉnh Băng Giá', en: 'Frost Peaks', top: B.SNOW, mid: B.DIRT, deep: B.STONE, deco: B.ICE, tree: true, pine: true,
-    sky: [[0.55, 0.66, 0.86], [0.86, 0.92, 0.98]], fog: [0.84, 0.9, 0.97], sun: [0.5, 0.6, 0.45], amb: 0.58, cloud: [0.95, 0.97, 1], clY: 6, snow: true },
-  { id: 'ember', vi: 'Núi Lửa Đêm', en: 'Ember Night', top: B.BASALT, mid: B.BASALT, deep: B.MAGMA, deco: B.MAGMA, tree: false,
-    sky: [[0.07, 0.05, 0.14], [0.36, 0.13, 0.16]], fog: [0.22, 0.09, 0.12], sun: [0.3, 0.8, 0.2], amb: 0.42, cloud: [0.35, 0.16, 0.2], clY: 6, embers: true, night: true },
+  { id: 'meadow', vi: 'Đảo Cỏ Xanh', en: 'Meadow Isles', top: B.GRASS, mid: B.DIRT, deep: B.STONE, deco: B.MOSS, bands: [B.STONE, B.MOSS, B.DIRT], tree: true,
+    wall: B.PLANK, roof: B.ROOF, trim: B.LOG, pillar: B.LOG, path: B.PATH, rock: B.MOSS, trees: ['oak', 'oak', 'blossom', 'birch'], flora: [B.TGRASS, B.TGRASS, B.FLOWER_R, B.FLOWER_Y, B.FLOWER_B], floraK: 0.085,
+    sea: 'water', seaCol: [0.16, 0.48, 0.78], falls: B.WATER, weather: 'petals', vines: B.LEAF,
+    sky: [[0.42, 0.66, 0.98], [0.8, 0.9, 1.0]], fog: [0.72, 0.85, 1.0], sun: [0.6, 0.75, 0.35], amb: 0.5, cloud: [1, 1, 1], clY: 9 },
+  { id: 'dunes', vi: 'Hoang Mạc Nắng', en: 'Sunlit Dunes', top: B.SAND, mid: B.SAND, deep: B.SANDSTONE, deco: B.SANDSTONE, bands: [B.CLAY_O, B.SANDSTONE, B.CLAY_R, B.SANDSTONE], tree: false, cactus: true,
+    wall: B.SANDSTONE, roof: B.CLAY_R, trim: B.CLAY_O, pillar: B.SANDSTONE, path: B.SANDSTONE, rock: B.SANDSTONE, trees: ['palm', 'cactus', 'cactus', 'palm'], flora: [B.DBUSH, B.DBUSH, B.TGRASS], floraK: 0.06,
+    sea: 'water', seaCol: [0.1, 0.55, 0.66], falls: B.WATER, weather: 'dust', tint: [1.05, 0.98, 0.9],
+    sky: [[0.98, 0.62, 0.38], [1.0, 0.88, 0.66]], fog: [1.0, 0.84, 0.64], sun: [0.4, 0.55, 0.6], amb: 0.55, cloud: [1, 0.92, 0.82], clY: 9, sunDir: [0.75, 0.32, -0.4] },
+  { id: 'frost', vi: 'Đỉnh Băng Giá', en: 'Frost Peaks', top: B.SNOW, mid: B.DIRT, deep: B.STONE, deco: B.ICE, bands: [B.STONE, B.ICE, B.STONE], tree: true, pine: true,
+    wall: B.PLANK, roof: B.SNOW, trim: B.LOG, pillar: B.ICE, path: B.PATH, rock: B.STONE, trees: ['pine', 'pine', 'spike', 'pine'], flora: [B.CRYST], floraK: 0.025,
+    sea: 'ice', seaCol: [0.42, 0.62, 0.78], falls: B.WATER, weather: 'snow', sky2: 'aurora',
+    sky: [[0.36, 0.48, 0.74], [0.84, 0.9, 0.98]], fog: [0.84, 0.9, 0.97], sun: [0.5, 0.6, 0.45], amb: 0.58, cloud: [0.95, 0.97, 1], clY: 9, snow: true },
+  { id: 'ember', vi: 'Núi Lửa Đêm', en: 'Ember Night', top: B.BASALT, mid: B.BASALT, deep: B.MAGMA, deco: B.MAGMA, bands: [B.OBS, B.BASALT, B.MAGMA], tree: false,
+    wall: B.BRICK, roof: B.OBS, trim: B.OBS, pillar: B.BASALT, path: B.BRICK, rock: B.OBS, trees: ['dead', 'spire', 'dead', 'spire'], flora: [B.CRYST], floraK: 0.02,
+    sea: 'lava', seaCol: [1.0, 0.36, 0.08], falls: B.LAVA, weather: 'embers', sky2: 'stars',
+    sky: [[0.07, 0.05, 0.14], [0.36, 0.13, 0.16]], fog: [0.22, 0.09, 0.12], sun: [0.3, 0.8, 0.2], amb: 0.42, cloud: [0.35, 0.16, 0.2], clY: 9, embers: true, night: true },
+  { id: 'temple', vi: 'Đền Trên Mây', en: 'Sky Temple', top: B.GRASS, mid: B.MARBLE, deep: B.MARBLE, deco: B.GOLDB, bands: [B.MARBLE, B.CLOUD, B.MARBLE], tree: true,
+    wall: B.MARBLE, roof: B.GOLDB, trim: B.GOLDB, pillar: B.PILLAR, path: B.MARBLE, rock: B.MARBLE, trees: ['golden', 'golden', 'blossom'], flora: [B.FLOWER_Y, B.TGRASS, B.FLOWER_B], floraK: 0.08,
+    sea: 'cloud', falls: B.WATER, weather: 'motes', sky2: 'rays', statues: true,
+    sky: [[0.34, 0.56, 0.95], [1.0, 0.9, 0.74]], fog: [0.98, 0.9, 0.8], sun: [0.6, 0.75, 0.35], amb: 0.55, cloud: [1, 0.98, 0.94], clY: 12, sunDir: [0.6, 0.3, -0.55] },
+  { id: 'shroom', vi: 'Rừng Nấm Khổng Lồ', en: 'Mushroom Wilds', top: B.MYCEL, mid: B.DIRT, deep: B.STONE, deco: B.MOSS, bands: [B.MOSS, B.STONE, B.DIRT], tree: true,
+    wall: B.STEM, roof: B.CAP_R, trim: B.LOG, pillar: B.STEM, path: B.MOSS, rock: B.MOSS, trees: ['shroomR', 'shroomB', 'shroomR', 'shroomB'], flora: [B.SHROOM, B.TGRASS, B.SHROOM], floraK: 0.09,
+    sea: 'swamp', seaCol: [0.1, 0.32, 0.3], falls: B.WATER, weather: 'spores', sky2: 'stars', vines: B.LEAF,
+    sky: [[0.16, 0.12, 0.32], [0.55, 0.4, 0.62]], fog: [0.42, 0.32, 0.5], sun: [0.4, 0.6, 0.4], amb: 0.5, cloud: [0.7, 0.6, 0.85], clY: 9, night: true, tint: [0.92, 0.9, 1.05] },
+  { id: 'brass', vi: 'Thành Phố Bánh Răng', en: 'Brassworks City', top: B.PATH, mid: B.RBRICK, deep: B.STONE, deco: B.COPPER, bands: [B.RBRICK, B.COPPER, B.STONE], tree: false,
+    wall: B.RBRICK, roof: B.COPPER, trim: B.BRASS, pillar: B.BRASS, path: B.BRASS, rock: B.GEAR, trees: ['lamp', 'chimney', 'lamp', 'oak'], flora: [B.TGRASS], floraK: 0.02,
+    sea: 'water', seaCol: [0.12, 0.3, 0.36], falls: B.WATER, weather: 'sparks',
+    sky: [[0.38, 0.4, 0.58], [1.0, 0.72, 0.48]], fog: [0.86, 0.68, 0.55], sun: [0.5, 0.6, 0.4], amb: 0.5, cloud: [1, 0.86, 0.74], clY: 9, sunDir: [-0.7, 0.28, -0.5], tint: [1.04, 0.98, 0.92] },
+  { id: 'candy', vi: 'Đêm Kẹo Neon', en: 'Neon Candyland', top: B.FROST, mid: B.CAKE, deep: B.CHOCO, deco: B.CANDY, bands: [B.CHOCO, B.CAKE, B.CHOCO], tree: true,
+    wall: B.CHOCO, roof: B.FROST, trim: B.NEON_C, pillar: B.CANDY, path: B.CHOCO, rock: B.CANDY, trees: ['lolli', 'candycane', 'lolli'], flora: [B.LOLLI, B.FLOWER_B], floraK: 0.06,
+    sea: 'goo', seaCol: [0.42, 0.12, 0.46], falls: B.NEON_M, weather: 'confetti', sky2: 'nebula',
+    sky: [[0.08, 0.05, 0.22], [0.42, 0.16, 0.48]], fog: [0.3, 0.12, 0.36], sun: [0.4, 0.6, 0.4], amb: 0.5, cloud: [0.6, 0.4, 0.8], clY: 9, night: true, tint: [0.98, 0.92, 1.05] },
 ];
 
 // ---- mốc thời gian trận ----

@@ -8,14 +8,14 @@ export const CAMPAIGN = [
   { id: 'c2', vi: 'Đối thủ đầu tiên', en: 'First rival', d: ['Đấu tay đôi với máy dễ. Phá giường rồi hạ gục nó!', 'Duel an easy bot. Break its bed, then finish it!'], teams: 2, size: 1, diff: 0, theme: 0, par: 360 },
   { id: 'c3', vi: 'Giữ giường 4 phút', en: 'Hold for 4 minutes', d: ['Hai kẻ địch sẽ lao tới. Giữ giường đứng vững 4 phút.', 'Two raiders are coming. Keep your bed standing for 4 minutes.'], teams: 2, size: 1, esize: 2, diff: 1, theme: 0, survive: 240, kit: [['wool', 48], ['plank', 32], ['sw1', 1]], res: [20, 8, 2, 0], eRole: 'rush', par: 240 },
   { id: 'c4', vi: 'Phá giường thần tốc', en: 'Speed raid', d: ['Phá giường địch trong vòng 3 phút.', 'Break the enemy bed within 3 minutes.'], teams: 2, size: 1, esize: 2, diff: 0, theme: 1, bedIn: 180, kit: [['wool', 64], ['sw1', 1], ['pick1', 1], ['shears', 1]], eRole: 'defend', par: 90 },
-  { id: 'c5', vi: 'Mưa cầu lửa', en: 'Fireball rain', d: ['Bắt đầu với 5 cầu lửa. Hất văng đối thủ khỏi cầu!', 'Start with 5 fireballs. Blast foes off their bridges!'], teams: 2, size: 1, diff: 1, theme: 1, kit: [['fireball', 5], ['wool', 32]], par: 420 },
+  { id: 'c5', vi: 'Mưa cầu lửa', en: 'Fireball rain', d: ['Bắt đầu với 5 cầu lửa. Hất văng đối thủ khỏi cầu!', 'Start with 5 fireballs. Blast foes off their bridges!'], teams: 2, size: 1, diff: 1, theme: 6, kit: [['fireball', 5], ['wool', 32]], par: 420 },
   { id: 'c6', vi: 'Đỉnh băng giá', en: 'Frozen peaks', d: ['Bốn đội trên đỉnh băng. Trụ lại cuối cùng.', 'Four teams on the frozen peaks. Be the last one standing.'], teams: 4, size: 1, diff: 1, theme: 2, par: 600 },
-  { id: 'c7', vi: 'Cung thủ', en: 'Sharpshooter', d: ['Bắt đầu với cung và 32 mũi tên. Đánh bại máy khó.', 'Start with a bow and 32 arrows. Beat a hard bot.'], teams: 2, size: 1, diff: 2, theme: 0, kit: [['bow', 1], ['arrow', 32], ['wool', 32]], par: 420 },
+  { id: 'c7', vi: 'Cung thủ', en: 'Sharpshooter', d: ['Bắt đầu với cung và 32 mũi tên. Đánh bại máy khó.', 'Start with a bow and 32 arrows. Beat a hard bot.'], teams: 2, size: 1, diff: 2, theme: 4, kit: [['bow', 1], ['arrow', 32], ['wool', 32]], par: 420 },
   { id: 'c8', vi: 'Pháo đài hắc ngọc', en: 'Darkstone fortress', d: ['Giường địch được bọc hắc ngọc và kính. Dùng thuốc nổ và cuốc!', 'The enemy bed is wrapped in darkstone and glass. Use crates and pickaxes!'], teams: 2, size: 1, esize: 2, diff: 1, theme: 3, fortress: true, kit: [['pick2', 1], ['tnt', 3], ['wool', 48], ['sw2', 1]], par: 480 },
-  { id: 'c9', vi: 'Song kiếm', en: 'Twin blades', d: ['Bạn và đồng đội máy đấu 3 đội đôi.', 'You and a bot partner versus three duo teams.'], teams: 4, size: 2, diff: 1, theme: 1, par: 720 },
+  { id: 'c9', vi: 'Song kiếm', en: 'Twin blades', d: ['Bạn và đồng đội máy đấu 3 đội đôi.', 'You and a bot partner versus three duo teams.'], teams: 4, size: 2, diff: 1, theme: 5, par: 720 },
   { id: 'c10', vi: 'Đêm núi lửa', en: 'Ember night', d: ['Bốn đội máy khó trong đêm núi lửa.', 'Four hard teams on a volcanic night.'], teams: 4, size: 1, diff: 2, theme: 3, par: 720 },
-  { id: 'c11', vi: 'Kẻ săn giường', en: 'Bed hunter', d: ['Phá cả 3 giường địch trước khi hết 8 phút.', 'Break all 3 enemy beds within 8 minutes.'], teams: 4, size: 1, diff: 1, theme: 2, bedsAll: 480, kit: [['wool', 32]], par: 360 },
-  { id: 'c12', vi: 'Trận chung kết', en: 'Grand final', d: ['Bốn đội Điên cuồng. Chỉ một kẻ sống sót.', 'Four insane teams. Only one survives.'], teams: 4, size: 1, diff: 3, theme: 0, par: 900 },
+  { id: 'c11', vi: 'Kẻ săn giường', en: 'Bed hunter', d: ['Phá cả 3 giường địch trước khi hết 8 phút.', 'Break all 3 enemy beds within 8 minutes.'], teams: 4, size: 1, diff: 1, theme: 7, bedsAll: 480, kit: [['wool', 32]], par: 360 },
+  { id: 'c12', vi: 'Trận chung kết', en: 'Grand final', d: ['Tám đội Điên cuồng trên vòng đảo. Chỉ một kẻ sống sót.', 'Eight insane teams on the island ring. Only one survives.'], teams: 8, size: 1, diff: 3, theme: 4, par: 900 },
 ];
 export const COURSES = [
   { id: 'b1', vi: 'Cầu thẳng 20', en: 'Straight 20', len: 20, dy: 0, dz: 0, medal: [14, 20, 30] },
@@ -82,6 +82,6 @@ export const MODS = [
   { id: 'hooks', vi: 'Người nhện', en: 'Grapplers', kit: [['hook', 1], ['wool', 32]] },
 ];
 export function dailyCfg(seed) {
-  const r = rngOf(seed); const theme = (r() * 4) | 0, mod = MODS[(r() * MODS.length) | 0]; const teams = r() < 0.5 ? 2 : 4, diff = 1 + ((r() * 2) | 0);
+  const r = rngOf(seed); const theme = (r() * THEMES.length) | 0, mod = MODS[(r() * MODS.length) | 0]; const tr = r(), teams = tr < 0.4 ? 2 : tr < 0.85 ? 4 : 8, diff = 1 + ((r() * 2) | 0);
   return { theme, mod, teams, diff, size: 1, seed: (r() * 1e6) | 0 };
 }

@@ -1,5 +1,5 @@
 // Thủ Giường – vẽ thủ tục: atlas khối 16×16, hình vật phẩm pixel, da nhân vật, biểu tượng HTML
-import { TEAMS, ITEMS, TIER_COL, BLOCKS, B } from './data.js';
+import { TEAMS, ITEMS, TIER_COL, BLOCKS, B, woolOf } from './data.js';
 import { hash3 } from './math.js';
 
 const hx = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -92,7 +92,7 @@ export function buildAtlas() {
   fill(14, (x, y) => pick(CO, vn(x + 0.5, y + 0.5, 2, 141) * 0.6 + N(x, y, 142) * 0.4));
   // 16..19 len đội + 30 len trắng: mũi đan chữ V thành hàng, mềm
   const wool = (tile, col) => { const b = hx(col); fill(tile, (x, y) => { const sx = x & 3, row = (y + (x >> 2 & 1) * 2) & 3; let k = 1; if (row === 0) k = sx === 0 || sx === 3 ? 0.86 : 1.08; else if (row === 1) k = sx === 1 || sx === 2 ? 1.12 : 0.97; else if (row === 3) k = 0.88; k += (N(x, y, tile * 7) - 0.5) * 0.08 + (vn(x + 0.5, y + 0.5, 8, tile) - 0.5) * 0.08; return shadeC(b, k); }); };
-  TEAMS.forEach((t, i) => wool(16 + i, t.col)); wool(30, '#e9ecef');
+  TEAMS.forEach((t) => wool(BLOCKS[t.wool].t[0], t.col)); wool(30, '#e9ecef');
   // 20 tuyết trên, 21 tuyết cạnh
   const SN = pal('#dfe8f3', '#e9f0f8', '#f2f7fc', '#fbfdff');
   fill(20, (x, y) => pick(SN, fbm(x, y, 201) * 0.6 + N(x, y, 202) * 0.4));
@@ -141,8 +141,73 @@ export function buildAtlas() {
   fill(48, (x, y) => { if (y >= 6 && y <= 9) return ((x + y) >> 1) % 2 ? hx('#26262c') : hx('#f5c82a'); if (y === 5 || y === 10) return hx('#5a1410'); const c = pick(pal('#a8302a', '#b8382f', '#c64036'), N(x, y, 481) * 0.5 + vn(x + 0.5, y + 0.5, 4, 482) * 0.5); return (x === 0 || x === 15) ? shadeC(c, 0.7) : y === 0 ? shadeC(c, 1.15) : y === 15 ? shadeC(c, 0.7) : c; });
   fill(49, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 2.2) return hx('#2a2a2e'); if (d < 3) return hx('#d9d2c0'); const c = pick(pal('#a02c26', '#b0342d', '#be3c34'), N(x, y, 491)); return (x === 0 || y === 0 || x === 15 || y === 15) ? shadeC(c, 0.7) : c; });
   // 50..53 chăn giường theo đội (sọc chần bông), 54 gối
-  TEAMS.forEach((t, i) => { const b = hx(t.col); fill(50 + i, (x, y) => { let k = 1 + (N(x, y, 501 + i) - 0.5) * 0.06; if (x === 1 || x === 14) k = 0.72; else if ((y % 5) === 2) k = 1.16; else if ((y % 5) === 3) k = 0.9; return shadeC(b, k); }); });
+  TEAMS.forEach((t, i) => { const b = hx(t.col); fill(t.sheet, (x, y) => { let k = 1 + (N(x, y, 501 + i) - 0.5) * 0.06; if (x === 1 || x === 14) k = 0.72; else if ((y % 5) === 2) k = 1.16; else if ((y % 5) === 3) k = 0.9; return shadeC(b, k); }); });
   fill(54, (x, y) => (x === 0 || x === 15 || y === 0 || y === 15) ? hx('#d4d6d0') : shadeC(hx('#f4f4ee'), 1 - Math.hypot(x - 7.5, y - 7.5) * 0.012));
+  // ---------- [world] ô vân bản đồ mới (56..103) ----------
+  {
+    const clear = (tile) => fill(tile, () => [0, 0, 0, 0]);
+    // 64 nước chảy: sọc dọc xanh + bọt trắng (cuộn dọc trong shader)
+    const WA = pal('#2f7fd6', '#3a90e4', '#4aa3ef', '#62b8f6', '#8fd3ff');
+    fill(64, (x, y) => { const s = vn(x * 2 + 0.5, y * 0.35 + 0.5, 4, 641) * 0.7 + N(x, 0, 642) * 0.3; let c = pick(WA, s); if (s > 0.78) c = hx('#d8f3ff'); if (x % 5 === 0) c = shadeC(c, 0.9); return c; });
+    // 65 dung nham chảy: cam vàng nóng + mảng nguội đỏ sẫm
+    fill(65, (x, y) => { const v = vn(x + 0.5, y * 0.5 + 0.5, 4, 651) * 0.65 + vn(x + 0.5, y + 0.5, 2, 652) * 0.35; return v > 0.62 ? hx('#fff1a0') : v > 0.48 ? hx('#ffb028') : v > 0.34 ? hx('#ff6a14') : hx('#b8300e'); });
+    // 66..68 hoa: thân lá xanh + cánh màu; 69 cỏ cao; 70 nấm sáng; 71 cụm pha lê; 72 bụi khô; 73 kẹo mút
+    const stem = (tile, h0) => { for (let y = h0; y < 16; y++) { putc(tile, 7, y, hx('#3f8a32')); if (y > 11 && N(y, 1, tile) > 0.4) putc(tile, 8, y, hx('#4d9e3a')); } putc(tile, 6, 12, hx('#5fb043')); putc(tile, 5, 11, hx('#5fb043')); putc(tile, 9, 13, hx('#5fb043')); putc(tile, 10, 12, hx('#6cc04d')); };
+    const flower = (tile, petal, center) => { clear(tile); stem(tile, 7); const P = hx(petal), C = hx(center); for (const [dx, dy] of [[0, -2], [-2, 0], [2, 0], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [-1, 0], [1, 0], [0, 1]]) putc(tile, 7 + dx, 5 + dy, shadeC(P, 0.9 + (dy < 0 ? 0.2 : 0))); putc(tile, 7, 5, C); putc(tile, 8, 4, shadeC(P, 1.25)); };
+    flower(66, '#e8413e', '#ffd84a'); flower(67, '#ffd23a', '#e07b16'); flower(68, '#5d8bff', '#f4f6ff');
+    clear(69); for (let k = 0; k < 7; k++) { let x = 2 + k * 2 + (N(k, 0, 691) * 2 | 0), top = 3 + (N(k, 1, 691) * 7 | 0); for (let y = 15; y >= top; y--) { const lean = Math.round((15 - y) * (N(k, 2, 691) - 0.5) * 0.35); putc(69, x + lean, y, pick(GR, 0.2 + (15 - y) / 16)); } }
+    clear(70); for (const [cx, cy, r] of [[5, 9, 3], [11, 11, 2.2]]) { for (let y = cy; y < 16; y++) putc(70, cx, y, hx('#e8e2cf')); for (let y = -r; y <= 0; y++) for (let x = -r - 1; x <= r + 1; x++) if (x * x / ((r + 1) * (r + 1)) + y * y / (r * r) <= 1) putc(70, cx + x, cy + y, y === 0 ? hx('#46d7a8') : (N(x, y, 701) > 0.7 ? hx('#d8fff0') : hx('#5af0c0'))); }
+    clear(71); for (const [cx, w0, top, col] of [[7, 2, 1, '#7ef3ff'], [3, 1, 6, '#b07bff'], [12, 1, 5, '#5ee9ff']]) for (let y = top; y < 16; y++) { const w = Math.min(w0, (y - top) * 0.6); for (let x = -Math.ceil(w); x <= Math.ceil(w); x++) putc(71, cx + x, y, x < 0 ? shadeC(hx(col), 1.2) : x > 0 ? shadeC(hx(col), 0.75) : (y - top) < 2 ? hx('#ffffff') : hx(col)); }
+    clear(72); { const br = (x, y, a, n) => { for (let i = 0; i < n; i++) { putc(72, x | 0, y | 0, hx(i < 2 ? '#6b4a2c' : '#8f6a3f')); x += Math.cos(a); y -= Math.sin(a); a += (N(i, n, 721) - 0.5) * 0.8; if (i === 3) br(x, y, a + 0.7, n - 4); } }; br(7, 15, 1.4, 9); br(8, 15, 2.0, 8); br(8, 15, 0.9, 8); }
+    clear(73); for (let y = 8; y < 16; y++) putc(73, 7, y, hx('#f6f2ea')); for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 4.5); if (d < 4.4) { const a = Math.atan2(y - 4.5, x - 7.5) + d * 0.9; putc(73, x, y, (Math.floor(a / 1.05 + 6) % 2) ? hx('#ff5fa8') : hx('#fff4fa')); } }
+    // 74 đường lát đá cuội
+    { const seeds = []; for (let k = 0; k < 9; k++) seeds.push([N(k, 0, 741) * 16, N(k, 1, 741) * 16, k]);
+      fill(74, (x, y) => { let d1 = 1e9, d2 = 1e9, id = 0; for (const [sx, sy, k] of seeds) for (let ox = -16; ox <= 16; ox += 16) for (let oy = -16; oy <= 16; oy += 16) { const d = Math.hypot(x + 0.5 - sx - ox, y + 0.5 - sy - oy); if (d < d1) { d2 = d1; d1 = d; id = k; } else if (d < d2) d2 = d; } if (d2 - d1 < 1) return hx('#4e4a44'); const c = pick(pal('#8a857c', '#979288', '#a39e93', '#b0aa9e'), N(id, 2, 742) * 0.7 + N(x, y, 743) * 0.3); return d1 < 1.6 ? shadeC(c, 1.1) : c; }); }
+    // 75 cẩm thạch trắng có vân xám, 76 cột rãnh dọc
+    fill(75, (x, y) => { const v = Math.abs(vn(x + 0.5 + y * 0.6, y + 0.5, 4, 751) - 0.5); let c = pick(pal('#e6e2da', '#eeeae3', '#f5f2ec', '#fbf9f5'), N(x, y, 752) * 0.6 + 0.3); if (v < 0.04) c = hx('#b9b4ad'); else if (v < 0.07) c = hx('#d3cec6'); return c; }); bevel(75, 1.04, 0.86);
+    fill(76, (x, y) => { const f = x % 4; let c = get(75, x, y); if (f === 0) c = shadeC(c, 0.8); else if (f === 1) c = shadeC(c, 1.06); if (y < 2 || y > 13) c = y === 0 || y === 15 ? hx('#d9b44a') : get(75, x, y); return c; });
+    // 77 ngói: vảy so le
+    fill(77, (x, y) => { const row = y >> 2, off = (row & 1) * 2, sx = (x + off) & 3, sy = y & 3; let c = pick(pal('#3c4f6a', '#465b78', '#506686'), N((x + off) >> 2, row, 771)); if (sy === 3) c = shadeC(c, 0.62); else if (sx === 0) c = shadeC(c, 0.8); else if (sy === 0) c = shadeC(c, 1.18); return c; });
+    // 78/79 đất nung dải ngang
+    fill(78, (x, y) => { const b = Math.floor((y + vn(x + 0.5, 0.5, 8, 781) * 2) / 4) % 2; return shadeC(hx(b ? '#b5553a' : '#a24a33'), 0.94 + N(x, y, 782) * 0.12); });
+    fill(79, (x, y) => { const b = Math.floor((y + vn(x + 0.5, 0.5, 8, 791) * 2) / 3) % 3; return shadeC(hx(b === 0 ? '#d98a45' : b === 1 ? '#e7a35a' : '#c97a3c'), 0.94 + N(x, y, 792) * 0.12); });
+    // 80/81 đất nấm (tím xám, đốm sáng), cạnh rủ
+    const MY = pal('#5e4a6e', '#6b5580', '#786290', '#8a74a4');
+    fill(80, (x, y) => { let c = pick(MY, fbm(x, y, 801) * 0.7 + N(x, y, 802) * 0.3); if (N(x, y, 803) > 0.95) c = hx('#c8f6e4'); return c; });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = 3 + Math.round(vn(x + 0.5, 0.5, 4, 811) * 3); putc(81, x, y, y < edge ? get(80, x, y) : y === edge ? shadeC(get(2, x, y), 0.75) : get(2, x, y)); }
+    // 82 mũ nấm đỏ chấm trắng, 85 mũ lam phát sáng, 83 thân, 84 mặt cắt/đáy mũ
+    fill(82, (x, y) => { const s = vn(x + 0.5, y + 0.5, 4, 821); if (s > 0.68) return hx(s > 0.75 ? '#fff8ec' : '#efe2cf'); return pick(pal('#b8242a', '#c92e30', '#d83a36', '#e44c40'), fbm(x, y, 822)); });
+    fill(85, (x, y) => { const s = vn(x + 0.5, y + 0.5, 4, 851); if (s > 0.7) return hx('#e6fdff'); return pick(pal('#2a62c8', '#3474dc', '#418aec', '#5aa6f6'), fbm(x, y, 852)); });
+    fill(83, (x, y) => { const g = vn(x + 0.5, y * 0.3 + 0.5, 4, 831); return pick(pal('#d8d0bc', '#e2dbc8', '#ebe5d4', '#f3eee2'), g * 0.7 + N(x, y, 832) * 0.3); });
+    fill(84, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); const a = Math.atan2(y - 7.5, x - 7.5); return (Math.floor(a * 5) % 2 && d > 2) ? hx('#cfc3a8') : hx('#e6dcc4'); });
+    // 86 đồng thau có đinh tán, 87 đồng xanh rỉ, 88 bánh răng, 89 gạch đỏ, 90 ống đồng
+    const BRS = pal('#9c6f22', '#b5852c', '#c99a3a', '#dcb253');
+    fill(86, (x, y) => { let c = pick(BRS, 0.3 + (vn(x + 0.5, y + 0.5, 8, 861) - 0.5) * 0.6 + (x + y < 14 ? 0.15 : 0)); if ((x === 2 || x === 13) && (y === 2 || y === 13)) c = hx('#ffe29a'); return c; }); bevel(86, 1.2, 0.68);
+    fill(87, (x, y) => { const v = vn(x + 0.5, y + 0.5, 4, 871) * 0.7 + N(x, y, 872) * 0.3; return v > 0.55 ? pick(pal('#3f9c86', '#52b49a', '#6fcdb0'), (v - 0.55) * 2.2) : pick(pal('#9a5a30', '#b06a3a', '#c27b47'), v * 1.6); }); bevel(87, 1.12, 0.75);
+    fill(88, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5); const tooth = Math.cos(a * 8) > 0.2; if (d < 2) return hx('#3a2a14'); if (d < 5.2 || (d < 7 && tooth)) return shadeC(pick(BRS, 0.6), d < 3 ? 1.2 : 1 + (Math.cos(a - 2.3) * 0.15)); return shadeC(get(86, x, y), 0.7); });
+    fill(89, (x, y) => { const row = y >> 2, off = (row & 1) * 4, bx = (x + off) & 7, by = y & 3; if (by === 3 || bx === 7) return hx('#cfc6b4'); return shadeC(pick(pal('#8e3426', '#a23d2c', '#b44a35'), N((x + off) >> 3, row, 891) * 0.6 + N(x, y, 892) * 0.4), by === 0 ? 1.1 : 1); });
+    fill(90, (x, y) => { const k = 0.7 + Math.sin((x / 15) * Math.PI) * 0.5; let c = shadeC(BRS[2], k); if (y === 0 || y === 1 || y === 14 || y === 15) c = shadeC(BRS[0], k * 1.1); return c; });
+    // 91 kem phủ (hồng, rắc cốm), 92 cạnh bánh có kem chảy, 93 bánh xốp
+    const SPR = ['#ffe15a', '#5fd7ff', '#8cff7a', '#ffffff', '#b07bff'];
+    fill(91, (x, y) => { let c = pick(pal('#ff9ccc', '#ffaad4', '#ffb9dc', '#ffc8e4'), fbm(x, y, 911)); const s = N(x, y, 912); if (s > 0.93) c = hx(SPR[(N(x, y, 913) * 5) | 0]); return c; });
+    fill(93, (x, y) => { let c = pick(pal('#e8b86a', '#efc47a', '#f4ce88', '#f8d898'), N(x, y, 931) * 0.5 + vn(x + 0.5, y + 0.5, 2, 932) * 0.5); if (N(x, y, 933) > 0.9) c = shadeC(c, 0.85); return c; });
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const drip = 3 + Math.round(vn(x + 0.5, 0.5, 4, 921) * 5 + (N(x, 0, 922) > 0.8 ? 3 : 0)); putc(92, x, y, y < drip ? get(91, x, y) : y === drip ? shadeC(get(93, x, y), 0.8) : get(93, x, y)); }
+    // 94 sô-cô-la thanh, 95 kẹo sọc chéo, 96 mặt kẹo xoắn
+    fill(94, (x, y) => { const e = (x & 7) === 0 || (y & 7) === 0, e2 = (x & 7) === 7 || (y & 7) === 7; return e ? hx('#7a4a2c') : e2 ? hx('#3e2212') : pick(pal('#55301b', '#5d3520', '#663b24'), N(x, y, 941)); });
+    fill(95, (x, y) => ((x + y) >> 2) % 2 ? shadeC(hx('#e8323c'), 0.95 + N(x, y, 951) * 0.1) : shadeC(hx('#fbf6f0'), 0.96 + N(x, y, 952) * 0.06));
+    fill(96, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5), a = Math.atan2(y - 7.5, x - 7.5) + d * 0.7; return (Math.floor(a / 1.05 + 6) % 2) ? hx('#e8323c') : hx('#fbf6f0'); });
+    // 97/98 neon: khung tối + ống sáng
+    const neon = (tile, c1, c2) => fill(tile, (x, y) => { const e = Math.min(x, y, 15 - x, 15 - y); if (e === 0) return hx('#1a1628'); if (e === 1) return hx(c2); if (e === 2) return hx('#ffffff'); return shadeC(hx(c1), 0.55 + vn(x + 0.5, y + 0.5, 8, tile) * 0.25); });
+    neon(97, '#1aa7c8', '#6ff4ff'); neon(98, '#b0287e', '#ff7ad8');
+    // 99 đèn lồng: khung sắt đen + kính sáng ấm; 100 nắp
+    fill(99, (x, y) => { if (x < 2 || x > 13 || y < 1 || y > 14 || x === 7 || x === 8) return hx('#2c2a30'); const d = Math.hypot(x - 7.5, y - 8); return d < 3 ? hx('#fff4c8') : d < 5 ? hx('#ffd36a') : hx('#f0a33a'); });
+    fill(100, (x, y) => (x < 2 || x > 13 || y < 2 || y > 13) ? hx('#3a383e') : hx('#4a474f'));
+    // 101 lá hoa đào, 102 lá kim, 103 lá vàng
+    const leaves = (tile, P, hole, s) => fill(tile, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, s); const h = N(x, y, s + 1); if (h < hole && k < 0.5) return [0, 0, 0, 0]; let c = pick(P, k * 0.7 + h * 0.3); if (h > 0.93) c = shadeC(P[P.length - 1], 1.12); return c; });
+    leaves(101, pal('#d86c9c', '#e884b0', '#f29cc2', '#fbb8d4'), 0.08, 1011);
+    leaves(102, pal('#1f4a2e', '#275a37', '#2f6a40', '#3a7a4a'), 0.06, 1021);
+    leaves(103, pal('#c9861c', '#dc9e26', '#ecb835', '#f8d258'), 0.08, 1031);
+  }
   // 254 bóng tròn mờ
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; put(254, x, y, 0, 0, 0, cl(Math.max(0, 1 - d) * 1.6 * 150)); }
   // 255 trắng tinh (cho mô hình tô màu theo đỉnh)
@@ -217,7 +282,7 @@ const iconCache = new Map();
 export function itemIcon(atlas, id, team = 0) {
   const key = id + ':' + team; if (iconCache.has(key)) return iconCache.get(key);
   const it = ITEMS[id]; const Z = 128, k = Z / 64; const c = mk(Z, Z), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-  let blockId = null; if (it && (it.kind === 'block')) blockId = it.block === 'team' ? B.WOOL0 + team : it.block;
+  let blockId = null; if (it && (it.kind === 'block')) blockId = it.block === 'team' ? woolOf(team) : it.block;
   if (id === 'tnt') blockId = -1;
   if (blockId != null) {
     const t = blockId === -1 ? [49, 48, 48] : BLOCKS[blockId].t;

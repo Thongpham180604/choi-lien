@@ -67,7 +67,7 @@ export function buildBlock(blockId, tiles) {
 export function buildCrack(stage) { const mb = new MB(); const e = 0.505; mb.box(-e, -e, -e, e, e, e, () => ({ uv: tileUV(40 + stage) })); return mb.build(); }
 // giường 2 khối dọc +Z (0..1 × 0..2)
 export function buildBed(team) {
-  const mb = new MB(); const wood = tileUV(5), sheet = tileUV(50 + team), pil = tileUV(54);
+  const mb = new MB(); const wood = tileUV(5), sheet = tileUV(TEAMS[team].sheet), pil = tileUV(54);
   const col = [1, 1, 1];
   // chân + khung
   for (const [x, z] of [[0.05, 0.05], [0.8, 0.05], [0.05, 1.8], [0.8, 1.8]]) mb.box(x, 0, z, x + 0.15, 0.2, z + 0.15, () => ({ uv: wood, col: [0.8, 0.7, 0.6] }));
