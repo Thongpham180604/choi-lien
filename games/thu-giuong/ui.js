@@ -4,7 +4,7 @@ import { itemIcon, SKINS } from './atlas.js';
 import { DIFF } from './ai.js';
 import { CAMPAIGN, COURSES, dailyCfg, MODS } from './modes.js';
 import { AURAS, KILLFX, xpNeed, nextUnlock } from './prog.js';
-import { resIcon } from './hud.js';
+import { resIcon, ICO } from './hud.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const L = (o) => T(o.vi, o.en);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -130,8 +130,17 @@ export class UI {
 }
 
 // ---------- cửa hàng trong trận (gắn vào khung nhìn của người chơi) ----------
+// hàng "mua nhanh": những món hay mua nhất, gom về một trang như các game cùng thể loại
+const QUICK = ['wool', 'sw1', 'armor1', 'pick0', 'bow', 'fireball', 'plank', 'sw2', 'armor2', 'axe0', 'arrow', 'tnt', 'rock', 'shears', 'heal', 'apple', 'speed', 'bridge'];
+const STAR = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="#ffd24a" stroke="#7a4a00" stroke-width="1" d="M8 1l2.1 4.4 4.9.6-3.6 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1 6l4.9-.6z"/></svg>';
+const TRAP_IC = {
+  alarm: '<svg viewBox="0 0 16 16"><path fill="#ffd24a" stroke="#6a4a00" d="M8 1.5c-3 0-4.5 2.5-4.5 5v3L2 11.5h12L12.5 9.5v-3c0-2.5-1.5-5-4.5-5z"/><circle cx="8" cy="13.4" r="1.6" fill="#ffd24a" stroke="#6a4a00"/></svg>',
+  slow: '<svg viewBox="0 0 16 16"><path fill="none" stroke="#9fe3ff" stroke-width="1.4" d="M1 4h14M1 8h14M1 12h14M4 1v14M8 1v14M12 1v14"/></svg>',
+  counter: '<svg viewBox="0 0 16 16"><path fill="#ffe14a" stroke="#7a5a00" d="M9.5 1L3 9h4.2L6 15l7-8.4H8.6z"/></svg>',
+  mine: '<svg viewBox="0 0 16 16"><path fill="#cfd6de" stroke="#4a5058" d="M1 14l2-6 2 6 1.5-8 1.5 8 1.5-8 1.5 8 2-6 2 6z"/></svg>',
+};
 export class Shop {
-  constructor(view, app, hi) { this.view = view; this.app = app; this.hi = hi; this.el = null; this.cat = 'blocks'; this.kind = 'shop'; }
+  constructor(view, app, hi) { this.view = view; this.app = app; this.hi = hi; this.el = null; this.cat = 'quick'; this.kind = 'shop'; }
   get open() { return !!this.el; }
   show(kind) { this.kind = kind; if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.el.addEventListener('pointerdown', (e) => this.onClick(e)); this.el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); } this.render(); }
   close() { if (this.el) { this.el.remove(); this.el = null; } }
@@ -141,17 +150,19 @@ export class Shop {
     const resBar = `<div class="sres">${RES.map((r, i) => `<span class="rc r${i}"><img src="${resIcon(atlas, i)}" alt=""><b>${p.res[i]}</b></span>`).join('')}</div>`;
     let body = '';
     if (this.kind === 'shop') {
-      const list = SHOP.filter((e) => e.cat === this.cat);
-      body = `<div class="stabs">${SHOP_CATS.map((c) => `<button data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}"><img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt=""><span>${esc(L(c))}</span></button>`).join('')}</div>
-        <div class="sbody"><div class="sgrid">${list.map((e) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor'][e.arm]) : L(it);
-          const poor = c && !g.canAfford(p, c) && !g.cfg.freeShop; return `<button class="si${owned || !c ? ' own' : ''}${poor ? ' poor' : ''}" data-a="buy" data-v="${e.id}"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}<b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${owned || !c ? '✓ ' + T('Đã có', 'Owned') : g.cfg.freeShop ? T('Miễn phí', 'Free') : rc(c)}</span></button>`; }).join('')}</div></div>`;
+      const quick = this.cat === 'quick'; const list = quick ? QUICK.map((id) => SHOP.find((e) => e.id === id)).filter(Boolean) : SHOP.filter((e) => e.cat === this.cat);
+      const cats = [{ id: 'quick', vi: 'Mua nhanh', en: 'Quick buy' }].concat(SHOP_CATS);
+      body = `<div class="stabs" role="tablist">${cats.map((c) => `<button role="tab" aria-selected="${c.id === this.cat}" data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}">${c.id === 'quick' ? STAR : `<img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt="">`}<span>${esc(L(c))}</span></button>`).join('')}</div>
+        <div class="sbody"><div class="sgrid${quick ? ' quick' : ''}">${list.map((e) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor'][e.arm]) : L(it);
+          const done = owned || !c; const poor = !done && c && !g.canAfford(p, c) && !g.cfg.freeShop; return `<button class="si${done ? ' own' : ''}${poor ? ' poor' : ''}${!done && !poor ? ' ok' : ''}" data-a="buy" data-v="${e.id}"><span class="ic"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}${e.arm ? `<em class="tier">${['', 'I', 'II', 'III'][e.arm]}</em>` : ''}</span><b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${done ? '<span class="okb">✓ ' + T('Đã có', 'Owned') + '</span>' : g.cfg.freeShop ? '<span class="okb">' + T('Miễn phí', 'Free') + '</span>' : rc(c)}</span></button>`; }).join('')}</div></div>`;
     } else {
       const Tm = g.teams[p.team];
-      body = `<div class="sbody"><div class="sgrid upg">${UPGRADES.map((u) => { const lv = Tm.upg[u.id], c = g.upgCost(p.team, u.id); const poor = c != null && p.res[2] < c && !g.cfg.freeShop; return `<button class="si${c == null ? ' own' : ''}${poor ? ' poor' : ''}" data-a="upg" data-v="${u.id}"><img src="${u.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, u.ic, p.team)}" alt=""><b>${esc(L(u))} ${u.max > 1 ? '<i class="lv">' + '●'.repeat(lv) + '○'.repeat(u.max - lv) + '</i>' : ''}</b><small>${esc(T(u.d[0], u.d[1]))}</small><span class="pr">${c == null ? '✓ ' + T('Tối đa', 'Maxed') : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div>
-        <h4>${T('Bẫy đảo (kích hoạt khi kẻ địch đặt chân lên đảo)', 'Island traps (trigger when an enemy sets foot on your island)')} · ${T('hàng chờ', 'queue')}: ${Tm.traps.map((t) => '[' + esc(L(TRAPS.find((x) => x.id === t))) + ']').join(' ') || '—'}</h4>
-        <div class="sgrid upg">${TRAPS.map((t) => { const c = Tm.traps.length < 3 ? TRAP_COST[Tm.traps.length] : null; const poor = c != null && p.res[2] < c && !g.cfg.freeShop; return `<button class="si noimg${c == null ? ' own' : ''}${poor ? ' poor' : ''}" data-a="trap" data-v="${t.id}"><b>${esc(L(t))}</b><small>${esc(T(t.d[0], t.d[1]))}</small><span class="pr">${c == null ? T('Đầy', 'Full') : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div></div>`;
+      body = `<div class="sbody"><div class="sgrid upg">${UPGRADES.map((u) => { const lv = Tm.upg[u.id], c = g.upgCost(p.team, u.id); const poor = c != null && p.res[2] < c && !g.cfg.freeShop; return `<button class="si${c == null ? ' own' : ''}${poor ? ' poor' : ''}${c != null && !poor ? ' ok' : ''}" data-a="upg" data-v="${u.id}"><span class="ic"><img src="${u.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, u.ic, p.team)}" alt=""></span><b>${esc(L(u))} ${u.max > 1 ? '<i class="lv">' + '●'.repeat(lv) + '○'.repeat(u.max - lv) + '</i>' : ''}</b><small>${esc(T(u.d[0], u.d[1]))}</small><span class="pr">${c == null ? '<span class="okb">✓ ' + T('Tối đa', 'Maxed') + '</span>' : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div>
+        <h4>${T('Bẫy đảo', 'Island traps')} <small>${T('kích hoạt khi kẻ địch đặt chân lên đảo', 'trigger when an enemy sets foot on your island')}</small><span class="tq">${[0, 1, 2].map((k) => { const t = Tm.traps[k]; return `<i class="${t ? 'on' : ''}" title="${t ? esc(L(TRAPS.find((x) => x.id === t))) : ''}">${t ? TRAP_IC[t] || '' : ''}</i>`; }).join('')}</span></h4>
+        <div class="sgrid upg">${TRAPS.map((t) => { const c = Tm.traps.length < 3 ? TRAP_COST[Tm.traps.length] : null; const poor = c != null && p.res[2] < c && !g.cfg.freeShop; return `<button class="si${c == null ? ' own' : ''}${poor ? ' poor' : ''}${c != null && !poor ? ' ok' : ''}" data-a="trap" data-v="${t.id}"><span class="ic svg">${TRAP_IC[t.id] || ''}</span><b>${esc(L(t))}</b><small>${esc(T(t.d[0], t.d[1]))}</small><span class="pr">${c == null ? '<span class="okb">' + T('Đầy', 'Full') + '</span>' : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div></div>`;
     }
-    this.el.innerHTML = `<div class="shead"><h3>${this.kind === 'shop' ? '🛒 ' + T('Cửa hàng', 'Shop') : '⬆ ' + T('Nâng cấp đội', 'Team upgrades')}</h3>${resBar}<button class="sx" data-a="close" aria-label="${T('Đóng', 'Close')}">✕</button></div>${body}
+    this.el.className = 'shop ' + this.kind;
+    this.el.innerHTML = `<div class="shead"><h3>${this.kind === 'shop' ? T('Cửa hàng', 'Item shop') : T('Nâng cấp đội', 'Team upgrades')}</h3>${resBar}<button class="sx" data-a="close" aria-label="${T('Đóng', 'Close')}">✕</button></div>${body}
       <p class="shint">${Hub.isTouch ? '' : T('E hoặc Esc để đóng · trận đấu vẫn tiếp diễn!', 'E or Esc to close · the match keeps going!')}</p>`;
   }
   onClick(e) {
