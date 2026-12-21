@@ -11,7 +11,7 @@ export const SKIN_UV = {
   lleg2: [0, 48, 4, 12, 4], lleg: [16, 48, 4, 12, 4], larm: [32, 48, 4, 12, 4], larm2: [48, 48, 4, 12, 4],
 };
 // vùng phụ: mí mắt (0,0) 8×2 · miếng giáp vai (24,0) 8×8
-export const LID_UV = [0, 0, 8, 2], PAD_UV = [24, 0, 8, 8];
+export const LID_UV = [0, 0, 8, 2], PAD_UV = [24, 0, 8, 8], WHITE_UV = [61 / 64, 5 / 64];
 
 export const SKINS = [
   { id: 'scout', vi: 'Trinh sát', en: 'Scout', lvl: 0 },
@@ -281,6 +281,7 @@ function paintBuf(skinId, team, armor, tone, seed) {
   // bóng tiếp xúc: phần trên chân dưới thân, phía trong tay
   for (const k of ['leg', 'lleg']) part(k, (F, u, v, w) => { if (SIDE(F)) sh(u, v, w, 1, 0.85); });
   if (o.noLids || o.eyes === false) clr(0, 0, 8, 2); else lids(fc, o.lash);
+  f(60, 4, 2, 2, '#ffffff'); // điểm trắng: phụ kiện voxel (màu đỉnh) vẽ chung vân da → không đổi vân
 }
 // bộ có mắt nhắm được (dùng để chớp mắt)
 export const NO_BLINK = new Set(['robot', 'astro', 'diver']);

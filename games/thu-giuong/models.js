@@ -1,5 +1,5 @@
 // Thủ Giường – dựng lưới mô hình: hộp có UV da, vật phẩm ép khối từ pixel, khối, giường
-import { sprite, SKIN_UV, LID_UV, PAD_UV } from './atlas.js';
+import { sprite, SKIN_UV, LID_UV, PAD_UV, WHITE_UV } from './atlas.js';
 import { BLOCKS, B, ITEMS, TEAMS, TIER_COL } from './data.js';
 
 const WT = [(15 * 16 + 8) / 256, (15 * 16 + 8) / 256]; // điểm trắng trong atlas
@@ -35,14 +35,21 @@ export function skinBox(mb, x0, y0, z0, x1, y1, z1, key, inflate = 0, mask = nul
 export const PX = 1.8 / 32;
 const uvRect = (r) => { const e = 0.02; return [(r[0] + e) / 64, (r[1] + e) / 64, (r[0] + r[2] - e) / 64, (r[1] + r[3] - e) / 64]; };
 // mask(key, mặt): lớp ngoài chỉ dựng mặt có điểm ảnh (theo bộ trang phục)
-export function buildCharacter(mask = null) {
+// gộp lưới phụ kiện (màu đỉnh) vào lưới phần cơ thể, UV trỏ vào điểm trắng của da
+function mergeAcc(a, b) {
+  if (!b) return a; const v = new Float32Array(a.v.length + b.v.length); v.set(a.v); v.set(b.v, a.v.length);
+  for (let j = a.v.length; j < v.length; j += 11) { v[j + 6] = WHITE_UV[0]; v[j + 7] = WHITE_UV[1]; }
+  const n0 = a.v.length / 11, i = new Uint16Array(a.i.length + b.i.length); i.set(a.i); for (let k = 0; k < b.i.length; k++) i[a.i.length + k] = b.i[k] + n0; return { v, i };
+}
+// acc: { head, body } lưới phụ kiện (buildAccessory) – gộp luôn để không tốn thêm lệnh vẽ
+export function buildCharacter(mask = null, acc = null) {
   const P = PX, parts = {}, O = 0.3 * P;
   const mk = (fn) => { const mb = new MB(); fn(mb); return mb.build(); };
   const limb = (mb, k, k2, y0, y1) => { skinBox(mb, -2 * P, y0, -2 * P, 2 * P, y1, 2 * P, k); skinBox(mb, -2 * P, y0, -2 * P, 2 * P, y1, 2 * P, k2, O, mask); };
   // miếng giáp vai (lệch ra ngoài vai)
   const pad = (mb, sd) => { const uv = uvRect(PAD_UV); const xi = sd > 0 ? -1.4 * P : -3.1 * P, xo = sd > 0 ? 3.1 * P : 1.4 * P; mb.box(xi, -1.8 * P, -2.9 * P, xo, 3.0 * P, 2.9 * P, () => ({ uv })); };
-  parts.head = mk((mb) => { skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'head'); skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'hat', 0.5 * P, mask); });
-  parts.body = mk((mb) => { skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body'); skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body2', O, mask); });
+  parts.head = mergeAcc(mk((mb) => { skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'head'); skinBox(mb, -4 * P, 0, -4 * P, 4 * P, 8 * P, 4 * P, 'hat', 0.5 * P, mask); }), acc && acc.head);
+  parts.body = mergeAcc(mk((mb) => { skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body'); skinBox(mb, -4 * P, 0, -2 * P, 4 * P, 12 * P, 2 * P, 'body2', O, mask); }), acc && acc.body);
   parts.arm = mk((mb) => limb(mb, 'arm', 'arm2', -10 * P, 2 * P));
   parts.larm = mk((mb) => limb(mb, 'larm', 'larm2', -10 * P, 2 * P));
   parts.armA = mk((mb) => { limb(mb, 'arm', 'arm2', -10 * P, 2 * P); pad(mb, 1); });

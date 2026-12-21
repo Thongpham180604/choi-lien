@@ -48,6 +48,13 @@ export class Scene {
     P[o + 10] = r; P[o + 11] = g; P[o + 12] = b; P[o + 13] = grav; P[o + 14] = drag; P[o + 18] = flags;
     if (tile >= 0) { P[o + 15] = ((tile % 16) * 16 + ((Math.random() * 12) | 0) + 0.2) / 256; P[o + 16] = ((tile >> 4) * 16 + ((Math.random() * 12) | 0) + 0.2) / 256; P[o + 17] = 3.6 / 256; } else { P[o + 15] = WU; P[o + 16] = WU; P[o + 17] = 0; }
   }
+  // trong tầm nhìn? (hình cầu bán kính rad, ma trận chiếu hiện tại + giới hạn sương mù)
+  visible(x, y, z, rad) {
+    const m = this.r.VP; const w = m[3] * x + m[7] * y + m[11] * z + m[15]; if (w < -rad) return false;
+    const e = this.r.env; if (e && w > e.fogF + rad) return false;
+    const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13]; const k = w + rad * 2.5;
+    return cx <= k && cx >= -k && cy <= k && cy >= -k;
+  }
   // khối phát sáng tức thời (chỉ khung này) – gom chung lệnh vẽ của hạt
   cube(x, y, z, s, r, g, b) { const I = this.imm; if (this.imN >= 256) return; const o = this.imN++ * 7; I[o] = x; I[o + 1] = y; I[o + 2] = z; I[o + 3] = s; I[o + 4] = r; I[o + 5] = g; I[o + 6] = b; }
   nq(n) { return this.lo ? Math.ceil(n * 0.5) : n; }
@@ -148,7 +155,7 @@ export class Scene {
   drawDrops(drops) {
     const r = this.r, t0 = r.time, lo = this.lo;
     for (const d of drops) {
-      if (d.dead) continue; const it = ITEMS[d.id]; if (!it) continue; const t = t0 + d.spin; const yb = d.y + 0.3 + Math.sin(t * 2.6) * 0.07;
+      if (d.dead) continue; const it = ITEMS[d.id]; if (!it || !this.visible(d.x, d.y + 0.4, d.z, 0.6)) continue; const t = t0 + d.spin; const yb = d.y + 0.3 + Math.sin(t * 2.6) * 0.07;
       const nn = Math.min(3, Math.ceil(d.n / 4)); const res = it.kind === 'res'; const glow = d.id === 'crys' || d.id === 'gem' || d.id === 'gold';
       if (glow) r.model({ emis: d.id === 'gold' ? 0.12 : 0.3 });
       for (let k = 0; k < nn; k++) {
@@ -161,23 +168,24 @@ export class Scene {
   }
   // bóng tròn dưới vật phẩm rơi (gọi trong lượt hoà trộn)
   dropShadows(drops) {
-    const r = this.r; r.model({ alpha: 0.38, tint: ZT, emis: 0 });
-    for (const d of drops) { if (d.dead) continue; trs(this.M, d.x, d.y + 0.012, d.z, 0, 0, 0, 0.42, 1, 0.42); r.draw(this.shadow, this.M, this.atlasTex); }
+    if (this.lo) return; const r = this.r; r.model({ alpha: 0.38, tint: ZT, emis: 0 });
+    for (const d of drops) { if (d.dead || !this.visible(d.x, d.y, d.z, 0.4)) continue; trs(this.M, d.x, d.y + 0.012, d.z, 0, 0, 0, 0.42, 1, 0.42); r.draw(this.shadow, this.M, this.atlasTex); }
   }
   drawGens(gens) {
     const r = this.r, t = r.time, lo = this.lo; const dt = clamp(t - (this._gt || t), 0, 0.1); this._gt = t; this.emitAcc += dt;
     const emit = this.emitAcc > (lo ? 0.3 : 0.12); if (emit) this.emitAcc = 0;
     for (const gn of gens) {
-      if (gn.kind === 'team') { if (emit && Math.random() < 0.5) this.sparks(gn.x + (Math.random() - 0.5) * 1.6, gn.y + 0.2, gn.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? [1, 0.75, 0.35] : [0.95, 0.95, 1], 1, 0.6, 0.9, 0.05, -1.2); continue; }
-      const cr = gn.kind === 'crys'; const col = cr ? [0.37, 0.91, 1] : [0.22, 0.88, 0.48]; const per = gn.per || (cr ? [0, 30, 22, 15] : [0, 55, 40, 28])[gn.tier || 1];
+      if (gn.kind === 'team') { if (emit && !lo && Math.random() < 0.5) this.sparks(gn.x + (Math.random() - 0.5) * 1.6, gn.y + 0.2, gn.z + (Math.random() - 0.5) * 1.6, Math.random() < 0.5 ? [1, 0.75, 0.35] : [0.95, 0.95, 1], 1, 0.6, 0.9, 0.05, -1.2); continue; }
+      if (!this.visible(gn.x, gn.y + 2, gn.z, 1.5)) continue; const cr = gn.kind === 'crys'; const col = cr ? GC : GE; const per = gn.per || (cr ? [0, 30, 22, 15] : [0, 55, 40, 28])[gn.tier || 1];
       const prog = 1 - clamp(gn.t / per, 0, 1); const pulse = prog > 0.9 ? (prog - 0.9) * 10 : 0;
       const y = gn.y + 2.2 + Math.sin(t * 1.5) * 0.15, s = 1.1 + pulse * 0.25 + Math.sin(t * 3) * 0.03;
       r.model({ emis: 0.45 + pulse * 0.4 }); trs(this.M, gn.x, y, gn.z, t * (1.2 + prog * 2.5), 0, 0, s, s, s); r.draw(cr ? this.gemC : this.gemE, this.M, this.atlasTex);
       // vành tinh thể nhỏ quay quanh (số viên = cấp)
-      r.model({ emis: 0 }); const n = (lo ? 2 : 3) + (gn.tier || 1) * 2;
+      const n = lo ? 0 : 3 + (gn.tier || 1) * 2;
       for (let k = 0; k < n; k++) { const a = t * 1.3 + k * 6.283 / n; const R = 0.75 + Math.sin(t * 2 + k) * 0.05; this.cube(gn.x + Math.cos(a) * R, y - 0.15 + Math.sin(a * 2 + t) * 0.12, gn.z + Math.sin(a) * R, 0.045, col[0] * 1.2, col[1] * 1.2, col[2] * 1.2); }
       if (emit) this.sparks(gn.x + (Math.random() - 0.5) * 1.4, gn.y + 0.6, gn.z + (Math.random() - 0.5) * 1.4, col, 1, 0.5, 1.4, 0.06, -0.9);
     }
+    r.model({ emis: 0 });
   }
   // loại đạn → id vật phẩm (tự nhận vũ khí ném mới qua ITEMS[*].proj)
   projItem(type) {
@@ -272,7 +280,7 @@ export class Scene {
   cstate(slot, p, t) {
     let c = this.cst.get(slot);
     if (!c || c.id !== p.id) { c = { id: p.id, t, amp: 0, run: 0, air: 0, sneak: 0, by: p.yaw, hurt0: -9, hurtP: 0, blinkAt: t + 1 + Math.random() * 3, fall: 0 }; this.cst.set(slot, c); }
-    const dt = clamp(t - c.t, 0, 0.1); c.t = t; const k = (r) => 1 - Math.exp(-dt * r);
+    const dt = clamp(t - c.t, 0, 0.1); c.t = t; const k = kExp; kExp.dt = dt;
     const sp = Math.hypot(p.vx || 0, p.vz || 0), onG = p.onGround !== false;
     c.amp += ((onG ? clamp(sp / 4.3, 0, 1.25) : c.amp * 0.4) - c.amp) * k(10);
     c.run += ((sp > 4.7 && onG ? 1 : 0) - c.run) * k(6);
@@ -286,11 +294,11 @@ export class Scene {
     if (t > c.blinkAt + 0.14) c.blinkAt = t + 1.6 + Math.random() * 3.6;
     return c;
   }
-  accFor(skin, team) { const k = skin + team; let a = this.accm.get(k); if (!a) { const d = buildAccessory(skin, team); a = { head: d.head && this.r.mesh(d.head), body: d.body && this.r.mesh(d.body) }; this.accm.set(k, a); } return a; }
   // lưới nhân vật theo bộ trang phục (lớp ngoài bỏ mặt trống)
-  chFor(skin, armored) {
-    const k = skin + (armored ? '|a' : ''); let c = this.chm.get(k);
-    if (!c) { const d = buildCharacter(skinMask(skin, armored)); c = {}; for (const q in d) c[q] = this.r.mesh(d[q]); this.chm.set(k, c); }
+  // (phụ kiện 3D – nón, sừng, vương miện, ba lô… – gộp sẵn vào lưới đầu/thân theo đội)
+  chFor(skin, armored, team) {
+    const k = skin + (armored ? '|a' : '|') + team; let c = this.chm.get(k);
+    if (!c) { const d = buildCharacter(skinMask(skin, armored), buildAccessory(skin, team)); c = {}; for (const q in d) c[q] = this.r.mesh(d[q]); this.chm.set(k, c); }
     return c;
   }
   character(p, game, slot, opt = {}) {
@@ -300,8 +308,9 @@ export class Scene {
     const ghost = p.eff && p.eff.invis && !p.eff.revealed;
     const alpha = ghost ? (opt.ally ? 0.35 : 0) : 1;
     if (alpha <= 0 && !opt.showHeld) return;
-    const cs = this.cstate(slot, p, t); const dead = opt.dead != null; const ch = this.chFor(p.skin, (p.armor || 0) > 0);
-    r.model({ uvt, tint: hurt > 0.02 ? (this._tR || (this._tR = [1, 0.15, 0.1, 0])) : ZT, alpha, emis: 0 }); if (hurt > 0.02) { this._tR[3] = hurt; r.model({ tint: this._tR }); }
+    if (!this.visible(p.x, p.y + 1, p.z, 1.6)) return;
+    const cs = this.cstate(slot, p, t); const dead = opt.dead != null; const ch = this.chFor(p.skin, (p.armor || 0) > 0, team);
+    const mo = this._mo || (this._mo = { uvt: null, tint: ZT, alpha: 1, emis: 0 }), tR = this._tR || (this._tR = [1, 0.15, 0.1, 0]); tR[3] = hurt; mo.uvt = uvt; mo.tint = hurt > 0.02 ? tR : ZT; mo.alpha = alpha; r.model(mo);
     const amp = dead ? 0 : cs.amp, run = cs.run, air = dead ? 0 : cs.air, sneak = cs.sneak;
     const ph = (p.walkT || 0) * 2.4; const legA = 0.62 + 0.32 * run;
     let leg = Math.sin(ph) * legA * amp;
@@ -357,12 +366,9 @@ export class Scene {
     const arm = this.arm, larm = this.larm, ar = (p.armor || 0) > 0;
     trs(tmp, 6 * P, 10 * P, 0, rArmY, rArm, rArmZ, 1, 1, 1); mul(arm, body, tmp); r.draw(ar ? ch.armA : ch.arm, arm, this.skinTex);
     trs(tmp, -6 * P, 10 * P, 0, 0, lArm, lArmZ, 1, 1, 1); mul(larm, body, tmp); r.draw(ar ? ch.larmA : ch.larm, larm, this.skinTex);
-    // phụ kiện 3D (nón, sừng, vương miện, ba lô…)
-    const acc = this.accFor(p.skin, team);
-    if (acc.head || acc.body) { r.model({ uvt: UVT0 }); if (acc.head) r.draw(acc.head, head, this.atlasTex); if (acc.body) r.draw(acc.body, body, this.atlasTex); }
     // vật cầm tay
     if (it && it.id !== 'fist') {
-      r.model({ uvt: UVT0 }); if (ghost) r.model({ alpha: 0.25 }); if (hurt > 0.02) { this._tR[3] = hurt * 0.5; r.model({ tint: this._tR }); }
+      mo.uvt = UVT0; if (ghost) mo.alpha = 0.25; if (hurt > 0.02) tR[3] = hurt * 0.5; r.model(mo);
       const showIt = dr && st.drIt ? st.drIt : it;
       this.heldModel(showIt, p, arm, larm, st, hk);
     }
@@ -534,6 +540,8 @@ export class Scene {
   }
 }
 
+const kExp = (r) => 1 - Math.exp(-kExp.dt * r); kExp.dt = 0;
+const GC = [0.37, 0.91, 1], GE = [0.22, 0.88, 0.48];
 const ZT = [0, 0, 0, 0], UVT0 = [1, 1, 0, 0], WU = (15 * 16 + 8) / 256, IDM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 // ---------- mô hình tài nguyên rơi (thỏi kim loại, tinh thể) ----------
 function ingot(V, c, li, dk, md) {

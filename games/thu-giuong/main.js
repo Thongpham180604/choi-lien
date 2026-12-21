@@ -550,7 +550,7 @@ class App {
     for (const p of g.players) { if (!p.mine || !p.alive) continue; const st = Math.min(7, Math.floor(p.mine.prog * 8)); r.model({ tint: [0, 0, 0, 0], alpha: 0.9, emis: 0 }); trs(M, p.mine.x + 0.5, p.mine.y + 0.5, p.mine.z + 0.5, 0, 0, 0, 1, 1, 1); r.draw(S.cracks[st], M, r.atlas); }
     // bóng tròn
     r.model({ tint: [0, 0, 0, 0], alpha: 0.5, emis: 0 });
-    for (const p of g.players) { if (!p.alive || (p.eff.invis && !p.eff.revealed)) continue; const ix = lerp(p.px ?? p.x, p.x, alpha), iz = lerp(p.pz ?? p.z, p.z, alpha), iy = lerp(p.py ?? p.y, p.y, alpha); const gy = g.world.groundY(Math.floor(ix), Math.floor(iz), Math.floor(iy)); if (gy < 0) continue; const top = gy + (BLOCKS[g.world.get(Math.floor(ix), gy, Math.floor(iz))].low || 1); const h = iy - top; if (h > 8) continue; const s = 0.9 * (1 - h / 10); r.model({ alpha: 0.55 * (1 - h / 9) }); trs(M, ix, top + 0.015, iz, 0, 0, 0, s, 1, s); r.draw(S.shadow, M, r.atlas); }
+    for (const p of g.players) { if (!p.alive || (p.eff.invis && !p.eff.revealed)) continue; const ix = lerp(p.px ?? p.x, p.x, alpha), iz = lerp(p.pz ?? p.z, p.z, alpha), iy = lerp(p.py ?? p.y, p.y, alpha); if (!S.visible(ix, iy, iz, 1)) continue; const gy = g.world.groundY(Math.floor(ix), Math.floor(iz), Math.floor(iy)); if (gy < 0) continue; const top = gy + (BLOCKS[g.world.get(Math.floor(ix), gy, Math.floor(iz))].low || 1); const h = iy - top; if (h > 8) continue; const s = 0.9 * (1 - h / 10); r.model({ alpha: 0.55 * (1 - h / 9) }); trs(M, ix, top + 0.015, iz, 0, 0, 0, s, 1, s); r.draw(S.shadow, M, r.atlas); }
     S.dropShadows(g.drops);
     gl.depthMask(true); gl.disable(gl.BLEND);
     r.endModels();
@@ -558,16 +558,20 @@ class App {
   // ---------- lớp 2D: tên, máu, số sát thương, nhãn máy phát ----------
   // bảng tên: viên thuốc tối, chấm màu đội, cấp giáp, thanh máu có phần "vừa mất" trôi chậm
   nameTag(c, p, x, y, d, ally) {
-    const fs = Math.round(13 - Math.min(4, d / 8)); c.font = FONTS[fs] || (FONTS[fs] = '700 ' + fs + 'px system-ui,sans-serif');
-    const mk = fs + p.name; let tw = this.twC.get(mk); if (tw == null) { tw = c.measureText(p.name).width + 22; if (this.twC.size > 300) this.twC.clear(); this.twC.set(mk, tw); }
-    const col = TEAMS[p.team].col, h = fs + 6, x0 = x - tw / 2, y0 = y - h / 2;
-    c.fillStyle = 'rgba(8,12,22,.62)'; rrect(c, x0, y0, tw, h, h / 2); c.fill();
-    c.fillStyle = col; c.beginPath(); c.arc(x0 + 8, y, 3.2, 0, 6.283); c.fill();
-    c.fillStyle = col; c.fillText(p.name, x + 5, y + 0.5);
+    // phần chữ + nền được vẽ sẵn vào canvas nhỏ (đổi khi tên/cỡ/đội đổi) → mỗi khung chỉ 1 drawImage
+    const fs = Math.round(13 - Math.min(4, d / 8)), k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
+    let tg = p._tag; if (!tg || tg.key !== key) {
+      const cv = (tg && tg.cv) || document.createElement('canvas'); const g = cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
+      const tw = Math.ceil(g.measureText(p.name).width + 22), h = fs + 6; cv.width = Math.ceil(tw * k); cv.height = Math.ceil(h * k); g.setTransform(k, 0, 0, k, 0, 0);
+      const col = TEAMS[p.team].col; g.fillStyle = 'rgba(8,12,22,.62)'; rrect(g, 0, 0, tw, h, h / 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(8, h / 2, 3.2, 0, 6.283); g.fill();
+      g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name, tw / 2 + 5, h / 2 + 0.5);
+      tg = p._tag = { key, cv, w: tw, h };
+    }
+    const h = tg.h, y0 = y - h / 2; c.drawImage(tg.cv, x - tg.w / 2, y0, tg.w, h);
     if (!ally || p.hp < p.maxHp) {
       const bw = 42, bh = 5, bx = x - bw / 2, by = y0 + h + 3; const f = Math.max(0, p.hp) / p.maxHp;
       p._hpS = p._hpS == null || p._hpS < f ? f : p._hpS + (f - p._hpS) * 0.06;
-      c.fillStyle = 'rgba(0,0,0,.65)'; rrect(c, bx - 1, by - 1, bw + 2, bh + 2, 3); c.fill();
+      c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       if (p._hpS > f) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(bx, by, bw * p._hpS, bh); }
       c.fillStyle = f > 0.5 ? '#4ee07a' : f > 0.25 ? '#ffc93c' : '#ff4d4d'; c.fillRect(bx, by, bw * f, bh); c.fillStyle = 'rgba(255,255,255,.28)'; c.fillRect(bx, by, bw * f, 1.5);
       if (p.armor) { const ac = ['', '#9aa0a6', '#e9eef4', '#5be6ef', '#ffcc33'][Math.min(4, p.armor)]; c.fillStyle = ac; c.beginPath(); c.moveTo(bx - 9, by - 2); c.lineTo(bx - 4, by - 2); c.lineTo(bx - 4, by + 3); c.lineTo(bx - 6.5, by + 6); c.lineTo(bx - 9, by + 3); c.closePath(); c.fill(); }
@@ -583,7 +587,7 @@ class App {
     c.font = '700 11px system-ui,sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; const tt = Math.ceil(gn.t) + 's'; c.textAlign = 'left'; c.strokeText(tt, x - 7, ry); c.fillText(tt, x - 7, ry); c.textAlign = 'center';
   }
   fx2d(c, v, R, cam) {
-    const t = this.r.time;
+    const t = this.r.time, lo = this.scene.lo;
     for (const d of this.dmgNums) {
       if (v.i != null && d.owner !== v.i) continue; const k = d.t; const s = this.project(d.x, d.y + (1 - Math.pow(1 - Math.min(1, k / 0.9), 2)) * 0.9, d.z, R); if (!s) continue;
       const pop = k < 0.12 ? 1.6 - (k / 0.12) * 0.6 : 1; const fs = Math.round((d.big ? 21 : 16) * pop);
@@ -594,12 +598,12 @@ class App {
     const L = this.fx2; if (!L || !L.length) return; let n = 0;
     for (const e of L) {
       const a = t - e.t0; const life = e.k === 'flash' ? 0.32 : e.k === 'ring' ? 0.7 : e.k === 'hearts' ? 1.4 : 0.3; if (a > life || a < 0) continue; L[n++] = e;
-      if (e.k === 'hit' && v.i != null && e.owner !== v.i) continue;
+      if (e.k === 'hit' && v.i != null && e.owner !== v.i) continue; if (e.k === 'flash' && lo) continue; // Mượt: bỏ quầng sáng 2D (tô điểm ảnh lớn)
       const s = this.project(e.x, e.y, e.z, R); if (!s) continue; const f = a / life, px = Math.min(3, 12 / Math.max(1, s[2]));
       if (e.k === 'flash') {
         const rad = (40 + e.r * 50) * px * (0.6 + f * 0.8); const g = c.createRadialGradient(s[0], s[1], 0, s[0], s[1], rad); g.addColorStop(0, 'rgba(' + e.col + ',' + (0.9 * (1 - f)) + ')'); g.addColorStop(0.35, 'rgba(' + e.col + ',' + (0.35 * (1 - f)) + ')'); g.addColorStop(1, 'rgba(' + e.col + ',0)');
         c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(s[0] - rad, s[1] - rad, rad * 2, rad * 2); c.globalCompositeOperation = 'source-over';
-        const dd = Math.hypot(e.x - cam.x, e.y - cam.y, e.z - cam.z); if (dd < 14) { c.fillStyle = 'rgba(' + e.col + ',' + (0.22 * (1 - f) * (1 - dd / 14)) + ')'; c.fillRect(R.x, R.y, R.w, R.h); }
+        const dd = Math.hypot(e.x - cam.x, e.y - cam.y, e.z - cam.z); if (dd < 10 && !this.scene.lo) { c.fillStyle = 'rgba(' + e.col + ',' + (0.22 * (1 - f) * (1 - dd / 14)) + ')'; c.fillRect(R.x, R.y, R.w, R.h); }
       } else if (e.k === 'crit') {
         c.save(); c.translate(s[0], s[1]); c.rotate(a * 3); c.strokeStyle = 'rgba(255,214,80,' + (1 - f) + ')'; c.lineWidth = 2.5; const r0 = (6 + f * 18) * px, r1 = r0 + 10 * px * (1 - f);
         c.beginPath(); for (let i = 0; i < 8; i++) { const an = i * 0.785; c.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); c.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); } c.stroke(); c.restore();

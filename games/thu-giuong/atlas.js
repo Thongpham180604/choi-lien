@@ -246,4 +246,4 @@ export function itemIcon(atlas, id, team = 0) {
 }
 
 // ---------- da nhân vật 64×64: xem skins.js ----------
-export { SKIN_UV, SKINS, paintSkin, LID_UV, PAD_UV, NO_BLINK, skinMask } from './skins.js';
+export { SKIN_UV, SKINS, paintSkin, LID_UV, PAD_UV, NO_BLINK, skinMask, WHITE_UV } from './skins.js';
