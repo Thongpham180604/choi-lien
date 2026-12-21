@@ -10,23 +10,25 @@ export class Input {
     this.mouse = { l: false, r: false }; this.locked = false; this.wantLock = false; this.lastW = 0; this.sprintTap = false; this.sens = 1; this.invertY = false;
     this.touchOn = false; this.zones = []; this.enabled = false; this.sneakToggle = [false, false];
     addEventListener('keydown', (e) => this.key(e, true)); addEventListener('keyup', (e) => this.key(e, false));
-    addEventListener('blur', () => { this.keys.clear(); this.mouse.l = this.mouse.r = false; });
+    addEventListener('blur', () => this.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
     cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } if (e.button === 0) { this.mouse.l = true; this.click(0); } if (e.button === 2) this.mouse.r = true; if (e.button === 1) { this.ctl[0].act.push('pick'); e.preventDefault(); } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     // chuột thô: bỏ cú nhảy vọt giả (một số trình duyệt gửi movementX rất lớn ngay khi khoá/mở khoá con trỏ)
     this.lockT = 0; this.lastMv = 0;
     addEventListener('mousemove', (e) => {
+      if (!(e.buttons & 1)) this.mouse.l = false; if (!(e.buttons & 2)) this.mouse.r = false; // nút bị kẹt (nhả chuột ngoài khung / mất sự kiện mouseup) → nhả
       if (!this.locked || !this.enabled) return; const mx = e.movementX || 0, my = e.movementY || 0; const now = performance.now();
       if (now - this.lockT < 60) return; const m = Math.max(Math.abs(mx), Math.abs(my));
       if (m > 300 && m > this.lastMv * 8 + 60 && !this.spikeSkip) { this.spikeSkip = true; this.lastMv = m; return; } // bỏ đúng 1 cú vọt lẻ; vọt thật liên tiếp vẫn nhận
       this.spikeSkip = false; this.lastMv = m;
       const k = 0.0024 * this.sens; this.ctl[0].lx += mx * k; this.ctl[0].ly += my * k * (this.invertY ? -1 : 1);
     });
-    addEventListener('wheel', (e) => { if (!this.enabled || this.touchOn) return; this.ctl[0].act.push(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; this.lockT = performance.now(); this.lastMv = 0; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
+    addEventListener('wheel', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && e.target !== this.cv) return; /* cuộn trong cửa hàng/menu không đổi ô đồ */ this.ctl[0].act.push(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
+    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; if (!this.locked) this.mouse.l = this.mouse.r = false; this.lockT = performance.now(); this.lastMv = 0; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
     document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
+  release() { this.keys.clear(); this.mouse.l = this.mouse.r = false; this.sprintTap = false; for (const c of this.ctl) c.clicks = 0; }
   // [combat] đếm cú bấm (mỗi cú = một cú vung trong mô phỏng, kể cả khi nhấn-nhả trong cùng một khung hình)
   click(i) { const c = this.ctl[i]; if (c && c.clicks < 4) c.clicks++; }
   lock() { try { const r = this.cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { this.cv.requestPointerLock(); } catch (e) { /* */ } }); } catch (e) { try { this.cv.requestPointerLock(); } catch (e2) { /* */ } } }

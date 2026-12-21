@@ -41,6 +41,28 @@
     if (scrollY !== y || scrollX !== x) scrollTo(x, y);
   }
 
+  // phím bấm khi tiêu điểm lỡ rơi ra ngoài game (vd. vừa bấm nút ⋮/✕ ở mép) → chuyển vào game và trả tiêu điểm cho game,
+  // để người chơi không bị "đứng im" khi nhấn W/A/S/D
+  var fwdKeys = {};
+  function fwdKey(e) {
+    if (!frameEl || !frameEl.isConnected || !currentSlug || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var a = document.activeElement, tag = a && a.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
+    var ov = document.querySelectorAll('.cb-pop:not([hidden]), #sheet, dialog[open], .dlg.on, .pdlg, [aria-expanded="true"]');
+    for (var i = 0; i < ov.length; i++) if (ov[i].getClientRects().length && getComputedStyle(ov[i]).visibility !== 'hidden') return; // đang mở menu/hộp thoại của trang
+    var c = e.code || '';
+    if (e.type === 'keyup') { if (!fwdKeys[c]) return; delete fwdKeys[c]; }
+    else {
+      if (!/^(Key[A-Z]|Digit\d|Space|Arrow\w+|Shift\w+|Control\w+)$/.test(c) || c === "KeyF") return; // F: phím toàn màn hình của trang
+      if ((c === 'Space' || c === 'Enter') && tag === 'BUTTON') return; // để nút đang chọn vẫn bấm được bằng bàn phím
+      fwdKeys[c] = 1;
+    }
+    try { var w = frameEl.contentWindow; w.dispatchEvent(new w.KeyboardEvent(e.type, { key: e.key, code: c, shiftKey: e.shiftKey, repeat: e.repeat, bubbles: true, cancelable: true })); } catch (er) { return; }
+    if (/^(Space|Arrow)/.test(c)) e.preventDefault();
+    if (e.type === 'keydown') { if (a && a.blur && a !== document.body) a.blur(); focusFrame(); }
+  }
+  window.addEventListener('keydown', fwdKey); window.addEventListener('keyup', fwdKey);
+
   // ---------- tiện ích ----------
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

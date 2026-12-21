@@ -175,8 +175,12 @@ export class Shop {
   get open() { return !!this.el; }
   show(kind) { this.kind = kind; if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.el.addEventListener('pointerdown', (e) => this.onClick(e)); this.el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); } this.render(); }
   close() { if (this.el) { this.el.remove(); this.el = null; } }
+  // chỉ vẽ lại khi tài nguyên/túi đồ/nâng cấp thay đổi (vẽ lại liên tục làm mất vị trí cuộn và nuốt cú bấm)
+  sig() { const g = this.app.game, p = this.app.humans[this.hi]; if (!p) return ''; const Tm = g.teams[p.team] || {}; return [this.kind, this.cat, p.res.join(), p.armor, JSON.stringify(p.tiers), p.inv.map((s) => s ? s.id + ':' + s.n : '-').join(), JSON.stringify(Tm.upg || {}), (Tm.traps || []).join(), (this.app.prof && this.app.prof.qb || []).join()].join('|'); }
+  refresh() { if (this.el && this.sig() !== this.lastSig) this.render(); }
   render() {
     const g = this.app.game, p = this.app.humans[this.hi], atlas = this.app.atlas; if (!this.el || !p) return;
+    this.lastSig = this.sig(); const ob = this.el.querySelector('.sbody'), keepTop = ob && ob.dataset.cat === this.kind + this.cat ? ob.scrollTop : 0;
     const rc = (c) => c.map((v, i) => v ? `<span class="cost r${i}${p.res[i] < v ? ' no' : ''}"><img src="${resIcon(atlas, i)}" alt="">${v}</span>` : '').join('');
     const resBar = `<div class="sres">${RES.map((r, i) => `<span class="rc r${i}"><img src="${resIcon(atlas, i)}" alt=""><b>${p.res[i]}</b></span>`).join('')}</div>`;
     let body = '';
@@ -195,6 +199,7 @@ export class Shop {
     this.el.className = 'shop ' + this.kind;
     this.el.innerHTML = `<div class="shead"><h3>${this.kind === 'shop' ? T('Cửa hàng', 'Item shop') : T('Nâng cấp đội', 'Team upgrades')}</h3>${resBar}<button class="sx" data-a="close" aria-label="${T('Đóng', 'Close')}">✕</button></div>${body}
       <p class="shint">${Hub.isTouch ? '' : T('E hoặc Esc để đóng · trận đấu vẫn tiếp diễn!', 'E or Esc to close · the match keeps going!')}</p>`;
+    const nb = this.el.querySelector('.sbody'); if (nb) { nb.dataset.cat = this.kind + this.cat; if (keepTop) nb.scrollTop = keepTop; }
   }
   onClick(e) {
     const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); e.stopPropagation();

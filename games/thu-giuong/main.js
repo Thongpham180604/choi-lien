@@ -195,7 +195,7 @@ class App {
     if (tg.upg && Math.hypot(tg.upg[0] - p.x, tg.upg[2] - p.z) < 3.6 && Math.abs(tg.upg[1] - p.y) < 3) return 'upg';
     return null;
   }
-  openShop(hi, kind) { const s = this.shops[hi]; if (!s) return; if (this.humans.length === 1) this.input.unlock(); s.show(kind); this.sfx('click'); }
+  openShop(hi, kind) { const s = this.shops[hi]; if (!s) return; if (this.humans.length === 1) this.input.unlock(); this.input.mouse.l = this.input.mouse.r = false; s.show(kind); this.sfx('click'); }
   closeShop(hi) { const s = this.shops[hi]; if (!s || !s.open) return; s.close(); if (!Hub.isTouch && hi === 0 && this.state === 'match' && !this.paused) this.input.lock(); }
   onBought(hi, id) { const p = this.humans[hi]; const it = ITEMS[id]; if (it) { const i = p.inv.findIndex((s) => s && s.id === id); if (i >= 0 && it.kind !== 'block' && it.kind !== 'res') { /* giữ ô đang chọn */ } } this.huds[hi].popup('✓ ' + esc(it ? L(it) : (UPGRADES.find((u) => u.id === id) ? L(UPGRADES.find((u) => u.id === id)) : TRAPS.find((t) => t.id === id) ? L(TRAPS.find((t) => t.id === id)) : T('Giáp', 'Armor'))), 'good'); }
   selectSlot(hi, i) { const p = this.humans[hi]; if (!p) return; if (p.sel !== i) { p.sel = i; p.equipT = 0.18; p.draw = 0; } }
@@ -375,7 +375,7 @@ class App {
       const k = p.alive ? this.nearKiosk(p) : null; const h = this.huds[i];
       if (this.input.touchOn && this.input.tz && this.input.tz[i]) { const sb = this.input.tz[i].btn.shop; if (sb._on !== !!k) { sb._on = !!k; sb.classList.toggle('show', !!k); } } // [flow] chỉ ghi DOM khi đổi
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
-      h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].render();
+      h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].refresh();
       if (this.shops[i].open && !p.alive) this.closeShop(i);
       h.scoreboard(this.sbOn || (this.input.keys.has('Tab') && i === 0), g, p);
       if (((this.mmT = (this.mmT || 0) + dt) > 0.1)) h.minimap(g, p, this);
