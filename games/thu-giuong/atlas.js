@@ -1,6 +1,7 @@
 // Thủ Giường – vẽ thủ tục: atlas khối 16×16, hình vật phẩm pixel, da nhân vật, biểu tượng HTML
 import { TEAMS, ITEMS, TIER_COL, BLOCKS, B } from './data.js';
 import { hash3 } from './math.js';
+import { itemVox } from './models.js'; // [arsenal] biểu tượng 3D từ chính mô hình voxel
 
 const hx = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v | 0);
@@ -211,9 +212,48 @@ export function sprite(id, team = 0) {
   return P;
 }
 
-// biểu tượng HTML (dataURL) cho vật phẩm: sprite phóng to, hoặc khối vẽ đẳng cự
+// biểu tượng HTML (dataURL) cho vật phẩm: khối vẽ đẳng cự; vật phẩm khác = chính mô hình voxel cầm tay chiếu 3/4 (khớp 100% với đồ trong tay)
 const iconCache = new Map();
-// 128 px (8 px/điểm ảnh) để vẫn sắc ở DPR 3; vật phẩm có bóng đổ chéo + viền tối như được "ép nổi"
+// góc nhìn theo loại mô hình: rz xoay trong mặt phẳng (dài → chéo lên phải), ry/rx để lộ độ dày
+const ROUND = { rz: 0, ry: 0.62, rx: 0.42 }, FLAT = { rz: 0, ry: 0.42, rx: 0.16 }, LONG = { rz: -0.785, ry: 0.5, rx: 0.28 };
+const ICON_VIEW = { fireball: ROUND, bomb: ROUND, seed: ROUND, blink: ROUND, snowball: ROUND, potion: ROUND, apple: ROUND, capple: ROUND, sticky: ROUND, smoke: ROUND, flare: ROUND, cluster: ROUND, frostbomb: ROUND,
+  towerkit: { rz: 0, ry: 0.62, rx: 0.36 }, wallkit: { rz: 0, ry: 0.55, rx: 0.4 }, padkit: { rz: 0, ry: 0.6, rx: 0.62 }, turretkit: { rz: 0, ry: 2.4, rx: 0.38 }, gluejar: ROUND, raft: { rz: 0, ry: 0.5, rx: 0.5 }, trapit: { rz: 0, ry: 0.7, rx: 0.6 },
+  shield: FLAT, armor: FLAT, ingot_iron: { rz: 0, ry: 0.5, rx: 0.55 }, ingot_gold: { rz: 0, ry: 0.5, rx: 0.55 }, gem_crys: FLAT, gem_em: FLAT, boomer: { rz: -0.3, ry: 0.4, rx: 0.3 }, hawk: { rz: 0, ry: 0.5, rx: 0.9 },
+  flail: { rz: -0.6, ry: 0.5, rx: 0.28 }, saw: { rz: -0.5, ry: 0.4, rx: 0.2 }, sling: { rz: -0.5, ry: 0.4, rx: 0.2 } };
+const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+const CORN = [[[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], [[-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, -1, -1]], [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1]], [[-1, -1, 1], [-1, -1, -1], [1, -1, -1], [1, -1, 1]], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]]];
+function rotM(v) { const cz = Math.cos(v.rz), sz = Math.sin(v.rz), cy = Math.cos(v.ry), sy = Math.sin(v.ry), cx = Math.cos(v.rx), sx = Math.sin(v.rx);
+  // R = Rx · Ry · Rz
+  const Rz = [cz, -sz, 0, sz, cz, 0, 0, 0, 1], Ry = [cy, 0, sy, 0, 1, 0, -sy, 0, cy], Rx = [1, 0, 0, 0, cx, -sx, 0, sx, cx];
+  const m = (A, B) => { const o = []; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[r * 3 + c] = A[r * 3] * B[c] + A[r * 3 + 1] * B[3 + c] + A[r * 3 + 2] * B[6 + c]; return o; };
+  return m(Rx, m(Ry, Rz)); }
+function voxIcon(x, Z, id, team) {
+  const it = ITEMS[id]; const s = (it && it.sprite) || id; const V = itemVox(id, team); const R = rotM(ICON_VIEW[s] || LONG);
+  const ap = (p) => [R[0] * p[0] + R[1] * p[1] + R[2] * p[2], R[3] * p[0] + R[4] * p[1] + R[5] * p[2], R[6] * p[0] + R[7] * p[1] + R[8] * p[2]];
+  const L = [-0.42, 0.72, 0.55]; const ll = Math.hypot(L[0], L[1], L[2]); L[0] /= ll; L[1] /= ll; L[2] /= ll;
+  const NF = FACES.map(ap); const polys = []; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const [vx, vy, vz, c] of V.m.values()) {
+    const jit = 1 + (hash3(vx, vy, vz) - 0.5) * 0.08;
+    for (let f = 0; f < 6; f++) {
+      const n = NF[f]; if (n[2] <= 0.02) continue; const d = FACES[f]; if (V.has(vx + d[0], vy + d[1], vz + d[2])) continue;
+      const pts = CORN[f].map((k) => ap([vx + k[0] * 0.5, vy + k[1] * 0.5, vz + k[2] * 0.5])); let dz = 0;
+      for (const p of pts) { dz += p[2]; if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+      const sh = (0.58 + 0.55 * Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2])) * jit;
+      polys.push([dz / 4, pts, cl(c[0] * 255 * sh), cl(c[1] * 255 * sh), cl(c[2] * 255 * sh)]);
+    }
+  }
+  polys.sort((a, b) => a[0] - b[0]);
+  const m = Z * 0.11, sc = Math.min((Z - 2 * m) / Math.max(1, x1 - x0), (Z - 2 * m) / Math.max(1, y1 - y0), Z / 11);
+  const ox = Z / 2 - (x0 + x1) / 2 * sc, oy = Z / 2 + (y0 + y1) / 2 * sc;
+  const A = mk(Z, Z), a = A.getContext('2d'); a.lineJoin = 'round'; a.lineWidth = Math.max(1, sc * 0.06);
+  for (const [, pts, r, g, b] of polys) { const col = 'rgb(' + r + ',' + g + ',' + b + ')'; a.fillStyle = col; a.strokeStyle = col; a.beginPath(); a.moveTo(ox + pts[0][0] * sc, oy - pts[0][1] * sc); for (let i = 1; i < 4; i++) a.lineTo(ox + pts[i][0] * sc, oy - pts[i][1] * sc); a.closePath(); a.fill(); a.stroke(); }
+  // bóng đổ + viền tối (nổi trên mọi nền thẻ cửa hàng / ô đồ)
+  const S = mk(Z, Z), sx = S.getContext('2d'); sx.drawImage(A, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#0a0c14'; sx.fillRect(0, 0, Z, Z);
+  const k = Z / 64; x.globalAlpha = 0.34; x.drawImage(S, 2 * k, 3 * k); x.globalAlpha = 0.75;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]]) x.drawImage(S, dx * k, dy * k);
+  x.globalAlpha = 1; x.drawImage(A, 0, 0);
+}
+// 128 px để vẫn sắc ở DPR 3
 export function itemIcon(atlas, id, team = 0) {
   const key = id + ':' + team; if (iconCache.has(key)) return iconCache.get(key);
   const it = ITEMS[id]; const Z = 128, k = Z / 64; const c = mk(Z, Z), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
@@ -230,19 +270,14 @@ export function itemIcon(atlas, id, team = 0) {
     x.save(); x.setTransform(1.75 * k, -0.875 * k, 0, 1.95 * k, 32 * k, 32 * k); x.drawImage(side, 0, 0); x.fillStyle = 'rgba(0,0,0,.38)'; x.fillRect(0, 0, 16, 16); x.restore();
     // cạnh sáng phía trên
     x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = k; x.beginPath(); x.moveTo(4 * k, 18 * k); x.lineTo(32 * k, 4 * k); x.lineTo(60 * k, 18 * k); x.stroke();
-  } else {
-    const P = sprite(id, team); const q = 4 * k;
-    const has = (xx, y) => xx >= 0 && y >= 0 && xx < 16 && y < 16 && !!P[y * 16 + xx];
-    // bóng đổ chéo xuống-phải
-    x.fillStyle = 'rgba(0,0,0,.32)'; for (let i = 0; i < 256; i++) if (P[i]) x.fillRect((i % 16) * q + k * 2, (i >> 4) * q + k * 3, q, q);
-    // viền tối 1 điểm ảnh để nổi trên mọi nền
-    x.fillStyle = 'rgba(10,12,20,.7)'; for (let y = 0; y < 16; y++) for (let xx = 0; xx < 16; xx++) { if (P[y * 16 + xx]) continue; if (has(xx + 1, y) || has(xx - 1, y) || has(xx, y + 1) || has(xx, y - 1)) x.fillRect(xx * q, y * q, q, q); }
-    for (let i = 0; i < 256; i++) { const p = P[i]; if (!p) continue; const xx = i % 16, y = i >> 4; x.fillStyle = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')'; x.fillRect(xx * q, y * q, q, q);
-      // vát nhẹ: sáng cạnh trên-trái, tối cạnh dưới-phải của khối điểm ảnh
-      if (!has(xx, y - 1)) { x.fillStyle = 'rgba(255,255,255,.22)'; x.fillRect(xx * q, y * q, q, k); }
-      if (!has(xx, y + 1)) { x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(xx * q, (y + 1) * q - k, q, k); } }
-  }
+  } else voxIcon(x, Z, id, team);
   const u = c.toDataURL(); iconCache.set(key, u); return u;
+}
+// làm nóng bộ đệm biểu tượng dần dần lúc rảnh (không giật khi mở cửa hàng lần đầu)
+export function warmIcons(atlas, ids, team = 0) {
+  const q = ids.filter((id) => !iconCache.has(id + ':' + team)); const ric = typeof requestIdleCallback === 'function' ? requestIdleCallback : (f) => setTimeout(() => f({ timeRemaining: () => 6 }), 30);
+  const work = (dl) => { while (q.length && dl.timeRemaining() > 3) itemIcon(atlas, q.shift(), team); if (q.length) ric(work); };
+  if (q.length) ric(work);
 }
 
 // ---------- da nhân vật 64×64 ----------

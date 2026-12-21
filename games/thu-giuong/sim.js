@@ -1,6 +1,6 @@
 // Thủ Giường – mô phỏng trận đấu: người chơi, vật lý, chiến đấu, đạn, máy tạo tài nguyên, luật thắng thua
 import { World, genMap, G } from './world.js';
-import { B, BLOCKS, ITEMS, SHOP, TOOL_TIERS, ARMOR, UPGRADES, TRAPS, TRAP_COST, TEAMS, PHASES, woolOf } from './data.js';
+import { B, BLOCKS, ITEMS, SHOP, TOOL_TIERS, ARMOR, UPGRADES, TRAPS, TRAP_COST, TEAMS, PHASES, GEAR, woolOf } from './data.js';
 import { clamp, lookDir, angDiff, rngOf } from './math.js';
 
 const IDLE = { mx: 0, mz: 0 };
@@ -8,6 +8,7 @@ const STEP = { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 };
 const NOFX = new Proxy({}, { get: () => () => {} });
 export const GRAV = 28, JUMP = 8.6, WALK = 4.3, SPRINT = 5.7, SNEAK = 1.35, REACH_B = 4.6;
 const RES_ITEMS = ['iron', 'gold', 'crys', 'gem'];
+const AR_COL = { fire: [1, 0.5, 0.1], ice: [0.5, 0.9, 1], venom: [0.45, 0.95, 0.3], blast: [1, 0.25, 0.2], warp: [0.75, 0.5, 1] };
 const RES_COL = [[0.88, 0.9, 0.94], [1, 0.8, 0.2], [0.37, 0.91, 1], [0.22, 0.88, 0.48]];
 
 // giao tia với một cặp mặt phẳng (không cấp phát): SLAB = [t0, t1]
@@ -21,7 +22,7 @@ export class Game {
   constructor(cfg, fx) {
     this.cfg = cfg; this.fx = fx || NOFX; this.rnd = rngOf((cfg.seed || 1) * 977 + 13);
     this.world = new World(cfg.sx || 128, 64, cfg.sz || 128);
-    this.players = []; this.drops = []; this.projs = []; this.tnts = []; this.gens = []; this.time = 0; this.phase = 0; this.over = false; this.winner = -1;
+    this.players = []; this.drops = []; this.projs = []; this.tnts = []; this.gens = []; this.ents = []; this.clouds = []; this.builds = []; this.temps = []; this.time = 0; this.phase = 0; this.over = false; this.winner = -1;
     this.teams = []; this.tick = 0; this.nextId = 1; this.stats = { blocks: 0, broken: 0 };
     if (cfg.build) { this.map = cfg.build(this.world, this); }
     else this.map = genMap(this.world, cfg.theme || 0, cfg.nTeams || 2, cfg.seed || 1, cfg);
@@ -29,7 +30,7 @@ export class Game {
     const order = this.map.order || [];
     for (const ti of order) {
       const tg = this.map.teams[ti];
-      this.teams[ti] = { id: ti, bed: !!tg.bed && !cfg.noBeds, alive: true, upg: { sharp: 0, prot: 0, haste: 0, forge: 0, pool: 0, feather: 0 }, traps: [], trapCd: 0, players: [], place: 0, elimT: 0 };
+      this.teams[ti] = { id: ti, bed: !!tg.bed && !cfg.noBeds, alive: true, upg: { sharp: 0, prot: 0, haste: 0, forge: 0, pool: 0, feather: 0, thorns: 0, dome: 0, hawk: 0 }, domeT: 0, traps: [], trapCd: 0, players: [], place: 0, elimT: 0 };
       if (!cfg.noGens && (!cfg.genTeams || cfg.genTeams.includes(ti))) this.gens.push({ kind: 'team', team: ti, x: tg.gen[0] + 0.5, y: tg.gen[1] + 0.2, z: tg.gen[2] + 0.5, ti: 0, tg: 3, te: 30 });
     }
     if (!cfg.noGens) {
@@ -44,7 +45,7 @@ export class Game {
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hw: 0.3, h: 1.8, onGround: false, hp: 20, maxHp: 20, absorb: 0, alive: false, respawnT: 0,
       inv: new Array(9).fill(null), sel: 0, res: [0, 0, 0, 0], armor: 0, tiers: { pick: -1, axe: -1 }, eff: {}, cd: 0, swingT: 0, swingN: 0, hurtT: 0, iframe: 0,
       mine: null, draw: 0, xbowT: 0, placeCd: 0, useCd: 0, sneak: false, sprint: false, fallFrom: null, lastHit: null, lastHitT: 0, kills: 0, finals: 0, beds: 0, deaths: 0, dmgDealt: 0, placed: 0, brokenB: 0,
-      ctl: { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false }, prev: { attack: false, use: false }, walkT: 0, grapple: null, combatT: 99, regenT: 0, slamArmed: false, spawnProt: 0, elim: false, ghostT: 0, shieldUp: false, outT: 0, stepT: 0, atkBuf: 0, sprintLock: 0, kbT: 0 };
+      ctl: { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false }, prev: { attack: false, use: false }, walkT: 0, grapple: null, combatT: 99, regenT: 0, slamArmed: false, spawnProt: 0, elim: false, ghostT: 0, shieldUp: false, outT: 0, stepT: 0, atkBuf: 0, sprintLock: 0, kbT: 0, zoom: false, dashT: 0, dotT: 0, padSafe: false };
     if (o.start != null) p.startKit = o.start;
     this.players.push(p); if (this.teams[p.team]) this.teams[p.team].players.push(p);
     this.spawn(p, true);
@@ -55,7 +56,7 @@ export class Game {
     const k = this.teams[p.team] ? this.teams[p.team].players.indexOf(p) : 0;
     p.x = sp[0] + (k % 2) * 0.8 - 0.4 * (k > 0); p.y = sp[1]; p.z = sp[2] + ((k >> 1) % 2) * 0.8; p.yaw = sp[3] || 0; p.pitch = 0;
     p.px = p.x; p.py = p.y; p.pz = p.z; p.atkBuf = 0;
-    p.vx = p.vy = p.vz = 0; p.hp = p.maxHp; p.absorb = 0; p.alive = true; p.eff = {}; p.mine = null; p.draw = 0; p.grapple = null; p.fallFrom = null; p.spawnProt = first ? 0 : 2.5; p.iframe = 0.5; p.shieldUp = false;
+    p.vx = p.vy = p.vz = 0; p.hp = p.maxHp; p.absorb = 0; p.alive = true; p.eff = {}; p.mine = null; p.draw = 0; p.grapple = null; p.fallFrom = null; p.spawnProt = first ? 0 : 2.5; p.iframe = 0.5; p.shieldUp = false; p.zoom = false; p.dashT = 0; p.padSafe = false;
     // trang bị: giữ dụng cụ (tụt 1 cấp), giáp; mất phần còn lại
     const keep = [];
     if (!first) { for (const k2 of ['pick', 'axe']) if (p.tiers[k2] >= 0) p.tiers[k2] = Math.max(0, p.tiers[k2] - 1); }
@@ -80,7 +81,7 @@ export class Game {
   count(p, id) { let n = 0; for (const s of p.inv) if (s && s.id === id) n += s.n; return n; }
   take(p, id, n = 1) { for (let i = 8; i >= 0 && n > 0; i--) { const s = p.inv[i]; if (s && s.id === id) { const k = Math.min(n, s.n); s.n -= k; n -= k; if (s.n <= 0) p.inv[i] = null; } } return n <= 0; }
   held(p) { return p.inv[p.sel]; }
-  heldItem(p) { const s = p.inv[p.sel]; return s ? ITEMS[s.id] : ITEMS.fist; }
+  heldItem(p) { const s = p.inv[p.sel]; return s && !s.out ? ITEMS[s.id] : ITEMS.fist; } // vũ khí đang bay (đinh ba/phi đao) → tay không
   freeSlots(p) { return p.inv.filter((s) => !s).length; }
   // ---------- mua bán ----------
   canAfford(p, c) { for (let i = 0; i < 4; i++) if ((c[i] || 0) > p.res[i]) return false; return true; }
@@ -119,6 +120,8 @@ export class Game {
     const T = this.teams[p.team]; const c = this.upgCost(p.team, uid); if (c == null) return 'max';
     if (p.res[2] < c && !this.cfg.freeShop) return 'poor';
     if (!this.cfg.freeShop) p.res[2] -= c; T.upg[uid]++; this.fx.sound('upgrade', p.x, p.y, p.z, p);
+    if (uid === 'dome') T.domeT = GEAR.domeT;
+    if (uid === 'hawk') this.addHawk(p.team);
     this.fx.teamMsg(p.team, ['⬆ ' + p.name + ' nâng ' + UPGRADES.find((x) => x.id === uid).vi, '⬆ ' + p.name + ' bought ' + UPGRADES.find((x) => x.id === uid).en]);
     return 'ok';
   }
@@ -137,7 +140,7 @@ export class Game {
       if (p.bot && !p.dummy) p.bot.think(dt);
       this.playerStep(p, dt);
     }
-    this.stepProjs(dt); this.stepTnt(dt); this.stepDrops(dt); this.stepGens(dt); this.stepTeams(dt);
+    this.stepProjs(dt); this.stepTnt(dt); this.stepDrops(dt); this.stepGens(dt); this.stepTeams(dt); this.stepGear(dt);
     if (this.tick % 30 === 0) this.checkWin();
   }
   phaseEvent(ph) {
@@ -160,10 +163,20 @@ export class Game {
     const T = this.teams[p.team];
     p.regenT += dt;
     const home = T && Math.hypot(p.x - this.map.teams[p.team].c[0], p.z - this.map.teams[p.team].c[2]) < 11;
-    const rate = (T && T.upg.pool && home) ? 1.0 : p.combatT > 6 ? 3.5 : 99;
-    if (!this.sudden && p.regenT >= rate && p.hp < p.maxHp) { p.regenT = 0; p.hp = Math.min(p.maxHp, p.hp + 1); }
-    // khiên
-    p.shieldUp = it.kind === 'shield' && c.use;
+    const rate = p.eff.regen ? 0.5 : (T && T.upg.pool && home) ? 1.0 : p.combatT > 6 ? 3.5 : 99;
+    if (!this.sudden && !p.eff.venom && p.regenT >= rate && p.hp < p.maxHp) { p.regenT = 0; p.hp = Math.min(p.maxHp, p.hp + 1); }
+    // [arsenal] sát thương theo thời gian (bỏng / độc)
+    if (p.eff.burn || p.eff.venom) { p.dotT += dt; if (p.dotT >= 1) { p.dotT = 0;
+      if (p.eff.burn) { this.damage(p, 1, p.burnBy && p.burnBy.alive !== undefined ? p.burnBy : null, 'burn'); this.fx.burst(p.x, p.y + 1, p.z, [1, 0.5, 0.1], 6, 1.5, 0.09, -0.4, 0.5, true); }
+      if (p.eff.venom && p.hp > 1.5) { this.damage(p, 1, p.venomBy || null, 'venom'); this.fx.burst(p.x, p.y + 1.2, p.z, [0.45, 0.9, 0.25], 5, 1.2, 0.08, -0.3, 0.6, true); } } }
+    else p.dotT = 0;
+    if (!p.alive) return;
+    // [arsenal] đóng băng: không đi, không đánh
+    if (p.eff.frozen) { c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; }
+    // khiên (chuỳ xích làm rơi khiên vài giây)
+    p.shieldUp = it.kind === 'shield' && c.use && !p.eff.shieldOff;
+    p.zoom = !!it.zoom && c.use;
+    if (p.dashT > 0) this.dashStep(p, dt);
     this.physics(p, dt);
     if (!p.alive) return;
     // hành động
@@ -171,8 +184,8 @@ export class Game {
     const ranged = it.kind === 'bow' || it.kind === 'xbow' || it.kind === 'throw' || it.kind === 'wand' || it.kind === 'hook';
     if (ranged) {
       const hold = c.attack || c.use, press = aPress || uPress, rel = (aRel && !c.use) || (uRel && !c.attack);
-      if (it.kind === 'bow') { if (hold && this.count(p, 'arrow') > 0) p.draw = Math.min(1, p.draw + dt / 0.9); else if (rel && p.draw > 0.1) { this.shootArrow(p, p.draw, false); p.draw = 0; } else if (!hold) p.draw = 0; }
-      else if (it.kind === 'xbow') { if (press && p.xbowT <= 0 && this.count(p, 'arrow') > 0) { this.shootArrow(p, 1, true); p.xbowT = 1.3; } }
+      if (it.kind === 'bow') { if (hold && this.hasAmmo(p)) p.draw = Math.min(1, p.draw + dt / 0.9); else if (rel && p.draw > 0.1) { this.shootArrow(p, p.draw, false, it); p.draw = 0; } else if (!hold) p.draw = 0; }
+      else if (it.kind === 'xbow') { const fire = it.zoom ? aPress : press; if (fire && p.xbowT <= 0 && this.hasAmmo(p)) { this.shootArrow(p, 1, true, it); p.xbowT = it.reload || 1.3; } }
       else if (press && p.useCd <= 0) this.useItem(p, it, slot);
       p.mine = null;
     } else {
@@ -203,12 +216,13 @@ export class Game {
     let spd = p.sneak ? SNEAK : p.sprint ? SPRINT : WALK;
     if (p.eff.speed) spd *= 1.3; if (p.eff.boost) spd *= 1.35; if (p.eff.slow) spd *= 0.5; if (p.shieldUp) spd *= 0.6; if (p.draw > 0) spd *= 0.55; if (p.bridgeT > 0) { p.bridgeT -= dt; spd = Math.min(spd, 1.9); }
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
-    let mx = c.mx || 0, mz = c.mz || 0; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    let mx = c.mx || 0, mz = c.mz || 0; if (p.eff.rooted || p.eff.frozen) { mx = 0; mz = 0; } const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const tx = (fx * mz + rx * mx) * spd, tz = (fz * mz + rz * mx) * spd;
     const below = w.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z));
     const slip = below && BLOCKS[below].slip;
     const acc = p.onGround ? (slip ? 2.5 : 16) : p.kbT > 0 ? 0.9 : 2.6; // đang bị hất: khó bẻ lái giữa không trung
-    if (p.grapple) {
+    if (p.dashT > 0) { /* [arsenal] lướt chém: vận tốc đã đặt trong dashStep */ }
+    else if (p.grapple) {
       const g = p.grapple; g.t -= dt; const dx = g.x - p.x, dy = g.y - p.y, dz = g.z - p.z, d = Math.hypot(dx, dy, dz);
       if (d < 1.5 || g.t <= 0) p.grapple = null; else { const s = 19; p.vx += (dx / d * s - p.vx) * Math.min(1, dt * 7); p.vy += (dy / d * s + 3 - p.vy) * Math.min(1, dt * 7); p.vz += (dz / d * s - p.vz) * Math.min(1, dt * 7); }
     } else {
@@ -218,7 +232,7 @@ export class Game {
       else { p.vx *= 1 - dt * 0.3; p.vz *= 1 - dt * 0.3; }
     }
     p.vy -= GRAV * dt; if (p.vy < -55) p.vy = -55;
-    if (c.jump && p.onGround && !idle) { p.vy = JUMP * (p.eff.jump || p.eff.boost ? 1.28 : 1) * (T && T.upg.feather ? 1.06 : 1); p.onGround = false; if (p.sprint) { p.vx += fx * 1.2; p.vz += fz * 1.2; } }
+    if (c.jump && p.onGround && !idle && !p.eff.rooted && !p.eff.frozen) { p.vy = JUMP * (p.eff.jump || p.eff.boost ? 1.28 : 1) * (T && T.upg.feather ? 1.06 : 1); p.onGround = false; if (p.sprint) { p.vx += fx * 1.2; p.vz += fz * 1.2; } }
     let dx = p.vx * dt, dz = p.vz * dt; const dy = p.vy * dt;
     // ngồi xổm: không bước khỏi mép
     if ((p.sneak || c.edge) && p.onGround && !p.grapple) {
@@ -245,7 +259,7 @@ export class Game {
     }
     // rơi
     if (!p.onGround) { if (p.fallFrom == null || p.y > p.fallFrom) p.fallFrom = Math.max(p.y, p.fallFrom == null ? p.y : p.fallFrom); }
-    else if (p.fallFrom != null) { const fd = p.fallFrom - p.y; p.fallFrom = null; if (fd > 3.6 && !idle) { const dmg = (fd - 3) * (T && T.upg.feather ? 0.5 : 1); if (dmg >= 1) this.damage(p, Math.floor(dmg), null, 'fall'); this.fx.land(p, fd); } else if (fd > 1.2) this.fx.land(p, fd); }
+    else if (p.fallFrom != null) { const fd = p.fallFrom - p.y; p.fallFrom = null; if (p.padSafe) { p.padSafe = false; if (fd > 1.2) this.fx.land(p, Math.min(fd, 3)); } else if (fd > 3.6 && !idle) { const dmg = (fd - 3) * (T && T.upg.feather ? 0.5 : 1); if (dmg >= 1) this.damage(p, Math.floor(dmg), null, 'fall'); this.fx.land(p, fd); } else if (fd > 1.2) this.fx.land(p, fd); }
     if (p.onGround && p.vy === 0 && p.grapple == null) p.slamArmed = false;
     // bước chân
     const sp = Math.hypot(p.vx, p.vz); if (p.onGround && sp > 0.5) { p.walkT += sp * dt; p.stepT += sp * dt; if (p.stepT > 1.9) { p.stepT = 0; this.fx.step(p, below); } } else p.walkT *= 0.9;
@@ -290,6 +304,8 @@ export class Game {
       const tgt = this.meleeTarget(p, reach, p.assist);
       if (tgt) { this.swingAt(p, tgt, it); return; }
     }
+    // [arsenal] đánh vỡ thiết bị địch (tháp canh, bệ phóng, bẫy keo)
+    if (p.cd <= 0 && this.ents.length) { const o2 = this.eye(p), d2 = this.look(p); const he = this.entRay(o2, d2, reach, p.team); if (he) { const blk = this.world.ray(o2[0], o2[1], o2[2], d2[0], d2[1], d2[2], reach); if (!blk || blk.t > he.t) { this.hurtEnt(he.e, (it.dmg || 1) + (it.rapid ? 0.6 : 0), p); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; return; } } }
     // đào khối
     const o = this.eye(p), d = this.look(p);
     const h = this.world.ray(o[0], o[1], o[2], d[0], d[1], d[2], REACH_B + (p.assist ? 0.4 : 0));
@@ -304,10 +320,26 @@ export class Game {
       if (press && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = 0.2; this.fx.sound('swing', p.x, p.y, p.z, p); }
     }
   }
-  swingAt(p, tgt, it) { this.melee(p, tgt, it); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; p.atkBuf = 0; }
+  swingAt(p, tgt, it) {
+    this.melee(p, tgt, it); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; p.atkBuf = 0;
+    // [arsenal] lưỡi hái: quét trúng mọi kẻ địch khác trong hình nón phía trước
+    if (it.sweep) {
+      const o = this.eye(p), d = this.look(p); let n = 0;
+      for (const q of this.players) {
+        if (q === tgt || q === p || !q.alive || (q.team === p.team && !q.dummy)) continue;
+        const cx = q.x - o[0], cy = q.y + 1 - o[1], cz = q.z - o[2], dist = Math.hypot(cx, cy, cz); if (dist > it.reach + 0.3) continue;
+        if ((cx * d[0] + cy * d[1] + cz * d[2]) / dist < it.sweep) continue;
+        if (!this.world.los(o[0], o[1], o[2], q.x, q.y + 1.2, q.z)) continue;
+        this.melee(p, q, it, 0.75); n++;
+      }
+      this.fx.sound('sweep', p.x, p.y, p.z); const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+      for (let k = -2; k <= 2; k++) { const a = p.yaw + k * 0.35; this.fx.burst(p.x - Math.sin(a) * 2.2, p.y + 1.2, p.z - Math.cos(a) * 2.2, [0.85, 0.9, 1], 2, 0.8, 0.07, 0, 0.3, true); }
+      void fx; void fz; void n;
+    }
+  }
   breakable(p, x, y, z) {
     const b = this.world.get(x, y, z); if (!b) return false;
-    if (b === B.BED) { const own = this.bedTeamAt(x, y, z); return own >= 0 && own !== p.team; }
+    if (b === B.BED) { const own = this.bedTeamAt(x, y, z); return own >= 0 && own !== p.team && !(this.teams[own] && this.teams[own].domeT > 0); }
     if (!this.world.isPlaced(x, y, z) && !this.cfg.breakAll) return false;
     return BLOCKS[b].h >= 0;
   }
@@ -318,8 +350,10 @@ export class Game {
     else if (it && it.kind === 'shears' && (k.tool === 'shears' || k.wool != null)) m = it.speed * 1.5;
     else if (b === B.BED && it && (it.kind === 'pick' || it.kind === 'axe')) m = 2;
     else if (it && it.slot === 'sword' && (k.wool != null || k.cut)) m = 1.5; // kiếm cắt len/lá nhanh hơn tay
+    else if (it && it.cutter && (k.wool != null || k.cut)) m = it.cutter; // cưa đĩa xé len
     if (k.tool === 'pick' && !(it && it.kind === 'pick')) m *= 0.45; // đá cứng mà không có cuốc: rất chậm
     const T = this.teams[p.team]; if (T) m *= 1 + 0.25 * T.upg.haste;
+    if (p.eff && p.eff.fatigue) m *= 0.35;
     if (this.cfg.fastBreak) m *= 3;
     return Math.max(0.05, h / m);
   }
@@ -337,23 +371,33 @@ export class Game {
     if (by) { by.beds++; }
     this.fx.bedBroken(team, by, silent);
   }
-  melee(p, q, it) {
+  melee(p, q, it, mul = 1) {
     const T = this.teams[p.team];
-    let dmg = it.dmg || 1; if (T && T.upg.sharp && it.kind === 'melee' && it.id !== 'fist' && it.id !== 'stick') dmg += 1;
-    const crit = !p.onGround && p.vy < -1 && it.kind !== 'shears';
+    let dmg = it.dmg || 1; if (T && T.upg.sharp && it.kind === 'melee' && it.id !== 'fist' && it.id !== 'stick') dmg += T.upg.sharp * (it.rapid ? 0.25 : 1);
+    if (p.eff.strength && it.id !== 'stick') dmg += it.rapid ? 0.5 : 2;
+    const crit = !p.onGround && p.vy < -1 && it.kind !== 'shears' && !it.rapid;
     if (crit) dmg *= 1.5;
+    dmg *= mul;
+    // [arsenal] dao găm: đâm sau lưng gấp đôi
+    let back = false;
+    if (it.backstab) { const qx = -Math.sin(q.yaw), qz = -Math.cos(q.yaw), ax = p.x - q.x, az = p.z - q.z, al = Math.hypot(ax, az) || 1; if ((qx * ax + qz * az) / al < -0.35) { dmg *= it.backstab; back = true; this.fx.burst(q.x, q.y + 1.3, q.z, [1, 0.85, 0.3], 10, 3, 0.07, 0.2, 0.4, true); } }
+    if (it.sunder) q.eff.sunder = Math.max(q.eff.sunder || 0, it.sunder);
+    if (it.shieldBreak && q.shieldUp) { q.eff.shieldOff = 3; q.shieldUp = false; this.fx.sound('shieldBreak', q.x, q.y, q.z); }
+    this._pierce = it.pierceArm || 0;
+    if (it.rapid) { const d0 = Math.hypot(q.x - p.x, q.z - p.z) || 1; this.damage(q, dmg, p, 'saw', null, 0); this._pierce = 0; q.vx += (q.x - p.x) / d0 * 0.9; q.vz += (q.z - p.z) / d0 * 0.9; if (this.tick % 4 === 0) this.fx.burst(q.x, q.y + 1.1, q.z, [1, 0.85, 0.4], 3, 3, 0.05, 1, 0.25, true); this.wearHeld(p); return; }
     if (it.slam && p.fallFrom != null && p.fallFrom - p.y > 1.5) { this.explode(q.x, q.y + 0.5, q.z, 3.2, 6, 0, p, 'slam'); p.cd = it.cd; return; }
     // hướng hất: phần lớn theo hướng nhìn của người đánh, một phần theo vị trí (như thể loại gốc)
     const d = Math.hypot(q.x - p.x, q.z - p.z) || 1; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     let kx = fx * 0.65 + (q.x - p.x) / d * 0.35, kz = fz * 0.65 + (q.z - p.z) / d * 0.35; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
     const sprintHit = p.sprint && Math.hypot(p.vx, p.vz) > 4.5;
     const kb = (it.kb || 1) * (sprintHit ? 1.5 : 1);
-    this.damage(q, dmg, p, 'melee', [kx, kz], kb, crit, sprintHit);
-    if (it.uses) { const s = this.held(p); if (s && s.uses) { s.uses--; if (s.uses <= 0) { p.inv[p.sel] = null; this.fx.sound('breakTool', p.x, p.y, p.z, p); } } }
+    this.damage(q, dmg, p, 'melee', [kx, kz], kb, crit || back, sprintHit); this._pierce = 0;
+    if (it.uses) this.wearHeld(p);
     // đánh khi chạy: người đánh khựng lại (mất đà chạy, phải nhả/bấm lại tiến để chạy tiếp)
     if (sprintHit) { p.vx *= 0.6; p.vz *= 0.6; p.sprintLock = 0.25; }
     p.sprint = false;
   }
+  wearHeld(p) { const s = this.held(p); if (s && s.uses) { s.uses--; if (s.uses <= 0) { p.inv[p.sel] = null; this.fx.sound('breakTool', p.x, p.y, p.z, p); } } }
   // gây sát thương: dir = hướng hất (x,z)
   damage(q, amt, src, kind, dir, kb = 1, crit = false, sprintHit = false) {
     if (!q.alive || amt <= 0) return 0;
@@ -362,13 +406,18 @@ export class Game {
     if (src && src.team === q.team && !q.dummy && src !== q) return 0;
     let a = amt;
     const T = this.teams[q.team];
-    const red = ARMOR[q.armor].red + (T ? T.upg.prot * 0.06 : 0); a *= 1 - Math.min(0.8, red);
+    let red = ARMOR[q.armor].red + (T ? T.upg.prot * 0.06 : 0);
+    if (q.eff.sunder) red *= 0.5; if (this._pierce) red *= 1 - this._pierce;
+    a *= 1 - Math.min(0.8, red);
+    if (q.eff.resist) a *= 0.7;
     if (this.sudden) a *= 1.5;
     // khiên chặn phía trước
     let blocked = false;
     if (q.shieldUp && src && kind !== 'fall' && kind !== 'void') { const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw); const sx = src.x - q.x, sz = src.z - q.z, sd = Math.hypot(sx, sz) || 1; if ((fx * sx + fz * sz) / sd > 0.35) { a *= 0.3; kb *= 0.35; blocked = true; } }
     if (q.absorb > 0) { const k = Math.min(q.absorb, a); q.absorb -= k; a -= k; }
-    q.hp -= a; q.hurtT = 0.35; if (kind === 'melee') q.iframe = 0.38; q.combatT = 0;
+    q.hp -= a; q.hurtT = kind === 'saw' || kind === 'burn' || kind === 'venom' ? Math.max(q.hurtT, 0.12) : 0.35; if (kind === 'melee') q.iframe = 0.38; q.combatT = 0;
+    // [arsenal] giáp gai: phản sát thương cận chiến
+    if ((kind === 'melee' || kind === 'saw') && src && src !== q && src.alive && T && T.upg.thorns && !this._thorn) { this._thorn = true; this.damage(src, a * 0.2, q, 'thorns'); this._thorn = false; }
     if (src && src !== q) { q.lastHit = src; q.lastHitT = this.time; src.dmgDealt += a; src.combatT = 0; }
     if (dir && kb > 0) {
       // hất văng: giảm nửa vận tốc hiện có rồi cộng xung (chạy ngược chiều cũng vẫn bị đẩy lùi rõ)
@@ -381,7 +430,7 @@ export class Game {
   }
   kill(q, killer, cause) {
     if (!q.alive) return;
-    q.alive = false; q.hp = 0; q.deaths++; q.mine = null; q.draw = 0; q.grapple = null;
+    q.alive = false; q.hp = 0; q.deaths++; q.mine = null; q.draw = 0; q.grapple = null; q.zoom = false; q.dashT = 0;
     if (q.dummy) { q.respawnT = 2; if (killer) killer.kills++; this.fx.death(q, killer, cause, false); return; }
     const T = this.teams[q.team];
     const final = (!T || !T.bed) && !this.cfg.respawnAlways;
@@ -397,6 +446,11 @@ export class Game {
     if (it.kind === 'tnt') { if (press) this.placeTnt(p, slot); return; }
     if (it.kind === 'potion') { if (press && p.useCd <= 0) this.drink(p, it, slot); return; }
     if (it.kind === 'shield') { if (press) this.fx.sound('shield', p.x, p.y, p.z, p); return; }
+    // [arsenal] nút phụ của vũ khí/thiết bị mới
+    if (it.dash) { if (press && p.useCd <= 0) this.startDash(p); return; }
+    if (it.throwDmg) { if (press && p.useCd <= 0 && slot && !slot.out) this.throwTrident(p, it, slot); return; }
+    if (it.kind === 'deploy') { if (press && p.useCd <= 0) this.deploy(p, it, slot); return; }
+    if (it.kind === 'gadget') { if (press && p.useCd <= 0) this.useRaft(p, slot); return; }
     // vũ khí cận chiến cầm tay: nút phụ = đặt khối nếu có khối trong túi (tiện khi bắc cầu)
   }
   targetPlace(p) {
@@ -420,6 +474,7 @@ export class Game {
     const w = this.world; if (!w.in(x, y, z) || w.get(x, y, z)) return false;
     if (y > (this.cfg.buildMax || G + 22) || y < 4) return false;
     for (const q of this.players) { if (!q.alive) continue; if (x + 1 > q.x - q.hw && x < q.x + q.hw && z + 1 > q.z - q.hw && z < q.z + q.hw && y + 1 > q.y && y < q.y + q.h) return false; }
+    for (const e of this.ents) if (e.kind !== 'hawk' && !e.dead && Math.floor(e.x) === x && Math.floor(e.z) === z && e.y === y) return false;
     for (const g of this.gens) if (g.kind !== 'team' && Math.abs(x + 0.5 - g.x) < 1.6 && Math.abs(z + 0.5 - g.z) < 1.6 && y >= g.y - 1 && y < g.y + 2) return false;
     return true;
   }
@@ -454,6 +509,8 @@ export class Game {
     if (e === 'heal') { p.hp = Math.min(p.maxHp, p.hp + 8); }
     else if (e === 'apple') { p.hp = Math.min(p.maxHp, p.hp + 4); p.absorb = Math.max(p.absorb, 4); }
     else if (e === 'speed') p.eff.speed = 45; else if (e === 'jump') p.eff.jump = 45; else if (e === 'invis') p.eff.invis = 30;
+    else if (e === 'strength') p.eff.strength = 30; else if (e === 'resist') p.eff.resist = 25;
+    else if (e === 'capple') { p.hp = p.maxHp; p.absorb = Math.max(p.absorb, 8); p.eff.regen = 8; delete p.eff.burn; delete p.eff.venom; }
     slot.n--; if (slot.n <= 0) p.inv[p.inv.indexOf(slot)] = null;
     this.fx.drink(p, it);
   }
@@ -471,28 +528,56 @@ export class Game {
       else if (pr === 'seed') this.projs.push({ ...base, type: 'seed', ...sp(13), grav: 4, life: 2.2, sx: p.x, sz: p.z, placedN: 0 });
       else if (pr === 'blink') this.projs.push({ ...base, type: 'blink', ...sp(24), grav: 18 });
       else if (pr === 'snow') this.projs.push({ ...base, type: 'snow', ...sp(26), grav: 16 });
-      consume(); this.fx.sound(pr === 'fireball' ? 'fireball' : 'throw', p.x, p.y, p.z, p);
-    } else if (it.kind === 'wand') { p.useCd = 0.55; this.projs.push({ ...base, type: 'ice', ...sp(34), grav: 0, life: 1.2 }); wear(); this.fx.sound('ice', p.x, p.y, p.z, p); }
+      else if (pr === 'javelin') this.projs.push({ ...base, type: 'javelin', mdl: 'javelin', ...sp(30), vy: d[1] * 30 + 2, grav: 19, dmg: 7, align: true });
+      else if (pr === 'sticky') this.projs.push({ ...base, type: 'sticky', mdl: 'sticky', ...sp(17), grav: 20, fuse: 2.0, spin: 6 });
+      else if (pr === 'smoke') this.projs.push({ ...base, type: 'smoke', mdl: 'smoke', ...sp(15), grav: 22, fuse: 1.1, bounce: true, spin: 5 });
+      else if (pr === 'flare') this.projs.push({ ...base, type: 'flare', mdl: 'flare', ...sp(16), grav: 22, fuse: 1.0, bounce: true, spin: 7 });
+      else if (pr === 'cluster') this.projs.push({ ...base, type: 'cluster', mdl: 'cluster', ...sp(15), grav: 22, fuse: 1.3, bounce: true, spin: 4 });
+      else if (pr === 'frost') this.projs.push({ ...base, type: 'frost', mdl: 'frostbomb', ...sp(18), grav: 20, spin: 6 });
+      consume(); this.fx.sound(pr === 'fireball' ? 'fireball' : pr === 'javelin' ? 'javelin' : 'throw', p.x, p.y, p.z, p);
+    } else if (it.kind === 'wand' && it.proj === 'pebble') { p.useCd = it.ucd; this.projs.push({ ...base, type: 'pebble', ...sp(32), vy: d[1] * 32 + 1, grav: 14, life: 2.5 }); wear(); this.fx.sound('sling', p.x, p.y, p.z, p); }
+    else if (it.kind === 'wand' && it.proj === 'boomer') { if (slot.out) return; p.useCd = it.ucd; slot.out = true; this.projs.push({ ...base, type: 'boomer', mdl: 'boomer', ...sp(24), grav: 0, life: 4, slot, out: 0.5, ret: false, hitIds: [], spin: 16 }); this.fx.sound('boomer', p.x, p.y, p.z, p); }
+    else if (it.kind === 'wand') { p.useCd = 0.55; this.projs.push({ ...base, type: 'ice', ...sp(34), grav: 0, life: 1.2 }); wear(); this.fx.sound('ice', p.x, p.y, p.z, p); }
     else if (it.kind === 'hook') { p.useCd = 1.0; this.projs.push({ ...base, type: 'hook', ...sp(42), grav: 6, life: 0.75 }); wear(); this.fx.sound('hook', p.x, p.y, p.z, p); }
   }
-  shootArrow(p, power, bolt) {
-    if (!this.take(p, 'arrow', 1)) return;
-    const o = this.eye(p), d = this.look(p); const v = bolt ? 52 : 16 + power * 36;
-    this.projs.push({ type: bolt ? 'bolt' : 'arrow', x: o[0] + d[0] * 0.4, y: o[1] + d[1] * 0.4 - 0.08, z: o[2] + d[2] * 0.4, vx: d[0] * v, vy: d[1] * v, vz: d[2] * v, grav: bolt ? 9 : 17, owner: p, team: p.team, life: 5, t: 0, dmg: bolt ? 8 : 1.5 + power * 5.5, pierce: bolt ? 2 : 0, hitIds: [] });
-    this.fx.sound(bolt ? 'xbow' : 'bow', p.x, p.y, p.z, p); p.swingT = 0.15;
+  // [arsenal] đạn: tên đặc biệt được dùng trước (theo thứ tự ô túi), tên thường sau cùng
+  ammoFor(p) { let plain = null; for (const s of p.inv) { if (!s || ITEMS[s.id].kind !== 'arrow') continue; if (ITEMS[s.id].ar) return s.id; plain = s.id; } return plain; }
+  hasAmmo(p) { return !!this.ammoFor(p); }
+  shootArrow(p, power, bolt, it) {
+    const ammo = this.ammoFor(p); if (!ammo || !this.take(p, ammo, 1)) return;
+    const ar = ITEMS[ammo].ar || null;
+    const o = this.eye(p), d = this.look(p); const v = bolt ? (it && it.boltV) || 52 : 16 + power * 36;
+    const n = (!bolt && it && it.multi) || 1;
+    for (let k = 0; k < n; k++) {
+      const off = n > 1 ? (k - (n - 1) / 2) * 0.1 : 0; const ca = Math.cos(off), sa = Math.sin(off);
+      const dx = d[0] * ca + d[2] * sa, dz = -d[0] * sa + d[2] * ca; const mid = k === (n - 1) >> 1;
+      this.projs.push({ type: bolt ? 'bolt' : 'arrow', x: o[0] + dx * 0.4, y: o[1] + d[1] * 0.4 - 0.08, z: o[2] + dz * 0.4, vx: dx * v, vy: d[1] * v, vz: dz * v, grav: bolt ? (it && it.zoom ? 3 : 9) : 17, owner: p, team: p.team, life: 5, t: 0,
+        dmg: bolt ? (it && it.boltDmg) || 8 : (1.5 + power * 5.5) * (n > 1 ? 0.7 : 1), pierce: bolt ? 2 : 0, hitIds: [], ar: mid ? ar : null, pw: power });
+    }
+    this.fx.sound(bolt ? (it && it.zoom ? 'snipe' : 'xbow') : 'bow', p.x, p.y, p.z, p); p.swingT = 0.15;
   }
   stepProjs(dt) {
     const w = this.world;
     for (const s of this.projs) {
       if (s.dead) continue; s.t += dt; s.life -= dt;
-      if (s.fuse != null) { s.fuse -= dt; if (s.fuse <= 0) { this.explode(s.x, s.y, s.z, 2.8, 6, 0, s.owner, 'bomb'); s.dead = true; continue; } }
-      if (s.life <= 0) { if (s.type === 'blink') this.blinkTo(s); s.dead = true; continue; }
+      if (s.fuse != null) { s.fuse -= dt; if (s.fuse <= 0) { this.fuseOut(s); s.dead = true; continue; } }
+      if (s.life <= 0) { if (s.type === 'blink') this.blinkTo(s); if (s.slot) s.slot.out = false; s.dead = true; continue; }
+      // [arsenal] bom dính: bám theo người/khối
+      if (s.stuck) { if (s.stuckTo) { const q = s.stuckTo; if (!q.alive) { s.stuckTo = null; } else { s.x = q.x + s.ox; s.y = q.y + s.oy; s.z = q.z + s.oz; } } continue; }
+      // [arsenal] vũ khí bay về chủ (đinh ba, phi đao cong)
+      if (s.out != null && !s.ret) { s.out -= dt; if (s.out <= 0) { s.ret = true; s.hitIds.length = 0; } }
+      if (s.ret) { const o = s.owner; if (!o || !o.alive) { if (s.slot) s.slot.out = false; s.dead = true; continue; }
+        const tx = o.x - s.x, ty = o.y + 1.1 - s.y, tz = o.z - s.z, td = Math.hypot(tx, ty, tz) || 1;
+        if (td < 1.1) { if (s.slot) s.slot.out = false; s.dead = true; this.fx.sound('catch', o.x, o.y, o.z, o); continue; }
+        const v = s.type === 'boomer' ? 24 : 30, k = Math.min(1, dt * 7); s.vx += (tx / td * v - s.vx) * k; s.vy += (ty / td * v - s.vy) * k; s.vz += (tz / td * v - s.vz) * k; s.grav = 0; }
       s.vy -= (s.grav || 0) * dt;
       const ox = s.x, oy = s.y, oz = s.z; const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt, nz = s.z + s.vz * dt;
       const dx = nx - ox, dy = ny - oy, dz = nz - oz, len = Math.hypot(dx, dy, dz) || 1e-6;
       // trúng người
-      const he = (s.t > 0.05 || s.type !== 'hook') ? this.rayEnt([ox, oy, oz], [dx / len, dy / len, dz / len], len, s.type === 'snow' || s.type === 'hook' ? null : s.team, 0.08, s.t < 0.15 ? s.owner : null) : null;
-      const hb = w.ray(ox, oy, oz, dx / len, dy / len, dz / len, len);
+      const he = (s.t > 0.05 || s.type !== 'hook') ? this.rayEnt([ox, oy, oz], [dx / len, dy / len, dz / len], len, s.type === 'snow' || s.type === 'hook' ? null : s.team, 0.08, s.t < 0.15 || s.ret ? s.owner : null) : null;
+      const hb = s.ret ? null : w.ray(ox, oy, oz, dx / len, dy / len, dz / len, len);
+      // [arsenal] trúng thiết bị địch
+      if (this.ents.length && s.type !== 'hook' && s.type !== 'seed') { const ge = this.entRay([ox, oy, oz], [dx / len, dy / len, dz / len], len, s.team); if (ge && (!hb || ge.t < hb.t) && (!he || ge.t < he.t)) { s.x = ox + dx / len * ge.t; s.y = oy + dy / len * ge.t; s.z = oz + dz / len * ge.t; this.hurtEnt(ge.e, s.dmg || 4, s.owner); if (s.fuse != null || s.type === 'fireball' || s.type === 'frost') { this.fuseOut(s); s.dead = true; continue; } if (s.slot) { s.ret = true; } else { s.dead = true; continue; } } }
       if (he && (!hb || he.t < hb.t) && !(s.hitIds && s.hitIds.includes(he.e.id))) {
         const q = he.e; s.x = ox + dx / len * he.t; s.y = oy + dy / len * he.t; s.z = oz + dz / len * he.t;
         if (this.projHitEnt(s, q)) { s.dead = true; continue; }
@@ -500,11 +585,12 @@ export class Game {
       if (hb) {
         s.x = ox + dx / len * hb.t; s.y = oy + dy / len * hb.t; s.z = oz + dz / len * hb.t;
         if (s.bounce) { if (hb.nx) s.vx *= -0.4; if (hb.ny) { s.vy *= -0.35; s.vx *= 0.6; s.vz *= 0.6; } if (hb.nz) s.vz *= -0.4; s.x += hb.nx * 0.05; s.y += hb.ny * 0.05; s.z += hb.nz * 0.05; continue; }
-        this.projHitBlock(s, hb); s.dead = true; continue;
+        if (!this.projHitBlock(s, hb)) s.dead = true; continue;
       }
       s.x = nx; s.y = ny; s.z = nz;
       if (s.type === 'seed') this.seedGrow(s);
       if (s.type === 'fireball' && this.tick % 2 === 0) this.fx.trail(s);
+      if (s.ar && this.tick % 2 === 0) this.fx.burst(s.x, s.y, s.z, AR_COL[s.ar], 1, 0.3, 0.07, 0, 0.35, true);
       if (s.y < this.voidY - 10) s.dead = true;
     }
     this.projs = this.projs.filter((s) => !s.dead);
@@ -512,7 +598,13 @@ export class Game {
   projHitEnt(s, q) {
     const d = Math.hypot(s.vx, s.vz) || 1, dir = [s.vx / d, s.vz / d];
     switch (s.type) {
-      case 'arrow': case 'bolt': this.damage(q, s.dmg, s.owner, 'arrow', dir, 0.55); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); if (s.pierce > 0) { s.pierce--; s.hitIds.push(q.id); return false; } return true;
+      case 'arrow': case 'bolt': this.damage(q, s.dmg, s.owner, 'arrow', dir, 0.55); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); if (s.ar) this.arrowFx(s, q); if (s.pierce > 0) { s.pierce--; s.hitIds.push(q.id); return false; } return true;
+      case 'pebble': this.damage(q, 2, s.owner, 'arrow', dir, 0.9); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); this.fx.burst(s.x, s.y, s.z, [0.6, 0.58, 0.55], 6, 2, 0.06, 1, 0.4); return true;
+      case 'javelin': this.damage(q, s.dmg, s.owner, 'arrow', dir, 1.35); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); return true;
+      case 'tbolt': this.damage(q, s.dmg, s.owner, 'turret', dir, 0.5); this.fx.burst(s.x, s.y, s.z, [1, 0.85, 0.3], 6, 2, 0.06, 0, 0.3, true); return true;
+      case 'trident': case 'boomer': this.damage(q, s.dmg || (s.type === 'boomer' ? 4 : 8), s.owner, 'arrow', dir, s.type === 'boomer' ? 0.6 : 0.85); this.fx.sound('arrowHit', q.x, q.y, q.z); if (s.owner) this.fx.hitmark(s.owner); s.hitIds.push(q.id); if (s.type === 'trident') { s.ret = true; this.fx.burst(s.x, s.y, s.z, [0.4, 0.8, 1], 14, 3, 0.08, 0.5, 0.6, true); } return false;
+      case 'sticky': s.stuck = true; s.stuckTo = q; s.ox = s.x - q.x; s.oy = Math.max(0.3, Math.min(1.6, s.y - q.y)); s.oz = s.z - q.z; this.fx.sound('stick', q.x, q.y, q.z); return false;
+      case 'smoke': case 'flare': case 'cluster': case 'bomblet': case 'frost': this.fuseOut(s); return true;
       case 'fireball': this.explode(s.x, s.y, s.z, 2.6, 4, 0, s.owner, 'fireball', 1.5); return true;
       case 'ice': this.damage(q, 3, s.owner, 'ice', dir, 0.3); q.eff.slow = 3.5; this.fx.burst(q.x, q.y + 1, q.z, [0.6, 0.9, 1], 18, 4, 0.1, 0, 0.8, true); if (s.owner) this.fx.hitmark(s.owner); return true;
       case 'snow': this.damage(q, 0.01, s.owner, 'snow', dir, 0.55); this.fx.burst(s.x, s.y, s.z, [1, 1, 1], 10, 3, 0.08, 1, 0.5); return true;
@@ -528,10 +620,21 @@ export class Game {
       case 'fireball': this.explode(s.x, s.y, s.z, 2.6, 4, 0, s.owner, 'fireball', 1.5); break;
       case 'ice': this.fx.burst(s.x, s.y, s.z, [0.6, 0.9, 1], 12, 3, 0.1, 0, 0.6, true); break;
       case 'snow': this.fx.burst(s.x, s.y, s.z, [1, 1, 1], 8, 2.5, 0.08, 1, 0.5); break;
-      case 'arrow': case 'bolt': this.fx.sound('arrowBlock', s.x, s.y, s.z); this.fx.stuckArrow(s); break;
+      case 'arrow': case 'bolt':
+        if (s.ar === 'blast') { this.explode(s.x - s.vx * 0.004, s.y - s.vy * 0.004, s.z - s.vz * 0.004, 2.2, 4, 0, s.owner, 'blast', 0.9); break; }
+        if (s.ar === 'warp') { s.y += 0.2; s.x += hb.nx * 0.5; s.z += hb.nz * 0.5; this.blinkTo(s); break; }
+        if (s.ar) this.fx.burst(s.x, s.y, s.z, AR_COL[s.ar], 10, 2, 0.07, 0.3, 0.5, true);
+        this.fx.sound('arrowBlock', s.x, s.y, s.z); this.fx.stuckArrow(s); break;
+      case 'pebble': this.fx.burst(s.x, s.y, s.z, [0.6, 0.58, 0.55], 5, 1.5, 0.06, 1, 0.4); this.fx.sound('arrowBlock', s.x, s.y, s.z); break;
+      case 'javelin': this.fx.burst(s.x, s.y, s.z, [0.75, 0.6, 0.4], 6, 1.5, 0.06, 1, 0.4); this.fx.sound('arrowBlock', s.x, s.y, s.z); break;
+      case 'tbolt': this.fx.burst(s.x, s.y, s.z, [1, 0.85, 0.3], 4, 1.5, 0.05, 0, 0.3, true); break;
+      case 'trident': case 'boomer': s.ret = true; s.x -= s.vx * 0.01; s.y -= s.vy * 0.01; s.z -= s.vz * 0.01; this.fx.sound('arrowBlock', s.x, s.y, s.z); return true;
+      case 'sticky': s.stuck = true; s.x += hb.nx * 0.15; s.y += hb.ny * 0.15; s.z += hb.nz * 0.15; s.vx = s.vy = s.vz = 0; this.fx.sound('stick', s.x, s.y, s.z); return true;
+      case 'frost': this.fuseOut(s); break;
       case 'hook': if (s.owner && s.owner.alive) { s.owner.grapple = { x: s.x + hb.nx * 0.6, y: s.y + hb.ny * 0.6 + 0.6, z: s.z + hb.nz * 0.6, t: 1.3 }; s.owner.fallFrom = null; this.fx.sound('hookHit', s.x, s.y, s.z); } break;
       case 'blink': s.y += 0.2; s.x += hb.nx * 0.5; s.z += hb.nz * 0.5; this.blinkTo(s); break;
     }
+    return false;
   }
   blinkTo(s) {
     const o = s.owner; if (!o || !o.alive) return;
@@ -551,6 +654,193 @@ export class Game {
     s.last = key; s.lx = x; s.lz = z;
     if (this.canPlaceAt(x, y, z)) { this.world.set(x, y, z, woolOf(s.team), 1); s.placedN++; }
     if (this.tick % 3 === 0) this.fx.sound('pop', x, y, z);
+  }
+  // ================= [arsenal] cơ chế vật phẩm mới =================
+  fuseOut(s) {
+    const o = s.owner;
+    switch (s.type) {
+      case 'sticky': this.explode(s.x, s.y, s.z, 2.6, 7, 0, o, 'bomb'); break;
+      case 'smoke': this.clouds.push({ x: s.x, y: s.y, z: s.z, r: GEAR.smokeR, t: GEAR.smokeT, max: GEAR.smokeT, team: s.team }); this.fx.sound('smoke', s.x, s.y, s.z); break;
+      case 'flare': this.flareBurst(s); break;
+      case 'cluster': {
+        this.explode(s.x, s.y, s.z, 1.6, 2, 0, o, 'bomb', 0.7);
+        for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 + this.rnd(); this.projs.push({ type: 'bomblet', mdl: 'cluster', sc: 0.55, x: s.x, y: s.y + 0.3, z: s.z, vx: Math.cos(a) * 4.5, vy: 6 + this.rnd() * 2, vz: Math.sin(a) * 4.5, grav: 22, bounce: true, fuse: 0.55 + this.rnd() * 0.35, owner: o, team: s.team, life: 3, t: 0, spin: 9 }); }
+        break; }
+      case 'bomblet': this.explode(s.x, s.y, s.z, 2.0, 3.5, 0, o, 'bomb', 0.8); break;
+      case 'frost': this.frostBurst(s); break;
+      default: this.explode(s.x, s.y, s.z, 2.8, 6, 0, o, 'bomb');
+    }
+  }
+  flareBurst(s) {
+    for (const q of this.players) {
+      if (!q.alive || (q.team === s.team && !q.dummy)) continue;
+      const e = this.eye(q), dx = s.x - e[0], dy = s.y - e[1], dz = s.z - e[2], d = Math.hypot(dx, dy, dz); if (d > 11) continue;
+      if (d > 2 && !this.world.los(e[0], e[1], e[2], s.x, s.y + 0.2, s.z)) continue;
+      const l = this.look(q); const f = Math.max(0, Math.min(1, ((dx * l[0] + dy * l[1] + dz * l[2]) / (d || 1) + 0.25) / 1.1));
+      const t = Math.max(f * 3 * (1 - d / 14), d < 3 ? 1.2 : 0); if (t > 0.2) q.eff.flash = Math.max(q.eff.flash || 0, t);
+    }
+    this.fx.burst(s.x, s.y + 0.3, s.z, [1, 1, 0.85], 30, 7, 0.1, 0, 0.5, true); this.fx.sound('flare', s.x, s.y, s.z);
+  }
+  frostBurst(s) {
+    const R = 3.5;
+    for (const q of this.players) {
+      if (!q.alive || (q.team === s.team && !q.dummy) || q === s.owner) continue;
+      const d = Math.hypot(q.x - s.x, q.y + 0.9 - s.y, q.z - s.z); if (d > R) continue;
+      const f = 1 - d / (R + 1); q.eff.frozen = Math.max(q.eff.frozen || 0, 1.0 + 1.2 * f); q.eff.slow = Math.max(q.eff.slow || 0, 4);
+      this.damage(q, 2, s.owner, 'ice'); q.vx *= 0.1; q.vz *= 0.1;
+    }
+    this.fx.burst(s.x, s.y + 0.3, s.z, [0.6, 0.92, 1], 34, 5, 0.12, 0.6, 0.9, true); this.fx.burst(s.x, s.y + 0.3, s.z, [1, 1, 1], 16, 3, 0.08, 0.2, 0.6, true); this.fx.sound('freeze', s.x, s.y, s.z);
+  }
+  arrowFx(s, q) {
+    const o = s.owner;
+    if (s.ar === 'fire') { q.eff.burn = 4; q.burnBy = o; this.fx.burst(q.x, q.y + 1, q.z, [1, 0.5, 0.1], 12, 2.5, 0.09, -0.3, 0.6, true); }
+    else if (s.ar === 'ice') { q.eff.slow = Math.max(q.eff.slow || 0, 3.5); this.fx.burst(q.x, q.y + 1, q.z, [0.6, 0.9, 1], 14, 3, 0.09, 0.3, 0.6, true); }
+    else if (s.ar === 'venom') { q.eff.venom = 5; q.venomBy = o; this.fx.burst(q.x, q.y + 1, q.z, [0.45, 0.95, 0.3], 12, 2, 0.09, -0.2, 0.7, true); }
+    else if (s.ar === 'blast') this.explode(s.x, s.y, s.z, 2.2, 4, 0, o, 'blast', 0.9);
+    else if (s.ar === 'warp') this.blinkTo(s);
+  }
+  // thiết bị (tháp canh / bệ phóng / bẫy keo / chim ưng)
+  entBox(e) { return e.kind === 'turret' ? [0.42, 1.3] : e.kind === 'pad' ? [0.5, 0.3] : e.kind === 'glue' ? [0.45, 0.2] : null; }
+  entRay(o, d, maxD, team) {
+    let best = null, bt = maxD;
+    for (const e of this.ents) {
+      if (e.dead || e.team === team) continue; const b = this.entBox(e); if (!b) continue;
+      SLAB[0] = 0; SLAB[1] = bt;
+      if (slab(o[0], d[0], e.x - b[0], e.x + b[0]) && slab(o[1], d[1], e.y, e.y + b[1]) && slab(o[2], d[2], e.z - b[0], e.z + b[0]) && SLAB[0] < bt) { bt = SLAB[0]; best = e; }
+    }
+    return best ? { e: best, t: bt } : null;
+  }
+  hurtEnt(e, dmg, src) {
+    if (e.dead) return; e.hp -= dmg; e.hurtT = 0.25;
+    this.fx.burst(e.x, e.y + 0.5, e.z, [0.8, 0.8, 0.85], 6, 2, 0.07, 1, 0.4);
+    if (e.hp <= 0) { e.dead = true; this.fx.sound('entBreak', e.x, e.y, e.z); this.fx.burst(e.x, e.y + 0.5, e.z, e.kind === 'turret' ? [0.4, 0.42, 0.48] : [0.9, 0.7, 0.3], 22, 4, 0.12, 1, 0.8); if (src && src.human >= 0 && this.fx.hitmark) this.fx.hitmark(src); }
+    else this.fx.sound('entHit', e.x, e.y, e.z);
+  }
+  deployCell(p) {
+    const t = this.targetPlace(p) || this.assistPlace(p); if (!t) return null;
+    if (!this.canPlaceAt(t.x, t.y, t.z, p) || !this.world.solidAt(t.x, t.y - 1, t.z)) return null;
+    return t;
+  }
+  deploy(p, it, slot) {
+    const t = this.deployCell(p); if (!t) { p.useCd = 0.2; this.fx.sound('deny', p.x, p.y, p.z, p); return false; }
+    const team = p.team, cx = t.x + 0.5, cz = t.z + 0.5;
+    if (it.dep === 'tower') this.builds.push({ cells: this.towerCells(t.x, t.y, t.z, p), i: 0, acc: 0, b: woolOf(team), rate: 46 });
+    else if (it.dep === 'wall') this.builds.push({ cells: this.wallCells(t.x, t.y, t.z, p), i: 0, acc: 0, b: woolOf(team), rate: 40 });
+    else if (it.dep === 'pad') this.ents.push({ kind: 'pad', x: cx, y: t.y, z: cz, team, hp: GEAR.padHp, t: 0 });
+    else if (it.dep === 'turret') this.ents.push({ kind: 'turret', x: cx, y: t.y, z: cz, team, owner: p, hp: GEAR.turretHp, max: GEAR.turretHp, life: GEAR.turretLife, cd: 0.8, yaw: p.yaw + Math.PI, pitch: 0, t: 0 });
+    else if (it.dep === 'glue') this.ents.push({ kind: 'glue', x: cx, y: t.y, z: cz, team, hp: GEAR.glueHp, t: 0 });
+    slot.n--; if (slot.n <= 0) p.inv[p.inv.indexOf(slot)] = null;
+    p.useCd = 0.45; p.swingT = 0.2; p.swingN++;
+    this.fx.sound('deploy', cx, t.y, cz); this.fx.burst(cx, t.y + 0.2, cz, TEAMS[team].rgb, 14, 2.5, 0.08, 0.6, 0.5);
+    return true;
+  }
+  // tháp xoắn: cột giữa + bậc thang quanh cột + sàn trên cùng (khe cầu thang để trống)
+  towerCells(x, y, z, p) {
+    const ring = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
+    let st = 0, bd = 1e9; ring.forEach(([dx, dz], i) => { const d = Math.hypot(x + dx + 0.5 - p.x, z + dz + 0.5 - p.z); if (d < bd) { bd = d; st = i; } });
+    const H = 6, cells = [];
+    for (let k = 0; k < H; k++) { cells.push([x, y + k, z]); const [dx, dz] = ring[(st + k) % 8]; cells.push([x + dx, y + k, z + dz]); }
+    const hole = new Set([(st + 3) % 8, (st + 4) % 8, (st + 5) % 8]);
+    ring.forEach(([dx, dz], i) => { if (!hole.has(i)) cells.push([x + dx, y + H, z + dz]); });
+    cells.push([x, y + H, z]);
+    // lan can: hai góc ngoài của sàn
+    ring.forEach(([dx, dz], i) => { if (!hole.has(i) && dx && dz && !hole.has((i + 1) % 8) && !hole.has((i + 7) % 8)) cells.push([x + dx, y + H + 1, z + dz]); });
+    return cells;
+  }
+  wallCells(x, y, z, p) {
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); const ax = Math.abs(fx) > Math.abs(fz); const px = ax ? 0 : 1, pz = ax ? 1 : 0;
+    const cells = []; for (let h = 0; h < 3; h++) for (const k of [0, -1, 1, -2, 2]) cells.push([x + px * k, y + h, z + pz * k]);
+    return cells;
+  }
+  useRaft(p, slot) {
+    const y = Math.floor(p.y + 0.01) - 1, bx = Math.floor(p.x), bz = Math.floor(p.z); let n = 0;
+    if (y < 4) return false;
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = bx + dx, z = bz + dz; if (!this.world.in(x, y, z) || this.world.get(x, y, z)) continue; if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue; this.world.set(x, y, z, B.CLOUD, 1); this.temps.push({ x, y, z, t: GEAR.raftLife }); n++; }
+    if (!n) { p.useCd = 0.2; this.fx.sound('deny', p.x, p.y, p.z, p); return false; }
+    slot.n--; if (slot.n <= 0) p.inv[p.inv.indexOf(slot)] = null;
+    if (p.vy < -14) p.vy = -14; p.fallFrom = Math.min(p.fallFrom == null ? p.y : p.fallFrom, p.y + 2);
+    p.useCd = 0.6; p.swingT = 0.2; p.swingN++;
+    this.fx.sound('raft', p.x, p.y, p.z); this.fx.burst(p.x, y + 1, p.z, [1, 1, 1], 26, 3, 0.16, -0.2, 0.9);
+    return true;
+  }
+  startDash(p) {
+    const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); p.dashDir = [fx, fz]; p.dashT = 0.24; p.dashHit = []; p.useCd = 3.5; p.swingT = 0.25; p.swingN++; p.mine = null;
+    this.fx.sound('dash', p.x, p.y, p.z, p);
+  }
+  dashStep(p, dt) {
+    p.dashT -= dt; const v = 21; p.vx = p.dashDir[0] * v; p.vz = p.dashDir[1] * v; if (p.vy < 0) p.vy = 0;
+    if (this.tick % 2 === 0) this.fx.burst(p.x, p.y + 1, p.z, [0.8, 0.95, 1], 3, 0.6, 0.09, 0, 0.3, true);
+    for (const q of this.players) {
+      if (!q.alive || q === p || (q.team === p.team && !q.dummy) || p.dashHit.includes(q)) continue;
+      if (Math.hypot(q.x - p.x, q.z - p.z) < 1.7 && Math.abs(q.y - p.y) < 1.8) { p.dashHit.push(q); const T = this.teams[p.team]; const dmg = 4 + (T ? T.upg.sharp : 0) + (p.eff.strength ? 2 : 0); q.iframe = 0; this.damage(q, dmg, p, 'melee', p.dashDir, 0.9); this.fx.sound('sweep', q.x, q.y, q.z); }
+    }
+    if (p.dashT <= 0) { p.vx *= 0.35; p.vz *= 0.35; p.dashT = 0; }
+  }
+  throwTrident(p, it, slot) {
+    const o = this.eye(p), d = this.look(p); slot.out = true; p.useCd = 0.8; p.swingT = 0.25; p.swingN++;
+    this.projs.push({ type: 'trident', mdl: 'trident', align: true, x: o[0] + d[0] * 0.5, y: o[1] + d[1] * 0.5 - 0.1, z: o[2] + d[2] * 0.5, vx: d[0] * 32 + p.vx * 0.3, vy: d[1] * 32 + 1.5, vz: d[2] * 32 + p.vz * 0.3, grav: 12, owner: p, team: p.team, life: 3.5, t: 0, dmg: it.throwDmg, slot, hitIds: [] });
+    this.fx.sound('javelin', p.x, p.y, p.z, p);
+  }
+  addHawk(team) {
+    const tg = this.map.teams[team]; const c = tg.c;
+    this.ents.push({ kind: 'hawk', team, x: c[0] + 0.5, y: c[1] + 6, z: c[2] + 0.5, ang: 0, st: 'orbit', cd: 1, tgt: null, vx: 0, vy: 0, vz: 0, t: 0, src: { id: -1, name: '🦅', team, human: -1, x: 0, y: 0, z: 0, kills: 0, finals: 0, dmgDealt: 0, combatT: 0, res: [0, 0, 0, 0], beds: 0 } });
+  }
+  hawkAnchor(team) { const tg = this.map.teams[team], T = this.teams[team]; const bd = tg.bed; if (bd && T && T.bed) return [(bd[0] + bd[3]) / 2 + 0.5, bd[1] + 4.5, (bd[2] + bd[5]) / 2 + 0.5]; return [tg.c[0] + 0.5, tg.c[1] + 5, tg.c[2] + 0.5]; }
+  stepGear(dt) {
+    const w = this.world;
+    // dựng tháp/tường dần dần (nhìn thấy mọc lên)
+    for (const b of this.builds) {
+      b.acc += dt * b.rate;
+      while (b.acc >= 1 && b.i < b.cells.length) { b.acc -= 1; const [x, y, z] = b.cells[b.i++]; if (this.canPlaceAt(x, y, z)) { w.set(x, y, z, b.b, 1); if (b.i % 3 === 1) this.fx.place(x, y, z, b.b, null); } }
+    }
+    if (this.builds.length) this.builds = this.builds.filter((b) => b.i < b.cells.length);
+    // bè mây hết hạn
+    if (this.temps.length) { for (const t of this.temps) { t.t -= dt; if (t.t <= 0 && w.get(t.x, t.y, t.z) === B.CLOUD) { w.set(t.x, t.y, t.z, 0); if (this.rnd() < 0.3) this.fx.burst(t.x + 0.5, t.y + 0.5, t.z + 0.5, [1, 1, 1], 4, 1, 0.14, -0.2, 0.6); } } this.temps = this.temps.filter((t) => t.t > 0); }
+    // mây khói
+    if (this.clouds.length) {
+      for (const c of this.clouds) { c.t -= dt; const r = c.r * Math.min(1, (c.max - c.t) * 3 + 0.3);
+        for (const q of this.players) { if (!q.alive) continue; if (Math.hypot(q.x - c.x, q.z - c.z) < r && q.y + 1 > c.y - 2 && q.y < c.y + 3) { q.eff.hidden = Math.max(q.eff.hidden || 0, 0.35); if (q.team !== c.team || q.dummy) q.eff.blind = Math.max(q.eff.blind || 0, 1.2); } } }
+      this.clouds = this.clouds.filter((c) => c.t > 0);
+    }
+    if (!this.ents.length) return;
+    const check = this.tick % 10 === 0;
+    for (const e of this.ents) {
+      if (e.dead) continue; e.t += dt; if (e.hurtT > 0) e.hurtT -= dt;
+      if (e.kind !== 'hawk' && check && (!w.solidAt(Math.floor(e.x), e.y - 1, Math.floor(e.z)) || w.solidAt(Math.floor(e.x), e.y, Math.floor(e.z)))) { this.hurtEnt(e, 999, null); continue; }
+      if (e.kind === 'pad') {
+        for (const q of this.players) { if (!q.alive || Math.abs(q.x - e.x) > 0.75 || Math.abs(q.z - e.z) > 0.75 || q.y < e.y - 0.05 || q.y > e.y + 0.45 || (q.padCd || 0) > this.time) continue;
+          const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw); q.vx = fx * GEAR.padF; q.vz = fz * GEAR.padF; q.vy = GEAR.padV; q.onGround = false; q.padSafe = true; q.fallFrom = null; q.padCd = this.time + 0.8; q.kbT = 0.6;
+          e.fire = 0.35; this.fx.sound('pad', e.x, e.y, e.z); this.fx.burst(e.x, e.y + 0.3, e.z, [0.6, 1, 0.7], 16, 3, 0.09, -0.5, 0.6, true); }
+        if (e.fire > 0) e.fire -= dt;
+      } else if (e.kind === 'glue') {
+        for (const q of this.players) { if (!q.alive || (q.team === e.team && !q.dummy) || Math.abs(q.x - e.x) > 0.65 || Math.abs(q.z - e.z) > 0.65 || Math.abs(q.y - e.y) > 0.6) continue;
+          q.eff.rooted = 2.5; q.eff.slow = Math.max(q.eff.slow || 0, 4); q.vx = 0; q.vz = 0; e.dead = true; this.fx.sound('glue', e.x, e.y, e.z); this.fx.burst(e.x, e.y + 0.3, e.z, [0.95, 0.85, 0.3], 18, 2, 0.1, 1, 0.8); break; }
+      } else if (e.kind === 'turret') {
+        e.life -= dt; if (e.life <= 0) { this.hurtEnt(e, 999, null); continue; }
+        e.cd -= dt; const hx = e.x, hy = e.y + 1.05, hz = e.z;
+        if (!e.tgt || !e.tgt.alive || e.scan <= 0) { e.scan = 0.3; e.tgt = null; let bd = GEAR.turretRange;
+          for (const q of this.players) { if (!q.alive || (q.team === e.team && !q.dummy) || q.spawnProt > 0 || (q.eff.invis && !q.eff.revealed) || q.dummy && !this.cfg.dummyTargets) continue; const d = Math.hypot(q.x - hx, q.y + 1 - hy, q.z - hz); if (d < bd && w.los(hx, hy, hz, q.x, q.y + 1.2, q.z)) { bd = d; e.tgt = q; } } }
+        e.scan -= dt;
+        if (e.tgt) { const q = e.tgt, d = Math.hypot(q.x - hx, q.z - hz); const lt = d / 40; const tx = q.x + q.vx * lt - hx, ty = q.y + 1.1 - hy, tz = q.z + q.vz * lt - hz;
+          const wy = Math.atan2(-tx, -tz); e.yaw += angDiff(e.yaw, wy) * Math.min(1, dt * 10); e.pitch += (Math.atan2(ty, Math.hypot(tx, tz)) - e.pitch) * Math.min(1, dt * 10);
+          if (e.cd <= 0 && Math.abs(angDiff(e.yaw, wy)) < 0.25) { e.cd = GEAR.turretCd; const l = Math.hypot(tx, ty, tz) || 1; e.fire = 0.15;
+            this.projs.push({ type: 'tbolt', x: hx + tx / l * 0.6, y: hy + ty / l * 0.6, z: hz + tz / l * 0.6, vx: tx / l * 40, vy: ty / l * 40, vz: tz / l * 40, grav: 0, owner: e.owner, team: e.team, life: 0.9, t: 0, dmg: 2.5 }); this.fx.sound('turret', hx, hy, hz); } }
+        else e.yaw += dt * 0.6;
+        if (e.fire > 0) e.fire -= dt;
+      } else if (e.kind === 'hawk') {
+        const T = this.teams[e.team]; if (!T || !T.alive) { e.dead = true; continue; }
+        const A = this.hawkAnchor(e.team); e.cd -= dt; let gx, gy, gz, sp;
+        if (e.st === 'dive' && (!e.tgt || !e.tgt.alive || Math.hypot(e.tgt.x - A[0], e.tgt.z - A[2]) > GEAR.hawkR + 6)) { e.st = 'orbit'; e.tgt = null; }
+        if (e.st === 'orbit') { e.ang += dt * 1.2; gx = A[0] + Math.cos(e.ang) * 4; gy = A[1] + Math.sin(e.ang * 2) * 0.6; gz = A[2] + Math.sin(e.ang) * 4; sp = 9;
+          if (e.cd <= 0) { let bd = GEAR.hawkR; for (const q of this.players) { if (!q.alive || q.team === e.team || q.spawnProt > 0 || (q.eff.invis && !q.eff.revealed) || q.dummy && !this.cfg.dummyTargets) continue; const d = Math.hypot(q.x - A[0], q.z - A[2]); if (d < bd && Math.abs(q.y - A[1]) < 9) { bd = d; e.tgt = q; } } if (e.tgt) { e.st = 'dive'; this.fx.sound('hawk', e.x, e.y, e.z); } else e.cd = 0.4; } }
+        else { const q = e.tgt; gx = q.x; gy = q.y + 1.2; gz = q.z; sp = 15; }
+        const dx = gx - e.x, dy = gy - e.y, dz = gz - e.z, d = Math.hypot(dx, dy, dz) || 1; const k = Math.min(1, dt * 5);
+        e.vx += (dx / d * sp * Math.min(1, d) - e.vx) * k; e.vy += (dy / d * sp * Math.min(1, d) - e.vy) * k; e.vz += (dz / d * sp * Math.min(1, d) - e.vz) * k;
+        e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+        if (e.st === 'dive' && d < 1.2) { const q = e.tgt; Object.assign(e.src, { x: e.x, y: e.y, z: e.z }); const hd = Math.hypot(q.x - e.x, q.z - e.z) || 1; this.damage(q, 2, e.src, 'hawk', [(q.x - e.x) / hd, (q.z - e.z) / hd], 0.7); this.fx.burst(q.x, q.y + 1.4, q.z, [0.9, 0.8, 0.6], 10, 3, 0.08, 0.5, 0.5); e.st = 'orbit'; e.tgt = null; e.cd = GEAR.hawkCd; e.vy = 8; }
+      }
+    }
+    this.ents = this.ents.filter((e) => !e.dead);
   }
   // nổ: r bán kính, dmg tối đa, power: phá khối có br ≤ power
   explode(x, y, z, r, dmg, power, owner, cause, kbMul = 1) {
@@ -574,6 +864,7 @@ export class Game {
       q.vx += dx / hd * 7 * kb * f; q.vz += dz / hd * 7 * kb * f; q.vy = Math.max(q.vy, (dy > -0.5 ? 9.5 : 5) * f * kbMul + 2); q.onGround = false;
       if (self) { q.fallFrom = q.y; }
     }
+    for (const e of this.ents) { if (e.dead || e.kind === 'hawk' || (owner && e.team === owner.team)) continue; const d = Math.hypot(e.x - x, e.y + 0.5 - y, e.z - z); if (d < r + 0.6) this.hurtEnt(e, dmg * 1.5 * (1 - d / (r + 1)), owner); }
     this.fx.explosion(x, y, z, r, cause);
   }
   stepTnt(dt) {
@@ -623,13 +914,15 @@ export class Game {
     }
   }
   stepTeams(dt) {
-    for (const T of this.teams) { if (!T) continue; T.trapCd -= dt; }
+    for (const T of this.teams) { if (!T) continue; T.trapCd -= dt; if (T.domeT > 0) T.domeT -= dt; }
   }
   triggerTrap(T, intruder) {
     const tid = T.traps.shift(); T.trapCd = 4;
     if (tid === 'alarm') { delete intruder.eff.invis; intruder.eff.revealed = 8; }
     if (tid === 'slow') { intruder.eff.slow = 6; intruder.eff.blind = 6; }
     if (tid === 'counter') { for (const p of T.players) if (p.alive) p.eff.boost = 10; }
+    if (tid === 'freeze') { intruder.eff.frozen = 2; intruder.eff.slow = 6; intruder.vx = intruder.vz = 0; }
+    if (tid === 'fatigue') intruder.eff.fatigue = 12;
     if (tid === 'mine') { const tg = this.map.teams[T.id]; const dx = intruder.x - tg.c[0], dz = intruder.z - tg.c[2], d = Math.hypot(dx, dz) || 1; this.damage(intruder, 6, null, 'trap', [dx / d, dz / d], 1.4); }
     this.fx.trap(T.id, intruder, tid);
   }

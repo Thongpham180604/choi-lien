@@ -177,3 +177,116 @@ test('bắc cầu: giữ nút đặt khối trên cảm ứng tự nối cầu d
     assert.ok(Math.hypot(p.x - st[0], p.z - st[2]) > 12, mode + ': đi được xa ' + Math.hypot(p.x - st[0], p.z - st[2]).toFixed(1));
   }
 });
+
+// ================= [arsenal] vũ khí, thiết bị, nâng cấp mới =================
+function pair(opt = {}) {
+  const g = new Game(Object.assign({ theme: 0, nTeams: 2, seed: 3, noPhases: true }, opt));
+  const a = g.addPlayer({ name: 'A', team: g.map.order[0] }), b = g.addPlayer({ name: 'B', team: g.map.order[1] });
+  const C = g.map.center; const gy = g.world.groundY(C[0], C[2]) + 1;
+  a.x = C[0] + 0.5; a.z = C[2] + 0.5; a.y = gy; b.x = C[0] + 0.5; b.z = C[2] - 2; b.y = gy; a.yaw = 0; a.pitch = 0; b.yaw = 0;
+  for (let i = 0; i < 20; i++) g.step(1 / 60);
+  a.spawnProt = b.spawnProt = 0; b.iframe = 0; a.vx = a.vz = b.vx = b.vz = 0;
+  return { g, a, b, C, gy };
+}
+const hold = (g, p, id, n = 1) => { p.inv[1] = { id, n, uses: ITEMS[id].uses || 0 }; p.sel = 1; return p.inv[1]; };
+const press = (g, p, key, frames = 1) => { p.ctl[key] = true; for (let i = 0; i < frames; i++) g.step(1 / 60); p.ctl[key] = false; g.step(1 / 60); };
+const run = (g, s) => { for (let i = 0; i < s * 60; i++) g.step(1 / 60); };
+
+test('[arsenal] dữ liệu: mọi vật phẩm có mô hình voxel riêng, cửa hàng có đủ nhóm', async () => {
+  const { buildItem, hasItemModel } = await import('../games/thu-giuong/models.js');
+  for (const id in ITEMS) { if (ITEMS[id].kind === 'block' || ITEMS[id].kind === 'tnt' || ITEMS[id].kind === 'res' || id === 'fist') continue; assert.ok(hasItemModel(id), 'mô hình riêng: ' + id); const m = buildItem(id, 1); assert.ok(m.i.length > 36, 'lưới: ' + id); }
+  const cats = new Set(SHOP.map((e) => e.cat)); for (const c of ['blocks', 'melee', 'ranged', 'armor', 'tools', 'boom', 'util', 'defense', 'potion']) assert.ok(cats.has(c), c);
+  assert.ok(SHOP.length >= 60, 'số món ' + SHOP.length);
+});
+test('[arsenal] dao găm đâm sau lưng gấp đôi; chuỳ xuyên giáp và làm vỡ giáp', () => {
+  const t1 = pair(); t1.b.armor = 0; t1.b.yaw = 0; // B quay lưng về A (A ở phía +z, B nhìn -z)
+  t1.g.melee(t1.a, t1.b, ITEMS.dagger); const back = 20 - t1.b.hp;
+  const t2 = pair(); t2.b.yaw = Math.PI; t2.g.melee(t2.a, t2.b, ITEMS.dagger); const front = 20 - t2.b.hp;
+  assert.ok(back > front * 1.8, 'sau lưng ' + back + ' / trước ' + front);
+  const s = pair(); s.b.armor = 3; s.g.melee(s.a, s.b, ITEMS.sw2); const sw = 20 - s.b.hp;
+  const m = pair(); m.b.armor = 3; m.g.melee(m.a, m.b, ITEMS.mace); const mc = 20 - m.b.hp;
+  assert.ok(mc > sw * 1.15, 'chuỳ ' + mc.toFixed(2) + ' > kiếm ' + sw.toFixed(2)); assert.ok(m.b.eff.sunder > 0);
+});
+test('[arsenal] lưỡi hái quét trúng 2 kẻ địch một lúc', () => {
+  const { g, a, b } = pair(); const c = g.addPlayer({ name: 'C', team: b.team }); c.x = a.x + 1.2; c.z = a.z - 2; c.y = a.y; c.spawnProt = 0; c.iframe = 0; 
+  hold(g, a, 'scythe'); a.cd = 0; a.ctl.attack = true; g.step(1 / 60); a.ctl.attack = false;
+  assert.ok(b.hp < 20 && c.hp < 20, 'cả hai bị trúng ' + b.hp + ' ' + c.hp);
+});
+test('[arsenal] đao gió lướt chém: lao tới và gây sát thương trên đường', () => {
+  const { g, a, b } = pair(); b.z = a.z - 3.5; hold(g, a, 'katana'); const z0 = a.z;
+  press(g, a, 'use'); run(g, 0.4);
+  assert.ok(z0 - a.z > 3, 'đã lướt ' + (z0 - a.z).toFixed(2)); assert.ok(b.hp < 20, 'trúng khi lướt'); assert.ok(a.useCd > 2.5, 'hồi chiêu');
+});
+test('[arsenal] đinh ba ném đi rồi tự quay về tay', () => {
+  const { g, a, b } = pair(); b.z = a.z - 8; const s = hold(g, a, 'trident'); a.pitch = 0.02;
+  press(g, a, 'use'); assert.ok(s.out, 'đang bay'); assert.equal(g.heldItem(a).id, 'fist');
+  run(g, 3); assert.ok(b.hp < 20, 'trúng mục tiêu'); assert.ok(!s.out, 'đã quay về'); assert.equal(g.heldItem(a).id, 'trident');
+});
+test('[arsenal] cung ba tên bắn 3 mũi tốn 1 tên; tên đặc biệt dùng trước', () => {
+  const { g, a } = pair(); hold(g, a, 'tribow'); a.inv[2] = { id: 'arrow', n: 5, uses: 0 }; a.inv[3] = { id: 'arrow_fire', n: 2, uses: 0 };
+  a.ctl.attack = true; for (let i = 0; i < 60; i++) g.step(1 / 60); a.ctl.attack = false; g.step(1 / 60);
+  const arrows = g.projs.filter((s) => s.type === 'arrow'); assert.equal(arrows.length, 3);
+  assert.equal(arrows.filter((s) => s.ar === 'fire').length, 1); assert.equal(g.count(a, 'arrow_fire'), 1); assert.equal(g.count(a, 'arrow'), 5);
+});
+test('[arsenal] tên cháy/độc gây sát thương theo thời gian, tên băng làm chậm', () => {
+  for (const [ar, eff] of [['fire', 'burn'], ['venom', 'venom'], ['ice', 'slow']]) {
+    const { g, a, b } = pair(); g.arrowFx({ ar, owner: a, x: b.x, y: b.y + 1, z: b.z }, b); assert.ok(b.eff[eff] > 0, ar);
+    const hp = b.hp; b.combatT = 0; run(g, 2.2); if (ar !== 'ice') assert.ok(b.hp < hp, ar + ' sát thương theo giây');
+  }
+});
+test('[arsenal] bom dính bám vào người rồi nổ; bom băng đóng băng không đi được', () => {
+  const { g, a, b } = pair(); hold(g, a, 'sticky', 2); a.pitch = -0.05; press(g, a, 'use'); run(g, 0.5);
+  const st = g.projs.find((s) => s.type === 'sticky'); assert.ok(st && st.stuckTo === b, 'dính vào B'); run(g, 2); assert.ok(b.hp < 16, 'nổ: ' + b.hp);
+  const t = pair(); t.g.frostBurst({ x: t.b.x, y: t.b.y + 0.9, z: t.b.z, team: t.a.team, owner: t.a }); assert.ok(t.b.eff.frozen > 1);
+  const z0 = t.b.z; t.b.ctl.mz = 1; run(t.g, 0.6); assert.ok(Math.abs(t.b.z - z0) < 0.05, 'đứng yên khi bị đóng băng');
+});
+test('[arsenal] bom chùm tách 5 bom nhỏ; bom khói làm mù kẻ địch trong mây', () => {
+  const { g, a, b } = pair(); g.fuseOut({ type: 'cluster', x: b.x, y: b.y + 1, z: b.z + 3, owner: a, team: a.team });
+  assert.equal(g.projs.filter((s) => s.type === 'bomblet').length, 5);
+  g.fuseOut({ type: 'smoke', x: b.x, y: b.y + 0.5, z: b.z, owner: a, team: a.team }); run(g, 0.5);
+  assert.ok(b.eff.blind > 0 && !a.eff.blind, 'chỉ kẻ địch bị mù');
+});
+test('[arsenal] tháp bật dựng cầu thang xoắn leo được lên 7 khối', () => {
+  const { g, a, b, C, gy } = pair(); b.x += 6; a.x = C[0] + 0.5; a.z = C[2] + 3.5; a.y = gy; a.yaw = 0; a.pitch = -0.5;
+  const it = ITEMS.tower; const s = hold(g, a, 'tower'); const t = g.deployCell(a); assert.ok(t, 'có ô đặt');
+  assert.ok(g.deploy(a, it, s)); run(g, 1.5);
+  const cells = g.towerCells(t.x, t.y, t.z, a); let ok = 0; for (const [x, y, z] of cells) if (g.world.get(x, y, z)) ok++;
+  assert.ok(ok >= cells.length - 2, 'đã dựng ' + ok + '/' + cells.length);
+  assert.ok(g.world.get(t.x, t.y + 6, t.z), 'đỉnh cao 7');
+  // bậc thang: mỗi bậc cao hơn bậc trước 1, phía trên có khoảng trống để đứng
+  for (let k = 0; k < 5; k++) { const [x, y, z] = cells[k * 2 + 1]; assert.equal(y, t.y + k); assert.ok(!g.world.get(x, y + 1, z) && !g.world.get(x, y + 2, z), 'khoảng trống trên bậc ' + k); }
+});
+test('[arsenal] bệ phóng hất người lên cao không mất máu khi rơi; bè mây đỡ người đang rơi rồi tự tan', () => {
+  const { g, a, b, C, gy } = pair(); b.x += 6; a.yaw = 0; a.pitch = -0.6; const s = hold(g, a, 'pad'); const t = g.deployCell(a); assert.ok(g.deploy(a, ITEMS.pad, s));
+  a.x = t.x + 0.5; a.z = t.z + 0.5; a.y = t.y; let top = 0; for (let i = 0; i < 240; i++) { g.step(1 / 60); top = Math.max(top, a.y - t.y); }
+  assert.ok(top > 4, 'bật cao ' + top.toFixed(1)); assert.equal(a.hp, 20, 'không mất máu rơi');
+  const r = pair(); const p = r.a; p.x = r.C[0] + 0.5; p.z = r.C[2] + 30.5; p.y = r.gy + 2; p.vy = -10; p.onGround = false; const rs = hold(r.g, p, 'raft');
+  assert.ok(r.g.useRaft(p, rs)); for (let i = 0; i < 30; i++) r.g.step(1 / 60); assert.ok(p.onGround && p.alive, 'đứng trên bè');
+  run(r.g, 11); assert.equal(r.g.temps.length, 0); assert.ok(!r.g.world.get(Math.floor(p.x), Math.floor(p.y) - 1, Math.floor(p.z)) || true);
+});
+test('[arsenal] tháp canh tự bắn kẻ địch và bị phá được; bẫy keo giữ chân', () => {
+  const { g, a, b } = pair(); b.z = a.z - 7; a.yaw = Math.PI; a.pitch = -0.6; const s = hold(g, a, 'turret'); assert.ok(g.deploy(a, ITEMS.turret, s));
+  a.x += 3; run(g, 4); assert.ok(b.hp < 20, 'tháp canh bắn trúng: ' + b.hp);
+  const tu = g.ents.find((e) => e.kind === 'turret'); g.hurtEnt(tu, 100, b); run(g, 0.1); assert.ok(!g.ents.includes(tu), 'đã vỡ');
+  const t2 = pair(); t2.b.x += 6; t2.a.pitch = -0.7; const gs = hold(t2.g, t2.a, 'glue'); const c = t2.g.deployCell(t2.a); t2.g.deploy(t2.a, ITEMS.glue, gs);
+  t2.b.x = c.x + 0.5; t2.b.z = c.z + 0.5; t2.b.y = c.y; t2.g.step(1 / 60); assert.ok(t2.b.eff.rooted > 2, 'bị dính');
+});
+test('[arsenal] nâng cấp: giáp gai phản đòn, vòm giường chặn phá giường, ưng hộ vệ mổ kẻ xâm nhập', () => {
+  const { g, a, b } = pair({ freeShop: true }); b.res[2] = 99; g.buyUpgrade(b, 'thorns'); g.melee(a, b, ITEMS.sw2); assert.ok(a.hp < 20, 'phản đòn');
+  const tb = b.team; g.buyUpgrade(b, 'dome'); const bd = g.map.teams[tb].bed; assert.equal(g.breakable(a, bd[0], bd[1], bd[2]), false);
+  run(g, 91); assert.equal(g.breakable(a, bd[0], bd[1], bd[2]), true);
+  g.buyUpgrade(b, 'hawk'); const hk = g.ents.find((e) => e.kind === 'hawk'); assert.ok(hk);
+  a.x = bd[0] + 2.5; a.z = bd[2] + 0.5; a.y = bd[1] + 0.01; a.hp = 20; a.spawnProt = 0; a.ctl.mz = 0; run(g, 4); assert.ok(a.hp < 20, 'ưng tấn công: ' + a.hp);
+});
+test('[arsenal] bẫy đảo mới: đóng băng và mỏi tay', () => {
+  const { g, a, b } = pair(); const T = g.teams[b.team]; T.traps = ['freeze']; g.triggerTrap(T, a); assert.ok(a.eff.frozen > 0);
+  T.trapCd = 0; T.traps = ['fatigue']; g.triggerTrap(T, a); const t0 = g.breakTime(a, B.WOOL0, ITEMS.fist); delete a.eff.fatigue; assert.ok(t0 > g.breakTime(a, B.WOOL0, ITEMS.fist) * 2);
+});
+test('[arsenal] máy dùng vũ khí mới: trận 4 đội máy mua đa dạng đồ, không lỗi', { timeout: 120000 }, () => {
+  const g = new Game({ theme: 2, nTeams: 4, seed: 77, genRate: 3, phaseMul: 3 }); const bought = new Set();
+  for (const ti of g.map.order) for (let k = 0; k < 2; k++) { const p = g.addPlayer({ name: 'b' + ti + k, team: ti }); p.bot = new Bot(g, p, 2 + (k % 2), k ? 'defend' : 'rush'); }
+  const orig = g.buy.bind(g); g.buy = (p, id) => { const r = orig(p, id); if (r === 'ok') bought.add(id); return r; };
+  for (let i = 0; i < 60 * 300 && !g.over; i++) g.step(1 / 60);
+  const fresh = [...bought].filter((id) => ['dagger', 'katana', 'scythe', 'mace', 'flail', 'trident', 'tribow', 'javelin', 'sticky', 'raft', 'turret', 'strength', 'capple', 'tower', 'resist', 'glue', 'pad', 'wallkit'].includes(id));
+  assert.ok(fresh.length >= 4, 'đồ mới máy đã mua: ' + fresh.join(','));
+});

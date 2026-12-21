@@ -12,6 +12,7 @@ import { THEMES, TEAMS, ITEMS, BLOCKS, B, RES, UPGRADES, TRAPS, woolOf } from '.
 import { CAMPAIGN, COURSES, courseBuilder, arenaBuilder, tutorialBuilder, dailyCfg } from './modes.js';
 import { loadProfile, saveProfile, addXp, unlockedAt, AURAS, KILLFX } from './prog.js';
 import * as Audio from './audio.js';
+import { drawGear, overlayGear } from './gear.js'; // [arsenal]
 import { m4, trs, mul, clamp, lerp, lookDir, angDiff, xform } from './math.js';
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en); const L = (o) => T(o.vi, o.en);
@@ -458,7 +459,7 @@ class App {
     if (p.stepUp) { c.stepOff = (c.stepOff || 0) - p.stepUp; p.stepUp = 0; } c.stepOff = (c.stepOff || 0) * Math.exp(-dt * 14); if (c.stepOff > -0.002) c.stepOff = 0;
     let ex = ix, ey = iy + c.eyeH - c.dip + c.stepOff, ez = iz;
     const sp = Math.hypot(p.vx, p.vz); if (p.onGround && sp > 0.5) c.bob += dt * sp * 1.9; else c.bob += (Math.round(c.bob / Math.PI) * Math.PI - c.bob) * Math.min(1, dt * 6);
-    const fovT = (p.sprint && sp > 3 ? 1.1 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1); c.fovK += (fovT - c.fovK) * (1 - Math.exp(-dt * 7));
+    const fovT = (p.sprint && sp > 3 ? 1.1 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1) * (p.zoom ? 0.42 : 1); // [arsenal] ống ngắm c.fovK += (fovT - c.fovK) * (1 - Math.exp(-dt * 7));
     let fov = c.fov * c.fovK * Math.PI / 180;
     const yaw = p.yaw + syaw, pitch = p.pitch + spit;
     if (c.mode === 0) { if (this.prof.set.bob) { ey += Math.abs(Math.sin(c.bob)) * 0.06 * Math.min(1, sp / 4); } return { x: ex, y: ey, z: ez, yaw, pitch, fov, fp: true, bob: c.bob, roll: (this.prof.set.bob ? Math.sin(c.bob) * 0.006 * Math.min(1, sp / 4) : 0) + (this.prof.set.shake ? c.hroll : 0) }; }
@@ -528,6 +529,7 @@ class App {
     r.model(base);
     // đạn
     for (const s of g.projs) {
+      if (s.mdl || s.type === 'tbolt') continue; // [arsenal] vẽ trong gear.js
       const yaw = Math.atan2(-s.vx, -s.vz), pit = Math.atan2(s.vy, Math.hypot(s.vx, s.vz));
       if (s.type === 'arrow' || s.type === 'bolt') { trs(tmp, s.x, s.y, s.z, yaw + Math.PI / 2, 0, -pit - Math.PI / 4, 0.7, 0.7, 0.7); r.draw(S.sprite('arrow'), tmp, r.atlas); }
       else if (s.type === 'fireball') { r.model({ emis: 1 }); trs(M, s.x, s.y, s.z, r.time * 5, r.time * 3, 0, 0.55, 0.55, 0.55); r.draw(S.sprite('fireball'), M, r.atlas); trs(M, s.x, s.y, s.z, r.time * 5 + 1.57, r.time * 3, 0, 0.55, 0.55, 0.55); r.draw(S.sprite('fireball'), M, r.atlas); r.model({ emis: 0 }); }
@@ -536,6 +538,7 @@ class App {
     }
     // mũi tên cắm
     for (const s of S.stuck) { trs(tmp, s.x, s.y, s.z, s.yaw + Math.PI / 2, 0, -s.pitch - Math.PI / 4, 0.7, 0.7, 0.7); r.draw(S.sprite('arrow'), tmp, r.atlas); }
+    drawGear(this, v, alpha, cam); // [arsenal]
     // viền khối đang nhắm + vết nứt
     if (v.p && v.p.alive && this.state === 'match') {
       const it = g.heldItem(v.p); const o = g.eye(v.p), dl = g.look(v.p); const h = g.world.ray(o[0], o[1], o[2], dl[0], dl[1], dl[2], 4.6 + (v.p.assist ? 0.5 : 0));
@@ -575,6 +578,7 @@ class App {
       for (const d of this.dmgNums) { if (v.i != null && d.owner !== v.i) continue; const s = this.project(d.x, d.y + d.t * 0.8, d.z, R); if (!s) continue; c.globalAlpha = Math.max(0, 1 - d.t / 0.9); c.font = '900 ' + (16 + (d.col !== '#fff' ? 4 : 0)) + 'px system-ui,sans-serif'; c.strokeStyle = 'rgba(0,0,0,.75)'; c.lineWidth = 3; c.strokeText(d.txt, s[0], s[1]); c.fillStyle = d.col; c.fillText(d.txt, s[0], s[1]); }
       c.globalAlpha = 1;
       // mũi tên chỉ hướng bị đánh
+      overlayGear(this, v, c, R); // [arsenal]
       if (me && this.cams[v.i] && this.cams[v.i].hurtT > 0) { const cm = this.cams[v.i]; cm.hurtT -= 1 / 60; const a = angDiff(me.yaw, cm.hurtDir); c.save(); c.translate(R.x + R.w / 2, R.y + R.h / 2); c.rotate(-a); c.globalAlpha = Math.min(1, cm.hurtT * 1.5); c.fillStyle = '#ff4040'; c.beginPath(); c.moveTo(0, -Math.min(R.w, R.h) * 0.28 - 14); c.lineTo(14, -Math.min(R.w, R.h) * 0.28); c.lineTo(-14, -Math.min(R.w, R.h) * 0.28); c.closePath(); c.fill(); c.restore(); }
     }
     c.restore();
