@@ -7,9 +7,24 @@ import { m4, trs } from './math.js';
 const T4 = [0, 0, 0, 0];
 const hsh = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 function gearOf(S, r) {
-  if (S.__gear) return S.__gear;
-  const g = S.__gear = { team: [], dome: r.mesh(buildDome()), M: m4(), N: m4(), tint: [0, 0, 0, 0] };
+  if (S.__gear && S.__gear.r === r) return S.__gear;
+  const g = S.__gear = { r, team: [], dome: r.mesh(buildDome()), M: m4(), N: m4(), tint: [0, 0, 0, 0], puff: r.mesh(puffQuad()), puffTex: r.texture(puffCanvas(), false), mo: { alpha: 1, tint: [0, 0, 0, 0], emis: 0 } };
   return g;
+}
+// [flow] cụm khói mềm: 1 tấm vuông luôn quay về máy ảnh, vân tròn mờ dần ở mép (thay khối lập phương cạnh cứng) – rẻ như cũ (1 lần vẽ/cụm)
+function puffQuad() {
+  // 11 float/đỉnh: vị trí, pháp tuyến, uv, màu (trên sáng, dưới tối nhẹ → có khối); vẽ cả 2 mặt
+  const v = new Float32Array(4 * 11), P = [[-0.5, -0.5, 0, 1], [0.5, -0.5, 1, 1], [0.5, 0.5, 1, 0], [-0.5, 0.5, 0, 0]];
+  P.forEach(([x, y, u, w], i) => { const c = y > 0 ? 1 : 0.8; v.set([x, y, 0, 0, 0, 1, u, w, c, c, c * 1.02], i * 11); });
+  return { v, i: new Uint16Array([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) };
+}
+function puffCanvas() {
+  const N = 64, cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(N, N) : Object.assign(document.createElement('canvas'), { width: N, height: N }); const x = cv.getContext('2d');
+  // vài vầng tròn mờ chồng nhau (cố định) → mép gợn như mây, giữa đặc
+  for (const [cx, cy, r, a] of [[32, 34, 26, 0.9], [22, 28, 15, 0.55], [42, 26, 16, 0.55], [30, 20, 14, 0.5], [40, 40, 14, 0.45], [22, 40, 13, 0.45]]) {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.55, `rgba(255,255,255,${a * 0.55})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
+  }
+  return cv;
 }
 function teamMeshes(G, r, team) { let t = G.team[team]; if (!t) { const d = buildGearMeshes(team); t = G.team[team] = {}; for (const k in d) t[k] = r.mesh(d[k]); } return t; }
 // ma trận: trục Y của mô hình hướng theo vector d (đạn bay thẳng), tỉ lệ s
@@ -83,16 +98,24 @@ export function drawGear(app, v, alpha, cam) {
       else if (it.dep === 'wall') { for (const [x, y, z] of g.wallCells(c.x, c.y, c.z, me)) { trs(M, x + 0.5, y + 0.5, z + 0.5, 0, 0, 0, 1, 1, 1); r.draw(S.unit, M, r.atlas); } }
       else { trs(M, c.x + 0.5, c.y + 0.1, c.z + 0.5, 0, 0, 0, 0.9, 0.2, 0.9); r.draw(S.unit, M, r.atlas); } } }
   }
-  // ---- mây khói: các cụm khối mờ phồng lên, trôi chậm rồi tan ----
-  for (const c of g.clouds) {
-    const age = c.max - c.t, grow = Math.min(1, age * 2.2 + 0.15), fade = Math.min(1, c.t / 1.6);
-    const np = r.q ? 22 : 13; // máy yếu: ít cụm hơn, cụm to hơn
-    for (let k = 0; k < np; k++) {
-      const h1 = hsh(k, 1, c.x), h2 = hsh(k, 2, c.z), h3 = hsh(k, 3, c.y), h4 = hsh(k, 4, 7);
-      const a = h1 * 6.283 + age * (h4 - 0.5) * 0.3, d = Math.sqrt(h2) * c.r * (0.35 + 0.65 * grow), sz = (1.1 + h3 * 1.1) * grow * (np < 20 ? 1.2 : 1);
-      const gy = c.y - 0.7 + h3 * 2.6 * grow + age * 0.12; const gv = 0.74 + h4 * 0.16;
-      r.model({ alpha: (0.34 + h2 * 0.2) * fade, tint: [gv, gv + 0.01, gv + 0.04, 1], emis: 0.25 });
-      trs(M, c.x + Math.cos(a) * d, gy, c.z + Math.sin(a) * d, age * (h1 - 0.5) * 0.6 + h2 * 3, h3, 0, sz, sz * 0.85, sz); r.draw(S.unit, M, r.atlas);
+  // ---- mây khói: các cụm mềm (tấm quay về máy ảnh) phồng lên, xoay chậm, trôi lên rồi tan ----
+  if (g.clouds.length) {
+    const V = r.V, rx = V[0], ry = V[4], rz = V[8], ux = V[1], uy = V[5], uz = V[9], fx = V[2], fy = V[6], fz = V[10]; const mo = G.mo, tn = mo.tint;
+    for (const c of g.clouds) {
+      const age = c.max - c.t, grow = Math.min(1, age * 2.2 + 0.15), fade = Math.min(1, c.t / 1.6);
+      const np = r.q ? 20 : 12; // máy yếu: ít cụm hơn, cụm to hơn
+      for (let k = 0; k < np; k++) {
+        const h1 = hsh(k, 1, c.x), h2 = hsh(k, 2, c.z), h3 = hsh(k, 3, c.y), h4 = hsh(k, 4, 7);
+        const a = h1 * 6.283 + age * (h4 - 0.5) * 0.3, d = Math.sqrt(h2) * c.r * (0.35 + 0.65 * grow), sz = (1.9 + h3 * 1.6) * grow * (np < 20 ? 1.25 : 1);
+        const px = c.x + Math.cos(a) * d, py = c.y - 0.7 + h3 * 2.6 * grow + age * 0.12, pz = c.z + Math.sin(a) * d;
+        const gv = 0.76 + h4 * 0.16; mo.alpha = (0.62 + h2 * 0.3) * fade; tn[0] = gv; tn[1] = gv + 0.01; tn[2] = gv + 0.04; tn[3] = 0.72; mo.emis = 0.35; r.model(mo);
+        // xoay trong mặt phẳng màn hình
+        const ro = h1 * 6.283 + age * (h2 - 0.5) * 0.5, cs = Math.cos(ro) * sz, sn = Math.sin(ro) * sz;
+        M[0] = rx * cs + ux * sn; M[1] = ry * cs + uy * sn; M[2] = rz * cs + uz * sn; M[3] = 0;
+        M[4] = ux * cs - rx * sn; M[5] = uy * cs - ry * sn; M[6] = uz * cs - rz * sn; M[7] = 0;
+        M[8] = fx; M[9] = fy; M[10] = fz; M[11] = 0; M[12] = px; M[13] = py; M[14] = pz; M[15] = 1;
+        r.draw(G.puff, M, G.puffTex);
+      }
     }
   }
   r.model({ alpha: 1, tint: T4, emis: 0 }); gl.depthMask(true); gl.disable(gl.BLEND);

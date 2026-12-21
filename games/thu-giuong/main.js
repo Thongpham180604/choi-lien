@@ -292,7 +292,7 @@ class App {
       if (n === 5) this.acc = 0;
       this.scene.stepParts(dt, g.world);
       if (this.state === 'match') this.matchLogic(dt); else this.attractLogic(dt);
-      for (const d of this.dmgNums) d.t += dt; this.dmgNums = this.dmgNums.filter((d) => d.t < 0.9);
+      { const D = this.dmgNums; let n = 0; for (const d of D) { d.t += dt; if (d.t < 0.9) D[n++] = d; } D.length = n; } // [flow] lọc tại chỗ
     }
     const alpha = this.paused ? 1 : this.acc / (1 / 60);
     // dựng lại đoạn bị đổi (ưu tiên gần máy ảnh), giới hạn theo thời gian để không giật khi nổ / phá nhiều khối
@@ -373,7 +373,7 @@ class App {
       // đếm ngược hồi sinh 3-2-1 có tiếng
       if (!p.alive && !p.elim && p.respawnT > 0) { const n = Math.ceil(p.respawnT); if (n !== p.cdBeep && n <= 3) { p.cdBeep = n; if (i === 0 || this.humans.length === 1) Audio.play('count', null, 0, 0, 0); } } else if (p.alive && p.cdBeep) { p.cdBeep = 0; }
       const k = p.alive ? this.nearKiosk(p) : null; const h = this.huds[i];
-      if (this.input.touchOn && this.input.tz && this.input.tz[i]) this.input.tz[i].btn.shop.classList.toggle('show', !!k);
+      if (this.input.touchOn && this.input.tz && this.input.tz[i]) { const sb = this.input.tz[i].btn.shop; if (sb._on !== !!k) { sb._on = !!k; sb.classList.toggle('show', !!k); } } // [flow] chỉ ghi DOM khi đổi
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
       h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].render();
       if (this.shops[i].open && !p.alive) this.closeShop(i);
@@ -536,20 +536,25 @@ class App {
     gl.disable(gl.SCISSOR_TEST);
     // [flow] mờ dần từ màu chân trời lúc vừa vào trận/menu (che các đoạn xa còn đang dựng) – tính theo khung, không bị khung đầu dài nuốt mất
     if (this.fadeA > 0) { const th = THEMES[this.theme] || THEMES[0], h = th.fog || th.sky[1]; const a = this.fadeA * this.fadeA * (3 - 2 * this.fadeA); if (a > 0.01) { c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = 'rgba(' + (h[0] * 255 | 0) + ',' + (h[1] * 255 | 0) + ',' + (h[2] * 255 | 0) + ',' + a.toFixed(3) + ')'; c2.fillRect(0, 0, this.hud2.width, this.hud2.height); }
-      this.fadeA -= Math.min(dt, 1 / 30) / 0.45; }
+      this.fadeA -= Math.min(dt, 0.07) / 0.4; }
   }
   drawEntities(v, alpha, cam) {
     const r = this.r, g = this.game, S = this.scene, gl = r.gl; const M = S.M, tmp = S.C;
     r.beginModels();
-    const base = { uvt: [1, 1, 0, 0], tint: [0, 0, 0, 0], alpha: 1, emis: 0 };
+    const base = this.mBase || (this.mBase = { uvt: [1, 1, 0, 0], tint: [0, 0, 0, 0], alpha: 1, emis: 0 }); // [flow] dùng lại, không cấp phát mỗi khung
     r.model(base);
     // giường
-    for (const Tm of g.teams) { if (!Tm || !Tm.bed) continue; const bd = g.map.teams[Tm.id].bed; const yaw = Math.atan2(bd[3] - bd[0], bd[5] - bd[2]); trs(tmp, (bd[0] + bd[3]) / 2 + 0.5, bd[1], (bd[2] + bd[5]) / 2 + 0.5, yaw, 0, 0, 1, 1, 1); const off = m4(); trs(off, -0.5, 0, -1, 0, 0, 0, 1, 1, 1); mul(M, tmp, off); r.draw(S.beds[Tm.id], M, r.atlas); }
+    let off = this.bedOff; if (!off) { off = this.bedOff = m4(); trs(off, -0.5, 0, -1, 0, 0, 0, 1, 1, 1); }
+    for (const Tm of g.teams) { if (!Tm || !Tm.bed) continue; const bd = g.map.teams[Tm.id].bed; const yaw = Math.atan2(bd[3] - bd[0], bd[5] - bd[2]); trs(tmp, (bd[0] + bd[3]) / 2 + 0.5, bd[1], (bd[2] + bd[5]) / 2 + 0.5, yaw, 0, 0, 1, 1, 1); mul(M, tmp, off); r.draw(S.beds[Tm.id], M, r.atlas); }
     // giường không thuộc đội (bài hướng dẫn / sân tập)
     for (let ti = 0; ti < g.map.teams.length; ti++) { const tg = g.map.teams[ti]; if (!tg || !tg.bed || g.teams[ti]) continue; }
     // người bán
     let slot = 40;
-    for (const ti of g.map.order || []) { const tg = g.map.teams[ti]; if (!tg || !tg.shop || tg.shop[1] < 0) continue; for (const [pos, skin] of [[tg.shop, 'pirate'], [tg.upg, 'mage']]) { if (!pos || pos[1] < 0) continue; const tx = tg.c[0] + 0.5 - pos[0], tz = tg.c[2] + 0.5 - pos[2]; const near = v.p && Math.hypot(v.p.x - pos[0], v.p.z - pos[2]) < 6; const yaw = near ? Math.atan2(-(v.p.x - pos[0]), -(v.p.z - pos[2])) : Math.atan2(-tx, -tz); S.character({ x: pos[0], y: pos[1], z: pos[2], yaw, pitch: near ? -0.1 : 0, team: ti, skin, armor: 0, tone: 1, vx: 0, vz: 0, walkT: 0, swingT: 0, hurtT: 0, eff: {}, onGround: true }, g, slot++, {}); } }
+    const npc = this.npcs || (this.npcs = new Map()), nopt = this.npcOpt || (this.npcOpt = {});
+    for (const ti of g.map.order || []) { const tg = g.map.teams[ti]; if (!tg || !tg.shop || tg.shop[1] < 0) continue; for (let j = 0; j < 2; j++) { const pos = j ? tg.upg : tg.shop; if (!pos || pos[1] < 0) { slot++; continue; } if (!S.visible(pos[0], pos[1] + 1, pos[2], 1.5)) { slot++; continue; } const tx = tg.c[0] + 0.5 - pos[0], tz = tg.c[2] + 0.5 - pos[2]; const near = v.p && Math.hypot(v.p.x - pos[0], v.p.z - pos[2]) < 6; const yaw = near ? Math.atan2(-(v.p.x - pos[0]), -(v.p.z - pos[2])) : Math.atan2(-tx, -tz);
+      // [flow] người bán: đối tượng dựng 1 lần (trước đây tạo mới mỗi khung) – chỉ cập nhật vị trí/hướng
+      let q = npc.get(slot); if (!q) { q = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, team: ti, skin: j ? 'mage' : 'pirate', armor: 0, tone: 1, vx: 0, vz: 0, walkT: 0, swingT: 0, hurtT: 0, eff: {}, onGround: true }; npc.set(slot, q); }
+      q.x = pos[0]; q.y = pos[1]; q.z = pos[2]; q.yaw = yaw; q.pitch = near ? -0.1 : 0; q.team = ti; q.skin = j ? 'mage' : 'pirate'; S.character(q, g, slot++, nopt); } }
     // người chơi
     g.players.forEach((p, idx) => {
       if (!p.alive) return; if (v.p === p && cam.fp) return;
@@ -647,7 +652,8 @@ class App {
     }
     L.length = n;
   }
-  project(x, y, z, R) { const m = this.r.VP; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 0.1) return null; return [R.x + (cx / cw * 0.5 + 0.5) * R.w, R.y + (1 - (cy / cw * 0.5 + 0.5)) * R.h, cw]; }
+  // [flow] trả về mảng dùng lại (đọc ngay, không giữ) → không cấp phát mỗi nhãn mỗi khung
+  project(x, y, z, R) { const m = this.r.VP; const cx = m[0] * x + m[4] * y + m[8] * z + m[12], cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 0.1) return null; const o = this.pj || (this.pj = [0, 0, 0]); o[0] = R.x + (cx / cw * 0.5 + 0.5) * R.w; o[1] = R.y + (1 - (cy / cw * 0.5 + 0.5)) * R.h; o[2] = cw; return o; }
   overlay2d(v, cam) {
     const c = this.ctx2, g = this.game, R = v.rect, k = this.d2; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.beginPath(); c.rect(R.x, R.y, R.w, R.h); c.clip();
     c.textAlign = 'center'; c.textBaseline = 'middle';

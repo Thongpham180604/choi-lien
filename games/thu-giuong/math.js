@@ -9,8 +9,9 @@ export function persp(m, fovy, asp, n, f) {
   const t = 1 / Math.tan(fovy / 2); m.fill(0);
   m[0] = t / asp; m[5] = t; m[10] = (f + n) / (n - f); m[11] = -1; m[14] = 2 * f * n / (n - f); return m;
 }
+const MR = new Float32Array(16), IR = new Float32Array(16); // [flow] bộ đệm tạm dùng lại (mul/invert gọi hàng trăm lần mỗi khung)
 export function mul(o, a, b) {
-  const r = new Float32Array(16);
+  const r = MR;
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     r[j * 4 + i] = a[i] * b[j * 4] + a[4 + i] * b[j * 4 + 1] + a[8 + i] * b[j * 4 + 2] + a[12 + i] * b[j * 4 + 3];
   }
@@ -32,7 +33,7 @@ export function viewYP(m, x, y, z, yaw, pitch) {
 }
 export function lookDir(yaw, pitch) { const cp = Math.cos(pitch); return [-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp]; }
 export function invert(o, a) {
-  const b = new Float32Array(16);
+  const b = IR;
   const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3], a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
   const a20 = a[8], a21 = a[9], a22 = a[10], a23 = a[11], a30 = a[12], a31 = a[13], a32 = a[14], a33 = a[15];
   const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11;

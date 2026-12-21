@@ -289,9 +289,12 @@ function conv(src, frag, gl2) {
 function sh(gl, type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
 function prog(gl, vs, fs, gl2) { return progEnd(gl, progStart(gl, vs, fs, gl2)); }
 // [flow] biên dịch 2 bước: bắt đầu (không chờ) → hoàn tất (đọc trạng thái + vị trí biến). Có KHR_parallel_shader_compile thì trình điều khiển dịch ở luồng nền.
+const ALOC = { aPos: 0, aP: 0, aUV: 1, aTile: 2, aLight: 3, aNorm: 4, aCol: 5 };
 function progStart(gl, vs, fs, gl2) {
   const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const p = gl.createProgram(), v = mk(gl.VERTEX_SHADER, conv(vs, false, gl2)), f = mk(gl.FRAGMENT_SHADER, conv(fs, true, gl2)); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+  const p = gl.createProgram(), v = mk(gl.VERTEX_SHADER, conv(vs, false, gl2)), f = mk(gl.FRAGMENT_SHADER, conv(fs, true, gl2)); gl.attachShader(p, v); gl.attachShader(p, f);
+  for (const k in ALOC) gl.bindAttribLocation(p, ALOC[k], k); // [flow] vị trí thuộc tính cố định cho mọi chương trình → dùng chung VAO
+  gl.linkProgram(p);
   return { p, v, f };
 }
 function progEnd(gl, st) {
@@ -412,8 +415,15 @@ export class Renderer {
   }
   // ---- địa hình ----
   clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); this.shDirty = true; this.bounds = null; }
-  freeChunk(c) { const gl = this.gl; for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k]) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); } }
-  upload(m) { if (!m) return null; const gl = this.gl; const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); return { vb, ib, n: m.n }; }
+  freeChunk(c) { const gl = this.gl; for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k]) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); if (c[k].vao) gl.deleteVertexArray(c[k].vao); } }
+  // [flow] WebGL2: mỗi lưới có VAO riêng (đặt con trỏ thuộc tính 1 lần lúc tải lên) → mỗi lần vẽ chỉ 1 lệnh bindVertexArray
+  noVao() { if (this.curVao) { this.gl.bindVertexArray(null); this.curVao = null; } }
+  upload(m) {
+    if (!m) return null; const gl = this.gl; this.noVao();
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW);
+    let vao = null; if (this.gl2) { vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 28, 24); gl.bindVertexArray(null); }
+    return { vb, ib, n: m.n, vao };
+  }
   // [flow] dựng lại đoạn bẩn: sắp 1 lần theo khoảng cách (đoạn ngoài khung nhìn bị đẩy lùi), dừng khi đủ budget đoạn hoặc quá hạn thời gian (ms tuyệt đối)
   rebuild(world, budget = 1e9, cam = null, until = 0, view = false) {
     if (!world.dirty.size) return 0;
@@ -439,14 +449,13 @@ export class Renderer {
   // ---- máy ảnh ----
   setCamera(x, y, z, yaw, pitch, fov, asp, roll = 0) {
     persp(this.P, fov, asp, 0.08, 420); viewYP(this.V, x, y, z, yaw, pitch);
-    if (roll) { const r = m4(); const c = Math.cos(roll), s = Math.sin(roll); r[0] = c; r[1] = s; r[4] = -s; r[5] = c; mul(this.V, r, this.V); }
+    if (roll) { const r = this.rollM || (this.rollM = m4()); r.fill(0); r[10] = r[15] = 1; const c = Math.cos(roll), s = Math.sin(roll); r[0] = c; r[1] = s; r[4] = -s; r[5] = c; mul(this.V, r, this.V); }
     mul(this.VP, this.P, this.V); this.cam[0] = x; this.cam[1] = y; this.cam[2] = z;
-    // mặt phẳng khung nhìn
+    // mặt phẳng khung nhìn ([flow] không cấp phát mỗi khung)
     const m = this.VP, p = this.planes;
-    const rows = [[3, 0, 1], [3, 0, -1], [3, 1, 1], [3, 1, -1], [3, 2, 1], [3, 2, -1]];
-    rows.forEach(([a, b, s], i) => { for (let j = 0; j < 4; j++) p[i * 4 + j] = m[j * 4 + a] + s * m[j * 4 + b]; });
+    for (let i = 0; i < 6; i++) { const b = i >> 1, s = i & 1 ? -1 : 1; for (let j = 0; j < 4; j++) p[i * 4 + j] = m[j * 4 + 3] + s * m[j * 4 + b]; }
     // ma trận nghịch cho bầu trời (bỏ tịnh tiến)
-    const vr = new Float32Array(this.V); vr[12] = vr[13] = vr[14] = 0; const pv = m4(); mul(pv, this.P, vr); invert(this.inv, pv);
+    const vr = this.vrM || (this.vrM = m4()), pv = this.pvM || (this.pvM = m4()); vr.set(this.V); vr[12] = vr[13] = vr[14] = 0; mul(pv, this.P, vr); invert(this.inv, pv);
   }
   boxVisible(x0, y0, z0, x1, y1, z1) {
     const p = this.planes;
@@ -576,13 +585,8 @@ export class Renderer {
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
     const P = this.PSH, A = P.a; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uLVP, false, M);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0);
-    gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile);
-    for (const c of this.chunks.values()) for (const m of [c.opq, c.cut, c.xp, c.trn]) {
-      if (!m) continue; gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-      gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20);
-      gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0);
-    }
-    gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aTile);
+    for (const c of this.chunks.values()) for (let j = 0; j < 4; j++) { const m = j === 0 ? c.opq : j === 1 ? c.cut : j === 2 ? c.xp : c.trn; if (!m) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); }
+    gl.bindVertexArray(null); this.curVao = null;
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (sc) gl.enable(gl.SCISSOR_TEST);
     this.shOK = true; this.shDirty = false; this.shLast = now;
@@ -611,30 +615,34 @@ export class Renderer {
     if (P.u.uTimeT) gl.uniform1f(P.u.uTimeT, this.time % 1000); // [world]
     if (P.u.uAOk) gl.uniform1f(P.u.uAOk, this.q === 0 ? 0.85 : 1); if (P.u.uPix) gl.uniform1f(P.u.uPix, this.q === 0 ? 0 : 1);
     this.skyU(P); if (this.gl2) this.litU(P);
-    const A = P.a; gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile); gl.enableVertexAttribArray(A.aLight);
+    const A = P.a, V = this.gl2; if (!V) { gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile); gl.enableVertexAttribArray(A.aLight); }
     if (trans) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
     let drawn = 0;
     for (const c of (list || this.chunks.values())) {
       const m = c[key]; if (!m) continue;
       if (!list && !this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue;
-      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-      gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12);
-      gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(A.aLight, 1, gl.FLOAT, false, 28, 24);
+      if (V) gl.bindVertexArray(m.vao);
+      else {
+        gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+        gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12);
+        gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(A.aLight, 1, gl.FLOAT, false, 28, 24);
+      }
       gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); drawn++;
     }
-    gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aTile); gl.disableVertexAttribArray(A.aLight);
+    if (V) { gl.bindVertexArray(null); this.curVao = null; } else { gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aTile); gl.disableVertexAttribArray(A.aLight); }
     if (trans) { gl.disable(gl.BLEND); gl.depthMask(true); }
     return drawn;
   }
   // ---- mô hình ----
   mesh(data) { // data: {v: Float32Array (11 float/đỉnh), i: Uint16Array}
-    const gl = this.gl; const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data.v, gl.STATIC_DRAW);
+    const gl = this.gl; this.noVao(); const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, data.v, gl.STATIC_DRAW);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.i, gl.STATIC_DRAW);
-    return { vb, ib, n: data.i.length };
+    let vao = null; if (this.gl2) { vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); for (const i of [0, 4, 1, 5]) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, 44, 12); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 44, 32); gl.bindVertexArray(null); }
+    return { vb, ib, n: data.i.length, vao };
   }
-  freeMesh(m) { if (m && m.vb) { this.gl.deleteBuffer(m.vb); this.gl.deleteBuffer(m.ib); m.vb = m.ib = null; m.n = 0; } } // [flow]
+  freeMesh(m) { if (m && m.vb) { this.noVao(); this.gl.deleteBuffer(m.vb); this.gl.deleteBuffer(m.ib); if (m.vao) this.gl.deleteVertexArray(m.vao); m.vb = m.ib = m.vao = null; m.n = 0; } } // [flow]
   beginModels(vp = this.VP, cam = this.cam) {
-    const gl = this.gl, P = this.PM, e = this.env; gl.useProgram(P.p);
+    const gl = this.gl, P = this.PM, e = this.env; this.noVao(); gl.useProgram(P.p);
     gl.uniformMatrix4fv(P.u.uVP, false, vp); gl.uniform3fv(P.u.uCam, cam);
     gl.uniform2f(P.u.uFogR, e.fogN, e.fogF);
     // góc nhìn thứ nhất: mô hình ở toạ độ máy ảnh → xoay hướng nắng vào không gian nhìn, tắt bóng đổ
@@ -650,6 +658,8 @@ export class Renderer {
     const gl = this.gl, P = this.PM, A = P.a;
     if (tex !== this.curTex) { gl.bindTexture(gl.TEXTURE_2D, tex); this.curTex = tex; }
     gl.uniformMatrix4fv(P.u.uM, false, M);
+    if (mesh.vao) { if (this.curVao !== mesh.vao) { gl.bindVertexArray(mesh.vao); this.curVao = mesh.vao; } gl.drawElements(gl.TRIANGLES, mesh.n, gl.UNSIGNED_SHORT, 0); return; }
+    this.noVao();
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib);
     gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(A.aNorm, 3, gl.FLOAT, false, 44, 12);
     gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(A.aCol, 3, gl.FLOAT, false, 44, 32);
@@ -659,12 +669,12 @@ export class Renderer {
   drawDyn(v, nv, idx, ni, M, tex) {
     const gl = this.gl, P = this.PM, A = P.a;
     if (tex !== this.curTex) { gl.bindTexture(gl.TEXTURE_2D, tex); this.curTex = tex; }
-    gl.uniformMatrix4fv(P.u.uM, false, M || ident(this.M));
+    gl.uniformMatrix4fv(P.u.uM, false, M || ident(this.M)); this.noVao();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.dyn); gl.bufferData(gl.ARRAY_BUFFER, v.subarray(0, nv * 11), gl.STREAM_DRAW);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.dynI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx.subarray(0, ni), gl.STREAM_DRAW);
     gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(A.aNorm, 3, gl.FLOAT, false, 44, 12);
     gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(A.aCol, 3, gl.FLOAT, false, 44, 32);
     gl.drawElements(gl.TRIANGLES, ni, gl.UNSIGNED_SHORT, 0);
   }
-  endModels() { const gl = this.gl, A = this.PM.a; gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aNorm); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aCol); }
+  endModels() { const gl = this.gl, A = this.PM.a; this.noVao(); gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aNorm); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aCol); }
 }
