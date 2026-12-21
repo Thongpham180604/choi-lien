@@ -26,7 +26,9 @@ function spatial(x, y, z, vol) {
     const rx = Math.cos(listener.yaw), rz = -Math.sin(listener.yaw); pan = d > 0.5 ? Math.max(-1, Math.min(1, (dx * rx + dz * rz) / d)) * 0.8 : 0;
   }
   g.gain.value = v;
-  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(sfx); } else g.connect(sfx);
+  // xa thì nghe đục hơn (lọc thông thấp theo khoảng cách)
+  let dst = sfx; if (x != null) { const d = Math.hypot(x - listener.x, y - listener.y, z - listener.z); if (d > 10) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = Math.max(700, 16000 / (1 + (d - 10) * 0.22)); f.connect(sfx); dst = f; } }
+  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(dst); } else g.connect(dst);
   return g;
 }
 function tone(out, f, dur, type = 'sine', vol = 0.3, slide = null, delay = 0, attack = 0.005) {
@@ -60,12 +62,22 @@ export function play(name, x, y, z, arg) {
       break; }
     case 'hurt': { o = spatial(x, y, z, 0.5); if (!o) return; tone(o, 330 * R(), 0.16, 'square', 0.12, 160); tone(o, 250 * R(), 0.18, 'sawtooth', 0.06, 120, 0.02); break; }
     case 'block': { o = spatial(x, y, z, 0.5); if (!o) return; tone(o, 520, 0.1, 'square', 0.15, 380); noise(o, 0.06, 0.5, 'bandpass', 2500, null, 0, 3); break; }
-    case 'death': { o = spatial(x, y, z, 0.6); if (!o) return; [392, 311, 233].forEach((f, i) => tone(o, f, 0.22, 'square', 0.12, f * 0.8, i * 0.09)); break; }
+    case 'death': { o = spatial(x, y, z, 0.6); if (!o) return; tone(o, 180 * R(), 0.25, 'sine', 0.5, 60, 0, 0.003); noise(o, 0.2, 0.45, 'lowpass', 900, 200); [392, 311, 233].forEach((f, i) => tone(o, f, 0.2, 'triangle', 0.1, f * 0.8, 0.05 + i * 0.08)); break; }
+    case 'poof': { o = spatial(x, y, z, 0.4); if (!o) return; noise(o, 0.3, 0.6, 'bandpass', 600, 2400, 0, 0.8); tone(o, 500 * R(), 0.12, 'sine', 0.12, 900); break; }
+    case 'gen': { o = spatial(x, y, z, 0.35); if (!o) return; const b = arg ? 1568 : 1319; [b, b * 1.25, b * 1.5].forEach((f, i) => tone(o, f, 0.22, 'sine', 0.12, null, i * 0.05)); break; }
+    case 'bedBreak': { o = spatial(x, y, z, 0.9); if (!o) return; noise(o, 0.35, 0.8, 'bandpass', 900, 300, 0, 0.9); noise(o, 0.5, 0.5, 'highpass', 2500, 900, 0.05); tone(o, 120, 0.3, 'triangle', 0.4, 50); for (let i = 0; i < 4; i++) noise(o, 0.05, 0.35, 'bandpass', 600 + Math.random() * 900, null, 0.12 + i * 0.07 + Math.random() * 0.04, 2); break; }
+    case 'firework': { o = spatial(x, y, z, 0.6); if (!o) return; tone(o, 900, 0.5, 'sine', 0.08, 2400); noise(o, 0.6, 0.8, 'lowpass', 3000, 200, 0.5); for (let i = 0; i < 6; i++) noise(o, 0.04, 0.3, 'highpass', 5000, null, 0.6 + i * 0.06 + Math.random() * 0.05); break; }
+    case 'confetti': { o = spatial(x, y, z, 0.55); if (!o) return; noise(o, 0.08, 0.8, 'highpass', 1500); [784, 988, 1175].forEach((f, i) => tone(o, f, 0.1, 'square', 0.06, null, 0.04 + i * 0.05)); break; }
+    case 'sparkle': { o = spatial(x, y, z, 0.4); if (!o) return; [1568, 2093, 2637, 3136].forEach((f, i) => tone(o, f, 0.18, 'sine', 0.08, null, i * 0.06)); break; }
     case 'bow': { o = spatial(x, y, z, 0.45); if (!o) return; tone(o, 190, 0.18, 'triangle', 0.3, 90); noise(o, 0.12, 0.4, 'bandpass', 3000, 1200, 0, 2); break; }
     case 'xbow': { o = spatial(x, y, z, 0.55); if (!o) return; tone(o, 140, 0.12, 'square', 0.25, 60); noise(o, 0.1, 0.6, 'highpass', 2500); break; }
     case 'arrowHit': { o = spatial(x, y, z, 0.5); if (!o) return; noise(o, 0.06, 0.7, 'lowpass', 1800); tone(o, 600, 0.06, 'square', 0.12, 300); break; }
     case 'arrowBlock': { o = spatial(x, y, z, 0.35); if (!o) return; tone(o, 420 * R(), 0.12, 'triangle', 0.25, 380); break; }
-    case 'explode': { o = spatial(x, y, z, arg ? 1.0 : 0.7); if (!o) return; noise(o, 0.9, 1, 'lowpass', 1600, 80); tone(o, 90, 0.7, 'sine', 0.8, 30); tone(o, 55, 0.9, 'triangle', 0.6, 25, 0.05); break; }
+    case 'explode': { // nứt (cao) + bùm (trầm) + rền + mảnh vỡ rơi lộp độp
+      o = spatial(x, y, z, arg ? 1.0 : 0.7); if (!o) return;
+      noise(o, 0.06, 0.9, 'highpass', 2500); noise(o, 0.9, 1, 'lowpass', 1800, 70); tone(o, 95, 0.7, 'sine', 0.85, 28); tone(o, 55, 1.1, 'triangle', 0.6, 22, 0.05); noise(o, 1.6, 0.35, 'lowpass', 300, 60, 0.15);
+      for (let i = 0; i < 6; i++) noise(o, 0.05, 0.25, 'bandpass', 700 + Math.random() * 1500, null, 0.35 + Math.random() * 0.7, 2);
+      break; }
     case 'fireball': { o = spatial(x, y, z, 0.5); if (!o) return; noise(o, 0.35, 0.6, 'bandpass', 400, 1400, 0, 1); tone(o, 120, 0.3, 'sawtooth', 0.12, 200); break; }
     case 'throw': { o = spatial(x, y, z, 0.35); if (!o) return; noise(o, 0.12, 0.5, 'bandpass', 700, 1800, 0, 1.5); break; }
     case 'fuse': { o = spatial(x, y, z, 0.45); if (!o) return; noise(o, 0.9, 0.35, 'highpass', 3500, 5000); break; }
@@ -93,7 +105,7 @@ export function play(name, x, y, z, arg) {
     case 'bedLost': o = spatial(null, 0, 0, 0.8); [392, 370, 311, 233].forEach((f, i) => tone(o, f, 0.5, 'sawtooth', 0.12, null, i * 0.16)); noise(o, 0.8, 0.5, 'lowpass', 900, 100); break;
     case 'bedWin': o = spatial(null, 0, 0, 0.7); noise(o, 0.5, 0.6, 'lowpass', 2000, 200); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(o, f, 0.25, 'square', 0.12, null, i * 0.07)); break;
     case 'alarm': o = spatial(null, 0, 0, 0.6); for (let i = 0; i < 4; i++) { tone(o, 1100, 0.12, 'square', 0.14, null, i * 0.25); tone(o, 880, 0.12, 'square', 0.14, null, i * 0.25 + 0.12); } break;
-    case 'spawn': o = spatial(null, 0, 0, 0.35); [392, 523, 784].forEach((f, i) => tone(o, f, 0.12, 'sine', 0.2, null, i * 0.05)); break;
+    case 'spawn': o = spatial(x, y, z, 0.4); if (!o) return; [392, 523, 784, 1047].forEach((f, i) => tone(o, f, 0.16, 'sine', 0.18, f * 1.01, i * 0.05)); noise(o, 0.4, 0.2, 'bandpass', 800, 4000, 0, 2); break;
     case 'count': o = spatial(null, 0, 0, 0.4); tone(o, arg ? 1046 : 523, arg ? 0.4 : 0.15, 'square', 0.15); break;
     case 'phase': o = spatial(null, 0, 0, 0.5); [659, 880, 1175].forEach((f, i) => tone(o, f, 0.3, 'triangle', 0.2, null, i * 0.1)); break;
     case 'levelup': o = spatial(null, 0, 0, 0.6); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(o, f, 0.22, 'triangle', 0.22, null, i * 0.07)); break;
