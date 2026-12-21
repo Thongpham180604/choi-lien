@@ -7,91 +7,142 @@ const cl = (v) => (v < 0 ? 0 : v > 255 ? 255 : v | 0);
 function mk(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
 
 // ---------- atlas khối ----------
+// Vân 16×16 vẽ thủ tục, khớp mép (lặp liền), dùng bảng màu bậc thang thay vì nhiễu thô → sắc nét mà không lấm tấm.
 export function buildAtlas() {
-  const cv = mk(256, 256), ctx = cv.getContext('2d');
+  const cv = mk(256, 256), ctx = cv.getContext('2d', { willReadFrequently: true });
   const img = ctx.createImageData(256, 256), D = img.data;
-  const put = (tile, x, y, r, g, b, a = 255) => { const px = (tile % 16) * 16 + x, py = (tile >> 4) * 16 + y, i = (py * 256 + px) * 4; D[i] = cl(r); D[i + 1] = cl(g); D[i + 2] = cl(b); D[i + 3] = a; };
-  const N = (x, y, s) => hash3(x, y, s);
-  const noise = (tile, base, v, s, fn) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = (N(x, y, s) - 0.5) * v; let c = [base[0] + n, base[1] + n, base[2] + n]; if (fn) c = fn(x, y, c, N(x, y, s + 7)) || c; put(tile, x, y, c[0], c[1], c[2], c[3] == null ? 255 : c[3]); } };
-  // 0 cỏ trên
-  noise(0, [92, 168, 66], 34, 1, (x, y, c, r) => r > 0.86 ? [c[0] + 30, c[1] + 34, c[2] + 10] : r < 0.1 ? [c[0] - 18, c[1] - 20, c[2] - 8] : c);
+  const put = (tile, x, y, r, g, b, a = 255) => { x &= 15; y &= 15; const px = (tile % 16) * 16 + x, py = (tile >> 4) * 16 + y, i = (py * 256 + px) * 4; D[i] = cl(r); D[i + 1] = cl(g); D[i + 2] = cl(b); D[i + 3] = a; };
+  const putc = (tile, x, y, c, a) => put(tile, x, y, c[0], c[1], c[2], a == null ? (c[3] == null ? 255 : c[3]) : a);
+  const get = (tile, x, y) => { x &= 15; y &= 15; const i = (((tile >> 4) * 16 + y) * 256 + (tile % 16) * 16 + x) * 4; return [D[i], D[i + 1], D[i + 2], D[i + 3]]; };
+  const N = (x, y, s) => hash3(x & 15, y & 15, s);
+  // nhiễu giá trị lặp theo ô 16 px: cell = cỡ ô lưới (1,2,4,8)
+  const vn = (x, y, cell, s) => {
+    const n = 16 / cell, gx = x / cell, gy = y / cell, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = gx - x0, fy = gy - y0;
+    const h = (a, b) => hash3(((a % n) + n) % n, ((b % n) + n) % n, s * 131 + cell);
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    return (h(x0, y0) * (1 - sx) + h(x0 + 1, y0) * sx) * (1 - sy) + (h(x0, y0 + 1) * (1 - sx) + h(x0 + 1, y0 + 1) * sx) * sy;
+  };
+  const fbm = (x, y, s, w = [0.5, 0.3, 0.2]) => vn(x + 0.5, y + 0.5, 8, s) * w[0] + vn(x + 0.5, y + 0.5, 4, s + 1) * w[1] + vn(x + 0.5, y + 0.5, 2, s + 2) * w[2];
+  const pal = (...hs) => hs.map(hx);
+  const pick = (P, t) => P[Math.max(0, Math.min(P.length - 1, Math.floor(t * P.length)))];
+  const shadeC = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const fill = (tile, fn) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = fn(x, y); if (c) putc(tile, x, y, c); } };
+  // viền vát kiểu khối chế tác: sáng trên-trái, tối dưới-phải
+  const bevel = (tile, k1 = 1.18, k2 = 0.72, w = 1) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = get(tile, x, y); let k = 1; if (x < w || y < w) k = k1; if (x > 15 - w || y > 15 - w) k = k2; if (k !== 1) putc(tile, x, y, shadeC(c, k), c[3]); } };
+
+  // 0 cỏ trên: cụm lá cỏ 4 sắc + vài ngọn sáng
+  const GR = pal('#3f7d2e', '#4c9236', '#58a33d', '#66b445', '#79c553');
+  fill(0, (x, y) => { const t = fbm(x, y, 11) * 0.75 + N(x, y, 12) * 0.25; let c = pick(GR, t * 1.05 - 0.02); if (N(x, y, 13) > 0.93) c = GR[4]; if (N(x, y, 14) < 0.05) c = GR[0]; return c; });
   // 2 đất
-  noise(2, [134, 94, 62], 30, 2, (x, y, c, r) => r > 0.9 ? [c[0] - 28, c[1] - 22, c[2] - 16] : r < 0.06 ? [150, 140, 128] : c);
-  // 1 cỏ cạnh = đất + viền cỏ lượn sóng
+  const DI = pal('#6b4a30', '#7c573a', '#8b6444', '#98704d');
+  fill(2, (x, y) => { const t = fbm(x, y, 21) * 0.7 + N(x, y, 22) * 0.3; return pick(DI, t); });
+  for (let k = 0; k < 5; k++) { const x = (N(k, 1, 23) * 16) | 0, y = (N(k, 2, 23) * 16) | 0; putc(2, x, y, hx('#a88866')); putc(2, x + 1, y, hx('#b9997a')); putc(2, x, y + 1, hx('#5a3e28')); putc(2, x + 1, y + 1, hx('#6b4a30')); }
+  // 1 cỏ cạnh: đất + mép cỏ rủ xuống không đều + bóng dưới mép
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const edge = 3 + ((N(x, 0, 3) * 2.6) | 0); const n = (N(x, y, 4) - 0.5) * 30;
-    if (y < edge) put(1, x, y, 92 + n, 168 + n + (y === edge - 1 ? -22 : 0), 66 + n * 0.5); else { const r = N(x, y, 2); put(1, x, y, 134 + n - (r > 0.9 ? 26 : 0), 94 + n - (r > 0.9 ? 22 : 0), 62 + n); }
+    const edge = 3 + Math.round(vn(x + 0.5, 0.5, 4, 31) * 2 + N(x, 0, 32) * 1.6);
+    if (y < edge) { const t = fbm(x, y, 11) * 0.7 + N(x, y, 33) * 0.3; putc(1, x, y, y === edge - 1 ? GR[0] : pick(GR, t * 0.9 + (y === 0 ? 0.15 : 0))); }
+    else putc(1, x, y, y === edge ? shadeC(get(2, x, y), 0.78) : get(2, x, y));
   }
-  // 3 đá tự nhiên
-  noise(3, [128, 130, 136], 26, 5, (x, y, c, r) => { const k = N(x >> 1, y >> 1, 6); return k > 0.8 ? [c[0] - 22, c[1] - 22, c[2] - 20] : k < 0.12 ? [c[0] + 16, c[1] + 16, c[2] + 18] : c; });
-  // 4 đá khối (viên vát cạnh)
-  noise(4, [150, 152, 158], 14, 7, (x, y, c) => { const e = x === 0 || y === 0, d = x === 15 || y === 15; return e ? [c[0] + 26, c[1] + 26, c[2] + 26] : d ? [c[0] - 34, c[1] - 34, c[2] - 30] : (x === 7 && y > 0 && y < 15 && false) ? c : c; });
-  for (let i = 3; i < 13; i++) { put(4, i, 3, 175, 177, 183); put(4, i, 12, 118, 120, 126); put(4, 3, i, 175, 177, 183); put(4, 12, i, 118, 120, 126); }
-  // 5 ván gỗ: 4 tấm ngang
-  noise(5, [176, 128, 74], 16, 8, (x, y, c) => { const p = y & 3; const seam = p === 3; const off = ((y >> 2) * 5) % 16; const nail = (x === (off + 1) % 16 || x === (off + 13) % 16) && p === 1; return seam ? [c[0] - 46, c[1] - 40, c[2] - 30] : nail ? [92, 64, 40] : [c[0] + Math.sin(x * 0.9 + (y >> 2) * 2) * 8, c[1] + Math.sin(x * 0.9 + (y >> 2) * 2) * 6, c[2]]; });
-  // 6 thân cây cạnh, 7 mặt cắt
-  noise(6, [104, 76, 50], 20, 9, (x, y, c, r) => (x % 4 === 0 || r > 0.88) ? [c[0] - 26, c[1] - 20, c[2] - 14] : c);
-  noise(7, [184, 144, 92], 12, 10, (x, y, c) => { const d = Math.hypot(x - 7.5, y - 7.5); if (d > 7) return [104, 76, 50]; return (Math.round(d) % 3 === 0) ? [c[0] - 30, c[1] - 26, c[2] - 20] : c; });
-  // 8 lá (lỗ hổng)
-  noise(8, [66, 142, 60], 16, 11, (x, y, c) => { const k = N(x >> 1, y >> 1, 12); return k < 0.1 ? [0, 0, 0, 0] : k > 0.78 ? [c[0] + 22, c[1] + 30, c[2] + 10] : k < 0.3 ? [c[0] - 16, c[1] - 22, c[2] - 10] : c; });
-  // 9 cát
-  noise(9, [226, 204, 146], 22, 12, (x, y, c, r) => r > 0.92 ? [c[0] - 30, c[1] - 30, c[2] - 26] : c);
-  // 10/11 sa thạch
-  noise(10, [222, 196, 132], 12, 13, (x, y, c) => (x === 0 || y === 0 || x === 15 || y === 15) ? [c[0] - 24, c[1] - 24, c[2] - 20] : c);
-  noise(11, [214, 186, 124], 12, 14, (x, y, c) => (y === 3 || y === 12) ? [c[0] - 30, c[1] - 30, c[2] - 24] : (y < 3) ? [c[0] + 12, c[1] + 12, c[2] + 10] : c);
-  // 12 hắc ngọc: tím sẫm vân pha lê
-  noise(12, [40, 26, 64], 18, 15, (x, y, c, r) => { const k = Math.abs(Math.sin(x * 0.7 + y * 1.3) + Math.cos(y * 0.5 - x * 0.9)); return k < 0.18 ? [138, 92, 220] : r > 0.93 ? [96, 66, 160] : c; });
-  // 13 kính (trong mờ, khung)
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const f = x === 0 || y === 0 || x === 15 || y === 15; const gl = (x - y === 4 || x - y === 5 || x - y === -6) && x > 1 && x < 14; put(13, x, y, f ? 190 : 214, f ? 226 : 240, f ? 240 : 255, f ? 255 : gl ? 140 : 54); }
-  // 14 lõi đảo (đá gốc, không phá được)
-  noise(14, [70, 70, 78], 46, 16, (x, y, c, r) => r > 0.7 ? [c[0] - 30, c[1] - 30, c[2] - 26] : c);
-  // 16..19 len đội, 30 len trắng
-  const wool = (tile, col) => { const b = hx(col); noise(tile, b, 18, 17 + tile, (x, y, c) => { const k = ((x + (y >> 1)) % 4 === 0) ? -18 : ((x + y) % 4 === 2 ? 10 : 0); return [c[0] + k, c[1] + k, c[2] + k]; }); };
-  TEAMS.forEach((t, i) => wool(16 + i, t.col)); wool(30, '#eef0f2');
-  // 20/21 tuyết
-  noise(20, [240, 246, 252], 10, 21, (x, y, c, r) => r > 0.9 ? [214, 226, 240] : c);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = 4 + ((N(x, 0, 22) * 2.4) | 0); const n = (N(x, y, 23) - 0.5) * 20; if (y < edge) put(21, x, y, 240 + n * 0.3, 246 + n * 0.3, 252); else put(21, x, y, 134 + n, 94 + n, 62 + n); }
-  // 22 băng
-  noise(22, [150, 200, 246], 16, 24, (x, y, c) => ((x + y * 2) % 11 === 0) ? [220, 240, 255] : c);
-  // 23/24 bazan
-  noise(23, [96, 88, 98], 18, 25, (x, y, c) => (Math.hypot(x - 7.5, y - 7.5) % 5 < 0.8) ? [c[0] - 16, c[1] - 16, c[2] - 14] : c);
-  noise(24, [88, 80, 90], 16, 26, (x, y, c) => (x % 5 === 0) ? [c[0] - 18, c[1] - 18, c[2] - 16] : c);
-  // 25 đá nham phát sáng
-  noise(25, [70, 30, 26], 20, 27, (x, y, c) => { const k = Math.sin(x * 0.8 + N(x, y, 28) * 2) + Math.cos(y * 0.7); return k > 1.1 ? [255, 150, 40] : k > 0.7 ? [220, 80, 30] : c; });
-  // 26/27 bệ máy (kim loại có rãnh)
-  noise(26, [96, 102, 112], 10, 29, (x, y, c) => { const e = x < 2 || y < 2 || x > 13 || y > 13; const g = (x === 5 || x === 10 || y === 5 || y === 10) && !e; return e ? [c[0] + 24, c[1] + 24, c[2] + 26] : g ? [60, 64, 72] : c; });
-  noise(27, [86, 90, 100], 10, 30, (x, y, c) => (y < 2) ? [140, 146, 156] : (y > 13) ? [56, 60, 68] : (x % 4 === 1 && y > 4 && y < 12) ? [60, 230, 255] : c);
-  // 28 gạch đá
-  noise(28, [120, 122, 126], 14, 31, (x, y, c) => { const row = y >> 2, off = (row & 1) * 4; return (y % 4 === 3 || (x + off) % 8 === 7) ? [c[0] - 34, c[1] - 34, c[2] - 32] : c; });
-  // 29 mỏ pha lê
-  noise(29, [70, 80, 100], 20, 32, (x, y, c) => { const k = N(x >> 1, y >> 1, 33); return k > 0.72 ? [80 + k * 120, 220, 255] : c; });
+  // 3 đá tự nhiên: mảng lớn mềm + vết nứt mảnh
+  const ST = pal('#6e7178', '#7c8088', '#8a8e96', '#989ca4', '#a7abb2');
+  fill(3, (x, y) => pick(ST, fbm(x, y, 41, [0.45, 0.35, 0.2]) * 1.1 - 0.05));
+  for (let k = 0; k < 3; k++) { let x = N(k, 0, 42) * 16, y = N(k, 1, 42) * 16, a = N(k, 2, 42) * 6.28; for (let i = 0; i < 6; i++) { putc(3, x | 0, y | 0, shadeC(ST[0], 0.85)); putc(3, (x | 0) + 1, y | 0, ST[3]); a += (N(k, i, 43) - 0.5) * 1.4; x += Math.cos(a); y += Math.sin(a); } }
+  // 4 đá khối (mua được): khối đá đẽo có viền vát + ô khắc giữa
+  const RK = pal('#80858d', '#8c9199', '#979ca4', '#a2a7ae');
+  fill(4, (x, y) => pick(RK, fbm(x, y, 51) * 0.6 + N(x, y, 52) * 0.4));
+  bevel(4, 1.2, 0.68);
+  for (let i = 3; i < 13; i++) { putc(4, i, 3, shadeC(RK[0], 0.82)); putc(4, 3, i, shadeC(RK[0], 0.82)); putc(4, i, 12, shadeC(RK[3], 1.12)); putc(4, 12, i, shadeC(RK[3], 1.12)); }
+  // 5 ván gỗ: 4 tấm, vân gỗ chạy ngang, mạch nối so le, mỗi tấm sắc hơi khác
+  const PL = pal('#8a5c32', '#9b6a3b', '#ab7845', '#ba8650');
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const row = y >> 2, p = y & 3, joint = (row * 7 + 3) % 16; const bk = 0.94 + N(row, x < joint ? 0 : 1, 54) * 0.12;
+    const grain = vn(x * 0.35 + 0.5, row * 4 + 0.5, 4, 55 + row) * 0.6 + N(x, y, 56) * 0.4; let c = pick(PL, grain);
+    if (p === 3) c = shadeC(PL[0], 0.66); else if (p === 0) c = shadeC(c, 1.08);
+    if (x === joint && p !== 3) c = shadeC(PL[0], 0.72);
+    putc(5, x, y, shadeC(c, bk));
+  }
+  // 6 thân cây cạnh: vỏ có rãnh dọc; 7 mặt cắt: vòng tuổi + vỏ viền
+  const BK = pal('#4a3320', '#5b3f27', '#6b4b2f', '#7a5737');
+  fill(6, (x, y) => { const g = vn(x + 0.5, y * 0.25 + 0.5, 4, 61) * 0.5 + N(x, 0, 62) * 0.3 + N(x, y, 63) * 0.2; let c = pick(BK, g); if ((x + Math.round(vn(0.5, y + 0.5, 4, 64) * 2)) % 4 === 0) c = shadeC(BK[0], 0.8); return c; });
+  const RG = pal('#a47a4a', '#b88b55', '#c89a62');
+  fill(7, (x, y) => { if (Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 6.6) return pick(BK, N(x, y, 65)); const d = Math.hypot(x - 7.5, y - 7.5) + (vn(x + 0.5, y + 0.5, 4, 66) - 0.5) * 0.9; const ring = Math.floor(d * 0.85) % 2; let c = ring ? RG[1] : RG[2]; if (Math.floor(d * 0.85) !== Math.floor((d + 0.45) * 0.85)) c = shadeC(RG[0], 0.86); if (d < 1) c = shadeC(RG[0], 0.9); return shadeC(c, 0.97 + N(x, y, 67) * 0.06); });
+  // 8 lá: chùm lá 4 sắc, lỗ thủng thưa
+  const LF = pal('#2f6a2a', '#3b7d32', '#4a913b', '#5ea547');
+  fill(8, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, 81); const h = N(x, y, 82); if (h < 0.09 && k < 0.5) return [0, 0, 0, 0]; let c = pick(LF, k * 0.7 + h * 0.3); if (h > 0.92) c = shadeC(LF[3], 1.15); return c; });
+  // 9 cát: hạt mịn + gợn sóng nhẹ
+  const SA = pal('#d8be84', '#e0c78f', '#e7d09b', '#eed9a8');
+  fill(9, (x, y) => { const w = Math.sin((x * 0.5 + y + vn(x + 0.5, y + 0.5, 8, 91) * 3) * 1.1) * 0.12; return pick(SA, N(x, y, 92) * 0.55 + w + 0.25); });
+  // 10/11 sa thạch (khối chịu nổ): đá vàng nhạt rỗ nhỏ, cạnh vát, mặt bên có dải
+  const SS = pal('#cdb57c', '#d8c088', '#e1ca94', '#e9d3a0');
+  fill(10, (x, y) => { let c = pick(SS, fbm(x, y, 101) * 0.6 + N(x, y, 102) * 0.4); if (N(x, y, 103) > 0.94) c = shadeC(SS[0], 0.8); return c; });
+  bevel(10, 1.1, 0.8);
+  fill(11, (x, y) => { let c = pick(SS, fbm(x, y, 111) * 0.6 + N(x, y, 112) * 0.4); if (N(x, y, 113) > 0.95) c = shadeC(SS[0], 0.8); if (y === 0) c = shadeC(c, 1.12); if (y === 3 || y === 15) c = shadeC(SS[0], 0.78); if (y === 4) c = shadeC(c, 1.08); return c; });
+  // 12 hắc ngọc: đen tím, mặt kính có vệt sáng tím chéo
+  const OB = pal('#160f26', '#1f1535', '#291c45', '#342456');
+  fill(12, (x, y) => { let c = pick(OB, fbm(x, y, 121) * 0.75 + N(x, y, 122) * 0.25); const v = vn(x + 0.5, y + 0.5, 4, 123); if (v > 0.66) c = mixC(c, hx('#7446c4'), Math.min(1, (v - 0.66) * 2.4)); const st = (x - y + 32) % 11; if (st === 0 && v > 0.4) c = mixC(c, hx('#b48cff'), 0.55); if (N(x, y, 124) > 0.97) c = hx('#c7a8ff'); return c; });
+  // 13 kính: khung góc + vệt phản chiếu, gần trong suốt
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const f = x === 0 || y === 0 || x === 15 || y === 15; const corner = (x < 3 || x > 12) && (y < 3 || y > 12) && f;
+    const st = (x + y === 9 || x + y === 10 || x + y === 13) && x > 1 && y > 1 && x < 14 && y < 14;
+    put(13, x, y, f ? 196 : 222, f ? 228 : 242, f ? 240 : 255, corner ? 255 : f ? 200 : st ? 150 : 38);
+  }
+  // 14 lõi đảo (đá gốc): hỗn độn tối
+  const CO = pal('#2c2c33', '#3c3c45', '#4d4d57', '#62626d');
+  fill(14, (x, y) => pick(CO, vn(x + 0.5, y + 0.5, 2, 141) * 0.6 + N(x, y, 142) * 0.4));
+  // 16..19 len đội + 30 len trắng: mũi đan chữ V thành hàng, mềm
+  const wool = (tile, col) => { const b = hx(col); fill(tile, (x, y) => { const sx = x & 3, row = (y + (x >> 2 & 1) * 2) & 3; let k = 1; if (row === 0) k = sx === 0 || sx === 3 ? 0.86 : 1.08; else if (row === 1) k = sx === 1 || sx === 2 ? 1.12 : 0.97; else if (row === 3) k = 0.88; k += (N(x, y, tile * 7) - 0.5) * 0.08 + (vn(x + 0.5, y + 0.5, 8, tile) - 0.5) * 0.08; return shadeC(b, k); }); };
+  TEAMS.forEach((t, i) => wool(16 + i, t.col)); wool(30, '#e9ecef');
+  // 20 tuyết trên, 21 tuyết cạnh
+  const SN = pal('#dfe8f3', '#e9f0f8', '#f2f7fc', '#fbfdff');
+  fill(20, (x, y) => pick(SN, fbm(x, y, 201) * 0.6 + N(x, y, 202) * 0.4));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = 4 + Math.round(vn(x + 0.5, 0.5, 4, 211) * 2 + N(x, 0, 212) * 1.2); if (y < edge) putc(21, x, y, get(20, x, y)); else putc(21, x, y, y === edge ? shadeC(get(2, x, y), 0.8) : get(2, x, y)); }
+  // 22 băng: xanh nhạt, vệt nứt trắng chéo
+  const IC = pal('#86b9ea', '#93c4f0', '#a2cff5', '#b2dafa');
+  fill(22, (x, y) => { let c = pick(IC, fbm(x, y, 221) * 0.8 + N(x, y, 222) * 0.2); const d = (x * 2 + y + 16) % 13; if (d === 0) c = hx('#e4f4ff'); if (d === 1) c = shadeC(c, 1.06); return c; });
+  // 23/24 bazan: mặt trên lục giác mờ, cạnh cột dọc
+  const BA = pal('#3e3a44', '#4a4551', '#56505e', '#625b6b');
+  { const seeds = []; for (let k = 0; k < 6; k++) seeds.push([N(k, 0, 233) * 16, N(k, 1, 233) * 16, k]);
+    fill(23, (x, y) => { let d1 = 1e9, d2 = 1e9, id = 0; for (const [sx, sy, k] of seeds) for (let ox = -16; ox <= 16; ox += 16) for (let oy = -16; oy <= 16; oy += 16) { const d = Math.hypot(x + 0.5 - sx - ox, y + 0.5 - sy - oy); if (d < d1) { d2 = d1; d1 = d; id = k; } else if (d < d2) d2 = d; } if (d2 - d1 < 1.1) return shadeC(BA[0], 0.75); const c = pick(BA, 0.25 + N(id, 3, 234) * 0.5 + (N(x, y, 232) - 0.5) * 0.3); return d2 - d1 < 2 ? shadeC(c, 1.1) : c; }); }
+  fill(24, (x, y) => { const c = pick(BA, vn(x + 0.5, y * 0.2 + 0.5, 4, 241) * 0.6 + N(x, y, 242) * 0.4); return x % 5 === 0 ? shadeC(BA[0], 0.78) : x % 5 === 1 ? shadeC(c, 1.08) : c; });
+  // 25 đá nham phát sáng: đá tối, khe dung nham cam vàng
+  fill(25, (x, y) => { const v = vn(x + 0.5, y + 0.5, 4, 251) * 0.7 + vn(x + 0.5, y + 0.5, 2, 252) * 0.3; const crack = Math.abs(v - 0.5); return crack < 0.05 ? hx('#ffd060') : crack < 0.1 ? hx('#ff8a20') : crack < 0.14 ? hx('#b8401a') : pick(pal('#2a1414', '#361a18', '#42201c'), N(x, y, 253)); });
+  // 26/27 bệ máy phát: kim loại rãnh
+  const MT = pal('#5a606c', '#646b78', '#6f7684');
+  fill(26, (x, y) => { const e = x < 2 || y < 2 || x > 13 || y > 13; const g = (x === 5 || x === 10 || y === 5 || y === 10) && !e; return e ? shadeC(pick(MT, N(x, y, 261)), 1.3) : g ? shadeC(MT[0], 0.7) : pick(MT, N(x, y, 262) * 0.6 + 0.2); });
+  bevel(26, 1.1, 0.75);
+  fill(27, (x, y) => y < 2 ? shadeC(MT[2], 1.35) : y > 13 ? shadeC(MT[0], 0.7) : (x % 4 === 1 && y > 4 && y < 12) ? (y === 5 || y === 11 ? hx('#2aa8c8') : hx('#6ff0ff')) : pick(MT, N(x, y, 271)));
+  // 28 gạch đá: viên so le, vữa tối, cạnh sáng
+  const BR = pal('#767a80', '#82868c', '#8e9298');
+  fill(28, (x, y) => { const row = y >> 2, off = (row & 1) * 4, bx = (x + off) & 7, by = y & 3; if (by === 3 || bx === 7) return shadeC(BR[0], 0.62); let c = pick(BR, N((x + off) >> 3, row, 281) * 0.5 + N(x, y, 282) * 0.5); if (by === 0 || bx === 0) c = shadeC(c, 1.12); if (by === 2) c = shadeC(c, 0.92); return c; });
+  // 29 mỏ pha lê: đá + tinh thể xanh lam có điểm sáng
+  fill(29, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, 291); if (k > 0.66) { const t = (k - 0.66) * 3; return t > 0.7 ? hx('#e6fdff') : t > 0.35 ? hx('#5ee9ff') : hx('#1f8fb0'); } return pick(pal('#3e4656', '#4a5364', '#566073'), N(x, y, 292)); });
   // 31 bẫy gai (mặt trên)
-  noise(31, [90, 92, 98], 10, 34, (x, y, c) => ((x % 4 === 1 || x % 4 === 2) && (y % 4 === 1 || y % 4 === 2)) ? ((x % 4 === 1 && y % 4 === 1) ? [230, 232, 236] : [160, 164, 170]) : c);
+  fill(31, (x, y) => { const sx = x & 3, sy = y & 3; if ((sx === 1 || sx === 2) && (sy === 1 || sy === 2)) return sx === 1 && sy === 1 ? hx('#eef1f4') : sx === 2 && sy === 2 ? hx('#7a8088') : hx('#b8bec6'); return pick(pal('#4c5058', '#555a62'), N(x, y, 311)); });
   // 32/33 đá rêu
-  noise(32, [96, 130, 78], 30, 35, (x, y, c, r) => r < 0.3 ? [124, 126, 130] : c);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const n = (N(x, y, 36) - 0.5) * 24; const moss = y < 3 + N(x, 0, 37) * 4; put(33, x, y, moss ? 96 + n : 126 + n, moss ? 134 + n : 128 + n, moss ? 76 + n : 134 + n); }
-  // 34 đèn đá
-  noise(34, [250, 214, 120], 30, 38, (x, y, c, r) => r < 0.25 ? [200, 140, 60] : r > 0.8 ? [255, 246, 200] : c);
+  fill(32, (x, y) => { const m = vn(x + 0.5, y + 0.5, 4, 321) * 0.7 + N(x, y, 322) * 0.3; return m > 0.45 ? pick(GR, (m - 0.45) * 1.6) : get(3, x, y); });
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = 2 + Math.round(vn(x + 0.5, 0.5, 4, 331) * 4); const m = y < edge || (y < edge + 3 && N(x, y, 332) > 0.7); putc(33, x, y, m ? pick(GR, N(x, y, 333) * 0.6) : get(3, x, y)); }
+  // 34 đèn đá: khối phát sáng ấm có lõi
+  fill(34, (x, y) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); const v = vn(x + 0.5, y + 0.5, 4, 341); if (d > 6.5) return hx('#b07a2a'); return v > 0.6 ? hx('#fff6cf') : v > 0.4 ? hx('#ffe08a') : hx('#f0b850'); });
   // 35 mỏ ngọc lục
-  noise(35, [70, 84, 76], 20, 39, (x, y, c) => { const k = N(x >> 1, y >> 1, 40); return k > 0.74 ? [40, 220 + k * 30, 110] : c; });
-  // 36 khối sắt, 37 khối vàng
-  noise(36, [214, 220, 228], 10, 41, (x, y, c) => (x === 0 || y === 0) ? [244, 248, 252] : (x === 15 || y === 15) ? [150, 156, 166] : (y === 7 && x > 2 && x < 13) ? [180, 186, 196] : c);
-  noise(37, [250, 204, 60], 12, 42, (x, y, c) => (x === 0 || y === 0) ? [255, 240, 150] : (x === 15 || y === 15) ? [196, 140, 20] : (y === 7 && x > 2 && x < 13) ? [220, 170, 40] : c);
-  // 38 mây
-  noise(38, [246, 248, 252], 8, 43);
-  // 40..47 vết nứt (đen, trong suốt)
+  fill(35, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, 351); if (k > 0.68) { const t = (k - 0.68) * 3.2; return t > 0.7 ? hx('#c8ffdc') : t > 0.35 ? hx('#38e07b') : hx('#14904a'); } return pick(pal('#3c4842', '#47544d', '#526158'), N(x, y, 352)); });
+  // 36 khối sắt / 37 khối vàng: tấm kim loại bóng có rãnh
+  const metal = (tile, P) => { fill(tile, (x, y) => { let c = pick(P, 0.35 + (vn(x + 0.5, y + 0.5, 8, tile) - 0.5) * 0.5 + (x + y < 12 ? 0.15 : 0)); if (y === 7 && x > 1 && x < 14) c = shadeC(P[0], 0.85); if (y === 8 && x > 1 && x < 14) c = shadeC(P[3], 1.05); return c; }); bevel(tile, 1.15, 0.7); };
+  metal(36, pal('#b9c0c9', '#ccd2da', '#dde2e8', '#eef1f5')); metal(37, pal('#e3a91c', '#f2be2e', '#fbd04a', '#ffe27a'));
+  // 38 mây đặc
+  fill(38, (x, y) => pick(pal('#e8edf4', '#f0f4f8', '#f8fafc'), fbm(x, y, 381)));
+  // 40..47 vết nứt: các tia nứt từ tâm lan dần ra (đen trong suốt)
   for (let s = 0; s < 8; s++) {
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) put(40 + s, x, y, 0, 0, 0, 0);
-    const cracks = 2 + s * 2;
-    for (let k = 0; k < cracks; k++) { let x = 8 + (N(k, s, 50) - 0.5) * 6, y = 8 + (N(k, s, 51) - 0.5) * 6; const a = N(k, 0, 52) * 6.28; const len = 3 + s + N(k, s, 53) * 4; let ang = a;
-      for (let i = 0; i < len; i++) { put(40 + s, Math.max(0, Math.min(15, x | 0)), Math.max(0, Math.min(15, y | 0)), 20, 16, 14, 230); ang += (N(k, i, 54) - 0.5) * 1.2; x += Math.cos(ang); y += Math.sin(ang); } }
+    fill(40 + s, () => [0, 0, 0, 0]);
+    const rays = 3 + s; const len = 2 + s * 1.15;
+    for (let k = 0; k < rays; k++) { let x = 7.5 + (N(k, 9, 401) - 0.5) * 2, y = 7.5 + (N(k, 8, 401) - 0.5) * 2, a = k / rays * 6.283 + N(k, 0, 402) * 0.8; for (let i = 0; i < len; i++) { put(40 + s, x | 0, y | 0, 18, 14, 12, 210); if (i > 1 && N(k, i, 404) > 0.75) put(40 + s, (x | 0) + 1, y | 0, 18, 14, 12, 150); a += (N(k, i, 403) - 0.5) * 0.9; x += Math.cos(a); y += Math.sin(a); if (x < 0 || y < 0 || x > 15.9 || y > 15.9) break; } }
   }
   // 48/49 thùng nổ: cạnh sọc cảnh báo, trên có ngòi
-  noise(48, [196, 52, 40], 14, 55, (x, y, c) => (y >= 6 && y <= 9) ? (((x + y) >> 1) % 2 ? [30, 30, 34] : [250, 206, 40]) : (y === 0 || y === 15 || x === 0 || x === 15) ? [120, 30, 24] : c);
-  noise(49, [176, 46, 36], 14, 56, (x, y, c) => (Math.hypot(x - 7.5, y - 7.5) < 2.5) ? [40, 40, 40] : (x === 0 || y === 0 || x === 15 || y === 15) ? [120, 30, 24] : c);
-  // 50..53 chăn giường theo đội, 54 gối
-  TEAMS.forEach((t, i) => { const b = hx(t.col); noise(50 + i, b, 14, 57 + i, (x, y, c) => (x === 2 || x === 13) ? [c[0] * 0.75, c[1] * 0.75, c[2] * 0.75] : ((y % 6) === 2 && x > 3 && x < 12) ? [c[0] + 30, c[1] + 30, c[2] + 30] : c); });
-  noise(54, [244, 244, 236], 8, 61, (x, y, c) => (x === 0 || x === 15 || y === 0 || y === 15) ? [214, 214, 206] : c);
+  fill(48, (x, y) => { if (y >= 6 && y <= 9) return ((x + y) >> 1) % 2 ? hx('#26262c') : hx('#f5c82a'); if (y === 5 || y === 10) return hx('#5a1410'); const c = pick(pal('#a8302a', '#b8382f', '#c64036'), N(x, y, 481) * 0.5 + vn(x + 0.5, y + 0.5, 4, 482) * 0.5); return (x === 0 || x === 15) ? shadeC(c, 0.7) : y === 0 ? shadeC(c, 1.15) : y === 15 ? shadeC(c, 0.7) : c; });
+  fill(49, (x, y) => { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 2.2) return hx('#2a2a2e'); if (d < 3) return hx('#d9d2c0'); const c = pick(pal('#a02c26', '#b0342d', '#be3c34'), N(x, y, 491)); return (x === 0 || y === 0 || x === 15 || y === 15) ? shadeC(c, 0.7) : c; });
+  // 50..53 chăn giường theo đội (sọc chần bông), 54 gối
+  TEAMS.forEach((t, i) => { const b = hx(t.col); fill(50 + i, (x, y) => { let k = 1 + (N(x, y, 501 + i) - 0.5) * 0.06; if (x === 1 || x === 14) k = 0.72; else if ((y % 5) === 2) k = 1.16; else if ((y % 5) === 3) k = 0.9; return shadeC(b, k); }); });
+  fill(54, (x, y) => (x === 0 || x === 15 || y === 0 || y === 15) ? hx('#d4d6d0') : shadeC(hx('#f4f4ee'), 1 - Math.hypot(x - 7.5, y - 7.5) * 0.012));
   // 254 bóng tròn mờ
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; put(254, x, y, 0, 0, 0, cl(Math.max(0, 1 - d) * 1.6 * 150)); }
   // 255 trắng tinh (cho mô hình tô màu theo đỉnh)

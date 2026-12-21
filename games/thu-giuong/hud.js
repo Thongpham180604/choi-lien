@@ -5,6 +5,15 @@ import { G } from './world.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const resIcon = (atlas, i) => itemIcon(atlas, ['iron', 'gold', 'crys', 'gem'][i]);
+// biểu tượng vector nhỏ (sắc nét ở mọi DPR, không phụ thuộc emoji của từng máy)
+export const ICO = {
+  bed: '<svg viewBox="0 0 16 12" aria-hidden="true"><path fill="currentColor" d="M1 1h2v5h12v5h-2V9H3v2H1zM4 3h4v3H4zM9 4h5a1 1 0 0 1 1 1v1H9z"/></svg>',
+  bedx: '<svg viewBox="0 0 16 12" aria-hidden="true"><path fill="currentColor" opacity=".45" d="M1 1h2v5h12v5h-2V9H3v2H1z"/><path stroke="currentColor" stroke-width="2" d="M5 1l7 7M12 1L5 8"/></svg>',
+  skull: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1h8v1h1v5h-1v2H8v2H4V9H2V7H1V2h1zm1 3v2h2V4zm4 0v2h2V4zM5 7v1h2V7z"/></svg>',
+  shield: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1h10v5c0 3-3 5-5 6-2-1-5-3-5-6z"/></svg>',
+  clock: '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path stroke="currentColor" stroke-width="1.6" d="M6 3v3.4l2 1.4"/></svg>',
+  pause: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 2h2v8H3zm4 0h2v8H7z"/></svg>',
+};
 export const fmtT = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
 export class Hud {
@@ -12,26 +21,26 @@ export class Hud {
     this.v = view; this.hi = hi; this.app = app; this.last = {}; this.annT = 0;
     view.innerHTML = `
       <div class="hurt"></div><div class="vig"></div>
-      <div class="topl"><div class="res"></div><div class="tm"><b></b><span></span></div></div>
+      <div class="topl"><div class="res"></div><div class="tm">${ICO.clock}<b></b><span></span></div></div>
       <div class="teams"></div>
-      <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">⏸</button><canvas class="mm" width="132" height="132"></canvas></div>
+      <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">${ICO.pause}</button><canvas class="mm" width="132" height="132"></canvas></div>
       <div class="feed"></div>
       <div class="xh"><i></i><b class="hm"></b><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg></div>
       <div class="ann"><b></b><span></span></div>
       <div class="pop"></div>
       <div class="prompt"></div>
       <div class="bottom"><div class="eff"></div><div class="hpbar"><div class="hearts"></div><div class="arm"></div></div><div class="iname"></div><div class="hb"></div></div>
-      <div class="dead" hidden><h2></h2><p></p></div>
+      <div class="dead" hidden><div class="dbox"><h2></h2><p class="dby"></p><div class="dcd"><svg viewBox="0 0 60 60"><circle class="bg" cx="30" cy="30" r="26"/><circle class="fg" cx="30" cy="30" r="26" pathLength="100"/></svg><b></b></div><p class="dp"></p></div></div>
       <div class="sb" hidden></div>
       <div class="tip" hidden></div>`;
     const q = (s) => view.querySelector(s);
-    this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), arm: q('.arm'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead p'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
+    this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), arm: q('.arm'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead .dp'), deadBy: q('.dead .dby'), deadN: q('.dcd b'), deadR: q('.dcd .fg'), deadC: q('.dcd'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
     this.el.pbtn.addEventListener('click', () => app.openPause());
     this.el.pbtn.addEventListener('touchend', (e) => { e.preventDefault(); app.openPause(); });
     // thanh vật phẩm
     this.slots = [];
     for (let i = 0; i < 9; i++) { const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<img alt=""><b></b><i></i><em>' + (i + 1) + '</em>'; s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); app.selectSlot(hi, i); }); this.el.hb.appendChild(s); this.slots.push(s); }
-    this.el.res.innerHTML = RES.map((r, i) => `<span class="rc r${i}"><img src="${resIcon(app.atlas, i)}" alt=""><b>0</b></span>`).join('');
+    this.el.res.innerHTML = RES.map((r, i) => `<span class="rc r${i}" title="${T(r.vi, r.en)}"><img src="${resIcon(app.atlas, i)}" alt=""><b>0</b></span>`).join('');
     this.resB = [...this.el.res.querySelectorAll('b')];
     this.el.hearts.innerHTML = '<i></i>'.repeat(10); this.hearts = [...this.el.hearts.children];
     this.mmImg = null; this.hurtV = 0; this.feedItems = [];
@@ -54,17 +63,17 @@ export class Hud {
     const ts = fmtT(g.time); if (L.ts !== ts) { L.ts = ts; el.tm.textContent = ts; const nx = PHASES[g.phase + 1]; el.tmn.textContent = !g.cfg.noPhases && nx ? T(nx.vi, nx.en) + ' ' + fmtT(nx.t / (g.cfg.phaseMul || 1) - g.time) : ''; }
     // đội
     const tk = g.teams.map((Tm) => Tm ? Tm.id + ':' + (Tm.bed ? 1 : 0) + ':' + (Tm.alive ? 1 : 0) + ':' + Tm.players.filter((q) => q.alive).length : '').join('|');
-    if (L.tk !== tk) { L.tk = tk; el.teams.innerHTML = g.teams.filter(Boolean).map((Tm) => { const n = Tm.players.filter((q) => q.alive).length; const tt = TEAMS[Tm.id]; return `<span class="tp${Tm.alive ? '' : ' out'}${Tm.id === p.team ? ' me' : ''}" style="--c:${tt.col}"><i>${Tm.bed ? '🛏' : Tm.alive ? '✖' : '☠'}</i><b>${n}</b></span>`; }).join(''); }
+    if (L.tk !== tk) { L.tk = tk; el.teams.innerHTML = g.teams.filter(Boolean).map((Tm) => { const n = Tm.players.filter((q) => q.alive).length; const tt = TEAMS[Tm.id]; const ic = Tm.bed ? ICO.bed : Tm.alive ? ICO.bedx : ICO.skull; return `<span class="tp${Tm.alive ? '' : ' out'}${Tm.bed ? '' : ' nobed'}${Tm.id === p.team ? ' me' : ''}" style="--c:${tt.col}" title="${T(tt.vi, tt.en)}"><i>${ic}</i><b>${Tm.alive ? n : ''}</b></span>`; }).join(''); }
     // máu
     const hk = Math.ceil(p.hp) + ':' + Math.ceil(p.absorb) + ':' + p.armor;
-    if (L.hk !== hk) { L.hk = hk; const hp = Math.max(0, p.hp); this.hearts.forEach((h, i) => { const v = hp - i * 2; h.className = v >= 2 ? 'f' : v >= 1 ? 'h' : ''; }); el.arm.textContent = p.armor ? '🛡 ' + T(ARMOR[p.armor].vi, ARMOR[p.armor].en) : ''; el.hearts.classList.toggle('low', hp <= 6); el.hearts.dataset.ab = p.absorb > 0 ? '+' + Math.ceil(p.absorb) : ''; }
+    if (L.hk !== hk) { L.hk = hk; const hp = Math.max(0, p.hp); this.hearts.forEach((h, i) => { const v = hp - i * 2; h.className = v >= 2 ? 'f' : v >= 1 ? 'h' : ''; }); el.arm.innerHTML = p.armor ? `<img src="${itemIcon(this.app.atlas, 'armor')}" alt="">` + esc(T(ARMOR[p.armor].vi, ARMOR[p.armor].en)) : ''; el.arm.hidden = !p.armor; el.hearts.classList.toggle('low', hp <= 6); el.hearts.dataset.ab = p.absorb > 0 ? '+' + Math.ceil(p.absorb) : ''; }
     // thanh vật phẩm
     for (let i = 0; i < 9; i++) {
       const s = p.inv[i]; const key = s ? s.id + ':' + s.n + ':' + (s.uses || 0) + ':' + (p.sel === i) : 'e' + (p.sel === i);
       if (L['s' + i] === key) continue; L['s' + i] = key; const sl = this.slots[i];
       sl.classList.toggle('sel', p.sel === i); const img = sl.firstChild;
-      if (s) { const src = itemIcon(this.app.atlas, s.id, p.team); if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; sl.children[1].textContent = s.n > 1 || ITEMS[s.id].kind === 'block' ? s.n : ''; const it = ITEMS[s.id]; sl.children[2].style.width = it.uses ? Math.round(s.uses / it.uses * 100) + '%' : '0'; }
-      else { img.hidden = true; sl.children[1].textContent = ''; sl.children[2].style.width = '0'; }
+      if (s) { const src = itemIcon(this.app.atlas, s.id, p.team); if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; sl.children[1].textContent = s.n > 1 || ITEMS[s.id].kind === 'block' ? s.n : ''; const it = ITEMS[s.id]; sl.children[2].style.width = it.uses ? Math.round(s.uses / it.uses * 100) * 0.84 + '%' : '0'; sl.children[2].hidden = !it.uses; sl.children[2].style.background = it.uses && s.uses / it.uses < 0.3 ? '#ff5a4a' : ''; }
+      else { img.hidden = true; sl.children[1].textContent = ''; sl.children[2].hidden = true; }
     }
     if (L.sel !== p.sel || L.selId !== (p.inv[p.sel] && p.inv[p.sel].id)) { L.sel = p.sel; L.selId = p.inv[p.sel] && p.inv[p.sel].id; const s = p.inv[p.sel]; if (s) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); el.iname.classList.remove('on'); void el.iname.offsetWidth; el.iname.classList.add('on'); } }
     // hiệu ứng
@@ -74,7 +83,16 @@ export class Hud {
     const draw = p.draw || 0; if (L.draw !== draw) { L.draw = draw; el.ring.style.strokeDashoffset = String(100 - draw * 100); el.xh.classList.toggle('drawing', draw > 0); }
     // chết / hồi sinh
     const dk = p.alive ? 'a' : p.elim ? 'e' : 'r' + Math.ceil(p.respawnT);
-    if (L.dk !== dk) { L.dk = dk; el.dead.hidden = p.alive; if (!p.alive) { if (p.elim) { el.deadH.textContent = T('BẠN ĐÃ BỊ LOẠI', 'ELIMINATED'); el.deadP.textContent = T('Giường đã mất – bạn không thể hồi sinh.', 'Your bed is gone – no more respawns.'); } else { el.deadH.textContent = T('BẠN ĐÃ BỊ HẠ', 'YOU DIED'); el.deadP.textContent = T('Hồi sinh sau ', 'Respawning in ') + Math.ceil(p.respawnT) + 's'; } } }
+    if (L.dk !== dk) {
+      const was = L.dk; L.dk = dk; el.dead.hidden = p.alive;
+      if (!p.alive) {
+        if (was === 'a' || was == null) { const k = p.lastHit && p.lastHit !== p && g.time - (p.lastHitT || 0) < 12 ? p.lastHit : null; el.deadBy.innerHTML = k ? T('Hạ bởi ', 'Taken out by ') + `<b style="color:${TEAMS[k.team].col}">${esc(k.name)}</b>` : ''; this.respMax = Math.max(1, p.respawnT || 5); }
+        el.deadC.hidden = !!p.elim; el.dead.classList.toggle('elim', !!p.elim);
+        if (p.elim) { el.deadH.textContent = T('BẠN ĐÃ BỊ LOẠI', 'ELIMINATED'); el.deadP.textContent = T('Giường đã mất – bạn không thể hồi sinh. Đang theo dõi trận đấu…', 'Your bed is gone – no more respawns. Spectating…'); }
+        else { el.deadH.textContent = T('BẠN ĐÃ BỊ HẠ', 'YOU DIED'); el.deadN.textContent = Math.ceil(p.respawnT); el.deadP.textContent = T('Hồi sinh ở giường nhà', 'Respawning at your bed'); }
+      }
+    }
+    if (!p.alive && !p.elim) el.deadR.style.strokeDashoffset = String(100 - Math.max(0, Math.min(1, p.respawnT / (this.respMax || 5))) * 100);
     // thông báo
     if (this.annT > 0) { this.annT -= dt; if (this.annT <= 0) el.ann.classList.remove('on'); }
     // hiệu ứng đau
