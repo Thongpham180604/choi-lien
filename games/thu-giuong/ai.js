@@ -35,6 +35,13 @@ const PLAN = [
 
 
 // ---------- tìm đường trên mặt đất có sẵn (A*) ----------
+function hpush(h, e) { h.push(e); let i = h.length - 1; while (i > 0) { const pi = (i - 1) >> 1; if (h[pi][0] <= e[0]) break; h[i] = h[pi]; i = pi; } h[i] = e; }
+function hpop(h) {
+  const top = h[0], last = h.pop(); if (!h.length) return top;
+  let i = 0; const n = h.length;
+  for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; let mv = last[0]; if (l < n && h[l][0] < mv) { m = l; mv = h[l][0]; } if (r < n && h[r][0] < mv) m = r; if (m === i) break; h[i] = h[m]; i = m; }
+  h[i] = last; return top;
+}
 const NAV_MAX = 3500;
 export function findPath(w, sx, sy, sz, gx, gy, gz) {
   const key = (x, y, z) => (y * w.sz + z) * w.sx + x;
@@ -42,12 +49,12 @@ export function findPath(w, sx, sy, sz, gx, gy, gz) {
   // điểm xuất phát: ô đứng gần nhất
   if (!stand(sx, sy, sz)) { if (stand(sx, sy + 1, sz)) sy++; else if (stand(sx, sy - 1, sz)) sy--; else return null; }
   const open = [], came = new Map(), gS = new Map(); const h = (x, y, z) => Math.hypot(x - gx, z - gz) + Math.abs(y - gy) * 0.5;
-  const k0 = key(sx, sy, sz); gS.set(k0, 0); open.push([h(sx, sy, sz), 0, sx, sy, sz]); came.set(k0, -1);
+  const k0 = key(sx, sy, sz); gS.set(k0, 0); hpush(open, [h(sx, sy, sz), 0, sx, sy, sz]); came.set(k0, -1);
   let best = [sx, sy, sz], bh = h(sx, sy, sz), n = 0;
-  while (open.length && n < NAV_MAX) {
-    // lấy phần tử f nhỏ nhất (đống nhị phân đơn giản)
-    let bi = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
-    const cur = open[bi]; open[bi] = open[open.length - 1]; open.pop(); n++;
+  const lim = Math.min(NAV_MAX, 260 + ((gx - sx) * (gx - sx) + (gz - sz) * (gz - sz)) * 3); // giới hạn theo khoảng cách
+  while (open.length && n < lim) {
+    // lấy phần tử f nhỏ nhất (đống nhị phân)
+    const cur = hpop(open); n++;
     const [, g0, x, y, z] = cur; const hc = h(x, y, z);
     if (hc < bh) { bh = hc; best = [x, y, z]; }
     if (Math.abs(x - gx) <= 1 && Math.abs(z - gz) <= 1 && Math.abs(y - gy) <= 2) { best = [x, y, z]; break; }
@@ -59,7 +66,7 @@ export function findPath(w, sx, sy, sz, gx, gy, gz) {
         if (dy < 0) { let ok = true; for (let k = 0; k > dy; k--) if (w.solidAt(nx, y + k, nz) || w.solidAt(nx, y + k + 1, nz)) ok = false; if (!ok) continue; }
         const nk = key(nx, ny, nz), ng = g0 + 1 + (dy > 0 ? 0.6 : dy < 0 ? 0.2 : 0);
         if (gS.has(nk) && gS.get(nk) <= ng) break;
-        gS.set(nk, ng); came.set(nk, key(x, y, z)); open.push([ng + h(nx, ny, nz) * 1.1, ng, nx, ny, nz]); break;
+        gS.set(nk, ng); came.set(nk, key(x, y, z)); hpush(open, [ng + h(nx, ny, nz) * 1.1, ng, nx, ny, nz]); break;
       }
     }
   }
@@ -75,12 +82,15 @@ export class Bot {
     this.state = 'gather'; this.t = 0; this.react = 0; this.enemy = null; this.target = null; this.defended = 0; this.stuck = 0; this.last = [p.x, p.z]; this.side = 1; this.sideT = 0;
     this.placeT = 0; this.aimOff = [0, 0]; this.aimT = 0; this.avoidT = 0; this.avoidDir = 1; this.wantYaw = p.yaw; this.wantPitch = 0; this.gatherT = 12 + Math.random() * 10; this.buyT = 0; this.home = game.map.teams[p.team];
     this.thinkT = 0; this.plan = null; this.chaseT = 0; this.jumpT = 0; this.bridging = false;
+    this.aimCur = [0, 0]; this.yawV = 0; this.pitV = 0; this.wtapT = 0; this.lastSwing = 0; this.jitT = Math.random() * 10;
   }
   think(dt) {
     const g = this.g, p = this.p, c = p.ctl, d = this.d;
     c.mx = 0; c.mz = 0; c.jump = false; c.attack = false; c.use = false; c.sneak = false; c.sprint = false; c.autoJump = true; c.edge = false;
     this.t += dt; this.react -= dt; this.placeT -= dt; this.aimT -= dt; this.buyT -= dt; this.sideT -= dt; this.thinkT -= dt;
-    if (this.aimT <= 0) { this.aimT = 0.4 + Math.random() * 0.5; this.aimOff = [(Math.random() - 0.5) * d.aim * 2, (Math.random() - 0.5) * d.aim * 1.4]; }
+    if (this.aimT <= 0) { this.aimT = 0.4 + Math.random() * 0.5; this.aimOff[0] = (Math.random() - 0.5) * d.aim * 2; this.aimOff[1] = (Math.random() - 0.5) * d.aim * 1.4; }
+    // độ lệch ngắm trôi dần (tay người), không nhảy cóc
+    const ak = 1 - Math.exp(-dt * 3.5); this.aimCur[0] += (this.aimOff[0] - this.aimCur[0]) * ak; this.aimCur[1] += (this.aimOff[1] - this.aimCur[1]) * ak;
     // cứu nguy: đang rơi xuống hư không → đặt khối dưới chân
     if (!p.onGround && p.vy < -6 && this.noGround(p.x, p.y, p.z, 6) && Math.random() < d.clutch * dt * 8) { this.selBlock(); const y = Math.floor(p.y) - 1; if (this.g.canPlaceAt(Math.floor(p.x), y, Math.floor(p.z), p)) this.place(Math.floor(p.x), y, Math.floor(p.z), true); }
     // uống thuốc khi máu thấp
@@ -163,7 +173,9 @@ export class Bot {
   defend(dt) {
     const g = this.g, p = this.p, bd = this.home.bed;
     if (!g.teams[p.team].bed || !bd) { this.state = 'rush'; return; }
-    const cells = this.defenseCells();
+    // danh sách ô phòng thủ: tính lại mỗi 0,3 s hoặc khi vừa đặt khối (tránh rác bộ nhớ mỗi bước)
+    if (!this.dCells || this.t - this.dCellsT > 0.3 || this.dPlaced !== p.placed) { this.dCells = this.defenseCells(); this.dCellsT = this.t; this.dPlaced = p.placed; }
+    const cells = this.dCells;
     if (cells.length && this.hasBlocks()) {
       // tới gần giường rồi xây
       const c = cells.find((q) => q[1] <= bd[1] + 1 && g.hasNeighbor(q[0], q[1], q[2])) || cells.find((q) => g.hasNeighbor(q[0], q[1], q[2]));
@@ -173,11 +185,14 @@ export class Bot {
       else { this.aimAt(c[0] + 0.5, c[1] + 0.5, c[2] + 0.5, 0); if (this.placeT <= 0 && g.canPlaceAt(c[0], c[1], c[2], p)) { this.selBlock(c[1] > bd[1] ? 'hard' : 'wool'); this.place(c[0], c[1], c[2]); } }
     } else {
       this.defended = Math.max(this.defended, cells.length ? 1 : 2); if (!cells.length) this.defended = 2;
+      // hết khối mà giường còn hở: về máy phát gom tài nguyên rồi đi mua (trước đây đứng im mãi)
+      if (cells.length && !this.hasBlocks() && !g.cfg.infinite) { this.state = 'gather'; this.gatherT = this.t + 6; return; }
       // canh giường
       const gx = bd[3] + (bd[3] - bd[0]) * 3 + 0.5, gz = bd[5] + (bd[5] - bd[2]) * 3 + 0.5; this.moveTo(gx, p.y, gz, dt, 1.5);
       this.wantYaw += dt * 0.4; this.wantPitch = -0.05;
       if (this.t > this.gatherT + 30 && this.role !== 'defend') this.state = 'rush';
-      if (this.nextBuy() && this.dist2(this.home.c) < 14) this.state = 'shop';
+      else if (this.t > this.gatherT + 24) { this.state = 'gather'; this.gatherT = this.t + 9; } // thủ cũng phải đi gom tài nguyên định kỳ
+      if (this.thinkT >= 0.24 && this.nextBuy() && this.dist2(this.home.c) < 14) this.state = 'shop';
     }
   }
   rush(dt) {
@@ -216,8 +231,12 @@ export class Bot {
     if (this.sideT <= 0) { this.sideT = 0.5 + Math.random() * 0.9; this.side = Math.random() < 0.5 ? -1 : 1; }
     const reach = (ITEMS[p.inv[p.sel] ? p.inv[p.sel].id : 'fist'] || ITEMS.fist).reach || 3;
     if (dist > reach - 0.6) { this.moveTo(e.x, e.y, e.z, dt, 0.6, true); c.sprint = dist > 3; }
-    else { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); const sx = this.side * d.strafe; this.walkWorld(fx * 0.3 + rx * sx, fz * 0.3 + rz * sx, dt, true); }
-    if (dist < reach + 0.2 && yawErr < 0.4 + d.aim) { if (p.cd <= -d.cps * 0.3 * Math.random()) c.attack = true; }
+    else { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw); const sx = this.side * d.strafe; const fwd = dist > 1.6 ? 0.45 : -0.2; this.walkWorld(fx * fwd + rx * sx, fz * fwd + rz * sx, dt, true); c.sprint = d.strafe > 0.4 && dist > 2.2; }
+    // nhả tiến ngắn sau mỗi đòn trúng (đòn chạy kế tiếp hất mạnh hơn) – máy khó trở lên
+    if (p.swingN !== this.lastSwing) { this.lastSwing = p.swingN; if (d.strafe > 0.6 && Math.random() < d.strafe) this.wtapT = 0.09 + Math.random() * 0.06; }
+    if (this.wtapT > 0) { this.wtapT -= dt; c.mz = Math.min(c.mz, 0); c.sprint = false; }
+    // nhấp chuột không đều như người thật; đôi khi đánh hụt khi lệch hướng
+    if (dist < reach + 0.2 && yawErr < 0.4 + d.aim) { if (p.cd <= -d.cps * 0.3 * Math.random() && Math.random() < 0.55 + d.strafe * 0.4) c.attack = true; }
     if (dist < 3.2 && p.onGround && Math.random() < d.jumpCrit * dt * 3) c.jump = true;
   }
   pickWeapon(dist, e) {
@@ -247,7 +266,8 @@ export class Bot {
     // đi theo đường có sẵn (A*), hết đường mới bắc cầu thẳng
     this.pathT = (this.pathT || 0) - dt;
     const goalKey = Math.round(tx) + ',' + Math.round(tz);
-    if (!this.path || this.pathT <= 0 || this.pathGoal !== goalKey) {
+    if (d < 3.2 && Math.abs(ty - p.y) < 1.5) { this.path = null; this.pathGoal = null; } // gần: đi thẳng, khỏi tìm đường
+    else if (!this.path || this.pathT <= 0 || this.pathGoal !== goalKey) {
       this.pathT = 1.2 + Math.random() * 0.6; this.pathGoal = goalKey;
       const r = p.onGround ? findPath(w, Math.floor(p.x), Math.floor(p.y + 0.01), Math.floor(p.z), Math.floor(tx), Math.floor(ty), Math.floor(tz)) : null;
       if (r) { this.path = r.path; this.pathFull = r.full; this.pi = 0; } else if (p.onGround) this.path = null;
@@ -328,12 +348,19 @@ export class Bot {
   }
   aimAt(x, y, z, err) {
     const p = this.p, e = this.g.eye(p); const dx = x - e[0], dy = y - e[1], dz = z - e[2];
-    this.wantYaw = Math.atan2(-dx, -dz) + (err ? this.aimOff[0] : 0); this.wantPitch = Math.atan2(dy, Math.hypot(dx, dz)) + (err ? this.aimOff[1] : 0);
+    this.wantYaw = Math.atan2(-dx, -dz) + (err ? this.aimCur[0] : 0); this.wantPitch = Math.atan2(dy, Math.hypot(dx, dz)) + (err ? this.aimCur[1] : 0);
   }
   lookAhead() { this.wantPitch = -0.15; }
   turn(dt) {
-    const p = this.p, r = this.d.turn * dt; const dy = angDiff(p.yaw, this.wantYaw); p.yaw += clamp(dy, -r, r);
-    p.pitch += clamp(this.wantPitch - p.pitch, -r, r); p.pitch = clamp(p.pitch, -1.55, 1.55);
+    // quay như tay người: lò xo tắt dần (tăng tốc rồi hãm), tốc độ tối đa theo độ khó, run tay rất nhẹ
+    const p = this.p, d = this.d; const w = 4 + d.turn * 1.1, maxR = d.turn * 1.35;
+    const ey = angDiff(p.yaw, this.wantYaw), ep = this.wantPitch - p.pitch;
+    this.yawV += (ey * w * w - 2 * w * this.yawV) * dt; this.pitV += (ep * w * w - 2 * w * this.pitV) * dt;
+    this.yawV = clamp(this.yawV, -maxR, maxR); this.pitV = clamp(this.pitV, -maxR, maxR);
+    let sy = this.yawV * dt, spt = this.pitV * dt;
+    if (Math.abs(sy) > Math.abs(ey) && Math.sign(sy) === Math.sign(ey)) { sy = ey; this.yawV *= 0.5; }
+    if (Math.abs(spt) > Math.abs(ep) && Math.sign(spt) === Math.sign(ep)) { spt = ep; this.pitV *= 0.5; }
+    this.jitT += dt; const jit = d.aim * 0.05; p.yaw += sy + Math.sin(this.jitT * 7.3) * jit * dt * 6; p.pitch = clamp(p.pitch + spt + Math.sin(this.jitT * 5.1 + 1) * jit * dt * 4, -1.55, 1.55);
   }
 }
 function c(p) { return p.ctl; }

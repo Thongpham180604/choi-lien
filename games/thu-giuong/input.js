@@ -12,9 +12,16 @@ export class Input {
     cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } if (e.button === 0) this.mouse.l = true; if (e.button === 2) this.mouse.r = true; if (e.button === 1) { this.ctl[0].act.push('pick'); e.preventDefault(); } });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    addEventListener('mousemove', (e) => { if (!this.locked || !this.enabled) return; const k = 0.0024 * this.sens; this.ctl[0].lx += e.movementX * k; this.ctl[0].ly += e.movementY * k * (this.invertY ? -1 : 1); });
+    // chuột thô: bỏ cú nhảy vọt giả (một số trình duyệt gửi movementX rất lớn ngay khi khoá/mở khoá con trỏ)
+    this.lockT = 0; this.lastMv = 0;
+    addEventListener('mousemove', (e) => {
+      if (!this.locked || !this.enabled) return; const mx = e.movementX || 0, my = e.movementY || 0; const now = performance.now();
+      if (now - this.lockT < 60) return; const m = Math.max(Math.abs(mx), Math.abs(my));
+      if (m > 220 && m > this.lastMv * 6 + 40) { this.lastMv = Math.min(this.lastMv, 40); return; } this.lastMv = m;
+      const k = 0.0024 * this.sens; this.ctl[0].lx += mx * k; this.ctl[0].ly += my * k * (this.invertY ? -1 : 1);
+    });
     addEventListener('wheel', (e) => { if (!this.enabled || this.touchOn) return; this.ctl[0].act.push(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
+    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; this.lockT = performance.now(); this.lastMv = 0; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
     document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
   lock() { try { const r = this.cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { this.cv.requestPointerLock(); } catch (e) { /* */ } }); } catch (e) { try { this.cv.requestPointerLock(); } catch (e2) { /* */ } } }
@@ -91,9 +98,16 @@ export class Input {
       const T = this.touches.get(t.identifier); if (!T) continue; e.preventDefault();
       const [x, y] = O().toLocal(t.clientX, t.clientY); const st = this.tz[T.zi];
       if (T.kind === 'stick') { let dx = x - st.sx, dy = y - st.sy; const d = Math.hypot(dx, dy), R = 52; if (d > R) { dx *= R / d; dy *= R / d; } st.mx = dx / R; st.mz = -dy / R; st.knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
-      else if (T.kind === 'look') { const dx = x - T.x, dy = y - T.y; T.x = x; T.y = y; T.moved += Math.abs(dx) + Math.abs(dy); const k = 0.0062 * this.sens; this.ctl[T.zi].lx += dx * k; this.ctl[T.zi].ly += dy * k * (this.invertY ? -1 : 1); }
+      else if (T.kind === 'look') {
+        const dx = x - T.x, dy = y - T.y; T.x = x; T.y = y; T.moved += Math.abs(dx) + Math.abs(dy);
+        // đường cong tăng tốc: kéo chậm = ngắm tinh, vuốt nhanh = quay người nhanh (điện thoại & iPad)
+        const now = performance.now(), el = Math.max(4, Math.min(50, now - (T.lt || now - 16))); T.lt = now;
+        const v = Math.hypot(dx, dy) / el; T.v = T.v == null ? v : T.v + (v - T.v) * 0.5; // px/ms đã làm mượt
+        const acc = 1 + 0.9 * Math.min(1, Math.max(0, (T.v - 0.25) / 1.6)); const scr = Math.min(1.25, Math.max(0.85, 820 / Math.max(320, Math.min(this.zones[T.zi] ? this.zones[T.zi].w : 820, 1400))));
+        const k = 0.0047 * this.sens * acc * scr; this.ctl[T.zi].lx += dx * k; this.ctl[T.zi].ly += dy * k * 0.92 * (this.invertY ? -1 : 1);
+      }
       else if (T.kind === 'btn' && T.a === 'attack') { // kéo trên nút tấn công cũng xoay nhìn
-        if (T.px != null) { const k = 0.005 * this.sens; this.ctl[T.zi].lx += (x - T.px) * k; this.ctl[T.zi].ly += (y - T.py) * k; } T.px = x; T.py = y; }
+        if (T.px != null) { const k = 0.005 * this.sens; this.ctl[T.zi].lx += (x - T.px) * k; this.ctl[T.zi].ly += (y - T.py) * k * (this.invertY ? -1 : 1); } T.px = x; T.py = y; }
     }
   }
   tEnd(e) {

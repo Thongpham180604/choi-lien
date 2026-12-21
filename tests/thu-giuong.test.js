@@ -122,3 +122,44 @@ test('chế độ: chiến dịch, bài bắc cầu, sân tập, thử thách ng
   const gt = new Game({ build: tutorialBuilder(), noPhases: true }); assert.ok(gt.map.teams[0]);
   const d1 = dailyCfg(20261220), d2 = dailyCfg(20261220); assert.deepEqual(JSON.stringify(d1), JSON.stringify(d2));
 });
+
+// ---------- cảm giác điều khiển / chiến đấu (đợt 17) ----------
+function duel(sprint) {
+  const g = new Game({ theme: 0, nTeams: 2, seed: 3 }); const [ta, tb] = g.map.order;
+  const a = g.addPlayer({ name: 'A', team: ta }), b = g.addPlayer({ name: 'B', team: tb });
+  const C = g.map.center; const gy = g.world.groundY(C[0], C[2]) + 1;
+  a.x = C[0] + 0.5; a.z = C[2] + 0.5; a.y = gy; b.x = C[0] + 0.5; b.z = C[2] - 2; b.y = gy; a.yaw = 0; a.pitch = 0;
+  for (let i = 0; i < 30; i++) g.step(1 / 60);
+  a.spawnProt = b.spawnProt = 0; b.iframe = 0; b.vx = b.vz = 0; a.sprint = sprint; a.vx = 0; a.vz = sprint ? -5.7 : 0;
+  const z0 = b.z, y0 = b.y; let peak = 0; g.melee(a, b, ITEMS.sw0);
+  for (let i = 0; i < 90; i++) { g.step(1 / 60); peak = Math.max(peak, b.y - y0); }
+  return { dist: z0 - b.z, peak, g, a, b };
+}
+test('hất văng: đánh khi chạy hất xa hơn, nạn nhân bị nhấc lên', () => {
+  const n = duel(false), s = duel(true);
+  assert.ok(n.dist > 1.8 && n.dist < 4.5, 'đánh thường: ' + n.dist.toFixed(2));
+  assert.ok(s.dist > n.dist + 1, 'đánh khi chạy xa hơn: ' + s.dist.toFixed(2) + ' vs ' + n.dist.toFixed(2));
+  assert.ok(n.peak > 0.25, 'bị nhấc lên: ' + n.peak.toFixed(2));
+});
+test('di chuyển: bước lên bậc thấp (bẫy/giường) không cần nhảy, khối đầy thì chặn', () => {
+  const g = new Game({ theme: 0, nTeams: 2, seed: 3 }); const a = g.addPlayer({ name: 'A', team: g.map.order[0] });
+  const C = g.map.center; const gy = g.world.groundY(C[0], C[2]); a.x = C[0] + 0.5; a.z = C[2] + 0.5; a.y = gy + 1; a.yaw = 0;
+  g.world.set(C[0], gy + 1, C[2] - 2, B.TRAP, 1); g.trapOwner = new Map([[C[0] + ',' + (gy + 1) + ',' + (C[2] - 2), a.team]]);
+  g.world.set(C[0], gy + 1, C[2] - 4, B.ROCK, 1); g.world.set(C[0], gy + 2, C[2] - 4, B.ROCK, 1);
+  a.ctl.mz = 1; let maxY = 0; for (let i = 0; i < 80; i++) { g.step(1 / 60); maxY = Math.max(maxY, a.y - gy - 1); }
+  assert.ok(maxY > 0.2 && maxY < 0.5, 'đã bước lên bẫy: ' + maxY);
+  assert.ok(a.z > C[2] - 3.4, 'tường 2 khối chặn lại: ' + (a.z - C[2]));
+});
+test('đệm nhấp: bấm trong lúc hồi chiêu vẫn ra đòn khi hồi xong', () => {
+  const { g, a, b } = duel(false); const hp0 = b.hp;
+  b.x = a.x; b.z = a.z - 2; b.y = a.y; b.vx = b.vz = 0; b.iframe = 0; a.yaw = 0; a.pitch = 0; a.cd = 0.1; a.sel = 0;
+  a.ctl.attack = true; g.step(1 / 60); a.ctl.attack = false; // nhấp ngắn khi còn hồi chiêu
+  for (let i = 0; i < 12; i++) g.step(1 / 60);
+  assert.ok(b.hp < hp0, 'cú nhấp được đệm và trúng');
+});
+test('mesher: chạy lại trên cùng đoạn cho kết quả giống hệt (bộ đệm dùng lại không rò dữ liệu)', () => {
+  const g = new Game({ theme: 1, nTeams: 4, seed: 9 }); const w = g.world;
+  const a = meshChunk(w, 2, 1, 2); meshChunk(w, 4, 1, 4); const b = meshChunk(w, 2, 1, 2);
+  assert.ok(a && a.opq && a.opq.n > 0);
+  assert.deepEqual([...a.opq.v], [...b.opq.v]); assert.deepEqual([...a.opq.i], [...b.opq.i]);
+});

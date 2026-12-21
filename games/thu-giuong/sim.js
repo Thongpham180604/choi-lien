@@ -3,11 +3,20 @@ import { World, genMap, G } from './world.js';
 import { B, BLOCKS, ITEMS, SHOP, TOOL_TIERS, ARMOR, UPGRADES, TRAPS, TRAP_COST, TEAMS, PHASES, woolOf } from './data.js';
 import { clamp, lookDir, angDiff, rngOf } from './math.js';
 
+const IDLE = { mx: 0, mz: 0 };
+const STEP = { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 };
 const NOFX = new Proxy({}, { get: () => () => {} });
 export const GRAV = 28, JUMP = 8.6, WALK = 4.3, SPRINT = 5.7, SNEAK = 1.35, REACH_B = 4.6;
 const RES_ITEMS = ['iron', 'gold', 'crys', 'gem'];
 const RES_COL = [[0.88, 0.9, 0.94], [1, 0.8, 0.2], [0.37, 0.91, 1], [0.22, 0.88, 0.48]];
 
+// giao tia với một cặp mặt phẳng (không cấp phát): SLAB = [t0, t1]
+const SLAB = new Float64Array(2);
+function slab(oa, da, a0, a1) {
+  if (Math.abs(da) < 1e-9) return oa >= a0 && oa <= a1;
+  let ta = (a0 - oa) / da, tb = (a1 - oa) / da; if (ta > tb) { const s = ta; ta = tb; tb = s; }
+  if (ta > SLAB[0]) SLAB[0] = ta; if (tb < SLAB[1]) SLAB[1] = tb; return SLAB[0] <= SLAB[1];
+}
 export class Game {
   constructor(cfg, fx) {
     this.cfg = cfg; this.fx = fx || NOFX; this.rnd = rngOf((cfg.seed || 1) * 977 + 13);
@@ -16,7 +25,7 @@ export class Game {
     this.teams = []; this.tick = 0; this.nextId = 1; this.stats = { blocks: 0, broken: 0 };
     if (cfg.build) { this.map = cfg.build(this.world, this); }
     else this.map = genMap(this.world, cfg.theme || 0, cfg.nTeams || 2, cfg.seed || 1, cfg);
-    this.voidY = cfg.voidY != null ? cfg.voidY : G - 34;
+    this.voidY = cfg.voidY != null ? cfg.voidY : G - 26;
     const order = this.map.order || [];
     for (const ti of order) {
       const tg = this.map.teams[ti];
@@ -35,7 +44,7 @@ export class Game {
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hw: 0.3, h: 1.8, onGround: false, hp: 20, maxHp: 20, absorb: 0, alive: false, respawnT: 0,
       inv: new Array(9).fill(null), sel: 0, res: [0, 0, 0, 0], armor: 0, tiers: { pick: -1, axe: -1 }, eff: {}, cd: 0, swingT: 0, swingN: 0, hurtT: 0, iframe: 0,
       mine: null, draw: 0, xbowT: 0, placeCd: 0, useCd: 0, sneak: false, sprint: false, fallFrom: null, lastHit: null, lastHitT: 0, kills: 0, finals: 0, beds: 0, deaths: 0, dmgDealt: 0, placed: 0, brokenB: 0,
-      ctl: { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false }, prev: { attack: false, use: false }, walkT: 0, grapple: null, combatT: 99, regenT: 0, slamArmed: false, spawnProt: 0, elim: false, ghostT: 0, shieldUp: false, outT: 0, stepT: 0 };
+      ctl: { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false }, prev: { attack: false, use: false }, walkT: 0, grapple: null, combatT: 99, regenT: 0, slamArmed: false, spawnProt: 0, elim: false, ghostT: 0, shieldUp: false, outT: 0, stepT: 0, atkBuf: 0, sprintLock: 0, kbT: 0 };
     if (o.start != null) p.startKit = o.start;
     this.players.push(p); if (this.teams[p.team]) this.teams[p.team].players.push(p);
     this.spawn(p, true);
@@ -45,6 +54,7 @@ export class Game {
     const tg = this.map.teams[p.team]; const sp = (p.dummy && p.dpos) ? p.dpos : tg.spawn;
     const k = this.teams[p.team] ? this.teams[p.team].players.indexOf(p) : 0;
     p.x = sp[0] + (k % 2) * 0.8 - 0.4 * (k > 0); p.y = sp[1]; p.z = sp[2] + ((k >> 1) % 2) * 0.8; p.yaw = sp[3] || 0; p.pitch = 0;
+    p.px = p.x; p.py = p.y; p.pz = p.z; p.atkBuf = 0;
     p.vx = p.vy = p.vz = 0; p.hp = p.maxHp; p.absorb = 0; p.alive = true; p.eff = {}; p.mine = null; p.draw = 0; p.grapple = null; p.fallFrom = null; p.spawnProt = first ? 0 : 2.5; p.iframe = 0.5; p.shieldUp = false;
     // trang bị: giữ dụng cụ (tụt 1 cấp), giáp; mất phần còn lại
     const keep = [];
@@ -143,7 +153,9 @@ export class Game {
     const c = p.ctl, it = this.heldItem(p), slot = this.held(p);
     for (const k in p.eff) { p.eff[k] -= dt; if (p.eff[k] <= 0) delete p.eff[k]; }
     p.cd -= dt; p.placeCd -= dt; p.useCd -= dt; p.hurtT -= dt; p.iframe -= dt; p.swingT -= dt; p.combatT += dt; p.spawnProt -= dt; p.xbowT -= dt;
-    p.sneak = !!c.sneak; p.sprint = !!c.sprint && c.mz > 0.3 && !p.sneak && !p.eff.slow;
+    p.sprintLock -= dt; p.kbT -= dt;
+    if (p.sprintLock > 0 && !(c.mz > 0.3)) p.sprintLock = 0; // nhả phím tiến = chạy lại được ngay (W-tap)
+    p.sneak = !!c.sneak; p.sprint = !!c.sprint && c.mz > 0.3 && !p.sneak && !p.eff.slow && !(p.sprintLock > 0);
     // hồi máu
     const T = this.teams[p.team];
     p.regenT += dt;
@@ -164,11 +176,14 @@ export class Game {
       else if (press && p.useCd <= 0) this.useItem(p, it, slot);
       p.mine = null;
     } else {
-      if (c.attack) this.attackHold(p, it, aPress, dt); else p.mine = null;
+      // đệm nhấp: bấm sớm một chút trước khi hồi chiêu xong vẫn ra đòn (không "nuốt" cú bấm)
+      if (aPress) p.atkBuf = 0.2; else p.atkBuf -= dt;
+      if (c.attack) this.attackHold(p, it, aPress, dt);
+      else { p.mine = null; if (p.atkBuf > 0 && p.cd <= 0) { const tgt = this.meleeTarget(p, it.kind === 'melee' ? it.reach : 3.0, p.assist); if (tgt) { this.swingAt(p, tgt, it); p.atkBuf = 0; } } }
       if (c.use) this.useHold(p, it, slot, uPress, dt);
     }
     p.prev.attack = c.attack; p.prev.use = c.use;
-    // nhặt đồ
+    // nhặt đồ (vật phẩm đã bay tới gần nhờ lực hút)
     for (const d of this.drops) { if (d.dead || d.t < 0.25) continue; if (Math.abs(d.x - p.x) < 1.4 && Math.abs(d.z - p.z) < 1.4 && d.y > p.y - 1 && d.y < p.y + 2.2) { this.give(p, d.id, d.n); d.dead = true; this.fx.pickup(p, d); } }
     // bẫy đội (kẻ địch vào đảo)
     for (const T2 of this.teams) {
@@ -183,7 +198,7 @@ export class Game {
     }
   }
   physics(p, dt, idle) {
-    const w = this.world, c = idle ? { mx: 0, mz: 0 } : p.ctl;
+    const w = this.world, c = idle ? IDLE : p.ctl;
     const T = this.teams[p.team];
     let spd = p.sneak ? SNEAK : p.sprint ? SPRINT : WALK;
     if (p.eff.speed) spd *= 1.3; if (p.eff.boost) spd *= 1.35; if (p.eff.slow) spd *= 0.5; if (p.shieldUp) spd *= 0.6; if (p.draw > 0) spd *= 0.55;
@@ -192,7 +207,7 @@ export class Game {
     const tx = (fx * mz + rx * mx) * spd, tz = (fz * mz + rz * mx) * spd;
     const below = w.get(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z));
     const slip = below && BLOCKS[below].slip;
-    const acc = p.onGround ? (slip ? 2.5 : 16) : 2.6;
+    const acc = p.onGround ? (slip ? 2.5 : 16) : p.kbT > 0 ? 0.9 : 2.6; // đang bị hất: khó bẻ lái giữa không trung
     if (p.grapple) {
       const g = p.grapple; g.t -= dt; const dx = g.x - p.x, dy = g.y - p.y, dz = g.z - p.z, d = Math.hypot(dx, dy, dz);
       if (d < 1.5 || g.t <= 0) p.grapple = null; else { const s = 19; p.vx += (dx / d * s - p.vx) * Math.min(1, dt * 7); p.vy += (dy / d * s + 3 - p.vy) * Math.min(1, dt * 7); p.vz += (dz / d * s - p.vz) * Math.min(1, dt * 7); }
@@ -210,8 +225,17 @@ export class Game {
       if (!w.supported(p.x + dx, p.y, p.z, p.hw)) { dx = 0; p.vx = 0; }
       if (!w.supported(p.x + dx, p.y, p.z + dz, p.hw)) { dz = 0; p.vz = 0; }
     }
-    const wasGround = p.onGround; const y0 = p.y;
+    const wasGround = p.onGround; const y0 = p.y, x0 = p.x, z0 = p.z;
     const r = w.moveBox(p, dx, dy, dz);
+    // bước lên bậc thấp (giường, bẫy gai…) ≤ 0,6 khối mà không cần nhảy
+    if ((r.hitX || r.hitZ) && wasGround && !p.grapple && (dx || dz)) {
+      const S = STEP; S.x = x0; S.y = y0 + 0.6; S.z = z0; S.hw = p.hw; S.h = p.h;
+      if (!w.boxHits(S.x, S.y, S.z, S.hw, S.h)) {
+        w.moveBox(S, dx, 0, dz); w.moveBox(S, 0, -0.62, 0);
+        const gain = Math.hypot(S.x - x0, S.z - z0) - Math.hypot(p.x - x0, p.z - z0);
+        if (gain > 0.01 && S.y > y0 + 0.05 && S.y <= y0 + 0.61 && !w.boxHits(S.x, S.y, S.z, S.hw, S.h)) { p.stepUp = (p.stepUp || 0) + (S.y - p.y); p.x = S.x; p.y = S.y; p.z = S.z; r.hitY = true; p.vy = 0; r.hitX = Math.abs(S.x - x0) < Math.abs(dx) * 0.5 && r.hitX; r.hitZ = Math.abs(S.z - z0) < Math.abs(dz) * 0.5 && r.hitZ; }
+      }
+    }
     if (r.hitX) p.vx = 0; if (r.hitZ) p.vz = 0;
     if (r.hitY) { if (p.vy < 0) { p.onGround = true; } p.vy = 0; } else p.onGround = false;
     // tự nhảy (cảm ứng / bot): đụng khối 1 tầng khi đang đi
@@ -229,21 +253,17 @@ export class Game {
     if (p.y < this.voidY && !idle) this.kill(p, p.lastHit && this.time - p.lastHitT < 12 ? p.lastHit : null, 'void');
     if (p.y > 80) p.vy = Math.min(p.vy, 0);
   }
-  eye(p) { return [p.x, p.y + (p.sneak ? 1.38 : 1.58), p.z]; }
-  look(p) { return lookDir(p.yaw, p.pitch); }
+  // trả về mảng dùng lại của từng người chơi (đọc ngay, không giữ lại) – tránh rác bộ nhớ trong vòng lặp nóng
+  eye(p) { const e = p._eye || (p._eye = [0, 0, 0]); e[0] = p.x; e[1] = p.y + (p.sneak ? 1.38 : 1.58); e[2] = p.z; return e; }
+  look(p) { const d = p._look || (p._look = [0, 0, 0]); const cp = Math.cos(p.pitch); d[0] = -Math.sin(p.yaw) * cp; d[1] = Math.sin(p.pitch); d[2] = -Math.cos(p.yaw) * cp; return d; }
   // ---------- chiến đấu ----------
   rayEnt(o, d, maxD, team, inflate = 0.12, skip) {
     let best = null, bt = maxD;
     for (const q of this.players) {
       if (!q.alive || q === skip || (team != null && q.team === team && !q.dummy) || q.spawnProt > 0 && q.human < 0 && false) continue;
       const x0 = q.x - q.hw - inflate, x1 = q.x + q.hw + inflate, y0 = q.y - inflate * 0.5, y1 = q.y + q.h + inflate * 0.5, z0 = q.z - q.hw - inflate, z1 = q.z + q.hw + inflate;
-      let t0 = 0, t1 = bt; let ok = true;
-      for (const [oa, da, a0, a1] of [[o[0], d[0], x0, x1], [o[1], d[1], y0, y1], [o[2], d[2], z0, z1]]) {
-        if (Math.abs(da) < 1e-9) { if (oa < a0 || oa > a1) { ok = false; break; } continue; }
-        let ta = (a0 - oa) / da, tb = (a1 - oa) / da; if (ta > tb) { const s = ta; ta = tb; tb = s; }
-        t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) { ok = false; break; }
-      }
-      if (ok && t0 < bt) { bt = t0; best = q; }
+      SLAB[0] = 0; SLAB[1] = bt;
+      if (slab(o[0], d[0], x0, x1) && slab(o[1], d[1], y0, y1) && slab(o[2], d[2], z0, z1) && SLAB[0] < bt) { bt = SLAB[0]; best = q; }
     }
     return best ? { e: best, t: bt } : null;
   }
@@ -268,7 +288,7 @@ export class Game {
     const reach = it.kind === 'melee' ? it.reach : 3.0;
     if (p.cd <= 0) {
       const tgt = this.meleeTarget(p, reach, p.assist);
-      if (tgt) { this.melee(p, tgt, it); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; return; }
+      if (tgt) { this.swingAt(p, tgt, it); return; }
     }
     // đào khối
     const o = this.eye(p), d = this.look(p);
@@ -284,6 +304,7 @@ export class Game {
       if (press && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = 0.2; this.fx.sound('swing', p.x, p.y, p.z, p); }
     }
   }
+  swingAt(p, tgt, it) { this.melee(p, tgt, it); p.cd = it.cd || 0.35; p.swingT = 0.25; p.swingN++; p.mine = null; p.atkBuf = 0; }
   breakable(p, x, y, z) {
     const b = this.world.get(x, y, z); if (!b) return false;
     if (b === B.BED) { const own = this.bedTeamAt(x, y, z); return own >= 0 && own !== p.team; }
@@ -291,11 +312,12 @@ export class Game {
     return BLOCKS[b].h >= 0;
   }
   breakTime(p, b, it) {
-    const k = BLOCKS[b]; let h = k.h; if (b === B.BED) h = 1.6;
+    const k = BLOCKS[b]; let h = k.h; if (b === B.BED) h = 1.0;
     let m = 1;
     if (it && (it.kind === 'pick' && k.tool === 'pick')) m = it.speed; else if (it && it.kind === 'axe' && k.tool === 'axe') m = it.speed; else if (it && it.axe && k.tool === 'axe') m = it.axe;
     else if (it && it.kind === 'shears' && (k.tool === 'shears' || k.wool != null)) m = it.speed * 1.5;
     else if (b === B.BED && it && (it.kind === 'pick' || it.kind === 'axe')) m = 2;
+    else if (it && it.slot === 'sword' && (k.wool != null || k.cut)) m = 1.5; // kiếm cắt len/lá nhanh hơn tay
     if (k.tool === 'pick' && !(it && it.kind === 'pick')) m *= 0.45; // đá cứng mà không có cuốc: rất chậm
     const T = this.teams[p.team]; if (T) m *= 1 + 0.25 * T.upg.haste;
     if (this.cfg.fastBreak) m *= 3;
@@ -321,14 +343,19 @@ export class Game {
     const crit = !p.onGround && p.vy < -1 && it.kind !== 'shears';
     if (crit) dmg *= 1.5;
     if (it.slam && p.fallFrom != null && p.fallFrom - p.y > 1.5) { this.explode(q.x, q.y + 0.5, q.z, 3.2, 6, 0, p, 'slam'); p.cd = it.cd; return; }
-    const d = Math.hypot(q.x - p.x, q.z - p.z) || 1;
-    const kb = (it.kb || 1) * (p.sprint ? 1.45 : 1);
-    this.damage(q, dmg, p, 'melee', [(q.x - p.x) / d, (q.z - p.z) / d], kb, crit);
+    // hướng hất: phần lớn theo hướng nhìn của người đánh, một phần theo vị trí (như thể loại gốc)
+    const d = Math.hypot(q.x - p.x, q.z - p.z) || 1; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
+    let kx = fx * 0.65 + (q.x - p.x) / d * 0.35, kz = fz * 0.65 + (q.z - p.z) / d * 0.35; const kl = Math.hypot(kx, kz) || 1; kx /= kl; kz /= kl;
+    const sprintHit = p.sprint && Math.hypot(p.vx, p.vz) > 4.5;
+    const kb = (it.kb || 1) * (sprintHit ? 1.5 : 1);
+    this.damage(q, dmg, p, 'melee', [kx, kz], kb, crit, sprintHit);
     if (it.uses) { const s = this.held(p); if (s && s.uses) { s.uses--; if (s.uses <= 0) { p.inv[p.sel] = null; this.fx.sound('breakTool', p.x, p.y, p.z, p); } } }
+    // đánh khi chạy: người đánh khựng lại (mất đà chạy, phải nhả/bấm lại tiến để chạy tiếp)
+    if (sprintHit) { p.vx *= 0.6; p.vz *= 0.6; p.sprintLock = 0.25; }
     p.sprint = false;
   }
   // gây sát thương: dir = hướng hất (x,z)
-  damage(q, amt, src, kind, dir, kb = 1, crit = false) {
+  damage(q, amt, src, kind, dir, kb = 1, crit = false, sprintHit = false) {
     if (!q.alive || amt <= 0) return 0;
     if (kind === 'melee' && q.iframe > 0) return 0;
     if (q.spawnProt > 0 && src) return 0;
@@ -341,9 +368,13 @@ export class Game {
     let blocked = false;
     if (q.shieldUp && src && kind !== 'fall' && kind !== 'void') { const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw); const sx = src.x - q.x, sz = src.z - q.z, sd = Math.hypot(sx, sz) || 1; if ((fx * sx + fz * sz) / sd > 0.35) { a *= 0.3; kb *= 0.35; blocked = true; } }
     if (q.absorb > 0) { const k = Math.min(q.absorb, a); q.absorb -= k; a -= k; }
-    q.hp -= a; q.hurtT = 0.35; if (kind === 'melee') q.iframe = 0.45; q.combatT = 0;
+    q.hp -= a; q.hurtT = 0.35; if (kind === 'melee') q.iframe = 0.38; q.combatT = 0;
     if (src && src !== q) { q.lastHit = src; q.lastHitT = this.time; src.dmgDealt += a; src.combatT = 0; }
-    if (dir && kb > 0) { const k = 5.2 * kb; q.vx += dir[0] * k; q.vz += dir[1] * k; q.vy = Math.max(q.vy, 4.6 * Math.min(1.6, 0.75 + kb * 0.25)); q.onGround = false; }
+    if (dir && kb > 0) {
+      // hất văng: giảm nửa vận tốc hiện có rồi cộng xung (chạy ngược chiều cũng vẫn bị đẩy lùi rõ)
+      const k = 5.6 * kb; q.vx = q.vx * 0.45 + dir[0] * k; q.vz = q.vz * 0.45 + dir[1] * k;
+      q.vy = Math.max(q.vy * 0.5, Math.min(8.2, 5.4 + (kb - 1) * 1.2 + (sprintHit ? 0.6 : 0))); q.onGround = false; q.kbT = 0.35;
+    }
     this.fx.hurt(q, a, crit, blocked, src, kind);
     if (q.hp <= 0) this.kill(q, src && src !== q ? src : (q.lastHit && this.time - q.lastHitT < 10 ? q.lastHit : null), kind);
     return a;
@@ -376,7 +407,7 @@ export class Game {
   }
   // tìm ô đặt hỗ trợ bắc cầu: ngay dưới chân phía trước khi không nhắm trúng mặt khối
   assistPlace(p) {
-    const w = this.world; if (!p.assist && !p.bot) return null;
+    const w = this.world; if (!p.assist && !p.bot && !(p.human >= 0 && p.pitch < -0.45)) return null;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     const by = Math.floor(p.y - 0.01) - (p.onGround ? 1 : 1);
     const cands = [[Math.floor(p.x), by, Math.floor(p.z)], [Math.floor(p.x + fx * 0.9), by, Math.floor(p.z + fz * 0.9)], [Math.floor(p.x + fx * 0.5), by, Math.floor(p.z)], [Math.floor(p.x), by, Math.floor(p.z + fz * 0.5)]];
@@ -553,7 +584,13 @@ export class Game {
   stepDrops(dt) {
     const w = this.world;
     for (const d of this.drops) {
-      d.t += dt; if (d.dead) continue; d.vy -= 20 * dt; const ny = d.y + d.vy * dt;
+      d.t += dt; if (d.dead) continue;
+      // lực hút: vật phẩm bay về người chơi đứng gần (nhặt mượt như thể loại gốc)
+      if (d.t > 0.25) {
+        let best = null, bd = 2.6; for (const p of this.players) { if (!p.alive || p.dummy) continue; const dd = Math.hypot(p.x - d.x, p.z - d.z); if (dd < bd && d.y > p.y - 1.2 && d.y < p.y + 2.4) { bd = dd; best = p; } }
+        if (best) { const k = Math.min(1, dt * (5 + (2.6 - bd) * 6)); d.x += (best.x - d.x) * k; d.z += (best.z - d.z) * k; d.y += (best.y + 0.4 - d.y) * k * 0.6; d.vy = Math.max(d.vy, 0); continue; }
+      }
+      d.vy -= 20 * dt; const ny = d.y + d.vy * dt;
       if (w.solidAt(Math.floor(d.x), Math.floor(ny), Math.floor(d.z))) { d.vy = 0; d.y = Math.floor(ny) + 1; } else d.y = ny;
       if (d.y < this.voidY) d.dead = true;
     }

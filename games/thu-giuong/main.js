@@ -59,7 +59,7 @@ class App {
   }
   safe() { const s = Hub.safe || { t: 0, r: 0, b: 0, l: 0 }; if (OR().rot) return { t: s.r, r: s.b, b: s.l, l: s.t }; return s; }
   sfx(n, a) { Audio.play(n, null, 0, 0, a); }
-  applySettings() { const s = this.prof.set; this.input.sens = s.sens; this.input.invertY = s.invertY; this.quality = s.quality; this.resize(); }
+  applySettings() { const s = this.prof.set; this.input.sens = s.sens; this.input.invertY = s.invertY; this.quality = s.quality; if (this.r && this.r.setQuality) this.r.setQuality(this.quality); this.resize(); }
   saveProf() { saveProfile(this.prof); }
   anyShop() { return this.shops.some((s) => s && s.open); }
   // ---------- kích thước ----------
@@ -201,7 +201,7 @@ class App {
         Audio.play(blocked ? 'block' : src ? 'hit' : 'hurt', q.x, q.y + 1, q.z, crit);
         if (kind !== 'void') S().burst(q.x, q.y + 1.1, q.z, blocked ? [0.8, 0.85, 0.9] : [0.85, 0.08, 0.1], crit ? 12 : 6, 3, 0.09, 1, 0.5);
         if (crit) S().burst(q.x, q.y + 1.4, q.z, [1, 0.9, 0.4], 10, 4, 0.07, 0.3, 0.5, true);
-        const h = hudOf(q); if (h) { h.hurt(a); const c = app.cams[q.human]; if (c && app.prof.set.shake) c.shake = Math.min(1, c.shake + 0.25 + a * 0.04); if (src) { const ang = Math.atan2(-(src.x - q.x), -(src.z - q.z)); c.hurtDir = ang; c.hurtT = 0.8; } Hub.vibrate(a > 4 ? 30 : 12); }
+        const h = hudOf(q); if (h) { h.hurt(a); const c = app.cams[q.human]; if (c && app.prof.set.shake) c.shake = Math.min(1, c.shake + 0.25 + a * 0.04); if (src) { const ang = Math.atan2(-(src.x - q.x), -(src.z - q.z)); c.hurtDir = ang; c.hurtT = 0.8; c.hroll = (angDiff(q.yaw, ang) > 0 ? 1 : -1) * Math.min(0.09, 0.035 + a * 0.008); } else c.hroll = (Math.random() < 0.5 ? -1 : 1) * 0.04; Hub.vibrate(a > 4 ? 30 : 12); }
         const hs = hudOf(src); if (hs && src !== q) { hs.hit(crit); app.dmgNums.push({ x: q.x + (Math.random() - 0.5) * 0.5, y: q.y + 2.0, z: q.z + (Math.random() - 0.5) * 0.5, t: 0, txt: (Math.round(a * 10) / 10).toString(), col: crit ? '#ffd24a' : '#fff', owner: src.human }); }
       },
       hitmark: (p) => { const h = hudOf(p); if (h) { h.hit(false); Audio.play('hitmark'); } },
@@ -229,7 +229,7 @@ class App {
       breakFx: (x, y, z, b, quiet) => { S().blockBurst(x, y, z, b, quiet ? 6 : 16); if (!quiet) Audio.play('break', x + 0.5, y + 0.5, z + 0.5, b); },
       dig: (x, y, z, b) => { Audio.play('dig', x + 0.5, y + 0.5, z + 0.5, b); if (Math.random() < 0.6) S().blockBurst(x, y, z, b, 2); },
       step: (p, b) => Audio.play('step', p.x, p.y, p.z, b),
-      land: (p, fd) => { Audio.play('land', p.x, p.y, p.z, fd); if (fd > 3) { const b = app.game.world.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)); if (b) S().blockBurst(Math.floor(p.x), Math.floor(p.y - 1), Math.floor(p.z), b, 6); } },
+      land: (p, fd) => { if (hum(p)) { const c = app.cams[p.human]; if (c) c.dipT = Math.max(c.dipT || 0, Math.min(0.26, 0.035 + fd * 0.028)); } Audio.play('land', p.x, p.y, p.z, fd); if (fd > 3) { const b = app.game.world.get(Math.floor(p.x), Math.floor(p.y - 0.5), Math.floor(p.z)); if (b) S().blockBurst(Math.floor(p.x), Math.floor(p.y - 1), Math.floor(p.z), b, 6); } },
       pickup: (p, d) => { if (hum(p)) { const it = ITEMS[d.id]; Audio.play('pickup', null, 0, 0, it.res || 0); } },
       loot: (k, res) => { const h = hudOf(k); if (h) h.popup('💰 ' + res.map((v, i) => v ? '+' + v + ' ' + L(RES[i]) : '').filter(Boolean).join(' '), 'good'); },
       drink: (p, it) => { Audio.play('drink'); S().burst(p.x, p.y + 1.4, p.z, [0.9, 0.4, 0.6], 12, 1.5, 0.1, -0.2, 0.8, true); },
@@ -254,7 +254,7 @@ class App {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t));
     let dt = (now - this.last) / 1000; this.last = now; if (dt > 0.25) dt = 0.25; if (dt <= 0) return;
-    this.ft = this.ft * 0.95 + dt * 1000 * 0.05; this.adaptRes(dt);
+    this.ft = this.ft * 0.95 + dt * 1000 * 0.05; this.adaptRes(now, dt);
     const g = this.game; if (!g) return;
     this.r.time += dt;
     if (this.state === 'match' && !this.paused) this.applyInput(dt);
@@ -267,16 +267,35 @@ class App {
       for (const d of this.dmgNums) d.t += dt; this.dmgNums = this.dmgNums.filter((d) => d.t < 0.9);
     }
     const alpha = this.paused ? 1 : this.acc / (1 / 60);
-    // dựng lại đoạn bị đổi (ưu tiên gần máy ảnh)
-    const cp = this.humans[0] || null; this.r.rebuild(g.world, 6, cp ? [cp.x, cp.y, cp.z] : null);
+    // dựng lại đoạn bị đổi (ưu tiên gần máy ảnh), giới hạn theo thời gian để không giật khi nổ / phá nhiều khối
+    this.remesh(g.world);
     this.render(alpha, dt);
     Audio.tickMusic();
   }
-  adaptRes(dt) {
-    // tự giảm độ phân giải khi khung hình chậm (giữ ~60 khung/giây trên máy yếu)
-    if (this.state !== 'match') return; this.slowT += dt;
-    if (this.slowT > 2.5) { this.slowT = 0; const ft = this.ft; let s = this.resScale; if (ft > 24 && s > 0.55) s -= 0.1; else if (ft < 15 && s < 1) s += 0.05; if (s !== this.resScale) { this.resScale = Math.round(s * 100) / 100; this.resize(); } }
+  remesh(world) {
+    if (!world.dirty.size) return;
+    const cp = this.humans[0] || null; const cam = cp ? this.camPos || [cp.x, cp.y, cp.z] : null;
+    const t0 = performance.now(); let n = 0;
+    // ít nhất 3 đoạn gần nhất mỗi khung (khối vừa đặt/phá hiện ngay), sau đó tiếp tục tới khi hết ~3 ms
+    while (world.dirty.size && (n < 3 || performance.now() - t0 < 3)) { n += this.r.rebuild(world, world.dirty.size > 1 ? 1 : 1e9, cam) || 1; if (n > 64) break; }
+    this.meshMs = performance.now() - t0;
   }
+  adaptRes(now, dt) {
+    // tự chỉnh độ phân giải theo thời gian khung (so với tần số màn hình), có độ trễ để không nhấp nháy
+    const a = this.frs || (this.frs = { buf: new Float32Array(90), n: 0, best: 1e9, t: 0, lastDown: -1e9, hold: 0 });
+    if (this.state !== 'match' || this.paused || document.hidden) { a.n = 0; a.t = 0; return; }
+    const ms = dt * 1000; a.buf[a.n % 90] = ms; a.n++; a.t += dt;
+    if (ms > 4 && ms < a.best) a.best = ms; else a.best += (16.7 - a.best) * 0.0005; // ước lượng chu kỳ màn hình
+    if (a.n < 90 || a.t < 2) return;
+    const srt = Array.prototype.slice.call(a.buf).sort((x, y) => x - y); const p50 = srt[45], p90 = srt[81];
+    const vs = Math.max(6.9, Math.min(17.5, a.best)); a.n = 0; a.t = 0;
+    let s = this.resScale;
+    if (p50 > vs * 1.45 && p90 > vs * 1.6 && s > 0.6) { s -= p50 > vs * 2.2 ? 0.15 : 0.1; a.lastDown = now; a.hold = 0; }
+    else if (p90 < vs * 1.12 && s < 1 && now - a.lastDown > 12000) { if (++a.hold >= 2) { s += 0.05; a.hold = 0; } }
+    s = Math.max(0.6, Math.min(1, Math.round(s * 100) / 100));
+    if (s !== this.resScale) { this.resScale = s; this.resizeGL(); }
+  }
+  resizeGL() { const cap = [1.25, 2, 3][this.quality == null ? 1 : this.quality]; this.dpr = Math.min(devicePixelRatio || 1, cap) * this.resScale; const w = Math.round(this.W * this.dpr), h = Math.round(this.H * this.dpr); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } }
   preStep() {
     // bấm nhanh (chạm) = 1 nhịp tấn công
     for (const p of this.humans) { if (p.tapN > 0) { p.ctl.attack = true; p.tapN--; if (!p.tapN) p.tapRel = 1; } else if (p.tapRel) { p.ctl.attack = this.input.ctl[p.human].attack; p.tapRel = 0; } }
@@ -288,6 +307,8 @@ class App {
       if (p.alive) { p.yaw -= c.lx; p.pitch = clamp(p.pitch - c.ly, -1.55, 1.55); }
       c.lx = 0; c.ly = 0;
       const pc = p.ctl; pc.mx = shop ? 0 : c.mx; pc.mz = shop ? 0 : c.mz; pc.jump = !shop && c.jump; pc.sneak = c.sneak; pc.sprint = c.sprint; if (!p.tapN) pc.attack = !shop && c.attack; pc.use = !shop && c.use; pc.autoJump = c.autoJump && this.prof.set.autoJump;
+      // cảm ứng: đang giữ ▣ với khối trên tay thì không bước hụt khỏi mép (bắc cầu an toàn, khối đặt xong mới đi tiếp)
+      pc.edge = !!(p.assist && pc.use && p.onGround && p.alive && this.game.heldItem(p).kind === 'block');
       if (c.sel != null) { this.selectSlot(i, c.sel); c.sel = null; }
       for (const a of c.act) {
         if (a === 'next' || a === 'prev') { this.selectSlot(i, (p.sel + (a === 'next' ? 1 : 8)) % 9); }
@@ -417,7 +438,8 @@ class App {
     const p = this.humans[i], c = this.cams[i], g = this.game;
     const ix = lerp(p.px ?? p.x, p.x, alpha), iy = lerp(p.py ?? p.y, p.y, alpha), iz = lerp(p.pz ?? p.z, p.z, alpha);
     c.shake = Math.max(0, c.shake - dt * 2.2);
-    const sh = c.shake * c.shake * 0.05; const syaw = (Math.random() - 0.5) * sh, spit = (Math.random() - 0.5) * sh;
+    // rung máy ảnh mượt (nhiễu sin nhiều tần số thay vì ngẫu nhiên mỗi khung → không giật)
+    const sh = c.shake * c.shake * 0.05, tt = this.r.time; const syaw = (Math.sin(tt * 37.1) + Math.sin(tt * 23.3 + 1.7) * 0.6) * 0.5 * sh, spit = (Math.sin(tt * 31.7 + 0.4) + Math.sin(tt * 19.1 + 2.9) * 0.6) * 0.5 * sh;
     if (!p.alive) {
       // máy ảnh chết: bay quanh chỗ ngã / đảo nhà
       const at = c.deathAt || [g.map.teams[p.team].c[0], G, g.map.teams[p.team].c[2]]; c.orb = (c.orb || 0) + dt * 0.25;
@@ -425,13 +447,18 @@ class App {
       return { x: ex, y: ey, z: ez, yaw: Math.atan2(-(at[0] - ex), -(at[2] - ez)), pitch: -Math.atan2(h, R), fov: 70, fp: false };
     }
     c.deathAt = null;
-    const eyeT = p.sneak ? 1.3 : 1.58; c.eyeH += (eyeT - c.eyeH) * Math.min(1, dt * 14);
-    let ex = ix, ey = iy + c.eyeH, ez = iz;
+    const eyeT = p.sneak ? 1.3 : 1.58; c.eyeH += (eyeT - c.eyeH) * (1 - Math.exp(-dt * 14));
+    // nhún khi tiếp đất: mục tiêu tắt dần, độ nhún bám theo mục tiêu (mềm, không giật)
+    c.dipT = (c.dipT || 0) * Math.exp(-dt * 9); c.dip = (c.dip || 0) + ((c.dipT || 0) - (c.dip || 0)) * (1 - Math.exp(-dt * 28));
+    c.hroll = (c.hroll || 0) * Math.exp(-dt * 7);
+    // bước lên bậc: máy ảnh trượt lên mềm thay vì nhảy cóc
+    if (p.stepUp) { c.stepOff = (c.stepOff || 0) - p.stepUp; p.stepUp = 0; } c.stepOff = (c.stepOff || 0) * Math.exp(-dt * 14); if (c.stepOff > -0.002) c.stepOff = 0;
+    let ex = ix, ey = iy + c.eyeH - c.dip + c.stepOff, ez = iz;
     const sp = Math.hypot(p.vx, p.vz); if (p.onGround && sp > 0.5) c.bob += dt * sp * 1.9; else c.bob += (Math.round(c.bob / Math.PI) * Math.PI - c.bob) * Math.min(1, dt * 6);
-    const fovT = (p.sprint ? 1.09 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1); c.fovK += (fovT - c.fovK) * Math.min(1, dt * 8);
+    const fovT = (p.sprint && sp > 3 ? 1.1 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1); c.fovK += (fovT - c.fovK) * (1 - Math.exp(-dt * 7));
     let fov = c.fov * c.fovK * Math.PI / 180;
     const yaw = p.yaw + syaw, pitch = p.pitch + spit;
-    if (c.mode === 0) { if (this.prof.set.bob) { ey += Math.abs(Math.sin(c.bob)) * 0.06 * Math.min(1, sp / 4); } return { x: ex, y: ey, z: ez, yaw, pitch, fov, fp: true, bob: c.bob, roll: this.prof.set.bob ? Math.sin(c.bob) * 0.006 * Math.min(1, sp / 4) : 0 }; }
+    if (c.mode === 0) { if (this.prof.set.bob) { ey += Math.abs(Math.sin(c.bob)) * 0.06 * Math.min(1, sp / 4); } return { x: ex, y: ey, z: ez, yaw, pitch, fov, fp: true, bob: c.bob, roll: (this.prof.set.bob ? Math.sin(c.bob) * 0.006 * Math.min(1, sp / 4) : 0) + (this.prof.set.shake ? c.hroll : 0) }; }
     // góc nhìn thứ ba (sau lưng / trước mặt), tránh xuyên tường
     const front = c.mode === 2; const d = lookDir(yaw, pitch); const dist = 3.8; const dir = front ? 1 : -1;
     const rx = Math.cos(yaw), rz = -Math.sin(yaw); const off = front ? 0 : 0.45;
@@ -452,7 +479,7 @@ class App {
       const R = v.rect; const vx = Math.round(R.x * k), vy = Math.round((this.H - R.y - R.h) * k), vw = Math.round(R.w * k), vh = Math.round(R.h * k);
       gl.viewport(vx, vy, vw, vh); gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh); gl.clear(gl.DEPTH_BUFFER_BIT);
       const cam = v.cam; this.r.setCamera(cam.x, cam.y, cam.z, cam.yaw, cam.pitch, typeof cam.fov === 'number' && cam.fov > 3 ? cam.fov * Math.PI / 180 : cam.fov, vw / vh, cam.roll || 0);
-      if (v.i === 0 || this.state === 'menu') Audio.setListener(cam.x, cam.y, cam.z, cam.yaw);
+      if (v.i === 0 || this.state === 'menu') { Audio.setListener(cam.x, cam.y, cam.z, cam.yaw); const cp = this.camPos || (this.camPos = [0, 0, 0]); cp[0] = cam.x; cp[1] = cam.y; cp[2] = cam.z; }
       this.r.sky(); this.r.terrain(false);
       this.drawEntities(v, alpha, cam);
       this.r.clouds(); this.r.terrain(true);
@@ -478,10 +505,13 @@ class App {
     g.players.forEach((p, idx) => {
       if (!p.alive) return; if (v.p === p && cam.fp) return;
       const ally = v.p && v.p.team === p.team;
-      const ip = { ...p, x: lerp(p.px ?? p.x, p.x, alpha), y: lerp(p.py ?? p.y, p.y, alpha), z: lerp(p.pz ?? p.z, p.z, alpha) };
       if (p.eff.invis && !p.eff.revealed && !ally && v.p) return;
-      S.character(ip, g, idx, { held: g.heldItem(p), ally });
-      if (p.aura && p.aura !== 'none' && p.swingT > 0.1) { const a = AURAS.find((x) => x.id === p.aura); if (a && a.col) { const col = a.col === 'rainbow' ? [Math.random(), Math.random(), Math.random()] : a.col; const dl = lookDir(p.yaw, p.pitch); S.burst(ip.x + dl[0] * 1.2, ip.y + 1.3 + dl[1], ip.z + dl[2] * 1.2, col, 3, 1.5, 0.08, -0.1, 0.4, true); } }
+      // vị trí nội suy: gán tạm lên chính đối tượng rồi trả lại (không sao chép cả đối tượng mỗi khung)
+      const ox = p.x, oy = p.y, oz = p.z; p.x = lerp(p.px ?? ox, ox, alpha); p.y = lerp(p.py ?? oy, oy, alpha); p.z = lerp(p.pz ?? oz, oz, alpha); 
+      const co = this.chOpt || (this.chOpt = { held: null, ally: false }); co.held = g.heldItem(p); co.ally = ally;
+      try { S.character(p, g, idx, co); } finally { p.x = ox; p.y = oy; p.z = oz; }
+      const ipx = lerp(p.px ?? ox, ox, alpha), ipy = lerp(p.py ?? oy, oy, alpha), ipz = lerp(p.pz ?? oz, oz, alpha);
+      if (p.aura && p.aura !== 'none' && p.swingT > 0.1) { const a = AURAS.find((x) => x.id === p.aura); if (a && a.col) { const col = a.col === 'rainbow' ? [Math.random(), Math.random(), Math.random()] : a.col; const dl = lookDir(p.yaw, p.pitch); S.burst(ipx + dl[0] * 1.2, ipy + 1.3 + dl[1], ipz + dl[2] * 1.2, col, 3, 1.5, 0.08, -0.1, 0.4, true); } }
     });
     r.model(base);
     // vật phẩm rơi

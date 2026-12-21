@@ -3,6 +3,7 @@ import { B, BLOCKS, THEMES } from './data.js';
 import { rngOf, hash3 } from './math.js';
 
 export const CS = 16;
+const SOLID = new Uint8Array(256); for (let i = 0; i < BLOCKS.length; i++) if (BLOCKS[i] && BLOCKS[i].solid) SOLID[i] = 1;
 export class World {
   constructor(sx = 128, sy = 64, sz = 128) {
     this.sx = sx; this.sy = sy; this.sz = sz;
@@ -32,7 +33,7 @@ export class World {
   }
   markDirty(cx, cy, cz) { if (cx < 0 || cy < 0 || cz < 0 || cx >= this.cx || cy >= this.cy || cz >= this.cz) return; this.dirty.add((cy * this.cz + cz) * this.cx + cx); }
   markAll() { for (let i = 0; i < this.cx * this.cy * this.cz; i++) this.dirty.add(i); }
-  solidAt(x, y, z) { const b = this.get(x, y, z); return b !== 0 && BLOCKS[b].solid; }
+  solidAt(x, y, z) { return SOLID[this.get(x, y, z)] === 1; }
   // chiều cao khối (giường, bẫy thấp)
   bh(b) { const k = BLOCKS[b]; return k.low || 1; }
 
@@ -95,7 +96,12 @@ export class World {
     return !h || h.t >= d - 0.3;
   }
   // mặt đất cao nhất tại cột (x,z) dưới y
-  groundY(x, z, fromY = this.sy - 1) { for (let y = Math.min(fromY, this.sy - 1); y >= 0; y--) { const b = this.get(x, y, z); if (b && BLOCKS[b].solid) return y; } return -1; }
+  groundY(x, z, fromY = this.sy - 1) {
+    x |= 0; z |= 0; if (x < 0 || z < 0 || x >= this.sx || z >= this.sz) return -1;
+    const st = this.sx * this.sz, d = this.d; let y = Math.min(fromY | 0, this.sy - 1); let i = (y * this.sz + z) * this.sx + x;
+    for (; y >= 0; y--, i -= st) { const b = d[i]; if (b && SOLID[b]) return y; }
+    return -1;
+  }
 }
 
 // ---------- sinh bản đồ ----------
