@@ -120,7 +120,9 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
   const keep = new Uint8Array(w.sx * w.sz); // 1 = vùng chơi phải để trống (không trang trí)
   const K = (x, z) => (x >= 0 && z >= 0 && x < w.sx && z < w.sz ? keep[z * w.sx + x] : 1);
   const keepRect = (x0, z0, x1, z1) => { for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) if (x >= 0 && z >= 0 && x < w.sx && z < w.sz) keep[z * w.sx + x] = 1; };
-  const S = (x, y, z, b) => w.set(x | 0, y | 0, z | 0, b);
+  // [flow] ghi thẳng vào mảng khi sinh bản đồ (không đánh dấu đoạn/gọi listener từng khối – main gọi markAll sau đó)
+  const wd = w.d, wp = w.placed, WX = w.sx, WY = w.sy, WZ = w.sz; w.ver++;
+  const S = (x, y, z, b) => { x |= 0; y |= 0; z |= 0; if (x >= 0 && y >= 0 && z >= 0 && x < WX && y < WY && z < WZ) { const i = (y * WZ + z) * WX + x; wd[i] = b; wp[i] = 0; } };
   const E = (x, y, z) => !w.get(x | 0, y | 0, z | 0);
   const SE = (x, y, z, b) => { if (E(x, y, z)) S(x, y, z, b); };
   const pickA = (a) => a[(rnd() * a.length) | 0];

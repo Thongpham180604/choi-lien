@@ -1,5 +1,5 @@
 // Thủ Giường: Đại Chiến Khối – điều phối: menu, trận đấu, vòng lặp, máy ảnh, hiệu ứng, kết quả
-import { buildAtlas, SKINS, paintSkin } from './atlas.js';
+import { buildAtlas, SKINS, paintSkin, itemIcon } from './atlas.js';
 import { Renderer } from './render.js';
 import { Scene, drawPreview } from './draw.js';
 import { Game } from './sim.js';
@@ -88,10 +88,16 @@ class App {
     this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true });
     for (let t = 0; t < 4; t++) this.addBot(t, 1 + (t % 2), t % 2 ? 'rush' : 'defend', BOT_NAMES[t]);
     this.orbit = Math.random() * 6; this.ui.main(); Audio.music(true, theme * 2); this.musicKey = theme * 2;
-    this.setEnv(theme);
+    this.setEnv(theme); this.idleWarm();
   }
   newGame(cfg) {
-    this.game = new Game(cfg, this.makeFx()); this.r.clearChunks(); this.game.world.markAll(); this.r.rebuild(this.game.world);
+    this.game = new Game(cfg, this.makeFx()); this.r.clearChunks(); this.game.world.markAll();
+    // [flow] vào trận nhanh: chỉ dựng ngay các đoạn quanh điểm nhìn đầu (đảo nhà / tâm bản đồ ở menu), phần còn lại dựng dần trong vài khung đầu
+    // (ưu tiên đoạn trong khung nhìn, ngân sách lớn hơn lúc khởi động) và được che bằng lớp mờ dần màu trời
+    { const w = this.game.world, tg = !cfg.attract && this.game.map.teams[0], sp = tg && tg.spawn; const f = sp ? [sp[0] + 0.5, sp[1] + 1.6, sp[2] + 0.5] : [w.sx / 2, G + 10, w.sz / 2];
+      let near = 0; for (const k of w.dirty) { const x = (k % w.cx) * 16 + 8, z = (((k / w.cx) | 0) % w.cz) * 16 + 8, y = ((k / (w.cx * w.cz)) | 0) * 16 + 8; if (Math.hypot(x - f[0], (y - f[1]) * 1.5, z - f[2]) < 30) near++; }
+      this.r.rebuild(w, near, f); this.r.rebuild(w, 1e9, f, performance.now() + 6); this.warmT = 1.5; this.fadeA = 1; this.camPos = f.slice(); }
+    this.pruneModels();
     this.buildMinimap(); this.scene.parts = []; this.scene.stuck = []; this.dmgNums = [];
     this.game.world.listeners.push((x, y, z) => this.mmUpdate(x, z));
     return this.game;
@@ -276,6 +282,7 @@ class App {
     requestAnimationFrame((t) => this.frame(t));
     let dt = (now - this.last) / 1000; this.last = now; if (dt > 0.25) dt = 0.25; if (dt <= 0) return;
     this.ft = this.ft * 0.95 + dt * 1000 * 0.05; this.adaptRes(now, dt);
+    if (this.warmT > 0) this.warmT -= Math.min(dt, 1 / 30); // [flow]
     const g = this.game; if (!g) return;
     this.r.time += dt;
     if (this.state === 'match' && !this.paused) this.applyInput(dt);
@@ -295,11 +302,27 @@ class App {
   }
   remesh(world) {
     if (!world.dirty.size) return;
-    const cp = this.humans[0] || null; const cam = cp ? this.camPos || [cp.x, cp.y, cp.z] : null;
-    const t0 = performance.now(); let n = 0;
-    // ít nhất 3 đoạn gần nhất mỗi khung (khối vừa đặt/phá hiện ngay), sau đó tiếp tục tới khi hết ~3 ms
-    while (world.dirty.size && (n < 3 || performance.now() - t0 < 3)) { n += this.r.rebuild(world, world.dirty.size > 1 ? 1 : 1e9, cam) || 1; if (n > 64) break; }
+    const cp = this.humans[0] || null; const cam = this.camPos || (cp ? [cp.x, cp.y, cp.z] : null);
+    const t0 = performance.now();
+    // [flow] ít nhất 3 đoạn gần nhất mỗi khung (khối vừa đặt/phá hiện ngay), sau đó tới khi hết ~3 ms (lúc mới vào trận ~7 ms); sắp xếp 1 lần/khung
+    this.r.rebuild(world, 64, cam, t0 + (this.warmT > 0 ? 7 : 3), true);
     this.meshMs = performance.now() - t0;
+  }
+  // [flow] bộ đệm lưới nhân vật (theo trang phục × đội) chỉ tăng → giữ tối đa ~40 bộ, xoá bộ cũ nhất kèm bộ đệm GL
+  pruneModels() {
+    const chm = this.scene && this.scene.chm; if (!chm || chm.size <= 40) return;
+    let drop = chm.size - 24; for (const [k, c] of chm) { if (drop-- <= 0) break; for (const q in c) this.r.freeMesh(c[q]); chm.delete(k); }
+  }
+  // [flow] việc lúc rảnh ở menu: biên dịch trước shader các chủ đề, vẽ trước biểu tượng HUD → bấm "Chơi" vào trận nhanh hơn
+  idleWarm() {
+    if (this.warmQ) return; this.warmQ = 1;
+    const ric = typeof requestIdleCallback === 'function' ? (f) => requestIdleCallback(f, { timeout: 400 }) : (f) => setTimeout(() => f({ timeRemaining: () => 8, didTimeout: false }), 60);
+    // (rIC hay bị khung vẽ menu bỏ đói → có timeout; mỗi lượt làm 1 việc nhỏ ~vài ms)
+    const icons = ['iron', 'gold', 'crys', 'gem', 'wool', 'sw0', 'sw1', 'pick0', 'axe0', 'shears', 'plank', 'rock', 'bow', 'arrow', 'heal', 'fireball', 'armor'].filter((id) => ITEMS[id]);
+    const step = () => { if (this.state !== 'menu') { this.warmQ = 0; return; } let more = false;
+      try { if (icons.length) { itemIcon(this.atlas, icons.shift(), 0); more = true; } else more = this.r.prewarm(THEMES, 1); } catch (e) { more = !!icons.length; }
+      if (more) ric(step); else this.warmQ = 0; };
+    ric(step);
   }
   adaptRes(now, dt) {
     // tự chỉnh độ phân giải theo thời gian khung (so với tần số màn hình), có độ trễ để không nhấp nháy
@@ -511,6 +534,9 @@ class App {
       this.overlay2d(v, cam);
     }
     gl.disable(gl.SCISSOR_TEST);
+    // [flow] mờ dần từ màu chân trời lúc vừa vào trận/menu (che các đoạn xa còn đang dựng) – tính theo khung, không bị khung đầu dài nuốt mất
+    if (this.fadeA > 0) { const th = THEMES[this.theme] || THEMES[0], h = th.fog || th.sky[1]; const a = this.fadeA * this.fadeA * (3 - 2 * this.fadeA); if (a > 0.01) { c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = 'rgba(' + (h[0] * 255 | 0) + ',' + (h[1] * 255 | 0) + ',' + (h[2] * 255 | 0) + ',' + a.toFixed(3) + ')'; c2.fillRect(0, 0, this.hud2.width, this.hud2.height); }
+      this.fadeA -= Math.min(dt, 1 / 30) / 0.45; }
   }
   drawEntities(v, alpha, cam) {
     const r = this.r, g = this.game, S = this.scene, gl = r.gl; const M = S.M, tmp = S.C;

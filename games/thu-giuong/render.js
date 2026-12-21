@@ -287,14 +287,24 @@ function conv(src, frag, gl2) {
   return '#version 300 es\n#define GL2 1\n' + s;
 }
 function sh(gl, type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
-function prog(gl, vs, fs, gl2) {
-  const p = gl.createProgram(); gl.attachShader(p, sh(gl, gl.VERTEX_SHADER, conv(vs, false, gl2))); gl.attachShader(p, sh(gl, gl.FRAGMENT_SHADER, conv(fs, true, gl2))); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+function prog(gl, vs, fs, gl2) { return progEnd(gl, progStart(gl, vs, fs, gl2)); }
+// [flow] biên dịch 2 bước: bắt đầu (không chờ) → hoàn tất (đọc trạng thái + vị trí biến). Có KHR_parallel_shader_compile thì trình điều khiển dịch ở luồng nền.
+function progStart(gl, vs, fs, gl2) {
+  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const p = gl.createProgram(), v = mk(gl.VERTEX_SHADER, conv(vs, false, gl2)), f = mk(gl.FRAGMENT_SHADER, conv(fs, true, gl2)); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+  return { p, v, f };
+}
+function progEnd(gl, st) {
+  const p = st.p;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { for (const s of [st.v, st.f]) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); throw new Error(gl.getProgramInfoLog(p)); }
   const o = { p, a: {}, u: {} };
   const na = gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); for (let i = 0; i < na; i++) { const n = gl.getActiveAttrib(p, i).name; o.a[n] = gl.getAttribLocation(p, n); }
   const nu = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < nu; i++) { const n = gl.getActiveUniform(p, i).name; o.u[n] = gl.getUniformLocation(p, n); }
   return o;
 }
+// [flow] #define của bầu trời / biển theo chủ đề (dùng chung cho worldEnv và prewarm)
+function skyDefs(th, night = !!th.night) { const s2 = th.sky2 || ''; return [s2 === 'aurora' ? 'SK_AUR' : '', s2 === 'nebula' ? 'SK_NEB' : '', s2 === 'rays' ? 'SK_RAY' : '', s2 === 'stars' || night ? 'STARS' : ''].filter(Boolean).join(','); }
+function seaDefs(th, q) { const SK = { water: 0, swamp: 1, goo: 2, ice: 3, lava: 4 }; const k = th.sea && th.sea !== 'cloud' && SK[th.sea] != null ? SK[th.sea] : -1; if (k < 0) return ''; return [['SEA_WATER', 'SEA_SWAMP', 'SEA_GOO', 'SEA_ICE', 'SEA_LAVA'][k], q > 0 ? 'HQ' : ''].filter(Boolean).join(','); }
 const norm3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const scl = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -344,7 +354,24 @@ export class Renderer {
     }
   }
   // [world] biến thể chương trình theo #define (nhánh uniform bị trình vẽ phần mềm/GPU yếu chạy cả hai phía → tách hẳn)
-  variant(key, vs, fs, defs) { const k = key + '|' + defs; let P = this.pv.get(k); if (!P) { const d = defs ? defs.split(',').map((x) => '#define ' + x + ' 1\n').join('') : ''; P = prog(this.gl, d + vs, d + fs, this.gl2); this.pv.set(k, P); } return P; }
+  variant(key, vs, fs, defs) { const k = key + '|' + defs; let P = this.pv.get(k); if (!P) { const pd = this.pend && this.pend.get(k); if (pd) { this.pend.delete(k); P = progEnd(this.gl, pd); } else { const d = defs ? defs.split(',').map((x) => '#define ' + x + ' 1\n').join('') : ''; P = prog(this.gl, d + vs, d + fs, this.gl2); } this.pv.set(k, P); } return P; }
+  // [flow] làm nóng trước các biến thể shader của các chủ đề (gọi lúc rảnh ở menu): mỗi lần gọi bắt đầu tối đa `max` chương trình; trả về true nếu còn việc
+  prewarm(themes, max = 1) {
+    if (!this.pend) { this.pend = new Map(); this.pcx = this.gl.getExtension('KHR_parallel_shader_compile'); }
+    const want = [['t', VS_T, FS_T, this.q === 0 && this.gl2 ? 'FAST' : ''], ['to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), this.q === 0 && this.gl2 ? 'FAST' : '']];
+    for (const th of themes) { want.push(['s', VS_S, FS_S, skyDefs(th)]); const sd = seaDefs(th, this.q); if (sd) want.push(['w', VS_W, FS_W, sd]); }
+    let started = 0, left = false;
+    for (const [key, vs, fs, defs] of want) {
+      const k = key + '|' + defs; if (this.pv.has(k) || this.pend.has(k)) continue;
+      if (started >= (this.pcx ? 64 : max)) { left = true; break; }
+      const d = defs ? defs.split(',').map((x) => '#define ' + x + ' 1\n').join('') : '';
+      try { const st = progStart(this.gl, d + vs, d + fs, this.gl2); if (this.pcx) this.pend.set(k, st); else this.pv.set(k, progEnd(this.gl, st)); } catch (e) { /* lỗi sẽ hiện lại khi dùng thật */ }
+      started++;
+    }
+    // xong ở luồng nền → hoàn tất (rẻ) để lần dùng đầu không phải chờ
+    if (this.pcx) for (const [k, st] of this.pend) { if (this.gl.getProgramParameter(st.p, this.pcx.COMPLETION_STATUS_KHR)) { this.pend.delete(k); try { this.pv.set(k, progEnd(this.gl, st)); } catch (e) { /* */ } } else left = true; }
+    return left;
+  }
   // 0 = mượt (không bóng đổ, lọc dị hướng thấp) · 1 = đẹp · 2 = sắc nét nhất
   setQuality(q) {
     q = q == null ? 1 : q | 0; if (this.soft) q = 0; if (q === this.q) return; this.q = q;
@@ -387,19 +414,25 @@ export class Renderer {
   clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); this.shDirty = true; this.bounds = null; }
   freeChunk(c) { const gl = this.gl; for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k]) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); } }
   upload(m) { if (!m) return null; const gl = this.gl; const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW); return { vb, ib, n: m.n }; }
-  rebuild(world, budget = 1e9, cam = null) {
+  // [flow] dựng lại đoạn bẩn: sắp 1 lần theo khoảng cách (đoạn ngoài khung nhìn bị đẩy lùi), dừng khi đủ budget đoạn hoặc quá hạn thời gian (ms tuyệt đối)
+  rebuild(world, budget = 1e9, cam = null, until = 0, view = false) {
     if (!world.dirty.size) return 0;
-    let list = [...world.dirty];
-    if (cam && list.length > budget) { const cx = world.cx, cz = world.cz; list.sort((a, b) => dist(a) - dist(b)); function dist(k) { const x = k % cx, z = ((k / cx) | 0) % cz, y = (k / (cx * cz)) | 0; return Math.hypot(x * CS + 8 - cam[0], y * CS + 8 - cam[1], z * CS + 8 - cam[2]); } }
+    let list = this.rbList || (this.rbList = []); list.length = 0; for (const k of world.dirty) list.push(k);
+    if (cam && list.length > 1 && (list.length > budget || until)) {
+      const cx = world.cx, cz = world.cz, sc = this.rbKey || (this.rbKey = new Map()); sc.clear();
+      for (const k of list) { const x = (k % cx) * CS, z = (((k / cx) | 0) % cz) * CS, y = ((k / (cx * cz)) | 0) * CS; let d = Math.hypot(x + 8 - cam[0], y + 8 - cam[1], z + 8 - cam[2]); if (view && d > 24 && !this.boxVisible(x, y, z, x + CS, y + CS, z + CS)) d += 400; sc.set(k, d); }
+      list.sort((a, b) => sc.get(a) - sc.get(b));
+    }
     let n = 0;
     for (const k of list) {
-      if (n >= budget) break; world.dirty.delete(k); n++;
+      if (n >= budget || (until && n >= 3 && performance.now() > until)) break; world.dirty.delete(k); n++;
       const cx = k % world.cx, cz = ((k / world.cx) | 0) % world.cz, cy = (k / (world.cx * world.cz)) | 0;
       const old = this.chunks.get(k); if (old) this.freeChunk(old);
       const m = meshChunk(world, cx, cy, cz);
       if (!m || (!m.opq && !m.trn && !m.cut && !m.xp)) { this.chunks.delete(k); continue; }
       this.chunks.set(k, { opq: this.upload(m.opq), trn: this.upload(m.trn), cut: this.upload(m.cut), xp: this.upload(m.xp), x: cx * CS, y: cy * CS, z: cz * CS });
     }
+    list.length = 0;
     if (n) { this.shDirty = true; this.bounds = null; }
     return n;
   }
@@ -445,9 +478,8 @@ export class Renderer {
     const W = { snow: [1, [0.95, 0.97, 1], [0.3, -2.2, 0.2], 0.9, 0.06, 1, 0], embers: [2, [1, 0.5, 0.15], [0.2, 1.6, 0.1], 0.6, 0.05, 0.7, 1], sparks: [2, [1, 0.7, 0.3], [0.6, -1.2, 0.3], 0.35, 0.035, 0.45, 1],
       petals: [3, [1, 0.72, 0.84], [0.8, -0.9, 0.5], 1.2, 0.08, 0.45, 0], dust: [4, [0.95, 0.82, 0.6], [2.2, -0.2, 0.8], 0.5, 0.035, 0.6, 0], motes: [5, [1, 0.88, 0.5], [0.1, 0.35, 0.1], 0.9, 0.05, 0.45, 1],
       spores: [6, [0.45, 1, 0.75], [0.1, 0.45, -0.1], 1.1, 0.055, 0.6, 1], confetti: [7, [1, 1, 1], [0.3, -1.1, 0.2], 0.8, 0.07, 0.55, 0] };
-    const sk = [e.sky2[1] ? 'SK_AUR' : '', e.sky2[2] ? 'SK_NEB' : '', e.sky2[3] ? 'SK_RAY' : '', e.sky2[0] || e.night ? 'STARS' : ''].filter(Boolean).join(',');
-    this.PS = this.variant('s', VS_S, FS_S, sk);
-    if (e.seaK >= 0) this.PW = this.variant('w', VS_W, FS_W, [['SEA_WATER', 'SEA_SWAMP', 'SEA_GOO', 'SEA_ICE', 'SEA_LAVA'][e.seaK], this.q > 0 ? 'HQ' : ''].filter(Boolean).join(','));
+    this.PS = this.variant('s', VS_S, FS_S, skyDefs(th, e.night));
+    if (e.seaK >= 0) this.PW = this.variant('w', VS_W, FS_W, seaDefs(th, this.q));
     const wx = W[th.weather]; e.wx = wx ? { kind: wx[0], col: wx[1], vel: wx[2], sway: wx[3], size: wx[4], n: wx[5], add: wx[6] } : null;
   }
   drawSea() {
@@ -600,6 +632,7 @@ export class Renderer {
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.i, gl.STATIC_DRAW);
     return { vb, ib, n: data.i.length };
   }
+  freeMesh(m) { if (m && m.vb) { this.gl.deleteBuffer(m.vb); this.gl.deleteBuffer(m.ib); m.vb = m.ib = null; m.n = 0; } } // [flow]
   beginModels(vp = this.VP, cam = this.cam) {
     const gl = this.gl, P = this.PM, e = this.env; gl.useProgram(P.p);
     gl.uniformMatrix4fv(P.u.uVP, false, vp); gl.uniform3fv(P.u.uCam, cam);

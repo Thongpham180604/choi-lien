@@ -50,46 +50,64 @@ const PLAN2 = [
 const FULL_PLAN = (() => { const out = PLAN.map(([id, cond]) => [() => id, cond, false]); for (const [at, idf, cond] of PLAN2.slice().reverse()) out.splice(at, 0, [idf, cond, true]); return out; })(); // true = tuỳ chọn: chưa đủ tiền thì bỏ qua, không chặn kế hoạch
 
 
-// ---------- tìm đường trên mặt đất có sẵn (A*) ----------
-function hpush(h, e) { h.push(e); let i = h.length - 1; while (i > 0) { const pi = (i - 1) >> 1; if (h[pi][0] <= e[0]) break; h[i] = h[pi]; i = pi; } h[i] = e; }
-function hpop(h) {
-  const top = h[0], last = h.pop(); if (!h.length) return top;
-  let i = 0; const n = h.length;
-  for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; let mv = last[0]; if (l < n && h[l][0] < mv) { m = l; mv = h[l][0]; } if (r < n && h[r][0] < mv) m = r; if (m === i) break; h[i] = h[m]; i = m; }
-  h[i] = last; return top;
+// ---------- tìm đường (A*) ----------
+// [flow] không cấp phát: bảng băm địa chỉ mở + đống nhị phân trên mảng định kiểu (dùng lại giữa các lần gọi)
+const HC = 1 << 16, HM = HC - 1;
+const HK = new Int32Array(HC), HG = new Float32Array(HC), HP = new Int32Array(HC), HT = new Uint8Array(HC), HS = new Uint16Array(HC); let stamp = 0;
+const QF = new Float32Array(HC), QK = new Int32Array(HC), QG = new Float32Array(HC); let qn = 0;
+function slot(k) { let i = Math.imul(k, 0x9E3779B1) >>> 16 & HM; while (HS[i] === stamp && HK[i] !== k) i = (i + 1) & HM; return i; }
+function qpush(f, k, g) { if (qn >= HC) return; let i = qn++; while (i > 0) { const pi = (i - 1) >> 1; if (QF[pi] <= f) break; QF[i] = QF[pi]; QK[i] = QK[pi]; QG[i] = QG[pi]; i = pi; } QF[i] = f; QK[i] = k; QG[i] = g; }
+let popK = 0, popG = 0;
+function qpop() {
+  popK = QK[0]; popG = QG[0]; qn--; if (!qn) return; const f = QF[qn], k = QK[qn], g = QG[qn];
+  let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i, mv = f; if (l < qn && QF[l] < mv) { m = l; mv = QF[l]; } if (r < qn && QF[r] < mv) m = r; if (m === i) break; QF[i] = QF[m]; QK[i] = QK[m]; QG[i] = QG[m]; i = m; }
+  QF[i] = f; QK[i] = k; QG[i] = g;
 }
 const NAV_MAX = 3500;
-export function findPath(w, sx, sy, sz, gx, gy, gz) {
-  const key = (x, y, z) => (y * w.sz + z) * w.sx + x;
-  const stand = (x, y, z) => { if (!w.in(x, y, z)) return false; return w.solidAt(x, y - 1, z) && !w.solidAt(x, y, z) && !w.solidAt(x, y + 1, z); };
+// [flow] ô "trống" (không khí, cây cỏ, nước/dung nham chảy): đứng/đi xuyên được, đặt khối đè lên được
+const FREE = new Uint8Array(256); FREE[0] = 1; for (let i = 0; i < BLOCKS.length; i++) { const k = BLOCKS[i]; if (k && k.thru && !k.solid) FREE[i] = 1; }
+const DX = [1, -1, 0, 0], DZ = [0, 0, 1, -1], DYS = [0, 1, -1, -2, -3];
+const BRIDGE_C = 1.7, PILLAR_C = 2.6; // chi phí thêm cho 1 khối bắc cầu / 1 tầng xây cột (đi bộ = 1)
+// A* trên ô đứng được; opt.build (bot còn khối): thêm bước "bắc cầu" (đặt khối dưới ô kế bên cùng tầng) và "xây cột" (nhảy + đặt khối dưới chân)
+// → vòng qua tường cao, leo lên vách, sang đảo khác theo đường gấp khúc. Mỗi điểm đường: [x+0.5, y, z+0.5, loại] (0 đi, 1 cầu, 2 cột)
+export function findPath(w, sx, sy, sz, gx, gy, gz, opt) {
+  const build = !!(opt && opt.build), maxY = (opt && opt.maxY) || 50, W = build ? 1.45 : 1.1, hy = build ? 0.8 : 0.5;
+  const SX = w.sx, SY = w.sy, SZ = w.sz, d = w.d, SXZ = SX * SZ;
+  const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= SX || y >= SY || z >= SZ ? 0 : d[y * SXZ + z * SX + x]);
+  const solid = (x, y, z) => w.solidAt(x, y, z);
+  const free = (x, y, z) => x >= 0 && y >= 0 && z >= 0 && x < SX && y < SY && z < SZ && FREE[d[y * SXZ + z * SX + x]] === 1;
+  const stand = (x, y, z) => { if (x < 0 || y < 0 || z < 0 || x >= SX || y >= SY || z >= SZ) return false; return solid(x, y - 1, z) && !solid(x, y, z) && !solid(x, y + 1, z); };
   // điểm xuất phát: ô đứng gần nhất
-  if (!stand(sx, sy, sz)) { if (stand(sx, sy + 1, sz)) sy++; else if (stand(sx, sy - 1, sz)) sy--; else return null; }
-  const open = [], came = new Map(), gS = new Map(); const h = (x, y, z) => Math.hypot(x - gx, z - gz) + Math.abs(y - gy) * 0.5;
-  const k0 = key(sx, sy, sz); gS.set(k0, 0); hpush(open, [h(sx, sy, sz), 0, sx, sy, sz]); came.set(k0, -1);
-  let best = [sx, sy, sz], bh = h(sx, sy, sz), n = 0;
-  const lim = Math.min(NAV_MAX, 260 + ((gx - sx) * (gx - sx) + (gz - sz) * (gz - sz)) * 3); // giới hạn theo khoảng cách
-  while (open.length && n < lim) {
-    // lấy phần tử f nhỏ nhất (đống nhị phân)
-    const cur = hpop(open); n++;
-    const [, g0, x, y, z] = cur; const hc = h(x, y, z);
-    if (hc < bh) { bh = hc; best = [x, y, z]; }
-    if (Math.abs(x - gx) <= 1 && Math.abs(z - gz) <= 1 && Math.abs(y - gy) <= 2) { best = [x, y, z]; break; }
-    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, nz = z + dz;
-      for (const dy of [0, 1, -1, -2, -3]) {
-        const ny = y + dy; if (!stand(nx, ny, nz)) continue;
-        if (dy > 0 && w.solidAt(x, y + 2, z)) continue;
-        if (dy < 0) { let ok = true; for (let k = 0; k > dy; k--) if (w.solidAt(nx, y + k, nz) || w.solidAt(nx, y + k + 1, nz)) ok = false; if (!ok) continue; }
-        const nk = key(nx, ny, nz), ng = g0 + 1 + (dy > 0 ? 0.6 : dy < 0 ? 0.2 : 0);
-        if (gS.has(nk) && gS.get(nk) <= ng) break;
-        gS.set(nk, ng); came.set(nk, key(x, y, z)); hpush(open, [ng + h(nx, ny, nz) * 1.1, ng, nx, ny, nz]); break;
+  if (!stand(sx, sy, sz)) { if (stand(sx, sy + 1, sz)) sy++; else if (stand(sx, sy - 1, sz)) sy--; else if (!(build && free(sx, sy, sz) && free(sx, sy + 1, sz))) return null; }
+  stamp = (stamp + 1) & 0xffff; if (!stamp) { HS.fill(0); stamp = 1; } qn = 0;
+  const h = (x, y, z) => Math.hypot(x - gx, z - gz) + Math.abs(y - gy) * hy;
+  const k0 = (sy * SZ + sz) * SX + sx; { const i = slot(k0); HS[i] = stamp; HK[i] = k0; HG[i] = 0; HP[i] = -1; HT[i] = 0; } qpush(h(sx, sy, sz) * W, k0, 0);
+  let best = k0, bh = h(sx, sy, sz), n = 0, used = 1;
+  const lim = (opt && opt.lim) || Math.min(NAV_MAX, 260 + ((gx - sx) * (gx - sx) + (gz - sz) * (gz - sz)) * 3); // giới hạn theo khoảng cách
+  const add = (pk, nx, ny, nz, ng, kd) => { const nk = (ny * SZ + nz) * SX + nx; const i = slot(nk); if (HS[i] === stamp) { if (HG[i] <= ng) return; } else { if (used > HC * 0.7) return; used++; HS[i] = stamp; HK[i] = nk; } HG[i] = ng; HP[i] = pk; HT[i] = kd; qpush(ng + h(nx, ny, nz) * W, nk, ng); };
+  while (qn && n < lim) {
+    qpop(); const ck = popK, g0 = popG; const ci = slot(ck); if (g0 > HG[ci]) continue; n++;
+    const x = ck % SX, z = ((ck / SX) | 0) % SZ, y = (ck / SXZ) | 0; const hc = h(x, y, z);
+    if (hc < bh) { bh = hc; best = ck; }
+    if (Math.abs(x - gx) <= 1 && Math.abs(z - gz) <= 1 && Math.abs(y - gy) <= 2) { best = ck; bh = 0; break; }
+    for (let di = 0; di < 4; di++) {
+      const nx = x + DX[di], nz = z + DZ[di]; let level = false;
+      for (let j = 0; j < 5; j++) {
+        const dy = DYS[j], ny = y + dy; if (!stand(nx, ny, nz)) continue;
+        if (dy > 0 && solid(x, y + 2, z)) continue;
+        if (dy < 0) { let ok = true; for (let k = 0; k > dy; k--) if (solid(nx, y + k, nz) || solid(nx, y + k + 1, nz)) ok = false; if (!ok) continue; }
+        add(ck, nx, ny, nz, g0 + 1 + (dy > 0 ? 0.6 : dy < 0 ? 0.35 * -dy : 0), 0); level = dy >= 0; break;
       }
+      // bắc cầu sang ô kế bên cùng tầng (kể cả khi có chỗ nhảy xuống – A* tự chọn rẻ hơn)
+      if (build && !level && y - 1 >= 4 && y - 1 <= maxY && free(nx, y - 1, nz) && free(nx, y, nz) && free(nx, y + 1, nz)) add(ck, nx, y, nz, g0 + 1 + BRIDGE_C, 1);
     }
+    // xây cột lên 1 tầng tại chỗ
+    if (build && y <= maxY && free(x, y, z) && free(x, y + 1, z) && free(x, y + 2, z)) add(ck, x, y + 1, z, g0 + 1 + PILLAR_C, 2);
   }
   // dựng lại đường tới ô tốt nhất
-  const path = []; let k = key(best[0], best[1], best[2]);
-  while (k !== -1 && k != null) { const x = k % w.sx, z = ((k / w.sx) | 0) % w.sz, y = (k / (w.sx * w.sz)) | 0; path.push([x + 0.5, y, z + 0.5]); k = came.get(k); if (path.length > 400) break; }
-  path.reverse(); return { path, full: bh < 2 };
+  const path = []; let k = best;
+  while (k !== -1) { const i = slot(k); if (HS[i] !== stamp) break; const x = k % SX, z = ((k / SX) | 0) % SZ, y = (k / SXZ) | 0; path.push([x + 0.5, y, z + 0.5, HT[i]]); k = HP[i]; if (path.length > 400) break; }
+  path.reverse(); return { path, full: bh < 2, n };
 }
 
 export class Bot {
@@ -142,7 +160,7 @@ export class Bot {
     if (this.state === 'home') { if (nearHome) { this.state = 'gather'; this.gatherT = this.t + 10; } }
     // giường nhà bị tấn công
     if (T.bed && (this.role === 'defend' || this.dist2(this.home.c) < 30)) { for (const q of g.players) if (q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 8) { this.state = 'defend'; this.enemy = q; break; } }
-    if (this.role === 'defend' && this.state === 'rush' && g.time < (this.d.rushAt + 120)) this.state = 'defend';
+    if (this.role === 'defend' && this.state === 'rush' && T.bed && g.time < (this.d.rushAt + 120)) this.state = 'defend'; // [flow] mất giường thì thủ cũng đi đánh (trước đây đứng im)
     if (this.state === 'defend' && this.role !== 'defend' && this.defended >= 2 && g.time > this.d.rushAt) this.state = 'rush';
     // mục tiêu tấn công
     if ((this.state === 'rush' || this.state === 'hunt') && (this.target == null || !this.validTarget(this.target))) this.target = this.pickTarget();
@@ -310,68 +328,108 @@ export class Bot {
   walkWorld(wx, wz, dt, combat) {
     const p = this.p, c = p.ctl; const l = Math.hypot(wx, wz); if (l < 1e-3) return; wx /= l; wz /= l;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
-    // an toàn mép vực khi giao chiến: không bước ra chỗ không có nền
-    if (this.noGround(p.x + wx * 0.9, p.y, p.z + wz * 0.9, 4) && !this.dropping) { c.edge = true; }
+    // an toàn mép vực: không bước ra chỗ không có nền ([flow] vực sâu ≥ 4, hoặc ≥ 2 khi không cố ý nhảy xuống)
+    if (this.noGround(p.x + wx * 0.9, p.y, p.z + wz * 0.9, this.allowDrop ? 4 : 2) && !this.dropping) { c.edge = true; }
     c.mz = wx * fx + wz * fz; c.mx = wx * rx + wz * rz;
   }
   moveTo(tx, ty, tz, dt, stopR = 0.6, build = false) {
     const g = this.g, p = this.p, c = p.ctl, w = g.world;
     let dx = tx - p.x, dz = tz - p.z; const d = Math.hypot(dx, dz);
+    this.allowDrop = false;
     if (d < stopR) { this.path = null; return true; }
-    // đi theo đường có sẵn (A*), hết đường mới bắc cầu thẳng
+    // [flow] đi theo đường A* có tính cả bắc cầu / xây cột (khi còn khối); hết đường mới bắc cầu thẳng
     this.pathT = (this.pathT || 0) - dt;
-    const goalKey = Math.round(tx) + ',' + Math.round(tz);
+    // mục tiêu di chuyển ít (đuổi người) → giữ đường cũ tới khi hết hạn; dời xa > 3 khối mới tìm lại ngay
+    const gk = this.pathGoal; const goalKey = gk && Math.abs(gk[0] - tx) + Math.abs(gk[1] - tz) < 3 ? gk : [tx, tz];
+    const blocks = this.hasBlocks();
     if (d < 3.2 && Math.abs(ty - p.y) < 1.5) { this.path = null; this.pathGoal = null; } // gần: đi thẳng, khỏi tìm đường
-    else if (!this.path || this.pathT <= 0 || this.pathGoal !== goalKey) {
-      this.pathT = 1.2 + Math.random() * 0.6; this.pathGoal = goalKey;
-      const r = p.onGround ? findPath(w, Math.floor(p.x), Math.floor(p.y + 0.01), Math.floor(p.z), Math.floor(tx), Math.floor(ty), Math.floor(tz)) : null;
-      if (r) { this.path = r.path; this.pathFull = r.full; this.pi = 0; } else if (p.onGround) this.path = null;
+    else if (this.pathT <= 0 || this.pathGoal !== goalKey || this.pathB !== blocks) {
+      // ngân sách tìm đường chung mỗi bước mô phỏng (nhiều máy cùng tìm một lúc không gây giật khung)
+      if (g.navTick !== g.time) { g.navTick = g.time; g.navN = 0; }
+      if (p.onGround && g.navN < 2400) {
+        this.pathT = 1.2 + Math.random() * 0.6; this.pathGoal = goalKey; this.pathB = blocks;
+        const sx = Math.floor(p.x), sy = Math.floor(p.y + 0.01), sz = Math.floor(p.z), gx = Math.floor(tx), gy = Math.floor(ty), gz = Math.floor(tz);
+        // đi bộ trước (rẻ); không tới được mà còn khối → tìm lại có cầu/cột
+        let r = findPath(w, sx, sy, sz, gx, gy, gz); if (r) g.navN += r.n;
+        if ((!r || !r.full) && blocks) { const r2 = findPath(w, sx, sy, sz, gx, gy, gz, { build: true, maxY: (g.cfg.buildMax || G + 22), lim: 1600 }); if (r2) { g.navN += r2.n; if (r2.full || !r || r2.path.length > 1) r = r2; } }
+        if (r) { this.path = r.path; this.pathFull = r.full; this.pi = 0; } else { this.path = null; this.pathT = 0.4; }
+      } else if (p.onGround) this.pathT = 0.05 + Math.random() * 0.1;
     }
-    let following = false;
+    let following = false, wp = null, wpk = -1;
     if (this.path && this.path.length > 1) {
-      while (this.pi < this.path.length - 1 && Math.hypot(this.path[this.pi][0] - p.x, this.path[this.pi][2] - p.z) < 0.7) this.pi++;
-      const wp = this.path[this.pi]; const last = this.pi >= this.path.length - 1;
+      const P = this.path; const near = (q) => Math.hypot(q[0] - p.x, q[2] - p.z) < 0.7 && (q[3] !== 2 || (p.onGround && p.y > q[1] - 0.15));
+      while (this.pi < P.length - 1 && near(P[this.pi])) this.pi++;
+      wp = P[this.pi]; const last = this.pi >= P.length - 1;
       const wd = Math.hypot(wp[0] - p.x, wp[2] - p.z);
-      if (!(last && wd < 0.7)) { dx = wp[0] - p.x; dz = wp[2] - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; following = true; ty = Math.max(ty, wp[1]); if (wp[1] > p.y + 0.5) c.jump = p.onGround; }
+      // lệch khỏi đường quá xa (bị hất, rơi) → tìm lại
+      if (wd > 3.5 && p.onGround) this.pathT = 0;
+      if (!(last && wd < 0.7 && (wp[3] !== 2 || (p.onGround && p.y > wp[1] - 0.15)))) {
+        wpk = wp[3] || 0; dx = wp[0] - p.x; dz = wp[2] - p.z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; following = true; ty = Math.max(ty, wp[1]);
+        if (wpk === 0 && wp[1] > p.y + 0.5) c.jump = p.onGround;
+        if (wpk === 0 && wp[1] < p.y - 0.5) this.allowDrop = true;
+      }
     }
     if (!following) { dx /= d; dz /= d; }
+    // [flow] xây cột tại chỗ (điểm đường ngay trên đầu): vào giữa ô, nhảy, đặt khối dưới chân ở đỉnh nhảy
+    if (wpk === 2 && Math.hypot(wp[0] - p.x, wp[2] - p.z) < 0.6) {
+      if (!blocks) { this.pathT = 0; return false; }
+      this.selBlock(); this.wantYaw = p.yaw; this.wantPitch = -1.45; c.edge = true;
+      const cx = Math.floor(p.x), cz = Math.floor(p.z), cy = Math.floor(p.y - 0.3);
+      if (Math.hypot(wp[0] - p.x, wp[2] - p.z) > 0.22) this.walkWorld(wp[0] - p.x, wp[2] - p.z, dt);
+      if (p.onGround && w.solidAt(cx, cy, cz) === false && this.g.canPlaceAt(cx, Math.floor(p.y + 0.01) - 1, cz, p)) { this.place(cx, Math.floor(p.y + 0.01) - 1, cz); return false; }
+      if (p.onGround && !w.solidAt(cx, Math.floor(p.y + 0.01) + 2, cz)) c.jump = true;
+      if (!p.onGround && p.y - cy > 0.95 && g.canPlaceAt(cx, cy, cz, p) && g.hasNeighbor(cx, cy, cz)) this.place(cx, cy, cz);
+      return false;
+    }
     // né chướng ngại cố định
-    if (this.avoidT > 0) { this.avoidT -= dt; const ox = -dz * this.avoidDir, oz = dx * this.avoidDir; dx = dx * 0.3 + ox; dz = dz * 0.3 + oz; const l = Math.hypot(dx, dz); dx /= l; dz /= l; }
-    // kẹt
-    if (Math.hypot(p.x - this.last[0], p.z - this.last[1]) > 0.6) { this.last = [p.x, p.z]; this.stuck = 0; } else { this.stuck += dt; if (this.stuck > 1.6) { this.stuck = 0; this.avoidT = 1.2; this.avoidDir = Math.random() < 0.5 ? -1 : 1; c.jump = true; } }
+    if (this.avoidT > 0) { this.avoidT -= dt; const ox = -dz * this.avoidDir, oz = dx * this.avoidDir; dx = dx * 0.3 + ox; dz = dz * 0.3 + oz; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
     const fy = Math.floor(p.y + 0.01);
     const ax = Math.floor(p.x + dx * 0.75), az = Math.floor(p.z + dz * 0.75);
+    // kẹt ([flow] tính cả tiến độ theo chiều cao; né sang phía còn nền, không nhảy bừa ra vực)
+    const mv = Math.hypot(p.x - this.last[0], p.z - this.last[1]) + Math.abs(p.y - (this.lastY ?? p.y));
+    if (mv > 0.6) { this.last = [p.x, p.z]; this.lastY = p.y; this.stuck = 0; } else {
+      this.stuck += dt;
+      if (this.stuck > 1.6) {
+        this.stuck = 0; this.pathT = 0; this.stuckN = (this.stuckN || 0) + 1;
+        const sx = -dz, sz = dx; const okA = !this.noGround(p.x + sx * 1.2, p.y, p.z + sz * 1.2, 3), okB = !this.noGround(p.x - sx * 1.2, p.y, p.z - sz * 1.2, 3);
+        this.avoidDir = okA && okB ? (Math.random() < 0.5 ? -1 : 1) : okA ? 1 : okB ? -1 : 0; this.avoidT = this.avoidDir ? 1.2 : 0;
+        if (w.solidAt(ax, fy, az) || !this.noGround(p.x + dx, p.y, p.z + dz, 2)) c.jump = true;
+      }
+    }
     const groundAhead = w.solidAt(ax, fy - 1, az);
-    const dropOK = !groundAhead && !this.noGround(ax + 0.5, fy, az + 0.5, ty < p.y - 1 ? 5 : 2);
+    const dropOK = !groundAhead && wpk !== 1 && (this.allowDrop || (!(following && wpk === 0 && wp[1] >= p.y - 0.5) && !this.noGround(ax + 0.5, fy, az + 0.5, ty < p.y - 1 ? 5 : 2)));
+    if (dropOK) this.allowDrop = true;
     // tường phía trước
     const wallFoot = w.solidAt(ax, fy, az), wallHead = w.solidAt(ax, fy + 1, az);
     const wantUp = ty > p.y + 0.9 && d < 6;
     this.wantYaw = Math.atan2(-dx, -dz); this.wantPitch = 0;
     if (wallHead || (wallFoot && w.solidAt(Math.floor(p.x), fy + 2, Math.floor(p.z)))) {
-      // đào xuyên nếu là khối người chơi đặt, không thì vòng
+      // đào xuyên nếu là khối người chơi đặt, không thì vòng (đường A* có cầu/cột sẽ tự đi vòng hoặc leo qua)
       const hx = wallHead ? fy + 1 : fy;
       if (g.breakable(p, ax, hx, az)) { this.aimAt(ax + 0.5, hx + 0.5, az + 0.5, 0); this.selTool(w.get(ax, hx, az)); c.attack = true; return false; }
       if (wallFoot && g.breakable(p, ax, fy, az)) { this.aimAt(ax + 0.5, fy + 0.5, az + 0.5, 0); this.selTool(w.get(ax, fy, az)); c.attack = true; return false; }
-      if (this.avoidT <= 0) { this.avoidT = 0.9; this.avoidDir = Math.random() < 0.5 ? -1 : 1; }
+      if (this.avoidT <= 0 && !following) { const sx = -dz, sz = dx; const okA = !this.noGround(p.x + sx * 1.2, p.y, p.z + sz * 1.2, 3); this.avoidT = 0.9; this.avoidDir = okA ? 1 : -1; }
+      if (following && this.pathT > 0.4) this.pathT = 0.4;
     }
     if (!groundAhead && !dropOK && p.onGround) {
       // cần bắc cầu
-      if (!this.hasBlocks()) { this.state = 'home'; return false; }
+      if (!blocks) { this.state = 'home'; return false; }
       this.bridging = true; this.selBlock();
       c.sneak = this.d.sneakBridge; c.edge = true;
-      const cell = [ax, fy - 1, az];
+      let cell = [ax, fy - 1, az];
+      if (wpk === 1) { const cx = Math.floor(wp[0]), cz = Math.floor(wp[2]); if (Math.abs(cx - Math.floor(p.x)) + Math.abs(cz - Math.floor(p.z)) === 1) cell = [cx, wp[1] - 1, cz]; }
       // cầu lên dốc khi mục tiêu cao hơn
-      if (ty > p.y + 1.5 && w.solidAt(Math.floor(p.x), fy - 1, Math.floor(p.z)) && this.placeT <= 0 && Math.random() < 0.5 && g.canPlaceAt(ax, fy, az, p) && w.solidAt(ax, fy - 1, az)) { this.place(ax, fy, az); }
+      if (!following && ty > p.y + 1.5 && w.solidAt(Math.floor(p.x), fy - 1, Math.floor(p.z)) && this.placeT <= 0 && Math.random() < 0.5 && g.canPlaceAt(ax, fy, az, p) && w.solidAt(ax, fy - 1, az)) { this.place(ax, fy, az); }
       this.aimAt(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5, 0);
       if (this.placeT <= 0 && g.canPlaceAt(cell[0], cell[1], cell[2], p)) { if (g.hasNeighbor(cell[0], cell[1], cell[2])) this.place(cell[0], cell[1], cell[2]); else { const cx2 = Math.floor(p.x + dx * 0.4), cz2 = Math.floor(p.z + dz * 0.4); if (g.canPlaceAt(cx2, fy - 1, cz2, p) && g.hasNeighbor(cx2, fy - 1, cz2)) this.place(cx2, fy - 1, cz2); } }
       // tiến chậm theo nhịp đặt khối
-      if (w.solidAt(ax, fy - 1, az)) { this.walkWorld(dx, dz, dt); c.mz *= 0.55; c.mx *= 0.55; }
+      if (w.solidAt(cell[0], cell[1], cell[2])) { this.walkWorld(dx, dz, dt); c.mz *= 0.55; c.mx *= 0.55; c.edge = true; }
       this.wantYaw = Math.atan2(-dx, -dz); this.wantPitch = -0.85;
       return false;
     }
     this.bridging = false;
     // xây cột lên khi mục tiêu ở cao ngay gần
-    if (wantUp && d < 2.5 && build && this.hasBlocks()) { c.jump = true; this.selBlock(); const cy = Math.floor(p.y - 0.3); if (!p.onGround && p.y - cy > 0.95 && g.canPlaceAt(Math.floor(p.x), cy, Math.floor(p.z), p)) this.place(Math.floor(p.x), cy, Math.floor(p.z)); this.wantPitch = -1.4; return false; }
+    if (wantUp && d < 2.5 && build && blocks) { c.jump = true; this.selBlock(); const cy = Math.floor(p.y - 0.3); if (!p.onGround && p.y - cy > 0.95 && g.canPlaceAt(Math.floor(p.x), cy, Math.floor(p.z), p)) this.place(Math.floor(p.x), cy, Math.floor(p.z)); this.wantPitch = -1.4; return false; }
     if (wallFoot && !wallHead) c.jump = true;
     this.walkWorld(dx, dz, dt);
     c.sprint = d > 6 && !this.bridging;

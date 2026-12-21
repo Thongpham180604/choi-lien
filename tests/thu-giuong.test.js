@@ -318,3 +318,59 @@ test('[arsenal] máy dùng vũ khí mới: trận 4 đội máy mua đa dạng �
   const fresh = [...bought].filter((id) => ['dagger', 'katana', 'scythe', 'mace', 'flail', 'trident', 'tribow', 'javelin', 'sticky', 'raft', 'turret', 'strength', 'capple', 'tower', 'resist', 'glue', 'pad', 'wallkit'].includes(id));
   assert.ok(fresh.length >= 4, 'đồ mới máy đã mua: ' + fresh.join(','));
 });
+
+// ---------- [flow] đợt 18: đặt khối đè cây cỏ, máy bắc cầu vòng qua tường ----------
+test('[flow] đặt khối: hoa/cỏ/thác chiếm ô nhưng khối mới đè lên được (người và máy); cây cỏ không làm điểm tựa', () => {
+  const g = new Game({ theme: 0, nTeams: 2, seed: 9 });
+  const p = g.addPlayer({ name: 'A', team: g.map.order[0] });
+  const [cx, , cz] = g.map.teams[p.team].c; const w = g.world;
+  // ô hoa ngay trên mặt đảo
+  const x = cx + 2, z = cz + 2; w.set(x, G + 1, z, B.FLOWER_R); w.set(x, G + 2, z, 0);
+  assert.equal(g.freeCell(x, G + 1, z), true);
+  assert.equal(g.canPlaceAt(x, G + 1, z, p), true, 'ô hoa đặt được');
+  // người chơi nhìn thẳng xuống mặt đất có hoa: tia xuyên hoa, khối mới thay hoa
+  p.x = x + 0.5; p.z = z - 1.5; p.y = G + 1; p.yaw = Math.PI; p.pitch = -0.9; const slot = { id: 'wool', n: 8 }; p.inv[0] = slot; p.sel = 0;
+  const t = g.targetPlace(p); assert.ok(t, 'nhắm trúng mặt đất');
+  assert.ok(g.placeFromLook(p, slot, ITEMS.wool), 'đặt được');
+  assert.equal(w.get(t.x, t.y, t.z), woolOf(p.team)); assert.equal(w.isPlaced(t.x, t.y, t.z), true);
+  // thác nước cũng là ô trống; khối đá thật thì không
+  w.set(x + 3, G + 4, z, B.WATER); assert.equal(g.canPlaceAt(x + 3, G + 4, z, p), true);
+  assert.equal(g.canPlaceAt(cx, G, cz, p), false, 'ô đá không đặt đè');
+  // khối lơ lửng cạnh mỗi bông hoa: không có điểm tựa
+  const fx = x + 6, fy = G + 6; w.set(fx, fy, z, B.FLOWER_Y); assert.equal(g.hasNeighbor(fx + 1, fy, z), false);
+  // máy đặt khối vào ô cỏ cao
+  const q = g.addPlayer({ name: 'B', team: g.map.order[0] }); q.bot = new Bot(g, q, 2, 'rush');
+  w.set(x + 1, G + 1, z + 3, B.TGRASS); q.x = x + 1.5; q.y = G + 1; q.z = z + 1.5; q.inv[0] = { id: 'wool', n: 8 }; q.sel = 0;
+  assert.equal(q.bot.place(x + 1, G + 1, z + 3), true); assert.equal(w.get(x + 1, G + 1, z + 3), woolOf(q.team));
+});
+
+// bản đồ thử: đảo A – vực – đảo B, giữa vực có bức tường đá cao 6 khối chắn đường cầu thẳng
+function wallMap(w) {
+  const y = G;
+  for (let x = 6; x <= 14; x++) for (let z = 34; z <= 46; z++) w.set(x, y, z, B.STONE);
+  for (let x = 30; x <= 38; x++) for (let z = 34; z <= 46; z++) w.set(x, y, z, B.STONE);
+  for (let z = 33; z <= 47; z++) for (let h = -2; h <= 3; h++) { w.set(21, y + h, z, B.STONE); w.set(22, y + h, z, B.STONE); }
+  const info = { teams: [], order: [0] };
+  info.teams[0] = { c: [34, y, 40], spawn: [10.5, y + 1, 40.5, -Math.PI / 2], gen: [10, y, 36], shop: [7.5, y + 1, 35.5], upg: [7.5, y + 1, 45.5] };
+  return info;
+}
+test('[flow] A*: có khối thì tìm đường bắc cầu vòng qua tường cao, không đi xuyên tường', () => {
+  const w = new World(64, 64, 64); wallMap(w);
+  const walk = findPath(w, 10, G + 1, 40, 34, G + 1, 40); assert.ok(walk && !walk.full, 'đi bộ không tới được');
+  const r = findPath(w, 10, G + 1, 40, 34, G + 1, 40, { build: true, maxY: G + 22, lim: 8000 });
+  assert.ok(r && r.full, 'có đường bắc cầu');
+  assert.ok(r.path.some((q) => q[3] === 1), 'có bước bắc cầu');
+  for (const q of r.path) { assert.ok(!w.solidAt(Math.floor(q[0]), q[1], Math.floor(q[2])) && !w.solidAt(Math.floor(q[0]), q[1] + 1, Math.floor(q[2])), 'không xuyên khối'); }
+  assert.ok(r.path.some((q) => q[2] < 33.5 || q[2] > 47.5 || q[1] >= G + 4), 'vòng qua đầu tường hoặc leo qua');
+});
+test('[flow] máy: bắc cầu vòng qua tường cao sang đảo bên kia mà không rơi', { timeout: 60000 }, () => {
+  for (const diff of [0, 2]) {
+    const g = new Game({ build: wallMap, noPhases: true, infinite: true, noGens: true, noWin: true, noBeds: true, respawn: 1, respawnAlways: true, sx: 64, sz: 64 });
+    const p = g.addPlayer({ name: 'M', team: 0 }); p.bot = new Bot(g, p, diff, 'rush'); const b = p.bot;
+    b.state = 'home'; b.home = { ...g.map.teams[0], spawn: [34.5, G + 1, 40.5], c: [34, G, 40] }; b.decide = () => {};
+    let deaths = 0, t = 0;
+    for (; t < 60 * 60; t++) { const was = p.alive; g.step(1 / 60); if (was && !p.alive) deaths++; if (Math.hypot(p.x - 34.5, p.z - 40.5) < 3 && Math.abs(p.y - (G + 1)) < 0.6) break; }
+    assert.equal(deaths, 0, 'không rơi (độ khó ' + diff + ')');
+    assert.ok(t < 60 * 60, 'tới đảo bên kia trong 60 s (độ khó ' + diff + '), đang ở ' + p.x.toFixed(1) + ',' + p.y.toFixed(1) + ',' + p.z.toFixed(1));
+  }
+});

@@ -8,6 +8,7 @@ const STEP = { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 };
 const NOFX = new Proxy({}, { get: () => () => {} });
 export const GRAV = 28, JUMP = 8.6, WALK = 4.3, SPRINT = 5.7, SNEAK = 1.35, REACH_B = 4.6;
 const RES_ITEMS = ['iron', 'gold', 'crys', 'gem'];
+const REPL = new Uint8Array(256); for (let i = 0; i < BLOCKS.length; i++) { const k = BLOCKS[i]; if (k && k.thru && !k.solid) REPL[i] = 1; } // [flow] khối đặt được đè lên (cây cỏ, nước/dung nham chảy)
 const AR_COL = { fire: [1, 0.5, 0.1], ice: [0.5, 0.9, 1], venom: [0.45, 0.95, 0.3], blast: [1, 0.25, 0.2], warp: [0.75, 0.5, 1] };
 const RES_COL = [[0.88, 0.9, 0.94], [1, 0.8, 0.2], [0.37, 0.91, 1], [0.22, 0.88, 0.48]];
 
@@ -466,12 +467,14 @@ export class Game {
     const by = Math.floor(p.y - 0.98); // ô ngay dưới chân (trước đây lệch xuống 1 tầng → cầu cảm ứng không nối được)
     const cands = [[Math.floor(p.x), by, Math.floor(p.z)], [Math.floor(p.x + fx * 0.9), by, Math.floor(p.z + fz * 0.9)], [Math.floor(p.x + fx * 0.5), by, Math.floor(p.z)], [Math.floor(p.x), by, Math.floor(p.z + fz * 0.5)]];
     if (p.pitch > 0.9) return null;
-    for (const [x, y, z] of cands) { if (w.get(x, y, z)) continue; if (this.hasNeighbor(x, y, z)) return { x, y, z }; }
+    for (const [x, y, z] of cands) { if (!this.freeCell(x, y, z)) continue; if (this.hasNeighbor(x, y, z)) return { x, y, z }; }
     return null;
   }
-  hasNeighbor(x, y, z) { const w = this.world; return !!(w.get(x + 1, y, z) || w.get(x - 1, y, z) || w.get(x, y + 1, z) || w.get(x, y - 1, z) || w.get(x, y, z + 1) || w.get(x, y, z - 1)); }
+  // [flow] ô "trống" để đặt khối: không khí hoặc cây cỏ / nước / dung nham chảy (không đặc, tia xuyên qua) → khối mới thay thế chúng
+  freeCell(x, y, z) { const b = this.world.get(x, y, z); return !b || REPL[b] === 1; }
+  hasNeighbor(x, y, z) { const w = this.world, s = (a, b, c) => { const v = w.get(a, b, c); return v && REPL[v] !== 1; }; return !!(s(x + 1, y, z) || s(x - 1, y, z) || s(x, y + 1, z) || s(x, y - 1, z) || s(x, y, z + 1) || s(x, y, z - 1)); }
   canPlaceAt(x, y, z, p) {
-    const w = this.world; if (!w.in(x, y, z) || w.get(x, y, z)) return false;
+    const w = this.world; if (!w.in(x, y, z) || !this.freeCell(x, y, z)) return false;
     if (y > (this.cfg.buildMax || G + 22) || y < 4) return false;
     for (const q of this.players) { if (!q.alive) continue; if (x + 1 > q.x - q.hw && x < q.x + q.hw && z + 1 > q.z - q.hw && z < q.z + q.hw && y + 1 > q.y && y < q.y + q.h) return false; }
     for (const e of this.ents) if (e.kind !== 'hawk' && !e.dead && Math.floor(e.x) === x && Math.floor(e.z) === z && e.y === y) return false;
@@ -755,7 +758,7 @@ export class Game {
   useRaft(p, slot) {
     const y = Math.floor(p.y + 0.01) - 1, bx = Math.floor(p.x), bz = Math.floor(p.z); let n = 0;
     if (y < 4) return false;
-    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = bx + dx, z = bz + dz; if (!this.world.in(x, y, z) || this.world.get(x, y, z)) continue; if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue; this.world.set(x, y, z, B.CLOUD, 1); this.temps.push({ x, y, z, t: GEAR.raftLife }); n++; }
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const x = bx + dx, z = bz + dz; if (!this.world.in(x, y, z) || !this.freeCell(x, y, z)) continue; if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue; this.world.set(x, y, z, B.CLOUD, 1); this.temps.push({ x, y, z, t: GEAR.raftLife }); n++; }
     if (!n) { p.useCd = 0.2; this.fx.sound('deny', p.x, p.y, p.z, p); return false; }
     slot.n--; if (slot.n <= 0) p.inv[p.inv.indexOf(slot)] = null;
     if (p.vy < -14) p.vy = -14; p.fallFrom = Math.min(p.fallFrom == null ? p.y : p.fallFrom, p.y + 2);
