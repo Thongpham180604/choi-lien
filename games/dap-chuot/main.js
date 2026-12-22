@@ -1,7 +1,11 @@
 // Đập Chuột Chũi – 60 giây đập chuột trồi lên từ hang. Chuột vàng nhiều điểm, chuột đội mũ phải đập 2 lần, tránh bom và bạn Bông!
 import { arcade, Hub, T, text, panel, bong, rand, pick } from './arcade.js';
-const W = 360, H = 600, HOLES = [], TIME = 60;
-for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) HOLES.push({ x: 70 + c * 110, y: 200 + r * 130 });
+let W = 360, H = 600; const HOLES = [], TIME = 60;
+// [w20] 9 hang xếp theo khung: dọc 3×3 (giãn theo chiều cao), ngang rộng 5+4 hoặc 4+4+1 → hang/chuột to hơn trên iPad, máy tính, điện thoại xoay ngang
+function layout(w, h) { W = w; H = h; HOLES.length = 0; BG = null;
+  const cols = W >= 600 ? 5 : 3, rows = Math.ceil(9 / cols), y0 = 200, y1 = Math.max(y0 + 120 * (rows - 1), H - 70), gap = rows > 1 ? Math.min(150, (y1 - y0) / (rows - 1)) : 0, cw = Math.min(150, (W - 40) / cols);
+  for (let i = 0; i < 9; i++) { const r = Math.floor(i / cols), inRow = Math.min(cols, 9 - r * cols), c = i % cols; HOLES.push({ x: W / 2 + (c - (inRow - 1) / 2) * cw, y: y0 + r * gap + (rows === 3 ? 0 : 10) }); } }
+layout(W, H);
 const KIND = { mole: { p: 10 }, gold: { p: 30 }, helm: { p: 25, hp: 2 }, bomb: { p: -20 }, friend: { p: -10 } };
 function spawn(g) {
   const free = g.h.map((h, i) => i).filter((i) => !g.h[i].k); if (!free.length) return;
@@ -22,13 +26,13 @@ function whack(g, api, i) {
   api.P.burst(o.x, o.y - 30, h.k === 'gold' ? '#f2c14e' : '#b98a5a', 10, 120, 300); api.P.text(o.x, o.y - 60, '+' + pts, mult > 1 ? '#e8862a' : '#352d5c');
   Hub.sound.tone(500 + Math.min(10, g.combo) * 40, 0.06, 'triangle', 0.12); Hub.vibrate(10);
 }
-let BG = null;
+var BG = null;
 // cảnh nền vẽ sẵn: trời, mây, đồi, cỏ, hoa (không tạo gradient mỗi khung)
 function scene(sc) {
   const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; c.sc = sc; const x = c.getContext('2d'); x.scale(sc, sc);
   const sky = x.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, '#9fd8ff'); sky.addColorStop(1, '#e6f6ff'); x.fillStyle = sky; x.fillRect(0, 0, W, 170);
   x.fillStyle = 'rgba(255,255,255,.9)'; for (const [cx, cy, r] of [[60, 120, 16], [84, 112, 20], [108, 122, 14], [270, 100, 14], [292, 92, 18], [314, 102, 13]]) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
-  x.fillStyle = '#a6dcae'; x.beginPath(); x.moveTo(0, 170); x.quadraticCurveTo(90, 120, 180, 160); x.quadraticCurveTo(270, 125, 360, 158); x.lineTo(360, 200); x.lineTo(0, 200); x.fill();
+  x.fillStyle = '#a6dcae'; x.beginPath(); x.moveTo(0, 170); x.quadraticCurveTo(W * 0.25, 120, W * 0.5, 160); x.quadraticCurveTo(W * 0.75, 125, W, 158); x.lineTo(W, 200); x.lineTo(0, 200); x.fill();
   const gr = x.createLinearGradient(0, 150, 0, H); gr.addColorStop(0, '#8fd29b'); gr.addColorStop(1, '#5fae70'); x.fillStyle = gr; x.fillRect(0, 158, W, H - 158);
   x.fillStyle = 'rgba(255,255,255,.08)'; for (let k = 0; k < 6; k++) x.fillRect(0, 175 + k * 75, W, 36);
   let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
@@ -55,7 +59,7 @@ function mole(ctx, x, y, k, hp, hit) {
   if (k === 'gold') { const tw = (performance.now() / 300) % 6.283; ctx.save(); ctx.translate(x + 22, y - 28); ctx.rotate(tw); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 2.5 : 8; ctx.lineTo(Math.cos(i * 0.785) * r, Math.sin(i * 0.785) * r); } ctx.fill(); ctx.restore(); }
 }
 arcade({
-  W, H,
+  W, H, fluid: { minH: 460, maxW: 900, maxH: 800 }, layout,
   perks: [['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi ván', '+5 s per game', 3, 60], ['gold', '✨', 'Hang vàng', 'Gold rush', 'Chuột vàng xuất hiện nhiều hơn', 'More golden moles', 3, 70], ['safe', '🛡️', 'Mũ bảo hộ', 'Hard hat', 'Bom bớt xuất hiện', 'Fewer bombs', 3, 60]],
   coins: (score) => score / 15,
   sub: () => T('Đập chuột, tránh bom 💣 và bạn Bông ☁️', 'Whack moles, avoid bombs 💣 and Bông ☁️'),
@@ -72,7 +76,7 @@ arcade({
   draw(ctx, g, api) {
     const sc = Math.min(3, Math.max(1, ctx.getTransform().a)); if (!BG || BG.sc !== sc) BG = scene(sc); ctx.drawImage(BG, 0, 0, W, H);
     ctx.save(); ctx.font = '900 40px "Be Vietnam Pro",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 7; ctx.strokeStyle = '#fff'; ctx.strokeText(String(g.score), W / 2, 62); ctx.fillStyle = '#352d5c'; ctx.fillText(String(g.score), W / 2, 62); ctx.restore();
-    panel(ctx, 20, 88, W - 40, 12, 6, 'rgba(255,255,255,.6)'); panel(ctx, 20, 88, (W - 40) * g.time / TIME, 12, 6, g.time < 10 ? '#e8536f' : '#7b68c8');
+    { const bw = Math.min(W - 40, 440), bx = W / 2 - bw / 2; panel(ctx, bx, 88, bw, 12, 6, 'rgba(255,255,255,.6)'); panel(ctx, bx, 88, bw * Math.min(1, g.time / TIME), 12, 6, g.time < 10 ? '#e8536f' : '#7b68c8'); }
     if (g.fever > 0) { ctx.fillStyle = 'rgba(255,200,60,' + (0.16 + Math.sin(api.t * 10) * 0.06) + ')'; ctx.fillRect(0, 0, W, H); text(ctx, T('SỐT ĐẬP ×2 · ', 'FEVER ×2 · ') + g.fever.toFixed(1) + 's', W / 2, 146, 14, '#c0581a', 'center', 900); }
     if (g.combo >= 5) text(ctx, '×' + (1 + Math.min(4, Math.floor(g.combo / 5))) * (g.fever > 0 ? 2 : 1) + T(' combo ', ' combo ') + g.combo, W / 2, 124, 15, '#e8862a', 'center', 900);
     HOLES.forEach((o, i) => { const h = g.h[i];

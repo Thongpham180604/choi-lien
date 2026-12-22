@@ -1,6 +1,7 @@
 // Chém Trái Cây – vuốt để chém trái cây bay lên. Chém nhiều quả một nhát được thưởng combo. Đừng chạm bom!
 import { arcade, Hub, T, text, rand, pick, star } from './arcade.js';
-const W = 360, H = 600, G = 520;
+import { cached } from './view.js';
+let W = 360, H = 600; const G = 520;
 // Trái cây vẽ tay: [vỏ, vỏ tối, ruột, viền ruột, hạt, màu nước bắn, bán kính, kiểu]
 const FR = [['#3aa35c', '#1f7a40', '#ff5470', '#e9f9d2', '#2b2148', '#e8536f', 32, 'melon'], ['#f7931e', '#d9730a', '#ffb347', '#fff1d0', null, '#f29c3c', 25, 'citrus'], ['#e23b4f', '#b02238', '#fff4d6', '#fffaf0', '#6b3d1f', '#f3c38a', 25, 'apple'],
   ['#f9d423', '#e0b100', '#fff59d', '#fffbe0', null, '#f2d94e', 23, 'lemon'], ['#7b4bc4', '#5a2f9e', '#e2c8ff', '#f4ebff', '#5a2f9e', '#a17be8', 22, 'plum'], ['#ffa184', '#f07a63', '#ffd3a8', '#fff0de', '#a8552a', '#ffb18f', 25, 'peach'],
@@ -30,10 +31,11 @@ function drawFruit(ctx, f, half) { const [pe, pd, fl, rim, sd, , r, k] = f.k, ry
 function launch(g, n) {
   for (let k = 0; k < n; k++) { const x = rand(50, W - 50), bomb = g.mode === 'classic' ? Math.random() < Math.min(0.22, 0.06 + g.el * 0.002) : Math.random() < 0.12;
     const gold = !bomb && Math.random() < 0.04, k = bomb ? [0, 0, 0, 0, 0, '#352d5c', 25, 'bomb'] : gold ? [0, 0, 0, 0, 0, '#f2c14e', 24, 'gold'] : pick(FR);
-    g.f.push({ x, y: H + 30, vx: (W / 2 - x) * rand(0.2, 0.7), vy: -rand(560, 700), r: k[6] + 2, k, c: k[5], bomb, gold, rot: rand(-3, 3), a: 0, cut: false }); }
+    g.f.push({ x, y: H + 30, vx: (W / 2 - x) * rand(0.2, 0.7), vy: -rand(560, 700) * Math.sqrt(H / 600), r: k[6] + 2, k, c: k[5], bomb, gold, rot: rand(-3, 3), a: 0, cut: false }); }
 }
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return Math.hypot(px - ax - dx * t, py - ay - dy * t); }
 arcade({
+  fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   goal: 20,
   perks: [['life', '❤️', 'Thêm mạng', 'Extra life', '+1 mạng (cổ điển)', '+1 life (classic)', 2, 100], ['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây (chế độ 60 giây)', '+5 s (timed mode)', 3, 60], ['guard', '🧯', 'Gỡ bom', 'Defuser', 'Bom đầu tiên không nổ', 'Your first bomb fizzles', 2, 150]],
   coins: (score) => score / 5,
@@ -64,10 +66,12 @@ arcade({
   },
   up(x, y, g) { g.last = null; g.swipeCut = 0; },
   draw(ctx, g, api) {
-    const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#8a5d3b'); gr.addColorStop(1, '#5a3a24'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 6; i++) { const x = i * 60; ctx.fillStyle = i % 2 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.04)'; ctx.fillRect(x, 0, 60, H); ctx.fillStyle = 'rgba(40,22,10,.45)'; ctx.fillRect(x, 0, 2, H);
-      ctx.strokeStyle = 'rgba(40,22,10,.16)'; ctx.lineWidth = 1.5; for (let q = 0; q < 3; q++) { ctx.beginPath(); const gx = x + 14 + q * 16; ctx.moveTo(gx, 0); ctx.bezierCurveTo(gx + 6, H * 0.3, gx - 6, H * 0.6, gx + 3, H); ctx.stroke(); } }
-    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,10,4,.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    cached(ctx, 'wood', W, H, (ctx, W, H) => { // [w20] mặt thớt gỗ vẽ sẵn (trước đây vẽ lại gradient + 18 đường cong mỗi khung)
+      const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#8a5d3b'); gr.addColorStop(1, '#5a3a24'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i * 60 < W; i++) { const x = i * 60; ctx.fillStyle = i % 2 ? 'rgba(0,0,0,.06)' : 'rgba(255,255,255,.04)'; ctx.fillRect(x, 0, 60, H); ctx.fillStyle = 'rgba(40,22,10,.45)'; ctx.fillRect(x, 0, 2, H);
+        ctx.strokeStyle = 'rgba(40,22,10,.16)'; ctx.lineWidth = 1.5; for (let q = 0; q < 3; q++) { ctx.beginPath(); const gx = x + 14 + q * 16; ctx.moveTo(gx, 0); ctx.bezierCurveTo(gx + 6, H * 0.3, gx - 6, H * 0.6, gx + 3, H); ctx.stroke(); }
+        ctx.fillStyle = 'rgba(255,230,190,.05)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.ellipse(x + 30 + Math.sin(i * 7 + k) * 18, (k + 0.5) * H / 6 + Math.cos(i * 3 + k) * 30, 7, 3, 0, 0, 7); ctx.fill(); } }
+      const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,10,4,.45)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); });
     for (const sp of g.splat) { ctx.globalAlpha = 0.55 * Math.max(0, 1 - sp.t / 2.5); ctx.fillStyle = sp.c; ctx.beginPath(); for (let q = 0; q < 9; q++) { const a = sp.a + q * 0.698, rr = sp.r * (q % 2 ? 0.55 : 1) * (1 + 0.15 * Math.sin(q * 3 + sp.a)); ctx.lineTo(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr); } ctx.fill(); } ctx.globalAlpha = 1;
     for (const h of g.half) { ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.a); if (h.gold) { ctx.beginPath(); ctx.rect(-40, 0, 80, 40); ctx.clip(); drawFruit(ctx, h, false); } else drawFruit(ctx, h, true); ctx.restore(); }
     for (const f of g.f) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.bomb ? f.a * 0.2 : f.a); drawFruit(ctx, f, false); ctx.restore(); }

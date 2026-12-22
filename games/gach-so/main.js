@@ -1,6 +1,9 @@
 // Phá Gạch Số – ngắm rồi bắn cả loạt bóng. Mỗi khối có số lần chạm cần để vỡ; khối tụt xuống mỗi lượt. Nhặt vòng ⊕ để thêm bóng.
 import { arcade, Hub, T, text, panel, rand } from './arcade.js';
-const W = 360, H = 600, COLS = 7, CS = W / COLS, TOP = 70, ROWS = 9, FLOOR = TOP + ROWS * CS, BR = 6, SPD = 620;
+let W = 360, H = 600, TOP = 70, FLOOR = 0; const COLS = 7, CS = W / COLS, ROWS = 9, BR = 6, SPD = 620;
+// [w20] sân cao hơn trên điện thoại dài: lưới gạch dời xuống giữa, chừa khoảng thở trên/dưới
+function relay() { TOP = 70 + Math.round((H - 600) * 0.45); FLOOR = TOP + ROWS * CS; }
+relay();
 function addRow(g) { g.turn++; const n = g.turn, row = []; const k = 2 + Math.floor(Math.random() * Math.min(4, 1 + n / 8)); const cells = [...Array(COLS).keys()].sort(() => Math.random() - 0.5).slice(0, k + 1);
   cells.forEach((c, i) => { if (i === 0) g.items.push({ c, r: 0 }); else g.blk.push({ c, r: 0, hp: Math.random() < 0.2 ? n * 2 : n, t: 0 }); });
   if (n % 10 === 0) g.blk.push({ c: cells.length < COLS ? [...Array(COLS).keys()].find((c) => !cells.includes(c)) : 0, r: 0, hp: n * 3, t: 0 }); }
@@ -8,7 +11,7 @@ function shiftDown(g, api) { for (const b of g.blk) b.r++; for (const it of g.it
 function launch(g) { if (g.phase !== 'aim') return; g.vol = 0; Hub.sound.tone(520, 0.06, 'triangle', 0.08); g.phase = 'fire'; g.queue = g.n; g.fireT = 0; g.first = null; g.fast = 0; }
 const aim = (g, x, y) => { g.ang = Math.max(0.12, Math.min(Math.PI - 0.12, Math.atan2(g.sx === undefined ? 0 : FLOOR - y, x - g.sx))); };
 arcade({
-  W, H, live: (g) => g.turn - 1,
+  W, H, fluid: { minH: 600, maxW: 360, maxH: 780 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, live: (g) => g.turn - 1,
   perks: [['ball', '⚪', 'Thêm bóng', 'Extra ball', 'Bắt đầu với thêm 1 bóng', 'Start with 1 more ball', 4, 70], ['bonus', '➕', 'Bóng thưởng', 'Bonus balls', 'Thỉnh thoảng nhặt được 2 bóng', 'Pickups sometimes give 2 balls', 3, 80]],
   coins: (score) => score * 1.5,
   sub: () => T('Kéo để ngắm, thả để bắn · ← → và Space', 'Drag to aim, release to fire · ← → and Space'),
@@ -34,8 +37,8 @@ arcade({
     for (const b of g.balls) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(b.x - b.vx * 0.012, b.y - b.vy * 0.012, BR * 0.9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.fill(); }
     if (g.phase !== 'fire' || g.queue > 0) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(g.sx, FLOOR - BR, BR + 1, 0, 7); ctx.fill(); text(ctx, '×' + (g.phase === 'fire' ? g.queue : g.n), g.sx, FLOOR + 22, 13, '#f2c14e', 'center', 900); }
     if (g.first != null) { ctx.fillStyle = 'rgba(242,193,78,.5)'; ctx.beginPath(); ctx.arc(g.first, FLOOR - BR, BR, 0, 7); ctx.fill(); }
-    text(ctx, T('Lượt ', 'Turn ') + g.turn, 16, 42, 20, '#fff', 'left', 900); text(ctx, '● ' + g.n, W - 16, 42, 18, '#f2c14e', 'right', 900);
-    if (g.phase === 'fire' && g.fast > 3) text(ctx, '⏩', W / 2, 42, 18, '#c9b8ff', 'center', 900);
+    text(ctx, T('Lượt ', 'Turn ') + g.turn, 16, TOP - 28, 20, '#fff', 'left', 900); text(ctx, '● ' + g.n, W - 16, TOP - 28, 18, '#f2c14e', 'right', 900);
+    if (g.phase === 'fire' && g.fast > 3) text(ctx, '⏩', W / 2, TOP - 28, 18, '#c9b8ff', 'center', 900);
   }
 });
 function step(dt, g, api) {

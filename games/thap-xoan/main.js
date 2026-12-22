@@ -1,13 +1,13 @@
 // Tháp Xoắn Ốc – kéo ngang để xoay tháp, cho quả bóng nảy rơi qua các khe hở. Tránh ô đỏ! Rơi liền 3 tầng sẽ có sức mạnh phá xuyên.
 import { arcade, Hub, T, text, rand } from './arcade.js';
-const W = 360, H = 600, RX = 128, RY = 34, GAP = 150, SEGN = 12, BY = 190, BR = 11, TAU = Math.PI * 2;
+let W = 360, H = 600; const RX = 128, RY = 34, GAP = 150, SEGN = 12, BY = 190, BR = 11, TAU = Math.PI * 2;
 function level(i) { if (i === 0) return { segs: new Array(SEGN).fill(1).map((v, k) => (k === 6 || k === 7 ? 0 : 1)) };
   const segs = new Array(SEGN).fill(1), g0 = Math.floor(Math.random() * SEGN), gl = Math.max(1, 3 - Math.floor(i / 15)); for (let k = 0; k < gl; k++) segs[(g0 + k) % SEGN] = 0;
   const reds = Math.min(5, Math.floor(i / 4)); for (let k = 0; k < reds; k++) { const j = Math.floor(Math.random() * SEGN); if (segs[j] === 1 && Math.abs(j - g0) > 1) segs[j] = 2; }
   return { segs }; }
 const frontSeg = (th) => { const a = ((Math.PI / 2 - th) % TAU + TAU) % TAU; return Math.floor(a / (TAU / SEGN)); };
 arcade({
-  W, H,
+  W, H, fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['shield', '🛡️', 'Khiên bóng', 'Ball shield', 'Chạm ô đỏ 1 lần không thua', 'Survive one red touch', 2, 150], ['smash', '🔥', 'Phá nhanh', 'Quick smash', 'Có sức phá xuyên sau 2 tầng', 'Smash power after 2 floors', 1, 200]],
   coins: (score) => score / 2,
   sub: () => T('Kéo ngang để xoay tháp · ← → cũng được', 'Drag sideways to spin the tower · ← → work too'),

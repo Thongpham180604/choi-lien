@@ -1,12 +1,13 @@
 // Trực Thăng Hang Động – giữ để bay lên, thả để hạ xuống. Luồn lách qua hang đá hẹp dần và các khối đá chắn đường.
 import { arcade, Hub, T, text, rand, clamp, star } from './arcade.js';
 let BG = null, ROCK = null; // chuyển sắc dựng một lần
-const W = 360, H = 600, SEG = 12;
+function relay() { BG = null; } // [w20] sân co giãn
+let W = 360, H = 600; const SEG = 12;
 function addSeg(g) { const d = g.dist, gap = Math.max(170, 330 - d / 60) * (g.wideK || 1), last = g.cave[g.cave.length - 1], mid = clamp(last.mid + rand(-26, 26) * (1 + d / 4000), gap / 2 + 20, H - gap / 2 - 20);
   g.cave.push({ x: last.x + SEG, mid, gap }); if (Math.random() < Math.min(0.05, 0.015 + d / 80000) && g.cave.length > 4 && !g.blk.some((b) => last.x - b.x < 160)) g.blk.push({ x: last.x + SEG, y: mid + rand(-gap / 2 + 40, gap / 2 - 90), h: rand(50, 80) }); }
 function caveAt(g, x) { for (let i = 1; i < g.cave.length; i++) if (g.cave[i].x >= x) { const a = g.cave[i - 1], b = g.cave[i], t = (x - a.x) / SEG; return { mid: a.mid + (b.mid - a.mid) * t, gap: a.gap + (b.gap - a.gap) * t }; } return g.cave[g.cave.length - 1]; }
 arcade({
-  W, H, startOnTap: false, live: (g) => Math.floor(g.dist / 10), fmt: (v) => v + ' m',
+  W, H, fluid: { minH: 440, maxW: 1000, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, startOnTap: false, live: (g) => Math.floor(g.dist / 10), fmt: (v) => v + ' m',
   perks: [['shield', '🛡️', 'Khiên', 'Shield', 'Đâm 1 lần không sao', 'Survive one crash', 2, 150], ['wide', '↕️', 'Hang rộng', 'Wide cave', 'Hang rộng hơn 6%', 'Caves 6% wider', 3, 70]],
   coins: (score) => score / 15,
   sub: () => T('Giữ chạm (hoặc Space) để bay lên', 'Hold (or Space) to climb'),

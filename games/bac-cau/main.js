@@ -1,8 +1,10 @@
 // Bắc Cầu Que – giữ để cây que dài ra, thả tay để nó đổ xuống làm cầu. Vừa khít thì Bông qua được, ngắn hay dài quá là rơi!
 import { arcade, Hub, T, text, rand, bong } from './arcade.js';
-const W = 360, H = 600, TOP = 400, PX = 70, skyC = [];
+let W = 360, H = 600, TOP = 400; const PX = 70, skyC = [];
+function relay() { TOP = H - 200; skyC.length = 0; } // [w20] sân co giãn
 function plat(x, sc = 0) { const w = rand(Math.max(16, 34 - sc * 0.4), Math.max(30, 84 - sc * 1.3)); return { x, w, bx: x, mv: sc >= 15 && Math.random() < Math.min(0.45, 0.15 + sc / 150) ? rand(18, 34) : 0, ph: rand(0, 6) }; }
 arcade({
+  fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, goal: 5,
   perks: [['wide', '🎯', 'Mắt tinh', 'Sharp eye', 'Vùng hoàn hảo rộng hơn', 'Wider perfect zone', 3, 50], ['slow', '🐢', 'Que chậm', 'Slow stick', 'Que dài ra chậm hơn 10%', 'Stick grows 10% slower', 2, 60], ['revive', '🪂', 'Dù cứu hộ', 'Parachute', 'Được cứu 1 lần khi rơi', 'Saved once when falling', 2, 150]],
   coins: (score) => score,

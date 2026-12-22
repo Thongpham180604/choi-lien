@@ -34,6 +34,7 @@ function car(ctx, x, y, w, h, hor, col, hero, len, lift) {
 }
 function maxSlide(g, ch, dir) { let d = 0; while (slide(g, ch, (d + 1) * dir)) d++; return d; }
 puzzle({
+  box() { const { cs, ox, oy } = geo(); return [ox - 16, oy - 16, cs * N + 48, cs * N + 52]; },
   W, H, count: () => LV.length,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + LV.length,
   level: (m, i) => ({ g: [...LV[i][0]], par: LV[i][1], out: 0 }),

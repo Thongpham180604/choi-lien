@@ -10,6 +10,7 @@ function errs(s) { const n = s.n, g = s.g, bad = new Set();
   for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) { if (full(a) && full(b) && [...Array(n).keys()].every((j) => g[a * n + j] === g[b * n + j])) lineBad.push(['r', a], ['r', b]); if (fullC(a) && fullC(b) && [...Array(n).keys()].every((j) => g[j * n + a] === g[j * n + b])) lineBad.push(['c', a], ['c', b]); }
   return { bad, lineBad }; }
 puzzle({
+  box(s) { const { cs, ox, oy } = geo(s.n); return [ox - 12, oy - 12, cs * s.n + 24, cs * s.n + 50]; },
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: (m) => LV[m].length,
   level(m, i) { const str = LV[m][i], n = Math.round(Math.sqrt(str.length)); const g = [...str].map((c) => (c === '.' ? -1 : +c)); return { n, g, fixed: g.map((v) => v >= 0) }; },
   down(x, y, s, ui) { const { cs, ox, oy } = geo(s.n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= s.n || r >= s.n) return null; const i = r * s.n + c; if (s.fixed[i]) { ui.shake = i; ui.st = ui.t; return null; } return [i, s.g[i] === -1 ? 0 : s.g[i] === 0 ? 1 : -1]; },

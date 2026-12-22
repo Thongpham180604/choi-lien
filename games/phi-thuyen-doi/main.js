@@ -2,13 +2,16 @@
 import { duel, Hub, T } from './duel.js';
 import { baked, glow, icon } from './kit.js';
 // Tinh vân dựng sẵn (vẽ một lần): hai đám mây khí tím/hồng + bụi sao mịn
-const SPACE = baked(360, 600, (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#160f30'); g.addColorStop(1, '#0d1630'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+let SPACE = null; const paintS = (c, W, H) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#160f30'); g.addColorStop(1, '#0d1630'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   for (const [x, y, r, col] of [[70, 140, 200, 'rgba(232,83,111,.20)'], [300, 460, 230, 'rgba(123,104,200,.26)'], [200, 300, 160, 'rgba(90,216,208,.08)']]) { const n = c.createRadialGradient(x, y, 0, x, y, r); n.addColorStop(0, col); n.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = n; c.fillRect(0, 0, W, H); }
-  for (let i = 0; i < 260; i++) { const x = (i * 7919) % W, y = (i * 104729) % H, a = 0.15 + ((i * 31) % 10) / 22; c.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; c.fillRect(x, y, i % 9 ? 1 : 1.6, i % 9 ? 1 : 1.6); } });
+  for (let i = 0; i < 260; i++) { const x = (i * 7919) % W, y = (i * 104729) % H, a = 0.15 + ((i * 31) % 10) / 22; c.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; c.fillRect(x, y, i % 9 ? 1 : 1.6, i % 9 ? 1 : 1.6); } };
 function rockPath(ctx, r, seed) { ctx.beginPath(); for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283, q = r * (0.84 + 0.16 * Math.sin(seed * 7 + k * 2.3)); ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); } ctx.closePath(); }
-const W = 360, H = 600, SR = 14;
+let W = 360, H = 600; const SR = 14;
+function relay() { SPACE = baked(W, H, paintS); } // [w20] sân co giãn
+relay();
 const wrap = (o) => { if (o.x < 0) o.x += W; if (o.x > W) o.x -= W; if (o.y < 0) o.y += H; if (o.y > H) o.y -= H; };
 duel({
+  fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; relay(); },
   W, H, aiSlow: true, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Kéo để bay (thuyền tự quay theo), chạm nhanh để bắn · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to fly (ship turns to match), tap to fire · P1 WASD + Space · P2 arrows + Enter') : T('Kéo hoặc phím để bay, chạm/Space để bắn', 'Drag or keys to fly, tap/Space to fire')),
   init: () => ({ s: [], shots: [], rocks: [], items: [], t: 0, stars: Array.from({ length: 60 }, () => [Math.random() * W, Math.random() * H, Math.random()]) }),

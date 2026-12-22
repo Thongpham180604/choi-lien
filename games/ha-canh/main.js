@@ -1,11 +1,11 @@
 // Hạ Cánh Mặt Trăng – điều khiển tàu đổ bộ đáp nhẹ nhàng xuống bãi đáp. Tiết kiệm nhiên liệu, coi chừng gió và địa hình hiểm trở.
 import { arcade, Hub, T, text, panel, clamp } from './arcade.js';
-const W = 360, H = 600;
+let W = 360, H = 600;
 function rng(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function level(n) {
   const r = rng(n * 977 + 13); for (let k = 0; k < 6; k++) r(); const pts = [], seg = 18, padW = Math.max(36, 80 - n * 4), padAt = 2 + Math.floor(r() * (seg - 5));
   let y = 470 + r() * 60;
-  for (let i = 0; i <= seg; i++) { const x = (i / seg) * W; if (i === padAt + 1) { pts.push([pts[pts.length - 1][0] + padW, pts[pts.length - 1][1]]); continue; } if (i !== padAt) y = clamp(y + (r() - 0.5) * (70 + n * 10), 300, 560); pts.push([x, y]); }
+  for (let i = 0; i <= seg; i++) { const x = (i / seg) * W; if (i === padAt + 1) { pts.push([pts[pts.length - 1][0] + padW, pts[pts.length - 1][1]]); continue; } if (i !== padAt) y = clamp(y + (r() - 0.5) * (70 + n * 10), 300, 560); pts.push([x, y * H / 600]); }
   const pad = { x1: pts[padAt][0], x2: pts[padAt][0] + padW, y: pts[padAt][1] };
   let mx = -1; const mono = pts.filter((p) => (p[0] > mx + 0.1 ? ((mx = p[0]), true) : false)); // bỏ mọi điểm lọt vào giữa bãi đáp (trước đây có thể tạo gai đá ngay trên bãi)
   return { pts: mono, pad, grav: 32 + n * 3, wind: n >= 3 ? (r() - 0.5) * (6 + n * 2) : 0, fuel: Math.max(60, 120 - n * 5) };
@@ -13,6 +13,7 @@ function level(n) {
 function groundY(lv, x) { const p = lv.pts; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const a = p[i - 1], b = p[i], t = (x - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * t; } return p[p.length - 1][1]; }
 // Bầu trời vẽ sẵn một lần (độ phân giải ×2): chuyển màu đêm, tinh vân, sao, hành tinh xanh
 let SKY = null;
+function relay() { SKY = null; } // [w20] sân co giãn: vẽ lại bầu trời theo cỡ mới
 function sky() {
   if (SKY) return SKY; const S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b0820'); g.addColorStop(0.6, '#1d1640'); g.addColorStop(1, '#2c2156'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -25,7 +26,7 @@ function sky() {
 }
 function spawn(g) { g.lv = level(g.n); g.s = { x: 60 + (g.n % 3) * 100, y: 104, vx: 20 * (g.n % 2 ? -1 : 1), vy: 0, a: 0, fuel: g.lv.fuel * (g.fuelK || 1), thrust: false }; g.res = null; g.resT = 0; g.lowW = 0; }
 arcade({
-  W, H,
+  W, H, fluid: { minH: 460, maxW: 900, maxH: 800 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['fuel', '⛽', 'Bình lớn', 'Big tank', '+10% nhiên liệu', '+10% fuel', 4, 50], ['life', '🚀', 'Tàu dự phòng', 'Spare lander', '+1 tàu đổ bộ', '+1 lander', 2, 120], ['gear', '🦿', 'Chân đế êm', 'Soft legs', 'Chịu va chạm mạnh hơn 10%', 'Tolerates 10% harder landings', 3, 70]],
   coins: (score) => score / 40,
   sub: () => T('Giữ để đẩy, kéo ngang để nghiêng · ↑ đẩy, ← → nghiêng', 'Hold to thrust, drag sideways to tilt · ↑ thrust, ← → tilt'),
@@ -56,7 +57,7 @@ arcade({
     for (let i = 0; i < 14; i++) { const tw = 0.4 + 0.6 * Math.abs(Math.sin(api.t * (1 + i % 3) + i)); ctx.globalAlpha = tw; ctx.fillStyle = '#fff'; const x = (i * 131 + 40) % W, y = (i * 67 + 20) % 380; ctx.fillRect(x - 0.5, y - 2, 1, 4); ctx.fillRect(x - 2, y - 0.5, 4, 1); } ctx.globalAlpha = 1;
     const lv = g.lv;
     // địa hình: lớp đá có chuyển màu, viền sáng trên đỉnh, hố thiên thạch
-    if (g.tLv !== lv) { g.tLv = lv; const tg = ctx.createLinearGradient(0, 300, 0, H); tg.addColorStop(0, '#6d6496'); tg.addColorStop(1, '#2f2950'); g.tFill = tg; }
+    if (g.tLv !== lv || g.tH !== H) { g.tH = H; g.tLv = lv; const tg = ctx.createLinearGradient(0, H * 0.5, 0, H); tg.addColorStop(0, '#6d6496'); tg.addColorStop(1, '#2f2950'); g.tFill = tg; }
     ctx.fillStyle = g.tFill; ctx.beginPath(); ctx.moveTo(0, H); for (const p of lv.pts) ctx.lineTo(p[0], p[1]); ctx.lineTo(W, H); ctx.fill();
     ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(20,14,40,.35)'; for (let i = 0; i < 9; i++) { const cx = (i * 97 + lv.pad.x1) % W, cy = groundY(lv, cx) + 30 + (i * 37) % 80; ctx.beginPath(); ctx.ellipse(cx, cy, 10 + (i % 3) * 6, 4 + (i % 2) * 2, 0, 0, 7); ctx.fill(); } ctx.restore();
     ctx.strokeStyle = '#b3a9d6'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); lv.pts.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.stroke();

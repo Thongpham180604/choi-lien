@@ -1,12 +1,16 @@
 // Khung game đối kháng thời gian thực 2 người cho GameGame: 2 người cùng máy (bàn phím chia đôi hoặc mỗi người nửa màn hình cảm ứng) hoặc đấu máy.
 // Điều khiển trả về { x, y } trong khoảng -1..1 và a (nút hành động). P1: W A S D + Space/F · P2: mũi tên + Enter/L (đấu máy: P1 dùng được cả hai).
 import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT, prompt } from './kit.js';
+import { fluidView } from './view.js';
 export { Hub, T, $, text, panel, particles };
 const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
-  const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H;
+  let W = cfg.W, H = cfg.H; const P = particles();
+  // [w20] cfg.fluid = { minH, maxW, maxH }: sân co giãn theo màn (view.js) – game nhận cỡ mới qua cfg.layout(W, H); trong trận giữ nguyên cỡ
+  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (cfg.layout) cfg.layout(w, h); try { if (g && state === 'ready') g = cfg.init(mode); } catch (e) { /* lúc khởi tạo */ } } })) : null;
+  const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(cfg.W, cfg.H);
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
@@ -34,8 +38,8 @@ export function duel(cfg) {
   C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
   const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
-  function reset() { wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
-  function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
+  function reset() { if (FL) FL.setLock(false); wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
+  function begin() { if (state !== 'ready') return; if (FL) FL.lock = true; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
   function newRound() { cfg.round(g, mode); state = 'count'; cd = 2.4; Hub.sound.tone(440, 0.08, 'sine', 0.1); }
   function point(i, why) {
     if (state !== 'play') return; wins[i]++; state = 'point'; banner = 1.6; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
@@ -60,18 +64,20 @@ export function duel(cfg) {
     else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }
   }
   function render() {
-    const ctx = C.ctx; cfg.draw(ctx, g, tg, api); P.draw(ctx);
+    const ctx = C.ctx; if (FL) FL.begin(); cfg.draw(ctx, g, tg, api); P.draw(ctx);
     // điểm
     const top = cfg.scoreY ?? 26;
-    if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 18, H / 2); text(ctx, String(wins[0]), 0, 34, 26, '#6c58bf', 'center', 900); ctx.rotate(Math.PI); text(ctx, String(wins[1]), 0, 34, 26, '#e8536f', 'center', 900); ctx.restore(); }
+    if (cfg.drawScore) cfg.drawScore(ctx, wins, name);
+    else if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 18, H / 2); text(ctx, String(wins[0]), 0, 34, 26, '#6c58bf', 'center', 900); ctx.rotate(Math.PI); text(ctx, String(wins[1]), 0, 34, 26, '#e8536f', 'center', 900); ctx.restore(); }
     else { text(ctx, name(0) + ' ' + wins[0], 12, top, 15, '#6c58bf', 'left', 900); text(ctx, wins[1] + ' ' + name(1), W - 12, top, 15, '#e8536f', 'right', 900); }
-    const big = (s, sub) => { ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H / 2 - 50, W, 100); text(ctx, s, W / 2, H / 2 + 6, 30, '#fff', 'center', 900); if (sub) { ctx.font = '700 13px ' + FONT; let L = [sub]; if (ctx.measureText(sub).width > W - 24) { const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } L = [w.slice(0, best).join(' '), w.slice(best).join(' ')]; } const fs = Math.min(13, 13 * (W - 24) / Math.max(...L.map((l) => ctx.measureText(l).width))); L.forEach((l, k) => text(ctx, l, W / 2, H / 2 + (L.length > 1 ? 28 : 34) + k * 15, fs, '#fff', 'center', 700)); } };
+    const big = (s, sub) => { const by = cfg.bannerY ? cfg.bannerY(W, H) : H / 2; ctx.save(); ctx.translate(0, by - H / 2); big0(s, sub); ctx.restore(); };
+    const big0 = (s, sub) => { ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H / 2 - 50, W, 100); text(ctx, s, W / 2, H / 2 + 6, 30, '#fff', 'center', 900); if (sub) { ctx.font = '700 13px ' + FONT; let L = [sub]; if (ctx.measureText(sub).width > W - 24) { const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } L = [w.slice(0, best).join(' '), w.slice(best).join(' ')]; } const fs = Math.min(13, 13 * (W - 24) / Math.max(...L.map((l) => ctx.measureText(l).width))); L.forEach((l, k) => text(ctx, l, W / 2, H / 2 + (L.length > 1 ? 28 : 34) + k * 15, fs, '#fff', 'center', 700)); } };
     if (state === 'ready') { const tl = Hub.get('tally', [0, 0]), badge = mode === 'cpu' ? T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]) : mode === 'duo' && tl[0] + tl[1] ? T('Tổng tỉ số: ', 'Overall: ') + tl.join(' – ') : '';
       prompt(ctx, W, H, T('Chạm để bắt đầu', 'Tap to start'), cfg.split === 'lr' && Hub.isTouch && innerHeight > innerWidth ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + (cfg.rounds || 3) + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter')), { best: badge }); }
     else if (state === 'count') big(String(Math.ceil(cd / 0.8)), T('Thắng ', 'First to ') + (cfg.rounds || 3));
     else if (state === 'point' || state === 'over') big(msg.length > 28 ? name(wins[0] > wins[1] ? 0 : 1) + ' ★' : msg);
   }
-  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, W, H, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
+  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, get W() { return W; }, get H() { return H; }, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
   seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', reset);
   reset(); Hub.loop(update, render, 120).start();

@@ -1,12 +1,14 @@
 // Ai Nhanh Hơn – chờ tín hiệu xanh rồi chạm thật nhanh. Chạm sớm là phạm quy! Màn sau có tín hiệu giả để đánh lừa.
 import { duel, Hub, T, text } from './duel.js';
-const W = 360, H = 600, FAKE = [['CHƯA!', 'WAIT!'], ['ĐỎ', 'RED'], ['BẤM?', 'TAP?'], ['KHOAN', 'HOLD']];
+let W = 360, H = 600; const FAKE = [['CHƯA!', 'WAIT!'], ['ĐỎ', 'RED'], ['BẤM?', 'TAP?'], ['KHOAN', 'HOLD']];
 // Màu nền theo trạng thái: [trên, dưới] gradient
 const BG = { wait: ['#d9566a', '#a8354b'], fake: ['#f6a849', '#d87422'], go: ['#4cc98a', '#22935d'], idle: ['#8a76d8', '#5d48b4'] };
 const grads = {};
+function relay() { for (const k in grads) delete grads[k]; } // [w20] sân co giãn
 function bg(ctx, k) { let g = grads[k]; if (!g || g.ctx !== ctx) { g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.75); g.addColorStop(0, BG[k][0]); g.addColorStop(1, BG[k][1]); g.ctx = ctx; grads[k] = g; } return g; }
 let lv = 1;
 const api = duel({
+  fluid: { minH: 560, maxW: 760, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, split: 'tb', rounds: 5, aiDelay: 0,
   hint: (mode) => (mode === 'duo' ? T('Mỗi người chạm nửa màn của mình · P1 Space · P2 Enter', 'Each player taps their own half · P1 Space · P2 Enter') : T('Chạm hoặc Space khi màn chuyển XANH', 'Tap or press Space when it turns GREEN')),
   init: () => ({ t: 0, go: 0, sig: false, fake: null, fakeT: 0, cpuRT: 0.3, n: 0, rt: null, rts: [], best: Hub.get('rt', 0), pulse: 0, foul: -1, who: -1 }),

@@ -6,6 +6,7 @@ const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRig
 const geo = (s) => { const cs = Math.min((W - 20) / s.w, (H - TOP - BOT - 40) / s.h, 46); return { cs, ox: (W - cs * s.w) / 2, oy: TOP + (H - TOP - BOT - cs * s.h) / 2 - 4 }; };
 function dest(s, dx, dy) { let x = s.p % s.w, y = (s.p / s.w) | 0; for (;;) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= s.w || Y >= s.h || s.rock[Y * s.w + X]) break; x = X; y = Y; } return y * s.w + x; }
 puzzle({
+  box(s) { const { cs, ox, oy } = geo(s); return [ox - 12, oy - 12, cs * s.w + 24, cs * s.h + 46]; },
   W, H, count: () => LV.length,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + LV.length,
   level(m, i) { const [w, h, str, par] = LV[i]; return { w, h, rock: [...str].map((c) => (c === '#' ? 1 : 0)), p: str.indexOf('S'), goal: str.indexOf('G'), par, from: null, face: 1 }; },

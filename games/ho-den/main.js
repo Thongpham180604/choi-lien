@@ -1,12 +1,12 @@
 // Hố Đen Tham Ăn – kéo hố đen đi khắp thị trấn, nuốt mọi thứ nhỏ hơn mình để lớn dần. 90 giây, nuốt càng nhiều càng tốt!
 import { arcade, Hub, T, text, panel, rand, pick, clamp, EMOJI } from './arcade.js';
-const W = 360, H = 600, MW = 900, MH = 1300, TIME = 90;
+let W = 360, H = 600; const MW = 900, MH = 1300, TIME = 90;
 const KINDS = [['🍬', 6, 1], ['🌼', 7, 1], ['🍎', 8, 2], ['⚽', 10, 3], ['🐤', 11, 4], ['🪑', 15, 6], ['🌳', 22, 12], ['🚲', 20, 10], ['🚗', 28, 20], ['🚌', 38, 40], ['🏠', 46, 60], ['⛲', 40, 50], ['🏢', 60, 120], ['🎡', 70, 200]];
 const SPR = {};
 function sprite(e) { if (SPR[e]) return SPR[e]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '50px ' + EMOJI; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 32, 36); return (SPR[e] = c); }
 function world() { const o = []; for (let i = 0; i < 210; i++) { const k = KINDS[Math.min(KINDS.length - 1, Math.floor(Math.pow(Math.random(), 2.1) * KINDS.length))]; o.push({ x: rand(30, MW - 30), y: rand(30, MH - 30), e: k[0], r: k[1], v: k[2], a: 0, eat: 0 }); } return o; }
 arcade({
-  W, H, startOnTap: false,
+  W, H, fluid: { minH: 480, maxW: 720, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, startOnTap: false,
   perks: [['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi ván', '+5 s per game', 4, 60], ['size', '🕳️', 'Hố lớn', 'Big start', 'Bắt đầu với hố to hơn', 'Start with a bigger hole', 3, 80], ['speed', '💨', 'Lướt nhanh', 'Swift', 'Di chuyển nhanh hơn 8%', 'Move 8% faster', 3, 50]],
   coins: (score) => score / 20,
   sub: () => T('Kéo để di chuyển hố đen · phím mũi tên / WASD', 'Drag to move the hole · arrows / WASD'),

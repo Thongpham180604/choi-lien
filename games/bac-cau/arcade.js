@@ -1,5 +1,6 @@
 // Khung game arcade 1 người: màn chờ có thẻ tiêu đề, kỷ lục và thang mốc điểm, cửa hàng nâng cấp vĩnh viễn, băng-rôn thông báo, móc kiểm thử window.__t.
 import { Hub, T, canvas, pointer, keys, particles, text, panel, seg, rand, fmt, FONT, wrap } from './kit.js';
+import { fluidView } from './view.js';
 export * from './kit.js';
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 /* cfg: { W, H, modes?: [[id, vi, en]], init(mode, api) -> g, update(dt, g, api), draw(ctx, g, api), idle?(dt, g, api),
@@ -11,7 +12,10 @@ export function coin(ctx, x, y, r) { ctx.fillStyle = '#c9901c'; ctx.beginPath();
 function trophy(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - s * 0.5, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.5); ctx.quadraticCurveTo(x + s * 0.48, y + s * 0.1, x, y + s * 0.18); ctx.quadraticCurveTo(x - s * 0.48, y + s * 0.1, x - s * 0.5, y - s * 0.5); ctx.fill(); ctx.fillRect(x - s * 0.08, y + s * 0.12, s * 0.16, s * 0.24); ctx.fillRect(x - s * 0.3, y + s * 0.34, s * 0.6, s * 0.14); ctx.strokeStyle = c; ctx.lineWidth = s * 0.1; ctx.beginPath(); ctx.arc(x - s * 0.5, y - s * 0.25, s * 0.18, Math.PI * 0.5, Math.PI * 1.5); ctx.moveTo(x + s * 0.5, y - s * 0.43); ctx.arc(x + s * 0.5, y - s * 0.25, s * 0.18, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke(); }
 function flag(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.fillRect(x - s * 0.36, y - s * 0.5, s * 0.1, s); ctx.beginPath(); ctx.moveTo(x - s * 0.26, y - s * 0.5); ctx.lineTo(x + s * 0.42, y - s * 0.3); ctx.lineTo(x - s * 0.26, y - s * 0.08); ctx.fill(); }
 export function arcade(cfg) {
-  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles();
+  let W = cfg.W, H = cfg.H, laid = false; const P = particles();
+  // [w20] cfg.fluid = { minH, maxW, maxH, flatAt? }: sân co giãn theo màn (view.js) – game nhận cỡ mới qua cfg.layout(W, H) trước init()
+  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (laid) { relayout(); if (state === 'ready') reset(); } } })) : null;
+  const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(W, H);
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', t = 0, shake = 0, shop = false, flashA = 0, flashC = '#fff', banners = [], runBest = 0, bestShown = false, readyT = 0;
@@ -20,6 +24,7 @@ export function arcade(cfg) {
   const GOAL = cfg.goal || 0, msNeed = (i) => Math.round(GOAL * LADDER[i]), msPrize = (i) => 15 + i * 10;
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
   const CARD = [24, H / 2 - 150, W - 48, 296], SHOPB = [W / 2 - 92, H / 2 - 150 + 232, 184, 44];
+  function relayout() { const S = [W / 2 - 92, H / 2 - 150 + 232, 184, 44]; for (let i = 0; i < 4; i++) SHOPB[i] = S[i]; const Q = [24, H / 2 - 150, W - 48, 296]; for (let i = 0; i < 4; i++) CARD[i] = Q[i]; if (cfg.layout) cfg.layout(W, H); }
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   const live = () => (g ? (cfg.live ? cfg.live(g) : cfg.score ? cfg.score(g) : g.total != null ? g.total : g.score || 0) : 0), bfmt = (v) => (cfg.bestFmt ? cfg.bestFmt(v, mode) : cfg.fmt ? cfg.fmt(v) : fmt(v));
   const bestOf = () => { try { return +Hub.best(MODES ? mode : undefined) || 0; } catch (e) { return 0; } };
@@ -27,7 +32,7 @@ export function arcade(cfg) {
     coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(W - 74, 126 + i * 64, '#f2c14e', 14, 130, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6]) && hasAch('maxed')) Hub.unlock('maxed'); }
   function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 100) / 64); if (i >= 0 && i < PERKS.length && x > W - 128) buy(i); }
   function banner(s, c = '#6c58bf', sub = '') { banners.push({ s, c, sub, t: 0 }); if (banners.length > 3) banners.shift(); }
-  const api = { P, W, H, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound, coin, banner,
+  const api = { P, get W() { return W; }, get H() { return H; }, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound, coin, banner,
     shake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); },
     flash(c = '#fff', a = 0.5) { if (!Hub.reducedMotion) { flashC = c; flashA = Math.max(flashA, a); } },
     perk: (id) => perks[id] || 0,
@@ -37,14 +42,14 @@ export function arcade(cfg) {
       if (GOAL && ms < LADDER.length) add.push(T('Mốc tiếp theo: ', 'Next milestone: ') + bfmt(msNeed(ms)) + T(' điểm', ' pts'));
       o = Object.assign({}, o, { lines: (o.lines || []).concat(add) }); if (o.next === true) o.next = () => { reset(); start(); }; // [w19] game nhiều màn: nút "Màn tiếp" vào thẳng màn kế
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
-  function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; banners = []; msRun = 0; bestShown = false; readyT = 0; runBest = bestOf(); }
-  function start() { if (state !== 'ready') return; state = 'run'; shop = false; Hub.started(); Hub.set('runs', Hub.get('runs', 0) + 1); runBest = bestOf(); if (cfg.onStart) cfg.onStart(g, api); }
+  function reset() { if (FL) FL.setLock(false); g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; banners = []; msRun = 0; bestShown = false; readyT = 0; runBest = bestOf(); }
+  function start() { if (state !== 'ready') return; state = 'run'; if (FL) FL.lock = true; shop = false; Hub.started(); Hub.set('runs', Hub.get('runs', 0) + 1); runBest = bestOf(); if (cfg.onStart) cfg.onStart(g, api); }
   function checkLive() {
     const v = live(); if (!(v > 0)) return;
     if (GOAL) while (ms < LADDER.length && v >= msNeed(ms)) { const pz = msPrize(ms); ms++; msRun++; coins += pz; Hub.set('ms', ms); Hub.set('coins', coins); banner(T('Mốc ', 'Milestone ') + ms + T(' đạt!', ' reached!'), '#2f9a63', '+' + pz + T(' xu', ' coins')); Hub.sound.play('bonus'); api.flash('#fff6c8', 0.25); if (ms >= 5 && hasAch('ms5')) Hub.unlock('ms5'); if (ms >= 10 && hasAch('ms10')) Hub.unlock('ms10'); }
     if (!bestShown && runBest > 0 && v > runBest) { bestShown = true; banner(T('Kỷ lục mới!', 'New best!'), '#e8536f'); Hub.sound.play('unlock'); P.burst(W / 2, cfg.nbY ?? H * 0.24, '#f2c14e', 16, 160, 120); }
   }
-  pointer(C.cv, W, H, {
+  (FL ? FL.pointer : (h) => pointer(C.cv, W, H, h))({
     down(x, y, e) { if (Hub.paused || state === 'over') return; if (state === 'ready' && PERKS) { if (shop) return shopTap(x, y); if (inR(x, y, SHOPB)) { shop = true; Hub.sound.play('click'); return; } }
       if (state === 'ready') { start(); if (cfg.startOnTap !== false) return; } if (cfg.down) cfg.down(x, y, g, api, e); },
     move(x, y, d, e) { if (cfg.move && !Hub.paused && !shop) cfg.move(x, y, d, g, api, e); },
@@ -56,7 +61,7 @@ export function arcade(cfg) {
   Hub.on('restart', reset);
   Hub.loop((dt) => { t += dt; readyT += dt; P.update(dt); shake = Math.max(0, shake - dt * 30); flashA = Math.max(0, flashA - dt * 2.5); let bj = 0; for (const b of banners) { b.t += dt; if (b.t < 1.8) banners[bj++] = b; } banners.length = bj;
       if (state === 'run') { cfg.update(dt, g, api); checkLive(); } else if (cfg.idle) cfg.idle(dt, g, api); },
-    () => { const ctx = C.ctx; ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake)); cfg.draw(ctx, g, api); P.draw(ctx); ctx.restore();
+    () => { const ctx = C.ctx; if (FL) FL.begin(); ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake)); cfg.draw(ctx, g, api); P.draw(ctx); ctx.restore();
       if (flashA > 0) { ctx.globalAlpha = flashA; ctx.fillStyle = flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
       banners.forEach((b, i) => drawBanner(ctx, b, i));
       if (state === 'ready') { drawCard(ctx); if (shop) drawShop(ctx); } }, cfg.hz || 120).start();
@@ -94,6 +99,7 @@ export function arcade(cfg) {
       for (let k = 0; k < pk[6]; k++) { ctx.fillStyle = k < lv ? '#6c58bf' : '#e3dcef'; ctx.beginPath(); ctx.roundRect(74 + k * 13, y + 47, 10, 5, 2.5); ctx.fill(); }
       panel(ctx, W - 122, y + 13, 90, 32, 16, max ? '#e3dcef' : coins >= c ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 77, y + 34, 12.5, '#8a83a8', 'center', 900); else { coin(ctx, W - 104, y + 29, 7); text(ctx, fmt(c), W - 70, y + 34, 12.5, '#fff', 'center', 900); } });
     panel(ctx, W / 2 - 70, H - 74, 140, 44, 22, '#6c58bf'); text(ctx, T('Xong', 'Done'), W / 2, H - 46, 15, '#fff', 'center', 900); }
+  laid = true; relayout();
   reset();
   window.__t = { get g() { return g; }, get coins() { return coins; }, set coins(v) { coins = v; }, buy, get shop() { return shop; }, get state() { return state; }, get mode() { return mode; }, get ms() { return ms; }, start, api, reset, setMode(m) { mode = m; reset(); } };
   return api;

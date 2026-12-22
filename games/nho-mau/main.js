@@ -1,7 +1,8 @@
 // Nhớ Màu – xem các ô sáng lên kèm nốt nhạc rồi lặp lại đúng thứ tự. Mỗi vòng dài thêm một nốt. Chế độ Đảo ngược: lặp lại từ cuối về đầu!
 import { arcade, Hub, T, text, panel } from './arcade.js';
-const W = 360, H = 560, PADS = [{ c: '#3fb47a', f: 392, k: ['KeyQ', 'ArrowUp', 'Digit1'] }, { c: '#e8536f', f: 330, k: ['KeyW', 'ArrowRight', 'Digit2'] }, { c: '#f2c14e', f: 262, k: ['KeyA', 'ArrowLeft', 'Digit3'] }, { c: '#4a8fe0', f: 196, k: ['KeyS', 'ArrowDown', 'Digit4'] }];
-const CX = W / 2, CY = 300, RO = 150, RI = 58;
+let W = 360, H = 560; const PADS = [{ c: '#3fb47a', f: 392, k: ['KeyQ', 'ArrowUp', 'Digit1'] }, { c: '#e8536f', f: 330, k: ['KeyW', 'ArrowRight', 'Digit2'] }, { c: '#f2c14e', f: 262, k: ['KeyA', 'ArrowLeft', 'Digit3'] }, { c: '#4a8fe0', f: 196, k: ['KeyS', 'ArrowDown', 'Digit4'] }];
+let CX = W / 2, CY = 300; const RO = 150, RI = 58;
+function relay() { CX = W / 2; CY = Math.round(H * 300 / 560); BG = null; } // [w20] sân co giãn
 function padAt(x, y) { const dx = x - CX, dy = y - CY, d = Math.hypot(dx, dy); if (d < RI || d > RO + 10) return -1; return (dy < 0 ? 0 : 2) + (dx < 0 ? 0 : 1); }
 function next(g) { g.seq.push(Math.floor(Math.random() * 4)); g.show = 0.7; g.idx = 0; g.phase = 'show'; g.inp = 0; }
 function flash(g, i, dur) { g.lit = i; g.litT = dur; Hub.sound.tone(PADS[i].f, dur * 0.9, 'sine', 0.18); }
@@ -12,8 +13,9 @@ function press(g, api, i) {
   if (i !== want) { g.phase = 'over'; api.shake(8); Hub.vibrate(150); g.wrong = want; const r = g.seq.length - 1; if (g.mode === 'rev' && r >= 10) Hub.unlock('rev10'); return api.end(r, { title: T('Sai rồi!', 'Wrong!'), lines: [T('Nhớ được ', 'Remembered ') + r + T(' nốt', ' notes')] }); }
   g.inp++; if (g.inp >= g.seq.length) { g.phase = 'wait'; g.wait = 0.8; const r = g.seq.length; api.P.text(CX, CY + 6, '✓ ' + r, '#3fb47a'); if (r >= 10) Hub.unlock('r10'); if (r >= 20) Hub.unlock('r20'); }
 }
-let BG = null;
+var BG = null;
 arcade({
+  fluid: { minH: 470, maxW: 900, maxH: 760 }, layout(w, h) { W = w; H = h; relay(); },
   perks: [['slow', '🐢', 'Chậm rãi', 'Slow show', 'Chuỗi màu phát chậm hơn 10%', 'Sequence plays 10% slower', 3, 40], ['retry', '🔁', 'Cơ hội 2', 'Second chance', 'Sai 1 lần vẫn được xem lại', 'One mistake replays the sequence', 2, 150]],
   coins: (score) => score * 2,
   live: (g) => g.seq.length - 1, W, H, modes: [['classic', 'Cổ điển', 'Classic'], ['rev', 'Đảo ngược', 'Reverse']],

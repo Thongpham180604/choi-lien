@@ -21,7 +21,15 @@ function blob(ctx, x, y, r, c, look, sq) {
   ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(-r * 0.3 + look[0] * 4, -r * 0.05 + look[1] * 4, r * 0.12, 0, 7); ctx.arc(r * 0.3 + look[0] * 4, -r * 0.05 + look[1] * 4, r * 0.12, 0, 7); ctx.fill();
   ctx.fillStyle = '#f6a6c5'; ctx.beginPath(); ctx.arc(-r * 0.6, r * 0.3, r * 0.14, 0, 7); ctx.arc(r * 0.6, r * 0.3, r * 0.14, 0, 7); ctx.fill(); ctx.restore();
 }
+// [w20] phần sàn gỗ thừa quanh sân khi khung rộng/cao hơn (vẽ sẵn theo cỡ khung, mỗi khung chỉ một drawImage)
+let BD = null;
+function backdrop(ctx, w, h) { const s = ctx.getTransform().a || 1; if (!BD || BD.w !== w || BD.h !== h || BD.s !== s) { const c = document.createElement('canvas'); c.width = Math.ceil(w * s); c.height = Math.ceil(h * s); const x = c.getContext('2d'); x.scale(s, s);
+    const fg = x.createLinearGradient(0, 0, 0, h); fg.addColorStop(0, '#b98d5c'); fg.addColorStop(1, '#94693f'); x.fillStyle = fg; x.fillRect(0, 0, w, h);
+    for (let X = ((w - 360) / 2) % 45 - 45; X < w; X += 45) { x.fillStyle = Math.round(X / 45) % 2 ? 'rgba(255,255,255,.04)' : 'rgba(0,0,0,.05)'; x.fillRect(X, 0, 45, h); x.fillStyle = 'rgba(70,40,15,.25)'; x.fillRect(X, 0, 1.5, h); }
+    const v = x.createRadialGradient(w / 2, h / 2, 200, w / 2, h / 2, Math.hypot(w, h) / 2); v.addColorStop(0, 'rgba(30,15,5,0)'); v.addColorStop(1, 'rgba(30,15,5,.35)'); x.fillStyle = v; x.fillRect(0, 0, w, h); BD = { c, w, h, s }; }
+  ctx.drawImage(BD.c, 0, 0, w, h); }
 duel({
+  fluid: { minH: 430, maxW: 900, maxH: 820 }, center: true, backdrop,
   W, H, aiSlow: true, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Kéo để di chuyển, chạm nhanh để lao · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to move, tap to dash · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để di chuyển, chạm nhanh để lao', 'Drag to move, tap to dash')),
   init: () => ({ b: [], shrink: 0, t: 0 }),
