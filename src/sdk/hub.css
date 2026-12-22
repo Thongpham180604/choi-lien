@@ -351,6 +351,69 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hub-ab { display: flex; gap: 12px; }
 .hub-abtn { width: 66px; height: 66px; border-radius: 50%; font-weight: 800; }
 
+/* ---------- [w20] lớp phủ cao cấp: cùng ngôn ngữ "Thiên hà" của cổng (viền gradient phát sáng, quả cầu có vành, nền sao lấp lánh) ---------- */
+.hub-ov, .hub-ov-out {
+  background:
+    radial-gradient(1.2px 1.2px at 14% 22%, rgba(255, 255, 255, .55), transparent 70%), radial-gradient(1px 1px at 82% 16%, rgba(255, 255, 255, .5), transparent 70%),
+    radial-gradient(1.4px 1.4px at 72% 78%, rgba(255, 255, 255, .4), transparent 70%), radial-gradient(1px 1px at 24% 84%, rgba(255, 255, 255, .45), transparent 70%),
+    radial-gradient(1px 1px at 92% 52%, rgba(255, 255, 255, .35), transparent 70%), radial-gradient(1.2px 1.2px at 6% 58%, rgba(255, 255, 255, .35), transparent 70%),
+    radial-gradient(60% 50% at 50% 30%, color-mix(in srgb, var(--hub-acc) 24%, transparent), transparent 72%),
+    radial-gradient(50% 40% at 50% 100%, color-mix(in srgb, var(--hub-moon) 9%, transparent), transparent 70%),
+    radial-gradient(120% 100% at 50% 50%, transparent 45%, rgba(0, 0, 0, .45)), var(--hub-scrim);
+  -webkit-backdrop-filter: blur(12px) saturate(1.35); backdrop-filter: blur(12px) saturate(1.35);
+}
+[data-theme="light"] .hub-ov, [data-theme="light"] .hub-ov-out { background: radial-gradient(60% 50% at 50% 30%, color-mix(in srgb, var(--hub-acc) 18%, transparent), transparent 72%), radial-gradient(120% 100% at 50% 50%, transparent 50%, rgba(40, 30, 90, .14)), var(--hub-scrim); }
+.hub-ov-record { background: radial-gradient(55% 50% at 50% 30%, color-mix(in srgb, var(--hub-moon) 26%, transparent), transparent 70%), radial-gradient(120% 100% at 50% 50%, transparent 50%, rgba(0, 0, 0, .45)), var(--hub-scrim); }
+.hub-card {
+  border-color: transparent; border-radius: 30px;
+  background:
+    radial-gradient(90% 46% at 50% -6%, color-mix(in srgb, var(--hub-acc) 24%, transparent), transparent 70%),
+    radial-gradient(60% 40% at 100% 100%, color-mix(in srgb, var(--hub-moon) 7%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--hub-acc) 7%, var(--hub-card)), var(--hub-card) 60%);
+  box-shadow: var(--hub-shadow), 0 0 80px -30px color-mix(in srgb, var(--hub-acc) 60%, transparent);
+}
+/* viền gradient 1.5 px: tím điện → trong → vàng trăng (mặt nạ khoét giữa, không tốn khung hình) */
+.hub-card::before {
+  left: 0; right: 0; top: 0; bottom: 0; height: auto; border-radius: inherit; padding: 1.5px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--hub-acc-2) 85%, #fff) 0%, color-mix(in srgb, var(--hub-acc) 40%, transparent) 22%, var(--hub-line) 48%, var(--hub-line) 66%, color-mix(in srgb, var(--hub-moon) 55%, transparent) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.hub-card::after { left: 22%; right: 22%; top: -40px; height: 80px; opacity: .6; }
+[data-theme="light"] .hub-card::before { background: linear-gradient(155deg, color-mix(in srgb, var(--hub-acc) 70%, #fff), var(--hub-line-2) 30%, var(--hub-line-2) 70%, color-mix(in srgb, var(--hub-moon) 70%, transparent)); }
+.hub-card h2 { letter-spacing: -.03em; }
+.hub-kicker { border: 1px solid color-mix(in srgb, var(--hub-acc) 26%, transparent); }
+/* huy hiệu = quả cầu bóng có vành quỹ đạo (gợi logo Thiên hà) */
+.hub-badge { width: 70px; height: 70px; border-radius: 50%; border-width: 1px;
+  background: radial-gradient(80% 80% at 32% 24%, color-mix(in srgb, var(--c) 30%, #fff) 0%, color-mix(in srgb, var(--c) 55%, transparent) 26%, color-mix(in srgb, var(--c) 16%, transparent) 70%), color-mix(in srgb, var(--c) 10%, var(--hub-card));
+  box-shadow: 0 16px 40px -10px color-mix(in srgb, var(--c) 75%, transparent), 0 0 0 6px color-mix(in srgb, var(--c) 8%, transparent), inset 0 2px 0 rgba(255, 255, 255, .3), inset 0 -10px 18px -10px color-mix(in srgb, var(--c) 70%, #000); }
+.hub-badge svg { position: relative; z-index: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35)); }
+.hub-badge::before { content: ''; position: absolute; left: -16px; right: -16px; top: 50%; height: 22px; margin-top: -11px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--c) 60%, transparent); border-top-color: transparent; transform: rotate(-16deg); pointer-events: none; }
+.hub-badge::after { border-radius: 50%; }
+.hub-badge.dim { --c: color-mix(in srgb, var(--muted) 80%, var(--hub-acc)); color: color-mix(in srgb, var(--text) 80%, transparent); }
+/* đầu thẻ tạm dừng: ảnh bìa có khung sáng */
+.hub-cv { border-radius: 16px; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--hub-acc) 45%, var(--hub-line-2)), 0 14px 30px -10px color-mix(in srgb, var(--hub-acc) 75%, rgba(0, 0, 0, .6)); }
+.hub-cv::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, rgba(255, 255, 255, .28), transparent 40%); pointer-events: none; }
+/* nút: chính = gradient chéo có ánh kim; phụ = kính mờ */
+.hub-primary { background: linear-gradient(135deg, color-mix(in srgb, var(--hub-acc-2) 80%, #fff) 0%, var(--hub-acc-2) 28%, var(--hub-acc) 75%, color-mix(in srgb, var(--hub-acc) 80%, #000) 100%);
+  box-shadow: 0 16px 34px -12px color-mix(in srgb, var(--hub-acc) 90%, transparent), inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -2px 0 rgba(0, 0, 0, .16), 0 0 0 1px color-mix(in srgb, var(--hub-acc) 60%, transparent); }
+.hub-primary:hover { background: linear-gradient(135deg, color-mix(in srgb, var(--hub-acc-2) 70%, #fff) 0%, var(--hub-acc-2) 30%, var(--hub-acc) 80%); }
+.hub-btn:not(.hub-primary):not(.hub-ghost):not(.hub-other) { background: linear-gradient(180deg, color-mix(in srgb, var(--text) 8%, transparent), color-mix(in srgb, var(--text) 3%, transparent)), var(--hub-card-2); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 8%, transparent); }
+.hub-qs { border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--text) 5%, transparent), color-mix(in srgb, var(--text) 2%, transparent)); }
+.hub-tile { background: linear-gradient(180deg, color-mix(in srgb, var(--text) 6%, transparent), color-mix(in srgb, var(--text) 2.5%, transparent)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent); }
+.hub-tile b { background: linear-gradient(180deg, var(--text), color-mix(in srgb, var(--text) 70%, var(--hub-acc-2))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* thắng: ánh sao lấp lánh quanh huy hiệu */
+.hub-won .hub-end-head::before, .hub-record .hub-end-head::before { content: ''; position: absolute; left: 50%; top: 0; width: 180px; height: 90px; margin-left: -90px; pointer-events: none; z-index: -1;
+  background: radial-gradient(2px 2px at 18% 30%, #fff, transparent 70%), radial-gradient(1.5px 1.5px at 84% 22%, #fff, transparent 70%), radial-gradient(2px 2px at 76% 70%, var(--hub-moon), transparent 70%), radial-gradient(1.5px 1.5px at 10% 74%, var(--hub-moon), transparent 70%), radial-gradient(1.5px 1.5px at 50% 4%, #fff, transparent 70%);
+  animation: hubTwinkle 2.4s .4s ease-in-out infinite; }
+@keyframes hubTwinkle { 50% { opacity: .35; } }
+.hub-score { text-shadow: none; filter: drop-shadow(0 6px 24px color-mix(in srgb, var(--hub-acc) 40%, transparent)); }
+/* hướng dẫn: khối điều khiển có dải màu nhấn bên trái */
+.hub-ctl { position: relative; overflow: hidden; padding-left: 16px; }
+.hub-ctl::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: linear-gradient(180deg, var(--hub-acc-2), var(--hub-acc)); }
+.hub-ctl-h { color: color-mix(in srgb, var(--hub-acc-2) 70%, var(--muted)); }
+@media (max-height: 520px) and (min-width: 540px) { .hub-badge { width: 46px; height: 46px; border-radius: 50%; } .hub-badge::before { left: -10px; right: -10px; height: 14px; margin-top: -7px; } .hub-card { border-radius: 24px; } }
+@media (max-height: 360px) and (min-width: 540px) { .hub-badge { width: 36px; height: 36px; } .hub-badge::before { display: none; } }
+
 /* Chiến Hồn: giữ chất võ đài (đỏ son, vàng đồng, góc vuông) – style.css của game còn ghi đè thêm thẻ/nút */
 [data-hub-game="chien-hon"] {
   --hub-acc: var(--acc-h, #bf4f37); --hub-acc-2: #d8664c; --hub-acc-ink: #fff6ee;
@@ -362,7 +425,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 [data-hub-game="chien-hon"] .hub-badge, [data-hub-game="chien-hon"] .hub-ach-ic { border-radius: 3px; }
 [data-hub-game="chien-hon"] .hub-badge::after { border-radius: 5px; }
 [data-hub-game="chien-hon"] .hub-card::after { display: none; }
-[data-hub-game="chien-hon"] .hub-kicker { background: none; padding: 0; }
+[data-hub-game="chien-hon"] .hub-badge { border-radius: 3px; width: 60px; height: 60px; box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--c) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, .14); background: radial-gradient(120% 120% at 30% 12%, color-mix(in srgb, var(--c) 26%, transparent), color-mix(in srgb, var(--c) 6%, transparent) 72%); }
+[data-hub-game="chien-hon"] .hub-badge::before, [data-hub-game="chien-hon"] .hub-cv::after { display: none; }
+[data-hub-game="chien-hon"] .hub-card::before { padding: 1px; background: linear-gradient(180deg, color-mix(in srgb, var(--gold, #c8b893) 55%, transparent), rgba(236, 230, 218, .06) 40%, rgba(236, 230, 218, .06) 70%, color-mix(in srgb, var(--acc-h, #bf4f37) 45%, transparent)); }
+[data-hub-game="chien-hon"] .hub-ov, [data-hub-game="chien-hon"] .hub-ov-out { background: radial-gradient(60% 60% at 50% 50%, rgba(8, 7, 6, .6), rgba(8, 7, 6, .9)); }
+[data-hub-game="chien-hon"] .hub-cv { border-radius: 2px; box-shadow: 0 0 0 1px rgba(200, 184, 147, .35), 0 12px 26px -10px rgba(0, 0, 0, .7); }
+[data-hub-game="chien-hon"] .hub-tile b { background: none; -webkit-text-fill-color: currentColor; }
+[data-hub-game="chien-hon"] .hub-tile, [data-hub-game="chien-hon"] .hub-qs, [data-hub-game="chien-hon"] .hub-ctl, [data-hub-game="chien-hon"] .hub-btn { border-radius: 2px; }
+[data-hub-game="chien-hon"] .hub-ctl::before { background: var(--acc-h, #bf4f37); border-radius: 0; }
+[data-hub-game="chien-hon"] .hub-won .hub-end-head::before, [data-hub-game="chien-hon"] .hub-record .hub-end-head::before { display: none; }
+[data-hub-game="chien-hon"] .hub-kicker { background: none; padding: 0; border: 0; }
 [data-hub-game="chien-hon"] .hub-toast { border-radius: 2px; }
 [data-hub-game="chien-hon"] .hub-badge:not(.gold):not(.bad) { --c: var(--ink, #ece6da); }
 [data-hub-game="chien-hon"] .hub-kicker { color: var(--gold, #c8b893); letter-spacing: .3em; }

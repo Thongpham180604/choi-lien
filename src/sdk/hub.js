@@ -73,6 +73,7 @@
   function closeOverlay() {
     if (!overlay) return;
     var o = overlay; overlay = null;
+    post('ov', false); // [w20] cổng hiện lại tay nắm mép trái
     if (Core.reducedMotion()) { o.remove(); return; }
     o.className = 'hub-ov-out'; o.setAttribute('aria-hidden', 'true');
     setTimeout(function () { o.remove(); }, 170);
@@ -83,6 +84,7 @@
     if (card) { card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); var h = card.querySelector('h2'); if (h) { h.id = 'hub-dlg-' + (++dlgN); card.setAttribute('aria-labelledby', h.id); } }
     Array.prototype.forEach.call(node.querySelectorAll('.hub-cv img'), function (im) { im.addEventListener('error', function () { im.parentNode.classList.add('none'); }); });
     layer.appendChild(node);
+    post('ov', true); // [w20] cổng ẩn tay nắm mép trái khi thẻ của Hub đang mở (thẻ đã có nút thoát)
     var b = node.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }
   }
   var dlgN = 0;

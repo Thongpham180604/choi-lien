@@ -18,7 +18,9 @@ const PORT = +process.argv[2] || 8176, BASE = `http://localhost:${PORT}/`;
 const fontsDir = (await fs.readdir(path.join(ROOT, 'dist', 'fonts'))).filter((f) => f.endsWith('.woff2'));
 const font = (n) => BASE + 'fonts/' + fontsDir.find((f) => f.startsWith(n + '.'));
 const FONT_CSS = ['vietnamese', 'latin'].map((s) => [400, 800].map((w) => `@font-face{font-family:B;font-weight:${w};src:url(${font(`bvp-${s}-${w}`)})${s === 'vietnamese' ? ';unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+1EA0-1EF9' : ''}}`).join('')).join('');
-const LOGO = 'data:image/webp;base64,' + (await fs.readFile(path.join(ICONS, 'logo-240.webp'))).toString('base64');
+// [w20] logo đôi: chủ đề tối = Thiên hà, chủ đề sáng = Hoàng hôn
+const logoUri = async (n) => 'data:image/webp;base64,' + (await fs.readFile(path.join(ICONS, `logo-${n}-240.webp`))).toString('base64');
+const LOGOS = { dark: await logoUri('gal'), light: await logoUri('sun') };
 const TH = {
   dark: { bg: '#08080d', bg2: '#141024', ink: '#f4f4fb', mut: '#9a9ab4', pri: '#8f7dff', glow: 'rgba(143,125,255,.30)', glow2: 'rgba(242,178,50,.12)' },
   light: { bg: '#f3f3f7', bg2: '#e9e5fb', ink: '#111122', mut: '#52526a', pri: '#5a44e0', glow: 'rgba(90,68,224,.16)', glow2: 'rgba(242,178,50,.14)' }
@@ -27,12 +29,12 @@ const TH = {
 // [css rộng, css cao, mật độ điểm ảnh] – dọc; iPad có thêm ngang
 const PHONES = [[320, 568, 2], [375, 667, 2], [414, 736, 3], [375, 812, 3], [414, 896, 2], [414, 896, 3], [390, 844, 3], [428, 926, 3], [393, 852, 3], [430, 932, 3], [402, 874, 3], [440, 956, 3]];
 const PADS = [[744, 1133, 2], [768, 1024, 2], [810, 1080, 2], [820, 1180, 2], [834, 1194, 2], [1024, 1366, 2]];
-function splashHtml(t, w, h) {
+function splashHtml(t, w, h, LOGO) {
   const s = Math.min(w, h), logo = Math.round(Math.min(132, s * 0.34));
   return `<!doctype html><style>${FONT_CSS}html,body{margin:0;width:${w}px;height:${h}px;overflow:hidden}
   body{font-family:B,system-ui;background:${t.bg};display:grid;place-items:center;color:${t.ink}}
   .c{display:grid;justify-items:center;gap:${Math.round(logo * 0.16)}px;transform:translateY(-2%)}
-  img{width:${logo}px;height:${logo}px}
+  img{width:${logo}px;height:${logo}px;filter:drop-shadow(0 ${Math.round(logo * 0.08)}px ${Math.round(logo * 0.22)}px ${t.glow})}
   b{font-weight:800;font-size:${Math.round(logo * 0.3)}px;letter-spacing:-.03em}b i{font-style:normal;color:${t.pri}}
   small{font-size:${Math.round(logo * 0.105)}px;color:${t.mut};letter-spacing:.18em;text-transform:uppercase;font-weight:800}
   .f{position:fixed;bottom:${Math.round(h * 0.06)}px;left:0;right:0;display:flex;justify-content:center;gap:6px}.f u{width:6px;height:6px;border-radius:9px;background:${t.pri};opacity:.35}.f u:first-child{opacity:1;width:18px}
@@ -56,7 +58,7 @@ const made = [];
 for (const [theme, t] of Object.entries(TH)) {
   for (const [w, h, d] of [...PHONES, ...PADS, ...PADS.map(([x, y, z]) => [y, x, z])]) {
     await p.setViewport({ width: w, height: h, deviceScaleFactor: d });
-    await p.setContent(splashHtml(t, w, h), { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready);
+    await p.setContent(splashHtml(t, w, h, LOGOS[theme]), { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready);
     const f = path.join(ICONS, 'splash', `${theme}-${w * d}x${h * d}.png`);
     await p.screenshot({ path: f }); made.push(f);
   }

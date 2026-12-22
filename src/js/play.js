@@ -23,13 +23,24 @@
       '<a class="cbtn pb-x" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">' + ic('x') + '</a>' + barBtns(muted, withPause) + '</div>';
   }
   function bindBar(bar, slug, stage) {
-    var barT = 0;
-    function close() { if (!bar.classList.contains('prem-bar')) return; bar.classList.remove('open'); var t0 = bar.querySelector('.pb-t'); if (t0) t0.setAttribute('aria-expanded', 'false'); }
+    var barT = 0, grip = bar.classList.contains('prem-bar'), peekT = 0;
+    function close() { if (!grip) return; bar.classList.remove('open'); var t0 = bar.querySelector('.pb-t'); if (t0) t0.setAttribute('aria-expanded', 'false'); arm(); }
+    // [w20] tay nắm mép trái tự thu thành một vạch sáng mảnh sau ~2.6 s (không che nút/cần điều khiển của game);
+    // chạm vạch (vùng chạm 20 px sát mép) → mở luôn menu; chuột rê vào → hiện lại; lớp phủ của Hub đang mở → ẩn hẳn
+    function arm() { if (!grip) return; clearTimeout(peekT); bar.classList.remove('peek'); peekT = setTimeout(function () { if (bar.isConnected && !bar.classList.contains('open') && !bar.matches(':focus-within')) bar.classList.add('peek'); }, 2600); }
+    function openMenu() { var b = bar.querySelector('.pb-t'); clearTimeout(peekT); bar.classList.remove('peek'); bar.classList.add('open'); if (b) b.setAttribute('aria-expanded', 'true'); clearTimeout(barT); barT = setTimeout(close, 5000); }
+    if (grip) {
+      bar._arm = arm; arm();
+      bar.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') { clearTimeout(peekT); bar.classList.remove('peek'); } });
+      bar.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !bar.classList.contains('open')) arm(); });
+      bar.addEventListener('focusout', function () { setTimeout(function () { if (!bar.matches(':focus-within') && !bar.classList.contains('open')) arm(); }, 0); });
+    }
     bar.addEventListener('click', function (e) {
+      if (grip && bar.classList.contains('peek')) { e.preventDefault(); openMenu(); return; }
       var b = e.target.closest('[data-c]'); if (!b) return;
       var c = b.dataset.c;
       clearTimeout(barT);
-      if (c === 'menu') { var o = !bar.classList.contains('open'); bar.classList.toggle('open', o); b.setAttribute('aria-expanded', o); if (o) barT = setTimeout(close, 5000); return; }
+      if (c === 'menu') { if (bar.classList.contains('open')) close(); else openMenu(); return; }
       if (c === 'more') { popOpen(bar, b.getAttribute('aria-expanded') !== 'true'); return; }
       popOpen(bar, false);
       if (c === 'info') { var inf = $('#info'); G.unpin(); ensureInfo(G.by()[slug]); if (inf) inf.scrollIntoView({ behavior: G.smooth(), block: 'start' }); return; }
@@ -142,7 +153,7 @@
     main.innerHTML = '<div class="prem-page' + (g.orientation === 'landscape' ? ' landscape' : '') + '" id="stage" style="--pc:' + esc(g.accent || '#8f7dff') + '">' +
       '<div class="ps' + (g.keyart ? '' : ' svg') + '" id="ps"><img class="ps-bg" src="' + G.art(g, true) + '"' + G.artSet(g) + ' sizes="100vw" alt="" width="1280" height="720" fetchpriority="high" style="view-transition-name:gart">' +
       '<span class="ps-vig" aria-hidden="true"></span><span class="ps-grain" aria-hidden="true"></span>' +
-      '<div class="ps-top"><a class="ps-back" href="#/">' + ic('left') + t('backHome') + '</a><span class="logo"><img src="icons/logo-96.webp" alt="" width="30" height="30"><span>Game<b>Game</b></span></span></div>' +
+      '<div class="ps-top"><a class="ps-back" href="#/">' + ic('left') + t('backHome') + '</a><span class="logo">' + G.logoDuo(30) + '<span>Game<b>Game</b></span></span></div>' +
       '<div class="ps-box"><img class="ps-cover" src="' + G.cover(g) + '" alt="" width="320" height="240">' +
       '<div class="ps-text"><span class="pc-tag">' + ic('gem') + t('premTag') + '</span><h1>' + esc(G.gName(g)) + '</h1><p>' + esc(I.pick(g, 'tagline') || '') + '</p>' +
       '<div class="ps-meta">' + G.premMeta(g) + (n && !stats ? '<span>' + ic('trophy') + got + '/' + n + ' ' + t('ofAch') + '</span>' : '') + '</div>' + stats +
@@ -156,7 +167,7 @@
       if (fs) toggleFs(stage);
       var sh = $('#sheet'); if (sh) sh.remove();
       var ps = $('#ps');
-      bar.hidden = false;
+      bar.hidden = false; if (bar._arm) bar._arm();
       var frameEl = newFrame(g);
       // màn chờ ở lại làm lớp chuyển cảnh (mờ dần khi game sẵn sàng), không chặn chạm/nhấp vào game
       function done() { if (!ps || !ps.parentNode) return; ps.classList.add('gone'); setTimeout(function () { if (ps.parentNode) ps.remove(); }, rm() ? 0 : 520); }
@@ -218,18 +229,20 @@
   // gợi ý một lần khi vào lớp toàn màn hình giả lập (iPhone): nút thoát nằm ở mép trái
   function fsHint(stage) {
     if (Core.get('fsHint', 0)) return; Core.set('fsHint', 1);
-    var h = document.createElement('div'); h.className = 'gp-fshint'; h.innerHTML = '<span>' + L('Chạm ⋮ ở mép trái để thoát toàn màn hình', 'Tap ⋮ on the left edge to leave fullscreen') + '</span>';
+    var h = document.createElement('div'); h.className = 'gp-fshint'; h.innerHTML = '<span>' + L('Chạm vạch sáng ở mép trái để mở menu / thoát', 'Tap the glowing line on the left edge for the menu / exit') + '</span>';
     stage.appendChild(h); setTimeout(function () { h.classList.add('out'); setTimeout(function () { h.remove(); }, 400); }, 3200);
   }
   // vùng tai thỏ / thanh home: gửi cho game chạy tràn viền (Siêu phẩm) để game tự chừa chỗ cho nút bấm (Hub.safe, biến CSS --hub-sa-*)
-  var saProbe = null, saT = 0;
+  var saProbe = null, saT = 0, GRIP_W = 14;
   function safeArea() {
     var f = G.frame();
     if (!f || !f.contentWindow) return;
     if (!saProbe) { saProbe = document.createElement('i'); saProbe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(saProbe); }
     var cs = getComputedStyle(saProbe), full = document.body.classList.contains('in-prem');
     var v = function (k) { return full ? Math.round(parseFloat(cs['padding' + k]) || 0) : 0; };
-    try { f.contentWindow.postMessage({ hub: 1, cmd: 'safe', data: { t: v('Top'), r: v('Right'), b: v('Bottom'), l: v('Left') } }, location.origin); } catch (e) { /* */ }
+    // [w20] tay nắm mép trái đang hiện (điện thoại ngang, toàn màn hình, Siêu phẩm) → báo thêm bề rộng vạch của nó vào lề trái
+    var bar = document.querySelector('#stage .prem-bar'), grip = bar && !bar.hidden && getComputedStyle(bar).display !== 'none' ? GRIP_W : 0;
+    try { f.contentWindow.postMessage({ hub: 1, cmd: 'safe', data: { t: v('Top'), r: v('Right'), b: v('Bottom'), l: v('Left') + grip } }, location.origin); } catch (e) { /* */ }
   }
   window.addEventListener('resize', function () { clearTimeout(saT); saT = setTimeout(safeArea, 200); });
   // phím tắt F: bật/tắt toàn màn hình (khi đang ở trang game, không gõ chữ)
@@ -258,6 +271,7 @@
       document.querySelectorAll('[data-pi]').forEach(function (pi) { pi.innerHTML = ic(d.data ? 'play' : 'pause'); });
       var pl = $('[data-pl]'); if (pl) pl.textContent = d.data ? t('resume') : t('pause');
     }
+    else if (d.type === 'ov') { var stg = $('#stage'); if (stg) stg.classList.toggle('hub-ov-on', !!d.data); }
     else if (d.type === 'mute') syncMute(!!Core.settings().muted[d.slug]);
     else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var bx = $('#info'); if (g && bx && bx.dataset.done) { bx.dataset.dirty = 1; clearTimeout(msg.t); msg.t = setTimeout(function () { if (G.cur() === g.slug) infoIfSeen(g); }, 600); } }
   }

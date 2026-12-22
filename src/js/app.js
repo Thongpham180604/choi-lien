@@ -487,7 +487,7 @@
     if (standalone() || Date.now() < (Core.get('instNo', 0) || 0)) return '';
     var ios = !installEvt && isIos() && (Core.get('visits', 0) || 0) >= 2;
     if (!installEvt && !ios) return '';
-    return '<div class="inst' + (ios ? ' ios' : '') + '" role="region" aria-label="' + t('instT') + '"><img src="icons/logo-96.webp" alt="" width="52" height="52"><span class="inst-t"><b>' + t('instT') + '</b><small>' +
+    return '<div class="inst' + (ios ? ' ios' : '') + '" role="region" aria-label="' + t('instT') + '"><span class="inst-lg">' + logoDuo(52) + '</span><span class="inst-t"><b>' + t('instT') + '</b><small>' +
       (ios ? t('instIos', { s: ic('ios-share') }) : t('instS')) + '</small></span><span class="inst-a">' +
       (ios ? '' : '<button class="btn primary sm" data-inst>' + ic('download') + t('instBtn') + '</button>') + '<button class="btn ghost sm" data-instno aria-label="' + t('later') + '"><span class="lt">' + t('later') + '</span>' + ic('x') + '</button></span></div>';
   }
@@ -532,6 +532,8 @@
       '<button class="btn primary" id="randomBtn">' + ic('dice') + t('random') + '</button>' +
       (offline ? '<button class="btn" id="offlineBtn">' + ic('download') + t('offlineBtn') + (TOTAL_SIZE ? ' · ' + fmtBytes(TOTAL_SIZE) : '') + '</button>' : '') + '</div></div></div>';
   }
+  // [w20] logo đôi Thiên hà ⇄ Hoàng hôn (mờ dần chéo, xem .logo-duo trong app.css); big = ảnh 240 px
+  function logoDuo(sz, big) { var r = big ? '240' : '96'; return '<span class="logo-duo"><img class="lg-gal" src="icons/logo-gal-' + r + '.webp" alt="" width="' + sz + '" height="' + sz + '"><img class="lg-sun" src="icons/logo-sun-' + r + '.webp" alt="" width="' + sz + '" height="' + sz + '" loading="lazy"></span>'; }
   function premList() { return GAMES.filter(function (g) { return g.premium; }).sort(function (a, b) { return a.premium - b.premium; }); }
   function premMeta(g) {
     return '<span>' + ic(plIc(g)) + (plTxt(g) === '1' ? t('p1') : plTxt(g) === '2' ? t('p2') : t('p12')) + '</span><span>' + ic('clock') + esc(durTxt(g)) + '</span>' +
@@ -546,7 +548,7 @@
     return '<section class="prem" id="hero" style="--pc:' + esc(list[0].accent || '#8f7dff') + '" aria-roledescription="carousel" aria-label="' + t('premium') + '"><div class="hc-track" id="hcTrack">' + list.map(premCard).join('') + '</div>' +
       '<div class="hc-thumbs" role="group" aria-label="' + t('premium') + '">' + list.map(function (g, i) {
         return '<button class="hc-th" data-hi="' + i + '" aria-current="' + (i === 0) + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-label="' + esc(gName(g)) + '"><img src="' + art(g) + '" alt="" width="104" height="58" loading="lazy" decoding="async"></button>';
-      }).join('') + (list.length > 1 ? '<button class="hc-pp" id="hcPP" aria-pressed="false">' + ic('pause') + '</button>' : '') + '</div></section>';
+      }).join('') + (list.length > 1 ? '<button class="hc-pp" id="hcPP" aria-pressed="false">' + ic('pause') + '</button>' : '') + '</div><span class="hc-fx" aria-hidden="true"></span></section>';
   }
   function premCard(g, i) {
     return '<a class="pcard' + (i === 0 ? ' first on' : '') + (g.keyart ? '' : ' svg') + '" href="#/g/' + g.slug + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-roledescription="slide" aria-label="' + esc(gName(g)) + ' (' + t('slideOf', { i: i + 1, n: premList().length }) + ')">' +
@@ -575,7 +577,7 @@
       hero.querySelectorAll('.hc-th').forEach(function (b, k) { b.setAttribute('aria-current', 'false'); if (k === cur) { void b.offsetWidth; b.setAttribute('aria-current', 'true'); } });
     }
     var off = 0;
-    function sync() { hero.classList.toggle('paused', !!(hold || stop || off)); if (pp) { pp.innerHTML = ic(stop ? 'play' : 'pause'); pp.setAttribute('aria-label', t(stop ? 'resume' : 'pause')); pp.setAttribute('aria-pressed', stop); } }
+    function sync() { hero.classList.toggle('paused', !!(hold || stop || off)); hero.classList.toggle('off', !!off); if (pp) { pp.innerHTML = ic(stop ? 'play' : 'pause'); pp.setAttribute('aria-label', t(stop ? 'resume' : 'pause')); pp.setAttribute('aria-pressed', stop); } }
     var st = 0;
     tr.addEventListener('scroll', function () { clearTimeout(st); st = setTimeout(function () { var i = Math.min(n - 1, Math.round(tr.scrollLeft / Math.max(1, n > 1 ? slides[1].offsetLeft - slides[0].offsetLeft : tr.clientWidth))); if (i !== cur) mark(i); }, 90); }, { passive: true });
     hero.addEventListener('animationend', function (e) {
@@ -590,6 +592,13 @@
     function pause(on) { return function () { hold = on; sync(); }; }
     hero.addEventListener('mouseenter', pause(1)); hero.addEventListener('mouseleave', pause(0));
     hero.addEventListener('focusin', pause(1)); hero.addEventListener('focusout', pause(0));
+    // [w20] máy tính: ảnh nền và chữ trôi nhẹ ngược chiều chuột (thị sai), gộp theo khung hình
+    if (!rm() && window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      var pr = 0, mx = 0, my = 0;
+      var setP = function () { pr = 0; hero.style.setProperty('--mx', mx.toFixed(3)); hero.style.setProperty('--my', my.toFixed(3)); };
+      tr.addEventListener('pointermove', function (e) { var r = tr.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - 0.5; my = (e.clientY - r.top) / r.height - 0.5; if (!pr) pr = requestAnimationFrame(setP); }, { passive: true });
+      tr.addEventListener('pointerleave', function () { mx = my = 0; if (!pr) pr = requestAnimationFrame(setP); });
+    }
     // [w16-perf] băng rôn đã cuộn khuất: dừng vạch tiến độ (không tốn khung hình khi không ai nhìn thấy)
     if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { off = es[0].isIntersecting ? 0 : 1; sync(); }).observe(hero);
     sync();
@@ -697,7 +706,7 @@
   }
   function renderNotFound() {
     document.body.classList.remove('in-game');
-    main.innerHTML = '<div class="nf view"><img src="icons/logo-240.webp" alt="" width="120" height="120"><span class="big" aria-hidden="true">404</span><h1>' + t('notFoundTitle') + '</h1><p>' + t('notFoundSub') + '</p>' +
+    main.innerHTML = '<div class="nf view"><span class="nf-lg">' + logoDuo(120, true) + '</span><span class="big" aria-hidden="true">404</span><h1>' + t('notFoundTitle') + '</h1><p>' + t('notFoundSub') + '</p>' +
       '<div class="acts"><a class="btn primary lg" href="#/">' + ic('home') + t('backHome') + '</a><a class="btn lg" href="404.html">' + ic('target') + t('playMini') + '</a></div></div>';
   }
   function subPage(key) {
@@ -901,7 +910,7 @@
     toast: toast, playerLevel: playerLevel, ring: ring, isFav: isFav, toggleFav: toggleFav, hasSave: hasSave, details: details, pageHead: pageHead, inCat: inCat, plTxt: plTxt, plIc: plIc, durTxt: durTxt,
     main: main, ui: ui, send: send, syncChrome: syncChrome, openMenu: openMenu, setLang: setLang, setTheme: setTheme, loadEn: loadEn, rm: rm, smooth: smooth, morphFrom: morphFrom,
     // [w15-game] dùng cho play.js
-    pinTop: pinTop, unpin: function () { pinT = 0; }, focusFrame: focusFrame, pushGuard: pushGuard, goHome: goHome, coarse: coarse, artSet: artSet, premMeta: premMeta, achGot: achGot, need: need,
+    pinTop: pinTop, unpin: function () { pinT = 0; }, focusFrame: focusFrame, pushGuard: pushGuard, goHome: goHome, coarse: coarse, artSet: artSet, logoDuo: logoDuo, premMeta: premMeta, achGot: achGot, need: need,
     frame: function (f) { if (f !== undefined) frameEl = f; return frameEl; }, play: null, view: function () { return viewEl && viewEl.isConnected ? viewEl : main; },
     games: function () { return GAMES; }, by: function () { return BY; }, cur: function () { return currentSlug; }, ver: function () { return VERSION; }, total: function () { return TOTAL_SIZE; },
     pages: null

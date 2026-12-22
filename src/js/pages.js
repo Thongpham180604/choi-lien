@@ -677,7 +677,7 @@
   function feat(icn, hue, title, txt) { return '<div class="ft" style="--hue:' + hue + '"><span class="hic">' + icn + '</span><b>' + title + '</b><p>' + txt + '</p></div>'; }
   function about() {
     var n = G.games().length, nc = Object.keys(I.CATS).length, np = G.games().filter(function (g) { return g.premium; }).length;
-    docPage('gioi-thieu', '#8f7dff', '<img src="icons/logo-240.webp" alt="" width="72" height="72">', L('Về chúng tôi', 'About'), 'GameGame',
+    docPage('gioi-thieu', '#8f7dff', G.logoDuo(64, true), L('Về chúng tôi', 'About'), 'GameGame',
       L('Bộ sưu tập game nhỏ chạy ngay trên trình duyệt – không cài đặt, không đăng ký, không quảng cáo.', 'A collection of small games that run right in your browser – no install, no sign-up, no ads.'),
       '<div class="dnum"><div><b>' + n + '</b><span>' + L('game', 'games') + '</span></div><div><b>' + nc + '</b><span>' + L('thể loại', 'genres') + '</span></div><div><b>' + np + '</b><span>' + L('siêu phẩm', 'premium titles') + '</span></div><div><b>0</b><span>' + L('quảng cáo & theo dõi', 'ads & trackers') + '</span></div></div>' +
       '<div class="fts">' + feat(ic('bolt'), '#ffc95c', L('Chơi ngay', 'Instant play'), L('Mở là chơi, không cần tải ứng dụng hay tạo tài khoản.', 'Open and play – no app download, no account.')) +
