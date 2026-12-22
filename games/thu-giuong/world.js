@@ -3,7 +3,7 @@ import { B, BLOCKS, THEMES, woolOf } from './data.js';
 import { rngOf, hash3 } from './math.js';
 
 export const CS = 16;
-const SOLID = new Uint8Array(256), THRU = new Uint8Array(256); for (let i = 0; i < BLOCKS.length; i++) { if (BLOCKS[i] && BLOCKS[i].solid) SOLID[i] = 1; if (BLOCKS[i] && BLOCKS[i].thru) THRU[i] = 1; }
+const SOLID = new Uint8Array(256), THRU = new Uint8Array(256), GLOW = new Uint8Array(256); for (let i = 0; i < BLOCKS.length; i++) if (BLOCKS[i] && BLOCKS[i].glow) GLOW[i] = 1; for (let i = 0; i < BLOCKS.length; i++) { if (BLOCKS[i] && BLOCKS[i].solid) SOLID[i] = 1; if (BLOCKS[i] && BLOCKS[i].thru) THRU[i] = 1; }
 export class World {
   constructor(sx = 128, sy = 64, sz = 128) {
     this.sx = sx; this.sy = sy; this.sz = sz;
@@ -20,6 +20,7 @@ export class World {
   set(x, y, z, v, placed = 0) {
     if (!this.in(x, y, z)) return false;
     const i = this.idx(x, y, z); if (this.d[i] === v && this.placed[i] === placed) return false;
+    const ob = this.d[i];
     this.d[i] = v; this.placed[i] = v ? placed : 0; this.ver++;
     const cx = x >> 4, cy = y >> 4, cz = z >> 4; this.markDirty(cx, cy, cz);
     const lx = x & 15, ly = y & 15, lz = z & 15;
@@ -28,11 +29,13 @@ export class World {
     if (lz === 0) this.markDirty(cx, cy, cz - 1); if (lz === 15) this.markDirty(cx, cy, cz + 1);
     // AO góc chéo: đánh dấu cả hàng xóm chéo khi ở mép
     if ((lx === 0 || lx === 15) && (lz === 0 || lz === 15)) this.markDirty(cx + (lx ? 1 : -1), cy, cz + (lz ? 1 : -1));
+    // [tggfx] đặt/phá khối phát sáng: dựng lại các đoạn trong tầm sáng (10 ô) + quét lại nguồn sáng
+    if (GLOW[ob] || GLOW[v]) { this._em = null; for (let a = (x - 10) >> 4; a <= (x + 10) >> 4; a++) for (let b = (y - 10) >> 4; b <= (y + 10) >> 4; b++) for (let c = (z - 10) >> 4; c <= (z + 10) >> 4; c++) this.markDirty(a, b, c); }
     for (const f of this.listeners) f(x, y, z, v);
     return true;
   }
   markDirty(cx, cy, cz) { if (cx < 0 || cy < 0 || cz < 0 || cx >= this.cx || cy >= this.cy || cz >= this.cz) return; this.dirty.add((cy * this.cz + cz) * this.cx + cx); }
-  markAll() { for (let i = 0; i < this.cx * this.cy * this.cz; i++) this.dirty.add(i); }
+  markAll() { this._em = null; for (let i = 0; i < this.cx * this.cy * this.cz; i++) this.dirty.add(i); }
   solidAt(x, y, z) { return SOLID[this.get(x, y, z)] === 1; }
   // chiều cao khối (giường, bẫy thấp)
   bh(b) { const k = BLOCKS[b]; return k.low || 1; }

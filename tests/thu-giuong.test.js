@@ -197,11 +197,11 @@ test('bản đồ: 8 chủ đề × 3 bố cục dựng được, chỗ chơi tr
     assert.ok(m.crys.length >= 4 && m.gems.length >= 2);
   }
 });
-test('bản đồ: lưới khối gọn cho điện thoại (≤ 45k tam giác, ≤ 130 đoạn)', () => {
+test('bản đồ: lưới khối gọn cho điện thoại (≤ 50k tam giác kể cả vũng sáng đèn, ≤ 130 đoạn)', () => {
   for (const [th, nt] of [[0, 4], [5, 4], [2, 8], [7, 2]]) {
     const w = new World(128, 64, 128); genMap(w, th, nt, 5); let tris = 0, ch = 0;
     for (let cy = 0; cy < w.cy; cy++) for (let cz = 0; cz < w.cz; cz++) for (let cx = 0; cx < w.cx; cx++) { const m = meshChunk(w, cx, cy, cz); if (!m) continue; let any = false; for (const k of ['opq', 'trn', 'cut', 'xp']) if (m[k]) { tris += m[k].n / 3; any = true; } if (any) ch++; }
-    assert.ok(tris < 45000 && ch <= 130, `chủ đề ${th}/${nt} đội: ${tris} tam giác, ${ch} đoạn`);
+    assert.ok(tris < 50000 && ch <= 130, `chủ đề ${th}/${nt} đội: ${tris} tam giác, ${ch} đoạn`);
   }
 });
 

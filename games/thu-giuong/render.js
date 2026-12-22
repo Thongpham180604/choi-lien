@@ -1,7 +1,8 @@
 // Thủ Giường – bộ vẽ WebGL thuần: địa hình theo đoạn, mô hình, hạt, bầu trời, biển mây
 // WebGL2 (khi có): mảng vân + mipmap + lọc dị hướng (hết nhấp nháy ở xa, không lem ô), bóng đổ mặt trời cho địa hình,
 // sương mù trùng màu bầu trời. WebGL1: đường dự phòng đơn giản.
-import { meshChunk } from './mesher.js';
+import { meshChunk, LIGHT_LEM, LIGHT_HUE } from './mesher.js';
+const HUE_RGB = [[1.0, 0.66, 0.34], [0.32, 0.78, 1.0], [1.0, 0.36, 0.88], [0.42, 1.0, 0.55]], Z3 = new Float32Array(3); // [tggfx] màu đèn (khớp trình đổ bóng địa hình)
 import { CS, SEA_Y } from './world.js';
 import { m4, persp, viewYP, mul, invert, ident } from './math.js';
 
@@ -34,14 +35,18 @@ const LIT = `uniform vec3 uL; uniform vec3 uAmbS; uniform vec3 uAmbG; uniform ve
 
 const VS_T = `attribute vec3 aPos; attribute vec2 aUV; attribute float aTile; attribute float aLight;
 uniform mat4 uVP; uniform float uTimeT;
-varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW;
+varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW; varying vec3 vBL;
 #ifdef FAST
 // [world] mức Mượt: sương mù tính theo đỉnh (đỡ phép tính màu trời cho từng điểm ảnh)
 uniform vec3 uCam; uniform vec2 uFogR;
 ${SKYF}
 varying vec4 vFog;
 #endif
-void main(){ vUV=aUV; vTile=aTile; vLight=aLight; vW=aPos;
+void main(){ vUV=aUV; vTile=aTile; vW=aPos;
+  // [tggfx] giải mã ánh sáng khối: aLight = nền + 8·(mức 0..36 + 64·màu)
+  { float lc=floor(aLight/8.0); vLight=aLight-lc*8.0; float hu=floor(lc/64.0); float lv=(lc-hu*64.0)/36.0;
+    vec3 hc = hu<0.5 ? vec3(1.0,0.66,0.34) : hu<1.5 ? vec3(0.32,0.78,1.0) : hu<2.5 ? vec3(1.0,0.36,0.88) : vec3(0.42,1.0,0.55);
+    vBL = hc*(lv*(0.55+0.95*lv)); }
 #ifdef FAST
   { vec3 rel=aPos-uCam; float dist=length(rel); float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); vFog=vec4(skyCol(rel/max(dist,1e-3)), fg*fg*(3.0-2.0*fg)); }
 #endif
@@ -55,11 +60,11 @@ uniform sampler2DArray uArr;
 #else
 uniform sampler2D uAtlas;
 #endif
-uniform vec3 uCam; uniform vec2 uFogR; uniform float uTrans; uniform float uDay; uniform vec3 uVoid; uniform float uAOk; uniform float uPix;
+uniform vec3 uCam; uniform vec2 uFogR; uniform float uTrans; uniform float uDay; uniform vec3 uVoid; uniform float uAOk; uniform float uPix; uniform float uBL;
 ${SKYF}
 ${LIT}
 ${SHF}
-varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW;
+varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW; varying vec3 vBL;
 #ifdef FAST
 varying vec4 vFog;
 #endif
@@ -104,6 +109,7 @@ void main(){
 #else
     col=c.rgb*uTint*(vLight*uDay+0.08);
 #endif
+    col+=c.rgb*vBL*uBL; // [tggfx] vũng sáng ấm/màu quanh đèn
   }
   float vd=clamp((20.0-vW.y)/22.0,0.0,1.0)*0.55;
   col=mix(col,uVoid,vd);
@@ -126,6 +132,7 @@ varying vec3 vN; varying vec2 vUV; varying vec3 vCol; varying vec3 vW;
 void main(){ vec4 w=uM*vec4(aPos,1.0); vN=(uM*vec4(aNorm,0.0)).xyz; vUV=aUV*uUVT.xy+uUVT.zw; vCol=aCol; vW=w.xyz; gl_Position=uVP*w; }`;
 const FS_M = `precision highp float;
 uniform sampler2D uTex; uniform vec4 uTintM; uniform float uAlpha; uniform float uEmis; uniform vec2 uFogR; uniform float uDay; uniform vec3 uCam; uniform float uRim;
+uniform vec4 uPL[8]; uniform vec3 uPC[8]; uniform int uNPL; uniform vec3 uPA; // [tggfx] đèn điểm gần (đèn lồng, đèn đá, dung nham) chiếu lên nhân vật / vật phẩm
 ${SKYF}
 ${LIT}
 ${SHF}
@@ -137,6 +144,9 @@ void main(){
   float ndl=max(dot(n,uL),0.0);
   float sh=shadowAt(vW,n,ndl);
   vec3 li=mix(uAmbG,uAmbS,n.y*0.5+0.5)*1.05 + uSunC*ndl*sh;
+  vec3 pl=uPA;
+  for(int i=0;i<8;i++){ if(i>=uNPL) break; vec3 d=uPL[i].xyz-vW; float dl=length(d); float a=clamp(1.0-dl/uPL[i].w,0.0,1.0); pl+=uPC[i]*(a*a*(0.35+0.65*max(dot(n,d/max(dl,1e-3)),0.0))); }
+  li+=pl;
   float rim=pow(1.0-max(dot(n,v),0.0),3.0)*uRim;
   vec3 col=c.rgb*mix(li*uTint*uDay+rim*uAmbS, vec3(1.0), uEmis);
   col=mix(col,uTintM.rgb,uTintM.a);
@@ -415,14 +425,27 @@ export class Renderer {
   }
   // ---- địa hình ----
   clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); this.shDirty = true; this.bounds = null; }
-  freeChunk(c) { const gl = this.gl; for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k]) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); if (c[k].vao) gl.deleteVertexArray(c[k].vao); } }
+  freeChunk(c) { const gl = this.gl; this.noVao(); const b = c.buf; if (b) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.ib); if (b.vao) gl.deleteVertexArray(b.vao); c.buf = null; return; } for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k] && c[k].own) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); if (c[k].vao) gl.deleteVertexArray(c[k].vao); } }
   // [flow] WebGL2: mỗi lưới có VAO riêng (đặt con trỏ thuộc tính 1 lần lúc tải lên) → mỗi lần vẽ chỉ 1 lệnh bindVertexArray
   noVao() { if (this.curVao) { this.gl.bindVertexArray(null); this.curVao = null; } }
   upload(m) {
     if (!m) return null; const gl = this.gl; this.noVao();
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, m.v, gl.STATIC_DRAW); const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.i, gl.STATIC_DRAW);
     let vao = null; if (this.gl2) { vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 28, 12); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 28, 24); gl.bindVertexArray(null); }
-    return { vb, ib, n: m.n, vao };
+    return { vb, ib, n: m.n, vao, off: 0, own: true };
+  }
+  // [tggfx] cả đoạn trong 1 bộ đệm đỉnh + 1 bộ đệm chỉ số + 1 VAO (thứ tự đặc → lá → cây cỏ → trong suốt):
+  // ít lệnh bind hơn, và ở mức Mượt phần đặc + lá vẽ chung 1 lệnh (2 dải chỉ số liền nhau)
+  uploadChunk(m) {
+    const parts = ['opq', 'cut', 'xp', 'trn']; let nv = 0, ni = 0;
+    for (const k of parts) if (m[k]) { nv += m[k].v.length / 7; ni += m[k].i.length; }
+    if (!ni) return null;
+    if (nv > 65535) { const o = {}; for (const k of parts) o[k] = this.upload(m[k]); return o; }
+    const V = new Float32Array(nv * 7), I = new Uint16Array(ni); let vo = 0, io = 0; const o = {};
+    for (const k of parts) { const p = m[k]; if (!p) { o[k] = null; continue; } V.set(p.v, vo * 7); const base = vo; for (let j = 0; j < p.i.length; j++) I[io + j] = p.i[j] + base; o[k] = { n: p.i.length, off: io * 2 }; vo += p.v.length / 7; io += p.i.length; }
+    const sh = this.upload({ v: V, i: I, n: ni });
+    for (const k of parts) if (o[k]) { o[k].vb = sh.vb; o[k].ib = sh.ib; o[k].vao = sh.vao; }
+    o.buf = sh; return o;
   }
   // [flow] dựng lại đoạn bẩn: sắp 1 lần theo khoảng cách (đoạn ngoài khung nhìn bị đẩy lùi), dừng khi đủ budget đoạn hoặc quá hạn thời gian (ms tuyệt đối)
   rebuild(world, budget = 1e9, cam = null, until = 0, view = false) {
@@ -440,7 +463,8 @@ export class Renderer {
       const old = this.chunks.get(k); if (old) this.freeChunk(old);
       const m = meshChunk(world, cx, cy, cz);
       if (!m || (!m.opq && !m.trn && !m.cut && !m.xp)) { this.chunks.delete(k); continue; }
-      this.chunks.set(k, { opq: this.upload(m.opq), trn: this.upload(m.trn), cut: this.upload(m.cut), xp: this.upload(m.xp), x: cx * CS, y: cy * CS, z: cz * CS });
+      const u = this.uploadChunk(m); if (!u) { this.chunks.delete(k); continue; }
+      u.x = cx * CS; u.y = cy * CS; u.z = cz * CS; this.chunks.set(k, u);
     }
     list.length = 0;
     if (n) { this.shDirty = true; this.bounds = null; }
@@ -450,7 +474,7 @@ export class Renderer {
   setCamera(x, y, z, yaw, pitch, fov, asp, roll = 0) {
     persp(this.P, fov, asp, 0.08, 420); viewYP(this.V, x, y, z, yaw, pitch);
     if (roll) { const r = this.rollM || (this.rollM = m4()); r.fill(0); r[10] = r[15] = 1; const c = Math.cos(roll), s = Math.sin(roll); r[0] = c; r[1] = s; r[4] = -s; r[5] = c; mul(this.V, r, this.V); }
-    mul(this.VP, this.P, this.V); this.cam[0] = x; this.cam[1] = y; this.cam[2] = z;
+    mul(this.VP, this.P, this.V); this.cam[0] = x; this.cam[1] = y; this.cam[2] = z; this.stamp = (this.stamp | 0) + 1;
     // mặt phẳng khung nhìn ([flow] không cấp phát mỗi khung)
     const m = this.VP, p = this.planes;
     for (let i = 0; i < 6; i++) { const b = i >> 1, s = i & 1 ? -1 : 1; for (let j = 0; j < 4; j++) p[i * 4 + j] = m[j * 4 + 3] + s * m[j * 4 + b]; }
@@ -465,7 +489,7 @@ export class Renderer {
   // ---- môi trường ----
   // nhận thông số chủ đề từ main.js, suy ra màu nắng / ánh sáng môi trường cho cả địa hình và mô hình
   setEnv(e) {
-    this.env = e; const night = !!e.night;
+    this.env = e; const night = !!e.night; this.stamp = (this.stamp | 0) + 1;
     const L = norm3(e.light || [0.45, 0.72, -0.5]); e.L = L; e.sunN = norm3(e.sunDir || L);
     const warm = night ? [0.62, 0.58, 0.95] : mixc([1.0, 0.93, 0.8], e.hor, 0.18);
     e.sunC = scl(warm, night ? 0.4 : 0.6);
@@ -545,7 +569,7 @@ export class Renderer {
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
   // ---- bóng đổ mặt trời (WebGL2): một bản đồ độ sâu phủ cả thế giới, chỉ vẽ lại khi khối thay đổi ----
-  freeShadow() { const gl = this.gl; if (this.shTex) gl.deleteTexture(this.shTex); if (this.shFB) gl.deleteFramebuffer(this.shFB); this.shTex = this.shFB = null; this.shOK = false; }
+  freeShadow() { this.stamp = (this.stamp | 0) + 1; const gl = this.gl; if (this.shTex) gl.deleteTexture(this.shTex); if (this.shFB) gl.deleteFramebuffer(this.shFB); this.shTex = this.shFB = null; this.shOK = false; }
   worldBounds() {
     if (this.bounds) return this.bounds; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
     for (const c of this.chunks.values()) { x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); z0 = Math.min(z0, c.z); x1 = Math.max(x1, c.x + CS); y1 = Math.max(y1, c.y + CS); z1 = Math.max(z1, c.z + CS); }
@@ -585,11 +609,11 @@ export class Renderer {
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
     const P = this.PSH, A = P.a; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uLVP, false, M);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0);
-    for (const c of this.chunks.values()) for (let j = 0; j < 4; j++) { const m = j === 0 ? c.opq : j === 1 ? c.cut : j === 2 ? c.xp : c.trn; if (!m) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); }
+    for (const c of this.chunks.values()) { if (c.buf) { gl.bindVertexArray(c.buf.vao); gl.drawElements(gl.TRIANGLES, c.buf.n, gl.UNSIGNED_SHORT, 0); continue; } for (let j = 0; j < 4; j++) { const m = j === 0 ? c.opq : j === 1 ? c.cut : j === 2 ? c.xp : c.trn; if (!m) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); } }
     gl.bindVertexArray(null); this.curVao = null;
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (sc) gl.enable(gl.SCISSOR_TEST);
-    this.shOK = true; this.shDirty = false; this.shLast = now;
+    this.shOK = true; this.shDirty = false; this.shLast = now; this.stamp = (this.stamp | 0) + 1;
   }
   terrain(trans) {
     if (trans) { this.terrainPass(this.PT, 'trn', true); return 0; }
@@ -599,39 +623,52 @@ export class Renderer {
     ord.sort((a, b) => a.d2 - b.d2);
     // khối đặc là bề mặt kín, quay mặt nhất quán → loại mặt sau (GPU khỏi dựng nửa số tam giác)
     const gl = this.gl; gl.enable(gl.CULL_FACE); gl.cullFace(this.cullBack === false ? gl.FRONT : gl.BACK);
-    const n = this.terrainPass(this.PTO, 'opq', false, ord);
-    // lá: mức Mượt vẽ đặc (lỗ lá tô màu trung bình, không discard → kiểm tra độ sâu sớm), mức Đẹp+ cắt alpha
-    this.terrainPass(this.q === 0 ? this.PTO : this.PT, 'cut', false, ord); gl.disable(gl.CULL_FACE);
+    // lá: mức Mượt vẽ đặc (lỗ lá tô màu trung bình, không discard → kiểm tra độ sâu sớm) cùng lệnh với khối đặc; mức Đẹp+ cắt alpha
+    const n = this.terrainPass(this.PTO, this.q === 0 ? 'oc' : 'opq', false, ord);
+    if (this.q !== 0) this.terrainPass(this.PT, 'cut', false, ord); gl.disable(gl.CULL_FACE);
     this.terrainPass(this.PT, 'xp', false, ord);
     if (this.skyPending) this.drawSky();
     return n;
   }
   terrainPass(P, key, trans, list) {
     const gl = this.gl, e = this.env; gl.useProgram(P.p);
-    gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam);
+    // [tggfx] đồng phục tĩnh của chương trình chỉ đặt 1 lần mỗi khung nhìn (stamp đổi khi đổi máy ảnh / môi trường / bóng đổ)
+    if (P.stamp !== this.stamp) {
+      P.stamp = this.stamp;
+      gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam);
+      gl.uniform2f(P.u.uFogR, e.fogN, e.fogF); gl.uniform1f(P.u.uDay, e.day); gl.uniform3fv(P.u.uTint, e.tint); gl.uniform3fv(P.u.uVoid, e.bot);
+      if (P.u.uTimeT) gl.uniform1f(P.u.uTimeT, this.time % 1000); // [world]
+      if (P.u.uBL) gl.uniform1f(P.u.uBL, e.night ? 1.9 : 0.7); // [tggfx] đèn rõ về đêm, nhẹ ban ngày
+      if (P.u.uAOk) gl.uniform1f(P.u.uAOk, this.q === 0 ? 0.85 : 1); if (P.u.uPix) gl.uniform1f(P.u.uPix, this.q === 0 ? 0 : 1);
+      this.skyU(P); if (this.gl2) this.litU(P); P.trans = -1;
+      if (this.gl2) gl.uniform1i(P.u.uArr, 0); else gl.uniform1i(P.u.uAtlas, 0);
+    } else if (this.gl2 && P.u.uShM) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (this.shOK && this.shSize > 0 && this.shTex) || this.shDummy); }
     gl.activeTexture(gl.TEXTURE0);
-    if (this.gl2) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0); } else { gl.bindTexture(gl.TEXTURE_2D, this.atlas); gl.uniform1i(P.u.uAtlas, 0); }
-    gl.uniform2f(P.u.uFogR, e.fogN, e.fogF); gl.uniform1f(P.u.uTrans, trans ? 1 : 0); gl.uniform1f(P.u.uDay, e.day); gl.uniform3fv(P.u.uTint, e.tint); gl.uniform3fv(P.u.uVoid, e.bot);
-    if (P.u.uTimeT) gl.uniform1f(P.u.uTimeT, this.time % 1000); // [world]
-    if (P.u.uAOk) gl.uniform1f(P.u.uAOk, this.q === 0 ? 0.85 : 1); if (P.u.uPix) gl.uniform1f(P.u.uPix, this.q === 0 ? 0 : 1);
-    this.skyU(P); if (this.gl2) this.litU(P);
+    if (this.gl2) gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); else gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    if (P.trans !== (trans ? 1 : 0)) { P.trans = trans ? 1 : 0; gl.uniform1f(P.u.uTrans, P.trans); }
     const A = P.a, V = this.gl2; if (!V) { gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile); gl.enableVertexAttribArray(A.aLight); }
     if (trans) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
-    let drawn = 0;
+    let drawn = 0; const oc = key === 'oc'; if (oc) key = 'opq';
     for (const c of (list || this.chunks.values())) {
-      const m = c[key]; if (!m) continue;
       if (!list && !this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue;
-      if (V) gl.bindVertexArray(m.vao);
-      else {
-        gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
-        gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12);
-        gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(A.aLight, 1, gl.FLOAT, false, 28, 24);
-      }
-      gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); drawn++;
+      let m = c[key], n, off;
+      if (oc) { const ct = c.cut; if (!m) { m = ct; if (!m) continue; n = m.n; off = m.off; } else { n = m.n; off = m.off; if (ct) { if (c.buf) n += ct.n; else { this.drawPart(ct, A, V); drawn++; } } } }
+      else { if (!m) continue; n = m.n; off = m.off; }
+      this.drawPart(m, A, V, n, off); drawn++;
     }
     if (V) { gl.bindVertexArray(null); this.curVao = null; } else { gl.disableVertexAttribArray(A.aPos); gl.disableVertexAttribArray(A.aUV); gl.disableVertexAttribArray(A.aTile); gl.disableVertexAttribArray(A.aLight); }
     if (trans) { gl.disable(gl.BLEND); gl.depthMask(true); }
     return drawn;
+  }
+  drawPart(m, A, V, n = m.n, off = m.off) {
+    const gl = this.gl;
+    if (V) { if (this.curVao !== m.vao) { gl.bindVertexArray(m.vao); this.curVao = m.vao; } }
+    else {
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+      gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 28, 12);
+      gl.vertexAttribPointer(A.aTile, 1, gl.FLOAT, false, 28, 20); gl.vertexAttribPointer(A.aLight, 1, gl.FLOAT, false, 28, 24);
+    }
+    gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, off);
   }
   // ---- mô hình ----
   mesh(data) { // data: {v: Float32Array (11 float/đỉnh), i: Uint16Array}
@@ -641,19 +678,53 @@ export class Renderer {
     return { vb, ib, n: data.i.length, vao };
   }
   freeMesh(m) { if (m && m.vb) { this.noVao(); this.gl.deleteBuffer(m.vb); this.gl.deleteBuffer(m.ib); if (m.vao) this.gl.deleteVertexArray(m.vao); m.vb = m.ib = m.vao = null; m.n = 0; } } // [flow]
+  // [tggfx] chọn tối đa 8 (Mượt: 4) đèn gần máy ảnh nhất từ chỉ mục nguồn sáng của thế giới (làm mới mỗi 0,25 s hoặc khi đi xa)
+  pickLights(world, cam) {
+    if (!this.plP) { this.plP = new Float32Array(32); this.plC = new Float32Array(24); this.plA = new Float32Array(3); this.npl = 0; this.plT = -1; this.plAt = [1e9, 0, 0]; this.plS = []; }
+    const e = this.env; if (!world || !e) { this.npl = 0; return; }
+    const em = world._em, moved = Math.abs(cam[0] - this.plAt[0]) + Math.abs(cam[1] - this.plAt[1]) + Math.abs(cam[2] - this.plAt[2]);
+    if (em && (this.time - this.plT > 0.25 || moved > 3 || this.plW !== em)) {
+      this.plT = this.time; this.plW = em; this.plAt[0] = cam[0]; this.plAt[1] = cam[1]; this.plAt[2] = cam[2];
+      const max = this.q === 0 ? 4 : 8, sx = world.sx, sz = world.sz, d = world.d, S = this.plS; S.length = 0;
+      for (let k = 0; k < em.length; k++) { const i = em[k], l = LIGHT_LEM[d[i]]; if (l < 8) continue; const x = i % sx + 0.5, z = ((i / sx) | 0) % sz + 0.5, y = ((i / (sx * sz)) | 0) + 0.5; const dd = Math.abs(x - cam[0]) + Math.abs(y - cam[1]) + Math.abs(z - cam[2]); if (dd > 40) continue; S.push(dd, x, y, z, l, LIGHT_HUE[d[i]]); }
+      const idx = []; for (let j = 0; j < S.length; j += 6) idx.push(j); idx.sort((a, b) => S[a] - S[b]);
+      const k0 = e.night ? 1.9 : 0.7; let n = 0;
+      for (const j of idx) { if (n >= max) break; const o = n * 4, c = HUE_RGB[S[j + 5]]; this.plP[o] = S[j + 1]; this.plP[o + 1] = S[j + 2]; this.plP[o + 2] = S[j + 3]; this.plP[o + 3] = S[j + 4] - 2.5; const g = k0 * 0.55; this.plC[n * 3] = c[0] * g; this.plC[n * 3 + 1] = c[1] * g; this.plC[n * 3 + 2] = c[2] * g; n++; }
+      this.npl = n; this.stamp = (this.stamp | 0) + 1;
+    }
+    // ánh sáng tại mắt (cho tay / vật cầm ở góc nhìn thứ nhất)
+    const A = this.plA; A[0] = A[1] = A[2] = 0;
+    for (let i = 0; i < this.npl; i++) { const o = i * 4, dl = Math.hypot(this.plP[o] - cam[0], this.plP[o + 1] - cam[1], this.plP[o + 2] - cam[2]); const a = Math.max(0, 1 - dl / this.plP[o + 3]); const w = a * a * 0.8; A[0] += this.plC[i * 3] * w; A[1] += this.plC[i * 3 + 1] * w; A[2] += this.plC[i * 3 + 2] * w; }
+  }
   beginModels(vp = this.VP, cam = this.cam) {
     const gl = this.gl, P = this.PM, e = this.env; this.noVao(); gl.useProgram(P.p);
-    gl.uniformMatrix4fv(P.u.uVP, false, vp); gl.uniform3fv(P.u.uCam, cam);
-    gl.uniform2f(P.u.uFogR, e.fogN, e.fogF);
     // góc nhìn thứ nhất: mô hình ở toạ độ máy ảnh → xoay hướng nắng vào không gian nhìn, tắt bóng đổ
-    let L = null; if (vp !== this.VP) { const V = this.V, l = e.L; L = norm3([V[0] * l[0] + V[4] * l[1] + V[8] * l[2], V[1] * l[0] + V[5] * l[1] + V[9] * l[2], V[2] * l[0] + V[6] * l[1] + V[10] * l[2]]); }
-    this.skyU(P); this.litU(P, L); gl.uniform1f(P.u.uRim, L ? 0.12 : 0.28);
-    gl.uniform1i(P.u.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+    const fp = vp !== this.VP;
+    if (fp || P.mk !== this.stamp) { // [tggfx] lần thứ 2+ trong cùng khung nhìn: bỏ qua đồng phục tĩnh
+      gl.uniformMatrix4fv(P.u.uVP, false, vp); gl.uniform3fv(P.u.uCam, cam);
+      gl.uniform2f(P.u.uFogR, e.fogN, e.fogF);
+      let L = null; if (fp) { const V = this.V, l = e.L; L = norm3([V[0] * l[0] + V[4] * l[1] + V[8] * l[2], V[1] * l[0] + V[5] * l[1] + V[9] * l[2], V[2] * l[0] + V[6] * l[1] + V[10] * l[2]]); }
+      this.skyU(P); this.litU(P, L); gl.uniform1f(P.u.uRim, L ? 0.12 : 0.28);
+      gl.uniform1i(P.u.uTex, 0); P.mk = fp ? -1 : this.stamp;
+      if (P.u.uNPL) { // [tggfx] góc nhìn thứ nhất (toạ độ máy ảnh): chỉ cộng ánh sáng đèn tại mắt → vật cầm tay ửng sáng khi đứng gần đèn
+        const n = fp || !this.plP ? 0 : this.npl; gl.uniform1i(P.u.uNPL, n); if (n) { gl.uniform4fv(P.u['uPL[0]'] || P.u.uPL, this.plP); gl.uniform3fv(P.u['uPC[0]'] || P.u.uPC, this.plC); }
+        gl.uniform3fv(P.u.uPA, fp && this.plA ? this.plA : Z3);
+      }
+    } else if (P.u.uShM) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (this.shOK && this.shSize > 0 && this.shTex) || this.shDummy); }
+    gl.activeTexture(gl.TEXTURE0);
     const A = P.a; gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aNorm); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aCol);
-    this.curTex = null; this.st = { tint: null, alpha: -1, emis: -1, uvt: null };
-    this.model({ tint: [0, 0, 0, 0], alpha: 1, emis: 0, uvt: [1, 1, 0, 0] });
+    this.curTex = null; const st = this.st || (this.st = { tint: new Float32Array(4), alpha: -1, emis: -1, uvt: new Float32Array(4) });
+    st.tint.fill(NaN); st.uvt.fill(NaN); st.alpha = st.emis = NaN; // đặt lại → lời gọi dưới chắc chắn gửi đủ
+    this.model(this.mDef || (this.mDef = { tint: [0, 0, 0, 0], alpha: 1, emis: 0, uvt: [1, 1, 0, 0] }));
   }
-  model(o) { const gl = this.gl, U = this.PM.u; if (o.tint) gl.uniform4fv(U.uTintM, o.tint); if (o.alpha != null) gl.uniform1f(U.uAlpha, o.alpha); if (o.emis != null) gl.uniform1f(U.uEmis, o.emis); if (o.uvt) gl.uniform4fv(U.uUVT, o.uvt); }
+  // [tggfx] chỉ gửi đồng phục khi giá trị thật sự đổi (trước đây mỗi lời gọi gửi lại cả 4)
+  model(o) {
+    const gl = this.gl, U = this.PM.u, st = this.st;
+    if (o.tint) { const t = o.tint, c = st.tint; if (c[0] !== t[0] || c[1] !== t[1] || c[2] !== t[2] || c[3] !== t[3]) { c[0] = t[0]; c[1] = t[1]; c[2] = t[2]; c[3] = t[3]; gl.uniform4fv(U.uTintM, c); } }
+    if (o.alpha != null && o.alpha !== st.alpha) { st.alpha = o.alpha; gl.uniform1f(U.uAlpha, o.alpha); }
+    if (o.emis != null && o.emis !== st.emis) { st.emis = o.emis; gl.uniform1f(U.uEmis, o.emis); }
+    if (o.uvt) { const t = o.uvt, c = st.uvt; if (c[0] !== t[0] || c[1] !== t[1] || c[2] !== t[2] || c[3] !== t[3]) { c[0] = t[0]; c[1] = t[1]; c[2] = t[2]; c[3] = t[3]; gl.uniform4fv(U.uUVT, c); } }
+  }
   draw(mesh, M, tex) {
     const gl = this.gl, P = this.PM, A = P.a;
     if (tex !== this.curTex) { gl.bindTexture(gl.TEXTURE_2D, tex); this.curTex = tex; }
