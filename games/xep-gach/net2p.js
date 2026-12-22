@@ -68,7 +68,7 @@ function css() {
 }
 
 export class Net2P {
-  // cfg: { title, hz (luồng, mặc định 20), pill: 'top'|'bottom'|'tl'|'tr'|'bl'|'br' (chỗ đặt thanh tên + ping), pillY (px, dời thanh xuống khi ở trên), start(info), msg(m), over(res), end(why), wait(on) }
+  // cfg: { title, hz (luồng, mặc định 20), pill: 'top'|'bottom'|'tl'|'tr'|'bl'|'br' (chỗ đặt thanh tên + ping), pillY (px, dời thanh xuống khi ở trên), pauseBanner (false = không che màn khi bên kia tạm dừng), start(info), msg(m), over(res), end(why), wait(on) }
   constructor(cfg) {
     this.cfg = cfg; this.H = typeof window !== 'undefined' ? window.Hub : null;
     this.room = null; this.active = false; this.phase = 'off'; // off | wait | play | over
@@ -178,7 +178,7 @@ export class Net2P {
       case 'go': if (!this.host) this.begin(m); return;
       case 'ov': if (this.phase === 'play' && m.r === this.round) this.ended(m.res); return;
       case 'ag': this.votes[1 - this.me] = true; if (this.phase === 'over') { if (this.host && this.votes[this.me]) this.go(); else if (this.H && !this.votes[this.me]) this.H.toast(this.T(this.peerName + ' muốn đấu lại', this.peerName + ' wants a rematch'), 2600); } return;
-      case 'pz': this.peerPause = !!m.v; this.banner(this.peerPause ? 'pause' : null); this.ui(); if (this.cfg.wait) this.cfg.wait(this.hold); return;
+      case 'pz': this.peerPause = !!m.v; if (this.cfg.pauseBanner !== false) this.banner(this.peerPause ? 'pause' : null); this.ui(); if (this.cfg.wait) this.cfg.wait(this.hold); return;
       case 'pg': this.send0({ $: 'po', t: m.t }); return;
       case 'po': { const r = now() - m.t; if (r >= 0 && r < 30000) this.rtt = this.rtt ? this.rtt * 0.6 + r * 0.4 : r; this.ui(); return; }
     }
