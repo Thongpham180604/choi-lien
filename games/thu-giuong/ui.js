@@ -174,7 +174,7 @@ export class UI {
         <label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
         ${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
         ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
-        <label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
+        <label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[-1, T('Tự động', 'Auto')], [0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
         <label>${T('Góc máy mặc định', 'Default camera')}</label>${this.seg('cam', [[0, T('Thứ nhất', 'First person')], [1, T('Thứ ba', 'Third person')]], s.cam)}
         ${tg('autoJump', T('Tự nhảy bậc (cảm ứng/tay cầm)', 'Auto-jump (touch/gamepad)'))}
         ${tg('autoSprint', T('Luôn chạy nhanh', 'Always sprint'))}

@@ -95,8 +95,9 @@ export function buildAtlas() {
   const wool = (tile, col) => { const b = hx(col); fill(tile, (x, y) => { const sx = x & 3, row = (y + (x >> 2 & 1) * 2) & 3; let k = 1; if (row === 0) k = sx === 0 || sx === 3 ? 0.86 : 1.08; else if (row === 1) k = sx === 1 || sx === 2 ? 1.12 : 0.97; else if (row === 3) k = 0.88; k += (N(x, y, tile * 7) - 0.5) * 0.08 + (vn(x + 0.5, y + 0.5, 8, tile) - 0.5) * 0.08; return shadeC(b, k); }); };
   TEAMS.forEach((t) => wool(BLOCKS[t.wool].t[0], t.col)); wool(30, '#e9ecef');
   // 20 tuyết trên, 21 tuyết cạnh
-  const SN = pal('#dfe8f3', '#e9f0f8', '#f2f7fc', '#fbfdff');
-  fill(20, (x, y) => pick(SN, fbm(x, y, 201) * 0.6 + N(x, y, 202) * 0.4));
+  // [tgB] tuyết: gờ đụn mềm ánh lam ở chỗ trũng + hạt lấp lánh (trước đây gần như trắng phẳng, cháy sáng dưới nắng)
+  const SN = pal('#c6d4e8', '#d3dfee', '#dfe8f3', '#e9f0f8', '#f2f7fc', '#fbfdff');
+  fill(20, (x, y) => { const t = fbm(x, y, 201, [0.55, 0.3, 0.15]) * 0.75 + N(x, y, 202) * 0.25; let c = pick(SN, t * 1.15 - 0.08); const sp = N(x, y, 203); if (sp > 0.965) c = [255, 255, 255]; else if (sp < 0.02) c = hx('#b8c8e0'); return c; });
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const edge = 4 + Math.round(vn(x + 0.5, 0.5, 4, 211) * 2 + N(x, 0, 212) * 1.2); if (y < edge) putc(21, x, y, get(20, x, y)); else putc(21, x, y, y === edge ? shadeC(get(2, x, y), 0.8) : get(2, x, y)); }
   // 22 băng: xanh nhạt, vệt nứt trắng chéo
   const IC = pal('#86b9ea', '#93c4f0', '#a2cff5', '#b2dafa');
