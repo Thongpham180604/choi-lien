@@ -1,8 +1,8 @@
 {
   "name": "Bắn Bong Bóng",
   "name_en": "Bubble Pop",
-  "desc": "Ngắm và bắn bong bóng màu, ghép từ 3 quả cùng màu để làm nổ. Bóng mất chỗ bám sẽ rơi rào rào ăn điểm gấp đôi. Đừng để bóng chạm vạch đỏ!",
-  "desc_en": "Aim and shoot coloured bubbles, match 3 or more to pop them. Bubbles left hanging drop for double points. Don't let them reach the red line!",
+  "desc": "Ngắm, nảy tường và bắn bong bóng màu – ghép từ 3 quả để nổ, cắt chỗ bám để cả chùm rơi nhân điểm. 120 màn có mục tiêu, Vô tận, Đua giờ, Giải đố và Thử thách ngày; trần ép xuống dần, Khó là khó thật.",
+  "desc_en": "Aim, bank off the walls and pop coloured bubbles – match 3+, cut the joints so whole clusters drop for multiplied points. 120 goal levels, Arcade, Time attack, Puzzles and a Daily; the ceiling keeps pressing down and Hard is truly hard.",
   "cat": "puzzle",
   "tags": [
     "ban bong",
@@ -11,7 +11,7 @@
     "shooter",
     "ghep mau"
   ],
-  "duration": "3–10",
+  "duration": "2–15",
   "touch": true,
   "keyboard": true,
   "players": [
@@ -21,34 +21,59 @@
   "order": 17,
   "added": "2026-12-15",
   "cardMode": "normal",
-  "help": "Kéo ngón tay (hoặc di chuột) để ngắm, thả tay (hoặc bấm chuột) để bắn. Bóng có thể nảy vào tường hai bên. Khi bóng chạm vào khối bóng cùng màu tạo thành nhóm từ 3 quả trở lên, cả nhóm sẽ nổ; những bóng không còn bám lên trần sẽ rơi và được điểm cao hơn.\n\nBắn trượt vài lần thì trần sẽ hạ thêm một hàng bóng mới. Chạm vào quả bóng nhỏ bên cạnh để đổi bóng. Bóng chạm vạch đỏ là thua.\n\nPhiêu lưu: 60 màn với hình mẫu riêng (phễu, giàn giáo, cổng thành, kim cương…), số phát bắn có hạn. Bắn sạch bàn để qua màn; còn nhiều phát được 3 sao. Màu tăng dần từ 3 tới 6.",
-  "help_en": "Drag (or move the mouse) to aim, release (or click) to shoot. Bubbles bounce off the side walls. When your bubble joins a group of 3+ of the same colour, the group pops; any bubbles left hanging fall for more points.\n\nMiss a few times and a new row drops from the top. Tap the small bubble to swap. Reach the red line and it's game over.\n\nAdventure: 60 levels with their own shapes (funnel, scaffold, gate, diamond…) and a limited number of shots. Clear the board to advance; shots left earn stars. Colours rise from 3 to 6.",
+  "help": "Kéo ngón tay (hoặc di chuột) để ngắm, thả tay (hoặc bấm chuột) để bắn – kéo xuống dưới bệ rồi thả để huỷ. Đường ngắm vẽ đúng đường bay thật, kể cả nảy tường. Chạm bóng nhỏ bên trái (hoặc X) để đổi bóng. Bóng bắn chỉ có các màu còn trên bàn.\n\nNhóm từ 3 quả cùng màu sẽ nổ; bóng không còn bám trần sẽ rơi, rơi càng nhiều càng nhân điểm (×2 tới ×5). Bắn trúng liên tiếp tạo chuỗi cộng điểm, đầy vòng năng lượng quanh bệ được tặng một bóng đặc biệt.\n\nÁp lực: cứ vài phát trượt thì trần hạ một hàng (Vô tận/Đua giờ: thêm hàng bóng mới), và hạ theo giờ ngày càng nhanh. Bóng chạm vạch đỏ là thua; vạch nhấp nháy khi chỉ còn 1–2 hàng.\n\nChế độ: Màn chơi – 120 màn với mục tiêu (bắn sạch, cứu gà con, đạt điểm), số phát có hạn, 1–3 sao. Vô tận – hàng mới rơi nhanh dần, lên cấp thêm màu. Đua giờ – ghi điểm tối đa trước khi hết giờ, sạch bàn +10 giây. Giải đố – 60 câu đố với hàng bóng cố định nhìn trước được, số phát vừa khít. Thử thách ngày – mỗi ngày một bàn mới.\n\nBóng lạ xuất hiện dần: băng (phá bằng cách làm nổ bóng bên cạnh), đá (cần 2 lần), bom trên bàn (nổ cả vùng), xích (lần nổ đầu chỉ mở xích). Bóng đặc biệt Bom, Cầu vồng, Tia sét (xoá cả hàng), Ngắm xa (đường ngắm dài 6 phát) – kiếm được bằng 3 sao, mỗi 5 màn, lên cấp Vô tận, thử thách ngày; không phải mua.\n\nĐộ khó: Dễ – thêm phát, ngắm tới đích có 2 lần nảy, trần hạ sau 8 phát trượt, bớt 1 màu. Vừa – đường ngắm vừa, 6 phát trượt. Khó – ít phát, đường ngắm ngắn không báo ô đậu, thêm 1 màu, trần hạ sau 4 phát trượt và cả theo giờ, Vô tận thêm 2 hàng mỗi lần.",
+  "help_en": "Drag (or move the mouse) to aim, release (or click) to shoot – drag below the launcher and release to cancel. The aim line follows the real flight path, wall bounces included. Tap the small bubble on the left (or X) to swap. You only get colours that are still on the board.\n\nGroups of 3+ pop; anything left hanging falls, and big drops multiply (×2 up to ×5). Consecutive hits build a combo, and filling the energy ring around the launcher gives a free special bubble.\n\nPressure: every few misses the ceiling drops a row (Arcade/Time: a new row is pushed in), and a timer pushes it ever faster. Reach the red line and you lose; it flashes when only 1–2 rows remain.\n\nModes: Levels – 120 levels with goals (clear, rescue chicks, reach a score), limited shots, 1–3 stars. Arcade – rows fall faster and faster, stages add colours. Time attack – max score before the clock runs out, a clear gives +10 s. Puzzles – 60 puzzles with a fixed, visible queue and a tight shot count. Daily – a new board every day.\n\nSpecial bubbles appear gradually: ice (pop next to it), stone (needs 2), board bombs (blast an area), chains (first pop only breaks the chain). Boosters Bomb, Rainbow, Lightning (clears a row) and Laser aim (long aim line for 6 shots) are earned with 3 stars, every 5 levels, Arcade stages and the Daily – never bought.\n\nDifficulty: Easy – more shots, full aim line with 2 bounces, ceiling every 8 misses, one colour fewer. Normal – medium aim line, 6 misses. Hard – fewer shots, short aim line with no landing marker, one extra colour, ceiling every 4 misses and on a timer, Arcade pushes 2 rows at a time.",
   "controls": {
-    "keyboard": "Chuột để ngắm và bắn · ← → ngắm · Space bắn · X đổi bóng",
-    "keyboard_en": "Mouse to aim and shoot · ← → aim · Space shoot · X swap",
-    "touch": "Kéo để ngắm, thả để bắn · chạm bóng nhỏ để đổi",
-    "touch_en": "Drag to aim, release to shoot · tap the small bubble to swap"
+    "keyboard": "Chuột ngắm & bấm bắn · ← → ngắm (Shift: chậm) · Space/↑ bắn · X đổi bóng · 1–4 bóng đặc biệt · M menu",
+    "keyboard_en": "Mouse aim & click · ← → aim (Shift: fine) · Space/↑ shoot · X swap · 1–4 boosters · M menu",
+    "touch": "Kéo để ngắm, thả để bắn · kéo xuống rồi thả để huỷ · chạm bóng nhỏ để đổi",
+    "touch_en": "Drag to aim, release to shoot · drag down to cancel · tap the small bubble to swap"
   },
   "modes": [
     {
       "id": "adv",
-      "name": "Phiêu lưu",
-      "name_en": "Adventure"
+      "name": "Màn chơi (sao)",
+      "name_en": "Levels (stars)"
     },
     {
       "id": "easy",
-      "name": "Dễ",
-      "name_en": "Easy"
+      "name": "Vô tận · Dễ",
+      "name_en": "Arcade · Easy"
     },
     {
       "id": "normal",
-      "name": "Vừa",
-      "name_en": "Normal"
+      "name": "Vô tận · Vừa",
+      "name_en": "Arcade · Normal"
     },
     {
       "id": "hard",
-      "name": "Khó",
-      "name_en": "Hard"
+      "name": "Vô tận · Khó",
+      "name_en": "Arcade · Hard"
+    },
+    {
+      "id": "time-e",
+      "name": "Đua giờ · Dễ",
+      "name_en": "Time · Easy"
+    },
+    {
+      "id": "time-n",
+      "name": "Đua giờ · Vừa",
+      "name_en": "Time · Normal"
+    },
+    {
+      "id": "time-h",
+      "name": "Đua giờ · Khó",
+      "name_en": "Time · Hard"
+    },
+    {
+      "id": "puz",
+      "name": "Giải đố (sao)",
+      "name_en": "Puzzles (stars)"
+    },
+    {
+      "id": "daily",
+      "name": "Thử thách ngày",
+      "name_en": "Daily"
     }
   ],
   "achievements": [
@@ -103,10 +128,10 @@
     {
       "id": "adv60",
       "icon": "🏆",
-      "name": "Vua bong bóng",
-      "name_en": "Bubble royalty",
-      "desc": "Qua cả 60 màn Phiêu lưu",
-      "desc_en": "Clear all 60 Adventure levels"
+      "name": "Nửa chặng đường",
+      "name_en": "Halfway",
+      "desc": "Qua màn 60",
+      "desc_en": "Clear level 60"
     },
     {
       "id": "adv3",
@@ -115,6 +140,62 @@
       "name_en": "Three stars",
       "desc": "Đạt 3 sao ở một màn Phiêu lưu",
       "desc_en": "Get 3 stars on an Adventure level"
+    },
+    {
+      "id": "adv120",
+      "icon": "👑",
+      "name": "Vua bong bóng",
+      "name_en": "Bubble royalty",
+      "desc": "Qua cả 120 màn",
+      "desc_en": "Clear all 120 levels"
+    },
+    {
+      "id": "rescue",
+      "icon": "🐣",
+      "name": "Người cứu hộ",
+      "name_en": "Rescuer",
+      "desc": "Giải cứu tổng cộng 50 chú gà con",
+      "desc_en": "Rescue 50 chicks in total"
+    },
+    {
+      "id": "arc5",
+      "icon": "♾️",
+      "name": "Trụ vững",
+      "name_en": "Steady hand",
+      "desc": "Lên cấp 5 ở Vô tận",
+      "desc_en": "Reach stage 5 in Arcade"
+    },
+    {
+      "id": "timer",
+      "icon": "⏱️",
+      "name": "Tay nhanh",
+      "name_en": "Quick hands",
+      "desc": "5.000 điểm trong một ván Đua giờ",
+      "desc_en": "Score 5,000 in one Time attack"
+    },
+    {
+      "id": "puz20",
+      "icon": "🧩",
+      "name": "Nhà giải đố",
+      "name_en": "Puzzler",
+      "desc": "Giải 20 câu đố",
+      "desc_en": "Solve 20 puzzles"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Mỗi ngày một bàn",
+      "name_en": "Daily player",
+      "desc": "Hoàn thành thử thách ngày",
+      "desc_en": "Complete a daily challenge"
+    },
+    {
+      "id": "boost",
+      "icon": "💣",
+      "name": "Phát đặc biệt",
+      "name_en": "Power shot",
+      "desc": "Một bóng đặc biệt phá 10 bóng trở lên",
+      "desc_en": "Clear 10+ bubbles with one special shot"
     }
   ]
 }
