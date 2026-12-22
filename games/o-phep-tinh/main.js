@@ -41,7 +41,7 @@ puzzle({
     ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(ox - 6, oy + 2, cs * n + 12, cs * n + 10, 14); ctx.fill(); // [w20] bóng đổ khay
     ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, k = s.cage[c], done = cageOk(s, k);
-      ctx.fillStyle = ui.sel === c ? '#fff2c9' : done ? '#e6f6ec' : CAGEC[k % CAGEC.length]; // [w20] mỗi vùng một sắc nhạt – dễ nhìn vùng hơn ctx.fillRect(x, y, cs, cs); ctx.strokeStyle = '#e2d8f2'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
+      ctx.fillStyle = ui.sel === c ? '#fff2c9' : done ? '#e6f6ec' : CAGEC[k % CAGEC.length]; /* [w20] mỗi vùng một sắc nhạt */ ctx.fillRect(x, y, cs, cs); ctx.strokeStyle = '#e2d8f2'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, cs - 1, cs - 1);
       if (s.b[c]) text(ctx, String(s.b[c]), x + cs / 2, y + cs / 2 + cs * 0.08, cs * 0.46, B.has(c) ? '#e8536f' : '#6c58bf', 'center', 900); }
     ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
     for (let c = 0; c < n * n; c++) { const X = c % n, Y = (c / n) | 0, x = ox + X * cs, y = oy + Y * cs; if (X < n - 1 && s.cage[c + 1] !== s.cage[c]) { ctx.moveTo(x + cs, y); ctx.lineTo(x + cs, y + cs); } if (Y < n - 1 && s.cage[c + n] !== s.cage[c]) { ctx.moveTo(x, y + cs); ctx.lineTo(x + cs, y + cs); } } ctx.stroke();

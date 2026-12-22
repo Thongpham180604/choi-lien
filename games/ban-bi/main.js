@@ -14,6 +14,16 @@ const left = (g) => g.ms.filter((m) => !m.out).length;
 function edgePos(th) { return [CX + Math.cos(th) * (RR + 4), CY + Math.sin(th) * (RR + 4)]; }
 function simShot(g, from, ang, pow) { const s = { sh: { x: from[0], y: from[1], vx: Math.cos(ang) * (110 + pow * 400), vy: Math.sin(ang) * (110 + pow * 400), r: SR, m: 1.5 }, ms: g.ms.map((m) => ({ ...m })), got: [], clk: 0 }; for (let k = 0; k < 900; k++) if (!step(s, 1 / 120)) break; for (const m of s.ms) if (!m.out && !inRing(m)) { m.out = true; s.got.push(m); } return { n: s.got.length, stay: inRing(s.sh), sh: s.sh }; }
 let G;
+// [w20] sân đất bắn bi: đất nện loang màu, sỏi, cỏ mọc ven, bóng cây – vẽ sẵn một lần (trước đây 60 chấm mỗi khung)
+let YARD = null;
+function yard() { if (YARD) return YARD; const S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+  const g = x.createRadialGradient(W / 2, H * 0.55, 40, W / 2, H * 0.55, H * 0.8); g.addColorStop(0, '#f1e4cc'); g.addColorStop(1, '#dcc6a2'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let sd = 33; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) { const px = r() * W, py = 30 + r() * H, rr = 20 + r() * 50, gg = x.createRadialGradient(px, py, 0, px, py, rr); gg.addColorStop(0, r() < 0.5 ? 'rgba(180,140,90,.16)' : 'rgba(255,250,235,.22)'); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
+  for (let i = 0; i < 380; i++) { const px = r() * W, py = 30 + r() * H, rr = 0.8 + r() * 2.2; x.fillStyle = ['#bba27c', '#a88f6a', '#d9c7a6', '#8f7a62'][(r() * 4) | 0]; x.globalAlpha = 0.5 + r() * 0.4; x.beginPath(); x.ellipse(px, py, rr, rr * 0.7, r() * 3, 0, 7); x.fill(); } x.globalAlpha = 1;
+  for (let i = 0; i < 70; i++) { const side = i % 2, px = side ? W - r() * 34 : r() * 34, py = 34 + r() * (H - 34); x.strokeStyle = r() < 0.5 ? 'rgba(90,150,80,.7)' : 'rgba(120,170,90,.6)'; x.lineWidth = 1.3; x.beginPath(); for (let b = -2; b <= 2; b++) { x.moveTo(px + b * 1.6, py); x.quadraticCurveTo(px + b * 2.5, py - 4, px + b * 3.2, py - 7 - r() * 4); } x.stroke(); }
+  const sh = x.createRadialGradient(30, 90, 10, 30, 90, 150); sh.addColorStop(0, 'rgba(50,70,30,.18)'); sh.addColorStop(1, 'rgba(50,70,30,0)'); x.fillStyle = sh; x.fillRect(0, 0, W, H);
+  return (YARD = c); }
 turns({
   wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.9,
@@ -40,7 +50,7 @@ turns({
   aiErr: () => ({ ang: 0.05, pow: 0.07 }),
   onEnd(w, mode) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 0) Hub.unlock('win'); },
   draw(ctx, g, t, A) {
-    ctx.fillStyle = '#efe3cf'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(160,120,80,.12)'; for (let k = 0; k < 60; k++) { ctx.beginPath(); ctx.arc((k * 97) % W, (k * 61) % H + 30, 2 + (k % 3), 0, 7); ctx.fill(); }
+    ctx.drawImage(yard(), 0, 0, W, H); // [w20] sân đất vẽ sẵn
     ctx.fillStyle = '#e6d5ba'; ctx.beginPath(); ctx.arc(CX, CY, RR, 0, 7); ctx.fill(); ctx.strokeStyle = '#b28a5a'; ctx.lineWidth = 3; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.arc(CX, CY, RR, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     ctx.strokeStyle = 'rgba(178,138,90,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(CX - 76, CY); ctx.lineTo(CX + 76, CY); ctx.moveTo(CX, CY - 76); ctx.lineTo(CX, CY + 76); ctx.stroke();
     for (const m of g.ms) if (!m.out) marble(ctx, m.x, m.y, MR, m.c);

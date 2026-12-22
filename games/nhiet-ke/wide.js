@@ -7,7 +7,7 @@ export function wideCanvas(W, H, o) {
   const cv = document.getElementById('cv'), box = cv.parentElement, app = box.parentElement, bar = app.querySelector(':scope > .top');
   const vctx = cv.getContext('2d'), off = document.createElement('canvas'), octx = off.getContext('2d');
   const v = { wide: false, s: 1, k: 1, LW: W, LH: H, ctx: vctx };
-  let last = '', colG = null;
+  let last = '', colG = null, infoC = null, infoKey = '';
   if (getComputedStyle(app).position === 'static') app.style.position = 'relative';
   // chỉ theo khung cửa sổ (không theo hộp chứa) → không dao động khi thanh chế độ đổi chỗ
   function decide() {
@@ -54,7 +54,7 @@ export function wideCanvas(W, H, o) {
     c.fillStyle = colG.g2; c.fillRect(sx, 0, sw, mh); c.fillStyle = colG.g1; c.fillRect(sx, 0, Math.round(18 * k), mh);
     c.fillStyle = 'rgba(108,88,191,.14)'; c.fillRect(sx, Math.round(10 * k), Math.max(1, Math.round(k)), mh - Math.round(20 * k));
     const dx = sx + Math.round((sw - ow) / 2);
-    if (o.info) { const y0 = (bar && bar.childElementCount ? top + 14 + bar.offsetHeight / v.s + 12 : top + 12), y1 = Hm - bot - 10; if (y1 - y0 > 90) { c.setTransform(k, 0, 0, k, dx, 0); drawInfo(c, 14, y0, S - 28, y1 - y0, o.info()); c.setTransform(1, 0, 0, 1, 0, 0); } }
+    if (o.info) { const y0 = (bar && bar.childElementCount ? top + 14 + bar.offsetHeight / v.s + 12 : top + 12), y1 = Hm - bot - 10; if (y1 - y0 > 90) { const d = o.info(), key = JSON.stringify(d) + '|' + k + '|' + y0 + '|' + y1; if (key !== infoKey) { infoKey = key; if (!infoC) infoC = document.createElement('canvas'); infoC.width = Math.ceil(S * k); infoC.height = Math.ceil((y1 + 20) * k); const q = infoC.getContext('2d'); q.setTransform(k, 0, 0, k, 0, 0); q.clearRect(0, 0, S, y1 + 20); drawInfo(q, 14, y0, S - 28, y1 - y0, d); } c.drawImage(infoC, dx, 0); } /* thẻ chỉ vẽ lại khi nội dung đổi */ }
     if (tY > 0) c.drawImage(off, 0, 0, ow, tY, dx, 0, ow, tY);
     if (bH > 0) c.drawImage(off, 0, off.height - bH, ow, bH, dx, mh - bH, ow, bH);
   }

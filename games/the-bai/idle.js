@@ -9,7 +9,7 @@ export function dur(s) { s = Math.max(0, Math.ceil(s)); if (s < 60) return s + '
           click?(id, st, ui, api), down?(x, y, st, ui, api), move?, up?, key?(code, st, ui, api), score?(st) -> điểm lưu bảng xếp hạng, offlineMax? (giây, mặc định 8h),
           offlineMsg?(st, secs, before) -> chuỗi, frame?(dt, st, ui, api) (hiệu ứng chỉ khi đang xem) } */
 export function idle(cfg) {
-  const W = cfg.W, H = cfg.H, C = cfg.center ? centerCanvas(W, H, cfg.center, cfg.side) : cfg.wide ? wideCanvas(W, H, cfg.wide) : canvas(W, H), P = particles(), ui = { t: 0, tab: 0 };
+  const W = cfg.W, H = cfg.H, C = cfg.center ? centerCanvas(W, H, cfg.center, cfg.side) : cfg.wide ? wideCanvas(W, H, Object.assign({ info: () => (cfg.info ? cfg.info(st, ui, api) : idleInfo(st)) }, cfg.wide)) : canvas(W, H), P = particles(), ui = { t: 0, tab: 0 };
   let st = load(), btns = [], started = false, last = Date.now(), dirty = 0;
   function load() { const s = Hub.load(); if (s && s.v === cfg.version && s.st) return s.st; return cfg.init(); }
   function save() { st.savedAt = Date.now(); Hub.save({ v: cfg.version, st }); if (cfg.score) { const sc = Math.floor(cfg.score(st)); if (sc > (st._best || 0)) { st._best = sc; Hub.saveScore(sc); } } }
@@ -60,3 +60,7 @@ function centerCanvas(W, H, max, side) {
     at(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * v.FW - v.OX, (e.clientY - r.top) / r.height * H]; },
     wrap: (fn) => () => { ctx.setTransform(v.k, 0, 0, v.k, 0, 0); if (v.OX > 0 && side) side(ctx, v.FW, H, v.OX); ctx.setTransform(v.k, 0, 0, v.k, Math.round(v.OX * v.k), 0); fn(); } };
 }
+// [w20] thẻ thông tin mặc định cho cột bên (màn hình ngang): tên game, kỷ lục, xu/sao nếu có, mô tả ngắn
+function idleInfo(st) { if (!st) return null; const m = Hub.meta || {}, sc = st._best || 0, stats = [[T('Kỷ lục', 'Best'), big(sc)]];
+  if (typeof st.coins === 'number') stats.push([T('Xu', 'Coins'), big(st.coins)]); if (typeof st.stars === 'number' && st.stars > 0) stats.push([T('Sao', 'Stars'), big(st.stars)]); else if (typeof st.lv === 'number') stats.push([T('Cấp', 'Level'), st.lv]);
+  return { title: m.name && m.name !== Hub.slug ? T(m.name, m.name_en || m.name) : '', stats: stats.slice(0, 3), hint: T(m.desc || '', m.desc_en || m.desc || '') }; }
