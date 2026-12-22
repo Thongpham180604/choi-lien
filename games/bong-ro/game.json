@@ -33,10 +33,11 @@
       "id": "duo",
       "name": "2 người",
       "name_en": "2 players"
-    }
+    },
+    {"id": "pro", "name": "Gió lớn", "name_en": "Windy"}
   ],
-  "help": "Vuốt từ dưới lên: hướng vuốt là hướng ném, vuốt nhanh và dài thì ném mạnh hơn. Bóng vào rổ được 1 điểm; vào liên tiếp được 2 rồi 3 điểm mỗi quả; không chạm vành (swish) thêm 1.\n\nSau 5 quả, rổ bắt đầu trượt qua lại. Bàn phím: Space để ném tự động (có sai số nhỏ).\n\nVào liền 4 quả thì Bóng lửa: điểm ×2 trong vài giây. Mỗi cú Swish ở chế độ 60 giây được cộng 1,5 giây. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở bóng mới, thêm 5 giây khởi đầu và Bóng lửa lâu hơn.",
-  "help_en": "Swipe upward: the direction aims, a longer, quicker swipe throws harder. A basket is 1 point; streaks make it 2 then 3; a clean swish adds 1.\n\nAfter 5 shots the hoop starts sliding. Keyboard: Space throws automatically (with a little error).\n\nHit 4 in a row to catch fire: points ×2 for a few seconds. Each swish in 60-second mode adds 1.5 seconds. Every game gives XP; the 3 open missions give bonus XP; levels unlock new balls, +5 starting seconds and longer fire.",
+  "help": "Vuốt từ dưới lên: hướng vuốt là hướng ném, vuốt nhanh và dài thì ném mạnh hơn. Bóng vào rổ được 1 điểm; vào liên tiếp được 2 rồi 3 điểm mỗi quả; không chạm vành (swish) thêm 1.\n\nSau 5 quả, rổ bắt đầu trượt qua lại. Bàn phím: Space để ném tự động (có sai số nhỏ).\n\nVào liền 4 quả thì Bóng lửa: điểm ×2 trong vài giây. Mỗi cú Swish ở chế độ 60 giây được cộng 1,5 giây. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở bóng mới, thêm 5 giây khởi đầu và Bóng lửa lâu hơn.\n\n🔥 Gió lớn: 45 giây, rổ trượt ngay từ quả đầu và nhanh dần, mỗi quả có gió ngang khác nhau (💨 hướng và sức gió hiện trên cùng) đẩy bóng khi bay, ném sạch không được cộng giờ.",
+  "help_en": "Swipe upward: the direction aims, a longer, quicker swipe throws harder. A basket is 1 point; streaks make it 2 then 3; a clean swish adds 1.\n\nAfter 5 shots the hoop starts sliding. Keyboard: Space throws automatically (with a little error).\n\nHit 4 in a row to catch fire: points ×2 for a few seconds. Each swish in 60-second mode adds 1.5 seconds. Every game gives XP; the 3 open missions give bonus XP; levels unlock new balls, +5 starting seconds and longer fire.\n\n🔥 Windy: 45 seconds, the hoop slides from the first shot and speeds up, every shot has a different crosswind (💨 direction and strength shown at the top) that pushes the ball in flight, and swishes don't add time.",
   "controls": {
     "keyboard": "Chuột: kéo lên và thả · Space ném nhanh",
     "keyboard_en": "Mouse: drag up and release · Space quick shot",
@@ -44,6 +45,7 @@
     "touch_en": "Swipe up"
   },
   "achievements": [
+    { "id": "pro25", "icon": "💨", "name": "Xuyên gió", "name_en": "Wind reader", "desc": "Đạt 25 điểm ở chế độ Gió lớn", "desc_en": "Score 25 in Windy mode" },
     {
       "id": "swish",
       "icon": "🏀",
