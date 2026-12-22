@@ -2,6 +2,7 @@
 import { T as TS, N, FIELD, EMPTY, BRICK, STEEL, WATER, GRASS, BASE, STAGES, SPAWNS, P_SPAWN, WALL, BASE_POS, buildStage, at, rectHitsMap, overlap, DIRS, snap, bulletVsMap, ENEMY, roster, BONUS_AT, POWERS } from './logic.js';
 import { makePad } from './pad.js';
 import { fit16 } from './fit16.js';
+import { Net2P, lerp, lerpList, q1 } from './net2p.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -12,11 +13,13 @@ const view = fit16(cv, W, H, {  });
 let mode = Hub.get('mode', '1p');
 let reach = Hub.get('reach', 0); // màn xa nhất đã mở (0-based)
 let pick = Math.min(Hub.get('pick', 0), reach);
+let online = false, eid = 0, bid = 0;
 let g, stage, players = [], enemies = [], bullets = [], items = [], booms = [], queue, spawned, killed, spawnT, spawnIdx, freezeT, shovelT, state, stateT, score, lostLife, killsByType, started = false, tGlobal = 0;
 const pad = Hub.isTouch ? makePad($('play'), { buttons: [{ id: 'fire', label: '●', aria: T('Bắn', 'Fire') }] }) : null;
 
 // ---------- Menu ----------
 function showMenu() {
+  if (net.active) net.leave(true); online = false;
   state = 'menu'; Hub.music.stop();
   $('menu').hidden = false; $('play').hidden = true;
   $('m-title').textContent = T('Xe Tăng Giữ Thành', 'Tank Fort');
@@ -25,7 +28,10 @@ function showMenu() {
   $('go').textContent = '▶ ' + T('Bắt đầu', 'Start');
   const two = $('modes').querySelector('[data-mode="2p"]');
   two.hidden = Hub.isTouch; if (Hub.isTouch) mode = '1p';
-  $('modes').querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.mode === mode); b.textContent = b.dataset.mode === '1p' ? T('1 người', '1 player') : T('2 người', '2 players'); });
+  let nb = $('modes').querySelector('[data-mode="online"]');
+  if (!nb && Hub.net && Hub.net.supported) { nb = document.createElement('button'); nb.dataset.mode = 'online'; $('modes').appendChild(nb); }
+  if (nb) nb.textContent = '🌐 Online';
+  $('modes').querySelectorAll('button:not([data-mode="online"])').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.mode === mode); b.textContent = b.dataset.mode === '1p' ? T('1 người', '1 player') : T('2 người', '2 players'); });
   $('stages').innerHTML = STAGES.map((s, i) => '<button data-s="' + i + '" aria-pressed="' + (i === pick) + '"' + (i > reach ? ' disabled' : '') + '><canvas class="thumb" width="104" height="104" aria-hidden="true"></canvas><b>' + (i + 1) + '. ' + T(s.name, s.name_en) + '</b><small>' + (i > reach ? '🔒' : i < reach ? '✓ ' + T('Đã qua', 'Cleared') : '★ ' + T('Mới', 'New')) + '</small></button>').join('');
   // [w20 g1] ảnh thu nhỏ bản đồ từng màn trên thẻ chọn màn
   $('stages').querySelectorAll('canvas.thumb').forEach((c, i) => drawThumb(c, i));
@@ -36,14 +42,16 @@ function showMenu() {
 const THC = ['#2b3a2f', '#c8693e', '#aab4c4', '#3d8fd6', '#4f9e48', '#f2c14e'];
 function drawThumb(c, i) { const m = buildStage(i), x = c.getContext('2d'), k = c.width / N; x.fillStyle = THC[0]; x.fillRect(0, 0, c.width, c.height);
   for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) { const v = m[y * N + xx]; if (!v) continue; x.fillStyle = THC[v] || '#fff'; x.fillRect(xx * k, y * k, k + 0.3, k + 0.3); if (v === BRICK && (xx + y) % 2) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(xx * k, y * k + k / 2, k, 1); } } }
-$('modes').onclick = (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; mode = b.dataset.mode; Hub.set('mode', mode); showMenu(); };
+$('modes').onclick = (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; if (b.dataset.mode === 'online') { net.open(); return; } mode = b.dataset.mode; Hub.set('mode', mode); showMenu(); };
 $('stages').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b || b.disabled) return; pick = +b.dataset.s; Hub.set('pick', pick); showMenu(); };
 $('go').onclick = () => { $('go').blur(); newGame(pick); };
 
 // ---------- Ván chơi ----------
-function newGame(s) {
+function newGame(s, on) {
+  if (!on && net.active) net.leave(true);
+  online = !!on; eid = bid = 0; evq.length = 0;
   score = 0; killsByType = [0, 0, 0, 0];
-  players = (mode === '2p' ? [0, 1] : [0]).map((i) => ({ i, lives: 3, star: 0, score: 0 }));
+  players = (mode === '2p' || online ? [0, 1] : [0]).map((i) => ({ i, lives: 3, star: 0, score: 0 }));
   $('menu').hidden = true; $('play').hidden = false;
   startStage(s);
   Hub.started();
@@ -59,7 +67,7 @@ function startStage(s) {
 }
 function placePlayer(p, fresh) {
   const sp = P_SPAWN[p.i];
-  Object.assign(p, { x: sp.x * TS, y: sp.y * TS, w: 32, h: 32, dir: 'up', alive: p.lives > 0, shield: fresh ? 2 : 3, cd: 0, respawn: 0, moving: false, anim: 0 });
+  Object.assign(p, { x: sp.x * TS, y: sp.y * TS, w: 32, h: 32, dir: 'up', alive: p.lives > 0, shield: fresh ? 2 : 3, cd: 0, respawn: 0, moving: false, anim: 0, sp: (p.sp | 0) + 1 });
 }
 function tanks() { return players.filter((p) => p.alive).concat(enemies); }
 function tryMove(t, dir, spd, dt) {
@@ -76,11 +84,14 @@ function tryMove(t, dir, spd, dt) {
 }
 function fire(t, owner, speed, power) {
   const [dx, dy] = DIRS[t.dir];
-  const b = { x: t.x + 16 - 3 + dx * 14, y: t.y + 16 - 3 + dy * 14, w: 6, h: 6, dx, dy, speed, owner, power, from: t };
+  const b = { id: ++bid, x: t.x + 16 - 3 + dx * 14, y: t.y + 16 - 3 + dy * 14, w: 6, h: 6, dx, dy, speed, owner, power, from: t };
   bullets.push(b);
-  if (owner !== 'e') Hub.sound.tone(520, 0.05, 'square', 0.06); else Hub.sound.tone(300, 0.04, 'square', 0.03);
+  fireSnd(owner); ev(['f', owner]);
 }
-function boom(x, y, big) { booms.push({ x, y, t: 0, big }); if (big) { Hub.sound.play('boom'); Hub.vibrate(30); } }
+function fireSnd(owner) { if (owner !== 'e') Hub.sound.tone(520, 0.05, 'square', 0.06); else Hub.sound.tone(300, 0.04, 'square', 0.03); }
+function boom(x, y, big) { booms.push({ x, y, t: 0, big }); if (big) { Hub.sound.play('boom'); Hub.vibrate(30); } ev(['b', Math.round(x), Math.round(y), big ? 1 : 0]); }
+const evq = [];
+function ev(e) { if (online && net.host && evq.length < 80) evq.push(e); }
 
 // ---------- Cập nhật ----------
 const held = new Set(), order = [];
@@ -90,13 +101,13 @@ const K = {
   p1: { up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'], fire: ['Enter', 'NumpadEnter', 'KeyL', 'Numpad0', 'ShiftRight'] }
 };
 function control(p) {
-  const map = mode === '2p' ? K['p' + p.i] : K[1];
+  const map = mode === '2p' && !online ? K['p' + p.i] : K[1];
   let dir = null;
   for (let k = order.length - 1; k >= 0 && !dir; k--) for (const d of ['up', 'down', 'left', 'right']) if (map[d].includes(order[k])) { dir = d; break; }
   let fireNow = map.fire.some((c) => held.has(c));
-  if (p.i === 0 && pad) { dir = pad.dir || dir; fireNow = fireNow || pad.btn.fire; }
+  if (p.i === (online ? net.me : 0) && pad) { dir = pad.dir || dir; fireNow = fireNow || pad.btn.fire; }
   try {
-    const gp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[p.i] : null;
+    const gp = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean)[online ? 0 : p.i] : null;
     if (gp) {
       const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0, bt = (n) => gp.buttons[n] && gp.buttons[n].pressed;
       if (bt(12) || ay < -0.5) dir = 'up'; else if (bt(13) || ay > 0.5) dir = 'down'; else if (bt(14) || ax < -0.5) dir = 'left'; else if (bt(15) || ax > 0.5) dir = 'right';
@@ -106,10 +117,15 @@ function control(p) {
   return { dir, fire: fireNow };
 }
 function update(dt) {
+  step(dt);
+  if (online && net.host && g && state !== 'menu' && state !== 'over') hostPush();
+}
+function step(dt) {
   tGlobal += dt;
   for (const b of booms) b.t += dt;
   booms = booms.filter((b) => b.t < (b.big ? 0.6 : 0.3));
   if (state === 'menu' || !g) return;
+  if (online) { if (net.hold) return; if (!net.host) { guestUpdate(dt); return; } }
   if (state === 'intro') { stateT -= dt; if (stateT <= 0) { state = 'play'; Hub.music.start(132); } return; }
   if (state === 'over' || state === 'won') return;
   if (state === 'clear') { stateT -= dt; if (stateT <= 0) nextStage(); return; }
@@ -120,23 +136,22 @@ function update(dt) {
   for (const p of players) {
     if (!p.alive) { if (p.respawn > 0) { p.respawn -= dt; if (p.respawn <= 0 && p.lives > 0) placePlayer(p, false); } continue; }
     p.shield = Math.max(0, p.shield - dt); p.cd = Math.max(0, p.cd - dt);
-    const c = control(p);
-    p.moving = !!c.dir;
-    if (c.dir) tryMove(p, c.dir, 84, dt);
+    const remote = online && p.i !== net.me, c = remote ? remoteCtl(p) : control(p);
+    if (!remote) { p.moving = !!c.dir; if (c.dir) tryMove(p, c.dir, 84, dt); }
     const mine = bullets.filter((b) => b.from === p).length;
-    if (c.fire && p.cd <= 0 && mine < (p.star >= 2 ? 2 : 1)) { fire(p, 'p' + p.i, p.star >= 1 ? 400 : 270, p.star >= 3); p.cd = 0.16; }
+    if (c.fire && p.cd <= 0 && mine < (p.star >= 2 ? 2 : 1)) { fire(p, 'p' + p.i, p.star >= 1 ? 400 : 270, p.star >= 3); p.cd = 0.16; if (remote) p.fq = c.fq; }
     for (const it of items) if (!it.got && overlap({ x: p.x, y: p.y, w: 32, h: 32 }, { x: it.x, y: it.y, w: 32, h: 32 })) take(p, it);
   }
   items = items.filter((it) => !it.got && (it.life -= dt) > 0);
   // sinh xe địch
-  const cap = mode === '2p' ? 6 : 4;
+  const cap = mode === '2p' || online ? 6 : 4;
   spawnT -= dt;
   if (spawnT <= 0 && spawned < 20 && enemies.length < cap) {
     for (let k = 0; k < 3; k++) {
       const sp = SPAWNS[(spawnIdx + k) % 3], r = { x: sp.x * TS, y: sp.y * TS, w: 32, h: 32 };
       if (tanks().some((o) => overlap(r, { x: o.x, y: o.y, w: 32, h: 32 }))) continue;
       const type = queue[spawned];
-      enemies.push({ x: r.x, y: r.y, w: 32, h: 32, dir: 'down', type, hp: ENEMY[type].hp, bonus: BONUS_AT.includes(spawned), appear: 0.9, turnT: 1, shootT: 1 + Math.random(), anim: 0 });
+      enemies.push({ id: ++eid, x: r.x, y: r.y, w: 32, h: 32, dir: 'down', type, hp: ENEMY[type].hp, bonus: BONUS_AT.includes(spawned), appear: 0.9, turnT: 1, shootT: 1 + Math.random(), anim: 0 });
       spawned++; spawnIdx = (spawnIdx + k + 1) % 3; spawnT = Math.max(1.1, 2.6 - stage * 0.08); break;
     }
     if (spawnT <= 0) spawnT = 0.3;
@@ -223,9 +238,10 @@ function dropItem() {
   items = [{ kind: POWERS[Math.floor(Math.random() * POWERS.length)], x, y, life: 14 }];
   Hub.sound.play('bonus');
 }
+const itemName = (k) => ({ star: T('Ngôi sao: súng mạnh hơn', 'Star: stronger gun'), grenade: T('Lựu đạn: nổ tung xe địch', 'Grenade: all enemies destroyed'), helmet: T('Mũ bảo hiểm: bất tử 10 giây', 'Helmet: 10 s invincible'), shovel: T('Xẻng: tường thép quanh căn cứ', 'Shovel: steel walls round the base'), clock: T('Đồng hồ: địch đứng im 8 giây', 'Clock: enemies frozen for 8 s'), tank: T('Thêm một mạng', 'Extra life') })[k];
 function take(p, it) {
-  it.got = true; score += 500; p.score += 500; Hub.sound.play('unlock');
-  const name = { star: T('Ngôi sao: súng mạnh hơn', 'Star: stronger gun'), grenade: T('Lựu đạn: nổ tung xe địch', 'Grenade: all enemies destroyed'), helmet: T('Mũ bảo hiểm: bất tử 10 giây', 'Helmet: 10 s invincible'), shovel: T('Xẻng: tường thép quanh căn cứ', 'Shovel: steel walls round the base'), clock: T('Đồng hồ: địch đứng im 8 giây', 'Clock: enemies frozen for 8 s'), tank: T('Thêm một mạng', 'Extra life') }[it.kind];
+  it.got = true; score += 500; p.score += 500; Hub.sound.play('unlock'); ev(['t', it.kind]);
+  const name = itemName(it.kind);
   Hub.toast(name, 1400);
   if (it.kind === 'star') { p.star = Math.min(3, p.star + 1); if (p.star === 3) Hub.unlock('star3'); }
   else if (it.kind === 'grenade') { for (const e of enemies) if (e.appear <= 0) { e.dead = true; killed++; boom(e.x + 16, e.y + 16, true); } enemies = enemies.filter((e) => !e.dead); Hub.unlock('grenade'); }
@@ -237,18 +253,21 @@ function take(p, it) {
 function onClear() {
   Hub.unlock('clear1');
   if (!lostLife) Hub.unlock('perfect');
-  if (mode === '2p') Hub.unlock('duo');
+  if (mode === '2p' || online) Hub.unlock('duo');
+  if (online) return;
   if (stage + 1 > reach && stage + 1 < STAGES.length) { reach = stage + 1; Hub.set('reach', reach); }
   if (stage === STAGES.length - 1) { reach = STAGES.length - 1; Hub.set('reach', reach); Hub.set('won', true); }
   if (stage >= 11) Hub.unlock('endless');
 }
 function nextStage() {
+  if (online && stage === STAGES.length - 1) { state = 'over'; net.over(result(true)); return; }
   if (stage === STAGES.length - 1 && state !== 'won') { state = 'won'; Hub.unlock('campaign'); Hub.saveScore(score, { mode }); Hub.sound.play('record'); return; }
   for (const p of players) if (p.lives > 0 && !p.alive) p.alive = true;
   startStage(stage + 1);
 }
 function gameOver() {
   state = 'over';
+  if (online) { if (net.host) net.over(result(false)); return; }
   Hub.gameOver({ score, mode, title: T('Thua trận!', 'Defeated!'), lines: [T('Tới màn', 'Reached stage') + ' ' + (stage + 1) + ' · ' + T('Hạ', 'Destroyed') + ' ' + killsByType.reduce((a, b) => a + b, 0) + ' ' + T('xe', 'tanks')], delay: 200 });
 }
 
@@ -263,7 +282,7 @@ function render() {
   const S = STAGES[stage % STAGES.length];
   ctx.fillText(T('Màn ', 'Stage ') + (stage + 1) + ' · ' + T(S.name, S.name_en), 10, HUD / 2);
   ctx.textAlign = 'right';
-  const lives = players.map((p) => (players.length > 1 ? 'P' + (p.i + 1) + ' ' : '') + '❤' + Math.max(0, p.lives)).join('  ');
+  const lives = players.map((p) => (players.length > 1 ? (online ? (p.i === net.me ? T('Bạn', 'You') : net.peerName.slice(0, 8)) : 'P' + (p.i + 1)) + ' ' : '') + '❤' + Math.max(0, p.lives)).join('  ');
   ctx.fillText('🎯' + (20 - killed) + '  ' + lives + '  ' + score, W - 10, HUD / 2);
   ctx.save(); ctx.translate(0, HUD);
   // [w20 g1] nền + tường vẽ sẵn vào lớp đệm (chỉ vẽ lại khi bản đồ đổi: gạch vỡ, xẻng…) – mỗi khung hình chỉ dán 1 ảnh thay vì ~700 hình chữ nhật
@@ -280,7 +299,7 @@ function render() {
   // vật phẩm
   for (const it of items) if (it.life > 3 || Math.floor(it.life * 6) % 2) drawItem(ctx, it);
   // xe tăng
-  for (const p of players) if (p.alive) drawTank(ctx, p, COL['p' + p.i], p.star, p.shield > 0);
+  for (const p of players) if (p.alive) { const hv = online && net.host && p.i !== net.me ? hostView(p) : p; drawTank(ctx, hv, COL['p' + p.i], p.star, p.shield > 0); if (online) { ctx.font = '800 11px "Be Vietnam Pro",system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = p.i === net.me ? '#ffe38a' : '#bff5dc'; ctx.fillText(p.i === net.me ? T('Bạn', 'You') : net.peerName.slice(0, 10), hv.x + 16, hv.y - 6); } }
   for (const e of enemies) {
     if (e.appear > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; const k = (Math.sin(e.appear * 20) + 1) * 6 + 4; ctx.beginPath(); for (let a = 0; a < 4; a++) { const ang = a * Math.PI / 2 + e.appear * 5; ctx.moveTo(e.x + 16, e.y + 16); ctx.lineTo(e.x + 16 + Math.cos(ang) * k, e.y + 16 + Math.sin(ang) * k); } ctx.stroke(); continue; }
     let c = COL.e[e.type];
@@ -377,8 +396,93 @@ cv.addEventListener('pointerdown', () => { if (state === 'won') continueEndless(
 function continueEndless() { state = 'clear'; stateT = 0; for (const p of players) if (p.lives > 0) p.alive = true; startStage(stage + 1); }
 Hub.on('pause', () => { held.clear(); order.length = 0; if (pad) pad.reset(); Hub.music.stop(); });
 Hub.on('resume', () => { if (state === 'play') Hub.music.start(132); });
-Hub.on('restart', () => { showMenu(); });
+Hub.on('restart', () => { if (net.again()) return; showMenu(); });
 Hub.on('settings', () => { if (state === 'menu') showMenu(); });
+// ---------- 🌐 Online cùng giữ thành: chủ phòng chạy toàn bộ trận (địch, đạn, bản đồ) và gửi ~20 bản/giây;
+// khách tự lái xe mình ngay trên máy mình (không trễ), gửi vị trí + nút bắn; xe/đạn khác được nội suy mượt.
+const net = new Net2P({
+  title: T('Xe Tăng Giữ Thành · Cùng giữ thành online', 'Tank Fort · Online co-op'), hz: 20, pill: 'tl',
+  opt: () => ({ s: pick }),
+  start(info) { const s = Math.max(0, Math.min(STAGES.length - 1, (info.opt && info.opt.s) | 0)); gs = null; lastSt = 'intro'; newGame(s, true); },
+  recv(s) { if (!net.host) gs = s; },
+  over(res) {
+    state = 'over'; Hub.music.stop(); if (!net.host) net.drain(guestFx, true);
+    const sc = res.sc || [0, 0];
+    Hub.gameOver({ won: !!res.won, title: res.won ? '🏆 ' + T('Hoàn thành chiến dịch!', 'Campaign complete!') : T('Thua trận!', 'Defeated!'), lines: [T('Tới màn', 'Reached stage') + ': ' + (res.stage + 1), T('Hạ xe địch', 'Tanks destroyed') + ': ' + res.kills, T('Điểm', 'Score') + ' · ' + net.myName.slice(0, 12) + ': ' + (sc[net.me] | 0), T('Điểm', 'Score') + ' · ' + net.peerName.slice(0, 12) + ': ' + (sc[1 - net.me] | 0)], againLabel: net.againLabel, delay: 300 });
+  },
+  end(why, wasPlay) {
+    if (why === 'me') { if (online && state !== 'menu') showMenu(); return; }
+    if (wasPlay && online && state !== 'over' && state !== 'menu') { state = 'over'; Hub.music.stop(); Hub.gameOver({ won: false, title: T('Đồng đội đã rời phòng', 'Your teammate left'), lines: [T('Tới màn', 'Reached stage') + ': ' + (stage + 1), T('Điểm chung', 'Team score') + ': ' + score], againLabel: T('Về menu', 'Menu'), delay: 200 }); }
+  }
+});
+function result(won) { return { won, stage, kills: killsByType.reduce((a, b) => a + b, 0), score, sc: players.map((p) => p.score) }; }
+// chủ phòng: xe của khách theo vị trí khách gửi (khách tự lái); bắn theo nút giữ hoặc số lần bấm
+function remoteCtl(p) {
+  const s = net.peer;
+  if (!s || s.sp !== p.sp) { p.moving = false; return { dir: null, fire: false }; }
+  const mv = Math.abs(s.x - p.x) + Math.abs(s.y - p.y);
+  p.x = s.x; p.y = s.y; p.dir = DIRS[s.d] ? s.d : p.dir; p.moving = !!s.mv; p.anim += mv;
+  return { dir: null, fire: !!s.f || (s.fq | 0) !== (p.fq | 0), fq: s.fq | 0 };
+}
+// vẽ xe khách ở máy chủ: nội suy giữa các bản khách gửi
+function hostView(p) {
+  const v = net.sample(); if (!v || v.b.sp !== p.sp || v.a.sp !== p.sp) return p;
+  return { x: lerp(v.a.x, v.b.x, v.k), y: lerp(v.a.y, v.b.y, v.k), dir: v.b.d, anim: p.anim };
+}
+const DI = ['up', 'right', 'down', 'left'];
+function hostPush() {
+  const s = {
+    st: state, sg: stage, kl: killed, sc: score, fz: freezeT > 0 ? 1 : 0, kt: killsByType, g: Array.prototype.join.call(g, ''),
+    p: players.map((p) => [q1(p.x), q1(p.y), DI.indexOf(p.dir), p.alive ? 1 : 0, p.lives, p.star, p.shield > 0 ? 1 : 0, p.score, p.sp, p.moving ? 1 : 0]),
+    e: enemies.map((e) => [e.id, q1(e.x), q1(e.y), DI.indexOf(e.dir), e.type, e.hp, e.bonus ? 1 : 0, e.appear > 0 ? Math.round(e.appear * 100) / 100 : 0]),
+    b: bullets.map((b) => [b.id, q1(b.x), q1(b.y)]),
+    i: items.map((it) => [it.kind, it.x, it.y, Math.round(it.life * 10) / 10]),
+    ev: evq.splice(0)
+  };
+  if (!net.push(s)) evq.unshift(...s.ev);
+}
+// khách: hiệu ứng/âm thanh theo sự kiện chủ phòng gửi, đúng lúc hình tới
+function guestFx(s) {
+  for (const e of s.ev || []) {
+    if (e[0] === 'b') { booms.push({ x: e[1], y: e[2], t: 0, big: !!e[3] }); if (e[3]) { Hub.sound.play('boom'); Hub.vibrate(30); } }
+    else if (e[0] === 'f') fireSnd(e[1]);
+    else if (e[0] === 't') { Hub.sound.play('unlock'); Hub.toast(itemName(e[1]), 1400); }
+  }
+  if (s.st !== lastSt) {
+    if (s.st === 'intro') { Hub.music.stop(); Hub.sound.play('open'); view.resize(); }
+    else if (s.st === 'play') Hub.music.start(132);
+    else if (s.st === 'clear') { Hub.music.stop(); Hub.sound.play('win'); }
+    else if (s.st === 'lost') { Hub.music.stop(); Hub.sound.play('lose'); }
+    lastSt = s.st;
+  }
+}
+let gs = null, lastSt = null, fq = 0, fWas = false;
+function guestUpdate(dt) {
+  net.drain(guestFx);
+  const v = net.sample(); if (!v || !gs) return;
+  const { a, b, k } = v, L = gs;
+  // bản đồ + trạng thái theo bản mới nhất (khách tự lái nên cần va chạm tường mới nhất)
+  for (let i = 0; i < N * N; i++) g[i] = L.g.charCodeAt(i) - 48;
+  if (state !== 'over') state = b.st;
+  stage = b.sg; killed = b.kl; score = b.sc; freezeT = b.fz ? 1 : 0; killsByType = b.kt || killsByType;
+  const me = players[net.me];
+  b.p.forEach((q, i) => {
+    const p = players[i], mine = i === net.me, src = mine ? L.p[i] : q;
+    p.alive = !!src[3]; p.lives = src[4]; p.star = src[5]; p.shield = src[6]; p.score = src[7];
+    if (mine) { if (src[8] !== p.sp) { p.sp = src[8]; p.x = src[0]; p.y = src[1]; p.dir = DI[src[2]] || 'up'; } return; }
+    const o = a.p[i] || q; p.x = lerp(o[0], q[0], k); p.y = lerp(o[1], q[1], k); p.dir = DI[q[2]] || 'up'; p.anim = p.x + p.y;
+  });
+  enemies = lerpList(a.e, b.e, k, 0, (x, y, k) => [y[0], lerp(x[1], y[1], k), lerp(x[2], y[2], k), y[3], y[4], y[5], y[6], y[7]]).map((e) => ({ id: e[0], x: e[1], y: e[2], w: 32, h: 32, dir: DI[e[3]] || 'down', type: e[4], hp: e[5], bonus: !!e[6], appear: e[7], anim: e[1] + e[2] }));
+  bullets = lerpList(a.b, b.b, k, 0, (x, y, k) => [y[0], lerp(x[1], y[1], k), lerp(x[2], y[2], k)]).map((q) => ({ id: q[0], x: q[1], y: q[2], w: 6, h: 6 }));
+  items = (b.i || []).map((q) => ({ kind: q[0], x: q[1], y: q[2], life: q[3] }));
+  // xe của mình: lái ngay tại máy (vẫn va tường/xe theo bản mới nhất)
+  let c = { dir: null, fire: false };
+  if (state === 'play' && me.alive) { c = control(me); me.moving = !!c.dir; if (c.dir) tryMove(me, c.dir, 84, dt); } else me.moving = false;
+  if (c.fire && !fWas) fq++; fWas = c.fire;
+  net.push({ x: q1(me.x), y: q1(me.y), d: me.dir, mv: me.moving ? 1 : 0, f: c.fire ? 1 : 0, fq, sp: me.sp });
+}
+
 showMenu();
 Hub.loop(update, render).start();
-window.__xt = { st: () => ({ state, stage, killed, spawned, enemies: enemies && enemies.length, score, players: players && players.map((p) => ({ x: p.x, y: p.y, lives: p.lives, alive: p.alive, star: p.star })) }), kill: () => { for (const e of enemies) if (e.appear <= 0) { e.dead = true; killed++; } enemies = enemies.filter((e) => !e.dead); }, set: (o) => Object.assign(players[0], o), win: () => { killed = 20; } };
+window.__xt = { net, get online() { return online; }, lose: () => { if (state === 'play') baseHit(); }, st: () => ({ state, stage, killed, spawned, enemies: enemies && enemies.length, score, players: players && players.map((p) => ({ x: p.x, y: p.y, lives: p.lives, alive: p.alive, star: p.star })) }), kill: () => { for (const e of enemies) if (e.appear <= 0) { e.dead = true; killed++; } enemies = enemies.filter((e) => !e.dead); }, set: (o) => Object.assign(players[0], o), win: () => { killed = 20; } };
+window.__t = window.__xt;
