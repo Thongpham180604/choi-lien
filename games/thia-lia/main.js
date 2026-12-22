@@ -8,6 +8,7 @@ function layout(seed) { let s = seed; const r = () => ((s = (s * 9301 + 49297) %
 const waterY = (g, x) => WY + Math.sin(x * 0.018 + g.t * 2) * g.wave;
 let G;
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 130, angSpeed: 0.5, noHud: false,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => (G = { d: [0, 0], used: [0, 0], best: [0, 0], s: null, t: 0, cam: 0, obs: layout(7), wave: 2, tapT: -9, lastTap: -9, ph: false, last: [[], []], msg: '' }),

@@ -1,7 +1,8 @@
 // Máy Bay Giấy – giữ để ngóc mũi lên, thả để chúc xuống lấy đà. Chui qua vòng gió để tăng tốc, nhặt sao, né cây và đàn chim. Bay được bao xa?
 import { arcade, Hub, T, text, rand, irand, pick, clamp, hud, icon } from './arcade.js';
-const W = 360, H = 600, GROUND = H - 56, SX = 110;
+let W = 360, SX = 110; const H = 600, GROUND = H - 56;
 arcade({
+  wide: 1100, resize(w) { W = w; SX = 110 + Math.round((w - 360) * 0.12); }, /* [w20] sân rộng theo màn hình */
   perks: [['lift', '🪶', 'Giấy nhẹ', 'Light paper', 'Rơi chậm và mất ít đà khi bay lên', 'Sink slower and lose less speed climbing', 3, 50], ['boost', '🌀', 'Vòng gió mạnh', 'Strong rings', 'Vòng gió tăng tốc thêm 12%', 'Wind rings give 12% more speed', 3, 60], ['tape', '🩹', 'Băng dính', 'Tape patch', 'Chịu được 1 lần va chạm', 'Survive one crash into a bird or tree', 2, 140]],
   coins: (s) => s / 12,
   W, H, modes: [['calm', 'Trời lặng', 'Calm'], ['wind', 'Gió giật', 'Gusty']],

@@ -1,8 +1,9 @@
 // Vật Tay – kim lực chạy qua lại, chạm đúng lúc kim vào vùng xanh để ép tay đối thủ. Chạm trượt vào vùng đỏ sẽ bị trượt tay. Giữ (hoặc giữ phím) để gồng chống đỡ, tốn sức.
 import { duel, Hub, T, icon } from './duel.js';
 let GR = null;
-const W = 360, H = 600, CX = W / 2, CY = H / 2, COL = ['#7b68c8', '#e8536f'];
+let W = 360, CX = W / 2; const H = 600, CY = H / 2, COL = ['#7b68c8', '#e8536f'];
 duel({
+  wide: 760, resize(w) { W = w; CX = w / 2; GR = null; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5, aiDelay: 0, // trò canh nhịp: máy tự có sai số theo bậc, không cộng thêm độ trễ phản xạ
   hint: (m) => (m === 'duo' ? T('Chạm khi kim vào vùng xanh · giữ để gồng · P1 Space · P2 Enter', 'Tap when the needle is in the green · hold to brace · P1 Space · P2 Enter') : T('Chạm đúng vùng xanh để ép tay · giữ để gồng chống đỡ', 'Tap in the green to push · hold to brace')),
   init: () => ({ p: [], pos: 0 }),

@@ -1,10 +1,11 @@
 // Tiệm Bắn Bóng Bay – bóng bay lơ lửng bay lên, chạm để bắn nổ! Giữ chuỗi để nhân điểm, bóng vàng nhiều điểm, bóng băng làm chậm, tránh bóng bom.
 import { arcade, Hub, T, text, rand, irand, clamp } from './arcade.js';
-const W = 360, H = 600; let BG = null;
+let W = 360; const H = 600; let BG = null;
 const COL = ['#f6a6c5', '#9fc7f0', '#b6e3b0', '#ffd89a', '#c4b7f0', '#ffb3a1'];
 function spawn(g) { const r = Math.random(), lvl = g.elapsed / 60; let k = 'n'; if (r < 0.06 + g.lucky * 0.015) k = 'gold'; else if (r < 0.13 + lvl * 0.05) k = 'bomb'; else if (r < 0.17) k = 'ice'; else if (r < 0.2) k = 'clock';
   const s = (g.mode === 'sniper' ? 0.65 : 1) * (k === 'gold' ? 0.75 : 1) * rand(0.9, 1.15); g.bs.push({ k, x: rand(30, W - 30), y: H + 40, r: 24 * s, v: rand(60, 95) * (1 + lvl * 0.5) * (k === 'gold' ? 1.6 : 1), ph: rand(0, 6), c: COL[irand(0, COL.length - 1)] }); }
 arcade({
+  wide: 1000, resize(w) { W = w; BG = null; }, /* [w20] sân rộng theo màn hình */
   perks: [['dart', '🎯', 'Phi tiêu to', 'Big darts', 'Vùng chạm trúng rộng hơn', 'Wider hit area', 3, 40], ['time', '⏱️', 'Thêm giờ', 'Extra time', '+4 giây mỗi ván', '+4 seconds per run', 3, 50], ['combo', '🔗', 'Giữ nhịp', 'Steady hand', 'Chuỗi lâu mất hơn', 'Chains decay slower', 3, 60], ['lucky', '🍀', 'May mắn', 'Lucky', 'Nhiều bóng vàng hơn', 'More golden balloons', 3, 70]],
   coins: (s) => s / 25,
   goal: 250, W, H, modes: [['normal', 'Bình thường', 'Normal'], ['sniper', 'Bóng nhỏ', 'Tiny balloons']],
@@ -15,7 +16,7 @@ arcade({
   key(c, g, api) { if (c === 'Space' || c === 'Enter') shoot(g, g.cx, g.cy, api); },
   update(dt, g, api) { const k = api.held, vx = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0), vy = (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0) - (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0); g.cx = clamp(g.cx + vx * 320 * dt, 10, W - 10); g.cy = clamp(g.cy + vy * 320 * dt, 80, H - 10);
     g.time -= dt; g.elapsed += dt; g.slow = Math.max(0, g.slow - dt); const sp = g.slow > 0 ? 0.35 : 1;
-    g.spawnT -= dt; if (g.spawnT < 0) { g.spawnT = Math.max(0.22, 0.75 - g.elapsed / 120); spawn(g); if (Math.random() < Math.min(0.5, g.elapsed / 90)) spawn(g); }
+    g.spawnT -= dt; if (g.spawnT < 0) { g.spawnT = Math.max(0.22, 0.75 - g.elapsed / 120) * 360 / W; spawn(g); if (Math.random() < Math.min(0.5, g.elapsed / 90)) spawn(g); }
     for (const b of g.bs) { b.ph += dt * 2; b.y -= b.v * dt * sp; b.x += Math.sin(b.ph) * 18 * dt; }
     for (const b of g.bs) if (b.y < -b.r * 2 && !b.gone) { b.gone = true; if (b.k === 'n' || b.k === 'gold') { g.chain = Math.max(0, g.chain - 3); } }
     g.bs = g.bs.filter((b) => !b.gone); g.chainT -= dt; if (g.chainT < 0 && g.chain) { g.chain = Math.max(0, g.chain - 1); g.chainT = 0.4; }
@@ -25,8 +26,8 @@ arcade({
   idle(dt, g) { if (g.bs.length < 6 && Math.random() < dt * 2) spawn(g); for (const b of g.bs) { b.ph += dt * 2; b.y -= b.v * dt * 0.5; } g.bs = g.bs.filter((b) => b.y > -60 && b.k !== 'bomb'); },
   draw(ctx, g, api) { if (!BG || BG.c !== ctx) { const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fff3e0'); bg.addColorStop(1, '#ffe1ec'); BG = { g: bg, c: ctx }; } ctx.fillStyle = BG.g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(232,83,111,.06)'; for (let k = 0; k < W; k += 60) ctx.fillRect(k, 0, 30, H);
-    ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 7; k++) { const lx = 20 + k * 54; ctx.beginPath(); ctx.arc(lx, 34 + Math.sin(k * 1.7) * 4, 3.2, 0, 7); ctx.fill(); }
-    for (let k = 0; k < 9; k++) { ctx.fillStyle = k % 2 ? '#e8536f' : '#fff'; ctx.beginPath(); ctx.moveTo(k * 40, 0); ctx.lineTo(k * 40 + 40, 0); ctx.lineTo(k * 40 + 20, 26); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < W / 54; k++) { const lx = 20 + k * 54; ctx.beginPath(); ctx.arc(lx, 34 + Math.sin(k * 1.7) * 4, 3.2, 0, 7); ctx.fill(); }
+    for (let k = 0; k < W / 40; k++) { ctx.fillStyle = k % 2 ? '#e8536f' : '#fff'; ctx.beginPath(); ctx.moveTo(k * 40, 0); ctx.lineTo(k * 40 + 40, 0); ctx.lineTo(k * 40 + 20, 26); ctx.fill(); }
     ctx.fillStyle = '#c9a77a'; ctx.fillRect(0, H - 26, W, 26);
     for (const b of g.bs) { ctx.strokeStyle = 'rgba(53,45,92,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(b.x, b.y + b.r); ctx.quadraticCurveTo(b.x + Math.sin(b.ph) * 8, b.y + b.r + 20, b.x, b.y + b.r + 40); ctx.stroke();
       const c = b.k === 'gold' ? '#f2c14e' : b.k === 'bomb' ? '#4a4170' : b.k === 'ice' ? '#bfe6ff' : b.k === 'clock' ? '#9fe0c0' : b.c; { const gr = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.1, b.x, b.y, b.r * 1.05); gr.addColorStop(0, '#fff'); gr.addColorStop(0.28, c); gr.addColorStop(1, b.k === 'bomb' ? '#2a2445' : c); ctx.fillStyle = gr; } ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r * 0.86, b.r, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.12)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(b.x - 4, b.y + b.r + 4); ctx.lineTo(b.x + 4, b.y + b.r + 4); ctx.lineTo(b.x, b.y + b.r - 2); ctx.fill();

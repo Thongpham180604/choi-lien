@@ -1,9 +1,9 @@
 // Tìm Hình – hình mẫu hiện ở giữa bàn; ai chạm đúng nút có cùng HÌNH và cùng MÀU trước thì được điểm. Chạm sai bị khoá 1 giây. Ai đủ 7 điểm trước thắng hiệp.
 import { duel, Hub, T, icon } from './duel.js';
 let GR = null; // chuyển sắc nền dựng một lần
-const W = 360, H = 600, GOAL = 7, SH = ['circle', 'square', 'tri', 'star', 'heart', 'drop'], CO = ['#7b68c8', '#e8536f', '#3fb47a', '#f2a93c', '#4a8fe0', '#352d5c'];
+let W = 360; const H = 600, GOAL = 7, SH = ['circle', 'square', 'tri', 'star', 'heart', 'drop'], CO = ['#7b68c8', '#e8536f', '#3fb47a', '#f2a93c', '#4a8fe0', '#352d5c'];
 const P1K = ['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD'], P2K = ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL'];
-const btn = (i, k) => { const x = W / 2 + ((k % 3) - 1) * 108, y = H - 150 + ((k / 3) | 0) * 96; return i ? [W - x, H - y] : [x, y]; };
+const btn = (i, k) => { const x = W / 2 + ((k % 3) - 1) * Math.min(170, 108 * W / 360), y = H - 150 + ((k / 3) | 0) * 96; return i ? [W - x, H - y] : [x, y]; };
 function shape(ctx, s, x, y, r, c) { ctx.fillStyle = c; ctx.beginPath();
   if (s === 'circle') ctx.arc(x, y, r, 0, 7); else if (s === 'square') ctx.roundRect(x - r * 0.88, y - r * 0.88, r * 1.76, r * 1.76, r * 0.25);
   else if (s === 'tri') { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r * 0.8); ctx.lineTo(x - r, y + r * 0.8); }
@@ -19,6 +19,7 @@ function pick(g, i, k, api) { if (g.lock[i] > 0 || g.show < 0.25 || g.done) retu
   if (o[0] === g.tgt[0] && o[1] === g.tgt[1]) { g.sc[i]++; g.fx = { i, k, t: 0.3 }; api.P.burst(x, y, CO[o[1]], 16, 150, 0); api.sound.tone(880, 0.08, 'triangle', 0.08); if (api.cpu() && i === 0 && g.show < 0.7) Hub.unlock('eagle'); if (g.sc[i] >= GOAL) { g.done = true; if (api.cpu() && i === 0 && g.sc[1] === 0) Hub.unlock('perfect'); return api.point(i, g.sc[0] + ' – ' + g.sc[1]); } deal(g); }
   else { g.lock[i] = 1; api.sound.tone(160, 0.12, 'square', 0.06); Hub.vibrate && Hub.vibrate(30); } }
 duel({
+  wide: 900, resize(w) { W = w; GR = null; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 2,
   hint: (m) => (m === 'duo' ? T('Chạm nút giống hình mẫu cả HÌNH lẫn MÀU · P1 Q W E / A S D · P2 U I O / J K L', 'Tap the button matching both SHAPE and COLOUR · P1 Q W E / A S D · P2 U I O / J K L') : T('Chạm nút giống hình mẫu cả HÌNH lẫn MÀU (phím Q W E / A S D)', 'Tap the button matching both SHAPE and COLOUR (keys Q W E / A S D)')),
   init: () => ({ b: [[], []], sc: [0, 0], lock: [0, 0], tgt: [0, 0], cnt: 0 }),

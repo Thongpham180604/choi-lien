@@ -1,7 +1,7 @@
 // Né Tia Sáng – sàn đấu tròn đầy tia laser: tia quét, tia xoay, vòng sóng có khe hở. Kéo để di chuyển, nhặt ngọc, sống càng lâu càng tốt. Mỗi 15 giây một đợt mới khó hơn.
 import { arcade, Hub, T, text, bong, rand, irand, pick, clamp, hud, icons } from './arcade.js';
 import { layer, icon } from './kit.js';
-const W = 360, H = 600, CX = 180, CY = 330, AR = 160;
+let W = 360, CX = 180; const H = 600, CY = 330, AR = 160;
 const segDist = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
 function arena(c, W, H) { const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1c1838'); bg.addColorStop(1, '#2a2350'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
   c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 40; k++) { c.beginPath(); c.arc((k * 89.7) % W, (k * 131.3) % H, k % 6 ? 0.7 : 1.2, 0, 7); c.fill(); }
@@ -10,6 +10,7 @@ function arena(c, W, H) { const bg = c.createLinearGradient(0, 0, 0, H); bg.addC
   c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; for (let r = 40; r < AR; r += 40) { c.beginPath(); c.arc(CX, CY, r, 0, 7); c.stroke(); } for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.beginPath(); c.moveTo(CX + Math.cos(a) * 20, CY + Math.sin(a) * 20); c.lineTo(CX + Math.cos(a) * AR, CY + Math.sin(a) * AR); c.stroke(); }
   c.strokeStyle = 'rgba(201,191,240,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(CX, CY, AR, 0, 7); c.stroke(); }
 arcade({
+  wide: 1000, resize(w) { W = w; CX = w / 2; }, /* [w20] sân rộng theo màn hình */
   perks: [['heart', '❤️', 'Thêm tim', 'Extra heart', 'Thêm 1 tim mỗi ván', '1 more heart per run', 2, 120], ['small', '🔹', 'Nhỏ gọn', 'Compact', 'Thân nhỏ hơn 8%, khó trúng hơn', '8% smaller hitbox', 3, 70], ['sense', '👁️', 'Giác quan', 'Sixth sense', 'Cảnh báo tia sớm hơn 12%', 'Warnings last 12% longer', 3, 60]],
   coins: (s) => s / 10,
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],

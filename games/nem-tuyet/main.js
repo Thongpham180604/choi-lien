@@ -1,8 +1,9 @@
 // Ném Tuyết – mỗi bên một nửa sân tuyết với 3 ụ tuyết che chắn. Chạy né, nấp sau ụ, nặn đủ bóng rồi ném trúng đối thủ.
 import { duel, Hub, T } from './duel.js';
 import { bong, layer } from './kit.js';
-const W = 360, H = 600, R = 15, MID = H / 2, TOP = 44, BOT = H - 12, AMMO = 3;
-const FORTS = (side) => [70, 180, 290].map((x) => ({ x, y: side ? MID - 70 : MID + 70, hp: 4, side }));
+let W = 360; const H = 600, R = 15, MID = H / 2, TOP = 44, BOT = H - 12, AMMO = 3;
+const FORTXS = () => { const n = Math.max(3, Math.round(W / 120)); return Array.from({ length: n }, (_, i) => W / 2 + (i - (n - 1) / 2) * 110); }; // [w20] sân rộng: thêm ụ tuyết
+const FORTX = (side) => FORTXS().map((x) => ({ x, y: side ? MID - 70 : MID + 70, hp: 4, side }));
 function field(c, W, H) {
     const sky = c.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#dcecf8'); sky.addColorStop(0.5, '#f4f9fd'); sky.addColorStop(1, '#dcecf8'); c.fillStyle = sky; c.fillRect(0, 0, W, H);
     // gò tuyết lượn sóng + vệt bóng xanh nhạt cho có chiều sâu
@@ -15,10 +16,11 @@ function field(c, W, H) {
   c.fillStyle = 'rgba(255,255,255,.9)'; for (let k = 0; k < 60; k++) { c.beginPath(); c.arc((k * 61.7) % W, TOP + (k * 97.3) % (BOT - TOP), 1 + (k % 3) * 0.5, 0, 7); c.fill(); }
 }
 duel({
+  wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo để chạy, chạm nhanh để ném · nấp sau ụ tuyết · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to run, tap to throw · hide behind snow forts · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để chạy, chạm nhanh để ném · bóng tự nặn lại theo thời gian', 'Drag to run, tap to throw · snowballs refill over time')),
   init: () => ({ p: [], balls: [], forts: [], flakes: Array.from({ length: 40 }, () => [Math.random() * W, Math.random() * H, 1 + Math.random() * 2]) }),
-  round(g) { g.balls = []; g.forts = FORTS(0).concat(FORTS(1)); g.p = [{ x: W / 2, y: BOT - 40, vx: 0, ammo: AMMO, rl: 0, cd: 0, hit: 0 }, { x: W / 2, y: TOP + 40, vx: 0, ammo: AMMO, rl: 0, cd: 0, hit: 0 }]; },
+  round(g) { g.balls = []; g.forts = FORTX(0).concat(FORTX(1)); g.p = [{ x: W / 2, y: BOT - 40, vx: 0, ammo: AMMO, rl: 0, cd: 0, hit: 0 }, { x: W / 2, y: TOP + 40, vx: 0, ammo: AMMO, rl: 0, cd: 0, hit: 0 }]; },
   update(dt, g, ctl, api) { g.lv = api.lv;
     g.p.forEach((p, i) => { const c = ctl[i]; p.vx = c.x * 190; p.x = Math.max(R, Math.min(W - R, p.x + c.x * 190 * dt)); p.y = Math.max(i ? TOP + R : MID + 30, Math.min(i ? MID - 30 : BOT - R, p.y + c.y * 170 * dt));
       for (const f of g.forts) if (f.hp > 0) { const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy), rr = 22 + R; if (d < rr && d > 0) { p.x = f.x + dx / d * rr; p.y = f.y + dy / d * rr; } }

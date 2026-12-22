@@ -16,7 +16,7 @@ const mmss = (t) => { t = Math.floor(t); return Math.floor(t / 60) + ':' + Strin
           tick?(dt, s, ui), label?(mode, i), noUndo?, clone?(s), hint?(s, mode) -> chuỗi gợi ý dưới đáy,
           reveal?(s) -> chỉ số ô vừa lộ (sửa trực tiếp s) | { move } (đi hộ một nước) | null – nút Gợi ý, cellRect?(s, c) -> [x, y, w, h] để nhấp nháy ô gợi ý } */
 export function puzzle(cfg) {
-  const W = cfg.W, H = cfg.H, C = wideCanvas(W, H, { top: TOP, bot: BOT }), P = particles();
+  const W = cfg.W, H = cfg.H, C = wideCanvas(W, H, { top: TOP, bot: BOT, info: () => info() }), P = particles();
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   const clone = cfg.clone || ((s) => structuredClone(s));
@@ -25,6 +25,11 @@ export function puzzle(cfg) {
   const pm = () => { const p = (prog[mode] = prog[mode] || { done: [], cur: 0 }); p.st = p.st || {}; p.tm = p.tm || {}; return p; };
   const unlocked = () => { const d = pm().done; return Math.min(cfg.count(mode) - 1, d.length ? Math.max(...d) + 1 : 0); };
   const total = () => Object.values(prog).reduce((a, p) => a + (p.done || []).length, 0);
+  // [w20] thẻ thông tin cho cột bên khi màn hình nằm ngang
+  function info() { if (!s) return null; const md = MODES ? MODES.find((m) => m[0] === mode) : null, d = pm().done, par = cfg.par ? cfg.par(s, mode, lv) : 0, ck = typeof clock === 'number' ? clock : null;
+    const st = [[T('Nước đi', 'Moves'), moves]]; if (par) st.push([T('Chuẩn', 'Par'), par]); if (ck != null) st.push([T('Thời gian', 'Time'), Math.floor(ck / 60) + ':' + String(Math.floor(ck % 60)).padStart(2, '0')]); else st.push([T('Tổng đã giải', 'Total solved'), total()]);
+    return { title: Hub.meta && Hub.meta.name ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : '', mode: md ? T(md[1], md[2]) : '', lv: cfg.label ? cfg.label(mode, lv) : T('Màn ', 'Level ') + (lv + 1), done: d.length, n: cfg.count(mode), doneLabel: T('Đã giải', 'Solved'), stats: st,
+      badge: won ? T('✓ Đã giải xong!', '✓ Solved!') : d.includes(lv) ? T('★ Màn này đã giải', '★ Solved before') : '', badgeC: won ? '#3fb47a' : '#c99a2e', hint: cfg.hint ? cfg.hint(s, mode) : '' }; }
   const starsOf = (i) => pm().st[i] || (pm().done.includes(i) ? 1 : 0);
   const starSum = () => { let k = 0; for (let i = 0; i < cfg.count(mode); i++) k += starsOf(i); return k; };
   const parOf = () => (cfg.par ? cfg.par(s, mode, lv) : 0);

@@ -1,8 +1,9 @@
 // Bồi Bàn Thăng Bằng – Bông bưng chồng tách trên khay. Di chuyển để giữ chồng tách không đổ, phục vụ khách kịp lúc; mỗi lần phục vụ chồng tách cao thêm.
 import { arcade, Hub, T, text, panel, bong, rand, irand, clamp } from './arcade.js';
-const W = 360, H = 600, FLOOR = 470, TABLES = [48, 136, 224, 312], CUPC = ['#fff', '#ffe1ec', '#e3f1ff', '#e6f7e8', '#fff3d6', '#efe9ff'];
+let W = 360, TABLES = [48, 136, 224, 312]; const H = 600, FLOOR = 470, CUPC = ['#fff', '#ffe1ec', '#e3f1ff', '#e6f7e8', '#fff3d6', '#efe9ff'];
 function customer(g) { const free = TABLES.map((_, i) => i).filter((i) => !g.cust.some((c) => c.i === i) && Math.abs(TABLES[i] - g.x) > 60); if (!free.length) return; const i = free[irand(0, free.length - 1)], pat = Math.max(9, 20 - g.served * 0.25) * (g.mode === 'windy' ? 1.1 : 1); g.cust.push({ i, pat, max: pat, face: irand(0, 7), hold: 0 }); }
 arcade({
+  wide: 1000, resize(w) { W = w; const n = Math.max(4, Math.floor((w - 8) / 88)); TABLES = Array.from({ length: n }, (_, i) => w / 2 + (i - (n - 1) / 2) * 88); }, /* [w20] sân rộng: thêm bàn khách */
   perks: [['steady', '🧘', 'Tay vững', 'Steady hands', 'Chồng tách lắc ít hơn', 'Stack sways less', 4, 40], ['grip', '🧤', 'Khay chống trượt', 'Grip tray', 'Nghiêng nhiều hơn mới đổ', 'Can tilt further before falling', 3, 55], ['tray', '🍽️', 'Khay rộng', 'Wide tray', 'Ít bị xô đẩy', 'Fewer bumps and nudges', 3, 50], ['save', '🪄', 'Cứu nguy', 'Rescue', 'Đỡ chồng tách 1 lần mỗi ván', 'Catch the stack once per run', 2, 120]],
   coins: (s) => s / 24,
   goal: 150, W, H, modes: [['normal', 'Nhà hàng', 'Restaurant'], ['windy', 'Sân thượng gió', 'Windy terrace']],

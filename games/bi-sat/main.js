@@ -16,6 +16,7 @@ function simThrow(g, p, a) { const s = { jack: { ...g.jack }, bs: g.bs.map((b) =
 function evalS(s, p) { if (s.jack.out) return -5; const [w, n] = roundScore(s); const mine = s.bs.filter((b) => !b.out && b.p === p).map((b) => Math.hypot(b.x - s.jack.x, b.y - s.jack.y)); return (w === p ? n * 10 : -n * 10) - (mine.length ? Math.min(...mine) / 20 : 3); }
 let G;
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 150, angSpeed: 0.5,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => { G = { pts: [0, 0], round: 1, last: 0, lob: [0.8, 0.8], clk: 0 }; newRound(G); return G; },

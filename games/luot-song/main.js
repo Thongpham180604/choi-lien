@@ -1,10 +1,11 @@
 // Lướt Sóng – Bông lướt trên những con sóng. Giữ để nặng người lao dốc lấy đà, thả để bay qua đỉnh sóng. Tiếp nước êm đúng chiều dốc để được thưởng tốc độ và thêm giờ trước khi mặt trời lặn.
 import { arcade, Hub, T, text, bong, rand, clamp, hud } from './arcade.js';
-const W = 360, H = 600, G = 520, SX = 110, BASE = H * 0.64;
+let W = 360, SX = 110; const H = 600, G = 520, BASE = H * 0.64;
 const amp = (x) => 50 + Math.min(95, x / 450);
 const hy = (x) => BASE - amp(x) * (0.62 * Math.sin(x * 0.0105) + 0.38 * Math.sin(x * 0.0221 + 1.3));
-const ISLE = 12000, TY = new Float32Array(61);
+const ISLE = 12000; let TY = new Float32Array(61);
 arcade({
+  wide: 1100, resize(w) { W = w; SX = 110 + Math.round((w - 360) * 0.12); TY = new Float32Array(Math.ceil(w / 6) + 2); }, /* [w20] sân rộng theo màn hình */
   perks: [['sun', '☀️', 'Hoàng hôn dài', 'Long sunset', 'Thêm 3 giây mỗi ván', '+3 s per run', 3, 60], ['board', '🏄', 'Ván trơn', 'Slick board', 'Mất ít tốc độ hơn khi trượt', 'Lose less speed while riding', 3, 50], ['perfect', '✨', 'Tiếp nước khéo', 'Smooth landing', 'Vùng "Hoàn hảo" rộng hơn', 'Wider "Perfect" landing window', 3, 70]],
   coins: (s) => s / 10,
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['storm', 'Biển động', 'Stormy']],

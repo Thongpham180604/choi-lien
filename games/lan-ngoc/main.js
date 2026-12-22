@@ -1,12 +1,13 @@
 // Lặn Ngọc – lặn xuống đáy biển nhặt vỏ sò, ngọc trai, rương báu. Càng sâu càng quý nhưng tốn dưỡng khí; phải ngoi lên thuyền mới tính điểm. Mỗi ngày 3 lần lặn.
 import { arcade, Hub, T, text, panel, bong, rand, clamp } from './arcade.js';
-const W = 360, H = 600, SURF = 120, DEPTH = 3200, SY = 230;
+let W = 360; const H = 600, SURF = 120, DEPTH = 3200, SY = 230;
 const ITEM = { shell: { v: 5, w: 1, e: '🐚' }, star: { v: 12, w: 1, e: '⭐' }, coin: { v: 20, w: 1, e: '🪙' }, oyster: { v: 45, w: 1, e: '🦪' }, gem: { v: 70, w: 1, e: '💎' }, chest: { v: 220, w: 3, e: '🧰' } };
 function world(g) { g.items = []; g.mobs = []; g.rocks = [];
   for (let y = SURF + 200; y < DEPTH; y += rand(55, 90)) { const d = y / DEPTH, r = Math.random(); let k = 'shell'; if (d > 0.75 && r < 0.08) k = 'chest'; else if (d > 0.5 && r < 0.22) k = 'gem'; else if (d > 0.3 && r < 0.42) k = 'oyster'; else if (r < 0.6) k = 'coin'; else if (r < 0.8) k = 'star'; g.items.push({ k, x: rand(24, W - 24), y, ph: rand(0, 6) }); }
   for (let y = SURF + 500; y < DEPTH; y += rand(120, 200) / (g.mode === 'night' ? 1.3 : 1)) { const d = y / DEPTH; g.mobs.push({ k: Math.random() < 0.65 - d * 0.3 ? 'jelly' : 'eel', x: rand(30, W - 30), y, by: y, vx: (Math.random() < 0.5 ? -1 : 1) * rand(30, 60) * (1 + d), ph: rand(0, 6), hit: 0 }); }
   for (let y = SURF + 300; y < DEPTH; y += rand(160, 260)) g.rocks.push({ x: Math.random() < 0.5 ? rand(-10, 40) : rand(W - 40, W + 10), y, r: rand(20, 36) }); }
 arcade({
+  wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   perks: [['tank', '🫧', 'Bình dưỡng khí', 'Air tank', '+5 giây dưỡng khí', '+5 seconds of air', 5, 40], ['fins', '🦶', 'Chân vịt', 'Fins', 'Bơi nhanh hơn', 'Swim faster', 4, 45], ['bag', '🎒', 'Túi lưới', 'Net bag', '+2 chỗ trong túi', '+2 bag slots', 4, 50], ['lamp', '🔦', 'Đèn lặn', 'Dive lamp', 'Nhìn xa hơn chỗ tối', 'See further in the dark', 3, 60]],
   coins: (s) => s / 30,
   goal: 200, live: (g) => Math.floor(g.banked * (g.mode === 'night' ? 1.5 : 1)), W, H, modes: [['normal', 'Ban ngày', 'Daytime'], ['night', 'Lặn đêm', 'Night dive']],

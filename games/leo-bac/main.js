@@ -1,9 +1,10 @@
 // Leo Bậc Thang – cầu thang vô tận rẽ trái rẽ phải. Chạm bên trái hoặc bên phải để bước đúng hướng trước khi thanh thời gian cạn. Càng cao càng nhanh, mỗi 100 bậc một bầu trời mới.
 import { arcade, Hub, T, text, bong, irand, clamp, hud } from './arcade.js';
-const W = 360, H = 600, SW = 64, SH = 22, DX = 42, DY = 34, PY = 420;
+let W = 360; const H = 600, SW = 64, SH = 22, DX = 42, DY = 34, PY = 420;
 const SKY = [['#bfe6ff', '#fdf4ff', 'Bầu trời', 'Sky'], ['#ffd2b0', '#fff0e0', 'Hoàng hôn', 'Sunset'], ['#3d3570', '#8a6fb8', 'Đêm sao', 'Starry night'], ['#141230', '#2c2650', 'Vũ trụ', 'Space'], ['#2a1f4a', '#5a2f6a', 'Tinh vân', 'Nebula']];
 function more(g) { while (g.st.length < g.i + 40) { const last = g.st[g.st.length - 1]; let d = Math.random() < 0.62 ? last.d : -last.d; if (Math.abs(last.c + d) > 3) d = -d; g.st.push({ c: last.c + d, d, coin: Math.random() < 0.14 }); } }
 arcade({
+  wide: 1000, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   perks: [['time', '⏳', 'Bền sức', 'Stamina', 'Mỗi bước hồi thêm 6% thời gian', 'Each step refills 6% more time', 3, 50], ['guard', '🪂', 'Dù cứu hộ', 'Parachute', 'Bước sai được tha 1 lần', 'Forgive one misstep', 2, 140], ['coin', '🪙', 'Túi xu', 'Coin pouch', 'Xu trên bậc đáng giá gấp đôi', 'Coins on steps are worth double', 1, 120]],
   coins: (s, g) => s / 10 + g.coins,
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['fast', 'Thần tốc', 'Turbo']],

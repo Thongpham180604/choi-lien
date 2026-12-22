@@ -1,9 +1,10 @@
 // Đấu Con Quay – hai con quay trong lòng chảo. Kéo để lái, chạm để lao tới (tốn vòng quay). Văng khỏi chảo hoặc hết vòng quay là thua hiệp.
 import { duel, Hub, T, icon } from './duel.js';
 const GC = {}; // gradient tĩnh: tạo một lần, không cấp phát mỗi khung hình
-const W = 360, H = 600, CX = W / 2, CY = H / 2, R = 160, TR = 20;
+let W = 360, CX = W / 2; const H = 600, CY = H / 2, R = 160, TR = 20;
 const COL = ['#7b68c8', '#e8536f'];
 duel({
+  wide: 1000, resize(w) { W = w; CX = w / 2; for (const k in GC) delete GC[k]; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo để lái · chạm để lao tới · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to steer · tap to dash · P1 W A S D + Space · P2 arrows + Enter') : T('Kéo để lái, chạm để lao · đẩy máy văng khỏi chảo!', 'Drag to steer, tap to dash · knock the CPU out!')),
   init: () => ({ t: [], hits: 0 }),

@@ -1,10 +1,11 @@
 // Cướp Cờ – lẻn sang sân đối thủ, giật lá cờ rồi chạy về nhà. Ở sân nhà bạn có thể chạm bắt đối thủ để đưa họ về vạch xuất phát. Chạm nhanh để bứt tốc (có thời gian hồi).
 import { duel, Hub, T } from './duel.js';
 import { bong } from './kit.js';
-const W = 360, H = 600, R = 15, MID = H / 2, TOP = 36, BOT = H - 10;
-const BUSH = [[70, 210], [290, 210], [180, 250], [70, 390], [290, 390], [180, 350]];
+let W = 360; const H = 600, R = 15, MID = H / 2, TOP = 36, BOT = H - 10;
+const BUSH0 = [[70, 210], [290, 210], [180, 250], [70, 390], [290, 390], [180, 350]], BUSH = BUSH0.map((b) => b.slice());
 const home = (i) => ({ x: W / 2, y: i ? TOP + 30 + 64 : BOT - 30 - 64 }); // xuất phát trước vòng bảo vệ cờ (không đứng đè lên cờ nhà)
 duel({
+  wide: 800, resize(w) { W = w; BUSH.forEach((b, i) => { b[0] = BUSH0[i][0] * w / 360; }); }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 3,
   hint: (m) => (m === 'duo' ? T('Kéo để chạy, chạm nhanh để bứt tốc · mang cờ đối thủ về sân nhà · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to run, tap to sprint · bring the enemy flag home · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để chạy, chạm nhanh để bứt tốc · mang cờ đối thủ về sân nhà', 'Drag to run, tap to sprint · bring the enemy flag home')),
   init: () => ({ p: [], flags: [] }),

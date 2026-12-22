@@ -15,6 +15,7 @@ function edgePos(th) { return [CX + Math.cos(th) * (RR + 4), CY + Math.sin(th) *
 function simShot(g, from, ang, pow) { const s = { sh: { x: from[0], y: from[1], vx: Math.cos(ang) * (110 + pow * 400), vy: Math.sin(ang) * (110 + pow * 400), r: SR, m: 1.5 }, ms: g.ms.map((m) => ({ ...m })), got: [], clk: 0 }; for (let k = 0; k < 900; k++) if (!step(s, 1 / 120)) break; for (const m of s.ms) if (!m.out && !inRing(m)) { m.out = true; s.got.push(m); } return { n: s.got.length, stay: inRing(s.sh), sh: s.sh }; }
 let G;
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.9,
   names: (i, mode) => (mode === 'duo' ? T('Người ', 'Player ') + (i + 1) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => (G = { ms: setup(), sh: null, th: [Math.PI / 2, -Math.PI / 2], from: null, keep: false, got: [], pts: [0, 0], run: 0, clk: 0 }),

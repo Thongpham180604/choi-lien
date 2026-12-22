@@ -1,6 +1,6 @@
 // Lô Cốt Xoay – tháp pháo xoay 360° giữa màn hình, quái kéo tới từng đợt. Hết đợt chọn 1 trong 3 nâng cấp, mỗi 5 đợt có trùm.
 import { arcade, Hub, T, text, panel, rand, irand, clamp, pick, shuffle } from './arcade.js';
-const W = 360, H = 600, CX = 180, CY = 330, R0 = 26;
+let W = 360, CX = 180; const H = 600, CY = 330, R0 = 26;
 const UP = [
   ['dmg', '💥', 'Đạn mạnh', 'Heavy rounds', '+30% sát thương', '+30% damage'],
   ['rate', '⚡', 'Bắn nhanh', 'Rapid fire', '+22% tốc bắn', '+22% fire rate'],
@@ -17,7 +17,7 @@ function waveList(g) { const w = g.wave, n = 6 + w * 3 + (g.mode === 'swarm' ? w
   for (let i = 0; i < n; i++) { const r = Math.random(); let k = 'n'; if (g.mode === 'swarm' ? r < 0.55 : r < 0.12 + w * 0.025) k = 'fast'; else if (w >= 3 && r < 0.72 && Math.random() < 0.2 + w * 0.015) k = 'tank'; else if (w >= 2 && Math.random() < 0.18) k = 'split'; L.push(k); }
   if (w % 5 === 0) L.push('boss'); return L; }
 function mob(g, k, x, y) { const K = KIND[k], s = 1 + (g.wave - 1) * 0.12 + Math.max(0, g.wave - 8) ** 2 * 0.03 + Math.max(0, g.wave - 18) ** 2.4 * 0.08, a = Math.atan2(y - CY, x - CX); g.es.push({ k, x, y, hp: K.hp * s * (k === 'boss' ? 1 + g.wave * 0.12 : 1), max: K.hp * s * (k === 'boss' ? 1 + g.wave * 0.12 : 1), sp: K.sp * (1 + Math.min(0.6, g.wave * 0.03)), r: K.r, a, wob: rand(0, 6), hit: 0 }); }
-function edge() { const a = rand(0, Math.PI * 2), d = 360; return [CX + Math.cos(a) * d, CY + Math.sin(a) * d]; }
+function edge() { const a = rand(0, Math.PI * 2), d = Math.max(360, Math.hypot(W / 2, H / 2) + 30); return [CX + Math.cos(a) * d, CY + Math.sin(a) * d]; }
 function startWave(g) { g.queue = waveList(g); g.spawnT = 0.6; g.shieldLeft = g.shieldMax; g.banner = 1.6; }
 function offer(g) { const pool = shuffle(UP.filter((u) => !(u[0] === 'heal' && g.hp >= g.maxhp) && !(u[0] === 'multi' && g.multi >= 5) && !(u[0] === 'drone' && g.drones >= 4))); g.cards = pool.slice(0, 3); g.pickT = 0; }
 function apply(g, id) { if (id === 'dmg') g.dmg *= 1.3; if (id === 'rate') g.rate *= 1.22; if (id === 'multi') g.multi++; if (id === 'pierce') g.pierce++; if (id === 'heal') g.hp = g.maxhp; if (id === 'maxhp') { g.maxhp += 3; g.hp += 3; } if (id === 'slow') g.slowR += 45; if (id === 'drone') g.drones++; if (id === 'crit') g.crit += 0.12; g.taken.push(id); }
@@ -31,6 +31,7 @@ function field() {
   return (FIELD = c);
 }
 arcade({
+  wide: 1000, resize(w) { W = w; CX = w / 2; FIELD = null; TUR = null; }, /* [w20] sân rộng theo màn hình */
   perks: [['dmg', '💥', 'Nòng thép', 'Steel barrel', '+12% sát thương gốc', '+12% base damage', 5, 40], ['rate', '⚡', 'Cơ cấu nạp', 'Autoloader', '+8% tốc bắn gốc', '+8% base fire rate', 5, 45], ['hp', '❤️', 'Vỏ dày', 'Thick hull', '+2 máu khởi đầu', '+2 starting HP', 4, 50], ['shield', '🔰', 'Khiên đợt', 'Wave shield', 'Chặn 1 đòn mỗi đợt', 'Blocks 1 hit per wave', 3, 80]],
   coins: (s, g) => s / 30 + (g ? g.wave * 2 : 0),
   goal: 300, W, H, modes: [['normal', 'Phòng thủ', 'Defense'], ['swarm', 'Bầy đàn', 'Swarm']],
@@ -81,14 +82,14 @@ arcade({
     text(ctx, String(g.total || 0), 18, 64, 22, '#352d5c', 'left', 900); text(ctx, T('Đợt ', 'Wave ') + g.wave, W - 18, 64, 18, '#352d5c', 'right', 900);
     if (g.banner > 0 && !g.cards) { ctx.globalAlpha = Math.min(1, g.banner); text(ctx, (g.wave % 5 === 0 ? T('TRÙM · ', 'BOSS · ') : '') + T('Đợt ', 'Wave ') + g.wave, CX, 170, 30, g.wave % 5 === 0 ? '#e8536f' : '#7b68c8', 'center', 900); ctx.globalAlpha = 1; }
     if (g.cards) { ctx.fillStyle = 'rgba(53,45,92,.55)'; ctx.fillRect(0, 0, W, H); text(ctx, T('Chọn nâng cấp', 'Pick an upgrade'), CX, 150, 24, '#fff', 'center', 900);
-      g.cards.forEach((u, i) => { const y = 180 + i * 110, sel = (g.sel || 0) === i; panel(ctx, 30, y, W - 60, 96, 16, sel ? '#fff7d6' : '#fff'); if (sel) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(30, y, W - 60, 96, 16); ctx.stroke(); }
-        text(ctx, u[1], 66, y + 58, 30, '#000', 'center', 900); text(ctx, T(u[2], u[3]), 100, y + 42, 18, '#352d5c', 'left', 900); text(ctx, T(u[4], u[5]), 100, y + 68, 13, '#6b6490', 'left', 700); text(ctx, String(i + 1), W - 48, y + 30, 13, '#9aa0b5', 'right', 900); }); } }
+      ctx.save(); ctx.translate((W - 360) / 2, 0); const W0 = W; W = 360; g.cards.forEach((u, i) => { const y = 180 + i * 110, sel = (g.sel || 0) === i; panel(ctx, 30, y, W - 60, 96, 16, sel ? '#fff7d6' : '#fff'); if (sel) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(30, y, W - 60, 96, 16); ctx.stroke(); }
+        text(ctx, u[1], 66, y + 58, 30, '#000', 'center', 900); text(ctx, T(u[2], u[3]), 100, y + 42, 18, '#352d5c', 'left', 900); text(ctx, T(u[4], u[5]), 100, y + 68, 13, '#6b6490', 'left', 700); text(ctx, String(i + 1), W - 48, y + 30, 13, '#9aa0b5', 'right', 900); }); W = W0; ctx.restore(); } }
 });
 function kill(g, e, api) { if (e.dead) return; e.dead = true; g.kills++; g.score += KIND[e.k].pts; api.P.burst(e.x, e.y, KIND[e.k].c, e.k === 'boss' ? 40 : 10, 160, 260); Hub.sound.tone(e.k === 'boss' ? 160 : 420, e.k === 'boss' ? 0.4 : 0.05, 'triangle', 0.06);
   if (e.k === 'split') for (let i = 0; i < 2; i++) { mob(g, 'fast', e.x + rand(-8, 8), e.y + rand(-8, 8)); }
   if (e.k === 'boss') { api.shake(10); g.fx.push({ x: e.x, y: e.y, s: T('Hạ trùm!', 'Boss down!'), t: 0, c: '#e8536f' }); }
   if (g.kills >= 500) Hub.unlock('kill500'); }
-function pickAt(g, x, y, api) { if (g.pickT < 0.35) return; for (let i = 0; i < g.cards.length; i++) { const yy = 180 + i * 110; if (x > 30 && x < W - 30 && y > yy && y < yy + 96) { choose(g, i, api); return; } } }
+function pickAt(g, x, y, api) { if (g.pickT < 0.35) return; for (let i = 0; i < g.cards.length; i++) { const yy = 180 + i * 110, cx = x - (W - 360) / 2; if (cx > 30 && cx < 330 && y > yy && y < yy + 96) { choose(g, i, api); return; } } }
 function choose(g, i, api) { if (!g.cards || !g.cards[i] || g.pickT < 0.35) return; apply(g, g.cards[i][0]); g.cards = null; g.sel = 0; startWave(g); Hub.sound.tone(990, 0.1, 'triangle', 0.08); }
 
 function heartIc(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y + s * 0.9); ctx.bezierCurveTo(x - s * 1.3, y, x - s * 0.7, y - s * 0.95, x, y - s * 0.3); ctx.bezierCurveTo(x + s * 0.7, y - s * 0.95, x + s * 1.3, y, x, y + s * 0.9); ctx.fill(); }

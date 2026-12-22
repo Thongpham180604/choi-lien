@@ -1,9 +1,10 @@
 // Lăn Cầu Tuyết – quả cầu tuyết lăn xuống dốc, lăn qua tuyết để to dần. To hơn vật cản thì nghiền nát nó, nhỏ hơn thì vỡ mất một mảng. Lăn được bao xa?
 import { arcade, Hub, T, text, rand, irand, clamp } from './arcade.js';
-const W = 360, H = 600, BY = 210; // cầu ở trên, vật cản trồi lên từ dưới – nhìn thấy trước ~390px
+let W = 360; const H = 600, BY = 210; // cầu ở trên, vật cản trồi lên từ dưới – nhìn thấy trước ~390px
 const KIND = { tree: [18, '🌲', 3], rock: [13, '🪨', 2], man: [16, '⛄', 4], cabin: [42, '🏠', 15], flag: [9, '🚩', 1], pile: [0, '', 0], ski: [11, '⛷️', 5] };
 let SNOW = null;
 arcade({
+  wide: 900, resize(w) { W = w; SNOW = null; }, /* [w20] sân rộng theo màn hình */
   perks: [['start', '❄️', 'Cầu khởi đầu', 'Head start', 'Bắt đầu với cầu tuyết to hơn', 'Start with a bigger snowball', 4, 40], ['grip', '🧤', 'Lái mượt', 'Smooth steering', 'Đánh lái nhanh hơn 10%', 'Steer 10% faster', 3, 50], ['armor', '🧊', 'Tuyết nén', 'Packed snow', 'Va chạm mất ít tuyết hơn', 'Lose less snow in crashes', 3, 70], ['magnet', '🌨️', 'Hút tuyết', 'Snow magnet', 'Đống tuyết cho thêm 25% kích thước', 'Snow piles give 25% more size', 3, 60]],
   coins: (s, g) => s / 12 + g.smashN / 2,
   goal: 120, W, H, modes: [['normal', 'Dốc tuyết', 'Snowy slope'], ['storm', 'Bão tuyết', 'Blizzard']],
@@ -15,7 +16,7 @@ arcade({
     if (g.mode === 'storm') { g.windT -= dt; if (g.windT < 0) { g.windT = rand(2, 4); g.wind = rand(-1, 1) * 90; } g.x += g.wind * dt; }
     g.x = clamp(g.x, g.r, W - g.r);
     g.v = Math.min(520, 150 + g.r * 3.2 + g.d / 400); const dy = g.v * dt; g.d += dy; g.rot += dy / g.r; g.r += dt * 0.25; g.r = Math.min(g.r, 90);
-    while (g.gen < g.d + H) { g.gen += rand(40, 90) * (1 - Math.min(0.45, g.d / 60000)); const roll = Math.random(), diff = Math.min(1, g.d / 30000);
+    while (g.gen < g.d + H) { g.gen += rand(40, 90) * (1 - Math.min(0.45, g.d / 60000)) * Math.min(1, 420 / W); const roll = Math.random(), diff = Math.min(1, g.d / 30000);
       const kind = roll < (g.d < 4000 ? 0.45 : 0.3) ? 'pile' : roll < 0.55 ? 'tree' : roll < 0.7 ? 'rock' : roll < 0.8 ? 'man' : roll < 0.88 ? 'flag' : roll < 0.95 ? 'ski' : 'cabin';
       const sc = kind === 'pile' ? 1 : Math.min(1, 0.6 + g.d / 8000) + diff * 1.8 + (g.r > 30 ? (g.r - 30) / 40 : 0); g.obs.push({ k: kind, x: rand(20, W - 20), y: g.gen, s: KIND[kind][0] * sc * rand(0.85, 1.2), pr: rand(10, 22), vx: kind === 'ski' ? rand(-60, 60) : 0 }); }
     for (const o of g.obs) { if (o.vx) { o.x += o.vx * dt; if (o.x < 15 || o.x > W - 15) o.vx *= -1; } const sy = BY - (g.d - o.y); if (o.hit || Math.abs(sy - BY) > g.r + 50) continue;

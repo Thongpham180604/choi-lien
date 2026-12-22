@@ -1,8 +1,9 @@
 // Bông Leo Tường – bám tường mà leo, chạm để bật sang tường đối diện, chạm giữa không trung để quay đầu. Né gai, né chim, nhặt xu.
 import { arcade, Hub, T, text, bong, rand, irand, pick, clamp, icon, hud } from './arcade.js';
-const W = 360, H = 600, WL = 34, WR = W - 34, PY = 430, R = 15;
+let W = 360, WL = 34, WR = W - 34; const H = 600, PY = 430, R = 15; // [w20] sân rộng: khe leo giữ 360, hai bức tường dày ra hai bên
 const wx = (s) => (s ? WR - R : WL + R);
 arcade({
+  wide: 1100, resize(w) { W = w; WL = (w - 360) / 2 + 34; WR = w - WL; },
   perks: [['shield', '🛡️', 'Khiên', 'Shield', 'Bắt đầu với 1 khiên đỡ đòn', 'Start with a shield that absorbs a hit', 2, 100], ['magnet', '🧲', 'Nam châm', 'Magnet', 'Hút xu từ xa hơn', 'Pull coins from farther away', 3, 50], ['calm', '🐢', 'Bình tĩnh', 'Steady', 'Tốc độ ban đầu chậm hơn 6%', 'Start 6% slower', 3, 60]],
   coins: (s, g) => s / 8 + g.coins,
   W, H, modes: [['day', 'Ban ngày', 'Day'], ['night', 'Ban đêm', 'Night']],
@@ -15,8 +16,8 @@ arcade({
     if (g.dir) { g.j += g.dir * dt / 0.32; if (g.j <= 0 || g.j >= 1) { g.j = clamp(g.j, 0, 1); g.s = g.j > 0.5 ? 1 : 0; g.dir = 0; g.sq = 0.4; Hub.sound.tone(300, 0.03, 'sine', 0.05); } }
     const px = WL + R + (WR - WL - 2 * R) * g.j, air = g.dir !== 0, arc = air ? Math.sin(g.j * Math.PI) * 26 : 0, py = PY - arc; g.px = px; g.py = py;
     g.gen -= g.v * dt; if (g.gen <= 0) { const diff = Math.min(1, g.h / 18000); g.gen = rand(150, 240) * (1.1 - diff * 0.35);
-      const r = Math.random(); if (r < 0.62) { const o = { t: 'spike', s: irand(0, 1), y: -80, h: rand(50, 90 + diff * 50) }; g.obs.push(o); g.gen = Math.max(g.gen, o.h + 60); } else if (r < 0.62 + 0.2 + diff * 0.1 * (g.mode === 'night' ? 2 : 1)) g.obs.push({ t: 'bird', x: rand(90, W - 90), y: -40, vx: pick([-1, 1]) * rand(50, 90 + diff * 60) });
-      if (Math.random() < 0.55) { const n = irand(3, 5), x0 = rand(90, W - 90); for (let k = 0; k < n; k++) g.items.push({ t: Math.random() < 0.05 ? 'star' : 'coin', x: x0, y: -120 - k * 26 }); } }
+      const r = Math.random(); if (r < 0.62) { const o = { t: 'spike', s: irand(0, 1), y: -80, h: rand(50, 90 + diff * 50) }; g.obs.push(o); g.gen = Math.max(g.gen, o.h + 60); } else if (r < 0.62 + 0.2 + diff * 0.1 * (g.mode === 'night' ? 2 : 1)) g.obs.push({ t: 'bird', x: rand(WL + 56, WR - 56), y: -40, vx: pick([-1, 1]) * rand(50, 90 + diff * 60) });
+      if (Math.random() < 0.55) { const n = irand(3, 5), x0 = rand(WL + 56, WR - 56); for (let k = 0; k < n; k++) g.items.push({ t: Math.random() < 0.05 ? 'star' : 'coin', x: x0, y: -120 - k * 26 }); } }
     for (const o of g.obs) { o.y += g.v * dt; if (o.t === 'bird') { o.x += o.vx * dt; if (o.x < WL + 30 || o.x > WR - 30) o.vx = -o.vx; } }
     for (const it of g.items) { it.y += g.v * dt; const d = Math.hypot(it.x - px, it.y - py); if (d < g.mag + 20) { it.x += (px - it.x) * Math.min(1, dt * 8); it.y += (py - it.y) * Math.min(1, dt * 8); } if (d < R + 10) { it.got = true; if (it.t === 'star') { g.shield++; Hub.sound.play('bonus'); api.P.text(px, py - 30, '🛡️ +1', '#4a8fe0'); } else { g.coins++; Hub.sound.tone(990, 0.04, 'triangle', 0.06); if (g.coins >= 50) Hub.unlock('c50'); } } }
     g.items = g.items.filter((i) => !i.got && i.y < H + 40); g.obs = g.obs.filter((o) => o.y < H + 120 && !o.gone);
@@ -29,7 +30,7 @@ arcade({
     if (night) { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 24; k++) ctx.fillRect((k * 97) % W, ((k * 53 + g.h * 0.1) % H), 2, 2); } else { ctx.fillStyle = 'rgba(255,255,255,.8)'; for (let k = 0; k < 4; k++) { const y = ((k * 170 + g.h * 0.25) % (H + 100)) - 50; ctx.beginPath(); ctx.arc(110 + k * 50 % 140, y, 22, 0, 7); ctx.arc(140 + k * 50 % 140, y - 8, 26, 0, 7); ctx.arc(170 + k * 50 % 140, y, 20, 0, 7); ctx.fill(); } }
     const boff = g.h % 30;
     for (const [x0, x1, side] of [[0, WL, 0], [WR, W, 1]]) { const w = x1 - x0; ctx.fillStyle = night ? '#4a4170' : '#c9b8e8'; ctx.fillRect(x0, 0, w, H);
-      ctx.fillStyle = night ? '#3a3260' : '#b3a0dc'; for (let y = -30 + boff, r = Math.floor(g.h / 30); y < H; y += 30, r--) { ctx.fillRect(x0, y, w, 2.5); const sh = (r & 1) ? w / 2 : 0; for (let bx = x0 - w + sh; bx < x1; bx += w) if (bx > x0 && bx < x1) ctx.fillRect(bx, y, 2.5, 30); }
+      ctx.fillStyle = night ? '#3a3260' : '#b3a0dc'; for (let y = -30 + boff, r = Math.floor(g.h / 30); y < H; y += 30, r--) { ctx.fillRect(x0, y, w, 2.5); const sh = (r & 1) ? 17 : 0; for (let bx = (side ? x0 : x1 - 34 * Math.ceil(w / 34)) - 34 + sh; bx < x1; bx += 34) if (bx > x0 && bx < x1) ctx.fillRect(bx, y, 2.5, 30); }
       ctx.fillStyle = night ? 'rgba(255,255,255,.06)' : 'rgba(255,255,255,.35)'; for (let y = -30 + boff; y < H; y += 30) ctx.fillRect(x0 + 2, y + 3, w - 4, 2);
       const eg = ctx.createLinearGradient(side ? x0 : x1, 0, side ? x0 + 8 : x1 - 8, 0); eg.addColorStop(0, night ? 'rgba(0,0,0,.35)' : 'rgba(80,60,140,.28)'); eg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = eg; ctx.fillRect(side ? x0 : x1 - 8, 0, 8, H); }
     for (const o of g.obs) { if (o.t === 'spike') { const x = o.s ? WR : WL, d = o.s ? -1 : 1; ctx.fillStyle = '#e8536f'; ctx.beginPath(); for (let y = o.y; y < o.y + o.h; y += 14) { ctx.moveTo(x, y); ctx.lineTo(x + d * 14, y + 7); ctx.lineTo(x, y + 14); } ctx.fill(); ctx.fillStyle = '#ff9aae'; ctx.beginPath(); for (let y = o.y; y < o.y + o.h; y += 14) { ctx.moveTo(x, y + 1); ctx.lineTo(x + d * 13, y + 7); ctx.lineTo(x, y + 6); } ctx.fill(); ctx.fillStyle = '#9e2f48'; ctx.fillRect(side0(x, d), o.y, 3, o.h); }

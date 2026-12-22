@@ -1,6 +1,6 @@
 // Đua Xe Mini – hai xe đồ chơi đua 3 vòng trên đường đua nhìn từ trên xuống. Kéo theo hướng muốn chạy (kéo xa = ga mạnh). Ra khỏi đường thì xe chậm hẳn. Mỗi chặng một đường đua mới.
 import { duel, Hub, T } from './duel.js';
-const W = 360, H = 600, HW = 30, LAPS = 3, CR = 10;
+let W = 360; const H = 600, HW = 30, LAPS = 3, CR = 10;
 const TRACKS = [
   [[180, 540], [300, 520], [320, 420], [260, 330], [310, 230], [300, 100], [180, 70], [60, 100], [50, 220], [110, 300], [50, 400], [70, 520]],
   [[180, 545], [320, 500], [310, 380], [200, 350], [300, 250], [320, 120], [220, 70], [140, 160], [60, 80], [40, 250], [150, 300], [50, 420], [60, 530]],
@@ -17,10 +17,11 @@ function car(ctx, c, col) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a)
   ctx.fillStyle = '#2a2240'; ctx.beginPath(); ctx.roundRect(-14, -7, 3, 14, 1); ctx.fill(); // cánh gió
   ctx.fillStyle = 'rgba(180,220,255,.9)'; ctx.beginPath(); ctx.roundRect(1, -4.5, 5, 9, 2); ctx.fill(); ctx.fillStyle = '#fff6c8'; ctx.beginPath(); ctx.arc(13, -4, 1.6, 0, 7); ctx.arc(13, 4, 1.6, 0, 7); ctx.fill(); ctx.restore(); }
 duel({
+  wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 2,
   hint: (m) => (m === 'duo' ? T('Kéo theo hướng muốn chạy · ' + LAPS + ' vòng · P1 W A S D · P2 mũi tên', 'Drag the way you want to drive · ' + LAPS + ' laps · P1 WASD · P2 arrows') : T('Kéo theo hướng muốn chạy, kéo xa để ga mạnh · ' + LAPS + ' vòng', 'Drag the way you want to drive, further = faster · ' + LAPS + ' laps')),
   init: () => ({ n: 0, c: [], tr: TRACKS[0] }),
-  round(g) { g.tr = TRACKS[g.n++ % TRACKS.length]; const [a, b] = g.tr, ang = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(ang), ny = Math.cos(ang);
+  round(g) { g.tr = TRACKS[g.n++ % TRACKS.length].map(([x, y]) => [W / 2 + (x - 180) * Math.min(W / 360, 1.9), y]); /* [w20] sân rộng: kéo giãn đường đua theo chiều ngang */ const [a, b] = g.tr, ang = Math.atan2(b[1] - a[1], b[0] - a[0]), nx = -Math.sin(ang), ny = Math.cos(ang);
     g.c = [0, 1].map((i) => ({ x: a[0] + nx * (i ? -12 : 12) - Math.cos(ang) * 10, y: a[1] + ny * (i ? -12 : 12) - Math.sin(ang) * 10, a: ang, v: 0, next: 1, lap: 0, off: 0 })); g.time = 0; },
   update(dt, g, ctl, api) { g.lv = api.lv; g.time += dt; const tr = g.tr;
     g.c.forEach((c, i) => { const k = ctl[i], m = Math.min(1, Math.hypot(k.x, k.y)); if (m > 0.15) { const ta = Math.atan2(k.y, k.x); let d = ta - c.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; c.a += Math.max(-4.2 * dt, Math.min(4.2 * dt, d)) * Math.min(1, 0.4 + c.v / 150); }

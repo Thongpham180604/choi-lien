@@ -43,6 +43,7 @@ function dart(ctx, x, y, col, s = 1, stuck = true) { ctx.save(); ctx.translate(x
   ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(11, 17); ctx.lineTo(20, 18); ctx.lineTo(15.5, 26); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(11, 17); ctx.lineTo(16, 18.3); ctx.lineTo(13.2, 22); ctx.closePath(); ctx.fill();
   ctx.restore(); }
 const api = turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'point', touchLift: 60,
   names: (i, mode) => (mode === 'duo' ? T('Người ', 'Player ') + (i + 1) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => (G = { rem: [301, 301], left: 0, start: 0, darts: [], fly: null, t: 0, turnPts: 0, last: '', best: [0, 0] }),

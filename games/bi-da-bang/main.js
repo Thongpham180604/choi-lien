@@ -17,6 +17,7 @@ function launch(g, p, a) { const sp = 90 + a.pow * 150; g.stones.push({ x: HX + 
 function evalPos(g, p) { const [w, n] = endScore(g); let v = w === p ? n * 10 : w === 1 - p ? -n * 10 : 0; for (const s of g.stones) if (!s.out && s.p === p) { const d = Math.hypot(s.x - HX, s.y - HY); if (d < R12 + SR) v += (R12 - d) / 30; else if (s.y > HY && s.y < HOG && Math.abs(s.x - HX) < 40) v += 0.6; } return v; }
 let G;
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.18,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => (G = { stones: [], end: 0, thrown: [0, 0], pts: [0, 0], hammer: 1, spin: [1, 1], clack: 0, sweepT: 0, hist: [] }),
