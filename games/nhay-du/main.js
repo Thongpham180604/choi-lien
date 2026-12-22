@@ -1,10 +1,11 @@
 // Nhảy Dù – rơi tự do xuyên qua các vòng, tránh chim và mây giông, bung dù càng muộn càng nhiều điểm rồi đáp trúng hồng tâm.
 import { arcade, Hub, T, text, panel, bong, rand, clamp } from './arcade.js';
-const W = 360, H = 600, PY = 210, FALL = 300, CHUTE = 78;
+let W = 360; const H = 600, PY = 210, FALL = 300, CHUTE = 78;
 function build(g) { g.rings = []; g.obs = []; let x = W / 2; for (let y = 700; y < g.depth - 500; y += rand(170, 250)) { x = clamp(x + rand(-110, 110), 50, W - 50); g.rings.push({ x, y, gold: Math.random() < 0.12, hit: 0 }); }
   const dens = g.mode === 'storm' ? 1.5 : 1; for (let y = 1100; y < g.depth - 600; y += rand(260, 420) / dens) { const k = Math.random() < (g.mode === 'storm' ? 0.45 : 0.2) ? 'storm' : 'bird'; g.obs.push({ k, x: rand(30, W - 30), y, vx: k === 'bird' ? (Math.random() < 0.5 ? -1 : 1) * rand(40, 80) * (1 + y / g.depth) : 0, ph: rand(0, 6) }); }
   g.target = rand(70, W - 70); }
 arcade({
+  wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   perks: [['agile', '🦅', 'Lượn nhanh', 'Agile', 'Di chuyển ngang nhanh hơn', 'Faster sideways movement', 4, 40], ['magnet', '🧲', 'Vòng to', 'Big rings', 'Vòng dễ chui hơn', 'Rings are easier to pass', 3, 50], ['chute', '🪂', 'Dù tốt', 'Better chute', 'Bung muộn vẫn an toàn, lái dễ hơn', 'Safer late opening, better steering', 3, 70], ['alt', '⛰️', 'Bay cao hơn', 'Higher jump', 'Độ cao khởi đầu +15%', '+15% starting altitude', 4, 60]],
   coins: (s) => s / 18,
   goal: 150, live: (g) => Math.floor(g.score * (g.mode === 'storm' ? 1.5 : 1)), W, H, modes: [['normal', 'Trời quang', 'Clear sky'], ['storm', 'Giông bão', 'Storm']],

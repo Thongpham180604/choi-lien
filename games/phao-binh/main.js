@@ -1,6 +1,6 @@
 // Pháo Binh Đồi – hai xe pháo trên đồi, thay phiên chỉnh góc, lực và chọn đạn. Tính cả gió! Nổ làm sập đất, xe trượt theo. Ai cạn máu trước là thua.
 import { turns, Hub, T, text, COLS } from './turns.js';
-const W = 400, H = 440, GRV = 380, HP = 150;
+let W = 400; const H = 440, GRV = 380, HP = 150;
 const WEAP = [['💣', 'Thường', 'Shell', 30, 26, 99], ['🔱', 'Ba nòng', 'Triple', 15, 18, 2], ['⛏️', 'Đào đất', 'Digger', 16, 44, 2], ['☄️', 'Hạng nặng', 'Heavy', 50, 32, 1]];
 function terrain(seed) { let s = seed; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280); const a = [r() * 6, r() * 6, r() * 6], h = new Float32Array(W); const mid = 0.5 + r() * 0.25;
   for (let x = 0; x < W; x++) { const u = x / W; h[x] = H - (110 + Math.sin(u * 3.1 + a[0]) * 40 + Math.sin(u * 7.3 + a[1]) * 18 + Math.sin(u * 13 + a[2]) * 6 + Math.exp(-((u - mid) ** 2) / 0.02) * 90); } return h; }
@@ -14,6 +14,7 @@ function aimTip(ctx, t, A, W, H) { if (A.state !== 'aim' || !A.human() || A.drag
   ctx.font = '800 11px ' + FONTX; const hw = Math.min(W - 16, ctx.measureText(hs).width + 24), a = Math.min(1, (t % 6) * 3, (3 - t % 6) * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(43,33,72,.8)'; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, H - 96, hw, 24, 12); ctx.fill(); text(ctx, hs, W / 2, H - 80, 11, '#fff', 'center', 800); ctx.globalAlpha = 1; }
 const FONTX = '"Be Vietnam Pro",system-ui,sans-serif';
 turns({
+  wide: 800, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   aimHint: false,
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.8, touchLift: 0,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),

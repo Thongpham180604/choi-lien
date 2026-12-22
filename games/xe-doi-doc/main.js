@@ -1,9 +1,10 @@
 // Xe Đồi Dốc – lái chiếc xe nhỏ băng qua đồi núi trập trùng. Giữ ga để leo, nhả/phanh để giữ thăng bằng khi bay. Nhặt can xăng kẻo hết xăng, đừng để xe lật ngửa!
 import { arcade, Hub, T, text, rand, clamp } from './arcade.js';
-const W = 360, H = 600;
+let W = 360; const H = 600;
 function hgt(g, x) { const s = g.seed, k = Math.min(2.2, Math.max(0, x - 300) / 12000); return 400 - (Math.sin(x * 0.004 + s) * (60 + k * 50) + Math.sin(x * 0.0105 + s * 2) * (28 + k * 40) + Math.sin(x * 0.023 + s * 3) * (8 + k * 14)) * Math.min(1, x / 500); }
 const slope = (g, x) => Math.atan2(hgt(g, x + 4) - hgt(g, x - 4), 8);
 arcade({
+  wide: 1100, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   perks: [['engine', '⚙️', 'Động cơ', 'Engine', 'Lực kéo +8%', '+8% power', 4, 50], ['tank', '⛽', 'Bình xăng', 'Fuel tank', 'Xăng +15%', '+15% fuel', 4, 50], ['grip', '🛞', 'Lốp bám', 'Grippy tyres', 'Leo dốc đứng tốt hơn', 'Climb steep hills better', 3, 60], ['cage', '🧰', 'Khung chống lật', 'Roll cage', 'Lật xe 1 lần vẫn chạy tiếp', 'Survive one flip per run', 1, 300]],
   coins: (s, g) => s / 15 + g.coins,
   goal: 100, W, H, modes: [['hills', 'Đồi xanh', 'Green hills'], ['moon', 'Mặt trăng', 'The Moon']],

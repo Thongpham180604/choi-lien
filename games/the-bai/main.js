@@ -107,8 +107,21 @@ const EV = [
   ['🧙', 'Ông Lão', 'Old Sage', 'Ông lão đề nghị rèn giũa một lá bài cho bạn.', 'A sage offers to improve one of your cards.', [['Nâng cấp ngẫu nhiên', 'Upgrade a random card', (g) => { const c = shuffle(g.deck.filter((x) => !x.u))[0]; if (c) c.u = 1; }], ['Từ chối', 'Decline', () => {}]]],
   ['🎪', 'Gánh Xiếc', 'Circus', 'Trả 50 vàng để học một tuyệt chiêu hiếm.', 'Pay 50 gold to learn a rare trick.', [['Trả 50 vàng', 'Pay 50 gold', (g, st) => { if (g.gold < 50) return; g.gold -= 50; const rp = pool(st).filter((id) => C[id][4] >= 1); g.deck.push({ id: pick(rp.length ? rp : pool(st)), u: rp.length ? 0 : 1 }); }], ['Đi tiếp', 'Leave', () => {}]]],
   ['🍄', 'Nấm Lạ', 'Strange Mushroom', 'Ăn thử? +6 máu tối đa nhưng bị lẫn một lá Tia Lửa.', 'Eat it? +6 max HP but you learn Spark.', [['Ăn', 'Eat', (g) => { g.mhp += 6; g.hp += 6; g.deck.push({ id: 'spark', u: 0 }); }], ['Thôi', 'No', () => {}]]]];
+// [w20] màn hình ngang: hai bên khung bài là mặt bàn phiêu lưu (vẽ sẵn theo bề rộng, mỗi khung chỉ 1 lệnh drawImage)
+let SIDE = null;
+function sideBg(ctx, FW, H, OX) { const sc = Math.min(2, ctx.getTransform().a || 1); if (!SIDE || SIDE.w !== FW || SIDE.sc !== sc) { const c = document.createElement('canvas'); c.width = Math.ceil(FW * sc); c.height = Math.ceil(H * sc); const x = c.getContext('2d'); x.scale(sc, sc);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1a1430'); g.addColorStop(0.6, '#261d45'); g.addColorStop(1, '#2e2250'); x.fillStyle = g; x.fillRect(0, 0, FW, H);
+    let sd = 11; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < FW / 4; i++) { x.globalAlpha = 0.12 + rnd() * 0.45; x.fillStyle = rnd() < 0.3 ? '#f2c14e' : '#d6cff0'; x.beginPath(); x.arc(rnd() * FW, rnd() * H * 0.8, 0.5 + rnd() * 1.1, 0, 7); x.fill(); } x.globalAlpha = 1;
+    for (const [cx, cy, r, col] of [[OX * 0.45, H * 0.3, 160, 'rgba(161,123,232,.16)'], [FW - OX * 0.45, H * 0.62, 170, 'rgba(232,83,111,.12)'], [OX * 0.6, H * 0.85, 120, 'rgba(242,193,78,.10)'], [FW - OX * 0.6, H * 0.18, 120, 'rgba(90,216,208,.08)']]) { const gg = x.createRadialGradient(cx, cy, 0, cx, cy, r); gg.addColorStop(0, col); gg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gg; x.fillRect(0, 0, FW, H); }
+    const card = (cx, cy, a, col) => { x.save(); x.translate(cx, cy); x.rotate(a); x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.roundRect(-30, -40, 64, 88, 9); x.fill(); x.fillStyle = col; x.beginPath(); x.roundRect(-32, -44, 64, 88, 9); x.fill(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 2; x.beginPath(); x.roundRect(-26, -38, 52, 76, 6); x.stroke(); x.fillStyle = 'rgba(255,255,255,.22)'; x.beginPath(); x.moveTo(0, -18); x.lineTo(14, 0); x.lineTo(0, 18); x.lineTo(-14, 0); x.closePath(); x.fill(); x.restore(); };
+    if (OX > 90) { const cols = ['#6c58bf', '#e8536f', '#3fb47a', '#f2a93c', '#4a8fe0']; for (let k = 0; k < 5; k++) { card(OX * 0.5 - 50 + k * 22, H * 0.72 - Math.abs(k - 2) * 6, (k - 2) * 0.16, cols[k]); card(FW - OX * 0.5 - 40 + k * 20, H * 0.32 - Math.abs(k - 2) * 6, (k - 2) * 0.14, cols[4 - k]); } }
+    const v1 = x.createLinearGradient(0, 0, OX, 0); v1.addColorStop(0, 'rgba(8,5,20,.55)'); v1.addColorStop(1, 'rgba(8,5,20,0)'); x.fillStyle = v1; x.fillRect(0, 0, OX, H); const v2 = x.createLinearGradient(FW - OX, 0, FW, 0); v2.addColorStop(0, 'rgba(8,5,20,0)'); v2.addColorStop(1, 'rgba(8,5,20,.55)'); x.fillStyle = v2; x.fillRect(FW - OX, 0, OX, H);
+    x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(OX - 3, 0, 3, H); x.fillRect(FW - OX, 0, 3, H);
+    SIDE = { c, w: FW, sc }; }
+  ctx.drawImage(SIDE.c, 0, 0, FW, H); }
 idle({
-  W, H, version: 1,
+  W, H, version: 1, center: 1100, side: sideBg,
   init: () => ({ g: null, asc: 0, unl: 0, runs: 0, wins: 0, kills: 0, plays: 0, best: 0 }),
   tick() {}, score: (st) => st.wins * 100 + st.best,
   click(id, st, ui, api) { const g = st.g; G = g;

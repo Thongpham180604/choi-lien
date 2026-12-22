@@ -1,9 +1,26 @@
 // Lăn Cầu Tuyết – quả cầu tuyết lăn xuống dốc, lăn qua tuyết để to dần. To hơn vật cản thì nghiền nát nó, nhỏ hơn thì vỡ mất một mảng. Lăn được bao xa?
 import { arcade, Hub, T, text, rand, irand, clamp } from './arcade.js';
-const W = 360, H = 600, BY = 210; // cầu ở trên, vật cản trồi lên từ dưới – nhìn thấy trước ~390px
+let W = 360; const H = 600, BY = 210; // cầu ở trên, vật cản trồi lên từ dưới – nhìn thấy trước ~390px
 const KIND = { tree: [18, '🌲', 3], rock: [13, '🪨', 2], man: [16, '⛄', 4], cabin: [42, '🏠', 15], flag: [9, '🚩', 1], pile: [0, '', 0], ski: [11, '⛷️', 5] };
-let SNOW = null;
+let SNOW = null, SLOPE = null; const PINES = {};
+// [w20] dốc tuyết liền mạch theo chiều dọc: nền xanh nhạt hai mép, mô tuyết có bóng, vệt trượt, lấp lánh
+function slope() { if (SLOPE && SLOPE.w === W) return SLOPE.c; const S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#cfdcf3'); g.addColorStop(0.14, '#eef4ff'); g.addColorStop(0.5, '#fbfdff'); g.addColorStop(0.86, '#eef4ff'); g.addColorStop(1, '#cfdcf3'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let sd = 5; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const wrap = (fn, y, h) => { fn(y); if (y < h) fn(y + H); if (y > H - h) fn(y - H); };
+  for (let i = 0; i < W * H / 7000; i++) { const bx = r() * W, by = r() * H, rx = 26 + r() * 46, ry = 7 + r() * 9; wrap((yy) => { x.fillStyle = 'rgba(140,172,226,.16)'; x.beginPath(); x.ellipse(bx + 3, yy + ry * 0.55, rx, ry, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.ellipse(bx - 2, yy - ry * 0.25, rx * 0.85, ry * 0.7, 0, 0, 7); x.fill(); }, by, 30); }
+  x.strokeStyle = 'rgba(150,178,224,.22)'; x.lineWidth = 1.4; for (let i = 0; i < W / 40; i++) { const tx = r() * W, a = (r() - 0.5) * 0.25; x.beginPath(); for (let yy = 0; yy <= H; yy += 20) x.lineTo(tx + Math.sin(yy * 0.012 + i) * 10 + yy * a * 0.1, yy); x.stroke(); }
+  for (let i = 0; i < W * H / 900; i++) { const px = r() * W, py = r() * H; x.fillStyle = r() < 0.5 ? 'rgba(170,198,245,.55)' : 'rgba(255,255,255,.95)'; x.fillRect(px, py, 1.4, 1.4); }
+  SLOPE = { c, w: W }; return c; }
+// cây thông có tuyết phủ (vẽ sẵn theo cỡ)
+function pineS(ctx, x, y, sz) { const k = Math.round(sz * 10); let c = PINES[k]; if (!c) { const S = 2, w = 34 * sz, h = 46 * sz; c = document.createElement('canvas'); c.width = Math.ceil(w * S); c.height = Math.ceil(h * S); const q = c.getContext('2d'); q.scale(S * sz, S * sz);
+    q.fillStyle = 'rgba(60,90,120,.18)'; q.beginPath(); q.ellipse(19, 43, 13, 3, 0, 0, 7); q.fill(); q.fillStyle = '#7a5a3e'; q.fillRect(15, 34, 4, 8);
+    for (let t = 0; t < 3; t++) { const ty = 4 + t * 10, tw = 9 + t * 4; const gg = q.createLinearGradient(17 - tw, 0, 17 + tw, 0); gg.addColorStop(0, '#2f7a5c'); gg.addColorStop(1, '#1f5944'); q.fillStyle = gg; q.beginPath(); q.moveTo(17, ty); q.lineTo(17 + tw, ty + 16); q.lineTo(17 - tw, ty + 16); q.closePath(); q.fill();
+      q.fillStyle = '#f4f8ff'; q.beginPath(); q.moveTo(17, ty); q.lineTo(17 + tw * 0.55, ty + 8); q.quadraticCurveTo(17, ty + 11, 17 - tw * 0.55, ty + 8); q.closePath(); q.fill(); }
+    PINES[k] = c; }
+  ctx.drawImage(c, x - 17 * sz, y - 20 * sz, 34 * sz, 46 * sz); }
 arcade({
+  wide: 900, resize(w) { W = w; SNOW = null; }, /* [w20] sân rộng theo màn hình */
   perks: [['start', '❄️', 'Cầu khởi đầu', 'Head start', 'Bắt đầu với cầu tuyết to hơn', 'Start with a bigger snowball', 4, 40], ['grip', '🧤', 'Lái mượt', 'Smooth steering', 'Đánh lái nhanh hơn 10%', 'Steer 10% faster', 3, 50], ['armor', '🧊', 'Tuyết nén', 'Packed snow', 'Va chạm mất ít tuyết hơn', 'Lose less snow in crashes', 3, 70], ['magnet', '🌨️', 'Hút tuyết', 'Snow magnet', 'Đống tuyết cho thêm 25% kích thước', 'Snow piles give 25% more size', 3, 60]],
   coins: (s, g) => s / 12 + g.smashN / 2,
   goal: 120, W, H, modes: [['normal', 'Dốc tuyết', 'Snowy slope'], ['storm', 'Bão tuyết', 'Blizzard']],
@@ -15,7 +32,7 @@ arcade({
     if (g.mode === 'storm') { g.windT -= dt; if (g.windT < 0) { g.windT = rand(2, 4); g.wind = rand(-1, 1) * 90; } g.x += g.wind * dt; }
     g.x = clamp(g.x, g.r, W - g.r);
     g.v = Math.min(520, 150 + g.r * 3.2 + g.d / 400); const dy = g.v * dt; g.d += dy; g.rot += dy / g.r; g.r += dt * 0.25; g.r = Math.min(g.r, 90);
-    while (g.gen < g.d + H) { g.gen += rand(40, 90) * (1 - Math.min(0.45, g.d / 60000)); const roll = Math.random(), diff = Math.min(1, g.d / 30000);
+    while (g.gen < g.d + H) { g.gen += rand(40, 90) * (1 - Math.min(0.45, g.d / 60000)) * Math.min(1, 420 / W); const roll = Math.random(), diff = Math.min(1, g.d / 30000);
       const kind = roll < (g.d < 4000 ? 0.45 : 0.3) ? 'pile' : roll < 0.55 ? 'tree' : roll < 0.7 ? 'rock' : roll < 0.8 ? 'man' : roll < 0.88 ? 'flag' : roll < 0.95 ? 'ski' : 'cabin';
       const sc = kind === 'pile' ? 1 : Math.min(1, 0.6 + g.d / 8000) + diff * 1.8 + (g.r > 30 ? (g.r - 30) / 40 : 0); g.obs.push({ k: kind, x: rand(20, W - 20), y: g.gen, s: KIND[kind][0] * sc * rand(0.85, 1.2), pr: rand(10, 22), vx: kind === 'ski' ? rand(-60, 60) : 0 }); }
     for (const o of g.obs) { if (o.vx) { o.x += o.vx * dt; if (o.x < 15 || o.x > W - 15) o.vx *= -1; } const sy = BY - (g.d - o.y); if (o.hit || Math.abs(sy - BY) > g.r + 50) continue;
@@ -29,19 +46,18 @@ arcade({
     if (g.r < 6.5) api.end(g.total, { title: T('Cầu tuyết tan mất rồi!', 'Your snowball crumbled!'), lines: [T('Quãng đường: ', 'Distance: ') + Math.floor(m) + ' m', T('Nghiền nát: ', 'Smashed: ') + g.smashN, T('To nhất: ', 'Biggest: ') + Math.round(g.big)] }); },
   idle(dt, g) { g.rot += dt * 2; },
   draw(ctx, g, api) {
-    if (!SNOW) { SNOW = ctx.createLinearGradient(0, 0, W, 0); SNOW.addColorStop(0, '#dfe9f9'); SNOW.addColorStop(0.18, '#f6f9ff'); SNOW.addColorStop(0.82, '#f6f9ff'); SNOW.addColorStop(1, '#dfe9f9'); }
-    ctx.fillStyle = SNOW; ctx.fillRect(0, 0, W, H);
+    // [w20] dốc tuyết vẽ sẵn (mô đất, vệt trượt, lấp lánh) cuộn liền mạch theo quãng đường – 2 lệnh drawImage mỗi khung
+    const tile = slope(), off = g.d % H; ctx.drawImage(tile, 0, off - H, W, H); ctx.drawImage(tile, 0, off, W, H);
     // lấp lánh tuyết trôi theo quãng đường + rặng thông mờ hai mép dốc
     for (let k = 0; k < 26; k++) { const y = ((k * 89 + g.d) % (H + 20)) - 10, x = (k * 137) % W, tw = 0.35 + 0.65 * Math.abs(Math.sin(api.t * 2 + k)); ctx.fillStyle = 'rgba(160,190,240,' + (tw * 0.55).toFixed(2) + ')'; ctx.fillRect(x, y, 2, 2); }
-    ctx.fillStyle = 'rgba(70,120,110,.16)'; for (let k = 0; k < 9; k++) { const y = ((k * 83 + g.d) % (H + 80)) - 40; for (const sx of [6 + (k % 2) * 8, W - 6 - (k % 2) * 8]) { ctx.beginPath(); ctx.moveTo(sx - 10, y + 16); ctx.lineTo(sx, y - 12); ctx.lineTo(sx + 10, y + 16); ctx.fill(); } }
+    for (let k = 0; k < 9; k++) { const y = ((k * 83 + g.d) % (H + 80)) - 40, sz = 0.8 + (k % 3) * 0.22; for (const sx of [8 + (k % 2) * 10, W - 8 - (k % 2) * 10]) pineS(ctx, sx, y, sz); }
     ctx.strokeStyle = 'rgba(150,175,215,.25)'; ctx.lineWidth = 2; for (let k = 0; k < 14; k++) { const y = ((k * 53 + g.d * 1) % (H + 60)) - 30; ctx.beginPath(); ctx.moveTo((k * 97) % W, y); ctx.lineTo((k * 97) % W + 30, y + 6); ctx.stroke(); }
     g.trail.push([g.x, g.d]); if (g.trail.length > 90) g.trail.shift(); ctx.strokeStyle = 'rgba(176,196,232,.55)'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = g.r * 1.3; ctx.beginPath(); g.trail.forEach(([tx, td], i) => { const ty = BY - (g.d - td); i ? ctx.lineTo(tx, ty) : ctx.moveTo(tx, ty); }); ctx.lineTo(g.x, BY); ctx.stroke(); ctx.lineCap = 'butt';
-    const list = g.obs.filter((o) => !o.hit).map((o) => ({ o, y: BY - (g.d - o.y) })).filter((q) => q.y > -60 && q.y < H + 60).sort((a, b) => a.y - b.y);
-    for (const { o, y } of list) { if (o.k === 'pile') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(o.x, y, o.pr, o.pr * 0.55, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#d5e2f5'; ctx.lineWidth = 2; ctx.stroke(); continue; }
+    for (const o of g.obs) { if (o.hit) continue; const y = BY - (g.d - o.y); if (y < -60 || y > H + 60) continue; /* [w20] vật cản sinh theo thứ tự quãng đường → đã xếp sẵn, không cấp phát mảng mỗi khung */ if (o.k === 'pile') { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(o.x, y, o.pr, o.pr * 0.55, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#d5e2f5'; ctx.lineWidth = 2; ctx.stroke(); continue; }
       const can = g.r > o.s * 1.08; ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.ellipse(o.x + 3, y + o.s * 0.5, o.s * 0.8, o.s * 0.3, 0, 0, 7); ctx.fill(); sprite(ctx, o.k, o.x, y, o.s, api.t + o.x);
       if (!can) { ctx.strokeStyle = 'rgba(232,83,111,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.x, y, o.s * 0.95, 0, 7); ctx.stroke(); } }
     ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.ellipse(g.x + 4, BY + g.r * 0.85, g.r, g.r * 0.3, 0, 0, 7); ctx.fill();
-    const gr = ctx.createRadialGradient(g.x - g.r * 0.35, BY - g.r * 0.4, g.r * 0.1, g.x, BY, g.r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, g.stun > 0 ? '#ffd5de' : '#cfdcf2'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(g.x, BY, g.r, 0, 7); ctx.fill();
+    const gr = ctx.createRadialGradient(g.x - g.r * 0.35, BY - g.r * 0.4, g.r * 0.1, g.x, BY, g.r); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, g.stun > 0 ? '#ffd5de' : '#cfdcf2'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(g.x, BY, g.r, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(120,150,210,.35)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.ellipse(g.x - g.r * 0.38, BY - g.r * 0.45, g.r * 0.22, g.r * 0.13, -0.6, 0, 7); ctx.fill();
     ctx.fillStyle = 'rgba(150,170,210,.45)'; for (let k = 0; k < 5; k++) { const a = g.rot + k * 1.3; const px = g.x + Math.cos(a) * g.r * 0.6, py = BY + Math.sin(a * 0.7) * g.r * 0.5; ctx.beginPath(); ctx.arc(px, py, g.r * 0.08, 0, 7); ctx.fill(); }
     for (const f of g.fl) text(ctx, f.s, f.x, f.y - f.t * 40, 13, '#352d5c', 'center', 900);
     if (g.mode === 'storm') { ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 40; k++) { const x = ((k * 71 + api.t * (g.wind * 2 + 30)) % W + W) % W, y = ((k * 113 + api.t * 200) % H); ctx.fillRect(x, y, 2, 2); } if (Math.abs(g.wind) > 20) text(ctx, (g.wind < 0 ? '◀◀ ' : '') + T('Gió', 'Wind') + (g.wind > 0 ? ' ▶▶' : ''), W / 2, 90, 13, '#4a8fe0', 'center', 900); }

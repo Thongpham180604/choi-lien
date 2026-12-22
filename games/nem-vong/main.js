@@ -12,6 +12,7 @@ function aimTip(ctx, t, A, W, H) { if (A.state !== 'aim' || !A.human() || A.drag
   ctx.font = '800 11px ' + FONTX; const hw = Math.min(W - 16, ctx.measureText(hs).width + 24), a = Math.min(1, (t % 6) * 3, (3 - t % 6) * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(43,33,72,.8)'; ctx.beginPath(); ctx.roundRect(W / 2 - hw / 2, H - 96, hw, 24, 12); ctx.fill(); text(ctx, hs, W / 2, H - 80, 11, '#fff', 'center', 800); ctx.globalAlpha = 1; }
 const FONTX = '"Be Vietnam Pro",system-ui,sans-serif';
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   aimHint: false,
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.4,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),

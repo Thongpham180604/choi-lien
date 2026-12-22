@@ -1,11 +1,12 @@
 // Máy Gắp Thú – kéo để chỉnh vị trí móc, thả tay để móc hạ xuống gắp. Gắp trúng tâm thì chắc tay hơn! Sưu tầm đủ 24 bé thú bông, từ thường tới huyền thoại.
 import { arcade, Hub, T, text, panel, rand, irand, pick, clamp, hud } from './arcade.js';
-const W = 360, H = 600, L = 22, R = 338, TOP = 96, FLOOR = 470, CH = [L, 92], RAIL = 112;
+let W = 360, R = 338; const H = 600, L = 22, TOP = 96, FLOOR = 470, CH = [L, 92], RAIL = 112;
 const RAR = [[10, '#c9c3dd', 'Thường', 'Common'], [25, '#4a8fe0', 'Hiếm', 'Rare'], [60, '#9b59d6', 'Sử thi', 'Epic'], [150, '#f2c14e', 'Huyền thoại', 'Legendary']];
 const P = [['🐻', 0], ['🐰', 0], ['🐱', 0], ['🐶', 0], ['🐷', 0], ['🐸', 0], ['🐥', 0], ['🐮', 0], ['🐼', 1], ['🦊', 1], ['🐨', 1], ['🐵', 1], ['🐯', 1], ['🐧', 1], ['🐢', 2], ['🦁', 2], ['🐙', 2], ['🦉', 2], ['🐬', 2], ['🦋', 2], ['🦄', 3], ['🐲', 3], ['🐳', 3], ['🌟', 3]];
 function roll(g) { const r = Math.random(), lk = g.luck, rare = g.mode === 'rare'; const t = r < 0.02 + lk * 0.01 + (rare ? 0.04 : 0) ? 3 : r < 0.1 + lk * 0.025 + (rare ? 0.1 : 0) ? 2 : r < 0.34 + lk * 0.03 + (rare ? 0.12 : 0) ? 1 : 0; const opts = P.map((p, i) => [p, i]).filter(([p]) => p[1] === t); return pick(opts)[1]; }
-function fill(g) { while (g.pz.length < 15) { const k = roll(g); g.pz.push({ k, x: rand(CH[1] + 26, R - 26), y: rand(FLOOR - 160, FLOOR - 100), r: [24, 22, 21, 19][P[k][1]] + rand(-2, 2), vy: 0, vx: 0 }); } }
+function fill(g) { while (g.pz.length < Math.round(15 * (R - L) / 316)) { const k = roll(g); g.pz.push({ k, x: rand(CH[1] + 26, R - 26), y: rand(FLOOR - 160, FLOOR - 100), r: [24, 22, 21, 19][P[k][1]] + rand(-2, 2), vy: 0, vx: 0 }); } }
 arcade({
+  wide: 760, resize(w) { W = w; R = w - 22; }, /* [w20] sân rộng theo màn hình */
   perks: [['grip', '🦾', 'Móc chắc', 'Strong claw', 'Móc giữ chặt hơn 8%', 'Claw grips 8% tighter', 3, 60], ['token', '🎟️', 'Thêm lượt', 'Extra tokens', 'Thêm 2 lượt gắp mỗi ván', '+2 tries per run', 3, 70], ['luck', '🍀', 'May mắn', 'Lucky', 'Thú hiếm xuất hiện nhiều hơn', 'More rare plushies appear', 3, 80]],
   coins: (s) => s / 5, startOnTap: true,
   W, H, modes: [['normal', 'Máy thường', 'Classic'], ['rare', 'Máy hiếm', 'Rare machine']],

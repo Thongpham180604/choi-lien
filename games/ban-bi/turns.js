@@ -7,9 +7,12 @@ const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 export const COLS = ['#7b68c8', '#e8536f'];
 export function turns(cfg) {
-  const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H, mode0 = cfg.aimMode || 'pull';
+  const C = cfg.wide ? wideCanvas(cfg.W, cfg.H, cfg.wide, (w) => { pendW = w; if (g && state === 'ready') reset(); }) : canvas(cfg.W, cfg.H), P = particles(), H = cfg.H, mode0 = cfg.aimMode || 'pull';
+  let W = cfg.W, pendW = W, OX = 0, SIDE = null; // [w20] sân co giãn: W là chiều rộng sân hiện tại (thẻ/bảng điểm tự canh giữa theo W)
+  // cfg.center: bàn/sân cố định giữ nguyên ở giữa, hai bên màn hình rộng được nối dài bằng nền của chính sân (kéo giãn mép + tối dần) hoặc cfg.side(ctx, x0, w, H, g, t)
+  function setFW() { if (!cfg.wide || pendW === W + 2 * OX) return; if (cfg.center) { OX = (pendW - W) / 2; SIDE = null; C.setW(pendW); return; } W = pendW; C.setW(W); if (cfg.resize) cfg.resize(W, api); }
   // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
-  { let told = false; const tip = () => { if (told || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
+  { let told = false; const tip = () => { if (told || cfg.wide || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
     setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
@@ -19,7 +22,7 @@ export function turns(cfg) {
   const cpu = () => mode !== 'duo', human = () => !cpu() || cur === 0;
   const name = (i) => (cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1));
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter'].includes(c)) return begin(); if (state === 'aim' && human() && ['Space', 'Enter'].includes(c)) fire(); if (cfg.key) cfg.key(c, g, api); });
-  const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * (W + 2 * OX) - OX, y: (e.clientY - r.top) / r.height * H }; };
   const lift = (e) => (e.pointerType === 'touch' ? (cfg.touchLift ?? 46) : 0);
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') return begin(); ptrHeld = true; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
     if (state !== 'aim' || !human()) return; const p = at(e);
@@ -31,7 +34,7 @@ export function turns(cfg) {
   const up = () => { ptrHeld = false; if (!drag) return; const d = drag; drag = null; if (state !== 'aim' || !human()) return; if (mode0 === 'point' || (d.on && aim.pow > 0.06)) fire(); };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', () => { ptrHeld = false; drag = null; });
   function clampAim() { if (cfg.clamp) cfg.clamp(aim, g, cur, api); }
-  function reset() { g = cfg.init(mode, api); state = 'ready'; tg = 0; cur = 0; P.clear(); msg = ''; drag = null; }
+  function reset() { setFW(); g = cfg.init(mode, api); state = 'ready'; tg = 0; cur = 0; P.clear(); msg = ''; drag = null; }
   function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } startTurn(cfg.first ? cfg.first(g) : 0); }
   function startTurn(i) { cur = i; state = 'aim'; aim = Object.assign({}, cfg.aim0 ? cfg.aim0(g, i, api) : { ang: -Math.PI / 2, pow: 0.5 }); clampAim(); if (cfg.start) cfg.start(g, i, api); aiT = 0; aiTo = null; Hub.sound.tone(i ? 460 : 560, 0.06, 'sine', 0.08); }
   function fire() { if (state !== 'aim') return; state = 'fly'; drag = null; cfg.fire(g, cur, Object.assign({}, aim), api); }
@@ -61,13 +64,13 @@ export function turns(cfg) {
     else if (cfg.idle) cfg.idle(dt, g, api);
     if (state === 'msg') { banner -= dt; if (banner <= 0) startTurn(nextP); }
   }
-  function big(s, s2) { const ctx = C.ctx, k = Math.min(1, bannerT * 5), hh = s2 ? 84 : 62, y0 = H / 2 - hh / 2; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(30,24,60,.18)'; ctx.fillRect(0, 0, W, H);
+  function big(s, s2) { const ctx = C.ctx, k = Math.min(1, bannerT * 5), hh = s2 ? 84 : 62, y0 = H / 2 - hh / 2; ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(30,24,60,.18)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
     const gr = ctx.createLinearGradient(0, y0, 0, y0 + hh); gr.addColorStop(0, 'rgba(98,78,190,.94)'); gr.addColorStop(1, 'rgba(70,52,150,.94)'); ctx.fillStyle = gr; const sx = (1 - k) * W * 0.3; ctx.beginPath(); ctx.moveTo(sx, y0); ctx.lineTo(W - sx, y0); ctx.lineTo(W - sx - 14, y0 + hh / 2); ctx.lineTo(W - sx, y0 + hh); ctx.lineTo(sx, y0 + hh); ctx.lineTo(sx + 14, y0 + hh / 2); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(sx + 14, y0 + 4, W - 2 * sx - 28, 3); text(ctx, s, W / 2, y0 + (s2 ? 38 : 40), 26, '#fff', 'center', 900); if (s2) text(ctx, s2, W / 2, y0 + 64, 13, 'rgba(255,255,255,.9)', 'center', 800); ctx.restore(); }
   function medal(ctx, x, y, r, n) { const c = n >= 10 ? ['#ffe08a', '#d99c22'] : n >= 7 ? ['#c9f0ff', '#5aa9d6'] : n >= 4 ? ['#ffe7a6', '#d4a334'] : n >= 2 ? ['#eef0f5', '#9aa0b5'] : ['#f3cfae', '#b77a4a'];
     ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.moveTo(x - r * 0.7, y - r * 1.9); ctx.lineTo(x - r * 0.1, y - r * 0.6); ctx.lineTo(x - r * 0.55, y - r * 0.5); ctx.lineTo(x - r * 1.15, y - r * 1.8); ctx.fill(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(x + r * 0.7, y - r * 1.9); ctx.lineTo(x + r * 0.1, y - r * 0.6); ctx.lineTo(x + r * 0.55, y - r * 0.5); ctx.lineTo(x + r * 1.15, y - r * 1.8); ctx.fill();
     ctx.fillStyle = c[1]; ctx.beginPath(); ctx.arc(x, y + r * 0.08, r, 0, 7); ctx.fill(); ctx.fillStyle = c[0]; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = c[1]; ctx.lineWidth = r * 0.12; ctx.beginPath(); ctx.arc(x, y, r * 0.74, 0, 7); ctx.stroke(); text(ctx, String(n), x, y + r * 0.34, r * 0.95, c[1], 'center', 900); }
-  function card() { const ctx = C.ctx, a = Math.min(1, tg * 3); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(30,24,60,.42)'; ctx.fillRect(0, 0, W, H);
+  function card() { const ctx = C.ctx, a = Math.min(1, tg * 3); ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(30,24,60,.42)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
     const cw = Math.min(300, W - 40), ch = cpu() ? 210 : 196, x = (W - cw) / 2, y = H / 2 - ch / 2; ctx.shadowColor = 'rgba(20,14,48,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fffdf9'; ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 22); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     const hd = ctx.createLinearGradient(x, y, x + cw, y); hd.addColorStop(0, '#7f6ad6'); hd.addColorStop(1, '#a66bc9'); ctx.fillStyle = hd; ctx.beginPath(); ctx.roundRect(x, y, cw, 52, [22, 22, 0, 0]); ctx.fill();
     const nm = Hub.meta && Hub.meta.name && Hub.meta.name !== Hub.slug ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : T('Sẵn sàng?', 'Ready?'); text(ctx, nm, W / 2, y + 33, 21, '#fff', 'center', 900);
@@ -78,8 +81,8 @@ export function turns(cfg) {
     const p = 1 + Math.sin(tg * 4) * 0.035; ctx.translate(W / 2, y + ch - 32); ctx.scale(p, p); const bg = ctx.createLinearGradient(0, -20, 0, 20); bg.addColorStop(0, '#ff7a93'); bg.addColorStop(1, '#e8536f'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-96, -20, 192, 40, 20); ctx.fill();
     const lb = Hub.isTouch ? T('Chạm để bắt đầu', 'Tap to start') : T('Nhấn để bắt đầu', 'Click to start'); ctx.font = '900 15px ' + FONT; const lw = Math.min(140, ctx.measureText(lb).width), lx = -(lw + 22) / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(lx, -7); ctx.lineTo(lx + 11, 0); ctx.lineTo(lx, 7); ctx.closePath(); ctx.fill(); ctx.textAlign = 'left'; ctx.fillText(lb, lx + 22, 5); ctx.restore(); }
   function render() {
-    const ctx = C.ctx; cfg.draw(ctx, g, tg, api); P.draw(ctx);
-    if (!cfg.noHud) { const sc = cfg.score ? cfg.score(g) : null, hg = ctx.createLinearGradient(0, 0, 0, 30); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(1, 'rgba(248,244,255,.9)'); ctx.fillStyle = hg; ctx.fillRect(0, 0, W, 30); ctx.fillStyle = 'rgba(53,45,92,.08)'; ctx.fillRect(0, 30, W, 2);
+    const ctx = C.ctx; if (OX) { ctx.save(); ctx.translate(OX, 0); } cfg.draw(ctx, g, tg, api); P.draw(ctx); if (OX) sides(ctx);
+    if (!cfg.noHud) { const sc = cfg.score ? cfg.score(g) : null, hg = ctx.createLinearGradient(0, 0, 0, 30); hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(1, 'rgba(248,244,255,.9)'); ctx.fillStyle = hg; ctx.fillRect(-OX, 0, W + 2 * OX, 30); ctx.fillStyle = 'rgba(53,45,92,.08)'; ctx.fillRect(-OX, 30, W + 2 * OX, 2);
       const st = cfg.status && state !== 'ready' ? cfg.status(g, api) : '', lbls = [0, 1].map((i) => name(i) + (sc ? '  ' + sc[i] : '')); ctx.font = '800 11.5px ' + FONT; const sw = st ? ctx.measureText(st).width : 0;
       ctx.font = '900 13px ' + FONT; const nw = lbls.map((l) => ctx.measureText(l).width), room = (W - 12 - (sw ? sw + 16 : 0)) / 2 - 22, fs = Math.max(9, Math.min(13, 13 * room / Math.max(nw[0], nw[1], 1)));
       for (const i of [0, 1]) { const on = cur === i && state !== 'ready' && state !== 'over', tw = nw[i] * fs / 13, x0 = i ? W - 6 - tw - 22 : 6;
@@ -89,10 +92,18 @@ export function turns(cfg) {
     if (state === 'ready') card();
     else if (state === 'msg' || state === 'over') big(msg, sub || (state === 'msg' ? T('Tiếp theo: ', 'Next: ') + name(nextP) : ''));
     else if (state === 'aim' && human() && cfg.aimHint !== false && !drag && tg % 6 < 3 && g.shots0 !== false) text(ctx, mode0 === 'point' ? T('Rê/chạm để ngắm · thả tay (hoặc Space) để ném', 'Drag to aim · release (or Space) to throw') : T('Kéo lùi để ngắm & lấy lực · thả tay (hoặc Space)', 'Pull back to aim & power · release (or Space)'), W / 2, H - 10, 11, '#655e85', 'center', 700);
+    if (OX) ctx.restore();
   }
-  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, W, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; } };
+  function sides(ctx) { // hai dải bên: kéo giãn cột điểm ảnh sát mép sân + chuyển tối dần ra ngoài (chuyển sắc dựng sẵn theo độ rộng)
+    if (cfg.side) { cfg.side(ctx, -OX, OX, H, g, tg); cfg.side(ctx, W, OX, H, g, tg); }
+    else { const sc = C.scale, cv = C.cv, ch = cv.height; ctx.drawImage(cv, Math.round(OX * sc) + 1, 0, 2, ch, -OX, 0, OX, H); ctx.drawImage(cv, Math.round((OX + W) * sc) - 3, 0, 2, ch, W, 0, OX, H); }
+    if (!SIDE) { const a = ctx.createLinearGradient(-OX, 0, 0, 0); a.addColorStop(0, 'rgba(20,14,40,.55)'); a.addColorStop(0.75, 'rgba(20,14,40,.18)'); a.addColorStop(1, 'rgba(20,14,40,0)'); const b = ctx.createLinearGradient(W, 0, W + OX, 0); b.addColorStop(0, 'rgba(20,14,40,0)'); b.addColorStop(0.25, 'rgba(20,14,40,.18)'); b.addColorStop(1, 'rgba(20,14,40,.55)'); SIDE = [a, b]; }
+    ctx.fillStyle = SIDE[0]; ctx.fillRect(-OX, 0, OX, H); ctx.fillStyle = SIDE[1]; ctx.fillRect(W, 0, OX, H);
+    ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-2, 0, 2, H); ctx.fillRect(W, 0, 2, H); }
+  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, get W() { return W; }, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; } };
   seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', reset);
+  if (cfg.wide) C.fit(true);
   reset(); Hub.loop(update, render, 120).start();
   window.__t = api; return api;
 }
@@ -102,3 +113,25 @@ export function collide(a, b, e = 0.95) { const dx = b.x - a.x, dy = b.y - a.y, 
   const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny; if (rv > 0) return false; const j = -(1 + e) * rv / im; a.vx -= j * nx / ma; a.vy -= j * ny / ma; b.vx += j * nx / mb; b.vy += j * ny / mb; return -rv; }
 export function friction(b, dt, k, lin = 0) { const v = Math.hypot(b.vx, b.vy); if (!v) return; const nv = Math.max(0, v - (k + lin * v) * dt); b.vx *= nv / v; b.vy *= nv / v; if (nv < 2) { b.vx = b.vy = 0; } }
 export const moving = (arr) => arr.some((b) => !b.out && (Math.abs(b.vx) > 0.5 || Math.abs(b.vy) > 0.5));
+// [w20] Sân chơi co giãn theo màn hình (cfg.wide = chiều rộng logic tối đa): chiều cao logic giữ H, chiều rộng FW ∈ [W, cfg.wide] theo tỉ lệ vùng chơi –
+// iPad, máy tính, điện thoại xoay ngang có sân rộng thật sự thay vì một dải dọc nhỏ. onW(w) báo chiều rộng mong muốn; đổi thật khi game sẵn sàng (không đổi giữa ván).
+function wideCanvas(W0, H, max, onW) {
+  const cv = $('cv'), ctx = cv.getContext('2d'), box = cv.parentElement, C = { cv, ctx, W: W0, want: W0, scale: 1 }; let last = '';
+  function fit(force) { const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    const want = Math.max(W0, Math.min(max, Math.round(H * bw / bh / 2) * 2)); if (want !== C.want) { C.want = want; onW(want); }
+    const s = Math.min(bw / C.W, bh / H), cw = Math.floor(C.W * s), ch = Math.floor(H * s); let dpr = Math.min(devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (cw * ch)));
+    const key = cw + 'x' + ch + '@' + dpr; if (force !== true && key === last) return; last = key;
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); C.scale = s * dpr; ctx.setTransform(C.scale, 0, 0, C.scale, 0, 0); ctx.imageSmoothingQuality = 'high'; }
+  C.fit = fit; C.setW = (w) => { if (w !== C.W) { C.W = w; fit(true); } };
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(() => fit())).observe(box); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(fit, 200));
+  return C;
+}
+// Chuột/chạm → toạ độ sân (chiều rộng sân đọc trực tiếp mỗi lần, vì sân có thể đổi rộng)
+function widePointer(cv, fw, H, h) {
+  const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * fw(), (e.clientY - r.top) / r.height * H]; };
+  let down = false;
+  cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } const [x, y] = at(e); h.down && h.down(x, y, e); });
+  cv.addEventListener('pointermove', (e) => { const [x, y] = at(e); h.move && h.move(x, y, down, e); });
+  const up = (e) => { if (!down) return; down = false; const [x, y] = at(e); h.up && h.up(x, y, e); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+}

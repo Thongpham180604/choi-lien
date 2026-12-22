@@ -16,7 +16,7 @@ const mmss = (t) => { t = Math.floor(t); return Math.floor(t / 60) + ':' + Strin
           tick?(dt, s, ui), label?(mode, i), noUndo?, clone?(s), hint?(s, mode) -> chuỗi gợi ý dưới đáy,
           reveal?(s) -> chỉ số ô vừa lộ (sửa trực tiếp s) | { move } (đi hộ một nước) | null – nút Gợi ý, cellRect?(s, c) -> [x, y, w, h] để nhấp nháy ô gợi ý } */
 export function puzzle(cfg) {
-  const W = cfg.W, H = cfg.H, C = wideCanvas(W, H, { top: TOP, bot: BOT }), P = particles();
+  const W = cfg.W, H = cfg.H, C = wideCanvas(W, H, { top: TOP, bot: BOT, info: () => info() }), P = particles();
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   const clone = cfg.clone || ((s) => structuredClone(s));
@@ -25,6 +25,11 @@ export function puzzle(cfg) {
   const pm = () => { const p = (prog[mode] = prog[mode] || { done: [], cur: 0 }); p.st = p.st || {}; p.tm = p.tm || {}; return p; };
   const unlocked = () => { const d = pm().done; return Math.min(cfg.count(mode) - 1, d.length ? Math.max(...d) + 1 : 0); };
   const total = () => Object.values(prog).reduce((a, p) => a + (p.done || []).length, 0);
+  // [w20] thẻ thông tin cho cột bên khi màn hình nằm ngang
+  function info() { if (!s) return null; const md = MODES ? MODES.find((m) => m[0] === mode) : null, d = pm().done, par = cfg.par ? cfg.par(s, mode, lv) : 0, ck = typeof clock === 'number' ? clock : null;
+    const st = [[T('Nước đi', 'Moves'), moves]]; if (par) st.push([T('Chuẩn', 'Par'), par]); if (ck != null) st.push([T('Thời gian', 'Time'), Math.floor(ck / 60) + ':' + String(Math.floor(ck % 60)).padStart(2, '0')]); else st.push([T('Tổng đã giải', 'Total solved'), total()]);
+    return { title: Hub.meta && Hub.meta.name ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : '', mode: md ? T(md[1], md[2]) : '', lv: cfg.label ? cfg.label(mode, lv) : T('Màn ', 'Level ') + (lv + 1), done: d.length, n: cfg.count(mode), doneLabel: T('Đã giải', 'Solved'), stats: st,
+      badge: won ? T('✓ Đã giải xong!', '✓ Solved!') : d.includes(lv) ? T('★ Màn này đã giải', '★ Solved before') : '', badgeC: won ? '#3fb47a' : '#c99a2e', hint: cfg.hint ? cfg.hint(s, mode) : '' }; }
   const starsOf = (i) => pm().st[i] || (pm().done.includes(i) ? 1 : 0);
   const starSum = () => { let k = 0; for (let i = 0; i < cfg.count(mode); i++) k += starsOf(i); return k; };
   const parOf = () => (cfg.par ? cfg.par(s, mode, lv) : 0);
@@ -109,7 +114,7 @@ export function puzzle(cfg) {
   const WB = { grid: [W / 2 - 130, H / 2 + 58, 120, 40], again: [W / 2 + 10, H / 2 + 58, 120, 40] };
   Hub.loop((dt) => { t += dt; ui.t += dt; gridT += dt; ui.flash = Math.max(0, ui.flash - dt); ui.hintT = Math.max(0, ui.hintT - dt); P.update(dt); if (won) wonT += dt; else if (moves > 0 && !grid && !Hub.paused) clock += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
     C.wrap(() => { const ctx = C.ctx;
-      const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fdfaf7'); bg.addColorStop(1, '#f4effa'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      pzBg(ctx, W, H);
       // thanh trên
       const n = cfg.count(mode), canNext = lv + 1 < n && lv + 1 <= unlocked();
       arrow(ctx, BTN.prev, -1, lv > 0); arrow(ctx, BTN.next, 1, canNext);
@@ -161,5 +166,22 @@ export function puzzle(cfg) {
   window.__t = { get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, get grid() { return grid; }, get hints() { return hints; }, apply: go, load, undo, restart, hint, openGrid, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s), prog: () => prog };
   return { go, get s() { return s; } };
 }
-function arrow(ctx, r, dir, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1], r[2], r[3], 12, '#ece6fb'); const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2; ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(cx + dir * 7, cy); ctx.lineTo(cx - dir * 5, cy - 8); ctx.lineTo(cx - dir * 5, cy + 8); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
-function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); if (label) text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }
+function arrow(ctx, r, dir, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1] + 2, r[2], r[3], 12, 'rgba(90,70,160,.14)'); panel(ctx, r[0], r[1], r[2], r[3], 12, '#efe9fd'); panel(ctx, r[0] + 3, r[1] + 2, r[2] - 6, r[3] * 0.42, 9, 'rgba(255,255,255,.6)'); const cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2; ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(cx + dir * 7, cy); ctx.lineTo(cx - dir * 5, cy - 8); ctx.lineTo(cx - dir * 5, cy + 8); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }
+function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; if (on) panel(ctx, r[0], r[1] + 3, r[2], r[3], r[3] / 2, 'rgba(90,70,160,.18)'); panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); panel(ctx, r[0] + 4, r[1] + 2, r[2] - 8, r[3] * 0.45, r[3] * 0.3, 'rgba(255,255,255,.35)'); if (label) text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }
+
+// [w20] Nền giải đố có chiều sâu (vẽ sẵn một lần theo độ phân giải): sắc màu riêng cho từng game, đốm sáng mờ, chấm lưới giấy, dải kính cho thanh trên/dưới
+const PZH = [258, 152, 22, 204, 338, 44, 176, 284, 120, 8];
+let PZB = null;
+function pzBg(ctx, W, H) {
+  const sc = Math.min(3, ctx.getTransform().a || 1);
+  if (!PZB || PZB.sc !== sc || PZB.W !== W || PZB.H !== H) {
+    let hs = 0; for (const ch of String(Hub.slug || '')) hs = (hs * 31 + ch.charCodeAt(0)) >>> 0; const h = PZH[hs % PZH.length], h2 = (h + 40) % 360;
+    const c = document.createElement('canvas'); c.width = Math.ceil(W * sc); c.height = Math.ceil(H * sc); const x = c.getContext('2d'); x.scale(sc, sc);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'hsl(' + h + ',70%,97.5%)'); g.addColorStop(0.55, 'hsl(' + h + ',55%,95%)'); g.addColorStop(1, 'hsl(' + h2 + ',50%,91%)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    for (const [bx, by, r, hh, a] of [[W * 0.1, H * 0.22, 170, h, 0.22], [W * 0.95, H * 0.55, 200, h2, 0.2], [W * 0.3, H * 0.92, 160, (h + 300) % 360, 0.16]]) { const rg = x.createRadialGradient(bx, by, 0, bx, by, r); rg.addColorStop(0, 'hsla(' + hh + ',80%,78%,' + a + ')'); rg.addColorStop(1, 'hsla(' + hh + ',80%,78%,0)'); x.fillStyle = rg; x.fillRect(0, 0, W, H); }
+    x.fillStyle = 'hsla(' + h + ',40%,45%,.07)'; for (let y = 10; y < H; y += 16) for (let xx = 8 + ((y / 16) % 2) * 8; xx < W; xx += 16) { x.beginPath(); x.arc(xx, y, 1, 0, 7); x.fill(); }
+    const tg = x.createLinearGradient(0, 0, 0, TOP); tg.addColorStop(0, 'rgba(255,255,255,.85)'); tg.addColorStop(1, 'rgba(255,255,255,.55)'); x.fillStyle = tg; x.fillRect(0, 0, W, TOP); x.fillStyle = 'hsla(' + h + ',40%,40%,.10)'; x.fillRect(0, TOP, W, 1.5); const ts = x.createLinearGradient(0, TOP, 0, TOP + 10); ts.addColorStop(0, 'hsla(' + h + ',40%,30%,.08)'); ts.addColorStop(1, 'hsla(' + h + ',40%,30%,0)'); x.fillStyle = ts; x.fillRect(0, TOP, W, 10);
+    const bg = x.createLinearGradient(0, H - BOT, 0, H); bg.addColorStop(0, 'rgba(255,255,255,.45)'); bg.addColorStop(1, 'rgba(255,255,255,.8)'); x.fillStyle = bg; x.fillRect(0, H - BOT, W, BOT); x.fillStyle = 'hsla(' + h + ',40%,40%,.10)'; x.fillRect(0, H - BOT, W, 1.5);
+    PZB = { c, sc, W, H }; }
+  ctx.drawImage(PZB.c, 0, 0, W, H);
+}

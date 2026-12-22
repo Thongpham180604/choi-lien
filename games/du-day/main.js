@@ -1,8 +1,9 @@
 // Đu Dây – giữ để móc dây vào cái móc gần nhất phía trước, thả tay để bay vút đi. Đừng rơi xuống sông! Nhặt xu trên đường bay.
 import { arcade, Hub, T, text, bong, rand, irand, clamp, hud } from './arcade.js';
-const W = 360, H = 600, WATER = H - 50, R = 14, G = 900;
+let W = 360; const H = 600, WATER = H - 50, R = 14, G = 900;
 let SKY = null;
 arcade({
+  wide: 1100, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   perks: [['reach', '🪝', 'Dây dài', 'Long rope', 'Tầm móc dây xa hơn 10%', 'Rope reaches 10% farther', 3, 50], ['boost', '💨', 'Bật mạnh', 'Spring', 'Tốc độ khi thả dây +5%', '+5% speed on release', 3, 60], ['float', '🛟', 'Phao bơi', 'Float', 'Rơi xuống sông được nảy lên 1 lần', 'Bounce back once from the river', 2, 150]],
   coins: (s, g) => s / 10 + g.coins,
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['far', 'Móc thưa', 'Sparse hooks']],
@@ -17,7 +18,7 @@ arcade({
       if (g.hook) { const dx = g.x - g.hook.x, dy = g.y - g.hook.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d; if (d > g.len) { g.x = g.hook.x + nx * g.len; g.y = g.hook.y + ny * g.len; const vr = g.vx * nx + g.vy * ny; if (vr > 0) { g.vx -= vr * nx; g.vy -= vr * ny; } } if (g.len > 70) g.len -= 50 * h; } }
     for (const o of g.hooks) if (o.amp) { o.ph += o.w * dt; o.x = o.bx + Math.sin(o.ph) * o.amp; }
     g.vx *= Math.pow(0.995, dt * 60); if (g.y < 30) { g.y = 30; g.vy = Math.max(0, g.vy); } g.rot += g.vx * dt * 0.03;
-    g.cam += (g.x - 120 - g.cam) * Math.min(1, dt * 4); if (g.x - g.cam < 20) g.x = g.cam + 20;
+    g.cam += (g.x - 120 - (W - 360) * 0.12 - g.cam) * Math.min(1, dt * 4); if (g.x - g.cam < 20) g.x = g.cam + 20;
     gen(g); g.best = Math.max(g.best, g.x); g.score = Math.floor(g.best / 10 * (g.mode === 'far' ? 1.5 : 1)); const m = g.best / 10; if (m >= 300) Hub.unlock('d300'); if (m >= 1000) Hub.unlock('d1000'); if (m >= 2000) Hub.unlock('d2000');
     for (const it of g.items) if (!it.got && Math.hypot(it.x - g.x, it.y - g.y) < R + 10) { it.got = true; g.coins++; Hub.sound.tone(990, 0.04, 'triangle', 0.06); if (g.coins >= 30) Hub.unlock('c30'); }
     g.items = g.items.filter((i) => !i.got && i.x > g.cam - 40); g.hooks = g.hooks.filter((o) => o.x > g.cam - 300 || o === g.hook);

@@ -22,6 +22,7 @@ let G;
 function rollSim(g, a) { const s = { ball: null, pins: g.pins.map((p) => ({ ...p })), hits: 0 }; launch(s, a); for (let k = 0; k < 900; k++) if (!sim(s, 1 / 180)) break; return s.pins.filter((p) => p.down).length; }
 function launch(s, a) { const sp = 380 + a.pow * 420; s.ball = { x: a.sx, y: FOUL + 30, vx: Math.cos(a.ang) * sp, vy: Math.sin(a.ang) * sp, r: BR, m: 3.2, spin: a.spin, gut: false, done: false }; }
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 140, angSpeed: 0.35,
   names: (i, mode) => (mode === 'duo' ? T('Người ', 'Player ') + (i + 1) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => (G = { rolls: [[], []], fr: [Object.assign([], { fi: 0 }), Object.assign([], { fi: 0 })], pins: newRack(), ball: null, hits: 0, sx: [LC, LC], spin: [0, 0], strikes: [0, 0], mark: '' }),

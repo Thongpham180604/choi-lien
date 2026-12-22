@@ -1,7 +1,7 @@
 // Bóng Né – một quả bóng, hai người, mỗi người một nửa sân. Nhặt bóng rồi ném trúng đối thủ để ghi điểm. Bị ném thì né – hoặc chạm đúng lúc bóng tới để bắt gọn!
 import { duel, Hub, T } from './duel.js';
 import { bong, layer } from './kit.js';
-const W = 360, H = 600, R = 16, MID = H / 2, TOP = 40, BOT = H - 12, BR = 9;
+let W = 360; const H = 600, R = 16, MID = H / 2, TOP = 40, BOT = H - 12, BR = 9;
 function court(c, W, H) {
     c.fillStyle = '#5b4f94'; c.fillRect(0, 0, W, H);
     // sàn gỗ nhà thi đấu: ván dọc xen màu + vân sáng
@@ -12,6 +12,7 @@ function court(c, W, H) {
   const v = c.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,25,70,.14)'); c.fillStyle = v; c.fillRect(0, 0, W, H);
 }
 duel({
+  wide: 800, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo để chạy · có bóng: chạm để ném · bóng bay tới: chạm đúng lúc để bắt · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to run · holding the ball: tap to throw · ball incoming: tap just in time to catch · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để chạy · chạm để ném · chạm đúng lúc để bắt bóng', 'Drag to run · tap to throw · tap just in time to catch')),
   init: () => ({ p: [], ball: null }),

@@ -21,7 +21,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's12' && i >= 19) Hub.unlock('artist'); },
   hint: (s) => { const st = clueSt(s); return T('Số đã xong: ', 'Clues done: ') + st.filter((v) => v === 2 || v === 1).length + '/' + s.cl.filter((v) => v >= 0).length + (st.includes(-1) ? T(' · ⚠️ có số bị sai', ' · ⚠️ a clue is broken') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), st = clueSt(s), h = s.hue;
-    ctx.fillStyle = '#e3dcf5'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 7, oy - -1, cs * n + 14, cs * n + 12, 13); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#e3dcf5'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, b = s.b[c];
       ctx.fillStyle = b === 1 ? 'hsl(' + h + ',55%,' + (48 + ((c * 7) % 5) * 2) + '%)' : '#fff'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2);
       if (b === 2) text(ctx, '✕', x + cs / 2, y + cs / 2 + 1, cs * 0.4, '#d3cbe6', 'center', 900);

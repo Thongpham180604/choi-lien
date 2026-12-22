@@ -15,7 +15,20 @@ function newRound(g) { g.bs = []; g.used = [0, 0]; g.jack = { x: 110 + Math.rand
 function simThrow(g, p, a) { const s = { jack: { ...g.jack }, bs: g.bs.map((b) => ({ ...b })), clk: 0 }; throwB(s, p, a); for (let k = 0; k < 1400; k++) if (!step(s, 1 / 120)) break; return s; }
 function evalS(s, p) { if (s.jack.out) return -5; const [w, n] = roundScore(s); const mine = s.bs.filter((b) => !b.out && b.p === p).map((b) => Math.hypot(b.x - s.jack.x, b.y - s.jack.y)); return (w === p ? n * 10 : -n * 10) - (mine.length ? Math.min(...mine) / 20 : 3); }
 let G;
+// [w20] sân bi sắt: nền sỏi nhiều sắc, vệt cào, ván gỗ viền hai bên, bóng cây đổ – vẽ sẵn một lần (trước đây 140 chấm mỗi khung)
+let COURT = null;
+function court() { if (COURT) return COURT; const S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#e2d1b2'); g.addColorStop(1, '#efe2c9'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let sd = 21; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  x.strokeStyle = 'rgba(160,125,80,.10)'; x.lineWidth = 1; for (let y = 50; y < H; y += 7) { x.beginPath(); x.moveTo(20, y + r() * 2); for (let xx = 20; xx < W - 20; xx += 30) x.lineTo(xx, y + Math.sin(xx * 0.05 + y) * 1.2); x.stroke(); }
+  const cols = ['#c9b18a', '#b89c74', '#d8c6a4', '#a88b64', '#e6d8bd', '#9b8a78'];
+  for (let i = 0; i < 2400; i++) { const px = 16 + r() * (W - 32), py = 34 + r() * (H - 34), rr = 0.6 + r() * 1.8; x.fillStyle = cols[(r() * cols.length) | 0]; x.globalAlpha = 0.35 + r() * 0.5; x.beginPath(); x.ellipse(px, py, rr, rr * (0.6 + r() * 0.4), r() * 3, 0, 7); x.fill(); } x.globalAlpha = 1;
+  for (const bx of [0, W - 16]) { const wg = x.createLinearGradient(bx, 0, bx + 16, 0); wg.addColorStop(0, '#9a6a3c'); wg.addColorStop(0.5, '#c08a52'); wg.addColorStop(1, '#8a5c32'); x.fillStyle = wg; x.fillRect(bx, 30, 16, H - 30); x.strokeStyle = 'rgba(70,40,15,.25)'; x.lineWidth = 1; for (let y = 60; y < H; y += 90) { x.beginPath(); x.moveTo(bx, y); x.lineTo(bx + 16, y); x.stroke(); } }
+  const sh = x.createRadialGradient(W * 0.85, 120, 10, W * 0.85, 120, 160); sh.addColorStop(0, 'rgba(60,80,40,.16)'); sh.addColorStop(1, 'rgba(60,80,40,0)'); x.fillStyle = sh; x.fillRect(0, 0, W, H);
+  const v = x.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H * 0.55, H * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(70,45,20,.18)'); x.fillStyle = v; x.fillRect(0, 0, W, H);
+  return (COURT = c); }
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 150, angSpeed: 0.5,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy', 'CPU') : T('Bạn', 'You')),
   init: () => { G = { pts: [0, 0], round: 1, last: 0, lob: [0.8, 0.8], clk: 0 }; newRound(G); return G; },
@@ -41,7 +54,7 @@ turns({
   aiErr: () => ({ ang: 0.03, pow: 0.045 }),
   onEnd(w, mode) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 0) Hub.unlock('win'); },
   draw(ctx, g, t, A) {
-    ctx.fillStyle = '#e9dcc4'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(150,115,70,.14)'; for (let k = 0; k < 140; k++) { ctx.beginPath(); ctx.arc((k * 131) % W, 40 + (k * 73) % (H - 40), 1 + (k % 3) * 0.8, 0, 7); ctx.fill(); }
+    ctx.drawImage(court(), 0, 0, W, H); // [w20] sân sỏi vẽ sẵn
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(OX, OY, 22, 0, 7); ctx.stroke();
     if (!g.jack.out) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.arc(g.jack.x + 1.5, g.jack.y + 2, JR, 0, 7); ctx.fill(); ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(g.jack.x, g.jack.y, JR, 0, 7); ctx.fill(); }
     const n = near(g); if (n && A.state !== 'fly') { ctx.strokeStyle = COLS[n.p]; ctx.globalAlpha = 0.5; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(n.x, n.y); ctx.lineTo(g.jack.x, g.jack.y); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }

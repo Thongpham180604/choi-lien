@@ -1,10 +1,11 @@
 // Bẻ Ghi Tàu – chạm vào các ghi (chỗ rẽ) để đổi hướng, đưa mỗi đoàn tàu về đúng ga cùng màu. Tàu càng lúc càng nhanh và đông.
 import { arcade, Hub, T, text, panel, rand, irand } from './arcade.js';
-const W = 360, H = 600, DEPTH = 3, TOP = 92, LEAFY = 520;
+let W = 360; const H = 600, DEPTH = 3, TOP = 92, LEAFY = 520;
 const COL = ['#e8536f', '#f29c3c', '#f2c14e', '#3fb47a', '#4a8fe0', '#7b68c8', '#f6a6c5', '#5ad8d0'];
 const NAME = [['Đỏ', 'Red'], ['Cam', 'Orange'], ['Vàng', 'Yellow'], ['Lục', 'Green'], ['Lam', 'Blue'], ['Tím', 'Purple'], ['Hồng', 'Pink'], ['Ngọc', 'Teal']];
 // nodes: junctions level 0..DEPTH-1, leaves level DEPTH
 const NODES = []; for (let d = 0; d <= DEPTH; d++) { const n = 2 ** d; for (let i = 0; i < n; i++) NODES.push({ d, i, x: (i + 0.5) * W / n, y: d === DEPTH ? LEAFY : TOP + 40 + d * 125 }); }
+function mkNodes() { for (const n of NODES) n.x = (n.i + 0.5) * W / 2 ** n.d; }
 const node = (d, i) => NODES[(2 ** d - 1) + i];
 const JUNC = NODES.filter((n) => n.d < DEPTH), LEAVES = NODES.filter((n) => n.d === DEPTH);
 function posAt(tr, s) { const p = tr.path; let acc = 0; for (let k = 1; k < p.length; k++) { const L = Math.hypot(p[k].x - p[k - 1].x, p[k].y - p[k - 1].y); if (s <= acc + L) { const f = (s - acc) / L; return [p[k - 1].x + (p[k].x - p[k - 1].x) * f, p[k - 1].y + (p[k].y - p[k - 1].y) * f, Math.atan2(p[k].y - p[k - 1].y, p[k].x - p[k - 1].x)]; } acc += L; } const a = p[p.length - 1]; return [a.x, a.y, Math.PI / 2]; }
@@ -12,6 +13,7 @@ function plen(p) { let L = 0; for (let k = 1; k < p.length; k++) L += Math.hypot
 function newTrain(g) { const c = g.next; g.next = g.active[irand(0, g.active.length - 1)]; const at = node(0, 0); return { c, path: [{ x: at.x, y: -30 }, at], at, s: 0, L: plen([{ x: at.x, y: -30 }, at]) }; }
 function grow(g) { const want = Math.min(8, 3 + Math.floor(g.done / 8)); while (g.active.length < want) { const free = [0, 1, 2, 3, 4, 5, 6, 7].filter((c) => !g.active.includes(c)); g.active.push(free[irand(0, free.length - 1)]); } }
 arcade({
+  wide: 760, resize(w) { W = w; mkNodes(); }, /* [w20] sân rộng theo màn hình */
   perks: [['slow', '🐢', 'Tàu chậm', 'Slow trains', 'Tàu chạy chậm hơn 6%', 'Trains run 6% slower', 4, 40], ['heart', '❤️', 'Dự phòng', 'Backup', '+1 mạng mỗi ván', '+1 life per run', 3, 60], ['preview', '🔭', 'Đài quan sát', 'Lookout', 'Xem trước tàu kế tiếp', 'See the next train', 1, 90], ['bonus', '💰', 'Phí vận chuyển', 'Freight fee', '+15% điểm mỗi chuyến', '+15% points per delivery', 4, 50]],
   coins: (s) => s / 22,
   goal: 150, live: (g) => Math.floor(g.score), W, H, modes: [['normal', 'Bình thường', 'Normal'], ['rush', 'Giờ cao điểm', 'Rush hour']],

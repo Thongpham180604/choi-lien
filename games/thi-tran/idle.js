@@ -9,7 +9,7 @@ export function dur(s) { s = Math.max(0, Math.ceil(s)); if (s < 60) return s + '
           click?(id, st, ui, api), down?(x, y, st, ui, api), move?, up?, key?(code, st, ui, api), score?(st) -> điểm lưu bảng xếp hạng, offlineMax? (giây, mặc định 8h),
           offlineMsg?(st, secs, before) -> chuỗi, frame?(dt, st, ui, api) (hiệu ứng chỉ khi đang xem) } */
 export function idle(cfg) {
-  const W = cfg.W, H = cfg.H, C = cfg.wide ? wideCanvas(W, H, cfg.wide) : canvas(W, H), P = particles(), ui = { t: 0, tab: 0 };
+  const W = cfg.W, H = cfg.H, C = cfg.center ? centerCanvas(W, H, cfg.center, cfg.side) : cfg.wide ? wideCanvas(W, H, Object.assign({ info: () => (cfg.info ? cfg.info(st, ui, api) : idleInfo(st)) }, cfg.wide)) : canvas(W, H), P = particles(), ui = { t: 0, tab: 0 };
   let st = load(), btns = [], started = false, last = Date.now(), dirty = 0;
   function load() { const s = Hub.load(); if (s && s.v === cfg.version && s.st) return s.st; return cfg.init(); }
   function save() { st.savedAt = Date.now(); Hub.save({ v: cfg.version, st }); if (cfg.score) { const sc = Math.floor(cfg.score(st)); if (sc > (st._best || 0)) { st._best = sc; Hub.saveScore(sc); } } }
@@ -23,7 +23,7 @@ export function idle(cfg) {
     reset() { Hub.clearSave(); st = cfg.init(); save(); },
     toast: (m) => Hub.toast(m), sound: Hub.sound };
   const ctx = () => C.ctx;
-  (cfg.wide ? (h) => wpointer(C, h) : (h) => pointer(C.cv, W, H, h))({
+  (cfg.wide || cfg.center ? (h) => wpointer(C, h) : (h) => pointer(C.cv, W, H, h))({
     down(x, y) { if (Hub.paused) return; if (!started) { started = true; Hub.started(); }
       if (ui.welcome) { ui.welcome = null; Hub.sound.play('click'); return; }
       for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h) { if (b.o.disabled) { Hub.sound.play('error'); return; } ui.press = { id: b.id, t: 0.12 }; if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
@@ -47,3 +47,20 @@ export function idle(cfg) {
   window.__t = { get st() { return st; }, set st(v) { st = v; }, api, ui, save, run, click: (id) => cfg.click && cfg.click(id, st, ui, api), get btns() { return btns; } };
   return api;
 }
+// [w20] Màn hình ngang/rộng cho game thiết kế dọc có nhiều màn khác nhau: khung W×H giữ ở giữa (to hết chiều cao), hai bên vẽ nền mở rộng side(ctx, FW, H, OX)
+function centerCanvas(W, H, max, side) {
+  const cv = $('cv'), ctx = cv.getContext('2d'), box = cv.parentElement, v = { FW: W, OX: 0, k: 1 }; let last = '';
+  function fit() { const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    const FW = Math.max(W, Math.min(max, Math.round(H * bw / bh / 2) * 2)), s = Math.min(bw / FW, bh / H), cw = Math.floor(FW * s), ch = Math.floor(H * s);
+    let dpr = Math.min(devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (cw * ch)));
+    const key = cw + 'x' + ch + '@' + dpr; if (key === last) return; last = key;
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); v.k = s * dpr; v.FW = FW; v.OX = (FW - W) / 2; }
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fit)).observe(box); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
+  return { cv, W, H, view: v, get ctx() { return ctx; }, get wide() { return v.OX > 0; },
+    at(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * v.FW - v.OX, (e.clientY - r.top) / r.height * H]; },
+    wrap: (fn) => () => { ctx.setTransform(v.k, 0, 0, v.k, 0, 0); if (v.OX > 0 && side) side(ctx, v.FW, H, v.OX); ctx.setTransform(v.k, 0, 0, v.k, Math.round(v.OX * v.k), 0); fn(); } };
+}
+// [w20] thẻ thông tin mặc định cho cột bên (màn hình ngang): tên game, kỷ lục, xu/sao nếu có, mô tả ngắn
+function idleInfo(st) { if (!st) return null; const m = Hub.meta || {}, sc = st._best || 0, stats = [[T('Kỷ lục', 'Best'), big(sc)]];
+  if (typeof st.coins === 'number') stats.push([T('Xu', 'Coins'), big(st.coins)]); if (typeof st.stars === 'number' && st.stars > 0) stats.push([T('Sao', 'Stars'), big(st.stars)]); else if (typeof st.lv === 'number') stats.push([T('Cấp', 'Level'), st.lv]);
+  return { title: m.name && m.name !== Hub.slug ? T(m.name, m.name_en || m.name) : '', stats: stats.slice(0, 3), hint: T(m.desc || '', m.desc_en || m.desc || '') }; }

@@ -1,8 +1,8 @@
 // Đập Chuột Tranh Tài – mỗi người một vườn 9 hang, chuột thò lên cùng lúc ở cả hai bên. Ai đập nhanh hơn được điểm; chuột vàng +3, chuột ôm bom −2. Mỗi hiệp 30 giây, chuột càng lúc càng nhanh.
 import { duel, Hub, T, icon } from './duel.js';
 function mallet(ctx, x, y, a, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#8a5a30'; ctx.beginPath(); ctx.roundRect(-2.5, -2, 5, 30, 2); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-14, -12, 28, 14, 5); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(-12, -10, 24, 3); ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(-14, -12, 4, 14); ctx.fillRect(10, -12, 4, 14); ctx.restore(); }
-const W = 360, H = 600, DUR = 30, K1 = ['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD', 'KeyZ', 'KeyX', 'KeyC'], K2 = ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'Comma', 'Period'], NP = ['Numpad7', 'Numpad8', 'Numpad9', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad1', 'Numpad2', 'Numpad3'];
-const hole = (i, k) => { const x = W / 2 + ((k % 3) - 1) * 104, y = H * 0.75 + (((k / 3) | 0) - 1) * 78 + 4; return i ? [W - x, H - y] : [x, y]; };
+let W = 360; const H = 600, DUR = 30, K1 = ['KeyQ', 'KeyW', 'KeyE', 'KeyA', 'KeyS', 'KeyD', 'KeyZ', 'KeyX', 'KeyC'], K2 = ['KeyU', 'KeyI', 'KeyO', 'KeyJ', 'KeyK', 'KeyL', 'KeyM', 'Comma', 'Period'], NP = ['Numpad7', 'Numpad8', 'Numpad9', 'Numpad4', 'Numpad5', 'Numpad6', 'Numpad1', 'Numpad2', 'Numpad3'];
+const hole = (i, k) => { const x = W / 2 + ((k % 3) - 1) * Math.min(170, 104 * W / 360), y = H * 0.75 + (((k / 3) | 0) - 1) * 78 + 4; return i ? [W - x, H - y] : [x, y]; };
 function whack(g, i, k, api) { const m = g.m[i][k]; g.ham[i] = { k, t: 0.15 }; if (!m || m.hit) { api.sound.tone(180, 0.04, 'triangle', 0.04); return; } m.hit = true; const [x, y] = hole(i, k);
   if (m.kind === 'bomb') { g.sc[i] -= 2; api.P.burst(x, y, '#352d5c', 20, 160, 0); api.sound.tone(120, 0.15, 'sawtooth', 0.08); Hub.vibrate && Hub.vibrate(60); }
   else { const v = m.kind === 'gold' ? 3 : 1; g.sc[i] += v; api.P.burst(x, y, m.kind === 'gold' ? '#f2c14e' : '#c98a52', 12, 140, 0); api.sound.tone(m.kind === 'gold' ? 1100 : 620 + Math.random() * 80, 0.06, 'square', 0.07); if (i === 0 && api.cpu()) { g.combo = (g.combo || 0) + 1; if (g.combo >= 15) Hub.unlock('combo'); } } }
@@ -15,6 +15,7 @@ function mole(ctx, x, y, up, kind, hit) { if (up <= 0) return; const h = 30 * up
   if (kind === 'bomb') { ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(x + 15, yy + 22, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#f29c3c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 18, yy + 12); ctx.lineTo(x + 22, yy + 6); ctx.stroke(); }
   ctx.restore(); }
 duel({
+  wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 2,
   hint: (m) => (m === 'duo' ? T('Chạm chuột trong vườn của bạn · P1 phím Q W E / A S D / Z X C · P2 U I O / J K L / M , .', 'Tap the moles in your garden · P1 keys Q W E / A S D / Z X C · P2 U I O / J K L / M , .') : T('Chạm chuột trong vườn phía dưới (hoặc phím Q…C / bàn số) · né chuột ôm bom!', 'Tap moles in the bottom garden (or keys Q…C / numpad) · avoid bomb moles!')),
   init: () => ({ m: [[], []], sc: [0, 0], ham: [null, null], t: 0 }),

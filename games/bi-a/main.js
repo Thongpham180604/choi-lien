@@ -40,6 +40,7 @@ function candidates(g, i) { const c = g.balls[0], tgt = left(g, own(i)) ? own(i)
   if (!out.length) out.push([-Math.PI / 2, 0.5]); return out; }
 let G;
 turns({
+  wide: 1200, center: true, /* [w20] màn hình rộng: bàn giữ ở giữa, hai bên nối dài nền */
   W, H, aimMode: 'pull', pull: 150, angSpeed: 0.7,
   names: (i, mode) => (mode === 'duo' ? (i ? T('Hồng', 'Pink') : T('Tím', 'Purple')) : i ? T('Máy (Hồng)', 'CPU (Pink)') : T('Bạn (Tím)', 'You (Purple)')),
   init: () => (G = { balls: rack(), ev: null, cueBack: false, best: 0, run: 0 }),

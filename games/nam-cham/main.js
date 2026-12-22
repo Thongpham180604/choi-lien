@@ -23,7 +23,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's8' && i >= 19) Hub.unlock('polar'); },
   hint: (s) => { const k = check(s); let bad = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < s.n; i++) if (s.cl[j][i] >= 0 && k.cnt[j][i] !== s.cl[j][i]) bad++; return T('Số chưa khớp: ', 'Clues not met: ') + bad + (k.clash.size ? T(' · ⚠️ hai đầu cùng dấu kề nhau', ' · ⚠️ like poles touching') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), k = check(s);
-    ctx.fillStyle = '#ece6fb'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 7, oy - -1, cs * n + 14, cs * n + 12, 13); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#ece6fb'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
     s.D.forEach(([a, b], j) => { const ax = ox + (a % n) * cs, ay = oy + ((a / n) | 0) * cs, hz = b - a === 1, t = s.st[j], w = hz ? cs * 2 : cs, h = hz ? cs : cs * 2;
       if (t === 1 || t === 2) { ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(ax + 3, ay + 6, w - 6, h - 6, 9); ctx.fill(); }
       ctx.fillStyle = t === 3 ? '#d9d3e8' : t ? '#fff' : '#f7f4fd'; ctx.strokeStyle = t === 1 || t === 2 ? '#6c58bf' : '#9b8fcf'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(ax + 3, ay + 3, w - 6, h - 6, 9); ctx.fill(); ctx.stroke();

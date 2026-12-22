@@ -1,7 +1,8 @@
 // Xe Điện Đụng – hai xe điện trong sân. Húc vào hông hoặc đuôi xe đối thủ để làm vỡ bóng bay (mỗi xe 3 quả). Húc đầu vào nhau thì cả hai bật lại. Chạm để tăng tốc.
 import { duel, Hub, T } from './duel.js';
-const W = 360, H = 600, M = 22, CR = 19, COL = ['#7b68c8', '#e8536f'];
+let W = 360; const H = 600, M = 22, CR = 19, COL = ['#7b68c8', '#e8536f'];
 duel({
+  wide: 800, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo theo hướng muốn chạy · chạm để tăng tốc · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag where you want to drive · tap for turbo · P1 W A S D + Space · P2 arrows + Enter') : T('Húc vào hông hoặc đuôi xe máy để làm vỡ 3 quả bóng!', 'Ram the CPU\'s side or back to pop its 3 balloons!')),
   init: () => ({ c: [] }),

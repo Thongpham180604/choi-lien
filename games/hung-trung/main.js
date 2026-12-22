@@ -1,6 +1,7 @@
 // Hứng Trứng – năm cô gà mái đẻ trứng liên tục, kéo giỏ để hứng. Trứng vàng nhiều điểm, tránh quả bom! Hứng liền mạch để vào chế độ Sốt.
 import { arcade, Hub, T, text, panel, rand, irand, clamp, icon, icons } from './arcade.js';
-const W = 360, H = 600, BY = 538, HENY = 92;
+let W = 360, NH = 5; const H = 600, BY = 538, HENY = 92; // [w20] sân rộng theo màn hình: thêm gà mái khi sân rộng
+const henX = (i) => W / 2 + (i - (NH - 1) / 2) * 70;
 const KIND = { egg: [1, '#fff8ec'], blue: [3, '#bfe0ff'], gold: [5, '#f2c14e'], bomb: [0, '#352d5c'], heart: [0, '#f6a6c5'] };
 const EGG = {}; let BASK = null;
 function eggGrad(ctx, c) { const g = ctx.createRadialGradient(-3, -5, 1, 0, 0, 14); g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, c); g.addColorStop(1, c === '#f2c14e' ? '#c9922a' : c === '#bfe0ff' ? '#86b4e0' : '#e8d9c2'); return g; }
@@ -9,30 +10,30 @@ let FARM = null;
 function farm() {
   if (FARM) return FARM; const S = 2, c = document.createElement('canvas'); c.width = W * S; c.height = H * S; const x = c.getContext('2d'); x.scale(S, S);
   const sk = x.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#bfe3ff'); sk.addColorStop(0.7, '#e9f6ff'); sk.addColorStop(1, '#fff4dc'); x.fillStyle = sk; x.fillRect(0, 0, W, H);
-  const sun = x.createRadialGradient(300, 190, 4, 300, 190, 60); sun.addColorStop(0, 'rgba(255,240,180,1)'); sun.addColorStop(0.35, 'rgba(255,232,160,.8)'); sun.addColorStop(1, 'rgba(255,232,160,0)'); x.fillStyle = sun; x.fillRect(220, 110, 160, 160);
-  x.fillStyle = '#bfe3b4'; x.beginPath(); x.moveTo(0, 470); x.quadraticCurveTo(90, 410, 190, 455); x.quadraticCurveTo(280, 420, W, 450); x.lineTo(W, H); x.lineTo(0, H); x.fill();
-  x.fillStyle = '#a8d89b'; x.beginPath(); x.moveTo(0, 500); x.quadraticCurveTo(140, 460, W, 505); x.lineTo(W, H); x.lineTo(0, H); x.fill();
-  x.fillStyle = '#c25b4a'; x.fillRect(250, 430, 70, 50); x.fillStyle = '#9e4436'; x.beginPath(); x.moveTo(244, 432); x.lineTo(285, 402); x.lineTo(326, 432); x.fill(); x.fillStyle = '#fff'; x.fillRect(274, 448, 22, 32); x.strokeStyle = '#c25b4a'; x.lineWidth = 2; x.beginPath(); x.moveTo(274, 448); x.lineTo(296, 480); x.moveTo(296, 448); x.lineTo(274, 480); x.stroke();
+  const sun = x.createRadialGradient(W - 60, 190, 4, W - 60, 190, 60); sun.addColorStop(0, 'rgba(255,240,180,1)'); sun.addColorStop(0.35, 'rgba(255,232,160,.8)'); sun.addColorStop(1, 'rgba(255,232,160,0)'); x.fillStyle = sun; x.fillRect(W - 140, 110, 160, 160);
+  x.fillStyle = '#bfe3b4'; x.beginPath(); x.moveTo(0, 470); x.quadraticCurveTo(W * 0.25, 410, W * 0.53, 455); x.quadraticCurveTo(W * 0.78, 420, W, 450); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+  x.fillStyle = '#a8d89b'; x.beginPath(); x.moveTo(0, 500); x.quadraticCurveTo(W * 0.39, 460, W, 505); x.lineTo(W, H); x.lineTo(0, H); x.fill();
+  x.save(); x.translate(W - 360, 0); x.fillStyle = '#c25b4a'; x.fillRect(250, 430, 70, 50); x.fillStyle = '#9e4436'; x.beginPath(); x.moveTo(244, 432); x.lineTo(285, 402); x.lineTo(326, 432); x.fill(); x.fillStyle = '#fff'; x.fillRect(274, 448, 22, 32); x.strokeStyle = '#c25b4a'; x.lineWidth = 2; x.beginPath(); x.moveTo(274, 448); x.lineTo(296, 480); x.moveTo(296, 448); x.lineTo(274, 480); x.stroke(); x.restore();
   x.fillStyle = '#e9dcc4'; for (let k = 0; k < W; k += 24) { x.fillRect(k + 4, 492, 6, 28); } x.fillRect(0, 498, W, 4); x.fillRect(0, 510, W, 4);
   const gr = x.createLinearGradient(0, H - 40, 0, H); gr.addColorStop(0, '#8fd08f'); gr.addColorStop(1, '#6fb877'); x.fillStyle = gr; x.fillRect(0, H - 36, W, 36);
-  x.strokeStyle = '#5ea866'; x.lineWidth = 1.2; let sd = 5; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); x.beginPath(); for (let k = 0; k < 90; k++) { const gx = rr() * W, gy = H - 30 + rr() * 26; x.moveTo(gx, gy); x.lineTo(gx + (rr() - 0.5) * 4, gy - 5); } x.stroke();
+  x.strokeStyle = '#5ea866'; x.lineWidth = 1.2; let sd = 5; const rr = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); x.beginPath(); for (let k = 0; k < W / 4; k++) { const gx = rr() * W, gy = H - 30 + rr() * 26; x.moveTo(gx, gy); x.lineTo(gx + (rr() - 0.5) * 4, gy - 5); } x.stroke();
   return (FARM = c);
 }
 arcade({
   perks: [['wide', '🧺', 'Giỏ rộng', 'Wide basket', 'Giỏ rộng hơn 10%', 'Basket 10% wider', 3, 40], ['heart', '❤️', 'Thêm tim', 'Extra heart', 'Bắt đầu với thêm 1 tim', 'Start with 1 more heart', 2, 120], ['magnet', '🧲', 'Nam châm vàng', 'Gold magnet', 'Trứng vàng bị hút về giỏ', 'Golden eggs drift toward the basket', 3, 80]],
   coins: (s) => s / 3,
-  W, H, modes: [['normal', 'Bình thường', 'Normal'], ['rush', 'Tăng tốc', 'Rush']],
+  W, H, wide: 1100, resize(w) { W = w; NH = Math.max(5, Math.floor((w - 10) / 70)); FARM = null; }, modes: [['normal', 'Bình thường', 'Normal'], ['rush', 'Tăng tốc', 'Rush']],
   sub: (m) => (m === 'rush' ? T('Trứng rơi nhanh gấp rưỡi · chỉ 1 tim · điểm x2', 'Eggs fall 1.5× faster · 1 heart · double points') : T('Kéo giỏ hoặc dùng ← → · tránh bom 💣', 'Drag the basket or use ← → · avoid bombs 💣')),
-  init: (mode, api) => ({ mode, x: W / 2, tx: W / 2, bw: 70 * (1 + api.perk('wide') * 0.1), eggs: [], score: 0, lives: mode === 'rush' ? 1 : 3 + api.perk('heart'), maxL: mode === 'rush' ? 1 : 3 + api.perk('heart'), mag: api.perk('magnet'), t: 0, next: 1, combo: 0, fever: 0, golds: 0, hens: [0, 1, 2, 3, 4].map(() => ({ lay: 0, sq: 0 })), cracks: [], inv: 0 }),
+  init: (mode, api) => ({ mode, x: W / 2, tx: W / 2, bw: 70 * (1 + api.perk('wide') * 0.1), eggs: [], score: 0, lives: mode === 'rush' ? 1 : 3 + api.perk('heart'), maxL: mode === 'rush' ? 1 : 3 + api.perk('heart'), mag: api.perk('magnet'), t: 0, next: 1, combo: 0, fever: 0, golds: 0, hens: Array.from({ length: NH }, () => ({ lay: 0, sq: 0 })), cracks: [], inv: 0 }),
   move(x, y, d, g) { g.tx = x; },
   down(x, y, g) { g.tx = x; },
-  update(dt, g, api) { const k = api.held, sp = 310; g.t += dt; g.inv -= dt;
+  update(dt, g, api) { const k = api.held, sp = 310 * Math.sqrt(W / 360); g.t += dt; g.inv -= dt;
     if (k.has('ArrowLeft') || k.has('KeyA')) g.tx = g.x - sp * dt * 3; if (k.has('ArrowRight') || k.has('KeyD')) g.tx = g.x + sp * dt * 3;
     const dx = clamp(g.tx - g.x, -sp * 2 * dt, sp * 2 * dt); g.x = clamp(g.x + dx, g.bw / 2, W - g.bw / 2);
     const lvl = 1 + g.score / 60, fall = (g.mode === 'rush' ? 1.5 : 1) * Math.min(3.4, 0.9 + lvl * 0.13);
-    g.next -= dt; if (g.next <= 0) { g.next = Math.max(0.24, 1.25 - lvl * 0.075) * (g.mode === 'rush' ? 0.75 : 1); const h = irand(0, 4), r = Math.random();
+    g.next -= dt; if (g.next <= 0) { g.next = Math.max(0.24, 1.25 - lvl * 0.075) * (g.mode === 'rush' ? 0.75 : 1); const h = irand(0, NH - 1), r = Math.random();
       const kind = r < 0.1 + Math.min(0.12, lvl * 0.01) ? 'bomb' : r < 0.17 + Math.min(0.12, lvl * 0.01) ? 'gold' : r < 0.32 ? 'blue' : r < 0.335 && g.lives < g.maxL ? 'heart' : 'egg';
-      g.hens[h].lay = 0.25; g.eggs.push({ x: 40 + h * 70, y: HENY + 22, vy: 60, kind, rot: 0, wob: rand(-1, 1) }); }
+      g.hens[h].lay = 0.25; g.eggs.push({ x: henX(h), y: HENY + 22, vy: 60, kind, rot: 0, wob: rand(-1, 1) }); }
     g.fever = Math.max(0, g.fever - dt); g.hens.forEach((h) => { h.lay = Math.max(0, h.lay - dt); });
     for (const e of g.eggs) { e.vy += 260 * fall * dt; e.vy = Math.min(e.vy, 230 * fall + 80); e.y += e.vy * dt; e.rot += e.wob * dt * 2;
       if (e.kind === 'gold' && g.mag) e.x += clamp(g.x - e.x, -1, 1) * (40 + g.mag * 45) * dt;
@@ -53,7 +54,7 @@ arcade({
     ctx.fillStyle = '#8a5d3b'; ctx.fillRect(0, HENY + 18, W, 9); ctx.fillStyle = '#b98a5a'; ctx.fillRect(0, HENY + 14, W, 6); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(0, HENY + 27, W, 3);
     // bóng đáp: vệt mờ trên cỏ báo trước chỗ trứng rơi
     for (const e of g.eggs) { if (e.done) continue; const k = clamp((e.y - HENY) / (BY - HENY), 0, 1); ctx.fillStyle = e.kind === 'bomb' ? 'rgba(53,45,92,' + (0.1 + k * 0.25) + ')' : 'rgba(60,110,60,' + (0.08 + k * 0.2) + ')'; ctx.beginPath(); ctx.ellipse(e.x, H - 22, 5 + k * 7, 2 + k * 2, 0, 0, 7); ctx.fill(); }
-    g.hens.forEach((h, i) => { const x = 40 + i * 70, bob = Math.sin(api.t * 3 + i * 1.3) * 1.2, y = HENY - (h.lay > 0 ? 4 : 0) + bob;
+    g.hens.forEach((h, i) => { const x = henX(i), bob = Math.sin(api.t * 3 + i * 1.3) * 1.2, y = HENY - (h.lay > 0 ? 4 : 0) + bob;
       ctx.fillStyle = '#d9b26a'; ctx.beginPath(); ctx.ellipse(x, HENY + 14, 26, 7, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#b88a3e'; ctx.lineWidth = 1.2; ctx.beginPath(); for (let q = -3; q <= 3; q++) { ctx.moveTo(x + q * 7 - 4, HENY + 10); ctx.lineTo(x + q * 7 + 4, HENY + 17); } ctx.stroke();
       const hb = ctx.createRadialGradient(x - 8, y - 8, 3, x, y, 26); hb.addColorStop(0, '#ffffff'); hb.addColorStop(1, '#efe6da'); ctx.fillStyle = hb; ctx.beginPath(); ctx.ellipse(x, y, 24, 20, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(53,45,92,.15)'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#ece2d4'; ctx.beginPath(); ctx.ellipse(x - 6, y + 3, 11, 7, -0.3 + (h.lay > 0 ? -0.4 : Math.sin(api.t * 2 + i) * 0.08), 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 24, y - 2); ctx.lineTo(x - 32, y - 10); ctx.lineTo(x - 30, y + 2); ctx.closePath(); ctx.fill();

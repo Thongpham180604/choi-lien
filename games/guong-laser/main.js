@@ -40,7 +40,7 @@ puzzle({
   onSolve(mode, i, moves, s) { if (mode === 's8' && i >= 19) Hub.unlock('prism'); },
   hint: (s) => T('Pha lê sáng: ', 'Crystals lit: ') + trace(s).hit.size + '/' + s.gems,
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), tr = trace(s);
-    ctx.fillStyle = '#231e3d'; ctx.beginPath(); ctx.roundRect(ox - 8, oy - 8, cs * n + 16, cs * n + 16, 14); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 11, oy - 3, cs * n + 22, cs * n + 20, 17); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#231e3d'; ctx.beginPath(); ctx.roundRect(ox - 8, oy - 8, cs * n + 16, cs * n + 16, 14); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs; ctx.fillStyle = ((c % n) + ((c / n) | 0)) % 2 ? '#2b2549' : '#312a55'; ctx.fillRect(x, y, cs, cs); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fillRect(x, y, cs, 1); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(x, y + cs - 1, cs, 1); }
     ctx.fillStyle = 'rgba(126,224,240,.5)'; for (let c = 0; c <= n; c++) for (let r = 0; r <= n; r++) if ((c + r) % 2 === 0) { ctx.fillRect(ox + c * cs - 1, oy + r * cs - 1, 2, 2); }
     // tia

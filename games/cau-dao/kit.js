@@ -37,7 +37,7 @@ export function canvas(W, H, o = {}) {
   const ctx = cv.getContext('2d'), box = cv.parentElement, view = { ctx, scale: 1, w: W, h: H, rot: false };
   function fit() { const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     const s0 = Math.min(bw / W, bh / H), s1 = Math.min(bh / W, bw / H), rot = Hub.isTouch && bh > bw && s1 > s0 * 1.3, s = rot ? s1 : s0;
-    const cw = Math.floor(W * s), ch = Math.floor(H * s), dpr = Math.min(devicePixelRatio || 1, 3);
+    const cw = Math.floor(W * s), ch = Math.floor(H * s), dpr = Math.min(devicePixelRatio || 1, 2);
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     cv.style.transform = rot ? 'translate(-50%,-50%) rotate(-90deg)' : ''; cv.style.position = rot ? 'absolute' : ''; cv.style.left = cv.style.top = rot ? '50%' : ''; box.style.position = 'relative'; box.style.overflow = rot ? 'hidden' : ''; cv._rot = view.rot = rot; view.scale = s * dpr; ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0); ctx.imageSmoothingQuality = 'high'; }
   view.resize = fit; if (window.ResizeObserver) new ResizeObserver(fit).observe(box); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();

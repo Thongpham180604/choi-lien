@@ -1,15 +1,21 @@
 // Né Tia Sáng – sàn đấu tròn đầy tia laser: tia quét, tia xoay, vòng sóng có khe hở. Kéo để di chuyển, nhặt ngọc, sống càng lâu càng tốt. Mỗi 15 giây một đợt mới khó hơn.
 import { arcade, Hub, T, text, bong, rand, irand, pick, clamp, hud, icons } from './arcade.js';
 import { layer, icon } from './kit.js';
-const W = 360, H = 600, CX = 180, CY = 330, AR = 160;
+let W = 360, CX = 180; const H = 600, CY = 330, AR = 160;
 const segDist = (px, py, ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay, t = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1); return Math.hypot(px - ax - vx * t, py - ay - vy * t); };
 function arena(c, W, H) { const bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1c1838'); bg.addColorStop(1, '#2a2350'); c.fillStyle = bg; c.fillRect(0, 0, W, H);
   c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 40; k++) { c.beginPath(); c.arc((k * 89.7) % W, (k * 131.3) % H, k % 6 ? 0.7 : 1.2, 0, 7); c.fill(); }
   c.save(); c.shadowColor = 'rgba(123,104,200,.6)'; c.shadowBlur = 24; c.fillStyle = '#2f2a5a'; c.beginPath(); c.arc(CX, CY, AR + 10, 0, 7); c.fill(); c.restore();
   const fl = c.createRadialGradient(CX, CY - AR * 0.3, 10, CX, CY, AR); fl.addColorStop(0, '#4a4290'); fl.addColorStop(1, '#2f2a62'); c.fillStyle = fl; c.beginPath(); c.arc(CX, CY, AR, 0, 7); c.fill();
   c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; for (let r = 40; r < AR; r += 40) { c.beginPath(); c.arc(CX, CY, r, 0, 7); c.stroke(); } for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.beginPath(); c.moveTo(CX + Math.cos(a) * 20, CY + Math.sin(a) * 20); c.lineTo(CX + Math.cos(a) * AR, CY + Math.sin(a) * AR); c.stroke(); }
-  c.strokeStyle = 'rgba(201,191,240,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(CX, CY, AR, 0, 7); c.stroke(); }
+  c.strokeStyle = 'rgba(201,191,240,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(CX, CY, AR, 0, 7); c.stroke();
+  // [w20] tinh vân mờ + sàn lục giác + vành đèn neon + cột phát tia quanh sàn đấu (vẽ sẵn)
+  for (const [x, y, r, col] of [[CX - 150, 120, 180, 'rgba(232,83,111,.10)'], [CX + 170, H - 90, 200, 'rgba(90,216,208,.09)'], [CX + 120, 140, 140, 'rgba(123,104,200,.14)']]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  c.save(); c.beginPath(); c.arc(CX, CY, AR - 2, 0, 7); c.clip(); c.strokeStyle = 'rgba(160,150,255,.07)'; c.lineWidth = 1; const hs = 16; for (let yy = CY - AR, j = 0; yy < CY + AR + hs; yy += hs * 1.5, j++) for (let xx = CX - AR - (j % 2) * hs * 0.866; xx < CX + AR + hs; xx += hs * 1.732) { c.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; c.lineTo(xx + Math.cos(a) * hs * 0.95, yy + Math.sin(a) * hs * 0.95); } c.closePath(); c.stroke(); } c.restore();
+  c.strokeStyle = 'rgba(123,104,255,.5)'; c.lineWidth = 3; c.beginPath(); c.arc(CX, CY, AR + 6, 0, 7); c.stroke(); c.strokeStyle = 'rgba(200,190,255,.8)'; c.lineWidth = 1; c.beginPath(); c.arc(CX, CY, AR + 6, 0, 7); c.stroke();
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, px = CX + Math.cos(a) * (AR + 22), py = CY + Math.sin(a) * (AR + 22); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(px + 2, py + 4, 9, 5, 0, 0, 7); c.fill(); c.fillStyle = '#3b3470'; c.beginPath(); c.arc(px, py, 8, 0, 7); c.fill(); c.strokeStyle = 'rgba(160,150,255,.6)'; c.lineWidth = 1.5; c.stroke(); const g = c.createRadialGradient(px, py, 0, px, py, 14); g.addColorStop(0, k % 2 ? 'rgba(90,216,208,.9)' : 'rgba(232,83,111,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.beginPath(); c.arc(px, py, 14, 0, 7); c.fill(); } }
 arcade({
+  wide: 1000, resize(w) { W = w; CX = w / 2; }, /* [w20] sân rộng theo màn hình */
   perks: [['heart', '❤️', 'Thêm tim', 'Extra heart', 'Thêm 1 tim mỗi ván', '1 more heart per run', 2, 120], ['small', '🔹', 'Nhỏ gọn', 'Compact', 'Thân nhỏ hơn 8%, khó trúng hơn', '8% smaller hitbox', 3, 70], ['sense', '👁️', 'Giác quan', 'Sixth sense', 'Cảnh báo tia sớm hơn 12%', 'Warnings last 12% longer', 3, 60]],
   coins: (s) => s / 10,
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],

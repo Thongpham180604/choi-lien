@@ -10,9 +10,11 @@ export function coin(ctx, x, y, r) { ctx.fillStyle = '#c9901c'; ctx.beginPath();
 function trophy(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - s * 0.5, y - s * 0.5); ctx.lineTo(x + s * 0.5, y - s * 0.5); ctx.quadraticCurveTo(x + s * 0.48, y + s * 0.1, x, y + s * 0.18); ctx.quadraticCurveTo(x - s * 0.48, y + s * 0.1, x - s * 0.5, y - s * 0.5); ctx.fill(); ctx.fillRect(x - s * 0.08, y + s * 0.12, s * 0.16, s * 0.24); ctx.fillRect(x - s * 0.3, y + s * 0.34, s * 0.6, s * 0.14); ctx.strokeStyle = c; ctx.lineWidth = s * 0.1; ctx.beginPath(); ctx.arc(x - s * 0.5, y - s * 0.25, s * 0.18, Math.PI * 0.5, Math.PI * 1.5); ctx.moveTo(x + s * 0.5, y - s * 0.43); ctx.arc(x + s * 0.5, y - s * 0.25, s * 0.18, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke(); }
 function flag(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.fillRect(x - s * 0.36, y - s * 0.5, s * 0.1, s); ctx.beginPath(); ctx.moveTo(x - s * 0.26, y - s * 0.5); ctx.lineTo(x + s * 0.42, y - s * 0.3); ctx.lineTo(x - s * 0.26, y - s * 0.08); ctx.fill(); }
 export function arcade(cfg) {
-  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles();
+  const W = cfg.W, H = cfg.H, C = cfg.wide ? wideCanvas(W, H, cfg.wide, (w) => { pendW = w; if (g && state === 'ready' && !shop) reset(); }) : canvas(W, H), P = particles();
+  let FW = W, OX = 0, pendW = W; // [w20] chiều rộng sân hiện tại + độ lệch để canh giữa thẻ/cửa hàng (toạ độ W gốc)
+  function setFW() { if (!cfg.wide || pendW === FW) return; FW = pendW; OX = (FW - W) / 2; C.setW(FW); if (cfg.resize) cfg.resize(FW, api); }
   // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
-  { let told = false; const tip = () => { if (told || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
+  { let told = false; const tip = () => { if (told || cfg.wide || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
     setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
@@ -26,10 +28,10 @@ export function arcade(cfg) {
   const live = () => (g ? (cfg.live ? cfg.live(g) : g.total != null ? g.total : g.score || 0) : 0);
   const bestOf = () => { try { return +Hub.best(MODES ? mode : undefined) || 0; } catch (e) { return 0; } };
   function buy(i) { const pk = PERKS[i]; if (!pk) return; const lv = perks[pk[0]] || 0; if (lv >= pk[6]) return; const c = cost(pk); if (coins < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; }
-    coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(W - 74, 126 + i * 64, '#f2c14e', 14, 130, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6])) Hub.unlock('maxed'); }
+    coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(OX + W - 74, 126 + i * 64, '#f2c14e', 14, 130, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6])) Hub.unlock('maxed'); }
   function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 100) / 64); if (i >= 0 && i < PERKS.length && x > W - 128) buy(i); }
   function banner(s, c = '#6c58bf', sub = '') { banners.push({ s, c, sub, t: 0 }); if (banners.length > 3) banners.shift(); }
-  const api = { P, W, H, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound, coin, banner,
+  const api = { P, get W() { return FW; }, get ox() { return OX; }, H, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound, coin, banner,
     shake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); },
     flash(c = '#fff', a = 0.5) { if (!Hub.reducedMotion) { flashC = c; flashA = Math.max(flashA, a); } },
     perk: (id) => perks[id] || 0,
@@ -39,15 +41,15 @@ export function arcade(cfg) {
       if (GOAL && ms < LADDER.length) add.push(T('Mốc tiếp theo: ', 'Next milestone: ') + fmt(msNeed(ms)) + T(' điểm', ' pts'));
       o = Object.assign({}, o, { lines: (o.lines || []).concat(add) });
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
-  function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; banners = []; msRun = 0; bestShown = false; readyT = 0; runBest = bestOf(); }
+  function reset() { setFW(); g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; banners = []; msRun = 0; bestShown = false; readyT = 0; runBest = bestOf(); }
   function start() { if (state !== 'ready') return; state = 'run'; shop = false; Hub.started(); Hub.set('runs', Hub.get('runs', 0) + 1); runBest = bestOf(); if (cfg.onStart) cfg.onStart(g, api); }
   function checkLive() {
     const v = live(); if (!(v > 0)) return;
     if (GOAL) while (ms < LADDER.length && v >= msNeed(ms)) { const pz = msPrize(ms); ms++; msRun++; coins += pz; Hub.set('ms', ms); Hub.set('coins', coins); banner(T('Mốc ', 'Milestone ') + ms + T(' đạt!', ' reached!'), '#2f9a63', '+' + pz + T(' xu', ' coins')); Hub.sound.play('bonus'); api.flash('#fff6c8', 0.25); if (ms >= 5) Hub.unlock('ms5'); if (ms >= 10) Hub.unlock('ms10'); }
     if (!bestShown && runBest > 0 && v > runBest) { bestShown = true; banner(T('Kỷ lục mới!', 'New best!'), '#e8536f'); Hub.sound.play('unlock'); }
   }
-  pointer(C.cv, W, H, {
-    down(x, y, e) { if (Hub.paused || state === 'over') return; if (state === 'ready' && PERKS) { if (shop) return shopTap(x, y); if (inR(x, y, SHOPB)) { shop = true; Hub.sound.play('click'); return; } }
+  (cfg.wide ? (cv, w, h, o) => widePointer(cv, () => FW, h, o) : pointer)(C.cv, W, H, {
+    down(x, y, e) { if (Hub.paused || state === 'over') return; if (state === 'ready' && PERKS) { if (shop) return shopTap(x - OX, y); if (inR(x - OX, y, SHOPB)) { shop = true; Hub.sound.play('click'); return; } }
       if (state === 'ready') { start(); if (cfg.startOnTap !== false) return; } if (cfg.down) cfg.down(x, y, g, api, e); },
     move(x, y, d, e) { if (cfg.move && !Hub.paused && !shop) cfg.move(x, y, d, g, api, e); },
     up(x, y, e) { if (cfg.up && state === 'run' && !Hub.paused) cfg.up(x, y, g, api, e); }
@@ -58,15 +60,15 @@ export function arcade(cfg) {
   Hub.on('restart', reset);
   Hub.loop((dt) => { t += dt; readyT += dt; P.update(dt); shake = Math.max(0, shake - dt * 30); flashA = Math.max(0, flashA - dt * 2.5); for (const b of banners) b.t += dt; banners = banners.filter((b) => b.t < 1.8);
       if (state === 'run') { cfg.update(dt, g, api); checkLive(); } else if (cfg.idle) cfg.idle(dt, g, api); },
-    () => { const ctx = C.ctx; ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake)); cfg.draw(ctx, g, api); P.draw(ctx); ctx.restore();
-      if (flashA > 0) { ctx.globalAlpha = flashA; ctx.fillStyle = flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+    () => { const ctx = C.ctx; ctx.save(); if (shake) ctx.translate(rand(-shake, shake), rand(-shake, shake)); cfg.draw(ctx, g, api); P.draw(ctx); ctx.restore(); if (OX) { ctx.save(); ctx.translate(OX, 0); }
+      if (flashA > 0) { ctx.globalAlpha = flashA; ctx.fillStyle = flashC; ctx.fillRect(-OX, 0, FW, H); ctx.globalAlpha = 1; }
       banners.forEach((b, i) => drawBanner(ctx, b, i));
-      if (state === 'ready') { drawCard(ctx); if (shop) drawShop(ctx); } }, cfg.hz || 120).start();
+      if (state === 'ready') { drawCard(ctx); if (shop) drawShop(ctx); } if (OX) ctx.restore(); }, cfg.hz || 120).start();
   function drawBanner(ctx, b, i) { const a = b.t < 0.15 ? b.t / 0.15 : b.t > 1.5 ? (1.8 - b.t) / 0.3 : 1, y = H * 0.24 + i * 50, sc = b.t < 0.15 ? 0.7 + b.t * 2 : 1;
     ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(W / 2, y); ctx.scale(sc, sc); ctx.fillStyle = b.c; ctx.beginPath(); ctx.moveTo(-130, -18); ctx.lineTo(130, -18); ctx.lineTo(118, 0); ctx.lineTo(130, 18 + (b.sub ? 12 : 0)); ctx.lineTo(-130, 18 + (b.sub ? 12 : 0)); ctx.lineTo(-118, 0); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(-118, -18, 236, 6); text(ctx, b.s, 0, 7, 18, '#fff', 'center', 900); if (b.sub) text(ctx, b.sub, 0, 24, 12, '#fff', 'center', 800); ctx.restore(); }
   function drawCard(ctx) {
-    const a = Math.min(1, readyT * 4); ctx.globalAlpha = a; const dim = ctx.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(30,24,60,.30)'); dim.addColorStop(1, 'rgba(30,24,60,.55)'); ctx.fillStyle = dim; ctx.fillRect(0, 0, W, H);
+    const a = Math.min(1, readyT * 4); ctx.globalAlpha = a; const dim = ctx.createLinearGradient(0, 0, 0, H); dim.addColorStop(0, 'rgba(30,24,60,.30)'); dim.addColorStop(1, 'rgba(30,24,60,.55)'); ctx.fillStyle = dim; ctx.fillRect(-OX, 0, FW, H);
     const [x, y, w] = CARD, h = PERKS ? 268 : 214; ctx.shadowColor = 'rgba(20,14,48,.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; panel(ctx, x, y, w, h, 24, '#fffdf9'); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
     const hd = ctx.createLinearGradient(x, y, x + w, y + 64); hd.addColorStop(0, '#7f6ad6'); hd.addColorStop(1, '#a66bc9'); ctx.fillStyle = hd; ctx.beginPath(); ctx.roundRect(x, y, w, 64, [24, 24, 0, 0]); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc(x + 30 + k * 70, y + 64, 26 + (k % 2) * 10, Math.PI, 0); ctx.fill(); }
@@ -87,7 +89,7 @@ export function arcade(cfg) {
     if (PERKS) { panel(ctx, SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22, '#fff1cc'); ctx.strokeStyle = '#f0cf7a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22); ctx.stroke(); coin(ctx, SHOPB[0] + 24, SHOPB[1] + 20, 10); text(ctx, T('Nâng cấp · ', 'Upgrades · ') + fmt(coins), W / 2 + 12, SHOPB[1] + 25, 14, '#7a5512', 'center', 900); }
     if (!Hub.isTouch) text(ctx, T('Space để chơi', 'Space to play') + (PERKS ? T(' · B mở cửa hàng', ' · B for shop') : ''), W / 2, y + h + 22, 11, 'rgba(255,255,255,.8)', 'center', 700);
     ctx.globalAlpha = 1; }
-  function drawShop(ctx) { ctx.fillStyle = 'rgba(30,24,60,.62)'; ctx.fillRect(0, 0, W, H); panel(ctx, 12, 40, W - 24, H - 70, 22, '#fcf9ff');
+  function drawShop(ctx) { ctx.fillStyle = 'rgba(30,24,60,.62)'; ctx.fillRect(-OX, 0, FW, H); panel(ctx, 12, 40, W - 24, H - 70, 22, '#fcf9ff');
     text(ctx, T('Nâng cấp vĩnh viễn', 'Permanent upgrades'), W / 2, 72, 18, '#352d5c', 'center', 900); coin(ctx, W / 2 - 30, 88, 7); text(ctx, fmt(coins), W / 2 - 18, 93, 14, '#b07d12', 'left', 900);
     PERKS.forEach((pk, i) => { const y = 104 + i * 64, lv = perks[pk[0]] || 0, max = lv >= pk[6], c = cost(pk); panel(ctx, 24, y, W - 48, 58, 14, '#fff'); ctx.strokeStyle = '#eee7fa'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(24, y, W - 48, 58, 14); ctx.stroke();
       ctx.fillStyle = ['#efe9fd', '#e6f6ee', '#fff1d6', '#fde7ee', '#e5f1fd'][i % 5]; ctx.beginPath(); ctx.arc(48, y + 29, 18, 0, 7); ctx.fill(); text(ctx, pk[1], 48, y + 36, 19, '#000', 'center', 400);
@@ -95,7 +97,30 @@ export function arcade(cfg) {
       for (let k = 0; k < pk[6]; k++) { ctx.fillStyle = k < lv ? '#6c58bf' : '#e3dcef'; ctx.beginPath(); ctx.roundRect(74 + k * 13, y + 47, 10, 5, 2.5); ctx.fill(); }
       panel(ctx, W - 122, y + 13, 90, 32, 16, max ? '#e3dcef' : coins >= c ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 77, y + 34, 12.5, '#8a83a8', 'center', 900); else { coin(ctx, W - 104, y + 29, 7); text(ctx, fmt(c), W - 70, y + 34, 12.5, '#fff', 'center', 900); } });
     panel(ctx, W / 2 - 70, H - 74, 140, 44, 22, '#6c58bf'); text(ctx, T('Xong', 'Done'), W / 2, H - 46, 15, '#fff', 'center', 900); }
+  if (cfg.wide) C.fit(true);
   reset();
   window.__t = { get g() { return g; }, get coins() { return coins; }, set coins(v) { coins = v; }, buy, get shop() { return shop; }, get state() { return state; }, get mode() { return mode; }, get ms() { return ms; }, start, api, reset, setMode(m) { mode = m; reset(); } };
   return api;
+}
+// [w20] Sân chơi co giãn theo màn hình (cfg.wide = chiều rộng logic tối đa): chiều cao logic giữ H, chiều rộng FW ∈ [W, cfg.wide] theo tỉ lệ vùng chơi –
+// iPad, máy tính, điện thoại xoay ngang có sân rộng thật sự thay vì một dải dọc nhỏ. onW(w) báo chiều rộng mong muốn; đổi thật khi game sẵn sàng (không đổi giữa ván).
+function wideCanvas(W0, H, max, onW) {
+  const cv = $('cv'), ctx = cv.getContext('2d'), box = cv.parentElement, C = { cv, ctx, W: W0, want: W0, scale: 1 }; let last = '';
+  function fit(force) { const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    const want = Math.max(W0, Math.min(max, Math.round(H * bw / bh / 2) * 2)); if (want !== C.want) { C.want = want; onW(want); }
+    const s = Math.min(bw / C.W, bh / H), cw = Math.floor(C.W * s), ch = Math.floor(H * s); let dpr = Math.min(devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (cw * ch)));
+    const key = cw + 'x' + ch + '@' + dpr; if (force !== true && key === last) return; last = key;
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); C.scale = s * dpr; ctx.setTransform(C.scale, 0, 0, C.scale, 0, 0); ctx.imageSmoothingQuality = 'high'; }
+  C.fit = fit; C.setW = (w) => { if (w !== C.W) { C.W = w; fit(true); } };
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(() => fit())).observe(box); addEventListener('resize', () => fit()); addEventListener('orientationchange', () => setTimeout(fit, 200));
+  return C;
+}
+// Chuột/chạm → toạ độ sân (chiều rộng sân đọc trực tiếp mỗi lần, vì sân có thể đổi rộng)
+function widePointer(cv, fw, H, h) {
+  const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * fw(), (e.clientY - r.top) / r.height * H]; };
+  let down = false;
+  cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } const [x, y] = at(e); h.down && h.down(x, y, e); });
+  cv.addEventListener('pointermove', (e) => { const [x, y] = at(e); h.move && h.move(x, y, down, e); });
+  const up = (e) => { if (!down) return; down = false; const [x, y] = at(e); h.up && h.up(x, y, e); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 }

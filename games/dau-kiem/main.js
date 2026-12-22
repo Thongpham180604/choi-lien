@@ -2,8 +2,15 @@
 import { duel, Hub, T, icon } from './duel.js';
 const GC = {}; // gradient tĩnh: tạo một lần, không cấp phát mỗi khung hình
 import { bong } from './kit.js';
-const W = 360, H = 600, CX = W / 2, END0 = H - 40, END1 = 40, REACH = 70, R = 18;
+let W = 360, CX = W / 2; const H = 600, END0 = H - 40, END1 = 40, REACH = 70, R = 18;
+let STAND = null;
+function stands(ctx) { if (!STAND || STAND.w !== W) { const sc = 2, c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; const x = c.getContext('2d'); x.scale(sc, sc); const NR = Math.floor((W / 2 - 74) / 26);
+    for (let side = 0; side < 2; side++) for (let r = 3; r < NR; r++) { const x0 = side ? W - 18 - r * 26 : 18 + r * 26; x.fillStyle = 'rgba(20,14,44,' + Math.min(0.35, 0.08 + (r - 3) * 0.03) + ')'; x.fillRect(x0 - 13, 22, 26, H - 30);
+      for (let k = 0; k < 15; k++) { const y = 40 + k * 38 + (r % 2) * 19; x.fillStyle = ['#5b4f94', '#6a5da6', '#51477f', '#62559c'][(k + r) % 4]; x.globalAlpha = Math.max(0.45, 1 - (r - 3) * 0.06); x.beginPath(); x.arc(x0, y, 9, 0, 7); x.fill(); x.beginPath(); x.ellipse(x0, y + 16, 12, 7, 0, Math.PI, 0); x.fill(); x.globalAlpha = 1; } }
+    STAND = { c, w: W }; }
+  ctx.drawImage(STAND.c, 0, 0, W, H); }
 duel({
+  wide: 1000, resize(w) { W = w; CX = w / 2; for (const k in GC) delete GC[k]; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo tiến/lùi, chạm nhanh để đâm · đang lùi thì gạt được đòn · P1 W S + Space · P2 ↑ ↓ + Enter', 'Drag to advance/retreat, tap to lunge · retreating parries · P1 W S + Space · P2 ↑ ↓ + Enter') : T('Kéo tiến/lùi, chạm nhanh để đâm · lùi đúng lúc để gạt', 'Drag to advance/retreat, tap to lunge · retreat in time to parry')),
   init: () => ({ f: [], streak: 0 }),
@@ -30,6 +37,7 @@ duel({
   draw(ctx, g, t) {
     const bg = GC.bg1 || (GC.bg1 = (() => { const bg = ctx.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, '#2e2850'); bg.addColorStop(0.5, '#463c78'); bg.addColorStop(1, '#2e2850'); return bg; })()); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // khán đài hai bên: hàng người xem (bóng tròn) lắc lư nhẹ
+    if (W > 420) stands(ctx); // [w20] sân rộng: thêm các dãy khán đài phía sau (vẽ sẵn một lần)
     for (let side = 0; side < 2; side++) for (let r = 0; r < 3; r++) for (let k = 0; k < 15; k++) { const x = side ? W - 18 - r * 26 : 18 + r * 26, y = 40 + k * 38 + (r % 2) * 19, bob = Math.sin(t * 3 + k * 1.7 + r) * 1.5; ctx.fillStyle = ['#5b4f94', '#6a5da6', '#51477f'][(k + r) % 3]; ctx.beginPath(); ctx.arc(x, y + bob, 9, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(x, y + 16 + bob, 12, 7, 0, Math.PI, 0); ctx.fill(); }
     // ánh đèn chiếu xuống đường đấu
     const lg = GC.lg2 || (GC.lg2 = (() => { const lg = ctx.createRadialGradient(CX, H / 2, 20, CX, H / 2, 300); lg.addColorStop(0, 'rgba(255,248,220,.35)'); lg.addColorStop(1, 'rgba(255,248,220,0)'); return lg; })()); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);

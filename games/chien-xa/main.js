@@ -1,7 +1,7 @@
 // Chiến Xa Tí Hon – hai xe tăng đồ chơi đấu nhau giữa mê cung khối gỗ. Đạn nảy tường 2 lần; nhặt hộp quà để có khiên, đạn ba hoặc tăng tốc. Mỗi hiệp một bản đồ mới.
 import { duel, Hub, T, icon } from './duel.js';
 const GC = {}; // gradient tĩnh: tạo một lần, không cấp phát mỗi khung hình
-const W = 360, H = 600, R = 13, TOP = 40, BOT = H - 10;
+let W = 360; const H = 600, R = 13, TOP = 40, BOT = H - 10;
 const MAPS = [
   [[60, 200, 60, 24], [240, 200, 60, 24], [150, 290, 60, 24], [60, 376, 60, 24], [240, 376, 60, 24]],
   [[40, 170, 24, 90], [296, 170, 24, 90], [40, 340, 24, 90], [296, 340, 24, 90], [130, 288, 100, 24]],
@@ -16,6 +16,8 @@ const MAPS = [
 ];
 const ICO = { shield: ['shield', '#4a8fe0'], tri: ['spread', '#7b68c8'], fast: ['bolt', '#f2c14e'] };
 const PU = [['🛡️', 'shield'], ['✳️', 'tri'], ['⚡', 'fast']];
+// [w20] sân rộng: dàn mê cung theo chiều ngang (tường dọc giữ bề dày)
+const wmap = (m) => (W === 360 ? m : m.map(([x, y, w, h]) => (w <= 30 ? [(x + w / 2) * W / 360 - w / 2, y, w, h] : [x * W / 360, y, w * W / 360, h])));
 const hitRect = (x, y, r, w) => x + r > w[0] && x - r < w[0] + w[2] && y + r > w[1] && y - r < w[1] + w[3];
 function clear(g, x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 8); for (let k = 1; k < n; k++) { const x = x0 + ((x1 - x0) * k) / n, y = y0 + ((y1 - y0) * k) / n; if (g.walls.some((w) => hitRect(x, y, 3, w))) return false; } return true; }
 function tank(ctx, t, col, dark, tm) { ctx.save(); ctx.translate(t.x, t.y);
@@ -31,10 +33,11 @@ function tank(ctx, t, col, dark, tm) { ctx.save(); ctx.translate(t.x, t.y);
   if (t.mf > 0) { ctx.fillStyle = 'rgba(255,214,102,' + t.mf * 6 + ')'; ctx.beginPath(); ctx.arc(R + 13, 0, 7 * t.mf * 8, 0, 7); ctx.fill(); }
   ctx.restore(); }
 duel({
+  wide: 1000, resize(w) { W = w; for (const k in GC) delete GC[k]; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 5,
   hint: (m) => (m === 'duo' ? T('Kéo để lái, chạm nhanh để bắn · P1 W A S D + Space · P2 mũi tên + Enter', 'Drag to drive, tap to fire · P1 WASD + Space · P2 arrows + Enter') : T('Kéo để lái, chạm nhanh để bắn · đạn nảy tường!', 'Drag to drive, tap to fire · shots bounce!')),
   init: () => ({ n: 0, t: [], shots: [], walls: [], pu: null, put: 0 }),
-  round(g) { g.walls = g.n === 0 ? MAPS[0] : MAPS[1 + Math.floor(Math.random() * (MAPS.length - 1))]; g.n++; g.trk = []; g.shots = []; g.pu = null; g.put = 4; g.time = 0;
+  round(g) { g.walls = wmap(g.n === 0 ? MAPS[0] : MAPS[1 + Math.floor(Math.random() * (MAPS.length - 1))]); g.n++; g.trk = []; g.shots = []; g.pu = null; g.put = 4; g.time = 0;
     g.t = [{ x: W / 2, y: BOT - 40, a: -Math.PI / 2, cd: 0.5, shield: 0, tri: 0, fast: 0 }, { x: W / 2, y: TOP + 40, a: Math.PI / 2, cd: 0.5, shield: 0, tri: 0, fast: 0 }]; },
   update(dt, g, ctl, api) { g.time += dt; g.lv = api.lv;
     g.t.forEach((t, i) => { const c = ctl[i], m = Math.hypot(c.x, c.y), sp = (t.fast > 0 ? 150 : 105) * Math.min(1, m); t.rc = Math.max(0, (t.rc || 0) - dt * 6); t.mf = Math.max(0, (t.mf || 0) - dt); if (m > 0.15) t.tr = (t.tr || 0) + sp * dt * 0.5;

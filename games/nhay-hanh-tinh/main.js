@@ -1,7 +1,7 @@
 // Nhảy Hành Tinh – Bông bay vòng quanh hành tinh, chạm để phóng đi theo hướng đang bay. Đáp xuống hành tinh kế tiếp, nhặt sao, né lỗ đen. Bay được bao xa giữa vũ trụ?
 import { arcade, Hub, T, text, rand, irand, clamp, bong } from './arcade.js';
 import { layer } from './kit.js';
-const W = 360, H = 600;
+let W = 360; const H = 600;
 function nebula(c, W, H) { c.fillStyle = '#141230'; c.fillRect(0, 0, W, H);
   for (const [x, y, r, col] of [[70, 140, 160, 'rgba(123,104,200,.22)'], [300, 380, 190, 'rgba(232,83,111,.12)'], [120, 520, 150, 'rgba(90,216,208,.10)']]) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); }
   c.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 90; k++) { c.beginPath(); c.arc((k * 73.3) % W, (k * 151.7) % H, k % 9 ? 0.6 : 1.1, 0, 7); c.fill(); } }
@@ -11,6 +11,7 @@ function addPlanet(g) { const last = g.ps[g.ps.length - 1], lvl = Math.min(1, g.
   p.bx = p.x; g.ps.push(p); g.count++; if (Math.random() < 0.6) { const n = irand(2, 4), a0 = rand(0, 6); for (let i = 0; i < n; i++) g.stars.push({ x: (last.x + p.x) / 2 + Math.cos(a0) * i * 16, y: (last.y + p.y) / 2 + Math.sin(a0) * i * 16 }); }
   if (g.count > 15 && Math.random() < 0.12 + lvl * 0.25) g.holes.push({ x: rand(40, W - 40), y: p.y + gap * rand(0.35, 0.65), r: rand(14, 22) }); }
 arcade({
+  wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   perks: [['reach', '🧲', 'Trọng lực mạnh', 'Strong gravity', 'Bán kính hút hành tinh +8%', 'Planet catch radius +8%', 3, 40], ['slow', '🐢', 'Quay chậm', 'Slow orbit', 'Quay quanh hành tinh chậm hơn 6%', 'Orbit 6% slower', 3, 50], ['shield', '🛡️', 'Khiên năng lượng', 'Energy shield', 'Lạc ra ngoài thì được kéo về 1 lần', 'Rescued once when lost in space', 2, 150], ['star', '⭐', 'Sao sáng', 'Bright stars', 'Mỗi ngôi sao +1 điểm', '+1 point per star', 3, 40]],
   coins: (s, g) => s / 6 + g.starN / 3,
   goal: 20, W, H, modes: [['normal', 'Bình thường', 'Normal'], ['chaos', 'Hỗn loạn', 'Chaos']],

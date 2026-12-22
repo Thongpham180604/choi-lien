@@ -30,7 +30,7 @@ puzzle({
   onSolve(mode, i, moves, s) { if (mode === 's10' && i >= 19) Hub.unlock('bright'); },
   hint: (s) => { const k = check(s); return T('Ô còn tối: ', 'Dark cells: ') + k.dark + (k.clash.size ? T(' · ⚠️ đèn chiếu vào nhau', ' · ⚠️ lamps see each other') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), k = check(s);
-    ctx.fillStyle = '#2b2546'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 8, oy - 0, cs * n + 16, cs * n + 14, 15); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#2b2546'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs;
       if (s.wall[c]) { ctx.fillStyle = '#3d3560'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2); ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.fillRect(x + 1, y + 1, cs - 2, 3); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 1, y + cs - 4, cs - 2, 3); if (s.num[c] >= 0) text(ctx, String(s.num[c]), x + cs / 2, y + cs / 2 + 1, cs * 0.5, k.numBad.has(c) ? '#ff7a95' : k.numOk.has(c) ? '#7ee0a8' : '#fff', 'center', 900); continue; }
       ctx.fillStyle = k.L[c] ? '#fff1b8' : '#f7f3fd'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2); if (k.L[c]) { ctx.fillStyle = 'rgba(255,200,80,' + (0.12 + 0.06 * Math.sin(ui.t * 3 + c * 0.7)).toFixed(3) + ')'; ctx.fillRect(x + 1, y + 1, cs - 2, cs - 2); } else { ctx.fillStyle = 'rgba(53,45,92,.04)'; ctx.fillRect(x + 1, y + cs - 4, cs - 2, 3); }

@@ -20,7 +20,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's8' && i >= 19) Hub.unlock('eagle'); },
   hint: (s) => { const k = check(s); return (k.dup.size ? T('Số còn trùng: ', 'Duplicates left: ') + k.dup.size : T('Không còn số trùng', 'No duplicates left')) + (k.adj.size ? T(' · ⚠️ ô đen kề nhau', ' · ⚠️ touching shades') : '') + (k.split ? T(' · ⚠️ ô trắng bị chia cắt', ' · ⚠️ white area split') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), k = check(s);
-    ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 8, oy - 0, cs * n + 16, cs * n + 14, 15); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, b = s.b[c];
       ctx.fillStyle = b === 1 ? (k.adj.has(c) ? '#a83a52' : '#3d3560') : '#fff'; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, cs - 4, cs - 4, 8); ctx.fill();
       if (b === 2) { ctx.strokeStyle = '#3fb47a'; ctx.lineWidth = Math.max(2, cs * 0.06); ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.34, 0, 7); ctx.stroke(); }
