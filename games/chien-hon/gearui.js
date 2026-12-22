@@ -111,7 +111,7 @@ export function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; } }
 export const gearOpen = () => !!ovEl;
 // ô phần thưởng trong màn kết quả
 export function lootHTML(items) {
-  return (items || []).filter(Boolean).map((it) => `<div class="reward gloot" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span><small>${esc(L(RARS[it.r]))} · ${slotName(it.s)}${it.set ? ' · ' + esc(L(SET[it.set])) : ''}</small><b>${gearName(it)}</b></span></div>`).join('');
+  return (items || []).filter(Boolean).map((it) => `<div class="reward gloot" data-r="${it.r}" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span><small>${esc(L(RARS[it.r]))} · ${slotName(it.s)}${it.set ? ' · ' + esc(L(SET[it.set])) : ''}</small><b>${gearName(it)}</b></span></div>`).join('');
 }
 export const gearBadge = () => { try { return newCount(); } catch (e) { return 0; } };
 
@@ -159,6 +159,9 @@ function css() {
 .gcard[data-r="3"]::after,.gslot[data-r="3"]::after,.gcard[data-r="4"]::after,.gslot[data-r="4"]::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.1),transparent);transform:translateX(-100%);pointer-events:none}
 @media (prefers-reduced-motion:no-preference){.gcard[data-r="4"]::after,.gslot[data-r="4"]::after{animation:gSheen 3.6s ease-in-out infinite}.gcard[data-r="3"]::after,.gslot[data-r="3"]::after{animation:gSheen 5.2s ease-in-out infinite 1s}}
 @keyframes gSheen{0%,55%{transform:translateX(0)}100%{transform:translateX(560%)}}
+.gloot{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--c) 45%,var(--line))!important;background:radial-gradient(90% 160% at 0% 50%,color-mix(in srgb,var(--c) 20%,transparent),transparent 65%),rgba(12,11,10,.85)!important}.gloot .gcv{position:relative}.gloot .gcv::before{content:'';position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 45%,transparent),transparent)}.gloot b{color:var(--c)}
+.gloot[data-r="3"]::after,.gloot[data-r="4"]::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.16),transparent);pointer-events:none;transform:translateX(0)}
+@media (prefers-reduced-motion:no-preference){.gloot[data-r="3"]::after,.gloot[data-r="4"]::after{animation:gSheen 2.8s ease-in-out infinite .6s}}
 .gpow b{background:linear-gradient(180deg,#f4e6c4,#c8a864);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gdet{background:radial-gradient(70% 60% at 0% 0%,color-mix(in srgb,var(--c,#c8b893) 14%,transparent),transparent 70%),linear-gradient(180deg,#1d1a16,#121010);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,250,240,.06)}
 `;

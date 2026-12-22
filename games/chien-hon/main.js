@@ -32,7 +32,10 @@ let VW = 960, VH = 540, SC = 1, DPR = 1, resK = 1, drawn = false;
 const scene = new Scene();
 // đồ họa: tự động (gợi ý thiết bị → bậc khởi đầu, tụt khung → hạ dần, dư sức → nâng thận trọng) / cao / thấp; S.opt.quality giữ 0|1 cho mã cũ
 const gfxMode = () => S.opt.gfx || (S.opt.quality === 0 ? 'low' : 'auto');
-const weakDev = () => (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+// (đợt 20) Safari iOS/iPadOS báo số nhân bị kẹp (2–4) để chống lấy dấu vân tay → trước đây mọi iPhone/iPad bị coi là máy yếu: vào trận ở bậc
+// thấp nhất (tắt hiệu ứng, ~1,1× điểm ảnh → mờ) rồi mới nâng dần. Máy Apple chạy được trò này đều đủ mạnh → khởi đầu như điện thoại thường.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const weakDev = () => !IOS && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3);
 const PHONE = !!Hub.isTouch && Math.min(screen.width || 1e4, screen.height || 1e4) <= 600;
 // thang chất lượng: [hiệu ứng 0|1, hệ số độ phân giải]. Tự động đi hết thang; Cao chỉ hạ độ phân giải; Thấp luôn tắt hiệu ứng
 const LADDER = { auto: [[1, 1], [1, 0.85], [1, 0.72], [0, 0.72], [0, 0.6], [0, 0.5]], high: [[1, 1], [1, 0.85], [1, 0.72], [1, 0.6]], low: [[0, 1], [0, 0.85], [0, 0.72], [0, 0.6], [0, 0.5]] };
