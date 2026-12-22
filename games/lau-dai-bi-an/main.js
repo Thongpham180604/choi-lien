@@ -1,5 +1,6 @@
 // Lâu Đài Bí Ẩn – phiêu lưu khám phá lâu đài: 20 phòng nối nhau, năng lực mở đường (nhảy đôi, lướt, leo tường), bản đồ, 3 trùm.
-import { Hub, T, $, clamp, lerp, rand, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, moveBox, rng, esc, ui as mkUI } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, moveBox, rng, esc, ui as mkUI, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – máu quái/trùm, sát thương nhận vào, thời gian bất tử sau khi trúng đòn
 const fmtTime = (s) => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, r = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0'); };
 import { ROOMS, TS, RW, RH, MW, MH, START, ITEMS, BOSS_DEF, census } from './world.js';
 
@@ -36,7 +37,7 @@ function loadRoom(k, from) {
   def.m.forEach((row, y) => { for (let x = 0; x < RW; x++) {
     let ch = row[x]; const id = k + '|' + x + ',' + y;
     if (ch === 'X' && D.broken.includes(id)) ch = '.';
-    if ('bksK'.includes(ch)) { ents.push(mkEnemy(ch, x, y)); ch = '.'; }
+    if ('bksK'.includes(ch)) { { const en = mkEnemy(ch, x, y); en.hp = Math.max(1, Math.round(en.hp * DF.d.hp)); ents.push(en); } ch = '.'; }
     else if (ch === 'P') { start = [x, y]; ch = '.'; }
     else if (ch === 'S') { statue = { x: x * TS + 8, y: (y + 1) * TS }; ch = '.'; }
     else if ('hgDHC'.includes(ch)) { if (!D.got.includes(id)) items.push({ ch, id, x: x * TS + 8, y: y * TS + 8, t: Math.random() * 6 }); ch = '.'; }
@@ -150,7 +151,7 @@ function hitEnemy(e, d, dir) {
 
 // ---------- trùm ----------
 function mkBoss(i) {
-  const def = BOSS_DEF[i], hp = def.hp;
+  const def = BOSS_DEF[i], hp = Math.round(def.hp * DF.d.hp);
   if (i === 0) return { i, def, x: 17 * TS, y: 12 * TS - 34, w: 24, h: 34, vx: 0, vy: 0, hp, max: hp, st: 'wait', t: 0, face: -1, hit: 0 };
   if (i === 1) return { i, def, x: 11 * TS, y: 2 * TS, w: 30, h: 22, vx: 0, vy: 0, hp, max: hp, st: 'wait', t: 0, face: -1, hit: 0, top: 2 * TS };
   return { i, def, x: 17 * TS, y: 12 * TS - 30, w: 18, h: 30, vx: 0, vy: 0, hp, max: hp, st: 'wait', t: 0, face: -1, hit: 0, alpha: 1 };
@@ -278,7 +279,7 @@ function doAttack() {
 }
 function rectHit(x, y, w, h) { return P.x < x + w && P.x + P.w > x && P.y < y + h && P.y + P.h > y; }
 function hurt(d, dir) {
-  if (P.inv > 0) return; P.hp -= d; P.inv = 1.1; P.vx = (dir || -P.face) * 160; P.vy = -220; snd.hurt(); F.shake(5, 0.25); F.flash('#ff2a4a', 0.15); Hub.vibrate(40); R.hurtRun = true;
+  if (P.inv > 0) return; d = Math.max(1, Math.floor(d * DF.d.dmg + 0.3)); P.hp -= d; P.inv = DF.i === 0 ? 1.6 : 1.1; P.vx = (dir || -P.face) * 160; P.vy = -220; snd.hurt(); F.shake(5, 0.25); F.flash('#ff2a4a', 0.15); Hub.vibrate(40); R.hurtRun = true;
   if (P.hp <= 0) die();
 }
 function spikeHit() { if (P.inv > 0.3) { return; } P.hp -= 1; snd.hurt(); F.flash('#ff2a4a', 0.15); F.shake(4, 0.2); R.hurtRun = true; if (P.hp <= 0) return die(); P.x = P.safe[0]; P.y = P.safe[1]; P.vx = P.vy = 0; P.inv = 1.0; }
@@ -553,7 +554,7 @@ function showTitle() {
   U.show(`<div class="sp"></div><h1 class="u-logo">${T('Lâu Đài Bí Ẩn', 'Secret Castle')}<small>${T('20 phòng · 3 năng lực · 3 trùm', '20 rooms · 3 abilities · 3 bosses')}</small></h1>
     <canvas class="u-hero" id="hero" width="300" height="120" aria-hidden="true"></canvas>
     ${cont ? `<div class="u-stats"><div><b>${pct()}%</b><small>${T('Hoàn thành', 'Completion')}</small></div><div><b>${fmtTime(Math.floor(D.time))}</b><small>${T('Thời gian', 'Time')}</small></div><div><b>${D.boss.filter(Boolean).length}/3</b><small>${T('Trùm', 'Bosses')}</small></div></div>` : ''}
-    <div class="u-col">${cont ? `<button class="btn pri" data-act="cont" data-focus>▶ ${T('Chơi tiếp', 'Continue')}</button><button class="btn" data-act="new">✦ ${T('Chơi mới', 'New game')}</button>` : `<button class="btn pri" data-act="new" data-focus>▶ ${T('Bắt đầu', 'Start')}</button>`}</div>
+    <div class="u-col">${DF.html(T('máu quái & sát thương', 'enemy HP & damage'))}${cont ? `<button class="btn pri" data-act="cont" data-focus>▶ ${T('Chơi tiếp', 'Continue')}</button><button class="btn" data-act="new">✦ ${T('Chơi mới', 'New game')}</button>` : `<button class="btn pri" data-act="new" data-focus>▶ ${T('Bắt đầu', 'Start')}</button>`}</div>
     <p class="u-keys">${Hub.isTouch ? T('Cần trái di chuyển (gạt lên/xuống để chém lên/xuống) · NHẢY · ⚔️ chém · LƯỚT · 🗺️ bản đồ', 'Left stick moves (push up/down to aim slashes) · JUMP · ⚔️ slash · DASH · 🗺️ map') : T('<kbd>←</kbd><kbd>→</kbd>/<kbd>A</kbd><kbd>D</kbd> đi · <kbd>Space</kbd>/<kbd>K</kbd> nhảy · <kbd>J</kbd>/<kbd>X</kbd> chém (giữ ↑/↓ để chém lên/xuống) · <kbd>L</kbd>/<kbd>Shift</kbd> lướt · <kbd>↓</kbd>+nhảy xuống sàn · <kbd>M</kbd> bản đồ', 'Arrows/A D move · Space/K jump · J/X slash (hold ↑/↓ to aim) · L/Shift dash · ↓+jump drop down · M map')}</p><div class="sp"></div>`);
   if (cont) U.root.querySelector('[data-act="new"]').dataset.act = 'newc';
   hero();
@@ -569,7 +570,7 @@ function hero() {
     for (let i = 0; i < 4; i++) { const x = (t * 20 + i * 80) % 340 - 20, y = 30 + Math.sin(t * 2 + i) * 8; g.fillStyle = '#0c0a18'; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y - 3 + Math.sin(t * 20 + i) * 3); g.lineTo(x - 2, y + 1); g.lineTo(x + 2, y + 1); g.lineTo(x + 6, y - 3 + Math.sin(t * 20 + i) * 3); g.fill(); }
   }; draw();
 }
-U.on('cont', () => startGame(false));
+U.on('cont', () => startGame(false)); U.on('diff', (v) => { DF.set(+v); showTitle(); });
 U.on('new', () => startGame(true));
 U.on('newc', () => { U.show(`<div class="sp"></div><h2 class="u-h">${T('Xoá tiến trình và chơi lại từ đầu?', 'Erase progress and start over?')}</h2><div class="u-row"><button class="btn pri" data-act="new" data-focus>${T('Chơi mới', 'New game')}</button><button class="btn" data-act="home">${T('Huỷ', 'Cancel')}</button></div><div class="sp"></div>`); });
 U.on('home', showTitle);
