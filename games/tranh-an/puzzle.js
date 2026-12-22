@@ -67,7 +67,7 @@ export function puzzle(cfg) {
     return true;
   }
   function win() {
-    won = true; wonT = 0; { const bt = pm().bt || (pm().bt = {}); prevBt = bt[lv] || 0; newBt = !prevBt || lt < prevBt; if (newBt) bt[lv] = Math.round(lt * 10) / 10; } // [w21] thời gian giải + kỷ lục thời gian từng màn const d = pm().done, first = !d.includes(lv); prevStars = stOf(lv); if (first) d.push(lv); wonStars = cfg.par ? starsOf(moves, cfg.par(s, mode, lv)) : 3; const st = pm().st || (pm().st = {}); st[lv] = Math.max(st[lv] || 0, wonStars); Hub.set('prog', prog);
+    won = true; wonT = 0; { const bt = pm().bt || (pm().bt = {}); prevBt = bt[lv] || 0; newBt = !prevBt || lt < prevBt; if (newBt) bt[lv] = Math.round(lt * 10) / 10; } /* [w21] thời gian giải + kỷ lục thời gian từng màn */ const d = pm().done, first = !d.includes(lv); prevStars = stOf(lv); if (first) d.push(lv); wonStars = cfg.par ? starsOf(moves, cfg.par(s, mode, lv)) : 3; const st = pm().st || (pm().st = {}); st[lv] = Math.max(st[lv] || 0, wonStars); Hub.set('prog', prog);
     Hub.sound.play('win'); Hub.vibrate(40); for (let k = 0; k < 5; k++) P.burst(rand(SW * 0.2, SW * 0.8), rand(SH * 0.25, SH * 0.6), PAL[k + 2], 16, 180, 240);
     Hub.saveScore(total());
     const ach = (id) => { if ((Hub.meta.achievements || []).some((a) => a.id === id)) Hub.unlock(id); }; // chỉ mở thành tích có khai báo
