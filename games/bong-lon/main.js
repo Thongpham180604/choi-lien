@@ -68,16 +68,25 @@ function update(dt) {
 }
 function over(timeUp) { if (state === 'over') return; state = 'over'; Hub.sound.play(timeUp ? 'win' : 'lose'); Hub.gameOver({ score: Math.round(best), mode, title: timeUp ? T('Hết giờ!', "Time's up!") : T('Bạn bị ăn mất rồi!', 'Eaten by a bigger blob!'), lines: [T('Khối lượng lớn nhất: ', 'Peak mass: ') + Math.round(best) + ' · ' + T('đã ăn ', 'ate ') + eaten].concat(CAR.end(best / 6 + eaten * 3)), delay: 900 }); }
 function dash() { if (state !== 'run' || dashCd > 0 || me.m < 16) return; me.m *= 0.92; dashT = 0.35; dashCd = CAR.has(3) ? 0.9 : 1.4; CAR.add('dashes'); Hub.sound.tone(500, 0.08, 'sawtooth', 0.06); }
+let FLOOR = null; const DSP = {};
+function floorPat(ctx) { const c = document.createElement('canvas'); c.width = 48; c.height = 84; const g = c.getContext('2d'); g.strokeStyle = 'rgba(160,140,210,.22)'; g.lineWidth = 1.2;
+  const hex = (cx, cy) => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(cx + Math.cos(a) * 16, cy + Math.sin(a) * 16); } g.closePath(); g.stroke(); };
+  hex(0, 0); hex(48, 0); hex(24, 42); hex(0, 84); hex(48, 84); return ctx.createPattern(c, 'repeat'); }
+// viên thức ăn bóng: vẽ sẵn mỗi màu một ảnh nhỏ
+function dotSpr(c) { let s = DSP[c]; if (s) return s; s = DSP[c] = document.createElement('canvas'); s.width = s.height = 36; const g = s.getContext('2d'); g.scale(3, 3);
+  g.fillStyle = 'rgba(40,30,80,.18)'; g.beginPath(); g.arc(6.5, 7, 4.2, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(6, 6, 4.2, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.arc(4.7, 4.6, 1.5, 0, 7); g.fill(); return s; }
 function render() {
-  const ctx = C.ctx; ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
+  const ctx = C.ctx; ctx.fillStyle = '#d9d1ea'; ctx.fillRect(0, 0, W, H);
   ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   const vw = W / 2 / cam.z, vh = H / 2 / cam.z, x0 = cam.x - vw, x1 = cam.x + vw, y0 = cam.y - vh, y1 = cam.y + vh;
-  ctx.strokeStyle = '#ece4f5'; ctx.lineWidth = 1 / cam.z; ctx.beginPath(); for (let x = Math.floor(x0 / 40) * 40; x < x1; x += 40) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); } for (let y = Math.floor(y0 / 40) * 40; y < y1; y += 40) { ctx.moveTo(x0, y); ctx.lineTo(x1, y); } ctx.stroke();
-  ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 6; ctx.strokeRect(0, 0, WORLD, WORLD);
-  for (const d of dots) { if (d.x < x0 - 5 || d.x > x1 + 5 || d.y < y0 - 5 || d.y > y1 + 5) continue; ctx.fillStyle = d.c; ctx.beginPath(); ctx.arc(d.x, d.y, 4, 0, 7); ctx.fill(); }
+  // [w20 g1] sàn đấu: nền sáng trong vùng chơi, ngoài vùng tối hơn; lưới lục giác vẽ sẵn thành ảnh lặp; viền vùng chơi phát sáng
+  ctx.fillStyle = '#fbf8ff'; ctx.fillRect(0, 0, WORLD, WORLD);
+  if (!FLOOR) FLOOR = floorPat(ctx); ctx.fillStyle = FLOOR; ctx.fillRect(Math.max(0, x0), Math.max(0, y0), Math.min(WORLD, x1) - Math.max(0, x0), Math.min(WORLD, y1) - Math.max(0, y0));
+  ctx.strokeStyle = 'rgba(232,83,111,.25)'; ctx.lineWidth = 16; ctx.strokeRect(-4, -4, WORLD + 8, WORLD + 8); ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 5; ctx.strokeRect(0, 0, WORLD, WORLD);
+  for (const d of dots) { if (d.x < x0 - 5 || d.x > x1 + 5 || d.y < y0 - 5 || d.y > y1 + 5) continue; ctx.drawImage(dotSpr(d.c), d.x - 6, d.y - 6, 12, 12); }
   const all = [...bots, me].sort((a, b) => a.m - b.m);
   for (const b of all) { const r = rOf(b.m); if (b.x + r < x0 || b.x - r > x1 || b.y + r < y0 || b.y - r > y1) continue;
-    ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.12)'; ctx.lineWidth = Math.max(2, r * 0.08); ctx.stroke();
+    ctx.fillStyle = 'rgba(40,30,80,.16)'; ctx.beginPath(); ctx.ellipse(b.x + r * 0.08, b.y + r * 0.14, r, r * 0.96, 0, 0, 7); ctx.fill(); ctx.fillStyle = b.c; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(30,20,60,.2)'; ctx.lineWidth = Math.max(2, r * 0.08); ctx.stroke(); ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.92, 0.2, 2.9); ctx.arc(b.x, b.y - r * 0.12, r * 0.84, 2.9, 0.2, true); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(b.x - r * 0.38, b.y - r * 0.45, r * 0.26, r * 0.15, -0.6, 0, 7); ctx.fill();
     if (b === me) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x - r * 0.3, b.y - r * 0.15, r * 0.18, 0, 7); ctx.arc(b.x + r * 0.3, b.y - r * 0.15, r * 0.18, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; const lx = b.vx / 300 * r * 0.08, ly = b.vy / 300 * r * 0.08; ctx.beginPath(); ctx.arc(b.x - r * 0.3 + lx, b.y - r * 0.15 + ly, r * 0.09, 0, 7); ctx.arc(b.x + r * 0.3 + lx, b.y - r * 0.15 + ly, r * 0.09, 0, 7); ctx.fill(); }
     if (r > 14) { ctx.font = '800 ' + Math.max(10, r * 0.35) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(53,45,92,.5)'; ctx.lineWidth = 3; const ty = b.y + (b === me ? r * 0.5 : r * 0.12); ctx.strokeText(b.name, b.x, ty); ctx.fillText(b.name, b.x, ty); } }
   for (const sp of spikes) { if (sp.x < x0 - 40 || sp.x > x1 + 40 || sp.y < y0 - 40 || sp.y > y1 + 40) continue; ctx.fillStyle = '#3fb47a'; ctx.strokeStyle = '#2a8a5a'; ctx.lineWidth = 3; ctx.beginPath(); for (let i = 0; i < 28; i++) { const a = i / 28 * 6.283 + tg * 0.3, rr = i % 2 ? sp.r : sp.r + 7; ctx.lineTo(sp.x + Math.cos(a) * rr, sp.y + Math.sin(a) * rr); } ctx.closePath(); ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1; ctx.stroke(); }
@@ -90,7 +99,7 @@ function render() {
   top.forEach((b, i) => text(ctx, (i + 1) + '. ' + b.name + ' ' + Math.round(b.m), W - 122, 30 + i * 17, 12, b === me ? '#6c58bf' : '#352d5c', 'left', b === me ? 900 : 700));
   text(ctx, Math.round(me.m), 16, 36, 24, '#352d5c', 'left', 900); if (mode === 'rush') text(ctx, Math.floor(timeLeft / 60) + ':' + String(Math.floor(timeLeft % 60)).padStart(2, '0'), 16, 60, 16, '#655e85', 'left', 800);
   // bản đồ nhỏ
-  ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(10, H - 80, 70, 70); ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.arc(10 + me.x / WORLD * 70, H - 80 + me.y / WORLD * 70, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.roundRect(10, H - 80, 70, 70, 10); ctx.fill(); ctx.strokeStyle = 'rgba(232,83,111,.5)'; ctx.lineWidth = 1.5; ctx.stroke(); for (const b of bots) { ctx.fillStyle = b.m > me.m ? 'rgba(232,83,111,.75)' : 'rgba(63,180,122,.7)'; ctx.beginPath(); ctx.arc(10 + b.x / WORLD * 70, H - 80 + b.y / WORLD * 70, 1.4 + Math.min(3, rOf(b.m) / 30), 0, 7); ctx.fill(); } ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.arc(10 + me.x / WORLD * 70, H - 80 + me.y / WORLD * 70, 3.5, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
   if (state === 'ready') { prompt(ctx, W, H, T('Chạm/di chuột để dẫn đường', 'Touch or move the mouse to steer'), Hub.isTouch ? T('Ăn bóng nhỏ, né bóng to · nút ▸▸ để lướt', 'Eat smaller, avoid bigger · ▸▸ to dash') : T('Ăn bóng nhỏ, né bóng to · Space để lướt', 'Eat smaller, avoid bigger · Space to dash')); CAR.draw(ctx, W / 2, H / 2 + 60, 290); }
 }
 let dashPid = null;
