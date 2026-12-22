@@ -231,9 +231,9 @@ export const clampAim = (a) => Math.max(AIM_MIN, Math.min(AIM_MAX, a));
 // guide: độ dài đường ngắm (px, Infinity = tới đích); bounces: số lần nảy được vẽ; ghost: hiện ô bóng sẽ đậu
 // miss: số phát trượt trước khi trần hạ / thêm hàng; rows: số hàng mỗi lần; tick: giây giữa hai lần hạ theo giờ (0 = không)
 export const DIFF = {
-  e: { colors: -1, guide: Infinity, bounces: 2, ghost: true, miss: 8, rows: 1, lvTick: 0, arcTick: 24, arcMin: 8, arcRows: 1, arcMiss: 7, timeTick: 15, timeLen: 150, shotsF: 1.3, sp: 0.5 },
-  n: { colors: 0, guide: 330, bounces: 1, ghost: true, miss: 6, rows: 1, lvTick: 0, arcTick: 18, arcMin: 7, arcRows: 1, arcMiss: 5, timeTick: 11, timeLen: 120, shotsF: 1, sp: 1 },
-  h: { colors: 1, guide: 150, bounces: 0, ghost: false, miss: 4, rows: 1, lvTick: 26, arcTick: 17, arcMin: 6, arcRows: 2, arcMiss: 4, timeTick: 8, timeLen: 90, shotsF: 0.85, sp: 1.5 }
+  e: { colors: -1, guide: Infinity, bounces: 3, ghost: true, miss: 8, rows: 1, lvTick: 0, arcTick: 24, arcMin: 8, arcRows: 1, arcMiss: 7, timeTick: 15, timeLen: 150, shotsF: 1.3, sp: 0.5 },
+  n: { colors: 0, guide: Infinity, bounces: 2, ghost: true, miss: 6, rows: 1, lvTick: 0, arcTick: 18, arcMin: 7, arcRows: 1, arcMiss: 5, timeTick: 11, timeLen: 120, shotsF: 1, sp: 1 },
+  h: { colors: 1, guide: 520, bounces: 1, ghost: false, miss: 4, rows: 1, lvTick: 26, arcTick: 17, arcMin: 6, arcRows: 2, arcMiss: 4, timeTick: 8, timeLen: 90, shotsF: 0.85, sp: 1.5 }
 };
 // Nhịp ép (trần hạ / thêm hàng): gọi onMiss sau mỗi phát trượt, onTick theo thời gian. Trả về số hàng phải hạ.
 export function pressure(cfg) { return { miss: cfg.miss, missLeft: cfg.miss, tick: cfg.tick || 0, t: cfg.tick || 0, rows: cfg.rows || 1, tickRows: cfg.tickRows || cfg.rows || 1, min: cfg.min || 0, speed: cfg.speed || 1, drops: 0 }; }

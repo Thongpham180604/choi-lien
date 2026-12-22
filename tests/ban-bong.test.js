@@ -134,7 +134,7 @@ test('quỹ đạo dừng khi chạm bóng và đậu vào ô trống kề bóng
 });
 test('độ khó khác nhau thật: Khó ít đường ngắm hơn, nhiều màu hơn, trần ép nhanh hơn', () => {
   const { e, n, h } = L.DIFF;
-  assert.ok(e.guide > n.guide && n.guide > h.guide);
+  assert.ok(e.guide >= n.guide && n.guide > h.guide && h.bounces >= 1); // mọi mức đều thấy đường nảy tường
   assert.ok(e.bounces > n.bounces && n.bounces > h.bounces);
   assert.ok(e.miss > n.miss && n.miss > h.miss);
   assert.ok(e.colors < n.colors && n.colors < h.colors);
