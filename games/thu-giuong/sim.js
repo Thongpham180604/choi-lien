@@ -18,6 +18,8 @@ export const COMBAT = {
   GAP: 0.05, HOLD_TOUCH: 0.11, HOLD_MOUSE: 0.2, // khoảng cách tối thiểu giữa 2 cú vung; giữ nút = tự vung (cảm ứng ~9/s, chuột ~5/s)
   REACH_ASSIST: 0.35, BOW_T: 1.0, SPRINT_LOCK: 0.8, // tầm với thêm (cảm ứng); thời gian kéo cung căng; khoá chạy sau đòn chạy (nhả tiến = chạy lại)
 };
+// [tgplay] đặt khối như thể loại gốc: mỗi cú bấm đặt ngay 1 khối (bấm nhanh liên tiếp vẫn đặt đủ, cách nhau ≥ GAP), giữ nút = tự đặt mỗi REPEAT giây (5 khối/giây)
+export const PLACE = { FIRST: 0.3, REPEAT: 0.2, GAP: 0.06, BUF: 0.15 }; // FIRST: chờ trước lần lặp đầu (chạm hơi lâu không ra 2 khối)
 // [combat] lực cung theo thời gian kéo (đường cong thể loại gốc): f = (t² + 2t) / 3
 export const bowPower = (t) => { const k = Math.min(1, Math.max(0, t)); return Math.min(1, (k * k + 2 * k) / 3); };
 // [combat] vũ khí đỡ được (kiếm)
@@ -61,7 +63,7 @@ export class Game {
     const p = { id: this.nextId++, name: o.name, team: o.team, human: o.human != null ? o.human : -1, bot: null, skin: o.skin || 'scout', tone: o.tone || 0, dummy: !!o.dummy,
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hw: 0.3, h: 1.8, onGround: false, hp: 20, maxHp: 20, absorb: 0, alive: false, respawnT: 0,
       inv: new Array(9).fill(null), sel: 0, res: [0, 0, 0, 0], armor: 0, tiers: { pick: -1, axe: -1 }, eff: {}, cd: 0, swingT: 0, swingN: 0, hurtT: 0, iframe: 0,
-      mine: null, draw: 0, xbowT: 0, placeCd: 0, useCd: 0, sneak: false, sprint: false, fallFrom: null, lastHit: null, lastHitT: 0, kills: 0, finals: 0, beds: 0, deaths: 0, dmgDealt: 0, placed: 0, brokenB: 0,
+      mine: null, draw: 0, xbowT: 0, placeCd: 0, useCd: 0, useBuf: 0, placeAge: 9, usedEdge: false, aimDir: null, sneak: false, sprint: false, fallFrom: null, lastHit: null, lastHitT: 0, kills: 0, finals: 0, beds: 0, deaths: 0, dmgDealt: 0, placed: 0, brokenB: 0,
       ctl: { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false }, prev: { attack: false, use: false }, walkT: 0, grapple: null, combatT: 99, regenT: 0, slamArmed: false, spawnProt: 0, elim: false, ghostT: 0, shieldUp: false, outT: 0, stepT: 0, atkBuf: 0, sprintLock: 0, kbT: 0, zoom: false, dashT: 0, dotT: 0, padSafe: false };
     if (o.start != null) p.startKit = o.start;
     this.players.push(p); if (this.teams[p.team]) this.teams[p.team].players.push(p);
@@ -72,7 +74,7 @@ export class Game {
     const tg = this.map.teams[p.team]; const sp = (p.dummy && p.dpos) ? p.dpos : tg.spawn;
     const k = this.teams[p.team] ? this.teams[p.team].players.indexOf(p) : 0;
     p.x = sp[0] + (k % 2) * 0.8 - 0.4 * (k > 0); p.y = sp[1]; p.z = sp[2] + ((k >> 1) % 2) * 0.8; p.yaw = sp[3] || 0; p.pitch = 0;
-    p.px = p.x; p.py = p.y; p.pz = p.z; p.atkBuf = 0; p.lastDmg = 1e9; p.blocking = false; p.holdT = 0; p.kbT = 0; if (p.ctl && p.ctl.clicks) p.ctl.clicks = 0; // [combat]
+    p.px = p.x; p.py = p.y; p.pz = p.z; p.atkBuf = 0; p.lastDmg = 1e9; p.blocking = false; p.holdT = 0; p.kbT = 0; if (p.ctl && p.ctl.clicks) p.ctl.clicks = 0; p.useBuf = 0; p.aimDir = null; if (p.ctl && p.ctl.uses) p.ctl.uses = 0; // [combat] [tgplay]
     p.vx = p.vy = p.vz = 0; p.hp = p.maxHp; p.absorb = 0; p.alive = true; p.eff = {}; p.mine = null; p.draw = 0; p.grapple = null; p.fallFrom = null; p.spawnProt = first ? 0 : 2.5; p.iframe = 0.5; p.shieldUp = false; p.zoom = false; p.dashT = 0; p.padSafe = false;
     // trang bị: giữ dụng cụ (tụt 1 cấp), giáp; mất phần còn lại
     const keep = [];
@@ -174,7 +176,7 @@ export class Game {
     for (const k in p.eff) { p.eff[k] -= dt; if (p.eff[k] <= 0) delete p.eff[k]; }
     p.cd -= dt; p.placeCd -= dt; p.useCd -= dt; p.hurtT -= dt; p.iframe -= dt; p.swingT -= dt; p.combatT += dt; p.spawnProt -= dt; p.xbowT -= dt;
     p.sprintLock -= dt; p.kbT -= dt;
-    p.holdT -= dt; p.blockOff -= dt;
+    p.holdT -= dt; p.blockOff -= dt; p.useBuf -= dt; p.placeAge += dt; // [tgplay]
     if (p.sprintLock > 0 && !(c.mz > 0.3)) p.sprintLock = 0; // nhả phím tiến = chạy lại được ngay (W-tap)
     p.sneak = !!c.sneak; p.sprint = !!c.sprint && c.mz > 0.3 && !p.sneak && !p.eff.slow && !(p.sprintLock > 0) && !p.blocking;
     // hồi máu
@@ -202,7 +204,9 @@ export class Game {
     // hành động
     // [combat] mỗi cú bấm được đếm (c.clicks) để bấm nhanh trong cùng một khung không bị mất; bot cũ dùng cạnh lên của c.attack
     let aPress = c.attack && !p.prev.attack; if (c.clicks != null) { aPress = c.clicks > 0; if (aPress) c.clicks--; }
-    const uPress = c.use && !p.prev.use, aRel = !c.attack && p.prev.attack, uRel = !c.use && p.prev.use;
+    // [tgplay] cú bấm nút phụ được đếm (c.uses) như cú đánh: chạm rất nhanh, nhả trước khi mô phỏng kịp chạy vẫn tính
+    let uPress = c.use && !p.prev.use; if (c.uses != null) { uPress = c.uses > 0 || (uPress && !p.usedEdge); if (c.uses > 0) { c.uses--; p.usedEdge = true; } if (!c.use) p.usedEdge = false; }
+    const aRel = !c.attack && p.prev.attack, uRel = !c.use && p.prev.use;
     const ranged = it.kind === 'bow' || it.kind === 'xbow' || it.kind === 'throw' || it.kind === 'wand' || it.kind === 'hook';
     if (ranged) {
       const hold = c.attack || c.use, press = aPress || uPress, rel = (aRel && !c.use) || (uRel && !c.attack);
@@ -217,7 +221,7 @@ export class Game {
       if (press && p.blocking) { p.blocking = false; p.blockOff = 0.12; } // đỡ-đánh
       if (c.attack || press) this.attackHold(p, it, press, dt, c.attack);
       else p.mine = null;
-      if (c.use && !p.blocking) this.useHold(p, it, slot, uPress, dt);
+      if ((c.use || uPress || p.useBuf > 0) && !p.blocking) this.useHold(p, it, slot, uPress, dt); // [tgplay] cú bấm đã nhả / đang chờ vẫn được xử lý
     }
     p.prev.attack = c.attack; p.prev.use = c.use;
     // nhặt đồ (vật phẩm đã bay tới gần nhờ lực hút)
@@ -489,8 +493,15 @@ export class Game {
   }
   // ---------- dùng vật phẩm (nút phụ) ----------
   useHold(p, it, slot, press, dt) {
-    if (it.kind === 'block' || it.kind === 'trap') { if (p.placeCd <= 0) { if (this.placeFromLook(p, slot, it)) p.placeCd = 0.13; else if (press) p.placeCd = 0.05; } return; }
-    if (it.kind === 'tnt') { if (press) this.placeTnt(p, slot); return; }
+    const c = p.ctl; let aim = null; if (press) { aim = c && c.aim; if (c) c.aim = null; p.aimDir = aim || null; } // [tgplay] chạm vào màn hình = đặt vào chỗ chạm
+    if (it.kind === 'block' || it.kind === 'trap') { // [tgplay] bấm = đặt ngay (đệm ngắn nếu vừa đặt < GAP giây); giữ = lặp mỗi REPEAT giây
+      if (press) p.useBuf = PLACE.BUF;
+      const want = p.useBuf > 0 ? p.placeAge >= PLACE.GAP : (c && c.use && p.placeCd <= 0.004); // (sai số cộng dồn 1/60 s không làm trễ thêm 1 bước)
+      if (!want) return;
+      if (this.placeFromLook(p, slot, it, p.useBuf > 0 ? p.aimDir : null)) { p.placeCd = p.useBuf > 0 ? PLACE.FIRST : PLACE.REPEAT; p.placeAge = 0; p.useBuf = 0; p.aimDir = null; }
+      else if (p.useBuf <= 0) p.placeCd = 0.05;
+      return; }
+    if (it.kind === 'tnt') { if (press) this.placeTnt(p, slot, aim); return; }
     if (it.kind === 'potion') { if (press && p.useCd <= 0) this.drink(p, it, slot); return; }
     if (it.kind === 'shield') { if (press) this.fx.sound('shield', p.x, p.y, p.z, p); return; }
     // [arsenal] nút phụ của vũ khí/thiết bị mới
@@ -500,8 +511,8 @@ export class Game {
     if (it.kind === 'gadget') { if (press && p.useCd <= 0) this.useRaft(p, slot); return; }
     // vũ khí cận chiến cầm tay: nút phụ = đặt khối nếu có khối trong túi (tiện khi bắc cầu)
   }
-  targetPlace(p) {
-    const o = this.eye(p), d = this.look(p); const w = this.world;
+  targetPlace(p, dir) {
+    const o = this.eye(p), d = dir || this.look(p); const w = this.world;
     const h = w.ray(o[0], o[1], o[2], d[0], d[1], d[2], REACH_B + (p.assist ? 0.5 : 0));
     if (h) { const k = BLOCKS[h.b]; let x = h.x + h.nx, y = h.y + h.ny, z = h.z + h.nz; if (k.low && h.ny === 0) { /* cạnh giường: đặt lên trên */ } return { x, y, z, h }; }
     return null;
@@ -527,17 +538,22 @@ export class Game {
     for (const g of this.gens) if (g.kind !== 'team' && Math.abs(x + 0.5 - g.x) < 1.6 && Math.abs(z + 0.5 - g.z) < 1.6 && y >= g.y - 1 && y < g.y + 2) return false;
     return true;
   }
-  placeFromLook(p, slot, it) {
-    let t = this.targetPlace(p);
+  placeFromLook(p, slot, it, dir) {
+    const t = this.placeCell(p, dir); if (!t) return false;
+    // cầu tự động (cảm ứng): đi chậm lại như khi bắc cầu thật, không chạy băng băng
+    if (t.assisted && p.assist) p.bridgeT = 0.7;
+    return this.placeBlock(p, slot, it, t.x, t.y, t.z);
+  }
+  // [tgplay] ô sẽ được đặt khi bấm (dùng chung cho mô phỏng và khối mờ xem trước → xem trước luôn khớp chỗ đặt thật)
+  placeCell(p, dir) {
+    let t = this.targetPlace(p, dir);
     if (t && !this.canPlaceAt(t.x, t.y, t.z, p)) {
       // nhắm vào khối ngay dưới chân khi đang đứng trên nó → thử ô hỗ trợ
       t = null;
     }
     let assisted = false; if (!t) { t = this.assistPlace(p); assisted = !!t; }
-    if (!t || !this.canPlaceAt(t.x, t.y, t.z, p)) return false;
-    // cầu tự động (cảm ứng): đi chậm lại như khi bắc cầu thật, không chạy băng băng
-    if (assisted && p.assist) p.bridgeT = 0.7;
-    return this.placeBlock(p, slot, it, t.x, t.y, t.z);
+    if (!t || !this.canPlaceAt(t.x, t.y, t.z, p)) return null;
+    t.assisted = assisted; return t;
   }
   placeBlock(p, slot, it, x, y, z) {
     const b = it.block === 'team' ? woolOf(p.team) : it.block;
@@ -548,8 +564,8 @@ export class Game {
     this.fx.place(x, y, z, b, p);
     return true;
   }
-  placeTnt(p, slot) {
-    const t = this.targetPlace(p) || this.assistPlace(p); if (!t || !this.canPlaceAt(t.x, t.y, t.z, p)) return;
+  placeTnt(p, slot, dir) {
+    const t = this.targetPlace(p, dir) || this.assistPlace(p); if (!t || !this.canPlaceAt(t.x, t.y, t.z, p)) return;
     this.tnts.push({ x: t.x + 0.5, y: t.y, z: t.z + 0.5, vy: 0, fuse: 3, owner: p, team: p.team });
     slot.n--; if (slot.n <= 0) p.inv[p.inv.indexOf(slot)] = null; this.fx.sound('fuse', t.x, t.y, t.z); p.swingT = 0.2; p.swingN++;
   }

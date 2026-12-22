@@ -246,16 +246,16 @@ export class Scene {
     const n = p.swingN || 0;
     if (n !== st.swN) {
       st.swN = n; const k = it ? (it.anim || (it.id === 'spear' ? 'stab' : it.kind)) : 'melee'; // [arsenal] it.anim; [combat] giáo dài cũng đâm
-      if (p.mine) { st.swK = 'mine'; st.swD = 0.25; }
-      else if (k === 'block' || k === 'tnt' || k === 'trap' || k === 'place') { st.swK = 'place'; st.swD = 0.2; }
+      if (p.mine) { st.swK = 'mine'; st.swD = 0.3; } // [tgplay] vung cổ điển 6 tick = 0,3 s cho đào / đặt / đánh
+      else if (k === 'block' || k === 'tnt' || k === 'trap' || k === 'place') { st.swK = 'place'; st.swD = 0.3; }
       else if (k === 'throw' || k === 'wand' || k === 'hook') { st.swK = 'throw'; st.swD = 0.34; }
-      else if (k === 'mine') { st.swK = 'mine'; st.swD = 0.2; } // [arsenal]
+      else if (k === 'mine') { st.swK = 'mine'; st.swD = 0.3; } // [arsenal]
       else if (k === 'bow' || k === 'xbow') { st.swK = 'shoot'; st.swD = k === 'xbow' ? 0.36 : 0.22; }
       else if (k === 'stab') { st.swK = 'stab'; st.swD = 0.27; } // [combat] đâm thẳng: dao găm, đinh ba, lao
       else { const cd = it && it.cd ? it.cd : 0.35; st.swK = cd >= 0.8 ? 'heavy' : 'slash'; st.swD = cd > 0.5 ? clamp(cd * 0.74, 0.3, 0.66) : 0.3; st.side = -st.side; }
       // [combat] như thể loại gốc: bấm khi cú vung chưa quá nửa thì giữ nguyên cú đang vung (bấm nhanh không làm tay giật); quá nửa thì vung lại
-      const f = (t - st.sw0) / st.swD; const light = st.swK === 'slash' || st.swK === 'stab';
-      if (light && f > 0 && f < 0.5) { /* giữ */ } else st.sw0 = (f > 0 && f < 1 && st.swK !== 'mine') ? t - st.swD * 0.08 : t;
+      const f = (t - st.sw0) / st.swD; const light = st.swK !== 'heavy' && st.swK !== 'shoot'; // [tgplay] như thể loại gốc: chỉ vung lại khi cú cũ đã quá nửa
+      if (light && f > 0 && f < 0.5) { /* giữ */ } else st.sw0 = t;
     }
     // uống / ăn
     const uc = p.useCd || 0; if (it && it.kind === 'potion' && uc > st.useCd + 0.3) { st.dr0 = t; st.drIt = it; } st.useCd = uc;
@@ -340,7 +340,10 @@ export class Scene {
     const f = st ? this.swingPhase(st, t) : -1;
     const stabA = f >= 0 && st.swK === 'stab' ? stabCurve(f) : 0; const blk = st && !dead ? st.blk || 0 : 0; // [combat]
     if (st) st.stabK = f >= 0 && st.swK === 'stab' ? Math.min(1, Math.sin(Math.min(1, f / 0.85) * Math.PI) * 1.8) : 0;
-    let twist = 0; if (stabA) twist = -0.22 * Math.max(0, stabA); else if (f >= 0 && (st.swK === 'slash' || st.swK === 'heavy')) { const w = st.swK === 'heavy' ? 0.32 : 0.16; twist = f < w ? -0.25 * sm(f / w) : f < 0.55 ? -0.25 + 0.6 * eo((f - w) / (0.55 - w)) : 0.35 * (1 - eio((f - 0.55) / 0.45)); }
+    // [tgplay] cú vung cổ điển (đánh/đào/đặt/ném): thân xoay sin(√t·2π)·0,2, tay vung lên-xuống theo 1−(1−t)⁴, tay ép vào trong
+    const classic = f >= 0 && (st.swK === 'slash' || st.swK === 'heavy' || st.swK === 'mine' || st.swK === 'place' || st.swK === 'throw');
+    const bY = classic ? Math.sin(Math.sqrt(f) * Math.PI * 2) * 0.2 : 0;
+    let twist = 0; if (stabA) twist = -0.22 * Math.max(0, stabA); else if (classic) twist = -bY;
     const lean = sneak * 0.45 + run * 0.13 - hk0 * 0.32 + air * 0.05;
     trs(tmp, 0, 12 * P, 0, twist + Math.sin(ph) * 0.06 * amp, -lean, Math.sin(ph) * 0.025 * amp + (hk0 * 0.12 * (cs.hs || 1)), 1, 1, 1); const body = this.body; mul(body, root, tmp); r.draw(ch.body, body, this.skinTex);
     // đầu (giữ hướng nhìn: bù độ xoay/ngả của thân)
@@ -358,13 +361,10 @@ export class Scene {
     const hk = it ? holdKind(it) : 'fist';
     if (it && it.kind !== 'res' && it.id !== 'fist') rArm = 0.32 - leg * 0.3 + (rArm + leg * 0.85) * 0.5;
     if (f >= 0) {
-      if (st.swK === 'slash' || st.swK === 'heavy') { const w = st.swK === 'heavy' ? 0.32 : 0.16; const up = f < w ? sm(f / w) : f < 0.5 ? 1 - eo((f - w) / (0.5 - w)) : 0; const sk = f < w ? 0 : f < 0.5 ? eo((f - w) / (0.5 - w)) : 1 - eio((f - 0.5) / 0.5); rArm += 1.9 * up + 0.75 * sk; rArmY = 0.6 * sk; rArmZ = 0.05 + 0.3 * sk; lArm += 0.3 * sk; lArmZ -= 0.15 * sk; }
+      if (classic) { const e = 1 - Math.pow(1 - f, 4), sf = Math.sin(f * Math.PI); rArm += Math.sin(e * Math.PI) * 1.2 + sf * (hp + 0.7) * 0.75; rArmY += -2 * bY; rArmZ += -0.4 * sf; lArm -= bY; }
       else if (st.swK === 'stab') { const a = stabA; rArm = lerp(rArm, 1.25 + hp * 0.7, Math.min(1, Math.abs(a) * 1.6 + 0.35)) + 0.25 * a; rArmY = 0.12 - 0.18 * Math.max(a, 0); rArmZ = 0.04; } // [combat] đâm: tay duỗi thẳng ra trước
-      else if (st.swK === 'mine') { const a = Math.sin(f * Math.PI); rArm += 0.6 + 0.6 * a; rArmY = 0.25 * a; }
-      else if (st.swK === 'place') { const a = f < 0.35 ? eo(f / 0.35) : 1 - eio((f - 0.35) / 0.65); rArm += 1.0 * a; }
-      else if (st.swK === 'throw') { const a = f < 0.3 ? -sm(f / 0.3) : -1 + 2.2 * eo((f - 0.3) / 0.7) * (1 - (f - 0.3) / 0.7 * 0.55); rArm += 1.2 + a * 1.1; }
       else if (st.swK === 'shoot') { rArm += 0.3 * (1 - f); }
-    } else if (!dead && (!it || it.id === 'fist') && p.swingT > 0) { const sw = Math.sin((1 - p.swingT / 0.25) * Math.PI); rArm = 0.6 + sw * 1.4; rArmZ = 0.3 * sw; rArmY = -0.4 * sw; }
+    } else if (!dead && (!it || it.id === 'fist') && p.swingT > 0) { const g = clamp(1 - p.swingT / 0.25, 0, 1), e = 1 - Math.pow(1 - g, 4), sf = Math.sin(g * Math.PI); rArm += Math.sin(e * Math.PI) * 1.2 + sf * (hp + 0.7) * 0.75; rArmZ += -0.4 * sf; } // [tgplay] tay không: cùng đường vung cổ điển
     const dr = st && t - st.dr0 < 0.75 ? Math.sin(clamp((t - st.dr0) / 0.75, 0, 1) * Math.PI) : 0;
     if (dr) { rArm = 0.3 + 1.9 * Math.min(1, dr * 1.6); rArmY = 0.55 * dr; rArmZ = 0.1; }
     if (hk === 'bow' && st && st.ds > 0.02) { const k = st.ds; rArm = 1.5 + hp; lArm = 1.35 + hp; rArmY = 0.32; lArmZ = 0.25 + 0.15 * k; }
@@ -432,119 +432,99 @@ export class Scene {
     if (arrow && k > 0.02) { const M = this.R; cp(M, B); tr(M, nx, 0, z); rz(M, Math.PI / 2); tr(M, 0, 9.3 * P, 0); this.r.draw(this.item('arrow'), M, this.atlasTex); }
   }
   // ---------- tay góc nhìn thứ nhất ----------
-  // Phép chiếu riêng (FOV cố định, mặt phẳng gần 1 cm, đã xoá độ sâu) → không xuyên tường, kích thước ổn định trên mọi tỉ lệ màn hình.
+  // [tgplay] Dựng theo kiểu cổ điển của thể loại: vật cầm ở góc dưới-phải (không thấy cánh tay khi cầm đồ), cú vung là một
+  // cung chéo nhanh về phía tâm ngắm – tay đưa vào rồi về theo đường cong sin(√t·π) – nhún theo bước chân, hạ/nâng khi đổi đồ,
+  // tư thế đỡ kiếm, kéo cung, uống/ăn. Phép chiếu riêng (FOV 70° cố định, mặt phẳng gần 1 cm, đã xoá độ sâu) → không xuyên tường.
+  // Màn hình hẹp (điện thoại dọc, iPad): co tỉ lệ quanh điểm nắm và kéo vào trong để vật phẩm luôn nằm gọn ở góc phải.
   firstPerson(p, game, it, t, aspect, slot, bob) {
     const r = this.r, gl = r.gl; const st = this.anim('fp' + slot, p, it, t); const dt = st.dt;
-    const fovy = 1.0; persp(this.Pm, fovy, aspect, 0.01, 20);
+    persp(this.Pm, FP_FOV, aspect, 0.01, 20);
     r.beginModels(this.Pm, [0, 0, 0]);
     if (r.PM.u.uL) gl.uniform3f(r.PM.u.uL, -0.32, 0.78, 0.54); // ánh sáng cố định theo máy ảnh
     const hurtT = p.hurtT > 0 ? 0.2 * Math.min(1, p.hurtT / 0.3) : 0; // [combat]
     r.model({ tint: [1, 0.15, 0.1, hurtT], alpha: 1, emis: 0 });
-    const hH = Math.tan(fovy / 2), hW = hH * aspect; const u = Math.min(hH, hW / 1.3); // u = đơn vị bố cục (theo cạnh ngắn hiệu dụng)
+    const hH = Math.tan(FP_FOV / 2), hW = hH * aspect;
     // ---- trạng thái chuyển động ----
     const sp = Math.hypot(p.vx || 0, p.vz || 0), onG = p.onGround !== false;
-    st.spd += ((onG ? clamp(sp / 4.3, 0, 1.3) : 0) - st.spd) * Math.min(1, dt * 8);
-    st.sk += ((p.sprint && sp > 2 ? 1 : 0) - st.sk) * Math.min(1, dt * 7);
-    st.sneakS += ((p.sneak ? 1 : 0) - st.sneakS) * Math.min(1, dt * 10);
-    const dyaw = angDiff(st.yaw, p.yaw), dpit = (p.pitch || 0) - st.pitch; st.yaw = p.yaw; st.pitch = p.pitch || 0;
-    if (dt > 0) { const tx = clamp(dyaw / dt * 0.018, -0.14, 0.14), ty = clamp(-dpit / dt * 0.018, -0.12, 0.12); st.sx += (tx - st.sx) * Math.min(1, dt * 9); st.sy += (ty - st.sy) * Math.min(1, dt * 9); }
+    st.spd += ((onG ? clamp(sp / 4.3, 0, 1) : 0) - st.spd) * Math.min(1, dt * 8);
+    // tay trễ theo máy ảnh (mỗi tick bám 50 %), nghiêng theo tốc độ rơi/nhảy (như "camera pitch" của thể loại gốc)
+    const kl = 1 - Math.pow(0.5, dt * 20);
+    st.ay = st.ay == null ? p.yaw : st.ay + angDiff(st.ay, p.yaw) * kl; st.ap = st.ap == null ? p.pitch || 0 : st.ap + ((p.pitch || 0) - st.ap) * kl;
+    const lagY = clamp(angDiff(st.ay, p.yaw), -0.7, 0.7), lagP = clamp((p.pitch || 0) - st.ap, -0.7, 0.7);
+    const cpT = onG ? 0 : Math.atan(-(p.vy || 0) / 20 * 0.2) * 15; st.cpit = (st.cpit || 0) + (cpT - (st.cpit || 0)) * (1 - Math.pow(0.2, dt * 20));
     if (onG && !st.gnd && st.vy < -3) st.land = Math.min(1, -st.vy / 16); st.gnd = onG; st.vy = p.vy || 0; st.land *= Math.exp(-dt * 7);
-    st.vyS += (clamp(-(p.vy || 0) * 0.005, -0.05, 0.06) - st.vyS) * Math.min(1, dt * 8);
-    const dvx = (p.vx || 0) - st.pvx, dvz = (p.vz || 0) - st.pvz; st.pvx = p.vx || 0; st.pvz = p.vz || 0; if (Math.hypot(dvx, dvz) > 3.2) st.kick = 1; st.kick *= Math.exp(-dt * 6);
     // ---- vật phẩm hiển thị (đổi đồ: nửa đầu hạ đồ cũ, nửa sau nâng đồ mới) ----
     const eqF = (t - st.eq0) / 0.3; let showIt = it, lower = 0;
-    if (eqF >= 0 && eqF < 1) { if (eqF < 0.5) { lower = eio(eqF / 0.5); if (st.prevId) showIt = st.prevIt || ITEMS[st.prevId]; } else lower = 1 - eo((eqF - 0.5) / 0.5); }
+    if (eqF >= 0 && eqF < 1) { if (eqF < 0.5) { lower = sm(eqF / 0.5); if (st.prevId) showIt = st.prevIt || ITEMS[st.prevId]; } else lower = 1 - sm((eqF - 0.5) / 0.5); }
     const drF = (t - st.dr0) / 0.75; const drinking = drF >= 0 && drF < 1 && st.drIt; if (drinking) { showIt = st.drIt; lower = 0; }
     const hk = showIt ? holdKind(showIt) : 'fist';
-    const PO = POSE[hk];
-    // ---- tư thế mục tiêu ----
-    let x = hW - PO.ax * u, y = -hH + (PO.ay + (TOUCH ? 0.08 : 0)) * u, z = -PO.d; // điểm nắm (toạ độ máy ảnh, độ sâu d)
-    x *= PO.d; y *= PO.d;
-    let ax = 0, ay = 0, az = 0; // góc quay khung cổ tay
-    const U = u * PO.d; const x0 = x, y0 = y, z0 = z;
-    // thở + nhún bước + chạy nhanh + ngồi
-    y += Math.sin(t * 1.7) * 0.006 * U; az += Math.sin(t * 0.85) * 0.012;
-    const bA = st.spd * (1 + st.sk * 0.6);
-    x += Math.sin(bob) * 0.045 * U * bA; y += (-Math.abs(Math.cos(bob)) * 0.05 + 0.025) * U * bA; az += Math.sin(bob) * 0.03 * bA;
-    x += 0.05 * U * st.sk; y -= 0.07 * U * st.sk; az -= 0.2 * st.sk; ax -= 0.12 * st.sk;
-    y -= 0.05 * U * st.sneakS;
-    // quán tính khi xoay máy ảnh + rơi/nhảy/tiếp đất
-    x += st.sx * U; y += st.sy * U + st.vyS * U - st.land * 0.16 * U; az += st.sx * 0.9; ax += st.sy * 0.6;
-    // bị đánh / bị hất
-    const hf = (t - st.hurt0) / 0.38; if (hf >= 0 && hf < 1) { const k = Math.sin(hf * Math.PI) * (1 - hf); y -= 0.1 * U * k; x += 0.05 * U * k * st.hside; az += 0.22 * k * st.hside; ax += 0.15 * k; }
-    y -= st.kick * 0.06 * U; ax += st.kick * 0.12;
-    // đổi đồ
-    y -= lower * 0.85 * U; ax += lower * 0.5;
-    // vung / đào / đặt / ném / bắn
-    const f = this.swingPhase(st, t);
-    if (f >= 0 && !drinking) {
-      const K = st.swK;
-      if (K === 'slash' || K === 'heavy') {
-        const hv = K === 'heavy', w = hv ? 0.3 : 0.14, wa = hv ? 0.6 : 0.32;
-        const a = f < w ? -wa * sm(f / w) : f < 0.5 ? -wa + (1 + wa) * eo((f - w) / (0.5 - w)) : 1 - eio((f - 0.5) / 0.5);
-        const ap = Math.max(a, 0);
-        x -= 0.46 * U * ap + 0.06 * U * Math.min(a, 0); y += 0.1 * U * Math.sin(Math.PI * f) - 0.1 * U * ap - 0.1 * U * Math.min(a, 0); z -= 0.24 * ap;
-        az += 0.85 * a; ax -= 1.3 * a; ay += 0.4 * a;
-        if (hk === 'fist') { x += 0.18 * U * ap; z -= 0.12 * ap; ax += 0.6 * a; az -= 0.6 * a; }
-      } else if (K === 'stab') { // [combat] đâm: rút về rồi phóng thẳng vào giữa màn hình, mũi hướng trước
-        const a = stabCurve(f), ap = Math.max(a, 0);
-        x -= 0.3 * U * ap - 0.04 * U * Math.min(a, 0); y += 0.14 * U * ap; z -= 0.42 * a; ax -= 1.3 * ap - 0.15 * Math.min(a, 0); ay += 0.4 * ap; az += 0.2 * ap;
-      } else if (K === 'mine') {
-        const a = Math.sin(f * Math.PI); x -= 0.12 * U * a; y -= 0.1 * U * a; z -= 0.08 * a; ax -= 0.85 * a; az += 0.25 * a;
-      } else if (K === 'place') {
-        const a = f < 0.35 ? eo(f / 0.35) : 1 - eio((f - 0.35) / 0.65); x -= 0.12 * U * a; y += 0.05 * U * a; z -= 0.22 * a; ax -= 0.4 * a;
-      } else if (K === 'throw') {
-        const a = f < 0.28 ? -sm(f / 0.28) : -1 + 2 * eo((f - 0.28) / 0.4) - (f > 0.68 ? eio((f - 0.68) / 0.32) : 0);
-        y += 0.06 * U * -Math.min(a, 0) + 0.04 * U * Math.max(a, 0); z += 0.08 * -Math.min(a, 0) - 0.25 * Math.max(a, 0); ax += 0.5 * -Math.min(a, 0) - 0.7 * Math.max(a, 0); x -= 0.1 * U * Math.max(a, 0);
-      } else if (K === 'shoot') {
-        const a = (1 - f) * (1 - f); z += 0.1 * a; ax += (hk === 'xbow' ? 0.35 : 0.12) * a; y += 0.02 * U * a;
-      }
-    }
-    // [combat] đỡ kiếm (góc 1): kiếm đưa chéo trước màn hình, lưỡi ngả sang trái, tay nâng lên
+    // ---- cú vung cổ điển (đánh, đào, đặt, ném): tiến độ 0..1 ----
+    const f = this.swingPhase(st, t), K = st.swK;
     const bk = hk === 'blade' ? st.blk || 0 : 0;
-    if (bk > 0.01) { x -= 0.3 * U * bk; y += 0.17 * U * bk; z += 0.04 * bk; az += 1.0 * bk; ax -= 0.35 * bk; ay -= 0.45 * bk; }
-    // cung: kéo dây → đưa vào giữa, run khi căng hết
-    let k = 0;
-    if (hk === 'bow') { k = st.ds; x -= 0.66 * U * k; y += 0.12 * U * k; z -= 0.25 * k; if (k > 0.97) { x += Math.sin(t * 47) * 0.004 * U; y += Math.cos(t * 39) * 0.004 * U; } }
-    // uống / ăn: đưa lên miệng, lắc nhẹ
-    if (drinking) { const g = drF < 0.22 ? eio(drF / 0.22) : drF > 0.82 ? 1 - eio((drF - 0.82) / 0.18) : 1; x -= (x - 0.12 * U) * g; y += 0.32 * U * g; z += 0.1 * g; ax += 0.9 * g + Math.sin(t * 26) * 0.05 * g; az -= 0.35 * g; y += Math.sin(t * 22) * 0.008 * U * g; }
-    // ---- làm mượt (khử giật khi các hoạt ảnh chen nhau) ----
-    const tgt = [x, y, z, ax, ay, az];
-    if (!st.pose || st.poseHk !== hk) st.pose = tgt.slice(); else { const a = 1 - Math.exp(-dt * 42); for (let i = 0; i < 6; i++) st.pose[i] += (tgt[i] - st.pose[i]) * a; }
-    st.poseHk = hk; const ps = st.pose;
-    // ---- khung cổ tay W ----
-    const W = this.W; ident(W); tr(W, ps[0], ps[1], ps[2]); ry(W, ps[4]); rx(W, ps[3]); rz(W, ps[5]); sc(W, U * PO.k);
-    // khiên: tay trái riêng
+    const classic = f >= 0 && !drinking && (K === 'slash' || K === 'heavy' || K === 'mine' || K === 'place' || K === 'throw');
+    const sw = classic ? f * (1 - bk) : 0, sq = Math.sqrt(sw), s1 = Math.sin(sq * Math.PI), s2 = Math.sin(sw * sw * Math.PI);
+    // ---- ma trận góc nhìn thứ nhất (nhân phải như ngăn xếp ma trận cổ điển) ----
+    const W = this.W; ident(W);
+    const kf = clamp(aspect / 1.6, 0.55, 1); // màn hình hẹp: co quanh điểm nắm, kéo vào trong
+    if (kf < 1) { tr(W, (hW - 0.467 * kf) * 0.72, -0.52, -0.72); sc(W, kf); tr(W, -0.56, 0.52, 0.72); }
+    if (TOUCH) tr(W, -0.07, 0.04, 0); // cảm ứng: nhích lên + vào trong, ló ra khỏi cụm nút ngón cái
+    // nhún theo bước chân (biên độ 0.1 khi đi), nghiêng khi rơi, trễ khi xoay, khựng khi tiếp đất
+    const fb = 0.1 * st.spd, bs = Math.sin(bob), bc = Math.cos(bob);
+    tr(W, bs * fb * 0.5, -Math.abs(bc * fb) - st.land * 0.06, 0); rz(W, bs * fb * 3 * DEG); rx(W, Math.abs(Math.cos(bob - 0.2) * fb) * 5 * DEG); rx(W, st.cpit * DEG);
+    rx(W, -lagP * 0.2); ry(W, -lagY * 0.2);
+    // bị đánh: giật nghiêng
+    const hf = (t - st.hurt0) / 0.38; if (hf >= 0 && hf < 1) { const k = Math.sin(hf * Math.PI) * (1 - hf); tr(W, 0, -0.05 * k, 0); rz(W, 0.14 * k * (st.hside || 1)); }
     const uvt = this.skinSlot(slot, p.skin, p.team, p.armor || 0, p.tone || 0);
-    if (hk === 'shield') { this.fpShield(p, st, hW, hH, u, uvt); }
-    // ---- khung vật phẩm ----
-    const I = this.C; cp(I, W); if (PO.ix2 && k > 0) bas(I, mixv(PO.ix, PO.ix2, k), mixv(PO.iy, PO.iy2, k)); else bas(I, PO.ix, PO.iy); if (PO.off) tr(I, PO.off[0] * P, PO.off[1] * P, PO.off[2] * P);
-    // ---- cánh tay: vai cố định ngoài mép dưới (theo nhún bước), tay luôn nối vai → nắm tay nên vung không bẻ tay ----
-    if (PO.arm) {
-      r.model({ uvt });
-      const Ls = 20 * P * U * PO.k, ad = PO.arm[1], sA = U * PO.k;
-      const SR = [x0 + ad[0] * Ls + (ps[0] - x0) * 0.3, y0 + ad[1] * Ls + (ps[1] - y0) * 0.3, z0 + ad[2] * Ls + (ps[2] - z0) * 0.3];
-      if (hk === 'bow' && k > 0.02) {
-        // kéo cung: tay trái (từ mép dưới-trái) giữ thân cung, tay phải kéo dây về phía mặt
-        const SL = [ps[0] - 0.3 * Ls, ps[1] - 0.6 * Ls, ps[2] + 0.75 * Ls];
-        this.fpArm(ps, mixv(SR, SL, Math.min(1, k * 1.6)), [0.86, -0.42, 0.28], sA);
-        const nx = (4 + k * 7.5) * P, nk = [I[0] * nx + I[8] * -0.5 * P + I[12], I[1] * nx + I[9] * -0.5 * P + I[13], I[2] * nx + I[10] * -0.5 * P + I[14]];
-        this.fpArm(nk, [nk[0] + 0.35 * Ls, nk[1] - 0.5 * Ls, nk[2] + 0.8 * Ls], PO.arm[0], sA * 0.9);
-      } else this.fpArm(ps, SR, PO.arm[0], sA);
+    if (hk === 'fist' || hk === 'shield') {
+      if (hk === 'shield') { r.model({ uvt: [1, 1, 0, 0] }); this.fpShield(p, st, hW, hH, Math.min(hH, hW / 1.3), uvt); }
+      // tay không: cánh tay đưa chéo lên, cú đấm vươn vào giữa rồi thu về
+      tr(W, -0.3 * s1, 0.4 * Math.sin(sq * Math.PI * 2), -0.4 * Math.sin(sw * Math.PI));
+      tr(W, 0.64, -0.6 - 0.6 * lower, -0.72); ry(W, 45 * DEG); ry(W, s1 * 70 * DEG); rz(W, -s2 * 20 * DEG);
+      tr(W, -1, 3.6, 3.5); rz(W, 120 * DEG); rx(W, 200 * DEG); ry(W, -135 * DEG); tr(W, 5.6, 0, 0);
+      sc(W, 1 / 16); tr(W, -6, 2, 0); rz(W, Math.PI); sc(W, 1 / P); // khớp vai → lưới cánh tay (đơn vị PX, trục Y hướng lên)
+      r.model({ uvt }); r.draw(this.ch.arm, W, this.skinTex); r.model({ uvt: [1, 1, 0, 0] });
+      return;
     }
-    r.model({ uvt: [1, 1, 0, 0] });
-    if (!showIt || showIt.id === 'fist' || hk === 'shield') return;
-    // ---- vật phẩm ----
+    // uống / ăn: đưa lên miệng, rung nhẹ, hạ xuống mềm ở cuối
+    if (drinking) {
+      const left = (1 - drF) * 15, f1 = 1 - drF; const sh = f1 >= 0.8 ? 0 : Math.abs(Math.cos(left / 4 * Math.PI) * 0.1);
+      const f3 = (1 - Math.pow(f1, 27)) * (drF > 0.86 ? 1 - sm((drF - 0.86) / 0.14) : 1);
+      tr(W, 0, sh * f3, 0); tr(W, f3 * 0.6, f3 * -0.5, 0); ry(W, f3 * 90 * DEG); rx(W, f3 * 10 * DEG); rz(W, f3 * 30 * DEG);
+    } else if (sw > 0) tr(W, -0.4 * s1, 0.2 * Math.sin(sq * Math.PI * 2), -0.2 * Math.sin(sw * Math.PI)); // tay đưa vào giữa – lên – về
+    // [combat] đâm thẳng (dao găm, đinh ba, lao, giáo): rút về rồi phóng thẳng vào tâm
+    if (f >= 0 && K === 'stab' && !drinking) { const a = stabCurve(f), ap = Math.max(a, 0); tr(W, -0.22 * ap, 0.1 * ap, -0.32 * a); }
+    tr(W, 0.56, -0.52 - 0.6 * lower, -0.72); ry(W, 45 * DEG);
+    ry(W, -s2 * 20 * DEG); rz(W, -s1 * 20 * DEG); rx(W, -s1 * 80 * DEG);
+    if (f >= 0 && K === 'stab' && !drinking) { const ap = Math.max(stabCurve(f), 0); rx(W, -ap * 50 * DEG); ry(W, ap * 25 * DEG); }
+    if (f >= 0 && K === 'shoot' && !drinking) { const a = (1 - f) * (1 - f); tr(W, 0, 0.03 * a, 0.12 * a); rx(W, (hk === 'xbow' ? 14 : 6) * DEG * a); }
+    sc(W, 0.4);
+    // đỡ kiếm: lưỡi dựng chéo trước ngực
+    if (bk > 0.01) { tr(W, -0.5 * bk, 0.2 * bk, 0); ry(W, 30 * DEG * bk); rx(W, -80 * DEG * bk); ry(W, 60 * DEG * bk); }
+    // cung: nghiêng vào giữa, kéo dây thì lùi về má và run khi căng
+    let k = 0;
+    if (hk === 'bow') {
+      const ds = st.ds; k = ds; const pw = Math.min(1, (ds * ds + ds * 2) / 3);
+      rz(W, -18 * DEG); ry(W, -12 * DEG); rx(W, -8 * DEG); tr(W, -0.9, 0.2, 0);
+      if (pw > 0.1) tr(W, 0, Math.sin((t * 20 - 0.1) * 1.3) * (pw - 0.1) * 0.01 * 3, 0);
+      tr(W, 0, 0, pw * 0.1); W[8] *= 1 + pw * 0.2; W[9] *= 1 + pw * 0.2; W[10] *= 1 + pw * 0.2;
+    }
+    if (!showIt || showIt.id === 'fist') return;
     const h = this.heldMesh(showIt, p.team);
-    if (h.cube) { sc(I, PO.cube); r.draw(h.mesh, I, this.atlasTex); return; }
+    if (h.cube) { r.draw(h.mesh, W, this.atlasTex); return; } // khối: lập phương 0,4 xoay 45° – thấy một góc cạnh
+    // biến đổi hiển thị của vật cầm tay ở góc nhìn thứ nhất
+    const I = this.C; cp(I, W);
+    const inf = this.itemInfo(showIt.id, p.team), len = inf.len || 1, ks = (L) => Math.min(1 / 16 / P, L / len);
+    if (hk === 'xbow') { ry(I, -45 * DEG); tr(I, -0.2, 0.42, 0.2); ry(I, 4 * DEG); rx(I, -84 * DEG); sc(I, Math.min(1 / 16 / P, 1.25 / len)); }
+    else {
+      tr(I, 0, 4 / 16, 2 / 16); ry(I, -135 * DEG); rz(I, 25 * DEG); sc(I, 1.7);
+      // cỡ như hình vật phẩm 16×16 của thể loại gốc: chiều dài mô hình voxel quy về ~1,25 ô hình (kiếm/công cụ) – không phóng to đồ nhỏ
+      if (hk === 'bow') { rz(I, 225 * DEG); sc(I, ks(1.2)); }
+      else if (hk === 'blade' || hk === 'tool') { tr(I, -0.28, -0.28, 0); rz(I, -45 * DEG); sc(I, ks(hk === 'tool' ? 1.12 : 1.3)); }
+      else { tr(I, 0, 0.16, 0); sc(I, ks(0.72)); tr(I, -inf.c[0], -inf.c[1], -inf.c[2]); } // vật nhỏ (bình, quả cầu, bom…): đặt giữa hình như vật phẩm phẳng của thể loại gốc
+    }
     const emis = showIt.kind === 'wand' || showIt.id === 'fireball' ? 0.35 : showIt.glow || 0; if (emis) r.model({ emis }); // [arsenal] glow
     r.draw(h.mesh, I, this.atlasTex); if (emis) r.model({ emis: 0 });
     if (hk === 'bow') this.bowString(I, k, this.hasArrow(p, game));
-  }
-  // cánh tay khối (2 đoạn) từ nắm tay H tới vai S, toạ độ máy ảnh
-  fpArm(H, S, xv, scale) {
-    const A = this.M; ident(A); tr(A, H[0], H[1], H[2]); bas(A, xv, [S[0] - H[0], S[1] - H[1], S[2] - H[2]]); sc(A, scale); for (let i = 0; i < 3; i++) { A[i] *= 1.22; A[8 + i] *= 1.22; }
-    tr(A, 0, 9.4 * P, 0); this.r.draw(this.ch.arm, A, this.skinTex); tr(A, 0, 12 * P, 0); this.r.draw(this.ch.arm, A, this.skinTex);
   }
   hasArrow(p, game) { return !game || !game.count || (game.hasAmmo ? game.hasAmmo(p) : game.count(p, 'arrow') > 0); } // [arsenal]
   fpShield(p, st, hW, hH, u, uvt) {
@@ -573,20 +553,8 @@ const RES_VOX = {
   crys: (V) => { for (let y = -5; y <= 5; y++) { const r = 3 - Math.floor(Math.abs(y) * 0.6); for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (Math.abs(x) + Math.abs(z) <= r + 1) V.set(x, y, z, y > 1 ? '#e6feff' : (x + z > 0 ? '#3ac6ec' : y > -2 ? '#8eeaff' : '#5ad8f6')); } },
   gem: (V) => { V.box(-2, -4, -1, 2, 4, 1, (x, y, z) => (Math.abs(y) === 4 ? '#7ef0a0' : x === -2 || z === -1 ? '#5fe08a' : x === 2 ? '#1a9a4a' : '#2cc463')); V.box(-3, -2, -1, 3, 2, 1, (x, y, z) => (x === -3 ? '#8ff6b4' : x === 3 ? '#14803c' : z === -1 && y > 0 ? '#b8ffd0' : '#2cc463')); },
 };
+const FP_FOV = 70 * Math.PI / 180, DEG = Math.PI / 180; // [tgplay] tay góc nhìn thứ nhất: FOV cố định như thể loại gốc
 const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-// ---------- tư thế góc nhìn thứ nhất theo loại đồ ----------
-// ax/ay: vị trí nắm tính từ góc dưới-phải (đơn vị u), d: độ sâu, k: tỉ lệ, ix/iy: trục X/Y vật phẩm trong khung cổ tay, arm: trục X/Y cánh tay
-const ARM = [[0.86, 0.42, -0.28], [0.5, -0.62, 0.62]], ARMF = [[0.82, 0.55, -0.1], [0.5, -0.78, 0.38]];
-const POSE = {
-  blade: { ax: 0.62, ay: 0.36, d: 1, k: 0.86, ix: [0.78, 0.3, 0.55], iy: [-0.3, 0.78, -0.55], arm: ARM },
-  tool: { ax: 0.6, ay: 0.34, d: 1, k: 0.86, ix: [0.55, 0.38, 0.74], iy: [-0.38, 0.82, -0.44], arm: ARM },
-  bow: { ax: 0.78, ay: 0.62, d: 1, k: 0.86, ix: [0.82, 0.2, 0.55], iy: [-0.42, 0.88, -0.1], ix2: [0.5, -0.22, 0.84], iy2: [0.4, 0.9, 0.0], arm: ARM },
-  xbow: { ax: 0.72, ay: 0.42, d: 1, k: 1, ix: [1, 0, -0.05], iy: [-0.05, 0.06, -1], off: [0, 3, 0], arm: ARM },
-  block: { ax: 0.6, ay: 0.36, d: 1, k: 0.86, ix: [0.72, -0.12, 0.68], iy: [0.25, 0.95, -0.12], off: [-1.5, 4.2, -1.5], cube: 8.5 * PX, arm: ARM },
-  small: { ax: 0.6, ay: 0.36, d: 1, k: 0.86, ix: [0.9, 0, 0.42], iy: [-0.12, 0.97, 0.15], off: [-0.6, 5.2, -1], arm: ARM },
-  fist: { ax: 0.62, ay: 0.5, d: 1, k: 0.86, ix: [1, 0, 0], iy: [0, 1, 0], arm: ARMF },
-  shield: { ax: 0.42, ay: 0.12, d: 1, k: 0.86, ix: [1, 0, 0], iy: [0, 1, 0], arm: ARM },
-};
 function holdKind(it) {
   if (!it || it.id === 'fist') return 'fist';
   if (it.hold) return it.hold; // [arsenal]

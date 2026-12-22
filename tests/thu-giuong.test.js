@@ -462,3 +462,55 @@ test('[flow] máy: bắc cầu vòng qua tường cao sang đảo bên kia mà k
     assert.ok(win >= N * 0.7, 'bot điên cuồng thắng bot dễ ' + win + '/' + N);
   });
 }
+
+// ---------- [tgplay] đợt 19: đặt khối trên cảm ứng – mỗi cú chạm đặt đúng 1 khối, giữ nút = 5 khối/giây ----------
+{
+  const setup = () => {
+    const g = new Game({ theme: 0, nTeams: 2, seed: 9, noPhases: true });
+    const p = g.addPlayer({ name: 'A', team: g.map.order[0], human: 0 }); p.assist = true; p.ctl.uses = 0; p.ctl.clicks = 0;
+    const tg = g.map.teams[p.team]; p.inv[0] = { id: 'wool', n: 64 }; p.sel = 0;
+    const pose = () => { p.x = tg.spawn[0]; p.y = tg.spawn[1]; p.z = tg.spawn[2]; p.vx = p.vz = 0; p.yaw = 0.3; p.pitch = -0.62; p.inv[0].n = 64; };
+    const cells = []; const old = g.placeBlock.bind(g); g.placeBlock = (...a) => { const r = old(...a); cells.push([a[3], a[4], a[5]]); return r; };
+    const clear = () => { for (const [x, y, z] of cells) g.world.set(x, y, z, 0); cells.length = 0; pose(); };
+    pose(); return { g, p, clear };
+  };
+  // một khung hình của trò chơi: (main.applyInput chép cú bấm) rồi chạy n bước mô phỏng 1/60 s (n = 0 khi màn hình 120 Hz)
+  const frame = (g, clear, n) => { for (let i = 0; i < n; i++) { g.step(1 / 60); clear(); } };
+  test('[tgplay] chạm ▣ cực nhanh (nhấn-nhả trước khi mô phỏng chạy, kể cả khung 120 Hz không có bước nào) vẫn đặt đúng 1 khối', () => {
+    for (const steps of [[1], [0, 1], [0, 0, 1], [2], [5]]) {
+      const { g, p, clear } = setup();
+      for (let k = 0; k < 12; k++) {
+        const b = p.placed; p.ctl.uses++; p.ctl.use = false; // nhả trước khung kế
+        for (const n of steps) frame(g, clear, n);
+        frame(g, clear, 20);
+        assert.equal(p.placed - b, 1, 'khung ' + steps.join('/') + ', lần ' + k);
+      }
+    }
+  });
+  test('[tgplay] chạm liên tục 8 lần/giây: không mất cú nào (kể cả trong lúc đang hồi), giữ nút = ~5 khối/giây', () => {
+    const { g, p, clear } = setup();
+    let b = p.placed;
+    for (let k = 0; k < 16; k++) { p.ctl.uses++; p.ctl.use = true; frame(g, clear, 2); p.ctl.use = false; frame(g, clear, 5); } // 7 bước ≈ 117 ms / cú
+    frame(g, clear, 30); assert.equal(p.placed - b, 16, 'đủ 16 khối');
+    b = p.placed; p.ctl.uses++; p.ctl.use = true; frame(g, clear, 120); p.ctl.use = false; frame(g, clear, 10);
+    const n = p.placed - b; assert.ok(n >= 9 && n <= 11, 'giữ 2 s đặt ' + n + ' khối (≈5/s)');
+    // chạm hơi lâu (150 ms) vẫn chỉ 1 khối
+    b = p.placed; p.ctl.uses++; p.ctl.use = true; frame(g, clear, 9); p.ctl.use = false; frame(g, clear, 20); assert.equal(p.placed - b, 1, 'chạm 150 ms = 1 khối');
+  });
+  test('[tgplay] chạm vào màn hình: khối đặt vào đúng chỗ chạm (hướng aim), không theo tâm ngắm', () => {
+    const { g, p } = setup(); const w = g.world;
+    const o = g.eye(p); const ex = o[0], ey = o[1], ez = o[2];
+    // hướng nhìn lệch sang phải-xuống so với tâm
+    const cy = Math.cos(p.yaw + -0.5), sy = Math.sin(p.yaw - 0.5); const pit = -0.9; const aim = [-sy * Math.cos(pit), Math.sin(pit), -cy * Math.cos(pit)];
+    const h = w.ray(ex, ey, ez, aim[0], aim[1], aim[2], 5); assert.ok(h, 'tia chạm mặt đất');
+    const want = [h.x + h.nx, h.y + h.ny, h.z + h.nz];
+    const c0 = g.targetPlace(p); assert.ok(c0 && (c0.x !== want[0] || c0.z !== want[2]), 'chỗ chạm khác tâm ngắm');
+    p.ctl.uses++; p.ctl.aim = aim; p.ctl.use = false; g.step(1 / 60);
+    assert.equal(p.placed, 1); assert.ok(w.isPlaced(want[0], want[1], want[2]), 'khối ở chỗ chạm');
+  });
+  test('[tgplay] cầm kiếm: nút ▣ = đỡ đòn, không đặt khối; bot cũ (không đếm cú bấm) vẫn đặt bằng cạnh lên của use', () => {
+    const { g, p } = setup(); p.inv[1] = { id: 'sw0', n: 1 }; p.sel = 1; p.ctl.use = true; p.ctl.uses = 1; g.step(1 / 60); assert.equal(p.placed, 0); assert.equal(p.blocking, true);
+    const q = g.addPlayer({ name: 'B', team: g.map.order[0] }); const tg = g.map.teams[q.team]; q.x = tg.spawn[0]; q.y = tg.spawn[1]; q.z = tg.spawn[2]; q.yaw = 0.3; q.pitch = -0.62; q.inv[0] = { id: 'wool', n: 8 }; q.sel = 0;
+    p.x += 30; q.ctl.use = true; g.step(1 / 60); assert.equal(q.placed, 1);
+  });
+}
