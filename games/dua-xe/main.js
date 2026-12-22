@@ -88,12 +88,16 @@ function car(ctx, x, y, w, h, c, me) {
   ctx.fillStyle = me ? '#fff6b0' : '#ff8c8c'; ctx.beginPath(); ctx.roundRect(x - w / 2 + 3, y - h / 2 + (me ? 1 : h - 5), 6, 4, 2); ctx.roundRect(x + w / 2 - 9, y - h / 2 + (me ? 1 : h - 5), 6, 4, 2); ctx.fill();
   if (me) { ctx.fillStyle = '#e8536f'; ctx.fillRect(x - w / 2 + 3, y + h / 2 - 5, 6, 3); ctx.fillRect(x + w / 2 - 9, y + h / 2 - 5, 6, 3); }
 }
-let ASP = null;
+let ASP = null, GRASS = null;
+function grassPat(ctx) { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#72c283'; x.fillRect(0, 0, 64, 128); x.fillStyle = '#7fcf8e'; x.fillRect(0, 0, 64, 32); x.fillRect(0, 64, 64, 32);
+  for (let i = 0; i < 140; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.07)' : 'rgba(20,80,40,.12)'; x.fillRect(Math.random() * 64, Math.random() * 128, 1.5, 3); }
+  for (let i = 0; i < 5; i++) { x.fillStyle = ['#fff6b0', '#ffd0e2', '#ffffff'][i % 3]; x.beginPath(); x.arc(Math.random() * 64, Math.random() * 128, 1.6, 0, 7); x.fill(); } return ctx.createPattern(c, 'repeat'); }
 function asphalt(ctx) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#55566c'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 160; i++) { x.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; x.fillRect(Math.random() * 64, Math.random() * 64, 1.5, 1.5); } return ctx.createPattern(c, 'repeat'); }
 function render() {
-  const ctx = C.ctx; ctx.fillStyle = '#7fcf8e'; ctx.fillRect(0, 0, W, H);
-  // cảnh ven đường trôi theo tốc độ: bụi cây, cột đèn
-  if (mode !== 'duo') { const off = roads[0].dist; for (let i = 0; i < 9; i++) { const y = ((i * 97 + off * 1) % (H + 80)) - 40; for (const x of [12, W - 14]) { if ((i + (x > 100)) % 3 === 0) { ctx.fillStyle = '#9aa0b5'; ctx.fillRect(x - 1.5, y - 14, 3, 26); ctx.fillStyle = '#fff6b0'; ctx.beginPath(); ctx.arc(x, y - 15, 3.5, 0, 7); ctx.fill(); } else { ctx.fillStyle = (i % 2) ? '#4fa868' : '#5fb878'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.arc(x + (x < 100 ? 4 : -4), y - 7, 7, 0, 7); ctx.fill(); } } } }
+  const ctx = C.ctx;
+  // [w20 g1] lề cỏ có vệt cắt cỏ + hoa nhỏ (ảnh lặp vẽ sẵn, trôi theo quãng đường), cây có bóng đổ và tán hai tầng
+  if (!GRASS) GRASS = grassPat(ctx); { const off = roads[0].dist % 128; ctx.save(); ctx.translate(0, off); ctx.fillStyle = GRASS; ctx.fillRect(0, -128, W, H + 128); ctx.restore(); }
+  if (mode !== 'duo') { const off = roads[0].dist; for (let i = 0; i < 9; i++) { const y = ((i * 97 + off * 1) % (H + 80)) - 40; for (const x of [12, W - 14]) { if ((i + (x > 100)) % 3 === 0) { ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(x + 1, y - 10, 3, 24); ctx.fillStyle = '#8c92aa'; ctx.fillRect(x - 1.5, y - 14, 3, 26); ctx.fillStyle = 'rgba(255,246,176,.35)'; ctx.beginPath(); ctx.arc(x, y - 15, 7, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6b0'; ctx.beginPath(); ctx.arc(x, y - 15, 3.5, 0, 7); ctx.fill(); } else { ctx.fillStyle = 'rgba(20,60,30,.28)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 6, 11, 7, 0, 0, 7); ctx.fill(); ctx.fillStyle = (i % 2) ? '#3d8f57' : '#4b9e62'; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.arc(x + (x < 100 ? 4 : -4), y - 7, 7, 0, 7); ctx.fill(); ctx.fillStyle = (i % 2) ? '#62b77a' : '#72c487'; ctx.beginPath(); ctx.arc(x - 2, y - 3, 5, 0, 7); ctx.arc(x + (x < 100 ? 3 : -3), y - 9, 3.5, 0, 7); ctx.fill(); } } } }
   for (const rd of roads) {
     ctx.save(); if (rd.shake) ctx.translate((Math.random() - 0.5) * 10 * rd.shake, 0);
     ctx.save(); ctx.beginPath(); ctx.rect(rd.x0, 0, rd.w, H); ctx.clip();
@@ -102,8 +106,10 @@ function render() {
     const n = lanes(rd), lw = rd.w / n, off = rd.dist % 60; ctx.fillStyle = 'rgba(255,255,255,.7)';
     for (let l = 1; l < n; l++) for (let y = -60 + off; y < H; y += 60) ctx.fillRect(rd.x0 + lw * l - 2, y, 4, 30);
     ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(rd.x0 + 9, 0, 2, H); ctx.fillRect(rd.x0 + rd.w - 11, 0, 2, H);
+    { if (!rd.edge) { const g = ctx.createLinearGradient(rd.x0, 0, rd.x0 + rd.w, 0); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(0.12, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.03)'); g.addColorStop(0.88, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); rd.edge = g; } ctx.fillStyle = rd.edge; ctx.fillRect(rd.x0, 0, rd.w, H); }
+    if (state === 'run' && rd.alive && (rd.nitro > 0 || rd.sp > 330) && !Hub.reducedMotion) { const k = rd.nitro > 0 ? 0.5 : Math.min(0.3, (rd.sp - 330) / 600); ctx.fillStyle = 'rgba(255,255,255,' + k.toFixed(2) + ')'; for (let q = 0; q < 6; q++) { const sx = rd.x0 + 14 + ((q * 53 + Math.floor(rd.dist / 7) * 17) % (rd.w - 28)), sy = ((q * 131 + rd.dist * 1.6) % (H + 60)) - 60; ctx.fillRect(sx, sy, 1.6, 34 + k * 40); } }
     const cw = rd.w > 200 ? 30 : 24;
-    for (const it of rd.items) { if (it.t === 'c') { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(it.x, it.y, 9, 0, 7); ctx.fill(); ctx.fillStyle = '#e8a52a'; ctx.beginPath(); ctx.arc(it.x, it.y, 5, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.roundRect(it.x - 9, it.y - 13, 18, 26, 5); ctx.fill(); text(ctx, 'N', it.x, it.y + 5, 13, '#fff', 'center', 900); } }
+    for (const it of rd.items) { if (it.t === 'c') { const sw = Math.abs(Math.cos(tg * 4 + it.y * 0.02)) * 0.8 + 0.2; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(it.x + 2, it.y + 4, 9 * sw, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#d99a1c'; ctx.beginPath(); ctx.ellipse(it.x, it.y, 9 * sw, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd45e'; ctx.beginPath(); ctx.ellipse(it.x, it.y - 0.5, 7.5 * sw, 7.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(it.x - 2 * sw, it.y - 3, 2.2 * sw, 2.2, 0, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.roundRect(it.x - 9, it.y - 13, 18, 26, 5); ctx.fill(); text(ctx, 'N', it.x, it.y + 5, 13, '#fff', 'center', 900); } }
     for (const c of rd.cars) car(ctx, c.x, c.y, cw, c.truck ? 90 : 56, c.c, false);
     const pc = rd.id === 0 ? (mode === 'duo' ? '#7b68c8' : paint()) : '#e8536f';
     if (rd.nitro > 0) { ctx.fillStyle = 'rgba(90,216,208,.5)'; ctx.beginPath(); ctx.moveTo(rd.car.x - 8, H - 80); ctx.lineTo(rd.car.x, H - 50 + Math.random() * 20); ctx.lineTo(rd.car.x + 8, H - 80); ctx.fill(); }
