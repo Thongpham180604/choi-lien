@@ -11,6 +11,7 @@
   "gamepad": true,
   "players": [1, 2],
   "featured": false,
+  "online": true,
   "order": 237,
   "added": "2026-12-20",
   "cardMode": "endless",

@@ -1,5 +1,6 @@
 // Đập Muỗi Đêm Hè – bảo vệ giấc ngủ của ông: đập muỗi đang bay, đừng đập mạnh lên người ông, đừng để muỗi đốt. Tay, vỉ đập ruồi, vợt muỗi điện.
 import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
+import { createOnline } from './net2p.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const NIGHTS = 30;
@@ -47,13 +48,14 @@ function newRoom(i) { return { i, bugs: [], sleep: 100, kills: 0, air: 0, bites:
 function start(mode, n = 0) {
   CAR.begin(); P.clear();
   const pl = mode === 'camp' ? nightPlan(n) : mode === 'endless' ? nightPlan(0) : nightPlan(8);
+  const duel = mode === 'duel' || mode === 'net';
   // độ khó (w21): muỗi đến dày hơn, bay nhanh hơn, đốt nhanh & đau hơn, ông hồi giấc chậm hơn ở Khó/Ác mộng
-  const D = mode === 'duel' ? { spd: 1, n: 1, time: 1, ramp: 1, sc: 1, xp: 1 } : DF.d;
+  const D = duel ? { spd: 1, n: 1, time: 1, ramp: 1, sc: 1, xp: 1 } : DF.d;
   pl.rate *= D.n; pl.maxBugs = Math.round(pl.maxBugs * D.n); pl.biteT *= D.time;
-  G = { mode, n, pl, t: 0, intro: 1.3, over: false, rooms: [], items: [], itemT: 8, D, di: mode === 'duel' ? 1 : DF.i };
+  G = { mode, n, pl, t: 0, intro: 1.3, over: false, rooms: [], items: [], itemT: 8, D, di: duel ? 1 : DF.i };
   const k = mode === 'duel' ? 2 : 1; for (let i = 0; i < k; i++) G.rooms.push(newRoom(i));
-  if (mode === 'duel') G.pl.dur = 60;
-  G.rooms.forEach((r) => { r.tool = availTools().length - 1 > 0 ? (mode === 'duel' ? 1 : 0) : 0; });
+  if (duel) G.pl.dur = 60;
+  G.rooms.forEach((r) => { r.tool = availTools().length - 1 > 0 ? (duel ? 1 : 0) : 0; });
   scene = 'play'; res = null; S.nav = false; Hub.started();
 }
 function availTools() { if (!G || G.mode !== 'camp') return TOOLS; return TOOLS.filter((t) => t.night <= G.n); }
@@ -98,7 +100,7 @@ function zapTick(R, r, dt) {
   const sb = sleeperBox(r);
   if (R.zx > sb.x && R.zx < sb.x + sb.w && R.zy > sb.y && R.zy < sb.y + sb.h) { R.sleep -= 20; R.zapping = false; R.jolt = 0.8; P.text(r.x + R.zx, r.y + R.zy - 40, T('Giật điện ông rồi!', 'You zapped Grandpa!'), '#ffb3b3', 16); sfx.bad(); shake(S, 0.5); checkWake(R); }
 }
-function checkWake(R) { if (R.sleep <= 0 && !R.wake) { R.sleep = 0; R.wake = 1; sfx.lose(); if (G.mode === 'duel') { G.rooms.forEach((x) => { if (x !== R) x.score += 100; }); } end(); } }
+function checkWake(R) { if (R.sleep <= 0 && !R.wake) { R.sleep = 0; R.wake = 1; sfx.lose(); if (G.mode === 'net') { G.over = true; NET.done({ s: R.score, k: R.kills, w: 1 }); return; } if (G.mode === 'duel') { G.rooms.forEach((x) => { if (x !== R) x.score += 100; }); } end(); } }
 function end() {
   if (G.over) return; G.over = true;
   const g0 = G;
@@ -134,6 +136,7 @@ function update(dt) {
   if (G.over) return;
   G.t += dt;
   if (G.mode === 'endless') { const D = G.D, tt = G.t * D.ramp; G.pl.rate = (0.6 + tt * 0.012) * D.n; G.pl.maxBugs = Math.round((5 + Math.floor(tt / 15)) * D.n); G.pl.types = Object.keys(BUGS).filter((k) => BUGS[k].from <= tt / 10); G.pl.biteT = Math.max(1.2, 2.8 - tt * 0.008) * D.time; }
+  if (G.mode === 'net') { NET.prog({ s: G.rooms[0].score }); if (G.t >= G.pl.dur || (NET.opp && NET.opp.done)) { G.over = true; NET.done({ s: G.rooms[0].score, k: G.rooms[0].kills, w: 0 }); return; } }
   if (G.mode !== 'endless' && G.t >= G.pl.dur) { return end(); }
   // vật phẩm: nhang muỗi
   G.itemT -= dt; if (G.itemT <= 0) { G.itemT = CAR.has(2) ? rand(10, 16) : rand(14, 22); G.rooms.forEach((R, i) => { const r = room(i); R.item = { x: rand(40, r.w - 40), y: rand(r.h * 0.2, r.h * 0.5), t: 0 }; }); }
@@ -267,6 +270,7 @@ function drawHud(R, r, i) {
   S.text(fmt(R.score), r.w - 18, 32, { size: 20, align: 'right' });
   if (G.mode !== 'endless') { const left = Math.max(0, G.pl.dur - G.t); S.text((two ? '' : T('Trời sáng sau ', 'Dawn in ')) + Math.ceil(left) + 's', r.w / 2 + (two ? 0 : 30), 32, { size: 13, color: '#ffe8a8' }); }
   if (two) S.text(T('Người ', 'Player ') + (i + 1), r.w / 2, 70, { size: 13, color: i ? '#8fd0ff' : '#ffb38a' });
+  if (G.mode === 'net') S.text(NET.realName(NET.them) + ': ' + fmt((NET.opp && NET.opp.s) || 0), r.w - 18, 68, { size: 13, align: 'right', color: NET.color(NET.them), stroke: 'rgba(0,0,0,.6)', maxW: r.w * 0.45 });
 }
 function toolBar(R, r, i) {
   const tl = availTools(); if (tl.length < 2) return;
@@ -283,8 +287,8 @@ function render() {
   // con trỏ / vợt
   G.rooms.forEach((R, i) => { const r = room(i), tl = availTools()[Math.min(R.tool, availTools().length - 1)]; if (tl.id === 'racket' && R.zapping) racket(r.x + R.zx, r.y + R.zy, true, R.bat); });
   if (mouse.on && G.rooms.length === 1) { const R = G.rooms[0], tl = availTools()[Math.min(R.tool, availTools().length - 1)]; if (!(tl.id === 'racket' && R.zapping)) { ctx.globalAlpha = 0.55; if (tl.id === 'racket') racket(mouse.x, mouse.y, false, R.bat); else { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(mouse.x, mouse.y, tl.r, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; } }
-  if (scene === 'play' && !G.over) S.btn({ id: 'home', x: G.rooms.length > 1 ? S.W / 2 - 20 : 12, y: G.rooms.length > 1 ? (S.W >= S.H ? S.H - 50 : S.H / 2 - 20) : 12, w: 44, h: 44, r: 12, color: '#2b2d42', icon: icons.home, focus: false, on: toMenu });
-  if (G.intro > 0) { S.text(G.mode === 'camp' ? T('Đêm ', 'Night ') + (G.n + 1) : G.mode === 'duel' ? T('Thi đập muỗi!', 'Swat-off!') : T('Đêm dài…', 'The long night…'), S.W / 2, S.H * 0.32, { size: 36, color: '#ffe8a8', stroke: '#14182e' }); S.text(T('Đập muỗi đang bay · đừng đập vào người ông', 'Swat bugs in the air · don\'t hit Grandpa'), S.W / 2, S.H * 0.32 + 34, { size: 13, color: '#fff', stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); }
+  if (scene === 'play' && !G.over && G.mode !== 'net') S.btn({ id: 'home', x: G.rooms.length > 1 ? S.W / 2 - 20 : 12, y: G.rooms.length > 1 ? (S.W >= S.H ? S.H - 50 : S.H / 2 - 20) : 12, w: 44, h: 44, r: 12, color: '#2b2d42', icon: icons.home, focus: false, on: toMenu });
+  if (G.intro > 0) { S.text(G.mode === 'camp' ? T('Đêm ', 'Night ') + (G.n + 1) : G.mode === 'duel' || G.mode === 'net' ? T('Thi đập muỗi!', 'Swat-off!') : T('Đêm dài…', 'The long night…'), S.W / 2, S.H * 0.32, { size: 36, color: '#ffe8a8', stroke: '#14182e' }); S.text(T('Đập muỗi đang bay · đừng đập vào người ông', 'Swat bugs in the air · don\'t hit Grandpa'), S.W / 2, S.H * 0.32 + 34, { size: 13, color: '#fff', stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); }
   if (scene === 'result' && res) resultCard(S, res, resT);
 }
 function menu() {
@@ -296,8 +300,8 @@ function menu() {
   S.text(T('ĐẬP MUỖI', 'MOSQUITO'), lcx, wide ? 60 : 48, { size: wide ? 44 : 36, color: '#ffe8a8', stroke: '#14182e', sw: 9 });
   S.text(T('ĐÊM HÈ', 'SWAT'), lcx, wide ? 100 : 84, { size: wide ? 26 : 22, color: '#ff6b6b', stroke: '#14182e', sw: 6 });
   let y = wide ? 26 : 108;
-  const tabs = [['camp', 'Các đêm', 'Nights'], ['endless', 'Đêm dài', 'Endless'], ['duel', '2 người', '2 players']], tw = (col - 12) / 3;
-  tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: 14, color: tab === id ? '#f77f00' : '#2b2d42', on: () => { tab = id; Hub.set('tab', id); } }));
+  const tabs = [['camp', 'Các đêm', 'Nights'], ['endless', 'Đêm dài', 'Endless'], ['duel', '2 người', '2 players']].concat(NET.supported ? [['net', '🌐 Online', '🌐 Online']] : []), tw = (col - 6 * (tabs.length - 1)) / tabs.length;
+  tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: tabs.length > 3 ? 13 : 14, color: tab === id ? '#f77f00' : '#2b2d42', on: () => { tab = id; Hub.set('tab', id); } }));
   y += 54; const bottom = S.H - 16;
   if (tab === 'camp') {
     const pl = nightPlan(sel);
@@ -320,6 +324,10 @@ function menu() {
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#f77f00' });
     DF.btn(S, rx, bottom - 54, col * 0.36, 52);
     S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#f77f00', def: true, icon: icons.play, on: () => start('endless') });
+  } else if (tab === 'net') {
+    S.panel(rx, y, col, 150, { fill: 'rgba(12,14,34,.85)' });
+    [T('Thi đập muỗi với bạn bè,', 'Swat-off with a friend,'), T('mỗi người một máy, 60 giây.', 'each on their own device, 60 s.'), T('Nhiều điểm hơn thì thắng,', 'Most points wins –'), T('làm ông tỉnh giấc là thua!', 'wake your grandpa and you lose!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
+    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Tạo / vào phòng', 'Create / join room'), color: '#3a7bd5', def: true, icon: icons.play, on: () => NET.open() });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(12,14,34,.85)' });
     [T('Mỗi người canh một phòng', 'Each player guards a room'), T('trong 60 giây.', 'for 60 seconds.'), T('Đập được nhiều muỗi hơn thì thắng,', 'Most points wins –'), T('làm ông tỉnh giấc là thua!', 'wake your grandpa and you lose!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
@@ -336,8 +344,21 @@ S.handlers.hover = (x, y) => { mouse = { x, y, on: true }; };
 S.handlers.up = (x, y, id) => { if (!G) return; const i = owner.get(id); owner.delete(id); if (i != null) G.rooms[i].zapping = false; };
 S.handlers.key = (c) => { if (scene !== 'play' || !G) return; const R = G.rooms[0]; if (c === 'Digit1') R.tool = 0; else if (c === 'Digit2' && availTools().length > 1) R.tool = 1; else if (c === 'Digit3' && availTools().length > 2) R.tool = 2; else if (c === 'Space' && mouse.on) swat(0, mouse.x, mouse.y); };
 S.handlers.keyup = (c) => { if (c === 'Space' && G) G.rooms[0].zapping = false; };
-Hub.on('restart', () => (G ? start(G.mode, G.n) : start(tab, sel)));
+Hub.on('restart', () => { if (NET.active) { if (NET.playing) Hub.toast(T('Đang thi online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } if (G) start(G.mode, G.n); else if (tab !== 'net') start(tab, sel); });
+// ---------- [w25] Online: mỗi người canh phòng của mình trên máy mình 60 giây, gửi điểm cho bên kia; ai làm ông tỉnh thì bên kia +100 ----------
+const NET = createOnline({
+  title: T('Đập Muỗi Đêm Hè', 'Summer Night Swat'), kind: 'race', colors: ['#ffb38a', '#8fd0ff'], hud: { pos: 'bottom', off: 4 },
+  hint: T('60 giây, nhiều điểm hơn thì thắng. Làm ông tỉnh giấc: đối thủ +100 và ván dừng.', '60 seconds, most points wins. Wake your grandpa: your opponent gets +100 and the round ends.'),
+  oppText: (p) => (p.done ? T('xong', 'done') : fmt(p.s || 0) + T(' điểm', ' pts')),
+  judge: (a, b) => { const sa = (a.s | 0) + (b.w ? 100 : 0), sb = (b.s | 0) + (a.w ? 100 : 0); return { win: sa === sb ? -1 : sa > sb ? 0 : 1, lines: [sa + ' – ' + sb + T(' điểm', ' points'), T('Đập: ', 'Swatted: ') + (a.k | 0) + ' – ' + (b.k | 0)].concat(a.w || b.w ? [T('Có người làm ông tỉnh giấc (+100 cho bên kia)', 'Someone woke Grandpa (+100 to the other)')] : []) }; },
+  onEnter: () => { tab = 'net'; if (scene !== 'menu') toMenu(); },
+  onStart: () => start('net'),
+  onBack: () => { if (G && G.mode === 'net') NET.prog({ s: G.rooms[0].score }); },
+  onEnd: () => { if (G) G.over = true; },
+  onOppGone: () => { if (G) G.over = true; },
+  onExit: () => toMenu()
+});
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, swat, toMenu, L };
+window.__t = { get scene() { return scene; }, get G() { return G; }, start, swat, toMenu, L, NET };
 if (window.__t) window.__t.DF = DF;

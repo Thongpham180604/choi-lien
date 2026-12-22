@@ -1,5 +1,6 @@
 // Cú Vụt Vàng – đứng sau gôn nhà, chạm đúng chỗ và đúng lúc bóng bay qua vùng đánh để vụt bóng ra khỏi sân.
 import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, slowmo, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
+import { createOnline, rng, withRng } from './net2p.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const PITCH = {
@@ -40,16 +41,19 @@ function geo() {
 }
 function start(mode, lv = 0) {
   CAR.begin(); P.clear();
-  const pl = mode === 'camp' ? plan(lv) : mode === 'duel' ? plan(10) : plan(0);
+  const duel = mode === 'duel' || mode === 'net';
+  const pl = mode === 'camp' ? plan(lv) : duel ? plan(10) : plan(0);
   // độ khó (w21): bóng nhanh hơn, cửa sổ vụt & điểm chạm nhỏ hơn, nhiều bóng xấu hơn, không vòng gợi ý ở Khó; Dễ luôn có gợi ý và thêm lượt hỏng
-  const D = mode === 'duel' ? { spd: 1, win: 1, n: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = mode === 'duel' ? 1 : DF.i;
+  const D = duel ? { spd: 1, win: 1, n: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = duel ? 1 : DF.i;
   pl.speed *= D.spd; pl.balls = Math.min(0.4, pl.balls * D.n); pl.assist = di === 0 || (di === 1 && pl.assist); if (mode === 'camp') pl.outs = 10 + D.life * 2;
   G = { mode, lv, pl, t: 0, intro: 1.4, over: false, outs: 0, hr: 0, score: 0, far: 0, streak: 0, D, di, ball: null, state: 'wait', wait: 1.2, swing: 0, flight: null, msg: null, pitches: 0, turn: 0, scores: [0, 0], hrs: [0, 0], swings: 0 };
   if (mode === 'duel') { G.pl.outs = 5; G.round = 0; }
+  if (mode === 'net') { G.pl.outs = 10; G.rng = rng(netSeed); }
   if (mode === 'endless') G.pl.outs = 10 + D.life * 2;
   scene = 'play'; res = null; S.nav = false; Hub.started();
 }
-function windup() {
+function windup() { return withRng(G.rng, windup0); }
+function windup0() {
   const pl = G.pl, g = geo();
   let type = pick(pl.types); if (G.mode === 'endless') { pl.types = Object.keys(PITCH).filter((k) => PITCH[k].from <= G.hr * 1.5 + G.pitches * 0.3); type = pick(pl.types); }
   const P0 = PITCH[type], ball = Math.random() < pl.balls;
@@ -79,7 +83,7 @@ function swing(px, py, kbd) {
   const g = geo(), k = b.t / b.T, tErr = (b.t - b.T); // âm = sớm
   const pos = ballPos(b, 1);
   if (kbd) { px = pos.x + rand(-6, 6); py = pos.y + rand(-4, 8); }
-  const br = BATS[bat], R = 26 * br[4] * (g.zw / 160) * Math.sqrt(G.D.win), TW = 0.11 * G.D.win;
+  const br = BATS[G.mode === 'net' ? 0 : bat], R = 26 * br[4] * (g.zw / 160) * Math.sqrt(G.D.win), TW = 0.11 * G.D.win;
   const ds = Math.hypot(px - pos.x, (py - pos.y) * 0.8);
   if (Math.abs(tErr) > TW || ds > R * 1.25 || k < 0.6) { b.swung = true; return; } // trượt: chờ bóng qua rồi tính
   b.done = true;
@@ -107,7 +111,7 @@ function landed() {
   if (hr) {
     G.hr++; G.streak++; const pts = Math.round(f.dist * (1 + (G.streak - 1) * 0.25)); G.score += pts; G.far = Math.max(G.far, f.dist);
     CAR.add('hr'); CAR.max('far', f.dist); CAR.max('streak', G.streak);
-    if (G.mode === 'duel') { G.scores[G.turn] += f.dist; G.hrs[G.turn]++; }
+    if (G.mode === 'duel' || G.mode === 'net') { G.scores[G.turn] += f.dist; G.hrs[G.turn]++; }
     G.msg = { s: T('HOME RUN! ', 'HOME RUN! ') + f.dist + ' m', c: '#ffd166', t: 1.6, big: true }; sfx.win(); flash(S, '#fff6c0', 0.35);
     if (f.dist >= 150) Hub.unlock('moon'); if (G.streak >= 5) Hub.unlock('streak5');
     const g = geo(); for (let k = 0; k < 5; k++) setTimeout(() => { const x = rand(g.W * 0.2, g.W * 0.8), y = rand(g.horizon - 90, g.horizon - 20); P.burst(x, y, [pick(['#ff4d6d', '#ffd166', '#4cc9f0', '#80ed99', '#fff'])], 30, 200, { g: 60, life: 1, r: 2.5 }); tone(rand(600, 1200), 0.2, 'triangle', 0.08); }, k * 180);
@@ -121,6 +125,7 @@ function landed() {
 function checkEnd() {
   if (G.mode === 'camp') { if (G.hr >= G.pl.need && !G.won) { G.won = true; G.bonus = G.pl.outs - G.outs; } if (G.outs >= G.pl.outs) end(); }
   else if (G.mode === 'endless') { if (G.outs >= G.pl.outs) end(); }
+  else if (G.mode === 'net') { NET.prog({ s: G.scores[0], o: G.outs }); if (G.outs >= G.pl.outs && !G.over) { G.over = true; NET.done({ s: G.scores[0], h: G.hrs[0] }); } }
   else if (G.outs >= G.pl.outs) { G.outs = 0; G.streak = 0; G.turn++; if (G.turn >= 2) { G.round++; G.turn = 0; } if (G.round >= 2) end(); else { G.msg = { s: T('Lượt người ', 'Batter ') + (G.turn + 1), c: G.turn ? '#8fd0ff' : '#ffb38a', t: 1.6, big: true }; G.wait = 1.8; } }
 }
 function end() {
@@ -268,14 +273,15 @@ function render() {
   P.draw(ctx);
   // HUD
   S.rr(64, 12, S.W - 76, 44, 14, 'rgba(8,20,40,.65)');
-  if (G.mode === 'duel') { S.text(T('Người ', 'Batter ') + (G.turn + 1) + ' · ' + T('Hiệp ', 'Round ') + (G.round + 1) + '/2', 80, 34, { size: 14, align: 'left', color: G.turn ? '#8fd0ff' : '#ffb38a' }); S.text(G.scores[0] + ' – ' + G.scores[1] + ' m', S.W - 22, 34, { size: 17, align: 'right' }); }
+  if (G.mode === 'net') { const o = NET.opp || {}; S.text(T('Bạn ', 'You ') + G.scores[0] + ' m', 80, 26, { size: 15, align: 'left', color: NET.color(NET.me) }); S.text(NET.realName(NET.them) + ' ' + (o.s | 0) + ' m', 80, 44, { size: 12, align: 'left', color: NET.color(NET.them), maxW: S.W * 0.3 - 70 }); S.text('HR ' + G.hrs[0], S.W - 22, 34, { size: 17, align: 'right', color: '#ffd166' }); }
+  else if (G.mode === 'duel') { S.text(T('Người ', 'Batter ') + (G.turn + 1) + ' · ' + T('Hiệp ', 'Round ') + (G.round + 1) + '/2', 80, 34, { size: 14, align: 'left', color: G.turn ? '#8fd0ff' : '#ffb38a' }); S.text(G.scores[0] + ' – ' + G.scores[1] + ' m', S.W - 22, 34, { size: 17, align: 'right' }); }
   else { S.text(G.mode === 'camp' ? 'HR ' + G.hr + '/' + G.pl.need : 'HR ' + G.hr, 80, 34, { size: 17, align: 'left', color: G.mode === 'camp' && G.hr >= G.pl.need ? '#9fffcf' : '#ffd166' }); S.text(fmt(G.score), S.W - 22, 34, { size: 20, align: 'right' }); }
   const outs = G.pl.outs, ow = Math.min(14, (S.W - 300) / outs);
   for (let k = 0; k < outs; k++) { ctx.fillStyle = k < G.outs ? '#ff6b6b' : 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(S.W / 2 - (outs - 1) * ow / 2 + k * ow + 20, 34, Math.min(5, ow * 0.35), 0, TAU); ctx.fill(); }
   if (G.ball && G.state === 'pitch' && G.mode !== 'endless') S.text(T(PITCH[G.ball.type].vi, PITCH[G.ball.type].en).split(' (')[0], S.W / 2, 72, { size: 12, color: 'rgba(255,255,255,.75)' });
   if (G.msg) { const m = G.msg, k = clamp(m.t * 3, 0, 1); ctx.globalAlpha = k; S.text(m.s, S.W / 2, S.H * 0.28, { size: m.big ? 30 : 20, color: m.c, stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); ctx.globalAlpha = 1; }
-  if (scene === 'play' && !G.over) S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#264653', icon: icons.home, focus: false, on: toMenu });
-  if (G.intro > 0) { S.text(G.mode === 'camp' ? T('Trận ', 'Game ') + (G.lv + 1) : G.mode === 'duel' ? T('Người 1 đánh trước', 'Batter 1 up') : 'Home Run Derby', S.W / 2, S.H * 0.3, { size: 32, color: '#fff', stroke: '#0b1d3a' }); S.text(Hub.isTouch ? T('Chạm vào bóng đúng lúc nó tới vùng đánh', 'Tap the ball as it reaches the zone') : T('Nhấp vào bóng (hoặc Space) khi nó tới vùng đánh', 'Click the ball (or Space) as it reaches the zone'), S.W / 2, S.H * 0.3 + 34, { size: 13, color: '#fff', stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); }
+  if (scene === 'play' && !G.over && G.mode !== 'net') S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#264653', icon: icons.home, focus: false, on: toMenu });
+  if (G.intro > 0) { S.text(G.mode === 'camp' ? T('Trận ', 'Game ') + (G.lv + 1) : G.mode === 'duel' ? T('Người 1 đánh trước', 'Batter 1 up') : G.mode === 'net' ? T('Thi đánh online!', 'Online hit-off!') : 'Home Run Derby', S.W / 2, S.H * 0.3, { size: 32, color: '#fff', stroke: '#0b1d3a' }); S.text(Hub.isTouch ? T('Chạm vào bóng đúng lúc nó tới vùng đánh', 'Tap the ball as it reaches the zone') : T('Nhấp vào bóng (hoặc Space) khi nó tới vùng đánh', 'Click the ball (or Space) as it reaches the zone'), S.W / 2, S.H * 0.3 + 34, { size: 13, color: '#fff', stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); }
   if (scene === 'result' && res) resultCard(S, res, resT);
 }
 function menu() {
@@ -287,8 +293,8 @@ function menu() {
   S.text(T('VÀNG', 'HITTER'), lcx, wide ? 100 : 84, { size: wide ? 32 : 26, color: '#ffd166', stroke: '#0b1d3a', sw: 6 });
   if (wide) { const a = S.t * 1.4; drawBall(lcx + Math.cos(a) * 90, 150 + Math.sin(a * 2) * 12, 16, '#fff'); }
   let y = wide ? 26 : 108;
-  const tabs = [['camp', 'Mùa giải', 'Season'], ['endless', 'Derby', 'Derby'], ['duel', '2 người', '2 players']], tw = (col - 12) / 3;
-  tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: 14, color: tab === id ? '#e76f51' : '#264653', on: () => { tab = id; Hub.set('tab', id); } }));
+  const tabs = [['camp', 'Mùa giải', 'Season'], ['endless', 'Derby', 'Derby'], ['duel', '2 người', '2 players']].concat(NET.supported ? [['net', '🌐 Online', '🌐 Online']] : []), tw = (col - 6 * (tabs.length - 1)) / tabs.length;
+  tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: tabs.length > 3 ? 13 : 14, color: tab === id ? '#e76f51' : '#264653', on: () => { tab = id; Hub.set('tab', id); } }));
   y += 54; const bottom = S.H - 16;
   if (tab === 'camp') {
     const pl = plan(sel); pl.outs = 10 + DF.d.life * 2;
@@ -312,6 +318,10 @@ function menu() {
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#e76f51' });
     DF.btn(S, rx, bottom - 54, col * 0.36, 52);
     S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu Derby', 'Start Derby'), color: '#e76f51', def: true, icon: icons.play, on: () => start('endless') });
+  } else if (tab === 'net') {
+    S.panel(rx, y, col, 150, { fill: 'rgba(8,20,40,.85)' });
+    [T('Thi đánh với bạn bè, mỗi người', 'Hit-off with a friend, each on'), T('một máy, cùng lúc, cùng loạt bóng.', 'their own device, same pitches.'), T('10 lần hỏng – tổng mét home run', '10 outs – most home run metres'), T('cao hơn là người chiến thắng!', 'wins the derby!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k >= 2 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
+    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Tạo / vào phòng', 'Create / join room'), color: '#3a7bd5', def: true, icon: icons.play, on: () => NET.open() });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(8,20,40,.85)' });
     [T('Hai người thay phiên đánh,', 'Two batters take turns,'), T('mỗi lượt 5 lần hỏng, 2 hiệp.', '5 outs per turn, 2 rounds.'), T('Tổng mét home run cao hơn', 'Most home run metres'), T('là người chiến thắng!', 'wins the derby!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k >= 2 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
@@ -325,8 +335,22 @@ S.handlers.down = (x, y) => { aim = { x, y, on: !Hub.isTouch }; swing(x, y, fals
 S.handlers.hover = (x, y) => { aim = { x, y, on: true }; };
 S.handlers.key = (c) => { if (['Space', 'Enter', 'KeyF', 'KeyJ'].includes(c)) swing(aim.x, aim.y, true); };
 S.handlers.pad = (a) => { if (a === 'a') swing(0, 0, true); };
-Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
+Hub.on('restart', () => { if (NET.active) { if (NET.playing) Hub.toast(T('Đang thi online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } if (G) start(G.mode, G.lv); else if (tab !== 'net') start(tab, sel); });
+// ---------- [w25] Online: hai người đánh cùng lúc trên máy mình, cùng loạt bóng (cùng hạt giống), 10 lần hỏng; gửi số mét cho bên kia ----------
+let netSeed = 1;
+const NET = createOnline({
+  title: T('Cú Vụt Vàng', 'Home Run Hitter'), kind: 'race', colors: ['#ffb38a', '#8fd0ff'], hud: { pos: 'bottom', off: 4 },
+  hint: T('Cùng một loạt bóng, 10 lần hỏng. Tổng mét home run cao hơn thắng.', 'Same pitches for both, 10 outs. Most home run metres wins.'),
+  oppText: (p) => (p.done ? T('xong', 'done') + ' · ' + (p.s | 0) + ' m' : (p.s | 0) + ' m · ' + (p.o | 0) + '/10 ' + T('hỏng', 'outs')),
+  judge: (a, b) => ({ win: (a.s | 0) === (b.s | 0) ? -1 : (a.s | 0) > (b.s | 0) ? 0 : 1, lines: [(a.s | 0) + ' – ' + (b.s | 0) + ' m', 'Home run: ' + (a.h | 0) + ' – ' + (b.h | 0)] }),
+  onEnter: () => { tab = 'net'; if (scene !== 'menu') toMenu(); },
+  onStart: (m) => { netSeed = m.seed; start('net'); },
+  onBack: () => { if (G && G.mode === 'net') NET.prog({ s: G.scores[0], o: G.outs }); },
+  onEnd: () => { if (G) G.over = true; },
+  onOppGone: () => { if (G) G.over = true; },
+  onExit: () => toMenu()
+});
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, swing, toMenu, L, ballPos };
+window.__t = { get scene() { return scene; }, get G() { return G; }, start, swing, toMenu, L, ballPos, NET };
 if (window.__t) window.__t.DF = DF;
