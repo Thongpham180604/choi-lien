@@ -20,6 +20,7 @@ duel({
   hint: (m) => (m === 'duo' ? T('Chạm chuột trong vườn của bạn · P1 phím Q W E / A S D / Z X C · P2 U I O / J K L / M , .', 'Tap the moles in your garden · P1 keys Q W E / A S D / Z X C · P2 U I O / J K L / M , .') : T('Chạm chuột trong vườn phía dưới (hoặc phím Q…C / bàn số) · né chuột ôm bom!', 'Tap moles in the bottom garden (or keys Q…C / numpad) · avoid bomb moles!')),
   init: () => ({ m: [[], []], sc: [0, 0], ham: [null, null], t: 0 }),
   round(g) { g.t = 0; g.sc = [0, 0]; g.m = [Array(9).fill(null), Array(9).fill(null)]; g.next = 0.8; g.ai = []; g.combo = 0; },
+  net: { keys: Object.fromEntries(K1.map((k, i) => [k, K2[i]])) }, // [w25] online: khách bấm phím của P1
   key(c, g, api) { let k = K1.indexOf(c); if (k < 0 && api.cpu()) k = NP.indexOf(c); if (k >= 0) return whack(g, 0, k, api); if (!api.cpu()) { k = K2.indexOf(c); if (k >= 0) whack(g, 1, k, api); } },
   update(dt, g, ctl, api) { g.lv = api.lv; g.t += dt;
     for (let i = 0; i < 2; i++) { const c = ctl[i]; if (c.tap) { let best = -1, bd = 46 * 46; for (let k = 0; k < 9; k++) { const [x, y] = hole(i, k), d = (x - c.tap.x) ** 2 + (y - 14 - c.tap.y) ** 2; if (d < bd) { bd = d; best = k; } } if (best >= 0) whack(g, i, best, api); } if (g.ham[i]) { g.ham[i].t -= dt; if (g.ham[i].t <= 0) g.ham[i] = null; } }

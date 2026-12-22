@@ -8,6 +8,9 @@ duel({
   hint: (mode) => (mode === 'duo' ? T('Sút: chạm 1 trong 6 góc · Bắt: chạm hướng bay người · P1: 1–6 / A S D · P2: 7 8 9 U I O / J K L', 'Kick: tap 1 of 6 spots · Keep: tap a dive · P1: 1–6 / A S D · P2: 7 8 9 U I O / J K L') : T('Sút: chạm 1 trong 6 góc · Bắt: chạm hướng bay', 'Kick: tap one of 6 spots · Keep: tap a dive')),
   init() { return { k: 0, goals: [0, 0], log: [[], []], hist: [[], []], dives: [[], []], phase: 'pick', shot: -1, dive: -1, t: 0, res: '' }; },
   round(g) { g.hit = false; g.phase = 'pick'; g.shot = -1; g.dive = -1; g.t = 0; g.anim = 0; g.res = ''; g.cpuAt = 0.8 + Math.random() * 1.6; },
+  // [w25] online: khách bấm phím của P1; góc sút / hướng bay của đối thủ được giấu tới lúc sút
+  net: { keys: { Digit1: 'Digit7', Digit2: 'Digit8', Digit3: 'Digit9', Digit4: 'KeyU', Digit5: 'KeyI', Digit6: 'KeyO', KeyA: 'KeyJ', KeyS: 'KeyK', KeyD: 'KeyL' },
+    mask: (g, me) => (g.phase !== 'pick' ? g : me === g.k % 2 ? (g.dive >= 0 ? { ...g, dive: 9 } : g) : g.shot >= 0 ? { ...g, shot: 9 } : g) },
   key(c, g, api) { const sh = g.k % 2, kp = 1 - sh; const s0 = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }, d0 = { KeyA: 0, KeyS: 1, KeyD: 2 }, s1 = { Digit7: 0, Digit8: 1, Digit9: 2, KeyU: 3, KeyI: 4, KeyO: 5 }, d1 = { KeyJ: 0, KeyK: 1, KeyL: 2 };
     const sm = sh === 0 ? s0 : s1, dm = kp === 0 ? d0 : d1; if (api.cpu() && sh === 1) { if (c in d0) choose(g, kp, d0[c]); return; } if (api.cpu() && kp === 1) { if (c in s0) choose(g, sh, s0[c]); return; } if (c in sm) choose(g, sh, sm[c]); if (c in dm) choose(g, kp, dm[c]); },
   update(dt, g, ctl, api) { g.t += dt; const sh = g.k % 2;

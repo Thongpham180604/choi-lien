@@ -24,6 +24,7 @@ duel({
   hint: (m) => (m === 'duo' ? T('Chạm nút giống hình mẫu cả HÌNH lẫn MÀU · P1 Q W E / A S D · P2 U I O / J K L', 'Tap the button matching both SHAPE and COLOUR · P1 Q W E / A S D · P2 U I O / J K L') : T('Chạm nút giống hình mẫu cả HÌNH lẫn MÀU (phím Q W E / A S D)', 'Tap the button matching both SHAPE and COLOUR (keys Q W E / A S D)')),
   init: () => ({ b: [[], []], sc: [0, 0], lock: [0, 0], tgt: [0, 0], cnt: 0 }),
   round(g) { g.sc = [0, 0]; g.lock = [0, 0]; g.done = false; g.cnt = 0; deal(g); },
+  net: { keys: Object.fromEntries(P1K.map((k, i) => [k, P2K[i]])) }, // [w25] online: khách bấm phím của P1
   key(c, g, api) { let k = P1K.indexOf(c); if (k >= 0) return pick(g, 0, k, api); if (!api.cpu()) { k = P2K.indexOf(c); if (k >= 0) pick(g, 1, k, api); } },
   update(dt, g, ctl, api) { g.lv = api.lv; g.show += dt; g.lock[0] -= dt; g.lock[1] -= dt; if (g.fx) { g.fx.t -= dt; if (g.fx.t <= 0) g.fx = null; }
     for (let i = 0; i < 2; i++) { const c = ctl[i]; if (c.tap) { for (let k = 0; k < 6; k++) { const [x, y] = btn(i, k); if (Math.abs(c.tap.x - x) < 50 && Math.abs(c.tap.y - y) < 44) { pick(g, i, k, api); break; } } } }

@@ -28,6 +28,7 @@ duel({
   hint: (mode) => (mode === 'duo' ? T('Chạm đáp án ở phía mình · P1: phím 1–4 · P2: 7 8 9 0', 'Tap the answer on your side · P1: keys 1–4 · P2: 7 8 9 0') : T('Chạm đáp án đúng nhanh hơn máy · phím 1–4', 'Tap the right answer before the CPU · keys 1–4')),
   init() { return { q: null, lock: [false, false], lv: 0, t: 0, pickd: [-1, -1], fast: 99 }; },
   round(g) { g.lv = g.lv + 1; g.q = question(Math.floor(g.lv / 2)); g.lock = [false, false]; g.pickd = [-1, -1]; g.t = 0; g.cpuAt = null; },
+  net: { keys: { Digit1: 'Digit7', Digit2: 'Digit8', Digit3: 'Digit9', Digit4: 'Digit0', Numpad1: 'Digit7', Numpad2: 'Digit8', Numpad3: 'Digit9', Numpad4: 'Digit0' } }, // [w25] online
   key(c, g, api) { const m0 = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }, m1 = { Digit7: 0, Digit8: 1, Digit9: 2, Digit0: 3 }; if (c in m0) answer(g, api, 0, m0[c]); else if (c in m1 && !api.cpu()) answer(g, api, 1, m1[c]); },
   update(dt, g, ctl, api) { g.t += dt;
     // máy giải nhanh và chính xác hơn theo bậc thang 1..10 (trước đây bậc nào máy cũng như nhau)
