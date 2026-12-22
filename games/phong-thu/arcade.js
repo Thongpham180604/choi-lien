@@ -22,6 +22,7 @@ export function arcade(cfg) {
     perk: (id) => perks[id] || 0,
     start, end(score, o = {}) { if (state === 'over') return; state = 'over'; Hub.sound.play(o.won ? 'win' : 'lose');
       if (PERKS) { const got = Math.max(0, Math.floor((cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10)) * (1 + 0.2 * (perks.coinx || 0)))); coins += got; Hub.set('coins', coins); const afford = PERKS.some((pk) => (perks[pk[0]] || 0) < pk[6] && coins >= cost(pk)); o = Object.assign({}, o, { lines: (o.lines || []).concat(['🪙 +' + got + T(' xu · tổng ', ' coins · total ') + coins + (afford ? T(' · đủ xu mua nâng cấp!', ' · an upgrade is affordable!') : '')]) }); }
+      if (o.next === true) o = Object.assign({}, o, { next: () => { reset(); start(); } }); // [w19] game nhiều màn: nút "Màn tiếp" vào thẳng màn kế
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
   function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; best0 = +Hub.best(MODES ? mode : undefined) || 0; nbT = 0; nbDone = false; }
   function start() { if (state !== 'ready') return; state = 'run'; Hub.started(); if (cfg.onStart) cfg.onStart(g, api); }

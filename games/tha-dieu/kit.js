@@ -17,7 +17,7 @@ export function fmt(n) { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(
 // o.ext = [VWmax, VHmax]: game tự vẽ cảnh rộng hơn W×H – canvas nở theo khung tới tối đa VWmax×VHmax,
 // gốc tọa độ vẫn là góc vùng lõi W×H (view.ox, view.oy = phần nở thêm mỗi bên; view.VW×view.VH = cả cảnh nhìn thấy).
 function fit16(cv, W, H, o = {}) {
-  const box = cv.parentElement, app = o.app || box.parentElement, top = o.top || null, ext = o.ext || null;
+  const box = cv.parentElement, app = o.app || box.parentElement, top = o.top || null, ext = o.ext || null, W0 = W, H0 = H; let rot = false;
   const ctx = cv.getContext('2d'), view = { ctx, scale: 1, w: W, h: H, resize, ox: 0, oy: 0, VW: W, VH: H, css: 1, onResize: o.onResize };
   const wrap = document.createElement('div'), amb = document.createElement('canvas'), actx = amb.getContext('2d');
   wrap.className = 'kit-amb'; wrap.setAttribute('aria-hidden', 'true'); amb.width = 40; amb.height = 24; wrap.appendChild(amb); app.insertBefore(wrap, app.firstChild);
@@ -28,6 +28,8 @@ function fit16(cv, W, H, o = {}) {
     const aw = app.clientWidth, ah = app.clientHeight; if (!aw || !ah) return;
     const cs = getComputedStyle(app), pl = px(cs.paddingLeft), pt = px(cs.paddingTop), iw = aw - pl - px(cs.paddingRight), ih = ah - pt - px(cs.paddingBottom);
     let lay = 'none';
+    // [w19] o.rotate: game nằm ngang trên điện thoại dọc → xoay canvas -90° (to gấp ~3 lần, người chơi cầm ngang máy)
+    rot = !!o.rotate && Hub.isTouch && ih > iw && Math.min(ih / W0, iw / H0) > 1.3 * Math.min(iw / W0, ih / H0); W = rot ? H0 : W0; H = rot ? W0 : H0;
     // điện thoại xoay ngang: cổng game đặt thanh nhỏ (⋮ ✕) ở mép trái giữa màn – chừa chỗ để thanh cột không bị che
     const gut = innerHeight <= 520 && innerWidth > innerHeight ? Math.max(0, 58 - pl) : 0;
     // có phím ảo của Hub (hai góc dưới): thanh cột không được thò xuống vùng phím
@@ -49,6 +51,11 @@ function fit16(cv, W, H, o = {}) {
     }
     app.dataset.lay = lay;
     const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    cv._rot = view.rot = rot; cv.style.transform = rot ? 'rotate(-90deg)' : '';
+    if (rot) { const s = Math.min(bw / H0, bh / W0), cw = Math.floor(W0 * s), chh = Math.floor(H0 * s), dpr = Math.min(window.devicePixelRatio || 1, 3), key = ['r', bw, bh, cw, chh, dpr].join(); W = W0; H = H0; if (key === last) return; last = key;
+      cv.style.width = cw + 'px'; cv.style.height = chh + 'px'; cv.style.left = Math.round((bw - cw) / 2) + 'px'; cv.style.top = Math.round((bh - chh) / 2) + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr);
+      view.VW = W0; view.VH = H0; view.ox = view.oy = 0; view.css = s; cv._fit = view; view.scale = s * dpr; ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0); wrap.hidden = true; if (view.onResize) view.onResize(view); return; }
+    W = W0; H = H0;
     const s = Math.min(bw / W, bh / H), VW = ext ? Math.max(W, Math.min(ext[0], bw / s)) : W, VH = ext ? Math.max(H, Math.min(ext[1], bh / s)) : H;
     const cw = Math.floor(VW * s), chh = Math.floor(VH * s), dpr = Math.min(window.devicePixelRatio || 1, 3);
     const key = [bw, bh, cw, chh, dpr].join(); if (key === last) return; last = key;
@@ -84,9 +91,9 @@ function fit16(cv, W, H, o = {}) {
   return view;
 }
 // Canvas khớp khung, trả về ngữ cảnh vẽ theo tọa độ game W×H (ext: xem fit16)
-export function canvas(W, H, ext) {
-  const cv = $('cv'), app = cv.parentElement.parentElement, view = fit16(cv, W, H, { ext, top: app.querySelector(':scope > .top') });
-  return { cv, view, W, H, get ctx() { return view.ctx; }, get ox() { return view.ox; }, get oy() { return view.oy; }, get VW() { return view.VW; }, get VH() { return view.VH; } };
+export function canvas(W, H, ext, rotate) {
+  const cv = $('cv'), app = cv.parentElement.parentElement, view = fit16(cv, W, H, { ext, rotate, top: app.querySelector(':scope > .top') });
+  return { cv, view, W, H, get rot() { return !!view.rot; }, get ctx() { return view.ctx; }, get ox() { return view.ox; }, get oy() { return view.oy; }, get VW() { return view.VW; }, get VH() { return view.VH; } };
 }
 // Chuột/chạm quy về tọa độ game
 export function pointer(cv, W, H, h) {
