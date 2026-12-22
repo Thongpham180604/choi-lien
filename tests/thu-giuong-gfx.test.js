@@ -49,3 +49,14 @@ test('gfx: chất lượng Tự động – nâng khi dư sức lâu, trả lạ
   a = {}; o = autoQualityStep(a, 1000, 30, 34, vs, 0, 0.6, 2); assert.equal(o.q, 0, 'mức thấp nhất giữ nguyên');
   a = {}; for (let i = 0; i < 20; i++) o = autoQualityStep(a, i * 2000, 16.6, 17, vs, 2, 1, 2); assert.equal(o.q, 2, 'không vượt mức cao nhất');
 });
+
+test('gfx: hồ sơ cũ chuyển 1 lần sang chất lượng Tự động, lựa chọn sau đó được giữ', async () => {
+  let saved = { set: { quality: 2, sens: 1.4 } };
+  globalThis.window = globalThis.window || {}; const prev = window.Hub;
+  window.Hub = { get: () => saved, set: (k, v) => { saved = JSON.parse(JSON.stringify(v)); }, t: (a) => a };
+  try {
+    const { loadProfile, saveProfile } = await import('../games/thu-giuong/prog.js?gfx');
+    const p = loadProfile(); assert.equal(p.set.quality, -1); assert.equal(p.set.sens, 1.4);
+    p.set.quality = 2; saveProfile(p); assert.equal(loadProfile().set.quality, 2, 'chọn tay sau khi chuyển → giữ nguyên');
+  } finally { window.Hub = prev; }
+});

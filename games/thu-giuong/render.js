@@ -66,7 +66,11 @@ void main(){ vUV=aUV;
     vec3 hc = hu<0.5 ? vec3(1.0,0.66,0.34) : hu<1.5 ? vec3(0.32,0.78,1.0) : hu<2.5 ? vec3(1.0,0.36,0.88) : vec3(0.42,1.0,0.55);
     vBL = hc*(lv*(0.45+0.75*lv)); }
   // màu sương theo hướng nhìn (đổi chậm → tính theo đỉnh); hệ số sương: VLIT theo đỉnh, còn lại tính lại theo điểm ảnh
+#ifdef VLIT
   { vec3 rel=p-uCam; float dist=length(rel); float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); vFog=vec4(skyCol(rel/max(dist,1e-3)), fg*fg*(3.0-2.0*fg)); }
+#else
+  vFog=vec4(0.0);
+#endif
   // [tgB] chiếu sáng: mặt phẳng có pháp tuyến cố định + AO nội suy tuyến tính → phần trời/đất và nắng tính theo đỉnh là CHÍNH XÁC,
   // shader điểm ảnh chỉ còn nhân bóng đổ (mức Đẹp+) – nhanh hơn nhiều mà hình như cũ
   { float base = code>5.5 ? 1.0 : n.y>0.5 ? 1.0 : n.y<-0.5 ? 0.5 : abs(n.x)>0.5 ? 0.8 : 0.66;
@@ -103,6 +107,7 @@ varying vec3 vLF;
 #else
 uniform sampler2D uNz; uniform vec3 uL;
 varying vec3 vA; varying vec3 vS;
+${SKYF}
 ${SHF}
 #endif
 void main(){
@@ -143,10 +148,14 @@ void main(){
     lf+=vBL*uBL*(1.0-0.45*clamp(dot(lf,vec3(0.3333)),0.0,1.0)); vec3 hi=max(lf-vec3(0.85),vec3(0.0)); lf=lf-hi+hi/(1.0+hi*2.2);
     col=c.rgb*lf;
   }
-  float fg=clamp((length(vW-uCam)-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); fg=fg*fg*(3.0-2.0*fg);
+  vec3 rel=vW-uCam; float dist=length(rel); float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); fg=fg*fg*(3.0-2.0*fg);
 #endif
   col=mix(col,uVoid,clamp((20.0-vW.y)/22.0,0.0,1.0)*0.55);
+#ifdef VLIT
   col=mix(col,vFog.rgb,fg);
+#else
+  if(fg>0.0) col=mix(col,skyCol(rel/max(dist,1e-3)),fg); // chỉ điểm ảnh trong sương mới tính màu trời
+#endif
   gl_FragColor=vec4(grade(col), uTrans>0.5? c.a*(1.0-fg*0.5) : 1.0);
 }`;
 // bóng đổ: chỉ ghi độ sâu (lá/kính lọc bằng kênh alpha)
