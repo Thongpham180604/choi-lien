@@ -1,35 +1,291 @@
 {
   "name": "Xếp Gạch Rơi",
   "name_en": "Falling Bricks",
-  "desc": "Các khối 4 ô rơi xuống. Xoay và xếp cho kín hàng để xóa, càng xóa nhiều hàng một lúc càng được nhiều điểm.",
-  "desc_en": "Four-square blocks fall from the top. Rotate and fit them to complete rows; clear several rows at once for bigger points.",
+  "desc": "Xếp gạch rơi chuẩn hiện đại: xoay có đá tường, giữ khối, xem trước 5 khối, xoáy T, chuỗi, nối tiếp. 9 chế độ: Đường dài, Nước rút, Siêu tốc, Đào hầm, Sinh tồn, Nhiệm vụ, Thử thách ngày, Đối kháng máy/2 người, Thư giãn.",
+  "desc_en": "Modern falling blocks: wall kicks, hold, 5-piece preview, T-spins, combos, back-to-back. 9 modes: Marathon, Sprint, Ultra, Dig, Survival, Missions, Daily, Battle vs CPU/2 players, Zen.",
   "cat": "action",
-  "cats": ["puzzle"],
-  "tags": ["xep gach", "gach", "khoi", "blocks"],
-  "duration": "3–10",
-  "touch": true, "keyboard": true, "gamepad": true, "players": [1],
-  "featured": true, "order": 4, "added": "2026-12-15",
+  "cats": [
+    "puzzle"
+  ],
+  "tags": [
+    "xep gach",
+    "gach",
+    "khoi",
+    "blocks",
+    "t-spin",
+    "sprint",
+    "doi khang"
+  ],
+  "duration": "2–15",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [
+    1,
+    2
+  ],
+  "featured": true,
+  "order": 4,
+  "added": "2026-12-15",
   "cardMode": "_best",
-  "help": "Khối rơi dần xuống. Di chuyển sang trái/phải, xoay khối và thả xuống sao cho lấp kín một hàng ngang: hàng đó biến mất. Xóa 1/2/3/4 hàng cùng lúc được 100/300/500/800 điểm × cấp. Cứ 10 hàng lên một cấp và khối rơi nhanh hơn. Ô bên phải cho xem trước 3 khối tiếp theo. Bạn có thể cất một khối vào ô Giữ để dùng sau. Khối chồng lên tới đỉnh là thua.\n\nDễ bắt đầu ở cấp 1, Vừa ở cấp 4, Khó ở cấp 8.",
-  "help_en": "Blocks fall slowly. Move left/right, rotate and drop them to fill a whole row, which then disappears. Clearing 1/2/3/4 rows at once scores 100/300/500/800 × level. Every 10 rows the level goes up and blocks fall faster. The panel shows the next 3 blocks, and you can store one block in Hold. If the stack reaches the top, the game ends.\n\nEasy starts at level 1, Normal at 4, Hard at 8.",
+  "help": "Khối 4 ô rơi xuống bàn 10×20. Dời, xoay và thả để lấp kín hàng ngang – hàng đầy biến mất. Chồng gạch chạm đỉnh là thua.\n\n• Xoay có đá tường chuẩn: xoay sát tường/sát gạch khối tự dịch vào chỗ trống. Có thể bật xoay nửa vòng.\n• Giữ khối (C/Shift), xem trước 5 khối, túi 7 khối (7 khối nào cũng ra đều đặn), bóng khối chỉ chỗ rơi.\n• Trễ khóa 0,5 giây, dời/xoay trên sàn đặt lại tối đa 15 lần. Đường tốc độ chuẩn tới 20G (rơi tức thì).\n• Điểm: 1/2/3/4 hàng = 100/300/500/800 × cấp; xoáy T 1/2/3 hàng = 800/1200/1600 × cấp; nối tiếp khó ×1,5; chuỗi +50 × chuỗi × cấp; sạch bàn thưởng lớn.\n\nChế độ: Đường dài (150 hàng: Dễ/Vừa/Khó, Vô tận), Nước rút 20/40 hàng, Siêu tốc 2 phút, Đào hầm 10/40 hàng rác, Sinh tồn rác dâng (Dễ/Vừa/Khó), 22 Nhiệm vụ (dạy xoáy T, sạch bàn, chuỗi…), Thử thách ngày (cùng bộ khối cho mọi người), Đối kháng gửi rác với máy 6 cấp hoặc 2 người cùng máy, Thư giãn không rơi không thua.\n\nĐiều khiển chỉnh được: DAS, ARR, tốc độ rơi nhanh, cỡ nút, chế độ vuốt.",
+  "help_en": "Four-square pieces fall into a 10×20 well. Move, rotate and drop them to complete rows, which then clear. If the stack reaches the top, you lose.\n\n• Standard rotation with wall kicks: rotating against walls/stack nudges the piece into free space. Optional 180° rotation.\n• Hold (C/Shift), 5-piece preview, 7-bag randomizer, ghost piece.\n• 0.5 s lock delay with up to 15 move resets. Standard speed curve up to 20G (instant drop).\n• Scoring: 1/2/3/4 lines = 100/300/500/800 × level; T-spin 1/2/3 = 800/1200/1600 × level; back-to-back ×1.5; combo +50 × combo × level; big all-clear bonus.\n\nModes: Marathon (150 lines: Easy/Normal/Hard, Endless), Sprint 20/40, Ultra 2 min, Dig 10/40 garbage rows, Survival with rising garbage (Easy/Normal/Hard), 22 Missions (T-spins, all clears, combos…), Daily challenge (same pieces for everyone), Battle with garbage vs a 6-level CPU or 2 players on one device, Zen with no gravity and no game over.\n\nTunable handling: DAS, ARR, soft-drop speed, button size, swipe mode.",
   "controls": {
-    "keyboard": "← → di chuyển · ↓ rơi nhanh · ↑ xoay phải · Z xoay trái · Space thả thẳng · C, X hoặc Shift giữ khối",
-    "keyboard_en": "← → move · ↓ soft drop · ↑ rotate right · Z rotate left · Space hard drop · C, X or Shift hold",
-    "touch": "Trên bàn: kéo ngang để dời khối, kéo xuống để rơi nhanh, vuốt nhanh xuống để thả thẳng, vuốt lên để cất khối, chạm để xoay (chạm phía trái xoay ngược). Hoặc dùng nút ◀ ▶ ▼ ▲, THẢ, GIỮ.",
-    "touch_en": "On the board: drag sideways to move, drag down to soft drop, flick down to hard drop, flick up to hold, tap to rotate (tap the left side to rotate back). Or use the ◀ ▶ ▼ ▲, DROP and HOLD buttons."
+    "keyboard": "← → dời · ↓ rơi nhanh · Space thả thẳng · ↑ hoặc X xoay phải · Z hoặc Ctrl xoay trái · A xoay nửa vòng (bật trong cài đặt) · C hoặc Shift giữ khối. 2 người: A D S W Q E F và ← → ↓ Enter ↑ / .",
+    "keyboard_en": "← → move · ↓ soft drop · Space hard drop · ↑ or X rotate right · Z or Ctrl rotate left · A 180° (enable in settings) · C or Shift hold. 2 players: A D S W Q E F and ← → ↓ Enter ↑ / .",
+    "touch": "Nút to: ◀ ▶ (giữ để trượt, trượt ngón qua lại), ▼ rơi nhanh, Thả, xoay trái/phải, Giữ. Trên bàn: kéo ngang dời theo ngón tay, chạm nửa phải xoay phải – nửa trái xoay trái, kéo xuống rơi nhanh, vuốt nhanh xuống thả, vuốt lên giữ.",
+    "touch_en": "Big buttons: ◀ ▶ (hold to auto-shift, slide between them), ▼ soft drop, Drop, rotate left/right, Hold. On the board: drag sideways to move, tap right/left half to rotate, drag down to soft drop, flick down to hard drop, flick up to hold."
   },
   "modes": [
-    { "id": "easy", "name": "Dễ", "name_en": "Easy" },
-    { "id": "normal", "name": "Vừa", "name_en": "Normal" },
-    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+    {
+      "id": "easy",
+      "name": "Đường dài · Dễ",
+      "name_en": "Marathon · Easy"
+    },
+    {
+      "id": "normal",
+      "name": "Đường dài · Vừa",
+      "name_en": "Marathon · Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Đường dài · Khó",
+      "name_en": "Marathon · Hard"
+    },
+    {
+      "id": "endless",
+      "name": "Đường dài · Vô tận",
+      "name_en": "Marathon · Endless"
+    },
+    {
+      "id": "sprint20",
+      "name": "Nước rút 20 hàng",
+      "name_en": "Sprint 20 lines",
+      "format": "time"
+    },
+    {
+      "id": "sprint",
+      "name": "Nước rút 40 hàng",
+      "name_en": "Sprint 40 lines",
+      "format": "time"
+    },
+    {
+      "id": "ultra",
+      "name": "Siêu tốc 2 phút",
+      "name_en": "Ultra 2 min"
+    },
+    {
+      "id": "dig",
+      "name": "Đào hầm 10 hàng",
+      "name_en": "Dig 10 rows",
+      "format": "time"
+    },
+    {
+      "id": "dig40",
+      "name": "Đào hầm 40 hàng",
+      "name_en": "Dig 40 rows",
+      "format": "time"
+    },
+    {
+      "id": "surv-e",
+      "name": "Sinh tồn · Dễ",
+      "name_en": "Survival · Easy",
+      "format": "time"
+    },
+    {
+      "id": "surv-n",
+      "name": "Sinh tồn · Vừa",
+      "name_en": "Survival · Normal",
+      "format": "time"
+    },
+    {
+      "id": "surv-h",
+      "name": "Sinh tồn · Khó",
+      "name_en": "Survival · Hard",
+      "format": "time"
+    },
+    {
+      "id": "daily",
+      "name": "Thử thách ngày",
+      "name_en": "Daily challenge"
+    }
   ],
   "achievements": [
-    { "id": "first", "icon": "🧱", "name": "Hàng đầu tiên", "name_en": "First row", "desc": "Xóa hàng đầu tiên", "desc_en": "Clear your first row" },
-    { "id": "four", "icon": "💥", "name": "Bốn hàng một lúc", "name_en": "Four at once", "desc": "Xóa 4 hàng cùng lúc", "desc_en": "Clear 4 rows at once" },
-    { "id": "l40", "icon": "📏", "name": "Bốn mươi hàng", "name_en": "Forty rows", "desc": "Xóa 40 hàng trong một ván", "desc_en": "Clear 40 rows in one game" },
-    { "id": "lv10", "icon": "🚀", "name": "Cấp 10", "name_en": "Level 10", "desc": "Đạt cấp 10", "desc_en": "Reach level 10" },
-    { "id": "s20k", "icon": "💯", "name": "Hai mươi nghìn", "name_en": "Twenty thousand", "desc": "Đạt 20.000 điểm", "desc_en": "Score 20,000 points" },
-    { "id": "hold", "icon": "✋", "name": "Biết để dành", "name_en": "Saver", "desc": "Dùng ô Giữ 10 lần trong một ván", "desc_en": "Use Hold 10 times in one game" },
-    { "id": "clean", "icon": "✨", "name": "Sạch bàn", "name_en": "All clear", "desc": "Xóa sạch toàn bộ bàn", "desc_en": "Clear the whole board" }
+    {
+      "id": "first",
+      "icon": "🧱",
+      "name": "Hàng đầu tiên",
+      "name_en": "First row",
+      "desc": "Xóa hàng đầu tiên",
+      "desc_en": "Clear your first row"
+    },
+    {
+      "id": "four",
+      "icon": "💥",
+      "name": "Bốn hàng một lúc",
+      "name_en": "Four at once",
+      "desc": "Xóa 4 hàng cùng lúc",
+      "desc_en": "Clear 4 rows at once"
+    },
+    {
+      "id": "l40",
+      "icon": "📏",
+      "name": "Bốn mươi hàng",
+      "name_en": "Forty rows",
+      "desc": "Xóa 40 hàng trong một ván",
+      "desc_en": "Clear 40 rows in one game"
+    },
+    {
+      "id": "lv10",
+      "icon": "🚀",
+      "name": "Cấp 10",
+      "name_en": "Level 10",
+      "desc": "Đạt cấp 10",
+      "desc_en": "Reach level 10"
+    },
+    {
+      "id": "s20k",
+      "icon": "💯",
+      "name": "Hai mươi nghìn",
+      "name_en": "Twenty thousand",
+      "desc": "Đạt 20.000 điểm",
+      "desc_en": "Score 20,000 points"
+    },
+    {
+      "id": "hold",
+      "icon": "✋",
+      "name": "Biết để dành",
+      "name_en": "Saver",
+      "desc": "Dùng ô Giữ 10 lần trong một ván",
+      "desc_en": "Use Hold 10 times in one game"
+    },
+    {
+      "id": "clean",
+      "icon": "✨",
+      "name": "Sạch bàn",
+      "name_en": "All clear",
+      "desc": "Xóa sạch toàn bộ bàn",
+      "desc_en": "Clear the whole board"
+    },
+    {
+      "id": "tsd",
+      "icon": "🌀",
+      "name": "Xoáy đôi",
+      "name_en": "Spin double",
+      "desc": "Xoáy T xóa 2 hàng",
+      "desc_en": "Clear 2 rows with a T-spin"
+    },
+    {
+      "id": "tst",
+      "icon": "🌪️",
+      "name": "Xoáy ba",
+      "name_en": "Spin triple",
+      "desc": "Xoáy T xóa 3 hàng",
+      "desc_en": "Clear 3 rows with a T-spin"
+    },
+    {
+      "id": "b2b4",
+      "icon": "🔗",
+      "name": "Nối tiếp ×4",
+      "name_en": "Back-to-back ×4",
+      "desc": "Chuỗi nối tiếp khó đạt 4",
+      "desc_en": "Reach a back-to-back chain of 4"
+    },
+    {
+      "id": "combo7",
+      "icon": "🔥",
+      "name": "Chuỗi 7",
+      "name_en": "7 combo",
+      "desc": "Xóa hàng 8 khối liên tiếp",
+      "desc_en": "Clear lines with 8 pieces in a row"
+    },
+    {
+      "id": "m150",
+      "icon": "🏔️",
+      "name": "Đích 150 hàng",
+      "name_en": "150 lines",
+      "desc": "Hoàn thành Đường dài 150 hàng",
+      "desc_en": "Finish a 150-line Marathon"
+    },
+    {
+      "id": "g20",
+      "icon": "⚡",
+      "name": "Tốc độ 20G",
+      "name_en": "20G",
+      "desc": "Chạm tốc độ rơi tức thì",
+      "desc_en": "Reach instant gravity"
+    },
+    {
+      "id": "sprint3",
+      "icon": "🏁",
+      "name": "Về đích dưới 3 phút",
+      "name_en": "Sub-3 sprint",
+      "desc": "Nước rút 40 hàng dưới 3:00",
+      "desc_en": "Sprint 40 lines under 3:00"
+    },
+    {
+      "id": "ultra",
+      "icon": "⏱️",
+      "name": "Siêu tốc 20.000",
+      "name_en": "Ultra 20k",
+      "desc": "20.000 điểm trong Siêu tốc 2 phút",
+      "desc_en": "20,000 points in Ultra"
+    },
+    {
+      "id": "dig",
+      "icon": "⛏️",
+      "name": "Thợ đào",
+      "name_en": "Digger",
+      "desc": "Hoàn thành Đào hầm",
+      "desc_en": "Finish a Dig race"
+    },
+    {
+      "id": "surv3",
+      "icon": "🛡️",
+      "name": "Trụ 3 phút",
+      "name_en": "3-minute survivor",
+      "desc": "Sống sót 3 phút trong Sinh tồn",
+      "desc_en": "Survive 3 minutes in Survival"
+    },
+    {
+      "id": "m10",
+      "icon": "🎯",
+      "name": "10 nhiệm vụ",
+      "name_en": "10 missions",
+      "desc": "Hoàn thành 10 nhiệm vụ",
+      "desc_en": "Complete 10 missions"
+    },
+    {
+      "id": "mall",
+      "icon": "🏆",
+      "name": "Bậc thầy nhiệm vụ",
+      "name_en": "Mission master",
+      "desc": "Hoàn thành mọi nhiệm vụ",
+      "desc_en": "Complete every mission"
+    },
+    {
+      "id": "vs4",
+      "icon": "⚔️",
+      "name": "Hạ máy cấp 4",
+      "name_en": "Beat CPU 4",
+      "desc": "Thắng máy cấp 4 trở lên",
+      "desc_en": "Beat CPU level 4 or higher"
+    },
+    {
+      "id": "vs6",
+      "icon": "🤖",
+      "name": "Hạ máy cấp 6",
+      "name_en": "Beat CPU 6",
+      "desc": "Thắng máy mạnh nhất",
+      "desc_en": "Beat the strongest CPU"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Thử thách ngày",
+      "name_en": "Daily",
+      "desc": "Chơi thử thách ngày",
+      "desc_en": "Play a daily challenge"
+    }
   ]
 }

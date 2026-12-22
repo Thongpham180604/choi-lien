@@ -10,11 +10,12 @@
 <script src="../../sdk/hub.js"></script>
 </head>
 <body>
-<main class="app">
-  <div class="seg" role="group" aria-label="Độ khó">
-    <button data-mode="easy">Dễ</button><button data-mode="normal">Vừa</button><button data-mode="hard">Khó</button>
-  </div>
-  <div class="area" id="area"><canvas id="cv" aria-label="Bàn xếp gạch"></canvas></div>
+<main class="app" id="app">
+  <canvas id="bg" aria-hidden="true"></canvas>
+  <canvas id="cv" aria-label="Bàn xếp gạch"></canvas>
+  <button id="bMenu" class="bmenu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+  <div id="pad" class="pad" hidden></div>
+  <section id="menu" class="menu" aria-label="Chọn chế độ"></section>
 </main>
 <script type="module" src="main.js"></script>
 </body>
