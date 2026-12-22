@@ -1,6 +1,6 @@
 // Thủ Giường: Đại Chiến Khối – điều phối: menu, trận đấu, vòng lặp, máy ảnh, hiệu ứng, kết quả
 import { buildAtlas, SKINS, paintSkin, itemIcon } from './atlas.js';
-import { Renderer } from './render.js';
+import { Renderer, autoQualityStep } from './render.js';
 import { Scene, drawPreview } from './draw.js';
 import { Game } from './sim.js';
 import { G } from './world.js';
@@ -67,7 +67,10 @@ class App {
   }
   safe() { const s = Hub.safe || { t: 0, r: 0, b: 0, l: 0 }; if (OR().rot) return { t: s.r, r: s.b, b: s.l, l: s.t }; return s; }
   sfx(n, a) { Audio.play(n, null, 0, 0, a); }
-  applySettings() { const s = this.prof.set; this.input.sens = s.sens; this.input.invertY = s.invertY; this.quality = s.quality; if (this.r && this.r.setQuality) this.r.setQuality(this.quality); this.resize(); }
+  applySettings() { const s = this.prof.set; this.input.sens = s.sens; this.input.invertY = s.invertY; this.autoQ = !(s.quality >= 0); if (!this.autoQ) this.quality = s.quality | 0; else { if (this.qAuto == null) this.qAuto = this.autoStartQ(); this.quality = this.qAuto; } if (this.r && this.r.setQuality) this.r.setQuality(this.quality); this.resize(); }
+  // [tgB] chất lượng Tự động: máy cảm ứng bắt đầu ở Mượt, máy tính ở Đẹp; adaptRes nâng/hạ theo thời gian khung thực tế
+  autoStartQ() { if (this.r && this.r.soft) return 0; const touch = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (Hub && Hub.isTouch); return touch ? 0 : 1; }
+  setAutoQ(q) { if (q === this.quality) return; this.quality = this.qAuto = q; this.r.setQuality(q); this.resizeGL(); }
   saveProf() { saveProfile(this.prof); }
   anyShop() { return this.shops.some((s) => s && s.open); }
   // ---------- kích thước ----------
@@ -430,6 +433,12 @@ class App {
     if (p50 > vs * 1.45 && p90 > vs * 1.6 && s > 0.6) { s -= p50 > vs * 2.2 ? 0.15 : 0.1; a.lastDown = now; a.hold = 0; }
     else if (p90 < vs * 1.12 && s < 1 && now - a.lastDown > 12000) { if (++a.hold >= 2) { s += 0.05; a.hold = 0; } }
     s = Math.max(0.6, Math.min(1, Math.round(s * 100) / 100));
+    // [tgB] Tự động: đã hạ độ phân giải tới sàn mà vẫn chậm → hạ một mức đồ hoạ (giữ độ nét); lâu dài dư sức ở độ phân giải đủ → thử nâng 1 mức,
+    // nếu sau khi nâng khung bị trễ trong 15 s đầu → trả lại ngay và không thử nâng nữa trong phiên này
+    if (this.autoQ && !this.r.soft) {
+      const q = this.quality | 0, o = autoQualityStep(a, now, p50, p90, vs, q, this.resScale, this.autoStartQ() === 0 ? 1 : 2);
+      if (o.q !== q) { this.setAutoQ(o.q); if (o.s != null) s = o.s; }
+    }
     if (s !== this.resScale) { this.resScale = s; this.resizeGL(); }
   }
   resizeGL() { const cap = [1.25, 2, 3][this.quality == null ? 1 : this.quality]; this.dpr = Math.min(devicePixelRatio || 1, cap) * this.resScale; const w = Math.round(this.W * this.dpr), h = Math.round(this.H * this.dpr); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } }

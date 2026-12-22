@@ -6,13 +6,14 @@ import { worldLight } from './light.js';
 
 // bảng tra nhanh thuộc tính khối
 const OPA = new Uint8Array(256), TRN = new Uint8Array(256), MES = new Uint8Array(256), GLO = new Uint8Array(256), GLS = new Uint8Array(256), LOW = new Uint8Array(256);
-const SHP = new Uint8Array(256), CUT = new Uint8Array(256); // [world] CUT: khối cắt alpha (lá, cây cỏ) → bộ đệm riêng để phần đặc vẽ không cần discard (early-Z)
+const SHP = new Uint8Array(256), CUT = new Uint8Array(256), SWY = new Uint8Array(256); // [world] CUT: khối cắt alpha (lá, cây cỏ) → bộ đệm riêng để phần đặc vẽ không cần discard (early-Z)
 // 1 = chữ thập (cây cỏ), 2 = cột mảnh, 3 = đèn lồng
 const TT = new Int32Array(256 * 3); // ô vân [trên, cạnh, dưới]
 for (let i = 0; i < BLOCKS.length; i++) {
   const k = BLOCKS[i]; if (!k || k.air) continue;
   SHP[i] = k.shape === 'cross' ? 1 : k.shape === 'post' ? 2 : k.shape === 'lantern' ? 3 : 0;
   MES[i] = k.nomesh || k.low || SHP[i] ? 0 : 1; CUT[i] = k.cut && !k.glass && !SHP[i] ? 1 : 0; TRN[i] = k.glass || k.cut ? 1 : 0; OPA[i] = MES[i] && !TRN[i] ? 1 : 0; GLO[i] = k.glow ? 1 : 0; GLS[i] = k.glass ? 1 : 0; LOW[i] = k.low && !k.nomesh ? 1 : 0;
+  SWY[i] = SHP[i] === 1 && !k.glow && i !== B.LOLLI ? 1 : 0; // [tgB] cây cỏ đung đưa theo gió (đỉnh quad lắc trong shader đỉnh)
   TT[i * 3] = k.t[0]; TT[i * 3 + 1] = k.t[1]; TT[i * 3 + 2] = k.t[2];
 }
 const P = CS + 2, PP = P * P;
@@ -21,6 +22,10 @@ const STR = [1, PP, P]; // bước theo trục x, y, z trong đệm
 const mask = new Int32Array(CS * CS);
 const occ = new Uint8Array(3 * CS), lo = [0, 0, 0], hi = [0, 0, 0]; // [world] lớp có khối theo trục x/y/z → bỏ qua lớp trống (đoạn thưa: thác, cây, đảo nhỏ)
 const AOF = [0.5, 0.68, 0.84, 1];
+// [tgB] mã mặt gói vào aTile: aTile = ô + 256·mã · mã 0..5 = pháp tuyến (+x,−x,+y,−y,+z,−z), 6 = gốc cây cỏ, 7 = ngọn cây cỏ (lắc),
+// +8 = lá (rung nhẹ). Trình đổ bóng tự giải mã → có pháp tuyến chính xác cho ánh nắng theo hướng ở mọi mức đồ hoạ.
+export const FACE_CODE = (d, s) => d * 2 + (s > 0 ? 0 : 1);
+const BXC = [2, 3, 1, 0, 5, 4]; // mã mặt theo thứ tự BX/LB (trên, dưới, −x, +x, −z, +z)
 // [tggfx] ánh sáng khối mềm (light.js: trường sáng toàn thế giới): vũng sáng màu quanh đèn, làm mượt theo đỉnh như AO.
 // Giá trị sáng đỉnh = nền (0..2.3) + 8·(mức 0..36 + 64·màu) – trình đổ bóng địa hình tự giải mã.
 export { LEM as LIGHT_LEM, LHU as LIGHT_HUE } from './light.js';
@@ -166,7 +171,7 @@ export function meshChunk(w, cx, cy, cz) {
 }
 function emit(buf, key, d, s, i, a, b, wd, ht, ox, oy, oz, lm) {
   const lhu = lm ? 64 * ((lm >> 24) & 3) : 0;
-  const tile = (key - 1) & 0xff, ao = (key >> 8) & 0xff, glow = key & (1 << 18);
+  const tile = ((key - 1) & 0xff) + 256 * (d * 2 + (s > 0 ? 0 : 1) + (key & (1 << 19) ? 8 : 0)), ao = (key >> 8) & 0xff, glow = key & (1 << 18);
   const u = (d + 1) % 3, v = (d + 2) % 3;
   const shade = d === 1 ? (s > 0 ? 1.0 : 0.5) : d === 0 ? 0.8 : 0.66;
   buf.room(28, 6);
@@ -197,10 +202,10 @@ const LB = [ // [đỉnh 4×3 (y=1 nghĩa là h)], ô vân (0 trên,1 cạnh,2 d
   [[1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0], 1, 0.66, 'z'], [[0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1], 1, 0.66, 'z'],
 ];
 function lowBox(buf, x, y, z, h, t, cl = 0) {
-  for (const f of LB) {
+  for (let fi = 0; fi < 6; fi++) { const f = LB[fi];
     buf.room(28, 6); const base = buf.n; const V = buf.v; let o = buf.nv; const P4 = f[0];
-    for (let c = 0; c < 4; c++) { const X = x + P4[c * 3], Y = y + P4[c * 3 + 1] * h, Z = z + P4[c * 3 + 2]; const tu = f[3] === 'z' ? X : f[3] === 'x' ? Z : X; const tv = f[3] === 'y' ? Z : -Y; V[o++] = X; V[o++] = Y; V[o++] = Z; V[o++] = tu; V[o++] = tv; V[o++] = t[f[1]]; V[o++] = f[2] + cl; }
-    buf.nv = o; buf.n += 4; const nn = BXN[LB.indexOf(f)]; quadO(buf, nn[0], nn[1], nn[2]);
+    for (let c = 0; c < 4; c++) { const X = x + P4[c * 3], Y = y + P4[c * 3 + 1] * h, Z = z + P4[c * 3 + 2]; const tu = f[3] === 'z' ? X : f[3] === 'x' ? Z : X; const tv = f[3] === 'y' ? Z : -Y; V[o++] = X; V[o++] = Y; V[o++] = Z; V[o++] = tu; V[o++] = tv; V[o++] = t[f[1]] + 256 * BXC[fi]; V[o++] = f[2] + cl; }
+    buf.nv = o; buf.n += 4; const nn = BXN[fi]; quadO(buf, nn[0], nn[1], nn[2]);
   }
 }
 
@@ -226,7 +231,7 @@ function shape(buf, bl, x, y, z, pi, cl = 0) {
       buf.room(28, 6); const V = buf.v; let o = buf.nv;
       const ax = q ? 0.85 : 0.15, az = 0.15, bx = q ? 0.15 : 0.85, bz = 0.85;
       const P4 = side ? [[bx, 0, bz], [ax, 0, az], [ax, 1, az], [bx, 1, bz]] : [[ax, 0, az], [bx, 0, bz], [bx, 1, bz], [ax, 1, az]];
-      for (let c = 0; c < 4; c++) { const p = P4[c]; const u = (side ? (c === 0 || c === 3 ? 1 : 0) : (c === 1 || c === 2 ? 1 : 0)); V[o++] = x + p[0] + jx; V[o++] = y + p[1] * sc; V[o++] = z + p[2] + jz; V[o++] = u; V[o++] = -p[1]; V[o++] = t[1]; V[o++] = (p[1] ? L1 : L0) + cl; }
+      for (let c = 0; c < 4; c++) { const p = P4[c]; const u = (side ? (c === 0 || c === 3 ? 1 : 0) : (c === 1 || c === 2 ? 1 : 0)); V[o++] = x + p[0] + jx; V[o++] = y + p[1] * sc; V[o++] = z + p[2] + jz; V[o++] = u; V[o++] = -p[1]; V[o++] = t[1] + 256 * (p[1] && SWY[bl] ? 7 : 6); V[o++] = (p[1] ? L1 : L0) + cl; }
       buf.nv = o; buf.n += 4; quadI(buf);
     }
     return;
@@ -244,7 +249,7 @@ function box(buf, x0, y0, z0, x1, y1, z1, t, glow, cl = 0) {
     buf.room(28, 6); const V = buf.v; let o = buf.nv; const P4 = BX[f], ax = f < 2 ? 'y' : f < 4 ? 'x' : 'z';
     for (let c = 0; c < 4; c++) {
       const X = P4[c * 3] ? x1 : x0, Y = P4[c * 3 + 1] ? y1 : y0, Z = P4[c * 3 + 2] ? z1 : z0;
-      V[o++] = X; V[o++] = Y; V[o++] = Z; V[o++] = ax === 'z' ? X : ax === 'x' ? Z : X; V[o++] = ax === 'y' ? Z : -Y; V[o++] = t[f === 0 ? 0 : f === 1 ? 2 : 1]; V[o++] = glow ? 2 + BXS[f] * 0.3 : BXS[f] + cl;
+      V[o++] = X; V[o++] = Y; V[o++] = Z; V[o++] = ax === 'z' ? X : ax === 'x' ? Z : X; V[o++] = ax === 'y' ? Z : -Y; V[o++] = t[f === 0 ? 0 : f === 1 ? 2 : 1] + 256 * BXC[f]; V[o++] = glow ? 2 + BXS[f] * 0.3 : BXS[f] + cl;
     }
     buf.nv = o; buf.n += 4; const nn = BXN[f]; quadO(buf, nn[0], nn[1], nn[2]);
   }
