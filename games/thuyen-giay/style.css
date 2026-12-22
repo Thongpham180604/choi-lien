@@ -53,3 +53,11 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 /* [w19] điện thoại ngang: cổng game đặt thanh nút nhỏ (⋮ / ✕) ở mép trái giữa màn – chừa chỗ để nút chế độ/trạng thái không bị che */
 @media (max-height: 520px) and (orientation: landscape) { .app { padding-left: calc(max(6px, env(safe-area-inset-left), var(--hub-sa-l, 0px)) + 54px) !important; } }
 @media (pointer: coarse) { .seg button { min-height: 48px; } .ib { width: 48px; height: 48px; font-size: 1.3rem; } }
+/* [w20] khung co giãn: canvas phủ trọn vùng chơi (khung game tự tính kích thước logic theo màn); màn ngang rộng: nút chế độ thành cột bên trái */
+.app.fluid .area { overflow: hidden; }
+.app.fluid.side { flex-direction: row; justify-content: center; align-items: stretch; gap: clamp(10px, 1.4vw, 20px); }
+.app.fluid.side .top { flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: stretch; width: auto; max-width: 220px; max-height: 100%; overflow-y: auto; flex: none; padding: 4px; }
+.app.fluid.side .seg { flex-direction: column; align-items: stretch; border-radius: 24px; }
+.app.fluid.side .status { justify-content: center; text-align: center; }
+.app.fluid.side .area { flex: 1 1 0; width: auto; min-width: 0; height: 100%; aspect-ratio: auto; max-width: none; }
+.app.fluid > .amb { display: none; }

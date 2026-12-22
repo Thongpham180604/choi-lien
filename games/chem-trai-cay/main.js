@@ -1,6 +1,6 @@
 // Chém Trái Cây – vuốt để chém trái cây bay lên. Chém nhiều quả một nhát được thưởng combo. Đừng chạm bom!
 import { arcade, Hub, T, text, rand, pick, star } from './arcade.js';
-const W = 360, H = 600, G = 520;
+let W = 360, H = 600; const G = 520;
 // Trái cây vẽ tay: [vỏ, vỏ tối, ruột, viền ruột, hạt, màu nước bắn, bán kính, kiểu]
 const FR = [['#3aa35c', '#1f7a40', '#ff5470', '#e9f9d2', '#2b2148', '#e8536f', 32, 'melon'], ['#f7931e', '#d9730a', '#ffb347', '#fff1d0', null, '#f29c3c', 25, 'citrus'], ['#e23b4f', '#b02238', '#fff4d6', '#fffaf0', '#6b3d1f', '#f3c38a', 25, 'apple'],
   ['#f9d423', '#e0b100', '#fff59d', '#fffbe0', null, '#f2d94e', 23, 'lemon'], ['#7b4bc4', '#5a2f9e', '#e2c8ff', '#f4ebff', '#5a2f9e', '#a17be8', 22, 'plum'], ['#ffa184', '#f07a63', '#ffd3a8', '#fff0de', '#a8552a', '#ffb18f', 25, 'peach'],
@@ -30,10 +30,11 @@ function drawFruit(ctx, f, half) { const [pe, pd, fl, rim, sd, , r, k] = f.k, ry
 function launch(g, n) {
   for (let k = 0; k < n; k++) { const x = rand(50, W - 50), bomb = g.mode === 'classic' ? Math.random() < Math.min(0.22, 0.06 + g.el * 0.002) : Math.random() < 0.12;
     const gold = !bomb && Math.random() < 0.04, k = bomb ? [0, 0, 0, 0, 0, '#352d5c', 25, 'bomb'] : gold ? [0, 0, 0, 0, 0, '#f2c14e', 24, 'gold'] : pick(FR);
-    g.f.push({ x, y: H + 30, vx: (W / 2 - x) * rand(0.2, 0.7), vy: -rand(560, 700), r: k[6] + 2, k, c: k[5], bomb, gold, rot: rand(-3, 3), a: 0, cut: false }); }
+    g.f.push({ x, y: H + 30, vx: (W / 2 - x) * rand(0.2, 0.7), vy: -rand(560, 700) * Math.sqrt(H / 600), r: k[6] + 2, k, c: k[5], bomb, gold, rot: rand(-3, 3), a: 0, cut: false }); }
 }
 function segDist(px, py, ax, ay, bx, by) { const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)); return Math.hypot(px - ax - dx * t, py - ay - dy * t); }
 arcade({
+  fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   goal: 20,
   perks: [['life', '❤️', 'Thêm mạng', 'Extra life', '+1 mạng (cổ điển)', '+1 life (classic)', 2, 100], ['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây (chế độ 60 giây)', '+5 s (timed mode)', 3, 60], ['guard', '🧯', 'Gỡ bom', 'Defuser', 'Bom đầu tiên không nổ', 'Your first bomb fizzles', 2, 150]],
   coins: (score) => score / 5,

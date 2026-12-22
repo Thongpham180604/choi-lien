@@ -1,7 +1,8 @@
 // Vòng Màu – chạm để nảy quả bóng lên. Chỉ được đi xuyên qua phần vòng cùng màu với bóng; chạm ngôi sao đổi màu để đổi màu bóng.
 import { arcade, Hub, T, text, rand, pick } from './arcade.js';
-let BG = null; const TR = []; // nền dựng một lần · vệt đuôi bóng
-const W = 360, H = 600, COL = ['#e8536f', '#f2c14e', '#5ad8d0', '#a17be8'], BR = 9;
+var BG = null; const TR = []; // nền dựng một lần · vệt đuôi bóng
+function relay() { BG = null; } // [w20] sân co giãn
+let W = 360, H = 600; const COL = ['#e8536f', '#f2c14e', '#5ad8d0', '#a17be8'], BR = 9;
 function addObs(g) { const y = g.topY - 260, n = g.obs.length, k = Math.random();
   const type = n < 2 ? 'ring' : k < 0.45 ? 'ring' : k < 0.7 ? 'double' : k < 0.85 ? 'bar' : 'cross';
   const sp = (0.9 + Math.min(1.4, n * 0.05)) * (Math.random() < 0.5 ? -1 : 1);
@@ -18,7 +19,7 @@ function hit(g) { const b = g.b;
   }
   return false; }
 arcade({
-  W, H, startOnTap: false,
+  W, H, fluid: { minH: 560, maxW: 760, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, startOnTap: false,
   perks: [['shield', '🛡️', 'Khiên màu', 'Colour shield', 'Va sai màu 1 lần không thua', 'Survive one wrong colour', 2, 150], ['slow', '🐢', 'Vòng chậm', 'Slow rings', 'Vòng quay chậm hơn 7%', 'Rings spin 7% slower', 3, 60]],
   coins: (score) => score * 2,
   sub: () => T('Chạm để nảy lên · chỉ đi qua phần cùng màu', 'Tap to hop · pass only through your colour'),

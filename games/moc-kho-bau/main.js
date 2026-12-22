@@ -1,7 +1,8 @@
 // Móc Kho Báu – chiếc móc đung đưa dưới thuyền Bông. Chạm để thả móc, kéo vàng, đá quý và túi bí ẩn lên trước khi hết giờ. Đạt đủ chỉ tiêu để qua màn!
-import { arcade, Hub, T, text, panel, rand, pick, bong } from './arcade.js';
+import { arcade, Hub, T, text, panel, rand, pick, bong, FONT } from './arcade.js';
 import { layer, icon } from './kit.js';
-const W = 360, H = 600, OX = W / 2, OY = 118, TIME = 60;
+let W = 360, H = 600, OX = W / 2; const OY = 118, TIME = 60;
+function relay() { OX = W / 2; } // [w20] sân co giãn
 const KIND = {
   g1: { r: 13, v: 50, w: 1.6, c: '#f2c14e' }, g2: { r: 22, v: 150, w: 3.4, c: '#f2c14e' }, g3: { r: 34, v: 500, w: 7, c: '#f2c14e' },
   r1: { r: 15, v: 11, w: 3.6, c: '#9aa0b5' }, r2: { r: 26, v: 20, w: 7.5, c: '#8b86a3' }, dia: { r: 10, v: 600, w: 1.1, c: '#5ad8d0' },
@@ -19,9 +20,9 @@ function makeLevel(lv, gems = 0) { const items = [], tries = 400, place = (k) =>
 function paintBg(c, W, H) {
   const sky = c.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(1, '#e6f5ff'); c.fillStyle = sky; c.fillRect(0, 0, W, 170);
   c.fillStyle = 'rgba(255,236,150,.55)'; c.beginPath(); c.arc(56, 50, 30, 0, 7); c.fill(); c.fillStyle = '#ffe48a'; c.beginPath(); c.arc(56, 50, 20, 0, 7); c.fill();
-  c.fillStyle = '#b6e3b0'; c.beginPath(); c.moveTo(0, 165); for (let x = 0; x <= W; x += 20) c.lineTo(x, 140 + Math.sin(x * 0.03) * 12 + Math.sin(x * 0.011) * 8); c.lineTo(W, 165); c.fill();
+  c.fillStyle = '#b6e3b0'; c.beginPath(); c.moveTo(0, 165); for (let x = 0; x <= W + 20; x += 20) c.lineTo(x, 140 + Math.sin(x * 0.03) * 12 + Math.sin(x * 0.011) * 8); c.lineTo(W, 165); c.fill();
   const strata = [['#b07e54', '#9c6c46'], ['#97663f', '#835834'], ['#7d5332', '#6c472a'], ['#64412a', '#553622'], ['#4f3322', '#43291b']], bh = (H - 170) / strata.length;
-  strata.forEach(([a, b], i) => { const y0 = 170 + i * bh, gr = c.createLinearGradient(0, y0, 0, y0 + bh); gr.addColorStop(0, a); gr.addColorStop(1, b); c.fillStyle = gr; c.beginPath(); c.moveTo(0, y0 + (i ? Math.sin(i) * 6 : 0)); for (let x = 0; x <= W; x += 24) c.lineTo(x, y0 + (i ? Math.sin(x * 0.04 + i * 2) * 6 : 0)); c.lineTo(W, H); c.lineTo(0, H); c.fill(); });
+  strata.forEach(([a, b], i) => { const y0 = 170 + i * bh, gr = c.createLinearGradient(0, y0, 0, y0 + bh); gr.addColorStop(0, a); gr.addColorStop(1, b); c.fillStyle = gr; c.beginPath(); c.moveTo(0, y0 + (i ? Math.sin(i) * 6 : 0)); for (let x = 0; x <= W + 24; x += 24) c.lineTo(x, y0 + (i ? Math.sin(x * 0.04 + i * 2) * 6 : 0)); c.lineTo(W, H); c.lineTo(0, H); c.fill(); });
   for (let i = 0; i < 70; i++) { const x = (i * 97 + 13) % W, y = 185 + (i * 53) % (H - 195), r = 1.5 + (i % 4) * 1.1; c.fillStyle = 'rgba(0,0,0,.14)'; c.beginPath(); c.ellipse(x, y + 1, r * 1.2, r, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,230,200,.12)'; c.beginPath(); c.ellipse(x - r * 0.3, y - r * 0.3, r * 0.6, r * 0.4, 0, 0, 7); c.fill(); }
   c.strokeStyle = 'rgba(70,45,25,.5)'; c.lineWidth = 2; c.lineCap = 'round'; for (const x0 of [40, 250, 320]) { c.beginPath(); c.moveTo(x0, 172); c.quadraticCurveTo(x0 + 8, 196, x0 - 4, 214); c.moveTo(x0 + 3, 190); c.lineTo(x0 + 14, 200); c.stroke(); }
   c.fillStyle = '#6fc27c'; c.fillRect(0, 158, W, 14); c.fillStyle = '#8bd096'; c.fillRect(0, 158, W, 5); c.fillStyle = '#5aa967'; for (let x = 3; x < W; x += 7) { c.beginPath(); c.moveTo(x, 160); c.lineTo(x + 2.5, 153 - (x % 5)); c.lineTo(x + 5, 160); c.fill(); }
@@ -35,6 +36,7 @@ function drawItem(ctx, o, t) { const K = KIND[o.k], x = o.x, y = o.y, r = o.r;
   else { const f = (o.vx || 1) < 0 ? -1 : 1, st = Math.sin(t * 12 + o.x) * 2; ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); ctx.fillStyle = '#6e5242'; ctx.fillRect(-8, 7 + st * 0.5, 4, 5); ctx.fillRect(4, 7 - st * 0.5, 4, 5); ctx.fillStyle = K.c; ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f6a6c5'; ctx.beginPath(); ctx.arc(14, 1, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(8, -3, 1.8, 0, 7); ctx.fill(); ctx.fillStyle = '#c8a890'; ctx.beginPath(); ctx.ellipse(-2, 2, 7, 5, 0, 0, 7); ctx.fill();
     if (o.k === 'moled') { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.moveTo(-2, -16); ctx.lineTo(5, -10); ctx.lineTo(-2, -4); ctx.lineTo(-9, -10); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4, -12, 1.5, 0, 7); ctx.fill(); } ctx.restore(); } }
 arcade({
+  fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['str', '💪', 'Tay khỏe', 'Strong arms', '+10% tốc độ kéo', '+10% reel speed', 5, 60], ['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi màn', '+5 s per level', 4, 80], ['luck', '🍀', 'May mắn', 'Lucky', 'Túi bí ẩn giá trị hơn', 'Better mystery bags', 3, 70], ['gem', '💎', 'Mạch kim cương', 'Diamond vein', 'Thêm kim cương mỗi màn', 'More diamonds per level', 3, 90]],
   coins: (score) => score / 120,
@@ -94,13 +96,19 @@ function openStore(g, api) { const pool = STORE.slice(); const pickN = []; while
 function buyItem(g, i, api) { const o = g.store && g.store[i]; if (!o || o.sold) return; if (g.money < o.price) { Hub.sound.play('error'); Hub.toast(T('Không đủ tiền', 'Not enough money')); return; }
   g.money -= o.price; o.sold = true; const id = o.it[0]; if (id === 'dyn') g.dyn++; else g.boost[id] = 1; Hub.sound.play('bonus'); api.P.burst(W / 2, 220 + i * 86, '#f2c14e', 12, 140, 120); }
 function closeStore(g, api) { g.store = null; Hub.sound.play('click'); nextLevel(g, api); }
-function storeTap(g, x, y, api) { if (y > H - 104 && y < H - 56 && Math.abs(x - W / 2) < 90) return closeStore(g, api); const i = Math.floor((y - 186) / 86); if (i >= 0 && i < 3 && y - 186 - i * 86 < 76 && x > 24 && x < W - 24) buyItem(g, i, api); }
+function storeTap(g, x, y, api) { if (y > H - 104 && y < H - 56 && Math.abs(x - W / 2) < 90) return closeStore(g, api); for (let i = 0; i < 3; i++) { const [bx, by, bw, bh] = sbox(i); if (x > bx && x < bx + bw && y > by && y < by + bh) return buyItem(g, i, api); } }
+// [w20] ô hàng: sân rộng (màn ngang) xếp 3 ô thành hàng ngang, sân dọc xếp chồng như cũ
+function sbox(i) { if (W >= 560) { const cw = (W - 52 - 24) / 3; return [26 + i * (cw + 12), 182, cw, 128]; } return [26, 186 + i * 86, W - 52, 76]; }
 function drawStore(ctx, g) { ctx.fillStyle = 'rgba(36,28,72,.72)'; ctx.fillRect(0, 0, W, H); panel(ctx, 14, 110, W - 28, H - 140, 20, '#fcf8f5');
   const hg = ctx.createLinearGradient(14, 0, W - 14, 0); hg.addColorStop(0, '#f2c14e'); hg.addColorStop(1, '#f29c3c'); ctx.save(); ctx.beginPath(); ctx.roundRect(14, 110, W - 28, 60, [20, 20, 0, 0]); ctx.fillStyle = hg; ctx.fill(); ctx.restore();
   text(ctx, T('Tiệm tạp hóa', 'Trading post'), 32, 138, 18, '#352d5c', 'left', 900); text(ctx, T('Chuẩn bị cho màn ', 'Get ready for level ') + (g.lv + 2), 32, 158, 11.5, '#5a4520', 'left', 800); text(ctx, '💰 ' + g.money, W - 32, 146, 16, '#352d5c', 'right', 900);
-  g.store.forEach((o, i) => { const y = 186 + i * 86, ok = !o.sold && g.money >= o.price; panel(ctx, 26, y, W - 52, 76, 14, '#fff'); ctx.globalAlpha = o.sold ? 0.45 : 1;
-    ctx.fillStyle = '#f6efe2'; ctx.beginPath(); ctx.arc(58, y + 38, 22, 0, 7); ctx.fill(); text(ctx, o.it[1], 58, y + 47, 24, '#000', 'center', 400); text(ctx, T(o.it[2], o.it[3]), 90, y + 32, 15, '#352d5c', 'left', 900); text(ctx, T(o.it[4], o.it[5]), 90, y + 52, 10.5, '#655e85', 'left', 700);
-    panel(ctx, W - 108, y + 12, 72, 22, 11, o.sold ? '#e3dcef' : ok ? '#3fb47a' : '#c9c3dd'); text(ctx, o.sold ? T('Đã mua', 'Bought') : '💰 ' + o.price, W - 72, y + 27, 11.5, o.sold ? '#8a83a8' : '#fff', 'center', 900); ctx.globalAlpha = 1; });
+  g.store.forEach((o, i) => { const [bx, y, bw, bh] = sbox(i), ok = !o.sold && g.money >= o.price; panel(ctx, bx, y, bw, bh, 14, '#fff');
+    if (bh > 100) { ctx.globalAlpha = o.sold ? 0.45 : 1; const cx = bx + bw / 2; ctx.fillStyle = '#f6efe2'; ctx.beginPath(); ctx.arc(cx, y + 30, 20, 0, 7); ctx.fill(); text(ctx, o.it[1], cx, y + 38, 22, '#000', 'center', 400);
+      ctx.font = '900 14px ' + FONT; const tt = T(o.it[2], o.it[3]); text(ctx, tt, cx, y + 68, Math.min(14, 14 * (bw - 16) / Math.max(1, ctx.measureText(tt).width)), '#352d5c', 'center', 900);
+      ctx.font = '700 10.5px ' + FONT; const ds = T(o.it[4], o.it[5]); text(ctx, ds, cx, y + 85, Math.min(10.5, 10.5 * (bw - 14) / Math.max(1, ctx.measureText(ds).width)), '#655e85', 'center', 700);
+      panel(ctx, cx - 40, y + 96, 80, 24, 12, o.sold ? '#e3dcef' : ok ? '#3fb47a' : '#c9c3dd'); text(ctx, o.sold ? T('Đã mua', 'Bought') : '💰 ' + o.price, cx, y + 112.5, 12, o.sold ? '#8a83a8' : '#fff', 'center', 900); ctx.globalAlpha = 1; return; } ctx.globalAlpha = o.sold ? 0.45 : 1;
+    ctx.fillStyle = '#f6efe2'; ctx.beginPath(); ctx.arc(bx + 32, y + 38, 22, 0, 7); ctx.fill(); text(ctx, o.it[1], bx + 32, y + 47, 24, '#000', 'center', 400); text(ctx, T(o.it[2], o.it[3]), bx + 64, y + 32, 15, '#352d5c', 'left', 900); { const ds = T(o.it[4], o.it[5]); ctx.font = '700 10.5px ' + FONT; text(ctx, ds, bx + 64, y + 52, Math.min(10.5, 10.5 * (bw - 72) / Math.max(1, ctx.measureText(ds).width)), '#655e85', 'left', 700); }
+    panel(ctx, bx + bw - 82, y + 12, 72, 22, 11, o.sold ? '#e3dcef' : ok ? '#3fb47a' : '#c9c3dd'); text(ctx, o.sold ? T('Đã mua', 'Bought') : '💰 ' + o.price, bx + bw - 46, y + 27, 11.5, o.sold ? '#8a83a8' : '#fff', 'center', 900); ctx.globalAlpha = 1; });
   text(ctx, T('Mua bằng tiền của ván – tiền còn lại mới tính điểm', 'Paid from your run money – what is left is your score'), W / 2, H - 116, 10, '#8a83a8', 'center', 700);
   panel(ctx, W / 2 - 90, H - 104, 180, 46, 23, '#6c58bf'); text(ctx, T('Màn tiếp ▶', 'Next level ▶'), W / 2, H - 75, 16, '#fff', 'center', 900); }
 function blast(g, api) { if (!g.got || g.got.frag || g.dyn <= 0) return; g.dyn--; api.P.burst(g.got.x, g.got.y, '#f29c3c', 26, 200, 80); api.shake(6); Hub.sound.play('boom'); g.got = null; }

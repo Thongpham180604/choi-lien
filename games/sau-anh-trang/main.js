@@ -1,6 +1,6 @@
 // Sâu Ánh Trăng – điều khiển chú sâu phát sáng ăn hạt sáng để dài ra. Đầu chạm thân sâu khác là thua, khiến sâu khác đâm vào mình để hốt hạt!
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
-const W = 360, H = 600, R = 1100, SEG = 7, NB = 8;
+let W = 360, H = 600; const R = 1100, SEG = 7, NB = 8;
 // bộ áo cho sâu của bạn: mở theo độ dài kỷ lục (mục tiêu lâu dài)
 const SKINS = [[0, 'Tím trăng', 'Moon violet', [265]], [40, 'Kẹo dẻo', 'Jelly', [265, 330]], [80, 'Cầu vồng', 'Rainbow', [0, 40, 60, 130, 200, 270]], [130, 'Lửa trại', 'Campfire', [10, 30, 50]], [200, 'Ngân hà', 'Galaxy', [230, 260, 290, 200]], [300, 'Hoàng kim', 'Golden', [45, 50]]];
 const skinIdx = () => { const b = Hub.get('bestLen', 0); let k = 0; SKINS.forEach((s, i) => { if (b >= s[0]) k = i; }); return k; };
@@ -10,6 +10,7 @@ function food(g, x, y, v = 1, c) { if (g.food.length < 700) g.food.push({ x, y, 
 function randIn() { const a = rand(0, 6.28), d = Math.sqrt(Math.random()) * (R - 60); return [Math.cos(a) * d, Math.sin(a) * d]; }
 function die(g, w, api) { w.alive = false; for (let i = 0; i < w.pts.length; i += 2) food(g, w.pts[i][0] + rand(-6, 6), w.pts[i][1] + rand(-6, 6), 2, w.hue); if (w.id !== 0) { w.respawn = 2.5; } }
 arcade({
+  fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['len', '🐛', 'Khởi đầu dài', 'Head start', '+5 độ dài khi bắt đầu', '+5 starting length', 4, 50], ['mag', '🧲', 'Miệng rộng', 'Wide mouth', 'Ăn hạt xa hơn 15%', 'Eat seeds 15% further', 3, 60], ['boost', '⚡', 'Bền sức', 'Stamina', 'Tăng tốc tốn ít độ dài hơn', 'Boosting costs less length', 3, 50]],
   coins: (score) => score / 2,

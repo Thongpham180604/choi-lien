@@ -1,7 +1,9 @@
 // Né Mưa Sao – lướt Bông qua những màn mưa đạn sao rực rỡ. Chỉ chấm tim nhỏ giữa người mới bị trúng – hãy luồn lách thật khéo!
 import { arcade, Hub, T, text, panel, rand, bong } from './arcade.js';
 import { layer, icon, hud } from './kit.js';
-const W = 360, H = 600, MAXB = 520, CX = W / 2, CY = 120;
+let W = 360, H = 600, CX = W / 2; const MAXB = 520, CY = 120;
+// [w20] sân co giãn: bệ phát sao giữa sân, nút bom bám góc dưới phải
+function relay() { CX = W / 2; BOMBB[0] = W - 58; BOMBB[1] = H - 58; }
 const PAT = ['ring', 'spiral', 'aim', 'rain', 'flower', 'cross'];
 function emit(g, x, y, a, sp, c, r = 5) { if (g.b.length < MAXB) g.b.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, c, r }); }
 const PN = { ring: ['Vòng nổ', 'Burst ring'], spiral: ['Xoắn ốc', 'Spiral'], aim: ['Ngắm bắn', 'Aimed fan'], rain: ['Mưa sao', 'Star rain'], flower: ['Hoa nở', 'Bloom'], cross: ['Gọng kìm', 'Pincer'] };
@@ -19,6 +21,7 @@ function sky(c, W, H) { const g = c.createLinearGradient(0, 0, 0, H); g.addColor
 const BOMBB = [W - 58, H - 58, 50, 50];
 const COL = ['#f2c14e', '#a17be8', '#e8536f', '#5ad8d0', '#f6a6c5', '#f29c3c'];
 arcade({
+  fluid: { minH: 470, maxW: 820, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['shield', '🛡️', 'Khiên sao', 'Star shield', 'Đỡ được 1 lần trúng mỗi ván', 'Absorb one hit per game', 2, 150], ['small', '🔹', 'Nhỏ gọn', 'Tiny heart', 'Vùng bị trúng nhỏ hơn 12%', 'Hitbox 12% smaller', 3, 60], ['star', '⭐', 'Mưa sao', 'Star shower', 'Ngôi sao xuất hiện thường hơn', 'Stars appear more often', 3, 40]],
   coins: (score) => score / 40,
   W, H, modes: [['normal', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard']],

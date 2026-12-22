@@ -1,20 +1,23 @@
 // Phòng Thủ Thành Phố – thiên thạch lao xuống sáu ngôi nhà. Chạm vào bầu trời để bắn tên lửa nổ chặn đường. Bảo vệ thành phố qua từng đợt!
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
 import { baked, glow } from './kit.js';
-const W = 360, H = 600, GY = H - 50, BASE = { x: W / 2, y: GY - 18 };
-const HOUSES = [40, 90, 140, 220, 270, 320];
+let W = 360, H = 600, GY = H - 50; const BASE = { x: W / 2, y: GY - 18 };
+const H0 = [40, 90, 140, 220, 270, 320], HOUSES = H0.slice();
+// [w20] sân co giãn: đất/nhà/bệ phóng bám theo cỡ sân mới
+function relay() { GY = H - 50; BASE.x = W / 2; BASE.y = GY - 18; const k = Math.min(W / 360, 1.9); H0.forEach((x, i) => { HOUSES[i] = W / 2 + (x - 180) * k; }); mkSky(); }
 // Bầu trời đêm dựng sẵn: trăng, sao, dãy nhà xa mờ, mặt đất có cỏ và đường
-const SKY = baked(W, H, (c) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120e2a'); g.addColorStop(0.6, '#2d2558'); g.addColorStop(1, '#5a4790'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+let SKY = null; const mkSky = () => (SKY = baked(W, H, (c) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#120e2a'); g.addColorStop(0.6, '#2d2558'); g.addColorStop(1, '#5a4790'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 140; i++) { c.fillStyle = 'rgba(255,255,255,' + (0.2 + ((i * 37) % 10) / 14).toFixed(2) + ')'; const r = i % 11 ? 0.7 : 1.3; c.beginPath(); c.arc((i * 7919) % W, (i * 104729) % (GY - 120), r, 0, 7); c.fill(); }
-  const mg = c.createRadialGradient(290, 90, 4, 290, 90, 90); mg.addColorStop(0, 'rgba(255,246,200,.35)'); mg.addColorStop(1, 'rgba(255,246,200,0)'); c.fillStyle = mg; c.fillRect(190, 0, 200, 200); c.fillStyle = '#fff4cf'; c.beginPath(); c.arc(290, 90, 22, 0, 7); c.fill(); c.fillStyle = 'rgba(200,180,120,.35)'; c.beginPath(); c.arc(283, 84, 5, 0, 7); c.arc(298, 97, 4, 0, 7); c.fill();
+  const mg = c.createRadialGradient(W - 70, 90, 4, W - 70, 90, 90); mg.addColorStop(0, 'rgba(255,246,200,.35)'); mg.addColorStop(1, 'rgba(255,246,200,0)'); c.fillStyle = mg; c.fillRect(W - 170, 0, 200, 200); c.fillStyle = '#fff4cf'; c.beginPath(); c.arc(W - 70, 90, 22, 0, 7); c.fill(); c.fillStyle = 'rgba(200,180,120,.35)'; c.beginPath(); c.arc(W - 77, 84, 5, 0, 7); c.arc(W - 62, 97, 4, 0, 7); c.fill();
   c.fillStyle = '#2a2350'; for (let x = 0, k = 0; x < W; k++) { const w = 18 + (k * 13) % 22, h = 30 + (k * 29) % 60; c.fillRect(x, GY - h, w, h); c.fillStyle = 'rgba(255,230,150,.25)'; for (let wy = GY - h + 6; wy < GY - 6; wy += 9) for (let wx = x + 3; wx < x + w - 4; wx += 6) if ((wx * 3 + wy * 7) % 5 === 0) c.fillRect(wx, wy, 2.5, 3); c.fillStyle = '#2a2350'; x += w + 2; }
   const fg = c.createLinearGradient(0, GY, 0, H); fg.addColorStop(0, '#3e6a4a'); fg.addColorStop(0.15, '#2f5238'); fg.addColorStop(1, '#1c2e24'); c.fillStyle = fg; c.fillRect(0, GY, W, H - GY); c.fillStyle = '#5f9a6a'; c.fillRect(0, GY, W, 3);
-  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, GY + 18, W, 10); c.fillStyle = 'rgba(255,240,180,.35)'; for (let x = 6; x < W; x += 26) c.fillRect(x, GY + 22, 12, 2); });
+  c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, GY + 18, W, 10); c.fillStyle = 'rgba(255,240,180,.35)'; for (let x = 6; x < W; x += 26) c.fillRect(x, GY + 22, 12, 2); }));
+mkSky();
 function wave(g) { g.wave++; g.toSpawn = 8 + g.wave * 3; g.spawnT = 1; g.ammo = Math.min(30, 14 + g.wave * 2) + (g.ammoP || 0); g.banner = 2; }
 function spawnRock(g) { const tgt = pick(g.h.map((h, i) => i).filter((i) => g.h[i]).concat([-1])); const tx = tgt >= 0 ? HOUSES[tgt] : BASE.x, x = rand(10, W - 10), sp = 34 + g.wave * 7 + rand(0, 14);
   const d = Math.hypot(tx - x, GY + 20); g.r.push({ x, y: -10, sx: x, sy: -10, vx: (tx - x) / d * sp, vy: (GY + 20) / d * sp, split: g.wave >= 3 && Math.random() < 0.18, ufo: false }); }
 arcade({
-  W, H,
+  W, H, fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['ammo', '🚀', 'Kho đạn', 'Arsenal', '+3 tên lửa mỗi đợt', '+3 missiles per wave', 3, 60], ['blast', '💥', 'Nổ to', 'Big blast', 'Vụ nổ rộng hơn 12%', 'Blasts 12% wider', 3, 70]],
   coins: (score) => score / 30,
   sub: () => T('Chạm lên trời để nổ tên lửa chặn thiên thạch', 'Tap the sky to detonate interceptors'),

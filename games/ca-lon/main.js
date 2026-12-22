@@ -1,6 +1,6 @@
 // Cá Lớn Nuốt Cá Bé – bơi khắp đại dương, ăn cá nhỏ hơn để lớn dần, tránh cá to hơn và sứa. Lớn đủ cỡ thì lên vùng biển mới, sâu hơn và nguy hiểm hơn.
 import { arcade, Hub, T, text, rand, irand, pick, clamp, icons } from './arcade.js';
-const W = 360, H = 600, TOP = 50;
+let W = 360, H = 600; const TOP = 50;
 const ZONES = [['#bfe8ff', '#7cc4ee', 'Vịnh San Hô', 'Coral Bay'], ['#9fd8f0', '#4e9fd0', 'Rạn Đá Xanh', 'Blue Reef'], ['#7bbbe0', '#3a74b0', 'Biển Khơi', 'Open Sea'], ['#5d8fc8', '#2c4f8a', 'Vực Thẳm', 'The Deep'], ['#4a5fa8', '#221f55', 'Đáy Đại Dương', 'Ocean Floor']];
 const FC = ['#f29c3c', '#e8536f', '#f2c14e', '#3fb47a', '#a99be0', '#5ad8d0', '#f6a6c5'];
 function spawn(g) { const side = Math.random() < 0.5, z = g.zone, big = Math.random() < 0.28 + Math.min(0.2, z * 0.04);
@@ -8,6 +8,7 @@ function spawn(g) { const side = Math.random() < 0.5, z = g.zone, big = Math.ran
   if (z >= 1 && Math.random() < 0.08 + z * 0.02) return g.fish.push({ jelly: true, x: rand(40, W - 40), y: H + 30, vx: 0, vy: -rand(25, 45), r: 14, ph: rand(0, 6) });
   g.fish.push({ x: side ? -r * 2 : W + r * 2, y: rand(TOP + 20, H - 30), vx: (side ? 1 : -1) * sp, vy: 0, r: clamp(r, 5, 90), c: pick(FC), ph: rand(0, 6), shark: r > 55 }); }
 arcade({
+  fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   goal: 150,
   perks: [['fin', '🐟', 'Vây khỏe', 'Strong fins', 'Bơi nhanh hơn 8%', 'Swim 8% faster', 3, 50], ['life', '❤️', 'Thêm mạng', 'Extra life', 'Thêm 1 mạng mỗi ván', '1 more life per run', 2, 120], ['grow', '🍤', 'Ăn khỏe', 'Big appetite', 'Lớn nhanh hơn 8%', 'Grow 8% faster', 3, 60]],
   coins: (s) => s / 6,

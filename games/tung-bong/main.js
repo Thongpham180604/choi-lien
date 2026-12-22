@@ -1,10 +1,12 @@
 // Tung Bóng – chạm vào quả bóng để hất nó lên, đừng để chạm đất! Càng lâu càng nhiều bóng.
 import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
 let SKY = null;
-const W = 360, H = 600, GROUND = H - 40, R = 30, GR = 760;
+let W = 360, H = 600, GROUND = H - 40; const R = 30, GR = 760;
+function relay() { GROUND = H - 40; SKY = null; } // [w20] sân co giãn
 const COLS = ['#f29c3c', '#4a8fe0', '#e8536f', '#3fb47a'];
 function addBall(g) { g.balls.push({ x: rand(80, W - 80), y: 120, vx: rand(-40, 40), vy: -100, r: g.rr || R, spin: 0, rot: 0, c: COLS[g.balls.length % COLS.length], flash: 0 }); }
 arcade({
+  fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['big', '⚽', 'Bóng to', 'Big ball', 'Bóng to hơn 8%', 'Balls 8% bigger', 3, 50], ['soft', '🪶', 'Rơi chậm', 'Floaty', 'Bóng rơi chậm hơn 6%', 'Balls fall 6% slower', 3, 60], ['save', '🛟', 'Cứu thua', 'Rescue', 'Bóng chạm đất được nảy lại 1 lần', 'A ball that lands bounces back once', 2, 150]],
   coins: (score) => score / 2,
   W, H, modes: [['normal', 'Bóng đá', 'Football'], ['feather', 'Lông vũ', 'Feather']],

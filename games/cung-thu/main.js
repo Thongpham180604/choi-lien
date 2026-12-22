@@ -1,9 +1,12 @@
 // Cung Thủ – kéo về phía sau để giương cung, thả tay để bắn. Tính cả gió và khoảng cách để trúng hồng tâm!
 import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
-const W = 360, H = 600, GY = 470, AX = 46, AY = GY - 58, G = 260, ARROWS = 10;
+let W = 360, H = 600, GY = 470, AY = GY - 58; const AX = 46, G = 260, ARROWS = 10;
+// [w20] sân co giãn: mặt đất cách đáy 130, bia xa hơn khi sân rộng
+function relay() { GY = H - 130; AY = GY - 58; BG = null; }
 const need = (g) => Math.ceil(g.per * Math.min(8.6, 4.6 + g.round * 0.5)); // điểm cần đạt để qua vòng
-function newTarget(g) { g.ts = Math.max(0.62, 1 - (g.round - 1) * 0.045); g.tx = rand(Math.min(300, 190 + g.round * 8), 330); g.ty = rand(220, GY - 70); const wa = Math.min(70, 24 + g.round * 6); g.wind = Math.round(rand(-wa, wa)) * (g.n < 2 ? 0 : 1); g.tvy = g.mode === 'move' ? rand(40, 75) * (1 + g.round * 0.1) * (Math.random() < 0.5 ? 1 : -1) : 0; }
+function newTarget(g) { g.ts = Math.max(0.62, 1 - (g.round - 1) * 0.045); { const k = W / 360; g.tx = rand(Math.min(W - 60, (190 + g.round * 8) * k), W - 30); g.ty = rand(Math.min(220, GY - 140), GY - 70); } const wa = Math.min(70, 24 + g.round * 6); g.wind = Math.round(rand(-wa, wa)) * (g.n < 2 ? 0 : 1); g.tvy = g.mode === 'move' ? rand(40, 75) * (1 + g.round * 0.1) * (Math.random() < 0.5 ? 1 : -1) : 0; }
 arcade({
+  fluid: { minH: 460, maxW: 900, maxH: 800 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, modes: [['still', 'Bia đứng yên', 'Still target'], ['move', 'Bia di động', 'Moving target']],
   sub: (m) => T('Kéo lùi để giương cung, thả để bắn · đủ điểm mỗi vòng để đi tiếp', 'Drag back to draw, release to shoot · score enough each round to go on'),
   bestFmt: (v) => v + T(' điểm', ' pts'),
@@ -61,15 +64,15 @@ arcade({
     if (g.kb && !g.aim) text(ctx, T('↑↓ góc · ←→ lực · Space bắn', '↑↓ angle · ←→ power · Space shoot'), W / 2, H - 30, 11, '#2a6a3a', 'center', 800);
   }
 });
-let BG = null;
+var BG = null;
 function scene(sc) {
   const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; c.sc = sc; const x = c.getContext('2d'); x.scale(sc, sc);
   const sky = x.createLinearGradient(0, 0, 0, GY); sky.addColorStop(0, '#bfe3ff'); sky.addColorStop(0.7, '#fff1dc'); sky.addColorStop(1, '#ffe7c4'); x.fillStyle = sky; x.fillRect(0, 0, W, GY);
-  const sun = x.createRadialGradient(290, 190, 4, 290, 190, 70); sun.addColorStop(0, 'rgba(255,236,170,1)'); sun.addColorStop(0.3, 'rgba(255,220,140,.6)'); sun.addColorStop(1, 'rgba(255,220,140,0)'); x.fillStyle = sun; x.fillRect(200, 110, 180, 170);
-  x.fillStyle = '#b5d9c8'; x.beginPath(); x.moveTo(0, GY - 70); x.lineTo(60, GY - 120); x.lineTo(130, GY - 60); x.lineTo(210, GY - 135); x.lineTo(300, GY - 70); x.lineTo(360, GY - 100); x.lineTo(360, GY); x.lineTo(0, GY); x.fill();
+  const sun = x.createRadialGradient(W - 70, GY - 280, 4, W - 70, GY - 280, 70); sun.addColorStop(0, 'rgba(255,236,170,1)'); sun.addColorStop(0.3, 'rgba(255,220,140,.6)'); sun.addColorStop(1, 'rgba(255,220,140,0)'); x.fillStyle = sun; x.fillRect(W - 160, GY - 360, 180, 170);
+  x.save(); x.scale(W / 360, 1); x.fillStyle = '#b5d9c8'; x.beginPath(); x.moveTo(0, GY - 70); x.lineTo(60, GY - 120); x.lineTo(130, GY - 60); x.lineTo(210, GY - 135); x.lineTo(300, GY - 70); x.lineTo(360, GY - 100); x.lineTo(360, GY); x.lineTo(0, GY); x.fill();
   x.fillStyle = '#c9e7b5'; x.beginPath(); x.ellipse(90, GY, 160, 50, 0, Math.PI, 0); x.fill(); x.beginPath(); x.ellipse(300, GY, 140, 40, 0, Math.PI, 0); x.fill();
   for (const [tx, th] of [[150, 46], [175, 34], [250, 40]]) { x.fillStyle = '#8a6440'; x.fillRect(tx - 2, GY - th * 0.5, 4, th * 0.5); x.fillStyle = '#7fbf86'; x.beginPath(); x.ellipse(tx, GY - th * 0.6, th * 0.3, th * 0.45, 0, 0, 7); x.fill(); }
-  const gr = x.createLinearGradient(0, GY, 0, H); gr.addColorStop(0, '#9ed8a8'); gr.addColorStop(1, '#78b884'); x.fillStyle = gr; x.fillRect(0, GY, W, H - GY); x.fillStyle = '#8bc996'; for (let i = 0; i < W; i += 14) x.fillRect(i, GY, 7, 4);
+  x.restore(); const gr = x.createLinearGradient(0, GY, 0, H); gr.addColorStop(0, '#9ed8a8'); gr.addColorStop(1, '#78b884'); x.fillStyle = gr; x.fillRect(0, GY, W, H - GY); x.fillStyle = '#8bc996'; for (let i = 0; i < W; i += 14) x.fillRect(i, GY, 7, 4);
   return c;
 }
 function arrow(ctx, x, y, a, al) { ctx.save(); ctx.globalAlpha = al; ctx.translate(x, y); ctx.rotate(a); ctx.strokeStyle = '#8a6440'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(0, 0); ctx.stroke(); ctx.fillStyle = '#655e85'; ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-5, -4); ctx.lineTo(-5, 4); ctx.fill(); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-40, -5); ctx.lineTo(-28, 0); ctx.lineTo(-40, 5); ctx.fill(); ctx.restore(); }

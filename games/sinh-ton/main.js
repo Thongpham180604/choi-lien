@@ -1,8 +1,9 @@
 // Bông Sinh Tồn – di chuyển né bầy quái, Bông tự bắn. Nhặt ngọc kinh nghiệm để lên cấp, chọn vũ khí/sức mạnh mới. Trụ đủ 5 phút để thắng – rồi ở lại vô tận để kiếm thêm xu!
 import { arcade, Hub, T, text, panel, rand, pick, clamp, bong } from './arcade.js';
 import { baked, vignette, icon } from './kit.js';
-let VIG = null; // viền tối + ánh nắng giữa sân, vẽ sẵn
-const W = 360, H = 600, WIN_T = 300, MAXE = 150;
+var VIG = null; // viền tối + ánh nắng giữa sân, vẽ sẵn
+function relay() { VIG = null; } // [w20] sân co giãn
+let W = 360, H = 600; const WIN_T = 300, MAXE = 150;
 // [id, biểu tượng, tên vi, tên en, mô tả vi, mô tả en, cấp tối đa, loại: 'w' vũ khí / 's' chỉ số]
 const UPS = [
   ['rate', '⚡', 'Bắn nhanh', 'Rapid fire', 'Tốc độ bắn +25%', 'Fire rate +25%', 6, 's'],
@@ -23,7 +24,7 @@ const KINDS = [{ r: 11, hp: 3, sp: 52, c: '#a17be8', d: '#7d58c9', xp: 1 }, { r:
 const lvOf = (g, id) => g.lv2[id] || 0;
 function addEnemy(g, k, x, y, o = {}) { const K = KINDS[k], t = g.t, hpM = (1 + t / 70) * (t > WIN_T ? 1 + (t - WIN_T) / 60 : 1) * (o.elite ? 7 : 1);
   g.en.push({ x, y, k, r: K.r * (o.elite ? 1.35 : 1), hp: K.hp * hpM, max: K.hp * hpM, sp: K.sp * (1 + Math.min(t, 480) / 600) * (o.elite ? 0.85 : 1), hit: 0, ph: Math.random() * 6, elite: !!o.elite, cd: rand(1, 3) }); }
-function spawn(g) { const a = rand(0, 6.283), d = 380, t = g.t, r = Math.random();
+function spawn(g) { const a = rand(0, 6.283), d = Math.max(380, Math.hypot(W, H) / 2 + 30), t = g.t, r = Math.random();
   const k = t > 200 && r < 0.03 ? 3 : t > 90 && r < 0.11 ? 4 : t > 60 && r < 0.24 ? 2 : t > 25 && r < 0.5 ? 1 : 0;
   addEnemy(g, k, g.px + Math.cos(a) * d, g.py + Math.sin(a) * d, { elite: t > 40 && Math.random() < 0.006 + t / 60000 }); }
 function choices(g) { const own = UPS.filter((u) => u[7] === 'w' && lvOf(g, u[0]) > 0).length;
@@ -38,6 +39,7 @@ function take(g, u, api) { if (u === 'finish') { g.pick = null; return end(g, ap
   g.pick = null; g.pickT = 0; Hub.sound.play('bonus'); api.P.burst(W / 2, H / 2, '#f2c14e', 16, 160, 100); }
 const hurt = (g, e, dmg, api, num) => { e.hp -= dmg; e.hit = 0.08; if (num) api.P.text(e.x - g.px + W / 2, e.y - g.py + H / 2 - e.r, String(Math.max(1, Math.round(dmg))), '#c23655'); };
 arcade({
+  fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['hp', '❤️', 'Thêm tim', 'Extra heart', '+1 tim khi bắt đầu', '+1 starting heart', 3, 60], ['dmg', '💥', 'Sức mạnh', 'Power', '+10% sát thương', '+10% damage', 5, 40], ['xp', '📘', 'Học nhanh', 'Fast learner', '+10% kinh nghiệm', '+10% XP', 5, 50], ['mag', '🧲', 'Hút ngọc', 'Gem pull', 'Hút ngọc xa hơn', 'Wider gem pickup', 3, 30], ['leaf', '🍃', 'Lá hộ mệnh', 'Guardian leaf', 'Bắt đầu với 1 lá xoay', 'Start with a guardian leaf', 1, 300]],
   coins: (score, g) => score / 4 + (g && g.t > WIN_T ? 40 : 0),

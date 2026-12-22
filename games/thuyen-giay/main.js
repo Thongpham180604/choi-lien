@@ -1,12 +1,14 @@
 // Thuyền Giấy – lái chiếc thuyền giấy xuôi dòng suối, lượn qua các cổng phao để ghi điểm, né đá và khúc gỗ.
 import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
-const W = 360, H = 600, BY = H - 120;
+let W = 360, H = 600, BY = H - 120;
+function relay() { BY = H - 120; } // [w20] sân co giãn
 const BIOMES = [['Đồng cỏ', 'Meadow', '#8bd096', '#6fc286', '#7cc3e8'], ['Rừng thu', 'Autumn wood', '#e2b36a', '#d08c48', '#76b6d8'], ['Hoàng hôn', 'Sunset', '#d79bb0', '#c27896', '#8aa8e0'], ['Đêm đom đóm', 'Firefly night', '#3f6b5a', '#2f5547', '#3d5f9a'], ['Tuyết trắng', 'Snowfield', '#eef3f8', '#d5e1ec', '#8cc4e6']];
 const biome = (g) => BIOMES[Math.floor(g.dist / 8000) % BIOMES.length];
 const RA = [0, 0];
 function riverAt(g, y) { const s = g.dist + (BY - y); const c = W / 2 + Math.sin(s / 260) * 60 + Math.sin(s / 97) * 22, w = Math.max(170, 270 - g.dist / 120); RA[0] = c - w / 2; RA[1] = c + w / 2; return RA; }
-const LX = new Float32Array(64), RX = new Float32Array(64);
+const LX = new Float32Array(100), RX = new Float32Array(100);
 arcade({
+  fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['life', '❤️', 'Thuyền bền', 'Sturdy boat', '+1 tim', '+1 heart', 2, 120], ['steer', '🧭', 'Lái mượt', 'Smooth steering', 'Lái nhạy hơn 15%', '15% sharper steering', 3, 50], ['gate', '🚩', 'Cổng rộng', 'Wide gates', 'Cổng phao rộng hơn 8%', 'Gates 8% wider', 3, 60]],
   coins: (score) => score / 15,
@@ -47,7 +49,7 @@ arcade({
   draw(ctx, g, api) {
     const B = biome(g); ctx.fillStyle = B[2]; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = B[3]; for (let i = 0; i < 26; i++) { const y = ((i * 131 + g.dist) % (H + 40)) - 20, x = (i * 71) % W; ctx.beginPath(); ctx.arc(x, y, 6 + (i % 3) * 3, 0, 7); ctx.fill(); }
-    const NS = 62; for (let i = 0; i < NS; i++) { const y = -10 + i * 10, r = riverAt(g, y); LX[i] = r[0]; RX[i] = r[1]; }
+    const NS = Math.min(100, Math.ceil(H / 10) + 2); for (let i = 0; i < NS; i++) { const y = -10 + i * 10, r = riverAt(g, y); LX[i] = r[0]; RX[i] = r[1]; }
     // cây/bụi trên bờ (cuộn theo quãng đường)
     for (let k = -1; k < 9; k++) { const id = Math.floor(g.dist / 90) + k, y = BY - (id * 90 - g.dist) + 0; if (y < -30 || y > H + 30) continue; const h1 = (id * 9301 + 49297) % 233280 / 233280, side = h1 < 0.5 ? 0 : 1, yi = Math.max(0, Math.min(NS - 1, Math.round((y + 10) / 10))), bx = side ? RX[yi] + 18 + h1 * 40 : LX[yi] - 18 - h1 * 40;
       if (bx < -20 || bx > W + 20) continue; const sz = 12 + h1 * 10; ctx.fillStyle = 'rgba(30,40,30,.18)'; ctx.beginPath(); ctx.ellipse(bx + 4, y + sz * 0.6, sz, sz * 0.4, 0, 0, 7); ctx.fill(); ctx.fillStyle = B[3]; ctx.beginPath(); ctx.arc(bx, y, sz, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(bx - sz * 0.3, y - sz * 0.35, sz * 0.5, 0, 7); ctx.fill(); }

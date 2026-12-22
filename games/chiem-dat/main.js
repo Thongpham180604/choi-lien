@@ -1,6 +1,6 @@
 // Chiếm Đất – rời vùng đất của mình vẽ một vòng rồi quay về để chiếm trọn phần bên trong. Cắt đuôi đối thủ để hạ gục, nhưng giữ đuôi mình cẩn thận!
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
-const W = 360, H = 600, N = 50, CS = 16, STEP = 0.115, WIN = 0.5;
+let W = 360, H = 600; const N = 50, CS = 16, STEP = 0.115, WIN = 0.5;
 const COLS = [['#7b68c8', '#c9bff0', '#a99be0'], ['#e8536f', '#f8c1cc', '#f08ea0'], ['#3fb47a', '#bfe8d1', '#86d1a8'], ['#f29c3c', '#fbd9b0', '#f6bb76']];
 const NAMES = [['Bạn', 'You'], ['Hồng', 'Rose'], ['Lá', 'Leaf'], ['Cam', 'Amber']];
 const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
@@ -26,6 +26,7 @@ function botTurn(g, u) { // AI đơn giản: ra ngoài vài bước, rẽ, rồi
   for (let d = 0; d < 4; d++) { const X = u.x + DX[d], Y = u.y + DY[d]; if (X >= 0 && Y >= 0 && X < N && Y < N && g.tr[Y * N + X] && g.tr[Y * N + X] !== id && d !== (u.dir + 2) % 4 && Math.random() < 0.7) want = d; }
   if (!safe(want)) { const ds = [0, 1, 2, 3].filter(safe); want = ds.length ? pick(ds) : want; } u.dir = want; }
 arcade({
+  fluid: { minH: 460, maxW: 640, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['home', '🏡', 'Đất tổ', 'Homestead', 'Vùng đất khởi đầu rộng hơn', 'Bigger starting land', 2, 80], ['shield', '🛡️', 'Khiên đuôi', 'Trail shield', 'Thoát chết 1 lần khi bị cắt đuôi', 'Survive one trail cut', 2, 200], ['fast', '👟', 'Lướt nhanh', 'Quick feet', 'Di chuyển nhanh hơn 6%', 'Move 6% faster', 2, 120]],
   coins: (score) => score / 20,
   W, H, modes: [['easy', 'Dễ (2 máy)', 'Easy (2 bots)'], ['hard', 'Khó (3 máy)', 'Hard (3 bots)']],
