@@ -46,7 +46,7 @@ void main(){ vUV=aUV; vTile=aTile; vW=aPos;
   // [tggfx] giải mã ánh sáng khối: aLight = nền + 8·(mức 0..36 + 64·màu)
   { float lc=floor(aLight/8.0); vLight=aLight-lc*8.0; float hu=floor(lc/64.0); float lv=(lc-hu*64.0)/36.0;
     vec3 hc = hu<0.5 ? vec3(1.0,0.66,0.34) : hu<1.5 ? vec3(0.32,0.78,1.0) : hu<2.5 ? vec3(1.0,0.36,0.88) : vec3(0.42,1.0,0.55);
-    vBL = hc*(lv*(0.55+0.95*lv)); }
+    vBL = hc*(lv*(0.45+0.75*lv)); }
 #ifdef FAST
   { vec3 rel=aPos-uCam; float dist=length(rel); float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); vFog=vec4(skyCol(rel/max(dist,1e-3)), fg*fg*(3.0-2.0*fg)); }
 #endif
@@ -638,7 +638,7 @@ export class Renderer {
       gl.uniformMatrix4fv(P.u.uVP, false, this.VP); gl.uniform3fv(P.u.uCam, this.cam);
       gl.uniform2f(P.u.uFogR, e.fogN, e.fogF); gl.uniform1f(P.u.uDay, e.day); gl.uniform3fv(P.u.uTint, e.tint); gl.uniform3fv(P.u.uVoid, e.bot);
       if (P.u.uTimeT) gl.uniform1f(P.u.uTimeT, this.time % 1000); // [world]
-      if (P.u.uBL) gl.uniform1f(P.u.uBL, e.night ? 1.9 : 0.7); // [tggfx] đèn rõ về đêm, nhẹ ban ngày
+      if (P.u.uBL) gl.uniform1f(P.u.uBL, e.night ? 1.35 : 0.55); // [tggfx] đèn rõ về đêm, nhẹ ban ngày
       if (P.u.uAOk) gl.uniform1f(P.u.uAOk, this.q === 0 ? 0.85 : 1); if (P.u.uPix) gl.uniform1f(P.u.uPix, this.q === 0 ? 0 : 1);
       this.skyU(P); if (this.gl2) this.litU(P); P.trans = -1;
       if (this.gl2) gl.uniform1i(P.u.uArr, 0); else gl.uniform1i(P.u.uAtlas, 0);
@@ -688,7 +688,7 @@ export class Renderer {
       const max = this.q === 0 ? 4 : 8, sx = world.sx, sz = world.sz, d = world.d, S = this.plS; S.length = 0;
       for (let k = 0; k < em.length; k++) { const i = em[k], l = LIGHT_LEM[d[i]]; if (l < 8) continue; const x = i % sx + 0.5, z = ((i / sx) | 0) % sz + 0.5, y = ((i / (sx * sz)) | 0) + 0.5; const dd = Math.abs(x - cam[0]) + Math.abs(y - cam[1]) + Math.abs(z - cam[2]); if (dd > 40) continue; S.push(dd, x, y, z, l, LIGHT_HUE[d[i]]); }
       const idx = []; for (let j = 0; j < S.length; j += 6) idx.push(j); idx.sort((a, b) => S[a] - S[b]);
-      const k0 = e.night ? 1.9 : 0.7; let n = 0;
+      const k0 = e.night ? 1.5 : 0.6; let n = 0;
       for (const j of idx) { if (n >= max) break; const o = n * 4, c = HUE_RGB[S[j + 5]]; this.plP[o] = S[j + 1]; this.plP[o + 1] = S[j + 2]; this.plP[o + 2] = S[j + 3]; this.plP[o + 3] = S[j + 4] - 2.5; const g = k0 * 0.55; this.plC[n * 3] = c[0] * g; this.plC[n * 3 + 1] = c[1] * g; this.plC[n * 3 + 2] = c[2] * g; n++; }
       this.npl = n; this.stamp = (this.stamp | 0) + 1;
     }

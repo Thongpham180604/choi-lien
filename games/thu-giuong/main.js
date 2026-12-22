@@ -379,7 +379,7 @@ class App {
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
       h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].refresh();
       if (this.shops[i].open && !p.alive) this.closeShop(i);
-      h.scoreboard(this.sbOn || (this.input.keys.has('Tab') && i === 0), g, p);
+      h.scoreboard(this.sbOn || (g.over && this.endT != null) || (this.input.keys.has('Tab') && i === 0), g, p); // [tggfx] bảng điểm hiện lúc kết trận
       if (((this.mmT = (this.mmT || 0) + dt) > 0.1)) h.minimap(g, p, this);
     });
     if (this.mmT > 0.1) this.mmT = 0;
