@@ -137,7 +137,7 @@ export class Hud {
   prompt(txt) { if (this.last.pr === txt) return; this.last.pr = txt; this.el.prompt.innerHTML = txt || ''; this.el.prompt.classList.toggle('on', !!txt); }
   // ---------- bản đồ nhỏ ----------
   minimap(g, p, app) {
-    const cv = this.el.mm, x = cv.getContext('2d'); const W = cv.width, f = W / 132;
+    const cv = this.el.mm, x = this.mmX || (this.mmX = cv.getContext('2d')); const W = cv.width, f = W / 132;
     if (!app.mmCanvas) return;
     const R = 44; // bán kính khối hiển thị
     x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.clip();

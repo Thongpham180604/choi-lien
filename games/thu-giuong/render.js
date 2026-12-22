@@ -39,9 +39,9 @@ uniform mat4 uVP; uniform float uTimeT;
 varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW; varying vec3 vBL;
 #ifdef FAST
 // [world] mức Mượt: sương mù tính theo đỉnh (đỡ phép tính màu trời cho từng điểm ảnh)
-uniform vec3 uCam; uniform vec2 uFogR;
+uniform vec3 uCam; uniform vec2 uFogR; uniform vec3 uTint; uniform float uDay; uniform float uBL;
 ${SKYF}
-varying vec4 vFog;
+varying vec4 vFog; varying vec3 vLF;
 #endif
 void main(){ vUV=aUV; vTile=aTile; vW=aPos;
   // [tggfx] giải mã ánh sáng khối: aLight = nền + 8·(mức 0..36 + 64·màu)
@@ -50,6 +50,8 @@ void main(){ vUV=aUV; vTile=aTile; vW=aPos;
     vBL = hc*(lv*(0.45+0.75*lv)); }
 #ifdef FAST
   { vec3 rel=aPos-uCam; float dist=length(rel); float fg=clamp((dist-uFogR.x)/(uFogR.y-uFogR.x),0.0,1.0); vFog=vec4(skyCol(rel/max(dist,1e-3)), fg*fg*(3.0-2.0*fg)); }
+  // [tg] mức Mượt: hệ số chiếu sáng (nền + đèn khối, nén phần chói) tính hết theo đỉnh → shader điểm ảnh chỉ còn 1 phép nhân
+  { vec3 lf=uTint*(vLight*uDay+0.08); lf+=vBL*uBL*(1.0-0.45*clamp(dot(lf,vec3(0.3333)),0.0,1.0)); vec3 hi=max(lf-vec3(0.85),vec3(0.0)); vLF=lf-hi+hi/(1.0+hi*2.2); }
 #endif
   // [world] ô động: thác nước (64) / dung nham (65) cuộn dọc
   if(abs(aTile-64.0)<0.5) vUV.y-=uTimeT*1.7; else if(abs(aTile-65.0)<0.5) vUV.y-=uTimeT*0.45;
@@ -71,7 +73,7 @@ ${LIT}
 ${SHF}
 varying vec2 vUV; varying float vTile; varying float vLight; varying vec3 vW; varying vec3 vBL;
 #ifdef FAST
-varying vec4 vFog;
+varying vec4 vFog; varying vec3 vLF;
 #endif
 void main(){
   vec3 rel=vW-uCam; float dist=length(rel);
@@ -100,11 +102,12 @@ void main(){
   vec3 col;
   if(vLight>1.5) col=c.rgb*(vLight-0.75);
   else {
+#ifdef FAST
+    col=c.rgb*vLF;
+#else
     vec3 lf;
 #ifdef GL2
-#ifdef FAST
-    lf=uTint*(vLight*uDay+0.08);
-#else
+    {
     if(uPix<0.5){ lf=uTint*(vLight*uDay+0.08); } else {
     vec3 n=cross(dFdx(vW),dFdy(vW)); vec3 an=abs(n); // [world] pháp tuyến chỉ tính ở mức Đẹp+ (mức Mượt không cần)
     n = an.y>=an.x && an.y>=an.z ? vec3(0.0,sign(n.y),0.0) : an.x>=an.z ? vec3(sign(n.x),0.0,0.0) : vec3(0.0,0.0,sign(n.z));
@@ -117,13 +120,14 @@ void main(){
     vec3 li = amb*ao + uSunC*ndl*sh*(0.55+0.45*ao);
     vec3 bp=floor(vW-n*0.5); float bh=fract(sin(dot(bp,vec3(12.9898,78.233,37.719)))*43758.5453);
     lf = li*uTint*uDay*(0.98+0.04*bh); }
-#endif
+    }
 #else
     lf=uTint*(vLight*uDay+0.08);
 #endif
     // [tggfx] vũng sáng ấm/màu quanh đèn – cộng vào hệ số chiếu sáng rồi nén phần vượt 0,9 (tường sát đèn không bị cháy trắng)
     lf+=vBL*uBL*(1.0-0.45*clamp(dot(lf,vec3(0.3333)),0.0,1.0)); vec3 hi=max(lf-vec3(0.85),vec3(0.0)); lf=lf-hi+hi/(1.0+hi*2.2);
     col=c.rgb*lf;
+#endif
   }
   float vd=clamp((20.0-vW.y)/22.0,0.0,1.0)*0.55;
   col=mix(col,uVoid,vd);
@@ -461,14 +465,17 @@ export class Renderer {
   }
   // [tggfx] cả đoạn trong 1 bộ đệm đỉnh + 1 bộ đệm chỉ số + 1 VAO (thứ tự đặc → lá → cây cỏ → trong suốt):
   // ít lệnh bind hơn, và ở mức Mượt phần đặc + lá vẽ chung 1 lệnh (2 dải chỉ số liền nhau)
-  uploadChunk(m) {
+  // [tg] đoạn dựng lại dùng lại bộ đệm/VAO cũ (bufferData ghi đè) + mảng gộp tạm dùng chung → không tạo/xoá bộ đệm GL, không rác bộ nhớ mỗi lần sửa khối
+  uploadChunk(m, old) {
     const parts = ['opq', 'cut', 'xp', 'trn']; let nv = 0, ni = 0;
     for (const k of parts) if (m[k]) { nv += m[k].v.length / 7; ni += m[k].i.length; }
-    if (!ni) return null;
-    if (nv > 65535) { const o = {}; for (const k of parts) o[k] = this.upload(m[k]); return o; }
-    const V = new Float32Array(nv * 7), I = new Uint16Array(ni); let vo = 0, io = 0; const o = {};
+    if (!ni || nv > 65535) { if (old) this.freeChunk(old); if (!ni) return null; const o = {}; for (const k of parts) o[k] = this.upload(m[k]); return o; }
+    if (!this.ucV || this.ucV.length < nv * 7) this.ucV = new Float32Array(Math.max(nv * 7, 7 * 8192)); if (!this.ucI || this.ucI.length < ni) this.ucI = new Uint16Array(Math.max(ni, 16384));
+    const V = this.ucV, I = this.ucI; let vo = 0, io = 0; const o = {};
     for (const k of parts) { const p = m[k]; if (!p) { o[k] = null; continue; } V.set(p.v, vo * 7); const base = vo; for (let j = 0; j < p.i.length; j++) I[io + j] = p.i[j] + base; o[k] = { n: p.i.length, off: io * 2 }; vo += p.v.length / 7; io += p.i.length; }
-    const sh = this.upload({ v: V, i: I, n: ni });
+    const Vs = V.subarray(0, nv * 7), Is = I.subarray(0, ni); let sh;
+    if (old && old.buf && old.buf.vb) { const gl = this.gl; this.noVao(); sh = old.buf; gl.bindBuffer(gl.ARRAY_BUFFER, sh.vb); gl.bufferData(gl.ARRAY_BUFFER, Vs, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, sh.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, Is, gl.STATIC_DRAW); sh.n = ni; old.buf = null; }
+    else { if (old) this.freeChunk(old); sh = this.upload({ v: Vs, i: Is, n: ni }); }
     for (const k of parts) if (o[k]) { o[k].vb = sh.vb; o[k].ib = sh.ib; o[k].vao = sh.vao; }
     o.buf = sh; return o;
   }
@@ -486,10 +493,10 @@ export class Renderer {
     for (const k of list) {
       if (n >= budget || (until && n >= 3 && performance.now() > until)) break; world.dirty.delete(k); n++;
       const cx = k % world.cx, cz = ((k / world.cx) | 0) % world.cz, cy = (k / (world.cx * world.cz)) | 0;
-      const old = this.chunks.get(k); if (old) this.freeChunk(old);
+      const old = this.chunks.get(k);
       const m = meshChunk(world, cx, cy, cz);
-      if (!m || (!m.opq && !m.trn && !m.cut && !m.xp)) { this.chunks.delete(k); continue; }
-      const u = this.uploadChunk(m); if (!u) { this.chunks.delete(k); continue; }
+      if (!m || (!m.opq && !m.trn && !m.cut && !m.xp)) { if (old) this.freeChunk(old); this.chunks.delete(k); continue; }
+      const u = this.uploadChunk(m, old); if (!u) { this.chunks.delete(k); continue; }
       u.x = cx * CS; u.y = cy * CS; u.z = cz * CS; this.chunks.set(k, u);
     }
     list.length = 0;

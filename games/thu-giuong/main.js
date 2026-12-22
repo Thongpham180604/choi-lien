@@ -682,11 +682,11 @@ class App {
     // [ui] cỡ chữ theo --u của khung nhìn (to hơn, dễ đọc trên máy lớn/điện thoại)
     const fs = Math.round((15.5 - Math.min(4.5, d / 7)) * u), k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
     let tg = p._tag; if (!tg || tg.key !== key) {
-      const cv = (tg && tg.cv) || document.createElement('canvas'); const g = cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
+      const cv = (tg && tg.cv) || document.createElement('canvas'); const g = (tg && tg.g) || cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
       const tw = Math.ceil(g.measureText(p.name).width + fs * 1.7), h = Math.round(fs * 1.5); cv.width = Math.ceil(tw * k); cv.height = Math.ceil(h * k); g.setTransform(k, 0, 0, k, 0, 0);
       const col = TEAMS[p.team].col; g.fillStyle = 'rgba(8,12,22,.62)'; rrect(g, 0, 0, tw, h, h / 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(fs * 0.62, h / 2, fs * 0.25, 0, 6.283); g.fill();
       g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name, tw / 2 + fs * 0.38, h / 2 + 0.5);
-      tg = p._tag = { key, cv, w: tw, h };
+      tg = p._tag = { key, cv, g, w: tw, h };
     }
     const h = tg.h, y0 = y - h / 2; c.drawImage(tg.cv, x - tg.w / 2, y0, tg.w, h);
     if (!ally || p.hp < p.maxHp) {
@@ -704,14 +704,14 @@ class App {
     const cr = gn.kind === 'crys'; const per = gn.per || (cr ? [0, 30, 22, 15] : [0, 55, 40, 28])[gn.tier || 1]; const f = 1 - Math.max(0, Math.min(1, gn.t / per));
     const k = this.d2 || 1, key = (cr ? 1 : 0) + '|' + gn.tier + '|' + Math.ceil(gn.t) + '|' + Math.round(f * 32) + '|' + k;
     let L = gn._lab; if (!L || L.key !== key) {
-      const cv = (L && L.cv) || document.createElement('canvas'), g = cv.getContext('2d'); const col = cr ? '#5ee9ff' : '#38e07b'; const lab = (cr ? T('Pha lê ', 'Crystal ') : T('Ngọc lục ', 'Emerald ')) + ['', 'I', 'II', 'III'][gn.tier];
+      const cv = (L && L.cv) || document.createElement('canvas'), g = (L && L.g) || cv.getContext('2d'); const col = cr ? '#5ee9ff' : '#38e07b'; const lab = (cr ? T('Pha lê ', 'Crystal ') : T('Ngọc lục ', 'Emerald ')) + ['', 'I', 'II', 'III'][gn.tier];
       g.font = '800 12px system-ui,sans-serif'; const W = Math.ceil(Math.max(64, g.measureText(lab).width + 10)), H = 38; cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k);
       g.setTransform(k, 0, 0, k, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const cx = W / 2, cy = 9;
       g.font = '800 12px system-ui,sans-serif'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 3; g.fillStyle = col; g.strokeText(lab, cx, cy); g.fillText(lab, cx, cy);
       const ry = cy + 17; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.arc(cx - 16, ry, 6, 0, 6.283); g.stroke();
       g.strokeStyle = col; g.beginPath(); g.arc(cx - 16, ry, 6, -1.5708, -1.5708 + f * 6.283); g.stroke();
       g.font = '700 11px system-ui,sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.7)'; const tt = Math.ceil(gn.t) + 's'; g.textAlign = 'left'; g.strokeText(tt, cx - 7, ry); g.fillText(tt, cx - 7, ry);
-      L = gn._lab = { key, cv, w: W, h: H };
+      L = gn._lab = { key, cv, g, w: W, h: H };
     }
     c.drawImage(L.cv, x - L.w / 2, y - 9, L.w, L.h);
   }
