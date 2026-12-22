@@ -113,13 +113,14 @@ export function run(G) {
       rot = SIDE[want] - SIDE[G.p1Side || 'left'];
       ry += hud * 0.6; rh -= hud * 0.6;
     } else {
-      const sz = G.fitWorld ? G.fitWorld(rw / Math.max(1, rh), portrait, touchUI) : G.world; wW = sz.w; wH = sz.h;
       ry += hud; rh -= hud;
       if (touchUI && portrait) { // phần dưới dành cho nút bấm
         const ch = Math.max(180, Math.min(330, Hh * 0.36));
         ctrlRect = { x: 0, y: Hh - ch, w: W, h: ch };
         rh = Hh - ch - ry;
       }
+      // tỉ lệ khung còn lại (đã trừ thanh điểm + vùng nút) → thế giới lấp kín phần nhìn thấy, không còn dải nhỏ phía trên
+      const sz = G.fitWorld ? G.fitWorld(rw / Math.max(1, rh), portrait, false) : G.world; wW = sz.w; wH = sz.h;
     }
     const c = Math.abs(Math.cos(rot)) > 0.5, vw = c ? wW : wH, vh = c ? wH : wW;
     const s = Math.min(rw / vw, rh / vh);
@@ -353,8 +354,12 @@ export function run(G) {
     const lines = (r.lines || []).slice();
     if (r.ok && (r.stars || 0) > prev) lines.push('⭐ ' + T('Sao mới: ', 'New stars: ') + '★'.repeat(r.stars) + '☆'.repeat(3 - r.stars));
     if (r.ok && lv + 1 < G.levels.length && !prev) lines.push('🔓 ' + T('Mở màn ', 'Unlocked level ') + (lv + 2));
-    setTimeout(() => H.gameOver({ won: !!r.ok, title: r.ok ? T('Giao bánh thành công!', 'Cake delivered!') : T('Bánh rơi mất rồi!', 'The cake fell!'), score: st.pts, mode: 'cpu', record: !!r.ok, lines, format: (v) => v + ' ★' }), 250);
-    if (r.ok && cfg.level < G.levels.length - 1) { cfg.level++; save(); }
+    const hasNext = r.ok && lv + 1 < G.levels.length;
+    const okT = G.coopWinTitle || [T('Hoàn thành màn!', 'Level complete!')], badT = G.coopFailTitle || [T('Thất bại rồi!', 'Level failed!')];
+    // màn thắng (chưa phải màn cuối) → nút chính "Màn tiếp"; "Chơi lại màn" chơi lại đúng màn vừa xong
+    setTimeout(() => H.gameOver({ won: !!r.ok, title: r.ok ? T(...okT) : T(...badT), score: st.pts, mode: 'cpu', record: !!r.ok, lines, format: (v) => v + ' ★',
+      next: hasNext ? () => { cfg.level = lv + 1; save(); startMatch(); } : undefined }), 250);
+    if (hasNext) { cfg.level = lv + 1; save(); }
   }
 
   // ----- vòng lặp -----
@@ -638,7 +643,7 @@ export function run(G) {
   function hideMenu() { menu.hidden = true; back.hidden = false; }
   addEventListener('keydown', (e) => { if (phase === 'menu' && !menu.hidden && (e.code === 'Enter' || e.code === 'Space') && document.activeElement === document.body) { e.preventDefault(); startMatch(); } });
 
-  H.on('restart', () => { if (phase === 'over' || phase === 'menu') showMenu(); else if (match) { const keep = cfg; cfg = match.cfg; startMatch(); cfg = keep; } });
+  H.on('restart', () => { if (phase === 'menu' || !match) showMenu(); else { const keep = cfg; cfg = match.cfg; startMatch(); cfg = keep; } });
   H.onBack(() => { if (phase !== 'menu' && phase !== 'over') return undefined; if (phase === 'over') { showMenu(); return true; } return false; });
   H.on('safearea', () => computeView());
   new ResizeObserver(resize).observe(area); addEventListener('resize', resize);
@@ -651,6 +656,7 @@ export function run(G) {
     start(o) { Object.assign(cfg, o || {}); startMatch(); }, menu: showMenu,
     skipCount() { if (phase === 'count') tPh = 0.0001; },
     win(i = 0) { if (match) { match.wins[i] = match.cfg.first - 1; roundOver(i); tPh = 0.01; } },
+    coopWin(stars = 3) { if (match && G.coop) { roundOver({ ok: true, stars, lines: [] }); tPh = 0.01; } },
     unlockAll() { st.pts = 999; st.beat = [1, 1, 1, 1]; for (let i = 0; i < (G.levels || []).length; i++) st.lv[i] = 3; save(); buildMenu(); },
     w2s, s2w, fx, G
   };

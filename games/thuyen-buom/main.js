@@ -237,7 +237,8 @@ async function finishRace() {
   P.save();
   Hub.saveScore(VENUES.reduce((s, v, i) => s + (P.res[i] || 0), 0), { mode: 'cup' });
   if (myPlace === 0) { sfx.win(); sfx.cheer(0.35); }
-  const res = await result({ kicker: vName(V) + ' · ' + T('Tổng kết giải', 'Regatta final'), title: myPlace === 0 ? T('VÔ ĐỊCH GIẢI!', 'REGATTA CHAMPION!') : myPlace < 3 ? T('Lên bục ', 'Podium ') + ['', '🥈', '🥉'][myPlace] : T('Hạng ', 'Place ') + (myPlace + 1), stars: medal, win: myPlace === 0, rows: srows, coins: coins + bonus, buttons: [{ id: 'menu', label: T('Tiếp tục ▶', 'Continue ▶'), primary: true }, { id: 'again', label: T('Thi lại giải', 'Retry regatta') }] });
+  const res = await result({ kicker: vName(V) + ' · ' + T('Tổng kết giải', 'Regatta final'), title: myPlace === 0 ? T('VÔ ĐỊCH GIẢI!', 'REGATTA CHAMPION!') : myPlace < 3 ? T('Lên bục ', 'Podium ') + ['', '🥈', '🥉'][myPlace] : T('Hạng ', 'Place ') + (myPlace + 1), stars: medal, win: myPlace === 0, rows: srows, coins: coins + bonus, buttons: r.vi < VENUES.length - 1 && venueOpen(r.vi + 1, P.res) ? [{ id: 'next', label: T('Giải tiếp ▶', 'Next event ▶'), primary: true }, { id: 'again', label: T('Thi lại giải', 'Retry regatta') }, { id: 'menu', label: 'Menu' }] : [{ id: 'menu', label: T('Tiếp tục ▶', 'Continue ▶'), primary: true }, { id: 'again', label: T('Thi lại giải', 'Retry regatta') }] });
+  if (res === 'next') return startRace('career', r.vi + 1, 0);
   return res === 'again' ? startRace('career', r.vi, 0) : toMenu();
 }
 const fmtT = (s) => { const m = Math.floor(s / 60), x = s - m * 60; return m + ':' + (x < 10 ? '0' : '') + x.toFixed(1); };

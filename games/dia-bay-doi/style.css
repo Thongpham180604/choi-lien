@@ -80,3 +80,5 @@ html, body { background: #120f26; }
 }
 @media (max-width: 380px) { .dm-hero { width: 84px; height: 63px; } .dm-ht h1 { font-size: 1.2rem; } .dm-sb { min-width: 60px; font-size: .84rem; } }
 
+@media (min-width: 900px) and (min-height: 620px) { .dm-card { zoom: 1.2; } }
+@media (min-width: 1300px) and (min-height: 760px) { .dm-card { zoom: 1.3; } }

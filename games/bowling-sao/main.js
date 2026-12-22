@@ -208,7 +208,8 @@ async function finishGame() {
   P.coins += coins; P.save();
   if (win) { sfx.win(); sfx.cheer(0.3); } else sfx.lose();
   const rows = res.map((o) => [o.p.name, String(o.s)]);
-  const r = await result({ kicker, title, stars, win, big: String(s), sub: T('Kỷ lục: ', 'Best: ') + P.best, rows: G.kind === 'career' ? rows : [[T('Strike', 'Strikes'), String(me.p.rolls.filter((v, i) => v === 10).length)]], coins, buttons: [{ id: 'again', label: T('Chơi lại ▶', 'Play again ▶'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  const r = await result({ kicker, title, stars, win, big: String(s), sub: T('Kỷ lục: ', 'Best: ') + P.best, rows: G.kind === 'career' ? rows : [[T('Strike', 'Strikes'), String(me.p.rolls.filter((v, i) => v === 10).length)]], coins, buttons: G.kind === 'career' && win && G.lvl < OPP.length - 1 ? [{ id: 'next', label: T('Đối thủ tiếp ▶', 'Next opponent ▶'), primary: true }, { id: 'again', label: T('Đấu lại', 'Replay') }, { id: 'menu', label: 'Menu' }] : [{ id: 'again', label: T('Chơi lại ▶', 'Play again ▶'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  if (r === 'next') return start('career', { lvl: G.lvl + 1 });
   return r === 'again' ? start(G.kind, { lvl: G.lvl }) : toMenu();
 }
 async function finishChallenge() {

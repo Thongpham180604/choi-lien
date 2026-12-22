@@ -44,13 +44,13 @@ export function stage(opt = {}) {
   S.begin = function () { ctx.setTransform(S.k * S.dpr, 0, 0, S.k * S.dpr, 0, 0); S._ui = S.ui; S.ui = []; };
   // chạm/chuột (nhiều điểm) → toạ độ logic
   const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * S.W, (e.clientY - r.top) / r.height * S.H]; };
-  const hitUI = (x, y) => { for (let i = S._ui.length - 1; i >= 0; i--) { const b = S._ui[i]; if (!b.disabled && x >= b.x - b.pad && x <= b.x + b.w + b.pad && y >= b.y - b.pad && y <= b.y + b.h + b.pad) return b; } return null; };
+  const hitUI = (x, y) => { for (let i = S._ui.length - 1; i >= 0; i--) { const b = S._ui[i]; if (!b.disabled && x >= b.x - (b.pad || 0) && x <= b.x + b.w + (b.pad || 0) && y >= b.y - (b.pad || 0) && y <= b.y + b.h + (b.pad || 0)) return b; } return null; };
   S.handlers = {}; const ptrs = new Map();
   cv.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return; e.preventDefault(); S.kbd = false;
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
     const [x, y] = at(e), b = hitUI(x, y);
-    if (b) { ptrs.set(e.pointerId, { ui: b.id }); S.press = b.id; return; }
+    if (b) { ptrs.set(e.pointerId, { ui: b.id, x0: x, y0: y }); S.press = b.id; return; }
     ptrs.set(e.pointerId, { x0: x, y0: y, t0: performance.now() });
     if (!Hub.paused) S.handlers.down && S.handlers.down(x, y, e.pointerId, e);
   });
@@ -63,7 +63,11 @@ export function stage(opt = {}) {
   const up = (e) => {
     const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
     const [x, y] = at(e);
-    if (p.ui) { S.press = null; const b = hitUI(x, y); if (b && b.id === p.ui && e.type === 'pointerup') { tap(); b.on && b.on(); } return; }
+    if (p.ui) { // nhả tay: chấp nhận cả khi ngón tay trượt nhẹ khỏi nút (tránh phải bấm nhiều lần trên điện thoại)
+      S.press = null; if (e.type !== 'pointerup') return;
+      const b = S._ui.find((q) => q.id === p.ui && !q.disabled), sl = 18;
+      if (b && ((x >= b.x - (b.pad || 0) - sl && x <= b.x + b.w + (b.pad || 0) + sl && y >= b.y - (b.pad || 0) - sl && y <= b.y + b.h + (b.pad || 0) + sl) || Math.hypot(x - p.x0, y - p.y0) < 14)) { tap(); b.on && b.on(); }
+      return; }
     S.handlers.up && S.handlers.up(x, y, e.pointerId, e, p);
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
@@ -363,7 +367,8 @@ export function levelGrid(S, L, x, y, w, h, sel, onPick, o = {}) {
 }
 // Thẻ kết quả vẽ trên canvas (màn chiến dịch): sao, điểm, nút Tiếp/Chơi lại/Menu
 export function resultCard(S, r, t) {
-  const ctx = S.ctx, w = Math.min(340, S.W - 32), lines = r.lines || [], h = 214 + lines.length * 22, x = (S.W - w) / 2, k = ease.back(clamp(t / 0.45, 0, 1)), y = S.H / 2 - h / 2 + (1 - k) * 60;
+  const nx = (r.buttons || []).find((b) => b.id === 'r-next'), extra = nx ? 64 : 0;
+  const ctx = S.ctx, w = Math.min(360, S.W - 28), lines = r.lines || [], h = 220 + lines.length * 22 + extra, x = (S.W - w) / 2, k = ease.back(clamp(t / 0.45, 0, 1)), y = S.H / 2 - h / 2 + (1 - k) * 60;
   ctx.fillStyle = 'rgba(6,5,16,' + (0.55 * clamp(t / 0.3, 0, 1)) + ')'; ctx.fillRect(0, 0, S.W, S.H);
   ctx.save(); ctx.globalAlpha = clamp(t / 0.25, 0, 1);
   S.panel(x, y, w, h, { r: 22, fill: 'rgba(24,20,48,.96)', line: 'rgba(255,255,255,.14)' });
@@ -372,8 +377,10 @@ export function resultCard(S, r, t) {
   if (r.stars != null) for (let i = 0; i < 3; i++) { const kk = ease.back(clamp((t - 0.35 - i * 0.18) / 0.3, 0, 1)), sx = S.W / 2 + (i - 1) * 50, sy = y + 100 - (i === 1 ? 8 : 0); ctx.save(); ctx.translate(sx, sy); ctx.scale(kk || 0.001, kk || 0.001); star(ctx, 0, 0, 20, 'rgba(255,255,255,.12)'); if (i < r.stars) star(ctx, 0, 0, 20, '#ffcf4a', '#b9790d'); ctx.restore(); }
   S.text(r.score, S.W / 2, y + 142, { size: 30, color: '#fff', weight: 900 });
   lines.forEach((l, i) => S.text(l, S.W / 2, y + 168 + i * 22, { size: 13, color: 'rgba(255,255,255,.78)', weight: 700, maxW: w - 30 }));
-  const by = y + h - 60, bs = r.buttons || [];
+  // nút "Màn tiếp" (nếu có) to, nổi bật, chiếm cả hàng trên; các nút còn lại (Chơi lại / Menu) nhỏ hơn ở hàng dưới
+  if (nx) S.btn(Object.assign({}, nx, { x: x + 16, y: y + h - 124, w: w - 32, h: 56, r: 16, size: 19, label: /^(Tiếp|Next)$/.test(nx.label) ? T('Màn tiếp', 'Next level') : nx.label, def: true }));
+  const by = y + h - 62, bs = (r.buttons || []).filter((b) => b !== nx).map((b) => (nx ? Object.assign({}, b, { def: false }) : b));
   const bw = (w - 32 - (bs.length - 1) * 10) / bs.length;
-  bs.forEach((b, i) => S.btn(Object.assign({ x: x + 16 + i * (bw + 10), y: by, w: bw, h: 46, r: 14, size: 15 }, b)));
+  bs.forEach((b, i) => S.btn(Object.assign({ x: x + 16 + i * (bw + 10), y: by, w: bw, h: 48, r: 14, size: 15 }, b)));
   ctx.restore();
 }

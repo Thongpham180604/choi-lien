@@ -100,3 +100,5 @@ html, body { background: #120f26; }
 .fit-on .lvbar { font-size: clamp(.92rem, .52rem + 1vmin, 1.24rem); }
 .fit-on .lvbar span { min-width: clamp(70px, 9vmin, 120px); }
 /* ==== /w16 fit ==== */
+@media (min-width: 900px) and (min-height: 620px) { .dm-card { zoom: 1.2; } }
+@media (min-width: 1300px) and (min-height: 760px) { .dm-card { zoom: 1.3; } }

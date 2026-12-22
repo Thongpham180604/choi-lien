@@ -225,7 +225,8 @@ async function finishMeet() {
   if (rk === 1) { ach('champ'); if (meet.lvl === 2) ach('world'); }
   if (me.pts > P.best) P.best = me.pts; P.save();
   Hub.saveScore(me.pts, { mode: 'champ' });
-  const res = await result({ kicker: T('Đại hội ', 'Championship: ') + T(CHAMPS[meet.lvl].name, CHAMPS[meet.lvl].name_en), title: medal ? [T('HUY CHƯƠNG VÀNG!', 'GOLD MEDAL!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương đồng!', 'Bronze medal!')][medal - 1] : T('Hạng ', 'Place ') + rk, stars: medal ? 4 - medal : 0, big: fmt(me.pts), rows, coins: Math.round(coins), win: medal > 0, buttons: [{ id: 'again', label: T('Thi lại', 'Again'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  const res = await result({ kicker: T('Đại hội ', 'Championship: ') + T(CHAMPS[meet.lvl].name, CHAMPS[meet.lvl].name_en), title: medal ? [T('HUY CHƯƠNG VÀNG!', 'GOLD MEDAL!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương đồng!', 'Bronze medal!')][medal - 1] : T('Hạng ', 'Place ') + rk, stars: medal ? 4 - medal : 0, big: fmt(me.pts), rows, coins: Math.round(coins), win: medal > 0, buttons: rk === 1 && meet.lvl < CHAMPS.length - 1 ? [{ id: 'next', label: T('Đại hội tiếp ▶', 'Next championship ▶'), primary: true }, { id: 'again', label: T('Thi lại', 'Again') }, { id: 'menu', label: 'Menu' }] : [{ id: 'again', label: T('Thi lại', 'Again'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  if (res === 'next') return startMeet('champ', { lvl: meet.lvl + 1 });
   return res === 'again' ? startMeet('champ', { lvl: meet.lvl }) : toMenu();
 }
 // ---------- Màn chờ ----------
@@ -269,7 +270,7 @@ function drawAthlete(c, x, y, s, col, pose, ph, extra = {}) {
 }
 function render() {
   const c = ST.ctx, W = ST.W, H = ST.H; ST.reset();
-  const ppm = clamp(Math.min(W / 22, H / 9), 16, 60);
+  const ppm = clamp(ST.portrait ? Math.min(W / 13, H / 15) : Math.min(W / 22, H / 9), 16, 60);
   const camX = mode === 'play' && ev ? (ev.kind === 'run' ? ev.camX : fieldCam()) : demo.x;
   const groundY = H * (ST.portrait ? 0.62 : 0.66);
   // khán đài

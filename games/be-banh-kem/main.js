@@ -135,7 +135,7 @@ function drawWorld(c, S, t, m) {
 }
 let idleS = null;
 run({
-  coop: true, levels: LEVELS, world: { w: 1600, h: 900 }, orient: 'fit', colors: COL, bg: '#2a1a24', maxDpr: 2, countdown: 1.8, endPause: 2.2, bpm: 104,
+  coop: true, levels: LEVELS, coopWinTitle: ['Giao bánh thành công!', 'Cake delivered!'], coopFailTitle: ['Bánh rơi mất rồi!', 'The cake fell!'], world: { w: 1600, h: 900 }, orient: 'fit', colors: COL, bg: '#2a1a24', maxDpr: 2, countdown: 1.8, endPause: 2.2, bpm: 104,
   fitWorld: (asp, portrait, touch) => { const a = portrait && touch ? asp / 0.62 : asp; if (a >= 1.25) { VW = 1600; VH = 900; } else { VW = 1150; VH = Math.round(Math.min(1500, 1150 / Math.max(0.6, a))); } return { w: VW, h: VH }; },
   tag: ['Hai đầu bếp khiêng chung khay bánh kem – phối hợp để bánh không đổ!', 'Two chefs carry one cake tray – teamwork keeps it from falling!'],
   hintKeys: ['P1: A D đi · W S nâng/hạ tay · Space nhảy  |  P2: ← → · ↑ ↓ · Enter', 'P1: A D walk · W S raise/lower · Space jump  |  P2: ← → · ↑ ↓ · Enter'],

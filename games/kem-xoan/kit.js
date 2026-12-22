@@ -137,9 +137,12 @@ export function app(h) {
   const area = document.getElementById('area'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const S = { W: 300, H: 500, dpr: 1, t: 0, shake: 0, ctx, cv, pointers: new Map(), mx: -1, my: -1, hover: null };
   function resize() {
-    const r = area.getBoundingClientRect(); const W = Math.max(200, Math.floor(r.width)), H = Math.max(200, Math.floor(r.height));
+    const r = area.getBoundingClientRect(); const cw = Math.max(200, Math.floor(r.width)), ch = Math.max(200, Math.floor(r.height));
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    S.W = W; S.H = H; S.dpr = dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    // màn lớn (iPad, máy tính): phóng cả giao diện lên (u > 1) để nút, chữ, bàn chơi to rõ thay vì nhỏ giữa khoảng trống
+    const u = clamp(Math.min(cw, ch) / 560, 1, 1.45); S.ui = u;
+    const W = cw / u, H = ch / u;
+    S.W = W; S.H = H; S.dpr = dpr * u; cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     h.resize && h.resize(W, H);
   }
   new ResizeObserver(resize).observe(area); addEventListener('resize', resize); resize();
@@ -149,7 +152,7 @@ export function app(h) {
     const hot = !Hub.isTouch && hotAt(x, y, w, h2);
     const isP = pressed && pressed.id === id;
     const m = ctx.getTransform(), k = 1 / S.dpr;
-    nextBtns.push({ id, x: (m.a * x + m.c * y + m.e) * k, y: (m.b * x + m.d * y + m.f) * k, w: w * m.a * k, h: h2 * m.d * k, disabled: opts.disabled, pad: opts.pad ?? 4 });
+    nextBtns.push({ id, x: (m.a * x + m.c * y + m.e) * k, y: (m.b * x + m.d * y + m.f) * k, w: w * m.a * k, h: h2 * m.d * k, disabled: opts.disabled, pad: opts.pad ?? 7 });
     ctx.save(); if (isP) { ctx.translate(x + w / 2, y + h2 / 2); ctx.scale(0.95, 0.95); ctx.translate(-x - w / 2, -y - h2 / 2); }
     draw(ctx, x, y, w, h2, { hot, pressed: isP, disabled: opts.disabled }); ctx.restore();
     if (clicked.has(id)) { clicked.delete(id); return !opts.disabled; }
@@ -158,13 +161,13 @@ export function app(h) {
   S.press = (id) => clicked.add(id);
   function hotAt(x, y, w, h2) { const m = ctx.getTransform(), k = 1 / S.dpr, X = (m.a * x + m.e) * k, Y = (m.d * y + m.f) * k; return S.mx >= X && S.mx <= X + w * m.a * k && S.my >= Y && S.my <= Y + h2 * m.d * k; }
   // vẽ một khối thiết kế cỡ dw×dh, thu nhỏ vừa khung (nút bên trong vẫn bấm đúng)
-  S.fit = function (dw, dh, fn, margin = 12) { const s = Math.min(1, (S.W - margin * 2) / dw, (S.H - margin * 2 - Hub.safe.t - Hub.safe.b) / dh); ctx.save(); ctx.translate(S.W / 2, S.H / 2 + (Hub.safe.t - Hub.safe.b) / 2); ctx.scale(s, s); ctx.translate(-dw / 2, -dh / 2); fn(ctx, dw, dh, s); ctx.restore(); };
+  S.fit = function (dw, dh, fn, margin = 12) { const s = Math.min(Math.max(1, Math.min(1.5, Math.min(S.W, S.H) / 520)), (S.W - margin * 2) / dw, (S.H - margin * 2 - Hub.safe.t - Hub.safe.b) / dh); ctx.save(); ctx.translate(S.W / 2, S.H / 2 + (Hub.safe.t - Hub.safe.b) / 2); ctx.scale(s, s); ctx.translate(-dw / 2, -dh / 2); fn(ctx, dw, dh, s); ctx.restore(); };
   const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * S.W / r.width, (e.clientY - r.top) * S.H / r.height]; };
   function hitBtn(x, y) { for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - b.pad && x <= b.x + b.w + b.pad && y >= b.y - b.pad && y <= b.y + b.h + b.pad) return b; } return null; }
   cv.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
     const [x, y] = at(e); S.mx = x; S.my = y; const b = hitBtn(x, y);
-    if (b && !b.disabled) { pressed = { id: b.id, pid: e.pointerId, b }; snd.click(); Hub.vibrate && Hub.vibrate(6); return; }
+    if (b && !b.disabled) { pressed = { id: b.id, pid: e.pointerId, b, sx: x, sy: y }; snd.click(); Hub.vibrate && Hub.vibrate(6); return; }
     S.pointers.set(e.pointerId, { x, y, sx: x, sy: y }); h.down && h.down(x, y, e);
   });
   cv.addEventListener('pointermove', (e) => {
@@ -175,7 +178,7 @@ export function app(h) {
   });
   const upH = (e) => {
     const [x, y] = at(e);
-    if (pressed && pressed.pid === e.pointerId) { const b = pressed.b; if (e.type === 'pointerup' && x >= b.x - 12 && x <= b.x + b.w + 12 && y >= b.y - 12 && y <= b.y + b.h + 12) clicked.add(b.id); pressed = null; return; }
+    if (pressed && pressed.pid === e.pointerId) { const b = pressed.b; if (e.type === 'pointerup' && ((x >= b.x - 18 && x <= b.x + b.w + 18 && y >= b.y - 18 && y <= b.y + b.h + 18) || Math.hypot(x - pressed.sx, y - pressed.sy) < 14)) clicked.add(b.id); pressed = null; return; }
     if (!S.pointers.has(e.pointerId)) return; S.pointers.delete(e.pointerId); h.up && h.up(x, y, e);
   };
   cv.addEventListener('pointerup', upH); cv.addEventListener('pointercancel', upH);

@@ -2,7 +2,7 @@
 import { Hub, T, $, clamp, lerp, rand, pick, approach, easeOut, easeBack, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, shade, ui as mkUI, esc, moveBox, fmtTime } from './kit.js';
 import { TS, SOLID, SPK_U, SPK_D, SPK_L, SPK_R, CRUMBLE, WORLDS, PER_WORLD, generate, levelOpts } from './gen.js';
 
-const S = stage({ minW: 400, minH: 360 });
+const S = stage({ minW: 360, minH: 300 });
 const ctx = S.ctx;
 const K = keyboard(), GP = gamepads(), F = fx();
 const U = mkUI($('ui'));
