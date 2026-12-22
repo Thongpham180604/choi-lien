@@ -7,6 +7,9 @@ const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a
 export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
   const C = canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H }), P = particles(), W = cfg.W, H = cfg.H;
+  // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
+  { let told = false; const tip = () => { if (told || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
+    setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;

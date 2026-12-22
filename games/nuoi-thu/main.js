@@ -53,7 +53,7 @@ idle({
     // bé mây
     const m = mood(st), cy = 300 + Math.sin(ui.t * 2) * 6 * (st.asleep ? 0.3 : 1), sz = [26, 44, 56, 66, 72][sg];
     ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.ellipse(W / 2, 400, sz * 1.1, 10, 0, 0, 7); ctx.fill();
-    if (sg === 0) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d6cff0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, cy + 40, 46, 58, Math.sin(ui.t * 3) * 0.05, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f6c6d8'; ctx.beginPath(); ctx.arc(W / 2 - 14, cy + 30, 8, 0, 7); ctx.arc(W / 2 + 18, cy + 56, 6, 0, 7); ctx.fill(); text(ctx, T('Chăm sóc để trứng nở!', 'Care for it to hatch!'), W / 2, cy + 128, 12, '#655e85', 'center', 800); }
+    if (sg === 0) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d6cff0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, cy + 40, 46, 58, Math.sin(ui.t * 3) * 0.05, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f6c6d8'; ctx.beginPath(); ctx.arc(W / 2 - 14, cy + 30, 8, 0, 7); ctx.arc(W / 2 + 18, cy + 56, 6, 0, 7); ctx.fill(); text(ctx, T('Chăm sóc để trứng nở!', 'Care for it to hatch!'), W / 2, 418, 12, '#655e85', 'center', 800); }
     else cloud(ctx, W / 2, cy, sz, COL[st.col], m, st.asleep, ui.chew, sg === 4 ? ui.t : null);
     if (st.hat && sg) text(ctx, HAT[st.hat][0], W / 2 + sz * 0.15, cy - sz * 0.95, sz * 0.75, '#000', 'center', 400);
     if (st.clean < 30 && sg) { for (let i = 0; i < 3; i++) text(ctx, '〰', W / 2 - 30 + i * 30, cy - sz - 14 + Math.sin(ui.t * 3 + i) * 4, 14, '#9b7350', 'center', 900); }

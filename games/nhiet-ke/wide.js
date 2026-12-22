@@ -17,7 +17,9 @@ export function wideCanvas(W, H, o) {
   function placeBar() {
     if (!bar) return;
     const st = bar.style;
-    if (!v.wide || !bar.childElementCount) { st.position = st.left = st.top = st.width = st.zIndex = st.maxWidth = st.flexDirection = st.transform = ''; return; }
+    const kids = Array.prototype.slice.call(bar.children);
+    if (!v.wide || !bar.childElementCount) { st.position = st.left = st.top = st.width = st.zIndex = st.maxWidth = st.flexDirection = st.transform = ''; kids.forEach((k) => { k.style.flexDirection = ''; }); return; }
+    kids.forEach((k) => { k.style.flexDirection = 'row'; });
     const r = cv.getBoundingClientRect(), a = app.getBoundingClientRect(), s = v.s;
     st.position = 'absolute'; st.zIndex = '3'; st.flexDirection = 'row'; st.maxWidth = Math.floor((S - 16) * s) + 'px'; st.width = st.maxWidth;
     st.left = Math.round(r.left - a.left + (W + 8) * s) + 'px'; st.top = Math.round(r.top - a.top + (top + 14) * s) + 'px';

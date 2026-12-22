@@ -8,6 +8,9 @@ const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v)
 export const COLS = ['#7b68c8', '#e8536f'];
 export function turns(cfg) {
   const C = canvas(cfg.W, cfg.H), P = particles(), W = cfg.W, H = cfg.H, mode0 = cfg.aimMode || 'pull';
+  // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
+  { let told = false; const tip = () => { if (told || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
+    setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', cur = 0, tg = 0, bannerT = 0, msg = '', sub = '', banner = 0, startedOnce = false, aiT = 0, aiFrom = null, aiTo = null, nextP = 0, holding = false, ptrHeld = false, drag = null, aim = {};
