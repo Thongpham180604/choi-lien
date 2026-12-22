@@ -32,7 +32,10 @@ export const QPOOL = [
   { id: 'hard', vi: 'Thắng {n} trận ở độ khó Đại sư trở lên', en: 'Win {n} match on Master or harder', n: 1, g: 200 },
   { id: 'squad', vi: 'Thắng {n} trận Một chọi đội', en: 'Win {n} Squad fights', n: 2, g: 170 },
   { id: 'surv', vi: 'Trụ tới đợt {n} trong Sinh tồn', en: 'Reach wave {n} in Survival', n: 6, g: 160, max: 1 },
-  { id: 'wst', vi: 'Thắng liền {n} trận không thua', en: 'Win {n} matches in a row', n: 3, g: 180, max: 1 }
+  { id: 'wst', vi: 'Thắng liền {n} trận không thua', en: 'Win {n} matches in a row', n: 3, g: 180, max: 1 },
+  { id: 'exp', vi: 'Vượt {n} tầng Viễn chinh', en: 'Clear {n} Expedition floors', n: 4, g: 170 },
+  { id: 'forge', vi: 'Rèn / tẩy luyện trang bị {n} lần', en: 'Forge or reroll gear {n} times', n: 3, g: 130 },
+  { id: 'salv', vi: 'Phân giải {n} trang bị', en: 'Salvage {n} pieces of gear', n: 4, g: 110 }
 ];
 // nhiệm vụ tuần: mục tiêu lớn, thưởng ≈ 3 nhiệm vụ ngày
 export const WPOOL = [
@@ -50,7 +53,10 @@ export const WPOOL = [
   { id: 'modes', vi: 'Thắng ở {n} chế độ khác nhau', en: 'Win in {n} different modes', n: 4, g: 550 },
   { id: 'combo', vi: 'Đạt combo {n} đòn', en: 'Land a {n}-hit combo', n: 25, g: 500, max: 1 },
   { id: 'wst', vi: 'Thắng liền {n} trận không thua', en: 'Win {n} matches in a row', n: 6, g: 600, max: 1 },
-  { id: 'surv', vi: 'Trụ tới đợt {n} trong Sinh tồn', en: 'Reach wave {n} in Survival', n: 12, g: 500, max: 1 }
+  { id: 'surv', vi: 'Trụ tới đợt {n} trong Sinh tồn', en: 'Reach wave {n} in Survival', n: 12, g: 500, max: 1 },
+  { id: 'exp', vi: 'Vượt {n} tầng Viễn chinh', en: 'Clear {n} Expedition floors', n: 25, g: 600 },
+  { id: 'forge', vi: 'Rèn / tẩy luyện trang bị {n} lần', en: 'Forge or reroll gear {n} times', n: 15, g: 500 },
+  { id: 'gearE', vi: 'Nhận {n} trang bị Sử thi trở lên', en: 'Obtain {n} Epic-or-better items', n: 2, g: 650 }
 ];
 export const DAILY_BONUS = 150, WEEKLY_BONUS = 400;
 const QI = Object.fromEntries(QPOOL.map((q) => [q.id, q])), WI = Object.fromEntries(WPOOL.map((q) => [q.id, q]));

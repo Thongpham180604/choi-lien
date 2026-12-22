@@ -19,12 +19,12 @@ function beastWeapon(sp) { const B = BEASTS[sp]; return { id: 'beast_' + sp, kin
 // Tạo đấu sĩ. o: { team, x, w, s, slv: {id: cấp}, gear: [id giáp], ctrl, lv, hp, dmgMul, sc, col, name, train, beast, boss }
 export function fighter(o) {
   const B = o.beast ? BEASTS[o.beast] : null;
-  const w = B ? beastWeapon(o.beast) : WEAPON[o.w] || WEAPON.fist, tr = o.train || {}, gs = gearStats(o.gear), sc = (o.sc || 1) * (B ? B.sc : 1);
+  const w = B ? beastWeapon(o.beast) : WEAPON[o.w] || WEAPON.fist, tr = o.train || {}, gs = o.gx ? Object.assign(gearStats(null), o.gx) : gearStats(o.gear), sc = (o.sc || 1) * (B ? B.sc : 1);
   const maxHp = Math.round(1000 * (o.hp || 1) * (B ? B.hp : 1) * (1 + 0.06 * (tr.hp || 0) + gs.hp / 100));
   return { id: o.id || 'f' + UID++, team: o.team || 0, name: o.name || '', col: o.col || '#e8536f', main: o.main !== false, clone: !!o.clone, boss: !!o.boss, beast: o.beast || null, fly: !!(B && B.fly),
     hw: (B ? B.hw : 20), hh: (B ? B.hh : H), gear: (o.gear || []).slice(), look: o.look || null, hoverY: -150,
     x: o.x || 0, y: B && B.fly ? -150 : 0, vx: 0, vy: 0, face: o.face || 1, sc, ground: !(B && B.fly), jumps: 0, airDash: 0, drop: 0,
-    hp: maxHp, maxHp, en: o.en != null ? o.en : 30, guard: 100, w, skills: (o.s || []).slice(0, 5), slv: o.slv || {}, cd: {}, ammo: w.fire ? w.fire.mag : 0, reload: 0, fireCd: 0, spin: 0, alt: 0,
+    hp: maxHp, maxHp, en: o.en != null ? o.en : Math.min(100, 30 + (gs.ki || 0)), gcr: (gs.cr || 0) / 100, gls: (gs.ls || 0) / 100, guard: 100, w, skills: (o.s || []).slice(0, 5), slv: o.slv || {}, cd: {}, ammo: w.fire ? w.fire.mag : 0, reload: 0, fireCd: 0, spin: 0, alt: 0,
     atkMul: (o.dmgMul || 1) * (1 + 0.05 * (tr.atk || 0) + gs.dmg / 100), defMul: Math.max(0.35, (1 - 0.04 * (tr.def || 0)) * (1 - gs.def / 100)), enMul: 1 + 0.08 * (tr.en || 0) + gs.en / 100,
     spdMul: (1 + gs.spd / 100) * (B ? B.sp : 1), jumpMul: 1 + gs.jump / 100,
     st: 'idle', t: 0, mv: null, parT: 0, gbT: 0, chg: 0, chain: 0, chainT: 0, stun: 0, inv: 0, dodgeCd: 0, castT: 0, castFn: null, skillId: null, kc: 0, runT: 0, crouch: false, buf: { atk: 0, kick: 0, hvy: 0, jump: 0, dodge: 0, step: 0, stepD: 0, s: [0, 0, 0, 0, 0] }, stepT: 0, stepCd: 0, landT: 0, airAtk: 0,
@@ -654,6 +654,8 @@ export function hit(b, a, d, o) {
   const E = o.sk ? (SKILL[o.sk] && SKILL[o.sk].on) : a && !a.beast && (o.melee || o.won) && a.w ? a.w.on : null;
   if (E) { o = { ...o }; if (E.guard) o.guardDmg = (o.guardDmg || 1) * E.guard; if (E.kb && o.kb) o.kb = [o.kb[0] * E.kb, o.kb[1] * (E.kb > 1.2 ? 1.15 : 1)]; if (E.burn) { o.burn = Math.max(o.burn || 0, E.burn); o.burnDps = Math.max(o.burnDps || 0, E.burnDps); } if (E.slow) o.slow = Math.max(o.slow || 0, E.slow); if (E.root) o.root = Math.max(o.root || 0, E.root);
     if (E.crit && b.rand() < E.crit) { o.dmg *= 1.8; o.crit = b.t - (d._crt || -9) > 0.4; if (o.crit) d._crt = b.t; } if (E.shock && b.t - (d._shk || -9) > 0.7 && b.rand() < E.shock) { d._shk = b.t; o.stun = (o.stun || 0.3) + 0.35; o.shock = 1; } }
+  // trang bị (gear.js): chí mạng của người đánh (đòn cận chiến, chiêu, đạn)
+  if (a && a.gcr && !o.crit && (o.melee || o.sk || o.won) && b.rand() < a.gcr) { o = { ...o, dmg: o.dmg * 1.6 }; o.crit = b.t - (d._crt || -9) > 0.4; if (o.crit) d._crt = b.t; o.gc = 1; }
   const fromFront = sgn((o.from != null ? o.from : d.x + d.face) - d.x) === d.face;
   // húc khiên: khung đầu đòn gạt được đòn cận chiến đánh từ phía trước (như đỡ đúng lúc), đòn húc vẫn ra tiếp
   const shP = d.st === 'atk' && d.mv && d.mv.parryW && d.t < d.mv.parryW * (d.mv.a0 / Math.max(0.01, d.mv.a[0]));
@@ -685,7 +687,7 @@ export function hit(b, a, d, o) {
   let dmg = o.dmg * d.defMul * (d.fx.titan ? 0.75 : 1) * (a && a.fx ? (a.fx.rage > 0 ? 1.3 : 1) * (a.fx.focus > 0 ? 1.4 : 1) : 1);
   if (d.fx.shieldHp > 0) { const ab = Math.min(d.fx.shieldHp, dmg); d.fx.shieldHp -= ab; dmg -= ab; b.emit({ k: 'ward', x, y, c: '#7affc8', f: d.id }); if (d.fx.shieldHp <= 0) d.fx.shield = 0; if (dmg <= 0) return 'block'; }
   dmg = Math.max(1, Math.round(dmg)); d.hp -= dmg; d.taken += dmg; d.lastBy = a; if (!d.fx.rage && !d.beast) d.rage = Math.min(100, d.rage + dmg * 0.09); if (a && !a.fx.rage && !a.beast && !a.clone) a.rage = Math.min(100, a.rage + dmg * 0.05);
-  if (E) { if (E.leech && a && !a.dead) a.hp = Math.min(a.maxHp, a.hp + dmg * E.leech); if (o.crit) b.emit({ k: 'text', s: 'CHÍ MẠNG!', en: 'CRIT!', x, y: y - 50, c: '#fff6a8' }); if (o.shock) b.emit({ k: 'bolt', x: d.x, c: '#f2e14e' }); } if (a) { a.dealt += dmg; a.hits++; if (!a.clone) a.en = Math.min(100, a.en + 4); }
+  if (E) { if (E.leech && a && !a.dead) a.hp = Math.min(a.maxHp, a.hp + dmg * E.leech); if (o.crit) b.emit({ k: 'text', s: 'CHÍ MẠNG!', en: 'CRIT!', x, y: y - 50, c: '#fff6a8' }); if (o.shock) b.emit({ k: 'bolt', x: d.x, c: '#f2e14e' }); } if (a) { a.dealt += dmg; a.hits++; if (!a.clone) a.en = Math.min(100, a.en + 4); if (a.gls && !a.dead) a.hp = Math.min(a.maxHp, a.hp + dmg * a.gls); if (o.gc && o.crit && !E) b.emit({ k: 'text', s: 'CHÍ MẠNG!', en: 'CRIT!', x, y: y - 50, c: '#fff6a8' }); }
   d.en = Math.min(100, d.en + 2.5); d.combo++; d.comboT = 1.1; if (o.melee) d.lock = (d.lock || 0) + (o.lockW || 1); if (a) a.maxCombo = Math.max(a.maxCombo, d.combo);
   if (o.burn) { d.fx.burn = Math.max(d.fx.burn, o.burn); d.fx.burnDps = Math.max(o.burnDps || 14, d.fx.burn > 0 ? d.fx.burnDps : 0); } if (o.slow) d.fx.slow = Math.max(d.fx.slow, o.slow); if (o.root) d.fx.root = Math.max(d.fx.root, d.boss ? o.root * 0.5 : o.root);
   b.emit({ k: 'hit', x: x - d.face * 4, y: y + (b.rand() - 0.5) * 30, c: o.c || '#fff', big: !!o.big, dmg, force: F, combo: d.combo, f: d.id, team: d.team, dir: sgn(o.kb[0] || 1), w: o.w || (o.won && a && a.w ? a.w.id : undefined), sk: o.sk, ch: !!o.ch, pun: !!o.pun, by: a ? a.id : null, leg: !!o.leg, lvl: o.lvl });
@@ -1462,7 +1464,7 @@ export function beastThink(b, f, dt) {
 // Mô phỏng nhanh để kiểm thử cân bằng: hai máy đấu nhau
 export function simulate(o) {
   const b = new Battle({ map: o.map || 'temple', rand: o.rand || rng(o.seed || 1), mode: 'solo' });
-  const A = b.add(fighter({ team: 0, x: -250, face: 1, w: o.wa, s: o.sa || [], slv: o.slva, gear: o.ga, lv: o.la || 5, ctrl: 'ai', hp: o.ha || 1, dmgMul: o.da, beast: o.beastA })), B = b.add(fighter({ team: 1, x: 250, face: -1, w: o.wb, s: o.sb || [], slv: o.slvb, gear: o.gb, lv: o.lb || 5, ctrl: 'ai', hp: o.hb || 1, dmgMul: o.db, beast: o.beastB, boss: o.bossB }));
+  const A = b.add(fighter({ team: 0, x: -250, face: 1, w: o.wa, s: o.sa || [], slv: o.slva, gear: o.ga, gx: o.gxa, lv: o.la || 5, ctrl: 'ai', hp: o.ha || 1, dmgMul: o.da, beast: o.beastA })), B = b.add(fighter({ team: 1, x: 250, face: -1, w: o.wb, s: o.sb || [], slv: o.slvb, gear: o.gb, gx: o.gxb, lv: o.lb || 5, ctrl: 'ai', hp: o.hb || 1, dmgMul: o.db, beast: o.beastB, boss: o.bossB }));
   const dt = 1 / 120; let t = 0; const lim = o.limit || 180;
   while (!b.over && t < lim) { b.step(dt); t += dt; b.ev.length = 0; for (const f of b.f) if (!isFinite(f.x) || !isFinite(f.y) || !isFinite(f.hp) || !isFinite(f.vx)) throw new Error('NaN fighter ' + f.st + ' ' + f.w.id); for (const p of b.p) if (!isFinite(p.x) || !isFinite(p.y)) throw new Error('NaN proj ' + p.k); }
   return { winner: b.winner, t, hpA: A.hp / A.maxHp, hpB: B.hp / B.maxHp, A, B, b };

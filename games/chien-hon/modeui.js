@@ -3,10 +3,11 @@
 // dòng "mục tiêu tiếp theo" ở trang chủ, phần mục tiêu/truyện trong màn kết quả.
 // Nối với ui.js: modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb }) · modeHome() · modeRes(r)
 import { CAMPAIGN, WEAPON, SKILL, MAP, TRAIN, DIFF } from './data.js';
-import { S, persist, validLoad, campKey, campObjDone, chapStars, CHEST_AT, chestReward, chestGot, chestReady, chestClaim, campNext, campReward, campIndex, campTotal } from './state.js';
+import { S, persist, validLoad, campKey, campObjDone, chapStars, nmOpen, CHEST_AT, chestReward, chestGot, chestReady, chestClaim, campNext, campReward, campIndex, campTotal } from './state.js';
 import { TIERS, tierOf, rankPts, seasonCheck, seasonName, seasonId, seasonDaysLeft, SEASON_GOLD, SEASON_WINS, claimSeasonWins, claimSeason } from './quests.js';
 import * as RU from './rules.js';
 import { sfx } from './audio.js';
+import { drop as gearDrop, gearTotal, power as gPower, RARS, SETS as GSETS } from './gear.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -40,7 +41,7 @@ const L = (o) => (Hub.lang() === 'en' ? o.en || o.vi : o.vi);
 export function modesInit(ctx) {
   C = ctx; css();
   const H = ctx.handlers;
-  H.camp = (v) => campMap(v != null && v !== '' ? +v : null);
+  H.camp = (v) => campMap(v != null && v !== '' ? +v : null, campNm);
   H.chal = () => chalScreen();
   H.bossm = () => bossMenu();
   H.rank = () => rankScreen();
@@ -53,9 +54,12 @@ const api = () => API || (window.__dsq && window.__dsq.API);
 // ---------- bản đồ chiến dịch ----------
 const unlockedTo = () => { const n = campNext(CAMPAIGN); return n || { ch: CAMPAIGN.length - 1, fi: 4, all: true }; };
 const isOpen = (ci, fi) => { const u = unlockedTo(); return u.all || ci < u.ch || (ci === u.ch && fi <= u.fi); };
-let curCh = null;
-function campMap(ci) {
-  const u = unlockedTo(); if (ci == null) ci = curCh != null && curCh <= u.ch ? curCh : u.ch; curCh = ci;
+let curCh = null, campNm = 0;
+const nmIsOpen = (ci, fi) => nmOpen(ci, CAMPAIGN) && (fi === 0 || !!(S.camp.ns && S.camp.ns[campKey(ci, fi - 1)]));
+const gearChip = () => { const P = gPower(gearTotal(validLoad(S.loadP, true))); return `<button class="loadc mgear" data-a="gear" data-v="camp">${mg('shield')}<span><b>${T('Bảo khố', 'Armory')} · ${T('Lực ', 'Power ')}${P.toLocaleString()}</b><small>${T('Trang bị rơi, rèn, bộ đồ', 'Gear drops, forging, sets')}</small></span><em>${mg('arrow')}</em></button>`; };
+export function campMap(ci, nm) {
+  const u = unlockedTo(); if (ci == null) ci = curCh != null && curCh <= u.ch ? curCh : u.ch; curCh = ci; nm = nm != null ? nm : campNm; if (nm && !nmOpen(ci, CAMPAIGN)) nm = 0; campNm = nm;
+  if (nm) return nmMap(ci, u);
   const CH = CAMPAIGN[ci], m = MAP[CH.map], cs = chapStars(ci), total = Object.values(S.camp.stars).reduce((a, b) => a + b, 0);
   const tabs = CAMPAIGN.map((c, i) => { const open = i <= u.ch, st = chapStars(i), rd = open && chestReady(i);
     return `<button class="mtab ${i === ci ? 'on' : ''} ${open ? '' : 'lock'}" ${open ? 'data-m="chap" data-v="' + i + '"' : 'disabled'} style="--a:${MAP[c.map].sky[0]};--b:${MAP[c.map].sky[2]}"><i>${open ? String(i + 1).padStart(2, '0') : mg('lock')}</i><span><b>${esc(L2(c.t))}</b><small>${st}/15 ★</small></span>${rd ? '<em class="mdot" aria-label="' + T('Có rương', 'Chest ready') + '"></em>' : ''}</button>`; }).join('');
@@ -72,42 +76,66 @@ function campMap(ci) {
   const nxt = unlockedTo(), D = RU.chalSpec('d', dayKey(), u.ch), dRec = S.chal.d && S.chal.d.key === D.key ? S.chal.d : null;
   const el = C.show(C.hdr(T('Chiến dịch', 'Campaign') + ' · ' + T('Hồn Kiếm Thanh Phong', 'The Clear Wind Soul Blade')) + `
   <div class="mtabs" role="tablist">${tabs}</div>
+  ${modeTog(ci, 0)}
   <section class="mchap" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">
     <div class="mch-hd"><div class="mch-k">${esc(L(CH))}</div><h3 class="mch-t">${esc(L2(CH.t))}</h3><p class="mstory">${esc(L2(CH.story.intro))}</p></div>
     <ol class="mpath">${fights}</ol>
     ${done ? `<p class="mstory out"><b>${T('Kết chương', 'Chapter end')}</b> ${esc(L2(CH.story.outro))}</p>` : ''}
     <div class="mchests"><span class="mlab">${T('Rương sao chương', 'Chapter star chests')} · ${cs}/15</span>${chests}</div>
   </section>
-  <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-a="loadprog"')}
+  <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-a="loadprog"')}${gearChip()}
     <button class="loadc mchal" data-m="chal">${mg('dice')}<span><b>${T('Thử thách hôm nay', 'Today’s challenge')}</b><small>${dRec && dRec.won ? '✓ ' + T('Đã hoàn thành', 'Completed') : T('Luật mới mỗi ngày · thưởng ', 'New rules every day · reward ') + goldTxt(D.gold)}</small></span><em>${mg('arrow')}</em></button></div>
-  <p class="note">${T('Sao 1: thắng. Sao 2 và 3: hoàn thành từng mục tiêu – mục tiêu đạt ở lần nào cũng được giữ lại. Trận thắng lần đầu mở khoá 1 món đồ (dùng cả ở Phiêu lưu). Tổng: ', 'Star 1: win. Stars 2 and 3: each objective – an objective met in any attempt is kept. Every first win unlocks an item (also usable in Adventure). Total: ')}<b>${total}/90 ★</b></p>`, 'camp mcamp');
-  bind(el, { chap: (v) => campMap(+v), brief: (v) => brief(ci, +v), chest: (v) => { const r = chestClaim(ci, +v); if (r) { sfx('buy'); Hub.toast && Hub.toast(T('Rương: ', 'Chest: ') + '+' + r.gold + ' ' + T('vàng', 'gold') + (r.train ? ' · ' + T('Bí kíp +1', 'Manual +1') : ''), 3000); } campMap(ci); }, chal: () => chalScreen() });
+  <p class="note">${T('Sao 1: thắng. Sao 2 và 3: hoàn thành từng mục tiêu – mục tiêu đạt ở lần nào cũng được giữ lại. Trận thắng lần đầu mở khoá 1 món đồ (dùng cả ở Phiêu lưu) và chắc chắn rơi 1 trang bị; đấu lại vẫn có thể rơi đồ. Tổng: ', 'Star 1: win. Stars 2 and 3: each objective – an objective met in any attempt is kept. Every first win unlocks an item (also usable in Adventure) and always drops gear; replays may drop more. Total: ')}<b>${total}/90 ★</b></p>`, 'camp mcamp');
+  bind(el, { chap: (v) => campMap(+v), brief: (v) => brief(ci, +v), mode: (v) => campMap(ci, +v), chest: (v) => { const r = chestClaim(ci, +v); if (r) { sfx('buy'); const it = gearDrop({ t: ci, luck: 0.25 * +v, min: +v === 2 ? 2 : 1, set: GSETS[ci % GSETS.length].id });
+    Hub.toast && Hub.toast(T('Rương: ', 'Chest: ') + '+' + r.gold + ' ' + T('vàng', 'gold') + (r.train ? ' · ' + T('Bí kíp +1', 'Manual +1') : '') + ' · ' + T('trang bị ', 'gear: ') + L(RARS[it.r]), 3200); } campMap(ci); }, chal: () => chalScreen() });
   // cuộn khung menu (không dùng scrollIntoView: trong iframe nó cuộn cả trang cổng game) · toạ độ theo khung game (có thể đang xoay 90°)
   const cur = el.querySelector('.mnode.cur'), O = window.ChOrient; if (cur && (O ? O.h : innerHeight) < 600) setTimeout(() => { const sc = cur.closest('.ui'); if (!sc || !cur.isConnected) return; const R = O ? O.rect : (e) => e.getBoundingClientRect(), a = R(cur), b = R(sc); sc.scrollTop += (a.top + a.height / 2) - (b.top + b.height / 2); }, 50);
 }
 
+// Thường / Ác Mộng (mở khi phá xong chương)
+function modeTog(ci, nm) { if (!nmOpen(ci, CAMPAIGN)) return nmLockNote(ci); return `<div class="mmode" role="tablist"><button class="${nm ? '' : 'on'}" data-m="mode" data-v="0">${mg('sword')}${T('Thường', 'Normal')}</button><button class="nm ${nm ? 'on' : ''}" data-m="mode" data-v="1">${mg('flame')}${T('Ác Mộng', 'Nightmare')} <small>${chapStars(ci, 5, 1)}/15 ★</small></button></div>`; }
+const nmLockNote = (ci) => (ci <= unlockedTo().ch ? `<div class="mmode lockd">${mg('lock')}<span>${T('Ác Mộng: thắng đủ 5 trận chương này để mở – đối thủ +3 cấp, luật khắc nghiệt, rơi trang bị Hiếm trở lên.', 'Nightmare: win all 5 fights of this chapter to unlock – foes +3 levels, harsh rules, Rare-or-better gear.')}</span></div>` : '');
+function nmMap(ci, u) {
+  const CH = CAMPAIGN[ci], m = MAP[CH.map], cs = chapStars(ci, 5, 1), ns = S.camp.ns || {};
+  const tabs = CAMPAIGN.map((c, i) => { const open = nmOpen(i, CAMPAIGN), st = chapStars(i, 5, 1);
+    return `<button class="mtab ${i === ci ? 'on' : ''} ${open ? '' : 'lock'}" ${open ? 'data-m="chap" data-v="' + i + '"' : 'disabled'} style="--a:#6a1e18;--b:${MAP[c.map].sky[2]}"><i>${open ? String(i + 1).padStart(2, '0') : mg('lock')}</i><span><b>${esc(L2(c.t))}</b><small>${st}/15 ★</small></span></button>`; }).join('');
+  const fights = CH.fights.map((e, fi) => { const key = campKey(ci, fi), st = ns[key] || 0, open = nmIsOpen(ci, fi), cur = open && !st, F = RU.campFight(ci, fi, 0), rules = RU.ruleList(RU.nmRule(F.rule, ci, fi));
+    return `<li class="mnode ${e.boss ? 'boss' : ''} ${st ? 'done' : ''} ${cur ? 'cur' : ''} ${open ? '' : 'lock'}"><button ${open ? 'data-m="brief" data-v="' + fi + '"' : 'disabled'}>
+      <i class="mn">${e.boss ? mg('crown') : fi + 1}</i><span class="mt"><b>${esc(T(e.name, e.en))}</b><small>${T('Cấp ', 'Lv ')}${Math.min(10, e.lv + RU.NM.lv)} · ${rules.map((r) => '<span class="mr" title="' + esc(r.t) + '">' + mg(r.ic) + '</span>').join('')}</small></span>
+      <span class="ms">${stars(st)}${!st && open ? '<small class="mrw" style="color:' + RARS[e.boss ? 3 : 2].c + '">' + mg('chest') + esc(L(RARS[e.boss ? 3 : 2])) + '+</small>' : ''}</span></button></li>`; }).join('');
+  const el = C.show(C.hdr(T('Chiến dịch', 'Campaign') + ' · ' + T('Ác Mộng', 'Nightmare')) + `
+  <div class="mtabs" role="tablist">${tabs}</div>${modeTog(ci, 1)}
+  <section class="mchap nmc" style="--a:#8a2a1e;--b:${m.sky[2]};--g:${m.ground}">
+    <div class="mch-hd"><div class="mch-k">${esc(L(CH))} · ${T('Ác Mộng', 'Nightmare')}</div><h3 class="mch-t">${esc(L2(CH.t))}</h3><p class="mstory">${T('Cùng những đối thủ ấy, nhưng mạnh hơn hẳn: +3 cấp, máu ×' + RU.NM.hp + ', sát thương ×' + RU.NM.dmg + ' và thêm một luật khắc nghiệt mỗi trận. Thắng lần đầu chắc chắn rơi trang bị Hiếm (trùm: Sử thi) trở lên.', 'The same foes, far stronger: +3 levels, health ×' + RU.NM.hp + ', damage ×' + RU.NM.dmg + ' and a harsh extra rule each fight. First wins guarantee Rare gear (bosses: Epic) or better.')}</p></div>
+    <ol class="mpath">${fights}</ol>
+  </section>
+  <div class="loadrow">${C.loadChip(validLoad(S.loadP, true), T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-a="loadprog"')}${gearChip()}</div>`, 'camp mcamp nmcamp');
+  bind(el, { chap: (v) => campMap(+v, 1), brief: (v) => brief(ci, +v, 1), mode: (v) => campMap(ci, +v) });
+}
+
 // ---------- màn chuẩn bị trận ----------
 let altSel = {};
-export function brief(ci, fi) {
-  if (!C) return; curCh = ci; const CH = CAMPAIGN[ci], e = CH.fights[fi], key = campKey(ci, fi), st = S.camp.stars[key] || 0, alt = altSel[key] || 0, F = RU.campFight(ci, fi, alt), m = MAP[F.map];
-  const rules = RU.ruleList(F.rule), rw = campReward(campIndex(CAMPAIGN, ci, fi), campTotal(CAMPAIGN));
-  const first = fi === 0 && !st && !chapStars(ci);
+export function brief(ci, fi, nm) {
+  if (!C) return; curCh = ci; nm = nm ? 1 : 0; campNm = nm; const CH = CAMPAIGN[ci], e = CH.fights[fi], key = campKey(ci, fi), st = (nm ? (S.camp.ns || {})[key] : S.camp.stars[key]) || 0, alt = nm ? 0 : altSel[key] || 0, F = RU.campFight(ci, fi, alt), m = MAP[F.map];
+  const rules = RU.ruleList(nm ? RU.nmRule(F.rule, ci, fi) : F.rule), rw = nm ? null : campReward(campIndex(CAMPAIGN, ci, fi), campTotal(CAMPAIGN));
+  const first = !nm && fi === 0 && !st && !chapStars(ci);
   const sk = e.s.map((s) => SKILL[s] ? esc(L(SKILL[s])) : '').filter(Boolean).join(' · ');
-  const alts = e.alt ? `<h3>${T('Chọn lối đi', 'Choose your route')}</h3><div class="malts">${e.alt.map((A, i) => `<button class="malt ${i === alt ? 'on' : ''}" data-m="alt" data-v="${i}" style="--a:${MAP[A.map].sky[0]};--b:${MAP[A.map].sky[2]}"><b>${esc(L(A))}</b><small>${esc(L(MAP[A.map]))}</small><span>${esc(L2(A.d))}</span></button>`).join('')}</div>` : '';
-  const objs = [`<li class="${st ? 'ok' : ''}">${mg(st ? 'check' : 'star')}<span>${T('Chiến thắng', 'Win the fight')}</span></li>`].concat(F.obj.map((o, i) => { const d = campObjDone(key, i); return `<li class="${d ? 'ok' : ''}">${mg(d ? 'check' : 'star')}<span>${esc(RU.objText(o))}</span>${d ? '' : '<em>+' + goldTxt(30 + ci * 10) + '</em>'}</li>`; })).join('');
-  const reward = !st && rw ? `<div class="mrwd">${mg('chest')}<span><small>${T('Thắng lần đầu', 'First win')}</small><b>${esc(L(rw.it))}</b></span><em>+${goldTxt(80 + ci * 45 + (e.boss ? 150 + ci * 60 : 0))}</em></div>` : `<div class="mrwd got">${mg('check')}<span><small>${T('Đấu lại', 'Replay')}</small><b>${T('Phần thưởng lần đầu đã nhận', 'First-win reward claimed')}</b></span><em>+${goldTxt(20 + ci * 5)}</em></div>`;
+  const alts = e.alt && !nm ? `<h3>${T('Chọn lối đi', 'Choose your route')}</h3><div class="malts">${e.alt.map((A, i) => `<button class="malt ${i === alt ? 'on' : ''}" data-m="alt" data-v="${i}" style="--a:${MAP[A.map].sky[0]};--b:${MAP[A.map].sky[2]}"><b>${esc(L(A))}</b><small>${esc(L(MAP[A.map]))}</small><span>${esc(L2(A.d))}</span></button>`).join('')}</div>` : '';
+  const objs = [`<li class="${st ? 'ok' : ''}">${mg(st ? 'check' : 'star')}<span>${T('Chiến thắng', 'Win the fight')}</span></li>`].concat(F.obj.map((o, i) => { const d = campObjDone(key, i, nm); return `<li class="${d ? 'ok' : ''}">${mg(d ? 'check' : 'star')}<span>${esc(RU.objText(o))}</span>${d ? '' : '<em>+' + goldTxt(30 + ci * 10) + '</em>'}</li>`; })).join('');
+  const gr = (r, k) => `<div class="mrwd gear" style="--c:${RARS[r].c}">${mg('shield')}<span><small>${k}</small><b style="color:${RARS[r].c}">${T('Trang bị ', 'Gear: ')}${esc(L(RARS[r]))}${T(' trở lên', ' or better')}</b></span></div>`;
+  const reward = nm ? (!st ? `<div class="mrwd">${mg('chest')}<span><small>${T('Thắng lần đầu', 'First win')}</small><b>${T('Vàng Ác Mộng', 'Nightmare gold')}</b></span><em>+${goldTxt(180 + ci * 70 + (e.boss ? 300 + ci * 90 : 0))}</em></div>` + gr(e.boss ? 3 : 2, T('Chắc chắn rơi', 'Guaranteed')) : gr(1, T('Đấu lại', 'Replay'))) : (!st && rw ? `<div class="mrwd">${mg('chest')}<span><small>${T('Thắng lần đầu', 'First win')}</small><b>${esc(L(rw.it))}</b></span><em>+${goldTxt(80 + ci * 45 + (e.boss ? 150 + ci * 60 : 0))}</em></div>` : `<div class="mrwd got">${mg('check')}<span><small>${T('Đấu lại', 'Replay')}</small><b>${T('Phần thưởng lần đầu đã nhận', 'First-win reward claimed')}</b></span><em>+${goldTxt(20 + ci * 5)}</em></div>`) + (nm ? '' : gr(!st ? (e.boss ? 2 : 1) : 0, !st ? T('Chắc chắn rơi', 'Guaranteed') : T('Có thể rơi', 'May drop')));
   const Lo = validLoad(S.loadP, true);
-  const el = C.show(C.hdr(L(CH).replace(' · ', ' · ') + ' · ' + T('Trận ', 'Fight ') + (fi + 1) + '/5', 'camp') + `
+  const el = C.show(C.hdr((nm ? T('Ác Mộng ', 'Nightmare ') : '') + L(CH).replace(' · ', ' · ') + ' · ' + T('Trận ', 'Fight ') + (fi + 1) + '/5', 'camp') + `
   ${first ? `<div class="mprologue"><b>${esc(L2(CH.t))}</b><p>${esc(L2(CH.story.intro))}</p></div>` : ''}
-  <section class="mbrief ${e.boss ? 'boss' : ''}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">
-    <div class="mb-foe"><img alt="" src="${C.weaponThumb(foeW(e, F.rule))}"><div><div class="mch-k">${e.boss ? T('Trùm chương', 'Chapter boss') + ' · ' : ''}${T('Cấp ', 'Level ')}${e.lv} · ${esc(L(m))}</div><h3 class="mch-t">${esc(T(e.name, e.en))}</h3><small>${F.rule && F.rule.mirror ? T('Vũ khí và chiêu của bạn', 'Your weapon and skills') : esc(L(WEAPON[e.w])) + (sk ? ' + ' + sk : '')}</small>${e.say ? `<q>${esc(L2(e.say))}</q>` : ''}</div></div>
+  <section class="mbrief ${e.boss ? 'boss' : ''} ${nm ? 'nmc' : ''}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">
+    <div class="mb-foe"><img alt="" src="${C.weaponThumb(foeW(e, F.rule))}"><div><div class="mch-k">${e.boss ? T('Trùm chương', 'Chapter boss') + ' · ' : ''}${T('Cấp ', 'Level ')}${nm ? Math.min(10, e.lv + RU.NM.lv) : e.lv} · ${esc(L(m))}</div><h3 class="mch-t">${esc(T(e.name, e.en))}</h3><small>${F.rule && F.rule.mirror ? T('Vũ khí và chiêu của bạn', 'Your weapon and skills') : esc(L(WEAPON[e.w])) + (sk ? ' + ' + sk : '')}</small>${e.say ? `<q>${esc(L2(e.say))}</q>` : ''}</div></div>
     ${rules.length ? `<div class="mrules">${rules.map((r) => `<div class="mrule">${mg(r.ic)}<span><b>${esc(r.t)}</b><small>${esc(r.d)}</small></span></div>`).join('')}</div>` : `<div class="mrules"><div class="mrule plain">${mg('sword')}<span><b>${T('Tay đôi', 'Straight duel')}</b><small>${T('Không luật đặc biệt', 'No special rules')}</small></span></div></div>`}
   </section>
   ${alts}
   <div class="mcols"><div><h3>${T('Mục tiêu', 'Objectives')} · ${stars(st)}</h3><ul class="mobj">${objs}</ul></div><div><h3>${T('Phần thưởng', 'Rewards')}</h3>${reward}</div></div>
-  <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-m="load"')}</div>
+  <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-m="load"')}${gearChip()}</div>
   <div class="row"><button class="btn primary big" data-m="go">${T('VÀO TRẬN', 'FIGHT')}</button></div>`, 'setup mbriefs');
-  bind(el, { alt: (v) => { altSel[key] = +v; brief(ci, fi); }, go: () => api().start('camp', { ch: ci, fi, alt: altSel[key] || 0 }), load: () => C.loadout({ prog: true, back: () => brief(ci, fi) }) });
+  bind(el, { alt: (v) => { altSel[key] = +v; brief(ci, fi); }, go: () => api().start('camp', nm ? { ch: ci, fi, alt: 0, nm: 1 } : { ch: ci, fi, alt: altSel[key] || 0 }), load: () => C.loadout({ prog: true, back: () => brief(ci, fi, nm) }) });
 }
 // gương soi: đối thủ mang vũ khí của người chơi
 const foeW = (e, R) => (R && R.mirror ? validLoad(S.loadP, true).w : e.w);
@@ -279,6 +307,13 @@ function css() {
 .mo-card{display:grid;justify-items:center;gap:6px;padding:18px 12px 16px;border:1px solid rgba(200,184,147,.3);border-top:2px solid var(--gold-d);background:linear-gradient(180deg,#221e19,#14110e);border-radius:2px;box-shadow:0 18px 40px rgba(0,0,0,.45);animation:moUp .35s var(--ease) both;animation-delay:var(--d);transition:border-color .15s,transform .15s var(--ease)}
 .mo-card:hover,.mo-card:focus-visible{border-color:var(--gold);transform:translateY(-3px);outline:none}.mo-card .mg{width:34px;height:34px;color:var(--gold)}.mo-card b{font:600 1.02rem var(--serif)}.mo-card small{color:var(--mut);font-size:.8rem;line-height:1.4}
 @keyframes moUp{from{opacity:0;transform:translateY(10px)}}
+.mmode{display:flex;gap:6px;margin:0 0 10px}.mmode button{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 16px;border:1px solid var(--line);background:rgba(255,250,240,.03);border-radius:2px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.76rem;color:var(--mut)}
+.mmode button.on{border-color:var(--gold);color:var(--ink);background:rgba(200,184,147,.12)}.mmode button.nm.on{border-color:#bf4f37;background:rgba(150,40,28,.28);color:#f0c0b0}.mmode button small{font-weight:600;letter-spacing:.04em;color:var(--gold2)}.mmode button .mg{width:16px;height:16px}
+.mmode.lockd{align-items:center;gap:10px;padding:8px 12px;border:1px dashed var(--line2);color:var(--mut);font-size:.8rem;line-height:1.4}.mmode.lockd .mg{color:var(--dim)}
+.mchap.nmc,.mbrief.nmc{border-color:rgba(191,79,55,.45);background:radial-gradient(120% 90% at 100% 0%,rgba(160,40,28,.35),transparent 60%),linear-gradient(160deg,rgba(40,12,10,.95),rgba(12,8,8,.95))}
+.loadc.mgear .mg{width:26px;height:26px;color:#c9b8f2;margin:0 8px}
+.mrwd.gear{margin-top:6px;border-color:color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 8%,transparent)}.mrwd.gear .mg{color:var(--c)}
+@container vp (min-width:761px){.mpath{gap:22px}.mnode{position:relative}.mnode:not(:last-child)::after{content:'';position:absolute;top:50%;right:-22px;width:22px;height:2px;margin-top:-1px;background:repeating-linear-gradient(90deg,rgba(200,184,147,.4) 0 6px,transparent 6px 10px);pointer-events:none}.mnode.done:not(:last-child)::after{background:linear-gradient(90deg,var(--gold-d),var(--gold))}}
 @container vp (max-width:760px){.mtabs{grid-template-columns:repeat(6,minmax(84px,1fr));overflow-x:auto;scrollbar-width:none}.mtab{min-height:46px;padding:4px 8px}.mtab b{font-size:.68rem}
  .mpath{grid-template-columns:1fr;gap:6px}.mnode button{min-height:0;grid-template-columns:auto 1fr auto;grid-template-rows:none;align-items:center;padding:8px 10px}.mnode .ms{justify-items:end}
  .mcols{grid-template-columns:1fr}.mr-stats,.mswins{grid-template-columns:repeat(2,minmax(0,1fr))}.mtiers{grid-template-columns:repeat(4,minmax(0,1fr))}.mch-t{font-size:1.25rem}.mb-foe img{width:84px;height:42px}}
@@ -286,4 +321,4 @@ function css() {
 `;
   document.head.appendChild(s);
 }
-export const MUI = { brief, intro, boon, towerStep, modeHome, modeRes, campSub, setApi: modesApi, closeOv };
+export const MUI = { brief, campMap, intro, boon, towerStep, modeHome, modeRes, campSub, setApi: modesApi, closeOv };

@@ -1,8 +1,8 @@
 {
   "name": "Chiến Hồn: Võ Đài Huyền Thoại",
   "name_en": "Battle Soul: Legend Arena",
-  "desc": "Game đối kháng chiều sâu: 200 loại vũ khí (2200 bản theo 10 hệ nguyên tố) (kiếm, thương, búa, khiên, súng, bom…), 392 tuyệt chiêu, 29 món giáp, 13 bản đồ. Chiến dịch 30 trận, đấu đơn, 1 chọi cả nhóm, sinh tồn, 2 người, võ đài xếp hạng 7 bậc, nhiệm vụ hằng ngày, phòng tập thử vũ khí và chiêu, và chế độ Phiêu lưu 12 vùng đất với cửa hàng riêng, quái, trùm và lò rèn.",
-  "desc_en": "Deep fighting game: 200 weapon types (swords, spears, hammers, shields, guns, bombs…), 392 special moves, 29 armor pieces, 13 maps. 30-fight campaign, duel, 1-vs-squad, survival, 2 players, a 7-tier ranked arena, daily quests, a training room to test weapons and moves, and a 12-land Adventure with regional shops, monsters, bosses and a forge.",
+  "desc": "Game đối kháng chiều sâu: 200 loại vũ khí (2200 bản theo 10 hệ nguyên tố) (kiếm, thương, búa, khiên, súng, bom…), 392 tuyệt chiêu, 29 món giáp, 13 bản đồ. Chiến dịch 30 trận, đấu đơn, 1 chọi cả nhóm, sinh tồn, 2 người, võ đài xếp hạng 7 bậc, nhiệm vụ hằng ngày, phòng tập thử vũ khí và chiêu, chế độ Phiêu lưu 12 vùng đất với cửa hàng riêng, quái, trùm và lò rèn. Mới: Bảo khố trang bị (5 độ hiếm, chỉ số phụ, bộ đồ, rèn/thăng bậc/tẩy luyện/phân giải), Viễn Chinh roguelike 15 tầng với cổ vật và 8 bậc Nhiệt, và Chiến dịch Ác Mộng.",
+  "desc_en": "Deep fighting game: 200 weapon types (swords, spears, hammers, shields, guns, bombs…), 392 special moves, 29 armor pieces, 13 maps. 30-fight campaign, duel, 1-vs-squad, survival, 2 players, a 7-tier ranked arena, daily quests, a training room to test weapons and moves, a 12-land Adventure with regional shops, monsters, bosses and a forge. New: an Armory of gear (5 rarities, affixes, sets, forging/ascending/rerolling/salvage), a 15-floor roguelike Expedition with relics and 8 Heat levels, and Nightmare Campaign.",
   "cat": "action",
   "tags": [
     "doi khang",
@@ -37,8 +37,8 @@
   "featured": true,
   "order": 177,
   "added": "2026-12-17",
-  "help": "Chọn chế độ ở màn hình chính. Chế độ tự do (Đấu đơn, Đấu trùm, Một chọi đội, Sinh tồn, 2 người) mở khoá toàn bộ đồ. Chiến dịch: mỗi trận thắng lần đầu mở khoá 1 món mới. Phiêu lưu: phải mua đồ ở cửa hàng từng vùng. Trước trận, vào Trang bị để chọn 1 vũ khí, tối đa 4 tuyệt chiêu và giáp. Phụ lục liệt kê toàn bộ vũ khí, chiêu, giáp, bản đồ và quái để xem chỉ số.\n\nĐánh thường nối thành combo, đòn nặng chậm hơn nhưng phá thủ. Đỡ đòn ngay trước khi trúng (0,16 giây) là phản đòn và làm đối thủ choáng. Giữ đỡ quá lâu sẽ vỡ thủ. Né lướt có thời gian bất tử ngắn. Tuyệt chiêu tốn khí, khí hồi khi bạn đánh trúng hoặc bị đánh. Vũ khí nặng ra đòn chậm nhưng không bị ngắt; súng phải nạp đạn.\n\nChiến dịch: 6 chương × 5 trận, mỗi trận tối đa 3 sao. Thắng nhận vàng để mua và nâng cấp đồ. Phiêu lưu: đi bộ qua 12 vùng, ghé các sạp trong trại (lò rèn, tàng kinh các, giáp, võ đường, bảng truy nã, trạm dịch chuyển), săn quái lấy vàng và kinh nghiệm, hạ trùm để mở vùng mới, rồi thách đấu trùm ở bậc cao hơn.\n\nĐộ khó: Tập sự (dễ), Võ sinh, Cao thủ (vừa), Đại sư, Huyền thoại (rất khó). Nút ⛶ để phóng to toàn màn hình, bấm lần nữa để thu nhỏ.\n\nĐòn theo hướng: phím Đánh và phím Đá (C / chuột giữa) cho đòn khác nhau khi đứng yên, tiến, lùi, ngồi (Z), nhảy hoặc chạy. Đòn cao: ngồi để né. Đòn thấp: ngồi + đỡ. Đòn bổ từ trên: đứng đỡ. Đi sát địch + đánh để vật. Có màn Hướng dẫn 14 bài ở màn hình chính.",
-  "help_en": "Pick a mode on the main screen. Free modes (Duel, Boss Rush, Squad, Survival, 2 Players) unlock all gear. Campaign: each first win unlocks a new item. Adventure: buy gear in each region's shops. Before a fight open Loadout to choose 1 weapon, up to 4 special moves and armor. The Codex lists every weapon, move, armor piece, map and monster with stats.\n\nLight attacks chain into combos; heavy attacks are slower but break guard. Blocking just before a hit lands (0.16 s) parries and stuns the attacker. Holding block too long breaks your guard. Dodges have brief invincibility. Moves cost energy, which you regain by hitting and getting hit. Heavy weapons are slow but can't be interrupted; guns must reload.\n\nCampaign: 6 chapters × 5 fights, up to 3 stars each. Wins give gold to buy and upgrade gear. Adventure: walk through 8 lands, visit the camp stalls (forge, scroll hall, armorer, dojo, bounty board, waystone), hunt monsters for gold and XP, beat bosses to open new lands, then challenge them at higher tiers.\n\nDifficulty: Rookie (easy), Fighter, Expert (medium), Master, Legend (very hard). Press ⛶ to go fullscreen, press again to exit.\n\nDirectional moves: Attack and Kick (C / middle click) give different moves when standing, moving forward, back, crouching (Z), jumping or running. Highs: crouch to duck. Lows: crouch + guard. Overheads: stand guard. Walk into a foe + attack to throw. A 14-lesson Tutorial is on the home screen.",
+  "help": "Chọn chế độ ở màn hình chính. Chế độ tự do (Đấu đơn, Đấu trùm, Một chọi đội, Sinh tồn, 2 người) mở khoá toàn bộ đồ. Chiến dịch: mỗi trận thắng lần đầu mở khoá 1 món mới. Phiêu lưu: phải mua đồ ở cửa hàng từng vùng. Bảo khố: trang bị rơi từ Chiến dịch, Xếp hạng, Thử thách, Tháp và Viễn Chinh; bấm vào món để so sánh, mặc, rèn bằng vàng + mảnh hồn, hoặc phân giải lấy mảnh. Viễn Chinh: chọn đường qua 15 tầng (trận, tinh anh, thương nhân, đền, nghỉ, trùm), máu được giữ giữa các trận, nhặt cổ vật; thắng để mở bậc Nhiệt khó hơn. Ác Mộng: mở khi đủ sao mọi trận của một chương, địch mạnh hơn và rơi đồ hiếm hơn. Trước trận, vào Trang bị để chọn 1 vũ khí, tối đa 4 tuyệt chiêu và giáp. Phụ lục liệt kê toàn bộ vũ khí, chiêu, giáp, bản đồ và quái để xem chỉ số.\n\nĐánh thường nối thành combo, đòn nặng chậm hơn nhưng phá thủ. Đỡ đòn ngay trước khi trúng (0,16 giây) là phản đòn và làm đối thủ choáng. Giữ đỡ quá lâu sẽ vỡ thủ. Né lướt có thời gian bất tử ngắn. Tuyệt chiêu tốn khí, khí hồi khi bạn đánh trúng hoặc bị đánh. Vũ khí nặng ra đòn chậm nhưng không bị ngắt; súng phải nạp đạn.\n\nChiến dịch: 6 chương × 5 trận, mỗi trận tối đa 3 sao. Thắng nhận vàng để mua và nâng cấp đồ. Phiêu lưu: đi bộ qua 12 vùng, ghé các sạp trong trại (lò rèn, tàng kinh các, giáp, võ đường, bảng truy nã, trạm dịch chuyển), săn quái lấy vàng và kinh nghiệm, hạ trùm để mở vùng mới, rồi thách đấu trùm ở bậc cao hơn.\n\nĐộ khó: Tập sự (dễ), Võ sinh, Cao thủ (vừa), Đại sư, Huyền thoại (rất khó). Nút ⛶ để phóng to toàn màn hình, bấm lần nữa để thu nhỏ.\n\nĐòn theo hướng: phím Đánh và phím Đá (C / chuột giữa) cho đòn khác nhau khi đứng yên, tiến, lùi, ngồi (Z), nhảy hoặc chạy. Đòn cao: ngồi để né. Đòn thấp: ngồi + đỡ. Đòn bổ từ trên: đứng đỡ. Đi sát địch + đánh để vật. Có màn Hướng dẫn 14 bài ở màn hình chính.",
+  "help_en": "Pick a mode on the main screen. Free modes (Duel, Boss Rush, Squad, Survival, 2 Players) unlock all gear. Campaign: each first win unlocks a new item. Adventure: buy gear in each region's shops. Armory: gear drops from Campaign, Ranked, Challenges, Tower and Expedition; tap an item to compare, equip, forge with gold + soul shards, or salvage it for shards. Expedition: pick your path through 15 floors (fights, elites, merchants, shrines, rests, bosses); HP carries between fights and you collect relics; clear it to unlock harder Heat. Nightmare: opens once every stage of a chapter has a star; tougher foes, rarer drops. Before a fight open Loadout to choose 1 weapon, up to 4 special moves and armor. The Codex lists every weapon, move, armor piece, map and monster with stats.\n\nLight attacks chain into combos; heavy attacks are slower but break guard. Blocking just before a hit lands (0.16 s) parries and stuns the attacker. Holding block too long breaks your guard. Dodges have brief invincibility. Moves cost energy, which you regain by hitting and getting hit. Heavy weapons are slow but can't be interrupted; guns must reload.\n\nCampaign: 6 chapters × 5 fights, up to 3 stars each. Wins give gold to buy and upgrade gear. Adventure: walk through 8 lands, visit the camp stalls (forge, scroll hall, armorer, dojo, bounty board, waystone), hunt monsters for gold and XP, beat bosses to open new lands, then challenge them at higher tiers.\n\nDifficulty: Rookie (easy), Fighter, Expert (medium), Master, Legend (very hard). Press ⛶ to go fullscreen, press again to exit.\n\nDirectional moves: Attack and Kick (C / middle click) give different moves when standing, moving forward, back, crouching (Z), jumping or running. Highs: crouch to duck. Lows: crouch + guard. Overheads: stand guard. Walk into a foe + attack to throw. A 14-lesson Tutorial is on the home screen.",
   "controls": {
     "keyboard": "W A S D di chuyển (đánh và chiêu tự quay về mục tiêu đang khoá; bấm vào kẻ địch hoặc Tab để đổi mục tiêu; có thể tắt trong Cài đặt, W hoặc Space nhảy, giữ S đỡ đòn) · chuột trái đánh · chuột phải đòn nặng · Shift né · Q E R F tuyệt chiêu · F tương tác khi đứng cạnh quầy/NPC · Esc tạm dừng (có nút Thoát game). 2 người: P1 WASD F G H 1-4, P2 mũi tên , . / K L ; '",
     "keyboard_en": "W A S D move (attacks and skills auto-face the locked target; click an enemy or press Tab to switch; can be turned off in Settings, W or Space jump, hold S to block) · left click attack · right click heavy · Shift dodge · Q E R F skills · F interacts next to shops/NPCs · Esc pause (with Exit game). 2 players: P1 WASD F G H 1-4, P2 arrows , . / K L ; '",
@@ -237,6 +237,46 @@
       "name_en": "Fully armored",
       "desc": "Mặc đủ 4 món giáp",
       "desc_en": "Wear armor in all 4 slots"
+    },
+    {
+      "id": "expclear",
+      "icon": "🗺️",
+      "name": "Viễn chinh khải hoàn",
+      "name_en": "Expedition conqueror",
+      "desc": "Vượt cả 15 tầng Viễn chinh",
+      "desc_en": "Clear all 15 Expedition floors"
+    },
+    {
+      "id": "heat5",
+      "icon": "🔥",
+      "name": "Huyết chiến",
+      "name_en": "Blood heat",
+      "desc": "Phá đảo Viễn chinh ở Huyết Chiến cấp 5",
+      "desc_en": "Clear an Expedition at Heat 5"
+    },
+    {
+      "id": "nightmare",
+      "icon": "💀",
+      "name": "Ác mộng tan",
+      "name_en": "Nightmare's end",
+      "desc": "Thắng trận cuối chiến dịch ở chế độ Ác Mộng",
+      "desc_en": "Win the final campaign fight on Nightmare"
+    },
+    {
+      "id": "forger",
+      "icon": "⚒️",
+      "name": "Thợ rèn",
+      "name_en": "Master smith",
+      "desc": "Rèn một trang bị lên +10",
+      "desc_en": "Forge a piece of gear to +10"
+    },
+    {
+      "id": "legendgear",
+      "icon": "👑",
+      "name": "Bảo vật huyền thoại",
+      "name_en": "Legendary treasure",
+      "desc": "Sở hữu trang bị Huyền thoại",
+      "desc_en": "Own a Legendary item"
     }
   ]
 }

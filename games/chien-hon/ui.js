@@ -6,7 +6,9 @@ import { fighter, GUN_MUL } from './logic.js';
 import { KEYHELP, Touch } from './input.js';
 import { daily, qText, qInfo, qReady, qClaim, claimStreak, streakGold, mStars, mPts, mNext, mStarTxt, TIERS, tierOf, rankPts } from './quests.js';
 import { sfx } from './audio.js';
-import { modesInit, modeHome, modeRes, campSub } from './modeui.js'; // màn chế độ (chiến dịch, thử thách, tháp trùm, xếp hạng) – modeui.js
+import { modesInit, modeHome, modeRes, campSub } from './modeui.js';
+import { gearInit, lootHTML, gearBadge, gearName } from './gearui.js'; // Bảo khố: trang bị rơi, rèn, phân giải – gearui.js / gear.js
+import { expInit, expSub } from './exp.js'; // Viễn Chinh (roguelike) – exp.js // màn chế độ (chiến dịch, thử thách, tháp trùm, xếp hạng) – modeui.js
 import { progUI, progReady, trackText, TITLE_DB } from './progression.js';
 import { svgIcon, deEmoji, iconOfSkill, drawIcon } from './icons.js';
 const skI = (s, cls) => svgIcon(iconOfSkill(s), cls);
@@ -159,6 +161,7 @@ function hdr(title, back) { const i = title.indexOf(' · '), h = i > 0 ? title.s
 const coin = () => '<i class="coin" aria-hidden="true"></i>';
 // biểu tượng nét mảnh (SVG nội tuyến, theo màu chữ) – thay emoji ở giao diện chính
 const GLY = {
+  tower: 'M7 21V8l5-5 5 5v13z M10 21v-4h4v4 M10 11h4 M4 21h16',
   map: 'M3 6.5l5.5-2 7 2.5 5.5-2v13l-5.5 2-7-2.5-5.5 2z M8.5 4.5v13 M15.5 7v13',
   scroll: 'M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2V4z M6 4a2 2 0 0 0-2 2v1h2 M9.5 9h6 M9.5 12.5h6 M9.5 16h4',
   rank: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z',
@@ -217,6 +220,7 @@ function home() {
   <div class="hmenu">${tutCall()}${modeHome()}
   <div class="modes">
     ${md('adv', 'map', T('Phiêu lưu', 'Adventure'), adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + esc(regionName(adv.region)) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses'), 'hero')}
+    ${md('exp', 'tower', T('Viễn chinh', 'Expedition'), expSub() + ' · ' + T('15 tầng, di vật, trang bị', '15 floors, relics, gear'), 'hero xh')}
     ${md('camp', 'scroll', T('Chiến dịch', 'Campaign'), campSub())}
     ${md('rank', 'rank', T('Xếp hạng', 'Ranked'), `<span style="color:${tk.c}">${esc(L(tk))}</span> · ${rankPts()} ${T('điểm', 'pts')}`)}
     ${md('solo', 'duel', T('Đấu đơn', 'Duel'), T('1 đấu 1 với máy', '1 vs CPU'))}
@@ -230,6 +234,7 @@ function home() {
     ${sb('tut', 'lesson', T('Hướng dẫn', 'Tutorial') + (tutLeft() ? '' : ' ✓'), tutLeft() && S.stats.played < 8)}
     ${sb('quests', 'quests', T('Nhiệm vụ', 'Quests'), qReady(), qReady())}
     ${sb('prog', 'prog', T('Tiến trình', 'Progress'), progReady(), progReady())}
+    ${sb('gear', 'gift', T('Bảo khố', 'Armory'), gearBadge() > 0, gearBadge())}
     ${sb('load', 'load', T('Trang bị', 'Loadout'))}
     ${sb('cat', 'book', T('Phụ lục', 'Catalog'))}
     ${sb('opts', 'gear', T('Cài đặt', 'Settings'))}
@@ -888,11 +893,12 @@ function result(r) {
   for (const a of ach.slice(0, 4)) { const tt = a.title && TITLE_DB[a.title], tc = tt ? tt.c || QC[tt.q || 0] : '';
     rw.push('<div class="reward ach"><span class="aic" aria-hidden="true">' + (a.tr.ic || '🏅') + '</span><span><small>' + T('Thành tựu', 'Achievement') + ' · ' + ['I', 'II', 'III', 'IV', 'V'][a.i] + (a.gold ? ' · ' + coin() + '+' + a.gold.toLocaleString() : '') + '</small><b>' + esc(trackText(a.tr, a.i, lg)) + '</b>' + (tt ? '<small>' + T('Danh hiệu ', 'Title ') + '<em style="--c2:' + tc + '">«' + esc(L(tt)) + '»</em></small>' : '') + '</span></div>'); }
   if (ach.length > 4) rw.push('<div class="reward ach"><span class="aic" aria-hidden="true">🏅</span><span><small>' + T('Thành tựu', 'Achievements') + '</small><b>+' + (ach.length - 4) + ' ' + T('nữa', 'more') + '</b></span></div>');
+  if (r.loot && r.loot.length) rw.push(lootHTML(r.loot)); // trang bị rơi (gear.js)
   if (r.star) rw.push('<div class="reward"><span><small>' + T('Thông thạo', 'Mastery') + '</small><b>★ +1</b></span></div>');
   const rs = show(`<div class="res ${r.win ? 'win' : 'lose'}">${r.win && r.kind !== 'duo' ? '<canvas class="rpv" role="img" aria-label="' + T('Võ sĩ của bạn', 'Your fighter') + '"></canvas>' : ''}<div class="kicker">${r.win ? T('Kết quả trận đấu', 'Match result') : T('Hãy thử lại', 'Try again')}</div><h1>${esc(r.title)}</h1>${r.score ? '<div class="score">' + r.score + '</div>' : ''}${stars}${modeRes(r)}
   <div class="stats">${stat(Math.round(s.dealt || 0), T('Sát thương gây ra', 'Damage dealt'))}${stat(Math.round(s.taken || 0), T('Sát thương nhận', 'Damage taken'))}${stat(s.combo || 0, T('Combo cao nhất', 'Best combo'))}${stat(s.parries || 0, T('Đỡ hoàn hảo', 'Parries'))}${r.kind === 'surv' || r.kind === 'squad' ? stat(s.kills || 0, T('Hạ gục', 'KOs')) : ''}</div>
   ${rw.length ? '<div class="rewards">' + rw.join('') + '</div>' : ''}${r.best != null ? '<p class="note">' + T('Kỷ lục: ', 'Best: ') + r.best + '</p>' : ''}
-  <div class="row">${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button>${['solo', 'squad', 'surv', 'boss', 'camp'].includes(r.kind) ? '<button class="btn" data-a="rgear" data-v="' + r.kind + '">' + gl('load') + T('Đổi trang bị', 'Change gear') + '</button>' : ''}<button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button></div>
+  <div class="row">${r.kind === 'exp' ? '<button class="btn primary" data-a="exp">' + T('Viễn chinh mới', 'New expedition') + '</button><button class="btn" data-a="gear" data-v="exp">' + gl('gift') + T('Bảo khố', 'Armory') + '</button><button class="btn" data-a="rmenu">Menu</button>' : `${r.kind === 'camp' && r.win ? '<button class="btn primary" data-a="rnext">' + T('Trận tiếp ▶', 'Next ▶') + '</button>' : ''}<button class="btn ${r.kind === 'camp' && r.win ? '' : 'primary'}" data-a="rretry">${T('Đấu lại', 'Rematch')}</button>${r.kind === 'camp' || r.kind === 'rank' ? '<button class="btn" data-a="gear" data-v="' + (r.kind === 'camp' ? 'camp' : 'rank') + '">' + gl('gift') + T('Bảo khố', 'Armory') + '</button>' : ['solo', 'squad', 'surv', 'boss'].includes(r.kind) ? '<button class="btn" data-a="rgear" data-v="' + r.kind + '">' + gl('load') + T('Đổi trang bị', 'Change gear') + '</button>' : ''}<button class="btn" data-a="${r.kind === 'camp' ? 'camp' : 'rmenu'}">${r.kind === 'camp' ? T('Bản đồ chiến dịch', 'Campaign map') : 'Menu'}</button>`}</div>
   ${!r.win && r.kind !== 'duo' ? (() => { const tp = TIPS[Math.floor(Math.random() * TIPS.length)]; return '<p class="rtip"><b>' + T('Mẹo', 'Tip') + '</b> ' + esc(T(tp[0], tp[1])) + '</p>'; })() : ''}</div>`, 'result');
   if (grade) { const h = rs.querySelector('.res h1'); if (h) h.insertAdjacentHTML('afterend', '<div class="grade g-' + grade + '" title="' + T('Đánh giá', 'Rating') + '"><small>' + T('Đánh giá', 'Rating') + '</small><b>' + grade + '</b></div>'); }
   if (meta) { const st = rs.querySelector('.stats'); if (st) st.insertAdjacentHTML('afterend', '<p class="rmeta">' + meta + '</p>'); }
@@ -922,7 +928,8 @@ function gshop(kind, build, parent) { const list = build(), out = [], seen = new
     out.push({ icon: x.icon, it: x.it, name: nm + ' · ' + rows.length + T(' bản', ' versions'), desc: (kind === 'w' ? wStats(x.it) : kind === 's' ? sStats(x.it) : '') + '<br>' + vdots(rows.map((y) => y.it)) + '<br>' + T('Đã có ', 'Owned ') + nOwn + '/' + rows.length, label: T('Xem ▸', 'View ▸'), can: true, open: () => { const P = parent(); shop({ title: P.title + ' · ' + nm, note: P.note, items: () => build().filter((y) => y.it && gkey(kind, y.it) === k), close: () => shop(P) }); } }); }
   return out; }
 export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };
-modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb }); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
+modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb });
+const XCTX = { show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, validLoad, result: (r) => result(r), gearName }; gearInit(XCTX); expInit(XCTX); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
 
 // ---------- điều hướng menu bằng phím mũi tên / tay cầm (W14) ----------
 // Mũi tên: chuyển tiêu điểm theo không gian (phần tử gần nhất theo hướng); Enter/Space/A: bấm; Esc/Backspace/B: lùi một màn; Q/E, [ ], LB/RB: đổi thẻ (tab).

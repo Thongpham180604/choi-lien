@@ -238,15 +238,20 @@ export function chalSpec(kind, key, prog) {
     const r1 = pick(CH_RULES); let r2 = pick(CH_RULES); let g = 0; while ((Object.keys(r2)[0] === Object.keys(r1)[0] || (r1.duel && r2.wound) || (r2.duel && r1.wound) || (r1.time && r2.time)) && g++ < 20) r2 = pick(CH_RULES);
     const rule = { ...r1, ...r2 }; let o1 = pick(CH_OBJ), o2 = pick(CH_OBJ); g = 0; while ((o2[0] === o1[0] || (rule.seal && (o1[0] === 'noskill' || o2[0] === 'noskill')) || (rule.duel && (o1[0] === 'hp' || o2[0] === 'hp'))) && g++ < 30) { o1 = pick(CH_OBJ); o2 = pick(CH_OBJ); }
     if (rule.duel && o1[0] === 'hp') o1 = ['parry', 1];
-    return { kind, key, map: pick(CH_MAPS), foe: { ...e, lv: clamp(e.lv + 1, 1, 10), hp: Math.max(0.9, e.hp) }, rule, obj: [o1, o2], gold: 150 + ch * 30, og: 50 + ch * 10 };
+    return { kind, key, map: pick(CH_MAPS), foe: { ...e, lv: clamp(e.lv + 1, 1, 10), hp: Math.max(0.9, e.hp) }, rule, obj: [o1, o2], gold: 150 + ch * 30, og: 50 + ch * 10, prog: ch };
   }
   // tuần: một trùm chiến dịch đã gặp (hoặc trùm chương 1) + 2 luật + 2 mục tiêu khó hơn
   const bosses = CAMPAIGN.slice(0, ch + 1).map((c) => c.fights.find((e) => e.boss)).filter(Boolean), e = pick(bosses), mp = CAMPAIGN.find((c) => c.fights.includes(e)).map;
   const r1 = pick([{ wound: 0.75 }, { seal: 1 }, { noki: 1 }, { aura: 12 }, { time: 100 }]), rule = { ...r1, ...(e.rule || {}) };
   const o1 = pick([['parry', 3], ['pdodge', 3], ['punish', 3], ['counter', 3]]), o2 = pick([['hp', 40], ['clash', 2], ['fin', 2], ['combo', 8]]);
-  return { kind, key, map: mp, foe: { ...e, lv: clamp(e.lv + 1, 1, 10), hp: e.hp * 1.1 }, rule, obj: [o1, o2], gold: 500 + ch * 80, og: 150 + ch * 20 };
+  return { kind, key, map: mp, foe: { ...e, lv: clamp(e.lv + 1, 1, 10), hp: e.hp * 1.1 }, rule, obj: [o1, o2], gold: 500 + ch * 80, og: 150 + ch * 20, prog: ch };
 }
 
+// ---------- Chiến dịch Ác Mộng: mở khi phá xong chương; đối thủ +3 cấp, trâu/đau hơn, thêm một luật cố định mỗi trận ----------
+export const NM = { lv: 3, hp: 1.45, dmg: 1.3 };
+export function nmSpec(sp) { sp.lv = Math.min(10, (sp.lv || 5) + NM.lv); sp.hp = (sp.hp || 1) * NM.hp; sp.dmgMul = (sp.dmgMul || 1) * NM.dmg; if (sp.slv) for (const k in sp.slv) sp.slv[k] = Math.min(5, sp.slv[k] + 1); return sp; }
+const NM_R = [{ aura: 15 }, { regen: 0.015 }, { hz: 'storm' }, { narrow: 640 }, { noki: 1 }, { hz: 'wind' }, { aura: 20 }];
+export function nmRule(R, ch, fi) { const x = NM_R[(ch * 5 + fi * 3) % NM_R.length], out = { ...(R || {}) }; for (const k in x) if (out[k] == null) out[k] = x[k]; return out; }
 // ---------- Tháp Trùm: 5 tầng trùm, máu mang qua tầng (+35% hồi), giữa các tầng chọn phúc lành ----------
 export const TOWER_N = 5;
 export function towerList(bossList, rand) { const R = rand || Math.random, L = bossList.slice(), out = [];
