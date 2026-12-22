@@ -136,7 +136,9 @@ export class Bot {
     if (p.hp < 7 && p.useCd <= 0) { for (const id of ['capple', 'heal', 'apple']) { const i = p.inv.findIndex((s) => s && s.id === id); if (i >= 0) { p.sel = i; c.use = true; this.turn(dt); return; } } }
     // kẻ địch gần
     if (this.thinkT <= 0) { this.thinkT = 0.25; this.enemy = this.findEnemy(); this.decide(); }
-    if (this.enemy && this.enemy.alive) { const e = this.enemy; const dist = Math.hypot(e.x - p.x, e.z - p.z); if (dist < (this.state === 'defend' ? 16 : 11) || this.state === 'hunt') { this.fight(e, dist, dt); this.turn(dt); return; } }
+    if (this.enemy && this.enemy.alive) { const e = this.enemy; const dist = Math.hypot(e.x - p.x, e.z - p.z); if (dist < (this.state === 'defend' ? 16 : 11) || this.state === 'hunt' || (this.focus && this.focus.q === e)) { this.fight(e, dist, dt); this.turn(dt); return; } }
+    // [ping] lệnh "Cần giúp!" của đồng đội: chạy tới chi viện
+    const cm = this.cmd; if (cm && cm.kind === 'help') { const q = cm.p; if (g.time > cm.until || !q.alive) this.cmd = null; else if (Math.hypot(q.x - p.x, q.z - p.z) > 3.5) { this.moveTo(q.x, q.y, q.z, dt, 2.5); this.lookAhead(); this.turn(dt); return; } }
     switch (this.state) {
       case 'gather': this.gather(dt); break;
       case 'shop': this.goShop(dt); break;
@@ -160,13 +162,19 @@ export class Bot {
     if (this.state === 'rush' && wool < 6 && !g.cfg.infinite) { this.state = nearHome ? 'gather' : 'home'; this.gatherT = this.t + 8; }
     if (this.state === 'home') { if (nearHome) { this.state = 'gather'; this.gatherT = this.t + 10; } }
     // giường nhà bị tấn công
-    if (T.bed && (this.role === 'defend' || this.dist2(this.home.c) < 30)) { for (const q of g.players) if (q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 8) { this.state = 'defend'; this.enemy = q; break; } }
+    if (T.bed && (this.role === 'defend' || this.dist2(this.home.c) < 30)) { for (const q of g.players) if (q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 8) { this.state = 'defend'; this.enemy = q; if (g.fx && g.fx.botPing) g.fx.botPing(p, 'bed', q); break; } }
     if (this.role === 'defend' && this.state === 'rush' && T.bed && g.time < (this.d.rushAt + 120)) this.state = 'defend'; // [flow] mất giường thì thủ cũng đi đánh (trước đây đứng im)
     if (this.state === 'defend' && this.role !== 'defend' && this.defended >= 2 && g.time > this.d.rushAt) this.state = 'rush';
     // mục tiêu tấn công
     if ((this.state === 'rush' || this.state === 'hunt') && (this.target == null || !this.validTarget(this.target))) this.target = this.pickTarget();
     if (this.state === 'rush' && this.target == null) this.state = this.role === 'defend' ? 'defend' : 'gather';
     if (this.state === 'gather' && T.upg && p.res[2] >= 2 && nearHome) this.buyUpgrades();
+    // [ping] lệnh của đồng đội (tấn công đảo được chỉ / về thủ giường) – giữ trong thời hạn lệnh
+    const cm = this.cmd; if (cm && cm.kind !== 'help') {
+      if (g.time > cm.until) this.cmd = null;
+      else if (cm.kind === 'defend') { if (T.bed && this.state !== 'shop') this.state = 'defend'; else if (!T.bed) this.cmd = null; }
+      else if (cm.kind === 'attack' && (this.state === 'defend' || this.state === 'rush' || this.state === 'hunt') && (wool >= 6 || g.cfg.infinite)) { this.state = 'rush'; if (cm.team != null && this.validTarget(cm.team)) this.target = cm.team; }
+    }
   }
   nextBuy() { const g = this.g, p = this.p; for (const [idf, cond, opt] of FULL_PLAN) { if (!cond(g, p, this.d, this)) continue; const id = idf(this); const e = SHOP.find((x) => x.id === id); if (!e) continue; const c = g.shopCost(p, e); if (!c || g.owned(p, e)) continue; if (g.canAfford(p, c) && g.roomFor(p, g.shopItemFor(p, e), e.n)) return id; if (opt) continue; return null; } return null; }
   buyUpgrades() { const g = this.g, p = this.p; const T = g.teams[p.team]; if (T.bed && !T.upg.dome && p.res[2] >= 3 && g.players.some((q) => q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 7)) { g.buyUpgrade(p, 'dome'); return; }
@@ -179,6 +187,7 @@ export class Bot {
   }
   findEnemy() {
     const g = this.g, p = this.p; let best = null, bs = 1e9;
+    const f = this.focus; if (f) { const q = f.q; if (g.time > f.until || !q.alive) this.focus = null; else if (Math.hypot(q.x - p.x, q.z - p.z) < 34) return q; } // [ping] kẻ địch được đồng đội đánh dấu
     for (const q of g.players) {
       if (!q.alive || q.team === p.team || q.dummy && !g.cfg.dummyTargets) continue; if (q.eff.invis && !q.eff.revealed && Math.hypot(q.x - p.x, q.z - p.z) > 4) continue;
       if ((q.eff.hidden || p.eff.blind || p.eff.flash > 0.6) && Math.hypot(q.x - p.x, q.z - p.z) > (p.eff.flash > 0.6 ? 2 : 4)) continue; // [arsenal] khói / loá mắt

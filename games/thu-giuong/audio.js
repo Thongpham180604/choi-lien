@@ -99,6 +99,8 @@ export function play(name, x, y, z, arg) {
       const now = ctx.currentTime; pickN = now - pickT < 0.45 ? Math.min(pickN + 1, 9) : 0; pickT = now;
       if (pickN > 2 && Math.random() < 0.35) return; // quá dày thì bỏ bớt
       o = spatial(null, 0, 0, 0.2); const f = [660, 880, 1175, 1400][arg || 0] * Math.pow(2, pickN / 12); tone(o, f, 0.07, 'sine', 0.3, f * 1.4); tone(o, f * 2, 0.05, 'sine', 0.06, null, 0.015); break; }
+    case 'ping': o = spatial(null, 0, 0, 0.4); tone(o, 1319, 0.09, 'sine', 0.22); tone(o, 1760, 0.16, 'sine', 0.18, null, 0.07); break;
+    case 'pingWarn': o = spatial(null, 0, 0, 0.45); tone(o, 988, 0.1, 'triangle', 0.22); tone(o, 740, 0.1, 'triangle', 0.22, null, 0.11); tone(o, 988, 0.14, 'triangle', 0.2, null, 0.22); break;
     case 'click': o = spatial(null, 0, 0, 0.3); tone(o, 760, 0.04, 'square', 0.1); break;
     case 'hitmark': o = spatial(null, 0, 0, 0.35); tone(o, 1500, 0.05, 'square', 0.12, 1100); break;
     case 'kill': o = spatial(null, 0, 0, 0.5); tone(o, 784, 0.1, 'square', 0.15); tone(o, 1175, 0.18, 'square', 0.15, null, 0.08); break;

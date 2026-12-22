@@ -303,7 +303,10 @@ export class Scene {
   // (phụ kiện 3D – nón, sừng, vương miện, ba lô… – gộp sẵn vào lưới đầu/thân theo đội)
   chFor(skin, armored, team) {
     const k = skin + (armored ? '|a' : '|') + team; let c = this.chm.get(k);
-    if (!c) { const d = buildCharacter(skinMask(skin, armored), buildAccessory(skin, team)); c = {}; for (const q in d) c[q] = this.r.mesh(d[q]); this.chm.set(k, c); }
+    if (!c) { const d = buildCharacter(skinMask(skin, armored), buildAccessory(skin, team)); c = {}; for (const q in d) c[q] = this.r.mesh(d[q]);
+      // [tg] bậc chi tiết xa: thân + đầu + 2 tay ghép sẵn thành 1 lưới (gốc = hông) → nhân vật ở xa chỉ 3 lệnh vẽ thay vì 7–8
+      c.up = this.r.mesh(mergeParts([[d.body, 0, 0, 0], [d.head, 0, 12 * P, 0], [armored ? d.armA : d.arm, 6 * P, 10 * P, 0], [armored ? d.larmA : d.larm, -6 * P, 10 * P, 0]]));
+      this.chm.set(k, c); }
     return c;
   }
   character(p, game, slot, opt = {}) {
@@ -328,6 +331,15 @@ export class Scene {
       const sq = opt.dead > 0.62 ? 1 - eio(clamp((opt.dead - 0.62) / 0.16, 0, 1)) * 0.75 : 1; if (sq < 1) sc(root, sq);
     } else trs(root, p.x, p.y + bob, p.z, yawB, 0, 0, 1, 1, 1);
     const draw = (mesh, x, y, z, ry, rx, rz) => { trs(tmp, x, y, z, ry, rx, rz, 1, 1, 1); mul(M, root, tmp); r.draw(mesh, M, this.skinTex); };
+    // [tg] ở xa (> 24 khối, Mượt > 18): chân vẫn bước, phần trên là 1 lưới ghép, bỏ chớp mắt + vật cầm
+    const cam = r.cam, ddx = p.x - cam[0], ddy = p.y - cam[1], ddz = p.z - cam[2], lodD = r.q === 0 ? 18 : 24;
+    if (!dead && !opt.near && ddx * ddx + ddy * ddy + ddz * ddz > lodD * lodD) {
+      const lg = Math.sin((p.walkT || 0) * 2.4) * (0.62 + 0.32 * run) * amp, sn = sneak * 0.3;
+      draw(ch.leg, 2 * P, 12 * P, 0, 0, lg - sn, 0); draw(ch.lleg, -2 * P, 12 * P, 0, 0, -lg - sn, 0);
+      draw(ch.up, 0, 12 * P, 0, 0, -(sneak * 0.45 + run * 0.13), 0);
+      if (hurt > 0.02) r.model({ tint: ZT });
+      return;
+    }
     // chân: bước / chạy / nhảy (một chân co trước) / rơi (chân duỗi, đung đưa)
     let lL = -leg, lR = leg;
     if (air > 0.01) { const fl = cs.fall; const wig = Math.sin(t * 13) * 0.25 * fl; lR = lerp(lR, 0.42 - fl * 0.2 + wig, air); lL = lerp(lL, -0.22 + fl * 0.1 - wig, air); }
@@ -436,7 +448,7 @@ export class Scene {
   // cung chéo nhanh về phía tâm ngắm – tay đưa vào rồi về theo đường cong sin(√t·π) – nhún theo bước chân, hạ/nâng khi đổi đồ,
   // tư thế đỡ kiếm, kéo cung, uống/ăn. Phép chiếu riêng (FOV 70° cố định, mặt phẳng gần 1 cm, đã xoá độ sâu) → không xuyên tường.
   // Màn hình hẹp (điện thoại dọc, iPad): co tỉ lệ quanh điểm nắm và kéo vào trong để vật phẩm luôn nằm gọn ở góc phải.
-  firstPerson(p, game, it, t, aspect, slot, bob) {
+  firstPerson(p, game, it, t, aspect, slot, bob, cr = 0) {
     const r = this.r, gl = r.gl; const st = this.anim('fp' + slot, p, it, t); const dt = st.dt;
     persp(this.Pm, FP_FOV, aspect, 0.01, 20);
     r.beginModels(this.Pm, [0, 0, 0]);
@@ -467,7 +479,9 @@ export class Scene {
     const W = this.W; ident(W);
     const kf = clamp(aspect / 1.6, 0.55, 1); // màn hình hẹp: co quanh điểm nắm, kéo vào trong
     if (kf < 1) { tr(W, (hW - 0.467 * kf) * 0.72, -0.52, -0.72); sc(W, kf); tr(W, -0.56, 0.52, 0.72); }
-    if (TOUCH) tr(W, -0.07, 0.04, 0); // cảm ứng: nhích lên + vào trong, ló ra khỏi cụm nút ngón cái
+    // cảm ứng: cr = phần bề ngang khung nhìn bị cụm nút ngón cái che (main.js tính từ --tcr) → dời vật cầm vào trong + nhích lên
+    // để nằm giữa thanh vật phẩm và cụm nút (không bị nút Đánh/Đặt che mất)
+    let tilt = 0; if (cr > 0) { const sx = clamp(cr * 2 - 0.3, 0.06, 0.34) / kf; tr(W, -sx * hW * 0.72, 0.06 + sx * 0.12, 0); tilt = sx * 1.8; } else if (TOUCH) tr(W, -0.07, 0.04, 0);
     // nhún theo bước chân (biên độ 0.1 khi đi), nghiêng khi rơi, trễ khi xoay, khựng khi tiếp đất
     const fb = 0.1 * st.spd, bs = Math.sin(bob), bc = Math.cos(bob);
     tr(W, bs * fb * 0.5, -Math.abs(bc * fb) - st.land * 0.06, 0); rz(W, bs * fb * 3 * DEG); rx(W, Math.abs(Math.cos(bob - 0.2) * fb) * 5 * DEG); rx(W, st.cpit * DEG);
@@ -493,7 +507,7 @@ export class Scene {
     } else if (sw > 0) tr(W, -0.4 * s1, 0.2 * Math.sin(sq * Math.PI * 2), -0.2 * Math.sin(sw * Math.PI)); // tay đưa vào giữa – lên – về
     // [combat] đâm thẳng (dao găm, đinh ba, lao, giáo): rút về rồi phóng thẳng vào tâm
     if (f >= 0 && K === 'stab' && !drinking) { const a = stabCurve(f), ap = Math.max(a, 0); tr(W, -0.22 * ap, 0.1 * ap, -0.32 * a); }
-    tr(W, 0.56, -0.52 - 0.6 * lower, -0.72); ry(W, 45 * DEG);
+    tr(W, 0.56, -0.52 - 0.6 * lower, -0.72); if (tilt) rz(W, tilt); ry(W, 45 * DEG); // cảm ứng: dời vào trong thì nghiêng bù để lưỡi vẫn chéo như cầm bình thường
     ry(W, -s2 * 20 * DEG); rz(W, -s1 * 20 * DEG); rx(W, -s1 * 80 * DEG);
     if (f >= 0 && K === 'stab' && !drinking) { const ap = Math.max(stabCurve(f), 0); rx(W, -ap * 50 * DEG); ry(W, ap * 25 * DEG); }
     if (f >= 0 && K === 'shoot' && !drinking) { const a = (1 - f) * (1 - f); tr(W, 0, 0.03 * a, 0.12 * a); rx(W, (hk === 'xbow' ? 14 : 6) * DEG * a); }
@@ -523,8 +537,22 @@ export class Scene {
       else { tr(I, 0, 0.16, 0); sc(I, ks(0.72)); tr(I, -inf.c[0], -inf.c[1], -inf.c[2]); } // vật nhỏ (bình, quả cầu, bom…): đặt giữa hình như vật phẩm phẳng của thể loại gốc
     }
     const emis = showIt.kind === 'wand' || showIt.id === 'fireball' ? 0.35 : showIt.glow || 0; if (emis) r.model({ emis }); // [arsenal] glow
+    // cung đang kéo: chuyển dần sang tư thế ngắm – cung dựng nghiêng trước mặt, mũi tên song song trục nhìn (−Z)
+    // nên đường tên hội tụ đúng vào tâm ngắm (điểm tụ của phép chiếu = giữa màn hình)
+    if (hk === 'bow' && k > 0.01) this.bowAim(I, k, t, bob, st.spd, hW, lagY, lagP, cr);
     r.draw(h.mesh, I, this.atlasTex); if (emis) r.model({ emis: 0 });
     if (hk === 'bow') this.bowString(I, k, this.hasArrow(p, game));
+  }
+  bowAim(I, k, t, bob, spd, hW, lagY, lagP, cr) {
+    const a = sm(clamp(k * 2.2, 0, 1)), A = this.A, S = Math.hypot(I[0], I[1], I[2]) * 0.62;
+    const pw = Math.min(1, (k * k + k * 2) / 3), sh = pw > 0.3 ? Math.sin(t * 26) * (pw - 0.3) * 0.004 : 0;
+    const tau = -0.42, cs = Math.cos(tau), sn = Math.sin(tau), fb = 0.04 * spd;
+    // trục cục bộ của khung cung: X = hướng dây→lưng cung (mũi tên chĩa về −X), Y = dọc thân cung
+    A[0] = 0; A[1] = 0; A[2] = S; A[3] = 0;
+    A[4] = -sn * S; A[5] = cs * S; A[6] = 0; A[7] = 0;
+    A[8] = -cs * S; A[9] = -sn * S; A[10] = 0; A[11] = 0;
+    A[12] = Math.min(0.24, hW * 0.15) * (cr > 0 ? 0.62 : 1) + Math.sin(bob) * fb * 0.4 + lagY * 0.03; A[13] = (cr > 0 ? -0.12 : -0.16) + sh - Math.abs(Math.cos(bob)) * fb * 0.4 + lagP * 0.03; A[14] = -0.5 - pw * 0.03; A[15] = 1;
+    for (let i = 0; i < 16; i++) I[i] += (A[i] - I[i]) * a;
   }
   hasArrow(p, game) { return !game || !game.count || (game.hasAmmo ? game.hasAmmo(p) : game.count(p, 'arrow') > 0); } // [arsenal]
   fpShield(p, st, hW, hH, u, uvt) {
@@ -628,4 +656,11 @@ export function drawPreview(cv, skinId, tone = 0, team = 1, armor = 0, yaw = -0.
   const g = x.createRadialGradient(cx, cy + 2, 0, cx, cy + 2, 8 * s); g.addColorStop(0, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.save(); x.translate(cx, cy + 2); x.scale(1, 0.35); x.translate(-cx, -cy - 2); x.fillRect(cx - 8 * s, cy - 8 * s, 16 * s, 16 * s); x.restore();
   items.sort((a, b) => b.z - a.z); for (const it of items) it.f();
   x.setTransform(1, 0, 0, 1, 0, 0);
+}
+// [tg] ghép nhiều lưới (11 float/đỉnh: vị trí, pháp tuyến, uv, màu) – mỗi phần chỉ dời (x,y,z)
+function mergeParts(list) {
+  let nv = 0, ni = 0; for (const [d] of list) { nv += d.v.length; ni += d.i.length; }
+  const v = new Float32Array(nv), i = new Uint16Array(ni); let ov = 0, oi = 0;
+  for (const [d, x, y, z] of list) { const base = ov / 11; v.set(d.v, ov); for (let k = ov; k < ov + d.v.length; k += 11) { v[k] += x; v[k + 1] += y; v[k + 2] += z; } for (let k = 0; k < d.i.length; k++) i[oi + k] = d.i[k] + base; ov += d.v.length; oi += d.i.length; }
+  return { v, i };
 }

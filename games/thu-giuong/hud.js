@@ -4,6 +4,7 @@ import { itemIcon } from './atlas.js';
 import { EFF_LABELS } from './data.js'; // [arsenal]
 import { G } from './world.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
+const sumK = (Tm) => Tm.players.reduce((a, q) => a + q.kills + q.finals * 2, 0);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const resIcon = (atlas, i) => itemIcon(atlas, ['iron', 'gold', 'crys', 'gem'][i]);
 // biểu tượng vector nhỏ (sắc nét ở mọi DPR, không phụ thuộc emoji của từng máy)
@@ -55,14 +56,14 @@ export class Hud {
     this.el.hearts.innerHTML = '<i></i>'.repeat(10); this.hearts = [...this.el.hearts.children];
     this.mmImg = null; this.hurtV = 0; this.feedItems = [];
   }
-  feed(html, team, ttl = 6) {
-    const d = document.createElement('div'); d.className = 'fi'; d.innerHTML = html; this.el.feed.appendChild(d);
+  feed(html, team, ttl = 6, me = false) {
+    const d = document.createElement('div'); d.className = me ? 'fi me' : 'fi'; d.innerHTML = html; if (team != null && TEAMS[team]) d.style.setProperty('--tc', TEAMS[team].col); this.el.feed.appendChild(d);
     while (this.el.feed.children.length > 5) this.el.feed.firstChild.remove();
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ttl * 1000);
   }
   announce(title, sub, col, dur = 2.6) { const a = this.el.ann; this.el.annB.textContent = title; this.el.annS.textContent = sub || ''; a.style.setProperty('--c', col || '#fff'); a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); this.annT = dur; }
   popup(html, cls = '') { const d = document.createElement('div'); d.className = 'pp ' + cls; d.innerHTML = html; this.el.pop.appendChild(d); setTimeout(() => d.remove(), 1600); while (this.el.pop.children.length > 4) this.el.pop.firstChild.remove(); }
-  hit(crit) { const h = this.el.hm; h.classList.remove('on', 'crit'); void h.offsetWidth; h.classList.add('on'); if (crit) h.classList.add('crit'); }
+  hit(crit, kill) { this.hmF = !this.hmF; this.el.hm.className = 'hm ' + (this.hmF ? 'on' : 'on2') + (kill ? ' kill' : crit ? ' crit' : ''); } // [tg] đổi luân phiên 2 tên hoạt ảnh → chạy lại không cần ép bố cục (offsetWidth)
   hurt(a) { this.hurtV = Math.min(1, this.hurtV + 0.25 + a * 0.05); }
   tip(html, ms = 5000) { const t = this.el.tip; t.innerHTML = html; t.hidden = false; clearTimeout(this.tipT); if (ms) this.tipT = setTimeout(() => { t.hidden = true; }, ms); }
   // [ui] đặt --u cho khung nhìn này (chỉ khi kích thước/cài đặt đổi)
@@ -76,7 +77,7 @@ export class Hud {
   update(dt, g, p) {
     const L = this.last, el = this.el; this.scale();
     // tài nguyên
-    for (let i = 0; i < 4; i++) { if (L['r' + i] !== p.res[i]) { if (L['r' + i] != null && p.res[i] > L['r' + i]) { const c = this.resB[i].parentNode; c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } L['r' + i] = p.res[i]; this.resB[i].textContent = p.res[i]; } }
+    for (let i = 0; i < 4; i++) { if (L['r' + i] !== p.res[i]) { if (L['r' + i] != null && p.res[i] > L['r' + i]) { const c = this.resB[i].parentNode; const b2 = c.classList.contains('bump'); c.classList.toggle('bump', !b2); c.classList.toggle('bump2', b2); } L['r' + i] = p.res[i]; this.resB[i].textContent = p.res[i]; } }
     // đồng hồ
     const ts = fmtT(g.time); if (L.ts !== ts) { L.ts = ts; el.tm.textContent = ts; const nx = PHASES[g.phase + 1]; el.tmn.textContent = !g.cfg.noPhases && nx ? T(nx.vi, nx.en) + ' ' + fmtT(nx.t / (g.cfg.phaseMul || 1) - g.time) : ''; }
     // đội
@@ -93,7 +94,7 @@ export class Hud {
       if (s) { const src = itemIcon(this.app.atlas, s.id, p.team); if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; sl.children[1].textContent = s.n > 1 || ITEMS[s.id].kind === 'block' ? s.n : ''; const it = ITEMS[s.id]; sl.children[2].style.width = it.uses ? Math.round(s.uses / it.uses * 100) * 0.84 + '%' : '0'; sl.children[2].hidden = !it.uses; sl.children[2].style.background = it.uses && s.uses / it.uses < 0.3 ? '#ff5a4a' : ''; }
       else { img.hidden = true; sl.children[1].textContent = ''; sl.children[2].hidden = true; }
     }
-    if (L.sel !== p.sel || L.selId !== (p.inv[p.sel] && p.inv[p.sel].id)) { L.sel = p.sel; L.selId = p.inv[p.sel] && p.inv[p.sel].id; const s = p.inv[p.sel]; if (s) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); el.iname.classList.remove('on'); void el.iname.offsetWidth; el.iname.classList.add('on'); } }
+    if (L.sel !== p.sel || L.selId !== (p.inv[p.sel] && p.inv[p.sel].id)) { L.sel = p.sel; L.selId = p.inv[p.sel] && p.inv[p.sel].id; const s = p.inv[p.sel]; if (s) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); const o2 = el.iname.classList.contains('on'); el.iname.classList.toggle('on', !o2); el.iname.classList.toggle('on2', o2); } }
     // hiệu ứng
     const ek = Object.keys(p.eff).filter((k) => k !== 'revealed').map((k) => k + Math.ceil(p.eff[k])).join(',');
     if (L.ek !== ek) { L.ek = ek; const N = EFF_LABELS; /* [arsenal] danh sách hiệu ứng trong data.js */ el.eff.innerHTML = Object.keys(p.eff).filter((k) => N[k]).map((k) => `<span title="${T(N[k][1], N[k][2])}">${N[k][0]}<b>${Math.ceil(p.eff[k])}</b></span>`).join(''); }
@@ -117,15 +118,26 @@ export class Hud {
     this.hurtV = Math.max(0, this.hurtV - dt * 1.6); el.hurt.style.opacity = this.hurtV.toFixed(2);
     const low = p.alive && p.hp <= 6 ? 0.35 + Math.sin(g.time * 6) * 0.15 : 0; el.vig.style.opacity = low.toFixed(2);
   }
+  // bảng điểm: chỉ dựng lại HTML khi số liệu đổi (khoá gộp số hạ/cuối/giường/chết/trạng thái + giường đội), nhóm theo đội
   scoreboard(show, g, p) {
-    const sb = this.el.sb; sb.hidden = !show; if (!show) return;
-    sb.innerHTML = `<h3>${T('Bảng điểm', 'Scoreboard')}</h3><table><tr><th></th><th>${T('Hạ', 'K')}</th><th>${T('Cuối', 'F')}</th><th>${T('Giường', 'B')}</th><th>${T('Chết', 'D')}</th></tr>` +
-      g.teams.filter(Boolean).map((Tm) => Tm.players.map((q) => `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${TEAMS[q.team].col}"></i>${esc(q.name)}${Tm.bed ? '' : ' ✖'}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('')).join('') + '</table>';
+    const sb = this.el.sb; if (sb.hidden === show) sb.hidden = !show; if (!show) return;
+    let key = (p && p.team) + '|' + T('v', 'e');
+    for (const Tm of g.teams) { if (!Tm) continue; key += Tm.bed ? 'B' : 'b'; for (const q of Tm.players) key += q.kills + ',' + q.finals + ',' + q.beds + ',' + q.deaths + (q.alive ? 'a' : q.elim ? 'e' : 'd') + ';'; }
+    if (key === this.sbKey) return; this.sbKey = key;
+    const teams = g.teams.filter(Boolean).slice().sort((a, b) => (b.players.some((q) => q === p) - a.players.some((q) => q === p)) || ((b.bed ? 1 : 0) - (a.bed ? 1 : 0)) || (sumK(b) - sumK(a)));
+    let h = `<h3>${T('Bảng điểm', 'Scoreboard')}</h3><table><tr><th></th><th>${T('Hạ', 'K')}</th><th>${T('Cuối', 'F')}</th><th>${T('Giường', 'B')}</th><th>${T('Chết', 'D')}</th></tr>`;
+    for (const Tm of teams) {
+      const tc = TEAMS[Tm.id], alive = Tm.players.filter((q) => q.alive || (q.respawnT > 0 && !q.elim)).length, out = !Tm.bed && !alive;
+      h += `<tr class="tm${out ? ' out' : ''}" style="--tc:${tc.col}"><td colspan="5"><div class="tmh"><i></i><b>${esc(T('Đội ' + tc.vi, tc.en + ' team'))}</b><span class="bd ${Tm.bed ? 'ok' : 'x'}">${Tm.bed ? T('🛏 còn giường', '🛏 bed alive') : out ? T('☠ bị loại', '☠ eliminated') : T('✖ mất giường', '✖ bed lost')}</span><span class="al">👤 ${alive}/${Tm.players.length}</span></div></td></tr>`;
+      const ps = Tm.players.slice().sort((a, b) => (b.finals * 3 + b.kills + b.beds * 4) - (a.finals * 3 + a.kills + a.beds * 4));
+      for (const q of ps) h += `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${tc.col}"></i>${esc(q.name)}${q.elim ? ' ☠' : ''}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`;
+    }
+    sb.innerHTML = h + '</table>';
   }
   prompt(txt) { if (this.last.pr === txt) return; this.last.pr = txt; this.el.prompt.innerHTML = txt || ''; this.el.prompt.classList.toggle('on', !!txt); }
   // ---------- bản đồ nhỏ ----------
   minimap(g, p, app) {
-    const cv = this.el.mm, x = cv.getContext('2d'); const W = cv.width, f = W / 132;
+    const cv = this.el.mm, x = this.mmX || (this.mmX = cv.getContext('2d')); const W = cv.width, f = W / 132;
     if (!app.mmCanvas) return;
     const R = 44; // bán kính khối hiển thị
     x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(W / 2, W / 2, W / 2 - 2, 0, 6.283); x.clip();

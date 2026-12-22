@@ -1,7 +1,8 @@
 // Thủ Giường – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
+import { PINGS, PING_MENU } from './ping.js';
 import { hudUnit } from './hud.js'; // [ui]
 const O = () => window.TGOrient;
-const TL = { block: () => window.Hub.t('Đỡ', 'Block'), jump: () => window.Hub.t('Nhảy', 'Jump'), use: () => window.Hub.t('Đặt', 'Place'), sneak: () => window.Hub.t('Ngồi', 'Sneak'), shop: () => window.Hub.t('Mua', 'Shop') }; // [ui] nhãn nhỏ dưới biểu tượng
+const TL = { block: () => window.Hub.t('Đỡ', 'Block'), jump: () => window.Hub.t('Nhảy', 'Jump'), use: () => window.Hub.t('Đặt', 'Place'), sneak: () => window.Hub.t('Ngồi', 'Sneak'), shop: () => window.Hub.t('Mua', 'Shop'), ping: () => window.Hub.t('Lệnh', 'Team') }; // [ui] nhãn nhỏ dưới biểu tượng
 export function newCtl() { return { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, lx: 0, ly: 0, sel: null, act: [], autoJump: false, clicks: 0, uses: 0, aim: null }; } // [combat] clicks: số cú bấm đánh chưa xử lý; [tgplay] uses: số cú bấm nút phụ (đặt khối) chưa xử lý, aim: hướng nhắm một lần (chạm vào màn hình)
 
 export class Input {
@@ -49,6 +50,7 @@ export class Input {
     if (c === 'KeyK' && !two) this.use(0); if (two && (c === 'KeyO' || c === 'NumpadDecimal')) this.use(1); // [tgplay]
     if (c === 'KeyW') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
     if (c === 'KeyE') c0.act.push('shop'); if (c === 'KeyV' || c === 'F5') { c0.act.push('cam'); if (c === 'F5') e.preventDefault(); } if (c === 'Tab') c0.act.push('scores'); if (c === 'KeyQ') c0.act.push('prev'); if (c === 'KeyF') c0.act.push('next');
+    if (!two) { if (c === 'KeyZ') c0.act.push('ping:mark'); if (c === 'KeyX') c0.act.push('ping:attack'); if (c === 'KeyC') c0.act.push('ping:defend'); if (c === 'KeyG') c0.act.push('ping:help'); } // [ping]
     if (two) {
       if (c === 'KeyY') c1.act.push('prev'); if (c === 'KeyP') c1.act.push('next'); if (c === 'KeyH') c1.act.push('shop'); if (c === 'KeyB') c1.act.push('cam');
       if (/^Numpad[1-9]$/.test(c)) c1.sel = +c.slice(6) - 1;
@@ -71,6 +73,8 @@ export class Input {
       st.base = document.createElement('div'); st.base.className = 'stick'; st.base.innerHTML = '<i></i>'; el.appendChild(st.base);
       st.btn.jump = mk('bjump', labels.jump, 'jump'); st.btn.attack = mk('batk', labels.attack, 'attack'); st.btn.use = mk('buse', labels.use, 'use');
       st.btn.sneak = mk('bsneak', labels.sneak, 'sneak'); st.btn.shop = mk('bshop', labels.shop, 'shop'); st.btn.cam = mk('bcam', labels.cam, 'camera');
+      st.btn.ping = mk('bping', '<span>📢</span>', 'ping'); // [ping] lệnh nhanh cho đồng đội
+      st.pm = document.createElement('div'); st.pm.className = 'pmenu'; st.pm.innerHTML = PING_MENU.map((k) => `<div class="pmi" data-k="${k}"><i>${PINGS[k].ic}</i>${window.Hub.t(PINGS[k].vi, PINGS[k].en)}</div>`).join(''); el.appendChild(st.pm);
       st.btn.block = mk('bblock', labels.block || '<span>🛡</span>', 'block'); // [ui] nút đỡ đòn (ẩn; hiện khi input.blockBtn = true → ctl.block khi giữ)
       return st;
     });
@@ -97,8 +101,9 @@ export class Input {
       const blk = !!this.blockBtn; st.btn.block.classList.toggle('show', blk);
       // nút góc máy: bên trái nút tạm dừng + bản đồ nhỏ (132u + 8u + 52u, lề 12u)
       const cs = Math.max(48, Math.round(54 * u)); const cb = st.btn.cam; cb.style.bottom = ''; cb.style.top = (sa.t + 12 * u) + 'px'; cb.style.right = (sr + 12 * u + 132 * u + 8 * u + Math.max(44, 52 * u) + 10) + 'px'; cb.style.width = cb.style.height = cs + 'px'; cb.style.setProperty('--bs', cs + 'px');
+      const pb = st.btn.ping, pt = sa.t + 12 * u + cs + 10; pb.style.bottom = ''; pb.style.top = pt + 'px'; pb.style.right = cb.style.right; pb.style.width = pb.style.height = cs + 'px'; pb.style.setProperty('--bs', cs + 'px'); st.pm.style.top = (sa.t + 12 * u) + 'px'; st.pm.style.right = (parseFloat(cb.style.right) + cs + 10) + 'px'; st.pm.style.setProperty('--u', u); // [ping] nút 📢 ngay dưới nút góc máy, bảng lệnh mở sang trái
       const bw = Math.round(150 * s); st.base.style.width = st.base.style.height = bw + 'px'; st.stickR = 58 * s;
-      const v = views[i]; if (v) { v.style.setProperty('--tcr', split ? '0px' : Math.round(R + (blk ? 298 : 212) * s + 8) + 'px'); v.classList.toggle('tsplit', split); }
+      z.cr = split ? 0 : (R + 212 * s + 8) / z.w; const v = views[i]; if (v) { v.style.setProperty('--tcr', split ? '0px' : Math.round(R + (blk ? 298 : 212) * s + 8) + 'px'); v.classList.toggle('tsplit', split); }
     });
   }
   zoneAt(x, y) { for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i]; if (x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h) return i; } return 0; }
@@ -106,10 +111,14 @@ export class Input {
     if (!this.enabled) return; this.prune(e); // [tgplay]
     for (const t of e.changedTouches) {
       const [x, y] = O().toLocal(t.clientX, t.clientY); const zi = this.zoneAt(x, y), z = this.zones[zi], st = this.tz[zi];
+      const pmi = t.target.closest ? t.target.closest('.pmi') : null; // [ping] chọn lệnh trong bảng
+      if (pmi) { this.ctl[zi].act.push('ping:' + pmi.dataset.k); st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
+      if (st.pm.classList.contains('on') && !(t.target.closest && t.target.closest('.bping'))) { st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); }
       const b = t.target.closest ? t.target.closest('.tb') : null;
-      if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam', bblock: 'block' }; const a = map[k];
+      if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam', bblock: 'block', bping: 'ping' }; const a = map[k];
         if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; b.classList.toggle('on', this.sneakToggle[zi]); }
         else if (a === 'shop' || a === 'cam') this.ctl[zi].act.push(a);
+        else if (a === 'ping') { const on = !st.pm.classList.contains('on'); st.pm.classList.toggle('on', on); b.classList.toggle('on', on); }
         else { st.hold[a] = t.identifier; if (a === 'attack') this.click(zi); if (a === 'use') this.use(zi); } // [combat] [tgplay]
         b.classList.add('down'); this.touches.set(t.identifier, { kind: 'btn', a, b, zi }); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
       const lx = x - z.x, ly = y - z.y;
