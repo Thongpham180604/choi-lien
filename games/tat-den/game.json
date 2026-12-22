@@ -1,8 +1,8 @@
 {
   "name": "Tắt Đèn",
   "name_en": "Lights Off",
-  "desc": "Chạm một chiếc đèn, nó và 4 đèn kề bên đều đảo trạng thái. Tắt hết cả bảng đèn! 90 màn trên 3 cỡ bảng.",
-  "desc_en": "Tap a lamp and it flips along with its 4 neighbours. Switch off the whole board! 90 levels on 3 board sizes.",
+  "desc": "Chạm một chiếc đèn, nó và 4 đèn kề bên đều đảo trạng thái. Tắt hết cả bảng đèn! 150 màn trên 3 cỡ bảng.",
+  "desc_en": "Tap a lamp and it flips along with its 4 neighbours. Switch off the whole board! 150 levels on 3 board sizes.",
   "cat": "puzzle",
   "tags": [
     "tat den",
@@ -39,8 +39,8 @@
       "name_en": "7×7"
     }
   ],
-  "help": "Mỗi lần chạm, chiếc đèn đó cùng các đèn ở trên, dưới, trái, phải sẽ đảo trạng thái (sáng ↔ tắt). Tắt hết mọi đèn để qua màn.\n\nMẹo: thứ tự chạm không quan trọng, và chạm hai lần một đèn coi như chưa chạm. Thử \"đuổi đèn\" từng hàng từ trên xuống!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nMỗi màn chấm sao theo số nước: đạt chuẩn được 3 ★, gần chuẩn 2 ★. Chạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn và săn đủ sao.",
-  "help_en": "Each tap flips that lamp and the ones above, below, left and right (on ↔ off). Switch every lamp off to win.\n\nTip: the order of taps does not matter, and tapping a lamp twice cancels out. Try \"chasing\" the lights down row by row!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nEach level is rated by moves: on par earns 3 ★, close to par 2 ★. Tap the level name at the top (or press L) to open the level select and hunt for every star.",
+  "help": "Mỗi lần chạm, chiếc đèn đó cùng các đèn ở trên, dưới, trái, phải sẽ đảo trạng thái (sáng ↔ tắt). Tắt hết mọi đèn để qua màn.\n\nMẹo: thứ tự chạm không quan trọng, và chạm hai lần một đèn coi như chưa chạm. Thử \"đuổi đèn\" từng hàng từ trên xuống!\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nMỗi màn chấm sao theo số nước: đạt chuẩn được 3 ★, gần chuẩn 2 ★. Chạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn và săn đủ sao.\n\n⏱ Mỗi màn có đồng hồ bấm giờ (chạy từ nước đầu tiên); thời gian nhanh nhất của từng màn được lưu làm kỷ lục – chơi lại để phá kỷ lục của chính mình.",
+  "help_en": "Each tap flips that lamp and the ones above, below, left and right (on ↔ off). Switch every lamp off to win.\n\nTip: the order of taps does not matter, and tapping a lamp twice cancels out. Try \"chasing\" the lights down row by row!\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nEach level is rated by moves: on par earns 3 ★, close to par 2 ★. Tap the level name at the top (or press L) to open the level select and hunt for every star.\n\n⏱ Every level has a stopwatch (starting with your first move); your fastest time per level is saved – replay to beat your own record.",
   "controls": {
     "keyboard": "Mũi tên di chuyển, Space chạm đèn · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows move, Space toggles · Z undo · [ ] change level",

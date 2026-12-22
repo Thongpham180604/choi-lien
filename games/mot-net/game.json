@@ -1,8 +1,8 @@
 {
   "name": "Một Nét Vẽ",
   "name_en": "One Stroke",
-  "desc": "Kéo một đường liền từ ngôi sao đi qua mọi ô trống, mỗi ô đúng một lần. Dễ hiểu, khó buông! 40 màn.",
-  "desc_en": "Draw one continuous line from the star through every empty cell, each exactly once. Easy to learn, hard to put down! 40 levels.",
+  "desc": "Kéo một đường liền từ ngôi sao đi qua mọi ô trống, mỗi ô đúng một lần. Dễ hiểu, khó buông! 80 màn.",
+  "desc_en": "Draw one continuous line from the star through every empty cell, each exactly once. Easy to learn, hard to put down! 80 levels.",
   "cat": "puzzle",
   "tags": [
     "mot net",
@@ -22,8 +22,8 @@
   "order": 115,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Bắt đầu kéo từ ô có ngôi sao. Đường đi chỉ đi ngang hoặc dọc sang ô kề bên và không được đi lại ô cũ. Kéo lùi để xóa bớt, hoặc chạm một ô trên đường để cắt từ đó.\n\nPhủ kín mọi ô trống là qua màn. Mẹo: để ý những ô chỉ có một lối vào – chúng thường là điểm cuối.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nChạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn.",
-  "help_en": "Start dragging from the star. The line moves horizontally or vertically to neighbouring cells and may not revisit a cell. Drag back to erase, or tap a cell on the line to cut it there.\n\nCover every empty cell to win. Tip: watch for cells with only one way in – they are usually the end.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nTap the level name at the top (or press L) to open the level select.",
+  "help": "Bắt đầu kéo từ ô có ngôi sao. Đường đi chỉ đi ngang hoặc dọc sang ô kề bên và không được đi lại ô cũ. Kéo lùi để xóa bớt, hoặc chạm một ô trên đường để cắt từ đó.\n\nPhủ kín mọi ô trống là qua màn. Mẹo: để ý những ô chỉ có một lối vào – chúng thường là điểm cuối.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nChạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn.\n\n⏱ Mỗi màn có đồng hồ bấm giờ (chạy từ nước đầu tiên); thời gian nhanh nhất của từng màn được lưu làm kỷ lục – chơi lại để phá kỷ lục của chính mình.",
+  "help_en": "Start dragging from the star. The line moves horizontally or vertically to neighbouring cells and may not revisit a cell. Drag back to erase, or tap a cell on the line to cut it there.\n\nCover every empty cell to win. Tip: watch for cells with only one way in – they are usually the end.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nTap the level name at the top (or press L) to open the level select.\n\n⏱ Every level has a stopwatch (starting with your first move); your fastest time per level is saved – replay to beat your own record.",
   "controls": {
     "keyboard": "Mũi tên kéo dài đường · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows extend the line · Z undo · [ ] change level",

@@ -1,8 +1,8 @@
 {
   "name": "Xoay Ống Nước",
   "name_en": "Pipe Twist",
-  "desc": "Xoay từng khúc ống để nước từ bồn chảy tới mọi chậu cây, không rò rỉ giọt nào. 36 màn, bảng lớn dần tới 9×9.",
-  "desc_en": "Rotate pipe pieces so water flows from the tank to every plant without a single leak. 36 levels growing to 9×9.",
+  "desc": "Xoay từng khúc ống để nước từ bồn chảy tới mọi chậu cây, không rò rỉ giọt nào. 72 màn, bảng lớn dần tới 9×9.",
+  "desc_en": "Rotate pipe pieces so water flows from the tank to every plant without a single leak. 72 levels growing to 9×9.",
   "cat": "puzzle",
   "tags": [
     "xoay ong",
@@ -22,8 +22,8 @@
   "order": 110,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Chạm một khúc ống để xoay 90°. Ống được nối nước sẽ chuyển màu xanh. Qua màn khi mọi ô đều có nước và không có đầu ống nào hở ra ngoài.\n\nMẹo: bắt đầu từ các góc và mép bảng – ở đó ống chỉ có ít hướng xoay hợp lệ.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nMỗi màn chấm sao theo số nước: đạt chuẩn được 3 ★, gần chuẩn 2 ★. Chạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn và săn đủ sao.",
-  "help_en": "Tap a pipe to rotate it 90°. Connected pipes turn blue. Clear the level when every tile has water and no pipe end is left open.\n\nTip: start at corners and edges – pipes there have few valid orientations.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nEach level is rated by moves: on par earns 3 ★, close to par 2 ★. Tap the level name at the top (or press L) to open the level select and hunt for every star.",
+  "help": "Chạm một khúc ống để xoay 90°. Ống được nối nước sẽ chuyển màu xanh. Qua màn khi mọi ô đều có nước và không có đầu ống nào hở ra ngoài.\n\nMẹo: bắt đầu từ các góc và mép bảng – ở đó ống chỉ có ít hướng xoay hợp lệ.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nMỗi màn chấm sao theo số nước: đạt chuẩn được 3 ★, gần chuẩn 2 ★. Chạm vào tên màn ở trên cùng (hoặc phím L) để mở bảng chọn màn và săn đủ sao.\n\n⏱ Mỗi màn có đồng hồ bấm giờ (chạy từ nước đầu tiên); thời gian nhanh nhất của từng màn được lưu làm kỷ lục – chơi lại để phá kỷ lục của chính mình.",
+  "help_en": "Tap a pipe to rotate it 90°. Connected pipes turn blue. Clear the level when every tile has water and no pipe end is left open.\n\nTip: start at corners and edges – pipes there have few valid orientations.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nEach level is rated by moves: on par earns 3 ★, close to par 2 ★. Tap the level name at the top (or press L) to open the level select and hunt for every star.\n\n⏱ Every level has a stopwatch (starting with your first move); your fastest time per level is saved – replay to beat your own record.",
   "controls": {
     "keyboard": "Mũi tên di chuyển, Space xoay · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows move, Space rotates · Z undo · [ ] change level",

@@ -13,7 +13,7 @@ arcade({
   perks: [['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi ván', '+5 s per game', 4, 60], ['size', '🕳️', 'Hố lớn', 'Big start', 'Bắt đầu với hố to hơn', 'Start with a bigger hole', 3, 80], ['speed', '💨', 'Lướt nhanh', 'Swift', 'Di chuyển nhanh hơn 8%', 'Move 8% faster', 3, 50]],
   coins: (score) => score / 20,
   sub: () => T('Kéo để di chuyển hố đen · phím mũi tên / WASD', 'Drag to move the hole · arrows / WASD'),
-  init(mode, api) { const kk = DK[mode] || 1; return { k: kk, dk: mode, rv: kk > 1.2 ? { x: 120, y: 160, r: 18, t: 0, tx: MW / 2, ty: MH / 2, sp: kk > 1.5 ? 1 : 0.85, eaten: 0 } : null, spK: 1 + api.perk('speed') * 0.08, x: MW / 2, y: MH / 2, r: 16 + api.perk('size') * 3, o: world(), score: 0, time: TIME + api.perk('time') * 5 + (mode === 'easy' ? 20 : mode === 'hard' ? -10 : mode === 'expert' ? -20 : 0), tgt: null, eaten: 0, big: 0 }; },
+  init(mode, api) { const kk = DK[mode] || 1; return { k: kk, dk: mode, rv: kk > 1.2 ? { x: 70, y: 70, r: 13, t: 0, tx: MW / 2, ty: MH / 2, sp: kk > 1.5 ? 1 : 0.85, eaten: 0 } : null, spK: 1 + api.perk('speed') * 0.08, x: MW / 2, y: MH / 2, r: 16 + api.perk('size') * 3, o: world(), score: 0, time: TIME + api.perk('time') * 5 + (mode === 'easy' ? 20 : mode === 'hard' ? -10 : mode === 'expert' ? -20 : 0), tgt: null, eaten: 0, big: 0 }; },
   update(dt, g, api) {
     g.time -= dt; const sp = (150 + g.r * 1.5) * (g.spK || 1); let dx = 0, dy = 0; const k = api.held;
     if (k.has('ArrowLeft') || k.has('KeyA')) dx--; if (k.has('ArrowRight') || k.has('KeyD')) dx++; if (k.has('ArrowUp') || k.has('KeyW')) dy--; if (k.has('ArrowDown') || k.has('KeyS')) dy++;
