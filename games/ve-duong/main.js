@@ -135,9 +135,9 @@ function playScreen(ctx, W, H) {
     ctx.fillStyle = 'rgba(255,255,255,.62)'; rr(ctx, lx, ly, lw - 8, lh, 16); ctx.fill(); ctx.strokeStyle = 'rgba(36,53,110,.14)'; ctx.lineWidth = 2; ctx.stroke();
     if (S.button('back', lx + 8, ly + 8, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) { scene = 'levels'; }
     for (let k = 0; k < 3; k++) star(ctx, lx + 70 + k * 24, ly + 30, 10, got[k] ? '#ffcf3a' : 'rgba(36,53,110,.15)', got[k] ? '#c98a00' : null);
-    const cw = lw - 32; let ty = ly + 72; ty += wrap(ctx, (li + 1) + '. ' + T(L.vi, L.en), lx + 12, ty, 16, '#24356e', cw, 1.25, 'left', 900);
-    ty += 8; txt(ctx, T('Mực', 'Ink') + ' ' + Math.round(left * 100) + '%', lx + 12, ty, 12, '#5b5670', 'left', 800);
-    ty += 14; rr(ctx, lx + 12, ty, cw, 12, 6); ctx.fillStyle = 'rgba(36,53,110,.12)'; ctx.fill(); rr(ctx, lx + 12, ty, cw * left, 12, 6); ctx.fillStyle = left > 0.25 ? '#3b56b0' : '#e6464f'; ctx.fill();
+    const tx = lx + (Hub.isTouch ? 20 : 12), cw = lw - (Hub.isTouch ? 40 : 32); let ty = ly + 72; ty += wrap(ctx, (li + 1) + '. ' + T(L.vi, L.en), tx, ty, 16, '#24356e', cw, 1.25, 'left', 900);
+    ty += 8; txt(ctx, T('Mực', 'Ink') + ' ' + Math.round(left * 100) + '%', tx, ty, 12, '#5b5670', 'left', 800);
+    ty += 14; rr(ctx, tx, ty, cw, 12, 6); ctx.fillStyle = 'rgba(36,53,110,.12)'; ctx.fill(); rr(ctx, tx, ty, cw * left, 12, 6); ctx.fillStyle = left > 0.25 ? '#3b56b0' : '#e6464f'; ctx.fill();
   }
   // nút
   const bs = land ? [W - side - sa.r + 10, top + 10, 64, 64, 0, 74] : [W / 2 - 150, H - 64 - sa.b, 0, 52, 1, 0];

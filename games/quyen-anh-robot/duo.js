@@ -429,6 +429,8 @@ export function run(G) {
       txt(c, f.s, 0, 0, f.size, f.col, 'center', 900, 'rgba(0,0,0,.55)', f.size * 0.2); c.restore();
     }
     c.globalAlpha = 1;
+    // w20: tối nhẹ các góc sân (ảnh vẽ sẵn) – tạo chiều sâu, làm nhân vật nổi lên giữa sân
+    if (G.vignette !== 0) { if (!vigC) { vigC = document.createElement('canvas'); vigC.width = vigC.height = 256; const g = vigC.getContext('2d'), gr = g.createRadialGradient(128, 128, 60, 128, 128, 182); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); } c.globalAlpha = G.vignette || 0.22; c.drawImage(vigC, view.camX || 0, 0, view.wW, view.wH); c.globalAlpha = 1; }
     c.restore();
     if (G.drawOverlay) G.drawOverlay(c, S, time, match, view, w2s);
     if (flash > 0) { c.fillStyle = flashCol; c.globalAlpha = Math.min(0.6, flash); c.fillRect(0, 0, W, Hh); c.globalAlpha = 1; }
@@ -445,7 +447,7 @@ export function run(G) {
     if (banner && phase === 'end') drawBanner(c);
   }
   function applyWorld(c) { const v = view; c.translate(v.cx, v.cy); c.rotate(v.rot); c.scale(v.s, v.s); c.translate(-v.wW / 2 - v.camX, -v.wH / 2); }
-  let camT = 0;
+  let camT = 0, vigC = null;
   function camStep() { const v = view, now = performance.now(), dt = camT ? Math.min(0.1, (now - camT) / 1000) : 1; camT = now; if (!v || !v.crop) { if (v) v.camX = 0; return; } const fx = S && G.camFocus ? G.camFocus(S) : null, tx = fx == null ? 0 : Math.max(-v.crop, Math.min(v.crop, fx - v.wW / 2)); let d = tx - v.camX; if (G.camWrap && Math.abs(d) > v.crop) { v.camX = tx; return; } v.camX += d * (1 - Math.exp(-dt * 5)); }
   function star(c, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } c.closePath(); c.fill(); }
   function drawCount(c) {

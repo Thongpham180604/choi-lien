@@ -161,7 +161,7 @@ function drawWorld(c, S, t) {
 
 run({
   drawBack: (c, W, Hh, S, m, t, cfg) => { const a = S ? S.a : ARENAS[cfg.arena] || ARENAS[0]; const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, shade(a.sky[0], -0.45)); g.addColorStop(1, shade(a.sky[1], -0.6)); c.fillStyle = g; c.fillRect(0, 0, W, Hh); },
-  world: { w: WW, h: WH }, orient: 'fit', fitWorld: () => ({ w: WW, h: WH }), portraitCrop: 0.58, camWrap: true, camFocus: (S) => (S.p[0] ? S.p[0].x : null), colors: COL, bg: '#120f26',
+  world: { w: WW, h: WH }, orient: 'fit', fitWorld: () => ({ w: WW, h: WH }), portraitCrop: 0.5, camWrap: true, camFocus: (S) => (S.p[0] ? S.p[0].x : null), colors: COL, bg: '#120f26',
   tag: ['Vỗ cánh bay lên, đáp xuống chọc vỡ bóng của đối thủ!', 'Flap up high and stomp your rival\'s balloons!'],
   hintKeys: ['P1: A D di chuyển · Space/W vỗ cánh  |  P2: ← → · Enter/↑ vỗ cánh', 'P1: A D move · Space/W flap  |  P2: ← → · Enter/↑ flap'],
   hintTouch: ['Kéo bên trái để lượn · chạm nút 🪽 để vỗ cánh (giữ để vỗ liên tục)', 'Drag on the left to steer · tap 🪽 to flap (hold to keep flapping)'],
@@ -186,11 +186,11 @@ run({
     if (r.youWon && m.cfg.arena === 5) r.ach('night');
     if ((s.items0 || 0) >= 5) r.ach('collector');
   },
-  draw: (c, S, t) => {
+  draw: (c, S, t, m, v) => {
     drawWorld(c, S, t);
     if (S.t < 0.1) { /* */ }
     if (S.p[0].pops === 0 && S.p[1].pops === 0 && S.t < 4) { // gợi ý
-      c.globalAlpha = Math.max(0, 1 - S.t / 4); txt(c, T('Đáp từ trên xuống để chọc bóng!', 'Land on balloons from above!'), WW / 2, 150, 40, '#fff', 'center', 900, 'rgba(0,0,0,.5)', 8); c.globalAlpha = 1;
+      c.globalAlpha = Math.max(0, 1 - S.t / 4); const cx = v && v.crop ? WW / 2 + v.camX : WW / 2, sz = v && v.crop ? Math.min(40, (WW - v.crop * 2) * 0.05) : 40; txt(c, T('Đáp từ trên xuống để chọc bóng!', 'Land on balloons from above!'), cx, 150, sz, '#fff', 'center', 900, 'rgba(0,0,0,.5)', 8); c.globalAlpha = 1;
     }
   },
   drawIdle: (c, t, cfg) => { const a = ARENAS[cfg.arena] || ARENAS[0]; drawSky(c, a, t, null); for (const q of a.plats) drawPlat(c, { x: q[0], y: q[1], w: q[2], h: q[3] }, a); drawBottom(c, a, t); critter(c, { i: 0, x: 500 + Math.sin(t) * 40, y: 420 + Math.sin(t * 2) * 30, vx: 0, vy: 0, face: 1, bal: 2, flapAnim: (Math.sin(t * 6) + 1) / 2, squash: 0, inv: 0 }, t, BODYC[0], 0); critter(c, { i: 1, x: 1100 + Math.cos(t) * 40, y: 380 + Math.cos(t * 2) * 30, vx: 0, vy: 0, face: -1, bal: 2, flapAnim: (Math.cos(t * 6) + 1) / 2, squash: 0, inv: 0 }, t, BODYC[1], 1); },

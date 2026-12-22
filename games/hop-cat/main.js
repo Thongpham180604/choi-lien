@@ -164,6 +164,10 @@ function playScreen(ctx, W2, H, dt) {
   render(W, S.t);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(img, v.x, v.y, v.w, v.h); ctx.imageSmoothingEnabled = true;
   if (W.count[E.FIRE] + W.count[E.LAVA] > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; const gw = v.sc * 3; ctx.drawImage(light, v.x - gw, v.y - gw, v.w + gw * 2, v.h + gw * 2); ctx.drawImage(light, v.x, v.y, v.w, v.h); ctx.restore(); }
+  // viền kính + bóng trong (chiều sâu cho hộp cát)
+  { ctx.save(); const ig = ctx.createLinearGradient(0, v.y, 0, v.y + 26); ig.addColorStop(0, 'rgba(0,0,0,.35)'); ig.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = ig; ctx.fillRect(v.x, v.y, v.w, 26);
+    ctx.strokeStyle = 'rgba(160,200,255,.22)'; ctx.lineWidth = 2; rr(ctx, v.x - 1, v.y - 1, v.w + 2, v.h + 2, 4); ctx.stroke();
+    ctx.globalAlpha = 0.07; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(v.x + v.w * 0.35, v.y); ctx.lineTo(v.x + v.w * 0.12, v.y + v.h); ctx.lineTo(v.x, v.y + v.h); ctx.closePath(); ctx.fill(); ctx.restore(); }
   // con trỏ cọ
   if (!Hub.isTouch && S.mx >= v.x && S.mx <= v.x + v.w && S.my >= v.y && S.my <= v.y + v.h) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(S.mx, S.my, (BR[brush] + 0.5) * v.sc, 0, 7); ctx.stroke(); }
   // thanh trên (dọc) / cột trái (ngang)
@@ -184,9 +188,10 @@ function playScreen(ctx, W2, H, dt) {
     ctx.fillStyle = 'rgba(12,10,26,.82)'; rr(ctx, lx, ly, lw, lh, 18); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1; ctx.stroke();
     if (S.button('back', lx + 8, ly + 8, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) back();
     if (mode === 'chal') { const st = won ? won.st : starsFor(); for (let k = 0; k < 3; k++) star(ctx, lx + 70 + k * 22, ly + 30, 8, k < st ? '#ffd166' : 'rgba(255,255,255,.18)'); }
-    let ty = ly + 66; ty += wrap(ctx, title, lx + 12, ty, 15, '#fff', lw - 24, 1.25, 'left', 900);
-    ty += 4; ty += wrap(ctx, sub, lx + 12, ty, 12, '#ffd98a', lw - 24, 1.3, 'left', 700);
-    if (mode === 'chal' && ty + 60 < ly + lh - 70) { ty += 10; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(lx + 12, ty - 6, lw - 24, 1); wrap(ctx, T(LEVELS[li].hvi, LEVELS[li].hen), lx + 12, ty + 8, 12, 'rgba(232,222,255,.78)', lw - 24, 1.35, 'left', 600); }
+    const tx = lx + (Hub.isTouch ? 20 : 12), tw = lw - (Hub.isTouch ? 32 : 24); // chừa mép trái cho nút nổi của cổng game trên máy cảm ứng
+    let ty = ly + 66; ty += wrap(ctx, title, tx, ty, 15, '#fff', tw, 1.25, 'left', 900);
+    ty += 4; ty += wrap(ctx, sub, tx, ty, 12, '#ffd98a', tw, 1.3, 'left', 700);
+    if (mode === 'chal' && ty + 60 < ly + lh - 70) { ty += 10; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(tx, ty - 6, tw, 1); wrap(ctx, T(LEVELS[li].hvi, LEVELS[li].hen), tx, ty + 8, 12, 'rgba(232,222,255,.78)', tw, 1.35, 'left', 600); }
     const n = ctl.length, bsz = Math.min(48, (lw - 16 - (n - 1) * 6) / n), gx = lx + (lw - (n * bsz + (n - 1) * 6)) / 2;
     ctl.forEach(([id, mk, fn], i) => { if (S.button(id, gx + i * (bsz + 6), ly + lh - bsz - 10, bsz, bsz, mk())) fn(); });
   }
