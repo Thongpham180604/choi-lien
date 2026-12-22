@@ -2,16 +2,20 @@
 import { duel, Hub, T, text } from './duel.js';
 import { baked, vignette } from './kit.js';
 // Bãi cỏ dựng sẵn: ô bàn cờ hai tông xanh có bóng đổ nhẹ, hoa cỏ lấm tấm, viền hàng rào
-const FIELD = baked(360, 600, (c, W, H) => { const S = 20; for (let y = 0; y < H / S; y++) for (let x = 0; x < W / S; x++) { c.fillStyle = (x + y) % 2 ? '#a9d98f' : '#b7e29c'; c.fillRect(x * S, y * S, S, S); }
+let FIELD = null; const paintF = (c, W, H) => { const S = 20; for (let y = 0; y < H / S; y++) for (let x = 0; x < W / S; x++) { c.fillStyle = (x + y) % 2 ? '#a9d98f' : '#b7e29c'; c.fillRect(x * S, y * S, S, S); }
   c.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < H / S; y++) for (let x = 0; x < W / S; x++) c.fillRect(x * S, y * S, S, 2);
   for (let i = 0; i < 70; i++) { const x = (i * 7919) % W, y = (i * 104729) % H; c.fillStyle = ['#ffffff', '#f6e27a', '#f6a6c5'][i % 3]; c.globalAlpha = 0.55; c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); } c.globalAlpha = 1;
-  c.strokeStyle = 'rgba(70,120,50,.5)'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, H - 4); c.setLineDash([4, 6]); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke(); c.setLineDash([]); vignette(c, W, H, 0.18, '30,60,20'); });
+  c.strokeStyle = 'rgba(70,120,50,.5)'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, H - 4); c.setLineDash([4, 6]); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, H / 2); c.lineTo(W, H / 2); c.stroke(); c.setLineDash([]); vignette(c, W, H, 0.18, '30,60,20'); };
 const APPLE = baked(20, 22, (c) => { c.fillStyle = 'rgba(40,70,20,.25)'; c.beginPath(); c.ellipse(11, 19, 7, 2.5, 0, 0, 7); c.fill(); const g = c.createRadialGradient(7, 9, 1, 10, 12, 9); g.addColorStop(0, '#ff8a9c'); g.addColorStop(1, '#c8324f'); c.fillStyle = g; c.beginPath(); c.arc(7.2, 12, 6.2, 0, 7); c.arc(12.8, 12, 6.2, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.ellipse(6.5, 9.5, 1.6, 2.6, -0.4, 0, 7); c.fill(); c.strokeStyle = '#6a4a2a'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(10, 7); c.lineTo(11, 2.5); c.stroke(); c.fillStyle = '#3fb47a'; c.beginPath(); c.ellipse(14, 4, 3.4, 1.6, -0.5, 0, 7); c.fill(); });
-const W = 360, H = 600, S = 20, CW = W / S, CH = H / S, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+let W = 360, H = 600, CW = 18, CH = 30; const S = 20, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+// [w20] sân co giãn: số ô theo cỡ khung (số cột chẵn để hai rắn xuất phát giữa sân)
+function relay() { CW = Math.floor(W / S / 2) * 2; CH = Math.floor(H / S); FIELD = baked(CW * S, CH * S, paintF); }
+relay();
 const key = (x, y) => y * CW + x;
 function occupied(g) { const o = new Set(); for (const s of g.s) for (const [x, y] of s.body) o.add(key(x, y)); return o; }
 function placeApple(g) { const o = occupied(g); for (let k = 0; k < 200; k++) { const x = 1 + Math.floor(Math.random() * (CW - 2)), y = 2 + Math.floor(Math.random() * (CH - 4)); if (!o.has(key(x, y)) && !g.apples.some((a) => a[0] === x && a[1] === y)) return [x, y]; } return [1, 1]; }
 duel({
+  fluid: { minH: 440, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; relay(); },
   W, H, aiSlow: true, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Vuốt trên nửa màn của mình để rẽ · P1 W A S D · P2 mũi tên', 'Swipe on your half to turn · P1 WASD · P2 arrows') : T('Vuốt hoặc dùng phím mũi tên để rẽ, dài hơn đối thủ khi hết giờ cũng thắng', 'Swipe or use arrows; longer snake at time-up also wins')),
   init: () => ({ s: [], apples: [], acc: 0, t: 0 }),
@@ -34,7 +38,7 @@ duel({
     return { x: DIRS[best][0], y: DIRS[best][1], a: false }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
-    FIELD(ctx);
+    ctx.fillStyle = '#8fc57a'; ctx.fillRect(0, 0, W, H); FIELD(ctx);
     for (const [x, y] of g.apples) { const b = Math.sin(t * 5 + x + y) * 1.2; ctx.save(); ctx.translate(x * S, y * S + b - 1); APPLE(ctx); ctx.restore(); }
     // thân rắn: nét liền bo tròn nối tâm các đốt (bóng đổ → thân → vệt sáng), đầu có mắt nhìn theo hướng đi
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';

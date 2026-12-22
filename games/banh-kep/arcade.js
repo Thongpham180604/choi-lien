@@ -14,7 +14,7 @@ function flag(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.fillRect(x - s * 0.36, y
 export function arcade(cfg) {
   let W = cfg.W, H = cfg.H, laid = false; const P = particles();
   // [w20] cfg.fluid = { minH, maxW, maxH, flatAt? }: sân co giãn theo màn (view.js) – game nhận cỡ mới qua cfg.layout(W, H) trước init()
-  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (laid) relayout(); } })) : null;
+  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (laid) { relayout(); if (state === 'ready') reset(); } } })) : null;
   const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(W, H);
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];

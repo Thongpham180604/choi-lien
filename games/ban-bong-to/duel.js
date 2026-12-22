@@ -9,7 +9,7 @@ export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
   let W = cfg.W, H = cfg.H; const P = particles();
   // [w20] cfg.fluid = { minH, maxW, maxH }: sân co giãn theo màn (view.js) – game nhận cỡ mới qua cfg.layout(W, H); trong trận giữ nguyên cỡ
-  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (cfg.layout) cfg.layout(w, h); } })) : null;
+  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (cfg.layout) cfg.layout(w, h); try { if (g && state === 'ready') g = cfg.init(mode); } catch (e) { /* lúc khởi tạo */ } } })) : null;
   const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H });
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];

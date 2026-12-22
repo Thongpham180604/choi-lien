@@ -9,7 +9,7 @@ export function duel(cfg) {
   // cfg: { W, H, aiSlow? (máy bậc thấp di chuyển chậm hơn), stick? (false = không vẽ cần điều khiển ảo), split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
   let W = cfg.W, H = cfg.H; const P = particles();
   // [w20] cfg.fluid = { minH, maxW, maxH }: sân co giãn theo màn (view.js) – game nhận cỡ mới qua cfg.layout(W, H); trong trận giữ nguyên cỡ
-  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (cfg.layout) cfg.layout(w, h); } })) : null;
+  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (cfg.layout) cfg.layout(w, h); try { if (g && state === 'ready') g = cfg.init(mode); } catch (e) { /* lúc khởi tạo */ } } })) : null;
   const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(cfg.W, cfg.H);
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
@@ -26,18 +26,20 @@ export function duel(cfg) {
     const K = i === 0 ? (cpu() ? { l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], a: ['Space', 'KeyF', 'Enter'] } : { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], a: ['Space', 'KeyF'] }) : { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], a: ['Enter', 'KeyL', 'ShiftRight'] };
     const h = (a) => a.some((k) => held.has(k));
     o.x = (h(K.r) ? 1 : 0) - (h(K.l) ? 1 : 0); o.y = (h(K.d) ? 1 : 0) - (h(K.u) ? 1 : 0); o.hold = h(K.a);
-    const t = touch[i]; if (t) { const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); if (m > 6) { const k = Math.min(1, m / 40); o.x = dx / m * k; o.y = dy / m * k; } o.hold = true; o.pos = { x: t.x, y: t.y }; }
+    const t = touch[i]; if (t) { const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); if (m > 6) { const k = Math.min(1, m / 40); o.x = dx / m * k; o.y = dy / m * k; } o.hold = true; o.pos = { x: t.x - offX(), y: t.y - offY() }; }
     if (tap[i]) { o.a = true; tap[i] = false; o.tap = tapPos[i]; tapPos[i] = null; }
     if (cfg.split === 'tb' && i === 0 && t) { /* nửa dưới: giữ nguyên hướng */ }
     // Kéo theo đúng hướng ngón tay trên màn hình (cả người ngồi đối diện phía trên) – điều khiển trực quan nhất khi dùng chung một máy
     return o;
   }
+  // [w20] cfg.center: luật chơi giữ tọa độ thiết kế cfg.W×cfg.H, sân được đặt giữa khung co giãn (cfg.backdrop vẽ phần nền thừa)
+  const offX = () => (FL && cfg.center ? (W - cfg.W) / 2 : 0), offY = () => (FL && cfg.center ? (H - cfg.H) / 2 : 0);
   const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
   const owner = new Map();
   const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
   C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
-  const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
+  const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0 - offX(), y: t.y0 - offY() }; } touch[i] = null; };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
   function reset() { if (FL) FL.setLock(false); aiQ = []; aiLast = null; stop = flash = shake = goT = 0; wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
   function begin() { if (state !== 'ready') return; if (FL) FL.lock = true; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
@@ -78,6 +80,7 @@ export function duel(cfg) {
   function wrap(ctx, sub, size) { ctx.font = '700 ' + size + 'px ' + FONT; if (ctx.measureText(sub).width <= Math.min(W - 24, 320) - 28) return [sub]; const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } return [w.slice(0, best).join(' '), w.slice(best).join(' ')]; }
   function render() {
     const ctx = C.ctx; if (FL) FL.begin(); ctx.save(); if (shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+    if (cfg.center && FL) { if (cfg.backdrop) cfg.backdrop(ctx, W, H, tg); ctx.translate(offX(), offY()); }
     cfg.draw(ctx, g, tg, api); P.draw(ctx); ctx.restore();
     if (state === 'play' && cfg.stick !== false) for (let i = 0; i < 2; i++) { const tt = touch[i]; if (!tt) continue; const dx = tt.x - tt.x0, dy = tt.y - tt.y0, m = Math.hypot(dx, dy), k = m > 40 ? 40 / m : 1, col = i ? '232,83,111' : '108,88,191'; ctx.fillStyle = 'rgba(' + col + ',.12)'; ctx.strokeStyle = 'rgba(' + col + ',.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tt.x0, tt.y0, 40, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(' + col + ',.5)'; ctx.beginPath(); ctx.arc(tt.x0 + dx * k, tt.y0 + dy * k, 15, 0, 7); ctx.fill(); }
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
