@@ -1,6 +1,7 @@
 // Đồng Cỏ Bươm Bướm – rón rén đưa vợt, bắt bướm, ghi vào sổ tay 30 loài qua 4 khu vườn; đua 2 người.
 import { Hub, T, app, snd, store, particles, rr, txt, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, rng, difficulty } from './kit.js';
 const DF = difficulty(); // w21: độ khó – bướm bay nhanh hơn, giật mình từ xa hơn
+import { createOnline, Interp, num, lerp as nlerp, lerpAng as nlerpAng } from './net2p.js';
 import { SPECIES, MEADOWS, POINTS, pickSpecies, caught, spooked } from './species.js';
 
 const P = store('v1', { seen: {}, best: [0, 0, 0, 0], trips: 0, total: 0, meadow: 0 });
@@ -78,7 +79,7 @@ function paintBg(c, W, H) {
 // ---------- bướm ----------
 function spawnBug(initial) {
   const i = pickSpecies(meadow), sp = SPECIES[i], W = S.W, H = S.H, side = Math.random() < 0.5; const x = initial ? 40 + Math.random() * (W - 80) : side ? -30 : W + 30, y = 100 + Math.random() * (H * 0.7 - 60);
-  bugs.push({ i, x, y, vx: 0, vy: 0, ang: Math.random() * 6.28, heading: side ? 0 : Math.PI, flap: Math.random() * 6, st: 'fly', t: 0, life: 22 + Math.random() * 18, perch: null, flee: 0, seed: Math.random() * 100 });
+  bugs.push({ id: ++bugId, i, x, y, vx: 0, vy: 0, ang: Math.random() * 6.28, heading: side ? 0 : Math.PI, flap: Math.random() * 6, st: 'fly', t: 0, life: 22 + Math.random() * 18, perch: null, flee: 0, seed: Math.random() * 100 });
   if (sp.rar === 4) { snd.tone(1760, 0.5, { type: 'sine', vol: 0.08 }); snd.tone(2349, 0.6, { type: 'sine', vol: 0.06, at: 0.12 }); Hub.toast(T('✨ Một loài huyền thoại xuất hiện!', '✨ A legendary butterfly appeared!'), 1800); }
 }
 function updateBugs(dt) {
@@ -104,20 +105,23 @@ function lerpAng(a, b, t) { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Ma
 // ---------- vợt ----------
 function mkNet(id, col) { return { id, x: S.W / 2, y: S.H / 2, px: 0, py: 0, spd: 0, on: false, sw: 0, cd: 0, col }; }
 function swoop(N) {
-  if (N.cd > 0 || scene !== 'trip' || sum) return; N.sw = 0.001; N.cd = 0.4; snd.noise(0.18, { vol: 0.09, freq: 1400, ftype: 'bandpass', q: 0.6 });
-  const R = 40 * K() * netBonus(); let got = 0;
+  if (N.cd > 0 || scene !== 'trip' || sum) return;
+  if (online && !NET.host) { if (N.id !== NET.me) return; N.sw = 0.001; N.cd = 0.4; snd.noise(0.18, { vol: 0.09, freq: 1400, ftype: 'bandpass', q: 0.6 }); NET.send({ t: 'sw', x: +(N.x / S.W).toFixed(4), y: +(N.y / S.H).toFixed(4) }); return; } N.sw = 0.001; N.cd = 0.4; snd.noise(0.18, { vol: 0.09, freq: 1400, ftype: 'bandpass', q: 0.6 });
+  const R = 40 * K() * (online ? 1.1 * (N.id !== NET.me ? 1.12 : 1) : netBonus()); let got = 0;
   for (const b of bugs) if (b.st !== 'caught' && caught(b.x - N.x, b.y - N.y, R, SPECIES[b.i].size * K())) { b.st = 'caught'; b.ct = 0; b.net = N; got++; catchBug(b, N); }
   if (got >= 2) Hub.unlock('combo'); if (!got) { N.cd = 0.6; }
 }
 function catchBug(b, N) {
-  const sp = SPECIES[b.i], p = POINTS[sp.rar], isNew = !P.seen[b.i]; P.seen[b.i] = (P.seen[b.i] || 0) + 1; P.total++; pts[N.id] += p; log.push({ i: b.i, isNew, who: N.id });
+  if (online && NET.host) NET.send({ t: 'c', id: b.id, w: N.id, i: b.i });
+  const sp = SPECIES[b.i], p = POINTS[sp.rar], mine = !online || N.id === NET.me, isNew = mine && !P.seen[b.i]; if (mine) { P.seen[b.i] = (P.seen[b.i] || 0) + 1; P.total++; } if (!online || NET.host) pts[N.id] += p; log.push({ i: b.i, isNew, who: N.id });
   fx.text(N.x, N.y - 40, '+' + p + (isNew ? T(' MỚI!', ' NEW!') : ''), isNew ? '#ffd23f' : '#ffffff', isNew ? 22 : 18); fx.burst(N.x, N.y, [sp.c1, sp.c2, '#ffffff'], 16, 160, { shape: 'petal', g: 40, life: 0.9 });
   const base = [784, 988, 1175, 1568][sp.rar - 1]; snd.tone(base, 0.18, { type: 'triangle', vol: 0.12 }); snd.tone(base * 1.5, 0.3, { type: 'sine', vol: 0.1, at: 0.08 }); if (isNew) snd.tone(base * 2, 0.4, { type: 'sine', vol: 0.08, at: 0.18 });
+  if (!mine) { P.$save(); return; }
   Hub.vibrate && Hub.vibrate(12); Hub.unlock('first'); if (sp.rar === 4) Hub.unlock('legend'); if (meadow === 3) Hub.unlock('night'); const n = seenN(); if (n >= 10) Hub.unlock('new10'); if (n >= SPECIES.length) Hub.unlock('all');
   if (pts[N.id] >= 500 && !duel) Hub.unlock('score500'); P.$save();
 }
 function drawNet(ctx, N) {
-  if (!N.on && N.sw <= 0) return; const R = 40 * K() * netBonus(), sw = N.sw > 0 ? Math.sin(N.sw / 0.3 * Math.PI) : 0, r = R * (1 - sw * 0.15);
+  if (!N.on && N.sw <= 0) return; const R = 40 * K() * (online ? 1.1 : netBonus()), sw = N.sw > 0 ? Math.sin(N.sw / 0.3 * Math.PI) : 0, r = R * (1 - sw * 0.15);
   ctx.save(); ctx.translate(N.x, N.y); ctx.rotate(-0.3 + sw * 0.8);
   ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r * 0.7, r * 0.7); ctx.lineTo(r * 2.6, r * 2.6); ctx.stroke();
   ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.save(); ctx.clip(); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1; for (let i = -r; i < r; i += 7) { ctx.beginPath(); ctx.moveTo(i, -r); ctx.lineTo(i + r, r); ctx.moveTo(i, r); ctx.lineTo(i + r, -r); ctx.stroke(); } ctx.restore();
@@ -125,12 +129,14 @@ function drawNet(ctx, N) {
 }
 
 // ---------- chuyến đi ----------
-function startTrip(m, isDuel) {
+function startTrip(m, isDuel, isOnline) {
+  online = !!isOnline; netBugs.clear(); netCaught.clear();
   meadow = m; P.meadow = m; duel = !!isDuel; bugs = []; time = 0; pts = [0, 0]; log = []; sum = null; nets = [mkNet(0, '#ff6fb5')]; if (duel) nets.push(mkNet(1, '#4d9fd6')); own.clear(); bgKey = '';
-  scene = 'trip'; Hub.started(); spawnT = 0; setTimeout(() => { for (let i = 0; i < 6; i++) spawnBug(true); }, 0); if (duel) Hub.unlock('duel');
+  scene = 'trip'; Hub.started(); spawnT = 0; if (!online || NET.host) setTimeout(() => { if (scene === 'trip' && !bugs.length) for (let i = 0; i < 6; i++) spawnBug(true); }, 0); if (duel) Hub.unlock('duel');
 }
 function endTrip() {
-  if (sum) return; P.trips++; const best = P.best[meadow]; if (!duel && pts[0] > best) P.best[meadow] = pts[0]; P.$save();
+  if (sum) return;
+  if (online) { sum = { online: 1 }; nets.forEach((N) => (N.on = false)); if (NET.host) NET.finish({ win: pts[0] === pts[1] ? -1 : pts[0] > pts[1] ? 0 : 1, lines: [pts[0] + ' – ' + pts[1] + T(' điểm', ' points'), T('Bắt được: ', 'Caught: ') + log.filter((l) => l.who === 0).length + ' – ' + log.filter((l) => l.who === 1).length] }); P.$save(); return; } P.trips++; const best = P.best[meadow]; if (!duel && pts[0] > best) P.best[meadow] = pts[0]; P.$save();
   Hub.saveScore(seenN(), { mode: 'journal' }); if (!duel) Hub.saveScore(pts[0], { mode: 'trip' });
   sum = { t0: S.t, newBest: !duel && pts[0] > best }; snd.fanfare(); nets.forEach((N) => (N.on = false));
 }
@@ -144,11 +150,12 @@ function tripScreen(ctx, W, H) {
   ctx.fillStyle = meadow === 3 ? 'rgba(10,20,50,.7)' : 'rgba(30,80,40,.62)'; ctx.fillRect(0, 0, W, 52 + sa.t);
   if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a5a3a', icon: IC.back, r: 22, flat: true }))) back();
   const lim = duel ? DUEL : TRIP, left = Math.max(0, lim - time);
-  if (duel) { txt(ctx, T('Hồng ', 'Pink ') + pts[0], 62 + sa.l, 26 + sa.t, 18, '#ffb3d6', 'left', 900); txt(ctx, pts[1] + T(' Lam', ' Blue'), W - 14 - sa.r, 26 + sa.t, 18, '#9ad0ff', 'right', 900); txt(ctx, Math.ceil(left) + 's', W / 2, 26 + sa.t, 18, '#fff', 'center', 900); }
+  if (online) { txt(ctx, NET.realName(0) + ' ' + pts[0], 62 + sa.l, 26 + sa.t, 18, '#ffb3d6', 'left', 900, W * 0.36 - 62); txt(ctx, pts[1] + ' ' + NET.realName(1), W - 14 - sa.r, 26 + sa.t, 18, '#9ad0ff', 'right', 900, W * 0.36 - 14); txt(ctx, Math.ceil(left) + 's', W / 2, 26 + sa.t, 18, '#fff', 'center', 900); }
+  else if (duel) { txt(ctx, T('Hồng ', 'Pink ') + pts[0], 62 + sa.l, 26 + sa.t, 18, '#ffb3d6', 'left', 900); txt(ctx, pts[1] + T(' Lam', ' Blue'), W - 14 - sa.r, 26 + sa.t, 18, '#9ad0ff', 'right', 900); txt(ctx, Math.ceil(left) + 's', W / 2, 26 + sa.t, 18, '#fff', 'center', 900); }
   else { txt(ctx, nm(MEADOWS[meadow]), 62 + sa.l, 18 + sa.t, 14, '#fff', 'left', 900, W * 0.4); txt(ctx, pts[0] + T(' điểm', ' pts') + ' · ' + Math.ceil(left) + 's', 62 + sa.l, 37 + sa.t, 13, '#e0ffd0', 'left', 800); txt(ctx, '📖 ' + seenN() + '/' + SPECIES.length, W - 50 - sa.r, 26 + sa.t, 14, '#fff', 'right', 900); }
-  if (time < 3 && !duel) { ctx.globalAlpha = clamp(3 - time, 0, 1); txt(ctx, Hub.isTouch ? T('Chạm giữ để cầm vợt, rê thật chậm, thả tay để chụp', 'Hold to raise the net, move slowly, release to swoop') : T('Rê chuột thật chậm tới gần bướm, bấm để chụp', 'Move the mouse slowly near a butterfly, click to swoop'), W / 2, H - 40 - sa.b, 14, meadow === 3 ? '#fff' : '#1a4a2a', 'center', 900, W - 30); ctx.globalAlpha = 1; }
-  if (duel && time < 3) { ctx.globalAlpha = clamp(3 - time, 0, 1); txt(ctx, T('Hai người chạm hai bên màn hình · bàn phím: chuột = Hồng, phím mũi tên + Enter = Lam', 'Two players touch either side · keyboard: mouse = Pink, arrows + Enter = Blue'), W / 2, H - 40 - sa.b, 13, '#1a4a2a', 'center', 900, W - 30); ctx.globalAlpha = 1; }
-  if (sum) sumPanel(ctx, W, H);
+  if (time < 3 && (!duel || online)) { ctx.globalAlpha = clamp(3 - time, 0, 1); txt(ctx, Hub.isTouch ? T('Chạm giữ để cầm vợt, rê thật chậm, thả tay để chụp', 'Hold to raise the net, move slowly, release to swoop') : T('Rê chuột thật chậm tới gần bướm, bấm để chụp', 'Move the mouse slowly near a butterfly, click to swoop'), W / 2, H - 40 - sa.b, 14, meadow === 3 ? '#fff' : '#1a4a2a', 'center', 900, W - 30); ctx.globalAlpha = 1; }
+  if (duel && !online && time < 3) { ctx.globalAlpha = clamp(3 - time, 0, 1); txt(ctx, T('Hai người chạm hai bên màn hình · bàn phím: chuột = Hồng, phím mũi tên + Enter = Lam', 'Two players touch either side · keyboard: mouse = Pink, arrows + Enter = Blue'), W / 2, H - 40 - sa.b, 13, '#1a4a2a', 'center', 900, W - 30); ctx.globalAlpha = 1; }
+  if (sum && !sum.online) sumPanel(ctx, W, H);
 }
 function sumPanel(ctx, W, H) {
   ctx.fillStyle = 'rgba(10,30,20,.45)'; ctx.fillRect(0, 0, W, H);
@@ -190,30 +197,78 @@ function titleScreen(ctx, W, H) {
   y += land ? 70 : 140; const b2 = Math.min(170, (W - 40) / 2 - 6);
   if (y + 98 <= H - (Hub.safe.b || 0)) DF.row(S, W / 2 - b2 - 4, y + 58, b2 * 2 + 8, 36); else DF.row(S, W - Math.min(300, W * 0.36) - 10 - (Hub.safe.r || 0), 8 + (Hub.safe.t || 0), Math.min(300, W * 0.36), 32);
   if (S.button('book', W / 2 - b2 - 4, y, b2, 50, pill(T('Sổ tay ', 'Journal ') + seenN() + '/' + SPECIES.length, { color: '#c98a00', icon: IC.book, size: 14 }))) { scene = 'book'; jpage = 0; }
-  if (S.button('duel', W / 2 + 4, y, b2, 50, pill(T('Đua 2 người', '2 players'), { color: '#ff6fb5', size: 14 }))) startTrip(Math.max(0, MEADOWS.map((M) => seenN() >= M.need).lastIndexOf(true)), true);
+  if (S.button('duel', W / 2 + 4, y, NET.supported ? b2 * 0.58 : b2, 50, pill(T('Đua 2 người', '2 players'), { color: '#ff6fb5', size: 14 }))) startTrip(Math.max(0, MEADOWS.map((M) => seenN() >= M.need).lastIndexOf(true)), true);
+  if (NET.supported && S.button('online', W / 2 + 8 + b2 * 0.58, y, b2 * 0.42 - 4, 50, pill('🌐 Online', { color: '#4d9fd6', size: 13 }))) NET.open();
   meadow = keepM;
 }
-function back() { sum = null; if (scene === 'trip' || scene === 'book') { scene = 'title'; bgKey = ''; } else scene = 'title'; }
+function back() { if (online && NET.active && scene === 'trip') { NET.leave(); return; } online = false; sum = null; if (scene === 'trip' || scene === 'book') { scene = 'title'; bgKey = ''; } else scene = 'title'; }
 
 // ---------- nhập liệu ----------
 const own = new Map(); const keys = {};
-function netFor(e, x) { if (!duel) return nets[0]; if (own.has(e.pointerId)) return nets[own.get(e.pointerId)]; const i = Hub.isTouch ? (x > S.W / 2 ? 1 : 0) : 0; own.set(e.pointerId, i); return nets[i]; }
+function netFor(e, x) { if (online) return nets[NET.me]; if (!duel) return nets[0]; if (own.has(e.pointerId)) return nets[own.get(e.pointerId)]; const i = Hub.isTouch ? (x > S.W / 2 ? 1 : 0) : 0; own.set(e.pointerId, i); return nets[i]; }
 const OFF = () => (Hub.isTouch ? 58 : 0);
 S = app({
   update(dt) { fx.update(dt);
-    if (scene !== 'trip' || !nets.length) return; if (!sum) { time += dt; if (time >= (duel ? DUEL : TRIP)) endTrip(); }
+    if (scene !== 'trip' || !nets.length) return;
+    if (online && !NET.host) { netGuest(dt); return; }
+    if (online && NET.frozen) return;
+    if (!sum) { time += dt; if (time >= (duel ? DUEL : TRIP)) endTrip(); }
     // vợt bàn phím (người 2 / chơi bằng phím)
-    const kn = duel ? nets[1] : nets[0], kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); if (kx || ky) { kn.on = true; kn.x = clamp(kn.x + kx * 220 * dt * (keys.ShiftLeft ? 0.4 : 1), 0, S.W); kn.y = clamp(kn.y + ky * 220 * dt * (keys.ShiftLeft ? 0.4 : 1), 60, S.H); }
+    const kn = online ? nets[NET.me] : duel ? nets[1] : nets[0], kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); if (kx || ky) { kn.on = true; kn.x = clamp(kn.x + kx * 220 * dt * (keys.ShiftLeft ? 0.4 : 1), 0, S.W); kn.y = clamp(kn.y + ky * 220 * dt * (keys.ShiftLeft ? 0.4 : 1), 60, S.H); }
     for (const N of nets) { const d = Math.hypot(N.x - N.px, N.y - N.py) / Math.max(dt, 1e-3); N.spd = lerp(N.spd, d, Math.min(1, dt * 12)); N.px = N.x; N.py = N.y; N.cd = Math.max(0, N.cd - dt); if (N.sw > 0) { N.sw += dt; if (N.sw > 0.3) N.sw = 0; } }
     if (!sum) { spawnT -= dt; if (spawnT <= 0) { const live = bugs.filter((b) => b.st !== 'caught' && b.st !== 'leave').length; if (live < (duel ? 9 : 7)) spawnBug(false); spawnT = 1.2 + Math.random() * 1.5; } }
-    updateBugs(dt); },
+    updateBugs(dt); if (online) netHost(dt); },
   render(ctx, W, H) { if (scene === 'title') titleScreen(ctx, W, H); else if (scene === 'trip') tripScreen(ctx, W, H); else if (scene === 'book') bookScreen(ctx, W, H); fx.draw(ctx); },
   down(x, y, e) { if (scene !== 'trip' || sum) return; const N = netFor(e, x); N.on = true; N.x = x; N.y = y - OFF(); N.px = N.x; N.py = N.y; N.spd = 0; if (!Hub.isTouch) swoop(N); },
-  move(x, y, held, e) { if (scene !== 'trip' || sum) return; if (!Hub.isTouch) { const N = nets[0]; N.on = true; N.x = x; N.y = y; return; } if (held) { const N = netFor(e, x); N.x = x; N.y = y - OFF(); } },
+  move(x, y, held, e) { if (scene !== 'trip' || sum) return; if (!Hub.isTouch) { const N = online ? nets[NET.me] : nets[0]; N.on = true; N.x = x; N.y = y; return; } if (held) { const N = netFor(e, x); N.x = x; N.y = y - OFF(); } },
   up(x, y, e) { if (scene !== 'trip' || sum) return; if (Hub.isTouch) { const N = netFor(e, x); swoop(N); N.on = false; own.delete(e.pointerId); } },
-  key(code) { keys[code] = true; if (code === 'Escape') { back(); return; } if (scene === 'title' && code === 'Enter') S.press('m0'); if (scene === 'trip') { if (sum) { if (code === 'Enter') S.press('sAgain'); return; } if (code === 'Enter' || code === 'Space') swoop(duel ? nets[1] : nets[0]); } },
+  key(code) { keys[code] = true; if (code === 'Escape') { back(); return; } if (scene === 'title' && code === 'Enter') S.press('m0'); if (scene === 'trip') { if (sum) { if (code === 'Enter') S.press('sAgain'); return; } if (code === 'Enter' || code === 'Space') swoop(online ? nets[NET.me] : duel ? nets[1] : nets[0]); } },
   keyup(code) { keys[code] = false; }
 });
 Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
-Hub.on('restart', () => { if (scene === 'trip') startTrip(meadow, duel); });
-window.__t = { get scene() { return scene; }, get bugs() { return bugs; }, get nets() { return nets; }, get pts() { return pts; }, P, startTrip, endTrip, swoop, setScene: (s) => (scene = s), setTime: (t) => (time = t), spawn: (i, x, y) => { spawnBug(true); const b = bugs[bugs.length - 1]; if (i !== undefined) b.i = i; if (x !== undefined) { b.x = x; b.y = y; } return b; }, seeAll: () => { SPECIES.forEach((s, i) => (P.seen[i] = 1 + (i % 4))); } };
+Hub.on('restart', () => { if (online) { if (NET.playing) Hub.toast(T('Đang đua online – không chơi lại giữa chừng được', 'Online race in progress'), 1500); return; } if (scene === 'trip') startTrip(meadow, duel); });
+// ---------- [w25] Online: chủ phòng chạy đồng cỏ (bướm, điểm, giờ), khách gửi vị trí vợt (toạ độ chuẩn hoá 0..1 nên máy nào cũng khớp) ----------
+// Vợt của mình luôn vẽ ngay tại chỗ (không trễ); bướm của khách nội suy theo ảnh chụp ~20 lần/giây. Bướm bắt được ghi vào sổ tay của chính người bắt.
+let online = false, bugId = 0, snapT = 0, netNT = 0;
+const netBugs = new Interp(), netCaught = new Set();
+const NET = createOnline({
+  title: T('Đồng Cỏ Bươm Bướm', 'Butterfly Meadow'), kind: 'rt', colors: ['#ff6fb5', '#4d9fd6'], hud: { pos: 'bottom', off: 4 },
+  hint: T('Cùng một đồng cỏ, 60 giây: rón rén bắt nhiều bướm hơn bạn! Bướm bắt được ghi vào sổ tay của bạn.', 'Same meadow, 60 seconds: sneak up and catch more than your friend! Catches go into your own journal.'),
+  onEnter: () => { if (scene === 'trip') { online = false; sum = null; scene = 'title'; bgKey = ''; } },
+  onStart: (m) => { const open = MEADOWS.map((M) => seenN() >= M.need); startTrip(NET.host ? Math.max(0, open.lastIndexOf(true)) : 0, true, true); if (NET.host) NET.send({ t: 'm', m: meadow }); time = 0; },
+  onMsg: (d) => {
+    if (!online || scene !== 'trip') return;
+    if (NET.host) {
+      const N = nets[NET.them]; if (!N) return;
+      if (d.t === 'n') { N.x = num(d.x, 0, 1) * S.W; N.y = num(d.y, 0, 1) * S.H; N.on = !!d.on; }
+      else if (d.t === 'sw') { N.x = num(d.x, 0, 1) * S.W; N.y = num(d.y, 0, 1) * S.H; swoop(N); }
+    } else {
+      if (d.t === 'm') { const m = d.m | 0; if (m !== meadow && m >= 0 && m < MEADOWS.length) { meadow = m; P.meadow = m; bgKey = ''; } }
+      else if (d.t === 's') netBugs.push(+d.at || 0, d);
+      else if (d.t === 'c') { const sn = netBugs.latest, row = sn && sn.b && sn.b.find((r) => r[0] === d.id), N = nets[d.w ? 1 : 0]; netCaught.add(d.id); const b = { id: d.id, i: num(d.i, 0, SPECIES.length - 1) | 0, x: row ? row[2] * S.W : N.x, y: row ? row[3] * S.H : N.y, st: 'caught', ct: 0, net: N, ang: 0, flap: 0 }; bugs.push(b); catchBug(b, N); }
+    }
+  },
+  onEnd: () => { if (scene === 'trip') { sum = sum || { online: 1 }; nets.forEach((N) => (N.on = false)); } },
+  onOppGone: () => { if (scene === 'trip') { sum = { online: 1 }; } },
+  onExit: () => { online = false; sum = null; scene = 'title'; bgKey = ''; }
+});
+function netHost(dt) {
+  const me = nets[NET.me]; snapT -= dt;
+  if (snapT <= 0) { snapT = 0.05; const W = S.W, H = S.H, q4 = (v) => Math.round(v * 10000) / 10000;
+    NET.send({ t: 's', at: +NET.hostNow().toFixed(1), tm: +time.toFixed(2), p: pts, b: bugs.filter((b) => b.st !== 'caught').map((b) => [b.id, b.i, q4(b.x / W), q4(b.y / H), +b.ang.toFixed(2), b.st === 'perch' ? 1 : 0]), n: [q4(me.x / W), q4(me.y / H), me.on ? 1 : 0, me.sw > 0 ? 1 : 0] }); }
+}
+function netGuest(dt) {
+  const me = nets[NET.me], op = nets[NET.them], W = S.W, H = S.H;
+  for (const N of nets) { N.cd = Math.max(0, N.cd - dt); if (N.sw > 0) { N.sw += dt; if (N.sw > 0.3) N.sw = 0; } }
+  const kx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), ky = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0); if (kx || ky) { me.on = true; me.x = clamp(me.x + kx * 220 * dt * (keys.ShiftLeft ? 0.4 : 1), 0, W); me.y = clamp(me.y + ky * 220 * dt * (keys.ShiftLeft ? 0.4 : 1), 60, H); }
+  netNT -= dt; if (netNT <= 0) { netNT = 1 / 30; NET.send({ t: 'n', x: +(me.x / W).toFixed(4), y: +(me.y / H).toFixed(4), on: me.on ? 1 : 0 }); }
+  const f = netBugs.at(NET.renderT()), last = netBugs.latest;
+  if (last) { time = num(last.tm, 0, 999); if (Array.isArray(last.p)) pts = [last.p[0] | 0, last.p[1] | 0]; }
+  if (f && f.b && Array.isArray(f.b.b)) {
+    const A = new Map((f.a.b || []).map((r) => [r[0], r])), k = Math.min(1, f.f), keep = bugs.filter((b) => b.st === 'caught'), prev = new Map(bugs.map((b) => [b.id, b]));
+    const live = f.b.b.filter((r) => !netCaught.has(r[0])).map((r) => { const a = A.get(r[0]) || r, o = prev.get(r[0]) || { flap: Math.random() * 6 }; const sp = SPECIES[r[1]] || SPECIES[0]; return { id: r[0], i: r[1] | 0, x: nlerp(a[2], r[2], k) * W, y: nlerp(a[3], r[3], k) * H, ang: nlerpAng(a[4], r[4], k), st: r[5] ? 'perch' : 'fly', flap: (o.flap || 0) + dt * (r[5] ? 3 : 16 + sp.speed * 6) }; });
+    for (const b of keep) { b.ct += dt; } bugs = live.concat(keep.filter((b) => b.ct <= 0.9));
+    if (f.b.n) { op.x = nlerp(f.a.n ? f.a.n[0] : f.b.n[0], f.b.n[0], k) * W; op.y = nlerp(f.a.n ? f.a.n[1] : f.b.n[1], f.b.n[1], k) * H; op.on = !!f.b.n[2]; if (f.b.n[3] && op.sw <= 0) op.sw = 0.001; }
+  } else for (const b of bugs) if (b.st === 'caught') b.ct += dt;
+}
+window.__t = { NET, get scene() { return scene; }, get bugs() { return bugs; }, get nets() { return nets; }, get pts() { return pts; }, P, startTrip, endTrip, swoop, setScene: (s) => (scene = s), setTime: (t) => (time = t), spawn: (i, x, y) => { spawnBug(true); const b = bugs[bugs.length - 1]; if (i !== undefined) b.i = i; if (x !== undefined) { b.x = x; b.y = y; } return b; }, seeAll: () => { SPECIES.forEach((s, i) => (P.seen[i] = 1 + (i % 4))); } };

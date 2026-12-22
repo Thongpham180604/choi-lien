@@ -1,5 +1,6 @@
 // Cá Sấu Tức Giận – cầm miếng thịt đút vào miệng cá sấu đang há, rút tay ra trước khi hàm đớp lại.
 import * as L from './logic.js';
+import { createOnline } from './net2p.js';
 import { paintScene, waterFx, SCENES, drawDock, drawBin, drawCrate, drawItem, drawArm, drawHandBack, drawHandFront, drawCroc, drawUpperJawOver, drawTimer, drawBubble, rr, GLOVE_LOOK } from './draw.js';
 import { sfx, ambient, ambientTick } from './audio.js';
 
@@ -54,7 +55,7 @@ function ensureBg(zone) {
 // ---------- Trạng thái chung ----------
 let screen = 'menu', run = null, tm = 0, shake = 0, flash = 0, flashCol = '255,40,40', parts = [], texts = [];
 let demo = null;
-const rng = L.rng32((Date.now() & 0xffffff) + 1);
+let rng = L.rng32((Date.now() & 0xffffff) + 1);
 
 function newSide(i, n, mode) {
   return {
@@ -124,8 +125,9 @@ function addShake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); }
 // ---------- Màn chơi ----------
 function startRun(p) {
   hideScreens();
-  run = { mode: p.mode, level: p.level || 0, turn: p.turn || 0, prev: p.prev || null, state: 'intro', time: 0, t: 0, hitstop: 0, slow: 1, slowT: 0, endT: 0, zone: 0, tick: 0, startT: 0 };
-  const n = p.mode === 'duel' ? 2 : 1;
+  if (p.net) rng = L.rng32((p.seed % 0xffffff) + 1);
+  run = { net: !!p.net, mode: p.mode, level: p.level || 0, turn: p.turn || 0, prev: p.prev || null, state: 'intro', time: 0, t: 0, hitstop: 0, slow: 1, slowT: 0, endT: 0, zone: 0, tick: 0, startT: 0 };
+  const n = p.mode === 'duel' && !p.net ? 2 : 1;
   run.sides = [];
   for (let i = 0; i < n; i++) {
     const sd = newSide(i, n, p.mode);
@@ -186,6 +188,7 @@ function update(dt) {
       else if (run.time <= 0) { run.time = 0; lose(sd, 'time'); }
     } else if (run.mode === 'duel') {
       for (const sd of run.sides) if (sd.feeds >= L.DUEL_TARGET && run.state === 'play') win(sd);
+      if (run.net && run.state === 'play') { const sd = run.sides[0]; NET.prog({ f: sd.feeds, s: sd.score }); if (NET.opp && NET.opp.done) { run.state = 'result'; NET.done({ r: 0, t: 9999, f: sd.feeds, s: sd.score }); } }
     }
   } else if (run.state === 'ending') {
     run.endT -= dt;
@@ -411,7 +414,7 @@ function lose(sd, why) {
   if (!sd.alive || run.state !== 'play') return;
   sd.alive = false; sd.reason = why;
   run.state = 'ending'; run.endT = why === 'bite' ? 2.3 : 1.5;
-  if (run.mode === 'duel') { const o = run.sides[1 - sd.i]; o.won = true; }
+  if (run.mode === 'duel') { const o = run.sides[1 - sd.i]; if (o) o.won = true; }
   if (why === 'time') { sfx('lose'); say(W / 2, H * 0.4, T('Hết giờ!', "Time's up!"), '#fff', 44, 1.5); }
   if (why === 'strikes') { say(W / 2, H * 0.4, T(sd.cfg.strikes + ' lỗi – thua rồi!', sd.cfg.strikes + ' strikes – out!'), '#ff8a7a', 38, 1.5); sd.crocs.forEach((c) => { c.mood = 1; }); sfx('lose'); }
   if (why === 'patience') { say(W / 2, H * 0.4, T('Bầy cá sấu hết kiên nhẫn!', 'The crocs lost patience!'), '#ff8a7a', 30, 1.6); sd.crocs.forEach((c) => { c.mood = 1; }); sfx('lose'); }
@@ -479,7 +482,7 @@ function render() {
       ctx.fillText(T('VỨT', 'BIN'), sd.binX, ly); ctx.fillText(T('TIẾP', 'NEXT'), sd.crateX, ly);
     }
   }
-  if (run && run.mode === 'duel') { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(W / 2 - 1.5, horizon, 3, H - horizon); }
+  if (run && run.mode === 'duel' && !run.net) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(W / 2 - 1.5, horizon, 3, H - horizon); }
   for (const sd of sides) drawHand(sd);
   drawParts();
   ctx.restore();
@@ -558,7 +561,7 @@ function drawHud() {
     const x0 = sd.x0 + 8 + (sd.i === 0 ? sa.l : 0), x1 = sd.x1 - 8 - (run.sides.length === 1 || sd.i === 1 ? sa.r : 0), w = x1 - x0;
     // điểm
     font('900', fs);
-    const label = run.mode === 'duel' ? 'P' + (sd.i + 1) : run.mode === 'turns' ? 'P' + (run.turn + 1) : '';
+    const label = run.net ? T('Bạn', 'You') : run.mode === 'duel' ? 'P' + (sd.i + 1) : run.mode === 'turns' ? 'P' + (run.turn + 1) : '';
     const sc = (label ? label + ' · ' : '') + sd.score;
     const sw = Math.max(64, ctx.measureText(sc).width + 40);
     pill(x0, top, sw, ph, run.mode === 'duel' || run.mode === 'turns' ? ((run.mode === 'duel' ? sd.i : run.turn) ? 'rgba(224,112,42,.85)' : 'rgba(47,111,214,.85)') : null);
@@ -591,6 +594,7 @@ function drawHud() {
       ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, px, by + ph / 2 - 6, pw, 12, 6); ctx.fill();
       ctx.fillStyle = sd.i ? '#ff9a4a' : '#5aa0ff'; rr(ctx, px, by + ph / 2 - 6, Math.max(12, pw * Math.min(1, pr)), 12, 6); ctx.fill();
       font('800', 11); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(sd.feeds + '/' + L.DUEL_TARGET, px + pw / 2, by + ph / 2 + 1);
+      if (run.net) { const o = NET.opp || {}, oy = by + ph + 4, f = Math.min(L.DUEL_TARGET, o.f | 0); pill(bx, oy, bw, ph * 0.8); ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, px, oy + ph * 0.4 - 5, pw, 10, 5); ctx.fill(); ctx.fillStyle = NET.color(NET.them); rr(ctx, px, oy + ph * 0.4 - 5, Math.max(10, pw * f / L.DUEL_TARGET), 10, 5); ctx.fill(); font('800', 10.5); ctx.fillStyle = '#fff'; ctx.fillText(NET.realName(NET.them).slice(0, 10) + ' ' + f + '/' + L.DUEL_TARGET, px + pw / 2, oy + ph * 0.4 + 1); }
     } else {
       pill(bx, by, bw, ph);
       const pw = bw - 50, px = bx + 40, pr = sd.patience / L.PATIENCE;
@@ -650,7 +654,7 @@ const keys = new Set();
 function keyDir(sd) {
   if (!run || run.state !== 'play') return null;
   let dx = 0, dy = 0;
-  const duel = run.mode === 'duel';
+  const duel = run.mode === 'duel' && run.sides.length > 1;
   const set = duel ? (sd.i === 0 ? ['KeyA', 'KeyD', 'KeyW', 'KeyS'] : ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) : null;
   const has = (a, b) => (set ? keys.has(a) : keys.has(a) || keys.has(b));
   if (has(set ? set[0] : 'ArrowLeft', 'KeyA')) dx--; if (has(set ? set[1] : 'ArrowRight', 'KeyD')) dx++;
@@ -662,7 +666,7 @@ window.addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (run && run.state === 'play' && !Hub.paused) {
     if (e.code === 'Space' || e.code === 'Enter') {
-      const sd = run.mode === 'duel' ? run.sides[e.code === 'Space' ? 0 : 1] : run.sides[0];
+      const sd = run.mode === 'duel' && run.sides.length > 1 ? run.sides[e.code === 'Space' ? 0 : 1] : run.sides[0];
       sd.active = false; sd.kb = false; sd.tx = sd.restX; sd.ty = sd.restY; e.preventDefault();
     }
   } else if (run && run.state === 'intro' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); goPlay(); }
@@ -671,7 +675,7 @@ window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 const ptrSide = new Map();
 function toLocal(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-function sideAt(x) { return run.mode === 'duel' ? run.sides[x < W / 2 ? 0 : 1] : run.sides[0]; }
+function sideAt(x) { return run.mode === 'duel' && run.sides.length > 1 ? run.sides[x < W / 2 ? 0 : 1] : run.sides[0]; }
 function aim(sd, p, touch) {
   // con trỏ chuột = vị trí miếng thịt; ngón tay: miếng thịt nằm phía trên ngón để không che
   const off = touch ? 74 * sd.hs : 0;
@@ -692,7 +696,7 @@ cv.addEventListener('pointermove', (e) => {
   let sd = ptrSide.get(e.pointerId);
   if (!sd && e.pointerType === 'mouse') sd = sideAt(p.x);
   if (!sd) return;
-  if (run.mode === 'duel' && !ptrSide.has(e.pointerId) && sd.ptr != null) return;
+  if (run.mode === 'duel' && run.sides.length > 1 && !ptrSide.has(e.pointerId) && sd.ptr != null) return;
   aim(sd, p, e.pointerType !== 'mouse');
 });
 function ptrEnd(e) {
@@ -796,6 +800,7 @@ $('shop').addEventListener('click', (e) => {
 function showDuo() {
   $('duo').innerHTML = head(T('2 người cùng máy', '2 players, one device')) + '<div class="pbody"><div class="duo-opts">' +
     '<button class="cs-btn" data-m="turns"><span>🔁 ' + T('Lần lượt', 'Take turns') + '</span><small>' + T('Mỗi người một lượt vô tận, chuyền máy cho nhau. Ai nhiều điểm hơn thắng.', 'Each player plays an endless round, pass the device. Highest score wins.') + '</small></button>' +
+    (NET.supported ? '<button class="cs-btn pri" data-m="net"><span>🌐 Online</span><small>' + T('Đua cho ăn với bạn bè, mỗi người một máy. Ai cho ăn đủ ', 'Feeding race with a friend, each on their own device. First to feed ') + L.DUEL_TARGET + T(' miếng trước thắng – bị cắn là thua!', ' pieces wins – get bitten and you lose!') + '</small></button>' : '') +
     '<button class="cs-btn" data-m="duel"><span>⚔️ ' + T('Đối đầu chia đôi màn hình', 'Split-screen race') + '</span><small>' + (Hub.isTouch ? T('Mỗi người kéo một nửa màn hình. Ai cho ăn đủ ', 'Each player drags on their half. First to feed ') : T('P1: W A S D · P2: phím mũi tên (chuột điều khiển nửa bên dưới con trỏ). Ai cho ăn đủ ', 'P1: W A S D · P2: arrow keys (the mouse controls the half it is over). First to feed ')) + L.DUEL_TARGET + T(' miếng trước thắng – bị cắn là thua!', ' pieces wins – get bitten and you lose!') + '</small></button>' +
     '</div></div>';
   show('duo');
@@ -804,6 +809,7 @@ $('duo').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; sfx('click');
   if (b.dataset.a === 'back') return showMenu();
   if (b.dataset.m === 'duel') startRun({ mode: 'duel' });
+  if (b.dataset.m === 'net') NET.open();
   if (b.dataset.m === 'turns') startRun({ mode: 'turns', turn: 0 });
 });
 function showIntro() {
@@ -841,6 +847,7 @@ $('intro').addEventListener('click', (e) => {
 // ---------- Kết quả ----------
 function showResult() {
   run.state = 'result';
+  if (run.net) { const sd = run.sides[0]; NET.done({ r: sd.won ? 1 : -1, t: +run.t.toFixed(3), f: sd.feeds, s: sd.score }); return; }
   const sd = run.sides[0];
   let h = '', k = '';
   const tiles = (arr) => '<div class="tiles">' + arr.map(([v, l]) => '<div><b>' + v + '</b><small>' + l + '</small></div>').join('') + '</div>';
@@ -916,6 +923,7 @@ $('result').addEventListener('click', (e) => {
 
 // ---------- Hub ----------
 Hub.on('restart', () => {
+  if (NET.active) { if (NET.playing) Hub.toast(T('Đang đua online – không chơi lại giữa chừng được', 'Online race in progress'), 1500); return; }
   if (!run || !run.mode) return;
   startRun({ mode: run.mode, level: run.level, turn: run.mode === 'turns' ? run.turn : 0, prev: run.prev });
 });
@@ -929,8 +937,27 @@ Hub.onBack(() => {
   return undefined;
 });
 
+// ---------- [w25] Online: đua cho ăn, mỗi người một máy (cùng hạt giống → cùng bầy cá sấu, cùng đồ ăn lúc đầu) ----------
+// Ai cho ăn đủ trước thắng; bị cắn là thua ngay. Gửi số miếng đã cho ăn cho bên kia xem; bên nào xong trước thì ván dừng.
+const NET = createOnline({
+  title: T('Cá Sấu Tức Giận', 'Angry Crocodile'), kind: 'race', colors: ['#3f7fd6', '#e8803a'], hud: { pos: 'bottom', off: 4 },
+  hint: T('Ai cho ăn đủ ', 'First to feed ') + L.DUEL_TARGET + T(' miếng trước thắng. Bị cắn là thua ngay!', ' pieces wins. Get bitten and you lose!'),
+  oppText: (p) => (p.done ? T('xong', 'done') : (p.f | 0) + '/' + L.DUEL_TARGET),
+  judge: (a, b) => {
+    // r: 1 = cho ăn đủ, -1 = bị cắn/hết, 0 = dừng vì đối thủ xong trước; sự kiện sớm nhất quyết định
+    const ev = [[0, a], [1, b]].filter(([, x]) => x && x.r).sort((p, q) => p[1].t - q[1].t);
+    let w = -1; if (ev.length) { const [s0, x] = ev[0]; w = x.r > 0 ? s0 : 1 - s0; if (ev.length === 2 && Math.abs(ev[0][1].t - ev[1][1].t) < 1e-3 && ev[0][1].r === ev[1][1].r) w = -1; }
+    const why = (x) => (x.r > 0 ? T('cho ăn đủ', 'fed them all') : x.r < 0 ? T('bị cắn', 'got bitten') : T('dừng', 'stopped'));
+    return { win: w, lines: [(a.f | 0) + ' – ' + (b.f | 0) + T(' miếng', ' pieces'), why(a) + ' · ' + why(b)] };
+  },
+  onEnter: () => { if (run) showMenu(); showDuo(); },
+  onStart: (m) => { startRun({ mode: 'duel', net: true, seed: m.seed }); goPlay(); },
+  onEnd: () => { if (run) run.state = 'result'; },
+  onOppGone: () => { if (run) run.state = 'result'; },
+  onExit: () => { showMenu(); }
+});
 // móc kiểm thử tự động
-window.__t = {
+window.__t = { NET,
   get run() { return run; }, get S() { return S; }, L, startRun, goPlay, showMenu, showShop, showLevels, showResult,
   hand(x, y, i) { const sd = run.sides[i || 0]; sd.tx = x; sd.ty = y; sd.active = true; },
   release(i) { run.sides[i || 0].active = false; },
