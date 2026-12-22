@@ -37,8 +37,8 @@
     },
     {"id": "hard", "name": "Khó", "name_en": "Hard"}
   ],
-  "help": "Xoay trái/phải, đẩy tới và bắn. Thiên thạch lớn vỡ thành 2 thiên thạch nhỏ hơn. Đi ra mép này sẽ xuất hiện ở mép kia. Dọn sạch để sang đợt mới; từ đợt 3 có đĩa bay bắn trả.\n\nHợp tác: 2 phi thuyền dùng chung 5 mạng. Cảm ứng: đặt ngón tay ở nơi muốn bay tới, phi thuyền tự xoay, đẩy và bắn; 2 người mỗi người dùng nửa màn hình.\n\nThiên thạch lớn đôi khi rơi vật phẩm: Ba tia (vàng), Bắn nhanh (ngọc), Khiên (xanh – đỡ một lần va), Thêm mạng (hồng). Mỗi lượt cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở màu phi thuyền, khiên khởi đầu, thêm mạng và nhiều vật phẩm hơn.\n\n🔥 Khó: đá bay nhanh hơn 35%, mỗi đợt thêm 2 tảng, đĩa bay xuất hiện từ đợt 1 và bắn nhanh, chính xác hơn, chỉ có 2 mạng – bù lại điểm ×1,5.",
-  "help_en": "Turn left/right, thrust and fire. Big rocks split into two smaller ones. Fly off one edge to appear on the other. Clear the field for the next wave; from wave 3 saucers shoot back.\n\nCo-op: two ships share 5 lives. Touch: put your finger where you want to fly; the ship turns, thrusts and fires; in co-op each player uses half the screen.\n\nBig rocks sometimes drop power-ups: Triple shot (gold), Rapid fire (teal), Shield (blue – absorbs one hit), Extra life (pink). Every run gives XP; the 3 open missions give bonus XP; levels unlock ship colours, a starting shield, an extra life and more power-ups.\n\n🔥 Hard: rocks fly 35% faster, 2 extra rocks per wave, saucers appear from wave 1 and shoot faster and straighter, only 2 lives – but points ×1.5.",
+  "help": "Xoay trái/phải, đẩy tới và bắn. Thiên thạch lớn vỡ thành 2 thiên thạch nhỏ hơn. Đi ra mép này sẽ xuất hiện ở mép kia. Dọn sạch để sang đợt mới; từ đợt 3 có đĩa bay bắn trả.\n\nHợp tác: 2 phi thuyền dùng chung 5 mạng. Cảm ứng: đặt ngón tay ở nơi muốn bay tới, phi thuyền tự xoay, đẩy và bắn; 2 người mỗi người dùng nửa màn hình.\n\nThiên thạch lớn đôi khi rơi vật phẩm: Ba tia (vàng), Bắn nhanh (ngọc), Khiên (xanh – đỡ một lần va), Thêm mạng (hồng). Mỗi lượt cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP; lên cấp mở màu phi thuyền, khiên khởi đầu, thêm mạng và nhiều vật phẩm hơn.\n\n🔥 Khó: đá bay nhanh hơn 35%, mỗi đợt thêm 2 tảng, đĩa bay xuất hiện từ đợt 1 và bắn nhanh, chính xác hơn, chỉ có 2 mạng – bù lại điểm ×1,5.\n\n🌐 Online: chọn 🌐 Online, tạo phòng rồi gửi mã hoặc link mời – mỗi người lái một phi thuyền trên máy của mình (bàn phím hoặc chạm), cùng hợp sức phá thiên thạch, chung điểm và mạng.",
+  "help_en": "Turn left/right, thrust and fire. Big rocks split into two smaller ones. Fly off one edge to appear on the other. Clear the field for the next wave; from wave 3 saucers shoot back.\n\nCo-op: two ships share 5 lives. Touch: put your finger where you want to fly; the ship turns, thrusts and fires; in co-op each player uses half the screen.\n\nBig rocks sometimes drop power-ups: Triple shot (gold), Rapid fire (teal), Shield (blue – absorbs one hit), Extra life (pink). Every run gives XP; the 3 open missions give bonus XP; levels unlock ship colours, a starting shield, an extra life and more power-ups.\n\n🔥 Hard: rocks fly 35% faster, 2 extra rocks per wave, saucers appear from wave 1 and shoot faster and straighter, only 2 lives – but points ×1.5.\n\n🌐 Online: pick 🌐 Online, create a room and send the code or invite link – each player flies one ship on their own device (keyboard or touch), smashing rocks together with shared score and lives.",
   "controls": {
     "keyboard": "← → xoay, ↑ đẩy, Space bắn · 2 người: P1 A D W + Space, P2 ← → ↑ + Enter",
     "keyboard_en": "← → turn, ↑ thrust, Space fire · co-op: P1 A D W + Space, P2 ← → ↑ + Enter",
@@ -90,5 +90,6 @@
   ],
   "cats": [
     "duo"
-  ]
+  ],
+  "online": true
 }

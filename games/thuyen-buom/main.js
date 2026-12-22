@@ -1,6 +1,7 @@
 // Đua Thuyền Buồm – đua thuyền nhìn từ trên: đọc gió, zíc zắc ngược gió, vòng phao, giành điểm mùa giải. 6 địa điểm, 5 loại thuyền, 2 người cùng máy.
 import { Hub, T, $, clamp, lerp, rand, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { TAU, angDiff, deg, rad, BOATS, polar, makeWind, dirX, dirY, bearing, stepBoat, aiHeading, makeCourse, sideOf, onSegment, VENUES, venueOpen, medalFor } from './logic.js';
+import { Net2P, lerp as nl, lerpAng } from './net2p.js';
 
 const ST = makeStage($('cv'));
 const FX = makeFx();
@@ -71,13 +72,14 @@ function newRace(vi, ri, opt = {}) {
   const humans = opt.humans || 1, boats = [];
   const myB = BOATS.find((b) => b.id === P.boat) || BOATS[0];
   const lineMid = { x: (C.start.a.x + C.start.b.x) / 2, y: (C.start.a.y + C.start.b.y) / 2 };
-  const nAI = humans === 2 ? 4 : 5, n = humans + nAI;
+  const on = opt.online, nAI = on ? 0 : humans === 2 ? 4 : 5, n = on ? 2 : humans + nAI;
   for (let i = 0; i < n; i++) {
-    const human = i < humans, B = human ? (humans === 2 ? BOATS[1] : myB) : BOATS[Math.min(BOATS.length - 1, Math.floor(vi / 1.5 + (i % 2) * 0.6))];
+    const human = on ? i === opt.me : i < humans, B = human ? (humans === 2 ? BOATS[1] : myB) : BOATS[Math.min(BOATS.length - 1, Math.floor(vi / 1.5 + (i % 2) * 0.6))];
     const off = (i - (n - 1) / 2) * 17, back = 26 + (i % 2) * 10;
     const x = lineMid.x + C.px * off - C.ux * back, y = lineMid.y + C.py * off - C.uy * back;
     boats.push({ x, y, h: w.base + (i % 2 ? 1.45 : -1.45), v: 2, B, human, pi: human ? i : -1, name: human ? (humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You')) : RIV[(i * 3 + vi) % RIV.length], col: human ? (humans === 2 ? (i ? '#3fa9ff' : '#ff4d6d') : SAILS[P.sail]) : RCOL.filter((q) => q !== SAILS[P.sail])[i % 5], hullC: human && humans === 1 ? B.hull : B.hull, sk: clamp((V.skill + (r() - 0.5) * 0.16) * (1 + (DF.d.ai - 1) * 2), 0.25, 1), mi: 0, fin: false, finT: 0, ocs: false, crossed: false, tackCool: 0, wake: [], wT: 0, autoH: null, hits: 0, lastAtM1: false, startT: null, prevSide: 0, mark1Place: 0 });
   }
+  if (on) for (const b of boats) { b.pi = b.human ? 0 : -1; if (b.human) b.name = net.myName; else { b.ghost = true; b.name = net.peerName; b.col = '#3fa9ff'; b.sk = 0.5; } }
   return { vi, ri, V, kind, w, C, isl, ice, boats, humans, t: -10, phase: 'pre', seed, cam: { x: lineMid.x - C.ux * 20, y: lineMid.y - C.uy * 20, ppm: 0 }, streaks: [], order: [], horn: 3, finCount: 0 };
 }
 function segDist(a, b, x, y) { const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1; const t = clamp(((x - a.x) * dx + (y - a.y) * dy) / l2, 0, 1); return Math.hypot(a.x + dx * t - x, a.y + dy * t - y); }
@@ -85,7 +87,8 @@ function startRace(kind, vi, ri = 0, opt = {}) {
   closeResult(); FX.clear();
   if (kind === 'career' && ri === 0) series = { vi, pts: null, races: [] };
   if (kind !== 'career') series = null;
-  race = newRace(vi, ri, { humans: kind === 'duo' ? 2 : 1, kind: opt.course, seed: series ? series.seed : undefined });
+  if (kind !== 'online' && net.active) net.leave(true);
+  race = newRace(vi, ri, { humans: kind === 'duo' ? 2 : 1, kind: opt.course, seed: series ? series.seed : opt.seed, online: kind === 'online', me: net.me });
   if (series && !series.seed) series.seed = race.seed;
   race.mode = kind;
   if (series && !series.pts) series.pts = race.boats.map(() => 0);
@@ -100,7 +103,9 @@ function update(dt) {
   FX.update(dt);
   if (mode === 'menu') { if (!race || !race.demo) { race = newRace(0, 0, { humans: 0 }); race.demo = true; race.t = 0; race.phase = 'race'; race.boats.forEach((b) => { b.crossed = true; }); } stepRace(dt); return; }
   if (mode !== 'play' || !race) return;
+  if (race.mode === 'online' && (net.hold || race.over)) { if (race.over) camera(dt); return; }
   stepRace(dt);
+  if (race && race.mode === 'online') onlineStep(race, dt);
 }
 function stepRace(dt) {
   const r = race, w = r.w; r.t += dt; w.step(dt);
@@ -109,6 +114,7 @@ function stepRace(dt) {
     if (r.t >= 0) { r.phase = 'race'; sfx.beep(true); sfx.tone(180, 0.7, 'sawtooth', 0.12); for (const b of r.boats) { const s = sideOf(r.C.start, b.x, b.y), up = sideOf(r.C.start, r.C.start.a.x + r.C.ux * 10, r.C.start.a.y + r.C.uy * 10); if (s === up) { b.ocs = true; if (b.human) FX.text(ST.W / 2, ST.H * 0.3, T('VƯỢT VẠCH SỚM! Quay lại sau vạch', 'OVER EARLY! Return behind the line'), '#ff6a6a', 20 * ST.u, 2.5); } } }
   }
   for (const b of r.boats) {
+    if (b.ghost) { ghostBoat(b, dt); continue; }
     if (b.fin) { b.v *= Math.pow(0.4, dt); b.x += dirX(b.h) * b.v * dt; b.y += dirY(b.h) * b.v * dt; continue; }
     b.tackCool -= dt;
     let steer = 0;
@@ -128,8 +134,8 @@ function stepRace(dt) {
   // gió bẩn & va chạm
   const from = w.from(), dwx = -Math.sin(from), dwy = Math.cos(from);
   for (const b of r.boats) { b.dirty = false; for (const o of r.boats) { if (o === b) continue; const dx = b.x - o.x, dy = b.y - o.y, along = dx * dwx + dy * dwy, lat = Math.abs(dx * -dwy + dy * dwx); if (along > 4 && along < 55 && lat < 6 + along * 0.18) { b.dirty = true; break; } } }
-  for (let i = 0; i < r.boats.length; i++) for (let j = i + 1; j < r.boats.length; j++) { const a = r.boats[i], b = r.boats[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = (a.B.len + b.B.len) * 0.33; if (d < m && d > 0.01) { const push = (m - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push; a.v *= 1 - 0.8 / 120; b.v *= 1 - 0.8 / 120; a.h += (a.x < b.x ? -1 : 1) * 0.002;  if ((a.human || b.human) && !r.demo && !(a.bumpT > 0)) { a.bumpT = 0.6; a.hits++; b.hits++; sfx.thud(0.2); } } }
-  for (const b of r.boats) { if (b.bumpT > 0) b.bumpT -= dt; for (const o of r.isl.concat(r.ice)) { const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), m = o.r + b.B.len * 0.35; if (d < m) { const nx = dx / d, ny = dy / d; b.x = o.x + nx * m; b.y = o.y + ny * m; if (b.v > 2 && b.human && !r.demo) { sfx.crash(0.25); FX.shake = 6; b.hits++; } b.v *= 0.35; } } }
+  for (let i = 0; i < r.boats.length; i++) for (let j = i + 1; j < r.boats.length; j++) { const a = r.boats[i], b = r.boats[j]; if (a.ghost || b.ghost) continue; const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = (a.B.len + b.B.len) * 0.33; if (d < m && d > 0.01) { const push = (m - d) / 2, nx = dx / d, ny = dy / d; a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push; a.v *= 1 - 0.8 / 120; b.v *= 1 - 0.8 / 120; a.h += (a.x < b.x ? -1 : 1) * 0.002;  if ((a.human || b.human) && !r.demo && !(a.bumpT > 0)) { a.bumpT = 0.6; a.hits++; b.hits++; sfx.thud(0.2); } } }
+  for (const b of r.boats) { if (b.ghost) continue; if (b.bumpT > 0) b.bumpT -= dt; for (const o of r.isl.concat(r.ice)) { const dx = b.x - o.x, dy = b.y - o.y, d = Math.hypot(dx, dy), m = o.r + b.B.len * 0.35; if (d < m) { const nx = dx / d, ny = dy / d; b.x = o.x + nx * m; b.y = o.y + ny * m; if (b.v > 2 && b.human && !r.demo) { sfx.crash(0.25); FX.shake = 6; b.hits++; } b.v *= 0.35; } } }
   for (const o of r.ice) { o.x += o.vx * dt + dwx * 0.6 * dt; o.y += o.vy * dt + dwy * 0.6 * dt; o.a += dt * 0.05; }
   // dải gió
   if (r.streaks.length < 70) r.streaks.push({ x: r.cam.x + rand(-1, 1) * 260, y: r.cam.y + rand(-1, 1) * 260, t: 0, life: rand(1.5, 3) });
@@ -137,7 +143,7 @@ function stepRace(dt) {
   for (let i = r.streaks.length - 1; i >= 0; i--) { const s = r.streaks[i]; s.t += dt; s.x += dwx * ws * dt; s.y += dwy * ws * dt; if (s.t > s.life) r.streaks.splice(i, 1); }
   // thứ hạng
   r.order = r.boats.slice().sort((a, b) => rankKey(b) - rankKey(a));
-  if (!r.demo && r.phase === 'race') {
+  if (!r.demo && r.phase === 'race' && r.mode !== 'online') {
     const humansDone = r.boats.filter((b) => b.human).every((b) => b.fin);
     if (humansDone || r.boats.every((b) => b.fin) || r.t > 420) { r.phase = 'done'; r.doneT = 0; }
   }
@@ -370,6 +376,9 @@ function hud(c, W, H, X, Y, from) {
     txt(c, r.t > 0 ? fmtT(r.t) : '', lx + 140 * u, top + 19 * u, 14 * u, '#fff', 'right', 800);
     // tốc độ
     txt(c, (me.v * 1.94).toFixed(1) + ' kn', lx + 140 * u, top + 38 * u, 12 * u, me.dirty ? '#ffb0b0' : '#e8f0ff', 'right', 800, false);
+    const g = r.mode === 'online' && r.boats.find((b) => b.ghost);
+    if (g) { const gx = lx + 158 * u; pill(c, gx, top, 124 * u, 50 * u, 'rgba(63,169,255,.45)'); txt(c, (r.order.indexOf(g) + 1) + '. ' + g.name.slice(0, 11), gx + 10 * u, top + 19 * u, 14 * u, '#fff', 'left', 900, false); txt(c, (g.fin ? '🏁 ' + fmtT(g.finT) : g.crossed ? (g.mi < r.C.marks.length ? T('phao ', 'mark ') + (g.mi + 1) : T('về đích', 'finish')) : g.ocs ? 'OCS' : T('xuất phát', 'start')), gx + 10 * u, top + 38 * u, 12 * u, '#e0f2ff', 'left', 800, false); }
+    if (r.mode === 'online' && me.fin && !r.over) txt(c, T('Đã về đích – chờ ', 'Finished – waiting for ') + net.peerName + '…' + (r.waitT ? ' ' + Math.ceil(r.waitT) : ''), W / 2, H * 0.4, 16 * u, '#7dffb0', 'center', 800);
   } else { hs.forEach((b, i) => { pill(c, lx + i * 130 * u, top, 122 * u, 30 * u, i ? 'rgba(63,169,255,.55)' : 'rgba(255,77,109,.55)'); txt(c, 'P' + (i + 1) + ' · ' + (r.order.indexOf(b) + 1) + '/' + r.boats.length + ' · ' + (b.fin ? '🏁' : b.crossed ? T('phao ', 'mk ') + Math.min(b.mi + 1, r.C.marks.length) : '…'), lx + i * 130 * u + 61 * u, top + 15 * u, 12 * u, '#fff', 'center', 900, false); }); }
   // la bàn gió + đồ thị góc buồm
   const R0 = 44 * u, cx = W - R0 - 16 - sa.r, cy = top + R0 + 4;
@@ -423,9 +432,10 @@ function menu() {
   if (P.tab === 'career') { h += '<div class="k-grid">' + VENUES.map((v, i) => vcard(v, i, 'data-v="' + i + '"')).join('') + '</div><p class="k-note" style="margin-top:8px">' + T('Mỗi giải 3 chặng. Về thứ mấy được bấy nhiêu điểm – ít điểm nhất vô địch. Có huy chương để mở giải tiếp theo.', 'Each regatta has 3 races. Your place is your points – lowest total wins. Earn a medal to unlock the next event.') + '</p>'; }
   else if (P.tab === 'quick' || P.tab === 'duo') {
     h += '<div class="k-grid">' + VENUES.map((v, i) => vcard(v, i, 'data-vs="' + i + '" aria-pressed="' + (P.vsel === i) + '"')).join('') + '</div>';
+    if (P.tab === 'duo' && Hub.net && Hub.net.supported) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy – đấu tay đôi 1 chọi 1 (không thuyền máy) trên cùng địa điểm, cùng gió. Ai về đích trước thắng; người sau có 45 giây.', '🌐 Online: one device each – a 1-on-1 match race (no CPU boats) at the chosen venue, same wind. First across the line wins; the other gets 45 s.') + '</p>';
     if (P.tab === 'duo') h += '<p class="k-note">' + T('Hai người cùng đua với 4 thuyền máy trên một màn hình. Camera tự thu phóng giữ cả hai thuyền.', 'Two players race 4 AI boats on one screen. The camera zooms to keep both boats in view.') + '</p>';
     h += DF.html(T('thuyền máy', 'CPU boats'));
-    h += '<div class="k-row k-gorow"><button class="k-go" data-go="' + P.tab + '">' + (P.tab === 'duo' ? T('▶ ĐUA 2 NGƯỜI', '▶ 2-PLAYER RACE') : T('▶ RA KHƠI', '▶ SET SAIL')) + '</button></div>';
+    h += '<div class="k-row k-gorow"><button class="k-go" data-go="' + P.tab + '">' + (P.tab === 'duo' ? T('▶ ĐUA 2 NGƯỜI', '▶ 2-PLAYER RACE') : T('▶ RA KHƠI', '▶ SET SAIL')) + '</button>' + (P.tab === 'duo' && Hub.net && Hub.net.supported ? '<button class="k-go k-net" data-online="1">🌐 Online</button>' : '') + '</div>';
   } else {
     h += '<div class="k-shop">' + BOATS.map((b) => { const own = P.boats.includes(b.id), on = P.boat === b.id; return '<div class="k-item"><b>⛵ ' + esc(T(b.name, b.name_en)) + '</b>' + (on ? '<button class="k-buy eq" disabled>' + T('Đang dùng', 'Sailing') + '</button>' : own ? '<button class="k-buy" data-boat="' + b.id + '">' + T('Chọn', 'Use') + '</button>' : '<button class="k-buy" data-boat="' + b.id + '"' + (P.coins < b.cost ? ' disabled' : '') + '>' + coinSvg + fmt(b.cost) + '</button>') + '<div class="bstat">' + bar(T('Tốc độ', 'Speed'), (b.speed - 0.9) / 0.7) + bar(T('Bẻ lái', 'Turning'), (b.turn - 0.7) / 0.6) + bar(T('Ép gió', 'Pointing'), (45 - b.point) / 8) + bar(T('Tăng tốc', 'Accel'), (b.accel - 0.8) / 0.9) + '</div></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Màu buồm', 'Sail colour') + '</p><div class="sails">' + SAILS.map((s, i) => '<button class="sw" data-sail="' + i + '" aria-pressed="' + (P.sail === i) + '" style="--c:' + s + '" aria-label="' + T('Màu ', 'Colour ') + (i + 1) + '"></button>').join('') + '</div>';
@@ -442,13 +452,65 @@ $('panel').onclick = (e) => {
   else if (d.vs != null) { P.vsel = +d.vs; P.save(); menu(); }
   else if (d.go === 'quick') startRace('quick', P.vsel, Math.floor(Math.random() * 3));
   else if (d.go === 'duo') startRace('duo', P.vsel, 0);
+  else if (d.online) net.open();
   else if (d.boat) { const b = BOATS.find((q) => q.id === d.boat); if (!P.boats.includes(b.id)) { if (P.coins < b.cost) return; P.coins -= b.cost; P.boats.push(b.id); sfx.coin(); if (b.id === 'foil') ach('foil'); } P.boat = b.id; P.save(); menu(); }
   else if (d.sail != null) { P.sail = +d.sail; P.save(); menu(); }
 };
-function toMenu() { closeResult(); FX.clear(); race = null; menu(); }
+function toMenu() { if (net.active) net.leave(true); closeResult(); FX.clear(); race = null; menu(); }
 $('back').onclick = () => { sfx.click(); toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && race) { const r = race; closeResult(); startRace(r.mode, r.vi, r.mode === 'career' ? 0 : r.ri); } });
+Hub.on('restart', () => { if (net.again()) return; if (race && race.mode === 'online') { toMenu(); return; } if (mode === 'play' && race) { const r = race; closeResult(); startRace(r.mode, r.vi, r.mode === 'career' ? 0 : r.ri); } });
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get race() { return race; }, P, startRace, menu, auto() { for (const b of race.boats) b.auto = true; }, ff(n) { for (let i = 0; i < n && race && mode === 'play'; i++) update(1 / 120); } };
+// ---------- 🌐 Đấu tay đôi online: mỗi máy tự mô phỏng thuyền mình (gió & đường đua cùng seed nên giống hệt),
+// gửi vị trí/hướng/tiến độ ~15 lần/giây; thuyền bạn kia được nội suy mượt, không va chạm. Chủ phòng phân xử khi về đích.
+const net = new Net2P({
+  title: T('Đua Thuyền Buồm · Đấu tay đôi online', 'Sailing · Online match race'), hz: 15, pill: 'bottom',
+  opt: () => ({ v: P.vsel, ri: Math.floor(Math.random() * 3) }),
+  start(info) { const o = info.opt || {}; startRace('online', clamp(o.v | 0, 0, VENUES.length - 1), (o.ri | 0) % 3, { seed: (info.seed & 0xffffff) || 1 }); },
+  msg(m) { const r = race; if (m.k === 'fin' && net.host && r && r.mode === 'online') { r.peerFin = { t: m.t == null ? null : +m.t }; if (!r.waitT) r.waitT = 45; tryOver(); } },
+  over(res) {
+    const r = race; if (!r || r.mode !== 'online' || r.over) return; r.over = true; r.phase = 'done'; touchEl.hidden = true;
+    const t = res.t || [], mt = t[net.me], ot = t[1 - net.me], win = res.w === net.me, draw = res.w < 0;
+    ach('duo'); if (win) { sfx.win(); sfx.cheer(0.3); }
+    const tl = (x) => (x == null ? T('chưa về', 'DNF') : fmtT(x));
+    Hub.gameOver({ won: win, title: draw ? T('Hòa!', 'Draw!') : win ? T('Bạn thắng!', 'You win!') : net.peerName + T(' thắng!', ' wins!'), lines: [T('Thời gian', 'Time') + ' · ' + net.myName.slice(0, 12) + ': ' + tl(mt), T('Thời gian', 'Time') + ' · ' + net.peerName.slice(0, 12) + ': ' + tl(ot), T('Địa điểm', 'Venue') + ': ' + vName(r.V)], againLabel: net.againLabel, delay: 900 });
+  },
+  end(why, wasPlay) {
+    const r = race;
+    if (why === 'me') { if (r && r.mode === 'online') toMenu(); return; }
+    if (wasPlay && r && r.mode === 'online' && !r.over) { r.over = true; touchEl.hidden = true; Hub.gameOver({ won: true, title: T('Đối thủ bỏ cuộc – bạn thắng!', 'Your rival quit – you win!'), lines: [T('Địa điểm', 'Venue') + ': ' + vName(r.V)], againLabel: T('Về menu', 'Menu'), delay: 300 }); }
+  }
+});
+function onlineStep(r, dt) {
+  const me = r.boats.find((b) => b.human);
+  if (r.phase === 'race' && !r.fin && (me.fin || r.t > 420)) {
+    r.fin = { t: me.fin ? Math.round(me.finT * 100) / 100 : null }; pushBoat(r, me, true);
+    if (net.host) { if (!r.waitT) r.waitT = 45; tryOver(); } else net.send({ k: 'fin', t: r.fin.t });
+  }
+  pushBoat(r, me);
+  if (net.host && r.waitT && !r.over) { r.waitT -= dt; if (r.waitT <= 0) { if (!r.fin) r.fin = { t: null }; if (!r.peerFin) r.peerFin = { t: null }; tryOver(true); } }
+}
+function tryOver(force) {
+  const r = race; if (!r || r.over || !r.fin || (!r.peerFin && !force)) return;
+  const t = net.me ? [r.peerFin.t, r.fin.t] : [r.fin.t, r.peerFin.t];
+  let w = -1;
+  if (t[0] != null || t[1] != null) w = t[1] == null || (t[0] != null && t[0] <= t[1]) ? 0 : 1;
+  else { const me = r.boats.find((b) => b.human), g = r.boats.find((b) => b.ghost), d = rankKey(me) - rankKey(g); w = Math.abs(d) < 1 ? -1 : (d > 0 ? net.me : 1 - net.me); }
+  net.over({ t, w });
+}
+const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
+function pushBoat(r, b, force) { net.push({ x: r2(b.x), y: r2(b.y), h: r3(b.h), v: r2(b.v), cr: b.crossed ? 1 : 0, mi: b.mi, fn: b.fin ? 1 : 0, ft: r2(b.finT), oc: b.ocs ? 1 : 0, lf: b.luff ? 1 : 0, id: b.B.id, cl: b.col }, force); }
+// thuyền bạn kia: nội suy giữa hai bản tin, tự thêm vết sóng
+function ghostBoat(b, dt) {
+  const s = net.sample(); if (!s) return;
+  const { a, b: z, k } = s, far = Math.hypot(a.x - z.x, a.y - z.y) > 40;
+  b.x = far ? z.x : nl(a.x, z.x, k); b.y = far ? z.y : nl(a.y, z.y, k); b.h = far ? z.h : lerpAng(a.h, z.h, k); b.v = z.v;
+  b.crossed = !!z.cr; b.mi = z.mi | 0; b.fin = !!z.fn; b.finT = +z.ft || 0; b.ocs = !!z.oc; b.luff = !!z.lf;
+  if (b.B.id !== z.id) b.B = BOATS.find((q) => q.id === z.id) || b.B;
+  const me = race.boats.find((q) => q.human);
+  if (typeof z.cl === 'string' && /^#[0-9a-f]{3,8}$/i.test(z.cl)) b.col = z.cl === me.col ? '#3fa9ff' : z.cl;
+  b.wT += dt; if (b.wT > 0.12) { b.wT = 0; b.wake.unshift({ x: b.x - dirX(b.h) * b.B.len * 0.5, y: b.y - dirY(b.h) * b.B.len * 0.5, h: b.h, v: b.v }); if (b.wake.length > 14) b.wake.pop(); }
+}
+
+window.__t = { net, get mode() { return mode; }, get race() { return race; }, P, startRace, menu, auto() { for (const b of race.boats) b.auto = true; }, ff(n) { for (let i = 0; i < n && race && mode === 'play'; i++) update(1 / 120); } };

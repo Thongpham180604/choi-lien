@@ -114,3 +114,4 @@ svg { width: 1.2em; height: 1.2em; fill: none; stroke: currentColor; stroke-widt
 .how ul { padding-left: 18px; margin: 0; }
 .how kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.14); border-bottom: 2px solid rgba(0,0,0,.35); font: 700 .82rem var(--font); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .sheet, .sh-card { animation: none; } }
+.sh-go.sh-net { background: linear-gradient(135deg, #2bb3a3, #3a7bd5); margin-top: 12px; }

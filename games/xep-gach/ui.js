@@ -71,6 +71,7 @@ export function modeName(spec) {
   if (spec.mode === 'mission') { const m = MISSIONS[spec.mi]; return T('Nhiệm vụ ', 'Mission ') + (spec.mi + 1) + ': ' + T(m.vi, m.en); }
   if (spec.mode === 'vs') return T('Đấu máy cấp ', 'Vs CPU ') + (spec.cpu + 1);
   if (spec.mode === 'vs2') return T('2 người', '2 players');
+  if (spec.mode === 'online') return T('Đấu online', 'Online battle');
   const g = GROUPS.find((x) => x.id === GROUP_OF[spec.mode]);
   return g ? T(g.vi, g.en) + (g.opts.length > 1 ? ' · ' + OPTF()[spec.mode][0] : '') : spec.mode;
 }
@@ -137,6 +138,7 @@ function showGroup(id) {
     h += '<p class="sh-lbl">' + T('Đối thủ máy', 'CPU opponent') + '</p><div class="cpu-grid">' + CPU.map((c, i) => { const lock = i > 1 && !v.w[i - 1]; return '<button class="cpu' + (i === cpu ? ' sel' : '') + (v.w[i] ? ' ok' : '') + '" data-cpu="' + i + '"' + (lock ? ' disabled' : '') + '>' + (lock ? svg('lock') : '') + '<b>' + (i + 1) + '</b><small>' + c.pps.toFixed(1) + T(' khối/s', ' pps') + '</small></button>'; }).join('') + '</div>';
     h += '<p class="sh-note">' + T('Thắng một cấp để mở cấp tiếp theo. ', 'Win a level to unlock the next. ') + T('Thắng/thua: ', 'W/L: ') + v.w[cpu] + '/' + v.l[cpu] + '</p>';
     h += '<button class="sh-go" data-play="vs">' + T('Đấu máy cấp ', 'Fight CPU level ') + (cpu + 1) + '</button>';
+    if (Hub.net && Hub.net.supported) h += '<button class="sh-go sh-net" data-play="online">🌐 Online · ' + T('đấu với bạn', 'battle a friend') + '</button><p class="sh-note">' + T('Mỗi người một máy (điện thoại, máy tính bảng, máy tính): tạo phòng rồi gửi mã hoặc link mời. Xóa hàng để dội rác sang bàn bạn kia.', 'One device each (phone, tablet, computer): create a room, then send the code or invite link. Clear lines to send garbage to your friend.') + '</p>';
     h += '<button class="sh-sec" data-play="vs2">' + T('2 người cùng máy', '2 players, one device') + '</button><p class="sh-note">' + T('Người 1: A D di chuyển · S xuống · W thả · Q E xoay · F giữ. Người 2: ← → · ↓ · Enter thả · ↑ / xoay · . giữ. Màn cảm ứng: mỗi người vuốt/chạm trên nửa màn của mình.', 'P1: A D move · S soft · W drop · Q E rotate · F hold. P2: ← → · ↓ · Enter drop · ↑ / rotate · . hold. Touch: each player swipes/taps on their half.') + '</p>';
   } else {
     const o = sel[id] && g.opts.includes(sel[id]) ? sel[id] : l[id] && g.opts.includes(l[id]) ? l[id] : g.opts[id === 'marathon' ? 1 : 0];
@@ -204,6 +206,7 @@ function onClick(e) {
     if (pl === 'mission') api.start({ mode: 'mission', mi: sel.mi || 0 });
     else if (pl === 'vs') api.start({ mode: 'vs', cpu: sel.cpu || 0 });
     else if (pl === 'vs2') api.start({ mode: 'vs2' });
+    else if (pl === 'online') { hideSheet(); api.online(); }
     else { setLast(curGroup, pl); api.start({ mode: pl }); }
   }
 }

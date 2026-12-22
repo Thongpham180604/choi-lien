@@ -1,5 +1,6 @@
 // Ván Trượt Lòng Chảo – lấy đà trong lòng chảo, bay khỏi thành ván làm flip, grab, lộn vòng; 6 công viên 30 mục tiêu, 5 ván, 2 người lần lượt.
 import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Net2P, lerp as nl, lerpAng } from './net2p.js';
 import { F, R, V, G, PX_M, L, COPING, surf, FLIPS, GRABS, spinN, spinPts, landOk, variety, BOARDS, PARKS, parkNeed, goalText } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -91,7 +92,8 @@ function letters(pi) { const r = seeded(pi * 13 + 7), out = []; for (let i = 0; 
 function startRun(kind, parkI, turn = 0, scores = []) {
   closeResult();
   const pi = parkI;
-  run1 = { kind, pi, sk: newSk(), time: kind === 'free' ? Infinity : Math.round(60 * DF.d.time), t: -2, score: 0, lets: kind === 'career' ? letters(pi) : [], kinds: new Set(), bestCombo: 0, bestAir: 0, bestSpin: 0, specials: 0, over: false, turn, scores, newGoals: [], combo: null, crowd: 0 };
+  if (kind !== 'online' && net.active) net.leave(true);
+  run1 = { kind, pi, sk: newSk(), time: kind === 'free' ? Infinity : kind === 'online' ? 60 : Math.round(60 * DF.d.time), t: -2, score: 0, lets: kind === 'career' ? letters(pi) : [], kinds: new Set(), bestCombo: 0, bestAir: 0, bestSpin: 0, specials: 0, over: false, turn, scores, newGoals: [], combo: null, crowd: 0 };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = false;
   buildTouch();
   Hub.started();
@@ -202,8 +204,9 @@ function place(sk) {
 // ---------- Cập nhật ----------
 function update(dt) {
   tAll += dt; FX.update(dt);
-  if (mode === 'play' && run1 && !run1.over) {
+  if (mode === 'play' && run1 && !run1.over && !(run1.kind === 'online' && net.hold)) {
     const r = run1; r.t += dt;
+    if (r.kind === 'online') pushGhost(r);
     if (r.t >= 0 && r.time !== Infinity) { const pt = r.time; r.time -= dt; if (Math.ceil(r.time) !== Math.ceil(pt) && r.time < 5 && r.time > 0) sfx.beep(false); if (r.time <= 0 && pt > 0) { sfx.beep(true); } }
     stepSk(r.sk, input(), dt, r);
     if (r.combo) r.combo.t += dt; if (r.crowd > 0) r.crowd -= dt;
@@ -295,6 +298,7 @@ function drawWorld(c, r, isDemo) {
   const s2 = { ...sk, dy: -sk.dy, drawA: sk.drawA };
   if (sk.air) { const k = sk.meter >= 1 ? '#ffd36b' : 'rgba(255,255,255,.35)'; c.fillStyle = k; c.globalAlpha = 0.25; c.beginPath(); c.arc(s2.dx, s2.dy - 30, 38, 0, TAU); c.fill(); c.globalAlpha = 1; }
   if (!sk.air) { c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(s2.dx, s2.dy + 2, 30, 5, s2.drawA, 0, TAU); c.fill(); }
+  if (r.kind === 'online') drawGhost(c);
   drawSkater(c, s2, BOARDS[P.board], P.outfit);
   c.restore();
   FX.draw(c); FX.drawText(c);
@@ -305,7 +309,8 @@ function drawHud(c, r) {
   const W = ST.W, H = ST.H, u = clamp(Math.min(W, H) / 420, 0.75, 1.4), sa = Hub.safe || { t: 0, l: 0, r: 0 }, top = 10 + sa.t, left = 62 + sa.l;
   pill(c, left, top, 150 * u, 56 * u);
   txt(c, fmt(r.score), left + 14 * u, top + 24 * u, 24 * u, '#fff', 'left', 900);
-  txt(c, r.kind === 'duo' ? T('Người ', 'Player ') + (r.turn + 1) : T(PARKS[r.pi].name, PARKS[r.pi].name_en), left + 14 * u, top + 44 * u, 11 * u, '#aeb6e6', 'left', 700, false);
+  txt(c, r.kind === 'duo' ? T('Người ', 'Player ') + (r.turn + 1) : r.kind === 'online' ? T('Bạn', 'You') : T(PARKS[r.pi].name, PARKS[r.pi].name_en), left + 14 * u, top + 44 * u, 11 * u, '#aeb6e6', 'left', 700, false);
+  if (r.kind === 'online') { const g = net.peer, ox = left + 158 * u; pill(c, ox, top, 132 * u, 56 * u); txt(c, fmt(g ? g.sc : 0), ox + 12 * u, top + 24 * u, 20 * u, '#9fe8ff', 'left', 900); txt(c, net.peerName, ox + 12 * u, top + 44 * u, 11 * u, '#9fe8ff', 'left', 700, false); if (net.hold) txt(c, T('Đang chờ…', 'Waiting…'), W / 2, H * 0.42, 22 * u, '#fff', 'center', 900); else if (r.over && !r.done) txt(c, T('Chờ ', 'Waiting for ') + net.peerName + '…', W / 2, H * 0.42, 18 * u, '#fff', 'center', 800); }
   if (r.time !== Infinity) { const tx = W - 12 - sa.r - 90 * u; pill(c, tx, top, 90 * u, 56 * u); txt(c, Math.max(0, Math.ceil(r.time)), tx + 45 * u, top + 24 * u, 26 * u, r.time < 10 ? '#ff6a6a' : '#fff', 'center', 900); txt(c, T('GIÂY', 'SEC'), tx + 45 * u, top + 45 * u, 10 * u, '#aeb6e6', 'center', 800, false); }
   // thanh tuyệt chiêu
   const mw = 150 * u, my = top + 62 * u; pill(c, left, my, mw, 10 * u);
@@ -337,6 +342,7 @@ function render() {
 async function endRun() {
   const r = run1; if (!r || r.over) return; r.over = true; touchEl.hidden = true; TK.clear(); if (r.roll) r.roll.stop();
   let res;
+  if (r.kind === 'online') { r.fin = { sc: r.score, cb: r.bestCombo, air: Math.round(r.bestAir * 10) / 10, k: r.kinds.size }; pushGhost(r, true); if (net.host) tryOver(); else net.send({ k: 'fin', st: r.fin }); return; }
   const rows = [[T('Combo lớn nhất', 'Best combo'), '×' + r.bestCombo], [T('Bay cao nhất', 'Best air'), r.bestAir.toFixed(1) + ' m'], [T('Động tác khác nhau', 'Different tricks'), r.kinds.size]];
   if (r.kind === 'duo') {
     const scores = r.scores.concat([r.score]);
@@ -373,7 +379,8 @@ function menu() {
     if (P.tab === 'duo') h += '<p class="k-note" style="margin-top:8px">' + T('Hai người thay phiên, mỗi người 60 giây – ai nhiều điểm hơn thắng.', 'Take turns, 60 seconds each – higher score wins.') + '</p>';
     if (P.tab === 'free') h += '<p class="k-note" style="margin-top:8px">' + T('Không giới hạn thời gian – luyện động tác thoải mái.', 'No timer – practise every trick.') + '</p>';
     h += DF.html(T('thời gian & tiếp đất', 'time & landings'));
-    h += '<div class="k-row k-gorow"><button class="k-go" data-go="1">' + T('▶ TRƯỢT', '▶ SKATE') + '</button></div>';
+    h += '<div class="k-row k-gorow"><button class="k-go" data-go="1">' + T('▶ TRƯỢT', '▶ SKATE') + '</button>' + (P.tab === 'duo' && Hub.net && Hub.net.supported ? '<button class="k-go k-net" data-online="1">🌐 Online</button>' : '') + '</div>';
+    if (P.tab === 'duo' && Hub.net && Hub.net.supported) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy, cùng trượt một lúc trong một lòng chảo (thấy bóng của bạn kia), 60 giây – ai nhiều điểm hơn thắng.', '🌐 Online: one device each, skate at the same time in the same pipe (you see your friend\'s ghost), 60 seconds – higher score wins.') + '</p>';
   } else {
     h += '<p class="k-h">' + T('Ván trượt (mở bằng mục tiêu)', 'Boards (unlocked by goals)') + '</p><div class="k-shop">' + BOARDS.map((b, i) => { const lock = tg < b.need; return '<div class="k-item"><b><span style="display:inline-block;width:34px;height:10px;border-radius:5px;background:' + b.deck + ';margin-right:8px"></span>' + esc(T(b.name, b.name_en)) + '</b>' + (lock ? '<button class="k-buy" disabled>🔒 ' + b.need + ' ✅</button>' : P.board === i ? '<button class="k-buy eq" disabled>✓</button>' : '<button class="k-buy eq" data-board="' + i + '">' + T('Dùng', 'Use') + '</button>') + '<small>' + T('Tốc độ ', 'Speed ') + b.cap + ' · ' + T('xoay ', 'spin ') + b.spin + '°/s · ' + T('tuyệt chiêu ×', 'special ×') + b.sp + '</small></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Trang phục', 'Outfit') + '</p><div class="k-row">' + OUTFITS.map((o, i) => { const price = i * 600, own = (P.outs || [0]).includes(i); return '<button class="k-btn" data-out="' + i + '" style="border-color:' + (P.outfit === i ? '#fff' : 'rgba(255,255,255,.2)') + '"><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + o[0] + ';margin-right:4px"></span><span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:' + o[2] + ';margin-right:6px"></span>' + (own ? (P.outfit === i ? '✓' : T('Mặc', 'Wear')) : coinSvg + price) + '</button>'; }).join('') + '</div>';
@@ -387,14 +394,48 @@ $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) r
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;
   if (d.park != null) { if (P.tab === 'duo') P.duoPark = +d.park; else P.park = +d.park; P.save(); menu(); }
+  else if (d.online) net.open();
   else if (d.go) startRun(P.tab === 'career' ? 'career' : P.tab, P.tab === 'duo' ? P.duoPark : P.park);
   else if (d.board != null) { P.board = +d.board; P.save(); if (P.board === 4) ach('gold'); menu(); }
   else if (d.out != null) { const i = +d.out, own = (P.outs = P.outs || [0]); if (own.includes(i)) P.outfit = i; else if (P.coins >= i * 600) { P.coins -= i * 600; own.push(i); P.outfit = i; sfx.coin(); } P.save(); menu(); }
 };
-function toMenu() { if (run1 && run1.roll) run1.roll.stop(); run1 = null; closeResult(); FX.clear(); menu(); }
+function toMenu() { if (net.active) net.leave(true); if (run1 && run1.roll) run1.roll.stop(); run1 = null; closeResult(); FX.clear(); menu(); }
 $('back').onclick = () => { sfx.click(); if (run1) run1.over = true; toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { if (run1) run1.over = true; toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && run1) { const r = run1; r.over = true; if (r.roll) r.roll.stop(); startRun(r.kind, r.pi, r.kind === 'duo' ? r.turn : 0, r.scores); } });
+Hub.on('restart', () => { if (net.again()) return; if (run1 && run1.kind === 'online') { toMenu(); return; } if (mode === 'play' && run1) { const r = run1; r.over = true; if (r.roll) r.roll.stop(); startRun(r.kind, r.pi, r.kind === 'duo' ? r.turn : 0, r.scores); } });
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get run() { return run1; }, P, startRun, endRun, menu, auto: false };
+// ---------- 🌐 Online: hai người cùng trượt một lúc, mỗi người một máy (tự chạy người trượt của mình – không trễ phím);
+// ~20 lần/giây gửi vị trí, tư thế, động tác để máy kia vẽ "bóng" người trượt của đối thủ (nội suy mượt). Hết 60 giây chủ phòng so điểm.
+const net = new Net2P({
+  title: T('Ván Trượt · Online', 'Halfpipe Hero · Online'), hz: 20, pill: 'bottom',
+  opt: () => ({ park: P.duoPark }),
+  start(info) { const pk = Math.max(0, Math.min(PARKS.length - 1, (info.opt && info.opt.park) | 0)); startRun('online', pk); },
+  msg(m) { if (m.k === 'fin' && net.host && run1 && run1.kind === 'online') { run1.peerFin = m.st || {}; tryOver(); } },
+  over(res) {
+    const r = run1; if (!r || r.kind !== 'online') return; r.over = true; r.done = true; touchEl.hidden = true; TK.clear(); if (r.roll) r.roll.stop();
+    const me = res.s[net.me] || {}, ot = res.s[1 - net.me] || {}, w = me.sc === ot.sc ? -1 : me.sc > ot.sc ? 1 : 0;
+    ach('duo'); if (w) sfx.win();
+    Hub.gameOver({ won: w !== 0, title: w < 0 ? T('Hòa!', 'Draw!') : w ? T('Bạn thắng!', 'You win!') : net.peerName + T(' thắng!', ' wins!'), lines: [T('Điểm', 'Score') + ': ' + fmt(me.sc | 0) + ' – ' + fmt(ot.sc | 0), T('Combo lớn nhất', 'Best combo') + ': ×' + (me.cb | 0) + ' – ×' + (ot.cb | 0), T('Bay cao nhất', 'Best air') + ': ' + (+me.air || 0).toFixed(1) + ' – ' + (+ot.air || 0).toFixed(1) + ' m'], againLabel: net.againLabel, delay: 600 });
+  },
+  end(why, wasPlay) {
+    if (why === 'me') { if (run1 && run1.kind === 'online') toMenu(); return; }
+    const r = run1;
+    if (wasPlay && r && r.kind === 'online' && !r.done) { r.over = true; r.done = true; touchEl.hidden = true; TK.clear(); if (r.roll) r.roll.stop(); Hub.gameOver({ won: true, title: T('Đối thủ bỏ cuộc – bạn thắng!', 'Your rival quit – you win!'), lines: [T('Điểm', 'Score') + ': ' + fmt(r.score)], againLabel: T('Về menu', 'Menu'), delay: 300 }); }
+  }
+});
+function tryOver() { const r = run1; if (r && r.fin && r.peerFin && !r.done) net.over({ s: [r.fin, r.peerFin] }); }
+const r2 = (v) => Math.round(v * 100) / 100;
+function pushGhost(r, force) { const sk = r.sk; net.push({ x: r2(sk.dx), y: r2(sk.dy), a: r2(sk.drawA), f: sk.face < 0 ? -1 : 1, cr: r2(sk.crouch), b: r2(sk.bail), fl: sk.flip ? [sk.flip.id, r2(sk.flip.t), r2(sk.flip.d)] : 0, g: sk.grab ? 1 : 0, sc: r.score, o: P.outfit, bd: P.board }, force); }
+// bóng người trượt của đối thủ (vẽ mờ phía sau người của mình)
+function drawGhost(c) {
+  const v = net.sample(); if (!v) return;
+  const { a, b, k } = v, far = Math.hypot(a.x - b.x, a.y - b.y) > 120;
+  const sk = { dx: far ? b.x : nl(a.x, b.x, k), dy: -(far ? b.y : nl(a.y, b.y, k)), drawA: far ? b.a : lerpAng(a.a, b.a, k), face: b.f, crouch: nl(a.cr, b.cr, k), bail: b.b, grab: b.g ? 1 : null, flip: null };
+  if (Array.isArray(b.fl)) { const t = Array.isArray(a.fl) && a.fl[0] === b.fl[0] && a.fl[1] <= b.fl[1] ? nl(a.fl[1], b.fl[1], k) : b.fl[1]; sk.flip = { id: b.fl[0], t, d: b.fl[2] || 1 }; }
+  const o = (b.o | 0) === P.outfit ? (P.outfit + 1) % OUTFITS.length : b.o | 0;
+  c.save(); c.globalAlpha = 0.62; drawSkater(c, sk, BOARDS[b.bd | 0] || BOARDS[0], o); c.restore();
+  txt(c, net.peerName, sk.dx, sk.dy - 92, 13, '#9fe8ff', 'center', 800, false);
+}
+
+window.__t = { net, get mode() { return mode; }, get run() { return run1; }, P, startRun, endRun, menu, auto: false };

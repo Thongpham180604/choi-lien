@@ -2,6 +2,7 @@
 // Bài hát tự sinh theo hạt giống (giai điệu ngũ cung, hợp âm, bass, trống nền); nốt giai điệu chỉ vang khi bạn gõ trúng.
 import { Hub, T, app, snd, store, particles, rr, txt, wrap, pill, IC, star, clamp, lerp, easeOut, easeBack, shade } from './kit.js';
 import { makeSong, judge, WIN, grade, starsFor, FESTS } from './song.js';
+import { Net2P } from './net2p.js';
 
 const LANE_COL = ['#ff5d73', '#ffc94a', '#4fd1c5', '#8f7dff'];
 const LANE_ANG = [Math.PI, -Math.PI / 2, 0, Math.PI / 2]; // trái, trên, phải, dưới
@@ -38,6 +39,7 @@ function start(spec) {
   cur = { spec, song, t: -2.2, t0: 0, started: false, ev: 0, players: [], end: song.length + 1.5, over: false, approach: [1.55, 1.25, 1.0][spec.diff] / P.speed };
   const n = spec.duel ? 2 : 1;
   for (let i = 0; i < n; i++) cur.players.push(mkPlayer(song.notes, 0, 0, 100, 0, i));
+  if (spec.online) { cur.online = true; cur.players[1].mirror = true; cur.players.forEach((p) => { p.netJ = []; p.netP = []; }); } else if (net.active) net.leave(true);
   layout();
   if (snd.init()) cur.t0 = snd.now() + 2.2;
   scene = 'play'; res = null; Hub.started(); P.plays++; P.$save();
@@ -46,6 +48,11 @@ function layout() {
   if (!cur) return; const W = S.W, H = S.H, sa = Hub.safe;
   if (cur.players.length === 1) { const p = cur.players[0]; p.cx = W / 2; p.cy = H / 2 + 14; p.R = Math.min(W, H - 80) * 0.36; p.rot = 0; return; }
   const [a, b] = cur.players;
+  if (cur.online) { // mỗi người một máy: trống của mình ở trái/dưới, của đối thủ ở phải/trên – không xoay
+    if (W >= H * 1.05) { a.cx = W * 0.27; b.cx = W * 0.76; a.cy = H / 2 + 10; b.cy = H / 2 + 16; a.R = Math.min(W / 2, H - 60) * 0.36; b.R = a.R * 0.78; }
+    else { a.cx = b.cx = W / 2; a.cy = H * 0.66; b.cy = H * 0.22 + 6; a.R = Math.min(W * 0.42, H * 0.25); b.R = Math.min(W * 0.3, H * 0.15); }
+    a.rot = b.rot = 0; return;
+  }
   if (W >= H * 1.05) { a.cx = W * 0.25; b.cx = W * 0.75; a.cy = b.cy = H / 2 + 10; a.R = b.R = Math.min(W / 2, H - 60) * 0.34; a.rot = b.rot = 0; }
   else { a.cx = b.cx = W / 2; b.cy = H * 0.75 - 6; a.cy = H * 0.25 + 6 + sa.t * 0; a.R = b.R = Math.min(W, H / 2 - 40) * 0.36; a.rot = Math.PI; b.rot = 0; }
 }
@@ -81,8 +88,8 @@ function drumHit(lane, n, pl) {
 }
 function press(pi, lane) {
   if (!cur || scene !== 'play' || cur.over) return;
-  const p = cur.players[pi]; if (!p) return;
-  if (p.down[lane]) return; p.down[lane] = true; p.pulse[lane] = 1;
+  const p = cur.players[pi]; if (!p || p.mirror) return;
+  if (p.down[lane]) return; p.down[lane] = true; p.pulse[lane] = 1; if (p.netP) p.netP.push(lane);
   const t = songTime();
   // nốt gần nhất chưa xử lý trên làn này
   let best = null, bd = 1e9;
@@ -96,15 +103,15 @@ function press(pi, lane) {
   } else drumHit(lane, null, p);
 }
 function release(pi, lane) {
-  if (!cur) return; const p = cur.players[pi]; if (!p) return; p.down[lane] = false;
+  if (!cur) return; const p = cur.players[pi]; if (!p) return; p.down[lane] = false; if (p.netP) p.netP.push(-1 - lane);
   const h = p.hold[lane]; if (!h) return; p.hold[lane] = null;
-  const t = songTime(); if (t < h.t + h.hold - 0.12) { h.broke = true; p.combo = 0; showJudge(p, 'break'); }
+  const t = songTime(); if (t < h.t + h.hold - 0.12) { h.broke = true; p.combo = 0; showJudge(p, 'break'); if (p.netJ) p.netJ.push([p.notes.indexOf(h), 'b']); }
 }
 const JNAME = [['Tuyệt!', 'Perfect'], ['Tốt!', 'Great'], ['Được', 'Good'], ['Trượt', 'Miss']];
 const JCOL = ['#ffe066', '#7cf0c4', '#9ad0ff', '#ff6b7d'];
 function showJudge(p, j) { p.judge = j; p.judgeT = 0; }
 function hit(p, n, j) {
-  p.cnt[j]++; p.combo++; p.hits++; p.maxCombo = Math.max(p.maxCombo, p.combo);
+  p.cnt[j]++; p.combo++; p.hits++; p.maxCombo = Math.max(p.maxCombo, p.combo); if (p.netJ) p.netJ.push([p.notes.indexOf(n), j]);
   const mult = Math.min(2, 1 + Math.floor(p.combo / 25) * 0.1) * (p.feverT > 0 ? 2 : 1);
   p.score += Math.round([300, 200, 100][j] * mult);
   p.hp = Math.min(100, p.hp + [3, 2, 1][j]);
@@ -116,13 +123,13 @@ function hit(p, n, j) {
   if (j === 0 && n.dbl) S.shake = 3;
 }
 function registerMiss(p, n, early) {
-  p.cnt[3]++; p.combo = 0; showJudge(p, 3);
+  p.cnt[3]++; p.combo = 0; showJudge(p, 3); if (p.netJ) p.netJ.push([p.notes.indexOf(n), 3]);
   if (cur.players.length === 1) { p.hp -= [5, 8, 10][cur.spec.diff]; if (p.hp <= 0 && !cur.over) fail(); }
   Hub.vibrate && Hub.vibrate(12);
 }
 function lanePos(p, lane, d) { const a = LANE_ANG[lane] + p.rot; return [p.cx + Math.cos(a) * d, p.cy + Math.sin(a) * d]; }
 function laneAt(p, x, y) { let a = Math.atan2(y - p.cy, x - p.cx) - p.rot; let best = 0, bd = 9; for (let i = 0; i < 4; i++) { let d = Math.abs(((a - LANE_ANG[i]) % 6.2832 + 9.4248) % 6.2832 - 3.1416); if (d < bd) { bd = d; best = i; } } return best; }
-function playerAt(x, y) { if (!cur || cur.players.length === 1) return 0; const W = S.W, H = S.H; return W >= H * 1.05 ? (x < W / 2 ? 0 : 1) : (y < H / 2 ? 0 : 1); }
+function playerAt(x, y) { if (!cur || cur.players.length === 1 || cur.online) return 0; const W = S.W, H = S.H; return W >= H * 1.05 ? (x < W / 2 ? 0 : 1) : (y < H / 2 ? 0 : 1); }
 
 function updatePlay(dt) {
   if (!cur || cur.over) return;
@@ -132,9 +139,11 @@ function updatePlay(dt) {
     if (p.feverT > 0) p.feverT -= dt;
     for (let i = 0; i < 4; i++) p.pulse[i] = Math.max(0, p.pulse[i] - dt * 5);
     p.judgeT += dt;
+    if (p.mirror) continue;
     while (p.ni < p.notes.length && (p.notes[p.ni].done || p.notes[p.ni].t < t - WIN[3])) { const n = p.notes[p.ni]; if (!n.done) { n.done = true; n.j = 3; registerMiss(p, n); } p.ni++; }
     for (let l = 0; l < 4; l++) { const h = p.hold[l]; if (h && t >= h.t + h.hold) { p.hold[l] = null; h.held = true; p.score += 150; p.combo++; fx.text(...lanePos(p, l, p.R * 0.78), '+150', '#ffe066', 15); snd.tone(1046, 0.12, { type: 'triangle', vol: 0.1 }); } else if (h && Math.random() < dt * 30) { const [x, y] = lanePos(p, l, p.R); fx.burst(x, y, LANE_COL[l], 1, 90, { g: 0, life: 0.4 }); } }
   }
+  if (cur.online) onlineTick();
   if (t > cur.end && !cur.over) finish();
   if (cur.players.some((p) => p.feverT > 0) && Math.random() < dt * 2.5) firework();
 }
@@ -143,6 +152,7 @@ function acc(p) { const n = p.notes.length || 1; return (p.cnt[0] * 1 + p.cnt[1]
 function fail() { cur.over = true; snd.bad(); setTimeout(() => { res = { fail: true }; scene = 'result'; }, 900); }
 function finish() {
   cur.over = true; const sp = cur.spec;
+  if (sp.online) { const st = myStats(); cur.fin = st; onlineTick(true); if (net.host) tryOver(); else net.send({ k: 'fin', st }); return; }
   if (sp.duel) { const [a, b] = cur.players; res = { duel: true, a, b }; scene = 'result'; Hub.unlock('duel'); snd.fanfare(); return; }
   const p = cur.players[0], a = acc(p), g = grade(a), st = starsFor(a), fc = p.cnt[3] === 0 && p.notes.every((n) => !n.broke);
   let rec = false;
@@ -256,6 +266,13 @@ function hud(ctx, W, H) {
     // tiến độ bài
     const prog = clamp(songTime() / cur.song.length, 0, 1); rr(ctx, 0, H - 5 - sa.b, W, 5, 0); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.fillStyle = '#ffd166'; ctx.fillRect(0, H - 5 - sa.b, W * prog, 5);
     txt(ctx, cur.song.name, W / 2, H - 18 - sa.b, 12, 'rgba(255,255,255,.75)', 'center', 700, W * 0.6);
+  } else if (cur.online) {
+    const [a, b] = cur.players, land = W >= H * 1.05;
+    const sc = (pl, x, y, lab, col, sz) => txt(ctx, lab + '  ' + pl.score.toLocaleString(), x, y, sz, col, 'center', 900, land ? W * 0.44 : W * 0.7);
+    sc(a, a.cx, land ? 22 + sa.t : a.cy - a.R - 34, T('Bạn', 'You'), '#ffe066', 20);
+    sc(b, b.cx, land ? 22 + sa.t : b.cy + b.R + 30, net.peerName, '#b3fff0', 15);
+    if (cur.over && !cur.done) txt(ctx, T('Chờ kết quả…', 'Waiting for result…'), W / 2, H - 22 - sa.b, 14, '#fff', 'center', 800);
+    const prog = clamp(songTime() / cur.song.length, 0, 1); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(0, H - 5 - sa.b, W, 5); ctx.fillStyle = '#ffd166'; ctx.fillRect(0, H - 5 - sa.b, W * prog, 5);
   } else {
     const [a, b] = cur.players; const land = W >= H * 1.05;
     const sc = (pl, x, y, rot, lab, col) => { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); txt(ctx, lab + '  ' + pl.score.toLocaleString(), 0, 0, 18, col, 'center', 900); ctx.restore(); };
@@ -270,7 +287,7 @@ function hud(ctx, W, H) {
 
 // ---------------- màn hình ----------------
 let S;
-function goMenu() { if (cur && !cur.over) cur.over = true; cur = null; scene = res && res.spec ? 'songs' : 'title'; res = null; }
+function goMenu() { if (net.active) net.leave(true); if (cur && !cur.over) cur.over = true; cur = null; scene = res && res.spec ? 'songs' : 'title'; res = null; }
 function titleScreen(ctx, W, H, t) {
   bg(ctx, W, H, t, 0);
   const sa = Hub.safe, land = W > H * 1.2, tx = land ? W * 0.3 : W / 2, cy = land ? H * 0.36 : H * 0.3, ds = land ? H * 0.15 : Math.min(W, H) * 0.13;
@@ -284,7 +301,9 @@ function titleScreen(ctx, W, H, t) {
   if (S.button('camp', bx, y, bw, bh, pill(T('Mùa lễ hội', 'Festival season'), { color: '#e2463a', size: 19 }))) { scene = 'songs'; }
   y += bh + gap; if (S.button('quick', bx, y, bw, bh, pill(T('Bài ngẫu nhiên', 'Random song'), { color: '#7a5cff' }))) start({ seed: (Math.random() * 1e9) | 0, tier: P.diff + 1, diff: P.diff, quick: true });
   y += bh + gap; if (S.button('daily', bx, y, bw, bh, pill(T('Bài hôm nay', "Today's song") + (Hub.daily.done() ? ' ✓' : ''), { color: '#16a085' }))) start({ seed: Hub.daily.seed, tier: 2, diff: P.diff, daily: true });
-  y += bh + gap; if (S.button('duel', bx, y, bw, bh, pill(T('Đấu trống 2 người', '2-player drum duel'), { color: '#d4870f' }))) start({ seed: (Math.random() * 1e9) | 0, tier: P.diff + 1, diff: P.diff, duel: true });
+  const nOk = Hub.net && Hub.net.supported, dw = nOk ? (bw - 8) * 0.56 : bw;
+  y += bh + gap; if (S.button('duel', bx, y, dw, bh, pill(nOk ? T('2 người cùng máy', '2 on one device') : T('Đấu trống 2 người', '2-player drum duel'), { color: '#d4870f', size: nOk ? 14 : undefined }))) start({ seed: (Math.random() * 1e9) | 0, tier: P.diff + 1, diff: P.diff, duel: true });
+  if (nOk && S.button('online', bx + dw + 8, y, bw - dw - 8, bh, pill('🌐 Online', { color: '#1f8f84', size: 15 }))) net.open();
   y += bh + gap + 2;
   // độ khó + tủ trống
   const sw = Math.min(bw, 300), seg = sw / 3;
@@ -391,7 +410,7 @@ S = app({
     else if (scene === 'songs') songsScreen(ctx, W, H, t);
     else if (scene === 'skins') skinsScreen(ctx, W, H, t);
     else if (scene === 'settings') settingsScreen(ctx, W, H, t);
-    else if (scene === 'play' && cur) { bg(ctx, W, H, t, cur.spec.fest ?? (cur.spec.daily ? 2 : 1), cur.players.length > 1 && H > W); if (cur.players.some((p) => p.feverT > 0)) { ctx.fillStyle = 'rgba(255,190,60,' + (0.06 + 0.04 * Math.sin(t * 10)) + ')'; ctx.fillRect(0, 0, W, H); } cur.players.forEach((p, i) => drawPlayer(ctx, p, t, cur.players.length > 1 ? 'P' + (i + 1) : '')); hud(ctx, W, H); }
+    else if (scene === 'play' && cur) { bg(ctx, W, H, t, cur.spec.fest ?? (cur.spec.daily ? 2 : 1), cur.players.length > 1 && H > W); if (cur.players.some((p) => p.feverT > 0)) { ctx.fillStyle = 'rgba(255,190,60,' + (0.06 + 0.04 * Math.sin(t * 10)) + ')'; ctx.fillRect(0, 0, W, H); } cur.players.forEach((p, i) => drawPlayer(ctx, p, t, cur.online ? (i ? net.peerName : '') : cur.players.length > 1 ? 'P' + (i + 1) : '')); hud(ctx, W, H); }
     else if (scene === 'result' && res) resultScreen(ctx, W, H, t);
     fx.draw(ctx);
   },
@@ -401,16 +420,54 @@ S = app({
   key(code, e) {
     if (e.repeat) return;
     if (scene === 'play' && cur) {
-      if (cur.players.length > 1) { const m = KEYMAP_DUEL[code]; if (m) press(m[0], m[1]); }
+      if (cur.players.length > 1 && !cur.online) { const m = KEYMAP_DUEL[code]; if (m) press(m[0], m[1]); }
       else { const l = KEYMAP1[code]; if (l != null) press(0, l); }
       if (code === 'Escape') Hub.pause();
     } else if (scene === 'title') { if (code === 'Enter' || code === 'Space') S.press('camp'); }
     else if (scene === 'result') { if (code === 'Enter' || code === 'Space') S.press('next'); if (code === 'KeyR') S.press('again'); }
     else if (scene === 'songs' && (code === 'Enter' || code === 'Space')) S.press('s' + sel);
   },
-  keyup(code) { if (scene !== 'play' || !cur) return; if (cur.players.length > 1) { const m = KEYMAP_DUEL[code]; if (m) release(m[0], m[1]); } else { const l = KEYMAP1[code]; if (l != null) release(0, l); } }
+  keyup(code) { if (scene !== 'play' || !cur) return; if (cur.players.length > 1 && !cur.online) { const m = KEYMAP_DUEL[code]; if (m) release(m[0], m[1]); } else { const l = KEYMAP1[code]; if (l != null) release(0, l); } }
 });
 Hub.onBack(() => { if (scene === 'title') return undefined; if (scene === 'play') return undefined; scene = scene === 'result' && cur && cur.spec.camp ? 'songs' : 'title'; if (scene !== 'play') cur = scene === 'songs' || scene === 'title' ? null : cur; return true; });
-Hub.on('restart', () => { if (cur) start(cur.spec); });
+Hub.on('restart', () => { if (net.again()) return; if (cur && cur.online) { goMenu(); return; } if (cur) start(cur.spec); });
 Hub.on('pause', () => { if (cur) for (const p of cur.players) for (let l = 0; l < 4; l++) { p.down[l] = false; } });
-window.__t = { get scene() { return scene; }, get cur() { return cur; }, get res() { return res; }, P, start, press, release, songTime, finish, setScene: (s) => { scene = s; } };
+// ---------- 🌐 Đấu trống online: cùng một bài (hạt giống chung), mỗi người gõ trên máy mình theo nhạc của máy mình (không trễ);
+// ~20 lần/giây gửi điểm, chuỗi, các nốt vừa chấm và mặt trống vừa gõ để vẽ vòng trống của đối thủ. Hết bài: chủ phòng so điểm.
+const net = new Net2P({
+  title: T('Trống Hội · Đấu online', 'Festival Drums · Online duel'), hz: 20, pill: 'bl', pauseBanner: false,
+  opt: () => ({ tier: P.diff + 1, diff: P.diff }),
+  start(info) { const o = info.opt || {}; start({ seed: info.seed % 1e9, tier: clamp(o.tier | 0, 1, 3), diff: clamp(o.diff | 0, 0, 2), duel: true, online: true }); },
+  recv: applyMirror,
+  msg(m) { if (m.k === 'fin' && net.host && cur && cur.online) { cur.peerFin = m.st || {}; tryOver(); } },
+  over(res) {
+    if (!cur || !cur.online) return; cur.over = true; cur.done = true;
+    const me = res.s[net.me] || {}, ot = res.s[1 - net.me] || {}, won = me.sc > ot.sc, draw = me.sc === ot.sc;
+    Hub.unlock('duel'); snd.fanfare();
+    Hub.gameOver({ won: won || draw, title: draw ? T('Hoà!', 'Draw!') : won ? T('Bạn thắng!', 'You win!') : net.peerName + T(' thắng!', ' wins!'), lines: [T('Điểm', 'Score') + ': ' + (me.sc | 0).toLocaleString() + ' – ' + (ot.sc | 0).toLocaleString(), T('Chính xác', 'Accuracy') + ': ' + Math.round((me.acc || 0) * 100) + '% – ' + Math.round((ot.acc || 0) * 100) + '%', T('Chuỗi dài nhất', 'Best combo') + ': ' + (me.mc | 0) + ' – ' + (ot.mc | 0)], againLabel: net.againLabel, delay: 900 });
+  },
+  end(why, wasPlay) {
+    if (why === 'me') { if (cur && cur.online) { cur = null; scene = 'title'; } return; }
+    if (wasPlay && cur && cur.online && scene === 'play') { cur.over = true; cur.done = true; Hub.gameOver({ won: true, title: T('Đối thủ bỏ cuộc – bạn thắng!', 'Your rival quit – you win!'), lines: [T('Điểm', 'Score') + ': ' + cur.players[0].score.toLocaleString()], againLabel: T('Về menu', 'Menu'), delay: 300 }); }
+  }
+});
+function myStats() { const p = cur.players[0]; return { sc: p.score, acc: Math.round(acc(p) * 1000) / 1000, mc: p.maxCombo, cn: p.cnt.slice() }; }
+function tryOver() { if (cur && cur.fin && cur.peerFin && !cur.done) net.over({ s: [cur.fin, cur.peerFin] }); }
+function onlineTick(force) {
+  const p = cur.players[0];
+  if (net.push({ sc: p.score, cb: p.combo, mc: p.maxCombo, fv: Math.round(p.fever), ft: Math.round(p.feverT * 10) / 10, hp: Math.round(p.hp), ni: p.ni, j: p.netJ, pu: p.netP }, force || p.netJ.length > 0)) { p.netJ = []; p.netP = []; }
+}
+function applyMirror(s) {
+  if (!cur || !cur.online || !s) return;
+  const p = cur.players[1], N = p.notes.length;
+  for (const [i, j] of Array.isArray(s.j) ? s.j : []) {
+    const n = p.notes[i | 0]; if (!n || i < 0 || i >= N) continue;
+    if (j === 'b') { n.broke = true; p.judge = 'break'; p.judgeT = 0; continue; }
+    n.done = true; n.j = j | 0; p.judge = j | 0; p.judgeT = 0;
+    if (j < 3) { const [x, y] = lanePos(p, n.lane, p.R); fx.ring(x, y, JCOL[j], p.R * 0.25); }
+  }
+  for (const l of Array.isArray(s.pu) ? s.pu : []) { if (l >= 0 && l < 4) { p.pulse[l] = 1; p.down[l] = true; } else if (l < 0 && l >= -4) p.down[-1 - l] = false; }
+  p.ni = Math.max(p.ni, Math.min(N, s.ni | 0)); p.score = s.sc | 0; p.combo = s.cb | 0; p.maxCombo = s.mc | 0; p.fever = +s.fv || 0; p.feverT = +s.ft || 0; p.hp = s.hp | 0;
+}
+
+window.__t = { net, get S() { return S; }, get scene() { return scene; }, get cur() { return cur; }, get res() { return res; }, P, start, press, release, songTime, finish, setScene: (s) => { scene = s; } };

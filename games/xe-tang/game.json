@@ -38,8 +38,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Lái xe tăng, bắn hạ 20 xe địch để qua màn. Nếu viên ngọc hồng ở cuối bản đồ bị bắn trúng hoặc bạn hết mạng thì thua.\n\nGạch đỏ bắn vỡ được, tường thép chỉ vỡ khi súng đạt cấp 3. Xe không đi qua được nước nhưng đạn bay qua được. Bụi cây che khuất xe.\n\nXe địch nhấp nháy đỏ khi bị bắn sẽ rơi vật phẩm: ⭐ nâng cấp súng (đạn nhanh → 2 viên → phá thép), 💣 nổ tung mọi xe địch, ⛑️ bất tử 10 giây, 🧱 tường thép quanh căn cứ, ⏰ địch đứng im, ❤️ thêm mạng.\n\nXe địch: tím (thường), hồng (nhanh), xanh trời (đạn mạnh), xám (bọc thép, chịu 4 phát). Qua 8 màn là hoàn thành chiến dịch, sau đó đánh tiếp vô tận.",
-  "help_en": "Drive your tank and destroy 20 enemy tanks to clear each stage. You lose if the pink crystal at the bottom is hit or you run out of lives.\n\nRed bricks break; steel only breaks with a level-3 gun. Tanks can't cross water but bullets can. Bushes hide tanks.\n\nEnemies flashing red drop a power-up when hit: ⭐ gun upgrade (fast shots → 2 shots → breaks steel), 💣 destroys every enemy, ⛑️ 10 s invincibility, 🧱 steel walls round the base, ⏰ freezes enemies, ❤️ extra life.\n\nEnemies: purple (basic), pink (fast), sky blue (power shots), grey (armored, takes 4 hits). Clear 8 stages to finish the campaign, then keep fighting in endless mode.",
+  "help": "Lái xe tăng, bắn hạ 20 xe địch để qua màn. Nếu viên ngọc hồng ở cuối bản đồ bị bắn trúng hoặc bạn hết mạng thì thua.\n\nGạch đỏ bắn vỡ được, tường thép chỉ vỡ khi súng đạt cấp 3. Xe không đi qua được nước nhưng đạn bay qua được. Bụi cây che khuất xe.\n\nXe địch nhấp nháy đỏ khi bị bắn sẽ rơi vật phẩm: ⭐ nâng cấp súng (đạn nhanh → 2 viên → phá thép), 💣 nổ tung mọi xe địch, ⛑️ bất tử 10 giây, 🧱 tường thép quanh căn cứ, ⏰ địch đứng im, ❤️ thêm mạng.\n\nXe địch: tím (thường), hồng (nhanh), xanh trời (đạn mạnh), xám (bọc thép, chịu 4 phát). Qua 8 màn là hoàn thành chiến dịch, sau đó đánh tiếp vô tận.\n\n🌐 Online: ở menu chọn 🌐 Online, tạo phòng rồi gửi mã/link cho bạn. Hai người cùng giữ thành, mỗi người lái một xe trên máy riêng (bàn phím hoặc nút cảm ứng). Màn chơi theo màn chủ phòng chọn.",
+  "help_en": "Drive your tank and destroy 20 enemy tanks to clear each stage. You lose if the pink crystal at the bottom is hit or you run out of lives.\n\nRed bricks break; steel only breaks with a level-3 gun. Tanks can't cross water but bullets can. Bushes hide tanks.\n\nEnemies flashing red drop a power-up when hit: ⭐ gun upgrade (fast shots → 2 shots → breaks steel), 💣 destroys every enemy, ⛑️ 10 s invincibility, 🧱 steel walls round the base, ⏰ freezes enemies, ❤️ extra life.\n\nEnemies: purple (basic), pink (fast), sky blue (power shots), grey (armored, takes 4 hits). Clear 8 stages to finish the campaign, then keep fighting in endless mode.\n\n🌐 Online: on the menu pick 🌐 Online, create a room and send the code/link. Two players defend the base together, each driving their own tank on their own device (keyboard or touch pad). The host's chosen stage is played.",
   "controls": {
     "keyboard": "1 người: mũi tên hoặc W A S D, Space / J bắn · 2 người: P1 W A S D + Space, P2 mũi tên + Enter",
     "keyboard_en": "1 player: arrows or W A S D, Space / J to fire · 2 players: P1 W A S D + Space, P2 arrows + Enter",
@@ -119,5 +119,6 @@
       "desc": "Tới màn 12",
       "desc_en": "Reach stage 12"
     }
-  ]
+  ],
+  "online": true
 }
