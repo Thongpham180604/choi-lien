@@ -1,21 +1,24 @@
 // Bắc Cầu Que – giữ để cây que dài ra, thả tay để nó đổ xuống làm cầu. Vừa khít thì Bông qua được, ngắn hay dài quá là rơi!
 import { arcade, Hub, T, text, rand, bong } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600, TOP = 400; const PX = 70, skyC = [];
 function relay() { TOP = H - 200; skyC.length = 0; } // [w20] sân co giãn
 function plat(x, sc = 0) { const w = rand(Math.max(16, 34 - sc * 0.4), Math.max(30, 84 - sc * 1.3)); return { x, w, bx: x, mv: sc >= 15 && Math.random() < Math.min(0.45, 0.15 + sc / 150) ? rand(18, 34) : 0, ph: rand(0, 6) }; }
 arcade({
+  modes: DIFF, defMode: 'default',
   fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, goal: 5,
   perks: [['wide', '🎯', 'Mắt tinh', 'Sharp eye', 'Vùng hoàn hảo rộng hơn', 'Wider perfect zone', 3, 50], ['slow', '🐢', 'Que chậm', 'Slow stick', 'Que dài ra chậm hơn 10%', 'Stick grows 10% slower', 2, 60], ['revive', '🪂', 'Dù cứu hộ', 'Parachute', 'Được cứu 1 lần khi rơi', 'Saved once when falling', 2, 150]],
   coins: (score) => score,
   sub: () => T('Giữ màn hình (hoặc Space) để kéo dài que, thả để đặt cầu', 'Hold the screen (or Space) to grow the stick, release to drop it'),
-  init(mode, api) { const a = { x: PX - 50, w: 60 }, g = { pz: 5 + api.perk('wide') * 2, gs: 1 - api.perk('slow') * 0.1, rev: api.perk('revive'), plats: [a], cam: a.x + a.w - PX, stick: 0, state: 'idle', ang: 0, bx: a.x + a.w - 14, score: 0, perfect: 0, run: 0, holding: false, fall: 0 }; addPlat(g); return g; },
+  init(mode, api) { const a = { x: PX - 50, w: 60 }, g = { k: DK[mode] || 1, dk: mode, pz: (5 + api.perk('wide') * 2) * (mode === 'easy' ? 1.5 : 1), gs: 1 - api.perk('slow') * 0.1, rev: api.perk('revive'), plats: [a], cam: a.x + a.w - PX, stick: 0, state: 'idle', ang: 0, bx: a.x + a.w - 14, score: 0, perfect: 0, run: 0, holding: false, fall: 0 }; addPlat(g); return g; },
   down(x, y, g) { if (g.state === 'idle') { g.state = 'grow'; g.holding = true; } },
   up(x, y, g) { if (g.state === 'grow') release(g); },
   key(c, g) { if (c === 'Space' && g.state === 'idle') { g.state = 'grow'; g.kb = true; } },
   update(dt, g, api) {
     g.mt = (g.mt || 0) + dt; const nxp = g.plats[g.i + 1]; if (nxp && nxp.mv && (g.state === 'idle' || g.state === 'grow')) { nxp.x = nxp.bx + Math.sin(g.mt * 1.6 + nxp.ph) * nxp.mv; }
-    if (g.state === 'grow') { g.stick += 290 * g.gs * dt; if (g.stick > 560) g.stick = 560; if (g.kb && !api.held.has('Space')) { g.kb = false; release(g); } if (Math.floor(g.stick / 18) !== g.tk) { g.tk = Math.floor(g.stick / 18); Hub.sound.tone(300 + g.stick, 0.02, 'sine', 0.03); } }
+    if (g.state === 'grow') { g.stick += 290 * g.gs * (g.k > 1.2 ? 1.15 + (g.dk === 'expert' ? Math.min(0.6, g.stick / 500) : 0) : g.k < 1 ? 0.85 : 1) * dt; if (g.stick > 560) g.stick = 560; if (g.kb && !api.held.has('Space')) { g.kb = false; release(g); } if (Math.floor(g.stick / 18) !== g.tk) { g.tk = Math.floor(g.stick / 18); Hub.sound.tone(300 + g.stick, 0.02, 'sine', 0.03); } }
     else if (g.state === 'drop') { g.ang += dt * 6.5; if (g.ang >= Math.PI / 2) { g.ang = Math.PI / 2; Hub.sound.tone(140, 0.08, 'square', 0.07); g.state = 'walk'; const cur = g.plats[g.i], nx = g.plats[g.i + 1], end = cur.x + cur.w + g.stick; g.ok = end >= nx.x && end <= nx.x + nx.w; g.target = g.ok ? nx.x + nx.w - 14 : end + 6;
         if (g.ok && Math.abs(end - (nx.x + nx.w / 2)) < g.pz) { g.perfect++; g.combo = (g.combo || 0) + 1; g.score += 1 + g.combo; api.P.text(nx.x + nx.w / 2 - g.cam, TOP - 30, T('Hoàn hảo! +', 'Perfect! +') + (1 + g.combo), '#ff5d7a', 18); api.P.ring(nx.x + nx.w / 2 - g.cam, TOP, '#fff', 40); api.P.burst(nx.x + nx.w / 2 - g.cam, TOP, '#ffd36b', 14, 160, 300); api.shake(3); Hub.vibrate && Hub.vibrate(20); Hub.sound.play('record'); if (g.combo >= 3) Hub.unlock('perfect3'); } else if (g.ok) { g.combo = 0; g.score++; } } }
     else if (g.state === 'walk') { g.bx += 210 * dt; g.run += dt; if (g.bx >= g.target) { g.bx = g.target; if (g.ok) { g.state = 'shift'; Hub.sound.play('bonus'); if (g.score >= 20) Hub.unlock('s20'); if (g.score >= 50) Hub.unlock('s50'); } else { g.state = 'fall'; Hub.sound.play('lose'); api.shake(6); Hub.vibrate && Hub.vibrate(60); } } }
@@ -43,5 +46,5 @@ arcade({
     if (g.state === 'idle' && g.i === 0) text(ctx, T('Giữ để kéo dài que', 'Hold to grow the stick'), W / 2, 200, 15, '#352d5c', 'center', 800);
   }
 });
-function addPlat(g) { g.i = g.i || 0; const last = g.plats[g.plats.length - 1], sc = g.score || 0, gap = rand(40 + Math.min(50, sc * 1.5), 160 + Math.min(70, sc * 2)), p = plat((last.bx ?? last.x) + last.w + gap + (last.mv || 0), sc); p.x = p.bx; g.plats.push(p); if (g.plats.length > 6) { g.plats.shift(); g.i--; } }
+function addPlat(g) { g.i = g.i || 0; const last = g.plats[g.plats.length - 1], sc = (g.score || 0) * (g.k || 1) + ((g.k || 1) > 1.2 ? 6 : 0), gap = rand(40 + Math.min(50, sc * 1.5), 160 + Math.min(70, sc * 2)), p = plat((last.bx ?? last.x) + last.w + gap + (last.mv || 0), sc); p.x = p.bx; g.plats.push(p); if (g.plats.length > 6) { g.plats.shift(); g.i--; } }
 function release(g) { g.state = 'drop'; g.holding = false; }

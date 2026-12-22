@@ -33,8 +33,8 @@ duel({
       if (dead[0] || dead[1]) { g.s.forEach((s, i) => dead[i] && api.P.burst(s.body[0][0] * S + 10, s.body[0][1] * S + 10, i ? '#e8536f' : '#7b68c8', 20, 150, 0)); if (dead[0] && dead[1]) return api.tie(); return api.point(dead[0] ? 1 : 0, T('Đâm rồi!', 'Crash!')); }
     }
   },
-  ai(g) { const me = g.s[1], [hx, hy] = me.body[0], occ = occupied(g); const target = g.apples.reduce((b, a) => (Math.abs(a[0] - hx) + Math.abs(a[1] - hy) < Math.abs(b[0] - hx) + Math.abs(b[1] - hy) ? a : b), g.apples[0]);
-    let best = me.d, bv = -1e9; for (const d of [me.d, (me.d + 1) % 4, (me.d + 3) % 4]) { const x = hx + DIRS[d][0], y = hy + DIRS[d][1]; if (x < 0 || y < 0 || x >= CW || y >= CH || occ.has(key(x, y))) continue; let free = 0; for (const [dx, dy] of DIRS) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < CW && b < CH && !occ.has(key(a, b))) free++; } const v = -(Math.abs(target[0] - x) + Math.abs(target[1] - y)) + free * 2 + Math.random(); if (v > bv) { bv = v; best = d; } }
+  ai(g, dt, L = 5) { const me = g.s[1], [hx, hy] = me.body[0], occ = occupied(g); const target = g.apples.reduce((b, a) => (Math.abs(a[0] - hx) + Math.abs(a[1] - hy) < Math.abs(b[0] - hx) + Math.abs(b[1] - hy) ? a : b), g.apples[0]);
+    let best = me.d, bv = -1e9; for (const d of [me.d, (me.d + 1) % 4, (me.d + 3) % 4]) { const x = hx + DIRS[d][0], y = hy + DIRS[d][1]; if (x < 0 || y < 0 || x >= CW || y >= CH || occ.has(key(x, y))) continue; let free = 0; for (const [dx, dy] of DIRS) { const a = x + dx, b = y + dy; if (a >= 0 && b >= 0 && a < CW && b < CH && !occ.has(key(a, b))) free++; } const v = -(Math.abs(target[0] - x) + Math.abs(target[1] - y)) + free * (L >= 6 ? 3 : 2) + Math.random() * (L <= 3 ? 3 : 1); if (v > bv) { bv = v; best = d; } }
     return { x: DIRS[best][0], y: DIRS[best][1], a: false }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {

@@ -15,10 +15,10 @@ duel({
       for (const p of g.p) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); if (d < R + BR && dy < 4 && d > 0) { const nx = dx / d, ny = dy / d; b.x = p.x + nx * (R + BR); b.y = p.y + ny * (R + BR); const rv = (b.vx - p.vx) * nx + (b.vy - p.vy) * ny; if (rv < 0) { b.vx -= 2 * rv * nx; b.vy -= 2 * rv * ny; b.vx += p.vx * 0.3; } const sp = Math.hypot(b.vx, b.vy); if (sp < 380) { b.vx *= 380 / sp; b.vy *= 380 / sp; } if (sp > 720) { b.vx *= 720 / sp; b.vy *= 720 / sp; } g.rally++; api.sound.tone(500, 0.04, 'triangle', 0.1); if (g.rally >= 20 && api.cpu()) Hub.unlock('rally'); } }
       if (b.y > GY - BR) { const side = b.x < NX ? 0 : 1; g.serve = 1 - side; api.P.burst(b.x, GY, '#f2c14e', 14, 120, 0); return api.point(1 - side, T('Chạm sân!', 'In!')); } }
   },
-  ai(g) { const me = g.p[1], b = g.b; let tx = 450;
+  ai(g, dt, L = 5) { const me = g.p[1], b = g.b; let tx = 450;
     if (b.x > NX - 40 || b.vx > 0) { // dự đoán điểm rơi
       let x = b.x, y = b.y, vx = b.vx, vy = b.vy; for (let k = 0; k < 160 && y < GY - R * 0.6; k++) { vy += G * 0.55 / 60; x += vx / 60; y += vy / 60; if (x > W - BR) { x = W - BR; vx = -vx; } if (x < NX + BR && vx < 0 && b.x > NX) break; } tx = Math.max(NX + 20, x + 14); }
-    const dx = tx - me.x, jump = Math.abs(b.x - me.x) < 60 && b.y < GY - 90 && b.y > GY - 200 && b.x > NX && Math.random() < 0.08;
+    const dx = tx - me.x, jump = Math.abs(b.x - me.x) < 60 && b.y < GY - 90 && b.y > GY - 200 && b.x > NX && Math.random() < 0.035 + 0.012 * L;
     return { x: Math.abs(dx) > 6 ? Math.sign(dx) * Math.min(1, Math.abs(dx) / 40) : 0, y: jump ? -1 : 0, a: false };
   },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },

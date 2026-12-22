@@ -31,7 +31,7 @@ duel({
   key(c, g, api) { const m0 = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }, m1 = { Digit7: 0, Digit8: 1, Digit9: 2, Digit0: 3 }; if (c in m0) answer(g, api, 0, m0[c]); else if (c in m1 && !api.cpu()) answer(g, api, 1, m1[c]); },
   update(dt, g, ctl, api) { g.t += dt;
     // máy giải nhanh và chính xác hơn theo bậc thang 1..10 (trước đây bậc nào máy cũng như nhau)
-    if (g.cpuAt == null) { const L = api.lv || 1, diff = Math.min(2.5, g.lv * 0.12); g.cpuAt = Math.max(0.9, 2.6 - L * 0.15 + Math.random() * (2 - L * 0.1) - diff * 0.3); g.cpuOk = Math.random() < 0.7 + L * 0.025; }
+    if (g.cpuAt == null) { const L = api.lv || 1, diff = Math.min(2.5, g.lv * 0.12); g.cpuAt = Math.max(0.65, 2.8 - L * 0.2 + Math.random() * (2 - L * 0.12) - diff * 0.3); g.cpuOk = Math.random() < 0.62 + L * 0.035; }
     for (const i of [0, 1]) { const c = ctl[i]; if (c.tap) { const k = btnAt(c.tap, i); if (k >= 0) answer(g, api, i, k); } }
     if (api.cpu() && !g.lock[1] && g.t > g.cpuAt) { const right = g.q.opts.indexOf(g.q.a); answer(g, api, 1, g.cpuOk ? right : (right + 1 + Math.floor(Math.random() * 3)) % 4); }
     if (g.t > 12) api.tie(T('Hết giờ!', 'Time\'s up!')); },

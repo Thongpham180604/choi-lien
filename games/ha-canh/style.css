@@ -12,7 +12,7 @@
 .ib:disabled { opacity: .4; }
 .area { flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; touch-action: none; }
 canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; display: block; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-@media (max-height: 520px) { .app { flex-direction: row; } .top { flex-direction: column; max-width: 34%; } .area { align-self: stretch; height: 100%; } }
+@media (max-height: 520px) { .app { flex-direction: row; } .top { flex-direction: column; max-width: 34%; } .seg { flex-direction: column; } .area { align-self: stretch; height: 100%; } }
 .status { display: flex; align-items: center; gap: 8px; font-weight: 800; background: var(--surface); border-radius: 99px; padding: 6px 14px; box-shadow: 0 2px 8px rgba(108,88,191,.12); min-height: 36px; font-size: .92rem; }
 .status .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--muted); flex: none; }
 .status .dot.p1 { background: #7b68c8; } .status .dot.p2 { background: #e8536f; } .status .dot.p3 { background: #3fb47a; } .status .dot.p4 { background: #f2c14e; }

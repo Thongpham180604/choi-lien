@@ -23,9 +23,9 @@ duel({
       if (b.x < GW && b.y > GY - GH) { g.serve = 0; api.P.burst(GW / 2, b.y, '#e8536f', 22, 160, 0); return api.point(1, T('VÀO!', 'GOAL!')); }
       if (b.x > W - GW && b.y > GY - GH) { g.serve = 1; api.P.burst(W - GW / 2, b.y, '#7b68c8', 22, 160, 0); if (api.cpu() && g.p[0].y < GY - R - 40) Hub.unlock('header'); return api.point(0, T('VÀO!', 'GOAL!')); } }
   },
-  ai(g) { const me = g.p[1], b = g.b, behind = b.x + 30; let tx = b.x > W / 2 - 60 ? behind : Math.max(W / 2 + 40, b.x + 140); tx = Math.min(W - GW - R, tx);
+  ai(g, dt, L = 5) { const me = g.p[1], b = g.b, behind = b.x + 30; let tx = b.x > W / 2 - 60 ? behind : Math.max(W / 2 + 40, b.x + 140); tx = Math.min(W - GW - R, tx);
     const dx = tx - me.x, near = Math.hypot(b.x - me.x, b.y - me.y) < 70;
-    return { x: Math.abs(dx) > 8 ? Math.sign(dx) * Math.min(1, Math.abs(dx) / 50) * 0.9 : 0, y: near && b.y < me.y - 20 && Math.random() < 0.15 ? -1 : 0, a: near && b.x < me.x + 10 && Math.random() < 0.25 };
+    return { x: Math.abs(dx) > 8 ? Math.sign(dx) * Math.min(1, Math.abs(dx) / 50) * (0.72 + 0.03 * L) : 0, y: near && b.y < me.y - 20 && Math.random() < 0.08 + 0.02 * L ? -1 : 0, a: near && b.x < me.x + 10 && Math.random() < 0.12 + 0.035 * L };
   },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {

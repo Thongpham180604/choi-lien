@@ -13,7 +13,8 @@ duel({
     g.v *= Math.exp(-2.5 * dt); g.x += g.v * dt * 3; g.x += (Math.random() - 0.5) * 0.002;
     if (g.x > 1) return api.point(0, T('Kéo về!', 'Pulled!')); if (g.x < -1) return api.point(1, T('Kéo về!', 'Pulled!'));
   },
-  ai(g, dt) { g.ai -= dt; let a = false; if (g.ai <= 0) { g.ai = 0.12 + Math.random() * 0.1; const z = Math.abs(g.ph[1] - 0.5) < 0.12; a = z || Math.random() < 0.45; } return { x: 0, y: 0, a }; },
+  ai(g, dt, L = 5) { g.ai -= dt; let a = false; if (g.ai <= 0) { g.ai = Math.max(0.07, 0.2 - 0.012 * L) + Math.random() * 0.08; // [w21] bậc cao kéo dồn dập hơn
+ const z = Math.abs(g.ph[1] - 0.5) < 0.12; a = z || Math.random() < 0.45; } return { x: 0, y: 0, a }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#ffd9e3'); BG.addColorStop(0.5, '#fdf3e2'); BG.addColorStop(1, '#ddd6ff'); }

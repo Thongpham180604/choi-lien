@@ -32,10 +32,15 @@
       "id": "move",
       "name": "Bia di động",
       "name_en": "Moving target"
+    },
+    {
+      "id": "pro",
+      "name": "Cao thủ",
+      "name_en": "Pro"
     }
   ],
-  "help": "Đặt ngón tay ở bất kỳ đâu và kéo lùi (ngược hướng muốn bắn) – kéo càng xa lực càng mạnh. Thả tay để bắn. Vệt chấm cho biết đường bay ban đầu (chưa tính gió). Bàn phím: ↑↓ chỉnh góc, ←→ chỉnh lực, Space bắn.\n\nGió (hiện ở trên) đẩy mũi tên sang trái/phải khi bay. Vòng ngoài 1 điểm, hồng tâm vàng 10 điểm; hồng tâm liên tiếp được thưởng thêm.\n\nMỗi vòng có 5 mũi tên và một mức điểm cần đạt (góc phải). Đủ điểm thì sang vòng mới: bia xa hơn, nhỏ hơn, gió mạnh hơn. Thiếu điểm là hết ván.\n\nTiến trình lâu dài: mỗi ván nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – tên dự phòng cứu bạn khi vòng sắp hỏng!",
-  "help_en": "Put your finger anywhere and drag backwards (away from where you aim) – the further you pull, the stronger the shot. Release to fire. The dotted line shows the initial path (without wind). Keyboard: ↑↓ angle, ←→ power, Space to shoot.\n\nWind (shown at the top) pushes the arrow left or right in flight. The outer ring is 1 point, the yellow bullseye 10; back-to-back bullseyes earn a bonus.\n\nEach round has 5 arrows and a score to reach (top right). Make it and a new round starts: further, smaller target, stronger wind. Fall short and the run ends.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – spare arrows save a failing round!",
+  "help": "Đặt ngón tay ở bất kỳ đâu và kéo lùi (ngược hướng muốn bắn) – kéo càng xa lực càng mạnh. Thả tay để bắn. Vệt chấm cho biết đường bay ban đầu (chưa tính gió). Bàn phím: ↑↓ chỉnh góc, ←→ chỉnh lực, Space bắn.\n\nGió (hiện ở trên) đẩy mũi tên sang trái/phải khi bay. Vòng ngoài 1 điểm, hồng tâm vàng 10 điểm; hồng tâm liên tiếp được thưởng thêm.\n\nMỗi vòng có 5 mũi tên và một mức điểm cần đạt (góc phải). Đủ điểm thì sang vòng mới: bia xa hơn, nhỏ hơn, gió mạnh hơn. Thiếu điểm là hết ván.\n\nTiến trình lâu dài: mỗi ván nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – tên dự phòng cứu bạn khi vòng sắp hỏng!\n\nCao thủ: bia di động, gió giật liên tục đổi mạnh yếu và chỉ có 7 giây cho mỗi mũi tên.",
+  "help_en": "Put your finger anywhere and drag backwards (away from where you aim) – the further you pull, the stronger the shot. Release to fire. The dotted line shows the initial path (without wind). Keyboard: ↑↓ angle, ←→ power, Space to shoot.\n\nWind (shown at the top) pushes the arrow left or right in flight. The outer ring is 1 point, the yellow bullseye 10; back-to-back bullseyes earn a bonus.\n\nEach round has 5 arrows and a score to reach (top right). Make it and a new round starts: further, smaller target, stronger wind. Fall short and the run ends.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – spare arrows save a failing round!\n\nPro: moving target, gusty wind that keeps changing strength and only 7 s per arrow.",
   "controls": {
     "keyboard": "↑↓ chỉnh góc · ←→ chỉnh lực · Space bắn · hoặc kéo chuột",
     "keyboard_en": "↑↓ angle · ←→ power · Space to shoot · or drag the mouse",

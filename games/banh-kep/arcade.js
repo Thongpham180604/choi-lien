@@ -17,7 +17,7 @@ export function arcade(cfg) {
   const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (laid) { relayout(); if (state === 'ready') reset(); } } })) : null;
   const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(W, H);
   const MODES = cfg.modes || null;
-  let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
+  let mode = MODES ? Hub.get('mode', cfg.defMode || MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', t = 0, shake = 0, shop = false, flashA = 0, flashC = '#fff', banners = [], runBest = 0, bestShown = false, readyT = 0;
   // Tiến trình lâu dài: xu tích lũy qua các ván + nâng cấp vĩnh viễn (cfg.perks) + thang mốc điểm (cfg.goal)
   const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {}), ms = Hub.get('ms', 0), msRun = 0;

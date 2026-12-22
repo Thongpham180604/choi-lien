@@ -1,6 +1,6 @@
 // Tắt Đèn – chạm một đèn sẽ đảo trạng thái nó và 4 đèn kề bên. Tắt hết đèn để qua màn.
 import { puzzle, rng, Hub, T, text, TOP, BOT } from './puzzle.js';
-const W = 360, H = 600, N = 30;
+const W = 360, H = 600, N = 50; // [w21] 30 → 50 màn mỗi cỡ
 const SIZE = { s5: 5, s6: 6, s7: 7 };
 function gen(n, i, seed) { const r = rng(seed * 7919 + i * 104729 + n), b = new Array(n * n).fill(0), k = Math.min(n * n - 2, 2 + Math.floor(i * (n === 5 ? 0.45 : 0.6))), used = new Set();
   while (used.size < k) used.add(Math.floor(r() * n * n));

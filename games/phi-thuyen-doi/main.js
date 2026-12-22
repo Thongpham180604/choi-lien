@@ -32,10 +32,10 @@ duel({
         if (tg.hp <= 0) { api.P.burst(tg.x, tg.y, b.o ? '#7b68c8' : '#e8536f', 30, 220, 0); api.P.ring(tg.x, tg.y, '#fff', 80, 0.6); api.sound.tone(70, 0.5, 'sawtooth', 0.14); if (b.o === 0 && g.s[0].hp === 3 && api.cpu()) Hub.unlock('flawless'); return api.point(b.o, T('Hạ gục!', 'Shot down!')); } } }
     g.shots = g.shots.filter((b) => b.t > 0);
   },
-  ai(g, dt) { const me = g.s[1], op = g.s[0]; let dx = op.x - me.x, dy = op.y - me.y; const d = Math.hypot(dx, dy) || 1; const lead = d / 420; const tx = op.x + op.vx * lead - me.x, ty = op.y + op.vy * lead - me.y; const ta = Math.atan2(ty, tx);
+  ai(g, dt, L = 5) { const me = g.s[1], op = g.s[0]; let dx = op.x - me.x, dy = op.y - me.y; const d = Math.hypot(dx, dy) || 1; const lead = L >= 4 ? d / 420 : 0; const tx = op.x + op.vx * lead - me.x, ty = op.y + op.vy * lead - me.y; const ta = Math.atan2(ty, tx);
     let mx = tx / d, my = ty / d; if (d < 140) { mx = -mx * 0.6 + my * 0.5; my = -my * 0.6 - mx * 0.5; }
     const it = g.items[0]; if (it && Math.hypot(it.x - me.x, it.y - me.y) < 160) { const ix = it.x - me.x, iy = it.y - me.y, id = Math.hypot(ix, iy) || 1; mx = ix / id; my = iy / id; }
-    let da = ta - me.a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; return { x: mx * 0.8, y: my * 0.8, a: Math.abs(da) < 0.25 && Math.random() < 0.3 }; },
+    let da = ta - me.a; while (da > Math.PI) da -= 6.283; while (da < -Math.PI) da += 6.283; return { x: mx * 0.8, y: my * 0.8, a: Math.abs(da) < 0.36 - 0.015 * L && Math.random() < 0.14 + 0.04 * L }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     SPACE(ctx); for (const [x, y, z] of g.stars) { ctx.fillStyle = 'rgba(255,255,255,' + (0.3 + z * 0.6 * (0.6 + 0.4 * Math.sin(t * (1 + z * 3) + x))).toFixed(2) + ')'; ctx.fillRect(x, y, 1 + z, 1 + z); }

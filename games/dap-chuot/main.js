@@ -1,5 +1,7 @@
 // Đập Chuột Chũi – 60 giây đập chuột trồi lên từ hang. Chuột vàng nhiều điểm, chuột đội mũ phải đập 2 lần, tránh bom và bạn Bông!
 import { arcade, Hub, T, text, panel, bong, rand, pick } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600; const HOLES = [], TIME = 60;
 // [w20] 9 hang xếp theo khung: dọc 3×3 (giãn theo chiều cao), ngang rộng 5+4 hoặc 4+4+1 → hang/chuột to hơn trên iPad, máy tính, điện thoại xoay ngang
 function layout(w, h) { W = w; H = h; HOLES.length = 0; BG = null;
@@ -10,8 +12,8 @@ const KIND = { mole: { p: 10 }, gold: { p: 30 }, helm: { p: 25, hp: 2 }, bomb: {
 function spawn(g) {
   const free = g.h.map((h, i) => i).filter((i) => !g.h[i].k); if (!free.length) return;
   const i = pick(free), el = TIME - g.time, r = Math.random();
-  const k = r < (0.08 + el * 0.002) * g.safe ? 'bomb' : r < 0.16 + el * 0.002 ? 'friend' : r < 0.26 + (g.goldP || 0) ? 'gold' : r < 0.4 ? 'helm' : 'mole';
-  const life = Math.max(0.55, 1.5 - el * 0.014) * (k === 'gold' ? 0.6 : 1);
+  const k = r < (0.08 + el * 0.002) * g.safe * Math.min(1.5, g.k) ? 'bomb' : r < 0.16 + el * 0.002 ? 'friend' : r < 0.26 + (g.goldP || 0) ? 'gold' : r < 0.4 ? 'helm' : 'mole';
+  const life = Math.max(0.55 / Math.sqrt(g.k), (1.5 - el * 0.014) / g.k) * (k === 'gold' ? 0.6 : 1);
   g.h[i] = { k, t: 0, life, hp: KIND[k].hp || 1, hit: 0 };
 }
 function whack(g, api, i) {
@@ -59,15 +61,16 @@ function mole(ctx, x, y, k, hp, hit) {
   if (k === 'gold') { const tw = (performance.now() / 300) % 6.283; ctx.save(); ctx.translate(x + 22, y - 28); ctx.rotate(tw); ctx.fillStyle = '#fffbe0'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 2.5 : 8; ctx.lineTo(Math.cos(i * 0.785) * r, Math.sin(i * 0.785) * r); } ctx.fill(); ctx.restore(); }
 }
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, fluid: { minH: 460, maxW: 900, maxH: 800 }, layout,
   perks: [['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi ván', '+5 s per game', 3, 60], ['gold', '✨', 'Hang vàng', 'Gold rush', 'Chuột vàng xuất hiện nhiều hơn', 'More golden moles', 3, 70], ['safe', '🛡️', 'Mũ bảo hộ', 'Hard hat', 'Bom bớt xuất hiện', 'Fewer bombs', 3, 60]],
   coins: (score) => score / 15,
   sub: () => T('Đập chuột, tránh bom 💣 và bạn Bông ☁️', 'Whack moles, avoid bombs 💣 and Bông ☁️'),
-  init(mode, api) { return { goldP: api.perk('gold') * 0.04, safe: 1 - api.perk('safe') * 0.2, h: HOLES.map(() => ({ k: null })), time: TIME + api.perk('time') * 5, score: 0, combo: 0, hits: 0, gold: 0, next: 0.6, hammer: null }; },
+  init(mode, api) { return { k: DK[mode] || 1, dk: mode, goldP: api.perk('gold') * 0.04, safe: 1 - api.perk('safe') * 0.2, h: HOLES.map(() => ({ k: null })), time: TIME + api.perk('time') * 5, score: 0, combo: 0, hits: 0, gold: 0, next: 0.6, hammer: null }; },
   update(dt, g, api) {
     g.time -= dt; g.next -= dt; g.fever = Math.max(0, (g.fever || 0) - dt);
-    if (g.next <= 0) { spawn(g); if (TIME - g.time > 20 && Math.random() < 0.35) spawn(g); g.next = Math.max(0.3, 0.85 - (TIME - g.time) * 0.009); }
-    for (const h of g.h) if (h.k) { h.t += dt; if (h.hit) { h.hit -= dt; if (h.hit <= 0) h.k = null; } else if (h.t > h.life + 0.5) { if (h.k === 'mole' || h.k === 'gold' || h.k === 'helm') g.combo = 0; h.k = null; } }
+    if (g.next <= 0) { spawn(g); if (TIME - g.time > 20 && Math.random() < 0.35) spawn(g); g.next = Math.max(0.3 / g.k, (0.85 - (TIME - g.time) * 0.009) / g.k); if (g.dk === 'expert' && TIME - g.time > 30 && Math.random() < 0.3) spawn(g); }
+    for (const h of g.h) if (h.k) { h.t += dt; if (h.hit) { h.hit -= dt; if (h.hit <= 0) h.k = null; } else if (h.t > h.life + 0.5) { if (h.k === 'mole' || h.k === 'gold' || h.k === 'helm') { g.combo = 0; if (g.k > 1.2) { const pen = g.dk === 'expert' ? 2 : 1; g.time -= pen; api.P.text(HOLES[g.h.indexOf(h)].x, HOLES[g.h.indexOf(h)].y - 60, '-' + pen + 's', '#e8536f', 16); } } h.k = null; } }
     if (g.hammer) { g.hammer.t -= dt; if (g.hammer.t <= 0) g.hammer = null; }
     if (g.time <= 0) { g.time = 0; if (g.score >= 500) Hub.unlock('s500'); if (g.score >= 1000) Hub.unlock('s1000'); if (g.score >= 2000) Hub.unlock('s2000'); api.end(g.score, { title: T('Hết giờ!', 'Time\'s up!'), lines: [T('Đập trúng ', 'Hits: ') + g.hits] }); }
   },

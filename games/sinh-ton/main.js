@@ -1,6 +1,8 @@
 // Bông Sinh Tồn – di chuyển né bầy quái, Bông tự bắn. Nhặt ngọc kinh nghiệm để lên cấp, chọn vũ khí/sức mạnh mới. Trụ đủ 5 phút để thắng – rồi ở lại vô tận để kiếm thêm xu!
 import { arcade, Hub, T, text, panel, rand, pick, clamp, bong } from './arcade.js';
 import { baked, vignette, icon } from './kit.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 var VIG = null; // viền tối + ánh nắng giữa sân, vẽ sẵn
 function relay() { VIG = null; } // [w20] sân co giãn
 let W = 360, H = 600; const WIN_T = 300, MAXE = 150;
@@ -23,7 +25,7 @@ const UP = Object.fromEntries(UPS.map((u) => [u[0], u]));
 const KINDS = [{ r: 11, hp: 3, sp: 52, c: '#a17be8', d: '#7d58c9', xp: 1 }, { r: 9, hp: 2, sp: 88, c: '#f29c3c', d: '#d1761c', xp: 1 }, { r: 16, hp: 14, sp: 36, c: '#4a8fe0', d: '#2f6dbd', xp: 4 }, { r: 25, hp: 70, sp: 30, c: '#e8536f', d: '#c23655', xp: 15 }, { r: 12, hp: 8, sp: 40, c: '#56b870', d: '#38904f', xp: 3 }];
 const lvOf = (g, id) => g.lv2[id] || 0;
 function addEnemy(g, k, x, y, o = {}) { const K = KINDS[k], t = g.t, hpM = (1 + t / 70) * (t > WIN_T ? 1 + (t - WIN_T) / 60 : 1) * (o.elite ? 7 : 1);
-  g.en.push({ x, y, k, r: K.r * (o.elite ? 1.35 : 1), hp: K.hp * hpM, max: K.hp * hpM, sp: K.sp * (1 + Math.min(t, 480) / 600) * (o.elite ? 0.85 : 1), hit: 0, ph: Math.random() * 6, elite: !!o.elite, cd: rand(1, 3) }); }
+  g.en.push({ x, y, k, r: K.r * (o.elite ? 1.35 : 1), hp: K.hp * hpM * (g.k > 1 ? 1 + (g.k - 1) * 0.6 : g.k), max: K.hp * hpM * (g.k > 1 ? 1 + (g.k - 1) * 0.6 : g.k), sp: K.sp * (1 + Math.min(t, 480) / 600) * (o.elite ? 0.85 : 1), hit: 0, ph: Math.random() * 6, elite: !!o.elite, cd: rand(1, 3) }); }
 function spawn(g) { const a = rand(0, 6.283), d = Math.max(380, Math.hypot(W, H) / 2 + 30), t = g.t, r = Math.random();
   const k = t > 200 && r < 0.03 ? 3 : t > 90 && r < 0.11 ? 4 : t > 60 && r < 0.24 ? 2 : t > 25 && r < 0.5 ? 1 : 0;
   addEnemy(g, k, g.px + Math.cos(a) * d, g.py + Math.sin(a) * d, { elite: t > 40 && Math.random() < 0.006 + t / 60000 }); }
@@ -39,14 +41,15 @@ function take(g, u, api) { if (u === 'finish') { g.pick = null; return end(g, ap
   g.pick = null; g.pickT = 0; Hub.sound.play('bonus'); api.P.burst(W / 2, H / 2, '#f2c14e', 16, 160, 100); }
 const hurt = (g, e, dmg, api, num) => { e.hp -= dmg; e.hit = 0.08; if (num) api.P.text(e.x - g.px + W / 2, e.y - g.py + H / 2 - e.r, String(Math.max(1, Math.round(dmg))), '#c23655'); };
 arcade({
+  modes: DIFF, defMode: 'default',
   fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['hp', '❤️', 'Thêm tim', 'Extra heart', '+1 tim khi bắt đầu', '+1 starting heart', 3, 60], ['dmg', '💥', 'Sức mạnh', 'Power', '+10% sát thương', '+10% damage', 5, 40], ['xp', '📘', 'Học nhanh', 'Fast learner', '+10% kinh nghiệm', '+10% XP', 5, 50], ['mag', '🧲', 'Hút ngọc', 'Gem pull', 'Hút ngọc xa hơn', 'Wider gem pickup', 3, 30], ['leaf', '🍃', 'Lá hộ mệnh', 'Guardian leaf', 'Bắt đầu với 1 lá xoay', 'Start with a guardian leaf', 1, 300]],
   coins: (score, g) => score / 4 + (g && g.t > WIN_T ? 40 : 0),
   bestFmt: (v) => v + T(' quái', ' kills'),
   sub: () => T('Kéo để di chuyển (hoặc W A S D) · Bông tự bắn · trụ 5 phút rồi ở lại vô tận', 'Drag to move (or W A S D) · Bông fires by itself · survive 5 min, then go endless'),
-  init: (mode, api) => ({ px: 0, py: 0, t: 0, en: [], bu: [], gems: [], spit: [], fx: [], hp: 5 + api.perk('hp'), xpm: 1 + api.perk('xp') * 0.1, inv: 0, xp: 0, need: 5, lv: 1, kills: 0, fire: 0, spawnT: 0, bonus: 0, hurtT: 0,
-    st: { rate: 2.2, dmg: 1 + api.perk('dmg') * 0.1, multi: 1, speed: 120, mag: 50 + api.perk('mag') * 15, orbit: api.perk('leaf'), pierce: 0, maxHp: 5 + api.perk('hp') }, lv2: { orbit: api.perk('leaf') }, cd: { zap: 0, aura: 0, bomb: 0 },
+  init: (mode, api) => ({ k: DK[mode] || 1, dk: mode, px: 0, py: 0, t: 0, en: [], bu: [], gems: [], spit: [], fx: [], hp: 5 + api.perk('hp') + (mode === 'easy' ? 2 : mode === 'expert' ? -2 : 0), xpm: 1 + api.perk('xp') * 0.1, inv: 0, xp: 0, need: 5, lv: 1, kills: 0, fire: 0, spawnT: 0, bonus: 0, hurtT: 0,
+    st: { rate: 2.2, dmg: 1 + api.perk('dmg') * 0.1, multi: 1, speed: 120, mag: 50 + api.perk('mag') * 15, orbit: api.perk('leaf'), pierce: 0, maxHp: 5 + api.perk('hp') + (mode === 'easy' ? 2 : mode === 'expert' ? -2 : 0) }, lv2: { orbit: api.perk('leaf') }, cd: { zap: 0, aura: 0, bomb: 0 },
     pick: null, pickT: 0, joy: null, face: 1, boss: false, won: false, waves: [90, 180, 270] }),
   down(x, y, g, api) { if (g.pick) { if (g.pickT < 0.25) return; const i = Math.floor((y - 200) / 92); if (x > 30 && x < W - 30 && i >= 0 && i < g.pick.length && y - 200 - i * 92 < 80) take(g, g.pick[i][0], api); return; } g.joy = { x0: x, y0: y, x, y }; },
   move(x, y, d, g) { if (d && g.joy) { g.joy.x = x; g.joy.y = y; } },
@@ -60,9 +63,9 @@ arcade({
     if (g.joy) { const dx = g.joy.x - g.joy.x0, dy = g.joy.y - g.joy.y0, l = Math.hypot(dx, dy); if (l > 6) { mx = dx / Math.max(l, 40); my = dy / Math.max(l, 40); } }
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; } g.px += mx * s.speed * dt; g.py += my * s.speed * dt; if (mx) g.face = Math.sign(mx); g.moving = ml > 0.1;
     // sinh quái + đợt vây
-    g.spawnT -= dt; const rate = 0.9 + Math.min(g.t, 420) / 22; while (g.spawnT <= 0) { g.spawnT += 1 / rate; if (g.en.length < MAXE) spawn(g); }
+    g.spawnT -= dt; const rate = (0.9 + Math.min(g.t, 420) / 22) * g.k; while (g.spawnT <= 0) { g.spawnT += 1 / rate; if (g.en.length < MAXE) spawn(g); }
     if (g.waves.length && g.t >= g.waves[0]) { g.waves.shift(); const n = 26; for (let k = 0; k < n; k++) { const a = k / n * 6.283; addEnemy(g, g.t > 200 ? 1 : 0, g.px + Math.cos(a) * 330, g.py + Math.sin(a) * 330); } Hub.toast(T('⚠️ Bầy quái bao vây!', '⚠️ Surrounded!')); Hub.sound.play('error'); }
-    if (!g.boss && g.t > 240) { g.boss = true; const a = rand(0, 6.28); g.en.push({ x: g.px + Math.cos(a) * 360, y: g.py + Math.sin(a) * 360, k: 3, r: 40, hp: 900, max: 900, sp: 40, hit: 0, ph: 0, boss: true, cd: 3 }); Hub.toast(T('👑 Vua Quái xuất hiện!', '👑 The Monster King appears!')); api.shake(8); }
+    if (!g.boss && g.t > 240 / Math.sqrt(g.k)) { g.boss = true; const a = rand(0, 6.28); g.en.push({ x: g.px + Math.cos(a) * 360, y: g.py + Math.sin(a) * 360, k: 3, r: 40, hp: 900, max: 900, sp: 40, hit: 0, ph: 0, boss: true, cd: 3 }); Hub.toast(T('👑 Vua Quái xuất hiện!', '👑 The Monster King appears!')); api.shake(8); }
     // bắn
     g.fire -= dt; if (g.fire <= 0 && g.en.length) { g.fire = 1 / s.rate; let best = null, bd = 1e9; for (const e of g.en) { const d = (e.x - g.px) ** 2 + (e.y - g.py) ** 2; if (d < bd) { bd = d; best = e; } }
       if (bd < 330 * 330) { const a0 = Math.atan2(best.y - g.py, best.x - g.px); for (let k = 0; k < s.multi; k++) { const a = a0 + (k - (s.multi - 1) / 2) * 0.16; g.bu.push({ x: g.px, y: g.py, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, life: 0.9, pierce: s.pierce, hitSet: [] }); } Hub.sound.tone(720, 0.025, 'square', 0.025); } }

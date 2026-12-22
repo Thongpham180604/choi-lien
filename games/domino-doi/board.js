@@ -35,7 +35,7 @@ export function boardGame(cfg) {
   const C = canvas(cfg.W, cfg.H), P = particles();
   const MODES = cfg.modes || [['easy', 'Máy dễ', 'Easy CPU'], ['hard', 'Leo hạng', 'Ranked'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
-  let s, hist, ui, over, cancel = null, started = false, thinking = false, tg = 0;
+  let aiGen = 0, s, hist, ui, over, cancel = null, started = false, thinking = false, tg = 0;
   const duo = () => mode === 'duo' || mode === 'duo4';
   let lv = Hub.get('lv', 1); // bậc thang đấu máy khó 1..10: máy mạnh dần
   const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + ' · ' + T(...RANKS[lv - 1]);
@@ -47,22 +47,34 @@ export function boardGame(cfg) {
     const pl = cfg.turn(s), nm = cfg.names ? cfg.names(pl, mode) : (duo() ? T('Người ', 'Player ') + pl : pl === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
     st.innerHTML = '<span class="dot p' + pl + '"></span>' + (thinking ? T('Máy đang nghĩ…', 'CPU thinking…') : (duo() ? T('Lượt ', 'Turn: ') + nm : pl === 1 ? T('Lượt của bạn', 'Your turn') : nm)) + (cfg.extra && cfg.extra(s, mode) ? ' · ' + cfg.extra(s, mode) : '') + (mode === 'hard' ? ' · ' + (hist.length ? '🏅 ' + T('Bậc ', 'Tier ') + lv : rk()) : '') + (mode === 'duo' && !hist.length && tally()[0] + tally()[1] ? ' · ' + tally()[0] + '–' + tally()[1] : '') + (!Hub.isTouch && hist.length && cfg.canUndo !== false && !over ? ' <span class="kh">· Z ' + T('đi lại', 'undo') + '</span>' : '');
   }
-  function reset() { if (cancel) cancel(); cancel = null; thinking = false; s = cfg.init(mode); hist = []; ui = { sel: null, last: null, hover: null, t: 0, mode, flash: [] }; over = false; P.clear(); say(); next(); }
+  function reset() { aiGen++; if (cancel) cancel(); cancel = null; thinking = false; s = cfg.init(mode); hist = []; ui = { sel: null, last: null, hover: null, t: 0, mode, flash: [] }; over = false; P.clear(); say(); next(); }
   function apply(m, by) {
     if (over) return; hist.push(s); s = cfg.play(s, m); ui.last = m; ui.sel = null; ui.t = 0;
     if (!started) { started = true; Hub.started(); }
     if (by === 1 || duo()) Hub.vibrate && Hub.vibrate(8); if (cfg.onMove) cfg.onMove(m, hist[hist.length - 1], s, ui, P, by); else Hub.sound.tone(by === 1 ? 520 : 400, 0.05, 'triangle', 0.1);
     const w = cfg.winner(s); if (w) return end(w); say(); next();
   }
+  // [w21] chiến thuật tức thì quanh AI: thắng ngay nếu có; bỏ các nước để đối thủ thắng ngay ở lượt sau (giới hạn thời gian, không giật)
+  function tactics(s0) {
+    if (cfg.tactics === false || (cfg.aiMove && !cfg.tactics)) return null;
+    const me = cfg.turn(s0), ms = cfg.moves(s0), t0 = performance.now(), lim = cfg.tacticsMs || 50; if (!ms.length || ms.length > 300) return null;
+    const kids = []; for (const m of ms) { const s1 = cfg.play(s0, m), w = cfg.winner(s1); if (w === me) return { win: m }; kids.push([m, s1, w]); if (performance.now() - t0 > lim) return null; }
+    const safe = []; for (const [m, s1, w] of kids) { if (w) { if (w === 3) safe.push(m); continue; } const op = cfg.turn(s1); if (op === me) { safe.push(m); continue; } let bad = false;
+      for (const m2 of cfg.moves(s1)) { if (cfg.winner(cfg.play(s1, m2)) === op) { bad = true; break; } if (performance.now() - t0 > lim) return null; } if (!bad) safe.push(m); }
+    return { safe };
+  }
   function next() {
     const pl = cfg.turn(s); if (human(pl)) return;
     if (!cfg.moves(s).length) { if (cfg.pass) { s = cfg.pass(s); say(); return next(); } return end(3); }
     thinking = true; say();
-    const lvl = mode === 'hard' ? 'hard' : 'easy', [ms0, it0] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lvl], f = mode === 'hard' ? 0.3 + 0.08 * lv : 1, ms = ms0 * Math.min(1.1, f), it = Math.round(it0 * f), t0 = performance.now();
-    const blunder = mode === 'hard' ? Math.max(0, 0.3 - 0.033 * lv) : 0;
-    const go0 = (m) => { const wait = Math.max(0, 380 - (performance.now() - t0)); setTimeout(() => { thinking = false; cancel = null; if (!over && !Hub.paused) apply(m, 2); else if (!over) { const iv = setInterval(() => { if (!Hub.paused) { clearInterval(iv); apply(m, 2); } }, 200); } }, wait); };
-    const go = (m) => { if (blunder && Math.random() < blunder) { const all = cfg.moves(s); if (all.length) m = all[Math.floor(Math.random() * all.length)]; } go0(m); };
-    if (cfg.aiMove) cfg.aiMove(s, lvl, go); else cancel = mcts(cfg, s, ms, it, go);
+    // [w21] Máy dễ thật sự dễ (hay đi bừa, hay bỏ sót), Leo hạng mạnh dần rõ rệt: bậc 10 nghĩ lâu gấp ~1,4 lần và không bao giờ đi bừa
+    const hard = mode === 'hard', lvl = hard ? 'hard' : 'easy', [ms0, it0] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lvl], f = hard ? 0.25 + 0.115 * lv : 1, ms = ms0 * Math.min(1.5, f), it = Math.round(it0 * f), t0 = performance.now(), gen = ++aiGen;
+    const blunder = hard ? Math.max(0, 0.3 - 0.04 * lv) : 0.22, see = hard ? Math.min(1, 0.55 + 0.08 * lv) : 0.4, all = cfg.moves(s), tac = tactics(s);
+    const go0 = (m) => { const wait = Math.max(0, 380 - (performance.now() - t0)); setTimeout(() => { if (gen !== aiGen) return; thinking = false; cancel = null; if (!over && !Hub.paused) apply(m, 2); else if (!over) { const iv = setInterval(() => { if (gen !== aiGen) return clearInterval(iv); if (!Hub.paused) { clearInterval(iv); apply(m, 2); } }, 200); } }, wait); };
+    if (tac && tac.win && Math.random() < (hard ? 1 : 0.6)) return go0(tac.win);
+    const safe = tac && tac.safe && tac.safe.length && tac.safe.length < all.length && Math.random() < see ? tac.safe : null;
+    const go = (m) => { if (gen !== aiGen) return; if (blunder && Math.random() < blunder) { const pool = hard && safe ? safe : all; if (pool.length) m = pool[Math.floor(Math.random() * pool.length)]; } go0(m); };
+    if (cfg.aiMove) cfg.aiMove(s, lvl, go); else cancel = mcts(safe ? Object.assign(Object.create(cfg), { moves: (q) => (q === s ? safe : cfg.moves(q)) }) : cfg, s, ms, it, go);
   }
   function end(w) {
     over = true; thinking = false; ui.sel = null;

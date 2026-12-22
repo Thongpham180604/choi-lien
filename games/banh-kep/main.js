@@ -1,5 +1,7 @@
 // Bánh Kẹp Nhanh Tay – khách xếp hàng gọi bánh, bạn xếp đúng thứ tự nguyên liệu thật nhanh. Mỗi ca một ngày; đạt chỉ tiêu để mở ngày mới với món phức tạp hơn.
 import { arcade, Hub, T, text, panel, rand, irand, pick, clamp, hud } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 const W = 360, H = 600;
 // [id, vi, en, màu, độ dày]
 const ING = [['bot', 'Bánh dưới', 'Bottom bun', '#e8b06a', 14], ['top', 'Bánh trên', 'Top bun', '#e8b06a', 22], ['meat', 'Thịt', 'Patty', '#8a5a3a', 12], ['cheese', 'Phô mai', 'Cheese', '#f2c14e', 5], ['lettuce', 'Xà lách', 'Lettuce', '#7fc96a', 7], ['tomato', 'Cà chua', 'Tomato', '#e8536f', 7], ['egg', 'Trứng', 'Egg', '#fff8ec', 7], ['onion', 'Hành tím', 'Onion', '#b48ad8', 6]];
@@ -8,12 +10,13 @@ const BTN = (i) => [10 + (i % 4) * 86, 452 + Math.floor(i / 4) * 70, 80, 62];
 function order(g) { const n = g.nIng, len = irand(1, g.maxLen), fill = []; for (let i = 0; i < len; i++) fill.push(irand(2, n - 1)); return [0, ...fill, 1]; }
 function cust(g) { const p = g.pat * rand(0.9, 1.15) * (1 + (g.maxLen - 1) * 0.12); return { o: order(g), p, pm: p, shirt: pick(['#7fb7e8', '#f4a3b8', '#9fd6b2', '#f2c97a', '#b9a6ec', '#f0a77d']), face: pick(FACES), hat: Math.random() < 0.4 ? pick(['#7b68c8', '#4a8fe0', '#e8536f', '#3fb47a']) : null, mood: 0 }; }
 arcade({
+  modes: DIFF, defMode: 'default',
   goal: 60,
   perks: [['calm', '⏳', 'Khách kiên nhẫn', 'Patient guests', 'Khách chờ lâu hơn 8%', 'Guests wait 8% longer', 3, 50], ['tip', '💵', 'Tiền boa', 'Big tips', 'Tiền boa nhiều hơn 10%', '10% bigger tips', 3, 60], ['heart', '❤️', 'Thêm tim', 'Extra heart', 'Thêm 1 tim mỗi ca', '1 more heart per shift', 2, 120]],
   coins: (s) => s / 2,
   W, H, startKeys: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'],
   title: () => T('Ngày ', 'Day ') + Hub.get('day', 1), sub: () => T('Chỉ tiêu: ', 'Target: ') + target(Hub.get('day', 1)) + T(' xu · chạm nguyên liệu theo đúng thứ tự', ' coins · tap ingredients in order'),
-  init: (mode, api) => { const day = Hub.get('day', 1), g = { day, nIng: Math.min(8, 4 + day), maxLen: Math.min(6, 1 + Math.ceil(day / 2)), pat: Math.max(7, 16 - day * 0.6) * (1 + api.perk('calm') * 0.08), tipK: 1 + api.perk('tip') * 0.1, q: [], stack: [], time: 75, lives: 3 + api.perk('heart'), score: 0, served: 0, combo: 0, best: 0, miss: 0, fall: null, flash: 0, next: 0 }; g.q.push(cust(g), cust(g)); return g; },
+  init: (mode, api) => { const day = Hub.get('day', 1), g = { k: DK[mode] || 1, dk: mode, day, nIng: Math.min(8, 4 + day), maxLen: Math.min(6, 1 + Math.ceil(day / 2)), pat: Math.max(7, 16 - day * 0.6) * (1 + api.perk('calm') * 0.08) / (DK[mode] || 1), tipK: 1 + api.perk('tip') * 0.1, q: [], stack: [], time: mode === 'easy' ? 90 : mode === 'expert' ? 65 : 75, lives: 3 + api.perk('heart') + (mode === 'easy' ? 1 : mode === 'expert' ? -1 : 0), score: 0, served: 0, combo: 0, best: 0, miss: 0, fall: null, flash: 0, next: 0 }; g.q.push(cust(g), cust(g)); return g; },
   down(x, y, g, api) { for (let i = 0; i < g.nIng; i++) { const b = BTN(i); if (x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3]) return add(g, api, i); } },
   key(c, g, api) { if (c.startsWith('Digit')) { const i = +c.slice(5) - 1; if (i >= 0 && i < g.nIng) add(g, api, i); } },
   update(dt, g, api) { g.time -= dt; g.flash = Math.max(0, g.flash - dt); if (g.fall) { g.fall.t += dt; if (g.fall.t > 0.6) g.fall = null; }

@@ -12,7 +12,9 @@ duel({
   hint: (mode) => (mode === 'duo' ? T('Mỗi người chạm ô của mình · P1: A S D · P2: J K L', 'Tap your own buttons · P1: A S D · P2: J K L') : T('Chạm Búa/Bao/Kéo hoặc phím A S D (1 2 3)', 'Tap Rock/Paper/Scissors or keys A S D (1 2 3)')),
   init() { return { pick: [-1, -1], t: 0, phase: 'chant', hist: [], streak: 0, res: null }; },
   round(g, mode) { g.pick = [-1, -1]; g.t = 0; g.phase = 'chant'; g.res = null; g.cpuAt = 0.5 + Math.random() * 1.6;
-    const h = g.hist; let c = Math.floor(Math.random() * 3); if (h.length >= 3 && Math.random() < 0.35) { const cnt = [0, 0, 0]; h.slice(-6).forEach((v) => cnt[v]++); const fav = cnt.indexOf(Math.max(...cnt)); c = (fav + 1) % 3; } g.cpuPick = c; },
+    const h = g.hist, lv = mode === 'cpu' ? Hub.get('lv', 1) : 5; let c = Math.floor(Math.random() * 3);
+    // [w21] máy bậc cao đọc thói quen: chuỗi Markov bậc 1 (sau nước X bạn hay ra gì) + tần suất 6 ván gần nhất
+    if (h.length >= 3 && Math.random() < 0.12 + 0.065 * lv) { const last = h[h.length - 1], cnt = [0.1, 0.1, 0.1]; for (let i = 1; i < h.length; i++) if (h[i - 1] === last) cnt[h[i]] += 1 + i / h.length; h.slice(-6).forEach((v) => (cnt[v] += 0.5)); const fav = cnt.indexOf(Math.max(...cnt)); c = (fav + 1) % 3; } g.cpuPick = c; },
   key(c, g, api) { const m0 = { KeyA: 0, KeyS: 1, KeyD: 2, Digit1: 0, Digit2: 1, Digit3: 2 }, m1 = { KeyJ: 0, KeyK: 1, KeyL: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
     if (g.phase !== 'chant') return; if (c in m0 && g.pick[0] < 0) g.pick[0] = m0[c]; else if (c in m1) { if (api.cpu()) { if (g.pick[0] < 0) g.pick[0] = m1[c]; } else if (g.pick[1] < 0) g.pick[1] = m1[c]; } },
   update(dt, g, ctl, api) {

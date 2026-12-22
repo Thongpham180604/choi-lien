@@ -1,6 +1,8 @@
 // Móc Kho Báu – chiếc móc đung đưa dưới thuyền Bông. Chạm để thả móc, kéo vàng, đá quý và túi bí ẩn lên trước khi hết giờ. Đạt đủ chỉ tiêu để qua màn!
 import { arcade, Hub, T, text, panel, rand, pick, bong, FONT } from './arcade.js';
 import { layer, icon } from './kit.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600, OX = W / 2; const OY = 118, TIME = 60;
 function relay() { OX = W / 2; } // [w20] sân co giãn
 const KIND = {
@@ -10,7 +12,8 @@ const KIND = {
 };
 // cửa hàng giữa các màn: [id, biểu tượng, vi, en, mô tả vi, mô tả en, giá gốc]
 const STORE = [['dyn', '🧨', 'Thuốc nổ', 'Dynamite', 'Chạm khi đang kéo để phá vật nặng', 'Tap while reeling to blast junk', 60], ['pot', '🧪', 'Thuốc khỏe', 'Strength tonic', 'Kéo nhanh gấp rưỡi màn sau', 'Reel 1.5× faster next level', 150], ['clover', '🍀', 'Cỏ bốn lá', 'Four-leaf clover', 'Túi bí ẩn hời hơn màn sau', 'Better mystery bags next level', 90], ['polish', '✨', 'Đánh bóng', 'Gem polish', 'Kim cương giá ×1.5 màn sau', 'Diamonds worth ×1.5 next level', 120], ['book', '📖', 'Sách đá', 'Rock guide', 'Đá giá ×4 màn sau', 'Rocks worth ×4 next level', 40]];
-const target = (lv) => 650 + lv * 550 + lv * lv * 70;
+let TK = 1; const TKM = { easy: 0.75, default: 1, hard: 1.2, expert: 1.45 }; // [w21] chỉ tiêu theo độ khó
+const target = (lv) => Math.round((650 + lv * 550 + lv * lv * 70) * TK / 10) * 10;
 function makeLevel(lv, gems = 0) { const items = [], tries = 400, place = (k) => { for (let t = 0; t < tries; t++) { const r = KIND[k].r, x = rand(r + 6, W - r - 6), y = rand(205 + r, H - r - 14); if (items.every((o) => Math.hypot(o.x - x, o.y - y) > o.r + r + 8)) { items.push({ k, x, y, r, rot: rand(0, 6) }); return; } } };
   const n = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   for (let i = 0; i < n(1, 2) + (lv > 2 ? 1 : 0); i++) place('g3'); for (let i = 0; i < n(3, 5); i++) place('g2'); for (let i = 0; i < n(4, 7); i++) place('g1');
@@ -36,12 +39,13 @@ function drawItem(ctx, o, t) { const K = KIND[o.k], x = o.x, y = o.y, r = o.r;
   else { const f = (o.vx || 1) < 0 ? -1 : 1, st = Math.sin(t * 12 + o.x) * 2; ctx.save(); ctx.translate(x, y); ctx.scale(f, 1); ctx.fillStyle = '#6e5242'; ctx.fillRect(-8, 7 + st * 0.5, 4, 5); ctx.fillRect(4, 7 - st * 0.5, 4, 5); ctx.fillStyle = K.c; ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f6a6c5'; ctx.beginPath(); ctx.arc(14, 1, 3.5, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(8, -3, 1.8, 0, 7); ctx.fill(); ctx.fillStyle = '#c8a890'; ctx.beginPath(); ctx.ellipse(-2, 2, 7, 5, 0, 0, 7); ctx.fill();
     if (o.k === 'moled') { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.moveTo(-2, -16); ctx.lineTo(5, -10); ctx.lineTo(-2, -4); ctx.lineTo(-9, -10); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-4, -12, 1.5, 0, 7); ctx.fill(); } ctx.restore(); } }
 arcade({
+  modes: DIFF, defMode: 'default',
   fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['str', '💪', 'Tay khỏe', 'Strong arms', '+10% tốc độ kéo', '+10% reel speed', 5, 60], ['time', '⏱', 'Thêm giờ', 'Extra time', '+5 giây mỗi màn', '+5 s per level', 4, 80], ['luck', '🍀', 'May mắn', 'Lucky', 'Túi bí ẩn giá trị hơn', 'Better mystery bags', 3, 70], ['gem', '💎', 'Mạch kim cương', 'Diamond vein', 'Thêm kim cương mỗi màn', 'More diamonds per level', 3, 90]],
   coins: (score) => score / 120,
   sub: () => T('Chạm (hoặc Space / ↓) để thả móc', 'Tap (or Space / ↓) to drop the hook'),
-  init: (mode, api) => ({ dyn: 0, boost: {}, store: null, lv: 0, money: 0, items: makeLevel(0, api.perk('gem')), time: TIME + api.perk('time') * 5, extraT: api.perk('time') * 5, luck: api.perk('luck'), ang: 0, sw: 1, state: 'swing', len: 30, got: null, msg: null, bonus: 0, strength: 1 + api.perk('str') * 0.1, pause: 0, dia: 0, nextT: 0 }),
+  init: (mode, api) => (TK = TKM[mode] || 1, { k: DK[mode] || 1, dk: mode, dyn: 0, boost: {}, store: null, lv: 0, money: 0, items: makeLevel(0, api.perk('gem')), time: TIME + api.perk('time') * 5 + (mode === 'easy' ? 10 : mode === 'expert' ? -10 : 0), extraT: api.perk('time') * 5 + (mode === 'easy' ? 10 : mode === 'expert' ? -10 : 0), luck: api.perk('luck'), ang: 0, sw: 1, state: 'swing', len: 30, got: null, msg: null, bonus: 0, strength: 1 + api.perk('str') * 0.1, pause: 0, dia: 0, nextT: 0 }),
   down(x, y, g, api) { if (g.store) return storeTap(g, x, y, api); if (g.state === 'back' && g.got && !g.got.frag && g.dyn > 0 && y < H - 60) return blast(g, api); if (g.dyn > 0 && g.state === 'back' && g.got && x > W - 70 && y > H - 60) return blast(g, api); drop(g); },
   key(c, g, api) { if (g.store) { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(c); if (i >= 0) buyItem(g, i, api); if (c === 'Enter' || c === 'Space') closeStore(g, api); return; } if ((c === 'ArrowUp' || c === 'KeyW' || c === 'KeyX') && g.state === 'back' && g.got && g.dyn > 0) return blast(g, api); if (c === 'Space' || c === 'ArrowDown' || c === 'KeyS') { if (g.state === 'back' && g.got && g.dyn > 0 && !g.got.frag) return blast(g, api); drop(g); } },
   update(dt, g, api) {
@@ -49,7 +53,7 @@ arcade({
     for (const o of g.items) if (o.mob) { o.x += o.vx * dt; if (o.x < 20 || o.x > W - 20) { o.vx *= -1; o.x = Math.max(20, Math.min(W - 20, o.x)); } }
     g.time -= dt; if (g.time <= 0) { g.time = 0; if (g.money >= target(g.lv)) { g.pause = 2.2; g.msg = [T('Đạt chỉ tiêu! Màn ', 'Target reached! Level ') + (g.lv + 2), '#3fb47a']; Hub.sound.play('win'); if (g.lv + 1 >= 5) Hub.unlock('lv5'); return; } return over(g, api); }
     const pullSp = (o) => 260 * g.strength * (g.boost.pot ? 1.5 : 1) / (o ? KIND[o.k].w : 0.6);
-    if (g.state === 'swing') { g.ang += g.sw * dt * (1.35 + Math.min(0.6, g.lv * 0.06)); if (Math.abs(g.ang) > 1.25) { g.ang = Math.sign(g.ang) * 1.25; g.sw *= -1; } }
+    if (g.state === 'swing') { g.ang += g.sw * dt * (1.35 + Math.min(0.6, g.lv * 0.06)) * (0.85 + 0.15 * (g.k || 1)); if (Math.abs(g.ang) > 1.25) { g.ang = Math.sign(g.ang) * 1.25; g.sw *= -1; } }
     else if (g.state === 'out') { g.len += 420 * dt; const hx = OX + Math.sin(g.ang) * g.len, hy = OY + Math.cos(g.ang) * g.len;
       if (hx < 0 || hx > W || hy > H) g.state = 'back';
       for (const o of g.items) if (Math.hypot(o.x - hx, o.y - hy) < o.r + 6) { g.items.splice(g.items.indexOf(o), 1);

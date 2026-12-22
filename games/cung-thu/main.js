@@ -4,11 +4,11 @@ let W = 360, H = 600, GY = 470, AY = GY - 58; const AX = 46, G = 260, ARROWS = 1
 // [w20] sân co giãn: mặt đất cách đáy 130, bia xa hơn khi sân rộng
 function relay() { GY = H - 130; AY = GY - 58; BG = null; }
 const need = (g) => Math.ceil(g.per * Math.min(8.6, 4.6 + g.round * 0.5)); // điểm cần đạt để qua vòng
-function newTarget(g) { g.ts = Math.max(0.62, 1 - (g.round - 1) * 0.045); { const k = W / 360; g.tx = rand(Math.min(W - 60, (190 + g.round * 8) * k), W - 30); g.ty = rand(Math.min(220, GY - 140), GY - 70); } const wa = Math.min(70, 24 + g.round * 6); g.wind = Math.round(rand(-wa, wa)) * (g.n < 2 ? 0 : 1); g.tvy = g.mode === 'move' ? rand(40, 75) * (1 + g.round * 0.1) * (Math.random() < 0.5 ? 1 : -1) : 0; }
+function newTarget(g) { g.ts = Math.max(0.62, 1 - (g.round - 1) * 0.045); { const k = W / 360; g.tx = rand(Math.min(W - 60, (190 + g.round * 8) * k), W - 30); g.ty = rand(Math.min(220, GY - 140), GY - 70); } const wa = Math.min(g.mode === 'pro' ? 95 : 70, (24 + g.round * 6) * (g.mode === 'pro' ? 1.3 : 1)); g.wind = Math.round(rand(-wa, wa)) * (g.n < 2 ? 0 : 1); g.tvy = g.mode !== 'still' ? rand(40, 75) * (1 + g.round * 0.1) * (Math.random() < 0.5 ? 1 : -1) : 0; }
 arcade({
   fluid: { minH: 460, maxW: 900, maxH: 800 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
-  W, H, modes: [['still', 'Bia đứng yên', 'Still target'], ['move', 'Bia di động', 'Moving target']],
-  sub: (m) => T('Kéo lùi để giương cung, thả để bắn · đủ điểm mỗi vòng để đi tiếp', 'Drag back to draw, release to shoot · score enough each round to go on'),
+  W, H, modes: [['still', 'Bia đứng yên', 'Still target'], ['move', 'Bia di động', 'Moving target'], ['pro', 'Cao thủ', 'Pro']],
+  sub: (m) => m === 'pro' ? T('Gió giật, bia chạy, 7 giây mỗi mũi tên!', 'Gusty wind, moving target, 7 s per arrow!') : T('Kéo lùi để giương cung, thả để bắn · đủ điểm mỗi vòng để đi tiếp', 'Drag back to draw, release to shoot · score enough each round to go on'),
   bestFmt: (v) => v + T(' điểm', ' pts'),
   startOnTap: false,
   perks: [['calm', '🍃', 'Đọc gió', 'Wind reader', 'Gió yếu đi 15%', 'Wind 15% weaker', 3, 50], ['aim', '🔭', 'Ống ngắm', 'Scope', 'Vệt ngắm dài hơn', 'Longer aiming guide', 3, 40], ['extra', '🏹', 'Thêm tên', 'Extra arrow', '+1 mũi tên dự phòng mỗi ván', '+1 spare arrow per run', 3, 80]],
@@ -19,9 +19,12 @@ arcade({
   up(x, y, g, api) { if (!g.aim) return; const a = g.aim; g.aim = null; const dx = a.x0 - a.x, dy = a.y0 - a.y, p = Math.min(1, Math.hypot(dx, dy) / 150); if (p < 0.12) return; shoot(g, Math.atan2(dy, dx), p); },
   key(c, g) { if (g.arrow) return; if (c === 'ArrowUp' || c === 'KeyW') g.kbA = Math.max(-1.4, g.kbA - 0.03); if (c === 'ArrowDown' || c === 'KeyS') g.kbA = Math.min(0.6, g.kbA + 0.03); if (c === 'ArrowRight' || c === 'KeyD') g.kbP = Math.min(1, g.kbP + 0.03); if (c === 'ArrowLeft' || c === 'KeyA') g.kbP = Math.max(0.15, g.kbP - 0.03); g.kb = true; if (c === 'Space' || c === 'Enter') shoot(g, g.kbA, g.kbP); },
   update(dt, g, api) {
-    if (g.mode === 'move') { g.ty += g.tvy * dt; if (g.ty < 200 || g.ty > GY - 60) { g.tvy *= -1; g.ty = clamp(g.ty, 200, GY - 60); } }
+    // [w21] Cao thủ: bia di động + gió giật thay đổi liên tục + đồng hồ 7 giây mỗi mũi tên
+    if (g.mode === 'pro' && !g.arrow) { g.clock = (g.clock ?? 7) - dt; if (g.clock <= 0) { g.clock = 7; g.aim = null; g.last = [T('Hết giờ!', 'Too slow!'), '#e8536f']; g.streak = 0; Hub.sound.play('lose'); return next(g, api, false); } }
+    if (g.mode === 'pro') g.gust = Math.sin(api.t * 0.9) * 0.45 + Math.sin(api.t * 2.3) * 0.2;
+    if (g.mode !== 'still') { g.ty += g.tvy * dt; if (g.ty < 200 || g.ty > GY - 60) { g.tvy *= -1; g.ty = clamp(g.ty, 200, GY - 60); } }
     const a = g.arrow; if (!a) return;
-    a.vx += g.wind * g.calm * dt * 1.4; a.vy += G * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.t += dt;
+    a.vx += g.wind * g.calm * (1 + (g.gust || 0)) * dt * 1.4; a.vy += G * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.t += dt;
     // chạm bia (bia là đĩa đứng nhìn nghiêng: hình elip dẹt)
     if (a.x >= g.tx - 4 && a.px < g.tx - 4) { const yAt = a.py + (a.y - a.py) * ((g.tx - 4 - a.px) / (a.x - a.px)), off = Math.abs(yAt - g.ty);
       if (off <= 44 * g.ts) { const ring = Math.min(9, Math.floor(off / (4.4 * g.ts))), pts = 10 - ring; hit(g, api, pts, yAt); return; } }
@@ -34,7 +37,8 @@ arcade({
     // mây trôi theo gió
     g.cx = ((g.cx || 0) + (8 + g.wind * 0.4) * fdt + W + 120) % (W + 120); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (const [ox, oy, k] of [[0, 175, 1], [190, 140, 0.8]]) { const cx = (g.cx + ox) % (W + 120) - 60; ctx.beginPath(); ctx.arc(cx, oy, 14 * k, 0, 7); ctx.arc(cx + 18 * k, oy - 7 * k, 18 * k, 0, 7); ctx.arc(cx + 38 * k, oy, 13 * k, 0, 7); ctx.fill(); }
     // gió
-    panel(ctx, W / 2 - 70, 70, 140, 34, 17, 'rgba(255,255,255,.85)'); text(ctx, g.wind === 0 ? T('Lặng gió', 'No wind') : '💨 ' + Math.round(Math.abs(g.wind * g.calm)) + ' ' + (g.wind > 0 ? '→' : '←'), W / 2, 93, 14, '#352d5c', 'center', 800);
+    if (g.mode === 'pro' && !g.arrow && api.state === 'run') { const c = Math.max(0, g.clock ?? 7); text(ctx, '⏱ ' + c.toFixed(1), W / 2, 124, 16, c < 2.5 ? '#e8536f' : '#352d5c', 'center', 900); }
+    panel(ctx, W / 2 - 70, 70, 140, 34, 17, 'rgba(255,255,255,.85)'); text(ctx, g.wind === 0 ? T('Lặng gió', 'No wind') : '💨 ' + Math.round(Math.abs(g.wind * g.calm * (1 + (g.gust || 0)))) + ' ' + (g.wind > 0 ? '→' : '←'), W / 2, 93, 14, '#352d5c', 'center', 800);
     // bia
     ctx.fillStyle = 'rgba(40,60,30,.25)'; ctx.beginPath(); ctx.ellipse(g.tx + 8, GY + 3, 22, 5, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#7a5434'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(g.tx + 4, g.ty + 10); ctx.lineTo(g.tx - 8, GY); ctx.moveTo(g.tx + 6, g.ty + 10); ctx.lineTo(g.tx + 22, GY); ctx.stroke(); ctx.strokeStyle = '#a77a4c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(g.tx + 5, g.ty + 10); ctx.lineTo(g.tx + 6, GY); ctx.stroke(); ctx.lineCap = 'butt'; ctx.fillStyle = '#d9b26a'; ctx.beginPath(); ctx.ellipse(g.tx + 3, g.ty, Math.max(3, 46 * g.ts * 0.3), 46 * g.ts, 0, 0, 7); ctx.fill();
     const RC = ['#fff', '#fff', '#352d5c', '#352d5c', '#4a8fe0', '#4a8fe0', '#e8536f', '#e8536f', '#f2c14e', '#f2c14e'];
@@ -80,7 +84,7 @@ function shoot(g, ang, p) { if (g.arrow) return; const sp = 220 + p * 420; g.arr
 function hit(g, api, pts, yAt) { g.stuck = g.stuck.filter((s) => s.ground); g.stuck.push({ dy: yAt - g.ty, ang: Math.atan2(g.arrow.vy, g.arrow.vx) }); const bonus = pts === 10 && g.streak >= 1 ? Math.min(5, g.streak) * 2 : 0; g.score += pts + bonus; g.rs += pts; g.hitT = 0.35; api.shake(pts >= 9 ? 3 : 1); g.last = [pts === 10 ? T('Hồng tâm! 10', 'Bullseye! 10') + (bonus ? ' +' + bonus : '') : '+' + pts, pts >= 9 ? '#e8536f' : '#352d5c']; api.P.burst(g.tx - 4, yAt, pts >= 9 ? '#f2c14e' : '#fff', pts >= 9 ? 18 : 6, 140, 200);
   Hub.sound.play(pts === 10 ? 'record' : pts >= 7 ? 'bonus' : 'click'); if (pts === 10) { g.bulls++; g.streak++; Hub.unlock('bull'); if (g.bulls >= 10) Hub.unlock('bull10'); if (g.streak >= 3) Hub.unlock('triple'); } else g.streak = 0; next(g, api, true); }
 function miss(g, api) { g.last = [T('Trượt!', 'Miss!'), '#9aa0b5']; g.streak = 0; Hub.sound.play('lose'); next(g, api, false); }
-function next(g, api, hitIt) { g.arrow = null; g.n++; g.rn++;
+function next(g, api, hitIt) { g.arrow = null; g.clock = 7; g.n++; g.rn++;
   if (!hitIt && g.spare > 0 && g.rn >= g.per && g.rs < need(g)) { g.spare--; g.rn--; g.banner = 1.4; g.bannerT = T('Dùng tên dự phòng!', 'Spare arrow used!'); }
   if (g.rn >= g.per && g.rs >= need(g)) { g.round++; g.rn = 0; g.rs = 0; g.banner = 1.6; g.bannerT = T('Qua vòng! Vòng ', 'Round cleared! Round ') + g.round; if (g.round >= 5) Hub.unlock('r5'); if (g.round >= 10) Hub.unlock('r10'); Hub.sound.play('win'); api.P.burst(W / 2, 230, '#f2c14e', 30, 200, 120); }
   if (g.rn >= g.per) { setTimeout(() => { if (window.__t.g !== g) return; if (g.score >= 80) Hub.unlock('s80'); api.end(g.score, { title: T('Chưa đủ điểm qua vòng!', 'Not enough to clear the round!'), lines: [T('Tới vòng ', 'Reached round ') + g.round + T(' · hồng tâm: ', ' · bullseyes: ') + g.bulls], format: (v) => v + T(' điểm', ' pts') }); }, 700); return; } setTimeout(() => { if (api.state === 'run' && !g.arrow && window.__t.g === g) { g.stuck = g.stuck.filter((s) => s.ground).slice(-4); newTarget(g); } }, hitIt ? 900 : 500); }

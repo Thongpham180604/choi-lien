@@ -20,7 +20,8 @@ boardGame({
   moves(s) { const o = []; s.a.forEach((v, r) => { for (let k = 1; k <= v; k++) o.push([r, k]); }); return o; },
   play(s, [r, k]) { const a = s.a.slice(); a[r] -= k; return { a, p: 3 - s.p, last: s.p }; },
   winner(s) { return s.a.every((v) => !v) ? 3 - s.last : 0; },
-  aiMove(s, lv, cb) { const all = this.moves(s), b = best(s.a); if (b && (lv === 'hard' || Math.random() < 0.45)) return cb(b); cb(all[Math.floor(Math.random() * all.length)]); },
+  aiMove(s, lv, cb) { const all = this.moves(s), b = best(s.a), tier = Hub.get('lv', 1); if (b && Math.random() < (lv === 'hard' ? 0.45 + 0.06 * tier : 0.3)) return cb(b); // [w21] Leo hạng: bậc càng cao càng ít sơ hở (bậc 10 gần như hoàn hảo)
+    cb(all[Math.floor(Math.random() * all.length)]); },
   click(x, y, s) { const r = Math.floor((y - OY + RH / 2) / RH); if (r < 0 || r >= s.a.length || !s.a[r]) return null; const n = s.a[r]; for (let k = 0; k < n; k++) if (Math.abs(x - sx(n, k)) < SW / 2) return [r, n - k]; if (x < sx(n, 0) - SW / 2 && x > 16) return [r, n]; return null; },
   hoverAt(x, y, s) { return this.click(x, y, s); },
   onMove(m, a, b, ui, P, by) { for (let k = 0; k < m[1]; k++) P.burst(sx(a.a[m[0]], a.a[m[0]] - 1 - k), OY + m[0] * RH, '#f2c14e', 3, 70, 200); Hub.sound.tone(520 - m[1] * 20, 0.06, 'triangle', 0.1); },

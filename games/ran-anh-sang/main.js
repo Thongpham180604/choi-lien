@@ -31,7 +31,7 @@ duel({
       g.b.forEach((b, i) => { const turned = b.trail.length >= 4 && (Math.sign(b.trail[b.trail.length - 2] - b.trail[b.trail.length - 4]) !== nx[i][0] - b.x || Math.sign(b.trail[b.trail.length - 1] - b.trail[b.trail.length - 3]) !== nx[i][1] - b.y); b.x = nx[i][0]; b.y = nx[i][1]; g.grid[b.y * CW + b.x] = i + 1; if (turned) b.trail.push(b.x, b.y); else if (b.trail.length >= 4) { b.trail[b.trail.length - 2] = b.x; b.trail[b.trail.length - 1] = b.y; } else b.trail.push(b.x, b.y); });
     }
   },
-  ai(g) { const b = g.b[1]; let best = b.d, bv = -1; for (const d of [b.d, (b.d + 1) % 4, (b.d + 3) % 4]) { const x = b.x + DIRS[d][0], y = b.y + DIRS[d][1]; const v = room(g, x, y) + (d === b.d ? 3 : 0) + Math.random() * 2; if (v > bv) { bv = v; best = d; } } const [dx, dy] = DIRS[best]; return { x: dx, y: dy, a: false }; },
+  ai(g, dt, L = 5) { const b = g.b[1]; let best = b.d, bv = -1; for (const d of [b.d, (b.d + 1) % 4, (b.d + 3) % 4]) { const x = b.x + DIRS[d][0], y = b.y + DIRS[d][1]; const v = room(g, x, y) + (d === b.d ? 3 : 0) + Math.random() * Math.max(0.2, 3.2 - 0.3 * L); if (v > bv) { bv = v; best = d; } } const [dx, dy] = DIRS[best]; return { x: dx, y: dy, a: false }; },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {
     ctx.fillStyle = '#151a3a'; ctx.fillRect(0, 0, W, H); BG(ctx); ctx.lineJoin = 'round'; ctx.lineCap = 'round';

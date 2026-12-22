@@ -47,11 +47,11 @@ duel({
     const out = g.b.map((q) => Math.hypot(q.x - CX, q.y - CY) > rr + R * 0.2);
     if (out[0] && out[1]) return api.tie(); if (out[0]) return api.point(1, T('Ra ngoài!', 'Pushed out!')); if (out[1]) { if (api.cpu() && g.t < 5) Hub.unlock('quick'); return api.point(0, T('Ra ngoài!', 'Pushed out!')); }
   },
-  ai(g) { const me = g.b[1], op = g.b[0], dc = Math.hypot(me.x - CX, me.y - CY), rr = AR - g.shrink; let tx = op.x, ty = op.y;
+  ai(g, dt, L = 5) { const me = g.b[1], op = g.b[0], dc = Math.hypot(me.x - CX, me.y - CY), rr = AR - g.shrink; let tx = op.x, ty = op.y;
     if (dc > rr * 0.7) { tx = CX + (op.x - CX) * 0.3; ty = CY + (op.y - CY) * 0.3; }
     else { const ox = op.x - CX, oy = op.y - CY, od = Math.hypot(ox, oy) || 1; tx = op.x - ox / od * 20; ty = op.y - oy / od * 20; }
     const dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy) || 1, near = Math.hypot(op.x - me.x, op.y - me.y) < 110 && dc < rr * 0.75;
-    return { x: dx / d * 0.85, y: dy / d * 0.85, a: near && Math.random() < 0.05 };
+    const sp = 0.7 + 0.03 * L; return { x: dx / d * sp, y: dy / d * sp, a: near && Math.random() < 0.025 + 0.01 * L };
   },
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t, api) {

@@ -16,7 +16,7 @@ export function puzzle(cfg) {
   const cv = $('cv'), ctx = cv.getContext('2d'), area = cv.parentElement, app = cv.closest('.app'), topBar = app && app.querySelector('.top');
   if (app) app.classList.add('fluid');
   // Kích thước màn logic (SW×SH) + phép phóng bàn chơi (z, ox, oy)
-  let SW = W, SH = H, side = false, cssK = 1, pxK = 1, z = 1, ox = 0, oy = 0, GC = 5, paper = null, lastKey = '';
+  let SW = W, SH = H, side = false, cssK = 1, pxK = 1, z = 1, ox = 0, oy = 0, GC = 5, GC0 = 5, paper = null, lastKey = '';
   const RG = [0, TOP, W, H - TOP - BOT], CR = [0, 0, 0, 0];
   const LAB = [0, 0, 0, 0], BTN = { prev: [0, 0, 52, 48], next: [0, 0, 52, 48], undo: [0, 0, 144, 50], reset: [0, 0, 144, 50] }, SOLO = [0, 0, 160, 50], WRB = [0, 0, 50, 46], WNB = [0, 0, 188, 46];
   function layout() {
@@ -26,7 +26,7 @@ export function puzzle(cfg) {
       BTN.reset[0] = x0; BTN.reset[2] = iw; BTN.reset[1] = CR[1] + CR[3] - 62; BTN.undo[0] = x0; BTN.undo[2] = iw; BTN.undo[1] = BTN.reset[1] - 60; SOLO[0] = x0; SOLO[2] = iw; SOLO[1] = BTN.reset[1]; }
     else { RG[0] = 6; RG[1] = TOP + 2; RG[2] = SW - 12; RG[3] = SH - TOP - BOT - 4; LAB[0] = SW / 2 - 104; LAB[1] = 4; LAB[2] = 208; LAB[3] = 50;
       BTN.prev[0] = 4; BTN.prev[1] = 4; BTN.next[0] = SW - 56; BTN.next[1] = 4; BTN.undo[0] = SW / 2 - 152; BTN.undo[1] = SH - 58; BTN.undo[2] = 144; BTN.reset[0] = SW / 2 + 8; BTN.reset[1] = SH - 58; BTN.reset[2] = 144; SOLO[0] = SW / 2 - 80; SOLO[1] = SH - 58; SOLO[2] = 160; }
-    GC = SW >= 560 ? 8 : 5; paper = null; }
+    GC = GC0 = SW >= 560 ? 8 : 5; paper = null; }
   function fit() {
     const bw = Math.floor(area.clientWidth), bh = Math.floor(area.clientHeight); if (!bw || !bh) return;
     const aw = app ? app.clientWidth : bw, ah = app ? app.clientHeight : bh;
@@ -55,7 +55,8 @@ export function puzzle(cfg) {
   const pm = () => (prog[mode] = prog[mode] || { done: [], cur: 0 });
   const unlocked = () => { const d = pm().done; return Math.min(cfg.count(mode) - 1, d.length ? Math.max(...d) + 1 : 0); };
   const total = () => Object.values(prog).reduce((a, p) => a + (p.done || []).length, 0);
-  function load(i) { lv = clamp(i, 0, cfg.count(mode) - 1); pm().cur = lv; Hub.set('prog', prog); s = cfg.level(mode, lv); hist = []; moves = 0; won = false; wonT = 0; ui = { t: 0, sel: null, mode, lv, flash: 0 }; P.clear(); }
+  let lt = 0, prevBt = 0, newBt = false; const mmss = (v) => Math.floor(v / 60) + ':' + String(Math.floor(v % 60)).padStart(2, '0');
+  function load(i) { lv = clamp(i, 0, cfg.count(mode) - 1); pm().cur = lv; Hub.set('prog', prog); s = cfg.level(mode, lv); hist = []; moves = 0; lt = 0; won = false; wonT = 0; ui = { t: 0, sel: null, mode, lv, flash: 0 }; P.clear(); }
   function go(m) {
     if (won || Hub.paused || m == null) return false;
     const n = cfg.apply(clone(s), m, ui); if (!n) return false;
@@ -66,7 +67,7 @@ export function puzzle(cfg) {
     return true;
   }
   function win() {
-    won = true; wonT = 0; const d = pm().done, first = !d.includes(lv); prevStars = stOf(lv); if (first) d.push(lv); wonStars = cfg.par ? starsOf(moves, cfg.par(s, mode, lv)) : 3; const st = pm().st || (pm().st = {}); st[lv] = Math.max(st[lv] || 0, wonStars); Hub.set('prog', prog);
+    won = true; wonT = 0; { const bt = pm().bt || (pm().bt = {}); prevBt = bt[lv] || 0; newBt = !prevBt || lt < prevBt; if (newBt) bt[lv] = Math.round(lt * 10) / 10; } /* [w21] thời gian giải + kỷ lục thời gian từng màn */ const d = pm().done, first = !d.includes(lv); prevStars = stOf(lv); if (first) d.push(lv); wonStars = cfg.par ? starsOf(moves, cfg.par(s, mode, lv)) : 3; const st = pm().st || (pm().st = {}); st[lv] = Math.max(st[lv] || 0, wonStars); Hub.set('prog', prog);
     Hub.sound.play('win'); Hub.vibrate(40); for (let k = 0; k < 5; k++) P.burst(rand(SW * 0.2, SW * 0.8), rand(SH * 0.25, SH * 0.6), PAL[k + 2], 16, 180, 240);
     Hub.saveScore(total());
     const ach = (id) => { if ((Hub.meta.achievements || []).some((a) => a.id === id)) Hub.unlock(id); }; // chỉ mở thành tích có khai báo
@@ -78,7 +79,8 @@ export function puzzle(cfg) {
   function restart() { load(lv); Hub.sound.play('click'); }
   function nav(d) { const n = lv + d; if (n < 0 || n >= cfg.count(mode)) return; if (d > 0 && n > unlocked()) { Hub.toast(T('Hoàn thành màn này để mở màn tiếp', 'Solve this level to unlock the next')); Hub.sound.play('error'); return; } load(n); Hub.sound.play('click'); }
   // Bảng chọn màn
-  const gGeo = () => { const n = cfg.count(mode), rows = Math.ceil(n / GC), gw = Math.min(SW - 16, 660), cs = Math.min(66, (gw - 28) / GC, (SH - 150) / rows), ox = (SW - cs * GC) / 2, oy = 96 + Math.max(0, (SH - 150 - rows * cs) / 2 - 10); return { n, rows, cs, ox, oy, gw }; };
+  const gGeo = () => { const n = cfg.count(mode), gw = Math.min(SW - 16, 660), fitC = (c) => Math.min(66, (gw - 28) / c, (SH - 150) / Math.ceil(n / c)); { let bc = GC0, bv = 0; for (let c = GC0; c <= 10; c++) { const v = fitC(c); if (v > bv + 0.5) { bv = v; bc = c; } } GC = bc; } // [w21] số cột tự chọn để ô màn to nhất (nhiều màn hơn)
+    const rows = Math.ceil(n / GC), cs = fitC(GC), ox = (SW - cs * GC) / 2, oy = 96 + Math.max(0, (SH - 150 - rows * cs) / 2 - 10); return { n, rows, cs, ox, oy, gw }; };
   function openGrid() { grid = true; gridT = 0; gcur = lv; Hub.sound.play('click'); }
   function gridTap(x, y) { const { n, cs, ox, oy } = gGeo(), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs), i = r * GC + c;
     if (c >= 0 && c < GC && r >= 0 && i < n && x - ox - c * cs > 3 && y - oy - r * cs > 3) { if (i > unlocked()) { Hub.sound.play('error'); Hub.toast(T('Hoàn thành màn trước để mở', 'Solve the previous level first')); return; } grid = false; load(i); Hub.sound.play('click'); return; }
@@ -140,7 +142,7 @@ export function puzzle(cfg) {
   function hintText(ctx) { if (!cfg.hint || won) return; const h = cfg.hint(s, mode); if (!h) return;
     if (!side) { ctx.font = '700 12px ' + FONT; const fs = Math.min(12, 12 * (SW - 20) / Math.max(1, ctx.measureText(h).width)); text(ctx, h, SW / 2, SH - BOT - 6, fs, '#8a83a8', 'center', 700); return; }
     ctx.font = '700 13px ' + FONT; const L = wrapT(ctx, h, CR[2] - 28).slice(0, 5), y0 = BTN.prev[1] + 104; L.forEach((l, k) => text(ctx, l, CR[0] + CR[2] / 2, y0 + k * 18, 13, '#6f6890', 'center', 700)); }
-  Hub.loop((dt) => { t += dt; gridT += dt; ui.t += dt; if (won) { const k0 = Math.floor((wonT - 0.25) / 0.2), k1 = Math.floor((wonT + dt - 0.25) / 0.2); if (k1 > k0 && k1 >= 0 && k1 < wonStars && cfg.par) Hub.sound.tone(660 + k1 * 220, 0.12, 'triangle', 0.14); } ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); if (rip.t < 1) rip.t += dt; },
+  Hub.loop((dt) => { t += dt; gridT += dt; ui.t += dt; if (!won && !grid && moves > 0 && !Hub.paused) lt += dt; if (won) { const k0 = Math.floor((wonT - 0.25) / 0.2), k1 = Math.floor((wonT + dt - 0.25) / 0.2); if (k1 > k0 && k1 >= 0 && k1 < wonStars && cfg.par) Hub.sound.tone(660 + k1 * 220, 0.12, 'triangle', 0.14); } ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); if (rip.t < 1) rip.t += dt; },
     () => { if (!cv.width) return; ctx.setTransform(pxK, 0, 0, pxK, 0, 0);
       if (!paper) paper = paperBg(); ctx.drawImage(paper, 0, 0, SW, SH);
       // thanh điều khiển (trên/dưới khi dọc, cột phải khi ngang)
@@ -152,7 +154,7 @@ export function puzzle(cfg) {
         const gx = px + 12, gy = py + ph / 2 - 6; ctx.fillStyle = '#7b68c8'; for (let q = 0; q < 4; q++) { ctx.beginPath(); ctx.roundRect(gx + (q % 2) * 7, gy + (q >> 1) * 7, 5.5, 5.5, 1.5); ctx.fill(); }
         text(ctx, lab, side ? cx : SW / 2 + 6, py + ph / 2 + fs * 0.36, fs, '#352d5c', 'center', 900); }
       const done = pm().done.includes(lv), sv = stOf(lv);
-      { const ln = T('Số nước: ', 'Moves: ') + moves + (cfg.par ? T(' · chuẩn ', ' · par ') + cfg.par(s, mode, lv) : ''), mx = side ? CR[0] + CR[2] / 2 : SW / 2, my = side ? BTN.prev[1] + 30 : 53, fz = side ? 13 : 11.5; ctx.font = '700 ' + fz + 'px ' + FONT; const lw = ctx.measureText(ln).width, sw = done && cfg.par ? 40 : 0;
+      { const ln = T('Số nước: ', 'Moves: ') + moves + (cfg.par ? T(' · chuẩn ', ' · par ') + cfg.par(s, mode, lv) : '') + ' · ⏱ ' + mmss(lt), mx = side ? CR[0] + CR[2] / 2 : SW / 2, my = side ? BTN.prev[1] + 30 : 53, fz = side ? 13 : 11.5; ctx.font = '700 ' + fz + 'px ' + FONT; const lw = ctx.measureText(ln).width, sw = done && cfg.par ? 40 : 0;
         if (side) { if (cfg.par) for (let q = 0; q < 3; q++) star(ctx, mx + (q - 1) * 22, my - 6, 8.5, q < sv ? '#f2c14e' : '#e4ddf0', q < sv ? '#d69a1c' : '#d6cde8'); else { const nd = pm().done.length; text(ctx, (done ? '✓ ' : '') + nd + ' / ' + n + T(' đã giải', ' solved'), mx, my, 12.5, done ? '#3fb47a' : '#8a83a8', 'center', 900); }
           text(ctx, ln, mx, my + 44, Math.min(fz, fz * (CR[2] - 24) / Math.max(1, lw)), done ? '#3fb47a' : '#6f6890', 'center', 800); }
         else { text(ctx, ln, mx - sw / 2, my, fz, done ? '#3fb47a' : '#8a83a8', 'center', 700); if (sw) for (let q = 0; q < 3; q++) star(ctx, mx + lw / 2 - sw / 2 + 10 + q * 12, my - 4, 5, q < sv ? '#f2c14e' : '#ddd5ea'); } }
@@ -162,13 +164,13 @@ export function puzzle(cfg) {
       hintText(ctx);
       P.draw(ctx); if (rip.t < 0.35) { const k = rip.t / 0.35; ctx.strokeStyle = 'rgba(108,88,191,' + (0.45 * (1 - k)).toFixed(3) + ')'; ctx.lineWidth = 3 * (1 - k) + 1; ctx.beginPath(); ctx.arc(rip.x, rip.y, 8 + k * 22, 0, 6.2832); ctx.stroke(); }
       if (won) { const a = Math.min(1, wonT * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(53,45,92,.3)'; ctx.fillRect(0, 0, SW, SH);
-        const sk = 1 - Math.pow(1 - a, 3), ph = cfg.par ? 196 : 152, cx = SW / 2, py = SH / 2 - ph / 2 + (1 - sk) * 24;
+        const sk = 1 - Math.pow(1 - a, 3), ph = cfg.par ? 208 : 166, cx = SW / 2, py = SH / 2 - ph / 2 + (1 - sk) * 24;
         ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.3)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, cx - 150, py, 300, ph, 24, '#fff'); ctx.restore();
         { const hg = ctx.createLinearGradient(0, py, 0, py + 60); hg.addColorStop(0, '#efe9ff'); hg.addColorStop(1, 'rgba(239,233,255,0)'); ctx.fillStyle = hg; ctx.beginPath(); ctx.roundRect(cx - 150, py, 300, 60, [24, 24, 0, 0]); ctx.fill(); }
-        let yy = py + 42; text(ctx, T('Hoàn thành!', 'Solved!'), cx, yy, 24, '#2b2148', 'center', 900);
-        if (cfg.par) { yy += 44; for (let q = 0; q < 3; q++) { const tq = wonT - 0.25 - q * 0.2, on = q < wonStars && tq > 0, pop = on ? 1 + Math.max(0, 0.35 - tq) * 1.6 : 1, r = (q === 1 ? 22 : 18) * (on ? Math.min(pop, 1.5) : 1); star(ctx, cx + (q - 1) * 52, yy - (q === 1 ? 6 : 0), r, on ? '#f2c14e' : '#ebe6f3', on ? '#d69a1c' : '#ddd5ea'); } yy += 34;
+        let yy = py + 42; text(ctx, T('Hoàn thành!', 'Solved!'), cx, yy, 24, '#2b2148', 'center', 900); text(ctx, '⏱ ' + mmss(lt) + (newBt && prevBt ? T(' · kỷ lục mới!', ' · new best!') : prevBt ? T(' · kỷ lục ', ' · best ') + mmss(prevBt) : ''), cx, yy + 19, 12, newBt && prevBt ? '#c98a1e' : '#8a83a8', 'center', 800);
+        if (cfg.par) { yy += 56; for (let q = 0; q < 3; q++) { const tq = wonT - 0.25 - q * 0.2, on = q < wonStars && tq > 0, pop = on ? 1 + Math.max(0, 0.35 - tq) * 1.6 : 1, r = (q === 1 ? 22 : 18) * (on ? Math.min(pop, 1.5) : 1); star(ctx, cx + (q - 1) * 52, yy - (q === 1 ? 6 : 0), r, on ? '#f2c14e' : '#ebe6f3', on ? '#d69a1c' : '#ddd5ea'); } yy += 34;
           const par = cfg.par(s, mode, lv), ln = moves + T(' nước · chuẩn ', ' moves · par ') + par + (wonStars < 3 ? T(' – thử lại để lấy 3 sao', ' – retry for 3 stars') : ''); ctx.font = '700 12.5px ' + FONT; text(ctx, ln, cx, yy, Math.min(12.5, 12.5 * 280 / Math.max(1, ctx.measureText(ln).width)), '#655e85', 'center', 700); if (wonStars > prevStars && prevStars > 0) text(ctx, T('Phá kỷ lục sao!', 'Star record!'), cx, yy + 18, 12, '#c98a1e', 'center', 900); yy += 10; }
-        else { yy += 30; text(ctx, moves + T(' nước', ' moves'), cx, yy, 14, '#655e85', 'center', 700); }
+        else { yy += 42; text(ctx, moves + T(' nước', ' moves'), cx, yy, 14, '#655e85', 'center', 700); }
         const by = py + ph - 62; WRB[0] = cx - 128; WRB[1] = by; WNB[0] = cx - 68; WNB[1] = by;
         panel(ctx, WRB[0], by, WRB[2], 46, 23, '#ece6fb'); ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(WRB[0] + 25, by + 23, 8.5, -2.6, 2.2); ctx.stroke(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(WRB[0] + 12, by + 12); ctx.lineTo(WRB[0] + 20, by + 17); ctx.lineTo(WRB[0] + 12, by + 23); ctx.fill();
         const pulse = wonT > 0.8 ? Math.sin(wonT * 4) * 0.5 + 0.5 : 0; ctx.fillStyle = 'rgba(108,88,191,' + (0.18 * pulse).toFixed(3) + ')'; ctx.beginPath(); ctx.roundRect(WNB[0] - 4 * pulse, by - 4 * pulse, WNB[2] + 8 * pulse, 46 + 8 * pulse, 27); ctx.fill();

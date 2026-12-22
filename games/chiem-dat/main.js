@@ -1,8 +1,8 @@
 // Chiếm Đất – rời vùng đất của mình vẽ một vòng rồi quay về để chiếm trọn phần bên trong. Cắt đuôi đối thủ để hạ gục, nhưng giữ đuôi mình cẩn thận!
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
 let W = 360, H = 600; const N = 50, CS = 16, STEP = 0.115, WIN = 0.5;
-const COLS = [['#7b68c8', '#c9bff0', '#a99be0'], ['#e8536f', '#f8c1cc', '#f08ea0'], ['#3fb47a', '#bfe8d1', '#86d1a8'], ['#f29c3c', '#fbd9b0', '#f6bb76']];
-const NAMES = [['Bạn', 'You'], ['Hồng', 'Rose'], ['Lá', 'Leaf'], ['Cam', 'Amber']];
+const COLS = [['#7b68c8', '#c9bff0', '#a99be0'], ['#e8536f', '#f8c1cc', '#f08ea0'], ['#3fb47a', '#bfe8d1', '#86d1a8'], ['#f29c3c', '#fbd9b0', '#f6bb76'], ['#3a8fd6', '#bcdcf5', '#7db8e8'], ['#c2549e', '#f1c3e2', '#de8cc3']];
+const NAMES = [['Bạn', 'You'], ['Hồng', 'Rose'], ['Lá', 'Leaf'], ['Cam', 'Amber'], ['Biển', 'Sea'], ['Mận', 'Plum']];
 const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
 function home(g, u) { for (let tries = 0; tries < 200; tries++) { const x = 3 + Math.floor(Math.random() * (N - 6)), y = 3 + Math.floor(Math.random() * (N - 6)); let ok = true; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (g.own[(y + dy) * N + x + dx]) ok = false; if (!ok && tries < 150) continue;
   const rr = u.rad || 1; for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < N) g.own[Y * N + X] = u.id + 1; } Object.assign(u, { x, y, px: x, py: y, alive: true, dir: Math.floor(Math.random() * 4), next: null, out: 0, plan: 0 }); return; } }
@@ -22,6 +22,8 @@ function botTurn(g, u) { // AI đơn giản: ra ngoài vài bước, rẽ, rồi
   if (g.smart) for (const v of g.units) if (v !== u && v.alive && Math.abs(v.x - u.x) + Math.abs(v.y - u.y) < 7 && u.out > 2) u.out = Math.max(u.out, u.plan * 2 + 1); // máy khó: thấy địch gần là rút về
   if (u.out === u.plan || u.out === u.plan * 2) want = (u.dir + (Math.random() < 0.5 ? 1 : 3)) % 4;
   if (u.out > u.plan * 2) { let bx = u.x, by = u.y, bd = 1e9; for (let i = 0; i < N * N; i += 3) if (g.own[i] === id) { const d = Math.abs(i % N - u.x) + Math.abs(((i / N) | 0) - u.y); if (d < bd) { bd = d; bx = i % N; by = (i / N) | 0; } } const opts = [0, 1, 2, 3].filter(safe).sort((a, b) => (Math.abs(u.x + DX[a] - bx) + Math.abs(u.y + DY[a] - by)) - (Math.abs(u.x + DX[b] - bx) + Math.abs(u.y + DY[b] - by))); if (opts.length) want = opts[0]; }
+  // [w21] Siêu khó: máy săn đuôi người chơi khi bạn đi xa đất nhà (trong bán kính 10 ô)
+  if (g.hunt && u.id) { const me = g.units[0]; if (me.alive && Math.abs(me.x - u.x) + Math.abs(me.y - u.y) < 14) { let tx = -1, ty = -1, td = 11; for (let i = 0; i < N * N; i++) if (g.tr[i] === 1) { const d = Math.abs(i % N - u.x) + Math.abs(((i / N) | 0) - u.y); if (d < td) { td = d; tx = i % N; ty = (i / N) | 0; } } if (tx >= 0) { const opts = [0, 1, 2, 3].filter(safe).sort((a, b) => (Math.abs(u.x + DX[a] - tx) + Math.abs(u.y + DY[a] - ty)) - (Math.abs(u.x + DX[b] - tx) + Math.abs(u.y + DY[b] - ty))); if (opts.length) want = opts[0]; } } }
   // né đuôi người chơi thì không, nhưng thích cắt đuôi nếu ngay cạnh
   for (let d = 0; d < 4; d++) { const X = u.x + DX[d], Y = u.y + DY[d]; if (X >= 0 && Y >= 0 && X < N && Y < N && g.tr[Y * N + X] && g.tr[Y * N + X] !== id && d !== (u.dir + 2) % 4 && Math.random() < 0.7) want = d; }
   if (!safe(want)) { const ds = [0, 1, 2, 3].filter(safe); want = ds.length ? pick(ds) : want; } u.dir = want; }
@@ -29,10 +31,10 @@ arcade({
   fluid: { minH: 460, maxW: 640, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['home', '🏡', 'Đất tổ', 'Homestead', 'Vùng đất khởi đầu rộng hơn', 'Bigger starting land', 2, 80], ['shield', '🛡️', 'Khiên đuôi', 'Trail shield', 'Thoát chết 1 lần khi bị cắt đuôi', 'Survive one trail cut', 2, 200], ['fast', '👟', 'Lướt nhanh', 'Quick feet', 'Di chuyển nhanh hơn 6%', 'Move 6% faster', 2, 120]],
   coins: (score) => score / 20,
-  W, H, modes: [['easy', 'Dễ (2 máy)', 'Easy (2 bots)'], ['hard', 'Khó (3 máy)', 'Hard (3 bots)']],
+  W, H, modes: [['easy', 'Dễ (2 máy)', 'Easy (2 bots)'], ['hard', 'Khó (3 máy)', 'Hard (3 bots)'], ['expert', 'Siêu khó (5 máy săn)', 'Expert (5 hunters)']],
   sub: () => T('Vuốt hoặc dùng mũi tên để đổi hướng', 'Swipe or use the arrow keys to turn'),
-  init(mode, api) { const g = { smart: mode === 'hard', shield: api.perk('shield'), fast: 1 - api.perk('fast') * 0.06, own: new Uint8Array(N * N), tr: new Uint8Array(N * N), units: [], acc: 0, cx: 0, cy: 0, t: 0, kos: 0, pendingKill: [], best: 0, sw: null };
-    const n = mode === 'hard' ? 4 : 3; for (let i = 0; i < n; i++) { const u = { id: i, rad: i ? 1 : 1 + api.perk('home') }; g.units.push(u); home(g, u); } const me = g.units[0], dx = N / 2 - me.x, dy = N / 2 - me.y; me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); g.cx = g.units[0].x - W / CS / 2; g.cy = g.units[0].y - H / CS / 2; return g; },
+  init(mode, api) { const g = { smart: mode !== 'easy', hunt: mode === 'expert', shield: api.perk('shield'), fast: 1 - api.perk('fast') * 0.06, own: new Uint8Array(N * N), tr: new Uint8Array(N * N), units: [], acc: 0, cx: 0, cy: 0, t: 0, kos: 0, pendingKill: [], best: 0, sw: null };
+    const n = mode === 'expert' ? 6 : mode === 'hard' ? 4 : 3; for (let i = 0; i < n; i++) { const u = { id: i, rad: i ? 1 : 1 + api.perk('home') }; g.units.push(u); home(g, u); } const me = g.units[0], dx = N / 2 - me.x, dy = N / 2 - me.y; me.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); g.cx = g.units[0].x - W / CS / 2; g.cy = g.units[0].y - H / CS / 2; return g; },
   down(x, y, g) { g.sw = [x, y]; },
   move(x, y, d, g) { if (!d || !g.sw) return; const dx = x - g.sw[0], dy = y - g.sw[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return; const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : (dy > 0 ? 1 : 3); g.units[0].next = dir; g.sw = [x, y]; },
   up(x, y, g) { g.sw = null; },
