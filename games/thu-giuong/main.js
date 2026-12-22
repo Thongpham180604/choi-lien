@@ -32,7 +32,7 @@ class App {
     this.touchRoot = document.createElement('div'); this.touchRoot.className = 'touch'; this.uiRoot.appendChild(this.touchRoot);
     this.viewRoot = document.createElement('div'); this.viewRoot.className = 'views'; this.uiRoot.appendChild(this.viewRoot);
     this.ui = new UI(this.uiRoot, this);
-    this.input = new Input(this.touchRoot, this.cv, { onUnlock: () => this.onUnlock(), safe: () => this.safe(), autoJump: () => this.prof.set.autoJump, autoSprint: () => this.prof.set.autoSprint, haptic: () => Hub.vibrate(6) });
+    this.input = new Input(this.touchRoot, this.cv, { onUnlock: () => this.onUnlock(), safe: () => this.safe(), autoJump: () => this.prof.set.autoJump, autoSprint: () => this.prof.set.autoSprint, haptic: () => Hub.vibrate(6), onTap: (i, nx, ny) => this.onTap(i, nx, ny) }); // [tgplay]
     this.applySettings();
     this.dpr = 1; this.resScale = 1; this.ft = 16; this.slowT = 0;
     this.resize(); OR().onChange(() => this.resize()); addEventListener('resize', () => this.resize());
@@ -344,16 +344,34 @@ class App {
     // bấm nhanh (chạm) = 1 nhịp tấn công
     for (const p of this.humans) { if (p.tapN > 0) { p.ctl.attack = true; p.tapN--; if (!p.tapN) p.tapRel = 1; } else if (p.tapRel) { p.ctl.attack = this.input.ctl[p.human].attack; p.tapRel = 0; } }
   }
+  // [tgplay] chạm nhanh vào vùng nhìn (cảm ứng): cầm khối / bẫy / thuốc nổ → đặt vào đúng chỗ chạm (góc nhìn thứ nhất) hoặc tâm ngắm; còn lại → đánh
+  onTap(i, nx, ny) {
+    const p = this.humans[i], g = this.game; if (!p || !g || !p.alive || (this.shops[i] && this.shops[i].open)) return false;
+    const it = g.heldItem(p); if (!(it.kind === 'block' || it.kind === 'trap' || it.kind === 'tnt')) return false;
+    let aim = null; const cm = this.cams[i], R = this.rects[i];
+    if (cm && cm.mode === 0 && R) {
+      const f = Math.tan((cm.fov * (cm.fovK || 1) * Math.PI / 180) / 2), a = nx * f * (R.w / R.h), b = ny * f;
+      const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), cpt = Math.cos(p.pitch), spt = Math.sin(p.pitch);
+      const fx = -sy * cpt, fy = spt, fz = -cy * cpt, rx = cy, rz = -sy, ux = -sy * -spt, uy = cpt, uz = -cy * -spt; // trước / phải / lên
+      const dx = fx + rx * a + ux * b, dy = fy + uy * b, dz = fz + rz * a + uz * b, l = Math.hypot(dx, dy, dz);
+      aim = [dx / l, dy / l, dz / l];
+      // chạm trúng kẻ địch trong tầm với → đánh thay vì đặt khối
+      const o = g.eye(p); const e = g.rayEnt(o, aim, g.reachOf(p, it) + 0.4, p.team, 0.2, p); const bl = g.world.ray(o[0], o[1], o[2], aim[0], aim[1], aim[2], 6);
+      if (e && (!bl || e.t < bl.t)) return false;
+    }
+    this.input.use(i, aim); return true;
+  }
   applyInput(dt) {
     this.input.poll(dt);
     this.humans.forEach((p, i) => {
       const c = this.input.ctl[i]; const shop = this.shops[i] && this.shops[i].open;
       if (p.alive) { p.yaw -= c.lx; p.pitch = clamp(p.pitch - c.ly, -1.55, 1.55); }
       c.lx = 0; c.ly = 0;
-      const pc = p.ctl; pc.mx = shop ? 0 : c.mx; pc.mz = shop ? 0 : c.mz; pc.jump = !shop && c.jump; pc.sneak = c.sneak; pc.sprint = c.sprint; if (!p.tapN) pc.attack = !shop && c.attack; pc.use = !shop && c.use; pc.clicks = (pc.clicks || 0) + (shop || !p.alive ? 0 : c.clicks); c.clicks = 0; /* [combat] */ pc.autoJump = c.autoJump && this.prof.set.autoJump;
+      const pc = p.ctl; pc.mx = shop ? 0 : c.mx; pc.mz = shop ? 0 : c.mz; pc.jump = !shop && c.jump; pc.sneak = c.sneak; pc.sprint = c.sprint; if (!p.tapN) pc.attack = !shop && c.attack; pc.use = !shop && c.use; pc.clicks = (pc.clicks || 0) + (shop || !p.alive ? 0 : c.clicks); c.clicks = 0; /* [combat] */ pc.uses = (pc.uses || 0) + (shop || !p.alive ? 0 : c.uses); if (c.uses && c.aim) pc.aim = c.aim; c.uses = 0; c.aim = null; /* [tgplay] cú bấm nút phụ + hướng chạm */ pc.autoJump = c.autoJump && this.prof.set.autoJump;
       // cảm ứng: đang giữ ▣ với khối trên tay thì không bước hụt khỏi mép (bắc cầu an toàn, khối đặt xong mới đi tiếp)
       pc.edge = !!(p.assist && pc.use && p.onGround && p.alive && this.game.heldItem(p).kind === 'block');
       if (c.sel != null) { this.selectSlot(i, c.sel); c.sel = null; }
+      if (this.input.touchOn) { const it = this.game.heldItem(p), k = it.kind; this.input.setUse(i, k === 'block' || k === 'trap' || k === 'tnt' ? 'place' : k === 'melee' && it.slot === 'sword' ? 'block' : k === 'bow' || k === 'xbow' ? 'aim' : k === 'potion' ? 'drink' : 'use'); } // [tgplay]
       for (const a of c.act) {
         if (a === 'next' || a === 'prev') { this.selectSlot(i, (p.sel + (a === 'next' ? 1 : 8)) % 9); }
         else if (a === 'cam') { this.cams[i].mode = (this.cams[i].mode + 1) % 3; }
@@ -579,7 +597,7 @@ class App {
     if (v.p && v.p.alive && this.state === 'match') {
       const it = g.heldItem(v.p); const o = g.eye(v.p), dl = g.look(v.p); const h = g.world.ray(o[0], o[1], o[2], dl[0], dl[1], dl[2], 4.6 + (v.p.assist ? 0.5 : 0));
       if (h && h.b !== B.BED) { r.model({ tint: [0, 0, 0, 0], alpha: 0.85 }); trs(M, h.x, h.y, h.z, 0, 0, 0, 1, (BLOCKS[h.b].low || 1), 1); r.draw(S.outline, M, r.atlas); }
-      else if (!h && (it.kind === 'block') && v.p.assist) { const a = g.assistPlace(v.p); if (a && g.canPlaceAt(a.x, a.y, a.z, v.p)) { gl.enable(gl.BLEND); gl.depthMask(false); r.model({ alpha: 0.35, tint: [1, 1, 1, 0.3] }); trs(M, a.x + 0.5, a.y + 0.5, a.z + 0.5, 0, 0, 0, 1, 1, 1); const b = it.block === 'team' ? woolOf(v.p.team) : it.block; r.draw(S.block(b), M, r.atlas); gl.depthMask(true); gl.disable(gl.BLEND); } }
+      else if ((it.kind === 'block') && v.p.assist) { const a = g.placeCell(v.p); if (a && a.assisted) { /* [tgplay] xem trước = đúng ô sẽ đặt */ gl.enable(gl.BLEND); gl.depthMask(false); r.model({ alpha: 0.35, tint: [1, 1, 1, 0.3] }); trs(M, a.x + 0.5, a.y + 0.5, a.z + 0.5, 0, 0, 0, 1, 1, 1); const b = it.block === 'team' ? woolOf(v.p.team) : it.block; r.draw(S.block(b), M, r.atlas); gl.depthMask(true); gl.disable(gl.BLEND); } }
     }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     for (const p of g.players) { if (!p.mine || !p.alive) continue; const st = Math.min(7, Math.floor(p.mine.prog * 8)); r.model({ tint: [0, 0, 0, 0], alpha: 0.9, emis: 0 }); trs(M, p.mine.x + 0.5, p.mine.y + 0.5, p.mine.z + 0.5, 0, 0, 0, 1, 1, 1); r.draw(S.cracks[st], M, r.atlas); }
