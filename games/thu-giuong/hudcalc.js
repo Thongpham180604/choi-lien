@@ -12,8 +12,9 @@ export const heartSlots = (maxHp) => Math.max(1, Math.min(HEARTS, Math.ceil((max
 // điểm giáp 0..20 từ mức giảm sát thương thật (giáp đang mặc + nâng cấp đội "Giáp gia cố", bị "phá giáp" thì giảm nửa) – dùng chung mọi loại giáp có trong ARMOR
 export function armorPoints(armorRow, protLv = 0, sunder = false) {
   if (!armorRow) return 0;
-  let red = (armorRow.pts != null ? armorRow.pts / 40 : armorRow.red || 0) + (protLv || 0) * 0.06; if (sunder) red *= 0.5;
-  return Math.max(0, Math.min(20, Math.round(red * 40)));
+  const K = 100 / 3; // giáp hắc ngọc (giảm 60%) = đủ 10 biểu tượng
+  let red = (armorRow.pts != null ? armorRow.pts / K : armorRow.red || 0) + (protLv || 0) * 0.06; if (sunder) red *= 0.5;
+  return Math.max(0, Math.min(20, Math.round(red * K)));
 }
 // hàng giáp: 'f' | 'h' | '' cho 10 biểu tượng
 export const armorRow = (pts) => heartRow(pts);
