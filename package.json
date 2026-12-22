@@ -2,7 +2,7 @@
   "name": "gamegame",
   "version": "1.0.0",
   "private": true,
-  "description": "GameGame – web tổng hợp game nhỏ, tĩnh hoàn toàn, chạy trên Netlify",
+  "description": "GameGame – web tổng hợp game nhỏ, tĩnh (chơi offline), chơi online qua một Netlify Function nhỏ",
   "type": "module",
   "license": "UNLICENSED",
   "engines": { "node": ">=18" },
@@ -10,6 +10,10 @@
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.js",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs",
-    "zip": "bash scripts/package.sh"
+    "zip": "bash scripts/package.sh",
+    "netdev": "node scripts/build.mjs && node scripts/netdev.mjs"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
   }
 }

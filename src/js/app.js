@@ -820,6 +820,14 @@
   window.addEventListener('hashchange', function () { closeMenu(true); });
   try { new MutationObserver(syncSw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* */ }
   var PAGES = { 'thanh-tich': 'achievements', 'thong-ke': 'stats', 'cai-dat': 'settings', 'gioi-thieu': 'about', 'giay-phep': 'licenses', 'rieng-tu': 'privacy', 'ho-so': 'profile', 'yeu-thich': 'favorites' }; // [w15-pages] +ho-so, yeu-thich
+  var netRoom = null, netMock = /(?:^|[?&])netmock=1(?:&|$)/.test(location.search);
+  // [w22] tham số cho khung game: ?room=MÃ (vào phòng từ link mời, dùng một lần) và ?netmock=1 (thử chơi online không cần máy chủ)
+  function netQuery(slug) {
+    var q = [];
+    if (netRoom && netRoom.slug === slug) { q.push('room=' + netRoom.code); netRoom = null; }
+    if (netMock) q.push('netmock=1');
+    return q.length ? '?' + q.join('&') : '';
+  }
   function route(forced) {
     var nh = forced || location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#', wasGame = /^#\/g\//.test(prevHash);
     backHome = /^#\/g\//.test(nh) && wasHome; prevHash = nh;
@@ -827,6 +835,13 @@
     var h = nh.replace(/^#\/?/, ''), qi = h.indexOf('?'), qs = qi >= 0 ? h.slice(qi + 1) : '';
     if (qi >= 0) h = h.slice(0, qi);
     var parts = h.split('/');
+    // [w22] link mời chơi online: #/g/<game>?room=MÃ → nhớ mã để đưa vào khung game, rồi bỏ ?room khỏi địa chỉ (giữ nguyên mọi so sánh '#/g/<game>')
+    if (parts[0] === 'g' && qs) {
+      var nm = /(?:^|&)netmock=1(?:&|$)/.test(qs), rq = /(?:^|&)room=([A-Za-z0-9]{6})(?:&|$)/.exec(qs);
+      if (nm) netMock = true;
+      if (rq) netRoom = { slug: parts[1], code: rq[1].toUpperCase() };
+      if (nm || rq) { nh = '#/g/' + parts[1]; prevHash = nh; try { history.replaceState(history.state, '', location.pathname + location.search + nh); } catch (e) { /* */ } }
+    }
     currentSlug = null; frameEl = null;
     main.onclick = main.onchange = null;
     clearInterval(heroTimer); spClose(); pvHide(true);
@@ -911,7 +926,7 @@
     main: main, ui: ui, send: send, syncChrome: syncChrome, openMenu: openMenu, setLang: setLang, setTheme: setTheme, loadEn: loadEn, rm: rm, smooth: smooth, morphFrom: morphFrom,
     // [w15-game] dùng cho play.js
     pinTop: pinTop, unpin: function () { pinT = 0; }, focusFrame: focusFrame, pushGuard: pushGuard, goHome: goHome, coarse: coarse, artSet: artSet, logoDuo: logoDuo, premMeta: premMeta, achGot: achGot, need: need,
-    frame: function (f) { if (f !== undefined) frameEl = f; return frameEl; }, play: null, view: function () { return viewEl && viewEl.isConnected ? viewEl : main; },
+    frame: function (f) { if (f !== undefined) frameEl = f; return frameEl; }, netq: netQuery, play: null, view: function () { return viewEl && viewEl.isConnected ? viewEl : main; },
     games: function () { return GAMES; }, by: function () { return BY; }, cur: function () { return currentSlug; }, ver: function () { return VERSION; }, total: function () { return TOTAL_SIZE; },
     pages: null
   };

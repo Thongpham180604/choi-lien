@@ -2,7 +2,7 @@
    Dùng: <script src="../../js/core.js"></script><script src="../../sdk/hub.js"></script>
    API chính: Hub.on, Hub.started, Hub.loop, Hub.fitCanvas, Hub.sound, Hub.music, Hub.vibrate,
    Hub.saveScore, Hub.best, Hub.unlock, Hub.save, Hub.load, Hub.clearSave, Hub.settings, Hub.daily,
-   Hub.gameOver, Hub.input, Hub.toast, Hub.share, Hub.t */
+   Hub.gameOver, Hub.input, Hub.toast, Hub.share, Hub.t, Hub.net (chơi online – xem sdk/net.js) */
 (function (root) {
   'use strict';
   var Core = root.HubCore;
@@ -125,6 +125,7 @@
   // ---------- Tạm dừng / tiếp tục ----------
   function pause(silent) {
     if (paused || gameIsOver) return;
+    if (overlay && overlay.classList.contains('hub-net-ov')) return; // [w22] sảnh chờ online đang mở (vd. vừa sang Zalo gửi mã): không đè thẻ tạm dừng
     paused = true;
     emit('pause');
     music.duck(true);
@@ -749,6 +750,44 @@
     if (HP && HP.focus) HP.focus = guard(HP.focus);
   }
 
+  // ---------- [w22] Chơi online mỗi người một máy (Hub.net) ----------
+  // Phần lớn mã nằm ở sdk/net.js, chỉ tải khi cần (game gọi Hub.net.lobby() hoặc mở link mời ?room=MÃ).
+  // ?netmock=1: thử không cần máy chủ (BroadcastChannel giữa các thẻ cùng trình duyệt).
+  var net = (function () {
+    var qs = {}; try { root.location.search.replace(/^\?/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (kv) qs[decodeURIComponent(i < 0 ? kv : kv.slice(0, i))] = i < 0 ? '' : decodeURIComponent(kv.slice(i + 1)); }); } catch (e) { /* */ }
+    var mock = qs.netmock === '1', impl = null, loading = null;
+    function supported() {
+      if (mock) return !!root.BroadcastChannel;
+      return !!(root.RTCPeerConnection && root.fetch && root.Promise && navigator.onLine !== false && /^https?:$/.test(root.location.protocol));
+    }
+    function load() {
+      if (impl) return Promise.resolve(impl);
+      if (!loading) loading = new Promise(function (res, rej) {
+        var sc = doc.createElement('script');
+        sc.src = '../../sdk/net.js';
+        sc.onload = function () {
+          try { impl = root.HubNetImpl({ t: t, esc: esc, icon: icon, icons: ICONS, Core: Core, slug: slug, inFrame: inFrame, mock: mock, gameName: gameName, sound: sound, toast: toast, emit: emit, error: reportError, showOverlay: showOverlay, closeOverlay: closeOverlay }); res(impl); } catch (e) { rej(e); }
+        };
+        sc.onerror = function () { loading = null; rej(new Error('net.js')); };
+        (doc.head || doc.documentElement).appendChild(sc);
+      });
+      return loading;
+    }
+    function fail() { toast(t('Không tải được phần chơi online – kiểm tra mạng rồi thử lại.', 'Could not load online play – check your connection.'), 3600); return null; }
+    var code = String(qs.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    if (code.length === 6 && supported()) ready(function () { setTimeout(function () { load().then(function (i) { i.autoJoin(code); }, fail); }, 0); });
+    return {
+      get supported() { return supported(); },
+      get room() { return impl ? impl.room : null; },
+      get mock() { return mock; },
+      lobby: function (o) {
+        if (!supported()) { toast(navigator.onLine === false ? t('Cần có mạng để chơi online.', 'You need to be online to play online.') : t('Trình duyệt này chưa hỗ trợ chơi online.', 'This browser does not support online play.'), 3200); return Promise.resolve(null); }
+        return load().then(function (i) { return i.lobby(o || {}); }, fail);
+      },
+      _impl: function () { return load(); }
+    };
+  })();
+
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
     form: form, on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
@@ -765,7 +804,7 @@
     get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
     set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
     daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
-    error: reportError, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 }
+    error: reportError, net: net, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 }
   };
   post('ready');
 })(window);

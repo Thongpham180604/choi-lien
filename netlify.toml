@@ -1,4 +1,6 @@
-# Chơi Liền – cấu hình Netlify. Web tĩnh hoàn toàn: KHÔNG dùng Netlify Functions / Edge Functions.
+# Chơi Liền – cấu hình Netlify. Web tĩnh (chơi offline được); riêng chơi online mỗi người một máy dùng MỘT Netlify Function
+# nhỏ (netlify/functions/net.mjs + Netlify Blobs) chỉ để hai máy tìm nhau – nước đi đi thẳng giữa hai máy (WebRTC).
+# CSP connect-src 'self' đã đủ cho /.netlify/functions/net; WebRTC (STUN công cộng) không bị CSP chặn.
 [build]
   command = "node scripts/build.mjs"
   publish = "dist"
@@ -7,6 +9,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 # Header bảo mật cho mọi trang
 [[headers]]

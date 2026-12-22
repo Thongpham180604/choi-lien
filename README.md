@@ -2,7 +2,7 @@
 
 Mở link là chơi ngay: không cài đặt, không đăng ký, không quảng cáo, không theo dõi. Chơi được trên điện thoại, máy tính và cả khi mất mạng (PWA).
 
-Web **tĩnh hoàn toàn**: không máy chủ, không Netlify Functions. Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
+Web **tĩnh**, chơi được cả khi mất mạng. Riêng **chơi online mỗi người một máy** dùng một Netlify Function nhỏ để hai máy tìm nhau (xem [Chơi online](#chơi-online-mỗi-người-một-máy)). Mọi game, hình và âm thanh đều tự làm (SVG/Canvas, Web Audio API). Phông chữ Be Vietnam Pro (OFL 1.1) được nhúng sẵn.
 
 ## Game hiện có (227 game)
 
@@ -281,6 +281,9 @@ src/                 Cổng game (trang chủ, trang game, cài đặt, PWA)
 games/<ten-game>/    Mỗi game một thư mục độc lập
 scripts/build.mjs    Dựng dist/ (gắn mã băm, sinh games.json, service worker, kiểm tra dung lượng)
 scripts/serve.mjs    Máy chủ thử trên máy
+scripts/netdev.mjs   Máy chủ thử chơi online (dist/ + API mai mối trong bộ nhớ)
+netlify/functions/   Netlify Function net.mjs: máy chủ mai mối cho chơi online (lưu bằng Netlify Blobs)
+netlify/lib/         Logic mai mối dùng chung (signal.mjs)
 scripts/package.sh   Tạo source.zip và dist.zip
 tests/               Kiểm thử tự động (node --test)
 netlify.toml         Cấu hình Netlify: header bảo mật, cache, bỏ qua lần dựng không cần thiết
@@ -294,6 +297,7 @@ Cần Node.js 18 trở lên, **không cần cài thư viện nào**.
 npm run dev      # dựng dist/ rồi mở http://localhost:8080
 npm test         # chạy kiểm thử tự động
 npm run zip      # tạo source.zip và dist.zip
+npm run netdev   # dựng dist/ rồi mở máy chủ thử CÓ chơi online: http://localhost:8080
 ```
 
 ## Thêm game mới
@@ -364,10 +368,41 @@ Thêm game = thêm một thư mục, **không phải sửa mã cổng game**.
 | `Hub.vibrate(ms)`, `Hub.toast(text)`, `Hub.share(text)` | Rung, thông báo nhỏ, chia sẻ kết quả |
 | `Hub.daily.rng()`, `Hub.daily.complete(result)` | Thử thách hằng ngày (hạt giống theo ngày) |
 | `Hub.settings`, `Hub.t(vi, en)` | Cài đặt chung, chọn chuỗi theo ngôn ngữ |
+| `Hub.net.supported`, `Hub.net.lobby({ min, max, title, mode })`, `Hub.net.room`, `Hub.on('netjoin', fn)` | Chơi online mỗi người một máy (xem dưới) |
 
 Game lỗi chỉ hiện thông báo trong khung của nó; cổng game và các game khác không bị ảnh hưởng. Mọi đọc/ghi lưu trữ đều có try/catch, nên khi trình duyệt chặn lưu trữ game vẫn chơi được.
 
 Nên tách luật chơi vào `logic.js` (không đụng tới DOM) và viết kiểm thử trong `tests/<ten-game>.test.js`.
+
+## Chơi online (mỗi người một máy)
+
+Người chơi bấm **Online** trong game → **Tạo phòng** nhận mã 6 ký tự (chữ A–Z và số 2–9, bỏ I, L, O dễ nhầm) → **Mời bạn** gửi lời mời qua Zalo, Messenger, Facebook… (`navigator.share`, máy không hỗ trợ thì chép vào bộ nhớ tạm): *"Vào chơi Cờ Caro với mình nhé! Mã phòng: ABC234 https://…/#/g/co-caro?room=ABC234"*. Bạn bấm link là vào thẳng phòng; hoặc mở game, chọn **Vào phòng** rồi nhập mã. Phòng 2 người bắt đầu ngay khi bạn vào; phòng nhiều người chủ phòng bấm **Bắt đầu**.
+
+Cách hoạt động – không tài khoản, không dịch vụ ngoài:
+- **Mai mối**: `POST /.netlify/functions/net` (Netlify Function `netlify/functions/net.mjs`, logic ở `netlify/lib/signal.mjs`) chỉ giữ phòng (mã, tên, ghế) và chuyển lời mời/lời đáp WebRTC; lưu trong **Netlify Blobs** (kho `hubnet`, nhất quán mạnh), Netlify tự cấp – không cần cấu hình. Phòng tự hết hạn sau **2 giờ** (tính từ lần vào phòng gần nhất) và được dọn dần. Có giới hạn tần suất theo IP, kiểm tra mã/tên/cỡ tin (≤ 16 KB), tối đa 40 thư chờ mỗi ghế.
+- **Chơi**: hai máy nối **thẳng** với nhau bằng WebRTC DataChannel (tin cậy, đúng thứ tự), dùng STUN công cộng (`stun.l.google.com`, `stun.cloudflare.com`), không có TURN. Phòng nhiều người: hình sao (chủ phòng ↔ từng khách, chủ phòng chuyển tiếp tin). Có nhịp tim mỗi 2 giây; mất kết nối thì tự nối lại trong **20 giây** (sự kiện `drop` → `back`), quá hạn thì `leave`.
+- Một số mạng (Wi-Fi công ty/trường học, vài mạng 4G) chặn kết nối trực tiếp: sau ~15 giây game báo rõ *"Không nối được trực tiếp… thử đổi Wi-Fi ↔ 4G/5G hoặc dùng chung một Wi-Fi"*.
+- **Chi phí**: máy chủ chỉ được gọi lúc tạo/vào phòng và khi nối lại (hỏi 0,7–2,5 giây/lần lúc chờ), **không gọi khi đang chơi**. Một ván 2 người thường chỉ vài chục lượt gọi hàm (mỗi 10.000 lượt ≈ 2 credit trên gói credit của Netlify; gói Free có 300 credit/tháng và **hết credit thì cả web tạm dừng** – nên dùng tài khoản Netlify riêng cho web game như hướng dẫn dưới).
+- **Cần đăng bằng GitHub (Cách 1) hoặc Netlify CLI** để có Functions. Đăng kiểu kéo thả `dist/` thì web vẫn chạy đủ, chỉ phần online báo *"Bản web này chưa bật máy chủ chơi online"*. Khi build trên Netlify, `npm install` tự cài `@netlify/blobs` (gói duy nhất trong `dependencies`); dựng/kiểm thử trên máy vẫn không cần cài gì.
+- Mất mạng (offline/PWA): `Hub.net.supported` = `false`, game ẩn chế độ Online; mọi thứ khác chạy bình thường. `sdk/net.js` chỉ tải khi mở sảnh chờ (trang chủ không nặng thêm).
+
+**Thử trên máy**: `npm run netdev` (= `node scripts/build.mjs && node scripts/netdev.mjs [cổng] [--lag=ms]`) phục vụ `dist/` cùng API mai mối y hệt (lưu trong bộ nhớ) → mở hai trình duyệt khác nhau ở `http://localhost:8080` để thử đường WebRTC thật. Không cần máy chủ: thêm `?netmock=1` (vd. `http://localhost:8080/?netmock=1#/g/co-caro`) – các thẻ trong cùng một trình duyệt chơi với nhau qua BroadcastChannel, cùng luồng ghế/hạt giống/rời/nối lại như bản thật.
+
+**Dùng trong game** (game có `"online": true` trong `game.json`, chỉ hiện chế độ Online khi `Hub.net.supported`):
+
+```js
+Hub.net.lobby({ min: 2, max: 2, title: 'Cờ Caro online' }).then(function (room) {
+  if (!room) return;                       // người chơi đóng sảnh chờ
+  // room: { code, me (ghế, chủ phòng = 0), n, isHost, names[], seed, mode, send(obj), on(type, fn), off, close() }
+  room.on('msg', function (m, from) { /* {t:'mv', …} của ghế from */ });
+  room.on('drop', function (seat) { /* đang nối lại… */ });
+  room.on('back', function (seat) { if (room.isHost) room.send({ t: 'sync', s: state }); });
+  room.on('leave', function (seat) { /* thắng do đối thủ bỏ cuộc */ });
+  room.on('close', function () { /* phòng đã đóng */ });
+});
+Hub.on('netjoin', function (room) { /* vào phòng từ link mời (?room=MÃ) – chuyển sang chế độ online */ });
+```
+Tin gửi trước khi game kịp gắn `room.on('msg')` được giữ lại rồi giao khi gắn. Dùng `room.seed` để xáo bài/chia quân giống nhau trên mọi máy; chủ phòng quyết định phần ngẫu nhiên.
 
 ## Đăng lên Netlify
 
@@ -400,7 +435,7 @@ Chạy `npm run build` (hoặc dùng `dist.zip` đã giải nén), rồi kéo th
 
 ## Quyền riêng tư
 
-Không thu thập dữ liệu. Điểm, thành tích, cài đặt chỉ nằm trong `localStorage` của trình duyệt. Người chơi có thể xuất/nhập file sao lưu JSON trong mục Cài đặt.
+Không thu thập dữ liệu. Điểm, thành tích, cài đặt chỉ nằm trong `localStorage` của trình duyệt. Khi chơi online, máy chủ mai mối chỉ giữ mã phòng, tên hiển thị và lời mời kết nối (gồm địa chỉ mạng để hai máy nối nhau) tối đa 2 giờ; nước đi không qua máy chủ. Người chơi có thể xuất/nhập file sao lưu JSON trong mục Cài đặt.
 
 ## Giấy phép
 

@@ -144,7 +144,7 @@ async function main() {
   const order = [
     ...all.filter((f) => /^fonts\/.*\.woff2$/.test(f)),
     'css/fonts.css', 'sdk/hub.css', ...all.filter((f) => /^css\/.*\.css$/.test(f) && !['css/fonts.css', 'css/app.css'].includes(f)), 'css/app.css',
-    ...all.filter((f) => /^js\/.*\.js$/.test(f) && f !== 'js/app.js'), 'js/app.js', 'sdk/hub.js'
+    ...all.filter((f) => /^js\/.*\.js$/.test(f) && f !== 'js/app.js'), 'js/app.js', 'sdk/net.js', 'sdk/hub.js'
   ];
   const renamed = {};
   for (const rel of order) {

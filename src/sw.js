@@ -84,6 +84,7 @@ function fallback(req, url) {
   });
 }
 function put(cacheName, req, res) {
+  if (/[?&](room|netmock)=/.test(req.url)) return; // [w22] link mời chơi online: không lưu thêm bản theo từng mã phòng
   if (res && res.ok && res.type === 'basic') { var copy = res.clone(); caches.open(cacheName).then(function (c) { c.put(req, copy); }).catch(function () { /* đầy bộ nhớ: bỏ qua */ }); }
 }
 // mạng trước; với trang chính thì chỉ chờ mạng NAV_WAIT ms (mạng chập chờn vẫn mở nhanh), sau đó dùng bản lưu nếu có
@@ -114,6 +115,7 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   var p = url.pathname;
+  if (p.indexOf('/.netlify/') === 0) return; // [w22] máy chủ chơi online: luôn đi thẳng ra mạng
   var inGames = p.indexOf('/games/') >= 0;
   if (req.mode === 'navigate' && !inGames) { e.respondWith(networkFirst(e, req, url, SHELL, isAppShellNav(url) ? NAV_WAIT : 0)); return; }
   // [w16-perf] mạng chập chờn (bắt được sóng mà không tải được): có bản lưu thì chỉ chờ mạng GAME_WAIT ms rồi dùng bản lưu –

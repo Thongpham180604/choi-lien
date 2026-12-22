@@ -74,7 +74,7 @@
     var f = document.createElement('iframe');
     f.title = G.gName(g);
     f.setAttribute('allow', 'fullscreen; gamepad; autoplay');
-    f.src = 'games/' + g.slug + '/index.html';
+    f.src = 'games/' + g.slug + '/index.html' + (G.netq ? G.netq(g.slug) : '');
     G.frame(f);
     return f;
   }
