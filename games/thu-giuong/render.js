@@ -2,6 +2,7 @@
 // WebGL2 (khi có): mảng vân + mipmap + lọc dị hướng (hết nhấp nháy ở xa, không lem ô), bóng đổ mặt trời cho địa hình,
 // sương mù trùng màu bầu trời. WebGL1: đường dự phòng đơn giản.
 import { meshChunk, LIGHT_LEM, LIGHT_HUE } from './mesher.js';
+import { flushLight, emitters } from './light.js';
 const HUE_RGB = [[1.0, 0.66, 0.34], [0.32, 0.78, 1.0], [1.0, 0.36, 0.88], [0.42, 1.0, 0.55]], Z3 = new Float32Array(3); // [tggfx] màu đèn (khớp trình đổ bóng địa hình)
 import { CS, SEA_Y } from './world.js';
 import { m4, persp, viewYP, mul, invert, ident } from './math.js';
@@ -449,6 +450,7 @@ export class Renderer {
   }
   // [flow] dựng lại đoạn bẩn: sắp 1 lần theo khoảng cách (đoạn ngoài khung nhìn bị đẩy lùi), dừng khi đủ budget đoạn hoặc quá hạn thời gian (ms tuyệt đối)
   rebuild(world, budget = 1e9, cam = null, until = 0, view = false) {
+    if (world._lq && world._lq.length) flushLight(world); // [tggfx] tính lại ánh sáng khối quanh các ô vừa đổi (đánh dấu thêm đoạn bị ảnh hưởng)
     if (!world.dirty.size) return 0;
     let list = this.rbList || (this.rbList = []); list.length = 0; for (const k of world.dirty) list.push(k);
     if (cam && list.length > 1 && (list.length > budget || until)) {
@@ -682,7 +684,7 @@ export class Renderer {
   pickLights(world, cam) {
     if (!this.plP) { this.plP = new Float32Array(32); this.plC = new Float32Array(24); this.plA = new Float32Array(3); this.npl = 0; this.plT = -1; this.plAt = [1e9, 0, 0]; this.plS = []; }
     const e = this.env; if (!world || !e) { this.npl = 0; return; }
-    const em = world._em, moved = Math.abs(cam[0] - this.plAt[0]) + Math.abs(cam[1] - this.plAt[1]) + Math.abs(cam[2] - this.plAt[2]);
+    const em = world._lf ? emitters(world) : null, moved = Math.abs(cam[0] - this.plAt[0]) + Math.abs(cam[1] - this.plAt[1]) + Math.abs(cam[2] - this.plAt[2]);
     if (em && (this.time - this.plT > 0.25 || moved > 3 || this.plW !== em)) {
       this.plT = this.time; this.plW = em; this.plAt[0] = cam[0]; this.plAt[1] = cam[1]; this.plAt[2] = cam[2];
       const max = this.q === 0 ? 4 : 8, sx = world.sx, sz = world.sz, d = world.d, S = this.plS; S.length = 0;

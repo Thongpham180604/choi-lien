@@ -2,6 +2,7 @@
 // Không cấp phát trong vòng lặp nóng: chép đoạn + viền 1 ô vào mảng đệm 18³, ghi đỉnh vào bộ đệm dùng lại.
 import { B, BLOCKS } from './data.js';
 import { CS } from './world.js';
+import { worldLight } from './light.js';
 
 // bảng tra nhanh thuộc tính khối
 const OPA = new Uint8Array(256), TRN = new Uint8Array(256), MES = new Uint8Array(256), GLO = new Uint8Array(256), GLS = new Uint8Array(256), LOW = new Uint8Array(256);
@@ -20,56 +21,26 @@ const STR = [1, PP, P]; // bước theo trục x, y, z trong đệm
 const mask = new Int32Array(CS * CS);
 const occ = new Uint8Array(3 * CS), lo = [0, 0, 0], hi = [0, 0, 0]; // [world] lớp có khối theo trục x/y/z → bỏ qua lớp trống (đoạn thưa: thác, cây, đảo nhỏ)
 const AOF = [0.5, 0.68, 0.84, 1];
-// [tggfx] ánh sáng khối mềm: đèn lồng / đèn đá / dung nham / neon / pha lê toả vũng sáng màu, lan qua ô trống (BFS),
-// làm mượt theo đỉnh như AO. Giá trị sáng đỉnh = nền (0..2.3) + 8·(mức 0..36 + 64·màu) – trình đổ bóng địa hình tự giải mã.
-const LEM = new Uint8Array(256), LHU = new Uint8Array(256); // mức phát (0..13), màu: 0 ấm · 1 lam · 2 hồng · 3 lục
-{ const S = (b, l, h) => { if (b != null && BLOCKS[b]) { LEM[b] = l; LHU[b] = h; } };
-  // nguồn lớn (đèn) toả xa; khối phát sáng dày đặc (đá nham, mũ nấm, cụm pha lê) chỉ hắt sáng sát bên → lưới vẫn gộp được
-  S(B.LANTERN, 12, 0); S(B.LAMP, 11, 0); S(B.LAVA, 10, 0); S(B.CRYS, 6, 1); S(B.EMER, 6, 3); S(B.SHROOM, 7, 3); S(B.NEON_C, 8, 1); S(B.NEON_M, 7, 2); }
-export const LIGHT_LEM = LEM, LIGHT_HUE = LHU;
-const LM = 10, RD = CS + 2 * LM + 2, RDD = RD * RD, R0 = (LM + 1) * (RDD + RD + 1); // vùng sáng = đoạn ± LM, thêm viền 1 ô chặn (luôn đục)
-const lf = new Uint8Array(RD * RDD), lh = new Uint8Array(RD * RDD), lo2 = new Uint8Array(RD * RDD), RSTR = [1, RDD, RD];
-const NB6 = [1, -1, RD, -RD, RDD, -RDD], WB6 = [1, -1, 0, 0, 0, 0], BK = []; for (let i = 0; i < 16; i++) BK.push([]);
-const BORDER = new Uint8Array(RD * RDD); for (let y = 0; y < RD; y++) for (let z = 0; z < RD; z++) for (let x = 0; x < RD; x++) if (!x || !y || !z || x === RD - 1 || y === RD - 1 || z === RD - 1) BORDER[y * RDD + z * RD + x] = 1;
-// khoảng cách L1 từ mỗi ô vùng tới hộp mẫu (đoạn ± 1): ánh sáng không thể tới hộp với mức còn lại ≥ 2 thì khỏi lan tiếp
-const DIST = new Uint8Array(RD * RDD); { const a = LM, b = LM + CS + 1; const dd = (v) => (v < a ? a - v : v > b ? v - b : 0); for (let y = 0; y < RD; y++) for (let z = 0; z < RD; z++) for (let x = 0; x < RD; x++) DIST[y * RDD + z * RD + x] = Math.min(255, dd(x) + dd(y) + dd(z)); }
+// [tggfx] ánh sáng khối mềm (light.js: trường sáng toàn thế giới): vũng sáng màu quanh đèn, làm mượt theo đỉnh như AO.
+// Giá trị sáng đỉnh = nền (0..2.3) + 8·(mức 0..36 + 64·màu) – trình đổ bóng địa hình tự giải mã.
+export { LEM as LIGHT_LEM, LHU as LIGHT_HUE } from './light.js';
+const lpad = new Uint8Array(P * P * P), hpad = new Uint8Array(P * P * P); // mức sáng + màu, cùng bố cục với pad
 const lmask = new Int32Array(CS * CS);
 let lit = false;
-// chỉ mục nguồn sáng của thế giới (quét 1 lần; world.set huỷ khi đặt/phá khối phát sáng)
-function emitters(w) {
-  if (w._em) return w._em; const d = w.d, out = []; for (let i = 0; i < d.length; i++) if (d[i] && LEM[d[i]]) out.push(i); return (w._em = Int32Array.from(out));
-}
-// lan sáng BFS đọc thẳng mảng thế giới (chỉ các ô được chạm tới); viền vùng + phần ngoài thế giới bị chặn bằng mảng lo2
-function lightField(w, ox, oy, oz) {
-  const em = emitters(w); if (!em.length) return false;
-  const sx = w.sx, sz = w.sz, sy = w.sy, d = w.d, bx = ox - LM - 1, by = oy - LM - 1, bz = oz - LM - 1; let top = 0, any = false;
-  for (let k = 0; k < em.length; k++) {
-    const i = em[k], x = i % sx, z = ((i / sx) | 0) % sz, y = (i / (sx * sz)) | 0; const rx = x - bx, ry = y - by, rz = z - bz;
-    if (rx < 1 || ry < 1 || rz < 1 || rx >= RD - 1 || ry >= RD - 1 || rz >= RD - 1) continue;
-    if (DIST[ry * RDD + rz * RD + rx] > LEM[d[i]] - 2) continue;
-    if (!any) {
-      any = true; lf.fill(0); lo2.set(BORDER);
-      // phần vùng nằm ngoài thế giới: chặn (hiếm – chỉ đoạn sát mép)
-      if (bx < 0 || by < 0 || bz < 0 || bx + RD > sx || by + RD > sy || bz + RD > sz) for (let ry2 = 0; ry2 < RD; ry2++) { const Y = by + ry2, yo = Y < 0 || Y >= sy; for (let rz2 = 0; rz2 < RD; rz2++) { const Z = bz + rz2, zo = yo || Z < 0 || Z >= sz; const o = ry2 * RDD + rz2 * RD; for (let rx2 = 0; rx2 < RD; rx2++) { const X = bx + rx2; if (zo || X < 0 || X >= sx) lo2[o + rx2] = 1; } } }
-    }
-    const ri = ry * RDD + rz * RD + rx, l = LEM[d[i]]; if (lf[ri] >= l) continue; lf[ri] = l; lh[ri] = LHU[d[i]]; BK[l].push(ri, i); if (l > top) top = l;
-  }
-  if (!any) return false;
-  WB6[2] = sx; WB6[3] = -sx; WB6[4] = sx * sz; WB6[5] = -sx * sz;
-  // hàng đợi theo mức (sáng nhất trước) → mỗi ô chỉ xử lý 1 lần
-  for (let l = top; l >= 1; l--) {
-    const Q = BK[l], nl = l - 1, NQ = BK[nl];
-    for (let h = 0; h < Q.length; h += 2) {
-      const ri = Q[h]; if (lf[ri] !== l) continue; if (!nl) continue; const hu = lh[ri], wi = Q[h + 1];
-      for (let n = 0; n < 6; n++) { const ni = ri + NB6[n]; if (lf[ni] >= nl || lo2[ni] || DIST[ni] > nl - 2) continue; const nw = wi + WB6[n]; if (OPA[d[nw]]) continue; lf[ni] = nl; lh[ni] = hu; NQ.push(ni, nw); }
-    }
-    Q.length = 0;
-  }
-  BK[0].length = 0;
-  return true;
+function lightPad(w, ox, oy, oz) {
+  const lf = worldLight(w), lh = w._lh, sx = w.sx, sy = w.sy, sz = w.sz; let any = 0;
+  const x0 = ox - 1 >= 0, x1 = ox + CS < sx;
+  for (let y = -1; y <= CS; y++) { const Y = oy + y;
+    for (let z = -1; z <= CS; z++) { const Z = oz + z, o = (y + 1) * PP + (z + 1) * P;
+      if (Y < 0 || Y >= sy || Z < 0 || Z >= sz) { lpad.fill(0, o, o + P); continue; }
+      const row = (Y * sz + Z) * sx + ox;
+      for (let x = 0; x < CS; x++) { const v = lf[row + x]; lpad[o + 1 + x] = v; if (v) { any = 1; hpad[o + 1 + x] = lh[row + x]; } }
+      const a = x0 ? lf[row - 1] : 0, b = x1 ? lf[row + CS] : 0; lpad[o] = a; lpad[o + P - 1] = b; if (a) { any = 1; hpad[o] = lh[row - 1]; } if (b) { any = 1; hpad[o + P - 1] = lh[row + CS]; }
+    } }
+  return any === 1;
 }
 // mức sáng (0..60) + màu của một ô (toạ độ trong đoạn) – dùng cho cây cỏ / cột / hộp thấp
-function cellLight(x, y, z) { if (!lit) return 0; const ri = R0 + y * RDD + z * RD + x; const l = lf[ri]; return l > 4 ? 8 * (l * 4 - 16 + 64 * lh[ri]) : 0; }
+function cellLight(x, y, z) { if (!lit) return 0; const o = (y + 1) * PP + (z + 1) * P + x + 1; const l = lpad[o]; return l > 4 ? 8 * (l * 4 - 16 + 64 * hpad[o]) : 0; }
 
 // bộ đệm đỉnh/chỉ số dùng lại (tự nới)
 class Buf {
@@ -118,10 +89,10 @@ export function meshChunk(w, cx, cy, cz) {
   const ox = cx * CS, oy = cy * CS, oz = cz * CS;
   if (oy + CS > w.sy || empty(w, ox, oy, oz) || !fill(w, ox, oy, oz)) return null;
   OPQ.reset(); TRB.reset(); CTB.reset(); XTB.reset();
-  lit = lightField(w, ox, oy, oz);
+  lit = lightPad(w, ox, oy, oz);
   for (let d = 0; d < 3; d++) {
     const u = (d + 1) % 3, v = (d + 2) % 3;
-    const sd = STR[d], su = STR[u], sv = STR[v], rd = RSTR[d], ru = RSTR[u], rv = RSTR[v];
+    const sd = STR[d], su = STR[u], sv = STR[v];
     for (let s = -1; s <= 1; s += 2) {
       const sn = s * sd; const ti = d === 1 ? (s > 0 ? 0 : 2) : 1;
       for (let i = 0; i < CS; i++) {
@@ -149,13 +120,13 @@ export function meshChunk(w, cx, cy, cz) {
                 }
                 let lm = 0;
                 if (lit && !GLO[bl]) { // [tggfx] ánh sáng khối theo đỉnh: trung bình các ô trống quanh góc (như AO)
-                  const rq = R0 + (i + s) * rd + a * ru + b * rv; const l0 = lf[rq];
-                  let best = l0, hu = lh[rq];
+                  const l0 = lpad[q];
+                  let best = l0, hu = hpad[q];
                   for (let c = 0; c < 4; c++) {
-                    const du = (c === 1 || c === 2) ? su : -su, dv = c >= 2 ? sv : -sv, eu = (c === 1 || c === 2) ? ru : -ru, ev = c >= 2 ? rv : -rv;
+                    const du = (c === 1 || c === 2) ? su : -su, dv = c >= 2 ? sv : -sv;
                     const o1 = OPA[pad[q + du]], o2 = OPA[pad[q + dv]], o3 = OPA[pad[q + du + dv]];
-                    let sum = l0, n = 1; if (!o1) { const l = lf[rq + eu]; sum += l; n++; if (l > best) { best = l; hu = lh[rq + eu]; } } if (!o2) { const l = lf[rq + ev]; sum += l; n++; if (l > best) { best = l; hu = lh[rq + ev]; } }
-                    if (!(o1 && o2) && !o3) { const l = lf[rq + eu + ev]; sum += l; n++; if (l > best) { best = l; hu = lh[rq + eu + ev]; } }
+                    let sum = l0, n = 1; if (!o1) { const l = lpad[q + du]; sum += l; n++; if (l > best) { best = l; hu = hpad[q + du]; } } if (!o2) { const l = lpad[q + dv]; sum += l; n++; if (l > best) { best = l; hu = hpad[q + dv]; } }
+                    if (!(o1 && o2) && !o3) { const l = lpad[q + du + dv]; sum += l; n++; if (l > best) { best = l; hu = hpad[q + du + dv]; } }
                     lm |= Math.max(0, Math.min(52, Math.round(sum * 4 / n)) - 16) << (c * 6); // ánh sáng yếu (< mức 4) bỏ qua → mặt xa đèn vẫn gộp được
                   }
                   if (lm) { lm |= hu << 24; uni = false; }

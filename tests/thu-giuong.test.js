@@ -462,3 +462,21 @@ test('[flow] máy: bắc cầu vòng qua tường cao sang đảo bên kia mà k
     assert.ok(win >= N * 0.7, 'bot điên cuồng thắng bot dễ ' + win + '/' + N);
   });
 }
+
+// ================= [tggfx] ánh sáng khối =================
+test('[tggfx] ánh sáng khối: tính lại cục bộ sau khi đặt/phá khối khớp với tính lại toàn bộ', async () => {
+  const L = await import('../games/thu-giuong/light.js');
+  for (const th of [0, 3]) {
+    const w = new World(128, 64, 128); genMap(w, th, 4, 5); w.markAll(); L.worldLight(w);
+    const em = L.emitters(w); assert.ok(em.length > 0, 'bản đồ có đèn');
+    let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < 40; k++) {
+      const i = em[(rnd() * em.length) | 0]; const x0 = i % 128, z0 = ((i / 128) | 0) % 128, y0 = (i / 16384) | 0;
+      const x = Math.max(0, Math.min(127, x0 + ((rnd() * 9) | 0) - 4)), y = Math.max(1, Math.min(62, y0 + ((rnd() * 7) | 0) - 3)), z = Math.max(0, Math.min(127, z0 + ((rnd() * 9) | 0) - 4));
+      const r = rnd(); w.set(x, y, z, r < 0.45 ? B.STONE : r < 0.9 ? 0 : B.LANTERN); if (k % 7 === 6) L.flushLight(w);
+    }
+    L.flushLight(w); const a = w._lf.slice(); w._lf = null; w._lh = null; w._em = null; L.worldLight(w);
+    let bad = 0; for (let i = 0; i < a.length; i++) if (a[i] !== w._lf[i]) bad++;
+    assert.equal(bad, 0, 'chủ đề ' + th + ': ' + bad + ' ô lệch');
+  }
+});
