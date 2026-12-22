@@ -106,10 +106,17 @@ export function keyFor(c, slot, map) {
 }
 // đồng hồ vẽ của khách: off = (giờ nhận − giờ chủ phòng) nhỏ nhất gần đây, D = độ trễ vẽ theo độ giật
 export function clock() {
-  const k = { off: null, jit: 8, D: 70,
-    feed(recv, tm) { const s = recv - tm; if (k.off === null) { k.off = s; return; } const e = s - k.off;
-      if (e < 0) k.off = s; else if (e > 320) { k.off = s; k.jit = 20; } else { k.off += e * 0.03; k.jit = k.jit * 0.9 + e * 0.1; }
-      k.D = Math.max(30, Math.min(220, 1000 / 60 * 1.5 + k.jit * 2 + 8)); },
+  // D = khoảng giữa 2 ảnh + mức trễ thêm lớn thứ 2/24 gần nhất (≈ phân vị 92 của độ giật) – ít khi phải đứng chờ ảnh mới
+  const E = new Float32Array(48); let n = 0;
+  const k = { off: null, jit: 8, D: 60, base: 50, extra: 0,
+    // khung hình phải chờ ảnh mới → tăng độ trễ vẽ thêm một chút; lâu không phải chờ → giảm dần (mạng/máy chủ phòng ổn định lại)
+    starve() { k.extra = Math.min(160, k.extra + 4); k.D = Math.min(250, k.base + k.extra); },
+    relax(dt) { if (k.extra > 0) { k.extra = Math.max(0, k.extra - dt * 0.01); k.D = Math.min(250, k.base + k.extra); } },
+    feed(recv, tm) { const s = recv - tm; if (k.off === null) { k.off = s; return; } let e = s - k.off;
+      if (e < 0) { for (let i = 0; i < E.length; i++) E[i] = Math.max(0, E[i] + e); k.off = s; e = 0; } else if (e > 400) { k.off = s; E.fill(0); e = 0; } else k.off += e * 0.01;
+      E[n++ % E.length] = e; k.jit = k.jit * 0.9 + e * 0.1;
+      const a = Array.from(E.subarray(0, Math.min(n, E.length))).sort((x, y) => y - x), p = a[Math.min(a.length - 1, Math.floor(a.length * 0.06))] || 0;
+      k.base = Math.max(30, 1000 / 60 + p + 10); k.D = Math.min(250, k.base + k.extra); },
     at(now) { return k.off === null ? 0 : now - k.off - k.D; } };
   return k;
 }
@@ -174,11 +181,11 @@ export function netDuel(cfg) {
     const prev = E.mode === 'duo' || E.mode === 'net' ? Hub.get('mode', 'cpu') : E.mode;
     on = { room, host: !!room.isHost, slot: room.isHost ? 0 : 1, go: false, prev, m: 0, simT: 0, tick: 0, sn: 0, base: null, buf: [], ck: clock(), pn: 0, pi: -1, pw: '',
       rin: { c: { x: 0, y: 0, hold: false }, t: 0 }, taps: [], keys: [], rkeys: [], seq: 0, lastIn: null, lastSend: 0, ended: false, left: false, drop: false, pzMe: 0, pzPeer: 0,
-      want: 0, peerWant: 0, tally: [0, 0], st: { n: 0, b: 0, max: 0, k: 0 }, rtt: 0, lastMsg: now(), pingT: 0, meta: null, kfAsk: 0, fxq: [], shown: false, h: {} };
+      want: 0, peerWant: 0, tally: [0, 0], st: { n: 0, b: 0, max: 0, k: 0 }, vf: 0, vs: 0, rtt: 0, lastMsg: now(), pingT: 0, meta: null, kfAsk: 0, fxq: [], shown: false, h: {} };
     E.setMode('duo'); segMark();
     on.h.msg = (m) => msg(m); on.h.leave = () => left(); on.h.close = () => left();
     on.h.drop = () => { if (!on) return; on.drop = true; };
-    on.h.back = () => { if (!on) return; on.drop = false; on.lastMsg = now(); if (on.host) { sendStart(true); keyframe(); } else send({ t: 'kf' }); Hub.toast(T('Đã kết nối lại', 'Reconnected'), 1400); };
+    on.h.back = () => { if (!on) return; on.drop = false; on.lastMsg = now(); if (on.host) { sendStart(true); keyframe(); if (on.endMsg) send(on.endMsg); } else send({ t: 'kf' }); if (on.want) send({ t: 'rm', m: on.want }); if (on.pzMe) send({ t: 'pz', v: 1 }); Hub.toast(T('Đã kết nối lại', 'Reconnected'), 1400); };
     for (const k in on.h) try { room.on(k, on.h[k]); } catch (e) { /* */ }
     Hub.toast(T('Đã vào phòng ', 'Joined room ') + (room.code || '') + ' · ' + T('đấu với ', 'vs ') + opp(), 2200);
     if (on.host) newMatch(); else { on.waitSt = true; send({ t: 'hi' }); }
@@ -198,7 +205,7 @@ export function netDuel(cfg) {
   }
   // ---------- trận đấu ----------
   function newMatch() { // chủ phòng
-    on.m++; if (on.m > 1) on.slot ^= 1; on.want = on.peerWant = 0; on.ended = false; on.sn = 0; on.base = null; on.pn = 0; on.pi = -1; on.pw = '';
+    on.m++; if (on.m > 1) on.slot ^= 1; on.want = on.peerWant = 0; on.ended = false; on.endMsg = null; on.sn = 0; on.base = null; on.pn = 0; on.pi = -1; on.pw = '';
     on.rin = { c: { x: 0, y: 0, hold: false }, t: now() }; on.taps = []; on.rkeys = [];
     E.reset(); on.go = true; E.begin(); on.go = false;
     sendStart(false); keyframe();
@@ -222,12 +229,13 @@ export function netDuel(cfg) {
     c.a = false; if (on.taps.length) { const p = on.taps.shift(); c.a = true; c.tap = p ? { x: p[0], y: p[1] } : null; }
     return c;
   }
+  const quiet = () => !!on && on.host && E.state === 'play' && !on.ended && now() - on.lastMsg > 1200;
   // gọi đầu mỗi nhịp 1/120 s của khung (sau phần giảm hiệu ứng). true = bỏ qua mô phỏng nhịp này
   function tick(dt) {
     if (!on) return false;
     const t = now(); if (t - on.pingT > 2000) { on.pingT = t; send({ t: 'pi', c: Math.round(t) }); }
     if (on.host) {
-      if (on.left || on.drop || on.pzPeer) return true;
+      if (on.left || on.drop || on.pzPeer || quiet()) return true; // đối thủ mất mạng / tạm dừng / im lặng > 1,2 s: trận đứng chờ
       on.simT += dt * 1000; on.tick++;
       if (on.rkeys.length && E.state === 'play' && on0.key) { const ks = on.rkeys.splice(0); cap++; try { for (const c of ks) { const c2 = keyFor(c, on.slot ^ 1, KM); if (c2) on0.key(c2, E.g, E.api); } } finally { cap--; } }
       else if (E.state !== 'play') on.rkeys.length = 0;
@@ -261,13 +269,20 @@ export function netDuel(cfg) {
     const b = on.buf; if (!b.length) return null;
     let i = b.length - 1; while (i > 0 && b[i - 1].tm > rt) i--;
     // b[i-1].tm <= rt < b[i].tm (hoặc ngoài khoảng)
-    if (i === 0 || rt >= b[b.length - 1].tm) { const s = rt >= b[b.length - 1].tm ? b[b.length - 1] : b[0]; return { e: s.e, a: 1, s0: s, s1: s }; }
+    const L = b[b.length - 1];
+    if (rt >= L.tm) { // ảnh mới chưa tới: đoán tiếp theo đà tối đa 20 ms rồi đứng chờ
+      const P = b[b.length - 2], dt = P ? L.tm - P.tm : 0;
+      return P && dt > 0 && dt < 70 && rt - L.tm < 20 ? { e: L.e, a: (rt - P.tm) / dt, s0: P, s1: L } : { e: L.e, a: 1, s0: L, s1: L }; }
+    if (i === 0) return { e: b[0].e, a: 1, s0: b[0], s1: b[0] };
     const s0 = b[i - 1], s1 = b[i], a = Math.max(0, Math.min(1, (rt - s0.tm) / Math.max(1, s1.tm - s0.tm)));
     return { e: a < 0.5 ? s0.e : s1.e, a, s0, s1 };
   }
   function view() {
     if (!on || !on.buf.length) return null;
-    const p = pickSnap(on.ck.at(now())); let v = p.s0 === p.s1 ? live(p.s1.g) : mix(p.s0.g, p.s1.g, p.a, '');
+    const t = now(), rt = on.ck.at(t), p = pickSnap(rt), last = on.buf[on.buf.length - 1].tm;
+    // chỉ tính là "đói" khi ảnh vẫn đang về đều (chủ phòng dừng hẳn – mất mạng, tạm dừng – không làm tăng độ trễ vẽ)
+    if (rt > last + 4) { if (t - on.lastSnapT < 120) { on.vs++; on.ck.starve(); } } else on.ck.relax(on.lastV ? Math.min(100, t - on.lastV) : 16); if (t - on.lastSnapT < 120) on.vf++; on.lastV = t;
+    let v = p.s0 === p.s1 ? live(p.s1.g) : mix(p.s0.g, p.s1.g, p.a, '');
     if (opt.view) v = opt.view(v, on.htag) || v;
     E.g = v; return v;
   }
@@ -292,7 +307,7 @@ export function netDuel(cfg) {
     if (on.waitSt) { if (m.k) send({ t: 'hi' }); return; }
     const rv = now();
     if (m.k) on.base = m.g; else { if (!on.base || m.n !== on.sn + 1) { if (rv - on.kfAsk > 300) { on.kfAsk = rv; send({ t: 'kf' }); } on.sn = m.n; on.base = null; return; } on.base = patch(on.base, m.d); }
-    on.sn = m.n; on.ck.feed(rv, m.tm);
+    on.sn = m.n; on.ck.feed(rv, m.tm); on.lastSnapT = rv;
     const b = on.buf; if (b.length && m.tm < b[b.length - 1].tm) b.length = 0; // trận mới / chủ phòng đặt lại đồng hồ
     b.push({ tm: m.tm, g: on.base, e: m.e }); if (b.length > 40) b.splice(0, b.length - 40);
     if (m.f) for (const e of m.f) on.fxq.push(e);
@@ -306,8 +321,8 @@ export function netDuel(cfg) {
       case 'po': { const r = now() - m.c; if (r >= 0 && r < 10000) on.rtt = on.rtt ? on.rtt * 0.7 + r * 0.3 : r; break; }
       case 'pz': on.pzPeer = m.v ? 1 : 0; break;
       case 'bye': left(); break;
-      case 'rm': on.peerWant = m.m || 1; if (on.ended && !on.want) Hub.toast(opp() + T(' muốn đấu lại – bấm “Đấu lại”', ' wants a rematch – press “Rematch”'), 2600); if (on.host && on.want && on.ended) newMatch(); break;
-      case 'end': if (!on.host) endMatch(m.i, m.w); break;
+      case 'rm': { const was = on.peerWant; on.peerWant = m.m || 1; if (on.ended && !on.want && was !== on.peerWant) Hub.toast(opp() + T(' muốn đấu lại – bấm “Đấu lại”', ' wants a rematch – press “Rematch”'), 2600); if (on.host && on.want && on.ended) newMatch(); break; }
+      case 'end': if (!on.host && (m.m == null || m.m === on.m)) endMatch(m.i, m.w); break;
       // chủ phòng
       case 'hi': if (on.host) { sendStart(true); keyframe(); } break;
       case 'kf': if (on.host) keyframe(); break;
@@ -324,7 +339,7 @@ export function netDuel(cfg) {
   function pz(v) { if (!on) return; on.pzMe = v; send({ t: 'pz', v }); }
   // ---------- hết trận ----------
   function finish(i) { // chủ phòng (khung gọi sau khi một bên đủ số hiệp thắng)
-    if (!on || !on.host || on.ended) return; send({ t: 'end', i, w: E.wins.slice() }); endMatch(i, E.wins);
+    if (!on || !on.host || on.ended) return; on.endMsg = { t: 'end', i, w: E.wins.slice(), m: on.m }; send(on.endMsg); endMatch(i, E.wins);
   }
   function endMatch(i, w) {
     if (!on || on.ended) return; on.ended = true;
@@ -373,7 +388,7 @@ export function netDuel(cfg) {
       else if (on.drop) card(ctx, W, H, T('Mất kết nối – đang nối lại…', 'Connection lost – reconnecting…'), T('Trận đấu tạm dừng', 'The match is paused'), '#f2a93b');
       else if (!on.host && (on.waitSt || !on.buf.length)) card(ctx, W, H, T('Đang chờ chủ phòng…', 'Waiting for the host…'), T('Đấu với ', 'Playing ') + opp(), '#7b68c8');
       else if (on.pzPeer) card(ctx, W, H, opp() + T(' đang tạm dừng', ' paused the game'), T('Trận đấu tiếp tục khi đối thủ quay lại', 'The match resumes when they are back'), '#f2a93b');
-      else if (!on.host && !on.ended && on.buf.length && t - on.lastMsg > 1500) card(ctx, W, H, T('Mạng chậm…', 'Slow connection…'), T('Đang chờ dữ liệu từ đối thủ', 'Waiting for data from your opponent'), '#f2a93b');
+      else if (quiet() || (!on.host && !on.ended && on.buf.length && t - on.lastMsg > 1500)) card(ctx, W, H, T('Mạng chậm…', 'Slow connection…'), T('Đang chờ dữ liệu từ đối thủ', 'Waiting for data from your opponent'), '#f2a93b');
       else if (on.ended && on.want && !Hub.over) card(ctx, W, H, T('Chờ ', 'Waiting for ') + opp() + T(' đồng ý đấu lại…', ' to accept the rematch…'), T('Trận mới sẽ đổi bên', 'Sides swap in the new match'), '#7b68c8');
       ctx.restore();
     } catch (e) { try { ctx.restore(); } catch (x) { /* */ } }
