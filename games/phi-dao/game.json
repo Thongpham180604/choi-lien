@@ -21,8 +21,8 @@
   "order": 50,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Chạm (hoặc Space) để phóng dao. Cắm hết số dao ở góc trái để phá khúc gỗ và qua màn. Dao chạm vào dao đã cắm là thua.\n\nCắm trúng quả táo để được thêm điểm. Từ màn 4 gỗ quay đổi chiều, giật cục; màn thứ 5 mỗi chặng là trùm.\n\nMỗi lượt cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở dao mới (gỗ, ngọc, lửa, băng, vàng – chạm thẻ dao hoặc phím C ở màn chờ để đổi) và từ cấp 3 được bắt đầu lại ngay sau trùm gần nhất đã hạ.",
-  "help_en": "Tap (or Space) to throw. Land all the knives shown on the left to break the log and clear the stage. Hitting another knife ends the run.\n\nHit apples for bonus points. From stage 4 the log reverses and stutters; every 5th stage is a boss.\n\nEvery run gives XP; the 3 open missions give bonus XP. Levels unlock new knives (wood, jade, ember, frost, gold – tap the knife card or press C on the start screen) and from level 3 you can restart right after the last boss you beat.",
+  "help": "Chạm (hoặc Space) để phóng dao. Cắm hết số dao ở góc trái để phá khúc gỗ và qua màn. Dao chạm vào dao đã cắm là thua.\n\nCắm trúng quả táo để được thêm điểm. Từ màn 4 gỗ quay đổi chiều, giật cục; màn thứ 5 mỗi chặng là trùm.\n\nMỗi lượt cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở dao mới (gỗ, ngọc, lửa, băng, vàng – chạm thẻ dao hoặc phím C ở màn chờ để đổi) và từ cấp 3 được bắt đầu lại ngay sau trùm gần nhất đã hạ.\n\n🔥 Khó: khúc gỗ quay nhanh hơn 30% và dùng các kiểu quay đảo chiều/giật cục ngay từ đầu, có sẵn dao cắm từ màn 1, mỗi màn cần ném thêm 2 dao.",
+  "help_en": "Tap (or Space) to throw. Land all the knives shown on the left to break the log and clear the stage. Hitting another knife ends the run.\n\nHit apples for bonus points. From stage 4 the log reverses and stutters; every 5th stage is a boss.\n\nEvery run gives XP; the 3 open missions give bonus XP. Levels unlock new knives (wood, jade, ember, frost, gold – tap the knife card or press C on the start screen) and from level 3 you can restart right after the last boss you beat.\n\n🔥 Hard: the log spins 30% faster and reverses/stutters from the start, knives are already stuck in it from stage 1, and every stage needs 2 more knives.",
   "controls": {
     "keyboard": "Space / Enter / ↑",
     "keyboard_en": "Space / Enter / ↑",
@@ -30,6 +30,7 @@
     "touch_en": "Tap the screen"
   },
   "achievements": [
+    { "id": "hard10", "icon": "🔥", "name": "Tay thép", "name_en": "Steel wrist", "desc": "Tới màn 10 ở chế độ Khó", "desc_en": "Reach stage 10 on Hard" },
     {
       "id": "boss",
       "icon": "🪵",
@@ -62,5 +63,9 @@
       "desc": "Cắm trúng 20 quả táo trong một lượt",
       "desc_en": "Hit 20 apples in one run"
     }
+  ],
+  "modes": [
+    {"id": "default", "name": "Thường", "name_en": "Normal"},
+    {"id": "hard", "name": "Khó", "name_en": "Hard"}
   ]
 }

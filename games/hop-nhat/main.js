@@ -1,5 +1,5 @@
 // Hợp Nhất Trái Cây – thả trái cây vào hộp, hai trái giống nhau chạm nhau thì hợp thành trái lớn hơn.
-import { Hub, T, canvas, pointer, keys, particles, text, panel, career } from './kit.js';
+import { Hub, T, canvas, pointer, keys, particles, text, panel, career, seg } from './kit.js';
 const W = 360, H = 600, L = 18, R = 342, B = 584, TOP = 128, C = canvas(W, H), P = particles();
 const F = [['Anh đào', 'Cherry', '#e8364f', 12], ['Dâu', 'Strawberry', '#f0506a', 16], ['Nho', 'Grape', '#8a5ad6', 21], ['Quýt', 'Tangerine', '#f6a03c', 26], ['Hồng', 'Persimmon', '#f07a3c', 32], ['Táo', 'Apple', '#e8434f', 38], ['Lê', 'Pear', '#d8d860', 45], ['Đào', 'Peach', '#f8a8b8', 52], ['Dứa', 'Pineapple', '#f2c14e', 60], ['Dưa lưới', 'Melon', '#a8d86a', 69], ['Dưa hấu', 'Watermelon', '#3fa85a', 79]];
 const CAR = career({
@@ -12,14 +12,19 @@ const CAR = career({
   ],
   unlocks: [{ lv: 2, vi: 'Hiện đường rơi rõ hơn', en: 'Clearer drop guide' }, { lv: 3, vi: 'Búa phá trái (nhận khi tạo Táo trở lên)', en: 'Hammer (earned from Apple+)' }, { lv: 5, vi: 'Bắt đầu với 1 búa', en: 'Start with a hammer' }, { lv: 8, vi: 'Đổi trái đang cầm (phím X)', en: 'Swap held fruit (X key)' }]
 });
+// [w21] chế độ: Cổ điển · ⏱ 2 phút (điểm cao nhất trước khi hết giờ) · 🔥 Khó (trái thả to hơn tới Lê, vạch đỏ thấp hơn, không búa/đổi)
+let mode = Hub.get('mode', 'classic'); if (!['classic', 'rush', 'hard'].includes(mode)) mode = 'classic';
+let line = TOP, rushEnd = 0, pausedAt = 0;
+Hub.on('pause', () => { pausedAt = performance.now(); });
+Hub.on('resume', () => { if (pausedAt && rushEnd) rushEnd += performance.now() - pausedAt; pausedAt = 0; });
 let s, state, tg = 0, aimX = W / 2, cool = 0, overT = 0, hammer = false, chainT = 0, chain = 0;
 const HB = [14, 54, 44, 44], SB = [64, 54, 44, 44], inB = (x, y, b) => x >= b[0] && y >= b[1] && x <= b[0] + b[2] && y <= b[1] + b[3];
-function reset() { s = { b: [], score: 0, next: rnd(), cur: rnd(), best: 0, hm: CAR.has(5) ? 1 : 0, swaps: CAR.has(8) ? 2 : 0, drops: 0 }; state = 'ready'; P.clear(); overT = 0; hammer = false; chain = 0; CAR.begin(); }
+function reset() { line = mode === 'hard' ? TOP + 44 : TOP; rushEnd = 0; s = { b: [], score: 0, next: rnd(), cur: rnd(), best: 0, hm: CAR.has(5) && mode !== 'hard' ? 1 : 0, swaps: CAR.has(8) && mode !== 'hard' ? 2 : 0, drops: 0 }; state = 'ready'; P.clear(); overT = 0; hammer = false; chain = 0; CAR.begin(); }
 function swap() { if (!s.swaps || state === 'over') return; s.swaps--; [s.cur, s.next] = [s.next, s.cur]; Hub.sound.play('click'); }
-function rnd() { return Math.floor(Math.random() * 5); }
+function rnd() { return Math.floor(Math.random() * (mode === 'hard' ? 7 : 5)); }
 function dropIt() {
   if (Hub.paused || state === 'over' || cool > 0) return;
-  if (state === 'ready') { state = 'run'; Hub.started(); }
+  if (state === 'ready') { state = 'run'; Hub.started(); if (mode === 'rush') rushEnd = performance.now() + 120000; }
   const r = F[s.cur][3]; s.b.push({ x: Math.max(L + r, Math.min(R - r, aimX)), y: 96, vx: 0, vy: 0, k: s.cur, r, age: 0, pop: 0 });
   s.cur = s.next; s.next = rnd(); cool = 0.45; s.drops++; CAR.max('drops', s.drops); Hub.sound.tone(500, 0.05, 'triangle', 0.08);
 }
@@ -49,16 +54,17 @@ function merge(a, b) {
   chain = chainT > 0 ? chain + 1 : 1; chainT = 0.9; const mult = Math.min(4, 1 + (chain - 1) * 0.5);
   s.score += Math.round((k + 1) * (k + 2) / 2 * 2 * mult); s.best = Math.max(s.best, k);
   if (chain >= 2) P.text(x, y - 20, 'x' + mult, '#e8536f'); CAR.add('merges'); CAR.max('chain', chain); CAR.max('tier', k + 1); CAR.max('score', s.score);
-  if (k >= 5 && CAR.has(3)) { s.hm++; P.text(x, y - 36, T('+1 búa', '+1 hammer'), '#7b68c8'); }
+  if (k >= 5 && CAR.has(3) && mode !== 'hard') { s.hm++; P.text(x, y - 36, T('+1 búa', '+1 hammer'), '#7b68c8'); }
   P.burst(x, y, F[k][2], 10 + k * 2, 100 + k * 10); Hub.sound.play('merge', k);
   if (k >= 5) Hub.unlock('apple'); if (k >= 8) Hub.unlock('pine'); if (k === F.length - 1) { Hub.unlock('water'); Hub.toast('🍉 ' + T('Dưa hấu!', 'Watermelon!')); }
 }
 function update(dt) {
   tg += dt; P.update(dt); cool -= dt; chainT -= dt; if (state !== 'run') return;
   step(dt);
-  const over = s.b.some((o) => o.age > 1 && o.y - o.r < TOP && Math.abs(o.vy) < 60);
+  const over = s.b.some((o) => o.age > 1 && o.y - o.r < line && Math.abs(o.vy) < 60);
   overT = over ? overT + dt : Math.max(0, overT - dt * 2);
-  if (overT > 2.2) { state = 'over'; CAR.max('score', s.score); Hub.gameOver({ score: s.score, title: T('Hộp đầy rồi!', 'The box is full!'), lines: [T('Trái lớn nhất: ', 'Biggest fruit: ') + T(F[s.best][0], F[s.best][1])].concat(CAR.end(s.score / 25)), delay: 500 }); }
+  const timeUp = mode === 'rush' && rushEnd && performance.now() >= rushEnd;
+  if (overT > 2.2 || timeUp) { state = 'over'; CAR.max('score', s.score); if (mode === 'hard' && s.score >= 2500) Hub.unlock('hard2500'); Hub.gameOver({ score: s.score, mode: mode === 'classic' ? 'default' : mode, title: timeUp ? T('Hết giờ!', "Time's up!") : T('Hộp đầy rồi!', 'The box is full!'), lines: [T('Trái lớn nhất: ', 'Biggest fruit: ') + T(F[s.best][0], F[s.best][1])].concat(CAR.end(s.score / 25)), delay: 500 }); }
 }
 function fruit(ctx, k, x, y, r, pop) {
   const [, , c] = F[k], rr = r * (1 + pop * 0.6);
@@ -89,7 +95,8 @@ function render() {
     g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.roundRect(L + 6, 122, 6, B - 150, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.roundRect(L + 16, 122, 3, (B - 150) * 0.6, 2); g.fill();
     g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(R - 14, 140, 4, B - 220, 2); g.fill(); }
   ctx.drawImage(BGL, 0, 0, W, H);
-  ctx.strokeStyle = overT > 0 ? 'rgba(232,83,111,' + (0.4 + Math.sin(tg * 15) * 0.3) + ')' : 'rgba(232,83,111,.25)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, TOP); ctx.lineTo(R, TOP); ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle = overT > 0 ? 'rgba(232,83,111,' + (0.4 + Math.sin(tg * 15) * 0.3) + ')' : 'rgba(232,83,111,.25)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, line); ctx.lineTo(R, line); ctx.stroke(); ctx.setLineDash([]);
+  if (mode === 'rush') { const left = rushEnd ? Math.max(0, (rushEnd - performance.now()) / 1000) : 120; text(ctx, '⏱ ' + Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'), R - 10, line + 22, 15, left < 15 ? '#e8536f' : '#7b68c8', 'right', 900); }
   if (state !== 'over' && cool <= 0 && !hammer) { ctx.strokeStyle = CAR.has(2) ? 'rgba(123,104,200,.55)' : 'rgba(123,104,200,.25)'; ctx.lineWidth = CAR.has(2) ? 2 : 1; ctx.beginPath(); ctx.moveTo(aimX, 110); ctx.lineTo(aimX, B); ctx.stroke(); }
   for (const o of s.b) fruit(ctx, o.k, o.x, o.y, o.r, o.pop);
   const r = F[s.cur][3]; if (cool <= 0 && state !== 'over') fruit(ctx, s.cur, Math.max(L + r, Math.min(R - r, aimX)), 80, r, 0);
@@ -111,5 +118,6 @@ pointer(C.cv, W, H, {
 keys((c) => { if (c === 'Space' || c === 'ArrowDown') dropIt(); if (c === 'KeyX' && CAR.has(8)) swap(); });
 addEventListener('keydown', (e) => { if (e.code === 'ArrowLeft') aimX = Math.max(L, aimX - 16); if (e.code === 'ArrowRight') aimX = Math.min(R, aimX + 16); });
 Hub.on('restart', reset);
+seg([['classic', 'Cổ điển', 'Classic'], ['rush', '⏱ 2 phút', '⏱ 2 min'], ['hard', '🔥 Khó', '🔥 Hard']], mode, (m) => { if (state === 'run') { Hub.toast(T('Đổi chế độ khi bắt đầu ván mới', 'Switch modes before a new game'), 1400); return; } mode = m; Hub.set('mode', m); reset(); });
 reset(); Hub.loop(update, render, 120).start();
 window.__t = { CAR, get s() { return s; }, get state() { return state; }, drop: (x) => { aimX = x; cool = 0; dropIt(); } };
