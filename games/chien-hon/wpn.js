@@ -801,3 +801,6 @@ function gripOf0(d, id, v, L) {
   if (d.t === 'bow') return { two: false, off2: -38, lo: -38, hi: -38, back: 0, reach: 0, tilt: 0 };
   return { two: false, off2: 0, lo: 0, hi: 0, back: 0, reach: L, tilt: 90 };
 }
+// ---- đợt 24 (chB): kiểu hình của vũ khí mới (xdata.js XW_VIS) – khối thêm vào ----
+import { XW_VIS } from './xdata.js';
+for (const id in XW_VIS) if (XW_VIS[id][1]) WV[id] = XW_VIS[id][1];

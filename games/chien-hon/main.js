@@ -2,6 +2,7 @@
 import { Battle, fighter, rng, hitbox, hurtbox, GUN_MUL } from './logic.js';
 import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEASTS, REGIONS } from './data.js';
 import { Scene } from './scene.js';
+import './skxfx.js'; // đợt 24: hình vẽ chiêu/vũ khí cơ chế mới
 import { vfxIdle } from './vfx.js';
 import { rgba, LOOKS, drawHuman, drawBeast, visOf, stepPose } from './paint.js';
 import { J as PJ, solve as pSolve } from './pose.js';

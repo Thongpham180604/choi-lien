@@ -17,7 +17,7 @@ test('mọi chiêu dùng được và có hiệu ứng', () => {
     const b = new Battle({ map: 'temple', rand: rng(4), noEnd: true });
     const A = b.add(fighter({ team: 0, x: -200, w: 'sword', s: [s.id], ctrl: 'human', en: 100 })), B = b.add(fighter({ team: 1, x: 40, w: 'sword', ctrl: 'human' }));
     A.face = 1; assert.ok(useSkill(b, A, s.id, B), s.id);
-    let fx = 0; for (let i = 0; i < 360; i++) { b.step(1 / 120); const x = A.fx; if (x.shield || x.heal || x.aura || x.gold || x.titan || x.sub) fx = 1; }
+    let fx = 0; for (let i = 0; i < 360; i++) { b.step(1 / 120); const x = A.fx; if (x.shield || x.heal || x.aura || x.gold || x.titan || x.sub || x.parry || x.drain || x.haste || x.iron || b.p.some((p) => p.xk && p.owner === A)) fx = 1; }
     const changed = B.hp < B.maxHp || fx || b.f.length > 2 || b.walls.length || A.x !== -200;
     assert.ok(changed, s.id + ' không có tác dụng'); assert.ok(isFinite(B.hp) && isFinite(A.x));
   }
