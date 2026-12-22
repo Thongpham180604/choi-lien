@@ -30,7 +30,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 /* trong khung game: không kéo trôi trang ngoài / kéo-để-tải-lại, không bật menu khi nhấn giữ */
-html { overscroll-behavior-y: none; overscroll-behavior-x: auto; } /* x: cho phép vuốt 2 ngón (Mac) để quay lại */
+html { overscroll-behavior-y: none; overscroll-behavior-x: auto; touch-action: manipulation; } /* x: cho phép vuốt 2 ngón (Mac) để quay lại */
 body.hub-body {
   background: var(--bg); color: var(--text); font-family: var(--font);
   overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;
@@ -461,3 +461,55 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hub-help .hub-scroll { align-items: stretch; }
 /* điện thoại: ô nhập < 16px làm iOS phóng to cả trang */
 @media (pointer: coarse) { .hub-name input { font-size: max(16px, 1em); } }
+
+/* ---------- [w24] đổi phím: mục trong thẻ tạm dừng + bảng "Phím điều khiển" ---------- */
+.hub-kopen em { font-style: normal; font-size: .74rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: var(--hub-acc); background: color-mix(in srgb, var(--hub-acc) 14%, transparent); }
+.hub-kopen svg:last-child { width: 16px; height: 16px; }
+.hub-keyset { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; }
+.hub-keyset .hub-scroll { width: 100%; align-items: stretch; text-align: left; min-height: 0; }
+.hub-k-intro { margin: 2px 0 10px; font-size: .86rem; }
+.hub-kl, .hub-kms { list-style: none; margin: 0; padding: 4px; display: grid; gap: 2px; border-radius: 18px; background: color-mix(in srgb, var(--text) 4%, transparent); border: 1px solid var(--hub-line); }
+.hub-kr { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 8px 4px 12px; border-radius: 14px; }
+.hub-kr + .hub-kr { border-top: 1px solid var(--hub-line); border-radius: 0; }
+.hub-kr-a { flex: 1 1 34%; min-width: 0; font-weight: 700; font-size: .88rem; line-height: 1.25; }
+.hub-kr-k { flex: 0 1 66%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.hub-kc { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; min-width: 40px; padding: 0 8px; border-radius: 12px; border: 1px solid var(--hub-line-2); background: var(--hub-card-2); color: var(--text); font-weight: 700; font-size: .74rem; cursor: pointer; transition: transform .12s var(--hub-ease), border-color .15s, background .15s, box-shadow .2s; }
+.hub-kc:hover { border-color: color-mix(in srgb, var(--hub-acc) 55%, var(--hub-line-2)); background: color-mix(in srgb, var(--hub-acc) 9%, var(--hub-card-2)); }
+.hub-kc:active { transform: scale(.95); }
+.hub-kc:focus-visible { outline: 2px solid color-mix(in srgb, var(--hub-acc) 75%, transparent); outline-offset: 2px; }
+.hub-kc small { color: var(--muted); font-weight: 700; white-space: nowrap; }
+.hub-kc.on { border-color: color-mix(in srgb, var(--hub-acc) 60%, transparent); background: color-mix(in srgb, var(--hub-acc) 12%, var(--hub-card-2)); }
+.hub-kc.listening { border-color: var(--hub-acc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hub-acc) 30%, transparent); animation: hubKPulse 1s ease-in-out infinite; }
+.hub-kk { display: inline-block; min-width: 26px; padding: 3px 7px; border-radius: 7px; border: 1px solid var(--hub-line-2); border-bottom-width: 3px; background: var(--hub-card); color: var(--text); font: 800 .8rem var(--font); text-align: center; white-space: nowrap; }
+.hub-kk.new { color: var(--hub-acc-ink); background: linear-gradient(180deg, var(--hub-acc-2), var(--hub-acc)); border-color: color-mix(in srgb, var(--hub-acc) 70%, #000); }
+.hub-kh { margin: 14px 4px 6px; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.hub-kh em { font-style: normal; color: var(--hub-acc); }
+.hub-km { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 46px; padding: 4px 6px 4px 10px; }
+.hub-km + .hub-km { border-top: 1px solid var(--hub-line); }
+.hub-km-p { flex: 1 1 auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.hub-km-p i { font-style: normal; color: var(--muted); font-weight: 800; }
+.hub-km-t { color: var(--muted); font-size: .8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hub-warn { order: 3; flex: 1 1 100%; font-size: .76rem; font-weight: 700; color: color-mix(in srgb, var(--hub-moon-icon) 85%, var(--text)); padding: 0 0 4px; }
+.hub-warn::before { content: '⚠ '; }
+.hub-kx { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.hub-kx:hover { color: var(--bad); background: color-mix(in srgb, var(--bad) 10%, transparent); }
+.hub-klisten { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 10px; width: 100%; margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; font-size: .88rem; font-weight: 700; background: color-mix(in srgb, var(--hub-acc) 12%, transparent); border: 1px solid color-mix(in srgb, var(--hub-acc) 45%, transparent); }
+.hub-klisten[hidden] { display: none; }
+.hub-klisten > span:nth-child(2) { flex: 1 1 200px; text-align: left; }
+.hub-kdot { width: 10px; height: 10px; border-radius: 50%; background: var(--hub-acc); box-shadow: 0 0 0 0 color-mix(in srgb, var(--hub-acc) 60%, transparent); animation: hubKDot 1.1s ease-out infinite; flex: none; }
+.hub-kmb { display: inline-flex; gap: 6px; }
+.hub-kcancel kbd { margin-left: 2px; font: 800 .68rem var(--font); padding: 1px 5px; border-radius: 5px; border: 1px solid var(--hub-line-2); }
+.hub-krow .hub-primary { flex: 1 1 100%; }
+.hub-kwarn { max-width: min(92vw, 460px); }
+.hub-kwarn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--hub-moon-icon); stroke-width: 2; stroke-linecap: round; }
+.hub-kwarn svg .f { fill: var(--hub-moon-icon); stroke: none; }
+@keyframes hubKPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--hub-acc) 14%, transparent); } }
+@keyframes hubKDot { to { box-shadow: 0 0 0 10px transparent; } }
+@media (max-height: 520px) and (min-width: 540px) {
+  .hub-keyset { width: min(720px, 100%); padding: 14px 18px 12px; }
+  .hub-keyset .hub-head { display: none; }
+  .hub-kr { min-height: 42px; }
+  .hub-kc { min-height: 36px; }
+  .hub-krow { margin-top: 10px; }
+  .hub-krow .hub-primary { flex: 1 1 0; }
+}

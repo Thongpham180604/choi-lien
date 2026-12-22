@@ -812,3 +812,21 @@ main:focus, main:focus-visible { outline: none; } /* [w19] <main> chỉ nhận t
 body.in-game .logo-duo > img { animation-play-state: paused; }
 .logo .logo-duo > img { width: 42px; height: 42px; } .logo-m { width: 46px; height: 46px; }
 @media (max-width: 700px) { .logo .logo-duo > img { width: 38px; height: 38px; } .logo-m { width: 42px; height: 42px; } }
+/* [w24] nút lên đầu trang: viên kính tròn pastel, vòng sáng theo độ sâu đã cuộn; nằm trên thanh dưới (điện thoại), chừa tai thỏ/thanh home */
+.totop { position: fixed; z-index: var(--z-fab); right: max(18px, calc(env(safe-area-inset-right) + 12px)); bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px)); width: 52px; height: 52px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 1px solid var(--glass-line); color: var(--primary); background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--primary) 16%, var(--glass)), var(--glass)); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur); box-shadow: var(--shadow-2), var(--hl), 0 10px 26px -10px color-mix(in srgb, var(--primary) 70%, transparent); cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(14px) scale(.85); transition: opacity var(--d2), transform var(--d3) var(--spring), visibility 0s var(--d3); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.totop::before { content: ''; position: absolute; inset: -1px; border-radius: 50%; padding: 3px; background: conic-gradient(var(--accent) calc(var(--p, 0) * 1turn), color-mix(in srgb, var(--primary) 14%, transparent) 0); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.totop .i { width: 22px; height: 22px; stroke-width: 2.5; transition: transform var(--d2) var(--ease); }
+.totop.on { opacity: 1; visibility: visible; transform: none; transition: opacity var(--d2), transform var(--d3) var(--spring), visibility 0s; }
+.totop.on.away:not(:focus-visible) { opacity: 0; transform: translateY(14px) scale(.85); pointer-events: none; }
+.totop:hover { color: var(--primary-2); }
+.totop:hover .i { transform: translateY(-2px); }
+.totop:active { transform: scale(.92); }
+.totop:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 759px) { .totop { width: 48px; height: 48px; right: max(14px, calc(env(safe-area-inset-right) + 10px)); bottom: calc(var(--tab-h) + 20px + env(safe-area-inset-bottom)); } }
+body.in-game .totop { display: none; }
+@media print { .totop { display: none; } }
+/* thẻ "chơi tiếp" đang nổi ở góc dưới: nút lên đầu trang đứng ngay trên nó, không đè */
+body:has(.resume.in) .totop { bottom: max(98px, calc(env(safe-area-inset-bottom) + 92px)); }
+@media (max-width: 759px) { body:has(.resume.in) .totop { bottom: calc(166px + env(safe-area-inset-bottom)); } }
+/* lời mời cài ứng dụng đang nổi: điện thoại → nút đứng trên nó; máy tính (lời mời ở góc trái) không vướng */
+@media (max-width: 759px) { body.inst-on .totop { bottom: calc(var(--tab-h) + 104px + env(safe-area-inset-bottom)); } }

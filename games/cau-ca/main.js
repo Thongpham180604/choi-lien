@@ -333,8 +333,17 @@ function renderStats() {
     '<div class="row" style="margin-top:10px"><button class="btn" data-a="reset">🗑️ ' + T('Chơi lại từ đầu', 'Reset save') + '</button></div></div>';
   return h;
 }
+// [w24] đang nhấn (ngón tay / chuột) trong bảng: hoãn vẽ lại tới khi nhả. Vẽ lại giữa lúc nhấn thay nút dưới ngón tay
+// → trình duyệt không phát click (nhấn và nhả trên hai nút khác nhau) → "bấm không ăn". Nhả ra là vẽ bù ngay.
+let panelPress = false, panelLate = false, pressAt = 0;
+$('panel').addEventListener('pointerdown', () => { panelPress = true; pressAt = performance.now(); }, true);
+['pointerup', 'pointercancel'].forEach((ev) => addEventListener(ev, () => {
+  if (!panelPress) return; panelPress = false;
+  if (panelLate) { panelLate = false; setTimeout(renderPanel, 0); } // sau click của lần nhả này
+}, true));
 function renderPanel() {
   if (document.hidden) return; // vẽ lại khi quay về tab
+  if (panelPress && performance.now() - pressAt < 1500) { panelLate = true; return; } // nhả ngoài khung không về: tối đa 1.5 s
   const p = $('panel'), top = p.scrollTop;
   p.innerHTML = tab === 'shop' ? renderShop() : tab === 'areas' ? renderAreas() : tab === 'dex' ? renderDex() : renderStats();
   p.scrollTop = top;

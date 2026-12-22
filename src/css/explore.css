@@ -293,3 +293,5 @@ mark { background: var(--mark, color-mix(in srgb, var(--moon) 30%, transparent))
   body.sp-on .tabbar { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .xres.anim > *, .xpill, .xn, .xe-ic, .sp { animation: none !important; } .xs, .xs-back { transition: none !important; } }
+/* [w24] cuộn tới cuối danh sách: trình duyệt không bám theo chân trang/ô "xem thêm" khi nạp thêm (trước đây bị kéo tuột xuống cuối liên tục tới khi nạp hết) */
+#xFoot, .foot { overflow-anchor: none; }

@@ -11,6 +11,28 @@
   var HB_EVERY = 2000, HB_DEAD = 6500, BACK_WIN = 20000, CONNECT_WAIT = 15000;
   var CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+  // ---- [w24] gửi có đích (thuần, có kiểm thử: tests/net-route.test.js) ----
+  // to: undefined/null → cả phòng; số ghế → một người; mảng ghế → vài người. Trả null (cả phòng) hoặc mảng ghế hợp lệ.
+  function normTo(to) {
+    if (to == null) return null;
+    var a = Array.isArray(to) ? to : [to], out = [];
+    for (var i = 0; i < a.length; i++) { var v = a[i]; if (typeof v === 'number' && v >= 0 && v < 64 && Math.floor(v) === v && out.indexOf(v) < 0) out.push(v); }
+    return out;
+  }
+  // ghế trong trận → mã khách (sid) của chủ phòng, bỏ người gửi (exceptSid); ghế 0 là chính chủ phòng nên không có sid
+  function hostTargets(seats, map, exceptSid) {
+    var out = [];
+    for (var sid in map) { var n = +sid; if (n !== 0 && n !== exceptSid && seats.indexOf(map[sid]) >= 0) out.push(n); }
+    return out;
+  }
+  // chủ phòng nhận tin 'm' của khách fromSid với đích t (m.t): giao cho chính mình không (self), chuyển tiếp cho khách nào (sids)
+  // t vắng (máy khách cũ) → như trước: chủ phòng nhận + chuyển cho mọi khách khác
+  function hostRoute(t, fromSid, map) {
+    var seats = normTo(t);
+    if (seats == null) { var all = []; for (var sid in map) { var n = +sid; if (n !== 0 && n !== fromSid) all.push(n); } return { self: true, sids: all }; }
+    return { self: seats.indexOf(0) >= 0, sids: hostTargets(seats, map, fromSid) };
+  }
+
   root.HubNetImpl = function (H) {
     var t = H.t, esc = H.esc, doc = root.document, mock = !!H.mock;
     var IC = {
@@ -236,7 +258,13 @@
       var k = m.k;
       if (k === 'hb') return;
       if (S.isHost) {
-        if (k === 'm') { var g = S.map[p.sid]; if (!S.started || g == null) return; toGuests({ k: 'm', f: g, d: m.d }, p.sid); deliver(m.d, g); }
+        if (k === 'm') {
+          var g = S.map[p.sid]; if (!S.started || g == null) return;
+          // [w24] tin có đích (m.t): chỉ chủ phòng (t = 0) hoặc chỉ một khách – không chuyển cho cả phòng
+          var rt = hostRoute(m.t, p.sid, S.map), fw = { k: 'm', f: g, d: m.d };
+          rt.sids.forEach(function (sid) { sendLink(S.peers[sid], fw); });
+          if (rt.self) deliver(m.d, g);
+        }
         else if (k === 'bye') { // khách chủ động rời
           var gs = gseat(p.sid);
           p.link && p.link.close(true); delete S.peers[p.sid];
@@ -398,11 +426,21 @@
       var r = {
         code: s.code, me: s.me, n: s.n, isHost: s.isHost, names: s.gnames.slice(), seed: s.seed, mode: s.mode, slug: s.slug, max: s.max,
         _l: {}, _q: [],
-        send: function (obj) {
+        // send(obj) → mọi người trong phòng; send(obj, ghế) → chỉ người ngồi ghế đó (0 = chủ phòng); send(obj, [ghế…]) → vài người
+        send: function (obj, to) {
           if (!S || S !== s || s.ended) return false;
           var msg = { k: 'm', d: obj }, str = JSON.stringify(msg);
           if (str.length > 16384) throw new Error('Hub.net: tin nhắn quá 16 KB');
-          if (s.isHost) { msg.f = 0; toGuests(msg); return true; }
+          var tt = normTo(to);
+          if (s.isHost) {
+            msg.f = 0;
+            // đích chỉ là ghế 0 (chính chủ phòng) → gửi cả phòng như trước (game dùng chung một lời gọi send(m, 0) cho cả hai phía)
+            tt = tt && tt.filter(function (v) { return v !== 0; });
+            if (tt == null || !tt.length) { toGuests(msg); return true; }
+            var ok = false; hostTargets(tt, s.map, -1).forEach(function (sid) { if (sendLink(s.peers[sid], msg)) ok = true; });
+            return ok;
+          }
+          if (tt != null) { if (tt.length === 1 && tt[0] === s.me) return false; msg.t = tt.length === 1 ? tt[0] : tt; }
           return sendLink(s.peers[0], msg);
         },
         on: function (type, fn) {
@@ -676,4 +714,5 @@
     ].join('\n');
     document.head.appendChild(st);
   }
+  root.HubNetImpl.route = { normTo: normTo, hostTargets: hostTargets, hostRoute: hostRoute };
 })(window);

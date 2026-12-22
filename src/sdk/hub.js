@@ -28,6 +28,97 @@
   function handleBack() { for (var i = backFns.length - 1; i >= 0; i--) { try { var r = backFns[i](); if (r === true) return true; if (r === false) return false; } catch (e) { /* */ } } if (hasStarted && !paused && !gameIsOver) { pause(); return true; } return false; }
   var sessionUnlocks = [];
 
+  // ---------- [w24] Đổi phím (phần thuần, có kiểm thử: tests/hub-keys.test.js) ----------
+  /* @keys-start */
+  var HubKeys = (function () {
+    // mã phím (KeyboardEvent.code) → [key, keyCode, nhãn hiện]
+    var K = {
+      Space: [' ', 32, 'Space'], Enter: ['Enter', 13, 'Enter'], Escape: ['Escape', 27, 'Esc'], Tab: ['Tab', 9, 'Tab'], Backspace: ['Backspace', 8, '⌫'],
+      ArrowUp: ['ArrowUp', 38, '↑'], ArrowDown: ['ArrowDown', 40, '↓'], ArrowLeft: ['ArrowLeft', 37, '←'], ArrowRight: ['ArrowRight', 39, '→'],
+      ShiftLeft: ['Shift', 16, 'Shift'], ShiftRight: ['Shift', 16, 'Shift ⇢'], ControlLeft: ['Control', 17, 'Ctrl'], ControlRight: ['Control', 17, 'Ctrl ⇢'],
+      AltLeft: ['Alt', 18, 'Alt'], AltRight: ['Alt', 18, 'Alt ⇢'], CapsLock: ['CapsLock', 20, 'Caps'],
+      Minus: ['-', 189, '-'], Equal: ['=', 187, '='], BracketLeft: ['[', 219, '['], BracketRight: [']', 221, ']'], Backslash: ['\\', 220, '\\'],
+      Semicolon: [';', 186, ';'], Quote: ["'", 222, "'"], Comma: [',', 188, ','], Period: ['.', 190, '.'], Slash: ['/', 191, '/'], Backquote: ['`', 192, '`'],
+      Home: ['Home', 36, 'Home'], End: ['End', 35, 'End'], PageUp: ['PageUp', 33, 'PgUp'], PageDown: ['PageDown', 34, 'PgDn'], Delete: ['Delete', 46, 'Del'], Insert: ['Insert', 45, 'Ins'],
+      NumpadEnter: ['Enter', 13, 'Num Enter'], NumpadAdd: ['+', 107, 'Num +'], NumpadSubtract: ['-', 109, 'Num -']
+    };
+    var MOUSE = { Mouse0: 'Chuột trái|Left click', Mouse1: 'Chuột giữa|Middle click', Mouse2: 'Chuột phải|Right click', Mouse3: 'Chuột lùi|Mouse back', Mouse4: 'Chuột tiến|Mouse forward' };
+    function info(code) {
+      var m;
+      if (K[code]) return { key: K[code][0], keyCode: K[code][1], label: K[code][2], location: /Right$/.test(code) && /^(Shift|Control|Alt)/.test(code) ? 2 : /Left$/.test(code) && /^(Shift|Control|Alt)/.test(code) ? 1 : /^Numpad/.test(code) ? 3 : 0 };
+      if ((m = /^Key([A-Z])$/.exec(code))) return { key: m[1].toLowerCase(), keyCode: m[1].charCodeAt(0), label: m[1], location: 0 };
+      if ((m = /^Digit(\d)$/.exec(code))) return { key: m[1], keyCode: 48 + +m[1], label: m[1], location: 0 };
+      if ((m = /^Numpad(\d)$/.exec(code))) return { key: m[1], keyCode: 96 + +m[1], label: 'Num ' + m[1], location: 3 };
+      if ((m = /^F(\d{1,2})$/.exec(code)) && +m[1] >= 1 && +m[1] <= 12) return { key: code, keyCode: 111 + +m[1], label: code, location: 0 };
+      if (MOUSE[code]) return { mouse: +code.slice(5), label: MOUSE[code], location: 0 };
+      return null;
+    }
+    function label(code, en) { var i = info(code); if (!i) return String(code || '?'); var l = i.label; return l.indexOf('|') > 0 ? l.split('|')[en ? 1 : 0] : l; }
+    // phím được đổi (nguồn): bàn phím trừ Esc (luôn để mở menu tạm dừng), hoặc nút chuột giữa/phải/phụ (chuột trái để bấm giao diện)
+    function okSource(code) { return !!info(code) && code !== 'Escape' && code !== 'Mouse0'; }
+    function okTarget(code) { return !!info(code); }
+    // một chữ trong câu điều khiển (game.json controls.keyboard) → mã phím
+    var TOK = { '←': ['ArrowLeft'], '→': ['ArrowRight'], '↑': ['ArrowUp'], '↓': ['ArrowDown'], Space: ['Space'], Enter: ['Enter'], Esc: ['Escape'], Tab: ['Tab'],
+      Shift: ['ShiftLeft'], Ctrl: ['ControlLeft'], Alt: ['AltLeft'], Backspace: ['Backspace'], WASD: ['KeyW', 'KeyA', 'KeyS', 'KeyD'], '[': ['BracketLeft'], ']': ['BracketRight'] };
+    function tokCodes(w) {
+      if (TOK[w]) return TOK[w];
+      if (/^[A-Z]$/.test(w)) return ['Key' + w];
+      if (/^[0-9]$/.test(w)) return ['Digit' + w];
+      var m = /^([1-9])[–-]([1-9])$/.exec(w); if (m && +m[1] < +m[2]) { var a = []; for (var i = +m[1]; i <= +m[2]; i++) a.push('Digit' + i); return a; }
+      if (/^[←→↑↓]{2,4}$/.test(w)) return w.split('').map(function (c) { return TOK[c][0]; });
+      return null;
+    }
+    var JOIN = /^(\/|hoặc|or|\+|,|&|và|and|\(|\))$/i;
+    // "← → hoặc A D chạy · Space / ↑ / W nhảy" → [{ label: 'chạy', codes: [ArrowLeft, ArrowRight, KeyA, KeyD] }, …]
+    function parseControls(txt) {
+      var rows = [], seen = {};
+      var segs = [];
+      String(txt || '').split(/\s+·\s+|\n+|\.\s+(?=[A-ZĐ0-9])/).forEach(function (seg) {
+        // "A D di chuyển, W nhảy, Space hành động" → tách tại dấu phẩy đứng trước một phím
+        var parts = seg.split(/\s*,\s+/).map(function (x) { return x.trim(); }).filter(Boolean), cur = parts[0];
+        if (!parts.length) return;
+        for (var i = 1; i < parts.length; i++) { var w0 = parts[i].split(/\s+/)[0].replace(/[:,.;]+$/, ''); if (tokCodes(w0) && parts[i].split(/\s+/).length > 1) { segs.push(cur); cur = parts[i]; } else cur += ', ' + parts[i]; }
+        segs.push(cur);
+      });
+      segs.forEach(function (seg) {
+        seg = seg.replace(/(^|\s)([1-9])\s+(người|players?|nguoi)\b/gi, '$1$2\u2011$3');
+        seg = seg.replace(/(mũi tên|phím mũi tên|arrow keys|arrows)/gi, ' ← ↑ ↓ → ').replace(/\s*\/\s*/g, ' / ').trim();
+        if (!seg) return;
+        var tk = seg.split(/\s+/), codes = [], rest = [], inKeys = true;
+        tk.forEach(function (w) {
+          var bare = w.replace(/[:,.;]+$/, ''), c = tokCodes(bare);
+          // phím đứng đầu câu ("Space / W nhảy") hoặc sau nhãn khi chưa có phím nào ("Nhảy: Space")
+          if (c && (inKeys || !codes.length)) { c.forEach(function (x) { if (codes.indexOf(x) < 0) codes.push(x); }); inKeys = true; return; }
+          if (JOIN.test(bare) && inKeys && (codes.length || !rest.length)) return;
+          if (codes.length || rest.length) inKeys = false;
+          rest.push(w);
+        });
+        var lab = rest.join(' ').replace(/\u2011/g, ' ').replace(/^(để|to|:)\s+/i, '').replace(/^[\/,:\s]+|[\/,:\s]+$/g, '').trim();
+        codes = codes.filter(function (c) { return !seen[c]; });
+        if (!codes.length) return;
+        codes.forEach(function (c) { seen[c] = 1; });
+        rows.push({ label: lab ? lab.charAt(0).toUpperCase() + lab.slice(1) : '', codes: codes });
+      });
+      return rows;
+    }
+    // làm sạch bảng đổi phím đã lưu { nguồn: đích }
+    function clean(map) {
+      var out = {};
+      if (map && typeof map === 'object') for (var k in map) if (okSource(k) && okTarget(map[k]) && map[k] !== k) out[k] = map[k];
+      return out;
+    }
+    // xung đột khi gán phím nguồn src: phím đó đang là phím gốc của việc khác trong game / đã được đổi sang phím khác
+    function conflicts(map, src, rows) {
+      var out = [];
+      (rows || []).forEach(function (r) { if (r.codes.indexOf(src) >= 0) out.push({ kind: 'game', label: r.label }); });
+      if (map[src]) out.push({ kind: 'remap', target: map[src] });
+      return out;
+    }
+    return { info: info, label: label, okSource: okSource, okTarget: okTarget, parseControls: parseControls, clean: clean, conflicts: conflicts };
+  })();
+  /* @keys-end */
+
+
   function emit(evt, data) { (listeners[evt] || []).forEach(function (fn) { try { fn(data); } catch (e) { reportError(e); } }); }
   function on(evt, fn) { (listeners[evt] = listeners[evt] || []).push(fn); }
   function post(type, data) {
@@ -71,6 +162,9 @@
     next: '<path class="f" d="M5 6.2v11.6a.9.9 0 0 0 1.4.75L15 12.75a.9.9 0 0 0 0-1.5L6.4 5.45A.9.9 0 0 0 5 6.2z"/><rect class="f" x="16.5" y="5" width="3" height="14" rx="1.2"/>',
     home: '<path d="M4 11 12 4l8 7"/><path d="M6 9.5V19a1 1 0 0 0 1 1h3.5v-5.5h3V20H17a1 1 0 0 0 1-1V9.5"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
+    kb: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    chev: '<path d="m9.5 6 6 6-6 6"/>',
     medal: '<circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 10 6 3.5h4l2 4.5 2-4.5h4L15.5 10"/><path class="f" d="m12 11.8.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'
   };
   function icon(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[n] || '') + '</svg>'; }
@@ -81,6 +175,7 @@
   var overlay = null;
   // Đóng: bỏ class hub-ov ngay (game nào tìm '.hub-ov' sẽ không thấy lớp đang mờ dần), rồi gỡ sau hiệu ứng.
   function closeOverlay() {
+    keyListen = null;
     if (!overlay) return;
     var o = overlay; overlay = null;
     post('ov', false); // [w20] cổng hiện lại tay nắm mép trái
@@ -116,7 +211,8 @@
     return '<div class="hub-qs" role="group" aria-label="' + t('Cài đặt nhanh', 'Quick settings') + '">' +
       '<button class="hub-sw" data-a="mute" role="switch" aria-checked="' + !m + '">' + icon(m ? 'mute' : 'vol') + '<span>' + t('Âm thanh', 'Sound') + '</span><i class="hub-tg" aria-hidden="true"></i></button>' +
       (navigator.vibrate && isTouch ? '<button class="hub-sw" data-a="vibe" role="switch" aria-checked="' + !!s.vibrate + '">' + icon('vibe') + '<span>' + t('Rung', 'Vibration') + '</span><i class="hub-tg" aria-hidden="true"></i></button>' : '') +
-      rng('sfx', 'spark', t('Hiệu ứng', 'Effects'), s.sfx) + rng('music', 'music', t('Nhạc nền', 'Music'), s.music) + '</div>';
+      rng('sfx', 'spark', t('Hiệu ứng', 'Effects'), s.sfx) + rng('music', 'music', t('Nhạc nền', 'Music'), s.music) +
+      (keysAvail() ? '<button class="hub-sw hub-kopen" data-a="keys">' + icon('kb') + '<span>' + t('Phím điều khiển', 'Controls') + '</span>' + (keyN() ? '<em>' + t('đã đổi ', '') + keyN() + t('', ' remapped') + '</em>' : '') + icon('chev') + '</button>' : '') + '</div>';
   }
   function bindQuick(box) {
     box.addEventListener('input', function (e) {
@@ -140,22 +236,24 @@
     emit('pause');
     music.duck(true);
     post('pausestate', true);
-    if (!silent) {
-      var gn = gameName();
-      var box = el('div', 'hub-ov', '<div class="hub-card hub-pause">' + (gn ? head(icon('pause') + t('Tạm dừng', 'Paused'), esc(gn)) : badge('pause') + '<h2>' + t('Tạm dừng', 'Paused') + '</h2>') +
-        '<div class="hub-row">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
-        btn('restart', t('Chơi lại', 'Restart'), 'restart') + btn('help', t('Hướng dẫn', 'How to play'), 'help') + '</div>' +
-        quickSettings() +
-        (inFrame ? '<div class="hub-row hub-row-x">' + btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit hub-ghost') + '</div>' : '') +
-        keysHint([['Esc', t('tiếp tục', 'resume')], ['R', t('chơi lại', 'restart')]]) + '</div>');
-      box.addEventListener('click', function (e) {
-        var a = e.target.closest('[data-a]'); if (!a) return;
-        var k = a.dataset.a;
-        if (k === 'resume') resume(); else if (k === 'exit') exitGame(); else if (k === 'help') showHelp(); else if (k === 'mute' || k === 'vibe') toggleSwitch(a); else if (k === 'restart') restart();
-      });
-      bindQuick(box);
-      showOverlay(box);
-    }
+    if (!silent) showOverlay(pauseCard());
+  }
+  function pauseCard() {
+    var gn = gameName();
+    var box = el('div', 'hub-ov', '<div class="hub-card hub-pause">' + (gn ? head(icon('pause') + t('Tạm dừng', 'Paused'), esc(gn)) : badge('pause') + '<h2>' + t('Tạm dừng', 'Paused') + '</h2>') +
+      '<div class="hub-row">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
+      btn('restart', t('Chơi lại', 'Restart'), 'restart') + btn('help', t('Hướng dẫn', 'How to play'), 'help') + '</div>' +
+      quickSettings() +
+      (inFrame ? '<div class="hub-row hub-row-x">' + btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit hub-ghost') + '</div>' : '') +
+      keysHint([['Esc', t('tiếp tục', 'resume')], ['R', t('chơi lại', 'restart')]]) + '</div>');
+    box.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-a]'); if (!a) return;
+      var k = a.dataset.a;
+      if (k === 'resume') resume(); else if (k === 'exit') exitGame(); else if (k === 'help') showHelp(); else if (k === 'mute' || k === 'vibe') toggleSwitch(a); else if (k === 'restart') restart();
+      else if (k === 'keys') showKeys();
+    });
+    bindQuick(box);
+    return box;
   }
   function exitGame() { emit('exit'); post('other'); }
   function resume() {
@@ -367,6 +465,178 @@
     else if (e.code === 'Escape' || (e.code === 'KeyP' && !Hub.textInput)) { if (paused) resume(); else pause(); }
     else if (e.code === 'KeyR' && !overlay && !Hub.textInput) restart();
   });
+  // ---------- [w24] Đổi phím: áp dụng (bắt ở pha capture trên window, trước mọi trình nghe của game) ----------
+  // keyMap { phím thật: phím game nhận } – lưu riêng từng game (Core 'keys:<slug>'). Phím thật bị chặn, game nhận một
+  // KeyboardEvent tổng hợp (key/code/keyCode/which đầy đủ cho cả mã game cũ) bắn vào đúng chỗ phím thật nhắm tới.
+  // Game có bảng đổi phím riêng đặt Hub.ownKeys = true → Hub không đụng tới phím và ẩn mục này.
+  var keyMap = HubKeys.clean(Core.get('keys:' + slug, null)), keyHeld = {}, keyListen = null, lastPt = null;
+  function ownKeys() { return !!(root.Hub && root.Hub.ownKeys); }
+  function keyN() { var n = 0; for (var k in keyMap) n++; return n; }
+  function saveKeys() { if (keyN()) Core.set('keys:' + slug, keyMap); else Core.del('keys:' + slug); }
+  function mark(ev) { try { Object.defineProperty(ev, '__hubKey', { value: 1 }); } catch (e) { ev.__hubKey = 1; } return ev; }
+  function fakeKey(type, code, src) {
+    var i = HubKeys.info(code), ev; if (!i || i.mouse != null) return null;
+    var key = i.key; if (src.shiftKey && /^[a-z]$/.test(key)) key = key.toUpperCase();
+    try {
+      ev = new root.KeyboardEvent(type, { key: key, code: code, location: i.location, repeat: !!src.repeat, shiftKey: !!src.shiftKey, ctrlKey: !!src.ctrlKey, altKey: !!src.altKey, metaKey: !!src.metaKey, bubbles: true, cancelable: true, composed: true });
+    } catch (e) { return null; }
+    // mã game cũ đọc e.keyCode / e.which (trình duyệt để 0 với sự kiện tổng hợp)
+    ['keyCode', 'which'].forEach(function (p) { try { Object.defineProperty(ev, p, { get: function () { return i.keyCode; } }); } catch (e) { /* */ } });
+    try { Object.defineProperty(ev, 'charCode', { get: function () { return 0; } }); } catch (e) { /* */ }
+    return mark(ev);
+  }
+  // phím → nút chuột: nhấn/thả chuột ảo tại chỗ con trỏ đứng gần nhất (giữa màn hình nếu chưa rê chuột)
+  function fakeMouse(down, btn) {
+    var p = lastPt || { x: root.innerWidth / 2, y: root.innerHeight / 2 };
+    var tg = doc.elementFromPoint(p.x, p.y) || doc.body;
+    var o = { bubbles: true, cancelable: true, composed: true, view: root, clientX: p.x, clientY: p.y, screenX: p.x, screenY: p.y, button: btn, buttons: down ? (btn === 2 ? 2 : btn === 1 ? 4 : 1) : 0 };
+    function fire(Ctor, type, extra) { var x = {}, k; for (k in o) x[k] = o[k]; for (k in extra || {}) x[k] = extra[k]; try { tg.dispatchEvent(mark(new Ctor(type, x))); } catch (e) { /* */ } }
+    if (root.PointerEvent) fire(root.PointerEvent, down ? 'pointerdown' : 'pointerup', { pointerId: 1, pointerType: 'mouse', isPrimary: true });
+    fire(root.MouseEvent, down ? 'mousedown' : 'mouseup');
+    if (down && btn === 2) fire(root.MouseEvent, 'contextmenu');
+    if (!down && btn === 0) fire(root.MouseEvent, 'click', { detail: 1 });
+  }
+  function act(type, tgt, e) {
+    var i = HubKeys.info(tgt);
+    if (i && i.mouse != null) { if (!e.repeat) fakeMouse(type === 'keydown', i.mouse); return; }
+    var ev = fakeKey(type, tgt, e); if (!ev) return;
+    var to = e.target && e.target.dispatchEvent ? e.target : root;
+    // phím đổi khi tiêu điểm đang ở nút của Hub (thẻ tạm dừng…): đưa vào trang game như phím thường
+    to.dispatchEvent(ev);
+    if (ev.defaultPrevented && e.preventDefault) e.preventDefault();
+  }
+  function onKeyCap(e) {
+    if (e.__hubKey) return;
+    if (keyListen) { keyListen(e); return; }
+    if (ownKeys()) return;
+    var code = e.code, tgt;
+    if (!code) return;
+    if (e.type === 'keydown') {
+      tgt = keyMap[code];
+      if (!tgt) return;
+      var tg = e.target; if (tg && (/INPUT|TEXTAREA|SELECT/.test(tg.tagName) || tg.isContentEditable)) return;
+      if ((e.ctrlKey || e.metaKey) && !/^(Control|Meta)/.test(code)) return; // phím tắt của trình duyệt (Ctrl+C…) giữ nguyên
+      keyHeld[code] = tgt;
+    } else {
+      tgt = keyHeld[code];
+      if (!tgt) return;
+      delete keyHeld[code];
+    }
+    e.stopImmediatePropagation();
+    if (e.cancelable) e.preventDefault(); // phím thật đã đổi nghĩa: bỏ việc mặc định của nó (cuộn trang bằng Space, Tab đổi tiêu điểm…)
+    act(e.type, tgt, e);
+  }
+  function onMouseCap(e) {
+    if (e.__hubKey) return;
+    if (e.type === 'pointermove' || e.type === 'pointerdown') { if (e.pointerType === 'mouse' || !e.pointerType) lastPt = { x: e.clientX, y: e.clientY }; }
+    if (e.type === 'pointermove') return;
+    if (keyListen) { if (e.type === 'mousedown' && e.button > 0) keyListen(e); if (e.button > 0 || e.type === 'contextmenu') { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (ownKeys() || (e.pointerType && e.pointerType !== 'mouse')) return;
+    var src = 'Mouse' + e.button;
+    if (e.type === 'contextmenu') { if (keyMap.Mouse2) { e.preventDefault(); e.stopImmediatePropagation(); } return; }
+    if (e.button < 1 || !keyMap[src]) return;
+    e.stopImmediatePropagation();
+    if (e.type === 'mousedown') { e.preventDefault(); if (!keyHeld[src]) { keyHeld[src] = keyMap[src]; act('keydown', keyMap[src], { target: doc.activeElement || doc.body }); } }
+    else if (e.type === 'mouseup' && keyHeld[src]) { var t0 = keyHeld[src]; delete keyHeld[src]; act('keyup', t0, { target: doc.activeElement || doc.body }); }
+    else if (e.type === 'auxclick') e.preventDefault();
+  }
+  // rời trang / mất tiêu điểm khi đang giữ phím đã đổi: thả hết, không để nhân vật chạy mãi
+  function releaseAll() { for (var k in keyHeld) { var t0 = keyHeld[k]; delete keyHeld[k]; act('keyup', t0, { target: doc.activeElement || doc.body }); } }
+  ['keydown', 'keyup'].forEach(function (ev) { root.addEventListener(ev, onKeyCap, true); });
+  ['pointermove', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'auxclick', 'contextmenu'].forEach(function (ev) { root.addEventListener(ev, onMouseCap, { capture: true, passive: false }); });
+  root.addEventListener('blur', releaseAll);
+
+  // ---------- [w24] Đổi phím: bảng "Phím điều khiển" (mở từ thẻ tạm dừng) ----------
+  function keysAvail() { return !ownKeys() && form !== 'phone'; }
+  function ctlRows() {
+    var c = meta.controls || {}, txt = (lang() === 'en' && c.keyboard_en) ? c.keyboard_en : (c.keyboard || '');
+    return HubKeys.parseControls(txt);
+  }
+  function kcap(code, cls) { return '<kbd class="hub-kk' + (cls ? ' ' + cls : '') + '">' + esc(HubKeys.label(code, lang() === 'en')) + '</kbd>'; }
+  function aliasesOf(tgt) { var a = []; for (var k in keyMap) if (keyMap[k] === tgt) a.push(k); return a; }
+  function rowLabel(rows, code) { for (var i = 0; i < rows.length; i++) if (rows[i].codes.indexOf(code) >= 0) return rows[i].label || t('phím khác', 'another key'); return ''; }
+  function showKeys(focusSel) {
+    var rows = ctlRows(), n = keyN();
+    var list = rows.map(function (r) {
+      return '<li class="hub-kr"><span class="hub-kr-a">' + esc(r.label || t('Phím', 'Keys')) + '</span><span class="hub-kr-k">' + r.codes.map(function (c) {
+        var al = aliasesOf(c);
+        return '<button class="hub-kc' + (al.length ? ' on' : '') + '" data-kc="' + c + '" aria-label="' + esc(t('Đổi phím ', 'Change key ') + HubKeys.label(c, lang() === 'en') + (r.label ? ' – ' + r.label : '')) + '">' +
+          (al.length ? kcap(al[0], 'new') + '<small>' + t('thay', 'for') + ' ' + esc(HubKeys.label(c, lang() === 'en')) + '</small>' : kcap(c)) + '</button>';
+      }).join('') + '</span></li>';
+    }).join('');
+    var custom = Object.keys(keyMap).map(function (src) {
+      var clash = rowLabel(rows, src);
+      return '<li class="hub-km"><span class="hub-km-p">' + kcap(src, 'new') + '<i aria-hidden="true">→</i>' + kcap(keyMap[src]) + '<span class="hub-km-t">' + esc(rowLabel(rows, keyMap[src]) || '') + '</span></span>' +
+        (clash ? '<span class="hub-warn" role="note">' + t('Phím này vốn dùng để «', 'This key normally does “') + esc(clash) + t('» – giờ đã bị thay.', '” – now replaced.') + '</span>' : '') +
+        '<button class="hub-kx" data-kdel="' + src + '" aria-label="' + esc(t('Bỏ đổi phím ', 'Remove remap ') + HubKeys.label(src, lang() === 'en')) + '">×</button></li>';
+    }).join('');
+    var gn = gameName();
+    var box = el('div', 'hub-ov', '<div class="hub-card hub-keyset">' + head(icon('kb') + t('Phím điều khiển', 'Controls'), esc(gn || t('Đổi phím', 'Key bindings'))) +
+      '<p class="hub-sub hub-k-intro">' + t('Chọn một phím rồi bấm phím bạn muốn dùng thay. Phím gốc vẫn dùng được.', 'Pick a key, then press the key you want instead. The original key still works.') + '</p>' +
+      '<p class="hub-klisten" aria-live="assertive" hidden></p>' +
+      '<div class="hub-scroll">' + (list ? '<ul class="hub-kl">' + list + '</ul>' : '<p class="hub-sub">' + t('Game này chưa ghi phím điều khiển – dùng «Thêm phím» để tự đổi.', 'This game lists no keys – use “Add key” to remap.') + '</p>') +
+      (custom ? '<p class="hub-kh">' + t('Phím đã đổi', 'Your remaps') + ' <em>' + n + '</em></p><ul class="hub-kms">' + custom + '</ul>' : '') + '</div>' +
+      '<div class="hub-row hub-krow">' + btn('kadd', t('Thêm phím', 'Add key'), 'plus') + (n ? btn('kreset', t('Mặc định', 'Reset'), 'restart') : '') + btn('kdone', t('Xong', 'Done'), 'check', 'hub-primary') + '</div></div>');
+    var lis = box.querySelector('.hub-klisten');
+    function stopListen() { keyListen = null; lis.hidden = true; lis.innerHTML = ''; Array.prototype.forEach.call(box.querySelectorAll('.listening'), function (b) { b.classList.remove('listening'); }); }
+    // nghe một phím (hoặc nút chuột giữa/phải/phụ); Esc = hủy
+    function listen(msg, ok, mouseTargets, chip) {
+      stopListen();
+      if (chip) chip.classList.add('listening');
+      lis.hidden = false;
+      lis.innerHTML = '<span class="hub-kdot" aria-hidden="true"></span><span>' + msg + '</span>' + (mouseTargets ? '<span class="hub-kmb"><button class="hub-kc" data-kmouse="Mouse0">' + kcap('Mouse0') + '</button><button class="hub-kc" data-kmouse="Mouse2">' + kcap('Mouse2') + '</button></span>' : '') + '<button class="hub-kc hub-kcancel" data-kcancel>' + t('Hủy', 'Cancel') + ' <kbd>Esc</kbd></button>';
+      setTimeout(function () { keyListen = function (e) {
+        if (e.type === 'keyup') { e.stopImmediatePropagation(); return; }
+        if (e.type !== 'keydown' && e.type !== 'mousedown') return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.type === 'keydown' && e.repeat) return;
+        var code = e.type === 'mousedown' ? 'Mouse' + e.button : e.code;
+        if (code === 'Escape') { stopListen(); return; }
+        if (!code || !HubKeys.info(code)) { sound.play('error'); return; }
+        stopListen(); ok(code);
+      }; }, 0);
+      lis.querySelector('[data-kcancel]').focus({ preventScroll: true });
+    }
+    function setMap(src, tgt) {
+      if (!HubKeys.okSource(src)) { toast(t('Phím này để mở menu tạm dừng – chọn phím khác nhé.', 'That key opens the pause menu – pick another.')); sound.play('error'); return false; }
+      var cf = HubKeys.conflicts(keyMap, src, rows);
+      if (src === tgt) delete keyMap[src]; else keyMap[src] = tgt;
+      saveKeys(); sound.play('click');
+      var gl = cf.filter(function (c) { return c.kind === 'game'; })[0];
+      if (gl && src !== tgt) toast(icon('help') + '<span>' + esc(HubKeys.label(src, lang() === 'en')) + t(' vốn dùng để «', ' normally does “') + esc(gl.label || t('việc khác', 'something else')) + t('» – giờ nó thành ', '” – it now acts as ') + esc(HubKeys.label(tgt, lang() === 'en')) + '</span>', 3600, 'hub-kwarn');
+      return true;
+    }
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-kcancel')) { stopListen(); return; }
+      if (b.dataset.kmouse) { if (keyListen) { var f = keyListen; f({ type: 'mousedown', button: +b.dataset.kmouse.slice(5), preventDefault: function () { /* */ }, stopImmediatePropagation: function () { /* */ } }); } return; }
+      if (b.dataset.kc) {
+        var tgt = b.dataset.kc, lab = rowLabel(rows, tgt);
+        listen(t('Bấm phím mới cho ', 'Press a new key for ') + '<b>' + esc(lab || HubKeys.label(tgt, lang() === 'en')) + '</b> (' + t('thay ', 'instead of ') + kcap(tgt) + ')', function (src) {
+          if (src !== tgt && !HubKeys.okSource(src)) { setMap(src, tgt); return; } // Esc / chuột trái: báo chọn phím khác
+          aliasesOf(tgt).forEach(function (x) { delete keyMap[x]; }); // chọn lại: phím đã chọn trước cho việc này bị thay
+          if (src === tgt) saveKeys(); else setMap(src, tgt);       // bấm đúng phím gốc = trả về như cũ
+          showKeys('[data-kc="' + tgt + '"]');
+        }, false, b);
+        return;
+      }
+      if (b.dataset.kdel) { delete keyMap[b.dataset.kdel]; saveKeys(); sound.play('click'); showKeys('[data-a="kadd"]'); return; }
+      var a = b.dataset.a;
+      if (a === 'kadd') {
+        listen(t('Bước 1/2: bấm phím (hoặc nút chuột giữa/phải) bạn <b>muốn dùng</b>', 'Step 1/2: press the key (or middle/right mouse button) you <b>want to use</b>'), function (src) {
+          if (!HubKeys.okSource(src)) { setMap(src, src); return; } // setMap báo lỗi phím không đổi được
+          listen(t('Bước 2/2: bấm phím gốc của game mà ', 'Step 2/2: press the game key that ') + kcap(src, 'new') + t(' sẽ thay', ' should act as'), function (tgt) {
+            if (setMap(src, tgt)) showKeys('[data-a="kadd"]');
+          }, true);
+        });
+      } else if (a === 'kreset') { keyMap = {}; saveKeys(); toast(t('Đã trả phím về mặc định', 'Keys reset to default')); showKeys('[data-a="kdone"]'); }
+      else if (a === 'kdone') { stopListen(); if (paused && !gameIsOver) showOverlay(pauseCard()); else closeOverlay(); }
+    });
+    showOverlay(box);
+    box._stop = stopListen;
+    if (focusSel) { var fb = box.querySelector(focusSel); if (fb) try { fb.focus({ preventScroll: true }); } catch (er) { /* */ } }
+  }
+
   function swipe(target, minDist) {
     var sx = 0, sy = 0, active = false, min = minDist || 24;
     target.addEventListener('touchstart', function (e) { var t0 = e.touches[0]; sx = t0.clientX; sy = t0.clientY; active = true; }, { passive: true });
@@ -736,8 +1006,12 @@
   } catch (e) { /* */ }
 
   // Chặn phóng to bằng chạm đúp / cử chỉ trong khung game.
-  var lastTouch = 0;
-  doc.addEventListener('touchend', function (e) {
+  // [w24] chạm đúp phóng to đã tắt bằng CSS touch-action: manipulation (hub.css, html + body). Không còn chặn touchend của lần chạm
+  // thứ hai trong 300 ms: cách cũ làm MẤT sự kiện click của mọi lần chạm nhanh liên tiếp (bấm nút liên tục trong game chỉ ăn lần đầu,
+  // cảm giác "bấm không ăn / trễ"). Chỉ giữ cách cũ cho trình duyệt rất cũ không hiểu touch-action.
+  var lastTouch = 0, taOK = false;
+  try { taOK = !!(root.CSS && CSS.supports && CSS.supports('touch-action', 'manipulation')); } catch (e) { /* */ }
+  if (!taOK) doc.addEventListener('touchend', function (e) {
     var now = Date.now();
     if (now - lastTouch < 300 && e.cancelable && !(e.target.closest && e.target.closest('input,select,textarea'))) e.preventDefault();
     lastTouch = now;
@@ -814,7 +1088,10 @@
     get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
     set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
     daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
-    error: reportError, net: net, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 }
+    error: reportError, net: net, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 },
+    // [w24] đổi phím: game có bảng đổi phím riêng đặt Hub.ownKeys = true (Hub không đổi phím, ẩn mục "Phím điều khiển")
+    ownKeys: false,
+    keys: { get map() { var o = {}; for (var k in keyMap) o[k] = keyMap[k]; return o; }, set: function (m) { keyMap = HubKeys.clean(m); saveKeys(); }, open: function () { if (!paused) pause(true); showKeys(); }, label: HubKeys.label, parse: HubKeys.parseControls }
   };
   post('ready');
 })(window);

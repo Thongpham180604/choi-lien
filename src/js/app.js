@@ -34,8 +34,8 @@
   function pinTop(ms) { pinT = Date.now() + (ms || 2500); userT = 0; if (scrollY || scrollX) scrollTo(0, 0); }
   window.addEventListener('scroll', function () { if (currentSlug && (scrollY || scrollX) && Date.now() < pinT && Date.now() - userT > 700) scrollTo(0, 0); }, { passive: true });
   // đưa bàn phím vào game (máy tính); điện thoại không cần – chạm vào game là đủ, và focus iframe trên iOS làm cuộn trang
-  function focusFrame() {
-    if (!frameEl || coarse()) return;
+  function focusFrame(force) {
+    if (!frameEl || (coarse() && !force)) return;
     var x = scrollX, y = scrollY;
     try { frameEl.contentWindow.focus(); } catch (e) { /* */ }
     if (scrollY !== y || scrollX !== x) scrollTo(x, y);
@@ -53,13 +53,24 @@
     var c = e.code || '';
     if (e.type === 'keyup') { if (!fwdKeys[c]) return; delete fwdKeys[c]; }
     else {
-      if (!/^(Key[A-Z]|Digit\d|Space|Arrow\w+|Shift\w+|Control\w+)$/.test(c) || c === "KeyF") return; // F: phím toàn màn hình của trang
-      if ((c === 'Space' || c === 'Enter') && tag === 'BUTTON') return; // để nút đang chọn vẫn bấm được bằng bàn phím
+      // [w24] thêm Enter (P2 của nhiều game 2 người), dấu câu (, . / ; ' [ ] - =: phím P2 của game đối kháng), số bàn phím phụ
+      if (!/^(Key[A-Z]|Digit\d|Numpad\d|Space|Enter|NumpadEnter|Arrow\w+|Shift\w+|Control\w+|Comma|Period|Slash|Semicolon|Quote|BracketLeft|BracketRight|Minus|Equal|Backquote)$/.test(c) || c === "KeyF") return; // F: phím toàn màn hình của trang
+      if ((c === 'Space' || c === 'Enter' || c === 'NumpadEnter') && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')) return; // để nút/liên kết đang chọn vẫn bấm được bằng bàn phím
       fwdKeys[c] = 1;
     }
-    try { var w = frameEl.contentWindow; w.dispatchEvent(new w.KeyboardEvent(e.type, { key: e.key, code: c, shiftKey: e.shiftKey, repeat: e.repeat, bubbles: true, cancelable: true })); } catch (er) { return; }
-    if (/^(Space|Arrow)/.test(c)) e.preventDefault();
-    if (e.type === 'keydown') { if (a && a.blur && a !== document.body) a.blur(); focusFrame(); }
+    try {
+      var w = frameEl.contentWindow, ev = new w.KeyboardEvent(e.type, { key: e.key, code: c, location: e.location, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, altKey: e.altKey, repeat: e.repeat, bubbles: true, cancelable: true, composed: true });
+      // [w24] mã cũ đọc keyCode/which (sự kiện tổng hợp mặc định là 0)
+      var kc = e.keyCode; ['keyCode', 'which'].forEach(function (p) { try { Object.defineProperty(ev, p, { get: function () { return kc; } }); } catch (er) { /* */ } });
+      // gửi vào phần tử đang có tiêu điểm trong game (mặc định là body) – sự kiện nổi lên document rồi window, nên game nghe ở
+      // canvas / document / window đều nhận (trước đây bắn thẳng vào window → game nghe ở document không nhận phím chuyển tiếp)
+      var fd = w.document, tg = fd.activeElement || fd.body || w;
+      tg.dispatchEvent(ev);
+      if (ev.defaultPrevented) e.preventDefault();
+    } catch (er) { return; }
+    if (/^(Space|Arrow|Enter)/.test(c)) e.preventDefault();
+    // [w24] có bàn phím thật (cả iPad gắn bàn phím): đưa tiêu điểm vào game để các phím sau đi thẳng vào game (không qua chuyển tiếp)
+    if (e.type === 'keydown') { if (a && a.blur && a !== document.body) a.blur(); focusFrame(true); }
   }
   window.addEventListener('keydown', fwdKey); window.addEventListener('keyup', fwdKey);
 
@@ -891,6 +902,44 @@
   // thanh trên đổ bóng khi cuộn
   var tb = $('#topbar'), tbOn = false;
   window.addEventListener('scroll', function () { var on = scrollY > 6; if (on !== tbOn) { tbOn = on; tb.classList.toggle('scrolled', on); } }, { passive: true });
+  // [w24] nút lên đầu trang: hiện sau ~1,5 màn hình (trang chủ, khám phá, tìm kiếm, mọi danh sách dài), vòng sáng cho biết đã cuộn bao xa.
+  // Lên ngay: xa quá 2 màn hình thì nhảy tới gần đầu rồi mới lướt nốt (không phải chờ lướt cả trang dài); giảm chuyển động = nhảy thẳng.
+  // Ẩn khi đang lướt xuống (đỡ che nội dung), hiện lại ngay khi kéo ngược lên một chút – lúc muốn lên đầu trang.
+  var tt = document.createElement('button'), ttOn = false, ttQ = 0, ttY = 0, ttDir = 0, ttAcc = 0;
+  tt.type = 'button'; tt.className = 'totop'; tt.tabIndex = -1; tt.setAttribute('aria-hidden', 'true');
+  tt.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg>';
+  function ttLabel() { tt.setAttribute('aria-label', en() ? 'Back to top' : 'Lên đầu trang'); tt.title = tt.getAttribute('aria-label'); }
+  function ttSync() {
+    ttQ = 0;
+    var h = innerHeight, y = scrollY, d = y - ttY; ttY = y;
+    if (d) { if ((d > 0) !== (ttDir > 0)) ttAcc = 0; ttDir = d; ttAcc += Math.abs(d); }
+    var down = ttDir > 0 && ttAcc > 80; // xuống liền một mạch > 80 px mới ẩn (rung tay không làm nút nhấp nháy)
+    var on = !currentSlug && y > h * 1.5;
+    if (on !== ttOn) { ttOn = on; ttLabel(); tt.classList.toggle('on', on); tt.tabIndex = on ? 0 : -1; if (on) tt.removeAttribute('aria-hidden'); else tt.setAttribute('aria-hidden', 'true'); }
+    tt.classList.toggle('away', on && down);
+    if (on) { var mx = document.documentElement.scrollHeight - h; tt.style.setProperty('--p', mx > 0 ? Math.min(1, scrollY / mx).toFixed(3) : 1); }
+  }
+  window.addEventListener('scroll', function () { if (!ttQ) ttQ = requestAnimationFrame(ttSync); }, { passive: true });
+  window.addEventListener('hashchange', function () { setTimeout(ttSync, 60); });
+  tt.onclick = function () {
+    var h = innerHeight;
+    if (rm()) scrollTo(0, 0);
+    else {
+      // tự lướt trong 300 ms (cuộn mượt của trình duyệt mất ~1 s với trang dài); chạm/lăn chuột giữa chừng là dừng
+      var y0 = Math.min(scrollY, Math.round(h * 1.1)), t0 = performance.now(), stop = false;
+      if (scrollY > y0) scrollTo(0, y0);
+      var halt = function () { stop = true; };
+      ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.addEventListener(ev, halt, { passive: true, once: true }); });
+      (function step(now) {
+        if (stop) return;
+        var k = Math.min(1, (now - t0) / 300); scrollTo(0, Math.round(y0 * Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(step); else ['wheel', 'touchstart', 'keydown'].forEach(function (ev) { window.removeEventListener(ev, halt); });
+      })(t0);
+    }
+    // bàn phím: tiêu điểm về đầu nội dung (bấm Tab tiếp là tới mục đầu tiên)
+    if (tt.matches(':focus-visible')) try { main.focus({ preventScroll: true }); } catch (e) { /* */ }
+  };
+  document.body.appendChild(tt);
 
   $('#themeBtn').onclick = function () { setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', this); };
   $('#langBtn').onclick = function () { setLang(en() ? 'vi' : 'en'); };

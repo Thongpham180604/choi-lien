@@ -427,9 +427,16 @@ function buildSkills() {
 }
 buildSkills();
 const skBtns = [...document.querySelectorAll('.sk')];
+// [w24] kỹ năng ăn ngay lúc chạm xuống (pointerdown) thay vì lúc nhả tay (click) – nhanh hơn ~80–150 ms, bấm liên tục không trễ.
+// Bàn phím / trình đọc màn hình (click không qua con trỏ) vẫn dùng click như cũ.
+let skDown = -1;
+$('skills').addEventListener('pointerdown', (e) => {
+  const b = e.target.closest('[data-sk]'); if (!b || b.disabled || e.button > 0) return;
+  skDown = +b.dataset.sk; if (!useSkill(skDown)) Hub.sound.play('error'); refreshBar();
+});
 $('skills').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.sk) { if (!useSkill(+b.dataset.sk)) Hub.sound.play('error'); return; }
+  if (b.dataset.sk) { if (skDown === +b.dataset.sk && e.detail) { skDown = -1; return; } skDown = -1; if (!useSkill(+b.dataset.sk)) Hub.sound.play('error'); refreshBar(); return; }
   if (b.id === 't-auto') { st.auto = !st.auto; Hub.sound.play('click'); }
   if (b.id === 't-farm') toggleFarm();
   if (b.id === 't-spd') { st.speed2 = !st.speed2; Hub.sound.play('click'); }
@@ -743,8 +750,17 @@ function renderLog() {
   return h;
 }
 
+// [w24] đang nhấn (ngón tay / chuột) trong bảng: hoãn vẽ lại tới khi nhả. Vẽ lại giữa lúc nhấn thay nút dưới ngón tay
+// → trình duyệt không phát click (nhấn và nhả trên hai nút khác nhau) → "bấm không ăn". Nhả ra là vẽ bù ngay.
+let panelPress = false, panelLate = false, pressAt = 0;
+$('panel').addEventListener('pointerdown', () => { panelPress = true; pressAt = performance.now(); }, true);
+['pointerup', 'pointercancel'].forEach((ev) => addEventListener(ev, () => {
+  if (!panelPress) return; panelPress = false;
+  if (panelLate) { panelLate = false; setTimeout(renderPanel, 0); } // sau click của lần nhả này
+}, true));
 function renderPanel() {
   if (document.hidden) return; // vẽ lại khi quay về tab
+  if (panelPress && performance.now() - pressAt < 1500) { panelLate = true; return; } // nhả ngoài khung không về: tối đa 1.5 s
   const p = $('panel'), top = p.scrollTop;
   p.innerHTML = tab === 'gear' ? renderGear() : tab === 'forge' ? renderForge() : tab === 'skills' ? renderSkills() : tab === 'map' ? renderMap() : tab === 'rebirth' ? renderRebirth() : renderLog();
   p.scrollTop = top;

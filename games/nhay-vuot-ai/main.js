@@ -630,22 +630,37 @@ function hold(id, on, off) {
   b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); on(); try { b.setPointerCapture(e.pointerId); } catch (err) { /* */ } Hub.vibrate(6); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { b.classList.remove('on'); off(); });
 }
-hold('bl', () => { keys.l = true; }, () => { keys.l = false; });
-hold('br', () => { keys.r = true; }, () => { keys.r = false; });
+// [w24] ◀ ▶ là một cụm: trượt ngón cái từ ◀ sang ▶ (hoặc ngược lại) là đổi hướng ngay, không phải nhấc tay bấm lại
+(function dirPad() {
+  const bl = $('bl'), br = $('br'); let pid = -1;
+  function set(d) { keys.l = d === 'l'; keys.r = d === 'r'; bl.classList.toggle('on', d === 'l'); br.classList.toggle('on', d === 'r'); }
+  function pick(e) { const r = bl.getBoundingClientRect(), q = br.getBoundingClientRect(); const mid = (r.right + q.left) / 2; return e.clientX < mid ? 'l' : 'r'; }
+  for (const b of [bl, br]) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); pid = e.pointerId; set(b === bl ? 'l' : 'r'); try { b.setPointerCapture(e.pointerId); } catch (err) { /* */ } Hub.vibrate(6); });
+    b.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; const d = pick(e); if ((d === 'l') !== keys.l || (d === 'r') !== keys.r) { set(d); Hub.vibrate(4); } });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, (e) => { if (e.pointerId !== pid) return; pid = -1; set(''); });
+  }
+})();
 hold('bj', jumpPress, () => { keys.j = false; });
 hold('bf', shoot, () => {});
 function updateFireBtn() { $('bf').classList.toggle('off', !pl || pl.power < 2); }
 if (Hub.isTouch) $('touch').classList.add('on');
 // Tay cầm
-let padShoot = false;
+// [w24] chỉ ghi vào keys khi trạng thái tay cầm ĐỔI: trước đây cứ 16 ms lại ghi đè keys.l/keys.r/keys.j bằng trạng thái tay cầm
+// → có tay cầm cắm sẵn là phím ← → / nút cảm ứng bị "nuốt" (bấm không ăn). Chỉ dò khi trình duyệt báo có tay cầm.
+let padShoot = false, padOn = false, padL = false, padR = false, padA = false;
+addEventListener('gamepadconnected', () => { padOn = true; });
 setInterval(() => {
-  const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null;
-  if (!gp || $('play').hidden) return;
+  if (!padOn || !navigator.getGamepads) return;
+  const gp = [...navigator.getGamepads()].find(Boolean);
+  if (!gp) { padOn = false; return; }
+  if ($('play').hidden) return;
   const ax = gp.axes[0] || 0;
-  keys.l = ax < -0.4 || !!(gp.buttons[14] && gp.buttons[14].pressed);
-  keys.r = ax > 0.4 || !!(gp.buttons[15] && gp.buttons[15].pressed);
+  const l = ax < -0.4 || !!(gp.buttons[14] && gp.buttons[14].pressed), r = ax > 0.4 || !!(gp.buttons[15] && gp.buttons[15].pressed);
+  if (l !== padL) { keys.l = padL = l; }
+  if (r !== padR) { keys.r = padR = r; }
   const a = !!(gp.buttons[0] && gp.buttons[0].pressed);
-  if (a && !keys.j) jumpPress(); else if (!a && keys.j && !document.activeElement.closest('#bj')) keys.j = false;
+  if (a !== padA) { padA = a; if (a) jumpPress(); else keys.j = false; }
   const x = !!((gp.buttons[2] && gp.buttons[2].pressed) || (gp.buttons[1] && gp.buttons[1].pressed));
   if (x && !padShoot) shoot(); padShoot = x;
 }, 16);
