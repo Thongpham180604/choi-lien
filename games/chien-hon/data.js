@@ -3,6 +3,7 @@
 
 // Đòn cận chiến cơ bản (giây ở tốc độ 1). a: khung gây sát thương · hb: [x, y trên, hệ số tầm với, cao] · kb: đẩy [ngang, dọc]
 import { expand } from './gen.js';
+import { XW_VIS } from './xdata.js';
 export { ELEMS, ELEM } from './gen.js';
 export const MOVES = {
   jab:      { dur: 0.24, a: [0.07, 0.13], hb: [0, -100, 1, 34], dmg: 0.8, kb: [110, 0], stun: 0.24, pose: 'punch', lunge: 60, lvl: 'high' },
@@ -272,6 +273,7 @@ export const WEAPON = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
 // Mép xa hộp đánh = (hr + vr) × tỉ lệ thân → lưỡi chạm thân là trúng: không trúng gió, không chém xuyên người mà không trúng.
 // Không có vr (tay không, vuốt, côn, roi, súng, vũ khí "dài ra" như gậy như ý) → giữ công thức tầm cũ theo w.reach.
 const VR = { dagger: 40, sword: 76, katana: 85, rapier: 88, great: 111, twin: 54, cleaver: 68, energy: 91, sawblade: 77, spear: 124, staff: 93, trident: 120, halberd: 139, scythe: 86, axe: 82, hammer: 87, mace: 83, bat: 75, anchor: 90, pan: 57, sshield: 68, fan: 37, shortsw: 60, broad: 83, machete: 70, scim: 80, longsw: 103, bamboo: 84, dragonc: 123, serrate: 73, willow: 76, peach: 76, crystal: 86, kukri: 43, twinsw: 62, nodachi: 110, lightsab: 68, lance: 135, longstaff: 93, ji: 131, serpent: 128, magestaff: 97, harpoon: 122, dscythe: 64, oar: 99, broom: 97, daxe: 90, forge: 67, mstar: 95, pillar: 100, club: 75, pipe: 79, wrench: 89, pick: 82, tetsubo: 99, tower: 68, axeshield: 64, ironfan: 37, umbrella: 58, spikesh: 68, monkstaff: 106, gladius: 58, falchion: 74, claymore: 117, zweih: 129, flamberge: 97, estoc: 95, sabre: 81, wakizashi: 64, dao: 72, butterfly: 52, karam: 37, stiletto: 44, obsid: 88, bone: 80, ninjato: 74, vampire: 90, tidesw: 69, lumbersaw: 82, naginata: 142, guandao: 153, pike: 131, bisento: 143, kama: 51, reaper: 100, bostaff: 94, fork: 121, sledge: 84, warpick: 82, battleaxe: 96, tomahawk: 58, anvil: 99, gada: 98, shovel: 85, guitar: 86, sign: 101, bigwok: 57, ship: 89, buckler: 68, legion: 68, mirror: 68, warfan: 37, featherfan: 36, zangetsu: 117, senbon: 85, hyorin: 86, nichirin: 86, thunderk: 85, santoryu: 68, yoru: 124, tessen: 37, triscythe: 86, samehada: 86, kusanagi: 80, antisword: 115, chainsaw: 82, odm: 74 }, RGRIP = { dagger: 1, kukri: 1, karam: 1, stiletto: 1 }, VG = { dagger: 'd', spear: 's', shield: 'k', katana: 'b' };
+for (const id in XW_VIS) if (XW_VIS[id][0]) VR[id] = XW_VIS[id][0]; // đợt 24: vũ khí mới mượn tầm vẽ của món cùng hình
 for (const w of WEAPONS) if (w.kind === 'melee') { const id = w.el ? w.base : w.id, v = VR[id]; if (!v) continue; const c = weaponClass(w); w.vr = v; w.vg = RGRIP[id] ? 'r' : c === 'heavy' ? ((w.draw || {}).t === 'pole' ? 'h' : 'g') : VG[c] || 'b'; }
 const HR = {rapid: { s: 91 }, thrust: { s: 87, b: 98, g: 93, r: 71, d: 89, k: 96, h: 99 }, lungeAtk: { s: 125, b: 120, g: 119, k: 120, r: 65, h: 81, d: 104 }, backSlash: { s: 51, b: 47, g: 47, k: 48, r: 25, h: 39, d: 46 }, lowThrust: { s: 114 }, rise: { s: 36, b: 37, g: 38, k: 41, r: 41, h: 30, d: 41 }, slash: { b: 74, g: 76, k: 88, r: 42, s: 73, h: 67, d: 70 }, slash2: { b: 56, g: 54, k: 44, r: 51, h: 44, d: 26, s: 63 }, spin: { b: 74, s: 72, k: 88, d: 75 }, uppercut: { b: 37, k: 30, r: 57, s: 26, d: 5 }, stepCut: { b: 112, r: 81, d: 111 }, lowSlash: { b: 99, k: 99, r: 42, d: 91 }, smash: { s: 73, g: 78, h: 69, k: 82, b: 82, r: 81 }, cleave: { g: 99, h: 92 }, reap: { g: 117, h: 107 }, poke: { r: 115, b: 116, s: 122, h: 108 }, backstab: { r: 106, b: 100, s: 102, h: 94 }, crush: { r: 101, b: 102, s: 112, h: 100 }, iai: { r: 95, b: 97, s: 104, h: 93 } };
 for (const k in HR) MOVES[k].hr = HR[k];
@@ -315,19 +317,19 @@ export const REGIONS = [
   //   aff: thuộc tính tinh anh hay gặp ở vùng · mod: hệ số atk/def/spd cho mọi quái vùng · shop: hàng của cửa hàng vùng (w/s: id gốc, gom mọi bản nguyên tố; a: id giáp)
   { map: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', len: 3600, lv: 25, mob: [['wolf'], ['golem'], ['bandit', 'scim', ['sand']], ['bandit', 'katar', ['sunbr']], ['bandit', 'sawblade']],
     tint: { wolf: '#a8845a', golem: '#9a7a52', slime: '#8a6a3a', spirit: '#d09060', bat: '#5a4234' }, bn: { wolf: ['Linh Cẩu Cát', 'Sand Jackal'], golem: ['Tượng Đá Cổ', 'Ruin Colossus'] }, aff: ['burn', 'giant', 'swift'], mod: { spd: 1.06 },
-    shop: { w: ['scim', 'katar', 'sawblade', 'serpent', 'bisento', 'claymore', 'flamberge'], s: ['sand', 'sunbr', 'meteor', 'flamek'], a: ['f7', 'h5', 'c5', 'b6'] },
+    shop: { w: ['scim', 'katar', 'sawblade', 'serpent', 'bisento', 'claymore', 'flamberge', 'thundermaul', 'pilefist'], s: ['sand', 'sunbr', 'meteor', 'flamek', 'firemine', 'venomflask'], a: ['f7', 'h5', 'c5', 'b6'] },
     boss: ['bandit', 'bisento', ['sand', 'quake', 'sunbr', 'aura'], 'Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb'] },
   { map: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', len: 3600, lv: 28, mob: [['bat'], ['golem'], ['spirit'], ['bandit', 'hyorin', ['ice']], ['bandit', 'obsid', ['wall']]],
     tint: { bat: '#3a5a68', golem: '#6a9aa8', spirit: '#a8d0dc', slime: '#3a7a8a', wolf: '#7a9aa4' }, bn: { golem: ['Người Pha Lê', 'Crystal Golem'], bat: ['Dơi Lam Ngọc', 'Sapphire Bat'] }, aff: ['frost', 'ward', 'iron'], mod: { def: 0.92 },
-    shop: { w: ['crystal', 'hyorin', 'obsid', 'freeze', 'tetsubo', 'ji'], s: ['icedrag', 'ice', 'wall', 'rock', 'freeze'], a: ['h6', 'b4', 'b7', 'c4'] },
+    shop: { w: ['crystal', 'hyorin', 'obsid', 'freeze', 'tetsubo', 'ji', 'drilllance'], s: ['icedrag', 'ice', 'wall', 'rock', 'freeze', 'avalanche', 'frostdomain'], a: ['h6', 'b4', 'b7', 'c4'] },
     boss: ['bandit', 'crystal', ['ice', 'icedrag', 'wall', 'omni'], 'Mẫu Hậu Pha Lê', 'Crystal Matriarch'] },
   { map: 'shrine', vi: 'Đền Mưa Đêm', en: 'Rain Shrine', len: 3700, lv: 31, mob: [['spirit'], ['wolf'], ['bandit', 'nodachi', ['raikiri']], ['bandit', 'kusanagi', ['windcut']], ['bandit', 'reaper', ['blackfire']]],
     tint: { spirit: '#c8604a', wolf: '#2a2e3a', bat: '#3a2a3a', golem: '#4a4e5a', slime: '#7a3a30' }, bn: { spirit: ['Hồn Đèn Lồng', 'Lantern Wraith'], wolf: ['Sói Mưa Đêm', 'Rainnight Wolf'] }, aff: ['vamp', 'summon', 'swift'], mod: { atk: 1.05 },
-    shop: { w: ['nodachi', 'kusanagi', 'reaper', 'senbon', 'santoryu', 'ninjato'], s: ['raikiri', 'windcut', 'kurotsuki', 'dismantle', 'blackflash'], a: ['h7', 'c5', 'b5', 'f5'] },
+    shop: { w: ['nodachi', 'kusanagi', 'reaper', 'senbon', 'santoryu', 'ninjato', 'twindag', 'hookswords'], s: ['raikiri', 'windcut', 'kurotsuki', 'dismantle', 'blackflash', 'kiseal', 'swap'], a: ['h7', 'c5', 'b5', 'f5'] },
     boss: ['bandit', 'zangetsu', ['raikiri', 'windcut', 'kamui', 'clone'], 'Kiếm Quỷ Vũ Dạ', 'Rainnight Blade Demon'] },
   { map: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', len: 3800, lv: 34, mob: [['golem'], ['spirit'], ['wolf'], ['bandit', 'guandao', ['haki']], ['bandit', 'zweih', ['titan']]],
     tint: { golem: '#6a6254', spirit: '#e8e0c8', wolf: '#4a3a2a', bat: '#5a5048', slime: '#a89a7a' }, bn: { golem: ['Chiến Tượng Rỉ Sét', 'Rusted War Effigy'], spirit: ['Hồn Lính Cổ', 'Ancient Soldier Soul'], wolf: ['Sói Chiến Trường', 'Battlefield Wolf'] }, aff: ['regen', 'thorns', 'summon', 'berserk'], mod: { def: 0.95 },
-    shop: { w: ['guandao', 'zweih', 'gada', 'anchor', 'lightsab', 'dscythe', 'zangetsu'], s: ['titan', 'starfall', 'asura', 'haki', 'gold'], a: ['h7', 'b7', 'f7', 'c7'] },
+    shop: { w: ['guandao', 'zweih', 'gada', 'anchor', 'lightsab', 'dscythe', 'zangetsu', 'cycloneaxe', 'gunblade'], s: ['titan', 'starfall', 'asura', 'haki', 'gold', 'skyfist', 'bladearray'], a: ['h7', 'b7', 'f7', 'c7'] },
     boss: ['bandit', 'guandao', ['titan', 'gravity', 'starfall', 'haki', 'heal'], 'Chiến Hồn Nguyên Thủy', 'The First War Soul'] }
 ];
 // Quái thú: hp hệ số máu, sp tốc độ, bay, đòn chính

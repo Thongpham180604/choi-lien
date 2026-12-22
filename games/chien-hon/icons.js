@@ -149,3 +149,30 @@ export function drawIcon(c, k, x, y, sz, col, lw) { const p = paths(k), sc = sz 
 // ảnh biểu tượng đệm sẵn cho canvas (vd. ô chiêu HUD): canvas d×d, nét màu col
 const IC = new Map();
 export function iconCanvas(k, d, col, lw) { const key = k + '|' + d + '|' + col + '|' + (lw || 0); let c = IC.get(key); if (c) return c; c = document.createElement('canvas'); c.width = c.height = d; drawIcon(c.getContext('2d'), k, 0, 0, d, col, lw); if (IC.size > 200) IC.clear(); IC.set(key, c); return c; }
+// ---- đợt 24 (chB): biểu tượng cho chiêu cơ chế mới (xdata.js) ----
+Object.assign(ICO, {
+  grab: 'M7 13V6.5a1.5 1.5 0 0 1 3 0V11 M10 10V4.5a1.5 1.5 0 0 1 3 0V11 M13 10.5V5.5a1.5 1.5 0 0 1 3 0V12 M16 11V8.5a1.5 1.5 0 0 1 3 0V14c0 4-2.5 7-6.5 7S6 18.5 5 16l-1.8-3.4a1.4 1.4 0 0 1 2.3-1.5L7 13',
+  toss: 'M4 21h7 M7.5 21v-5 M7.5 16C7.5 10 11 6 17 5 M13.6 3.2L17.2 5l-1.9 3.4 M18 12.5a2.5 2.5 0 1 0 0 .1',
+  skyfist: 'M8 21v-5.5 M8 15.5h7.5a2.5 2.5 0 0 0 0-5H13V8a2 2 0 0 0-4 0v7.5 M12 2v2.5 M5.2 4.6l1.6 1.6 M18.8 4.6l-1.6 1.6',
+  riposte: 'M4 20L15 9 M12.5 6.5l5 5 M17.5 3.5a6.5 6.5 0 0 1 3 7.5 M21 7.5l-.6 3.6-3.4-1.2',
+  snare: 'M12 2.5v4 M12 17.5v4 M2.5 12h4 M17.5 12h4 M12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z M13 8.5l-2 3.5h3l-2 3.5',
+  mine: 'M11 8.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z M14.5 9.5L17 7 M18 3v2 M21 6h-2 M20.2 3.8l-1.4 1.4 M8.5 13.5a2.5 2.5 0 0 1 2.5-2.5',
+  fox: 'M4 3.5l3.5 6 M20 3.5l-3.5 6 M4 3.5c0 7.5 3 13.5 8 16.5 5-3 8-9 8-16.5 M9.3 12.8h.4 M14.3 12.8h.4 M11 16.3h2l-1 1z',
+  turret: 'M4.5 21h15 M7 21v-6h10v6 M9 15v-3h6v3 M15 13.5h6.5 M10.5 21v-3h3v3',
+  array: 'M12 2v6 M12 16v6 M2 12h6 M16 12h6 M4.9 4.9l4.2 4.2 M14.9 14.9l4.2 4.2 M19.1 4.9l-4.2 4.2 M9.1 14.9l-4.2 4.2 M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8z',
+  vial: 'M10 2.5h4 M10.5 2.5v5.5L6 17a3 3 0 0 0 2.7 4.5h6.6A3 3 0 0 0 18 17l-4.5-9V2.5 M7.4 14.5h9.2 M10.5 18h.1 M14 17h.1',
+  sball: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7.5v9 M8.1 9.8l7.8 4.4 M8.1 14.2l7.8-4.4',
+  volley: 'M3.5 3.5l8 8 M9 3.5l8 8 M14.5 3.5l6 6 M11.5 11.5l-3.4.4.4-3.4 M17 11.5l-3.4.4.4-3.4 M20.5 9.5l-3.4.4.4-3.4 M4 20.5h16',
+  dome: 'M2.5 19h19 M4.5 19a7.5 7.5 0 0 1 15 0 M12.8 6.5L10 12h3.5l-2.8 5.5',
+  domain: 'M2.5 18.5h19 M4 18.5c0-5 3.6-9 8-9s8 4 8 9 M12 3v4.5 M9.7 4.4l4.6 1.8 M14.3 4.4L9.7 6.2 M12 13v3 M10.6 14.5h2.8',
+  hook: 'M12 2.5v12.5a4 4 0 0 1-8 0v-1.5 M4 13.5l-1.8 1.8 M4 13.5l1.8 1.8 M12 9l7 3.5 M19 12.5l-1.4 2.6 M10.5 2.5h3',
+  grapple: 'M3 12h13.5 M12.5 7.5L17 12l-4.5 4.5 M17 7.5l3-3 M17 16.5l3 3 M20.5 3.5v3.5H17',
+  hex: 'M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4z M12 4.6l4.4 13.4L5 9.7h14L7.6 18z',
+  fangs: 'M4 6c2 2 5 3 8 3s6-1 8-3 M4 6v2c0 6 3.5 11.5 8 11.5S20 14 20 8V6 M8.5 9l1.5 5 1.5-5 M12.5 9l1.5 5 1.5-5',
+  wingfoot: 'M3.5 18h10l3-3V8.5l-4 1-2 4.5H6z M15 6c2-1.6 4.2-1.6 6.3 0 M15.5 9c1.8-1 3.4-1 5 0 M2.5 21h18',
+  diamond: 'M12 2.5l7.5 4.5v6c0 4.5-3.2 7.5-7.5 8.5-4.3-1-7.5-4-7.5-8.5V7z M12 7.2l3.2 3.3-3.2 3.3-3.2-3.3z',
+  drop2: 'M12 2.5v12 M7.5 10.5L12 15l4.5-4.5 M3 20.5h18 M6.5 18L5 20.5 M17.5 18l1.5 2.5',
+  swap: 'M4 8h14l-3.5-3.5 M20 16H6l3.5 3.5'
+});
+Object.assign(SKG, { '✋': 'grab', '⤴': 'toss', '☝': 'skyfist', '⟲': 'riposte', '◈': 'mirror', '⌖': 'snare', '⊛': 'mine', '❦': 'fox', '⛫': 'turret', '✲': 'array', '⚱': 'vial', '❅': 'sball', '⇶': 'volley',
+  '⌬': 'dome', '⎈': 'domain', '⚓': 'hook', '⥅': 'grapple', '⛧': 'hex', '⊗': 'lock', '❣': 'fangs', '➾': 'wingfoot', '⛉': 'diamond', '⇩': 'drop2', '⇄': 'swap' });

@@ -973,3 +973,6 @@ export function castOrigin(sk, w) { const cs = castStyle(sk); if (!cs || !cs.R |
   o = [Math.round(o[0] * 10) / 10, Math.round(o[1] * 10) / 10]; ORG.set(key, o); return o; }
 // đặt một cánh tay của tư thế p để bàn tay tới (x, y) so với hông (y lên) – IK hai đoạn, khuỷu gập đúng chiều. side 0 tay trước, 1 tay sau
 export function armTo(p, side, x, y) { solve(p); const sx = side ? J[24] : J[22], sy = side ? J[25] : J[23], a = armIK(sx, sy, x, J[1] - y, false, null), i = side ? 4 : 2; p[i] = a[0]; p[i + 1] = a[1]; }
+// ---- đợt 24 (chB): thế tung của chiêu cơ chế mới (xdata.js) – khối thêm vào, không đổi thế cũ ----
+import { XS_CS, XS_CAST } from './xdata.js';
+Object.assign(CS_ID, XS_CS); Object.assign(CAST_BY_ID, XS_CAST);

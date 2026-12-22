@@ -1,6 +1,8 @@
 // Chiến Hồn – kho đồ mở rộng: sinh thêm vũ khí hệ nguyên tố và chiêu thức từ bảng hệ × kiểu chiêu.
 // Mọi tên, hình và cơ chế đều của riêng game. Hàm expand() được data.js gọi một lần lúc nạp.
 
+import { XW, XS } from './xdata.js'; // đợt 24: vũ khí đặc tính + chiêu cơ chế mới
+
 // Hệ nguyên tố. w: hiệu ứng khi vũ khí đánh trúng · s: hiệu ứng khi chiêu đánh trúng · r: vùng bán (vũ khí)
 export const ELEMS = [
   { id: 'hoa', vi: 'Hỏa', wv: 'Hỏa Diệm', en: 'Blazing', se: 'Blaze', c: '#ff7a3a', g: 'fire', r: 4, w: { burn: 2, burnDps: 7 }, s: { burn: 3, burnDps: 18 }, dv: 'Trúng thì bỏng, mất máu dần.', de: 'Hits burn over time.' },
@@ -270,6 +272,10 @@ export function expand(WEAPONS, SKILLS, WGROUP, SGROUP) {
   for (const [id, vi, en, tpl, g, r, price, mods, d, de, insp] of ANIME_W) { const t = byId[tpl], o = dc((t)); const { draw, fire, ...rest } = mods;
     Object.assign(o, rest, { id, vi, en, g, r, price, tpl, d, de, insp }); if (draw) o.draw = { ...o.draw, ...draw }; if (fire) o.fire = { ...o.fire, ...fire }; WEAPONS.push(o); }
   for (const s of ANIME_S) SKILLS.push(s);
+  { const by2 = Object.fromEntries(WEAPONS.map((w) => [w.id, w])); // đợt 24 (xdata.js): mẫu gốc có thể là vũ khí sinh ở trên – w.tpl luôn trỏ về mẫu gốc của data.js
+    for (const [id, vi, en, tpl, g, r, price, mods, d, de] of XW) { const t = by2[tpl], o = dc((t)); const { draw, fire, ...rest } = mods; delete o.insp; delete o.d; delete o.de;
+      Object.assign(o, rest, { id, vi, en, g, r, price, tpl: t.tpl || tpl, d, de }); if (draw) o.draw = { ...o.draw, ...draw }; if (fire) o.fire = { ...o.fire, ...fire }; WEAPONS.push(o); }
+    for (const s of XS) SKILLS.push(dc(s)); }
   // ---- cân bằng vũ khí gốc (đợt 11): hệ số sát thương đo bằng bảng % thắng máy-đấu-máy cấp 6 vs kiếm (/tmp/ad11/ai/t/twall.sh, wfit.sh),
   // kéo 81 vũ khí lệch dải [27 %, 53 %] về gần trung vị ~40 % (giới hạn ×0,68–×1,3 để người chơi vẫn cảm nhận được bản sắc vũ khí). Súng: chỉnh sát thương đạn, giữ ngưỡng khựng 60.
   for (const w of WEAPONS) { const m = WBAL[w.id]; if (!m) continue; if (w.fire) { const o = w.fire.dmg; let v = Math.round(o * m); if (!w.fire.boom) v = o >= 60 ? Math.max(60, v) : Math.min(59, v); w.fire.dmg = v; } else { w.dmg = +(w.dmg * m).toFixed(3); w.bal = m; } }
@@ -297,7 +303,7 @@ export function expand(WEAPONS, SKILLS, WGROUP, SGROUP) {
   }
   // ---- biến thể của chiêu gốc: Cực Hạn (mạnh, to hơn) và Thần Tốc (vận nhanh, hồi nhanh) ----
   for (const s of baseS) {
-    const buff = s.t === 'buff' || s.t === 'clone' || s.t === 'counter';
+    const buff = s.t === 'buff' || s.t === 'clone' || s.t === 'counter' || !!s.xb;
     SKILLS.push({ ...s, id: s.id + '_max', base: s.id, vi: s.vi + ' · Cực Hạn', en: s.en + ' Max', r: Math.min(7, s.r + 2), price: r50((s.price || 300) * 2 + 800), cost: Math.min(100, s.cost + 15), cd: +(s.cd * (s.cost + 15 > 100 ? 1.4 : 1.25)).toFixed(1), cast: +Math.min(s.cast * 1.15, s.g === 'ult' || s.cast >= 0.7 ? 0.9 : 0.66).toFixed(2), // gồng không quá lâu: chiêu thường ≤ 0,66 s, tối thượng ≤ 0,9 s
       p: scaleP(s.p, buff ? 1.3 : 1.38, 1.22, buff ? 1.35 : 0), d: s.d + ' Bản Cực Hạn: sát thương và phạm vi lớn hơn, tốn khí hơn.', de: s.de + ' Max version: more damage and size, costs more ki.' });
     SKILLS.push({ ...s, id: s.id + '_swift', base: s.id, vi: s.vi + ' · Thần Tốc', en: 'Swift ' + s.en, r: Math.min(7, s.r + 1), price: r50((s.price || 300) * 1.5 + 500), cost: Math.max(15, Math.round(s.cost * (s.cost >= 80 ? 0.92 : 0.85))), cd: +(s.cd * (s.cost >= 80 ? 0.8 : 0.65)).toFixed(1), cast: +Math.max(0.08, s.cast * 0.55).toFixed(2),

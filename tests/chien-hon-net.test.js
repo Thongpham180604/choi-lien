@@ -96,3 +96,20 @@ test('online mô phỏng: mọi chiêu (đạn, phân thân, tường, lướt�
 test('online mô phỏng: mạng 150 ms rung 60 ms, bản đồ có mối nguy', () => {
   for (const map of ['volcano', 'storm', 'sakura', 'snow']) { const r = duel({ map, lat: 150, jit: 60, sec: 12, seed: 9 }); const p50 = r.own[r.own.length >> 1]; assert.ok(p50 < 25, map + ' p50=' + p50); }
 });
+test('online mô phỏng (đợt 24): chiêu cơ chế mới + vũ khí đặc tính đồng bộ, hiệu ứng trạng thái tới máy khách, không lỗi', async () => {
+  const { XS, XW } = await import('../games/chien-hon/xdata.js');
+  const xs = XS.map((s) => s.id); let proj = 0;
+  for (let i = 0; i < xs.length; i += 4) {
+    const r = duel({ sa: xs.slice(i, i + 2), sb: xs.slice(i + 2, i + 4), wa: XW[i % XW.length][0], wb: XW[(i * 3 + 5) % XW.length][0], sec: 4, every: 1, seed: 40 + i, map: i % 8 ? 'temple' : 'void' });
+    proj += r.projSeen; assert.ok(r.maxMsg < 16000, 'tin nhắn ' + r.maxMsg);
+    for (const f of r.gb.f) assert.ok(Number.isFinite(f.hp) && Number.isFinite(f.x), 'NaN ' + f.id);
+  }
+  assert.ok(proj > 50, 'máy khách thấy bẫy/triệu hồi/đạn mới: ' + proj);
+  for (const [w] of XW) { const r = duel({ wa: w, wb: XW[(XW.findIndex((x) => x[0] === w) + 7) % XW.length][0], sa: [], sb: [], sec: 3, seed: 7 }); assert.ok(r.hb.t > 2, w); }
+  // trạng thái mới (nguyền, phong ấn, chảy máu…) nằm trong ảnh chụp võ sĩ và ghi lại đúng
+  const b = new Battle({ map: 'temple', rand: rng(3), noEnd: true }), A = b.add(fighter({ id: 'n0', team: 0, x: 0, w: 'twindag', s: ['bloodhex'], ctrl: 'human' }));
+  Object.assign(A.fx, { curse: 4, seal: 2, bleed: 2, bst: 3, sunder: 3, sst: 2, parry: 0.4, pmode: 1, haste: 5, iron: 3, drain: 6, dpct: 28 }); A.xleap = 1; A.lx0 = -10; A.lx1 = 200; A.lt0 = 1; A.ldur = 0.5;
+  const st = JSON.parse(JSON.stringify(readF(A, {}))), C = fighter({ id: 'n0', team: 0, x: 0, w: 'twindag', s: ['bloodhex'], ctrl: 'human' }); writeF(C, st);
+  for (const k of ['curse', 'seal', 'bleed', 'bst', 'sunder', 'sst', 'parry', 'pmode', 'haste', 'iron', 'drain', 'dpct']) assert.equal(C.fx[k], A.fx[k], k);
+  for (const k of ['xleap', 'lx0', 'lx1', 'lt0', 'ldur']) assert.equal(C[k], A[k], k);
+});
