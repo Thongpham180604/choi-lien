@@ -1,5 +1,5 @@
 // Ván Trượt Lòng Chảo – lấy đà trong lòng chảo, bay khỏi thành ván làm flip, grab, lộn vòng; 6 công viên 30 mục tiêu, 5 ván, 2 người lần lượt.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { F, R, V, G, PX_M, L, COPING, surf, FLIPS, GRABS, spinN, spinPts, landOk, variety, BOARDS, PARKS, parkNeed, goalText } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -84,12 +84,14 @@ const TK = touchKeys(touchEl);
 let cvHold = false;
 $('cv').addEventListener('pointerdown', (e) => { if (mode === 'play') { cvHold = true; e.preventDefault(); } });
 ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => $('cv').addEventListener(ev, () => { cvHold = false; }));
+// w21: độ khó – thời gian lượt, góc tiếp đất cho phép, mốc điểm của mục tiêu
+const DF = difficulty();
 function newSk() { return { s: -60, v: 380, air: false, x: 0, y: 0, vy: 0, rot: 0, face: 1, crouch: 0, flip: null, grab: null, tricks: [], recent: [], bail: 0, meter: 0, maxY: 0, dx: 0, dy: 0, drawA: 0, grabMax: 0 }; }
 function letters(pi) { const r = seeded(pi * 13 + 7), out = []; for (let i = 0; i < 5; i++) { const sd = i % 2 ? 1 : -1; out.push({ ch: 'SKATE'[i], x: sd * (F + R - 10), y: COPING + 60 + i * 26 + r() * 60, got: false }); } return out; }
 function startRun(kind, parkI, turn = 0, scores = []) {
   closeResult();
   const pi = parkI;
-  run1 = { kind, pi, sk: newSk(), time: kind === 'free' ? Infinity : 60, t: -2, score: 0, lets: kind === 'career' ? letters(pi) : [], kinds: new Set(), bestCombo: 0, bestAir: 0, bestSpin: 0, specials: 0, over: false, turn, scores, newGoals: [], combo: null, crowd: 0 };
+  run1 = { kind, pi, sk: newSk(), time: kind === 'free' ? Infinity : Math.round(60 * DF.d.time), t: -2, score: 0, lets: kind === 'career' ? letters(pi) : [], kinds: new Set(), bestCombo: 0, bestAir: 0, bestSpin: 0, specials: 0, over: false, turn, scores, newGoals: [], combo: null, crowd: 0 };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = false;
   buildTouch();
   Hub.started();
@@ -168,7 +170,7 @@ function stepSk(sk, inp, dt, r) {
 function endGrab(sk) { const g = sk.grab; sk.grab = null; if (g.t > 0.12) { addTrick(sk, { id: g.id, name: g.name + (g.t > 0.6 ? ' ' + g.t.toFixed(1) + 's' : ''), pts: Math.round(g.pts + g.t * 400), g: g.t }); sk.grabMax = Math.max(sk.grabMax, g.t); } }
 function addTrick(sk, tr) { const v = variety(sk.recent, tr.id); sk.tricks.push({ id: tr.id, name: tr.name, pts: Math.round(tr.pts * v), f: !!tr.dur, g: tr.g || 0 }); sk.recent.push(tr.id); if (sk.recent.length > 6) sk.recent.shift(); sfx.tone(700 + sk.tricks.length * 120, 0.08, 'square', 0.06); }
 function land(sk, r) {
-  const okRot = landOk(sk.rot), clean = okRot && !sk.flip && !sk.grab;
+  const okRot = landOk(sk.rot, 40 * Math.sqrt(DF.d.win)), clean = okRot && !sk.flip && !sk.grab;
   sk.air = false; sk.s = sk.side * (L - 1); sk.v = -sk.side * Math.abs(sk.vy) * 0.97; sk.y = COPING;
   const airM = (sk.maxY - COPING) / PX_M;
   if (!clean) {
@@ -223,9 +225,9 @@ function checkGoals(r) {
   pk.goals.forEach((g, gi) => {
     if (goalDone(r.pi, gi)) return;
     const [t, v] = g; let ok = false;
-    if (t === 'score') ok = r.score >= v; else if (t === 'air') ok = r.bestAir >= v; else if (t === 'spin') ok = r.bestSpin >= v; else if (t === 'letters') ok = r.lets.every((l) => l.got);
+    if (t === 'score') ok = r.score >= Math.round(v * DF.d.goal); else if (t === 'air') ok = r.bestAir >= v; else if (t === 'spin') ok = r.bestSpin >= v; else if (t === 'letters') ok = r.lets.every((l) => l.got);
     else if (t === 'combo') ok = r.bestCombo >= v; else if (t === 'variety') ok = r.kinds.size >= v; else if (t === 'grab') ok = r.sk.grabMax >= v; else if (t === 'special') ok = r.specials >= v;
-    if (ok) { (P.goals[r.pi] = P.goals[r.pi] || {})[gi] = 1; P.coins += 200 + r.pi * 80; P.save(); r.newGoals.push(gi); sfx.win(); Hub.toast('✅ ' + esc(goalText(g, T)), 2200); if (t === 'letters') ach('skate'); const tg = totGoals(); if (tg >= 15) ach('goals15'); if (tg >= 30) ach('goals30'); }
+    if (ok) { (P.goals[r.pi] = P.goals[r.pi] || {})[gi] = 1; P.coins += Math.round((200 + r.pi * 80) * DF.d.sc); P.save(); r.newGoals.push(gi); sfx.win(); Hub.toast('✅ ' + esc(goalText(g, T)), 2200); if (t === 'letters') ach('skate'); const tg = totGoals(); if (tg >= 15) ach('goals15'); if (tg >= 30) ach('goals30'); }
   });
 }
 // ---------- Vẽ ----------
@@ -370,6 +372,7 @@ function menu() {
     if (P.tab === 'career') { const pk = PARKS[P.park]; h += '<div class="k-achs" style="margin-top:10px">' + pk.goals.map((g, gi) => '<div class="k-ach' + (goalDone(P.park, gi) ? ' on' : '') + '"><span>' + (goalDone(P.park, gi) ? '✅' : '🎯') + '</span><div>' + esc(goalText(g, T)) + '</div></div>').join('') + '</div><p class="k-note" style="margin-top:8px">' + T('Mỗi lượt 60 giây. Hoàn thành mục tiêu để mở công viên và ván mới.', '60-second runs. Complete goals to unlock parks and boards.') + '</p>'; }
     if (P.tab === 'duo') h += '<p class="k-note" style="margin-top:8px">' + T('Hai người thay phiên, mỗi người 60 giây – ai nhiều điểm hơn thắng.', 'Take turns, 60 seconds each – higher score wins.') + '</p>';
     if (P.tab === 'free') h += '<p class="k-note" style="margin-top:8px">' + T('Không giới hạn thời gian – luyện động tác thoải mái.', 'No timer – practise every trick.') + '</p>';
+    h += DF.html(T('thời gian & tiếp đất', 'time & landings'));
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="1">' + T('▶ TRƯỢT', '▶ SKATE') + '</button></div>';
   } else {
     h += '<p class="k-h">' + T('Ván trượt (mở bằng mục tiêu)', 'Boards (unlocked by goals)') + '</p><div class="k-shop">' + BOARDS.map((b, i) => { const lock = tg < b.need; return '<div class="k-item"><b><span style="display:inline-block;width:34px;height:10px;border-radius:5px;background:' + b.deck + ';margin-right:8px"></span>' + esc(T(b.name, b.name_en)) + '</b>' + (lock ? '<button class="k-buy" disabled>🔒 ' + b.need + ' ✅</button>' : P.board === i ? '<button class="k-buy eq" disabled>✓</button>' : '<button class="k-buy eq" data-board="' + i + '">' + T('Dùng', 'Use') + '</button>') + '<small>' + T('Tốc độ ', 'Speed ') + b.cap + ' · ' + T('xoay ', 'spin ') + b.spin + '°/s · ' + T('tuyệt chiêu ×', 'special ×') + b.sp + '</small></div>'; }).join('') + '</div>';
@@ -379,6 +382,7 @@ function menu() {
   $('note').innerHTML = Hub.isTouch ? T('Giữ màn hình ở đoạn cong để lấy đà · ⟲ ⟳ lộn vòng · FLIP · giữ GRAB · đầy thanh cam: FLIP + GRAB = tuyệt chiêu', 'Hold the screen on curves to pump · ⟲ ⟳ loop · FLIP · hold GRAB · full orange bar: FLIP + GRAB = special')
     : T('<kbd>↓</kbd> lấy đà · <kbd>←</kbd><kbd>→</kbd> lộn vòng · <kbd>Space</kbd> flip (+<kbd>↑</kbd>/<kbd>↓</kbd> đổi kiểu) · giữ <kbd>K</kbd> grab · <kbd>Space</kbd> khi giữ <kbd>K</kbd> = tuyệt chiêu', '<kbd>↓</kbd> pump · <kbd>←</kbd><kbd>→</kbd> loop · <kbd>Space</kbd> flip (+<kbd>↑</kbd>/<kbd>↓</kbd> variants) · hold <kbd>K</kbd> grab · <kbd>Space</kbd> while holding <kbd>K</kbd> = special');
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;

@@ -1,11 +1,13 @@
 // Đại Hội Điền Kinh – 5 môn: 100 m, 110 m rào, nhảy xa, ném lao, nhảy cao. Bấm luân phiên để chạy, canh nút hành động. Đại hội 3 cấp, từng môn, 2 người.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { EVENTS, points, tierOf, longJump, javelin, highJump, tapSpeed, HURDLES, CHAMPS, aiMark } from './logic.js';
 
 const ST = makeStage($('cv'));
 const FX = makeFx();
 const P = store('prog', { coins: 0, rec: {}, tier: {}, champ: {}, up: {}, tab: 'champ', ev: 0, best: 0 });
 const COLS = ['#ff5d73', '#3fa9ff', '#ffd23f', '#2fd07a', '#b06bff', '#ff8a1f'];
+// w21: độ khó – sức mạnh đối thủ máy (Ác mộng ≈ kỷ lục), xu thưởng theo độ khó
+const DF = difficulty();
 const RIV = ['Kai', 'Lina', 'Omar', 'Sven', 'Yuki', 'Rosa', 'Ivo', 'Nia'];
 const UPG = [{ id: 'shoe', name: 'Giày đinh', name_en: 'Spikes', d: '+2% tốc độ tối đa', d_en: '+2% top speed', base: 250 }, { id: 'jump', name: 'Sức bật', name_en: 'Spring', d: '+nhảy xa & nhảy cao', d_en: '+long & high jump', base: 300 }, { id: 'arm', name: 'Cánh tay', name_en: 'Arm', d: '+lực ném lao', d_en: '+javelin power', base: 300 }];
 const upCost = (u, lv) => Math.round(u.base * Math.pow(1.8, lv));
@@ -55,7 +57,7 @@ function startMeet(kind, opt = {}) {
   for (let i = 0; i < humans; i++) ath.push({ name: humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You'), col: COLS[i], human: true, pi: i, marks: {}, pts: 0 });
   const nAI = kind === 'single' ? 3 : humans === 2 ? 2 : 3;
   const r = seeded(Date.now() & 0xffff);
-  for (let k = 0; k < nAI; k++) ath.push({ name: RIV[(k * 3 + (opt.lvl || 0)) % RIV.length], col: COLS[2 + k], human: false, sk: clamp(lvl.skill + (r() - 0.5) * 0.18 - k * 0.03, 0.2, 1), marks: {}, pts: 0 });
+  for (let k = 0; k < nAI; k++) ath.push({ name: RIV[(k * 3 + (opt.lvl || 0)) % RIV.length], col: COLS[2 + k], human: false, sk: clamp((lvl.skill + (r() - 0.5) * 0.18 - k * 0.03) * (1 + (DF.d.ai - 1) * 1.2) + (DF.i === 3 ? 0.04 : 0), 0.2, 1), marks: {}, pts: 0 });
   meet = { kind, lvl: opt.lvl || 0, events: kind === 'single' ? [EVENTS[opt.ev].id] : EVENTS.map((e) => e.id), ei: 0, ath, humans, over: false };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = false;
   buildTouch(humans);
@@ -219,7 +221,7 @@ async function finishMeet() {
     return res === 'again' ? startMeet('duo') : toMenu();
   }
   const me = humans[0], rk = order.indexOf(me) + 1, medal = rk <= 3 ? rk : 0;
-  const coins = [100, 900, 600, 400][medal] * (1 + meet.lvl * 0.5);
+  const coins = Math.round([100, 900, 600, 400][medal] * (1 + meet.lvl * 0.5) * DF.d.sc);
   P.coins += Math.round(coins);
   const old = P.champ[meet.lvl] || 9; if (rk < old) P.champ[meet.lvl] = rk;
   if (rk === 1) { ach('champ'); if (meet.lvl === 2) ach('world'); }
@@ -399,6 +401,7 @@ function menu() {
   let h = '';
   if (P.tab === 'champ') {
     h += '<div class="k-grid">' + CHAMPS.map((ch, i) => '<button class="k-card" data-lvl="' + i + '"' + (champOpen(i) ? '' : ' disabled') + '><span class="k-n">' + T('CẤP ', 'TIER ') + (i + 1) + '</span><b>' + T('Đại hội ', '') + esc(T(ch.name, ch.name_en)) + T('', ' Games') + '</b><small>' + (champOpen(i) ? (P.champ[i] ? T('Tốt nhất: hạng ', 'Best: place ') + P.champ[i] + ' ' + (['', '🥇', '🥈', '🥉'][P.champ[i]] || '') : T('5 môn · 3 đối thủ', '5 events · 3 rivals')) : '🔒 ' + T('vô địch cấp trước', 'win previous tier')) + '</small></button>').join('') + '</div>';
+    h += DF.html(T('đối thủ máy', 'CPU rivals'));
     h += '<p class="k-note" style="margin-top:8px">' + T('Thi lần lượt 5 môn, cộng điểm theo thành tích. Vô địch để mở cấp đại hội tiếp theo.', 'Five events in a row, points by performance. Win to unlock the next tier.') + '</p>';
   } else if (P.tab === 'single' || P.tab === 'duo') {
     if (P.tab === 'single') h += '<div class="k-grid">' + EVENTS.map((e, i) => '<button class="k-card" data-ev="' + i + '" aria-pressed="' + (i === P.ev) + '"><span class="k-n">' + T('MÔN ', 'EVENT ') + (i + 1) + '</span><b>' + esc(evName(e)) + '</b><small>' + T('Kỷ lục ', 'Record ') + (P.rec[e.id] != null ? fmtMark(e.id, P.rec[e.id]) : '–') + '</small>' + starsHtml(P.tier[e.id] || 0) + '</button>').join('') + '</div><div class="k-row k-gorow"><button class="k-go" data-go="single">' + T('▶ THI ĐẤU', '▶ COMPETE') + '</button></div>';
@@ -411,6 +414,7 @@ function menu() {
   $('note').innerHTML = Hub.isTouch ? T('Bấm L và R luân phiên để chạy · nút hành động để nhảy, ném, bật qua rào', 'Tap L and R alternately to run · action button to jump, throw, hurdle') : T('<kbd>←</kbd><kbd>→</kbd> (hoặc <kbd>A</kbd><kbd>D</kbd>) luân phiên để chạy · <kbd>Space</kbd>/<kbd>↑</kbd> hành động · 2 người: <kbd>A</kbd><kbd>D</kbd>+<kbd>W</kbd> và <kbd>←</kbd><kbd>→</kbd>+<kbd>↑</kbd>', 'Alternate <kbd>←</kbd><kbd>→</kbd> (or <kbd>A</kbd><kbd>D</kbd>) to run · <kbd>Space</kbd>/<kbd>↑</kbd> action · 2P: <kbd>A</kbd><kbd>D</kbd>+<kbd>W</kbd> and <kbd>←</kbd><kbd>→</kbd>+<kbd>↑</kbd>');
 }
 const starsHtml = (n) => '<span class="k-stars">' + [0, 1, 2].map((i) => '<i class="k-st' + (i < n ? ' on' : '') + '">★</i>').join('') + '</span>';
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;

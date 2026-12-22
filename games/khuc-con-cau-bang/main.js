@@ -1,10 +1,11 @@
 // Khúc Côn Cầu Băng – khúc côn cầu nhìn từ trên 2 đấu 2 (+ thủ môn): trượt, chuyền, sút căng, va người. Cúp 7 đội, nâng cấp, 2 người cùng máy.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { RINK, SK_R, PK_R, wall, reflect, netSegs, netCollide, goalSide, stepSkater, angD, stepPuck, TEAMS, UPG, upCost, teamStats, aiStats, goaliePos } from './logic.js';
 
 const ST = makeStage($('cv'));
 const FX = makeFx();
 const JERSEYS = [['#e8323c', '#ffffff'], ['#2f6ff0', '#ffd23f'], ['#1b8a4a', '#f2f2f2'], ['#ff8a1f', '#1b1b25'], ['#8a2be2', '#7ad7ff'], ['#f2c21c', '#1b2a6a']];
+const DF = difficulty(); // w21: độ khó – đội máy nhanh, sút mạnh, thủ môn giỏi hơn ở Khó/Ác mộng
 const P = store('prog', { coins: 0, up: {}, jersey: 0, cup: 0, stars: {}, tab: 'cup', opp: 0, goals: 0, wins: 0 });
 const PERIOD = 80;
 // ---------- Nhập liệu: cần ảo + nút ----------
@@ -62,7 +63,7 @@ function newMatch(kind, opt = {}) {
   const oppT = TEAMS[opt.opp || 0], J = JERSEYS[P.jersey];
   const teams = [
     { name: humans === 2 ? T('Người 1', 'Player 1') : T('Đội bạn', 'Your team'), short: humans === 2 ? 'P1' : T('BẠN', 'YOU'), col: humans === 2 ? '#e8323c' : J[0], col2: humans === 2 ? '#ffffff' : J[1], st: humans >= 1 ? teamStats(humans === 2 ? { skate: 2, shot: 2, hands: 2, goalie: 2 } : P.up, 0.5) : aiStats(0.7), human: humans >= 1 ? 0 : -1, side: -1, score: 0, sk: 0.62 },
-    { name: humans === 2 ? T('Người 2', 'Player 2') : T(oppT.name, oppT.name_en), short: humans === 2 ? 'P2' : T(oppT.name, oppT.name_en).split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 3), col: humans === 2 ? '#2f6ff0' : oppT.col, col2: humans === 2 ? '#ffd23f' : oppT.col2, st: humans === 2 ? teamStats({ skate: 2, shot: 2, hands: 2, goalie: 2 }, 0.5) : aiStats(oppT.sk), human: humans === 2 ? 1 : -1, side: 1, score: 0, sk: humans === 2 ? 0.62 : oppT.sk }
+    { name: humans === 2 ? T('Người 2', 'Player 2') : T(oppT.name, oppT.name_en), short: humans === 2 ? 'P2' : T(oppT.name, oppT.name_en).split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 3), col: humans === 2 ? '#2f6ff0' : oppT.col, col2: humans === 2 ? '#ffd23f' : oppT.col2, st: humans === 2 ? teamStats({ skate: 2, shot: 2, hands: 2, goalie: 2 }, 0.5) : aiStats(Math.min(1.15, oppT.sk * DF.d.ai + (DF.i - 1) * 0.08)), human: humans === 2 ? 1 : -1, side: 1, score: 0, sk: humans === 2 ? 0.62 : oppT.sk }
   ];
   const sk = [];
   teams.forEach((t, ti) => { for (let k = 0; k < 2; k++) sk.push({ ti, k, x: 0, y: 0, vx: 0, vy: 0, face: 0, num: [9, 17, 11, 4][ti * 2 + k], stun: 0, dashT: 0, dashCd: 0, ph: Math.random() * 6, charge: 0, charging: false, goals: 0 }); });
@@ -284,7 +285,7 @@ async function finish() {
     return r === 'again' ? start('duo') : toMenu();
   }
   const win = a > b, stars = win ? 1 + (a - b >= 2 ? 1 : 0) + (b === 0 ? 1 : 0) : 0;
-  const coins = (win ? 140 + m.opp * 60 : 40) + a * 15;
+  const coins = Math.round(((win ? 140 + m.opp * 60 : 40) + a * 15) * (m.humans === 2 ? 1 : DF.d.sc));
   P.coins += coins; P.goals += a;
   if (win) { P.wins++; if (b === 0) ach('shutout'); if (a - b >= 5) ach('rout'); if (m.maxDown >= 2) ach('comeback'); if (m.kind === 'cup') { if (m.opp >= P.cup) P.cup = m.opp + 1; P.stars[m.opp] = Math.max(P.stars[m.opp] || 0, stars); if (m.opp === TEAMS.length - 1) ach('cup'); } }
   P.save();
@@ -426,6 +427,7 @@ function menu() {
   const tcard = (t, i, attr, open) => '<button class="k-card tcard" ' + attr + (open ? '' : ' disabled') + ' style="--a:' + t.col + ';--b:' + t.col2 + '"><span class="k-n">' + T('TRẬN ', 'MATCH ') + (i + 1) + '</span><b>' + esc(T(t.name, t.name_en)) + '</b><small>' + (open ? T('Sức mạnh ', 'Strength ') + '★'.repeat(1 + Math.round(t.sk * 4)) : '🔒 ' + T('thắng trận trước', 'win previous match')) + '</small>' + (open ? '<span class="k-stars">' + [0, 1, 2].map((q) => '<i class="k-st' + (q < (P.stars[i] || 0) ? ' on' : '') + '">★</i>').join('') + '</span>' : '') + '</button>';
   if (P.tab === 'cup') h += '<div class="k-grid">' + TEAMS.map((t, i) => tcard(t, i, 'data-cup="' + i + '"', i <= P.cup)).join('') + '</div><p class="k-note" style="margin-top:8px">' + T('3 hiệp × 80 giây. Thắng để gặp đội mạnh hơn. ⭐ thắng · ⭐ cách 2 bàn · ⭐ giữ sạch lưới.', '3 periods × 80 s. Win to face a stronger team. ⭐ win · ⭐ by 2+ · ⭐ clean sheet.') + '</p>';
   else if (P.tab === 'quick') h += '<div class="k-grid">' + TEAMS.map((t, i) => tcard(t, i, 'data-q="' + i + '"', i <= P.cup)).join('') + '</div>';
+  if (P.tab === 'cup' || P.tab === 'quick') h += DF.html(T('đội máy', 'CPU team'));
   else if (P.tab === 'duo') h += '<p class="k-note">' + T('Hai người đối đầu trên một màn hình: mỗi người điều khiển một đội 2 cầu thủ (thủ môn tự động). Máy tính: W A S D + F sút + G chuyền và phím mũi tên + Enter sút + Shift phải chuyền.', 'Head-to-head on one screen: each player runs a 2-skater team (goalies are automatic). Keyboard: W A S D + F shoot + G pass vs arrows + Enter shoot + Right Shift pass.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ ĐỐI ĐẦU', '▶ FACE OFF') + '</button></div>';
   else {
     h += '<div class="k-shop">' + UPG.map((u) => { const lv = P.up[u.id] || 0, cost = upCost(u, lv); return '<div class="k-item"><b>' + u.icon + ' ' + esc(T(u.name, u.name_en)) + '</b>' + (lv >= 5 ? '<button class="k-buy eq" disabled>MAX</button>' : '<button class="k-buy" data-up="' + u.id + '"' + (P.coins < cost ? ' disabled' : '') + '>' + coinSvg + fmt(cost) + '</button>') + '<div class="k-lvl">' + [0, 1, 2, 3, 4].map((i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><small>' + esc(T(u.d, u.d_en)) + '</small></div>'; }).join('') + '</div>';
@@ -434,6 +436,7 @@ function menu() {
   $('panel').innerHTML = h;
   $('note').innerHTML = Hub.isTouch ? T('Cần ảo để trượt · giữ SÚT rồi thả (giữ lâu = sút căng) · CHUYỀN cho đồng đội · không có puck: SÚT = lao vào va chạm, CHUYỀN = đổi người', 'Joystick to skate · hold SHOOT and release (longer = harder) · PASS to your teammate · without the puck: SHOOT = body check, PASS = switch player') : T('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> trượt · giữ <kbd>Space</kbd> sút · <kbd>K</kbd>/<kbd>Shift</kbd> chuyền · không có puck: <kbd>Space</kbd> va chạm, <kbd>K</kbd> đổi người', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>/arrows skate · hold <kbd>Space</kbd> to shoot · <kbd>K</kbd>/<kbd>Shift</kbd> pass · no puck: <kbd>Space</kbd> check, <kbd>K</kbd> switch');
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;
