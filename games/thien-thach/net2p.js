@@ -10,6 +10,8 @@ export const lerp = (a, b, k) => a + (b - a) * k;
 export function lerpAng(a, b, k) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return a + d * k; }
 // nội suy vị trí trên màn hình cuộn vòng (wrap): đi đường ngắn nhất
 export function lerpWrap(a, b, k, span) { let d = b - a; if (d > span / 2) d -= span; else if (d < -span / 2) d += span; let v = a + d * k; if (v < 0) v += span; else if (v >= span) v -= span; return v; }
+// số ngẫu nhiên theo hạt giống (giống nhau trên hai máy)
+export function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const q1 = (v) => Math.round(v * 10) / 10;
 export const q2 = (v) => Math.round(v * 100) / 100;
 export const q3 = (v) => Math.round(v * 1000) / 1000;
@@ -66,7 +68,7 @@ function css() {
 }
 
 export class Net2P {
-  // cfg: { title, hz (luồng, mặc định 20), pill: 'top'|'bottom'|'tl'|'tr'|'bl'|'br' (chỗ đặt thanh tên + ping), start(info), msg(m), over(res), end(why), wait(on) }
+  // cfg: { title, hz (luồng, mặc định 20), pill: 'top'|'bottom'|'tl'|'tr'|'bl'|'br' (chỗ đặt thanh tên + ping), pillY (px, dời thanh xuống khi ở trên), start(info), msg(m), over(res), end(why), wait(on) }
   constructor(cfg) {
     this.cfg = cfg; this.H = typeof window !== 'undefined' ? window.Hub : null;
     this.room = null; this.active = false; this.phase = 'off'; // off | wait | play | over
@@ -187,7 +189,7 @@ export class Net2P {
   ui() {
     if (typeof document === 'undefined') return;
     if (!this.active) { if (this.pill) { this.pill.remove(); this.pill = null; } return; }
-    if (!this.pill) { this.pill = document.createElement('div'); this.pill.className = 'n2p-pill' + ({ bottom: ' bot', tl: ' tl', tr: ' tr', bl: ' bl', br: ' br' }[this.cfg.pill] || ''); this.pill.setAttribute('aria-live', 'polite'); document.body.appendChild(this.pill); }
+    if (!this.pill) { this.pill = document.createElement('div'); this.pill.className = 'n2p-pill' + ({ bottom: ' bot', tl: ' tl', tr: ' tr', bl: ' bl', br: ' br' }[this.cfg.pill] || ''); this.pill.setAttribute('aria-live', 'polite'); if (this.cfg.pillY) this.pill.style.top = 'calc(env(safe-area-inset-top,0px) + ' + this.cfg.pillY + 'px)'; document.body.appendChild(this.pill); }
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const st = this.dropped ? 'b' : this.peerPause || this.rtt > 220 ? 'w' : '';
     const ping = this.dropped ? this.T('mất kết nối', 'reconnecting') : this.rtt ? Math.round(this.rtt) + ' ms' : '…';
