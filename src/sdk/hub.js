@@ -562,10 +562,10 @@
       body += '<label class="hub-name">' + t('Tên của bạn trên bảng điểm', 'Your name for the scoreboard') +
         '<input maxlength="16" data-name autocomplete="nickname" enterkeyhint="done" placeholder="' + t('Nhập tên', 'Enter name') + '"></label>';
     }
-    var nx = inFrame && nextGame;
-    row = '<div class="hub-row">' + btn('again', t('Chơi lại', 'Play again'), 'restart', 'hub-primary') +
-      (nx ? '<button class="hub-btn hub-next" data-a="next"><img src="../' + esc(nextGame.slug) + '/cover.svg" alt="" width="40" height="30"><span><small>' + t('Game tiếp', 'Next game') + '</small>' + esc(nextGame.name) + '</span>' + icon('next') + '</button>' : '') +
-      (inFrame ? btn('other', nx ? t('Trang chủ', 'Home') : t('Game khác', 'Other games'), nx ? 'home' : 'grid') : '') +
+    // o.next: hàm sang màn kế tiếp (game có nhiều màn) → nút chính "Màn tiếp", "Chơi lại" thành nút phụ. Không còn nút "Game tiếp".
+    var hasNext = typeof o.next === 'function';
+    row = '<div class="hub-row">' + (hasNext ? btn('nextlv', o.nextLabel || t('Màn tiếp', 'Next level'), 'next', 'hub-primary') + btn('again', o.againLabel || t('Chơi lại màn', 'Replay level'), 'restart') : btn('again', t('Chơi lại', 'Play again'), 'restart', 'hub-primary')) +
+      (inFrame ? btn('other', t('Game khác', 'Other games'), 'grid') : '') +
       (o.share ? btn('share', t('Chia sẻ', 'Share'), 'share', 'hub-share') : '') + '</div>';
     // Nội dung cuộn được nằm trong .hub-scroll; hàng nút ở ngoài nên luôn nhìn thấy.
     var box = el('div', 'hub-ov hub-ov-end hub-ov-' + kind, '<div class="hub-card hub-end hub-' + kind + '"><div class="hub-scroll"><div class="hub-end-head">' + head1 + '</div>' +
@@ -589,7 +589,7 @@
       var a = e.target.closest('[data-a]'); if (!a) return;
       if (a.dataset.a === 'again') { saveName(); restart(); }
       else if (a.dataset.a === 'other') { saveName(); post('other'); }
-      else if (a.dataset.a === 'next') { saveName(); post('next'); }
+      else if (a.dataset.a === 'nextlv') { saveName(); paused = false; gameIsOver = false; closeOverlay(); music.duck(false); post('pausestate', false); try { o.next(); } catch (er) { console.error(er); } }
       else if (a.dataset.a === 'share') share(typeof o.share === 'function' ? o.share() : o.share);
     });
     box.addEventListener('keydown', function (e) {
