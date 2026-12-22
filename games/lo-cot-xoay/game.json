@@ -39,8 +39,8 @@
       "name_en": "Expert"
     }
   ],
-  "help": "Kéo hoặc di chuột để xoay nòng; tháp tự bắn liên tục. Bàn phím: ← → để xoay. Quái chạm vào lô cốt sẽ trừ máu (quái to trừ nhiều hơn).\n\nHết đợt, chọn một nâng cấp (chạm thẻ hoặc phím 1 2 3): đạn mạnh, bắn nhanh, đạn chùm, xuyên thấu, vòng băng, vệ tinh tự bắn, chí mạng, hồi máu... Mỗi 5 đợt có trùm 👑. Quái xanh lá chết sẽ tách thành 2 con nhỏ. Chế độ Bầy đàn: đông và nhanh hơn, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.",
-  "help_en": "Drag or move the mouse to aim; the turret fires on its own. Keyboard: ← → to rotate. Monsters touching the fort cost HP (big ones cost more).\n\nAfter each wave pick an upgrade (tap a card or press 1 2 3): heavy rounds, rapid fire, spread shot, piercing, frost ring, drones, criticals, repairs... Every 5th wave brings a boss 👑. Green monsters split in two. Swarm mode: more and faster enemies, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.",
+  "help": "Kéo hoặc di chuột để xoay nòng; tháp tự bắn liên tục. Bàn phím: ← → để xoay. Quái chạm vào lô cốt sẽ trừ máu (quái to trừ nhiều hơn).\n\nHết đợt, chọn một nâng cấp (chạm thẻ hoặc phím 1 2 3): đạn mạnh, bắn nhanh, đạn chùm, xuyên thấu, vòng băng, vệ tinh tự bắn, chí mạng, hồi máu... Mỗi 5 đợt có trùm 👑. Quái xanh lá chết sẽ tách thành 2 con nhỏ. Chế độ Bầy đàn: đông và nhanh hơn, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.\n\n📅 Nhiệm vụ hôm nay: mỗi ngày game chọn một chế độ và một mức điểm (khoảng 80% kỷ lục của bạn ở chế độ đó). Đạt mức điểm trong ngày để nhận xu thưởng – chơi nhiều ngày liền, thưởng càng lớn.",
+  "help_en": "Drag or move the mouse to aim; the turret fires on its own. Keyboard: ← → to rotate. Monsters touching the fort cost HP (big ones cost more).\n\nAfter each wave pick an upgrade (tap a card or press 1 2 3): heavy rounds, rapid fire, spread shot, piercing, frost ring, drones, criticals, repairs... Every 5th wave brings a boss 👑. Green monsters split in two. Swarm mode: more and faster enemies, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.\n\n📅 Daily mission: every day the game picks a mode and a score target (about 80% of your best in that mode). Reach it that day for bonus coins – keep a streak going for bigger rewards.",
   "controls": {
     "keyboard": "← → xoay · 1 2 3 chọn thẻ",
     "keyboard_en": "← → rotate · 1 2 3 pick",
@@ -95,6 +95,14 @@
       "name_en": "Summit",
       "desc": "Đạt mốc điểm thứ 10",
       "desc_en": "Reach milestone 10"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Nhiệm vụ hôm nay",
+      "name_en": "Daily mission",
+      "desc": "Hoàn thành nhiệm vụ hằng ngày",
+      "desc_en": "Complete a daily mission"
     }
   ]
 }

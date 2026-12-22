@@ -18,6 +18,14 @@ export function arcade(cfg) {
     setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   // [w21] Chế độ Siêu khó (tự thêm khi game có ≥ 2 chế độ): luật của chế độ khó nhất + tốc độ cả game tăng dần ×1,15 → ×1,75, không dùng nâng cấp đã mua – bảng kỷ lục riêng
   const MODES = cfg.modes ? cfg.modes.concat(cfg.modes.length >= 2 && !cfg.noPro ? [['pro', 'Siêu khó', 'Expert']] : []) : null, PRO_BASE = cfg.modes ? cfg.modes[cfg.modes.length - 1][0] : 'normal';
+  // [w21] Nhiệm vụ hôm nay: một chế độ + mức điểm theo ngày (≈ 80% kỷ lục của bạn ở chế độ đó), thưởng xu tăng theo chuỗi ngày liên tiếp
+  const DM = cfg.modes ? cfg.modes[(Hub.daily.seed >>> 0) % cfg.modes.length] : null, round2 = (v) => { const k = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1)); return Math.max(1, Math.round(v / k) * k); };
+  const dTarget = () => { const sv = Hub.get('dtg', null); if (sv && sv.k === Hub.daily.key) return sv.v; let b = 0; try { b = +Hub.best(DM ? DM[0] : undefined) || 0; } catch (e) { /* */ } const v = round2(Math.max(msNeed(0) || 10, b * 0.8)); Hub.set('dtg', { k: Hub.daily.key, v }); return v; };
+  const dStreak = () => Hub.get('dstk', { k: '', n: 0 }), dReward = () => Math.min(200, 60 + 20 * (dStreak().n || 0));
+  function dailyCheck(score) { if (!DM || mode !== DM[0] || Hub.daily.done() || !(score >= dTarget())) return null; Hub.daily.complete({ s: score }); const ds = dStreak(), yk = new Date(Date.now() - 864e5).toISOString().slice(0, 10), tk = new Date().toISOString().slice(0, 10); if (ds.k !== tk) { ds.n = ds.k === yk ? ds.n + 1 : 1; ds.k = tk; Hub.set('dstk', ds); }
+    const rw = PERKS ? dReward() : 0; if (rw) { coins += rw; Hub.set('coins', coins); } if ((Hub.meta.achievements || []).some((a) => a.id === 'daily')) Hub.unlock('daily'); return T('📅 Xong nhiệm vụ hôm nay!', '📅 Daily mission done!') + (rw ? ' +' + rw + T(' xu', ' coins') : '') + T(' · chuỗi ', ' · streak ') + ds.n; }
+  function dailyPill(ctx, y) { if (!DM) return; const done = Hub.daily.done(), lb = done ? T('📅 Hôm nay: xong ✓ · chuỗi ', '📅 Today: done ✓ · streak ') + (dStreak().n || 1) : T('📅 Hôm nay: ', '📅 Today: ') + fmt(dTarget()) + T(' điểm · ', ' pts · ') + T(DM[1], DM[2]) + (PERKS ? ' · +' + dReward() + T(' xu', 'c') : '');
+    ctx.font = '800 12px ' + FONT; const w = Math.min(W - 16, ctx.measureText(lb).width + 24); panel(ctx, W / 2 - w / 2, y, w, 26, 13, done ? 'rgba(215,242,221,.96)' : mode === DM[0] ? 'rgba(255,243,209,.98)' : 'rgba(255,255,255,.9)'); text(ctx, lb, W / 2, y + 17.5, 12, done ? '#2f9a63' : '#8a5a00', 'center', 800); }
   let runT = 0; const gm = () => (mode === 'pro' ? PRO_BASE : mode), spd = () => (mode === 'pro' ? Math.min(1.75, 1.15 + runT / 140) : 1);
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', t = 0, shake = 0, shop = false, flashA = 0, flashC = '#fff', banners = [], runBest = 0, bestShown = false, readyT = 0;
@@ -42,6 +50,7 @@ export function arcade(cfg) {
       if (PERKS) { const got = Math.max(0, Math.floor(cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10))); coins += got; Hub.set('coins', coins); add.push(T('Xu: +', 'Coins: +') + got + T(' · đang có ', ' · you have ') + coins + T(' (mua nâng cấp ở màn chờ)', ' (spend them on upgrades)')); }
       if (GOAL && ms < LADDER.length) add.push(T('Mốc tiếp theo: ', 'Next milestone: ') + fmt(msNeed(ms)) + T(' điểm', ' pts'));
       o = Object.assign({}, o, { lines: (o.lines || []).concat(add) });
+      { const dl = dailyCheck(score); if (dl) o = Object.assign({}, o, { lines: (o.lines || []).concat([dl]) }); }
       if (mode === 'pro') o = Object.assign({}, o, { lines: (o.lines || []).concat([T('⚡ Tốc độ lúc kết thúc: ×', '⚡ Final speed: ×') + spd().toFixed(2)]) });
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
   function proPill(ctx) { const k = spd(), x = W / 2, y = H - 16; ctx.globalAlpha = 0.85; ctx.fillStyle = k > 1.5 ? '#e8536f' : '#6c58bf'; ctx.beginPath(); ctx.roundRect(x - 34, y - 10, 68, 20, 10); ctx.fill(); ctx.globalAlpha = 1; text(ctx, '⚡ ×' + k.toFixed(2), x, y + 4.5, 11.5, '#fff', 'center', 900); }
@@ -92,7 +101,8 @@ export function arcade(cfg) {
     const pulse = 1 + Math.sin(t * 4) * 0.035, sy = y + 182; ctx.save(); ctx.translate(W / 2, sy); ctx.scale(pulse, pulse); const bg = ctx.createLinearGradient(0, -22, 0, 22); bg.addColorStop(0, '#ff7a93'); bg.addColorStop(1, '#e8536f'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-104, -22, 208, 44, 22); ctx.fill();
     const lb = Hub.isTouch ? T('Chạm để chơi', 'Tap to play') : T('Nhấn để chơi', 'Click to play'); ctx.font = '900 16px ' + FONT; const lw = Math.min(150, ctx.measureText(lb).width), lx = -(lw + 24) / 2; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(lx, -8); ctx.lineTo(lx + 13, 0); ctx.lineTo(lx, 8); ctx.closePath(); ctx.fill(); ctx.textAlign = 'left'; ctx.fillText(lb, lx + 24, 6); ctx.restore();
     if (PERKS) { panel(ctx, SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22, '#fff1cc'); ctx.strokeStyle = '#f0cf7a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(SHOPB[0], SHOPB[1], SHOPB[2], SHOPB[3], 22); ctx.stroke(); coin(ctx, SHOPB[0] + 24, SHOPB[1] + 20, 10); text(ctx, T('Nâng cấp · ', 'Upgrades · ') + fmt(coins), W / 2 + 12, SHOPB[1] + 25, 14, '#7a5512', 'center', 900); }
-    if (!Hub.isTouch) text(ctx, T('Space để chơi', 'Space to play') + (PERKS ? T(' · B mở cửa hàng', ' · B for shop') : ''), W / 2, y + h + 22, 11, 'rgba(255,255,255,.8)', 'center', 700);
+    dailyPill(ctx, y + h + 10);
+    if (!Hub.isTouch) text(ctx, T('Space để chơi', 'Space to play') + (PERKS ? T(' · B mở cửa hàng', ' · B for shop') : ''), W / 2, y + h + (DM ? 56 : 22), 11, 'rgba(255,255,255,.8)', 'center', 700);
     ctx.globalAlpha = 1; }
   function drawShop(ctx) { ctx.fillStyle = 'rgba(30,24,60,.62)'; ctx.fillRect(-OX, 0, FW, H); panel(ctx, 12, 40, W - 24, H - 70, 22, '#fcf9ff');
     text(ctx, T('Nâng cấp vĩnh viễn', 'Permanent upgrades'), W / 2, 72, 18, '#352d5c', 'center', 900); coin(ctx, W / 2 - 30, 88, 7); text(ctx, fmt(coins), W / 2 - 18, 93, 14, '#b07d12', 'left', 900);

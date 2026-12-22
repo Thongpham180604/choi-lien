@@ -39,8 +39,8 @@
       "name_en": "Expert"
     }
   ],
-  "help": "Giữ (chuột, ngón tay hoặc Space) khiến Bông nặng hơn: lao xuống dốc nhanh hơn nhưng lên dốc cũng chậm hơn. Mẹo: giữ khi xuống dốc, thả khi bắt đầu lên dốc để bay qua đỉnh sóng.\n\nKhi đáp xuống, nếu hướng bay khớp với chiều dốc bạn được \"Hoàn hảo!\": tăng tốc và +1,5 giây. Đáp ngược dốc thì bị chậm lại. Mỗi lần qua một hòn đảo được +12 giây. Hết giờ khi mặt trời lặn.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nThang mốc điểm: mỗi lần lần đầu vượt một mốc (10, 20, 30, 50, 75, 100…) bạn được thưởng thêm xu để mua nâng cấp vĩnh viễn. Màn chờ luôn hiện kỷ lục và mốc kế tiếp.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.",
-  "help_en": "Holding (mouse, finger or Space) makes Bông heavier: faster down the slopes but slower climbing them. Tip: hold on the way down, release as you start climbing to launch off the crest.\n\nLand with your flight matching the slope for a \"Perfect!\": a speed boost and +1.5 s. Landing against the slope slows you down. Each island passed gives +12 s. The run ends when the sun sets.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nScore milestones: the first time you pass each milestone (10, 20, 30, 50, 75, 100…) you earn bonus coins for permanent upgrades. The start screen always shows your best and the next goal.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.",
+  "help": "Giữ (chuột, ngón tay hoặc Space) khiến Bông nặng hơn: lao xuống dốc nhanh hơn nhưng lên dốc cũng chậm hơn. Mẹo: giữ khi xuống dốc, thả khi bắt đầu lên dốc để bay qua đỉnh sóng.\n\nKhi đáp xuống, nếu hướng bay khớp với chiều dốc bạn được \"Hoàn hảo!\": tăng tốc và +1,5 giây. Đáp ngược dốc thì bị chậm lại. Mỗi lần qua một hòn đảo được +12 giây. Hết giờ khi mặt trời lặn.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nThang mốc điểm: mỗi lần lần đầu vượt một mốc (10, 20, 30, 50, 75, 100…) bạn được thưởng thêm xu để mua nâng cấp vĩnh viễn. Màn chờ luôn hiện kỷ lục và mốc kế tiếp.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.\n\n📅 Nhiệm vụ hôm nay: mỗi ngày game chọn một chế độ và một mức điểm (khoảng 80% kỷ lục của bạn ở chế độ đó). Đạt mức điểm trong ngày để nhận xu thưởng – chơi nhiều ngày liền, thưởng càng lớn.",
+  "help_en": "Holding (mouse, finger or Space) makes Bông heavier: faster down the slopes but slower climbing them. Tip: hold on the way down, release as you start climbing to launch off the crest.\n\nLand with your flight matching the slope for a \"Perfect!\": a speed boost and +1.5 s. Landing against the slope slows you down. Each island passed gives +12 s. The run ends when the sun sets.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nScore milestones: the first time you pass each milestone (10, 20, 30, 50, 75, 100…) you earn bonus coins for permanent upgrades. The start screen always shows your best and the next goal.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.\n\n📅 Daily mission: every day the game picks a mode and a score target (about 80% of your best in that mode). Reach it that day for bonus coins – keep a streak going for bigger rewards.",
   "controls": {
     "keyboard": "Giữ Space / ↓",
     "keyboard_en": "Hold Space / ↓",
@@ -87,6 +87,14 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Nhiệm vụ hôm nay",
+      "name_en": "Daily mission",
+      "desc": "Hoàn thành nhiệm vụ hằng ngày",
+      "desc_en": "Complete a daily mission"
     }
   ]
 }
