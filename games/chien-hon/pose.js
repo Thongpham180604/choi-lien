@@ -253,6 +253,8 @@ POSE.guardHeavy = B(two({ l: 6, h: -2, f: [25, 38], w: 236, ft: 28, bt: -34, hd:
 POSE.guardHeavy1 = B({ l: 6, h: -2, f: [23, 44], b: [12, 9], w: 246, ft: 28, bt: -34, hd: 9 });
 // cán dài: tay trước giữ cán trước hông, mũi chĩa ngực đối thủ, chuôi tì hông sau
 POSE.guardPole = B(two({ l: 6, h: -2, f: [38, 22], w: 97, ft: 28, bt: -36, hd: 8, go: 50 }));
+// lưỡi hái (đợt 24): cán chếch lên trước, tay trước ngang ngực, lưỡi ở trên rủ ra trước – sẵn kéo lưỡi về (không chĩa cán như giáo)
+POSE.guardScythe = B(two({ l: 6, h: -2, f: [34, 34], w: 130, ft: 28, bt: -36, hd: 8, go: 46 }));
 // côn/gậy dài cầm giữa: hai tay cách hơn vai, gậy chéo trước người, đầu trước chếch lên
 POSE.guardStaff = B(two({ l: 6, h: -2, f: [34, 30], w: 116, ft: 28, bt: -36, hd: 8, go: 52 }));
 // khiên: khiên đẩy trước ngực, kiếm đặt trên mép khiên chĩa tới

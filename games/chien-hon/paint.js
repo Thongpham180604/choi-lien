@@ -119,9 +119,10 @@ export function visOf(vis, f) {
 }
 // súng dài (bắn tỉa, hoa cải, tiểu liên, phóng lựu, pháo vác vai): áp báng vào vai, cúi má ngắm; súng máy/phun lửa vẫn ôm ngang hông
 function rifle(d) { return d.t === 'gun' && !d.barrels && !d.tank && !d.twin && (d.scope || d.wide || d.tube || (d.len || 30) >= 36); }
+const isScythe = (w) => { const d = w.draw || {}; return d.t === 'pole' && !d.both && (d.tip === 'scythe' || /scythe/.test(w.base || w.id)); };
 function guardPose(f) { const w = f.w, d = w.draw || {}; if (w.kind === 'gun') return rifle(d) ? POSE.guardRifle : POSE.guardGun; if (w.g === 'heavy') return oneCarry(f) ? POSE.guardHeavy1 : POSE.guardHeavy; const s = styleOf(f);
   if (s === 'rapier') return STYLE.rapier.guard; if (s === 'katana') return POSE.guardKatana; if (s === 'great') return POSE.guardGreat; if (s === 'dagger') return POSE.guardDagger; if (s === 'whip') return POSE.guardWhip; if (s === 'fan') return POSE.guardFan; if (s === 'nun') return POSE.guardNun;
-  if (d.t === 'pole') return d.both && !d.tip ? POSE.guardStaff : POSE.guardPole; if (d.shield) return POSE.guardShield; if (w.g === 'hand') return POSE.guardFist; return POSE.guard; }
+  if (d.t === 'pole') return d.both && !d.tip ? POSE.guardStaff : isScythe(w) ? POSE.guardScythe : POSE.guardPole; if (d.shield) return POSE.guardShield; if (w.g === 'hand') return POSE.guardFist; return POSE.guard; }
 
 // thế đỡ theo cách cầm: dao găm cầm ngược đỡ bằng sống lưỡi dọc cẳng tay, roi/quạt không lật ngược vũ khí trong tay
 function blockPose(f, out) { const s = styleOf(f), w = f.w, d = w.draw || {};
@@ -1789,7 +1790,12 @@ export function drawHuman(ctx, f, v, time, opt) {
   let scS = null; if (scC && !sil && capeT !== 'cape' && !(body && (body.t === 'cloak' || body.t === 'regalia'))) { { const sx = J[0] - J[2], sy = J[1] - J[3], sl = Math.hypot(sx, sy) || 1, dux = sx / sl, duy = sy / sl, k = 7 * (e.tk || 1); scS = scarfStep(v, f, J[2] - duy * k + dux * 2, J[3] + dux * k + duy * 2, time, dux, duy, (e.tk || 1) * Math.min(1.1, e.build)); } drawScarf(ctx, scS, C(scC), O, flat); }
   const hsB = v.hsB && !(f.w.draw && f.w.draw.twin && !wSo && v.wHold) ? v.hsB : null, gB = f.w.draw && f.w.draw.t === 'gaunt';
   // tay sau nắm cán (hai tay) hoặc vũ khí thứ hai (song kiếm): cổ tay lùi khỏi tâm nắm, góc cổ tay theo cán
-  const dwB = f.w.draw || {}, gripB = !hsB && !gB && !rag && !(opt && opt.noWeapon) && (twoG || (dwB.twin && !wSo && !white && dwB.t !== 'claw' && dwB.t !== 'katar' && dwB.t !== 'tonfa' && dwB.t !== 'none')), wB = twoG ? wAng : p[11] + 25;
+  // (đợt 24) tay sau đang buông cán (trúng đòn, chuyển thế…) mà bàn tay lại nằm ngay trên đường cán → nắm hẳn vào cán (ngón quấn qua cán)
+  // thay vì cán vẽ xuyên qua nắm tay
+  let nearG = false; { const dw0 = f.w.draw || {}; if (!twoG && !rag && !(opt && opt.noWeapon) && !hsB && !gB && !white && !sil && !wSo && twoHanded(f) && !dw0.twin) {
+    const g = gripOf(f.w), ux = Math.sin(wAng * R), uy = Math.cos(wAng * R), dx = J[12] - J[8], dy = J[13] - J[9], al = dx * ux + dy * uy, pp = dx * uy - dy * ux;
+    if (Math.abs(pp) < 7 && Math.abs(al) > 8 && al > -(g.back || 0) + 2 && al < Math.min(g.reach || 0, 70)) { J[12] = J[8] + ux * al; J[13] = J[9] + uy * al; nearG = true; } } }
+  const dwB = f.w.draw || {}, gripB = !hsB && !gB && !rag && !(opt && opt.noWeapon) && (twoG || nearG || (dwB.twin && !wSo && !white && dwB.t !== 'claw' && dwB.t !== 'katar' && dwB.t !== 'tonfa' && dwB.t !== 'none')), wB = twoG || nearG ? wAng : p[11] + 25;
   const gBx = J[12], gBy = J[13], haB = gripB ? wristA(Math.atan2(J[13] - J[11], J[12] - J[10]), wB) : Math.atan2(J[13] - J[11], J[12] - J[10]);
   if (gripB) { wristAt(gBx, gBy, haB, glove); J[12] = WPX; J[13] = WPY; }
   limb(ctx, J[24], J[25], J[10], J[11], J[12], J[13], AWs, armBack, null, O, flat);
@@ -1889,7 +1895,7 @@ export function drawHuman(ctx, f, v, time, opt) {
   const armF = C(shade(slC, -0.06)), wt = dw.t || 'none';
   if (wSo && !white && wSo.layer !== 'back') drawStowed(ctx, f, v, wSo, time, flat);
   const tip = (opt && opt.noWeapon) || white || wSo ? null : drawWeapon(ctx, f.w, J[8], J[9], wAng, f, f.st === 'atk' && f.mv && f.t >= f.mv.a0 - 0.02 && f.t <= f.mv.a1 + 0.05, time);
-  if (tip && twoG && gripB) fingerWrap(ctx, gBx, gBy, haB, wAng, glove ? C(shade(gloveC, -0.3)) : skinBack, O, flat, glove);
+  if (tip && (twoG || nearG) && gripB) fingerWrap(ctx, gBx, gBy, haB, wAng, glove ? C(shade(gloveC, -0.3)) : skinBack, O, flat, glove);
   // tay trước nắm cán: tâm nắm = J[8]; cổ tay lùi theo trục bàn tay (góc cổ tay trong giới hạn giải phẫu) → cẳng tay vẽ tới cổ tay
   const hsF = v.hsF && (!v.wHold || (wSo && v.wS > 0.5) || f.w.g === 'hand' || wt === 'none') ? v.hsF : null;
   const gripN = !!tip && !hsF && f.w.kind !== 'gun' && wt !== 'none' && wt !== 'claw' && wt !== 'katar' && wt !== 'tonfa' && wt !== 'gaunt' && (f.w.g !== 'hand' || wt === 'chain');

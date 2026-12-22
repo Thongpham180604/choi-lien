@@ -645,6 +645,11 @@ function explode(b, p) { b.emit({ k: 'boom', x: p.x, y: Math.min(p.y, -10), r: p
 function cornered(b, d, dir) { return dir !== 0 && sgn(d.x) === dir && Math.abs(d.x) >= b.W - 24 - 14; }
 // Xử lý trúng đòn. Trả về true (trúng), 'block', 'parry', 'sub' hoặc false
 // b.ghost (online, máy khách): trận chạy song song chỉ để dự đoán – mọi trúng đòn do máy chủ quyết định rồi gửi về
+// (đợt 24) khựng hình của đòn tầm xa: đạn súng / chiêu bắn liên hoàn trúng dồn dập (tiểu liên + phân thân, súng máy, phun lửa…) trước đây
+// mỗi viên khựng 2–6 khung → cả trận gần như đứng hình liên tục (cảm giác giật, lag). Nay: đòn tầm xa chỉ khựng tối đa một lần mỗi 0,22 s
+// (nổ lớn 0,12 s), đạn thường của súng khựng ngắn (≤ 1,5 khung); đòn cận chiến giữ nguyên cảm giác nặng tay.
+export function rangedHs(b, o, hs) { if (o.melee) return hs; const big = !!(o.big || o.boom), last = b.rhsT != null ? b.rhsT : -9;
+  if (b.t - last < (big ? 0.12 : 0.22)) return 0; b.rhsT = b.t; return o.won && !big ? Math.min(hs, 1.5 / 60) : hs; }
 export function hit(b, a, d, o) { if (b.ghost) return true; const c = b.cur; b.cur = null; const r = hit0(b, a, d, o); b.cur = c; return r; }
 function hit0(b, a, d, o) {
   if (d.inv > 0 && !d.dead && d.st === 'dodge' && d.ctrl !== 'ai' && a && a.team !== d.team && d.t < 0.2 && b.t - (d._pd || -9) > 1.2) { // né hoàn hảo: chậm thời gian, tăng sát thương đòn kế
@@ -680,7 +685,7 @@ function hit0(b, a, d, o) {
     const pb = (o.flinch ? 40 : Math.min(500, Math.abs(o.kb[0]) * 0.6 + 80)) * Math.pow(massOf(d), -0.35), dirB = o.from != null && Math.abs(o.from - d.x) > 1 ? sgn(d.x - o.from) : -d.face;
     if (o.melee && a && a.ground && cornered(b, d, dirB)) { d.vx = 0; a.vx = -dirB * pb * 0.85 * Math.pow(massOf(a), -0.35); } else d.vx = dirB * pb;
     d.blkT = b.t; d.blkForce = F; d.blkN = (d.blkN || 0) + 1;
-    b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff', force: F }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, (2 + 3 * F) * (1 + 0.3 * (o.wt || 0)) / 60);
+    b.emit({ k: 'block', x: x + d.face * 24, y, c: '#9fe3ff', force: F }); b.emit({ k: 'sfx', s: 'block' }); b.hitstop = Math.max(b.hitstop, rangedHs(b, o, (2 + 3 * F) * (1 + 0.3 * (o.wt || 0)) / 60));
     if (a && a.ai) a.ai.blocked = b.t; if (d.ai) d.ai.blk = b.t;
     if (o.melee) d.atkLock = Math.max(d.atkLock || 0, Math.min(0.22 + 0.14 * (o.wt || 0), (o.stun || 0.3) * 0.4)); // khựng khi đỡ: không phản đòn ngay khung sau (đỡ nhát vũ khí nặng: tay tê lâu hơn)
     if (d.guard <= 0) { setSt(d, 'hit'); d.stun = 1.1; d.gbT = 0.5; d.mv = null; b.emit({ k: 'gbreak', f: d.id, x, y }); b.emit({ k: 'text', s: 'PHÁ THỦ!', en: 'GUARD BREAK!', x, y: y - 60, c: '#ffd34e' }); b.emit({ k: 'sfx', s: 'break' }); d.guard = 40; }
@@ -698,7 +703,7 @@ function hit0(b, a, d, o) {
   if (o.burn) { d.fx.burn = Math.max(d.fx.burn, o.burn); d.fx.burnDps = Math.max(o.burnDps || 14, d.fx.burn > 0 ? d.fx.burnDps : 0); } if (o.slow) d.fx.slow = Math.max(d.fx.slow, o.slow); if (o.root) d.fx.root = Math.max(d.fx.root, d.boss ? o.root * 0.5 : o.root);
   b.emit({ k: 'hit', x: x - d.face * 4, y: y + (b.rand() - 0.5) * 30, c: o.c || '#fff', big: !!o.big, dmg, force: F, combo: d.combo, f: d.id, team: d.team, dir: sgn(o.kb[0] || 1), w: o.w || (o.won && a && a.w ? a.w.id : undefined), sk: o.sk, ch: !!o.ch, pun: !!o.pun, by: a ? a.id : null, leg: !!o.leg, lvl: o.lvl });
   b.emit({ k: 'sfx', s: o.big ? 'hitBig' : o.w && WEAPON[o.w] && WEAPON[o.w].g === 'blade' ? 'cut' : 'hit' }); // khựng hình theo sức nặng: đòn nhẹ 3–4 khung (60 fps), đòn nặng 7–9; đạn/chiêu nhẹ hơn; đòn nhiều nhát chia nhỏ
-  b.hitstop = Math.max(b.hitstop, (o.melee ? (3 + 6 * F) * (1 + 0.35 * (o.wt || 0)) : (2 + 4 * F)) / 60 * (o.multi > 1 ? 0.6 : 1)); // vũ khí càng nặng khựng càng lâu: dao găm 3–4 khung · kiếm 5 · rìu 7–8 · đòn nặng búa tạ 11–12 if (o.big || o.shake) b.emit({ k: 'shake', v: o.shake || 5 });
+  b.hitstop = Math.max(b.hitstop, rangedHs(b, o, (o.melee ? (3 + 6 * F) * (1 + 0.35 * (o.wt || 0)) : (2 + 4 * F)) / 60 * (o.multi > 1 ? 0.6 : 1))); // vũ khí càng nặng khựng càng lâu: dao găm 3–4 khung · kiếm 5 · rìu 7–8 · đòn nặng búa tạ 11–12 if (o.big || o.shake) b.emit({ k: 'shake', v: o.shake || 5 });
   // trường cho hoạt ảnh: hướng lực (thế giới), lực, độ cao điểm trúng, xoắn thân (+ = bị đẩy ngửa ra sau, − = bị đánh sau lưng)
   { const hd = sgn(o.kb[0] || (o.from != null ? d.x - o.from : -d.face) || 1); d.hitDir = hd; d.hitForce = F; d.hitT = b.t; d.hitN = (d.hitN || 0) + 1; d.hitLvl = o.lvl || 'mid';
     d.hitY = o.hy != null ? o.hy : o.lvl === 'high' ? 0.85 : o.lvl === 'low' ? 0.2 : 0.6; d.hitSpin = (hd === -d.face ? 1 : -1) * Math.max(0, (F - 0.3) / 0.7); }
