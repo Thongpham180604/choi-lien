@@ -17,8 +17,10 @@ export function fit16(cv, W, H, o = {}) {
     // điện thoại xoay ngang: cổng game đặt thanh nhỏ (⋮ ✕) ở mép trái giữa màn – chừa chỗ để thanh cột không bị che
     const gut = innerHeight <= 520 && innerWidth > innerHeight ? Math.max(0, 58 - pl) : 0;
     // có phím ảo của Hub (hai góc dưới): thanh cột không được thò xuống vùng phím
-    const padH = document.body.classList.contains('hub-has-pad') ? 200 : 0;
-    const s0 = Math.min(iw / W, ih / H), mx = (iw - W * s0) / 2, my = (ih - H * s0) / 2;
+    const padH = document.body.classList.contains('hub-has-pad') ? 240 : 0;
+    // vùng chơi còn trừ lề dưới chừa cho phím ảo (margin-bottom của .area) – không thì thanh chế độ bị đặt đè lên bàn chơi
+    const mbx = px(getComputedStyle(box).marginBottom), ihb = Math.max(1, ih - mbx);
+    const s0 = Math.min(iw / W, ihb / H), mx = (iw - W * s0) / 2, my = (ihb - H * s0) / 2;
     if (top && top.childElementCount && getComputedStyle(top).display !== 'none') {
       app.dataset.lay = 'm-row'; const rw = top.offsetWidth, rh = top.offsetHeight;
       app.dataset.lay = 'm-col'; const cw = top.offsetWidth, ch = top.offsetHeight;

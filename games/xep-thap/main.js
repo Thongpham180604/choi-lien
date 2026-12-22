@@ -96,8 +96,8 @@ function win() {
   if (Object.values(all).filter((v) => v === 3).length >= 10) Hub.unlock('stars30');
   P.burst(W / 2, H / 3, '#f2c14e', 40, 220);
   const total = Object.values(all).reduce((a, b) => a + b, 0);
-  Hub.gameOver({ won: true, score: total, mode: 'levels', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + st.perfects + T(' lần đặt khít', ' perfect drops'), '+' + st.coins + T(' xu', ' coins') + ' · ' + T('Màn tiếp theo đã mở', 'Next level unlocked')], delay: 700 });
-  if (lv < 39) { lv++; Hub.set('lv', lv); }
+  const nx = lv < 39; if (nx) Hub.set('lv', lv + 1);
+  Hub.gameOver({ next: nx ? () => { lv++; reset(); } : undefined, won: true, score: total, mode: 'levels', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + st.perfects + T(' lần đặt khít', ' perfect drops'), '+' + st.coins + T(' xu', ' coins') + ' · ' + T('Màn tiếp theo đã mở', 'Next level unlocked')], delay: 700 });
 }
 function end() {
   state = 'over'; st.cur = null; shake = 8; Hub.vibrate(60);
@@ -225,4 +225,4 @@ keys((c) => { if (c === 'Space' || c === 'Enter' || c === 'ArrowDown') drop(); i
 Hub.on('restart', reset);
 Hub.on('settings', bar);
 reset(); Hub.loop(update, render, 120).start();
-window.__t = { get st() { return st; }, get state() { return state; }, drop, get mode() { return mode; }, setMode(m) { mode = m; reset(); }, setLv(n) { lv = n; reset(); }, levelSpec };
+window.__t = { win: () => win(), get lv() { return lv; }, get st() { return st; }, get state() { return state; }, drop, get mode() { return mode; }, setMode(m) { mode = m; reset(); }, setLv(n) { lv = n; reset(); }, levelSpec };

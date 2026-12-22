@@ -142,8 +142,9 @@ function win() {
   if (packStats(pack) >= PACKS.find((p) => p.id === pack).levels) Hub.unlock('pack_' + pack);
   if (tot >= 50) Hub.unlock('fifty');
   Hub.sound.play('win'); Hub.vibrate([20, 30, 20]);
-  Hub.toast('🎉 ' + T('Hoàn thành! ', 'Solved! ') + '⭐'.repeat(stars));
-  $('next').disabled = cur + 1 >= PACKS.find((p) => p.id === pack).levels;
+  const nx = cur + 1 < PACKS.find((p) => p.id === pack).levels, c0 = cur;
+  $('next').disabled = !nx;
+  Hub.gameOver({ won: true, record: false, next: nx ? () => start(c0 + 1) : undefined, title: '🎉 ' + T('Hoàn thành màn ', 'Level ') + (cur + 1) + T('!', ' solved!'), lines: ['⭐'.repeat(stars) + '☆'.repeat(3 - stars) + ' · ' + moves + ' ' + T('lượt nối', 'moves'), T('Đã giải', 'Solved') + ': ' + tot], delay: 650 });
 }
 $('next').onclick = () => { if (cur + 1 < PACKS.find((p) => p.id === pack).levels) start(cur + 1); };
 $('reset').onclick = () => { if (won) return; paths = puz.dots.map(() => []); hud(); persist(); Hub.sound.play('move'); };

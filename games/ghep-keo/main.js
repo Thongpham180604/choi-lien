@@ -78,9 +78,9 @@ function stars() { return score >= goal.target * 1.6 ? 3 : score >= goal.target 
 function win() {
   state = 'over'; const st = stars(), all = Hub.get('stars', {});
   all[lv] = Math.max(all[lv] || 0, st); Hub.set('stars', all);
-  Hub.set('reach', Math.max(Hub.get('reach', 0), Math.min(39, lv + 1))); Hub.set('pick', Math.min(39, lv + 1));
+  Hub.set('reach', Math.max(Hub.get('reach', 0), Math.min(39, lv + 1))); Hub.set('pick', Math.min(39, lv + 1)); const cur = lv;
   if (lv + 1 >= 10) Hub.unlock('lv10'); if (lv + 1 >= 40) Hub.unlock('lv40'); if (st === 3) Hub.unlock('star3');
-  Hub.gameOver({ score: lv + 1, won: true, title: T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ['★'.repeat(st) + '☆'.repeat(3 - st) + ' · ' + score + T(' điểm', ' pts'), lv < 39 ? T('Bấm "Chơi lại" để vào màn ', 'Press "Play again" for level ') + (lv + 2) : T('Bạn đã phá đảo 40 màn!', 'All 40 levels cleared!')], format: (v) => T('Màn ', 'Lv ') + v, record: true });
+  Hub.gameOver({ next: lv < 39 ? () => load(cur + 1) : undefined, score: lv + 1, won: true, title: T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ['★'.repeat(st) + '☆'.repeat(3 - st) + ' · ' + score + T(' điểm', ' pts'), lv < 39 ? T('Màn tiếp theo: ', 'Next: level ') + (lv + 2) : T('Bạn đã phá đảo 40 màn!', 'All 40 levels cleared!')], format: (v) => T('Màn ', 'Lv ') + v, record: true });
 }
 function lose() { state = 'over'; Hub.gameOver({ title: T('Hết lượt rồi!', 'Out of moves!'), lines: [score + ' / ' + goal.target + T(' điểm', ' pts')] }); }
 function update(dt) {
@@ -161,7 +161,7 @@ addEventListener('keydown', (e) => {
   if (D) { if (sel && state === 'idle') { const b = [sel[0] + D[0], sel[1] + D[1]]; if (b[0] >= 0 && b[1] >= 0 && b[0] < N && b[1] < N) { trySwap(sel, b); cur = b; } sel = null; return; } cur = [Math.max(0, Math.min(N - 1, cur[0] + D[0])), Math.max(0, Math.min(N - 1, cur[1] + D[1]))]; Hub.sound.play('move'); return; }
   if (state === 'idle') { sel = sel ? null : cur.slice(); Hub.sound.play('open'); }
 });
-Hub.on('restart', () => load(Math.min(Hub.get('pick', 0), Hub.get('reach', 0))));
+Hub.on('restart', () => load(state === 'over' ? lv : Math.min(Hub.get('pick', 0), Hub.get('reach', 0))));
 Hub.on('settings', bar);
 load(lv); Hub.loop(update, render, 60).start();
 window.__t = { get hint() { return findMove(); }, get g() { return g; }, get state() { return state; }, get score() { return score; }, trySwap, setScore: (v) => { score = v; } };

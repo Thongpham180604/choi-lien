@@ -365,7 +365,7 @@ function finish() {
   if (lv.boss && lv.boss.final) { Hub.unlock('ending'); setTimeout(showEnding, 900); return; }
   setTimeout(() => {
     const next = li + 1 < LEVELS.length ? LEVELS[li + 1] : null;
-    Hub.gameOver({ won: true, record: false, title: lv.boss ? T('Phá thành!', 'Castle cleared!') : T('Qua màn!', 'Stage clear!'), lines: [stars.map((s) => (s ? '⭐' : '☆')).join(' '), T('Xu', 'Coins') + ' ' + coinsGot + '/' + lv.coins + ' · ' + T('Thời gian', 'Time') + ' ' + Math.round(time) + 's · ' + T('Ngã', 'Falls') + ' ' + deaths, T('Điểm màn', 'Stage score') + ': ' + score + ' · ' + T('Tổng', 'Total') + ': ' + total(), next ? T('Chơi lại để sang màn ', 'Play again to go to ') + next.code + (next.world !== lv.world ? ' – ' + T('thế giới mới: ', 'new world: ') + T(WORLDS[next.world].name, WORLDS[next.world].name_en) : '') : ''], delay: 0 });
+    Hub.gameOver({ next: next ? () => startLevel(li + 1) : undefined, won: true, record: false, title: lv.boss ? T('Phá thành!', 'Castle cleared!') : T('Qua màn!', 'Stage clear!'), lines: [stars.map((s) => (s ? '⭐' : '☆')).join(' '), T('Xu', 'Coins') + ' ' + coinsGot + '/' + lv.coins + ' · ' + T('Thời gian', 'Time') + ' ' + Math.round(time) + 's · ' + T('Ngã', 'Falls') + ' ' + deaths, T('Điểm màn', 'Stage score') + ': ' + score + ' · ' + T('Tổng', 'Total') + ': ' + total(), next ? T('Tiếp theo: màn ', 'Next: stage ') + next.code + (next.world !== lv.world ? ' – ' + T('thế giới mới: ', 'new world: ') + T(WORLDS[next.world].name, WORLDS[next.world].name_en) : '') : ''], delay: 0 });
   }, 700);
 }
 
@@ -653,8 +653,7 @@ Hub.on('pause', () => { keys.l = keys.r = keys.j = false; Hub.music.stop(); });
 Hub.on('resume', () => { if (started && !won && running) Hub.music.start(pl && pl.star ? 170 : boss && boss.active && boss.state !== 'dead' ? 150 : 120); });
 Hub.on('restart', () => {
   if (!$('ending').hidden) { showMenu(); return; }
-  if (won && li + 1 < LEVELS.length) startLevel(li + 1);
-  else if ($('play').hidden) showMenu();
+  if ($('play').hidden) showMenu();
   else startLevel(li);
 });
 Hub.on('settings', () => { if (!$('menu').hidden) showMenu(); document.querySelector('[data-t="pick"]').textContent = T('Bản đồ phiêu lưu', 'Adventure map'); });

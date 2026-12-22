@@ -30,7 +30,7 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.n <= 14) Hub.unlock('fast'); } },
   draw(ctx, s, ui, t) {
     if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-    text(ctx, T('Trật Tự cần 5 ký hiệu giống nhau thẳng hàng · Hỗn Loạn ngăn lại', 'Order needs 5 matching in a row · Chaos stops it'), W / 2, 32, 12, '#655e85', 'center', 800);
+    text(ctx, T('Trật Tự: 5 ký hiệu thẳng hàng · Hỗn Loạn: chặn', 'Order: 5 in a row · Chaos: block it'), W / 2, 32, 12, '#655e85', 'center', 800);
     ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(OX - 6, OY - 6, N * CS + 12, N * CS + 12, 12); ctx.fill();
     for (let i = 0; i < N * N; i++) { const x = OX + (i % N) * CS, y = OY + ((i / N) | 0) * CS; ctx.fillStyle = (i % N + ((i / N) | 0)) % 2 ? '#e9e1f7' : '#f3eefb'; ctx.fillRect(x, y, CS, CS);
       if (s.wl && s.wl.includes(i)) { ctx.fillStyle = 'rgba(242,193,78,.45)'; ctx.fillRect(x, y, CS, CS); } if (ui.last != null && ui.last >> 1 === i) { ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.fillRect(x, y, CS, CS); }

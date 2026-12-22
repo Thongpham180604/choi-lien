@@ -10,8 +10,12 @@ $('undo').onclick = () => { if (!hist.length || anim) return; s = JSON.parse(his
 $('redo').onclick = () => { load(lv); Hub.sound.play('click'); };
 $('add').onclick = () => { if (extra || done) return; hist.push(JSON.stringify(s)); s.push([]); extra = true; Hub.sound.play('bonus'); bar(); };
 function layout() {
-  const n = s.length, perRow = n <= 7 ? n : Math.ceil(n / 2), rows = n <= 7 ? 1 : 2, tw = Math.min(54, (W - 20) / perRow - 9), th = tw * 3.4, y0 = Math.max(60, (H - 40 - rows * th - (rows - 1) * 64) / 2 + 10);
-  return s.map((_, i) => { const r = Math.floor(i / perRow), inRow = Math.min(perRow, n - r * perRow), c = i - r * perRow; const gap = (W - inRow * tw) / (inRow + 1); return { x: gap + c * (tw + gap), y: y0 + r * (th + 64), w: tw, h: th }; });
+  // [w19] ống to theo cả khung nhìn thấy (VW×VH), chọn số hàng cho ống to nhất – máy ngang/iPad không còn ống bé tí giữa khoảng trống
+  const n = s.length, X0 = -C.ox, Y0 = -C.oy, VW = C.VW, VH = C.VH, top = 104, bot = 58;
+  let best = null;
+  for (const rows of [1, 2, 3]) { const perRow = Math.ceil(n / rows); if (rows > 1 && perRow < 3) continue; const tw = Math.min(80, (VW - 20) / perRow - 12, (VH - top - bot - (rows - 1) * 64) / rows / 3.4); const sc = tw * (rows === 1 ? 1.5 : 1); if (!best || sc > best.sc) best = { rows, perRow, tw, sc }; }
+  const { rows, perRow, tw } = best, th = tw * 3.4, rg = 64, tot = rows * th + (rows - 1) * rg, y0 = Y0 + top + Math.max(6, (VH - top - bot - tot) / 2);
+  return s.map((_, i) => { const r = Math.floor(i / perRow), inRow = Math.min(perRow, n - r * perRow), c = i - r * perRow; const gap = Math.min((VW - inRow * tw) / (inRow + 1), tw * 1.15), x0 = X0 + (VW - inRow * tw - (inRow - 1) * gap) / 2; return { x: x0 + c * (tw + gap), y: y0 + r * (th + rg), w: tw, h: th }; });
 }
 function tap(x, y) {
   if (anim || done) return;
@@ -31,8 +35,9 @@ function update(dt) {
 }
 function win() {
   done = true; Hub.sound.play('win'); P.burst(W / 2, H / 2, '#f2c14e', 40, 200);
-  Hub.saveScore(lv + 1); if (lv + 1 >= 10) Hub.unlock('lv10'); if (lv + 1 >= 50) Hub.unlock('lv50'); if (lv + 1 >= 100) Hub.unlock('lv100'); if (!extra && !hist.some(() => false)) Hub.unlock('clean'); Hub.unlock('lv1');
-  setTimeout(() => { Hub.toast('🎉 ' + T('Xong màn ', 'Level ') + (lv + 1) + T('!', ' done!') + ' · ' + moves + T(' lần rót', ' pours')); load(lv + 1); }, 900);
+  Hub.set('lv', lv + 1); if (lv + 1 >= 10) Hub.unlock('lv10'); if (lv + 1 >= 50) Hub.unlock('lv50'); if (lv + 1 >= 100) Hub.unlock('lv100'); if (!extra && !hist.some(() => false)) Hub.unlock('clean'); Hub.unlock('lv1');
+  const cur = lv;
+  Hub.gameOver({ next: () => load(cur + 1), won: true, score: lv + 1, format: (v) => T('Màn ', 'Level ') + v, title: '🎉 ' + T('Xong màn ', 'Level ') + (lv + 1) + T('!', ' done!'), lines: [T('Số lần rót', 'Pours') + ': ' + moves, T('Thêm ống', 'Extra tube') + ': ' + (extra ? T('có', 'yes') : T('không', 'no'))], delay: 900 });
 }
 function drawTube(ctx, b, t, lift) {
   const y = b.y - lift, seg = (b.h - 10) / CAP;
@@ -60,7 +65,7 @@ function render() {
   });
   if (anim && anim.t < 0.3) { const a = L[anim.from], b = L[anim.to]; ctx.lineCap = 'round'; ctx.strokeStyle = COL[anim.c]; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(a.x + a.w / 2, a.y - 8); ctx.quadraticCurveTo((a.x + b.x) / 2 + b.w / 2, Math.min(a.y, b.y) - 60, b.x + b.w / 2, b.y + 4); ctx.stroke(); }
   P.draw(ctx);
-  text(ctx, T('Chạm ống để chọn, chạm ống khác để rót', 'Tap a tube, then another to pour'), W / 2, H - 22, 12, '#655e85', 'center', 700);
+  text(ctx, T('Chạm ống để chọn, chạm ống khác để rót', 'Tap a tube, then another to pour'), -C.ox + C.VW / 2, -C.oy + C.VH - 22, 12, '#655e85', 'center', 700);
 }
 pointer(C.cv, W, H, { down: tap });
 keys((c) => { if (c === 'KeyZ') $('undo').click(); });

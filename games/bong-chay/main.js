@@ -8,15 +8,15 @@ const cv = $('cv');
 let bestCache = 0, r = null, state = 'ready', mode = Hub.get('mode', 'endless'), parts = [], tG = 0, squash = 0, flash = 0, held = false;
 // Khung nhìn tự co theo màn hình: dọc thì hẹp lại (tối thiểu 460) để hình to hơn
 const ctx = cv.getContext('2d');
-let VW = W;
+let VW = W, OY = 0; // OY: phần trời thêm phía trên khi màn dọc (canvas cao hơn, không còn dải nhỏ giữa màn)
 function fit() {
   const box = cv.parentElement, bw = box.clientWidth, bh = box.clientHeight;
   if (!bw || !bh) return;
   VW = Math.max(460, Math.min(W, Math.round(bw / bh * H)));
-  const sc = Math.min(bw / VW, bh / H), dpr = Math.min(devicePixelRatio || 1, 3);
-  cv.style.width = Math.floor(VW * sc) + 'px'; cv.style.height = Math.floor(H * sc) + 'px';
-  cv.width = Math.round(VW * sc * dpr); cv.height = Math.round(H * sc * dpr);
-  ctx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, 0);
+  const sc = Math.min(bw / VW, bh / H), dpr = Math.min(devicePixelRatio || 1, 3), VH = Math.round(Math.max(H, Math.min(H * 2.3, bh / sc - 4))); OY = VH - H;
+  cv.style.width = Math.floor(VW * sc) + 'px'; cv.style.height = Math.floor(VH * sc) + 'px';
+  cv.width = Math.round(VW * sc * dpr); cv.height = Math.round(VH * sc * dpr);
+  ctx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, OY * sc * dpr);
 }
 new ResizeObserver(fit).observe(cv.parentElement); addEventListener('resize', fit); fit();
 
@@ -117,8 +117,8 @@ function drawHero(x, y) {
 function render() {
   if (!r) return;
   const sk = sky(), d = r.dist;
-  const g = ctx.createLinearGradient(0, 0, 0, GROUND); g.addColorStop(0, sk.top); g.addColorStop(1, sk.bot);
-  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, H);
+  const g = ctx.createLinearGradient(0, -OY, 0, GROUND); g.addColorStop(0, sk.top); g.addColorStop(1, sk.bot);
+  ctx.fillStyle = g; ctx.fillRect(0, -OY, VW, H + OY);
   // mặt trời / mặt trăng + sao
   if (sk.night > 0.05) {
     ctx.globalAlpha = sk.night; ctx.fillStyle = '#fff';
@@ -144,8 +144,9 @@ function render() {
   drawHero(PX, r.y);
   for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.c; ctx.fillRect(p.x - 2, p.y - 2, 4, 4); }
   ctx.globalAlpha = 1;
-  if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, 0, VW, H); }
-  // HUD
+  if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + flash + ')'; ctx.fillRect(0, -OY, VW, H + OY); }
+  // HUD (luôn ở mép trên canvas)
+  ctx.save(); ctx.translate(0, -OY);
   ctx.textAlign = 'left'; ctx.font = '800 18px system-ui, sans-serif';
   ctx.fillStyle = sk.night > 0.5 ? '#fff' : '#352d5c';
   ctx.fillText('🏃 ' + meters(r) + ' m', 14, 28);
@@ -153,6 +154,7 @@ function render() {
   ctx.textAlign = 'right'; ctx.font = '700 14px system-ui, sans-serif';
   ctx.fillText((mode === 'daily' ? '📅 ' : '') + T('Kỷ lục ', 'Best ') + (bestCache || 0), VW - 14, 26);
   if (r.shield) ctx.fillText('🍃 ' + T('Lá chắn', 'Shield'), VW - 14, 46);
+  ctx.restore();
   if (state === 'ready') {
     ctx.textAlign = 'center'; ctx.font = '800 22px system-ui, sans-serif'; ctx.fillStyle = '#5a46b0';
     ctx.fillText(Hub.isTouch ? T('Chạm để chạy & nhảy', 'Tap to run & jump') : T('Nhấn Space / ↑ để chạy', 'Press Space / ↑ to run'), VW / 2, 120);

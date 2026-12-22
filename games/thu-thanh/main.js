@@ -88,7 +88,8 @@ function end(won) {
   const stars = won ? (st.lives >= 18 ? 3 : st.lives >= 10 ? 2 : 1) : 0, sv = Hub.get('stars', [0, 0, 0, 0]); if (stars > (sv[map] || 0)) { sv[map] = stars; Hub.set('stars', sv); }
   if (won) { Hub.unlock('win' + map); if (st.lives === 20) Hub.unlock('perfect'); }
   if (st.wave >= 10) Hub.unlock('w10');
-  Hub.gameOver({ score: sc, mode: 'm' + map, won, title: won ? T('Giữ thành thành công!', 'The castle stands!') : T('Thành đã thất thủ!', 'The castle fell!'), lines: [T('Đợt ', 'Wave ') + st.wave + '/30 · ' + T('Mạng ', 'Lives ') + st.lives + (won ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : '')].concat(CAR.end(st.wave * 6 + st.kills / 5 + (won ? 80 : 0))), delay: 500 });
+  const nx = won && (map < 2 || (map === 2 && CAR.has(3)));
+  Hub.gameOver({ next: nx ? () => { map++; Hub.set('map', map); drawSeg(String(map)); reset(); } : undefined, nextLabel: nx ? T('Bản đồ tiếp', 'Next map') : undefined, score: sc, mode: 'm' + map, won, title: won ? T('Giữ thành thành công!', 'The castle stands!') : T('Thành đã thất thủ!', 'The castle fell!'), lines: [T('Đợt ', 'Wave ') + st.wave + '/30 · ' + T('Mạng ', 'Lives ') + st.lives + (won ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : '')].concat(CAR.end(st.wave * 6 + st.kills / 5 + (won ? 80 : 0))), delay: 500 });
 }
 function render() {
   const ctx = C.ctx; if (!MAPBG) MAPBG = baked(W, H, paintMap); MAPBG(ctx, map);

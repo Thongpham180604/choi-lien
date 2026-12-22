@@ -18,7 +18,7 @@ function end() {
   if (mode === 'duo') { Hub.gameOver({ won: true, title: a === c ? T('Hòa!', 'Draw!') : a > c ? T('Đen thắng!', 'Black wins!') : T('Trắng thắng!', 'White wins!'), lines: [T('Đen ', 'Black ') + a + ' – ' + c + T(' Trắng', ' White')] }); return; }
   const won = a > c; if (won) { Hub.unlock('win_' + (mode === 'ladder' ? (LAD.lv >= 7 ? 'hard' : LAD.lv >= 4 ? 'normal' : 'easy') : mode)); if (a - c >= 30) Hub.unlock('crush'); }
   const extra = mode === 'ladder' ? (won ? LAD.win() : LAD.lose()) : [];
-  Hub.gameOver({ score: won ? a - c : null, mode, won, title: won ? T('Bạn thắng!', 'You win!') : a === c ? T('Hòa!', 'Draw!') : T('Máy thắng!', 'Computer wins!'), lines: [T('Đen ', 'Black ') + a + ' – ' + c + T(' Trắng', ' White')].concat(extra) });
+  Hub.gameOver({ next: mode === 'ladder' && won ? () => reset() : undefined, nextLabel: T('Trận tiếp', 'Next match'), againLabel: T('Chơi lại', 'Play again'), score: won ? a - c : null, mode, won, title: won ? T('Bạn thắng!', 'You win!') : a === c ? T('Hòa!', 'Draw!') : T('Máy thắng!', 'Computer wins!'), lines: [T('Đen ', 'Black ') + a + ' – ' + c + T(' Trắng', ' White')].concat(extra) });
 }
 function update(dt) {
   tg += dt; P.update(dt); for (const a of anim) a.t -= dt; anim = anim.filter((a) => a.t > 0);

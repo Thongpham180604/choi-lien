@@ -58,3 +58,11 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
 }
 .kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }
 .kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }
+
+/* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
+  .apad { padding-left: 60px !important; }
+}
+/* [w19 g1] điện thoại xoay ngang, thanh chế độ thành cột trái (bố cục flow): né thanh ⋮/✕ của cổng game */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .kit-fit[data-lay="flow"] { padding-left: 58px; } .kit-fit[data-lay="flow"] > .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }

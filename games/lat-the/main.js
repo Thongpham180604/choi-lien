@@ -20,9 +20,10 @@ function cols() {
 }
 function layout() {
   const [c, r] = cols();
-  const gap = 10;
-  const cw = Math.floor(Math.min((area.clientWidth - gap * (c - 1) - 8) / c, (area.clientHeight - gap * (r - 1) - 8) / r, 160));
-  cardsEl.style.gridTemplateColumns = `repeat(${c}, var(--cw))`;
+  // [w19] thẻ to theo khung (iPad/máy tính không còn thẻ nhỏ giữa khoảng trắng); khe hở nở theo cỡ thẻ
+  const big = Math.min(area.clientWidth / c, area.clientHeight / r) > 150, gap = big ? 16 : 10;
+  const cw = Math.floor(Math.min((area.clientWidth - gap * (c - 1) - 8) / c, (area.clientHeight - gap * (r - 1) - 8) / r, 250));
+  cardsEl.style.gridTemplateColumns = `repeat(${c}, var(--cw))`; cardsEl.style.gap = gap + 'px';
   cardsEl.style.setProperty('--cw', Math.max(48, cw) + 'px');
 }
 function reset() {
@@ -119,8 +120,8 @@ function finishJourney(secs) {
   const total = Object.values(all).reduce((a, b) => a + b, 0);
   if (jl + 1 >= 10) Hub.unlock('j10'); if (jl + 1 >= JOURNEY_LEN) Hub.unlock('j30'); if (k === 3 && spec.pairs >= 12) Hub.unlock('j3big');
   const done = jl;
-  if (jl < JOURNEY_LEN - 1) { jl++; Hub.set('jl', jl); }
-  Hub.gameOver({ won: true, score: total, mode: 'journey', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + st.moves + T(' lượt · ', ' moves · ') + secs + T(' giây', 's'), T('3★ khi ≤ ', '3★ at ≤ ') + spec.three + T(' lượt', ' moves')], delay: 700 });
+  const nx = jl < JOURNEY_LEN - 1; if (nx) Hub.set('jl', jl + 1);
+  Hub.gameOver({ next: nx ? () => { jl++; reset(); } : undefined, won: true, score: total, mode: 'journey', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + st.moves + T(' lượt · ', ' moves · ') + secs + T(' giây', 's'), T('3★ khi ≤ ', '3★ at ≤ ') + spec.three + T(' lượt', ' moves')], delay: 700 });
 }
 function drawJbar() {
   jbar.hidden = mode !== 'journey';
@@ -152,3 +153,4 @@ Hub.on('settings', labels);
 new ResizeObserver(() => st && layout()).observe(area);
 labels();
 reset();
+window.__lt = { win: () => finishJourney(10), get jl() { return jl; }, get mode() { return mode; } };

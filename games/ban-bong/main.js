@@ -43,8 +43,8 @@ function advWin() {
   if (al + 1 > Hub.get('amax', 0)) Hub.set('amax', Math.min(ADV_LEN - 1, al + 1));
   const total = Object.values(all).reduce((a, b) => a + b, 0), done = al;
   if (done + 1 >= 10) Hub.unlock('adv10'); if (done + 1 >= ADV_LEN) Hub.unlock('adv60'); if (k === 3) Hub.unlock('adv3');
-  if (al < ADV_LEN - 1) { al++; Hub.set('al', al); }
-  Hub.gameOver({ won: true, score: total, mode: 'adv', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + T('còn ', '') + shotsLeft + T(' phát', ' shots left'), T('Điểm ván: ', 'Score: ') + score], delay: 800 });
+  const nx = al < ADV_LEN - 1; if (nx) Hub.set('al', al + 1);
+  Hub.gameOver({ next: nx ? () => { Hub.music.stop(); al++; reset(); } : undefined, won: true, score: total, mode: 'adv', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + T('còn ', '') + shotsLeft + T(' phát', ' shots left'), T('Điểm ván: ', 'Score: ') + score], delay: 800 });
 }
 function advFail(why) {
   over = true; Hub.music.stop();
@@ -250,3 +250,4 @@ Hub.loop(update, render, 120).start();
 
 
 window.__bb2 = { get g() { return g; }, get shotsLeft() { return shotsLeft; }, get over() { return over; }, get lvl() { return lvl; } };
+window.__bb = { win: () => advWin(), get al() { return al; }, get mode() { return mode; } };
