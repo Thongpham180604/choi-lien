@@ -32,7 +32,7 @@ function scene(sc) {
   const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; c.sc = sc; const x = c.getContext('2d'); x.scale(sc, sc);
   const sky = x.createLinearGradient(0, 0, 0, 170); sky.addColorStop(0, '#9fd8ff'); sky.addColorStop(1, '#e6f6ff'); x.fillStyle = sky; x.fillRect(0, 0, W, 170);
   x.fillStyle = 'rgba(255,255,255,.9)'; for (const [cx, cy, r] of [[60, 120, 16], [84, 112, 20], [108, 122, 14], [270, 100, 14], [292, 92, 18], [314, 102, 13]]) { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
-  x.fillStyle = '#a6dcae'; x.beginPath(); x.moveTo(0, 170); x.quadraticCurveTo(90, 120, 180, 160); x.quadraticCurveTo(270, 125, 360, 158); x.lineTo(360, 200); x.lineTo(0, 200); x.fill();
+  x.fillStyle = '#a6dcae'; x.beginPath(); x.moveTo(0, 170); x.quadraticCurveTo(W * 0.25, 120, W * 0.5, 160); x.quadraticCurveTo(W * 0.75, 125, W, 158); x.lineTo(W, 200); x.lineTo(0, 200); x.fill();
   const gr = x.createLinearGradient(0, 150, 0, H); gr.addColorStop(0, '#8fd29b'); gr.addColorStop(1, '#5fae70'); x.fillStyle = gr; x.fillRect(0, 158, W, H - 158);
   x.fillStyle = 'rgba(255,255,255,.08)'; for (let k = 0; k < 6; k++) x.fillRect(0, 175 + k * 75, W, 36);
   let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);

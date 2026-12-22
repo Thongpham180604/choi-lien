@@ -34,3 +34,10 @@ export function fluidView(o) {
   fit();
   return v;
 }
+// Lớp nền vẽ sẵn theo cỡ sân + độ phân giải (đổi cỡ thì vẽ lại) – mỗi khung hình chỉ còn một lệnh drawImage
+const CACHE = new Map();
+export function cached(ctx, id, W, H, paint) {
+  const s = Math.min(3, ctx.getTransform().a || 1); let L = CACHE.get(id);
+  if (!L || L.W !== W || L.H !== H || L.s !== s) { const c = (L && L.c) || document.createElement('canvas'); c.width = Math.max(1, Math.ceil(W * s)); c.height = Math.max(1, Math.ceil(H * s)); const x = c.getContext('2d'); x.setTransform(s, 0, 0, s, 0, 0); paint(x, W, H); L = { c, W, H, s }; CACHE.set(id, L); }
+  ctx.drawImage(L.c, 0, 0, W, H);
+}
