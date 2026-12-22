@@ -91,7 +91,7 @@ export class Pings {
       if (!edge) { const w = (age % 1.2) / 1.2; c.strokeStyle = P.col; c.lineWidth = 2.2 * tu; c.globalAlpha *= 1 - w; c.beginPath(); c.arc(sx, sy, r * (1 + w * 1.6), 0, 6.283); c.stroke(); c.globalAlpha = Math.max(0, fade); }
       c.fillStyle = 'rgba(10,14,28,.78)'; c.strokeStyle = P.col; c.lineWidth = 2.5 * tu; c.beginPath(); c.moveTo(sx, sy - r * 1.25); c.lineTo(sx + r, sy); c.lineTo(sx, sy + r * 1.25); c.lineTo(sx - r, sy); c.closePath(); c.fill(); c.stroke();
       c.font = Math.round(17 * tu) + "px system-ui,sans-serif"; c.fillStyle = "#fff"; c.fillText(P.ic, sx, sy + 1);
-      c.font = "800 " + Math.round(14 * tu) + "px system-ui,sans-serif"; const lab = (edge ? '' : (m.by === me ? '' : m.by.name + ': ')) + T(P.vi, P.en) + ' · ' + Math.round(d) + 'm';
+      c.font = "800 " + Math.round(14 * tu) + "px system-ui,sans-serif"; const lab = (m.ent ? m.ent.name : T(P.vi, P.en)) + ' · ' + Math.round(d) + 'm';
       c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.75)'; c.fillStyle = P.col; const ly = sy + r * 1.25 + 10 * tu; c.strokeText(lab, sx, ly); c.fillText(lab, sx, ly);
     }
     c.globalAlpha = 1;

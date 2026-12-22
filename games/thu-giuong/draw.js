@@ -481,7 +481,7 @@ export class Scene {
     if (kf < 1) { tr(W, (hW - 0.467 * kf) * 0.72, -0.52, -0.72); sc(W, kf); tr(W, -0.56, 0.52, 0.72); }
     // cảm ứng: cr = phần bề ngang khung nhìn bị cụm nút ngón cái che (main.js tính từ --tcr) → dời vật cầm vào trong + nhích lên
     // để nằm giữa thanh vật phẩm và cụm nút (không bị nút Đánh/Đặt che mất)
-    if (cr > 0) { const sx = clamp(cr * 2 - 0.3, 0.06, 0.34) / kf; tr(W, -sx * hW * 0.72, 0.06 + sx * 0.12, 0); } else if (TOUCH) tr(W, -0.07, 0.04, 0);
+    let tilt = 0; if (cr > 0) { const sx = clamp(cr * 2 - 0.3, 0.06, 0.34) / kf; tr(W, -sx * hW * 0.72, 0.06 + sx * 0.12, 0); tilt = sx * 1.8; } else if (TOUCH) tr(W, -0.07, 0.04, 0);
     // nhún theo bước chân (biên độ 0.1 khi đi), nghiêng khi rơi, trễ khi xoay, khựng khi tiếp đất
     const fb = 0.1 * st.spd, bs = Math.sin(bob), bc = Math.cos(bob);
     tr(W, bs * fb * 0.5, -Math.abs(bc * fb) - st.land * 0.06, 0); rz(W, bs * fb * 3 * DEG); rx(W, Math.abs(Math.cos(bob - 0.2) * fb) * 5 * DEG); rx(W, st.cpit * DEG);
@@ -507,7 +507,7 @@ export class Scene {
     } else if (sw > 0) tr(W, -0.4 * s1, 0.2 * Math.sin(sq * Math.PI * 2), -0.2 * Math.sin(sw * Math.PI)); // tay đưa vào giữa – lên – về
     // [combat] đâm thẳng (dao găm, đinh ba, lao, giáo): rút về rồi phóng thẳng vào tâm
     if (f >= 0 && K === 'stab' && !drinking) { const a = stabCurve(f), ap = Math.max(a, 0); tr(W, -0.22 * ap, 0.1 * ap, -0.32 * a); }
-    tr(W, 0.56, -0.52 - 0.6 * lower, -0.72); ry(W, 45 * DEG);
+    tr(W, 0.56, -0.52 - 0.6 * lower, -0.72); if (tilt) rz(W, tilt); ry(W, 45 * DEG); // cảm ứng: dời vào trong thì nghiêng bù để lưỡi vẫn chéo như cầm bình thường
     ry(W, -s2 * 20 * DEG); rz(W, -s1 * 20 * DEG); rx(W, -s1 * 80 * DEG);
     if (f >= 0 && K === 'stab' && !drinking) { const ap = Math.max(stabCurve(f), 0); rx(W, -ap * 50 * DEG); ry(W, ap * 25 * DEG); }
     if (f >= 0 && K === 'shoot' && !drinking) { const a = (1 - f) * (1 - f); tr(W, 0, 0.03 * a, 0.12 * a); rx(W, (hk === 'xbow' ? 14 : 6) * DEG * a); }
