@@ -81,6 +81,8 @@ let snapCam = false;
 const ORI = window.ChOrient || { rot: false, toLocal: (x, y) => [x, y], rect: (e) => e.getBoundingClientRect(), get w() { return innerWidth; }, get h() { return innerHeight; }, onChange() {} };
 const toLogical = (cx, cy) => { const r = ORI.rect(cv), p = ORI.toLocal(cx, cy); return [(p[0] - r.left) / r.width * VW, (p[1] - r.top) / r.height * VH]; };
 toLogical.vw = () => VW;
+// ngược lại (cho kiểm thử): toạ độ logic → clientX/Y
+const cliXY = (x, y) => { const r = ORI.rect(cv), lx = r.left + x / VW * r.width, ly = r.top + y / VH * r.height; return ORI.rot ? [ORI.sw - ly, lx] : [lx, ly]; };
 new ResizeObserver(() => resize()).observe(cv.parentElement); window.addEventListener('resize', () => resize());
 
 // ---------- trạng thái trận ----------
@@ -1060,10 +1062,29 @@ requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout
 requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.js']) fetch(f, { priority: 'low' }).catch(() => {}); });
 setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); vfxIdle(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
+// online: tab ẩn thì requestAnimationFrame ngừng → trận của chủ phòng sẽ đứng cho cả hai. Đồng hồ trong Worker không bị trình duyệt
+// hãm như setTimeout ở tab ẩn → chạy tiếp logic (không vẽ) ~30 lần/giây cho đến khi tab hiện lại hoặc hết trận.
+let bgW = null, bgLast = 0;
+function netBg() {
+  if (!document.hidden || !G || G.kind !== 'net' || !G.net) { bgStop(); return; }
+  const now = performance.now(), raw = bgLast ? Math.max(0, (now - bgLast) / 1000) : STEP; bgLast = now;
+  acc += Math.min(raw, MAXSTEP * STEP); let s = 0;
+  try { while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } } catch (err) { fault('update', err); acc = 0; }
+  if (s >= MAXSTEP) acc = 0;
+  // không vẽ thì không ai dọn hiệu ứng/số sát thương → giữ mảng gọn
+  if (scene.nums.length > 40) scene.nums.length = 40; if (scene.fx.length > 60) scene.fx.length = 60; if (scene.parts.length > 300) scene.parts.length = 300; if (scene.texts.length > 8) scene.texts.length = 8;
+}
+function bgStop() { if (bgW) { bgW.terminate(); bgW = null; } bgLast = 0; }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { bgStop(); return; }
+  if (!G || G.kind !== 'net' || !G.net || bgW || typeof Worker === 'undefined') return;
+  try { const u = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},33)'], { type: 'text/javascript' })); bgW = new Worker(u); URL.revokeObjectURL(u); bgW.onmessage = netBg; } catch (e) { bgW = null; }
+});
 window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; }, run(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n && G; i++) update(STEP); }, // đo đồng bộ (công cụ kiểm thử): n khung logic+vẽ liền nhau, trả ms/khung của từng phần (lấy min nhiều lô để bớt nhiễu máy)
   bench(n) { const r = { up: 0, rn: 0, hud: 0 }; for (let i = 0; i < n && G; i++) { let t = performance.now(); update(STEP); update(STEP); r.up += performance.now() - t; t = performance.now(); render(0, 1 / 60); r.rn += performance.now() - t; } ctx.getImageData(0, 0, 1, 1); for (const k in r) r[k] /= n; return r; },
   // kiểm thử: toạ độ màn hình (CSS px) của nút cảm ứng · bộ đồng bộ online
-  btnXY(id) { const b = Touch.btns.find((x) => x.id === id && x.side === 0); if (!b) return null; const [x0, y0] = toLogical(0, 0), [x1, y1] = toLogical(100, 100), kx = (x1 - x0) / 100, ky = (y1 - y0) / 100; return [(b.x - x0) / kx, (b.y - y0) / ky]; },
+  btnXY(id) { const b = Touch.btns.find((x) => x.id === id && x.side === 0); return b ? cliXY(b.x, b.y) : null; },
+  cliXY: (x, y) => cliXY(x, y), // toạ độ logic → toạ độ chạm (clientX/Y), kể cả khi trang đang xoay 90°
   get net() { return G && G.net; }, online: Online,
   get pf() { return PF; }, set pf(v) { PF = v && Object.assign(v, { up: 0, rn: 0, steps: 0, draws: 0, frames: 0 }); } };
 

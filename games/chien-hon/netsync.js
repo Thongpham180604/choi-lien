@@ -171,6 +171,7 @@ export class NetGuest {
     if (b.hz === 'wind') b.windT = 1e9; else if (b.hz && b.hz !== 'ice' && b.hz !== 'void') b.hz = null; // mối nguy do máy chủ gieo (vạch cảnh báo + sự kiện được gửi sang)
     this.store = new Map(); this.proj = new Map(); this.pl = []; this.walls = []; this.marks = []; this.pend = []; this.snapAt = -1; this.lastSnap = 0;
     this.TRK = ['x', 'y', 'hp', 'en', 'guard', 'rage'].concat(Object.keys(me.fx).map((k) => 'fx.' + k), me.skills.map((k) => 'cd.' + k));
+    this.TA = this.TRK.map((k) => (k[2] === '.' ? [k[1] === 'x' ? 'fx' : 'cd', k.slice(3)] : [null, k])); // đường dẫn tính sẵn: không cắt chuỗi mỗi bước
     this.H = { seq: new Int32Array(HN).fill(-1), st: new Array(HN), mv: new Array(HN), v: Array.from({ length: HN }, () => new Float64Array(this.TRK.length)) };
     this.out.buf = [];
   }
@@ -180,11 +181,12 @@ export class NetGuest {
   // sau b.step: ghi lịch sử, bỏ thứ trận bóng tự sinh (đạn, tường, phân thân) và sự kiện không phải của mình
   post(stepped) {
     const b = this.b, me = this.me, H = this.H;
-    if (stepped) { const s = this.cur, i = s % HN, v = H.v[i]; H.seq[i] = s; H.st[i] = me.st; H.mv[i] = me.mv ? me.mv.id : ''; for (let j = 0; j < this.TRK.length; j++) v[j] = +getK(me, this.TRK[j]) || 0; }
+    if (stepped) { const s = this.cur, i = s % HN, v = H.v[i]; H.seq[i] = s; H.st[i] = me.st; H.mv[i] = me.mv ? me.mv.id : ''; const TA = this.TA; for (let j = 0; j < TA.length; j++) { const a = TA[j]; v[j] = +(a[0] ? me[a[0]] : me)[a[1]] || 0; } }
     let j = 0; for (let i = 0; i < b.ev.length; i++) { const e = b.ev[i]; if (e.$ === me.id) b.ev[j++] = e; } b.ev.length = j;
     if (this.pend.length) { for (const e of this.pend) b.ev.push(e); this.pend.length = 0; }
-    for (const p of this.pl) p.dead = false; b.p = this.pl.slice();
-    b.walls = this.walls.slice(); b.marks = this.marks.slice();
+    for (const p of this.pl) p.dead = false;
+    b.p = this.pl.length ? this.pl.slice() : (b.p.length ? [] : b.p); // không cấp mảng mới mỗi bước khi trống
+    b.walls = this.walls.length ? this.walls.slice() : (b.walls.length ? [] : b.walls); b.marks = this.marks.length ? this.marks.slice() : (b.marks.length ? [] : b.marks);
     if (b.f.length > 2) b.f = b.f.filter((f) => f.main || this.store.has(f.id));
   }
   hist(s) { const i = s % HN; return this.H.seq[i] === s ? i : -1; }
@@ -223,19 +225,22 @@ export class NetGuest {
       const mv0 = S.mv ? S.mv[0] : '';
       hard = (S.st === 'hit' && hst !== 'hit') || ((S.st === 'down' || S.st === 'getup') && hst !== S.st && hst !== 'hit' && hst !== 'down') ||
         (S.st === 'atk' && (mv0 === 'throw' || mv0 === 'grabT') && this.H.mv[h] !== mv0) || Math.abs(S.x - this.H.v[h][0]) > 140;
+      // trạng thái khác nhau kéo dài (vd. chiêu ra được ở máy chủ mà máy khách không) → theo máy chủ
+      this.mis = cat(S.st) !== cat(hst) ? (this.mis || 0) + 1 : 0; if (this.mis >= 4) hard = true;
     }
-    if (hard) { const ox = me.x, oy = me.y; writeF(me, S); smooth(me, ox, oy); this.snapAt = this.out.seq; this.H.seq.fill(-1); this.stats.hard++; return; }
+    if (hard) { const ox = me.x, oy = me.y; writeF(me, S); smooth(me, ox, oy); this.snapAt = this.out.seq; this.H.seq.fill(-1); this.stats.hard++; this.mis = 0; return; }
     // lệch nhỏ: bù theo phần chênh giữa máy chủ và lịch sử dự đoán tại cùng khung
     const T = this.TRK, v = this.H.v[h], H = this.H;
     for (let j = 0; j < T.length; j++) {
       const k = T[j], sv = S[k]; if (typeof sv !== 'number') continue; let d = sv - v[j]; if (!d) continue;
-      if (j < 2) { if (Math.abs(d) < 1.5) continue; d *= 0.35; if (j === 0) me.nox = (me.nox || 0) - d; else me.noy = (me.noy || 0) - d; }
+      if (j < 2) { if (Math.abs(d) < 1.5) continue; d *= 0.5; if (j === 0) me.nox = (me.nox || 0) - d; else me.noy = (me.noy || 0) - d; }
       setK(me, k, (+getK(me, k) || 0) + d); this.stats.soft++;
       for (let s = ack + 1; s < this.out.seq; s++) { const i = s % HN; if (H.seq[i] === s) H.v[i][j] += d; }
     }
     me.hp = Math.max(0, Math.min(me.maxHp, me.hp)); me.en = Math.max(0, Math.min(100, me.en)); me.guard = Math.max(0, Math.min(100, me.guard));
   }
 }
+const cat = (st) => (st === 'idle' || st === 'run' || st === 'block' || st === 'air' ? 'f' : st);
 // độ lệch vẽ: nhảy vị trí do ảnh chụp → vẽ trượt dần về chỗ mới (main.js cộng f.nox/noy khi vẽ, giảm dần mỗi bước)
 function smooth(f, ox, oy) {
   f.px = f.x; f.py = f.y; const dx = ox - f.x, dy = oy - f.y;
