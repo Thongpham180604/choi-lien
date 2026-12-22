@@ -5,6 +5,7 @@ import { DIFF } from './ai.js';
 import { CAMPAIGN, COURSES, dailyCfg, MODS } from './modes.js';
 import { AURAS, KILLFX, xpNeed, nextUnlock } from './prog.js';
 import { resIcon, ICO, uiK } from './hud.js';
+import { ACTIONS, GROUPS, resolveKeys, assignKey, diffKeys, keyName, DEFAULT_KEYS } from './keys.js'; // [keys]
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const L = (o) => T(o.vi, o.en);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -18,9 +19,9 @@ export class UI {
     const m = Math.max(0.9, Math.min(2, Math.min(O.w / 1100, O.h / 620))) * k; document.documentElement.style.setProperty('--m', m.toFixed(3) + 'px');
     const inp = this.app.input; if (inp && inp.uiK !== k) { inp.uiK = k; inp.layoutTouch(); }
   }
-  clear() { this.layer.innerHTML = ''; this.layer.className = 'menus'; this._map = null; }
+  clear() { this.keysOff(); this.layer.innerHTML = ''; this.layer.className = 'menus'; this._map = null; }
   click() { this.app.sfx('click'); }
-  screen(cls, html) { this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
+  screen(cls, html) { this.keysOff(); this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
   // [fix] một trình nghe duy nhất cho lớp menu, bảng hành động của màn hình đang mở thay thế bảng cũ
   // (trước đây mỗi màn hình gắn thêm một trình nghe → bấm "Vào trận" sau khi đã xem Chiến dịch gọi cả hai hành động)
   bind(box, map) { if (box !== this.layer) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); return; }
@@ -181,9 +182,42 @@ export class UI {
         ${tg('bob', T('Lắc góc nhìn khi đi', 'View bobbing'))}
         ${tg('shake', T('Rung màn hình', 'Screen shake'))}
         ${tg('hints', T('Gợi ý trong trận', 'In-game hints'))}
+        <button class="sb2 keysbtn" data-a="keys">⌨️ ${T('Phím điều khiển (đổi phím bàn phím & chuột)', 'Controls (rebind keyboard & mouse)')}</button>
       </div>`);
-    this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); } });
+    this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); }, keys: () => { this.app.saveProf(); this.keysPanel(() => this.settings(back)); } });
     box.addEventListener('input', (e) => { const r = e.target.closest('[data-k]'); if (!r) return; s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.dataset.k === 'sens' ? (+r.value).toFixed(2) : r.value; this.app.applySettings(); });
+  }
+  // ---------- [keys] bảng đổi phím: bấm ô → bấm phím / nút chuột mới; trùng → đổi chỗ với hành động kia; Esc huỷ; Del/⌫ xoá ô ----------
+  keysOff() { if (this._kOff) { const f = this._kOff; this._kOff = null; f(); } }
+  keysPanel(back, msg) {
+    const a = this.app, s = a.prof.set; const keys = resolveKeys(s.keys);
+    const row = ([id, , vi, en]) => `<div class="krow"><span>${esc(T(vi, en))}</span>${[0, 1].map((k) => `<button class="kb${keys[id][k] ? '' : ' empty'}${keys[id][k] !== DEFAULT_KEYS[id][k] ? ' chg' : ''}" data-a="bind" data-v="${id}|${k}" aria-label="${esc(T(vi, en))} ${k + 1}">${esc(keyName(keys[id][k], T))}</button>`).join('')}</div>`;
+    const box = this.screen('panel keys', `
+      <div class="ph"><button class="back" data-a="back">‹</button><h2>⌨️ ${T('Phím điều khiển', 'Controls')}</h2><button class="sb2" data-a="reset">↺ ${T('Mặc định', 'Defaults')}</button></div>
+      <p class="note kmsg${msg ? ' on' : ''}">${msg || T('Bấm vào ô rồi bấm phím hoặc nút chuột mới. Mỗi hành động có 2 phím. Esc = huỷ · Delete/⌫ = xoá ô. Phím đã dùng sẽ được đổi chỗ.', 'Click a box, then press the new key or mouse button. Each action has 2 keys. Esc = cancel · Delete/⌫ = clear. Keys already in use are swapped.')}</p>
+      <div class="kgrid">${GROUPS.map(([g, vi, en]) => `<section><h3>${esc(T(vi, en))}</h3>${ACTIONS.filter((x) => x[1] === g).map(row).join('')}</section>`).join('')}</div>
+      <p class="note">${T('Chế độ 2 người cùng bàn phím: người 2 dùng phím cố định (mũi tên, I J K L, U, O, Enter…), các phím đó tạm bỏ qua cho người 1.', 'Two players on one keyboard: player 2 uses fixed keys (arrows, I J K L, U, O, Enter…); those keys are ignored for player 1.')}</p>`);
+    const save = (nk, m) => { s.keys = diffKeys(nk); a.applySettings(); a.saveProf(); const st = this.layer.scrollTop; this.keysPanel(back, m); this.layer.scrollTop = st; };
+    const name = (id) => { const x = ACTIONS.find((q) => q[0] === id); return x ? T(x[2], x[3]) : id; };
+    let wait = null;
+    const stop = () => { wait = null; a.input.capture = false; box.querySelectorAll('.kb.wait').forEach((b) => b.classList.remove('wait')); };
+    const done = (code) => {
+      const [id, k] = wait; stop();
+      if (code === 'Escape') { this.keysPanel(back); return; }
+      if (code === 'Delete' || code === 'Backspace') { const nk = resolveKeys(s.keys); nk[id][k] = ''; save(nk, '✓ ' + T('Đã xoá phím của', 'Cleared') + ' “' + esc(name(id)) + '”'); return; }
+      const r = assignKey(resolveKeys(s.keys), id, k, code);
+      save(r.keys, r.moved ? '⚠ ' + esc(keyName(code, T)) + ' ' + T('đang dùng cho', 'was used for') + ' “' + esc(name(r.moved[0])) + '” → ' + T('đã đổi chỗ', 'swapped') + (r.keys[r.moved[0]][r.moved[1]] ? ' (' + esc(keyName(r.keys[r.moved[0]][r.moved[1]], T)) + ')' : ' · ' + T('ô kia để trống', 'that slot is now empty')) : '✓ “' + esc(name(id)) + '” = ' + esc(keyName(code, T)));
+    };
+    const onKey = (e) => { if (!wait) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'keydown' && !e.repeat && e.code) { if (/^(MetaLeft|MetaRight|F11|F12|ContextMenu)$/.test(e.code)) return; done(e.code); } };
+    const onMouse = (e) => { if (!wait || e.pointerType === 'touch') return; e.preventDefault(); e.stopImmediatePropagation(); done('Mouse' + e.button); };
+    const noCtx = (e) => { if (wait || e.target.closest && e.target.closest('.kgrid')) e.preventDefault(); };
+    addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true); addEventListener('pointerdown', onMouse, true); addEventListener('contextmenu', noCtx, true);
+    this._kOff = () => { stop(); removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); removeEventListener('pointerdown', onMouse, true); removeEventListener('contextmenu', noCtx, true); };
+    this.bind(box, {
+      back: () => { this.keysOff(); a.saveProf(); back(); },
+      reset: () => { s.keys = {}; a.applySettings(); a.saveProf(); this.keysPanel(back, '✓ ' + T('Đã đặt lại phím mặc định', 'Defaults restored')); },
+      bind: (v, b) => { stop(); const [id, k] = v.split('|'); wait = [id, +k]; a.input.capture = true; b.classList.add('wait'); b.textContent = T('Bấm phím…', 'Press a key…'); },
+    });
   }
   loading(txt) { this.screen('loading', `<div class="ld"><div class="spin"></div><p>${esc(txt)}</p></div>`); }
 }
@@ -221,7 +255,36 @@ export class Shop {
     prof.qb = q; this.app.saveProf && this.app.saveProf(); this.app.sfx('click'); this.render();
   }
   get open() { return !!this.el; }
-  show(kind) { this.kind = kind; if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.el.addEventListener('pointerdown', (e) => this.onClick(e)); this.el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true }); } this.render(); }
+  show(kind) { this.kind = kind; if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.wire(this.el); } this.render(); }
+  // [shop2] chạm/nhấp = nhả tay tại chỗ (dịch < 10 px) → mua / đổi mục; kéo = cuộn (chuột kéo được cả hàng mục lẫn danh sách, cảm ứng cuộn gốc có quán tính);
+  // lăn chuột trên hàng mục → cuộn ngang; nút ‹ › hai đầu hàng mục; phản hồi nhìn thấy ngay lúc nhấn (lớp .press)
+  wire(el) {
+    let d = null; const TH = 10;
+    const scroller = (t) => t.closest && (t.closest('.stabs') || t.closest('.sbody'));
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button > 0) return; const b = e.target.closest('[data-a]'); const sc = scroller(e.target);
+      d = { id: e.pointerId, x: e.clientX, y: e.clientY, b, sc, sl: sc ? sc.scrollLeft : 0, st: sc ? sc.scrollTop : 0, moved: false, mouse: e.pointerType !== 'touch' };
+      if (b) b.classList.add('press');
+      // nút đóng / mũi tên phản hồi ngay lúc nhấn (không cần chờ nhả)
+      if (b && (b.dataset.a === 'close' || b.dataset.a === 'tabs')) { e.preventDefault(); this.onClick(e, b); d = null; return; }
+      if (d.mouse && sc) { try { el.setPointerCapture(e.pointerId); } catch (err) { /* */ } }
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) > TH) { d.moved = true; if (d.b) d.b.classList.remove('press'); }
+      if (d.moved && d.mouse && d.sc) { if (d.sc.classList.contains('sbody')) d.sc.scrollTop = d.st - dy; else { d.sc.scrollLeft = d.sl - dx; d.sc.scrollTop = d.st - dy; } this.tabArrows(); }
+    });
+    const up = (e) => { if (!d || e.pointerId !== d.id) return; const q = d; d = null; if (q.b) q.b.classList.remove('press'); try { el.releasePointerCapture(e.pointerId); } catch (err) { /* */ }
+      if (e.type === 'pointerup' && !q.moved && q.b) { e.preventDefault(); this.onClick(e, q.b); } };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('click', (e) => e.preventDefault());
+    el.addEventListener('wheel', (e) => { const t = e.target.closest && e.target.closest('.stabs'); if (!t || t.scrollWidth <= t.clientWidth + 2) return; if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { t.scrollLeft += e.deltaY; e.preventDefault(); } this.tabArrows(); }, { passive: false });
+    el.addEventListener('scroll', () => this.tabArrows(), true);
+    el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  // hiện / ẩn mũi tên cuộn ở hai đầu hàng mục khi còn mục bị khuất
+  tabArrows() { const t = this.el && this.el.querySelector('.stabs'); if (!t) return; const w = this.el.querySelector('.stw'); if (!w) return; const v = getComputedStyle(t).flexDirection === 'column'; const a = v ? t.scrollTop : t.scrollLeft, m = v ? t.scrollHeight - t.clientHeight : t.scrollWidth - t.clientWidth; w.classList.toggle('cl', a > 4); w.classList.toggle('cr', a < m - 4); }
   close() { if (this.el) { this.el.remove(); this.el = null; } }
   // chỉ vẽ lại khi tài nguyên/túi đồ/nâng cấp thay đổi (vẽ lại liên tục làm mất vị trí cuộn và nuốt cú bấm)
   sig() { const g = this.app.game, p = this.app.humans[this.hi]; if (!p) return ''; const Tm = g.teams[p.team] || {}; return [this.kind, this.cat, p.res.join(), p.armor, JSON.stringify(p.tiers), p.inv.map((s) => s ? s.id + ':' + s.n : '-').join(), JSON.stringify(Tm.upg || {}), (Tm.traps || []).join(), (this.app.prof && this.app.prof.qb || []).join()].join('|'); }
@@ -235,7 +298,7 @@ export class Shop {
     if (this.kind === 'shop') {
       const quick = this.cat === 'quick'; const qids = this.quickIds(); const list = quick ? qids.map((id) => SHOP.find((e) => e.id === id)).filter(Boolean) : SHOP.filter((e) => e.cat === this.cat);
       const cats = [{ id: 'quick', vi: 'Mua nhanh', en: 'Quick buy' }].concat(SHOP_CATS);
-      body = `<div class="stabs" role="tablist">${cats.map((c) => `<button role="tab" aria-selected="${c.id === this.cat}" data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}">${c.id === 'quick' ? STAR : `<img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt="">`}<span>${esc(L(c))}</span></button>`).join('')}</div>
+      body = `<div class="stw"><button class="sarr l" data-a="tabs" data-v="-1" aria-label="${T('Mục trước', 'Previous')}">‹</button><div class="stabs" role="tablist">${cats.map((c) => `<button role="tab" aria-selected="${c.id === this.cat}" data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}">${c.id === 'quick' ? STAR : `<img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt="">`}<span>${esc(L(c))}</span></button>`).join('')}</div><button class="sarr r" data-a="tabs" data-v="1" aria-label="${T('Mục sau', 'Next')}">›</button></div>
         <div class="sbody"><div class="sgrid${quick ? ' quick' : ''}">${list.map((e) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor'][e.arm]) : L(it);
           const done = owned || !c; const poor = !done && c && !g.canAfford(p, c) && !g.cfg.freeShop; return `<button class="si${done ? ' own' : ''}${poor ? ' poor' : ''}${!done && !poor ? ' ok' : ''}" data-a="buy" data-v="${e.id}"><span class="ic"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}${e.arm ? `<em class="tier">${['', 'I', 'II', 'III'][e.arm]}</em>` : ''}</span><b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${done ? '<span class="okb">✓ ' + T('Đã có', 'Owned') + '</span>' : g.cfg.freeShop ? '<span class="okb">' + T('Miễn phí', 'Free') + '</span>' : rc(c)}${statChips(it)}</span><i class="qpin${qids.includes(e.id) ? ' on' : ''}" data-a="pin" data-v="${e.id}" role="button" aria-label="${T('Ghim vào Mua nhanh', 'Pin to Quick buy')}">${qids.includes(e.id) ? '★' : '☆'}</i></button>`; }).join('')}</div>${quick ? `<p class="qhelp">${T('Bấm ☆ trên món bất kỳ để ghim / bỏ ghim khỏi trang Mua nhanh.', 'Tap ☆ on any item to pin / unpin it on Quick buy.')}</p>` : ''}</div>`;
     } else {
@@ -246,14 +309,17 @@ export class Shop {
     }
     this.el.className = 'shop ' + this.kind;
     this.el.innerHTML = `<div class="shead"><h3>${this.kind === 'shop' ? T('Cửa hàng', 'Item shop') : T('Nâng cấp đội', 'Team upgrades')}</h3>${resBar}<button class="sx" data-a="close" aria-label="${T('Đóng', 'Close')}">✕</button></div>${body}
-      <p class="shint">${Hub.isTouch ? '' : T('E hoặc Esc để đóng · trận đấu vẫn tiếp diễn!', 'E or Esc to close · the match keeps going!')}</p>`;
+      <p class="shint">${Hub.isTouch ? '' : (() => { const k = this.app.input && this.app.input.binds && this.app.input.binds.shop; const n = k && k[0] ? keyName(k[0], T) + ' ' + T('hoặc', 'or') + ' ' : ''; return n + T('Esc để đóng · kéo / lăn chuột để cuộn · trận đấu vẫn tiếp diễn!', 'Esc to close · drag or scroll to browse · the match keeps going!'); })()}</p>`;
     const nb = this.el.querySelector('.sbody'); if (nb) { nb.dataset.cat = this.kind + this.cat; if (keepTop) nb.scrollTop = keepTop; }
+    const tb = this.el.querySelector('.stabs'); if (tb) { if (this.tabX != null) { tb.scrollLeft = this.tabX; tb.scrollTop = this.tabY || 0; } const on = tb.querySelector('.on'); if (on && this.tabFocus) { this.tabFocus = false; on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } this.tabArrows(); requestAnimationFrame(() => this.tabArrows()); }
   }
-  onClick(e) {
-    const b = e.target.closest('[data-a]'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  onClick(e, b) {
+    b = b || e.target.closest('[data-a]'); if (!b) return; e.stopPropagation();
+    { const tb = this.el && this.el.querySelector('.stabs'); if (tb) { this.tabX = tb.scrollLeft; this.tabY = tb.scrollTop; } }
     const g = this.app.game, p = this.app.humans[this.hi], a = b.dataset.a, v = b.dataset.v;
     if (a === 'close') { this.app.closeShop(this.hi); return; }
-    if (a === 'cat') { this.cat = v; this.app.sfx('click'); this.render(); return; }
+    if (a === 'cat') { this.cat = v; this.tabFocus = true; this.app.sfx('click'); this.render(); return; }
+    if (a === 'tabs') { const tb = this.el.querySelector('.stabs'); if (tb) { const v2 = getComputedStyle(tb).flexDirection === 'column'; const k = (+v || 1) * (v2 ? tb.clientHeight : tb.clientWidth) * 0.7; tb.scrollBy({ left: v2 ? 0 : k, top: v2 ? k : 0, behavior: 'smooth' }); setTimeout(() => this.tabArrows(), 350); } return; }
     if (a === 'pin') { this.togglePin(v); return; }
     let r;
     // [online] khách: gửi yêu cầu mua cho chủ phòng kiểm tra (kết quả về sau qua app.shopResult); hết tiền thì báo ngay
