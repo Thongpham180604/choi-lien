@@ -38,7 +38,7 @@ test('gửi / nhận lời mời theo thứ tự, chỉ chủ phòng ↔ khách,
   assert.equal((await call({ a: 'send', code: h.code, tok: g1.tok, to: 2, d: {} })).err, 'bad'); // khách ↛ khách
   assert.equal((await call({ a: 'send', code: h.code, tok: 'f'.repeat(32), to: 0, d: {} })).err, 'auth');
   assert.equal((await call({ a: 'send', code: h.code, tok: g2.tok, to: 0, d: { s: 'x'.repeat(17000) } })).err, 'bad');
-  for (let i = 0; i < 40; i++) await call({ a: 'send', code: h.code, tok: h.tok, to: 2, d: { i } });
+  for (let i = 0; i < 120; i++) await call({ a: 'send', code: h.code, tok: h.tok, to: 2, d: { i } });
   assert.equal((await call({ a: 'send', code: h.code, tok: h.tok, to: 2, d: {} })).err, 'rate'); // hộp thư đầy
 });
 
@@ -91,7 +91,7 @@ test('kiểm tra dữ liệu vào và giới hạn tần suất', async () => {
   assert.ok(!/[<>\u0000]/.test(j.names[0]));
   const store = memoryStore();
   let limited = 0;
-  for (let i = 0; i < 120; i++) if ((await handle({ a: 'poll', code: h.code, tok: h.tok }, store, { ip: '9.9.9.9' })).err === 'rate') limited++;
+  for (let i = 0; i < 600; i++) if ((await handle({ a: 'poll', code: h.code, tok: h.tok }, store, { ip: '9.9.9.9', now: 1 })).err === 'rate') limited++;
   assert.ok(limited > 20, 'một IP gọi dồn dập bị chặn bớt');
 });
 

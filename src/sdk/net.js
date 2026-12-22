@@ -9,6 +9,8 @@
   var STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
   var API = '/.netlify/functions/net';
   var HB_EVERY = 2000, HB_DEAD = 6500, BACK_WIN = 20000, CONNECT_WAIT = 15000;
+  var RTC_WAIT = 6000;   // nối trực tiếp chưa xong sau ngần này giây (kể từ khi chủ phòng trả lời) → chuyển sang chuyển tiếp qua máy chủ
+  var RELAY_GAP = 150;   // hỏi máy chủ mỗi ~0,1 giây khi đang chuyển tiếp
   var CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
   // ---- [w24] gửi có đích (thuần, có kiểm thử: tests/net-route.test.js) ----
@@ -121,7 +123,7 @@
       });
     }
     function rtcLink() {
-      var L = { open: false, closed: false }, pc = new RTCPeerConnection({ iceServers: STUN }), dc = null;
+      var L = { open: false, closed: false }, pc = new RTCPeerConnection({ iceServers: (S && S.ice) || STUN }), dc = null;
       function bindDc(ch) {
         dc = ch;
         ch.onopen = function () { if (L.closed) return; L.open = true; if (L.onopen) L.onopen(); };
@@ -161,6 +163,44 @@
       L.kill = function () { L.onclose = null; L.closed = true; L.open = false; try { ch.close(); } catch (e) { /* */ } };
       return L;
     }
+    // Chuyển tiếp qua máy chủ (khi mạng chặn nối trực tiếp, ví dụ 4G nhà mạng, Wi-Fi công ty): tin đi qua hộp thư của
+    // máy chủ mai mối. Chậm hơn nối trực tiếp (~0,2–0,5 giây) nhưng luôn chạy được. Gửi tuần tự từng gói (giữ thứ tự).
+    function relayLink(to, lid) {
+      var L = { open: false, closed: false, relay: true, lid: lid }, q = [], busy = false, wait = 0;
+      function flush() {
+        if (busy || L.closed || !q.length || !S) return;
+        var b = [], n = 0;
+        while (q.length && (!b.length || n + q[0].length < 12000)) { n += q[0].length; b.push(q.shift()); }
+        busy = true; var s = S;
+        call({ a: 'send', code: s.code, tok: s.tok, to: to, d: { type: 'rl', lid: lid, b: b } }).then(function (r) {
+          busy = false;
+          if (L.closed || S !== s) return;
+          if (r && r.err && r.err !== 'nf' && r.err !== 'auth' && r.err !== 'gone') { q = b.concat(q); wait = Math.min(1500, (wait || 150) * 1.6); setTimeout(flush, wait); return; }
+          wait = 0; if (q.length) setTimeout(flush, 15);
+        });
+      }
+      L.openNow = function () { if (L.open || L.closed) return; L.open = true; if (L.onopen) L.onopen(); };
+      L.recv = function (b) { if (!L.open || L.closed || !b || !b.length) return; for (var i = 0; i < b.length; i++) if (typeof b[i] === 'string' && L.onmsg) L.onmsg(b[i]); };
+      L.send = function (str) { if (!L.open || L.closed) return false; q.push(str); setTimeout(flush, 0); return true; };
+      L.close = function (silent) { if (silent) L.onclose = null; if (L.closed) return; L.closed = true; L.open = false; q = []; if (L.onclose) L.onclose(); };
+      L.kill = function () { L.onclose = null; L.closed = true; L.open = false; q = []; };
+      L.offer = L.answer = L.accept = function () { return Promise.resolve(null); };
+      return L;
+    }
+    function forceRelay() { try { return root.localStorage.getItem('hubnet:relay') === '1' || /[?&#]netrelay=1/.test(root.location.href) || /[?&#]netrelay=1/.test(root.parent.location.href); } catch (e) { return false; } }
+    function anyRelay() { if (!S) return false; for (var k in S.peers) { var p = S.peers[k]; if (p.link && p.link.relay && !p.link.closed) return true; } return false; }
+    // khách: đổi đường nối với chủ phòng sang chuyển tiếp
+    function goRelay(p) {
+      if (!S || S.isHost || p.relayAsk) return;
+      p.relayAsk = now();
+      var lid = p.lid || rid();
+      if (p.link && !p.link.relay) p.link.close(true);
+      var L = p.link = relayLink(0, lid); p.lid = lid; p.openBy = 0;
+      bindLink(p, L);
+      setStatus(t('Mạng chặn nối trực tiếp – đang nối qua máy chủ…', 'Direct link blocked – connecting through the server…'));
+      call({ a: 'send', code: S.code, tok: S.tok, to: 0, d: { type: 'relay', lid: lid, name: myName() } });
+      schedulePoll(true);
+    }
     function newLink() { return mock ? mockLink() : rtcLink(); }
 
     // ================= Phiên phòng =================
@@ -176,6 +216,7 @@
     // ---- hỏi máy chủ định kỳ (chỉ khi đang chờ người vào / đang nối lại – chơi bình thường thì không gọi máy chủ) ----
     function needPoll() {
       if (!S || S.ended) return false;
+      if (anyRelay()) return true;
       if (S.isHost) { if (!S.started) return true; for (var k in S.peers) if (!S.peers[k].alive) return true; return false; }
       return !S.peers[0] || !S.peers[0].alive;
     }
@@ -184,11 +225,11 @@
       if (fast) S.pollGap = 700;
       clearTimeout(S.pollT);
       if (!needPoll()) { S.pollT = 0; return; }
-      S.pollT = setTimeout(doPoll, fast ? 60 : S.pollGap);
+      S.pollT = setTimeout(doPoll, fast ? 60 : anyRelay() ? RELAY_GAP : S.pollGap);
     }
     function doPoll() {
       var s = S; if (!s || s.ended || s.polling) return;
-      if (doc.hidden && !mock) { s.pollT = setTimeout(doPoll, 1500); return; }
+      if (doc.hidden && !mock && !anyRelay()) { s.pollT = setTimeout(doPoll, 1500); return; }
       s.polling = true;
       call({ a: 'poll', code: s.code, tok: s.tok }).then(function (r) {
         s.polling = false;
@@ -212,6 +253,19 @@
     // ---- lời mời / lời đáp WebRTC ----
     function onSignal(from, d) {
       if (!d || typeof d !== 'object') return;
+      if (d.type === 'rl') { var rp = S.isHost ? S.peers[from] : (from === 0 ? S.peers[0] : null); if (rp && rp.link && rp.link.relay && rp.link.lid === d.lid) { rp.last = now(); rp.link.recv(d.b); } return; }
+      if (S.isHost && d.type === 'relay' && from > 0) {
+        if (S.started && S.map[from] == null) return;
+        var q = S.peers[from] || (S.peers[from] = { sid: from, alive: false, last: 0 });
+        if (d.name) S.names[from] = String(d.name).slice(0, 16);
+        if (q.link) q.link.close(true);
+        var R = q.link = relayLink(from, d.lid); q.lid = d.lid; q.openBy = 0;
+        bindLink(q, R);
+        call({ a: 'send', code: S.code, tok: S.tok, to: from, d: { type: 'relayok', lid: d.lid } });
+        R.openNow(); schedulePoll(true);
+        return;
+      }
+      if (!S.isHost && d.type === 'relayok' && from === 0) { var gp = S.peers[0]; if (gp && gp.link && gp.link.relay && gp.link.lid === d.lid) gp.link.openNow(); return; }
       if (S.isHost && d.type === 'offer' && from > 0) {
         if (S.started && S.map[from] == null) return; // ghế không thuộc ván đang chơi
         var p = S.peers[from] || (S.peers[from] = { sid: from, alive: false, last: 0 });
@@ -226,7 +280,7 @@
       } else if (!S.isHost && d.type === 'answer' && from === 0) {
         var hp = S.peers[0];
         if (!hp || !hp.link || hp.lid !== d.lid || hp.answered) return;
-        hp.answered = true; hp.openBy = now() + CONNECT_WAIT;
+        hp.answered = true; hp.answeredAt = now(); hp.openBy = now() + CONNECT_WAIT;
         hp.link.accept(d.desc).catch(function () { hp.link.close(); });
         setStatus(t('Đang nối trực tiếp với ', 'Connecting directly to ') + esc(peerName(0)) + '…');
       }
@@ -293,7 +347,8 @@
       p.alive = false;
       if (p.link) { var L = p.link; p.link = null; L.close(true); }
       if (never && !S.isHost) {
-        // khách chưa từng nối được với chủ phòng: mạng chặn kết nối trực tiếp
+        // khách chưa từng nối được trực tiếp với chủ phòng: mạng chặn → chuyển tiếp qua máy chủ; chuyển tiếp cũng hỏng → báo lỗi
+        if (!p.relayAsk && !mock) return goRelay(p);
         return failNet();
       }
       if (never && S.isHost) { if (!S.started) { delete S.peers[p.sid]; lobbyChanged(); } schedulePoll(true); return; }
@@ -323,7 +378,8 @@
     function offerToHost() {
       var s = S, p = s.peers[0] || (s.peers[0] = { sid: 0, alive: false, last: 0 });
       if (p.link) p.link.close(true);
-      var L = p.link = newLink(); p.lid = rid(); p.answered = false; p.openBy = 0; p.offerAt = now();
+      if (!mock && forceRelay()) { p.link = null; p.relayAsk = 0; p.lid = rid(); return goRelay(p); } // thử: ép đi đường máy chủ
+      var L = p.link = newLink(); p.lid = rid(); p.answered = false; p.answeredAt = 0; p.relayAsk = 0; p.openBy = 0; p.offerAt = now();
       bindLink(p, L);
       var lid = p.lid;
       L.offer().then(function (desc) {
@@ -343,10 +399,17 @@
         if (p.alive) {
           sendLink(p, { k: 'hb' });
           if (tm - p.last > HB_DEAD && !(doc.hidden && !S.started)) lost(p);
-        } else if (p.link && p.openBy && tm > p.openBy && !p.wasAlive) {
+        } else if (!S.isHost && !mock && p.link && !p.link.relay && !p.relayAsk && (forceRelay() || (p.answeredAt && tm - p.answeredAt > RTC_WAIT))) {
+          goRelay(p); // đã có lời đáp mà vẫn chưa nối thẳng được → đi đường máy chủ
+        } else if (!S.isHost && p.link && p.link.relay && !p.link.open && p.relayAsk && tm - p.relayAsk > 12000) {
+          p.relayAsk = 0; p.relayFail = (p.relayFail || 0) + 1; if (p.relayFail > 3) failNet(); else goRelay(p);
+        } else if (p.link && p.openBy && tm > p.openBy && !p.wasAlive && !p.link.relay) {
           var L = p.link; L.failed = true; L.close(); // mở không nổi sau 15 giây
         } else if (!S.isHost && p.dropAt && !p.link && !S.reconnecting) reconnect();
-        else if (!S.isHost && p.dropAt && p.link && p.offerAt && tm - p.offerAt > 7000 && !p.answered) offerToHost(); // chủ phòng chưa trả lời: mời lại
+        else if (!S.isHost && p.link && !p.link.relay && p.offerAt && tm - p.offerAt > 8000 && !p.answered) { // chủ phòng chưa trả lời (có thể đang ở ứng dụng khác): mời lại, không bỏ cuộc
+          if (!p.wasAlive) setStatus(t('Đang chờ chủ phòng… (chủ phòng cần mở lại trang game)', 'Waiting for the host… (the host needs to have the game open)'));
+          offerToHost();
+        }
         if (p.dropAt && !p.alive && tm - p.dropAt > BACK_WIN) giveUp(p);
       }
     }
@@ -471,7 +534,7 @@
 
     // ================= Tạo / vào phòng =================
     function startSession(o) {
-      S = Session(o);
+      S = Session(o); if (o.ice && o.ice.length) S.ice = o.ice;
       S.tick = setInterval(tick, 1000);
       try { sessionStorage.setItem('hubnet:' + S.code, JSON.stringify({ tok: S.tok })); } catch (e) { /* */ }
     }
@@ -481,7 +544,7 @@
       viewBusy(t('Đang tạo phòng…', 'Creating room…'));
       return call({ a: 'create', slug: H.slug, max: lobbyOpts.max, min: lobbyOpts.min, mode: lobbyOpts.mode || '', name: myName() }).then(function (r) {
         if (r.err) return showError(t('Chưa tạo được phòng', 'Could not create a room'), errText(r.err), true);
-        startSession({ code: r.code, tok: r.tok, seat: 0, max: lobbyOpts.max, min: lobbyOpts.min, mode: lobbyOpts.mode, slug: H.slug, names: [myName()] });
+        startSession({ code: r.code, tok: r.tok, seat: 0, max: lobbyOpts.max, min: lobbyOpts.min, mode: lobbyOpts.mode, slug: H.slug, names: [myName()], ice: r.ice });
         view = 'host'; renderLobby(); schedulePoll(true);
       });
     }
@@ -499,7 +562,7 @@
           call({ a: 'leave', code: code, tok: r.tok });
           return showError(t('Mã này là phòng của game khác', 'This code is for a different game'), t('Hãy mở đúng game mà bạn của bạn đang chơi rồi nhập lại mã.', 'Open the game your friend is playing, then enter the code again.'), true);
         }
-        startSession({ code: code, tok: r.tok, seat: r.seat, max: r.max, min: r.min, mode: r.mode, slug: r.slug, names: r.names });
+        startSession({ code: code, tok: r.tok, seat: r.seat, max: r.max, min: r.min, mode: r.mode, slug: r.slug, names: r.names, ice: r.ice });
         view = 'guest'; renderLobby();
         offerToHost();
       });

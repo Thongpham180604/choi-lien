@@ -17,7 +17,7 @@ export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // không có I, L, O
 export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
 export const ROOM_TTL = 2 * 60 * 60 * 1000; // phòng sống 2 giờ (tính từ lần vào phòng gần nhất)
 export const MAX_MSG = 16 * 1024;
-const MAX_BOX = 40; // tối đa thư chờ trong một hộp thư
+const MAX_BOX = 120; // tối đa thư chờ trong một hộp thư
 const SLUG_RE = /^[a-z0-9-]{1,40}$/;
 const TOK_RE = /^[a-f0-9]{32}$/;
 
@@ -33,8 +33,8 @@ export function rateOk(ip, cost = 1, now = Date.now()) {
   if (!ip) return true;
   let b = buckets.get(ip);
   if (!b) { if (buckets.size > 5000) buckets.clear(); b = { t: now, v: 0 }; buckets.set(ip, b); }
-  b.v = Math.max(0, b.v - ((now - b.t) / 1000) * 4); b.t = now; // hồi 4 lượt/giây, tối đa 80 lượt dồn
-  if (b.v + cost > 80) return false;
+  b.v = Math.max(0, b.v - ((now - b.t) / 1000) * 40); b.t = now; // hồi 40 lượt/giây, tối đa 400 lượt dồn (chuyển tiếp qua máy chủ + nhiều máy chung một mạng)
+  if (b.v + cost > 400) return false;
   b.v += cost; return true;
 }
 
@@ -130,7 +130,7 @@ export async function handle(body, store, opts = {}) {
       if (old) await dropRoom(store, c).catch(() => {});
       if (!(await writeRoom(store, c, room))) continue;
       await store.setJSON('x/' + room.exp + '-' + c, 0).catch(() => {});
-      return { code: c, tok, seat: 0, exp: room.exp };
+      return { code: c, tok, seat: 0, exp: room.exp, ...(opts.ice ? { ice: opts.ice } : {}) };
     }
     return { err: 'busy' };
   }
@@ -143,7 +143,7 @@ export async function handle(body, store, opts = {}) {
       const chk = await store.get(rk(code), { type: 'json' }).catch(() => null);
       if (chk && chk.seats[out.seat] && chk.seats[out.seat].tok === out.tok) {
         await store.setJSON('x/' + out.exp + '-' + code, 0).catch(() => {});
-        return out;
+        return opts.ice ? { ...out, ice: opts.ice } : out;
       }
       await new Promise((r) => setTimeout(r, 30 + Math.random() * 120));
     }
@@ -171,7 +171,7 @@ export async function handle(body, store, opts = {}) {
   }
   if (a === 'poll') {
     const { blobs } = await store.list({ prefix: box(code, me) });
-    const keys = blobs.map((b) => b.key).sort().slice(0, 20);
+    const keys = blobs.map((b) => b.key).sort().slice(0, 40);
     const got = await Promise.all(keys.map((k) => store.get(k, { type: 'json' }).catch(() => null)));
     await Promise.all(keys.map((k) => store.delete(k).catch(() => {})));
     return { msgs: got.filter(Boolean), ...pub(room) };
