@@ -1,7 +1,21 @@
 // Đường Đua Hoàng Hôn – đua xe góc nhìn sau xe (giả 3D): Giải đua 15 chặng, Hành trình vượt trạm, 2 người chia đôi màn hình.
 import { Hub, T, $, clamp, lerp, rand, TAU, fmt, fmtT, seeded, makeStage, sprite, key, pad, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
+import { net2p } from './net2p.js';
 import { SEG, ROAD, RUMBLE, LANES, BASE_MAX, M_PER_U, THEMES, TRACK_COUNT, buildTrack, buildJourney, ranking, CUP, CLS, starsForPos, UPG, upgCost, stats } from './logic.js';
 
+// [w25] 🌐 Online: mỗi người một máy, cùng đường đua (của chủ phòng), 3 vòng, 4 tay đua máy, xe như nhau (không nâng cấp).
+// Mỗi máy tự lái xe mình (phản hồi tức thì); chủ phòng chạy tay đua máy và gửi vị trí ~15 lần/giây; máy khách nội suy/ngoại suy.
+// Ai về đích trước thắng (chủ phòng chốt).
+const NET = net2p({
+  title: () => T('Đường Đua Hoàng Hôn · Online', 'Sunset Highway · Online'), chip: 'bl', rate: 15,
+  onEnter() { P.tab = 'duo'; if (mode !== 'race') menu(); },
+  onStart(g) { startRace('net', 0, g); },
+  onResult(r) { netResult(r); },
+  onExit() { if (race && race.kind === 'net') toMenu(); },
+  cfg: () => ({ t: P.duoT }),
+  decide: (a, b) => (!b ? 0 : !a ? 1 : a.t === b.t ? -1 : a.t < b.t ? 0 : 1),
+  early: () => true
+});
 const ST = makeStage($('cv'));
 const FX = makeFx();
 const DEPTH = 1 / Math.tan((100 / 2) * Math.PI / 180), CAM_H = 1000, PZ = CAM_H * DEPTH;
@@ -75,22 +89,24 @@ function startDemo() {
   demo = { w, me: pl, cars: [pl, ...RIVALS.slice(0, 4).map((r, i) => newRacer(r[0], r[2], 1500 + i * 2600, [-0.6, 0.6, 0, -0.3][i], false, 0.85))], t: 0, sky: 0 };
 }
 startDemo();
-function startRace(kind, idx) {
+function startRace(kind, idx, g) {
   closeResult();
-  const cup = kind === 'cup' ? CUP[idx] : null, t = cup ? cup.t : kind === 'duo' ? P.duoT : 0;
+  const on = kind === 'net', cup = kind === 'cup' ? CUP[idx] : null, t = cup ? cup.t : kind === 'duo' ? P.duoT : on ? clamp((g.cfg && g.cfg.t) | 0, 0, THEMES.length - 1) : 0;
   const w = mkWorld(kind, t);
-  const st = stats(P.up), np = kind === 'duo' ? 2 : 1;
+  const st = stats(on ? {} : P.up), np = kind === 'duo' ? 2 : 1;
   const me = [];
-  for (let i = 0; i < np; i++) { const r = newRacer(i ? T('Người 2', 'Player 2') : np === 2 ? T('Người 1', 'Player 1') : T('Bạn', 'You'), i ? (P.paint === '#3fc2ff' ? '#ff4d5a' : '#3fc2ff') : P.paint, 0, np === 2 ? (i ? 0.5 : -0.5) : 0.33, true, 1); r.i = i; r.st = st; r.sky = 0; me.push(r); }
+  for (let i = 0; i < np; i++) { const r = newRacer(i ? T('Người 2', 'Player 2') : np === 2 ? T('Người 1', 'Player 1') : T('Bạn', 'You'), i ? (P.paint === '#3fc2ff' ? '#ff4d5a' : '#3fc2ff') : P.paint, 0, np === 2 ? (i ? 0.5 : -0.5) : on ? (NET.me ? 0.5 : -0.5) : 0.33, true, 1); r.i = i; r.st = st; r.sky = 0; me.push(r); }
   const cars = [...me];
+  let peer = null;
+  if (on) { peer = newRacer(NET.foeName, P.paint === '#ff7ac8' ? '#7bed6b' : '#ff7ac8', 0, NET.me ? -0.5 : 0.5, false, 1); peer.net = true; cars.push(peer); }
   if (kind !== 'journey') {
     const skill = (cup ? CLS[cup.cls].skill + cup.t * 0.012 : 0.86) * (1 + (DF.d.ai - 1) * 0.6);
-    const n = kind === 'duo' ? 4 : 5;
+    const n = kind === 'duo' || on ? 4 : 5;
     for (let k = 0; k < n; k++) { const R = RIVALS[k]; cars.push(newRacer(T(R[0], R[1]), R[2], (k + 1) * SEG * 4, k % 2 ? 0.5 : -0.5, false, skill - k * 0.012)); }
   }
   const traffic = [];
   if (kind === 'journey') for (let i = 0; i < 40; i++) traffic.push(mkTraffic(4000 + i * 9000 + rand(0, 4000)));
-  race = { kind, idx, cup, t, w, me, cars, traffic, time: -3.2, laps: kind === 'journey' ? 1 : 3, left: kind === 'journey' ? Math.round(40 * DF.d.time) : 0, di: DF.i, cpNext: 0, over: false, near: 0, overtakes: 0, worst: 1, nosUsed: 0 };
+  race = { kind, idx, cup, t, w, me, cars, traffic, time: -3.2, laps: kind === 'journey' ? 1 : 3, left: kind === 'journey' ? Math.round(40 * DF.d.time) : 0, di: DF.i, cpNext: 0, over: false, near: 0, overtakes: 0, worst: 1, nosUsed: 0, peer, online: on, last: null };
   mode = 'race'; Hub.idle = false; show(null);
   $('back').hidden = np === 2 && ST.portrait && Hub.isTouch;
   buildTouch(np);
@@ -192,7 +208,7 @@ function crash(m, r, car) { if (m.crash > 0) return; m.crash = 0.5; FX.shake = c
 function autoIn(m, w) { const seg = segAt(w, m.dist + SEG * 6); let want = -seg.curve * 0.12; return { st: clamp((want - m.x) * 3, -1, 1), gas: 1, brk: 0, nos: m.nos > 0.6 }; }
 function updateAI(o, dt, r) {
   const w = r.w, seg = segAt(w, o.dist);
-  const leader = r.me.reduce((a, b) => (a.dist > b.dist ? a : b));
+  const leader = (r.peer ? r.me.concat([r.peer]) : r.me).reduce((a, b) => (a.dist > b.dist ? a : b));
   let tgt = BASE_MAX * o.skill * (1 - Math.abs(seg.curve) * 0.018);
   if (r.time >= 0) { const gap = (o.dist - leader.dist) / SEG; tgt *= gap > 60 ? (r.di >= 2 ? 0.99 : r.di === 0 ? 0.9 : 0.94) : gap < -60 ? (r.di === 0 ? 1.02 : r.di >= 2 ? 1.09 : 1.06) : 1; }
   if (r.time < 0) tgt = 0;
@@ -205,8 +221,9 @@ function updateAI(o, dt, r) {
 }
 function finish(m, r) {
   m.done = true; m.doneT = r.time; m.finalPos = m.pos;
+  if (r.online) { netSend(true); NET.fin({ t: +r.time.toFixed(3), p: m.pos }); }
   sfx.win(); FX.text(ST.W / 2, ST.H * 0.35, T('VỀ ĐÍCH!', 'FINISH!'), '#7dffb0', 44, 2);
-  if (r.me.every((q) => q.done)) setTimeout(() => endRace(), 1800);
+  if (r.me.every((q) => q.done) && !r.online) setTimeout(() => endRace(), 1800);
 }
 function update(dt) {
   tAll += dt; FX.update(dt);
@@ -214,9 +231,12 @@ function update(dt) {
     const r = race, pt = r.time; r.time += dt;
     if (r.time < 0 && Math.ceil(-r.time) !== Math.ceil(-pt)) sfx.beep(false);
     if (pt < 0 && r.time >= 0) sfx.beep(true);
-    for (const o of r.cars) if (!o.isP) updateAI(o, dt, r);
+    const guest = r.online && !NET.isHost;
+    if (r.online) netApply(r, dt);
+    for (const o of r.cars) if (!o.isP && !o.net && !guest) updateAI(o, dt, r);
     for (const t of r.traffic) t.dist += t.speed * dt;
     for (const m of r.me) updateMe(m, dt, r);
+    if (r.online) netSend(false);
     // xếp hạng
     if (r.kind !== 'journey') { const rk = ranking(r.cars); rk.forEach((c, i) => { const np = i + 1; if (c.isP && !c.done) { if (c.pos && np < c.pos && r.time > 2) { r.overtakes++; if (r.overtakes >= 10) ach('overtake'); } c.pos = np; if (np > r.worst) r.worst = np; } else if (!c.isP) c.pos = np; }); }
     if (r.kind === 'journey' && r.time >= 0) {
@@ -323,6 +343,7 @@ function drawRoad(c, w, cam, vw, vh, cars, isDemo) {
       const sx = X + sc * o.x * ROAD * kx - ww / 2, sy = Y - hh;
       const clipH = Math.min(hh, p.clip - sy); if (clipH <= 0 || ww < 2) continue;
       c.globalAlpha = 1 - fog * 0.5; c.drawImage(img, 0, 0, img.width, img.height * clipH / hh, sx, sy, ww, clipH); c.globalAlpha = 1;
+      if (o.net && ww > 14 && clipH > hh * 0.5) { const fs = clamp(ww * 0.16, 10, 15); pill(c, sx + ww / 2 - fs * 3.4, sy - fs * 1.9, fs * 6.8, fs * 1.5, 'rgba(255,95,162,.75)'); txt(c, o.name.slice(0, 10), sx + ww / 2, sy - fs * 1.15, fs, '#fff', 'center', 900, false); }
       if (th.night && ww > 6) { c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(255,40,60,.5)'; c.beginPath(); c.arc(sx + ww * 0.18, sy + hh * 0.5, ww * 0.08, 0, TAU); c.arc(sx + ww * 0.82, sy + hh * 0.5, ww * 0.08, 0, TAU); c.fill(); c.globalCompositeOperation = 'source-over'; }
     }
   }
@@ -368,6 +389,7 @@ function drawHud(c, m, r, vw, vh, compact) {
   c.fillStyle = ng; c.beginPath(); c.roundRect(bx + 12 * u, by + 46 * u, Math.max(4, 126 * u * m.nos), 8 * u, 4 * u); c.fill();
   if (m.draft && r.time > 0) txt(c, T('HÚT GIÓ', 'DRAFTING'), vw / 2, vh * 0.2, 14 * u, '#7dd8ff', 'center', 800);
   if (r.time < 0.8) { const lab = countLabel(-r.time), k = (-r.time) % 1; c.save(); c.translate(vw / 2, vh * 0.36); const sc = r.time < 0 ? 1 + k * 0.4 : 1 + r.time * 0.6; c.scale(sc, sc); c.globalAlpha = r.time < 0 ? 1 : Math.max(0, 1 - r.time / 0.8); txt(c, lab, 0, 0, 80 * u, r.time < 0 ? '#fff' : '#7dffb0', 'center', 900); c.restore(); c.globalAlpha = 1; }
+  if (r.online && r.peer) { const gap = Math.round((r.peer.dist - m.dist) * M_PER_U); pill(c, vw / 2 - 90 * u, top, 180 * u, 26 * u, 'rgba(255,95,162,.55)'); txt(c, r.peer.name.slice(0, 10) + ' ' + (gap >= 0 ? '+' : '−') + Math.abs(gap) + ' m', vw / 2, top + 13 * u, 12 * u, '#fff', 'center', 900, false); if (m.done && !r.over) txt(c, T('Về đích! Chờ kết quả…', 'Finished! Waiting…'), vw / 2, vh * 0.45, 18 * u, '#7dffb0', 'center', 900); }
   if (m.done && r.me.length === 2 && !r.over) txt(c, T('Về đích hạng ', 'Finished P') + m.finalPos, vw / 2, vh * 0.45, 18 * u, '#7dffb0', 'center', 900);
 }
 function render() {
@@ -424,6 +446,29 @@ async function endRace() {
   if (res === 'next') { P.sel = r.idx + 1; P.save(); return startRace('cup', r.idx + 1); }
   return res === 'retry' ? startRace('cup', r.idx) : toMenu();
 }
+// ---------- 🌐 Online ----------
+function netSend(force) {
+  const r = race; if (!r || !r.online) return; const m = r.me[0];
+  const o = { d: Math.round(m.dist), x: +m.x.toFixed(3), l: m.lap, dn: m.done ? 1 : 0 };
+  if (NET.isHost) r.cars.forEach((c, i) => { if (!c.isP && !c.net) { o['a' + i] = Math.round(c.dist); o['b' + i] = +c.x.toFixed(3); } });
+  NET.state(o, force);
+}
+function netApply(r, dt) {
+  const s = NET.sample(30); if (!s) return;
+  const p = r.peer; if (typeof s.d === 'number') { p.dist = s.d; p.x = s.x; p.lap = s.l | 0; if (s.dn && !p.done) { p.done = true; p.doneT = r.time; } }
+  if (!NET.isHost) r.cars.forEach((c, i) => { if (!c.isP && !c.net && typeof s['a' + i] === 'number') { c.speed = lerp(c.speed, clamp((s['a' + i] - c.dist) / dt, 0, BASE_MAX * 2), 0.1); c.dist = s['a' + i]; c.x = s['b' + i]; } });
+}
+async function netResult(res) {
+  const r = race; if (!r || !r.online || r.over) return;
+  r.over = true; r.last = res; stopSounds(); touchEl.hidden = true; TK.clear(); ach('duo');
+  if (res.win) sfx.win(); else sfx.lose();
+  const fmtF = (f) => (f && typeof f.t === 'number' ? fmtT(f.t) : T('chưa về', 'not finished'));
+  const out = await result({ kicker: '🌐 Online · ' + T(THEMES[r.t].name, THEMES[r.t].name_en) + ' · ' + T('Tỉ số ', 'Tally ') + res.wins[0] + ' – ' + res.wins[1], title: res.forfeit ? T('Đối thủ bỏ cuộc – bạn thắng!', 'Rival left – you win!') : res.win ? T('Bạn về nhất!', 'You win!') : res.tie ? T('Hoà!', 'Draw!') : NET.foeName + T(' về trước!', ' wins!'), win: res.win, rows: [[T('Bạn', 'You'), fmtF(res.mine)], [NET.foeName, fmtF(res.theirs)]], buttons: NET.active ? [{ id: 'again', label: T('Đấu lại', 'Rematch'), primary: true }, { id: 'leave', label: T('Rời phòng', 'Leave') }] : [{ id: 'new', label: T('Tạo phòng mới', 'New room'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  if (race !== r) return;
+  if (out === 'again') { if (NET.active) NET.ready(); else { toMenu(); NET.open(); } }
+  else if (out === 'new') { toMenu(); NET.open(); }
+  else if (out === 'leave') { NET.leave(true); toMenu(); } else toMenu();
+}
 const totStars = () => Object.values(P.stars).reduce((a, b) => a + b, 0);
 // ---------- Menu ----------
 const TABS = [['cup', 'Giải đua', 'Cup'], ['journey', 'Hành trình', 'Journey'], ['duo', '2 người', '2 players'], ['garage', 'Gara', 'Garage']];
@@ -450,6 +495,7 @@ function menu() {
   } else if (P.tab === 'duo') {
     h += '<p class="k-h">' + T('Hai người một máy · 3 vòng · 4 tay đua máy', 'Two players, one device · 3 laps · 4 AI racers') + '</p><div class="k-grid">' + THEMES.map((th, i) => '<button class="k-card" data-dt="' + i + '" aria-pressed="' + (i === P.duoT) + '" style="background:linear-gradient(160deg,' + th.sky[1] + '55,' + th.grass[0] + '33)"><span class="k-n">' + T('ĐƯỜNG ', 'TRACK ') + (i + 1) + '</span><b>' + esc(T(th.name, th.name_en)) + '</b></button>').join('') + '</div>';
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ SONG ĐẤU', '▶ DUEL') + '</button></div>';
+    if (NET.supported) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy, đua trên đường đã chọn với 4 tay đua máy, xe như nhau – ai về đích trước thắng.', '🌐 Online: one device each, race the selected track with 4 AI racers in equal cars – first across the line wins.') + '</p><div class="k-row k-gorow"><button class="k-go" data-net="1" style="background:linear-gradient(#5ab8ff,#2f6ff0)">🌐 Online</button></div>';
   } else {
     h += '<p class="k-h">' + T('Màu sơn', 'Paint') + '</p><div class="k-row">' + PAINT.map((p) => '<button class="k-btn" data-paint="' + p + '" aria-label="' + p + '" style="width:48px;padding:0;background:' + p + ';border:3px solid ' + (P.paint === p ? '#fff' : 'rgba(255,255,255,.2)') + '"></button>').join('') + '</div>';
     h += '<p class="k-h">' + T('Nâng cấp', 'Upgrades') + '</p><div class="k-shop">' + UPG.map((u) => { const lv = P.up[u.id] || 0, cost = upgCost(u, lv); return '<div class="k-item"><b>' + esc(T(u.name, u.name_en)) + '</b>' + (lv >= 5 ? '<button class="k-buy eq" disabled>MAX</button>' : '<button class="k-buy" data-up="' + u.id + '"' + (P.coins < cost ? ' disabled' : '') + '>' + coinSvg + fmt(cost) + '</button>') + '<div class="k-lvl">' + [0, 1, 2, 3, 4].map((i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><small>' + esc(T(u.d, u.d_en)) + '</small></div>'; }).join('') + '</div>';
@@ -464,15 +510,16 @@ $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;
   if (d.ev != null) { P.sel = +d.ev; P.save(); menu(); }
   else if (d.dt != null) { P.duoT = +d.dt; P.save(); menu(); }
+  else if (d.net) { if (NET.active) NET.ready(); else NET.open(); }
   else if (d.go) startRace(d.go, P.sel);
   else if (d.paint) { P.paint = d.paint; P.save(); demo.me.col = d.paint; menu(); }
   else if (d.up) { const u = UPG.find((q) => q.id === d.up), lv = P.up[u.id] || 0, cost = upgCost(u, lv); if (P.coins >= cost && lv < 5) { P.coins -= cost; P.up[u.id] = lv + 1; P.save(); sfx.coin(); if (UPG.every((q) => (P.up[q.id] || 0) >= 5)) ach('maxed'); menu(); } }
   else if (d.auto) { P.autoGas = !P.autoGas; P.save(); menu(); }
 };
-function toMenu() { stopSounds(); race = null; closeResult(); FX.clear(); menu(); }
+function toMenu() { if (race && race.online && NET.active) NET.leave(true); stopSounds(); race = null; closeResult(); FX.clear(); menu(); }
 $('back').onclick = () => { sfx.click(); if (race) race.over = true; toMenu(); };
 Hub.onBack(() => { if (mode === 'race') { if (race) race.over = true; toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'race' && race) { const r = race; r.over = true; stopSounds(); startRace(r.kind, r.idx); } });
+Hub.on('restart', () => { if (race && race.online) return; if (mode === 'race' && race) { const r = race; r.over = true; stopSounds(); startRace(r.kind, r.idx); } });
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get race() { return race; }, P, startRace, endRace, menu, auto: false, finish: () => { const r = race; if (!r) return; r.cars.forEach((c, i) => { c.dist = r.w.len * r.laps - SEG * (c.isP ? 2 : 20 + i); }); } };
+window.__t = { net: NET, get mode() { return mode; }, get race() { return race; }, P, startRace, endRace, menu, auto: false, finish: () => { const r = race; if (!r) return; r.cars.forEach((c, i) => { c.dist = r.w.len * r.laps - SEG * (c.isP ? 2 : 20 + i); }); } };

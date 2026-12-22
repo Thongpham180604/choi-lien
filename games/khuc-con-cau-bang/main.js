@@ -1,7 +1,19 @@
 // Khúc Côn Cầu Băng – khúc côn cầu nhìn từ trên 2 đấu 2 (+ thủ môn): trượt, chuyền, sút căng, va người. Cúp 7 đội, nâng cấp, 2 người cùng máy.
 import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { net2p } from './net2p.js';
 import { RINK, SK_R, PK_R, wall, reflect, netSegs, netCollide, goalSide, stepSkater, angD, stepPuck, TEAMS, UPG, upCost, teamStats, aiStats, goaliePos } from './logic.js';
 
+// [w25] 🌐 Online: mỗi người một máy, đội 2 cầu thủ của mình (thủ môn tự động). Chủ phòng chạy toàn bộ trận đấu (vật lý, puck, thủ môn),
+// máy khách gửi tay cầm ~30 lần/giây (nút bấm đếm dồn nên không mất), chủ phòng gửi ảnh chụp trận ~20 lần/giây; máy khách nội suy
+// và tự đoán trước cầu thủ mình đang điều khiển (phản hồi tức thì, kéo dần về vị trí thật). Máy khách nhìn sân xoay 180° để đội mình luôn ở bên trái.
+const NET = net2p({
+  title: () => T('Khúc Côn Cầu Băng · Online', 'Ice Hockey Clash · Online'), chip: 'bl', rate: 20,
+  onEnter() { P.tab = 'duo'; if (mode !== 'play') menu(); },
+  onStart(g) { start('net', { seat: g.me }); },
+  onMsg(m) { if (m.t === 'in' && M && M.net && NET.isHost) M.rin = m; },
+  onResult(r) { netResult(r); },
+  onExit() { if (M && M.net) toMenu(); }
+});
 const ST = makeStage($('cv'));
 const FX = makeFx();
 const JERSEYS = [['#e8323c', '#ffffff'], ['#2f6ff0', '#ffd23f'], ['#1b8a4a', '#f2f2f2'], ['#ff8a1f', '#1b1b25'], ['#8a2be2', '#7ad7ff'], ['#f2c21c', '#1b2a6a']];
@@ -55,11 +67,11 @@ function readIn(i, humans) {
   const w = screenToWorld(jx, jy);
   return { x: w[0], y: w[1], shoot, shootHit, shootUp, passHit };
 }
-const screenToWorld = (sx, sy) => (ST.portrait ? [-sy, sx] : [sx, sy]);
+const screenToWorld = (sx, sy) => { const w = ST.portrait ? [-sy, sx] : [sx, sy]; return M && M.flip ? [-w[0], -w[1]] : w; };
 // ---------- Trận đấu ----------
 let mode = 'menu', M = null;
 function newMatch(kind, opt = {}) {
-  const humans = kind === 'duo' ? 2 : kind === 'demo' ? 0 : 1;
+  const net = kind === 'net', humans = kind === 'duo' || net ? 2 : kind === 'demo' ? 0 : 1;
   const oppT = TEAMS[opt.opp || 0], J = JERSEYS[P.jersey];
   const teams = [
     { name: humans === 2 ? T('Người 1', 'Player 1') : T('Đội bạn', 'Your team'), short: humans === 2 ? 'P1' : T('BẠN', 'YOU'), col: humans === 2 ? '#e8323c' : J[0], col2: humans === 2 ? '#ffffff' : J[1], st: humans >= 1 ? teamStats(humans === 2 ? { skate: 2, shot: 2, hands: 2, goalie: 2 } : P.up, 0.5) : aiStats(0.7), human: humans >= 1 ? 0 : -1, side: -1, score: 0, sk: 0.62 },
@@ -68,7 +80,8 @@ function newMatch(kind, opt = {}) {
   const sk = [];
   teams.forEach((t, ti) => { for (let k = 0; k < 2; k++) sk.push({ ti, k, x: 0, y: 0, vx: 0, vy: 0, face: 0, num: [9, 17, 11, 4][ti * 2 + k], stun: 0, dashT: 0, dashCd: 0, ph: Math.random() * 6, charge: 0, charging: false, goals: 0 }); });
   const gk = teams.map((t, ti) => ({ ti, x: RINK.goalX * (ti ? 1 : -1) - (ti ? 1 : -1) * 1, y: 0, hold: 0 }));
-  return { kind, opp: opt.opp || 0, humans, teams, sk, gk, pk: { x: 0, y: 0, vx: 0, vy: 0, owner: null, cool: 0, last: null, trail: [], beat: 0, shotK: 0 }, period: 1, clock: PERIOD, phase: 'face', faceT: 1.6, goalT: 0, ctl: [null, null], ot: false, trail: 0, shots: [0, 0], maxDown: 0, lamp: 0, lampSide: 0, slap: false, scorerCtl: null };
+  if (net) { const nm = [NET.isHost ? NET.myName : NET.foeName, NET.isHost ? NET.foeName : NET.myName]; teams.forEach((t, i) => { t.name = nm[i]; t.short = (nm[i] || '?').slice(0, 6).toUpperCase(); }); }
+  return { net, flip: net && !NET.isHost, rin: null, seen: { sh: 0, su: 0, ps: 0 }, cnt: { sh: 0, su: 0, ps: 0 }, sendT: 0, pred: null, kind, opp: opt.opp || 0, humans, teams, sk, gk, pk: { x: 0, y: 0, vx: 0, vy: 0, owner: null, cool: 0, last: null, trail: [], beat: 0, shotK: 0 }, period: 1, clock: PERIOD, phase: 'face', faceT: 1.6, goalT: 0, ctl: [null, null], ot: false, trail: 0, shots: [0, 0], maxDown: 0, lamp: 0, lampSide: 0, slap: false, scorerCtl: null };
 }
 function faceoff() {
   const m = M;
@@ -80,7 +93,7 @@ function faceoff() {
 function start(kind, opt = {}) {
   closeResult(); FX.clear();
   M = newMatch(kind, opt); faceoff();
-  if (kind !== 'demo') { mode = 'play'; Hub.idle = false; show(null); $('back').hidden = M.humans === 2 && ST.portrait && Hub.isTouch; buildTouch(M.humans); Hub.started(); sfx.beep(true); }
+  if (kind !== 'demo') { mode = 'play'; Hub.idle = false; show(null); $('back').hidden = M.humans === 2 && ST.portrait && Hub.isTouch && !M.net; buildTouch(M.net ? 1 : M.humans); Hub.started(); sfx.beep(true); }
 }
 // ---------- Logic trận ----------
 const stickPt = (s) => [s.x + Math.cos(s.face) * 0.95, s.y + Math.sin(s.face) * 0.95];
@@ -90,6 +103,7 @@ function update(dt) {
   FX.update(dt);
   if (mode === 'menu') { if (!M || M.kind !== 'demo') start('demo'); stepMatch(dt); if (M.phase === 'end') start('demo'); return; }
   if (mode !== 'play' || !M) return;
+  if (M.net) return netTick(dt);
   stepMatch(dt);
 }
 function stepMatch(dt) {
@@ -107,7 +121,7 @@ function stepMatch(dt) {
     if (s.stun > 0) { s.stun -= dt; stepSkater(s, 0, 0, dt, stOf(s)); continue; }
     s.dashCd -= dt; s.dashT -= dt;
     const hh = m.teams[s.ti].human, isCtl = hh >= 0 && m.ctl[hh] === s;
-    if (isCtl) humanSkater(s, readIn(hh, m.humans), dt); else aiSkater(s, dt);
+    if (isCtl) humanSkater(s, m.net ? (hh === 0 ? readIn(0, 1) : remoteIn(m)) : readIn(hh, m.humans), dt); else aiSkater(s, dt);
   }
   // va chạm người – người
   for (let i = 0; i < m.sk.length; i++) for (let j = i + 1; j < m.sk.length; j++) {
@@ -279,6 +293,7 @@ function endPeriod(fromGoal) {
 async function finish() {
   const m = M, a = m.teams[0].score, b = m.teams[1].score;
   const rows = [[m.teams[0].name, String(a)], [m.teams[1].name, String(b)], [T('Cú sút', 'Shots'), m.shots[0] + ' – ' + m.shots[1]]];
+  if (m.net) { if (NET.isHost) NET.result(a === b ? -1 : a > b ? 0 : 1, { a, b, h: m.shots }); return; }
   if (m.humans === 2) {
     ach('duo'); sfx.win(); sfx.cheer(0.4);
     const r = await result({ kicker: T('Đối đầu 2 người', '2-player match'), title: a === b ? T('HOÀ!', 'DRAW!') : (a > b ? m.teams[0].name : m.teams[1].name) + T(' THẮNG!', ' WINS!'), win: true, big: a + ' – ' + b, rows: rows.slice(2), buttons: [{ id: 'again', label: T('Đấu lại ▶', 'Rematch ▶'), primary: true }, { id: 'menu', label: 'Menu' }] });
@@ -294,15 +309,82 @@ async function finish() {
   const r = await result({ kicker: (m.kind === 'cup' ? T('Cúp băng · ', 'Ice Cup · ') : T('Giao hữu · ', 'Friendly · ')) + m.teams[1].name, title: win ? T('CHIẾN THẮNG!', 'VICTORY!') : a === b ? T('Hoà', 'Draw') : T('Thất bại', 'Defeat'), stars: m.kind === 'cup' ? stars : null, win, big: a + ' – ' + b, rows: rows.slice(2), coins, buttons: [{ id: 'again', label: win && m.kind === 'cup' && m.opp + 1 < TEAMS.length ? T('Trận kế ▶', 'Next match ▶') : T('Đá lại ▶', 'Play again ▶'), primary: true }, { id: 'menu', label: 'Menu' }] });
   if (r === 'again') start(m.kind, { opp: win && m.kind === 'cup' ? Math.min(TEAMS.length - 1, m.opp + 1) : m.opp }); else toMenu();
 }
+// ---------- 🌐 Online ----------
+function remoteIn(m) {
+  const r = m.rin || { x: 0, y: 0, s: 0, sh: 0, su: 0, ps: 0 }, sn = m.seen;
+  const o = { x: clamp(+r.x || 0, -1, 1), y: clamp(+r.y || 0, -1, 1), shoot: !!r.s, shootHit: r.sh > sn.sh, shootUp: r.su > sn.su, passHit: r.ps > sn.ps };
+  sn.sh = Math.max(sn.sh, r.sh | 0); sn.su = Math.max(sn.su, r.su | 0); sn.ps = Math.max(sn.ps, r.ps | 0);
+  return o;
+}
+const PHS = ['face', 'play', 'goal', 'over', 'end'];
+const DISC = { po: 1e-9, ph: 1e-9, c0: 1e-9, c1: 1e-9, sa: 1e-9, sb: 1e-9, pe: 1e-9, ot: 1e-9, ls: 1e-9, h0: 1e-9, h1: 1e-9 };
+for (let i = 0; i < 4; i++) { DISC['f' + i] = TAU; DISC['s' + i] = 1e-9; DISC['d' + i] = 1e-9; DISC['k' + i] = 1e-9; }
+function snap(m) {
+  const o = { po: m.pk.owner ? m.sk.indexOf(m.pk.owner) : -1, px: +m.pk.x.toFixed(3), py: +m.pk.y.toFixed(3), pu: +m.pk.vx.toFixed(2), pv: +m.pk.vy.toFixed(2), ph: PHS.indexOf(m.phase), ft: +m.faceT.toFixed(2), cl: +m.clock.toFixed(2), pe: m.period, ot: m.ot ? 1 : 0, sa: m.teams[0].score, sb: m.teams[1].score, c0: m.ctl[0] ? m.sk.indexOf(m.ctl[0]) : -1, c1: m.ctl[1] ? m.sk.indexOf(m.ctl[1]) : -1, lm: +m.lamp.toFixed(2), ls: m.lampSide, h0: m.shots[0], h1: m.shots[1] };
+  m.sk.forEach((s, i) => { o['x' + i] = +s.x.toFixed(3); o['y' + i] = +s.y.toFixed(3); o['u' + i] = +s.vx.toFixed(2); o['v' + i] = +s.vy.toFixed(2); o['f' + i] = +s.face.toFixed(3); o['s' + i] = s.stun > 0 ? 1 : 0; o['k' + i] = s.charging ? +s.charge.toFixed(2) : -1; o['d' + i] = s.dashT > 0 ? 1 : 0; });
+  m.gk.forEach((g, i) => { o['g' + i] = +g.x.toFixed(3); o['j' + i] = +g.y.toFixed(3); });
+  return o;
+}
+function netTick(dt) {
+  const m = M;
+  if (NET.isHost) {
+    if (NET.dropped || !NET.inMatch) return; // đối thủ rớt mạng: tạm dừng trận
+    stepMatch(dt); if (m.phase === 'over') { NET.state(snap(m), true); return; }
+    NET.state(snap(m)); return;
+  }
+  // máy khách: tay cầm → chủ phòng
+  m.lamp = Math.max(0, m.lamp - dt);
+  const inp = readIn(0, 1), c = m.cnt;
+  if (inp.shootHit) c.sh++; if (inp.shootUp) c.su++; if (inp.passHit) c.ps++;
+  const edge = inp.shootHit || inp.shootUp || inp.passHit;
+  m.sendT -= dt;
+  if (edge || m.sendT <= 0) { m.sendT = 1 / 30; NET.send({ t: 'in', x: +inp.x.toFixed(2), y: +inp.y.toFixed(2), s: inp.shoot ? 1 : 0, sh: c.sh, su: c.su, ps: c.ps }); }
+  const s = NET.sample(70); if (!s || s.x0 == null) return;
+  const prevA = m.teams[0].score, prevB = m.teams[1].score, prevPh = m.phase, pv0 = Math.hypot(m.pk.vx, m.pk.vy);
+  m.sk.forEach((k, i) => { k.x = s['x' + i]; k.y = s['y' + i]; k.vx = s['u' + i]; k.vy = s['v' + i]; k.face = s['f' + i]; k.stun = s['s' + i] ? 0.5 : 0; k.charging = s['k' + i] >= 0; k.charge = Math.max(0, s['k' + i]); k.dashT = s['d' + i] ? 0.2 : 0; k.ph += dt * (1 + Math.hypot(k.vx, k.vy) * 0.3); });
+  m.gk.forEach((g, i) => { g.x = s['g' + i]; g.y = s['j' + i]; });
+  const pk = m.pk; pk.owner = s.po >= 0 ? m.sk[s.po] : null; pk.x = s.px; pk.y = s.py; pk.vx = s.pu; pk.vy = s.pv;
+  pk.trail.push([pk.x, pk.y]); if (pk.trail.length > 8) pk.trail.shift();
+  m.phase = PHS[s.ph] || 'play'; m.faceT = s.ft; m.clock = s.cl; m.period = s.pe; m.ot = !!s.ot; m.teams[0].score = s.sa; m.teams[1].score = s.sb; m.shots = [s.h0, s.h1]; m.lampSide = s.ls;
+  m.ctl = [s.c0 >= 0 ? m.sk[s.c0] : null, s.c1 >= 0 ? m.sk[s.c1] : null];
+  // dự đoán cầu thủ mình: chạy theo tay cầm ngay, kéo dần về vị trí chủ phòng (ngoại suy theo độ trễ)
+  const me = m.ctl[1];
+  if (me && me.stun <= 0 && m.phase === 'play') {
+    const ai = m.sk.indexOf(me), ahead = NET.sample(-Math.min(200, NET.rtt || 100)), p = m.pred && m.pred.i === ai ? m.pred : (m.pred = { i: ai, x: me.x, y: me.y, vx: me.vx, vy: me.vy, face: me.face });
+    const st = stOf(me), has = pk.owner === me, slow = me.charging ? 0.55 : 1;
+    stepSkater(p, inp.x * slow, inp.y * slow, dt, { max: st.max * (has ? 0.94 : 1), acc: st.acc, glide: st.glide }); wall(p, SK_R);
+    const tx = ahead ? ahead['x' + ai] : me.x, ty = ahead ? ahead['y' + ai] : me.y;
+    if (Math.hypot(tx - p.x, ty - p.y) > 3) { p.x = tx; p.y = ty; p.vx = me.vx; p.vy = me.vy; }
+    else { p.x += (tx - p.x) * 0.06; p.y += (ty - p.y) * 0.06; p.vx += (me.vx - p.vx) * 0.06; p.vy += (me.vy - p.vy) * 0.06; }
+    me.x = p.x; me.y = p.y; me.face = p.face;
+    if (has) { const [sx, sy] = stickPt(me); pk.x = sx; pk.y = sy; }
+  } else m.pred = null;
+  if (pk.owner && pk.owner !== me) { const [sx, sy] = stickPt(pk.owner); pk.x = sx; pk.y = sy; }
+  // hiệu ứng tại máy khách
+  if (m.teams[0].score > prevA || m.teams[1].score > prevB) { const ti = m.teams[1].score > prevB ? 1 : 0; m.lamp = 2.6; FX.text(ST.W / 2, ST.H * 0.38, T('VÀO!', 'GOAL!'), '#fff', 64 * ST.u, 2.2); FX.flash = 0.4; FX.shake = 10; sfx.tone(220, 0.9, 'sawtooth', 0.12, 230); sfx.cheer(0.5); const [gx, gy] = toScreen(RINK.goalX * m.lampSide, 0); FX.burst(gx, gy, 60, [m.teams[ti].col, m.teams[ti].col2, '#ffd23f', '#fff'], 260, 1.4, 5, 220); }
+  if (prevPh !== 'play' && m.phase === 'play') sfx.tone(1200, 0.12, 'square', 0.1);
+  if (!pk.owner && Math.hypot(pk.vx, pk.vy) - pv0 > 8) sfx.noise(0.12, 0.4, 1500, 1.2);
+}
+async function netResult(r) {
+  const m = M; if (!m || !m.net) return;
+  m.phase = 'over'; m.last = r; touchEl.hidden = true; ach('duo');
+  const x = r.x || { a: m.teams[0].score, b: m.teams[1].score, h: m.shots }, mine = NET.me ? x.b : x.a, theirs = NET.me ? x.a : x.b;
+  if (r.win) { sfx.win(); sfx.cheer(0.4); } else sfx.lose();
+  const out = await result({ kicker: '🌐 Online · ' + T('Tỉ số trận ', 'Tally ') + r.wins[0] + ' – ' + r.wins[1], title: r.forfeit ? T('Đối thủ bỏ cuộc – bạn thắng!', 'Rival left – you win!') : r.win ? T('BẠN THẮNG!', 'YOU WIN!') : r.tie ? T('HOÀ!', 'DRAW!') : NET.foeName + T(' THẮNG!', ' WINS!'), win: r.win, big: r.forfeit ? null : mine + ' – ' + theirs, rows: [[T('Cú sút', 'Shots'), (x.h ? (NET.me ? x.h[1] + ' – ' + x.h[0] : x.h[0] + ' – ' + x.h[1]) : '–')]], buttons: NET.active ? [{ id: 'again', label: T('Đấu lại ▶', 'Rematch ▶'), primary: true }, { id: 'leave', label: T('Rời phòng', 'Leave') }] : [{ id: 'new', label: T('Tạo phòng mới', 'New room'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  if (M !== m) return;
+  if (out === 'again') { if (NET.active) NET.ready(); else { toMenu(); NET.open(); } }
+  else if (out === 'new') { toMenu(); NET.open(); }
+  else if (out === 'leave') { NET.leave(true); toMenu(); } else toMenu();
+}
 function spray(s, n) { const [x, y] = toScreen(s.x, s.y); FX.burst(x, y, n, ['#ffffff', '#dff2ff'], 90, 0.35, 2, 0, 3); }
 // ---------- Hiển thị ----------
 let V = { ppm: 10, cx: 0, cy: 0, rot: false };
-function toScreen(x, y) { return V.rot ? [V.cx + y * V.ppm, V.cy - x * V.ppm] : [V.cx + x * V.ppm, V.cy + y * V.ppm]; }
+function toScreen(x, y) { if (V.flip) { x = -x; y = -y; } return V.rot ? [V.cx + y * V.ppm, V.cy - x * V.ppm] : [V.cx + x * V.ppm, V.cy + y * V.ppm]; }
 function layout(W, H) {
   const rot = ST.portrait, sa = Hub.safe || { t: 0, b: 0 }, tw = rot ? 2 * RINK.hy + 3 : 2 * RINK.hx + 3, th = rot ? 2 * RINK.hx + 3 : 2 * RINK.hy + 3;
   const topPad = rot ? 0 : 44 + sa.t, botPad = rot ? 0 : (Hub.isTouch ? 6 : 6);
   const ppm = Math.min(W / tw, (H - topPad - botPad) / th);
-  V = { ppm, cx: W / 2, cy: topPad + (H - topPad - botPad) / 2, rot };
+  V = { ppm, cx: W / 2, cy: topPad + (H - topPad - botPad) / 2, rot, flip: !!(M && M.flip) };
 }
 let rinkSp = null, crowdSp = null;
 function rinkSprite() {
@@ -349,7 +431,7 @@ function render() {
   c.drawImage(crowd(Math.ceil(W), Math.ceil(H)), 0, 0, W, H);
   const [ox, oy] = FX.offset(); c.save(); c.translate(ox, oy);
   const rs = rinkSprite();
-  c.save(); c.translate(V.cx, V.cy); if (V.rot) c.rotate(-Math.PI / 2); c.drawImage(rs, -rs.w / 2, -rs.h / 2, rs.w, rs.h); c.restore();
+  c.save(); c.translate(V.cx, V.cy); if (V.rot) c.rotate(-Math.PI / 2); if (V.flip) c.rotate(Math.PI); c.drawImage(rs, -rs.w / 2, -rs.h / 2, rs.w, rs.h); c.restore();
   // đèn bàn thắng
   if (M.lamp > 0 && (M.lamp * 6 | 0) % 2) { const [lx, ly] = toScreen((RINK.goalX + 1.6) * M.lampSide, 0); const g = c.createRadialGradient(lx, ly, 0, lx, ly, V.ppm * 5); g.addColorStop(0, 'rgba(255,40,40,.8)'); g.addColorStop(1, 'rgba(255,40,40,0)'); c.fillStyle = g; c.beginPath(); c.arc(lx, ly, V.ppm * 5, 0, TAU); c.fill(); }
   // bóng đổ + người
@@ -368,10 +450,10 @@ function render() {
   if (FX.flash) { c.fillStyle = 'rgba(255,255,255,' + FX.flash * 0.45 + ')'; c.fillRect(0, 0, W, H); }
 }
 function drawSkater(c, s) {
-  const m = M, t = m.teams[s.ti], [x, y] = toScreen(s.x, s.y), r = Math.max(7, SK_R * V.ppm * 1.15), fa = V.rot ? s.face - Math.PI / 2 : s.face;
+  const m = M, t = m.teams[s.ti], [x, y] = toScreen(s.x, s.y), r = Math.max(7, SK_R * V.ppm * 1.15), fa = (V.rot ? s.face - Math.PI / 2 : s.face) + (V.flip ? Math.PI : 0);
   const hum = t.human >= 0 && m.ctl[t.human] === s;
   c.fillStyle = 'rgba(0,10,40,.22)'; c.beginPath(); c.ellipse(x + 2, y + 3, r * 1.05, r * 0.85, 0, 0, TAU); c.fill();
-  if (hum) { c.strokeStyle = m.humans === 2 ? (t.human ? '#3fa9ff' : '#ff4d6d') : '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r * 1.45, 0, TAU); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.moveTo(x, y - r * 2.4); c.lineTo(x - 5, y - r * 3.1); c.lineTo(x + 5, y - r * 3.1); c.fill(); if (s.charging) { c.lineWidth = 4; c.strokeStyle = s.charge > 0.85 ? '#ff4d2a' : '#fff'; c.beginPath(); c.arc(x, y, r * 1.8, -Math.PI / 2, -Math.PI / 2 + TAU * s.charge); c.stroke(); } }
+  if (hum) { c.strokeStyle = m.net ? (t.human === NET.me ? '#ffd23f' : '#ff5fa2') : m.humans === 2 ? (t.human ? '#3fa9ff' : '#ff4d6d') : '#ffd23f'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, r * 1.45, 0, TAU); c.stroke(); c.fillStyle = c.strokeStyle; c.beginPath(); c.moveTo(x, y - r * 2.4); c.lineTo(x - 5, y - r * 3.1); c.lineTo(x + 5, y - r * 3.1); c.fill(); if (s.charging) { c.lineWidth = 4; c.strokeStyle = s.charge > 0.85 ? '#ff4d2a' : '#fff'; c.beginPath(); c.arc(x, y, r * 1.8, -Math.PI / 2, -Math.PI / 2 + TAU * s.charge); c.stroke(); } }
   if (s.dashT > 0) { c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; for (let k = 1; k <= 3; k++) { c.beginPath(); c.arc(x - Math.cos(fa) * k * r * 0.5, y - Math.sin(fa) * k * r * 0.5, r * (1 - k * 0.15), 0, TAU); c.stroke(); } }
   c.save(); c.translate(x, y); c.rotate(fa);
   // gậy
@@ -390,7 +472,7 @@ function drawSkater(c, s) {
   if (r > 9) txt(c, String(s.num), x, y + r * 1.75, Math.max(9, r * 0.75), '#fff', 'center', 900);
 }
 function drawGoalie(c, g) {
-  const t = M.teams[g.ti], [x, y] = toScreen(g.x, g.y), r = Math.max(8, 0.8 * V.ppm * 1.1), side = t.side, fa = V.rot ? (side > 0 ? Math.PI : 0) - Math.PI / 2 : (side > 0 ? Math.PI : 0);
+  const t = M.teams[g.ti], [x, y] = toScreen(g.x, g.y), r = Math.max(8, 0.8 * V.ppm * 1.1), side = t.side, fa = (V.rot ? (side > 0 ? Math.PI : 0) - Math.PI / 2 : (side > 0 ? Math.PI : 0)) + (V.flip ? Math.PI : 0);
   c.fillStyle = 'rgba(0,10,40,.22)'; c.beginPath(); c.ellipse(x + 2, y + 3, r * 1.1, r * 0.9, 0, 0, TAU); c.fill();
   c.save(); c.translate(x, y); c.rotate(fa);
   c.fillStyle = '#f4f4f4'; c.beginPath(); c.roundRect(-r * 0.5, -r * 1.05, r * 0.7, r * 0.55, 4); c.fill(); c.beginPath(); c.roundRect(-r * 0.5, r * 0.5, r * 0.7, r * 0.55, 4); c.fill();
@@ -405,13 +487,14 @@ function hud(c, W, H) {
   const w = 250 * u, x = W / 2 - w / 2, hh = 34 * u, yy = V.rot && m.humans === 2 && Hub.isTouch ? H / 2 - hh / 2 : 6 + sa.t;
   c.save();
   pill(c, x, yy, w, hh, 'rgba(8,12,30,.78)');
-  const [A, B] = m.teams;
+  const [A, B] = m.flip ? [m.teams[1], m.teams[0]] : m.teams;
   c.fillStyle = A.col; c.beginPath(); c.roundRect(x + 4, yy + 4, 22 * u, hh - 8, 6); c.fill(); c.fillStyle = B.col; c.beginPath(); c.roundRect(x + w - 4 - 22 * u, yy + 4, 22 * u, hh - 8, 6); c.fill();
   txt(c, A.short, x + 32 * u, yy + hh / 2, 12 * u, '#fff', 'left', 900, false); txt(c, B.short, x + w - 32 * u, yy + hh / 2, 12 * u, '#fff', 'right', 900, false);
   txt(c, A.score + ' – ' + B.score, W / 2 - 34 * u, yy + hh / 2, 18 * u, '#fff', 'center', 900, false);
   const cl = Math.max(0, m.clock), mm = Math.floor(cl / 60), ss = Math.floor(cl % 60);
   txt(c, (m.ot ? 'OT' : T('H', 'P') + m.period) + ' · ' + mm + ':' + (ss < 10 ? '0' : '') + ss, W / 2 + 40 * u, yy + hh / 2, 13 * u, cl < 10 ? '#ffb0b0' : '#bfe9ff', 'center', 900, false);
   c.restore();
+  if (m.net && NET.dropped) txt(c, T('Đang nối lại…', 'Reconnecting…'), W / 2, H * 0.42, 22 * u, '#ffd23f', 'center', 900);
   if (m.phase === 'face') txt(c, m.faceT > 0.5 ? T('Giao bóng…', 'Face-off…') : T('ĐÁNH!', 'GO!'), W / 2, H * 0.3, 26 * u, '#fff', 'center', 900);
 }
 // ---------- Menu ----------
@@ -429,6 +512,7 @@ function menu() {
   else if (P.tab === 'quick') h += '<div class="k-grid">' + TEAMS.map((t, i) => tcard(t, i, 'data-q="' + i + '"', i <= P.cup)).join('') + '</div>';
   if (P.tab === 'cup' || P.tab === 'quick') h += DF.html(T('đội máy', 'CPU team'));
   else if (P.tab === 'duo') h += '<p class="k-note">' + T('Hai người đối đầu trên một màn hình: mỗi người điều khiển một đội 2 cầu thủ (thủ môn tự động). Máy tính: W A S D + F sút + G chuyền và phím mũi tên + Enter sút + Shift phải chuyền.', 'Head-to-head on one screen: each player runs a 2-skater team (goalies are automatic). Keyboard: W A S D + F shoot + G pass vs arrows + Enter shoot + Right Shift pass.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ ĐỐI ĐẦU', '▶ FACE OFF') + '</button></div>';
+  if (P.tab === 'duo' && NET.supported) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy, điều khiển đội mình như chơi một mình (cần ảo + SÚT + CHUYỀN). 3 hiệp, hoà thì đá hiệp phụ bàn vàng.', '🌐 Online: one device each, control your team just like single-player (joystick + SHOOT + PASS). 3 periods, golden-goal overtime on a draw.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="net" style="background:linear-gradient(#5ab8ff,#2f6ff0)">🌐 Online</button></div>';
   else {
     h += '<div class="k-shop">' + UPG.map((u) => { const lv = P.up[u.id] || 0, cost = upCost(u, lv); return '<div class="k-item"><b>' + u.icon + ' ' + esc(T(u.name, u.name_en)) + '</b>' + (lv >= 5 ? '<button class="k-buy eq" disabled>MAX</button>' : '<button class="k-buy" data-up="' + u.id + '"' + (P.coins < cost ? ' disabled' : '') + '>' + coinSvg + fmt(cost) + '</button>') + '<div class="k-lvl">' + [0, 1, 2, 3, 4].map((i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><small>' + esc(T(u.d, u.d_en)) + '</small></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Áo đấu', 'Jersey') + '</p><div class="jers">' + JERSEYS.map((j, i) => '<button class="jer" data-j="' + i + '" aria-pressed="' + (P.jersey === i) + '" style="--a:' + j[0] + ';--b:' + j[1] + '" aria-label="' + T('Áo ', 'Jersey ') + (i + 1) + '"></button>').join('') + '</div>';
@@ -443,13 +527,14 @@ $('panel').onclick = (e) => {
   if (d.cup != null) start('cup', { opp: +d.cup });
   else if (d.q != null) start('quick', { opp: +d.q });
   else if (d.go === 'duo') start('duo');
+  else if (d.go === 'net') { if (NET.active) NET.ready(); else NET.open(); }
   else if (d.up) { const u = UPG.find((q) => q.id === d.up), lv = P.up[u.id] || 0, cost = upCost(u, lv); if (P.coins >= cost && lv < 5) { P.coins -= cost; P.up[u.id] = lv + 1; P.save(); sfx.coin(); if (UPG.every((q) => (P.up[q.id] || 0) >= 5)) ach('allup'); menu(); } }
   else if (d.j != null) { P.jersey = +d.j; P.save(); menu(); }
 };
-function toMenu() { closeResult(); FX.clear(); M = null; menu(); }
+function toMenu() { if (M && M.net && NET.active) NET.leave(true); closeResult(); FX.clear(); M = null; menu(); }
 $('back').onclick = () => { sfx.click(); toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && M) start(M.kind, { opp: M.opp }); });
+Hub.on('restart', () => { if (M && M.net) return; if (mode === 'play' && M) start(M.kind, { opp: M.opp }); });
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get M() { return M; }, P, start, menu, ff(n) { for (let i = 0; i < n && M && mode === 'play'; i++) update(1 / 120); }, auto() { M.teams.forEach((t) => { t.human = -1; }); } };
+window.__t = { net: NET, get mode() { return mode; }, get M() { return M; }, P, start, menu, ff(n) { for (let i = 0; i < n && M && mode === 'play'; i++) update(1 / 120); }, auto() { M.teams.forEach((t) => { t.human = -1; }); } };

@@ -1,7 +1,19 @@
 // Người Đạn Pháo – bắn người khỏi khẩu pháo xiếc, bay càng xa càng tốt: bạt nhún, thuốc nổ, vòng tăng tốc, tên lửa, cánh lượn. Nâng cấp, nhiệm vụ, 5 vùng đất, 2 người đấu lượt.
 import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { net2p } from './net2p.js';
 import { BIOMES, biomeAt, UPG, upCost, stats, DUEL_UP, MISSIONS, missionText, missionDone, RANKS, RANKS_EN, hash, CHUNK, genChunk, stepFlyer, touch, powerMul } from './logic.js';
 
+// [w25] 🌐 Online: mỗi người một máy, bắn cùng lúc trên cùng địa hình (cùng hạt giống, cùng bộ nâng cấp), 3 lượt.
+// Mỗi máy tự mô phỏng phát bắn của mình, gửi vị trí ~12 lần/giây để máy kia vẽ "bóng" đối thủ; xong 3 lượt chủ phòng so tổng quãng bay.
+const NET = net2p({
+  title: () => T('Người Đạn Pháo · Online', 'Cannon Flyer · Online'), chip: 'bl',
+  onEnter() { P.tab = 'duo'; if (mode !== 'play') menu(); },
+  onStart(g) { startOnline(g); },
+  onResult(r) { netResult(r); },
+  onExit() { if (ON) toMenu(); },
+  decide: (a, b) => (a.s === b.s ? -1 : a.s > b.s ? 0 : 1)
+});
+let ON = null;
 const ST = makeStage($('cv'));
 const FX = makeFx(), WFX = makeFx();
 const SUITS = [
@@ -59,6 +71,62 @@ function startShot(opt = {}) {
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = false;
   buildTouch(false);
   if (!opt.demo) Hub.started();
+}
+function startOnline(g) {
+  duel = null; ON = { k: 0, ds: [], seeds: [0, 1, 2].map((i) => ((g.seed >>> 0) * (i + 7) + i * 7919) % 99991 + 1), waiting: false };
+  sfx.chord([523, 659, 784], 0.2, 'triangle', 0.1); onlineShot();
+}
+function onlineShot() { startShot({ up: DUEL_UP, seed: ON.seeds[ON.k], suit: SUITS[NET.me ? 1 : 0] }); }
+const foeSt = () => NET.peer.last || { k: 0, ds: [] };
+const sumD = (a) => (a || []).reduce((x, y) => x + (y || 0), 0);
+function netSend(force) { if (!ON || !R || R.demo) return; const p = R.p; NET.state({ k: ON.k, ph: R.phase === 'fly' ? 1 : R.phase === 'done' ? 2 : 0, x: +p.x.toFixed(2), y: +p.y.toFixed(2), g: p.gliding ? 1 : 0, ds: ON.ds }, force); }
+function netRows() {
+  const f = foeSt(), row = (n, ds) => [n, [0, 1, 2].map((i) => (ds[i] == null ? '–' : fmt(ds[i]))).join(' + ') + ' = ' + fmt(sumD(ds)) + ' m'];
+  return [row(T('Bạn', 'You'), ON.ds), row(NET.foeName, f.ds || [])];
+}
+async function onlineFinish(dist) {
+  ON.ds[ON.k] = dist; ON.k++; netSend(true);
+  sfx.chord([523, 659, 784], 0.2, 'triangle', 0.1);
+  if (ON.k < 3) {
+    const res = await result({ kicker: '🌐 ' + T('Online · lượt ', 'Online · shot ') + ON.k + '/3', title: fmt(dist) + ' m', rows: netRows(), buttons: [{ id: 'go', label: T('Lượt ', 'Shot ') + (ON.k + 1) + ' ▶', primary: true }, { id: 'leave', label: T('Rời phòng', 'Leave') }] });
+    if (!ON) return;
+    if (res === 'go') onlineShot(); else netLeave();
+    return;
+  }
+  ON.waiting = true; NET.fin({ s: sumD(ON.ds), ds: ON.ds });
+  if (!ON || !ON.waiting) return; // chủ phòng có thể đã chốt kết quả ngay trong fin()
+  const res = await result({ kicker: '🌐 Online', title: T('Chờ ', 'Waiting for ') + NET.foeName + '…', rows: netRows(), buttons: [{ id: 'leave', label: T('Rời phòng', 'Leave') }] });
+  if (res === 'leave' && ON && ON.waiting) netLeave();
+}
+async function netResult(r) {
+  if (!ON) return;
+  ON.waiting = false; ON.last = r; closeResult(); ach('duo');
+  const mine = (r.mine && r.mine.ds) || ON.ds, theirs = (r.theirs && r.theirs.ds) || foeSt().ds || [];
+  if (r.win) { sfx.win(); sfx.cheer(0.3); } else sfx.chord([392, 330], 0.25, 'triangle', 0.1);
+  const row = (n, ds) => [n, ds.map((d) => fmt(d || 0)).join(' + ') + ' = ' + fmt(sumD(ds)) + ' m'];
+  const res = await result({ kicker: '🌐 Online · ' + T('Tỉ số ', 'Tally ') + r.wins[0] + ' – ' + r.wins[1], title: r.forfeit ? T('Đối thủ bỏ cuộc – bạn thắng!', 'Rival left – you win!') : r.win ? T('BẠN THẮNG!', 'YOU WIN!') : r.tie ? T('HOÀ!', 'DRAW!') : T('Bạn thua!', 'You lose!'), win: r.win, rows: [row(T('Bạn', 'You'), mine), row(NET.foeName, theirs)], buttons: NET.active ? [{ id: 'again', label: T('Đấu lại ▶', 'Rematch ▶'), primary: true }, { id: 'leave', label: T('Rời phòng', 'Leave') }] : [{ id: 'new', label: T('Tạo phòng mới', 'New room'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  if (res === 'again') { if (NET.active) NET.ready(); else { toMenu(); NET.open(); } }
+  else if (res === 'new') { toMenu(); NET.open(); }
+  else if (res === 'leave') netLeave(); else toMenu();
+}
+function netLeave() { NET.leave(true); toMenu(); }
+function drawGhost(c, W) {
+  if (!ON || !R) return;
+  const f = foeSt(), col = NET.me ? SUITS[0].suit : SUITS[1].suit;
+  const fd = (f.ds || [])[ON.k];
+  if (fd) { const sx = X(fd); if (sx > -60 && sx < W + 60) { const h = Math.max(46, PPM * 3.4); c.fillStyle = '#eee'; c.fillRect(sx - 1.5, GG - h, 3, h); c.fillStyle = col; c.beginPath(); c.moveTo(sx + 1.5, GG - h); c.lineTo(sx + 34, GG - h + 9); c.lineTo(sx + 1.5, GG - h + 18); c.fill(); txt(c, NET.foeName.slice(0, 10), sx + 4, GG - h - 10, 11, '#fff', 'left', 900); } }
+  const s = NET.sample(80); if (!s || s.k !== ON.k || !s.ph) return;
+  const sx = X(s.x), sy = Y(Math.max(0, s.y) + 0.9), r = Math.max(PPM, 20) * 0.5;
+  if (sx < -20 || sx > W + 20) {
+    const right = sx > W, ax = right ? W - 22 : 22, ay = clamp(sy, 90, GG - 30), dd = Math.round(Math.abs(s.x - R.p.x));
+    c.fillStyle = col; c.beginPath(); c.moveTo(ax + (right ? 14 : -14), ay); c.lineTo(ax + (right ? -6 : 6), ay - 11); c.lineTo(ax + (right ? -6 : 6), ay + 11); c.fill();
+    txt(c, NET.foeName.slice(0, 8) + ' ' + (right ? '+' : '−') + dd + ' m', right ? ax - 10 : ax + 10, ay + 22, 12, '#fff', right ? 'right' : 'left', 900);
+    return;
+  }
+  c.save(); c.globalAlpha = 0.6; c.fillStyle = col; c.beginPath(); c.arc(sx, sy, r, 0, TAU); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(sx + r * 0.3, sy - r * 0.25, r * 0.38, 0, TAU); c.fill();
+  if (s.g) { c.fillStyle = col; c.beginPath(); c.moveTo(sx - r * 1.8, sy); c.lineTo(sx + r * 1.8, sy); c.lineTo(sx, sy - r * 1.2); c.fill(); }
+  c.restore(); pill(c, sx - 40, sy - r - 26, 80, 18, 'rgba(10,12,30,.6)'); txt(c, NET.foeName.slice(0, 10), sx, sy - r - 17, 11, '#fff', 'center', 900, false);
 }
 function startDuel() { duel = { round: 0, turn: 0, rounds: 3, dist: [[], []], seeds: [1, 2, 3].map(() => (Math.random() * 99999 | 0) + 1) }; duelShot(); }
 function duelShot() { startShot({ up: DUEL_UP, seed: duel.seeds[duel.round], who: duel.turn, suit: SUITS[duel.turn ? 1 : 0] }); }
@@ -126,6 +194,7 @@ function update(dt) {
   WFX.update(dt); FX.update(dt);
   if (mode !== 'play' || !R) { if (mode === 'menu') demoTick(dt); return; }
   stepRun(dt, R.demo ? demoInput(dt) : readInput());
+  if (ON) netSend(false);
 }
 function demoInput() {
   const i = { act: false, glide: false };
@@ -184,6 +253,7 @@ const mReward = (i) => 40 + i * 18;
 const rank = () => Math.min(RANKS.length - 1, Math.floor(P.done.length / 3));
 async function finish() {
   const st = R.st, dist = Math.round(st.dist);
+  if (ON) return onlineFinish(dist);
   if (duel) return duelFinish(dist);
   checkMissions(true);
   P.shots++; P.total += dist;
@@ -462,7 +532,8 @@ function hud(c, W, H) {
     }
     touchLabels();
   }
-  if (duel) { const lab = T('Người ', 'Player ') + (duel.turn + 1) + ' · ' + T('lượt ', 'round ') + (duel.round + 1) + '/3'; pill(c, 64 + sa.l, top, 150 * u, 30 * u, duel.turn ? 'rgba(63,169,255,.6)' : 'rgba(255,77,109,.6)'); txt(c, lab, 64 + sa.l + 75 * u, top + 15 * u, 13 * u, '#fff', 'center', 900, false); }
+  if (ON) { const f = foeSt(), lab = T('Lượt ', 'Shot ') + Math.min(3, ON.k + 1) + '/3 · ' + T('Bạn ', 'You ') + fmt(sumD(ON.ds)) + ' · ' + NET.foeName.slice(0, 8) + ' ' + fmt(sumD(f.ds)); const w = Math.min(W - 64 - sa.l - 120 * u, 300 * u); pill(c, 64 + sa.l, top, w, 30 * u, NET.me ? 'rgba(63,169,255,.6)' : 'rgba(255,77,109,.6)'); txt(c, lab, 64 + sa.l + w / 2, top + 15 * u, 12 * u, '#fff', 'center', 900, false); }
+  else if (duel) { const lab = T('Người ', 'Player ') + (duel.turn + 1) + ' · ' + T('lượt ', 'round ') + (duel.round + 1) + '/3'; pill(c, 64 + sa.l, top, 150 * u, 30 * u, duel.turn ? 'rgba(63,169,255,.6)' : 'rgba(255,77,109,.6)'); txt(c, lab, 64 + sa.l + 75 * u, top + 15 * u, 13 * u, '#fff', 'center', 900, false); }
   else if (r.phase === 'aim' || r.phase === 'power') {
     const ms = activeMissions(), x = 64 + sa.l, w = Math.min(W - x - 14, 330 * u);
     ms.forEach((i, k) => { pill(c, x, top + k * 30 * u, w, 26 * u); txt(c, '◎ ' + missionText(MISSIONS[i], T), x + 10 * u, top + k * 30 * u + 13 * u, 12 * u, '#e8f0ff', 'left', 800, false); });
@@ -480,6 +551,7 @@ function render(dt) {
   c.save(); c.translate(X(0), GG); c.scale(PPM, -PPM); WFX.draw(c); c.restore();
   // bóng người bay
   if (R.phase === 'fly' || R.phase === 'done') { const sx = X(R.p.x), k = clamp(1 - R.p.y / 40, 0.15, 1); c.fillStyle = 'rgba(0,0,0,' + 0.25 * k + ')'; c.beginPath(); c.ellipse(sx, GG + 2, PPM * 0.9 * k + 3, PPM * 0.2 * k + 1, 0, 0, TAU); c.fill(); }
+  drawGhost(c, W);
   drawFlyer(c);
   if (R.p.y > (GG + 40) / PPM) { const sx = X(R.p.x); txt(c, '▲ ' + Math.round(R.p.y) + ' m', sx, 90, 14, '#fff', 'center', 900); }
   drawAim(c, W, H);
@@ -491,7 +563,7 @@ function render(dt) {
 // ---------- Menu ----------
 const TABS = [['play', 'Phóng', 'Launch'], ['shop', 'Nâng cấp', 'Upgrades'], ['duo', '2 người', '2 players']];
 function menu() {
-  mode = 'menu'; Hub.idle = true; show('menu'); $('back').hidden = true; buildTouch(false); duel = null;
+  mode = 'menu'; Hub.idle = true; show('menu'); $('back').hidden = true; buildTouch(false); duel = null; ON = null;
   if (!R || !R.demo) demoRestart();
   $('logo').textContent = T('NGƯỜI ĐẠN PHÁO', 'CANNON FLYER');
   $('tag').textContent = T('Chui vào nòng, châm ngòi – bay tới tận Mặt Trăng!', 'Climb in, light the fuse – fly all the way to the Moon!');
@@ -510,6 +582,7 @@ function menu() {
     h += '<p class="k-note">' + T('Hai người thay phiên bắn, mỗi người 3 lượt trên cùng một địa hình, cùng bộ nâng cấp. Tổng quãng bay xa hơn thắng!', 'Two players alternate, 3 shots each on the same terrain with the same gear. Longest total distance wins!') + '</p>';
     h += '<div class="k-achs"><div class="k-ach on"><span>🔴</span><div><b>' + T('Người 1', 'Player 1') + '</b><small>' + T('Bộ đồ Xiếc đỏ', 'Big top red suit') + '</small></div></div><div class="k-ach on"><span>🔵</span><div><b>' + T('Người 2', 'Player 2') + '</b><small>' + T('Bộ đồ Sao xanh', 'Blue star suit') + '</small></div></div></div>';
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ BẮT ĐẦU ĐẤU', '▶ START DUEL') + '</button></div>';
+    if (NET.supported) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy, bắn cùng lúc trên cùng địa hình, 3 lượt – thấy bóng đối thủ bay bên cạnh.', '🌐 Online: one device each, both fire at once on the same terrain, 3 shots – watch your rival\'s ghost fly beside you.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="online" style="background:linear-gradient(#5ab8ff,#2f6ff0)">🌐 Online</button></div>';
   }
   $('panel').innerHTML = h;
   $('note').innerHTML = Hub.isTouch ? T('Chạm màn hình: chốt góc → chốt lực. Khi bay: 🚀 đẩy, giữ 🪂 để lượn.', 'Tap the screen: lock angle → lock power. In flight: 🚀 boost, hold 🪂 to glide.') : T('<kbd>Space</kbd> / chuột: chốt góc → bắn · bay: <kbd>Space</kbd> tên lửa · giữ <kbd>Shift</kbd>/<kbd>↓</kbd> để lượn', '<kbd>Space</kbd> / click: lock angle → fire · flying: <kbd>Space</kbd> rocket · hold <kbd>Shift</kbd>/<kbd>↓</kbd> to glide');
@@ -519,13 +592,14 @@ $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;
   if (d.go === 'play') startShot();
   else if (d.go === 'duo') startDuel();
+  else if (d.go === 'online') { if (NET.active) NET.ready(); else NET.open(); }
   else if (d.up) { const u = UPG.find((q) => q.id === d.up), lv = P.up[u.id] || 0, cost = upCost(u, lv); if (P.coins >= cost && lv < u.max) { P.coins -= cost; P.up[u.id] = lv + 1; P.save(); sfx.coin(); if (UPG.every((q) => (P.up[q.id] || 0) >= q.max)) ach('maxed'); menu(); } }
   else if (d.suit) { const s = SUITS.find((q) => q.id === d.suit); if (!P.suits.includes(s.id)) { if (P.coins < s.cost) return; P.coins -= s.cost; P.suits.push(s.id); sfx.coin(); } P.suit = s.id; P.save(); menu(); }
 };
-function toMenu() { closeResult(); FX.clear(); WFX.clear(); R = null; menu(); }
+function toMenu() { if (ON && NET.active) NET.leave(true); ON = null; closeResult(); FX.clear(); WFX.clear(); R = null; menu(); }
 $('back').onclick = () => { sfx.click(); toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && R && !R.demo) { closeResult(); if (duel) startDuel(); else startShot(); } });
+Hub.on('restart', () => { if (ON) return; if (mode === 'play' && R && !R.demo) { closeResult(); if (duel) startDuel(); else startShot(); } });
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get R() { return R; }, P, startShot, startDuel, act() { actHit = true; }, fire, menu };
+window.__t = { get mode() { return mode; }, get R() { return R; }, get ON() { return ON; }, net: NET, P, startShot, startDuel, act() { actHit = true; }, fire, menu };

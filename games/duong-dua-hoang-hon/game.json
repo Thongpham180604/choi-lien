@@ -9,6 +9,7 @@
   "touch": true,
   "keyboard": true,
   "gamepad": true,
+  "online": true,
   "players": [1, 2],
   "featured": false,
   "order": 241,
@@ -18,8 +19,8 @@
     { "id": "cup", "name": "Sao giải đua", "name_en": "Cup stars" }
   ],
   "cardMode": "journey",
-  "help": "Giải đua: 3 vòng với 5 tay đua máy. Về nhất được 3 sao, nhì 2 sao, ba 1 sao. Có sao ở một chặng thì mở chặng tiếp theo; 3 cúp Đồng, Bạc, Vàng với đối thủ ngày càng nhanh.\n\nNitro (thanh xanh): giữ để tăng tốc. Nạp nitro bằng cách chạy sát phía sau xe khác (hút gió) hoặc lướt sát qua xe trong Hành trình. Ra khỏi đường sẽ bị chậm, đâm cây hay biển quảng cáo thì gần như dừng hẳn. Vào cua nhanh, xe bị văng ra phía ngoài – hãy giữ lái vào trong.\n\nHành trình: chạy liên tục qua 5 vùng đất, mỗi trạm kiểm soát cộng thêm giây. Hết giờ là kết thúc; quãng đường là điểm.\n\nXu dùng để nâng cấp động cơ, hộp số, hệ thống lái và bình nitro, hoặc đổi màu xe. 2 người: chia đôi màn hình, cùng đua với 4 xe máy.",
-  "help_en": "Cup: 3 laps against 5 AI racers. 1st gives 3 stars, 2nd 2 stars, 3rd 1 star. Any star unlocks the next race; three cups – Bronze, Silver and Gold – with ever faster rivals.\n\nNitro (blue bar): hold to boost. Refill it by tucking in behind another car (drafting) or skimming past traffic in Journey. Leaving the road slows you down, hitting trees or billboards nearly stops you. Fast corners push you outward – steer into the bend.\n\nJourney: drive through 5 lands non-stop; every checkpoint adds seconds. When time runs out the run ends; distance is your score.\n\nCoins upgrade engine, gearbox, handling and nitro tank, or repaint the car. 2 players: split screen, racing together with 4 AI cars.",
+  "help": "Giải đua: 3 vòng với 5 tay đua máy. Về nhất được 3 sao, nhì 2 sao, ba 1 sao. Có sao ở một chặng thì mở chặng tiếp theo; 3 cúp Đồng, Bạc, Vàng với đối thủ ngày càng nhanh.\n\nNitro (thanh xanh): giữ để tăng tốc. Nạp nitro bằng cách chạy sát phía sau xe khác (hút gió) hoặc lướt sát qua xe trong Hành trình. Ra khỏi đường sẽ bị chậm, đâm cây hay biển quảng cáo thì gần như dừng hẳn. Vào cua nhanh, xe bị văng ra phía ngoài – hãy giữ lái vào trong.\n\nHành trình: chạy liên tục qua 5 vùng đất, mỗi trạm kiểm soát cộng thêm giây. Hết giờ là kết thúc; quãng đường là điểm.\n\nXu dùng để nâng cấp động cơ, hộp số, hệ thống lái và bình nitro, hoặc đổi màu xe. 2 người: chia đôi màn hình, cùng đua với 4 xe máy.\n\n🌐 Online: mỗi người một máy, cùng đường đua (chủ phòng chọn trong thẻ 2 người), 3 vòng với 4 tay đua máy, xe như nhau không nâng cấp. Ai về đích trước thắng.",
+  "help_en": "Cup: 3 laps against 5 AI racers. 1st gives 3 stars, 2nd 2 stars, 3rd 1 star. Any star unlocks the next race; three cups – Bronze, Silver and Gold – with ever faster rivals.\n\nNitro (blue bar): hold to boost. Refill it by tucking in behind another car (drafting) or skimming past traffic in Journey. Leaving the road slows you down, hitting trees or billboards nearly stops you. Fast corners push you outward – steer into the bend.\n\nJourney: drive through 5 lands non-stop; every checkpoint adds seconds. When time runs out the run ends; distance is your score.\n\nCoins upgrade engine, gearbox, handling and nitro tank, or repaint the car. 2 players: split screen, racing together with 4 AI cars.\n\n🌐 Online: one device each, same track (the host's pick in the 2-players tab), 3 laps with 4 AI racers, equal cars with no upgrades. First across the line wins.",
   "controls": {
     "keyboard": "← → lái · ↑ ga · ↓ phanh · Space nitro · 2 người: W A S D + Space và mũi tên + Enter · Tay cầm: RT ga, LT phanh, X nitro",
     "keyboard_en": "← → steer · ↑ gas · ↓ brake · Space nitro · 2 players: W A S D + Space and arrows + Enter · Gamepad: RT gas, LT brake, X nitro",
