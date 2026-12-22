@@ -25,7 +25,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's6' && i >= 19) Hub.unlock('skyline'); },
   hint: (s) => T('Ô còn trống: ', 'Empty cells: ') + s.b.filter((v) => !v).length,
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), B = bad(s), CS = clueState(s);
-    ctx.fillStyle = '#e3f0ff'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 12); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 7, oy - -1, cs * n + 14, cs * n + 12, 15); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#e3f0ff'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 12); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, v = s.b[c], sel = ui.sel === c;
       ctx.fillStyle = sel ? '#fff2c9' : s.fix[c] ? '#ece6fb' : '#fff'; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, cs - 4, cs - 4, 8); ctx.fill(); if (sel) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.stroke(); }
       if (v) { const h = (cs - 14) * (v / n); ctx.fillStyle = COL[(v - 1) % 6]; ctx.globalAlpha = 0.55; ctx.fillRect(x + cs * 0.18, y + cs - 6 - h, cs * 0.64, h); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let w = 0; w < v; w++) ctx.fillRect(x + cs * 0.28, y + cs - 10 - w * ((cs - 14) / n), cs * 0.12, 3); text(ctx, String(v), x + cs / 2, y + cs / 2 + 1, cs * 0.46, B.has(c) ? '#e8536f' : s.fix[c] ? '#352d5c' : '#6c58bf', 'center', 900); } }

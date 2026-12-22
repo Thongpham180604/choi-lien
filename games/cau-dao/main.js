@@ -44,7 +44,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's11' && i >= 19) Hub.unlock('architect'); },
   hint: (s) => { const d = deg(s); return T('Đảo đủ cầu: ', 'Islands done: ') + d.filter((v, k) => v === s.need[k]).length + '/' + s.isl.length; },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), d = deg(s), R = cs * 0.36;
-    ctx.fillStyle = '#e4f3fb'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 6, cs * n + 12, cs * n + 12, 14); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 9, oy - 1, cs * n + 18, cs * n + 16, 17); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#e4f3fb'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 6, cs * n + 12, cs * n + 12, 14); ctx.fill();
     ctx.fillStyle = 'rgba(140,200,230,.35)'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { ctx.beginPath(); ctx.arc(ox + x * cs + cs / 2, oy + y * cs + cs / 2, 1.6, 0, 7); ctx.fill(); }
     ctx.lineCap = 'round';
     for (const k in s.br) { const [a, b] = k.split(',').map(Number), [ax, ay] = ipos(s, a), [bx, by] = ipos(s, b), v = s.br[k], hz = ay === by; ctx.strokeStyle = '#8a5a30'; ctx.lineWidth = 4;

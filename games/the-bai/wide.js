@@ -31,7 +31,7 @@ export function wideCanvas(W, H, o) {
     const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     const LW = v.wide ? W + S : W, LH = v.wide ? Hm : H, s = Math.min(bw / LW, bh / LH);
     const cw = Math.floor(LW * s), ch = Math.floor(LH * s);
-    let dpr = Math.min(window.devicePixelRatio || 1, 3); if (cw * ch * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (cw * ch)));
+    let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (cw * ch)));
     const key = [cw, ch, dpr, v.wide].join(); if (key === last) { placeBar(); return; } last = key;
     v.LW = LW; v.LH = LH; v.s = s; v.k = s * dpr;
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);

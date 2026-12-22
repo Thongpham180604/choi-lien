@@ -40,7 +40,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's7' && i >= 19) Hub.unlock('snake'); },
   hint: (s) => T('Còn ', '') + s.b.filter((v) => !v).length + T(' ô trống', ' empty cells'),
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), B = bad(s), w = where(s);
-    ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 6, cs * n + 12, cs * n + 12, 14); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 9, oy - 1, cs * n + 18, cs * n + 16, 17); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(ox - 6, oy - 6, cs * n + 12, cs * n + 12, 14); ctx.fill();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, v = s.b[c];
       ctx.fillStyle = ui.sel === c ? '#fff2c9' : s.fix[c] ? '#e9e1f7' : v ? '#fbfaff' : '#fff'; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, cs - 4, cs - 4, 8); ctx.fill(); }
     // nét nối các số liên tiếp

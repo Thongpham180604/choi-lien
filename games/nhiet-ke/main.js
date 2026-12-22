@@ -18,7 +18,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's8' && i >= 19) Hub.unlock('fever'); },
   hint: (s) => { const { r, c } = sums(s); let k = 0; r.forEach((v, j) => { if (v !== s.R[j]) k++; }); c.forEach((v, j) => { if (v !== s.C[j]) k++; }); return T('Hàng/cột chưa khớp: ', 'Lines not matching: ') + k; },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), { r, c } = sums(s);
-    ctx.fillStyle = '#f3eefb'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill(); ctx.strokeStyle = '#e3dcf5'; ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 7, oy - -1, cs * n + 14, cs * n + 12, 13); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#f3eefb'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill(); ctx.strokeStyle = '#e3dcf5'; ctx.lineWidth = 1;
     for (let k = 1; k < n; k++) { ctx.beginPath(); ctx.moveTo(ox + k * cs, oy); ctx.lineTo(ox + k * cs, oy + n * cs); ctx.moveTo(ox, oy + k * cs); ctx.lineTo(ox + n * cs, oy + k * cs); ctx.stroke(); }
     const ctr = (q) => [ox + (q % n) * cs + cs / 2, oy + ((q / n) | 0) * cs + cs / 2]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     s.th.forEach((p, t) => { const path = (k0, k1) => { ctx.beginPath(); for (let j = k0; j <= k1; j++) { const [x, y] = ctr(p[j]); j === k0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } };

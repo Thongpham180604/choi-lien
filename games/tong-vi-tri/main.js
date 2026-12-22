@@ -17,7 +17,7 @@ puzzle({
   hint: (s) => { const { r, c } = sums(s); let k = 0; r.forEach((v, j) => { if (v !== s.R[j]) k++; }); c.forEach((v, j) => { if (v !== s.C[j]) k++; }); return T('Hàng/cột chưa khớp: ', 'Lines not matching: ') + k; },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), { r, c } = sums(s);
     for (let k = 0; k < n; k++) { text(ctx, String(k + 1), ox + k * cs + cs / 2, oy - cs * 0.25, cs * 0.3, '#a79fc0', 'center', 800); text(ctx, String(k + 1), ox - cs * 0.3, oy + k * cs + cs / 2 + 1, cs * 0.3, '#a79fc0', 'center', 800); }
-    ctx.fillStyle = '#e3dcf5'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 7, oy - -1, cs * n + 14, cs * n + 12, 13); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#e3dcf5'; ctx.beginPath(); ctx.roundRect(ox - 4, oy - 4, cs * n + 8, cs * n + 8, 10); ctx.fill();
     for (let k = 0; k < n * n; k++) { const x = ox + (k % n) * cs, y = oy + ((k / n) | 0) * cs, b = s.b[k];
       ctx.fillStyle = b === 1 ? '#7b68c8' : '#fff'; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, cs - 4, cs - 4, 7); ctx.fill();
       if (b === 1) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.roundRect(x + 5, y + 5, cs - 10, (cs - 10) * 0.4, 5); ctx.fill(); }

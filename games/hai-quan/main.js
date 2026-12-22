@@ -46,7 +46,7 @@ puzzle({
   onSolve(mode, i) { if (mode === 's10' && i >= 19) Hub.unlock('admiral'); },
   hint: (s) => { const a = analyse(s); return T('Tàu chưa tìm thấy: ', 'Ships left: ') + fleetLeft(s, a).length + (a.badC.size ? T(' · ⚠️ tàu chạm nhau', ' · ⚠️ ships touching') : ''); },
   draw(ctx, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), a = analyse(s);
-    ctx.save(); ctx.shadowColor = 'rgba(30,70,120,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.fillStyle = '#b5d6ef'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.shadowColor = 'rgba(30,70,120,.3)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5; ctx.fillStyle = 'rgba(53,45,92,.16)'; ctx.beginPath(); ctx.roundRect(ox - 8, oy - 0, cs * n + 16, cs * n + 14, 15); ctx.fill(); /* [w20] bóng khay */ ctx.fillStyle = '#b5d6ef'; ctx.beginPath(); ctx.roundRect(ox - 5, oy - 5, cs * n + 10, cs * n + 10, 12); ctx.fill(); ctx.restore();
     for (let c = 0; c < n * n; c++) { const x = ox + (c % n) * cs, y = oy + ((c / n) | 0) * cs, b = s.b[c], cx = x + cs / 2, cy = y + cs / 2;
       ctx.fillStyle = b === 1 ? WATER(ctx) : b === 2 ? '#d7ebfa' : '#f2f8ff'; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, cs - 2, cs - 2, Math.min(6, cs * 0.12)); ctx.fill();
       if (b === 1) { ctx.strokeStyle = s.giv[c] ? '#4a8fe0' : '#6fb0e0'; ctx.lineWidth = Math.max(1.5, cs * 0.05); ctx.beginPath(); for (let k = 0; k < 2; k++) { const yy = cy - cs * 0.08 + k * cs * 0.18; ctx.moveTo(cx - cs * 0.22, yy); ctx.quadraticCurveTo(cx - cs * 0.11, yy - cs * 0.08, cx, yy); ctx.quadraticCurveTo(cx + cs * 0.11, yy + cs * 0.08, cx + cs * 0.22, yy); } ctx.stroke(); }
