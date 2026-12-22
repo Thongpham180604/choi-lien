@@ -70,6 +70,18 @@ export function combos(hand) {
   return out.map((cards) => ({ cards, c: classify(cards) })).filter((x) => x.c);
 }
 
+// [w21] Số "lượt cần để hết bài" (ước lượng tham lam): sảnh dài ≥3 gom lá lẻ, còn lại mỗi hạng là 1 bộ; heo (2) tính nửa vì thường thắng lượt.
+export function parts(hand) {
+  const cnt = new Array(13).fill(0); for (const c of hand) cnt[rank(c)]++;
+  let n = 0;
+  for (;;) { // tìm sảnh dài nhất có ≥2 lá lẻ
+    let best = null;
+    for (let s0 = 0; s0 < 12; s0++) { if (!cnt[s0]) continue; let e = s0; while (e + 1 < 12 && cnt[e + 1]) e++; if (e - s0 + 1 >= 3) { let singles = 0; for (let r = s0; r <= e; r++) if (cnt[r] === 1) singles++; if (singles >= 2 && (!best || e - s0 > best[1] - best[0])) best = [s0, e]; } }
+    if (!best) break; for (let r = best[0]; r <= best[1]; r++) cnt[r]--; n++;
+  }
+  for (let r = 0; r < 12; r++) if (cnt[r]) n++;
+  return n + cnt[12] * 0.5;
+}
 // Máy chọn nước: trả về mảng lá bài hoặc null (bỏ lượt).
 // ctx: { last (bộ trên bàn | null), mustHave (lá bắt buộc, ví dụ 3♠ ván đầu), minOpp (ít bài nhất của đối thủ), level }
 export function aiChoose(hand, ctx = {}) {
@@ -94,6 +106,7 @@ export function aiChoose(hand, ctx = {}) {
     if (!ctx.last) k -= x.cards.length * 12; // dẫn: ưu tiên đẩy nhiều lá nhỏ
     if (!ctx.last && danger && x.c.type === 'single') k += 300 - rank(x.c.top) * 30; // đối thủ sắp hết: tránh đánh lẻ nhỏ
     if (ctx.last && danger) k -= 50;
+    if (ctx.level === 'expert') { const rest = hand.filter((c) => !x.cards.includes(c)); k += parts(rest) * 50; }
     return k;
   };
   all.sort((a, b) => cost(a) - cost(b));
@@ -101,7 +114,7 @@ export function aiChoose(hand, ctx = {}) {
   if (ctx.level === 'easy') pick = all[Math.floor((ctx.rand || Math.random)() * Math.min(3, all.length))];
   // theo bài: giữ heo / bom nếu chưa cần
   if (ctx.last && cost(pick) >= 400 && !lateGame && !ctx.mustHave) return null;
-  if (ctx.last && !danger && ctx.level !== 'hard' && rank(pick.c.top) >= 11 && ctx.last && rank(ctx.last.top) <= 6 && hand.length > 8) return null;
+  if (ctx.last && !danger && ctx.level !== 'hard' && ctx.level !== 'expert' && rank(pick.c.top) >= 11 && ctx.last && rank(ctx.last.top) <= 6 && hand.length > 8) return null;
   return pick.cards;
 }
 

@@ -23,28 +23,32 @@
   "cardMode": "_best",
   "modes": [
     {
-      "id": "0",
+      "id": "m0",
       "name": "Đồng cỏ",
       "name_en": "Meadow"
     },
     {
-      "id": "1",
+      "id": "m1",
       "name": "Sa mạc",
       "name_en": "Desert"
     },
     {
-      "id": "2",
+      "id": "m2",
       "name": "Tuyết",
       "name_en": "Snow"
     },
     {
-      "id": "3",
+      "id": "m3",
       "name": "Núi lửa",
       "name_en": "Volcano"
-    }
+    },
+    {"id": "m0h", "name": "Đồng cỏ · Khó", "name_en": "Meadow · Hard"},
+    {"id": "m1h", "name": "Sa mạc · Khó", "name_en": "Desert · Hard"},
+    {"id": "m2h", "name": "Tuyết · Khó", "name_en": "Snow · Hard"},
+    {"id": "m3h", "name": "Núi lửa · Khó", "name_en": "Volcano · Hard"}
   ],
-  "help": "Chạm ô trống để xây tháp: Cung (bắn nhanh), Pháo (nổ lan), Băng (làm chậm), Sét (đánh xuyên chuỗi). Chạm tháp đã xây để nâng cấp (tối đa cấp 3) hoặc bán lại 60%.\n\nHạ quái được vàng. Quái lọt vào làng mất mạng; hết mạng là thua. Khi cả đợt đã ra hết, có thể Gọi sớm đợt sau để nhận thêm vàng. Chạm thanh trên cùng hoặc nút ×1/×2/×3 để tăng tốc. Mỗi 10 đợt có trùm. Giữ thành đủ 30 đợt để thắng; còn càng nhiều mạng càng được nhiều sao (tối đa 3).\n\nMỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở thêm vàng khởi đầu, bản đồ Núi lửa, thêm mạng, tháp rẻ hơn và tốc độ ×4.",
-  "help_en": "Tap an empty tile to build: Archer (fast), Cannon (splash), Frost (slows), Tesla (chains). Tap a built tower to upgrade (up to level 3) or sell for 60%.\n\nDefeated monsters give gold. Each monster that reaches the village costs a life; lose them all and the castle falls. Once a wave has fully spawned you can Call the next one early for bonus gold. Tap the top bar or the ×1/×2/×3 button to speed up. Every 10th wave has a boss. Survive 30 waves to win; the more lives left, the more stars (up to 3).\n\nEvery game gives XP; the 3 open missions give bonus XP. Levels unlock extra starting gold, the Volcano map, extra lives, cheaper towers and ×4 speed.",
+  "help": "Chạm ô trống để xây tháp: Cung (bắn nhanh), Pháo (nổ lan), Băng (làm chậm), Sét (đánh xuyên chuỗi). Chạm tháp đã xây để nâng cấp (tối đa cấp 3) hoặc bán lại 60%.\n\nHạ quái được vàng. Quái lọt vào làng mất mạng; hết mạng là thua. Khi cả đợt đã ra hết, có thể Gọi sớm đợt sau để nhận thêm vàng. Chạm thanh trên cùng hoặc nút ×1/×2/×3 để tăng tốc. Mỗi 10 đợt có trùm. Giữ thành đủ 30 đợt để thắng; còn càng nhiều mạng càng được nhiều sao (tối đa 3).\n\nMỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở thêm vàng khởi đầu, bản đồ Núi lửa, thêm mạng, tháp rẻ hơn và tốc độ ×4.\n\n💀 Khó: quái máu ×1,45 và nhanh hơn 10%, chỉ 10 mạng, ít vàng khởi đầu hơn, thưởng gọi sớm và qua đợt chỉ còn một nửa.",
+  "help_en": "Tap an empty tile to build: Archer (fast), Cannon (splash), Frost (slows), Tesla (chains). Tap a built tower to upgrade (up to level 3) or sell for 60%.\n\nDefeated monsters give gold. Each monster that reaches the village costs a life; lose them all and the castle falls. Once a wave has fully spawned you can Call the next one early for bonus gold. Tap the top bar or the ×1/×2/×3 button to speed up. Every 10th wave has a boss. Survive 30 waves to win; the more lives left, the more stars (up to 3).\n\nEvery game gives XP; the 3 open missions give bonus XP. Levels unlock extra starting gold, the Volcano map, extra lives, cheaper towers and ×4 speed.\n\n💀 Hard: foes have ×1.45 HP and move 10% faster, only 10 lives, less starting gold, and early-call / wave bonuses are halved.",
   "controls": {
     "keyboard": "Chuột: chọn ô và tháp · Space / Enter gọi đợt · Esc bỏ chọn",
     "keyboard_en": "Mouse: pick tiles and towers · Space / Enter next wave · Esc to deselect",
@@ -52,6 +56,7 @@
     "touch_en": "Tap tiles and buttons"
   },
   "achievements": [
+    { "id": "hardwin", "icon": "💀", "name": "Thành đồng", "name_en": "Iron walls", "desc": "Giữ thành đủ 30 đợt ở mức Khó", "desc_en": "Survive all 30 waves on Hard" },
     {
       "id": "w10",
       "icon": "🛡️",

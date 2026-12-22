@@ -33,7 +33,11 @@ function build() {
   pathTiles.clear(); const p = MAPS[map].path; pts = p.map(([x, y]) => [x * TS + TS / 2, HUD + y * TS + TS / 2]);
   for (let i = 0; i < p.length - 1; i++) { let [x, y] = p[i]; const [x2, y2] = p[i + 1]; while (x !== x2 || y !== y2) { pathTiles.add(x + ',' + y); x += Math.sign(x2 - x); y += Math.sign(y2 - y); } pathTiles.add(x2 + ',' + y2); }
 }
-function reset() { if (map === 3 && !CAR.has(3)) map = 0; build(); st = { gold: 180 + (CAR.has(2) ? 40 : 0), lives: 20 + (CAR.has(5) ? 3 : 0), wave: 0, towers: [], foes: [], shots: [], spawn: [], spawnT: 0, kills: 0, clean: 0, leak: false }; state = 'ready'; sel = null; menu = null; P.clear(); CAR.begin(); }
+// [w21] 💀 Khó: quái máu ×1,45 và nhanh hơn 10%, chỉ 10 mạng, ít vàng khởi đầu, thưởng gọi sớm/qua đợt giảm một nửa
+let hard = !!Hub.get('hard', false);
+const HK = () => (hard ? { hp: 1.45, sp: 1.1, lives: 10, gold: -40, bonus: 0.5 } : { hp: 1, sp: 1, lives: 20, gold: 0, bonus: 1 });
+function hardBtn() { const b = document.getElementById('hardt'); if (!b) return; b.setAttribute('aria-pressed', hard); b.textContent = '💀 ' + T('Khó', 'Hard'); }
+function reset() { if (map === 3 && !CAR.has(3)) map = 0; build(); hardBtn(); st = { gold: 180 + HK().gold + (CAR.has(2) ? 40 : 0), lives: HK().lives + (CAR.has(5) ? 3 : 0), wave: 0, towers: [], foes: [], shots: [], spawn: [], spawnT: 0, kills: 0, clean: 0, leak: false }; state = 'ready'; sel = null; menu = null; P.clear(); CAR.begin(); }
 function waveList(w) {
   const list = [], n = 8 + Math.floor(w * 1.3), hpk = Math.pow(1.14, w) * (1 + map * 0.25);
   for (let i = 0; i < n; i++) { let t = 0; if (w >= 3 && i % 4 === 1) t = 1; if (w >= 5 && i % 5 === 2) t = 2; if (w >= 8 && i % 6 === 3) t = 3; list.push({ t, hpk, boss: false }); }
@@ -43,7 +47,7 @@ function waveList(w) {
 function nextWave() {
   if (state === 'over' || st.spawn.length || st.wave >= 30) return;
   if (state === 'ready') { state = 'run'; Hub.started(); }
-  if (st.foes.length) { const b = 10 + st.wave * 2; st.gold += b; P.text(W / 2, HUD + 30, T('Gọi sớm +', 'Early +') + b, '#f2c14e'); CAR.add('early'); }
+  if (st.foes.length) { const b = Math.round((10 + st.wave * 2) * HK().bonus); st.gold += b; P.text(W / 2, HUD + 30, T('Gọi sớm +', 'Early +') + b, '#f2c14e'); CAR.add('early'); }
   if (st.wave > 0) { if (!st.leak) { st.clean++; CAR.max('clean', st.clean); } else st.clean = 0; } st.leak = false;
   st.spawn = waveList(st.wave); st.wave++; st.spawnT = 0; Hub.sound.play('flag');
 }
@@ -54,7 +58,7 @@ function update(dtr) {
   for (let k = 0; k < speed; k++) tick(dtr);
 }
 function tick(dt) {
-  if (st.spawn.length) { st.spawnT -= dt; if (st.spawnT <= 0) { const s = st.spawn.shift(), e = EN[s.t]; st.foes.push({ t: s.t, hp: e.hp * s.hpk, max: e.hp * s.hpk, sp: e.sp * (s.boss ? 0.7 : 1), r: e.r * (s.boss ? 1.7 : 1), seg: 0, x: pts[0][0], y: pts[0][1], slow: 0, boss: s.boss, g: Math.round(e.g * (s.boss ? 15 : 1) * (1 + st.wave * 0.04)) }); st.spawnT = s.t === 1 ? 0.5 : 0.85; } }
+  if (st.spawn.length) { st.spawnT -= dt; if (st.spawnT <= 0) { const s = st.spawn.shift(), e = EN[s.t]; st.foes.push({ t: s.t, hp: e.hp * s.hpk * HK().hp, max: e.hp * s.hpk * HK().hp, sp: e.sp * HK().sp * (s.boss ? 0.7 : 1), r: e.r * (s.boss ? 1.7 : 1), seg: 0, x: pts[0][0], y: pts[0][1], slow: 0, boss: s.boss, g: Math.round(e.g * (s.boss ? 15 : 1) * (1 + st.wave * 0.04)) }); st.spawnT = s.t === 1 ? 0.5 : 0.85; } }
   for (const f of st.foes) {
     f.slow = Math.max(0, f.slow - dt); let mv = f.sp * (f.slow > 0 ? 0.5 : 1) * dt;
     while (mv > 0 && f.seg < pts.length - 1) { const [tx, ty] = pts[f.seg + 1], d = Math.hypot(tx - f.x, ty - f.y); if (d <= mv) { f.x = tx; f.y = ty; f.seg++; mv -= d; } else { f.x += (tx - f.x) / d * mv; f.y += (ty - f.y) / d * mv; mv = 0; } }
@@ -79,17 +83,17 @@ function tick(dt) {
   if (st.lives <= 0) { st.lives = 0; end(false); return; }
   if (!st.spawn.length && !st.foes.length && st.wave > 0) {
     if (st.wave >= 30) { end(true); return; }
-    if (!st.bonusGiven) { st.gold += 20 + st.wave * 2; st.bonusGiven = true; }
+    if (!st.bonusGiven) { st.gold += Math.round((20 + st.wave * 2) * HK().bonus); st.bonusGiven = true; }
   } else st.bonusGiven = false;
 }
 function hurt(f, d) { if (f.dead) return; f.hp -= d; if (f.hp <= 0) { f.dead = true; st.gold += f.g; st.kills++; CAR.add('kills'); P.burst(f.x, f.y, EN[f.t].c, 6, 70, 0); P.text(f.x, f.y - 10, '+' + f.g, '#f2c14e', 11); if (f.boss) { CAR.add('boss'); Hub.unlock('boss'); Hub.sound.play('boom'); } } }
 function end(won) {
   state = 'over'; const sc = st.wave * 100 + st.lives * 20 + st.kills; CAR.max('wave', st.wave);
-  const stars = won ? (st.lives >= 18 ? 3 : st.lives >= 10 ? 2 : 1) : 0, sv = Hub.get('stars', [0, 0, 0, 0]); if (stars > (sv[map] || 0)) { sv[map] = stars; Hub.set('stars', sv); }
-  if (won) { Hub.unlock('win' + map); if (st.lives === 20) Hub.unlock('perfect'); }
+  const full = HK().lives, stars = won ? (st.lives >= full * 0.9 ? 3 : st.lives >= full / 2 ? 2 : 1) : 0, sv = Hub.get('stars', [0, 0, 0, 0]); if (stars > (sv[map] || 0)) { sv[map] = stars; Hub.set('stars', sv); }
+  if (won) { Hub.unlock('win' + map); if (st.lives >= 20) Hub.unlock('perfect'); if (hard) Hub.unlock('hardwin'); }
   if (st.wave >= 10) Hub.unlock('w10');
   const nx = won && (map < 2 || (map === 2 && CAR.has(3)));
-  Hub.gameOver({ next: nx ? () => { map++; Hub.set('map', map); drawSeg(String(map)); reset(); } : undefined, nextLabel: nx ? T('Bản đồ tiếp', 'Next map') : undefined, score: sc, mode: 'm' + map, won, title: won ? T('Giữ thành thành công!', 'The castle stands!') : T('Thành đã thất thủ!', 'The castle fell!'), lines: [T('Đợt ', 'Wave ') + st.wave + '/30 · ' + T('Mạng ', 'Lives ') + st.lives + (won ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : '')].concat(CAR.end(st.wave * 6 + st.kills / 5 + (won ? 80 : 0))), delay: 500 });
+  Hub.gameOver({ next: nx ? () => { map++; Hub.set('map', map); drawSeg(String(map)); reset(); } : undefined, nextLabel: nx ? T('Bản đồ tiếp', 'Next map') : undefined, score: sc, mode: 'm' + map + (hard ? 'h' : ''), won, title: won ? T('Giữ thành thành công!', 'The castle stands!') : T('Thành đã thất thủ!', 'The castle fell!'), lines: [T('Đợt ', 'Wave ') + st.wave + '/30 · ' + T('Mạng ', 'Lives ') + st.lives + (won ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : '')].concat(CAR.end(st.wave * 6 + st.kills / 5 + (won ? 80 : 0))), delay: 500 });
 }
 function render() {
   const ctx = C.ctx; if (!MAPBG) MAPBG = baked(W, H, paintMap); MAPBG(ctx, map);
@@ -163,5 +167,6 @@ keys((c) => { if (c === 'Space' || c === 'Enter') nextWave(); if (c === 'Escape'
 const sv0 = Hub.get('stars', [0, 0, 0, 0]);
 const drawSeg = seg(MAPS.map((m, i) => [String(i), (i === 3 && !CAR.has(3) ? '🔒 ' : '') + m.vi + (sv0[i] ? ' ' + '★'.repeat(sv0[i]) : ''), (i === 3 && !CAR.has(3) ? '🔒 ' : '') + m.en + (sv0[i] ? ' ' + '★'.repeat(sv0[i]) : '')]), String(map), (m) => { if (+m === 3 && !CAR.has(3)) { Hub.toast(T('Lên cấp 3 để mở Núi lửa', 'Reach level 3 to unlock Volcano')); drawSeg(String(map)); return; } map = +m; Hub.set('map', map); reset(); });
 Hub.on('restart', reset);
+document.getElementById('hardt').onclick = () => { if (state === 'run' && st.wave > 0) { Hub.toast(T('Đổi độ khó khi bắt đầu ván mới', 'Change difficulty before a new game'), 1500); return; } hard = !hard; Hub.set('hard', hard); Hub.sound.play('click'); reset(); Hub.toast(hard ? T('💀 Khó: quái máu ×1,45, 10 mạng', '💀 Hard: foes ×1.45 HP, 10 lives') : T('Độ khó thường', 'Normal difficulty'), 1600); };
 reset(); Hub.loop(update, render, 60).start();
 window.__t = { CAR, get st() { return st; }, get state() { return state; }, tap, nextWave, setSpeed: (v) => { speed = v; } };

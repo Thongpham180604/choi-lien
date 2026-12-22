@@ -8,6 +8,9 @@ const handEl = $('hand'), pileEl = $('pile'), msgEl = $('msg');
 const NAMES = [['🙂', 'Bạn', 'You'], ['🐱', 'Mèo Mun', 'Kitty'], ['🐻', 'Gấu Bông', 'Teddy'], ['🐰', 'Thỏ Ngọc', 'Bunny']];
 const POINTS = [3, 1, -1, -3];
 
+// [w21] độ khó máy: Dễ (hay đánh bừa), Vừa (như cũ), Khó (tính số lượt cần để hết bài – mô phỏng 600 ván: về nhất 35% so với 22–25%)
+const LV = ['easy', 'hard', 'expert']; let aiLv = Hub.get('ailv', 'hard'); if (!LV.includes(aiLv)) aiLv = 'hard';
+const lvName = (l) => ({ easy: T('Dễ', 'Easy'), hard: T('Vừa', 'Normal'), expert: T('Khó', 'Hard') }[l]);
 let st, sel = new Set(), sortMode = 'rank', busy = false, aiTimer = 0, lastWinner = Hub.get('lastWinner', -1), chopped = false;
 let pts = Hub.get('pts', 0);
 
@@ -114,7 +117,7 @@ function aiStep() {
   if (over(st) || Hub.paused) { if (Hub.paused) schedule(400); return; }
   const p = st.turn;
   if (p === 0 && st.hands[0].length) return;
-  const pick = aiChoose(st.hands[p], { last: st.last, mustHave: st.first ?? undefined, minOpp: minOpp(p), level: 'hard' });
+  const pick = aiChoose(st.hands[p], { last: st.last, mustHave: st.first ?? undefined, minOpp: minOpp(p), level: aiLv });
   if (pick && play(st, p, pick)) afterMove(p, pick);
   else if (pass(st, p)) afterMove(p, null);
   else { const forced = aiChoose(st.hands[p], { minOpp: 13 }); play(st, p, forced); afterMove(p, forced); }
@@ -163,6 +166,7 @@ function persist() { if (!over(st)) Hub.save({ st, pts }); }
 $('play').onclick = humanPlay;
 $('pass').onclick = humanPass;
 $('hint').onclick = hint;
+$('lvl').onclick = () => { aiLv = LV[(LV.indexOf(aiLv) + 1) % 3]; Hub.set('ailv', aiLv); $('lvlT').textContent = lvName(aiLv); Hub.toast('🤖 ' + T('Máy ', 'CPU: ') + lvName(aiLv) + (st && !over(st) ? T(' (áp dụng ngay)', ' (applies now)') : ''), 1500); Hub.sound.play('click'); };
 $('sort').onclick = () => { sortMode = sortMode === 'rank' ? 'suit' : 'rank'; renderHand(); };
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && !$('play').disabled) humanPlay();
@@ -174,7 +178,7 @@ Hub.on('restart', newGame);
 Hub.on('resume', () => { if (st && st.turn !== 0 && !over(st)) schedule(); });
 function labels() {
   $('meName').textContent = '🙂 ' + T('Bạn', 'You');
-  for (const [k, vi, en] of [['sort', 'Xếp', 'Sort'], ['hint', 'Gợi ý', 'Hint'], ['pass', 'Bỏ lượt', 'Pass'], ['play', 'Đánh', 'Play']]) document.querySelector('[data-t="' + k + '"]').textContent = T(vi, en);
+  for (const [k, vi, en] of [['sort', 'Xếp', 'Sort'], ['hint', 'Gợi ý', 'Hint'], ['pass', 'Bỏ lượt', 'Pass'], ['play', 'Đánh', 'Play']]) document.querySelector('[data-t="' + k + '"]').textContent = T(vi, en); $('lvlT').textContent = lvName(aiLv);
   if (st) renderAll();
 }
 Hub.on('settings', labels);

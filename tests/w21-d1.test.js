@@ -64,3 +64,12 @@ test('ghep-keo: màn nhiệm vụ', () => {
   for (let n = 0; n < 40; n++) { const L = GK.level(n); assert.ok(L.target > 0 && L.moves >= 14); if (L.collect) assert.notEqual(L.collect[0].t, L.collect[1].t); }
   assert.ok(!GK.level(0).ice && !GK.level(0).collect && !GK.level(3).ice);
 });
+
+import * as TL from '../games/tien-len/logic.js';
+test('tien-len: ước lượng số lượt hết bài + máy Khó chọn nước hợp lệ', () => {
+  const c = (r, s = 0) => r * 4 + s;
+  assert.equal(TL.parts([c(0), c(1), c(2)]), 1);           // 3-4-5 là một sảnh
+  assert.equal(TL.parts([c(0), c(0, 1), c(5)]), 2);          // đôi 3 + lẻ 8
+  assert.equal(TL.parts([c(12)]), 0.5);                      // heo tính nửa
+  for (let k = 0; k < 30; k++) { const h = TL.deal()[0]; const m = TL.aiChoose(h, { level: 'expert' }); assert.ok(m && TL.classify(m)); }
+});
