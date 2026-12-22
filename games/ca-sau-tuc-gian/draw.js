@@ -83,7 +83,14 @@ export function waterFx(ctx, W, H, horizon, t, zone) {
 }
 
 // ---------- Cầu gỗ phía dưới ----------
+// w20: cầu gỗ tĩnh → vẽ sẵn vào ảnh rời, mỗi khung chỉ 1 lần drawImage (trước: ~5 dải màu + hàng chục đường vân mỗi khung)
+let dockC = null, dockK = '';
 export function drawDock(ctx, x0, x1, top, H, zone) {
+  const m = ctx.getTransform(), sc = Math.min(2, Math.max(1, Math.abs(m.a))), key = [x0, x1, top, H, zone, sc].join(',');
+  if (dockK !== key) { dockK = key; dockC = dockC || document.createElement('canvas'); dockC.width = Math.ceil((x1 - x0) * sc); dockC.height = Math.ceil((H - top + 8) * sc); const g = dockC.getContext('2d'); g.setTransform(sc, 0, 0, sc, -x0 * sc, -(top - 8) * sc); g.clearRect(x0, top - 8, x1 - x0, H - top + 8); paintDock(g, x0, x1, top, H, zone); }
+  ctx.drawImage(dockC, x0, top - 8, x1 - x0, H - top + 8);
+}
+function paintDock(ctx, x0, x1, top, H, zone) {
   const base = (SCENES[zone] || SCENES[0]).dock, w = x1 - x0;
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(x0, top - 6, w, 8);
   const ph = Math.max(18, (H - top) / 4.2);

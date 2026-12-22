@@ -28,6 +28,7 @@ function pack(r, g, b, a = 255) { return ((a & 255) << 24) | ((b & 255) << 16) |
 function hex(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
 const BASE = { [E.SAND]: '#e6c27a', [E.WATER]: '#2f86e0', [E.STONE]: '#7c7888', [E.WOOD]: '#8a5a33', [E.SMOKE]: '#5a5560', [E.STEAM]: '#d8e4ee', [E.ICE]: '#b8e6ff', [E.PLANT]: '#3fae4a', [E.SEED]: '#c79a5b', [E.OIL]: '#3d2c3e', [E.ACID]: '#8cf03c', [E.POWDER]: '#4a4650', [E.GLASS]: '#a6e8e0', [E.CLOUD]: '#eef2ff', [E.SNOW]: '#f8fbff', [E.ASH]: '#a09a92', [E.SPROUT]: '#5cc85a' };
 const FLOWERS = ['#ff6b9d', '#ffd166', '#c38cff', '#ff8a5c', '#6fc3ff', '#ff5d73'];
+const FL_P = FLOWERS.map((h) => { const [r, g, b] = hex(h); return pack(r, g, b); }), FL_C = pack(255, 230, 120);
 (function buildLUT() {
   for (const k in BASE) {
     const [r, g, b] = hex(BASE[k]), id = +k;
@@ -54,7 +55,7 @@ function render(Wd, t) {
     let c;
     if (ty === E.FIRE) { const k = clamp(L[i] / 40, 0, 1), fl = ((Sh[i] + ph * 37) & 63) / 63; c = pack(255, Math.round(90 + 150 * k * (0.6 + 0.4 * fl)), Math.round(30 * k), 255); }
     else if (ty === E.LAVA) { const fl = (((Sh[i] + ph * 11) & 127) / 127); c = pack(255, Math.round(70 + 80 * fl), 20, 255); }
-    else if (ty === E.FLOWER) { const l = L[i]; c = l === 9 ? pack(255, 230, 120) : (() => { const [r, g, b] = hex(FLOWERS[l % 6]); return pack(r, g, b); })(); }
+    else if (ty === E.FLOWER) { const l = L[i]; c = l === 9 ? FL_C : FL_P[l % 6]; }
     else if (ty === E.WATER) { const w = (Sh[i] + ph * 3) & 255; c = LUT[ty * 256 + w]; }
     else c = LUT[ty * 256 + Sh[i]];
     buf32[i] = c;
@@ -81,8 +82,10 @@ function sandTools() { const s = new Set(START_TOOLS); LEVELS.forEach((L, i) => 
 // ---------- bố cục ----------
 let S;
 function isLand() { return S.W > S.H * 1.05; }
-function panelRect() { const sa = Hub.safe, top = 58 + sa.t; if (isLand()) { const pw = clamp(S.W * 0.28, 170, 250); return { x: S.W - pw - sa.r, y: top, w: pw, h: S.H - top - sa.b }; } const n = Object.keys(tools).length + 0; const cols = S.W > 500 ? 6 : 4, rows = Math.ceil(n / cols); const ph = rows * 52 + 58; return { x: sa.l, y: S.H - ph - sa.b, w: S.W - sa.l - sa.r, h: ph, cols }; }
-function view() { const sa = Hub.safe, top = 58 + sa.t; if (!W || scene !== 'play') return { x: sa.l + 6, y: top, w: S.W - 12 - sa.l - sa.r - (isLand() ? clamp(S.W * 0.28, 170, 250) : 0), h: S.H - top - (isLand() ? 8 : 200) - sa.b }; const p = panelRect(); const ax = sa.l + 6, ay = top, aw = isLand() ? p.x - ax - 6 : S.W - 12 - sa.l - sa.r, ah = isLand() ? S.H - ay - 8 - sa.b : p.y - ay - 6; const sc = Math.min(aw / W.w, ah / W.h); return { x: ax + (aw - W.w * sc) / 2, y: ay + (ah - W.h * sc) / 2, w: W.w * sc, h: W.h * sc, sc }; }
+function sideW() { return clamp(S.W * 0.24, 156, 230); }
+function panelRect() { const sa = Hub.safe; if (isLand()) { const pw = clamp(S.W * 0.26, 166, 250), top = 8 + sa.t; return { x: S.W - pw - sa.r - 6, y: top, w: pw, h: S.H - top - 8 - sa.b }; } const top = 58 + sa.t; const n = Object.keys(tools).length + 0; const cols = S.W > 500 ? 6 : 4, rows = Math.ceil(n / cols); const ph = rows * 52 + 58; return { x: sa.l, y: S.H - ph - sa.b, w: S.W - sa.l - sa.r, h: ph, cols }; }
+// màn ngang: cột trái (tiêu đề, mục tiêu, nút điều khiển) + cột phải (vật liệu) để hộp cát cao trọn màn hình
+function view() { const sa = Hub.safe, land = isLand(), top = land ? 8 + sa.t : 58 + sa.t; if (!W || scene !== 'play') return { x: sa.l + 6, y: top, w: S.W - 12 - sa.l - sa.r - (land ? clamp(S.W * 0.26, 166, 250) + sideW() : 0), h: S.H - top - (land ? 8 : 200) - sa.b }; const p = panelRect(); const ax = land ? sa.l + 6 + sideW() + 8 : sa.l + 6, ay = top, aw = land ? p.x - ax - 8 : S.W - 12 - sa.l - sa.r, ah = land ? S.H - ay - 8 - sa.b : p.y - ay - 6; const sc = Math.min(aw / W.w, ah / W.h); return { x: ax + (aw - W.w * sc) / 2, y: ay + (ah - W.h * sc) / 2, w: W.w * sc, h: W.h * sc, sc }; }
 
 // ---------- vẽ cọ ----------
 const BR = [1, 2, 4, 7];
@@ -160,22 +163,42 @@ function playScreen(ctx, W2, H, dt) {
   if (mode === 'chal') { const g = LEVELS[li].goal; (g.k === 'all' ? g.list : [g]).forEach((gg) => { if (gg.k !== 'zone') return; const [x0, y0, x1, y1] = gg.z; ctx.save(); ctx.setLineDash([6, 5]); ctx.lineDashOffset = -S.t * 12; ctx.strokeStyle = goalOk(gg) ? '#7cf0c4' : '#ffd166'; ctx.lineWidth = 2; ctx.strokeRect(v.x + x0 * v.sc, v.y + y0 * v.sc, (x1 - x0) * v.sc, (y1 - y0) * v.sc); ctx.restore(); ctx.fillStyle = 'rgba(255,209,102,.06)'; ctx.fillRect(v.x + x0 * v.sc, v.y + y0 * v.sc, (x1 - x0) * v.sc, (y1 - y0) * v.sc); if (gg.t === E.PLANT) star(ctx, v.x + (x0 + x1) / 2 * v.sc, v.y + (y0 - 6) * v.sc, 10, '#ffd166'); }); }
   render(W, S.t);
   ctx.imageSmoothingEnabled = false; ctx.drawImage(img, v.x, v.y, v.w, v.h); ctx.imageSmoothingEnabled = true;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9; ctx.filter = 'blur(' + Math.round(v.sc * 2) + 'px)'; ctx.drawImage(light, v.x, v.y, v.w, v.h); ctx.restore(); ctx.filter = 'none';
+  if (W.count[E.FIRE] + W.count[E.LAVA] > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; const gw = v.sc * 3; ctx.drawImage(light, v.x - gw, v.y - gw, v.w + gw * 2, v.h + gw * 2); ctx.drawImage(light, v.x, v.y, v.w, v.h); ctx.restore(); }
+  // viền kính + bóng trong (chiều sâu cho hộp cát)
+  { ctx.save(); const ig = ctx.createLinearGradient(0, v.y, 0, v.y + 26); ig.addColorStop(0, 'rgba(0,0,0,.35)'); ig.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = ig; ctx.fillRect(v.x, v.y, v.w, 26);
+    ctx.strokeStyle = 'rgba(160,200,255,.22)'; ctx.lineWidth = 2; rr(ctx, v.x - 1, v.y - 1, v.w + 2, v.h + 2, 4); ctx.stroke();
+    ctx.globalAlpha = 0.07; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(v.x + v.w * 0.35, v.y); ctx.lineTo(v.x + v.w * 0.12, v.y + v.h); ctx.lineTo(v.x, v.y + v.h); ctx.closePath(); ctx.fill(); ctx.restore(); }
   // con trỏ cọ
   if (!Hub.isTouch && S.mx >= v.x && S.mx <= v.x + v.w && S.my >= v.y && S.my <= v.y + v.h) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(S.mx, S.my, (BR[brush] + 0.5) * v.sc, 0, 7); ctx.stroke(); }
-  // thanh trên
-  const sa = Hub.safe;
-  if (mode === 'chal') topBar(ctx, W2, (li + 1) + '. ' + T(LEVELS[li].vi, LEVELS[li].en), goalText(LEVELS[li].goal));
-  else topBar(ctx, W2, T('Hộp cát tự do', 'Free sandbox'), T('Đã khám phá ', 'Discovered ') + P.found.length + '/' + REACT.length);
-  let bx = W2 - 8 - sa.r - 44;
-  if (S.button('spd', bx, 6 + sa.t, 44, 44, pill('×' + speed, { color: speed > 1 ? '#ffb84a' : '#3b3460', ink: speed > 1 ? '#3a2200' : '#fff', size: 15, r: 22 }))) speed = speed === 1 ? 3 : 1;
-  bx -= 50; if (S.button('pause', bx, 6 + sa.t, 44, 44, pill('', { color: paused ? '#ffb84a' : '#3b3460', icon: paused ? IC.play : (c, x, y, s, k) => { c.fillStyle = k; c.fillRect(x - s * 0.55, y - s * 0.6, s * 0.38, s * 1.2); c.fillRect(x + s * 0.17, y - s * 0.6, s * 0.38, s * 1.2); }, r: 22 }))) paused = !paused;
-  bx -= 50; if (S.button('reset', bx, 6 + sa.t, 44, 44, pill('', { color: '#3b3460', icon: IC.redo, r: 22 }))) { if (mode === 'chal') startLevel(li); else { const [w, h] = [W.w, W.h]; W = makeWorld(w, h, (Math.random() * 1e9) | 0); for (let x = 0; x < w; x++) for (let y = h - 4; y < h; y++) set(W, x, y, E.STONE); } }
-  if (mode === 'sand') { bx -= 50; if (S.button('save', bx, 6 + sa.t, 44, 44, pill('', { color: '#3b3460', icon: (c, x, y, s, k) => { c.strokeStyle = k; c.lineWidth = s * 0.22; rr(c, x - s * 0.7, y - s * 0.7, s * 1.4, s * 1.4, s * 0.2); c.stroke(); c.fillStyle = k; c.fillRect(x - s * 0.35, y - s * 0.7, s * 0.7, s * 0.45); }, r: 22 }))) scene = 'slots'; }
+  // thanh trên (dọc) / cột trái (ngang)
+  const sa = Hub.safe, landL = isLand();
+  const title = mode === 'chal' ? (li + 1) + '. ' + T(LEVELS[li].vi, LEVELS[li].en) : T('Hộp cát tự do', 'Free sandbox');
+  const sub = mode === 'chal' ? goalText(LEVELS[li].goal) : T('Đã khám phá ', 'Discovered ') + P.found.length + '/' + REACT.length;
+  const ctl = [];
+  ctl.push(['spd', () => pill('×' + speed, { color: speed > 1 ? '#ffb84a' : '#3b3460', ink: speed > 1 ? '#3a2200' : '#fff', size: 15, r: 22 }), () => { speed = speed === 1 ? 3 : 1; }]);
+  ctl.push(['pause', () => pill('', { color: paused ? '#ffb84a' : '#3b3460', icon: paused ? IC.play : (c, x, y, s, k) => { c.fillStyle = k; c.fillRect(x - s * 0.55, y - s * 0.6, s * 0.38, s * 1.2); c.fillRect(x + s * 0.17, y - s * 0.6, s * 0.38, s * 1.2); }, r: 22 }), () => { paused = !paused; }]);
+  ctl.push(['reset', () => pill('', { color: '#3b3460', icon: IC.redo, r: 22 }), () => { if (mode === 'chal') startLevel(li); else { const [w, h] = [W.w, W.h]; W = makeWorld(w, h, (Math.random() * 1e9) | 0); for (let x = 0; x < w; x++) for (let y = h - 4; y < h; y++) set(W, x, y, E.STONE); } }]);
+  if (mode === 'sand') ctl.push(['save', () => pill('', { color: '#3b3460', icon: (c, x, y, s, k) => { c.strokeStyle = k; c.lineWidth = s * 0.22; rr(c, x - s * 0.7, y - s * 0.7, s * 1.4, s * 1.4, s * 0.2); c.stroke(); c.fillStyle = k; c.fillRect(x - s * 0.35, y - s * 0.7, s * 0.7, s * 0.45); }, r: 22 }), () => { scene = 'slots'; }]);
+  if (!landL) {
+    topBar(ctx, W2, title, sub);
+    let bx = W2 - 8 - sa.r - 44;
+    for (const [id, mk, fn] of ctl) { if (S.button(id, bx, 6 + sa.t, 44, 44, mk())) fn(); bx -= 50; }
+  } else {
+    const lw = sideW(), lx = sa.l + 6, ly = 8 + sa.t, lh = H - ly - 8 - sa.b;
+    ctx.fillStyle = 'rgba(12,10,26,.82)'; rr(ctx, lx, ly, lw, lh, 18); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1; ctx.stroke();
+    if (S.button('back', lx + 8, ly + 8, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) back();
+    if (mode === 'chal') { const st = won ? won.st : starsFor(); for (let k = 0; k < 3; k++) star(ctx, lx + 70 + k * 22, ly + 30, 8, k < st ? '#ffd166' : 'rgba(255,255,255,.18)'); }
+    const tx = lx + (Hub.isTouch ? 20 : 12), tw = lw - (Hub.isTouch ? 32 : 24); // chừa mép trái cho nút nổi của cổng game trên máy cảm ứng
+    let ty = ly + 66; ty += wrap(ctx, title, tx, ty, 15, '#fff', tw, 1.25, 'left', 900);
+    ty += 4; ty += wrap(ctx, sub, tx, ty, 12, '#ffd98a', tw, 1.3, 'left', 700);
+    if (mode === 'chal' && ty + 60 < ly + lh - 70) { ty += 10; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(tx, ty - 6, tw, 1); wrap(ctx, T(LEVELS[li].hvi, LEVELS[li].hen), tx, ty + 8, 12, 'rgba(232,222,255,.78)', tw, 1.35, 'left', 600); }
+    const n = ctl.length, bsz = Math.min(48, (lw - 16 - (n - 1) * 6) / n), gx = lx + (lw - (n * bsz + (n - 1) * 6)) / 2;
+    ctl.forEach(([id, mk, fn], i) => { if (S.button(id, gx + i * (bsz + 6), ly + lh - bsz - 10, bsz, bsz, mk())) fn(); });
+  }
   // bảng nguyên tố
   const p = panelRect(); ctx.fillStyle = 'rgba(12,10,26,.82)'; rr(ctx, p.x, p.y, p.w, p.h, isLand() ? 0 : 18); ctx.fill();
   const list = Object.keys(tools).map(Number); const land = isLand();
-  const cols = land ? 2 : p.cols, cw = (p.w - 16) / cols, ch = land ? Math.min(52, (p.h - 70) / Math.ceil(list.length / 2) - 4) : 46;
+  const cols = land ? 2 : p.cols, cw = (p.w - 16) / cols, ch = land ? Math.min(56, (p.h - 70) / Math.ceil(list.length / 2) - 4) : 46;
   list.forEach((t, i) => {
     const c = i % cols, r = Math.floor(i / cols), x = p.x + 8 + c * cw, y = p.y + 8 + r * (ch + 4);
     if (S.button('t' + t, x + 2, y, cw - 4, ch, (cx, X, Y, w, h, st) => {
@@ -188,7 +211,7 @@ function playScreen(ctx, W2, H, dt) {
   // cỡ cọ
   const by = land ? p.y + p.h - 54 : p.y + p.h - 50, bw = (p.w - 16) / 4;
   for (let b = 0; b < 4; b++) if (S.button('b' + b, p.x + 8 + b * bw + 2, by, bw - 4, 42, (cx, X, Y, w, h, st) => { rr(cx, X, Y, w, h, 12); cx.fillStyle = brush === b ? '#ffd166' : st.hot ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.07)'; cx.fill(); cx.fillStyle = brush === b ? '#3a2200' : '#fff'; cx.beginPath(); cx.arc(X + w / 2, Y + h / 2, 2.5 + b * 3.2, 0, 7); cx.fill(); })) { brush = b; P.brush = b; P.$save(); }
-  if (mode === 'chal' && !won) { const st = starsFor(); for (let k = 0; k < 3; k++) star(ctx, (land ? p.x + p.w / 2 - 24 : W2 / 2 - 24) + k * 24, (land ? by - 18 : v.y + v.h + 2 - 14), 8, k < st ? '#ffd166' : 'rgba(255,255,255,.18)'); }
+  if (mode === 'chal' && !won && !land) { const st = starsFor(); for (let k = 0; k < 3; k++) star(ctx, W2 / 2 - 24 + k * 24, v.y + v.h + 2 - 14, 8, k < st ? '#ffd166' : 'rgba(255,255,255,.18)'); }
   // thắng
   if (won) winCard(ctx, W2, H);
 }

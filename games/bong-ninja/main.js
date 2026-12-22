@@ -2,7 +2,7 @@
 import { Hub, T, $, clamp, lerp, rand, pick, approach, easeOut, easeBack, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, shade, ui as mkUI, esc, moveBox, fmtTime } from './kit.js';
 import { TS, SOLID, SPK_U, SPK_D, SPK_L, SPK_R, CRUMBLE, WORLDS, PER_WORLD, generate, levelOpts } from './gen.js';
 
-const S = stage({ minW: 360, minH: 300 });
+const S = stage({ minW: 360, minH: 300, phone: { minW: 250, minH: 235 } });
 const ctx = S.ctx;
 const K = keyboard(), GP = gamepads(), F = fx();
 const U = mkUI($('ui'));
@@ -490,7 +490,7 @@ function drawHud() {
   if (P.dashT <= 0 && P.dash < 1 && !P.ground) { /* gợi ý bằng màu khăn */ }
   if (!timing && mode === 'play' && run.l === 0 && run.w === 0 && run.kind === 'camp') {
     const s = Hub.isTouch ? T('Cần trái để chạy · NHẢY · LƯỚT (giữ hướng)', 'Stick to run · JUMP · DASH (hold a direction)') : T('← → chạy · Space nhảy · X lướt (kèm hướng)', '← → run · Space jump · X dash (with direction)');
-    ctx.fillStyle = 'rgba(8,6,18,.6)'; rr(ctx, W / 2 - 170, S.H * 0.3 - 16, 340, 32, 12); ctx.fill(); txt(ctx, s, W / 2, S.H * 0.3, { size: 12, color: '#fff', max: 320 });
+    const bw = Math.min(340, W - 16); ctx.fillStyle = 'rgba(8,6,18,.6)'; rr(ctx, W / 2 - bw / 2, S.H * 0.3 - 16, bw, 32, 12); ctx.fill(); txt(ctx, s, W / 2, S.H * 0.3, { size: 12, color: '#fff', max: bw - 20 });
   }
 }
 function render() {

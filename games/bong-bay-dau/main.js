@@ -16,37 +16,36 @@ function peaks(c, base, h, n, col, snow) {
   if (snow) { c.fillStyle = snow; for (let i = 0; i < n; i++) { const x = i * w, ph = base - h * (0.6 + ((i * 37) % 10) / 25); c.beginPath(); c.moveTo(x + w / 2, ph); c.lineTo(x + w / 2 - w * 0.14, ph + (base - ph) * 0.3); c.lineTo(x + w / 2, ph + (base - ph) * 0.22); c.lineTo(x + w / 2 + w * 0.14, ph + (base - ph) * 0.3); c.fill(); } }
 }
 
-function drawSky(c, a, t, S) {
+// w20: phần tĩnh của bầu trời (dải màu, mặt trời/trăng, đồi núi, thành phố) vẽ sẵn 1 lần cho mỗi đấu trường → mỗi khung chỉ còn mây, mưa, sao lấp lánh
+let skyC = null, skyId = '';
+function skyLayer(a) {
+  if (skyId === a.id && skyC) return skyC;
+  const k = 0.75; skyC = skyC || document.createElement('canvas'); skyC.width = WW * k; skyC.height = WH * k; skyId = a.id;
+  const c = skyC.getContext('2d'); c.setTransform(k, 0, 0, k, 0, 0);
   const g = c.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, a.sky[0]); g.addColorStop(1, a.sky[1]); c.fillStyle = g; c.fillRect(0, 0, WW, WH);
   const id = a.id;
-  if (id === 'meadow') {
-    c.fillStyle = 'rgba(255,244,190,.9)'; c.beginPath(); c.arc(1340, 150, 70, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,244,190,.25)'; c.beginPath(); c.arc(1340, 150, 120, 0, TAU); c.fill();
-    for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v) % (WW + 300)) - 150, y, s, 'rgba(255,255,255,.85)');
-    hills(c, 700, 60, 0.004, 1, '#9be08a'); hills(c, 770, 40, 0.006, 3, '#6cc56b');
-  } else if (id === 'lake') {
-    const sg = c.createRadialGradient(800, 640, 20, 800, 640, 420); sg.addColorStop(0, 'rgba(255,230,140,.95)'); sg.addColorStop(0.25, 'rgba(255,170,90,.5)'); sg.addColorStop(1, 'rgba(255,140,90,0)'); c.fillStyle = sg; c.fillRect(0, 0, WW, WH);
-    c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(800, 650, 90, 0, TAU); c.fill();
-    for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v * 0.6) % (WW + 300)) - 150, y, s * 0.9, 'rgba(255,214,186,.7)');
-    peaks(c, 760, 230, 6, '#c9758a', null); peaks(c, 790, 150, 9, '#9c5a7a', null);
-  } else if (id === 'storm') {
+  if (id === 'meadow') { c.fillStyle = 'rgba(255,244,190,.25)'; c.beginPath(); c.arc(1340, 150, 120, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,244,190,.9)'; c.beginPath(); c.arc(1340, 150, 70, 0, TAU); c.fill(); hills(c, 700, 60, 0.004, 1, '#9be08a'); hills(c, 770, 40, 0.006, 3, '#6cc56b'); }
+  else if (id === 'lake') { const sg = c.createRadialGradient(800, 640, 20, 800, 640, 420); sg.addColorStop(0, 'rgba(255,230,140,.95)'); sg.addColorStop(0.25, 'rgba(255,170,90,.5)'); sg.addColorStop(1, 'rgba(255,140,90,0)'); c.fillStyle = sg; c.fillRect(0, 0, WW, WH); c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(800, 650, 90, 0, TAU); c.fill(); peaks(c, 760, 230, 6, '#c9758a', null); peaks(c, 790, 150, 9, '#9c5a7a', null); }
+  else if (id === 'storm') hills(c, 780, 50, 0.005, 2, '#38446b');
+  else if (id === 'cave') { c.fillStyle = '#1e142c'; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= WW; x += 80) c.lineTo(x, 90 + Math.sin(x * 0.03) * 30); c.lineTo(WW, 0); c.fill(); }
+  else if (id === 'peaks') { c.fillStyle = 'rgba(255,255,240,.9)'; c.beginPath(); c.arc(260, 150, 60, 0, TAU); c.fill(); peaks(c, 780, 360, 5, '#8fb5c9', '#ffffff'); peaks(c, 820, 200, 8, '#6d93a8', '#eef6fb'); }
+  else if (id === 'night') { c.fillStyle = '#fff6d6'; c.beginPath(); c.arc(1320, 150, 54, 0, TAU); c.fill(); c.fillStyle = '#0d0b2b'; c.beginPath(); c.arc(1342, 138, 48, 0, TAU); c.fill(); c.fillStyle = '#1b1640'; for (let i = 0; i < 22; i++) { const w = 50 + (i * 31) % 50, h = 90 + (i * 53) % 160, x = i * 76; c.fillRect(x, 830 - h, w, h); } c.fillStyle = 'rgba(255,214,120,.7)'; for (let i = 0; i < 60; i++) { const x = (i * 76 + (i * 13) % 40) % WW, y = 830 - 30 - (i * 29) % 130; if ((i * 7) % 3) c.fillRect(x, y, 6, 8); } }
+  return skyC;
+}
+function drawSky(c, a, t, S) {
+  c.drawImage(skyLayer(a), 0, 0, WW, WH);
+  const id = a.id;
+  if (id === 'meadow') { for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v) % (WW + 300)) - 150, y, s, 'rgba(255,255,255,.85)'); }
+  else if (id === 'lake') { for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v * 0.6) % (WW + 300)) - 150, y, s * 0.9, 'rgba(255,214,186,.7)'); }
+  else if (id === 'storm') {
     for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v * 1.6) % (WW + 300)) - 150, y - 40, s * 1.4, 'rgba(40,48,80,.8)');
     c.strokeStyle = 'rgba(200,215,255,.22)'; c.lineWidth = 2; c.beginPath();
     for (let i = 0; i < 70; i++) { const x = ((i * 137 + t * 200) % (WW + 200)) - 100, y = ((i * 71 + t * 900) % WH); c.moveTo(x, y); c.lineTo(x - 14, y + 36); } c.stroke();
-    hills(c, 780, 50, 0.005, 2, '#38446b');
   } else if (id === 'cave') {
-    c.fillStyle = '#1e142c'; c.beginPath(); c.moveTo(0, 0); for (let x = 0; x <= WW; x += 80) c.lineTo(x, 90 + Math.sin(x * 0.03) * 30); c.lineTo(WW, 0); c.fill();
     for (let i = 0; i < 9; i++) { const x = 90 + i * 180, gl = 0.5 + 0.5 * Math.sin(t * 2 + i); c.fillStyle = rgba(i % 2 ? '#7cf2c8' : '#c79bff', 0.25 + gl * 0.35); c.beginPath(); c.moveTo(x, 760); c.lineTo(x + 16, 700 - (i % 3) * 30); c.lineTo(x + 32, 760); c.fill(); }
     hills(c, 790, 40, 0.01, 0, '#24182f');
-  } else if (id === 'peaks') {
-    c.fillStyle = 'rgba(255,255,240,.9)'; c.beginPath(); c.arc(260, 150, 60, 0, TAU); c.fill();
-    for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v * (1 + Math.abs(S ? S.wind : 0) / 60)) % (WW + 300)) - 150, y, s, 'rgba(255,255,255,.9)');
-    peaks(c, 780, 360, 5, '#8fb5c9', '#ffffff'); peaks(c, 820, 200, 8, '#6d93a8', '#eef6fb');
-  } else if (id === 'night') {
-    for (let i = 0; i < 90; i++) { const x = (i * 211) % WW, y = (i * 97) % 600, tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.3 + i)); c.fillStyle = 'rgba(255,255,255,' + tw * 0.8 + ')'; c.fillRect(x, y, 2.4, 2.4); }
-    c.fillStyle = '#fff6d6'; c.beginPath(); c.arc(1320, 150, 54, 0, TAU); c.fill(); c.fillStyle = '#0d0b2b'; c.beginPath(); c.arc(1342, 138, 48, 0, TAU); c.fill();
-    c.fillStyle = '#1b1640'; for (let i = 0; i < 22; i++) { const w = 50 + (i * 31) % 50, h = 90 + (i * 53) % 160, x = i * 76; c.fillRect(x, 830 - h, w, h); }
-    c.fillStyle = 'rgba(255,214,120,.7)'; for (let i = 0; i < 60; i++) { const x = (i * 76 + (i * 13) % 40) % WW, y = 830 - 30 - (i * 29) % 130; if ((i * 7) % 3) c.fillRect(x, y, 6, 8); }
-  }
+  } else if (id === 'peaks') { for (const [x, y, s, v] of CLOUDS) cloud(c, ((x + t * v * (1 + Math.abs(S ? S.wind : 0) / 60)) % (WW + 300)) - 150, y, s, 'rgba(255,255,255,.9)'); }
+  else if (id === 'night') { c.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { const x = (i * 211) % WW, y = (i * 97) % 600, tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.3 + i)); if (y > 560 && x % 76 < 60) continue; c.globalAlpha = tw * 0.8; c.fillRect(x, y, 2.4, 2.4); } c.globalAlpha = 1; }
 }
 function drawBottom(c, a, t) {
   if (a.bottom === 'floor') {
@@ -162,7 +161,7 @@ function drawWorld(c, S, t) {
 
 run({
   drawBack: (c, W, Hh, S, m, t, cfg) => { const a = S ? S.a : ARENAS[cfg.arena] || ARENAS[0]; const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, shade(a.sky[0], -0.45)); g.addColorStop(1, shade(a.sky[1], -0.6)); c.fillStyle = g; c.fillRect(0, 0, W, Hh); },
-  world: { w: WW, h: WH }, orient: 'fit', fitWorld: () => ({ w: WW, h: WH }), colors: COL, bg: '#120f26',
+  world: { w: WW, h: WH }, orient: 'fit', fitWorld: () => ({ w: WW, h: WH }), portraitCrop: 0.5, camWrap: true, camFocus: (S) => (S.p[0] ? S.p[0].x : null), colors: COL, bg: '#120f26',
   tag: ['Vỗ cánh bay lên, đáp xuống chọc vỡ bóng của đối thủ!', 'Flap up high and stomp your rival\'s balloons!'],
   hintKeys: ['P1: A D di chuyển · Space/W vỗ cánh  |  P2: ← → · Enter/↑ vỗ cánh', 'P1: A D move · Space/W flap  |  P2: ← → · Enter/↑ flap'],
   hintTouch: ['Kéo bên trái để lượn · chạm nút 🪽 để vỗ cánh (giữ để vỗ liên tục)', 'Drag on the left to steer · tap 🪽 to flap (hold to keep flapping)'],
@@ -187,11 +186,11 @@ run({
     if (r.youWon && m.cfg.arena === 5) r.ach('night');
     if ((s.items0 || 0) >= 5) r.ach('collector');
   },
-  draw: (c, S, t) => {
+  draw: (c, S, t, m, v) => {
     drawWorld(c, S, t);
     if (S.t < 0.1) { /* */ }
     if (S.p[0].pops === 0 && S.p[1].pops === 0 && S.t < 4) { // gợi ý
-      c.globalAlpha = Math.max(0, 1 - S.t / 4); txt(c, T('Đáp từ trên xuống để chọc bóng!', 'Land on balloons from above!'), WW / 2, 150, 40, '#fff', 'center', 900, 'rgba(0,0,0,.5)', 8); c.globalAlpha = 1;
+      c.globalAlpha = Math.max(0, 1 - S.t / 4); const cx = v && v.crop ? WW / 2 + v.camX : WW / 2, sz = v && v.crop ? Math.min(40, (WW - v.crop * 2) * 0.05) : 40; txt(c, T('Đáp từ trên xuống để chọc bóng!', 'Land on balloons from above!'), cx, 150, sz, '#fff', 'center', 900, 'rgba(0,0,0,.5)', 8); c.globalAlpha = 1;
     }
   },
   drawIdle: (c, t, cfg) => { const a = ARENAS[cfg.arena] || ARENAS[0]; drawSky(c, a, t, null); for (const q of a.plats) drawPlat(c, { x: q[0], y: q[1], w: q[2], h: q[3] }, a); drawBottom(c, a, t); critter(c, { i: 0, x: 500 + Math.sin(t) * 40, y: 420 + Math.sin(t * 2) * 30, vx: 0, vy: 0, face: 1, bal: 2, flapAnim: (Math.sin(t * 6) + 1) / 2, squash: 0, inv: 0 }, t, BODYC[0], 0); critter(c, { i: 1, x: 1100 + Math.cos(t) * 40, y: 380 + Math.cos(t * 2) * 30, vx: 0, vy: 0, face: -1, bal: 2, flapAnim: (Math.cos(t * 6) + 1) / 2, squash: 0, inv: 0 }, t, BODYC[1], 1); },

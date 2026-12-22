@@ -6,6 +6,9 @@ export const T = (vi, en) => Hub.t(vi, en);
 export const $ = (id) => document.getElementById(id);
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 export const FONT = '"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif';
+// ---------- Tự cân hiệu năng (w20): độ nét tối đa DPR 2; nếu máy không giữ nổi ~33 khung/giây liên tục thì hạ dần (2 → 1.5 → 1.25) ----------
+export const GOV = { cap: 2, subs: [] };
+(function () { let last = 0, slow = 0, good = 0; const tick = (now) => { requestAnimationFrame(tick); const dt = last ? (now - last) / 1000 : 0; last = now; if (!dt || dt > 0.25 || document.hidden || (window.Hub && window.Hub.paused)) return; if (dt > 0.03) slow += dt; else good += dt; if (good > 5) { slow = Math.max(0, slow - 1); good = 0; } if (slow > 2.5 && GOV.cap > 1.25 && (window.devicePixelRatio || 1) > 1.3) { GOV.cap = GOV.cap > 1.75 ? 1.5 : 1.25; slow = 0; good = 0; for (const f of GOV.subs) try { f(); } catch (e) { /* */ } } }; requestAnimationFrame(tick); })();
 
 // ---------- toán ----------
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -41,18 +44,20 @@ export function stage(opts = {}) {
   const minW = opts.minW || 640, minH = opts.minH || 360, maxW = opts.maxW || 1e9, maxH = opts.maxH || 1e9;
   function resize() {
     const bw = area.clientWidth, bh = area.clientHeight; if (!bw || !bh) return;
-    let k = Math.min(bw / minW, bh / minH);
+    // điện thoại (opts.phone): khung nhìn hẹp hơn → nhân vật, chướng ngại to rõ thay vì tí hon giữa màn
+    const ph = opts.phone && Math.min(bw, bh) < 520 ? opts.phone : null;
+    let k = Math.min(bw / (ph && ph.minW || minW), bh / (ph && ph.minH || minH));
     let W = bw / k, H = bh / k;
     if (W > maxW) W = maxW; if (H > maxH) H = maxH;
     const cw = Math.floor(W * k), ch = Math.floor(H * k);
-    const dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 2, GOV.cap);
     if (cw === S.cssW && ch === S.cssH && dpr === S.dpr) return;
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     Object.assign(S, { W, H, k, dpr, cssW: cw, cssH: ch });
     for (const f of S.subs) f(S);
   }
-  S.resize = resize;
+  S.resize = resize; GOV.subs.push(resize);
   S.onResize = (f) => S.subs.push(f);
   S.begin = () => { ctx.setTransform(S.k * S.dpr, 0, 0, S.k * S.dpr, 0, 0); ctx.imageSmoothingEnabled = true; };
   S.toLocal = (cx, cy) => { const r = cv.getBoundingClientRect(); return [(cx - r.left) / r.width * S.W, (cy - r.top) / r.height * S.H]; };

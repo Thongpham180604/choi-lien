@@ -1,7 +1,7 @@
 // Song Súng Neon – bắn súng hai cần điều khiển trong đấu trường neon. 30 đợt, 6 trùm, vũ khí, nâng cấp giữa đợt, chơi 1 người hoặc 2 người hợp sức.
-import { Hub, T, $, clamp, lerp, rand, irand, pick, approach, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, ui as mkUI, esc, fmt } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, irand, pick, approach, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, ui as mkUI, esc, fmt } from './kit.js';
 
-const S = stage({ minW: 560, minH: 440 });
+const S = stage({ minW: 560, minH: 440, phone: { minW: 420, minH: 340 } });
 const ctx = S.ctx, K = keyboard(), GP = gamepads(), U = mkUI($('ui'));
 const AW = 1500, AH = 1100;
 const TAU = Math.PI * 2;
@@ -551,13 +551,33 @@ function victory() {
 }
 
 // ---------- vẽ ----------
+// ---------- nền vũ trụ (w20): lớp sao + tinh vân vẽ sẵn 1 lần, cuộn thị sai; sàn đấu phát sáng; viền tối quanh màn ----------
+const SPACE = sprite(640, 640, (g, w, h) => {
+  let sd = 7; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  g.fillStyle = '#05040f'; g.fillRect(0, 0, w, h);
+  const neb = [['rgba(120,40,200,.20)', 0.25, 0.3, 260], ['rgba(20,140,220,.16)', 0.75, 0.62, 300], ['rgba(255,60,170,.10)', 0.55, 0.12, 200], ['rgba(40,200,190,.08)', 0.12, 0.86, 220]];
+  for (const [col, fx2, fy, r] of neb) for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h], [w, h], [-w, -h], [w, -h], [-w, h]]) { const x = fx2 * w + ox, y = fy * h + oy, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 260; i++) { const x = R() * w, y = R() * h, b = R(), r = b > 0.97 ? 1.6 : b > 0.85 ? 1.1 : 0.6; g.fillStyle = b > 0.93 ? 'rgba(180,220,255,' + (0.5 + b * 0.5) + ')' : 'rgba(255,255,255,' + (0.25 + b * 0.5) + ')'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); if (b > 0.985) { g.fillStyle = 'rgba(150,200,255,.12)'; g.beginPath(); g.arc(x, y, 5, 0, TAU); g.fill(); } }
+}, 1.5);
+let FLOOR = null, VIG = null;
+function floorGrad() { if (!FLOOR) { FLOOR = ctx.createRadialGradient(AW / 2, AH / 2, 60, AW / 2, AH / 2, Math.max(AW, AH) * 0.7); FLOOR.addColorStop(0, 'rgba(70,40,170,.22)'); FLOOR.addColorStop(0.6, 'rgba(30,20,90,.12)'); FLOOR.addColorStop(1, 'rgba(10,8,30,.05)'); } return FLOOR; }
+S.onResize(() => { VIG = null; });
+function vignette(W, H) {
+  if (!VIG || VIG.w !== W || VIG.h !== H) VIG = sprite(W, H, (g) => { const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,8,.55)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }, 0.5);
+  ctx.drawImage(VIG, 0, 0, W, H);
+}
+function drawSpace(px, py) {
+  const W = S.W, H = S.H, tw = SPACE.w, ox = -(((px % tw) + tw) % tw), oy = -(((py % tw) + tw) % tw);
+  for (let x = ox; x < W; x += tw) for (let y = oy; y < H; y += tw) ctx.drawImage(SPACE, x, y, tw, tw);
+}
 function render() {
   S.begin();
   const W = S.W, H = S.H;
-  ctx.fillStyle = '#05040f'; ctx.fillRect(0, 0, W, H);
-  if (!G) { drawMenuBg(); return; }
+  if (!G) { drawSpace(menuT * 12, menuT * 5); drawMenuBg(); vignette(W, H); return; }
   const c = G.cam, [sx, sy] = F.offset();
+  drawSpace(c.x * 0.18, c.y * 0.18);
   ctx.save(); ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
+  ctx.fillStyle = 'rgba(6,4,20,.3)'; ctx.fillRect(0, 0, AW, AH); ctx.fillStyle = floorGrad(); ctx.fillRect(0, 0, AW, AH);
   drawGrid(c);
   ctx.globalCompositeOperation = 'lighter';
   // viền đấu trường
@@ -576,13 +596,14 @@ function render() {
   F.draw(ctx);
   ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
+  vignette(W, H);
   drawHud();
   F.drawFlash(ctx, W, H);
 }
 function drawGrid(c) {
   const { sp, nx, ny, p } = grid, hw = S.W / 2 / c.z + sp, hh = S.H / 2 / c.z + sp;
   const i0 = Math.max(0, Math.floor((c.x - hw) / sp)), i1 = Math.min(nx - 1, Math.ceil((c.x + hw) / sp)), j0 = Math.max(0, Math.floor((c.y - hh) / sp)), j1 = Math.min(ny - 1, Math.ceil((c.y + hh) / sp));
-  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(90,70,200,.35)';
+  ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(110,90,235,.42)';
   ctx.beginPath();
   for (let j = j0; j <= j1; j++) { for (let i = i0; i <= i1; i++) { const o = (j * nx + i) * 4, x = i * sp + p[o], y = j * sp + p[o + 1]; if (i === i0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } }
   for (let i = i0; i <= i1; i++) { for (let j = j0; j <= j1; j++) { const o = (j * nx + i) * 4, x = i * sp + p[o], y = j * sp + p[o + 1]; if (j === j0) ctx.moveTo(x, y); else ctx.lineTo(x, y); } }

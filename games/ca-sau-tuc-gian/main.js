@@ -25,7 +25,7 @@ let horizon = 60, dockH = 120, hudH = 56;
 function resize() {
   const r = area.getBoundingClientRect();
   if (!r.width || !r.height) return;
-  W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  W = r.width; H = r.height; DPR = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   metrics();
   bg = null;

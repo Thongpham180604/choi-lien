@@ -5,6 +5,9 @@ export const Hub = window.Hub;
 export const T = (vi, en) => Hub.t(vi, en);
 export const EN = () => Hub.lang() === 'en';
 export const FONT = '"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+// ---------- Tự cân hiệu năng (w20): độ nét tối đa DPR 2; nếu máy không giữ nổi ~33 khung/giây liên tục thì hạ dần (2 → 1.5 → 1.25) ----------
+export const GOV = { cap: 2, subs: [] };
+(function () { let last = 0, slow = 0, good = 0; const tick = (now) => { requestAnimationFrame(tick); const dt = last ? (now - last) / 1000 : 0; last = now; if (!dt || dt > 0.25 || document.hidden || (window.Hub && window.Hub.paused)) return; if (dt > 0.03) slow += dt; else good += dt; if (good > 5) { slow = Math.max(0, slow - 1); good = 0; } if (slow > 2.5 && GOV.cap > 1.25 && (window.devicePixelRatio || 1) > 1.3) { GOV.cap = GOV.cap > 1.75 ? 1.5 : 1.25; slow = 0; good = 0; for (const f of GOV.subs) try { f(); } catch (e) { /* */ } } }; requestAnimationFrame(tick); })();
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -62,7 +65,7 @@ export function particles() {
     },
     text(x, y, s, c, size = 18) { ps.push({ x, y, vx: 0, vy: -55, g: 0, life: 1.0, t: 0, c, s, size, shape: 'text' }); },
     ring(x, y, c, r = 30) { ps.push({ x, y, vx: 0, vy: 0, g: 0, life: 0.45, t: 0, c, r, shape: 'ring' }); },
-    update(dt) { for (const p of ps) { p.t += dt; if (p.drag) { p.vx *= Math.exp(-p.drag * dt); p.vy *= Math.exp(-p.drag * dt); } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (p.rot != null) p.rot += p.vr * dt; } ps = ps.filter((p) => p.t < p.life); },
+    update(dt) { for (const p of ps) { p.t += dt; if (p.drag) { p.vx *= Math.exp(-p.drag * dt); p.vy *= Math.exp(-p.drag * dt); } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (p.rot != null) p.rot += p.vr * dt; } let j = 0; for (let i = 0; i < ps.length; i++) if (ps[i].t < ps[i].life) ps[j++] = ps[i]; ps.length = j; },
     draw(ctx) {
       for (const p of ps) {
         const k = p.t / p.life; ctx.globalAlpha = Math.max(0, 1 - k * k);
@@ -138,14 +141,14 @@ export function app(h) {
   const S = { W: 300, H: 500, dpr: 1, t: 0, shake: 0, ctx, cv, pointers: new Map(), mx: -1, my: -1, hover: null };
   function resize() {
     const r = area.getBoundingClientRect(); const cw = Math.max(200, Math.floor(r.width)), ch = Math.max(200, Math.floor(r.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, GOV.cap);
     // màn lớn (iPad, máy tính): phóng cả giao diện lên (u > 1) để nút, chữ, bàn chơi to rõ thay vì nhỏ giữa khoảng trống
     const u = clamp(Math.min(cw, ch) / 560, 1, 1.45); S.ui = u;
     const W = cw / u, H = ch / u;
     S.W = W; S.H = H; S.dpr = dpr * u; cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     h.resize && h.resize(W, H);
   }
-  new ResizeObserver(resize).observe(area); addEventListener('resize', resize); resize();
+  new ResizeObserver(resize).observe(area); addEventListener('resize', resize); GOV.subs.push(resize); resize();
   // nút immediate-mode
   let btns = [], nextBtns = [], pressed = null; const clicked = new Set();
   S.button = function (id, x, y, w, h2, draw, opts = {}) {
