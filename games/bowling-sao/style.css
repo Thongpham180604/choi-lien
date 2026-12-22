@@ -12,3 +12,5 @@
 @media (min-width: 900px) and (min-height: 740px) { .k-scr { zoom: 1.15; } }
 @media (min-width: 1200px) and (min-height: 870px) { .k-scr { zoom: 1.3; } }
 @media (max-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 1000px) { .k-scr { zoom: 1.2; } }
+/* [w22] 5 thẻ (có 🌐 Online): màn hẹp xếp 2 hàng để chữ không bị cắt */
+@media (max-width: 560px) { #tabs { flex-wrap: wrap; } #tabs button { flex: 1 1 30%; } }

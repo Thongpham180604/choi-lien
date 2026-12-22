@@ -59,3 +59,19 @@ h2 { margin: 4px 0; font-size: 1.3rem; }
 .ans button.gone { opacity: .25; }
 .bclock { text-align: center; font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .bclock.low { color: #d9578a; animation: shake .5s infinite; }
+/* [w22] Đấu online */
+.nlobby h2 { text-align: center; } .ncode { letter-spacing: .12em; color: var(--primary); }
+.nlobby > p { text-align: center; margin: -6px 0 0; }
+.nplayers { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.np { background: var(--surface); border: 2px solid var(--surface-2); border-radius: 18px; padding: 10px; display: grid; justify-items: center; gap: 2px; box-shadow: var(--shadow); }
+.np.me { border-color: var(--primary); } .np .av { font-size: 2rem; } .np small { color: var(--muted); font-weight: 700; } .np em { font-style: normal; font-weight: 800; }
+.nh { margin: 4px 0 -4px; font-size: 1rem; }
+.topics.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } .topics.small .topic { min-height: 56px; font-size: .9rem; } .topics.small .topic span { font-size: 1.2rem; }
+.topic:disabled { opacity: .55; } .topic[aria-pressed="true"]:disabled { opacity: 1; }
+.nleave { justify-self: center; }
+.nchips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.nchip { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border: 2px solid var(--surface-2); border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: .88rem; position: relative; }
+.nchip.me { border-color: var(--primary); } .nchip.gone { opacity: .45; } .nchip i { font-style: normal; } .nchip b { color: var(--primary); }
+.nchip em { font-style: normal; color: #2f9e6a; }
+.ans button.picked { border-color: var(--primary); }
+.ans button { position: relative; } .ans button .who { font-style: normal; margin-left: auto; letter-spacing: 2px; }

@@ -21,7 +21,7 @@
     2,
     3,
     4
-  ],
+  ], "online": true,
   "featured": false,
   "order": 48,
   "added": "2026-12-17",
@@ -48,8 +48,8 @@
       "name_en": "4 players"
     }
   ],
-  "help": "Chạm xúc xắc để tung. Tung được 1 hoặc 6 mới đưa ngựa ra khỏi chuồng. Tung 6 được tung thêm lượt.\n\nChạm ngựa sáng lên để đi. Đi vào đúng ô có ngựa đối thủ sẽ đá nó về chuồng và được thêm lượt; ô có ngôi sao là ô an toàn. Đi đủ một vòng rồi vào đường về đích màu của mình. Ai đưa cả 4 ngựa về đích trước thắng.",
-  "help_en": "Tap the die to roll. A 1 or 6 brings a horse out of the stable. A 6 rolls again.\n\nTap a glowing horse to move it. Landing on a rival sends it home and gives you another roll; star squares are safe. Go once round the board, then up your coloured home lane. First to bring all four horses home wins.",
+  "help": "Chạm xúc xắc để tung. Tung được 1 hoặc 6 mới đưa ngựa ra khỏi chuồng. Tung 6 được tung thêm lượt.\n\nChạm ngựa sáng lên để đi. Đi vào đúng ô có ngựa đối thủ sẽ đá nó về chuồng và được thêm lượt; ô có ngôi sao là ô an toàn. Đi đủ một vòng rồi vào đường về đích màu của mình. Ai đưa cả 4 ngựa về đích trước thắng.\n\n🌐 Online: chọn “🌐 Online” để chơi 2–4 người, mỗi người một máy (mời bằng mã phòng hoặc link). 2 người: Đỏ và Vàng; 3 người: thêm Xanh lá, màu trống do máy đi.",
+  "help_en": "Tap the die to roll. A 1 or 6 brings a horse out of the stable. A 6 rolls again.\n\nTap a glowing horse to move it. Landing on a rival sends it home and gives you another roll; star squares are safe. Go once round the board, then up your coloured home lane. First to bring all four horses home wins.\n\n🌐 Online: pick “🌐 Online” for 2–4 players on their own devices (invite by room code or link). 2 players: Red and Yellow; with 3, Green joins and the empty colour is a CPU.",
   "controls": {
     "keyboard": "Space tung xúc xắc · 1–4 chọn ngựa",
     "keyboard_en": "Space to roll · 1–4 to pick a horse",
