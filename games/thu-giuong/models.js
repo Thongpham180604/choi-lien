@@ -300,6 +300,8 @@ const ITEM_BUILD = {
   },
   shield(V, it, team) {
     const tc = C(TEAMS[team].col);
+    if (it && it.id === 'shield2') { shieldTower(V, tc); return; } // [gear2]
+    if (it && it.id === 'shield3') { shieldThorn(V, tc); return; }
     for (let y = -9; y <= 8; y++) { const w = y > -3 ? 7 : 7 - Math.round((-3 - y) * 0.9); for (let x = -w; x < w; x++) {
       const rim = x === -w || x === w - 1 || y === 8 || (y < -2 && (x === -w + 1 || x === w - 2) && false) || y === -9 + Math.max(0, 0);
       const bot = y === -9 || (w < 7 && (x <= -w || x >= w - 1));
@@ -483,6 +485,73 @@ Object.assign(ITEM_BUILD, {
   gem_crys(V) { gemV(V, '#e0fcff', '#5ee9ff', '#1a8aa8', 1.25); },
   gem_em(V) { gemV(V, '#b8ffd0', '#38e07b', '#14904a', 0.85); },
   hawk(V) { buildHawkVox(V, 1, true); },
+  // ================= [gear2] vũ khí / đồ mới =================
+  lance(V, it, team) {
+    const tc = C(TEAMS[team] ? TEAMS[team].col : '#e5484d');
+    V.box(-1, -9, -1, 0, 0, 0, (x, y) => (y === -9 ? '#e0b040' : wrapAt(y))); // cán nắm
+    cyl(V, 0, 0, 1, 2, 3.4, (x, y, z, d) => (d > 0.78 ? '#e0b040' : y === 2 ? '#c9d1da' : '#9aa4b0')); // chắn tay hình phễu
+    cyl(V, 0, 0, 3, 3, 2.6, () => '#c9d1da');
+    for (let y = 4; y <= 27; y++) { const r = Math.max(0.75, 2.4 * (1 - (y - 4) / 25) + 0.35); cyl(V, 0, 0, y, y, r, (x, yy, z) => { const a = Math.atan2(z + 0.5, x + 0.5) + y * 0.45; return Math.sin(a * 2) > 0.3 ? kc(tc, y > 22 ? 1.15 : 1) : (y > 22 ? '#f2f6fa' : '#e8e2d4'); }); }
+    V.set(-1, 28, -1, '#ffffff');
+  },
+  whip(V) {
+    handle(V, -7, 1, (y) => (y & 1 ? '#3a2416' : '#5a3a22')); V.box(-1, -8, -1, 0, -8, 0, '#c08a24'); V.box(-2, 2, -2, 1, 2, 1, '#9aa4b0');
+    // xích uốn chữ S về phía +Y rồi cong về +X, đuôi là móc thép
+    for (let k = 0; k < 18; k++) { const t = k / 17; const x = Math.round(Math.sin(t * Math.PI * 1.6) * 3.2 + t * 4), y = 3 + Math.round(t * 16); V.set(x, y, k & 1 ? -1 : 0, k & 1 ? '#c9d1da' : '#8a929c'); V.set(x - (k & 1), y, k & 1 ? 0 : -1, '#aab2bc'); }
+    V.box(7, 19, -1, 8, 20, 0, '#f2f6fa'); V.set(9, 21, -1, '#ffffff'); V.set(8, 21, 0, '#c9d1da');
+  },
+  fang(V) {
+    V.box(-1, -6, -1, 0, -6, 0, '#5a1018'); V.set(-1, -7, -1, '#ff3b52');
+    V.box(-1, -5, -1, 0, 1, 0, (x, y) => (y & 1 ? '#2a1418' : '#4a1a22'));
+    V.box(-4, 2, -1, 3, 2, 0, (x) => (Math.abs(x + 0.5) > 2.5 ? '#ff3b52' : '#3a1218')); V.set(-5, 3, -1, '#c0182e'); V.set(4, 3, 0, '#c0182e'); V.set(-1, 2, -2, '#ff6a7a'); V.set(0, 2, 1, '#ff6a7a');
+    const L = 18;
+    for (let y = 3; y <= L; y++) { const t = (y - 3) / (L - 3), off = Math.round(t * t * 1.5); for (let x = -2; x <= 1; x++) for (let z = -1; z <= 0; z++) { if (y > L - 3 && x < -1 + (y - L + 3)) continue; V.set(x + off, y, z, x === 1 ? '#ffd8dc' : x === -2 ? '#7a0c18' : (y % 4 === 0 ? '#e02a40' : '#b8142a')); } }
+    for (let y = 5; y < L - 2; y += 3) V.set(-3 + Math.round(((y - 3) / (L - 3)) ** 2 * 1.5), y, -1, '#f4f0e8'); // răng nanh dọc sống
+    V.set(2, L, -1, '#ffffff'); V.set(2, L, 0, '#ffe8ea');
+  },
+  repeater(V, it) {
+    ITEM_BUILD.xbow(V, it);
+    V.box(-2, -2, 2, 1, 5, 4, (x, y, z) => (y === 5 || x === -2 || x === 1 ? '#3a3e46' : z === 4 ? '#5a606c' : '#4a4e56')); // hộp băng đạn
+    for (const x of [-1, 0]) { V.set(x, 6, 3, '#e9eef4'); V.set(x, 7, 3, '#ffffff'); }
+    V.box(-3, -6, -2, -3, -4, -2, '#e0b040'); V.set(-4, -5, -2, '#f2d070'); // tay quay nạp
+  },
+  knife(V) {
+    for (let i = 0; i < 8; i++) { const an = i / 8 * Math.PI * 2; V.set(Math.round(Math.cos(an) * 1.6 - 0.5), -7 + Math.round(Math.sin(an) * 1.6), 0, '#c9d1da'); }
+    V.box(-1, -5, -1, 0, -1, 0, (x, y) => (y & 1 ? '#2a2d34' : '#7a2430'));
+    V.box(-2, 0, -1, 1, 0, 0, '#5f6873');
+    const W = [2, 2, 2, 1, 1, 1, 0]; W.forEach((w, i) => { const y = 1 + i; if (!w) { V.set(-1, y, -1, STEEL.lite); V.set(0, y, 0, STEEL.lite); return; } for (let x = -w; x < w; x++) for (let z = -1; z <= 0; z++) V.set(x, y, z, x === -w ? STEEL.lite : x === w - 1 ? STEEL.mid : STEEL.base); });
+  },
+  taxe(V) {
+    handle(V, -4, 8); V.box(-1, -5, -1, 0, -5, 0, '#c02a2a');
+    const prof = [[1, 2], [2, 2], [3, 3], [4, 3]]; for (const [x, h] of prof) for (let y = 7 - h; y <= 7 + h; y++) V.box(x, y, -1, x, y, 0, x === 4 ? STEEL.lite : x === 3 ? STEEL.base : STEEL.mid);
+    V.box(-2, 6, -1, -2, 8, 0, STEEL.dark); V.box(-1, 5, -2, 0, 9, 1, (x, y) => (y & 1 ? '#3e2614' : STEEL.dark)); V.set(-1, 9, -1, '#c02a2a');
+  },
+  web(V) {
+    sphere(V, 0, 0, 0, 3.4, (x, y, z, d) => (hsh(x, y, z) > 0.62 && d > 0.6 ? null : d > 0.8 ? '#f4f4f0' : (x + y + z) & 1 ? '#dcdcd6' : '#ffffff'));
+    for (const [dx, dy, dz] of [[4, 1, 0], [-4, 0, 1], [0, 4, 0], [1, -4, 0], [0, 1, 4], [0, 0, -4]]) { V.set(dx, dy, dz, '#ffffff'); V.set(Math.round(dx * 1.3), Math.round(dy * 1.3), Math.round(dz * 1.3), '#e8e8e2'); }
+    V.set(0, 0, -5, '#3a2a40'); V.set(1, 0, -5, '#3a2a40'); V.set(0, 1, -5, '#ff3b3b'); // nhện nhỏ
+  },
+  golemkit(V, it, team) { buildGolemVox(V, team, 'all', 1); },
+  recall(V) {
+    for (let y = -5; y <= 5; y++) for (let x = -4; x <= 4; x++) for (let z = -2; z <= 1; z++) { const d = Math.abs(x + 0.5) * 1.1 + Math.abs(y) * 0.8 + Math.abs(z + 0.5) * 1.6; if (d <= 4.6) V.set(x, y, z, d < 1.8 ? '#eafff4' : (x + y) > 1 ? '#2fbf8a' : d < 3.2 ? '#7cf2c4' : '#44d8a2'); }
+    for (let a = 0; a < 18; a++) { const an = a / 18 * Math.PI * 2; V.set(Math.round(Math.cos(an) * 4.6 - 0.5), Math.round(Math.sin(an) * 5.6), 0, a & 1 ? '#e0b040' : '#f2d070'); }
+    V.box(-1, 6, -1, 0, 7, 0, '#e0b040'); V.set(-1, 8, -1, '#f2d070');
+  },
+  compass(V) {
+    for (let y = -6; y <= 5; y++) for (let x = -6; x <= 5; x++) { const d = Math.hypot(x + 0.5, y + 0.5); if (d > 6.2) continue; V.set(x, y, 0, d > 5.2 ? '#b8862a' : '#e0b040'); if (d <= 5.2) V.set(x, y, 1, d > 4.6 ? '#c08a24' : ((x === -1 || x === 0) && Math.abs(y + 0.5) > 3.8) || ((y === -1 || y === 0) && Math.abs(x + 0.5) > 3.8) ? '#3a2a14' : '#f4ecd8'); }
+    for (let k = 0; k <= 4; k++) { V.set(-1 + (k > 2 ? 0 : 0), k, 2, '#e5484d'); V.set(0, k, 2, '#c0182e'); V.set(-1, -k - 1, 2, '#3a3e46'); V.set(0, -k - 1, 2, '#5a606c'); }
+    V.set(-1, 0, 3, '#f2d070'); V.box(-1, 6, 0, 0, 7, 0, '#b8862a');
+  },
+  milk(V) {
+    cyl(V, 0, 0, -5, 2, 3.0, (x, y, z, d) => (d > 0.8 ? (y > 0 ? '#e8f4ff' : '#f6f6f0') : y > 0 ? '#eef6ff' : (x < 0 && z < 0 ? '#ffffff' : '#f2f0e6')));
+    cyl(V, 0, 0, 3, 4, 1.6, () => '#e8f4ff'); cyl(V, 0, 0, 5, 6, 1.9, (x, y) => (y === 6 ? '#7fd8ff' : '#3d8bff'));
+    V.box(-3, -2, -3, 2, -1, -3, '#3d8bff'); V.set(-1, -1, -4, '#ffffff'); V.set(0, -2, -4, '#ffffff'); // nhãn
+  },
+  boots(V, it) {
+    const c = C(it && it.col ? it.col : '#8a5a34'), d = kc(c, 0.7), l = kc(c, 1.15);
+    for (const ox of [-5, 2]) { V.box(ox, -6, -1, ox + 3, 3, 2, (x, y, z) => (y === 3 ? l : z === -1 ? kc(c, 0.92) : c)); V.box(ox, -6, -5, ox + 3, -3, -2, (x, y, z) => (y === -3 ? l : c)); V.box(ox, -7, -5, ox + 3, -7, 2, '#2a2d34');
+      if (it && it.boots === 1) { V.set(ox - 1, 2, 0, '#ffffff'); V.set(ox - 2, 3, 0, '#e8f4ff'); V.set(ox - 2, 1, 1, '#ffffff'); } else { V.box(ox, -5, 3, ox + 3, -4, 3, '#9aa4b0'); V.set(ox + 1, 0, -2, d); } }
+  },
 });
 function ingot(V, a, b, c) { for (let y = 0; y < 4; y++) { const s = 3 - y; for (let x = -6 + (y > 0 ? 1 : 0); x <= 5 - (y > 0 ? 1 : 0); x++) for (let z = -3 + (y >> 1); z <= 2 - (y >> 1); z++) V.set(x, y - 2, z, y === 3 ? a : (z === -3 + (y >> 1)) ? b : c); void s; } }
 function gemV(V, a, b, c, st) { for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) for (let z = -2; z <= 1; z++) { const d = Math.abs(x + 0.5) * st + Math.abs(y) * (2 - st) * 0.8 + Math.abs(z + 0.5) * 1.2; if (d < 5.2) V.set(x, y, z, d > 4.2 ? c : (x < 0 && y > 0) ? a : b); } }
@@ -510,6 +579,34 @@ function buildHawkVox(V, team, all, part) {
   }
   for (const sd of [-1, 1]) if (all || part === (sd < 0 ? 'wingL' : 'wingR')) for (let i = 0; i < 8; i++) { const x = sd < 0 ? -2 - i : 1 + i; const ln = 3 - Math.floor(i / 3); for (let z = -1; z < -1 + ln + (i < 3 ? 1 : 0); z++) V.set(x, Math.round(i * 0.25), z, i > 5 ? '#3e2614' : (i + z) & 1 ? wing : '#7c5030'); }
 }
+// [gear2] khiên tháp sắt: chữ nhật cao, đinh tán, dải màu đội
+function shieldTower(V, tc) {
+  for (let y = -12; y <= 11; y++) for (let x = -7; x < 7; x++) {
+    const rim = x === -7 || x === 6 || y === -12 || y === 11, rivet = (Math.abs(x + 0.5) === 5.5 && (y % 5 === 0)) || (Math.abs(y + 0.5) > 10 && (x & 1));
+    const band = y >= -2 && y <= 2; const col = rim ? '#7a828c' : rivet ? '#f2f6fa' : band ? tc : ((x + y * 3) % 7 === 0 ? '#8a929c' : '#a8b0ba');
+    V.set(x, y, 0, kc(col, 0.85)); V.set(x, y, 1, col); if (rim) V.set(x, y, 2, '#c9d1da');
+  }
+  V.box(-2, -1, 2, 1, 2, 3, '#e0b040'); V.box(-1, 0, 4, 0, 1, 4, '#f2d070'); V.box(-3, -2, -2, 2, 0, -2, '#3a2a1e'); V.box(-3, -2, -1, -3, 0, -1, '#3a2a1e'); V.box(2, -2, -1, 2, 0, -1, '#3a2a1e');
+}
+// [gear2] khiên gai: tròn nhỏ, gai thép phía trước
+function shieldThorn(V, tc) {
+  for (let y = -7; y <= 6; y++) for (let x = -7; x <= 6; x++) { const d = Math.hypot(x + 0.5, y + 0.5); if (d > 6.9) continue; const col = d > 5.8 ? '#5f6873' : d < 2 ? '#c9d1da' : ((Math.round(Math.atan2(y + 0.5, x + 0.5) * 2.5) & 1) ? tc : kc(tc, 0.7)); V.set(x, y, 0, kc(col, 0.85)); V.set(x, y, 1, col); }
+  for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2, x = Math.round(Math.cos(an) * 4.3 - 0.5), y = Math.round(Math.sin(an) * 4.3 - 0.5); V.set(x, y, 2, '#c9d1da'); V.set(x, y, 3, '#f2f6fa'); }
+  V.box(-1, -1, 2, 0, 0, 3, '#c9d1da'); V.box(-1, -1, 4, 0, 0, 5, '#e8eef4'); V.set(-1, -1, 6, '#ffffff');
+  V.box(-3, -1, -1, 2, 0, -1, '#3a2a1e');
+}
+// [gear2] người đá canh: thân (chân + mình + đầu) và cánh tay riêng để vung; part: 'all' | 'body' | 'arm'
+function buildGolemVox(V, team, part, mini) {
+  const tc = C(TEAMS[team] ? TEAMS[team].col : '#e5484d'); const st = (x, y, z) => { const h = hsh(x, y, z); return h > 0.86 ? '#5c8a3a' : h > 0.6 ? '#8a8a84' : h > 0.3 ? '#9c9a92' : '#aaa79e'; };
+  if (part === 'all' || part === 'body') {
+    for (const ox of [-4, 1]) V.box(ox, 0, -2, ox + 2, 7, 1, (x, y, z) => (y === 0 ? '#5a5650' : st(x, y, z)));
+    V.box(-6, 8, -3, 5, 17, 2, (x, y, z) => (y === 13 && z === -3 ? tc : (y === 12 || y === 14) && z === -3 && Math.abs(x + 0.5) < 4 ? kc(tc, 0.75) : st(x, y, z)));
+    V.box(-3, 18, -3, 2, 23, 2, (x, y, z) => st(x, y, z)); V.box(-2, 20, -4, -1, 20, -4, '#7cf2ff'); V.box(0, 20, -4, 1, 20, -4, '#7cf2ff'); V.box(-1, 18, -4, 0, 19, -4, '#6a665e'); // mắt sáng, mũi
+    if (part === 'all') for (const ox of [-9, 6]) V.box(ox, 5, -2, ox + 2, 17, 1, (x, y, z) => (y < 7 ? '#6a665e' : st(x, y, z)));
+  }
+  if (part === 'arm') V.box(-1, -12, -2, 1, 0, 1, (x, y, z) => (y < -10 ? '#6a665e' : y === -6 ? tc : st(x, y, z)));
+  void mini;
+}
 // mô hình thiết bị đặt trên bản đồ (tháp canh, bệ phóng, bẫy keo, ưng) – vẽ bởi gear.js
 export function buildGearMeshes(team) {
   const m = (f, sc = PX) => { const V = new Vox(); f(V); return V.mesh(sc, 0.06); };
@@ -517,6 +614,8 @@ export function buildGearMeshes(team) {
     tBase: m((V) => buildTurretVox(V, team, false, 'base'), 1 / 12), tHead: m((V) => buildTurretVox(V, team, false, 'head'), 1 / 12),
     pad: m((V) => { cyl(V, 0, 0, 0, 1, 7.4, (x, y, z, d) => (d > 0.88 ? '#2a2d34' : y === 1 ? (((Math.round(Math.hypot(x + 0.5, z + 0.5) * 1.2)) & 1) ? '#3fcf6e' : '#2c8a4a') : '#3e434d')); for (let k = 0; k < 3; k++) for (let x = -3; x <= 2; x++) V.set(x, 2, 2 - k * 3 - Math.round(Math.abs(x + 0.5) * 0.9), '#eafff0'); for (let a = 0; a < 6; a++) { const an = a / 6 * Math.PI * 2; V.set(Math.round(Math.cos(an) * 6), 2, Math.round(Math.sin(an) * 6), TEAMS[team].col); } }, 1 / 16),
     glue: m((V) => { for (let x = -7; x <= 6; x++) for (let z = -7; z <= 6; z++) { const d = Math.hypot(x + 0.5, z + 0.5) + Math.sin(Math.atan2(z, x) * 5) * 0.8; if (d < 6.2) V.set(x, 0, z, d > 4.8 ? '#d8a820' : '#f5c728'); if (d < 2.5 && (x + z) & 1) V.set(x, 1, z, '#ffe070'); } }, 1 / 16),
+    gBody: m((V) => buildGolemVox(V, team, 'body'), 1 / 12), gArm: m((V) => buildGolemVox(V, team, 'arm'), 1 / 12),
+    web: m((V) => { for (let x = -7; x <= 6; x++) for (let z = -7; z <= 6; z++) { const d = Math.hypot(x + 0.5, z + 0.5), a = Math.atan2(z + 0.5, x + 0.5); const spoke = Math.abs(Math.sin(a * 4)) < 0.16, ring = Math.abs(d - 2.2) < 0.45 || Math.abs(d - 4.4) < 0.45 || Math.abs(d - 6.3) < 0.4; if (d < 6.9 && (spoke || ring)) V.set(x, 0, z, ring && spoke ? '#ffffff' : '#e6e6e0'); } }, 1 / 14),
     hBody: m((V) => buildHawkVox(V, team, false, 'body'), 1 / 14), hWingL: m((V) => buildHawkVox(V, team, false, 'wingL'), 1 / 14), hWingR: m((V) => buildHawkVox(V, team, false, 'wingR'), 1 / 14),
   };
 }

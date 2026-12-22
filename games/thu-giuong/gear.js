@@ -2,9 +2,10 @@
 // mây khói, khối băng quanh người bị đóng băng, bóng mờ chỗ đặt thiết bị; lớp 2D: loá mắt, mù, ống ngắm, thanh máu tháp canh.
 import { ITEMS, TEAMS } from './data.js';
 import { buildGearMeshes, buildDome } from './models.js';
-import { m4, trs } from './math.js';
+import { m4, trs, angDiff } from './math.js';
 
 const T4 = [0, 0, 0, 0];
+const PSC = { trident: 0.62, javelin: 0.8, boomer: 0.85, knife: 0.62, taxe: 0.75, web: 0.85 }; // tỉ lệ mô hình đạn bay
 const hsh = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 function gearOf(S, r) {
   if (S.__gear && S.__gear.r === r) return S.__gear;
@@ -44,7 +45,7 @@ export function drawGear(app, v, alpha, cam) {
   for (const s of g.projs) {
     if (s.type === 'tbolt') { r.model({ emis: 1, tint: [1, 0.85, 0.35, 0.8] }); alignY(M, s.x, s.y, s.z, s.vx, s.vy, s.vz, 1, 0); M[0] *= 0.09; M[1] *= 0.09; M[2] *= 0.09; M[4] *= 0.45; M[5] *= 0.45; M[6] *= 0.45; M[8] *= 0.09; M[9] *= 0.09; M[10] *= 0.09; r.draw(S.unit, M, r.atlas); r.model({ emis: 0, tint: T4 }); continue; }
     if (!s.mdl) continue;
-    const it = ITEMS[s.mdl]; const sc = (s.sc || 1) * (s.mdl === 'trident' ? 0.62 : s.mdl === 'javelin' ? 0.8 : s.mdl === 'boomer' ? 0.85 : 1);
+    const it = ITEMS[s.mdl]; const sc = (s.sc || 1) * (PSC[s.mdl] || 1);
     if (it && it.glow) r.model({ emis: it.glow });
     if (s.align || (s.type === 'trident' && !s.ret)) alignY(M, s.x, s.y, s.z, s.vx, s.vy, s.vz, sc, 0);
     else if (s.type === 'boomer' || s.type === 'trident') { trs(M, s.x, s.y, s.z, t * 18, Math.PI / 2, 0, sc, sc, sc); }
@@ -70,6 +71,14 @@ export function drawGear(app, v, alpha, cam) {
       const b = e.fire > 0 ? 1 + Math.sin((0.35 - e.fire) / 0.35 * Math.PI) * 0.6 : 1 + Math.sin(t * 4) * 0.04;
       r.model({ tint: hurt ? [1, 0.2, 0.15, hurt] : T4, emis: 0.15 }); trs(M, e.x, e.y + 0.01, e.z, t * 0.5, 0, 0, 1, b, 1); r.draw(tm.pad, M, r.atlas); r.model({ emis: 0, tint: T4 });
       if (Math.random() < 0.08) S.burst(e.x + (Math.random() - 0.5) * 0.6, e.y + 0.2, e.z + (Math.random() - 0.5) * 0.6, [0.6, 1, 0.7], 1, 0.3, 0.05, -1.2, 0.6, true);
+    } else if (e.kind === 'golem') { // [gear2] người đá canh: thân + 2 tay (bước đi đung đưa, đấm = giơ tay ra trước)
+      const blink = e.life < 5 && Math.floor(t * 6) % 2 === 0; r.model({ tint: hurt ? [1, 0.2, 0.15, hurt] : blink ? [1, 1, 1, 0.35] : T4 });
+      const dd = e._lx == null ? 0 : Math.hypot(e.x - e._lx, e.z - e._lz); e._lx = e.x; e._lz = e.z; e._wt = (e._wt || 0) + Math.min(dd, 0.3); e._mv = (e._mv || 0) + ((dd > 0.004 ? 1 : 0) - (e._mv || 0)) * 0.15;
+      const sw = Math.sin(e._wt * 3.2) * 0.55 * e._mv, pf = e.fire > 0 ? Math.sin(Math.min(1, (0.45 - e.fire) / 0.3) * Math.PI * 0.5) : 0, bob = Math.abs(Math.sin(e._wt * 3.2)) * 0.04 * e._mv;
+      trs(M, e.x, e.y + bob, e.z, e.yaw, 0, Math.sin(e._wt * 3.2) * 0.04 * e._mv, 1, 1, 1); r.draw(tm.gBody, M, r.atlas);
+      const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
+      for (const [ox, sd] of [[-8 / 12, -1], [7 / 12, 1]]) { const oz = -0.5 / 12; trs(M, e.x + ox * cy + oz * sy, e.y + bob + 17.4 / 12, e.z - ox * sy + oz * cy, e.yaw, sd * sw + pf * 1.9, -sd * 0.06, 1, 1, 1); r.draw(tm.gArm, M, r.atlas); }
+      r.model({ tint: T4 });
     } else if (e.kind === 'hawk') {
       const yaw = Math.atan2(-e.vx, -e.vz), flap = Math.sin(t * (e.st === 'dive' ? 22 : 9) + e.x) * (e.st === 'dive' ? 0.25 : 0.6), bank = e.st === 'dive' ? -0.5 : 0.15;
       trs(M, e.x, e.y, e.z, yaw, bank * 0.6, 0, 1, 1, 1); r.draw(tm.hBody, M, r.atlas);
@@ -80,7 +89,9 @@ export function drawGear(app, v, alpha, cam) {
   // ---- trong suốt: bẫy keo, vòm giường, băng, bóng mờ chỗ đặt ----
   gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
   for (const e of g.ents) {
-    if (e.kind !== 'glue') continue; const own = !me || me.team === e.team;
+    if (e.kind !== 'glue') continue;
+    if (e.web) { r.model({ alpha: 0.82, emis: 0.15 }); trs(M, e.x, e.y + 0.02, e.z, e.x * 5 + e.z * 3, 0, 0, 1, 1, 1); r.draw(teamMeshes(G, r, e.team).web, M, r.atlas); r.model({ emis: 0 }); continue; } // [gear2] tơ nhện: ai cũng thấy
+    const own = !me || me.team === e.team;
     const a = own ? 0.85 : 0.14 + (Math.hypot(e.x - cam.x, e.z - cam.z) < 3 ? 0.12 : 0); r.model({ alpha: a });
     trs(M, e.x, e.y + 0.01, e.z, e.x * 7, 0, 0, 1, 1, 1); r.draw(teamMeshes(G, r, e.team).glue, M, r.atlas);
   }
@@ -130,9 +141,10 @@ function mulInto(M, e, yaw, bank, flap) {
 export function overlayGear(app, v, c, R) {
   const g = app.game, me = v.p; if (!g) return;
   // thanh máu tháp canh
-  if (app.state === 'match') for (const e of g.ents) { if (e.kind !== 'turret') continue; const s = app.project(e.x, e.y + 1.55, e.z, R); if (!s || s[2] > 22) continue; const bw = 30; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(s[0] - bw / 2, s[1], bw, 4); c.fillStyle = TEAMS[e.team].col; c.fillRect(s[0] - bw / 2, s[1], bw * Math.max(0, e.hp) / e.max, 4); }
+  if (app.state === 'match') for (const e of g.ents) { if (e.kind !== 'turret' && e.kind !== 'golem') continue; const s = app.project(e.x, e.y + (e.kind === 'golem' ? 2.35 : 1.55), e.z, R); if (!s || s[2] > 22) continue; const bw = 30; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(s[0] - bw / 2, s[1], bw, 4); c.fillStyle = TEAMS[e.team].col; c.fillRect(s[0] - bw / 2, s[1], bw * Math.max(0, e.hp) / e.max, 4); }
   if (!me || !me.alive) return;
   const W = R.w, H = R.h, cx = R.x + W / 2, cy = R.y + H / 2;
+  if (app.state === 'match' && g.heldItem(me).gad === 'compass') drawCompass(g, me, c, cx, R.y + Math.max(64, H * 0.2));
   if (me.zoom) { // ống ngắm nỏ xạ thủ
     const rad = Math.min(W, H) * 0.42; c.save(); c.fillStyle = 'rgba(4,6,10,.92)'; c.beginPath(); c.rect(R.x, R.y, W, H); c.arc(cx, cy, rad, 0, Math.PI * 2, true); c.fill('evenodd');
     c.strokeStyle = 'rgba(20,24,30,.9)'; c.lineWidth = 6; c.beginPath(); c.arc(cx, cy, rad, 0, Math.PI * 2); c.stroke();
@@ -148,4 +160,19 @@ export function overlayGear(app, v, c, R) {
   if (me.eff.frozen > 0) { const a = Math.min(1, me.eff.frozen); const gr = c.createRadialGradient(cx, cy, Math.min(W, H) * 0.3, cx, cy, Math.max(W, H) * 0.7); gr.addColorStop(0, 'rgba(160,230,255,0)'); gr.addColorStop(1, `rgba(170,235,255,${0.75 * a})`); c.fillStyle = gr; c.fillRect(R.x, R.y, W, H); }
   if (me.eff.burn > 0) { const gr = c.createLinearGradient(0, R.y + H, 0, R.y + H * 0.6); gr.addColorStop(0, 'rgba(255,110,20,.35)'); gr.addColorStop(1, 'rgba(255,110,20,0)'); c.fillStyle = gr; c.fillRect(R.x, R.y + H * 0.6, W, H * 0.4); }
   if (me.eff.venom > 0) { c.strokeStyle = 'rgba(110,230,70,.35)'; c.lineWidth = 14; c.strokeRect(R.x + 7, R.y + 7, W - 14, H - 14); }
+}
+
+// [gear2] la bàn săn: kim chỉ kẻ địch gần nhất (không chỉ kẻ tàng hình), kèm khoảng cách
+function drawCompass(g, me, c, x, y) {
+  let best = null, bd = 1e9;
+  for (const q of g.players) { if (!q.alive || q.team === me.team || (q.dummy && !g.cfg.dummyTargets) || (q.eff && q.eff.invis && !q.eff.revealed)) continue; const d = Math.hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; best = q; } }
+  const r = 30; c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(14,16,24,.62)'; c.beginPath(); c.arc(0, 0, r + 6, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#e0b040'; c.lineWidth = 3; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.stroke();
+  if (!best) { c.fillStyle = '#cfd6e0'; c.font = '700 13px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('—', 0, 0); c.restore(); return; }
+  const rel = angDiff(me.yaw, Math.atan2(-(best.x - me.x), -(best.z - me.z))); const col = TEAMS[best.team].col;
+  c.rotate(-rel); c.fillStyle = col; c.strokeStyle = 'rgba(0,0,0,.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -r + 4); c.lineTo(9, 4); c.lineTo(0, -2); c.lineTo(-9, 4); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = '#3a3e46'; c.beginPath(); c.moveTo(0, r - 6); c.lineTo(6, 4); c.lineTo(-6, 4); c.closePath(); c.fill();
+  c.rotate(rel); c.fillStyle = '#ffffff'; c.font = '800 13px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.7)';
+  const tx = Math.round(bd) + 'm'; c.strokeText(tx, 0, r + 9); c.fillText(tx, 0, r + 9); c.restore();
 }

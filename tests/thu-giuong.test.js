@@ -315,7 +315,8 @@ test('[arsenal] máy dùng vũ khí mới: trận 4 đội máy mua đa dạng �
   for (const ti of g.map.order) for (let k = 0; k < 2; k++) { const p = g.addPlayer({ name: 'b' + ti + k, team: ti }); p.bot = new Bot(g, p, 2 + (k % 2), k ? 'defend' : 'rush'); }
   const orig = g.buy.bind(g); g.buy = (p, id) => { const r = orig(p, id); if (r === 'ok') bought.add(id); return r; };
   for (let i = 0; i < 60 * 300 && !g.over; i++) g.step(1 / 60);
-  const fresh = [...bought].filter((id) => ['dagger', 'katana', 'scythe', 'mace', 'flail', 'trident', 'tribow', 'javelin', 'sticky', 'raft', 'turret', 'strength', 'capple', 'tower', 'resist', 'glue', 'pad', 'wallkit'].includes(id));
+  const fresh = [...bought].filter((id) => ['dagger', 'katana', 'scythe', 'mace', 'flail', 'trident', 'tribow', 'javelin', 'sticky', 'raft', 'turret', 'strength', 'capple', 'tower', 'resist', 'glue', 'pad', 'wallkit',
+    'shield', 'shield2', 'shield3', 'lance', 'whip', 'fang', 'repeater', 'knife', 'taxe', 'web', 'golem', 'milk', 'regen', 'boots_a', 'boots_f', 'armor4', 'recall', 'frostbomb', 'cluster'].includes(id)); // [gear2] thêm đồ mới
   assert.ok(fresh.length >= 4, 'đồ mới máy đã mua: ' + fresh.join(','));
 });
 
