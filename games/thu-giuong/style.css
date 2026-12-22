@@ -277,3 +277,21 @@ html.touch .view.tsplit .bottom { left: calc(8px + var(--sa-l)); transform: none
 html.touch .view.tsplit .hb { gap: 2px; padding: 3px; } html.touch .view.tsplit .slot { min-width: 42px; min-height: 42px; }
 html.touch .view.tsplit .prompt { left: 30%; }
 html.touch .view.tsplit.narrow .slot { min-width: 40px; min-height: 40px; width: 40px; height: 40px; }
+
+/* [tggfx] xem trận sau khi bị loại: thanh điều khiển dưới màn hình, ẩn đồ nghề người chơi, băng "bị loại" mờ dần */
+.spec-hide { display: none !important; }
+.view.spec .hb, .view.spec .hearts, .view.spec .arm, .view.spec .xh, .view.spec .iname, .view.spec .eff, .view.spec .prompt { visibility: hidden; }
+.view.spec .dead { background: none; align-items: flex-start; padding-top: 13%; animation: specFade 3.4s forwards; }
+.view.spec .dead .dcd { display: none; }
+@keyframes specFade { 0%, 60% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.specbar { position: absolute; left: 50%; bottom: calc(14 * var(--u) + var(--sa-b)); transform: translateX(-50%); display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(8 * var(--u)); border-radius: calc(18 * var(--u)); background: var(--panel); border: 1px solid var(--line); box-shadow: 0 calc(8 * var(--u)) calc(28 * var(--u)) rgba(0,0,0,.45); pointer-events: auto; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: specIn .35s cubic-bezier(.2,1.4,.4,1) both; max-width: calc(100% - 16px); }
+@keyframes specIn { from { opacity: 0; transform: translate(-50%, 30%); } }
+.sp-b { min-width: max(46px, calc(52 * var(--u))); height: max(46px, calc(52 * var(--u))); padding: 0 calc(12 * var(--u)); border-radius: calc(13 * var(--u)); border: 1px solid rgba(255,255,255,.16); background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); font: 800 max(15px, calc(18 * var(--u))) var(--f); white-space: nowrap; touch-action: manipulation; }
+.sp-b:active { transform: translateY(2px); background: rgba(255,255,255,.2); }
+.sp-f { color: #9fe3ff; }
+.sp-end { background: linear-gradient(180deg, #ffd24a, #f59a1b); color: #3a1d00; border-color: #ffe08a; box-shadow: 0 3px 0 #8a4b00; }
+.sp-who { display: flex; flex-direction: column; align-items: center; min-width: calc(150 * var(--u)); padding: 0 calc(6 * var(--u)); text-align: center; line-height: 1.15; }
+.sp-who small { font: 700 max(11px, calc(12 * var(--u))) var(--f); opacity: .7; text-transform: uppercase; letter-spacing: .08em; }
+.sp-who b { font: 900 max(16px, calc(20 * var(--u))) var(--f); max-width: calc(220 * var(--u)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-who i { font: 600 max(11px, calc(13 * var(--u))) var(--f); font-style: normal; opacity: .8; }
+@container (max-width: 520px) { .sp-who { min-width: 0; } .sp-who small { display: none; } .specbar { gap: 6px; padding: 6px; } }

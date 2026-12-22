@@ -147,7 +147,8 @@ export function buildUnit() { const mb = new MB(); const t = [WT[0], WT[1], WT[0
 // bóng tròn mờ (ô 254)
 export function buildShadow() { const mb = new MB(); const t = tileUV(254, 0.5); mb.quad([-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], [0, 1, 0], t, [0, 0, 0]); return mb.build(); }
 // khung viền khối đang nhắm (12 cạnh mảnh)
-export function buildOutline() { const mb = new MB(); const t = [WT[0], WT[1], WT[0], WT[1]], c = [0.05, 0.05, 0.08], e = 0.006, w = 0.018, o = -0.004, l = 1.008;
+// [tggfx] độ dày tuỳ chọn: main.js chọn bản theo khoảng cách → viền luôn mảnh ~2 px trên màn hình
+export function buildOutline(th = 0.024) { const mb = new MB(); const t = [WT[0], WT[1], WT[0], WT[1]], c = [0.05, 0.05, 0.08], e = th * 0.25, w = th * 0.75, o = -0.004, l = 1.008;
   const bar = (x0, y0, z0, x1, y1, z1) => mb.box(x0, y0, z0, x1, y1, z1, () => ({ uv: t, col: c }));
   for (const a of [o - e, l - w]) for (const b of [o - e, l - w]) { bar(o, a, b, l, a + w + e, b + w + e); bar(a, o, b, a + w + e, l, b + w + e); bar(a, b, o, a + w + e, b + w + e, l); }
   return mb.build(); }

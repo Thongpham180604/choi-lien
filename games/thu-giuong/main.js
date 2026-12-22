@@ -13,6 +13,7 @@ import { CAMPAIGN, COURSES, courseBuilder, arenaBuilder, tutorialBuilder, dailyC
 import { loadProfile, saveProfile, addXp, unlockedAt, AURAS, KILLFX } from './prog.js';
 import * as Audio from './audio.js';
 import { drawGear, overlayGear } from './gear.js'; // [arsenal]
+import { buildOutline } from './models.js'; // [tggfx]
 import { m4, trs, mul, clamp, lerp, lookDir, angDiff, xform } from './math.js';
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en); const L = (o) => T(o.vi, o.en);
@@ -173,7 +174,7 @@ class App {
     this.layout();
     if (Hub.isTouch) { this.input.buildTouch(this.rects.map((r) => ({ ...r })), { jump: '<span>⤒</span>', attack: '<span>⚔</span>', use: '<span>▣</span>', sneak: '<span>⇩</span>', shop: '<span>🛒</span>', cam: '<span>👁</span>' }); this.layout(); }
   }
-  teardownViews() { this.views.forEach((v) => v.remove()); this.views = []; this.huds = []; this.shops.forEach((s) => s.close()); this.shops = []; }
+  teardownViews() { this.specEnd(); this.slowT = 0; this.views.forEach((v) => v.remove()); this.views = []; this.huds = []; this.shops.forEach((s) => s.close()); this.shops = []; }
   // ---------- tạm dừng ----------
   openPause() {
     if (this.state !== 'match' || this.pauseEl) return; this.input.unlock(); try { Hub.pause(true); } catch (e) { /* */ } this.paused = true;
@@ -273,7 +274,7 @@ class App {
       teamOut: (t) => feedAll(`☠ ${T('Đội', 'Team')} <b style="color:${tc(t)}">${L(TEAMS[t])}</b> ${T('bị loại!', 'eliminated!')}`),
       teamMsg: (t, m) => app.huds.forEach((h, i) => { if (app.humans[i].team === t) h.feed(esc(T(m[0], m[1]))); }),
       announce: (m, sub, col) => { app.huds.forEach((h) => h.announce(T(m[0], m[1]), sub, col, 2.6)); Audio.play('phase'); },
-      gameOver: (w) => { app.endT = 2.2; },
+      gameOver: (w) => { app.endT = 2.2; app.endShow(w); }, // [tggfx] chậm lại + băng rôn thắng/thua
       stuckArrow: (s) => { S().stickArrow(s); S().sparks(s.x, s.y, s.z, [0.9, 0.85, 0.7], 3, 1.5, 0.25, 0.035, 6); },
     };
   }
@@ -287,9 +288,10 @@ class App {
     this.r.time += dt;
     if (this.state === 'match' && !this.paused) this.applyInput(dt);
     if (!this.paused) {
-      this.acc += dt; let n = 0; const st = 1 / 60;
-      while (this.acc >= st && n < 5) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); g.step(st); this.acc -= st; n++; }
-      if (n === 5) this.acc = 0;
+      const spd = this.spec ? this.spec.speed : this.slowT > 0 ? 0.35 : 1; if (this.slowT > 0) this.slowT -= dt; // [tggfx] tua nhanh khi xem · chậm lại lúc kết trận
+      this.acc += dt * spd; let n = 0; const st = 1 / 60;
+      while (this.acc >= st && n < 5 * Math.max(1, spd)) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); g.step(st); this.acc -= st; n++; }
+      if (n >= 5 * Math.max(1, spd)) this.acc = 0;
       this.scene.stepParts(dt, g.world);
       if (this.state === 'match') this.matchLogic(dt); else this.attractLogic(dt);
       { const D = this.dmgNums; let n = 0; for (const d of D) { d.t += dt; if (d.t < 0.9) D[n++] = d; } D.length = n; } // [flow] lọc tại chỗ
@@ -395,7 +397,7 @@ class App {
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
       h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].refresh();
       if (this.shops[i].open && !p.alive) this.closeShop(i);
-      h.scoreboard(this.sbOn || (this.input.keys.has('Tab') && i === 0), g, p);
+      h.scoreboard(this.sbOn || (g.over && this.endT != null) || (this.input.keys.has('Tab') && i === 0), g, p); // [tggfx] bảng điểm hiện lúc kết trận
       if (((this.mmT = (this.mmT || 0) + dt) > 0.1)) h.minimap(g, p, this);
     });
     if (this.mmT > 0.1) this.mmT = 0;
@@ -404,7 +406,11 @@ class App {
     if (d.kind === 'course') this.courseLogic(dt);
     if (d.kind === 'camp') this.campLogic(dt);
     // người chơi bị loại hết → kết thúc
-    if (!g.over && this.humans.length && this.humans.every((p) => p.elim) && d.kind !== 'course') { this.endT = 2.5; g.over = true; g.winner = g.teams.filter((t) => t && t.alive && !this.humans.some((h) => h.team === t.id))[0]?.id ?? -1; }
+    // [tggfx] chơi một mình (đấu nhanh / thử thách ngày / sân tập): bị loại → xem tiếp trận (đổi người theo dõi, tua nhanh, kết thúc bất cứ lúc nào)
+    if (!g.over && this.humans.length && this.humans.every((p) => p.elim) && d.kind !== 'course') {
+      if (this.humans.length === 1 && d.kind !== 'camp' && !this.specOff) { if (!this.spec) this.specStart(); else this.specLogic(dt); }
+      else { this.endT = 2.5; g.over = true; g.winner = g.teams.filter((t) => t && t.alive && !this.humans.some((h) => h.team === t.id))[0]?.id ?? -1; }
+    }
     if (this.endT != null) { this.endT -= dt; if (this.endT <= 0) { this.endT = null; this.results(); } }
     // thống kê thời gian
     this.prof.stats.time += dt;
@@ -424,7 +430,8 @@ class App {
       const medal = t <= c.medal[0] ? 3 : t <= c.medal[1] ? 2 : t <= c.medal[2] ? 1 : 0;
       this.saveProf(); if (COURSES.every((cc) => this.prof.prac[cc.id] && this.prof.prac[cc.id] <= cc.medal[0])) Hub.unlock('bridge');
       const xp = 20 + medal * 15; addXp(this.prof, xp); this.saveProf();
-      Hub.gameOver({ title: medal ? ['', T('Huy chương đồng!', 'Bronze medal!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương vàng!', 'Gold medal!')][medal] : T('Về đích!', 'Finished!'), score: Math.round(t * 10) / 10, lower: true, mode: c.id, won: medal > 0, format: (v) => (+v).toFixed(1) + 's', lines: [T('Bài', 'Course') + ': ' + L(c), T('Huy chương', 'Medal') + ': ' + (['—', '🥉', '🥈', '🥇'][medal]), '+XP: ' + xp] });
+      const ci = this.def.ci | 0, nx = ci + 1 < COURSES.length ? () => this.startCourse(ci + 1) : null; // [tggfx] nút "Bài tiếp"
+      Hub.gameOver({ title: medal ? ['', T('Huy chương đồng!', 'Bronze medal!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương vàng!', 'Gold medal!')][medal] : T('Về đích!', 'Finished!'), score: Math.round(t * 10) / 10, lower: true, mode: c.id, won: medal > 0, format: (v) => (+v).toFixed(1) + 's', next: nx || undefined, nextLabel: nx ? T('Bài tiếp', 'Next course') : undefined, againLabel: nx ? T('Chạy lại bài', 'Retry course') : undefined, lines: [T('Bài', 'Course') + ': ' + L(c), T('Huy chương', 'Medal') + ': ' + (['—', '🥉', '🥈', '🥇'][medal]), '+XP: ' + xp] });
       Hub.textInput = false; this.state = 'over';
     }
     if (c.fire && this.courseT != null) { this.turretT -= dt; if (this.turretT <= 0) { this.turretT = 1.5; for (const tp of g.map.turrets) { const dx = p.x - tp[0], dy = p.y + 1 - tp[1], dz = p.z - tp[2], d = Math.hypot(dx, dy, dz); if (d > 26) continue; g.projs.push({ type: 'snow', x: tp[0], y: tp[1], z: tp[2], vx: dx / d * 22, vy: dy / d * 22 + d * 0.3, vz: dz / d * 22, grav: 12, owner: null, team: 9, life: 4, t: 0 }); Audio.play('throw', tp[0], tp[1], tp[2]); } } }
@@ -452,7 +459,7 @@ class App {
   }
   // ---------- kết quả ----------
   results() {
-    const g = this.game, d = this.def; if (this.state !== 'match') return; this.state = 'over'; Hub.textInput = false; this.input.unlock(); this.shops.forEach((s, i) => this.closeShop(i));
+    const g = this.game, d = this.def; if (this.state !== 'match') return; this.specEnd(); this.state = 'over'; Hub.textInput = false; this.input.unlock(); this.shops.forEach((s, i) => this.closeShop(i));
     const st = this.prof.stats; const p = this.humans[0];
     const two = this.humans.length === 2;
     const won = d.kind === 'camp' && this.forceWin != null ? this.forceWin : this.humans.some((h) => h.team === g.winner);
@@ -483,7 +490,9 @@ class App {
     if (ups) { for (let lv = this.prof.level - ups + 1; lv <= this.prof.level; lv++) for (const [kind, o] of unlockedAt(lv)) lines.push('🎁 ' + T('Mở khoá', 'Unlocked') + ': ' + L(o)); Audio.play('levelup'); }
     const title = two && d.mode === 'vs' ? (this.humans.find((h) => h.team === g.winner) ? this.humans.find((h) => h.team === g.winner).name + T(' thắng!', ' wins!') : T('Hoà!', 'Draw!')) : won ? (d.kind === 'camp' ? T('Hoàn thành nhiệm vụ!', 'Mission complete!') : T('CHIẾN THẮNG!', 'VICTORY!')) : (d.kind === 'camp' ? T('Nhiệm vụ thất bại', 'Mission failed') : T('Thất bại', 'Defeat'));
     Audio.music(false);
-    Hub.gameOver({ title, score, won, mode: d.kind === 'camp' ? 'camp' : d.kind === 'two' ? 'two' : d.kind === 'daily' ? 'daily' : 'match', lines, format: (v) => v + T(' điểm', ' pts'), share: T('Mình vừa ', 'I just ') + (won ? T('thắng', 'won') : T('chơi', 'played')) + ' Thủ Giường: ' + p.kills + T(' hạ gục, ', ' kills, ') + p.beds + T(' giường bị phá!', ' beds broken!') });
+    // [tggfx] chiến dịch thắng (chưa phải nhiệm vụ cuối) → nút chính "Nhiệm vụ tiếp"
+    const nx = d.kind === 'camp' && won && d.ci + 1 < CAMPAIGN.length ? () => this.startCampaign(d.ci + 1) : null;
+    Hub.gameOver({ title, score, won, mode: d.kind === 'camp' ? 'camp' : d.kind === 'two' ? 'two' : d.kind === 'daily' ? 'daily' : 'match', lines, next: nx || undefined, nextLabel: nx ? T('Nhiệm vụ tiếp', 'Next mission') : undefined, againLabel: nx ? T('Chơi lại nhiệm vụ', 'Replay mission') : undefined, format: (v) => v + T(' điểm', ' pts'), share: T('Mình vừa ', 'I just ') + (won ? T('thắng', 'won') : T('chơi', 'played')) + ' Thủ Giường: ' + p.kills + T(' hạ gục, ', ' kills, ') + p.beds + T(' giường bị phá!', ' beds broken!') });
   }
   // ---------- bản đồ nhỏ ----------
   buildMinimap() {
@@ -504,6 +513,7 @@ class App {
     c.shake = Math.max(0, c.shake - dt * 2.2);
     // rung máy ảnh mượt (nhiễu sin nhiều tần số thay vì ngẫu nhiên mỗi khung → không giật)
     const sh = c.shake * c.shake * 0.05, tt = this.r.time; const syaw = (Math.sin(tt * 37.1) + Math.sin(tt * 23.3 + 1.7) * 0.6) * 0.5 * sh, spit = (Math.sin(tt * 31.7 + 0.4) + Math.sin(tt * 19.1 + 2.9) * 0.6) * 0.5 * sh;
+    if (!p.alive && this.spec && this.spec.p && this.spec.p.alive) return this.specCam(c, dt); // [tggfx]
     if (!p.alive) {
       // máy ảnh chết: bay quanh chỗ ngã / đảo nhà
       const at = c.deathAt || [g.map.teams[p.team].c[0], G, g.map.teams[p.team].c[2]]; c.orb = (c.orb || 0) + dt * 0.25;
@@ -531,6 +541,53 @@ class App {
     c.tpd = c.tpd == null ? dd : (dd < c.tpd ? dd : c.tpd + (dd - c.tpd) * Math.min(1, dt * 5)); dd = c.tpd;
     return { x: sx + vx * dd, y: ey + vy * dd, z: sz + vz * dd, yaw: front ? yaw + Math.PI : yaw, pitch: front ? -pitch : pitch, fov, fp: false };
   }
+  // ---------- [tggfx] xem trận sau khi bị loại ----------
+  specStart() {
+    const v = this.views[0]; if (!v) return; this.spec = { p: null, speed: 1, t: 0, lost: 0 };
+    const bar = document.createElement('div'); bar.className = 'specbar';
+    bar.innerHTML = `<button class="sp-b" data-s="prev" aria-label="${T('Người trước', 'Previous')}">◀</button><div class="sp-who"><small>${T('Đang xem', 'Spectating')}</small><b></b><i></i></div><button class="sp-b" data-s="next" aria-label="${T('Người sau', 'Next')}">▶</button><button class="sp-b sp-f" data-s="fast">⏩ ×1</button><button class="sp-b sp-end" data-s="end">${T('Kết quả', 'Results')}</button>`;
+    bar.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-s]'); if (!b || !this.spec) return; e.preventDefault(); e.stopPropagation(); Audio.play('click');
+      const a = b.dataset.s; if (a === 'prev') this.specNext(-1); else if (a === 'next') this.specNext(1); else if (a === 'fast') { this.spec.speed = this.spec.speed >= 3 ? 1 : this.spec.speed + 1; b.textContent = '⏩ ×' + this.spec.speed; } else if (a === 'end') this.specQuit(); });
+    v.appendChild(bar); this.spec.bar = bar; this.uiRoot.classList.add('spec'); v.classList.add('spec'); if (this.touchRoot) this.touchRoot.classList.add('spec-hide'); this.specNext(1);
+  }
+  specLiving() { const g = this.game, me = this.humans[0]; return g.players.filter((q) => q.alive && q !== me); }
+  specNext(dir) {
+    const S = this.spec; if (!S) return; const L = this.specLiving(); if (!L.length) { S.p = null; return; }
+    // ưu tiên đồng đội còn sống khi mới vào
+    let i = S.p ? L.indexOf(S.p) : -1; if (i < 0 && !S.p) { const ally = L.findIndex((q) => q.team === this.humans[0].team); i = ally >= 0 ? ally - dir : -1; }
+    S.p = L[((i + dir) % L.length + L.length) % L.length]; S.lost = 0; this.specUi();
+  }
+  specUi() { const S = this.spec; if (!S || !S.bar) return; const p = S.p, b = S.bar.querySelector('.sp-who b'), i = S.bar.querySelector('.sp-who i');
+    if (!p) { b.textContent = '—'; i.textContent = ''; return; } b.textContent = p.name; b.style.color = TEAMS[p.team].col; i.textContent = L(TEAMS[p.team]) + ' · ' + p.kills + ' ⚔ · ' + p.finals + ' ☠'; S.k = p.kills + p.finals * 100; }
+  specLogic(dt) {
+    const S = this.spec, p = S.p; S.t += dt;
+    if (!p || !p.alive) { S.lost += dt; if (S.lost > 1.4 || !p) this.specNext(1); }
+    else if (p.kills + p.finals * 100 !== S.k) this.specUi();
+    const k = this.input.keys; const l = k.has('ArrowLeft') || k.has('KeyA'), r = k.has('ArrowRight') || k.has('KeyD'), e = k.has('Escape') && false;
+    if (l && !S.kl) this.specNext(-1); if (r && !S.kr) this.specNext(1); S.kl = l; S.kr = r; if (e) this.specQuit();
+  }
+  specCam(c, dt) {
+    const q = this.spec.p, a = this.acc / (1 / 60), g = this.game;
+    const x = lerp(q.px ?? q.x, q.x, a), y = lerp(q.py ?? q.y, q.y, a), z = lerp(q.pz ?? q.z, q.z, a);
+    c.syaw = c.syaw == null ? q.yaw : c.syaw + angDiff(c.syaw, q.yaw) * Math.min(1, dt * 3.5);
+    const d = lookDir(c.syaw, -0.32), dist = 4.6; const hy = y + 1.55;
+    const hit = g.world.ray(x, hy, z, -d[0], -d[1], -d[2], dist + 0.3, (b) => !BLOCKS[b].glass && !BLOCKS[b].cut); const dd = hit ? Math.max(0.8, hit.t - 0.3) : dist;
+    const tx = x - d[0] * dd, ty = hy - d[1] * dd, tz = z - d[2] * dd;
+    if (!c.sp || this.spec.cut !== q) { c.sp = [tx, ty, tz]; this.spec.cut = q; } else { const k = 1 - Math.exp(-dt * 7); c.sp[0] += (tx - c.sp[0]) * k; c.sp[1] += (ty - c.sp[1]) * k; c.sp[2] += (tz - c.sp[2]) * k; }
+    const vx = x - c.sp[0], vy = hy - 0.2 - c.sp[1], vz = z - c.sp[2]; const hl = Math.hypot(vx, vz) || 1;
+    return { x: c.sp[0], y: c.sp[1], z: c.sp[2], yaw: Math.atan2(-vx, -vz), pitch: Math.atan2(vy, hl), fov: 74, fp: false };
+  }
+  specQuit() { const g = this.game; if (!g || g.over) return; g.over = true; const me = this.humans[0]; g.winner = g.teams.filter((t) => t && t.alive && t.id !== me.team).sort((a, b) => this.teamPow(b) - this.teamPow(a))[0]?.id ?? -1; this.endT = 0.2; this.specEnd(); }
+  teamPow(t) { let n = t.bed ? 3 : 0; for (const p of this.game.players) if (p.team === t.id && (p.alive || !p.elim)) n += 1; return n; }
+  specEnd() { const S = this.spec; if (!S) return; this.spec = null; if (S.bar) S.bar.remove(); this.uiRoot.classList.remove('spec'); if (this.touchRoot) this.touchRoot.classList.remove('spec-hide'); this.views.forEach((v) => v.classList.remove('spec')); }
+  // kết trận: chậm lại 1 nhịp + băng rôn thắng/thua theo màu đội thắng
+  endShow(w) {
+    if (this.state !== 'match' || !this.huds.length) return; this.slowT = 1.1; const won = this.humans.some((h) => h.team === w);
+    const tm = TEAMS[w]; const camp = this.def && this.def.kind === 'camp';
+    this.huds.forEach((h, i) => { const me = this.humans[i]; const mine = me.team === w; h.announce(mine ? T('CHIẾN THẮNG!', 'VICTORY!') : T('KẾT THÚC', 'GAME OVER'), tm ? T('Đội ', 'Team ') + L(tm) + T(' giành chiến thắng', ' wins') : '', mine ? '#ffd24a' : tm ? tm.col : '#fff', 3); });
+    if (won && !camp) Audio.play('levelup');
+    const sc = this.scene, g = this.game; if (tm && g) for (const p of g.players) if (p.alive && p.team === w) { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3], [0.5, 1, 0.5]]) sc.sparks(p.x, p.y + 2.2, p.z, c, 10, 5, 1.6, 0.08, 3); }
+  }
   attractCam(dt) { this.orbit += dt * 0.04; const C = 64, R = 58; const x = C + Math.sin(this.orbit) * R, z = C + Math.cos(this.orbit) * R, y = G + 24 + Math.sin(this.orbit * 1.7) * 4; return { x, y, z, yaw: Math.atan2(-(C - x), -(C - z)), pitch: -0.36, fov: 1.1, fp: false }; }
   // ---------- vẽ ----------
   render(alpha, dt) {
@@ -544,6 +601,7 @@ class App {
       gl.viewport(vx, vy, vw, vh); gl.enable(gl.SCISSOR_TEST); gl.scissor(vx, vy, vw, vh); gl.clear(gl.DEPTH_BUFFER_BIT);
       const cam = v.cam; this.r.setCamera(cam.x, cam.y, cam.z, cam.yaw, cam.pitch, typeof cam.fov === 'number' && cam.fov > 3 ? cam.fov * Math.PI / 180 : cam.fov, vw / vh, cam.roll || 0);
       if (v.i === 0 || this.state === 'menu') { Audio.setListener(cam.x, cam.y, cam.z, cam.yaw); const cp = this.camPos || (this.camPos = [0, 0, 0]); cp[0] = cam.x; cp[1] = cam.y; cp[2] = cam.z; }
+      this.r.pickLights(g && g.world, this.r.cam); // [tggfx] đèn gần chiếu lên nhân vật / vật cầm tay
       this.r.sky(); this.r.terrain(false);
       this.drawEntities(v, alpha, cam);
       this.r.clouds(); this.r.terrain(true);
@@ -596,7 +654,11 @@ class App {
     // viền khối đang nhắm + vết nứt
     if (v.p && v.p.alive && this.state === 'match') {
       const it = g.heldItem(v.p); const o = g.eye(v.p), dl = g.look(v.p); const h = g.world.ray(o[0], o[1], o[2], dl[0], dl[1], dl[2], 4.6 + (v.p.assist ? 0.5 : 0));
-      if (h && h.b !== B.BED) { r.model({ tint: [0, 0, 0, 0], alpha: 0.85 }); trs(M, h.x, h.y, h.z, 0, 0, 0, 1, (BLOCKS[h.b].low || 1), 1); r.draw(S.outline, M, r.atlas); }
+      if (h && h.b !== B.BED) { // [tggfx] viền mảnh cố định ~2 px: chọn bản dày theo khoảng cách + độ phân giải khung nhìn
+        const OL = this.olMesh || (this.olMesh = [0.004, 0.006, 0.009, 0.013, 0.019, 0.027, 0.04].map((w) => ({ w, m: r.mesh(buildOutline(w)) })));
+        const dd = Math.max(0.35, Math.hypot(h.x + 0.5 - cam.x, h.y + 0.5 - cam.y, h.z + 0.5 - cam.z) - 0.5), fv = typeof cam.fov === 'number' && cam.fov > 3 ? cam.fov * Math.PI / 180 : cam.fov, want = 2.2 * 2 * dd * Math.tan(fv / 2) / Math.max(200, v.rect.h);
+        let om = OL[0]; for (const o of OL) if (Math.abs(Math.log(o.w / want)) < Math.abs(Math.log(om.w / want))) om = o;
+        r.model(this.olSt || (this.olSt = { tint: [0, 0, 0, 0], alpha: 0.72 })); gl.enable(gl.BLEND); trs(M, h.x, h.y, h.z, 0, 0, 0, 1, (BLOCKS[h.b].low || 1), 1); r.draw(om.m, M, r.atlas); gl.disable(gl.BLEND); }
       else if ((it.kind === 'block') && v.p.assist) { const a = g.placeCell(v.p); if (a && a.assisted) { /* [tgplay] xem trước = đúng ô sẽ đặt */ gl.enable(gl.BLEND); gl.depthMask(false); r.model({ alpha: 0.35, tint: [1, 1, 1, 0.3] }); trs(M, a.x + 0.5, a.y + 0.5, a.z + 0.5, 0, 0, 0, 1, 1, 1); const b = it.block === 'team' ? woolOf(v.p.team) : it.block; r.draw(S.block(b), M, r.atlas); gl.depthMask(true); gl.disable(gl.BLEND); } }
     }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -632,13 +694,21 @@ class App {
     }
   }
   // nhãn máy phát: tên + cấp, vòng tiến độ và số giây
+  // [tggfx] nhãn máy phát vẽ sẵn vào canvas nhỏ (đổi khi giây / cấp / vòng tiến độ đổi) → mỗi khung chỉ 1 drawImage thay vì 4 lần strokeText/fillText
   genLabel(c, gn, x, y) {
-    const cr = gn.kind === 'crys'; const col = cr ? '#5ee9ff' : '#38e07b'; const lab = (cr ? T('Pha lê ', 'Crystal ') : T('Ngọc lục ', 'Emerald ')) + ['', 'I', 'II', 'III'][gn.tier];
-    c.font = '800 12px system-ui,sans-serif'; c.strokeStyle = 'rgba(0,0,0,.7)'; c.lineWidth = 3; c.fillStyle = col; c.strokeText(lab, x, y); c.fillText(lab, x, y);
-    const per = gn.per || (cr ? [0, 30, 22, 15] : [0, 55, 40, 28])[gn.tier || 1]; const f = 1 - Math.max(0, Math.min(1, gn.t / per));
-    const ry = y + 17; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.55)'; c.beginPath(); c.arc(x - 16, ry, 6, 0, 6.283); c.stroke();
-    c.strokeStyle = col; c.beginPath(); c.arc(x - 16, ry, 6, -1.5708, -1.5708 + f * 6.283); c.stroke();
-    c.font = '700 11px system-ui,sans-serif'; c.fillStyle = '#fff'; c.strokeStyle = 'rgba(0,0,0,.7)'; const tt = Math.ceil(gn.t) + 's'; c.textAlign = 'left'; c.strokeText(tt, x - 7, ry); c.fillText(tt, x - 7, ry); c.textAlign = 'center';
+    const cr = gn.kind === 'crys'; const per = gn.per || (cr ? [0, 30, 22, 15] : [0, 55, 40, 28])[gn.tier || 1]; const f = 1 - Math.max(0, Math.min(1, gn.t / per));
+    const k = this.d2 || 1, key = (cr ? 1 : 0) + '|' + gn.tier + '|' + Math.ceil(gn.t) + '|' + Math.round(f * 32) + '|' + k;
+    let L = gn._lab; if (!L || L.key !== key) {
+      const cv = (L && L.cv) || document.createElement('canvas'), g = cv.getContext('2d'); const col = cr ? '#5ee9ff' : '#38e07b'; const lab = (cr ? T('Pha lê ', 'Crystal ') : T('Ngọc lục ', 'Emerald ')) + ['', 'I', 'II', 'III'][gn.tier];
+      g.font = '800 12px system-ui,sans-serif'; const W = Math.ceil(Math.max(64, g.measureText(lab).width + 10)), H = 38; cv.width = Math.ceil(W * k); cv.height = Math.ceil(H * k);
+      g.setTransform(k, 0, 0, k, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const cx = W / 2, cy = 9;
+      g.font = '800 12px system-ui,sans-serif'; g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 3; g.fillStyle = col; g.strokeText(lab, cx, cy); g.fillText(lab, cx, cy);
+      const ry = cy + 17; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.arc(cx - 16, ry, 6, 0, 6.283); g.stroke();
+      g.strokeStyle = col; g.beginPath(); g.arc(cx - 16, ry, 6, -1.5708, -1.5708 + f * 6.283); g.stroke();
+      g.font = '700 11px system-ui,sans-serif'; g.fillStyle = '#fff'; g.strokeStyle = 'rgba(0,0,0,.7)'; const tt = Math.ceil(gn.t) + 's'; g.textAlign = 'left'; g.strokeText(tt, cx - 7, ry); g.fillText(tt, cx - 7, ry);
+      L = gn._lab = { key, cv, w: W, h: H };
+    }
+    c.drawImage(L.cv, x - L.w / 2, y - 9, L.w, L.h);
   }
   fx2d(c, v, R, cam) {
     const t = this.r.time, lo = this.scene.lo;
@@ -681,7 +751,7 @@ class App {
       for (const p of g.players) {
         if (!p.alive || p === me) continue; const ally = me && p.team === me.team; if (p.eff.invis && !p.eff.revealed && !ally) continue;
         const d = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z); if (d > (ally ? 60 : 24)) continue;
-        if (!ally && d > 6 && !g.world.los(cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z)) continue;
+        if (!ally && d > 6) { const vk = v.i | 0; const lc = p._los || (p._los = [-1, -1, 0, 0]); if (this.r.time - lc[vk] > 0.12 || lc[vk] > this.r.time) { lc[vk] = this.r.time; lc[vk + 2] = g.world.los(cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z) ? 1 : 0; } if (!lc[vk + 2]) continue; } // [tggfx] tầm nhìn tính lại mỗi 0,12 s
         const sm = g.clouds && g.clouds.length ? smokeVis(g.clouds, cam.x, cam.y, cam.z, p.x, p.y + 1.6, p.z) : 1; // [ui] tên bị khói che
         if (sm <= 0.02 && !ally) continue;
         const s = this.project(p.x, p.y + 2.15, p.z, R); if (!s) continue; const a = Math.max(0.35, 1 - d / 30) * (ally ? Math.max(0.3, sm) : sm);
