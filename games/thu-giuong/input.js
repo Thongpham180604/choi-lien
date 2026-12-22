@@ -1,6 +1,8 @@
 // Thủ Giường – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
 import { PINGS, PING_MENU } from './ping.js';
 import { hudUnit } from './hud.js'; // [ui]
+import { resolveKeys, keyMap, P2_KEYS } from './keys.js';
+import { pixelUnit } from './hudcalc.js'; // [keys] phím đổi được
 const O = () => window.TGOrient;
 const TL = { block: () => window.Hub.t('Đỡ', 'Block'), jump: () => window.Hub.t('Nhảy', 'Jump'), use: () => window.Hub.t('Đặt', 'Place'), sneak: () => window.Hub.t('Ngồi', 'Sneak'), shop: () => window.Hub.t('Mua', 'Shop'), ping: () => window.Hub.t('Lệnh', 'Team') }; // [ui] nhãn nhỏ dưới biểu tượng
 export function newCtl() { return { mx: 0, mz: 0, jump: false, sneak: false, sprint: false, attack: false, use: false, lx: 0, ly: 0, sel: null, act: [], autoJump: false, clicks: 0, uses: 0, aim: null }; } // [combat] clicks: số cú bấm đánh chưa xử lý; [tgplay] uses: số cú bấm nút phụ (đặt khối) chưa xử lý, aim: hướng nhắm một lần (chạm vào màn hình)
@@ -10,15 +12,17 @@ export class Input {
     this.root = root; this.cv = cv; this.opts = opts; this.keys = new Set(); this.humans = 1; this.ctl = [newCtl(), newCtl()];
     this.mouse = { l: false, r: false }; this.locked = false; this.wantLock = false; this.lastW = 0; this.sprintTap = false; this.sens = 1; this.invertY = false;
     this.touchOn = false; this.zones = []; this.enabled = false; this.sneakToggle = [false, false];
+    this.tapped = new Set(); this.setKeys(null); // [keys] tapped: phím nhấn-nhả trước khi kịp đọc (giữ 1 lượt đọc để không mất cú nhảy/ngồi rất nhanh)
     addEventListener('keydown', (e) => this.key(e, true)); addEventListener('keyup', (e) => this.key(e, false));
     addEventListener('blur', () => this.release()); document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
-    cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } if (e.button === 0) { this.mouse.l = true; this.click(0); } if (e.button === 2) { this.mouse.r = true; this.use(0); } if (e.button === 1) { this.ctl[0].act.push('pick'); e.preventDefault(); } });
-    addEventListener('mouseup', (e) => { if (e.button === 0) this.mouse.l = false; if (e.button === 2) this.mouse.r = false; });
+    // [keys] chuột = 'Mouse0..4' trong bảng phím; xử lý ngay lúc nhấn (pointerdown/mousedown), không chờ click
+    cv.addEventListener('mousedown', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && this.wantLock) { this.lock(); if (!opts.clickThrough) return; } this.press('Mouse' + e.button, e); if (e.button === 1 || e.button > 2) e.preventDefault(); });
+    addEventListener('mouseup', (e) => { this.lift('Mouse' + e.button); });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     // chuột thô: bỏ cú nhảy vọt giả (một số trình duyệt gửi movementX rất lớn ngay khi khoá/mở khoá con trỏ)
     this.lockT = 0; this.lastMv = 0;
     addEventListener('mousemove', (e) => {
-      if (!(e.buttons & 1)) this.mouse.l = false; if (!(e.buttons & 2)) this.mouse.r = false; // nút bị kẹt (nhả chuột ngoài khung / mất sự kiện mouseup) → nhả
+      if (!(e.buttons & 1)) this.lift('Mouse0', true); if (!(e.buttons & 2)) this.lift('Mouse2', true); if (!(e.buttons & 4)) this.lift('Mouse1', true); // nút bị kẹt (nhả chuột ngoài khung / mất sự kiện mouseup) → nhả
       if (!this.locked || !this.enabled) return; const mx = e.movementX || 0, my = e.movementY || 0; const now = performance.now();
       if (now - this.lockT < 60) return; const m = Math.max(Math.abs(mx), Math.abs(my));
       if (m > 300 && m > this.lastMv * 8 + 60 && !this.spikeSkip) { this.spikeSkip = true; this.lastMv = m; return; } // bỏ đúng 1 cú vọt lẻ; vọt thật liên tiếp vẫn nhận
@@ -26,32 +30,49 @@ export class Input {
       const k = 0.0024 * this.sens; this.ctl[0].lx += mx * k; this.ctl[0].ly += my * k * (this.invertY ? -1 : 1);
     });
     addEventListener('wheel', (e) => { if (!this.enabled || this.touchOn) return; if (!this.locked && e.target !== this.cv) return; /* cuộn trong cửa hàng/menu không đổi ô đồ */ this.ctl[0].act.push(e.deltaY > 0 ? 'next' : 'prev'); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; if (!this.locked) this.mouse.l = this.mouse.r = false; this.lockT = performance.now(); this.lastMv = 0; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
+    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === this.cv; if (!this.locked) this.liftMouse(); this.lockT = performance.now(); this.lastMv = 0; if (was && !this.locked && this.opts.onUnlock) this.opts.onUnlock(); });
     document.addEventListener('pointerlockerror', () => { this.locked = false; });
   }
-  release() { this.keys.clear(); this.mouse.l = this.mouse.r = false; this.sprintTap = false; for (const c of this.ctl) { c.clicks = 0; c.uses = 0; c.aim = null; } if (this.tz) for (const st of this.tz) { st.hold = {}; st.mx = st.mz = 0; st.stick = null; if (st.base) st.base.classList.remove('on'); for (const k in st.btn) st.btn[k].classList.remove('down'); } if (this.touches) this.touches.clear(); }
+  release() { this.keys.clear(); this.tapped.clear(); this.mouse.l = this.mouse.r = false; this.sprintTap = false; for (const c of this.ctl) { c.clicks = 0; c.uses = 0; c.aim = null; } if (this.tz) for (const st of this.tz) { st.hold = {}; st.mx = st.mz = 0; st.stick = null; if (st.base) st.base.classList.remove('on'); for (const k in st.btn) st.btn[k].classList.remove('down'); } if (this.touches) this.touches.clear(); }
   // [combat] đếm cú bấm (mỗi cú = một cú vung trong mô phỏng, kể cả khi nhấn-nhả trong cùng một khung hình)
-  click(i) { const c = this.ctl[i]; if (c && c.clicks < 4) c.clicks++; }
+  click(i) { const c = this.ctl[i]; if (c && c.clicks < 4) c.clicks++; this.fresh = true; }
   // [tgplay] đếm cú bấm nút phụ: chạm nhanh (nhấn-nhả trước khung hình kế, iPad 120 Hz) vẫn đặt đúng 1 khối
-  use(i, aim) { const c = this.ctl[i]; if (!c) return; if (c.uses < 4) c.uses++; c.aim = aim || null; }
+  use(i, aim) { const c = this.ctl[i]; if (!c) return; if (c.uses < 4) c.uses++; c.aim = aim || null; this.fresh = true; }
   lock() { try { const r = this.cv.requestPointerLock({ unadjustedMovement: true }); if (r && r.catch) r.catch(() => { try { this.cv.requestPointerLock(); } catch (e) { /* */ } }); } catch (e) { try { this.cv.requestPointerLock(); } catch (e2) { /* */ } } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+  // [keys] nạp bảng phím (prof.set.keys) → tra phím → hành động
+  setKeys(over) { this.binds = resolveKeys(over); this.kmap = keyMap(this.binds); }
+  // phím/nút chuột này có thuộc hành động id của người 1 không (2 người: bỏ phím của người 2)
+  is(code, id) { const b = this.binds[id]; return !!b && (b[0] === code || b[1] === code) && !(this.humans === 2 && !this.touchOn && P2_KEYS.has(code)); }
+  held(id) { const b = this.binds[id]; if (!b) return false; const two = this.humans === 2 && !this.touchOn; for (const c of b) if (c && (this.keys.has(c) || this.tapped.has(c)) && !(two && P2_KEYS.has(c))) return true; return false; }
+  liftMouse() { for (const c of [...this.keys]) if (c.startsWith('Mouse')) this.keys.delete(c); this.mouse.l = this.mouse.r = false; }
+  lift(code, quiet) { if (!this.keys.has(code)) return; this.keys.delete(code); if (code === 'Mouse0') this.mouse.l = false; if (code === 'Mouse2') this.mouse.r = false; }
+  // một lần nhấn (phím hoặc nút chuột) của người 1: hành động một lần được đẩy ngay vào hàng đợi
+  press(code, e) {
+    if (this.keys.has(code)) return; this.keys.add(code); this.tapped.add(code);
+    if (code === 'Mouse0') this.mouse.l = true; if (code === 'Mouse2') this.mouse.r = true;
+    const two = this.humans === 2 && !this.touchOn; const acts = this.kmap.get(code); const c0 = this.ctl[0];
+    if (acts && !(two && P2_KEYS.has(code))) for (const a of acts) {
+      if (a === 'attack') this.click(0); else if (a === 'use') this.use(0);
+      else if (a === 'fwd') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
+      else if (a.startsWith('slot')) c0.sel = +a.slice(4) - 1;
+      else if (a === 'shop' || a === 'cam' || a === 'prev' || a === 'next' || a === 'pick') c0.act.push(a);
+      else if (a.startsWith('ping:')) { if (!two) c0.act.push(a); }
+    }
+    this.fresh = true;
+  }
   key(e, down) {
     if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-    const c = e.code;
-    if (down) { if (this.keys.has(c)) { if (this.enabled && /^(Space|Tab|Arrow)/.test(c)) e.preventDefault(); return; } this.keys.add(c); } else this.keys.delete(c);
-    if (!this.enabled) return;
-    if (/^(Space|Tab|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Quote|Slash)$/.test(c)) e.preventDefault();
-    if (!down) return;
-    const c0 = this.ctl[0], c1 = this.ctl[1], two = this.humans === 2 && !this.touchOn;
-    // P1
-    if (/^Digit[1-9]$/.test(c)) c0.sel = +c.slice(5) - 1;
-    if (c === 'KeyJ' && !two) this.click(0); if (two && (c === 'KeyU' || c === 'Numpad0')) this.click(1); // [combat]
-    if (c === 'KeyK' && !two) this.use(0); if (two && (c === 'KeyO' || c === 'NumpadDecimal')) this.use(1); // [tgplay]
-    if (c === 'KeyW') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
-    if (c === 'KeyE') c0.act.push('shop'); if (c === 'KeyV' || c === 'F5') { c0.act.push('cam'); if (c === 'F5') e.preventDefault(); } if (c === 'Tab') c0.act.push('scores'); if (c === 'KeyQ') c0.act.push('prev'); if (c === 'KeyF') c0.act.push('next');
-    if (!two) { if (c === 'KeyZ') c0.act.push('ping:mark'); if (c === 'KeyX') c0.act.push('ping:attack'); if (c === 'KeyC') c0.act.push('ping:defend'); if (c === 'KeyG') c0.act.push('ping:help'); } // [ping]
-    if (two) {
+    const c = e.code; if (!c) return;
+    if (this.capture) return; // [keys] bảng đổi phím đang chờ phím mới
+    if (!this.enabled) { if (down) this.keys.add(c); else this.keys.delete(c); return; }
+    if (/^(Space|Tab|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Quote|Slash|F5)$/.test(c) || this.kmap.has(c) && /^(Alt|Control|Backspace|F\d)/.test(c)) e.preventDefault();
+    if (!down) { this.lift(c); return; }
+    if (this.keys.has(c)) return; // giữ phím (tự lặp) → bỏ
+    this.press(c, e);
+    const c1 = this.ctl[1], two = this.humans === 2 && !this.touchOn;
+    if (two) { // người 2: phím cố định
+      if (c === 'KeyU' || c === 'Numpad0') this.click(1); if (c === 'KeyO' || c === 'NumpadDecimal') this.use(1);
       if (c === 'KeyY') c1.act.push('prev'); if (c === 'KeyP') c1.act.push('next'); if (c === 'KeyH') c1.act.push('shop'); if (c === 'KeyB') c1.act.push('cam');
       if (/^Numpad[1-9]$/.test(c)) c1.sel = +c.slice(6) - 1;
     }
@@ -69,7 +90,7 @@ export class Input {
     this.tz = zones.map((z, i) => {
       const el = document.createElement('div'); el.className = 'tz'; el.dataset.z = i; this.root.appendChild(el);
       const mk = (cls, html, aria) => { const b = document.createElement('div'); b.className = 'tb ' + cls; b.innerHTML = html + (TL[aria] ? '<small>' + TL[aria]() + '</small>' : ''); b.setAttribute('role', 'button'); b.setAttribute('aria-label', aria); el.appendChild(b); return b; };
-      const st = { el, stick: null, look: null, btn: {}, sx: 0, sy: 0, mx: 0, mz: 0, hold: {} };
+      const st = { el, stick: null, look: null, btn: {}, sx: 0, sy: 0, mx: 0, mz: 0, hold: {}, tap: {} };
       st.base = document.createElement('div'); st.base.className = 'stick'; st.base.innerHTML = '<i></i>'; el.appendChild(st.base);
       st.btn.jump = mk('bjump', labels.jump, 'jump'); st.btn.attack = mk('batk', labels.attack, 'attack'); st.btn.use = mk('buse', labels.use, 'use');
       st.btn.sneak = mk('bsneak', labels.sneak, 'sneak'); st.btn.shop = mk('bshop', labels.shop, 'shop'); st.btn.cam = mk('bcam', labels.cam, 'camera');
@@ -95,7 +116,7 @@ export class Input {
       const s = Math.max(this.zones.length > 1 ? 0.7 : 0.9, Math.min(1.4, Math.min(z.w / 800, z.h / 400))) * Math.max(0.92, k); z.s = s;
       const u = hudUnit(z.w, z.h, true, this.zones.length > 1, k);
       el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; el.style.width = z.w + 'px'; el.style.height = z.h + 'px';
-      const split = this.zones.length > 1; const sr = z.r ? sa.r : 0, R = sr + 14, Bt = sa.b + 12 + (split ? Math.round(Math.max(44, 56 * u) + 22 * u + 10) : 0); // chia đôi: cụm nút đứng trên thanh vật phẩm
+      const split = this.zones.length > 1; const sr = z.r ? sa.r : 0, R = sr + 14, Bt = sa.b + 12 + (split ? Math.round(41 * pixelUnit(u, devicePixelRatio, true) + 10) : 0); // chia đôi: cụm nút đứng trên thanh vật phẩm
       const pos = (b, r, bt, size) => { const px = Math.round(Math.max(64, size * s)); b.style.right = (R + r * s) + 'px'; b.style.bottom = (Bt + bt * s) + 'px'; b.style.top = ''; b.style.width = b.style.height = px + 'px'; b.style.setProperty('--bs', px + 'px'); };
       pos(st.btn.jump, 0, 0, 96); pos(st.btn.attack, 104, 50, 108); pos(st.btn.use, 6, 108, 86); pos(st.btn.sneak, 124, 172, 70); pos(st.btn.shop, 206, 160, 72); pos(st.btn.block, 214, 0, 78);
       const blk = !!this.blockBtn; st.btn.block.classList.toggle('show', blk);
@@ -119,7 +140,7 @@ export class Input {
         if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; b.classList.toggle('on', this.sneakToggle[zi]); }
         else if (a === 'shop' || a === 'cam') this.ctl[zi].act.push(a);
         else if (a === 'ping') { const on = !st.pm.classList.contains('on'); st.pm.classList.toggle('on', on); b.classList.toggle('on', on); }
-        else { st.hold[a] = t.identifier; if (a === 'attack') this.click(zi); if (a === 'use') this.use(zi); } // [combat] [tgplay]
+        else { st.hold[a] = t.identifier; st.tap[a] = true; this.fresh = true; if (a === 'attack') this.click(zi); if (a === 'use') this.use(zi); } // [combat] [tgplay] tap: nhấn-nhả trong 1 khung vẫn tính
         b.classList.add('down'); this.touches.set(t.identifier, { kind: 'btn', a, b, zi }); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
       const lx = x - z.x, ly = y - z.y;
       if (t.target.closest && t.target.closest('.hb')) continue; // thanh vật phẩm tự xử lý
@@ -168,13 +189,14 @@ export class Input {
     const two = this.humans === 2;
     if (this.touchOn) {
       const now = performance.now(); let lh = 0; for (const T of this.touches.values()) if (T.kind === 'look') { if (!T.hold && T.moved < 14 && now - T.t0 > 300) { T.hold = true; if (this.opts.haptic) this.opts.haptic(); } if (T.hold) lh |= 1 << T.zi; } // [tgplay] giữ yên ngón tay trên vùng nhìn = đào / đánh liên tục (như bản di động)
-      for (let i = 0; i < this.tz.length; i++) { const st = this.tz[i], c = this.ctl[i]; c.mx = st.mx; c.mz = st.mz; c.jump = !!st.hold.jump; c.attack = !!st.hold.attack || !!(lh & (1 << i)); c.use = !!st.hold.use; c.block = !!st.hold.block; c.sneak = this.sneakToggle[i]; c.sprint = Math.hypot(st.mx, st.mz) > 0.92; c.autoJump = this.opts.autoJump ? this.opts.autoJump() : true; }
+      for (let i = 0; i < this.tz.length; i++) { const st = this.tz[i], c = this.ctl[i]; c.mx = st.mx; c.mz = st.mz; c.jump = !!(st.hold.jump || st.tap.jump); c.attack = !!(st.hold.attack || st.tap.attack) || !!(lh & (1 << i)); c.use = !!(st.hold.use || st.tap.use); c.block = !!(st.hold.block || st.tap.block); c.sneak = this.sneakToggle[i]; c.sprint = Math.hypot(st.mx, st.mz) > 0.92; c.autoJump = this.opts.autoJump ? this.opts.autoJump() : true; }
     } else {
-      c0.mx = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0); c0.mz = (k.has('KeyW') ? 1 : 0) - (k.has('KeyS') ? 1 : 0);
-      c0.jump = k.has('Space'); c0.sneak = k.has('ShiftLeft') || k.has('KeyC') && false; c0.attack = this.mouse.l || k.has('KeyJ') && !two; c0.use = this.mouse.r || k.has('KeyK') && !two;
-      if (!k.has('KeyW')) this.sprintTap = false; c0.sprint = k.has('ControlLeft') || this.sprintTap || (this.opts.autoSprint && this.opts.autoSprint());
+      const H = (id) => this.held(id);
+      c0.mx = (H('right') ? 1 : 0) - (H('left') ? 1 : 0); c0.mz = (H('fwd') ? 1 : 0) - (H('back') ? 1 : 0);
+      c0.jump = H('jump'); c0.sneak = H('sneak'); c0.attack = H('attack'); c0.use = H('use');
+      if (!H('fwd')) this.sprintTap = false; c0.sprint = H('sprint') || this.sprintTap || !!(this.opts.autoSprint && this.opts.autoSprint());
       c0.autoJump = false;
-      if (!two) { const t = 2.4 * dt; if (k.has('ArrowLeft')) c0.lx -= t; if (k.has('ArrowRight')) c0.lx += t; if (k.has('ArrowUp')) c0.ly -= t * 0.8; if (k.has('ArrowDown')) c0.ly += t * 0.8; }
+      { const t = 2.4 * dt; if (H('lookL')) c0.lx -= t; if (H('lookR')) c0.lx += t; if (H('lookU')) c0.ly -= t * 0.8; if (H('lookD')) c0.ly += t * 0.8; }
       if (two) {
         c1.mx = (k.has('ArrowRight') ? 1 : 0) - (k.has('ArrowLeft') ? 1 : 0); c1.mz = (k.has('ArrowUp') ? 1 : 0) - (k.has('ArrowDown') ? 1 : 0);
         const t = 2.6 * dt; if (k.has('KeyJ') || k.has('Numpad4')) c1.lx -= t; if (k.has('KeyL') || k.has('Numpad6')) c1.lx += t; if (k.has('KeyI') || k.has('Numpad8')) c1.ly -= t * 0.75; if (k.has('KeyK') || k.has('Numpad5')) c1.ly += t * 0.75;
@@ -196,4 +218,6 @@ export class Input {
       this['gp' + gi] = now; this.padUsed = true;
     });
   }
+  // [keys] sau khi mô phỏng đã chạy ít nhất 1 bước: bỏ các cú nhấn-nhả đã được đọc
+  stepped() { if (this.tapped.size) this.tapped.clear(); if (this.tz) for (const st of this.tz) for (const k in st.tap) { st.tap = {}; break; } }
 }

@@ -51,12 +51,13 @@ class App {
     // Esc/P: tự xử lý (không để thẻ tạm dừng mặc định chen vào giữa trận)
     addEventListener('keydown', (e) => {
       if (this.state !== 'match') return;
-      if (e.code === 'Escape' || e.code === 'KeyP' && this.humans.length < 2) {
+      if (this.input.capture) return; // [keys] đang đổi phím
+      if (e.code === 'Escape' || this.humans.length < 2 && this.input.is(e.code, 'pause')) {
         e.stopImmediatePropagation(); e.preventDefault();
         if (this.shops.some((s) => s && s.open)) { this.shops.forEach((s, i) => s && s.open && this.closeShop(i)); return; }
         if (this.pauseEl) this.resumeFromMenu(); else this.openPause();
       }
-      if (e.code === 'KeyR') e.stopImmediatePropagation();
+      if (e.code === 'KeyR' || e.code === 'KeyP') { if (!e.repeat) this.input.key(e, true); e.stopImmediatePropagation(); } // [keys] chặn phím tắt của cổng game (R chơi lại, P dừng) nhưng vẫn giao cho điều khiển nếu được gán
     }, true);
     this.cv.addEventListener('click', () => { if (this.state === 'match' && !this.paused && !Hub.isTouch && !this.anyShop()) this.input.lock(); });
     this.last = performance.now(); this.acc = 0;
@@ -67,7 +68,7 @@ class App {
   }
   safe() { const s = Hub.safe || { t: 0, r: 0, b: 0, l: 0 }; if (OR().rot) return { t: s.r, r: s.b, b: s.l, l: s.t }; return s; }
   sfx(n, a) { Audio.play(n, null, 0, 0, a); }
-  applySettings() { const s = this.prof.set; this.input.sens = s.sens; this.input.invertY = s.invertY; this.quality = s.quality; if (this.r && this.r.setQuality) this.r.setQuality(this.quality); this.resize(); }
+  applySettings() { const s = this.prof.set; this.input.setKeys(s.keys); if (this.ui && this.ui.applyScale && this.input.uiK !== undefined) this.ui.applyScale(); this.input.sens = s.sens; this.input.invertY = s.invertY; this.quality = s.quality; if (this.r && this.r.setQuality) this.r.setQuality(this.quality); this.resize(); }
   saveProf() { saveProfile(this.prof); }
   anyShop() { return this.shops.some((s) => s && s.open); }
   // ---------- kích thước ----------
@@ -284,7 +285,7 @@ class App {
     if (tg.upg && Math.hypot(tg.upg[0] - p.x, tg.upg[2] - p.z) < 3.6 && Math.abs(tg.upg[1] - p.y) < 3) return 'upg';
     return null;
   }
-  openShop(hi, kind) { const s = this.shops[hi]; if (!s) return; if (this.humans.length === 1) this.input.unlock(); this.input.mouse.l = this.input.mouse.r = false; s.show(kind); this.sfx('click'); }
+  openShop(hi, kind) { const s = this.shops[hi]; if (!s) return; if (this.humans.length === 1) this.input.unlock(); this.input.liftMouse(); s.show(kind); this.sfx('click'); }
   closeShop(hi) { const s = this.shops[hi]; if (!s || !s.open) return; s.close(); if (!Hub.isTouch && hi === 0 && this.state === 'match' && !this.paused) this.input.lock(); }
   onBought(hi, id) { const p = this.humans[hi]; const it = ITEMS[id]; if (it) { const i = p.inv.findIndex((s) => s && s.id === id); if (i >= 0 && it.kind !== 'block' && it.kind !== 'res') { /* giữ ô đang chọn */ } } this.huds[hi].popup('✓ ' + esc(it ? L(it) : (UPGRADES.find((u) => u.id === id) ? L(UPGRADES.find((u) => u.id === id)) : TRAPS.find((t) => t.id === id) ? L(TRAPS.find((t) => t.id === id)) : T('Giáp', 'Armor'))), 'good'); }
   selectSlot(hi, i) { const p = this.humans[hi]; if (!p) return; if (p.sel !== i) { p.sel = i; p.equipT = 0.18; p.draw = 0; } }
@@ -380,14 +381,18 @@ class App {
     if (!this.paused) {
       const spd = this.net && this.state === 'match' ? 1 : this.spec ? this.spec.speed : this.slowT > 0 ? 0.35 : 1; if (this.slowT > 0) this.slowT -= dt; // [tggfx] tua nhanh khi xem · chậm lại lúc kết trận
       this.acc += dt * spd; let n = 0; const st = 1 / 60;
+      // [keys] cú bấm mới (đánh / đặt / nhảy / đổi đồ…) → chạy ngay 1 bước mô phỏng trong khung này thay vì chờ đủ 1/60 s (mượn trước tối đa 1 bước, tổng thời gian không đổi)
+      const fr = this.input.fresh; this.input.fresh = false;
+      if (fr && this.state === 'match' && spd === 1 && this.acc >= 0 && this.acc < st) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); if (this.net) this.net.step(st); else g.step(st); this.acc -= st; n++; }
       while (this.acc >= st && n < 5 * Math.max(1, spd)) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); if (this.net && this.state === 'match') this.net.step(st); else g.step(st); this.acc -= st; n++; }
       if (n >= 5 * Math.max(1, spd)) this.acc = 0;
+      if (n) this.input.stepped();
       if (this.net && this.state === 'match') this.net.frame(dt); // [online] nội suy người khác, ngoại suy đạn
       this.scene.stepParts(dt, g.world);
       if (this.state === 'match') this.matchLogic(dt); else this.attractLogic(dt);
       { const D = this.dmgNums; let n = 0; for (const d of D) { d.t += dt; if (d.t < 0.9) D[n++] = d; } D.length = n; } // [flow] lọc tại chỗ
     }
-    const alpha = this.paused ? 1 : this.acc / (1 / 60);
+    const alpha = this.paused ? 1 : Math.max(0, this.acc / (1 / 60));
     // dựng lại đoạn bị đổi (ưu tiên gần máy ảnh), giới hạn theo thời gian để không giật khi nổ / phá nhiều khối
     this.remesh(g.world);
     this.render(alpha, dt);
@@ -489,7 +494,7 @@ class App {
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
       h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].refresh();
       if (this.shops[i].open && !p.alive) this.closeShop(i);
-      h.scoreboard(this.sbOn || (g.over && this.endT != null) || (this.input.keys.has('Tab') && i === 0), g, p); // [tggfx] bảng điểm hiện lúc kết trận
+      h.scoreboard(this.sbOn || (g.over && this.endT != null) || (i === 0 && !this.input.touchOn && this.input.held('scores')), g, p); // [tggfx] bảng điểm hiện lúc kết trận
       if (((this.mmT = (this.mmT || 0) + dt) > 0.1)) h.minimap(g, p, this);
     });
     if (this.mmT > 0.1) this.mmT = 0;
@@ -658,11 +663,11 @@ class App {
     const S = this.spec, p = S.p; S.t += dt;
     if (!p || !p.alive) { S.lost += dt; if (S.lost > 1.4 || !p) this.specNext(1); }
     else if (p.kills + p.finals * 100 !== S.k) this.specUi();
-    const k = this.input.keys; const l = k.has('ArrowLeft') || k.has('KeyA'), r = k.has('ArrowRight') || k.has('KeyD'), e = k.has('Escape') && false;
+    const k = this.input.keys, I = this.input; const l = k.has('ArrowLeft') || I.held('left'), r = k.has('ArrowRight') || I.held('right'), e = false;
     if (l && !S.kl) this.specNext(-1); if (r && !S.kr) this.specNext(1); S.kl = l; S.kr = r; if (e) this.specQuit();
   }
   specCam(c, dt) {
-    const q = this.spec.p, a = this.acc / (1 / 60), g = this.game;
+    const q = this.spec.p, a = Math.max(0, this.acc / (1 / 60)), g = this.game;
     const x = lerp(q.px ?? q.x, q.x, a), y = lerp(q.py ?? q.y, q.y, a), z = lerp(q.pz ?? q.z, q.z, a);
     c.syaw = c.syaw == null ? q.yaw : c.syaw + angDiff(c.syaw, q.yaw) * Math.min(1, dt * 3.5);
     const d = lookDir(c.syaw, -0.32), dist = 4.6; const hy = y + 1.55;

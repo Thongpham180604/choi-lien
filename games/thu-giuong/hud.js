@@ -3,6 +3,9 @@ import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
 import { itemIcon } from './atlas.js';
 import { EFF_LABELS } from './data.js'; // [arsenal]
 import { G } from './world.js';
+import { heartRow, heartSlots, armorPoints, matchXp, xpPreview, durColor, showCount, pixelUnit } from './hudcalc.js'; // [hud2]
+import { xpNeed } from './prog.js';
+import { keyName } from './keys.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const sumK = (Tm) => Tm.players.reduce((a, q) => a + q.kills + q.finals * 2, 0);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,6 +30,46 @@ export function hudUnit(w, h, touch, split, k) {
 }
 export const fmtT = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
+
+// ---------- [hud2] tranh điểm ảnh tự vẽ cho thanh máu / giáp / thanh vật phẩm (vẽ 1 lần → data URL, phóng to kiểu láng giềng gần nhất) ----------
+const HEART_FIX = ['.oo...oo.', 'ohfo.offo', 'ohffoffso', 'offfffsso', '.offffso.', '..offso..', '...oso...', '....o....'];
+const ARMOR_PX = ['.ooo.ooo.', 'ohhfofsso', 'ohfffffso', '.ohfffso.', '.ohfffso.', '.ohfffso.', '.ohffsso.', '.ooooooo.'];
+let SPR = null;
+function px2url(rows, pal, half, w = 9, h = rows.length) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  rows.forEach((r, y) => { for (let i = 0; i < r.length; i++) { let ch = r[i]; if (ch === '.') continue; if (half && (half === 'R' ? i < 4 : i > 4) && ch !== 'o') ch = 'e'; const col = pal[ch]; if (!col) continue; x.fillStyle = col; x.fillRect(i, y, 1, 1); } });
+  return c.toDataURL();
+}
+function sprites() {
+  if (SPR) return SPR; SPR = {};
+  try {
+    const H = (f, hi, sh, o = '#16070a', e = 'rgba(0,0,0,0)') => ({ o, f, h: hi, s: sh, e });
+    const red = H('#e3242b', '#ffb3b3', '#8e0f16'), gold = H('#ffc928', '#fff6b8', '#b07a00'), green = H('#4fbf3a', '#c6f5a8', '#21661b'), white = H('#fff', '#fff', '#d8d8d8');
+    const cont = { o: '#16070a', f: 'rgba(40,6,10,.55)', h: 'rgba(40,6,10,.55)', s: 'rgba(40,6,10,.55)' }, contFl = { o: '#fff', f: 'rgba(60,20,24,.55)', h: 'rgba(60,20,24,.55)', s: 'rgba(60,20,24,.55)' };
+    const mk = (rows, pal, half) => 'url(' + px2url(rows, pal, half) + ')';
+    SPR.hc = mk(HEART_FIX, cont); SPR.hcf = mk(HEART_FIX, contFl);
+    for (const [k, pal] of [['r', red], ['g', gold], ['v', green], ['w', white]]) { SPR['h' + k] = mk(HEART_FIX, pal); SPR['h' + k + 'h'] = mk(HEART_FIX, pal, true); }
+    const steel = { o: '#141820', f: '#c9d0da', h: '#ffffff', s: '#7d8794', e: 'rgba(0,0,0,0)' };
+    SPR.af = mk(ARMOR_PX, steel); SPR.ah = mk(ARMOR_PX, steel, 'R'); SPR.ae = mk(ARMOR_PX, { o: 'rgba(20,24,32,.75)', f: 'rgba(30,36,48,.35)', h: 'rgba(30,36,48,.35)', s: 'rgba(30,36,48,.35)' });
+    // thanh vật phẩm 182×22: 9 ô 20 điểm ảnh, viền tối, gờ sáng trên-trái, bóng dưới-phải
+    const c = document.createElement('canvas'); c.width = 182; c.height = 22; const x = c.getContext('2d');
+    x.fillStyle = 'rgba(8,10,14,.82)'; x.fillRect(0, 0, 182, 22);
+    for (let i = 0; i < 9; i++) { const ox = 1 + i * 20; x.fillStyle = 'rgba(70,74,84,.62)'; x.fillRect(ox, 1, 20, 20); x.fillStyle = 'rgba(150,156,168,.55)'; x.fillRect(ox, 1, 20, 1); x.fillRect(ox, 1, 1, 20); x.fillStyle = 'rgba(20,22,28,.75)'; x.fillRect(ox + 19, 1, 1, 20); x.fillRect(ox, 20, 20, 1); x.fillStyle = 'rgba(28,30,38,.5)'; x.fillRect(ox + 2, 2, 16, 17); }
+    SPR.hb = 'url(' + c.toDataURL() + ')';
+    // khung ô đang chọn 24×24
+    const d = document.createElement('canvas'); d.width = 24; d.height = 24; const y = d.getContext('2d');
+    y.fillStyle = '#000'; y.fillRect(0, 0, 24, 24); y.clearRect(3, 3, 18, 18); y.fillStyle = '#f4f4f4'; y.fillRect(1, 1, 22, 2); y.fillRect(1, 1, 2, 22); y.fillStyle = '#cfcfcf'; y.fillRect(21, 1, 2, 22); y.fillRect(1, 21, 22, 2); y.fillStyle = '#fff'; y.fillRect(1, 1, 1, 1);
+    y.fillStyle = 'rgba(0,0,0,.55)'; y.fillRect(3, 3, 18, 1); y.fillRect(3, 3, 1, 18);
+    SPR.sel = 'url(' + d.toDataURL() + ')';
+    // thanh kinh nghiệm 182×5
+    const e = document.createElement('canvas'); e.width = 182; e.height = 5; const z = e.getContext('2d'); z.fillStyle = '#05080a'; z.fillRect(0, 0, 182, 5); z.fillStyle = '#1d2a1a'; z.fillRect(1, 1, 180, 3); SPR.xb = 'url(' + e.toDataURL() + ')';
+    const f = document.createElement('canvas'); f.width = 180; f.height = 3; const w = f.getContext('2d'); w.fillStyle = '#7cf03c'; w.fillRect(0, 0, 180, 3); w.fillStyle = '#c4ff8a'; w.fillRect(0, 0, 180, 1); w.fillStyle = '#3c9a16'; w.fillRect(0, 2, 180, 1); for (let i = 0; i < 180; i += 18) { w.fillStyle = 'rgba(0,0,0,.35)'; w.fillRect(i, 0, 1, 3); } SPR.xf = 'url(' + f.toDataURL() + ')';
+  } catch (err) { /* không có canvas (kiểm thử) */ }
+  return SPR;
+}
+// gắn tranh vào biến CSS của :root (một lần)
+function applySprites() { const S = sprites(), st = document.documentElement.style; if (st.getPropertyValue('--s-hb')) return; for (const k in S) st.setProperty('--s-' + k, S[k]); }
+
 export class Hud {
   constructor(view, hi, app) {
     this.v = view; this.hi = hi; this.app = app; this.last = {}; this.annT = 0;
@@ -40,20 +83,24 @@ export class Hud {
       <div class="ann"><b></b><span></span></div>
       <div class="pop"></div>
       <div class="prompt"></div>
-      <div class="bottom"><div class="eff"></div><div class="hpbar"><div class="hearts"></div><div class="arm"></div></div><div class="iname"></div><div class="hb"></div></div>
+      <div class="bottom"><div class="eff"></div><div class="iname"></div><div class="hpbar"><div class="hearts"><div class="hab"></div><div class="hhp"></div></div><div class="arm"></div></div><div class="xpb"><i></i><b></b></div><div class="hb"><div class="hsel"></div></div></div>
       <div class="dead" hidden><div class="dbox"><h2></h2><p class="dby"></p><div class="dcd"><svg viewBox="0 0 60 60"><circle class="bg" cx="30" cy="30" r="26"/><circle class="fg" cx="30" cy="30" r="26" pathLength="100"/></svg><b></b></div><p class="dp"></p></div></div>
       <div class="sb" hidden></div>
       <div class="tip" hidden></div>`;
     const q = (s) => view.querySelector(s);
-    this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), arm: q('.arm'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead .dp'), deadBy: q('.dead .dby'), deadN: q('.dcd b'), deadR: q('.dcd .fg'), deadC: q('.dcd'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
+    this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), hhp: q('.hhp'), hab: q('.hab'), arm: q('.arm'), xpb: q('.xpb'), xpf: q('.xpb i'), xpl: q('.xpb b'), hsel: q('.hsel'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead .dp'), deadBy: q('.dead .dby'), deadN: q('.dcd b'), deadR: q('.dcd .fg'), deadC: q('.dcd'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
     this.el.pbtn.addEventListener('click', () => app.openPause());
     this.el.pbtn.addEventListener('touchend', (e) => { e.preventDefault(); app.openPause(); });
     // thanh vật phẩm
     this.slots = [];
-    for (let i = 0; i < 9; i++) { const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = '<img alt=""><b></b><i></i><em>' + (i + 1) + '</em>'; s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); app.selectSlot(hi, i); }); this.el.hb.appendChild(s); this.slots.push(s); }
+    applySprites();
+    for (let i = 0; i < 9; i++) { const s = document.createElement('div'); s.className = 'slot'; s.style.setProperty('--i', i); s.innerHTML = '<img alt="" draggable="false"><b></b><i><s></s></i><em>' + (i + 1) + '</em>'; s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); app.selectSlot(hi, i); }); this.el.hb.appendChild(s); this.slots.push(s); }
     this.el.res.innerHTML = RES.map((r, i) => `<span class="rc r${i}" title="${T(r.vi, r.en)}"><img src="${resIcon(app.atlas, i)}" alt=""><b>0</b></span>`).join('');
     this.resB = [...this.el.res.querySelectorAll('b')];
-    this.el.hearts.innerHTML = '<i></i>'.repeat(10); this.hearts = [...this.el.hearts.children];
+    this.el.hhp.innerHTML = '<i></i>'.repeat(10); this.hearts = [...this.el.hhp.children];
+    this.el.hab.innerHTML = '<i></i>'.repeat(10); this.abH = [...this.el.hab.children];
+    this.el.arm.innerHTML = '<i></i>'.repeat(10); this.armI = [...this.el.arm.children];
+    this.flashT = 0; this.lostHp = 0; this.shakeT = 0; this.waveT = 0;
     this.mmImg = null; this.hurtV = 0; this.feedItems = [];
   }
   feed(html, team, ttl = 6, me = false) {
@@ -71,30 +118,57 @@ export class Hud {
     const a = this.app, r = a.rects && a.rects[this.hi]; if (!r) return; const k = uiK(a.prof.set), touch = !!(a.input && a.input.touchOn), key = r.w + 'x' + r.h + ':' + k + ':' + touch + ':' + a.rects.length + ':' + (a.game && a.game.teams ? a.game.teams.length : 0);
     if (this.last.uk === key) return; this.last.uk = key;
     this.u = hudUnit(r.w, r.h, touch, a.rects.length > 1, k); this.v.style.setProperty('--u', this.u.toFixed(3) + 'px');
+    // [hud2] 1 điểm ảnh tranh HUD = --px (tròn theo điểm ảnh thiết bị → sắc nét); hẹp (chia đôi màn hình) thì thu cho vừa bề ngang
+    let px = pixelUnit(this.u, devicePixelRatio, touch); const maxW = (r.w - 16) / 182; if (px > maxW) px = Math.max(touch ? 2.2 : 1.2, maxW); this.px = px; this.v.style.setProperty('--px', px.toFixed(3) + 'px');
     const nT = a.game && a.game.teams ? a.game.teams.filter(Boolean).length : 4; this.v.classList.toggle('tight', r.w < (620 + 74 * nT) * this.u); this.v.classList.toggle('rail', r.h < 520 && r.w >= 560);
     const mw = Math.round((touch ? 132 : 150) * this.u * Math.min(2, devicePixelRatio || 1)); if (this.el.mm.width !== mw) { this.el.mm.width = this.el.mm.height = mw; }
   }
   update(dt, g, p) {
     const L = this.last, el = this.el; this.scale();
     // tài nguyên
-    for (let i = 0; i < 4; i++) { if (L['r' + i] !== p.res[i]) { if (L['r' + i] != null && p.res[i] > L['r' + i]) { const c = this.resB[i].parentNode; const b2 = c.classList.contains('bump'); c.classList.toggle('bump', !b2); c.classList.toggle('bump2', b2); } L['r' + i] = p.res[i]; this.resB[i].textContent = p.res[i]; } }
+    for (let i = 0; i < 4; i++) { if (L['r' + i] !== p.res[i]) { if (L['r' + i] != null && p.res[i] > L['r' + i]) { const c = this.resB[i].parentNode; const b2 = c.classList.contains('bump'); c.classList.toggle('bump', !b2); c.classList.toggle('bump2', b2); } L['r' + i] = p.res[i]; this.resB[i].textContent = p.res[i]; this.resB[i].parentNode.classList.toggle('z', !p.res[i]); } }
     // đồng hồ
     const ts = fmtT(g.time); if (L.ts !== ts) { L.ts = ts; el.tm.textContent = ts; const nx = PHASES[g.phase + 1]; el.tmn.textContent = !g.cfg.noPhases && nx ? T(nx.vi, nx.en) + ' ' + fmtT(nx.t / (g.cfg.phaseMul || 1) - g.time) : ''; }
     // đội
     const tk = g.teams.map((Tm) => Tm ? Tm.id + ':' + (Tm.bed ? 1 : 0) + ':' + (Tm.alive ? 1 : 0) + ':' + Tm.players.filter((q) => q.alive).length : '').join('|');
     if (L.tk !== tk) { L.tk = tk; el.teams.innerHTML = g.teams.filter(Boolean).map((Tm) => { const n = Tm.players.filter((q) => q.alive).length; const tt = TEAMS[Tm.id]; const ic = Tm.bed ? ICO.bed : Tm.alive ? ICO.bedx : ICO.skull; return `<span class="tp${Tm.alive ? '' : ' out'}${Tm.bed ? '' : ' nobed'}${Tm.id === p.team ? ' me' : ''}" style="--c:${tt.col}" title="${T(tt.vi, tt.en)}"><i>${ic}</i><b>${Tm.alive ? n : ''}</b></span>`; }).join(''); }
-    // máu
-    const hk = Math.ceil(p.hp) + ':' + Math.ceil(p.absorb) + ':' + p.armor;
-    if (L.hk !== hk) { L.hk = hk; const hp = Math.max(0, p.hp); this.hearts.forEach((h, i) => { const v = hp - i * 2; h.className = v >= 2 ? 'f' : v >= 1 ? 'h' : ''; }); el.arm.innerHTML = p.armor ? `<img src="${itemIcon(this.app.atlas, 'armor')}" alt="">` + esc(T(ARMOR[p.armor].vi, ARMOR[p.armor].en)) : ''; el.arm.hidden = !p.armor; el.hearts.classList.toggle('low', hp <= 6); el.hearts.dataset.ab = p.absorb > 0 ? '+' + Math.ceil(p.absorb) : ''; }
+    // [hud2] máu: 10 tim (nửa tim), chớp trắng khi mất máu, rung khi còn ≤ 2 tim, sóng khi hồi; tim vàng = máu ảo (hấp thụ) ở hàng trên; tim xanh khi trúng độc
+    const hp = Math.max(0, p.hp), ab = Math.max(0, p.absorb || 0), venom = !!(p.eff && p.eff.venom);
+    if (L.hp != null && p.alive) { if (hp < L.hp - 0.01) { this.lostHp = this.flashT > 0 ? Math.max(this.lostHp, L.hp) : L.hp; this.flashT = 0.55; } else if (hp > L.hp + 0.01 && hp - L.hp < 4) this.waveT = 0.5; }
+    if (!p.alive) this.flashT = 0;
+    L.hp = hp;
+    if (this.flashT > 0) this.flashT -= dt; if (this.waveT > 0) this.waveT -= dt;
+    const fl = this.flashT > 0 && ((this.flashT * 8) | 0) % 2 === 0; const lostTo = this.flashT > 0 ? this.lostHp : hp;
+    const hk = Math.ceil(hp) + ':' + Math.ceil(ab) + ':' + venom + ':' + fl + ':' + Math.ceil(lostTo) + ':' + heartSlots(p.maxHp);
+    if (L.hk !== hk) {
+      L.hk = hk; const row = heartRow(hp), lost = heartRow(lostTo), n = heartSlots(p.maxHp), col = venom ? 'v' : 'r';
+      this.hearts.forEach((h, i) => { const st = row[i], ls = lost[i]; h.hidden = i >= n; h.className = (st ? col + st : ls ? 'w' + ls : '') + (fl ? ' fl' : ''); });
+      const ar = heartRow(ab); this.abH.forEach((h, i) => { h.className = ar[i] ? 'g' + ar[i] : ''; h.hidden = !ar[i]; }); el.hab.hidden = !ab;
+      el.hearts.classList.toggle('low', p.alive && hp <= 4);
+    }
+    // rung khi máu thấp (≤ 2 tim) – mỗi tim nhảy ngẫu nhiên; sóng khi hồi máu – từ trái qua phải
+    const shake = p.alive && hp <= 4, wave = this.waveT > 0;
+    if (shake || wave || L.shk) { L.shk = shake || wave; if ((this.shakeT -= dt) <= 0 || !L.shk) { this.shakeT = 0.05; this.hearts.forEach((h, i) => { const w = wave ? Math.max(0, 1 - Math.abs((0.5 - this.waveT) * 22 - i)) : 0; const dy = shake ? ((Math.random() * 3) | 0) - 1 : 0; const y = dy - (w > 0.4 ? 1 : 0); h.style.transform = y ? 'translateY(calc(' + y + ' * var(--px)))' : ''; }); } }
+    // giáp: điểm 0..20 → 10 biểu tượng (nửa = 1 điểm); ẩn khi 0
+    const Tm = g.teams && g.teams[p.team]; const ap = armorPoints(ARMOR[p.armor || 0], Tm && Tm.upg ? Tm.upg.prot : 0, !!(p.eff && p.eff.sunder));
+    if (L.ap !== ap) { L.ap = ap; const ar = heartRow(ap); this.armI.forEach((h, i) => { h.className = ar[i] ? 'a' + ar[i] : 'ae'; }); el.arm.hidden = !ap; el.arm.title = T(ARMOR[p.armor || 0].vi, ARMOR[p.armor || 0].en) + ' · ' + ap + '/20'; }
+    // thanh kinh nghiệm: cấp hồ sơ + XP tạm tính của trận (hạ gục / hạ cuối / phá giường lấp đầy thanh ngay)
+    const prof = this.app.prof; if (prof) { const xv = xpPreview(prof.level || 1, prof.xp || 0, matchXp(p), xpNeed); const xk = xv.level + ':' + Math.round(xv.frac * 180);
+      if (L.xk !== xk) { const up = L.xl != null && xv.level > L.xl; L.xk = xk; L.xl = xv.level; el.xpf.style.width = (xv.frac * 100).toFixed(1) + '%'; el.xpl.textContent = xv.level; if (up) { const o = el.xpb.classList.contains('up'); el.xpb.classList.toggle('up', !o); el.xpb.classList.toggle('up2', o); } } }
     // thanh vật phẩm
     for (let i = 0; i < 9; i++) {
-      const s = p.inv[i]; const key = s ? s.id + ':' + s.n + ':' + (s.uses || 0) + ':' + (p.sel === i) : 'e' + (p.sel === i);
-      if (L['s' + i] === key) continue; L['s' + i] = key; const sl = this.slots[i];
-      sl.classList.toggle('sel', p.sel === i); const img = sl.firstChild;
-      if (s) { const src = itemIcon(this.app.atlas, s.id, p.team); if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; sl.children[1].textContent = s.n > 1 || ITEMS[s.id].kind === 'block' ? s.n : ''; const it = ITEMS[s.id]; sl.children[2].style.width = it.uses ? Math.round(s.uses / it.uses * 100) * 0.84 + '%' : '0'; sl.children[2].hidden = !it.uses; sl.children[2].style.background = it.uses && s.uses / it.uses < 0.3 ? '#ff5a4a' : ''; }
-      else { img.hidden = true; sl.children[1].textContent = ''; sl.children[2].hidden = true; }
+      const s = p.inv[i]; const key = s ? s.id + ':' + s.n + ':' + (s.uses || 0) : 'e';
+      if (L['s' + i] === key) continue; L['s' + i] = key; const sl = this.slots[i]; const img = sl.firstChild, cnt = sl.children[1], dur = sl.children[2];
+      if (s) { const it = ITEMS[s.id] || {}; const src = itemIcon(this.app.atlas, s.id, p.team); if (img.getAttribute('src') !== src) img.src = src; img.hidden = false; cnt.textContent = showCount(s.n, it.kind) ? s.n : '';
+        const mx = it.uses || it.dur || 0; const f = mx ? Math.max(0, Math.min(1, (s.uses != null ? s.uses : mx) / mx)) : 1; dur.hidden = !mx || f >= 1; if (!dur.hidden) { dur.firstChild.style.width = (f * 100).toFixed(0) + '%'; dur.firstChild.style.background = durColor(f); }
+        sl.title = T(it.vi || s.id, it.en || s.id); }
+      else { img.hidden = true; img.removeAttribute('src'); cnt.textContent = ''; dur.hidden = true; sl.title = ''; }
     }
-    if (L.sel !== p.sel || L.selId !== (p.inv[p.sel] && p.inv[p.sel].id)) { L.sel = p.sel; L.selId = p.inv[p.sel] && p.inv[p.sel].id; const s = p.inv[p.sel]; if (s) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); const o2 = el.iname.classList.contains('on'); el.iname.classList.toggle('on', !o2); el.iname.classList.toggle('on2', o2); } }
+    if (L.sel !== p.sel) { L.sel = p.sel; el.hsel.style.transform = 'translateX(calc(' + (p.sel * 20) + ' * var(--px)))'; this.slots.forEach((sl, i) => sl.classList.toggle('sel', i === p.sel)); }
+    const sid = p.inv[p.sel] && p.inv[p.sel].id;
+    if (L.selId !== sid || L.selI !== p.sel) { const ch = L.selI != null; L.selId = sid; L.selI = p.sel; const s = p.inv[p.sel]; if (s && ch) { const it = ITEMS[s.id]; el.iname.textContent = T(it.vi, it.en); const o2 = el.iname.classList.contains('on'); el.iname.classList.toggle('on', !o2); el.iname.classList.toggle('on2', o2); } else if (!s) { el.iname.classList.remove('on', 'on2'); } }
+    // phím tắt trên ô (theo bảng phím đã đổi)
+    const inp = this.app.input; if (inp && inp.binds && this.hi === 0 && L.kb !== inp.binds) { L.kb = inp.binds; this.slots.forEach((sl, i) => { const c = inp.binds['slot' + (i + 1)]; sl.lastChild.textContent = c && c[0] ? keyName(c[0]).slice(0, 3) : ''; }); }
     // hiệu ứng
     const ek = Object.keys(p.eff).filter((k) => k !== 'revealed').map((k) => k + Math.ceil(p.eff[k])).join(',');
     if (L.ek !== ek) { L.ek = ek; const N = EFF_LABELS; /* [arsenal] danh sách hiệu ứng trong data.js */ el.eff.innerHTML = Object.keys(p.eff).filter((k) => N[k]).map((k) => `<span title="${T(N[k][1], N[k][2])}">${N[k][0]}<b>${Math.ceil(p.eff[k])}</b></span>`).join(''); }
