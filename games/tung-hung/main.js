@@ -1,5 +1,5 @@
 // Xiếc Tung Hứng – chạm tay trái/phải đúng lúc vật rơi xuống để bắt và tung sang tay kia. Nhiều vật hơn, trứng dễ vỡ, đuốc nóng, bom đừng bắt!
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const KIND = {
@@ -21,7 +21,7 @@ const ACTS = [
   [['torch', 'torch', 'torch'], 30, 1.35, 4], [['star', 'ring', 'club', 'ball', 'egg'], 40, 1.7], [['club', 'club', 'club', 'club', 'club'], 44, 1.75, 4], [['torch', 'egg', 'torch', 'egg'], 36, 1.6, 4],
   [['ball', 'ball', 'ball', 'ball', 'ball', 'ball'], 46, 1.95], [['ring', 'ring', 'ring', 'ring', 'ring'], 46, 1.7, 6], [['torch', 'torch', 'torch', 'torch', 'star'], 44, 1.8, 5], [['ball', 'club', 'ring', 'egg', 'torch', 'star', 'ball'], 56, 2.2, 5]
 ];
-const L = levels(ACTS.length, 'acts');
+const L = levels(ACTS.length, 'acts'), DF = difficulty();
 const OUTFITS = [['#e63946', '#f1faee', 1, 'Đỏ trắng', 'Red & white'], ['#3a86ff', '#ffbe0b', 3, 'Xanh vàng', 'Blue & gold'], ['#2a9d8f', '#e9c46a', 5, 'Ngọc lam', 'Teal'], ['#7b2cbf', '#ff9e00', 8, 'Tím cam', 'Violet'], ['#111', '#ffd60a', 12, 'Đêm vàng', 'Midnight gold']];
 const CAR = career({
   missions: [
@@ -41,11 +41,13 @@ const crowd = []; for (let i = 0; i < 60; i++) crowd.push({ x: Math.random(), r:
 function newJ(idx) { return { idx, objs: [], hands: [{ dip: 0, last: -9 }, { dip: 0, last: -9 }], lives: 3, combo: 0, best: 0, catches: 0, perfect: 0, score: 0, queue: [], qT: 0.6, bombT: 0, dodge: 0, out: false, shakeT: 0, cheer: 0, mult: 1 }; }
 function start(mode, act = 0) {
   CAR.begin(); P.clear();
-  G = { mode, act, t: 0, intro: 1.4, over: false, js: [] };
+  // độ khó (w21): thời gian bay ngắn hơn (nhịp nhanh), cửa sổ bắt hẹp hơn, nhiều bom hơn, ít mạng hơn ở Khó/Ác mộng
+  const D = mode === 'duel' ? { spd: 1, win: 1, n: 1, life: 0, ramp: 1, sc: 1 } : DF.d;
+  G = { mode, act, t: 0, intro: 1.4, over: false, js: [], D, di: mode === 'duel' ? 1 : DF.i };
   const n = mode === 'duel' ? 2 : 1;
-  for (let i = 0; i < n; i++) G.js.push(newJ(i));
-  if (mode === 'camp') { const a = ACTS[act]; G.need = a[1]; G.tf = a[2]; G.bombs = a[3] || 0; G.js[0].queue = a[0].slice(); }
-  else { G.tf = 1.35; G.bombs = 0; G.js.forEach((j) => { j.queue = ['ball', 'ball', 'ball']; }); G.addAt = 20; }
+  for (let i = 0; i < n; i++) { const j = newJ(i); j.lives = j.lives0 = 3 + D.life; G.js.push(j); }
+  if (mode === 'camp') { const a = ACTS[act]; G.need = a[1]; G.tf = a[2] / D.spd; G.bombs = (a[3] || (D.n > 1 && act >= 4 ? 2 : 0)) * D.n; G.js[0].queue = a[0].slice(); }
+  else { G.tf = 1.35 / D.spd; G.bombs = D.n > 1 ? 1.5 * D.n : 0; G.js.forEach((j) => { j.queue = ['ball', 'ball', 'ball']; }); G.addAt = 20; }
   scene = 'play'; res = null; S.nav = false; Hub.started(); sfx.whoosh(0.7);
 }
 function field(i) {
@@ -83,7 +85,7 @@ function tapHand(i, h) {
     if (Math.abs(tt) < Math.abs(bt)) { bt = tt; best = o; }
   }
   j.hands[h].dip = 1;
-  const win = 0.15, pwin = 0.055;
+  const win = 0.15 * G.D.win, pwin = 0.055 * Math.sqrt(G.D.win);
   if (!best || Math.abs(bt) > win) { j.combo = 0; P.text(f.x + g.hands[h], f.y + g.hy - 40, T('Hụt!', 'Whiff!'), '#ffb3b3', 16); tone(180, 0.08, 'triangle', 0.12); return; }
   const perfect = Math.abs(bt) <= pwin;
   if (best.kind === 'bomb') return boom(j, best, f);
@@ -93,7 +95,7 @@ function tapHand(i, h) {
   CAR.add('catches'); CAR.max('combo', j.combo);
   if (j.combo >= 100) Hub.unlock('combo100');
   const mult = 1 + Math.floor(j.combo / 10) * 0.5, pts = Math.round(KIND[best.kind].pts * (perfect ? 2 : 1) * mult * (best.kind === 'star' ? 1 : 1));
-  j.score += pts; j.mult = mult; if (G.mode !== 'duel') CAR.max('score', j.score);
+  j.score += Math.round(pts * G.D.sc); j.mult = mult; if (G.mode !== 'duel') CAR.max('score', j.score);
   const sx = f.rot ? f.x + f.w - g.hands[h] : f.x + g.hands[h], sy = f.rot ? f.y + f.h - g.hy : f.y + g.hy;
   P.burst(sx, sy, perfect ? ['#fff3b0', '#ffd45c', '#fff'] : ['#bfe3ff', '#fff'], perfect ? 12 : 6, perfect ? 200 : 120, { g: 200, life: 0.4, r: 2.4 });
   if (perfect) P.ring(sx, sy, '#ffe9a0', 34, 0.3, 4);
@@ -104,12 +106,12 @@ function tapHand(i, h) {
   launch(j, f, best, best.to, G.tf, !perfect);
   // tiến độ
   if (G.mode === 'camp' && j.catches >= G.need) return win();
-  if (G.mode !== 'camp' && j.catches >= G.addAt && j.objs.length < 7) { G.addAt += 20 + j.objs.length * 4; addObj(); }
+  if (G.mode !== 'camp' && j.catches >= G.addAt && j.objs.length < 7) { G.addAt += Math.round((20 + j.objs.length * 4) / G.D.ramp); addObj(); }
 }
 function addObj() {
   const pool = ['ball', 'club', 'ring', 'ball', 'egg', 'torch', 'star'];
   G.js.forEach((j) => { if (!j.out) j.queue.push(pick(pool.slice(0, Math.min(pool.length, 2 + j.objs.length)))); });
-  G.tf = Math.min(2.1, G.tf + 0.15); G.bombs = Math.min(6, G.bombs + 1.5);
+  G.tf = Math.min(2.1 / G.D.spd, G.tf + 0.15 / G.D.spd); G.bombs = Math.min(6 * G.D.n, G.bombs + 1.5 * G.D.n);
   P.text(S.W / 2, S.H * 0.3, T('Thêm một vật!', 'One more!'), '#ffd45c', 24); sfx.coin();
 }
 function drop(j, o, f, msg) {
@@ -141,15 +143,15 @@ function finish(w, won) {
   setTimeout(() => {
     if (G !== g0) return;
     if (G.mode === 'camp') {
-      const stars = won ? j.lives : 0, cl = CAR.end(j.score / 8);
-      if (won) { L.set(G.act, stars, j.score); Hub.unlock('first'); const a = ACTS[G.act]; if (a[0].length >= 3) Hub.unlock('three'); if (a[0].length >= 5) Hub.unlock('five'); if (a[0].includes('egg') && stars === 3) Hub.unlock('eggs'); if (L.get(ACTS.length - 1) > 0) Hub.unlock('allacts'); Hub.saveScore(L.total(), { mode: 'camp' }); }
-      res = { won, stars, title: won ? T('Tràng pháo tay!', 'Standing ovation!') : T('Màn diễn hỏng', 'Show flopped'), sub: T('Tiết mục ', 'Act ') + (G.act + 1) + ' · ' + j.catches + '/' + G.need + T(' lần bắt', ' catches'), score: fmt(j.score), lines: [T('Hoàn hảo: ', 'Perfect: ') + j.perfect + ' · ' + T('Chuỗi dài nhất: ', 'Best streak: ') + j.best].concat(cl.slice(0, 2)) };
+      const stars = won ? clamp(3 - (j.lives0 - j.lives), 1, 3) : 0, cl = CAR.end(j.score / 8 * G.D.xp);
+      if (won) { L.set(G.act, stars, j.score, G.di); Hub.unlock('first'); const a = ACTS[G.act]; if (a[0].length >= 3) Hub.unlock('three'); if (a[0].length >= 5) Hub.unlock('five'); if (a[0].includes('egg') && stars === 3) Hub.unlock('eggs'); if (L.get(ACTS.length - 1) > 0) Hub.unlock('allacts'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+      res = { won, stars, title: won ? T('Tràng pháo tay!', 'Standing ovation!') : T('Màn diễn hỏng', 'Show flopped'), sub: T('Tiết mục ', 'Act ') + (G.act + 1) + ' · ' + j.catches + '/' + G.need + T(' lần bắt', ' catches'), score: fmt(j.score), lines: [DF.line(G.di), T('Hoàn hảo: ', 'Perfect: ') + j.perfect + ' · ' + T('Chuỗi dài nhất: ', 'Best streak: ') + j.best].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#3b3852', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#4361ee', icon: icons.retry, def: !won || G.act >= ACTS.length - 1, on: () => start('camp', G.act) }];
       if (won && G.act < ACTS.length - 1) res.buttons.push({ id: 'r-next', label: T('Tiếp', 'Next'), color: '#e63946', icon: icons.next, def: true, on: () => { sel = G.act + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else if (G.mode === 'endless') {
-      const prev = Hub.best('endless') || 0, rec = j.score > prev, cl = CAR.end(j.score / 8);
+      const prev = Hub.best('endless') || 0, rec = j.score > prev, cl = CAR.end(j.score / 8 * G.D.xp);
       Hub.saveScore(j.score, { mode: 'endless' }); if (j.catches >= 200) Hub.unlock('endless200');
-      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : T('Hạ màn', 'Curtain call'), sub: T('Kỷ lục: ', 'Best: ') + fmt(Math.max(prev, j.score)), score: fmt(j.score), lines: [T('Lần bắt: ', 'Catches: ') + j.catches + ' · ' + T('Vật nhiều nhất: ', 'Max objects: ') + j.objs.length, T('Chuỗi dài nhất: ', 'Best streak: ') + j.best].concat(cl.slice(0, 2)) };
+      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : T('Hạ màn', 'Curtain call'), sub: T('Kỷ lục: ', 'Best: ') + fmt(Math.max(prev, j.score)), score: fmt(j.score), lines: [DF.line(G.di), T('Lần bắt: ', 'Catches: ') + j.catches + ' · ' + T('Vật nhiều nhất: ', 'Max objects: ') + j.objs.length, T('Chuỗi dài nhất: ', 'Best streak: ') + j.best].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#3b3852', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Chơi lại', 'Play again'), color: '#e63946', icon: icons.retry, def: true, on: () => start('endless') }];
     } else {
       Hub.unlock('duel');
@@ -275,7 +277,7 @@ function drawField(i) {
   for (const o of j.objs) obj(o);
   // HUD
   const top = G.js.length > 1 ? 10 : 12;
-  for (let k = 0; k < 3; k++) heart(f.w - 22 - k * 24, top + 16, 8, k < j.lives);
+  for (let k = 0; k < (j.lives0 || 3); k++) heart(f.w - 22 - k * 24, top + 16, 8, k < j.lives);
   if (G.mode === 'camp') {
     const bw = Math.min(220, f.w * 0.42), bx = f.w / 2 - bw / 2;
     S.rr(bx, top + 10, bw, 12, 6, 'rgba(255,255,255,.14)'); S.rr(bx, top + 10, Math.max(10, bw * Math.min(1, j.catches / G.need)), 12, 6, '#ffd45c');
@@ -325,15 +327,17 @@ function menu() {
     S.text(a[1] + T(' lần bắt', ' catches') + (uniq.length ? ' · ' + uniq.map((k) => T(KIND[k].vi, KIND[k].en).split(' (')[0]).join(', ') : ''), rx + col / 2, y + 52, { size: 11.5, color: '#ffe3b0', maxW: col - 20, weight: 700 });
     y += 76;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#e63946' });
-    S.btn({ id: 'outfit', x: rx, y: bottom - 54, w: col * 0.34, h: 52, r: 16, label: T('Trang phục', 'Outfit'), sub: T(OUTFITS[outfit][3], OUTFITS[outfit][4]), color: OUTFITS[outfit][0] === '#111' ? '#333' : shade(OUTFITS[outfit][0], -0.2), size: 13, on: cycleOutfit });
-    S.btn({ id: 'go', x: rx + col * 0.34 + 10, y: bottom - 54, w: col * 0.66 - 10, h: 52, r: 16, label: T('Biểu diễn!', 'Perform!'), sub: T('Tiết mục ', 'Act ') + (sel + 1), color: '#e63946', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx + col * 0.28 + 6, bottom - 54, col * 0.26, 52);
+    S.btn({ id: 'outfit', x: rx, y: bottom - 54, w: col * 0.28, h: 52, r: 16, label: T('Trang phục', 'Outfit'), sub: T(OUTFITS[outfit][3], OUTFITS[outfit][4]), color: OUTFITS[outfit][0] === '#111' ? '#333' : shade(OUTFITS[outfit][0], -0.2), size: 13, on: cycleOutfit });
+    S.btn({ id: 'go', x: rx + col * 0.54 + 12, y: bottom - 54, w: col * 0.46 - 12, h: 52, r: 16, label: T('Biểu diễn!', 'Perform!'), sub: T('Tiết mục ', 'Act ') + (sel + 1), color: '#e63946', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     S.panel(rx, y, col, 120, { fill: 'rgba(20,8,20,.75)' });
     S.text(T('Bắt đầu với 3 bóng, cứ mỗi 20 lần bắt', 'Start with 3 balls – every 20 catches'), rx + col / 2, y + 24, { size: 12.5, color: '#ffe3b0', maxW: col - 20, weight: 700 });
     S.text(T('thêm một vật mới (tối đa 7) và thêm bom.', 'a new object joins (up to 7) plus bombs.'), rx + col / 2, y + 44, { size: 12.5, color: '#ffe3b0', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0), rx + col / 2, y + 84, { size: 19, color: '#ffd45c' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#e63946' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Lên sân khấu!', 'Showtime!'), color: '#e63946', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Lên sân khấu!', 'Showtime!'), color: '#e63946', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(20,8,20,.75)' });
     const ls = Hub.isTouch ? [T('Mỗi người một nửa màn hình,', 'Each player gets half the screen,'), T('chạm bên trái / phải nửa của mình', 'tap the left / right side of your half'), T('để bắt bằng tay trái / phải.', 'to catch with that hand.'), T('Rơi 3 lần là bị loại!', 'Three drops and you\'re out!')]
@@ -376,3 +380,4 @@ window.__t = {
   // tự chơi: bắt mọi vật đang tới tay đúng thời điểm (bỏ qua bom)
   auto() { if (!G || scene !== 'play') return; G.js.forEach((j, i) => { const g = geo(field(i)); for (const o of j.objs) { if (o.kind === 'bomb' || o.vy <= 0) continue; const tt = (g.hy - o.y) / o.vy; if (tt < 0.03 && tt > -0.05) tapHand(i, o.to); } }); }
 };
+if (window.__t) window.__t.DF = DF;

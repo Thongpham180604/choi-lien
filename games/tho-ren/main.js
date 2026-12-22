@@ -1,5 +1,5 @@
 // Lò Rèn Nhịp Búa – gõ búa đúng lúc kim chạy vào vùng vàng để rèn vũ khí theo đơn hàng; nâng cấp lò rèn, rèn bảo vật.
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(700);
 const DAYS = 30;
@@ -50,7 +50,7 @@ const UPG = [
 const prof = Object.assign({ gold: 0, total: 0, up: { ham: 0, bel: 0, eye: 0, anv: 0 }, made: 0, endless: 0, legend: 0 }, Hub.get('prof', {}));
 const saveProf = () => Hub.set('prof', prof);
 const upCost = (l) => Math.round(70 * Math.pow(l + 1, 1.7));
-const L = levels(DAYS, 'days');
+const L = levels(DAYS, 'days'), DF = difficulty();
 const CAR = career({
   missions: [
     { id: 'p', stat: 'perfect', n: [8, 15, 25, 40], vi: 'Gõ {n} nhát hoàn hảo', en: 'Land {n} perfect strikes' },
@@ -71,8 +71,8 @@ const embers = [];
 for (let i = 0; i < 40; i++) embers.push({ x: Math.random(), y: Math.random(), s: rand(0.4, 1), v: rand(0.03, 0.08), p: Math.random() * TAU });
 
 function gaugeFor(kind, mult) {
-  const g = ITEMS[kind].g, eye = prof.up.eye;
-  return { pos: Math.random(), dir: 1, v: g.v * mult, sin: !!g.sin, jump: !!g.jump, drift: g.drift || 0, shrink: !!g.shrink, jitter: !!g.jitter, zc: rand(0.3, 0.7), zw: 0.2 * (1 + eye * 0.08), pw: 0.07 * (1 + eye * 0.08), dd: 1, t: Math.random() * 10, jv: 1 };
+  const g = ITEMS[kind].g, eye = prof.up.eye, D = G && G.mode !== 'duel' ? DF.d : { spd: 1, win: 1 };
+  return { pos: Math.random(), dir: 1, v: g.v * mult * D.spd, sin: !!g.sin, jump: !!g.jump, drift: g.drift || 0, shrink: !!g.shrink, jitter: !!g.jitter, zc: rand(0.3, 0.7), zw: 0.2 * (1 + eye * 0.08) * D.win, pw: 0.07 * (1 + eye * 0.08) * D.win, dd: 1, t: Math.random() * 10, jv: 1 };
 }
 function newSmith(kind, mult) {
   return { kind, prog: 0, strikes: 0, sum: 0, cracks: 0, heat: 1, dents: [], crackLines: [], gauge: gaugeFor(kind, mult), reheat: 0, ham: 0, done: 0, shatter: 0, wob: 0, combo: 0, fever: 0, made: 0, items: [], mult, lastQ: 0, cool: 0 };
@@ -83,14 +83,14 @@ function dayPlan(d) {
   for (let i = 0; i < n; i++) orders.push(i === 0 && d >= 1 ? pool[pool.length - 1 - (d % Math.min(3, pool.length))] : pick(pool));
   if (boss) orders.push('rune');
   const mult = 1 + d * 0.028;
-  const time = Math.round(orders.reduce((a, k) => a + ITEMS[k].n * 1.25 + 4.5, 0) * (1.22 - d * 0.006));
+  const time = Math.round(orders.reduce((a, k) => a + ITEMS[k].n * 1.25 + 4.5, 0) * (1.22 - d * 0.006) * DF.d.time);
   return { orders, mult, time, boss };
 }
 function start(mode, day = 0) {
   CAR.begin(); P.clear();
-  G = { mode, day, t: 0, gold: 0, perfect: 0, best: 0, over: false, intro: 1.2, hearts: 3, q: [], wins: [0, 0] };
+  G = { mode, day, t: 0, gold: 0, perfect: 0, best: 0, over: false, intro: 1.2, hearts: 3 + (mode === 'duel' ? 0 : DF.d.life), q: [], wins: [0, 0], di: mode === 'duel' ? 1 : DF.i, crack: mode === 'duel' ? 3 : 3 + DF.d.life };
   if (mode === 'camp') { const pl = dayPlan(day); Object.assign(G, pl, { left: pl.time, queue: pl.orders.slice(), doneN: 0 }); G.sm = [newSmith(G.queue[0], G.mult)]; }
-  else if (mode === 'endless') { G.n = 0; G.queue = [pick(['dagger', 'sword'])]; G.mult = 1; G.patience = 1; G.sm = [newSmith(G.queue[0], 1)]; G.pmax = 16; G.pt = 16; }
+  else if (mode === 'endless') { G.n = 0; G.queue = [pick(['dagger', 'sword'])]; G.mult = 1; G.patience = 1; G.sm = [newSmith(G.queue[0], 1)]; G.pmax = 16 * DF.d.time; G.pt = G.pmax; }
   else { const seq = []; for (let i = 0; i < 5; i++) seq.push(pick(['dagger', 'sword', 'axe', 'shield', 'spear', 'helm', 'katana'])); G.seq = seq; G.sm = [newSmith(seq[0], 1.15), newSmith(seq[0], 1.15)]; }
   scene = 'play'; res = null; S.nav = false; Hub.started(); sfx.whoosh(0.6);
 }
@@ -123,7 +123,7 @@ function strike(i) {
     sfx.thud(0.8); noise(0.12, 0.35, { f: 3000, q: 4 }); shake(S, 0.45); Hub.vibrate([20, 30, 20]);
     P.burst(hx, hy, ['#6b6470', '#9a8f8a', '#3b3437'], 10, 160, { g: 700, life: 0.6, shape: 's', r: 3 });
     P.text(hx, hy - 40, cold ? T('Nguội rồi!', 'Too cold!') : T('Trượt!', 'Miss!'), '#ff8a8a', 20);
-    if (s.cracks >= 3) return shatter(i);
+    if (s.cracks >= (G.crack || 3)) return shatter(i);
   }
   // kim: các kiểu thay đổi sau mỗi nhát
   if (g.jump) g.zc = clamp(g.zc + (Math.random() < 0.5 ? -1 : 1) * rand(0.2, 0.45), 0.15, 0.85);
@@ -142,7 +142,7 @@ function finish(i) {
   const s = G.sm[i], q = s.sum / s.strikes, stars = q >= 0.9 ? 3 : q >= 0.7 ? 2 : 1, [ax, ay, sc] = anvilPos(i);
   s.done = 1; s.lastQ = q;
   const base = ITEMS[s.kind].gold * (0.5 + q * 0.8) * (1 + prof.up.anv * 0.12) * (G.mode === 'endless' ? 1 + G.n * 0.04 : 1);
-  const gold = Math.round(base);
+  const gold = Math.round(base * (G.mode === 'duel' ? 1 : DF.d.sc));
   s.items.push({ kind: s.kind, q, stars, gold });
   if (G.mode !== 'duel') { G.gold += gold; CAR.add('gold', gold); }
   CAR.add('items'); if (stars === 3) CAR.add('flawless');
@@ -159,9 +159,9 @@ function nextItem(i) {
     if (!G.queue.length) return endRun(true);
     G.sm[i] = keep(newSmith(G.queue[0], G.mult), s);
   } else if (G.mode === 'endless') {
-    if (s.done) { G.n++; G.mult = 1 + G.n * 0.035; if (G.n >= 25) Hub.unlock('endless25'); }
+    if (s.done) { G.n++; G.mult = 1 + G.n * 0.035 * DF.d.ramp; if (G.n >= 25) Hub.unlock('endless25'); }
     const pool = KINDS.filter((k) => k !== 'rune' && ITEMS[k].day <= G.n * 1.3); const k = G.n > 0 && G.n % 10 === 9 ? 'rune' : pick(pool);
-    G.sm[i] = keep(newSmith(k, G.mult), s); G.pmax = Math.max(8, ITEMS[k].n * 2.1 + 3 - G.n * 0.12); G.pt = G.pmax;
+    G.sm[i] = keep(newSmith(k, G.mult), s); G.pmax = Math.max(8 * DF.d.time, (ITEMS[k].n * 2.1 + 3 - G.n * 0.12 * DF.d.ramp) * DF.d.time); G.pt = G.pmax;
   } else {
     const n = s.items.length; G.wins[i] = n;
     if (n >= 5) return endDuel(i);
@@ -174,10 +174,10 @@ function endRun(won) {
   const items = G.sm[0].items, avg = items.length ? items.reduce((a, b) => a + b.q, 0) / items.length : 0;
   prof.gold += G.gold; prof.total += G.gold; if (prof.total >= 2000) Hub.unlock('rich');
   const lines = [T('Món rèn: ', 'Items: ') + items.length + ' · ' + T('Chất lượng TB ', 'Avg quality ') + Math.round(avg * 100) + '%', T('Hoàn hảo: ', 'Perfects: ') + G.perfect + ' · ' + T('Chuỗi dài nhất ', 'Best chain ') + G.best];
-  const cl = CAR.end(G.gold / 3 + G.perfect * 2); saveProf();
+  const cl = CAR.end((G.gold / 3 + G.perfect * 2) * DF.d.xp); saveProf(); lines.unshift(DF.line(G.di));
   if (G.mode === 'camp') {
     const stars = won ? (avg >= 0.92 ? 3 : avg >= 0.75 ? 2 : 1) : 0;
-    if (won) { L.set(G.day, stars, G.gold); if (G.day >= 9) Hub.unlock('day10'); if (L.reach() >= DAYS - 1 && L.get(DAYS - 1) > 0) Hub.unlock('day30'); if (L.total() >= DAYS * 3) Hub.unlock('master'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+    if (won) { L.set(G.day, stars, G.gold, G.di); if (G.day >= 9) Hub.unlock('day10'); if (L.reach() >= DAYS - 1 && L.get(DAYS - 1) > 0) Hub.unlock('day30'); if (L.total() >= DAYS * 3) Hub.unlock('master'); Hub.saveScore(L.total(), { mode: 'camp' }); }
     res = { won, stars: won ? stars : 0, title: won ? T('Xong ngày ' + (G.day + 1) + '!', 'Day ' + (G.day + 1) + ' done!') : T('Hết giờ rồi!', 'Out of time!'), sub: won ? T('Khách hàng rất hài lòng', 'Happy customers') : T('Còn ' + G.queue.length + ' đơn chưa xong', G.queue.length + ' orders left'), score: '+' + G.gold + ' ' + T('vàng', 'gold'), lines: lines.concat(cl.slice(0, 2)) };
     res.buttons = [{ id: 'r-menu', label: T('Menu', 'Menu'), color: '#3b3852', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#4b3fb8', icon: icons.retry, on: () => start('camp', G.day) }];
     if (won && G.day < DAYS - 1) res.buttons.push({ id: 'r-next', label: T('Ngày tiếp', 'Next day'), color: '#d9601a', icon: icons.next, def: true, on: () => { sel = G.day + 1; Hub.set('sel', sel); start('camp', sel); } });
@@ -242,7 +242,7 @@ function update(dt) {
     if (s.reheat > 0) { s.reheat -= dt / (1.1 - prof.up.bel * 0.1); s.heat = Math.min(1, s.heat + dt * 2.2); if (s.reheat <= 0) { s.reheat = 0; s.heat = 1; } return; }
     if (s.done > 0) { s.done += dt; if (s.done > 1.5) nextItem(i); return; }
     if (s.shatter > 0) { s.shatter += dt; if (s.shatter > 1.1 && !G.over) { const ns = keep(newSmith(s.kind, s.mult), s); G.sm[i] = ns; if (G.mode === 'endless') { ns.done = 0; nextItemAfterLeave(i, s); } } return; }
-    s.heat = Math.max(0, s.heat - dt * 0.085 * (1 - prof.up.bel * 0.12) * (G.mode === 'duel' ? 1.1 : 1));
+    s.heat = Math.max(0, s.heat - dt * 0.085 * (1 - prof.up.bel * 0.12) * (G.mode === 'duel' ? 1.1 : 1 / DF.d.time));
     if (s.heat < 0.18 && !s.coldWarn) { s.coldWarn = 1; sfx.tick(0.6); } if (s.heat > 0.3) s.coldWarn = 0;
     g.t += dt;
     let v = g.v * (g.jitter ? 0.6 + 0.8 * (0.5 + 0.5 * Math.sin(g.t * 2.3) * Math.sin(g.t * 3.7)) : 1);
@@ -251,7 +251,7 @@ function update(dt) {
     if (g.drift) { g.zc += g.dd * g.drift * dt * 0.5; if (g.zc > 0.85) g.dd = -1; if (g.zc < 0.15) g.dd = 1; }
   });
 }
-function nextItemAfterLeave(i, old) { const ns = G.sm[i]; const pool = KINDS.filter((k) => k !== 'rune' && ITEMS[k].day <= G.n * 1.3); G.sm[i] = keep(newSmith(pick(pool), G.mult), old); G.pmax = Math.max(8, ITEMS[G.sm[i].kind].n * 2.1 + 3 - G.n * 0.12); G.pt = G.pmax; void ns; }
+function nextItemAfterLeave(i, old) { const ns = G.sm[i]; const pool = KINDS.filter((k) => k !== 'rune' && ITEMS[k].day <= G.n * 1.3); G.sm[i] = keep(newSmith(pick(pool), G.mult), old); G.pmax = Math.max(8 * DF.d.time, (ITEMS[G.sm[i].kind].n * 2.1 + 3 - G.n * 0.12 * DF.d.ramp) * DF.d.time); G.pt = G.pmax; void ns; }
 
 // ---------- Vẽ ----------
 function bg(w, h, fl) {
@@ -464,8 +464,9 @@ function menu() {
       const n = pl.orders.length, cw = Math.min(64, (col - 24) / n);
       pl.orders.forEach((k, j) => { const cx = rx + 12 + cw * j + cw / 2; miniItem(k, cx, y + 34, cw * 0.85, false); S.text(T(ITEMS[k].vi, ITEMS[k].en), cx, y + 50, { size: 9, color: '#ffe3b0', maxW: cw - 4, weight: 700 }); });
     }
-    S.btn({ id: 'shop', x: rx, y: bottom - 54, w: col * 0.36, h: 52, r: 16, label: T('Nâng cấp', 'Upgrades'), sub: fmt(prof.gold) + ' ' + T('vàng', 'gold'), color: '#3a2a28', size: 14, on: () => { shopOpen = true; } });
-    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu ngày ', 'Start day ') + (sel + 1), sub: pl.orders.length + T(' đơn · ', ' orders · ') + pl.time + 's', color: '#d9601a', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx + col * 0.29 + 6, bottom - 54, col * 0.26, 52);
+    S.btn({ id: 'shop', x: rx, y: bottom - 54, w: col * 0.29, h: 52, r: 16, label: T('Nâng cấp', 'Upgrades'), sub: fmt(prof.gold) + ' ' + T('vàng', 'gold'), color: '#3a2a28', size: 14, on: () => { shopOpen = true; } });
+    S.btn({ id: 'go', x: rx + col * 0.55 + 12, y: bottom - 54, w: col * 0.45 - 12, h: 52, r: 16, label: T('Bắt đầu ngày ', 'Start day ') + (sel + 1), sub: pl.orders.length + T(' đơn · ', ' orders · ') + pl.time + 's', color: '#d9601a', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     const box = Math.min(150, bottom - y - 200);
     S.panel(rx, y, col, 118 + Math.max(0, box - 100) * 0, { fill: 'rgba(20,10,8,.7)' });
@@ -474,7 +475,8 @@ function menu() {
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0) + T(' vàng', ' gold') + ' · ' + prof.endless + T(' món', ' items'), rx + col / 2, y + 82, { size: 17, color: '#ffd45c' });
     y += 130;
     if (!wide) CAR.draw(S, rx, y, col);
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Mở lò!', 'Fire it up!'), color: '#d9601a', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Mở lò!', 'Fire it up!'), color: '#d9601a', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(20,10,8,.7)' });
     const ls = Hub.isTouch ? [T('Mỗi người một nửa màn hình.', 'Each player gets half the screen.'), T('Chạm nửa của mình để gõ búa,', 'Tap your half to strike,'), T('nút lửa để nung lại.', 'the flame button to reheat.'), T('Ai rèn xong 5 món trước thắng!', 'First to forge 5 items wins!')]
@@ -539,3 +541,4 @@ window.__t = {
   perfect(i = 0) { const s = G.sm[i]; s.gauge.pos = s.gauge.zc; strike(i); },
   setTab(t) { tab = t; }, shop(o) { shopOpen = o; }
 };
+if (window.__t) window.__t.DF = DF;

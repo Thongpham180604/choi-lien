@@ -1,5 +1,5 @@
 // Đập Muỗi Đêm Hè – bảo vệ giấc ngủ của ông: đập muỗi đang bay, đừng đập mạnh lên người ông, đừng để muỗi đốt. Tay, vỉ đập ruồi, vợt muỗi điện.
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const NIGHTS = 30;
@@ -30,6 +30,7 @@ const CAR = career({
 let scene = 'menu', tab = Hub.get('tab', 'camp'), sel = Math.min(Hub.get('sel', 0), L.reach()), G = null, res = null, resT = 0;
 let mouse = { x: -99, y: -99, on: false };
 
+const DF = difficulty();
 function nightPlan(n) {
   const types = Object.keys(BUGS).filter((k) => BUGS[k].from <= n);
   return { dur: 40 + Math.min(25, n), rate: 0.55 + n * 0.06, types, biteT: Math.max(1.3, 2.8 - n * 0.05), maxBugs: 5 + Math.floor(n / 3) };
@@ -46,7 +47,10 @@ function newRoom(i) { return { i, bugs: [], sleep: 100, kills: 0, air: 0, bites:
 function start(mode, n = 0) {
   CAR.begin(); P.clear();
   const pl = mode === 'camp' ? nightPlan(n) : mode === 'endless' ? nightPlan(0) : nightPlan(8);
-  G = { mode, n, pl, t: 0, intro: 1.3, over: false, rooms: [], items: [], itemT: 8 };
+  // độ khó (w21): muỗi đến dày hơn, bay nhanh hơn, đốt nhanh & đau hơn, ông hồi giấc chậm hơn ở Khó/Ác mộng
+  const D = mode === 'duel' ? { spd: 1, n: 1, time: 1, ramp: 1, sc: 1, xp: 1 } : DF.d;
+  pl.rate *= D.n; pl.maxBugs = Math.round(pl.maxBugs * D.n); pl.biteT *= D.time;
+  G = { mode, n, pl, t: 0, intro: 1.3, over: false, rooms: [], items: [], itemT: 8, D, di: mode === 'duel' ? 1 : DF.i };
   const k = mode === 'duel' ? 2 : 1; for (let i = 0; i < k; i++) G.rooms.push(newRoom(i));
   if (mode === 'duel') G.pl.dur = 60;
   G.rooms.forEach((r) => { r.tool = availTools().length - 1 > 0 ? (mode === 'duel' ? 1 : 0) : 0; });
@@ -100,16 +104,16 @@ function end() {
   const g0 = G;
   setTimeout(() => {
     if (G !== g0) return;
-    const R = G.rooms[0], cl = CAR.end(R.score / 10);
+    const R = G.rooms[0]; if (G.mode !== 'duel') R.score = Math.round(R.score * G.D.sc); const cl = CAR.end(R.score / 10 * G.D.xp);
     if (G.mode === 'camp') {
       const won = !R.wake, stars = won ? (R.sleep >= 70 ? 3 : R.sleep >= 40 ? 2 : 1) : 0;
-      if (won) { L.set(G.n, stars, R.score); Hub.unlock('first'); if (R.bites === 0) { CAR.add('clean'); Hub.unlock('nobite'); } if (G.n >= 9) Hub.unlock('ten'); if (L.get(NIGHTS - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
-      res = { won, stars, title: won ? T('Trời sáng rồi!', 'Morning came!') : T('Ông tỉnh giấc!', 'Grandpa woke up!'), sub: T('Đêm ', 'Night ') + (G.n + 1) + ' · ' + T('Giấc ngủ ', 'Sleep ') + Math.round(R.sleep) + '%', score: fmt(R.score), lines: [T('Đập: ', 'Swatted: ') + R.kills + ' · ' + T('Trên không: ', 'Mid-air: ') + R.air + ' · ' + T('Bị đốt: ', 'Bites: ') + R.bites].concat(cl.slice(0, 2)) };
+      if (won) { L.set(G.n, stars, R.score, G.di); Hub.unlock('first'); if (R.bites === 0) { CAR.add('clean'); Hub.unlock('nobite'); } if (G.n >= 9) Hub.unlock('ten'); if (L.get(NIGHTS - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+      res = { won, stars, title: won ? T('Trời sáng rồi!', 'Morning came!') : T('Ông tỉnh giấc!', 'Grandpa woke up!'), sub: T('Đêm ', 'Night ') + (G.n + 1) + ' · ' + T('Giấc ngủ ', 'Sleep ') + Math.round(R.sleep) + '%', score: fmt(R.score), lines: [DF.line(G.di), T('Đập: ', 'Swatted: ') + R.kills + ' · ' + T('Trên không: ', 'Mid-air: ') + R.air + ' · ' + T('Bị đốt: ', 'Bites: ') + R.bites].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#2b2d42', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#4361ee', icon: icons.retry, def: !won || G.n >= NIGHTS - 1, on: () => start('camp', G.n) }];
       if (won && G.n < NIGHTS - 1) res.buttons.push({ id: 'r-next', label: T('Đêm tiếp', 'Next'), color: '#f77f00', icon: icons.next, def: true, on: () => { sel = G.n + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else if (G.mode === 'endless') {
       const prev = Hub.best('endless') || 0, rec = R.score > prev; Hub.saveScore(R.score, { mode: 'endless' }); if (G.t >= 180) Hub.unlock('allnight');
-      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : T('Ông tỉnh giấc!', 'Grandpa woke up!'), sub: T('Trụ được ', 'Lasted ') + Math.floor(G.t) + 's · ' + T('Kỷ lục: ', 'Best: ') + fmt(Math.max(prev, R.score)), score: fmt(R.score), lines: [T('Đập: ', 'Swatted: ') + R.kills + ' · ' + T('Bị đốt: ', 'Bites: ') + R.bites].concat(cl.slice(0, 2)) };
+      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : T('Ông tỉnh giấc!', 'Grandpa woke up!'), sub: T('Trụ được ', 'Lasted ') + Math.floor(G.t) + 's · ' + T('Kỷ lục: ', 'Best: ') + fmt(Math.max(prev, R.score)), score: fmt(R.score), lines: [DF.line(G.di), T('Đập: ', 'Swatted: ') + R.kills + ' · ' + T('Bị đốt: ', 'Bites: ') + R.bites].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#2b2d42', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Chơi lại', 'Play again'), color: '#f77f00', icon: icons.retry, def: true, on: () => start('endless') }];
     } else {
       Hub.unlock('duel'); const a = G.rooms[0], b = G.rooms[1], w = a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
@@ -129,7 +133,7 @@ function update(dt) {
   if (G.intro > 0) { G.intro -= dt; return; }
   if (G.over) return;
   G.t += dt;
-  if (G.mode === 'endless') { G.pl.rate = 0.6 + G.t * 0.012; G.pl.maxBugs = 5 + Math.floor(G.t / 15); G.pl.types = Object.keys(BUGS).filter((k) => BUGS[k].from <= G.t / 10); G.pl.biteT = Math.max(1.2, 2.8 - G.t * 0.008); }
+  if (G.mode === 'endless') { const D = G.D, tt = G.t * D.ramp; G.pl.rate = (0.6 + tt * 0.012) * D.n; G.pl.maxBugs = Math.round((5 + Math.floor(tt / 15)) * D.n); G.pl.types = Object.keys(BUGS).filter((k) => BUGS[k].from <= tt / 10); G.pl.biteT = Math.max(1.2, 2.8 - tt * 0.008) * D.time; }
   if (G.mode !== 'endless' && G.t >= G.pl.dur) { return end(); }
   // vật phẩm: nhang muỗi
   G.itemT -= dt; if (G.itemT <= 0) { G.itemT = CAR.has(2) ? rand(10, 16) : rand(14, 22); G.rooms.forEach((R, i) => { const r = room(i); R.item = { x: rand(40, r.w - 40), y: rand(r.h * 0.2, r.h * 0.5), t: 0 }; }); }
@@ -140,7 +144,7 @@ function update(dt) {
     if (!R.zapping) R.bat = Math.min(1, R.bat + dt * 0.25);
     if (R.item) { R.item.t += dt; if (R.item.t > 7) R.item = null; }
     R.snore += dt;
-    if (R.sleep < 100 && !R.wake) R.sleep = Math.min(100, R.sleep + dt * 0.6);
+    if (R.sleep < 100 && !R.wake) R.sleep = Math.min(100, R.sleep + dt * 0.6 * G.D.time);
     zapTick(R, r, dt);
     R.spawnT -= dt * G.pl.rate;
     if (R.spawnT <= 0 && R.bugs.filter((b) => !b.dead).length < G.pl.maxBugs) { R.spawnT = rand(0.8, 1.6); spawnBug(R, r); }
@@ -149,12 +153,12 @@ function update(dt) {
       const B = BUGS[b.type]; b.t += dt;
       if (b.land) {
         b.bite += dt * slow; b.x = b.land[0] + Math.sin(b.t * 30) * 0.6; b.y = b.land[1];
-        if (b.bite >= G.pl.biteT) { R.sleep -= b.type === 'fat' ? 12 : 8; R.bites++; b.fat = 1; b.land = null; b.vy = -80; b.tx = rand(30, r.w - 30); b.ty = rand(40, r.h * 0.5); P.text(r.x + b.x, r.y + b.y - 24, T('Chích!', 'Bite!'), '#ff6b6b', 15); tone(300, 0.15, 'triangle', 0.1, 200); R.jolt = 0.3; checkWake(R); if (G.over) return; }
+        if (b.bite >= G.pl.biteT) { R.sleep -= (b.type === 'fat' ? 12 : 8) * (2 - G.D.time); R.bites++; b.fat = 1; b.land = null; b.vy = -80; b.tx = rand(30, r.w - 30); b.ty = rand(40, r.h * 0.5); P.text(r.x + b.x, r.y + b.y - 24, T('Chích!', 'Bite!'), '#ff6b6b', 15); tone(300, 0.15, 'triangle', 0.1, 200); R.jolt = 0.3; checkWake(R); if (G.over) return; }
         continue;
       }
       b.wander -= dt;
       if (b.wander <= 0) { b.wander = rand(0.8, 2.2); if (B.bite && !b.fat && Math.random() < 0.45) { const s = pick(spots); b.tx = s[0] + rand(-6, 6); b.ty = s[1] + rand(-4, 4); b.go = 1; } else { b.go = 0; b.tx = rand(30, r.w - 30); b.ty = rand(40, r.h * 0.7); } }
-      const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy) || 1, sp = B.sp * slow * (b.fat ? 0.6 : 1) * (1 + Math.min(0.6, G.t * 0.004));
+      const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy) || 1, sp = B.sp * slow * (b.fat ? 0.6 : 1) * (1 + Math.min(0.6, G.t * 0.004 * G.D.ramp)) * G.D.spd;
       const zig = b.type === 'tiger' ? Math.sin(b.t * 9 + b.ph) * 120 : Math.sin(b.t * 5 + b.ph) * 40;
       b.vx += ((dx / d) * sp - b.vx) * dt * 3 + (-dy / d) * zig * dt; b.vy += ((dy / d) * sp - b.vy) * dt * 3 + (dx / d) * zig * dt + Math.sin(b.t * 7 + b.ph) * 30 * dt;
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -306,14 +310,16 @@ function menu() {
     S.text(nt ? '✦ ' + T('Mở: ', 'Unlocked: ') + T(nt.vi, nt.en) : nb ? '✦ ' + T('Mới: ', 'New: ') + T(BUGS[nb].vi, BUGS[nb].en) : T('Công cụ: ', 'Tools: ') + TOOLS.filter((t) => t.night <= sel).map((t) => T(t.vi, t.en)).join(', '), rx + col / 2, y + 38, { size: 11.5, color: nt || nb ? '#ffd166' : 'rgba(255,255,255,.7)', maxW: col - 20, weight: 700 });
     y += 64;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#f77f00' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Canh giấc cho ông!', 'Guard Grandpa\'s sleep!'), sub: T('Đêm ', 'Night ') + (sel + 1), color: '#f77f00', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx, bottom - 54, col * 0.32, 52);
+    S.btn({ id: 'go', x: rx + col * 0.32 + 10, y: bottom - 54, w: col * 0.68 - 10, h: 52, r: 16, label: T('Canh giấc cho ông!', 'Guard Grandpa\'s sleep!'), sub: T('Đêm ', 'Night ') + (sel + 1), color: '#f77f00', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     S.panel(rx, y, col, 120, { fill: 'rgba(12,14,34,.85)' });
     S.text(T('Muỗi kéo đến mỗi lúc một đông.', 'More and more bugs keep coming.'), rx + col / 2, y + 24, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Có đủ tay, vỉ đập và vợt điện.', 'Hand, swatter and zapper all ready.'), rx + col / 2, y + 44, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0), rx + col / 2, y + 84, { size: 19, color: '#ffd166' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#f77f00' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#f77f00', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#f77f00', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(12,14,34,.85)' });
     [T('Mỗi người canh một phòng', 'Each player guards a room'), T('trong 60 giây.', 'for 60 seconds.'), T('Đập được nhiều muỗi hơn thì thắng,', 'Most points wins –'), T('làm ông tỉnh giấc là thua!', 'wake your grandpa and you lose!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
@@ -334,3 +340,4 @@ Hub.on('restart', () => (G ? start(G.mode, G.n) : start(tab, sel)));
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
 window.__t = { get scene() { return scene; }, get G() { return G; }, start, swat, toMenu, L };
+if (window.__t) window.__t.DF = DF;

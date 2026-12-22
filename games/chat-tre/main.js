@@ -1,5 +1,5 @@
 // Chặt Tre Thần Tốc – chặt bên trái/phải thân tre, né những cành gai rơi xuống, đốt cứng cần 2 nhát, đốt vàng thêm điểm. Thời gian cạn dần!
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const STAGES = 30, THEMES = [
@@ -9,8 +9,9 @@ const STAGES = 30, THEMES = [
   { vi: 'Mưa rừng', en: 'Rainy forest', sky: ['#6d7f8c', '#a9b8c2'], far: '#5d7a6a', near: '#3f5d4c', fog: 'rgba(220,230,240,.25)', rain: 1 },
   { vi: 'Tuyết núi', en: 'Snowy peaks', sky: ['#cfe3f2', '#f4fbff'], far: '#a9c2cf', near: '#6c8a99', fog: 'rgba(255,255,255,.35)', snow: 1 }
 ];
-const L = levels(STAGES, 'stages');
-function plan(i) { return { need: 40 + i * 6, drain: 0.16 + i * 0.006, branch: Math.min(0.62, 0.42 + i * 0.008), knot: i >= 3 ? Math.min(0.18, 0.05 + i * 0.004) : 0, gold: 0.06, flip: i >= 8 ? Math.min(0.12, 0.03 + i * 0.003) : 0, theme: Math.floor(i / 6) % THEMES.length, boss: i % 6 === 5 }; }
+const L = levels(STAGES, 'stages'), DF = difficulty();
+// độ khó (w21): Dễ – thanh giờ cạn chậm, ít cành, không cành đổi phía; Khó/Ác mộng – cạn nhanh hơn, tăng tốc gắt hơn, nhiều cành, cành đổi phía sớm và báo trước ngắn hơn
+function plan(i, di = DF.i) { const D = [{ t: 0.7, b: 0.78, f: 0, r: 0.6, w: 1.3 }, { t: 1, b: 1, f: 1, r: 1, w: 1 }, { t: 1.28, b: 1.12, f: 1.5, r: 1.5, w: 0.8 }, { t: 1.6, b: 1.22, f: 2.2, r: 2.1, w: 0.62 }][di]; const fl = i >= 8 ? Math.min(0.12, 0.03 + i * 0.003) : di >= 2 && i >= 2 ? 0.03 : 0; return { need: 40 + i * 6, drain: (0.16 + i * 0.006) * D.t, ramp: D.r, warn: 0.35 * D.w, branch: Math.min(0.7, (0.42 + i * 0.008) * D.b), knot: i >= 3 || di >= 2 ? Math.min(0.22, (0.05 + i * 0.004) * (di >= 2 ? 1.4 : 1)) : 0, gold: 0.06, flip: Math.min(0.2, fl * D.f), theme: Math.floor(i / 6) % THEMES.length, boss: i % 6 === 5, di }; }
 const AXES = [['Rìu sắt', 'Iron axe', 1, '#b9c2cf'], ['Rìu đồng', 'Bronze axe', 3, '#d39b5a'], ['Rìu ngọc', 'Jade axe', 5, '#66d19e'], ['Rìu lửa', 'Fire axe', 8, '#ff7a3a'], ['Rìu sấm', 'Thunder axe', 12, '#9db4ff']];
 const CAR = career({
   missions: [
@@ -45,7 +46,7 @@ function newCutter(i, seed, pl) {
 }
 function start(mode, lv = 0) {
   CAR.begin(); P.clear();
-  const pl = mode === 'camp' ? plan(lv) : mode === 'duel' ? Object.assign(plan(6), { need: 120, theme: 1 }) : Object.assign(plan(0), { theme: 0 });
+  const pl = mode === 'camp' ? plan(lv) : mode === 'duel' ? Object.assign(plan(6, 1), { need: 120, theme: 1 }) : Object.assign(plan(0), { theme: 0, flip: DF.i >= 2 ? 0.05 * (DF.i - 1) : 0 });
   const seed = (Math.random() * 1e9) | 0;
   G = { mode, lv, pl, t: 0, intro: 1.2, over: false, cs: [] };
   const n = mode === 'duel' ? 2 : 1; for (let i = 0; i < n; i++) G.cs.push(newCutter(i, seed, Object.assign({}, pl)));
@@ -75,7 +76,7 @@ function chop(i, side) {
   while (c.segs.length < 12) c.segs.push(genSeg(c, c.segs[c.segs.length - 1]));
   // thời gian
   c.time = Math.min(1, c.time + 0.06 + (s0.g ? 0.08 : 0));
-  const pts = s0.g ? 10 : 1; c.score += pts * (c.fever > 0 ? 2 : 1);
+  const pts = s0.g ? 10 : 1; c.score += pts * (c.fever > 0 ? 2 : 1) * (G.mode === 'duel' ? 1 : DF.d.sc);
   if (s0.g) { CAR.add('gold'); sfx.coin(); P.text(hx, hy - 30, '+10', '#ffd166', 18); P.burst(hx, hy, ['#ffd166', '#fff3b0'], 14, 200, { g: 200, life: 0.5 }); }
   CAR.add('chops'); if (G.mode !== 'duel') CAR.max('run', c.chops);
   const now = G.t; c.rate.push(now); c.rate = c.rate.filter((t) => now - t < 1); CAR.max('speed', c.rate.length);
@@ -84,7 +85,7 @@ function chop(i, side) {
   tone(220 + Math.min(c.combo, 40) * 6, 0.05, 'square', 0.08); noise(0.05, 0.35, { f: 2500, q: 1.5 }); shake(S, 0.08); Hub.vibrate(6);
   P.burst(hx, hy, ['#e9d8a6', '#94d2bd'], 6, 140, { g: 500, life: 0.35, r: 2, shape: 's' });
   // cành đổi phía của đốt sắp xuống
-  for (const s of c.segs.slice(0, 3)) if (s.f && s.b) { s.flipT = 0.35; }
+  for (const s of c.segs.slice(0, 3)) if (s.f && s.b && !(s.flipT > 0)) { s.flipT = G.pl.warn || 0.35; }
   if (G.mode === 'camp' && c.chops >= G.pl.need) return win(c);
   if (G.mode === 'duel' && c.chops >= G.pl.need) return duelWin(i);
   // sau khi đốt rơi xuống, nếu cành xuống trúng đầu
@@ -105,16 +106,16 @@ function finish(won, c) {
   const g0 = G;
   setTimeout(() => {
     if (G !== g0) return;
-    const cl = CAR.end(c.score / 3);
+    const cl = CAR.end(c.score / 3 * (G.mode === 'duel' ? 1 : DF.d.xp));
     if (G.mode === 'camp') {
       const stars = won ? (c.time > 0.6 ? 3 : c.time > 0.3 ? 2 : 1) : 0;
-      if (won) { L.set(G.lv, stars, c.score); Hub.unlock('first'); if (G.pl.boss) Hub.unlock('storm'); if (L.get(STAGES - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
-      res = { won, stars, title: won ? T('Đủ tre rồi!', 'Enough bamboo!') : c.time <= 0 ? T('Hết giờ!', 'Out of time!') : T('Trúng cành gai!', 'Hit a thorny branch!'), sub: T('Ải ', 'Stage ') + (G.lv + 1) + ' · ' + c.chops + '/' + G.pl.need + T(' đốt', ' segments'), score: fmt(c.score), lines: [T('Tốc độ cao nhất: ', 'Top speed: ') + (CAR.run.speed || 0) + T(' nhát/giây', ' chops/s')].concat(cl.slice(0, 2)) };
+      if (won) { L.set(G.lv, stars, c.score, G.pl.di); Hub.unlock('first'); if (G.pl.boss) Hub.unlock('storm'); if (L.get(STAGES - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+      res = { won, stars, title: won ? T('Đủ tre rồi!', 'Enough bamboo!') : c.time <= 0 ? T('Hết giờ!', 'Out of time!') : T('Trúng cành gai!', 'Hit a thorny branch!'), sub: T('Ải ', 'Stage ') + (G.lv + 1) + ' · ' + c.chops + '/' + G.pl.need + T(' đốt', ' segments'), score: fmt(c.score), lines: [DF.line(G.pl.di), T('Tốc độ cao nhất: ', 'Top speed: ') + (CAR.run.speed || 0) + T(' nhát/giây', ' chops/s')].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#2d4a3e', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#3a7d5c', icon: icons.retry, def: !won || G.lv >= STAGES - 1, on: () => start('camp', G.lv) }];
       if (won && G.lv < STAGES - 1) res.buttons.push({ id: 'r-next', label: T('Ải tiếp', 'Next'), color: '#e07a2f', icon: icons.next, def: true, on: () => { sel = G.lv + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else if (G.mode === 'endless') {
-      const prev = Hub.best('endless') || 0, rec = c.score > prev; Hub.saveScore(c.score, { mode: 'endless' }); if (c.chops >= 300) Hub.unlock('endless300');
-      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : c.time <= 0 ? T('Hết giờ!', 'Out of time!') : T('Trúng cành gai!', 'Hit a branch!'), sub: c.chops + T(' đốt · Kỷ lục: ', ' segments · Best: ') + fmt(Math.max(prev, c.score)), score: fmt(c.score), lines: [T('Tốc độ cao nhất: ', 'Top speed: ') + (CAR.run.speed || 0) + T(' nhát/giây', ' chops/s')].concat(cl.slice(0, 2)) };
+      const prev = Hub.best('endless') || 0, rec = c.score > prev; Hub.saveScore(Math.round(c.score), { mode: 'endless' }); if (c.chops >= 300) Hub.unlock('endless300');
+      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : c.time <= 0 ? T('Hết giờ!', 'Out of time!') : T('Trúng cành gai!', 'Hit a branch!'), sub: c.chops + T(' đốt · Kỷ lục: ', ' segments · Best: ') + fmt(Math.max(prev, c.score)), score: fmt(c.score), lines: [DF.line(G.pl.di), T('Tốc độ cao nhất: ', 'Top speed: ') + (CAR.run.speed || 0) + T(' nhát/giây', ' chops/s')].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#2d4a3e', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Chơi lại', 'Play again'), color: '#e07a2f', icon: icons.retry, def: true, on: () => start('endless') }];
     } else {
       Hub.unlock('duel'); const w = G.winner;
@@ -139,7 +140,7 @@ function update(dt) {
     c.flying = c.flying.filter((f) => f.t < 1.2);
     for (const s of c.segs.slice(0, 4)) if (s.flipT > 0) { s.flipT -= dt; if (s.flipT <= 0) { s.b = -s.b; s.f = 0; tone(900, 0.05, 'triangle', 0.08, 500); if (c.segs[0] === s && s.b === c.side && !c.dead && !G.over) hit(c, lanes()[i], geo(lanes()[i])); } }
     if (G.over || c.dead) return;
-    const drain = (G.mode === 'endless' ? 0.15 + Math.min(0.35, c.chops * 0.0012) : G.pl.drain + c.chops * 0.0004) * (c.fever > 0 ? 0.4 : 1);
+    const drain = (G.mode === 'endless' ? (0.15 + Math.min(0.35, c.chops * 0.0012 * G.pl.ramp)) * G.pl.drain / 0.16 : G.pl.drain + c.chops * 0.0004 * G.pl.ramp) * (c.fever > 0 ? 0.4 : 1);
     c.time -= drain * dt;
     if (c.time <= 0) { c.time = 0; if (G.mode === 'duel') { c.time = 0.3; c.stun = 1.5; } else { c.dead = 1; sfx.lose(); lose(c); } }
     c.best = Math.max(c.best, c.combo);
@@ -179,7 +180,7 @@ function segment(x, y, g, s, fallingT) {
   if (s.b && !fallingT) {
     const dir = s.b, bx = x + dir * tw / 2, by = y - sh * 0.55, len = g.bl, warn = s.f;
     ctx.save(); ctx.translate(bx, by); ctx.scale(dir, 1);
-    if (s.flipT > 0) ctx.scale(Math.max(0.05, s.flipT / 0.35), 1);
+    if (s.flipT > 0) ctx.scale(Math.max(0.05, s.flipT / ((G && G.pl.warn) || 0.35)), 1);
     ctx.strokeStyle = warn ? '#b5651d' : '#3c6e2e'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.5, -6, len, -16); ctx.stroke();
     ctx.fillStyle = warn ? '#e9a03b' : '#5fae4e';
     for (let k = 0; k < 4; k++) { const t = 0.3 + k * 0.2, px = len * t, py = -6 * t - 4; ctx.beginPath(); ctx.ellipse(px, py - 8, 16, 5, -0.5, 0, TAU); ctx.fill(); }
@@ -266,15 +267,17 @@ function menu() {
     S.text(sel === 3 ? '✦ ' + T('Mới: đốt cứng (2 nhát)', 'New: hard knots (2 chops)') : sel === 8 ? '✦ ' + T('Mới: cành đổi phía (↔)', 'New: flipping branches (↔)') : T('Đốt vàng +10 điểm và thêm thời gian', 'Golden segments: +10 and extra time'), rx + col / 2, y + 38, { size: 11.5, color: sel === 3 || sel === 8 ? '#ffd166' : 'rgba(255,255,255,.7)', maxW: col - 20, weight: 700 });
     y += 64;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#e07a2f' });
-    S.btn({ id: 'axe', x: rx, y: bottom - 54, w: col * 0.34, h: 52, r: 16, label: T('Rìu', 'Axe'), sub: T(AXES[axe][0], AXES[axe][1]), color: '#2d4a3e', size: 14, on: cycleAxe });
-    S.btn({ id: 'go', x: rx + col * 0.34 + 10, y: bottom - 54, w: col * 0.66 - 10, h: 52, r: 16, label: T('Vào rừng!', 'Into the grove!'), sub: T('Ải ', 'Stage ') + (sel + 1), color: '#e07a2f', def: true, icon: icons.play, on: () => start('camp', sel) });
+    S.btn({ id: 'axe', x: rx, y: bottom - 54, w: col * 0.27, h: 52, r: 16, label: T('Rìu', 'Axe'), sub: T(AXES[axe][0], AXES[axe][1]), color: '#2d4a3e', size: 14, on: cycleAxe });
+    DF.btn(S, rx + col * 0.27 + 8, bottom - 54, col * 0.27, 52);
+    S.btn({ id: 'go', x: rx + col * 0.54 + 16, y: bottom - 54, w: col * 0.46 - 16, h: 52, r: 16, label: T('Vào rừng!', 'Into the grove!'), sub: T('Ải ', 'Stage ') + (sel + 1), color: '#e07a2f', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     S.panel(rx, y, col, 120, { fill: 'rgba(10,30,20,.85)' });
     S.text(T('Chặt không ngừng – thời gian cạn ngày càng', 'Chop forever – the timer drains'), rx + col / 2, y + 24, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('nhanh. Mỗi 50 nhát liền bật Thần tốc ×2.', 'faster. Every 50-chop streak = Frenzy ×2.'), rx + col / 2, y + 44, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0), rx + col / 2, y + 84, { size: 19, color: '#ffd166' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#e07a2f' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#e07a2f', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#e07a2f', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(10,30,20,.85)' });
     const ls = Hub.isTouch ? [T('Hai tiều phu, hai cây tre giống hệt.', 'Two cutters, identical bamboo.'), T('Chạm trái/phải trong nửa của mình.', 'Tap left/right inside your half.'), T('Trúng cành bị choáng 1 giây.', 'A branch hit stuns you for 1 s.'), T('Ai chặt đủ 120 đốt trước thắng!', 'First to 120 segments wins!')] : [T('Hai tiều phu, hai cây tre giống hệt.', 'Two cutters, identical bamboo.'), T('Người 1: A / D · Người 2: ← / →', 'P1: A / D · P2: ← / →'), T('Trúng cành bị choáng 1 giây.', 'A branch hit stuns you for 1 s.'), T('Ai chặt đủ 120 đốt trước thắng!', 'First to 120 segments wins!')];
@@ -295,4 +298,4 @@ S.handlers.pad = (a) => { if (a === 'left') chop(0, -1); else if (a === 'right')
 Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, chop, toMenu, L, genSeg, newCutter, plan };
+window.__t = { get scene() { return scene; }, get G() { return G; }, start, chop, toMenu, L, genSeg, newCutter, plan, DF, update };

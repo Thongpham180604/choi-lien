@@ -333,6 +333,29 @@ export function career(o) {
   return api;
 }
 
+// ---------- Độ khó chung (w21): Dễ thật dễ · Thường công bằng · Khó áp lực thật · Ác mộng cho cao thủ ----------
+// spd: tốc độ/nhịp ×, win: cửa sổ canh giờ ×, time: thời gian/thanh giờ ×, n: số lượng/mật độ ×, sc: điểm ×, xp: kinh nghiệm ×, life: mạng/lỗi được phép ±
+export const DIFF = [
+  { vi: 'Dễ', en: 'Easy', col: '#2f9e6b', spd: 0.8, win: 1.45, time: 1.4, n: 0.75, sc: 0.7, xp: 0.8, life: 1, ramp: 0.6 },
+  { vi: 'Thường', en: 'Normal', col: '#3b7dd8', spd: 1, win: 1, time: 1, n: 1, sc: 1, xp: 1, life: 0, ramp: 1 },
+  { vi: 'Khó', en: 'Hard', col: '#e0702a', spd: 1.22, win: 0.7, time: 0.78, n: 1.25, sc: 1.5, xp: 1.4, life: 0, ramp: 1.4 },
+  { vi: 'Ác mộng', en: 'Nightmare', col: '#c8243f', spd: 1.42, win: 0.52, time: 0.62, n: 1.5, sc: 2.2, xp: 1.9, life: -1, ramp: 1.8 }
+];
+export function difficulty(key = 'diff') {
+  let i = clamp(Hub.get(key, 1) | 0, 0, 3);
+  const api = {
+    get i() { return i; }, get d() { return DIFF[i]; },
+    set(v) { i = clamp(v | 0, 0, 3); Hub.set(key, i); },
+    label: (v = i) => T(DIFF[v].vi, DIFF[v].en),
+    line: (v = i) => T('Độ khó: ', 'Difficulty: ') + T(DIFF[v].vi, DIFF[v].en) + (DIFF[v].sc !== 1 ? ' · ' + T('điểm ×', 'score ×') + DIFF[v].sc : ''),
+    // nút gọn: chạm để đổi vòng Dễ → Thường → Khó → Ác mộng
+    btn(S, x, y, w, h = 48, o = {}) { return S.btn({ id: o.id || 'diff', x, y, w, h, r: o.r ?? 14, color: DIFF[i].col, label: api.label(), sub: o.sub ?? T('Độ khó ▸', 'Difficulty ▸'), size: o.size || Math.min(15, h * 0.32), subSize: Math.min(11, h * 0.22), on: () => { api.set((i + 1) % DIFF.length); o.on && o.on(i); } }); },
+    // hàng 4 nút
+    seg(S, x, y, w, h = 36) { const bw = (w - 18) / 4; DIFF.forEach((D, k) => S.btn({ id: 'df' + k, x: x + k * (bw + 6), y, w: bw, h, r: 11, color: k === i ? D.col : '#34304a', label: T(D.vi, D.en), size: Math.min(13, h * 0.38), sel: k === i, selColor: '#fff', focus: true, on: () => api.set(k) })); return h; }
+  };
+  return api;
+}
+
 // ---------- Màn chơi theo cấp: sao từng màn + màn xa nhất ----------
 export function levels(n, key = 'lv') {
   const d = Object.assign({ stars: [], best: [] }, Hub.get(key, {}));
@@ -342,7 +365,8 @@ export function levels(n, key = 'lv') {
     open: (i) => i === 0 || (d.stars[i - 1] || 0) > 0,
     reach: () => { let i = 0; while (i < n - 1 && api.open(i + 1)) i++; return i; },
     get: (i) => d.stars[i] || 0, best: (i) => d.best[i] || 0,
-    set(i, s, score) { const nw = s > (d.stars[i] || 0); d.stars[i] = Math.max(d.stars[i] || 0, s); if (score != null) d.best[i] = Math.max(d.best[i] || 0, score); Hub.set(key, d); return nw; }
+    set(i, s, score, di) { const nw = s > (d.stars[i] || 0); d.stars[i] = Math.max(d.stars[i] || 0, s); if (score != null) d.best[i] = Math.max(d.best[i] || 0, score); if (di != null && s > 0) { d.dc = d.dc || []; d.dc[i] = Math.max(d.dc[i] ?? -1, di); } Hub.set(key, d); return nw; },
+    dc: (i) => (d.dc ? d.dc[i] ?? -1 : -1) // độ khó cao nhất đã qua màn (w21)
   };
   return api;
 }
@@ -357,7 +381,7 @@ export function levelGrid(S, L, x, y, w, h, sel, onPick, o = {}) {
     const i = pg * per + k; if (i >= L.n) break;
     const cx = x0 + (k % cols) * (cell + 8), cy = y + Math.floor(k / cols) * (cell + 8), open = L.open(i), st = L.get(i), boss = o.boss && o.boss(i);
     S.btn({ id: 'lv' + i, x: cx, y: cy, w: cell, h: cell, r: 14, color: !open ? '#3b3852' : boss ? (o.bossColor || '#c2410c') : (o.color || '#4b3fb8'), sel: i === sel, disabled: !open, label: open ? String(i + 1) : '', size: cell * 0.34, icon: open ? null : icons.lock, on: () => onPick(i) });
-    if (open) { const c = S.ctx; c.save(); for (let j = 0; j < 3; j++) star(c, cx + cell / 2 + (j - 1) * cell * 0.22, cy + cell * 0.8, cell * 0.09, j < st ? '#ffcf4a' : 'rgba(255,255,255,.25)'); c.restore(); }
+    if (open) { const c = S.ctx; c.save(); for (let j = 0; j < 3; j++) star(c, cx + cell / 2 + (j - 1) * cell * 0.22, cy + cell * 0.8, cell * 0.09, j < st ? '#ffcf4a' : 'rgba(255,255,255,.25)'); const dc = L.dc ? L.dc(i) : -1; if (dc >= 2) { c.fillStyle = DIFF[dc].col; c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx + cell - 7, cy + 7, cell * 0.1, 0, TAU); c.fill(); c.stroke(); } c.restore(); }
   }
   if (pages > 1) {
     const by = y + rows * (cell + 8) + 2;
