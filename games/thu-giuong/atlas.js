@@ -284,7 +284,9 @@ const ROUND = { rz: 0, ry: 0.62, rx: 0.42 }, FLAT = { rz: 0, ry: 0.42, rx: 0.16 
 const ICON_VIEW = { fireball: ROUND, bomb: ROUND, seed: ROUND, blink: ROUND, snowball: ROUND, potion: ROUND, apple: ROUND, capple: ROUND, sticky: ROUND, smoke: ROUND, flare: ROUND, cluster: ROUND, frostbomb: ROUND,
   towerkit: { rz: 0, ry: 0.62, rx: 0.36 }, wallkit: { rz: 0, ry: 0.55, rx: 0.4 }, padkit: { rz: 0, ry: 0.6, rx: 0.62 }, turretkit: { rz: 0, ry: 2.4, rx: 0.38 }, gluejar: ROUND, raft: { rz: 0, ry: 0.5, rx: 0.5 }, trapit: { rz: 0, ry: 0.7, rx: 0.6 },
   shield: FLAT, armor: FLAT, ingot_iron: { rz: 0, ry: 0.5, rx: 0.55 }, ingot_gold: { rz: 0, ry: 0.5, rx: 0.55 }, gem_crys: FLAT, gem_em: FLAT, boomer: { rz: -0.3, ry: 0.4, rx: 0.3 }, hawk: { rz: 0, ry: 0.5, rx: 0.9 },
-  flail: { rz: -0.6, ry: 0.5, rx: 0.28 }, saw: { rz: -0.5, ry: 0.4, rx: 0.2 }, sling: { rz: -0.5, ry: 0.4, rx: 0.2 } };
+  flail: { rz: -0.6, ry: 0.5, rx: 0.28 }, saw: { rz: -0.5, ry: 0.4, rx: 0.2 }, sling: { rz: -0.5, ry: 0.4, rx: 0.2 },
+  // [gear2]
+  web: ROUND, recall: FLAT, compass: FLAT, milk: ROUND, golemkit: { rz: 0, ry: 2.6, rx: 0.3 }, boots: { rz: 0, ry: 0.9, rx: 0.3 }, whip: { rz: -0.45, ry: 0.45, rx: 0.25 }, taxe: { rz: -0.6, ry: 0.5, rx: 0.28 }, knife: { rz: -0.785, ry: 0.45, rx: 0.3 } };
 const FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const CORN = [[[1, -1, -1], [1, 1, -1], [1, 1, 1], [1, -1, 1]], [[-1, -1, 1], [-1, 1, 1], [-1, 1, -1], [-1, -1, -1]], [[-1, 1, -1], [-1, 1, 1], [1, 1, 1], [1, 1, -1]], [[-1, -1, 1], [-1, -1, -1], [1, -1, -1], [1, -1, 1]], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]]];
 function rotM(v) { const cz = Math.cos(v.rz), sz = Math.sin(v.rz), cy = Math.cos(v.ry), sy = Math.sin(v.ry), cx = Math.cos(v.rx), sx = Math.sin(v.rx);

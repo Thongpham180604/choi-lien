@@ -414,10 +414,10 @@ export class Scene {
   heldModel(it, p, arm, larm, st, hk) {
     const r = this.r, M = this.M; const team = p.team; hk = hk || holdKind(it);
     if (hk === 'shield') {
-      cp(M, larm); tr(M, -2.6 * P, -6.5 * P, 0); const u = st ? st.shS : (p.shieldUp ? 1 : 0);
+      const u = st ? st.shS : (p.shieldUp ? 1 : 0); cp(M, larm); tr(M, -2.6 * P * (1 - u * 0.6), lerp(-6.5, -10.9, u) * P, 0); // [gear2] giơ lên: khiên ra trước nắm tay (tay không xuyên qua khiên)
       const up = [[-1, 0, 0], [0, 0, -1]], dn = [[0, 0, 1], [0, 1, 0]];
-      bas(M, nrm(mixv(dn[0], up[0], u)), nrm(mixv(dn[1], up[1], u))); sc(M, 0.82);
-      r.draw(this.item('shield', team), M, this.atlasTex); return;
+      bas(M, nrm(mixv(dn[0], up[0], u)), nrm(mixv(dn[1], up[1], u))); sc(M, it.id === 'shield2' ? 0.72 : 0.82);
+      r.draw(this.item(it.id, team), M, this.atlasTex); return; // [gear2] khiên gỗ / tháp sắt / gai
     }
     cp(M, arm); tr(M, 0, -9.6 * P, 0);
     if (hk === 'block') { const h = this.heldMesh(it, team); tr(M, 0, -0.5 * P, -2.2 * P); ry(M, 0.6); rx(M, 0.25); sc(M, 0.3); r.draw(h.mesh, M, this.atlasTex); return; }
@@ -490,7 +490,7 @@ export class Scene {
     const hf = (t - st.hurt0) / 0.38; if (hf >= 0 && hf < 1) { const k = Math.sin(hf * Math.PI) * (1 - hf); tr(W, 0, -0.05 * k, 0); rz(W, 0.14 * k * (st.hside || 1)); }
     const uvt = this.skinSlot(slot, p.skin, p.team, p.armor || 0, p.tone || 0);
     if (hk === 'fist' || hk === 'shield') {
-      if (hk === 'shield') { r.model({ uvt: [1, 1, 0, 0] }); this.fpShield(p, st, hW, hH, Math.min(hH, hW / 1.3), uvt); }
+      if (hk === 'shield') { r.model({ uvt: [1, 1, 0, 0] }); this.fpShield(p, st, hW, hH, Math.min(hH, hW / 1.3), uvt, showIt.id); }
       // tay không: cánh tay đưa chéo lên, cú đấm vươn vào giữa rồi thu về
       tr(W, -0.3 * s1, 0.4 * Math.sin(sq * Math.PI * 2), -0.4 * Math.sin(sw * Math.PI));
       tr(W, 0.64, -0.6 - 0.6 * lower, -0.72); ry(W, 45 * DEG); ry(W, s1 * 70 * DEG); rz(W, -s2 * 20 * DEG);
@@ -555,14 +555,15 @@ export class Scene {
     for (let i = 0; i < 16; i++) I[i] += (A[i] - I[i]) * a;
   }
   hasArrow(p, game) { return !game || !game.count || (game.hasAmmo ? game.hasAmmo(p) : game.count(p, 'arrow') > 0); } // [arsenal]
-  fpShield(p, st, hW, hH, u, uvt) {
+  fpShield(p, st, hW, hH, u, uvt, id = 'shield') {
     const r = this.r, M = this.M; const k = st.shS; const d = 0.9;
     const x = (-hW + lerp(0.5, 1.2, k) * u) * d, y = (-hH + lerp(0.42, 0.85, k) * u) * d, z = -d * lerp(1, 0.9, k);
-    ident(M); tr(M, x, y, z); ry(M, lerp(0.55, 0.12, k)); rx(M, lerp(-0.2, 0, k)); rz(M, lerp(-0.12, 0, k)); sc(M, u * d * lerp(0.62, 0.78, k));
+    ident(M); tr(M, x, y, z); ry(M, lerp(0.55, 0.12, k)); rx(M, lerp(-0.2, 0, k)); rz(M, lerp(-0.12, 0, k)); sc(M, u * d * lerp(0.62, 0.78, k) * (id === 'shield2' ? 0.8 : 1));
     // tay trái phía sau khiên
     const A = this.R; cp(A, M); bas(A, [0.85, 0.4, 0.3], [-0.3, -0.45, 0.85]); tr(A, 0, 7 * P, 0);
     r.model({ uvt }); r.draw(this.ch.arm, A, this.skinTex); r.model({ uvt: [1, 1, 0, 0] });
-    r.draw(this.item('shield', p.team), M, this.atlasTex);
+    ry(M, Math.PI); // [gear2] mặt trước khiên (núm, màu đội) hướng ra ngoài; người cầm nhìn thấy mặt sau có quai và tay nắm
+    r.draw(this.item(id, p.team), M, this.atlasTex);
   }
 }
 

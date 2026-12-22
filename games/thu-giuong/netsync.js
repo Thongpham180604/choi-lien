@@ -20,7 +20,7 @@ export const icode = (id) => (ICODE.has(id) ? ICODE.get(id) : -1);
 export const iid = (c) => ITEM_IDS[c] || 'fist';
 const r1 = (v) => Math.round(v * 10), r2 = (v) => Math.round(v * 100), r3 = (v) => Math.round(v * 1000), r4 = (v) => Math.round(v * 10000);
 const wrap = (a) => { a %= 6.283185307179586; if (a > Math.PI) a -= 6.283185307179586; else if (a < -Math.PI) a += 6.283185307179586; return a; };
-const EFF = ['speed', 'jump', 'boost', 'slow', 'invis', 'revealed', 'strength', 'resist', 'regen', 'frozen', 'rooted', 'burn', 'venom', 'blind', 'hidden', 'sunder', 'fatigue', 'shieldOff'];
+const EFF = ['speed', 'jump', 'boost', 'slow', 'invis', 'revealed', 'strength', 'resist', 'regen', 'frozen', 'rooted', 'burn', 'venom', 'blind', 'hidden', 'sunder', 'fatigue', 'shieldOff', 'trapImm', 'recall']; void EFF;
 
 // ---------- điều khiển (khách → chủ) ----------
 // bits: 1 nhảy, 2 ngồi, 4 chạy, 8 giữ đánh, 16 giữ dùng, 32 tự nhảy, 64 chống rơi mép (cảm ứng bắc cầu)
@@ -133,7 +133,7 @@ export class HostSync {
       p.mine ? [p.mine.x, p.mine.y, p.mine.z, r2(p.mine.prog)] : 0, eff, p.alive ? 0 : r1(Math.max(0, p.respawnT)), p.swingT > 0 ? r2(p.swingT) : 0];
   }
   slow(p) {
-    const o = { k: p.kills, f: p.finals, b: p.beds, d: p.deaths, a: p.armor, ab: r1(p.absorb || 0), mh: p.maxHp, nm: p.name };
+    const o = { k: p.kills, f: p.finals, b: p.beds, d: p.deaths, a: p.armor, bt: p.boots | 0, ab: r1(p.absorb || 0), mh: p.maxHp, nm: p.name };
     if (p.netHuman || p.human >= 0) { o.r = p.res.slice(); o.inv = p.inv.map((s) => (s ? [s.id, s.n, s.uses | 0, s.out ? 1 : 0] : 0)); o.ti = [p.tiers.pick, p.tiers.axe]; o.hs = p.hasShears ? 1 : 0; o.pl = p.placed; o.bk = p.brokenB; o.vd = p.voids || 0; }
     return o;
   }
@@ -150,7 +150,7 @@ export class HostSync {
       if (s.grav) o.g = r1(s.grav); if (s.mdl) o.m = s.mdl; if (s.team) o.tm = s.team; if (s.owner) { const i = this.idx.get(s.owner); if (i != null) o.o = i; } if (s.fuse != null) o.fu = r2(s.fuse); if (s.stuck) o.st = 1; if (s.ret) o.re = 1; if (s.sc) o.sc = s.sc; if (s.spin) o.sp = s.spin; if (s.align) o.al = 1; if (s.ar) o.ar = s.ar;
       R.push(o); }
     for (const e of g.ents) { if (e.dead) continue; const o = { i: this.id(e), k: e.kind, x: r2(e.x), y: r2(e.y), z: r2(e.z), tm: e.team };
-      if (e.yaw != null) o.yw = r2(e.yaw); if (e.pitch != null) o.pt = r2(e.pitch); if (e.fire > 0) o.fi = r2(e.fire); if (e.hurtT > 0) o.h = r2(e.hurtT); if (e.life != null) o.l = r1(e.life); if (e.hp != null) o.hp = r1(e.hp); if (e.max != null) o.mx = e.max; if (e.st) o.s = e.st; if (e.vx != null) { o.vx = r1(e.vx); o.vy = r1(e.vy); o.vz = r1(e.vz); }
+      if (e.yaw != null) o.yw = r2(e.yaw); if (e.pitch != null) o.pt = r2(e.pitch); if (e.fire > 0) o.fi = r2(e.fire); if (e.hurtT > 0) o.h = r2(e.hurtT); if (e.life != null) o.l = r1(e.life); if (e.hp != null) o.hp = r1(e.hp); if (e.max != null) o.mx = e.max; if (e.st) o.s = e.st; if (e.web) o.w = 1; if (e.vx != null) { o.vx = r1(e.vx); o.vy = r1(e.vy); o.vz = r1(e.vz); }
       E.push(o); }
     for (const d of g.drops) { if (d.dead) continue; D.push([this.id(d), icode(d.id), r2(d.x), r2(d.y), r2(d.z), d.n, r2(d.spin || 0)]); }
     for (const t of g.tnts) X.push([this.id(t), r2(t.x), r2(t.y), r2(t.z), r2(t.fuse), t.team | 0]);
@@ -218,7 +218,7 @@ export class ClientSync {
     p.kbT -= dt; p.sprintLock -= dt; p.blockOff -= dt; p.placeCd -= dt; p.useBuf -= dt; p.placeAge += dt; p.swingT -= dt; p.cd -= dt;
     if (p.sprintLock > 0 && !(c.mz > 0.3)) p.sprintLock = 0;
     const it = g.heldItem(p);
-    p.sneak = !!c.sneak; p.shieldUp = it.kind === 'shield' && c.use && !p.eff.shieldOff; p.blocking = canBlock(it) && !!c.use && !(p.blockOff > 0) && !p.eff.frozen; p.zoom = !!it.zoom && c.use;
+    p.sneak = !!c.sneak; p.shieldUp = it.kind === 'shield' && c.use && !p.eff.shieldOff; p.shWalk = it.walk || 0.6; p.blocking = canBlock(it) && !!c.use && !(p.blockOff > 0) && !p.eff.frozen; p.zoom = !!it.zoom && c.use;
     p.sprint = !!c.sprint && c.mz > 0.3 && !p.sneak && !p.eff.slow && !(p.sprintLock > 0) && !p.blocking;
     if (p.eff.frozen) { c.mx = 0; c.mz = 0; c.jump = false; }
     if (!replay) {
@@ -249,7 +249,7 @@ export class ClientSync {
     // đội
     if (m.TM) for (const ti in m.TM) { const T2 = g.teams[ti], a = m.TM[ti]; if (!T2) continue; T2.bed = !!a[0]; T2.alive = !!a[1]; Object.assign(T2.upg, a[2]); T2.traps = a[3]; T2.domeT = a[4] / 10; T2.place = a[5]; T2.elimT = a[6] / 10; }
     // trạng thái chậm (điểm, túi đồ…)
-    if (m.S) for (const i in m.S) { const p = P[i], s = m.S[i]; if (!p) continue; p.kills = s.k; p.finals = s.f; p.beds = s.b; p.deaths = s.d; p.armor = s.a; p.absorb = s.ab / 10; p.maxHp = s.mh; if (s.nm) p.name = s.nm;
+    if (m.S) for (const i in m.S) { const p = P[i], s = m.S[i]; if (!p) continue; p.kills = s.k; p.finals = s.f; p.beds = s.b; p.deaths = s.d; p.armor = s.a; p.boots = s.bt | 0; p.absorb = s.ab / 10; p.maxHp = s.mh; if (s.nm) p.name = s.nm;
       if (s.r) p.res = s.r; if (s.inv) { const inv = s.inv.map((x) => (x ? { id: x[0], n: x[1], uses: x[2], out: !!x[3] } : null)); if (+i === this.me) this.inv = inv; else p.inv = inv; }
       if (s.ti) { p.tiers.pick = s.ti[0]; p.tiers.axe = s.ti[1]; p.hasShears = !!s.hs; } if (s.pl != null) { p.placed = s.pl; p.brokenB = s.bk; p.voids = s.vd; } }
     // túi đồ của mình: luôn trả về bản chủ phòng (bỏ phần trừ dự đoán)
@@ -310,7 +310,7 @@ export class ClientSync {
       s.type = a.ty; s.x = a.x / 100; s.y = a.y / 100; s.z = a.z / 100; s.vx = a.vx / 10; s.vy = a.vy / 10; s.vz = a.vz / 10; s.grav = a.g ? a.g / 10 : 0; s.mdl = a.m; s.team = a.tm || 0; s.owner = a.o != null ? P[a.o] : null;
       s.fuse = a.fu != null ? a.fu / 100 : null; s.stuck = !!a.st; s.ret = !!a.re; s.sc = a.sc; s.spin = a.sp; s.align = !!a.al; s.ar = a.ar || null; });
     g.ents = sync(m.E, this.entM, (a) => ({ kind: a.k, x: a.x / 100, y: a.y / 100, z: a.z / 100, tx: 0, ty: 0, tz: 0, t: 0 }), (e, a) => {
-      e.kind = a.k; e.tx = a.x / 100; e.ty = a.y / 100; e.tz = a.z / 100; if (e.kind !== 'hawk') { e.x = e.tx; e.y = e.ty; e.z = e.tz; } e.team = a.tm; e.yaw = a.yw != null ? a.yw / 100 : 0; e.pitch = a.pt != null ? a.pt / 100 : 0; e.fire = a.fi ? a.fi / 100 : 0; e.hurtT = a.h ? a.h / 100 : 0; e.life = a.l != null ? a.l / 10 : 99; e.hp = a.hp != null ? a.hp / 10 : 1; e.max = a.mx; e.st = a.s; e.vx = (a.vx || 0) / 10; e.vy = (a.vy || 0) / 10; e.vz = (a.vz || 0) / 10; });
+      e.kind = a.k; e.web = !!a.w; e.tx = a.x / 100; e.ty = a.y / 100; e.tz = a.z / 100; if (e.kind !== 'hawk' && e.kind !== 'golem') { e.x = e.tx; e.y = e.ty; e.z = e.tz; } e.team = a.tm; e.yaw = a.yw != null ? a.yw / 100 : 0; e.pitch = a.pt != null ? a.pt / 100 : 0; e.fire = a.fi ? a.fi / 100 : 0; e.hurtT = a.h ? a.h / 100 : 0; e.life = a.l != null ? a.l / 10 : 99; e.hp = a.hp != null ? a.hp / 10 : 1; e.max = a.mx; e.st = a.s; e.vx = (a.vx || 0) / 10; e.vy = (a.vy || 0) / 10; e.vz = (a.vz || 0) / 10; });
     g.drops = sync(m.D, this.dropM, (a) => ({ id: iid(a[1]), x: a[2] / 100, y: a[3] / 100, z: a[4] / 100, t: 1, vy: 0 }), (d, a) => { d.id = iid(a[1]); d.tx = a[2] / 100; d.ty = a[3] / 100; d.tz = a[4] / 100; d.n = a[5]; d.spin = a[6] / 100; });
     g.tnts = sync(m.X, this.tntM, (a) => ({ x: a[1] / 100, y: a[2] / 100, z: a[3] / 100 }), (t, a) => { t.x = a[1] / 100; t.y = a[2] / 100; t.z = a[3] / 100; t.fuse = a[4] / 100; t.team = a[5]; });
     g.clouds = sync(m.C, this.cloudM, () => ({}), (c, a) => { c.x = a[1] / 100; c.y = a[2] / 100; c.z = a[3] / 100; c.r = a[4] / 100; c.t = a[5] / 100; c.max = a[6] / 100; c.team = a[7]; });
@@ -336,7 +336,7 @@ export class ClientSync {
     // đồng hồ trận chạy liên tục giữa 2 ảnh chụp
     if (this.off != null) { const est = now + this.off; if (est > g.time && est - g.time < 0.5) g.time = est; }
     for (const s of g.projs) { if (s.stuck) continue; s.t = (s.t || 0) + dt; s.vy -= (s.grav || 0) * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.fuse != null) s.fuse -= dt; if (s.type === 'fireball' && Math.random() < 0.5 && this.fx.trail) this.fx.trail(s); }
-    for (const e of g.ents) { e.t += dt; if (e.kind === 'hawk') { const kk = 1 - Math.exp(-dt * 12); e.x += (e.tx - e.x) * kk; e.y += (e.ty - e.y) * kk; e.z += (e.tz - e.z) * kk; } if (e.fire > 0) e.fire -= dt; if (e.hurtT > 0) e.hurtT -= dt; }
+    for (const e of g.ents) { e.t += dt; if (e.kind === 'hawk' || e.kind === 'golem') { const kk = 1 - Math.exp(-dt * 12); e.x += (e.tx - e.x) * kk; e.y += (e.ty - e.y) * kk; e.z += (e.tz - e.z) * kk; } if (e.fire > 0) e.fire -= dt; if (e.hurtT > 0) e.hurtT -= dt; }
     for (const d of g.drops) { const kk = 1 - Math.exp(-dt * 14); d.x += (d.tx - d.x) * kk; d.y += (d.ty - d.y) * kk; d.z += (d.tz - d.z) * kk; d.t += dt; }
     for (const t of g.tnts) t.fuse -= dt;
     for (const c of g.clouds) c.t -= dt;

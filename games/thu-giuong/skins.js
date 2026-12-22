@@ -41,7 +41,7 @@ export const SKINS = [
 ];
 const TONES = ['#f2c7a0', '#d9a27a', '#a86d48', '#6e4630', '#f7d9bd'];
 // màu giáp theo cấp: [chính, sáng, tối, viền]
-const ARM = [null, ['#8d949c', '#b8bec6', '#5a6068', '#6e757d'], ['#dfe5ec', '#ffffff', '#98a2ae', '#b8c2cc'], ['#4fd6e4', '#b8fbff', '#1f8fa0', '#2fb4c4'], ['#f5c23a', '#fff0a0', '#b07a10', '#d49a20']];
+const ARM = [null, ['#8d949c', '#b8bec6', '#5a6068', '#6e757d'], ['#dfe5ec', '#ffffff', '#98a2ae', '#b8c2cc'], ['#4fd6e4', '#b8fbff', '#1f8fa0', '#2fb4c4'], ['#3b3050', '#7a68a0', '#16111f', '#2a2238']]; // [gear2] cấp 4: giáp hắc ngọc (tím đen)
 
 const hexC = new Map();
 function hx(c) { let v = hexC.get(c); if (!v) { v = c === 'clear' ? [0, 0, 0, 0] : [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16), 255]; hexC.set(c, v); } return v; }
