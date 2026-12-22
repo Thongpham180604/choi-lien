@@ -250,3 +250,4 @@ Hub.loop(update, render, 120).start();
 
 
 window.__bb2 = { get g() { return g; }, get shotsLeft() { return shotsLeft; }, get over() { return over; }, get lvl() { return lvl; } };
+window.__bb = { win: () => advWin(), get al() { return al; }, get mode() { return mode; } };

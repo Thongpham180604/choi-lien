@@ -47,3 +47,6 @@
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w19 g1] màn lớn (iPad/máy tính): bàn ô ăn quan to theo khung thay vì kẹt ở 96 px mỗi ô */
+@media (min-height: 521px) { .board { --c: min(12.2vw, 150px, 19vh); } .cell .n { font-size: max(.75rem, calc(var(--c) * .16)); } }
+@media (min-height: 521px) and (min-width: 700px) { .score { font-size: 1.15rem; padding: 10px 18px; } .score b { font-size: 1.6rem; } .msg { font-size: 1.1rem; } }

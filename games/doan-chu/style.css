@@ -68,3 +68,6 @@
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w19 g1] ô trống rõ viền hơn trên nền sáng */
+.tile { border-color: color-mix(in srgb, var(--text) 16%, transparent); }
+.tile.f { border-color: color-mix(in srgb, var(--text) 55%, transparent); }

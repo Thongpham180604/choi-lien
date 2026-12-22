@@ -20,9 +20,10 @@ function cols() {
 }
 function layout() {
   const [c, r] = cols();
-  const gap = 10;
-  const cw = Math.floor(Math.min((area.clientWidth - gap * (c - 1) - 8) / c, (area.clientHeight - gap * (r - 1) - 8) / r, 160));
-  cardsEl.style.gridTemplateColumns = `repeat(${c}, var(--cw))`;
+  // [w19] thẻ to theo khung (iPad/máy tính không còn thẻ nhỏ giữa khoảng trắng); khe hở nở theo cỡ thẻ
+  const big = Math.min(area.clientWidth / c, area.clientHeight / r) > 150, gap = big ? 16 : 10;
+  const cw = Math.floor(Math.min((area.clientWidth - gap * (c - 1) - 8) / c, (area.clientHeight - gap * (r - 1) - 8) / r, 250));
+  cardsEl.style.gridTemplateColumns = `repeat(${c}, var(--cw))`; cardsEl.style.gap = gap + 'px';
   cardsEl.style.setProperty('--cw', Math.max(48, cw) + 'px');
 }
 function reset() {
@@ -152,3 +153,4 @@ Hub.on('settings', labels);
 new ResizeObserver(() => st && layout()).observe(area);
 labels();
 reset();
+window.__lt = { win: () => finishJourney(10), get jl() { return jl; }, get mode() { return mode; } };

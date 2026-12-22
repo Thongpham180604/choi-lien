@@ -60,3 +60,5 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w19 g1] thẻ to: phối cảnh lật tỉ lệ theo cỡ thẻ (không méo/đè lên thanh trên khi lật) */
+.card { perspective: calc(var(--cw) * 5); }

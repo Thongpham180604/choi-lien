@@ -78,3 +78,5 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
 .kit-fit[data-lay="side"] > .fit-box { margin-right: 66px; }
 .kit-fit[data-lay="side"] > .pal { left: calc(100% - var(--fit-r, 0px) - 66px); }
 .pal button { min-width: 48px; min-height: 48px; }
+/* [w19 g1] điện thoại xoay ngang, thanh chế độ thành cột trái (bố cục flow): né thanh ⋮/✕ của cổng game */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .kit-fit[data-lay="flow"] { padding-left: 58px; } .kit-fit[data-lay="flow"] > .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }

@@ -225,4 +225,4 @@ keys((c) => { if (c === 'Space' || c === 'Enter' || c === 'ArrowDown') drop(); i
 Hub.on('restart', reset);
 Hub.on('settings', bar);
 reset(); Hub.loop(update, render, 120).start();
-window.__t = { get st() { return st; }, get state() { return state; }, drop, get mode() { return mode; }, setMode(m) { mode = m; reset(); }, setLv(n) { lv = n; reset(); }, levelSpec };
+window.__t = { win: () => win(), get lv() { return lv; }, get st() { return st; }, get state() { return state; }, drop, get mode() { return mode; }, setMode(m) { mode = m; reset(); }, setLv(n) { lv = n; reset(); }, levelSpec };

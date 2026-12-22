@@ -78,3 +78,5 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
   .hub-abtn { width: 92px; height: 92px; font-size: 1.15rem; }
 }
 @media (orientation: portrait) { .hub-pad { justify-content: center; } }
+/* [w19 g1] điện thoại xoay ngang, thanh chế độ thành cột trái (bố cục flow): né thanh ⋮/✕ của cổng game */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .kit-fit[data-lay="flow"] { padding-left: 58px; } .kit-fit[data-lay="flow"] > .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }
