@@ -47,7 +47,7 @@ boardGame({
       for (const kk of [k, N - 1 - k]) { const [x0, y0] = pos(kk * N), [x1] = pos(kk * N + N - 1); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); const [cx, cy0] = pos(kk), [, cy1] = pos((N - 1) * N + kk); ctx.moveTo(cx, cy0); ctx.lineTo(cx, cy1); } ctx.stroke(); }
     ctx.strokeStyle = '#e2d8f2'; ctx.lineWidth = 2; ctx.beginPath(); for (const kk of [0, N - 1]) { const [x0, y0] = pos(kk * N), [x1] = pos(kk * N + N - 1); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); const [cx, cy0] = pos(kk), [, cy1] = pos((N - 1) * N + kk); ctx.moveTo(cx, cy0); ctx.lineTo(cx, cy1); } ctx.stroke();
     if (Array.isArray(ui.last)) for (const c of ui.last.slice(0, 2)) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.35)'; ctx.beginPath(); ctx.arc(x, y, 16, 0, 7); ctx.fill(); }
-    const human = ui.mode === 'duo' || s.p === 1, ms = human ? moves(s) : [];
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1, ms = human ? moves(s) : [];
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); const can = human && s.b[i] === s.p && ms.some((m) => m[0] === i); piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1 : 0), 14, s.b[i], s.b[i] === s.p && human && !can); }
     if (ui.anim && ui.anim.pts) { const A = ui.anim; A.t += 1 / 60; const L = A.pts.length, u = Math.min(1, A.t / 0.6), n = Math.max(1, Math.floor(u * (L - 1)));
       ctx.strokeStyle = 'rgba(242,193,78,.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(A.pts[0][0], A.pts[0][1]); for (let i = 1; i <= n; i++) ctx.lineTo(A.pts[i][0], A.pts[i][1]); ctx.stroke(); if (A.t > 1.1) ui.anim = null; }

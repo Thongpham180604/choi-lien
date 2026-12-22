@@ -43,7 +43,7 @@ boardGame({
   draw(ctx, s, ui, t) {
     ctx.drawImage(table(), 0, 0, W, H);
     for (const p of [1, 2]) { const x = p === 1 ? 20 : 190, on = s.p === p; ctx.fillStyle = on ? (p === 1 ? '#ece6ff' : '#ffe1ea') : '#fff'; ctx.beginPath(); ctx.roundRect(x, 16, 150, 80, 16); ctx.fill(); if (on) { ctx.strokeStyle = p === 1 ? '#7b68c8' : '#e8536f'; ctx.lineWidth = 3; ctx.stroke(); }
-      text(ctx, ui.mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'), x + 75, 40, 13, '#655e85', 'center', 800); text(ctx, String(s.sc[p - 1]), x + 75, 78, 32, p === 1 ? '#7b68c8' : '#e8536f', 'center', 900);
+      text(ctx, ui.net ? (p === ui.net ? T('Bạn', 'You') : T('Đối thủ', 'Rival')) : ui.mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'), x + 75, 40, 13, '#655e85', 'center', 800); text(ctx, String(s.sc[p - 1]), x + 75, 78, 32, p === 1 ? '#7b68c8' : '#e8536f', 'center', 900);
       ctx.fillStyle = '#f3eefb'; ctx.fillRect(x + 15, 88, 120, 4); ctx.fillStyle = p === 1 ? '#7b68c8' : '#e8536f'; ctx.fillRect(x + 15, 88, 120 * Math.min(1, s.sc[p - 1] / GOAL), 4); }
     const rolling = ui.roll > 0, v = rolling ? 1 + Math.floor((t * 20) % 6) : s.last || 6;
     { const hop = rolling ? -Math.abs(Math.sin(t * 24)) * 16 : 0; ctx.fillStyle = 'rgba(5,30,20,.35)'; ctx.beginPath(); ctx.ellipse(W / 2 + 4, 222, 40 * (1 + hop / 60), 9, 0, 0, 7); ctx.fill();
@@ -54,7 +54,7 @@ boardGame({
     if (!rolling && s.log && s.log.bust !== undefined && s.turn === 0) text(ctx, T('Ra mặt 1! Mất ', 'Rolled a 1! Lost ') + s.log.bust + T(' điểm', ' points'), W / 2, 254, 16, '#ffb3c3', 'center', 900);
     else if (!rolling && s.log && s.log.hold !== undefined && s.turn === 0) text(ctx, T('Đã cất ', 'Banked ') + s.log.hold + T(' điểm', ' points'), W / 2, 254, 16, '#b8f5d6', 'center', 900);
     text(ctx, T('Điểm lượt này: ', 'This turn: ') + s.turn, W / 2, 290, 20, '#fff', 'center', 900);
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     button(ctx, ...BR, T('Tung', 'Roll'), { disabled: !human, bg: '#7b68c8', icon: 'die' }); button(ctx, ...BH, T('Cất điểm', 'Bank'), { disabled: !human || s.turn === 0, bg: '#3fb47a' });
     text(ctx, T('Ra mặt 1 là mất điểm lượt · ai tới 100 trước thắng', 'A 1 loses the turn total · first to 100 wins'), W / 2, H - (Hub.isTouch ? 22 : 30), 11, '#655e85', 'center', 700); if (!Hub.isTouch) text(ctx, T('Phím: Space tung · Enter cất điểm', 'Keys: Space roll · Enter bank'), W / 2, H - 14, 10, '#8a83a8', 'center', 600);
   }

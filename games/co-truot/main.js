@@ -27,7 +27,7 @@ boardGame({
     board(ctx, OX, OY, CS, N, N);
     if (s.wl) for (const c of s.wl) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.45)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
-    const ms = moves(s); for (let i = 0; i < 16; i++) if (s.b[i]) { const [x, y] = pos(i); const can = (ui.mode === 'duo' || s.p === 1) && s.b[i] === s.p && !s.w; piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.2 : 0), CS * 0.34, s.b[i]); }
+    const ms = moves(s); for (let i = 0; i < 16; i++) if (s.b[i]) { const [x, y] = pos(i); const can = (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1) && s.b[i] === s.p && !s.w; piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.2 : 0), CS * 0.34, s.b[i]); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.42); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ctx.fillStyle = 'rgba(123,104,200,.35)'; ctx.beginPath(); ctx.arc(a, b, 10, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(123,104,200,.35)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(a, b); ctx.stroke(); ctx.setLineDash([]); } }
     if (Array.isArray(ui.last) && s.b[ui.last[ui.last.length - 1]]) { const [lx, ly] = pos(ui.last[ui.last.length - 1]); lastMark(ctx, lx, ly, CS * 0.46, t); }
   }

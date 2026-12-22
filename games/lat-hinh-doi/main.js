@@ -44,7 +44,7 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.pairs[0] >= 11) Hub.unlock('sweep'); } },
   draw(ctx, s, ui) {
     const bgG = ctx.createLinearGradient(0, 0, 0, H); bgG.addColorStop(0, '#fdf6ee'); bgG.addColorStop(1, '#f5e9dc'); ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
-    for (const p of [1, 2]) { const x = p === 1 ? 70 : W - 70; text(ctx, (ui.mode === 'duo' ? 'P' + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')) + ': ' + s.pairs[p - 1], x, 32, 16, p === 1 ? '#7b68c8' : '#e8536f', 'center', 900); if (s.p === p) { ctx.fillStyle = p === 1 ? '#7b68c8' : '#e8536f'; ctx.fillRect(x - 40, 38, 80, 3); } }
+    for (const p of [1, 2]) { const x = p === 1 ? 70 : W - 70; text(ctx, (ui.net ? (p === ui.net ? T('Bạn', 'You') : T('Đối thủ', 'Rival')) : ui.mode === 'duo' ? 'P' + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')) + ': ' + s.pairs[p - 1], x, 32, 16, p === 1 ? '#7b68c8' : '#e8536f', 'center', 900); if (s.p === p) { ctx.fillStyle = p === 1 ? '#7b68c8' : '#e8536f'; ctx.fillRect(x - 40, 38, 80, 3); } }
     s.cards.forEach((c, i) => { const x = OX + (i % COLS) * CS + 4, y = OY + Math.floor(i / COLS) * CS + 4, w = CS - 8, up = s.open.includes(i);
       let sc = 1; if (ui.flip && ui.flip.i === i && ui.flip.t < 0.18) sc = Math.abs(1 - ui.flip.t / 0.09);
       ctx.save(); ctx.translate(x + w / 2, y + w / 2); ctx.scale(sc, 1);
@@ -53,6 +53,6 @@ boardGame({
       else { const hv = ui.hover === i; ctx.drawImage(back(w), -w / 2 - 4, -w / 2 - 4 - (hv ? 2 : 0), w + 8, w + 10); }
       if (s.gone[i] || up) { ctx.font = '32px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c, 0, 2); ctx.textBaseline = 'alphabetic'; }
       ctx.globalAlpha = 1; ctx.restore(); });
-    if (s.wait && (ui.mode === 'duo' || s.p === 1)) text(ctx, T('Không trùng – chạm để đổi lượt', 'No match – tap to pass the turn'), W / 2, H - 8, 13, '#e8536f', 'center', 900);
+    if (s.wait && (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1)) text(ctx, T('Không trùng – chạm để đổi lượt', 'No match – tap to pass the turn'), W / 2, H - 8, 13, '#e8536f', 'center', 900);
   }
 });

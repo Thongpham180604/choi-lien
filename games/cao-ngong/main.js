@@ -38,7 +38,7 @@ boardGame({
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (ok(x, y)) { const [px, py] = pos(idx(x, y)); if (ok(x + 1, y)) { ctx.moveTo(px, py); ctx.lineTo(px + CS, py); } if (ok(x, y + 1)) { ctx.moveTo(px, py); ctx.lineTo(px, py + CS); } }
     ctx.stroke();
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (ok(x, y)) { const [px, py] = pos(idx(x, y)); ctx.fillStyle = '#9cc9a8'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 7); ctx.fill(); }
-    const ms = moves(s), human = ui.mode === 'duo' || s.p === 1;
+    const ms = moves(s), human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     if (human && (s.p === 2 || ui.sel != null)) for (const m of ms) if (s.p === 2 || m[0] === ui.sel) { const [x, y] = pos(m[1]); dot(ctx, x, y, 8, s.p === 1 ? '#7b68c8' : '#e8536f'); }
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i);
       if (s.b[i] === 1) { ctx.fillStyle = 'rgba(53,45,92,.15)'; ctx.beginPath(); ctx.ellipse(x, y + 5, 15, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x, y, 15, 13, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9bfe0'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.moveTo(x - 4, y - 6); ctx.lineTo(x + 4, y - 6); ctx.lineTo(x, y - 13); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(x - 5, y - 2, 1.8, 0, 7); ctx.arc(x + 5, y - 2, 1.8, 0, 7); ctx.fill(); }

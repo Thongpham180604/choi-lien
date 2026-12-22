@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Quân thường đi chéo một ô về phía trước. Nếu ô chéo có quân đối thủ và ô sau nó trống thì nhảy qua để ăn; sau khi ăn, nếu còn ăn tiếp được thì phải ăn tiếp. Khi có thể ăn thì bắt buộc phải ăn.\n\nQuân tới hàng cuối cùng phía đối thủ thành Vua (♛), đi và ăn được cả tiến lẫn lùi. Hết quân hoặc hết nước đi là thua. 60 nước liền không ai ăn quân thì bên nhiều quân hơn thắng.\n\nChạm quân để chọn (quân đi được có viền), chạm chấm tím để đi. Với nước ăn nhiều quân, chạm thẳng ô đích cuối cùng.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Men move one square diagonally forward. If an enemy piece is diagonally adjacent with an empty square behind it, jump to capture; keep jumping if you can. Captures are compulsory.\n\nA man reaching the far row becomes a King (♛) and moves and captures backwards too. No pieces or no moves means you lose. After 60 moves without a capture, the side with more pieces wins.\n\nTap a piece (movable ones are outlined), then a purple dot. For multi-jumps tap the final square.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Quân thường đi chéo một ô về phía trước. Nếu ô chéo có quân đối thủ và ô sau nó trống thì nhảy qua để ăn; sau khi ăn, nếu còn ăn tiếp được thì phải ăn tiếp. Khi có thể ăn thì bắt buộc phải ăn.\n\nQuân tới hàng cuối cùng phía đối thủ thành Vua (♛), đi và ăn được cả tiến lẫn lùi. Hết quân hoặc hết nước đi là thua. 60 nước liền không ai ăn quân thì bên nhiều quân hơn thắng.\n\nChạm quân để chọn (quân đi được có viền), chạm chấm tím để đi. Với nước ăn nhiều quân, chạm thẳng ô đích cuối cùng.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Men move one square diagonally forward. If an enemy piece is diagonally adjacent with an empty square behind it, jump to capture; keep jumping if you can. Captures are compulsory.\n\nA man reaching the far row becomes a King (♛) and moves and captures backwards too. No pieces or no moves means you lose. After 60 moves without a capture, the side with more pieces wins.\n\nTap a piece (movable ones are outlined), then a purple dot. For multi-jumps tap the final square.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",
@@ -108,5 +108,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }

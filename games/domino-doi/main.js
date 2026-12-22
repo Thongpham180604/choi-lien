@@ -25,7 +25,7 @@ boardGame({
     board(ctx, OX, OY, CS, N, N);
     for (const [i, p] of s.k) { const x = OX + (i % N) * CS, y = OY + ((i / N) | 0) * CS, w = p === 1 ? CS : CS * 2, h = p === 1 ? CS * 2 : CS; const c = DC[p], fresh = ui.last === i ? Math.min(1, 0.4 + ui.t * 5) : 1, dy = (1 - fresh) * -14; ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(x + 4, y + 7, w - 6, h - 6, 8); ctx.fill(); ctx.fillStyle = c[1]; ctx.beginPath(); ctx.roundRect(x + 3, y + 6 + dy, w - 6, h - 7, 8); ctx.fill(); ctx.fillStyle = c[0]; ctx.beginPath(); ctx.roundRect(x + 3, y + 3 + dy, w - 6, h - 8, 8); ctx.fill(); ctx.fillStyle = c[2]; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.roundRect(x + 7, y + 7 + dy, w - 14, 5, 2.5); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,.55)'; for (const [qx, qy] of p === 1 ? [[w / 2, CS / 2], [w / 2, CS * 1.5]] : [[CS / 2, h / 2], [CS * 1.5, h / 2]]) { ctx.beginPath(); ctx.arc(x + qx, y + qy + dy, 3, 0, 7); ctx.fill(); } }
     
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     if (human && ui.hover != null && moves(s).includes(ui.hover)) { const i = ui.hover, x = OX + (i % N) * CS, y = OY + ((i / N) | 0) * CS; ctx.globalAlpha = 0.4; ctx.fillStyle = s.p === 1 ? '#7b68c8' : '#e8536f'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, s.p === 1 ? CS - 6 : CS * 2 - 6, s.p === 1 ? CS * 2 - 6 : CS - 6, 8); ctx.fill(); ctx.globalAlpha = 1; }
   }
 });

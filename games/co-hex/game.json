@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Lần lượt tô một ô lục giác trống bằng màu của mình. Tím (bạn) thắng khi có một chuỗi ô tím liền nhau nối cạnh trên với cạnh dưới. Hồng thắng khi nối cạnh trái với cạnh phải.\n\nMẹo: hai ô cách nhau một \"cầu\" (có hai ô chung kề bên) gần như chắc chắn nối được, vì đối thủ chặn một ô thì bạn đi ô còn lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Take turns colouring an empty hexagon. Purple (you) wins with a connected chain from the top edge to the bottom edge; Pink wins by joining left and right.\n\nTip: two cells forming a \"bridge\" (sharing two common neighbours) are almost sure to connect – if blocked on one, take the other.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Lần lượt tô một ô lục giác trống bằng màu của mình. Tím (bạn) thắng khi có một chuỗi ô tím liền nhau nối cạnh trên với cạnh dưới. Hồng thắng khi nối cạnh trái với cạnh phải.\n\nMẹo: hai ô cách nhau một \"cầu\" (có hai ô chung kề bên) gần như chắc chắn nối được, vì đối thủ chặn một ô thì bạn đi ô còn lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Take turns colouring an empty hexagon. Purple (you) wins with a connected chain from the top edge to the bottom edge; Pink wins by joining left and right.\n\nTip: two cells forming a \"bridge\" (sharing two common neighbours) are almost sure to connect – if blocked on one, take the other.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Chuột: nhấn để chọn · Z hoàn tác",
     "keyboard_en": "Mouse: click to play · Z to undo",
@@ -100,5 +100,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }

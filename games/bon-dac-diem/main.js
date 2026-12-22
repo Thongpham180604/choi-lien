@@ -44,7 +44,7 @@ boardGame({
     text(ctx, T('Đặt quân được trao · 4 quân thẳng hàng chung 1 đặc điểm là thắng', 'Place the piece you\'re given · 4 in a line sharing a trait wins'), W / 2, 30, 11.5, '#655e85', 'center', 800);
     ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(OX - 8, OY - 8, 4 * CS + 16, 4 * CS + 16, 20); ctx.fill();
     for (let c = 0; c < 16; c++) { const [x, y] = cp(c); ctx.fillStyle = s.wl && s.wl.includes(c) ? '#f7dc8a' : ui.sel === c ? '#fff2c4' : '#f3eefb'; ctx.beginPath(); ctx.arc(x, y - 10, CS * 0.42, 0, 7); ctx.fill(); if (ui.last != null && Math.floor(ui.last / K) === c) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3; ctx.stroke(); } if (s.b[c] >= 0) pc(ctx, x, y, s.b[c]); }
-    const me = ui.mode === 'duo' || s.p === 1;
+    const me = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     if (s.give >= 0) { text(ctx, (me ? T('Bạn cần đặt quân này:', 'Place this piece:') : T('Máy đang đặt:', 'CPU is placing:')), W / 2 - 30, OY + 4 * CS + 30, 12, '#352d5c', 'right', 800); pc(ctx, W / 2 + 10, OY + 4 * CS + 40, s.give, 0.9); if (ui.sel != null && me) { const [x, y] = cp(ui.sel); pc(ctx, x, y, s.give, 1, true); } }
     else if (!s.w) text(ctx, me ? T('Chọn một quân để trao cho đối thủ', 'Choose a piece to give your rival') : T('Máy đang chọn quân cho bạn…', 'CPU is choosing your piece…'), W / 2, OY + 4 * CS + 36, 12, '#352d5c', 'center', 800);
     if (ui.sel != null && s.give >= 0 && me) text(ctx, T('Giờ chọn quân trao cho đối thủ ↓', 'Now pick a piece for your rival ↓'), W / 2, OY + 4 * CS + 58, 11, '#e8536f', 'center', 800);

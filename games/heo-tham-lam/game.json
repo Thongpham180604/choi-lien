@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi lượt bạn tung xúc xắc bao nhiêu lần tùy thích, số chấm được cộng dồn vào điểm lượt. Nếu ra mặt 1, điểm lượt mất hết và chuyển lượt. Bấm \"Cất điểm\" để cất điểm lượt vào tổng điểm.\n\nAi đạt 100 điểm trước thắng. Mẹo: thường dừng khi điểm lượt khoảng 20, nhưng lúc bị dẫn xa hãy liều hơn!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Each turn roll as often as you like; the pips add up to your turn total. Roll a 1 and you lose the turn total and pass the dice. Press \"Bank\" to bank it.\n\nFirst to 100 wins. Tip: banking around 20 is solid, but take more risks when far behind!\n\n2-player mode: take turns on the same device.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi lượt bạn tung xúc xắc bao nhiêu lần tùy thích, số chấm được cộng dồn vào điểm lượt. Nếu ra mặt 1, điểm lượt mất hết và chuyển lượt. Bấm \"Cất điểm\" để cất điểm lượt vào tổng điểm.\n\nAi đạt 100 điểm trước thắng. Mẹo: thường dừng khi điểm lượt khoảng 20, nhưng lúc bị dẫn xa hãy liều hơn!\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Each turn roll as often as you like; the pips add up to your turn total. Roll a 1 and you lose the turn total and pass the dice. Press \"Bank\" to bank it.\n\nFirst to 100 wins. Tip: banking around 20 is solid, but take more risks when far behind!\n\n2-player mode: take turns on the same device.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Space/R tung · Enter/H cất điểm · hoặc nhấn nút",
     "keyboard_en": "Space/R roll · Enter/H bank · or click the buttons",
@@ -108,5 +108,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }

@@ -35,7 +35,7 @@ boardGame({
   score: (s) => [s.hands[0].length, s.hands[1].length],
   extra: (s) => T('Chất: ', 'Suit: ') + SU[s.suit],
   click(x, y, s, ui) {
-    if (ui.mode === 'duo' && ui.cover !== s.p) { ui.cover = s.p; ui.sel = null; return null; }
+    if (ui.mode === 'duo' && !ui.net && ui.cover !== s.p) { ui.cover = s.p; ui.sel = null; return null; }
     if (ui.sel != null) { for (let k = 0; k < 4; k++) if (inRect(x, y, [W / 2 - 140 + k * 72, HY - 80, 64, 50])) { const m = ['p', ui.sel, k]; ui.sel = null; return m; } ui.sel = null; }
     if (inRect(x, y, DRAW)) { const ms = moves(s); return ms[0][0] === 'p' ? (Hub.toast(T('Bạn vẫn còn lá đánh được', 'You still have a playable card')), null) : ms[0]; }
     const h = s.hands[s.p - 1]; for (let i = h.length - 1; i >= 0; i--) if (inRect(x, y, [handPos(h.length, i), HY - 10, CW, CH + 10])) { if (!ok(s, h[i])) return ['bad']; if (rank(h[i]) === 7) { ui.sel = i; return null; } return ['p', i]; }
@@ -48,16 +48,16 @@ boardGame({
       c.globalAlpha = 0.06; c.fillStyle = '#000'; for (let i = 0; i < 1500; i++) c.fillRect((i * 7919) % W, (i * 104729) % H, 1, 1); c.fillStyle = '#fff'; for (let i = 0; i < 900; i++) c.fillRect((i * 3571) % W, (i * 6007) % H, 1, 1); c.globalAlpha = 1;
       c.strokeStyle = 'rgba(255,255,255,.12)'; c.lineWidth = 2; c.setLineDash([6, 6]); c.beginPath(); c.ellipse(W / 2, H / 2, W * 0.46, H * 0.22, 0, 0, 7); c.stroke(); c.setLineDash([]);
       c.strokeStyle = '#6a4a2a'; c.lineWidth = 8; c.strokeRect(0, 0, W, H); c.strokeStyle = 'rgba(255,220,170,.25)'; c.lineWidth = 1.5; c.strokeRect(4, 4, W - 8, H - 8); }); FELT(ctx);
-    const duo = ui.mode === 'duo', viewer = duo ? s.p : 1, other = 3 - viewer, hidden = duo && ui.cover !== s.p;
+    const duo = ui.mode === 'duo', viewer = ui.net || (duo ? s.p : 1), other = 3 - viewer, hidden = duo && !ui.net && ui.cover !== s.p; // [w22] online: luôn chỉ thấy bài/quân của mình
     const oh = s.hands[other - 1]; oh.forEach((c, i) => card(ctx, handPos(oh.length, i), 30, null));
-    text(ctx, (duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' lá', ' cards'), W / 2, 22, 12, '#fff', 'center', 800);
+    text(ctx, (ui.net ? T('Đối thủ', 'Opponent') : duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' lá', ' cards'), W / 2, 22, 12, '#fff', 'center', 800);
     if (s.deck.length) { card(ctx, DRAW[0] + 3, DRAW[1] + 3, null); card(ctx, DRAW[0], DRAW[1], null); } text(ctx, T('Rút (', 'Draw (') + s.deck.length + ')', DRAW[0] + CW / 2, DRAW[1] + CH + 18, 11, '#fff', 'center', 800);
     card(ctx, PILE[0], PILE[1], s.top);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(PILE[0] + CW + 30, PILE[1] + CH / 2, 20, 0, 7); ctx.fill(); text(ctx, SU[s.suit], PILE[0] + CW + 30, PILE[1] + CH / 2 + 8, 22, red(s.suit) ? '#e8536f' : '#352d5c', 'center', 900);
     const h = s.hands[viewer - 1], human = duo || s.p === 1, canPlay = moves(s)[0][0] === 'p';
     if (hidden) { ctx.fillStyle = 'rgba(53,45,92,.85)'; ctx.fillRect(0, HY - 100, W, H - HY + 100); text(ctx, T('Đưa máy cho Người ', 'Pass to Player ') + s.p, W / 2, HY - 30, 20, '#fff', 'center', 900); text(ctx, T('Chạm để xem bài của bạn', 'Tap to see your hand'), W / 2, HY, 13, '#c9b8ff', 'center', 700); return; }
     h.forEach((c, i) => card(ctx, handPos(h.length, i), HY, c, { dim: s.p === viewer && !ok(s, c), lift: s.p === viewer && ok(s, c) && human ? 8 : 0, ring: ui.sel === i ? '#f2c14e' : null }));
-    text(ctx, (duo ? T('Người ', 'Player ') + viewer : T('Bài của bạn', 'Your hand')) + ' · ' + h.length + T(' lá', ' cards'), W / 2, H - 14, 12, '#fff', 'center', 800);
+    text(ctx, (duo && !ui.net ? T('Người ', 'Player ') + viewer : T('Bài của bạn', 'Your hand')) + ' · ' + h.length + T(' lá', ' cards'), W / 2, H - 14, 12, '#fff', 'center', 800);
     if (human && s.p === viewer && !canPlay) text(ctx, s.deck.length ? T('Không có lá hợp lệ – chạm bộ bài để rút', 'No playable card – tap the deck to draw') : T('Hết bài để rút – chạm bộ bài để bỏ lượt', 'Deck empty – tap it to pass'), W / 2, HY - 24, 13, '#fff6b0', 'center', 800);
     if (ui.sel != null) { ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, HY - 110, W, 90); text(ctx, T('Chọn chất mới cho lá 8', 'Pick the new suit'), W / 2, HY - 92, 13, '#fff', 'center', 800); for (let k = 0; k < 4; k++) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(W / 2 - 140 + k * 72, HY - 80, 64, 50, 12); ctx.fill(); text(ctx, SU[k], W / 2 - 108 + k * 72, HY - 44, 28, red(k) ? '#e8536f' : '#352d5c', 'center', 900); } }
   }

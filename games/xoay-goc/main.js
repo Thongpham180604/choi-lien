@@ -43,7 +43,7 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.n <= 13) Hub.unlock('fast'); } },
   draw(ctx, s, ui, t) {
     if (!BG) { BG = ctx.createLinearGradient(0, 0, 0, H); BG.addColorStop(0, '#fdfaf7'); BG.addColorStop(1, '#f1ebfa'); } ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     text(ctx, ui.sel != null && human ? T('Giờ chọn một nút để xoay góc bàn', 'Now pick an arrow to rotate a quarter') : T('Đặt bi rồi xoay một góc · 5 bi thẳng hàng thắng', 'Place, then twist a quarter · 5 in a row wins'), W / 2, 24, 12, ui.sel != null ? '#6c58bf' : '#655e85', 'center', 800);
     for (let q = 0; q < 4; q++) { const ox = OX + (q % 2) * CS * 3, oy = OY + (q >> 1) * CS * 3; ctx.save(); const anim = ui.last && ui.rq === q && ui.t < 0.35 ? (1 - ui.t / 0.35) * -ui.rd * Math.PI / 2 : 0;
       ctx.translate(ox + CS * 1.5, oy + CS * 1.5); ctx.rotate(anim); ctx.fillStyle = q % 3 === 0 ? '#ece6ff' : '#e3d9f8'; ctx.beginPath(); ctx.roundRect(-CS * 1.5 + 3, -CS * 1.5 + 3, CS * 3 - 6, CS * 3 - 6, 14); ctx.fill();

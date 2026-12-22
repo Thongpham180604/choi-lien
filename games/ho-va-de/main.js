@@ -52,7 +52,7 @@ boardGame({
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); for (const [dx, dy] of DIRS[i]) if (dx > 0 || (dx === 0 && dy > 0)) { ctx.moveTo(x, y); ctx.lineTo(x + dx * SP, y + dy * SP); } } ctx.stroke();
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); ctx.fillStyle = '#d6e8cf'; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); }
     if (Array.isArray(ui.last)) { const [x, y] = pos(ui.last[1]); ctx.fillStyle = 'rgba(242,193,78,.35)'; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.fill(); }
-    const human = ui.mode === 'duo' || s.p === 1, ms = human ? moves(s) : [];
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1, ms = human ? moves(s) : [];
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); if (s.b[i] === 1) goat(ctx, x, y, 19, false); else if (s.b[i] === 2) { const stuck = !tigerMoves({ b: s.b }, []).some((m) => m[0] === i); tiger(ctx, x, y + (s.p === 2 && human && !stuck ? Math.sin(t * 4 + i) * 1.3 : 0), 21, stuck); } }
     if (ui.sel != null && s.b[ui.sel] === s.p) { const [x, y] = pos(ui.sel); ring(ctx, x, y, 27); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ring(ctx, a, b, 14, '#e8536f', 3); } }
     else if (human && s.p === 1 && s.hand > 0 && ui.hover != null && !s.b[ui.hover]) { const [x, y] = pos(ui.hover); goat(ctx, x, y, 19, true); }

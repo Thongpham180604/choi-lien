@@ -35,7 +35,7 @@ boardGame({
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
     text(ctx, ui.sel != null ? T('Chọn đầu hàng để đẩy khối vào (mũi tên)', 'Pick an end to push the cube back in') : T('Rút khối ở viền (trống hoặc của bạn)', 'Take an edge cube (blank or yours)'), W / 2, 30, 13, '#655e85', 'center', 800);
     ctx.fillStyle = '#a77a4c'; ctx.beginPath(); ctx.roundRect(OX - 8, OY - 6, N * CS + 16, N * CS + 16, 14); ctx.fill(); ctx.fillStyle = '#c9a57a'; ctx.beginPath(); ctx.roundRect(OX - 8, OY - 10, N * CS + 16, N * CS + 16, 14); ctx.fill();
-    const human = ui.mode === 'duo' || s.p === 1, sel = ui.sel != null && (s.b[ui.sel] === 0 || s.b[ui.sel] === s.p) ? ui.sel : null;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1, sel = ui.sel != null && (s.b[ui.sel] === 0 || s.b[ui.sel] === s.p) ? ui.sel : null;
     if (ui.push) { ui.push.k = Math.min(1, ui.push.k + 1 / 12); }
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); const can = human && !s.w && BORDER.includes(i) && (s.b[i] === 0 || s.b[i] === s.p); cube(ctx, x, y, s.b[i], { lift: i === sel, fade: human && !s.w && BORDER.includes(i) && !can && sel == null }); }
     if (ui.push && ui.push.k < 1 && Array.isArray(ui.last)) { const [x, y] = pos(ui.push.t); ctx.strokeStyle = 'rgba(242,193,78,' + (1 - ui.push.k) + ')'; ctx.lineWidth = 4; ctx.strokeRect(x - CS / 2 + 2, y - CS / 2 + 2, CS - 4, CS - 4); }

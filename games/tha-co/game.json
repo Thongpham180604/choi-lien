@@ -50,8 +50,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Chạm vào một cột để thả quân, quân rơi xuống ô trống thấp nhất. Xếp 4 quân cùng màu liền nhau theo hàng ngang, dọc hoặc chéo để thắng. Bàn đầy mà không ai thắng là hòa.\n\nThang hạng: 10 bậc từ Tập sự tới Huyền thoại – mỗi trận thắng lên một bậc, máy tính toán sâu hơn và ít sai hơn.",
-  "help_en": "Tap a column to drop a disc; it falls to the lowest empty slot. Connect four of your colour across, down or diagonally to win. A full board with no winner is a draw.\n\nLadder: 10 tiers from Rookie to Legend – every win moves you up a tier and the CPU searches deeper and blunders less.",
+  "help": "Chạm vào một cột để thả quân, quân rơi xuống ô trống thấp nhất. Xếp 4 quân cùng màu liền nhau theo hàng ngang, dọc hoặc chéo để thắng. Bàn đầy mà không ai thắng là hòa.\n\nThang hạng: 10 bậc từ Tập sự tới Huyền thoại – mỗi trận thắng lên một bậc, máy tính toán sâu hơn và ít sai hơn.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Tap a column to drop a disc; it falls to the lowest empty slot. Connect four of your colour across, down or diagonally to win. A full board with no winner is a draw.\n\nLadder: 10 tiers from Rookie to Legend – every win moves you up a tier and the CPU searches deeper and blunders less.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Phím 1–7 hoặc ← → và Enter",
     "keyboard_en": "Keys 1–7 or ← → and Enter",
@@ -102,5 +102,6 @@
   ],
   "cats": [
     "duo"
-  ]
+  ],
+  "online": true
 }

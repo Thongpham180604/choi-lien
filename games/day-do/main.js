@@ -26,7 +26,7 @@ boardGame({
     board(ctx, OX, OY, CS, C, R);
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.28)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     const ms = moves(s);
-    for (let i = 0; i < C * R; i++) if (s.b[i]) { const [x, y] = pos(i); const can = (ui.mode === 'duo' || s.p === 1) && s.b[i] === s.p && ms.some((m) => m[0] === i); piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.2 : 0), CS * 0.36, s.b[i], s.b[i] === s.p && !can); }
+    for (let i = 0; i < C * R; i++) if (s.b[i]) { const [x, y] = pos(i); const can = (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1) && s.b[i] === s.p && ms.some((m) => m[0] === i); piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.2 : 0), CS * 0.36, s.b[i], s.b[i] === s.p && !can); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.44); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ring(ctx, a, b, CS * 0.42, '#e8536f', 3); } }
     else if (ui.hover != null && s.b[ui.hover] === s.p) { const [x, y] = pos(ui.hover); ring(ctx, x, y, CS * 0.44, '#c9bfe0', 2); }
     if (Array.isArray(ui.last) && s.b[ui.last[ui.last.length - 1]]) { const [lx, ly] = pos(ui.last[ui.last.length - 1]); lastMark(ctx, lx, ly, CS * 0.46, t); }

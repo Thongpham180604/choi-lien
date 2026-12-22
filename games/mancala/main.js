@@ -31,11 +31,11 @@ boardGame({
     ctx.drawImage(boardBg(), 0, 0, W, H);
     const can = new Set((s.end ? [] : [0, 1, 2, 3, 4, 5].map((i) => (s.p === 1 ? i : 7 + i))).filter((k) => s.a[k])), tt = performance.now() / 1000;
     for (let i = 0; i < 14; i++) { const [x, y] = pitXY(i), store = i === 6 || i === 13;
-      if (can.has(i) && (ui.mode === 'duo' || s.p === 1)) { ctx.strokeStyle = s.p === 1 ? '#7b68c8' : '#e8536f'; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(tt * 5 + i); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 25, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      if (can.has(i) && (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1)) { ctx.strokeStyle = s.p === 1 ? '#7b68c8' : '#e8536f'; ctx.globalAlpha = 0.6 + 0.4 * Math.sin(tt * 5 + i); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 25, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
       const n = s.a[i]; for (let k = 0; k < Math.min(n, store ? 24 : 12); k++) { const a = k * 2.4 + i, r = store ? 6 + (k % 4) * 3 : 4 + (k % 3) * 4.5; const gx = x + Math.cos(a) * r * (store ? 1.2 : 1), gy = y + Math.sin(a) * r * (store ? 3.5 : 1); ctx.drawImage(gem(k % 5), gx - 6, gy - 6, 12, 12); }
       text(ctx, String(n), x, store ? y + (i === 6 ? 92 : -80) : y + (i < 6 ? 42 : -30), store ? 18 : 14, '#352d5c', 'center', 900); }
-    text(ctx, (ui.mode === 'duo' ? T('Trên', 'Top') : T('Máy', 'CPU')) + ': ' + s.a[13], W / 2, 40, 16, '#e8536f', 'center', 900);
-    text(ctx, (ui.mode === 'duo' ? T('Dưới', 'Bottom') : T('Bạn', 'You')) + ': ' + s.a[6], W / 2, 392, 16, '#6c58bf', 'center', 900);
+    text(ctx, (ui.net ? (ui.net === 2 ? T('Bạn', 'You') : T('Đối thủ', 'Rival')) : ui.mode === 'duo' ? T('Trên', 'Top') : T('Máy', 'CPU')) + ': ' + s.a[13], W / 2, 40, 16, '#e8536f', 'center', 900);
+    text(ctx, (ui.net ? (ui.net === 1 ? T('Bạn', 'You') : T('Đối thủ', 'Rival')) : ui.mode === 'duo' ? T('Dưới', 'Bottom') : T('Bạn', 'You')) + ': ' + s.a[6], W / 2, 392, 16, '#6c58bf', 'center', 900);
     text(ctx, '→', W / 2, 360, 16, '#9a92b8', 'center', 900); text(ctx, '←', W / 2, 84, 16, '#9a92b8', 'center', 900);
   }
 });

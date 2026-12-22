@@ -47,7 +47,7 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.n <= 14) Hub.unlock('fast'); } },
   draw(ctx, s, ui, t) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H); if (ui.ndN !== s.n) ui.nd = null;
-    const me = (ui.mode === 'duo' || s.p === 1) && !s.w, step = ui.nd == null && s.n > 0 ? 1 : 2;
+    const me = (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1) && !s.w, step = ui.nd == null && s.n > 0 ? 1 : 2;
     text(ctx, me ? (step === 1 ? T('Bước 1: trượt hạt nhân 🟢', 'Step 1: slide the neutron 🟢') : T('Bước 2: trượt một quân của bạn', 'Step 2: slide one of your pieces')) : T('Đưa hạt nhân về hàng nhà mình để thắng', 'Bring the neutron to your home row'), W / 2, 30, 13, '#352d5c', 'center', 900);
     ctx.fillStyle = 'rgba(232,83,111,.13)'; ctx.fillRect(OX, OY - 14, N * CS, 10); ctx.fillStyle = 'rgba(123,104,200,.18)'; ctx.fillRect(OX, OY + N * CS + 4, N * CS, 10);
     text(ctx, T('Nhà Hồng', 'Pink home'), W / 2, OY - 20, 10.5, '#e8536f', 'center', 800); text(ctx, T('Nhà Tím', 'Purple home'), W / 2, OY + N * CS + 30, 10.5, '#7b68c8', 'center', 800);

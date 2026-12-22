@@ -48,7 +48,7 @@ boardGame({
     for (let i = 0; i < 64; i++) { const x = OX + (i % 8) * CS, y = OY + ((i / 8) | 0) * CS, d = ((i % 8) + ((i / 8) | 0)) % 2; ctx.fillStyle = WOOD[d]; ctx.fillRect(x, y, CS, CS); }
     if (ui.last) for (const c of [ui.last.f, ...ui.last.path]) { ctx.fillStyle = 'rgba(242,193,78,.38)'; ctx.fillRect(OX + (c % 8) * CS, OY + ((c / 8) | 0) * CS, CS, CS); }
     if (ui.sel != null) for (const m of dests) { ctx.strokeStyle = 'rgba(108,88,191,.5)'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -tg * 20; ctx.beginPath(); let c = m.f; ctx.moveTo(OX + (c % 8) * CS + CS / 2, OY + ((c / 8) | 0) * CS + CS / 2); for (c of m.path) ctx.lineTo(OX + (c % 8) * CS + CS / 2, OY + ((c / 8) | 0) * CS + CS / 2); ctx.stroke(); ctx.setLineDash([]); }
-    const mine = ui.mode && (ui.mode === 'duo' || s.p === 1);
+    const mine = ui.mode && (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1);
     for (let i = 0; i < 64; i++) { const v = s.b[i]; if (!v) continue; const x = OX + (i % 8) * CS + CS / 2, y0 = OY + ((i / 8) | 0) * CS + CS / 2, p1 = v === 1 || v === 3, lift = i === ui.sel ? 4 : 0, y = y0 - lift;
       if (from.has(i) && ui.sel == null && mine) { ctx.fillStyle = 'rgba(123,104,200,' + (0.25 + 0.15 * Math.sin(tg * 5)).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y0, 20, 0, 7); ctx.fill(); }
       orb(ctx, x, y, 16.5, p1 ? '#f4f1fb' : '#4a4363'); ctx.strokeStyle = p1 ? 'rgba(123,104,200,.35)' : 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10.5, 0, 7); ctx.stroke();

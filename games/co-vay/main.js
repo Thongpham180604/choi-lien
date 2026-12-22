@@ -50,7 +50,7 @@ boardGame({
     for (let i = 0; i < NN; i++) { const v = s.b[i]; if (!v) continue; const x = OX + (i % N) * G, y = OY + ((i / N) | 0) * G;
       const pop = ui.last === i ? Math.min(1, 0.6 + ui.t * 4) : 1; orb(ctx, x, y, 16.5 * pop, v === 1 ? '#2e2944' : '#f6f3fb', { flat: 1 });
       if (ui.last === i) { ctx.strokeStyle = v === 1 ? '#fff' : '#e8536f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.stroke(); } }
-    if (ui.hover != null && !s.b[ui.hover] && (ui.mode === 'duo' || s.p === 1)) orb(ctx, OX + (ui.hover % N) * G, OY + ((ui.hover / N) | 0) * G, 16, s.p === 1 ? '#2e2944' : '#f6f3fb', { flat: 1, a: 0.4 });
+    if (ui.hover != null && !s.b[ui.hover] && (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1)) orb(ctx, OX + (ui.hover % N) * G, OY + ((ui.hover / N) | 0) * G, 16, s.p === 1 ? '#2e2944' : '#f6f3fb', { flat: 1, a: 0.4 });
     const [a, c] = score(s.b);
     text(ctx, T('Đen ', 'Black ') + a + '  ·  ' + T('Trắng ', 'White ') + c + T(' (gồm 6,5 komi)', ' (incl. 6.5 komi)'), W / 2, 19, 13, '#4f4870', 'center', 900);
     text(ctx, T('Ăn: ', 'Captures: ') + s.cap[0] + ' – ' + s.cap[1], W / 2, 36, 11.5, '#8a82a8', 'center', 800);

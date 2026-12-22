@@ -51,7 +51,7 @@ boardGame({
   onEnd(w, mode, s, ui) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.r[0] >= 3) Hub.unlock('spare'); } },
   draw(ctx, s, ui, t) {
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
-    const me = (ui.mode === 'duo' || s.p === 1) && !s.w;
+    const me = (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1) && !s.w;
     text(ctx, ui.pend ? T('Ô vuông 2×2! Chạm 1 bi của bạn (viền vàng) để lấy lại', '2×2 square! Tap one of your balls (gold ring) to take back') : ui.sel != null ? T('Chạm chỗ trống ở tầng cao hơn để nâng bi', 'Tap a higher spot to raise the ball') : T('Đặt bi · hoặc chạm bi của bạn để nâng lên tầng trên', 'Place a ball · or tap one of yours to raise it'), W / 2, 30, 12, ui.pend ? '#c98a00' : '#655e85', 'center', 800);
     for (const p of [1, 2]) { const x0 = p === 1 ? 18 : W - 18, n = s.r[p - 1]; text(ctx, (p === 1 ? T('Tím ', 'Purple ') : T('Hồng ', 'Pink ')) + n, x0, 56, 12.5, p === 1 ? '#6c58bf' : '#d9476a', p === 1 ? 'left' : 'right', 900); for (let k = 0; k < n; k++) ball(ctx, p === 1 ? 24 + (k % 8) * 12 : W - 24 - (k % 8) * 12, 68 + ((k / 8) | 0) * 11, 5, p, 0); }
     ctx.fillStyle = '#efe3cf'; ctx.beginPath(); ctx.roundRect(OX - 12, OY - 12, 4 * CS + 24, 4 * CS + 24, 18); ctx.fill(); ctx.fillStyle = '#e4d3b8'; for (let i = 0; i < 16; i++) { const [x, y] = pos(i); ctx.beginPath(); ctx.arc(x, y, RAD * 0.8, 0, 7); ctx.fill(); }

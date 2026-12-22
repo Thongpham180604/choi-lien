@@ -39,7 +39,7 @@ boardGame({
   score: (s) => [pips(s.hands[0]), pips(s.hands[1])],
   extra: (s) => (s.chain.length ? T('Hai đầu: ', 'Ends: ') + s.L + ' · ' + s.R : T('Đặt quân đầu tiên', 'Lead any tile')),
   click(x, y, s, ui) {
-    if (ui.mode === 'duo' && ui.cover !== s.p) { ui.cover = s.p; ui.sel = null; return null; }
+    if (ui.mode === 'duo' && !ui.net && ui.cover !== s.p) { ui.cover = s.p; ui.sel = null; return null; }
     if (ui.sel != null) { if (inRect(x, y, [20, HY - 66, 140, 40])) { const m = ['p', ui.sel, 0]; ui.sel = null; return m; } if (inRect(x, y, [W - 160, HY - 66, 140, 40])) { const m = ['p', ui.sel, 1]; ui.sel = null; return m; } }
     if (inRect(x, y, [W / 2 - 60, HY - 66, 120, 40])) { const ms = moves(s); if (ms[0][0] !== 'p') return ms[0]; }
     const h = s.hands[s.p - 1]; for (let i = h.length - 1; i >= 0; i--) if (inRect(x, y, [handX(h.length, i), HY, HW, HH])) { const sd = sides(s, h[i]); if (!sd.length) { ui.sel = null; return ['bad']; } if (sd.length === 1 || TILES[h[i]][0] === TILES[h[i]][1] && s.L === s.R) { ui.sel = null; return ['p', i, sd[0]]; } ui.sel = i; return null; }
@@ -48,9 +48,9 @@ boardGame({
   onEnd(w, mode, s) { if (mode === 'duo') return Hub.unlock('duo'); if (w === 1) { Hub.unlock(mode === 'hard' ? 'hard' : 'win'); if (s.hands[0].length) Hub.unlock('block'); } },
   draw(ctx, s, ui) {
     if (!FELT) { FELT = ctx.createRadialGradient(W / 2, H * 0.45, 30, W / 2, H * 0.45, H * 0.75); FELT.addColorStop(0, '#3a917a'); FELT.addColorStop(1, '#1f5e4b'); } ctx.fillStyle = FELT; ctx.fillRect(0, 0, W, H);
-    const duo = ui.mode === 'duo', viewer = duo ? s.p : 1, other = 3 - viewer, hidden = duo && ui.cover !== s.p;
+    const duo = ui.mode === 'duo', viewer = ui.net || (duo ? s.p : 1), other = 3 - viewer, hidden = duo && !ui.net && ui.cover !== s.p; // [w22] online: luôn chỉ thấy bài/quân của mình
     const oh = s.hands[other - 1]; oh.forEach((t, i) => tile(ctx, handX(oh.length, i) + 4, 26, 0, 0, true, { back: true, k: 0.75 }));
-    text(ctx, (duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' quân', ' tiles') + ' · ' + T('kho ', 'stock ') + s.bone.length, W / 2, 18, 11, '#fff', 'center', 800);
+    text(ctx, (ui.net ? T('Đối thủ', 'Opponent') : duo ? T('Người ', 'Player ') + other : T('Máy', 'CPU')) + ' · ' + oh.length + T(' quân', ' tiles') + ' · ' + T('kho ', 'stock ') + s.bone.length, W / 2, 18, 11, '#fff', 'center', 800);
     // dãy quân: xếp kiểu rắn (hàng chẵn trái→phải, hàng lẻ phải→trái) để hai đầu khớp nhau liền mạch; quân đôi đặt ngang
     const n = s.chain.length, rows = Math.max(1, Math.ceil(n / PER)), CW = 44, CH = 22, GX = 3, k = CW / TW, x0 = (W - PER * (CW + GX) + GX) / 2, ry = Math.min(52, (HY - 96 - CY0) / Math.max(rows, 4)), y0 = CY0 + Math.max(0, (HY - 96 - CY0 - rows * ry) / 2);
     const slot = (i) => { const r = Math.floor(i / PER), c = i % PER, cc = r % 2 ? PER - 1 - c : c; return [x0 + cc * (CW + GX), y0 + r * ry, r % 2]; };
@@ -64,7 +64,7 @@ boardGame({
     const h = s.hands[viewer - 1], human = duo || s.p === 1, canPlay = moves(s)[0][0] === 'p';
     if (hidden) { ctx.fillStyle = 'rgba(30,60,50,.9)'; ctx.fillRect(0, HY - 80, W, H - HY + 80); text(ctx, T('Đưa máy cho Người ', 'Pass to Player ') + s.p, W / 2, HY - 10, 20, '#fff', 'center', 900); text(ctx, T('Chạm để xem quân của bạn', 'Tap to see your tiles'), W / 2, HY + 20, 13, '#c9f2de', 'center', 700); return; }
     h.forEach((t, i) => { const okT = sides(s, t).length > 0; tile(ctx, handX(h.length, i), HY - (okT && s.p === viewer && human ? 6 : 0), TILES[t][0], TILES[t][1], true, { k: 1.7, dim: s.p === viewer && !okT, ring: ui.sel === i ? '#f2c14e' : null }); });
-    text(ctx, (duo ? T('Người ', 'Player ') + viewer : T('Quân của bạn', 'Your tiles')) + ' · ' + T('tổng chấm ', 'pips ') + pips(h), W / 2, H - 12, 11, '#fff', 'center', 800);
+    text(ctx, (duo && !ui.net ? T('Người ', 'Player ') + viewer : T('Quân của bạn', 'Your tiles')) + ' · ' + T('tổng chấm ', 'pips ') + pips(h), W / 2, H - 12, 11, '#fff', 'center', 800);
     if (ui.sel != null) { button(ctx, 20, HY - 66, 140, 40, T('◀ Đầu trái', '◀ Left end'), { bg: '#f2c14e', fg: '#352d5c' }); button(ctx, W - 160, HY - 66, 140, 40, T('Đầu phải ▶', 'Right end ▶'), { bg: '#f2c14e', fg: '#352d5c' }); }
     else if (human && s.p === viewer && !canPlay) button(ctx, W / 2 - 60, HY - 66, 120, 40, s.bone.length ? T('Bốc quân', 'Draw') : T('Bỏ lượt', 'Pass'), { bg: '#7b68c8' });
   }

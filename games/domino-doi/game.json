@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Tím đặt gạch đứng (chiếm 2 ô dọc), Hồng đặt gạch nằm (chiếm 2 ô ngang). Chạm một ô trống: viên gạch sẽ phủ ô đó và ô bên dưới (Tím) hoặc bên phải (Hồng).\n\nLần lượt đặt gạch. Đến lượt mà không còn chỗ trống phù hợp thì thua.\n\nMẹo: chừa sẵn những \"ô dự trữ\" chỉ mình đặt được, và chặn những khe mà đối thủ cần.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Purple places vertical bricks (2 cells tall), Pink places horizontal bricks (2 cells wide). Tap an empty cell: the brick covers it and the cell below (Purple) or to the right (Pink).\n\nTake turns. If you have nowhere to place your brick on your turn, you lose.\n\nTip: save spots only you can use, and block the gaps your opponent needs.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Tím đặt gạch đứng (chiếm 2 ô dọc), Hồng đặt gạch nằm (chiếm 2 ô ngang). Chạm một ô trống: viên gạch sẽ phủ ô đó và ô bên dưới (Tím) hoặc bên phải (Hồng).\n\nLần lượt đặt gạch. Đến lượt mà không còn chỗ trống phù hợp thì thua.\n\nMẹo: chừa sẵn những \"ô dự trữ\" chỉ mình đặt được, và chặn những khe mà đối thủ cần.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Purple places vertical bricks (2 cells tall), Pink places horizontal bricks (2 cells wide). Tap an empty cell: the brick covers it and the cell below (Purple) or to the right (Pink).\n\nTake turns. If you have nowhere to place your brick on your turn, you lose.\n\nTip: save spots only you can use, and block the gaps your opponent needs.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Chuột: nhấn ô để đặt viên gạch · Z hoàn tác",
     "keyboard_en": "Mouse: click a cell to place a brick · Z to undo",
@@ -100,5 +100,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }
