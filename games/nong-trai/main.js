@@ -25,7 +25,7 @@ function harvest(st, i, api, auto) { const p = st.plots[i]; if (p.c < 0 || p.g <
 function addXp(st, x, api) { st.xp += x; st.txp += x; while (st.xp >= xpNeed(st.lv)) { st.xp -= xpNeed(st.lv); st.lv++; if (api.ui && api.ui.t > 0.5) { api.toast(T('Lên cấp ', 'Level ') + st.lv + '! 🎉'); Hub.sound.play('record'); } const nc = C.find((c) => c[7] === st.lv); if (nc && api.ui && api.ui.t > 0.5) api.toast(T('Mở khóa hạt giống: ', 'New seed: ') + nc[0] + ' ' + T(nc[1], nc[2]));
   if (st.lv >= 10) Hub.unlock('lv10'); if (st.lv >= 25) Hub.unlock('lv25'); while (st.orders.length < slots(st)) st.orders.push(newOrder(st)); } }
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 110, bot: 44 }, version: 1,
   init() { const st = { coins: 20, lv: 1, xp: 0, txp: 0, plots: Array.from({ length: MAXP }, () => ({ c: -1, g: 0 })), open: 4, inv: C.map(() => 0), seen: C.map(() => 0), sel: 0, spr: 0, fer: 0, barn: 0, helper: 0, orders: [], done: 0, harv: 0 }; st.orders = [newOrder(st), newOrder(st), newOrder(st)]; return st; },
   tick(st, dt, api) { for (let i = 0; i < st.open; i++) { const p = st.plots[i]; if (p.c < 0) continue; p.g += dt; if (st.helper && p.g >= grow(st, p.c)) harvest(st, i, api, true); }
     for (const o of st.orders) if (o.wait > 0) o.wait = Math.max(0, o.wait - dt); },

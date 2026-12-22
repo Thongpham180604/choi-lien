@@ -13,7 +13,7 @@ const price = (st, i) => P[i][8] * (1 + st.stars * 0.1);
 const unlocked = (st, i) => i === 0 || st.m[i - 1] > 0 || st.m[i] > 0;
 function newContract(st) { const av = P.map((p, i) => i).filter((i) => st.m[i] > 0); const i = pick(av.length ? av : [0]), n = Math.max(5, Math.round((irand(20, 60) * (1 + st.done * 0.15)) / (i + 1))); return { i, n, got: 0, reward: Math.round(price(st, i) * n * 3), t: 1800 }; }
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 110, bot: 0 }, version: 1,
   init: () => ({ coins: 25, life: 0, m: [1, 0, 0, 0, 0, 0, 0], st: [0, 0, 0, 0, 0, 0, 0], acc: [0, 0, 0, 0, 0, 0, 0], sell: [1, 1, 1, 1, 1, 1, 1], res: [0, 0, 0, 0, 0, 0, 0], made: [0, 0, 0, 0, 0, 0, 0], con: null, done: 0, stars: 0, best: 0, flow: [0, 0, 0, 0, 0, 0, 0], stall: [0, 0, 0, 0, 0, 0, 0] }),
   tick(st, dt) { const cap = 50 + st.done * 10;
     for (let i = P.length - 1; i >= 0; i--) { if (!st.m[i]) { st.stall[i] = 0; continue; } const cyc = P[i][6] / speed(st, i); st.acc[i] += dt * st.m[i] / cyc; let n = Math.floor(st.acc[i]); if (n < 1) continue;

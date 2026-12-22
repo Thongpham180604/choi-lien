@@ -64,7 +64,7 @@ function descend(st, api) { const r = st.run, fl = r.fl + 1, nr = genFloor(st, f
 function die(st, api, m) { const r = st.run; r.dead = 1; st.bank += r.gold; st.tgold += r.gold; st.deaths++; r.log = T('Bông gục ngã trước ', 'Bông fell to ') + T(m.n[0], m.n[1]); Hub.sound.play('lose'); if (st.tgold >= 10000) Hub.unlock('rich'); api.save(); }
 function fx(api, x, y, s, c) { api.P.text(MX + x * CS + 16, MY + y * CS + 6, s, c); }
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 70, bot: 102, bg: 'top' }, version: 1,
   init: () => ({ bank: 0, tgold: 0, best: 0, ckpt: 1, ups: { hp: 0, atk: 0, def: 0, pot: 0, luck: 0 }, run: null, runs: 0, deaths: 0, kills: 0, start: 1 }),
   tick() {}, score: (st) => st.best,
   frame(dt, st, ui) { if (ui.bump) ui.bump.t -= dt; if (ui.hurt) ui.hurt = Math.max(0, ui.hurt - dt); },
@@ -140,7 +140,7 @@ function camp(ctx, st, ui, api) {
   Object.entries(UPS).forEach(([k, u], j) => { const y = 186 + j * 58, lv = st.ups[k], mx = lv >= u[0], c = upCost(k, lv); panel(ctx, 12, y, W - 24, 52, 12, '#3a2f5c'); text(ctx, u[3], 36, y + 34, 20, '#000', 'center', 400);
     text(ctx, T(u[4], u[5]), 58, y + 23, 12.5, '#fff', 'left', 900); text(ctx, T('Cấp ', 'Level ') + lv + '/' + u[0], 58, y + 41, 10.5, '#b8afd8', 'left', 700);
     api.btn('up_' + k, W - 112, y + 8, 92, 36, mx ? T('Tối đa', 'Max') : '🪙' + big(c), { bg: !mx && st.bank >= c ? '#3fb47a' : '#5a5274', size: 12.5, disabled: mx }); });
-  const y = 186 + 5 * 58 + 6; api.btn('start', 12, y, 140, 52, T('Xuất phát\ntầng ', 'Start at\nfloor ') + st.start, { bg: '#4a3d70', size: 13 });
+  const y = 186 + 5 * 58 + 22; api.btn('start', 12, y, 140, 52, T('Xuất phát\ntầng ', 'Start at\nfloor ') + st.start, { bg: '#4a3d70', size: 13 });
   api.btn('go', 160, y, W - 172, 52, T('⚔️ Vào hầm ngục', '⚔️ Enter the dungeon'), { bg: '#e8536f', size: 15 });
   text(ctx, T('Mỗi 5 tầng mở một điểm xuất phát mới · trùm ở tầng 5, 10, 15…', 'A new start point every 5 floors · bosses on 5, 10, 15…'), W / 2, y + 74, 10.5, '#b8afd8', 'center', 700);
   text(ctx, T('Lượt chơi: ', 'Runs: ') + st.runs + '  ·  ' + T('Quái đã hạ: ', 'Kills: ') + big(st.kills), W / 2, y + 94, 10.5, '#8a83a8', 'center', 700);

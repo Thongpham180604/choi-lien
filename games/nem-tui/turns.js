@@ -35,13 +35,14 @@ export function turns(cfg) {
   function next(i, m, s) { if (state === 'over') return; nextP = i; if (m) { state = 'msg'; msg = m; sub = s || ''; banner = cfg.bannerTime || 1.3; bannerT = 0; } else startTurn(i); }
   function end(w, lines) { if (state === 'over') return; state = 'over'; msg = w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'); banner = 99; bannerT = 0; setTimeout(() => finish(w, lines || []), 1100); Hub.sound.play(w < 0 ? 'click' : cpu() && w === 1 ? 'lose' : 'bonus'); }
   function finish(w, lines) {
+    let promoted = false; // [w19] thắng máy & lên bậc → nút "Bậc tiếp" trên thẻ kết thúc
     const won = w >= 0 && (!cpu() || w === 0); if (cfg.onEnd) cfg.onEnd(w, mode, g, api);
     const extra = lines.slice();
-    if (cpu()) { if (w === 0) { if (lv < 10) { lv++; Hub.set('lv', lv); extra.push(T('Lên ', 'Promoted: ') + rk()); } else extra.push(T('Bạn đã hạ Huyền thoại!', 'You beat the Legend!')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); } else extra.push(rk() + T(' – thử lại để lên bậc', ' – try again to climb')); }
+    if (cpu()) { if (w === 0) { if (lv < 10) { lv++; promoted = true; Hub.set('lv', lv); extra.push(T('Lên ', 'Promoted: ') + rk()); } else extra.push(T('Bạn đã hạ Huyền thoại!', 'You beat the Legend!')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); } else extra.push(rk() + T(' – thử lại để lên bậc', ' – try again to climb')); }
     else if (w >= 0) { const t = Hub.get('tally', [0, 0]); t[w]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1]); }
     Hub.sound.play(won ? 'win' : 'lose');
     const n = cpu() && w === 0 ? Hub.get('wins', 0) + 1 : Hub.get('wins', 0); if (cpu() && w === 0) Hub.set('wins', n);
-    Hub.gameOver({ score: cpu() && w === 0 ? n : 0, mode, won, title: cpu() ? (w === 0 ? T('Bạn thắng!', 'You win!') : w < 0 ? T('Hòa!', 'Draw!') : T('Máy thắng rồi', 'The CPU wins')) : w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'), lines: extra, delay: 200, format: cpu() && w === 0 ? (v) => v + T(' trận thắng', ' wins') : () => (cfg.score ? cfg.score(g).join(' – ') : '') });
+    Hub.gameOver({ next: promoted ? reset : undefined, nextLabel: T('Đấu bậc tiếp', 'Next tier'), againLabel: T('Chơi lại', 'Play again'), score: cpu() && w === 0 ? n : 0, mode, won, title: cpu() ? (w === 0 ? T('Bạn thắng!', 'You win!') : w < 0 ? T('Hòa!', 'Draw!') : T('Máy thắng rồi', 'The CPU wins')) : w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'), lines: extra, delay: 200, format: cpu() && w === 0 ? (v) => v + T(' trận thắng', ' wins') : () => (cfg.score ? cfg.score(g).join(' – ') : '') });
   }
   function update(dt) {
     tg += dt; bannerT += dt; P.update(dt); holding = ptrHeld || held.has('Space') || held.has('Enter');

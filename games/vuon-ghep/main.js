@@ -20,7 +20,7 @@ function addXp(st, x, api) { st.xp += x; st.txp += x; while (st.xp >= xpNeed(st.
   const e = empty(st); if (e.length) st.b[pick(e)] = { c: pick(CH.map((c, i) => i).filter((i) => CH[i][5] <= st.lv)), t: Math.min(4, 1 + Math.floor(st.lv / 5)) };
   if (st.lv >= 10) Hub.unlock('lv10'); if (st.lv >= 25) Hub.unlock('lv25'); } }
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 64, bot: 30 }, version: 1,
   init() { const st = { b: Array(CO * RO).fill(null), en: 60, enT: 0, cap: 0, rate: 0, gen: [0, 0, 0, 0], coins: 0, lv: 1, xp: 0, txp: 0, orders: [], book: {}, done: 0, merges: 0, pendGen: [] }; st.b[3 * CO + 2] = { g: 0 }; st.b[3 * CO + 3] = { c: 0, t: 0 }; st.b[2 * CO + 2] = { c: 0, t: 0 }; st.orders = [0, 1, 2].map(() => newOrder(st)); return st; },
   tick(st, dt) { if (st.en < enMax(st)) { st.enT += dt; const r = regen(st); while (st.enT >= r && st.en < enMax(st)) { st.enT -= r; st.en++; } } else st.enT = 0; },
   score: (st) => st.txp,

@@ -1,5 +1,6 @@
 // Khung game giải đố nhiều màn: bảng chọn màn, sao đánh giá, gợi ý, đồng hồ & kỷ lục thời gian, đi lại, làm lại, lưu tiến độ, hiệu ứng qua màn, móc kiểm thử window.__t.
 import { Hub, T, $, canvas, pointer, keys, particles, text, panel, seg, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL } from './kit.js';
+import { wideCanvas, wpointer } from './wide.js';
 export { Hub, T, $, text, panel, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL };
 // Bộ sinh số ngẫu nhiên có hạt giống (màn chơi luôn giống nhau trên mọi máy)
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -15,7 +16,7 @@ const mmss = (t) => { t = Math.floor(t); return Math.floor(t / 60) + ':' + Strin
           tick?(dt, s, ui), label?(mode, i), noUndo?, clone?(s), hint?(s, mode) -> chuỗi gợi ý dưới đáy,
           reveal?(s) -> chỉ số ô vừa lộ (sửa trực tiếp s) | { move } (đi hộ một nước) | null – nút Gợi ý, cellRect?(s, c) -> [x, y, w, h] để nhấp nháy ô gợi ý } */
 export function puzzle(cfg) {
-  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles();
+  const W = cfg.W, H = cfg.H, C = wideCanvas(W, H, { top: TOP, bot: BOT }), P = particles();
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   const clone = cfg.clone || ((s) => structuredClone(s));
@@ -54,13 +55,17 @@ export function puzzle(cfg) {
     earned = rate(); const prevSt = p.st[lv] || 0; if (earned > prevSt) p.st[lv] = earned;
     const prevT = p.tm[lv]; newBest = !hints && (prevT == null || clock < prevT); if (newBest) p.tm[lv] = Math.round(clock * 10) / 10;
     Hub.set('prog', prog);
-    Hub.sound.play('win'); Hub.vibrate(40); for (let k = 0; k < 5; k++) P.burst(rand(W * 0.15, W * 0.85), rand(H * 0.25, H * 0.6), PAL[k + 2], 16, 170, 240);
+    Hub.sound.play('bonus'); Hub.vibrate(40); for (let k = 0; k < 5; k++) P.burst(rand(W * 0.15, W * 0.85), rand(H * 0.25, H * 0.6), PAL[k + 2], 16, 170, 240);
     Hub.saveScore(total());
     const ach = (id) => { if ((Hub.meta.achievements || []).some((a) => a.id === id)) Hub.unlock(id); }; // chỉ mở thành tích có khai báo
     ach('first'); if (total() >= 10) ach('ten'); if (d.length >= cfg.count(mode)) ach('all_' + mode);
     if (cfg.par && moves <= parOf()) ach('par');
     if (earned === 3) ach('star3'); if (starSum() >= cfg.count(mode) * 3) ach('stars_' + mode);
     if (cfg.onSolve) cfg.onSolve(mode, lv, moves, s);
+    // [w19] Hub.gameOver: thẻ kết thúc của cổng với nút chính "Màn tiếp" (không có ở màn cuối)
+    { const n = cfg.count(mode), last = lv + 1 >= n, cur = lv; const ln = [T('Số nước: ', 'Moves: ') + moves].concat([T('Thời gian: ', 'Time: ') + mmss(clock)]).concat([T('Sao: ', 'Stars: ') + '★'.repeat(earned) + '☆'.repeat(Math.max(0, 3 - earned))]);
+      Hub.gameOver({ won: true, delay: 900, title: last ? T('Đã qua màn cuối!', 'Final level cleared!') : T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ln,
+        next: last ? undefined : () => { if (lv === cur && won) load(cur + 1); } }); }
   }
   function undo() { if (won || !hist.length || grid) return; s = hist.pop(); moves = Math.max(0, moves - 1); ui.sel = null; Hub.sound.play('click'); }
   function restart() { load(lv); Hub.sound.play('click'); }
@@ -68,8 +73,8 @@ export function puzzle(cfg) {
   function openGrid(v) { grid = v; gridT = 0; Hub.sound.play('click'); }
   // vùng nút
   const hasHint = !!cfg.reveal && !cfg.noUndo;
-  const BTN = hasHint ? { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], title: [60, 6, W - 120, 46], undo: [W / 2 - 168, H - 52, 108, 40], hint: [W / 2 - 54, H - 52, 108, 40], reset: [W / 2 + 60, H - 52, 108, 40] }
-    : { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], title: [60, 6, W - 120, 46], undo: [W / 2 - 128, H - 52, 120, 40], reset: cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : [W / 2 + 8, H - 52, 120, 40] };
+  const BTN = hasHint ? { prev: [6, 6, 48, 46], next: [W - 54, 6, 48, 46], title: [60, 6, W - 120, 46], undo: [W / 2 - 168, H - 57, 108, 50], hint: [W / 2 - 54, H - 57, 108, 50], reset: [W / 2 + 60, H - 57, 108, 50] }
+    : { prev: [6, 6, 48, 46], next: [W - 54, 6, 48, 46], title: [60, 6, W - 120, 46], undo: [W / 2 - 128, H - 57, 120, 50], reset: cfg.noUndo ? [W / 2 - 60, H - 57, 120, 50] : [W / 2 + 8, H - 57, 120, 50] };
   const inR = (x, y, r) => r && x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   // bảng chọn màn
   const GP = [14, 64, W - 28, H - 128];
@@ -81,10 +86,10 @@ export function puzzle(cfg) {
     if (i > unlocked()) { Hub.toast(T('Màn này chưa mở khóa', 'This level is still locked')); Hub.sound.play('error'); return; }
     load(i); Hub.sound.play('click');
   }
-  pointer(C.cv, W, H, {
+  wpointer(C, {
     down(x, y) { if (Hub.paused) return;
       if (grid) return gridTap(x, y);
-      if (won) { if (wonT > 0.5) { if (inR(x, y, WB.grid)) return openGrid(true); if (inR(x, y, WB.again)) return restart(); if (lv + 1 < cfg.count(mode)) load(lv + 1); else openGrid(true); } return; }
+      if (won) { if (wonT > 1.2) { if (inR(x, y, WB.grid)) return openGrid(true); if (inR(x, y, WB.again)) return restart(); if (lv + 1 < cfg.count(mode)) load(lv + 1); else openGrid(true); } return; }
       if (inR(x, y, BTN.prev)) return nav(-1); if (inR(x, y, BTN.next)) return nav(1); if (inR(x, y, BTN.title)) return openGrid(true);
       if (!cfg.noUndo && inR(x, y, BTN.undo)) return undo(); if (hasHint && inR(x, y, BTN.hint)) return hint(); if (inR(x, y, BTN.reset)) return restart();
       if (cfg.down) go(cfg.down(x, y, s, ui)); },
@@ -103,7 +108,7 @@ export function puzzle(cfg) {
   Hub.on('restart', restart);
   const WB = { grid: [W / 2 - 130, H / 2 + 58, 120, 40], again: [W / 2 + 10, H / 2 + 58, 120, 40] };
   Hub.loop((dt) => { t += dt; ui.t += dt; gridT += dt; ui.flash = Math.max(0, ui.flash - dt); ui.hintT = Math.max(0, ui.hintT - dt); P.update(dt); if (won) wonT += dt; else if (moves > 0 && !grid && !Hub.paused) clock += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
-    () => { const ctx = C.ctx;
+    C.wrap(() => { const ctx = C.ctx;
       const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fdfaf7'); bg.addColorStop(1, '#f4effa'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
       // thanh trên
       const n = cfg.count(mode), canNext = lv + 1 < n && lv + 1 <= unlocked();
@@ -123,7 +128,7 @@ export function puzzle(cfg) {
       P.draw(ctx);
       if (won) drawWin(ctx, n);
       if (grid) drawGrid(ctx);
-    }, 60).start();
+    }), 60).start();
   function drawWin(ctx, n) {
     const a = Math.min(1, wonT * 3), e = 1 - Math.pow(1 - a, 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(40,32,72,.38)'; ctx.fillRect(0, 0, W, H);
     const py = H / 2 - 110 + (1 - e) * 30; ctx.shadowColor = 'rgba(40,32,72,.3)'; ctx.shadowBlur = 24; panel(ctx, W / 2 - 150, py, 300, 224, 24, '#fff'); ctx.shadowBlur = 0;
