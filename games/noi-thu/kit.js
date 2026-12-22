@@ -45,14 +45,14 @@ export function seg(list, cur, onPick) {
 // Hạt hiệu ứng (mảng tái sử dụng, không cấp phát mỗi khung): chấm, vệt sáng, chữ bay, vòng sóng
 export function particles(max = 360) {
   const ps = []; let n = 0;
-  const add = () => { if (n >= max) { ps.copyWithin(0, 1, n); n--; } let p = ps[n]; if (!p) p = ps[n] = {}; n++; p.s = null; p.ring = 0; p.streak = 0; return p; };
+  const add = () => { if (n >= max) { const o = ps[0]; ps.copyWithin(0, 1, n); ps[n - 1] = o; n--; } let p = ps[n]; if (!p) p = ps[n] = {}; n++; p.s = null; p.ring = 0; p.streak = 0; return p; };
   return {
     burst(x, y, c, k = 10, sp = 120, g = 300) { if (Hub.reducedMotion) k = Math.min(k, 3); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()), p = add(); p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s - sp * 0.3; p.g = g; p.life = 0.5 + Math.random() * 0.4; p.t = 0; p.c = c; p.r = 2 + Math.random() * 2.5; p.streak = i % 3 === 0 ? 1 : 0; } },
     text(x, y, s, c, size = 15) { const p = add(); p.x = x; p.y = y; p.vx = 0; p.vy = -46; p.g = 40; p.life = 0.95; p.t = 0; p.c = c; p.s = s; p.r = size; },
     ring(x, y, c, r = 40) { if (Hub.reducedMotion) return; const p = add(); p.x = x; p.y = y; p.vx = p.vy = p.g = 0; p.life = 0.45; p.t = 0; p.c = c; p.r = r; p.ring = 1; },
     update(dt) { let j = 0; for (let i = 0; i < n; i++) { const p = ps[i]; p.t += dt; if (p.t >= p.life) continue; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; if (j !== i) { ps[i] = ps[j]; ps[j] = p; } j++; } n = j; },
     draw(ctx) {
-      for (let i = 0; i < n; i++) { const p = ps[i], k = p.t / p.life; ctx.globalAlpha = 1 - k;
+      for (let i = 0; i < n; i++) { const p = ps[i], k = p.t / p.life; if (k >= 1) continue; ctx.globalAlpha = 1 - k;
         if (p.s) { const sc = k < 0.12 ? 0.6 + k * 3.4 : 1; ctx.font = '900 ' + (p.r * sc).toFixed(1) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(30,22,60,.55)'; ctx.strokeText(p.s, p.x, p.y); ctx.fillStyle = p.c; ctx.fillText(p.s, p.x, p.y); }
         else if (p.ring) { ctx.strokeStyle = p.c; ctx.lineWidth = 4 * (1 - k) + 0.5; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.3 + 0.7 * Math.sqrt(k)), 0, 6.283); ctx.stroke(); }
         else if (p.streak) { ctx.strokeStyle = p.c; ctx.lineWidth = p.r * 0.9; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035); ctx.stroke(); }
