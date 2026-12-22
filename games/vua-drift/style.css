@@ -15,3 +15,4 @@
 .paints button[aria-pressed="true"] { border-color: #fff; transform: scale(1.08); }
 .opt { display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700; color: #c7cbe8; }
 .opt button { min-height: 44px; }
+.k-go.k-net { --acc: #2bb3a3; --accd: #1d7d86; --accg: rgba(40, 180, 170, .45); min-width: min(220px, 100%); margin-left: 10px; animation: none; }
