@@ -15,6 +15,9 @@ export const fmt = (n) => Math.round(n).toLocaleString(Hub.lang() === 'en' ? 'en
 export const fmtT = (s) => { if (!isFinite(s)) return '–'; const m = Math.floor(s / 60), r = s - m * 60; return (m ? m + ':' + (r < 10 ? '0' : '') : '') + r.toFixed(2); };
 export function seeded(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
 export const FONT = '"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif';
+// ---------- Tự cân hiệu năng (w20): độ nét tối đa DPR 2; nếu máy không giữ nổi ~33 khung/giây liên tục thì hạ dần (2 → 1.5 → 1.25) ----------
+export const GOV = { cap: 2, subs: [] };
+(function () { let last = 0, slow = 0, good = 0; const tick = (now) => { requestAnimationFrame(tick); const dt = last ? (now - last) / 1000 : 0; last = now; if (!dt || dt > 0.25 || document.hidden || (window.Hub && window.Hub.paused)) return; if (dt > 0.03) slow += dt; else good += dt; if (good > 5) { slow = Math.max(0, slow - 1); good = 0; } if (slow > 2.5 && GOV.cap > 1.25 && (window.devicePixelRatio || 1) > 1.3) { GOV.cap = GOV.cap > 1.75 ? 1.5 : 1.25; slow = 0; good = 0; for (const f of GOV.subs) try { f(); } catch (e) { /* */ } } }; requestAnimationFrame(tick); })();
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
 
 // ---------- Canvas tràn khung ----------
@@ -24,7 +27,7 @@ export function makeStage(cv, onResize) {
   function resize() {
     const box = cv.parentElement, w = box.clientWidth, h = box.clientHeight;
     if (!w || !h) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, w * h > 1.4e6 ? 2 : 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2, GOV.cap);
     st.W = w; st.H = h; st.dpr = dpr; st.portrait = h > w * 1.05;
     st.u = clamp(Math.min(w, h) / 420, 0.75, 1.7);
     cv.style.width = w + 'px'; cv.style.height = h + 'px';
@@ -32,7 +35,7 @@ export function makeStage(cv, onResize) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (onResize) onResize(st);
   }
-  st.resize = resize;
+  st.resize = resize; GOV.subs.push(resize);
   st.reset = () => ctx.setTransform(st.dpr, 0, 0, st.dpr, 0, 0);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(cv.parentElement);
   addEventListener('resize', resize);
@@ -41,7 +44,7 @@ export function makeStage(cv, onResize) {
   return st;
 }
 // Ảnh vẽ sẵn (offscreen) theo DPR để vẽ nhanh
-export function sprite(w, h, draw, dpr = Math.min(window.devicePixelRatio || 1, 2.5)) {
+export function sprite(w, h, draw, dpr = Math.min(window.devicePixelRatio || 1, 2)) {
   const c = document.createElement('canvas'); c.width = Math.ceil(w * dpr); c.height = Math.ceil(h * dpr);
   const x = c.getContext('2d'); x.scale(dpr, dpr); draw(x, w, h); c.w = w; c.h = h; return c;
 }

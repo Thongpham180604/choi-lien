@@ -1,5 +1,5 @@
 // Săn Trùm Mưa Đạn – bắn máy bay dọc, chuỗi 12 trùm nhiều giai đoạn, sượt đạn nạp bom, nâng cấp giữa trận, 2 người hợp sức.
-import { Hub, T, $, clamp, lerp, rand, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, esc, fmt, fmtTime, ui as mkUI } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, sprite, esc, fmt, fmtTime, ui as mkUI } from './kit.js';
 import { BOSSES, SHIPS, UPGRADES } from './bosses.js';
 
 const TAU = Math.PI * 2, PI = Math.PI;
@@ -359,7 +359,7 @@ function render() {
   S.begin(); const W = S.W, H = S.H;
   const B = G && G.B, def = B ? B.def : BOSSES[(Math.floor(tAll / 8)) % BOSSES.length];
   // nền ngoài
-  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, def.bg[0]); bg.addColorStop(1, '#020208'); ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(outerBg(def, W, H), 0, 0, W, H);
   const [sx, sy] = F.offset();
   ctx.save(); ctx.translate(OX + sx, OY + sy);
   // sân chơi
@@ -383,7 +383,9 @@ function render() {
   } else F.draw(ctx);
   ctx.restore();
   // viền sân
-  ctx.strokeStyle = def.c; ctx.globalAlpha = 0.5; ctx.lineWidth = 2; ctx.strokeRect(-1, -1, FW + 2, FH + 2); ctx.globalAlpha = 1;
+  ctx.strokeStyle = def.c; ctx.globalAlpha = 0.16; ctx.lineWidth = 10; ctx.strokeRect(-5, -5, FW + 10, FH + 10); ctx.globalAlpha = 0.65; ctx.lineWidth = 2; ctx.strokeRect(-1, -1, FW + 2, FH + 2); ctx.globalAlpha = 1;
+  // góc khung kiểu buồng lái
+  ctx.strokeStyle = '#fff'; ctx.globalAlpha = 0.55; ctx.lineWidth = 2.5; for (const [cx, cy, dx, dy] of [[-4, -4, 1, 1], [FW + 4, -4, -1, 1], [-4, FH + 4, 1, -1], [FW + 4, FH + 4, -1, -1]]) { ctx.beginPath(); ctx.moveTo(cx + dx * 18, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * 18); ctx.stroke(); } ctx.globalAlpha = 1;
   ctx.restore();
   if (G) drawSideHud(W, H);
   F.drawFlash(ctx, W, H);
@@ -475,10 +477,32 @@ function hudPlayer(p, x, y, s = 1) {
   bar(ctx, 2, 12, 76, 4, p.gauge, '#ffde59');
   ctx.restore();
 }
+// w20: nền ngoài sân vẽ sẵn (dải màu theo trùm + tinh vân + sao) – trước đây là một dải màu phẳng tạo mới mỗi khung
+let OBG = null;
+function outerBg(def, W, H) {
+  const sc = Math.min(2, S.k * S.dpr), key = def.bg[0] + def.c + Math.round(W) + 'x' + Math.round(H) + 'x' + sc;
+  if (OBG && OBG.key === key) return OBG;
+  let sd = 11; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  OBG = sprite(W, H, (g) => {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, def.bg[0]); bg.addColorStop(1, '#020208'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    for (const [fx, fy, r, a] of [[0.15, 0.3, 0.45, 0.22], [0.85, 0.7, 0.5, 0.18], [0.1, 0.85, 0.3, 0.12], [0.9, 0.15, 0.32, 0.14]]) { const x = W * fx, y = H * fy, rr2 = Math.max(W, H) * r, gr = g.createRadialGradient(x, y, 0, x, y, rr2); gr.addColorStop(0, def.c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.fillRect(x - rr2, y - rr2, rr2 * 2, rr2 * 2); }
+    g.globalAlpha = 1;
+    for (let i = 0; i < 220; i++) { const b = R(), x = R() * W, y = R() * H; g.fillStyle = 'rgba(255,255,255,' + (0.15 + b * 0.6) + ')'; g.beginPath(); g.arc(x, y, b > 0.95 ? 1.5 : 0.8, 0, TAU); g.fill(); }
+    // tấm kính hai bên (chứa bảng điểm)
+    if (W >= FW + 300) { const pw = Math.min(220, (W - FW) / 2 - 24), oy = (H - FH) / 2; for (const x of [(W - FW) / 2 - 12 - pw, (W + FW) / 2 + 12]) { const gg = g.createLinearGradient(0, oy, 0, oy + FH); gg.addColorStop(0, 'rgba(255,255,255,.07)'); gg.addColorStop(1, 'rgba(255,255,255,.02)'); g.fillStyle = gg; rr(g, x, oy + 6, pw, FH - 12, 16); g.fill(); g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1; g.stroke(); } }
+  }, sc);
+  OBG.key = key; return OBG;
+}
 function drawSideHud(W, H) {
   if (!wide()) return;
-  const lx = OX - 16, rx = OX + FW + 16, pw = Math.min(200, OX - 30);
+  const lx = OX - 16 - 12, rx = OX + FW + 16 + 12, pw = Math.min(200, OX - 30);
   if (pw < 90) return;
+  // điện thoại ngang: chữ bảng bên to lên cho dễ đọc (đơn vị logic bị thu nhỏ)
+  const f = clamp(1 / S.k, 1, 1.45), fit = Math.min(f, (pw + 10) / 130);
+  ctx.save(); ctx.translate(lx, OY); ctx.scale(fit, fit); ctx.translate(-lx, -OY); drawSideL(lx); ctx.restore();
+  ctx.save(); ctx.translate(rx, OY); ctx.scale(fit, fit); ctx.translate(-rx, -OY); drawSideR(rx); ctx.restore();
+}
+function drawSideL(lx) {
   const tL = (s, y, o = {}) => txt(ctx, s, lx, y, Object.assign({ size: 12, align: 'right', color: '#cfd8ff' }, o));
   tL(T('ĐIỂM', 'SCORE'), OY + 30, { size: 10, color: '#8a94c0' }); tL(fmt(G.score), OY + 52, { size: 22, color: '#fff' });
   tL(T('KỶ LỤC', 'BEST'), OY + 80, { size: 10, color: '#8a94c0' }); tL(fmt(Math.max(D.best, G.score)), OY + 98, { size: 14 });
@@ -486,6 +510,8 @@ function drawSideHud(W, H) {
   tL(T('MẢNH', 'CHIPS'), OY + 172, { size: 10, color: '#8a94c0' }); tL('◆ ' + G.chips, OY + 190, { size: 14, color: '#ffde59' });
   tL(T('MẠNG', 'LIVES'), OY + 218, { size: 10, color: '#8a94c0' }); for (let i = 0; i < Math.max(0, G.lives); i++) drawShip(ctx, lx - 8 - i * 20, OY + 240, G.pl[0].sh, 0, 0, 0.6);
   G.pl.forEach((p, i) => { const y = OY + 272 + i * 46; tL((G.coop ? 'P' + (i + 1) + ' · ' : '') + T('BOM', 'BOMBS'), y, { size: 10, color: '#8a94c0' }); hudPlayer(p, lx - 82, y + 8, 1); });
+}
+function drawSideR(rx) {
   // bên phải: nâng cấp + chương
   const tR = (s, y, o = {}) => txt(ctx, s, rx, y, Object.assign({ size: 12, align: 'left', color: '#cfd8ff' }, o));
   tR(G.practice ? T('LUYỆN TẬP', 'PRACTICE') : T('TRÙM', 'BOSS') + ` ${G.bi + 1}/12`, OY + 30, { size: 10, color: '#8a94c0' });

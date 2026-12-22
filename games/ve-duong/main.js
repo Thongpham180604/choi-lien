@@ -116,18 +116,29 @@ function drawLevel(ctx) {
 }
 function playScreen(ctx, W, H) {
   paper(ctx, W, H);
-  const sa = Hub.safe, land = W > H * 1.05, top = 56 + sa.t, side = land ? 84 : 0, bot = land ? 8 : 70 + sa.b;
-  const aw = W - sa.l - sa.r - side - 16, ah = H - top - bot - 8; sc = Math.min(aw / LW, ah / LH); ox = sa.l + 8 + (aw - LW * sc) / 2; oy = top + (ah - LH * sc) / 2;
+  const sa = Hub.safe, land = W > H * 1.05, top = land ? 10 + sa.t : 56 + sa.t, side = land ? 84 : 0, bot = land ? 8 : 70 + sa.b, lw = land ? clamp(W * 0.22, 150, 220) : 0;
+  const aw = W - sa.l - sa.r - side - lw - 16, ah = H - top - bot - 8; sc = Math.min(aw / LW, ah / LH); ox = sa.l + lw + 8 + (aw - LW * sc) / 2; oy = top + (ah - LH * sc) / 2;
   ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(ctx, ox - 6, oy - 6, LW * sc + 12, LH * sc + 12, 14); ctx.fill(); ctx.strokeStyle = 'rgba(36,53,110,.18)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
   ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc); drawLevel(ctx); ctx.restore();
   for (const k in L._pulse || {}) L._pulse[k] = Math.max(0, L._pulse[k] - 0.06);
-  // thanh trên
-  ctx.fillStyle = 'rgba(251,246,234,.92)'; ctx.fillRect(0, 0, W, top - 4); ctx.strokeStyle = 'rgba(36,53,110,.12)'; ctx.beginPath(); ctx.moveTo(0, top - 4); ctx.lineTo(W, top - 4); ctx.stroke();
-  if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) { scene = 'levels'; }
-  txt(ctx, (li + 1) + '. ' + T(L.vi, L.en), 62 + sa.l, 20 + sa.t, 16, '#24356e', 'left', 900, W - 200);
-  const iw = Math.min(180, W - 210), ix = 62 + sa.l, iy = 34 + sa.t, left = clamp(1 - inkUsed / L.ink, 0, 1);
-  rr(ctx, ix, iy, iw, 10, 5); ctx.fillStyle = 'rgba(36,53,110,.12)'; ctx.fill(); rr(ctx, ix, iy, iw * left, 10, 5); ctx.fillStyle = left > 0.25 ? '#3b56b0' : '#e6464f'; ctx.fill(); txt(ctx, T('Mực', 'Ink'), ix + iw + 8, iy + 5, 11, '#5b5670', 'left', 800);
-  for (let k = 0; k < 3; k++) star(ctx, W - 24 - sa.r - k * 26, 28 + sa.t, 10, got[2 - k] ? '#ffcf3a' : 'rgba(36,53,110,.15)', got[2 - k] ? '#c98a00' : null);
+  // thanh trên (dọc) / cột trái (ngang – để sân chơi cao trọn màn hình)
+  const left = clamp(1 - inkUsed / L.ink, 0, 1);
+  if (!land) {
+    ctx.fillStyle = 'rgba(251,246,234,.92)'; ctx.fillRect(0, 0, W, top - 4); ctx.strokeStyle = 'rgba(36,53,110,.12)'; ctx.beginPath(); ctx.moveTo(0, top - 4); ctx.lineTo(W, top - 4); ctx.stroke();
+    if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) { scene = 'levels'; }
+    txt(ctx, (li + 1) + '. ' + T(L.vi, L.en), 62 + sa.l, 20 + sa.t, 16, '#24356e', 'left', 900, W - 200);
+    const iw = Math.min(180, W - 210), ix = 62 + sa.l, iy = 34 + sa.t;
+    rr(ctx, ix, iy, iw, 10, 5); ctx.fillStyle = 'rgba(36,53,110,.12)'; ctx.fill(); rr(ctx, ix, iy, iw * left, 10, 5); ctx.fillStyle = left > 0.25 ? '#3b56b0' : '#e6464f'; ctx.fill(); txt(ctx, T('Mực', 'Ink'), ix + iw + 8, iy + 5, 11, '#5b5670', 'left', 800);
+    for (let k = 0; k < 3; k++) star(ctx, W - 24 - sa.r - k * 26, 28 + sa.t, 10, got[2 - k] ? '#ffcf3a' : 'rgba(36,53,110,.15)', got[2 - k] ? '#c98a00' : null);
+  } else {
+    const lx = sa.l + 8, ly = top, lh = H - ly - 8 - sa.b;
+    ctx.fillStyle = 'rgba(255,255,255,.62)'; rr(ctx, lx, ly, lw - 8, lh, 16); ctx.fill(); ctx.strokeStyle = 'rgba(36,53,110,.14)'; ctx.lineWidth = 2; ctx.stroke();
+    if (S.button('back', lx + 8, ly + 8, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) { scene = 'levels'; }
+    for (let k = 0; k < 3; k++) star(ctx, lx + 70 + k * 24, ly + 30, 10, got[k] ? '#ffcf3a' : 'rgba(36,53,110,.15)', got[k] ? '#c98a00' : null);
+    const cw = lw - 32; let ty = ly + 72; ty += wrap(ctx, (li + 1) + '. ' + T(L.vi, L.en), lx + 12, ty, 16, '#24356e', cw, 1.25, 'left', 900);
+    ty += 8; txt(ctx, T('Mực', 'Ink') + ' ' + Math.round(left * 100) + '%', lx + 12, ty, 12, '#5b5670', 'left', 800);
+    ty += 14; rr(ctx, lx + 12, ty, cw, 12, 6); ctx.fillStyle = 'rgba(36,53,110,.12)'; ctx.fill(); rr(ctx, lx + 12, ty, cw * left, 12, 6); ctx.fillStyle = left > 0.25 ? '#3b56b0' : '#e6464f'; ctx.fill();
+  }
   // nút
   const bs = land ? [W - side - sa.r + 10, top + 10, 64, 64, 0, 74] : [W / 2 - 150, H - 64 - sa.b, 0, 52, 1, 0];
   const items = [['undo', '', IC.undo, '#5b5670'], ['clear', '', IC.trash, '#5b5670'], ['go', running ? T('Đặt lại', 'Reset') : T('Thả bi', 'Drop'), running ? IC.redo : IC.play, running ? '#e0892a' : '#2fb36d']];

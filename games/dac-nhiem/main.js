@@ -4,7 +4,7 @@ import { TS, ROWS, BASE, MISSIONS, SOLID, ONEWAY, EMPTY, missionParams, generate
 import { BOSSES } from './boss.js';
 
 const CRATE = 3, LVH = ROWS * TS, TAU = Math.PI * 2;
-const S = stage({ minW: 320, minH: 372 });
+const S = stage({ minW: 320, minH: 372, phone: { minW: 290, minH: 292 } });
 const ctx = S.ctx, K = keyboard(), GP = gamepads(), F = fx(), U = mkUI($('ui'));
 const padSolo = touchPad($('play'), [
   { side: 'l', items: [{ id: 'mv', kind: 'stick', label: T('chạy · ngắm', 'move · aim') }] },
@@ -434,6 +434,8 @@ function update(dt) {
     L.cam = lerp(L.cam, clamp(ax - S.W / 2, minC, maxC), 1 - Math.exp(-dt * 3));
     if (L.intro > 0) { L.intro -= dt; if (L.intro <= 0) startBoss(); }
   }
+  // camera dọc (điện thoại ngang: khung thấp hơn chiều cao màn → bám theo người chơi)
+  { const ay = alive.length ? alive.reduce((s, P) => s + P.y, 0) / alive.length : LVH / 2, tY = clamp(ay - S.H * 0.55, 0, Math.max(0, LVH - S.H)); L.camY = L.camY == null ? tY : lerp(L.camY, tY, 1 - Math.exp(-dt * 4)); }
   if (L.boss) updateBoss(dt);
   K.end(); padSolo.end(); padCoop.end();
 }
@@ -458,7 +460,7 @@ function render() {
   S.begin();
   const W = S.W, H = S.H;
   if (!L) { drawMenuBg(); return; }
-  const th = L.th, oy = Math.max(0, H - LVH);
+  const th = L.th, oy = H >= LVH ? H - LVH : -Math.min(L.camY || 0, LVH - H);
   const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, th.sky[0]); sky.addColorStop(1, th.sky[1]); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
   glow(ctx, W * 0.75, oy + 70, 90, th.sun, 0.55); ctx.fillStyle = th.sun; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(W * 0.75, oy + 70, 22, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
   const [shx, shy] = F.offset();

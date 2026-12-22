@@ -2,7 +2,7 @@
 import { Hub, T, $, clamp, lerp, rand, irand, pick, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, shade, ui as mkUI, esc, fmtTime } from './kit.js';
 import { TS, FLOOR, WALL, LOCK, EXIT, CITIES, PER_CITY, generate, levelParams } from './gen.js';
 
-const S = stage({ minW: 420, minH: 420 });
+const S = stage({ minW: 420, minH: 420, phone: { minW: 310, minH: 300 } });
 const ctx = S.ctx, K = keyboard(), GP = gamepads(), F = fx(), U = mkUI($('ui'));
 const pad = touchPad($('play'), [
   { side: 'l', items: [{ id: 'mv', kind: 'stick', label: T('đẩy hết cỡ để chạy', 'push fully to sprint') }] },

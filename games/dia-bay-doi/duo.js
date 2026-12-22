@@ -7,6 +7,9 @@ export const T = (vi, en) => (H.lang() === 'en' ? en : vi);
 export const DIFF = [['Dễ', 'Easy'], ['Vừa', 'Normal'], ['Khó', 'Hard'], ['Siêu khó', 'Insane']];
 export const PTS = [1, 2, 3, 4];
 const TAU = Math.PI * 2;
+// ---------- Tự cân hiệu năng (w20): độ nét tối đa DPR 2; nếu máy không giữ nổi ~33 khung/giây liên tục thì hạ dần (2 → 1.5 → 1.25) ----------
+export const GOV = { cap: 2, subs: [] };
+(function () { let last = 0, slow = 0, good = 0; const tick = (now) => { requestAnimationFrame(tick); const dt = last ? (now - last) / 1000 : 0; last = now; if (!dt || dt > 0.25 || document.hidden || (window.Hub && window.Hub.paused)) return; if (dt > 0.03) slow += dt; else good += dt; if (good > 5) { slow = Math.max(0, slow - 1); good = 0; } if (slow > 2.5 && GOV.cap > 1.25 && (window.devicePixelRatio || 1) > 1.3) { GOV.cap = GOV.cap > 1.75 ? 1.5 : 1.25; slow = 0; good = 0; for (const f of GOV.subs) try { f(); } catch (e) { /* */ } } }; requestAnimationFrame(tick); })();
 
 // ---------- vẽ ----------
 export function rr(c, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -97,7 +100,7 @@ export function run(G) {
   // ----- bố cục -----
   function resize() {
     const r = area.getBoundingClientRect(); W = Math.max(1, Math.round(r.width)); Hh = Math.max(1, Math.round(r.height));
-    dpr = Math.min(window.devicePixelRatio || 1, G.maxDpr || 2.5);
+    dpr = Math.min(window.devicePixelRatio || 1, G.maxDpr || 2, GOV.cap);
     cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); cv.style.width = W + 'px'; cv.style.height = Hh + 'px';
     computeView();
   }
@@ -123,10 +126,12 @@ export function run(G) {
       const sz = G.fitWorld ? G.fitWorld(rw / Math.max(1, rh), portrait, false) : G.world; wW = sz.w; wH = sz.h;
     }
     const c = Math.abs(Math.cos(rot)) > 0.5, vw = c ? wW : wH, vh = c ? wH : wW;
-    const s = Math.min(rw / vw, rh / vh);
+    let s = Math.min(rw / vw, rh / vh), crop = 0;
+    // w20: thế giới ngang cố định trên điện thoại dọc (G.portraitCrop = phần bề ngang tối thiểu nhìn thấy) → phóng to + camera bám người chơi thay vì dải nhỏ
+    if (G.portraitCrop && !duo && portrait && !rot && G.orient !== 'rotate') { const s2 = Math.min(rh / vh, rw / (vw * G.portraitCrop)); if (s2 > s * 1.05) { s = s2; crop = Math.max(0, (vw - rw / s) / 2); } }
     let cy0 = ry + rh / 2;
     if (ctrlRect && vh * s < rh - 100) cy0 = ry + vh * s / 2 + Math.min(40, (rh - vh * s) * 0.2);
-    view = { rot, s, cx: rx + rw / 2, cy: cy0, rotHint: ctrlRect && vh * s < rh - 100, wW, wH, portrait, ctrlRect, cos: Math.cos(rot), sin: Math.sin(rot), sw: vw * s, sh: vh * s };
+    view = { rot, s, cx: rx + rw / 2, cy: cy0, rotHint: ctrlRect && vh * s < rh - 100, wW, wH, portrait, ctrlRect, cos: Math.cos(rot), sin: Math.sin(rot), sw: crop ? rw : vw * s, sh: vh * s, crop, camX: 0 };
     // vùng cảm ứng
     const Z = [];
     if (!duo) Z.push({ p: 0, x: 0, y: 0, w: W, h: Hh, flip: false });
@@ -157,8 +162,8 @@ export function run(G) {
   const toLocal = (z, x, y) => (z.flip ? { x: z.x + z.w - x, y: z.y + z.h - y } : { x: x - z.x, y: y - z.y });
   const fromLocal = (z, lx, ly) => (z.flip ? { x: z.x + z.w - lx, y: z.y + z.h - ly } : { x: z.x + lx, y: z.y + ly });
   // màn hình <-> thế giới
-  function s2w(x, y) { const v = view, dx = (x - v.cx) / v.s, dy = (y - v.cy) / v.s; return { x: dx * v.cos + dy * v.sin + v.wW / 2, y: -dx * v.sin + dy * v.cos + v.wH / 2 }; }
-  function w2s(x, y) { const v = view, dx = (x - v.wW / 2) * v.s, dy = (y - v.wH / 2) * v.s; return { x: dx * v.cos - dy * v.sin + v.cx, y: dx * v.sin + dy * v.cos + v.cy }; }
+  function s2w(x, y) { const v = view, dx = (x - v.cx) / v.s, dy = (y - v.cy) / v.s; return { x: dx * v.cos + dy * v.sin + v.wW / 2 + v.camX, y: -dx * v.sin + dy * v.cos + v.wH / 2 }; }
+  function w2s(x, y) { const v = view, dx = (x - v.wW / 2 - v.camX) * v.s, dy = (y - v.wH / 2) * v.s; return { x: dx * v.cos - dy * v.sin + v.cx, y: dx * v.sin + dy * v.cos + v.cy }; }
   const vecW = (x, y) => ({ x: x * view.cos + y * view.sin, y: -x * view.sin + y * view.cos });
 
   // ----- điều khiển -----
@@ -399,6 +404,7 @@ export function run(G) {
   function render() {
     const c = ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!view) return;
+    camStep();
     // nền ngoài sân
     c.fillStyle = G.bg || '#14122a'; c.fillRect(0, 0, W, Hh);
     if (G.drawBack) G.drawBack(c, W, Hh, S, match, time, cfg);
@@ -438,7 +444,9 @@ export function run(G) {
     if (phase === 'count') drawCount(c);
     if (banner && phase === 'end') drawBanner(c);
   }
-  function applyWorld(c) { const v = view; c.translate(v.cx, v.cy); c.rotate(v.rot); c.scale(v.s, v.s); c.translate(-v.wW / 2, -v.wH / 2); }
+  function applyWorld(c) { const v = view; c.translate(v.cx, v.cy); c.rotate(v.rot); c.scale(v.s, v.s); c.translate(-v.wW / 2 - v.camX, -v.wH / 2); }
+  let camT = 0;
+  function camStep() { const v = view, now = performance.now(), dt = camT ? Math.min(0.1, (now - camT) / 1000) : 1; camT = now; if (!v || !v.crop) { if (v) v.camX = 0; return; } const fx = S && G.camFocus ? G.camFocus(S) : null, tx = fx == null ? 0 : Math.max(-v.crop, Math.min(v.crop, fx - v.wW / 2)); let d = tx - v.camX; if (G.camWrap && Math.abs(d) > v.crop) { v.camX = tx; return; } v.camX += d * (1 - Math.exp(-dt * 5)); }
   function star(c, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } c.closePath(); c.fill(); }
   function drawCount(c) {
     const per = (G.countdown ?? 2.4) / 3, n = Math.ceil(tPh / per), k = 1 - (tPh - (n - 1) * per) / per;
@@ -647,7 +655,7 @@ export function run(G) {
   H.onBack(() => { if (phase !== 'menu' && phase !== 'over') return undefined; if (phase === 'over') { showMenu(); return true; } return false; });
   H.on('safearea', () => computeView());
   new ResizeObserver(resize).observe(area); addEventListener('resize', resize);
-  resize(); showMenu();
+  GOV.subs.push(resize); resize(); showMenu();
   H.loop(update, render).start();
 
   // ----- móc kiểm thử -----

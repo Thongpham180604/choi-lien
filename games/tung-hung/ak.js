@@ -3,6 +3,9 @@
 export const Hub = window.Hub;
 export const T = (vi, en) => Hub.t(vi, en);
 export const FONT = '"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+// ---------- Tự cân hiệu năng (w20): độ nét tối đa DPR 2; nếu máy không giữ nổi ~33 khung/giây liên tục thì hạ dần (2 → 1.5 → 1.25) ----------
+export const GOV = { cap: 2, subs: [] };
+(function () { let last = 0, slow = 0, good = 0; const tick = (now) => { requestAnimationFrame(tick); const dt = last ? (now - last) / 1000 : 0; last = now; if (!dt || dt > 0.25 || document.hidden || (window.Hub && window.Hub.paused)) return; if (dt > 0.03) slow += dt; else good += dt; if (good > 5) { slow = Math.max(0, slow - 1); good = 0; } if (slow > 2.5 && GOV.cap > 1.25 && (window.devicePixelRatio || 1) > 1.3) { GOV.cap = GOV.cap > 1.75 ? 1.5 : 1.25; slow = 0; good = 0; for (const f of GOV.subs) try { f(); } catch (e) { /* */ } } }; requestAnimationFrame(tick); })();
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = Math.min(+r || 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const irand = (a, b) => Math.floor(rand(a, b + 1));
@@ -26,7 +29,7 @@ export function stage(opt = {}) {
   const S = { cv, ctx, W: base, H: base, k: 1, dpr: 1, t: 0, ui: [], _ui: [], anim: {}, focus: -1, kbd: false, hover: null, press: null, onResize: null, nav: true };
   function resize() {
     const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, opt.maxDpr || 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, opt.maxDpr || 2, GOV.cap);
     let k = Math.min(bw, bh) / base;
     if (opt.minW) k = Math.min(k, bw / opt.minW); if (opt.minH) k = Math.min(k, bh / opt.minH);
     S.W = bw / k; S.H = bh / k; S.k = k; S.dpr = dpr;
@@ -37,7 +40,7 @@ export function stage(opt = {}) {
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     S.onResize && S.onResize(S);
   }
-  S.resize = resize;
+  S.resize = resize; GOV.subs.push(resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(box);
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
   resize();
