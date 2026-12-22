@@ -730,7 +730,7 @@ body.in-game::before { display: none; }
 .shelf.rank .row { grid-auto-columns: minmax(300px, 340px); gap: 14px; }
 .rk-w { position: relative; display: flex; align-items: flex-end; scroll-snap-align: start; min-width: 0; }
 .rk-w > .card { flex: 1; min-width: 0; margin-left: 74px; z-index: 1; }
-.rkn { position: absolute; left: -4px; bottom: 34px; font-size: 9rem; line-height: .8; font-weight: 800; letter-spacing: -.08em; color: var(--bg); -webkit-text-stroke: 3px color-mix(in srgb, var(--text) 24%, transparent); text-shadow: 0 10px 40px color-mix(in srgb, var(--primary) 35%, transparent); pointer-events: none; user-select: none; }
+.rkn { position: absolute; left: -4px; bottom: 34px; font-size: 9rem; line-height: .8; font-weight: 800; letter-spacing: -.08em; color: var(--bg); -webkit-text-stroke: 3px color-mix(in srgb, var(--text) 24%, transparent); pointer-events: none; user-select: none; }
 .rk-w:nth-child(1) .rkn { -webkit-text-stroke-color: var(--moon); }
 .rk-w:nth-child(2) .rkn { -webkit-text-stroke-color: color-mix(in srgb, #cfd6e6 80%, var(--text)); }
 .rk-w:nth-child(3) .rkn { -webkit-text-stroke-color: #e0975a; }
@@ -772,3 +772,4 @@ body.in-game::before { display: none; }
 @media (prefers-reduced-motion: reduce) { .card:not(.wcard):hover, .gtile:hover { transform: none; } }
 @media (max-width: 480px) { .see .see-t { display: none; } .see { padding-left: 12px; } }
 main:focus, main:focus-visible { outline: none; } /* [w19] <main> chỉ nhận tiêu điểm khi đổi trang – không vẽ khung quanh cả trang */
+@media (min-width: 761px) and (max-width: 1300px) { .gtile:first-child { grid-row: span 2; } .gtile:first-child .gt-art { width: 150px; height: 120px; top: 22px; right: -8px; } .gtile:first-child .gt-art img { width: 110px; } .gtile:first-child .gt-art img + img { right: 50px; top: 40px; } .gtile:first-child .gt-t b { font-size: 1.3rem; } }

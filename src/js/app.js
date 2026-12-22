@@ -210,7 +210,7 @@
     return '<section class="section genres" aria-labelledby="gnH"><div class="section-head"><span class="hic" style="--hue:#ff8a3d">' + ic('grid') + '</span><span class="hd-t"><h2 id="gnH">' + t('genresT') + '</h2><span class="sub">' + t('genresSub') + '</span></span><span class="grow"></span>' +
       '<a class="see" href="#/kham-pha">' + '<span class="see-t">' + t('seeAll') + '</span>' + ' <b>' + GAMES.length + '</b>' + ic('right') + '</a></div><div class="gn-row">' + cs.map(function (c) {
         var l = cxTop(c), top = l.filter(function (g) { return !g.premium; }).slice(0, 2);
-        return '<a class="gtile" href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '"><span class="gt-ic">' + ic(catIc(c)) + '</span><span class="gt-t"><b>' + esc(catName(c)) + '</b><small>' + t('gamesN', { n: l.length }) + '</small></span>' +
+        return '<a class="gtile" href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '"><span class="gt-ic">' + ic(catIc(c)) + '</span><span class="gt-t"><b>' + esc(catShort(c)) + '</b><small>' + t('gamesN', { n: l.length }) + '</small></span>' +
           '<span class="gt-art" aria-hidden="true">' + top.map(function (g) { return '<img src="' + cover(g) + '" alt="" loading="lazy" decoding="async" width="120" height="90">'; }).join('') + '</span></a>';
       }).join('') + '</div></section>';
   }
