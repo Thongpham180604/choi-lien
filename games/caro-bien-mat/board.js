@@ -80,7 +80,7 @@ export function boardGame(cfg) {
     if (mode === 'hard' && won) { if (lv < 10) { lv++; Hub.set('lv', lv); promo = true; extra.push(T('Lên ', 'Promoted: ') + rk() + ' 🎉'); } else extra.push(T('Bạn đã hạ Huyền thoại! 👑', 'You beat the Legend! 👑')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); }
     else if (mode === 'hard') extra.push(rk() + T(' – thử lại nhé!', ' – try again!'));
     if (duo() && mode === 'duo') { const t = tally(); t[w === 3 ? 2 : w - 1]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1] + (t[2] ? T(' (hòa ', ' (draws ') + t[2] + ')' : '')); }
-    Hub.gameOver({ score: points ? Hub.get('wins', 0) : 0, mode, won, title, lines: (points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : []).concat(extra), delay: 900, next: promo ? reset : undefined, nextLabel: T('Đấu bậc ', 'Play tier ') + lv, format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : (w === 3 ? '½ – ½' : '🏁')) });
+    Hub.gameOver({ score: points ? Hub.get('wins', 0) : 0, mode, won, title, lines: (points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : []).concat(extra), delay: 900, next: promo ? reset : undefined, nextLabel: T('Đấu bậc ', 'Play tier ') + lv, againLabel: T('Chơi lại', 'Play again'), format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : (w === 3 ? '½ – ½' : '🏁')) });
   }
   function undo() { if (thinking || over || !hist.length) return; if (cfg.canUndo === false) return; s = hist.pop(); if (!duo()) while (hist.length && !human(cfg.turn(s))) s = hist.pop(); ui.sel = null; ui.last = null; say(); Hub.sound.play('click'); }
   pointer(C.cv, cfg.W, cfg.H, {

@@ -50,7 +50,7 @@ export function duel(cfg) {
     if (mode === 'duo') { const t = Hub.get('tally', [0, 0]); t[i]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1]); }
     Hub.sound.play(won ? 'win' : 'lose');
     const n = cpu() && i === 0 ? Hub.get('wins', 0) + 1 : Hub.get('wins', 0); if (cpu() && i === 0) Hub.set('wins', n);
-    Hub.gameOver({ score: cpu() && i === 0 ? n : 0, mode, won, title: cpu() ? (i === 0 ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins')) : name(i) + T(' thắng!', ' wins!'), lines: (cpu() && i === 0 ? [wins[0] + ' – ' + wins[1]] : []).concat(extra), delay: 300, next: promo ? () => { reset(); begin(); } : undefined, nextLabel: T('Đấu bậc ', 'Play tier ') + lv, format: cpu() && i === 0 ? (v) => v + T(' trận thắng', ' wins') : () => wins[0] + ' – ' + wins[1] });
+    Hub.gameOver({ score: cpu() && i === 0 ? n : 0, mode, won, title: cpu() ? (i === 0 ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins')) : name(i) + T(' thắng!', ' wins!'), lines: (cpu() && i === 0 ? [wins[0] + ' – ' + wins[1]] : []).concat(extra), delay: 300, next: promo ? () => { reset(); begin(); } : undefined, nextLabel: T('Đấu bậc ', 'Play tier ') + lv, againLabel: T('Chơi lại', 'Play again'), format: cpu() && i === 0 ? (v) => v + T(' trận thắng', ' wins') : () => wins[0] + ' – ' + wins[1] });
   }
   function update(dt) {
     tg += dt; P.update(dt);
