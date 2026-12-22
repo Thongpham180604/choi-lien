@@ -4,7 +4,7 @@ import { die, button, inRect } from './grid.js';
 // [w20 g1] hai bố cục: dọc (bảng điểm trên, khay xúc xắc dưới) và ngang (bảng điểm trái, khay phải) – chữ bảng điểm to hơn hẳn khi xoay ngang
 const LAY = {
   tall: { W: 360, H: 616, TY: 62, RH: 25, SX: 10, SW: 340, LX: 20, CX1: 224, CX2: 300, DX: (i) => 52 + i * 64, DY: 496, DS: 50, ROLL: [104, 550, 140, 42], TOT: 34, TOTX: [224, 300], HY: 606, tray: [10, 450, 340, 162] },
-  wide: { W: 720, H: 400, TY: 10, RH: 25, SX: 10, SW: 392, LX: 22, CX1: 286, CX2: 360, DX: (i) => 562 + (i - 2) * 58, DY: 196, DS: 48, ROLL: [492, 262, 140, 50], TOT: 64, TOTX: [508, 616], HY: 352, tray: [414, 10, 296, 380] } };
+  wide: { W: 720, H: 400, TY: 10, RH: 25, SX: 10, SW: 392, LX: 22, CX1: 286, CX2: 360, DX: (i) => 562 + (i - 2) * 54, DY: 196, DS: 44, ROLL: [492, 262, 140, 50], TOT: 64, TOTX: [508, 616], HY: 352, tray: [414, 10, 296, 380] } };
 let L = LAY.tall, W = L.W, H = L.H;
 const pickLay = () => { L = innerWidth > innerHeight * 1.12 ? LAY.wide : LAY.tall; W = L.W; H = L.H; return [W, H]; };
 pickLay();
