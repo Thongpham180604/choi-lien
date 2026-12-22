@@ -525,7 +525,7 @@ function guideFor() {
   const len = aimLong ? Infinity : D.guide, nb = aimLong ? 3 : D.bounces;
   const k = aim.toFixed(4) + ':' + ver + ':' + s.ceil + ':' + len + ':' + nb;
   if (guideKey === k) return guide;
-  guideKey = k; guide = L.trace(s.g, s.parity, s.ceil, SX, SY, aim, len, nb); guide.ghost = aimLong || D.ghost;
+  guideKey = k; guide = L.trace(s.g, s.parity, s.ceil, SX, SY, aim, len, nb); guide.ghost = !!aimLong; // chỉ hiện vòng đích khi dùng bóng Ngắm xa; bình thường chỉ có đường chéo
   return guide;
 }
 function render() {
