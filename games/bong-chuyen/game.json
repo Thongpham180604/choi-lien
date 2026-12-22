@@ -38,8 +38,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Cục bông của bạn ở bên trái. Dùng A D (hoặc ← →) để chạy, W / ↑ / Space để nhảy. Bóng nảy ra từ chỗ nó chạm vào người bạn – đỡ bằng mép người để bóng bay chéo.\n\nBóng rơi xuống sân bên nào thì bên kia được điểm. Ai được 7 điểm trước thắng trận. Chơi ngang màn hình để thoải mái nhất.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Your fluffball is on the left. Use A D (or ← →) to run and W / ↑ / Space to jump. The ball bounces off where it touches you – hit it with your edge to angle it.\n\nWhen the ball lands on a side, the other side scores. First to 7 points wins. Landscape is most comfortable.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Cục bông của bạn ở bên trái. Dùng A D (hoặc ← →) để chạy, W / ↑ / Space để nhảy. Bóng nảy ra từ chỗ nó chạm vào người bạn – đỡ bằng mép người để bóng bay chéo.\n\nBóng rơi xuống sân bên nào thì bên kia được điểm. Ai được 7 điểm trước thắng trận. Chơi ngang màn hình để thoải mái nhất.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\nChơi online (🌐 Online): mỗi người một máy – điện thoại, máy tính bảng hay máy tính đều được. Tạo phòng rồi gửi mã/link mời cho bạn; bạn bấm link là vào thẳng trận. Mỗi người điều khiển như chơi một mình (cả bàn phím lẫn cảm ứng); sân trên/dưới thì ai cũng thấy mình ở nửa dưới. Đấu lại thì hai bên đổi bên; rời trận giữa chừng là thua.",
+  "help_en": "Your fluffball is on the left. Use A D (or ← →) to run and W / ↑ / Space to jump. The ball bounces off where it touches you – hit it with your edge to angle it.\n\nWhen the ball lands on a side, the other side scores. First to 7 points wins. Landscape is most comfortable.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\nOnline play (🌐 Online): one device each – phone, tablet or computer. Create a room and send the code/invite link; your friend taps the link and joins the match. Each player controls their side just like single-player (keyboard or touch); on top/bottom courts everyone sees themselves at the bottom. Rematches swap sides; leaving mid-match counts as a loss.",
   "controls": {
     "keyboard": "P1: A D di chuyển, W nhảy, Space hành động · P2: ← → , ↑ , Enter",
     "keyboard_en": "P1: A D move, W jump, Space action · P2: ← →, ↑, Enter",
@@ -87,5 +87,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }

@@ -7,6 +7,9 @@ function course() { const gates = [], trees = []; let y = 420, cx = HW / 2; whil
 duel({
   W, H, split: 'lr', rounds: 3,
   hint: (m) => (m === 'duo' ? T('Kéo trái/phải để lách · chạm để cúi người lao nhanh · P1 A D + Space · P2 ← → + Enter', 'Drag left/right to carve · tap to tuck for speed · P1 A D + Space · P2 ← → + Enter') : T('Qua giữa các cặp cờ, né cây thông, về đích trước máy!', 'Pass between the flags, dodge the pines, beat the CPU down!')),
+  // [w25] online: chủ phòng và khách có thể khác chiều màn (làn rộng HW khác nhau) → đổi toạ độ ngang theo tỉ lệ làn
+  net: { tag: () => HW, view(v, hw) { const k = hw ? HW / hw : 1; if (k === 1) return v; const sx = (o) => { if (o && typeof o.x === 'number') o.x *= k; }; (v.s || []).forEach((s) => { sx(s); s.vx *= k; (s.trail || []).forEach((p) => { p[0] *= k; }); }); if (v.c) { (v.c.gates || []).forEach((q) => { sx(q); q.w *= k; }); (v.c.trees || []).forEach(sx); } return v; },
+    fx(kind, f, a, hw) { if (kind === 'P' && hw && typeof a[0] === 'number') { const i = a[0] >= hw ? 1 : 0; a[0] = i * HW + (a[0] - i * hw) * HW / hw; a[1] = SY; } } },
   init: () => ({ s: [], c: null }),
   round(g) { g.c = course(); g.s = [0, 1].map(() => ({ x: HW / 2, y: 0, vx: 0, v: 120, tuck: 0, cd: 0, fall: 0, gi: 0, miss: 0, fx: '', ft: 0 })); g.t = 0; },
   update(dt, g, ctl, api) {

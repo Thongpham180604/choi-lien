@@ -5,6 +5,8 @@ const PORT = innerHeight > innerWidth * 1.15, W = PORT ? 400 : 640, H = PORT ? 6
 duel({
   W, H, split: PORT ? 'lr' : 'tb', rounds: 3, aiDelay: 0, // trò canh nhịp: máy tự có sai số theo bậc
   hint: (m) => (m === 'duo' ? (PORT ? T('Chạm đúng nhịp trống để chèo · kéo trái/phải né gỗ', 'Tap on the drum beat to row · drag left/right to dodge logs') : T('Chạm đúng nhịp trống để chèo · kéo lên/xuống né gỗ · P1 Space + W S · P2 Enter + ↑ ↓', 'Tap on the drum beat to row · drag up/down to dodge logs · P1 Space + W S · P2 Enter + ↑ ↓')) : T('Chạm đúng nhịp trống · né khúc gỗ · về đích trước máy!', 'Tap on the beat · dodge logs · beat the CPU to the finish!')),
+  // [w25] online: hai máy có thể khác chiều màn (dọc ↔ ngang) – trạng thái không phụ thuộc bố cục, chỉ đổi trục kéo né gỗ
+  net: { flip: false, toNet: (c) => (PORT ? { ...c, y: c.x, x: 0 } : c), fromNet: (c) => (PORT ? { ...c, x: c.y, y: 0 } : c) },
   init: () => ({ b: [], obs: [] }),
   round(g) { g.b = [0, 1].map(() => ({ x: 0, v: 0, y: 0, combo: 0, best: 0, slow: 0, fx: '', ft: 0, last: -9, row: 0 })); g.beat = 0; g.bpm = 92; g.t = 0; g.obs = []; let x = 500; while (x < LEN - 200) { g.obs.push({ x, y: Math.random() < 0.5 ? -1 : 1 }); x += 260 + Math.random() * 260; } },
   update(dt, g, ctl, api) {

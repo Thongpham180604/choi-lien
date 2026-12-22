@@ -15,6 +15,7 @@ const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 function free(g, x, y) { return x >= 0 && y >= 0 && x < CW && y < CH && !g.grid[y * CW + x]; }
 function room(g, x, y, lim = 120) { if (!free(g, x, y)) return 0; const seen = new Set([y * CW + x]), st = [[x, y]]; while (st.length && seen.size < lim) { const [a, b] = st.pop(); for (const [dx, dy] of DIRS) { const c = a + dx, d = b + dy, k = d * CW + c; if (free(g, c, d) && !seen.has(k)) { seen.add(k); st.push([c, d]); } } } return seen.size; }
 duel({
+  net: { flip: false }, // [w25] online: sân chung, chữ giữa sân dùng chung → không xoay sân cho người bên trên
   fluid: { minH: 440, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; relay(); },
   W, H, aiSlow: true, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Vuốt trên nửa màn của mình để rẽ · P1 W A S D · P2 mũi tên', 'Swipe on your half to turn · P1 W A S D · P2 arrows') : T('Vuốt hoặc dùng phím mũi tên để rẽ', 'Swipe or use arrow keys to turn')),

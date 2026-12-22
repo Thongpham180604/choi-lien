@@ -20,7 +20,7 @@ const api = duel({
     if (!g.sig && g.t >= g.go) { g.sig = true; g.pulse = 0; a.sound.tone(990, 0.15, 'sine', 0.16); a.P.ring(W / 2, H / 2, '#fff', 160, 0.6); Hub.vibrate && Hub.vibrate(30); }
     for (let i = 0; i < 2; i++) if (ctl[i].a) {
       const y = i ? 150 : H - 150;
-      if (!g.sig) { g.foul = i; a.P.burst(W / 2, y, '#ffd0d8', 18, 160, 0); a.sound.tone(150, 0.2, 'sawtooth', 0.08); return a.point(1 - i, (i ? (a.cpu() ? T('Máy', 'CPU') : T('Người trên', 'Top')) : a.cpu() ? T('Bạn', 'You') : T('Người dưới', 'Bottom')) + T(' bấm sớm', ' jumped')); }
+      if (!g.sig) { g.foul = i; a.P.burst(W / 2, y, '#ffd0d8', 18, 160, 0); a.sound.tone(150, 0.2, 'sawtooth', 0.08); return a.point(1 - i, (a.net && a.net.on ? a.net.pname(i) : i ? (a.cpu() ? T('Máy', 'CPU') : T('Người trên', 'Top')) : a.cpu() ? T('Bạn', 'You') : T('Người dưới', 'Bottom')) + T(' bấm sớm', ' jumped')); }
       const rt = Math.round((g.t - g.go) * 1000); g.rt = rt; g.who = i; g.rts.push([i, rt]); if (g.rts.length > 5) g.rts.shift();
       a.P.ring(W / 2, y, '#fff', 90); a.P.burst(W / 2, y, '#fff6c8', 16, 200, 0); a.P.text(W / 2, y - 40, rt + ' ms', '#fff', 26);
       if (i === 0) { if (!g.best || rt < g.best) { g.best = rt; Hub.set('rt', rt); } if (rt < 250) Hub.unlock('fast'); }

@@ -1,6 +1,7 @@
 // Khung game đối kháng thời gian thực 2 người cho GameGame: 2 người cùng máy (bàn phím chia đôi hoặc mỗi người nửa màn hình cảm ứng) hoặc đấu máy.
 // Điều khiển trả về { x, y } trong khoảng -1..1 và a (nút hành động). P1: W A S D + Space/F · P2: mũi tên + Enter/L (đấu máy: P1 dùng được cả hai).
 import { Hub, T, $, canvas, keys, particles, text, panel, seg, FONT, icon, icons, iconText, ease, accent } from './kit.js';
+import { netDuel } from './duelnet.js';
 export { Hub, T, $, text, panel, particles, icon, icons, iconText, ease };
 const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
@@ -8,11 +9,13 @@ export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
   const C = cfg.wide ? wideCanvas(cfg.W, cfg.H, cfg.wide, (w) => { pendW = w; if (g && state === 'ready') reset(); }) : canvas(cfg.W, cfg.H), P = particles(), H = cfg.H;
   let W = cfg.W, pendW = W; // [w20] sân co giãn: W là chiều rộng sân hiện tại (thẻ/bảng điểm tự canh giữa theo W)
-  function setFW() { if (!cfg.wide || pendW === W) return; W = pendW; C.setW(W); if (cfg.resize) cfg.resize(W, api); }
+  function setFW() { if (!cfg.wide || pendW === W || NET.guest) return; W = pendW; C.setW(W); if (cfg.resize) cfg.resize(W, api); }
   // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
   { let told = false; const tip = () => { if (told || cfg.wide || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
     setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
+  const NET = netDuel(cfg);
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['tour', 'Giải đấu', 'Tournament'], ['duo', '2 người', '2 players']];
+  NET.modes(MODES);
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
   // [w21] Giải đấu: 5 trận liên tiếp với máy mạnh dần (bậc 3 → 5 → 7 → 9 → 10, trận chung kết máy phản xạ nhanh hơn nữa); thua một trận là bị loại
@@ -23,7 +26,7 @@ export function duel(cfg) {
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter', 'KeyF', 'KeyL'].includes(c)) begin(); press(c); if (state === 'play' && cfg.key) cfg.key(c, g, api); });
   const tap = [false, false], touch = [null, null], tapPos = [null, null];
   function press(c) { if (['Space', 'KeyF'].includes(c) || (cpu() && c === 'Enter')) tap[0] = true; if (!cpu() && ['Enter', 'KeyL', 'ShiftRight'].includes(c)) tap[1] = true; }
-  const cpu = () => mode !== 'duo';
+  const cpu = () => mode !== 'duo' || NET.on;
   function ctl(i) {
     const o = { x: 0, y: 0, a: false, hold: false };
     const K = i === 0 ? (cpu() ? { l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], a: ['Space', 'KeyF', 'Enter'] } : { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], a: ['Space', 'KeyF'] }) : { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], a: ['Enter', 'KeyL', 'ShiftRight'] };
@@ -38,21 +41,21 @@ export function duel(cfg) {
   const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
   const owner = new Map();
   const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
-  C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
+  C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready' && !NET.on) { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
   C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
   const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
   function reset() { setFW(); aiQ = []; aiLast = null; stop = flash = shake = goT = 0; wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
-  function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
+  function begin() { if (state !== 'ready' || NET.hold()) return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
   function newRound() { cfg.round(g, mode); state = 'count'; cd = 2.4; aiQ = []; aiLast = null; Hub.sound.tone(440, 0.08, 'sine', 0.1); }
   function point(i, why) {
-    if (state !== 'play') return; wins[i]++; state = 'point'; banner = 1.6; bannerT = 0; lastPt = i; stop = 0.16; flash = 1; if (!Hub.reducedMotion) shake = 7; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
-    Hub.sound.play(cpu() && i === 1 ? 'lose' : 'bonus'); Hub.vibrate && Hub.vibrate(40);
+    if (state !== 'play') return; if (NET.on) NET.pt(i, why); wins[i]++; state = 'point'; banner = 1.6; bannerT = 0; lastPt = i; stop = 0.16; flash = 1; if (!Hub.reducedMotion) shake = 7; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
+    NET.snd(cpu() && i === 1 ? 'lose' : 'bonus', i); Hub.vibrate && Hub.vibrate(40);
     if (wins[i] >= (cfg.rounds || 3)) { state = 'over'; setTimeout(() => finish(i), 900); }
   }
-  function tie(why) { if (state !== 'play') return; state = 'point'; banner = 1.4; bannerT = 0; lastPt = -1; msg = why || T('Hòa hiệp này!', 'Round drawn!'); Hub.sound.play('click'); }
-  function name(i) { return cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1); }
-  function finish(i) {
+  function tie(why) { if (state !== 'play') return; if (NET.on) NET.pt(-1, why); state = 'point'; banner = 1.4; bannerT = 0; lastPt = -1; msg = why || T('Hòa hiệp này!', 'Round drawn!'); NET.snd('click', -1); }
+  function name(i) { if (NET.on) return NET.name(i); return cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1); }
+  function finish(i) { if (NET.on) return NET.finish(i);
     let promoted = false; // [w19] thắng máy & lên bậc → nút "Bậc tiếp" trên thẻ kết thúc
     const won = !cpu() || i === 0; if (cfg.onEnd) cfg.onEnd(i, mode, wins, g);
     if (mode === 'tour') { const st = tour, champ = won && st >= 4; Hub.sound.play(won ? 'win' : 'lose'); // [w21] giải đấu
@@ -70,11 +73,11 @@ export function duel(cfg) {
   }
   function update(dt) {
     tg += dt; P.update(dt); flash = Math.max(0, flash - dt * 4); shake = Math.max(0, shake - dt * 30); bannerT += dt; goT = Math.max(0, goT - dt);
-    if (stop > 0) { stop -= dt; return; } // khựng hình ngắn khi có điểm – cú đánh "có lực" hơn
+    if (NET.on && NET.tick(dt)) return; if (stop > 0) { stop -= dt; return; } // khựng hình ngắn khi có điểm – cú đánh "có lực" hơn
     if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; goT = 0.6; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
     if (state === 'play') { const a = ctl(0); let b;
-      if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì
+      if (NET.on) b = NET.rctl(); else if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì
         const delay = window.__aiDelay ?? (mode !== 'duo' ? Math.max(0.02, 0.2 - 0.02 * (lvNow() - 1)) * (mode === 'tour' && tour >= 4 ? 0.6 : 1) : 0.02) * (cfg.aiDelay ?? 1), out = cfg.ai(g, dt) || { x: 0, y: 0, a: false };
         aiQ.push({ t: tg, c: out }); let fire = null; while (aiQ.length && aiQ[0].t <= tg - delay) { const q = aiQ.shift(); aiLast = q.c; if (q.c.a) fire = q.c; }
         if (aiQ.length > 240) aiQ.splice(0, aiQ.length - 240);
@@ -92,10 +95,10 @@ export function duel(cfg) {
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
     // bảng điểm: chấm tròn số hiệp đã thắng (đọc nhanh hơn số)
     const top = cfg.scoreY ?? 26;
-    if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 14, H / 2); ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.beginPath(); ctx.roundRect(-11, -16 - R() * 13, 22, 32 + R() * 26, 11); ctx.fill(); ctx.rotate(-Math.PI / 2); pips(ctx, -12, 0, wins[0], '#6c58bf', -1); pips(ctx, 12, 0, wins[1], '#e8536f', 1); ctx.restore(); }
+    if (cfg.split === 'tb') { ctx.save(); ctx.translate(W - 14, H / 2); ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.beginPath(); ctx.roundRect(-11, -16 - R() * 13, 22, 32 + R() * 26, 11); ctx.fill(); ctx.rotate((NET.flip ? 1 : -1) * Math.PI / 2); pips(ctx, -12, 0, wins[0], '#6c58bf', -1); pips(ctx, 12, 0, wins[1], '#e8536f', 1); ctx.restore(); }
     else { ctx.font = '900 15px ' + FONT; const n0 = name(0), n1 = name(1); text(ctx, n0, 12, top, 15, '#6c58bf', 'left', 900); pips(ctx, 18 + ctx.measureText(n0).width, top - 5, wins[0], '#6c58bf', 1); ctx.font = '900 15px ' + FONT; text(ctx, n1, W - 12, top, 15, '#e8536f', 'right', 900); ctx.font = '900 15px ' + FONT; pips(ctx, W - 18 - ctx.measureText(n1).width, top - 5, wins[1], '#e8536f', -1); }
     const pop = (t) => (Hub.reducedMotion ? 1 : ease.back(Math.min(1, t * 4)));
-    if (state === 'ready') {
+    if (state === 'ready' && !NET.on) {
       const tally = Hub.get('tally', [0, 0]), hint = W > H && Hub.isTouch && innerHeight > innerWidth ? T('Xoay ngang điện thoại để chơi thoải mái hơn', 'Turn your phone sideways for a better view') : cfg.hint ? cfg.hint(mode) : (cpu() ? T('Thắng ', 'First to ') + R() + T(' hiệp', ' points') : cfg.split === 'tb' ? T('Mỗi người một nửa màn hình (trên/dưới)', 'Each player takes a half (top/bottom)') : T('P1: W A S D + Space · P2: mũi tên + Enter', 'P1: W A S D + Space · P2: arrows + Enter'));
       const L = wrap(ctx, hint, 12.5), extraH = mode === 'cpu' || mode === 'tour' ? 50 : mode === 'duo' && tally[0] + tally[1] ? 26 : 0, h = 74 + L.length * 16 + extraH, c = card(ctx, h, '#7b68c8');
       let y = c.y + 38; text(ctx, T('Chạm để bắt đầu', 'Tap to start'), W / 2, y, 22, '#352d5c', 'center', 900); y += 24;
@@ -118,11 +121,13 @@ export function duel(cfg) {
       ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); const c = card(ctx, 52 + L.length * 20, col);
       L.forEach((l, j) => text(ctx, l, W / 2, c.y + 36 + j * 20, 16, '#352d5c', 'center', 900)); pips(ctx, W / 2 - 8, c.y + 44 + L.length * 20 - 6, wins[0], '#6c58bf', -1); pips(ctx, W / 2 + 8, c.y + 44 + L.length * 20 - 6, wins[1], '#e8536f', 1); ctx.restore(); }
   }
-  const api = { get lv() { return lvNow(); }, get tour() { return tour; }, setTour(v) { tour = v; Hub.set('tourSt', v); }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, get W() { return W; }, H, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
-  seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
-  Hub.on('restart', reset);
+  const api = { get lv() { return lvNow(); }, get tour() { return tour; }, setTour(v) { tour = v; Hub.set('tourSt', v); }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, get W() { return W; }, H, cpu: () => mode !== 'duo', name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
+  // [w25] chơi online mỗi người một máy (duelnet.js)
+  NET.bind({ api, P, ctl, reset, begin, setMode(m) { mode = m; reset(); }, get mode() { return mode; }, get g() { return g; }, set g(v) { g = v; }, get state() { return state; }, set state(v) { state = v; }, get wins() { return wins; }, set wins(v) { wins = v; }, get cd() { return cd; }, set cd(v) { cd = v; }, get banner() { return banner; }, set banner(v) { banner = v; }, get msg() { return msg; }, set msg(v) { msg = v; }, get W() { return W; }, get H() { return H; }, get GW() { return W; }, get GH() { return H; }, set(k, v) { if (k === 'goT') goT = v; if (k === 'bannerT') bannerT = v; if (k === 'lastPt') lastPt = v; if (k === 'flash') flash = v; if (k === 'shake') shake = v; if (k === 'stop') stop = v; }, size(w) { if (!cfg.wide || !w || w === W) return; W = w; C.setW(w); if (cfg.resize) cfg.resize(w, api); } });
+  seg(MODES, mode, (m) => { if (NET.pick(m)) return; mode = m; Hub.set('mode', m); reset(); });
+  Hub.on('restart', () => { if (!NET.again()) reset(); });
   if (cfg.wide) C.fit(true);
-  reset(); Hub.loop(update, render, 120).start();
+  reset(); Hub.loop(update, (a) => { render(a); NET.hud(C.ctx); }, 120).start();
   window.__t = api; return api;
 }
 // [w20] Sân chơi co giãn theo màn hình (cfg.wide = chiều rộng logic tối đa): chiều cao logic giữ H, chiều rộng FW ∈ [W, cfg.wide] theo tỉ lệ vùng chơi –

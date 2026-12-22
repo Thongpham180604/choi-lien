@@ -15,6 +15,7 @@ const key = (x, y) => y * CW + x;
 function occupied(g) { const o = new Set(); for (const s of g.s) for (const [x, y] of s.body) o.add(key(x, y)); return o; }
 function placeApple(g) { const o = occupied(g); for (let k = 0; k < 200; k++) { const x = 1 + Math.floor(Math.random() * (CW - 2)), y = 2 + Math.floor(Math.random() * (CH - 4)); if (!o.has(key(x, y)) && !g.apples.some((a) => a[0] === x && a[1] === y)) return [x, y]; } return [1, 1]; }
 duel({
+  net: { flip: false }, // [w25] online: sân chung, chữ giữa sân dùng chung → không xoay sân cho người bên trên
   fluid: { minH: 440, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; relay(); },
   W, H, aiSlow: true, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Vuốt trên nửa màn của mình để rẽ · P1 W A S D · P2 mũi tên', 'Swipe on your half to turn · P1 WASD · P2 arrows') : T('Vuốt hoặc dùng phím mũi tên để rẽ, dài hơn đối thủ khi hết giờ cũng thắng', 'Swipe or use arrows; longer snake at time-up also wins')),
