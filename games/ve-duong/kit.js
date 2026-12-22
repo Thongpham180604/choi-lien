@@ -230,6 +230,25 @@ export function pill(label, o = {}) {
     ctx.globalAlpha = 1;
   };
 }
+// ---------- Độ khó chung (w21): Thư giãn (không áp lực) · Thường · Khó · Ác mộng ----------
+// time: thời gian/kiên nhẫn ×, n: số lượng/nhịp ×, tol: dung sai ×, sc: tiền/điểm ×
+export const DIFF = [
+  { vi: 'Thư giãn', en: 'Relaxed', col: '#2f9e6b', time: 1.45, n: 0.75, tol: 1.4, sc: 0.8 },
+  { vi: 'Thường', en: 'Normal', col: '#3b7dd8', time: 1, n: 1, tol: 1, sc: 1 },
+  { vi: 'Khó', en: 'Hard', col: '#e0702a', time: 0.78, n: 1.25, tol: 0.72, sc: 1.4 },
+  { vi: 'Ác mộng', en: 'Nightmare', col: '#c8243f', time: 0.62, n: 1.5, tol: 0.55, sc: 1.9 }
+];
+export function difficulty(key = 'diff') {
+  let i = clamp(Hub.get(key, 1) | 0, 0, 3);
+  const api = {
+    get i() { return i; }, get d() { return DIFF[i]; },
+    set(v) { i = clamp(v | 0, 0, 3); Hub.set(key, i); },
+    label: (v = i) => T(DIFF[v].vi, DIFF[v].en),
+    // hàng 4 nút trên canvas (S = app) – trả về chiều cao
+    row(S, x, y, w, h = 38) { const g = 6, bw = (w - g * 3) / 4; DIFF.forEach((d, k) => { if (S.button('diff' + k, x + k * (bw + g), y, bw, h, pill(T(d.vi, d.en), { color: k === i ? d.col : '#9a8fa8', size: Math.min(13.5, h * 0.36), sel: k === i }))) api.set(k); }); return h; }
+  };
+  return api;
+}
 // Biểu tượng vẽ tay đơn giản
 export const IC = {
   back: (ctx, x, y, s, c) => { ctx.strokeStyle = c; ctx.lineWidth = s * 0.32; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + s * 0.35, y - s * 0.7); ctx.lineTo(x - s * 0.35, y); ctx.lineTo(x + s * 0.35, y + s * 0.7); ctx.stroke(); },

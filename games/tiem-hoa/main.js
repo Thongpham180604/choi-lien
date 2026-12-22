@@ -1,5 +1,6 @@
 // Tiệm Hoa Bông – bó hoa đúng ý khách: chọn hoa, giấy gói, ruy băng rồi trao tận tay. 30 ngày, nâng cấp tiệm, chế độ vô tận.
-import { Hub, T, app, snd, store, particles, rr, txt, wrap, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, coin, fmt, pick, irand } from './kit.js';
+import { Hub, T, app, snd, store, particles, rr, txt, wrap, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, coin, fmt, pick, irand, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – khách kiên nhẫn ít hơn, đến dày hơn, chỉ tiêu ngày cao hơn
 import { flower, bouquet, leaf } from './flowers.js';
 import { FLOWERS, WRAPS, RIBBONS, avail, goalFor, starsFor, makeOrder as mkOrder, priceOf as pOf, matches } from './shop.js';
 
@@ -19,12 +20,12 @@ const SK = ['#f2c9a0', '#d9a77a', '#a8714a', '#f6d7bd', '#7a4a2e'], HR = ['#2a1c
 const slots = () => 3 + P.upg.slot;
 function startDay(m, d) {
   mode = m; day = m === 'day' ? (d || P.day) : 1; update.closing = false; time = 0; dur = m === 'day' ? 120 : 1e9; cust = []; spawnT = 1; cur = { stems: [], wrap: null, ribbon: null }; got = 0; served = 0; lost = 0; combo = 0; over = false; sum = null;
-  goal = goalFor(day); scene = 'play'; Hub.started(); snd.good();
+  goal = Math.round(goalFor(day) * (DF.i === 0 ? 0.8 : DF.i === 1 ? 1 : DF.i === 2 ? 1.2 : 1.35)); scene = 'play'; Hub.started(); snd.good();
 }
 function effDay() { return mode === 'day' ? day : Math.min(DAYS, 1 + Math.floor(time / 40)); }
 function spawn() {
   const free = []; for (let i = 0; i < slots(); i++) if (!cust.some((c) => c.slot === i)) free.push(i); if (!free.length) return;
-  const d = effDay(), o = mkOrder(d); const base = clamp(48 - d * 0.7, 26, 48) * (1 + 0.15 * P.upg.pat) * (o.vip ? 0.75 : 1) + Object.values(o.stems).reduce((a, b) => a + b, 0) * 2.5;
+  const d = effDay(), o = mkOrder(d); const base = clamp(48 - d * 0.7, 26, 48) * DF.d.time * (1 + 0.15 * P.upg.pat) * (o.vip ? 0.75 : 1) + Object.values(o.stems).reduce((a, b) => a + b, 0) * 2.5;
   cust.push({ slot: pick(free), o, pat: base, patMax: base, sk: pick(SK), hr: pick(HR), sh: pick(SH), st: 'in', t: 0, shake: 0 });
   snd.tone(1320, 0.12, { type: 'sine', vol: 0.12 }); snd.tone(1760, 0.2, { type: 'sine', vol: 0.1, at: 0.1 });
 }
@@ -58,7 +59,7 @@ function update(dt) {
   if (scene !== 'play' || over) return;
   time += dt; comboT -= dt; if (comboT <= 0) combo = 0;
   if (mode === 'day' && time >= dur) { if (!cust.some((c) => c.st === 'wait')) endDay(); else if (time >= dur + 0.01 && !update.closing) { update.closing = true; } }
-  const d = effDay(), interval = clamp(13 - d * 0.3, 5.5, 13) * (mode === 'endless' ? Math.max(0.55, 1 - time / 900) : 1);
+  const d = effDay(), interval = clamp(13 - d * 0.3, 5.5, 13) / DF.d.n * (mode === 'endless' ? Math.max(0.55, 1 - time / 900) : 1);
   spawnT -= dt; if (spawnT <= 0 && (mode === 'endless' || time < dur - 8)) { spawn(); spawnT = interval * (0.7 + Math.random() * 0.6); }
   if (mode === 'day' && time >= dur) { for (const c of cust) if (c.st === 'wait') { c.st = 'leave'; c.t = 0; } }
   for (const c of cust) {
@@ -179,6 +180,7 @@ function titleScreen(ctx, W, H) {
   ctx.save(); ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = 12; txt(ctx, T('Tiệm Hoa Bông', 'Blossom Shop'), cx, (land ? H * 0.14 : 54) + sa.t, Math.min(46, (land ? W * 0.5 : W) * 0.11), '#b0306a', 'center', 900); ctx.restore();
   txt(ctx, T('Bó hoa đúng ý – khách vui, tiệm đông', 'Perfect bouquets, happy customers'), cx, (land ? H * 0.14 + 34 : 88) + sa.t, 14, '#7a3a5a', 'center', 700, W - 30);
   const bw = Math.min(290, (land ? W * 0.4 : W) - 48), bx = (land ? W * 0.72 : W / 2) - bw / 2; let y = land ? H * 0.25 : H * 0.6;
+  DF.row(S, bx, y - 50, bw, 38);
   if (S.button('play', bx, y, bw, 58, pill(T('Ngày ', 'Day ') + P.day + ' / ' + DAYS, { color: '#c0306a', size: 20, icon: IC.play }))) startDay('day');
   y += 68; if (S.button('endless', bx, y, bw, 50, pill(T('Ca vô tận', 'Endless shift') + (P.bestEndless ? ' · ' + P.bestEndless : ''), { color: '#8e5bd6' }))) startDay('endless');
   y += 60; if (S.button('days', bx, y, bw, 46, pill(T('Chọn ngày', 'Pick a day'), { color: '#a05a7a', size: 15 }))) scene = 'days';

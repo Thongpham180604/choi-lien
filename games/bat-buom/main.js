@@ -1,5 +1,6 @@
 // Đồng Cỏ Bươm Bướm – rón rén đưa vợt, bắt bướm, ghi vào sổ tay 30 loài qua 4 khu vườn; đua 2 người.
-import { Hub, T, app, snd, store, particles, rr, txt, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, rng } from './kit.js';
+import { Hub, T, app, snd, store, particles, rr, txt, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, rng, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – bướm bay nhanh hơn, giật mình từ xa hơn
 import { SPECIES, MEADOWS, POINTS, pickSpecies, caught, spooked } from './species.js';
 
 const P = store('v1', { seen: {}, best: [0, 0, 0, 0], trips: 0, total: 0, meadow: 0 });
@@ -91,11 +92,11 @@ function updateBugs(dt) {
       if (b.st === 'fly') { if (b.x < 30) b.heading = lerpAng(b.heading, 0, dt * 2); if (b.x > W - 30) b.heading = lerpAng(b.heading, Math.PI, dt * 2); if (b.y < top + 20) b.heading = lerpAng(b.heading, Math.PI / 2, dt * 2); if (b.y > H - 40) b.heading = lerpAng(b.heading, -Math.PI / 2, dt * 2);
         if (!b.flee && Math.random() < dt * 0.12 && flowers.length) { const f = flowers[Math.floor(Math.random() * flowers.length)]; b.target = f; }
         if (b.target) { const dx = b.target.x - b.x, dy = b.target.y - b.y, d = Math.hypot(dx, dy); b.heading = lerpAng(b.heading, Math.atan2(dy, dx), dt * 3); if (d < 10) { b.st = 'perch'; b.perch = b.target; b.target = null; b.pt = 2 + Math.random() * 3; } } }
-      const spd = (46 + 30 * sp.speed) * k * (b.flee ? 3.2 : 1); b.vx = lerp(b.vx, Math.cos(b.heading) * spd, dt * 3); b.vy = lerp(b.vy, Math.sin(b.heading) * spd, dt * 3) ;
+      const spd = (46 + 30 * sp.speed) * k * (b.flee ? 3.2 : 1) * (0.7 + 0.3 * DF.d.n); b.vx = lerp(b.vx, Math.cos(b.heading) * spd, dt * 3); b.vy = lerp(b.vy, Math.sin(b.heading) * spd, dt * 3) ;
       b.x += b.vx * dt; b.y += b.vy * dt + Math.sin(b.flap * 0.5) * 18 * dt * k; b.ang = lerpAng(b.ang, Math.atan2(b.vy, b.vx) + Math.PI / 2, dt * 6);
       if (sp.rar >= 3 && Math.random() < dt * 20) fx.burst(b.x, b.y, [sp.rar === 4 ? '#ffffff' : sp.c1], 1, 20, { life: 0.6, r: 1.6, g: 10 }); }
     // giật mình
-    for (const N of nets) if (N.on && b.st !== 'caught') { const d = Math.hypot(N.x - b.x, N.y - b.y); if (spooked(d, N.spd, sp.skit) && !b.flee) { b.flee = 0.9; b.st = 'fly'; b.target = null; b.heading = Math.atan2(b.y - N.y, b.x - N.x) + (Math.random() - 0.5) * 0.6; snd.tone(1200, 0.05, { type: 'triangle', vol: 0.04, slide: 1800 }); } } }
+    for (const N of nets) if (N.on && b.st !== 'caught') { const d = Math.hypot(N.x - b.x, N.y - b.y); if (spooked(d * Math.sqrt(DF.d.tol), N.spd, sp.skit) && !b.flee) { b.flee = 0.9; b.st = 'fly'; b.target = null; b.heading = Math.atan2(b.y - N.y, b.x - N.x) + (Math.random() - 0.5) * 0.6; snd.tone(1200, 0.05, { type: 'triangle', vol: 0.04, slide: 1800 }); } } }
   bugs = bugs.filter((b) => !(b.st === 'leave' && (b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60)) && !(b.st === 'caught' && b.ct > 0.9));
 }
 function lerpAng(a, b, t) { let d = ((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI; return a + d * Math.min(1, t); }
@@ -187,6 +188,7 @@ function titleScreen(ctx, W, H) {
   MEADOWS.forEach((M, m) => { const open = seenN() >= M.need, x = land ? mx + m * (bw + 6) : mx + (m % 2) * (bw + 8), yy = land ? y : y + Math.floor(m / 2) * 66;
     if (S.button('m' + m, x, yy, bw, 58, (c, X, Y, w, h, s) => { const cols = ['#7bd389', '#4d9fd6', '#e8902a', '#3a3a8a']; pill('', { color: open ? cols[m] : '#aab' })(c, X, Y, w, h, s); txt(c, open ? nm(M) : '🔒 ' + M.need + T(' loài', ' species'), X + w / 2, Y + h * 0.38, 13.5, '#fff', 'center', 900, w - 10); txt(c, open ? T('Kỷ lục ', 'Best ') + P.best[m] : '', X + w / 2, Y + h * 0.72, 11, 'rgba(255,255,255,.85)', 'center', 700); })) { if (open) startTrip(m, false); else { snd.bad(); Hub.toast(T('Ghi được ' + M.need + ' loài để mở', 'Record ' + M.need + ' species to unlock')); } } });
   y += land ? 70 : 140; const b2 = Math.min(170, (W - 40) / 2 - 6);
+  if (y + 98 <= H - (Hub.safe.b || 0)) DF.row(S, W / 2 - b2 - 4, y + 58, b2 * 2 + 8, 36); else DF.row(S, W - Math.min(300, W * 0.36) - 10 - (Hub.safe.r || 0), 8 + (Hub.safe.t || 0), Math.min(300, W * 0.36), 32);
   if (S.button('book', W / 2 - b2 - 4, y, b2, 50, pill(T('Sổ tay ', 'Journal ') + seenN() + '/' + SPECIES.length, { color: '#c98a00', icon: IC.book, size: 14 }))) { scene = 'book'; jpage = 0; }
   if (S.button('duel', W / 2 + 4, y, b2, 50, pill(T('Đua 2 người', '2 players'), { color: '#ff6fb5', size: 14 }))) startTrip(Math.max(0, MEADOWS.map((M) => seenN() >= M.need).lastIndexOf(true)), true);
   meadow = keepM;
