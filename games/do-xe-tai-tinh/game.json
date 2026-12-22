@@ -3,6 +3,7 @@
   "name_en": "Park Pro",
   "desc": "Thử thách đỗ xe nhìn từ trên cao: 30 bãi đỗ từ dễ đến khó với đỗ thẳng, lùi chuồng, đỗ song song, đỗ chéo, lượn cọc và vào gara. Cảm biến lùi kêu bíp, đổ nón bị trừ sao, đỗ càng ngay ngắn càng nhiều sao. Mua xe mới, đổi màu sơn và thách bạn bè giành một chỗ đỗ duy nhất.",
   "desc_en": "Top-down parking challenge: 30 lots from easy to tricky with bay, reverse, parallel, angled, slalom and garage parking. Sensors beep as you close in, knocked cones cost stars and a neater park earns more. Buy new cars, repaint them and race a friend for the only free spot.",
+  "online": true,
   "cat": "action",
   "tags": [
     "do xe",

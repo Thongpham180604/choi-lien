@@ -1,5 +1,6 @@
 // Đỗ Xe Tài Tình – lái xe nhìn từ trên, đỗ chính xác vào ô: lùi chuồng, song song, ô chéo, gara hẹp, lượn cọc. Cảm biến lùi, 30 màn, 4 mẫu xe, 2 người tranh một chỗ đỗ.
 import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { createOnline, Interp, num, lerpAng } from './net2p.js';
 import { CAR, MODELS, stepCar, corners, obbHit, circleHit, carBox, parkedIn, precision, level, LEVELS, starsFor, KIND_NAME } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -41,13 +42,15 @@ function inputOf(i, humans) {
 }
 // ---------- màn chơi ----------
 let mode = 'menu', G = null;
-function start(n, humans = 1) {
+function start(n, humans = 1, net = false) {
   closeResult(); FX.clear();
   const L = level(n), cars = [];
   for (let i = 0; i < humans; i++) { const M = humans === 2 ? MODELS[0] : curModel(); cars.push({ x: L.start.x, y: L.start.y + (humans === 2 ? (i ? 2.6 : -2.6) : 0), h: L.start.h, v: 0, steer: 0, C: M.C, col: humans === 2 ? (i ? '#3fa9ff' : '#ff4d6d') : PAINTS[P.paint], pi: i, hits: 0, hitCd: 0, parkT: 0, done: false, skids: [], sense: 0, beepT: 0, name: humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You') }); }
-  G = { n, L, cars, humans, t: 0, phase: 'ready', readyT: 1.2, cones: L.cones.map((c) => ({ ...c, vx: 0, vy: 0, down: false, a: 0 })), alarms: [], doneT: 0, di: humans === 1 ? DF.i : 1 };
+  if (net) cars.forEach((c, i) => { c.col = NCOL[i]; c.name = NET.realName(i); c.tag = i === NET.me ? T('Bạn', 'You') : NET.realName(i); c.remote = i !== NET.me; c.pi = c.remote ? 1 : 0; });
+  G = { n, L, cars, humans, net, t: 0, phase: 'ready', readyT: 1.2, cones: L.cones.map((c) => ({ ...c, vx: 0, vy: 0, down: false, a: 0 })), alarms: [], doneT: 0, di: humans === 1 ? DF.i : 1 };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = humans === 2 && ST.portrait && Hub.isTouch;
-  buildTouch(humans); Hub.started();
+  buildTouch(net ? 1 : humans); Hub.started();
+  if (net) { $('back').hidden = true; netI.clear(); netSendT = 0; }
 }
 // w21: độ khó – Dễ: không giới hạn; Thường: giới hạn 3× thời gian chuẩn; Khó: 2× chuẩn & va 3 lần là trượt; Ác mộng: 1.5× chuẩn & va 1 lần là trượt
 const DF = difficulty(), TLIM = [0, 3, 2, 1.5], MAXH = [99, 99, 3, 1];
@@ -66,14 +69,16 @@ function update(dt) {
   for (const c of G.cars) stepOne(c, dt);
   failCheck();
   // xe – xe
-  if (G.cars.length === 2) { const [a, b] = G.cars, A = carBox(a, a.C), B = carBox(b, b.C), h = obbHit(A, B); if (h) { a.x += h.nx * h.depth / 2; a.y += h.ny * h.depth / 2; b.x -= h.nx * h.depth / 2; b.y -= h.ny * h.depth / 2; const rv = Math.abs(a.v) + Math.abs(b.v); a.v *= -0.3; b.v *= -0.3; if (rv > 1 && a.hitCd <= 0) { a.hitCd = b.hitCd = 0.5; crash(a, rv); } } }
+  if (G.net) { netTick(dt); }
+  else if (G.cars.length === 2) { const [a, b] = G.cars, A = carBox(a, a.C), B = carBox(b, b.C), h = obbHit(A, B); if (h) { a.x += h.nx * h.depth / 2; a.y += h.ny * h.depth / 2; b.x -= h.nx * h.depth / 2; b.y -= h.ny * h.depth / 2; const rv = Math.abs(a.v) + Math.abs(b.v); a.v *= -0.3; b.v *= -0.3; if (rv > 1 && a.hitCd <= 0) { a.hitCd = b.hitCd = 0.5; crash(a, rv); } } }
   for (const k of G.cones) { if (!k.vx && !k.vy) continue; k.x += k.vx * dt; k.y += k.vy * dt; const f = Math.exp(-3 * dt); k.vx *= f; k.vy *= f; k.a += dt * 6 * Math.hypot(k.vx, k.vy); if (Math.hypot(k.vx, k.vy) < 0.05) k.vx = k.vy = 0; }
   for (const a of G.alarms) a.t -= dt; G.alarms = G.alarms.filter((a) => a.t > 0);
   if (G.phase === 'done') { G.doneT += dt; if (G.doneT > 1.2 && !G.shown) { G.shown = true; finish(); } }
 }
 function stepOne(c, dt) {
   c.hitCd -= dt;
-  const inp = G.phase === 'play' && !c.done ? (c.auto ? c.auto(c) : inputOf(c.pi, G.humans)) : { steer: 0, gas: 0, rev: 0 };
+  if (c.remote) return netRemote(c);
+  const inp = G.phase === 'play' && !c.done ? (c.auto ? c.auto(c) : inputOf(c.pi, G.net ? 1 : G.humans)) : { steer: 0, gas: 0, rev: 0 };
   const pv = c.v; stepCar(c, inp, dt, c.C);
   // vệt phanh
   if (Math.abs(pv - c.v) > 6 * dt && Math.abs(pv) > 2.5) { const b = carBox(c, c.C), cs = corners(b); c.skids.push([cs[0], cs[3]]); if (c.skids.length > 120) c.skids.shift(); if (!c.skidSnd) { c.skidSnd = 1; sfx.noise(0.25, 0.08, 1800, 2); } } else c.skidSnd = 0;
@@ -102,6 +107,7 @@ function stepOne(c, dt) {
 }
 function crash(c, sp) { c.hits++; FX.shake = Math.min(12, 3 + sp * 2); sfx.crash(Math.min(0.5, 0.15 + sp * 0.06)); sfx.tone(120, 0.2, 'square', 0.1, 60); const [x, y] = toScreen(c.x, c.y); FX.burst(x, y, 10, ['#fff', '#ccd', '#ffd23f'], 120, 0.4, 3); }
 function parkDone(c) {
+  if (G.net) { c.done = true; c.time = G.t; c.v = 0; sfx.win(); FX.flash = 0.25; FX.text(ST.W / 2, ST.H * 0.3, T('ĐÃ ĐỖ!', 'PARKED!'), '#7dffb0', 32 * ST.u, 1.6); netPark(NET.me, c.time, c.hits); return; }
   c.done = true; c.time = G.t; c.prec = precision(c, G.L.spot, c.C); c.v = 0;
   sfx.win(); FX.flash = 0.25; const [x, y] = toScreen(G.L.spot.x, G.L.spot.y); FX.burst(x, y, 40, ['#ffd23f', '#2fd07a', '#fff'], 220, 1, 4, 120);
   FX.text(ST.W / 2, ST.H * 0.3, G.humans === 2 ? c.name + T(' đỗ trước!', ' parked first!') : T('ĐỖ HOÀN HẢO!', 'PARKED!'), '#7dffb0', 32 * ST.u, 1.6);
@@ -226,7 +232,7 @@ function drawCar(c, car) {
   if (car.sense) { const col = ['', '#2fd07a', '#ffd23f', '#ff4d4d'][car.sense]; c.strokeStyle = col; c.lineWidth = 0.12; for (let k = 0; k < car.sense; k++) { const off = 0.4 + k * 0.3; c.beginPath(); c.arc(C.L / 2 - 0.6, 0, 0.6 + off, -0.7, 0.7); c.stroke(); c.beginPath(); c.arc(-C.L / 2 + 0.6, 0, 0.6 + off, Math.PI - 0.7, Math.PI + 0.7); c.stroke(); } }
   c.restore();
   if (car.parkT > 0 && !car.done) { const [x, y] = [b.x, b.y]; c.strokeStyle = '#7dffb0'; c.lineWidth = 0.25; c.beginPath(); c.arc(x, y, 1.3, -Math.PI / 2, -Math.PI / 2 + TAU * car.parkT); c.stroke(); }
-  if (G && G.humans === 2) { c.save(); c.translate(b.x, b.y); if (V.rot) c.rotate(-Math.PI / 2); c.fillStyle = car.col; c.font = '900 0.9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('P' + (car.pi + 1), 0, -1.7); c.restore(); }
+  if (G && G.humans === 2) { c.save(); c.translate(b.x, b.y); if (V.rot) c.rotate(-Math.PI / 2); c.fillStyle = car.col; c.font = '900 0.9px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText(car.tag || 'P' + (car.pi + 1), 0, -1.7); c.restore(); }
 }
 function drawCone(c, k) {
   c.save(); c.translate(k.x, k.y); c.rotate(k.a);
@@ -249,7 +255,7 @@ function hud(c, W, H) {
   if (G.phase === 'ready') txt(c, T('Sẵn sàng…', 'Ready…'), W / 2, H * 0.4, 30 * u, '#fff', 'center', 900);
 }
 // ---------- Menu ----------
-const TABS = [['levels', 'Màn chơi', 'Levels'], ['duo', '2 người', '2 players'], ['garage', 'Gara', 'Garage']];
+const TABS = [['levels', 'Màn chơi', 'Levels'], ['duo', '2 người', '2 players']].concat(Hub.net && Hub.net.supported ? [['net', '🌐 Online', '🌐 Online']] : []).concat([['garage', 'Gara', 'Garage']]);
 function menu() {
   mode = 'menu'; Hub.idle = true; show('menu'); $('back').hidden = true; touchEl.hidden = true;
   $('logo').textContent = T('ĐỖ XE TÀI TÌNH', 'PARK PRO');
@@ -264,6 +270,8 @@ function menu() {
     h += DF.html(T('giới hạn giờ & va chạm', 'time & bump limits'));
   } else if (P.tab === 'duo') {
     h += '<p class="k-note">' + T('Hai xe cùng một bãi, tranh MỘT chỗ đỗ duy nhất – ai đỗ gọn trước thắng! Va chạm thoải mái… nhưng mỗi cú va đều được đếm.', 'Two cars, one lot, ONE free space – whoever parks cleanly first wins! Bump all you like… every hit is counted.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ TRANH CHỖ ĐỖ', '▶ RACE FOR THE SPOT') + '</button></div>';
+  } else if (P.tab === 'net') {
+    h += '<p class="k-note">' + T('Tranh MỘT chỗ đỗ với bạn bè, mỗi người lái xe của mình trên máy mình – ai đỗ gọn trước thắng! Va chạm được, mỗi cú va đều được đếm.', 'Race a friend for ONE free space, each driving on their own device – whoever parks cleanly first wins! Bumps are counted.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="netlobby">🌐 ' + T('TẠO / VÀO PHÒNG', 'CREATE / JOIN ROOM') + '</button></div>';
   } else {
     h += '<div class="k-shop">' + MODELS.map((m) => { const own = P.models.includes(m.id), on = P.model === m.id; return '<div class="k-item"><b>' + carIcon(m, PAINTS[P.paint]) + ' ' + esc(T(m.name, m.name_en)) + '</b>' + (on ? '<button class="k-buy eq" disabled>' + T('Đang lái', 'Driving') + '</button>' : own ? '<button class="k-buy" data-m="' + m.id + '">' + T('Chọn', 'Use') + '</button>' : '<button class="k-buy" data-m="' + m.id + '"' + (P.coins < m.cost ? ' disabled' : '') + '>' + coinSvg + fmt(m.cost) + '</button>') + '<small>' + m.C.L + ' × ' + m.C.W + ' m · ' + T('góc lái ', 'steering ') + Math.round(m.C.maxSteer * 57) + '°</small></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Màu sơn', 'Paint') + '</p><div class="paints">' + PAINTS.map((p, i) => '<button class="pt" data-p="' + i + '" aria-pressed="' + (P.paint === i) + '" style="--c:' + p + '" aria-label="' + T('Màu ', 'Paint ') + (i + 1) + '"></button>').join('') + '</div>';
@@ -277,13 +285,52 @@ $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;
   if (d.lv != null) start(+d.lv);
   else if (d.go === 'duo') start(Math.floor(Math.random() * LEVELS), 2);
+  else if (d.go === 'netlobby') NET.open();
   else if (d.m) { const m = MODELS.find((q) => q.id === d.m); if (!P.models.includes(m.id)) { if (P.coins < m.cost) return; P.coins -= m.cost; P.models.push(m.id); sfx.coin(); if (m.id === 'suv') ach('suv'); } P.model = m.id; P.save(); menu(); }
   else if (d.p != null) { P.paint = +d.p; P.save(); menu(); }
 };
-function toMenu() { closeResult(); FX.clear(); G = null; menu(); }
+function toMenu() { if (G && G.net && NET.playing) NET.leave(true); closeResult(); FX.clear(); G = null; menu(); }
 $('back').onclick = () => { sfx.click(); toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && G) start(G.n, G.humans); });
+Hub.on('restart', () => { if (G && G.net) { if (NET.playing) Hub.toast(T('Đang đấu online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } if (mode === 'play' && G) start(G.n, G.humans); });
+// ---------- [w25] Online: mỗi máy tự lái xe của mình (không trễ), gửi vị trí ~25 lần/giây; xe bạn vẽ theo nội suy.
+// Va chạm xe–xe: mỗi máy chỉ đẩy xe của mình. Ai đỗ xong báo chủ phòng; chủ phòng chọn người đỗ trước (theo đồng hồ chủ phòng).
+const NCOL = ['#ff4d6d', '#3fa9ff'];
+const netI = new Interp(); let netSendT = 0, netWinner = -1;
+const NET = createOnline({
+  title: T('Đỗ Xe Tài Tình', 'Park Pro'), kind: 'rt', colors: NCOL, hud: { pos: 'top', off: 12 },
+  hint: T('Một bãi, MỘT chỗ trống – ai đỗ gọn trước thắng! Bạn lái xe của mình như chơi một người.', 'One lot, ONE free space – park cleanly first to win! You drive your own car like single player.'),
+  onEnter: () => { P.tab = 'net'; P.save(); if (G) { closeResult(); FX.clear(); G = null; } menu(); },
+  onStart: (m) => { netWinner = -1; start(Math.floor(m.rnd() * LEVELS), 2, true); },
+  onMsg: (d) => {
+    if (!G || !G.net) return;
+    if (d.t === 'c') netI.push(+d.at || 0, { x: num(d.x, -20, 60), y: num(d.y, -20, 50), h: num(d.h, -100, 100), v: num(d.v, -20, 20), s: num(d.s, -1, 1), hits: d.k | 0, pt: num(d.p, 0, 1), dn: !!d.d });
+    else if (d.t === 'pk' && NET.host) netPark(NET.them, num(d.time, 0, 9999), d.k | 0);
+  },
+  onEnd: () => { if (G) G.phase = 'done'; G && (G.shown = true); },
+  onOppGone: () => { if (G) { G.phase = 'done'; G.shown = true; } },
+  onExit: () => toMenu()
+});
+function netMine() { return G.cars[NET.me]; }
+function netTick(dt) {
+  const me = netMine(), op = G.cars[NET.them];
+  netSendT -= dt; if (netSendT <= 0 && NET.playing) { netSendT = 0.04; NET.send({ t: 'c', at: +NET.hostNow().toFixed(1), x: +me.x.toFixed(3), y: +me.y.toFixed(3), h: +me.h.toFixed(3), v: +me.v.toFixed(2), s: +(me.steer || 0).toFixed(2), k: me.hits, p: +me.parkT.toFixed(2), d: me.done ? 1 : 0 }); }
+  // xe mình va xe bạn: chỉ đẩy xe mình
+  const A = carBox(me, me.C), B = carBox(op, op.C), h = obbHit(A, B);
+  if (h) { const sg = NET.me === 0 ? 1 : -1; me.x += sg * h.nx * h.depth; me.y += sg * h.ny * h.depth; const rv = Math.abs(me.v) + Math.abs(op.v); me.v *= -0.3; if (rv > 1 && me.hitCd <= 0) { me.hitCd = 0.5; crash(me, rv); } }
+  if (NET.host && G.phase === 'play' && G.t > 180 && netWinner < 0) { netWinner = -2; NET.finish({ win: -1, lines: [T('Hết 3 phút, chưa ai đỗ được', '3 minutes up, nobody parked')] }); }
+}
+function netRemote(c) {
+  const f = netI.at(NET.renderT()); if (!f) return;
+  const a = f.a, b = f.b, k = Math.min(1, f.f);
+  c.x = a.x + (b.x - a.x) * k; c.y = a.y + (b.y - a.y) * k; c.h = lerpAng(a.h, b.h, k); c.v = b.v; c.steer = b.s; c.hits = b.hits; c.parkT = b.pt; c.done = b.dn;
+}
+function netPark(seat, time, hits) {
+  if (!NET.host) { NET.send({ t: 'pk', time, k: hits }); return; }
+  if (netWinner !== -1 || !G) return; netWinner = seat;
+  const cs = G.cars; cs[seat].hits = hits;
+  NET.finish({ win: seat, lines: [NET.realName(seat) + T(' đỗ trước · ', ' parked first · ') + time.toFixed(1) + ' s', T('Va chạm: ', 'Bumps: ') + cs[0].hits + ' – ' + cs[1].hits, T('Màn ', 'Level ') + (G.L.n + 1) + ' · ' + T(KIND_NAME[G.L.kind][0], KIND_NAME[G.L.kind][1])] });
+}
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get G() { return G; }, P, start, menu, ff(n) { for (let i = 0; i < n && G && mode === 'play'; i++) update(1 / 120); }, teleport() { const c = G.cars[0], s = G.L.spot; c.h = s.a + (s.dir === -1 ? Math.PI : 0); c.x = s.x - Math.cos(c.h) * (c.C.wb / 2 - 0.05); c.y = s.y - Math.sin(c.h) * (c.C.wb / 2 - 0.05); c.v = 0; } };
+window.__t = { NET, get mode() { return mode; }, get G() { return G; }, P, start, menu, ff(n) { for (let i = 0; i < n && G && mode === 'play'; i++) update(1 / 120); }, teleport() { const c = G.cars[G.net ? NET.me : 0], s = G.L.spot; c.h = s.a + (s.dir === -1 ? Math.PI : 0); c.x = s.x - Math.cos(c.h) * (c.C.wb / 2 - 0.05); c.y = s.y - Math.sin(c.h) * (c.C.wb / 2 - 0.05); c.v = 0; } };

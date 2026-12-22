@@ -3,6 +3,7 @@
   "name_en": "Bullet Rain Commando",
   "desc": "Bắn súng cuộn ngang dồn dập: chạy, nhảy, ngắm 8 hướng, ném lựu đạn qua 8 nhiệm vụ từ rừng mưa tới hang ổ lõi đen. Mỗi nhiệm vụ kết thúc bằng một trùm khổng lồ. Nhặt 5 loại vũ khí, giải cứu con tin, nâng cấp quân nhu. Chơi 1 người hoặc 2 người hợp sức.",
   "desc_en": "Hard-hitting side-scrolling run-and-gun: run, jump, aim 8 ways and lob grenades through 8 missions from monsoon jungle to the black core lair. Every mission ends with a giant boss. Grab 5 weapon types, rescue hostages and upgrade your armory. Solo or 2-player co-op.",
+  "online": true,
   "cat": "action",
   "cats": ["duo"],
   "tags": ["ban sung", "cuon ngang", "run and gun", "dac nhiem", "trum", "vu khi", "luu dan", "2 nguoi", "hop suc", "co-op", "phieu luu"],

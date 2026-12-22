@@ -1,5 +1,6 @@
 // Bắn Đĩa Bay – đĩa đất sét bay vút qua bầu trời, chạm vào đĩa để bắn (súng 2 viên, tự nạp). Đĩa đôi, đĩa nhỏ, đĩa lăn, đĩa lật; đừng bắn bồ câu!
 import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
+import { createOnline, rng, withRng } from './net2p.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(700);
 const RANGES = 30;
@@ -36,16 +37,20 @@ const clouds = []; for (let i = 0; i < 6; i++) clouds.push({ x: Math.random(), y
 function geo() { const gy = S.H * (S.H > S.W ? 0.72 : 0.78); return { gy, hl: { x: S.W * 0.08, y: gy - 50 }, hr: { x: S.W * 0.92, y: gy - 30 } }; }
 function start(mode, lv = 0) {
   CAR.begin(); P.clear();
-  const pl = mode === 'camp' ? plan(lv) : mode === 'duel' ? plan(8) : plan(0);
+  const duel = mode === 'duel' || mode === 'net';
+  const pl = mode === 'camp' ? plan(lv) : duel ? withRng(mode === 'net' ? rng(netSeed) : null, () => plan(8)) : plan(0);
   // độ khó (w21): đĩa bay nhanh hơn, chùm đạn nhỏ hơn, nhiều đĩa đôi/bồ câu hơn, gió mạnh hơn, nạp đạn lâu hơn ở Khó
-  const D = mode === 'duel' ? { spd: 1, win: 1, n: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = mode === 'duel' ? 1 : DF.i;
+  const D = duel ? { spd: 1, win: 1, n: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = duel ? 1 : DF.i;
   pl.speed *= D.spd; pl.dbl = Math.min(0.85, pl.dbl * D.n + (di >= 2 ? 0.1 : 0)); pl.dove *= D.n; pl.wind *= D.n; if (di >= 2 && !pl.wind && lv >= 4) pl.wind = rand(-0.5, 0.5) * D.n; if (di === 3 && mode === 'camp') pl.need += 1;
   if (mode === 'endless') { pl.pulls = 999; pl.lives = 5 + D.life * 2; }
   if (mode === 'duel') pl.pulls = 16;
+  if (mode === 'net') pl.pulls = 10;
   G = { mode, lv, pl, t: 0, intro: 1.3, over: false, discs: [], shells: 2, reload: 0, pull: 0, wait: 1.0, hits: 0, misses: 0, score: 0, shots: 0, combo: 0, best: 0, round: [], turn: 0, ps: [0, 0], pmiss: 0, lives: mode === 'endless' ? pl.lives : 5, recoil: 0, flashT: 0, D, di };
+  if (mode === 'net') G.rng = rng(netSeed ^ 0x5bd1e995);
   scene = 'play'; res = null; S.nav = false; Hub.started(); aim.x = S.W / 2; aim.y = S.H * 0.4; aim.on = !Hub.isTouch;
 }
-function launch() {
+function launch() { return withRng(G.rng, launch0); }
+function launch0() {
   const pl = G.pl, g = geo();
   const sp = (G.mode === 'endless' ? (1 + G.pull * 0.012 * G.D.ramp) * G.D.spd : pl.speed);
   if (G.mode === 'endless') { pl.types = Object.keys(DISC).filter((k) => DISC[k].from <= G.pull / 4 && k !== 'gold' && k !== 'dove'); pl.dbl = Math.min(0.8, G.pull * 0.012 * G.D.ramp); pl.dove = G.pull > 20 ? 0.12 * G.D.n : 0; }
@@ -67,7 +72,7 @@ function shoot(x, y) {
   if (G.reload > 0 || G.shells <= 0) { tone(900, 0.03, 'square', 0.08); return; }
   G.shells--; G.shots++; G.recoil = 1; G.flashT = 0.08;
   noise(0.3, 0.9, { f: 1200, to: 200, type: 'lowpass' }); tone(70, 0.25, 'sine', 0.5, 40); shake(S, 0.35); Hub.vibrate(20);
-  const R = GUNS[gun][3] * Math.sqrt(G.D.win);
+  const R = GUNS[G.mode === 'net' ? 0 : gun][3] * Math.sqrt(G.D.win);
   let any = false;
   for (const d of G.discs) {
     if (d.hit || d.gone) continue;
@@ -96,12 +101,13 @@ function discGone(d) {
 }
 function nextRound() {
   if (G.mode === 'duel' && G.pull >= G.pl.pulls) return end();
-  if (G.mode === 'camp' && G.pull >= G.pl.pulls) return end();
+  if ((G.mode === 'camp' || G.mode === 'net') && G.pull >= G.pl.pulls) return end();
   if (G.mode === 'duel') { G.turn = G.pull % 2; G.turnMsg = 1.2; }
   G.wait = rand(0.6, 1.2); G.shells = 2; G.reload = 0;
 }
 function end() {
   if (G.over) return; G.over = true;
+  if (G.mode === 'net') { NET.prog({ s: G.hits, p: G.pull }); NET.done({ s: G.hits, p: G.score }); return; }
   const g0 = G;
   setTimeout(() => {
     if (G !== g0) return;
@@ -138,6 +144,7 @@ function update(dt) {
   if (G.intro > 0) { G.intro -= dt; return; }
   if (G.over) return;
   G.t += dt;
+  if (G.mode === 'net') NET.prog({ s: G.hits, p: G.pull });
   if (G.reload > 0) { G.reload -= dt; if (G.reload <= 0) { G.shells = 2; tone(600, 0.05, 'square', 0.1); tone(800, 0.05, 'square', 0.1, null, 0.08); } }
   const g = geo(), wind = G.pl.wind * 60;
   for (const d of G.discs) {
@@ -214,7 +221,8 @@ function render() {
   barrel(); crosshair();
   // HUD
   S.rr(64, 12, S.W - 76, 44, 14, 'rgba(10,20,40,.6)');
-  if (G.mode === 'duel') { S.text(T('Xạ thủ ', 'Shooter ') + (G.turn + 1), 80, 34, { size: 15, align: 'left', color: G.turn ? '#8fd0ff' : '#ffb38a' }); S.text(G.ps[0] + ' – ' + G.ps[1], S.W - 22, 34, { size: 20, align: 'right' }); S.text(T('Lượt ', 'Pull ') + Math.min(G.pull, G.pl.pulls) + '/' + G.pl.pulls, S.W / 2 + 20, 34, { size: 13, color: 'rgba(255,255,255,.8)' }); }
+  if (G.mode === 'net') { const o = NET.opp || {}; S.text(T('Bạn ', 'You ') + G.hits, 80, 26, { size: 15, align: 'left', color: NET.color(NET.me) }); S.text(NET.realName(NET.them) + ' ' + (o.s | 0), 80, 44, { size: 12, align: 'left', color: NET.color(NET.them), maxW: S.W * 0.32 - 70 }); S.text(T('Lượt ', 'Pull ') + Math.min(G.pull, G.pl.pulls) + '/' + G.pl.pulls, S.W / 2 + 20, 34, { size: 13, color: 'rgba(255,255,255,.8)' }); S.text(fmt(G.score), S.W - 22, 34, { size: 20, align: 'right' }); }
+  else if (G.mode === 'duel') { S.text(T('Xạ thủ ', 'Shooter ') + (G.turn + 1), 80, 34, { size: 15, align: 'left', color: G.turn ? '#8fd0ff' : '#ffb38a' }); S.text(G.ps[0] + ' – ' + G.ps[1], S.W - 22, 34, { size: 20, align: 'right' }); S.text(T('Lượt ', 'Pull ') + Math.min(G.pull, G.pl.pulls) + '/' + G.pl.pulls, S.W / 2 + 20, 34, { size: 13, color: 'rgba(255,255,255,.8)' }); }
   else {
     S.text(fmt(G.score), S.W - 22, 34, { size: 20, align: 'right' });
     if (G.mode === 'camp') { S.text(G.hits + '/' + G.pl.need, 80, 34, { size: 17, align: 'left', color: G.hits >= G.pl.need ? '#9fffcf' : '#fff' }); S.text(T('Lượt ', 'Pull ') + Math.min(G.pull, G.pl.pulls) + '/' + G.pl.pulls, S.W / 2 + 10, 34, { size: 13, color: 'rgba(255,255,255,.8)' }); }
@@ -226,8 +234,8 @@ function render() {
   if (G.reload > 0) S.text(T('Nạp đạn…', 'Reloading…'), S.W - 46, S.H - 74, { size: 12, color: '#fff', stroke: 'rgba(0,0,0,.5)' });
   if (G.pl.wind && G.mode === 'camp') S.text(T('Gió ', 'Wind ') + (G.pl.wind > 0 ? '→' : '←') + ' ' + Math.max(1, Math.abs(Math.round(G.pl.wind * 10))), 80, 72, { size: 12, align: 'left', color: '#fff', stroke: 'rgba(0,0,0,.4)' });
   if (G.turnMsg) S.text(T('Lượt xạ thủ ', 'Shooter ') + (G.turn + 1), S.W / 2, S.H * 0.3, { size: 26, color: G.turn ? '#8fd0ff' : '#ffb38a', stroke: 'rgba(0,0,0,.5)' });
-  if (scene === 'play' && !G.over) S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#34495e', icon: icons.home, focus: false, on: toMenu });
-  if (G.intro > 0) { S.text(G.mode === 'camp' ? T('Trường bắn ', 'Range ') + (G.lv + 1) : G.mode === 'duel' ? T('Thi bắn đĩa!', 'Shoot-off!') : T('Bắn đến hết', 'Survival'), S.W / 2, S.H * 0.3, { size: 34, color: '#fff', stroke: '#1d3557' }); S.text(Hub.isTouch ? T('Chạm thẳng vào đĩa để bắn', 'Tap right on a clay to shoot') : T('Nhấp vào đĩa · phím mũi tên + Space cũng được', 'Click a clay · arrows + Space also work'), S.W / 2, S.H * 0.3 + 34, { size: 13, color: '#fff', stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); }
+  if (scene === 'play' && !G.over && G.mode !== 'net') S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#34495e', icon: icons.home, focus: false, on: toMenu });
+  if (G.intro > 0) { S.text(G.mode === 'camp' ? T('Trường bắn ', 'Range ') + (G.lv + 1) : G.mode === 'duel' || G.mode === 'net' ? T('Thi bắn đĩa!', 'Shoot-off!') : T('Bắn đến hết', 'Survival'), S.W / 2, S.H * 0.3, { size: 34, color: '#fff', stroke: '#1d3557' }); S.text(Hub.isTouch ? T('Chạm thẳng vào đĩa để bắn', 'Tap right on a clay to shoot') : T('Nhấp vào đĩa · phím mũi tên + Space cũng được', 'Click a clay · arrows + Space also work'), S.W / 2, S.H * 0.3 + 34, { size: 13, color: '#fff', stroke: 'rgba(0,0,0,.6)', maxW: S.W - 30 }); }
   if (scene === 'result' && res) resultCard(S, res, resT);
 }
 function menu() {
@@ -239,7 +247,7 @@ function menu() {
   S.text(T('BẮN ĐĨA', 'SKEET'), lcx, wide ? 56 : 46, { size: wide ? 46 : 38, color: '#fff', stroke: '#c8451a', sw: 9 });
   S.text(T('BAY', 'RANGE'), lcx, wide ? 98 : 84, { size: wide ? 28 : 24, color: '#ffd166', stroke: '#1d3557', sw: 6 });
   let y = wide ? 26 : 108;
-  const tabs = [['camp', 'Trường bắn', 'Ranges'], ['endless', 'Sinh tồn', 'Survival'], ['duel', '2 người', '2 players']], tw = (col - 12) / 3;
+  const tabs = [['camp', 'Trường bắn', 'Ranges'], ['endless', 'Sinh tồn', 'Survival'], ['duel', '2 người', '2 players']].concat(NET.supported ? [['net', '🌐 Online', '🌐 Online']] : []), tw = (col - 6 * (tabs.length - 1)) / tabs.length;
   tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: 14, color: tab === id ? '#e76f51' : '#34495e', on: () => { tab = id; Hub.set('tab', id); } }));
   y += 54; const bottom = S.H - 16;
   if (tab === 'camp') {
@@ -264,6 +272,10 @@ function menu() {
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#e76f51' });
     DF.btn(S, rx, bottom - 54, col * 0.36, 52);
     S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#e76f51', def: true, icon: icons.play, on: () => start('endless') });
+  } else if (tab === 'net') {
+    S.panel(rx, y, col, 150, { fill: 'rgba(10,20,40,.85)' });
+    [T('Thi bắn với bạn bè, mỗi người', 'Shoot-off with a friend, each on'), T('một máy, bắn cùng lúc.', 'their own device, at the same time.'), T('Cùng 10 lượt đĩa giống hệt nhau.', 'The same 10 pulls for both.'), T('Vỡ nhiều đĩa hơn thì thắng!', 'Most clays broken wins!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
+    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Tạo / vào phòng', 'Create / join room'), color: '#3a7bd5', def: true, icon: icons.play, on: () => NET.open() });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(10,20,40,.85)' });
     [T('Hai xạ thủ thay phiên bắn,', 'Two shooters take turns,'), T('mỗi người 8 lượt ném đĩa.', '8 pulls each.'), T('Bên dưới ghi tên người đang bắn.', 'The HUD shows whose turn it is.'), T('Vỡ nhiều đĩa hơn thì thắng!', 'Most clays broken wins!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
@@ -279,8 +291,22 @@ S.handlers.move = (x, y) => { aim.x = x; aim.y = y; aim.on = true; };
 S.handlers.hover = (x, y) => { aim.x = x; aim.y = y; aim.on = true; };
 S.handlers.key = (c) => { if (['Space', 'Enter', 'KeyF', 'KeyJ'].includes(c)) shoot(aim.x, aim.y); };
 S.handlers.pad = (a) => { if (a === 'a') shoot(aim.x, aim.y); const d = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[a]; if (d) { aim.on = true; aim.x = clamp(aim.x + d[0] * 36, 0, S.W); aim.y = clamp(aim.y + d[1] * 36, 0, S.H); } };
-Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
+Hub.on('restart', () => { if (NET.active) { if (NET.playing) Hub.toast(T('Đang thi online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } if (G) start(G.mode, G.lv); else if (tab !== 'net') start(tab, sel); });
+// ---------- [w25] Online: hai xạ thủ bắn cùng lúc trên máy mình, cùng 10 lượt đĩa (cùng hạt giống); gửi số đĩa vỡ cho bên kia ----------
+let netSeed = 1;
+const NET = createOnline({
+  title: T('Bắn Đĩa Bay', 'Skeet Range'), kind: 'race', colors: ['#ffb38a', '#8fd0ff'], hud: { pos: 'bottom', off: 4 },
+  hint: T('Cùng 10 lượt đĩa giống hệt nhau. Vỡ nhiều đĩa hơn thắng (bằng nhau thì so điểm).', 'The same 10 pulls for both. Most clays wins (ties go to points).'),
+  oppText: (p) => (p.done ? T('xong', 'done') + ' · ' : '') + (p.s | 0) + T(' đĩa', ' clays') + (p.done ? '' : ' · ' + T('lượt ', 'pull ') + (p.p | 0) + '/10'),
+  judge: (a, b) => { const sa = (a.s | 0) * 100000 + (a.p | 0), sb = (b.s | 0) * 100000 + (b.p | 0); return { win: sa === sb ? -1 : sa > sb ? 0 : 1, lines: [(a.s | 0) + ' – ' + (b.s | 0) + T(' đĩa', ' clays'), T('Điểm: ', 'Points: ') + fmt(a.p | 0) + ' – ' + fmt(b.p | 0)] }; },
+  onEnter: () => { tab = 'net'; if (scene !== 'menu') toMenu(); },
+  onStart: (m) => { netSeed = m.seed; start('net'); },
+  onBack: () => { if (G && G.mode === 'net') NET.prog({ s: G.hits, p: G.pull }); },
+  onEnd: () => { if (G) G.over = true; },
+  onOppGone: () => { if (G) G.over = true; },
+  onExit: () => toMenu()
+});
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, shoot, toMenu, L, win() { if (G) { G.hits = G.pl.need + 3; end(); } } };
+window.__t = { get scene() { return scene; }, get G() { return G; }, start, shoot, toMenu, L, NET, win() { if (G) { G.hits = G.pl.need + 3; end(); } } };
 if (window.__t) window.__t.DF = DF;

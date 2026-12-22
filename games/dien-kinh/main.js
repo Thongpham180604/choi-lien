@@ -1,5 +1,6 @@
 // Đại Hội Điền Kinh – 5 môn: 100 m, 110 m rào, nhảy xa, ném lao, nhảy cao. Bấm luân phiên để chạy, canh nút hành động. Đại hội 3 cấp, từng môn, 2 người.
 import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { createOnline, rng, num } from './net2p.js';
 import { EVENTS, points, tierOf, longJump, javelin, highJump, tapSpeed, HURDLES, CHAMPS, aiMark } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -54,20 +55,21 @@ function startMeet(kind, opt = {}) {
   closeResult();
   const humans = kind === 'duo' ? 2 : 1, lvl = kind === 'champ' ? CHAMPS[opt.lvl || 0] : CHAMPS[1];
   const ath = [];
-  for (let i = 0; i < humans; i++) ath.push({ name: humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You'), col: COLS[i], human: true, pi: i, marks: {}, pts: 0 });
-  const nAI = kind === 'single' ? 3 : humans === 2 ? 2 : 3;
+  for (let i = 0; i < humans; i++) ath.push({ name: humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You'), col: kind === 'net' ? NCOL[NET.me] : COLS[i], human: true, pi: i, marks: {}, pts: 0 });
+  if (kind === 'net') ath.push({ name: NET.realName(NET.them), col: NCOL[NET.them], human: false, net: true, marks: {}, pts: 0 });
+  const nAI = kind === 'net' ? 0 : kind === 'single' ? 3 : humans === 2 ? 2 : 3;
   const r = seeded(Date.now() & 0xffff);
   for (let k = 0; k < nAI; k++) ath.push({ name: RIV[(k * 3 + (opt.lvl || 0)) % RIV.length], col: COLS[2 + k], human: false, sk: clamp((lvl.skill + (r() - 0.5) * 0.18 - k * 0.03) * (1 + (DF.d.ai - 1) * 1.2) + (DF.i === 3 ? 0.04 : 0), 0.2, 1), marks: {}, pts: 0 });
   meet = { kind, lvl: opt.lvl || 0, events: kind === 'single' ? [EVENTS[opt.ev].id] : EVENTS.map((e) => e.id), ei: 0, ath, humans, over: false };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = false;
   buildTouch(humans);
-  startEvent();
+  if (kind === 'net') netEvent(); else startEvent();
   Hub.started();
 }
 function startEvent() {
   const id = meet.events[meet.ei], E = EVENTS.find((e) => e.id === id);
   const humans = meet.ath.filter((a) => a.human);
-  if (id === 'sprint' || id === 'hurdles') ev = { id, E, kind: 'run', dist: id === 'sprint' ? 100 : 110, t: -1, phase: 'marks', gunT: rand(1.0, 2.2), runners: meet.ath.map((a, lane) => ({ a, lane, x: 0, v: 0, fs: 0, done: false, time: 0, air: 0, knocked: 0, react: null, ph: rand(0, 6), dq: false, vmax: a.human ? 0 : 0 })), hurdles: id === 'hurdles' ? HURDLES.map((x) => ({ x, down: [] })) : [], camX: 0 };
+  if (id === 'sprint' || id === 'hurdles') ev = { id, E, kind: 'run', dist: id === 'sprint' ? 100 : 110, t: -1, phase: 'marks', gunT: meet.kind === 'net' ? 1.0 + 1.2 * meet.rnd() : rand(1.0, 2.2), runners: meet.ath.map((a, lane) => ({ a, lane, x: 0, v: 0, fs: 0, done: false, time: 0, air: 0, knocked: 0, react: null, ph: rand(0, 6), dq: false, vmax: a.human ? 0 : 0 })), hurdles: id === 'hurdles' ? HURDLES.map((x) => ({ x, down: [] })) : [], camX: 0 };
   else ev = { id, E, kind: 'field', queue: humans.flatMap((h) => id === 'high' ? [h] : [h, h]), qi: 0, best: {}, bar: 1.8, fails: 0, att: null, camX: -20 };
   if (ev.kind === 'run') { for (const r of ev.runners) if (!r.a.human) { const m = aiMark(id, r.a.sk); r.target = m; r.vmax = ev.dist / Math.max(6, m - 1.05); } }
   else nextAttempt();
@@ -81,11 +83,11 @@ function nextAttempt() {
   ev.att = { who, x: id === 'long' ? -40 : id === 'jav' ? -30 : -14, v: 0, phase: 'ready', t: 0, ph: 0, ang: 0, y: 0, vy: 0, res: null, foul: false };
   pl.forEach((p) => { p.taps = []; p.actHit = false; });
 }
-const upF = (k) => 1 + (P.up[k] || 0) * 0.02;
+const upF = (k) => (meet && meet.kind === 'net' ? 1 : 1 + (P.up[k] || 0) * 0.02); // online: không tính tập luyện cho công bằng
 function update(dt) {
   tAll += dt; FX.update(dt); pollPadsIn();
   if (mode !== 'play' || !ev) { demoStep(dt); return; }
-  if (ev.kind === 'run') stepRun(dt); else stepField(dt);
+  if (ev.kind === 'run') stepRun(dt); else if (!ev.fin) stepField(dt);
   pl.forEach((p) => { p.actHit = false; p.tapHit = false; });
 }
 // ---------- Môn chạy ----------
@@ -105,6 +107,9 @@ function stepRun(dt) {
       const tgt = tapSpeed(rate(i), 11.2 * upF('shoe'));
       r.v += clamp(tgt - r.v, -3 * dt, 5.5 * dt);
       if (e.id === 'hurdles' && pl[i].actHit && r.air <= 0) { r.air = 0.52; sfx.whoosh(0.12); }
+    } else if (r.a.net) { // đối thủ online: vị trí theo tin nhận được (nội suy nhẹ)
+      const o = netRun[meet.ei]; if (o) { r.x += (o.x + o.v * Math.min(0.3, (performance.now() - o.at) / 1000) - r.x) * Math.min(1, dt * 10); r.v = o.v; r.air = o.air; if (o.done && !r.done) { r.done = true; r.time = o.time; } if (o.dq) r.dq = true; }
+      r.ph += r.v * dt * 1.4; continue;
     } else {
       if (e.phase !== 'go') continue;
       const tt = e.t - 0.16; r.v = tt > 0 ? r.vmax * (1 - Math.exp(-tt / 0.9)) : 0;
@@ -115,6 +120,7 @@ function stepRun(dt) {
     for (const h of e.hurdles) if (px < h.x && r.x >= h.x && r.air < 0.08 || (px < h.x && r.x >= h.x && r.air > 0.44)) { if (!h.down.includes(r.lane)) { h.down.push(r.lane); r.knocked++; if (r.a.human) { r.v *= 0.6; sfx.thud(0.3); FX.shake = 6; } } }
     if (r.x >= e.dist && !r.done) { r.done = true; r.time = +(e.t - (e.t - (r.x - e.dist) / Math.max(1, r.v)) * 0 - (r.x - e.dist) / Math.max(1, r.v)).toFixed(2); if (r.a.human) sfx.chord([660, 880], 0.2, 'square', 0.08); }
   }
+  if (meet.kind === 'net' && NET.playing) { const me = e.runners[0]; netRunT -= dt; if (netRunT <= 0 || (me.done && !me.sentDone)) { netRunT = 0.07; if (me.done) me.sentDone = true; NET.send({ t: 'rx', i: meet.ei, x: +me.x.toFixed(2), v: +me.v.toFixed(2), air: +Math.max(0, me.air).toFixed(2), done: me.done ? 1 : 0, dq: me.dq ? 1 : 0, time: me.time || 0 }); } }
   // AI dùng đúng thời gian mục tiêu
   const lead = Math.max(...e.runners.filter((r) => r.a.human).map((r) => r.x));
   e.camX = lerp(e.camX, Math.max(...e.runners.map((r) => r.x)) * 0.5 + lead * 0.5, Math.min(1, dt * 3));
@@ -185,7 +191,14 @@ function landFx(x) { sfx.noise(0.3, 0.3, 700, 0.6); sfx.cheer(0.15); FX.shake = 
 // ---------- Kết thúc môn ----------
 async function finishEvent() {
   const e = ev, id = e.id, E = e.E;
-  for (const a of meet.ath) { if (!a.human) a.marks[id] = aiMark(id, a.sk); if (a.marks[id] == null) a.marks[id] = 0; a.pts += points(id, a.marks[id]); }
+  if (!e || e.fin) return; e.fin = true;
+  if (meet.kind === 'net') { // gửi thành tích của mình, chờ thành tích đối thủ
+    const mine = meet.ath[0].marks[id] || 0, opp = meet.ath[1], ei = meet.ei; sentMarks[ei] = mine; NET.send({ t: 'mk', i: ei, m: mine });
+    if (netMarks[ei] == null) { NET.say(T('Chờ ', 'Waiting for ') + opp.name + '…'); await new Promise((res) => { netWait = res; }); NET.say(''); }
+    if (!meet || meet.kind !== 'net' || ev !== e) return;
+    opp.marks[id] = netMarks[ei] || 0;
+  }
+  for (const a of meet.ath) { if (!a.human && !a.net) a.marks[id] = aiMark(id, a.sk); if (a.marks[id] == null) a.marks[id] = 0; a.pts += points(id, a.marks[id]); }
   ev = null;
   const humans = meet.ath.filter((a) => a.human);
   for (const h of humans) {
@@ -207,12 +220,13 @@ async function finishEvent() {
     return res === 'again' ? startMeet('single', { ev: P.ev }) : toMenu();
   }
   const res = await result({ kicker: evName(E) + ' · ' + T('Môn ', 'Event ') + meet.ei + '/' + meet.events.length, title: T('Kết quả', 'Results'), rows, buttons: [{ id: 'go', label: last ? T('Tổng kết ▶', 'Final standings ▶') : T('Môn tiếp: ', 'Next: ') + evName(EVENTS.find((q) => q.id === meet.events[meet.ei])) + ' ▶', primary: true }, { id: 'menu', label: 'Menu' }] });
-  if (res !== 'go') return toMenu();
-  if (!last) return startEvent();
+  if (res !== 'go') { if (meet && meet.kind === 'net') NET.leave(); return toMenu(); }
+  if (!last) return meet.kind === 'net' ? netEvent() : startEvent();
   return finishMeet();
 }
 async function finishMeet() {
   meet.over = true;
+  if (meet.kind === 'net') { const a = meet.ath; NET.done({ s: a[0].pts, m: EVENTS.map((q) => a[0].marks[q.id] || 0) }); return; }
   const order = meet.ath.slice().sort((a, b) => b.pts - a.pts), humans = meet.ath.filter((a) => a.human);
   const rows = order.map((a, k) => [(k + 1) + '. ' + a.name + (a.human ? ' ★' : ''), fmt(a.pts) + T(' điểm', ' pts')]);
   if (meet.kind === 'duo') {
@@ -312,7 +326,7 @@ function drawTrack(c, W, H, ppm, X, gy) {
     c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(x, y, ppm * 0.35, ppm * 0.08, 0, 0, TAU); c.fill();
     const pose = e.phase === 'marks' ? 'crouch' : e.phase === 'set' ? 'set' : r.dq ? 'idle' : r.air > 0 ? 'hurdle' : r.v < 0.5 && !r.done ? 'set' : r.done && r.v < 1 ? 'idle' : 'run';
     drawAthlete(c, x, y - airH, ppm, r.a.col, pose, r.ph);
-    if (r.a.human) txt(c, r.a.name, x, y - ppm * 2.1 - airH, 12, r.a.col, 'center', 900);
+    if (r.a.human || r.a.net) txt(c, r.a.name, x, y - ppm * 2.1 - airH, 12, r.a.col, 'center', 900);
   }
 }
 function fieldCam() { const a = ev.att; if (!a) return ev.camX; const id = ev.id; let t = a.x; if (id === 'jav' && a.jx != null && (a.phase === 'air' || a.phase === 'land')) t = a.jx - 6; ev.camX = lerp(ev.camX, t, 0.08); return ev.camX; }
@@ -389,7 +403,7 @@ function angleGauge(c, x, y, r, ang, zone) {
   txt(c, Math.round(ang) + '°', -r + 10, 8, 14, '#fff', 'left', 900); c.restore();
 }
 // ---------- Menu ----------
-const TABS = [['champ', 'Đại hội', 'Championship'], ['single', 'Từng môn', 'Single event'], ['duo', '2 người', '2 players'], ['shop', 'Tập luyện', 'Training']];
+const TABS = [['champ', 'Đại hội', 'Championship'], ['single', 'Từng môn', 'Single event'], ['duo', '2 người', '2 players']].concat(Hub.net && Hub.net.supported ? [['net', '🌐 Online', '🌐 Online']] : []).concat([['shop', 'Tập luyện', 'Training']]);
 const champOpen = (l) => l === 0 || P.champ[l - 1] === 1;
 function menu() {
   mode = 'menu'; Hub.idle = true; show('menu'); $('back').hidden = true; touchEl.hidden = true;
@@ -406,6 +420,8 @@ function menu() {
   } else if (P.tab === 'single' || P.tab === 'duo') {
     if (P.tab === 'single') h += '<div class="k-grid">' + EVENTS.map((e, i) => '<button class="k-card" data-ev="' + i + '" aria-pressed="' + (i === P.ev) + '"><span class="k-n">' + T('MÔN ', 'EVENT ') + (i + 1) + '</span><b>' + esc(evName(e)) + '</b><small>' + T('Kỷ lục ', 'Record ') + (P.rec[e.id] != null ? fmtMark(e.id, P.rec[e.id]) : '–') + '</small>' + starsHtml(P.tier[e.id] || 0) + '</button>').join('') + '</div><div class="k-row k-gorow"><button class="k-go" data-go="single">' + T('▶ THI ĐẤU', '▶ COMPETE') + '</button></div>';
     else h += '<p class="k-note">' + T('Hai người cùng chạy song song ở môn chạy, thay phiên ở môn nhảy & ném. Tổng điểm 5 môn quyết định!', 'Race side by side in the sprints, take turns in jumps and throws. 5-event total decides!') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ SO TÀI', '▶ COMPETE') + '</button></div>';
+  } else if (P.tab === 'net') {
+    h += '<p class="k-note">' + T('Thi 5 môn với bạn bè, mỗi người một máy: chạy song song cùng lúc ở 100 m và 110 m rào, thi nhảy & ném cùng lúc. Tổng điểm 5 môn quyết định! (Online không tính điểm tập luyện.)', 'Five events against a friend, each on their own device: race side by side in the sprints, jump and throw at the same time. 5-event total decides! (Training bonuses are off online.)') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="netlobby">🌐 ' + T('TẠO / VÀO PHÒNG', 'CREATE / JOIN ROOM') + '</button></div>';
   } else {
     h += '<div class="k-shop">' + UPG.map((u) => { const lv = P.up[u.id] || 0, cost = upCost(u, lv); return '<div class="k-item"><b>' + esc(T(u.name, u.name_en)) + '</b>' + (lv >= 5 ? '<button class="k-buy eq" disabled>MAX</button>' : '<button class="k-buy" data-up="' + u.id + '"' + (P.coins < cost ? ' disabled' : '') + '>' + coinSvg + fmt(cost) + '</button>') + '<div class="k-lvl">' + [0, 1, 2, 3, 4].map((i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><small>' + esc(T(u.d, u.d_en)) + '</small></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Mốc huy chương', 'Medal marks') + '</p><div class="k-achs">' + EVENTS.map((e) => '<div class="k-ach on"><span>' + ['🏃', '🚧', '🦘', '🎯', '⬆️'][EVENTS.indexOf(e)] + '</span><div><b>' + esc(evName(e)) + '</b><small>🥉 ' + fmtMark(e.id, e.tiers[0]) + ' · 🥈 ' + fmtMark(e.id, e.tiers[1]) + ' · 🥇 ' + fmtMark(e.id, e.tiers[2]) + '</small></div></div>').join('') + '</div>';
@@ -422,12 +438,41 @@ $('panel').onclick = (e) => {
   else if (d.ev != null) { P.ev = +d.ev; P.save(); menu(); }
   else if (d.go === 'single') startMeet('single', { ev: P.ev });
   else if (d.go === 'duo') startMeet('duo');
+  else if (d.go === 'netlobby') NET.open();
   else if (d.up) { const u = UPG.find((q) => q.id === d.up), lv = P.up[u.id] || 0, cost = upCost(u, lv); if (P.coins >= cost && lv < 5) { P.coins -= cost; P.up[u.id] = lv + 1; P.save(); sfx.coin(); menu(); } }
 };
-function toMenu() { meet = null; ev = null; closeResult(); FX.clear(); menu(); }
+function toMenu() { if (meet && meet.kind === 'net' && NET.playing) NET.leave(true); meet = null; ev = null; closeResult(); FX.clear(); NET.say(''); if (netWait) { const w = netWait; netWait = null; w(); } menu(); }
 $('back').onclick = () => { sfx.click(); toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && meet) { closeResult(); const m = meet; startMeet(m.kind, { lvl: m.lvl, ev: P.ev }); } });
+// ---------- [w25] Online: mỗi người một máy, thi từng môn cùng lúc (chờ nhau đầu mỗi môn), chạy song song thấy đối thủ trên làn bên ----------
+const NCOL = ['#ff5d73', '#3fa9ff'];
+let netRun = {}, netMarks = {}, netEvs = -1, netWait = null, netGate = null, netRunT = 0;
+const NET = createOnline({
+  title: T('Đại Hội Điền Kinh', 'Track Day'), kind: 'race', colors: NCOL, hud: { pos: 'top', off: 4 },
+  hint: T('5 môn: 100 m, 110 m rào, nhảy xa, ném lao, nhảy cao. Tổng điểm cao hơn thắng.', '5 events: 100 m, 110 m hurdles, long jump, javelin, high jump. Higher total wins.'),
+  oppText: (p) => (p.e != null ? T('môn ', 'event ') + (p.e + 1) + '/5 · ' : '') + fmt(p.s | 0) + T(' điểm', ' pts'),
+  judge: (a, b) => ({ win: (a.s | 0) === (b.s | 0) ? -1 : (a.s | 0) > (b.s | 0) ? 0 : 1, lines: [fmt(a.s | 0) + ' – ' + fmt(b.s | 0) + T(' điểm', ' pts')].concat(EVENTS.map((q, k) => evName(q) + ': ' + fmtMark(q.id, (a.m || [])[k] || 0) + ' – ' + fmtMark(q.id, (b.m || [])[k] || 0))) }),
+  onEnter: () => { P.tab = 'net'; P.save(); if (mode === 'play') { meet = null; ev = null; closeResult(); FX.clear(); } menu(); },
+  onStart: (m) => { netRun = {}; netMarks = {}; netEvs = -1; netWait = null; netGate = null; startMeet('net'); meet.rnd = m.rnd; },
+  onMsg: (d) => {
+    if (d.t === 'rx') netRun[d.i | 0] = { x: num(d.x, 0, 200), v: num(d.v, 0, 20), air: num(d.air, 0, 1), done: !!d.done, dq: !!d.dq, time: num(d.time, 0, 99), at: performance.now() };
+    else if (d.t === 'mk') { netMarks[d.i | 0] = num(d.m, 0, 999); if (netWait && meet && netMarks[meet.ei] != null) { const w = netWait; netWait = null; w(); } }
+    else if (d.t === 'ev') { netEvs = Math.max(netEvs, d.i | 0); if (netGate && meet && netEvs >= meet.ei) { const g = netGate; netGate = null; g(); } }
+  },
+  onBack: () => { if (meet && meet.kind === 'net') { NET.send({ t: 'ev', i: meet.ei }); for (const k in sentMarks) NET.send({ t: 'mk', i: +k, m: sentMarks[k] }); } },
+  onEnd: () => { NET.say(''); if (mode === 'play') { meet = null; ev = null; closeResult(); } },
+  onOppGone: () => { NET.say(''); closeResult(); if (netWait) { const w = netWait; netWait = null; w(); } },
+  onExit: () => { toMenu(); }
+});
+const sentMarks = {};
+// đầu mỗi môn: báo đã sẵn sàng rồi chờ đối thủ tới cùng môn
+async function netEvent() {
+  const i = meet.ei; NET.send({ t: 'ev', i }); NET.prog({ e: i, s: meet.ath[0].pts });
+  if (netEvs < i) { ev = null; NET.say(T('Chờ ', 'Waiting for ') + meet.ath[1].name + '…'); await new Promise((res) => { netGate = res; }); NET.say(''); }
+  if (!meet || meet.kind !== 'net' || meet.ei !== i || !NET.playing) return;
+  startEvent();
+}
+Hub.on('restart', () => { if (meet && meet.kind === 'net') { Hub.toast(T('Đang thi online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } if (mode === 'play' && meet) { closeResult(); const m = meet; startMeet(m.kind, { lvl: m.lvl, ev: P.ev }); } });
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get ev() { return ev; }, get meet() { return meet; }, P, startMeet, tap, action, menu };
+window.__t = { NET, get mode() { return mode; }, get ev() { return ev; }, get meet() { return meet; }, P, startMeet, tap, action, menu };

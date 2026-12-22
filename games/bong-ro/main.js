@@ -1,6 +1,7 @@
 // Ném Bóng Rổ – vuốt lên để ném. 60 giây ghi càng nhiều càng tốt, vào liên tiếp thì điểm nhân lên, rổ bắt đầu di chuyển.
 // Chế độ 2 người: thay phiên mỗi người 10 quả.
 import { Hub, T, canvas, pointer, particles, text, prompt, seg, career } from './kit.js';
+import { createOnline, rng, withRng } from './net2p.js';
 const W = 360, H = 600, BR = 18, G = 1300, C = canvas(W, H), P = particles();
 const MODES = [['time', '60 giây', '60 seconds'], ['pro', '🔥 Gió lớn', '🔥 Windy'], ['duo', '2 người', '2 players']];
 // [w21] 🔥 Gió lớn: 45 giây, rổ trượt ngay từ quả đầu và nhanh dần, có gió ngang đổi mỗi quả (đẩy bóng khi bay), không cộng giờ khi ném sạch
@@ -18,11 +19,12 @@ const CAR = career({
 const BALL = () => (CAR.has(9) ? ['#f2c14e', '#a87a1a'] : CAR.has(5) ? ['#7b68c8', '#3a2a7a'] : CAR.has(2) ? ['#4a8fe0', '#1f4a8a'] : ['#f29c3c', '#8a4a2a']);
 let fire = 0;
 let mode = Hub.get('mode', 'time'), ball, hoop, state, score, streak, timeLeft, sw, tg = 0, made, duo;
-function reset() { CAR.begin(); fire = 0; score = 0; streak = 0; made = 0; timeLeft = (mode === 'pro' ? 45 : 60) + (CAR.has(3) ? 5 : 0); state = 'ready'; duo = mode === 'duo' ? { p: 0, shots: [0, 0], pts: [0, 0] } : null; hoop = { x: W / 2, y: 190, vx: 0 }; newBall(); P.clear(); }
-function newBall() { wind = mode === 'pro' ? (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 180) * Math.min(1.6, 1 + made * 0.04) : 0; ball = { x: 80 + Math.random() * 200, y: H - 70, vx: 0, vy: 0, fly: false, scored: false, passTop: false, r: 0, z: 1 }; }
+function reset() { CAR.begin(); fire = 0; score = 0; streak = 0; made = 0; timeLeft = (mode === 'pro' ? 45 : 60) + (CAR.has(3) ? 5 : 0); state = mode === 'net' ? 'idle' : 'ready'; duo = mode === 'duo' || mode === 'net' ? { p: 0, shots: [0, 0], pts: [0, 0] } : null; netR = mode === 'net' ? rng(netSeed) : null; hoop = { x: W / 2, y: 190, vx: 0 }; newBall(); P.clear(); }
+function newBall() { withRng(netR, newBall0); }
+function newBall0() { wind = mode === 'pro' ? (Math.random() < 0.5 ? -1 : 1) * (60 + Math.random() * 180) * Math.min(1.6, 1 + made * 0.04) : 0; ball = { x: 80 + Math.random() * 200, y: H - 70, vx: 0, vy: 0, fly: false, scored: false, passTop: false, r: 0, z: 1 }; }
 const rims = () => [[hoop.x - 34, hoop.y], [hoop.x + 34, hoop.y]];
 function throwBall(dx, dy, dt) {
-  if (ball.fly || state === 'over' || Hub.paused) return; if (dy > -30) return;
+  if (ball.fly || state === 'over' || state === 'idle' || Hub.paused) return; if (dy > -30) return;
   if (state === 'ready') { state = 'run'; Hub.started(); }
   const k = Math.min(1.6, 0.16 / Math.max(0.05, dt));
   ball.vy = Math.max(-1150, Math.min(-650, dy * 3.2 * k)); ball.vx = Math.max(-420, Math.min(420, dx * 2.4 * k)); ball.fly = true; ball.r = 0;
@@ -39,6 +41,7 @@ function scored() {
 }
 function endShot() {
   if (!ball.scored) { streak = 0; fire = 0; }
+  if (mode === 'net') { duo.shots[0]++; NET.prog({ s: duo.pts[0], n: duo.shots[0] }); if (duo.shots[0] >= 10) { state = 'over'; NET.done({ s: duo.pts[0], m: made }); return; } return newBall(); }
   if (duo) { duo.shots[duo.p]++; if (duo.shots[0] >= 10 && duo.shots[1] >= 10) return finish(); duo.p = duo.shots[0] > duo.shots[1] ? 1 : 0; Hub.toast(T('Lượt người ', 'Player ') + (duo.p + 1)); }
   newBall();
 }
@@ -80,10 +83,12 @@ function render() {
   ctx.beginPath(); ctx.ellipse(hoop.x, hoop.y, 34, 6, 0, Math.PI, 6.283); ctx.stroke();
   if (!behind) drawBall();
   P.draw(ctx);
-  if (duo) { [0, 1].forEach((p) => text(ctx, 'P' + (p + 1) + ': ' + duo.pts[p] + ' (' + duo.shots[p] + '/10)', p ? W - 14 : 14, 34, 15, duo.p === p ? (p ? '#e8536f' : '#6c58bf') : '#9a92b8', p ? 'right' : 'left', 900)); }
+  if (mode === 'net') { const o = NET.opp || {}; text(ctx, T('Bạn ', 'You ') + duo.pts[0] + ' (' + duo.shots[0] + '/10)', 14, 34, 15, NET.color(NET.me), 'left', 900); text(ctx, NET.realName(NET.them).slice(0, 10) + ' ' + (o.s | 0) + ' (' + (o.n | 0) + '/10)', W - 14, 34, 15, NET.color(NET.them), 'right', 900); }
+  else if (duo) { [0, 1].forEach((p) => text(ctx, 'P' + (p + 1) + ': ' + duo.pts[p] + ' (' + duo.shots[p] + '/10)', p ? W - 14 : 14, 34, 15, duo.p === p ? (p ? '#e8536f' : '#6c58bf') : '#9a92b8', p ? 'right' : 'left', 900)); }
   else { text(ctx, String(score), 16, 40, 30, '#352d5c', 'left', 900); text(ctx, Math.ceil(timeLeft) + 's', W - 16, 40, 24, timeLeft < 10 ? '#e8536f' : '#352d5c', 'right', 900); if (wind) text(ctx, '💨 ' + (wind < 0 ? '←' : '→') + ' ' + Math.round(Math.abs(wind) / 40), W / 2, 40, 16, '#4a8fe0', 'center', 900); }
   if (fire > 0) text(ctx, T('BÓNG LỬA ×2', 'ON FIRE ×2') + ' · ' + Math.ceil(fire), W / 2, 40, 15, '#e8536f', 'center', 900); else if (streak >= 2) text(ctx, T('Chuỗi ×', 'Streak ×') + (streak >= 3 ? 3 : 2), W / 2, 40, 16, '#e8862a', 'center', 900);
   if (sw && !ball.fly) { ctx.strokeStyle = 'rgba(108,88,191,.4)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sw.x0, sw.y0); ctx.lineTo(sw.x, sw.y); ctx.stroke(); }
+  if (state === 'idle') { ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H - 120, W, 120); prompt(ctx, W, H - 120, '🌐 Online', T('Mỗi người 10 quả, cùng lúc', '10 shots each, at the same time')); }
   if (state === 'ready') { prompt(ctx, W, H - 120, T('Vuốt lên để ném', 'Swipe up to shoot'), duo ? T('Mỗi người 10 quả', '10 shots each') : T('Vào liền 4 quả: Bóng lửa ×2', '4 in a row: On fire ×2')); ctx.fillStyle = 'rgba(53,45,92,.35)'; ctx.fillRect(0, H - 120, W, 120); if (!duo) CAR.draw(ctx, W / 2, H / 2 + 6, 290); }
 }
 pointer(C.cv, W, H, {
@@ -93,12 +98,27 @@ pointer(C.cv, W, H, {
 });
 // Ném chuẩn (phím Space / kiểm thử): tính vận tốc để bóng rơi đúng tâm rổ, thêm sai số nhỏ cho phím
 function aim(err = 0) {
-  if (ball.fly || state === 'over' || Hub.paused) return; if (state === 'ready') { state = 'run'; Hub.started(); }
+  if (ball.fly || state === 'over' || state === 'idle' || Hub.paused) return; if (state === 'ready') { state = 'run'; Hub.started(); }
   const apex = hoop.y - 70, vy = -Math.sqrt(2 * G * (ball.y - apex)), tUp = -vy / G, tDown = Math.sqrt(2 * (hoop.y + 8 - apex) / G), tt = tUp + tDown;
   const hx = hoop.x + hoop.vx * tt; ball.vy = vy; ball.vx = (hx - ball.x) / tt + err; ball.fly = true; Hub.sound.tone(260, 0.05, 'triangle', 0.1);
 }
 addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); aim((Math.random() - 0.5) * 50); } });
-seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
-Hub.on('restart', reset);
-reset(); Hub.loop(update, render, 120).start();
-window.__t = { CAR, get ball() { return ball; }, get hoop() { return hoop; }, get state() { return state; }, get score() { return score; }, get duo() { return duo; }, throwBall, aim };
+// ---------- [w25] Online: hai người ném cùng lúc trên máy mình, mỗi người 10 quả (vị trí bóng giống hệt nhau); gửi điểm cho bên kia ----------
+let netSeed = 1, netR = null, prevMode = mode === 'net' ? 'time' : mode;
+const NET = createOnline({
+  title: T('Ném Bóng Rổ', 'Hoop Shot'), kind: 'race', colors: ['#6c58bf', '#e8536f'], hud: { pos: 'bottom', off: 4 },
+  hint: T('Mỗi người 10 quả, ném cùng lúc. Nhiều điểm hơn thắng.', '10 shots each, at the same time. Most points wins.'),
+  oppText: (p) => (p.done ? T('xong', 'done') + ' · ' : '') + (p.s | 0) + T(' điểm', ' pts') + (p.done ? '' : ' · ' + (p.n | 0) + '/10'),
+  judge: (a, b) => ({ win: (a.s | 0) === (b.s | 0) ? -1 : (a.s | 0) > (b.s | 0) ? 0 : 1, lines: [(a.s | 0) + ' – ' + (b.s | 0) + T(' điểm', ' points'), T('Vào rổ: ', 'Baskets: ') + (a.m | 0) + ' – ' + (b.m | 0)] }),
+  onEnter: () => { if (mode !== 'net') prevMode = mode; mode = 'net'; segDraw && segDraw('net'); reset(); },
+  onStart: (m) => { netSeed = m.seed; mode = 'net'; reset(); state = 'run'; Hub.started(); },
+  onBack: () => { if (mode === 'net' && duo) NET.prog({ s: duo.pts[0], n: duo.shots[0] }); },
+  onEnd: () => { state = 'over'; },
+  onOppGone: () => { state = 'over'; },
+  onExit: () => { mode = prevMode; segDraw && segDraw(mode); reset(); }
+});
+const segDraw = seg(MODES.concat(NET.supported ? [['net', '🌐 Online', '🌐 Online']] : []), mode === 'net' ? 'time' : mode, (m) => { if (m === 'net') { segDraw(mode); NET.open(); return; } if (NET.active) NET.leave(true); mode = m; prevMode = m; Hub.set('mode', m); reset(); });
+if (mode === 'net') mode = 'time';
+Hub.on('restart', () => { if (mode === 'net') { if (NET.playing) Hub.toast(T('Đang chơi online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } reset(); });
+if (!NET.active) reset(); Hub.loop(update, render, 120).start();
+window.__t = { CAR, NET, get ball() { return ball; }, get hoop() { return hoop; }, get state() { return state; }, get score() { return score; }, get duo() { return duo; }, throwBall, aim };
