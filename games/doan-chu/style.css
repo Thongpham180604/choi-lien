@@ -71,3 +71,10 @@
 /* [w19 g1] ô trống rõ viền hơn trên nền sáng */
 .tile { border-color: color-mix(in srgb, var(--text) 16%, transparent); }
 .tile.f { border-color: color-mix(in srgb, var(--text) 55%, transparent); }
+/* [w21] Khó + Tốc độ */
+.hardbtn { border: 2px solid var(--surface-2); background: var(--surface); border-radius: 99px; min-height: 44px; padding: 0 14px; font-weight: 800; font-size: .85rem; }
+.hardbtn[aria-pressed="true"] { border-color: #e8536f; color: #e8536f; background: color-mix(in srgb, #e8536f 10%, var(--surface)); }
+.hardbtn:disabled { opacity: .5; }
+.spd { width: 100%; text-align: center; font-weight: 900; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.spd.low { color: #e8536f; animation: dcPulse .5s infinite alternate; }
+@keyframes dcPulse { to { transform: scale(1.06); } }

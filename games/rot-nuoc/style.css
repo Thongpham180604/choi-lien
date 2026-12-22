@@ -57,3 +57,6 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 @media (orientation: landscape) and (max-height: 520px) { .app:not(.kit-fit) .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }
 /* [w19 g1] điện thoại xoay ngang, thanh chế độ thành cột trái (bố cục flow): né thanh ⋮/✕ của cổng game */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .kit-fit[data-lay="flow"] { padding-left: 58px; } .kit-fit[data-lay="flow"] > .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }
+/* [w21] số lần hoàn tác còn lại */
+.ib { position: relative; }
+.ib[data-n]:not([data-n=""])::after { content: attr(data-n); position: absolute; right: -4px; top: -4px; min-width: 17px; height: 17px; border-radius: 9px; background: #e8536f; color: #fff; font-size: .68rem; line-height: 17px; text-align: center; font-weight: 800; }

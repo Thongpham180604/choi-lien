@@ -50,3 +50,12 @@ h2 { margin: 4px 0; font-size: 1.3rem; }
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w21] chế độ chơi */
+.plays { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.play { min-height: 64px; border-radius: 16px; border: 2px solid var(--surface-2); background: var(--surface); display: grid; gap: 2px; padding: 8px 10px; text-align: left; box-shadow: var(--shadow); }
+.play b { font-weight: 800; } .play small { color: var(--muted); font-size: .78rem; }
+.play[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); }
+.ll { border: 2px solid var(--primary); color: var(--primary); background: var(--surface); border-radius: 99px; min-height: 36px; padding: 0 14px; font-weight: 800; }
+.ans button.gone { opacity: .25; }
+.bclock { text-align: center; font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bclock.low { color: #d9578a; animation: shake .5s infinite; }

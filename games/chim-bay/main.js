@@ -3,6 +3,9 @@ import { Hub, T, $, canvas, pointer, keys, particles, text, prompt, bong, seg, p
 const W = 360, H = 560, G = 1500, FLAP = -430, GAP0 = 170, PW = 62;
 const C = canvas(W, H), P = particles();
 let mode = Hub.get('mode', 'endless'), s, state, tg = 0, rnd;
+// [w21] độ khó: Dễ (khe rộng, chậm, không cột trượt), Vô tận (thường), Khó (khe hẹp, nhanh, cột trượt từ điểm 3, cột sát nhau)
+const DIFF = { easy: { gap: 40, sp: -25, mvFrom: 999, mvP: 0, dist: 30, min: 150 }, endless: { gap: 0, sp: 0, mvFrom: 25, mvP: 0.35, dist: 0, min: 120 }, daily: { gap: 0, sp: 0, mvFrom: 25, mvP: 0.35, dist: 0, min: 120 }, hard: { gap: -28, sp: 35, mvFrom: 3, mvP: 0.55, dist: -30, min: 104 } };
+const D = () => DIFF[mode] || DIFF.endless;
 // Ví xu và nhân vật mở khóa (lưu lâu dài)
 const wallet = { get n() { return Hub.get('coins', 0); }, add(k) { Hub.set('coins', this.n + k); } };
 const CHARS = [
@@ -29,11 +32,11 @@ function flap() {
   if (state === 'ready') { state = 'run'; Hub.started(); }
   s.vy = FLAP; Hub.sound.tone(620, 0.06, 'triangle', 0.1); P.burst(110, s.y + 10, '#ffffff', 4, 60, 100);
 }
-function speed() { return 150 + Math.min(110, s.score * 2.2); }
-function gap() { return Math.max(120, GAP0 - s.score * 1.2); }
+function speed() { return 150 + D().sp + Math.min(mode === 'hard' ? 140 : 110, s.score * 2.2); }
+function gap() { return Math.max(D().min, GAP0 + D().gap - s.score * 1.2); }
 function die() {
   if (state === 'over') return; state = 'over'; Hub.vibrate(60); P.burst(110, s.y, '#7b68c8', 20);
-  if (s.score >= 10) Hub.unlock('s10'); if (s.score >= 50) Hub.unlock('s50'); if (s.score >= 100) Hub.unlock('s100');
+  if (s.score >= 10) Hub.unlock('s10'); if (mode === 'hard' && s.score >= 30) Hub.unlock('hard30'); if (s.score >= 50) Hub.unlock('s50'); if (s.score >= 100) Hub.unlock('s100');
   if (mode === 'daily' && !Hub.daily.done()) { Hub.daily.complete({ score: s.score }); Hub.unlock('daily'); }
   const earned = s.got + Math.floor(s.passed / 5); wallet.add(earned); if (wallet.n >= 600) Hub.unlock('rich');
   const medal = s.score >= 80 ? T('🥇 Huy chương vàng', '🥇 Gold medal') : s.score >= 40 ? T('🥈 Huy chương bạc', '🥈 Silver medal') : s.score >= 15 ? T('🥉 Huy chương đồng', '🥉 Bronze medal') : T('Thử lại nào!', 'Try again!');
@@ -45,9 +48,9 @@ function update(dt) {
   if (state === 'over') { if (s.y < H - 60) { s.vy += G * dt; s.y += s.vy * dt; } return; }
   s.vy = Math.min(700, s.vy + G * dt); s.y += s.vy * dt; s.rot = Math.max(-0.5, Math.min(1.2, s.vy / 600));
   const v = speed(); s.dist += v * dt; s.next -= v * dt;
-  if (s.next <= 0) { const g = gap(), y = 90 + rnd() * (H - 200 - g); s.pipes.push({ x: W + 10, y, g, done: false, mv: s.score > 25 && rnd() < 0.35 ? (rnd() < 0.5 ? 1 : -1) : 0 }); if (rnd() < 0.5) s.coins.push({ x: W + 10 + PW / 2, y: y + g / 2 }); s.next = 210 + rnd() * 50; }
+  if (s.next <= 0) { const g = gap(), y = 90 + rnd() * (H - 200 - g); s.pipes.push({ x: W + 10, y, g, done: false, mv: s.score > D().mvFrom && rnd() < D().mvP ? (rnd() < 0.5 ? 1 : -1) : 0 }); if (rnd() < 0.5) s.coins.push({ x: W + 10 + PW / 2, y: y + g / 2 }); s.next = 210 + D().dist + rnd() * 50; }
   for (const p of s.pipes) {
-    p.x -= v * dt; if (p.mv) { p.y += p.mv * 40 * dt; if (p.y < 70 || p.y + p.g > H - 110) p.mv *= -1; }
+    p.x -= v * dt; if (p.mv) { p.y += p.mv * (mode === 'hard' ? 40 + Math.min(40, s.score) : 40) * dt; if (p.y < 70 || p.y + p.g > H - 110) p.mv *= -1; }
     if (!p.done && p.x + PW < 110) { p.done = true; s.score++; s.passed++; Hub.sound.tone(880, 0.05, 'square', 0.08); if (s.score % 20 === 0) { Hub.toast(T(['☀️ Ban ngày', '🌇 Hoàng hôn', '🌙 Trời đêm', '❄️ Mùa tuyết'][(s.score / 20) % 4], ['☀️ Daytime', '🌇 Sunset', '🌙 Night', '❄️ Snowfall'][(s.score / 20) % 4])); Hub.sound.play('bonus'); } }
     if (110 + 14 > p.x && 110 - 14 < p.x + PW && (s.y - 14 < p.y || s.y + 14 > p.y + p.g)) die();
   }
@@ -87,7 +90,7 @@ function hat(ctx, x, y, r, rot, kind) {
 }
 pointer(C.cv, W, H, { down: flap });
 keys((c) => { if (['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(c)) flap(); });
-seg([['endless', 'Vô tận', 'Endless'], ['daily', 'Hôm nay', 'Today']], mode, (m) => { if (state === 'run') return; mode = m; Hub.set('mode', m); reset(); });
+seg([['easy', 'Dễ', 'Easy'], ['endless', 'Vừa', 'Normal'], ['hard', 'Khó', 'Hard'], ['daily', 'Hôm nay', 'Today']], mode, (m) => { if (state === 'run') return; mode = m; Hub.set('mode', m); reset(); });
 // Cửa hàng nhân vật
 const shop = $('shop'), owned = () => Hub.get('owned', ['bong']);
 $('shopb').onclick = () => { if (state !== 'run') openShop(); };

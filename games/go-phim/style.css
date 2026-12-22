@@ -73,3 +73,11 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w21] độ khó + từ đặc biệt */
+.app > .seg.diff { margin-top: -4px; }
+.word.pw { background: linear-gradient(135deg, #fff3c4, #ffd36b); color: #4a3200; box-shadow: 0 0 0 2px #f2b316, 0 4px 12px rgba(242,179,22,.45); }
+.word.pw::before { content: attr(data-pw); margin-right: 6px; }
+.word.pw-freeze { background: linear-gradient(135deg, #e3f6ff, #9fdcff); color: #08324a; box-shadow: 0 0 0 2px #4cb8f0, 0 4px 12px rgba(76,184,240,.45); }
+.word.pw-life { background: linear-gradient(135deg, #ffe3ec, #ffa8c4); color: #5a0b25; box-shadow: 0 0 0 2px #ef6b97; }
+.field.frozen { box-shadow: inset 0 0 0 4px #7fd0ff, inset 0 0 40px rgba(127,208,255,.55); }
+.field.frozen .word { filter: saturate(.5) brightness(1.08); }

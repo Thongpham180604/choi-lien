@@ -41,10 +41,11 @@
       "id": "hard",
       "name": "Khó",
       "name_en": "Hard"
-    }
+    },
+    {"id": "tour", "name": "Giải đấu", "name_en": "Tournament"}
   ],
-  "help": "Di chuyển vợt để đỡ bóng. Bóng chạm gần mép vợt sẽ bay xéo mạnh hơn, đang di chuyển vợt khi chạm bóng sẽ tạo xoáy. Mỗi cú đánh bóng nhanh thêm một chút.\n\nBên nào để bóng lọt qua thì đối thủ được 1 điểm. Ai đạt 11 điểm và hơn đối thủ 2 điểm là thắng.\n\nChế độ 2 người: trên điện thoại, mỗi người chạm và kéo ở nửa sân của mình. Trên máy tính, người dưới dùng ← →, người trên dùng A D.",
-  "help_en": "Move your paddle to return the ball. Hitting near the edge sends it at a sharper angle, and moving while you hit adds spin. The ball speeds up with every hit.\n\nLet the ball past you and your opponent scores. First to 11, winning by 2, takes the game.\n\n2-player mode: on a phone each player touches and drags in their own half. On a computer the bottom player uses ← → and the top player A D.",
+  "help": "Di chuyển vợt để đỡ bóng. Bóng chạm gần mép vợt sẽ bay xéo mạnh hơn, đang di chuyển vợt khi chạm bóng sẽ tạo xoáy. Mỗi cú đánh bóng nhanh thêm một chút.\n\nBên nào để bóng lọt qua thì đối thủ được 1 điểm. Ai đạt 11 điểm và hơn đối thủ 2 điểm là thắng.\n\nChế độ 2 người: trên điện thoại, mỗi người chạm và kéo ở nửa sân của mình. Trên máy tính, người dưới dùng ← →, người trên dùng A D.\n\n🏆 Giải đấu: thắng lần lượt 5 đối thủ mạnh dần (trận tới 7 điểm) để vô địch; thua thì đấu lại đối thủ đó. Máy mức Khó và các đối thủ cuối biết đánh bóng góc hiểm ra xa vợt bạn, bóng tăng tốc nhanh và nhanh hơn hẳn mức Vừa.",
+  "help_en": "Move your paddle to return the ball. Hitting near the edge sends it at a sharper angle, and moving while you hit adds spin. The ball speeds up with every hit.\n\nLet the ball past you and your opponent scores. First to 11, winning by 2, takes the game.\n\n2-player mode: on a phone each player touches and drags in their own half. On a computer the bottom player uses ← → and the top player A D.\n\n🏆 Tournament: beat 5 ever-stronger opponents in turn (games to 7) to become champion; lose and you replay that opponent. The Hard computer and the late opponents aim sharp angles away from your paddle and the ball speeds up much faster than on Normal.",
   "controls": {
     "keyboard": "← → hoặc A D (hoặc rê chuột) · 2 người: dưới ← →, trên A D · Space bắt đầu",
     "keyboard_en": "← → or A D (or the mouse) · 2 players: bottom ← →, top A D · Space to start",
@@ -52,6 +53,7 @@
     "touch_en": "Touch and drag to move; in 2-player mode each player uses their own half"
   },
   "achievements": [
+    { "id": "champ", "icon": "🏆", "name": "Nhà vô địch", "name_en": "Champion", "desc": "Thắng cả 5 đối thủ trong Giải đấu", "desc_en": "Beat all 5 tournament opponents" },
     {
       "id": "win1",
       "icon": "🏓",

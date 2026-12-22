@@ -13,6 +13,25 @@ const CB = ['#d55e00', '#0072b2', '#f0e442', '#009e73', '#cc79a7', '#e69f00', '#
 let pack = Hub.get('pack', 's5');
 let progress = Hub.get('progress', {}); // { 's5': { 0: 3, ... } } số sao
 let puz, cur, paths, drawing = -1, lastColor = -1, moves = 0, hinted = false, won = false, dailyMode = false;
+// [w21] ⏱ Đua giờ: 120 giây, giải liên tiếp bàn ngẫu nhiên lớn dần (5×5 → 9×9), mỗi bàn giải xong +15s/ +n giây, không gợi ý
+const TR = { on: false, end: 0, solved: 0, timer: 0, pausedAt: 0 };
+function trialSize() { return Math.min(9, 5 + Math.floor(TR.solved / 3)); }
+function trialTick() {
+  if (!TR.on) return;
+  if (Hub.paused) return;
+  const left = Math.max(0, (TR.end - performance.now()) / 1000);
+  $('title').textContent = '⏱ ' + Math.ceil(left) + 's · ✅ ' + TR.solved;
+  $('title').classList.toggle('low', left < 15);
+  if (left <= 0 && !won) {
+    TR.on = false; clearInterval(TR.timer); won = true; Hub.sound.play('lose');
+    if (TR.solved >= 8) Hub.unlock('trial8');
+    Hub.gameOver({ won: TR.solved > 0, score: TR.solved, mode: 'trial', title: T('Hết giờ!', "Time's up!"), lines: [T('Đã giải ', 'Solved ') + TR.solved + T(' bàn', ' puzzles') + ' · ' + T('bàn lớn nhất ', 'largest ') + trialSize() + '×' + trialSize()], delay: 300 });
+  }
+}
+Hub.on('pause', () => { TR.pausedAt = performance.now(); });
+Hub.on('resume', () => { if (TR.pausedAt && TR.on) TR.end += performance.now() - TR.pausedAt; TR.pausedAt = 0; });
+function startTrial() { TR.on = true; TR.solved = 0; TR.end = performance.now() + 120000; clearInterval(TR.timer); TR.timer = setInterval(trialTick, 200); nextTrial(); }
+function nextTrial() { dailyMode = false; cur = -1; puz = generate(trialSize(), (Math.random() * 1e9) >>> 0); begin(); trialTick(); }
 
 function packStats(id) { const p = progress[id] || {}; return Object.keys(p).length; }
 function totalSolved() { return PACKS.reduce((s, p) => s + packStats(p.id), 0); }
@@ -41,12 +60,15 @@ $('levels').onclick = (e) => {
   start(+b.dataset.lv);
 };
 $('daily').onclick = () => startDaily();
-$('back').onclick = () => { Hub.clearSave(); showMenu(); };
+$('trial').onclick = () => startTrial();
+$('back').onclick = () => { Hub.clearSave(); TR.on = false; clearInterval(TR.timer); $('title').classList.remove('low'); showMenu(); };
 
 function start(idx) {
+  TR.on = false; clearInterval(TR.timer); $('title').classList.remove('low');
   dailyMode = false; cur = idx; puz = level(pack, idx); begin();
 }
 function startDaily() {
+  TR.on = false; clearInterval(TR.timer); $('title').classList.remove('low');
   dailyMode = true; cur = -1; puz = generate(7, Hub.daily.seed); begin();
 }
 function begin() {
@@ -126,6 +148,12 @@ function win() {
   const k = puz.dots.length;
   const stars = hinted ? 1 : moves <= k ? 3 : moves <= k + 3 ? 2 : 1;
   Hub.clearSave();
+  if (TR.on) {
+    TR.solved++; const add = 10 + puz.n; TR.end += add * 1000;
+    Hub.sound.play('win'); Hub.toast('✅ +' + add + 's', 900);
+    setTimeout(() => { if (TR.on) nextTrial(); }, 650);
+    return;
+  }
   if (dailyMode) {
     Hub.daily.complete({ moves, stars });
     Hub.unlock('daily');
@@ -150,6 +178,7 @@ $('next').onclick = () => { if (cur + 1 < PACKS.find((p) => p.id === pack).level
 $('reset').onclick = () => { if (won) return; paths = puz.dots.map(() => []); hud(); persist(); Hub.sound.play('move'); };
 $('hint').onclick = () => {
   if (won) return;
+  if (TR.on) { Hub.toast(T('Đua giờ không có gợi ý', 'No hints in Time trial')); Hub.sound.play('error'); return; }
   const k = puz.dots.findIndex((d, i) => !complete(i) || paths[i].join() !== puz.sol[i].join() && paths[i].slice().reverse().join() !== puz.sol[i].join());
   if (k < 0) return;
   // xóa các ô của đường giải khỏi đường khác
@@ -157,7 +186,7 @@ $('hint').onclick = () => {
   paths[k] = puz.sol[k].slice(); hinted = true; Hub.sound.play('bonus');
   const r = hud(); persist(); if (r.ok) win();
 };
-Hub.on('restart', () => { if (puz) begin(); else showMenu(); });
+Hub.on('restart', () => { if (puz && cur === -1 && !dailyMode) startTrial(); else if (puz) begin(); else showMenu(); });
 
 function render() {
   const ctx = view.ctx;
@@ -183,17 +212,17 @@ function render() {
   }));
   if (drawing >= 0) { const p = paths[drawing]; const [X, Y] = ctr(p[p.length - 1]); ctx.fillStyle = pal[drawing] + '66'; ctx.beginPath(); ctx.arc(X, Y, c * 0.5, 0, 7); ctx.fill(); }
 }
-function persist() { if (!won && puz) Hub.save({ pack, cur, dailyMode, paths, moves, hinted }); }
+function persist() { if (TR.on) { Hub.clearSave(); return; } if (!won && puz) Hub.save({ pack, cur, dailyMode, paths, moves, hinted }); }
 
 function labels() {
-  for (const [k, vi, en] of [['reset', 'Xóa hết', 'Clear'], ['hint', 'Gợi ý', 'Hint'], ['next', 'Màn tiếp', 'Next']]) document.querySelector('[data-t="' + k + '"]').textContent = T(vi, en);
+  for (const [k, vi, en] of [['reset', 'Xóa hết', 'Clear'], ['hint', 'Gợi ý', 'Hint'], ['next', 'Màn tiếp', 'Next'], ['daily', 'Thử thách hằng ngày', 'Daily puzzle'], ['trial', 'Đua giờ 2 phút', '2-minute time trial']]) document.querySelector('[data-t="' + k + '"]').textContent = T(vi, en);
   if (!$('menu').hidden) showMenu();
 }
 Hub.on('settings', labels);
 labels();
 
 const saved = Hub.load();
-if (saved && saved.paths) {
+if (saved && saved.paths && (saved.dailyMode || saved.cur >= 0)) {
   pack = saved.pack || pack;
   if (saved.dailyMode) startDaily(); else start(saved.cur || 0);
   if (saved.paths.length === puz.dots.length) { paths = saved.paths; moves = saved.moves || 0; hinted = !!saved.hinted; hud(); }

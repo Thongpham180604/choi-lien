@@ -9,8 +9,8 @@
   "touch": true, "keyboard": true, "players": [1],
   "featured": false, "order": 18, "added": "2026-12-15",
   "scoreFormat": "time", "cardMode": "4",
-  "help": "Chạm một ô nằm cùng hàng hoặc cùng cột với ô trống để trượt (có thể trượt nhiều ô một lúc). Xếp các ô theo thứ tự từ trái sang phải, trên xuống dưới, ô trống ở góc dưới bên phải. Ô đã đúng chỗ chuyển màu xanh.\n\nBật 🖼️ Tranh để ghép thành bức tranh; giữ 👁️ Xem mẫu để nhìn bức tranh gốc. Mọi đề đều chắc chắn giải được.",
-  "help_en": "Tap a tile in the same row or column as the gap to slide it (several tiles can move at once). Put the tiles in order left to right, top to bottom, with the gap bottom-right. Tiles in the right place turn green.\n\nTurn on 🖼️ Picture to rebuild an image; hold 👁️ Peek to see the original. Every puzzle is guaranteed solvable.",
+  "help": "Chạm một ô nằm cùng hàng hoặc cùng cột với ô trống để trượt (có thể trượt nhiều ô một lúc). Xếp các ô theo thứ tự từ trái sang phải, trên xuống dưới, ô trống ở góc dưới bên phải. Ô đã đúng chỗ chuyển màu xanh.\n\nBật 🖼️ Tranh để ghép thành bức tranh; giữ 👁️ Xem mẫu để nhìn bức tranh gốc. Mọi đề đều chắc chắn giải được.\n\n⏳ Đua giờ: phải giải trong 0:45 (3×3), 2:30 (4×4), 6:00 (5×5) hoặc 12:00 (6×6), hết giờ là thua. 📅 Thử thách ngày: một bàn 4×4 giống nhau cho mọi người mỗi ngày.",
+  "help_en": "Tap a tile in the same row or column as the gap to slide it (several tiles can move at once). Put the tiles in order left to right, top to bottom, with the gap bottom-right. Tiles in the right place turn green.\n\nTurn on 🖼️ Picture to rebuild an image; hold 👁️ Peek to see the original. Every puzzle is guaranteed solvable.\n\n⏳ Race: solve within 0:45 (3×3), 2:30 (4×4), 6:00 (5×5) or 12:00 (6×6), or you lose. 📅 Daily: the same 4×4 shuffle for everyone each day.",
   "controls": {
     "keyboard": "Phím mũi tên trượt ô vào ô trống · chuột bấm ô",
     "keyboard_en": "Arrow keys slide a tile into the gap · click tiles",
@@ -20,7 +20,13 @@
   "modes": [
     { "id": "3", "name": "3×3", "name_en": "3×3" },
     { "id": "4", "name": "4×4", "name_en": "4×4" },
-    { "id": "5", "name": "5×5", "name_en": "5×5" }
+    { "id": "5", "name": "5×5", "name_en": "5×5" },
+    {"id": "6", "name": "6×6", "name_en": "6×6"},
+    {"id": "3t", "name": "3×3 đua giờ", "name_en": "3×3 race"},
+    {"id": "4t", "name": "4×4 đua giờ", "name_en": "4×4 race"},
+    {"id": "5t", "name": "5×5 đua giờ", "name_en": "5×5 race"},
+    {"id": "6t", "name": "6×6 đua giờ", "name_en": "6×6 race"},
+    {"id": "daily", "name": "Thử thách ngày", "name_en": "Daily"}
   ],
   "achievements": [
     { "id": "s3", "icon": "🟩", "name": "Khởi động", "name_en": "Warm-up", "desc": "Giải xong 3×3", "desc_en": "Solve 3×3" },
@@ -28,6 +34,7 @@
     { "id": "s5", "icon": "🧩", "name": "Cao thủ 24", "name_en": "Twenty-four", "desc": "Giải xong 5×5", "desc_en": "Solve 5×5" },
     { "id": "fast3", "icon": "⚡", "name": "Chớp mắt", "name_en": "Blink", "desc": "Giải 3×3 trong 30 giây", "desc_en": "Solve 3×3 within 30 seconds" },
     { "id": "fast4", "icon": "🚀", "name": "Tay nhanh", "name_en": "Quick hands", "desc": "Giải 4×4 trong 2 phút", "desc_en": "Solve 4×4 within 2 minutes" },
+    { "id": "race", "icon": "⏳", "name": "Chạy đua", "name_en": "Beat the clock", "desc": "Giải 4×4 trở lên ở chế độ Đua giờ", "desc_en": "Solve 4×4 or larger in Race mode" },
     { "id": "picture", "icon": "🖼️", "name": "Họa sĩ", "name_en": "Artist", "desc": "Ghép xong một bức tranh", "desc_en": "Complete a picture" }
   ]
 }

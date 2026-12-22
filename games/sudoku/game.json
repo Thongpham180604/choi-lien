@@ -23,8 +23,8 @@
   "added": "2026-12-15",
   "scoreFormat": "time",
   "cardMode": "easy",
-  "help": "Chọn một ô trống rồi bấm số để điền. Mỗi hàng, cột và khối 3×3 phải có đủ các số 1–9, không trùng nhau. Bật ✏️ Bút chì để ghi nhiều số nhỏ làm nháp. Bật 🔍 Kiểm tra lỗi để thấy ngay số sai (tính là một lỗi). Gợi ý điền đúng một ô nhưng cộng thêm 30 giây.\n\nThử thách hằng ngày: cùng một đề cho mọi người trong ngày, chia sẻ kết quả bằng ô emoji.",
-  "help_en": "Pick an empty square, then tap a number. Each row, column and 3×3 box must contain 1–9 with no repeats. Turn on ✏️ Pencil to jot small notes. Turn on 🔍 Check to see wrong digits right away (counts as a mistake). A hint fills one square but adds 30 seconds.\n\nDaily challenge: the same puzzle for everyone today, share your result as emoji squares.",
+  "help": "Chọn một ô trống rồi bấm số để điền. Mỗi hàng, cột và khối 3×3 phải có đủ các số 1–9, không trùng nhau. Bật ✏️ Bút chì để ghi nhiều số nhỏ làm nháp. Bật 🔍 Kiểm tra lỗi để thấy ngay số sai (tính là một lỗi). Gợi ý điền đúng một ô nhưng cộng thêm 30 giây.\n\nThử thách hằng ngày: cùng một đề cho mọi người trong ngày, chia sẻ kết quả bằng ô emoji.\n\n🛡 Thách đấu (mặc định bật ở Khó/Rất khó, tắt/bật được): mọi số sai đều bị tính và tô đỏ, sai 3 lần là thua, chỉ được 1 gợi ý.",
+  "help_en": "Pick an empty square, then tap a number. Each row, column and 3×3 box must contain 1–9 with no repeats. Turn on ✏️ Pencil to jot small notes. Turn on 🔍 Check to see wrong digits right away (counts as a mistake). A hint fills one square but adds 30 seconds.\n\nDaily challenge: the same puzzle for everyone today, share your result as emoji squares.\n\n🛡 Challenge (on by default for Hard/Expert, can be toggled): every wrong digit counts and turns red, 3 mistakes and you lose, only 1 hint.",
   "controls": {
     "keyboard": "Mũi tên chọn ô · phím 1–9 điền số · Backspace/Delete xóa · P bật/tắt bút chì · U hoàn tác · H gợi ý",
     "keyboard_en": "Arrows to select · 1–9 to fill · Backspace/Delete to erase · P pencil · U undo · H hint",
@@ -59,6 +59,7 @@
     }
   ],
   "achievements": [
+    { "id": "strict", "icon": "🛡", "name": "Không khoan nhượng", "name_en": "No second chances", "desc": "Giải đề Khó hoặc Rất khó khi bật Thách đấu", "desc_en": "Solve Hard or Expert with Challenge on" },
     {
       "id": "easy",
       "icon": "🌱",

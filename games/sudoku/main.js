@@ -9,9 +9,12 @@ const padEl = document.getElementById('pad');
 const timeEl = document.getElementById('time');
 const missEl = document.getElementById('miss');
 const checkBtn = document.getElementById('check');
+const strictBtn = document.getElementById('strict');
 const pencilBtn = document.getElementById('pencil');
 
 let st = null; // { mode, day, puzzle, solution, grid, notes, time, misses, hints, history }
+// [w21] 🛡 Thách đấu: mọi số sai đều bị tính, sai 3 lần là thua, tối đa 1 gợi ý (mặc định BẬT cho Khó/Rất khó lần đầu)
+let strict = Hub.get('strict', null);
 let sel = -1, pencil = false, check = Hub.get('check', true), cellEls = [], padBtns = [], running = false, lastT = 0, done = false;
 
 function fmt(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -42,7 +45,8 @@ function newGame(mode) {
   let g;
   if (mode === 'daily') g = generate('medium', Hub.daily.rng());
   else g = generate(mode);
-  st = { mode, day: Hub.daily.key, puzzle: g.puzzle, solution: g.solution, grid: g.puzzle.slice(), notes: new Array(81).fill(0), time: 0, misses: 0, hints: 0, history: [] };
+  const sOn = strict === null ? (mode === 'hard' || mode === 'expert') : strict;
+  st = { mode, day: Hub.daily.key, puzzle: g.puzzle, solution: g.solution, grid: g.puzzle.slice(), notes: new Array(81).fill(0), time: 0, misses: 0, hints: 0, history: [], strict: sOn };
   if (mode === 'daily' && Hub.daily.done()) Hub.toast('📅 ' + T('Bạn đã giải đề hôm nay. Chơi lại để luyện tập.', 'Already solved today. Replay for practice.'));
   start();
 }
@@ -56,7 +60,7 @@ function start() {
 
 function render() {
   const bad = check ? new Set([...conflicts(st.grid)].filter((i) => !st.puzzle[i])) : new Set();
-  if (check) for (let i = 0; i < 81; i++) if (st.grid[i] && !st.puzzle[i] && st.grid[i] !== st.solution[i]) bad.add(i);
+  if (check || st.strict) for (let i = 0; i < 81; i++) if (st.grid[i] && !st.puzzle[i] && st.grid[i] !== st.solution[i]) bad.add(i);
   const sv = sel >= 0 ? st.grid[sel] : 0;
   const peers = sel >= 0 ? new Set(PEERS[sel]) : new Set();
   const counts = new Array(10).fill(0);
@@ -80,7 +84,8 @@ function render() {
     } else { e.textContent = ''; e.setAttribute('aria-label', T('trống', 'empty')); }
   }
   for (let v = 1; v <= 9; v++) { padBtns[v].disabled = counts[v] >= 9; padBtns[v].querySelector('small').textContent = 9 - counts[v] || ''; }
-  missEl.textContent = st.misses;
+  missEl.textContent = st.strict ? st.misses + '/3' : st.misses;
+  strictBtn.setAttribute('aria-pressed', !!st.strict);
   checkBtn.setAttribute('aria-pressed', check);
   pencilBtn.setAttribute('aria-pressed', pencil);
 }
@@ -100,13 +105,19 @@ function input(v) {
     if (v) {
       // xóa ghi chú trùng ở các ô liên quan
       for (const j of PEERS[sel]) st.notes[j] &= ~(1 << v);
-      if (v !== st.solution[sel] && check) { st.misses++; Hub.sound.play('error'); Hub.vibrate(40); }
+      if (v !== st.solution[sel] && (check || st.strict)) { st.misses++; Hub.sound.play('error'); Hub.vibrate(40); }
       else Hub.sound.play('open');
     }
   }
   if (st.history.length > 200) st.history.shift();
+  if (st.strict && st.misses >= 3) { render(); lose(); return; }
   render(); persist();
   if (isSolved(st.grid, st.solution)) win();
+}
+function lose() {
+  done = true; running = false; Hub.clearSave(); Hub.sound.play('lose');
+  const left = st.grid.filter((v, i) => v !== st.solution[i]).length;
+  Hub.gameOver({ won: false, title: T('Sai 3 lần – thua rồi!', '3 mistakes – game over!'), lines: [T('Còn ', '') + left + T(' ô chưa đúng', ' cells left') + ' · ⏱ ' + fmt(st.time), T('Tắt 🛡 Thách đấu nếu muốn chơi thoải mái.', 'Turn off 🛡 Challenge to play relaxed.')], delay: 700 });
 }
 function undo() {
   const h = st.history.pop(); if (!h || done) return;
@@ -115,6 +126,7 @@ function undo() {
 }
 function hint() {
   if (done) return;
+  if (st.strict && st.hints >= 1) { Hub.toast('🛡 ' + T('Thách đấu chỉ cho 1 gợi ý', 'Challenge allows only 1 hint'), 1600); Hub.sound.play('error'); return; }
   let i = sel >= 0 && !st.grid[sel] ? sel : -1;
   if (i < 0 || st.grid[i] === st.solution[i]) {
     const empty = [];
@@ -146,12 +158,13 @@ function win() {
     share = `GameGame · Sudoku ${T('hằng ngày', 'daily')} ${Hub.daily.label()}\n${row(st.misses)}\n⏱ ${fmt(secs)} · ❌ ${st.misses} · 💡 ${st.hints}`;
   }
   Hub.gameOver({ won: true, score: secs, mode: st.mode, lower: true, format: fmt, title: T('Giải xong!', 'Solved!'),
-    lines: [T('Lỗi', 'Mistakes') + ': ' + st.misses + ' · ' + T('Gợi ý', 'Hints') + ': ' + st.hints], share, delay: 900 });
+    lines: [(st.strict ? '🛡 ' : '') + T('Lỗi', 'Mistakes') + ': ' + st.misses + (st.strict ? '/3' : '') + ' · ' + T('Gợi ý', 'Hints') + ': ' + st.hints], share, delay: 900 });
+  if (st.strict && (lv === 'hard' || lv === 'expert')) Hub.unlock('strict');
 }
 
 function persist() {
   if (done) return;
-  Hub.save({ mode: st.mode, day: st.day, puzzle: st.puzzle.join(''), solution: st.solution.join(''), grid: st.grid.join(''), notes: st.notes, time: st.time, misses: st.misses, hints: st.hints });
+  Hub.save({ mode: st.mode, day: st.day, puzzle: st.puzzle.join(''), solution: st.solution.join(''), grid: st.grid.join(''), notes: st.notes, time: st.time, misses: st.misses, hints: st.hints, strict: !!st.strict });
 }
 
 // đồng hồ
@@ -171,6 +184,12 @@ document.getElementById('undo').onclick = undo;
 document.getElementById('hint').onclick = hint;
 pencilBtn.onclick = () => { pencil = !pencil; render(); };
 checkBtn.onclick = () => { check = !check; Hub.set('check', check); render(); };
+strictBtn.onclick = () => {
+  strict = !st.strict; Hub.set('strict', strict);
+  if (st.grid.some((v, i) => v && !st.puzzle[i])) { Hub.toast(strict ? T('🛡 Thách đấu bật từ ván sau', '🛡 Challenge starts next game') : T('Đã tắt Thách đấu từ ván sau', 'Challenge off from next game'), 1800); strictBtn.setAttribute('aria-pressed', strict); return; }
+  st.strict = strict; render(); persist();
+  Hub.toast(strict ? T('🛡 Sai 3 lần là thua, 1 gợi ý', '🛡 3 mistakes and you lose, 1 hint') : T('Chơi thoải mái', 'Relaxed play'), 1800);
+};
 Hub.input.onDir((d) => {
   if (sel < 0) sel = 0;
   const r = Math.floor(sel / 9), c = sel % 9;
@@ -189,7 +208,7 @@ document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => newG
 Hub.on('restart', () => newGame());
 Hub.on('resume', () => { lastT = performance.now(); });
 function labels() {
-  const L = { check: T('Kiểm tra lỗi', 'Check'), pencil: T('Bút chì', 'Pencil'), erase: T('Xóa', 'Erase'), undo: T('Hoàn tác', 'Undo'), hint: T('Gợi ý', 'Hint') };
+  const L = { strict: T('Thách đấu', 'Challenge'), check: T('Kiểm tra lỗi', 'Check'), pencil: T('Bút chì', 'Pencil'), erase: T('Xóa', 'Erase'), undo: T('Hoàn tác', 'Undo'), hint: T('Gợi ý', 'Hint') };
   document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = L[e.dataset.t]; });
   const m = { easy: T('Dễ', 'Easy'), medium: T('Vừa', 'Medium'), hard: T('Khó', 'Hard'), expert: T('Rất khó', 'Expert'), daily: '📅 ' + T('Hằng ngày', 'Daily') };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; });
@@ -200,7 +219,7 @@ build(); labels();
 const saved = Hub.load();
 if (saved && saved.puzzle && !(saved.mode === 'daily' && saved.day !== Hub.daily.key)) {
   const arr = (s) => [...s].map(Number);
-  st = { mode: saved.mode, day: saved.day, puzzle: arr(saved.puzzle), solution: arr(saved.solution), grid: arr(saved.grid), notes: saved.notes || new Array(81).fill(0), time: saved.time || 0, misses: saved.misses || 0, hints: saved.hints || 0, history: [] };
+  st = { mode: saved.mode, day: saved.day, puzzle: arr(saved.puzzle), solution: arr(saved.solution), grid: arr(saved.grid), notes: saved.notes || new Array(81).fill(0), time: saved.time || 0, misses: saved.misses || 0, hints: saved.hints || 0, history: [], strict: !!saved.strict };
   timeEl.textContent = fmt(st.time);
   start();
 } else newGame();

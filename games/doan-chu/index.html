@@ -13,7 +13,9 @@
 <main class="app">
   <div class="topbar">
     <div class="seg" role="group" aria-label="Ngôn ngữ"><button data-lang="vi">🇻🇳 Việt</button><button data-lang="en">🇬🇧 English</button></div>
-    <div class="seg" role="group" aria-label="Chế độ"><button data-kind="daily">📅 Hôm nay</button><button data-kind="practice">🔁 Luyện tập</button></div>
+    <div class="seg" role="group" aria-label="Chế độ"><button data-kind="daily">📅 Hôm nay</button><button data-kind="practice">🔁 Luyện tập</button><button data-kind="speed">⚡ Tốc độ</button></div>
+    <button class="hardbtn" id="hard" aria-pressed="false">🔥 Khó</button>
+    <div class="spd" id="spd" hidden></div>
   </div>
   <div class="board" id="board" aria-live="polite"></div>
   <div class="kb" id="kb"></div>

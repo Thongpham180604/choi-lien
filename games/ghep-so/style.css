@@ -79,3 +79,9 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w21] chớp nhoáng */
+.clock { font-variant-numeric: tabular-nums; font-size: 1.15em; }
+.clock.low { color: #e8536f; animation: gsPulse .5s infinite alternate; display: inline-block; }
+@keyframes gsPulse { to { transform: scale(1.12); } }
+.modes { flex-wrap: wrap; justify-content: center; }
+.sbox b.low { color: #ffd0dc; animation: gsPulse .5s infinite alternate; display: inline-block; }

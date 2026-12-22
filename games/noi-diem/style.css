@@ -70,3 +70,7 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
 .tool.daily { font-size: clamp(.95rem, .6rem + 1.1vmin, 1.3rem); min-height: clamp(46px, 5.6vmin, 62px); padding-inline: clamp(14px, 2vmin, 28px); border-radius: 16px; background: linear-gradient(180deg, #fff, #f3efff); }
 .menu { margin-inline: auto; } .levels { margin-inline: auto; }
 @media (orientation: landscape) and (max-height: 520px) { .levels { grid-template-columns: repeat(10, 1fr); max-width: min(100%, 720px, calc((100vh - 150px) * 3.4)); } .menu { gap: 6px; } }
+/* [w21] đua giờ */
+.extra { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.pill.low { background: #e8536f; color: #fff; animation: ndPulse .5s infinite alternate; }
+@keyframes ndPulse { to { transform: scale(1.06); } }

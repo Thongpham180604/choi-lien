@@ -24,8 +24,8 @@
   "featured": true,
   "order": 29,
   "added": "2026-12-16",
-  "help": "Đi khắp mê cung ăn hết đậu sao để qua màn. Chạm vào mây giông là mất một mạng.\n\nĂn ☀️ mặt trời: mây chuyển màu xanh và sợ hãi trong vài giây, lúc này đâm vào mây để ăn được 200 → 400 → 800 → 1600 điểm. Mây nhấp nháy là sắp hết sợ.\n\nMỗi đám mây có tính nết riêng: Sấm đỏ đuổi thẳng, Chớp hồng đón đầu, Gió xanh khép gọng kìm, Mưa cam lại gần thì lảng đi. Thỉnh thoảng mây tản ra bốn góc.\n\nĐường hầm hai bên cho đi xuyên sang phía đối diện (mây đi chậm trong hầm). Trái cây xuất hiện giữa mê cung cho thêm điểm. Đạt 10.000 điểm được thêm một mạng. Qua 8 màn là phá đảo, sau đó chơi tiếp lấy điểm cao.",
-  "help_en": "Eat every star bean in the maze to clear the level. Touching a storm cloud costs a life.\n\nEat a ☀️ sun and the clouds turn blue and scared for a few seconds: bump into them for 200 → 400 → 800 → 1600 points. Flashing clouds are about to recover.\n\nEach cloud has its own personality: red Thunder chases you, pink Flash cuts you off, blue Gust flanks, orange Drizzle shies away when close. Now and then they scatter to the corners.\n\nSide tunnels wrap around (clouds are slow inside). Fruit appears in the middle for bonus points. 10,000 points gives an extra life. Clear 8 levels to beat the game, then keep going for a high score.",
+  "help": "Đi khắp mê cung ăn hết đậu sao để qua màn. Chạm vào mây giông là mất một mạng.\n\nĂn ☀️ mặt trời: mây chuyển màu xanh và sợ hãi trong vài giây, lúc này đâm vào mây để ăn được 200 → 400 → 800 → 1600 điểm. Mây nhấp nháy là sắp hết sợ.\n\nMỗi đám mây có tính nết riêng: Sấm đỏ đuổi thẳng, Chớp hồng đón đầu, Gió xanh khép gọng kìm, Mưa cam lại gần thì lảng đi. Thỉnh thoảng mây tản ra bốn góc.\n\nĐường hầm hai bên cho đi xuyên sang phía đối diện (mây đi chậm trong hầm). Trái cây xuất hiện giữa mê cung cho thêm điểm. Đạt 10.000 điểm được thêm một mạng. Qua 8 màn là phá đảo, sau đó chơi tiếp lấy điểm cao.\n\nĐộ khó (chọn trước khi bắt đầu): Dễ – 4 mạng, mây chậm hơn, ăn mặt trời được dọa lâu hơn. Vừa – chuẩn. Khó – mây nhanh như màn 5 ngay từ đầu, ra khỏi chuồng sớm, thời gian sợ ngắn, ít lúc tản ra, không được thưởng mạng.",
+  "help_en": "Eat every star bean in the maze to clear the level. Touching a storm cloud costs a life.\n\nEat a ☀️ sun and the clouds turn blue and scared for a few seconds: bump into them for 200 → 400 → 800 → 1600 points. Flashing clouds are about to recover.\n\nEach cloud has its own personality: red Thunder chases you, pink Flash cuts you off, blue Gust flanks, orange Drizzle shies away when close. Now and then they scatter to the corners.\n\nSide tunnels wrap around (clouds are slow inside). Fruit appears in the middle for bonus points. 10,000 points gives an extra life. Clear 8 levels to beat the game, then keep going for a high score.\n\nDifficulty (pick before starting): Easy – 4 lives, slower clouds, longer scare time. Normal – standard. Hard – clouds as fast as level 5 from the start, leave the house sooner, short scare time, fewer scatter breaks, no extra life.",
   "controls": {
     "keyboard": "Mũi tên hoặc W A S D (bấm trước khi tới ngã rẽ để rẽ ngay)",
     "keyboard_en": "Arrows or W A S D (press early to turn at the next junction)",
@@ -33,6 +33,7 @@
     "touch_en": "Swipe on the maze or use the d-pad below"
   },
   "achievements": [
+    { "id": "hard4", "icon": "⛈️", "name": "Vượt bão", "name_en": "Storm chaser", "desc": "Qua màn 4 ở mức Khó", "desc_en": "Clear level 4 on Hard" },
     {
       "id": "clear1",
       "icon": "⭐",
@@ -81,5 +82,10 @@
       "desc": "Qua cả 8 màn",
       "desc_en": "Clear all 8 levels"
     }
+  ],
+  "modes": [
+    {"id": "default", "name": "Vừa", "name_en": "Normal"},
+    {"id": "easy", "name": "Dễ", "name_en": "Easy"},
+    {"id": "hard", "name": "Khó", "name_en": "Hard"}
   ]
 }
