@@ -111,7 +111,7 @@
     frameEl.onload = function () {
       clearTimeout(loadTimer);
       if (G.frame() !== frameEl || G.cur() !== slug) return; // đã rời trang (khung cũ đang được gỡ)
-      G.pushGuard(); hideLoader(); G.pinTop(1500); G.focusFrame(); safeArea(); sendNext(g); lazyInfo(g, 900);
+      G.pushGuard(); hideLoader(); G.pinTop(1500); G.focusFrame(); safeArea(); lazyInfo(g, 900);
     };
     stage.insertBefore(frameEl, stage.firstChild);
     bindBar(main.querySelector('.ctrlbar'), slug, stage);
@@ -161,7 +161,7 @@
       // màn chờ ở lại làm lớp chuyển cảnh (mờ dần khi game sẵn sàng), không chặn chạm/nhấp vào game
       function done() { if (!ps || !ps.parentNode) return; ps.classList.add('gone'); setTimeout(function () { if (ps.parentNode) ps.remove(); }, rm() ? 0 : 520); }
       if (ps) { ps.classList.add('starting'); setTimeout(done, 4000); }
-      frameEl.onload = function () { if (G.frame() !== frameEl || G.cur() !== slug) return; G.pushGuard(); G.focusFrame(); safeArea(); sendNext(g); setTimeout(done, rm() ? 0 : 250); };
+      frameEl.onload = function () { if (G.frame() !== frameEl || G.cur() !== slug) return; G.pushGuard(); G.focusFrame(); safeArea(); setTimeout(done, rm() ? 0 : 250); };
       stage.insertBefore(frameEl, ps || bar);
     }
     $('#psFs').onclick = function () { start(true); };
@@ -239,25 +239,13 @@
     var st = $('#stage'); if (st && !st.classList.contains('prem-page')) toggleFs(st);
   });
 
-  // ---------- game tiếp theo (nút "Game tiếp" trên màn kết thúc của Hub) ----------
+  // ---------- game tương tự (thẻ "Có thể bạn thích") ----------
   function similar(g, n) {
     var GAMES = G.games().filter(function (x) { return !x.hidden && x.slug !== g.slug; });
     var same = GAMES.filter(function (x) { return G.inCat(x, g.cat); });
     if (same.length < n) same = same.concat(GAMES.filter(function (x) { return same.indexOf(x) < 0; }).slice(0, n - same.length));
     var off = same.length ? Core.hashStr(g.slug + Core.dayKey()) % same.length : 0; // xoay vòng theo ngày
     return same.slice(off).concat(same.slice(0, off)).slice(0, n);
-  }
-  function nextOf(g) {
-    var l = similar(g, 12), fresh = l.filter(function (x) { return !G.plays(x.slug); });
-    return fresh[0] || l[0] || null;
-  }
-  function sendNext(g) {
-    var n = nextOf(g); if (!n) return;
-    G.send('next', { slug: n.slug, name: G.gName(n), cat: G.catName(n.cat) });
-  }
-  function goNext() {
-    var g = G.by()[G.cur()], n = g && nextOf(g); if (!n) return;
-    location.replace(location.pathname + location.search + '#/g/' + n.slug);
   }
 
   // ---------- tin nhắn từ Hub (trong khung game) ----------
@@ -269,7 +257,7 @@
     else if (d.type === 'pausestate') {
       document.querySelectorAll('[data-pi]').forEach(function (pi) { pi.innerHTML = ic(d.data ? 'play' : 'pause'); });
       var pl = $('[data-pl]'); if (pl) pl.textContent = d.data ? t('resume') : t('pause');
-    } else if (d.type === 'next') goNext();
+    }
     else if (d.type === 'mute') syncMute(!!Core.settings().muted[d.slug]);
     else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var bx = $('#info'); if (g && bx && bx.dataset.done) { bx.dataset.dirty = 1; clearTimeout(msg.t); msg.t = setTimeout(function () { if (G.cur() === g.slug) infoIfSeen(g); }, 600); } }
   }

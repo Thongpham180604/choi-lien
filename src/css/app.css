@@ -696,3 +696,79 @@ body.in-game .foot { display: none; }
 /* [w16-perf] trang chủ được giữ (ẩn) trong lúc chơi game: không vẽ, không chiếm chỗ, giữ sẵn bố cục để thoát game là hiện lại ngay */
 .hroot.hkeep { content-visibility: hidden; contain-intrinsic-size: 0 0; height: 0; overflow: hidden; }
 @supports not (content-visibility: hidden) { .hroot.hkeep { display: none; } }
+
+/* ==================== [w19] lớp "cao cấp": nền có chiều sâu, thẻ dạng ô cửa hàng, ô thể loại, kệ xếp hạng ==================== */
+/* nền: ánh màu cố định sau toàn trang (một lớp tĩnh, không vẽ lại khi cuộn) */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70vw 60vh at 88% -12%, var(--amb-1), transparent 70%), radial-gradient(55vw 50vh at -8% 18%, var(--amb-2), transparent 70%), radial-gradient(60vw 50vh at 50% 112%, var(--amb-3), transparent 70%); }
+:root { --amb-1: rgba(90, 68, 224, .10); --amb-2: rgba(224, 51, 106, .05); --amb-3: rgba(11, 132, 198, .06); --tile: linear-gradient(180deg, #fff, #fbfbfe); }
+[data-theme="dark"] { --amb-1: rgba(143, 125, 255, .16); --amb-2: rgba(255, 107, 142, .07); --amb-3: rgba(92, 200, 255, .06); --tile: linear-gradient(180deg, #15151f, #101018); }
+body.in-game::before { display: none; }
+/* tiêu đề kệ: ô biểu tượng có chiều sâu, chữ to rõ hơn */
+.section-head h2 { letter-spacing: -.03em; }
+.hic { background: linear-gradient(145deg, color-mix(in srgb, var(--hue, var(--primary)) 30%, transparent), color-mix(in srgb, var(--hue, var(--primary)) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue, var(--primary)) 30%, transparent), inset 0 1px 0 rgba(255, 255, 255, .12), 0 8px 20px -10px var(--hue, var(--primary)); }
+.see { background: color-mix(in srgb, var(--surface) 80%, transparent); box-shadow: var(--hl); }
+.see:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); }
+.see:hover .i { transform: translateX(2px); }
+.see .i { transition: transform var(--d2) var(--spring); }
+/* thẻ game: ô nổi có viền sáng, ánh màu của game; nhấc lên khi rê chuột */
+.card:not(.wcard) { padding: 7px 7px 12px; gap: 10px; background: linear-gradient(180deg, color-mix(in srgb, var(--hue) 9%, transparent), transparent 62%), var(--tile); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--hl), var(--shadow-1); transition: transform var(--d3) var(--ease), box-shadow var(--d3) var(--ease), border-color var(--d2); }
+.card:not(.wcard) .card-art { border-radius: 16px; box-shadow: none; }
+.card:not(.wcard) .card-body { padding: 0 6px; }
+.card:not(.wcard):hover, .card:not(.wcard):focus-visible { transform: translateY(-6px); border-color: color-mix(in srgb, var(--hue) 50%, var(--line)); box-shadow: var(--hl), 0 26px 46px -24px color-mix(in srgb, var(--hue) 80%, transparent), var(--shadow-2); }
+.card:not(.wcard):hover .card-art, .card:not(.wcard):focus-visible .card-art { transform: none; box-shadow: none; }
+.card:not(.wcard):hover .card-art::after { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue) 40%, transparent); }
+.card:not(.wcard):active { transform: scale(.97); transition-duration: .1s; }
+.card:not(.wcard):hover .card-title { color: color-mix(in srgb, var(--hue) 45%, var(--text)); }
+.card:not(.wcard):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card:not(.wcard):focus-visible .card-art { outline: 0; }
+.card-play { background: linear-gradient(180deg, #fff, #ecebff); box-shadow: 0 10px 24px -6px rgba(0, 0, 0, .55), 0 0 0 4px color-mix(in srgb, #fff 22%, transparent); }
+.row { padding-top: 10px; padding-bottom: 22px; }
+@media (max-width: 640px) { .card:not(.wcard) { padding: 5px 5px 10px; border-radius: 18px; gap: 8px; } .card:not(.wcard) .card-art { border-radius: 13px; } .card:not(.wcard) .card-body { padding: 0 5px; } .grid { gap: 12px; } }
+@media (hover: none) { .card:not(.wcard):hover { transform: none; box-shadow: var(--hl), var(--shadow-1); border-color: var(--line); } }
+.wcard { background: var(--tile); box-shadow: var(--hl), var(--shadow-1); }
+/* kệ xếp hạng: số lớn viền chữ sau thẻ */
+.shelf.rank .row { grid-auto-columns: minmax(300px, 340px); gap: 14px; }
+.rk-w { position: relative; display: flex; align-items: flex-end; scroll-snap-align: start; min-width: 0; }
+.rk-w > .card { flex: 1; min-width: 0; margin-left: 74px; z-index: 1; }
+.rkn { position: absolute; left: -4px; bottom: 34px; font-size: 9rem; line-height: .8; font-weight: 800; letter-spacing: -.08em; color: var(--bg); -webkit-text-stroke: 3px color-mix(in srgb, var(--text) 24%, transparent); text-shadow: 0 10px 40px color-mix(in srgb, var(--primary) 35%, transparent); pointer-events: none; user-select: none; }
+.rk-w:nth-child(1) .rkn { -webkit-text-stroke-color: var(--moon); }
+.rk-w:nth-child(2) .rkn { -webkit-text-stroke-color: color-mix(in srgb, #cfd6e6 80%, var(--text)); }
+.rk-w:nth-child(3) .rkn { -webkit-text-stroke-color: #e0975a; }
+.rk-w:nth-child(n+10) .rkn { letter-spacing: -.14em; left: -18px; }
+@media (max-width: 640px) { .shelf.rank .row { grid-auto-columns: 66vw; gap: 8px; } .rk-w > .card { margin-left: 50px; } .rkn { font-size: 6.4rem; bottom: 30px; -webkit-text-stroke-width: 2px; } .rk-w:nth-child(n+10) .rkn { left: -14px; } }
+/* ô thể loại */
+.gn-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; }
+.gtile { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-height: 168px; padding: 16px; border-radius: 22px; text-decoration: none; color: var(--text);
+  background: radial-gradient(120% 90% at 100% 100%, color-mix(in srgb, var(--hue) 40%, transparent), transparent 62%), linear-gradient(160deg, color-mix(in srgb, var(--hue) 20%, var(--surface)), var(--surface) 70%);
+  border: 1px solid color-mix(in srgb, var(--hue) 26%, var(--line)); box-shadow: var(--hl), var(--shadow-1); transition: transform var(--d3) var(--ease), box-shadow var(--d3) var(--ease), border-color var(--d2); }
+.gtile:hover, .gtile:focus-visible { transform: translateY(-5px); border-color: color-mix(in srgb, var(--hue) 65%, transparent); box-shadow: var(--hl), 0 24px 44px -22px var(--hue); }
+.gtile:active { transform: scale(.97); transition-duration: .1s; }
+.gt-ic { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: #0b0b12; background: linear-gradient(145deg, color-mix(in srgb, var(--hue) 70%, #fff), var(--hue)); box-shadow: 0 10px 22px -8px var(--hue), inset 0 1px 0 rgba(255, 255, 255, .5); }
+.gt-ic .i { width: 23px; height: 23px; stroke-width: 2.2; }
+.gt-t { position: relative; z-index: 2; display: grid; gap: 1px; }
+.gt-t b { font-size: 1.02rem; line-height: 1.2; letter-spacing: -.02em; }
+.gt-t small { font-size: .74rem; font-weight: 800; color: var(--muted); }
+.gt-art { position: absolute; right: -14px; top: 12px; width: 104px; height: 86px; z-index: 1; pointer-events: none; }
+.gt-art img { position: absolute; width: 76px; aspect-ratio: 4 / 3; height: auto; object-fit: cover; border-radius: 10px; box-shadow: 0 10px 20px -8px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .14); transition: transform var(--d3) var(--spring); }
+.gt-art img:first-child { right: 6px; top: 0; transform: rotate(9deg); }
+.gt-art img + img { right: 34px; top: 26px; transform: rotate(-7deg); }
+.gtile:hover .gt-art img:first-child { transform: rotate(13deg) translate(4px, -4px); }
+.gtile:hover .gt-art img + img { transform: rotate(-11deg) translate(-4px, 2px); }
+@media (max-width: 1300px) { .gn-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gtile { min-height: 140px; } }
+@media (max-width: 760px) { .gn-row { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 44vw; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--pad)); padding: 2px var(--pad) 10px; scroll-padding: 0 var(--pad); } .gn-row::-webkit-scrollbar { display: none; } .gtile { scroll-snap-align: start; min-height: 128px; padding: 13px; border-radius: 18px; } .gt-ic { width: 40px; height: 40px; border-radius: 13px; } .gt-art { transform: scale(.82); transform-origin: 100% 0; } }
+@media (max-width: 900px) and (orientation: landscape) { .gn-row { grid-auto-columns: 28vw; } }
+[data-theme="light"] .gt-t small { color: color-mix(in srgb, var(--hue) 40%, var(--muted)); }
+/* sân khấu Siêu phẩm: viền sáng, bóng ánh màu game, nút chơi phát sáng */
+.hc-track { box-shadow: 0 50px 90px -50px color-mix(in srgb, var(--pc) 75%, #000), var(--shadow-3), 0 0 0 1px rgba(255, 255, 255, .08); }
+.pcard::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(180deg, rgba(255, 255, 255, .09), transparent 18%); }
+.pc-cta .btn.light { min-height: 56px; padding: 0 30px 0 24px; border-radius: 18px; font-size: 1.04rem; box-shadow: 0 16px 40px -12px color-mix(in srgb, var(--pc) 85%, #000), 0 0 0 5px rgba(255, 255, 255, .12), inset 0 -2px 0 rgba(0, 0, 0, .08); }
+.pc-tag { background: linear-gradient(120deg, rgba(60, 42, 8, .7), rgba(30, 20, 4, .55)); box-shadow: 0 0 22px -6px rgba(255, 201, 92, .55); }
+/* bảng điều khiển trang chủ & thử thách: cùng chất liệu ô nổi */
+.tile, .daily-card { background-image: var(--tile); box-shadow: var(--hl), var(--shadow-1); }
+.lvc { background: radial-gradient(120% 140% at 0 0, color-mix(in srgb, var(--moon) 16%, transparent), transparent 55%), var(--tile); }
+.gotd { background: #0b0b12; }
+.cx-t { background: var(--tile); box-shadow: var(--hl); }
+.chip { box-shadow: var(--hl); }
+@media (prefers-reduced-motion: reduce) { .card:not(.wcard):hover, .gtile:hover { transform: none; } }
+@media (max-width: 480px) { .see .see-t { display: none; } .see { padding-left: 12px; } }
+main:focus, main:focus-visible { outline: none; } /* [w19] <main> chỉ nhận tiêu điểm khi đổi trang – không vẽ khung quanh cả trang */

@@ -242,7 +242,13 @@
     main.innerHTML = '<div class="page view hub' + (cls ? ' ' + cls : '') + '">' + hubNav(key) + html + '</div>';
     var a = main.querySelector('.hn [aria-current]'); if (a && a.scrollIntoView && a.parentNode.scrollWidth > a.parentNode.clientWidth) a.parentNode.scrollLeft = a.offsetLeft - 16;
   }
-  function emptyBox(icn, title, sub, cta) { return '<div class="hb-empty"><span class="es-i">' + icn + '</span><b>' + title + '</b><p>' + sub + '</p>' + (cta || '') + '</div>'; }
+  // [w19] ô trống có chiều sâu: 3 bìa game nổi bật xếp quạt sau biểu tượng
+  function emptyFan(seed) {
+    var l = (G.games ? G.games() : []).filter(function (g) { return g.featured && !g.premium; }); if (l.length < 3) return '';
+    var o = Core.hashStr(seed) % l.length;
+    return '<span class="es-fan" aria-hidden="true">' + [0, 1, 2].map(function (k) { return '<img src="' + G.cover(l[(o + k * 5) % l.length]) + '" alt="" width="96" height="72" loading="lazy" decoding="async">'; }).join('') + '</span>';
+  }
+  function emptyBox(icn, title, sub, cta) { return '<div class="hb-empty">' + emptyFan(title) + '<span class="es-i">' + icn + '</span><b>' + title + '</b><p>' + sub + '</p>' + (cta || '') + '</div>'; }
   function kpi(icn, hue, v, l, sub) { return '<div class="kpi" style="--hue:' + hue + '"><span class="hic">' + ic(icn) + '</span><b>' + v + '</b><span>' + l + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; }
 
   // ---------- độ hiếm (ước tính theo thứ tự khó dần trong danh sách thành tích của game) ----------
@@ -287,7 +293,7 @@
       '<div class="hb-grid">' +
       '<section class="panel hb-c"><div class="hb-h"><h2>' + L('Nguồn kinh nghiệm', 'Where your XP comes from') + '</h2><small>' + fmtN(pl.xp) + ' XP</small></div>' +
       '<div class="stk" role="img" aria-label="' + src.map(function (s) { return s[0] + ' ' + s[1] + ' XP'; }).join(', ') + '">' + src.map(function (s) { return s[1] ? '<i style="flex:' + s[1] + ';--c:' + s[2] + '" data-tip="' + s[0] + ': ' + fmtN(s[1]) + ' XP"></i>' : ''; }).join('') + '</div>' +
-      '<ul class="lg">' + src.map(function (s) { return '<li style="--c:' + s[2] + '"><i></i><span>' + s[0] + '</span><b>' + fmtN(s[1]) + '</b><small>' + Math.round(s[1] * 100 / sum) + '%</small></li>'; }).join('') + '</ul>' +
+      '<ul class="lgd">' + src.map(function (s) { return '<li style="--c:' + s[2] + '"><i></i><span>' + s[0] + '</span><b>' + fmtN(s[1]) + '</b><small>' + Math.round(s[1] * 100 / sum) + '%</small></li>'; }).join('') + '</ul>' +
       '<p class="hb-note">' + L('Mỗi thành tích +40 XP · mỗi lượt chơi +5 · mỗi phút +2 · mỗi ngày ghé thăm +15.', 'Each achievement +40 XP · each play +5 · each minute +2 · each day visited +15.') + '</p></section>' +
       '<section class="panel hb-c"><div class="hb-h"><h2>' + L('Game ruột', 'Top games') + '</h2><a class="lnk" href="#/thong-ke">' + L('Thống kê', 'Stats') + ic('right') + '</a></div>' +
       (top.length ? '<ol class="pod">' + top.map(function (r, i) { return '<li><a href="#/g/' + r.g.slug + '" style="--hue:' + G.hueOf(r.g) + '"><span class="pod-n">' + (i + 1) + '</span><img src="' + G.art(r.g) + '" alt="" width="72" height="54" loading="lazy"><span class="pod-t"><b>' + esc(G.gName(r.g)) + '</b><small>' + fmtH(r.s.time) + ' · ' + fmtN(r.s.plays) + ' ' + L('lượt', 'plays') + '</small></span>' + ic('play', 'pod-p') + '</a></li>'; }).join('') + '</ol>'
@@ -424,7 +430,7 @@
       '<div class="hb-grid">' +
       '<section class="panel hb-c"><div class="hb-h"><h2>' + L('30 ngày qua', 'Last 30 days') + '</h2><small>' + (useMin ? L('phút mỗi ngày', 'minutes per day') : L('hoạt động mỗi ngày', 'activities per day')) + '</small></div>' + bars(d30, d30l, d30t, 'd30') + '</section>' +
       '<section class="panel hb-c"><div class="hb-h"><h2>' + L('Thể loại yêu thích', 'Favourite genres') + '</h2><small>' + (useT ? L('theo thời gian', 'by time') : L('theo lượt chơi', 'by plays')) + '</small></div>' +
-      (hasData ? '<div class="dn-w">' + donut(parts, '<b>' + Math.round(favC.v * 100 / ctot) + '%</b><small>' + esc(favC.l) + '</small>') + '<ul class="lg lg-c">' + parts.filter(function (p) { return p.v; }).sort(function (a, b) { return b.v - a.v; }).map(function (p) { return '<li style="--c:' + p.c + '"><i></i><a href="#/kham-pha?cat=' + p.k + '">' + esc(p.l) + '</a><b>' + (useT ? fmtH(p.v) : fmtN(p.v)) + '</b><small>' + Math.round(p.v * 100 / ctot) + '%</small></li>'; }).join('') + '</ul></div>'
+      (hasData ? '<div class="dn-w">' + donut(parts, '<b>' + Math.round(favC.v * 100 / ctot) + '%</b><small>' + esc(favC.l) + '</small>') + '<ul class="lgd lg-c">' + parts.filter(function (p) { return p.v; }).sort(function (a, b) { return b.v - a.v; }).map(function (p) { return '<li style="--c:' + p.c + '"><i></i><a href="#/kham-pha?cat=' + p.k + '">' + esc(p.l) + '</a><b>' + (useT ? fmtH(p.v) : fmtN(p.v)) + '</b><small>' + Math.round(p.v * 100 / ctot) + '%</small></li>'; }).join('') + '</ul></div>'
         : emptyBox(ic('chart'), L('Chưa có dữ liệu', 'No data yet'), L('Chơi vài game để xem bạn hợp thể loại nào.', 'Play a few games to see your genres.'))) + '</section>' +
       '<section class="panel hb-c"><div class="hb-h"><h2>' + L('Giờ chơi trong ngày', 'Time of day') + '</h2><small>' + (ev.length ? L('cao điểm ', 'peak ') + peakH + ':00' : '') + '</small></div>' +
       bars(hrs, hrs.map(function (x, h) { return h % 6 === 0 ? h + 'h' : ''; }), hrs.map(function (x, h) { return h + ':00–' + h + ':59 · ' + x + L(' hoạt động', ' activities'); }), 'hr') + '</section>' +

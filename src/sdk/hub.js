@@ -81,7 +81,7 @@
     closeOverlay(); overlay = node;
     var card = node.querySelector('.hub-card');
     if (card) { card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); var h = card.querySelector('h2'); if (h) { h.id = 'hub-dlg-' + (++dlgN); card.setAttribute('aria-labelledby', h.id); } }
-    Array.prototype.forEach.call(node.querySelectorAll('.hub-cv img, .hub-next img'), function (im) { im.addEventListener('error', function () { im.parentNode.classList.add('none'); }); });
+    Array.prototype.forEach.call(node.querySelectorAll('.hub-cv img'), function (im) { im.addEventListener('error', function () { im.parentNode.classList.add('none'); }); });
     layer.appendChild(node);
     var b = node.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }
   }
@@ -495,7 +495,7 @@
   }
 
   // ---------- Màn hình kết thúc ----------
-  var gameIsOver = false, nextGame = null;
+  var gameIsOver = false;
   function confetti(n) {
     if (Core.reducedMotion()) return;
     var c = el('div', 'hub-confetti');
@@ -564,8 +564,9 @@
     }
     // o.next: hàm sang màn kế tiếp (game có nhiều màn) → nút chính "Màn tiếp", "Chơi lại" thành nút phụ. Không còn nút "Game tiếp".
     var hasNext = typeof o.next === 'function';
-    row = '<div class="hub-row">' + (hasNext ? btn('nextlv', o.nextLabel || t('Màn tiếp', 'Next level'), 'next', 'hub-primary') + btn('again', o.againLabel || t('Chơi lại màn', 'Replay level'), 'restart') : btn('again', t('Chơi lại', 'Play again'), 'restart', 'hub-primary')) +
-      (inFrame ? btn('other', t('Game khác', 'Other games'), 'grid') : '') +
+    // [w19] thứ bậc rõ ràng: một nút chính thật lớn; "Chơi lại màn" là nút phụ vừa; "Game khác" chỉ là nút chữ nhỏ
+    row = '<div class="hub-row hub-row-end' + (hasNext ? ' has-next' : '') + '">' + (hasNext ? btn('nextlv', o.nextLabel || t('Màn tiếp', 'Next level'), 'next', 'hub-primary hub-go') + btn('again', o.againLabel || t('Chơi lại màn', 'Replay level'), 'restart', 'hub-sec') : btn('again', t('Chơi lại', 'Play again'), 'restart', 'hub-primary hub-go')) +
+      (inFrame ? btn('other', t('Game khác', 'Other games'), 'grid', 'hub-other') : '') +
       (o.share ? btn('share', t('Chia sẻ', 'Share'), 'share', 'hub-share') : '') + '</div>';
     // Nội dung cuộn được nằm trong .hub-scroll; hàng nút ở ngoài nên luôn nhìn thấy.
     var box = el('div', 'hub-ov hub-ov-end hub-ov-' + kind, '<div class="hub-card hub-end hub-' + kind + '"><div class="hub-scroll"><div class="hub-end-head">' + head1 + '</div>' +
@@ -679,7 +680,6 @@
     else if (c === 'restart') restart();
     else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
     else if (c === 'help') showHelp();
-    else if (c === 'next') { var nd = e.data.data; nextGame = nd && nd.slug && /^[a-z0-9-]+$/.test(nd.slug) ? { slug: nd.slug, name: String(nd.name || nd.slug) } : null; }
     else if (c === 'back') post('backres', handleBack());
     else if (c === 'safe') {
       // vùng tai thỏ / thanh home khi game chạy tràn viền (Siêu phẩm): Hub.safe {t,r,b,l} (px) + biến CSS --hub-sa-t/r/b/l + sự kiện 'safearea'

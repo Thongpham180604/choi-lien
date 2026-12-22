@@ -129,14 +129,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hub-ghost { background: transparent !important; border-color: transparent !important; color: var(--muted) !important; min-height: 42px !important; }
 .hub-ghost:hover { color: var(--bad) !important; background: color-mix(in srgb, var(--bad) 9%, transparent) !important; }
 .hub-row-x { margin-top: 10px; }
-/* nút "Game tiếp" có ảnh bìa nhỏ */
-.hub-next { justify-content: flex-start !important; gap: 12px !important; padding: 0 14px 0 8px !important; text-align: left; flex: 1 1 100% !important; min-width: 0; }
-.hub-next img { flex: none; width: 40px; height: 30px; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 1px var(--hub-line-2); }
-.hub-next.none img, .hub-next img.none { display: none; }
-.hub-next > span { display: grid; min-width: 0; flex: 1; font-size: .88rem; line-height: 1.2; }
-.hub-next > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.hub-next small { font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: var(--hub-acc); font-weight: 800; }
-.hub-next svg { width: 16px !important; height: 16px !important; color: var(--muted); }
 .hub-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 12px; color: var(--muted); font-size: .78rem; font-weight: 600; }
 .hub-keys kbd, .hub-help kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 4px; border-radius: 6px; border: 1px solid var(--hub-line-2); border-bottom-width: 2px; font: 800 .72rem var(--font); color: var(--text); background: var(--hub-card-2); text-align: center; }
 
@@ -229,6 +221,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; margin: 0 -6px; padding: 0 6px; box-sizing: content-box;
 }
 
+/* [w19] hàng nút kết thúc: nút chính lớn nổi bật; "Chơi lại màn" phụ, vừa phải; "Game khác" là nút chữ nhỏ, kín đáo */
+.hub-row-end { gap: 6px 8px; margin-top: 18px; align-items: center; }
+.hub-row-end .hub-go { flex: 1 1 100%; min-height: 60px; border-radius: 18px; font-size: 1.14rem; letter-spacing: -.01em; gap: 10px; }
+.hub-row-end .hub-go svg { width: 22px; height: 22px; }
+.hub-row-end.has-next .hub-go { animation: hubPop .5s .25s var(--hub-spring) both, hubGlow 2.4s 1s ease-in-out infinite; }
+@keyframes hubGlow { 50% { box-shadow: 0 16px 38px -8px color-mix(in srgb, var(--hub-acc) 95%, transparent), 0 0 0 4px color-mix(in srgb, var(--hub-acc) 22%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -2px 0 rgba(0, 0, 0, .12); } }
+.hub-row-end .hub-sec { flex: 1 1 auto !important; min-height: 46px; border-radius: 14px; font-size: .92rem; }
+.hub-row-end .hub-other { flex: 0 0 auto !important; min-height: 44px; padding: 0 12px; border-radius: 12px; background: transparent; border-color: transparent; color: var(--muted); font-size: .84rem; font-weight: 700; }
+.hub-row-end .hub-other svg { width: 15px; height: 15px; opacity: .8; }
+.hub-row-end .hub-other:hover { color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); border-color: transparent; }
+.hub-row-end:not(.has-next) .hub-other { margin: 0 auto; }
+.hub-row-end .hub-share { min-height: 44px; border-radius: 12px; }
 /* ---------- hướng dẫn ---------- */
 .hub-help { width: min(480px, 100%); align-items: stretch; }
 .hub-help > .hub-badge + h2 { text-align: center; }
@@ -262,6 +266,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .hub-end-head { grid-area: head; }
   .hub-end-body { grid-area: body; }
   .hub-end .hub-row { grid-area: row; margin-top: 10px; }
+  .hub-row-end .hub-go { min-height: 50px; font-size: 1.04rem; }
+  .hub-row-end .hub-sec { min-height: 42px; }
+  .hub-row-end .hub-other { min-height: 40px; }
   .hub-rays { width: 220px; height: 220px; margin: -110px 0 0 -110px; top: 22px; }
   .hub-score { font-size: clamp(1.9rem, 12vh, 2.8rem); }
   .hub-tiles { margin-top: 0; }

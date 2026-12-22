@@ -202,17 +202,29 @@
       (n ? '<span class="wc-prog"><span class="bar"><i style="width:' + Math.round(got * 100 / n) + '%"></i></span><em>' + got + '/' + n + '</em></span>' : '') +
       (best != null ? '<span class="card-best">' + ic('trophy') + esc(fmtScore(g, best, g.cardMode)) + '</span>' : '') + '</span></a>';
   }
+  // [w19] kệ xếp hạng: số thứ tự lớn bên cạnh thẻ
+  function rankCard(g, i) { return '<div class="rk-w"><span class="rkn" aria-hidden="true">' + (i + 1) + '</span>' + card(g) + '</div>'; }
+  // [w19] ô thể loại lớn: màu thể loại + bìa 2 game nổi bật của thể loại đó
+  function genreRail() {
+    var cs = Object.keys(I.CATS);
+    return '<section class="section genres" aria-labelledby="gnH"><div class="section-head"><span class="hic" style="--hue:#ff8a3d">' + ic('grid') + '</span><span class="hd-t"><h2 id="gnH">' + t('genresT') + '</h2><span class="sub">' + t('genresSub') + '</span></span><span class="grow"></span>' +
+      '<a class="see" href="#/kham-pha">' + '<span class="see-t">' + t('seeAll') + '</span>' + ' <b>' + GAMES.length + '</b>' + ic('right') + '</a></div><div class="gn-row">' + cs.map(function (c) {
+        var l = cxTop(c), top = l.filter(function (g) { return !g.premium; }).slice(0, 2);
+        return '<a class="gtile" href="#/kham-pha?cat=' + c + '" style="--hue:' + catHue(c) + '"><span class="gt-ic">' + ic(catIc(c)) + '</span><span class="gt-t"><b>' + esc(catName(c)) + '</b><small>' + t('gamesN', { n: l.length }) + '</small></span>' +
+          '<span class="gt-art" aria-hidden="true">' + top.map(function (g) { return '<img src="' + cover(g) + '" alt="" loading="lazy" decoding="async" width="120" height="90">'; }).join('') + '</span></a>';
+      }).join('') + '</div></section>';
+  }
   var shelfN = 0;
   function shelf(title, list, o) {
     o = o || {};
     if (!list.length && !o.empty) return '';
     var id = 'sh' + (shelfN++), href = o.href || (o.cat ? '#/kham-pha?cat=' + o.cat : '');
-    return '<section class="section shelf' + (o.wide ? ' wide' : '') + (o.big ? ' big' : '') + '" aria-labelledby="' + id + 'h"><div class="section-head">' +
+    return '<section class="section shelf' + (o.wide ? ' wide' : '') + (o.big ? ' big' : '') + (o.rank ? ' rank' : '') + '" aria-labelledby="' + id + 'h"><div class="section-head">' +
       '<span class="hic" style="--hue:' + (o.hue || 'var(--primary)') + '">' + ic(o.ic || 'grid') + '</span>' +
       '<span class="hd-t"><h2 id="' + id + 'h">' + esc(title) + '</h2>' + (o.sub ? '<span class="sub">' + esc(o.sub) + '</span>' : '') + '</span><span class="grow"></span>' +
-      (href ? '<a class="see" href="' + href + '">' + t('seeAll') + (o.total ? ' <b>' + o.total + '</b>' : '') + ic('right') + '</a>' : '') +
+      (href ? '<a class="see" href="' + href + '">' + '<span class="see-t">' + t('seeAll') + '</span>' + (o.total ? ' <b>' + o.total + '</b>' : '') + ic('right') + '</a>' : '') +
       (list.length ? '<span class="arr"><button data-sc="-1" data-for="' + id + '" aria-label="' + t('prev') + '" disabled>' + ic('left') + '</button><button data-sc="1" data-for="' + id + '" aria-label="' + t('next') + '">' + ic('right') + '</button></span>' : '') +
-      '</div>' + (list.length ? '<div class="row" id="' + id + '">' + list.map(o.wide ? cardWide : card).join('') + '</div>' : '<p class="sh-empty">' + ic(o.ic || 'grid') + '<span>' + esc(o.empty) + '</span></p>') + '</section>';
+      '</div>' + (list.length ? '<div class="row" id="' + id + '">' + list.map(o.wide ? cardWide : o.rank ? rankCard : card).join('') + '</div>' : '<p class="sh-empty">' + ic(o.ic || 'grid') + '<span>' + esc(o.empty) + '</span></p>') + '</section>';
   }
 
   // ---------- [w15-explore] khám phá + tìm nhanh: mã nằm ở explore.js + explore.css, nạp trễ (lần đầu chạm ô tìm, mở Khám phá, hoặc khi rảnh) ----------
@@ -346,7 +358,8 @@
     if (!Core.get('onb', 0) && !r.length) html += onbHtml();
     html += slot('cont', S.cont) + slot('fy', S.fy) + slot('dash', S.dash) + slot('daily', S.daily) + slot('bec', S.bec);
     var np = GAMES.filter(function (g) { return !g.premium; });
-    html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }), { ic: 'star', hue: '#ffc95c', big: true });
+    html += genreRail();
+    html += shelf(t('featured'), GAMES.filter(function (g) { return g.featured && !g.premium; }).slice(0, 10), { ic: 'star', hue: '#ffc95c', big: true, rank: true, sub: t('featSub') });
     function durMax(g) { var m = String(g.duration).match(/(\d+)\s*$/); return m ? +m[1] : 99; }
     var qk = np.filter(function (g) { return durMax(g) <= 3; });
     html += shelf(t('quickT'), qk.slice().sort(daySort).slice(0, 16), { ic: 'bolt', hue: '#5cb8ff', sub: t('qkSub'), href: '#/kham-pha?dur=short', total: qk.length });
@@ -428,7 +441,7 @@
     var all = cxTop(cxCat);
     return '<section class="section shelf cx" id="cx" aria-labelledby="cxh"><div class="section-head"><span class="hic" id="cxIc" style="--hue:' + catHue(cxCat) + '">' + ic(catIc(cxCat)) + '</span>' +
       '<span class="hd-t"><h2 id="cxh">' + t('browseCats') + '</h2><span class="sub">' + t('cxSub') + '</span></span><span class="grow"></span>' +
-      '<a class="see" id="cxSee" href="#/kham-pha?cat=' + cxCat + '">' + t('seeAll') + ' <b>' + all.length + '</b>' + ic('right') + '</a>' +
+      '<a class="see" id="cxSee" href="#/kham-pha?cat=' + cxCat + '">' + '<span class="see-t">' + t('seeAll') + '</span>' + ' <b>' + all.length + '</b>' + ic('right') + '</a>' +
       '<span class="arr"><button data-sc="-1" data-for="cxRow" aria-label="' + t('prev') + '" disabled>' + ic('left') + '</button><button data-sc="1" data-for="cxRow" aria-label="' + t('next') + '">' + ic('right') + '</button></span></div>' +
       '<div class="cx-tabs" role="tablist" aria-label="' + t('byCat') + '">' + cs.map(function (c) {
         var on = c === cxCat;
