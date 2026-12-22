@@ -19,6 +19,7 @@ import { Online } from './online.js'; // [online]
 import { m4, trs, mul, clamp, lerp, lookDir, angDiff, xform } from './math.js';
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en); const L = (o) => T(o.vi, o.en);
+Hub.ownKeys = true; // có bảng "Phím điều khiển" riêng trong game
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BOT_NAMES = ['Mèo Ú', 'Tí Sún', 'Cò Lửa', 'Bin Bin', 'Gấu Mập', 'Sóc Nâu', 'Kiến Lửa', 'Cáo Bạc', 'Rồng Con', 'Ốc Sên', 'Bắp Rang', 'Củ Cải', 'Na Na', 'Tôm Hùm', 'Mít Tơ', 'Cú Mèo', 'Bò Sữa', 'Chuột Chũi', 'Vịt Bầu', 'Khỉ Con'];
