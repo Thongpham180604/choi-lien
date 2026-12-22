@@ -1,6 +1,6 @@
 /* Thủ Giường – giao diện */
 :root { --sa-t: 0px; --sa-r: 0px; --sa-b: 0px; --sa-l: 0px; --gold: #ffd24a; --ink: #0c1322; --panel: rgba(14, 20, 36, .86); --line: rgba(255, 255, 255, .12); --f: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; --glass: linear-gradient(180deg, rgba(22,30,54,.74), rgba(10,14,28,.74)); --gline: rgba(255,255,255,.13); --gshadow: 0 2px 8px rgba(0,0,0,.28); font-family: var(--f); }
-html, body { margin: 0; height: 100%; background: #0d1420; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: #0d1420; overflow: hidden; overscroll-behavior-y: none; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 html.rot90 body { position: fixed; left: 0; top: 0; width: var(--lw); height: var(--lh); transform-origin: 0 0; transform: translate(var(--lh), 0) rotate(90deg); }
 .app { position: absolute; inset: 0; overflow: hidden; color: #fff; }
 #cv, #hud { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }

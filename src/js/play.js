@@ -266,6 +266,7 @@
     if (d.type === 'fs') { var st = $('#stage'); if (st) toggleFs(st); return; }
     if (d.slug !== G.cur()) return;
     var g = G.by()[d.slug];
+    if (d.type === 'swipeback') { history.back(); return; }
     if (d.type === 'ready') hideLoader();
     else if (d.type === 'pausestate') {
       document.querySelectorAll('[data-pi]').forEach(function (pi) { pi.innerHTML = ic(d.data ? 'play' : 'pause'); });

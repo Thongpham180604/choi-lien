@@ -9,7 +9,7 @@
 --plate: rgba(13,12,10,.74); --cut: 0px; --ease: cubic-bezier(.2,.7,.2,1);
 --sp1: 4px; --sp2: 8px; --sp3: 12px; --sp4: 16px; --sp5: 24px;
 }
-html, body { height: 100%;overflow: hidden;overscroll-behavior: none;-webkit-text-size-adjust: 100%;text-size-adjust: 100%;touch-action: manipulation }
+html, body { height: 100%;overflow: hidden;overscroll-behavior-y: none;-webkit-text-size-adjust: 100%;text-size-adjust: 100%;touch-action: manipulation }
 /* khung truy vấn cỡ = body: @container vp thay @media → bố cục đúng cả khi game được xoay 90° (html.rot90, orient.js) */
 body { container: vp / size; }
 /* vùng an toàn theo hướng của KHUNG GAME (đang xoay: tai thỏ ở cạnh trái, thanh home ở cạnh phải) */

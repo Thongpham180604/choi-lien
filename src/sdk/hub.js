@@ -15,6 +15,16 @@
   var paused = false, hasStarted = false, backFns = [];
   // nút quay lại của trình duyệt / vuốt lùi: game tự lùi một bước (onBack trả true; trả false = thoát luôn; không trả gì = mặc định), mặc định đang chơi thì tạm dừng; còn lại mới thoát
   function onBack(fn) { backFns.push(fn); }
+  // vuốt từ mép trái sang phải để quay lại (ứng dụng đã cài trên iPhone/iPad không có cử chỉ này của hệ thống)
+  (function edgeSwipe() {
+    var sx = 0, sy = 0, st = 0, on = false;
+    function standalone() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+    addEventListener('touchstart', function (e) { var t = e.touches[0]; on = e.touches.length === 1 && t.clientX <= 16 && standalone(); if (on) { sx = t.clientX; sy = t.clientY; st = Date.now(); } }, { passive: true, capture: true });
+    addEventListener('touchend', function (e) {
+      if (!on) return; on = false; var t = e.changedTouches[0], dx = t.clientX - sx, dy = Math.abs(t.clientY - sy);
+      if (dx > 90 && dy < dx * 0.5 && Date.now() - st < 700) { if (inFrame) post('swipeback'); else try { history.back(); } catch (er) { /* */ } }
+    }, { passive: true, capture: true });
+  })();
   function handleBack() { for (var i = backFns.length - 1; i >= 0; i--) { try { var r = backFns[i](); if (r === true) return true; if (r === false) return false; } catch (e) { /* */ } } if (hasStarted && !paused && !gameIsOver) { pause(); return true; } return false; }
   var sessionUnlocks = [];
 
@@ -568,7 +578,7 @@
     // o.next: hàm sang màn kế tiếp (game có nhiều màn) → nút chính "Màn tiếp", "Chơi lại" thành nút phụ. Không còn nút "Game tiếp".
     var hasNext = typeof o.next === 'function';
     // [w19] thứ bậc rõ ràng: một nút chính thật lớn; "Chơi lại màn" là nút phụ vừa; "Game khác" chỉ là nút chữ nhỏ
-    row = '<div class="hub-row hub-row-end' + (hasNext ? ' has-next' : '') + '">' + (hasNext ? btn('nextlv', o.nextLabel || t('Màn tiếp', 'Next level'), 'next', 'hub-primary hub-go') + btn('again', o.againLabel || t('Chơi lại màn', 'Replay level'), 'restart', 'hub-sec') : btn('again', t('Chơi lại', 'Play again'), 'restart', 'hub-primary hub-go')) +
+    row = '<div class="hub-row hub-row-end' + (hasNext ? ' has-next' : '') + '">' + (hasNext ? btn('nextlv', o.nextLabel || t('Màn tiếp', 'Next level'), 'next', 'hub-primary hub-go') + btn('again', o.againLabel || t('Chơi lại màn', 'Replay level'), 'restart', 'hub-sec') : btn('again', o.againLabel || t('Chơi lại', 'Play again'), 'restart', 'hub-primary hub-go')) +
       (inFrame ? btn('other', t('Game khác', 'Other games'), 'grid', 'hub-other') : '') +
       (o.share ? btn('share', t('Chia sẻ', 'Share'), 'share', 'hub-share') : '') + '</div>';
     // Nội dung cuộn được nằm trong .hub-scroll; hàng nút ở ngoài nên luôn nhìn thấy.

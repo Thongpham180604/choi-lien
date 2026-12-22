@@ -308,7 +308,7 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
 .stage.fs .prem-bar.mini, .stage:fullscreen .prem-bar.mini { display: flex; }
 html:has(.stage.fs), html:has(body.in-prem) { overflow: hidden; }
 /* trang game: không kéo-để-tải-lại / không trôi trang khi vuốt trong game */
-html:has(body.in-game) { overscroll-behavior: none; }
+html:has(body.in-game) { overscroll-behavior-y: none; }
 /* màn chờ tải game */
 .loading {
   position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 14px; padding: 16px; text-align: center; color: var(--muted); font-weight: 800; overflow: hidden;

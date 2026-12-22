@@ -258,7 +258,7 @@ html.phl .res .row .btn { min-height: 50px; }
 /* đang tự xoay: cuộn do orient.js điều khiển theo trục của khung game → tắt bắt dính / cử chỉ gốc của trình duyệt trên các khung cuộn */
 html.rot90 * { scroll-snap-type: none !important; }
 html.rot90 .ui, html.rot90 .ui *, html.rot90 .hub-ov, html.rot90 .hub-ov *, html.rot90 .labbar *, html.rot90 .tutbar *, html.rot90 .mo-ov * { touch-action: none; }
-html.rot90, html.rot90 body { overscroll-behavior: none; }
+html.rot90, html.rot90 body { overscroll-behavior-y: none; }
 
 /* ---------- sửa sau kiểm tra iPhone SE / tiếng Anh ---------- */
 html.phl .scr.home .mode.hero b { font-size: 19px; letter-spacing: .08em; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }

@@ -63,6 +63,14 @@
   }
   window.addEventListener('keydown', fwdKey); window.addEventListener('keyup', fwdKey);
 
+  // vuốt từ mép trái để quay lại trong ứng dụng đã cài (iPhone/iPad không có cử chỉ hệ thống ở chế độ này)
+  (function () {
+    var sx = 0, sy = 0, st = 0, on = false;
+    function sa() { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+    addEventListener('touchstart', function (e) { var t = e.touches[0]; on = e.touches.length === 1 && t.clientX <= 16 && sa() && location.hash && location.hash !== '#/'; if (on) { sx = t.clientX; sy = t.clientY; st = Date.now(); } }, { passive: true });
+    addEventListener('touchend', function (e) { if (!on) return; on = false; var t = e.changedTouches[0], dx = t.clientX - sx; if (dx > 90 && Math.abs(t.clientY - sy) < dx * 0.5 && Date.now() - st < 700) history.back(); }, { passive: true });
+  })();
+
   // ---------- tiện ích ----------
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
