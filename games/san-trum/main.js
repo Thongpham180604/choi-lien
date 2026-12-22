@@ -1,6 +1,7 @@
 // Săn Trùm Mưa Đạn – bắn máy bay dọc, chuỗi 12 trùm nhiều giai đoạn, sượt đạn nạp bom, nâng cấp giữa trận, 2 người hợp sức.
 import { Hub, T, $, clamp, lerp, rand, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, sprite, esc, fmt, fmtTime, ui as mkUI } from './kit.js';
 import { BOSSES, SHIPS, UPGRADES } from './bosses.js';
+import { Net2P, lerp as nl, q1, q2 } from './net2p.js';
 
 const TAU = Math.PI * 2, PI = Math.PI;
 const S = stage({ minW: 360, minH: 540 });
@@ -14,7 +15,14 @@ $('pauseBtn').onclick = () => Hub.pause();
 const sv = store('save', { chips: 0, best: 0, reach: 0, ships: ['falcon'], ship: 'falcon', ship2: 'wisp', meta: { dmg: 0, life: 0, bomb: 0 }, medals: {}, hard: false, clears: 0, grazeAll: 0 });
 const D = sv.data;
 const A = { FW, get FH() { return FH; }, rnd: Math.random };
-let mode = 'menu', G = null, tAll = 0;
+let mode = 'menu', G = null, tAll = 0, online = false;
+// 🌐 online: chủ phòng ghi hiệu ứng/âm thanh/đạn mới để khách phát lại đúng lúc
+const evq = []; let noRec = 0, sDepth = 0;
+const GU = () => online && !net.host;
+function rec(e) { if (online && net.host && !noRec && evq.length < 900) evq.push(e); }
+const rq = (a) => a.map((v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v));
+for (const k of ['burst', 'ring', 'text', 'shake', 'flash']) { const f = F[k]; F[k] = (...a) => { rec(['f', k, rq(a)]); return f(...a); }; }
+for (const k of Object.keys(snd)) { const f = snd[k]; if (typeof f !== 'function') continue; snd[k] = function (...a) { if (!sDepth) rec(['s', k, rq(a)]); sDepth++; try { return f.apply(this, a); } finally { sDepth--; } }; }
 
 // ---------- bố cục ----------
 function layout() { FH = clamp(S.H, 540, 760); OX = (S.W - FW) / 2; OY = (S.H - FH) / 2; }
@@ -40,18 +48,21 @@ const BR = { orb: 4.2, rice: 3.4, big: 7.5, star: 4.4, bub: 11, seed: 5, missile
 A.shot = (x, y, ang, spd, o = {}) => {
   if (!G || G.bul.length > 1400) return;
   const sp = spd * G.spd;
-  G.bul.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, k: o.k || 'orb', c: o.c || '#fff', r: o.r ? o.r * 0.82 : BR[o.k || 'orb'], t: 0, acc: (o.acc || 0) * G.spd, max: (o.max || 0) * G.spd, turn: o.turn || 0, life: o.life || 0, split: o.split, bounce: o.bounce || 0, home: o.home || 0, homeT: o.homeT || 0, stop: o.stop, wait: o.wait, reaim: o.reaim, gz: 0, sc: o.r ? o.r / BR[o.k || 'orb'] * 0.82 : 1 });
+  const b = { x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, k: o.k || 'orb', c: o.c || '#fff', r: o.r ? o.r * 0.82 : BR[o.k || 'orb'], t: 0, acc: (o.acc || 0) * G.spd, max: (o.max || 0) * G.spd, turn: o.turn || 0, life: o.life || 0, split: o.split, bounce: o.bounce || 0, home: o.home || 0, homeT: o.homeT || 0, stop: o.stop, wait: o.wait, reaim: o.reaim, gz: 0, sc: o.r ? o.r / BR[o.k || 'orb'] * 0.82 : 1 };
+  G.bul.push(b); if (online && net.host && !noRec) recShot(b);
 };
 A.ring = (x, y, n, spd, off = 0, o) => { n = Math.round(n * G.dens); for (let i = 0; i < n; i++) A.shot(x, y, off + i / n * TAU, spd, o); };
 A.fan = (x, y, ang, n, spread, spd, o) => { n = Math.max(1, Math.round(n * G.dens)); for (let i = 0; i < n; i++) A.shot(x, y, ang + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0), spd, o); };
 A.aim = (x, y) => { const p = nearest(x, y); return p ? Math.atan2(p.y - y, p.x - x) : PI / 2; };
-A.laser = (x, y, ang, o = {}) => { G.las.push({ x, y, ang, w: o.w || 14, warn: o.warn || 1, dur: o.dur || 1, c: o.c || '#fff', rot: (o.rot || 0) * (G.hard ? 1.1 : 1), track: o.track || 0, bind: o.bind, twin: o.twin, t: 0, len: o.bind === 'h1' ? 150 : o.bind === 'h2' ? 235 : 1200 }); snd.tone(220, 0.4, { type: 'sawtooth', vol: 0.04, slide: 440, lp: 1500 }); };
+A.laser = (x, y, ang, o = {}) => { rec(['L', { x: q1(x), y: q1(y), ang: q2(ang), o }]); G.las.push({ x, y, ang, w: o.w || 14, warn: o.warn || 1, dur: o.dur || 1, c: o.c || '#fff', rot: (o.rot || 0) * (G.hard ? 1.1 : 1), track: o.track || 0, bind: o.bind, twin: o.twin, t: 0, len: o.bind === 'h1' ? 150 : o.bind === 'h2' ? 235 : 1200 }); snd.tone(220, 0.4, { type: 'sawtooth', vol: 0.04, slide: 440, lp: 1500 }); };
 A.minion = (x, y, s) => { G.min.push({ x, y, vx: s ? s * 70 : 0, vy: 90, hp: 14 * G.hpMul, t: 0, sh: rand(0.6, 1.1), s }); };
 A.every = (B, id, per, fn) => { B.tm[id] = (B.tm[id] || 0) + G.dt; per /= G.rate; while (B.tm[id] >= per) { B.tm[id] -= per; B.cnt[id] = (B.cnt[id] || 0) + 1; fn(B.cnt[id]); } };
 function nearest(x, y) { let best = null, bd = 1e9; for (const p of G.pl) if (p.alive) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p; } } return best; }
 
 // ---------- trận đấu ----------
 function newGame(o) {
+  if (!o.online && net.active) net.leave(true);
+  online = !!o.online; evq.length = 0; noRec = 0; gq.bq = gq.gz = gq.hq = 0; gq.lock = 0;
   const hard = !!o.hard, coop = !!o.coop;
   G = { coop, hard, practice: o.practice != null, bi: o.practice != null ? o.practice : (o.start || 0), startBi: o.practice != null ? o.practice : (o.start || 0), score: 0, chips: 0, graze: 0, lives: 2 + D.meta.life, ups: {}, bul: [], pb: [], las: [], min: [], items: [], B: null, st: 'intro', stT: 0, dt: 0, spd: hard ? 1.18 : 1, dens: hard ? 1.25 : 1, rate: hard ? 1.12 : 1, hpMul: 1, slow: 0, time: 0, bossT: 0, hitB: false, bombB: false, kills: 0, beaten: 0 };
   G.hpMul = 2 * (hard ? 1.25 : 1) * (coop ? 1.6 : 1);
@@ -59,7 +70,8 @@ function newGame(o) {
     const gift = ['dmg', 'rate', 'opt', 'bomb', 'dmg', 'life', 'rate', 'opt'].slice(0, G.startBi === 4 ? 4 : 8);
     for (const u of gift) addUp(u, true);
   }
-  G.pl = [mkPlayer(0, coop ? D.ship : D.ship)]; if (coop) G.pl.push(mkPlayer(1, D.ship2));
+  G.pl = [mkPlayer(0, coop ? D.ship : D.ship)]; if (coop) G.pl.push(mkPlayer(1, online ? D.ship : D.ship2));
+  if (online) G.pl.forEach((p) => { p.sp = 1; p.bq0 = p.gz0 = p.hq0 = 0; });
   mode = 'play'; U.hide(); $('pauseBtn').hidden = false; F.clear();
   showPad(); Hub.started(); spawnBoss();
 }
@@ -81,7 +93,7 @@ function spawnBoss() {
   G.B = { def, x: FW / 2, y: -90, tx: FW / 2, ty: FH * 0.22, spd: 2.2, hp, maxhp: hp, ph: 0, t: 0, tm: {}, cnt: {}, flash: 0, inv: 0, seg: [], tw: null, hd: PI / 2 };
   if (def.segs) for (let i = 0; i < def.segs; i++) G.B.seg.push({ x: FW / 2, y: -90 - i * 20 });
   if (def.twins) G.B.tw = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
-  G.st = 'intro'; G.stT = 2.4; G.bossT = 0; G.hitB = false; G.bombB = false; G.bul.length = 0; G.las.length = 0; G.min.length = 0;
+  G.st = 'intro'; G.stT = 2.4; G.bossT = 0; G.hitB = false; G.bombB = false; G.bul.length = 0; G.las.length = 0; G.min.length = 0; rec(['SB', G.bi]);
   for (const p of G.pl) if (p.alive) p.inv = Math.max(p.inv, 1);
   snd.noise(1.4, { vol: 0.16, freq: 140, slide: 60 }); for (let i = 0; i < 3; i++) snd.tone(440, 0.22, { type: 'square', vol: 0.06, delay: i * 0.45, lp: 1400 });
   music.play(themeFor(G.bi));
@@ -94,7 +106,7 @@ const drag = [{ id: null, dx: 0, dy: 0 }, { id: null, dx: 0, dy: 0 }];
 const last = new Map();
 $('area').addEventListener('pointerdown', (e) => {
   if (mode !== 'play' || e.pointerType === 'mouse') return;
-  const [lx] = S.toLocal(e.clientX, e.clientY), i = G && G.coop ? (lx < S.W / 2 ? 0 : 1) : 0;
+  const [lx] = S.toLocal(e.clientX, e.clientY), i = G && G.coop && !online ? (lx < S.W / 2 ? 0 : 1) : 0;
   if (drag[i].id != null && last.has(drag[i].id)) return;
   drag[i].id = e.pointerId; last.set(e.pointerId, [e.clientX, e.clientY, i]); e.preventDefault();
 });
@@ -102,9 +114,9 @@ addEventListener('pointermove', (e) => { const l = last.get(e.pointerId); if (!l
 const lift = (e) => { const l = last.get(e.pointerId); if (!l) return; last.delete(e.pointerId); if (drag[l[2]].id === e.pointerId) drag[l[2]].id = null; };
 addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
 function input(i) {
-  const pads = GP.poll(), g = pads[G.coop ? i : 0] || (G.coop ? null : pads[0]);
+  const co = G.coop && !online, pads = GP.poll(), g = pads[co ? i : 0] || (co ? null : pads[0]);
   let x = 0, y = 0, focus = false, bomb = false;
-  if (!G.coop) {
+  if (!co) {
     if (K.held('ArrowLeft', 'KeyA')) x -= 1; if (K.held('ArrowRight', 'KeyD')) x += 1; if (K.held('ArrowUp', 'KeyW')) y -= 1; if (K.held('ArrowDown', 'KeyS')) y += 1;
     focus = K.held('ShiftLeft', 'ShiftRight', 'KeyZ'); bomb = K.hit('KeyX', 'Space', 'KeyK') || padSolo.tap('bomb');
   } else if (i === 0) {
@@ -116,14 +128,19 @@ function input(i) {
   }
   if (g) { if (Math.abs(g.x) > Math.abs(x)) x = g.x; if (Math.abs(g.y) > Math.abs(y)) y = g.y; if (g.rb || g.lb || g.lt || g.rt || g.b) focus = true; if (g.hit('a') || g.hit('x2')) bomb = true; }
   const d = drag[i], dx = d.dx, dy = d.dy; d.dx = d.dy = 0;
-  if (window.__bot) { const o = window.__bot(G.pl[i], G); if (o) ({ x, y, focus, bomb } = { ...{ x, y, focus, bomb }, ...o }); }
+  if (window.__bot) { const o = window.__bot(G.pl[online ? net.me : i], G); if (o) ({ x, y, focus, bomb } = { ...{ x, y, focus, bomb }, ...o }); }
   return { x, y, focus, bomb, dx, dy };
 }
-function showPad() { padSolo.show(!!G && !G.coop && mode === 'play'); padCoop.show(!!G && G.coop && mode === 'play'); }
+function showPad() { padSolo.show(!!G && (!G.coop || online) && mode === 'play'); padCoop.show(!!G && G.coop && !online && mode === 'play'); }
 
 // ---------- cập nhật ----------
 function update(dt) {
+  step(dt);
+  if (online && net.host && G && (mode === 'play' || mode === 'pick')) hostPush();
+}
+function step(dt) {
   tAll += dt; F.update(dt);
+  if (online && G && (mode === 'play' || mode === 'pick') && (net.hold || !net.host)) { if (!net.hold) guestUpdate(dt); K.end(); padSolo.end(); padCoop.end(); return; }
   if (mode !== 'play' || !G) { K.end(); padSolo.end(); padCoop.end(); return; }
   G.dt = dt; G.time += dt;
   const B = G.B;
@@ -133,7 +150,26 @@ function update(dt) {
   for (const p of G.pl) updPlayer(p, dt);
   // trùm
   if (B && G.st !== 'dead') updBoss(B, dt);
-  // đạn địch
+  stepBullets(dt);
+  // laser
+  for (const L of G.las) updLaser(L, dt);
+  G.las = G.las.filter((L) => L.t < L.warn + L.dur);
+  // lính
+  for (const m of G.min) {
+    m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; if (m.t > 0.9) { m.vy = lerp(m.vy, m.t > 5 ? -120 : 0, dt * 2); m.vx = lerp(m.vx, Math.sin(m.t * 1.4 + m.s) * 60, dt); }
+    m.sh -= dt; if (m.sh <= 0 && m.t < 5 && G.st === 'fight') { m.sh = 1.1 / G.rate; A.fan(m.x, m.y, A.aim(m.x, m.y), 3, 0.25, 150, { k: 'rice', c: '#ff8a5a' }); }
+    for (const p of G.pl) if (p.alive && p.inv <= 0 && p.bombT <= 0 && !(online && p.i !== net.me) && Math.hypot(m.x - p.x, m.y - p.y) < 16) hurtL(p);
+  }
+  G.min = G.min.filter((m) => { if (m.hp <= 0) { snd.boom(0.4); F.burst(m.x, m.y, ['#ff8a5a', '#ffd34a', '#fff'], 14, 160, { g: 0 }); F.ring(m.x, m.y, '#ff8a5a', 26, 0.3, 3); dropChips(m.x, m.y, 2); G.score += 300; G.kills++; return false; } return m.y > -80 && m.y < FH + 60 && m.t < 12; });
+  // đạn người chơi
+  updPB(dt);
+  noRec++; stepItems(dt); noRec--;
+  // chuyển trạng thái
+  if (G.st === 'dead') { G.stT -= dt; if (G.stT <= 0 && !G.items.length || G.stT < -2.5) bossDone(); }
+  if (G.st === 'over') { G.stT -= dt; if (G.stT <= 0) showOver(false); }
+  K.end(); padSolo.end(); padCoop.end();
+}
+function stepBullets(dt) {
   const sl = G.slow > 0 ? 0.4 : 1; G.slow = Math.max(0, G.slow - dt);
   const nb = [];
   for (const b of G.bul) {
@@ -147,52 +183,38 @@ function update(dt) {
     if (b.acc) { const sp = Math.hypot(b.vx, b.vy), ns = b.max ? Math.min(b.max, sp + b.acc * bdt) : sp + b.acc * bdt; if (sp > 0.01) { b.vx *= ns / sp; b.vy *= ns / sp; } }
     b.x += b.vx * bdt; b.y += b.vy * bdt;
     if (b.bounce && (b.x < 4 || b.x > FW - 4)) { b.vx = -b.vx; b.x = clamp(b.x, 4, FW - 4); b.bounce--; }
-    if (b.split && b.t >= b.split.at) { const s = b.split, off = A.aim(b.x, b.y); for (let i = 0; i < s.n; i++) A.shot(b.x, b.y, off + i / s.n * TAU, s.spd, { k: s.k, c: s.c }); F.ring(b.x, b.y, b.c, 20, 0.25, 2); continue; }
+    if (b.split && b.t >= b.split.at) { noRec++; const s = b.split, off = A.aim(b.x, b.y); for (let i = 0; i < s.n; i++) A.shot(b.x, b.y, off + i / s.n * TAU, s.spd, { k: s.k, c: s.c }); F.ring(b.x, b.y, b.c, 20, 0.25, 2); noRec--; continue; }
     if ((b.life && b.t > b.life) || b.x < -30 || b.x > FW + 30 || b.y < -60 || b.y > FH + 30) continue;
     // va chạm & sượt
     let gone = false;
     for (const p of G.pl) {
       if (!p.alive) continue;
+      if (online && p.i !== net.me) { if (p.bombT > 0 && p.sh.id === 'wisp' && (b.x - p.x) ** 2 + (b.y - p.y) ** 2 < 70 * 70) { gone = true; toPoint(b); break; } continue; }
       const dx = b.x - p.x, dy = b.y - p.y, d2 = dx * dx + dy * dy, hr = b.r * b.sc + p.sh.hit;
-      if (d2 < hr * hr) { if (p.inv <= 0 && p.bombT <= 0) { hurt(p); gone = true; break; } }
+      if (d2 < hr * hr) { if (p.inv <= 0 && p.bombT <= 0) { hurtL(p); gone = true; break; } }
       else if (!b.gz) { const gr = hr + 15 + up('graze') * 5; if (d2 < gr * gr) { b.gz = 1; grazeAdd(p, b); } }
       if (p.bombT > 0 && p.sh.id === 'wisp' && d2 < 70 * 70) { gone = true; toPoint(b); break; }
     }
     if (!gone) nb.push(b);
   }
   G.bul = nb;
-  // laser
-  for (const L of G.las) updLaser(L, dt);
-  G.las = G.las.filter((L) => L.t < L.warn + L.dur);
-  // lính
-  for (const m of G.min) {
-    m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; if (m.t > 0.9) { m.vy = lerp(m.vy, m.t > 5 ? -120 : 0, dt * 2); m.vx = lerp(m.vx, Math.sin(m.t * 1.4 + m.s) * 60, dt); }
-    m.sh -= dt; if (m.sh <= 0 && m.t < 5 && G.st === 'fight') { m.sh = 1.1 / G.rate; A.fan(m.x, m.y, A.aim(m.x, m.y), 3, 0.25, 150, { k: 'rice', c: '#ff8a5a' }); }
-    for (const p of G.pl) if (p.alive && p.inv <= 0 && p.bombT <= 0 && Math.hypot(m.x - p.x, m.y - p.y) < 16) hurt(p);
-  }
-  G.min = G.min.filter((m) => { if (m.hp <= 0) { snd.boom(0.4); F.burst(m.x, m.y, ['#ff8a5a', '#ffd34a', '#fff'], 14, 160, { g: 0 }); F.ring(m.x, m.y, '#ff8a5a', 26, 0.3, 3); dropChips(m.x, m.y, 2); G.score += 300; G.kills++; return false; } return m.y > -80 && m.y < FH + 60 && m.t < 12; });
-  // đạn người chơi
-  updPB(dt);
-  // vật phẩm
+}
+function stepItems(dt) {
   for (const it of G.items) {
     it.t += dt; const p = nearest(it.x, it.y);
     if (p && (it.t > 0.5 || G.st === 'clear')) { const dx = p.x - it.x, dy = p.y - it.y, d = Math.hypot(dx, dy) || 1, sp = 260 + it.t * 300; it.x += dx / d * sp * dt; it.y += dy / d * sp * dt; if (d < 14) { it.got = true; if (it.k === 'chip') { G.chips++; snd.tone(1500 + (G.chips % 6) * 80, 0.04, { type: 'square', vol: 0.03 }); } else G.score += 10; } }
     else { it.vy += 220 * dt; it.x += it.vx * dt; it.y += it.vy * dt; it.vx *= 0.97; }
   }
   G.items = G.items.filter((it) => !it.got && it.y < FH + 20);
-  // chuyển trạng thái
-  if (G.st === 'dead') { G.stT -= dt; if (G.stT <= 0 && !G.items.length || G.stT < -2.5) bossDone(); }
-  if (G.st === 'over') { G.stT -= dt; if (G.stT <= 0) showOver(false); }
-  K.end(); padSolo.end(); padCoop.end();
 }
 function updPlayer(p, dt) {
-  const inp = input(p.i);
-  if (!p.alive) { if (G.lives >= 0 && G.st !== 'over') { p.deadT -= dt; if (p.deadT <= 0) { p.alive = true; p.x = FW / 2; p.y = FH - 60; p.inv = 2.5; } } return; }
+  const RM = online && p.i !== net.me, inp = RM ? remoteIn(p) : input(online ? 0 : p.i);
+  if (!p.alive) { if (G.lives >= 0 && G.st !== 'over') { p.deadT -= dt; if (p.deadT <= 0) { p.alive = true; p.x = FW / 2; p.y = FH - 60; p.inv = 2.5; p.sp = (p.sp | 0) + 1; } } return; }
   const sp = p.sh.spd * (inp.focus ? 0.45 : 1);
   let mx = inp.x, my = inp.y; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
   p.x += mx * sp * dt + inp.dx; p.y += my * sp * dt + inp.dy;
   p.x = clamp(p.x, 10, FW - 10); p.y = clamp(p.y, 20, FH - 14);
-  p.tilt = lerp(p.tilt, clamp(mx + inp.dx * 0.15, -1, 1), dt * 10);
+  p.tilt = RM ? inp.tilt : lerp(p.tilt, clamp(mx + inp.dx * 0.15, -1, 1), dt * 10);
   p.focus = inp.focus;
   p.inv = Math.max(0, p.inv - dt); p.bombT = Math.max(0, p.bombT - dt);
   if (up('shield') && !p.shield) { p.shT += dt; if (p.shT > 25) { p.shield = 1; p.shT = 0; F.ring(p.x, p.y, '#7dffe0', 30, 0.4, 3); } }
@@ -206,7 +228,8 @@ function updPlayer(p, dt) {
   if (Math.random() < 0.5) F.add({ x: p.x + rand(-2, 2), y: p.y + 12, vy: rand(80, 160), c: p.sh.c, r: rand(1.2, 2.4), life: 0.2 });
 }
 function dmgMul() { return (1 + up('dmg') * 0.2 + D.meta.dmg * 0.05); }
-function fire(p, dt) {
+function fire(p, dt) { noRec++; try { fire0(p, dt); } finally { noRec--; } }
+function fire0(p, dt) {
   const rm = 1 + up('rate') * 0.15, dm = dmgMul();
   p.fT -= dt; p.sT -= dt;
   if (p.sh.id === 'falcon') {
@@ -235,6 +258,7 @@ function beamHit(x, y, w, d, p) {
   if (best) { damage(best, d); if (Math.random() < 0.3) F.add({ x: x + rand(-6, 6), y: best.y + rand(0, 10), vx: rand(-120, 120), vy: rand(-40, 80), c: '#ffd8a0', r: 2, life: 0.25, kind: 'spark' }); }
 }
 function damage(t, d) {
+  if (GU()) return;
   if (Math.random() < up('crit') * 0.15) { d *= 2.5; if (Math.random() < 0.15) F.text(t.x + rand(-20, 20), t.y + 20, '!!', '#ffde59', 10, 0.4); }
   if (t.m) { t.m.hp -= d; return; }
   const B = G.B; if (!B || B.inv > 0 || G.st !== 'fight') return;
@@ -265,7 +289,7 @@ function updBoss(B, dt) {
   if (def.twins) { const a = B.t * 0.9; B.tw[0].x = B.x + Math.cos(a) * 74; B.tw[0].y = B.y + Math.sin(a) * 26; B.tw[1].x = B.x - Math.cos(a) * 74; B.tw[1].y = B.y - Math.sin(a) * 26; }
   if (G.st === 'fight' && B.inv <= 0 && G.pl.some((p) => p.alive)) ph.fire.call(def, B, A, dt);
   // đâm vào trùm
-  for (const p of G.pl) if (p.alive && p.inv <= 0 && p.bombT <= 0 && G.st === 'fight' && Math.hypot(p.x - B.x, p.y - B.y) < def.r) hurt(p);
+  for (const p of G.pl) if (p.alive && p.inv <= 0 && p.bombT <= 0 && G.st === 'fight' && !(online && p.i !== net.me) && Math.hypot(p.x - B.x, p.y - B.y) < def.r) hurtL(p);
   if (G.st === 'dead' && Math.random() < 0.3) { const x = B.x + rand(-50, 50), y = B.y + rand(-30, 30); F.burst(x, y, [def.c, '#fff', '#ffd34a'], 8, 160, { g: 0 }); F.ring(x, y, def.c, rand(16, 34), 0.3, 3); if (Math.random() < 0.3) snd.boom(0.3); }
 }
 function updLaser(L, dt) {
@@ -277,30 +301,34 @@ function updLaser(L, dt) {
   if (L.bind && B) { B[L.bind] = L.ang; }
   if (L.t > L.warn && G.st === 'fight') {
     const ca = Math.cos(L.ang), sa = Math.sin(L.ang);
-    for (const p of G.pl) { if (!p.alive || p.inv > 0 || p.bombT > 0) continue; const dx = p.x - L.x, dy = p.y - L.y, along = dx * ca + dy * sa, perp = Math.abs(-dx * sa + dy * ca); if (along > 0 && along < L.len && perp < L.w * 0.42 + p.sh.hit) hurt(p); }
+    for (const p of G.pl) { if (!p.alive || p.inv > 0 || p.bombT > 0 || (online && p.i !== net.me)) continue; const dx = p.x - L.x, dy = p.y - L.y, along = dx * ca + dy * sa, perp = Math.abs(-dx * sa + dy * ca); if (along > 0 && along < L.len && perp < L.w * 0.42 + p.sh.hit) hurtL(p); }
   }
 }
 function grazeAdd(p, b) {
+  if (GU()) { if (p.i === net.me) gq.gz++; if (Math.random() < 0.6) F.add({ x: (p.x + b.x) / 2, y: (p.y + b.y) / 2, vx: rand(-60, 60), vy: rand(-60, 60), c: '#fff', r: 1.6, life: 0.25, kind: 'spark' }); return; }
+  noRec++; try { grazeGain(p, b); } finally { noRec--; }
+}
+function grazeGain(p, b) {
   G.graze++; G.score += 25; p.gauge += 0.018 * (1 + up('graze') * 0.5);
   if (p.gauge >= 1) { p.gauge -= 1; if (p.bombs < 8) { p.bombs++; F.text(p.x, p.y - 26, T('+1 BOM', '+1 BOMB'), '#ffde59', 12); snd.power(); } }
   if (Math.random() < 0.6) F.add({ x: (p.x + b.x) / 2, y: (p.y + b.y) / 2, vx: rand(-60, 60), vy: rand(-60, 60), c: '#fff', r: 1.6, life: 0.25, kind: 'spark' });
   if (G.graze % 3 === 0) snd.tone(2400, 0.02, { type: 'triangle', vol: 0.025 });
 }
 function toPoint(b) { G.items.push({ x: b.x, y: b.y, vx: 0, vy: 0, t: 0.6, k: 'pt' }); }
-function clearBullets(pts = true) { if (pts) for (const b of G.bul) { if (G.items.length < 500) toPoint(b); else G.score += 10; } G.bul.length = 0; }
-function dropChips(x, y, n) { for (let i = 0; i < n; i++) G.items.push({ x, y, vx: rand(-120, 120), vy: rand(-200, -60), t: 0, k: 'chip' }); }
+function clearBullets(pts = true) { rec(['C', pts ? 1 : 0]); if (pts) for (const b of G.bul) { if (G.items.length < 500) toPoint(b); else G.score += 10; } G.bul.length = 0; }
+function dropChips(x, y, n) { rec(['D', Math.round(x), Math.round(y), n]); for (let i = 0; i < n; i++) G.items.push({ x, y, vx: rand(-120, 120), vy: rand(-200, -60), t: 0, k: 'chip' }); }
 function hurt(p) {
   if (p.shield) { p.shield = 0; p.shT = 0; p.inv = 1.4; F.ring(p.x, p.y, '#7dffe0', 50, 0.4, 4); snd.hit(); G.bul = G.bul.filter((b) => Math.hypot(b.x - p.x, b.y - p.y) > 80); return; }
   G.hitB = true; G.lives--; snd.boom(1); snd.hurt(); F.shake(8, 0.4); F.flash('#ff3a6a', 0.25); Hub.vibrate([40, 30, 60]);
   F.burst(p.x, p.y, [p.sh.c, '#fff', '#ffd34a'], 30, 260, { g: 0, life: 0.8 }); F.ring(p.x, p.y, p.sh.c, 60, 0.5, 4);
-  clearBullets(false); G.las = G.las.filter((L) => L.dur > 100);
+  clearBullets(false); G.las = G.las.filter((L) => L.dur > 100); rec(['LF']);
   p.alive = false; p.deadT = 1.1; p.bombs = Math.max(p.bombs, 2 + D.meta.bomb); p.gauge = 0;
   if (G.lives < 0) { if (G.pl.every((q) => !q.alive)) { G.st = 'over'; G.stT = 1.6; music.stop(); snd.lose(); } }
 }
 function bomb(p) {
   p.bombs--; G.bombB = true; const pw = 1 + up('bomb') * 0.15;
   p.bombT = p.sh.id === 'wisp' ? 4 : 3; p.inv = Math.max(p.inv, p.bombT + 0.4);
-  clearBullets(true); G.las = G.las.filter((L) => L.dur > 100);
+  clearBullets(true); G.las = G.las.filter((L) => L.dur > 100); rec(['LF']);
   if (up('slow')) G.slow = 3;
   snd.boom(1.4); snd.dash(); F.shake(6, 0.5); F.flash(p.sh.c, 0.2); Hub.vibrate(30);
   if (p.sh.id === 'falcon') { for (let i = 0; i < 3; i++) setTimeout(() => F.ring(p.x, p.y, i ? '#fff' : p.sh.c, 420, 0.7, 10), i * 90); for (const t of targets()) damage(t, 60 * pw * dmgMul()); }
@@ -309,13 +337,13 @@ function bomb(p) {
 }
 function phaseBreak(B, ph) {
   B.ph = ph; B.t = 0; B.tm = {}; B.cnt = {}; B.init = 0; B.beam = 0; B.inv = 1.2; B.h1 = B.h2 = undefined;
-  clearBullets(true); G.las.length = 0;
+  clearBullets(true); G.las.length = 0; rec(['L0']);
   snd.boom(1); F.shake(7, 0.4); F.flash('#fff', 0.15); F.ring(B.x, B.y, B.def.c, 120, 0.6, 6); F.burst(B.x, B.y, [B.def.c, '#fff'], 30, 260, { g: 0 });
   dropChips(B.x, B.y, 6); G.score += 2000;
-  G.banner = { s: T('GIAI ĐOẠN ', 'PHASE ') + (ph + 1), t: 1.6 };
+  G.banner = { s: T('GIAI ĐOẠN ', 'PHASE ') + (ph + 1), t: 1.6 }; rec(['N', G.banner.s, 1.6]);
 }
 function killBoss() {
-  const B = G.B; G.st = 'dead'; G.stT = 2.2; clearBullets(true); G.las.length = 0; G.min.forEach((m) => { m.hp = 0; });
+  const B = G.B; G.st = 'dead'; G.stT = 2.2; clearBullets(true); G.las.length = 0; rec(['L0']); G.min.forEach((m) => { m.hp = 0; });
   snd.boom(2); F.shake(12, 1); F.flash('#fff', 0.4); F.ring(B.x, B.y, B.def.c, 220, 1, 8); F.burst(B.x, B.y, [B.def.c, '#fff', '#ffd34a'], 60, 340, { g: 0, life: 1 });
   dropChips(B.x, B.y, 24);
   const tb = Math.max(0, Math.round((90 - G.bossT) * 100)), nh = G.hitB ? 0 : 8000, nbm = G.bombB ? 0 : 4000;
@@ -325,7 +353,7 @@ function killBoss() {
   if (!G.practice && G.beaten >= 6 && G.startBi === 0) Hub.unlock('half');
   const md = D.medals[G.bi] || {}; if (!G.practice || true) { if (!md.t || G.bossT < md.t) md.t = G.bossT; if (!G.hitB) md.nh = 1; } D.medals[G.bi] = md;
   D.reach = Math.max(D.reach, G.bi + 1); sv.save();
-  G.banner = { s: T('TIÊU DIỆT!', 'DESTROYED!'), t: 2 };
+  G.banner = { s: T('TIÊU DIỆT!', 'DESTROYED!'), t: 2 }; rec(['N', G.banner.s, 2]);
 }
 function bossDone() {
   if (G.st !== 'dead') return; G.st = 'clear';
@@ -338,6 +366,12 @@ function openPick() {
   mode = 'pick'; showPad();
   const avail = UPGRADES.filter((u) => up(u.id) < u.max);
   picks = []; while (picks.length < 3 && avail.length) picks.push(avail.splice(Math.floor(Math.random() * avail.length), 1)[0]);
+  G.picker = online ? G.bi % 2 : 0;
+  if (online && G.picker !== net.me) { waitPick(); return; }
+  pickUi();
+}
+function waitPick() { U.show(`<div class="sp"></div><p class="u-sub">${esc(T(BOSSES[G.bi].n, BOSSES[G.bi].e))} ✓</p><h2 class="u-h">${esc(net.peerName)} ${T('đang chọn nâng cấp cho cả đội…', 'is picking a team upgrade…')}</h2><p class="u-keys">${T('Hai bạn thay phiên chọn sau mỗi trùm.', 'You take turns picking after each boss.')}</p><div class="sp"></div>`); }
+function pickUi() {
   const lb = G.lastBonus || {}, nx = BOSSES[G.bi + 1];
   U.show(`<div class="sp"></div><p class="u-sub">${esc(T(BOSSES[G.bi].n, BOSSES[G.bi].e))} ✓ · ${fmtTime(G.bossT)}</p>
     <div class="bonus"><span>⏱ +${fmt(lb.tb || 0)}</span>${lb.nh ? `<span>🛡️ ${T('Không trúng đạn', 'No hit')} +8000</span>` : ''}${lb.nbm ? `<span>💣 ${T('Không bom', 'No bomb')} +4000</span>` : ''}</div>
@@ -345,9 +379,11 @@ function openPick() {
     <div class="perks">${picks.map((p, i) => `<button class="card perk" data-act="perk" data-v="${i}" ${i === 0 ? 'data-focus' : ''}><span class="pi">${p.i}</span><h4>${esc(T(p.n, p.e))}</h4><p>${up(p.id) ? T('Cấp ', 'Level ') + (up(p.id) + 1) : T('Mới', 'New')}</p>${Hub.isTouch ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('')}</div>
     <p class="u-keys">${T('Trùm tiếp theo', 'Next boss')}: <b style="color:${nx.c}">${G.bi + 2}. ${esc(T(nx.n, nx.e))}</b></p><div class="sp"></div>`);
 }
-function choose(i) {
+function choose(i, fromPeer) {
+  if (GU()) { if (mode === 'pick' && G.picker === net.me && !G.sent) { G.sent = true; net.send({ k: 'perk', i: i | 0 }); U.show('<div class="sp"></div><h2 class="u-h">✓</h2><div class="sp"></div>'); } return; }
+  if (online && !fromPeer && G.picker !== net.me) return;
   const p = picks[i]; if (!p || mode !== 'pick') return;
-  addUp(p.id); mode = 'play'; U.hide(); G.bi++; for (const q of G.pl) { if (!q.alive && G.lives >= 0) { q.alive = true; q.inv = 2; } q.x = FW / 2 + (G.coop ? (q.i ? 50 : -50) : 0); q.y = FH - 70; }
+  addUp(p.id); mode = 'play'; U.hide(); G.bi++; for (const q of G.pl) { if (!q.alive && G.lives >= 0) { q.alive = true; q.inv = 2; } q.x = FW / 2 + (G.coop ? (q.i ? 50 : -50) : 0); q.y = FH - 70; q.sp = (q.sp | 0) + 1; }
   showPad(); spawnBoss();
 }
 U.on('perk', (v) => choose(+v));
@@ -445,7 +481,8 @@ function drawPlayer(p) {
   if (p.focus) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(p.x, p.y, p.sh.hit + 15 + up('graze') * 5, tAll * 2, tAll * 2 + TAU); ctx.stroke(); ctx.setLineDash([]); }
   // tâm trúng đạn luôn hiện
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, p.sh.hit + 0.6, 0, TAU); ctx.fill(); ctx.strokeStyle = G.coop ? (p.i ? '#5ab0ff' : '#ff5a7a') : '#ff3a6a'; ctx.lineWidth = 1.5; ctx.stroke();
-  if (G.coop) txt(ctx, 'P' + (p.i + 1), p.x, p.y + 24, { size: 8, color: p.i ? '#8ac8ff' : '#ff8aa0', stroke: 'rgba(0,0,0,.6)', sw: 2 });
+  if (online) txt(ctx, (p.i === net.me ? T('Bạn', 'You') : net.peerName).slice(0, 10), p.x, p.y + 24, { size: 8, color: p.i ? '#8ac8ff' : '#ff8aa0', stroke: 'rgba(0,0,0,.6)', sw: 2 });
+  else if (G.coop) txt(ctx, 'P' + (p.i + 1), p.x, p.y + 24, { size: 8, color: p.i ? '#8ac8ff' : '#ff8aa0', stroke: 'rgba(0,0,0,.6)', sw: 2 });
 }
 function drawFieldHud(B) {
   if (B) {
@@ -523,6 +560,7 @@ function drawSideR(rx) {
 
 // ---------- màn hình ----------
 function showOver(win) {
+  if (online) { if (net.host && mode === 'play') net.over({ win: !!win, sc: Math.floor(G.score), bn: G.beaten, gr: G.graze, ch: G.chips, bi: G.bi }); return; }
   mode = 'menu'; showPad(); $('pauseBtn').hidden = true; music.stop();
   const sc = Math.floor(G.score); D.chips += G.chips; D.grazeAll += G.graze; if (!G.practice && sc > D.best) D.best = sc; sv.save();
   if (!G.practice) Hub.saveScore(sc, { mode: 'run' });
@@ -538,6 +576,7 @@ function showOver(win) {
 let lastCfg = { coop: false };
 function start(cfg) { lastCfg = cfg; newGame({ ...cfg, hard: D.hard }); }
 function showTitle() {
+  if (net.active) net.leave(true); online = false;
   G = null; mode = 'menu'; showPad(); $('pauseBtn').hidden = true;
   music.play({ id: 'menu', bpm: 100, root: 98, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 3, 6], seed: 77, lead: 'triangle', beat: 'k.......s.......' });
   const ch = (i) => D.reach >= i;
@@ -545,7 +584,7 @@ function showTitle() {
     <div class="u-stats"><div><b>${fmt(D.best)}</b><small>${T('Kỷ lục', 'High score')}</small></div><div><b>${D.reach}/12</b><small>${T('Trùm đã hạ', 'Bosses beaten')}</small></div><div><b>◆ ${D.chips}</b><small>${T('Mảnh', 'Chips')}</small></div></div>
     <div class="w-tabs modes" role="group"><button class="w-tab" data-act="diff" data-v="0" aria-pressed="${!D.hard}">${T('Thường', 'Normal')}</button><button class="w-tab" data-act="diff" data-v="1" aria-pressed="${D.hard}">🔥 ${T('Khó', 'Hard')}</button></div>
     <div class="u-col"><button class="btn pri" data-act="play" data-v="0" data-focus>▶ ${T('Chiến dịch 1 người', 'Solo campaign')}</button>
-    <button class="btn" data-act="coop">👥 ${T('2 người hợp sức', '2-player co-op')}</button>
+    <button class="btn" data-act="coop">👥 ${T('2 người hợp sức', '2-player co-op')}</button>${Hub.net && Hub.net.supported ? `<button class="btn" data-act="online">🌐 Online · ${T('mỗi người một máy', 'one device each')}</button>` : ''}
     <div class="u-row chap">${[4, 8].map((n) => `<button class="btn sm" data-act="play" data-v="${n}" ${ch(n) ? '' : 'disabled'}>${ch(n) ? '' : '🔒 '}${T('Từ trùm', 'From boss')} ${n + 1}</button>`).join('')}</div>
     <div class="u-row"><button class="btn" data-act="practice">🎯 ${T('Luyện trùm', 'Boss practice')}</button><button class="btn" data-act="hangar">🛠️ ${T('Xưởng', 'Hangar')}</button></div></div>
     <p class="u-keys">${Hub.isTouch ? T('Kéo ngón tay ở bất cứ đâu để lái tàu (tàu tự bắn) · nút 💣 thả bom · chấm trắng là điểm trúng đạn', 'Drag anywhere to steer (auto-fire) · 💣 button bombs · the white dot is your hitbox') : T('<kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd>/<kbd>WASD</kbd> bay (tự bắn) · <kbd>Shift</kbd> bay chậm chính xác · <kbd>X</kbd>/<kbd>Space</kbd> bom', 'Arrows/WASD fly (auto-fire) · <kbd>Shift</kbd> precise slow flight · <kbd>X</kbd>/<kbd>Space</kbd> bomb')}</p><div class="sp"></div>`);
@@ -572,14 +611,152 @@ U.on('ship2', () => { const own = SHIPS.filter((s) => D.ships.includes(s.id) || 
 U.on('diff', (v) => { D.hard = v === '1'; sv.save(); showTitle(); });
 U.on('play', (v) => start({ coop: false, start: +v || 0 }));
 U.on('coop', () => start({ coop: true }));
+U.on('online', () => net.open());
 U.on('practice', showPractice);
 U.on('prac', (v) => start({ coop: false, practice: +v }));
 U.on('hangar', showHangar);
 U.on('home', showTitle);
 U.on('again', () => start(lastCfg));
-Hub.on('restart', () => { if (G) start(lastCfg); });
+Hub.on('restart', () => { if (net.again()) return; if (online) { showTitle(); return; } if (G) start(lastCfg); });
 Hub.onBack(() => { if (mode === 'menu' && !U.root.querySelector('.u-logo')) { showTitle(); return true; } if (mode === 'pick') return true; return undefined; });
+// ---------- 🌐 Online hợp sức: chủ phòng chạy trùm, lính, điểm, mạng; mỗi đạn mới được gửi kèm thông số để khách tự mô phỏng
+// đúng quỹ đạo (không phải gửi cả nghìn viên mỗi bản tin). Mỗi máy tự lái tàu mình và tự xét trúng đạn/sượt đạn của tàu mình (công bằng
+// khi né đạn dày), rồi báo chủ phòng bằng bộ đếm (trúng, sượt, bom) – mất tin cũng không lệch.
+const gq = { bq: 0, gz: 0, hq: 0, lock: 0 };
+const net = new Net2P({
+  title: T('Săn Trùm Mưa Đạn · Hợp sức online', 'Boss Hunter · Online co-op'), hz: 20, pill: 'bottom',
+  opt: () => ({ hard: !!D.hard }),
+  start(info) { lastCfg = { coop: true, online: true }; newGame({ coop: true, online: true, hard: !!(info.opt && info.opt.hard) }); G.pl[net.me].sh = SHIPS.find((s) => s.id === D.ship) || SHIPS[0]; },
+  msg(m) { if (m.k === 'perk' && net.host && G && mode === 'pick' && G.picker !== net.me) choose(m.i | 0, true); },
+  over(res) {
+    if (!G) return; if (!net.host) net.drain(guestFx, true);
+    mode = 'over'; showPad(); $('pauseBtn').hidden = true; music.stop(); U.hide();
+    D.chips += res.ch | 0; D.grazeAll += res.gr | 0; sv.save(); if (res.win) snd.win();
+    Hub.gameOver({ won: !!res.win, title: res.win ? T('CHIẾN THẮNG!', 'VICTORY!') : T('Hết mạng', 'Game over'), lines: [T('Điểm chung', 'Team score') + ': ' + fmt(res.sc | 0), T('Trùm hạ', 'Bosses') + ': ' + res.bn, T('Sượt đạn', 'Grazes') + ': ' + res.gr, T('Mảnh', 'Chips') + ': +' + res.ch], againLabel: net.againLabel, delay: 400 });
+  },
+  end(why, wasPlay) {
+    if (why === 'me') { if (online && mode !== 'menu') showTitle(); return; }
+    if (wasPlay && online && G && (mode === 'play' || mode === 'pick')) { mode = 'over'; showPad(); $('pauseBtn').hidden = true; music.stop(); U.hide(); Hub.gameOver({ won: false, title: T('Đồng đội đã rời phòng', 'Your teammate left'), lines: [T('Điểm chung', 'Team score') + ': ' + fmt(Math.floor(G.score)), T('Trùm hạ', 'Bosses') + ': ' + G.beaten], againLabel: T('Về menu', 'Menu'), delay: 200 }); }
+  }
+});
+function hurtL(p) {
+  if (!GU()) return hurt(p);
+  if (p.i !== net.me || gq.lock > 0) return;
+  gq.hq++; gq.lock = 1.3; F.flash('#ff3a6a', 0.12);
+}
+// chủ phòng: áp trạng thái khách gửi (vị trí, bộ đếm trúng/sượt/bom)
+const NOIN = { x: 0, y: 0, focus: false, bomb: false, dx: 0, dy: 0, tilt: 0 };
+function remoteIn(p) {
+  const s = net.peer; if (!s) return NOIN;
+  if (s.sh && p.sh.id !== s.sh) p.sh = SHIPS.find((q) => q.id === s.sh) || p.sh;
+  if (s.sp === p.sp) { p.x = clamp(+s.x || 0, 10, FW - 10); p.y = clamp(+s.y || 0, 20, FH - 14); }
+  if ((s.gz | 0) > p.gz0) { const n = Math.min(50, (s.gz | 0) - p.gz0); p.gz0 = s.gz | 0; noRec++; try { for (let k = 0; k < n; k++) grazeGain(p, p); } finally { noRec--; } }
+  if ((s.hq | 0) > p.hq0) { p.hq0 = s.hq | 0; if (p.alive && p.bombT <= 0 && p.inv <= 0) hurt(p); }
+  let bomb = false; if ((s.bq | 0) > p.bq0) { p.bq0 = s.bq | 0; bomb = true; }
+  return { x: 0, y: 0, focus: !!s.fc, bomb, dx: 0, dy: 0, tilt: +s.tl || 0 };
+}
+const BK = Object.keys(BR), SHOT_KEYS = ['k', 'c', 'r', 'acc', 'max', 'turn', 'life', 'split', 'bounce', 'home', 'homeT', 'stop', 'wait', 'reaim', 'sc'];
+let shotOpts = [], shotMap = new Map();
+function recShot(b) {
+  const o = {}; for (const k of SHOT_KEYS) if (b[k] != null && b[k] !== 0) o[k] = typeof b[k] === 'number' ? Math.round(b[k] * 1000) / 1000 : b[k];
+  const key = JSON.stringify(o); let i = shotMap.get(key); if (i == null) { i = shotOpts.length; shotOpts.push(o); shotMap.set(key, i); }
+  rec(['B', Math.round(performance.now()), q1(b.x), q1(b.y), q1(b.vx), q1(b.vy), i]);
+}
+function hostPush() {
+  const B = G.B, bs = B ? { x: q1(B.x), y: q1(B.y) } : 0;
+  if (B) { for (const k in B) { const v = B[k]; if (typeof v === 'number' && k !== 'x' && k !== 'y') bs[k] = Math.round(v * 100) / 100; } bs.seg = B.seg.flatMap((q) => [q1(q.x), q1(q.y)]); bs.tw = B.tw ? B.tw.flatMap((q) => [q1(q.x), q1(q.y)]) : 0; }
+  const s = {
+    tm: Math.round(performance.now()), md: mode, st: G.st, stT: q2(G.stT), bi: G.bi, sc: Math.floor(G.score), ch: G.chips, gr: G.graze, lv: G.lives, bt: q2(G.bossT), bn: G.beaten, sl: q2(G.slow || 0), up: G.ups,
+    pl: G.pl.map((p) => [q1(p.x), q1(p.y), p.alive ? 1 : 0, q2(p.inv), p.bombs, q2(p.gauge), p.shield ? 1 : 0, q2(p.bombT), q2(p.tilt), p.focus ? 1 : 0, p.sh.id, p.sp | 0, q2(p.bombPw || 1)]),
+    B: bs, mn: G.min.flatMap((m) => [q1(m.x), q1(m.y), q2(m.t)]),
+    pk: mode === 'pick' ? { w: G.picker, ids: picks.map((u) => u.id) } : 0,
+    o: shotOpts, ev: evq.splice(0)
+  };
+  if (JSON.stringify(s).length > 15500) { s.ev = s.ev.filter((e) => e[0] !== 's' && e[0] !== 'f'); }
+  if (net.push(s)) { shotOpts = []; shotMap = new Map(); } else evq.unshift(...s.ev);
+}
+// khách: phát lại sự kiện đúng lúc hình tới
+let rtmNow = 0, curOpts = [];
+function guestFx(s) {
+  curOpts = s.o || [];
+  for (const e of s.ev || []) {
+    try {
+      switch (e[0]) {
+        case 'B': { const o = curOpts[e[6]] || {}; const b = Object.assign({ x: e[2], y: e[3], vx: e[4], vy: e[5], k: 'orb', c: '#fff', r: BR.orb, t: 0, acc: 0, max: 0, turn: 0, life: 0, bounce: 0, home: 0, homeT: 0, gz: 0, sc: 1 }, o); if (!BK.includes(b.k)) b.k = 'orb'; const age = clamp((rtmNow - e[1]) / 1000, 0, 0.15); b.x += b.vx * age; b.y += b.vy * age; b.t = age; if (G.bul.length < 1400) G.bul.push(b); break; }
+        case 'L': { const L = e[1]; noRec++; A.laser(L.x, L.y, L.ang, L.o || {}); noRec--; break; }
+        case 'C': clearBullets(!!e[1]); break;
+        case 'LF': G.las = G.las.filter((L) => L.dur > 100); break;
+        case 'L0': G.las.length = 0; break;
+        case 'D': dropChips(e[1], e[2], e[3]); break;
+        case 'N': G.banner = { s: String(e[1]), t: e[2] }; break;
+        case 'SB': G.bul.length = 0; G.las.length = 0; G.items.length = 0; music.play(themeFor(clamp(e[1] | 0, 0, BOSSES.length - 1))); break;
+        case 'f': if (F[e[1]]) F[e[1]](...e[2]); break;
+        case 's': if (typeof snd[e[1]] === 'function') snd[e[1]](...e[2]); break;
+      }
+    } catch (er) { /* bỏ qua sự kiện lạ */ }
+  }
+}
+function guestUpdate(dt) {
+  const v = net.sample(); if (!v) return;
+  const { a, b, k, ex } = v; rtmNow = a.tm + (b.tm - a.tm) * k + ex * 1000;
+  net.drain(guestFx);
+  G.dt = dt; G.time += dt; gq.lock = Math.max(0, gq.lock - dt);
+  Object.assign(G, { st: b.st, stT: b.stT, bi: clamp(b.bi | 0, 0, BOSSES.length - 1), score: b.sc, chips: b.ch, graze: b.gr, lives: b.lv, bossT: b.bt, beaten: b.bn, slow: b.sl, ups: b.up || {} });
+  // tàu
+  b.pl.forEach((q, i) => {
+    const p = G.pl[i]; if (!p) return;
+    Object.assign(p, { alive: !!q[2], inv: Math.max(q[3], i === net.me ? gq.lock : 0), bombs: q[4], gauge: q[5], shield: q[6], bombT: q[7], bombPw: q[12] });
+    if (p.sh.id !== q[10]) p.sh = SHIPS.find((s) => s.id === q[10]) || p.sh;
+    if (i === net.me) { if (q[11] !== p.sp) { p.sp = q[11]; p.x = q[0]; p.y = q[1]; } return; }
+    const o = a.pl[i] || q; p.x = nl(o[0], q[0], k); p.y = nl(o[1], q[1], k); p.tilt = q[8]; p.focus = !!q[9];
+  });
+  // trùm
+  if (b.B) {
+    const def = BOSSES[G.bi], X = b.B, Y = a.B || X;
+    if (!G.B || G.B.def !== def) G.B = { def, tm: {}, cnt: {}, seg: [], tw: null, x: X.x, y: X.y };
+    const Bv = G.B; for (const key in X) if (typeof X[key] === 'number') Bv[key] = X[key];
+    Bv.x = nl(Y.x, X.x, k); Bv.y = nl(Y.y, X.y, k); Bv.maxhp = X.maxhp; Bv.hp = X.hp;
+    Bv.seg.length = X.seg.length / 2; for (let j = 0; j < X.seg.length; j += 2) { const ya = Y.seg && Y.seg.length === X.seg.length ? Y.seg : X.seg; Bv.seg[j / 2] = { x: nl(ya[j], X.seg[j], k), y: nl(ya[j + 1], X.seg[j + 1], k) }; }
+    if (X.tw) { const ya = Y.tw && Y.tw.length === X.tw.length ? Y.tw : X.tw; Bv.tw = [{ x: nl(ya[0], X.tw[0], k), y: nl(ya[1], X.tw[1], k) }, { x: nl(ya[2], X.tw[2], k), y: nl(ya[3], X.tw[3], k) }]; } else Bv.tw = null;
+  } else G.B = null;
+  const mn = b.mn || [], ma = a.mn && a.mn.length === mn.length ? a.mn : mn; G.min = []; for (let j = 0; j + 2 < mn.length; j += 3) G.min.push({ x: nl(ma[j], mn[j], k), y: nl(ma[j + 1], mn[j + 1], k), t: mn[j + 2], hp: 1 });
+  // chọn nâng cấp
+  if (b.md === 'pick' && b.pk) { if (mode !== 'pick') { mode = 'pick'; showPad(); G.sent = false; G.picker = b.pk.w; if (b.pk.w === net.me) { picks = (b.pk.ids || []).map((id) => UPGRADES.find((u) => u.id === id)).filter(Boolean); pickUi(); } else waitPick(); } return pushMe(); }
+  if (mode === 'pick') { mode = 'play'; U.hide(); showPad(); }
+  for (const p of G.pl) guestPlayer(p, dt);
+  stepBullets(dt);
+  for (const L of G.las) updLaser(L, dt);
+  G.las = G.las.filter((L) => L.t < L.warn + L.dur);
+  const me = G.pl[net.me];
+  if (me && me.alive && me.inv <= 0 && me.bombT <= 0) {
+    for (const m of G.min) if (Math.hypot(m.x - me.x, m.y - me.y) < 16) hurtL(me);
+    const B = G.B; if (B && G.st === 'fight' && Math.hypot(me.x - B.x, me.y - B.y) < B.def.r) hurtL(me);
+  }
+  updPB(dt); stepItems(dt);
+  pushMe();
+}
+function pushMe() { const p = G.pl[net.me]; net.push({ x: q1(p.x), y: q1(p.y), tl: q2(p.tilt), fc: p.focus ? 1 : 0, sh: p.sh.id, sp: p.sp | 0, bq: gq.bq, gz: gq.gz, hq: gq.hq }); }
+function optStep(p, focus, dt) {
+  const no = Math.min(4, up('opt'));
+  while (p.opt.length < no) p.opt.push({ x: p.x, y: p.y });
+  p.opt.forEach((o, k) => { const side = k % 2 ? 1 : -1, row = Math.floor(k / 2), tx = p.x + side * (focus ? 16 + row * 10 : 28 + row * 16), ty = p.y + (focus ? -10 : 8 + row * 12); o.x = lerp(o.x, tx, 1 - Math.exp(-dt * 14)); o.y = lerp(o.y, ty, 1 - Math.exp(-dt * 14)); });
+}
+// khách: tàu mình lái ngay tại máy; tàu chủ phòng nội suy; cả hai bắn (đạn của khách chỉ để nhìn – sát thương do chủ phòng tính)
+function guestPlayer(p, dt) {
+  if (!p.alive) return;
+  if (p.i === net.me) {
+    const inp = input(0), sp = p.sh.spd * (inp.focus ? 0.45 : 1);
+    let mx = inp.x, my = inp.y; const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; }
+    p.x = clamp(p.x + mx * sp * dt + inp.dx, 10, FW - 10); p.y = clamp(p.y + my * sp * dt + inp.dy, 20, FH - 14);
+    p.tilt = lerp(p.tilt, clamp(mx + inp.dx * 0.15, -1, 1), dt * 10); p.focus = inp.focus;
+    if (inp.bomb && p.bombs > 0 && p.bombT <= 0 && G.st !== 'dead') gq.bq++;
+  }
+  optStep(p, p.focus, dt);
+  if (G.st === 'fight' || G.st === 'intro') fire(p, dt);
+  if (Math.random() < 0.5) F.add({ x: p.x + rand(-2, 2), y: p.y + 12, vy: rand(80, 160), c: p.sh.c, r: rand(1.2, 2.4), life: 0.2 });
+}
+
 Hub.loop(update, render, 120).start();
 showTitle();
-window.__t = { get G() { return G; }, get mode() { return mode; }, D, start, title: showTitle, practice: showPractice, hangar: showHangar,
+window.__t = { net, get online() { return online; }, get G() { return G; }, get mode() { return mode; }, D, start, title: showTitle, practice: showPractice, hangar: showHangar,
   god() { for (const p of G.pl) p.inv = 1e9; }, boss(i) { G.bi = i; spawnBoss(); }, dmg(f) { if (G && G.B) damage({ x: G.B.x, y: G.B.y, boss: 1 }, G.B.maxhp * f); }, skip() { G.st = 'fight'; G.stT = 0; } };
