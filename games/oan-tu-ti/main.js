@@ -1,11 +1,13 @@
 // Oẳn Tù Tì – Búa, Bao, Kéo đối đầu. Chọn bí mật trước khi đếm xong; búa đập kéo, kéo cắt bao, bao bọc búa. Ai thắng 5 hiệp trước thắng trận.
 import { duel, Hub, T, text } from './duel.js';
 import { FONT } from './kit.js';
-const W = 360, H = 600, IC = ['✊', '✋', '✌️'], NM = [['Búa', 'Rock'], ['Bao', 'Paper'], ['Kéo', 'Scissors']];
+let W = 360, H = 600; const IC = ['✊', '✋', '✌️'], NM = [['Búa', 'Rock'], ['Bao', 'Paper'], ['Kéo', 'Scissors']];
 const BX = [W / 2 - 105, W / 2, W / 2 + 105];
+function relay() { const s = Math.min(130, W * 0.3); BX[0] = W / 2 - s; BX[1] = W / 2; BX[2] = W / 2 + s; } // [w20] sân co giãn
 const beats = (a, b) => (a === 0 && b === 2) || (a === 2 && b === 1) || (a === 1 && b === 0);
 function pickAt(p, i) { const y = i === 0 ? H - 92 : 92; for (let k = 0; k < 3; k++) { const x = i === 0 ? BX[k] : W - BX[k]; if (Math.hypot(p.x - x, p.y - y) < 46) return k; } return -1; }
 duel({
+  fluid: { minH: 600, maxW: 700, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, split: 'tb', rounds: 5,
   hint: (mode) => (mode === 'duo' ? T('Mỗi người chạm ô của mình · P1: A S D · P2: J K L', 'Tap your own buttons · P1: A S D · P2: J K L') : T('Chạm Búa/Bao/Kéo hoặc phím A S D (1 2 3)', 'Tap Rock/Paper/Scissors or keys A S D (1 2 3)')),
   init() { return { pick: [-1, -1], t: 0, phase: 'chant', hist: [], streak: 0, res: null }; },

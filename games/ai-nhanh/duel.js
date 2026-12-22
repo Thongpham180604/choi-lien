@@ -1,12 +1,16 @@
 // Khung game đối kháng thời gian thực 2 người cho GameGame: 2 người cùng máy (bàn phím chia đôi hoặc mỗi người nửa màn hình cảm ứng) hoặc đấu máy.
 // Điều khiển trả về { x, y } trong khoảng -1..1 và a (nút hành động). P1: W A S D + Space/F · P2: mũi tên + Enter/L (đấu máy: P1 dùng được cả hai).
 import { Hub, T, $, canvas, toGame, keys, particles, text, panel, seg, FONT, icon, ease, accent } from './kit.js';
+import { fluidView } from './view.js';
 export * from './kit.js';
 const RANKS_ = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
-  const C = canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H }), P = particles(), W = cfg.W, H = cfg.H;
+  let W = cfg.W, H = cfg.H; const P = particles();
+  // [w20] cfg.fluid = { minH, maxW, maxH }: sân co giãn theo màn (view.js) – game nhận cỡ mới qua cfg.layout(W, H); trong trận giữ nguyên cỡ
+  const FL = cfg.fluid ? fluidView(Object.assign({ W, H }, cfg.fluid, { onSize(w, h) { W = w; H = h; if (cfg.layout) cfg.layout(w, h); } })) : null;
+  const C = FL ? { cv: FL.cv, get ctx() { return FL.ctx; } } : canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H });
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
@@ -28,15 +32,15 @@ export function duel(cfg) {
     // Kéo theo đúng hướng ngón tay trên màn hình (cả người ngồi đối diện phía trên) – điều khiển trực quan nhất khi dùng chung một máy
     return o;
   }
-  const at = (e) => { const [x, y] = toGame(C.cv, e, W, H); return { x, y }; };
+  const at = (e) => { const [x, y] = FL ? FL.at(e) : toGame(C.cv, e, W, H); return { x, y }; };
   const owner = new Map();
   const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
   C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
   const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
-  function reset() { aiQ = []; aiLast = null; stop = flash = shake = goT = 0; wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
-  function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
+  function reset() { if (FL) FL.setLock(false); aiQ = []; aiLast = null; stop = flash = shake = goT = 0; wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
+  function begin() { if (state !== 'ready') return; if (FL) FL.lock = true; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
   function newRound() { cfg.round(g, mode); state = 'count'; cd = 2.4; aiQ = []; aiLast = null; Hub.sound.tone(440, 0.08, 'sine', 0.1); }
   function point(i, why) {
     if (state !== 'play') return; wins[i]++; state = 'point'; banner = 1.6; bannerT = 0; lastPt = i; stop = 0.16; flash = 1; if (!Hub.reducedMotion) shake = 7; msg = (why ? why + ' · ' : '') + name(i) + T(' ghi điểm!', ' scores!');
@@ -73,7 +77,7 @@ export function duel(cfg) {
   function card(ctx, h, col) { const pw = Math.min(W - 24, 320), x = W / 2 - pw / 2, y = H / 2 - h / 2; ctx.save(); ctx.shadowColor = 'rgba(30,20,70,.35)'; ctx.shadowBlur = 22; ctx.shadowOffsetY = 6; panel(ctx, x, y, pw, h, 20, 'rgba(255,255,255,.97)'); ctx.restore(); accent(ctx, x, y, pw, h, 20, col); return { x, y, w: pw }; }
   function wrap(ctx, sub, size) { ctx.font = '700 ' + size + 'px ' + FONT; if (ctx.measureText(sub).width <= Math.min(W - 24, 320) - 28) return [sub]; const w = sub.split(' '); let best = 1, bd = 1e9; for (let k = 1; k < w.length; k++) { const d = Math.abs(ctx.measureText(w.slice(0, k).join(' ')).width - ctx.measureText(w.slice(k).join(' ')).width); if (d < bd) { bd = d; best = k; } } return [w.slice(0, best).join(' '), w.slice(best).join(' ')]; }
   function render() {
-    const ctx = C.ctx; ctx.save(); if (shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
+    const ctx = C.ctx; if (FL) FL.begin(); ctx.save(); if (shake) ctx.translate((Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake);
     cfg.draw(ctx, g, tg, api); P.draw(ctx); ctx.restore();
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (flash * 0.35).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); }
     // bảng điểm: chấm tròn số hiệp đã thắng (đọc nhanh hơn số)
@@ -101,7 +105,7 @@ export function duel(cfg) {
       ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(k, k); ctx.translate(-W / 2, -H / 2); const c = card(ctx, 52 + L.length * 20, col);
       L.forEach((l, j) => text(ctx, l, W / 2, c.y + 36 + j * 20, 16, '#352d5c', 'center', 900)); pips(ctx, W / 2 - 8, c.y + 44 + L.length * 20 - 6, wins[0], '#6c58bf', -1); pips(ctx, W / 2 + 8, c.y + 44 + L.length * 20 - 6, wins[1], '#e8536f', 1); ctx.restore(); }
   }
-  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, W, H, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
+  const api = { get lv() { return lv; }, setLv(v) { lv = v; Hub.set('lv', v); }, held, get g() { return g; }, get state() { return state; }, get mode() { return mode; }, get wins() { return wins; }, point, tie, P, get W() { return W; }, get H() { return H; }, cpu, name, begin, setMode(m) { mode = m; reset(); }, sound: Hub.sound };
   seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', reset);
   reset(); Hub.loop(update, render, 120).start();

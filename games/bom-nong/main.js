@@ -1,8 +1,9 @@
 // Bom Nóng – quả bom đang cháy ngòi! Chạm thật nhanh vào nửa màn của mình đủ số lần để ném bom sang đối thủ. Bom nổ trong tay ai, người đó thua hiệp.
 import { duel, Hub, T, text } from './duel.js';
 import { rand } from './kit.js';
-const W = 360, H = 600;
+let W = 360, H = 600;
 const api0 = duel({
+  fluid: { minH: 520, maxW: 760, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Chạm liên tục vào nửa của mình khi đang cầm bom · P1 Space · P2 Enter', 'Tap your half fast while holding the bomb · P1 Space · P2 Enter') : T('Chạm thật nhanh để ném bom sang máy', 'Tap fast to throw the bomb to the CPU')),
   init() { return { hold: 0, need: 3, taps: 0, fuse: 10, t: 0, fly: 0, passes: 0, cpuT: 0 }; },
