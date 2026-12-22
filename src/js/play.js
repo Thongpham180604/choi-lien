@@ -70,11 +70,11 @@
     syncMute(m[slug]);
     G.send('settings');
   }
-  function newFrame(g) {
+  function newFrame(g, nq) {
     var f = document.createElement('iframe');
     f.title = G.gName(g);
     f.setAttribute('allow', 'fullscreen; gamepad; autoplay');
-    f.src = 'games/' + g.slug + '/index.html' + (G.netq ? G.netq(g.slug) : '');
+    f.src = 'games/' + g.slug + '/index.html' + (nq != null ? nq : G.netq ? G.netq(g.slug) : '');
     G.frame(f);
     return f;
   }
@@ -163,12 +163,14 @@
       '<div class="ps-load" aria-hidden="true"><span class="ld-bar"><i></i></span><small>' + t('gameLoading') + '</small></div></div>' +
       miniBar(g, muted, '', false).replace('class="prem-bar ', 'hidden class="prem-bar ') + '</div>';
     var stage = $('#stage'), bar = stage.querySelector('.prem-bar');
+    // [w23] link mời chơi online (#/g/<game>?room=MÃ): bỏ qua màn chờ, mở game ngay để vào thẳng sảnh phòng
+    var nq = G.netq ? G.netq(slug) : '', invite = /(?:^|[?&])room=/.test(nq);
     function start(fs) {
       if (fs) toggleFs(stage);
       var sh = $('#sheet'); if (sh) sh.remove();
       var ps = $('#ps');
       bar.hidden = false; if (bar._arm) bar._arm();
-      var frameEl = newFrame(g);
+      var frameEl = newFrame(g, nq); nq = null;
       // màn chờ ở lại làm lớp chuyển cảnh (mờ dần khi game sẵn sàng), không chặn chạm/nhấp vào game
       function done() { if (!ps || !ps.parentNode) return; ps.classList.add('gone'); setTimeout(function () { if (ps.parentNode) ps.remove(); }, rm() ? 0 : 520); }
       if (ps) { ps.classList.add('starting'); setTimeout(done, 4000); }
@@ -180,6 +182,7 @@
     $('#psInfo').onclick = function () { openSheet(g, stage, start); };
     bindBar(bar, slug, stage);
     G.pinTop();
+    if (invite) start(false);
   }
   function rotIc() { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 4.5a6 6 0 0 1 8 0m0 0-.3-2.4m.3 2.4-2.4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
   // bảng chi tiết (giới thiệu, điều khiển, thành tích, kỷ lục) trượt lên trên màn chờ Siêu phẩm

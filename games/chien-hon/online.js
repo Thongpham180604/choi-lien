@@ -1,0 +1,191 @@
+// Chiến Hồn – chế độ Online 1–1: phòng (Hub.net: mã phòng + link mời), chọn đồ, sẵn sàng, trận thắng 2 hiệp, đấu lại, rời phòng,
+// ping, báo mất kết nối. Đồng bộ trận: netsync.js (máy chủ = chủ phòng chạy trận thật; máy khách dự đoán võ sĩ của mình).
+import { S, persist, validLoad, playerSpec } from './state.js';
+import { MAPS, MAP, WEAPON, SKILL } from './data.js';
+import { UIC } from './ui.js';
+import { sfx } from './audio.js';
+import { NetHost, NetGuest, cleanLoad } from './netsync.js';
+
+const Hub = window.Hub, T = (vi, en) => Hub.t(vi, en), esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const L = (o) => (o ? (Hub.lang() === 'en' ? o.en || o.vi : o.vi) : '');
+const now = () => performance.now();
+let API = null;
+// trạng thái phòng: room (Hub.net), peer = { L, rdy, nm }, rtt (ms), last (kết quả trận vừa xong)
+const ST = { room: null, rdy: false, map: 'rand', peer: null, rtt: 0, pingT: 0, drop: false, dropAt: 0, last: null, wins: [0, 0], hs: null, gone: '' };
+let NH = null, NG = null, dropEl = null, cssOn = false;
+
+// ?netlag=ms (kiểm thử): giả lập mạng chậm – mỗi tin gửi đi trễ thêm ms/2 (cả hai máy bật → ping tăng thêm ms)
+const LAG = Math.min(1000, +(new URLSearchParams(location.search).get('netlag') || 0) || 0);
+function send(m) { const r = ST.room; if (!r) return false; if (LAG) { setTimeout(() => { if (ST.room === r) try { r.send(m); } catch (e) { /* */ } }, LAG / 2); return true; } try { return r.send(m); } catch (e) { console.warn('[online] send', e); return false; } }
+const myName = () => { const r = ST.room; return (r && r.names[r.me]) || S.name || T('Bạn', 'You'); };
+const peerName = () => { const r = ST.room; return (r && r.names[1 - r.me]) || (ST.peer && ST.peer.nm) || T('Đối thủ', 'Rival'); };
+const myLoad = () => cleanLoad(validLoad(S.load, false));
+const inMatch = () => { const g = API && API.current(); return g && g.kind === 'net' ? g : null; };
+
+export const Online = {
+  init(api) { API = api; Hub.on('netjoin', (r) => enter(r)); if (Hub.net && Hub.net.room) setTimeout(() => enter(Hub.net.room), 0); },
+  get room() { return ST.room; },
+  open() {
+    if (!Hub.net) { Hub.toast(T('Bản này chưa có chơi online.', 'Online play is not available here.')); return; }
+    Hub.net.lobby({ min: 2, max: 2, title: T('Chiến Hồn · Đấu online', 'Battle Soul · Online duel') }).then((r) => { if (r) enter(r); });
+  },
+  leave(silent) { leave(silent); },
+  // gọi từ setupRound (main.js) mỗi hiệp: gắn bộ đồng bộ vào trận
+  round(G) {
+    const c = G.cfg; G.host = c.me === 0; G.netHold = ST.drop;
+    if (G.host) { G.net = NH || (NH = new NetHost(send)); NH.begin(G.b, G.foe, G.round); }
+    else { G.net = NG || (NG = new NetGuest(send)); NG.begin(G.b, G.p1, G.round); NG.lastSnap = now(); }
+  },
+  ko(G) { if (!G.host) return; NH.flush(); send({ k: 'ko', w: G.b.winner }); const A = G.nst || (G.nst = [{ dealt: 0, taken: 0, combo: 0 }, { dealt: 0, taken: 0, combo: 0 }]);
+    for (const f of [G.p1, G.foe]) { const a = A[f.team]; a.dealt += f.dealt || 0; a.taken += f.taken || 0; a.combo = Math.max(a.combo, f.maxCombo || 0); } }, // số liệu cả hai (máy khách không tự tính được: trúng đòn do máy chủ quyết định)
+  next(G) { if (G.host) send({ k: 'rs', r: G.round, w: G.wins }); },
+  end(G) { if (G.host) { NH.flush(); send({ k: 'end', w: G.wins, st: G.nst }); } },
+  result(G, win) { const me = G.p1.team, ns = G.nst && G.nst[me]; ST.last = { win, wins: G.wins.slice(), st: ns ? { ...ns } : { ...G.stats }, foe: peerName(), forfeit: G.forfeit || 0 }; ST.rdy = false; if (ST.peer) ST.peer.rdy = false; G.netHold = false; screen(); },
+  // HUD trong trận: ping + chất lượng mạng (giữa trên, dưới số hiệp)
+  hud(ctx, VW, VH, sa, HK, capsText) {
+    const g = inMatch(); if (!g) return; const narrow = VW < 700, y = ((narrow ? 84 : 20) + 34) * HK + sa.t;
+    const lag = stall(g), rtt = Math.round(ST.rtt), c = lag || rtt > 180 ? '#e08a6e' : rtt > 100 ? '#e8c87a' : '#9fd3a8';
+    ctx.save(); if (HK !== 1) { ctx.translate(VW / 2, y); ctx.scale(HK, HK); ctx.translate(-VW / 2, -y); }
+    capsText(lag ? T('MẠNG CHẬP CHỜN…', 'CONNECTION UNSTABLE…') : (rtt ? rtt + ' MS' : '— MS'), VW / 2, y, 9, 2.2, c);
+    ctx.restore();
+  },
+  stall: (g) => stall(g)
+};
+// máy khách quá lâu không nhận ảnh chụp / máy chủ quá lâu không nhận phím → báo mạng chập chờn
+function stall(g) { if (!g || g.phase === 'intro' || g.phase === 'end') return false; if (g.host) return !!(NH && NH.q.idle > 72); return !!(NG && now() - NG.lastSnap > 700); }
+
+// ---------- vào phòng ----------
+function enter(room) {
+  if (!room) return;
+  if (ST.room === room) { screen(); return; }
+  if (ST.room) leave(true);
+  const g = API.current(); if (g && g.kind !== 'demo') API.toMenu();
+  Object.assign(ST, { room, rdy: false, peer: null, rtt: 0, drop: false, last: null, gone: '' }); NH = null; NG = null;
+  room.on('msg', onMsg);
+  room.on('drop', () => setDrop(true));
+  room.on('back', () => { setDrop(false); hello(); const G = inMatch(); if (G && G.host) { NH.keyframe(); send({ k: 'sync', r: G.round, w: G.wins, ph: G.phase }); } });
+  room.on('leave', () => gone(T('Đối thủ đã rời phòng.', 'Your rival left the room.')));
+  room.on('close', () => gone(T('Phòng đã đóng (chủ phòng rời đi hoặc mất kết nối).', 'The room closed (the host left or lost connection).')));
+  clearInterval(ST.pingT); ST.pingT = setInterval(ping, 1000); ping();
+  hello(); screen(); sfx('round');
+}
+function ping() { if (!ST.room) { clearInterval(ST.pingT); return; } send({ k: 'pi', t: Math.round(now()) }); }
+function hello() { send({ k: 'hi', L: myLoad(), rdy: ST.rdy, nm: myName(), map: ST.room && ST.room.isHost ? ST.map : undefined }); }
+function leave(silent) {
+  const r = ST.room; if (!r) return; ST.room = null; clearInterval(ST.pingT); setDrop(false);
+  try { r.off('msg', onMsg); r.close(); } catch (e) { /* */ }
+  NH = NG = null;
+  const g = inMatch(); if (g) { g.net = null; g.netHold = false; }
+  if (!silent) API.toMenu();
+}
+// đối thủ rời / phòng đóng: đang đánh → xử thắng (bỏ cuộc); ở sảnh → màn báo
+function gone(msg) {
+  const r = ST.room; if (!r) return; ST.room = null; clearInterval(ST.pingT); setDrop(false); try { r.off('msg', onMsg); r.close(); } catch (e) { /* */ }
+  ST.gone = msg; const g = inMatch();
+  if (g && g.phase !== 'end') { g.net = null; g.netHold = false; g.forfeit = 1; Hub.toast(msg, 3500); API.endMatch(true); return; }
+  if (g) { g.net = null; }
+  screen();
+}
+function setDrop(on) {
+  ST.drop = on; ST.dropAt = on ? now() : 0; const g = inMatch(); if (g && g.phase !== 'end') g.netHold = on;
+  if (on && !dropEl) {
+    dropEl = document.createElement('div'); dropEl.className = 'onl-drop'; dropEl.setAttribute('role', 'alert');
+    dropEl.innerHTML = '<div><i class="onl-spin" aria-hidden="true"></i><b>' + (ST.room && ST.room.isHost ? T('Đối thủ mất kết nối', 'Rival disconnected') : T('Mất kết nối với chủ phòng', 'Lost connection to the host')) + '</b><p>' + T('Đang chờ nối lại… trận tạm dừng', 'Waiting to reconnect… match paused') + ' <span data-c></span></p><button class="btn" data-x>' + T('Rời trận', 'Leave match') + '</button></div>';
+    dropEl.querySelector('[data-x]').onclick = () => { sfx('ui'); leave(false); };
+    document.getElementById('app').appendChild(dropEl);
+    const tick = () => { if (!dropEl) return; const s = Math.max(0, 20 - Math.floor((now() - ST.dropAt) / 1000)); const c = dropEl.querySelector('[data-c]'); if (c) c.textContent = '(' + s + ' s)'; setTimeout(tick, 500); }; tick();
+  } else if (!on && dropEl) { dropEl.remove(); dropEl = null; }
+}
+
+// ---------- tin nhắn ----------
+function onMsg(d) {
+  if (!d || typeof d !== 'object') return; const G = inMatch(), k = d.k;
+  if (k === 's') { if (G && !G.host && G.net) G.net.onSnap(d, now()); return; }
+  if (k === 'i') { if (G && G.host && G.net) G.net.onInput(d); return; }
+  if (k === 'pi') { send({ k: 'po', t: d.t }); return; }
+  if (k === 'po') { const r = now() - d.t; if (r >= 0 && r < 10000) ST.rtt = ST.rtt ? ST.rtt * 0.7 + r * 0.3 : r; return; }
+  if (k === 'map') { ST.hs = String(d.v || 'rand'); refresh(); return; } // khách: chủ phòng đổi đấu trường
+  if (k === 'hi') { if (d.map) ST.hs = String(d.map); ST.peer = { L: cleanLoad(d.L), rdy: !!d.rdy, nm: String(d.nm || '').slice(0, 16) }; if (ST.room && ST.room.isHost) maybeGo(); refresh(); return; }
+  if (k === 'go') { if (ST.room && !ST.room.isHost) start(d); return; }
+  if (!G || G.host) return;
+  const me = ST.room ? ST.room.me : 1, W = (w) => [w[me] | 0, w[1 - me] | 0];
+  if (k === 'ko') { if (G.phase === 'fight') { G.phase = 'ko'; G.phaseT = 0; G.b.over = true; G.b.winner = d.w; G.b.slow = Math.max(G.b.slow, 0.9); sfx('ko'); } }
+  else if (k === 'rs') { G.wins = W(d.w); G.round = d.r | 0; API.setupRound(); sfx('round'); }
+  else if (k === 'end') { G.wins = W(d.w); if (Array.isArray(d.st)) G.nst = d.st.map((x) => ({ dealt: +x.dealt || 0, taken: +x.taken || 0, combo: x.combo | 0 })); API.endMatch(G.wins[0] > G.wins[1]); }
+  else if (k === 'sync') { G.wins = W(d.w); if ((d.r | 0) !== G.round && d.ph !== 'end') { G.round = d.r | 0; API.setupRound(); } }
+}
+// chủ phòng: cả hai sẵn sàng → bắt đầu (đấu trường chọn hoặc ngẫu nhiên)
+function maybeGo() {
+  if (!ST.room || !ST.room.isHost || !ST.rdy || !ST.peer || !ST.peer.rdy || inMatch() && inMatch().phase !== 'end') return;
+  const map = MAP[ST.map] ? ST.map : MAPS[Math.floor(Math.random() * MAPS.length)].id;
+  const d = { k: 'go', map, L: [myLoad(), ST.peer.L], n: [myName(), peerName()] };
+  send(d); start(d);
+}
+function start(d) {
+  const room = ST.room; if (!room) return;
+  const ok = (x) => validLoad(cleanLoad(x), false);
+  const n = Array.isArray(d.n) ? d.n : [];
+  const specs = [0, 1].map((i) => playerSpec(ok((d.L || [])[i] || {}), { progress: false, name: String(n[i] || (i ? T('Khách', 'Guest') : T('Chủ phòng', 'Host'))).slice(0, 16) }));
+  // hai người cùng bộ áo → khách đổi sang bộ màu khác cho dễ phân biệt (cả hai máy tính giống nhau)
+  const lk = (i) => JSON.stringify([specs[i].look.outfitC, specs[i].look.pantsC, specs[i].look.scarf, specs[i].col]);
+  if (lk(0) === lk(1)) { specs[1].look = { ...specs[1].look, outfitC: '#b0702c', pantsC: '#5a3a22', scarf: '#e0d2b0', belt: '#4a2a1a', outfit: '#b0702c' }; specs[1].col = '#b0702c'; }
+  ST.rdy = false; if (ST.peer) ST.peer.rdy = false; ST.last = null; NH = null; NG = null;
+  API.start('net', { map: MAP[d.map] ? d.map : 'temple', specs, me: room.me, rounds: 3 });
+}
+
+// ---------- màn phòng: hai võ sĩ, đồ, đấu trường, sẵn sàng / đấu lại ----------
+const handlers = () => UIC.handlers;
+function refresh() { if (document.querySelector('#ui:not([hidden]) .scr.onl')) screen(); }
+function card(Ld, nm, me, rdy, wait) {
+  if (!Ld) return `<div class="onl-card wait"><i class="onl-spin" aria-hidden="true"></i><b>${esc(nm)}</b><small>${T('Đang kết nối…', 'Connecting…')}</small></div>`;
+  const W = WEAPON[Ld.w] || WEAPON.sword, sk = (Ld.s || []).filter((s) => SKILL[s]);
+  return `<div class="onl-card ${me ? 'me' : ''} ${rdy ? 'rdy' : ''}"><span class="onl-who">${me ? T('BẠN', 'YOU') : T('ĐỐI THỦ', 'RIVAL')}</span><b>${esc(nm)}</b><img alt="" src="${UIC.weaponThumb(W.id)}"><span class="onl-w">${esc(L(W))}</span>
+    <small>${sk.map((s) => esc(L(SKILL[s]))).join(' · ') || T('Không chiêu', 'No skills')}</small><em class="onl-st">${rdy ? T('✓ Sẵn sàng', '✓ Ready') : T('Chưa sẵn sàng', 'Not ready')}</em></div>`;
+}
+const resHtml = (R) => R ? `<div class="onl-res ${R.win ? 'win' : 'lose'}"><small>${T('Kết quả', 'Result')}${R.forfeit ? ' · ' + T('đối thủ bỏ cuộc', 'rival forfeited') : ''}</small><b>${R.win ? T('BẠN THẮNG!', 'YOU WIN!') : T('BẠN THUA', 'YOU LOSE')}</b><span>${R.wins[0]} – ${R.wins[1]} · ${T('gây ', 'dealt ')}${Math.round(R.st.dealt || 0)} · ${T('nhận ', 'taken ')}${Math.round(R.st.taken || 0)} · combo ${R.st.combo || 0}</span></div>` : '';
+function screen() {
+  css(); const r = ST.room, R = ST.last;
+  if (!r) { // phòng đã đóng
+    UIC.show(UIC.hdr(T('Online', 'Online'), 'onlx') + `<div class="onl">${resHtml(R)}<p class="onl-msg">${esc(ST.gone || T('Phòng đã đóng.', 'The room is closed.'))}</p>
+      <div class="row gorow"><button class="btn primary big" data-a="onlnew">${T('CHƠI ONLINE LẠI', 'PLAY ONLINE AGAIN')}</button><button class="btn" data-a="onlx">${T('Về menu', 'Main menu')}</button></div></div>`, 'onl setup');
+    return;
+  }
+  const host = r.isHost, P = ST.peer, maps = ['rand', ...MAPS.map((m) => m.id)];
+  const mapName = (id) => (id === 'rand' ? T('Ngẫu nhiên', 'Random') : L(MAP[id]));
+  const res = resHtml(R);
+  const go = ST.rdy ? T('HỦY SẴN SÀNG', 'CANCEL READY') : R ? T('ĐẤU LẠI', 'REMATCH') : T('SẴN SÀNG', 'READY');
+  const hint = !P ? T('Đang chờ đối thủ vào phòng… Gửi mã ', 'Waiting for your rival… Share code ') + r.code : ST.rdy && !P.rdy ? T('Chờ đối thủ bấm Sẵn sàng…', 'Waiting for your rival to get ready…') : !ST.rdy && P.rdy ? (R ? T('Đối thủ muốn đấu lại!', 'Your rival wants a rematch!') : T('Đối thủ đã sẵn sàng!', 'Your rival is ready!')) : T('Cả hai bấm Sẵn sàng là vào trận. Thắng 2 hiệp.', 'Both press Ready to start. First to 2 rounds.');
+  UIC.show(UIC.hdr(T('Online', 'Online') + ' · ' + T('Phòng ', 'Room ') + r.code, 'onlx') + `<div class="onl">${res}
+    <div class="onl-vs">${card(myLoad(), myName(), true, ST.rdy)}<span class="onl-x">VS</span>${card(P && P.L, P ? peerName() : T('Đang chờ…', 'Waiting…'), false, P && P.rdy, true)}</div>
+    <p class="onl-hint" role="status">${esc(hint)}</p>
+    <div class="row gorow"><button class="btn primary big" data-a="onlrdy" ${P ? '' : 'disabled'}>${go}</button><button class="btn" data-a="onlload" ${ST.rdy ? 'disabled' : ''}>${UIC.gl('load')}${T('Trang bị', 'Loadout')}</button></div>
+    <h3>${T('Đấu trường', 'Arena')}${host ? '' : ' · ' + T('chủ phòng chọn', 'host picks')}</h3>
+    ${host ? `<div class="chips scroll">${maps.map((id) => `<button class="chip ${ST.map === id ? 'on' : ''}" data-a="onlmap" data-v="${id}" aria-pressed="${ST.map === id}">${esc(mapName(id))}</button>`).join('')}</div>` : `<p class="note">${esc(mapName(ST.hs || 'rand'))}</p>`}
+    <p class="note">${T('Đồ tự do: mọi vũ khí, chiêu, giáp đều mở; cấp nâng cấp không tính (công bằng). ', 'Free gear: every weapon, skill and armor is unlocked; upgrades do not count (fair play). ')}${ST.rtt ? 'Ping ' + Math.round(ST.rtt) + ' ms · ' : ''}${T('Mã phòng ', 'Room code ')}<b>${esc(r.code)}</b></p>
+    <div class="row"><button class="btn" data-a="onlx">${T('Rời phòng', 'Leave room')}</button></div></div>`, 'onl setup');
+}
+function css() {
+  if (cssOn) return; cssOn = true; const st = document.createElement('style');
+  st.textContent = `.onl{display:grid;gap:12px;max-width:760px;margin:0 auto}.onl-vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.onl-x{align-self:center;font:400 1.6rem Georgia,serif;opacity:.7}.onl-card{display:grid;gap:4px;justify-items:center;text-align:center;padding:12px 10px;border:1px solid var(--line);background:rgba(10,9,8,.55);min-height:150px}
+.onl-card.me{border-color:rgba(224,138,110,.55)}.onl-card.rdy{box-shadow:inset 0 0 0 2px rgba(159,211,168,.6)}.onl-card img{width:110px;height:54px;object-fit:contain}.onl-card b{font-size:1.02rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onl-card small{color:var(--mut);font-size:.76rem;line-height:1.35}.onl-who{font-size:.68rem;letter-spacing:.2em;font-weight:800;opacity:.7}.onl-w{font-weight:700;font-size:.86rem}.onl-st{font-style:normal;font-weight:800;font-size:.78rem;color:var(--mut)}.onl-card.rdy .onl-st{color:#9fd3a8}
+.onl-card.wait{align-content:center;opacity:.7}.onl-hint{text-align:center;margin:0;font-weight:700}.onl-msg{text-align:center;font-weight:700;font-size:1.05rem;margin:18px 0}
+.onl-res{display:grid;gap:2px;text-align:center;padding:10px;border:1px solid var(--line);background:rgba(10,9,8,.6)}.onl-res b{font:400 1.9rem Georgia,serif;letter-spacing:.12em}.onl-res.win b{color:#f0c890}.onl-res small,.onl-res span{color:var(--mut);font-size:.8rem}
+.onl .gorow .btn.big{min-width:12em}.onl-spin{width:26px;height:26px;border-radius:50%;border:3px solid rgba(236,230,218,.2);border-top-color:#e08a6e;animation:onlsp .8s linear infinite;display:inline-block}@keyframes onlsp{to{transform:rotate(360deg)}}
+.onl-drop{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,5,4,.55);z-index:30;pointer-events:auto}.onl-drop>div{display:grid;gap:8px;justify-items:center;text-align:center;padding:18px 22px;background:rgba(12,11,10,.92);border:1px solid rgba(236,230,218,.2);max-width:min(420px,90vw)}
+.onl-drop b{font-size:1.1rem}.onl-drop p{margin:0;color:rgba(236,230,218,.75)}
+@media (max-width:560px),(max-height:460px){.onl-card{min-height:0;padding:8px 6px}.onl-card img{width:80px;height:40px}.onl-res b{font-size:1.4rem}.onl{gap:8px}}
+`;
+  document.head.appendChild(st);
+}
+function rdyToggle() { ST.rdy = !ST.rdy; hello(); if (ST.room && ST.room.isHost) maybeGo(); screen(); }
+// đăng ký nút (data-a) vào bộ xử lý chung của ui.js
+{
+  const H = handlers();
+  H.onlrdy = () => rdyToggle();
+  H.onlload = () => UIC.loadout({ back: () => { persist(); hello(); screen(); } });
+  H.onlmap = (v) => { ST.map = v; send({ k: 'map', v }); screen(); };
+  H.onlx = () => leave(false);
+  H.onlnew = () => { API.toMenu(); Online.open(); };
+}

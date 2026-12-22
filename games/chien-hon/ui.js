@@ -170,6 +170,7 @@ const GLY = {
   flame: 'M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.6-5.3 3.8-8.8 2 1.5 2.4 3.6 2.3 5 1-.8 1.8-2.4 1.9-4 2.8 2.3 5 5 5 7.9 0 3.6-2.6 6.1-6.5 6.1z M12 21c-1.6 0-2.7-1.1-2.7-2.6 0-1.7 1.6-2.6 2.7-4.4 1.1 1.8 2.7 2.7 2.7 4.4 0 1.5-1.1 2.6-2.7 2.6z',
   crown: 'M4 18h16 M4.5 15.5L3 7l5 4 4-6 4 6 5-4-1.5 8.5z',
   lab: 'M12 3v4 M12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z M12 13v8 M7 21h10 M5 10h4 M15 10h4',
+  globe: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9 M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9',
   duo: 'M7.5 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M16.5 10.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z M3 19c.5-3 2.2-5 4.5-5s4 2 4.5 5 M12 19c.5-3 2.2-5 4.5-5s4 2 4.5 5',
   lesson: 'M3 7.5L12 4l9 3.5-9 3.5z M6.5 9v5c1.6 1.4 3.5 2 5.5 2s3.9-.6 5.5-2V9 M21 7.5v5',
   quests: 'M5 4h14v17H5z M8.5 3v3 M15.5 3v3 M8.5 11l2 2 4-4 M8.5 17h7',
@@ -221,6 +222,7 @@ function home() {
   <div class="modes">
     ${md('adv', 'map', T('Phiêu lưu', 'Adventure'), adv ? T('Cấp ', 'Level ') + adv.lv + ' · ' + esc(regionName(adv.region)) : T('Đi qua ' + REGIONS.length + ' vùng đất, săn quái, mua đồ ở từng cửa hàng, hạ trùm', 'Travel ' + REGIONS.length + ' lands, hunt monsters, shop in each town, defeat bosses'), 'hero')}
     ${md('exp', 'tower', T('Viễn chinh', 'Expedition'), expSub() + ' · ' + T('15 tầng, di vật, trang bị', '15 floors, relics, gear'), 'hero xh')}
+    ${md('online', 'globe', T('Online', 'Online'), T('Đấu với bạn bè · mỗi người một máy · tạo phòng, gửi mã hoặc link mời', 'Fight a friend · one device each · create a room, share the code or link'), 'onl')}
     ${md('camp', 'scroll', T('Chiến dịch', 'Campaign'), campSub())}
     ${md('rank', 'rank', T('Xếp hạng', 'Ranked'), `<span style="color:${tk.c}">${esc(L(tk))}</span> · ${rankPts()} ${T('điểm', 'pts')}`)}
     ${md('solo', 'duel', T('Đấu đơn', 'Duel'), T('1 đấu 1 với máy', '1 vs CPU'))}
@@ -280,6 +282,7 @@ handlers.bpick = (v) => { S.opt.boss = v; persist(); setup('boss', true); };
 handlers.squad = () => setup('squad');
 handlers.surv = () => setup('surv');
 handlers.duo = () => setup('duo');
+handlers.online = () => API.online && API.online();
 handlers.load = () => loadout({});
 handlers.cat = () => catalog('w');
 handlers.opts = () => options();
@@ -929,7 +932,8 @@ function gshop(kind, build, parent) { const list = build(), out = [], seen = new
   return out; }
 export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };
 modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, mthImg, mapThumb });
-const XCTX = { show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, validLoad, result: (r) => result(r), gearName, mthImg, mapThumb }; gearInit(XCTX); expInit(XCTX); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
+const XCTX = { show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, validLoad, result: (r) => result(r), gearName, mthImg, mapThumb };
+export const UIC = XCTX; gearInit(XCTX); expInit(XCTX); // UIC: online.js (màn phòng chơi online) dùng chung bộ dựng màn; // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
 
 // ---------- điều hướng menu bằng phím mũi tên / tay cầm (W14) ----------
 // Mũi tên: chuyển tiêu điểm theo không gian (phần tử gần nhất theo hướng); Enter/Space/A: bấm; Esc/Backspace/B: lùi một màn; Q/E, [ ], LB/RB: đổi thẻ (tab).
