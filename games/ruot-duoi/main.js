@@ -130,7 +130,7 @@ run({
   drawIdle: (c, t, cfg) => { if (!idleS || idleS.a !== ARENAS[cfg.arena]) idleS = newRound({ cfg: { arena: cfg.arena, opt: { items: 0 } }, round: 1, seed: 1 }); idleS.p.forEach((p, i) => { p.x = 800 + Math.cos(t * 0.8 + i * Math.PI) * 300; p.y = 450 + Math.sin(t * 1.6 + i * Math.PI) * 140; p.face = t * 0.8 + i * Math.PI + Math.PI / 2; p.walk = t * 6; }); idleS.t = 5; drawWorld(c, idleS, t, null); },
   drawHud: (c, S, W, Hh, y, m) => { // sao của người chạy
     const R = S.p[1 - S.chaser], x0 = W / 2 - (STARS - 1) * 13; for (let k = 0; k < STARS; k++) { c.fillStyle = k < S.got ? '#ffd166' : 'rgba(255,255,255,.22)'; star(c, x0 + k * 26, y + 36, 10, 0); c.fill(); }
-    const nm = (i) => (m.humans > 1 ? 'P' + (i + 1) : i === 0 ? T('Bạn', 'You') : T('Máy', 'CPU'));
+    const nm = (i) => (m.net && m.pname ? m.pname(i) : m.humans > 1 ? 'P' + (i + 1) : i === 0 ? T('Bạn', 'You') : T('Máy', 'CPU'));
     txt(c, T('Chạy: ', 'Runner: ') + nm(R.i) + '  ·  ' + T('Đuổi: ', 'Chaser: ') + nm(S.chaser), W / 2, y + 58, 11, '#fff', 'center', 800);
   },
   thumb: (c, w, h, i) => { c.save(); c.scale(w / WW, h / WH); c.drawImage(bgCanvas(ARENAS[i]), 0, 0, WW, WH); c.restore(); }

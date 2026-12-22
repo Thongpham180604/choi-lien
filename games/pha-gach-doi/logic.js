@@ -1,7 +1,8 @@
 // Phá Gạch Đối Kháng – mô phỏng thuần: hai thanh đỡ hai đầu, bức tường gạch ở giữa, bóng lọt qua thanh đỡ là đối thủ ghi bàn.
 export const WW = 1600, WH = 900, BR = 13, PX = [70, WW - 70], PT = 24, PL = 160;
 export const BW = 44, BH = 72, GX = 602, GY = 54, COLS = 9, ROWS = 11;
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // mẫu tường: mỗi chuỗi một hàng (9 cột): . trống, 1 gạch, 2 gạch cứng, S thép, P gạch quà, B gạch bom

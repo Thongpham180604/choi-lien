@@ -1,7 +1,8 @@
 // Rượt Đuổi – mô phỏng thuần: một người đuổi, một người chạy; đổi vai mỗi hiệp. Lưới 32×18 ô (50px) cho chướng ngại & AI tìm đường.
 export const WW = 1600, WH = 900, CS = 50, GW = 32, GH = 18, PR = 26;
 export const SURVIVE = 18, STARS = 5;
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // bản đồ: # tường/hàng rào, T cây (tròn), W nước, ~ băng chuyền (hướng theo hàng), o cột, P cổng dịch chuyển (theo cặp a/b)

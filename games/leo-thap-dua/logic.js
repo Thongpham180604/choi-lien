@@ -1,6 +1,7 @@
 // Đua Leo Tháp – mô phỏng thuần: hai người đua leo tháp, dung nham dâng dần từ dưới. Toạ độ: x 0..TW trong lòng tháp, y âm là đi lên.
 export const TW = 1000, PR = 26, ROW = 140;
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 export const ARENAS = [

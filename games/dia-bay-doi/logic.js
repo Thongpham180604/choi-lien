@@ -1,7 +1,8 @@
 // Ném Đĩa Đối Kháng – mô phỏng thuần: hai người ở hai nửa sân, bắt đĩa và ném vào khung sau lưng đối thủ.
 export const WW = 1600, WH = 900, TOP = 70, BOT = 830, PR = 32, DR = 20, MID = 800, TARGET = 12;
 export const ZONE = [330, 570];
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 let LANG = 'vi'; export function setLang(l) { LANG = l === 'en' ? 'en' : 'vi'; }
 const L = (vi, en) => (LANG === 'en' ? en : vi);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
