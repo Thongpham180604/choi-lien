@@ -11,6 +11,8 @@ const xpNeed = (lv) => Math.round(10 * Math.pow(lv, 1.45));
 const FINE = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches, KH = (k) => (FINE ? k : '');
 const DIR = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 const at = (r, x, y) => r.map[y * MC + x];
+// [w21] Lời nguyền (kiểu bậc thăng cấp của game rogue): mỗi bậc quái mạnh hơn, vàng thưởng nhiều hơn 30%; mở bậc kế khi xuống tới tầng 10 với bậc hiện tại
+const CURSE = [['💀1: quái +14% máu/công, thêm 1 quái mỗi tầng · vàng +30%', '💀1: monsters +14% HP/ATK, +1 per floor · gold +30%'], ['💀2: quái +28% · ít vật phẩm hơn · vàng +60%', '💀2: monsters +28% · fewer items · gold +60%'], ['💀3: quái +42% · quái săn bạn ngay từ đầu · vàng +90%', '💀3: monsters +42% · they hunt you from the start · gold +90%'], ['💀4: quái +56% · bớt 1 bình máu khởi đầu · vàng +120%', '💀4: monsters +56% · one less starting potion · gold +120%'], ['💀5: quái +70% · trùm ×1,5 máu · vàng +150%', '💀5: monsters +70% · bosses ×1.5 HP · gold +150%']];
 function genFloor(st, fl, keep) {
   const map = Array(MC * MR).fill(1), rooms = [];
   for (let tries = 0; tries < 80 && rooms.length < 6; tries++) { const w = irand(3, 5), h = irand(3, 4), x = irand(1, MC - w - 1), y = irand(1, MR - h - 1); if (rooms.some((r) => x <= r.x + r.w && x + w >= r.x && y <= r.y + r.h && y + h >= r.y)) continue; rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) }); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) map[yy * MC + xx] = 0; }
@@ -18,16 +20,17 @@ function genFloor(st, fl, keep) {
   const free = []; for (let y = 0; y < MR; y++) for (let x = 0; x < MC; x++) if (!map[y * MC + x]) free.push([x, y]);
   const r0 = rooms[0], last = rooms[rooms.length - 1], used = new Set(); const take = (cond) => { for (let k = 0; k < 200; k++) { const p = pick(free); const key = p[0] + ',' + p[1]; if (used.has(key) || !cond(p)) continue; used.add(key); return p; } return null; };
   const p = keep || {}; const pl = { x: r0.cx, y: r0.cy }; used.add(pl.x + ',' + pl.y); const stairs = { x: last.cx, y: last.cy }; used.add(stairs.x + ',' + stairs.y);
-  const far = ([x, y]) => Math.abs(x - pl.x) + Math.abs(y - pl.y) > 3, m = 1 + (fl - 1) * 0.095, mons = [], items = [];
+  const cu = st.curse || 0, far = ([x, y]) => Math.abs(x - pl.x) + Math.abs(y - pl.y) > 3, m = (1 + (fl - 1) * 0.095) * (1 + 0.14 * cu), mons = [], items = []; // [w21] lời nguyền: quái mạnh hơn 14%/bậc
   const boss = fl % 5 === 0;
   if (boss) { const b = BOSS[(fl / 5 - 1) % BOSS.length], base = MON[Math.min(MON.length - 1, Math.floor(fl / 3))]; mons.push({ x: stairs.x, y: stairs.y, e: b[0], n: [b[1], b[2]], hp: Math.round(base[3] * m * 3.2), mhp: Math.round(base[3] * m * 3.2), atk: Math.round(base[4] * m * 1.25), def: Math.round(base[5] * m * 1.1), xp: base[6] * 5, boss: 1 }); }
-  const av = MON.filter((q) => q[7] <= fl), nm = Math.min(11, 3 + Math.floor(fl / 2));
+  if (boss && cu >= 5) { const b = mons[0]; b.hp = b.mhp = Math.round(b.hp * 1.5); b.atk = Math.round(b.atk * 1.2); }
+  const av = MON.filter((q) => q[7] <= fl), nm = Math.min(12, 3 + Math.floor(fl / 2) + (cu ? 1 : 0));
   for (let i = 0; i < nm; i++) { const q = av[Math.max(0, av.length - 1 - Math.floor(Math.random() * Math.min(av.length, 4)))], s = take(far); if (!s) break; mons.push({ x: s[0], y: s[1], e: q[0], n: [q[1], q[2]], hp: Math.round(q[3] * m), mhp: Math.round(q[3] * m), atk: Math.round(q[4] * m), def: Math.round(q[5] * m), xp: Math.round(q[6] * (1 + fl * 0.05)), erratic: q[8] === 'erratic' }); }
-  const ni = irand(3, 5); for (let i = 0; i < ni; i++) { const s = take(() => true); if (!s) break; const r = Math.random(); items.push({ x: s[0], y: s[1], k: r < 0.38 ? 'gold' : r < 0.62 ? 'pot' : r < 0.74 ? 'scr' : r < 0.86 ? 'food' : 'chest' }); }
+  const ni = irand(3, 5) - (cu >= 2 ? 1 : 0); if (cu >= 3) for (const q of mons) q.aggro = 1; for (let i = 0; i < ni; i++) { const s = take(() => true); if (!s) break; const r = Math.random(); items.push({ x: s[0], y: s[1], k: r < 0.38 ? 'gold' : r < 0.62 ? 'pot' : r < 0.74 ? 'scr' : r < 0.86 ? 'food' : 'chest' }); }
   if (Math.random() < 0.5 + st.ups.luck * 0.02) { const s = take(far); if (s) items.push({ x: s[0], y: s[1], k: 'chest' }); }
   return { fl, map, seen: Array(MC * MR).fill(0), mons, items, stairs, boss, p: Object.assign(p, pl) };
 }
-function newRun(st, start) { const u = st.ups; const p = { hp: 30 + u.hp * 6, mhp: 30 + u.hp * 6, atk: 4 + u.atk, def: 1 + u.def, lv: 1, xp: 0, pot: 1 + u.pot, scr: 0, wpn: 0, arm: 0 };
+function newRun(st, start) { const u = st.ups; const p = { hp: 30 + u.hp * 6, mhp: 30 + u.hp * 6, atk: 4 + u.atk, def: 1 + u.def, lv: 1, xp: 0, pot: Math.max(0, 1 + u.pot - ((st.curse || 0) >= 4 ? 1 : 0)), scr: 0, wpn: 0, arm: 0 };
   // bắt đầu sâu hơn: được bù cấp độ
   for (let l = 1; l < Math.floor(start * 0.8); l++) { p.lv++; p.mhp += 6; p.atk += 1; if (p.lv % 2) p.def++; } p.hp = p.mhp; p.wpn = Math.floor(start / 4); p.arm = Math.floor(start / 5);
   const r = genFloor(st, start, p); r.gold = 0; r.kills = 0; r.log = T('Tầng ', 'Floor ') + start + T(' – tìm cầu thang ⬇️', ' – find the stairs ⬇️'); st.run = r; st.runs++; vis(r); }
@@ -39,11 +42,11 @@ function step(st, dx, dy, ui, api) { const r = st.run; if (!r || r.dead) return;
   const m = r.mons.find((q) => q.x === nx && q.y === ny);
   if (m) { const d = dmg(atkOf(p), m.def); m.hp -= d; m.aggro = 1; fx(api, nx, ny, '-' + d, '#fff'); Hub.sound.play('hit'); ui.bump = { dx, dy, t: 0.12 };
     if (m.hp <= 0) { r.mons.splice(r.mons.indexOf(m), 1); r.kills++; st.kills++; gainXp(st, m.xp, api); r.log = T('Hạ ', 'Defeated ') + T(m.n[0], m.n[1]) + ' +' + m.xp + ' XP'; api.P.burst(MX + nx * CS + 16, MY + ny * CS + 16, '#e8536f', 12);
-      if (m.boss) { const g = Math.round((40 + r.fl * 12) * (1 + st.ups.luck * 0.1)); r.gold += g; r.log = T('Hạ trùm ', 'Boss down: ') + T(m.n[0], m.n[1]) + '! +🪙' + g; Hub.unlock('boss'); Hub.sound.play('win'); r.items.push({ x: nx, y: ny, k: 'chest' }); } } else r.log = T(m.n[0], m.n[1]) + ' −' + d + ' (' + m.hp + '/' + m.mhp + ')'; }
+      if (m.boss) { const g = Math.round((40 + r.fl * 12) * (1 + st.ups.luck * 0.1) * (1 + 0.3 * (st.curse || 0))); r.gold += g; r.log = T('Hạ trùm ', 'Boss down: ') + T(m.n[0], m.n[1]) + '! +🪙' + g; Hub.unlock('boss'); Hub.sound.play('win'); r.items.push({ x: nx, y: ny, k: 'chest' }); } } else r.log = T(m.n[0], m.n[1]) + ' −' + d + ' (' + m.hp + '/' + m.mhp + ')'; }
   else { p.x = nx; p.y = ny; Hub.sound.tone(300, 0.02, 'sine', 0.025); grab(st, r, api); if (nx === r.stairs.x && ny === r.stairs.y && !(r.boss && r.mons.some((q) => q.boss))) return descend(st, api); if (nx === r.stairs.x && ny === r.stairs.y) r.log = T('Hạ trùm trước khi xuống!', 'Defeat the boss first!'); }
   enemies(st, api); vis(r); }
 function grab(st, r, api) { const p = r.p, i = r.items.findIndex((q) => q.x === p.x && q.y === p.y); if (i < 0) return; const it = r.items[i]; r.items.splice(i, 1);
-  if (it.k === 'gold') { const g = Math.round(irand(3, 7) * (1 + r.fl * 0.35) * (1 + st.ups.luck * 0.1)); r.gold += g; r.log = '+🪙' + g; Hub.sound.play('coin'); }
+  if (it.k === 'gold') { const g = Math.round(irand(3, 7) * (1 + r.fl * 0.35) * (1 + st.ups.luck * 0.1) * (1 + 0.3 * (st.curse || 0))); r.gold += g; r.log = '+🪙' + g; Hub.sound.play('coin'); }
   if (it.k === 'pot') { p.pot++; r.log = T('Nhặt bình máu 🧪', 'Got a potion 🧪'); Hub.sound.play('bonus'); }
   if (it.k === 'scr') { p.scr++; r.log = T('Nhặt cuộn phép lửa 📜', 'Got a fire scroll 📜'); Hub.sound.play('bonus'); }
   if (it.k === 'food') { const h = Math.round(p.mhp * 0.2); p.hp = Math.min(p.mhp, p.hp + h); r.log = T('Ăn bánh +', 'Snack +') + h + ' ❤️'; Hub.sound.play('pop'); }
@@ -60,7 +63,8 @@ function enemies(st, api) { const r = st.run, p = r.p;
     if (d > 12) continue; const n = bfs(r, m.x, m.y, p.x, p.y); if (n && !(n[0] === p.x && n[1] === p.y)) { m.x = n[0]; m.y = n[1]; } } }
 function descend(st, api) { const r = st.run, fl = r.fl + 1, nr = genFloor(st, fl, r.p); Object.assign(nr, { gold: r.gold, kills: r.kills, log: T('Tầng ', 'Floor ') + fl + (fl % 5 === 0 ? T(' – TRÙM đang chờ!', ' – a BOSS awaits!') : '') }); st.run = nr; vis(nr);
   if (fl > st.best) st.best = fl; if (fl % 5 === 1 && fl > st.ckpt) { st.ckpt = fl; api.toast(T('Mở điểm xuất phát tầng ', 'Checkpoint unlocked: floor ') + fl); }
-  for (const f of [10, 25, 50]) if (fl >= f) Hub.unlock('f' + f); Hub.sound.play('level'); api.save(); }
+  for (const f of [10, 25, 50]) if (fl >= f) Hub.unlock('f' + f);
+  { const cu = st.curse || 0; if (fl >= 10 && cu >= (st.cmax || 0) && (st.cmax || 0) < 5) { st.cmax = cu + 1; api.toast(T('Mở khoá Lời nguyền ', 'Curse unlocked: level ') + st.cmax + T(' – chọn ở trại', ' – pick it at camp')); Hub.sound.play('unlock'); } if (cu >= 5 && fl >= 10) Hub.unlock('curse5'); } Hub.sound.play('level'); api.save(); }
 function die(st, api, m) { const r = st.run; r.dead = 1; st.bank += r.gold; st.tgold += r.gold; st.deaths++; r.log = T('Bông gục ngã trước ', 'Bông fell to ') + T(m.n[0], m.n[1]); Hub.sound.play('lose'); if (st.tgold >= 10000) Hub.unlock('rich'); api.save(); }
 function fx(api, x, y, s, c) { api.P.text(MX + x * CS + 16, MY + y * CS + 6, s, c); }
 idle({
@@ -79,6 +83,7 @@ idle({
       r.log = T('🔥 Cuộn phép lửa trúng ', '🔥 Fire hits ') + tg.length; Hub.sound.play('explode'); enemies(st, api); return; }
     if (id === 'wait') return wait(st, api);
     if (id === 'camp') { st.run = null; Hub.sound.play('click'); return; }
+    if (id === 'curse') { const cm = st.cmax || 0; if (!cm) { api.toast(T('Xuống tới tầng 10 để mở Lời nguyền (độ khó cao hơn, vàng nhiều hơn)', 'Reach floor 10 to unlock Curses (harder, more gold)')); return Hub.sound.play('error'); } st.curse = ((st.curse || 0) + 1) % (cm + 1); Hub.sound.play(st.curse ? 'unlock' : 'click'); return; }
     if (id === 'go') { newRun(st, st.start); Hub.started(); Hub.sound.play('level'); return; }
     if (id === 'start') { const opts = []; for (let f = 1; f <= st.ckpt; f += 5) opts.push(f); st.start = opts[(opts.indexOf(st.start) + 1) % opts.length]; Hub.sound.play('click'); return; }
     if (id.startsWith('up_')) { const k = id.slice(3), lv = st.ups[k], c = upCost(k, lv); if (lv >= UPS[k][0] || st.bank < c) return Hub.sound.play('error'); st.bank -= c; st.ups[k]++; Hub.sound.play('unlock'); if (Object.keys(UPS).every((q) => st.ups[q] >= UPS[q][0])) Hub.unlock('maxed'); return; }
@@ -140,8 +145,9 @@ function camp(ctx, st, ui, api) {
   Object.entries(UPS).forEach(([k, u], j) => { const y = 186 + j * 58, lv = st.ups[k], mx = lv >= u[0], c = upCost(k, lv); panel(ctx, 12, y, W - 24, 52, 12, '#3a2f5c'); text(ctx, u[3], 36, y + 34, 20, '#000', 'center', 400);
     text(ctx, T(u[4], u[5]), 58, y + 23, 12.5, '#fff', 'left', 900); text(ctx, T('Cấp ', 'Level ') + lv + '/' + u[0], 58, y + 41, 10.5, '#b8afd8', 'left', 700);
     api.btn('up_' + k, W - 112, y + 8, 92, 36, mx ? T('Tối đa', 'Max') : '🪙' + big(c), { bg: !mx && st.bank >= c ? '#3fb47a' : '#5a5274', size: 12.5, disabled: mx }); });
-  const y = 186 + 5 * 58 + 22; api.btn('start', 12, y, 140, 52, T('Xuất phát\ntầng ', 'Start at\nfloor ') + st.start, { bg: '#4a3d70', size: 13 });
-  api.btn('go', 160, y, W - 172, 52, T('⚔️ Vào hầm ngục', '⚔️ Enter the dungeon'), { bg: '#e8536f', size: 15 });
-  text(ctx, T('Mỗi 5 tầng mở một điểm xuất phát mới · trùm ở tầng 5, 10, 15…', 'A new start point every 5 floors · bosses on 5, 10, 15…'), W / 2, y + 74, 10.5, '#b8afd8', 'center', 700);
+  const y = 186 + 5 * 58 + 22, cu = st.curse || 0, cm = st.cmax || 0; api.btn('start', 12, y, 104, 52, T('Xuất phát\ntầng ', 'Start at\nfloor ') + st.start, { bg: '#4a3d70', size: 12.5 });
+  api.btn('curse', 122, y, 104, 52, cm ? T('Lời nguyền\n', 'Curse\n') + (cu ? '💀'.repeat(Math.min(cu, 3)) + (cu > 3 ? '+' : '') + ' ' + cu + '/5' : T('tắt', 'off')) : T('Lời nguyền\n🔒 tầng 10', 'Curse\n🔒 floor 10'), { bg: cu ? '#8e2f5a' : '#4a3d70', size: 12.5 });
+  api.btn('go', 232, y, W - 244, 52, T('⚔️ Vào hầm', '⚔️ Enter'), { bg: '#e8536f', size: 15 });
+  text(ctx, cu ? T(...CURSE[cu - 1]) : T('Mỗi 5 tầng mở một điểm xuất phát mới · trùm ở tầng 5, 10, 15…', 'A new start point every 5 floors · bosses on 5, 10, 15…'), W / 2, y + 74, 10.5, cu ? '#ff9db3' : '#b8afd8', 'center', 700);
   text(ctx, T('Lượt chơi: ', 'Runs: ') + st.runs + '  ·  ' + T('Quái đã hạ: ', 'Kills: ') + big(st.kills), W / 2, y + 94, 10.5, '#8a83a8', 'center', 700);
 }

@@ -27,7 +27,7 @@ duel({
   key(c, g, api) { let k = P1K.indexOf(c); if (k >= 0) return pick(g, 0, k, api); if (!api.cpu()) { k = P2K.indexOf(c); if (k >= 0) pick(g, 1, k, api); } },
   update(dt, g, ctl, api) { g.lv = api.lv; g.show += dt; g.lock[0] -= dt; g.lock[1] -= dt; if (g.fx) { g.fx.t -= dt; if (g.fx.t <= 0) g.fx = null; }
     for (let i = 0; i < 2; i++) { const c = ctl[i]; if (c.tap) { for (let k = 0; k < 6; k++) { const [x, y] = btn(i, k); if (Math.abs(c.tap.x - x) < 50 && Math.abs(c.tap.y - y) < 44) { pick(g, i, k, api); break; } } } }
-    if (api.cpu() && !g.done) { const lv = g.lv || 1; if (!g.ai) { const wrong = Math.random() < 0.16 - lv * 0.012; const k = wrong ? Math.floor(Math.random() * 6) : g.b[1].findIndex((o) => o[0] === g.tgt[0] && o[1] === g.tgt[1]); g.ai = { k, at: 1.55 - lv * 0.085 + Math.random() * 0.5 }; } if (g.show > g.ai.at && g.lock[1] <= 0) { const k = g.ai.k; g.ai = { k: g.b[1].findIndex((o) => o[0] === g.tgt[0] && o[1] === g.tgt[1]), at: g.show + 1.1 }; pick(g, 1, k, api); } } },
+    if (api.cpu() && !g.done) { const lv = g.lv || 1; if (!g.ai) { const wrong = Math.random() < 0.16 - lv * 0.012; const k = wrong ? Math.floor(Math.random() * 6) : g.b[1].findIndex((o) => o[0] === g.tgt[0] && o[1] === g.tgt[1]); g.ai = { k, at: 1.6 - lv * 0.1 + Math.random() * (0.55 - lv * 0.03) }; } if (g.show > g.ai.at && g.lock[1] <= 0) { const k = g.ai.k; g.ai = { k: g.b[1].findIndex((o) => o[0] === g.tgt[0] && o[1] === g.tgt[1]), at: g.show + 1.1 }; pick(g, 1, k, api); } } },
   ai: () => ({ x: 0, y: 0, a: false }),
   onEnd(i, mode) { if (mode === 'duo') Hub.unlock('duo'); else if (i === 0) Hub.unlock('win'); },
   draw(ctx, g, t) {

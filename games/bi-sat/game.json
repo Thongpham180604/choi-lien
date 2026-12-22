@@ -30,13 +30,18 @@
       "name_en": "vs CPU"
     },
     {
+      "id": "tour",
+      "name": "Giải đấu",
+      "name_en": "Tournament"
+    },
+    {
       "id": "duo",
       "name": "2 người",
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi ván, bi mục tiêu vàng nằm ngẫu nhiên trên sân; mỗi bên có 3 quả bi sắt.\n\n• Chọn kiểu ném: \"Lăn\" (bay thấp, lăn xa) hoặc \"Bổng\" (bay cao, rơi gần như dừng ngay).\n• Kéo lùi để chọn hướng và lực, thả tay để ném. Vòng elip cho thấy chỗ bi rơi.\n• Luật luân phiên: bên KHÔNG có bi gần mục tiêu nhất sẽ ném tiếp, đến khi hết bi.\n• Cuối ván, bên gần nhất được 1 điểm cho mỗi quả gần hơn quả tốt nhất của đối thủ.\n• Ai đủ 9 điểm trước thắng. Bi mục tiêu bị hất văng khỏi sân thì ván đó không tính.\n\nMẹo: ném bổng trúng thẳng bi đối thủ (carreau) để đẩy nó đi và chiếm chỗ!\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Each round the yellow jack sits somewhere on the court; each side has 3 iron boules.\n\n• Pick a throw: \"Roll\" (low, rolls far) or \"Lob\" (high, lands almost dead).\n• Pull back to choose direction and power, release to throw. The ellipse marks the landing spot.\n• Turn rule: the side NOT holding the closest boule throws next, until their boules run out.\n• At the end, the closest side scores 1 point for every boule closer than the opponent's best.\n• First to 9 wins. If the jack is knocked off the court the round scores nothing.\n\nTip: lob straight onto an enemy boule (a carreau) to knock it away and take its place!\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi ván, bi mục tiêu vàng nằm ngẫu nhiên trên sân; mỗi bên có 3 quả bi sắt.\n\n• Chọn kiểu ném: \"Lăn\" (bay thấp, lăn xa) hoặc \"Bổng\" (bay cao, rơi gần như dừng ngay).\n• Kéo lùi để chọn hướng và lực, thả tay để ném. Vòng elip cho thấy chỗ bi rơi.\n• Luật luân phiên: bên KHÔNG có bi gần mục tiêu nhất sẽ ném tiếp, đến khi hết bi.\n• Cuối ván, bên gần nhất được 1 điểm cho mỗi quả gần hơn quả tốt nhất của đối thủ.\n• Ai đủ 9 điểm trước thắng. Bi mục tiêu bị hất văng khỏi sân thì ván đó không tính.\n\nMẹo: ném bổng trúng thẳng bi đối thủ (carreau) để đẩy nó đi và chiếm chỗ!\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🏆 Giải đấu: 5 trận liên tiếp với máy mạnh dần (bậc 3 → 5 → 7 → 9 → chung kết bậc 10 còn chính xác hơn). Thua (hoặc hòa) một trận là bị loại, giải bắt đầu lại từ trận 1.\n\n⏱ Đồng hồ ngắm: khi đấu máy từ bậc 3 trở lên, mỗi lượt của bạn có giới hạn thời gian (25 giây → 16 giây ở bậc 6 → 12 giây ở bậc 9, chung kết giải 10 giây). Hết giờ, cú đánh/ném tự thực hiện theo hướng đang ngắm.",
+  "help_en": "Each round the yellow jack sits somewhere on the court; each side has 3 iron boules.\n\n• Pick a throw: \"Roll\" (low, rolls far) or \"Lob\" (high, lands almost dead).\n• Pull back to choose direction and power, release to throw. The ellipse marks the landing spot.\n• Turn rule: the side NOT holding the closest boule throws next, until their boules run out.\n• At the end, the closest side scores 1 point for every boule closer than the opponent's best.\n• First to 9 wins. If the jack is knocked off the court the round scores nothing.\n\nTip: lob straight onto an enemy boule (a carreau) to knock it away and take its place!\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.\n\n🏆 Tournament: 5 matches in a row against ever-stronger CPUs (tier 3 → 5 → 7 → 9 → an even more accurate tier-10 final). Lose (or draw) once and you are knocked out – the next tournament starts from match 1.\n\n⏱ Shot clock: against the CPU from tier 3 up, each of your turns is timed (25 s → 16 s from tier 6 → 12 s from tier 9, 10 s in the tournament final). When it runs out, the shot is taken with your current aim.",
   "controls": {
     "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả · Q lăn / E bổng",
     "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release · Q roll / E lob",
@@ -91,6 +96,14 @@
       "name_en": "Legend",
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
+    },
+    {
+      "id": "champ",
+      "icon": "🏆",
+      "name": "Nhà vô địch",
+      "name_en": "Champion",
+      "desc": "Thắng cả 5 trận của Giải đấu",
+      "desc_en": "Win all 5 matches of the Tournament"
     }
   ]
 }

@@ -8,7 +8,7 @@ function valid(s, st) { for (const [x, y] of cells(st)) { if (x < 0 || y < 0 || 
 function level(m, i) { const L = DATA[m][i]; return { w: L.w, h: L.h, m: L.m, p: [L.s[0], L.s[1], 0], start: [L.s[0], L.s[1], 0], par: L.par, falls: 0 }; }
 const geo = (s) => { const cs = Math.min(Math.floor((W - 24) / s.w), Math.floor((H - TOP - BOT - 150) / s.h), 40); return { cs, ox: (W - cs * s.w) / 2, oy: TOP + 30 + ((H - TOP - BOT - 150) - cs * s.h) / 2 }; };
 function boxOf(s, st, cs, ox, oy) { const [x, y, o] = st; return { x: ox + x * cs, y: oy + y * cs, w: o === 1 ? cs * 2 : cs, d: o === 2 ? cs * 2 : cs, h: o === 0 ? cs * 1.5 : cs * 0.75 }; }
-puzzle({
+puzzle({ limit: (m, i, s) => Math.max(30, Math.round(((s && s.par) || 20) * 2.6 / 5) * 5), /* [w21] Thử thách giờ: ~2,6 giây mỗi nước chuẩn */
   W, H, modes: [['easy', 'Dễ', 'Easy'], ['mid', 'Vừa', 'Medium'], ['hard', 'Khó', 'Hard']], count: () => N, level, reveal(s) { const prev = new Map([[s.p.join(), null]]), q = [s.p]; let goal = null; for (let i = 0; i < q.length && !goal; i++) { const c = q[i]; if (c[2] === 0 && s.m[c[1] * s.w + c[0]] === 'G') { goal = c.join(); break; } for (const d of 'UDLR') { const n = step(c, d); if (valid(s, n) && !prev.has(n.join())) { prev.set(n.join(), [c.join(), d]); q.push(n); } } } if (!goal) return null; let k = goal, d = null; while (prev.get(k)) { d = prev.get(k)[1]; k = prev.get(k)[0]; } return d ? { move: d } : null; }, par: (s) => s.par,
   down(x, y, s, ui) { ui.dn = [x, y]; return null; },
   up(x, y, s, ui) { if (!ui.dn) return null; const dx = x - ui.dn[0], dy = y - ui.dn[1]; ui.dn = null; if (Math.hypot(dx, dy) > 22) return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U');

@@ -26,8 +26,8 @@
   "order": 127,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Chạm vào chiếc bánh để nướng một mẻ và nhận xu. Dùng xu mua thêm lò (mỗi lò tăng doanh thu) và mở loại bánh mới. Thuê thợ (👩‍🍳) để dòng bánh tự nướng mãi – kể cả khi bạn sang tab khác hay tắt máy (tối đa 8 giờ).\n\nĐủ 25, 50, 100, 200, 300, 400 lò của một loại bánh: tốc độ nướng gấp đôi. Thẻ ✨ Nâng cấp nhân doanh thu. Thẻ ⭐ Danh tiếng: mở tiệm mới để đổi tổng xu đã kiếm lấy sao, mỗi sao +5% doanh thu mãi mãi. Nút \"Mua ×\" đổi giữa mua 1, 10 hoặc tối đa.",
-  "help_en": "Tap a pastry to bake a batch and earn coins. Spend coins on more ovens (each one raises income) and to unlock new pastries. Hire a baker (👩‍🍳) and that line bakes forever – even when you switch tabs or close the game (up to 8 hours).\n\nAt 25, 50, 100, 200, 300 and 400 ovens of one pastry its speed doubles. The ✨ Upgrades tab multiplies income. The ⭐ Fame tab: reopen the shop to trade lifetime coins for stars, each +5% income forever. The \"Buy ×\" button switches between buying 1, 10 or max.",
+  "help": "Chạm vào chiếc bánh để nướng một mẻ và nhận xu. Dùng xu mua thêm lò (mỗi lò tăng doanh thu) và mở loại bánh mới. Thuê thợ (👩‍🍳) để dòng bánh tự nướng mãi – kể cả khi bạn sang tab khác hay tắt máy (tối đa 8 giờ).\n\nĐủ 25, 50, 100, 200, 300, 400 lò của một loại bánh: tốc độ nướng gấp đôi. Thẻ ✨ Nâng cấp nhân doanh thu. Thẻ ⭐ Danh tiếng: mở tiệm mới để đổi tổng xu đã kiếm lấy sao, mỗi sao +5% doanh thu mãi mãi. Nút \"Mua ×\" đổi giữa mua 1, 10 hoặc tối đa.\n\n🥐 Khách VIP: khi bạn đang mở tiệm, thỉnh thoảng (1–2 phút) một chiếc bánh sừng bò vàng bay vào. Chạm trong 12 giây để nhận Giờ cao điểm (doanh thu ×7 trong 30 giây) hoặc một túi xu boa lớn.",
+  "help_en": "Tap a pastry to bake a batch and earn coins. Spend coins on more ovens (each one raises income) and to unlock new pastries. Hire a baker (👩‍🍳) and that line bakes forever – even when you switch tabs or close the game (up to 8 hours).\n\nAt 25, 50, 100, 200, 300 and 400 ovens of one pastry its speed doubles. The ✨ Upgrades tab multiplies income. The ⭐ Fame tab: reopen the shop to trade lifetime coins for stars, each +5% income forever. The \"Buy ×\" button switches between buying 1, 10 or max.\n\n🥐 VIP customers: while you watch the shop, every 1–2 minutes a golden croissant floats in. Tap it within 12 seconds for Rush hour (income ×7 for 30 s) or a big coin tip.",
   "controls": {
     "keyboard": "1–8 nướng bánh · B đổi số lượng mua · chuột để bấm",
     "keyboard_en": "1–8 bake · B change buy amount · mouse to click",
@@ -66,6 +66,14 @@
       "name_en": "Famous",
       "desc": "Mở tiệm mới lần đầu để nhận sao",
       "desc_en": "Reopen the shop for stars the first time"
+    },
+    {
+      "id": "vip",
+      "icon": "🥐",
+      "name": "Khách quen VIP",
+      "name_en": "VIP regulars",
+      "desc": "Đón 10 khách VIP mang bánh vàng",
+      "desc_en": "Catch 10 VIP golden pastries"
     }
   ]
 }

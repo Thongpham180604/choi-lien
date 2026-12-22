@@ -32,10 +32,15 @@
       "id": "chaos",
       "name": "Hỗn loạn",
       "name_en": "Chaos"
+    },
+    {
+      "id": "pro",
+      "name": "Siêu khó",
+      "name_en": "Expert"
     }
   ],
-  "help": "Kéo ở bất kỳ đâu trên màn hình (hoặc W A S D / mũi tên) để di chuyển. Vạch mờ nét đứt là cảnh báo – tia sẽ bắn ngay sau đó. Vòng sóng vàng lan ra từ tâm: hãy đứng đúng chỗ khe hở. Cánh quạt xanh xoay quanh tâm, chạy vòng theo nó.\n\nTrúng tia mất 1 tim. Điểm = thời gian sống × 10 + ngọc × 25. Mỗi 15 giây một đợt mới với loại tia mới.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nThang mốc điểm: mỗi lần lần đầu vượt một mốc (10, 20, 30, 50, 75, 100…) bạn được thưởng thêm xu để mua nâng cấp vĩnh viễn. Màn chờ luôn hiện kỷ lục và mốc kế tiếp.",
-  "help_en": "Drag anywhere on the screen (or use W A S D / arrows) to move. Faint dashed lines are warnings – the beam fires right after. Yellow rings expand from the centre: be at the gap. Teal blades spin around the centre – run with them.\n\nEach hit costs a heart. Score = seconds survived × 10 + orbs × 25. Every 15 seconds a new wave adds new patterns.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nScore milestones: the first time you pass each milestone (10, 20, 30, 50, 75, 100…) you earn bonus coins for permanent upgrades. The start screen always shows your best and the next goal.",
+  "help": "Kéo ở bất kỳ đâu trên màn hình (hoặc W A S D / mũi tên) để di chuyển. Vạch mờ nét đứt là cảnh báo – tia sẽ bắn ngay sau đó. Vòng sóng vàng lan ra từ tâm: hãy đứng đúng chỗ khe hở. Cánh quạt xanh xoay quanh tâm, chạy vòng theo nó.\n\nTrúng tia mất 1 tim. Điểm = thời gian sống × 10 + ngọc × 25. Mỗi 15 giây một đợt mới với loại tia mới.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nThang mốc điểm: mỗi lần lần đầu vượt một mốc (10, 20, 30, 50, 75, 100…) bạn được thưởng thêm xu để mua nâng cấp vĩnh viễn. Màn chờ luôn hiện kỷ lục và mốc kế tiếp.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.\n\n📅 Nhiệm vụ hôm nay: mỗi ngày game chọn một chế độ và một mức điểm (khoảng 80% kỷ lục của bạn ở chế độ đó). Đạt mức điểm trong ngày để nhận xu thưởng – chơi nhiều ngày liền, thưởng càng lớn.",
+  "help_en": "Drag anywhere on the screen (or use W A S D / arrows) to move. Faint dashed lines are warnings – the beam fires right after. Yellow rings expand from the centre: be at the gap. Teal blades spin around the centre – run with them.\n\nEach hit costs a heart. Score = seconds survived × 10 + orbs × 25. Every 15 seconds a new wave adds new patterns.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nScore milestones: the first time you pass each milestone (10, 20, 30, 50, 75, 100…) you earn bonus coins for permanent upgrades. The start screen always shows your best and the next goal.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.\n\n📅 Daily mission: every day the game picks a mode and a score target (about 80% of your best in that mode). Reach it that day for bonus coins – keep a streak going for bigger rewards.",
   "controls": {
     "keyboard": "W A S D / mũi tên",
     "keyboard_en": "W A S D / arrows",
@@ -82,6 +87,14 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Nhiệm vụ hôm nay",
+      "name_en": "Daily mission",
+      "desc": "Hoàn thành nhiệm vụ hằng ngày",
+      "desc_en": "Complete a daily mission"
     }
   ]
 }

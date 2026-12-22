@@ -11,7 +11,7 @@ const padY = (n) => { const { cs, oy } = geo(n); return oy + n * cs + 16; };
 function bad(s) { const n = s.n, o = new Set(); for (let c = 0; c < n * n; c++) { const v = s.b[c]; if (!v) continue; if (v > s.sz[s.reg[c]]) o.add(c); const x = c % n, y = (c / n) | 0;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if ((dx || dy) && X >= 0 && Y >= 0 && X < n && Y < n && s.b[Y * n + X] === v) o.add(c); }
     for (let d = 0; d < n * n; d++) if (d !== c && s.reg[d] === s.reg[c] && s.b[d] === v) o.add(c); } return o; }
-puzzle({
+puzzle({ tl: [60, 110, 180], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s5', '5×5', '5×5'], ['s6', '6×6', '6×6'], ['s7', '7×7', '7×7']], count: () => N, level, reveal(s) { const n = s.n * s.n, tg = (c) => s.sol[c], sk = (c) => s.fix[c]; let c = -1; for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== 0 && s.b[k] !== tg(k)) c = k; if (c < 0) for (const pass of [0, 1]) for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== tg(k) && (pass || s.sol[k])) c = k; if (c < 0) return null; s.b[c] = tg(c); return c; }, cellRect: (s, c) => { const n = s.n, { cs, ox, oy } = geo(n); return [ox + (c % n) * cs, oy + ((c / n) | 0) * cs, cs, cs]; },
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs);
     if (c >= 0 && r >= 0 && c < n && r < n) { if (!s.fix[r * n + c]) ui.sel = r * n + c; return null; }

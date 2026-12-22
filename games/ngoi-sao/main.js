@@ -10,7 +10,7 @@ function check(s) { const n = s.n, bad = new Set(), st = []; for (let c = 0; c <
   return { bad, stars: st.length }; }
 const geo = (n) => { const cs = Math.min(Math.floor((W - 30) / n), 58); return { cs, ox: (W - cs * n) / 2, oy: TOP + 22 }; };
 function star(ctx, x, y, r, c) { ctx.fillStyle = c; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
-puzzle({
+puzzle({ tl: [60, 100, 160], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s6', '6×6', '6×6'], ['s7', '7×7', '7×7'], ['s8', '8×8', '8×8']], count: () => N,
   level, par: (s) => s.n,
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; ui.cur = r * n + c; return r * n + c; },

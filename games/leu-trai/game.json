@@ -40,8 +40,8 @@
       "name_en": "10×10"
     }
   ],
-  "help": "Mỗi cây cần đúng một chiếc lều ở ô kề bên (trên, dưới, trái hoặc phải), và mỗi lều thuộc về đúng một cây.\n\nLều không được chạm nhau, kể cả theo đường chéo. Số ở đầu mỗi hàng và cột là số lều trên hàng/cột đó (chuyển xanh khi đủ, đỏ khi thừa).\n\nChạm ô để dựng ⛺, chạm lần nữa để trải cỏ (đánh dấu ô chắc chắn trống), lần nữa để xoá.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nChạm vào tên màn (hoặc phím L) để mở bảng chọn màn. Mỗi màn được chấm tối đa 3 sao theo số nước so với chuẩn. Nút Gợi ý (phím H) đi giúp một nước đúng – nếu bạn đang đi sai hướng, nó tự lùi lại; mỗi màn mới giải được tặng thêm 1 lượt gợi ý.",
-  "help_en": "Each tree needs exactly one tent in a neighbouring cell (up, down, left or right), and each tent belongs to exactly one tree.\n\nTents may not touch each other, not even diagonally. The numbers beside each row and column give how many tents it holds (green when met, red when over).\n\nTap a cell to pitch ⛺, again for grass (surely empty), again to clear.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nTap the level title (or press L) to open the level picker. Each level earns up to 3 stars based on your moves versus par. The Hint button (H) plays one correct move – if you've gone wrong it undoes back first; every newly solved level gives one more hint.",
+  "help": "Mỗi cây cần đúng một chiếc lều ở ô kề bên (trên, dưới, trái hoặc phải), và mỗi lều thuộc về đúng một cây.\n\nLều không được chạm nhau, kể cả theo đường chéo. Số ở đầu mỗi hàng và cột là số lều trên hàng/cột đó (chuyển xanh khi đủ, đỏ khi thừa).\n\nChạm ô để dựng ⛺, chạm lần nữa để trải cỏ (đánh dấu ô chắc chắn trống), lần nữa để xoá.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\nChạm vào tên màn (hoặc phím L) để mở bảng chọn màn. Mỗi màn được chấm tối đa 3 sao theo số nước so với chuẩn. Nút Gợi ý (phím H) đi giúp một nước đúng – nếu bạn đang đi sai hướng, nó tự lùi lại; mỗi màn mới giải được tặng thêm 1 lượt gợi ý.\n\n⏱ Thử thách giờ (mở bảng chọn màn bằng cách chạm tên màn, hoặc phím T): mỗi màn có đồng hồ đếm ngược – màn càng về sau, bảng càng lớn thì thời hạn càng dài nhưng câu đố cũng khó hơn. Không có gợi ý; hết giờ là thua và phải giải lại. Màn giải kịp giờ được gắn huy hiệu ⏱.\n\n📅 Đố hôm nay: mỗi ngày một màn khó (bảng lớn nhất) có giới hạn thời gian – giải để giữ chuỗi ngày và lập kỷ lục giờ trong ngày.",
+  "help_en": "Each tree needs exactly one tent in a neighbouring cell (up, down, left or right), and each tent belongs to exactly one tree.\n\nTents may not touch each other, not even diagonally. The numbers beside each row and column give how many tents it holds (green when met, red when over).\n\nTap a cell to pitch ⛺, again for grass (surely empty), again to clear.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\nTap the level title (or press L) to open the level picker. Each level earns up to 3 stars based on your moves versus par. The Hint button (H) plays one correct move – if you've gone wrong it undoes back first; every newly solved level gives one more hint.\n\n⏱ Time challenge (open the level list by tapping the level name, or press T): every level gets a countdown – later and bigger levels get more time but are harder. No hints; when time runs out you lose and must start the level again. Levels solved in time earn a ⏱ badge.\n\n📅 Daily puzzle: one hard level (largest board) per day with a time limit – solve it to keep your day streak and set the day’s best time.",
   "controls": {
     "keyboard": "Mũi tên di chuyển, Space đặt/đổi · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
@@ -96,6 +96,38 @@
       "name_en": "Complete 10×10",
       "desc": "Giải hết mọi màn bảng 10×10",
       "desc_en": "Solve every 10×10 level"
+    },
+    {
+      "id": "clock",
+      "icon": "⏱️",
+      "name": "Kịp giờ",
+      "name_en": "Beat the clock",
+      "desc": "Giải một màn trong Thử thách giờ",
+      "desc_en": "Solve a level in the time challenge"
+    },
+    {
+      "id": "clock10",
+      "icon": "⚡",
+      "name": "Bậc thầy tốc độ",
+      "name_en": "Speed master",
+      "desc": "Giải kịp giờ 10 màn trong Thử thách giờ",
+      "desc_en": "Beat the clock on 10 levels"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Đố hôm nay",
+      "name_en": "Daily solver",
+      "desc": "Giải câu đố hằng ngày",
+      "desc_en": "Solve a daily puzzle"
+    },
+    {
+      "id": "daily7",
+      "icon": "🔥",
+      "name": "Bền bỉ 7 ngày",
+      "name_en": "7-day streak",
+      "desc": "Giải câu đố hằng ngày 7 ngày liền",
+      "desc_en": "Solve the daily puzzle 7 days in a row"
     }
   ]
 }

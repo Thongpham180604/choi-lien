@@ -15,7 +15,7 @@ const inside = ([x, y, w, h], cx, cy) => cx >= x && cy >= y && cx < x + w && cy 
 const overl = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 function nums(s, R) { const o = []; for (let y = R[1]; y < R[1] + R[3]; y++) for (let x = R[0]; x < R[0] + R[2]; x++) if (s.num[y * s.n + x]) o.push(s.num[y * s.n + x]); return o; }
 const good = (s, R) => { const k = nums(s, R); return k.length === 1 && k[0] === R[2] * R[3]; };
-puzzle({
+puzzle({ tl: [45, 90, 150], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 29), par: (s) => s.par,
   down(x, y, s, ui) { const c = cellOf(s, x, y); ui.a = c; ui.b = c; ui.drag = !!c; return null; },

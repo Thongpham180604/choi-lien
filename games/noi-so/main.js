@@ -24,7 +24,7 @@ function stepTo(s, from, to, ui) { if (to == null || from == null || !adj(s.n, f
   const up = v < s.max && w[v + 1] < 0, dn = v > 1 && w[v - 1] < 0; let nv = null;
   if (ui.dir === 1 && up) nv = v + 1; else if (ui.dir === -1 && dn) nv = v - 1; else if (up) nv = v + 1; else if (dn) nv = v - 1;
   if (nv == null) return null; ui.dir = nv > v ? 1 : -1; return ['set', to, nv]; }
-puzzle({
+puzzle({ tl: [45, 75, 120], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s5', '5×5', '5×5'], ['s6', '6×6', '6×6'], ['s7', '7×7', '7×7']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 13),
   down(x, y, s, ui) { const c = cellOf(s, x, y); if (c == null) { ui.sel = null; return null; }

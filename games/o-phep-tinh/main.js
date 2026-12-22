@@ -23,7 +23,7 @@ function bad(s) { const n = s.n, o = new Set(); for (let c = 0; c < n * n; c++) 
 const geo = (n) => { const cs = Math.min(Math.floor((W - 30) / n), 74); return { cs, ox: (W - cs * n) / 2, oy: TOP + 14 }; };
 const padY = (n) => { const { cs, oy } = geo(n); return oy + n * cs + 20; };
 const CAGEC = ['#fffdf8', '#f6f1ff', '#f0f8ff', '#fff6f0', '#f3fbf4', '#fdf2f8'];
-puzzle({
+puzzle({ tl: [75, 150, 270], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['n4', '4×4', '4×4'], ['n5', '5×5', '5×5'], ['n6', '6×6', '6×6']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 9),
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs);

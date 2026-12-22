@@ -31,7 +31,7 @@ function tentIco(ctx, x, y, r, bad) { ctx.fillStyle = 'rgba(60,40,20,.22)'; ctx.
   ctx.fillStyle = bad ? '#c23a55' : '#d9772a'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.lineTo(x + r * 0.78, y + r * 0.55); ctx.lineTo(x + r * 0.3, y + r * 0.55); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#5a3015'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.05); ctx.lineTo(x + r * 0.25, y + r * 0.55); ctx.lineTo(x - r * 0.25, y + r * 0.55); ctx.closePath(); ctx.fill();
   ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = Math.max(1, r * 0.06); ctx.beginPath(); ctx.moveTo(x, y - r * 0.7); ctx.lineTo(x, y - r * 0.95); ctx.stroke(); ctx.fillStyle = bad ? '#fff' : '#e8536f'; ctx.beginPath(); ctx.moveTo(x, y - r * 0.95); ctx.lineTo(x + r * 0.3, y - r * 0.86); ctx.lineTo(x, y - r * 0.77); ctx.fill(); }
-puzzle({
+puzzle({ tl: [50, 110, 200], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 37), par: (s) => s.par,
   solve(s) { // gợi ý: gỡ lều đặt sai trước, rồi dựng lều còn thiếu theo lời giải

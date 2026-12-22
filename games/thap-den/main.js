@@ -18,7 +18,7 @@ function check(s) { const n = s.n, L = light(s), clash = new Set(), numBad = new
     if (k > s.num[c] || k + free < s.num[c]) numBad.add(c); else if (k === s.num[c]) numOk.add(c); }
   let dark = 0; for (let c = 0; c < n * n; c++) if (!s.wall[c] && !L[c]) dark++; return { L, clash, numBad, numOk, dark }; }
 const geo = (n) => { const cs = Math.min(Math.floor((W - 24) / n), 56); return { cs, ox: (W - cs * n) / 2, oy: TOP + 20 }; };
-puzzle({
+puzzle({ tl: [75, 150, 240], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s7', '7×7', '7×7'], ['s9', '9×9', '9×9'], ['s10', '10×10', '10×10']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 3), par: (s) => s.par,
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; const q = r * n + c; ui.cur = q; return s.wall[q] ? null : q; },
