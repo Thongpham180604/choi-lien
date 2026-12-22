@@ -3,6 +3,7 @@
   "name_en": "Gun Brawl Arena",
   "desc": "Đấu súng một màn hình tốc độ cao: thùng vũ khí rơi bằng dù, giành lấy súng hoa cải, bazooka, súng bắn tỉa, laser, súng máy quay… và hất đối thủ xuống vực. 8 đấu trường với dung nham, cổng dịch chuyển, sàn băng, trọng lực thấp. Leo hạng với 8 đối thủ máy hoặc đấu 2 người.",
   "desc_en": "Fast single-screen gun duels: weapon crates parachute in – grab the shotgun, bazooka, sniper, laser, minigun… and blast your rival off the stage. 8 arenas with lava, portals, slippery ice and low gravity. Climb a ladder of 8 CPU rivals or fight 2-player versus.",
+  "online": true,
   "cat": "duo",
   "cats": ["action"],
   "tags": ["ban sung", "doi khang", "2 nguoi", "versus", "platform", "vu khi", "dau truong", "bot", "leo hang", "may"],
