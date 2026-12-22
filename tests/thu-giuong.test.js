@@ -532,3 +532,27 @@ test('[tggfx] ánh sáng khối: tính lại cục bộ sau khi đặt/phá kh�
     assert.equal(bad, 0, 'chủ đề ' + th + ': ' + bad + ' ô lệch');
   }
 });
+
+// [w20] lệnh nhanh cho đồng đội: bot cùng đội nghe "Về thủ", "Tấn công", "Cần giúp", kẻ địch bị đánh dấu
+test('[w20] lệnh nhanh: bot đồng đội nghe lệnh thủ / tấn công / chi viện / dồn đánh', async () => {
+  globalThis.window = globalThis.window || {}; window.Hub = window.Hub || { t: (vi) => vi };
+  const { Pings } = await import('../games/thu-giuong/ping.js');
+  const g = new Game({ theme: 0, nTeams: 2, seed: 11 }); const [t0, t1] = g.map.order;
+  const me = g.addPlayer({ name: 'Me', team: t0, human: 0 });
+  const mates = [0, 1, 2].map((k) => { const q = g.addPlayer({ name: 'M' + k, team: t0 }); q.bot = new Bot(g, q, 2, 'rush'); return q; });
+  const foe = g.addPlayer({ name: 'F', team: t1 }); foe.bot = new Bot(g, foe, 1, 'rush');
+  for (const q of g.players) g.spawn(q, true);
+  const feeds = []; const app = { game: g, humans: [me], huds: [{ feed: (h) => feeds.push(h), popup: () => {} }], state: 'match', sfx: () => {} };
+  const P = new Pings(app);
+  P.human(0, 'defend'); const def = mates.filter((q) => q.bot.cmd && q.bot.cmd.kind === 'defend');
+  assert.ok(def.length >= 1 && def.length <= 2, 'nửa số bot về thủ'); for (const q of def) { q.bot.decide(); assert.equal(q.bot.state, 'defend'); }
+  g.time += 1; P.human(0, 'attack'); for (const q of mates) { assert.equal(q.bot.cmd.kind, 'attack'); }
+  g.time += 1; P.human(0, 'help'); assert.ok(mates.some((q) => q.bot.cmd && q.bot.cmd.kind === 'help'));
+  // đánh dấu kẻ địch: bot trong tầm 34 khối dồn đánh mục tiêu đó
+  g.time += 1; foe.x = me.x; foe.z = me.z - 6; foe.y = me.y; me.yaw = 0; me.pitch = 0; P.human(0, 'mark');
+  assert.ok(P.list.some((m) => m.kind === 'enemy' && m.ent === foe), 'đánh dấu trúng kẻ địch');
+  const near = mates.filter((q) => Math.hypot(q.x - foe.x, q.z - foe.z) < 34); for (const q of near) assert.equal(q.bot.findEnemy(), foe);
+  assert.ok(feeds.length >= 4, 'đồng đội thấy lệnh trên bảng tin');
+  // dấu hết hạn
+  g.time += 30; P.update(); assert.equal(P.list.length, 0);
+});
