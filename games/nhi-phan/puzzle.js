@@ -73,16 +73,16 @@ export function puzzle(cfg) {
     panel(ctx, W / 2 - 70, H - 62, 140, 40, 20, '#6c58bf'); text(ctx, T('Đóng', 'Close'), W / 2, H - 37, 15, '#fff', 'center', 900);
     ctx.restore(); ctx.globalAlpha = 1; }
   // vùng nút
-  const WRB = [W / 2 - 115, 0, 42, 36];
-  const BTN = { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], undo: [W / 2 - 128, H - 52, 120, 40], reset: [W / 2 + 8, H - 52, 120, 40] };
-  const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
+  const WRB = [W / 2 - 124, 0, 50, 46];
+  const BTN = { prev: [4, 4, 52, 48], next: [W - 56, 4, 52, 48], undo: [W / 2 - 152, H - 58, 144, 50], reset: [W / 2 + 8, H - 58, 144, 50] }, SOLO = [W / 2 - 80, H - 58, 160, 50]; // [w19] nút to hơn – dễ bấm bằng ngón cái
+  const inR = (x, y, r) => x >= r[0] - 6 && y >= r[1] - 6 && x <= r[0] + r[2] + 6 && y <= r[1] + r[3] + 6; // vùng chạm rộng hơn nút vẽ một chút
   pointer(C.cv, W, H, {
     down(x, y) { if (Hub.paused) return;
       if (grid) return gridTap(x, y);
       if (!won && inR(x, y, LAB)) return openGrid();
       if (won) { if (wonT > 0.5) { if (inR(x, y, WRB)) return restart(); if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
       if (inR(x, y, BTN.prev)) return nav(-1); if (inR(x, y, BTN.next)) return nav(1);
-      if (!cfg.noUndo && inR(x, y, BTN.undo)) return undo(); if (inR(x, y, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset)) return restart();
+      if (!cfg.noUndo && inR(x, y, BTN.undo)) return undo(); if (inR(x, y, cfg.noUndo ? SOLO : BTN.reset)) return restart();
       if (cfg.down) go(cfg.down(x, y, s, ui)); },
     move(x, y, d) { if (grid) return; if (cfg.move && !won && !Hub.paused) go(cfg.move(x, y, d, s, ui)); else if (!d) ui.hover = [x, y]; },
     up(x, y) { if (grid) return; if (cfg.up && !won && !Hub.paused) go(cfg.up(x, y, s, ui)); }
@@ -111,19 +111,19 @@ export function puzzle(cfg) {
       ctx.save(); cfg.draw(ctx, s, ui, { W, H, won }); ctx.restore();
       // thanh dưới
       if (!cfg.noUndo) btn(ctx, BTN.undo, T('↶ Đi lại', '↶ Undo'), hist.length > 0 && !won, '#ece6fb', '#6c58bf');
-      btn(ctx, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset, T('⟲ Chơi lại', '⟲ Reset'), moves > 0 && !won, '#ece6fb', '#6c58bf');
+      btn(ctx, cfg.noUndo ? SOLO : BTN.reset, T('⟲ Chơi lại', '⟲ Reset'), moves > 0 && !won, '#ece6fb', '#6c58bf');
       if (cfg.hint && !won) { const h = cfg.hint(s, mode); if (h) text(ctx, h, W / 2, H - BOT - 6, 11, '#8a83a8', 'center', 700); }
       P.draw(ctx);
       if (won) { const a = Math.min(1, wonT * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(53,45,92,.28)'; ctx.fillRect(0, 0, W, H);
-        const sk = 1 - Math.pow(1 - a, 3), ph = cfg.par ? 176 : 132, py = H / 2 - ph / 2 + (1 - sk) * 24;
+        const sk = 1 - Math.pow(1 - a, 3), ph = cfg.par ? 186 : 142, py = H / 2 - ph / 2 + (1 - sk) * 24;
         ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.3)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, W / 2 - 145, py, 290, ph, 22, '#fff'); ctx.restore();
         let yy = py + 40; text(ctx, T('Hoàn thành!', 'Solved!'), W / 2, yy, 23, '#2b2148', 'center', 900);
         if (cfg.par) { yy += 44; for (let q = 0; q < 3; q++) { const tq = wonT - 0.25 - q * 0.2, on = q < wonStars && tq > 0, pop = on ? 1 + Math.max(0, 0.35 - tq) * 1.6 : 1, r = (q === 1 ? 21 : 17) * (on ? Math.min(pop, 1.5) : 1); star(ctx, W / 2 + (q - 1) * 50, yy - (q === 1 ? 6 : 0), r, on ? '#f2c14e' : '#ebe6f3', on ? '#d69a1c' : '#ddd5ea'); } yy += 34;
           const par = cfg.par(s, mode, lv); text(ctx, moves + T(' nước · chuẩn ', ' moves · par ') + par + (wonStars < 3 ? T(' – thử lại để lấy 3 sao', ' – retry for 3 stars') : ''), W / 2, yy, 12.5, '#655e85', 'center', 700); if (wonStars > prevStars && prevStars > 0) text(ctx, T('Phá kỷ lục sao!', 'Star record!'), W / 2, yy + 18, 12, '#c98a1e', 'center', 900); yy += 10; }
         else { yy += 28; text(ctx, moves + T(' nước', ' moves'), W / 2, yy, 14, '#655e85', 'center', 700); }
-        const by = py + ph - 46; WRB[1] = by; panel(ctx, WRB[0], by, WRB[2], 36, 18, '#ece6fb'); ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(WRB[0] + 20, by + 18, 7, -2.6, 2.2); ctx.stroke(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(WRB[0] + 9, by + 9); ctx.lineTo(WRB[0] + 16, by + 13); ctx.lineTo(WRB[0] + 9, by + 18); ctx.fill();
-        panel(ctx, W / 2 - 67, by, 182, 36, 18, '#6c58bf'); text(ctx, lv + 1 < n ? T('Màn tiếp theo', 'Next level') : T('Chơi lại', 'Replay'), W / 2 + 18, by + 23, 14, '#fff', 'center', 900);
-        ctx.fillStyle = '#fff'; ctx.beginPath(); const ax = W / 2 + 92; ctx.moveTo(ax, by + 12); ctx.lineTo(ax + 9, by + 18); ctx.lineTo(ax, by + 24); ctx.fill();
+        const by = py + ph - 58; WRB[1] = by; panel(ctx, WRB[0], by, WRB[2], 46, 23, '#ece6fb'); ctx.strokeStyle = '#6c58bf'; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(WRB[0] + 25, by + 23, 8.5, -2.6, 2.2); ctx.stroke(); ctx.fillStyle = '#6c58bf'; ctx.beginPath(); ctx.moveTo(WRB[0] + 12, by + 12); ctx.lineTo(WRB[0] + 20, by + 17); ctx.lineTo(WRB[0] + 12, by + 23); ctx.fill();
+        panel(ctx, W / 2 - 64, by, 188, 46, 23, '#6c58bf'); text(ctx, lv + 1 < n ? T('Màn tiếp theo', 'Next level') : T('Chơi lại', 'Replay'), W / 2 + 20, by + 28.5, 16, '#fff', 'center', 900);
+        ctx.fillStyle = '#fff'; ctx.beginPath(); const ax = W / 2 + 100; ctx.moveTo(ax, by + 16); ctx.lineTo(ax + 10, by + 23); ctx.lineTo(ax, by + 30); ctx.fill();
         ctx.globalAlpha = 1; }
       if (grid) drawGrid(ctx);
     }, 60).start();
@@ -131,5 +131,5 @@ export function puzzle(cfg) {
   window.__t = { get grid() { return grid; }, openGrid, stars: (i) => stOf(i ?? lv), starTotal, get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, apply: go, load, undo, restart, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s) };
   return { go, get s() { return s; } };
 }
-function arrow(ctx, r, ch, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1], r[2], r[3], 12, '#ece6fb'); text(ctx, ch, r[0] + r[2] / 2, r[1] + r[3] / 2 + 6, 17, '#6c58bf', 'center', 900); ctx.globalAlpha = 1; }
-function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5, 14, fg, 'center', 800); ctx.globalAlpha = 1; }
+function arrow(ctx, r, ch, on) { ctx.globalAlpha = on ? 1 : 0.3; panel(ctx, r[0], r[1], r[2], r[3], 12, '#ece6fb'); text(ctx, ch, r[0] + r[2] / 2, r[1] + r[3] / 2 + 7, 20, '#6c58bf', 'center', 900); ctx.globalAlpha = 1; }
+function btn(ctx, r, label, on, bg, fg) { ctx.globalAlpha = on ? 1 : 0.45; panel(ctx, r[0], r[1], r[2], r[3], r[3] / 2, bg); text(ctx, label, r[0] + r[2] / 2, r[1] + r[3] / 2 + 5.5, 15.5, fg, 'center', 800); ctx.globalAlpha = 1; }

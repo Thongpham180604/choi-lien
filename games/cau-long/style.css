@@ -33,3 +33,6 @@ canvas { border-radius: 18px; box-shadow: var(--shadow), 0 0 0 1px rgba(60,40,14
 .app { position: relative; isolation: isolate; }
 .app > .amb { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; object-fit: cover; filter: blur(56px) saturate(1.3); opacity: .85; transform: scale(1.12); border-radius: 0; box-shadow: none; }
 @media (prefers-reduced-transparency: reduce) { .app > .amb { display: none; } }
+/* [w19] điện thoại ngang: cổng game đặt thanh nút nhỏ (⋮ / ✕) ở mép trái giữa màn – chừa chỗ để nút chế độ/trạng thái không bị che */
+@media (max-height: 520px) and (orientation: landscape) { .app { padding-left: calc(max(6px, env(safe-area-inset-left), var(--hub-sa-l, 0px)) + 54px) !important; } }
+@media (pointer: coarse) { .seg button { min-height: 48px; } .ib { width: 48px; height: 48px; font-size: 1.3rem; } }

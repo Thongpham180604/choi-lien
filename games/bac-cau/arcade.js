@@ -35,7 +35,7 @@ export function arcade(cfg) {
       const add = []; if (msRun) add.push(T('Đạt ', 'Reached ') + msRun + T(' mốc mới · tổng ', ' new milestone(s) · ') + ms + '/' + LADDER.length);
       if (PERKS) { const got = Math.max(0, Math.floor(cfg.coins ? cfg.coins(score, g) : score / (cfg.coinDiv || 10))); coins += got; Hub.set('coins', coins); add.push(T('Xu: +', 'Coins: +') + got + T(' · đang có ', ' · you have ') + coins + T(' (mua nâng cấp ở màn chờ)', ' (spend them on upgrades)')); }
       if (GOAL && ms < LADDER.length) add.push(T('Mốc tiếp theo: ', 'Next milestone: ') + bfmt(msNeed(ms)) + T(' điểm', ' pts'));
-      o = Object.assign({}, o, { lines: (o.lines || []).concat(add) });
+      o = Object.assign({}, o, { lines: (o.lines || []).concat(add) }); if (o.next === true) o.next = () => { reset(); start(); }; // [w19] game nhiều màn: nút "Màn tiếp" vào thẳng màn kế
       Hub.gameOver(Object.assign({ score, mode: MODES ? mode : undefined, delay: 900 }, o)); } };
   function reset() { g = cfg.init(mode, api); state = 'ready'; P.clear(); shake = 0; banners = []; msRun = 0; bestShown = false; readyT = 0; runBest = bestOf(); }
   function start() { if (state !== 'ready') return; state = 'run'; shop = false; Hub.started(); Hub.set('runs', Hub.get('runs', 0) + 1); runBest = bestOf(); if (cfg.onStart) cfg.onStart(g, api); }

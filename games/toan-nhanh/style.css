@@ -54,3 +54,6 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
   .kit-fit .status, .kit-fit .lvbar { font-size: 1.1rem; }
 }
 .kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }
+/* [w19] điện thoại ngang: cổng game đặt thanh nút nhỏ (⋮ / ✕) ở mép trái giữa màn – chừa chỗ để nút chế độ/trạng thái không bị che */
+@media (max-height: 520px) and (orientation: landscape) { .app { padding-left: calc(max(6px, env(safe-area-inset-left), var(--hub-sa-l, 0px)) + 54px) !important; } }
+@media (pointer: coarse) { .seg button { min-height: 48px; } .ib { width: 48px; height: 48px; font-size: 1.3rem; } }
