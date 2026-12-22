@@ -65,6 +65,7 @@ export function netGame(A) {
       if (!room || (on && on.room === room)) return; if (on) api.quit(true);
       on = { room, g: 0, n: 0, side: 1, want: 0, peerWant: 0, wait: false, tally: [0, 0, 0], left: false, remote: false, ended: false, syncs: 0, h: {} };
       on.h.msg = (o) => msg(o); on.h.leave = () => left(); on.h.close = () => left();
+      on.h.drop = () => { if (on && !A.over()) Hub.toast(T('Mất kết nối – đang nối lại…', 'Connection lost – reconnecting…'), 2400); };
       on.h.back = () => { if (!on) return; Hub.toast(T('Đã kết nối lại', 'Reconnected'), 1400); if (on.room.isHost) sync(); };
       for (const k in on.h) try { room.on(k, on.h[k]); } catch (e) { /* */ }
       Hub.toast(T('Đã vào phòng ', 'Joined room ') + (room.code || '') + ' · ' + T('đấu với ', 'vs ') + opp(), 2000);

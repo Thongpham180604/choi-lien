@@ -159,6 +159,7 @@ export function boardGame(cfg) {
     on.h.msg = (o) => netMsg(o);
     on.h.leave = () => netLeft();
     on.h.close = () => netLeft();
+    on.h.drop = () => { if (on && !over) Hub.toast(T('Mất kết nối – đang nối lại…', 'Connection lost – reconnecting…'), 2400); };
     on.h.back = () => { if (!on) return; Hub.toast(T('Đã kết nối lại', 'Reconnected'), 1400); if (on.room.isHost) netSync(); };
     for (const k in on.h) try { room.on(k, on.h[k]); } catch (e) { /* */ }
     mode = 'online'; if (segDraw) segDraw('online'); const u = $('undo'); if (u) u.style.visibility = 'hidden';
