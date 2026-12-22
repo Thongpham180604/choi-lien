@@ -69,7 +69,7 @@ export function migrate(raw) {
     if (L.hair === 'spiky' && (L.hairC === '#1e1a2a' || !L.fit)) { L.hair = LOOK0.hair; L.hairC = LOOK0.hairC; if (L.skin === '#f3d2b5') L.skin = LOOK0.skin; }
     if (!L.fit && !L.outfitC) { L.fit = LOOK0.fit; L.outfitC = LOOK0.outfitC; L.pantsC = LOOK0.pantsC; if (!L.scarf) L.scarf = LOOK0.scarf; if (!L.belt) L.belt = LOOK0.belt; } }
   s.lookV = 2;
-  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest) };
+  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest), ns: numMap(raw.camp && raw.camp.ns), nob: numMap(raw.camp && raw.camp.nob) }; // ns/nob: sao/mục tiêu Ác Mộng
   s.chal = isObj(raw.chal) ? { ...raw.chal } : {};
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
   // số của phiêu lưu: save hỏng có chuỗi/null (vd. lv: "x") → so sánh NaN ở progression.achCheck mở trọn thành tựu và cộng vàng oan ngay lúc khởi động
@@ -123,13 +123,13 @@ export function validLoad(L, ownedOnly) {
   if (!WEAPON[out.w] || (ownedOnly && !owns('w', out.w))) out.w = 'sword'; return out;
 }
 // móc do progression.js gắn vào (tránh import vòng): hooks.title() → { txt, c } danh hiệu đang đeo
-export const hooks = { title: null };
+export const hooks = { title: null, gx: null }; // gx: gear.js – tổng chỉ số trang bị rèn của bộ Chiến dịch
 // Thông số đấu sĩ của người chơi cho Battle.fighter
 export function playerSpec(L, opt) {
   const o = opt || {}, prog = o.progress !== false, lv = (o.level || 1);
   const slv = {}; for (const id of L.s) slv[id] = prog ? skLv(id) : 1;
   const ttl = prog && o.title !== false && hooks.title ? hooks.title() : null;
-  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638', cos: prog ? wCos(L.w) : null, ttl: ttl ? ttl.txt : '', ttlC: ttl ? ttl.c : '' }, train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
+  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638', cos: prog ? wCos(L.w) : null, ttl: ttl ? ttl.txt : '', ttlC: ttl ? ttl.c : '' }, gx: o.gear && hooks.gx ? hooks.gx(L) : null, train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
 }
 // ---------- thông thạo vũ khí: thắng nhiều bằng một loại vũ khí → sao, mỗi sao +2% sát thương ----------
 export const MSTEP = [3, 10, 25, 50, 100];
@@ -175,17 +175,21 @@ export { TRAIN, SKILL_MAX };
 // ---------- chiến dịch: mục tiêu sao (nhớ riêng từng mục tiêu qua mọi lần đấu) và rương sao mỗi chương ----------
 // S.camp.obj[key] = bit mục tiêu đã đạt (bit 0 = mục tiêu 1…) · sao = 1 (thắng) + số mục tiêu đã đạt; save cũ (sao theo máu) giữ nguyên số sao cũ
 export const campKey = (ch, fi) => ch + '-' + fi;
-export const campBits = (key) => (S.camp.obj && S.camp.obj[key]) || 0;
-export function campObjDone(key, i) { const b = campBits(key); if (b & (1 << i)) return true; const st = S.camp.stars[key] || 0; return !b && st >= i + 2; } // save cũ: 2 sao = mục tiêu 1, 3 sao = cả hai
-export function campRecord(key, win, res) {
-  if (!S.camp.obj) S.camp.obj = {}; const prev = S.camp.stars[key] || 0, b0 = campBits(key); let b = b0;
+// nm = Ác Mộng: sao / mục tiêu lưu riêng ở S.camp.ns / S.camp.nob
+const cst = (nm) => (nm ? S.camp.ns || (S.camp.ns = {}) : S.camp.stars), cob = (nm) => (nm ? S.camp.nob || (S.camp.nob = {}) : S.camp.obj || (S.camp.obj = {}));
+export const campBits = (key, nm) => cob(nm)[key] || 0;
+export function campObjDone(key, i, nm) { const b = campBits(key, nm); if (b & (1 << i)) return true; const st = cst(nm)[key] || 0; return !nm && !b && st >= i + 2; } // save cũ: 2 sao = mục tiêu 1, 3 sao = cả hai
+export function campRecord(key, win, res, nm) {
+  const ST = cst(nm), OB = cob(nm), prev = ST[key] || 0, b0 = campBits(key, nm); let b = b0;
   if (win) (res || []).forEach((r, i) => { if (r.ok) b |= 1 << i; });
-  const objN = (res || []).length, got = [0, 1].filter((i) => campObjDone(key, i) || (b & (1 << i))).length;
-  const stars = win ? Math.min(3, 1 + Math.max(got, 0)) : 0; if (b !== b0) S.camp.obj[key] = b;
-  const best = Math.max(prev, stars); if (win) S.camp.stars[key] = best;
-  return { stars: win ? best : 0, prev, newObj: (res || []).map((r, i) => !!(r.ok && win && !(b0 & (1 << i)) && !(prev >= i + 2 && !b0))), objN };
+  const objN = (res || []).length, got = [0, 1].filter((i) => campObjDone(key, i, nm) || (b & (1 << i))).length;
+  const stars = win ? Math.min(3, 1 + Math.max(got, 0)) : 0; if (b !== b0) OB[key] = b;
+  const best = Math.max(prev, stars); if (win) ST[key] = best;
+  return { stars: win ? best : 0, prev, newObj: (res || []).map((r, i) => !!(r.ok && win && !(b0 & (1 << i)) && !(!nm && prev >= i + 2 && !b0))), objN };
 }
-export const chapStars = (ci, n) => { let s = 0; for (let fi = 0; fi < (n || 5); fi++) s += S.camp.stars[campKey(ci, fi)] || 0; return s; };
+export const chapStars = (ci, n, nm) => { let s = 0; const ST = cst(nm); for (let fi = 0; fi < (n || 5); fi++) s += ST[campKey(ci, fi)] || 0; return s; };
+// Ác Mộng của chương mở khi đã thắng cả 5 trận thường của chương đó
+export const nmOpen = (ci, C) => (C ? C[ci].fights.length : 5) > 0 && Array.from({ length: C ? C[ci].fights.length : 5 }, (_, fi) => S.camp.stars[campKey(ci, fi)] || 0).every((x) => x > 0);
 // rương sao: 5★ vàng · 10★ vàng nhiều hơn · 15★ bí kíp (+1 cấp rèn luyện miễn phí, theo chương) + vàng
 export const CHEST_AT = [5, 10, 15];
 const BK_STAT = ['hp', 'atk', 'def', 'en', 'hp', 'atk'];
