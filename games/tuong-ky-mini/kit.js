@@ -143,7 +143,7 @@ export function panel(ctx, x, y, w, h, r, fill) { ctx.fillStyle = fill; ctx.begi
 export function prompt(ctx, W, H, title, sub) {
   ctx.fillStyle = 'rgba(40,32,78,.42)'; ctx.fillRect(0, 0, W, H);
   const pw = Math.min(300, W - 24), x = W / 2 - pw / 2, y = H / 2 - 52;
-  ctx.save(); ctx.shadowColor = 'rgba(30,20,70,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, x, y, pw, 104, 22, '#fff'); ctx.restore();
+  panel(ctx, x - 3, y + 5, pw + 6, 112, 25, 'rgba(30,20,70,.08)'); panel(ctx, x - 1, y + 4, pw + 2, 107, 23, 'rgba(30,20,70,.14)'); panel(ctx, x, y, pw, 104, 22, '#fff');
   const gr = ctx.createLinearGradient(x, y, x + pw, y); gr.addColorStop(0, '#7b68c8'); gr.addColorStop(1, '#e8536f'); accent(ctx, x, y, pw, 104, 22, gr);
   text(ctx, title, W / 2, H / 2 - 6, 21, '#352d5c', 'center', 900);
   if (sub) text(ctx, sub, W / 2, H / 2 + 24, 13, '#655e85', 'center', 700);

@@ -96,7 +96,7 @@ export function prompt(ctx, W, H, title, sub, o = {}) {
   ctx.fillStyle = 'rgba(29,22,56,.5)'; ctx.fillRect(0, 0, W, H);
   const cw = Math.min(W - 36, 300); ctx.font = '700 13px ' + FONT; const L = sub ? wrap(ctx, sub, cw - 36).slice(0, 3) : [];
   const ch = 90 + L.length * 17 + (o.best ? 26 : 0), cx = W / 2 - cw / 2, cy = H / 2 - ch / 2 + 10;
-  ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, cx, cy, cw, ch, 22, '#fff'); ctx.restore();
+  panel(ctx, cx - 3, cy + 5, cw + 6, ch + 8, 25, 'rgba(20,12,50,.08)'); panel(ctx, cx - 1, cy + 4, cw + 2, ch + 3, 23, 'rgba(20,12,50,.14)'); panel(ctx, cx, cy, cw, ch, 22, '#fff');
   const gr = ctx.createLinearGradient(0, cy, 0, cy + 46); gr.addColorStop(0, '#efe9ff'); gr.addColorStop(1, 'rgba(239,233,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(cx, cy, cw, 46, [22, 22, 0, 0]); ctx.fill();
   // nút Chơi
   const pr = 26 + Math.sin(t * 4) * 2; ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.arc(W / 2, cy, pr + 8 + (t * 20 % 10), 0, 7); ctx.fill();
