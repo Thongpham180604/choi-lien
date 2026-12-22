@@ -172,4 +172,8 @@ pointer(C.cv, W, H, {
 Hub.on('restart', () => reset(true));
 const drawSeg = seg(COURSES.map((c, i) => [c[0], (i && !done()[i - 1] ? '🔒 ' : '') + c[1], (i && !done()[i - 1] ? '🔒 ' : '') + c[2]]), String(cix), (m) => { const k = +m; if (k > 0 && !done()[k - 1]) { Hub.toast(T('Hoàn thành ', 'Finish ') + T(COURSES[k - 1][1], COURSES[k - 1][2]) + T(' để mở', ' to unlock')); drawSeg(String(cix)); return; } cix = k; Hub.set('course', k); Ls = course(k); reset(false); });
 reset(false); Hub.loop(update, render, 120).start();
+// [w25] Đua online: cùng sân, mọi người đánh từ lỗ 1 (sân khóa vẫn đua được), ít gậy hơn thắng
+if (Hub.race) Hub.race.adapt({ modes: COURSES, mode: () => String(cix), lower: true, dur: 900,
+  load: (c) => { const k = c.mode != null ? +c.mode : cix; if (k >= 0 && k < COURSES.length) { cix = k; Ls = course(k); drawSeg(String(cix)); } reset(true); },
+  score: () => total, fmt: (v) => v + T(' gậy', ' strokes') });
 window.__t = { CAR, get cix() { return cix; }, get ball() { return ball; }, get li() { return li; }, get strokes() { return strokes; }, get total() { return total; }, get state() { return state; }, shoot, L, jump(i) { li = i; load(); }, sinkNow() { sink(); } };

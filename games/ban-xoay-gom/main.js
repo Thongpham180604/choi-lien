@@ -21,8 +21,10 @@ const clayDef = () => CLAYS.find((c) => c.id === P.clay) || CLAYS[0];
 
 // ---------- đơn hàng ----------
 function newOrder() {
-  const avail = SHAPES.filter((s) => rep() >= s.rep); const sh = freeMode ? SHAPES[ghostSel] : pick(avail.slice(-5).concat(avail.slice(0, 2)));
-  const gl = pick(P.glazes.concat(P.glazes.length > 3 ? [pick(GLAZES).id] : [])), bands = Math.random() < 0.3 ? 0 : 1 + Math.floor(Math.random() * Math.min(3, 1 + rep() / 6));
+  // [w25] Đua online: mọi người cùng một đơn hàng (dáng, men, số vạch theo hạt giống chung, không phụ thuộc uy tín / men đã mua)
+  const rc = Hub.race && Hub.race.on && !freeMode, rr = rc ? Hub.race.rng(21) : null, rp = (a) => a[Math.floor(rr() * a.length)];
+  const avail = SHAPES.filter((s) => rep() >= s.rep); const sh = freeMode ? SHAPES[ghostSel] : rc ? rp(SHAPES) : pick(avail.slice(-5).concat(avail.slice(0, 2)));
+  const gl = rc ? rp(GLAZES).id : pick(P.glazes.concat(P.glazes.length > 3 ? [pick(GLAZES).id] : [])), bands = rc ? Math.floor(rr() * 3) : Math.random() < 0.3 ? 0 : 1 + Math.floor(Math.random() * Math.min(3, 1 + rep() / 6));
   order = { shape: sh, glaze: gl, bands, bandColor: pick(GLAZES.filter((g) => g.id !== gl)).id, face: pick(FACES), hair: pick(HAIR), patience: 1, name: pick(['An', 'Bình', 'Chi', 'Dũng', 'Giang', 'Hà', 'Khoa', 'Lan', 'Minh', 'Ngọc', 'Phúc', 'Quân', 'Thảo', 'Vy']) };
   tgt = targetPot(sh); V = volume(tgt); pot = lump(V); pot.bands = []; pot.base = null; pot.fired = false; pot.clay = P.clay;
   stage = 'center'; wob = 1; baseGlaze = null; result = null; mBest = 0; glaze = order.glaze; scene = 'work'; Hub.started();
@@ -148,6 +150,7 @@ function finishKiln() {
   const price = freeMode ? 0 : priceFor(order.shape, m, glazeOk, bandsOk, clayDef().mul);
   const mood = m >= 0.85 && glazeOk ? 1 : m >= 0.7 ? 0 : -1;
   result = { m, glazeOk, bandsOk, nb, price, mood, t0: S.t };
+  if (Hub.race && Hub.race.on && !freeMode) Hub.gameOver({ won: true, record: false, score: Math.round(m * 100) + (glazeOk ? 10 : 0) + (bandsOk ? 10 : 0), format: (v) => v + T(' điểm', ' pts'), delay: 1200 });
   if (!freeMode) { P.coins += price; P.earned += price; P.sold++; }
   const g = P.gallery[order.shape.id]; if (!g || m > g.m) { P.gallery[order.shape.id] = { m, H: pot.H, r: Array.from(pot.r, (v) => Math.round(v)), base: pot.base, bands: pot.bands.map(({ u0, u1, c, pat: pt }) => ({ u0: +u0.toFixed(3), u1: +u1.toFixed(3), c, pat: pt })), clay: pot.clay }; result.gallery = true; }
   P.best = Math.max(P.best, m); P.$save();
@@ -207,7 +210,7 @@ function workScreen(ctx, W, H) {
     else wrap(ctx, T('Kéo ngón tay sát thành đất để bóp vào hoặc kéo ra. Đất giữ nguyên thể tích: bóp hẹp thì bình cao lên.', 'Drag along the clay wall to squeeze in or pull out. Clay keeps its volume: squeeze it thin and it grows taller.'), inner.x + inner.w / 2, inner.y + 140, 12, 'rgba(255,244,228,.8)', inner.w);
   } else if (stage === 'glaze') {
     // chọn men
-    const gl = GLAZES.filter((g) => P.glazes.includes(g.id)); const cs = Math.min(40, (inner.w - (l.land ? 0 : 0)) / Math.min(gl.length, l.land ? 5 : 10) - 6);
+    const gl = GLAZES.filter((g) => P.glazes.includes(g.id) || (Hub.race && Hub.race.on)); const cs = Math.min(40, (inner.w - (l.land ? 0 : 0)) / Math.min(gl.length, l.land ? 5 : 10) - 6);
     gl.forEach((g, i) => { const per = l.land ? 5 : 10, x = inner.x + (i % per) * (cs + 6), y = inner.y + Math.floor(i / per) * (cs + 6); if (S.button('g' + g.id, x, y, cs, cs, (c, X, Y, w) => { c.fillStyle = g.c; c.beginPath(); c.arc(X + w / 2, Y + w / 2, w / 2 - 2, 0, 7); c.fill(); if (glaze === g.id) { c.strokeStyle = '#fff'; c.lineWidth = 3; c.stroke(); } if (order && g.id === order.glaze && !freeMode) { c.fillStyle = '#fff'; c.beginPath(); c.arc(X + w - 6, Y + 6, 4, 0, 7); c.fill(); } })) { glaze = g.id; snd.pop(1.2); } });
     const rowsG = Math.ceil(gl.length / (l.land ? 5 : 10)); let y = inner.y + rowsG * (cs + 6) + 4;
     const pts = PATS.filter((p) => P.pats.includes(p.id)); const pw2 = (inner.w - 6 * pts.length) / (pts.length + 1);
@@ -303,3 +306,4 @@ S = app({
 Hub.onBack(() => back());
 Hub.on('pause', () => humOn(false));
 window.__t = { get scene() { return scene; }, get stage() { return stage; }, get pot() { return pot; }, get tgt() { return tgt; }, get result() { return result; }, P, newOrder, fire: () => toKiln(), setStage: (s) => (stage = s), shapeTo: () => { for (let it = 0; it < 200; it++) for (let k = 0; k < 30; k++) { const y = (k + 0.5) / 30 * tgt.H; let w = 0; for (let i = 0; i < N; i++) if (Math.abs((i + 0.5) / N * tgt.H - y) < tgt.H / N) w = tgt.r[i]; doShape(pot, V, w, y * pot.H / tgt.H, 1 / 60); } }, setScene: (s) => (scene = s) };
+if (Hub.race) Hub.race.adapt({ load: () => { freeMode = false; newOrder(); }, score: () => (scene === 'work' && stage !== 'done' && tgt ? Math.round(mBest * 100) : null), fmt: (v) => v + '%', dur: 180 });

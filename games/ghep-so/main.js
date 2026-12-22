@@ -55,7 +55,7 @@ function newGame(mode) {
   Hub.set('mode', mode);
   const cfg = MODES[mode];
   st = { mode, tiles: [], score: 0, won: false, over: false, usedUndo: false, prev: null, end: cfg.time ? Date.now() + cfg.time * 1000 : 0 };
-  rnd = mode === 'daily' ? Hub.daily.rng() : Math.random;
+  rnd = Hub.race && Hub.race.on ? Hub.race.rng(5) : mode === 'daily' ? Hub.daily.rng() : Math.random; // [w25] Đua online: cùng dãy ô mới cho mọi người
   if (mode === 'daily' && Hub.daily.done()) Hub.toast('📅 ' + T('Hôm nay đã chơi – lượt này không tính kỷ lục', 'Played today – this run is unranked'), 2200);
   spawn(st.tiles, cfg.n, rnd, cfg.p4);
   spawn(st.tiles, cfg.n, rnd, cfg.p4);
@@ -66,7 +66,7 @@ function newGame(mode) {
 }
 
 function persist() {
-  if (st.over || st.mode === 'blitz' || st.mode === 'daily') { Hub.clearSave(); return; }
+  if (st.over || st.mode === 'blitz' || st.mode === 'daily' || (Hub.race && Hub.race.on)) { Hub.clearSave(); return; }
   Hub.save({ mode: st.mode, tiles: st.tiles.map(({ id, v, r, c }) => ({ id, v, r, c })), score: st.score, won: st.won, usedUndo: st.usedUndo, prev: st.prev });
 }
 
@@ -204,6 +204,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyN') newGame();
 });
 Hub.on('restart', () => newGame());
+if (Hub.race) Hub.race.adapt({ mode: () => (st && st.mode !== 'daily' ? st.mode : 'normal'), setMode: (m) => newGame(m), load: (c) => newGame(MODES[c.mode] && c.mode !== 'daily' ? c.mode : 'normal'), score: () => (st ? st.score : null) });
 Hub.on('settings', labels);
 new ResizeObserver(() => st && layout()).observe(wrap);
 

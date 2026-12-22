@@ -171,6 +171,7 @@ addEventListener('keydown', (e) => {
   if (state === 'idle') { sel = sel ? null : cur.slice(); Hub.sound.play('open'); }
 });
 Hub.on('restart', () => load(state === 'over' ? lv : Math.min(Hub.get('pick', 0), Hub.get('reach', 0))));
+if (Hub.race) Hub.race.adapt({ levels: { count: () => 40, cur: () => lv, label: (i) => T('Màn ', 'Level ') + (i + 1) }, load: (c) => load(Math.max(0, Math.min(39, c.lv | 0))), score: () => score, fmt: (v) => v + T(' điểm', ' pts'), rankBy: 'time', dur: 300 }); // [w25] Đua online: cùng màn, cùng bàn kẹo
 Hub.on('settings', bar);
 load(lv); Hub.loop(update, render, 60).start();
 window.__t = { get hint() { return findMove(); }, get g() { return g; }, get state() { return state; }, get score() { return score; }, trySwap, setScore: (v) => { score = v; } };

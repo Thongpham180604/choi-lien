@@ -20,8 +20,14 @@ function newGame(m) {
   clearInterval(timer);
   let [w, h, mines] = MODES[mode];
   // Bàn Khó trên điện thoại dọc: xoay bàn thành 16×30 để dễ chơi.
-  if (mode === 'hard' && scroller.clientHeight > scroller.clientWidth) [w, h] = [h, w];
-  if (mode === 'daily') {
+  const rot = mode === 'hard' && scroller.clientHeight > scroller.clientWidth;
+  if (rot) [w, h] = [h, w];
+  if (Hub.race && Hub.race.on) {
+    // [w25] Đua online: mọi người cùng một bãi mìn (theo hạt giống của cuộc đua), bắt đầu từ ô có vòng xanh; bấm 🙂 ra lại đúng bàn đó
+    const [cw, ch] = MODES[mode];
+    b = dailyBoard(cw, ch, mines, Hub.race.rng(7));
+    if (rot) b = transpose(b);
+  } else if (mode === 'daily') {
     b = dailyBoard(w, h, mines, Hub.daily.rng());
     const done = Hub.daily.done();
     if (done) Hub.toast('📅 ' + T('Bạn đã hoàn thành hôm nay', 'Already completed today') + (done.time ? ': ' + done.time + 's' : '') + '. ' + T('Chơi lại để luyện tập.', 'Replay for practice.'));
@@ -34,6 +40,13 @@ function newGame(m) {
   persist();
 }
 
+// bàn xoay dọc (Khó trên điện thoại dọc): cùng bãi mìn, chỉ đổi hàng ↔ cột
+function transpose(a) {
+  const o = create(a.h, a.w, a.mines);
+  a.cells.forEach((c, i) => { o.cells[(i % a.w) * a.h + Math.floor(i / a.w)] = c; });
+  o.placed = a.placed; if (a.start != null) o.start = (a.start % a.w) * a.h + Math.floor(a.start / a.w);
+  return o;
+}
 function cellSize() {
   const pad = 20;
   const fit = Math.floor(Math.min((scroller.clientWidth - pad) / b.w, (scroller.clientHeight - pad) / b.h)) - 2;
@@ -189,6 +202,12 @@ document.getElementById('zoomIn').onclick = () => { zoom = Math.min(4, zoom + 1)
 document.getElementById('zoomOut').onclick = () => { zoom = Math.max(-2, zoom - 1); Hub.set('zoom', zoom); resize(); };
 document.querySelectorAll('[data-mode]').forEach((x) => { x.onclick = () => newGame(x.dataset.mode); });
 Hub.on('restart', () => newGame());
+if (Hub.race) Hub.race.adapt({
+  modes: [['easy', 'Dễ 9×9', 'Easy 9×9'], ['medium', 'Vừa 16×16', 'Medium 16×16'], ['hard', 'Khó 30×16', 'Hard 30×16']],
+  mode: () => (mode === 'daily' ? 'medium' : mode), setMode: (m) => newGame(m),
+  load: (c) => newGame(MODES[c.mode] && c.mode !== 'daily' ? c.mode : 'medium'),
+  score: () => (b && !over ? b.opened : null), fmt: (v) => v + T(' ô đã mở', ' opened'), rankBy: 'time', dur: 300
+});
 new ResizeObserver(resize).observe(scroller);
 
 function labels() {
@@ -200,7 +219,7 @@ labels();
 
 // ---- lưu & tiếp tục ván đang chơi ----
 function persist() {
-  if (over || !b.placed || !b.opened) return;
+  if (over || !b.placed || !b.opened || (Hub.race && Hub.race.on)) return;
   Hub.save({ mode, day: Hub.daily.key, w: b.w, h: b.h, mines: b.mines, start: b.start, elapsed, usedFlag,
     m: b.cells.map((c) => (c.m ? 1 : 0) | (c.o ? 2 : 0) | (c.f ? 4 : 0)).join('') });
 }

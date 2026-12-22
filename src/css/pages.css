@@ -265,6 +265,7 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
   .ctrlbar > [data-c="pause"] { border-radius: 99px 6px 6px 99px; padding-left: 14px; }
   .ctrlbar > [data-c="fav"] { border-radius: 6px 99px 99px 6px; padding-right: 14px; }
   .ctrlbar > [data-c]:hover { background: var(--surface-3); border-color: var(--line-2); }
+  .ctrlbar > [data-c="race"] { border-radius: 99px; padding: 0 14px; margin-right: 6px; color: var(--primary); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
   .ctrlbar > [data-c="fs"] { border-radius: 99px; padding: 0 16px; color: var(--primary); background: var(--primary-soft); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
   .ctrlbar > [data-c="fs"]:hover { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--text); }
   .cb-sep { background: transparent; width: 4px; margin: 0; }
@@ -294,6 +295,8 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
 }
 .stage { position: relative; height: calc(100dvh - 64px - 56px); min-height: 320px; background: radial-gradient(80% 80% at 50% 40%, color-mix(in srgb, var(--hue, var(--primary)) 8%, var(--bg-2)), var(--bg-2)); }
 @media (max-width: 759px) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100vh - var(--cbh)); height: calc(100dvh - var(--cbh)); } }
+/* [w25] nút Đua online luôn hiện (điện thoại: chỉ biểu tượng, màu nhấn) */
+.cbtn.cb-race { color: var(--primary); }
 /* điện thoại xoay ngang: bỏ thanh điều khiển, khung game chiếm trọn chiều cao; nút gọn ở mép trái */
 @media (max-height: 520px) and (orientation: landscape) { body.in-game .topbar, body.in-game .ctrlbar { display: none; } body.in-game .stage { height: 100vh; height: 100dvh; min-height: 0; } .stage .prem-bar.mini { display: flex; } }
 @media (max-height: 520px) and (orientation: portrait) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100dvh - var(--cbh)); min-height: 240px; } }

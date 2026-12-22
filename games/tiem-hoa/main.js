@@ -45,6 +45,7 @@ function deliver(c) {
 }
 function endDay() {
   if (over) return; over = true;
+  if (Hub.race && Hub.race.on) setTimeout(() => Hub.gameOver({ won: got >= goal, record: false, score: got, format: (v) => v + T(' xu', ' coins'), delay: 600 }), 300); // [w25] Đua online
   if (mode === 'day') {
     const st = starsFor(got, goal);
     const prev = P.stars[day - 1] || 0; if (st > prev) P.stars[day - 1] = st;
@@ -209,4 +210,5 @@ S = app({
 });
 Hub.onBack(() => { if (scene !== 'title') { scene = 'title'; return true; } });
 Hub.on('restart', () => { if (scene === 'play') startDay(mode, day); });
+if (Hub.race) Hub.race.adapt({ levels: { count: () => DAYS, cur: () => Math.max(0, (mode === 'day' ? day : P.day) - 1), label: (i) => T('Ngày ', 'Day ') + (i + 1) }, load: (c) => startDay('day', Math.max(1, Math.min(DAYS, (c.lv | 0) + 1))), score: () => got, fmt: (v) => v + T(' xu', ' coins'), dur: 180 });
 window.__t = { get scene() { return scene; }, get cust() { return cust; }, get cur() { return cur; }, get sum() { return sum; }, P, startDay, spawn, addStem, setWrap, setRibbon, deliver, endDay, setTime: (v) => (time = v), setScene: (s) => (scene = s) };

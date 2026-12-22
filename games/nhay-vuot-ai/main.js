@@ -362,6 +362,7 @@ function finish() {
   if (starCount() >= LEVELS.length * 3) Hub.unlock('allstars');
   Hub.saveScore(total());
   Hub.sound.play('win'); burst(pl.x, pl.y, '#fde3a0', 24);
+  if (Hub.race && Hub.race.on) { setTimeout(() => Hub.gameOver({ won: true, record: false, delay: 0 }), 500); return; } // [w25] Đua online: về đích
   if (lv.boss && lv.boss.final) { Hub.unlock('ending'); setTimeout(showEnding, 900); return; }
   setTimeout(() => {
     const next = li + 1 < LEVELS.length ? LEVELS[li + 1] : null;
@@ -670,6 +671,12 @@ Hub.on('restart', () => {
   if (!$('ending').hidden) { showMenu(); return; }
   if ($('play').hidden) showMenu();
   else startLevel(li);
+});
+// [w25] Đua online: mọi người cùng một màn, ai tới cờ đích trước thắng; bảng trực tiếp hiện quãng đường đã đi
+if (Hub.race) Hub.race.adapt({
+  levels: { count: () => LEVELS.length, cur: () => li, label: (i) => (LEVELS[i] && LEVELS[i].code ? LEVELS[i].code + ' · ' : '') + T(LEVELS[i].name, LEVELS[i].name_en || LEVELS[i].name) },
+  load: (c) => startLevel(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))),
+  score: () => (lv && pl && !won ? Math.max(0, Math.min(100, Math.round(pl.x / (lv.w * TILE) * 100))) : null), fmt: (v) => v + '%', rankBy: 'time', dur: 300
 });
 Hub.on('settings', () => { if (!$('menu').hidden) showMenu(); document.querySelector('[data-t="pick"]').textContent = T('Bản đồ phiêu lưu', 'Adventure map'); });
 document.querySelector('[data-t="pick"]').textContent = T('Bản đồ phiêu lưu', 'Adventure map');

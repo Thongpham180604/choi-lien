@@ -197,6 +197,12 @@ export function puzzle(cfg) {
   }
   load(pm().cur || 0);
   if (!Hub.get('w21tip', 0)) { Hub.set('w21tip', 1); setTimeout(() => Hub.toast(T('Mới: ⏱ Thử thách giờ & 📅 Đố hôm nay – chạm tên màn ở trên để mở', 'New: ⏱ Time challenge & 📅 Daily puzzle – tap the level name above')), 1500); }
+  // [w25] Đua online (Hub.race): mọi người cùng chế độ, cùng màn; xếp hạng theo thời gian giải xong
+  const rcM = (m) => (MODES && MODES.some((x) => x[0] === m) ? m : mode);
+  if (Hub.race) Hub.race.adapt({ modes: MODES, mode: () => mode, setMode: (m) => { const b = document.querySelector('#seg [data-m="' + m + '"]'); if (b) b.click(); },
+    levels: { count: (m) => cfg.count(rcM(m)), cur: () => lv, label: (i, m) => (cfg.label ? cfg.label(rcM(m), i) : T('Màn ', 'Level ') + (i + 1)) },
+    load: (c) => { grid = false; load(lv); if (MODES && c.mode != null && c.mode !== mode) { const b = document.querySelector('#seg [data-m="' + c.mode + '"]'); if (b) b.click(); } load(c.lv || 0); },
+    score: () => moves, fmt: (v) => v + T(' nước', ' moves'), rankBy: 'time', dur: 300 });
   window.__t = { get failed() { return failed; }, get tc() { return tc; }, get limit() { return limit; }, get clock() { return clock; }, set clock(v) { clock = v; }, get daily() { return daily; }, setTc, startDaily, limitOf, get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, get grid() { return grid; }, get hints() { return hints; }, apply: go, load, undo, restart, hint, openGrid, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s), prog: () => prog };
   return { go, get s() { return s; } };
 }

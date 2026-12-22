@@ -537,6 +537,7 @@ function enterPlay() {
 function levelClear() {
   mode = 'clear'; clearT = 0; P.vx *= 0.3;
   snd.win(); F.burst(P.x + 6, P.y, ['#ffd36a', '#ff6b6b', '#fff', WTH[world()].acc], 40, 260, { g: 150 }); F.shake(4, 0.3);
+  if (Hub.race && Hub.race.on && run.kind === 'camp') { setTimeout(() => Hub.gameOver({ won: true, record: false, delay: 0 }), 700); return; } // [w25] Đua online: về đích
   if (run.kind === 'trial') {
     run.score += 100 + got.coins * 5 + Math.max(0, Math.round((lv.par * 1.4 - time) * 5)); run.coins += got.coins; D.coins += got.coins;
     if (run.floor % 5 === 0) run.lives = Math.min(5, run.lives + 1);
@@ -698,6 +699,9 @@ Hub.on('restart', () => {
   if (run && run.kind === 'trial') { startTrial(); return; }
   showTitle();
 });
+// [w25] Đua online: mọi người cùng một màn chiến dịch (sinh từ hạt giống của màn), ai về đích trước thắng
+if (Hub.race) Hub.race.adapt({ levels: { count: () => WORLDS * PER_WORLD, cur: () => (run && run.kind === 'camp' ? run.w * PER_WORLD + run.l : 0), label: (i) => (Math.floor(i / PER_WORLD) + 1) + '-' + (i % PER_WORLD + 1) },
+  load: (c) => { const i = Math.max(0, Math.min(WORLDS * PER_WORLD - 1, c.lv | 0)); startLevel(Math.floor(i / PER_WORLD), i % PER_WORLD); }, rankBy: 'time', dur: 300 });
 Hub.onBack(() => { if (mode === 'menu' && U.open && !$('hero')) { showTitle(); return true; } return undefined; });
 Hub.on('settings', () => { if (mode === 'menu' && $('hero')) showTitle(); });
 S.onResize(() => { if (run) buildSprites(); bgCache = null; });

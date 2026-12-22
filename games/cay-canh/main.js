@@ -27,6 +27,7 @@ function finish() {
   P.$save(); res = { m, st, t0: S.t }; if (st) snd.fanfare(); else snd.bad();
   if (st) Hub.unlock('first'); if (st >= 3) Hub.unlock('three'); if (m >= 0.8) Hub.unlock('perfect'); const done = Object.values(P.best).filter((b) => b.st > 0).length; if ([0, 1, 2, 3, 4, 5].every((i) => P.best[i] && P.best[i].st)) Hub.unlock('ch1'); if (done >= LEVELS.length) Hub.unlock('all');
   Hub.saveScore(totalStars(), { mode: 'stars' });
+  if (Hub.race && Hub.race.on && !freeMode) Hub.gameOver({ won: st > 0, record: false, score: +m.toFixed(3), format: (v) => Math.round(v * 100) + '%', delay: 900 }); // [w25] Đua online: chấm điểm độ giống hình mẫu
 }
 function saveFree() { P.free.unshift({ tree: serialize(tree), pot: P.pot }); P.free = P.free.slice(0, 6); P.$save(); snd.good(); Hub.toast(T('Đã đặt cây vào vườn trưng bày', 'Placed in your display garden')); Hub.unlock('free'); }
 
@@ -197,4 +198,5 @@ S = app({
 });
 Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
 Hub.on('restart', () => { if (scene === 'play') { if (freeMode) startFree(freeKind); else startLevel(li); } });
+if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS.length, cur: () => li, label: (i) => T('Màn ', 'Level ') + (i + 1) }, load: (c) => startLevel(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))), fmt: (v) => Math.round(v * 100) + '%', dur: 300 });
 window.__t = { get scene() { return scene; }, get tree() { return tree; }, get res() { return res; }, P, startLevel, startFree, season, finish, setScene: (s) => (scene = s), cut: (ax, ay, bx, by) => cutAlong({ x: ax, y: ay }, { x: bx, y: by }), match: () => match(tree, LEVELS[li].shape), autoPrune: () => { const L = LEVELS[li]; const pos = layout(tree); for (const f of foliage(tree, pos)) if (tree.nodes[f.id].alive && !inShape(SHAPES[L.shape], f.x, f.y) && tree.nodes[f.id].d > 3) cutNode(tree, f.id); } };

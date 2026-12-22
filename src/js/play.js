@@ -10,8 +10,11 @@
   function rm() { return G.rm(); }
 
   // ---------- khung game: thanh điều khiển ----------
-  function barBtns(muted, withPause) {
-    return (withPause ? '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '" title="' + t('pause') + '"><span data-pi>' + ic('pause') + '</span></button>' +
+  // [w25] Đua online: game một người (không có chế độ online riêng, không tắt "race") → nút 🌐 mở thẻ Đua online trong khung game
+  function raceOK(g) { return !!g && !g.norace && !g.online && (!g.players || (g.players.length === 1 && g.players[0] === 1)); }
+  function raceBtn(g, lbl) { return raceOK(g) ? '<button class="cbtn cb-race" data-c="race" aria-label="' + L('Đua online với bạn bè', 'Race friends online') + '" title="' + L('Đua online với bạn bè', 'Race friends online') + '">' + ic('globe') + (lbl ? '<span class="lbl">' + L('Đua online', 'Race online') + '</span>' : '') + '</button>' : ''; }
+  function barBtns(muted, withPause, g) {
+    return raceBtn(g) + (withPause ? '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '" title="' + t('pause') + '"><span data-pi>' + ic('pause') + '</span></button>' +
       '<button class="cbtn" data-c="restart" aria-label="' + t('restart') + '" title="' + t('restart') + '">' + ic('restart') + '</button>' : '') +
       '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '" title="' + t('sound') + '"><span data-mi>' + ic(muted ? 'mute' : 'vol') + '</span></button>' +
       '<button class="cbtn" data-c="help" aria-label="' + t('help') + '" title="' + t('help') + '">' + ic('help') + '</button>' +
@@ -20,7 +23,7 @@
   // thanh thu gọn ở mép trái (điện thoại xoay ngang, toàn màn hình, Siêu phẩm): khung game được trọn màn hình
   function miniBar(g, muted, cls, withPause) {
     return '<div class="prem-bar ' + cls + '" role="toolbar" aria-label="' + esc(G.gName(g)) + '"><button class="cbtn pb-t" data-c="menu" aria-label="' + t('menu') + '" aria-expanded="false">' + ic('dots') + '</button>' +
-      '<a class="cbtn pb-x" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">' + ic('x') + '</a>' + barBtns(muted, withPause) + '</div>';
+      '<a class="cbtn pb-x" href="#/" aria-label="' + t('exit') + '" title="' + t('exit') + '">' + ic('x') + '</a>' + barBtns(muted, withPause, g) + '</div>';
   }
   function bindBar(bar, slug, stage) {
     var barT = 0, grip = bar.classList.contains('prem-bar'), peekT = 0;
@@ -47,6 +50,7 @@
       if (c === 'pause') G.send('toggle-pause');
       else if (c === 'restart') G.send('restart');
       else if (c === 'help') G.send('help');
+      else if (c === 'race') G.send('race');
       else if (c === 'mute') toggleMute(slug);
       else if (c === 'fs') toggleFs(stage);
       else if (c === 'fav') { var on = G.toggleFav(slug); syncFav(on); G.toast(t(on ? 'favAdded' : 'favRemoved')); }
@@ -98,6 +102,7 @@
       '<a class="cbtn back" href="#/" aria-label="' + t('exit') + '">' + ic('left') + '<span class="lbl">' + t('exit') + '</span></a>' +
       '<div class="cb-id"><img src="' + G.art(g) + '" alt="" width="36" height="27"><span><h1>' + esc(G.gName(g)) + '</h1><small>' + esc(G.catName(g.cat)) + ' · ' + esc(G.durTxt(g)) +
       (best != null ? ' · <b class="cb-best">' + ic('trophy') + esc(G.fmtScore(g, best, g.cardMode)) + '</b>' : '') + '</small></span></div>' +
+      raceBtn(g, true) +
       '<button class="cbtn" data-c="pause" aria-label="' + t('pause') + '" title="' + t('pause') + ' (P)"><span data-pi>' + ic('pause') + '</span><span class="lbl" data-pl>' + t('pause') + '</span></button>' +
       '<button class="cbtn" data-c="restart" aria-label="' + t('restart') + '" title="' + t('restart') + ' (R)">' + ic('restart') + '<span class="lbl">' + t('restart') + '</span></button>' +
       '<button class="cbtn" data-c="mute" aria-pressed="' + muted + '" aria-label="' + t('sound') + '" title="' + t('sound') + '"><span data-mi>' + ic(muted ? 'mute' : 'vol') + '</span><span class="lbl">' + t('sound') + '</span></button>' +

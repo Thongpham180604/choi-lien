@@ -464,6 +464,7 @@ function showWin() {
   D.done[k] = { s: Math.max(prev ? prev.s : 0, s), t: Math.min(prev ? prev.t : 1e9, L.t) };
   D.cash += cash; sv.save();
   Hub.unlock('first');
+  if (Hub.race && Hub.race.on) Hub.gameOver({ won: true, record: false, delay: 800 }); // [w25] đua online: về đích
   if (!L.alarmed) Hub.unlock('ghost');
   if (!L.alarmed && L.kos === 0 && L.seen === 0) Hub.unlock('shadow');
   if (L.loot >= L.lootAll) Hub.unlock('greedy');
@@ -522,4 +523,12 @@ Hub.onBack(() => { if (mode === 'menu' && !$('hero')) { showTitle(); return true
 S.onResize(() => { if (L) { mapKey = ''; buildMap(); } });
 Hub.loop(update, render, 120).start();
 showTitle();
+// [w25] Đua online: cùng phi vụ + cùng độ khó, ai thoát ra trước thắng (bị tóm thì thử lại; đồ nghề mỗi người giữ của mình)
+let rcDf = null;
+if (Hub.race) Hub.race.adapt({ modes: () => [0, 1, 2, 3].map((i) => [String(i), DF.label(i)]), mode: () => String(DF.i),
+  levels: { count: () => CITIES * PER_CITY, cur: () => (L ? L.c * PER_CITY + L.l : D.cur[0] * PER_CITY + D.cur[1]), label: (i) => T('Phi vụ ', 'Heist ') + (Math.floor(i / PER_CITY) + 1) + '-' + (i % PER_CITY + 1) },
+  rankBy: 'time', dur: 300,
+  load: (c) => { if (rcDf == null) rcDf = DF.i; if (c.mode != null) DF.set(+c.mode); const i = Math.max(0, Math.min(CITIES * PER_CITY - 1, c.lv | 0)); startLevel(Math.floor(i / PER_CITY), i % PER_CITY); },
+  score: () => (L ? L.loot * 100 : null), fmt: (v) => '$' + v,
+  leave: () => { if (rcDf != null) { DF.set(rcDf); rcDf = null; } } });
 window.__t = { get L() { return L; }, get mode() { return mode; }, D, start: startLevel, title: showTitle, map: showMap, shop: showShop, tp(x, y) { L.P.x = (x + 0.5) * TS; L.P.y = (y + 0.5) * TS; }, grab() { const k = L.items.find((i) => i.t === 'key'); L.P.x = k.px; L.P.y = k.py; } };

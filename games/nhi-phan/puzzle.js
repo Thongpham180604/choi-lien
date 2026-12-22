@@ -74,6 +74,7 @@ export function puzzle(cfg) {
     ach('first'); if (total() >= 10) ach('ten'); if (d.length >= cfg.count(mode)) ach('all_' + mode);
     if (cfg.par && moves <= cfg.par(s, mode, lv)) ach('par');
     if (cfg.onSolve) cfg.onSolve(mode, lv, moves, s);
+    if (Hub.race && Hub.race.on) Hub.gameOver({ won: true, record: false, delay: 600 }); // [w25] Đua online: giải xong = về đích
   }
   function undo() { if (won || !hist.length) return; s = hist.pop(); moves = Math.max(0, moves - 1); ui.sel = null; Hub.sound.play('click'); }
   function restart() { load(lv); Hub.sound.play('click'); }
@@ -181,6 +182,12 @@ export function puzzle(cfg) {
       if (grid) drawGrid(ctx);
     }, 60).start();
   load(pm().cur || 0);
+  // [w25] Đua online (Hub.race): mọi người cùng chế độ, cùng màn; xếp hạng theo thời gian giải xong
+  const rcM = (m) => (MODES && MODES.some((x) => x[0] === m) ? m : mode);
+  if (Hub.race) Hub.race.adapt({ modes: MODES, mode: () => mode, setMode: (m) => { const b = document.querySelector('#seg [data-m="' + m + '"]'); if (b) b.click(); },
+    levels: { count: (m) => cfg.count(rcM(m)), cur: () => lv, label: (i, m) => (cfg.label ? cfg.label(rcM(m), i) : T('Màn ', 'Level ') + (i + 1)) },
+    load: (c) => { grid = false; load(lv); if (MODES && c.mode != null && c.mode !== mode) { const b = document.querySelector('#seg [data-m="' + c.mode + '"]'); if (b) b.click(); } load(c.lv || 0); },
+    score: () => moves, fmt: (v) => v + T(' nước', ' moves'), rankBy: 'time', dur: 300 });
   window.__t = { get grid() { return grid; }, openGrid, stars: (i) => stOf(i ?? lv), starTotal, get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, apply: go, load, undo, restart, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s),
     get view() { return { SW, SH, side, z, ox, oy, cssK }; }, toScreen: (x, y) => [(ox + x * z) * cssK, (oy + y * z) * cssK] };
   return { go, get s() { return s; } };

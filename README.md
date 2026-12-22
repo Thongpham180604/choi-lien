@@ -369,6 +369,7 @@ Thêm game = thêm một thư mục, **không phải sửa mã cổng game**.
 | `Hub.daily.rng()`, `Hub.daily.complete(result)` | Thử thách hằng ngày (hạt giống theo ngày) |
 | `Hub.settings`, `Hub.t(vi, en)` | Cài đặt chung, chọn chuỗi theo ngôn ngữ |
 | `Hub.net.supported`, `Hub.net.lobby({ min, max, title, mode })`, `Hub.net.room`, `Hub.on('netjoin', fn)` | Chơi online mỗi người một máy (xem dưới) |
+| `Hub.race.adapt({ modes, mode, setMode, levels, load, start, score, fmt, lower, rankBy, dur, leave })`, `Hub.race.on`, `Hub.race.rng(salt)`, `Hub.score(v)`, `Hub.seed` | Đua online cho game một người (xem dưới) |
 
 Game lỗi chỉ hiện thông báo trong khung của nó; cổng game và các game khác không bị ảnh hưởng. Mọi đọc/ghi lưu trữ đều có try/catch, nên khi trình duyệt chặn lưu trữ game vẫn chơi được.
 
@@ -403,6 +404,15 @@ Hub.net.lobby({ min: 2, max: 2, title: 'Cờ Caro online' }).then(function (room
 Hub.on('netjoin', function (room) { /* vào phòng từ link mời (?room=MÃ) – chuyển sang chế độ online */ });
 ```
 Tin gửi trước khi game kịp gắn `room.on('msg')` được giữ lại rồi giao khi gắn. Dùng `room.seed` để xáo bài/chia quân giống nhau trên mọi máy; chủ phòng quyết định phần ngẫu nhiên.
+
+### Đua online (mọi game một người)
+
+Mọi game một người (trừ game có `"norace": true` hoặc `"online": true` trong `game.json`) có nút **🌐 Đua** trên thanh điều khiển và trong bảng tạm dừng: tạo phòng 2–8 người (mời bạn bằng link như trên) → chủ phòng chọn chế độ / màn / thời gian tối đa → **Bắt đầu đua** → đếm 3-2-1 → mọi người chơi **cùng một thử thách** trên máy mình (cùng bàn mìn, cùng đề sudoku, cùng đoạn văn gõ phím…) → bảng xếp hạng nhỏ ở góc cập nhật ~3 lần/giây (bấm để thu gọn, tự né nút bấm) → ai xong thì xem người khác → bảng kết quả → **Đua lại** (đề mới) / **Chỉnh** / **Rời phòng**. Người rời/mất mạng hiện "đã rời" / "đang nối lại…".
+
+Cách hoạt động (code ở `src/sdk/race.js`, chỉ tải khi mở đua):
+- `hub.js` bọc `Math.random` bằng bộ sinh có hạt giống; khi đua, mọi máy dùng cùng hạt giống của ván và `Hub.loop` đặt lại hạt giống theo từng bước, nên hiệu ứng ngẫu nhiên không làm lệch đề. `Hub.race.rng(salt)` cho bộ sinh riêng (cùng trên mọi máy) để tạo đề.
+- Chủ phòng quyết định cấu hình và kết quả cuối; mỗi máy gửi trạng thái (điểm, xong/thua, thời gian) ~3 lần/giây. Ván kết thúc khi `Hub.gameOver(...)` được gọi.
+- Game khai báo `Hub.race.adapt({...})`: `modes` (danh sách chế độ), `levels: { count, cur, label }`, `load(cfg)` dựng ván theo cấu hình, `score()` điểm trực tiếp, `rankBy: 'time'` (xếp theo ai xong trước) hoặc `'score'`, `lower: true` nếu điểm thấp là tốt, `dur` giây tối đa. Game chưa khai báo vẫn đua được: chế độ lấy từ nút `#seg [data-m]`, ván dựng lại bằng sự kiện `restart`.
 
 ## Đăng lên Netlify
 

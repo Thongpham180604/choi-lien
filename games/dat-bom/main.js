@@ -26,7 +26,7 @@ function newMatch() {
 }
 function newRound() {
   round++;
-  const r = gen(rng((Date.now() ^ (round * 7919)) >>> 0)); g = r.g; items = r.items;
+  const r = gen(rng(((Math.random() * 4294967296) ^ (round * 7919)) >>> 0)); g = r.g; items = r.items; // [w25] Math.random (đua online: cùng bản đồ)
   bombs = []; flames = []; debris = []; timeLeft = ROUND_TIME; sd = spiral(); sdT = 0; theme = THEMES[(round - 1) % THEMES.length];
   players.forEach((p, i) => Object.assign(p, { x: SPAWN[i].x, y: SPAWN[i].y, alive: true, dead: 0, max: 1, range: 1, speed: 0, placed: 0, pass: new Set(), dir: 'down', walk: 0, tx: null, ty: null, think: Math.random() * 0.3, idle: 0 }));
   state = 'ready'; stateT = 1.8; Hub.music.stop();

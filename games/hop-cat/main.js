@@ -128,6 +128,7 @@ function checkFound() {
 }
 function win() {
   const st = starsFor(); won = { st, t0: S.t, rec: st > (P.stars[li] || 0) };
+  if (Hub.race && Hub.race.on) Hub.gameOver({ won: true, record: false, delay: 900 }); // [w25] Đua online: về đích
   const prevUnl = P.stars[li]; P.stars[li] = Math.max(P.stars[li] || 0, st); P.$save();
   snd.fanfare(); for (let k = 0; k < 4; k++) setTimeout(() => fx.burst(Math.random() * S.W, S.H * 0.3, ['#ffd166', '#ff6b9d', '#7cf0c4', '#9ad0ff'], 26, 220, { g: 160, life: 1.1 }), k * 180);
   Hub.unlock('first'); const done = P.stars.filter((x) => x).length; if (done >= 10) Hub.unlock('ten'); if (done >= LEVELS.length) Hub.unlock('all');
@@ -318,4 +319,5 @@ S = app({
 });
 Hub.onBack(() => back());
 Hub.on('restart', () => { if (scene === 'play' && mode === 'chal') startLevel(li); });
+if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS.length, cur: () => li, label: (i) => T('Màn ', 'Level ') + (i + 1) + ' · ' + T(LEVELS[i].vi, LEVELS[i].en) }, load: (c) => startLevel(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))), rankBy: 'time', dur: 300 });
 window.__t = { get scene() { return scene; }, get W() { return W; }, get won() { return won; }, P, startLevel, startSand, E, paint: (gx, gy, t) => { tool = t; paint(gx, gy); }, step: (n) => { for (let i = 0; i < n; i++) step(W); }, goalOk: () => goalOk(LEVELS[li].goal), setScene: (s) => (scene = s) };

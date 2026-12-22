@@ -60,6 +60,10 @@ export function arcade(cfg) {
     panel(ctx, W / 2 - 70, H - 74, 140, 44, 22, '#6c58bf'); text(ctx, T('Xong', 'Done'), W / 2, H - 46, 15, '#fff', 'center', 900); }
   laid = true; relayout();
   reset();
+  // [w25] Đua online (Hub.race): chọn chế độ, dựng ván theo hạt giống chung, bắt đầu ngay sau đếm ngược, điểm trực tiếp
+  if (Hub.race) Hub.race.adapt({ modes: MODES, mode: () => mode, setMode: (m) => { const b = document.querySelector('#seg [data-m="' + m + '"]'); if (b) b.click(); },
+    load: (c) => { if (MODES && c.mode != null && c.mode !== mode) { const b = document.querySelector('#seg [data-m="' + c.mode + '"]'); if (b) b.click(); } shop = false; reset(); },
+    start: () => { shop = false; start(); }, score: () => (g && state !== 'ready' ? (cfg.live ? cfg.live(g) : cfg.score ? cfg.score(g) : g.total != null ? g.total : g.score || 0) : 0), fmt: (v) => (cfg.fmt ? cfg.fmt(v) : fmt(v)) });
   window.__t = { get g() { return g; }, get coins() { return coins; }, set coins(v) { coins = v; }, buy, get shop() { return shop; }, get state() { return state; }, get mode() { return mode; }, start, api, reset, setMode(m) { mode = m; reset(); } };
   return api;
 }

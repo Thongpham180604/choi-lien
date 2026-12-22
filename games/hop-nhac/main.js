@@ -56,7 +56,8 @@ function doCheck() {
   const ok = flash.every(Boolean);
   if (ok) {
     const st = starsFor(checks, hints), k = key(L.a, L.i), prev = P.stars[k] || 0; if (st > prev) P.stars[k] = st; P.$save();
-    solved = { st, prev, t0: S.t, shown: false }; snd.good(); stopPlay(); setTimeout(() => { if (solved) startPlay(L.g, L.step, 'win', false, 'glass'); }, 500);
+    solved = { st, prev, t0: S.t, shown: false }; if (Hub.race && Hub.race.on) Hub.gameOver({ won: true, record: false, delay: 1200 }); // [w25] Đua online: về đích
+    snd.good(); stopPlay(); setTimeout(() => { if (solved) startPlay(L.g, L.step, 'win', false, 'glass'); }, 500);
     Hub.unlock('first'); if (checks === 1 && hints === 0) Hub.unlock('perfect'); if (L.cols >= 14) Hub.unlock('long');
     if (Array.from({ length: PER }, (_, i) => P.stars[key(0, i)]).every(Boolean)) Hub.unlock('album1');
     if (Object.keys(P.stars).length >= ALBUMS.length * PER) Hub.unlock('all');
@@ -312,4 +313,5 @@ S = app({
 });
 Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
 Hub.on('restart', () => { if (scene === 'play' && L) startLevel(L.a, L.i); });
+if (Hub.race) Hub.race.adapt({ levels: { count: () => ALBUMS.length * PER, cur: () => (L ? L.a * PER + L.i : 0), label: (i) => T(ALBUMS[Math.floor(i / PER)].vi, ALBUMS[Math.floor(i / PER)].en) + ' · ' + (i % PER + 1) + '/' + PER }, load: (c) => { const i = Math.max(0, Math.min(ALBUMS.length * PER - 1, c.lv | 0)); startLevel(Math.floor(i / PER), i % PER); }, rankBy: 'time', dur: 300 });
 window.__t = { get scene() { return scene; }, get L() { return L; }, get mine() { return mine; }, get solved() { return solved; }, P, startLevel, doCheck, doHint, solve: () => { for (let c = 0; c < L.cols; c++) mine[c] = L.g[c].slice(); }, setScene: (s) => { scene = s; }, setComp: (g) => { comp = g; }, level, play: () => play, showResult };

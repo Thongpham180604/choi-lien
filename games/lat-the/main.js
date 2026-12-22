@@ -142,6 +142,15 @@ Hub.input.onDir((d) => {
 Hub.input.onAction((a) => { if (a === 'a') open(sel); });
 document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; Hub.set('mode', mode); reset(); }; });
 Hub.on('restart', reset);
+// [w25] Đua online: cùng chế độ / cùng màn hành trình, cùng cách chia thẻ (Math.random theo hạt giống chung), ai lật xong trước thắng
+{ let ownJl = null;
+  if (Hub.race) Hub.race.adapt({
+    modes: [['easy', 'Dễ', 'Easy'], ['medium', 'Vừa', 'Medium'], ['hard', 'Khó', 'Hard'], ['journey', 'Hành trình', 'Journey']], mode: () => mode,
+    levels: { count: (m) => (m === 'journey' ? JOURNEY_LEN : 1), cur: () => jl, label: (i) => T('Màn ', 'Level ') + (i + 1) },
+    load: (c) => { mode = SIZES[c.mode] || c.mode === 'journey' ? c.mode : 'medium'; if (mode === 'journey') { if (ownJl == null) ownJl = jl; jl = Math.max(0, Math.min(JOURNEY_LEN - 1, c.lv | 0)); } reset(); },
+    score: () => (st && !finished ? st.matched : null), fmt: (v) => v + T(' cặp', ' pairs'), rankBy: 'time', dur: 180,
+    leave: () => { if (ownJl != null) { jl = ownJl; ownJl = null; } }
+  }); }
 Hub.on('resume', () => { if (t0 && !finished) t0 = performance.now() - elapsed * 1000; });
 Hub.on('pause', () => { elapsed = t0 ? (performance.now() - t0) / 1000 : 0; });
 function labels() {

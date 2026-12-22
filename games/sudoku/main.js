@@ -44,7 +44,7 @@ function newGame(mode) {
   Hub.set('mode', mode);
   let g;
   if (mode === 'daily') g = generate('medium', Hub.daily.rng());
-  else g = generate(mode);
+  else g = generate(mode, Hub.race && Hub.race.on ? Hub.race.rng(3) : undefined); // [w25] Đua online: cùng một đề cho mọi người
   const sOn = strict === null ? (mode === 'hard' || mode === 'expert') : strict;
   st = { mode, day: Hub.daily.key, puzzle: g.puzzle, solution: g.solution, grid: g.puzzle.slice(), notes: new Array(81).fill(0), time: 0, misses: 0, hints: 0, history: [], strict: sOn };
   if (mode === 'daily' && Hub.daily.done()) Hub.toast('📅 ' + T('Bạn đã giải đề hôm nay. Chơi lại để luyện tập.', 'Already solved today. Replay for practice.'));
@@ -206,6 +206,8 @@ window.addEventListener('keydown', (e) => {
 });
 document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => newGame(b.dataset.mode); });
 Hub.on('restart', () => newGame());
+if (Hub.race) Hub.race.adapt({ mode: () => (st && st.mode !== 'daily' ? st.mode : 'medium'), setMode: (m) => newGame(m), load: (c) => newGame(c.mode && c.mode !== 'daily' ? c.mode : 'medium'),
+  score: () => (st && !done ? st.grid.filter((v, i) => v && v === st.solution[i]).length : null), fmt: (v) => v + '/81', rankBy: 'time', dur: 600 });
 Hub.on('resume', () => { lastT = performance.now(); });
 function labels() {
   const L = { strict: T('Thách đấu', 'Challenge'), check: T('Kiểm tra lỗi', 'Check'), pencil: T('Bút chì', 'Pencil'), erase: T('Xóa', 'Erase'), undo: T('Hoàn tác', 'Undo'), hint: T('Gợi ý', 'Hint') };

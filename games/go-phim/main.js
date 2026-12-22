@@ -23,7 +23,9 @@ function hud() {
   $('combo').textContent = combo >= 3 ? '🔥 ×' + combo : '';
   field.style.setProperty('--heat', Math.min(1, combo / 20));
 }
+let wr = Math.random; // [w25] Đua online: cùng dãy từ cho mọi người (Hub.race.rng)
 function reset() {
+  wr = Hub.race && Hub.race.on ? Hub.race.rng(11) : Math.random;
   words.forEach((w) => w.el.remove()); words = [];
   maxLives = DIFF[diff].lives; freezeT = 0; spawnCount = 0; field.classList.remove('frozen');
   state = 'ready'; score = 0; lives = maxLives; combo = 0; bestCombo = 0; cleared = 0; chars = 0; tPlay = 0; spawnT = 0.3; missedTyped = 0;
@@ -37,17 +39,17 @@ function start() {
 }
 function spawn() {
   const lvl = lvNow();
-  const text = pickWord(mode, lvl, Math.random, words.map((w) => w.text));
+  const text = pickWord(mode, lvl, wr, words.map((w) => w.text));
   const el = document.createElement('div');
   spawnCount++;
-  const pw = spawnCount > 6 && spawnCount % 11 === 0 ? (diff !== 'hard' && lives < maxLives && Math.random() < 0.4 ? 'life' : Math.random() < 0.5 ? 'freeze' : 'bomb') : '';
+  const pw = spawnCount > 6 && spawnCount % 11 === 0 ? (diff !== 'hard' && lives < maxLives && wr() < 0.4 ? 'life' : wr() < 0.5 ? 'freeze' : 'bomb') : '';
   el.className = 'word' + (pw ? ' pw pw-' + pw : '');
   if (pw) el.dataset.pw = { life: '❤', freeze: '❄', bomb: '💥' }[pw]; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<b></b><span></span>';
   el.querySelector('span').textContent = text;
   field.appendChild(el);
   const fw = field.clientWidth, ew = el.offsetWidth;
-  const x = 8 + Math.random() * Math.max(0, fw - ew - 16);
-  words.push({ id: ++uid, text, el, x, y: 0, pw, v: DIFF[diff].mul / fallTime(lvl) * (0.85 + Math.random() * 0.3) });
+  const x = 8 + wr() * Math.max(0, fw - ew - 16);
+  words.push({ id: ++uid, text, el, x, y: 0, pw, v: DIFF[diff].mul / fallTime(lvl) * (0.85 + wr() * 0.3) });
 }
 function update(dt) {
   if (state !== 'run') return;
@@ -148,6 +150,9 @@ function labels() {
   $('tip').textContent = mode === 'en' ? T('Gõ đúng từ, tự xóa khi khớp', 'Type the word; it clears when it matches') : T('Gõ có dấu hay không dấu đều được', 'Diacritics are optional');
 }
 Hub.on('restart', reset);
+{ const LG = [['vi', 'Tiếng Việt', 'Vietnamese'], ['en', 'Tiếng Anh', 'English'], ['mix', 'Trộn', 'Mixed']], DF = [['easy', 'Dễ', 'Easy'], ['normal', 'Vừa', 'Normal'], ['hard', 'Khó', 'Hard']];
+  if (Hub.race) Hub.race.adapt({ modes: () => LG.flatMap((l) => DF.map((d) => [l[0] + '.' + d[0], l[1] + ' · ' + d[1], l[2] + ' · ' + d[2]])), mode: () => mode + '.' + diff,
+    load: (c) => { const [m, d] = String(c.mode || '').split('.'); if (LG.some((x) => x[0] === m)) mode = m; if (DIFF[d]) diff = d; reset(); }, start: () => start(), score: () => score, dur: 120 }); }
 Hub.on('pause', () => Hub.music.stop());
 Hub.on('resume', () => { if (state === 'run') { Hub.music.start(110); inp.focus(); } });
 Hub.on('settings', () => { labels(); hud(); });

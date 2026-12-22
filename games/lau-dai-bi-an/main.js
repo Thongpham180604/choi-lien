@@ -371,6 +371,7 @@ function win() {
   const first = !D.done; D.done = true; const sec = Math.floor(D.time), p = pct();
   const score = 10000 + p * 100 + Math.max(0, 3600 - sec) * 5 - D.deaths * 50; if (score > D.best) D.best = score; sv.save();
   Hub.saveScore(Math.max(0, score), { mode: 'score' }); Hub.unlock('win'); if (sec < 900) Hub.unlock('speed'); if (D.deaths === 0) Hub.unlock('deathless');
+  if (rcBak) Hub.gameOver({ won: true, record: false, score: p, format: (v) => v + '%', delay: 900 }); // [w25] đua online: phá đảo
   snd.win();
   U.show(`<div class="sp"></div><h2 class="u-logo" style="font-size:clamp(1.8rem,7vw,3rem)">${T('Lâu đài đã được giải phóng!', 'The castle is free!')}</h2>
     <p class="u-sub">${T('Chúa Tể Bóng Đêm đã bị đánh bại.', 'The Lord of Shadows has fallen.')}</p>
@@ -580,5 +581,13 @@ Hub.onBack(() => { if (mapOpen) { mapOpen = false; return true; } if (mode === '
 addEventListener('pointerdown', (e) => { if (mapOpen && mode === 'play' && !e.target.closest('.tp-btn')) mapOpen = false; });
 Hub.loop(update, render, 120).start();
 showTitle();
+// [w25] Đua online: mọi người vào một lâu đài mới cùng độ khó; khám phá được nhiều % nhất trong thời gian đua (phá đảo = về đích).
+// Tiến trình thật được cất riêng: trong lúc đua không ghi đè bản lưu, rời phòng thì trả lại nguyên vẹn.
+let rcBak = null, rcDf = null;
+const svSave = sv.save; sv.save = () => { if (!rcBak) svSave(); };
+if (Hub.race) Hub.race.adapt({ modes: () => [0, 1, 2, 3].map((i) => [String(i), DF.label(i)]), mode: () => String(DF.i), dur: 600,
+  load: (c) => { if (!rcBak) { rcBak = JSON.parse(JSON.stringify(D)); rcDf = DF.i; } if (c.mode != null) DF.set(+c.mode); startGame(true); },
+  score: () => (R ? pct() : null), fmt: (v) => v + '%',
+  leave: () => { if (!rcBak) return; for (const k of Object.keys(D)) delete D[k]; Object.assign(D, rcBak); rcBak = null; if (rcDf != null) DF.set(rcDf); rcDf = null; showTitle(); } });
 window.__t = { get R() { return R; }, get P() { return P; }, get mode() { return mode; }, D, start: startGame, title: showTitle,
   go(k, x, y) { loadRoom(k); P.x = x * TS; P.y = y * TS; P.vx = P.vy = 0; }, give(k) { D.items[k] = true; }, god() { P.max = P.hp = 99; }, map(v) { mapOpen = v; } };

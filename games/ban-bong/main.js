@@ -70,9 +70,11 @@ let ver = 0;  // tăng mỗi khi lưới đổi (để tính lại đường ng�
 let aim = -Math.PI / 2, shot = null, bufFire = 0, menuOpen = false;
 const fx = { pops: [], falls: [], floats: [], rings: [], parts: [], shake: 0, flash: 0, push: 0, danger: 0, t: 0, banner: null };
 const rnd = Math.random;
+let grn = rnd; // [w25] Đua online: màu bóng / hàng mới theo một dãy riêng (Hub.race.rng) – mọi người cùng một chuỗi bóng
 
 function cfgFor(m) { return L.DIFF[m === 'day' ? 'n' : diff]; }
 function newRun(m, n) {
+  grn = Hub.race && Hub.race.on ? Hub.race.rng(17) : rnd;
   const D = cfgFor(m);
   const s = { mode: m, n: n || 0, D, score: 0, combo: 0, maxCombo: 0, fired: 0, popped: 0, dropped: 0, pets: 0, ceil: 0, ceilVis: 0, parity: 0, meter: 0, special: null, aimShots: 0, over: false, started: false, stage: 0, time: 0, timeLeft: 0, def: null, best: 0, usedBoost: false };
   if (m === 'lv' || m === 'day') {
@@ -92,7 +94,7 @@ function newRun(m, n) {
     s.def = def; s.g = def.g.map((r) => r.slice()); s.colors = def.colors; s.shotsMax = s.shotsLeft = def.shots; s.pres = L.pressure({ miss: 999 });
   } else {
     s.colors = m === 'arc' ? L.arcadeColors(diff, 0) : Math.max(3, Math.min(6, 4 + D.colors));
-    s.g = []; for (let i = 0; i < (diff === 'e' ? 5 : diff === 'h' ? 7 : 6); i++) s.parity = L.pushRow(s.g, s.colors, rnd, s.parity, 0);
+    s.g = []; for (let i = 0; i < (diff === 'e' ? 5 : diff === 'h' ? 7 : 6); i++) s.parity = L.pushRow(s.g, s.colors, grn, s.parity, 0);
     s.shotsLeft = Infinity;
     if (m === 'arc') s.pres = L.pressure({ miss: D.arcMiss, rows: 1, tickRows: D.arcRows, tick: D.arcTick, min: D.arcMin, speed: 0.95 });
     else { s.pres = L.pressure({ miss: D.miss, rows: 1, tick: D.timeTick, min: D.timeTick * 0.6, speed: 0.98 }); s.timeLeft = D.timeLen; }
@@ -108,7 +110,7 @@ function pickColor(i) {
   if (S.mode === 'puz') return S.def.queue[i] ?? 0;
   const left = L.colorsLeft(S.g);
   const pool = left.length ? left : Array.from({ length: S.colors }, (_, k) => k);
-  return pool[Math.floor(rnd() * pool.length)];
+  return pool[Math.floor(grn() * pool.length)];
 }
 const goalText = () => {
   const s = S; if (!s) return '';
@@ -220,7 +222,7 @@ function land() {
     // thanh năng lượng → bóng đặc biệt miễn phí
     if (s.mode !== 'puz') {
       s.meter += n + res.dropped.length;
-      if (s.meter >= L.METER) { s.meter = 0; if (!s.special) { s.special = ['bomb', 'rainbow', 'line'][Math.floor(rnd() * 3)]; s.specialFrom = 'meter'; Hub.toast('⚡ ' + T('Thưởng bóng ', 'Bonus ') + bname(s.special) + '!'); Hub.sound.play('unlock'); } }
+      if (s.meter >= L.METER) { s.meter = 0; if (!s.special) { s.special = ['bomb', 'rainbow', 'line'][Math.floor(grn() * 3)]; s.specialFrom = 'meter'; Hub.toast('⚡ ' + T('Thưởng bóng ', 'Bonus ') + bname(s.special) + '!'); Hub.sound.play('unlock'); } }
     }
   } else {
     s.combo = 0;
@@ -249,7 +251,7 @@ function checkEnd() {
   } else if (L.count(s.g) === 0) {
     s.score += 1000; Hub.unlock('clear'); Hub.sound.play('win'); Hub.toast('✨ ' + T('Sạch bàn! +1000', 'Board cleared! +1000') + (s.mode === 'time' ? T(' · +10 giây', ' · +10 s') : ''));
     if (s.mode === 'time') s.timeLeft += 10;
-    s.ceil = 0; s.ceilVis = 0; s.parity = 0; for (let i = 0; i < 5; i++) s.parity = L.pushRow(s.g, s.colors, rnd, s.parity, specialRate());
+    s.ceil = 0; s.ceilVis = 0; s.parity = 0; for (let i = 0; i < 5; i++) s.parity = L.pushRow(s.g, s.colors, grn, s.parity, specialRate());
     fx.push = -ROWH * 5; ver++;
   }
   if (s.mode === 'arc') {
@@ -271,7 +273,7 @@ const specialRate = () => { if (!S || S.mode === 'lv' || S.mode === 'puz') retur
 function descend(rows, timed) {
   const s = S;
   if (s.mode === 'arc' || s.mode === 'time') {
-    for (let i = 0; i < rows; i++) s.parity = L.pushRow(s.g, s.colors, rnd, s.parity, specialRate());
+    for (let i = 0; i < rows; i++) s.parity = L.pushRow(s.g, s.colors, grn, s.parity, specialRate());
     fx.push -= ROWH * rows;
   } else s.ceil += ROWH * rows;
   ver++;
@@ -889,6 +891,12 @@ function startMode(m, n) {
   menuOpen = false; menu.hidden = true;
 }
 Hub.on('restart', () => { Hub.music.stop(); if (S) startMode(S.mode, S.n); else startMode(mode2, 0); });
+if (Hub.race) Hub.race.adapt({
+  modes: MODES.filter((m) => m.id !== 'day').map((m) => [m.id, m.vi, m.en]), mode: () => (mode2 === 'day' ? 'arc' : mode2),
+  levels: { count: (m) => (m === 'lv' ? L.LV_LEN : m === 'puz' ? L.PZ_LEN : 1), cur: () => (S && (S.mode === 'lv' || S.mode === 'puz') ? S.n : 0), label: (i, m) => (m === 'puz' ? T('Câu đố ', 'Puzzle ') : T('Màn ', 'Level ')) + (i + 1) },
+  load: (c) => { const m = MODES.some((x) => x.id === c.mode && x.id !== 'day') ? c.mode : 'arc'; Hub.music.stop(); mode2 = m; newRun(m, m === 'lv' || m === 'puz' ? c.lv : 0); menuOpen = false; menu.hidden = true; },
+  score: () => (S ? S.score : null), rankBy: (m) => (m === 'lv' || m === 'puz' ? 'time' : 'score'), dur: 180
+});
 Hub.on('pause', () => { Hub.music.stop(); aiming = false; keys.l = keys.r = 0; });
 Hub.on('resume', () => { if (S && S.started && !S.over && !menuOpen) Hub.music.start(112); });
 Hub.on('settings', () => { sprites.clear(); if (!menu.hidden) renderMenu(); });

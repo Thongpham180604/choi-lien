@@ -70,6 +70,7 @@ function endLevel() {
   if (st > 0 && P.lv === lvl && lvl < LEVELS) P.lv++; P.$save(); const tot = Object.values(P.stars).reduce((a, b) => a + b, 0);
   if (Object.keys(P.stars).filter((k) => P.stars[k] > 0).length >= LEVELS) Hub.unlock('all'); if (tot >= 50) Hub.unlock('stars50');
   Hub.saveScore(tot, { mode: 'stars' }); sum = { avg, st, t0: S.t, coins: results.reduce((a, b) => a + b.pay, 0) }; if (st) snd.fanfare(); else snd.bad();
+  if (Hub.race && Hub.race.on) Hub.gameOver({ won: st > 0, record: false, score: avg, format: (v) => v + T(' điểm', ' pts'), delay: 900 }); // [w25] Đua online
 }
 function addTop(id) {
   if (phase !== 'top') return; const i = cur.tops.indexOf(id); if (i >= 0) { cur.tops.splice(i, 1); cur.spr = cur.spr.filter((s) => s.t !== id); snd.tone(400, 0.08, { vol: 0.08 }); return; }
@@ -275,5 +276,6 @@ S = app({
 });
 Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
 Hub.on('restart', () => { if (scene === 'play') { if (mode === 'tower') startTower(); else startLevel(lvl); } });
+if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS, cur: () => Math.max(0, lvl - 1), label: (i) => T('Ngày ', 'Day ') + (i + 1) }, load: (c) => startLevel(Math.max(1, Math.min(LEVELS, (c.lv | 0) + 1))), score: () => (results.length ? Math.round(results.reduce((a, b) => a + b.total, 0) / results.length) : 0), dur: 300 });
 window.__t = { get scene() { return scene; }, get cur() { return cur; }, get order() { return order; }, get phase() { return phase; }, get results() { return results; }, P, startLevel, startTower, finishPour, serve, addTop, setScene: (s) => (scene = s),
   autoPour: (gapT = 24, flv) => { const o = order; for (let i = 0; i < o.tiers; i++) { cur.flavor = (flv || o.flv)[i]; cur.pouring = true; for (let k = 0; k < 60; k++) { cur.cone = NY + 12 + topH() + gapT; pourStep(1.7 * (1 + 0.15 * P.upg.slow) / 60); } } cur.pouring = false; } };

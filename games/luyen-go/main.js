@@ -58,13 +58,15 @@ function openCustom() {
 
 // ---------- Bài gõ ----------
 function makeWords(n) {
-  const o = { punct: cfg.punct, numbers: cfg.numbers };
+  // [w25] Đua online: mọi người cùng một đoạn chữ (Hub.race.rng), không dấu câu/số riêng
+  const rc = Hub.race && Hub.race.on, r = rc ? Hub.race.rng(13) : Math.random;
+  const o = rc ? {} : { punct: cfg.punct, numbers: cfg.numbers };
   switch (cfg.type) {
-    case 'time': return genWords(cfg.lang, n || 120, o);
-    case 'words': return genWords(cfg.lang, cfg.count, o);
+    case 'time': return genWords(cfg.lang, n || 120, o, r);
+    case 'words': return genWords(cfg.lang, cfg.count, o, r);
     case 'weak': return genWeak(cfg.lang, weakChars().length ? weakChars() : ['a', 'e', 'n'], cfg.count);
-    case 'sent': return genSentences(cfg.lang, cfg.sent);
-    case 'para': return genSentences(cfg.lang, cfg.para);
+    case 'sent': return genSentences(cfg.lang, cfg.sent, r);
+    case 'para': return genSentences(cfg.lang, cfg.para, r);
     case 'custom': return genCustom(cfg.custom);
   }
   return genWords(cfg.lang, 25, o);
@@ -300,6 +302,7 @@ function finish() {
   }
   Hub.sound.play(isPb ? 'record' : 'win');
   showResult(r, isPb, prevPb, valid);
+  if (Hub.race && Hub.race.on) Hub.gameOver({ won: true, record: false, score: Math.round(r.wpm * 10) / 10, format: (v) => Math.round(v) + ' WPM · ' + Math.round(r.acc) + '%' });
   drawHist();
 }
 function showResult(r, isPb, prevPb, valid) {
@@ -382,6 +385,18 @@ function escH(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 
 // ---------- Khởi động ----------
 Hub.on('restart', () => newTest());
+// [w25] Đua online: chủ phòng chọn ngôn ngữ + kiểu bài; cài đặt riêng của người chơi được trả lại khi rời phòng
+{ const RT = [['time.30', '⏱ 30 giây', '⏱ 30 s', { type: 'time', time: 30 }], ['time.60', '⏱ 60 giây', '⏱ 60 s', { type: 'time', time: 60 }], ['words.25', '🔤 25 từ', '🔤 25 words', { type: 'words', count: 25 }],
+    ['words.50', '🔤 50 từ', '🔤 50 words', { type: 'words', count: 50 }], ['sent.3', '💬 3 câu', '💬 3 sentences', { type: 'sent', sent: 3 }], ['para.6', '📄 Đoạn văn', '📄 Paragraph', { type: 'para', para: 6 }]];
+  const LG = [['vi', 'Việt', 'VI'], ['en', 'Anh', 'EN']];
+  let own = null;
+  if (Hub.race) Hub.race.adapt({
+    modes: () => LG.flatMap((l) => RT.map((x) => [l[0] + '.' + x[0], l[1] + ' · ' + x[1], l[2] + ' · ' + x[2]])),
+    mode: () => { const k = RT.find((x) => x[3].type === cfg.type && (x[3].time || x[3].count || x[3].sent || x[3].para) === (cfg.type === 'time' ? cfg.time : cfg.type === 'words' ? cfg.count : cfg.type === 'sent' ? cfg.sent : cfg.para)); return (cfg.lang === 'en' ? 'en' : 'vi') + '.' + (k ? k[0] : 'time.30'); },
+    load: (c) => { if (!own) own = Object.assign({}, cfg); const p = String(c.mode || 'vi.time.30').split('.'), k = RT.find((x) => x[0] === p[1] + '.' + p[2]) || RT[0]; Object.assign(cfg, { lang: p[0] === 'en' ? 'en' : 'vi', punct: false, numbers: false }, k[3]); drawCfg(); newTest(); },
+    start: () => { try { inp.focus({ preventScroll: true }); } catch (e) { /* */ } },
+    score: () => (test && test.started && !test.done ? Math.round(result({ words: test.words, secs: Math.max(test.elapsed, 1), keys: test.keys, lenient: cfg.lenient }).wpm) : null), fmt: (v) => v + ' WPM', dur: 180,
+    leave: () => { if (own) { Object.assign(cfg, own); own = null; drawCfg(); } } }); }
 Hub.on('pause', () => { if (test && test.started && !test.done) inp.blur(); });
 Hub.on('resume', () => { if (test && !test.done) { test.last = performance.now(); inp.focus(); } });
 Hub.on('settings', () => { drawCfg(); tip(); live(); drawHist(); if (!$('res').hidden && result.last) showResult(result.last, false, (Hub.get('pb', {})[cfgKey()] || {}).wpm || 0, true); });

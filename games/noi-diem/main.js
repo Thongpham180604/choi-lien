@@ -178,7 +178,7 @@ $('next').onclick = () => { if (cur + 1 < PACKS.find((p) => p.id === pack).level
 $('reset').onclick = () => { if (won) return; paths = puz.dots.map(() => []); hud(); persist(); Hub.sound.play('move'); };
 $('hint').onclick = () => {
   if (won) return;
-  if (TR.on) { Hub.toast(T('Đua giờ không có gợi ý', 'No hints in Time trial')); Hub.sound.play('error'); return; }
+  if (TR.on || (Hub.race && Hub.race.on)) { Hub.toast(T('Đua giờ không có gợi ý', 'No hints in Time trial')); Hub.sound.play('error'); return; } // [w25] đua online cũng không gợi ý
   const k = puz.dots.findIndex((d, i) => !complete(i) || paths[i].join() !== puz.sol[i].join() && paths[i].slice().reverse().join() !== puz.sol[i].join());
   if (k < 0) return;
   // xóa các ô của đường giải khỏi đường khác
@@ -187,6 +187,14 @@ $('hint').onclick = () => {
   const r = hud(); persist(); if (r.ok) win();
 };
 Hub.on('restart', () => { if (puz && cur === -1 && !dailyMode) startTrial(); else if (puz) begin(); else showMenu(); });
+// [w25] Đua online: cùng màn (ai giải xong trước thắng) hoặc ⏱ Đua giờ (giải nhiều bàn nhất trong 2 phút, cùng chuỗi bàn)
+let rcM = 'trial';
+if (Hub.race) Hub.race.adapt({ modes: PACKS.map((p) => [p.id, p.n + '×' + p.n]).concat([['trial', '⏱ Đua giờ 2 phút', '⏱ Time trial 2 min']]), mode: () => (cur === -1 && !dailyMode ? 'trial' : pack),
+  levels: { count: (m) => { const p = PACKS.find((x) => x.id === m); return p ? p.levels : 0; }, cur: () => Math.max(0, cur | 0) },
+  rankBy: (m) => (m === 'trial' ? 'score' : 'time'), dur: 300, fmt: (v) => v + T(' bàn', ' solved'),
+  load: (c) => { rcM = c.mode || pack; if (rcM === 'trial') { TR.on = false; clearInterval(TR.timer); dailyMode = false; cur = -1; puz = generate(5, 1); begin(); $('title').textContent = '⏱ 120s'; return; } if (PACKS.some((p) => p.id === rcM)) { pack = rcM; Hub.set('pack', pack); } start(Math.min(c.lv || 0, PACKS.find((p) => p.id === pack).levels - 1)); },
+  start: () => { if (rcM === 'trial') startTrial(); },
+  score: () => (TR.on ? TR.solved : null) });
 
 function render() {
   const ctx = view.ctx;

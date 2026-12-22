@@ -72,6 +72,7 @@ function solved(st) {
   prog[k] = Math.max(was, s); Hub.set('prog', prog); Hub.saveScore(total());
   Hub.sound.play('win'); Hub.vibrate && Hub.vibrate([20, 40, 20]);
   ach();
+  if (Hub.race && Hub.race.on) { Hub.gameOver({ won: true, record: false, score: s, format: (v) => '★'.repeat(v) }); return; } // [w25] Đua online: về đích
   setTimeout(() => {
     $('w-stars').textContent = '★'.repeat(s) + '☆'.repeat(3 - s);
     $('w-title').textContent = pick([T('Xuất sắc!', 'Brilliant!'), T('Giỏi quá!', 'Well done!'), T('Chuẩn luôn!', 'Spot on!'), T('Đỉnh!', 'Superb!')]);
@@ -270,5 +271,12 @@ R.pipes = {
 };
 
 Hub.on('restart', () => { if (ctx && !$('play').hidden) play(ctx.l); });
+// [w25] Đua online: chủ phòng chọn thể loại + độ khó/màn; câu đố sinh từ hạt giống của màn nên mọi người cùng một đề
+if (Hub.race) Hub.race.adapt({
+  modes: () => L.CATS.map((c) => [c, INFO[c][1], INFO[c][2]]), mode: () => cat,
+  levels: { count: () => 3 * L.LEVELS, cur: () => diff * L.LEVELS + lv, label: (i) => T(DIFF[Math.floor(i / L.LEVELS)][0], DIFF[Math.floor(i / L.LEVELS)][1]) + ' · ' + T('Màn ', 'Level ') + (i % L.LEVELS + 1) },
+  load: (c) => { if (INFO[c.mode]) cat = c.mode; const i = Math.max(0, Math.min(3 * L.LEVELS - 1, c.lv | 0)); diff = Math.floor(i / L.LEVELS); $('win').hidden = true; play(i % L.LEVELS); },
+  rankBy: 'time', dur: 300
+});
 home();
 window.__t = { get ctx() { return ctx; }, L, R, play(c, d, l) { cat = c; diff = d; play(l); }, home, levels, solveNow() { const c = ctx; if (c.cat === 'cipher') { c.typed = c.slots.filter((i) => !c.revealed.has(i)).map((i) => c.p.ans[i]); R.cipher.key(c, 'OK'); } else if (['seq', 'emoji', 'matrix'].includes(c.cat)) $('opts').children[c.ansIdx].click(); else if (c.cat === 'safe') { c.p.code.forEach((v) => R.safe.key(c, String(v))); R.safe.key(c, 'OK'); } else if (c.cat === 'lights') { c.p.sol.forEach((v, i) => v && $('lg').children[i].click()); } else if (c.cat === 'nono') { c.g = c.p.sol.slice(); c.g.forEach((_, i) => R.nono.cell(c, i)); R.nono.check(c); } else if (c.cat === 'pipes') { while (!c.done) R.pipes.hint(c); } } };

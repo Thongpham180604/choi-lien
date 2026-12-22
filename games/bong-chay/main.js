@@ -179,6 +179,7 @@ function labels() {
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; b.setAttribute('aria-pressed', b.dataset.mode === mode); });
 }
 Hub.on('restart', reset);
+if (Hub.race) Hub.race.adapt({ start: () => startRun(), score: () => (r ? score(r) : null) }); // [w25] Đua online: chạy ngay khi hết đếm ngược
 Hub.on('pause', () => { Hub.music.stop(); unpress(); });
 Hub.on('resume', () => { if (state === 'run') Hub.music.start(132); });
 Hub.on('settings', labels);

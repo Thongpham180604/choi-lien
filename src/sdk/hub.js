@@ -28,6 +28,30 @@
   function handleBack() { for (var i = backFns.length - 1; i >= 0; i--) { try { var r = backFns[i](); if (r === true) return true; if (r === false) return false; } catch (e) { /* */ } } if (hasStarted && !paused && !gameIsOver) { pause(); return true; } return false; }
   var sessionUnlocks = [];
 
+  // ---------- [w25] Math.random có hạt giống cho Đua online (thuần, có kiểm thử: tests/race.test.js) ----------
+  // Lớp bọc cài sẵn từ đầu (trước mã game) nên cả game đã giữ tham chiếu Math.random cũng theo hạt giống khi đang đua.
+  // Mỗi bước Hub.loop gieo lại theo (hạt giống, số bước): hiệu ứng vẽ khác nhau giữa các máy không làm lệch các bước sau.
+  /* @rand-start */
+  var HubRand = (function () {
+    function mix(s, k) { var h = (s ^ Math.imul((k >>> 0) + 1, 0x9E3779B1)) | 0; h = Math.imul(h ^ (h >>> 16), 0x85EBCA6B); h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35); return (h ^ (h >>> 16)) >>> 0; }
+    function make(native) {
+      var seed = null, a = 0, n = 0;
+      function next() { a = (a + 0x6D2B79F5) | 0; var x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }
+      return {
+        random: function () { return seed == null ? native() : next(); },
+        seed: function (s) { if (s == null) { seed = null; return; } seed = s >>> 0; n = 0; a = mix(seed, 0xFFFFFFF0) | 0; },
+        step: function () { if (seed != null) a = mix(seed, ++n) | 0; },
+        get on() { return seed != null; }, get steps() { return n; }
+      };
+    }
+    // bộ sinh số riêng (không đụng Math.random): cùng hạt giống + cùng nhãn → cùng dãy
+    function rng(s, salt) { var r = make(null); r.seed(mix(s >>> 0, salt >>> 0)); return r.random; }
+    return { mix: mix, make: make, rng: rng };
+  })();
+  /* @rand-end */
+  var rand = HubRand.make(Math.random);
+  try { Math.random = rand.random; } catch (e) { /* */ }
+
   // ---------- [w24] Đổi phím (phần thuần, có kiểm thử: tests/hub-keys.test.js) ----------
   /* @keys-start */
   var HubKeys = (function () {
@@ -165,6 +189,7 @@
     kb: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     chev: '<path d="m9.5 6 6 6-6 6"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
     medal: '<circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 10 6 3.5h4l2 4.5 2-4.5h4L15.5 10"/><path class="f" d="m12 11.8.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'
   };
   function icon(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[n] || '') + '</svg>'; }
@@ -242,7 +267,8 @@
     var gn = gameName();
     var box = el('div', 'hub-ov', '<div class="hub-card hub-pause">' + (gn ? head(icon('pause') + t('Tạm dừng', 'Paused'), esc(gn)) : badge('pause') + '<h2>' + t('Tạm dừng', 'Paused') + '</h2>') +
       '<div class="hub-row">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
-      btn('restart', t('Chơi lại', 'Restart'), 'restart') + btn('help', t('Hướng dẫn', 'How to play'), 'help') + '</div>' +
+      (racing() ? btn('raceleave', t('Rời cuộc đua', 'Leave race'), 'exit') : btn('restart', t('Chơi lại', 'Restart'), 'restart')) + btn('help', t('Hướng dẫn', 'How to play'), 'help') + '</div>' +
+      (!racing() && raceOK() ? '<div class="hub-row hub-row-x">' + btn('race', t('Đua online với bạn bè', 'Race friends online'), 'globe', 'hub-race-b') + '</div>' : '') +
       quickSettings() +
       (inFrame ? '<div class="hub-row hub-row-x">' + btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit hub-ghost') + '</div>' : '') +
       keysHint([['Esc', t('tiếp tục', 'resume')], ['R', t('chơi lại', 'restart')]]) + '</div>');
@@ -251,6 +277,8 @@
       var k = a.dataset.a;
       if (k === 'resume') resume(); else if (k === 'exit') exitGame(); else if (k === 'help') showHelp(); else if (k === 'mute' || k === 'vibe') toggleSwitch(a); else if (k === 'restart') restart();
       else if (k === 'keys') showKeys();
+      else if (k === 'race') race.open();
+      else if (k === 'raceleave') race.leave();
     });
     bindQuick(box);
     return box;
@@ -258,6 +286,7 @@
   function exitGame() { emit('exit'); post('other'); }
   function resume() {
     if (!paused) return;
+    if (raceImpl && raceImpl.hold()) return; // [w25] đang ở thẻ chuẩn bị / kết quả / đếm ngược của Đua online
     paused = false;
     closeOverlay();
     music.duck(false);
@@ -266,6 +295,7 @@
     lastTick = performance.now();
   }
   function restart() {
+    if (racing()) { if (paused && !(overlay && overlay.classList.contains('hub-race-ov'))) resume(); toast(t('Đang đua – không chơi lại được giữa chừng', 'Racing – no restarts mid-race'), 2200); return; }
     paused = false; gameIsOver = false;
     closeOverlay();
     music.duck(false);
@@ -299,7 +329,7 @@
       pollGamepad();
       if (!paused) {
         acc += dt;
-        while (acc >= step) { update(step); acc -= step; }
+        while (acc >= step) { rand.step(); update(step); acc -= step; }
       } else {
         acc = 0;
         // [w16-perf] đang tạm dừng: hình đứng yên dưới lớp phủ (lớp phủ làm mờ nền) → chỉ vẽ lại ~5 lần/giây cho đỡ nóng máy, đỡ giật
@@ -807,6 +837,8 @@
     o = o || {};
     gameIsOver = true;
     flushTime();
+    // Đang đua online: không hiện thẻ kết thúc/kỷ lục; race.js ghi nhận về đích (ngoài lúc đang chạy thì bỏ qua)
+    if (racing()) { var rf = o.format || String; raceImpl.over(o, function (v) { try { return String(rf(v)); } catch (e) { return String(v); } }); post('gameover', { score: o.score, won: !!o.won, record: false }); return null; }
     var r = null, mode = o.mode || 'default';
     var prevBest = o.score != null ? Core.best(slug, mode) : null;
     if (o.score != null && o.record !== false && (o.lower || o.score > 0)) r = saveScore(o.score, { mode: o.mode, lower: o.lower });
@@ -901,6 +933,7 @@
   }
 
   function started() {
+    if (raceImpl) raceImpl.started();
     gameIsOver = false; hasStarted = true;
     Core.recordPlay(slug);
     post('started');
@@ -963,6 +996,7 @@
     else if (c === 'restart') restart();
     else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
     else if (c === 'help') showHelp();
+    else if (c === 'race') race.open();
     else if (c === 'back') post('backres', handleBack());
     else if (c === 'safe') {
       // vùng tai thỏ / thanh home khi game chạy tràn viền (Siêu phẩm): Hub.safe {t,r,b,l} (px) + biến CSS --hub-sa-t/r/b/l + sự kiện 'safearea'
@@ -1072,6 +1106,57 @@
     };
   })();
 
+  // ---------- [w25] Đua online: mọi game một người chơi cùng lúc với bạn bè (mỗi người một máy, 2–8 người) ----------
+  // Cùng hạt giống (Math.random), cùng chế độ/màn, bảng xếp hạng trực tiếp, xếp hạng cuối. Mã ở sdk/race.js, chỉ tải khi cần.
+  // Game có thể khai báo cách chọn chế độ/màn, bắt đầu và điểm trực tiếp: Hub.race.adapt({...}) (xem đầu sdk/race.js).
+  var raceImpl = null, raceLoading = null, raceAdapter = null, liveScore = null;
+  function racing() { return !!(raceImpl && raceImpl.active); }
+  function raceOK() {
+    if (Hub.noRace || meta.norace || meta.online || !net.supported) return false;
+    var p = meta.players; return !p || (p.length === 1 && p[0] === 1);
+  }
+  function raceLoad() {
+    if (raceImpl) return Promise.resolve(raceImpl);
+    if (!raceLoading) raceLoading = new Promise(function (res, rej) {
+      var sc = doc.createElement('script');
+      sc.src = '../../sdk/race.js';
+      sc.onload = function () {
+        try {
+          raceImpl = root.HubRaceImpl({ t: t, esc: esc, icon: icon, btn: btn, head: head, Core: Core, slug: slug, meta: meta, layer: layer, isTouch: isTouch, form: form, inFrame: inFrame,
+            gameName: gameName, sound: sound, vibrate: vibrate, toast: toast, emit: emit, error: reportError, showOverlay: showOverlay, closeOverlay: closeOverlay, overlay: function () { return overlay; },
+            net: net, rand: rand, Rand: HubRand, adapter: function () { return raceAdapter; }, live: function () { return liveScore; },
+            pause: function () { if (!paused) pause(true); }, resume: function () { if (paused) { paused = false; music.duck(false); emit('resume'); post('pausestate', false); lastTick = performance.now(); } },
+            get paused() { return paused; }, reset: function (quiet) { paused = false; gameIsOver = false; closeOverlay(); music.duck(false); post('pausestate', false); liveScore = null; if (!quiet) emit('restart'); },
+            setOver: function (v) { gameIsOver = !!v; }, post: post });
+          res(raceImpl);
+        } catch (e) { rej(e); }
+      };
+      sc.onerror = function () { raceLoading = null; rej(new Error('race.js')); };
+      (doc.head || doc.documentElement).appendChild(sc);
+    });
+    return raceLoading;
+  }
+  function raceFail() { toast(t('Không tải được phần Đua online – kiểm tra mạng rồi thử lại.', 'Could not load online racing – check your connection.'), 3600); }
+  var race = {
+    // on: đang trong một lượt đua (đếm ngược / đang chơi / đã về đích chờ người khác) – game dựng đề theo Hub.race.rng()
+    get on() { return !!(raceImpl && raceImpl.active && /^(count|run|done)$/.test(raceImpl.phase)); },
+    get room() { return raceImpl ? raceImpl.room : null; },
+    get seed() { return race.on ? raceImpl.seed : null; },
+    get phase() { return raceImpl ? raceImpl.phase : 'none'; },
+    get ok() { return raceOK(); },
+    rng: function (salt) { var s = race.seed; return s == null ? Math.random : HubRand.rng(s, salt == null ? 1 : salt); },
+    adapt: function (a) { raceAdapter = a || null; },
+    open: function () {
+      if (racing() || (raceImpl && raceImpl.room)) { if (raceImpl) raceImpl.show(); return; }
+      if (!raceOK()) { toast(t('Game này chưa có Đua online.', 'Online racing is not available for this game.'), 2600); return; }
+      if (!paused) pause(true);
+      raceLoad().then(function (i) { i.open(); }, raceFail);
+    },
+    leave: function () { if (raceImpl) raceImpl.leave(); }
+  };
+  // vào phòng đua từ link mời (?room=MÃ): net.js báo 'netjoin' kèm phòng có mode 'race'
+  on('netjoin', function (r) { if (r && r.mode === 'race') raceLoad().then(function (i) { i.attach(r); }, raceFail); });
+
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
     form: form, on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
@@ -1088,7 +1173,7 @@
     get: function (k, d) { return Core.get('g:' + slug + ':' + k, d); },
     set: function (k, v) { return Core.set('g:' + slug + ':' + k, v); },
     daily: daily, rng: Core.rng, gameOver: gameOver, toast: toast, share: share, t: t, lang: lang,
-    error: reportError, net: net, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 },
+    error: reportError, net: net, race: race, get seed() { return race.seed; }, score: function (v) { liveScore = typeof v === 'number' && isFinite(v) ? v : null; }, _looping: false, textInput: false, idle: false, safe: { t: 0, r: 0, b: 0, l: 0 },
     // [w24] đổi phím: game có bảng đổi phím riêng đặt Hub.ownKeys = true (Hub không đổi phím, ẩn mục "Phím điều khiển")
     ownKeys: false,
     keys: { get map() { var o = {}; for (var k in keyMap) o[k] = keyMap[k]; return o; }, set: function (m) { keyMap = HubKeys.clean(m); saveKeys(); }, open: function () { if (!paused) pause(true); showKeys(); }, label: HubKeys.label, parse: HubKeys.parseControls }

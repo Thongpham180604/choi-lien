@@ -55,6 +55,12 @@ function finish(id, v, lines) {
   Hub.gameOver({ won: true, score: v, mode: id, lower: t.lower, format: (x) => fmt(id, x), title: NAMES[id][0] + ' · ' + T('Hạng ', 'Grade ') + rate(id, v), lines: lines || [], delay: 300 });
 }
 Hub.on('restart', () => { if (cur) start(cur); else showMenu(); });
+// [w25] Đua online: cùng một bài thử, bắt đầu cùng lúc sau 3-2-1 (phản xạ/ngắm bắn: ms thấp hơn thắng)
+let rcId = 'reaction';
+if (Hub.race) Hub.race.adapt({ modes: () => TESTS.map((t) => [t.id, NAMES[t.id][0]]), mode: () => cur || rcId,
+  lower: (m) => !!(TESTS.find((t) => t.id === m) || {}).lower, dur: 300, fmt: (v) => String(v),
+  load: (c) => { rcId = TESTS.some((t) => t.id === c.mode) ? c.mode : 'reaction'; clear(); cur = rcId; $('menu').hidden = true; $('stage').hidden = false; info(NAMES[rcId][0] + ' – ' + NAMES[rcId][1]); },
+  start: () => start(rcId) });
 
 // 1. Phản xạ
 function reaction() {

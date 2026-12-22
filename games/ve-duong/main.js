@@ -46,6 +46,7 @@ function die(b, m) { b.dead = true; failT = 0.9; msg = m; snd.bad(); S.shake = 6
 function win() {
   if (won) return; const st = got.filter(Boolean).length; const prev = P.stars[li] || 0;
   won = { st, t0: S.t, rec: st > prev }; P.stars[li] = Math.max(prev, st); P.wins++; P.$save();
+  if (Hub.race && Hub.race.on) Hub.gameOver({ won: true, record: false, delay: 900 }); // [w25] Đua online: về đích
   snd.fanfare(); for (let k = 0; k < 5; k++) setTimeout(() => fx.burst(S.W * (0.2 + Math.random() * 0.6), S.H * 0.35, ['#ffd166', '#ff6b9d', '#7cf0c4', '#9ad0ff', '#fff'], 24, 240, { g: 220, shape: 'rect', r: 4, life: 1.2 }), k * 140);
   Hub.unlock('first'); if (li >= 7 && [0, 1, 2, 3, 4, 5, 6, 7].every((i) => P.stars[i])) Hub.unlock('ch1'); if (LEVELS.every((_, i) => P.stars[i])) Hub.unlock('all'); if (sumStars() >= LEVELS.length * 3) Hub.unlock('allstars');
   if (lines.length === 1 && li >= 4) Hub.unlock('oneline'); if (inkUsed <= L.ink * 0.3) Hub.unlock('thrifty'); if (usedPortal) Hub.unlock('portal'); if (bounced) Hub.unlock('bounce');
@@ -228,4 +229,5 @@ S = app({
 });
 Hub.onBack(() => { if (scene === 'play') { scene = 'levels'; return true; } if (scene !== 'title') { scene = 'title'; return true; } });
 Hub.on('restart', () => { if (scene === 'play') load(li); });
+if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS.length, cur: () => li, label: (i) => T('Màn ', 'Level ') + (i + 1) }, load: (c) => load(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))), rankBy: 'time', dur: 300 });
 window.__t = { get scene() { return scene; }, get won() { return won; }, get balls() { return balls; }, load, release, setLines: (ls) => { lines = ls.map((l) => l.map((p) => [...p])); inkUsed = lines.reduce((a, l) => a + polyLen(l), 0); }, LEVELS, P, setScene: (s) => (scene = s) };

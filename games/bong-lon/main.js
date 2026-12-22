@@ -108,5 +108,6 @@ pointer(C.cv, W, H, { down(x, y, e) { if (Hub.paused || state === 'over' || (e &
 held = keys((c) => { if (/Arrow|Key[WASD]/.test(c)) start(); if (c === 'Space') { if (state === 'ready') start(); else dash(); } });
 seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);
+if (Hub.race) Hub.race.adapt({ start: () => start(), score: () => (me ? Math.round(best) : null) }); // [w25] Đua online
 reset(); Hub.loop(update, render, 60).start();
 window.__t = { CAR, dash, get me() { return me; }, get bots() { return bots; }, get state() { return state; }, start };
