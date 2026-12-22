@@ -1,32 +1,33 @@
 {
   "name": "Nối Thú Cưng",
   "name_en": "Pet Link",
-  "desc": "Nối hai ô thú giống nhau bằng đường gấp không quá 2 khúc. Dọn sạch bàn trước khi hết giờ; màn sau các ô trượt theo nhiều hướng.",
-  "desc_en": "Link two matching pets with a path of at most two turns. Clear the board before time runs out; later levels slide tiles in different directions.",
+  "desc": "Nối hai con thú giống nhau bằng đường gấp tối đa 2 lần trên bàn lớn phủ kín màn hình. Thanh thời gian mỗi màn, 9 kiểu trượt ô, 36 màn có sao × 3 độ khó, Vô tận, Thử thách ngày, Thư giãn và Đấu 2 người.",
+  "desc_en": "Link matching pets with a path of at most two bends on a big full-screen board. A timer per level, 9 slide twists, 36 starred levels × 3 difficulties, Endless, Daily, Relax and 2-player mode.",
   "cat": "puzzle",
   "tags": [
-    "pikachu",
     "noi hinh",
-    "onet",
-    "cap",
-    "thu cung"
+    "noi thu",
+    "noi cap",
+    "thu cung",
+    "giai do"
   ],
-  "duration": "3–8",
+  "duration": "2–10",
   "touch": true,
   "keyboard": true,
   "gamepad": false,
   "players": [
-    1
+    1,
+    2
   ],
   "featured": false,
   "order": 39,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Chọn hai ô cùng hình. Nếu nối được bằng đường thẳng gấp tối đa 2 lần (được đi vòng ra ngoài viền) thì cả hai biến mất.\n\nCàng nối nhanh liên tiếp càng nhiều điểm. Dùng 💡 để được gợi ý, 🔀 để xáo bàn khi bí. Từ màn 2 các ô sẽ trượt lên, xuống, trái, phải hoặc vào giữa sau mỗi lần nối.",
-  "help_en": "Pick two matching tiles. If they can be joined by a line with at most two bends (it may go round the outside) they vanish.\n\nQuick consecutive links score more. Use 💡 for a hint and 🔀 to shuffle when stuck. From level 2 tiles slide up, down, left, right or to the centre after each link.",
+  "help": "Chọn hai ô cùng con thú. Nếu nối được bằng đường thẳng gấp tối đa 2 lần (được đi vòng ra ngoài viền bàn) thì cả hai biến mất. Dọn sạch bàn trước khi thanh thời gian cạn.\n\nTừ màn 2 các ô trượt sau mỗi lần nối: rơi xuống, bay lên, dồn trái/phải, dồn vào giữa hoặc tách ra hai bên. Nối liên tiếp thật nhanh để ăn combo. 💡 gợi ý một cặp, 🔀 xáo bàn; hết cặp nối thì bàn tự xáo (tốn 1 lượt xáo, hết lượt thì bị trừ giờ).\n\nDễ: nhiều giờ, +2 giây mỗi cặp, 6 gợi ý · Thường: đủ 9 kiểu trượt, 3 gợi ý · Khó: ít giờ, nhiều loại thú, nối hỏng bị trừ 3 giây, chỉ 1 gợi ý. 3★ khi qua màn còn ≥ 40% thời gian (Khó: ≥ 30%).\n\nĐấu 2 người: thay phiên trên cùng bàn, nối đúng được điểm và đi tiếp, nối sai hoặc hết giờ lượt thì đổi người.",
+  "help_en": "Pick two tiles with the same pet. If they can be joined by a line with at most two bends (it may go round the outside of the board) they vanish. Clear the board before the time bar runs out.\n\nFrom level 2 tiles slide after every link: fall, float up, slide left/right, squeeze to the middle or split apart. Link quickly in a row for combos. 💡 shows a pair, 🔀 shuffles; with no moves left the board reshuffles itself (costs a shuffle, or time when you have none).\n\nEasy: lots of time, +2 s per pair, 6 hints · Normal: all 9 slide types, 3 hints · Hard: tight timer, more pets, a failed link costs 3 s, only 1 hint. 3★ for finishing with ≥ 40% of the time left (Hard: ≥ 30%).\n\n2 players: take turns on one board – a good link scores and you go again, a miss or turn timeout passes the turn.",
   "controls": {
-    "keyboard": "Nhấn chuột vào 2 ô · H gợi ý · S xáo bàn",
-    "keyboard_en": "Click two tiles · H hint · S shuffle",
+    "keyboard": "Chuột chọn 2 ô · Mũi tên + Enter · H gợi ý · S xáo bàn",
+    "keyboard_en": "Click two tiles · Arrows + Enter · H hint · S shuffle",
     "touch": "Chạm 2 ô",
     "touch_en": "Tap two tiles"
   },
@@ -36,24 +37,24 @@
       "icon": "🔥",
       "name": "Liên hoàn",
       "name_en": "Combo",
-      "desc": "Nối 5 cặp liên tiếp thật nhanh",
-      "desc_en": "Make a 5 quick-link combo"
+      "desc": "Đạt combo ×5 (nối liên tiếp thật nhanh)",
+      "desc_en": "Reach a ×5 combo (quick links in a row)"
     },
     {
       "id": "lv3",
       "icon": "🐾",
       "name": "Bạn của muôn loài",
       "name_en": "Animal friend",
-      "desc": "Qua màn 3",
-      "desc_en": "Clear level 3"
+      "desc": "Qua màn 3 (Chiến dịch hoặc Vô tận)",
+      "desc_en": "Clear level 3 (Campaign or Endless)"
     },
     {
       "id": "lv10",
       "icon": "🏅",
       "name": "Bậc thầy nối",
       "name_en": "Link master",
-      "desc": "Qua màn 10",
-      "desc_en": "Clear level 10"
+      "desc": "Qua màn 10 (Chiến dịch hoặc Vô tận)",
+      "desc_en": "Clear level 10 (Campaign or Endless)"
     },
     {
       "id": "s2000",
@@ -62,6 +63,54 @@
       "name_en": "High score",
       "desc": "Đạt 2000 điểm",
       "desc_en": "Score 2000"
+    },
+    {
+      "id": "flash",
+      "icon": "⚡",
+      "name": "Tia chớp",
+      "name_en": "Lightning",
+      "desc": "Qua một màn khi còn ≥ 60% thời gian",
+      "desc_en": "Clear a level with ≥ 60% of the time left"
+    },
+    {
+      "id": "stars50",
+      "icon": "⭐",
+      "name": "Sao sáng",
+      "name_en": "Star collector",
+      "desc": "Gom 50 sao ở Chiến dịch",
+      "desc_en": "Collect 50 campaign stars"
+    },
+    {
+      "id": "hard12",
+      "icon": "🧠",
+      "name": "Cao thủ",
+      "name_en": "Expert",
+      "desc": "Qua màn 12 độ Khó",
+      "desc_en": "Clear level 12 on Hard"
+    },
+    {
+      "id": "all36",
+      "icon": "👑",
+      "name": "Trọn chiến dịch",
+      "name_en": "Campaign complete",
+      "desc": "Qua màn 36",
+      "desc_en": "Clear level 36"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Mỗi ngày một bàn",
+      "name_en": "Daily player",
+      "desc": "Hoàn thành Thử thách ngày",
+      "desc_en": "Finish a daily challenge"
+    },
+    {
+      "id": "duo",
+      "icon": "🤝",
+      "name": "Bạn chơi cùng",
+      "name_en": "Playmates",
+      "desc": "Chơi xong một trận Đấu 2 người",
+      "desc_en": "Finish a 2-player match"
     }
   ]
 }
