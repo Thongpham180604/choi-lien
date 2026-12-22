@@ -13,7 +13,7 @@ function fit() {
   const box = cv.parentElement, bw = box.clientWidth, bh = box.clientHeight;
   if (!bw || !bh) return;
   VW = Math.max(460, Math.min(W, Math.round(bw / bh * H)));
-  const sc = Math.min(bw / VW, bh / H), dpr = Math.min(devicePixelRatio || 1, 3), VH = Math.round(Math.max(H, Math.min(H * 2.3, bh / sc - 4))); OY = VH - H;
+  const sc = Math.min(bw / VW, bh / H), dpr = Math.min(devicePixelRatio || 1, 2), VH = Math.round(Math.max(H, Math.min(H * 2.3, bh / sc - 4))); OY = VH - H;
   cv.style.width = Math.floor(VW * sc) + 'px'; cv.style.height = Math.floor(VH * sc) + 'px';
   cv.width = Math.round(VW * sc * dpr); cv.height = Math.round(VH * sc * dpr);
   ctx.setTransform(sc * dpr, 0, 0, sc * dpr, 0, OY * sc * dpr);

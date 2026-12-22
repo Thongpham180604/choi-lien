@@ -116,6 +116,7 @@ function drawMark(ctx, i, p, alpha = 1, k = 1) {
 }
 let lastSig = '', placedAt = 0, rz = 0;
 if (window.ResizeObserver) new ResizeObserver(() => rz++).observe(cv.parentElement); addEventListener('resize', () => rz++);
+let PAPER = null;
 function render() {
   const ctx = view.ctx, now = performance.now();
   const dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -123,16 +124,16 @@ function render() {
   const sig = moves.length + '|' + hover + '|' + preview + '|' + over + '|' + thinking + '|' + dark + '|' + view.scale + '|' + rz + '|' + Hub.settings.colorblind + '|' + (win ? win.length : 0);
   if (sig !== lastSig) { if (moves.length && !lastSig.startsWith(moves.length + '|')) placedAt = now; lastSig = sig; }
   else if (now - placedAt > 260 && !win) return;
-  ctx.fillStyle = dark ? '#252040' : '#fffdf6'; ctx.fillRect(0, 0, SIZE, SIZE);
-  // giấy ô li: đường kẻ rõ, mỗi 5 ô đậm hơn và có chấm sao ở giữa để dễ ước lượng vị trí
-  for (let k = 1; k < N; k++) {
-    const major = k % 5 === 0;
-    ctx.strokeStyle = dark ? (major ? '#5a4f8c' : '#3d3562') : (major ? '#b8c1dc' : '#d7ddee'); ctx.lineWidth = major ? 1.4 : 1;
-    ctx.beginPath(); ctx.moveTo(k * CS, 0); ctx.lineTo(k * CS, SIZE); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, k * CS); ctx.lineTo(SIZE, k * CS); ctx.stroke();
-  }
-  ctx.fillStyle = dark ? '#6d62a3' : '#b3bad6';
-  for (const cx of [3, Math.floor(N / 2), N - 4]) for (const cy of [3, Math.floor(N / 2), N - 4]) { ctx.beginPath(); ctx.arc((cx + 0.5) * CS, (cy + 0.5) * CS, 2.2, 0, 7); ctx.fill(); }
+  // [w20 g1] mặt bàn giấy vẽ sẵn: giấy ngà có vân, viền tối mép, lưới ô li đậm mỗi 5 ô, chấm sao – dán lại bằng một lệnh vẽ
+  const kk0 = Math.min(3, Math.max(1, Math.ceil(view.scale))), bk = dark + '|' + kk0 + '|' + N;
+  if (!PAPER || PAPER.k !== bk) { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(SIZE * kk0); const g = c.getContext('2d'); g.scale(kk0, kk0); PAPER = { k: bk, c };
+    let gr = g.createRadialGradient(SIZE / 2, SIZE * 0.4, SIZE * 0.1, SIZE / 2, SIZE / 2, SIZE * 0.75); gr.addColorStop(0, dark ? '#2c2650' : '#fffdf5'); gr.addColorStop(1, dark ? '#1c1836' : '#f3ead3'); g.fillStyle = gr; g.fillRect(0, 0, SIZE, SIZE);
+    let sd = 5; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 500; i++) { g.fillStyle = dark ? 'rgba(255,255,255,.025)' : 'rgba(150,120,60,.05)'; g.fillRect(rnd() * SIZE, rnd() * SIZE, 1 + rnd() * 2, 1); }
+    for (let k = 1; k < N; k++) { const major = k % 5 === 0; g.strokeStyle = dark ? (major ? '#5a4f8c' : '#3a335e') : (major ? '#a9b4d6' : '#d5dbec'); g.lineWidth = major ? 1.4 : 1; g.beginPath(); g.moveTo(k * CS, 0); g.lineTo(k * CS, SIZE); g.moveTo(0, k * CS); g.lineTo(SIZE, k * CS); g.stroke(); }
+    g.fillStyle = dark ? '#6d62a3' : '#9ea8cc'; for (const cx of [3, Math.floor(N / 2), N - 4]) for (const cy of [3, Math.floor(N / 2), N - 4]) { g.beginPath(); g.arc((cx + 0.5) * CS, (cy + 0.5) * CS, 2.6, 0, 7); g.fill(); }
+    gr = g.createRadialGradient(SIZE / 2, SIZE / 2, SIZE * 0.45, SIZE / 2, SIZE / 2, SIZE * 0.74); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, dark ? 'rgba(0,0,0,.35)' : 'rgba(120,90,40,.14)'); g.fillStyle = gr; g.fillRect(0, 0, SIZE, SIZE); }
+  ctx.drawImage(PAPER.c, 0, 0, SIZE, SIZE);
   if (moves.length) {
     const last = moves[moves.length - 1];
     ctx.fillStyle = dark ? 'rgba(244,212,138,.18)' : 'rgba(253,227,160,.6)';

@@ -107,3 +107,12 @@ body.hub-body { background: radial-gradient(130% 75% at 50% -10%, color-mix(in s
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w20 g1] màn thấp (điện thoại xoay ngang / bàn phím ảo đang mở): khi đang gõ thì ẩn hẳn dải tùy chọn để bộ đếm + chữ luôn nằm trong tầm nhìn;
+   lúc chưa gõ, các dải tùy chọn gộp thành một hàng cuộn ngang gọn */
+@media (max-height: 520px) {
+  .cfg.busy { display: none; }
+  .cfg { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; max-width: 100%; }
+  .cfg .row { flex-wrap: nowrap; flex: none; }
+  .cfg .seg { flex-wrap: nowrap; flex: none; }
+  .live { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--bg, #f6f4fb) 92%, transparent); border-radius: 14px; padding: 2px 6px; }
+}

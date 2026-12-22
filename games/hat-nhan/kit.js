@@ -20,7 +20,7 @@ export function canvas(W, H, o = {}) {
   const ctx = cv.getContext('2d'), box = cv.parentElement, view = { ctx, scale: 1, w: W, h: H, rot: false };
   function fit() { const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     const s0 = Math.min(bw / W, bh / H), s1 = Math.min(bh / W, bw / H), rot = Hub.isTouch && bh > bw && s1 > s0 * 1.3, s = rot ? s1 : s0;
-    const cw = Math.floor(W * s), ch = Math.floor(H * s), dpr = Math.min(devicePixelRatio || 1, 3);
+    const cw = Math.floor(W * s), ch = Math.floor(H * s), dpr = Math.min(devicePixelRatio || 1, 2);
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     cv.style.transform = rot ? 'translate(-50%,-50%) rotate(-90deg)' : ''; cv.style.position = rot ? 'absolute' : ''; cv.style.left = cv.style.top = rot ? '50%' : ''; box.style.position = 'relative'; box.style.overflow = rot ? 'hidden' : ''; cv._rot = view.rot = rot; view.scale = s * dpr; ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0); ctx.imageSmoothingQuality = 'high'; }
   view.resize = fit; if (window.ResizeObserver) new ResizeObserver(fit).observe(box); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200)); fit();
@@ -81,7 +81,7 @@ export function panel(ctx, x, y, w, h, r, fill) { ctx.fillStyle = fill; ctx.begi
 export function prompt(ctx, W, H, title, sub) {
   ctx.fillStyle = 'rgba(40,32,78,.42)'; ctx.fillRect(0, 0, W, H);
   const pw = Math.min(300, W - 24), x = W / 2 - pw / 2, y = H / 2 - 52;
-  ctx.save(); ctx.shadowColor = 'rgba(30,20,70,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, x, y, pw, 104, 22, '#fff'); ctx.restore();
+  panel(ctx, x - 3, y + 5, pw + 6, 112, 25, 'rgba(30,20,70,.08)'); panel(ctx, x - 1, y + 4, pw + 2, 107, 23, 'rgba(30,20,70,.14)'); panel(ctx, x, y, pw, 104, 22, '#fff');
   const gr = ctx.createLinearGradient(x, y, x + pw, y); gr.addColorStop(0, '#7b68c8'); gr.addColorStop(1, '#e8536f'); accent(ctx, x, y, pw, 104, 22, gr);
   text(ctx, title, W / 2, H / 2 - 6, 21, '#352d5c', 'center', 900);
   if (sub) text(ctx, sub, W / 2, H / 2 + 24, 13, '#655e85', 'center', 700);

@@ -50,7 +50,7 @@ function fit16(cv, W, H, o = {}) {
     app.dataset.lay = lay;
     const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     const s = Math.min(bw / W, bh / H), VW = ext ? Math.max(W, Math.min(ext[0], bw / s)) : W, VH = ext ? Math.max(H, Math.min(ext[1], bh / s)) : H;
-    const cw = Math.floor(VW * s), chh = Math.floor(VH * s), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = Math.floor(VW * s), chh = Math.floor(VH * s), dpr = Math.min(window.devicePixelRatio || 1, 2);
     const key = [bw, bh, cw, chh, dpr].join(); if (key === last) return; last = key;
     cv.style.width = cw + 'px'; cv.style.height = chh + 'px'; cv.style.left = Math.round((bw - cw) / 2) + 'px'; cv.style.top = Math.round((bh - chh) / 2) + 'px';
     const pw = Math.round(cw * dpr), ph = Math.round(chh * dpr); if (cv.width !== pw) cv.width = pw; if (cv.height !== ph) cv.height = ph;
@@ -149,7 +149,7 @@ export function prompt(ctx, W, H, title, sub, o = {}) {
   ctx.fillStyle = 'rgba(29,22,56,.46)'; ctx.fillRect(0, 0, W, H);
   const cw = Math.min(W - 28, 310); ctx.font = '700 13px ' + FONT; const L = sub ? wrap(ctx, sub, cw - 32).slice(0, 4) : [];
   const ch = 92 + L.length * 17 + (o.best ? 26 : 0), cx = W / 2 - cw / 2, cy = H / 2 - ch / 2 + 12;
-  ctx.save(); ctx.shadowColor = 'rgba(20,12,50,.38)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 9; panel(ctx, cx, cy, cw, ch, 22, '#fff'); ctx.restore();
+  panel(ctx, cx - 3, cy + 5, cw + 6, ch + 8, 25, 'rgba(20,12,50,.08)'); panel(ctx, cx - 1, cy + 4, cw + 2, ch + 3, 23, 'rgba(20,12,50,.14)'); panel(ctx, cx, cy, cw, ch, 22, '#fff');
   const gr = ctx.createLinearGradient(0, cy, 0, cy + 50); gr.addColorStop(0, '#efe9ff'); gr.addColorStop(1, 'rgba(239,233,255,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(cx, cy, cw, 50, [22, 22, 0, 0]); ctx.fill();
   const pr = 26 + Math.sin(t * 4) * 2; ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.arc(W / 2, cy, pr + 8 + (t * 20 % 10), 0, 7); ctx.fill();
   const bg = ctx.createLinearGradient(0, cy - pr, 0, cy + pr); bg.addColorStop(0, '#8b74e6'); bg.addColorStop(1, '#5b45b8'); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(W / 2, cy, pr, 0, 7); ctx.fill();

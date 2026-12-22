@@ -11,7 +11,7 @@ const view = { ctx: cv.getContext('2d'), resize() {
   const box = cv.parentElement, bw = box.clientWidth, bh = box.clientHeight;
   if (!bw || !bh) return;
   VW = Math.round(Math.min(520, Math.max(260, VH * bw / bh)));
-  const s = Math.min(bw / VW, bh / VH), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const s = Math.min(bw / VW, bh / VH), dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.style.width = Math.floor(VW * s) + 'px'; cv.style.height = Math.floor(VH * s) + 'px';
   cv.width = Math.round(VW * s * dpr); cv.height = Math.round(VH * s * dpr);
   view.ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);

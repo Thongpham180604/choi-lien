@@ -74,16 +74,21 @@ function fruit(ctx, k, x, y, r, pop) {
   ctx.fillStyle = '#352d5c'; const e = Math.max(1.5, rr * 0.09); ctx.beginPath(); ctx.arc(x - rr * 0.28, y + rr * 0.05, e, 0, 7); ctx.arc(x + rr * 0.28, y + rr * 0.05, e, 0, 7); ctx.fill();
   ctx.strokeStyle = '#352d5c'; ctx.lineWidth = Math.max(1, e * 0.6); ctx.beginPath(); ctx.arc(x, y + rr * 0.15, rr * 0.13, 0.2, Math.PI - 0.2); ctx.stroke();
 }
-let BGG = null, JAR = null;
+let BGL = null, BGK = 0, BGG = null, JAR = null;
 function render() {
   const ctx = C.ctx;
-  if (!BGG) { BGG = ctx.createLinearGradient(0, 0, 0, H); BGG.addColorStop(0, '#fff3df'); BGG.addColorStop(1, '#f9dfc0'); JAR = ctx.createLinearGradient(L, 0, R, 0); JAR.addColorStop(0, 'rgba(255,255,255,.92)'); JAR.addColorStop(0.5, 'rgba(255,252,246,.98)'); JAR.addColorStop(1, 'rgba(250,238,222,.95)'); }
-  ctx.fillStyle = BGG; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.arc((k * 71 + 30) % W, 120 + ((k * 113) % (H - 160)), 18 + (k % 3) * 10, 0, 7); ctx.fill(); }
-  ctx.fillStyle = '#c99566'; ctx.beginPath(); ctx.roundRect(L - 14, B + 3, R - L + 28, 11, 5); ctx.fill();
-  ctx.save(); ctx.shadowColor = 'rgba(140,90,40,.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6; panel(ctx, L - 6, 108, R - L + 12, B - 108 + 8, 16, '#f2d7b0'); ctx.restore();
-  panel(ctx, L, 112, R - L, B - 112, 12, JAR);
-  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.roundRect(L + 6, 122, 6, B - 150, 3); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.roundRect(L + 16, 122, 3, (B - 150) * 0.6, 2); ctx.fill();
+  // [w20 g1] nền, bàn gỗ và hũ thủy tinh vẽ sẵn một lần (trước đây shadowBlur + gradient mỗi khung hình)
+  const kk = Math.min(3, Math.max(1, Math.ceil(ctx.getTransform().a)));
+  if (!BGL || BGK !== kk) { BGK = kk; BGL = document.createElement('canvas'); BGL.width = W * kk; BGL.height = H * kk; const g = BGL.getContext('2d'); g.scale(kk, kk);
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#ffe9cc'); gr.addColorStop(1, '#f3cfa4'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 14; k++) { g.fillStyle = k % 2 ? 'rgba(255,255,255,.28)' : 'rgba(255,190,140,.18)'; g.beginPath(); g.arc((k * 71 + 30) % W, 40 + ((k * 113) % (H - 60)), 10 + (k % 4) * 9, 0, 7); g.fill(); }
+    gr = g.createLinearGradient(0, B - 10, 0, H); gr.addColorStop(0, '#c48a55'); gr.addColorStop(1, '#8e5a2e'); g.fillStyle = gr; g.beginPath(); g.roundRect(L - 16, B + 1, R - L + 32, 15, 6); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(L - 12, B + 3, R - L + 24, 2);
+    g.save(); g.shadowColor = 'rgba(140,90,40,.32)'; g.shadowBlur = 22; g.shadowOffsetY = 8; g.fillStyle = '#f0d2a8'; g.beginPath(); g.roundRect(L - 6, 108, R - L + 12, B - 108 + 8, 16); g.fill(); g.restore();
+    gr = g.createLinearGradient(L, 0, R, 0); gr.addColorStop(0, 'rgba(255,255,255,.92)'); gr.addColorStop(0.5, 'rgba(255,252,246,.98)'); gr.addColorStop(1, 'rgba(246,232,214,.96)'); g.fillStyle = gr; g.beginPath(); g.roundRect(L, 112, R - L, B - 112, 12); g.fill();
+    gr = g.createLinearGradient(0, B - 120, 0, B); gr.addColorStop(0, 'rgba(240,200,150,0)'); gr.addColorStop(1, 'rgba(240,200,150,.25)'); g.fillStyle = gr; g.fillRect(L, B - 120, R - L, 120);
+    g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.roundRect(L + 6, 122, 6, B - 150, 3); g.fill(); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.roundRect(L + 16, 122, 3, (B - 150) * 0.6, 2); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(R - 14, 140, 4, B - 220, 2); g.fill(); }
+  ctx.drawImage(BGL, 0, 0, W, H);
   ctx.strokeStyle = overT > 0 ? 'rgba(232,83,111,' + (0.4 + Math.sin(tg * 15) * 0.3) + ')' : 'rgba(232,83,111,.25)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L, TOP); ctx.lineTo(R, TOP); ctx.stroke(); ctx.setLineDash([]);
   if (state !== 'over' && cool <= 0 && !hammer) { ctx.strokeStyle = CAR.has(2) ? 'rgba(123,104,200,.55)' : 'rgba(123,104,200,.25)'; ctx.lineWidth = CAR.has(2) ? 2 : 1; ctx.beginPath(); ctx.moveTo(aimX, 110); ctx.lineTo(aimX, B); ctx.stroke(); }
   for (const o of s.b) fruit(ctx, o.k, o.x, o.y, o.r, o.pop);

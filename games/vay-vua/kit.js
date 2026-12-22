@@ -50,7 +50,7 @@ function fit16(cv, W, H, o = {}) {
     app.dataset.lay = lay;
     const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
     const s = Math.min(bw / W, bh / H), VW = ext ? Math.max(W, Math.min(ext[0], bw / s)) : W, VH = ext ? Math.max(H, Math.min(ext[1], bh / s)) : H;
-    const cw = Math.floor(VW * s), chh = Math.floor(VH * s), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = Math.floor(VW * s), chh = Math.floor(VH * s), dpr = Math.min(window.devicePixelRatio || 1, 2);
     const key = [bw, bh, cw, chh, dpr].join(); if (key === last) return; last = key;
     cv.style.width = cw + 'px'; cv.style.height = chh + 'px'; cv.style.left = Math.round((bw - cw) / 2) + 'px'; cv.style.top = Math.round((bh - chh) / 2) + 'px';
     const pw = Math.round(cw * dpr), ph = Math.round(chh * dpr); if (cv.width !== pw) cv.width = pw; if (cv.height !== ph) cv.height = ph;
@@ -143,7 +143,7 @@ export function panel(ctx, x, y, w, h, r, fill) { ctx.fillStyle = fill; ctx.begi
 export function prompt(ctx, W, H, title, sub) {
   ctx.fillStyle = 'rgba(40,32,78,.42)'; ctx.fillRect(0, 0, W, H);
   const pw = Math.min(300, W - 24), x = W / 2 - pw / 2, y = H / 2 - 52;
-  ctx.save(); ctx.shadowColor = 'rgba(30,20,70,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; panel(ctx, x, y, pw, 104, 22, '#fff'); ctx.restore();
+  panel(ctx, x - 3, y + 5, pw + 6, 112, 25, 'rgba(30,20,70,.08)'); panel(ctx, x - 1, y + 4, pw + 2, 107, 23, 'rgba(30,20,70,.14)'); panel(ctx, x, y, pw, 104, 22, '#fff');
   const gr = ctx.createLinearGradient(x, y, x + pw, y); gr.addColorStop(0, '#7b68c8'); gr.addColorStop(1, '#e8536f'); accent(ctx, x, y, pw, 104, 22, gr);
   text(ctx, title, W / 2, H / 2 - 6, 21, '#352d5c', 'center', 900);
   if (sub) text(ctx, sub, W / 2, H / 2 + 24, 13, '#655e85', 'center', 700);
