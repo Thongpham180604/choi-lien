@@ -97,3 +97,20 @@
   .o2 .bubble { top: 50%; left: 100%; margin: 0 0 0 6px; transform: translateY(-50%); }
   .pile { top: 60%; }
 }
+/* [w22] Online: nút phòng ở góc bàn + bảng chờ sẵn sàng */
+.netbtn { position: absolute; left: 10px; top: 10px; z-index: 3; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 2px solid rgba(255,255,255,.7); background: rgba(255,255,255,.82); color: #20443a; font-weight: 900; font-size: .9rem; box-shadow: 0 3px 10px rgba(0,0,0,.12); cursor: pointer; }
+.netbtn b { letter-spacing: .08em; } .netbtn .x { opacity: .55; margin-left: 4px; }
+.opp.human .av { background: linear-gradient(160deg, #fff, #e9fff4); box-shadow: 0 0 0 3px rgba(63,180,122,.45), 0 3px 8px rgba(0,0,0,.15); }
+.netbox { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgba(20,40,32,.28); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); padding: 12px; }
+.netbox[hidden] { display: none; }
+.netbox .nb { width: min(420px, 100%); max-height: 100%; overflow: auto; background: var(--surface, #fff); color: var(--ink, #352d5c); border-radius: 24px; padding: 16px 16px 14px; box-shadow: 0 14px 40px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 10px; }
+.netbox h3 { margin: 0; font-size: 1.25rem; text-align: center; letter-spacing: .02em; }
+.netbox p { margin: -4px 0 0; text-align: center; color: var(--muted); font-size: .85rem; font-weight: 700; }
+.netbox .seats { display: grid; gap: 6px; }
+.netbox .ns { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 14px; background: var(--surface-2, #f1edf9); font-weight: 800; }
+.netbox .ns.mine { outline: 2px solid var(--primary, #6c58bf); }
+.netbox .ns .av { font-size: 1.5rem; width: 34px; text-align: center; }
+.netbox .ns .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.netbox .ns .st { font-size: .8rem; color: var(--muted); } .netbox .ns.ok .st { color: #2f9e6a; }
+.netbox .ns .sc { font-size: .85rem; min-width: 34px; text-align: right; }
+.netbox .tool { width: 100%; }

@@ -7,29 +7,34 @@ const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a
 const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
 export const COLS = ['#7b68c8', '#e8536f'];
 export function turns(cfg) {
-  const C = cfg.wide ? wideCanvas(cfg.W, cfg.H, cfg.wide, (w) => { pendW = w; if (g && state === 'ready') reset(); }) : canvas(cfg.W, cfg.H), P = particles(), H = cfg.H, mode0 = cfg.aimMode || 'pull';
+  const C = cfg.wide ? wideCanvas(cfg.W, cfg.H, cfg.wide, (w) => { devW = w; if (net()) return; pendW = w; if (g && state === 'ready') reset(); }) : canvas(cfg.W, cfg.H), P = particles(), H = cfg.H, mode0 = cfg.aimMode || 'pull';
+  let devW = cfg.W; // [w22] chiều rộng sân mà màn hình máy này muốn (chế độ Online dùng chiều rộng chung do chủ phòng chốt)
   let W = cfg.W, pendW = W, OX = 0, SIDE = null; // [w20] sân co giãn: W là chiều rộng sân hiện tại (thẻ/bảng điểm tự canh giữa theo W)
   // cfg.center: bàn/sân cố định giữ nguyên ở giữa, hai bên màn hình rộng được nối dài bằng nền của chính sân (kéo giãn mép + tối dần) hoặc cfg.side(ctx, x0, w, H, g, t)
   function setFW() { if (!cfg.wide || pendW === W + 2 * OX) return; if (cfg.center) { OX = (pendW - W) / 2; SIDE = null; C.setW(pendW); return; } W = pendW; C.setW(W); if (cfg.resize) cfg.resize(W, api); }
   // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
   { let told = false; const tip = () => { if (told || cfg.wide || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
     setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
-  const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['tour', 'Giải đấu', 'Tournament'], ['duo', '2 người', '2 players']];
-  let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
+  const MODES = (cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['tour', 'Giải đấu', 'Tournament'], ['duo', '2 người', '2 players']]).slice();
+  // [w22] Online – mỗi người một máy (Hub.net: mã phòng / link mời). Người ngắm gửi cú đánh; máy người đánh tự mô phỏng rồi gửi ảnh chụp trạng thái → hai bên không bao giờ lệch vật lý.
+  const NETOK = !!(Hub.net && Hub.net.supported); if (NETOK) MODES.push(['net', '🌐 Online', '🌐 Online']);
+  let NET = null, netK = 0, rdy = [0, 0], wantW = [0, 0], netSc = [0, 0], netAim = null, netHold = false, pendRes = null, pendT = 0, applying = false, oppGone = false, aimSentT = 0, aimSent = '', dirty = false, holdSent = false;
+  const net = () => mode === 'net' && !!NET, me = () => (NET ? NET.me : 0);
+  let mode = Hub.get('mode', MODES[0][0]); if (mode === 'net' || !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', cur = 0, tg = 0, bannerT = 0, msg = '', sub = '', banner = 0, startedOnce = false, aiT = 0, aiFrom = null, aiTo = null, nextP = 0, holding = false, ptrHeld = false, drag = null, aim = {};
   let lv = Hub.get('lv', 1);
   // [w21] Giải đấu 5 trận (máy bậc 3 → 5 → 7 → 9 → chung kết 10 chính xác hơn nữa, thua là bị loại) + đồng hồ ngắm khi đấu máy bậc cao (hết giờ tự ném/đánh)
   const TOUR = [3, 5, 7, 9, 10]; let tour = Math.min(4, Hub.get('tourSt', 0) | 0), clk = 0, clk0 = 0, clkS = 0; const lvNow = () => (mode === 'tour' ? TOUR[tour] : lv);
-  const shotLimit = () => (!cpu() || cfg.noClock ? 0 : mode === 'tour' && tour >= 4 ? 10 : lvNow() >= 9 ? 12 : lvNow() >= 6 ? 16 : lvNow() >= 3 ? 25 : 0);
+  const shotLimit = () => (net() ? (cfg.noClock ? 0 : 30) : !cpu() || cfg.noClock ? 0 : mode === 'tour' && tour >= 4 ? 10 : lvNow() >= 9 ? 12 : lvNow() >= 6 ? 16 : lvNow() >= 3 ? 25 : 0);
   const rk = () => T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
-  const cpu = () => mode !== 'duo', human = () => !cpu() || cur === 0;
-  const name = (i) => (cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1));
-  const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter'].includes(c)) return begin(); if (state === 'aim' && human() && ['Space', 'Enter'].includes(c)) fire(); if (cfg.key) cfg.key(c, g, api); });
+  const cpu = () => mode !== 'duo' && mode !== 'net', human = () => (net() ? state === 'fly' || state === 'settle' || state === 'wait' || cur === NET.me : !cpu() || cur === 0);
+  const name = (i) => (net() ? (i === NET.me ? T('Bạn', 'You') : String(NET.names[i] || T('Đối thủ', 'Opponent')).slice(0, 14)) : cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1));
+  const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter'].includes(c)) return begin(); if (state === 'aim' && human() && ['Space', 'Enter'].includes(c)) fire(); if (cfg.key) { cfg.key(c, g, api); if (state === 'aim' && human()) dirty = true; } });
   const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * (W + 2 * OX) - OX, y: (e.clientY - r.top) / r.height * H }; };
   const lift = (e) => (e.pointerType === 'touch' ? (cfg.touchLift ?? 46) : 0);
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') return begin(); ptrHeld = true; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
     if (state !== 'aim' || !human()) return; const p = at(e);
-    if (cfg.tapAt && cfg.tapAt(p.x, p.y, g, api)) return;
+    if (cfg.tapAt && cfg.tapAt(p.x, p.y, g, api)) { dirty = true; return; }
     if (mode0 === 'point') { drag = { pt: true }; aim.x = p.x; aim.y = p.y - lift(e); clampAim(); } else drag = { x0: p.x, y0: p.y, on: false }; });
   C.cv.addEventListener('pointermove', (e) => { if (!drag || state !== 'aim') return; const p = at(e);
     if (mode0 === 'point') { aim.x = p.x; aim.y = p.y - lift(e); clampAim(); return; }
@@ -37,14 +42,17 @@ export function turns(cfg) {
   const up = () => { ptrHeld = false; if (!drag) return; const d = drag; drag = null; if (state !== 'aim' || !human()) return; if (mode0 === 'point' || (d.on && aim.pow > 0.06)) fire(); };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', () => { ptrHeld = false; drag = null; });
   function clampAim() { if (cfg.clamp) cfg.clamp(aim, g, cur, api); }
-  function reset() { setFW(); g = cfg.init(mode, api); state = 'ready'; tg = 0; cur = 0; P.clear(); msg = ''; drag = null; }
-  function begin() { if (state !== 'ready') return; if (!startedOnce) { startedOnce = true; Hub.started(); } startTurn(cfg.first ? cfg.first(g) : 0); }
-  function startTurn(i) { cur = i; state = 'aim'; clk = clk0 = human() ? shotLimit() : 0; clkS = Math.ceil(clk); aim = Object.assign({}, cfg.aim0 ? cfg.aim0(g, i, api) : { ang: -Math.PI / 2, pow: 0.5 }); clampAim(); if (cfg.start) cfg.start(g, i, api); aiT = 0; aiTo = null; Hub.sound.tone(i ? 460 : 560, 0.06, 'sine', 0.08); }
-  function fire() { if (state !== 'aim') return; state = 'fly'; drag = null; cfg.fire(g, cur, Object.assign({}, aim), api); }
-  function next(i, m, s) { if (state === 'over') return; nextP = i; if (m) { state = 'msg'; msg = m; sub = s || ''; banner = cfg.bannerTime || 1.3; bannerT = 0; } else startTurn(i); }
-  function end(w, lines) { if (state === 'over') return; state = 'over'; msg = w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'); banner = 99; bannerT = 0; setTimeout(() => finish(w, lines || []), 1100); Hub.sound.play(w < 0 ? 'click' : cpu() && w === 1 ? 'lose' : 'bonus'); }
+  function reset() { if (net()) { if (oppGone) { leaveNet(); mode = MODES[0][0]; drawSeg(mode); } else { if (state !== 'ready' && state !== 'over') { NET.send({ t: 'quit' }); netSc[1 - NET.me]++; Hub.toast(T('Bạn đã bỏ cuộc trận này', 'You resigned this match')); } pendRes = null; } }
+    setFW(); g = cfg.init(mode, api); state = 'ready'; tg = 0; cur = 0; P.clear(); msg = ''; drag = null; }
+  function begin() { if (state !== 'ready') return; if (net()) return oppGone ? reset() : netReady(); if (!startedOnce) { startedOnce = true; Hub.started(); } startTurn(cfg.first ? cfg.first(g) : 0); }
+  function startTurn(i) { cur = i; state = 'aim'; netAim = null; pendRes = null; clk = clk0 = human() || net() ? shotLimit() : 0; clkS = Math.ceil(clk); aim = Object.assign({}, cfg.aim0 ? cfg.aim0(g, i, api) : { ang: -Math.PI / 2, pow: 0.5 }); clampAim(); if (cfg.start) cfg.start(g, i, api); aiT = 0; aiTo = null; Hub.sound.tone(i ? 460 : 560, 0.06, 'sine', 0.08);
+    if (net() && i === NET.me && !applying) { NET.send({ t: 'ts', i, g: snap(g) }); aimSent = ''; dirty = false; } }
+  function fire() { if (state !== 'aim') return; if (net() && cur === NET.me) { NET.send({ t: 'shot', i: cur, a: aim, g: snap(g) }); holdSent = false; } state = 'fly'; drag = null; cfg.fire(g, cur, Object.assign({}, aim), api); }
+  function next(i, m, s) { if (state === 'over') return; if (net() && !applying && state === 'settle') NET.send({ t: 'res', r: { k: 'n', i, m, s }, g: snap(g) }); nextP = i; if (m) { state = 'msg'; msg = m; sub = s || ''; banner = cfg.bannerTime || 1.3; bannerT = 0; } else startTurn(i); }
+  function end(w, lines) { if (state === 'over') return; if (net() && !applying && state === 'settle') NET.send({ t: 'res', r: { k: 'e', w, l: lines || [] }, g: snap(g) }); state = 'over'; msg = w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'); banner = 99; bannerT = 0; setTimeout(() => finish(w, lines || []), 1100); Hub.sound.play(w < 0 ? 'click' : (cpu() && w === 1) || (net() && w !== NET.me) ? 'lose' : 'bonus'); }
   function finish(w, lines) {
     let promoted = false; // [w19] thắng máy & lên bậc → nút "Bậc tiếp" trên thẻ kết thúc
+    if (net() || mode === 'net') return netFinish(w, lines);
     const won = w >= 0 && (!cpu() || w === 0); if (cfg.onEnd) cfg.onEnd(w, mode, g, api);
     if (mode === 'tour') { const st = tour, champ = won && st >= 4; Hub.sound.play(won ? 'win' : 'lose');
       if (won && !champ) { tour = st + 1; Hub.set('tourSt', tour); } else { tour = 0; Hub.set('tourSt', 0); }
@@ -61,17 +69,20 @@ export function turns(cfg) {
   }
   function update(dt) {
     tg += dt; bannerT += dt; P.update(dt); holding = ptrHeld || held.has('Space') || held.has('Enter');
+    if (net()) { netTick(dt); if (cur !== NET.me) holding = netHold; }
     if (state === 'aim') {
+      if (net() && !human() && clk0 > 0) clk = Math.max(0, clk - dt);
       if (human() && clk0 > 0 && !Hub.paused) { clk -= dt; const sN = Math.ceil(clk); if (sN < clkS) { clkS = sN; if (sN <= 4 && sN > 0) Hub.sound.tone(700, 0.05, 'square', 0.06); }
         if (clk <= 0) { clk0 = 0; drag = null; if (mode0 !== 'point' && !(aim.pow > 0.06)) aim.pow = 0.35; Hub.sound.tone(220, 0.12, 'sawtooth', 0.07); P.text(W / 2, H / 2 - 40, T('Hết giờ ngắm!', 'Shot clock!'), '#e8536f'); fire(); return; } }
       if (human()) { const k = (a, b) => (held.has(a) || held.has(b) ? 1 : 0); const ax = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), ay = k('ArrowDown', 'KeyS') - k('ArrowUp', 'KeyW');
         if (ax || ay) { if (mode0 === 'point') { aim.x += ax * dt * (cfg.keySpeed || 160); aim.y += ay * dt * (cfg.keySpeed || 160); } else { aim.ang += ax * dt * (cfg.angSpeed || 1.1); aim.pow = Math.max(0.05, Math.min(1, aim.pow - ay * dt * 0.7)); } clampAim(); } }
+      else if (net()) { if (netAim) for (const key of Object.keys(netAim)) if (typeof netAim[key] === 'number') { const a0 = aim[key]; aim[key] = typeof a0 === 'number' ? a0 + (netAim[key] - a0) * Math.min(1, dt * 14) : netAim[key]; } }
       else { aiT += dt; if (!aiTo && aiT > (cfg.aiWait || 0.55)) { const best = cfg.ai(g, cur, api); const e = cfg.aiErr ? cfg.aiErr(g, api) : {}; const k = Math.max(0.12, 1.5 - lvNow() * 0.135) * (mode === 'tour' && tour >= 4 ? 0.7 : 1); aiTo = Object.assign({}, best);
           for (const key of Object.keys(e)) if (typeof aiTo[key] === 'number') aiTo[key] += gauss() * e[key] * k; if (aiTo.pow != null) aiTo.pow = Math.max(0.05, Math.min(1, aiTo.pow)); aiFrom = Object.assign({}, aim); aiT = 0; }
         if (aiTo) { const u = Math.min(1, aiT / 0.7), s = u * u * (3 - 2 * u); for (const key of Object.keys(aiTo)) if (typeof aiTo[key] === 'number' && typeof aiFrom[key] === 'number') aim[key] = aiFrom[key] + (aiTo[key] - aiFrom[key]) * s; if (u >= 1 && aiT > 0.95) { Object.assign(aim, aiTo); fire(); } } }
       if (cfg.aimTick) cfg.aimTick(dt, g, cur, api);
     }
-    if (state === 'fly') { if (cfg.update(dt, g, api)) { state = 'settle'; cfg.settle(g, cur, api); } }
+    if (state === 'fly') { if (cfg.update(dt, g, api)) { if (net() && cur !== NET.me) { state = 'wait'; if (pendRes) applyRes(pendRes); } else { state = 'settle'; cfg.settle(g, cur, api); } } }
     else if (cfg.idle) cfg.idle(dt, g, api);
     if (state === 'msg') { banner -= dt; if (banner <= 0) startTurn(nextP); }
   }
@@ -102,10 +113,11 @@ export function turns(cfg) {
         if (on) { ctx.fillStyle = COLS[i]; ctx.globalAlpha = 0.14 + Math.sin(tg * 5) * 0.05; ctx.beginPath(); ctx.roundRect(x0, 4, tw + 22, 22, 11); ctx.fill(); ctx.globalAlpha = 1; }
         ctx.fillStyle = COLS[i]; ctx.beginPath(); ctx.arc(x0 + 10, 15, on ? 4.5 : 3.5, 0, 7); ctx.fill(); ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.fillText(lbls[i], x0 + 18, 20); }
       if (st) { const mw = W - 12 - 2 * (Math.max(nw[0], nw[1]) * fs / 13 + 28); ctx.font = '800 ' + Math.max(8, Math.min(11.5, 11.5 * mw / Math.max(sw, 1))).toFixed(1) + 'px ' + FONT; ctx.fillStyle = '#655e85'; ctx.textAlign = 'center'; ctx.fillText(st, W / 2, 19.5); } }
-    if (state === 'aim' && human() && clk0 > 0) { const fr = Math.max(0, clk / clk0), warn = clk < 4.5, sx = W / 2 - 46, sy = cfg.noHud ? 8 : 38; ctx.fillStyle = 'rgba(30,24,60,.55)'; ctx.beginPath(); ctx.roundRect(sx, sy, 92, 22, 11); ctx.fill(); ctx.fillStyle = warn ? '#ff6b86' : fr > 0.5 ? '#6fd39b' : '#f2c14e'; ctx.beginPath(); ctx.roundRect(sx + 3, sy + 16, 86 * fr, 3, 1.5); ctx.fill();
+    if (state === 'aim' && (human() || net()) && clk0 > 0) { const fr = Math.max(0, clk / clk0), warn = clk < 4.5, sx = W / 2 - 46, sy = cfg.noHud ? 8 : 38; ctx.fillStyle = 'rgba(30,24,60,.55)'; ctx.beginPath(); ctx.roundRect(sx, sy, 92, 22, 11); ctx.fill(); ctx.fillStyle = warn ? '#ff6b86' : fr > 0.5 ? '#6fd39b' : '#f2c14e'; ctx.beginPath(); ctx.roundRect(sx + 3, sy + 16, 86 * fr, 3, 1.5); ctx.fill();
       ctx.save(); ctx.translate(W / 2, sy + 13); if (warn) { const k = 1 + Math.sin(tg * 12) * 0.08; ctx.scale(k, k); } text(ctx, '⏱ ' + Math.ceil(clk) + 's', 0, 0, 12.5, '#fff', 'center', 900); ctx.restore(); }
-    if (state === 'ready') card();
+    if (state === 'ready') { if (net()) netCard(); else card(); }
     else if (state === 'msg' || state === 'over') big(msg, sub || (state === 'msg' ? T('Tiếp theo: ', 'Next: ') + name(nextP) : ''));
+    else if (net() && (state === 'aim' || state === 'wait') && cur !== NET.me) { const ctx2 = C.ctx, s2 = state === 'wait' ? T('Đang nhận kết quả…', 'Syncing result…') : T('Lượt của ', 'Turn: ') + name(cur) + T(' – đang ngắm…', ' – aiming…'); ctx2.font = '800 12px ' + FONT; const tw = ctx2.measureText(s2).width + 26; ctx2.fillStyle = 'rgba(30,24,60,.62)'; ctx2.beginPath(); ctx2.roundRect(W / 2 - tw / 2, H - 30, tw, 22, 11); ctx2.fill(); text(ctx2, s2, W / 2, H - 15, 12, '#fff', 'center', 800); }
     else if (state === 'aim' && human() && cfg.aimHint !== false && !drag && tg % 6 < 3 && g.shots0 !== false) text(ctx, mode0 === 'point' ? T('Rê/chạm để ngắm · thả tay (hoặc Space) để ném', 'Drag to aim · release (or Space) to throw') : T('Kéo lùi để ngắm & lấy lực · thả tay (hoặc Space)', 'Pull back to aim & power · release (or Space)'), W / 2, H - 10, 11, '#655e85', 'center', 700);
     if (OX) ctx.restore();
   }
@@ -115,9 +127,75 @@ export function turns(cfg) {
     if (!SIDE) { const a = ctx.createLinearGradient(-OX, 0, 0, 0); a.addColorStop(0, 'rgba(20,14,40,.55)'); a.addColorStop(0.75, 'rgba(20,14,40,.18)'); a.addColorStop(1, 'rgba(20,14,40,0)'); const b = ctx.createLinearGradient(W, 0, W + OX, 0); b.addColorStop(0, 'rgba(20,14,40,0)'); b.addColorStop(0.25, 'rgba(20,14,40,.18)'); b.addColorStop(1, 'rgba(20,14,40,.55)'); SIDE = [a, b]; }
     ctx.fillStyle = SIDE[0]; ctx.fillRect(-OX, 0, OX, H); ctx.fillStyle = SIDE[1]; ctx.fillRect(W, 0, OX, H);
     ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-2, 0, 2, H); ctx.fillRect(W, 0, 2, H); }
-  const api = { get lv() { return lvNow(); }, get tour() { return tour; }, get clock() { return clk; }, set clock(v) { clk = v; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, get W() { return W; }, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; } };
-  seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+  const api = { get lv() { return lvNow(); }, get tour() { return tour; }, get clock() { return clk; }, set clock(v) { clk = v; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, get W() { return W; }, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; }, get net() { return NET; }, get netSc() { return netSc; }, get rdy() { return rdy; }, enterNet: (r) => enterNet(r), snap: (o) => snap(o), unsnap: (o) => unsnap(o) };
+  const drawSeg = seg(MODES, mode, (m) => { if (m === 'net') return goNet(); if (NET) leaveNet(); mode = m; Hub.set('mode', m); reset(); }) || (() => {});
   Hub.on('restart', reset);
+  // ———— [w22] Online (Hub.net) ————
+  // Ảnh chụp trạng thái g: giữ nguyên tham chiếu dùng chung trong g, mảng có thuộc tính phụ, mảng kiểu (làm tròn 3 số lẻ); bỏ hàm/canvas/ảnh.
+  function snap(o) { const cnt = new Map(); (function walk(v) { if (!v || typeof v !== 'object' || ArrayBuffer.isView(v)) return; const c = cnt.get(v) || 0; cnt.set(v, c + 1); if (!c) for (const k of Object.keys(v)) walk(v[k]); })(o);
+    const ids = new Map(); let n = 0;
+    const E = (v) => { if (typeof v === 'number') return Number.isFinite(v) ? v : { $n: String(v) }; if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+      if (ArrayBuffer.isView(v)) return { $t: v.constructor.name, d: Array.from(v, (x) => Math.round(x * 1000) / 1000) };
+      if (!Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null) return undefined;
+      if (ids.has(v)) return { $r: ids.get(v) }; let id = null; if (cnt.get(v) > 1) { id = n++; ids.set(v, id); }
+      let out; if (Array.isArray(v)) { out = v.map((x) => { const e = E(x); return e === undefined ? null : e; }); const ex = Object.keys(v).filter((k) => !/^\d+$/.test(k)); if (ex.length) { const p = {}; for (const k of ex) { const e = E(v[k]); if (e !== undefined) p[k] = e; } out = { $a: out, p }; } }
+      else { out = {}; for (const k of Object.keys(v)) { const e = E(v[k]); if (e !== undefined) out[k] = e; } }
+      return id === null ? out : { $i: id, v: out }; };
+    return E(o); }
+  function unsnap(x) { const refs = []; const D = (v) => { if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return v.map(D);
+      if ('$r' in v) return refs[v.$r]; if ('$n' in v) return Number(v.$n); if ('$t' in v) { const K = globalThis[v.$t]; return K ? new K(v.d) : v.d; }
+      if ('$i' in v) { const inner = v.v, tgt = Array.isArray(inner) || (inner && inner.$a) ? [] : {}; refs[v.$i] = tgt; fill(tgt, inner); return tgt; }
+      const t = '$a' in v ? [] : {}; fill(t, v); return t; };
+    const fill = (t, v) => { if (Array.isArray(v)) { for (const e of v) t.push(D(e)); return; } if ('$a' in v) { for (const e of v.$a) t.push(D(e)); for (const k of Object.keys(v.p)) t[k] = D(v.p[k]); return; } for (const k of Object.keys(v)) t[k] = D(v[k]); };
+    return D(x); }
+  function loadG(x) { if (!x || !g) return; const o = unsnap(x); for (const k of Object.keys(g)) delete g[k]; Object.assign(g, o); if (cfg.netLoad) cfg.netLoad(g, api); }
+  function applyRes(d) { pendRes = null; if (state === 'over') return; loadG(d.g); applying = true; try { const r = d.r; if (r.k === 'n') { if (state === 'ready') state = 'wait'; next(r.i, r.m, r.s); } else end(r.w, r.l); } finally { applying = false; } }
+  function netTick(dt) { if (pendRes && (pendT += dt) > 2.5) applyRes(pendRes);
+    if (state === 'aim' && cur === NET.me) { aimSentT += dt; if (aimSentT > 0.1) { aimSentT = 0; const a = JSON.stringify(aim); if (a !== aimSent || dirty) { aimSent = a; NET.send(dirty ? { t: 'aim', a: aim, g: snap(g) } : { t: 'aim', a: aim }); dirty = false; } } }
+    if (state === 'fly' && cur === NET.me && holding !== holdSent) { holdSent = holding; NET.send({ t: 'hold', v: holding }); } }
+  function netReady() { const i = NET.me; if (rdy[i]) return; rdy[i] = 1; wantW[i] = devW; NET.send({ t: 'again', w: devW }); Hub.sound.play('click'); hostTry(); }
+  function hostTry() { if (!NET.isHost || state !== 'ready' || !rdy[0] || !rdy[1]) return; netK++;
+    if (cfg.wide && !cfg.center) { pendW = Math.max(cfg.W, Math.min(wantW[0] || devW, wantW[1] || devW)); setFW(); }
+    g = cfg.init(mode, api); const first = cfg.first ? cfg.first(g) : (netK - 1) % 2;
+    NET.send({ t: 'begin', k: netK, W: W, first, g: snap(g) }); go(first); }
+  function go(first) { rdy = [0, 0]; tg = 0; P.clear(); if (!startedOnce) { startedOnce = true; Hub.started(); } startTurn(first); }
+  function onMsg(d, from) { if (!d || !net()) return; const t = d.t;
+    if (t === 'again') { rdy[from] = 1; wantW[from] = d.w || cfg.W; hostTry(); return; }
+    if (t === 'aim') { if (state === 'aim' && cur === from) { netAim = d.a; if (d.g) loadG(d.g); } return; }
+    if (t === 'hold') { netHold = !!d.v; return; }
+    if (t === 'res') { if (state === 'fly' && cur === from) { pendRes = d; pendT = 0; } else applyRes(d); return; }
+    if (pendRes) applyRes(pendRes);
+    if (t === 'begin') { netK = d.k; if (cfg.wide && !cfg.center) { pendW = d.W; setFW(); } g = cfg.init(mode, api); loadG(d.g); state = 'ready'; go(d.first); }
+    else if (t === 'ts' || t === 'sync') { if (state === 'over' || state === 'ready') return; if (state !== 'aim' || cur !== d.i) { applying = true; try { startTurn(d.i); } finally { applying = false; } } loadG(d.g); }
+    else if (t === 'shot') { if (state === 'over' || state === 'ready') return; if (state !== 'aim' || cur !== d.i) { applying = true; try { startTurn(d.i); } finally { applying = false; } } loadG(d.g); aim = Object.assign({}, d.a); netAim = null; netHold = false; state = 'fly'; drag = null; cfg.fire(g, cur, Object.assign({}, aim), api); }
+    else if (t === 'quit') { if (state !== 'over' && state !== 'ready') { applying = true; try { end(NET.me, [T('Đối thủ đã bỏ cuộc', 'Your opponent resigned')]); } finally { applying = false; } } } }
+  function onLeave() { if (!NET) return; oppGone = true;
+    if (state !== 'over' && state !== 'ready') { applying = true; try { end(NET.me, [T('Đối thủ đã rời phòng – bạn thắng!', 'Your opponent left – you win!')]); } finally { applying = false; } } }
+  function onBack() { if (!net()) return; if (state === 'ready' && rdy[NET.me]) NET.send({ t: 'again', w: devW }); else if (state === 'aim' && cur === NET.me) NET.send({ t: 'sync', i: cur, g: snap(g) }); }
+  function onClose() { if (NET && !oppGone) { oppGone = true; if (state !== 'over' && state !== 'ready') { applying = true; try { end(-1, [T('Mất kết nối phòng chơi', 'Connection to the room was lost')]); } finally { applying = false; } } } }
+  function enterNet(r) { if (!r) return; if (NET && NET !== r) leaveNet(); if (NET === r) return; NET = r; mode = 'net'; drawSeg('net'); netK = 0; rdy = [0, 0]; wantW = [0, 0]; netSc = [0, 0]; oppGone = false; pendRes = null;
+    r.on('msg', onMsg); r.on('leave', onLeave); r.on('back', onBack); r.on('close', onClose); state = 'ready'; reset();
+    Hub.toast(T('Đã vào phòng ', 'Joined room ') + r.code + ' · ' + T('chạm để sẵn sàng', 'tap when ready')); }
+  function leaveNet() { const r = NET; if (!r) return; NET = null; for (const [k, f] of [['msg', onMsg], ['leave', onLeave], ['back', onBack], ['close', onClose]]) try { r.off(k, f); } catch (e) { /* */ } try { r.close(); } catch (e) { /* */ } pendW = devW; }
+  function goNet() { drawSeg(mode); if (!NETOK || !Hub.net.lobby) return; const nm = Hub.meta && Hub.meta.name ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : '';
+    Hub.net.lobby({ min: 2, max: 2, title: nm, mode: 'net' }).then((r) => { if (r) enterNet(r); else drawSeg(mode); }, () => drawSeg(mode)); }
+  function netFinish(w, lines) { const meI = NET ? NET.me : 0, won = w >= 0 && w === meI; if (w >= 0) netSc[w]++; if (cfg.onEnd) cfg.onEnd(w, 'duo', g, api);
+    const tot = won ? Hub.get('netWins', 0) + 1 : Hub.get('netWins', 0); if (won) Hub.set('netWins', tot); Hub.sound.play(won ? 'win' : 'lose');
+    const ln = (lines || []).slice(); ln.push(T('Tỉ số phòng: ', 'Room score: ') + name(meI) + ' ' + netSc[meI] + ' – ' + netSc[1 - meI] + ' ' + name(1 - meI)); if (oppGone) ln.push(T('Đối thủ đã rời phòng – chơi lại để về chế độ đấu máy', 'Opponent left – play again to return to vs CPU'));
+    Hub.gameOver({ score: won ? tot : undefined, mode: 'net', won, title: won ? T('Bạn thắng!', 'You win!') : w < 0 ? T('Hòa!', 'Draw!') : name(w) + T(' thắng!', ' wins!'), lines: ln, delay: 200, format: (v) => v + T(' trận thắng online', ' online wins') }); }
+  function netCard() { const ctx = C.ctx, a = Math.min(1, tg * 3), o = 1 - NET.me; ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(30,24,60,.42)'; ctx.fillRect(-OX, 0, W + 2 * OX, H);
+    const cw = Math.min(310, W - 30), ch = 236, x = (W - cw) / 2, y = H / 2 - ch / 2; ctx.shadowColor = 'rgba(20,14,48,.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; ctx.fillStyle = '#fffdf9'; ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 22); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    const hd = ctx.createLinearGradient(x, y, x + cw, y); hd.addColorStop(0, '#2f9e8f'); hd.addColorStop(1, '#6c58bf'); ctx.fillStyle = hd; ctx.beginPath(); ctx.roundRect(x, y, cw, 52, [22, 22, 0, 0]); ctx.fill();
+    text(ctx, '🌐 Online · ' + T('Phòng ', 'Room ') + NET.code, W / 2, y + 33, 18, '#fff', 'center', 900);
+    for (const i of [NET.me, o]) { const left = i === NET.me, cx = left ? x + cw * 0.27 : x + cw * 0.73, cy = y + 92; ctx.fillStyle = COLS[i]; ctx.beginPath(); ctx.arc(cx, cy, 17, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(cx - 5, cy - 6, 6, 0, 7); ctx.fill();
+      if (rdy[i]) { ctx.fillStyle = '#3fb47a'; ctx.beginPath(); ctx.arc(cx + 13, cy + 12, 8, 0, 7); ctx.fill(); text(ctx, '✓', cx + 13, cy + 16.5, 11, '#fff', 'center', 900); }
+      text(ctx, name(i), cx, cy + 34, 13, '#352d5c', 'center', 900); }
+    text(ctx, netSc[NET.me] + ' – ' + netSc[o], W / 2, y + 98, 22, '#352d5c', 'center', 900);
+    const st = oppGone ? T('Đối thủ đã rời phòng', 'Your opponent left') : rdy[NET.me] ? (rdy[o] ? T('Bắt đầu!', 'Starting!') : T('Đang chờ đối thủ sẵn sàng…', 'Waiting for your opponent…')) : rdy[o] ? T('Đối thủ đã sẵn sàng!', 'Your opponent is ready!') : T('Hai bạn cùng chạm để bắt đầu', 'Both players tap to start');
+    text(ctx, st, W / 2, y + 152, 12, oppGone ? '#e8536f' : '#655e85', 'center', 800);
+    const wait = rdy[NET.me] && !oppGone, p = wait ? 1 : 1 + Math.sin(tg * 4) * 0.035; ctx.translate(W / 2, y + ch - 34); ctx.scale(p, p); const bg = ctx.createLinearGradient(0, -21, 0, 21); bg.addColorStop(0, wait ? '#b9b3cf' : '#ff7a93'); bg.addColorStop(1, wait ? '#9a93b5' : '#e8536f'); ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-108, -21, 216, 42, 21); ctx.fill();
+    const lb = oppGone ? T('Về chế độ đấu máy', 'Back to vs CPU') : wait ? T('Đang chờ', 'Waiting') + '.'.repeat(1 + ((tg * 2) | 0) % 3) : Hub.isTouch ? T('Chạm để sẵn sàng', 'Tap when ready') : T('Nhấn để sẵn sàng', 'Click when ready'); text(ctx, lb, 0, 5.5, 15, '#fff', 'center', 900); ctx.restore(); }
+  if (NETOK) { Hub.on('netjoin', enterNet); if (Hub.net.room) setTimeout(() => enterNet(Hub.net.room), 0); }
   if (cfg.wide) C.fit(true);
   reset(); Hub.loop(update, render, 120).start();
   window.__t = api; return api;

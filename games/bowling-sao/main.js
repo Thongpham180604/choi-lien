@@ -16,9 +16,16 @@ const curBall = () => BALLS.find((b) => b.id === P.ball) || BALLS[0];
 const curTheme = () => THEMES.find((t) => t.id === P.theme) || THEMES[0];
 // ---------- trạng thái ----------
 let mode = 'menu', G = null;
+// [w22] Online – 2–4 người, mỗi người một máy, lần lượt từng frame. Người ném tự mô phỏng rồi gửi {t:'thr'} (thông số cú ném) và {t:'res'} (ki còn đứng) –
+// máy khác diễn lại cú ném rồi lấy đúng kết quả của người ném, nên bảng điểm luôn khớp. Ai rời phòng thì máy (của ghế người thấp nhất còn lại) ném thay.
+const NETOK = !!(Hub.net && Hub.net.supported), NCOL = ['#ff4d6d', '#3fa9ff', '#ffd23f', '#2fd07a'];
+let NET = null, ME = 0, nK = 0, nRdy = new Set(), nGone = new Set(), nBall = {}, nWins = [0, 0, 0, 0], shotK = 0, nQ = {};
+const nRunner = () => { if (!NET) return 0; for (let q = 0; q < NET.n; q++) if (!nGone.has(q)) return q; return ME; };
+const mineP = (p) => !NET || !G || G.kind !== 'net' || (p.human ? p.seat === ME : nRunner() === ME);
 function newGame(kind, opt = {}) {
   const players = [];
-  if (kind === 'party') for (let i = 0; i < opt.np; i++) players.push({ name: T('Người ', 'Player ') + (i + 1), human: true, rolls: [], col: ['#ff4d6d', '#3fa9ff', '#ffd23f', '#2fd07a'][i], ball: i ? BALLS[i % BALLS.length] : curBall() });
+  if (kind === 'net') for (let i = 0; i < NET.n; i++) players.push({ name: i === ME ? T('Bạn', 'You') : String(NET.names[i] || T('Người ', 'Player ') + (i + 1)).slice(0, 12), human: !nGone.has(i), seat: i, sk: 0.75, avatar: nGone.has(i) ? '🤖' : '', rolls: [], col: NCOL[i], ball: BALLS.find((b) => b.id === nBall[i]) || BALLS[0] });
+  else if (kind === 'party') for (let i = 0; i < opt.np; i++) players.push({ name: T('Người ', 'Player ') + (i + 1), human: true, rolls: [], col: ['#ff4d6d', '#3fa9ff', '#ffd23f', '#2fd07a'][i], ball: i ? BALLS[i % BALLS.length] : curBall() });
   else players.push({ name: T('Bạn', 'You'), human: true, rolls: [], col: '#ffd23f', ball: curBall() });
   if (kind === 'career') { const o = OPP[opt.lvl]; players.push({ name: T(o.name, o.name_en), human: false, rolls: [], col: '#ff8a5a', sk: Math.min(0.99, o.sk * (1 + (DF.d.ai - 1) * 2.2)), avatar: o.avatar, ball: BALLS[Math.min(4, Math.floor(opt.lvl * 0.7))] }); }
   return { kind, lvl: opt.lvl || 0, players, pi: 0, phase: 'pos', x0: 0, spin: 0, aim: 0, aimT: 0, pow: 0, powT: 0, ball: null, pins: newRack(), t: 0, waitT: 0, camZ: -3.4, camH: 1.25, chal: kind === 'strike' || kind === 'spare' ? { i: 0, n: 10, hits: 0, sets: kind === 'spare' ? shuffle(SPARES.slice()).slice(0, 10) : null } : null, msg: null, path: null, swipe: null, standBefore: 10 };
@@ -38,6 +45,7 @@ function prepTurn() {
   const p = cur(); G.x0 = p.lastX != null ? p.lastX : 0.2; G.spin = p.lastSpin != null ? p.lastSpin : -0.5;
   G.standBefore = standing(G.pins).length;
   if (!p.human) { G.phase = 'ai'; G.aiT = 0.9; }
+  if (G.kind === 'net' && !mineP(p)) G.phase = 'ai';
   updateTouch();
 }
 // ---------- nhập liệu ----------
@@ -47,12 +55,12 @@ function buildTouch() {
   touchEl.hidden = false;
   touchEl.innerHTML = '<div class="spinbox"><button data-sp="-1" aria-label="Xoáy trái">↶</button><span id="spinLab"></span><button data-sp="1" aria-label="Xoáy phải">↷</button></div>';
 }
-function updateTouch() { const l = $('spinLab'); if (l) l.textContent = spinLabel(); if (!touchEl.hidden) touchEl.style.visibility = G && G.phase === 'pos' && cur().human ? 'visible' : 'hidden'; }
+function updateTouch() { const l = $('spinLab'); if (l) l.textContent = spinLabel(); if (!touchEl.hidden) touchEl.style.visibility = G && G.phase === 'pos' && cur().human && mineP(cur()) ? 'visible' : 'hidden'; }
 const spinLabel = () => { const s = Math.round(G.spin * 4); return s === 0 ? T('Thẳng', 'Straight') : (s < 0 ? '↶ ' : '↷ ') + Math.abs(s); };
 touchEl.addEventListener('click', (e) => { const b = e.target.closest('[data-sp]'); if (!b || !G || G.phase !== 'pos') return; G.spin = clamp(Math.round((G.spin + +b.dataset.sp * 0.25) * 4) / 4, -1, 1); sfx.click(); updateTouch(); });
 const cv = $('cv');
 cv.addEventListener('pointerdown', (e) => {
-  if (mode !== 'play' || !G || G.phase !== 'pos' || !cur().human) return;
+  if (mode !== 'play' || !G || G.phase !== 'pos' || !cur().human || !mineP(cur())) return;
   e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
   G.swipe = { id: e.pointerId, pts: [[e.clientX, e.clientY, performance.now()]], x0: G.x0, sx: e.clientX };
 });
@@ -74,7 +82,7 @@ cv.addEventListener('pointerup', (e) => {
   throwBall(ang, v, clamp(G.spin - clamp(dev / L, -0.4, 0.4) * 1.2, -1, 1));
 });
 function keysTick(dt) {
-  if (!G || !cur().human) return;
+  if (!G || !cur().human || !mineP(cur())) return;
   const g = pad(0);
   if (G.phase === 'pos') {
     let mx = 0; if (key('ArrowLeft', 'KeyA')) mx -= 1; if (key('ArrowRight', 'KeyD')) mx += 1; if (g && Math.abs(g.x) > 0.3) mx = g.x;
@@ -92,6 +100,7 @@ function keysTick(dt) {
 }
 function throwBall(ang, v, spin) {
   const p = cur(); p.lastX = G.x0; p.lastSpin = G.spin;
+  if (G.kind === 'net') { NET.send({ t: 'thr', k: shotK, pi: G.pi, a: [G.x0, ang, v, spin] }); shotK++; }
   G.ball = makeBall(G.x0, ang, v, spin, p.ball); G.phase = 'roll'; G.t = 0; G.rollSnd = sfx.loop('triangle', 260, false);
   sfx.thud(0.25); updateTouch();
 }
@@ -109,7 +118,9 @@ function aiThrow() {
   }
   const n = (1 - sk);
   G.x0 = best.x0; p.lastX = null;
-  G.ball = makeBall(best.x0, best.a + rand(-1, 1) * 0.012 * n, 8 + rand(-1, 1) * n, best.spin + rand(-1, 1) * 0.25 * n, B);
+  const a = [best.x0, best.a + rand(-1, 1) * 0.012 * n, 8 + rand(-1, 1) * n, best.spin + rand(-1, 1) * 0.25 * n];
+  if (G.kind === 'net') { NET.send({ t: 'thr', k: shotK, pi: G.pi, a }); shotK++; }
+  G.ball = makeBall(a[0], a[1], a[2], a[3], B);
   G.phase = 'roll'; G.t = 0; G.rollSnd = sfx.loop('triangle', 260, false); sfx.thud(0.25);
 }
 // ---------- cập nhật ----------
@@ -120,11 +131,12 @@ function update(dt) {
   if (!G) return;
   G.t += dt;
   keysTick(dt);
-  if (G.phase === 'ai') { G.aiT -= dt; if (G.aiT <= 0) aiThrow(); }
+  if (G.kind === 'net' && (G.phase === 'ai' || G.phase === 'pos')) { const q = nQ[shotK]; if (q && q.pi === G.pi) { delete nQ[shotK]; remoteThrow(q); } }
+  if (G.phase === 'ai' && mineP(cur())) { G.aiT -= dt; if (G.aiT <= 0) aiThrow(); }
   if (G.phase === 'roll' || G.phase === 'settle') rollTick(dt);
   if (G.phase === 'after') { G.waitT -= dt; if (G.waitT <= 0) afterBall(); }
   // camera
-  const tz = G.ball && (G.phase === 'roll' || G.phase === 'settle') ? clamp(G.ball.z - 4.6, -3.4, 13.4) : G.phase === 'after' ? 13.4 : -3.4;
+  const tz = G.ball && (G.phase === 'roll' || G.phase === 'settle') ? clamp(G.ball.z - 4.6, -3.4, 13.4) : G.phase === 'after' || G.phase === 'rwait' ? 13.4 : -3.4;
   G.camZ = lerp(G.camZ, tz, Math.min(1, dt * (G.phase === 'roll' ? 6 : 2.5)));
   G.camH = lerp(1.25, 0.82, clamp((G.camZ + 3.4) / 16.8, 0, 1));
 }
@@ -136,12 +148,16 @@ function rollTick(dt) {
   if (nowStand < standBefore) { const k = standBefore - nowStand; sfx.noise(0.12 + k * 0.03, 0.25 + k * 0.05, 1800 + Math.random() * 1200, 1.2); sfx.tone(220 + Math.random() * 200, 0.08, 'square', 0.06); if (k >= 3) FX.shake = 4; }
   if (G.rollSnd) G.rollSnd.set(70 + Math.hypot(b.vx, b.vz) * 6, b.done ? 0 : 0.05 + (b.gutter ? 0.02 : 0.04), 300);
   if (G.phase === 'roll' && b.z > LANE.len - 0.5) G.phase = 'settle';
-  if ((G.phase === 'settle' && !moving(b, G.pins)) || G.t > 9) {
+  if ((G.phase === 'settle' && !moving(b, G.pins)) || G.t > 9) endRoll();
+}
+function endRoll() {
     if (G.rollSnd) { G.rollSnd.stop(); G.rollSnd = null; }
+    if (G.kind === 'net' && !mineP(cur()) && !G.nres) { G.phase = 'rwait'; return; }
+    if (G.kind === 'net' && G.nres) { const L = G.nres.left; for (const p of G.pins) { const up = p.up && !p.gone, want = L.includes(p.id); if (want && !up) { const o = PIN_POS[p.id - 1]; Object.assign(p, { x: o.x, z: o.z, vx: 0, vz: 0, up: true, gone: false, fall: 0 }); } else if (!want && up) { p.up = false; p.gone = true; } } G.nres = null; }
     const left = standing(G.pins), down = G.standBefore - left.length;
+    if (G.kind === 'net' && mineP(cur())) NET.send({ t: 'res', k: shotK - 1, left });
     G.phase = 'after'; G.waitT = 1.5; G.lastDown = down; G.left = left;
     judge(down, left);
-  }
 }
 function isSplit(left) {
   if (left.includes(1) || left.length < 2) return false;
@@ -190,6 +206,7 @@ async function finishGame() {
   G.phase = 'over';
   const res = G.players.map((p) => ({ p, s: score(p.rolls).total }));
   const me = res[0];
+  if (G.kind === 'net') return netFinish(res);
   if (G.kind === 'party') {
     ach('party'); sfx.win(); sfx.cheer(0.3);
     const order = res.slice().sort((a, b) => b.s - a.s);
@@ -356,17 +373,18 @@ function hud(c, W, H) {
   const now = new Set(standing(G.pins));
   for (const q of PIN_POS) { const x = mx + (q.x / 0.3048) * md * 2 + md * 3, y = my - ((q.z - LANE.len) / 0.2635) * md * 1.8; c.fillStyle = now.has(q.id) ? '#fff' : 'rgba(255,255,255,.15)'; c.beginPath(); c.arc(x, y, md * 0.7, 0, TAU); c.fill(); }
   // hướng dẫn
-  if (p.human && (G.phase === 'pos' || G.phase === 'aim' || G.phase === 'power')) {
+  if (p.human && mineP(p) && (G.phase === 'pos' || G.phase === 'aim' || G.phase === 'power')) {
     const by = G.chal ? top + 70 * u : top + 100 * u;
     const msg = G.phase === 'pos' ? (Hub.isTouch ? T('Kéo ngang để đứng · VUỐT LÊN để ném', 'Drag sideways to position · SWIPE UP to bowl') : T('← → đứng · ↑ ↓ xoáy · Space ngắm  (hoặc vuốt chuột lên)', '← → position · ↑ ↓ spin · Space to aim  (or swipe up with the mouse)')) : G.phase === 'aim' ? T('Space: chốt hướng', 'Space: lock direction') : T('Space: chốt lực', 'Space: lock power');
     txt(c, msg, W / 2, by, 14 * u, '#fff', 'center', 800);
     if (!Hub.isTouch) txt(c, T('Xoáy: ', 'Spin: ') + spinLabel(), W / 2, by + 22 * u, 13 * u, '#ffd23f', 'center', 900);
     if (G.phase === 'power') { const bw = Math.min(W * 0.5, 300), bh = 14 * u, bx = W / 2 - bw / 2, y = by + 40 * u; pill(c, bx - 3, y - 3, bw + 6, bh + 6, 'rgba(8,8,20,.6)'); const gg = c.createLinearGradient(bx, 0, bx + bw, 0); gg.addColorStop(0, '#2fd07a'); gg.addColorStop(0.7, '#ffd23f'); gg.addColorStop(1, '#ff4d2a'); c.fillStyle = gg; c.beginPath(); c.roundRect(bx, y, Math.max(bh, bw * G.pow), bh, bh / 2); c.fill(); }
   }
-  if (!p.human && G.phase === 'ai') txt(c, (p.avatar || '') + ' ' + p.name + T(' đang ném…', ' is bowling…'), W / 2, H * 0.55, 18 * u, p.col, 'center', 900);
+  if ((!p.human || !mineP(p)) && G.phase === 'ai') txt(c, (p.avatar || '') + ' ' + p.name + T(' đang ném…', ' is bowling…'), W / 2, H * 0.55, 18 * u, p.col, 'center', 900);
 }
 // ---------- Menu ----------
-const TABS = [['career', 'Giải đấu', 'Tour'], ['chal', 'Thử thách', 'Challenges'], ['party', 'Nhiều người', 'Party'], ['shop', 'Cửa hàng', 'Shop']];
+const TABS = [['career', 'Giải đấu', 'Tour'], ['chal', 'Thử thách', 'Challenges'], ['party', 'Nhiều người', 'Party']].concat(NETOK ? [['net', '🌐 Online', '🌐 Online']] : []).concat([['shop', 'Cửa hàng', 'Shop']]);
+if (P.tab === 'net' && !NETOK) P.tab = 'career';
 function menu() {
   mode = 'menu'; Hub.idle = true; show('menu'); $('back').hidden = true; touchEl.hidden = true;
   $('logo').textContent = T('BOWLING NGÔI SAO', 'STRIKE ALLEY');
@@ -382,6 +400,9 @@ function menu() {
     h += '<div class="k-grid"><button class="k-card" data-go="strike"><span class="k-n">10 ' + T('LƯỢT', 'BALLS') + '</span><b>⚡ ' + T('Thử thách Strike', 'Strike challenge') + '</b><small>' + T('Kỷ lục ', 'Best ') + (P.chal.strike || 0) + '/10 · ⭐ 3/5/8</small></button><button class="k-card" data-go="spare"><span class="k-n">10 ' + T('THẾ KI', 'SETUPS') + '</span><b>🎯 ' + T('Cứu ki lẻ', 'Spare pickup') + '</b><small>' + T('Kỷ lục ', 'Best ') + (P.chal.spare || 0) + '/10 · ⭐ 4/6/8</small></button></div>';
   } else if (P.tab === 'party') {
     h += '<p class="k-note">' + T('2–4 người chơi chung một máy, lần lượt từng frame. Đưa máy cho người kế tiếp khi tới lượt!', '2–4 players share one device, frame by frame. Pass it on when it\'s their turn!') + '</p><div class="k-seg np">' + [2, 3, 4].map((n) => '<button data-np="' + n + '" aria-pressed="' + (P.np === n) + '">' + n + T(' người', ' players') + '</button>').join('') + '</div><div class="k-row k-gorow"><button class="k-go" data-go="party">' + T('▶ BẮT ĐẦU', '▶ START') + '</button></div>';
+  } else if (P.tab === 'net') {
+    if (!NET) h += '<p class="k-note">' + T('Chơi với bạn bè, mỗi người một máy (2–4 người). Tạo phòng rồi gửi mã hoặc link mời qua Zalo, Messenger… – hoặc nhập mã bạn gửi.', 'Play friends on their own devices (2–4 players). Create a room and share the code or invite link – or enter a friend\'s code.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="netlobby">🌐 ' + T('TẠO / VÀO PHÒNG', 'CREATE / JOIN ROOM') + '</button></div>';
+    else h += '<p class="k-note">🌐 ' + T('Phòng ', 'Room ') + '<b>' + esc(NET.code) + '</b> · ' + T('10 frame, lần lượt từng người. Ai rời phòng thì máy ném thay.', '10 frames, taking turns. If someone leaves, the CPU bowls for them.') + '</p><div class="k-grid">' + [...Array(NET.n).keys()].map((q) => '<div class="k-card"><span class="k-n" style="color:' + NCOL[q] + '">● ' + (q === ME ? T('BẠN', 'YOU') : T('NGƯỜI ', 'PLAYER ') + (q + 1)) + '</span><b>' + esc(q === ME ? T('Bạn', 'You') : NET.names[q] || '?') + '</b><small>' + (nGone.has(q) ? T('Đã rời', 'Left') : nRdy.has(q) ? '✓ ' + T('Sẵn sàng', 'Ready') : T('Đang chờ…', 'Waiting…')) + (nK ? ' · ' + nWins[q] + ' 🏆' : '') + '</small></div>').join('') + '</div><div class="k-row k-gorow"><button class="k-go" data-go="netready"' + (nRdy.has(ME) ? ' disabled' : '') + '>' + (nRdy.has(ME) ? T('ĐANG CHỜ MỌI NGƯỜI…', 'WAITING FOR EVERYONE…') : '✋ ' + T('SẴN SÀNG', 'READY')) + '</button><button class="k-go alt" data-go="netleave">' + T('Rời phòng', 'Leave room') + '</button></div>';
   } else {
     h += '<p class="k-h">' + T('Bóng', 'Balls') + '</p><div class="k-shop">' + BALLS.map((b) => { const own = P.balls.includes(b.id), on = P.ball === b.id; return '<div class="k-item"><b><i class="bdot" style="--a:' + b.col[0] + ';--b:' + b.col[1] + '"></i>' + esc(T(b.name, b.name_en)) + '</b>' + (on ? '<button class="k-buy eq" disabled>' + T('Đang dùng', 'In use') + '</button>' : own ? '<button class="k-buy" data-ball="' + b.id + '">' + T('Dùng', 'Use') + '</button>' : '<button class="k-buy" data-ball="' + b.id + '"' + (P.coins < b.cost ? ' disabled' : '') + '>' + coinSvg + fmt(b.cost) + '</button>') + '<small>' + T('Nặng ', 'Weight ') + b.mass + ' kg · ' + T('độ móc ', 'hook ') + Math.round(b.hook * 100) + '%</small></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Sân', 'Lanes') + '</p><div class="k-shop">' + THEMES.map((t) => { const own = P.themes.includes(t.id), on = P.theme === t.id; return '<div class="k-item"><b><i class="tdot" style="--a:' + t.wood[0] + ';--b:' + t.neon + '"></i>' + esc(T(t.name, t.name_en)) + '</b>' + (on ? '<button class="k-buy eq" disabled>' + T('Đang dùng', 'In use') + '</button>' : own ? '<button class="k-buy" data-theme="' + t.id + '">' + T('Dùng', 'Use') + '</button>' : '<button class="k-buy" data-theme="' + t.id + '"' + (P.coins < t.cost ? ' disabled' : '') + '>' + coinSvg + fmt(t.cost) + '</button>') + '</div>'; }).join('') + '</div>';
@@ -397,14 +418,41 @@ $('panel').onclick = (e) => {
   else if (d.go === 'free') start('free');
   else if (d.go === 'strike' || d.go === 'spare') start(d.go);
   else if (d.go === 'party') start('party', { np: P.np });
+  else if (d.go === 'netlobby') Hub.net.lobby({ min: 2, max: 4, title: T('Bowling Ngôi Sao', 'Strike Alley'), mode: 'net' }).then((r) => { if (r) enterNet(r); }, () => {});
+  else if (d.go === 'netready') netReady();
+  else if (d.go === 'netleave') { leaveNet(); menu(); }
   else if (d.np) { P.np = +d.np; P.save(); menu(); }
   else if (d.ball) { const b = BALLS.find((q) => q.id === d.ball); if (!P.balls.includes(b.id)) { if (P.coins < b.cost) return; P.coins -= b.cost; P.balls.push(b.id); sfx.coin(); } P.ball = b.id; P.save(); menu(); }
   else if (d.theme) { const th = THEMES.find((q) => q.id === d.theme); if (!P.themes.includes(th.id)) { if (P.coins < th.cost) return; P.coins -= th.cost; P.themes.push(th.id); sfx.coin(); if (th.id === 'cosmic') ach('cosmic'); } P.theme = th.id; P.save(); menu(); }
 };
-function toMenu() { if (G && G.rollSnd) G.rollSnd.stop(); closeResult(); FX.clear(); G = null; menu(); }
+function toMenu() { if (G && G.rollSnd) G.rollSnd.stop(); if (G && G.kind === 'net' && G.phase !== 'over') leaveNet(); closeResult(); FX.clear(); G = null; menu(); }
 $('back').onclick = () => { sfx.click(); toMenu(); };
 Hub.onBack(() => { if (mode === 'play') { toMenu(); return true; } return false; });
-Hub.on('restart', () => { if (mode === 'play' && G) { const k = G.kind, o = { lvl: G.lvl, np: G.players.length }; if (G.rollSnd) G.rollSnd.stop(); start(k, o); } });
+Hub.on('restart', () => { if (G && G.kind === 'net') { Hub.toast(T('Đang chơi online – không chơi lại giữa chừng được', 'Online game in progress'), 1500); return; } if (mode === 'play' && G) { const k = G.kind, o = { lvl: G.lvl, np: G.players.length }; if (G.rollSnd) G.rollSnd.stop(); start(k, o); } });
+// ———— [w22] Online ————
+function enterNet(r) { if (!r || NET === r) return; if (NET) leaveNet(); NET = r; ME = r.me; nK = 0; nRdy.clear(); nGone.clear(); nBall = {}; nWins = [0, 0, 0, 0]; nQ = {}; shotK = 0;
+  r.on('msg', nMsg); r.on('leave', nLeave); r.on('back', nBack); r.on('close', nClose); if (mode === 'play') toMenu(); P.tab = 'net'; menu(); Hub.toast('🌐 ' + T('Đã vào phòng ', 'Joined room ') + r.code, 1500); }
+function leaveNet() { const r = NET; if (!r) return; NET = null; nRdy.clear(); for (const [k, f] of [['msg', nMsg], ['leave', nLeave], ['back', nBack], ['close', nClose]]) try { r.off(k, f); } catch (e) { /* */ } try { r.close(); } catch (e) { /* */ } }
+function netReady() { if (!NET || nRdy.has(ME) || mode === 'play') return; nRdy.add(ME); nBall[ME] = P.ball; NET.send({ t: 'again', ball: P.ball }); if (mode === 'menu' && P.tab === 'net') menu(); nTry(); }
+function nTry() { if (!NET || nRunner() !== ME || mode === 'play') return; for (let q = 0; q < NET.n; q++) if (!nGone.has(q) && !nRdy.has(q)) return; const k = nK + 1; NET.send({ t: 'start', k, balls: nBall }); nStart(k, nBall); }
+function nStart(k, balls) { nK = k; nBall = Object.assign({}, balls); nRdy.clear(); nQ = {}; shotK = 0; start('net'); G.pi = (k - 1) % NET.n; while (nGone.has(G.pi) && G.players.some((p) => p.human)) G.pi = (G.pi + 1) % NET.n; prepTurn(); FX.text(ST.W / 2, ST.H * 0.42, T('Lượt ', 'Turn: ') + cur().name, cur().col, 30 * ST.u, 1.6); }
+function remoteThrow(q) { const p = cur(); G.x0 = q.a[0]; shotK = q.k + 1; G.ball = makeBall(q.a[0], q.a[1], q.a[2], q.a[3], p.ball); G.phase = 'roll'; G.t = 0; G.nres = null; G.rollSnd = sfx.loop('triangle', 260, false); sfx.thud(0.25); updateTouch(); }
+function nMsg(d, from) { if (!NET || !d) return;
+  if (d.t === 'again') { nRdy.add(from); nBall[from] = d.ball; if (mode === 'menu' && P.tab === 'net') menu(); nTry(); }
+  else if (d.t === 'start') { if (d.k > nK) { closeResult(); nStart(d.k, d.balls); } }
+  else if (d.t === 'thr') { if (G && G.kind === 'net' && d.k >= shotK) nQ[d.k] = d; }
+  else if (d.t === 'res') { if (!G || G.kind !== 'net' || d.k !== shotK - 1) return; G.nres = d; if (G.phase === 'rwait') endRoll(); } }
+function nLeave(seat) { if (!NET || nGone.has(seat)) return; nGone.add(seat); nRdy.delete(seat); Hub.toast('🤖 ' + T('Máy ném thay ', 'The CPU bowls for ') + (NET.names[seat] || '?'), 2200);
+  if (G && G.kind === 'net' && G.phase !== 'over') { const p = G.players[seat]; p.human = false; p.avatar = '🤖'; if (G.pi === seat && (G.phase === 'pos' || G.phase === 'ai')) { G.phase = 'ai'; G.aiT = 0.9; } }
+  if (mode === 'menu' && P.tab === 'net') menu(); nTry(); }
+function nBack() { /* thông điệp được giao lại theo thứ tự sau khi kết nối lại */ }
+function nClose() { if (!NET) return; for (let q = 0; q < NET.n; q++) if (q !== ME) nLeave(q); }
+async function netFinish(res) { const order = res.slice().sort((a, b) => b.s - a.s), best = order[0].s, win = res.filter((o) => o.s === best).map((o) => o.p.seat); win.forEach((q) => { nWins[q]++; });
+  const won = win.includes(ME); ach('party'); if (won) { sfx.win(); sfx.cheer(0.3); Hub.set('netWins', Hub.get('netWins', 0) + 1); } else sfx.lose();
+  const r = await result({ kicker: '🌐 Online · ' + T('phòng ', 'room ') + (NET ? NET.code : ''), title: won ? (win.length > 1 ? T('Đồng hạng nhất!', 'Tied for 1st!') : T('Bạn thắng!', 'You win!')) : order[0].p.name + T(' thắng!', ' wins!'), win: won, rows: order.map((o, i) => [(i + 1) + '. ' + o.p.name, String(o.s)]), buttons: [{ id: 'again', label: T('Đấu lại ▶', 'Rematch ▶'), primary: true }, { id: 'menu', label: T('Rời phòng', 'Leave room') }] });
+  if (G && G.rollSnd) G.rollSnd.stop(); FX.clear(); G = null;
+  if (r === 'again' && NET && [...Array(NET.n).keys()].some((q) => q !== ME && !nGone.has(q))) { P.tab = 'net'; menu(); netReady(); } else { leaveNet(); P.tab = NETOK ? 'net' : P.tab; menu(); } }
+if (NETOK) { Hub.on('netjoin', enterNet); if (Hub.net.room) setTimeout(() => enterNet(Hub.net.room), 0); }
 run(update, render);
 menu();
-window.__t = { get mode() { return mode; }, get G() { return G; }, P, start, menu, throwBall, ff(n) { for (let i = 0; i < n && G; i++) update(1 / 120); } };
+window.__t = { get mode() { return mode; }, get G() { return G; }, get net() { return NET; }, get shotK() { return shotK; }, get nWins() { return nWins; }, mine: () => !!G && mineP(cur()), score: (p) => score(p.rolls).total, P, start, menu, throwBall, netReady, ff(n) { for (let i = 0; i < n && G; i++) update(1 / 120); } };
