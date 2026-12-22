@@ -32,6 +32,11 @@ const RES_COL = [[0.88, 0.9, 0.94], [1, 0.8, 0.2], [0.37, 0.91, 1], [0.22, 0.88,
 
 // giao tia với một cặp mặt phẳng (không cấp phát): SLAB = [t0, t1]
 const SLAB = new Float64Array(2);
+// [perf] lọc tại chỗ (không cấp phát mảng mới mỗi bước mô phỏng); kết quả va chạm dùng lại
+function keep(a, f) { let n = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (f(v)) a[n++] = v; } a.length = n; return a; }
+const notDead = (v) => !v.dead;
+const MB = { hitX: false, hitY: false, hitZ: false, ground: false }, MB2 = { hitX: false, hitY: false, hitZ: false, ground: false };
+const RO = [0, 0, 0], RD = [0, 0, 0];
 function slab(oa, da, a0, a1) {
   if (Math.abs(da) < 1e-9) return oa >= a0 && oa <= a1;
   let ta = (a0 - oa) / da, tb = (a1 - oa) / da; if (ta > tb) { const s = ta; ta = tb; tb = s; }
@@ -157,7 +162,7 @@ export class Game {
     for (const p of this.players) {
       if (!p.alive) { if (p.respawnT > 0) { p.respawnT -= dt; if (p.respawnT <= 0) this.spawn(p); } continue; }
       if (p.bot && !p.dummy) p.bot.think(dt);
-      this.playerStep(p, dt);
+      if (!p.netCtl) this.playerStep(p, dt); // [online] người chơi ở máy khác: bước theo từng gói điều khiển (online.js)
     }
     this.stepProjs(dt); this.stepTnt(dt); this.stepDrops(dt); this.stepGens(dt); this.stepTeams(dt); this.stepGear(dt);
     if (this.tick % 30 === 0) this.checkWin();
@@ -270,12 +275,12 @@ export class Game {
       if (!w.supported(p.x + dx, p.y, p.z + dz, p.hw)) { dz = 0; p.vz = 0; }
     }
     const wasGround = p.onGround; const y0 = p.y, x0 = p.x, z0 = p.z;
-    const r = w.moveBox(p, dx, dy, dz);
+    const r = w.moveBox(p, dx, dy, dz, MB);
     // bước lên bậc thấp (giường, bẫy gai…) ≤ 0,6 khối mà không cần nhảy
     if ((r.hitX || r.hitZ) && wasGround && !p.grapple && (dx || dz)) {
       const S = STEP; S.x = x0; S.y = y0 + 0.6; S.z = z0; S.hw = p.hw; S.h = p.h;
       if (!w.boxHits(S.x, S.y, S.z, S.hw, S.h)) {
-        w.moveBox(S, dx, 0, dz); w.moveBox(S, 0, -0.62, 0);
+        w.moveBox(S, dx, 0, dz, MB2); w.moveBox(S, 0, -0.62, 0, MB2);
         const gain = Math.hypot(S.x - x0, S.z - z0) - Math.hypot(p.x - x0, p.z - z0);
         if (gain > 0.01 && S.y > y0 + 0.05 && S.y <= y0 + 0.61 && !w.boxHits(S.x, S.y, S.z, S.hw, S.h)) { p.stepUp = (p.stepUp || 0) + (S.y - p.y); p.x = S.x; p.y = S.y; p.z = S.z; r.hitY = true; p.vy = 0; r.hitX = Math.abs(S.x - x0) < Math.abs(dx) * 0.5 && r.hitX; r.hitZ = Math.abs(S.z - z0) < Math.abs(dz) * 0.5 && r.hitZ; }
       }
@@ -519,7 +524,7 @@ export class Game {
   }
   // tìm ô đặt hỗ trợ bắc cầu: ngay dưới chân phía trước khi không nhắm trúng mặt khối
   assistPlace(p) {
-    const w = this.world; if (!p.assist && !p.bot && !(p.human >= 0 && p.pitch < -0.45)) return null;
+    const w = this.world; if (!p.assist && !p.bot && !((p.human >= 0 || p.netHuman) && p.pitch < -0.45)) return null;
     const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw);
     const by = Math.floor(p.y - 0.98); // ô ngay dưới chân (trước đây lệch xuống 1 tầng → cầu cảm ứng không nối được)
     const cands = [[Math.floor(p.x), by, Math.floor(p.z)], [Math.floor(p.x + fx * 0.9), by, Math.floor(p.z + fz * 0.9)], [Math.floor(p.x + fx * 0.5), by, Math.floor(p.z)], [Math.floor(p.x), by, Math.floor(p.z + fz * 0.5)]];
@@ -639,10 +644,11 @@ export class Game {
       const ox = s.x, oy = s.y, oz = s.z; const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt, nz = s.z + s.vz * dt;
       const dx = nx - ox, dy = ny - oy, dz = nz - oz, len = Math.hypot(dx, dy, dz) || 1e-6;
       // trúng người
-      const he = (s.t > 0.05 || s.type !== 'hook') ? this.rayEnt([ox, oy, oz], [dx / len, dy / len, dz / len], len, s.type === 'snow' || s.type === 'hook' ? null : s.team, 0.08, s.t < 0.15 || s.ret ? s.owner : null) : null;
+      RO[0] = ox; RO[1] = oy; RO[2] = oz; RD[0] = dx / len; RD[1] = dy / len; RD[2] = dz / len;
+      const he = (s.t > 0.05 || s.type !== 'hook') ? this.rayEnt(RO, RD, len, s.type === 'snow' || s.type === 'hook' ? null : s.team, 0.08, s.t < 0.15 || s.ret ? s.owner : null) : null;
       const hb = s.ret ? null : w.ray(ox, oy, oz, dx / len, dy / len, dz / len, len);
       // [arsenal] trúng thiết bị địch
-      if (this.ents.length && s.type !== 'hook' && s.type !== 'seed') { const ge = this.entRay([ox, oy, oz], [dx / len, dy / len, dz / len], len, s.team); if (ge && (!hb || ge.t < hb.t) && (!he || ge.t < he.t)) { s.x = ox + dx / len * ge.t; s.y = oy + dy / len * ge.t; s.z = oz + dz / len * ge.t; this.hurtEnt(ge.e, s.dmg || 4, s.owner); if (s.fuse != null || s.type === 'fireball' || s.type === 'frost') { this.fuseOut(s); s.dead = true; continue; } if (s.slot) { s.ret = true; } else { s.dead = true; continue; } } }
+      if (this.ents.length && s.type !== 'hook' && s.type !== 'seed') { const ge = this.entRay(RO, RD, len, s.team); if (ge && (!hb || ge.t < hb.t) && (!he || ge.t < he.t)) { s.x = ox + dx / len * ge.t; s.y = oy + dy / len * ge.t; s.z = oz + dz / len * ge.t; this.hurtEnt(ge.e, s.dmg || 4, s.owner); if (s.fuse != null || s.type === 'fireball' || s.type === 'frost') { this.fuseOut(s); s.dead = true; continue; } if (s.slot) { s.ret = true; } else { s.dead = true; continue; } } }
       if (he && (!hb || he.t < hb.t) && !(s.hitIds && s.hitIds.includes(he.e.id))) {
         const q = he.e; s.x = ox + dx / len * he.t; s.y = oy + dy / len * he.t; s.z = oz + dz / len * he.t;
         if (this.projHitEnt(s, q)) { s.dead = true; continue; }
@@ -658,7 +664,7 @@ export class Game {
       if (s.ar && this.tick % 2 === 0) this.fx.burst(s.x, s.y, s.z, AR_COL[s.ar], 1, 0.3, 0.07, 0, 0.35, true);
       if (s.y < this.voidY - 10) s.dead = true;
     }
-    this.projs = this.projs.filter((s) => !s.dead);
+    keep(this.projs, notDead);
   }
   // [combat] tên trúng người: hất cơ bản như đòn tay (theo hướng bay), cung "đấm" (it.punch) hất thêm; tên căng hết = chí mạng
   arrowHit(s, q, dir) {
@@ -870,7 +876,7 @@ export class Game {
     if (this.clouds.length) {
       for (const c of this.clouds) { c.t -= dt; const r = c.r * Math.min(1, (c.max - c.t) * 3 + 0.3);
         for (const q of this.players) { if (!q.alive) continue; if (Math.hypot(q.x - c.x, q.z - c.z) < r && q.y + 1 > c.y - 2 && q.y < c.y + 3) { q.eff.hidden = Math.max(q.eff.hidden || 0, 0.35); if (q.team !== c.team || q.dummy) q.eff.blind = Math.max(q.eff.blind || 0, 1.2); } } }
-      this.clouds = this.clouds.filter((c) => c.t > 0);
+      keep(this.clouds, (c) => c.t > 0);
     }
     if (!this.ents.length) return;
     const check = this.tick % 10 === 0;
@@ -910,7 +916,7 @@ export class Game {
         if (e.st === 'dive' && d < 1.2) { const q = e.tgt; Object.assign(e.src, { x: e.x, y: e.y, z: e.z }); const hd = Math.hypot(q.x - e.x, q.z - e.z) || 1; this.damage(q, 2, e.src, 'hawk', [(q.x - e.x) / hd, (q.z - e.z) / hd], 0.7); this.fx.burst(q.x, q.y + 1.4, q.z, [0.9, 0.8, 0.6], 10, 3, 0.08, 0.5, 0.5); e.st = 'orbit'; e.tgt = null; e.cd = GEAR.hawkCd; e.vy = 8; }
       }
     }
-    this.ents = this.ents.filter((e) => !e.dead);
+    keep(this.ents, notDead);
   }
   // nổ: r bán kính, dmg tối đa, power: phá khối có br ≤ power
   explode(x, y, z, r, dmg, power, owner, cause, kbMul = 1) {
@@ -942,7 +948,7 @@ export class Game {
       t.fuse -= dt;
       if (t.fuse <= 0) { this.explode(t.x, t.y + 0.5, t.z, 4.2, 9, 1, t.owner, 'tnt', 1.2); t.dead = true; }
     }
-    this.tnts = this.tnts.filter((t) => !t.dead);
+    keep(this.tnts, notDead);
   }
   stepDrops(dt) {
     const w = this.world;
@@ -957,7 +963,7 @@ export class Game {
       if (w.solidAt(Math.floor(d.x), Math.floor(ny), Math.floor(d.z))) { d.vy = 0; d.y = Math.floor(ny) + 1; } else d.y = ny;
       if (d.y < this.voidY) d.dead = true;
     }
-    if (this.tick % 20 === 0) this.drops = this.drops.filter((d) => !d.dead);
+    if (this.tick % 20 === 0) keep(this.drops, notDead);
   }
   pile(id, x, y, z) { let n = 0; for (const d of this.drops) if (!d.dead && d.id === id && Math.abs(d.x - x) < 1.2 && Math.abs(d.z - z) < 1.2 && Math.abs(d.y - y) < 2) n += d.n; return n; }
   spawnDrop(id, x, y, z, n = 1) {

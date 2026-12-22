@@ -71,7 +71,7 @@ function fill(w, ox, oy, oz) {
       const Z = oz + z, o = (y + 1) * PP + (z + 1) * P;
       if (Y < 0 || Y >= sy || Z < 0 || Z >= sz) { pad.fill(0, o, o + P); continue; }
       const row = (Y * sz + Z) * sx + ox;
-      pad.set(d.subarray(row, row + CS), o + 1);
+      for (let k = 0; k < CS; k++) pad[o + 1 + k] = d[row + k];
       pad[o] = x0 ? d[row - 1] : 0; pad[o + P - 1] = x1 ? d[row + CS] : 0;
     }
   }

@@ -15,6 +15,7 @@ import * as Audio from './audio.js';
 import { drawGear, overlayGear } from './gear.js'; // [arsenal]
 import { buildOutline } from './models.js'; // [tggfx]
 import { Pings } from './ping.js';
+import { Online } from './online.js'; // [online]
 import { m4, trs, mul, clamp, lerp, lookDir, angDiff, xform } from './math.js';
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en); const L = (o) => T(o.vi, o.en);
@@ -39,12 +40,14 @@ class App {
     this.dpr = 1; this.resScale = 1; this.ft = 16; this.slowT = 0;
     this.resize(); OR().onChange(() => this.resize()); addEventListener('resize', () => this.resize());
     Hub.on('safearea', () => this.layout());
-    Hub.on('pause', () => { this.paused = true; this.input.unlock(); Audio.music(false); });
+    Hub.on('pause', () => { if (this.net && this.state === 'match') { this.input.unlock(); this.input.release(); return; } this.paused = true; this.input.unlock(); Audio.music(false); }); // [online] trận online không dừng được
     Hub.on('resume', () => { this.paused = false; this.closePauseMenu(); if (this.state === 'match') Audio.music(true, this.musicKey); });
-    Hub.on('restart', () => { if (this.def) this.startMatch(this.def); });
+    Hub.on('restart', () => { if (this.net) return; if (this.def) this.startMatch(this.def); });
+    // [online] vào phòng từ link mời (#/g/thu-giuong?room=MÃ) hoặc phòng đã mở sẵn
+    Hub.on('netjoin', (room) => this.enterOnline(room));
     Hub.on('settings', () => { Audio.applyVol(); });
     Hub.on('meta', () => { if (this.state === 'menu' && this.ui.layer.classList.contains('main')) { /* thành tích đã tải */ } });
-    Hub.onBack(() => { if (this.shops.some((s) => s && s.open)) { this.shops.forEach((s, i) => s && s.open && this.closeShop(i)); return true; } if (this.state === 'menu' && !this.ui.layer.classList.contains('main')) { this.ui.main(); return true; } });
+    Hub.onBack(() => { if (this.shops.some((s) => s && s.open)) { this.shops.forEach((s, i) => s && s.open && this.closeShop(i)); return true; } if (this.net && this.state !== 'match') { this.leaveOnline(); return true; } if (this.state === 'menu' && !this.ui.layer.classList.contains('main')) { this.ui.main(); return true; } });
     // Esc/P: tự xử lý (không để thẻ tạm dừng mặc định chen vào giữa trận)
     addEventListener('keydown', (e) => {
       if (this.state !== 'match') return;
@@ -59,6 +62,7 @@ class App {
     this.last = performance.now(); this.acc = 0;
     window.__t = this.testApi();
     this.menu();
+    if (Hub.net && Hub.net.room) setTimeout(() => this.enterOnline(Hub.net.room), 0);
     requestAnimationFrame((t) => this.frame(t));
   }
   safe() { const s = Hub.safe || { t: 0, r: 0, b: 0, l: 0 }; if (OR().rot) return { t: s.r, r: s.b, b: s.l, l: s.t }; return s; }
@@ -119,6 +123,87 @@ class App {
   startCourse(i) { this.startMatch({ kind: 'course', course: COURSES[i], ci: i, theme: 0, humans: 1 }); }
   startArena() { this.startMatch({ kind: 'arena', theme: 0, humans: 1 }); }
   startDaily(d) { this.startMatch({ kind: 'daily', theme: d.theme, teams: d.teams, size: 1, diff: d.diff, humans: 1, seed: d.seed, kit: d.mod.kit, res: d.mod.res, mcfg: d.mod.cfg, mod: d.mod }); }
+  // ---------- [online] mỗi người một máy ----------
+  openOnline() {
+    if (!Hub.net || !Hub.net.supported) { Hub.toast(T('Cần có mạng để chơi online.', 'You need to be online to play online.')); return; }
+    this.saveProf();
+    Hub.net.lobby({ min: 2, max: 8, title: T('Thủ Giường online', 'Bed Guard online') }).then((room) => { if (room) this.enterOnline(room); });
+  }
+  enterOnline(room) {
+    if (!room || (this.net && this.net.room === room)) return;
+    if (this.net) this.net.leave();
+    this.net = new Online(this, room);
+    this.menuBg(); this.ui.onlineLobby(this.net);
+  }
+  // nền menu (trận máy tự chơi) không kèm màn hình chính
+  menuBg() {
+    this.matchUi(true);
+    this.state = 'menu'; this.def = null; Hub.textInput = false; this.input.enabled = false; this.input.unlock(); this.closePauseMenu(); this.specEnd();
+    this.teardownViews(); this.touchRoot.innerHTML = ''; this.input.touchOn = false; this.input.tz = null; this.humans = []; this.endT = null;
+    this.menuGameOnly(); this.orbit = Math.random() * 6; this.musicKey = this.theme * 2; Audio.music(true, this.musicKey); this.idleWarm();
+  }
+  startOnline(def, net) {
+    this.def = def; this.closePauseMenu(); this.ui.clear(); Hub.textInput = true; this.paused = false; this.specEnd(); this.netBanner(null);
+    if (this.resEl) { this.resEl.remove(); this.resEl = null; }
+    const g = this.newGame({ theme: def.theme, nTeams: def.teams, seed: def.seed }); this.setEnv(def.theme);
+    this.humans = [];
+    for (const r of def.ro) {
+      const mine = r.s === def.me;
+      const p = g.addPlayer({ name: r.n, team: r.t, human: mine ? 0 : -1, skin: r.sk, tone: r.to });
+      p.seat = r.s; p.aura = r.au || 'none'; p.killfx = r.kf || 'poof'; p.assist = !!r.as;
+      if (mine) { p.assist = Hub.isTouch; this.humans.push(p); }
+      if (net.host && r.s < 0) p.bot = new Bot(g, p, def.diff, r.r || 'rush');
+    }
+    net.attach(g);
+    this.matchT = 0; this.endT = null; this.tutStep = 0; this.objDone = false; this.forceWin = null;
+    this.matchUi(true); this.setupViews();
+    this.cams = this.humans.map(() => ({ mode: this.prof.set.cam, fov: this.prof.set.fov, shake: 0, roll: 0, bob: 0, eyeH: 1.58, fovK: 1, dyaw: 0 }));
+    this.state = 'match'; this.input.enabled = true; this.input.setHumans(1); this.input.wantLock = !Hub.isTouch;
+    Hub.started(); this.musicKey = def.theme * 2; Audio.music(true, this.musicKey);
+    this.startAnnounce();
+  }
+  matchUi(on) { this.viewRoot.style.display = on ? '' : 'none'; this.touchRoot.style.display = on ? '' : 'none'; this.sbOn = false; }
+  // trận online xong / chủ phòng mở sảnh mới → về nền sảnh
+  leaveOnlineMatch() { if (this.resEl) { this.resEl.remove(); this.resEl = null; } this.shops.forEach((s, i) => this.closeShop(i)); this.menuBg(); }
+  leaveOnline() { const n = this.net; this.net = null; if (n) n.leave(); if (this.resEl) { this.resEl.remove(); this.resEl = null; } this.netBanner(null); if (this.endEl) { this.endEl.remove(); this.endEl = null; } this.menu(); }
+  // phòng đã đóng (chủ phòng rời…): thông báo rõ rồi về menu
+  onlineEnded(msg) {
+    if (this.endEl) return; this.input.unlock(); this.input.release(); if (this.state === 'match') this.input.enabled = false;
+    const el = document.createElement('div'); el.className = 'pause netend'; this.endEl = el;
+    el.innerHTML = `<div class="pcard"><h2>🌐 ${T('Phòng đã đóng', 'Room closed')}</h2><p class="pnote">${esc(msg)}</p><button class="go" data-a="menu">🏠 ${T('Về menu chính', 'Main menu')}</button></div>`;
+    el.addEventListener('click', (e) => { if (e.target.closest('[data-a]')) { this.sfx('click'); this.leaveOnline(); } });
+    this.uiRoot.appendChild(el);
+  }
+  netBanner(text) {
+    let b = this.bannerEl; if (!text) { if (b) { b.remove(); this.bannerEl = null; } return; }
+    if (!b) { b = this.bannerEl = document.createElement('div'); b.className = 'netbar'; b.setAttribute('role', 'status'); this.uiRoot.appendChild(b); }
+    b.textContent = text;
+  }
+  // chủ phòng đang ẩn thẻ (khung hình dừng): bước mô phỏng thô theo đồng hồ để khách không đứng hình
+  bgStep() {
+    const now = performance.now(); const dt = (now - this.last) / 1000; if (dt < 0.09) return; this.last = now;
+    this.acc += Math.min(dt, 1); let n = 0; const st = 1 / 60, g = this.game;
+    while (this.acc >= st && n < 60) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); this.net.step(st); this.acc -= st; n++; }
+    if (this.state === 'match') this.matchLogic(Math.min(dt, 1));
+  }
+  shopResult(hi, kind, v, r) {
+    if (r === 'ok') { this.onBought(hi, v); if (this.shops[hi]) this.shops[hi].render(); return; }
+    this.sfx('poor'); const msg = { poor: T('Không đủ tài nguyên', 'Not enough resources'), full: T('Túi đồ đầy', 'Inventory full'), owned: T('Đã sở hữu', 'Already owned'), max: T('Đã tối đa', 'Maxed out'), far: T('Hãy tới gần người bán', 'Walk up to a merchant') }[r];
+    if (msg && this.huds[hi]) this.huds[hi].popup(msg, 'bad');
+  }
+  resultsOnline() {
+    const g = this.game, net = this.net; if (this.state !== 'match' || !net) return; this.specEnd(); this.state = 'over'; Hub.textInput = false; this.input.unlock(); this.shops.forEach((s, i) => this.closeShop(i));
+    const p = this.humans[0], st = this.prof.stats; const won = g.winner === p.team; const rank = g.rank(p.team), nT = g.teams.filter(Boolean).length;
+    const score = p.kills * 10 + p.finals * 25 + p.beds * 60 + (won ? 250 : 0) + Math.max(0, nT - rank) * 40; const xp = Math.round(30 + score * 0.5);
+    st.matches++; if (won) st.wins++; st.kills += p.kills; st.finals += p.finals; st.beds += p.beds; st.deaths += p.deaths; st.placed += p.placed; st.broken += p.brokenB; st.voids += p.voids || 0; st.best = Math.max(st.best, score);
+    if (won) Hub.unlock('win1'); if (p.beds > 0) Hub.unlock('bed1'); if (st.beds >= 25) Hub.unlock('bed25'); if (p.finals >= 5) Hub.unlock('final5'); if (st.voids >= 10) Hub.unlock('void10'); if (st.placed >= 2000) Hub.unlock('builder'); if (won && p.deaths === 0) Hub.unlock('flawless');
+    const ups = addXp(this.prof, xp); if (this.prof.level >= 20) Hub.unlock('lvl20'); this.saveProf();
+    try { Hub.saveScore(score, { mode: 'online' }); } catch (e) { /* */ }
+    Audio.music(false); if (won) Audio.play('levelup');
+    net.matchOver(); this.matchUi(false);
+    const rows = g.players.slice().sort((a, b) => a.team - b.team || (b.kills + b.finals * 2) - (a.kills + a.finals * 2));
+    this.ui.onlineResults(net, { won, rank, nT, xp, ups, score, winner: g.winner, rows, me: p });
+  }
   startMatch(def) {
     this.def = def; this.closePauseMenu(); this.ui.clear(); Hub.textInput = true; this.paused = false; if (Hub.resume) { try { Hub.resume(); } catch (e) { /* */ } }
     const cfg = { theme: def.theme, nTeams: def.teams || 2, seed: def.seed || 1, ...(def.mcfg || {}) };
@@ -178,17 +263,19 @@ class App {
   teardownViews() { this.specEnd(); this.slowT = 0; this.views.forEach((v) => v.remove()); this.views = []; this.huds = []; this.shops.forEach((s) => s.close()); this.shops = []; }
   // ---------- tạm dừng ----------
   openPause() {
-    if (this.state !== 'match' || this.pauseEl) return; this.input.unlock(); try { Hub.pause(true); } catch (e) { /* */ } this.paused = true;
+    if (this.state !== 'match' || this.pauseEl) return; this.input.unlock(); if (!this.net) { try { Hub.pause(true); } catch (e) { /* */ } } this.paused = true;
     const el = document.createElement('div'); el.className = 'pause'; this.pauseEl = el;
-    el.innerHTML = `<div class="pcard"><h2>⏸ ${T('Tạm dừng', 'Paused')}</h2><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="re">↻ ${T('Chơi lại trận này', 'Restart match')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="menu">🏠 ${T('Về menu chính', 'Main menu')}</button></div>`;
+    if (this.net) { this.paused = false; this.input.release(); this.input.enabled = false; } // [online] menu mở nhưng trận vẫn chạy
+    el.innerHTML = this.net ? `<div class="pcard"><h2>🌐 ${T('Trận online', 'Online match')}</h2><p class="pnote">${T('Trận vẫn đang diễn ra!', 'The match keeps going!')}</p><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="leave">🚪 ${T('Rời phòng', 'Leave room')}</button></div>` : `<div class="pcard"><h2>⏸ ${T('Tạm dừng', 'Paused')}</h2><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="re">↻ ${T('Chơi lại trận này', 'Restart match')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="menu">🏠 ${T('Về menu chính', 'Main menu')}</button></div>`;
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; this.sfx('click'); const a = b.dataset.a;
+      if (a === 'leave') { this.closePauseMenu(); this.leaveOnline(); return; }
       if (a === 'res') this.resumeFromMenu(); else if (a === 're') { this.closePauseMenu(); this.startMatch(this.def); } else if (a === 'menu') { this.closePauseMenu(); try { Hub.resume(); } catch (e2) { /* */ } this.menu(); }
       else if (a === 'help') this.showHelp(); else if (a === 'set') { el.hidden = true; this.ui.settings(() => { this.ui.clear(); el.hidden = false; }); } });
     this.uiRoot.appendChild(el);
   }
-  resumeFromMenu() { this.closePauseMenu(); try { Hub.resume(); } catch (e) { /* */ } this.paused = false; if (!Hub.isTouch && this.state === 'match') this.input.lock(); }
+  resumeFromMenu() { this.closePauseMenu(); if (this.net) this.input.enabled = true; else try { Hub.resume(); } catch (e) { /* */ } this.paused = false; if (!Hub.isTouch && this.state === 'match') this.input.lock(); }
   closePauseMenu() { if (this.pauseEl) { this.pauseEl.remove(); this.pauseEl = null; } }
-  onUnlock() { if (this.state === 'match' && !this.paused && !this.anyShop() && !this.game.over) this.openPause(); }
+  onUnlock() { if (this.state === 'match' && !this.paused && !this.anyShop() && !this.game.over && !this.pauseEl) this.openPause(); }
   showHelp() { try { const ev = { data: { hub: 1, cmd: 'help' }, origin: location.origin }; window.dispatchEvent(new MessageEvent('message', ev)); } catch (e) { /* */ } }
   // ---------- cửa hàng ----------
   nearKiosk(p) {
@@ -291,10 +378,11 @@ class App {
     this.r.time += dt;
     if (this.state === 'match' && !this.paused) this.applyInput(dt);
     if (!this.paused) {
-      const spd = this.spec ? this.spec.speed : this.slowT > 0 ? 0.35 : 1; if (this.slowT > 0) this.slowT -= dt; // [tggfx] tua nhanh khi xem · chậm lại lúc kết trận
+      const spd = this.net && this.state === 'match' ? 1 : this.spec ? this.spec.speed : this.slowT > 0 ? 0.35 : 1; if (this.slowT > 0) this.slowT -= dt; // [tggfx] tua nhanh khi xem · chậm lại lúc kết trận
       this.acc += dt * spd; let n = 0; const st = 1 / 60;
-      while (this.acc >= st && n < 5 * Math.max(1, spd)) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); g.step(st); this.acc -= st; n++; }
+      while (this.acc >= st && n < 5 * Math.max(1, spd)) { for (const p of g.players) { p.px = p.x; p.py = p.y; p.pz = p.z; } this.preStep(); if (this.net && this.state === 'match') this.net.step(st); else g.step(st); this.acc -= st; n++; }
       if (n >= 5 * Math.max(1, spd)) this.acc = 0;
+      if (this.net && this.state === 'match') this.net.frame(dt); // [online] nội suy người khác, ngoại suy đạn
       this.scene.stepParts(dt, g.world);
       if (this.state === 'match') this.matchLogic(dt); else this.attractLogic(dt);
       { const D = this.dmgNums; let n = 0; for (const d of D) { d.t += dt; if (d.t < 0.9) D[n++] = d; } D.length = n; } // [flow] lọc tại chỗ
@@ -381,7 +469,7 @@ class App {
         if (a === 'next' || a === 'prev') { this.selectSlot(i, (p.sel + (a === 'next' ? 1 : 8)) % 9); }
         else if (a === 'cam') { this.cams[i].mode = (this.cams[i].mode + 1) % 3; }
         else if (a === 'scores') { this.sbOn = !this.sbOn; }
-        else if (a.startsWith('ping:')) { if (!shop) this.pings.human(i, a.slice(5)); }
+        else if (a.startsWith('ping:')) { if (!shop) { if (this.net && !this.net.host && this.state === 'match') this.net.ping(a.slice(5)); else this.pings.human(i, a.slice(5)); } }
         else if (a === 'tap') { if (!shop) p.tapN = 2; }
         else if (a === 'shop') { if (shop) this.closeShop(i); else { const k = this.nearKiosk(p); if (k && p.alive) this.openShop(i, k); else this.huds[i].popup(T('Hãy tới gần người bán trên đảo của bạn', 'Walk up to a merchant on your island'), 'bad'); } }
         else if (a === 'pick') { /* chuột giữa: chọn khối đang nhìn */ const t = this.game.targetPlace(p); if (t) { const b = t.h.b; const idx = p.inv.findIndex((s) => s && ITEMS[s.id].kind === 'block' && (ITEMS[s.id].block === b || ITEMS[s.id].block === 'team' && BLOCKS[b].wool != null)); if (idx >= 0) this.selectSlot(i, idx); } }
@@ -464,6 +552,7 @@ class App {
   }
   // ---------- kết quả ----------
   results() {
+    if (this.def && this.def.kind === 'online') return this.resultsOnline();
     const g = this.game, d = this.def; if (this.state !== 'match') return; this.specEnd(); this.state = 'over'; Hub.textInput = false; this.input.unlock(); this.shops.forEach((s, i) => this.closeShop(i));
     const st = this.prof.stats; const p = this.humans[0];
     const two = this.humans.length === 2;
@@ -514,7 +603,8 @@ class App {
   // ---------- máy ảnh ----------
   camFor(i, alpha, dt) {
     const p = this.humans[i], c = this.cams[i], g = this.game;
-    const ix = lerp(p.px ?? p.x, p.x, alpha), iy = lerp(p.py ?? p.y, p.y, alpha), iz = lerp(p.pz ?? p.z, p.z, alpha);
+    const vo = this.net && this.net.vo; // [online] bù hình sau khi khớp với chủ phòng (trượt mềm)
+    const ix = lerp(p.px ?? p.x, p.x, alpha) + (vo ? vo[0] : 0), iy = lerp(p.py ?? p.y, p.y, alpha) + (vo ? vo[1] : 0), iz = lerp(p.pz ?? p.z, p.z, alpha) + (vo ? vo[2] : 0);
     c.shake = Math.max(0, c.shake - dt * 2.2);
     // rung máy ảnh mượt (nhiễu sin nhiều tần số thay vì ngẫu nhiên mỗi khung → không giật)
     const sh = c.shake * c.shake * 0.05, tt = this.r.time; const syaw = (Math.sin(tt * 37.1) + Math.sin(tt * 23.3 + 1.7) * 0.6) * 0.5 * sh, spit = (Math.sin(tt * 31.7 + 0.4) + Math.sin(tt * 19.1 + 2.9) * 0.6) * 0.5 * sh;
@@ -550,7 +640,7 @@ class App {
   specStart() {
     const v = this.views[0]; if (!v) return; this.spec = { p: null, speed: 1, t: 0, lost: 0 };
     const bar = document.createElement('div'); bar.className = 'specbar';
-    bar.innerHTML = `<button class="sp-b" data-s="prev" aria-label="${T('Người trước', 'Previous')}">◀</button><div class="sp-who"><small>${T('Đang xem', 'Spectating')}</small><b></b><i></i></div><button class="sp-b" data-s="next" aria-label="${T('Người sau', 'Next')}">▶</button><button class="sp-b sp-f" data-s="fast">⏩ ×1</button><button class="sp-b sp-end" data-s="end">${T('Kết quả', 'Results')}</button>`;
+    bar.innerHTML = `<button class="sp-b" data-s="prev" aria-label="${T('Người trước', 'Previous')}">◀</button><div class="sp-who"><small>${T('Đang xem', 'Spectating')}</small><b></b><i></i></div><button class="sp-b" data-s="next" aria-label="${T('Người sau', 'Next')}">▶</button><button class="sp-b sp-f" data-s="fast">⏩ ×1</button>${this.net ? '' : `<button class="sp-b sp-end" data-s="end">${T('Kết quả', 'Results')}</button>`}`;
     bar.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-s]'); if (!b || !this.spec) return; e.preventDefault(); e.stopPropagation(); Audio.play('click');
       const a = b.dataset.s; if (a === 'prev') this.specNext(-1); else if (a === 'next') this.specNext(1); else if (a === 'fast') { this.spec.speed = this.spec.speed >= 3 ? 1 : this.spec.speed + 1; b.textContent = '⏩ ×' + this.spec.speed; } else if (a === 'end') this.specQuit(); });
     v.appendChild(bar); this.spec.bar = bar; this.uiRoot.classList.add('spec'); v.classList.add('spec'); if (this.touchRoot) this.touchRoot.classList.add('spec-hide'); this.specNext(1);
@@ -642,10 +732,11 @@ class App {
       const ally = v.p && v.p.team === p.team;
       if (p.eff.invis && !p.eff.revealed && !ally && v.p) return;
       // vị trí nội suy: gán tạm lên chính đối tượng rồi trả lại (không sao chép cả đối tượng mỗi khung)
-      const ox = p.x, oy = p.y, oz = p.z; p.x = lerp(p.px ?? ox, ox, alpha); p.y = lerp(p.py ?? oy, oy, alpha); p.z = lerp(p.pz ?? oz, oz, alpha); 
+      const ox = p.x, oy = p.y, oz = p.z; if (p.netCtl && p.sx != null) { p.x = p.sx; p.y = p.sy; p.z = p.sz; } else { p.x = lerp(p.px ?? ox, ox, alpha); p.y = lerp(p.py ?? oy, oy, alpha); p.z = lerp(p.pz ?? oz, oz, alpha); } // [online] chủ phòng: người ở máy khác vẽ theo vị trí làm mượt
+      if (p.human === 0 && this.net && this.net.vo) { const vo = this.net.vo; p.x += vo[0]; p.y += vo[1]; p.z += vo[2]; } 
       const co = this.chOpt || (this.chOpt = { held: null, ally: false }); co.held = g.heldItem(p); co.ally = ally;
       try { S.character(p, g, idx, co); } finally { p.x = ox; p.y = oy; p.z = oz; }
-      const ipx = lerp(p.px ?? ox, ox, alpha), ipy = lerp(p.py ?? oy, oy, alpha), ipz = lerp(p.pz ?? oz, oz, alpha);
+      const sm = p.netCtl && p.sx != null; const ipx = sm ? p.sx : lerp(p.px ?? ox, ox, alpha), ipy = sm ? p.sy : lerp(p.py ?? oy, oy, alpha), ipz = sm ? p.sz : lerp(p.pz ?? oz, oz, alpha);
       // hào quang: vệt khi vung + hạt sáng lơ lửng quanh chân (thưa hơn ở chế độ Mượt)
       if (p.aura && p.aura !== 'none' && v.i !== 1) { const a = AURAS.find((x) => x.id === p.aura); if (a && a.col) { const col = a.col === 'rainbow' ? [0.5 + 0.5 * Math.sin(r.time * 3), 0.5 + 0.5 * Math.sin(r.time * 3 + 2.1), 0.5 + 0.5 * Math.sin(r.time * 3 + 4.2)] : a.col;
         if (p.swingT > 0.1) { const dl = lookDir(p.yaw, p.pitch); S.burst(ipx + dl[0] * 1.2, ipy + 1.3 + dl[1], ipz + dl[2] * 1.2, col, 3, 1.5, 0.08, -0.1, 0.4, true); }
@@ -670,7 +761,7 @@ class App {
     for (const p of g.players) { if (!p.mine || !p.alive) continue; const st = Math.min(7, Math.floor(p.mine.prog * 8)); r.model({ tint: [0, 0, 0, 0], alpha: 0.9, emis: 0 }); trs(M, p.mine.x + 0.5, p.mine.y + 0.5, p.mine.z + 0.5, 0, 0, 0, 1, 1, 1); r.draw(S.cracks[st], M, r.atlas); }
     // bóng tròn
     r.model({ tint: [0, 0, 0, 0], alpha: 0.5, emis: 0 });
-    for (const p of g.players) { if (!p.alive || (p.eff.invis && !p.eff.revealed)) continue; const ix = lerp(p.px ?? p.x, p.x, alpha), iz = lerp(p.pz ?? p.z, p.z, alpha), iy = lerp(p.py ?? p.y, p.y, alpha); if (!S.visible(ix, iy, iz, 1)) continue; const gy = g.world.groundY(Math.floor(ix), Math.floor(iz), Math.floor(iy)); if (gy < 0) continue; const top = gy + (BLOCKS[g.world.get(Math.floor(ix), gy, Math.floor(iz))].low || 1); const h = iy - top; if (h > 8) continue; const s = 0.9 * (1 - h / 10); r.model({ alpha: 0.55 * (1 - h / 9) }); trs(M, ix, top + 0.015, iz, 0, 0, 0, s, 1, s); r.draw(S.shadow, M, r.atlas); }
+    for (const p of g.players) { if (!p.alive || (p.eff.invis && !p.eff.revealed)) continue; const sm = p.netCtl && p.sx != null; const ix = sm ? p.sx : lerp(p.px ?? p.x, p.x, alpha), iz = sm ? p.sz : lerp(p.pz ?? p.z, p.z, alpha), iy = sm ? p.sy : lerp(p.py ?? p.y, p.y, alpha); if (!S.visible(ix, iy, iz, 1)) continue; const gy = g.world.groundY(Math.floor(ix), Math.floor(iz), Math.floor(iy)); if (gy < 0) continue; const top = gy + (BLOCKS[g.world.get(Math.floor(ix), gy, Math.floor(iz))].low || 1); const h = iy - top; if (h > 8) continue; const s = 0.9 * (1 - h / 10); r.model({ alpha: 0.55 * (1 - h / 9) }); trs(M, ix, top + 0.015, iz, 0, 0, 0, s, 1, s); r.draw(S.shadow, M, r.atlas); }
     S.dropShadows(g.drops);
     gl.depthMask(true); gl.disable(gl.BLEND);
     r.endModels();

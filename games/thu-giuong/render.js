@@ -774,8 +774,8 @@ export class Renderer {
     const gl = this.gl, P = this.PM, A = P.a;
     if (tex !== this.curTex) { gl.bindTexture(gl.TEXTURE_2D, tex); this.curTex = tex; }
     gl.uniformMatrix4fv(P.u.uM, false, M || ident(this.M)); this.noVao();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.dyn); gl.bufferData(gl.ARRAY_BUFFER, v.subarray(0, nv * 11), gl.STREAM_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.dynI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx.subarray(0, ni), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.dyn); if (this.gl2) gl.bufferData(gl.ARRAY_BUFFER, v, gl.STREAM_DRAW, 0, nv * 11); else gl.bufferData(gl.ARRAY_BUFFER, v.subarray(0, nv * 11), gl.STREAM_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.dynI); if (this.gl2) gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STREAM_DRAW, 0, ni); else gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx.subarray(0, ni), gl.STREAM_DRAW);
     gl.vertexAttribPointer(A.aPos, 3, gl.FLOAT, false, 44, 0); gl.vertexAttribPointer(A.aNorm, 3, gl.FLOAT, false, 44, 12);
     gl.vertexAttribPointer(A.aUV, 2, gl.FLOAT, false, 44, 24); gl.vertexAttribPointer(A.aCol, 3, gl.FLOAT, false, 44, 32);
     gl.drawElements(gl.TRIANGLES, ni, gl.UNSIGNED_SHORT, 0);

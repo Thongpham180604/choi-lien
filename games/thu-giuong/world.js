@@ -50,12 +50,13 @@ export class World {
     return false;
   }
   // di chuyển hộp theo từng trục; trả về cờ va chạm
-  moveBox(e, dx, dy, dz) {
+  moveBox(e, dx, dy, dz, out) {
     const hw = e.hw, h = e.h; let hitX = false, hitY = false, hitZ = false, ground = false;
     // Y
     if (dy) { const ny = e.y + dy; if (this.boxHits(e.x, ny, e.z, hw, h)) { hitY = true; if (dy < 0) { ground = true; e.y = this.snapDown(e, ny); } else { e.y = Math.floor(ny + h) - h - 1e-4; if (this.boxHits(e.x, e.y, e.z, hw, h)) e.y -= 0; } } else e.y = ny; }
     if (dx) { const nx = e.x + dx; if (this.boxHits(nx, e.y, e.z, hw, h)) { hitX = true; e.x = dx > 0 ? Math.floor(nx + hw) - hw - 1e-4 : Math.floor(nx - hw) + 1 + hw + 1e-4; if (this.boxHits(e.x, e.y, e.z, hw, h)) e.x -= dx; } else e.x = nx; }
     if (dz) { const nz = e.z + dz; if (this.boxHits(e.x, e.y, nz, hw, h)) { hitZ = true; e.z = dz > 0 ? Math.floor(nz + hw) - hw - 1e-4 : Math.floor(nz - hw) + 1 + hw + 1e-4; if (this.boxHits(e.x, e.y, e.z, hw, h)) e.z -= dz; } else e.z = nz; }
+    if (out) { out.hitX = hitX; out.hitY = hitY; out.hitZ = hitZ; out.ground = ground; return out; } // [perf] không cấp phát
     return { hitX, hitY, hitZ, ground };
   }
   snapDown(e, ny) {

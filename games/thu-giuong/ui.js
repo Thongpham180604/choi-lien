@@ -18,27 +18,75 @@ export class UI {
     const m = Math.max(0.9, Math.min(2, Math.min(O.w / 1100, O.h / 620))) * k; document.documentElement.style.setProperty('--m', m.toFixed(3) + 'px');
     const inp = this.app.input; if (inp && inp.uiK !== k) { inp.uiK = k; inp.layoutTouch(); }
   }
-  clear() { this.layer.innerHTML = ''; this.layer.className = 'menus'; }
+  clear() { this.layer.innerHTML = ''; this.layer.className = 'menus'; this._map = null; }
   click() { this.app.sfx('click'); }
   screen(cls, html) { this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
-  bind(box, map) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); }
+  // [fix] một trình nghe duy nhất cho lớp menu, bảng hành động của màn hình đang mở thay thế bảng cũ
+  // (trước đây mỗi màn hình gắn thêm một trình nghe → bấm "Vào trận" sau khi đã xem Chiến dịch gọi cả hai hành động)
+  bind(box, map) { if (box !== this.layer) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); return; }
+    this._map = map; if (this._bound) return; this._bound = true;
+    box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !this._map) return; const f = this._map[b.dataset.a]; if (!f) return; this.click(); f(b.dataset.v, b); }); }
   // ---------- menu chính ----------
   main() {
     this.applyScale();
     const a = this.app, p = a.prof; const need = xpNeed(p.level);
-    const nu = nextUnlock(p.level);
+    const nu = nextUnlock(p.level); const net = !!(Hub.net && Hub.net.supported); // [online]
     const box = this.screen('main', `
       <div class="logo"><div class="lg1">${T('THỦ GIƯỜNG', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
-      <div class="mgrid">
+      <div class="mgrid${net ? ' has-net' : ''}">
         <button class="mb big" data-a="quick"><span>⚔️</span><b>${T('Đấu nhanh', 'Quick match')}</b><small>${T('2–8 đội · 8 bản đồ', '2–8 teams · 8 maps')}</small></button>
         <button class="mb" data-a="camp"><span>📜</span><b>${T('Chiến dịch', 'Campaign')}</b><small>${Object.values(p.camp).reduce((s, v) => s + v, 0)}/36 ★</small></button>
         <button class="mb" data-a="two"><span>👥</span><b>${T('2 người', '2 players')}</b><small>${T('Chia đôi màn hình', 'Split screen')}</small></button>
+        ${net ? `<button class="mb big net" data-a="online"><span>🌐</span><b>${T('Online', 'Online')}</b><small>${T('Mỗi người một máy · 2–8 người', 'One device each · 2–8 players')}</small></button>` : ''}
         <button class="mb" data-a="prac"><span>🧱</span><b>${T('Luyện tập', 'Practice')}</b><small>${T('Bắc cầu · sân tập', 'Bridging · arena')}</small></button>
         <button class="mb" data-a="daily"><span>📅</span><b>${T('Thử thách ngày', 'Daily challenge')}</b><small>${p.daily[Hub.daily.key] ? '✓ ' + T('Đã xong', 'Done') : T('Phần thưởng ×2 XP', 'Reward ×2 XP')}</small></button>
       </div>
       <div class="lvbar"><b>${T('Cấp', 'Lv')} ${p.level}</b><i><u style="width:${Math.round(p.xp / need * 100)}%"></u></i><small>${p.xp}/${need} XP${nu ? ' · ' + T('Mở khoá tiếp', 'Next unlock') + ': ' + esc(L(nu)) + ' (' + T('cấp', 'lv') + ' ' + nu.lvl + ')' : ''}</small></div>
       <div class="mfoot"><button class="sb2" data-a="prof">🎖️ ${T('Hồ sơ & trang phục', 'Profile & looks')}</button><button class="sb2" data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button class="sb2" data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button></div>`);
-    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp() });
+    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline() });
+  }
+  // ---------- [online] sảnh đội: chọn đội, chủ phòng chỉnh trận ----------
+  onlineLobby(net) {
+    if (!net || this.app.net !== net || net.state !== 'lobby') return;
+    const lb = net.lb, c = lb.cfg, host = net.host, plan = net.plan(); const st = this.layer.classList.contains('online') ? this.layer.scrollTop : 0;
+    const humans = lb.on.filter(Boolean).length; const size = plan.size;
+    const nm = (s) => esc(net.names[s] || T('Người chơi', 'Player') + ' ' + (s + 1));
+    const cards = [];
+    for (let t = 0; t < c.teams; t++) {
+      const tt = TEAMS[t]; const mem = []; let k = 0;
+      lb.on.forEach((on, s) => { if (!on || plan.team[s] !== t) return; k++; mem.push(`<li class="${s === net.me ? 'me' : ''}${lb.pick[s] < 0 ? ' auto' : ''}">${s === 0 ? '👑 ' : ''}${nm(s)}${s === net.me ? ' <em>' + T('bạn', 'you') + '</em>' : ''}${lb.pick[s] < 0 ? ' <i>' + T('tự chia', 'auto') + '</i>' : ''}</li>`); });
+      for (; k < size; k++) mem.push(`<li class="bot">🤖 ${T('Máy', 'Bot')}</li>`);
+      const mine = plan.team[net.me] === t;
+      cards.push(`<button class="otm${mine ? ' mine' : ''}" data-a="team" data-v="${t}" style="--c:${tt.col}" aria-pressed="${lb.pick[net.me] === t}"><b>${T('Đội', 'Team')} ${esc(L(tt))}</b><ul>${mem.join('')}</ul>${mine ? '' : `<span class="ojoin">${T('Vào đội này', 'Join')}</span>`}</button>`);
+    }
+    const sum = `${c.teams} ${T('đội', 'teams')} · ${size} ${T('người/đội', 'per team')} · ${T('máy', 'bots')}: ${L(DIFF[c.diff])} · ${c.theme < 0 ? '🎲 ' + T('ngẫu nhiên', 'random') : esc(L(THEMES[c.theme]))}`;
+    const box = this.screen('panel online', `
+      <div class="ph"><button class="back" data-a="leave" aria-label="${T('Rời phòng', 'Leave room')}">‹</button><h2>🌐 ${T('Phòng', 'Room')} <span class="rcode">${esc(net.room.code)}</span></h2><span class="onum">👥 ${humans}</span></div>
+      <p class="note">${host ? T('Bạn là chủ phòng. Mỗi người chọn đội (hoặc để tự chia), chỗ trống do máy chơi.', 'You are the host. Everyone picks a team (or stays on auto); empty slots are played by bots.') : T('Chọn đội của bạn – chủ phòng sẽ bắt đầu trận.', 'Pick your team – the host will start the match.')}</p>
+      <div class="oteams" style="--n:${Math.min(4, c.teams)}">${cards.join('')}</div>
+      <div class="seg oauto"><button data-a="team" data-v="-1" aria-pressed="${lb.pick[net.me] < 0}">🎲 ${T('Tự chia đội cho tôi', 'Auto-assign me')}</button>${host ? `<button data-a="auto">⚖ ${T('Chia đều tất cả', 'Balance everyone')}</button>` : ''}</div>
+      ${host ? `<div class="form">
+        <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2'], [3, '3'], [4, '4'], [8, '8']], c.teams)}
+        <label>${T('Người mỗi đội (máy lấp chỗ trống)', 'Players per team (bots fill gaps)')}</label>${this.seg('size', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], c.size)}
+        <label>${T('Độ khó máy', 'Bot difficulty')}</label>${this.seg('diff', DIFF.map((d, i) => [i, L(d)]), c.diff)}
+        <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(c.theme)}
+      </div>` : `<p class="osum">${sum}</p>`}
+      ${host ? `<button class="go" data-a="start">▶ ${T('Bắt đầu trận', 'Start match')}</button>` : `<div class="owait">⏳ ${T('Chờ chủ phòng bắt đầu…', 'Waiting for the host to start…')}</div>`}`);
+    if (st) this.layer.scrollTop = st;
+    this.bind(box, {
+      leave: () => this.app.leaveOnline(), team: (v) => net.pickTeam(+v), auto: () => net.autoTeams(),
+      seg: (v) => { const [k, val] = v.split(':'); net.setCfg(k, +val); }, start: () => net.start(),
+    });
+  }
+  onlineResults(net, d) {
+    const host = net.host, me = d.me; const tw = TEAMS[d.winner];
+    const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${esc(q.name)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
+    this.screen('panel ores', `
+      <div class="ph"><h2>${d.won ? '🏆 ' + T('CHIẾN THẮNG!', 'VICTORY!') : T('Thua rồi', 'Defeat')}</h2></div>
+      <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp} XP${d.ups ? ' · ⬆ ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
+      <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường phá', 'Beds')}">🛏</th><th title="${T('Chết', 'Deaths')}">✖</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="obtns">${host ? `<button class="go" data-a="again">▶ ${T('Ván mới', 'New round')}</button>` : `<div class="owait">⏳ ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">🚪 ${T('Rời phòng', 'Leave room')}</button></div>`);
+    this.bind(this.layer, { again: () => net.toLobby(), leave: () => this.app.leaveOnline() });
   }
   // [world] chọn bản đồ bằng thẻ ảnh thu nhỏ (maps/<id>.webp)
   mapPick(cur) { return '<div class="mpick" data-seg="theme">' + [[-1, '🎲 ' + T('Ngẫu nhiên', 'Random'), '']].concat(THEMES.map((t, i) => [i, L(t), t.id])).map(([v, lab, id]) => `<button class="mcard${id ? '' : ' rnd'}" data-a="seg" data-v="theme:${v}" aria-pressed="${String(v) === String(cur)}">${id ? `<img src="maps/${id}.webp" alt="" loading="lazy" decoding="async">` : '<i>🎲</i>'}<b>${esc(lab)}</b></button>`).join('') + '</div>'; }
@@ -208,6 +256,11 @@ export class Shop {
     if (a === 'cat') { this.cat = v; this.app.sfx('click'); this.render(); return; }
     if (a === 'pin') { this.togglePin(v); return; }
     let r;
+    // [online] khách: gửi yêu cầu mua cho chủ phòng kiểm tra (kết quả về sau qua app.shopResult); hết tiền thì báo ngay
+    if (this.app.net && !this.app.net.host && this.app.state === 'match' && (a === 'buy' || a === 'upg' || a === 'trap')) {
+      const e2 = a === 'buy' ? SHOP.find((x) => x.id === v) : null; const c2 = e2 ? g.shopCost(p, e2) : a === 'upg' ? [0, 0, g.upgCost(p.team, v) || 0, 0] : [0, 0, TRAP_COST[(g.teams[p.team].traps || []).length] || 99, 0];
+      if (c2 && !g.canAfford(p, c2) && !g.cfg.freeShop) r = 'poor'; else if (e2 && g.owned(p, e2)) r = 'owned'; else { this.app.net.buy(a, v); b.classList.add('flash'); this.app.sfx('click'); return; }
+    } else
     if (a === 'buy') r = g.buy(p, v); else if (a === 'upg') r = g.buyUpgrade(p, v); else if (a === 'trap') r = g.buyTrap(p, v);
     if (r === 'ok') { b.classList.add('flash'); this.app.onBought(this.hi, v); setTimeout(() => this.render(), 120); }
     else { this.app.sfx('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); const msg = { poor: T('Không đủ tài nguyên', 'Not enough resources'), full: T('Túi đồ đầy', 'Inventory full'), owned: T('Đã sở hữu', 'Already owned'), max: T('Đã tối đa', 'Maxed out') }[r]; if (msg) this.app.huds[this.hi].popup(msg, 'bad'); }

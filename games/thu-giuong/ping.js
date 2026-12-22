@@ -22,8 +22,10 @@ export class Pings {
   constructor(app) { this.app = app; this.list = []; this.botCd = new Map(); }
   reset() { this.list.length = 0; this.botCd.clear(); }
   // người chơi thứ i ra lệnh
-  human(i, kind) {
-    const app = this.app, g = app.game, p = app.humans[i]; if (!g || !p || !PINGS[kind] || app.state !== 'match') return;
+  human(i, kind) { return this.fromPlayer(this.app.humans[i], kind, i); }
+  // [online] dùng chung cho người chơi ở máy này và người chơi ở máy khác (chủ phòng tính hộ rồi gửi cả phòng)
+  fromPlayer(p, kind, i = -1) {
+    const app = this.app, g = app.game; if (!g || !p || !PINGS[kind] || app.state !== 'match') return;
     const now = g.time; if (p.pingT && now - p.pingT < 0.5) return; p.pingT = now;
     let at = null, ent = null;
     if (kind !== 'ok' && p.alive) {
@@ -32,10 +34,11 @@ export class Pings {
       if (e && (!b || e.t < b.t)) { ent = e.e; if (kind === 'mark') kind = 'enemy'; }
       else if (b) at = [b.x + 0.5 + b.nx * 0.5, b.y + 0.5 + b.ny * 0.6, b.z + 0.5 + b.nz * 0.5];
     }
-    if (!at && !ent && (kind === 'mark')) { app.huds[i] && app.huds[i].popup(T('Hãy nhìn vào khối hoặc kẻ địch để đánh dấu', 'Aim at a block or an enemy to mark it'), 'bad'); return; }
+    if (!at && !ent && (kind === 'mark')) { if (i >= 0) app.huds[i] && app.huds[i].popup(T('Hãy nhìn vào khối hoặc kẻ địch để đánh dấu', 'Aim at a block or an enemy to mark it'), 'bad'); return; }
     if (!at && !ent && kind !== 'ok') at = [p.x, p.y + 1.2, p.z];
     this.add(p, kind, at, ent);
     this.orderBots(p, kind, at, ent);
+    if (app.net && app.net.host) app.net.onPing(p, kind, at, ent);
   }
   add(p, kind, at, ent) {
     const app = this.app, g = app.game, P = PINGS[kind]; const life = LIFE[kind] || 5;
