@@ -905,7 +905,7 @@
   // [w24] nút lên đầu trang: hiện sau ~1,5 màn hình (trang chủ, khám phá, tìm kiếm, mọi danh sách dài), vòng sáng cho biết đã cuộn bao xa.
   // Lên ngay: xa quá 2 màn hình thì nhảy tới gần đầu rồi mới lướt nốt (không phải chờ lướt cả trang dài); giảm chuyển động = nhảy thẳng.
   // Ẩn khi đang lướt xuống (đỡ che nội dung), hiện lại ngay khi kéo ngược lên một chút – lúc muốn lên đầu trang.
-  var tt = document.createElement('button'), ttOn = false, ttQ = 0, ttY = 0, ttDir = 0, ttAcc = 0;
+  var tt = document.createElement('button'), ttOn = false, ttQ = 0, ttY = 0, ttDir = 0, ttAcc = 0, ttP = '';
   tt.type = 'button'; tt.className = 'totop'; tt.tabIndex = -1; tt.setAttribute('aria-hidden', 'true');
   tt.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5.5M6 11l6-6 6 6"/></svg>';
   function ttLabel() { tt.setAttribute('aria-label', en() ? 'Back to top' : 'Lên đầu trang'); tt.title = tt.getAttribute('aria-label'); }
@@ -917,7 +917,7 @@
     var on = !currentSlug && y > h * 1.5;
     if (on !== ttOn) { ttOn = on; ttLabel(); tt.classList.toggle('on', on); tt.tabIndex = on ? 0 : -1; if (on) tt.removeAttribute('aria-hidden'); else tt.setAttribute('aria-hidden', 'true'); }
     tt.classList.toggle('away', on && down);
-    if (on) { var mx = document.documentElement.scrollHeight - h; tt.style.setProperty('--p', mx > 0 ? Math.min(1, scrollY / mx).toFixed(3) : 1); }
+    if (on && !down) { var mx = document.documentElement.scrollHeight - h, pv = mx > 0 ? Math.min(1, y / mx).toFixed(2) : '1'; if (pv !== ttP) { ttP = pv; tt.style.setProperty('--p', pv); } }
   }
   window.addEventListener('scroll', function () { if (!ttQ) ttQ = requestAnimationFrame(ttSync); }, { passive: true });
   window.addEventListener('hashchange', function () { setTimeout(ttSync, 60); });
