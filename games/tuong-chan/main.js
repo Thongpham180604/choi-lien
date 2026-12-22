@@ -73,7 +73,7 @@ boardGame({
     text(ctx, T('Đích của Hồng ↓', 'Pink goal ↓'), W / 2, OY + N * CS + 18, 11, '#e8536f', 'center', 800);
     ctx.fillStyle = '#d8cdef'; ctx.beginPath(); ctx.roundRect(OX - 6, OY - 6, N * CS + 12, N * CS + 12, 12); ctx.fill();
     for (let i = 0; i < N * N; i++) { const x = OX + (i % N) * CS, y = OY + ((i / N) | 0) * CS, r = (i / N) | 0; ctx.fillStyle = r === 0 ? '#ece6ff' : r === N - 1 ? '#ffe1ea' : '#f7f3fd'; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, CS - 6, CS - 6, 7); ctx.fill(); }
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     if (human) for (const m of pawnMoves(s)) { const [x, y] = cpos(m[1]); dot(ctx, x, y, 7, s.p === 1 ? '#7b68c8' : '#e8536f'); }
     for (let g = 0; g < G * G; g++) { if (s.h[g]) drawWall(ctx, 'h', g, '#a0703c'); if (s.v[g]) drawWall(ctx, 'v', g, '#a0703c'); }
     if (ui.last && ui.last[0] !== 'm') drawWall(ctx, ui.last[0], ui.last[1], '#f2c14e', Math.max(0, 1 - ui.t));

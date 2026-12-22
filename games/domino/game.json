@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Mỗi người có 7 quân. Đến lượt, đặt một quân có một nửa khớp số chấm với một trong hai đầu dãy. Nếu quân đặt được ở cả hai đầu, chọn bên bằng nút mũi tên.\n\nKhông đặt được thì rút từ kho; kho hết thì bỏ lượt. Ai hết quân trước thắng. Nếu không ai đi được nữa (ván kẹt), người có tổng chấm trên tay ít hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Khi đổi lượt, màn hình che bài lại để người kia không nhìn trộm – chạm để mở.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Each player gets 7 tiles. On your turn place a tile with one half matching an open end. If it fits both ends, choose the side with the arrow buttons.\n\nIf you cannot play, draw from the boneyard; when it is empty, pass. First to play every tile wins. If nobody can move (blocked game), the lower pip total wins.\n\n2-player mode: take turns on the same device. Between turns the screen hides the cards so nobody peeks – tap to reveal.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Mỗi người có 7 quân. Đến lượt, đặt một quân có một nửa khớp số chấm với một trong hai đầu dãy. Nếu quân đặt được ở cả hai đầu, chọn bên bằng nút mũi tên.\n\nKhông đặt được thì rút từ kho; kho hết thì bỏ lượt. Ai hết quân trước thắng. Nếu không ai đi được nữa (ván kẹt), người có tổng chấm trên tay ít hơn thắng.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Khi đổi lượt, màn hình che bài lại để người kia không nhìn trộm – chạm để mở.\n\nTiến trình lâu dài: chế độ Máy khó là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Each player gets 7 tiles. On your turn place a tile with one half matching an open end. If it fits both ends, choose the side with the arrow buttons.\n\nIf you cannot play, draw from the boneyard; when it is empty, pass. First to play every tile wins. If nobody can move (blocked game), the lower pip total wins.\n\n2-player mode: take turns on the same device. Between turns the screen hides the cards so nobody peeks – tap to reveal.\n\nLong-term progress: Hard CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Nhấn quân để đặt · nhấn kho để rút",
     "keyboard_en": "Click a tile to play · click the boneyard to draw",
@@ -100,5 +100,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }

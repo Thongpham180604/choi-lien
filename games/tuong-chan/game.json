@@ -43,8 +43,8 @@
       "name_en": "2 players"
     }
   ],
-  "help": "Quân Tím (bạn) cần chạm hàng trên cùng, quân Hồng cần chạm hàng dưới cùng. Mỗi lượt chọn một trong hai:\n• Đi quân một ô (lên, xuống, trái, phải). Nếu đối thủ đứng chắn ngay trước mặt, bạn được nhảy qua đầu.\n• Đặt một bức tường dài 2 ô vào khe giữa các ô (mỗi bên có 6 bức). Tường không được chặn kín hoàn toàn đường về đích của bất kỳ ai.\n\nTrên điện thoại, chạm khe một lần để xem trước, chạm lần nữa để đặt.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "Purple (you) must reach the top row, Pink the bottom row. Each turn choose one:\n• Move one square (up, down, left, right). If your rival stands directly in front, you may jump over them.\n• Place a two-square wall in a groove between cells (6 each). A wall may never cut off anyone's path to their goal completely.\n\nOn touch screens tap a groove once to preview and again to place.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.",
+  "help": "Quân Tím (bạn) cần chạm hàng trên cùng, quân Hồng cần chạm hàng dưới cùng. Mỗi lượt chọn một trong hai:\n• Đi quân một ô (lên, xuống, trái, phải). Nếu đối thủ đứng chắn ngay trước mặt, bạn được nhảy qua đầu.\n• Đặt một bức tường dài 2 ô vào khe giữa các ô (mỗi bên có 6 bức). Tường không được chặn kín hoàn toàn đường về đích của bất kỳ ai.\n\nTrên điện thoại, chạm khe một lần để xem trước, chạm lần nữa để đặt.\n\nChế độ 2 người: hai bạn lần lượt chơi trên cùng một máy. Nút ↶ (hoặc phím Z) để đi lại.\n\nTiến trình lâu dài: chế độ Leo hạng là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Purple (you) must reach the top row, Pink the bottom row. Each turn choose one:\n• Move one square (up, down, left, right). If your rival stands directly in front, you may jump over them.\n• Place a two-square wall in a groove between cells (6 each). A wall may never cut off anyone's path to their goal completely.\n\nOn touch screens tap a groove once to preview and again to place.\n\n2-player mode: take turns on the same device. Use ↶ (or Z) to undo.\n\nLong-term progress: Ranked mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Chuột: nhấn ô để đi · nhấn khe giữa các ô để đặt tường · Z hoàn tác",
     "keyboard_en": "Mouse: click a cell to move · click a groove to place a wall · Z to undo",
@@ -100,5 +100,6 @@
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
     }
-  ]
+  ],
+  "online": true
 }

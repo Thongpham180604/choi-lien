@@ -27,7 +27,7 @@ boardGame({
     ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
     text(ctx, T('4 quân thẳng hàng (cả chéo) hoặc ô vuông 2×2 là thắng', '4 in a row (diagonals too) or a 2×2 square wins'), W / 2, 26, 12, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     if (ui.last) { const [x, y] = pos(ui.last[1]); ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); piece(ctx, x, y, CS * 0.34, s.b[i]); }
     if (human && drop(s) && ui.hover != null && !s.b[ui.hover]) { const [x, y] = pos(ui.hover); piece(ctx, x, y, CS * 0.34, s.p, true); }

@@ -49,7 +49,7 @@ boardGame({
     const rm = ui.sel && ui.sel.need ? ms.filter((m) => m.f === ui.sel.f && m.t === ui.sel.t).map((m) => m.r) : [];
     for (let i = 0; i < 24; i++) { const x = OX + P[i][0] * U, y = OY + P[i][1] * U, v = ui.sel && ui.sel.need && i === ui.sel.t ? s.p : ui.sel && ui.sel.need && i === ui.sel.f ? 0 : s.b[i];
       ctx.fillStyle = '#8f6a40'; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 7); ctx.fill(); ctx.fillStyle = '#f6e7cc'; ctx.beginPath(); ctx.arc(x - 1, y - 1, 2, 0, 7); ctx.fill();
-      if (!v && tg.includes(i) && (ui.mode === 'duo' || s.p === 1)) { const k = 1 + 0.12 * Math.sin(tg0 * 5); ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.arc(x, y, 15 * k, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(108,88,191,.55)'; ctx.beginPath(); ctx.arc(x, y, 7 * k, 0, 7); ctx.fill(); }
+      if (!v && tg.includes(i) && (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1)) { const k = 1 + 0.12 * Math.sin(tg0 * 5); ctx.fillStyle = 'rgba(108,88,191,.18)'; ctx.beginPath(); ctx.arc(x, y, 15 * k, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(108,88,191,.55)'; ctx.beginPath(); ctx.arc(x, y, 7 * k, 0, 7); ctx.fill(); }
       if (v) { const lift = ui.sel && ui.sel.f === i && !ui.sel.need ? 3 : 0, pop = ui.last && ui.last.t === i ? Math.min(1, 0.55 + ui.t * 4) : 1; orb(ctx, x, y - lift, 18 * pop, v === 1 ? '#f3f0fb' : '#4a4363'); ctx.strokeStyle = v === 1 ? 'rgba(123,104,200,.55)' : 'rgba(232,83,111,.7)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y - lift, 10 * pop, 0, 7); ctx.stroke();
         if (ui.last && ui.last.t === i) lastMark(ctx, x, y, 23, tg0); }
       if (rm.includes(i)) { ctx.strokeStyle = '#e8536f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 21 + 2 * Math.sin(tg0 * 8), 0, 7); ctx.stroke(); }

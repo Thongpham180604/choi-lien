@@ -48,7 +48,7 @@ boardGame({
     text(ctx, T('Chó săn: dồn thỏ hết đường (không được lùi)', 'Hounds: trap the hare (no moving back)'), W / 2, 26, 12, '#3d6b50', 'center', 800);
     text(ctx, T('Thỏ: lẻn ra sau lưng đàn chó để thoát', 'Hare: slip behind the hounds to escape'), W / 2, 46, 12, '#3d6b50', 'center', 800);
     if (ui.hover != null && PTS[ui.hover]) { const [x, y] = pos(ui.hover); ctx.fillStyle = 'rgba(122,200,140,.35)'; ctx.beginPath(); ctx.arc(x, y, 22, 0, 7); ctx.fill(); }
-    const human = ui.mode === 'duo' || s.p === 1, ms = moves(s);
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1, ms = moves(s);
     if (human) for (const m of ms) if (s.p === 2 || ui.sel == null || m[0] === ui.sel) { const [x, y] = pos(m[1]); dot(ctx, x, y, 7, s.p === 1 ? '#c98a52' : '#e8536f'); }
     s.h.forEach((i, k) => { const [x, y, hp] = lerpPos(i, ui, t, 1); if (hp) { ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.ellipse(x, y + 17, 16, 5, 0, 0, 7); ctx.fill(); } dog(ctx, x, y - hp, t, k); });
     { const [x, y, hp] = lerpPos(s.r, ui, t, 2); hare(ctx, x, y - hp, t); }

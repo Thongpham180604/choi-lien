@@ -33,7 +33,7 @@ boardGame({
     text(ctx, s.n < 2 ? T('Mở màn: nhấc một quân được đánh dấu', 'Opening: lift one marked piece') : T('Nhảy qua quân đối thủ vào ô trống · được nhảy liên tiếp', 'Jump over enemies into empty cells · chains allowed'), W / 2, 26, 12, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N, '#f6efe3', '#ecdfca');
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.28)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
-    const ms = moves(s), human = ui.mode === 'duo' || s.p === 1;
+    const ms = moves(s), human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); piece(ctx, x, y, CS * 0.36, s.b[i]); }
     if (human && s.n < 2) for (const m of ms) { const [x, y] = pos(m[0]); ring(ctx, x, y, CS * 0.44, '#f2c14e', 3); }
     if (ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.44); for (const m of ms) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); dot(ctx, a, b, 8, '#6c58bf'); } }

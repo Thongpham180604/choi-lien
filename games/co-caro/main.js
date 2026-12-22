@@ -1,5 +1,6 @@
 // Cờ Caro – giao diện Canvas. Máy suy nghĩ trong Web Worker (ai.js).
 import { N, emptyBoard, winLine, isFull, bestMove } from './logic.js';
+import { netGame, netOk } from './online.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -9,7 +10,7 @@ const turnEl = document.getElementById('turn');
 const undoBtn = document.getElementById('undo');
 const view = Hub.fitCanvas(cv, SIZE, SIZE);
 
-let mode = Hub.get('mode', 'easy');
+let mode = Hub.get('mode', 'easy'); if (mode === 'online') mode = 'easy';
 let board, turn, moves, over, win, thinking, preview = -1, hover = -1, usedUndo, reqId = 0;
 
 // Web Worker cho AI; nếu trình duyệt không hỗ trợ module worker thì tính ở luồng chính.
@@ -20,15 +21,28 @@ try {
   worker.onerror = () => { worker = null; };
 } catch (e) { worker = null; }
 
+// [w22] Online mỗi người một máy
+const NET = netGame({
+  start() { reset(); },
+  forfeit() { over = true; },
+  play(i) { if (over || !(i >= 0 && i < N * N) || board[i]) return false; place(i); return true; },
+  turn: () => turn, over: () => over,
+  state: () => ({ board, turn, moves, over, win }),
+  load(st) { board = st.board.slice(); turn = st.turn; moves = st.moves.slice(); over = st.over; win = st.win; preview = -1; status(); },
+  names: (p) => (p === 1 ? '❌ X' : '⭕ O'),
+  status(h) { turnEl.innerHTML = h; },
+  quit() { mode = Hub.get('mode', 'easy'); if (mode === 'online') mode = 'easy'; reset(); }
+});
 function reset() {
   board = emptyBoard(); turn = 1; moves = []; over = false; win = null; thinking = false; preview = -1; usedUndo = false;
   reqId++;
-  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === (NET.on ? 'online' : mode)));
   Hub.started();
   status(); persist();
 }
-function vsAI() { return mode !== 'duo'; }
+function vsAI() { return !NET.on && mode !== 'duo'; }
 function status() {
+  if (NET.on) { undoBtn.disabled = true; if (!over) NET.say(); return; }
   if (over) turnEl.textContent = win ? (turn === 1 ? '❌ ' : '⭕ ') + T('thắng!', 'wins!') : T('Hòa', 'Draw');
   else if (thinking) turnEl.textContent = '🤔 ' + T('Máy đang nghĩ…', 'CPU thinking…');
   else if (vsAI()) turnEl.textContent = '❌ ' + T('Lượt của bạn', 'Your turn');
@@ -59,6 +73,7 @@ function aiPlay(i) {
 }
 function finish() {
   status(); Hub.clearSave();
+  if (NET.on) { NET.end(win ? turn : 3, [T('Số nước', 'Moves') + ': ' + moves.length]); return; }
   const myMoves = Math.ceil(moves.length / 2);
   if (!vsAI()) {
     Hub.unlock('duo');
@@ -76,6 +91,7 @@ function finish() {
   }
 }
 function undo() {
+  if (NET.on) return;
   if (!moves.length || thinking || over) return;
   const n = vsAI() ? Math.min(2, moves.length) : 1;
   for (let k = 0; k < n; k++) board[moves.pop()] = 0;
@@ -92,9 +108,10 @@ function cellAt(e) {
 cv.addEventListener('pointerdown', (e) => {
   if (over || thinking || Hub.paused) return;
   if (vsAI() && turn !== 1) return;
+  if (NET.on && !NET.mine()) return;
   const i = cellAt(e);
   if (i < 0 || board[i]) return;
-  if (e.pointerType === 'mouse' || preview === i) place(i);
+  if (e.pointerType === 'mouse' || preview === i) { place(i); NET.moved(i); }
   else { preview = i; Hub.sound.play('click'); }
 });
 cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') hover = cellAt(e); });
@@ -153,23 +170,25 @@ function render() {
     ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
   }
   const ghost = preview >= 0 ? preview : hover;
-  if (!over && !thinking && ghost >= 0 && !board[ghost] && (!vsAI() || turn === 1)) {
+  if (!over && !thinking && ghost >= 0 && !board[ghost] && (NET.on ? NET.mine() : !vsAI() || turn === 1)) {
     drawMark(ctx, ghost, turn, 0.35);
     if (preview >= 0) { ctx.strokeStyle = '#2ec4b6'; ctx.lineWidth = 2; ctx.strokeRect((preview % N) * CS + 2, Math.floor(preview / N) * CS + 2, CS - 4, CS - 4); }
   }
 }
 
 function persist() {
-  if (over) return;
+  if (over || NET.on) return;
   Hub.save({ mode, moves, usedUndo });
 }
 
 undoBtn.onclick = undo;
 window.addEventListener('keydown', (e) => { if (e.code === 'KeyU') undo(); });
-document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; Hub.set('mode', mode); reset(); }; });
-Hub.on('restart', reset);
+if (netOk()) { const seg = document.querySelector('[data-mode="duo"]'); if (seg) seg.insertAdjacentHTML('afterend', '<button data-mode="online">🌐 Online</button>'); }
+document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { if (b.dataset.mode === 'online') { if (!NET.on) { document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', x === b)); NET.pick(() => document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.mode === mode))); } return; } if (NET.on) NET.quit(true); mode = b.dataset.mode; Hub.set('mode', mode); reset(); }; });
+Hub.on('restart', () => { if (!NET.again()) reset(); });
+window.__nt = { net: NET, moves: () => board.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0), apply(i) { place(i); NET.moved(i); }, get over() { return over; }, state: () => NET.on && JSON.stringify([board, turn, over]) };
 function labels() {
-  const m = { easy: T('Máy dễ', 'CPU easy'), medium: T('Máy vừa', 'CPU medium'), hard: T('Máy khó', 'CPU hard'), duo: '👥 ' + T('2 người', '2 players') };
+  const m = { easy: T('Máy dễ', 'CPU easy'), medium: T('Máy vừa', 'CPU medium'), hard: T('Máy khó', 'CPU hard'), duo: '👥 ' + T('2 người', '2 players'), online: '🌐 Online' };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; });
   document.querySelector('[data-t="undo"]').textContent = T('Đi lại', 'Undo');
   if (board) status();

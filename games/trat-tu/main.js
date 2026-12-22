@@ -36,7 +36,7 @@ boardGame({
       if (s.wl && s.wl.includes(i)) { ctx.fillStyle = 'rgba(242,193,78,.45)'; ctx.fillRect(x, y, CS, CS); } if (ui.last != null && ui.last >> 1 === i) { ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.fillRect(x, y, CS, CS); }
       if (s.b[i]) SYM(ctx, x + CS / 2, y + CS / 2, s.b[i], CS * 0.27, s.b[i] === 1 ? '#352d5c' : '#7b68c8', ui.last != null && ui.last >> 1 === i ? Math.min(1, ui.t * 4) : 1); }
     if (s.wl) { const a = s.wl[0], b = s.wl[4], k = Math.min(1, ui.t * 2.5), ax = OX + (a % N) * CS + CS / 2, ay = OY + ((a / N) | 0) * CS + CS / 2, bx = OX + (b % N) * CS + CS / 2, by = OY + ((b / N) | 0) * CS + CS / 2; ctx.strokeStyle = 'rgba(232,83,111,.85)'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + (bx - ax) * k, ay + (by - ay) * k); ctx.stroke(); ctx.lineCap = 'butt'; }
-    const me = ui.mode === 'duo' || s.p === 1; if (me && ui.hover != null && !s.b[ui.hover] && !s.w) { ctx.globalAlpha = 0.3; SYM(ctx, OX + (ui.hover % N) * CS + CS / 2, OY + ((ui.hover / N) | 0) * CS + CS / 2, s.sym || 1, CS * 0.27, '#352d5c'); ctx.globalAlpha = 1; }
+    const me = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1; if (me && ui.hover != null && !s.b[ui.hover] && !s.w) { ctx.globalAlpha = 0.3; SYM(ctx, OX + (ui.hover % N) * CS + CS / 2, OY + ((ui.hover / N) | 0) * CS + CS / 2, s.sym || 1, CS * 0.27, '#352d5c'); ctx.globalAlpha = 1; }
     button(ctx, ...BX, '✕  X', { bg: (s.sym || 1) === 1 ? '#352d5c' : '#c9bfe0' }); button(ctx, ...BO, '◯  O', { bg: s.sym === 2 ? '#7b68c8' : '#c9bfe0' });
     text(ctx, T('Chọn ký hiệu rồi chạm ô (phím X / O)', 'Pick a symbol, then tap a cell (X / O keys)'), W / 2, OY + N * CS + 80, 11, '#655e85', 'center', 700);
   }

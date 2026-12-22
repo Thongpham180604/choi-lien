@@ -43,7 +43,7 @@ boardGame({
     if (typeof ui.last === 'number') { const [x, y] = pos(ui.last); ctx.fillStyle = 'rgba(242,193,78,.4)'; ctx.fillRect(x - CS / 2, y - CS / 2 + 4, CS, CS); }
     for (let i = 0; i < 64; i++) if (s.b[i]) { const [x, y] = pos(i); piece(ctx, x, y + 4, CS * 0.36, s.b[i]); }
     if (s.wl) for (const c of s.wl) { const [x, y] = pos(c); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x, y + 4, CS * 0.44 + Math.sin(t * 6) * 1.5, 0, 7); ctx.stroke(); }
-    const human = ui.mode === 'duo' || s.p === 1; if (human && hov != null) { const [x, y] = pos(hov); piece(ctx, x, y + 4, CS * 0.36, s.p, true); }
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1; if (human && hov != null) { const [x, y] = pos(hov); piece(ctx, x, y + 4, CS * 0.36, s.p, true); }
     text(ctx, T('Mẹo: ô sáng vàng là các đường bạn đang có 2+ quân', 'Tip: yellow cells are lines where you already have 2+'), W / 2, H - 16, 11, '#8a83a8', 'center', 700);
   }
 });

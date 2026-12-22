@@ -46,7 +46,7 @@ boardGame({
     text(ctx, stage, W / 2, 28, 13, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
     if (Array.isArray(ui.last)) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.25)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     const sel = ui.sel != null && s.b[ui.sel] === s.p ? ui.sel : null, to = sel != null && ui.to != null && !s.b[ui.to] ? ui.to : null;
     for (let i = 0; i < N * N; i++) { const [x, y] = pos(i); if (s.b[i] === ICE) ice(ctx, x, y, CS * 0.38); else if (s.b[i] && i !== sel) crown(ctx, x, y + (human && s.b[i] === s.p && sel == null ? Math.sin(t * 3 + i) * 1.2 : 0), CS * 0.36, s.b[i], t); }
     if (sel != null && to == null) { const [x, y] = pos(sel); crown(ctx, x, y, CS * 0.36, s.b[sel], t); ring(ctx, x, y, CS * 0.45); for (const j of slide(s.b, sel, -1, [])) { const [a, b] = pos(j); ctx.fillStyle = 'rgba(123,104,200,.35)'; ctx.beginPath(); ctx.arc(a, b, 7, 0, 7); ctx.fill(); } }

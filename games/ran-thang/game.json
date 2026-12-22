@@ -46,8 +46,8 @@
       "name_en": "4 players"
     }
   ],
-  "help": "Lần lượt tung xúc xắc và đi quân theo số chấm. Dừng ở chân thang thì leo lên đầu thang, dừng ở đầu rắn thì tụt xuống đuôi rắn. Ra mặt 6 được tung thêm lần nữa.\n\nAi tới ô 100 trước thắng. Phải tung vừa khít: nếu dư, quân sẽ bật ngược lại.\n\nChế độ 2 hoặc 4 người: mọi người lần lượt chơi trên cùng một máy.",
-  "help_en": "Take turns rolling and moving your token. Land at the foot of a ladder to climb it; land on a snake's head to slide to its tail. A 6 rolls again.\n\nFirst to square 100 wins. You need the exact number: overshoot and you bounce back.\n\n2- or 4-player mode: everyone takes turns on the same device.",
+  "help": "Lần lượt tung xúc xắc và đi quân theo số chấm. Dừng ở chân thang thì leo lên đầu thang, dừng ở đầu rắn thì tụt xuống đuôi rắn. Ra mặt 6 được tung thêm lần nữa.\n\nAi tới ô 100 trước thắng. Phải tung vừa khít: nếu dư, quân sẽ bật ngược lại.\n\nChế độ 2 hoặc 4 người: mọi người lần lượt chơi trên cùng một máy.\n\n🌐 Online (mỗi người một máy): bấm «Online» → «Tạo phòng» rồi gửi mã phòng hoặc nút «Mời bạn» qua Zalo/Messenger…; bạn kia bấm «Vào phòng» và nhập mã. Chủ phòng đi trước ở ván đầu, mỗi lần đấu lại thì đổi bên. Ai rời phòng giữa ván sẽ bị xử thua.",
+  "help_en": "Take turns rolling and moving your token. Land at the foot of a ladder to climb it; land on a snake's head to slide to its tail. A 6 rolls again.\n\nFirst to square 100 wins. You need the exact number: overshoot and you bounce back.\n\n2- or 4-player mode: everyone takes turns on the same device.\n\n🌐 Online (one device each): tap “Online” → “Create room”, then send the room code or use “Invite” (any chat app); your friend taps “Join room” and enters the code. The host moves first in game one; sides swap on every rematch. Leaving mid-game counts as a loss.",
   "controls": {
     "keyboard": "Space/Enter hoặc nhấn để tung",
     "keyboard_en": "Space/Enter or click to roll",
@@ -87,5 +87,6 @@
       "desc": "Chơi xong một ván nhiều người",
       "desc_en": "Finish a multiplayer game"
     }
-  ]
+  ],
+  "online": true
 }

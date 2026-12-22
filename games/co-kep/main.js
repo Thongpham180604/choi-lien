@@ -31,7 +31,7 @@ boardGame({
     text(ctx, T('Đi như xe · kẹp quân đối thủ giữa 2 quân mình để ăn', 'Move like a rook · sandwich enemies to capture'), W / 2, 28, 12, '#655e85', 'center', 800);
     board(ctx, OX, OY, CS, N, N);
     if (Array.isArray(ui.last)) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.28)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
-    const human = ui.mode === 'duo' || s.p === 1, ms = human ? movesC(s) : [];
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1, ms = human ? movesC(s) : [];
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); const can = human && s.b[i] === s.p && ms.some((m) => m[0] === i); piece(ctx, x, y + (can && ui.sel == null ? Math.sin(t * 4 + i) * 1.1 : 0), CS * 0.36, s.b[i], human && s.b[i] === s.p && !can); }
     if (Array.isArray(ui.last) && s.b[ui.last[1]]) { const [x, y] = pos(ui.last[1]); lastMark(ctx, x, y, CS * 0.46, t); }
     if (ui.sel != null && s.b[ui.sel] === s.p) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.45);

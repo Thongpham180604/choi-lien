@@ -84,8 +84,8 @@ boardGame({
   draw(ctx, s, ui, t) {
     const { TY, RH, CX1, CX2, SX, SW, LX } = L, cx = (p) => (p === 1 ? CX1 : CX2), PC = ['#6f5ad0', '#e2476a'];
     ctx.drawImage(staticLayer(), 0, 0, W, H);
-    const nm = (p) => (ui.mode === 'duo' ? 'P' + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
-    const human = ui.mode === 'duo' || s.p === 1;
+    const nm = (p) => (ui.net ? (p === ui.net ? T('Bạn', 'You') : T('Đối thủ', 'Rival')) : ui.mode === 'duo' ? 'P' + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU'));
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     // cột người đang đi sáng lên
     { const x = cx(s.p) - 34; const g = ctx.createLinearGradient(0, TY, 0, TY + RH * 15); g.addColorStop(0, s.p === 1 ? 'rgba(123,104,200,.22)' : 'rgba(232,83,111,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x, TY + 2, 68, RH * 15 - 4, 10); ctx.fill(); }
     for (const p of [1, 2]) text(ctx, nm(p), cx(p), TY + 17, 13.5, PC[p - 1], 'center', 900);

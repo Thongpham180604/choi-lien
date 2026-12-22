@@ -41,7 +41,7 @@ boardGame({
     const lastSet = s.lst || [];
     for (let i = 0; i < N * N; i++) if (s.b[i]) { const [x, y] = pos(i); piece(ctx, x, y, CS * 0.42, s.b[i]); if (lastSet.includes(i)) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); } }
     if (s.wl) { ctx.strokeStyle = 'rgba(242,193,78,.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; const ps = s.wl.map(pos).sort((a, b) => a[0] - b[0] || a[1] - b[1]); ctx.beginPath(); ctx.moveTo(ps[0][0], ps[0][1]); ctx.lineTo(ps[ps.length - 1][0], ps[ps.length - 1][1]); ctx.stroke(); }
-    const human = ui.mode === 'duo' || s.p === 1;
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1;
     if (human && !s.w && ui.hover != null && !s.b[ui.hover]) { const [x, y] = pos(ui.hover); piece(ctx, x, y, CS * 0.42, s.p, true); }
   }
 });

@@ -25,7 +25,7 @@ boardGame({
     for (let i = 0; i < C * R; i++) { const x = OX + (i % C) * CS + CS / 2, y = OY + ((i / C) | 0) * CS + CS / 2, v = s.b[i], win = s.wl && s.wl.includes(i);
       ctx.fillStyle = '#251f42'; ctx.beginPath(); ctx.arc(x, y, CS * 0.41, 0, 7); ctx.fill(); ctx.fillStyle = '#463d72'; ctx.beginPath(); ctx.arc(x, y + 2, CS * 0.37, 0, 7); ctx.fill();
       if (v) { if (win) { ctx.fillStyle = LC[v]; ctx.globalAlpha = 0.35 + Math.sin(t * 8) * 0.15; ctx.beginPath(); ctx.arc(x, y, CS * 0.48, 0, 7); ctx.fill(); ctx.globalAlpha = 1; } const pop = ui.last === i ? Math.min(1, 0.55 + ui.t * 4) : 1; ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = LC[v]; ctx.shadowColor = LC[v]; ctx.shadowBlur = 22; ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.fill(); ctx.restore(); orb(ctx, x, y, CS * 0.34 * pop, LC[v], { flat: 1 }); }
-      const me = ui.mode === 'duo' || s.p === 1; if (me && ui.hover === i && v < 3 && !s.w) { ctx.strokeStyle = LC[v + 1]; ctx.lineWidth = 4; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+      const me = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1; if (me && ui.hover === i && v < 3 && !s.w) { ctx.strokeStyle = LC[v + 1]; ctx.lineWidth = 4; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.arc(x, y, CS * 0.4, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
       if (ui.last === i) lastMark(ctx, x, y, CS * 0.45, t, '#fff'); }
     const left = s.b.reduce((a, v) => a + 3 - v, 0); text(ctx, T('Còn ', '') + left + T(' lượt đổi đèn trên bàn', ' light changes left on the board'), W / 2, OY + R * CS + 40, 12, '#655e85', 'center', 700);
   }

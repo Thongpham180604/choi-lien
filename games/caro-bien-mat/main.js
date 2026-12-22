@@ -44,7 +44,7 @@ boardGame({
   draw(ctx, s, ui) {
     backdrop(ctx);
     text(ctx, T('Mỗi bên giữ tối đa 3 dấu – dấu mờ sẽ biến mất ở lượt sau', 'Max 3 marks each – the faded one vanishes next'), W / 2, 30, 12, '#e6dcff', 'center', 800);
-    const human = ui.mode === 'duo' || s.p === 1, L = line(s);
+    const human = ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1, L = line(s);
     for (const p of [1, 2]) s.q[p - 1].forEach((i, k) => { const [x, y] = pos(i); const fading = s.q[p - 1].length >= 3 && k === 0 && s.p === p && !L; const born = ui.last === i && ui.t < 0.2 ? 0.6 + ui.t * 2 : 1; mark(ctx, p, x, y, fading ? 0.3 + Math.sin(ui.t * 6) * 0.08 : 1, born); });
     if (human && !L && ui.hover != null && moves(s).includes(ui.hover)) { const [x, y] = pos(ui.hover); mark(ctx, s.p, x, y, 0.22); }
     if (L) { const [a, b] = pos(L[0]), [c, d] = pos(L[2]); const g = Math.min(1, (ui.t || 0) * 3 + 0.2), ex = a + (c - a) * g, ey = b + (d - b) * g; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(255,214,90,.45)'; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(ex, ey); ctx.stroke(); ctx.strokeStyle = '#ffc43d'; ctx.lineWidth = 8; ctx.stroke(); }

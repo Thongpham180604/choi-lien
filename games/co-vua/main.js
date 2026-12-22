@@ -2,6 +2,7 @@
 import { parse, legalMoves, makeMove, undoMove, result, inCheck, colorOf, bestMove, san } from './logic.js';
 import { drawPieceArt, pieceSVG } from './pieces.js';
 
+import { netGame, netOk } from './online.js';
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const CS = 50, W = CS * 8;
@@ -14,7 +15,7 @@ const movesEl = document.getElementById('moves');
 const promoEl = document.getElementById('promo');
 const view = Hub.fitCanvas(cv, W, W);
 
-let mode = Hub.get('mode', 'medium');
+let mode = Hub.get('mode', 'medium'); if (mode === 'online') mode = 'medium';
 let me = Hub.get('side', 'w');
 let flipDuo = false;
 let s, sel = -1, targets = [], over = null, thinking = false, usedUndo = false, reqId = 0, anim = null, sans = [], drag = null;
@@ -26,18 +27,31 @@ try {
   worker.onerror = () => { worker = null; if (thinking) think(); };
 } catch (e) { worker = null; }
 
-const vsAI = () => mode !== 'duo';
-const flipped = () => (vsAI() ? me === 'b' : flipDuo);
+const vsAI = () => !NET.on && mode !== 'duo';
+// [w22] Online mỗi người một máy: bên 1 = quân đi trước ('w'), bên 2 = 'b' (bàn tự xoay về phía mình); nước đi [from, to, promo]
+const NET = netGame({
+  start() { reset(); },
+  forfeit() { over = { winner: NET.side === 1 ? 'w' : 'b', reason: 'resign' }; sel = -1; targets = []; },
+  play(m) { if (over || !Array.isArray(m)) return false; const lm = legalMoves(s).find((x) => x.from === m[0] && x.to === m[1] && (x.promo || '') === (m[2] || '')); if (!lm) return false; doMove(lm, true); return true; },
+  turn: () => (s.turn === 'w' ? 1 : 2), over: () => !!over,
+  state: () => ({ moves: s.history.map((h) => [h.m.from, h.m.to, h.m.promo || '']) }),
+  load(st) { s = parse(); sans = []; sel = -1; targets = []; anim = null; over = null; for (const m of st.moves) { const lm = legalMoves(s).find((x) => x.from === m[0] && x.to === m[1] && (x.promo || '') === (m[2] || '')); if (!lm) break; sans.push(san(s, lm)); makeMove(s, lm); } const r = result(s); if (r) { over = r; finish(); } else status(); },
+  names: (p) => sideName(p === 1 ? 'w' : 'b'),
+  status(h) { const chk = !over && inCheck(s.board, s.turn); turnEl.classList.toggle('check', chk); turnEl.innerHTML = (chk ? '⚠️ ' + T('Chiếu! ', 'Check! ') : '') + h; },
+  quit() { mode = Hub.get('mode', 'medium'); if (mode === 'online') mode = 'medium'; reset(); }
+});
+const flipped = () => (NET.on ? NET.side === 2 : vsAI() ? me === 'b' : flipDuo);
 
 function reset() {
   s = parse(); sel = -1; targets = []; over = null; thinking = false; usedUndo = false; anim = null; sans = []; reqId++;
   promoEl.hidden = true;
-  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === (NET.on ? 'online' : mode)));
   Hub.started(); status(); persist();
   if (vsAI() && s.turn !== me) think();
 }
 const sideName = (c) => (c === 'w' ? T('Trắng', 'White') : T('Đen', 'Black'));
 function status() {
+  if (NET.on && !over) { undoBtn.disabled = true; sideBtn.hidden = true; flipBtn.hidden = true; NET.say(); let html = ''; for (let i = 0; i < sans.length; i += 2) html += '<b>' + (i / 2 + 1) + '.</b> ' + sans[i] + (sans[i + 1] ? ' ' + sans[i + 1] : ''); movesEl.innerHTML = html; movesEl.scrollLeft = 1e6; return; }
   const chk = !over && inCheck(s.board, s.turn);
   turnEl.classList.toggle('check', chk);
   if (over) turnEl.textContent = over.winner ? '🏁 ' + sideName(over.winner) + ' ' + T('thắng', 'wins') : '🤝 ' + T('Hòa', 'Draw');
@@ -51,7 +65,8 @@ function status() {
   for (let i = 0; i < sans.length; i += 2) html += '<b>' + (i / 2 + 1) + '.</b> ' + sans[i] + (sans[i + 1] ? ' ' + sans[i + 1] : '');
   movesEl.innerHTML = html; movesEl.scrollLeft = 1e6;
 }
-function doMove(m, byAI) {
+function doMove(m, byAI) { doMove0(m, byAI); NET.moved([m.from, m.to, m.promo || '']); } // [w22] gửi nước vừa đi (bỏ qua khi đang áp dụng nước của đối thủ)
+function doMove0(m, byAI) {
   sans.push(san(s, m));
   const piece = s.board[m.from];
   const cap = makeMove(s, m);
@@ -84,6 +99,7 @@ function aiPlay(m) {
 const REASON = () => ({ checkmate: T('Chiếu hết', 'Checkmate'), stalemate: T('Hết nước đi (hòa pat)', 'Stalemate'), fifty: T('Luật 50 nước', '50-move rule'), repetition: T('Lặp lại 3 lần', 'Threefold repetition'), material: T('Không đủ quân để chiếu hết', 'Insufficient material') });
 function finish() {
   status(); Hub.clearSave();
+  if (NET.on) { const why0 = REASON()[over.reason]; NET.end(over.winner ? (over.winner === 'w' ? 1 : 2) : 3, [why0, T('Số nước', 'Moves') + ': ' + s.history.length]); return; }
   const why = REASON()[over.reason];
   const myMoves = Math.ceil(s.history.length / 2);
   if (!vsAI()) {
@@ -105,6 +121,7 @@ function finish() {
   }
 }
 function undo() {
+  if (NET.on) return;
   if (thinking || over || !s.history.length) return;
   const n = vsAI() ? (s.turn === me ? 2 : 1) : 1;
   if (s.history.length < n) return;
@@ -137,7 +154,7 @@ function tryMove(to) {
   }
   doMove(cands[0]); return true;
 }
-function canAct() { return !over && !thinking && !Hub.paused && promoEl.hidden && !(vsAI() && s.turn !== me); }
+function canAct() { return !over && !thinking && !Hub.paused && promoEl.hidden && !(vsAI() && s.turn !== me) && !(NET.on && !NET.mine()); }
 cv.addEventListener('pointerdown', (e) => {
   if (!canAct()) return;
   const i = sqAt(e); if (i < 0) return;
@@ -206,16 +223,18 @@ function render(now) {
 let ckKey = '', ckVal = false;
 function inCheckCached() { const k = s.history.length + ':' + s.turn; if (k !== ckKey) { ckKey = k; ckVal = inCheck(s.board, s.turn); } return ckVal; }
 
-function persist() { if (over) return; Hub.save({ mode, me, moves: s.history.map((h) => [h.m.from, h.m.to, h.m.promo || '']), usedUndo }); }
+function persist() { if (over || NET.on) return; Hub.save({ mode, me, moves: s.history.map((h) => [h.m.from, h.m.to, h.m.promo || '']), usedUndo }); }
 
 undoBtn.onclick = undo;
 sideBtn.onclick = () => { me = me === 'w' ? 'b' : 'w'; Hub.set('side', me); reset(); };
 flipBtn.onclick = () => { flipDuo = !flipDuo; };
 window.addEventListener('keydown', (e) => { if (e.code === 'KeyU') undo(); });
-document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; Hub.set('mode', mode); reset(); }; });
-Hub.on('restart', reset);
+if (netOk()) { const dd = document.querySelector('[data-mode="duo"]'); if (dd) dd.insertAdjacentHTML('afterend', '<button data-mode="online">🌐 Online</button>'); }
+document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { if (b.dataset.mode === 'online') { if (!NET.on) { document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', x === b)); NET.pick(() => document.querySelectorAll('[data-mode]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.mode === mode))); } return; } if (NET.on) NET.quit(true); mode = b.dataset.mode; Hub.set('mode', mode); reset(); }; });
+Hub.on('restart', () => { if (!NET.again()) reset(); });
+window.__nt = { net: NET, moves: () => legalMoves(s).map((m) => [m.from, m.to, m.promo || '']), apply(m) { const lm = legalMoves(s).find((x) => x.from === m[0] && x.to === m[1] && (x.promo || '') === (m[2] || '')); doMove(lm); }, get over() { return !!over; }, state: () => JSON.stringify([s.board, s.turn, !!over]) };
 function labels() {
-  const m = { easy: T('Máy dễ', 'CPU easy'), medium: T('Máy vừa', 'CPU medium'), hard: T('Máy khó', 'CPU hard'), duo: '👥 ' + T('2 người', '2 players') };
+  const m = { easy: T('Máy dễ', 'CPU easy'), medium: T('Máy vừa', 'CPU medium'), hard: T('Máy khó', 'CPU hard'), duo: '👥 ' + T('2 người', '2 players'), online: '🌐 Online' };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; });
   document.querySelector('[data-t="undo"]').textContent = T('Đi lại', 'Undo');
   document.querySelector('[data-t="flip"]').textContent = T('Xoay bàn', 'Flip');

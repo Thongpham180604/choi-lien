@@ -47,7 +47,7 @@ boardGame({
     for (const p of [1, 2]) { ctx.fillStyle = p === 1 ? 'rgba(123,104,200,.13)' : 'rgba(232,83,111,.12)'; for (const c of CAMP[p]) ctx.fillRect(OX + (c % N) * CS, OY + ((c / N) | 0) * CS, CS, CS); }
     for (const p of [1, 2]) for (const c of GOAL[p]) { const [x, y] = pos(c); ctx.fillStyle = p === 1 ? 'rgba(123,104,200,.13)' : 'rgba(232,83,111,.12)'; ctx.fillRect(x - CS / 2 + 1, y - CS / 2 + 1, CS - 2, CS - 2); }
     if (ui.last) for (const c of ui.last) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.3)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
-    const me = (ui.mode === 'duo' || s.p === 1) && !s.w;
+    const me = (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1) && !s.w;
     for (let i = 0; i < 64; i++) if (s.b[i]) { const [x, y] = pos(i); piece(ctx, x, y, CS * 0.36, s.b[i]); if (GOAL[s.b[i]].includes(i)) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill(); } }
     if (me && ui.sel != null) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.45); for (const m of moves(s)) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ctx.fillStyle = 'rgba(123,104,200,.45)'; ctx.beginPath(); ctx.arc(a, b, 6 + Math.sin(t * 6) * 1, 0, 7); ctx.fill(); } }
     text(ctx, T('Chấm trắng = quân đã vào trại đích', 'White dot = piece already in its goal camp'), W / 2, H - 12, 10.5, '#655e85', 'center', 700);

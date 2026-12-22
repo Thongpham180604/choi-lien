@@ -91,7 +91,7 @@ boardGame({
     if (ui.last) for (const c of [ui.last[0], ui.last[1]]) if (c < 100) { const [x, y] = pos(c); ctx.fillStyle = 'rgba(242,193,78,.32)'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); }
     if (s.chk) { const k = kingSq(s.b, s.p); if (k >= 0) { const [x, y] = pos(k); ctx.fillStyle = 'rgba(232,83,111,' + (0.25 + Math.sin(t * 8) * 0.12) + ')'; ctx.fillRect(x - CS / 2, y - CS / 2, CS, CS); } }
     for (let i = 0; i < 25; i++) if (s.b[i]) { let [x, y] = pos(i); if (ui.last && ui.last[1] === i && typeof ui.last[0] === 'number' && ui.last[0] >= 0 && ui.last[0] < 25 && ui.t < 0.22) { const [fx, fy] = pos(ui.last[0]), k = 1 - Math.pow(1 - ui.t / 0.22, 3); x = fx + (x - fx) * k; y = fy + (y - fy) * k; } drawPiece(ctx, x, y, s.b[i], CS * 0.42); }
-    const me = (ui.mode === 'duo' || s.p === 1) && !s.w;
+    const me = (ui.net ? s.p === ui.net : ui.mode === 'duo' || s.p === 1) && !s.w;
     if (me && ui.sel != null) { if (ui.sel < 100) { const [x, y] = pos(ui.sel); ring(ctx, x, y, CS * 0.48); } for (const m of moves(s)) if (m[0] === ui.sel) { const [a, b] = pos(m[1]); ctx.fillStyle = s.b[m[1]] ? 'rgba(232,83,111,.55)' : 'rgba(123,104,200,.45)'; ctx.beginPath(); ctx.arc(a, b, s.b[m[1]] ? 9 : 7, 0, 7); ctx.fill(); } }
     if (s.n === 0 && me) text(ctx, T('Vào hàng cuối là phong cấp (chữ đỏ ★)', 'Reach the far row to promote (red ★)'), W / 2, H - 6, 10.5, '#655e85', 'center', 700);
   }
