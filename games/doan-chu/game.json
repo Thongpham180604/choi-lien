@@ -26,8 +26,8 @@
   "order": 10,
   "added": "2026-12-15",
   "cardMode": "vi",
-  "help": "Gõ một từ 5 chữ cái rồi bấm Enter. Sau mỗi lượt:\n🟩 xanh: chữ đúng và đúng vị trí\n🟨 vàng: chữ có trong từ nhưng sai vị trí\n⬜ xám: chữ không có trong từ\nTừ tiếng Việt viết không dấu, ví dụ NGUOI là “người”, KHONG là “không”. Mỗi ngày có một từ chung cho mọi người; chơi xong có thể chia sẻ kết quả hoặc luyện tập thêm.",
-  "help_en": "Type a 5-letter word and press Enter. After each guess:\n🟩 green: right letter, right spot\n🟨 yellow: letter is in the word but elsewhere\n⬜ grey: letter is not in the word\nVietnamese words are written without accents (NGUOI = “người”). One shared word per day; share your result or keep practising.",
+  "help": "Gõ một từ 5 chữ cái rồi bấm Enter. Sau mỗi lượt:\n🟩 xanh: chữ đúng và đúng vị trí\n🟨 vàng: chữ có trong từ nhưng sai vị trí\n⬜ xám: chữ không có trong từ\nTừ tiếng Việt viết không dấu, ví dụ NGUOI là “người”, KHONG là “không”. Mỗi ngày có một từ chung cho mọi người; chơi xong có thể chia sẻ kết quả hoặc luyện tập thêm.\n\n🔥 Khó: chữ xanh phải giữ đúng chỗ và chữ vàng phải có trong các lượt sau (+50 điểm). ⚡ Tốc độ: đồng hồ tổng 3 phút, giải liên tiếp càng nhiều từ càng tốt – giải được +20 giây, thua một từ −30 giây.",
+  "help_en": "Type a 5-letter word and press Enter. After each guess:\n🟩 green: right letter, right spot\n🟨 yellow: letter is in the word but elsewhere\n⬜ grey: letter is not in the word\nVietnamese words are written without accents (NGUOI = “người”). One shared word per day; share your result or keep practising.\n\n🔥 Hard: green letters must stay in place and yellow letters must be reused in later guesses (+50 points). ⚡ Speed: a 3-minute clock – solve as many words in a row as you can; each solved word +20 s, each failed word −30 s.",
   "controls": {
     "keyboard": "Gõ chữ cái · Enter để đoán · Backspace để xóa",
     "keyboard_en": "Type letters · Enter to guess · Backspace to delete",
@@ -44,9 +44,12 @@
       "id": "en",
       "name": "English",
       "name_en": "English"
-    }
+    },
+    {"id": "speed-vi", "name": "Tốc độ (Việt)", "name_en": "Speed (VI)"},
+    {"id": "speed-en", "name": "Tốc độ (Anh)", "name_en": "Speed (EN)"}
   ],
   "achievements": [
+    { "id": "speed5", "icon": "⚡", "name": "Tay nhanh", "name_en": "Speed reader", "desc": "Giải 5 từ trong một lượt Tốc độ", "desc_en": "Solve 5 words in one Speed run" },
     {
       "id": "first",
       "icon": "🔤",

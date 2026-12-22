@@ -1,13 +1,15 @@
 // Ghép Kẹo – ghép 3 viên cùng loại, 40 màn có mục tiêu điểm và giới hạn lượt.
 import { Hub, T, $, canvas, pointer, particles, text, panel, FONT } from './kit.js';
-import { N, K, fill, groups, hasMove, swap, expand, collapse, level, rng } from './logic.js';
+import { N, K, fill, groups, hasMove, swap, expand, collapse, level, rng, iceLeft } from './logic.js';
+let ice = null, got = null; // [w21] băng còn lại (theo ô) và số kẹo đã thu thập
 const CS = 44, OX = 4, OY = 74, W = 360, H = OY + N * CS + 8;
 const C = canvas(W, H), P = particles();
 const COL = ['#e8536f', '#f29c3c', '#f2c14e', '#3fb47a', '#4a8fe0', '#9b59d6'];
 let lv = Math.min(Hub.get('pick', 0), Hub.get('reach', 0)), g, score, moves, goal, state, sel, combo, timer, tg = 0, shake = 0, hint = 0, started = false;
 const r = Math.random;
 function load(n) {
-  lv = n; Hub.set('pick', n); goal = level(n); score = 0; moves = goal.moves; combo = 0; sel = null; state = 'idle'; hint = 0;
+  lv = n; Hub.set('pick', n); goal = level(n); score = 0;
+  ice = goal.ice ? goal.ice.map((r) => r.slice()) : null; got = goal.collect ? goal.collect.map(() => 0) : null; moves = goal.moves; combo = 0; sel = null; state = 'idle'; hint = 0;
   g = fill(rng((Math.random() * 1e9) | 0)); while (!hasMove(g)) g = fill(r);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { g[y][x].oy = -(N - y + 2) * CS * 0.6; g[y][x].ox = 0; }
   P.clear(); bar(); started = false; showScore = 0; callT = 0; hintMv = findMove();
@@ -59,7 +61,10 @@ function resolve() {
   }
   const pts = set.size * 10 * combo; score += pts;
   if (combo >= 2 || set.size >= 6) { callout(Math.max(0, combo - 2 + (set.size >= 10 ? 1 : 0))); Hub.vibrate && Hub.vibrate(combo >= 3 ? 30 : 15); } if (set.size >= 8) shake = Math.max(shake, 0.25);
-  for (const k of set) { const [x, y] = k.split(',').map(Number); const c = g[y][x]; if (c) P.burst(OX + x * CS + CS / 2, OY + y * CS + CS / 2, COL[c.t] || '#352d5c', c.sp ? 12 : 6, c.sp ? 160 : 100); g[y][x] = null; }
+  for (const k of set) { const [x, y] = k.split(',').map(Number); const c = g[y][x];
+    if (c && got) goal.collect.forEach((o, i) => { if (c.t === o.t && got[i] < o.n) got[i]++; });
+    if (ice && ice[y][x] > 0) { ice[y][x]--; P.burst(OX + x * CS + CS / 2, OY + y * CS + CS / 2, '#bfe8ff', 8, 130); }
+    if (c) P.burst(OX + x * CS + CS / 2, OY + y * CS + CS / 2, COL[c.t] || '#352d5c', c.sp ? 12 : 6, c.sp ? 160 : 100); g[y][x] = null; }
   if (set.size) { const [x, y] = [...set][0].split(',').map(Number); P.text(OX + x * CS + CS / 2, OY + y * CS + 10, '+' + pts, '#352d5c'); }
   Hub.sound.play('merge', Math.min(8, combo + 1));
   if (combo >= 4) Hub.unlock('combo');
@@ -70,10 +75,11 @@ function resolve() {
 function mostColor() { const n = new Array(K).fill(0); for (const row of g) for (const c of row) if (c && c.t >= 0) n[c.t]++; return n.indexOf(Math.max(...n)); }
 function settle() {
   state = 'idle'; hint = 0; hintMv = findMove();
-  if (score >= goal.target) { win(); return; }
+  if (goalsMet()) { win(); return; }
   if (moves <= 0) { lose(); return; }
   if (!hasMove(g)) { g = fill(r); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { g[y][x].oy = -(N - y + 2) * CS * 0.6; g[y][x].ox = 0; } hintMv = findMove(); Hub.toast(T('Hết nước đi, xáo lại bàn!', 'No moves – shuffling!')); }
 }
+function goalsMet() { return score >= goal.target && (!got || goal.collect.every((o, i) => got[i] >= o.n)) && (!ice || iceLeft(ice) === 0); }
 function stars() { return score >= goal.target * 1.6 ? 3 : score >= goal.target * 1.25 ? 2 : 1; }
 function win() {
   state = 'over'; const st = stars(), all = Hub.get('stars', {});
@@ -82,7 +88,7 @@ function win() {
   if (lv + 1 >= 10) Hub.unlock('lv10'); if (lv + 1 >= 40) Hub.unlock('lv40'); if (st === 3) Hub.unlock('star3');
   Hub.gameOver({ next: lv < 39 ? () => load(cur + 1) : undefined, score: lv + 1, won: true, title: T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ['★'.repeat(st) + '☆'.repeat(3 - st) + ' · ' + score + T(' điểm', ' pts'), lv < 39 ? T('Màn tiếp theo: ', 'Next: level ') + (lv + 2) : T('Bạn đã phá đảo 40 màn!', 'All 40 levels cleared!')], format: (v) => T('Màn ', 'Lv ') + v, record: true });
 }
-function lose() { state = 'over'; Hub.gameOver({ title: T('Hết lượt rồi!', 'Out of moves!'), lines: [score + ' / ' + goal.target + T(' điểm', ' pts')] }); }
+function lose() { state = 'over'; Hub.gameOver({ title: T('Hết lượt rồi!', 'Out of moves!'), lines: [score + ' / ' + goal.target + T(' điểm', ' pts') + (ice && iceLeft(ice) ? ' · 🧊 ' + T('còn ', '') + iceLeft(ice) + T(' lớp băng', ' ice left') : '') + (got ? ' · ' + goal.collect.map((o, i) => Math.max(0, o.n - got[i])).join('/') + T(' kẹo còn thiếu', ' sweets short') : '')] }); }
 function update(dt) {
   tg += dt; P.update(dt); shake = Math.max(0, shake - dt); hint += dt;
   let moving = false;
@@ -128,7 +134,9 @@ function render() {
   ctx.fillStyle = '#fdf0f6'; ctx.fillRect(0, 0, W, H);
   panel(ctx, 8, 8, W - 16, 56, 14, '#ffffff');
   text(ctx, T('Màn ', 'Level ') + (lv + 1), 22, 30, 14, '#7b68c8', 'left', 900);
-  text(ctx, T('Mục tiêu', 'Target'), 22, 52, 11.5, '#655e85', 'left', 700);
+  if (got) goal.collect.forEach((o, i) => { const x0 = 30 + i * 52, left = Math.max(0, o.n - got[i]); drawCandy(ctx, { t: o.t, sp: 0 }, x0, 51, 0.42); text(ctx, left ? String(left) : '✓', x0 + 11, 56, 12.5, left ? '#352d5c' : '#3fb47a', 'left', 900); });
+  else if (ice) { const left = iceLeft(ice); ctx.fillStyle = '#bfe8ff'; ctx.strokeStyle = '#6fb6e0'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(22, 44, 15, 15, 4); ctx.fill(); ctx.stroke(); text(ctx, left ? '×' + left : '✓', 42, 56, 12.5, left ? '#352d5c' : '#3fb47a', 'left', 900); }
+  else text(ctx, T('Mục tiêu', 'Target'), 22, 52, 11.5, '#655e85', 'left', 700);
   text(ctx, String(Math.max(0, moves)), W - 24, 52, 26, moves <= 3 ? '#e8536f' : '#352d5c', 'right', 900); text(ctx, T('lượt', 'moves'), W - 24, 25, 10, '#655e85', 'right', 700);
   showScore += (score - showScore) * 0.15; if (Math.abs(score - showScore) < 1) showScore = score;
   const k = Math.min(1, showScore / (goal.target * 1.6)); panel(ctx, 140, 24, 150, 14, 7, '#f3eefb'); if (k > 0) { const gb = ctx.createLinearGradient(140, 0, 290, 0); gb.addColorStop(0, '#f6a6c5'); gb.addColorStop(1, '#e8536f'); panel(ctx, 140, 24, Math.max(14, 150 * k), 14, 7, gb); }
@@ -138,6 +146,7 @@ function render() {
   ctx.save(); ctx.translate(sx, 0);
   panel(ctx, OX - 2, OY - 2, N * CS + 4, N * CS + 4, 12, '#f3e0ee');
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x + y) & 1) { ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(OX + x * CS, OY + y * CS, CS, CS); }
+  if (ice) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (ice[y][x]) { const X = OX + x * CS + 2, Y = OY + y * CS + 2; ctx.fillStyle = ice[y][x] > 1 ? 'rgba(110,180,230,.75)' : 'rgba(170,220,250,.7)'; ctx.beginPath(); ctx.roundRect(X, Y, CS - 4, CS - 4, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.beginPath(); ctx.moveTo(X + 6, Y + CS - 14); ctx.lineTo(X + 14, Y + 6); ctx.moveTo(X + 12, Y + CS - 10); ctx.lineTo(X + 22, Y + 8); ctx.stroke(); if (ice[y][x] > 1) { ctx.strokeStyle = 'rgba(40,110,170,.55)'; ctx.strokeRect(X + 3, Y + 3, CS - 10, CS - 10); } }
   ctx.save(); ctx.beginPath(); ctx.rect(OX, OY, N * CS, N * CS); ctx.clip();
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = g[y][x]; if (!c) continue; let cx = OX + x * CS + CS / 2 + (c.ox || 0), cy = OY + y * CS + CS / 2 + (c.oy || 0); if (sel && sel[0] === x && sel[1] === y) { ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.fillRect(OX + x * CS, OY + y * CS, CS, CS); cy += Math.sin(tg * 10) * 2; } drawCandy(ctx, c, cx, cy); }
   if (state === 'idle' && hint > 6 && hintMv) { const a = 0.45 + 0.35 * Math.sin(tg * 6); ctx.strokeStyle = 'rgba(255,255,255,' + a + ')'; ctx.lineWidth = 3; for (const [hx, hy] of hintMv) { ctx.beginPath(); ctx.roundRect(OX + hx * CS + 3, OY + hy * CS + 3, CS - 6, CS - 6, 10); ctx.stroke(); } }

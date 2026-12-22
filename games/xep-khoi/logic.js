@@ -103,3 +103,20 @@ function advTry(n, attempt, rand) {
 }
 export const gemsLeft = (grid) => grid.filter((v) => v === GEM).length;
 export const advStars = (placed, sp) => (placed <= sp.par ? 3 : placed <= sp.par * 1.6 ? 2 : 1);
+
+// [w21] 💣 Bom hẹn giờ: cứ 5 khối đặt xuống, một quả bom (đếm 9) rơi vào ô trống; mỗi lần đặt khối bom đếm lùi 1;
+// xóa hàng/cột chứa bom để gỡ (+50). Bom về 0 là thua. Từ 40 khối đặt, bom mới đếm từ 7.
+export const BOMB = 10;
+export function bombStep(s, rand = Math.random) {
+  const out = { defused: 0, exploded: false, spawned: -1 };
+  const b = s.bombs || (s.bombs = {});
+  for (const k of Object.keys(b)) { if (s.grid[k] !== BOMB) { delete b[k]; out.defused++; s.score += 50; } }
+  for (const k of Object.keys(b)) { b[k]--; if (b[k] <= 0) out.exploded = true; }
+  if (!out.exploded && s.placed % 5 === 0) {
+    const free = []; for (let i = 0; i < N * N; i++) if (!s.grid[i]) free.push(i);
+    if (free.length > 6) { const i = free[Math.floor(rand() * free.length)]; s.grid[i] = BOMB; b[i] = s.placed >= 40 ? 7 : 9; out.spawned = i; }
+  }
+  if (out.exploded) s.over = true;
+  else if (out.spawned >= 0 && !s.tray.some((t) => t != null && fitsAnywhere(s.grid, t))) s.over = true;
+  return out;
+}

@@ -6,8 +6,28 @@ const T = (vi, en) => Hub.t(vi, en);
 const MODES = {
   easy: { n: 5, p4: 0.1, undo: true },
   normal: { n: 4, p4: 0.1, undo: true },
-  hard: { n: 4, p4: 0.25, undo: false }
+  hard: { n: 4, p4: 0.25, undo: false },
+  // [w21] ⏱ Chớp nhoáng: 4×4, 2 phút, mỗi lần gộp ô ≥ 64 được +5s; 📅 Hằng ngày: ô mới rơi giống nhau cho mọi người
+  blitz: { n: 4, p4: 0.1, undo: false, time: 120 },
+  daily: { n: 4, p4: 0.1, undo: false }
 };
+let rnd = Math.random, tickT = 0;
+function timeLeft() { return st && st.end ? Math.max(0, (st.end - Date.now()) / 1000) : 0; }
+function tick() {
+  if (!st || st.mode !== 'blitz' || st.over) return;
+  if (Hub.paused) { st.end += 250; return; }
+  const left = timeLeft();
+  const tx = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');
+  goalEl.innerHTML = '⏱ <b class="clock' + (left < 15 ? ' low' : '') + '">' + tx + '</b>';
+  bestEl.textContent = tx; bestEl.classList.toggle('low', left < 15); bestEl.previousElementSibling.textContent = T('Còn lại', 'Time left');
+  if (left <= 0) endGame(T('Hết giờ!', "Time's up!"));
+}
+function endGame(title) {
+  st.over = true; persist();
+  const dRep = st.mode === 'daily' && !!Hub.daily.done();
+  if (st.mode === 'daily' && !dRep) Hub.daily.complete({ score: st.score });
+  Hub.gameOver({ score: st.score, mode: st.mode, won: st.won, record: !dRep, title, lines: [T('Ô lớn nhất', 'Biggest tile') + ': ' + maxTile(st.tiles)] });
+}
 const boardEl = document.getElementById('board');
 const wrap = document.querySelector('.board-wrap');
 const scoreEl = document.getElementById('score');
@@ -25,7 +45,7 @@ function labels() {
     const k = e.dataset.t;
     e.textContent = { score: T('Điểm', 'Score'), best: T('Kỷ lục', 'Best'), undo: T('Hoàn tác', 'Undo'), new: T('Ván mới', 'New') }[k];
   });
-  const names = { easy: T('Dễ 5×5', 'Easy 5×5'), normal: T('Thường', 'Normal'), hard: T('Khó', 'Hard') };
+  const names = { easy: T('Dễ 5×5', 'Easy 5×5'), normal: T('Thường', 'Normal'), hard: T('Khó', 'Hard'), blitz: '⏱ ' + T('2 phút', '2 min'), daily: '📅' };
   document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = names[b.dataset.mode]; });
 }
 
@@ -34,9 +54,11 @@ function newGame(mode) {
   mode = mode || (st && st.mode) || Hub.get('mode', 'normal');
   Hub.set('mode', mode);
   const cfg = MODES[mode];
-  st = { mode, tiles: [], score: 0, won: false, over: false, usedUndo: false, prev: null };
-  spawn(st.tiles, cfg.n, Math.random, cfg.p4);
-  spawn(st.tiles, cfg.n, Math.random, cfg.p4);
+  st = { mode, tiles: [], score: 0, won: false, over: false, usedUndo: false, prev: null, end: cfg.time ? Date.now() + cfg.time * 1000 : 0 };
+  rnd = mode === 'daily' ? Hub.daily.rng() : Math.random;
+  if (mode === 'daily' && Hub.daily.done()) Hub.toast('📅 ' + T('Hôm nay đã chơi – lượt này không tính kỷ lục', 'Played today – this run is unranked'), 2200);
+  spawn(st.tiles, cfg.n, rnd, cfg.p4);
+  spawn(st.tiles, cfg.n, rnd, cfg.p4);
   Hub.started();
   buildBoard();
   render();
@@ -44,7 +66,7 @@ function newGame(mode) {
 }
 
 function persist() {
-  if (st.over) { Hub.clearSave(); return; }
+  if (st.over || st.mode === 'blitz' || st.mode === 'daily') { Hub.clearSave(); return; }
   Hub.save({ mode: st.mode, tiles: st.tiles.map(({ id, v, r, c }) => ({ id, v, r, c })), score: st.score, won: st.won, usedUndo: st.usedUndo, prev: st.prev });
 }
 
@@ -112,9 +134,9 @@ function render(consumed = []) {
   tileEls.forEach((el, id) => { if (!alive.has(id)) { el.remove(); tileEls.delete(id); } });
   if (st.score > shownScore && shownScore >= 0) { const g = st.score - shownScore, sp = document.createElement('i'); sp.className = 'plus'; sp.textContent = '+' + g; scoreEl.parentElement.appendChild(sp); setTimeout(() => sp.remove(), 700); }
   shownScore = st.score; scoreEl.textContent = st.score;
-  const mx = maxTile(st.tiles), nx = Math.max(8, 2 ** (Math.floor(Math.log2(mx)) + 1)); goalEl.innerHTML = T('Mục tiêu kế', 'Next goal') + ' <b class="mini v' + (nx <= 2048 ? nx : 'big') + '">' + nx + '</b>';
+  const mx = maxTile(st.tiles), nx = Math.max(8, 2 ** (Math.floor(Math.log2(mx)) + 1)); if (st.mode !== 'blitz') goalEl.innerHTML = T('Mục tiêu kế', 'Next goal') + ' <b class="mini v' + (nx <= 2048 ? nx : 'big') + '">' + nx + '</b>';
   const best = Math.max(Hub.best(st.mode) || 0, st.score);
-  bestEl.textContent = best;
+  if (st.mode !== 'blitz') { bestEl.textContent = best; bestEl.classList.remove('low'); bestEl.previousElementSibling.textContent = T('Kỷ lục', 'Best'); }
   undoBtn.disabled = !MODES[st.mode].undo || !st.prev;
   undoBtn.hidden = !MODES[st.mode].undo;
 }
@@ -128,7 +150,8 @@ function doMove(dir) {
   st.prev = snapshot;
   st.tiles = res.tiles;
   st.score += res.gained;
-  spawn(st.tiles, cfg.n, Math.random, cfg.p4);
+  spawn(st.tiles, cfg.n, rnd, cfg.p4);
+  if (st.mode === 'blitz' && res.merged.some((v) => v >= 64)) { const bonus = 5 * res.merged.filter((v) => v >= 64).length; st.end += bonus * 1000; Hub.toast('⏱ +' + bonus + 's', 800); }
   busy = true;
   setTimeout(() => { busy = false; }, Hub.reducedMotion ? 0 : 90);
   render(res.consumed);
@@ -137,9 +160,7 @@ function doMove(dir) {
   else Hub.sound.play('move');
   checkAchievements(res);
   if (!canMove(st.tiles, cfg.n)) {
-    st.over = true;
-    persist();
-    Hub.gameOver({ score: st.score, mode: st.mode, won: st.won, title: T('Hết nước đi!', 'No moves left!'), lines: [T('Ô lớn nhất', 'Biggest tile') + ': ' + maxTile(st.tiles)] });
+    endGame(T('Hết nước đi!', 'No moves left!'));
     return;
   }
   persist();
@@ -172,6 +193,7 @@ function undo() {
 }
 
 // ---- sự kiện ----
+tickT = setInterval(tick, 250);
 Hub.input.onDir(doMove);
 Hub.input.swipe(wrap, 22);
 undoBtn.onclick = undo;
@@ -188,7 +210,7 @@ new ResizeObserver(() => st && layout()).observe(wrap);
 // ---- khởi động: tiếp tục ván cũ nếu có ----
 labels();
 const saved = Hub.load();
-if (saved && saved.tiles && MODES[saved.mode]) {
+if (saved && saved.tiles && MODES[saved.mode] && !MODES[saved.mode].time && saved.mode !== 'daily') {
   st = { mode: saved.mode, tiles: saved.tiles, score: saved.score || 0, won: !!saved.won, over: false, usedUndo: !!saved.usedUndo, prev: saved.prev || null };
   setNextId(Math.max(0, ...st.tiles.map((t) => t.id), ...(st.prev ? st.prev.tiles.map((t) => t.id) : [0])) + 1);
   Hub.started();

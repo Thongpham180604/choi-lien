@@ -22,8 +22,8 @@
   "order": 42,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Bông tự nhảy khi chạm mây. Giữ trái/phải (hoặc chạm nửa màn hình) để di chuyển; đi ra mép này sẽ hiện ở mép kia.\n\nMây mờ vỡ khi đáp, mây xanh trượt qua lại, mây vàng tan biến sau một lần đáp. Lò xo bật cao gấp nhiều lần, bóng bay kéo Bông bay thẳng lên, khiên xanh đỡ một lần va mây bão. Mây bão nguy hiểm, nhưng nhảy từ trên xuống sẽ dẫm bẹp được. Rơi khỏi màn là thua.\n\nCàng lên cao trời càng đổi cảnh (ráng chiều, hoàng hôn, trời đêm, không gian) và mây càng thưa. Mỗi lượt cho XP lên cấp; hoàn thành 3 nhiệm vụ đang mở để nhận thêm XP. Lên cấp mở trang phục mới cho Bông, khiên khởi đầu và thêm bóng bay.",
-  "help_en": "Puff bounces whenever it lands on a cloud. Hold left/right (or touch a half of the screen) to move; leave one edge to appear on the other.\n\nFaded clouds break, blue clouds drift, yellow clouds vanish after one landing. Springs launch you much higher, balloons carry Puff straight up, a blue shield absorbs one storm hit. Storm clouds hurt, but landing on top squashes them. Fall off the screen and it is over.\n\nThe higher you climb, the more the sky changes (sunset, dusk, night, space) and the sparser the clouds. Every run gives XP; finish the 3 open missions for bonus XP. Levelling up unlocks new outfits, a starting shield and more balloons.",
+  "help": "Bông tự nhảy khi chạm mây. Giữ trái/phải (hoặc chạm nửa màn hình) để di chuyển; đi ra mép này sẽ hiện ở mép kia.\n\nMây mờ vỡ khi đáp, mây xanh trượt qua lại, mây vàng tan biến sau một lần đáp. Lò xo bật cao gấp nhiều lần, bóng bay kéo Bông bay thẳng lên, khiên xanh đỡ một lần va mây bão. Mây bão nguy hiểm, nhưng nhảy từ trên xuống sẽ dẫm bẹp được. Rơi khỏi màn là thua.\n\nCàng lên cao trời càng đổi cảnh (ráng chiều, hoàng hôn, trời đêm, không gian) và mây càng thưa. Mỗi lượt cho XP lên cấp; hoàn thành 3 nhiệm vụ đang mở để nhận thêm XP. Lên cấp mở trang phục mới cho Bông, khiên khởi đầu và thêm bóng bay.\n\n🔥 Khó: mây xếp như ở độ cao 600 ngay từ đầu – khoảng cách xa hơn, mây trượt/vỡ/tan và mây bão xuất hiện sớm, ít lò xo và bóng bay, không có khiên khởi đầu.",
+  "help_en": "Puff bounces whenever it lands on a cloud. Hold left/right (or touch a half of the screen) to move; leave one edge to appear on the other.\n\nFaded clouds break, blue clouds drift, yellow clouds vanish after one landing. Springs launch you much higher, balloons carry Puff straight up, a blue shield absorbs one storm hit. Storm clouds hurt, but landing on top squashes them. Fall off the screen and it is over.\n\nThe higher you climb, the more the sky changes (sunset, dusk, night, space) and the sparser the clouds. Every run gives XP; finish the 3 open missions for bonus XP. Levelling up unlocks new outfits, a starting shield and more balloons.\n\n🔥 Hard: clouds are laid out as if you were already 600 high – bigger gaps, sliding/breaking/vanishing clouds and storm clouds from the start, fewer springs and balloons, no starting shield.",
   "controls": {
     "keyboard": "← → hoặc A D",
     "keyboard_en": "← → or A D",
@@ -31,6 +31,7 @@
     "touch_en": "Hold the left/right half"
   },
   "achievements": [
+    { "id": "hard1000", "icon": "🔥", "name": "Gió ngược", "name_en": "Headwind", "desc": "Lên cao 1.000 ở chế độ Khó", "desc_en": "Climb 1,000 on Hard" },
     {
       "id": "spring",
       "icon": "🌀",
@@ -63,5 +64,9 @@
       "desc": "Lên cao 2000",
       "desc_en": "Reach 2000"
     }
+  ],
+  "modes": [
+    {"id": "default", "name": "Thường", "name_en": "Normal"},
+    {"id": "hard", "name": "Khó", "name_en": "Hard"}
   ]
 }

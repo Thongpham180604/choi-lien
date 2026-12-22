@@ -96,7 +96,7 @@ function mm(s, depth, me, alpha, beta) {
 }
 export function bestMove(s, level = 'medium', rand = Math.random) {
   const ms = legalMoves(s); if (!ms.length) return null;
-  const depth = level === 'easy' ? 1 : level === 'hard' ? 5 : 3;
+  const depth = typeof level === 'number' ? level : level === 'easy' ? 1 : level === 'hard' ? 7 : 3; // [w21] Khó: 5 → 7 lớp (mô phỏng 30 ván, khai cuộc ngẫu nhiên: thắng AI 5 lớp cũ 18–11)
   const scored = ms.map((m) => { const c = clone(s); play(c, m); return { m, v: mm(c, depth - 1, s.turn, -Infinity, Infinity) + (level === 'easy' ? rand() * 6 : rand() * 0.01) }; });
   scored.sort((a, b) => b.v - a.v);
   return scored[0].m;

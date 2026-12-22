@@ -22,8 +22,8 @@
   "order": 14,
   "added": "2026-12-15",
   "scoreFormat": "points",
-  "help": "Kéo từ một chấm màu tới chấm cùng màu để nối chúng. Các đường không được cắt nhau, và màn chỉ hoàn thành khi mọi cặp đã nối và mọi ô đều được phủ kín.\n\nKéo ngược lại trên đường để rút ngắn; kéo qua đường màu khác sẽ cắt đường đó. Hoàn thành với số lượt nối bằng đúng số màu để được ⭐⭐⭐.\n\nGiải xong một màn sẽ mở màn kế tiếp. Kỷ lục là tổng số màn đã giải.",
-  "help_en": "Drag from a dot to the dot of the same colour to connect them. Pipes may not cross, and a level is solved only when every pair is connected and every square is filled.\n\nDrag back along a pipe to shorten it; dragging across another colour cuts that pipe. Finish with as many moves as there are colours for ⭐⭐⭐.\n\nSolving a level unlocks the next. Your record is the total number of levels solved.",
+  "help": "Kéo từ một chấm màu tới chấm cùng màu để nối chúng. Các đường không được cắt nhau, và màn chỉ hoàn thành khi mọi cặp đã nối và mọi ô đều được phủ kín.\n\nKéo ngược lại trên đường để rút ngắn; kéo qua đường màu khác sẽ cắt đường đó. Hoàn thành với số lượt nối bằng đúng số màu để được ⭐⭐⭐.\n\nGiải xong một màn sẽ mở màn kế tiếp. Kỷ lục là tổng số màn đã giải.\n\n⏱ Đua giờ 2 phút: giải liên tiếp các bàn ngẫu nhiên, cứ 3 bàn thì bàn to thêm một cỡ (5×5 → 9×9); mỗi bàn giải xong được cộng 10 giây + cỡ bàn; không có gợi ý.",
+  "help_en": "Drag from a dot to the dot of the same colour to connect them. Pipes may not cross, and a level is solved only when every pair is connected and every square is filled.\n\nDrag back along a pipe to shorten it; dragging across another colour cuts that pipe. Finish with as many moves as there are colours for ⭐⭐⭐.\n\nSolving a level unlocks the next. Your record is the total number of levels solved.\n\n⏱ 2-minute time trial: solve random boards back to back; every 3 boards the size grows (5×5 → 9×9); each solve adds 10 s + the board size; no hints.",
   "controls": {
     "keyboard": "Kéo chuột từ chấm màu",
     "keyboard_en": "Drag from a dot with the mouse",
@@ -31,6 +31,7 @@
     "touch_en": "Drag from a dot"
   },
   "achievements": [
+    { "id": "trial8", "icon": "⏱", "name": "Thợ ống siêu tốc", "name_en": "Speed plumber", "desc": "Giải 8 bàn trong một lượt Đua giờ", "desc_en": "Solve 8 boards in one Time trial" },
     {
       "id": "first",
       "icon": "🔗",
@@ -88,5 +89,9 @@
       "desc_en": "Complete a daily puzzle"
     }
   ],
-  "daily": true
+  "daily": true,
+  "modes": [
+    {"id": "default", "name": "Số màn đã giải", "name_en": "Levels solved"},
+    {"id": "trial", "name": "Đua giờ 2 phút", "name_en": "Time trial"}
+  ]
 }

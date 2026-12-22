@@ -1,5 +1,5 @@
 // Phi Dao – chạm để phóng dao vào khúc gỗ đang quay. Cắm hết dao để qua màn, chạm dao cũ là thua. Mỗi 5 màn có trùm gỗ quay khó đoán.
-import { Hub, T, canvas, pointer, keys, particles, text, prompt, career, baked, glow, vignette } from './kit.js';
+import { Hub, T, canvas, pointer, keys, particles, text, prompt, career, baked, glow, vignette, seg } from './kit.js';
 const W = 360, H = 600, CX = 180, CY = 200, LR = 70, KL = 60, C = canvas(W, H), P = particles();
 let st, state, tg = 0, flash = 0, clearT = 0;
 // Nền dựng sẵn: tường gỗ tối có ánh đèn rọi vào khúc gỗ, bụi lơ lửng vẽ động
@@ -31,19 +31,22 @@ const CAR = career({
 let skin = Hub.get('skin', 0); if (!SKINS[skin] || !CAR.has(SKINS[skin][5])) skin = 0;
 const owned = () => SKINS.map((k, i) => i).filter((i) => CAR.has(SKINS[i][5]));
 let ckpt = Hub.get('ckpt', 0), useCk = false;
+// [w21] 🔥 Khó: khúc gỗ quay nhanh hơn 30% và đổi kiểu quay ngay từ màn 1, có sẵn dao cắm từ màn đầu (thêm 2), cần ném nhiều hơn
+let mode = Hub.get('mode', 'normal'); if (mode !== 'hard') mode = 'normal';
+const HARD = () => mode === 'hard';
 function reset() { CAR.begin(); st = { stage: useCk && CAR.has(3) && ckpt ? ckpt : 1, apples: 0, score: 0 }; state = 'ready'; build(); }
 function build() {
   const s = st.stage, boss = s % 5 === 0;
-  st.need = boss ? 10 + Math.min(4, s / 10 | 0) : Math.min(11, 5 + Math.floor(s / 2));
+  st.need = (boss ? 10 + Math.min(4, s / 10 | 0) : Math.min(11, 5 + Math.floor(s / 2))) + (HARD() ? 2 : 0);
   st.left = st.need; st.stuck = []; st.flying = null; st.angle = 0; st.t = 0; st.boss = boss; st.shake = 0; st.broken = null;
-  const pre = Math.min(4, Math.floor((s - 1) / 3)); for (let i = 0; i < pre; i++) st.stuck.push({ a: (i / pre) * 6.283 + 0.4, old: 1 });
+  const pre = Math.min(HARD() ? 6 : 4, Math.floor((s - 1) / 3) + (HARD() ? 2 : 0)); for (let i = 0; i < pre; i++) st.stuck.push({ a: (i / pre) * 6.283 + 0.4, old: 1 });
   st.fruit = []; const nf = Math.random() < 0.7 ? 1 + (Math.random() < 0.3 ? 1 : 0) : 0;
   for (let i = 0; i < nf; i++) st.fruit.push({ a: Math.random() * 6.283 });
   st.kind = boss ? (s / 5 - 1) % 6 : (s % 3);
 }
 // Kiểu quay: đều, đảo chiều, giật cục
 function spin(t) {
-  const s = st.stage, base = 1.6 + Math.min(1.6, s * 0.05);
+  const s = st.stage + (HARD() ? 7 : 0), base = (1.6 + Math.min(1.6, s * 0.05)) * (HARD() ? 1.3 : 1);
   if (st.boss) { const k = st.kind % 3; if (k === 0) return base * 1.2 * Math.sin(t * 1.3) + 0.6; if (k === 1) return (Math.floor(t / 1.6) % 2 ? -1 : 1) * base * 1.3; return base * (1 + Math.sin(t * 3)) ; }
   if (st.kind === 1 && s > 3) return base * Math.cos(t * 0.9);
   if (st.kind === 2 && s > 6) return base * (Math.floor(t / 1.2) % 2 ? 0.4 : 1.5);
@@ -74,7 +77,8 @@ function clear() {
 }
 function fail() {
   state = 'over'; st.flying = null; st.bounce = { x: CX, y: CY + LR + KL / 2, vy: 300, r: 0 }; Hub.sound.play('lose'); Hub.vibrate && Hub.vibrate(60);
-  Hub.gameOver({ score: st.score, title: T('Dao va nhau! Màn ', 'Knives clashed! Stage ') + st.stage, lines: [T('Táo: ', 'Apples: ') + st.apples].concat(CAR.end(st.score / 2 + st.stage * 3)), delay: 900 });
+  if (HARD() && st.stage >= 10) Hub.unlock('hard10');
+  Hub.gameOver({ score: st.score, mode: HARD() ? 'hard' : undefined, title: T('Dao va nhau! Màn ', 'Knives clashed! Stage ') + st.stage, lines: [T('Táo: ', 'Apples: ') + st.apples].concat(CAR.end(st.score / 2 + st.stage * 3)), delay: 900 });
 }
 function update(dt) {
   tg += dt; P.update(dt); st.shake = Math.max(0, st.shake - dt); flash = Math.max(0, flash - dt * 3); clearT = Math.max(0, clearT - dt);
@@ -153,5 +157,6 @@ function boss(ctx, k) {
   ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(-16, -6, 5, 0, 7); ctx.arc(16, -6, 5, 0, 7); ctx.fill(); ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-24, -18); ctx.lineTo(-10, -13); ctx.moveTo(24, -18); ctx.lineTo(10, -13); ctx.stroke();
 }
 Hub.on('restart', () => { P.clear(); reset(); });
+seg([['normal', 'Thường', 'Normal'], ['hard', '🔥 Khó', '🔥 Hard']], mode, (m) => { if (state === 'run') return; mode = m; Hub.set('mode', m); P.clear(); reset(); });
 reset(); Hub.loop(update, render, 120).start();
 window.__t = { CAR, get st() { return st; }, get state() { return state; }, throwKnife, safeAngle() { const a = norm(Math.PI / 2 - st.angle); return st.stuck.every((k) => { let d = Math.abs(norm(k.a) - a); d = Math.min(d, 6.283 - d); return d > 0.3; }); } };

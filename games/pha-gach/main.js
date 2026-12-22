@@ -14,24 +14,39 @@ const POW = {
 let BG = null, shake = 0, rings = [], SPR = null, sprK = 0, tAll = 0;
 const HPC = ['', '#b9acec', '#8cc4ef', '#a6e0c6', '#fde3a0', '#f6a6c5'];
 
+// [w21] độ khó + áp lực trong màn: bóng nhanh dần theo số lần chạm vợt; Khó: vợt ngắn lại khi bóng chạm trần, gạch tụt xuống dần
+const DIFF = { easy: { sp: 0.85, lives: 5, pw: 80, drop: 0.16, ramp: 0, shrink: false, sink: 0 }, normal: { sp: 1, lives: 3, pw: 64, drop: 0.11, ramp: 0.03, shrink: false, sink: 0 }, hard: { sp: 1.15, lives: 3, pw: 56, drop: 0.07, ramp: 0.045, shrink: true, sink: 16 } };
+let diff = Hub.get('diff', 'normal'); if (!DIFF[diff]) diff = 'normal';
+const D = () => DIFF[diff];
+let hits = 0, boost = 1, shrunk = false, sinkT = 0;
+const diffEl = document.createElement('div'); diffEl.className = 'diff'; document.querySelector('.app').appendChild(diffEl);
+function drawDiff() {
+  const L = { easy: T('Dễ · 5❤', 'Easy · 5❤'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') };
+  diffEl.innerHTML = Object.keys(DIFF).map((d) => '<button data-d="' + d + '" aria-pressed="' + (d === diff) + '">' + L[d] + '</button>').join('');
+  diffEl.hidden = !(stuck && !started && lvl === 0 && !over);
+}
+diffEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+diffEl.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b || started) return; diff = b.dataset.d; Hub.set('diff', diff); Hub.sound.play('click'); reset(); b.blur(); };
+const baseW = () => (shrunk ? Math.round(D().pw * 0.72) : D().pw);
 let lvl, score, lives, bricks, balls, pad, caps, shots, parts, fx, stuck, over, started, levelClear, combo, keys = { l: false, r: false }, pointerX = null, flash = 0, lostLife = false;
 
 function reset() {
-  lvl = 0; score = 0; lives = 3; over = false; started = false;
+  lvl = 0; score = 0; lives = D().lives; over = false; started = false;
   loadLevel();
-  Hub.started();
+  Hub.started(); drawDiff();
 }
 function loadLevel() {
   bricks = buildLevel(lvl);
-  pad = { x: W / 2 - 32, y: PY, w: 64, h: PH, tw: 64 };
+  shrunk = false; sinkT = 0;
+  pad = { x: W / 2 - baseW() / 2, y: PY, w: baseW(), h: PH, tw: baseW() };
   caps = []; shots = []; parts = []; fx = { wide: 0, slow: 0, laser: 0, fire: 0 }; combo = 0; levelClear = 0;
   serve();
 }
-function speed() { return Math.min(460, 270 + lvl * 12); }
-function serve() { balls = [{ x: pad.x + pad.w / 2, y: PY - 6, r: 6, vx: 0, vy: 0 }]; stuck = true; }
+function speed() { return Math.min(460, 270 + lvl * 12) * D().sp; }
+function serve() { hits = 0; boost = 1; balls = [{ x: pad.x + pad.w / 2, y: PY - 6, r: 6, vx: 0, vy: 0 }]; stuck = true; }
 function launch() {
   if (!stuck || over || levelClear) return;
-  stuck = false; if (!started) { started = true; Hub.music.start(132); }
+  stuck = false; if (!started) { started = true; diffEl.hidden = true; Hub.music.start(132); }
   const a = (Math.random() * 40 - 20) * Math.PI / 180, sp = speed();
   balls[0].vx = sp * Math.sin(a); balls[0].vy = -sp * Math.cos(a);
   Hub.sound.play('click');
@@ -45,7 +60,7 @@ function hitBrick(br, fire) {
     score += 10 * br.max + Math.min(combo, 10) * 2;
     burst(br.x + br.w / 2, br.y + br.h / 2, HPC[Math.min(br.max, 5)], 12); rings.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, t: 0, c: HPC[Math.min(br.max, 5)] }); shake = Math.min(4, shake + 1.2);
     Hub.sound.play('merge', Math.min(combo, 10));
-    if (br.drop || Math.random() < 0.11) {
+    if (br.drop || Math.random() < D().drop) {
       const keysP = ['W', 'M', 'S', 'L', 'F', 'W', 'M', '+'];
       caps.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, k: keysP[Math.floor(Math.random() * (lives >= 5 ? 7 : 8))] });
     }
@@ -78,7 +93,7 @@ function update(dt) {
   if (keys.l) pad.x -= ps * dt; if (keys.r) pad.x += ps * dt;
   if (pointerX != null) pad.x += (pointerX - pad.w / 2 - pad.x) * Math.min(1, dt * 25);
   for (const k of Object.keys(fx)) fx[k] = Math.max(0, fx[k] - dt);
-  if (!fx.wide) pad.tw = 64;
+  if (!fx.wide) pad.tw = baseW();
   const ow = pad.w; pad.w += (pad.tw - pad.w) * Math.min(1, dt * 10); pad.x -= (pad.w - ow) / 2;
   pad.x = Math.max(0, Math.min(W - pad.w, pad.x));
   if (stuck) { balls[0].x = pad.x + pad.w / 2; balls[0].y = PY - balls[0].r; }
@@ -89,8 +104,13 @@ function update(dt) {
     if (stuck) break;
     const sp = Math.hypot(b.vx, b.vy) * sl * dt, n = Math.max(1, Math.ceil(sp / 3));
     for (let s = 0; s < n; s++) {
+      const vy0 = b.vy;
       if (stepWalls(b, dt * sl / n) === 'lost') { b.dead = true; break; }
-      if (b.vy > 0 && collide(b, pad, false) && b.y < PY + 6) { paddleBounce(b, pad); combo = 0; Hub.sound.play('move'); }
+      if (vy0 < 0 && b.vy > 0 && D().shrink && !shrunk) { shrunk = true; pad.tw = fx.wide ? pad.tw : baseW(); Hub.toast(T('Bóng chạm trần – vợt ngắn lại!', 'Ceiling hit – paddle shrinks!'), 1300); }
+      if (b.vy > 0 && collide(b, pad, false) && b.y < PY + 6) {
+        paddleBounce(b, pad); combo = 0; Hub.sound.play('move'); hits++;
+        if (D().ramp && hits % 8 === 0 && boost < 1.45) { const k = 1 + D().ramp; boost *= k; for (const o of balls) { o.vx *= k; o.vy *= k; } }
+      }
       for (const br of bricks) {
         if (br.hp <= 0) continue;
         if (fx.fire && !br.steel) { if (collide(b, br, false)) hitBrick(br, true); continue; }
@@ -99,9 +119,11 @@ function update(dt) {
     }
   }
   balls = balls.filter((b) => !b.dead);
+  // Khó: từ màn 2 gạch tụt xuống mỗi 16 giây; chạm vạch vợt là thua
+  if (D().sink && lvl >= 1 && !stuck) { sinkT += dt; if (sinkT >= D().sink) { sinkT = 0; for (const br of bricks) br.y += 10; Hub.sound.tone(180, 0.15, 'triangle', 0.12); shake = 3; if (bricks.some((br) => !br.steel && br.y + br.h > PY - 34)) { lives = 0; return gameOver(); } } }
   bricks = bricks.filter((br) => br.hp > 0);
   if (!balls.length) {
-    lives--; Hub.sound.play('lose'); Hub.vibrate([60, 30, 60]); flash = 0.4; lostLife = true;
+    shrunk = false; lives--; Hub.sound.play('lose'); Hub.vibrate([60, 30, 60]); flash = 0.4; lostLife = true;
     fx = { wide: 0, slow: 0, laser: 0, fire: 0 }; caps = [];
     if (lives <= 0) return gameOver();
     serve();
@@ -134,7 +156,8 @@ function fire() {
 }
 function gameOver() {
   over = true; Hub.music.stop();
-  Hub.gameOver({ score, title: T('Hết bóng rồi!', 'Out of balls!'), lines: [T('Tới màn', 'Reached level') + ' ' + (lvl + 1)] });
+  if (diff === 'hard' && lvl >= 3) Hub.unlock('hard4');
+  Hub.gameOver({ score, mode: diff === 'normal' ? 'default' : diff, title: T('Hết bóng rồi!', 'Out of balls!'), lines: [T('Tới màn', 'Reached level') + ' ' + (lvl + 1)] });
 }
 // [w20 g1] đồ hoạ: gạch, vợt, bóng vẽ sẵn thành ảnh (sprite) theo độ phân giải màn – mỗi khung chỉ dán ảnh (không gradient/shadowBlur mỗi khung)
 function sprites(k) {
@@ -221,6 +244,7 @@ area.addEventListener('pointerdown', (e) => { if (Hub.paused || over) return; po
 area.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.buttons) pointerX = toX(e); });
 Hub.input.onAction((a) => { if (a === 'a' || a === 'action') fire(); });
 Hub.on('restart', () => { Hub.music.stop(); reset(); });
+Hub.on('settings', drawDiff);
 Hub.on('pause', () => { keys.l = keys.r = false; Hub.music.stop(); });
 Hub.on('resume', () => { if (started && !over) Hub.music.start(132); });
 reset();

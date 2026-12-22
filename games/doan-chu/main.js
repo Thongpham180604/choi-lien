@@ -1,5 +1,5 @@
 // Đoán Chữ Hằng Ngày – giao diện.
-import { grade, keyStates, dailyIndex } from './logic.js';
+import { grade, keyStates, dailyIndex, hardViolation, SPEED, speedPoints } from './logic.js';
 
 const Hub = window.Hub;
 Hub.textInput = true; // gõ chữ P, R… không bị hiểu là phím tắt
@@ -9,6 +9,28 @@ const kbEl = document.getElementById('kb');
 const LISTS = {};
 let lang = Hub.get('lang', Hub.lang() === 'en' ? 'en' : 'vi');
 let kind = 'daily';
+// [w21] 🔥 Khó: buộc dùng gợi ý đã lộ; ⚡ Tốc độ: giải liên tiếp nhiều từ nhất trong đồng hồ tổng
+let hard = !!Hub.get('hard', false);
+const sp = { end: 0, solved: 0, score: 0, timer: 0, over: false, pausedAt: 0 };
+function speedTick() {
+  const el = document.getElementById('spd');
+  if (kind !== 'speed' || sp.over) { el.hidden = true; return; }
+  if (Hub.paused) return;
+  const left = (sp.end - performance.now()) / 1000;
+  el.hidden = false; el.classList.toggle('low', left < 20);
+  el.textContent = '⏱ ' + Math.max(0, Math.ceil(left)) + 's · ✅ ' + sp.solved + ' · ⭐ ' + sp.score;
+  if (left <= 0 && st && !st.done) { st.done = true; render(false); speedEnd(); }
+}
+Hub.on('pause', () => { sp.pausedAt = performance.now(); });
+Hub.on('resume', () => { if (sp.pausedAt) sp.end += performance.now() - sp.pausedAt; sp.pausedAt = 0; });
+function speedEnd() {
+  sp.over = true; clearInterval(sp.timer);
+  if (sp.solved >= 5) Hub.unlock('speed5');
+  Hub.gameOver({ won: sp.solved > 0, score: sp.score, mode: 'speed-' + lang, title: T('Hết giờ!', "Time's up!"),
+    lines: [T('Giải được', 'Solved') + ' ' + sp.solved + ' ' + T('từ', 'words') + (hard ? ' · 🔥' : ''), st && !st.won ? T('Từ đang đoán', 'Last word') + ': ' + st.answer.toUpperCase() : ''].filter(Boolean),
+    share: `GameGame · ${T('Đoán Chữ ⚡ Tốc độ', 'Daily Word ⚡ Speed')}${hard ? ' 🔥' : ''}\n✅ ${sp.solved} · ⭐ ${sp.score}`, delay: 150 });
+}
+function startSpeed() { sp.end = performance.now() + SPEED.start * 1000; sp.solved = 0; sp.score = 0; sp.over = false; clearInterval(sp.timer); sp.timer = setInterval(speedTick, 200); }
 let st = null; // { lang, kind, day, answer, rows: [{guess,res}], cur, done, won }
 
 async function words(l) {
@@ -29,6 +51,7 @@ async function newGame() {
     if (saved && saved.day === Hub.daily.key && saved.answer === answer) st = saved;
     else st = { lang, kind, day: Hub.daily.key, answer, rows: [], cur: '', done: false, won: false };
   } else {
+    if (kind === 'speed' && (sp.over || !sp.timer || !sp.end)) startSpeed();
     st = { lang, kind, day: null, answer: w.answers[Math.floor(Math.random() * w.answers.length)], rows: [], cur: '', done: false, won: false };
   }
   Hub.started();
@@ -57,7 +80,9 @@ function render(animateLast) {
   const ks = keyStates(st.rows);
   kbEl.querySelectorAll('[data-k]').forEach((k) => { const v = k.dataset.k; k.className = 'key' + (v.length > 1 ? ' wide' : '') + (ks[v] ? ' ' + ks[v] : ''); });
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang));
-  document.querySelectorAll('[data-kind]').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.kind === kind); b.textContent = b.dataset.kind === 'daily' ? '📅 ' + T('Hôm nay', 'Today') : '🔁 ' + T('Luyện tập', 'Practice'); });
+  document.querySelectorAll('[data-kind]').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.kind === kind); b.textContent = { daily: '📅 ' + T('Hôm nay', 'Today'), practice: '🔁 ' + T('Luyện tập', 'Practice'), speed: '⚡ ' + T('Tốc độ', 'Speed') }[b.dataset.kind]; });
+  const hb = document.getElementById('hard'); hb.setAttribute('aria-pressed', hard); hb.textContent = '🔥 ' + T('Khó', 'Hard'); hb.disabled = st.rows.length > 0 && !st.done;
+  speedTick();
 }
 
 function buildKb() {
@@ -87,6 +112,8 @@ function submit() {
   const g = st.cur;
   if (g.length < 5) return shake(T('Chưa đủ 5 chữ cái', 'Not enough letters'));
   if (!LISTS[st.lang].allowed.has(g)) return shake(T('Không có trong danh sách từ', 'Not in word list'));
+  const hv = hard && hardViolation(g, st.rows);
+  if (hv) return shake(hv.pos >= 0 ? T('Chữ ' + hv.ch.toUpperCase() + ' phải ở ô số ' + (hv.pos + 1), 'Letter ' + (hv.pos + 1) + ' must be ' + hv.ch.toUpperCase()) : T('Phải dùng chữ ' + hv.ch.toUpperCase(), 'Guess must contain ' + hv.ch.toUpperCase()));
   const res = grade(g, st.answer);
   st.rows.push({ guess: g, res });
   st.cur = '';
@@ -96,7 +123,15 @@ function submit() {
   render(true);
   Hub.sound.play(won ? 'win' : 'open');
   if (won && !Hub.reducedMotion) setTimeout(() => { const rs = document.querySelectorAll('.row'), r = rs[st.rows.length - 1]; if (r) { r.querySelectorAll('.tile').forEach((t, i) => { t.style.animationDelay = i * 0.08 + 's'; }); r.classList.add('win'); } Hub.vibrate && Hub.vibrate([20, 40, 20]); }, 950);
+  if (st.done && st.kind === 'speed') { speedNext(won); return; }
   if (st.done) setTimeout(() => showEnd(false), Hub.reducedMotion ? 200 : 900);
+}
+function speedNext(won) {
+  if (won) { sp.solved++; sp.score += speedPoints(st.rows.length, hard); sp.end += SPEED.win * 1000; Hub.toast('+' + SPEED.win + 's', 900); }
+  else { sp.end += SPEED.fail * 1000; Hub.toast(T('Từ là ', 'It was ') + st.answer.toUpperCase() + ' · ' + SPEED.fail + 's', 1500); }
+  speedTick();
+  if (sp.over) return;
+  setTimeout(() => { if (!sp.over && kind === 'speed') newGame(); }, won ? 1100 : 1700);
 }
 
 function shareText() {
@@ -126,7 +161,7 @@ function showEnd(already) {
   }
   const word = st.answer.toUpperCase();
   Hub.gameOver({
-    won: st.won, score, mode: st.lang, record: !already && st.won,
+    won: st.won, score: score != null && hard ? score + 50 : score, mode: st.lang, record: !already && st.won,
     title: st.won ? T('Đoán đúng!', 'Solved!') : T('Hết lượt rồi', 'Out of guesses'),
     lines: [T('Từ bí mật', 'The word') + ': ' + word, st.won ? T('Số lượt', 'Guesses') + ': ' + tries + '/6' : '',
       st.kind === 'daily' ? T('Bấm “Chơi lại” để luyện tập với từ ngẫu nhiên.', 'Press “Play again” to practise with a random word.') : ''].filter(Boolean),
@@ -141,9 +176,10 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'Backspace') press('back');
   else if (/^[a-zA-Z]$/.test(e.key)) press(e.key.toLowerCase());
 });
-document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { lang = b.dataset.lang; Hub.set('lang', lang); kind = 'daily'; newGame(); b.blur(); }; });
-document.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { kind = b.dataset.kind; newGame(); b.blur(); }; });
-Hub.on('restart', () => { kind = 'practice'; newGame(); });
+document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { lang = b.dataset.lang; Hub.set('lang', lang); if (kind === 'speed') { sp.over = true; clearInterval(sp.timer); sp.timer = 0; } else kind = 'daily'; newGame(); b.blur(); }; });
+document.querySelectorAll('[data-kind]').forEach((b) => { b.onclick = () => { kind = b.dataset.kind; sp.over = true; clearInterval(sp.timer); sp.timer = 0; newGame(); b.blur(); }; });
+document.getElementById('hard').onclick = (e) => { if (st && st.rows.length && !st.done) return; hard = !hard; Hub.set('hard', hard); Hub.toast(hard ? T('Khó: chữ xanh phải giữ chỗ, chữ vàng phải dùng lại (+50 điểm)', 'Hard: greens stay in place, yellows must be reused (+50 pts)') : T('Đã tắt chế độ Khó', 'Hard mode off'), 2200); render(false); e.currentTarget.blur(); };
+Hub.on('restart', () => { if (kind !== 'speed') kind = 'practice'; sp.over = true; clearInterval(sp.timer); sp.timer = 0; newGame(); });
 Hub.on('settings', () => { buildKb(); if (st) render(false); });
 buildKb();
 newGame().catch((e) => Hub.error(e));

@@ -22,8 +22,8 @@
   "order": 40,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Chạm một ống để nhấc lên, chạm ống khác để rót. Chỉ rót được khi ống đích còn chỗ và lớp trên cùng cùng màu (hoặc ống rỗng).\n\nMỗi ống chứa 4 lớp. Hoàn thành khi mọi ống chỉ có một màu hoặc rỗng. Dùng ↶ để hoàn tác, ➕ để thêm một ống trống (một lần mỗi màn).",
-  "help_en": "Tap a tube to lift it, tap another to pour. You can pour onto the same colour or into an empty tube, if there is room.\n\nEach tube holds 4 layers. Solve when every tube is one colour or empty. ↶ undoes, ➕ adds an empty tube (once per level).",
+  "help": "Chạm một ống để nhấc lên, chạm ống khác để rót. Chỉ rót được khi ống đích còn chỗ và lớp trên cùng cùng màu (hoặc ống rỗng).\n\nMỗi ống chứa 4 lớp. Hoàn thành khi mọi ống chỉ có một màu hoặc rỗng. Dùng ↶ để hoàn tác, ➕ để thêm một ống trống (một lần mỗi màn).\n\nMàn đặc biệt: 🌫 Bí ẩn (từ màn 15, cứ 3 màn) – màu phía dưới bị che bằng dấu ?, chỉ lộ ra khi rót hết phần bên trên; 🔥 Một ống trống (từ màn 25, cứ 5 màn). Từ màn 20 chỉ được hoàn tác 5 lần mỗi màn.",
+  "help_en": "Tap a tube to lift it, tap another to pour. You can pour onto the same colour or into an empty tube, if there is room.\n\nEach tube holds 4 layers. Solve when every tube is one colour or empty. ↶ undoes, ➕ adds an empty tube (once per level).\n\nSpecial levels: 🌫 Mystery (from level 15, every 3rd) – lower colours are hidden under ? until you pour off what’s above; 🔥 One empty tube (from level 25, every 5th). From level 20 you get only 5 undos per level.",
   "controls": {
     "keyboard": "Chuột: nhấn ống · Z hoàn tác",
     "keyboard_en": "Mouse: click tubes · Z to undo",
@@ -31,6 +31,7 @@
     "touch_en": "Tap tubes to lift and pour"
   },
   "achievements": [
+    { "id": "mystery", "icon": "🌫", "name": "Rót trong sương", "name_en": "Pouring in the fog", "desc": "Giải màn vừa bí ẩn vừa chỉ có 1 ống trống", "desc_en": "Solve a mystery level with only one empty tube" },
     {
       "id": "lv1",
       "icon": "🧪",

@@ -9,8 +9,8 @@
   "touch": true, "keyboard": true, "players": [1],
   "featured": true, "order": 9, "added": "2026-12-15",
   "cardMode": "_best",
-  "help": "Chọn chủ đề và độ khó, rồi trả lời 10 câu hỏi. Mỗi câu đúng được 100 điểm, cộng thưởng nếu trả lời nhanh và nếu đúng liên tiếp. Sau mỗi câu có giải thích để bạn học thêm.\n\nDễ: không giới hạn thời gian. Vừa: 20 giây mỗi câu. Khó: 10 giây mỗi câu.",
-  "help_en": "Pick a topic and difficulty, then answer 10 questions. Each correct answer scores 100 points, plus bonuses for speed and streaks. An explanation follows every question.\n\nEasy: no time limit. Normal: 20 seconds per question. Hard: 10 seconds.",
+  "help": "Chọn chủ đề và độ khó, rồi trả lời 10 câu hỏi. Mỗi câu đúng được 100 điểm, cộng thưởng nếu trả lời nhanh và nếu đúng liên tiếp. Sau mỗi câu có giải thích để bạn học thêm.\n\nDễ: không giới hạn thời gian. Vừa: 20 giây mỗi câu. Khó: 10 giây mỗi câu.\n\nCác chế độ khác: Sinh tồn (3 mạng, thời gian mỗi câu giảm dần từ 15 xuống 5 giây), Nước rút 60 giây (đúng +2s, sai −5s, tự sang câu), Thử thách ngày (10 câu giống nhau cho mọi người). Cổ điển Dễ/Vừa có 1 lần trợ giúp 50/50.",
+  "help_en": "Pick a topic and difficulty, then answer 10 questions. Each correct answer scores 100 points, plus bonuses for speed and streaks. An explanation follows every question.\n\nEasy: no time limit. Normal: 20 seconds per question. Hard: 10 seconds.\n\nOther modes: Survival (3 lives, each question’s timer shrinks from 15 to 5 seconds), Blitz 60s (right +2s, wrong −5s, auto-advance), Daily (the same 10 questions for everyone). Classic Easy/Normal get one 50/50 lifeline.",
   "controls": {
     "keyboard": "Phím 1–4 hoặc A–D để chọn đáp án · Enter sang câu tiếp",
     "keyboard_en": "Keys 1–4 or A–D to answer · Enter for next",
@@ -20,7 +20,10 @@
   "modes": [
     { "id": "easy", "name": "Dễ", "name_en": "Easy" },
     { "id": "normal", "name": "Vừa", "name_en": "Normal" },
-    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+    { "id": "hard", "name": "Khó", "name_en": "Hard" },
+    {"id": "survival", "name": "Sinh tồn", "name_en": "Survival"},
+    {"id": "blitz", "name": "Nước rút 60s", "name_en": "Blitz 60s"},
+    {"id": "daily", "name": "Thử thách ngày", "name_en": "Daily"}
   ],
   "achievements": [
     { "id": "first", "icon": "💡", "name": "Ham học hỏi", "name_en": "Curious", "desc": "Hoàn thành lượt đố đầu tiên", "desc_en": "Finish your first round" },

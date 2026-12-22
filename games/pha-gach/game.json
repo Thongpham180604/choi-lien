@@ -8,8 +8,8 @@
   "duration": "3–15",
   "touch": true, "keyboard": true, "players": [1],
   "featured": true, "order": 15, "added": "2026-12-15",
-  "help": "Di chuyển vợt để đỡ bóng, đập vỡ hết gạch (trừ gạch thép xám) để qua màn. Gạch màu đậm cần đập nhiều lần. Gạch có ★ chắc chắn rơi quà.\n\nQuà: W vợt dài · M nhân bóng · S bóng chậm · L laser (bấm để bắn) · F bóng lửa xuyên gạch · + thêm mạng.\n\nPhá liên tiếp nhiều gạch mà bóng chưa chạm vợt sẽ được điểm thưởng. Hết mạng là thua.",
-  "help_en": "Move the paddle to keep the ball in play and break every brick (except grey steel) to clear the level. Darker bricks need several hits. Bricks with ★ always drop a power-up.\n\nPower-ups: W wide paddle · M multi-ball · S slow ball · L laser (tap to fire) · F fireball goes through bricks · + extra life.\n\nBreak several bricks before the ball returns to the paddle for a combo bonus. Lose all lives and it's game over.",
+  "help": "Di chuyển vợt để đỡ bóng, đập vỡ hết gạch (trừ gạch thép xám) để qua màn. Gạch màu đậm cần đập nhiều lần. Gạch có ★ chắc chắn rơi quà.\n\nQuà: W vợt dài · M nhân bóng · S bóng chậm · L laser (bấm để bắn) · F bóng lửa xuyên gạch · + thêm mạng.\n\nPhá liên tiếp nhiều gạch mà bóng chưa chạm vợt sẽ được điểm thưởng. Hết mạng là thua.\n\nĐộ khó (chọn trước khi phát bóng): Dễ – 5 mạng, vợt dài, bóng chậm, nhiều quà. Vừa – bóng nhanh dần sau mỗi 8 lần chạm vợt. Khó – bóng nhanh hơn 15% và tăng tốc mạnh hơn, vợt ngắn, vợt co lại khi bóng chạm trần, ít quà, từ màn 2 cả khối gạch tụt xuống mỗi 16 giây – gạch chạm vạch vợt là thua.",
+  "help_en": "Move the paddle to keep the ball in play and break every brick (except grey steel) to clear the level. Darker bricks need several hits. Bricks with ★ always drop a power-up.\n\nPower-ups: W wide paddle · M multi-ball · S slow ball · L laser (tap to fire) · F fireball goes through bricks · + extra life.\n\nBreak several bricks before the ball returns to the paddle for a combo bonus. Lose all lives and it's game over.\n\nDifficulty (pick before serving): Easy – 5 lives, wide paddle, slower ball, more drops. Normal – the ball speeds up every 8 paddle hits. Hard – 15% faster ball that speeds up harder, short paddle that shrinks when the ball hits the ceiling, fewer drops, and from level 2 the wall of bricks creeps down every 16 seconds – if it reaches the paddle line you lose.",
   "controls": {
     "keyboard": "← → hoặc A D (hoặc chuột) di chuyển vợt · Space phóng bóng / bắn laser",
     "keyboard_en": "← → or A D (or mouse) to move · Space to launch / fire",
@@ -17,10 +17,16 @@
     "touch_en": "Drag to move · tap to launch / fire"
   },
   "achievements": [
+    { "id": "hard4", "icon": "🧱", "name": "Tường sụp", "name_en": "Wall breaker", "desc": "Tới màn 4 ở mức Khó", "desc_en": "Reach level 4 on Hard" },
     { "id": "lv3", "icon": "🧱", "name": "Thợ phá", "name_en": "Wrecker", "desc": "Qua màn 3", "desc_en": "Clear level 3" },
     { "id": "lv6", "icon": "🔨", "name": "Búa tạ", "name_en": "Sledgehammer", "desc": "Qua màn 6", "desc_en": "Clear level 6" },
     { "id": "all", "icon": "🏰", "name": "Phá hết thành", "name_en": "Castle crusher", "desc": "Qua cả 12 màn", "desc_en": "Clear all 12 levels" },
     { "id": "clean", "icon": "💎", "name": "Không mất mạng", "name_en": "Flawless", "desc": "Qua một màn mà không mất mạng nào", "desc_en": "Clear a level without losing a life" },
     { "id": "s5000", "icon": "🌟", "name": "5.000 điểm", "name_en": "5,000 points", "desc": "Đạt 5.000 điểm trong một lượt", "desc_en": "Score 5,000 in one run" }
+  ],
+  "modes": [
+    {"id": "default", "name": "Vừa", "name_en": "Normal"},
+    {"id": "easy", "name": "Dễ", "name_en": "Easy"},
+    {"id": "hard", "name": "Khó", "name_en": "Hard"}
   ]
 }

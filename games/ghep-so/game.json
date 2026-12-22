@@ -14,8 +14,8 @@
   "order": 1,
   "added": "2026-12-14",
   "cardMode": "_best",
-  "help": "Mỗi lượt, mọi ô số trượt hết cỡ theo hướng bạn chọn. Hai ô cùng số chạm nhau sẽ ghép thành một ô có giá trị gấp đôi và bạn được cộng điểm bằng giá trị đó. Sau mỗi lượt, một ô 2 (thỉnh thoảng là 4) xuất hiện. Hết chỗ trống và không còn cặp nào ghép được là thua.\n\nDễ: lưới 5×5. Thường: lưới 4×4. Khó: 4×4, ô 4 xuất hiện nhiều hơn và không có hoàn tác.",
-  "help_en": "Each turn every tile slides as far as possible. Two equal tiles that touch merge into one with double the value, and you score that value. A new 2 (sometimes 4) appears after each move. When the grid is full and nothing can merge, the game ends.\n\nEasy: 5×5 grid. Normal: 4×4. Hard: 4×4, more 4s and no undo.",
+  "help": "Mỗi lượt, mọi ô số trượt hết cỡ theo hướng bạn chọn. Hai ô cùng số chạm nhau sẽ ghép thành một ô có giá trị gấp đôi và bạn được cộng điểm bằng giá trị đó. Sau mỗi lượt, một ô 2 (thỉnh thoảng là 4) xuất hiện. Hết chỗ trống và không còn cặp nào ghép được là thua.\n\nDễ: lưới 5×5. Thường: lưới 4×4. Khó: 4×4, ô 4 xuất hiện nhiều hơn và không có hoàn tác.\n\n⏱ Chớp nhoáng: 4×4 trong 2 phút, ghi càng nhiều điểm càng tốt; mỗi lần gộp ra ô từ 64 trở lên được cộng 5 giây. 📅 Hằng ngày: ô mới xuất hiện theo cùng một chuỗi cho mọi người, không hoàn tác.",
+  "help_en": "Each turn every tile slides as far as possible. Two equal tiles that touch merge into one with double the value, and you score that value. A new 2 (sometimes 4) appears after each move. When the grid is full and nothing can merge, the game ends.\n\nEasy: 5×5 grid. Normal: 4×4. Hard: 4×4, more 4s and no undo.\n\n⏱ Blitz: 4×4 for 2 minutes, score as much as you can; every merge that makes a 64 or bigger adds 5 seconds. 📅 Daily: new tiles follow the same sequence for everyone, no undo.",
   "controls": {
     "keyboard": "Phím mũi tên hoặc W A S D để trượt · U để hoàn tác · N để chơi ván mới",
     "keyboard_en": "Arrow keys or WASD to slide · U to undo · N for a new game",
@@ -25,7 +25,9 @@
   "modes": [
     { "id": "easy", "name": "Dễ 5×5", "name_en": "Easy 5×5" },
     { "id": "normal", "name": "Thường 4×4", "name_en": "Normal 4×4" },
-    { "id": "hard", "name": "Khó", "name_en": "Hard" }
+    { "id": "hard", "name": "Khó", "name_en": "Hard" },
+    {"id": "blitz", "name": "Chớp nhoáng 2 phút", "name_en": "Blitz 2 min"},
+    {"id": "daily", "name": "Hằng ngày", "name_en": "Daily"}
   ],
   "achievements": [
     { "id": "t128", "icon": "🌱", "name": "Mầm số", "name_en": "Sprout", "desc": "Tạo được ô 128", "desc_en": "Make a 128 tile" },

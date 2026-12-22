@@ -1,5 +1,5 @@
 // Xếp Khối 10×10 – kéo thả 3 khối vào bàn, xóa hàng/cột đầy.
-import { N, newGame, place, canPlace, shapeCells, shapeSize, fullLines, fitsAnywhere, advGame, advSpec, advStars, gemsLeft, ADV_LEN, GEM, STONE } from './logic.js';
+import { N, newGame, place, canPlace, shapeCells, shapeSize, fullLines, fitsAnywhere, advGame, advSpec, advStars, gemsLeft, ADV_LEN, GEM, STONE, BOMB, bombStep } from './logic.js';
 import { fit16 } from './fit16.js';
 
 const Hub = window.Hub;
@@ -22,7 +22,7 @@ let mode = Hub.get('mode', 'adv'), al = Hub.get('al', 0);
 const advAll = () => Hub.get('astars', {});
 const modeEl = document.getElementById('modes'), lvEl = document.getElementById('lvbar');
 function bars() {
-  modeEl.innerHTML = '<button data-m="adv" aria-pressed="' + (mode === 'adv') + '">' + T('Phiêu lưu', 'Adventure') + '</button><button data-m="classic" aria-pressed="' + (mode === 'classic') + '">' + T('Cổ điển', 'Classic') + '</button>';
+  modeEl.innerHTML = '<button data-m="adv" aria-pressed="' + (mode === 'adv') + '">' + T('Phiêu lưu', 'Adventure') + '</button><button data-m="classic" aria-pressed="' + (mode === 'classic') + '">' + T('Cổ điển', 'Classic') + '</button><button data-m="bomb" aria-pressed="' + (mode === 'bomb') + '">💣 ' + T('Bom', 'Bombs') + '</button>';
   lvEl.hidden = mode !== 'adv';
   if (mode === 'adv') { const k = advAll()[al] || 0, max = Hub.get('amax', 0); lvEl.innerHTML = '<button class="ib" data-l="-1" ' + (al <= 0 ? 'disabled' : '') + ' aria-label="' + T('Màn trước', 'Previous') + '">‹</button><span><b>' + T('Màn ', 'Level ') + (al + 1) + '</b><small>' + '★'.repeat(k) + '☆'.repeat(3 - k) + ' · 3★ ≤ ' + advSpec(al).par + T(' khối', ' pieces') + '</small></span><button class="ib" data-l="1" ' + (al >= max ? 'disabled' : '') + ' aria-label="' + T('Màn sau', 'Next') + '">›</button>'; }
 }
@@ -38,12 +38,12 @@ function gem(x, y, size, a = 1) {
   ctx.globalAlpha = 1;
 }
 function reset() {
-  s = mode === 'adv' ? advGame(al) : newGame(); drag = null; kb = null; fx = []; pops = []; ended = false;
+  s = mode === 'adv' ? advGame(al) : newGame(); if (mode === 'bomb') { s.bombs = {}; s.bomb = true; } drag = null; kb = null; fx = []; pops = []; ended = false;
   bars(); Hub.started(); hud(); draw(); Hub.save({ s });
 }
 function hud() {
   if (s.adv != null) { scoreEl.textContent = (s.gems - s.gemsLeft) + '/' + s.gems; bestEl.textContent = s.placed; }
-  else { scoreEl.textContent = s.score; bestEl.textContent = Math.max(Hub.best('classic') || 0, s.score); }
+  else { scoreEl.textContent = s.score; bestEl.textContent = Math.max(Hub.best(s.bomb ? 'bomb' : 'classic') || 0, s.score); }
   document.querySelectorAll('[data-adv]').forEach((el) => { el.textContent = s.adv != null ? T(...el.dataset.adv.split('|')) : T(el.dataset.vi, el.dataset.en); });
   streakEl.textContent = s.streak > 1 ? '🔥 ×' + s.streak : '';
 }
@@ -91,7 +91,8 @@ function draw() {
   if (ghost && ghost.ok) glow = previewLines(ghost.k, ghost.x, ghost.y);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const v = s.grid[y * N + x], px = BX + x * C, py = BY + y * C;
-    if (v === STONE) stone(px, py, C);
+    if (v === BOMB) { block(px, py, C, '#3b3456', 1); const n = s.bombs ? s.bombs[y * N + x] : 0; ctx.fillStyle = n <= 3 ? '#ff5d7a' : '#ffd166'; ctx.font = '900 ' + Math.round(C * 0.5) + 'px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(n != null ? n : '', px + C / 2, py + C / 2 + 1); ctx.font = Math.round(C * 0.32) + 'px system-ui'; ctx.fillText('💣', px + C * 0.78, py + C * 0.24); }
+    else if (v === STONE) stone(px, py, C);
     else if (v === GEM) gem(px, py, C, glow.has(y * N + x) ? 0.6 : 1);
     else if (v) block(px, py, C, col(v - 1), glow.has(y * N + x) ? 0.6 : 1);
     else { ctx.fillStyle = dark ? '#3a3358' : '#fffdfb'; ctx.beginPath(); ctx.roundRect(px + 1.5, py + 1.5, C - 3, C - 3, 5); ctx.fill(); }
@@ -144,7 +145,8 @@ function commit(slot, x, y) {
   const r = place(s, slot, x, y, Math.random, k + 1);
   if (!r) { Hub.sound.play('error'); return false; }
   const t = performance.now();
-  for (const i of r.cleared) fx.push({ i, t, c: before[i] === GEM ? '#e8536f' : before[i] === STONE ? '#9a93ad' : col((before[i] || k + 1) - 1) });
+  for (const i of r.cleared) fx.push({ i, t, c: before[i] === BOMB ? '#ff5d7a' : before[i] === GEM ? '#e8536f' : before[i] === STONE ? '#9a93ad' : col((before[i] || k + 1) - 1) });
+  if (s.bomb) { const bs = bombStep(s, Math.random); if (bs.defused) { Hub.sound.play('bonus'); pops.push({ text: '💣✓ +' + 50 * bs.defused, x: W / 2, y: BY + N * C / 2 + 30, t }); } if (bs.spawned >= 0) { Hub.sound.tone(220, 0.12, 'square', 0.1); } if (bs.exploded) { Hub.sound.play('boom'); Hub.vibrate([80, 40, 80]); } }
   if (s.adv != null) { const g0 = s.gemsLeft; s.gemsLeft = gemsLeft(s.grid); if (s.gemsLeft < g0) { Hub.sound.play('bonus'); pops.push({ text: '💎 ' + (s.gems - s.gemsLeft) + '/' + s.gems, x: W / 2, y: BY + N * C / 2, t }); } }
   Hub.sound.play(r.lines ? (r.lines >= 2 ? 'bonus' : 'merge') : 'move');
   if (r.lines) {
@@ -179,7 +181,9 @@ function gameOver() {
   if (s.adv != null) { Hub.clearSave(); Hub.sound.play('lose'); Hub.gameOver({ won: false, record: false, title: T('Hết chỗ đặt khối!', 'No room left!'), lines: [T('Màn ', 'Level ') + (s.adv + 1) + ' · ' + T('còn ', '') + s.gemsLeft + T(' ngọc', ' gems left'), T('Mẹo: ưu tiên xóa hàng có ngọc, chừa chỗ cho khối 3×3.', 'Tip: clear gem lines first and keep room for 3×3 pieces.')], delay: 700 }); return; }
   Hub.clearSave();
   Hub.sound.play('lose');
-  Hub.gameOver({ score: s.score, mode: 'classic', title: T('Hết chỗ đặt khối!', 'No room left!'), lines: [T('Đã xóa ', 'Lines cleared: ') + s.lines + T(' hàng/cột', '')], delay: 700 });
+  const boom = s.bomb && s.bombs && Object.values(s.bombs).some((n) => n <= 0);
+  if (s.bomb && s.lines >= 30) Hub.unlock('bomb30');
+  Hub.gameOver({ score: s.score, mode: s.bomb ? 'bomb' : 'classic', title: boom ? T('Bom nổ!', 'Boom!') : T('Hết chỗ đặt khối!', 'No room left!'), lines: [T('Đã xóa ', 'Lines cleared: ') + s.lines + T(' hàng/cột', '')], delay: 700 });
 }
 cv.addEventListener('pointerdown', (e) => {
   if (!s || s.over || Hub.paused) return;
@@ -237,5 +241,5 @@ function labels() { document.querySelectorAll('[data-en]').forEach((el) => { el.
 Hub.on('settings', () => { labels(); bars(); hud(); draw(); });
 labels();
 const saved = Hub.load();
-if (saved && saved.s && Array.isArray(saved.s.grid) && !saved.s.over && (saved.s.adv != null) === (mode === 'adv')) { s = saved.s; if (s.adv != null) al = s.adv; bars(); Hub.started(); hud(); draw(); } else reset();
+if (saved && saved.s && Array.isArray(saved.s.grid) && !saved.s.over && (saved.s.adv != null) === (mode === 'adv') && !!saved.s.bomb === (mode === 'bomb')) { s = saved.s; if (s.adv != null) al = s.adv; bars(); Hub.started(); hud(); draw(); } else reset();
 window.__xk = { get s() { return s; }, commit, reset };

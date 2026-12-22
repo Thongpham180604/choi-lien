@@ -20,9 +20,24 @@ const FRUITS = ['🍓', '🍊', '🍉', '🍇', '🍍', '🍒', '🥭', '⭐'], 
 let auto = false, level, lives, score, P, maze, pac, ghosts, want, state, stateT, frightT, combo, phaseT, eaten, fruit, pops = [], tg = 0, extra, lvlDeaths, chomp = 0, ghostsEaten;
 const pad = Hub.isTouch ? makePad($('app'), { onDir: (d) => setWant(d) }) : null;
 
-function newGame() { auto = false; level = 0; lives = 3; score = 0; extra = false; startLevel(); }
+// [w21] độ khó: Dễ (4 mạng, mây chậm 12%, sợ lâu hơn 2s), Vừa (như cũ), Khó (mây như màn +4, ít giờ tán ra, không thưởng mạng)
+const DIFFS = ['easy', 'normal', 'hard'];
+let diff = Hub.get('diff', 'normal'); if (!DIFFS.includes(diff)) diff = 'normal';
+const lb = () => (diff === 'normal' ? 'default' : diff);
+const diffEl = document.createElement('div'); diffEl.className = 'diff'; diffEl.setAttribute('role', 'group'); $('app').appendChild(diffEl);
+function drawDiff() {
+  const L = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') };
+  diffEl.innerHTML = DIFFS.map((d) => '<button data-d="' + d + '" aria-pressed="' + (d === diff) + '">' + L[d] + '</button>').join('');
+  diffEl.hidden = !(state === 'ready' && level === 0 && !auto);
+}
+diffEl.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b || state !== 'ready' || level !== 0) return; diff = b.dataset.d; Hub.set('diff', diff); Hub.sound.play('click'); newGame(); b.blur(); };
+function diffParams(lv) {
+  if (diff === 'hard') { const p = params(lv + 4); p.fright = Math.max(1, p.fright - 1); return p; }
+  const p = params(lv); if (diff === 'easy') { p.ghost *= 0.88; p.fright += 2; p.release = p.release.map((t) => t * 1.4); } return p;
+}
+function newGame() { auto = false; level = 0; lives = diff === 'easy' ? 4 : 3; score = 0; extra = diff === 'hard'; startLevel(); drawDiff(); }
 function startLevel() {
-  P = params(level); maze = build(level); eaten = 0; fruit = null; lvlDeaths = 0; ghostsEaten = 0;
+  P = diffParams(level); maze = build(level); eaten = 0; fruit = null; lvlDeaths = 0; ghostsEaten = 0;
   resetActors(); state = 'ready'; stateT = level === 0 ? 0 : 1.6;
 }
 function resetActors() {
@@ -31,7 +46,7 @@ function resetActors() {
   ghosts = GH.map((g, i) => ({ i, x: HOUSE[i].x, y: HOUSE[i].y, fx: HOUSE[i].x, fy: HOUSE[i].y, dir: 'left', t: 0, st: i === 0 ? 'roam' : 'house', rel: P.release[i], fright: false }));
 }
 function setWant(d) { want = d; if (state === 'ready' && stateT <= 0) go(); }
-function go() { state = 'play'; Hub.started(); Hub.music.start(126); }
+function go() { state = 'play'; diffEl.hidden = true; Hub.started(); Hub.music.start(126); }
 
 // ---------- Di chuyển trên lưới ----------
 function stepGrid(e, spd, dt, decide, door) {
@@ -67,7 +82,7 @@ function frighten() {
 }
 function ghostTarget(g) {
   if (g.st === 'eyes') return OUTSIDE;
-  const ph = phaseAt(phaseT, level);
+  const ph = phaseAt(phaseT, diff === 'hard' ? level + 4 : level);
   if (ph === 'scatter') return CORNERS[g.i];
   return chaseTarget(g.i, pac, pac.dir, ghosts[0], g);
 }
@@ -120,12 +135,13 @@ function update(dt) {
 function die() { state = 'dying'; stateT = 1.6; lives--; lvlDeaths++; Hub.music.stop(); Hub.sound.play('lose'); Hub.vibrate([60, 30, 60]); }
 function onClear() {
   Hub.unlock('clear1'); if (!lvlDeaths) Hub.unlock('flawless');
+  if (diff === 'hard' && level + 1 >= 4) Hub.unlock('hard4');
   if (level + 1 === CAMPAIGN) { Hub.unlock('campaign'); Hub.toast('🏆 ' + T('Phá đảo 8 màn! Chơi tiếp để săn điểm cao.', 'All 8 levels cleared! Keep going for a high score.'), 3000); }
   if (score >= 30000) Hub.unlock('s30k');
 }
 function over() {
   state = 'over'; if (score >= 30000) Hub.unlock('s30k');
-  Hub.gameOver({ score, title: T('Bông bị mây giông bắt!', 'Caught by the storm!'), lines: [T('Tới màn', 'Reached level') + ' ' + (level + 1) + ' · ' + T('Còn', 'Dots left') + ' ' + (maze.dots.size + maze.suns.size) + T(' hạt đậu', '')], delay: 300 });
+  Hub.gameOver({ score, mode: lb(), title: T('Bông bị mây giông bắt!', 'Caught by the storm!'), lines: [T('Tới màn', 'Reached level') + ' ' + (level + 1) + ' · ' + T('Còn', 'Dots left') + ' ' + (maze.dots.size + maze.suns.size) + T(' hạt đậu', '')], delay: 300 });
 }
 
 // ---------- Vẽ ----------
@@ -179,7 +195,7 @@ function render() {
   ctx.restore();
   // HUD
   ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.font = '800 16px "Be Vietnam Pro",system-ui'; ctx.fillText(String(score), 8, TOP / 2);
-  ctx.textAlign = 'center'; ctx.font = '700 12px "Be Vietnam Pro",system-ui'; ctx.fillStyle = '#c9bff0'; ctx.fillText(T('Kỷ lục ', 'Best ') + Math.max(Hub.best() || 0, score), W / 2, TOP / 2);
+  ctx.textAlign = 'center'; ctx.font = '700 12px "Be Vietnam Pro",system-ui'; ctx.fillStyle = '#c9bff0'; ctx.fillText(T('Kỷ lục ', 'Best ') + Math.max(Hub.best(lb()) || 0, score), W / 2, TOP / 2);
   ctx.textAlign = 'right'; ctx.fillText(T('Màn ', 'Lv ') + (level + 1), W - 8, TOP / 2);
   const by = TOP + ROWS * TS + 13;
   for (let i = 0; i < Math.min(lives - (state === 'play' || state === 'eatpause' ? 0 : 0), 6); i++) drawBong(ctx, 14 + i * 20, by, 6, 0);
@@ -231,6 +247,7 @@ area.addEventListener('pointermove', (e) => {
 area.addEventListener('pointerup', () => { sw = null; });
 setInterval(() => { try { const g = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null; if (!g) return; const b = (n) => g.buttons[n] && g.buttons[n].pressed; const ax = g.axes[0] || 0, ay = g.axes[1] || 0; const d = b(12) || ay < -0.5 ? 'up' : b(13) || ay > 0.5 ? 'down' : b(14) || ax < -0.5 ? 'left' : b(15) || ax > 0.5 ? 'right' : null; if (d && d !== want) setWant(d); } catch (e) { /* */ } }, 50);
 Hub.on('restart', () => { Hub.music.stop(); newGame(); });
+Hub.on('settings', drawDiff);
 Hub.on('pause', () => Hub.music.stop());
 Hub.on('resume', () => { if (state === 'play') Hub.music.start(126); });
 newGame();

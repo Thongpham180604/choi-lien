@@ -5,7 +5,8 @@ const SPACE = baked(360, 600, (c, W, H) => { c.fillStyle = '#120f2a'; c.fillRect
   let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 160; i++) { c.globalAlpha = 0.2 + rnd() * 0.5; c.fillStyle = rnd() < 0.2 ? '#c9d8ff' : '#fff'; c.beginPath(); c.arc(rnd() * W, rnd() * H, rnd() * 0.8 + 0.2, 0, 7); c.fill(); } c.globalAlpha = 1; vignette(c, W, H, 0.5, '4,2,14'); });
 let shake = 0;
 const W = 360, H = 600, C = canvas(W, H), P = particles();
-const MODES = [['solo', 'Một mình', 'Solo'], ['coop', '2 người hợp tác', '2-player co-op']];
+const MODES = [['solo', 'Một mình', 'Solo'], ['hard', '🔥 Khó', '🔥 Hard'], ['coop', '2 người hợp tác', '2-player co-op']];
+// [w21] 🔥 Khó: đá nhanh hơn 35%, thêm 2 tảng mỗi đợt, đĩa bay xuất hiện từ đợt 1, bắn nhanh và chính xác hơn, chỉ 2 mạng, điểm ×1,5
 const CAR = career({
   missions: [
     { id: 'w', stat: 'wave', n: [3, 5, 7, 9, 12, 15], vi: 'Tới đợt {n}', en: 'Reach wave {n}' },
@@ -22,14 +23,14 @@ let pows = [];
 const shipC = (id) => (id ? '#ff8fa8' : CAR.has(7) ? '#f2c14e' : CAR.has(2) ? '#5ad8d0' : '#b8a8ff');
 let mode = Hub.get('mode', 'solo'), ships, rocks, bullets, ufo, state, held, wave, score, lives, tg = 0, pops, stars;
 const wrap = (o) => { if (o.x < -20) o.x += W + 40; if (o.x > W + 20) o.x -= W + 40; if (o.y < -20) o.y += H + 40; if (o.y > H + 20) o.y -= H + 40; };
-function rock(x, y, size) { const a = Math.random() * 6.283, sp = (40 + Math.random() * 40) * (4 - size) * 0.6 + wave * 3; const pts = []; for (let i = 0; i < 9; i++) pts.push(0.75 + Math.random() * 0.35); return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: size * 13, size, rot: 0, vr: (Math.random() - 0.5) * 2, pts }; }
+function rock(x, y, size) { const a = Math.random() * 6.283, sp = ((40 + Math.random() * 40) * (4 - size) * 0.6 + wave * 3) * (mode === 'hard' ? 1.35 : 1); const pts = []; for (let i = 0; i < 9; i++) pts.push(0.75 + Math.random() * 0.35); return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: size * 13, size, rot: 0, vr: (Math.random() - 0.5) * 2, pts }; }
 function ship(id) { return { shield: 0, tri: 0, rap: 0, id, x: W / 2 + (mode === 'coop' ? (id ? 50 : -50) : 0), y: H / 2, a: -Math.PI / 2, vx: 0, vy: 0, cd: 0, inv: 2, alive: true, thrust: false }; }
-function reset() { CAR.begin(); pows = []; wave = 0; score = 0; lives = mode === 'coop' ? 5 : 3 + (CAR.has(5) ? 1 : 0); pops = 0; ships = [ship(0)]; if (mode === 'coop') ships.push(ship(1)); if (CAR.has(3)) ships.forEach((q) => { q.shield = 1; }); rocks = []; bullets = []; ufo = null; state = 'ready'; P.clear(); nextWave(); stars = Array.from({ length: 50 }, () => [Math.random() * W, Math.random() * H, Math.random()]); }
-function nextWave() { wave++; CAR.max('wave', wave); for (let i = 0; i < 2 + wave; i++) { let x, y; do { x = Math.random() * W; y = Math.random() * H; } while (Math.hypot(x - W / 2, y - H / 2) < 140); rocks.push(rock(x, y, 3)); } if (wave > 1) { Hub.toast(T('Đợt ', 'Wave ') + wave); if (wave >= 5) Hub.unlock('w5'); if (wave >= 10) Hub.unlock('w10'); } }
+function reset() { CAR.begin(); pows = []; wave = 0; score = 0; lives = mode === 'coop' ? 5 : mode === 'hard' ? 2 : 3 + (CAR.has(5) ? 1 : 0); pops = 0; ships = [ship(0)]; if (mode === 'coop') ships.push(ship(1)); if (CAR.has(3)) ships.forEach((q) => { q.shield = 1; }); rocks = []; bullets = []; ufo = null; state = 'ready'; P.clear(); nextWave(); stars = Array.from({ length: 50 }, () => [Math.random() * W, Math.random() * H, Math.random()]); }
+function nextWave() { wave++; CAR.max('wave', wave); for (let i = 0; i < 2 + wave + (mode === 'hard' ? 2 : 0); i++) { let x, y; do { x = Math.random() * W; y = Math.random() * H; } while (Math.hypot(x - W / 2, y - H / 2) < 140); rocks.push(rock(x, y, 3)); } if (wave > 1) { Hub.toast(T('Đợt ', 'Wave ') + wave); if (wave >= 5) Hub.unlock('w5'); if (wave >= 10) Hub.unlock('w10'); } }
 function start() { if (state === 'ready') { state = 'run'; Hub.started(); } }
 function fire(s) { if (s.cd > 0 || !s.alive) return; s.cd = s.rap > 0 ? 0.1 : 0.22; for (const da of s.tri > 0 ? [-0.18, 0, 0.18] : [0]) { const a = s.a + da; bullets.push({ x: s.x + Math.cos(a) * 14, y: s.y + Math.sin(a) * 14, vx: Math.cos(a) * 460 + s.vx, vy: Math.sin(a) * 460 + s.vy, t: 0.9, o: s.id }); } Hub.sound.tone(880, 0.03, 'square', 0.04); }
 function split(r, i) {
-  rocks.splice(i, 1); score += [0, 100, 50, 20][r.size]; pops++; CAR.add('pops'); CAR.max('score', score);
+  rocks.splice(i, 1); score += Math.round([0, 100, 50, 20][r.size] * (mode === 'hard' ? 1.5 : 1)); pops++; CAR.add('pops'); CAR.max('score', score);
   if (r.size >= 2 && Math.random() < (CAR.has(8) ? 0.13 : 0.09)) { const k = Math.random(); pows.push({ x: r.x, y: r.y, k: k < 0.08 ? 'h' : k < 0.4 ? 't' : k < 0.7 ? 'r' : 's', t: 8 }); } if (pops >= 100) Hub.unlock('pop100');
   P.burst(r.x, r.y, '#c9b8ff', 6 + r.size * 3, 90 + r.size * 20, 0); P.ring(r.x, r.y, '#c9b8ff', r.r * 1.6, 0.35); P.spark(r.x, r.y, '#fff6b0', 3 + r.size * 2, 200); if (r.size === 3) shake = Math.max(shake, 0.25); Hub.sound.tone(120 + r.size * 30, 0.1, 'triangle', 0.12);
   if (r.size > 1) for (let k = 0; k < 2; k++) rocks.push(rock(r.x, r.y, r.size - 1));
@@ -41,7 +42,7 @@ function die(s) {
   if (lives > 0) setTimeout(() => { if (state !== 'run') return; Object.assign(s, ship(s.id), { inv: 2.5 }); }, 1200);
   else if (ships.every((q) => !q.alive)) over();
 }
-function over() { if (state === 'over') return; state = 'over'; if (mode === 'coop') Hub.unlock('coop'); Hub.gameOver({ score, mode, title: T('Hết phi thuyền! Đợt ', 'Out of ships! Wave ') + wave, lines: [T('Phá ', 'Smashed ') + pops + T(' thiên thạch', ' rocks')].concat(CAR.end(score / 120 + wave * 4)), delay: 1100 }); }
+function over() { if (state === 'over') return; state = 'over'; if (mode === 'coop') Hub.unlock('coop'); if (mode === 'hard' && wave >= 6) Hub.unlock('hard6'); Hub.gameOver({ score, mode, title: T('Hết phi thuyền! Đợt ', 'Out of ships! Wave ') + wave, lines: [T('Phá ', 'Smashed ') + pops + T(' thiên thạch', ' rocks')].concat(CAR.end(score / 120 + wave * 4)), delay: 1100 }); }
 const touchCtl = new Map();
 function control(s, dt) {
   const coop = mode === 'coop';
@@ -63,9 +64,9 @@ function update(dt) {
   for (const b of bullets) { b.x += b.vx * dt; b.y += b.vy * dt; b.t -= dt; wrap(b); }
   for (const r of rocks) { r.x += r.vx * dt; r.y += r.vy * dt; r.rot += r.vr * dt; wrap(r); }
   // UFO thỉnh thoảng xuất hiện từ đợt 3
-  if (!ufo && wave >= 3 && Math.random() < dt * 0.06) ufo = { x: -20, y: 80 + Math.random() * (H - 160), vx: 70, cd: 1.5, hp: 3 };
+  if (!ufo && wave >= (mode === 'hard' ? 1 : 3) && Math.random() < dt * (mode === 'hard' ? 0.1 : 0.06)) ufo = { x: -20, y: 80 + Math.random() * (H - 160), vx: 70, cd: 1.5, hp: 3 };
   if (ufo) { ufo.x += ufo.vx * dt; ufo.y += Math.sin(tg * 2) * 30 * dt; ufo.cd -= dt;
-    if (ufo.cd <= 0) { ufo.cd = 1.6; const t = ships.find((s) => s.alive); if (t) { const a = Math.atan2(t.y - ufo.y, t.x - ufo.x) + (Math.random() - 0.5) * 0.4; bullets.push({ x: ufo.x, y: ufo.y, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, t: 2.5, o: -1 }); } }
+    if (ufo.cd <= 0) { ufo.cd = mode === 'hard' ? 1.1 : 1.6; const t = ships.find((s) => s.alive); if (t) { const a = Math.atan2(t.y - ufo.y, t.x - ufo.x) + (Math.random() - 0.5) * (mode === 'hard' ? 0.2 : 0.4); bullets.push({ x: ufo.x, y: ufo.y, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, t: 2.5, o: -1 }); } }
     if (ufo.x > W + 30) ufo = null; }
   for (let i = bullets.length - 1; i >= 0; i--) { const b = bullets[i]; if (b.t <= 0) { bullets.splice(i, 1); continue; }
     if (b.o >= 0) { let hit = false; for (let j = rocks.length - 1; j >= 0; j--) { const r = rocks[j]; if (Math.hypot(b.x - r.x, b.y - r.y) < r.r) { split(r, j); hit = true; break; } }

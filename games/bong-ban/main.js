@@ -1,5 +1,5 @@
 // Bóng Bàn – đấu với máy (3 mức) hoặc 2 người trên cùng một máy.
-import { W, H, PW, PH, BR, PY, WIN, AI, bounce, predictX, gameWon } from './logic.js';
+import { W, H, PW, PH, BR, PY, WIN, AI, TOUR, tourAI, bounce, predictX, gameWon, aiAim } from './logic.js';
 
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
@@ -7,6 +7,10 @@ const $ = (id) => document.getElementById(id);
 const cv = $('cv'), area = $('area');
 const view = Hub.fitCanvas(cv, W, H);
 let mode = Hub.get('mode', 'normal');
+// [w21] Giải đấu 5 đối thủ (trận tới 7 điểm), máy Khó/Pro biết đánh góc xa vợt người chơi, bóng tối đa nhanh hơn
+let tour = Math.min(TOUR.length - 1, +Hub.get('tour', 0) || 0);
+const curAI = () => (mode === 'tour' ? tourAI(tour) : AI[mode] || AI.normal);
+const winPts = () => (mode === 'tour' ? 7 : WIN);
 let pads, ball, score, state, serveT, server, rally, maxRally, trail, parts, flash, tg = 0, aiT = 0, aiX = W / 2, started = false;
 const keys = {}, touches = new Map();
 let mouseX = null;
@@ -48,7 +52,7 @@ function update(dt) {
       const edge = side === 0 ? py - PH / 2 - BR : py + PH / 2 + BR;
       const crossed = side === 0 ? ball.y >= edge && ball.y <= py + PH : ball.y <= edge && ball.y >= py - PH;
       if (crossed && Math.abs(ball.x - pads[side].x) <= PW / 2 + BR) {
-        const v = bounce(ball, pads[side].x, pads[side].vx, side); ball.vx = v.vx; ball.vy = v.vy; ball.y = edge; hitFx[side] = 1;
+        const A = mode === 'duo' ? AI.normal : curAI(), v = bounce(ball, pads[side].x, pads[side].vx, side, A.up, A.max); ball.vx = v.vx; ball.vy = v.vy; ball.y = edge; hitFx[side] = 1;
         rally++; maxRally = Math.max(maxRally, rally);
         Hub.sound.tone(side === 0 ? 520 : 440, 0.05, 'square', 0.06); Hub.vibrate(8);
         burst(ball.x, ball.y, side === 0 ? '#f2c14e' : '#7cc4f0', 6);
@@ -73,11 +77,11 @@ function movePad(i, dt, L, R, side) {
   p.vx = (p.x - old) / dt;
 }
 function aiMove(dt) {
-  const A = AI[mode] || AI.normal, p = pads[1], old = p.x;
+  const A = curAI(), p = pads[1], old = p.x;
   aiT -= dt;
   if (aiT <= 0) {
     aiT = A.react;
-    if (ball.vy < 0 && state === 'play') aiX = predictX(ball.x, ball.y, ball.vx, ball.vy, PY[1] + PH / 2 + BR) + (Math.random() - 0.5) * 2 * A.err;
+    if (ball.vy < 0 && state === 'play') aiX = aiAim(ball.x, ball.y, ball.vx, ball.vy, pads[0].x, A.aim || 0, Math.random, A.err) + (Math.random() - 0.5) * 2 * A.err;
     else aiX = W / 2 + (ball.x - W / 2) * 0.3;
   }
   const d = aiX - p.x, step = A.speed * dt;
@@ -89,7 +93,7 @@ function point(who) {
   burst(ball.x, who === 0 ? 10 : H - 10, '#fff', 14);
   Hub.sound.play(mode === 'duo' || who === 0 ? 'eat' : 'error'); Hub.vibrate(20);
   trail = [];
-  if (gameWon(score[0], score[1]) || gameWon(score[1], score[0])) return end();
+  if (gameWon(score[0], score[1], winPts()) || gameWon(score[1], score[0], winPts())) return end();
   newBall();
 }
 function end() {
@@ -101,6 +105,18 @@ function end() {
     return;
   }
   const won = a > b, pts = won ? 1000 + (a - b) * 100 + maxRally * 5 : a * 50;
+  if (mode === 'tour') {
+    const o = TOUR[tour], last = tour >= TOUR.length - 1;
+    if (won) Hub.sound.play('win');
+    if (won && !last) { tour++; Hub.set('tour', tour); }
+    if (won && last) Hub.unlock('champ');
+    Hub.gameOver({ score: won ? (tour + (last ? 1 : 0)) : tour, mode: 'tour', won,
+      title: won ? (last ? T('🏆 Vô địch giải đấu!', '🏆 Tournament champion!') : T('Thắng ', 'Beat ') + T(o.vi, o.en) + '!') : T(o.vi, o.en) + T(' thắng rồi', ' wins'),
+      lines: [a + ' – ' + b + ' · ' + T('Đối thủ', 'Opponent') + ' ' + (TOUR.indexOf(o) + 1) + '/' + TOUR.length, won && !last ? T('Tiếp theo: ', 'Next: ') + T(TOUR[tour].vi, TOUR[tour].en) : ''].filter(Boolean),
+      next: won && !last ? () => reset() : undefined, nextLabel: won && !last ? T('Đối thủ tiếp', 'Next opponent') : undefined, delay: 600 });
+    if (won && last) { tour = 0; Hub.set('tour', 0); }
+    return;
+  }
   if (won) { Hub.unlock('win1'); if (mode === 'hard') Hub.unlock('hard'); if (b === 0) Hub.unlock('shutout'); Hub.sound.play('win'); }
   Hub.gameOver({ score: pts, mode, won, title: won ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi!', 'The computer wins!'), lines: [a + ' – ' + b + ' · ' + T('Loạt đánh dài nhất', 'Longest rally') + ' ' + maxRally], delay: 600 });
 }
@@ -123,7 +139,7 @@ function render() {
   ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.font = '800 72px "Be Vietnam Pro",system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(score[1], W / 2, H / 2 - 70); ctx.fillText(score[0], W / 2, H / 2 + 74);
   ctx.font = '700 12px "Be Vietnam Pro",system-ui'; ctx.fillStyle = 'rgba(255,255,255,.7)';
-  ctx.fillText(mode === 'duo' ? T('Người chơi 2', 'Player 2') : T('Máy', 'Computer') + ' · ' + { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') }[mode], W / 2, H / 2 - 124);
+  ctx.fillText(mode === 'duo' ? T('Người chơi 2', 'Player 2') : (mode === 'tour' ? T(TOUR[tour].vi, TOUR[tour].en) + ' · ' + (tour + 1) + '/' + TOUR.length + ' · ' + T('tới 7', 'to 7') : T('Máy', 'Computer') + ' · ' + { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard') }[mode]), W / 2, H / 2 - 124);
   ctx.fillText(mode === 'duo' ? T('Người chơi 1', 'Player 1') : T('Bạn', 'You'), W / 2, H / 2 + 124);
   if (state === 'play' && (score[0] >= WIN - 1 || score[1] >= WIN - 1) && Math.abs(score[0] - score[1]) >= 1) { ctx.fillStyle = '#ffd97a'; ctx.fillText(T('Điểm quyết định!', 'Game point!'), W / 2, H / 2 + 16); }
   // vợt
@@ -175,7 +191,7 @@ area.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') mo
 Hub.on('restart', reset);
 Hub.on('pause', () => { for (const k in keys) keys[k] = false; touches.clear(); });
 document.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; Hub.set('mode', mode); b.blur(); reset(); }; });
-function labels() { const m = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard'), duo: T('2 người', '2 players') }; document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; }); }
+function labels() { const m = { easy: T('Dễ', 'Easy'), normal: T('Vừa', 'Normal'), hard: T('Khó', 'Hard'), tour: '🏆 ' + T('Giải đấu', 'Tour'), duo: T('2 người', '2 players') }; document.querySelectorAll('[data-mode]').forEach((b) => { b.textContent = m[b.dataset.mode]; }); }
 Hub.on('settings', labels);
 labels(); reset();
 Hub.loop(update, render, 120).start();

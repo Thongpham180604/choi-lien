@@ -22,8 +22,8 @@
   "order": 43,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Di chuyển rồi chạm/nhấn để thả quả. Hai quả giống nhau chạm nhau sẽ hợp thành quả tiếp theo trong chuỗi 11 loại.\n\nTrái cây chất quá vạch đỏ quá lâu là thua. Quả tiếp theo hiện ở góc trên.\n\nHợp nhất liên tiếp trong chưa đầy 1 giây tạo chuỗi nhân điểm. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở đường rơi rõ hơn, Búa phá trái (nhận khi tạo Táo trở lên, chạm nút búa rồi chạm trái cần đập) và nút Đổi trái đang cầm (phím X).",
-  "help_en": "Move and tap/click to drop. Two identical fruits merge into the next of 11 kinds.\n\nIf fruit stays above the red line too long, the game ends. The next fruit is shown at the top.\n\nMerges within a second of each other build a score multiplier chain. Every game gives XP; the 3 open missions give bonus XP. Levels unlock a clearer drop guide, the Hammer (earned by making an Apple or bigger – tap the hammer, then the fruit to smash) and a Swap button for the held fruit (X key).",
+  "help": "Di chuyển rồi chạm/nhấn để thả quả. Hai quả giống nhau chạm nhau sẽ hợp thành quả tiếp theo trong chuỗi 11 loại.\n\nTrái cây chất quá vạch đỏ quá lâu là thua. Quả tiếp theo hiện ở góc trên.\n\nHợp nhất liên tiếp trong chưa đầy 1 giây tạo chuỗi nhân điểm. Mỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở đường rơi rõ hơn, Búa phá trái (nhận khi tạo Táo trở lên, chạm nút búa rồi chạm trái cần đập) và nút Đổi trái đang cầm (phím X).\n\nChế độ: ⏱ 2 phút – ghi điểm nhiều nhất trước khi hết giờ. 🔥 Khó – trái thả xuống có thể to tới quả Lê, vạch đỏ thấp hơn, không có búa và lượt đổi.",
+  "help_en": "Move and tap/click to drop. Two identical fruits merge into the next of 11 kinds.\n\nIf fruit stays above the red line too long, the game ends. The next fruit is shown at the top.\n\nMerges within a second of each other build a score multiplier chain. Every game gives XP; the 3 open missions give bonus XP. Levels unlock a clearer drop guide, the Hammer (earned by making an Apple or bigger – tap the hammer, then the fruit to smash) and a Swap button for the held fruit (X key).\n\nModes: ⏱ 2 minutes – score as much as you can before time runs out. 🔥 Hard – dropped fruit can be as big as a Pear, the red line sits lower, and there are no hammers or swaps.",
   "controls": {
     "keyboard": "← → di chuyển, Space thả · hoặc dùng chuột",
     "keyboard_en": "← → to move, Space to drop · or use the mouse",
@@ -31,6 +31,7 @@
     "touch_en": "Drag to aim, release to drop"
   },
   "achievements": [
+    { "id": "hard2500", "icon": "🔥", "name": "Hộp chật", "name_en": "Tight squeeze", "desc": "Đạt 2.500 điểm ở chế độ Khó", "desc_en": "Score 2,500 on Hard" },
     {
       "id": "apple",
       "icon": "🍎",
@@ -63,5 +64,10 @@
       "desc": "Hai lần hợp nhất từ một lần thả",
       "desc_en": "Two merges from one drop"
     }
+  ],
+  "modes": [
+    {"id": "default", "name": "Cổ điển", "name_en": "Classic"},
+    {"id": "rush", "name": "2 phút", "name_en": "2 minutes"},
+    {"id": "hard", "name": "Khó", "name_en": "Hard"}
   ]
 }

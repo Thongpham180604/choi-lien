@@ -23,12 +23,18 @@ export function solve(s0, limit = 40000) {
   return dfs(s0.map((t) => t.slice()));
 }
 export const colorsFor = (lv) => Math.min(12, 3 + Math.floor(lv / 4));
-export function makeLevel(lv) {
-  const r = rng(lv * 7919 + 17), n = colorsFor(lv);
+// [w21] Màn đặc biệt: 🌫 bí ẩn (màu dưới bị che tới khi lộ ra) từ màn 15, cứ 3 màn một lần; 🔥 chỉ 1 ống trống từ màn 25, cứ 5 màn một lần.
+// Từ màn 20 giới hạn hoàn tác 5 lần/màn.
+export function levelKind(lv) { return { hidden: lv >= 14 && lv % 3 === 2, oneEmpty: lv >= 24 && lv % 5 === 4, undo: lv >= 19 ? 5 : Infinity }; }
+// Số đoạn bị che ở đáy mỗi ống sau khi rót: phần trên cùng luôn thấy.
+export function reveal(t, hid) { return Math.min(hid, Math.max(0, t.length - 1)); }
+export function makeLevel(lv, empties) {
+  if (empties == null) { empties = levelKind(lv).oneEmpty ? 1 : 2; if (empties === 1) { const s1 = makeLevel(lv, 1); if (s1) return s1; empties = 2; } }
+  const r = rng(lv * 7919 + 17 + (empties === 1 ? 101 : 0)), n = empties === 1 ? Math.min(colorsFor(lv), 7) : colorsFor(lv);
   for (let tries = 0; tries < 60; tries++) {
     const seg = []; for (let c = 0; c < n; c++) for (let i = 0; i < CAP; i++) seg.push(c);
     for (let i = seg.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [seg[i], seg[j]] = [seg[j], seg[i]]; }
-    const s = []; for (let t = 0; t < n; t++) s.push(seg.slice(t * CAP, t * CAP + CAP)); s.push([], []);
+    const s = []; for (let t = 0; t < n; t++) s.push(seg.slice(t * CAP, t * CAP + CAP)); for (let e = 0; e < empties; e++) s.push([]);
     if (solved(s)) continue;
     if (solve(s)) return s;
   }

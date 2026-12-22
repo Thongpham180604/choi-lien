@@ -1,6 +1,6 @@
 // Bông Nhảy Mây – Bông tự bật nảy lên các đám mây; nghiêng trái phải để leo cao nhất có thể.
 // Chiều sâu: 5 tầng trời đổi cảnh, mây vỡ/trượt/tan, vật phẩm (lò xo, bóng bay, khiên, sao), hồ sơ cấp độ + nhiệm vụ + trang phục mở khoá.
-import { Hub, T, canvas, pointer, keys, particles, text, panel, prompt, bong, career } from './kit.js';
+import { Hub, T, canvas, pointer, keys, particles, text, panel, prompt, bong, career, seg } from './kit.js';
 const W = 360, H = 600, C = canvas(W, H), P = particles();
 const SKINS = [['Bông trắng', 'White Puff', '#fff', 1], ['Bông đào', 'Peach Puff', '#ffd6e2', 2], ['Bông nắng', 'Sunny Puff', '#fff1b8', 4], ['Bông bạc hà', 'Mint Puff', '#d4f5e4', 6], ['Bông hoàng hôn', 'Dusk Puff', '#ffc9a8', 9], ['Bông sao đêm', 'Starlit Puff', '#d9d0ff', 12]];
 const ZONES = [[0, 'Trời xanh', 'Blue sky', '#bfe6ff', '#fdf3e2'], [500, 'Ráng chiều', 'Sunset', '#ffb38a', '#ffe6c9'], [1200, 'Hoàng hôn tím', 'Violet dusk', '#7b5fae', '#f39ab0'], [2200, 'Trời đêm', 'Night sky', '#2b2640', '#5b4f98'], [3500, 'Ngoài không gian', 'Outer space', '#0d0b1e', '#2b2450']];
@@ -21,15 +21,18 @@ const held = keys((c) => { if (state === 'ready') { if (c === 'KeyC') cycleSkin(
 const owned = () => SKINS.map((k, i) => i).filter((i) => CAR.has(SKINS[i][3]));
 function cycleSkin() { const o = owned(); skin = o[(o.indexOf(skin) + 1) % o.length]; Hub.set('skin', skin); Hub.sound.play('click'); }
 if (!CAR.has(SKINS[skin][3])) skin = 0;
+// [w21] 🔥 Khó: mây như ở độ cao 600 ngay từ đầu (khoảng cách xa hơn, mây trượt/vỡ/tan sớm, mây bão sớm), ít lò xo/bóng bay, không khiên khởi đầu
+let mode = Hub.get('mode', 'normal'); if (mode !== 'hard') mode = 'normal';
+const dH = () => hNow() + (mode === 'hard' ? 600 : 0);
 function reset() {
-  s = { x: W / 2, y: H - 120, vx: 0, vy: -700, cam: 0, max: 0, clouds: [], items: [], foes: [], fly: 0, shield: CAR.has(3) ? 1 : 0, combo: 0, stars: 0, last: null, look: 0 };
+  s = { x: W / 2, y: H - 120, vx: 0, vy: -700, cam: 0, max: 0, clouds: [], items: [], foes: [], fly: 0, shield: CAR.has(3) && mode !== 'hard' ? 1 : 0, combo: 0, stars: 0, last: null, look: 0 };
   s.clouds.push({ x: W / 2 - 35, y: H - 60, w: 70, t: 0 });
   let y = H - 60; while (y > -H) { y -= 70; addCloud(y); }
-  bestH = Hub.best() || 0; state = 'ready'; zoneIx = 0; zoneBanner = 0; P.clear(); CAR.begin();
+  bestH = Hub.best(mode === 'hard' ? 'hard' : undefined) || 0; state = 'ready'; zoneIx = 0; zoneBanner = 0; P.clear(); CAR.begin();
 }
 const hNow = () => Math.floor(s.max / 10);
 function addCloud(y) {
-  const h = hNow(), gap = Math.min(158, 66 + h * 0.05), r = Math.random();
+  const h = dH(), gap = Math.min(158, 66 + h * 0.05), r = Math.random();
   // 0 thường · 1 trượt ngang · 2 mây mờ (vỡ khi đáp) · 3 mây tan (biến mất sau 1 lần đáp)
   const t = h > 120 && r < 0.2 ? 1 : h > 280 && r < 0.34 ? 2 : h > 800 && r < 0.46 ? 3 : 0;
   const w = h > 1500 ? 56 : 66, sp = 50 + Math.min(70, h * 0.03);
@@ -39,8 +42,8 @@ function addCloud(y) {
   if (t === 2) s.clouds.push({ x: (c.x + W / 2 + Math.random() * 60) % (W - 66), y: y - gap * 0.5, w: 66, t: 0, v: 0 });
   const rr = Math.random();
   if (t !== 2) {
-    if (rr < 0.07) s.items.push({ x: c.x + c.w / 2, y: y - 14, k: 'spring', c });
-    else if (rr < (CAR.has(7) ? 0.1 : 0.085) && h > 60) s.items.push({ x: c.x + c.w / 2, y: y - 40, k: 'balloon' });
+    if (rr < (mode === 'hard' ? 0.035 : 0.07)) s.items.push({ x: c.x + c.w / 2, y: y - 14, k: 'spring', c });
+    else if (rr < (mode === 'hard' ? 0.05 : CAR.has(7) ? 0.1 : 0.085) && h > 60) s.items.push({ x: c.x + c.w / 2, y: y - 40, k: 'balloon' });
     else if (rr < 0.1 && h > 200) s.items.push({ x: c.x + c.w / 2, y: y - 36, k: 'shield' });
     else if (rr < 0.45) s.items.push({ x: c.x + c.w / 2 + (Math.random() - 0.5) * 30, y: y - 34 - Math.random() * 30, k: 'star' });
   }
@@ -99,7 +102,8 @@ function update(dt) {
 function die() {
   if (state === 'over') return; state = 'over'; Hub.vibrate(60); const sc = hNow();
   const lines = [sc + T(' m độ cao', ' m high') + ' · ⭐ ' + s.stars].concat(CAR.end(sc / 6 + s.stars));
-  Hub.gameOver({ score: sc, title: T('Bông rơi khỏi mây!', 'Bông fell off the clouds!'), lines, delay: 400 });
+  if (mode === 'hard' && hNow() >= 1000) Hub.unlock('hard1000');
+  Hub.gameOver({ score: sc, mode: mode === 'hard' ? 'hard' : undefined, title: T('Bông rơi khỏi mây!', 'Bông fell off the clouds!'), lines, delay: 400 });
 }
 function sky(ctx) {
   // pha màu giữa hai tầng trời liên tiếp theo độ cao
@@ -165,5 +169,6 @@ pointer(C.cv, W, H, {
   move(x, y, d) { if (d) dirTouch = x < W / 2 ? -1 : 1; }, up() { dirTouch = 0; }
 });
 Hub.on('restart', reset);
+seg([['normal', 'Thường', 'Normal'], ['hard', '🔥 Khó', '🔥 Hard']], mode, (m) => { if (state === 'run') return; mode = m; Hub.set('mode', m); reset(); });
 reset(); Hub.loop(update, render, 120).start();
 window.__t = { get s() { return s; }, get state() { return state; }, begin, CAR };

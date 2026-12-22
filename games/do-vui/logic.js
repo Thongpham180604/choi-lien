@@ -16,3 +16,13 @@ export function points(correct, timeLeft, timeLimit, streak) {
   const tb = timeLimit ? Math.round(50 * Math.max(0, timeLeft) / timeLimit) : 0;
   return 100 + tb + Math.min(5, Math.max(0, streak - 1)) * 10;
 }
+// [w21] Sinh tồn: thời gian mỗi câu giảm dần theo số câu đúng (15s → tối thiểu 5s).
+export function survivalLimit(correct) { return Math.max(5, 15 - Math.floor(correct / 2)); }
+// [w21] Chạy nước rút 60s: đúng +2s, sai −5s.
+export function blitzDelta(ok) { return ok ? 2 : -5; }
+// [w21] 50/50: bỏ 2 đáp án sai (trả về chỉ số các đáp án bị ẩn).
+export function fiftyFifty(q, rand = Math.random) {
+  const wrong = q.a.map((_, i) => i).filter((i) => i !== q.c);
+  for (let i = wrong.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [wrong[i], wrong[j]] = [wrong[j], wrong[i]]; }
+  return wrong.slice(0, 2);
+}
