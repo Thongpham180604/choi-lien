@@ -48,19 +48,26 @@ function win(p) {
 }
 function grid(ctx, f, y0, showShips, small) {
   const cs = small ? 15 : CS, x0 = small ? W - 15 - N * cs : GX;
-  ctx.save(); ctx.shadowColor = 'rgba(40,80,140,.25)'; ctx.shadowBlur = small ? 4 : 10; ctx.shadowOffsetY = 3; panel(ctx, x0 - 4, y0 - 4, N * cs + 8, N * cs + 8, 10, '#d7ecff'); ctx.restore();
-  if (!small) for (let k = 0; k < N; k++) { text(ctx, 'ABCDEFGHIJ'[k], x0 + k * cs + cs / 2, y0 - 7, 9, '#8aa6c8', 'center', 800); text(ctx, String(k + 1), x0 - 9, y0 + k * cs + cs / 2 + 3, 9, '#8aa6c8', 'center', 800); }
+  // [w20 g1] mặt biển (khung, nước sâu dần, lưới, nhãn A–J/1–10) vẽ sẵn thành ảnh – trước đây shadowBlur + 100 ô vẽ lại mỗi khung
+  const kk = Math.min(3, Math.max(1, Math.ceil(ctx.getTransform().a))), key = (small ? 's' : 'b') + kk + T('v', 'e');
+  let L = SEA[key]; if (!L) { const pad = 22, w = N * cs + pad + 10, h = N * cs + pad + 10; L = SEA[key] = document.createElement('canvas'); L.width = Math.ceil(w * kk); L.height = Math.ceil(h * kk); const g = L.getContext('2d'); g.scale(kk, kk); const ox = pad, oy = pad;
+    g.save(); g.shadowColor = 'rgba(30,70,130,.3)'; g.shadowBlur = small ? 5 : 12; g.shadowOffsetY = 4; g.fillStyle = '#e3f1ff'; g.beginPath(); g.roundRect(ox - 5, oy - 5, N * cs + 10, N * cs + 10, 11); g.fill(); g.restore();
+    let gr = g.createLinearGradient(ox, oy, ox + N * cs, oy + N * cs); gr.addColorStop(0, '#9fd3f7'); gr.addColorStop(1, '#5aa6e0'); g.fillStyle = gr; g.fillRect(ox, oy, N * cs, N * cs);
+    gr = g.createRadialGradient(ox + N * cs * 0.3, oy + N * cs * 0.25, 4, ox + N * cs / 2, oy + N * cs / 2, N * cs * 0.8); gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(ox, oy, N * cs, N * cs);
+    let sd = 3; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; for (let i = 0; i < (small ? 8 : 26); i++) { const x = ox + rnd() * N * cs, y = oy + rnd() * N * cs; g.beginPath(); g.moveTo(x - 6, y); g.quadraticCurveTo(x, y - 3, x + 6, y); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,.32)'; g.lineWidth = 1; g.beginPath(); for (let k = 1; k < N; k++) { g.moveTo(ox + k * cs, oy); g.lineTo(ox + k * cs, oy + N * cs); g.moveTo(ox, oy + k * cs); g.lineTo(ox + N * cs, oy + k * cs); } g.stroke();
+    if (!small) { g.font = '800 9px "Be Vietnam Pro",system-ui,sans-serif'; g.textAlign = 'center'; g.fillStyle = '#6f8fb8'; for (let k = 0; k < N; k++) { g.fillText('ABCDEFGHIJ'[k], ox + k * cs + cs / 2, oy - 8); g.fillText(String(k + 1), ox - 11, oy + k * cs + cs / 2 + 3); } } }
+  ctx.drawImage(L, x0 - 22, y0 - 22, L.width / kk, L.height / kk);
   for (let c = 0; c < N * N; c++) {
     const x = x0 + (c % N) * cs, y = y0 + ((c / N) | 0) * cs;
-    ctx.fillStyle = (c % N + ((c / N) | 0)) % 2 ? '#a8d4f5' : '#b5dbf8'; ctx.fillRect(x, y, cs, cs);
-    if (!small) { const w = Math.sin(tg * 1.6 + (c % N) * 0.7 + ((c / N) | 0) * 0.45); if (w > 0.6) { ctx.strokeStyle = 'rgba(255,255,255,' + ((w - 0.6) * 0.9).toFixed(2) + ')'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + 6, y + cs * 0.6); ctx.quadraticCurveTo(x + cs / 2, y + cs * 0.45, x + cs - 6, y + cs * 0.6); ctx.stroke(); } }
-    if (showShips && f.board[c] >= 0) { const sh = f.ships[f.board[c]], i = sh.cells.indexOf(c), hor = sh.cells[1] === sh.cells[0] + 1, first = i === 0, last = i === sh.len - 1, r = cs * 0.45; ctx.fillStyle = '#6e7898'; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, cs - 4, cs - 4, hor ? [first ? r : 1, last ? r : 1, last ? r : 1, first ? r : 1] : [first ? r : 1, first ? r : 1, last ? r : 1, last ? r : 1]); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.13, 0, 7); ctx.fill(); }
+    if (!small) { const w = Math.sin(tg * 1.6 + (c % N) * 0.7 + ((c / N) | 0) * 0.45); if (w > 0.75) { ctx.strokeStyle = 'rgba(255,255,255,' + ((w - 0.75) * 1.6).toFixed(2) + ')'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x + 6, y + cs * 0.6); ctx.quadraticCurveTo(x + cs / 2, y + cs * 0.45, x + cs - 6, y + cs * 0.6); ctx.stroke(); } }
+    if (showShips && f.board[c] >= 0) { const sh = f.ships[f.board[c]], i = sh.cells.indexOf(c), hor = sh.cells[1] === sh.cells[0] + 1, first = i === 0, last = i === sh.len - 1, r = cs * 0.45; const rad = hor ? [first ? r : 1, last ? r : 1, last ? r : 1, first ? r : 1] : [first ? r : 1, first ? r : 1, last ? r : 1, last ? r : 1]; ctx.fillStyle = 'rgba(20,50,90,.3)'; ctx.beginPath(); ctx.roundRect(x + 3, y + 4, cs - 4, cs - 4, rad); ctx.fill(); ctx.fillStyle = '#5e6886'; ctx.beginPath(); ctx.roundRect(x + 2, y + 2, cs - 4, cs - 4, rad); ctx.fill(); ctx.fillStyle = '#8a94b4'; ctx.beginPath(); ctx.roundRect(x + 4, y + 4, cs - 8, cs - 8, rad.map((v) => Math.max(1, v - 2))); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.12, 0, 7); ctx.fill(); }
     const s = f.shots[c];
     if (s === 1) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.3, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.14, 0, 7); ctx.fill(); }
     if (s === 2) { const sunk = f.ships[f.board[c]].hits === f.ships[f.board[c]].len; ctx.fillStyle = sunk ? '#5a4a6a' : '#e8536f'; ctx.beginPath(); ctx.arc(x + cs / 2, y + cs / 2, cs * 0.32, 0, 7); ctx.fill(); if (!small) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 9, y + 9); ctx.lineTo(x + cs - 9, y + cs - 9); ctx.moveTo(x + cs - 9, y + 9); ctx.lineTo(x + 9, y + cs - 9); ctx.stroke(); } }
   }
 }
-let tg = 0, hover = -1;
+let tg = 0, hover = -1; const SEA = {};
 // lửa cháy trên các ô trúng mà tàu chưa chìm
 function flames(ctx, f, x0, y0, cs) { for (let c = 0; c < N * N; c++) { if (f.shots[c] !== 2) continue; const sh = f.ships[f.board[c]]; if (sh.hits === sh.len) continue; const x = x0 + (c % N) * cs + cs / 2, y = y0 + ((c / N) | 0) * cs + cs / 2 - 4, k = Math.sin(tg * 14 + c) * 0.15 + 1;
   ctx.fillStyle = 'rgba(242,156,60,.9)'; ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.quadraticCurveTo(x - 7, y - 8 * k, x, y - 13 * k); ctx.quadraticCurveTo(x + 7, y - 8 * k, x + 6, y + 2); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x - 3, y + 2); ctx.quadraticCurveTo(x, y - 8 * k, x + 3, y + 2); ctx.closePath(); ctx.fill(); } }
