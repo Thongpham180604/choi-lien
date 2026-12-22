@@ -1,5 +1,20 @@
 // Gỡ Bom Cấp Tốc – mỗi quả bom có nhiều mô-đun nhỏ (cắt dây, bàn phím số, nút giữ, công tắc, đồng hồ kim, mã quay, đèn nhớ, bơm làm mát). Giải hết trước khi đồng hồ về 0!
 import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, irand, pick, shuffle, TAU, fmt, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
+import { net2p } from './net2p.js';
+// [w25] 🌐 Online "Bom chuyền tay": mỗi người một máy, thay phiên gỡ. Người đang cầm bom giữ mô-đun trên máy mình (bấm là ăn ngay),
+// gửi mô-đun mới và mỗi thao tác (kèm trạng thái mô-đun sau thao tác + kết quả đúng/sai) – máy kia xem trực tiếp và áp dụng y hệt.
+// Hết giờ lượt do người cầm bom tính. Bom nổ trong tay ai thì người kia thắng (chủ phòng chốt kết quả).
+const NET = net2p({
+  title: () => T('Gỡ Bom Cấp Tốc · Online', 'Bomb Defusal Rush · Online'), chip: 'bl',
+  onEnter() { tab = 'duel'; toMenu(); },
+  onStart(g) { start('duel', 0, g); },
+  onMsg(m) { netMsg(m); },
+  onResult(r) { netResult(r); },
+  onExit() { if (G && G.online) toMenu(); },
+  cfg: () => ({ f: NET.round % 2 })
+});
+const mine = () => !G || !G.online || G.turn === NET.me;
+const jm = (m) => JSON.parse(JSON.stringify(m));
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(700);
 const BOMBS = 30;
@@ -96,14 +111,15 @@ function makeModule(kind, d) {
 }
 
 // ---------- Trận ----------
-function start(mode, lv = 0) {
+function start(mode, lv = 0, net = null) {
   CAR.begin(); P.clear();
   const pl = mode === 'camp' ? plan(lv) : { n: 999, time: 30, d: 0, kinds: KINDS.map((k) => k.id), boss: false };
   // độ khó (w21): ít giờ hơn, mô-đun khó hơn ngay từ đầu, ít lỗi được phép hơn (Ác mộng: 2 lỗi là nổ), phạt giờ nặng hơn
   const D = mode === 'duel' ? { time: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = mode === 'duel' ? 1 : DF.i;
   if (mode !== 'duel') { pl.time = Math.round(pl.time * D.time); pl.d = clamp(pl.d + (di - 1) * 0.2, 0, 1); }
   G = { mode, lv, pl, D, di, time: pl.time, max: pl.time, strikes: 0, maxStrikes: 3 + D.life, idx: 0, solved: 0, mods: [], cur: null, intro: 1.4, over: false, t: 0, score: 0, tickT: 0, slide: 0, dark: 0, darkT: 3,
-    turn: 0, lives: [2, 2], modT: 0, modMax: 8, round: 0, boom: 0, win: 0 };
+    turn: 0, lives: [2, 2], modT: 0, modMax: 8, round: 0, boom: 0, win: 0, online: !!net };
+  if (net) { G.turn = net.cfg && net.cfg.f ? 1 : 0; G.cur = null; if (mine()) { nextModule(true); netMod(); } scene = 'play'; res = null; S.nav = false; Hub.started(); return; }
   if (mode === 'camp') { const ks = []; for (let k = 0; k < pl.n; k++) ks.push(k < pl.kinds.length ? pl.kinds[pl.kinds.length - 1 - k] : pick(pl.kinds)); shuffle(ks); G.queue = ks; }
   nextModule(true);
   scene = 'play'; res = null; S.nav = false; Hub.started();
@@ -118,10 +134,9 @@ function nextModule(first) {
   if (G.mode === 'duel') { G.modMax = Math.max(4, 9 - G.round * 0.3); G.modT = G.modMax; }
 }
 function solved() {
-  const m = G.cur; if (m.done) return; m.done = true; m.okFlash = 1;
-  G.solved++; G.idx++; CAR.add('mods');
-  const fast = m.t < 2; if (fast) CAR.add('fast'); if (m.t < 1) Hub.unlock('fast');
-  if (m.kind === 'wires') CAR.add('wires');
+  const m = G.cur; if (m.done) return; m.done = true; m.okFlash = 1; G.netEv = 'ok';
+  G.solved++; G.idx++; const fast = m.t < 2;
+  if (!G.replay) { CAR.add('mods'); if (fast) CAR.add('fast'); if (m.t < 1) Hub.unlock('fast'); if (m.kind === 'wires') CAR.add('wires'); }
   const b = box();
   P.burst(b.x + b.w / 2, b.y + b.h / 2, ['#7dffb0', '#c8ffe0', '#fff'], 22, 260, { g: 200, life: 0.7, r: 3 });
   P.text(b.x + b.w / 2, b.y + b.h * 0.4, fast ? T('Nhanh! ', 'Quick! ') + m.t.toFixed(1) + 's' : T('Xong!', 'Clear!'), '#7dffb0', 22);
@@ -129,15 +144,15 @@ function solved() {
   if (G.mode === 'endless') { const add = +(Math.max(2.5, 5 - G.solved * 0.05 * G.D.ramp) * G.D.time).toFixed(1); G.time = Math.min(G.time + add, 60); G.max = Math.max(G.max, G.time); G.score += Math.round((100 + Math.max(0, 6 - m.t) * 25) * G.D.sc); P.text(S.W / 2, 92, '+' + add.toFixed(1) + 's', '#9cff9c', 18); CAR.max('chain', G.solved); }
   if (G.mode === 'duel') { G.round++; G.turn ^= 1; }
   if (G.mode === 'camp' && G.idx >= G.pl.n) { defused(); return; }
-  const g0 = G; setTimeout(() => { if (G === g0 && !G.over) nextModule(); }, 380);
+  const g0 = G; setTimeout(() => { if (G === g0 && !G.over && mine()) { nextModule(); if (G.online) netMod(); } }, 380);
 }
 function strike(why) {
-  const m = G.cur; m.flashBad = 1;
+  const m = G.cur; m.flashBad = 1; G.netEv = 'bad';
   sfx.bad(); tone(110, 0.3, 'square', 0.12); shake(S, 0.5); flash(S, '#ff2a2a', 0.35); Hub.vibrate(60);
   if (G.mode === 'duel') {
     G.lives[G.turn]--; P.text(S.W / 2, S.H * 0.3, T('Người ' + (G.turn + 1) + ' mất 1 mạng!', 'Player ' + (G.turn + 1) + ' loses a life!'), '#ff8a8a', 20);
     if (G.lives[G.turn] <= 0) { explode(); return; }
-    G.round++; G.turn ^= 1; const g0 = G; setTimeout(() => { if (G === g0 && !G.over) nextModule(); }, 500); m.done = true; return;
+    G.round++; G.turn ^= 1; const g0 = G; setTimeout(() => { if (G === g0 && !G.over && mine()) { nextModule(); if (G.online) netMod(); } }, 500); m.done = true; return;
   }
   const pen = (G.mode === 'endless' ? 3 : 4) + (G.di >= 2 ? G.di - 1 : 0); G.strikes++; G.time = Math.max(0, G.time - pen);
   P.text(S.W / 2, 92, T('LỖI! −', 'STRIKE! −') + pen + 's', '#ff6b6b', 20);
@@ -158,6 +173,7 @@ function explode() {
 }
 function finish(won) {
   const g0 = G;
+  if (G.online) { if (NET.isHost) setTimeout(() => NET.result(G.turn ^ 1), 900); return; }
   setTimeout(() => {
     if (!G || G !== g0) return;
     if (G.mode === 'camp' && won && G.strikes === 0) CAR.add('clean');
@@ -210,6 +226,11 @@ function layout(m, a) {
 function act(i, kind = 'tap') {
   if (scene !== 'play' || !G || G.over || G.intro > 0) return;
   const m = G.cur; if (!m || m.done || G.slide > 0.3) return;
+  if (G.online) { if (!mine()) return; G.netEv = ''; const r0 = G.round; act0(i, kind); NET.send({ t: 'act', m: jm(m), k: G.netEv, r: r0, mt: +G.modT.toFixed(2) }); return; }
+  act0(i, kind);
+}
+function act0(i, kind) {
+  const m = G.cur;
   if (m.kind === 'wires') {
     if (i < 0 || i >= m.n || m.ws[i].cut) return;
     m.ws[i].cut = 1; const a = area(box()), it = layout(m, a)[i];
@@ -311,7 +332,8 @@ function update(dt) {
   // tối đèn (bom đặc biệt)
   if (G.mode === 'camp' && G.pl.boss) { G.darkT -= dt; if (G.darkT <= 0) { G.dark = G.dark ? 0 : 1; G.darkT = G.dark ? 1.1 : rand(2.2, 3.4); if (G.dark) noise(0.15, 0.2, { f: 200, type: 'lowpass' }); } }
   if (G.mode === 'duel') {
-    if (m && !m.done) { G.modT -= dt; if (G.modT <= 0) { G.modT = 0; strike(); } }
+    if (G.autoplay && mine()) bot(dt);
+    if (m && !m.done) { G.modT -= dt; if (G.modT <= 0 && mine()) { G.modT = 0; const r0 = G.round; strike(); if (G.online) NET.send({ t: 'act', m: jm(m), k: 'bad', r: r0, to: 1, mt: 0 }); } else if (G.modT < 0) G.modT = 0; }
     return;
   }
   const prev = G.time; G.time = Math.max(0, G.time - dt);
@@ -492,7 +514,7 @@ function drawModule(m, b, offX) {
 }
 function hud() {
   const duel = G.mode === 'duel';
-  S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#3a3f4b', icon: icons.home, focus: false, on: toMenu });
+  S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#3a3f4b', icon: icons.home, focus: false, on: G.online ? netLeave : toMenu });
   // màn hình đồng hồ
   const tw = Math.min(250, S.W - 150), tx = S.W / 2 - tw / 2;
   S.rr(tx - 4, 8, tw + 8, 64, 14, '#2a2d34'); S.rr(tx, 12, tw, 56, 11, '#050607');
@@ -507,9 +529,11 @@ function hud() {
   if (G.mode === 'camp') S.text(T('LỖI', 'STRIKES'), S.W - 50, 52, { size: 9, color: 'rgba(255,255,255,.45)' });
   if (duel) {
     const col = G.turn ? '#4dabf7' : '#ff8a3d';
-    S.rr(S.W / 2 - 110, 80, 220, 30, 15, col); S.text(T('Lượt người ', 'Player ') + (G.turn + 1) + T('', "'s turn"), S.W / 2, 95, { size: 15, color: '#fff' });
+    const on = G.online, nm = (p) => (p === NET.me ? T('Bạn', 'You') : NET.foeName.slice(0, 10));
+    S.rr(S.W / 2 - 120, 80, 240, 30, 15, col); S.text(on ? (mine() ? T('Lượt BẠN – gỡ nhanh!', 'YOUR turn – go!') : T('Lượt của ', 'Turn: ') + NET.foeName.slice(0, 12)) : T('Lượt người ', 'Player ') + (G.turn + 1) + T('', "'s turn"), S.W / 2, 95, { size: 15, color: '#fff', maxW: 230 });
     for (let p = 0; p < 2; p++) for (let k = 0; k < 2; k++) S.text('♥', (p ? S.W - 30 : 76) + (p ? -k : k) * 20, 34, { size: 18, color: k < G.lives[p] ? (p ? '#4dabf7' : '#ff8a3d') : 'rgba(255,255,255,.15)' });
-    S.text('P1', 86, 56, { size: 10, color: '#ff8a3d' }); S.text('P2', S.W - 40, 56, { size: 10, color: '#4dabf7' });
+    S.text(on ? nm(0) : 'P1', 86, 56, { size: 10, color: '#ff8a3d', maxW: 70 }); S.text(on ? nm(1) : 'P2', S.W - 40, 56, { size: 10, color: '#4dabf7', maxW: 70 });
+    if (on && !mine() && !G.over) S.text(T('Đang xem đối thủ gỡ…', 'Watching your rival…'), S.W / 2, 124, { size: 12, color: 'rgba(255,255,255,.75)' });
   }
 }
 function render() {
@@ -588,13 +612,38 @@ function menu() {
     S.panel(rx, y, col, 150, { fill: 'rgba(5,6,10,.85)' });
     const ls = [T('Hai người chuyền tay một thiết bị.', 'Two players share one device.'), T('Lần lượt mỗi người gỡ một mô-đun.', 'Take turns solving one module each.'), T('Sai hoặc hết giờ: mất 1 mạng (có 2).', 'Slip or time out: lose a life (2 each).'), T('Đồng hồ mỗi lượt ngày càng ngắn!', 'The turn clock keeps shrinking!')];
     ls.forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Chuyền bom!', 'Pass the bomb!'), color: '#e85d04', def: true, icon: icons.play, on: () => start('duel') });
+    if (NET.supported) { const hw = (col - 10) / 2; S.btn({ id: 'go', x: rx, y: bottom - 54, w: hw, h: 52, r: 16, label: T('Chuyền bom!', 'Pass the bomb!'), sub: T('cùng máy', 'same device'), color: '#e85d04', def: true, icon: icons.play, on: () => start('duel') }); S.btn({ id: 'online', x: rx + hw + 10, y: bottom - 54, w: hw, h: 52, r: 16, label: '🌐 Online', sub: T('mỗi người một máy', 'one device each'), color: '#3a6fd6', on: netOpen }); }
+    else S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Chuyền bom!', 'Pass the bomb!'), color: '#e85d04', def: true, icon: icons.play, on: () => start('duel') });
   }
   if (wide) CAR.draw(S, lx, S.H - 152, col, { acc: '#e85d04' });
 }
 function cycleCase() { const own = CASES.map((a, k) => k).filter((k) => CAR.has(CASES[k][2])); skin = own[(own.indexOf(skin) + 1) % own.length]; Hub.set('case', skin); if (own.length < 2) Hub.toast(T('Lên cấp 3 để mở vỏ bom mới', 'Reach level 3 for a new case')); }
-Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
+Hub.on('restart', () => { if (G && G.online) { if (scene === 'result') netAgain(); else Hub.toast(T('Đang đấu online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } return G ? start(G.mode, G.lv) : start(tab, sel); });
+// ---------- [w25] Online ----------
+function netOpen() { if (NET.active) NET.ready(); else NET.open(); }
+function netAgain() { if (NET.active) { res = null; scene = 'menu'; G = null; S.nav = true; NET.ready(); } else { toMenu(); netOpen(); } }
+function netLeave() { NET.leave(true); toMenu(); }
+function netMod() { if (G && G.online && G.cur) NET.send({ t: 'mod', m: jm(G.cur), r: G.round, mt: +G.modMax.toFixed(2) }); }
+function netMsg(m) {
+  if (!G || !G.online || scene !== 'play' || G.over) return;
+  if (m.t === 'mod') { if (mine() || (m.r | 0) !== G.round) return; G.cur = m.m; G.slide = G.round ? 1 : 0; G.modMax = +m.mt || 8; G.modT = G.modMax; return; }
+  if (m.t === 'act') {
+    if (mine() || (m.r | 0) !== G.round || !m.m) return;
+    const nm = m.m; nm.done = false; G.cur = nm; G.modT = +m.mt || 0;
+    G.replay = true; try { if (m.k === 'ok') solved(); else if (m.k === 'bad') strike(); } finally { G.replay = false; }
+    if (!m.k && (nm.kind === 'wires' || nm.kind === 'keypad' || nm.kind === 'switch' || nm.kind === 'slots')) tone(1200, 0.04, 'square', 0.05);
+  }
+}
+function netResult(r) {
+  if (!G || !G.online) return;
+  G.over = true; Hub.unlock('duel');
+  const me = NET.me;
+  res = { won: r.win, title: r.forfeit ? T('Đối thủ bỏ cuộc – bạn thắng!', 'Rival left – you win!') : r.win ? T('Bạn thắng!', 'You win!') : T('Bùm! Bạn thua', 'Boom! You lose'), sub: r.forfeit ? '' : r.win ? T('Bom nổ trong tay ', 'The bomb blew up on ') + NET.foeName : T('Bom nổ trong tay bạn', 'The bomb blew up in your hands'), score: G.round + T(' lượt', ' turns'), lines: [T('Tỉ số ', 'Tally ') + r.wins[0] + ' – ' + r.wins[1] + ' · ' + T('mạng còn ', 'lives ') + G.lives[me] + ' – ' + G.lives[1 - me]] };
+  res.buttons = NET.active ? [{ id: 'r-menu', label: T('Rời phòng', 'Leave'), color: '#3a3f4b', icon: icons.home, on: netLeave }, { id: 'r-retry', label: T('Đấu lại', 'Rematch'), color: '#e85d04', icon: icons.retry, def: true, on: netAgain }]
+    : [{ id: 'r-menu', label: 'Menu', color: '#3a3f4b', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Phòng mới', 'New room'), color: '#3a6fd6', icon: icons.retry, def: true, on: netAgain }];
+  resT = 0; scene = 'result'; S.nav = true; S.focusId = null; (r.win ? sfx.win : sfx.lose)();
+}
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, act, toMenu, L, plan, makeModule, explode };
+window.__t = { get scene() { return scene; }, get G() { return G; }, get res() { return res; }, net: NET, start, act, toMenu, L, plan, makeModule, explode };
 if (window.__t) window.__t.DF = DF;

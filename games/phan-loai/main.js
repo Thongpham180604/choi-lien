@@ -1,5 +1,16 @@
 // Phân Loại Thần Tốc – đồ vật rơi xuống bàn xoay, vuốt/chạm để đẩy vào đúng thùng. Luật thay đổi liên tục: theo màu, hình, số chẵn lẻ, loại rác, màu mực…
 import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, irand, pick, shuffle, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
+import { net2p } from './net2p.js';
+// [w25] 🌐 Online: mỗi người một máy, cùng hạt giống (cùng chuỗi đồ vật + cùng lúc đổi luật). Mỗi máy tự chạy bàn của mình (vuốt là bay ngay),
+// gửi điểm ~4 lần/giây cho máy kia; hết 60 giây chủ phòng so điểm. Không tính kỷ lục.
+const NET = net2p({
+  title: () => T('Phân Loại Thần Tốc · Online', 'Sort Rush · Online'), rate: 4, chip: 'bl',
+  onEnter() { tab = 'duel'; toMenu(); },
+  onStart(g) { start('duel', 0, g); },
+  onResult(r) { netResult(r); },
+  onExit() { if (G && G.online) toMenu(); },
+  decide: (a, b) => (a.v === b.v ? -1 : a.v > b.v ? 0 : 1)
+});
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const SHIFTS = 30, L = levels(SHIFTS, 'shifts');
@@ -141,16 +152,16 @@ function newPlayer(i, seed, pl, rule) {
 function nextItem(p) { p.item = genItem(p.r, p.rule, p.pl); p.it = 0; p.arrive = 1; p.win = itemWindow(p); }
 function itemWindow(p) { if (G && G.mode === 'endless') return Math.max(0.8 * G.D.time, (2.4 - p.sorted * 0.012 * G.D.ramp) * G.D.time); if (G && G.mode === 'duel') return 2.2; return p.pl.win; }
 function setRule(p, rule) { p.rule = rule; p.ruleFlash = 1.6; p.since = 0; if (p.item && p.item.cat >= 0) { p.item = genItem(p.r, rule, p.pl); p.it = 0; p.arrive = 0.6; } }
-function start(mode, lv = 0) {
+function start(mode, lv = 0, net = null) {
   CAR.begin(); P.clear();
   const pl = mode === 'camp' ? plan(lv) : mode === 'duel' ? Object.assign(plan(9), { bins: 2, fams: ['color', 'shape', 'num', 'trash'], bomb: 0.05 }) : Object.assign(plan(0), { fams: ['color'], bins: 2, bomb: 0 });
   // độ khó (w21): mỗi món trôi nhanh hơn (ít thời gian quyết định), luật đổi thường xuyên hơn, nhiều bom hơn, ít mạng hơn
   const D = mode === 'duel' ? { time: 1, n: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = mode === 'duel' ? 1 : DF.i;
   if (mode !== 'duel') { pl.win *= D.time; pl.change = Math.max(4, Math.round(pl.change * (di >= 2 ? 0.75 : di === 0 ? 1.3 : 1))); pl.bomb = Math.min(0.15, (pl.bomb || (di >= 2 && mode === 'camp' && lv >= 3 ? 0.04 : 0)) * D.n); }
-  const seed = (Math.random() * 1e9) | 0, rr = rng(seed ^ 0x5a5a);
-  G = { mode, lv, pl, rr, D, di, t: 0, intro: 1.5, over: false, ps: [], dt: 60, changes: 0, nextChange: mode === 'duel' ? 12 : 0 };
+  const seed = net ? net.seed : (Math.random() * 1e9) | 0, rr = rng(seed ^ 0x5a5a);
+  G = { mode, lv, pl, rr, D, di, t: 0, intro: net ? 2.5 : 1.5, over: false, ps: [], dt: 60, changes: 0, nextChange: mode === 'duel' ? 12 : 0, online: !!net };
   const rule = makeRule(rr, pl.fams, pl.bins, null);
-  const n = mode === 'duel' ? 2 : 1; for (let i = 0; i < n; i++) G.ps.push(newPlayer(i, seed + 7, pl, rule));
+  const n = mode === 'duel' && !net ? 2 : 1; for (let i = 0; i < n; i++) G.ps.push(newPlayer(i, seed + 7, pl, rule));
   for (const p of G.ps) { p.ruleFlash = 1.6; p.lives = p.lives0 = 3 + D.life; }
   scene = 'play'; res = null; S.nav = false; Hub.started();
 }
@@ -253,7 +264,8 @@ function update(dt) {
   if (G.intro > 0) { G.intro -= dt; return; }
   if (G.over) return;
   G.t += dt;
-  if (G.mode === 'duel') { G.dt -= dt; if (G.t >= G.nextChange) { G.nextChange += 12; changeRule(); } if (G.dt <= 0) { G.dt = 0; G.over = true; sfx.win(); finish(true, G.ps[0]); return; } }
+  if (G.mode === 'duel') { G.dt -= dt; if (G.t >= G.nextChange) { G.nextChange += 12; changeRule(); } if (G.dt <= 0) { G.dt = 0; G.over = true; if (G.online) { const p = G.ps[0]; NET.state({ v: p.score, s: p.sorted }, true); NET.fin({ v: p.score, s: p.sorted, b: p.best }); tone(880, 0.2, 'square', 0.1); return; } sfx.win(); finish(true, G.ps[0]); return; } }
+  if (G.online) NET.state({ v: G.ps[0].score, s: G.ps[0].sorted });
   G.ps.forEach((p, pi) => {
     p.stun = Math.max(0, p.stun - dt);
     if (!p.item || p.arrive > 0 || p.stun > 0) return;
@@ -352,9 +364,10 @@ function render() {
   const ls = lanes(); G.ps.forEach((p, i) => drawLane(p, ls[i]));
   if (G.ps.length > 1) { ctx.fillStyle = '#0a0d12'; if (S.W > S.H) ctx.fillRect(S.W / 2 - 2, 0, 4, S.H); else ctx.fillRect(0, S.H / 2 - 2, S.W, 4); }
   P.draw(ctx);
-  if (scene === 'play') { if (G.ps.length === 1) hud(); else S.btn({ id: 'home', x: S.W / 2 - 22, y: S.W > S.H ? S.H - 56 : S.H / 2 - 22, w: 44, h: 44, r: 12, color: '#2b3a4a', icon: icons.home, focus: false, on: toMenu }); }
+  if (scene === 'play') { if (G.online) netHud(); else if (G.ps.length === 1) hud(); else S.btn({ id: 'home', x: S.W / 2 - 22, y: S.W > S.H ? S.H - 56 : S.H / 2 - 22, w: 44, h: 44, r: 12, color: '#2b3a4a', icon: icons.home, focus: false, on: toMenu }); }
   if (G.intro > 0) {
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, 0, S.W, S.H);
+    if (G.online) S.text(T('Bạn', 'You') + '  vs  ' + NET.foeName + '  ·  ' + Math.max(1, Math.ceil(G.intro - 0.5)), S.W / 2, S.H * 0.32, { size: 18, color: '#ffd166', stroke: 'rgba(0,0,0,.5)', maxW: S.W - 30 });
     S.text(G.mode === 'camp' ? T('Ca ', 'Shift ') + (G.lv + 1) + (G.pl.rush ? T(' · GIỜ CAO ĐIỂM', ' · RUSH HOUR') : '') : G.mode === 'duel' ? T('Thi phân loại 60 giây', '60-second sort-off') : T('Dây chuyền vô tận', 'Endless line'), S.W / 2, S.H * 0.42, { size: 26, color: '#fff', stroke: '#000', maxW: S.W - 30 });
     S.text(G.ps.length > 1 ? (Hub.isTouch ? T('Vuốt hoặc chạm về phía thùng đúng', 'Swipe or tap toward the right bin') : 'P1: A / D  ·  P2: ← / →') : Hub.isTouch ? T('Vuốt hoặc chạm về phía thùng đúng', 'Swipe or tap toward the right bin') : T('Phím mũi tên / WASD đẩy vào thùng', 'Arrow keys / WASD push into a bin'), S.W / 2, S.H * 0.42 + 34, { size: 14, color: '#ffd166', maxW: S.W - 30 });
   }
@@ -404,7 +417,8 @@ function menu() {
     S.panel(rx, y, col, 150, { fill: 'rgba(5,10,15,.85)' });
     const ls = [T('Mỗi người một bàn xoay, 2 thùng.', 'Each player gets a table with 2 bins.'), Hub.isTouch ? T('Vuốt/chạm trong nửa màn hình của mình.', 'Swipe/tap inside your half.') : T('Người 1: A / D · Người 2: ← / →', 'P1: A / D · P2: ← / →'), T('Sai thùng bị choáng; luật đổi mỗi 12 giây.', 'Wrong bin stuns you; rules change every 12 s.'), T('60 giây – ai nhiều điểm hơn thắng!', '60 seconds – most points wins!')];
     ls.forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k === 3 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Thi đấu!', 'Sort-off!'), color: '#ff7b54', def: true, icon: icons.play, on: () => start('duel') });
+    if (NET.supported) { const hw = (col - 10) / 2; S.btn({ id: 'go', x: rx, y: bottom - 54, w: hw, h: 52, r: 16, label: T('Thi đấu!', 'Sort-off!'), sub: T('cùng máy', 'same device'), color: '#ff7b54', def: true, icon: icons.play, on: () => start('duel') }); S.btn({ id: 'online', x: rx + hw + 10, y: bottom - 54, w: hw, h: 52, r: 16, label: '🌐 Online', sub: T('mỗi người một máy', 'one device each'), color: '#3d6fd6', on: netOpen }); }
+    else S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Thi đấu!', 'Sort-off!'), color: '#ff7b54', def: true, icon: icons.play, on: () => start('duel') });
   }
   if (wide) CAR.draw(S, lx, S.H - 152, col, { acc: '#ff7b54' });
 }
@@ -434,12 +448,37 @@ S.handlers.up = (x, y, id) => {
 const K1 = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', KeyA: 'left', KeyD: 'right', KeyW: 'up', KeyS: 'down' };
 S.handlers.key = (c) => {
   if (scene !== 'play' || !G) return;
-  if (G.mode === 'duel') { if (c === 'KeyA') sortItem(0, 'left'); else if (c === 'KeyD') sortItem(0, 'right'); else if (c === 'ArrowLeft') sortItem(1, 'left'); else if (c === 'ArrowRight') sortItem(1, 'right'); return; }
+  if (G.mode === 'duel' && !G.online) { if (c === 'KeyA') sortItem(0, 'left'); else if (c === 'KeyD') sortItem(0, 'right'); else if (c === 'ArrowLeft') sortItem(1, 'left'); else if (c === 'ArrowRight') sortItem(1, 'right'); return; }
   if (K1[c]) sortItem(0, K1[c]);
 };
-S.handlers.pad = (a) => { if (G && G.mode !== 'duel' && DV[a]) sortItem(0, a); };
-Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
+S.handlers.pad = (a) => { if (G && (G.mode !== 'duel' || G.online) && DV[a]) sortItem(0, a); };
+Hub.on('restart', () => { if (G && G.online) { if (scene === 'result') netAgain(); else Hub.toast(T('Đang đấu online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; } return G ? start(G.mode, G.lv) : start(tab, sel); });
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, sortItem, toMenu, L, plan, makeRule, genItem, rng };
+// ---------- [w25] Online ----------
+function netOpen() { if (NET.active) NET.ready(); else NET.open(); }
+function netAgain() { if (NET.active) { res = null; scene = 'menu'; G = null; S.nav = true; NET.ready(); } else { toMenu(); netOpen(); } }
+function netLeave() { NET.leave(true); toMenu(); }
+function netResult(r) {
+  if (!G || !G.online) return;
+  G.over = true;
+  const me = r.mine || { v: G.ps[0].score, s: G.ps[0].sorted }, foe = r.theirs || NET.peer.last || { v: 0, s: 0 };
+  Hub.unlock('duel');
+  res = { won: r.win, title: r.forfeit ? T('Đối thủ bỏ cuộc – bạn thắng!', 'Rival left – you win!') : r.win ? T('Bạn thắng!', 'You win!') : r.tie ? T('Hoà!', 'Draw!') : T('Bạn thua!', 'You lose!'), sub: '🌐 ' + T('Bạn', 'You') + ' – ' + NET.foeName, score: fmt(me.v) + ' – ' + fmt(foe.v || 0),
+    lines: [me.s + ' – ' + (foe.s || 0) + T(' món', ' items') + ' · ' + T('Tỉ số ', 'Tally ') + r.wins[0] + ' – ' + r.wins[1]] };
+  res.buttons = NET.active ? [{ id: 'r-menu', label: T('Rời phòng', 'Leave'), color: '#2b3a4a', icon: icons.home, on: netLeave }, { id: 'r-retry', label: T('Đấu lại', 'Rematch'), color: '#ff7b54', icon: icons.retry, def: true, on: netAgain }]
+    : [{ id: 'r-menu', label: 'Menu', color: '#2b3a4a', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Phòng mới', 'New room'), color: '#3d6fd6', icon: icons.retry, def: true, on: netAgain }];
+  resT = 0; scene = 'result'; S.nav = true; S.focusId = null; (r.win ? sfx.win : sfx.lose)();
+}
+function netHud() {
+  const p = G.ps[0], s = NET.peer.last;
+  S.btn({ id: 'home', x: 12, y: 12, w: 44, h: 44, r: 12, color: '#2b3a4a', icon: icons.home, focus: false, on: netLeave });
+  S.panel(66, 12, S.W - 78, 44, { r: 14, fill: 'rgba(0,0,0,.45)', blur: 0, oy: 0 });
+  S.text(Math.ceil(G.dt) + 's', 100, 34, { size: 18, color: G.dt < 10 ? '#ff8a8a' : '#fff' });
+  S.text(T('Bạn ', 'You ') + fmt(p.score), S.W / 2 + 10, 34, { size: 16, color: '#ffd166', maxW: (S.W - 200) / 2 });
+  S.text(NET.foeName.slice(0, 10) + ' ' + fmt(s ? s.v : 0), S.W - 26, 34, { size: 15, align: 'right', color: '#8fd0ff', maxW: (S.W - 200) / 2 });
+  if (p.combo >= 5) S.text('×' + (1 + Math.floor(p.combo / 10)) + ' · ' + p.combo, S.W - 26, 72, { size: 13, align: 'right', color: '#9dffb6', stroke: 'rgba(0,0,0,.5)' });
+  if (G.over && !res) S.text(T('Hết giờ! Chờ kết quả…', 'Time! Waiting for result…'), S.W / 2, S.H * 0.5, { size: 20, color: '#fff', stroke: 'rgba(0,0,0,.6)', sw: 6 });
+}
+window.__t = { get scene() { return scene; }, get G() { return G; }, get res() { return res; }, net: NET, start, sortItem, toMenu, L, plan, makeRule, genItem, rng };
 if (window.__t) window.__t.DF = DF;

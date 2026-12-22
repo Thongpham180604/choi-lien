@@ -2,6 +2,18 @@
 import { Hub, T, app, snd, store, particles, rr, txt, pill, IC, star, clamp, lerp, easeOut, easeBack, coin, fmt } from './kit.js';
 import { OBJECTS } from './objects.js';
 import { GW, GH, CELL, TYPES, NOZ, SOAP, PRESS, PRESS_COST, JOBS, makeDirt, spray, progress, parFor, starsFor, payFor, rng } from './wash.js';
+import { net2p } from './net2p.js';
+// [w25] 🌐 Online: mỗi người một máy rửa cùng một món đồ (cùng hạt giống vết bẩn), cùng vòi rộng + áp lực chuẩn (công bằng).
+// Mỗi máy tự rửa (xịt mượt, không trễ), gửi % sạch ~6 lần/giây; ai sạch 100% trước thắng (chủ phòng so thời điểm).
+const NET = net2p({
+  title: () => T('Tiệm Rửa Bọt Biển · Online', 'Sparkle Wash · Online'), rate: 6, chip: 'bl',
+  onEnter() { duel = null; G = null; scene = 'title'; },
+  onStart(g) { startDuel(g); },
+  onResult(r) { netResult(r); },
+  onExit() { duel = null; G = null; scene = 'title'; },
+  decide: (a, b) => (!a ? 1 : !b ? 0 : Math.abs(a.t - b.t) < 0.01 ? -1 : a.t < b.t ? 0 : 1),
+  early: () => true
+});
 
 const P = store('v1', { done: {}, coins: 0, noz: ['n15'], press: 0, tool: 'n15', earned: 0 });
 const fx = particles();
@@ -54,9 +66,9 @@ function startJob(j, isRelax) {
   if (G.w.hasGrease) Hub.toast(T('Có vết dầu mỡ – phun xà phòng trước rồi xịt nước!', 'Grease spots – foam them with soap first, then rinse!'), 2600);
   else if (G.w.hasRust) Hub.toast(T('Gỉ sét rất cứng – vòi xoáy và áp lực cao rửa nhanh hơn', 'Rust is tough – the turbo nozzle and high pressure help'), 2600);
 }
-function startDuel() {
-  const pool = JOBS.map((j, i) => i).filter((i) => !('grease' in JOBS[i].mix) && !('rust' in JOBS[i].mix)), j = pool[Math.floor(Math.random() * pool.length)], job = Object.assign({}, JOBS[j], { seed: (Math.random() * 1e6) | 0 });
-  duel = { j, w: [makeWash(job.o, job), makeWash(job.o, job)], sp: [null, null], t: 0, win: -1, cd: 3 }; own.clear(); scene = 'duel'; Hub.started(); Hub.unlock('duel');
+function startDuel(net) {
+  const pool = JOBS.map((j, i) => i).filter((i) => !('grease' in JOBS[i].mix) && !('rust' in JOBS[i].mix)), j = net ? pool[(net.seed >>> 0) % pool.length] : pool[Math.floor(Math.random() * pool.length)], job = Object.assign({}, JOBS[j], { seed: net ? ((net.seed >>> 3) % 1e6) : (Math.random() * 1e6) | 0 });
+  duel = net ? { j, online: true, w: [makeWash(job.o, job)], sp: [null], t: 0, win: -1, cd: 3, fin: false } : { j, w: [makeWash(job.o, job), makeWash(job.o, job)], sp: [null, null], t: 0, win: -1, cd: 3 }; own.clear(); scene = 'duel'; G = null; res = null; Hub.started(); Hub.unlock('duel');
 }
 function tool() { return G && G.soap ? Object.assign({ soap: true }, SOAP) : NOZ.find((n) => n.id === P.tool) || NOZ[0]; }
 
@@ -158,6 +170,7 @@ function bgYard(ctx, W, H) {
 }
 // ---------- đua 2 người ----------
 function duelScreen(ctx, W, H, dt) {
+  if (duel.online) return netScreen(ctx, W, H);
   bgYard(ctx, W, H); const sa = Hub.safe, tl = NOZ[1];
   for (let i = 0; i < 2; i++) { const A = duelArea(i), w = duel.w[i], sp = duel.sp[i]; if (sp) { sp.gx = A.ox + (i ? 380 : 20) * A.sc; sp.gy = A.oy + 300 * A.sc + 10; }
     ctx.save(); if (!(W > H) && i === 0) { ctx.translate(W / 2, A.oy + 150 * A.sc); ctx.rotate(Math.PI); ctx.translate(-W / 2, -(A.oy + 150 * A.sc)); } drawWash(ctx, w, A, sp && !w.done && duel.cd <= 0 ? sp : null, tl, false);
@@ -172,6 +185,8 @@ function duelScreen(ctx, W, H, dt) {
 function duelUpdate(dt) {
   if (duel.win >= 0) return; if (duel.cd > 0) { const p = Math.ceil(duel.cd); duel.cd -= dt; if (Math.ceil(duel.cd) !== p) snd.tone(duel.cd <= 0 ? 1320 : 660, 0.2, { type: 'triangle', vol: 0.15 }); return; }
   duel.t += dt; let got = 0;
+  if (duel.online) { const A = playArea(), w = duel.w[0], sp = duel.sp[0]; if (!duel.fin) { if (sp) got += sprayStep(w, sp, NOZ[1], 1.25, dt, A); if (updateProg(w, A, (k) => partChime(w, k, A))) { duel.fin = true; snd.fanfare(); NET.state({ p: 1 }, true); NET.fin({ t: +duel.t.toFixed(3) }); } else NET.state({ p: +w.prog.all.toFixed(3) }); }
+    if (sp && !duel.fin) hissSound(dt, got, false); return; }
   for (let i = 0; i < 2; i++) { const A = duelArea(i), w = duel.w[i], sp = duel.sp[i]; if (sp) got += sprayStep(w, sp, NOZ[1], 1.25, dt, A);
     if (updateProg(w, A, (k) => partChime(w, k, A))) { duel.win = i; snd.fanfare(); } }
   if (duel.sp[0] || duel.sp[1]) hissSound(dt, got, false);
@@ -220,10 +235,11 @@ function titleScreen(ctx, W, H) {
   const bw = Math.min(280, (land ? W * 0.4 : W) - 48), bx = cx - bw / 2; let y = land ? H * 0.36 : H * 0.62;
   if (S.button('play', bx, y, bw, 58, pill(T('Nhận việc', 'Take jobs'), { color: '#1a8ac0', size: 19, icon: IC.play }))) { relax = false; scene = 'jobs'; G = null; }
   y += 68; if (S.button('relax', bx, y, bw, 50, pill(T('Rửa thư giãn', 'Relax wash'), { color: '#3fa66a', size: 16 }))) { relax = true; scene = 'jobs'; G = null; }
-  y += 60; if (S.button('duelT', bx, y, bw, 50, pill(T('Đua 2 người', '2-player race'), { color: '#ff6fb5', size: 16 }))) { G = null; startDuel(); }
+  y += 60; if (NET.supported) { const hw = (bw - 10) / 2; if (S.button('duelT', bx, y, hw, 50, pill(T('2 người', '2 players'), { color: '#ff6fb5', size: 15 }))) { G = null; startDuel(); } if (S.button('online', bx + hw + 10, y, hw, 50, pill('🌐 Online', { color: '#3d6fd6', size: 15 }))) netOpen(); }
+  else if (S.button('duelT', bx, y, bw, 50, pill(T('Đua 2 người', '2-player race'), { color: '#ff6fb5', size: 16 }))) { G = null; startDuel(); }
   y += 62; coin(ctx, cx - 56, y, 10); txt(ctx, fmt(P.coins) + ' · ★ ' + totalStars() + '/' + JOBS.length * 3, cx - 40, y + 1, 14, '#0e3a52', 'left', 800);
 }
-function back() { G = scene === 'play' ? null : G; res = null; shop = false; if (scene === 'play') scene = 'jobs'; else { scene = 'title'; G = null; duel = null; } }
+function back() { if (scene === 'duel' && duel && duel.online) { NET.leave(true); duel = null; scene = 'title'; G = null; return; } G = scene === 'play' ? null : G; res = null; shop = false; if (scene === 'play') scene = 'jobs'; else { scene = 'title'; G = null; duel = null; } }
 
 // ---------- nhập liệu ----------
 const OFF = () => (Hub.isTouch ? 56 : 0);
@@ -237,7 +253,7 @@ S = app({
     if ((scene === 'play' && G && G.sprayP) || scene === 'duel') { /* */ } },
   down(x, y, e) {
     if (scene === 'play' && G && !res) { const d = toDesign(playArea(), x, y); G.sprayP = { x: d.x, y: d.y, gx: 0, gy: 0 }; }
-    if (scene === 'duel' && duel) { const land = S.W > S.H, i = land ? (x > S.W / 2 ? 1 : 0) : (y > S.H / 2 ? 1 : 0); own.set(e.pointerId, i); duelPt(i, x, y); }
+    if (scene === 'duel' && duel) { const land = S.W > S.H, i = duel.online ? 0 : land ? (x > S.W / 2 ? 1 : 0) : (y > S.H / 2 ? 1 : 0); own.set(e.pointerId, i); duelPt(i, x, y); }
   },
   move(x, y, held, e) {
     if (scene === 'play' && G && G.sprayP && held) { const d = toDesign(playArea(), x, y); G.sprayP.x = d.x; G.sprayP.y = d.y; }
@@ -250,7 +266,29 @@ S = app({
     if (scene === 'play' && G) { const owned = NOZ.filter((n) => P.noz.includes(n.id)); const m = /^Digit([1-4])$/.exec(code); if (m && owned[+m[1] - 1]) { P.tool = owned[+m[1] - 1].id; G.soap = false; } if (code === 'KeyS' && soapOpen()) G.soap = !G.soap; if (code === 'KeyQ') scan = 3; if (res && code === 'Enter') S.press('rNext'); }
   }
 });
-function duelPt(i, x, y) { const A = duelArea(i); let px = x, py = y - OFF(); if (!(S.W > S.H) && i === 0) { const cy = A.oy + 150 * A.sc; px = S.W - x; py = 2 * cy - (y + OFF()); } duel.sp[i] = Object.assign(duel.sp[i] || {}, { x: (px - A.ox) / A.sc, y: (py - A.oy) / A.sc }); }
+function duelPt(i, x, y) { const A = duel.online ? playArea() : duelArea(i); let px = x, py = y - OFF(); if (!(S.W > S.H) && i === 0 && !duel.online) { const cy = A.oy + 150 * A.sc; px = S.W - x; py = 2 * cy - (y + OFF()); } duel.sp[i] = Object.assign(duel.sp[i] || {}, { x: (px - A.ox) / A.sc, y: (py - A.oy) / A.sc }); }
 Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
-Hub.on('restart', () => { if (scene === 'play' && G && !G.title) startJob(G.j, G.relax); else if (scene === 'duel') startDuel(); });
-window.__t = { get scene() { return scene; }, get G() { return G; }, get duel() { return duel; }, P, startJob, startDuel, setScene: (s) => { scene = s; G = null; }, cleanAll: (k = 1) => { const w = G.w; for (let i = 0; i < w.mask.length; i++) if (Math.random() < k) w.D.amt[i] = 0; w.dirty = true; }, sprayAt: (x, y) => { G.sprayP = { x, y, gx: 0, gy: 0 }; }, stop: () => { G.sprayP = null; }, finishJob, setShop: (v) => (shop = v) };
+Hub.on('restart', () => { if (scene === 'play' && G && !G.title) startJob(G.j, G.relax); else if (scene === 'duel' && duel && duel.online) { if (duel.win >= 0 || duel.res) netAgain(); else Hub.toast(T('Đang đua online – không chơi lại giữa chừng được', 'Online race in progress'), 1500); } else if (scene === 'duel') startDuel(); });
+// ---------- [w25] Online ----------
+function netOpen() { if (NET.active) NET.ready(); else NET.open(); }
+function netAgain() { if (NET.active) { duel = null; scene = 'title'; NET.ready(); } else { duel = null; scene = 'title'; netOpen(); } }
+function netResult(r) { if (!duel || !duel.online) return; duel.res = r; duel.win = r.win ? 0 : 1; if (r.win) snd.fanfare(); else snd.bad && snd.bad(); }
+function netScreen(ctx, W, H) {
+  bgYard(ctx, W, H); const sa = Hub.safe, A = playArea(), w = duel.w[0], sp = duel.sp[0], s = NET.peer.last, R0 = duel.res;
+  if (sp) { sp.gx = A.ox + 380 * A.sc; sp.gy = A.oy + 300 * A.sc + 10; }
+  drawWash(ctx, w, A, sp && !duel.fin && duel.cd <= 0 ? sp : null, NOZ[1], false);
+  // thanh tiến độ hai người
+  const bw = Math.min(W - 140 - sa.l - sa.r, 520), bx = W / 2 - bw / 2;
+  const bar = (y, k, col, lab) => { rr(ctx, bx, y, bw, 12, 6); ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fill(); rr(ctx, bx, y, Math.max(12, bw * k), 12, 6); ctx.fillStyle = col; ctx.fill(); txt(ctx, lab + ' · ' + Math.floor(k * 100) + '%', bx + 4, y - 7, 12, col, 'left', 900, bw); };
+  bar(20 + sa.t, w.prog.all, '#1a8ac0', T('Bạn', 'You'));
+  bar(46 + sa.t, s ? s.p : 0, '#d0408a', NET.foeName);
+  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22 }))) back();
+  if (duel.cd > 0) txt(ctx, String(Math.ceil(duel.cd)), W / 2, H / 2, 90, '#ffffff', 'center', 900);
+  else if (duel.fin && !R0) txt(ctx, T('Sạch bong! Chờ kết quả…', 'Spotless! Waiting…'), W / 2, H / 2, 24, '#0e5a7a', 'center', 900);
+  if (R0) { ctx.fillStyle = 'rgba(0,20,40,.5)'; ctx.fillRect(0, 0, W, H); S.fit(320, 210, (c, ww, hh) => { rr(c, 0, 0, ww, hh, 24); c.fillStyle = '#f4fbff'; c.fill();
+    txt(c, R0.forfeit ? T('Đối thủ bỏ cuộc!', 'Rival left!') : R0.win ? T('Bạn thắng!', 'You win!') : R0.tie ? T('Hoà!', 'Draw!') : T('Bạn thua!', 'You lose!'), ww / 2, 46, 26, R0.win ? '#1a6a9a' : '#c0306a', 'center', 900);
+    txt(c, (R0.mine ? fmtT(R0.mine.t) : Math.floor(w.prog.all * 100) + '%') + '  –  ' + (R0.theirs ? fmtT(R0.theirs.t) : Math.floor((s ? s.p : 0) * 100) + '%'), ww / 2, 82, 15, '#3a7a9a', 'center', 800);
+    txt(c, T('Tỉ số ', 'Tally ') + R0.wins[0] + ' – ' + R0.wins[1], ww / 2, 106, 13, '#5a8aa0', 'center', 800);
+    const b2 = (ww - 44) / 2; if (S.button('dAgain', 16, hh - 66, b2, 48, pill(NET.active ? T('Đấu lại', 'Rematch') : T('Phòng mới', 'New room'), { color: '#4d9fd6', icon: IC.redo, size: 14 }))) netAgain(); if (S.button('dExit', 28 + b2, hh - 66, b2, 48, pill(NET.active ? T('Rời phòng', 'Leave') : T('Thoát', 'Exit'), { color: '#888', size: 14 }))) back(); }); }
+}
+window.__t = { get scene() { return scene; }, get G() { return G; }, get duel() { return duel; }, net: NET, netAgain, cleanDuel: () => { const w = duel.w[0]; for (let i = 0; i < w.mask.length; i++) w.D.amt[i] = 0; w.dirty = true; duel.sp[0] = { x: 200, y: 150 }; }, P, startJob, startDuel, setScene: (s) => { scene = s; G = null; }, cleanAll: (k = 1) => { const w = G.w; for (let i = 0; i < w.mask.length; i++) if (Math.random() < k) w.D.amt[i] = 0; w.dirty = true; }, sprayAt: (x, y) => { G.sprayP = { x, y, gx: 0, gy: 0 }; }, stop: () => { G.sprayP = null; }, finishJob, setShop: (v) => (shop = v) };

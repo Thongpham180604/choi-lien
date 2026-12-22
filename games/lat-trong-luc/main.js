@@ -1,6 +1,7 @@
 // Lật Trọng Lực – chạy tự động, chạm để đảo trọng lực giữa sàn và trần. 4 khu × 10 màn, chạy vô tận, đấu 2 người chia đôi màn hình.
 import { Hub, T, $, clamp, lerp, rand, pick, approach, easeOut, store, stage, keyboard, gamepads, snd, music, fx, txt, rr, glow, sprite, shade, ui as mkUI, esc, fmt } from './kit.js';
 import { ROWS, TS, SOLID, SPK_U, SPK_D, ZONES, PER_ZONE, makeTrack, levelInfo, cell } from './logic.js';
+import { net2p } from './net2p.js';
 
 const S = stage({ minW: 400, minH: 300 });
 const ctx = S.ctx, K = keyboard(), GP = gamepads(), U = mkUI($('ui'));
@@ -36,6 +37,19 @@ const zoneOpen = (z) => starsTotal() >= ZONE_NEED[z] && (z === 0 || !!D.done[(z 
 const lvOpen = (z, l) => zoneOpen(z) && (l === 0 || !!D.done[z + '-' + (l - 1)]);
 
 let mode = 'menu', game = null, tAll = 0, F = fx();
+// [w25] 🌐 Online: mỗi người một máy. Mỗi hiệp chủ phòng gieo hạt giống đường chạy → hai máy chạy cùng một đường, mỗi máy tự mô phỏng người chạy của mình
+// (chạm là lật ngay, không trễ mạng) và gửi vị trí ~15 lần/giây để máy kia vẽ bóng mờ. Ai vỡ trước thua hiệp (chủ phòng so thời điểm), thắng 3 hiệp là thắng trận.
+const NM = { m: 0, z: 0, over: true };
+const NET = net2p({
+  title: () => T('Lật Trọng Lực · Online', 'Gravity Flip · Online'), rate: 15, chip: 'bl',
+  onEnter() { if (mode === 'play') { game = null; } showTitle(); },
+  onStart(g) { netRound(g); },
+  onResult(r) { netRes(r); },
+  onExit() { showTitle(); },
+  cfg() { if (NM.over) { NM.m++; NM.z = (Math.random() * ZONES) | 0; NM.over = false; } return { z: NM.z, m: NM.m }; },
+  decide: (a, b) => (!a ? 0 : !b ? 1 : Math.abs(a.t - b.t) < 0.02 ? -1 : a.t > b.t ? 0 : 1),
+  early: () => true
+});
 
 // ---------- người chạy ----------
 function newRunner(tr, opts) {
@@ -212,7 +226,7 @@ function vsRoundEnd(winner) {
 let tap = [false, false];
 function inputs() {
   const g0 = GP.poll(), p = [false, false];
-  if (game.kind === 'vs') {
+  if (game.kind === 'vs' && !game.online) {
     p[0] = K.hit('KeyW', 'KeyS', 'Space', 'KeyA', 'KeyD', 'KeyQ', 'ShiftLeft') || tap[0] || !!(g0[0] && (g0[0].hit('a') || g0[0].hit('b')));
     p[1] = K.hit('ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter', 'NumpadEnter', 'KeyL', 'KeyP') || tap[1] || !!(g0[1] && (g0[1].hit('a') || g0[1].hit('b')));
   } else p[0] = K.hit('Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS', 'KeyZ', 'KeyX', 'KeyJ', 'Enter') || tap[0] || tap[1] || !!(g0[0] && (g0[0].hit('a') || g0[0].hit('b') || g0[0].hit('x2')));
@@ -240,7 +254,8 @@ function update(dt) {
   game.t += dt;
   if (game.kind === 'vs' && game.roundOver > 0) {
     game.roundOver -= dt; for (const R of game.runners) R.fx.update(dt);
-    if (game.roundOver <= 0 && game.wins[0] < 3 && game.wins[1] < 3) { game.round++; vsRound(); }
+    if (game.online) { if (game.roundOver <= 0 && game.wins[0] < 3 && game.wins[1] < 3 && !game.next) { game.next = 1; NET.ready(true); } }
+    else if (game.roundOver <= 0 && game.wins[0] < 3 && game.wins[1] < 3) { game.round++; vsRound(); }
     K.end(); return;
   }
   game.runners.forEach((R, i) => {
@@ -258,6 +273,10 @@ function update(dt) {
     if (!R.alive && R.deadT > 0.7) respawn(R);
   } else if (game.kind === 'end') {
     const R = game.runners[0]; if (!R.alive && R.deadT > 0.9 && mode === 'play') endlessOver();
+  } else if (game.online) {
+    const R = game.runners[0];
+    NET.state({ x: Math.round(R.x * 10) / 10, y: Math.round(R.y * 10) / 10, g: R.g, r: Math.round(R.rot * 100) / 100, a: R.alive ? 1 : 0, d: Math.round(R.dist) }, !R.alive && !game.fin);
+    if (!R.alive && !game.fin) { game.fin = 1; NET.fin({ t: +game.t.toFixed(3), d: Math.round(R.dist) }); }
   } else if (game.kind === 'vs' && !game.roundOver) {
     const [a, b] = game.runners;
     if (!a.alive || !b.alive) vsRoundEnd(!a.alive && !b.alive ? -1 : a.alive ? 0 : 1);
@@ -352,6 +371,7 @@ function drawView(R, vx, vy, vw, vh, label) {
     else if (e.t === 'goal') { const X = e.x * TS; for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? '#fff' : th.a; ctx.fillRect(X + i * 6, TS, 6, TH - 2 * TS); } glow(ctx, X + 15, TH / 2, 90, th.a + '88', 0.6 + Math.sin(tAll * 4) * 0.2); }
   }
   // người chạy
+  if (game.online) drawGhost();
   drawRunner(R);
   R.fx.draw(ctx);
   ctx.restore();
@@ -404,7 +424,8 @@ function render() {
   S.begin();
   const W = S.W, H = S.H;
   if (!game) { const bg = bgFor(0, W, H); ctx.drawImage(bg.sky, 0, 0, W, H); return; }
-  if (game.kind === 'vs') {
+  if (game.online) netHud(W, H);
+  else if (game.kind === 'vs') {
     const h2 = H / 2;
     drawView(game.runners[0], 0, 0, W, h2 - 1, (game.bot ? T('Bạn', 'You') : T('Người 1', 'Player 1')) + '  ' + '●'.repeat(game.wins[0]) + '○'.repeat(3 - game.wins[0]));
     drawView(game.runners[1], 0, h2 + 1, W, h2 - 1, (game.bot ? T('Máy', 'CPU') : T('Người 2', 'Player 2')) + '  ' + '●'.repeat(game.wins[1]) + '○'.repeat(3 - game.wins[1]));
@@ -447,6 +468,7 @@ function showTitle() {
       <button class="btn pri" data-act="play" data-focus>▶ ${T('Chiến dịch', 'Campaign')} <small style="opacity:.7">${D.cur[0] + 1}-${D.cur[1] + 1}</small></button>
       <div class="u-row" style="width:100%"><button class="btn" style="flex:1" data-act="levels">🗺️ ${T('Chọn màn', 'Levels')}</button><button class="btn" style="flex:1" data-act="endless">∞ ${T('Vô tận', 'Endless')}</button></div>
       <div class="u-row" style="width:100%"><button class="btn" style="flex:1" data-act="vs">👥 ${T('2 người', '2 players')}</button><button class="btn" style="flex:1" data-act="vsbot">🤖 ${T('Đấu máy', 'vs CPU')}</button></div>
+      ${NET.supported ? `<button class="btn" data-act="online">🌐 Online · ${T('mỗi người một máy', 'one device each')}</button>` : ''}
       <button class="btn" data-act="shop">🎨 ${T('Cửa hàng', 'Shop')}</button>
     </div>
     <p class="u-keys">${Hub.isTouch ? T('Chạm màn hình để đảo trọng lực (chỉ khi đang chạm sàn hoặc trần).', 'Tap to flip gravity (only while touching floor or ceiling).') : T('<kbd>Space</kbd> / <kbd>↑</kbd> lật trọng lực · 2 người: <kbd>W</kbd> và <kbd>↑</kbd>', '<kbd>Space</kbd> / <kbd>↑</kbd> flip gravity · 2 players: <kbd>W</kbd> and <kbd>↑</kbd>')}</p>
@@ -503,6 +525,7 @@ U.on('lv', (v) => { const [z, l] = v.split('-').map(Number); startLevel(z, l); }
 U.on('endless', startEndless);
 U.on('vs', () => startVs(0));
 U.on('vsbot', () => showBotPick());
+U.on('online', () => { if (NET.active) NET.ready(); else NET.open(); });
 U.on('bot', (v) => startVs(+v));
 U.on('shop', () => showShop());
 U.on('shoptab', (v) => showShop(v));
@@ -525,15 +548,56 @@ function showBotPick() {
 $('area').addEventListener('pointerdown', (e) => {
   if (mode !== 'play' || !game) return; e.preventDefault();
   const [, y] = S.toLocal(e.clientX, e.clientY);
-  if (game.kind === 'vs') tap[y < S.H / 2 ? 0 : 1] = true; else tap[0] = true;
+  if (game.kind === 'vs' && !game.online) tap[y < S.H / 2 ? 0 : 1] = true; else tap[0] = true;
 });
 $('pauseBtn').onclick = (e) => { e.stopPropagation(); Hub.pause(); };
 $('pauseBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
 Hub.on('restart', () => {
+  if (game && game.online) { if (mode === 'over' && NET.active) NET.ready(); else if (mode === 'over') { game = null; NET.open(); } else Hub.toast(T('Đang đấu online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; }
   if (!game) return showTitle();
   if (game.kind === 'lv') startLevel(game.z, game.l); else if (game.kind === 'end') startEndless(); else startVs(game.bot);
 });
 Hub.onBack(() => { if (mode === 'menu' && !$('hero')) { showTitle(); return true; } return undefined; });
 Hub.loop(update, render, 120).start();
 showTitle();
-window.__t = { get mode() { return mode; }, get game() { return game; }, D, level: startLevel, endless: startEndless, vs: startVs, title: showTitle, levels: showLevels, shop: showShop, flip() { tap[0] = true; }, finish: () => finishLevel() };
+// ---------- [w25] Online ----------
+function netRound(g) {
+  const nm = !game || !game.online || game.m !== g.cfg.m;
+  if (nm) NET.wins = [0, 0];
+  const me = NET.me, round = nm ? 1 : game.round + 1;
+  game = { kind: 'vs', online: true, m: g.cfg.m, zone: g.cfg.z | 0, round, wins: [NET.wins[me], NET.wins[1 - me]], t: 0, startT: 1.4, roundOver: 0, p2skin: D.skin === 'slime' ? 'cube' : 'slime', runners: [newRunner(makeTrack({ seed: g.seed, endless: true }), { speed: 240, id: 0 })] };
+  if (mode !== 'play') begin(); else { F.clear(); }
+}
+function netRes(r) {
+  if (!game || !game.online) return;
+  game.wins = r.wins.slice(); game.roundOver = 1.8; game.roundWinner = r.win ? 0 : r.tie ? -1 : 1; game.foe = r.theirs;
+  if (r.win) snd.win ? snd.win() : 0; else if (!r.tie) snd.hurt();
+  if (r.forfeit || game.wins[0] >= 3 || game.wins[1] >= 3) {
+    NM.over = true; game.roundOver = 99; const gref = game;
+    setTimeout(() => {
+      if (game !== gref) return; mode = 'over'; $('pauseBtn').hidden = true; const w = game.wins[0] > game.wins[1] || r.forfeit;
+      if (w) { D.vsWins++; Hub.unlock('versus'); sv.save(); }
+      Hub.gameOver({ title: r.forfeit ? T('Đối thủ bỏ cuộc – bạn thắng!', 'Rival left – you win!') : w ? T('Bạn thắng trận!', 'You win the match!') : T('Bạn thua trận!', 'You lose the match!'), won: !!w, lines: [T('Tỉ số', 'Score') + ': ' + game.wins[0] + ' – ' + game.wins[1], NET.foeName], againLabel: NET.active ? T('Đấu lại', 'Rematch') : T('Tạo phòng mới', 'New room') });
+    }, r.forfeit ? 200 : 1400);
+  }
+}
+function drawGhost() {
+  const s = NET.sample(20); if (!s || !game.runners[0]) return; s.y = clamp(s.y, 0, TH - 18);
+  const sk = SKINS.find((q) => q.id === game.p2skin) || SKINS[1];
+  ctx.globalAlpha = s.a ? 0.45 : 0.18; drawSkin(ctx, s.x + 9, s.y + 9, sk, s.r || 0, 0, tAll); ctx.globalAlpha = 1;
+}
+function netHud(W, H) {
+  const R = game.runners[0], sa = Hub.safe || { t: 0, l: 0, r: 0 }, top = 8 + sa.t / S.k, left = 10 + sa.l / S.k, s = NET.peer.last;
+  drawView(R, 0, 0, W, H);
+  const dots = (n) => '●'.repeat(n) + '○'.repeat(Math.max(0, 3 - n));
+  txt(ctx, T('Bạn', 'You') + '  ' + dots(game.wins[0]), left, top + 14, { size: 15, align: 'left', color: rcol(R), stroke: 'rgba(0,0,0,.6)' });
+  const sk = SKINS.find((q) => q.id === game.p2skin) || SKINS[1];
+  txt(ctx, NET.foeName.slice(0, 14) + '  ' + dots(game.wins[1]), left, top + 34, { size: 13, align: 'left', color: sk.c, stroke: 'rgba(0,0,0,.6)' });
+  if (s) { const lead = R.dist - s.d; txt(ctx, (lead >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(lead / TS)) + ' m', left, top + 54, { size: 13, align: 'left', color: '#fff', stroke: 'rgba(0,0,0,.7)' }); }
+  if (game.startT > 0) txt(ctx, T('Hiệp ', 'Round ') + game.round, W / 2, H * 0.4, { size: 34, color: '#fff', stroke: ZT[game.zone].a, sw: 6 });
+  if (game.startT > 0 && game.round === 1) txt(ctx, Hub.isTouch ? T('Chạm để lật trọng lực', 'Tap to flip gravity') : T('Space / ↑ để lật trọng lực', 'Space / ↑ to flip gravity'), W / 2, H * 0.4 + 40, { size: 16, color: '#fff', stroke: 'rgba(0,0,0,.6)', sw: 5 });
+  if (game.roundOver > 0 && game.roundOver < 50) { const w = game.roundWinner; txt(ctx, w < 0 ? T('Hòa!', 'Draw!') : w === 0 ? T('Bạn thắng hiệp!', 'Your round!') : T('Đối thủ thắng hiệp', 'Rival takes the round'), W / 2, H * 0.3, { size: 26, color: '#ffe36a', stroke: 'rgba(0,0,0,.7)', sw: 5 }); }
+  else if (!R.alive && !game.roundOver) txt(ctx, T('Vỡ rồi! Chờ đối thủ…', 'Crashed! Waiting…'), W / 2, H * 0.3, { size: 20, color: '#fff', stroke: 'rgba(0,0,0,.7)', sw: 5 });
+  else if (game.next) txt(ctx, T('Chờ hiệp sau…', 'Next round…'), W / 2, H * 0.3, { size: 20, color: '#fff', stroke: 'rgba(0,0,0,.7)', sw: 5 });
+}
+window.__t = { get mode() { return mode; }, get game() { return game; }, D, level: startLevel, endless: startEndless, vs: startVs, title: showTitle, levels: showLevels, shop: showShop, flip() { tap[0] = true; }, finish: () => finishLevel(), net: NET, crash() { const R = game && game.runners[0]; if (R && R.alive) crash(R, 'test'); } };
