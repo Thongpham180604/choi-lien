@@ -33,13 +33,18 @@
       "name_en": "vs CPU"
     },
     {
+      "id": "tour",
+      "name": "Giải đấu",
+      "name_en": "Tournament"
+    },
+    {
       "id": "duo",
       "name": "2 người",
       "name_en": "2 players"
     }
   ],
-  "help": "Kéo để lái con quay, chạm nhanh để lao thẳng tới (tốn một ít vòng quay). Va chạm càng mạnh thì đối thủ càng mất nhiều vòng quay; con quay đang quay khoẻ thì đẩy mạnh hơn.\n\nThắng hiệp khi đối thủ văng khỏi mép chảo hoặc hết vòng quay (thanh 🌀). Lòng chảo kéo nhẹ về giữa – đánh từ phía ngoài để đẩy họ ra mép.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\nỞ bậc thấp máy phản xạ chậm như người mới chơi; càng lên bậc, máy phản ứng càng nhanh. Thắng liên tiếp để giữ chuỗi thắng.",
-  "help_en": "Drag to steer your top, quick tap to dash straight ahead (costs a little spin). Harder hits drain more of your rival's spin; a healthy top pushes harder.\n\nWin the round when your rival flies out of the bowl or runs out of spin (🌀 bar). The bowl pulls gently toward the middle – hit from the outside to push them to the edge.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\nAt low tiers the CPU reacts slowly like a beginner; higher tiers react faster and faster. Win in a row to build a win streak.",
+  "help": "Kéo để lái con quay, chạm nhanh để lao thẳng tới (tốn một ít vòng quay). Va chạm càng mạnh thì đối thủ càng mất nhiều vòng quay; con quay đang quay khoẻ thì đẩy mạnh hơn.\n\nThắng hiệp khi đối thủ văng khỏi mép chảo hoặc hết vòng quay (thanh 🌀). Lòng chảo kéo nhẹ về giữa – đánh từ phía ngoài để đẩy họ ra mép.\n\nChế độ 2 người: hai bạn chơi chung một máy. Trên điện thoại/máy tính bảng, đặt máy nằm giữa, mỗi người dùng nửa màn hình phía mình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc – mỗi trận thắng đưa bạn lên một bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) và máy chơi mạnh dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\nỞ bậc thấp máy phản xạ chậm như người mới chơi; càng lên bậc, máy phản ứng càng nhanh. Thắng liên tiếp để giữ chuỗi thắng.\n\n🏆 Giải đấu: 5 trận liên tiếp với máy mạnh dần (bậc 3 → 5 → 7 → 9 → chung kết bậc 10 phản xạ còn nhanh hơn). Thua một trận là bị loại và giải bắt đầu lại từ trận 1. Bảng kỷ lục lưu số trận bạn đi được xa nhất.",
+  "help_en": "Drag to steer your top, quick tap to dash straight ahead (costs a little spin). Harder hits drain more of your rival's spin; a healthy top pushes harder.\n\nWin the round when your rival flies out of the bowl or runs out of spin (🌀 bar). The bowl pulls gently toward the middle – hit from the outside to push them to the edge.\n\n2-player mode: two friends share one device. On a phone or tablet, lay it between you; each player uses the half of the screen on their side.\n\nLong-term progress: vs CPU mode is a 10-tier ladder – every win moves you up a tier (Rookie → Bronze → Silver → … → Legend) and the CPU gets stronger. 2-player mode keeps an overall score between you across every match.\n\nAt low tiers the CPU reacts slowly like a beginner; higher tiers react faster and faster. Win in a row to build a win streak.\n\n🏆 Tournament: 5 matches in a row against ever-stronger CPUs (tier 3 → 5 → 7 → 9 → a tier-10 final with even faster reflexes). Lose once and you are knocked out – the next tournament starts from match 1. The leaderboard keeps how far you got.",
   "controls": {
     "keyboard": "P1: W A S D + Space · P2: mũi tên + Enter · đấu máy dùng phím nào cũng được",
     "keyboard_en": "P1: W A S D + Space · P2: arrows + Enter · vs CPU any of them",
@@ -102,6 +107,14 @@
       "name_en": "Legend",
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
+    },
+    {
+      "id": "champ",
+      "icon": "🏆",
+      "name": "Nhà vô địch",
+      "name_en": "Champion",
+      "desc": "Thắng cả 5 trận của Giải đấu",
+      "desc_en": "Win all 5 matches of the Tournament"
     }
   ]
 }

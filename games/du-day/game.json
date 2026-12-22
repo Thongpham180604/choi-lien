@@ -32,10 +32,15 @@
       "id": "far",
       "name": "Móc thưa",
       "name_en": "Sparse hooks"
+    },
+    {
+      "id": "pro",
+      "name": "Siêu khó",
+      "name_en": "Expert"
     }
   ],
-  "help": "Giữ chuột/ngón tay (hoặc Space) để móc dây vào móc xanh lá (móc gần nhất phía trước, trong tầm dây). Thả tay để buông dây và bay theo đà. Thả khi đang đu lên phía trước để bay xa và cao nhất.\n\nRơi xuống sông là hết ván (trừ khi có phao 🛟). Từ 500 m xuất hiện móc màu cam lắc qua lại. Nhặt xu trên đường bay.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nThang mốc điểm: mỗi lần lần đầu vượt một mốc (10, 20, 30, 50, 75, 100…) bạn được thưởng thêm xu để mua nâng cấp vĩnh viễn. Màn chờ luôn hiện kỷ lục và mốc kế tiếp.",
-  "help_en": "Hold the mouse/finger (or Space) to hook onto the green anchor (the nearest one ahead within rope range). Let go to release and fly. Release while swinging forward and up to go farthest.\n\nFalling into the river ends the run (unless you have a float 🛟). From 500 m on, orange hooks sway side to side. Grab coins along the way.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nScore milestones: the first time you pass each milestone (10, 20, 30, 50, 75, 100…) you earn bonus coins for permanent upgrades. The start screen always shows your best and the next goal.",
+  "help": "Giữ chuột/ngón tay (hoặc Space) để móc dây vào móc xanh lá (móc gần nhất phía trước, trong tầm dây). Thả tay để buông dây và bay theo đà. Thả khi đang đu lên phía trước để bay xa và cao nhất.\n\nRơi xuống sông là hết ván (trừ khi có phao 🛟). Từ 500 m xuất hiện móc màu cam lắc qua lại. Nhặt xu trên đường bay.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nThang mốc điểm: mỗi lần lần đầu vượt một mốc (10, 20, 30, 50, 75, 100…) bạn được thưởng thêm xu để mua nâng cấp vĩnh viễn. Màn chờ luôn hiện kỷ lục và mốc kế tiếp.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.",
+  "help_en": "Hold the mouse/finger (or Space) to hook onto the green anchor (the nearest one ahead within rope range). Let go to release and fly. Release while swinging forward and up to go farthest.\n\nFalling into the river ends the run (unless you have a float 🛟). From 500 m on, orange hooks sway side to side. Grab coins along the way.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nScore milestones: the first time you pass each milestone (10, 20, 30, 50, 75, 100…) you earn bonus coins for permanent upgrades. The start screen always shows your best and the next goal.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.",
   "controls": {
     "keyboard": "Giữ Space / ↑",
     "keyboard_en": "Hold Space / ↑",

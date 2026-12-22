@@ -30,13 +30,18 @@
       "name_en": "vs CPU"
     },
     {
+      "id": "tour",
+      "name": "Giải đấu",
+      "name_en": "Tournament"
+    },
+    {
       "id": "duo",
       "name": "2 người",
       "name_en": "2 players"
     }
   ],
-  "help": "Trận 3 hiệp, mỗi hiệp mỗi bên tung 4 vòng xen kẽ.\n\n• Kéo lùi để chọn hướng (trái/phải) và lực (gần/xa), thả tay để tung. Vòng nét đứt là chỗ vòng rơi.\n• Vòng lọt hẳn vào cọc: cộng điểm của cọc (hàng gần 1, giữa 2, xa 3, cọc vàng 5). Rơi sát cọc thì có thể bật ra.\n• Hiệp 3: hàng giữa và hàng xa chạy qua lại – phải đón đầu chỗ cọc sẽ tới.\n• Tổng điểm cao hơn thắng; hòa thì đấu thêm hiệp phụ.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.",
-  "help_en": "3 rounds; each round both players alternate 4 rings.\n\n• Pull back to choose direction (left/right) and power (near/far), release to toss. The dashed ellipse marks the landing spot.\n• A ring that drops over a peg scores that peg (near row 1, middle 2, far 3, the gold peg 5). Landing close may bounce off.\n• Round 3: the middle and far rows slide back and forth – lead your target.\n• Highest total wins; a tie plays an extra round.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.",
+  "help": "Trận 3 hiệp, mỗi hiệp mỗi bên tung 4 vòng xen kẽ.\n\n• Kéo lùi để chọn hướng (trái/phải) và lực (gần/xa), thả tay để tung. Vòng nét đứt là chỗ vòng rơi.\n• Vòng lọt hẳn vào cọc: cộng điểm của cọc (hàng gần 1, giữa 2, xa 3, cọc vàng 5). Rơi sát cọc thì có thể bật ra.\n• Hiệp 3: hàng giữa và hàng xa chạy qua lại – phải đón đầu chỗ cọc sẽ tới.\n• Tổng điểm cao hơn thắng; hòa thì đấu thêm hiệp phụ.\n\nChế độ 2 người: hai bạn thay phiên chơi trên cùng một máy – không cần chia màn hình.\n\nTiến trình lâu dài: chế độ Đấu máy là thang 10 bậc (Tập sự → Đồng → Bạc → … → Huyền thoại) – mỗi trận thắng lên một bậc, máy ngắm chuẩn dần. Chế độ 2 người lưu tổng tỉ số giữa hai bạn qua mọi trận.\n\n🏆 Giải đấu: 5 trận liên tiếp với máy mạnh dần (bậc 3 → 5 → 7 → 9 → chung kết bậc 10 còn chính xác hơn). Thua (hoặc hòa) một trận là bị loại, giải bắt đầu lại từ trận 1.\n\n⏱ Đồng hồ ngắm: khi đấu máy từ bậc 3 trở lên, mỗi lượt của bạn có giới hạn thời gian (25 giây → 16 giây ở bậc 6 → 12 giây ở bậc 9, chung kết giải 10 giây). Hết giờ, cú đánh/ném tự thực hiện theo hướng đang ngắm.",
+  "help_en": "3 rounds; each round both players alternate 4 rings.\n\n• Pull back to choose direction (left/right) and power (near/far), release to toss. The dashed ellipse marks the landing spot.\n• A ring that drops over a peg scores that peg (near row 1, middle 2, far 3, the gold peg 5). Landing close may bounce off.\n• Round 3: the middle and far rows slide back and forth – lead your target.\n• Highest total wins; a tie plays an extra round.\n\n2-player mode: take turns on the same device – no split screen needed.\n\nLong-term progress: vs CPU is a 10-tier ladder (Rookie → Bronze → Silver → … → Legend) – each win moves you up and the CPU aims better. 2-player mode keeps an overall score between you across every match.\n\n🏆 Tournament: 5 matches in a row against ever-stronger CPUs (tier 3 → 5 → 7 → 9 → an even more accurate tier-10 final). Lose (or draw) once and you are knocked out – the next tournament starts from match 1.\n\n⏱ Shot clock: against the CPU from tier 3 up, each of your turns is timed (25 s → 16 s from tier 6 → 12 s from tier 9, 10 s in the tournament final). When it runs out, the shot is taken with your current aim.",
   "controls": {
     "keyboard": "← → chỉnh hướng · ↑ ↓ chỉnh lực · Space/Enter để ném · chuột: kéo lùi rồi thả",
     "keyboard_en": "← → aim · ↑ ↓ power · Space/Enter to throw · mouse: pull back and release",
@@ -99,6 +104,14 @@
       "name_en": "Legend",
       "desc": "Leo lên bậc 10 – Huyền thoại",
       "desc_en": "Reach tier 10 – Legend"
+    },
+    {
+      "id": "champ",
+      "icon": "🏆",
+      "name": "Nhà vô địch",
+      "name_en": "Champion",
+      "desc": "Thắng cả 5 trận của Giải đấu",
+      "desc_en": "Win all 5 matches of the Tournament"
     }
   ]
 }

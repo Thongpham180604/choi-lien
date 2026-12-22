@@ -12,7 +12,7 @@ const fmt = (v) => (v[1] === 1 ? String(v[0]) : v[0] + '/' + v[1]);
 const cardRects = (s) => { const n = s.cards.length, cw = n >= 5 ? 58 : 70, gap = 10, tot = n * cw + (n - 1) * gap, x0 = (W - tot) / 2; return s.cards.map((c, k) => [x0 + k * (cw + gap), TOP + 140, cw, 92]); };
 const opRects = () => OPS.map((o, k) => [W / 2 - 2 * 72 + k * 72 + 6, TOP + 262, 60, 54]);
 const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
-puzzle({
+puzzle({ tl: [45, 60, 75], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['c24', 'Ra 24', 'Make 24'], ['muc', 'Số đích', 'Target'], ['nam', '5 lá', '5 cards']], count: () => N,
   level,
   down(x, y, s, ui) { const cr = cardRects(s); for (let k = 0; k < cr.length; k++) if (inR(x, y, cr[k])) { if (ui.a != null && ui.op && ui.a !== k) { const m = [ui.a, ui.op, k]; ui.a = null; ui.op = null; return m; } ui.a = ui.a === k ? null : k; ui.op = null; Hub.sound.tone(520, 0.03, 'sine', 0.06); return null; }

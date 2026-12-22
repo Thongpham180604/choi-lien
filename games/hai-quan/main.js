@@ -35,7 +35,7 @@ function hull(ctx, cx, cy, cs, L, R, U, D, col) {
   else { ctx.fillStyle = '#d9e6f5'; ctx.beginPath(); ctx.arc(0, h * 0.18, cs * 0.06, 0, 7); ctx.fill(); if (a && b) { ctx.fillStyle = 'rgba(30,30,50,.55)'; ctx.beginPath(); ctx.roundRect(-cs * 0.14, -h * 0.4, cs * 0.28, h * 0.32, 3); ctx.fill(); } }
   ctx.restore();
 }
-puzzle({
+puzzle({ tl: [60, 140, 240], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s6', '6×6', '6×6'], ['s8', '8×8', '8×8'], ['s10', '10×10', '10×10']], count: () => N, level, reveal(s) { const n = s.n * s.n, tg = (c) => (s.sol[c] ? 2 : 1), sk = (c) => s.giv[c]; let c = -1; for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== 0 && s.b[k] !== tg(k)) c = k; if (c < 0) for (const pass of [0, 1]) for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== tg(k) && (pass || s.sol[k])) c = k; if (c < 0) return null; s.b[c] = tg(c); return c; }, cellRect: (s, c) => { const n = s.n, { cs, ox, oy } = geo(n); return [ox + (c % n) * cs, oy + ((c / n) | 0) * cs, cs, cs]; },
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; ui.cur = r * n + c; ui.kb = false; return s.giv[r * n + c] ? null : r * n + c; },
   key(c, s, ui, go) { const n = s.n; ui.cur = ui.cur ?? 0; ui.kb = true; const x = ui.cur % n, y = (ui.cur / n) | 0;

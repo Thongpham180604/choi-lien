@@ -28,7 +28,7 @@ const geo = (n) => { const cs = Math.min(Math.floor((W - 20) / n), 50); return {
 const ipos = (s, k) => { const { cs, ox, oy } = geo(s.n); return [ox + s.isl[k][0] * cs + cs / 2, oy + s.isl[k][1] * cs + cs / 2]; };
 function islandAt(s, x, y) { const { cs } = geo(s.n); let best = -1, bd = (cs * 0.6) ** 2; s.isl.forEach((_, k) => { const [a, b] = ipos(s, k), d = (a - x) ** 2 + (b - y) ** 2; if (d < bd) { bd = d; best = k; } }); return best; }
 function towards(s, a, x, y) { const [ax, ay] = ipos(s, a), dx = x - ax, dy = y - ay; if (Math.hypot(dx, dy) < geo(s.n).cs * 0.45) return -1; const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 1) : dy > 0 ? 2 : 3; return s.nb[a][dir]; }
-puzzle({
+puzzle({ tl: [60, 120, 210], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s7', '7×7', '7×7'], ['s9', '9×9', '9×9'], ['s11', '11×11', '11×11']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 41),
   down(x, y, s, ui) { const k = islandAt(s, x, y); if (k < 0) { ui.sel = null; return null; } if (ui.sel != null && ui.sel !== k && s.nb[ui.sel].includes(k)) { const a = ui.sel; ui.sel = null; return [a, k]; } ui.sel = k; ui.drag = true; ui.tgt = -1; return null; },

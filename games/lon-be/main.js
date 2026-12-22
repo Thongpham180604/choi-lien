@@ -10,7 +10,7 @@ const cellXY = (n, c) => { const { cs, gap, ox, oy } = geo(n); return [ox + (c %
 const padY = (n) => { const { cs, gap, oy } = geo(n); return oy + n * cs + (n - 1) * gap + 22; };
 function bad(s) { const n = s.n, o = new Set(); for (let c = 0; c < n * n; c++) if (s.b[c]) { const x = c % n, y = (c / n) | 0; for (let k = 0; k < n; k++) { const a = y * n + k, b = k * n + x; if (a !== c && s.b[a] === s.b[c]) o.add(c); if (b !== c && s.b[b] === s.b[c]) o.add(c); } }
   for (const [a, b] of s.ineq) if (s.b[a] && s.b[b] && !(s.b[a] > s.b[b])) { o.add(a); o.add(b); } return o; }
-puzzle({
+puzzle({ tl: [60, 120, 210], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['n4', '4×4', '4×4'], ['n5', '5×5', '5×5'], ['n6', '6×6', '6×6']], count: () => N,
   level,
   down(x, y, s, ui) { const n = s.n, { cs } = geo(n);

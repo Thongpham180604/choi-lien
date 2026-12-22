@@ -40,8 +40,8 @@
       "name_en": "10×10"
     }
   ],
-  "help": "Chạm một ô trắng để đặt đèn. Đèn chiếu sáng cả hàng và cột của nó cho tới khi gặp ô tường tối.\n\nLuật:\n• Mọi ô trắng đều phải được chiếu sáng.\n• Hai đèn không được chiếu vào nhau (cùng hàng/cột mà không có tường chắn giữa).\n• Ô tường có số cho biết đúng bấy nhiêu đèn nằm ở 4 ô kề (trên, dưới, trái, phải).\n\nChạm lần 2 đổi thành dấu chấm – đánh dấu ô bạn chắc chắn không đặt đèn. Chạm lần 3 để xoá.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.",
-  "help_en": "Tap a white cell to place a bulb. It lights its whole row and column until a dark wall blocks it.\n\nRules:\n• Every white cell must be lit.\n• No two bulbs may shine on each other (same row/column with no wall between).\n• A numbered wall has exactly that many bulbs in its 4 neighbouring cells.\n\nTap again for a dot – mark cells you are sure stay dark of bulbs. A third tap clears.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.",
+  "help": "Chạm một ô trắng để đặt đèn. Đèn chiếu sáng cả hàng và cột của nó cho tới khi gặp ô tường tối.\n\nLuật:\n• Mọi ô trắng đều phải được chiếu sáng.\n• Hai đèn không được chiếu vào nhau (cùng hàng/cột mà không có tường chắn giữa).\n• Ô tường có số cho biết đúng bấy nhiêu đèn nằm ở 4 ô kề (trên, dưới, trái, phải).\n\nChạm lần 2 đổi thành dấu chấm – đánh dấu ô bạn chắc chắn không đặt đèn. Chạm lần 3 để xoá.\n\nTiến độ được lưu tự động. Màn tiếp theo mở khi bạn giải xong màn trước; dùng ◀ ▶ để chơi lại màn cũ.\n\n⏱ Thử thách giờ (mở bảng chọn màn bằng cách chạm tên màn, hoặc phím T): mỗi màn có đồng hồ đếm ngược – màn càng về sau, bảng càng lớn thì thời hạn càng dài nhưng câu đố cũng khó hơn. Không có gợi ý; hết giờ là thua và phải giải lại. Màn giải kịp giờ được gắn huy hiệu ⏱.\n\n📅 Đố hôm nay: mỗi ngày một màn khó (bảng lớn nhất) có giới hạn thời gian – giải để giữ chuỗi ngày và lập kỷ lục giờ trong ngày.",
+  "help_en": "Tap a white cell to place a bulb. It lights its whole row and column until a dark wall blocks it.\n\nRules:\n• Every white cell must be lit.\n• No two bulbs may shine on each other (same row/column with no wall between).\n• A numbered wall has exactly that many bulbs in its 4 neighbouring cells.\n\nTap again for a dot – mark cells you are sure stay dark of bulbs. A third tap clears.\n\nProgress is saved automatically. The next level unlocks when you solve the current one; use ◀ ▶ to replay older levels.\n\n⏱ Time challenge (open the level list by tapping the level name, or press T): every level gets a countdown – later and bigger levels get more time but are harder. No hints; when time runs out you lose and must start the level again. Levels solved in time earn a ⏱ badge.\n\n📅 Daily puzzle: one hard level (largest board) per day with a time limit – solve it to keep your day streak and set the day’s best time.",
   "controls": {
     "keyboard": "Mũi tên di chuyển, Space đặt/đổi · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
@@ -96,6 +96,38 @@
       "name_en": "Complete 10×10",
       "desc": "Giải hết mọi màn bảng 10×10",
       "desc_en": "Solve every 10×10 level"
+    },
+    {
+      "id": "clock",
+      "icon": "⏱️",
+      "name": "Kịp giờ",
+      "name_en": "Beat the clock",
+      "desc": "Giải một màn trong Thử thách giờ",
+      "desc_en": "Solve a level in the time challenge"
+    },
+    {
+      "id": "clock10",
+      "icon": "⚡",
+      "name": "Bậc thầy tốc độ",
+      "name_en": "Speed master",
+      "desc": "Giải kịp giờ 10 màn trong Thử thách giờ",
+      "desc_en": "Beat the clock on 10 levels"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Đố hôm nay",
+      "name_en": "Daily solver",
+      "desc": "Giải câu đố hằng ngày",
+      "desc_en": "Solve a daily puzzle"
+    },
+    {
+      "id": "daily7",
+      "icon": "🔥",
+      "name": "Bền bỉ 7 ngày",
+      "name_en": "7-day streak",
+      "desc": "Giải câu đố hằng ngày 7 ngày liền",
+      "desc_en": "Solve the daily puzzle 7 days in a row"
     }
   ]
 }

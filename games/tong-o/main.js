@@ -8,7 +8,7 @@ function level(m, i) { const n = SIZE[m], L = DATA[m][i], blk = [...L.b].map((x)
 const geo = (n) => { const cs = Math.min(Math.floor((W - 20) / n), 54); return { cs, ox: (W - cs * n) / 2, oy: TOP + 10 }; };
 const padY = (n) => { const { cs, oy } = geo(n); return oy + n * cs + 14; };
 function check(s) { const bad = new Set(), runBad = new Set(), runOk = new Set(); s.runs.forEach((r, i) => { const seen = {}; let sum = 0, full = true; for (const c of r.cells) { const v = s.b[c]; if (!v) { full = false; continue; } sum += v; if (seen[v] != null) { bad.add(c); bad.add(seen[v]); } seen[v] = c; } if (full) (sum === r.sum ? runOk : runBad).add(i); else if (sum >= r.sum) runBad.add(i); }); return { bad, runBad, runOk }; }
-puzzle({
+puzzle({ tl: [90, 160, 260], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s6', '6×6', '6×6'], ['s7', '7×7', '7×7'], ['s8', '8×8', '8×8']], count: () => N, level, reveal(s) { const n = s.n * s.n, tg = (c) => s.sol[c], sk = (c) => s.blk[c] || s.fix[c]; let c = -1; for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== 0 && s.b[k] !== tg(k)) c = k; if (c < 0) for (const pass of [0, 1]) for (let k = 0; k < n && c < 0; k++) if (!sk(k) && s.b[k] !== tg(k) && (pass || s.sol[k])) c = k; if (c < 0) return null; s.b[c] = tg(c); return c; }, cellRect: (s, c) => { const n = s.n, { cs, ox, oy } = geo(n); return [ox + (c % n) * cs, oy + ((c / n) | 0) * cs, cs, cs]; },
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs);
     if (c >= 0 && r >= 0 && c < n && r < n) { const q = r * n + c; if (!s.blk[q] && !s.fix[q]) ui.sel = q; return null; }

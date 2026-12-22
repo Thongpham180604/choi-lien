@@ -32,10 +32,15 @@
       "id": "chaos",
       "name": "Hỗn loạn",
       "name_en": "Chaos"
+    },
+    {
+      "id": "pro",
+      "name": "Siêu khó",
+      "name_en": "Expert"
     }
   ],
-  "help": "Bông tự quay quanh hành tinh. Chạm (hoặc Space) để phóng thẳng theo hướng tiếp tuyến lúc đó. Bay vào vùng hút của hành tinh khác để bám quỹ đạo mới. Bay lạc ra ngoài màn hình hoặc rơi vào lỗ đen là thua.\n\nMỗi hành tinh mới +1 điểm, sao ⭐ cộng thêm. Chế độ Hỗn loạn: hành tinh trôi di chuyển, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.",
-  "help_en": "Bông circles the planet automatically. Tap (or Space) to launch along the tangent. Fly into another planet's pull to enter its orbit. Drifting off screen or into a black hole ends the run.\n\nEach new planet scores +1, stars ⭐ add more. Chaos mode: planets drift around, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.",
+  "help": "Bông tự quay quanh hành tinh. Chạm (hoặc Space) để phóng thẳng theo hướng tiếp tuyến lúc đó. Bay vào vùng hút của hành tinh khác để bám quỹ đạo mới. Bay lạc ra ngoài màn hình hoặc rơi vào lỗ đen là thua.\n\nMỗi hành tinh mới +1 điểm, sao ⭐ cộng thêm. Chế độ Hỗn loạn: hành tinh trôi di chuyển, điểm ×1.5.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"🛒 Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh, đi càng xa!\n\nThang 15 mốc điểm: mỗi lần điểm trong ván vượt mốc kế tiếp, bạn nhận ngay xu thưởng (mốc càng cao thưởng càng lớn). Xu dùng để mua nâng cấp vĩnh viễn ở màn chờ.\n\n⚡ Siêu khó: dùng luật của chế độ khó nhất, cả trò chơi chạy nhanh hơn ngay từ đầu (×1,15) và tiếp tục tăng tốc theo thời gian tới ×1,75; các nâng cấp đã mua không có tác dụng. Có bảng kỷ lục riêng – thử thách thật sự cho tay chơi lão luyện.",
+  "help_en": "Bông circles the planet automatically. Tap (or Space) to launch along the tangent. Fly into another planet's pull to enter its orbit. Drifting off screen or into a black hole ends the run.\n\nEach new planet scores +1, stars ⭐ add more. Chaos mode: planets drift around, score ×1.5.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"🛒 Upgrades\" (or press B) to buy permanent upgrades – the more you play, the further you get!\n\n15-step milestone ladder: whenever your score in a run passes the next milestone you get bonus coins right away (bigger at higher steps). Spend coins on permanent upgrades on the start screen.\n\n⚡ Expert: uses the hardest mode’s rules, the whole game runs faster from the start (×1.15) and keeps speeding up over time to ×1.75; bought upgrades are switched off. It has its own leaderboard – a real test for veterans.",
   "controls": {
     "keyboard": "Space",
     "keyboard_en": "Space",

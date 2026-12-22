@@ -40,8 +40,8 @@
       "name_en": "7×7"
     }
   ],
-  "help": "Chạm ô để tô; chạm lần nữa để đánh ✕ (chắc chắn không tô); lần ba để xoá.\n\nLuật:\n• Mỗi cột có một số thứ tự 1…n (số xám phía trên). Trong một hàng, cộng số thứ tự cột của các ô được tô phải bằng số gợi ý bên phải.\n• Tương tự, mỗi hàng có số thứ tự 1…n (số xám bên trái); trong một cột, cộng số thứ tự hàng của các ô tô phải bằng số gợi ý bên dưới.\n\nVí dụ: hàng có gợi ý 4 ở bảng 5×5 có thể là cột 4, hoặc cột 1 + cột 3. Số xám nhỏ cạnh gợi ý là tổng hiện tại của bạn.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.\n\nMỗi màn được chấm tối đa 3 sao: giải không dùng gợi ý. Nút Gợi ý (phím H) mở giúp một ô đúng. Chạm tên màn ở trên cùng (phím L) để mở bảng chọn màn; đồng hồ ghi kỷ lục thời gian từng màn.",
-  "help_en": "Tap a cell to shade it; tap again for ✕ (surely empty); a third tap clears it.\n\nRules:\n• Each column has an index 1…n (grey numbers on top). In a row, the indices of the shaded cells must add up to the clue on the right.\n• Likewise each row has an index 1…n (grey numbers on the left); in a column, the row indices of shaded cells must add up to the clue below.\n\nExample: a row clue of 4 on a 5×5 board could be column 4 alone, or columns 1 + 3. The small grey number beside a clue is your current total.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.\n\nEach level awards up to 3 stars: solve it without hints. The Hint button (key H) fills in one correct cell. Tap the level name at the top (key L) for the level picker; the clock keeps your best time per level.",
+  "help": "Chạm ô để tô; chạm lần nữa để đánh ✕ (chắc chắn không tô); lần ba để xoá.\n\nLuật:\n• Mỗi cột có một số thứ tự 1…n (số xám phía trên). Trong một hàng, cộng số thứ tự cột của các ô được tô phải bằng số gợi ý bên phải.\n• Tương tự, mỗi hàng có số thứ tự 1…n (số xám bên trái); trong một cột, cộng số thứ tự hàng của các ô tô phải bằng số gợi ý bên dưới.\n\nVí dụ: hàng có gợi ý 4 ở bảng 5×5 có thể là cột 4, hoặc cột 1 + cột 3. Số xám nhỏ cạnh gợi ý là tổng hiện tại của bạn.\n\nMỗi màn có đúng một lời giải và giải được bằng suy luận. Tiến độ được lưu tự động; màn tiếp theo mở khi bạn giải xong màn trước, dùng ◀ ▶ để chơi lại màn cũ. 3 cỡ bảng × 30 màn, càng về sau càng ít gợi ý.\n\nMỗi màn được chấm tối đa 3 sao: giải không dùng gợi ý. Nút Gợi ý (phím H) mở giúp một ô đúng. Chạm tên màn ở trên cùng (phím L) để mở bảng chọn màn; đồng hồ ghi kỷ lục thời gian từng màn.\n\n⏱ Thử thách giờ (mở bảng chọn màn bằng cách chạm tên màn, hoặc phím T): mỗi màn có đồng hồ đếm ngược – màn càng về sau, bảng càng lớn thì thời hạn càng dài nhưng câu đố cũng khó hơn. Không có gợi ý; hết giờ là thua và phải giải lại. Màn giải kịp giờ được gắn huy hiệu ⏱.\n\n📅 Đố hôm nay: mỗi ngày một màn khó (bảng lớn nhất) có giới hạn thời gian – giải để giữ chuỗi ngày và lập kỷ lục giờ trong ngày.",
+  "help_en": "Tap a cell to shade it; tap again for ✕ (surely empty); a third tap clears it.\n\nRules:\n• Each column has an index 1…n (grey numbers on top). In a row, the indices of the shaded cells must add up to the clue on the right.\n• Likewise each row has an index 1…n (grey numbers on the left); in a column, the row indices of shaded cells must add up to the clue below.\n\nExample: a row clue of 4 on a 5×5 board could be column 4 alone, or columns 1 + 3. The small grey number beside a clue is your current total.\n\nEvery level has exactly one solution and can be solved by logic. Progress is saved automatically; the next level unlocks when you solve the current one, and ◀ ▶ replays older ones. 3 board sizes × 30 levels, with fewer clues as you go.\n\nEach level awards up to 3 stars: solve it without hints. The Hint button (key H) fills in one correct cell. Tap the level name at the top (key L) for the level picker; the clock keeps your best time per level.\n\n⏱ Time challenge (open the level list by tapping the level name, or press T): every level gets a countdown – later and bigger levels get more time but are harder. No hints; when time runs out you lose and must start the level again. Levels solved in time earn a ⏱ badge.\n\n📅 Daily puzzle: one hard level (largest board) per day with a time limit – solve it to keep your day streak and set the day’s best time.",
   "controls": {
     "keyboard": "Mũi tên di chuyển, Space đổi trạng thái · Z đi lại · [ ] đổi màn",
     "keyboard_en": "Arrows move, Space cycles · Z undo · [ ] change level",
@@ -88,6 +88,38 @@
       "name_en": "Complete 7×7",
       "desc": "Giải hết mọi màn bảng 7×7",
       "desc_en": "Solve every 7×7 level"
+    },
+    {
+      "id": "clock",
+      "icon": "⏱️",
+      "name": "Kịp giờ",
+      "name_en": "Beat the clock",
+      "desc": "Giải một màn trong Thử thách giờ",
+      "desc_en": "Solve a level in the time challenge"
+    },
+    {
+      "id": "clock10",
+      "icon": "⚡",
+      "name": "Bậc thầy tốc độ",
+      "name_en": "Speed master",
+      "desc": "Giải kịp giờ 10 màn trong Thử thách giờ",
+      "desc_en": "Beat the clock on 10 levels"
+    },
+    {
+      "id": "daily",
+      "icon": "📅",
+      "name": "Đố hôm nay",
+      "name_en": "Daily solver",
+      "desc": "Giải câu đố hằng ngày",
+      "desc_en": "Solve a daily puzzle"
+    },
+    {
+      "id": "daily7",
+      "icon": "🔥",
+      "name": "Bền bỉ 7 ngày",
+      "name_en": "7-day streak",
+      "desc": "Giải câu đố hằng ngày 7 ngày liền",
+      "desc_en": "Solve the daily puzzle 7 days in a row"
     }
   ]
 }

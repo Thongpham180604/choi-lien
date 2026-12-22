@@ -28,7 +28,7 @@ function gen(n, i, seed) { const r = rng(seed * 7919 + i * 104729 + n * 31);
     return s; }
   return null; }
 const geo = (n) => { const cs = Math.min(Math.floor((W - 60) / n), 54); return { cs, ox: (W - cs * n) / 2, oy: TOP + 34 }; };
-puzzle({
+puzzle({ tl: [60, 100, 150], /* [w21] giây chuẩn của Thử thách giờ theo chế độ */
   W, H, modes: [['s6', '6×6', '6×6'], ['s7', '7×7', '7×7'], ['s8', '8×8', '8×8']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 21), par: (s) => s.par,
   down(x, y, s, ui) { const n = s.n, { cs, ox, oy } = geo(n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); if (c < 0 || r < 0 || c >= n || r >= n) return null; const q = r * n + c; ui.cur = q; return (s.g[q] === 1 || s.g[q] === 2) && !s.fixed[q] ? q : null; },
