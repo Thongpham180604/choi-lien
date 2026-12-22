@@ -48,8 +48,8 @@ arcade({
     panel(ctx, 0, 0, W, 34, 0, 'rgba(255,255,255,.7)'); text(ctx, String(Math.floor(g.total || 0)), 14, 25, 18, '#352d5c', 'left', 900); cup(ctx, W / 2 - 22, 18, 7); text(ctx, '×' + g.cups, W / 2 - 10, 25, 15, '#352d5c', 'left', 900); for (let i = 0; i < 3; i++) heart(ctx, W - 22 - i * 22, 17, 8, i < g.hearts ? '#e8536f' : 'rgba(53,45,92,.15)'); if (g.saves) text(ctx, T('Cứu ×', 'Save ×') + g.saves, W - 90, 25, 11, '#7b68c8', 'right', 900);
     // thanh nghiêng
     panel(ctx, W / 2 - 70, 40, 140, 8, 4, 'rgba(0,0,0,.1)'); ctx.fillStyle = r > 0.7 ? '#e8536f' : r > 0.4 ? '#f2c14e' : '#3fb47a'; const px = W / 2 + clamp(g.th / g.lim, -1, 1) * 66; ctx.beginPath(); ctx.arc(px, 44, 6, 0, 7); ctx.fill();
-    if (api.state === 'run' && (g.t < 4 || Hub.isTouch)) { const al = g.t < 4 ? 0.4 : 0.16, L = api.held && (api.held.has('ArrowLeft') || api.held.has('KeyA')) || g.touch === -1, R = api.held && (api.held.has('ArrowRight') || api.held.has('KeyD')) || g.touch === 1;
-      for (const [x, on, ch] of [[34, L, '◀'], [W - 34, R, '▶']]) { ctx.globalAlpha = on ? al + 0.2 : al; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, H - 52, 26, 0, 7); ctx.fill(); ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.stroke(); text(ctx, ch, x, H - 42, 26, '#352d5c', 'center', 900); } ctx.globalAlpha = 1; }
+    if (api.state === 'run' && (g.t < 4 || Hub.isTouch)) { const al = g.t < 4 ? 0.55 : 0.32, L = api.held && (api.held.has('ArrowLeft') || api.held.has('KeyA')) || g.touch === -1, R = api.held && (api.held.has('ArrowRight') || api.held.has('KeyD')) || g.touch === 1;
+      for (const [x, on, ch] of [[44, L, '◀'], [W - 44, R, '▶']]) { ctx.globalAlpha = on ? al + 0.3 : al; ctx.fillStyle = on ? '#ffe9a8' : '#fff'; ctx.beginPath(); ctx.arc(x, H - 56 + (on ? 2 : 0), 36, 0, 7); ctx.fill(); ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2.5; ctx.stroke(); text(ctx, ch, x, H - 45 + (on ? 2 : 0), 30, '#352d5c', 'center', 900); } ctx.globalAlpha = 1; }
     if (!Hub.isTouch && api.state === 'run' && g.t < 5) text(ctx, T('← → hoặc A D để giữ thăng bằng', '← → or A D to keep balance'), W / 2, H - 14, 12, '#655e85', 'center', 700); }
 });
 

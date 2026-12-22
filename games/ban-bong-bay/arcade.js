@@ -11,6 +11,9 @@ function trophy(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveT
 function flag(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.fillRect(x - s * 0.36, y - s * 0.5, s * 0.1, s); ctx.beginPath(); ctx.moveTo(x - s * 0.26, y - s * 0.5); ctx.lineTo(x + s * 0.42, y - s * 0.3); ctx.lineTo(x - s * 0.26, y - s * 0.08); ctx.fill(); }
 export function arcade(cfg) {
   const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles();
+  // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
+  { let told = false; const tip = () => { if (told || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
+    setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', t = 0, shake = 0, shop = false, flashA = 0, flashC = '#fff', banners = [], runBest = 0, bestShown = false, readyT = 0;

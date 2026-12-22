@@ -27,7 +27,7 @@ let CC = null;
 const bCost = (st, k) => Math.round(B[k][3] * Math.pow(1.4, st.g.filter((b) => b && b.k === k).length));
 const rankOf = (P) => { let r = 0; RANK.forEach((q, i) => { if (P >= q[0]) r = i; }); return r; };
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 110, bot: 0 }, version: 1,
   init() { const st = { g: Array(N * N).fill(null), land: Array(N * N).fill(0), coins: 60, life: 0, best: 0, rank: 0, stars: 0 }; for (let y = 2; y < 6; y++) for (let x = 2; x < 6; x++) st.land[y * N + x] = 1; st.g[3 * N + 3] = { k: 'house', l: 1 }; return st; },
   tick(st, dt) { const c = CC || (CC = calc(st)); st.coins += c.inc * dt; st.life += c.inc * dt; },
   score: (st) => st.best,

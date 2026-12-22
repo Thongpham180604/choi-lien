@@ -37,7 +37,7 @@ function gem(ctx, x, y, r, c) { ctx.fillStyle = 'rgba(20,14,35,.35)'; ctx.beginP
   ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x - r, y); ctx.lineTo(x, y); ctx.fill(); }
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 110, bot: 98, bg: 'top' }, version: 1,
   init: () => ({ seed: Math.floor(Math.random() * 1e9), rows: {}, depth: 0, best: 0, coins: 0, life: 0, pick: 0, drill: 0, luck: 0, bombs: 1, stars: 0, resets: 0, blocks: 0, found: {}, acc: 0 }),
   tick(st, dt, api) { const dps = drillDps(st); if (!dps) return; st.acc += dps * dt; let guard = 0;
     while (st.acc > 0 && guard++ < 400) { const t = target(st); if (!t) break; const b = row(st, t.d)[t.c]; const use = Math.min(st.acc, b.hp); st.acc -= use; if (hit(st, t.d, t.c, use, api, true)) continue; break; } if (guard >= 400) st.acc = 0; },

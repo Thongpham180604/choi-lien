@@ -1,5 +1,6 @@
 // Khung game giải đố nhiều màn: chọn màn, đi lại, làm lại, lưu tiến độ, hiệu ứng qua màn, móc kiểm thử window.__t.
 import { Hub, T, $, canvas, pointer, keys, particles, text, panel, seg, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL } from './kit.js';
+import { wideCanvas, wpointer } from './wide.js';
 export { Hub, T, $, text, panel, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL };
 // Bộ sinh số ngẫu nhiên có hạt giống (màn chơi luôn giống nhau trên mọi máy)
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -9,7 +10,7 @@ export const TOP = 58, BOT = 64;
           key?(code, s, ui, go), apply(s, m) -> trạng thái mới | null (không hợp lệ), solved(s), par?(s) -> số nước chuẩn, onSolve?(mode, i, moves, s),
           tick?(dt, s, ui), label?(mode, i), noUndo?, clone?(s), hint?(s, mode) -> chuỗi gợi ý dưới đáy } */
 export function puzzle(cfg) {
-  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles();
+  const W = cfg.W, H = cfg.H, C = wideCanvas(W, H, { top: TOP, bot: BOT }), P = particles();
   const MODES = cfg.modes || null;
   let mode = MODES ? Hub.get('mode', MODES[0][0]) : 'normal'; if (MODES && !MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   const clone = cfg.clone || ((s) => structuredClone(s));
@@ -30,24 +31,28 @@ export function puzzle(cfg) {
   }
   function win() {
     won = true; wonT = 0; const d = pm().done, first = !d.includes(lv); if (first) d.push(lv); Hub.set('prog', prog);
-    Hub.sound.play('win'); Hub.vibrate(40); for (let k = 0; k < 4; k++) P.burst(rand(W * 0.2, W * 0.8), rand(H * 0.3, H * 0.6), PAL[k + 2], 14, 160, 240);
+    Hub.sound.play('bonus'); Hub.vibrate(40); for (let k = 0; k < 4; k++) P.burst(rand(W * 0.2, W * 0.8), rand(H * 0.3, H * 0.6), PAL[k + 2], 14, 160, 240);
     Hub.saveScore(total());
     const ach = (id) => { if ((Hub.meta.achievements || []).some((a) => a.id === id)) Hub.unlock(id); }; // chỉ mở thành tích có khai báo
     ach('first'); if (total() >= 10) ach('ten'); if (d.length >= cfg.count(mode)) ach('all_' + mode);
     if (cfg.par && moves <= cfg.par(s, mode, lv)) ach('par');
     if (cfg.onSolve) cfg.onSolve(mode, lv, moves, s);
+    // [w19] Hub.gameOver: thẻ kết thúc của cổng với nút chính "Màn tiếp" (không có ở màn cuối)
+    { const n = cfg.count(mode), last = lv + 1 >= n, cur = lv; const ln = [T('Số nước: ', 'Moves: ') + moves].concat(cfg.par && moves <= cfg.par(s, mode, lv) ? [T('Đạt số nước chuẩn ⭐', 'Within par ⭐')] : []);
+      Hub.gameOver({ won: true, delay: 900, title: last ? T('Đã qua màn cuối!', 'Final level cleared!') : T('Qua màn ', 'Level ') + (lv + 1) + T('!', ' cleared!'), lines: ln,
+        next: last ? undefined : () => { if (lv === cur && won) load(cur + 1); } }); }
   }
   function undo() { if (won || !hist.length) return; s = hist.pop(); moves = Math.max(0, moves - 1); ui.sel = null; Hub.sound.play('click'); }
   function restart() { load(lv); Hub.sound.play('click'); }
   function nav(d) { const n = lv + d; if (n < 0 || n >= cfg.count(mode)) return; if (d > 0 && n > unlocked()) { Hub.toast(T('Hoàn thành màn này để mở màn tiếp', 'Solve this level to unlock the next')); Hub.sound.play('error'); return; } load(n); Hub.sound.play('click'); }
   // vùng nút
-  const BTN = { prev: [8, 8, 44, 42], next: [W - 52, 8, 44, 42], undo: [W / 2 - 128, H - 52, 120, 40], reset: [W / 2 + 8, H - 52, 120, 40] };
+  const BTN = { prev: [6, 6, 48, 46], next: [W - 54, 6, 48, 46], undo: [W / 2 - 128, H - 57, 120, 50], reset: [W / 2 + 8, H - 57, 120, 50] };
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
-  pointer(C.cv, W, H, {
+  wpointer(C, {
     down(x, y) { if (Hub.paused) return;
-      if (won) { if (wonT > 0.5) { if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
+      if (won) { if (wonT > 1.2) { if (lv + 1 < cfg.count(mode)) load(lv + 1); else restart(); } return; }
       if (inR(x, y, BTN.prev)) return nav(-1); if (inR(x, y, BTN.next)) return nav(1);
-      if (!cfg.noUndo && inR(x, y, BTN.undo)) return undo(); if (inR(x, y, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset)) return restart();
+      if (!cfg.noUndo && inR(x, y, BTN.undo)) return undo(); if (inR(x, y, cfg.noUndo ? [W / 2 - 60, H - 57, 120, 50] : BTN.reset)) return restart();
       if (cfg.down) go(cfg.down(x, y, s, ui)); },
     move(x, y, d) { if (cfg.move && !won && !Hub.paused) go(cfg.move(x, y, d, s, ui)); else if (!d) ui.hover = [x, y]; },
     up(x, y) { if (cfg.up && !won && !Hub.paused) go(cfg.up(x, y, s, ui)); }
@@ -60,7 +65,7 @@ export function puzzle(cfg) {
   if (MODES) seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); load(pm().cur || 0); });
   Hub.on('restart', restart);
   Hub.loop((dt) => { t += dt; ui.t += dt; ui.flash = Math.max(0, ui.flash - dt); P.update(dt); if (won) wonT += dt; if (cfg.tick) cfg.tick(dt, s, ui); },
-    () => { const ctx = C.ctx;
+    C.wrap(() => { const ctx = C.ctx;
       ctx.fillStyle = '#fcf8f5'; ctx.fillRect(0, 0, W, H);
       // thanh trên
       const n = cfg.count(mode), canNext = lv + 1 < n && lv + 1 <= unlocked();
@@ -71,7 +76,7 @@ export function puzzle(cfg) {
       ctx.save(); cfg.draw(ctx, s, ui, { W, H, won }); ctx.restore();
       // thanh dưới
       if (!cfg.noUndo) btn(ctx, BTN.undo, T('↶ Đi lại', '↶ Undo'), hist.length > 0 && !won, '#ece6fb', '#6c58bf');
-      btn(ctx, cfg.noUndo ? [W / 2 - 60, H - 52, 120, 40] : BTN.reset, T('⟲ Chơi lại', '⟲ Reset'), moves > 0 && !won, '#ece6fb', '#6c58bf');
+      btn(ctx, cfg.noUndo ? [W / 2 - 60, H - 57, 120, 50] : BTN.reset, T('⟲ Chơi lại', '⟲ Reset'), moves > 0 && !won, '#ece6fb', '#6c58bf');
       if (cfg.hint && !won) { const h = cfg.hint(s, mode); if (h) text(ctx, h, W / 2, H - BOT - 6, 11, '#8a83a8', 'center', 700); }
       P.draw(ctx);
       if (won) { const a = Math.min(1, wonT * 3); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(53,45,92,.28)'; ctx.fillRect(0, 0, W, H);
@@ -80,7 +85,7 @@ export function puzzle(cfg) {
         text(ctx, moves + T(' nước', ' moves') + (cfg.par ? (moves <= cfg.par(s, mode, lv) ? T(' · đạt chuẩn ⭐', ' · par ⭐') : '') : ''), W / 2, H / 2 + 6, 14, '#655e85', 'center', 700);
         text(ctx, lv + 1 < n ? T('Chạm để sang màn tiếp ▶', 'Tap for the next level ▶') : T('Bạn đã qua màn cuối! Chạm để chơi lại', 'Final level cleared! Tap to replay'), W / 2, H / 2 + 38, 13, '#6c58bf', 'center', 800);
         ctx.globalAlpha = 1; }
-    }, 60).start();
+    }), 60).start();
   load(pm().cur || 0);
   window.__t = { get s() { return s; }, get won() { return won; }, get lv() { return lv; }, get mode() { return mode; }, get moves() { return moves; }, apply: go, load, undo, restart, count: () => cfg.count(mode), setMode(m) { mode = m; load(0); }, solved: () => cfg.solved(s) };
   return { go, get s() { return s; } };

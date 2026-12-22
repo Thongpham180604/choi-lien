@@ -37,7 +37,7 @@ E.forEach((e, k) => { if (!e[4]) return; for (const r of e[4].split('|')) { cons
 const N = E.length, NAME = (i) => T(E[i][2], E[i][3]);
 const PER = 30, TILE = 56;
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 58, bot: 0, bg: 'top' }, version: 1,
   init: () => ({ got: [0, 1, 2, 3], hint: 3, tries: 0, a: -1, b: -1, page: 0, shown: [] }),
   tick() {}, score: (st) => st.got.length,
   click(id, st, ui, api) {

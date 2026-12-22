@@ -7,6 +7,9 @@ const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a
 export function duel(cfg) {
   // cfg: { W, H, split: 'lr' | 'tb', modes?, rounds (thắng mấy hiệp), init(mode), round(g), update(dt, g, ctl), draw(ctx, g, t), ai(g, dt) -> ctl P2, names?, onEnd? }
   const C = canvas(cfg.W, cfg.H, { rotate: cfg.W > cfg.H }), P = particles(), W = cfg.W, H = cfg.H;
+  // [w19] game khung dọc trên điện thoại xoay ngang: nhắc xoay dọc để khung chơi to gấp đôi
+  { let told = false; const tip = () => { if (told || !Hub.isTouch || H <= W || innerWidth <= innerHeight || innerHeight > 520) return; told = true; Hub.toast(T('Xoay dọc điện thoại để khung chơi to hơn', 'Turn your phone upright for a bigger view')); };
+    setTimeout(tip, 900); addEventListener('orientationchange', () => setTimeout(tip, 600)); addEventListener('resize', () => setTimeout(tip, 600)); }
   const MODES = cfg.modes || [['cpu', 'Đấu máy', 'vs CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let g, state = 'ready', wins, cd = 0, tg = 0, msg = '', banner = 0, startedOnce = false;
@@ -46,13 +49,14 @@ export function duel(cfg) {
   function tie(why) { if (state !== 'play') return; state = 'point'; banner = 1.4; bannerT = 0; lastPt = -1; msg = why || T('Hòa hiệp này!', 'Round drawn!'); Hub.sound.play('click'); }
   function name(i) { return cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1); }
   function finish(i) {
+    let promoted = false; // [w19] thắng máy & lên bậc → nút "Bậc tiếp" trên thẻ kết thúc
     const won = !cpu() || i === 0; if (cfg.onEnd) cfg.onEnd(i, mode, wins, g);
-    const extra = []; if (cpu() && mode === 'cpu') { if (i === 0) { if (lv < 10) { lv++; Hub.set('lv', lv); extra.push(T('Lên ', 'Promoted: ') + rk() + ' 🎉'); } else extra.push(T('Bạn đã hạ Huyền thoại! 👑', 'You beat the Legend! 👑')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); } else extra.push(rk() + T(' – thử lại nhé!', ' – try again!')); }
+    const extra = []; if (cpu() && mode === 'cpu') { if (i === 0) { if (lv < 10) { lv++; promoted = true; Hub.set('lv', lv); extra.push(T('Lên ', 'Promoted: ') + rk() + ' 🎉'); } else extra.push(T('Bạn đã hạ Huyền thoại! 👑', 'You beat the Legend! 👑')); if (lv >= 5 && hasAch('lv5')) Hub.unlock('lv5'); if (lv >= 10 && hasAch('lv10')) Hub.unlock('lv10'); } else extra.push(rk() + T(' – thử lại nhé!', ' – try again!')); }
     if (mode === 'duo') { const t = Hub.get('tally', [0, 0]); t[i]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1]); }
     Hub.sound.play(won ? 'win' : 'lose');
     const n = cpu() && i === 0 ? Hub.get('wins', 0) + 1 : Hub.get('wins', 0); if (cpu() && i === 0) Hub.set('wins', n);
     if (cpu()) { const sk = i === 0 ? Hub.get('streak', 0) + 1 : 0, bs = Math.max(sk, Hub.get('bestStreak', 0)); Hub.set('streak', sk); Hub.set('bestStreak', bs); if (sk >= 2) extra.push(T('Chuỗi thắng: ', 'Win streak: ') + sk + T(' (kỷ lục ', ' (best ') + bs + ')'); }
-    Hub.gameOver({ score: cpu() && i === 0 ? n : 0, mode, won, title: cpu() ? (i === 0 ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins')) : name(i) + T(' thắng!', ' wins!'), lines: (cpu() && i === 0 ? [wins[0] + ' – ' + wins[1]] : []).concat(extra), delay: 300, format: cpu() && i === 0 ? (v) => v + T(' trận thắng', ' wins') : () => wins[0] + ' – ' + wins[1] });
+    Hub.gameOver({ next: promoted ? reset : undefined, nextLabel: T('Đấu bậc tiếp', 'Next tier'), againLabel: T('Chơi lại', 'Play again'), score: cpu() && i === 0 ? n : 0, mode, won, title: cpu() ? (i === 0 ? T('Bạn thắng!', 'You win!') : T('Máy thắng rồi', 'The CPU wins')) : name(i) + T(' thắng!', ' wins!'), lines: (cpu() && i === 0 ? [wins[0] + ' – ' + wins[1]] : []).concat(extra), delay: 300, format: cpu() && i === 0 ? (v) => v + T(' trận thắng', ' wins') : () => wins[0] + ' – ' + wins[1] });
   }
   function update(dt) {
     tg += dt; P.update(dt); flash = Math.max(0, flash - dt * 4); shake = Math.max(0, shake - dt * 30); bannerT += dt; goT = Math.max(0, goT - dt);

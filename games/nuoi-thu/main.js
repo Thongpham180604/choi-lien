@@ -12,7 +12,7 @@ const stageOf = (lv) => { let s = 0; STAGE.forEach((q, i) => { if (lv >= q[0]) s
 const mood = (st) => (st.food + st.fun + st.clean + st.sleep) / 4;
 function addXp(st, n, api) { st.xp += n; while (st.xp >= xpNeed(st.lv)) { st.xp -= xpNeed(st.lv); const s0 = stageOf(st.lv); st.lv++; api.toast(T('Bé lên cấp ', 'Level ') + st.lv + '! 💖'); Hub.sound.play('record'); if (stageOf(st.lv) > s0) { api.toast(T('Bé đã lớn thành ', 'Grew into a ') + T(STAGE[stageOf(st.lv)][1], STAGE[stageOf(st.lv)][2]) + ' ✨'); } if (st.lv >= 10) Hub.unlock('lv10'); if (st.lv >= 20) Hub.unlock('lv20'); } }
 idle({
-  W, H, version: 1, offlineMax: 48 * 3600,
+  W, H, wide: { top: 108, bot: 50 }, version: 1, offlineMax: 48 * 3600,
   init: () => ({ name: 0, food: 80, fun: 80, clean: 80, sleep: 80, asleep: 0, coins: 30, lv: 1, xp: 0, inv: [3, 1, 0, 0, 0, 0, 0], hats: [0], hat: 0, bgs: [0], bg: 0, col: 0, day: '', streak: 0, best: 0, games: 0, care: 0 }),
   tick(st, dt) { const h = dt / 3600; for (const k of ['food', 'fun', 'clean']) st[k] = Math.max(0, st[k] - DEC[k] * h * (st.asleep ? 0.4 : 1)); st.sleep = clamp(st.sleep + (st.asleep ? 25 : -DEC.sleep) * h, 0, 100); if (st.asleep && st.sleep >= 100) st.asleep = 0; },
   score: (st) => st.lv * 1000 + st.best,
@@ -53,7 +53,7 @@ idle({
     // bé mây
     const m = mood(st), cy = 300 + Math.sin(ui.t * 2) * 6 * (st.asleep ? 0.3 : 1), sz = [26, 44, 56, 66, 72][sg];
     ctx.fillStyle = 'rgba(53,45,92,.12)'; ctx.beginPath(); ctx.ellipse(W / 2, 400, sz * 1.1, 10, 0, 0, 7); ctx.fill();
-    if (sg === 0) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d6cff0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, cy + 40, 46, 58, Math.sin(ui.t * 3) * 0.05, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f6c6d8'; ctx.beginPath(); ctx.arc(W / 2 - 14, cy + 30, 8, 0, 7); ctx.arc(W / 2 + 18, cy + 56, 6, 0, 7); ctx.fill(); text(ctx, T('Chăm sóc để trứng nở!', 'Care for it to hatch!'), W / 2, cy + 128, 12, '#655e85', 'center', 800); }
+    if (sg === 0) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d6cff0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(W / 2, cy + 40, 46, 58, Math.sin(ui.t * 3) * 0.05, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#f6c6d8'; ctx.beginPath(); ctx.arc(W / 2 - 14, cy + 30, 8, 0, 7); ctx.arc(W / 2 + 18, cy + 56, 6, 0, 7); ctx.fill(); text(ctx, T('Chăm sóc để trứng nở!', 'Care for it to hatch!'), W / 2, 418, 12, '#655e85', 'center', 800); }
     else cloud(ctx, W / 2, cy, sz, COL[st.col], m, st.asleep, ui.chew, sg === 4 ? ui.t : null);
     if (st.hat && sg) text(ctx, HAT[st.hat][0], W / 2 + sz * 0.15, cy - sz * 0.95, sz * 0.75, '#000', 'center', 400);
     if (st.clean < 30 && sg) { for (let i = 0; i < 3; i++) text(ctx, '〰', W / 2 - 30 + i * 30, cy - sz - 14 + Math.sin(ui.t * 3 + i) * 4, 14, '#9b7350', 'center', 900); }

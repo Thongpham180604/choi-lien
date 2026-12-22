@@ -27,7 +27,7 @@ arcade({
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(40, 24, W - 80, 16, 8); ctx.fill(); ctx.fillStyle = g.bar < 0.25 ? '#e8536f' : g.bar < 0.5 ? '#f2c14e' : '#3fb47a'; ctx.beginPath(); ctx.roundRect(42, 26, Math.max(6, (W - 84) * clamp(g.bar, 0, 1)), 12, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(48, 28, Math.max(0, (W - 96) * clamp(g.bar, 0, 1)), 3);
     if (g.bar < 0.25 && api.state === 'run') { ctx.strokeStyle = 'rgba(232,83,111,' + (0.4 + 0.4 * Math.sin(api.t * 16)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(38, 22, W - 76, 20, 10); ctx.stroke(); }
     const dark = z >= 2; text(ctx, String(g.i), W / 2, 86, 40, dark ? 'rgba(255,255,255,.85)' : 'rgba(53,45,92,.75)', 'center', 900); hud(ctx, [['coin', String(g.coins)]].concat(g.guard ? [['chute', String(g.guard)]] : [], [['star', T(s0[2], s0[3])]]), W / 2, 110, 12.5, dark ? '#e6defa' : '#655e85');
-    if (api.state === 'run' && g.i < 3) { text(ctx, '◀', 40, H - 60, 34, 'rgba(108,88,191,.35)', 'center', 900); text(ctx, '▶', W - 40, H - 60, 34, 'rgba(108,88,191,.35)', 'center', 900); }
+    if (api.state === 'run' && (g.i < 3 || Hub.isTouch)) { const al = g.i < 3 ? 0.6 : 0.3; ctx.globalAlpha = al; for (const [x, ch] of [[46, '◀'], [W - 46, '▶']]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, H - 64, 34, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(108,88,191,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); text(ctx, ch, x, H - 53, 30, '#6c58bf', 'center', 900); } ctx.globalAlpha = 1; }
   }
 });
 function lerpC(g) { const a = Math.floor(g.cam), b = Math.min(g.st.length - 1, a + 1), f = g.cam - a; return g.st[a].c + (g.st[b].c - g.st[a].c) * f; }

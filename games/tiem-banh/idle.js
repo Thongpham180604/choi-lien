@@ -1,5 +1,6 @@
 // Khung game treo máy / quản lý: lưu tự động, tiến trình khi vắng mặt, chạy nền khi chuyển tab, giao diện nút vẽ trên canvas (immediate-mode).
 import { Hub, T, $, canvas, pointer, keys, particles, text, panel, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL, bong } from './kit.js';
+import { wideCanvas, wpointer } from './wide.js';
 export { Hub, T, $, text, panel, rand, irand, pick, clamp, shuffle, FONT, EMOJI, PAL, bong };
 // Định dạng số lớn: 1.2K, 3.4M, 5.6B, 7.8T, rồi aa, ab…
 export function big(n) { n = Math.floor(n); if (n < 1e4) return String(n); const u = ['K', 'M', 'B', 'T']; let i = -1; while (n >= 1000 && i < 30) { n /= 1000; i++; } const suf = i < 4 ? u[i] : String.fromCharCode(97 + Math.floor((i - 4) / 26)) + String.fromCharCode(97 + (i - 4) % 26); return (n < 10 ? n.toFixed(2) : n < 100 ? n.toFixed(1) : Math.floor(n)) + suf; }
@@ -8,7 +9,7 @@ export function dur(s) { s = Math.max(0, Math.ceil(s)); if (s < 60) return s + '
           click?(id, st, ui, api), down?(x, y, st, ui, api), move?, up?, key?(code, st, ui, api), score?(st) -> điểm lưu bảng xếp hạng, offlineMax? (giây, mặc định 8h),
           offlineMsg?(st, secs, before) -> chuỗi, frame?(dt, st, ui, api) (hiệu ứng chỉ khi đang xem) } */
 export function idle(cfg) {
-  const W = cfg.W, H = cfg.H, C = canvas(W, H), P = particles(), ui = { t: 0, tab: 0 }, press = { id: null, t: -9 }; // nút vừa bấm: lún xuống + sáng lên một nhịp
+  const W = cfg.W, H = cfg.H, C = cfg.wide ? wideCanvas(W, H, cfg.wide) : canvas(W, H), P = particles(), ui = { t: 0, tab: 0 }, press = { id: null, t: -9 }; // nút vừa bấm: lún xuống + sáng lên một nhịp
   let st = load(), btns = [], started = false, last = Date.now(), dirty = 0;
   function load() { const s = Hub.load(); if (s && s.v === cfg.version && s.st) return s.st; return cfg.init(); }
   function save() { st.savedAt = Date.now(); Hub.save({ v: cfg.version, st }); if (cfg.score) { const sc = Math.floor(cfg.score(st)); if (sc > (st._best || 0)) { st._best = sc; Hub.saveScore(sc); } } }
@@ -20,7 +21,7 @@ export function idle(cfg) {
     reset() { Hub.clearSave(); st = cfg.init(); save(); },
     toast: (m) => Hub.toast(m), sound: Hub.sound };
   const ctx = () => C.ctx;
-  pointer(C.cv, W, H, {
+  (cfg.wide ? (h) => wpointer(C, h) : (h) => pointer(C.cv, W, H, h))({
     down(x, y) { if (Hub.paused) return; if (!started) { started = true; Hub.started(); }
       if (ui.welcome) { ui.welcome = null; Hub.sound.play('click'); return; }
       for (let pad = 0; pad <= 6; pad += 6) for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad) { press.id = b.id; press.t = ui.t; if (b.o.disabled) { Hub.sound.play('error'); return; } if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
@@ -38,9 +39,9 @@ export function idle(cfg) {
   setInterval(() => { if (!document.hidden) return; const now = performance.now(), d = Math.min(900, (now - last) / 1000); last = now; run(d); }, 1000);
   setInterval(save, 5000);
   Hub.loop((dt) => { last = performance.now(); ui.t += dt; P.update(dt); cfg.tick(st, dt, api); if (cfg.frame) cfg.frame(dt, st, ui, api); if (ui.welcome) ui.welcome.t += dt; },
-    () => { btns = []; const c = ctx(); cfg.draw(c, st, ui, api); P.draw(c);
+    (C.wrap || ((f) => f))(() => { btns = []; const c = ctx(); cfg.draw(c, st, ui, api); P.draw(c);
       if (ui.welcome) { c.fillStyle = 'rgba(53,45,92,.55)'; c.fillRect(0, 0, W, H); panel(c, 30, H / 2 - 90, W - 60, 180, 20, '#fff'); text(c, T('Chào mừng trở lại! 👋', 'Welcome back! 👋'), W / 2, H / 2 - 48, 19, '#352d5c', 'center', 900);
-        String(ui.welcome.msg).split('\n').forEach((l, i) => text(c, l, W / 2, H / 2 - 10 + i * 22, 14, '#655e85', 'center', 700)); text(c, T('Chạm để tiếp tục', 'Tap to continue'), W / 2, H / 2 + 70, 12, '#6c58bf', 'center', 800); } }, 60).start();
+        String(ui.welcome.msg).split('\n').forEach((l, i) => text(c, l, W / 2, H / 2 - 10 + i * 22, 14, '#655e85', 'center', 700)); text(c, T('Chạm để tiếp tục', 'Tap to continue'), W / 2, H / 2 + 70, 12, '#6c58bf', 'center', 800); } }), 60).start();
   window.__t = { get st() { return st; }, set st(v) { st = v; }, api, ui, save, run, click: (id) => cfg.click && cfg.click(id, st, ui, api), get btns() { return btns; } };
   return api;
 }

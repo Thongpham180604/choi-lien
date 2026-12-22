@@ -16,7 +16,7 @@ const rev = (st, i) => P[i][5] * st.lv[i] * mult(st, i);
 const income = (st) => P.reduce((a, p, i) => a + (st.mgr[i] && st.lv[i] ? rev(st, i) / timeOf(st, i) : 0), 0);
 const starsFor = (st) => Math.floor(150 * Math.sqrt(st.life / 1e13));
 idle({
-  W, H, version: 1,
+  W, H, wide: { top: 110, bot: 0 }, version: 1,
   init: () => ({ coins: 4, life: 0, lv: [1, 0, 0, 0, 0, 0, 0, 0], mgr: [0, 0, 0, 0, 0, 0, 0, 0], prog: [0, 0, 0, 0, 0, 0, 0, 0], run: [0, 0, 0, 0, 0, 0, 0, 0], ups: [], stars: 0, buy: 0, resets: 0 }),
   tick(st, dt) { for (let i = 0; i < P.length; i++) { if (!st.lv[i] || (!st.run[i] && !st.mgr[i])) continue; const t = timeOf(st, i); st.prog[i] += dt;
     if (st.prog[i] >= t) { const n = st.mgr[i] ? Math.floor(st.prog[i] / t) : 1; const g = rev(st, i) * n; st.coins += g; st.life += g; if (FX.length < 16) FX.push([i, g]); st.prog[i] = st.mgr[i] ? st.prog[i] - n * t : 0; if (!st.mgr[i]) st.run[i] = 0; } } },
