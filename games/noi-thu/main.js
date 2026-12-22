@@ -279,7 +279,7 @@ function drawHud() {
 function duoScore(cx, cy, size, maxW) {
   const c = ['#e8536f', '#4a8fe0'], nm = (i) => (i === NET.me ? T('Bạn', 'You') : NET.foeName.slice(0, 8));
   const a = (S.online ? nm(0) : 'P1') + ' ' + S.pts[0], b = S.pts[1] + ' ' + (S.online ? nm(1) : 'P2');
-  ctx.font = '900 ' + size + 'px ' + FONT; const tw = Math.max(ctx.measureText(a).width, ctx.measureText(b).width) * 2 + 24; if (maxW && tw > maxW) { size = Math.max(10, size * maxW / tw); ctx.font = '900 ' + size + 'px ' + FONT; }
+  ctx.font = '900 ' + size + 'px ' + FONT; const tw = Math.max(ctx.measureText(a).width, ctx.measureText(b).width) * 2 + 52; if (maxW && tw > maxW) { size = Math.max(10, size * maxW / tw); ctx.font = '900 ' + size + 'px ' + FONT; }
   const wa = ctx.measureText(a).width;
   txt(a, cx - 10, cy + size * 0.36, size, c[0], 'right', 900); txt(b, cx + 10, cy + size * 0.36, size, c[1], 'left', 900); txt(':', cx, cy + size * 0.32, size, '#6d6590', 'center', 900);
   const tx = S.turn ? cx + 10 : cx - 10 - wa; ctx.fillStyle = c[S.turn]; ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.roundRect(S.turn ? tx - 6 : tx - 6, cy - size * 0.62, wa + 12, size * 1.25, 10); ctx.fill(); ctx.globalAlpha = 1;

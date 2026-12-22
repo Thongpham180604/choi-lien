@@ -339,7 +339,7 @@ function netTick(dt) {
   const edge = inp.shootHit || inp.shootUp || inp.passHit;
   m.sendT -= dt;
   if (edge || m.sendT <= 0) { m.sendT = 1 / 30; NET.send({ t: 'in', x: +inp.x.toFixed(2), y: +inp.y.toFixed(2), s: inp.shoot ? 1 : 0, sh: c.sh, su: c.su, ps: c.ps }); }
-  const s = NET.sample(70); if (!s || s.x0 == null) return;
+  const s = NET.sample(110); if (!s || s.x0 == null) return;
   const prevA = m.teams[0].score, prevB = m.teams[1].score, prevPh = m.phase, pv0 = Math.hypot(m.pk.vx, m.pk.vy);
   m.sk.forEach((k, i) => { k.x = s['x' + i]; k.y = s['y' + i]; k.vx = s['u' + i]; k.vy = s['v' + i]; k.face = s['f' + i]; k.stun = s['s' + i] ? 0.5 : 0; k.charging = s['k' + i] >= 0; k.charge = Math.max(0, s['k' + i]); k.dashT = s['d' + i] ? 0.2 : 0; k.ph += dt * (1 + Math.hypot(k.vx, k.vy) * 0.3); });
   m.gk.forEach((g, i) => { g.x = s['g' + i]; g.y = s['j' + i]; });
@@ -511,8 +511,12 @@ function menu() {
   if (P.tab === 'cup') h += '<div class="k-grid">' + TEAMS.map((t, i) => tcard(t, i, 'data-cup="' + i + '"', i <= P.cup)).join('') + '</div><p class="k-note" style="margin-top:8px">' + T('3 hiệp × 80 giây. Thắng để gặp đội mạnh hơn. ⭐ thắng · ⭐ cách 2 bàn · ⭐ giữ sạch lưới.', '3 periods × 80 s. Win to face a stronger team. ⭐ win · ⭐ by 2+ · ⭐ clean sheet.') + '</p>';
   else if (P.tab === 'quick') h += '<div class="k-grid">' + TEAMS.map((t, i) => tcard(t, i, 'data-q="' + i + '"', i <= P.cup)).join('') + '</div>';
   if (P.tab === 'cup' || P.tab === 'quick') h += DF.html(T('đội máy', 'CPU team'));
-  else if (P.tab === 'duo') h += '<p class="k-note">' + T('Hai người đối đầu trên một màn hình: mỗi người điều khiển một đội 2 cầu thủ (thủ môn tự động). Máy tính: W A S D + F sút + G chuyền và phím mũi tên + Enter sút + Shift phải chuyền.', 'Head-to-head on one screen: each player runs a 2-skater team (goalies are automatic). Keyboard: W A S D + F shoot + G pass vs arrows + Enter shoot + Right Shift pass.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ ĐỐI ĐẦU', '▶ FACE OFF') + '</button></div>';
-  if (P.tab === 'duo' && NET.supported) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy, điều khiển đội mình như chơi một mình (cần ảo + SÚT + CHUYỀN). 3 hiệp, hoà thì đá hiệp phụ bàn vàng.', '🌐 Online: one device each, control your team just like single-player (joystick + SHOOT + PASS). 3 periods, golden-goal overtime on a draw.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="net" style="background:linear-gradient(#5ab8ff,#2f6ff0)">🌐 Online</button></div>';
+  else if (P.tab === 'duo') {
+    const NETB = NET.supported;
+    h += '<p class="k-note">' + T('Hai người đối đầu trên một màn hình: mỗi người điều khiển một đội 2 cầu thủ (thủ môn tự động). Máy tính: W A S D + F sút + G chuyền và phím mũi tên + Enter sút + Shift phải chuyền.', 'Head-to-head on one screen: each player runs a 2-skater team (goalies are automatic). Keyboard: W A S D + F shoot + G pass vs arrows + Enter shoot + Right Shift pass.') + '</p>';
+    if (NETB) h += '<p class="k-note">' + T('🌐 Online: mỗi người một máy, điều khiển đội mình như chơi một mình (cần ảo + SÚT + CHUYỀN). 3 hiệp, hoà thì đá hiệp phụ bàn vàng.', '🌐 Online: one device each, control your team just like single-player (joystick + SHOOT + PASS). 3 periods, golden-goal overtime on a draw.') + '</p>';
+    h += '<div class="k-row k-gorow"><button class="k-go" data-go="duo"' + (NETB ? ' style="flex:1 1 170px;min-width:0;max-width:320px;padding:0 14px"' : '') + '>' + T('▶ ĐỐI ĐẦU', '▶ FACE OFF') + '</button>' + (NETB ? '<button class="k-go" data-go="net" style="background:linear-gradient(#5ab8ff,#2f6ff0);flex:1 1 170px;min-width:0;max-width:320px;padding:0 14px">🌐 Online</button>' : '') + '</div>';
+  }
   else {
     h += '<div class="k-shop">' + UPG.map((u) => { const lv = P.up[u.id] || 0, cost = upCost(u, lv); return '<div class="k-item"><b>' + u.icon + ' ' + esc(T(u.name, u.name_en)) + '</b>' + (lv >= 5 ? '<button class="k-buy eq" disabled>MAX</button>' : '<button class="k-buy" data-up="' + u.id + '"' + (P.coins < cost ? ' disabled' : '') + '>' + coinSvg + fmt(cost) + '</button>') + '<div class="k-lvl">' + [0, 1, 2, 3, 4].map((i) => '<i class="' + (i < lv ? 'on' : '') + '"></i>').join('') + '</div><small>' + esc(T(u.d, u.d_en)) + '</small></div>'; }).join('') + '</div>';
     h += '<p class="k-h">' + T('Áo đấu', 'Jersey') + '</p><div class="jers">' + JERSEYS.map((j, i) => '<button class="jer" data-j="' + i + '" aria-pressed="' + (P.jersey === i) + '" style="--a:' + j[0] + ';--b:' + j[1] + '" aria-label="' + T('Áo ', 'Jersey ') + (i + 1) + '"></button>').join('') + '</div>';
