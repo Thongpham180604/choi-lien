@@ -18,6 +18,7 @@ function cellAt(x, y, s) { const { cs, ox, oy } = geo(s), cx = Math.floor((x - o
   const fx = (x - ox) / cs - cx, fy = (y - oy) / cs - cy; if (fx < 0.12 || fx > 0.88 || fy < 0.12 || fy > 0.88) return null; return cy * s.n + cx; }
 function step(s, c) { const p = s.path; if (c == null || s.block[c]) return null; if (p.length > 1 && c === p[p.length - 2]) return ['back']; if (p.includes(c) || !adj(s, p.at(-1), c)) return null; return ['add', c]; }
 puzzle({
+  box(s) { const { cs, ox, oy } = geo(s); return [ox - 12, oy - 12, cs * s.n + 24, cs * s.m + 46]; },
   W, H, count: () => NL,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + NL,
   level: (m, i) => gen(i),

@@ -6,6 +6,7 @@ const geo = (s) => { const n = s.n, cw = n === 5 ? 52 : 25, lw = n === 5 ? 70 : 
 const TOG = [W / 2 - 110, TOP + 10, 220, 40];
 function cellAt(x, y, s) { const { cw, ox, oy } = geo(s), c = Math.floor((x - ox) / cw), r = Math.floor((y - oy) / cw); return c >= 0 && r >= 0 && c < s.n && r < s.n ? r * s.n + c : null; }
 puzzle({
+  box(s) { const { cw, ox, oy, lw, th } = geo(s); return [ox - lw - 10, TOP + 4, lw + cw * s.n + 20, oy + cw * s.n + 34 - TOP]; },
   W, H, modes: [['s5', 'Nhỏ 5×5', 'Small 5×5'], ['s10', 'Lớn 10×10', 'Large 10×10']], count: (m) => LV[m].length,
   label: (m, i) => T('Tranh ', 'Picture ') + (i + 1) + ' / ' + LV[m].length,
   level(m, i) { const [name, pic] = LV[m][i], n = Math.round(Math.sqrt(pic.length)), sol = [...pic].map((c) => (c === '#' ? 1 : 0));

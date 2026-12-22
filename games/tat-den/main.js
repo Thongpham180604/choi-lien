@@ -11,6 +11,7 @@ puzzle({
   W, H, modes: [['s5', '5×5', '5×5'], ['s6', '6×6', '6×6'], ['s7', '7×7', '7×7']], count: () => N,
   level: (m, i) => gen(SIZE[m], i, 11),
   par: (s) => s.par,
+  box(s) { const { cs, ox, oy } = geo(s.n); return [ox - 14, oy - 14, cs * s.n + 28, cs * s.n + 58]; },
   down(x, y, s) { const { cs, ox, oy } = geo(s.n), c = Math.floor((x - ox) / cs), r = Math.floor((y - oy) / cs); return c >= 0 && r >= 0 && c < s.n && r < s.n ? r * s.n + c : null; },
   key(c, s, ui, go) { const n = s.n; ui.cur = ui.cur ?? 0; const x = ui.cur % n, y = (ui.cur / n) | 0;
     if (c === 'ArrowLeft') ui.cur = y * n + Math.max(0, x - 1); if (c === 'ArrowRight') ui.cur = y * n + Math.min(n - 1, x + 1); if (c === 'ArrowUp') ui.cur = Math.max(0, y - 1) * n + x; if (c === 'ArrowDown') ui.cur = Math.min(n - 1, y + 1) * n + x;

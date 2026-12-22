@@ -11,6 +11,7 @@ function mix(i) { const n = Math.min(8, 3 + Math.floor(i / 5)), r = rng(4242 + i
   const pegs = [[], [], []]; for (let d = n; d >= 1; d--) pegs[pos[d]].push(d); return { n, pegs, sel: null, par: opt }; }
 const pegAt = (x) => (x < W / 3 ? 0 : x < W * 2 / 3 ? 1 : 2);
 puzzle({
+  box() { return [0, TOP + 22, W, BASE + 58 - TOP - 22]; },
   W, H, modes: [['normal', 'Cổ điển', 'Classic'], ['mix', 'Xáo trộn', 'Scrambled']], count: (m) => (m === 'mix' ? NMIX : LV.length),
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + (m === 'mix' ? NMIX : LV.length) + ' · ' + (m === 'mix' ? mix(i).n : LV[i]) + T(' đĩa', ' discs'),
   level(m, i) { if (m === 'mix') return mix(i); const n = LV[i], pegs = [[], [], []]; for (let k = n; k >= 1; k--) pegs[0].push(k); return { n, pegs, sel: null, par: 2 ** n - 1 }; },

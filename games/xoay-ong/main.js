@@ -21,6 +21,7 @@ function flow(s) { const n = s.n, on = new Uint8Array(n * n), st = [s.src]; on[s
   return { on, leak }; }
 const geo = (n) => { const cs = Math.min((W - 24) / n, 70); return { cs, ox: (W - cs * n) / 2, oy: TOP + (H - TOP - BOT - cs * n) / 2 - 8 }; };
 puzzle({
+  box(s) { const { cs, ox, oy } = geo(s.n); return [ox - 12, oy - 12, cs * s.n + 24, cs * s.n + 46]; },
   W, H, count: () => NL,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + NL,
   level: (m, i) => gen(i),

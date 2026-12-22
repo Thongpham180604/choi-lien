@@ -11,6 +11,7 @@ const jumps = (s, c) => { const x = c % N, y = (c / N) | 0, out = []; if (!s.b[c
 const anyMove = (s) => s.b.some((v, c) => v && jumps(s, c).length);
 let BOARD = null, MARBLE = null;
 puzzle({
+  box() { const { cs, ox, oy } = geo(); return [ox - 12, oy - 12, cs * N + 24, cs * N + 46]; },
   W, H, count: () => NL,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + NL,
   level: (m, i) => ({ b: [...LV[i]].map(Number) }),

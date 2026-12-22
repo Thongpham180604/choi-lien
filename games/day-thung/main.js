@@ -9,6 +9,7 @@ function parse(str) { const rows = str.split('\n'), w = rows[0].length, h = rows
 const geo = (s) => { const cs = Math.min((W - 20) / s.w, (H - TOP - BOT - 40) / s.h, 52); return { cs, ox: (W - cs * s.w) / 2, oy: TOP + (H - TOP - BOT - cs * s.h) / 2 - 6 }; };
 function path(s, to) { const prev = new Map([[s.p, -1]]), q = [s.p]; for (let i = 0; i < q.length; i++) { const c = q[i]; if (c === to) break; for (const d of [1, -1, s.w, -s.w]) { const n = c + d; if (s.wall[n] || s.box.includes(n) || prev.has(n)) continue; prev.set(n, c); q.push(n); } } return prev.has(to); }
 puzzle({
+  box(s) { const { cs, ox, oy } = geo(s); return [ox - 12, oy - 12, cs * s.w + 24, cs * s.h + 46]; },
   W, H, count: () => LV.length,
   label: (m, i) => T('Màn ', 'Level ') + (i + 1) + ' / ' + LV.length,
   level: (m, i) => parse(LV[i][0]),
