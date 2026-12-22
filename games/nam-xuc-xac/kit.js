@@ -13,13 +13,28 @@ export function shuffle(a, r = Math.random) { for (let i = a.length - 1; i > 0; 
 export function fmt(n) { n = Math.round(n); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(n); }
 
 // Canvas khớp khung, trả về ngữ cảnh vẽ theo tọa độ game W×H
-export function canvas(W, H) {
-  const cv = $('cv'), view = Hub.fitCanvas(cv, W, H);
-  return { cv, view, W, H, get ctx() { return view.ctx; } };
+// [w20 g1] dims(): kích thước vùng game đổi theo hướng màn (dọc/ngang) – canvas tự đổi tỉ lệ, chạm quy đổi theo cỡ hiện tại
+export function canvas(W, H, dims) {
+  const cv = $('cv');
+  if (!dims) { const view = Hub.fitCanvas(cv, W, H); return { cv, view, W, H, get ctx() { return view.ctx; } }; }
+  const box = cv.parentElement, ctx = cv.getContext('2d'), view = { ctx, scale: 1, w: W, h: H }; let last = '';
+  function resize() {
+    const d = dims(); view.w = d[0]; view.h = d[1]; cv._W = d[0]; cv._H = d[1];
+    const bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    const s = Math.min(bw / view.w, bh / view.h), cw = Math.floor(view.w * s), ch = Math.floor(view.h * s);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 4.2e6) dpr = Math.max(1, Math.sqrt(4.2e6 / (cw * ch)));
+    const key = [cw, ch, dpr, view.w, view.h].join(); if (key === last) return; last = key;
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    view.scale = s * dpr; ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
+  }
+  let rq = 0; const later = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); }); };
+  if (window.ResizeObserver) new ResizeObserver(later).observe(box);
+  addEventListener('resize', later); addEventListener('orientationchange', () => setTimeout(resize, 250)); resize();
+  return { cv, view, get W() { return view.w; }, get H() { return view.h; }, get ctx() { return view.ctx; } };
 }
 // Chuột/chạm quy về tọa độ game
 export function pointer(cv, W, H, h) {
-  const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * (cv._W || W), (e.clientY - r.top) / r.height * (cv._H || H)]; };
   let down = false;
   cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; e.preventDefault(); down = true; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } const [x, y] = at(e); h.down && h.down(x, y, e); });
   cv.addEventListener('pointermove', (e) => { const [x, y] = at(e); h.move && h.move(x, y, down, e); });

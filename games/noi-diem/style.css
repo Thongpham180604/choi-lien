@@ -53,3 +53,19 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+
+/* [w20 g1] chọn màn to & rõ trên iPad/máy tính: lưới rộng hơn, số to, màn đang chơi tới có viền nhấp nháy, màn đã giải tô màu theo sao */
+.menu { max-width: min(880px, 100%); }
+.menu > :first-child { margin-top: auto; } .menu > :last-child { margin-bottom: auto; }
+.levels { max-width: min(100%, calc((100vh - 190px) * .84), 820px); gap: clamp(8px, 1.6vmin, 16px); }
+.levels button { font-size: clamp(1.05rem, .6rem + 2vmin, 1.9rem); border-radius: clamp(14px, 2vmin, 22px); }
+.levels button small { font-size: clamp(.6rem, .3rem + 1vmin, .95rem); bottom: clamp(3px, .6vmin, 8px); letter-spacing: 0; }
+.levels button.done { color: #fff; border-color: transparent; background: linear-gradient(160deg, #8f7bf0, #5b45b8); box-shadow: 0 4px 0 #3f2e8f, 0 8px 16px rgba(60,40,140,.22); text-shadow: 0 2px 0 rgba(0,0,0,.18); }
+.levels button.done small { color: #ffd45e; }
+.levels button.cur { border-color: #f2a93b; color: #b86a00; background: linear-gradient(180deg, #fff8e8, #ffe7b8); animation: nd-pulse 1.4s ease-in-out infinite; }
+@keyframes nd-pulse { 50% { box-shadow: 0 3px 0 #e0a526, 0 0 0 6px rgba(242,169,59,.28); } }
+@media (prefers-reduced-motion: reduce) { .levels button.cur { animation: none; } }
+.progress { font-size: clamp(.95rem, .6rem + 1.1vmin, 1.3rem); }
+.menu .seg button { font-size: clamp(.9rem, .5rem + 1.05vmin, 1.25rem); min-height: clamp(44px, 5.2vmin, 58px); padding-inline: clamp(12px, 1.8vmin, 24px); }
+.tool.daily { font-size: clamp(.95rem, .6rem + 1.1vmin, 1.3rem); min-height: clamp(46px, 5.6vmin, 62px); padding-inline: clamp(14px, 2vmin, 28px); border-radius: 16px; background: linear-gradient(180deg, #fff, #f3efff); }
+.menu { margin-inline: auto; } .levels { margin-inline: auto; }

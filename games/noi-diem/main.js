@@ -28,7 +28,7 @@ function showMenu() {
   for (let i = 0; i < pk.levels; i++) {
     const stars = pr[i];
     const locked = i >= max;
-    html += '<button data-lv="' + i + '" class="' + (stars != null ? 'done' : '') + (locked ? ' locked' : '') + '"' + (locked ? ' aria-disabled="true"' : '') + ' aria-label="' + T('Màn ', 'Level ') + (i + 1) + '">' + (locked ? '🔒' : i + 1) + (stars != null ? '<small>' + '⭐'.repeat(stars) + '</small>' : '') + '</button>';
+    html += '<button data-lv="' + i + '" class="' + (stars != null ? 'done' : '') + (locked ? ' locked' : '') + (!locked && stars == null && !html.includes(' cur') ? ' cur' : '') + '"' + (locked ? ' aria-disabled="true"' : '') + ' aria-label="' + T('Màn ', 'Level ') + (i + 1) + '">' + (locked ? '🔒' : i + 1) + (stars != null ? '<small>' + '⭐'.repeat(stars) + '</small>' : '') + '</button>';
   }
   $('levels').innerHTML = html;
   const dd = Hub.daily.done();

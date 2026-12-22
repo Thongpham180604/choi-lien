@@ -32,7 +32,7 @@ export function mcts(g, s0, budgetMs, maxIter, done) {
 export const RANKS = [['Tập sự', 'Rookie'], ['Đồng', 'Bronze'], ['Bạc', 'Silver'], ['Vàng', 'Gold'], ['Bạch kim', 'Platinum'], ['Ngọc bích', 'Jade'], ['Kim cương', 'Diamond'], ['Cao thủ', 'Master'], ['Đại cao thủ', 'Grandmaster'], ['Huyền thoại', 'Legend']];
 const hasAch = (id) => ((Hub.meta && Hub.meta.achievements) || []).some((a) => a.id === id);
 export function boardGame(cfg) {
-  const C = canvas(cfg.W, cfg.H), P = particles();
+  const C = canvas(cfg.W, cfg.H, cfg.dims), P = particles();
   const MODES = cfg.modes || [['easy', 'Máy dễ', 'Easy CPU'], ['hard', 'Máy khó', 'Hard CPU'], ['duo', '2 người', '2 players']];
   let mode = Hub.get('mode', MODES[0][0]); if (!MODES.some((m) => m[0] === mode)) mode = MODES[0][0];
   let s, hist, ui, over, cancel = null, started = false, thinking = false, tg = 0;

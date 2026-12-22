@@ -26,11 +26,16 @@ function showMenu() {
   const two = $('modes').querySelector('[data-mode="2p"]');
   two.hidden = Hub.isTouch; if (Hub.isTouch) mode = '1p';
   $('modes').querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', b.dataset.mode === mode); b.textContent = b.dataset.mode === '1p' ? T('1 người', '1 player') : T('2 người', '2 players'); });
-  $('stages').innerHTML = STAGES.map((s, i) => '<button data-s="' + i + '" aria-pressed="' + (i === pick) + '"' + (i > reach ? ' disabled' : '') + '><b>' + (i + 1) + '. ' + T(s.name, s.name_en) + '</b><small>' + (i > reach ? '🔒' : i < reach ? '✓' : '★') + '</small></button>').join('');
+  $('stages').innerHTML = STAGES.map((s, i) => '<button data-s="' + i + '" aria-pressed="' + (i === pick) + '"' + (i > reach ? ' disabled' : '') + '><canvas class="thumb" width="104" height="104" aria-hidden="true"></canvas><b>' + (i + 1) + '. ' + T(s.name, s.name_en) + '</b><small>' + (i > reach ? '🔒' : i < reach ? '✓ ' + T('Đã qua', 'Cleared') : '★ ' + T('Mới', 'New')) + '</small></button>').join('');
+  // [w20 g1] ảnh thu nhỏ bản đồ từng màn trên thẻ chọn màn
+  $('stages').querySelectorAll('canvas.thumb').forEach((c, i) => drawThumb(c, i));
   $('m-keys').textContent = Hub.isTouch ? T('Giữ nút hướng để chạy, nút ● để bắn.', 'Hold the d-pad to drive, ● to fire.')
     : mode === '2p' ? T('Người 1: W A S D + Space · Người 2: phím mũi tên + Enter · Tay cầm cũng được', 'Player 1: W A S D + Space · Player 2: arrow keys + Enter · Gamepads work too')
       : T('Mũi tên hoặc W A S D để chạy · Space / J để bắn · P tạm dừng', 'Arrows or W A S D to drive · Space / J to fire · P to pause');
 }
+const THC = ['#2b3a2f', '#c8693e', '#aab4c4', '#3d8fd6', '#4f9e48', '#f2c14e'];
+function drawThumb(c, i) { const m = buildStage(i), x = c.getContext('2d'), k = c.width / N; x.fillStyle = THC[0]; x.fillRect(0, 0, c.width, c.height);
+  for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) { const v = m[y * N + xx]; if (!v) continue; x.fillStyle = THC[v] || '#fff'; x.fillRect(xx * k, y * k, k + 0.3, k + 0.3); if (v === BRICK && (xx + y) % 2) { x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(xx * k, y * k + k / 2, k, 1); } } }
 $('modes').onclick = (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; mode = b.dataset.mode; Hub.set('mode', mode); showMenu(); };
 $('stages').onclick = (e) => { const b = e.target.closest('[data-s]'); if (!b || b.disabled) return; pick = +b.dataset.s; Hub.set('pick', pick); showMenu(); };
 $('go').onclick = () => { $('go').blur(); newGame(pick); };
@@ -251,7 +256,7 @@ function gameOver() {
 const COL = { p0: '#f2c14e', p1: '#5cc49a', e: ['#a99be0', '#f29cb8', '#7cc4f0', '#8f97b5'] };
 function render() {
   const ctx = view.ctx;
-  ctx.fillStyle = '#2b2640'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = hudGrad || (hudGrad = (() => { const gr = ctx.createLinearGradient(0, 0, 0, HUD); gr.addColorStop(0, '#2d3a2f'); gr.addColorStop(1, '#1b241d'); return gr; })()); ctx.fillRect(0, 0, W, H);
   if (!g) return;
   // HUD
   ctx.fillStyle = '#fff'; ctx.font = '800 15px "Be Vietnam Pro",system-ui'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
@@ -261,14 +266,9 @@ function render() {
   const lives = players.map((p) => (players.length > 1 ? 'P' + (p.i + 1) + ' ' : '') + '❤' + Math.max(0, p.lives)).join('  ');
   ctx.fillText('🎯' + (20 - killed) + '  ' + lives + '  ' + score, W - 10, HUD / 2);
   ctx.save(); ctx.translate(0, HUD);
-  ctx.fillStyle = '#3a3454'; ctx.fillRect(0, 0, FIELD, FIELD);
-  // bản đồ (trừ bụi cây)
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const c = g[y * N + x], px = x * TS, py = y * TS;
-    if (c === BRICK) { ctx.fillStyle = '#d98b6a'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = '#b8694d'; ctx.fillRect(px, py + 7, TS, 2); ctx.fillRect(px, py + 15, TS, 1); ctx.fillRect(px + ((y % 2) ? 4 : 11), py, 2, 7); ctx.fillRect(px + ((y % 2) ? 11 : 4), py + 8, 2, 7); }
-    else if (c === STEEL) { ctx.fillStyle = '#c9cde0'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = '#eef0f8'; ctx.fillRect(px + 3, py + 3, 10, 10); ctx.fillStyle = '#9aa0bd'; ctx.fillRect(px + 5, py + 5, 6, 6); }
-    else if (c === WATER) { ctx.fillStyle = '#6cb6e8'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = '#a9daf7'; const o = Math.floor(tGlobal * 3 + x + y) % 2 * 4; ctx.fillRect(px + 2 + o, py + 4, 6, 2); ctx.fillRect(px + 8 - o, py + 11, 6, 2); }
-  }
+  // [w20 g1] nền + tường vẽ sẵn vào lớp đệm (chỉ vẽ lại khi bản đồ đổi: gạch vỡ, xẻng…) – mỗi khung hình chỉ dán 1 ảnh thay vì ~700 hình chữ nhật
+  ctx.drawImage(mapLayer(ctx), 0, 0, FIELD, FIELD);
+  for (let i = 0; i < waterCells.length; i++) { const q = waterCells[i], x = q % N, y = (q / N) | 0, px = x * TS, py = y * TS, o = Math.sin(tGlobal * 2.4 + x * 0.7 + y * 0.5); ctx.fillStyle = 'rgba(220,245,255,' + (0.35 + o * 0.2).toFixed(2) + ')'; ctx.fillRect(px + 2 + o * 2, py + 5, 6, 1.6); ctx.fillRect(px + 8 - o * 2, py + 11, 5, 1.6); }
   // căn cứ: viên ngọc
   const bx = BASE_POS.x * TS, by = BASE_POS.y * TS, broken = at(g, BASE_POS.x, BASE_POS.y) === 9;
   ctx.save(); ctx.translate(bx + 16, by + 17);
@@ -289,15 +289,15 @@ function render() {
     drawTank(ctx, e, c, 0, false, true);
   }
   // đạn
-  ctx.fillStyle = '#fff6d8';
-  for (const b of bullets) { ctx.beginPath(); ctx.arc(b.x + 3, b.y + 3, 3.2, 0, 7); ctx.fill(); }
+  for (const b of bullets) { ctx.fillStyle = 'rgba(255,214,120,.35)'; ctx.beginPath(); ctx.arc(b.x + 3, b.y + 3, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(b.x + 3, b.y + 3, 3.2, 0, 7); ctx.fill(); }
   // bụi cây phủ lên trên
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (g[y * N + x] === GRASS) {
-    const px = x * TS, py = y * TS; ctx.fillStyle = '#5fb381'; ctx.fillRect(px, py, TS, TS);
-    ctx.fillStyle = '#86d3a3'; ctx.beginPath(); ctx.arc(px + 5, py + 5, 4, 0, 7); ctx.arc(px + 12, py + 9, 4, 0, 7); ctx.arc(px + 5, py + 13, 3, 0, 7); ctx.fill();
-  }
+  ctx.drawImage(grassLayer, 0, 0, FIELD, FIELD);
   // nổ
-  for (const b of booms) { const k = b.t / (b.big ? 0.6 : 0.3), r = (b.big ? 26 : 10) * (0.4 + k); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd97a'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ff8a6a'; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.55, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  for (const b of booms) { const k = b.t / (b.big ? 0.6 : 0.3), r = (b.big ? 28 : 11) * (0.4 + k);
+    ctx.globalAlpha = Math.max(0, 1 - k); ctx.fillStyle = 'rgba(60,50,60,.5)'; ctx.beginPath(); ctx.arc(b.x, b.y - k * 8, r * 1.15, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd97a'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ff8a4a'; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.62, 0, 7); ctx.fill(); ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.28 * (1 - k), 0, 7); ctx.fill();
+    if (b.big) { ctx.strokeStyle = '#fff3c4'; ctx.lineWidth = 3 * (1 - k); ctx.beginPath(); ctx.arc(b.x, b.y, r * 1.6, 0, 7); ctx.stroke(); for (let j = 0; j < 8; j++) { const an = j * 0.785 + b.x, d = r * (0.8 + k * 1.4); ctx.fillStyle = j % 2 ? '#ffb347' : '#6b5a4a'; ctx.fillRect(b.x + Math.cos(an) * d - 1.5, b.y + Math.sin(an) * d - 1.5, 3, 3); } }
+    ctx.globalAlpha = 1; }
   if (freezeT > 0) { ctx.fillStyle = 'rgba(140,200,255,.08)'; ctx.fillRect(0, 0, FIELD, FIELD); }
   // lớp chữ
   const banner = (a, b) => { ctx.fillStyle = 'rgba(30,26,48,.78)'; ctx.fillRect(0, FIELD / 2 - 60, FIELD, 120); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 26px "Be Vietnam Pro",system-ui'; ctx.fillText(a, FIELD / 2, FIELD / 2 - 18); let fs = 15; do { ctx.font = '600 ' + fs + 'px "Be Vietnam Pro",system-ui'; fs--; } while (fs > 9 && ctx.measureText(b).width > FIELD - 24); ctx.fillText(b, FIELD / 2, FIELD / 2 + 20); };
@@ -306,7 +306,36 @@ function render() {
   if (state === 'won') { banner('🏆 ' + T('Hoàn thành chiến dịch!', 'Campaign complete!'), T('Điểm ', 'Score ') + score + ' · ' + T('Chạm hoặc nhấn Space để đánh tiếp màn vô tận', 'Tap or press Space to keep fighting')); }
   ctx.restore();
 }
+let hudGrad = null, mapC = null, mapK = 0, grassLayer = null; const mapPrev = new Uint8Array(N * N), waterCells = [];
+function mapLayer(ctx) {
+  const k = Math.min(3, Math.max(1, Math.ceil(ctx.getTransform().a))); let dirty = !mapC || k !== mapK;
+  if (!dirty) for (let i = 0; i < N * N; i++) if (g[i] !== mapPrev[i]) { dirty = true; break; }
+  if (!dirty) return mapC;
+  mapPrev.set(g); mapK = k; const S = FIELD * k;
+  if (!mapC) { mapC = document.createElement('canvas'); grassLayer = document.createElement('canvas'); }
+  mapC.width = mapC.height = grassLayer.width = grassLayer.height = S;
+  const m = mapC.getContext('2d'), gl = grassLayer.getContext('2d'); m.setTransform(k, 0, 0, k, 0, 0); gl.setTransform(k, 0, 0, k, 0, 0);
+  // đất: nền xỉn màu với vệt đất ngẫu nhiên cố định theo màn
+  let gr = m.createRadialGradient(FIELD / 2, FIELD / 2, 40, FIELD / 2, FIELD / 2, FIELD * 0.75); gr.addColorStop(0, '#4a5a44'); gr.addColorStop(1, '#2f3b2d'); m.fillStyle = gr; m.fillRect(0, 0, FIELD, FIELD);
+  let sd = 7 + stage * 13; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 90; i++) { m.fillStyle = rnd() < 0.5 ? 'rgba(255,255,230,.05)' : 'rgba(0,0,0,.08)'; m.beginPath(); m.ellipse(rnd() * FIELD, rnd() * FIELD, 4 + rnd() * 14, 2 + rnd() * 6, rnd() * 3, 0, 7); m.fill(); }
+  m.strokeStyle = 'rgba(255,255,255,.035)'; m.lineWidth = 1; m.beginPath(); for (let i = 0; i <= N; i += 2) { m.moveTo(i * TS, 0); m.lineTo(i * TS, FIELD); m.moveTo(0, i * TS); m.lineTo(FIELD, i * TS); } m.stroke();
+  // bóng đổ của tường
+  m.fillStyle = 'rgba(0,0,0,.32)'; waterCells.length = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const c = g[y * N + x]; if (c === BRICK || c === STEEL) m.fillRect(x * TS + 3, y * TS + 4, TS, TS); }
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const c = g[y * N + x], px = x * TS, py = y * TS;
+    if (c === BRICK) { m.fillStyle = '#c8714c'; m.fillRect(px, py, TS, TS); m.fillStyle = '#e39a72'; m.fillRect(px, py, TS, 2); m.fillRect(px, py + 8, TS, 1.5);
+      m.fillStyle = '#8e4a33'; m.fillRect(px, py + 6.5, TS, 1.5); m.fillRect(px, py + 14.5, TS, 1.5); const a = (y % 2) ? 4 : 11, b2 = (y % 2) ? 11 : 4; m.fillRect(px + a, py, 1.5, 7); m.fillRect(px + b2, py + 8, 1.5, 7); }
+    else if (c === STEEL) { gr = m.createLinearGradient(px, py, px + TS, py + TS); gr.addColorStop(0, '#eef1fa'); gr.addColorStop(1, '#8d94b0'); m.fillStyle = gr; m.fillRect(px, py, TS, TS); m.fillStyle = '#c3c8da'; m.fillRect(px + 2.5, py + 2.5, TS - 5, TS - 5); m.fillStyle = '#f7f8fc'; m.fillRect(px + 2.5, py + 2.5, TS - 5, 1.5); m.fillStyle = '#7d849f'; m.fillRect(px + 2.5, py + TS - 4, TS - 5, 1.5); m.fillStyle = '#6a7190'; for (const [rx, ry] of [[4, 4], [12, 4], [4, 12], [12, 12]]) { m.beginPath(); m.arc(px + rx, py + ry, 1.1, 0, 7); m.fill(); } }
+    else if (c === WATER) { waterCells.push(y * N + x); gr = m.createLinearGradient(px, py, px, py + TS); gr.addColorStop(0, '#4fa3dd'); gr.addColorStop(1, '#2f7fc0'); m.fillStyle = gr; m.fillRect(px, py, TS, TS); if (y > 0 && g[(y - 1) * N + x] !== WATER) { m.fillStyle = 'rgba(0,30,60,.35)'; m.fillRect(px, py, TS, 3); } }
+    else if (c === GRASS) { gl.fillStyle = 'rgba(20,60,30,.35)'; gl.beginPath(); gl.arc(px + 9, py + 10, 9, 0, 7); gl.fill(); gl.fillStyle = '#3f8f5a'; gl.beginPath(); gl.arc(px + 5, py + 6, 5.5, 0, 7); gl.arc(px + 12, py + 9, 5.5, 0, 7); gl.arc(px + 6, py + 13, 4.5, 0, 7); gl.fill(); gl.fillStyle = '#6cc48a'; gl.beginPath(); gl.arc(px + 4, py + 4.5, 2.4, 0, 7); gl.arc(px + 11, py + 7.5, 2.6, 0, 7); gl.arc(px + 5, py + 11.5, 2, 0, 7); gl.fill(); }
+  }
+  gr = m.createRadialGradient(FIELD / 2, FIELD / 2, FIELD * 0.42, FIELD / 2, FIELD / 2, FIELD * 0.74); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); m.fillStyle = gr; m.fillRect(0, 0, FIELD, FIELD);
+  return mapC;
+}
 function drawTank(ctx, t, color, star, shield, enemy) {
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.roundRect(t.x + 4, t.y + 6, 28, 28, 7); ctx.fill();
   ctx.save(); ctx.translate(t.x + 16, t.y + 16);
   ctx.rotate({ up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[t.dir]);
   // bánh xích
