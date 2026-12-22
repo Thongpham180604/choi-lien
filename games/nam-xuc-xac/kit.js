@@ -60,7 +60,7 @@ export function seg(list, cur, onPick) {
 // Hạt hiệu ứng (mảng tái sử dụng, không cấp phát mỗi khung): chấm, vệt sáng, chữ bay, vòng sóng
 export function particles(max = 360) {
   const ps = []; let n = 0;
-  const add = () => { if (n >= max) { ps.copyWithin(0, 1, n); n--; } let p = ps[n]; if (!p) p = ps[n] = {}; n++; p.s = null; p.ring = 0; p.streak = 0; return p; };
+  const add = () => { if (n >= max) { const o = ps[0]; ps.copyWithin(0, 1, n); ps[n - 1] = o; n--; } let p = ps[n]; if (!p) p = ps[n] = {}; n++; p.s = null; p.ring = 0; p.streak = 0; return p; };
   return {
     burst(x, y, c, k = 10, sp = 120, g = 300) { if (Hub.reducedMotion) k = Math.min(k, 3); for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, s = sp * (0.3 + Math.random()), p = add(); p.x = x; p.y = y; p.vx = Math.cos(a) * s; p.vy = Math.sin(a) * s - sp * 0.3; p.g = g; p.life = 0.5 + Math.random() * 0.4; p.t = 0; p.c = c; p.r = 2 + Math.random() * 2.5; p.streak = i % 3 === 0 ? 1 : 0; } },
     text(x, y, s, c, size = 15) { const p = add(); p.x = x; p.y = y; p.vx = 0; p.vy = -46; p.g = 40; p.life = 0.95; p.t = 0; p.c = c; p.s = s; p.r = size; },
