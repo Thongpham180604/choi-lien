@@ -10,7 +10,7 @@ const FX = []; // mẻ bánh vừa ra lò (chỉ để vẽ hiệu ứng xu bay 
 const cost = (i, lv, n) => { const b = P[i][3], r = 1.07 + i * 0.01; return b * Math.pow(r, lv) * (Math.pow(r, n) - 1) / (r - 1); };
 const maxBuy = (i, lv, coins) => { let n = 0; while (n < 1000 && cost(i, lv, n + 1) <= coins) n++; return n; };
 const speedMul = (lv) => Math.pow(2, MS.filter((m) => lv >= m).length);
-function mult(st, i) { let m = 1 + st.stars * 0.05; for (const k of st.ups) { const u = UPG[k]; if (u[0] === i || u[0] === -1) m *= u[1]; } return m; }
+function mult(st, i) { let m = (1 + st.stars * 0.05) * (st.fz > 0 ? 7 : 1); /* [w21] Giờ cao điểm ×7 */ for (const k of st.ups) { const u = UPG[k]; if (u[0] === i || u[0] === -1) m *= u[1]; } return m; }
 const timeOf = (st, i) => P[i][4] / speedMul(st.lv[i]);
 const rev = (st, i) => P[i][5] * st.lv[i] * mult(st, i);
 const income = (st) => P.reduce((a, p, i) => a + (st.mgr[i] && st.lv[i] ? rev(st, i) / timeOf(st, i) : 0), 0);
@@ -18,9 +18,11 @@ const starsFor = (st) => Math.floor(150 * Math.sqrt(st.life / 1e13));
 idle({
   W, H, wide: { top: 110, bot: 0 }, version: 1,
   init: () => ({ coins: 4, life: 0, lv: [1, 0, 0, 0, 0, 0, 0, 0], mgr: [0, 0, 0, 0, 0, 0, 0, 0], prog: [0, 0, 0, 0, 0, 0, 0, 0], run: [0, 0, 0, 0, 0, 0, 0, 0], ups: [], stars: 0, buy: 0, resets: 0 }),
-  tick(st, dt) { for (let i = 0; i < P.length; i++) { if (!st.lv[i] || (!st.run[i] && !st.mgr[i])) continue; const t = timeOf(st, i); st.prog[i] += dt;
+  tick(st, dt) { if (st.fz > 0) st.fz = Math.max(0, st.fz - dt); for (let i = 0; i < P.length; i++) { if (!st.lv[i] || (!st.run[i] && !st.mgr[i])) continue; const t = timeOf(st, i); st.prog[i] += dt;
     if (st.prog[i] >= t) { const n = st.mgr[i] ? Math.floor(st.prog[i] / t) : 1; const g = rev(st, i) * n; st.coins += g; st.life += g; if (FX.length < 16) FX.push([i, g]); st.prog[i] = st.mgr[i] ? st.prog[i] - n * t : 0; if (!st.mgr[i]) st.run[i] = 0; } } },
-  frame(dt, st, ui, api) { if (FX.length > 6) FX.splice(0, FX.length - 6); while (FX.length) { const [i, g] = FX.shift(); if (ui.tab !== 0) continue; const y = 112 + i * 55; api.P.text(34 + Math.random() * 12, y + 8, '+' + big(g), '#e0a526'); if (!st.mgr[i] || Math.random() < 0.25) api.P.burst(34, y + 26, '#f5c542', 5, 70, 160); } ui.coinPop = Math.max(0, (ui.coinPop || 0) - dt * 3); if (st.coins > (ui.lastCoins || 0) + 0.5) ui.coinPop = 1; ui.lastCoins = st.coins; },
+  frame(dt, st, ui, api) { // [w21] Khách VIP mang bánh vàng ghé tiệm mỗi 1–2 phút (chỉ khi đang xem): chạm trong 12 giây để nhận Giờ cao điểm ×7 hoặc túi xu lớn
+    ui.gn = (ui.gn ?? 40 + Math.random() * 30) - dt; if (ui.gn <= 0 && !ui.gp && ui.tab === 0) { ui.gp = { x: 60 + Math.random() * (W - 120), y: 150 + Math.random() * 330, t: 0 }; ui.gn = 70 + Math.random() * 60; Hub.sound.tone(1320, 0.08, 'triangle', 0.06); }
+    if (ui.gp) { ui.gp.t += dt; if (ui.gp.t > 12) ui.gp = null; } if (FX.length > 6) FX.splice(0, FX.length - 6); while (FX.length) { const [i, g] = FX.shift(); if (ui.tab !== 0) continue; const y = 112 + i * 55; api.P.text(34 + Math.random() * 12, y + 8, '+' + big(g), '#e0a526'); if (!st.mgr[i] || Math.random() < 0.25) api.P.burst(34, y + 26, '#f5c542', 5, 70, 160); } ui.coinPop = Math.max(0, (ui.coinPop || 0) - dt * 3); if (st.coins > (ui.lastCoins || 0) + 0.5) ui.coinPop = 1; ui.lastCoins = st.coins; },
   score: (st) => Math.min(1e15, st.life),
   offlineMsg: (st, secs, b) => (st.coins - b.coins > 0 ? T('Trong ', 'In ') + dur(secs) + T(' vắng mặt, thợ đã nướng được\n', ' away your bakers earned\n') + '🪙 ' + big(st.coins - b.coins) : ''),
   click(id, st, ui, api) {
@@ -35,6 +37,9 @@ idle({
     if (id === 'prestige') { const s = starsFor(st) - st.stars; if (s < 1) return; ui.confirm = true; return; }
     if (id === 'yes') { const s = starsFor(st); const keep = { stars: s, resets: st.resets + 1, life: st.life, buy: st.buy }; Object.assign(st, { coins: 4, lv: [1, 0, 0, 0, 0, 0, 0, 0], mgr: [0, 0, 0, 0, 0, 0, 0, 0], prog: [0, 0, 0, 0, 0, 0, 0, 0], run: [0, 0, 0, 0, 0, 0, 0, 0], ups: [] }, keep); ui.confirm = false; ui.tab = 0; Hub.sound.play('win'); Hub.unlock('fame'); api.save(); return; }
     if (id === 'no') { ui.confirm = false; return; }
+    if (id === 'gold' && ui.gp) { const g = ui.gp; ui.gp = null; st.golds = (st.golds || 0) + 1; if (st.golds >= 10) Hub.unlock('vip'); api.P.burst(g.x, g.y, '#f2c14e', 24, 180, 120);
+      if (Math.random() < 0.55 || !income(st)) { st.fz = (st.fz || 0) + 30; Hub.sound.play('record'); Hub.toast(T('🔥 Giờ cao điểm! Doanh thu ×7 trong 30 giây – nướng liên tục!', '🔥 Rush hour! Income ×7 for 30 s – keep baking!')); }
+      else { const v = Math.max(50, Math.min(income(st) * 900, st.coins * 0.25 + income(st) * 60)); st.coins += v; st.life += v; Hub.sound.play('coin'); Hub.toast(T('💰 Khách VIP boa ', '💰 VIP tip: ') + '🪙' + big(v)); } return; }
   },
   key(c, st, ui, api) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8'].indexOf(c); if (i >= 0 && ui.tab === 0) this.click('bake' + i, st, ui, api); if (c === 'KeyB') this.click('buymode', st, ui, api); },
   draw(ctx, st, ui, api) {
@@ -46,7 +51,7 @@ idle({
     tabs.forEach((l, i) => api.btn('tab' + i, 8 + i * 116, 72, 112, 34, l, { bg: ui.tab === i ? '#6c58bf' : '#ece6fb', fg: ui.tab === i ? '#fff' : '#6c58bf', size: 12.5 }));
     if (ui.tab === 0) {
       api.btn('buymode', W - 110, H - 44, 102, 34, T('Mua ×', 'Buy ×') + ['1', '10', 'Max'][st.buy], { bg: '#f2c14e', fg: '#352d5c', size: 12.5 });
-      text(ctx, T('Chạm bánh để nướng · thuê thợ để tự động', 'Tap a pastry to bake · hire a baker to automate'), 10, H - 22, 10.5, '#8a83a8', 'left', 700);
+      text(ctx, st.fz > 0 ? T('🔥 Giờ cao điểm ×7 · còn ', '🔥 Rush hour ×7 · ') + Math.ceil(st.fz) + 's' : T('Chạm bánh để nướng · thuê thợ để tự động', 'Tap a pastry to bake · hire a baker to automate'), 10, H - 22, st.fz > 0 ? 12.5 : 10.5, st.fz > 0 ? '#e8536f' : '#8a83a8', 'left', st.fz > 0 ? 900 : 700);
       for (let i = 0; i < P.length; i++) { const y = 112 + i * 55, p = P[i], lv = st.lv[i], unlocked = i === 0 || st.lv[i - 1] > 0;
         panel(ctx, 8, y, W - 16, 51, 12, unlocked ? '#fff' : 'rgba(255,255,255,.5)');
         if (!unlocked) { text(ctx, '🔒 ' + T(p[1], p[2]), 20, y + 31, 13, '#b5aed0', 'left', 800); continue; }
@@ -73,5 +78,9 @@ idle({
       api.btn('prestige', W / 2 - 100, 364, 200, 44, T('Mở tiệm mới ⭐', 'Reopen the shop ⭐'), { bg: gain > 0 ? '#f2c14e' : '#c9c3dd', fg: '#352d5c', disabled: gain < 1 });
       if (ui.confirm) { ctx.fillStyle = 'rgba(53,45,92,.5)'; ctx.fillRect(0, 0, W, H); panel(ctx, 30, 220, W - 60, 160, 18, '#fff'); text(ctx, T('Đổi lấy +', 'Trade for +') + gain + ' ⭐?', W / 2, 266, 18, '#352d5c', 'center', 900); text(ctx, T('Tiệm sẽ bắt đầu lại từ đầu.', 'The shop starts over.'), W / 2, 292, 12, '#655e85', 'center', 700);
         api.btn('no', 50, 318, 120, 42, T('Thôi', 'Cancel'), { bg: '#ece6fb', fg: '#6c58bf' }); api.btn('yes', W - 170, 318, 120, 42, T('Đồng ý', 'Confirm'), { bg: '#3fb47a' }); } }
+    if (ui.gp && ui.tab === 0) { const g = ui.gp, a = Math.min(1, g.t * 3, (12 - g.t) / 1.5), bob = Math.sin(ui.t * 4) * 5, pulse = 1 + Math.sin(ui.t * 8) * 0.08; ctx.globalAlpha = Math.max(0, a);
+      const rg = ctx.createRadialGradient(g.x, g.y + bob, 4, g.x, g.y + bob, 40); rg.addColorStop(0, 'rgba(255,214,90,.85)'); rg.addColorStop(1, 'rgba(255,214,90,0)'); ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(g.x, g.y + bob, 40, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(g.x, g.y + bob); ctx.scale(pulse, pulse); text(ctx, '🥐', 0, 12, 34, '#000', 'center', 400); ctx.restore(); text(ctx, T('Khách VIP!', 'VIP!'), g.x, g.y + bob + 36, 11, '#b8741a', 'center', 900); ctx.globalAlpha = 1;
+      api.btn('gold', g.x - 34, g.y + bob - 34, 68, 68, '', { hidden: true }); }
   }
 });
