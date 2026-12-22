@@ -197,11 +197,13 @@ function drawObs(c, o) {
 }
 function drawCarBody(c, L, Wd, col, mine, steer, flash) {
   // bánh xe
-  c.fillStyle = '#111';
-  for (const [x, y, f] of [[L * 0.3, -Wd / 2, 1], [L * 0.3, Wd / 2, 1], [-L * 0.3, -Wd / 2, 0], [-L * 0.3, Wd / 2, 0]]) { c.save(); c.translate(x, y); if (f) c.rotate(steer); c.fillRect(-0.36, -0.13, 0.72, 0.26); c.restore(); }
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.roundRect(-L / 2 + 0.1, -Wd / 2 + 0.15, L, Wd, 0.5); c.fill();
+  // w21: bóng đổ mềm 2 lớp dưới gầm
+  c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.roundRect(-L / 2 + 0.05, -Wd / 2 + 0.05, L + 0.35, Wd + 0.35, 0.75); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.roundRect(-L / 2 + 0.12, -Wd / 2 + 0.16, L, Wd, 0.5); c.fill();
+  for (const [x, y, f] of [[L * 0.3, -Wd / 2, 1], [L * 0.3, Wd / 2, 1], [-L * 0.3, -Wd / 2, 0], [-L * 0.3, Wd / 2, 0]]) { c.save(); c.translate(x, y); if (f) c.rotate(steer); c.fillStyle = '#141418'; c.beginPath(); c.roundRect(-0.38, -0.15, 0.76, 0.3, 0.1); c.fill(); c.fillStyle = '#7d828c'; c.fillRect(-0.14, -0.15, 0.28, 0.3); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-0.3, -0.15, 0.6, 0.06); c.restore(); }
   const g = c.createLinearGradient(0, -Wd / 2, 0, Wd / 2); g.addColorStop(0, shade(col, 0.25)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.25));
   c.fillStyle = g; c.beginPath(); c.roundRect(-L / 2, -Wd / 2, L, Wd, 0.55); c.fill();
+  c.strokeStyle = shade(col, -0.45); c.lineWidth = 0.07; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.05; c.beginPath(); c.roundRect(-L / 2 + 0.12, -Wd / 2 + 0.1, L - 0.24, Wd - 0.2, 0.45); c.stroke();
   // kính & mui
   c.fillStyle = 'rgba(20,30,50,.85)'; c.beginPath(); c.roundRect(L * 0.05, -Wd * 0.4, L * 0.2, Wd * 0.8, 0.15); c.fill(); c.beginPath(); c.roundRect(-L * 0.36, -Wd * 0.38, L * 0.13, Wd * 0.76, 0.12); c.fill();
   c.fillStyle = shade(col, 0.12); c.beginPath(); c.roundRect(-L * 0.23, -Wd * 0.4, L * 0.28, Wd * 0.8, 0.12); c.fill();

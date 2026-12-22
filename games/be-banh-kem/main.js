@@ -25,6 +25,9 @@ function drawBg(c, S, t, v, th) {
   if (id === 'kitchen') {
     c.fillStyle = th.tile; for (let k = -1; k < VW / 80 + 2; k++) for (let r = 0; r < VH / 80 + 1; r++) if ((k + r + Math.floor(px / 80)) % 2) c.fillRect(k * 80 - (px % 80), r * 80, 80, 80);
     for (let k = -1; k < 4; k++) { const x = k * 620 - (px % 620) + 120; c.fillStyle = '#fff'; rr(c, x, 110, 260, 200, 18); c.fill(); c.fillStyle = '#9fdcff'; rr(c, x + 14, 124, 108, 172, 10); c.fill(); rr(c, x + 138, 124, 108, 172, 10); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; c.beginPath(); c.moveTo(x + 30, 290); c.lineTo(x + 90, 130); c.lineTo(x + 110, 130); c.lineTo(x + 50, 290); c.fill();
+      // w21: kệ gia vị với lọ/bột màu
+      const sx = x + 300; c.fillStyle = '#c89464'; rr(c, sx, 330, 270, 14, 4); c.fill(); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(sx + 6, 344, 258, 6);
+      for (let q = 0; q < 5; q++) { const jx = sx + 16 + q * 52, jh = 34 + (q * 13) % 20, jc = ['#ff9aa8', '#ffd166', '#9fe0b0', '#b9a2ff', '#ffb27a'][q]; c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, jx, 330 - jh, 38, jh, 8); c.fill(); c.fillStyle = jc; rr(c, jx + 4, 330 - jh * 0.62, 30, jh * 0.62 - 4, 6); c.fill(); c.fillStyle = '#8a5a3a'; rr(c, jx + 4, 324 - jh, 30, 8, 3); c.fill(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(jx + 7, 336 - jh, 4, jh - 12); }
       const hx = x + 400; for (let q = 0; q < 3; q++) { c.strokeStyle = '#8a8f9c'; c.lineWidth = 3; c.beginPath(); c.moveTo(hx + q * 60, 60); c.lineTo(hx + q * 60, 150 + q * 10); c.stroke(); c.fillStyle = q === 1 ? '#e05a47' : '#4a4f5e'; c.beginPath(); c.arc(hx + q * 60, 180 + q * 10, 28 - q * 3, 0, TAU); c.fill(); c.fillRect(hx + q * 60 - 4, 150 + q * 10, 8, 14); } }
   } else if (id === 'garden') {
     c.fillStyle = 'rgba(255,255,255,.85)'; for (let k = 0; k < 6; k++) { const x = ((k * 420 - v.x * 0.1 + t * 10) % 2400 + 2400) % 2400 - 300, y = 90 + (k % 3) * 50; c.beginPath(); c.arc(x, y, 36, 0, TAU); c.arc(x + 44, y - 16, 46, 0, TAU); c.arc(x + 92, y, 34, 0, TAU); c.fill(); }
@@ -43,11 +46,12 @@ function drawBg(c, S, t, v, th) {
 function platform(c, v, p, th, id, t) {
   const x0 = X(v, p.x0), x1 = X(v, p.x1), y = Y(v, p.y); if (x1 < -50 || x0 > VW + 50) return;
   c.fillStyle = th.body; c.fillRect(x0, y, x1 - x0, VH - y + 10);
-  if (id === 'kitchen') { c.fillStyle = th.body2; for (let x = x0 + 10; x < x1 - 60; x += 110) { rr(c, x, y + 46, 96, 150, 8); c.fill(); } c.fillStyle = '#e8c48a'; for (let x = x0 + 10; x < x1 - 60; x += 110) { rr(c, x + 40, y + 56, 16, 6, 3); c.fill(); } }
+  if (id === 'kitchen') { c.fillStyle = th.body2; for (let x = x0 + 10; x < x1 - 60; x += 110) { rr(c, x, y + 46, 96, 150, 8); c.fill(); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 2; rr(c, x + 8, y + 54, 80, 134, 5); c.stroke(); } c.fillStyle = '#e8c48a'; for (let x = x0 + 10; x < x1 - 60; x += 110) { rr(c, x + 40, y + 56, 16, 6, 3); c.fill(); } }
   else if (id === 'garden') { c.fillStyle = th.body2; for (let k = 0; k < (x1 - x0) / 60; k++) { c.beginPath(); c.arc(x0 + 30 + k * 60, y + 80 + (k % 3) * 30, 9, 0, TAU); c.fill(); } }
   else if (id === 'factory') { c.fillStyle = th.body2; for (let x = x0; x < x1; x += 80) c.fillRect(x, y + 30, 4, VH); c.fillStyle = 'rgba(0,0,0,.25)'; for (let x = x0 + 20; x < x1; x += 80) { c.beginPath(); c.arc(x, y + 50, 4, 0, TAU); c.fill(); } }
   else { c.fillStyle = th.body2; for (let yy = y + 40; yy < VH; yy += 40) for (let x = x0 + ((yy / 40) % 2) * 30; x < x1; x += 60) c.fillRect(x, yy, 56, 36); }
-  c.fillStyle = th.top2; c.fillRect(x0, y, x1 - x0, 30); c.fillStyle = th.top; c.fillRect(x0, y, x1 - x0, 20);
+  c.fillStyle = th.top2; c.fillRect(x0, y, x1 - x0, 30); { const tg = c.createLinearGradient(0, y, 0, y + 20); tg.addColorStop(0, shade(th.top, 0.12)); tg.addColorStop(1, th.top); c.fillStyle = tg; } c.fillRect(x0, y, x1 - x0, 20);
+  c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x0, y, x1 - x0, 3); c.fillStyle = 'rgba(0,0,0,.22)'; c.fillRect(x0, y, 4, VH - y + 10); c.fillRect(x1 - 4, y, 4, VH - y + 10); // w21: viền sáng/tối cho khối có chiều sâu
   if (id === 'kitchen') { c.fillStyle = 'rgba(0,0,0,.06)'; for (let x = x0; x < x1; x += 40) c.fillRect(x, y, 20, 20); }
   if (id === 'garden') { c.fillStyle = th.top; for (let x = x0; x < x1; x += 14) { c.beginPath(); c.moveTo(x, y + 2); c.lineTo(x + 7, y - 10 - ((x * 7) % 6)); c.lineTo(x + 14, y + 2); c.fill(); } }
   if (id === 'roof') { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x0, y, x1 - x0, 5); }
