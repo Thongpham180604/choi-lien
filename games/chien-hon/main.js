@@ -2,6 +2,7 @@
 import { Battle, fighter, rng, hitbox, hurtbox, GUN_MUL } from './logic.js';
 import { WEAPONS, SKILLS, SKILL, WEAPON, MAPS, MAP, CAMPAIGN, DIFF, COLORS, BEASTS, REGIONS } from './data.js';
 import { Scene } from './scene.js';
+import { vfxIdle } from './vfx.js';
 import { rgba, LOOKS, drawHuman, drawBeast, visOf, stepPose } from './paint.js';
 import { J as PJ, solve as pSolve } from './pose.js';
 import { Input, Touch, bindTouch, touchLayout } from './input.js';
@@ -13,6 +14,7 @@ import * as RU from './rules.js';
 import { MUI } from './modeui.js';
 import * as XP from './exp.js'; // Viễn Chinh
 import { drop as gearDrop, SETS as GSETS } from './gear.js'; // trang bị rơi
+import { closeOv as gearClose } from './gearui.js';
 import { UI, drawFoot, drawTouchGlyph, mvName } from './ui.js';
 import { iconCanvas, iconOfSkill, deEmoji, svgIcon, drawIcon } from './icons.js';
 // Phiêu lưu (adv.js + advart.js ~130 KB) và Hướng dẫn (~32 KB) không cần cho menu → nạp sau (import động), tải sẵn lúc rảnh sau khi menu hiện
@@ -30,7 +32,10 @@ let VW = 960, VH = 540, SC = 1, DPR = 1, resK = 1, drawn = false;
 const scene = new Scene();
 // đồ họa: tự động (gợi ý thiết bị → bậc khởi đầu, tụt khung → hạ dần, dư sức → nâng thận trọng) / cao / thấp; S.opt.quality giữ 0|1 cho mã cũ
 const gfxMode = () => S.opt.gfx || (S.opt.quality === 0 ? 'low' : 'auto');
-const weakDev = () => (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3;
+// (đợt 20) Safari iOS/iPadOS báo số nhân bị kẹp (2–4) để chống lấy dấu vân tay → trước đây mọi iPhone/iPad bị coi là máy yếu: vào trận ở bậc
+// thấp nhất (tắt hiệu ứng, ~1,1× điểm ảnh → mờ) rồi mới nâng dần. Máy Apple chạy được trò này đều đủ mạnh → khởi đầu như điện thoại thường.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const weakDev = () => !IOS && ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3);
 const PHONE = !!Hub.isTouch && Math.min(screen.width || 1e4, screen.height || 1e4) <= 600;
 // thang chất lượng: [hiệu ứng 0|1, hệ số độ phân giải]. Tự động đi hết thang; Cao chỉ hạ độ phân giải; Thấp luôn tắt hiệu ứng
 const LADDER = { auto: [[1, 1], [1, 0.85], [1, 0.72], [0, 0.72], [0, 0.6], [0, 0.5]], high: [[1, 1], [1, 0.85], [1, 0.72], [1, 0.6]], low: [[0, 1], [0, 0.85], [0, 0.72], [0, 0.6], [0, 0.5]] };
@@ -123,7 +128,7 @@ export const API = {
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); return b; }
 function startMode(kind, cfg) {
-  UI.hide(); MUI.closeOv(); XP.closeOv(); hudReset(); if (Tut) Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
+  UI.hide(); MUI.closeOv(); XP.closeOv(); gearClose(); hudReset(); if (Tut) Tut.close(); Input.active = true; Touch.on = Hub.isTouch || Touch.on;
   G = { kind, cfg, round: 1, wins: [0, 0], phase: 'intro', phaseT: 0, wave: 0, stats: { dealt: 0, taken: 0, combo: 0, parries: 0, kills: 0 }, t0: performance.now() };
   layoutTouch(kind === 'duo' ? 2 : 1); if (rotCheck) setTimeout(rotCheck, 0); // hiện gợi ý xoay ngay khi vào trận (không đợi nhịp 250 ms)
   if (kind === 'adv') { G.adv = new Adventure(API, scene); G.adv.enter(cfg.region != null ? cfg.region : (S.adv && S.adv.region) || 0); G.b = G.adv.b; G.p1 = G.adv.p; G.phase = 'fight'; music(true, { bpm: 112, key: 1, map: G.b.map && G.b.map.id }); Hub.started(); return; }
@@ -275,7 +280,7 @@ function nextWave() {
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#e8dcc0', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  labBar(false); MUI.closeOv(); XP.closeOv(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
+  labBar(false); MUI.closeOv(); XP.closeOv(); gearClose(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
 }
 // ---------- xếp hạng: bỏ trận = thua ----------
 const rankLive = () => !!G && G.kind === 'rank' && G.phase !== 'end';
@@ -1036,9 +1041,11 @@ requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout
 // tải sẵn mô-đun nạp sau khi máy rảnh (bấm vào Phiêu lưu / Hướng dẫn là vào ngay)
 // tải tệp ngay (ưu tiên thấp, chưa biên dịch) để service worker lưu lại: mở game vài giây rồi mất mạng vẫn vào được Phiêu lưu / Hướng dẫn
 requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.js']) fetch(f, { priority: 'low' }).catch(() => {}); });
-setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
+setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); vfxIdle(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
-window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; }, run(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n && G; i++) update(STEP); }, get pf() { return PF; }, set pf(v) { PF = v && Object.assign(v, { up: 0, rn: 0, steps: 0, draws: 0, frames: 0 }); } };
+window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; }, run(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n && G; i++) update(STEP); }, // đo đồng bộ (công cụ kiểm thử): n khung logic+vẽ liền nhau, trả ms/khung của từng phần (lấy min nhiều lô để bớt nhiễu máy)
+  bench(n) { const r = { up: 0, rn: 0, hud: 0 }; for (let i = 0; i < n && G; i++) { let t = performance.now(); update(STEP); update(STEP); r.up += performance.now() - t; t = performance.now(); render(0, 1 / 60); r.rn += performance.now() - t; } ctx.getImageData(0, 0, 1, 1); for (const k in r) r[k] /= n; return r; },
+  get pf() { return PF; }, set pf(v) { PF = v && Object.assign(v, { up: 0, rn: 0, steps: 0, draws: 0, frames: 0 }); } };
 
 // ---------- toàn màn hình + gợi ý xoay ngang ----------
 (function () {

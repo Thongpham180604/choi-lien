@@ -928,8 +928,8 @@ function gshop(kind, build, parent) { const list = build(), out = [], seen = new
     out.push({ icon: x.icon, it: x.it, name: nm + ' · ' + rows.length + T(' bản', ' versions'), desc: (kind === 'w' ? wStats(x.it) : kind === 's' ? sStats(x.it) : '') + '<br>' + vdots(rows.map((y) => y.it)) + '<br>' + T('Đã có ', 'Owned ') + nOwn + '/' + rows.length, label: T('Xem ▸', 'View ▸'), can: true, open: () => { const P = parent(); shop({ title: P.title + ' · ' + nm, note: P.note, items: () => build().filter((y) => y.it && gkey(kind, y.it) === k), close: () => shop(P) }); } }); }
   return out; }
 export { esc, icon, regionName, wStats, sStats, statTxt, inspTxt, gshop };
-modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb });
-const XCTX = { show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, validLoad, result: (r) => result(r), gearName }; gearInit(XCTX); expInit(XCTX); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
+modesInit({ show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, mthImg, mapThumb });
+const XCTX = { show, hdr, esc, coin, gl, L, loadChip, handlers, setup, loadout, weaponThumb, validLoad, result: (r) => result(r), gearName, mthImg, mapThumb }; gearInit(XCTX); expInit(XCTX); // modeui.js thay màn Chiến dịch / Đấu trùm / Xếp hạng, thêm Thử thách
 
 // ---------- điều hướng menu bằng phím mũi tên / tay cầm (W14) ----------
 // Mũi tên: chuyển tiêu điểm theo không gian (phần tử gần nhất theo hướng); Enter/Space/A: bấm; Esc/Backspace/B: lùi một màn; Q/E, [ ], LB/RB: đổi thẻ (tab).

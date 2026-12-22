@@ -24,6 +24,12 @@ function paintPx(w, h, fn) { const c = mk(w, h), x = c.getContext('2d'), im = x.
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { fn(i, j, o); const k = (j * w + i) * 4; d[k] = o[0]; d[k + 1] = o[1]; d[k + 2] = o[2]; d[k + 3] = o[3]; }
   x.putImageData(im, 0, 0); return c; }
 
+// (perf đợt 20) ảnh "hình dạng × màu": độ phủ a và độ ngả trắng wh không phụ thuộc màu → tính 1 lần (Float32), mỗi màu mới chỉ còn
+// một vòng trộn rẻ (trước: mỗi màu mới chạy lại exp/pow cho 9 nghìn điểm ảnh → khựng 5–20 ms giữa trận khi màu đòn đánh mới xuất hiện)
+const SHP = new Map();
+function tintPx(sk, w, h, field, col) { let F = SHP.get(sk); if (!F) { const A = new Float32Array(w * h), Wh = new Float32Array(w * h), o = [0, 0];
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { field(i, j, o); A[j * w + i] = o[0]; Wh[j * w + i] = o[1]; } SHP.set(sk, F = { A, Wh }); }
+  const [r, g, b] = hex(col), A = F.A, Wh = F.Wh; return paintPx(w, h, (i, j, o) => { const k = j * w + i, wh = Wh[k]; o[0] = r + (255 - r) * wh; o[1] = g + (255 - g) * wh; o[2] = b + (255 - b) * wh; o[3] = A[k] * 255; }); }
 // ---------- quầng sáng mềm (Gauss): lõi không cháy trắng, đuôi dài mờ ----------
 export const bloomS = (col) => cache('bl' + col, () => { const c = mk(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32), [r, gg, b] = hex(col);
   for (let i = 0; i <= 12; i++) { const t = i / 12, a = 0.78 * Math.exp(-t * t * 9) + 0.22 * Math.exp(-t * t * 2.6) * (1 - t); g.addColorStop(t, 'rgba(' + r + ',' + gg + ',' + b + ',' + (t >= 1 ? 0 : a).toFixed(3) + ')'); }
@@ -139,8 +145,8 @@ export const ghostBladeS = (col) => cache('gb' + col, () => { const W = 32, H = 
   x.strokeStyle = 'rgba(20,20,28,0.6)'; x.beginPath(); x.moveTo(20.8, 35); x.lineTo(20.3, 132); x.lineTo(16, 156); x.stroke(); return cv; });
 
 // ---------- vệt thon mềm (đầu sáng bên phải), mặt cắt Gauss ----------
-export const streakS = (col) => cache('st' + col, () => { const [r, g, b] = hex(col); return paintPx(128, 16, (i, j, o) => { const u = i / 127, w = (j + 0.5) / 16 * 2 - 1, al = Math.pow(u, 1.8) * Math.min(1, (1 - u) * 14 + 0.2), a = al * Math.exp(-w * w * 7), core = Math.exp(-w * w * 40) * Math.pow(u, 3) * 0.6;
-  o[0] = mix(r, 255, core); o[1] = mix(g, 255, core); o[2] = mix(b, 255, core); o[3] = Math.min(1, a) * 255; }); });
+export const streakS = (col) => cache('st' + col, () => tintPx('st', 128, 16, (i, j, o) => { const u = i / 127, w = (j + 0.5) / 16 * 2 - 1, al = Math.pow(u, 1.8) * Math.min(1, (1 - u) * 14 + 0.2), a = al * Math.exp(-w * w * 7), core = Math.exp(-w * w * 40) * Math.pow(u, 3) * 0.6;
+  o[0] = Math.min(1, a); o[1] = core; }, col));
 // mặt cắt dải chưởng (theo trục y): Gauss, lõi ngả trắng có chừng mực
 export const beamS = (col) => cache('bm' + col, () => { const [r, g, b] = hex(col); return paintPx(4, 64, (i, j, o) => { const w = (j + 0.5) / 64 * 2 - 1, a = 0.85 * Math.exp(-w * w * 5.5), core = Math.exp(-w * w * 26) * 0.7;
   o[0] = mix(r, 255, core); o[1] = mix(g, 255, core); o[2] = mix(b, 255, core); o[3] = Math.min(1, a + core * 0.2) * 255; }); });
@@ -179,6 +185,11 @@ export function toneC(c) { let v = TONE.get(c); if (v) return v; const [r, g, b]
 // vẽ sẵn các ảnh nặng (gọi khi nạp bản đồ) để trận không khựng lần đầu dùng
 export function vfxWarm(dust) { for (let v = 0; v < 4; v++) { smokeS('#3a3034', v); smokeS(dust, v); smokeS('#c8c0c8', v); } for (let k = 0; k < 3; k++) for (let v = 0; v < 4; v++) fireBallS(k, v); bloomS('#ffe6b8'); bloomS('#ffc070'); ringS('#fff4dc'); }
 // ảnh của các chiêu đang mang (gọi đầu trận): tường đất, kiếm hồn, hào quang vàng – vẽ sẵn để lần dùng đầu không khựng
+// (perf đợt 20) lúc rảnh ở menu: dựng trước các mặt nạ nhiễu dùng chung (khói 4 biến thể, vành sóng, sao loé, vệt, đốm lửa) – mỗi lần
+// rảnh một món → trận đầu tiên không còn khựng 20–60 ms khi cú đánh/khói đầu tiên xuất hiện
+export function vfxIdle() { const R = window.requestIdleCallback; if (!R) return; const J = [() => ringS('#fff4dc'), () => starS('#ffe8c0'), () => streakS('#fff4e0'), () => bloomS('#ffe6b8')];
+  for (let v = 0; v < 4; v++) J.push(() => smokeS('#3a3034', v)); for (let k = 0; k < 3; k++) for (let v = 0; v < 4; v++) J.push(() => fireBallS(k, v));
+  const step = (d) => { let n = 0; while (J.length && (!n++ || d.timeRemaining() > 8)) { try { J.shift()(); } catch (e) { /* bỏ qua */ } } if (J.length) R(step, { timeout: 1500 }); }; R(step, { timeout: 1500 }); }
 export function vfxWarmSk(ids) { for (const id of ids || []) { const b = String(id).replace(/_max$/, ''); if (b === 'wall') for (let v = 0; v < 2; v++) slabS('#8a6a44', v); if (b === 'blades') { ghostBladeS('#dfe6f2'); streakS('#cfe0ff'); } if (b === 'gold') { bloomS('#e0a45c'); streakS('#e8a440'); streakS('#fff0d0'); bloomS('#e8a848'); } } }
 
 // ==================== Dải chưởng có cấu trúc (đợt 11) ====================
@@ -214,9 +225,9 @@ export const scorchS = (v) => cache('sc' + (v & 1), () => paintPx(256, 32, (i, j
 export const emberLineS = (col) => cache('el' + col, () => { const [r, g, b] = hex(col); return paintPx(256, 16, (i, j, o) => { const u = i / 256 * 2 - 1, y = (j + 0.5) / 16 * 2 - 1, n = fbm(i / 256 * 16, j / 16 * 2, 733, 3), sp = Math.pow(Math.max(0, n - 0.48) * 2.6, 2);
   const a = sp * Math.exp(-y * y * 5) * (1 - sst(0.5, 1, Math.abs(u))); o[0] = mix(r, 255, sp * 0.4); o[1] = mix(g, 230, sp * 0.3); o[2] = b; o[3] = Math.min(1, a) * 255; }); });
 // tia lửa va kiếm (hình sao 4 cánh dài/ngắn, lõi trắng, chân màu): dùng cho va kiếm / gạt / đỡ hoàn hảo
-export const starS = (col) => cache('sr' + col, () => { const [r, g, b] = hex(col); return paintPx(96, 96, (i, j, o) => { const u = (i + 0.5) / 96 * 2 - 1, w = (j + 0.5) / 96 * 2 - 1, au = Math.abs(u), aw = Math.abs(w);
+export const starS = (col) => cache('sr' + col, () => tintPx('sr', 96, 96, (i, j, o) => { const u = (i + 0.5) / 96 * 2 - 1, w = (j + 0.5) / 96 * 2 - 1, au = Math.abs(u), aw = Math.abs(w);
   const sx = Math.exp(-aw * aw * 900) * Math.pow(1 - Math.min(1, au), 2.2), sy = Math.exp(-au * au * 900) * Math.pow(1 - Math.min(1, aw), 2.2) * 0.75, d = Math.hypot(u, w), c = Math.exp(-d * d * 60), h = Math.exp(-d * d * 9) * 0.35;
-  const a = Math.min(1, sx + sy + c + h), wh = Math.min(1, c * 1.4 + (sx + sy) * 0.6); o[0] = mix(r, 255, wh); o[1] = mix(g, 255, wh); o[2] = mix(b, 255, wh); o[3] = a * 255; }); });
+  o[0] = Math.min(1, sx + sy + c + h); o[1] = Math.min(1, c * 1.4 + (sx + sy) * 0.6); }, col));
 // giọt mưa bắn (vệt ngắn thon, sáng lạnh) – vẽ xoay theo vận tốc
 export const dropS = () => cache('dr', () => paintPx(16, 4, (i, j, o) => { const u = i / 15, y = (j + 0.5) / 4 * 2 - 1, a = Math.pow(u, 1.5) * Math.exp(-y * y * 3); o[0] = 225; o[1] = 236; o[2] = 248; o[3] = a * 255; }));
 

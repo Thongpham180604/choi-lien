@@ -32,7 +32,7 @@ export function armory(o) {
   if (!G.gift) starter(); if (gifted) { gifted = 0; Hub.toast && Hub.toast(T('Quà nhập môn: 3 món trang bị + 20 Hồn thạch', 'Starter gift: 3 pieces of gear + 20 soul shards'), 3200); }
   const Lo = validLoad(S.loadP, true), tot = gearTotal(Lo), act = activeItems(Lo), actU = new Set(act.map((x) => x.u)), cnt = setCounts(act);
   const slots = GSLOTS.map(([s, vi, en]) => { const it = G.eq[s] && byU(G.eq[s]), on = it && actU.has(it.u);
-    return `<button class="gslot ${it ? 'has' : ''} ${it && !on ? 'off' : ''}" data-g="${it ? 'item' : 'filt'}" data-v="${it ? it.u : s}" ${it ? `style="--c:${RARS[it.r].c}"` : ''}><span class="gcv">${it ? gearIcon(it) : `<span class="gic emp">${s === 'wpn' ? sg('anvil') : s === 'ring' ? sg('gem') : svgIcon(GI[s])}</span>`}</span><span class="gt"><small>${T(vi, en)}</small><b>${it ? gearName(it) : T('Trống', 'Empty')}</b>${it ? `<em>${on ? T('Lực ', 'Pow ') + itemPower(it) : T('Không dùng – đổi bộ đồ', 'Inactive – loadout changed')}</em>` : `<em>${T('Chạm để chọn', 'Tap to choose')}</em>`}</span></button>`; }).join('');
+    return `<button class="gslot ${it ? 'has' : ''} ${it && !on ? 'off' : ''}" data-g="${it ? 'item' : 'filt'}" data-v="${it ? it.u : s}" ${it ? `style="--c:${RARS[it.r].c}" data-r="${it.r}"` : ''}><span class="gcv">${it ? gearIcon(it) : `<span class="gic emp">${s === 'wpn' ? sg('anvil') : s === 'ring' ? sg('gem') : svgIcon(GI[s])}</span>`}</span><span class="gt"><small>${T(vi, en)}</small><b>${it ? gearName(it) : T('Trống', 'Empty')}</b>${it ? `<em>${on ? T('Lực ', 'Pow ') + itemPower(it) : T('Không dùng – đổi bộ đồ', 'Inactive – loadout changed')}</em>` : `<em>${T('Chạm để chọn', 'Tap to choose')}</em>`}</span></button>`; }).join('');
   const stats = Object.keys(STAT).filter((k) => tot[k]).map((k) => statLine(k, tot[k])).join('') || `<li><span>${T('Chưa có chỉ số', 'No bonuses yet')}</span></li>`;
   const sets = SETS.filter((X) => cnt[X.id]).map((X) => `<div class="gset" style="--c:${X.c}"><b>${esc(L(X))} · ${cnt[X.id]}/4</b><small class="${cnt[X.id] >= 2 ? 'on' : ''}">2: ${fmtSt(X.b2)}</small><small class="${cnt[X.id] >= 4 ? 'on' : ''}">4: ${fmtSt(X.b4)}</small></div>`).join('');
   const el = C.show(C.hdr(T('Bảo khố', 'Armory') + ' · ' + T('Trang bị Chiến dịch, Viễn chinh, Xếp hạng', 'Gear for Campaign, Expedition, Ranked'), 'gback').replace('</header>', `<span class="gsh" title="${T('Hồn thạch', 'Soul shards')}">${sg('gem')}${G.sh.toLocaleString()}</span></header>`) + `
@@ -52,7 +52,7 @@ function grid() {
   const G = GS(), eqd = new Set(Object.values(G.eq)); let list = G.inv.filter((x) => fSlot === 'all' || x.s === fSlot);
   list = list.map((it, i) => ({ it, p: itemPower(it), i: G.inv.indexOf(it) })).sort((a, b) => fSort === 'rar' ? b.it.r - a.it.r || b.p - a.p : fSort === 'new' ? b.i - a.i : b.p - a.p);
   if (!list.length) return `<p class="gempty">${T('Chưa có trang bị ở ô này.', 'No gear for this slot yet.')}</p>`;
-  return list.map(({ it, p }) => `<button class="gcard ${eqd.has(it.u) ? 'eq' : ''}" data-g="item" data-v="${it.u}" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span class="gt"><b>${gearName(it)}</b><small>${slotName(it.s)} · ${esc(L(RARS[it.r]))}${it.set ? ` · <i style="color:${SET[it.set].c}">${esc(L(SET[it.set]))}</i>` : ''}</small><em>${T('Lực ', 'Pow ')}${p}</em></span>${eqd.has(it.u) ? `<i class="gbadge">${sg('check')}</i>` : ''}${it.lk ? `<i class="glk">${sg('lock')}</i>` : ''}${it.nw ? '<i class="gnew"></i>' : ''}</button>`).join('');
+  return list.map(({ it, p }) => `<button class="gcard ${eqd.has(it.u) ? 'eq' : ''}" data-g="item" data-v="${it.u}" data-r="${it.r}" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span class="gt"><b>${gearName(it)}</b><small>${slotName(it.s)} · ${esc(L(RARS[it.r]))}${it.set ? ` · <i style="color:${SET[it.set].c}">${esc(L(SET[it.set]))}</i>` : ''}</small><em>${T('Lực ', 'Pow ')}${p}</em></span>${eqd.has(it.u) ? `<i class="gbadge">${sg('check')}</i>` : ''}${it.lk ? `<i class="glk">${sg('lock')}</i>` : ''}${it.nw ? '<i class="gnew"></i>' : ''}</button>`).join('');
 }
 function onClick(e) {
   const a = e.target.closest('[data-g]'); if (!a) return; e.stopPropagation(); sfx('ui'); const v = a.dataset.v, k = a.dataset.g;
@@ -111,7 +111,7 @@ export function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; } }
 export const gearOpen = () => !!ovEl;
 // ô phần thưởng trong màn kết quả
 export function lootHTML(items) {
-  return (items || []).filter(Boolean).map((it) => `<div class="reward gloot" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span><small>${esc(L(RARS[it.r]))} · ${slotName(it.s)}${it.set ? ' · ' + esc(L(SET[it.set])) : ''}</small><b>${gearName(it)}</b></span></div>`).join('');
+  return (items || []).filter(Boolean).map((it) => `<div class="reward gloot" data-r="${it.r}" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span><small>${esc(L(RARS[it.r]))} · ${slotName(it.s)}${it.set ? ' · ' + esc(L(SET[it.set])) : ''}</small><b>${gearName(it)}</b></span></div>`).join('');
 }
 export const gearBadge = () => { try { return newCount(); } catch (e) { return 0; } };
 
@@ -149,6 +149,21 @@ function css() {
 .reward.gloot{border-color:color-mix(in srgb,var(--c) 55%,transparent)!important;background:color-mix(in srgb,var(--c) 9%,rgba(14,12,10,.9))!important}.reward.gloot b{color:var(--c)}.reward.gloot .gcv{width:46px;height:40px}.reward.gloot .gic{width:34px;height:34px}.reward.gloot .gring{width:34px;height:34px}
 @container vp (max-width:820px){.garm{grid-template-columns:1fr}.gd-cols{grid-template-columns:1fr}.ggrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 @container vp (max-height:500px){.garm{grid-template-columns:1fr}.gslots{grid-template-columns:repeat(3,minmax(0,1fr))}.gstats{grid-template-columns:repeat(2,minmax(0,1fr))}.gslot,.gcard{min-height:60px;padding:6px 8px}.gpow b{font-size:1.4rem}.gdet{padding:12px 14px}.gd-hd h2{font-size:1.2rem}.gcv.big{width:72px;height:56px}}
+/* đợt 20: khung đồ theo độ hiếm – quầng màu sau biểu tượng, ánh kính trên mép, viền đậm dần theo bậc; Sử thi/Huyền thoại có vệt sáng lướt */
+.gcard,.gslot.has{overflow:hidden;background:radial-gradient(90% 160% at 0% 50%,color-mix(in srgb,var(--c) 16%,transparent),transparent 62%),linear-gradient(180deg,rgba(255,250,240,.05),rgba(12,11,10,.92) 55%);box-shadow:inset 0 1px 0 rgba(255,250,240,.07),0 3px 10px rgba(0,0,0,.32)}
+.gcard .gcv,.gslot.has .gcv{position:relative}.gcard .gcv::before,.gslot.has .gcv::before,.gd-hd .gcv::before{content:'';position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 42%,transparent),transparent);pointer-events:none}
+.gd-hd .gcv{position:relative}.gd-hd .gcv::before{width:120px;height:120px;margin:-60px 0 0 -60px}.gcv>*{position:relative}
+.gcard[data-r="2"],.gslot[data-r="2"]{border-color:color-mix(in srgb,var(--c) 30%,var(--line))}
+.gcard[data-r="3"],.gslot[data-r="3"],.gcard[data-r="4"],.gslot[data-r="4"]{border-color:color-mix(in srgb,var(--c) 48%,var(--line));box-shadow:inset 0 1px 0 rgba(255,250,240,.08),inset 0 0 18px color-mix(in srgb,var(--c) 10%,transparent),0 3px 12px rgba(0,0,0,.35)}
+.gcard[data-r="4"] .gt b,.gslot[data-r="4"] .gt b{text-shadow:0 0 12px color-mix(in srgb,var(--c) 45%,transparent)}
+.gcard[data-r="3"]::after,.gslot[data-r="3"]::after,.gcard[data-r="4"]::after,.gslot[data-r="4"]::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.1),transparent);transform:translateX(-100%);pointer-events:none}
+@media (prefers-reduced-motion:no-preference){.gcard[data-r="4"]::after,.gslot[data-r="4"]::after{animation:gSheen 3.6s ease-in-out infinite}.gcard[data-r="3"]::after,.gslot[data-r="3"]::after{animation:gSheen 5.2s ease-in-out infinite 1s}}
+@keyframes gSheen{0%,55%{transform:translateX(0)}100%{transform:translateX(560%)}}
+.gloot{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--c) 45%,var(--line))!important;background:radial-gradient(90% 160% at 0% 50%,color-mix(in srgb,var(--c) 20%,transparent),transparent 65%),rgba(12,11,10,.85)!important}.gloot .gcv{position:relative}.gloot .gcv::before{content:'';position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 45%,transparent),transparent)}.gloot b{color:var(--c)}
+.gloot[data-r="3"]::after,.gloot[data-r="4"]::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,240,200,.16),transparent);pointer-events:none;transform:translateX(0)}
+@media (prefers-reduced-motion:no-preference){.gloot[data-r="3"]::after,.gloot[data-r="4"]::after{animation:gSheen 2.8s ease-in-out infinite .6s}}
+.gpow b{background:linear-gradient(180deg,#f4e6c4,#c8a864);-webkit-background-clip:text;background-clip:text;color:transparent}
+.gdet{background:radial-gradient(70% 60% at 0% 0%,color-mix(in srgb,var(--c,#c8b893) 14%,transparent),transparent 70%),linear-gradient(180deg,#1d1a16,#121010);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,250,240,.06)}
 `;
   document.head.appendChild(s);
 }

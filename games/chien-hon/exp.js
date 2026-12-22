@@ -185,9 +185,11 @@ export function screen() {
   if (!run) return start();
   const hp = Math.round(run.hp * 100), act = actOf(run.fl), counts = {}; for (const id of run.rel) counts[id] = (counts[id] || 0) + 1;
   const opts = run.opts.map((o, i) => { const N = NODE[o.k], rr = o.k === 'elite' || o.k === 'boss' || (run.heat >= 3 && o.k === 'fight' && o.v === 1) ? RU.ruleList(foeFor(run, o, api()).rule) : [];
-    let who = ''; if (o.w && WEAPON[o.w]) { const F = foeFor(run, o, api()); who = `<span class="xfoe"><img alt="" src="${C.weaponThumb(o.w)}"><span><b>${esc(o.nm)}</b><small>${T('Cấp ', 'Lv ')}${F.spec.lv} · ${esc(L(WEAPON[o.w]))} · ${esc(L(MAP[F.map]))}</small></span></span>`; }
-    else if (o.k === 'boss') { const F = foeFor(run, o, api()); who = `<span class="xfoe"><img alt="" src="${C.weaponThumb(F.spec.w)}"><span><b>${esc(F.spec.name)}</b><small>${T('Cấp ', 'Lv ')}${F.spec.lv} · ${esc(L(MAP[F.map]))}</small></span></span>`; }
-    return `<button class="xnode k-${o.k}" data-x="go" data-v="${i}" style="--d:${0.04 + i * 0.06}s"><span class="xnh">${mg(N.ic)}<b>${esc(L2(N.t))}</b></span>${who}<small>${esc(L2(N.d))}</small>${rr.length ? '<em>' + rr.map((r) => esc(r.t)).join(' · ') + '</em>' : ''}</button>`; }).join('');
+    let who = '', mp = null; if (o.w && WEAPON[o.w]) { const F = foeFor(run, o, api()); mp = F.map; who = `<span class="xfoe"><img alt="" src="${C.weaponThumb(o.w)}"><span><b>${esc(o.nm)}</b><small>${T('Cấp ', 'Lv ')}${F.spec.lv} · ${esc(L(WEAPON[o.w]))} · ${esc(L(MAP[F.map]))}</small></span></span>`; }
+    else if (o.k === 'boss') { const F = foeFor(run, o, api()); mp = F.map; who = `<span class="xfoe"><img alt="" src="${C.weaponThumb(F.spec.w)}"><span><b>${esc(F.spec.name)}</b><small>${T('Cấp ', 'Lv ')}${F.spec.lv} · ${esc(L(MAP[F.map]))}</small></span></span>`; }
+    // (đợt 20) thẻ có trận: phông đấu trường thật mờ dần phía sau (ảnh xem trước bg.js; chưa có thì tự chèn khi luồng phụ vẽ xong)
+    if (mp && C.mapThumb) C.mapThumb(mp);
+    return `<button class="xnode k-${o.k}" data-x="go" data-v="${i}" ${mp ? `data-mth="${mp}"` : ''} style="--d:${0.04 + i * 0.06}s">${mp && C.mthImg ? C.mthImg(mp) : ''}<span class="xnh">${mg(N.ic)}<b>${esc(L2(N.t))}</b></span>${who}<small>${esc(L2(N.d))}</small>${rr.length ? '<em>' + rr.map((r) => esc(r.t)).join(' · ') + '</em>' : ''}</button>`; }).join('');
   const el = C.show(C.hdr(T('Viễn Chinh', 'Expedition') + ' · ' + T('Ải ', 'Act ') + (act + 1) + ' · ' + T('Tầng ', 'Floor ') + (run.fl + 1) + '/' + FLOORS) + `
   ${track(run)}
   <div class="xstat"><div class="xhp"><small>${T('Máu', 'Health')}</small><span class="xbar"><i style="width:${hp}%"></i></span><b>${hp}%</b></div>
@@ -309,6 +311,15 @@ function css() {
 .xloot{display:inline-block;margin:2px 4px;padding:3px 8px;border:1px solid var(--c);color:var(--c);font-size:.78rem;font-weight:700;border-radius:2px;background:color-mix(in srgb,var(--c) 10%,transparent)}
 .mo-ov.xov{background:radial-gradient(80% 70% at 50% 40%,rgba(10,9,8,.9),rgba(6,5,4,.97))}.mo-ov.xov{background:radial-gradient(80% 70% at 50% 40%,rgba(10,9,8,.9),rgba(6,5,4,.97))}.mo-cards.x4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.mo-card[aria-disabled="true"]{opacity:.45}
 html:not(.phl) .modes:has(.xh)>.mode.hero{grid-column:span 1}html:not(.phl) .hsec:has(>:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}html:not(.phl) .hsec:has(>:nth-child(7)) .btn{letter-spacing:.08em;padding:0 8px}.mode.hero.xh{border-color:rgba(200,184,147,.4);background:linear-gradient(90deg,rgba(120,96,60,.28),rgba(12,11,10,.6) 70%);box-shadow:inset 2px 0 0 var(--gold)}
+/* đợt 20: thẻ lối đi có màu theo loại (giao đấu thép ngà · tinh anh/trùm đỏ than · nghỉ xanh lá · thương nhân vàng · miếu tím), quầng sáng góc + biểu tượng chìm lớn */
+.xnode{--k:#c8b893;position:relative;overflow:hidden;background:radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--k) 16%,transparent),transparent 60%),linear-gradient(180deg,#221e19,#14110e);border-top-color:color-mix(in srgb,var(--k) 70%,transparent);box-shadow:inset 0 1px 0 rgba(255,250,240,.05),0 6px 18px rgba(0,0,0,.3)}
+.xnode.k-elite,.xnode.k-boss{--k:#d4573f}.xnode.k-rest{--k:#9fc48a}.xnode.k-shop{--k:#e2c16e}.xnode.k-shrine{--k:#a894ec}
+.xnode.k-elite,.xnode.k-boss{background:radial-gradient(120% 90% at 0% 0%,rgba(190,60,40,.3),transparent 60%),linear-gradient(180deg,rgba(80,22,16,.6),#14110e)}
+.xnode>.xnh .mg{filter:drop-shadow(0 0 8px color-mix(in srgb,var(--k) 55%,transparent))}
+.xnode:hover,.xnode:focus-visible{border-color:color-mix(in srgb,var(--k) 75%,transparent);box-shadow:inset 0 1px 0 rgba(255,250,240,.07),0 10px 26px rgba(0,0,0,.4),0 0 0 1px color-mix(in srgb,var(--k) 30%,transparent)}
+.xnode>.mth{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.3;pointer-events:none;-webkit-mask-image:linear-gradient(200deg,#000,transparent 75%);mask-image:linear-gradient(200deg,#000,transparent 75%)}.xnode>.mth.in{animation:mthFade .5s var(--ease) both}.xnode>:not(.mth){position:relative}
+.xpip.cur{box-shadow:0 0 0 3px rgba(200,184,147,.2),0 0 14px rgba(200,184,147,.45)}.xpip.boss.cur{box-shadow:0 0 0 3px rgba(191,79,55,.25),0 0 14px rgba(212,87,63,.5)}
+.xbar i{box-shadow:0 0 8px rgba(212,87,63,.55)}
 @container vp (max-width:760px){.xstat{grid-template-columns:1fr 1fr}.xhp{grid-column:1/-1}.xhero{grid-template-columns:1fr}.xnode{min-height:0}}
 @container vp (max-height:500px){.xnode{min-height:0;padding:12px}.xnode .mg{width:26px;height:26px}.xpip{width:26px;height:26px}}
 `;

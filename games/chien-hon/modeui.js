@@ -77,7 +77,7 @@ export function campMap(ci, nm) {
   const el = C.show(C.hdr(T('Chiến dịch', 'Campaign') + ' · ' + T('Hồn Kiếm Thanh Phong', 'The Clear Wind Soul Blade')) + `
   <div class="mtabs" role="tablist">${tabs}</div>
   ${modeTog(ci, 0)}
-  <section class="mchap" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">
+  <section class="mchap" data-mth="${CH.map}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">${C.mthImg ? C.mthImg(CH.map) : ''}
     <div class="mch-hd"><div class="mch-k">${esc(L(CH))}</div><h3 class="mch-t">${esc(L2(CH.t))}</h3><p class="mstory">${esc(L2(CH.story.intro))}</p></div>
     <ol class="mpath">${fights}</ol>
     ${done ? `<p class="mstory out"><b>${T('Kết chương', 'Chapter end')}</b> ${esc(L2(CH.story.outro))}</p>` : ''}
@@ -86,6 +86,7 @@ export function campMap(ci, nm) {
   <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-a="loadprog"')}${gearChip()}
     <button class="loadc mchal" data-m="chal">${mg('dice')}<span><b>${T('Thử thách hôm nay', 'Today’s challenge')}</b><small>${dRec && dRec.won ? '✓ ' + T('Đã hoàn thành', 'Completed') : T('Luật mới mỗi ngày · thưởng ', 'New rules every day · reward ') + goldTxt(D.gold)}</small></span><em>${mg('arrow')}</em></button></div>
   <p class="note">${T('Sao 1: thắng. Sao 2 và 3: hoàn thành từng mục tiêu – mục tiêu đạt ở lần nào cũng được giữ lại. Trận thắng lần đầu mở khoá 1 món đồ (dùng cả ở Phiêu lưu) và chắc chắn rơi 1 trang bị; đấu lại vẫn có thể rơi đồ. Tổng: ', 'Star 1: win. Stars 2 and 3: each objective – an objective met in any attempt is kept. Every first win unlocks an item (also usable in Adventure) and always drops gear; replays may drop more. Total: ')}<b>${total}/90 ★</b></p>`, 'camp mcamp');
+  if (C.mapThumb) C.mapThumb(CH.map, true);
   bind(el, { chap: (v) => campMap(+v), brief: (v) => brief(ci, +v), mode: (v) => campMap(ci, +v), chest: (v) => { const r = chestClaim(ci, +v); if (r) { sfx('buy'); const it = gearDrop({ t: ci, luck: 0.25 * +v, min: +v === 2 ? 2 : 1, set: GSETS[ci % GSETS.length].id });
     Hub.toast && Hub.toast(T('Rương: ', 'Chest: ') + '+' + r.gold + ' ' + T('vàng', 'gold') + (r.train ? ' · ' + T('Bí kíp +1', 'Manual +1') : '') + ' · ' + T('trang bị ', 'gear: ') + L(RARS[it.r]), 3200); } campMap(ci); }, chal: () => chalScreen() });
   // cuộn khung menu (không dùng scrollIntoView: trong iframe nó cuộn cả trang cổng game) · toạ độ theo khung game (có thể đang xoay 90°)

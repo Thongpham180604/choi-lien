@@ -778,7 +778,7 @@ export class Scene {
     // màu vệt thông thạo (người chơi): c1 lõi sáng ở đầu vệt → c2 ở đuôi; trạng thái nộ/kim thân vẫn được ưu tiên
     const cos = !f.fx.gold && !f.fx.rage && f.look && f.look.cos, CP = cos ? cosPal(cos.c1, cos.c2) : null;
     const c = cos ? cos.c2 : d.t === 'saber' ? d.c : f.fx.gold ? '#ffd34e' : f.fx.rage ? '#ff6a5a' : el ? EL_C[el] : d.glow || (heavy ? '#d8d0c4' : '#dde6f4'), edgeC = cos ? cos.c1 : '#ffffff';
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (mode === 1) { // đâm: một vệt thẳng thon dần từ điểm bắt đầu tới mũi, không vẽ cung
       const a = t[0], l = t[n - 1], k = Math.max(0, l[4] / L0), x0 = WX(a[0]), y0 = WY(a[1]), x1 = WX(l[0]), y1 = WY(l[1]), dx = x1 - x0, dy = y1 - y0, ln = Math.hypot(dx, dy);
       if (ln > 6 && k > 0.02) { const nx = -dy / ln, ny = dx / ln, wd = (heavy ? 3.2 : 2.2) * Math.max(0.7, this.cam.z);
@@ -799,12 +799,20 @@ export class Scene {
     // vũ khí cùn: nhoè chuyển động của khối đầu kim loại (vẽ chồng thường, màu thép tối) – thấy được cả trên nền sáng, không phát sáng
     if (mode === 2 && !cos && !f.fx.gold && !f.fx.rage) ctx.globalCompositeOperation = 'source-over';
     const cB = mode === 2 && !cos && !f.fx.gold && !f.fx.rage && !el ? '#7c7a78' : c;
-    const quad = (P1, P2, i) => { ctx.beginPath(); ctx.moveTo(P1[i * 2 - 2], P1[i * 2 - 1]); ctx.lineTo(P1[i * 2], P1[i * 2 + 1]); ctx.lineTo(P2[i * 2], P2[i * 2 + 1]); ctx.lineTo(P2[i * 2 - 2], P2[i * 2 - 1]); ctx.closePath(); ctx.fill(); };
     // hai lớp: dải mép dày đặc (sát lưỡi) + dải trong mờ loãng dần về phía cán → mép mềm, không phải băng phẳng
-    for (let i = 1; i < m; i++) { const k0 = Math.max(0, A[i] / L0), k = k0 * k0, u = i / (m - 1), al = sm * (cos ? u : u * u) * k * (0.25 + 0.75 * V[i]); if (al < 0.012) continue;
-      const col = CP ? CP[Math.min(7, (u * u * 8) | 0)] : cB; ctx.fillStyle = ra(col, al); quad(O, M, i); ctx.fillStyle = ra(col, al * 0.38); quad(M, I, i); }
+    // (perf đợt 20) gộp các đoạn liền nhau cùng nấc màu/độ mờ thành MỘT dải (trước: 2 lệnh fill mỗi đoạn ≈ 80 lệnh/vệt → nay ~10–16)
+    const GA = this._tG || (this._tG = new Float32Array(512)); let g0 = -1, gA = 0, gC = null;
+    const run = (i1) => { if (g0 < 0) return; const a = gA / (i1 - g0 + 1); ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = gC; band(O, M, g0, i1); ctx.globalAlpha = Math.min(1, a * 0.38); band(M, I, g0, i1); g0 = -1; };
+    const band = (P1, P2, i0, i1) => { ctx.beginPath(); ctx.moveTo(P1[i0 * 2 - 2], P1[i0 * 2 - 1]); for (let j = i0; j <= i1; j++) ctx.lineTo(P1[j * 2], P1[j * 2 + 1]); for (let j = i1; j >= i0 - 1; j--) ctx.lineTo(P2[j * 2], P2[j * 2 + 1]); ctx.closePath(); ctx.fill(); };
+    for (let i = 1; i < m && i < 512; i++) { const k0 = Math.max(0, A[i] / L0), k = k0 * k0, u = i / (m - 1), al = sm * (cos ? u : u * u) * k * (0.25 + 0.75 * V[i]); GA[i] = al;
+      if (al < 0.012) { run(i - 1); continue; }
+      const col = CP ? CP[Math.min(7, (u * u * 8) | 0)] : cB;
+      // nấc mới khi đổi màu, khi độ mờ lệch > 22% so với đầu nấc, hoặc nấc đã dài 6 đoạn
+      if (g0 >= 0 && (col !== gC || Math.abs(al - GA[g0]) > GA[g0] * 0.22 || i - g0 >= 6)) run(i - 1);
+      if (g0 < 0) { g0 = i; gA = 0; gC = col; } gA += al; }
+    run(Math.min(m, 512) - 1); ctx.globalAlpha = 1;
     // mép lưỡi: một nét sáng mảnh chạy đúng theo đường mũi vũ khí (vũ khí cùn không có)
-    if (mode !== 2) { ctx.strokeStyle = edgeC; const e0 = Math.max(1, m - (cos ? 20 : 14)); for (let i = e0; i < m; i++) { const u = (i - e0 + 1) / (m - e0), k = Math.max(0, A[i] / L0); ctx.globalAlpha = u * k * 0.9 * (0.3 + 0.7 * V[i]); ctx.lineWidth = (0.6 + u * 1.3) * (cos ? 1.25 : 1); ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); ctx.lineTo(O[i * 2], O[i * 2 + 1]); ctx.stroke(); } }
+    if (mode !== 2) { ctx.strokeStyle = edgeC; const e0 = Math.max(1, m - (cos ? 20 : 14)); for (let i = e0; i < m; i += 3) { const i1 = Math.min(m - 1, i + 2), u = (i - e0 + 2) / (m - e0), k = Math.max(0, A[i1] / L0); ctx.globalAlpha = Math.min(1, u * k * 0.9 * (0.3 + 0.7 * V[i1])); if (ctx.globalAlpha < 0.01) continue; ctx.lineWidth = (0.6 + u * 1.3) * (cos ? 1.25 : 1); ctx.beginPath(); ctx.moveTo(O[i * 2 - 2], O[i * 2 - 1]); for (let j = i; j <= i1; j++) ctx.lineTo(O[j * 2], O[j * 2 + 1]); ctx.stroke(); } }
     ctx.restore();
   }
   // lưỡi toả sáng (4★): một ảnh quầng thuôn vẽ sẵn kéo dọc thân vũ khí + chấm sáng ở mũi; hồn khí (5★): hạt sáng bay quanh vũ khí
