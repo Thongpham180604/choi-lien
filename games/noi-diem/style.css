@@ -69,3 +69,4 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
 .menu .seg button { font-size: clamp(.9rem, .5rem + 1.05vmin, 1.25rem); min-height: clamp(44px, 5.2vmin, 58px); padding-inline: clamp(12px, 1.8vmin, 24px); }
 .tool.daily { font-size: clamp(.95rem, .6rem + 1.1vmin, 1.3rem); min-height: clamp(46px, 5.6vmin, 62px); padding-inline: clamp(14px, 2vmin, 28px); border-radius: 16px; background: linear-gradient(180deg, #fff, #f3efff); }
 .menu { margin-inline: auto; } .levels { margin-inline: auto; }
+@media (orientation: landscape) and (max-height: 520px) { .levels { grid-template-columns: repeat(10, 1fr); max-width: min(100%, 720px, calc((100vh - 150px) * 3.4)); } .menu { gap: 6px; } }
