@@ -67,7 +67,7 @@ export function duel(cfg) {
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
     if (state === 'play') { const a = ctl(0); let b;
       if (cpu()) { // máy "nhìn" thế trận với độ trễ phản xạ theo bậc: bậc thấp chậm như người mới, bậc cao gần như tức thì
-        const L = mode === 'cpu' ? lv : 10, delay = window.__aiDelay ?? (mode === 'cpu' ? Math.max(0.02, 0.2 - 0.02 * (lv - 1)) : 0.02) * (cfg.aiDelay ?? 1), o0 = cfg.ai(g, dt, L) || { x: 0, y: 0, a: false }, sk = cfg.aiSlow && mode === 'cpu' ? 0.72 + 0.031 * (L - 1) : 1, out = sk === 1 ? o0 : { ...o0, x: (o0.x || 0) * sk, y: (o0.y || 0) * sk };
+        const L = mode === 'cpu' ? lv : 10, delay = window.__aiDelay ?? (mode === 'cpu' ? Math.max(0.005, 0.3 - 0.033 * (lv - 1)) : 0.02) * (cfg.aiDelay ?? 1), o0 = cfg.ai(g, dt, L) || { x: 0, y: 0, a: false }, sk = cfg.aiSlow && mode === 'cpu' ? 0.6 + 0.0445 * (L - 1) : 1, out = sk === 1 ? o0 : { ...o0, x: (o0.x || 0) * sk, y: (o0.y || 0) * sk };
         aiQ.push({ t: tg, c: out }); let fire = null; while (aiQ.length && aiQ[0].t <= tg - delay) { const q = aiQ.shift(); aiLast = q.c; if (q.c.a) fire = q.c; }
         if (aiQ.length > 240) aiQ.splice(0, aiQ.length - 240);
         b = aiLast ? { ...aiLast, a: !!fire, tap: fire ? fire.tap : null } : { x: 0, y: 0, a: false }; }

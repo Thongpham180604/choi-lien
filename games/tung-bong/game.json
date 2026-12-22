@@ -32,10 +32,15 @@
       "id": "feather",
       "name": "Lông vũ",
       "name_en": "Feather"
+    },
+    {
+      "id": "storm",
+      "name": "Bão",
+      "name_en": "Storm"
     }
   ],
-  "help": "Chạm vào quả bóng để hất nó lên. Chạm lệch sang trái thì bóng bay sang phải và ngược lại. Mỗi lần chạm được 1 điểm; cứ thêm một mốc điểm lại có thêm một quả bóng (tối đa 4).\n\nBóng nào chạm đất là hết ván. Chế độ Lông vũ rơi chậm hơn nhưng dễ trôi.\n\nĐưa bóng bay xuyên qua vòng vàng để được +5; chạm trúng ngay giữa bóng được thêm +1.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Tap a ball to kick it up. Tap its left side to send it right and vice versa. Each touch scores 1; at score milestones another ball joins (up to 4).\n\nIf any ball touches the ground, the game ends. Feather mode falls slower but drifts more.\n\nSend a ball through the golden ring for +5; a dead-centre touch earns +1 extra.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Chạm vào quả bóng để hất nó lên. Chạm lệch sang trái thì bóng bay sang phải và ngược lại. Mỗi lần chạm được 1 điểm; cứ thêm một mốc điểm lại có thêm một quả bóng (tối đa 4).\n\nBóng nào chạm đất là hết ván. Chế độ Lông vũ rơi chậm hơn nhưng dễ trôi.\n\nĐưa bóng bay xuyên qua vòng vàng để được +5; chạm trúng ngay giữa bóng được thêm +1.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nBão: trọng lực tăng dần theo thời gian và gió ngang đổi chiều đẩy bóng.",
+  "help_en": "Tap a ball to kick it up. Tap its left side to send it right and vice versa. Each touch scores 1; at score milestones another ball joins (up to 4).\n\nIf any ball touches the ground, the game ends. Feather mode falls slower but drifts more.\n\nSend a ball through the golden ring for +5; a dead-centre touch earns +1 extra.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nStorm: gravity keeps rising and a sideways wind swings back and forth.",
   "controls": {
     "keyboard": "Chuột · Space hất quả thấp nhất",
     "keyboard_en": "Mouse · Space kicks the lowest ball",

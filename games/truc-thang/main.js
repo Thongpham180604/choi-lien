@@ -1,19 +1,22 @@
 // Trực Thăng Hang Động – giữ để bay lên, thả để hạ xuống. Luồn lách qua hang đá hẹp dần và các khối đá chắn đường.
 import { arcade, Hub, T, text, rand, clamp, star } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let BG = null, ROCK = null; // chuyển sắc dựng một lần
 function relay() { BG = null; } // [w20] sân co giãn
 let W = 360, H = 600; const SEG = 12;
-function addSeg(g) { const d = g.dist, gap = Math.max(170, 330 - d / 60) * (g.wideK || 1), last = g.cave[g.cave.length - 1], mid = clamp(last.mid + rand(-26, 26) * (1 + d / 4000), gap / 2 + 20, H - gap / 2 - 20);
-  g.cave.push({ x: last.x + SEG, mid, gap }); if (Math.random() < Math.min(0.05, 0.015 + d / 80000) && g.cave.length > 4 && !g.blk.some((b) => last.x - b.x < 160)) g.blk.push({ x: last.x + SEG, y: mid + rand(-gap / 2 + 40, gap / 2 - 90), h: rand(50, 80) }); }
+function addSeg(g) { const k = g.k || 1, d = g.dist * k, gap = Math.max(k > 1.5 ? 140 : k > 1.2 ? 155 : 170, 330 - d / 60) * (g.wideK || 1) * (k < 1 ? 1.15 : 1), last = g.cave[g.cave.length - 1], mid = clamp(last.mid + rand(-26, 26) * (1 + d / 4000), gap / 2 + 20, H - gap / 2 - 20);
+  g.cave.push({ x: last.x + SEG, mid, gap }); if (Math.random() < Math.min(0.05 * k, 0.015 + d / 80000) && g.cave.length > 4 && !g.blk.some((b) => last.x - b.x < 160)) g.blk.push({ x: last.x + SEG, y: mid + rand(-gap / 2 + 40, gap / 2 - 90), h: rand(50, 80) }); }
 function caveAt(g, x) { for (let i = 1; i < g.cave.length; i++) if (g.cave[i].x >= x) { const a = g.cave[i - 1], b = g.cave[i], t = (x - a.x) / SEG; return { mid: a.mid + (b.mid - a.mid) * t, gap: a.gap + (b.gap - a.gap) * t }; } return g.cave[g.cave.length - 1]; }
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, fluid: { minH: 440, maxW: 1000, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, startOnTap: false, live: (g) => Math.floor(g.dist / 10), fmt: (v) => v + ' m',
   perks: [['shield', '🛡️', 'Khiên', 'Shield', 'Đâm 1 lần không sao', 'Survive one crash', 2, 150], ['wide', '↕️', 'Hang rộng', 'Wide cave', 'Hang rộng hơn 6%', 'Caves 6% wider', 3, 70]],
   coins: (score) => score / 15,
   sub: () => T('Giữ chạm (hoặc Space) để bay lên', 'Hold (or Space) to climb'),
-  init(mode, api) { const g = { shield: api.perk('shield'), wideK: 1 + api.perk('wide') * 0.06, inv: 0, y: H / 2, vy: 0, hold: false, cave: [], blk: [], dist: 0, sp: 150, trail: [], coins: [], got: 0 }; for (let x = -SEG; x <= W + SEG * 2; x += SEG) g.cave.push({ x, mid: H / 2, gap: 340 }); return g; },
+  init(mode, api) { const g = { k: DK[mode] || 1, dk: mode, shield: api.perk('shield'), wideK: 1 + api.perk('wide') * 0.06, inv: 0, y: H / 2, vy: 0, hold: false, cave: [], blk: [], dist: 0, sp: 150, trail: [], coins: [], got: 0 }; for (let x = -SEG; x <= W + SEG * 2; x += SEG) g.cave.push({ x, mid: H / 2, gap: 340 }); return g; },
   update(dt, g, api) {
-    g.sp = 150 + Math.min(170, g.dist / 40); const dx = g.sp * dt; g.dist += dx;
+    g.sp = (150 + Math.min(170, g.dist / 40)) * (0.85 + 0.15 * g.k) + (g.k > 1.2 ? Math.min(90, g.dist / 120) : 0); const dx = g.sp * dt; g.dist += dx;
     for (const c of g.cave) c.x -= dx; for (const b of g.blk) b.x -= dx; for (const c of g.coins) c.x -= dx;
     while (g.cave[1].x < -SEG) g.cave.shift(); while (g.cave[g.cave.length - 1].x < W + SEG) { addSeg(g); if (Math.random() < 0.03) { const l = g.cave[g.cave.length - 1]; g.coins.push({ x: l.x, y: l.mid + rand(-l.gap / 4, l.gap / 4) }); } }
     g.blk = g.blk.filter((b) => b.x > -40); g.coins = g.coins.filter((c) => c.x > -20 && !c.got);

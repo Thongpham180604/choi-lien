@@ -32,10 +32,20 @@
       "id": "rev",
       "name": "Đảo ngược",
       "name_en": "Reverse"
+    },
+    {
+      "id": "fast",
+      "name": "Tốc độ",
+      "name_en": "Speed"
+    },
+    {
+      "id": "mix",
+      "name": "Xáo trộn",
+      "name_en": "Scramble"
     }
   ],
-  "help": "Xem các ô sáng lên theo thứ tự, rồi bấm lại đúng thứ tự đó. Đúng hết thì sang vòng mới dài thêm một nốt. Sai một nốt là kết thúc; điểm là số nốt dài nhất bạn nhớ được.\n\nĐảo ngược: bấm lại dãy theo thứ tự từ cuối về đầu.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Watch the pads light up, then press them in the same order. Get it right and the next round adds one note. One mistake ends the game; your score is the longest sequence you remembered.\n\nReverse: repeat the sequence from last to first.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Xem các ô sáng lên theo thứ tự, rồi bấm lại đúng thứ tự đó. Đúng hết thì sang vòng mới dài thêm một nốt. Sai một nốt là kết thúc; điểm là số nốt dài nhất bạn nhớ được.\n\nĐảo ngược: bấm lại dãy theo thứ tự từ cuối về đầu.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nChế độ mới: Tốc độ – chuỗi phát nhanh và mỗi lần bấm chỉ có 1,5 giây; Xáo trộn – mỗi vòng là một chuỗi hoàn toàn mới dài thêm 1 nốt.",
+  "help_en": "Watch the pads light up, then press them in the same order. Get it right and the next round adds one note. One mistake ends the game; your score is the longest sequence you remembered.\n\nReverse: repeat the sequence from last to first.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nNew modes: Speed – fast playback and only 1.5 s per press; Scramble – every round is a brand-new sequence one note longer.",
   "controls": {
     "keyboard": "Q W A S hoặc ↑ → ← ↓ (hay 1 2 3 4)",
     "keyboard_en": "Q W A S or ↑ → ← ↓ (or 1 2 3 4)",

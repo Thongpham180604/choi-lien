@@ -1,5 +1,7 @@
 // Bi Lắc – bàn bắn bi với hai cần gạt. Giữ bi trên bàn, đập nấm nảy, thắp sáng các làn để nhân điểm. 3 viên bi mỗi ván.
 import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 const W = 360, H = 600, BR = 9, GRAV = 620, LANE_X = 336;
 // tường: các đoạn thẳng [x1,y1,x2,y2]
 const WALLS = [[18, 600, 18, 150], [18, 150, 60, 80], [60, 80, 140, 44], [140, 44, 240, 44], [240, 44, 320, 78], [320, 78, 352, 140], [352, 140, 352, 600], [320, 600, 320, 170],
@@ -16,11 +18,12 @@ function newMission(g) { const m = MIS[g.misN % MIS.length], k = 1 + Math.floor(
 function tickMission(g, id, n, api) { if (!g.mis || g.mis.id !== id) return; g.mis.have = id === 'score' ? g.score - g.mis.base : g.mis.have + n; if (g.mis.have >= g.mis.need) { const prize = 2500 * (1 + g.misN); g.score += prize * g.mult; g.misN++; g.misDone = 2.2; Hub.sound.play('record'); api.P.text(W / 2, 300, T('Nhiệm vụ xong! +', 'Mission complete! +') + prize * g.mult, '#f2c14e'); api.P.burst(W / 2, 300, '#f2c14e', 30, 220, 100); if (g.misN % 2 === 0) { g.balls++; Hub.toast(T('Thêm 1 viên bi!', 'Extra ball!')); } newMission(g); } }
 function flipEnd(f) { const a = f.side > 0 ? f.a : Math.PI - f.a; return [f.x + Math.cos(a) * f.len, f.y + Math.sin(a) * f.len]; }
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, goal: 1000,
   perks: [['save', '🛟', 'Cứu bi lâu', 'Longer save', '+3 giây cứu bi', '+3 s ball save', 3, 60], ['extra', '⚪', 'Thêm bi', 'Extra ball', '+1 viên bi mỗi ván', '+1 ball per game', 2, 200], ['bump', '🍄', 'Nấm vàng', 'Golden bumpers', 'Nấm nảy +25% điểm', 'Bumpers score +25%', 4, 50]],
   coins: (score) => score / 80,
   sub: () => T('Chạm nửa trái/phải để gạt (hoặc ← → / Z M) · giữ Space hoặc chạm để bắn bi', 'Tap left/right half to flip (or ← → / Z M) · hold Space or tap to launch'),
-  init: (mode, api) => ({ saveT: 6 + api.perk('save') * 3, bumpK: 1 + api.perk('bump') * 0.25, ball: null, balls: 3 + api.perk('extra'), score: 0, mult: 1, lanes: [0, 0, 0], plunge: 0, charging: false, touch: [false, false], lit: 0, bumpHit: [0, 0, 0], save: 6, lastBall: 0, misN: 0, mis: null, misDone: 0 }),
+  init: (mode, api) => ({ k: DK[mode] || 1, dk: mode, gk: Math.pow(DK[mode] || 1, 0.45), saveT: Math.max(0, 6 + api.perk('save') * 3 + (mode === 'easy' ? 6 : mode === 'hard' ? -3 : mode === 'expert' ? -6 : 0)), bumpK: 1 + api.perk('bump') * 0.25, ball: null, balls: 3 + api.perk('extra') + (mode === 'easy' ? 1 : mode === 'expert' ? -1 : 0), score: 0, mult: 1, lanes: [0, 0, 0], plunge: 0, charging: false, touch: [false, false], lit: 0, bumpHit: [0, 0, 0], save: 6, lastBall: 0, misN: 0, mis: null, misDone: 0 }),
   onStart: (g) => newMission(g),
   down(x, y, g) { if (!g.ball) { g.charging = true; return; } g.touch[x < W / 2 ? 0 : 1] = true; g.tp = x < W / 2 ? 0 : 1; },
   up(x, y, g) { if (g.charging) { launch(g); return; } g.touch = [false, false]; },
@@ -30,7 +33,7 @@ arcade({
     const sub = 6, sdt = dt / sub;
     for (let s = 0; s < sub; s++) {
       FL.forEach((f, i) => { const want = (i ? R : L) ? f.up : f.rest, old = f.a; f.a += clamp(want - f.a, -22 * sdt, 22 * sdt); f.w = (f.a - old) / sdt; if (f.a !== old && want === f.up && Math.abs(f.a - f.up) < 0.01 && !f.snd) { f.snd = true; Hub.sound.tone(160, 0.03, 'square', 0.05); } if (want !== f.up) f.snd = false; });
-      const b = g.ball; b.vy += GRAV * sdt; b.x += b.vx * sdt; b.y += b.vy * sdt;
+      const b = g.ball; b.vy += GRAV * (g.gk || 1) * sdt; b.x += b.vx * sdt; b.y += b.vy * sdt;
       const sp = Math.hypot(b.vx, b.vy); if (sp > 1100) { b.vx *= 1100 / sp; b.vy *= 1100 / sp; }
       for (const w of WALLS) seg(b, ...w, 0.45);
       if (b.x > 320 && b.y > 170) { /* làn bắn */ } else seg(b, 320, 170, 320, 600, 0.4);

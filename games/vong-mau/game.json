@@ -22,8 +22,8 @@
   "order": 95,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Mỗi lần chạm (hoặc Space), bóng nảy lên một đoạn rồi rơi xuống. Vòng tròn, thanh ngang và chữ thập quay liên tục; bóng chỉ được chạm vào phần cùng màu với nó. Ngôi sao 4 màu đổi màu bóng ngẫu nhiên.\n\nMỗi chướng ngại vượt qua +1 điểm. Rơi khỏi đáy màn hình cũng thua.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!",
-  "help_en": "Each tap (or Space) hops the ball up before it falls again. Rings, bars and crosses keep spinning; the ball may only touch the part that matches its colour. The four-colour star switches your colour at random.\n\nEach obstacle passed +1. Falling off the bottom also ends the game.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!",
+  "help": "Mỗi lần chạm (hoặc Space), bóng nảy lên một đoạn rồi rơi xuống. Vòng tròn, thanh ngang và chữ thập quay liên tục; bóng chỉ được chạm vào phần cùng màu với nó. Ngôi sao 4 màu đổi màu bóng ngẫu nhiên.\n\nMỗi chướng ngại vượt qua +1 điểm. Rơi khỏi đáy màn hình cũng thua.\n\nTiến trình lâu dài: mỗi ván bạn nhận xu theo điểm. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn – càng chơi càng mạnh!\n\nĐộ khó: Dễ – Thường – Khó – Siêu khó (mỗi mức có bảng kỷ lục riêng; Thường giữ kỷ lục cũ). Khó/Siêu khó: vòng quay nhanh hơn và có vòng đổi chiều bất chợt.",
+  "help_en": "Each tap (or Space) hops the ball up before it falls again. Rings, bars and crosses keep spinning; the ball may only touch the part that matches its colour. The four-colour star switches your colour at random.\n\nEach obstacle passed +1. Falling off the bottom also ends the game.\n\nLong-term progress: every run earns coins based on your score. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades – the more you play, the stronger you get!\n\nDifficulty: Easy – Normal – Hard – Expert (separate records; Normal keeps your old ones). Hard/Expert: faster rings, and some suddenly reverse direction.",
   "controls": {
     "keyboard": "Space / chuột",
     "keyboard_en": "Space / mouse",
@@ -62,6 +62,28 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    }
+  ],
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "default",
+      "name": "Thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    },
+    {
+      "id": "expert",
+      "name": "Siêu khó",
+      "name_en": "Expert"
     }
   ]
 }

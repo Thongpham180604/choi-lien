@@ -1,6 +1,8 @@
 // Phòng Thủ Thành Phố – thiên thạch lao xuống sáu ngôi nhà. Chạm vào bầu trời để bắn tên lửa nổ chặn đường. Bảo vệ thành phố qua từng đợt!
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
 import { baked, glow } from './kit.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600, GY = H - 50; const BASE = { x: W / 2, y: GY - 18 };
 const H0 = [40, 90, 140, 220, 270, 320], HOUSES = H0.slice();
 // [w20] sân co giãn: đất/nhà/bệ phóng bám theo cỡ sân mới
@@ -13,18 +15,21 @@ let SKY = null; const mkSky = () => (SKY = baked(W, H, (c) => { const g = c.crea
   const fg = c.createLinearGradient(0, GY, 0, H); fg.addColorStop(0, '#3e6a4a'); fg.addColorStop(0.15, '#2f5238'); fg.addColorStop(1, '#1c2e24'); c.fillStyle = fg; c.fillRect(0, GY, W, H - GY); c.fillStyle = '#5f9a6a'; c.fillRect(0, GY, W, 3);
   c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(0, GY + 18, W, 10); c.fillStyle = 'rgba(255,240,180,.35)'; for (let x = 6; x < W; x += 26) c.fillRect(x, GY + 22, 12, 2); }));
 mkSky();
-function wave(g) { g.wave++; g.toSpawn = 8 + g.wave * 3; g.spawnT = 1; g.ammo = Math.min(30, 14 + g.wave * 2) + (g.ammoP || 0); g.banner = 2; }
-function spawnRock(g) { const tgt = pick(g.h.map((h, i) => i).filter((i) => g.h[i]).concat([-1])); const tx = tgt >= 0 ? HOUSES[tgt] : BASE.x, x = rand(10, W - 10), sp = 34 + g.wave * 7 + rand(0, 14);
-  const d = Math.hypot(tx - x, GY + 20); g.r.push({ x, y: -10, sx: x, sy: -10, vx: (tx - x) / d * sp, vy: (GY + 20) / d * sp, split: g.wave >= 3 && Math.random() < 0.18, ufo: false }); }
+function wave(g) { g.wave++; g.toSpawn = Math.round((8 + g.wave * 3) * Math.sqrt(g.k || 1)); g.spawnT = 1; g.ammo = Math.min(30, 14 + g.wave * 2) + (g.ammoP || 0) + ((g.k || 1) < 1 ? 4 : (g.k || 1) > 1.5 ? -4 : (g.k || 1) > 1.2 ? -2 : 0);
+  // [w21] mỗi 4 đợt vượt qua: dựng lại 1 ngôi nhà đã sập (có thêm mục tiêu để giữ)
+  if (g.wave > 1 && (g.wave - 1) % 4 === 0) { const i = g.h.indexOf(0); if (i >= 0) { g.h[i] = 1; g.rebuilt = 2; } } g.banner = 2; }
+function spawnRock(g) { const tgt = pick(g.h.map((h, i) => i).filter((i) => g.h[i]).concat([-1])); const tx = tgt >= 0 ? HOUSES[tgt] : BASE.x, x = rand(10, W - 10), sp = (34 + g.wave * 7 + rand(0, 14)) * (g.k || 1);
+  const d = Math.hypot(tx - x, GY + 20); g.r.push({ x, y: -10, sx: x, sy: -10, vx: (tx - x) / d * sp, vy: (GY + 20) / d * sp, split: g.wave >= ((g.k || 1) > 1.2 ? 2 : 3) && Math.random() < 0.18 * (g.k || 1), ufo: false }); }
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['ammo', '🚀', 'Kho đạn', 'Arsenal', '+3 tên lửa mỗi đợt', '+3 missiles per wave', 3, 60], ['blast', '💥', 'Nổ to', 'Big blast', 'Vụ nổ rộng hơn 12%', 'Blasts 12% wider', 3, 70]],
   coins: (score) => score / 30,
   sub: () => T('Chạm lên trời để nổ tên lửa chặn thiên thạch', 'Tap the sky to detonate interceptors'),
-  init(mode, api) { const g = { ammoP: api.perk('ammo') * 3, blastK: 1 + api.perk('blast') * 0.12, h: HOUSES.map(() => 1), r: [], m: [], ex: [], score: 0, wave: 0, toSpawn: 0, spawnT: 0, ammo: 0, banner: 0, kills: 0, between: 0 }; wave(g); return g; },
+  init(mode, api) { const g = { k: DK[mode] || 1, dk: mode, ammoP: api.perk('ammo') * 3, blastK: 1 + api.perk('blast') * 0.12, h: HOUSES.map(() => 1), r: [], m: [], ex: [], score: 0, wave: 0, toSpawn: 0, spawnT: 0, ammo: 0, banner: 0, kills: 0, between: 0 }; wave(g); return g; },
   update(dt, g, api) {
     g.banner = Math.max(0, g.banner - dt);
-    if (g.toSpawn > 0) { g.spawnT -= dt; if (g.spawnT <= 0) { spawnRock(g); g.toSpawn--; g.spawnT = Math.max(0.35, rand(0.6, 1.4) - g.wave * 0.05); } }
+    if (g.toSpawn > 0) { g.spawnT -= dt; if (g.spawnT <= 0) { spawnRock(g); g.toSpawn--; g.spawnT = Math.max(0.35 / g.k, (rand(0.6, 1.4) - g.wave * 0.05) / g.k); } }
     for (const r of g.r) { r.x += r.vx * dt; r.y += r.vy * dt;
       if (r.split && r.y > 180 && !r.done) { r.done = true; for (const s of [-1, 1]) { const tx = HOUSES[Math.floor(Math.random() * 6)], d = Math.hypot(tx - r.x, GY - r.y), sp = Math.hypot(r.vx, r.vy); g.r.push({ x: r.x, y: r.y, sx: r.x, sy: r.y, vx: (tx - r.x) / d * sp + s * 6, vy: (GY - r.y) / d * sp, split: false }); } } }
     for (const m of g.m) { const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy), st = 520 * dt; if (d <= st) { m.dead = true; g.ex.push({ x: m.tx, y: m.ty, r: 0, t: 0 }); api.P.ring(m.tx, m.ty, 'rgba(160,255,245,.8)', 40 * g.blastK, 0.4); Hub.sound.tone(180, 0.12, 'sawtooth', 0.08); } else { m.x += dx / d * st; m.y += dy / d * st; } }
@@ -51,6 +56,6 @@ arcade({
     text(ctx, String(g.score), 16, 36, 24, '#fff', 'left', 900); text(ctx, T('Đợt ', 'Wave ') + g.wave, W - 16, 36, 16, '#c9b8ff', 'right', 900);
     { const n = Math.min(g.ammo, 16), x0 = W / 2 - 40 - n * 4; for (let k = 0; k < n; k++) { const x = x0 + k * 8; ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.moveTo(x, H - 30); ctx.lineTo(x + 3, H - 24); ctx.lineTo(x + 3, H - 12); ctx.lineTo(x - 3, H - 12); ctx.lineTo(x - 3, H - 24); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f29c3c'; ctx.fillRect(x - 2, H - 12, 4, 3); }
       text(ctx, String(g.ammo), x0 + n * 8 + 14, H - 14, 15, g.ammo ? '#fff' : '#e8536f', 'left', 900); if (!g.ammo && g.r.length) text(ctx, T('Hết tên lửa!', 'Out of missiles!'), W / 2, H - 36, 12, '#f6a6c5', 'center', 900); }
-    if (g.banner > 0) { ctx.globalAlpha = Math.min(1, g.banner); text(ctx, T('Đợt ', 'Wave ') + g.wave, W / 2, H / 2 - 40, 34, '#fff', 'center', 900); ctx.globalAlpha = 1; }
+    if (g.banner > 0) { ctx.globalAlpha = Math.min(1, g.banner); text(ctx, T('Đợt ', 'Wave ') + g.wave, W / 2, H / 2 - 40, 34, '#fff', 'center', 900); if (g.rebuilt) text(ctx, T('🏠 Một ngôi nhà được dựng lại!', '🏠 A house was rebuilt!'), W / 2, H / 2 - 8, 15, '#9ff0c0', 'center', 900); ctx.globalAlpha = 1; } else g.rebuilt = 0;
   }
 });

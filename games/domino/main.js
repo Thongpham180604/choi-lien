@@ -17,7 +17,11 @@ function play(s, m) { const n = { ...s, hands: [s.hands[0].slice(), s.hands[1].s
 function winner(s) { if (!s.hands[0].length) return 1; if (!s.hands[1].length) return 2; if (s.passes >= 2) { const a = pips(s.hands[0]), b = pips(s.hands[1]); return a < b ? 1 : b < a ? 2 : 3; } return 0; }
 function aiMove(s, lv, cb) { const ms = moves(s); if (ms[0][0] !== 'p') return cb(ms[0]); const h = s.hands[s.p - 1];
   let best = ms[0], bv = -1e9; for (const m of ms) { const [a, b] = TILES[h[m[1]]]; let v = lv === 'hard' ? a + b + (a === b ? 3 : 0) : Math.random() * 10;
-    if (lv === 'hard') { const n = play(s, m), mine = n.hands[s.p - 1]; v += mine.filter((t) => TILES[t].includes(n.L) || TILES[t].includes(n.R)).length * 2; } if (v > bv) { bv = v; best = m; } }
+    if (lv === 'hard') { const n = play(s, m), mine = n.hands[s.p - 1]; v += mine.filter((t) => TILES[t].includes(n.L) || TILES[t].includes(n.R)).length * 2;
+      // [w21] đếm bài: số chấm ở hai đầu mà đối thủ còn ít quân để nối (quân chưa thấy = không ở bàn, không trong tay mình) → càng ít càng dễ chặn
+      const seen = new Set(mine.map((t) => TILES[t].join())); for (const [x, y] of n.chain) seen.add(Math.min(x, y) + ',' + Math.max(x, y)); const unseen = (k) => TILES.filter(([x, y]) => (x === k || y === k) && !seen.has(x + ',' + y)).length;
+      const tier = Hub.get('lv', 1); if (tier >= 3) v -= (unseen(n.L) + (n.R !== n.L ? unseen(n.R) : 0)) * (0.6 + 0.12 * tier); }
+    if (v > bv) { bv = v; best = m; } }
   cb(best); }
 function tile(ctx, x, y, a, b, vert, o = {}) { const w = vert ? TH * (o.k || 1) : TW * (o.k || 1), h = vert ? TW * (o.k || 1) : TH * (o.k || 1);
   ctx.fillStyle = 'rgba(10,30,22,.35)'; ctx.beginPath(); ctx.roundRect(x + 1, y + 3, w, h, 5); ctx.fill(); ctx.fillStyle = o.back ? '#4d3f99' : o.dim ? '#bdb6cc' : '#d9cfb8'; ctx.beginPath(); ctx.roundRect(x, y + 1.5, w, h, 5); ctx.fill(); ctx.fillStyle = o.back ? '#7b68c8' : o.dim ? '#ece8f3' : '#fffdf8'; ctx.beginPath(); ctx.roundRect(x, y, w, h - 1, 5); ctx.fill(); if (!o.dim) { ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(x + 2, y + 1.5, w - 4, Math.min(5, h * 0.18), 3); ctx.fill(); } if (o.back) { ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(x + 3, y + 3, w - 6, h - 7, 3); ctx.stroke(); } if (o.ring) { ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.stroke(); } if (o.back) return;

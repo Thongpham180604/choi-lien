@@ -39,9 +39,9 @@ duel({
     if (sp > 1300) { p.vx *= 1300 / sp; p.vy *= 1300 / sp; } p.vx *= Math.exp(-0.25 * dt); p.vy *= Math.exp(-0.25 * dt);
     if (sp > 1100 && api.cpu()) Hub.unlock('smash');
   },
-  ai(g, dt) {
-    const m = g.m[1], p = g.pk, lv = 0.75; let tx, ty;
-    if (p.y < H / 2 + 20 && (p.vy < 120 || p.y < m.y)) { tx = p.x + (p.x - W / 2) * 0.1; ty = p.y - 26; if (p.y < m.y + 6) { tx = p.x + (p.x < W / 2 ? 30 : -30); ty = p.y - 40; } }
+  ai(g, dt, L = 5) { // [w21] bậc cao: máy nhanh hơn và đánh xiên vào góc khung thành
+    const m = g.m[1], p = g.pk, lv = 0.55 + 0.042 * L; let tx, ty;
+    if (p.y < H / 2 + 20 && (p.vy < 120 || p.y < m.y)) { tx = p.x + (p.x - W / 2) * (L >= 6 ? 0.35 : 0.1); ty = p.y - 26; if (p.y < m.y + 6) { tx = p.x + (p.x < W / 2 ? 30 : -30); ty = p.y - 40; } }
     else { tx = W / 2 + (p.x - W / 2) * 0.55; ty = 70; }
     const d = Math.hypot(tx - m.x, ty - m.y), s = Math.min(1, d / 30) * lv; return { x: d ? (tx - m.x) / d * s * 1.6 : 0, y: d ? (ty - m.y) / d * s * 1.6 : 0, a: false };
   },

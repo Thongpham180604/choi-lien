@@ -63,7 +63,7 @@ export function duel(cfg) {
     if (state === 'play') { const a = ctl(0); let b; if (cpu()) {
         // Thang bậc thật sự: máy bậc thấp phản xạ chậm (độ trễ quyết định) và di chuyển chậm hơn; bậc 10 gần như tức thì
         const L = mode === 'cpu' ? lv : 10; aiDt += dt; aiClock -= dt;
-        if (!aiLast || aiClock <= 0) { const o = cfg.ai(g, aiDt, L) || { x: 0, y: 0, a: false }; aiDt = 0; aiClock = mode === 'cpu' && cfg.aiLag !== false ? 0.19 - 0.019 * (L - 1) : 0; const k = mode === 'cpu' && cfg.aiSlow !== false ? 0.72 + 0.031 * (L - 1) : 1; aiLast = { ...o, x: (o.x || 0) * k, y: (o.y || 0) * k }; b = aiLast; }
+        if (!aiLast || aiClock <= 0) { const o = cfg.ai(g, aiDt, L) || { x: 0, y: 0, a: false }; aiDt = 0; aiClock = mode === 'cpu' && cfg.aiLag !== false ? Math.max(0, 0.28 - 0.031 * (L - 1)) : 0; const k = mode === 'cpu' && cfg.aiSlow !== false ? 0.6 + 0.0445 * (L - 1) : 1; aiLast = { ...o, x: (o.x || 0) * k, y: (o.y || 0) * k }; b = aiLast; }
         else b = { ...aiLast, a: false, tap: null };
       } else b = ctl(1); cfg.update(dt, g, [a, b], api); }
     else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }

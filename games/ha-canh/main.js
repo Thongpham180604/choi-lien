@@ -1,14 +1,16 @@
 // Hạ Cánh Mặt Trăng – điều khiển tàu đổ bộ đáp nhẹ nhàng xuống bãi đáp. Tiết kiệm nhiên liệu, coi chừng gió và địa hình hiểm trở.
 import { arcade, Hub, T, text, panel, clamp } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600;
 function rng(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function level(n) {
-  const r = rng(n * 977 + 13); for (let k = 0; k < 6; k++) r(); const pts = [], seg = 18, padW = Math.max(36, 80 - n * 4), padAt = 2 + Math.floor(r() * (seg - 5));
+function level(n, k = 1) {
+  const r = rng(n * 977 + 13); for (let k = 0; k < 6; k++) r(); const pts = [], seg = 18, padW = Math.max(k > 1.5 ? 30 : 36, (80 - n * 4) / Math.sqrt(k)), padAt = 2 + Math.floor(r() * (seg - 5));
   let y = 470 + r() * 60;
   for (let i = 0; i <= seg; i++) { const x = (i / seg) * W; if (i === padAt + 1) { pts.push([pts[pts.length - 1][0] + padW, pts[pts.length - 1][1]]); continue; } if (i !== padAt) y = clamp(y + (r() - 0.5) * (70 + n * 10), 300, 560); pts.push([x, y * H / 600]); }
   const pad = { x1: pts[padAt][0], x2: pts[padAt][0] + padW, y: pts[padAt][1] };
   let mx = -1; const mono = pts.filter((p) => (p[0] > mx + 0.1 ? ((mx = p[0]), true) : false)); // bỏ mọi điểm lọt vào giữa bãi đáp (trước đây có thể tạo gai đá ngay trên bãi)
-  return { pts: mono, pad, grav: 32 + n * 3, wind: n >= 3 ? (r() - 0.5) * (6 + n * 2) : 0, fuel: Math.max(60, 120 - n * 5) };
+  return { pts: mono, pad, grav: (32 + n * 3) * (0.8 + 0.2 * k), wind: n >= (k > 1.2 ? 2 : k < 1 ? 5 : 3) ? (r() - 0.5) * (6 + n * 2) * Math.sqrt(k) : 0, fuel: Math.max(60, 120 - n * 5) / Math.sqrt(k), gust: k > 1.2 };
 }
 function groundY(lv, x) { const p = lv.pts; for (let i = 1; i < p.length; i++) if (x <= p[i][0]) { const a = p[i - 1], b = p[i], t = (x - a[0]) / (b[0] - a[0] || 1); return a[1] + (b[1] - a[1]) * t; } return p[p.length - 1][1]; }
 // Bầu trời vẽ sẵn một lần (độ phân giải ×2): chuyển màu đêm, tinh vân, sao, hành tinh xanh
@@ -24,13 +26,14 @@ function sky() {
   const at = x.createRadialGradient(px, py, pr, px, py, pr + 8); at.addColorStop(0, 'rgba(140,200,255,.35)'); at.addColorStop(1, 'rgba(140,200,255,0)'); x.fillStyle = at; x.beginPath(); x.arc(px, py, pr + 8, 0, 7); x.fill();
   return (SKY = c);
 }
-function spawn(g) { g.lv = level(g.n); g.s = { x: 60 + (g.n % 3) * 100, y: 104, vx: 20 * (g.n % 2 ? -1 : 1), vy: 0, a: 0, fuel: g.lv.fuel * (g.fuelK || 1), thrust: false }; g.res = null; g.resT = 0; g.lowW = 0; }
+function spawn(g) { g.lv = level(g.n, g.k); g.s = { x: 60 + (g.n % 3) * 100, y: 104, vx: 20 * (g.n % 2 ? -1 : 1), vy: 0, a: 0, fuel: g.lv.fuel * (g.fuelK || 1), thrust: false }; g.res = null; g.resT = 0; g.lowW = 0; }
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, fluid: { minH: 460, maxW: 900, maxH: 800 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['fuel', '⛽', 'Bình lớn', 'Big tank', '+10% nhiên liệu', '+10% fuel', 4, 50], ['life', '🚀', 'Tàu dự phòng', 'Spare lander', '+1 tàu đổ bộ', '+1 lander', 2, 120], ['gear', '🦿', 'Chân đế êm', 'Soft legs', 'Chịu va chạm mạnh hơn 10%', 'Tolerates 10% harder landings', 3, 70]],
   coins: (score) => score / 40,
   sub: () => T('Giữ để đẩy, kéo ngang để nghiêng · ↑ đẩy, ← → nghiêng', 'Hold to thrust, drag sideways to tilt · ↑ thrust, ← → tilt'),
-  init(mode, api) { const g = { fuelK: 1 + api.perk('fuel') * 0.1, gearK: 1 + api.perk('gear') * 0.1, n: 1, lives: 3 + api.perk('life'), score: 0, touch: null, landed: 0 }; spawn(g); return g; },
+  init(mode, api) { const g = { k: DK[mode] || 1, dk: mode, fuelK: 1 + api.perk('fuel') * 0.1, gearK: 1 + api.perk('gear') * 0.1, n: 1, lives: 3 + api.perk('life') + (mode === 'easy' ? 2 : mode === 'expert' ? -1 : 0), score: 0, touch: null, landed: 0 }; spawn(g); return g; },
   update(dt, g, api) {
     if (g.res) { g.resT -= dt; if (g.resT <= 0) { if (g.res === 'ok') { g.n++; spawn(g); } else if (g.lives <= 0) api.end(g.score, { title: T('Hết tàu đổ bộ', 'Out of landers'), lines: [T('Đáp thành công ', 'Landings: ') + g.landed] }); else spawn(g); } return; }
     const s = g.s, k = api.held, lv = g.lv;
@@ -39,13 +42,13 @@ arcade({
     s.a = clamp(s.a, -1.6, 1.6);
     s.thrust = s.fuel > 0 && (k.has('ArrowUp') || k.has('KeyW') || k.has('Space') || !!g.touch);
     if (s.thrust) { s.vx += Math.sin(s.a) * 90 * dt; s.vy -= Math.cos(s.a) * 90 * dt; s.fuel = Math.max(0, s.fuel - 12 * dt); g.snd = (g.snd || 0) - dt; if (g.snd <= 0) { g.snd = 0.09; Hub.sound.tone(70 + Math.random() * 30, 0.08, 'sawtooth', 0.025); } if (s.fuel < lv.fuel * 0.2 && !g.lowW) { g.lowW = 1; Hub.toast(T('Sắp hết nhiên liệu!', 'Low fuel!')); Hub.sound.play('error'); } if (Math.random() < 0.6) api.P.burst(s.x - Math.sin(s.a) * 16, s.y + Math.cos(s.a) * 16, Math.random() < 0.5 ? '#f29c3c' : '#f2c14e', 1, 60, 0); }
-    s.vy += lv.grav * dt; s.vx += lv.wind * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+    s.vy += lv.grav * dt; s.vx += lv.wind * (lv.gust ? 1 + 0.8 * Math.sin(api.t * 1.3) : 1) * dt; s.x += s.vx * dt; s.y += s.vy * dt;
     if (s.x < 0) s.x += W; if (s.x > W) s.x -= W;
     if (s.y < -200) s.vy = Math.max(s.vy, 0);
     const foot = s.y + 14, gy = Math.min(groundY(lv, s.x - 10), groundY(lv, s.x + 10), groundY(lv, s.x));
     if (foot >= gy) {
-      const onPad = s.x - 10 >= lv.pad.x1 - 2 && s.x + 10 <= lv.pad.x2 + 2, soft = Math.abs(s.vy) < 42 * (g.gearK || 1) && Math.abs(s.vx) < 26 * (g.gearK || 1) && Math.abs(s.a) < 0.22 * (g.gearK || 1);
-      if (onPad && soft) { s.y = lv.pad.y - 14; const pts = 100 + Math.round(s.fuel * 3) + (Math.abs(s.vy) < 15 ? 100 : 0); g.score += pts * (1 + Math.floor(g.n / 4)); g.landed++; g.res = 'ok'; g.resT = 1.8; Hub.sound.play('win'); api.P.text(s.x, s.y - 40, '+' + pts, '#3fb47a'); if (Math.abs(s.vy) < 15) Hub.unlock('feather'); if (g.n >= 5) Hub.unlock('l5'); if (g.n >= 10) Hub.unlock('l10'); }
+      const onPad = s.x - 10 >= lv.pad.x1 - 2 && s.x + 10 <= lv.pad.x2 + 2, tol = (g.gearK || 1) / Math.sqrt(g.k || 1), soft = Math.abs(s.vy) < 42 * tol && Math.abs(s.vx) < 26 * tol && Math.abs(s.a) < 0.22 * (g.gearK || 1);
+      if (onPad && soft) { s.y = lv.pad.y - 14; const pts = 100 + Math.round(s.fuel * 3) + (Math.abs(s.vy) < 15 ? 100 : 0); g.score += Math.round(pts * (1 + Math.floor(g.n / 4)) * (g.k || 1)); g.landed++; g.res = 'ok'; g.resT = 1.8; Hub.sound.play('win'); api.P.text(s.x, s.y - 40, '+' + pts, '#3fb47a'); if (Math.abs(s.vy) < 15) Hub.unlock('feather'); if (g.n >= 5) Hub.unlock('l5'); if (g.n >= 10) Hub.unlock('l10'); }
       else { g.lives--; g.res = 'crash'; g.resT = 1.8; api.P.burst(s.x, s.y, '#f29c3c', 40, 220, 300); api.shake(10); Hub.vibrate(100); Hub.sound.play('lose'); g.why = !onPad ? T('Trượt bãi đáp', 'Missed the pad') : Math.abs(s.a) >= 0.22 ? T('Nghiêng quá', 'Too tilted') : T('Rơi quá nhanh', 'Too fast'); }
     }
   },

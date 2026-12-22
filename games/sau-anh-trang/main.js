@@ -1,5 +1,7 @@
 // Sâu Ánh Trăng – điều khiển chú sâu phát sáng ăn hạt sáng để dài ra. Đầu chạm thân sâu khác là thua, khiến sâu khác đâm vào mình để hốt hạt!
 import { arcade, Hub, T, text, panel, rand, pick } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600; const R = 1100, SEG = 7, NB = 8;
 // bộ áo cho sâu của bạn: mở theo độ dài kỷ lục (mục tiêu lâu dài)
 const SKINS = [[0, 'Tím trăng', 'Moon violet', [265]], [40, 'Kẹo dẻo', 'Jelly', [265, 330]], [80, 'Cầu vồng', 'Rainbow', [0, 40, 60, 130, 200, 270]], [130, 'Lửa trại', 'Campfire', [10, 30, 50]], [200, 'Ngân hà', 'Galaxy', [230, 260, 290, 200]], [300, 'Hoàng kim', 'Golden', [45, 50]]];
@@ -10,12 +12,13 @@ function food(g, x, y, v = 1, c) { if (g.food.length < 700) g.food.push({ x, y, 
 function randIn() { const a = rand(0, 6.28), d = Math.sqrt(Math.random()) * (R - 60); return [Math.cos(a) * d, Math.sin(a) * d]; }
 function die(g, w, api) { w.alive = false; for (let i = 0; i < w.pts.length; i += 2) food(g, w.pts[i][0] + rand(-6, 6), w.pts[i][1] + rand(-6, 6), 2, w.hue); if (w.id !== 0) { w.respawn = 2.5; } }
 arcade({
+  modes: DIFF, defMode: 'default',
   fluid: { minH: 460, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['len', '🐛', 'Khởi đầu dài', 'Head start', '+5 độ dài khi bắt đầu', '+5 starting length', 4, 50], ['mag', '🧲', 'Miệng rộng', 'Wide mouth', 'Ăn hạt xa hơn 15%', 'Eat seeds 15% further', 3, 60], ['boost', '⚡', 'Bền sức', 'Stamina', 'Tăng tốc tốn ít độ dài hơn', 'Boosting costs less length', 3, 50]],
   coins: (score) => score / 2,
   sub: () => { const k = skinIdx(), nx = SKINS[k + 1]; return T('Kéo/chỉ để lái · giữ 2 ngón hoặc Space để tăng tốc · áo: ', 'Point or drag to steer · two fingers or Space to boost · skin: ') + T(SKINS[k][1], SKINS[k][2]) + (nx ? T(' (dài ' + nx[0] + ' để mở áo mới)', ' (reach ' + nx[0] + ' for a new one)') : ''); },
-  init(mode, api) { const g = { skin: skinIdx(), mag: 1 + api.perk('mag') * 0.15, bcost: 0.25 * (1 + api.perk('boost') * 0.35), ws: [worm(0, 0, 0, 12 + api.perk('len') * 5)], food: [], t: 0, kills: 0, best: 12, aim: null, fingers: 0, cam: [0, 0] }; for (let i = 1; i <= NB; i++) { const [x, y] = randIn(); g.ws.push(worm(i, x, y, 10 + Math.floor(rand(0, 30)))); } for (let i = 0; i < 380; i++) food(g, ...randIn()); return g; },
+  init(mode, api) { const g = { k: DK[mode] || 1, dk: mode, skin: skinIdx(), mag: 1 + api.perk('mag') * 0.15, bcost: 0.25 * (1 + api.perk('boost') * 0.35), ws: [worm(0, 0, 0, 12 + api.perk('len') * 5)], food: [], t: 0, kills: 0, best: 12, aim: null, fingers: 0, cam: [0, 0] }; for (let i = 1; i <= Math.round(NB * (mode === 'easy' ? 0.75 : mode === 'hard' ? 1.35 : mode === 'expert' ? 1.7 : 1)); i++) { const [x, y] = randIn(); g.ws.push(worm(i, x, y, 10 + Math.floor(rand(0, 30)))); } for (let i = 0; i < 380; i++) food(g, ...randIn()); return g; },
   down(x, y, g, api, e) { g.aim = [x, y]; g.fingers++; },
   move(x, y, d, g) { if (d || !('ontouchstart' in window)) g.aim = [x, y]; },
   up(x, y, g) { g.fingers = 0; },
@@ -24,7 +27,7 @@ arcade({
     const k = (h.has('ArrowRight') || h.has('KeyD') ? 1 : 0) - (h.has('ArrowLeft') || h.has('KeyA') ? 1 : 0); if (k) { me.want = me.ang + k * 0.6; g.aim = null; }
     else if (g.aim) me.want = Math.atan2(g.aim[1] - H / 2, g.aim[0] - W / 2);
     me.boost = (h.has('Space') || g.fingers >= 2) && me.len > 12;
-    for (const w of g.ws) { if (!w.alive) { if (w.id && (w.respawn -= dt) <= 0) { const [x, y] = randIn(); Object.assign(w, worm(w.id, x, y, 10 + Math.floor(rand(0, 20)))); } continue; }
+    for (const w of g.ws) { if (!w.alive) { if (w.id && (w.respawn -= dt) <= 0) { const [x, y] = randIn(); Object.assign(w, worm(w.id, x, y, Math.round((10 + Math.floor(rand(0, 20))) * (g.k > 1 ? g.k : 1)))); } continue; }
       if (w.id) ai(g, w, dt);
       let da = ((w.want - w.ang + Math.PI) % 6.283 + 6.283) % 6.283 - Math.PI; w.ang += Math.max(-4.5 * dt, Math.min(4.5 * dt, da));
       const sp = (w.boost ? 250 : 135) * dt, [hx, hy] = w.pts[0], nx = hx + Math.cos(w.ang) * sp, ny = hy + Math.sin(w.ang) * sp;
@@ -84,6 +87,6 @@ function ai(g, w, dt) { w.think -= dt; const [hx, hy] = w.pts[0];
   let best = null, bd = 1e9; for (const f of g.food) { const d = (f.x - hx) ** 2 + (f.y - hy) ** 2 - f.v * 3000; if (d < bd) { bd = d; best = f; } }
   if (best) w.want = Math.atan2(best.y - hy, best.x - hx); if (Math.hypot(hx, hy) > R - 160) w.want = Math.atan2(-hy, -hx);
   // đôi khi cố cắt đầu người chơi
-  const me = g.ws[0]; if (me.alive && w.len > 25 && Math.random() < 0.15) { const [px, py] = me.pts[0], d = Math.hypot(px - hx, py - hy); if (d < 220) { w.want = Math.atan2(py + Math.sin(me.ang) * 90 - hy, px + Math.cos(me.ang) * 90 - hx); w.boost = Math.random() < 0.5; w.think = 0.8; return; } }
+  const me = g.ws[0]; if (me.alive && w.len > 25 / (g.k || 1) && Math.random() < 0.15 * (g.k || 1) * (g.k || 1)) { const [px, py] = me.pts[0], d = Math.hypot(px - hx, py - hy); if (d < 220 * Math.sqrt(g.k || 1)) { w.want = Math.atan2(py + Math.sin(me.ang) * 90 - hy, px + Math.cos(me.ang) * 90 - hx); w.boost = Math.random() < 0.5; w.think = 0.8; return; } }
   w.boost = false; }
 function over(g, api, title) { api.shake(8); Hub.vibrate(80); api.end(g.best, { title, lines: [T('Hạ gục: ', 'Knockouts: ') + g.kills], format: (v) => T('dài ', 'length ') + v }); }

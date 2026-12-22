@@ -22,8 +22,8 @@
   "order": 117,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Kéo ngón tay ở bất kỳ đâu như cần điều khiển (hoặc W A S D / mũi tên) để di chuyển. Bông tự động bắn vào con quái gần nhất.\n\nQuái chết rơi ngọc kinh nghiệm – nhặt đủ để lên cấp và chọn 1 trong 3 thẻ: chỉ số (bắn nhanh, đạn chùm, xuyên thấu…) hoặc vũ khí mới (sét xích, vòng gai, hạt nổ, lá xoay – mang tối đa 3 vũ khí phụ, mỗi món lên tới cấp 5). Quái tinh anh viền vàng rơi rương báu = thêm một lần chọn miễn phí.\n\nCoi chừng: quái xanh phun độc từ xa, các đợt bầy quái bao vây ở phút 1:30, 3:00, 4:30, và Vua Quái ở phút thứ 4. Bạn có 5 tim, bị chạm mất 1 tim. Trụ đủ 5 phút là thắng – sau đó chọn Về đích hoặc ở lại Vô tận để kiếm thêm xu.\n\nTiến trình lâu dài: mỗi ván nhận xu theo số quái hạ. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn.",
-  "help_en": "Drag anywhere like a joystick (or W A S D / arrows) to move. Bông automatically shoots the nearest monster.\n\nDefeated monsters drop XP gems – collect enough to level up and choose 1 of 3 cards: stats (fire rate, spread, pierce…) or a new weapon (chain bolt, thorn ring, seed bomb, leaf orbit – carry up to 3 side weapons, each up to level 5). Gold-ringed elites drop a treasure chest = one free extra pick.\n\nWatch out: green spitters shoot from range, encircling swarms arrive at 1:30, 3:00 and 4:30, and the Monster King at minute 4. You have 5 hearts and lose one per touch. Survive 5 minutes to win – then choose Finish or stay in Endless for bonus coins.\n\nLong-term progress: every run earns coins per kill. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades.",
+  "help": "Kéo ngón tay ở bất kỳ đâu như cần điều khiển (hoặc W A S D / mũi tên) để di chuyển. Bông tự động bắn vào con quái gần nhất.\n\nQuái chết rơi ngọc kinh nghiệm – nhặt đủ để lên cấp và chọn 1 trong 3 thẻ: chỉ số (bắn nhanh, đạn chùm, xuyên thấu…) hoặc vũ khí mới (sét xích, vòng gai, hạt nổ, lá xoay – mang tối đa 3 vũ khí phụ, mỗi món lên tới cấp 5). Quái tinh anh viền vàng rơi rương báu = thêm một lần chọn miễn phí.\n\nCoi chừng: quái xanh phun độc từ xa, các đợt bầy quái bao vây ở phút 1:30, 3:00, 4:30, và Vua Quái ở phút thứ 4. Bạn có 5 tim, bị chạm mất 1 tim. Trụ đủ 5 phút là thắng – sau đó chọn Về đích hoặc ở lại Vô tận để kiếm thêm xu.\n\nTiến trình lâu dài: mỗi ván nhận xu theo số quái hạ. Ở màn chờ bấm \"Nâng cấp\" (hoặc phím B) để mua nâng cấp vĩnh viễn.\n\nĐộ khó: Dễ – Thường – Khó – Siêu khó (mỗi mức có bảng kỷ lục riêng; Thường giữ kỷ lục cũ). Khó/Siêu khó: quái ra dày hơn, nhiều máu hơn, Vua Quái tới sớm; Siêu khó bớt 2 tim. Dễ: thêm 2 tim.",
+  "help_en": "Drag anywhere like a joystick (or W A S D / arrows) to move. Bông automatically shoots the nearest monster.\n\nDefeated monsters drop XP gems – collect enough to level up and choose 1 of 3 cards: stats (fire rate, spread, pierce…) or a new weapon (chain bolt, thorn ring, seed bomb, leaf orbit – carry up to 3 side weapons, each up to level 5). Gold-ringed elites drop a treasure chest = one free extra pick.\n\nWatch out: green spitters shoot from range, encircling swarms arrive at 1:30, 3:00 and 4:30, and the Monster King at minute 4. You have 5 hearts and lose one per touch. Survive 5 minutes to win – then choose Finish or stay in Endless for bonus coins.\n\nLong-term progress: every run earns coins per kill. On the start screen tap \"Upgrades\" (or press B) to buy permanent upgrades.\n\nDifficulty: Easy – Normal – Hard – Expert (separate records; Normal keeps your old ones). Hard/Expert: denser, tougher swarms and an earlier Monster King; Expert has 2 fewer hearts. Easy: 2 extra hearts.",
   "controls": {
     "keyboard": "W A S D / mũi tên · 1 2 3 chọn sức mạnh",
     "keyboard_en": "W A S D / arrows · 1 2 3 to choose a power",
@@ -70,6 +70,28 @@
       "name_en": "Fully upgraded",
       "desc": "Mua mọi nâng cấp tới mức tối đa",
       "desc_en": "Max out every upgrade"
+    }
+  ],
+  "modes": [
+    {
+      "id": "easy",
+      "name": "Dễ",
+      "name_en": "Easy"
+    },
+    {
+      "id": "default",
+      "name": "Thường",
+      "name_en": "Normal"
+    },
+    {
+      "id": "hard",
+      "name": "Khó",
+      "name_en": "Hard"
+    },
+    {
+      "id": "expert",
+      "name": "Siêu khó",
+      "name_en": "Expert"
     }
   ]
 }

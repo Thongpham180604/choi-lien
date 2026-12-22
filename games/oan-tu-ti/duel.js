@@ -60,7 +60,7 @@ export function duel(cfg) {
     tg += dt; P.update(dt);
     if (state === 'count') { cd -= dt; if (cd <= 0) { state = 'play'; Hub.sound.tone(880, 0.12, 'sine', 0.12); } }
     if (state === 'point') { banner -= dt; if (banner <= 0) newRound(); }
-    if (state === 'play') { const a = ctl(0); let b; if (cpu()) { aiDt += dt; const react = mode === 'cpu' ? 0.3 + 0.07 * lv : 1; if (!aiLast || Math.random() < react) { aiLast = cfg.ai(g, aiDt) || { x: 0, y: 0, a: false }; aiDt = 0; b = aiLast; } else b = { ...aiLast, a: false, tap: null }; } else b = ctl(1); cfg.update(dt, g, [a, b], api); }
+    if (state === 'play') { const a = ctl(0); let b; if (cpu()) { aiDt += dt; const react = mode === 'cpu' ? 0.2 + 0.08 * lv : 1; if (!aiLast || Math.random() < react) { aiLast = cfg.ai(g, aiDt) || { x: 0, y: 0, a: false }; aiDt = 0; b = aiLast; } else b = { ...aiLast, a: false, tap: null }; } else b = ctl(1); cfg.update(dt, g, [a, b], api); }
     else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }
   }
   function render() {

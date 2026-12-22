@@ -1,6 +1,6 @@
 // Xoay Ống Nước – chạm để xoay từng đoạn ống sao cho nước từ bồn chảy tới mọi ô.
 import { puzzle, rng, Hub, T, text, TOP, BOT } from './puzzle.js';
-const W = 360, H = 600, NL = 36;
+const W = 360, H = 600, NL = 72; // [w21] 36 → 72 màn (sinh tự động, đã kiểm thử)
 // bit: 1 lên, 2 phải, 4 xuống, 8 trái
 const DIR = [[0, -1, 1, 4], [1, 0, 2, 8], [0, 1, 4, 1], [-1, 0, 8, 2]];
 const rot = (m, k = 1) => { for (let i = 0; i < k; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };

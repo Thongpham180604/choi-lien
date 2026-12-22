@@ -1,23 +1,28 @@
 // Phá Gạch Số – ngắm rồi bắn cả loạt bóng. Mỗi khối có số lần chạm cần để vỡ; khối tụt xuống mỗi lượt. Nhặt vòng ⊕ để thêm bóng.
 import { arcade, Hub, T, text, panel, rand } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600, TOP = 70, FLOOR = 0; const COLS = 7, CS = W / COLS, ROWS = 9, BR = 6, SPD = 620;
 // [w20] sân cao hơn trên điện thoại dài: lưới gạch dời xuống giữa, chừa khoảng thở trên/dưới
 function relay() { TOP = 70 + Math.round((H - 600) * 0.45); FLOOR = TOP + ROWS * CS; }
 relay();
-function addRow(g) { g.turn++; const n = g.turn, row = []; const k = 2 + Math.floor(Math.random() * Math.min(4, 1 + n / 8)); const cells = [...Array(COLS).keys()].sort(() => Math.random() - 0.5).slice(0, k + 1);
-  cells.forEach((c, i) => { if (i === 0) g.items.push({ c, r: 0 }); else g.blk.push({ c, r: 0, hp: Math.random() < 0.2 ? n * 2 : n, t: 0 }); });
+function addRow(g) { g.turn++; const n = g.turn, row = []; const dk = g.k || 1, k = 2 + Math.floor(Math.random() * Math.min(dk > 1.2 ? 5 : 4, 1 + n * dk / 8)); const cells = [...Array(COLS).keys()].sort(() => Math.random() - 0.5).slice(0, k + 1);
+  cells.forEach((c, i) => { if (i === 0) { if (dk < 1.5 || n % 4) g.items.push({ c, r: 0 }); } else g.blk.push({ c, r: 0, hp: Math.max(1, Math.round((Math.random() < 0.2 * dk ? n * 2 : n) * (dk < 1 ? 0.75 : dk > 1.2 ? 1 + (dk - 1) * 0.6 : 1))), t: 0 }); });
   if (n % 10 === 0) g.blk.push({ c: cells.length < COLS ? [...Array(COLS).keys()].find((c) => !cells.includes(c)) : 0, r: 0, hp: n * 3, t: 0 }); }
 function shiftDown(g, api) { for (const b of g.blk) b.r++; for (const it of g.items) it.r++; g.items = g.items.filter((i) => i.r < ROWS); addRow(g); if (g.blk.some((b) => b.r >= ROWS - 1)) { if (g.turn >= 50) Hub.unlock('t50'); if (g.turn >= 100) Hub.unlock('t100'); return api.end(g.turn - 1, { title: T('Khối gạch chạm đáy!', 'The blocks reached the bottom!'), lines: [T('Số bóng: ', 'Balls: ') + g.n] }); } }
 function launch(g) { if (g.phase !== 'aim') return; g.vol = 0; Hub.sound.tone(520, 0.06, 'triangle', 0.08); g.phase = 'fire'; g.queue = g.n; g.fireT = 0; g.first = null; g.fast = 0; }
 const aim = (g, x, y) => { g.ang = Math.max(0.12, Math.min(Math.PI - 0.12, Math.atan2(g.sx === undefined ? 0 : FLOOR - y, x - g.sx))); };
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, fluid: { minH: 600, maxW: 360, maxH: 780 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, live: (g) => g.turn - 1,
   perks: [['ball', '⚪', 'Thêm bóng', 'Extra ball', 'Bắt đầu với thêm 1 bóng', 'Start with 1 more ball', 4, 70], ['bonus', '➕', 'Bóng thưởng', 'Bonus balls', 'Thỉnh thoảng nhặt được 2 bóng', 'Pickups sometimes give 2 balls', 3, 80]],
   coins: (score) => score * 1.5,
   sub: () => T('Kéo để ngắm, thả để bắn · ← → và Space', 'Drag to aim, release to fire · ← → and Space'),
-  init(mode, api) { const g = { dbl: api.perk('bonus') * 0.12, blk: [], items: [], balls: [], n: 1 + api.perk('ball'), turn: 0, sx: W / 2, ang: Math.PI / 2, phase: 'aim', queue: 0, fireT: 0, first: null, aiming: false, fast: 0, broke: 0 }; addRow(g); for (const b of g.blk) b.r = 1; for (const i of g.items) i.r = 1; addRow(g); return g; },
+  init(mode, api) { const g = { k: DK[mode] || 1, dk: mode, dbl: api.perk('bonus') * 0.12, blk: [], items: [], balls: [], n: 1 + api.perk('ball'), turn: 0, sx: W / 2, ang: Math.PI / 2, phase: 'aim', queue: 0, fireT: 0, first: null, aiming: false, fast: 0, broke: 0 }; addRow(g); for (const b of g.blk) b.r = 1; for (const i of g.items) i.r = 1; addRow(g); return g; },
   update(dt, g, api) {
     if (api.held.has('ArrowLeft')) g.ang = Math.min(Math.PI - 0.12, g.ang + dt * 1.5); if (api.held.has('ArrowRight')) g.ang = Math.max(0.12, g.ang - dt * 1.5);
+    // [w21] Khó/Siêu khó: đồng hồ ngắm 10 s / 6 s – hết giờ tự bắn
+    const lim = g.dk === 'expert' ? 6 : g.dk === 'hard' ? 10 : 0; if (lim && g.phase === 'aim') { if (g.lastPh !== 'aim') g.aimT = lim; g.aimT -= dt; if (g.aimT <= 0) { g.aimT = 0; launch(g); } } g.lastPh = g.phase;
     if (g.phase !== 'fire') return;
     g.fast += dt; const steps = g.fast > 6 ? 3 : g.fast > 3 ? 2 : 1;
     for (let s = 0; s < steps; s++) step(dt, g, api);
@@ -37,7 +42,7 @@ arcade({
     for (const b of g.balls) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(b.x - b.vx * 0.012, b.y - b.vy * 0.012, BR * 0.9, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, 7); ctx.fill(); }
     if (g.phase !== 'fire' || g.queue > 0) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(g.sx, FLOOR - BR, BR + 1, 0, 7); ctx.fill(); text(ctx, '×' + (g.phase === 'fire' ? g.queue : g.n), g.sx, FLOOR + 22, 13, '#f2c14e', 'center', 900); }
     if (g.first != null) { ctx.fillStyle = 'rgba(242,193,78,.5)'; ctx.beginPath(); ctx.arc(g.first, FLOOR - BR, BR, 0, 7); ctx.fill(); }
-    text(ctx, T('Lượt ', 'Turn ') + g.turn, 16, TOP - 28, 20, '#fff', 'left', 900); text(ctx, '● ' + g.n, W - 16, TOP - 28, 18, '#f2c14e', 'right', 900);
+    text(ctx, T('Lượt ', 'Turn ') + g.turn, 16, TOP - 28, 20, '#fff', 'left', 900); text(ctx, '● ' + g.n, W - 16, TOP - 28, 18, '#f2c14e', 'right', 900); if (g.aimT > 0 && g.phase === 'aim') text(ctx, '⏱ ' + Math.ceil(g.aimT), W / 2, TOP - 28, 18, g.aimT < 3 ? '#ff7a93' : '#fff', 'center', 900);
     if (g.phase === 'fire' && g.fast > 3) text(ctx, '⏩', W / 2, TOP - 28, 18, '#c9b8ff', 'center', 900);
   }
 });

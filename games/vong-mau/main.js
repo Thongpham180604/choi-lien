@@ -1,12 +1,14 @@
 // Vòng Màu – chạm để nảy quả bóng lên. Chỉ được đi xuyên qua phần vòng cùng màu với bóng; chạm ngôi sao đổi màu để đổi màu bóng.
 import { arcade, Hub, T, text, rand, pick } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 var BG = null; const TR = []; // nền dựng một lần · vệt đuôi bóng
 function relay() { BG = null; } // [w20] sân co giãn
 let W = 360, H = 600; const COL = ['#e8536f', '#f2c14e', '#5ad8d0', '#a17be8'], BR = 9;
 function addObs(g) { const y = g.topY - 260, n = g.obs.length, k = Math.random();
   const type = n < 2 ? 'ring' : k < 0.45 ? 'ring' : k < 0.7 ? 'double' : k < 0.85 ? 'bar' : 'cross';
-  const sp = (0.9 + Math.min(1.4, n * 0.05)) * (Math.random() < 0.5 ? -1 : 1);
-  g.obs.push({ y, type, a: rand(0, 6.28), sp, r: type === 'double' ? 95 : type === 'cross' ? 70 : 85, scored: false });
+  const dk = g.k || 1, sp = (0.9 + Math.min(1.4 * dk, n * 0.05 * dk)) * (dk < 1 ? 0.8 : 1) * (Math.random() < 0.5 ? -1 : 1), rev = dk > 1.2 && n > 6 && Math.random() < 0.3 * dk; // [w21] Khó: vòng đổi chiều quay bất chợt
+  g.obs.push({ y, type, a: rand(0, 6.28), sp, rev, rt: rand(1, 2.5), r: type === 'double' ? 95 : type === 'cross' ? 70 : 85, scored: false });
   g.sw.push({ y: y - 130, c: null }); g.topY = y; }
 function segColor(a, off) { const t = ((a - off) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2); return Math.floor(t / (Math.PI / 2)); }
 function hit(g) { const b = g.b;
@@ -19,14 +21,15 @@ function hit(g) { const b = g.b;
   }
   return false; }
 arcade({
+  modes: DIFF, defMode: 'default',
   W, H, fluid: { minH: 560, maxW: 760, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); }, startOnTap: false,
   perks: [['shield', '🛡️', 'Khiên màu', 'Colour shield', 'Va sai màu 1 lần không thua', 'Survive one wrong colour', 2, 150], ['slow', '🐢', 'Vòng chậm', 'Slow rings', 'Vòng quay chậm hơn 7%', 'Rings spin 7% slower', 3, 60]],
   coins: (score) => score * 2,
   sub: () => T('Chạm để nảy lên · chỉ đi qua phần cùng màu', 'Tap to hop · pass only through your colour'),
-  init(mode, api) { const g = { shield: api.perk('shield'), slowK: 1 - api.perk('slow') * 0.07, inv: 0, b: { y: H - 120, vy: 0, c: 0 }, cam: 0, obs: [], sw: [], topY: H - 160, score: 0 }; for (let k = 0; k < 4; k++) addObs(g); g.b.c = segColor(-Math.PI / 2 + Math.PI, g.obs[0].a); return g; },
+  init(mode, api) { const g = { k: DK[mode] || 1, dk: mode, shield: api.perk('shield'), slowK: 1 - api.perk('slow') * 0.07, inv: 0, b: { y: H - 120, vy: 0, c: 0 }, cam: 0, obs: [], sw: [], topY: H - 160, score: 0 }; for (let k = 0; k < 4; k++) addObs(g); g.b.c = segColor(-Math.PI / 2 + Math.PI, g.obs[0].a); return g; },
   update(dt, g, api) {
     const b = g.b; b.vy += 1250 * dt; b.y += b.vy * dt;
-    for (const o of g.obs) o.a += o.sp * dt * (g.slowK || 1);
+    for (const o of g.obs) { o.a += o.sp * dt * (g.slowK || 1); if (o.rev && (o.rt -= dt) <= 0) { o.sp = -o.sp; o.rt = rand(1.2, 2.6) / g.k; } }
     const want = b.y - H * 0.55; if (want < g.cam) g.cam = want;
     while (g.topY > g.cam - 400) addObs(g);
     g.obs = g.obs.filter((o) => o.y - g.cam < H + 200); g.sw = g.sw.filter((s) => s.y - g.cam < H + 100 && !s.got);

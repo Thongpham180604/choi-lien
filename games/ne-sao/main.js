@@ -24,21 +24,24 @@ arcade({
   fluid: { minH: 470, maxW: 820, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   perks: [['shield', '🛡️', 'Khiên sao', 'Star shield', 'Đỡ được 1 lần trúng mỗi ván', 'Absorb one hit per game', 2, 150], ['small', '🔹', 'Nhỏ gọn', 'Tiny heart', 'Vùng bị trúng nhỏ hơn 12%', 'Hitbox 12% smaller', 3, 60], ['star', '⭐', 'Mưa sao', 'Star shower', 'Ngôi sao xuất hiện thường hơn', 'Stars appear more often', 3, 40]],
   coins: (score) => score / 40,
-  W, H, modes: [['normal', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard']],
+  W, H, modes: [['normal', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['hell', 'Ác mộng', 'Nightmare']],
   sub: () => T('Kéo ở bất kỳ đâu để lướt (hoặc mũi tên) · Shift đi chậm · 3 ngôi sao = 1 bom (X / nút 💥)', 'Drag anywhere to glide (or arrows) · Shift to slow · 3 stars = 1 bomb (X / 💥 button)'),
-  init: (mode, api) => ({ bombs: 1, sc: 0, banner: null, flash: 0, em: [{ pat: 'ring', pt: 0, cool: 1, spin: 0, x: CX, y: CY }], shield: api.perk('shield'), hb: 3 * (1 - api.perk('small') * 0.12), starK: 1 - api.perk('star') * 0.2, inv: 0, px: W / 2, py: H - 120, b: [], t: 0, pat: 'ring', pt: 0, cool: 1, spin: 0, ex: CX, ey: CY, drag: null, stars: [], got: 0, graze: 0, wave: 0, hard: mode === 'hard', starT: 2 }),
+  init: (mode, api) => ({ bombs: 1, sc: 0, banner: null, flash: 0, em: [{ pat: 'ring', pt: 0, cool: 1, spin: 0, x: CX, y: CY }], shield: api.perk('shield'), hb: 3 * (1 - api.perk('small') * 0.12), starK: 1 - api.perk('star') * 0.2, inv: 0, px: W / 2, py: H - 120, b: [], t: 0, pat: 'ring', pt: 0, cool: 1, spin: 0, ex: CX, ey: CY, drag: null, stars: [], got: 0, graze: 0, wave: 0, hard: mode !== 'normal', hell: mode === 'hell', starT: 2 }),
   down(x, y, g, api) { if (x > BOMBB[0] && y > BOMBB[1] && g.bombs > 0) return bomb(g, api); g.drag = [x, y, g.px, g.py]; },
   key(c, g, api) { if (c === 'KeyX' || c === 'Space' || c === 'KeyB') bomb(g, api); },
   move(x, y, d, g) { if (d && g.drag) { g.px = Math.max(8, Math.min(W - 8, g.drag[2] + (x - g.drag[0]) * 1.2)); g.py = Math.max(60, Math.min(H - 10, g.drag[3] + (y - g.drag[1]) * 1.2)); } },
   up(x, y, g) { g.drag = null; },
   update(dt, g, api) {
-    const sdt = g.hard ? dt * 1.3 : dt; g.t += dt; const h = api.held, sp = h.has('ShiftLeft') || h.has('ShiftRight') ? 90 : 220;
+    const sdt = g.hell ? dt * (1.45 + Math.min(0.3, g.t / 300)) : g.hard ? dt * 1.3 : dt; g.t += dt; const h = api.held, sp = h.has('ShiftLeft') || h.has('ShiftRight') ? 90 : 220;
     g.px += ((h.has('ArrowRight') || h.has('KeyD') ? 1 : 0) - (h.has('ArrowLeft') || h.has('KeyA') ? 1 : 0)) * sp * dt; g.py += ((h.has('ArrowDown') || h.has('KeyS') ? 1 : 0) - (h.has('ArrowUp') || h.has('KeyW') ? 1 : 0)) * sp * dt;
     g.px = Math.max(8, Math.min(W - 8, g.px)); g.py = Math.max(60, Math.min(H - 10, g.py));
     g.ex = CX + Math.sin(g.t * 0.7) * 110; g.ey = CY + Math.sin(g.t * 1.3) * 30; g.em[0].x = g.ex; g.em[0].y = g.ey;
-    if (g.t > 50 && g.em.length < 2) { g.em.push({ pat: 'flower', pt: 3.5, cool: 1.5, spin: 0, x: W - g.ex, y: g.ey }); g.banner = [T('Song tấu!', 'Duet!'), 1.6]; Hub.sound.play('unlock'); }
+    // [w21] Ác mộng: song tấu từ giây 25, tam tấu (thêm bệ phóng trên đỉnh) từ giây 60
+    if (g.hell && g.t > 60 && g.em.length === 2) { g.em.push({ pat: PAT.find((n) => !g.em.some((o) => o.pat === n)) || 'ring', pt: 2, cool: 1.5, spin: 0, x: CX, y: 70 }); g.banner = [T('Tam tấu!', 'Trio!'), 1.6]; Hub.sound.play('unlock'); }
+    if (g.em[2]) { g.em[2].x = CX + Math.sin(g.t * 0.5) * (W / 2 - 40); g.em[2].y = 70; }
+    if (g.t > (g.hell ? 25 : 50) && g.em.length < 2) { g.em.push({ pat: 'flower', pt: 3.5, cool: 1.5, spin: 0, x: W - g.ex, y: g.ey }); g.banner = [T('Song tấu!', 'Duet!'), 1.6]; Hub.sound.play('unlock'); }
     if (g.em[1]) { g.em[1].x = W - g.ex; g.em[1].y = CY + Math.cos(g.t * 1.1) * 30; }
-    g.em.forEach((e, i) => pattern(g, e, i ? sdt * 0.55 : sdt)); if (g.banner && (g.banner[1] -= dt) <= 0) g.banner = null; g.flash = Math.max(0, g.flash - dt * 2);
+    g.em.forEach((e, i) => pattern(g, e, i ? sdt * (i === 2 ? 0.4 : 0.55) : sdt)); if (g.banner && (g.banner[1] -= dt) <= 0) g.banner = null; g.flash = Math.max(0, g.flash - dt * 2);
     for (const b of g.b) { b.x += b.vx * sdt; b.y += b.vy * sdt; const d2 = (b.x - g.px) ** 2 + (b.y - g.py) ** 2;
       if (d2 < (b.r + g.hb) ** 2 && g.inv <= 0) { if (g.shield > 0) { g.shield--; g.inv = 1.5; g.b = g.b.filter((q) => (q.x - g.px) ** 2 + (q.y - g.py) ** 2 > 90 ** 2); Hub.sound.play('boom'); api.shake(5); api.P.burst(g.px, g.py, '#5ad8d0', 20, 160, 0); break; } return over(g, api); } if (d2 < (b.r + 14) ** 2 && !b.gz) { b.gz = 1; g.graze++; if (g.graze % 10 === 0) Hub.sound.tone(1200, 0.03, 'sine', 0.03); } }
     g.inv = Math.max(0, g.inv - dt); g.b = g.b.filter((b) => b.x > -20 && b.x < W + 20 && b.y > -20 && b.y < H + 20);

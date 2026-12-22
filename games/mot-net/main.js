@@ -1,6 +1,6 @@
 // Một Nét Vẽ – kéo một đường liền từ ô xuất phát đi qua TẤT CẢ các ô trống, mỗi ô đúng một lần.
 import { puzzle, rng, Hub, T, text, TOP, BOT } from './puzzle.js';
-const W = 360, H = 600, NL = 40;
+const W = 360, H = 600, NL = 80; // [w21] 40 → 80 màn (sinh tự động, đã kiểm thử)
 function gen(i) {
   const n = Math.min(8, 4 + Math.floor(i / 7)), m = n + (i % 7 >= 4 && n < 8 ? 1 : 0), r = rng(3131 + i * 7177), N = n * m, blk = new Uint8Array(N);
   const pre = Math.floor(r() * (1 + n / 3)); for (let k = 0; k < pre; k++) blk[Math.floor(r() * N)] = 1;

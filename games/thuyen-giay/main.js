@@ -1,5 +1,7 @@
 // Thuyền Giấy – lái chiếc thuyền giấy xuôi dòng suối, lượn qua các cổng phao để ghi điểm, né đá và khúc gỗ.
 import { arcade, Hub, T, text, panel, rand, clamp } from './arcade.js';
+// [w21] 4 mức độ khó (Thường giữ bảng kỷ lục cũ 'default'); hệ số k tăng tốc độ/mật độ, Khó/Siêu khó thêm luật ép (xem g.k, g.dk)
+const DIFF = [['easy', 'Dễ', 'Easy'], ['default', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['expert', 'Siêu khó', 'Expert']], DK = { easy: 0.72, default: 1, hard: 1.35, expert: 1.75 };
 let W = 360, H = 600, BY = H - 120;
 function relay() { BY = H - 120; } // [w20] sân co giãn
 const BIOMES = [['Đồng cỏ', 'Meadow', '#8bd096', '#6fc286', '#7cc3e8'], ['Rừng thu', 'Autumn wood', '#e2b36a', '#d08c48', '#76b6d8'], ['Hoàng hôn', 'Sunset', '#d79bb0', '#c27896', '#8aa8e0'], ['Đêm đom đóm', 'Firefly night', '#3f6b5a', '#2f5547', '#3d5f9a'], ['Tuyết trắng', 'Snowfield', '#eef3f8', '#d5e1ec', '#8cc4e6']];
@@ -8,24 +10,25 @@ const RA = [0, 0];
 function riverAt(g, y) { const s = g.dist + (BY - y); const c = W / 2 + Math.sin(s / 260) * 60 + Math.sin(s / 97) * 22, w = Math.max(170, 270 - g.dist / 120); RA[0] = c - w / 2; RA[1] = c + w / 2; return RA; }
 const LX = new Float32Array(100), RX = new Float32Array(100);
 arcade({
+  modes: DIFF, defMode: 'default',
   fluid: { minH: 470, maxW: 900, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H,
   perks: [['life', '❤️', 'Thuyền bền', 'Sturdy boat', '+1 tim', '+1 heart', 2, 120], ['steer', '🧭', 'Lái mượt', 'Smooth steering', 'Lái nhạy hơn 15%', '15% sharper steering', 3, 50], ['gate', '🚩', 'Cổng rộng', 'Wide gates', 'Cổng phao rộng hơn 8%', 'Gates 8% wider', 3, 60]],
   coins: (score) => score / 15,
   sub: () => T('Kéo ngang (hoặc ← →) để lái · qua cổng phao để ghi điểm', 'Drag sideways (or ← →) to steer · pass through buoy gates'),
-  init: (mode, api) => ({ steer: 1 + api.perk('steer') * 0.15, gw: 1 + api.perk('gate') * 0.08, x: W / 2, vx: 0, dist: 0, sp: 150, obs: [], nextObs: 200, gates: 0, streak: 0, best: 0, lives: 3 + api.perk('life'), inv: 0, drag: null, tilt: 0, ripples: [], maxL: 3 + api.perk('life'), boost: 0, bi: 0, banner: null }),
+  init: (mode, api) => ({ k: DK[mode] || 1, dk: mode, steer: 1 + api.perk('steer') * 0.15, gw: 1 + api.perk('gate') * 0.08, x: W / 2, vx: 0, dist: 0, sp: 150, obs: [], nextObs: 200, gates: 0, streak: 0, best: 0, lives: 3 + api.perk('life') + (mode === 'easy' ? 1 : mode === 'expert' ? -1 : 0), inv: 0, drag: null, tilt: 0, ripples: [], maxL: 3 + api.perk('life') + (mode === 'easy' ? 1 : mode === 'expert' ? -1 : 0), boost: 0, bi: 0, banner: null }),
   down(x, y, g) { g.drag = [x, g.x]; },
   move(x, y, d, g) { if (d && g.drag) g.tx = g.drag[1] + (x - g.drag[0]) * 1.3; },
   up(x, y, g) { g.drag = null; g.tx = null; },
   update(dt, g, api) {
-    g.sp = Math.min(380, 150 + g.dist / 45) * (g.boost > 0 ? 1.45 : 1); g.boost = Math.max(0, g.boost - dt); const dy = g.sp * dt; g.dist += dy;
+    g.sp = Math.min(380 * (g.k > 1 ? 1 + (g.k - 1) * 0.5 : 1), (150 + g.dist / 45) * (0.8 + 0.2 * g.k)) * (g.boost > 0 ? 1.45 : 1); g.boost = Math.max(0, g.boost - dt); const dy = g.sp * dt; g.dist += dy;
     const bi = Math.floor(g.dist / 8000); if (bi !== g.bi) { g.bi = bi; const b = biome(g); g.banner = [T(b[0], b[1]) + ' · ' + Math.floor(g.dist / 10) + ' m', 2.2]; Hub.sound.play('unlock'); g.bonus = (g.bonus || 0) + 50; } if (g.banner && (g.banner[1] -= dt) <= 0) g.banner = null;
     const h = api.held, k = (h.has('ArrowRight') || h.has('KeyD') ? 1 : 0) - (h.has('ArrowLeft') || h.has('KeyA') ? 1 : 0);
     if (g.tx != null) g.vx = clamp((g.tx - g.x) * 8, -330, 330); else g.vx += (k * 900 * g.steer - g.vx * 4) * dt;
     g.x += g.vx * dt; g.tilt = g.vx / 330;
     const [l, r] = riverAt(g, BY); if (g.x < l + 14 || g.x > r - 14) { g.x = clamp(g.x, l + 14, r - 14); if (g.boost <= 0) bump(g, api, T('Đụng bờ!', 'Hit the bank!')); }
     // sinh vật cản/cổng
-    g.nextObs -= dy; if (g.nextObs <= 0) { g.nextObs = rand(120, 200) * (1 - Math.min(0.35, g.dist / 30000)); const [a, b] = riverAt(g, -40), r0 = Math.random();
+    g.nextObs -= dy; if (g.nextObs <= 0) { g.nextObs = rand(120, 200) * (1 - Math.min(0.35, g.dist * g.k / 30000)) / Math.sqrt(g.k); const [a, b] = riverAt(g, -40), r0 = Math.random();
       if (r0 < 0.45) { const gw = Math.max(70, 110 - g.dist / 400) * g.gw, cx = rand(a + gw / 2 + 12, b - gw / 2 - 12); g.obs.push({ t: 'gate', x: cx, y: -40, w: gw }); }
       else if (r0 < 0.8) g.obs.push({ t: 'rock', x: rand(a + 20, b - 20), y: -40, r: rand(14, 22) });
       else if (r0 < 0.9 || g.dist < 3000) { const w = rand(70, 110); g.obs.push({ t: 'log', x: rand(a + w / 2, b - w / 2), y: -40, w, vx: rand(-30, 30) }); }
