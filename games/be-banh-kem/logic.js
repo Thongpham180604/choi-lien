@@ -4,7 +4,8 @@ export const HAND = 118, ARM = 50, TIER = 34, CAKEW = 96, GC = 1500;
 let LANG = 'vi'; export function setLang(l) { LANG = l === 'en' ? 'en' : 'vi'; }
 const L = (vi, en) => (LANG === 'en' ? en : vi);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 
 // màn chơi: f phẳng · u bậc lên · d bậc xuống · g hố · b kệ treo thấp · s sàn xà phòng · c băng chuyền · p cán bột lăn · w quạt gió
 export const LEVELS = [

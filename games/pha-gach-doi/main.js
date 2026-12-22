@@ -111,8 +111,8 @@ run({
   onMatchEnd: (m, r) => { const s = m.stats; if ((s.bricks0 || 0) >= 40) r.ach('breaker'); if ((s.stun0 || 0) >= 3) r.ach('sniper'); if ((s.bomb0 || 0) >= 3) r.ach('boom'); },
   draw: (c, S, t, m, v) => drawWorld(c, S, t, v),
   drawIdle: (c, t, cfg) => { if (!idleS || idleS.a !== ARENAS[cfg.arena]) idleS = newRound({ cfg: { arena: cfg.arena, opt: {} }, round: 1, seed: 1 }); idleS.t = t; drawWorld(c, idleS, t, null); },
-  drawHud: (c, S, W, Hh, y) => { // biểu tượng quà đang có
-    for (const p of S.pad) { const ks = ['wide', 'laser', 'shrink', 'guard'].filter((k) => p[k] > 0); if (S.slow > 0) ks.push('slow'); let x = p.i ? W - 40 : 70; for (const k of ks) { c.fillStyle = PCOL[k]; rr(c, x - 15, y + 30, 30, 22, 11); c.fill(); txt(c, PICO[k], x, y + 42, 13, '#1b1430', 'center', 900); x += p.i ? -36 : 36; } }
+  drawHud: (c, S, W, Hh, y, m) => { // biểu tượng quà đang có (online: khách thấy phía mình bên trái)
+    for (const p of S.pad) { const ks = ['wide', 'laser', 'shrink', 'guard'].filter((k) => p[k] > 0); if (S.slow > 0) ks.push('slow'); const rt = p.i ^ (m && m.flip ? 1 : 0); let x = rt ? W - 40 : 70; for (const k of ks) { c.fillStyle = PCOL[k]; rr(c, x - 15, y + 30, 30, 22, 11); c.fill(); txt(c, PICO[k], x, y + 42, 13, '#1b1430', 'center', 900); x += rt ? -36 : 36; } }
   },
   thumb: (c, w, h, i) => { c.save(); c.scale(w / WW, h / WH); const S = newRound({ cfg: { arena: i, opt: {} }, round: 1, seed: 1 }); drawWorld(c, S, 0, null); c.restore(); }
 });

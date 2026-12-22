@@ -1,6 +1,7 @@
 // Rồng Con Đớp Ngọc – mô phỏng thuần: 4 rồng con ở 4 cạnh hồ, trượt dọc bờ và vươn cổ đớp ngọc lăn trong hồ.
 export const WS = 1000, C = 500, POND = 410, NR = 4, REACH = 250, HEADR = 50, PEARL = 17;
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // hướng nhìn vào hồ của từng rồng: 0 dưới, 1 trên, 2 trái, 3 phải
 export const SIDES = [{ nx: 0, ny: -1, ax: 1, ay: 0, bx: C, by: WS - 40 }, { nx: 0, ny: 1, ax: 1, ay: 0, bx: C, by: 40 }, { nx: 1, ny: 0, ax: 0, ay: 1, bx: 40, by: C }, { nx: -1, ny: 0, ax: 0, ay: 1, bx: WS - 40, by: C }];

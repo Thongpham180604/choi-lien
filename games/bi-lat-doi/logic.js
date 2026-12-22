@@ -1,6 +1,7 @@
 // Bi Lật Đối Đầu – mô phỏng thuần: bàn bi lật nằm ngang, mỗi đầu một khung thành với 2 cánh lật.
 export const WW = 1600, WH = 900, BR = 16, FL = 150, FT = 13;
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// trạng thái hạt giống nằm ở f.s để chế độ online gửi/khôi phục được (cùng dãy số như trước)
+export function rng(seed) { const f = () => { const a = f.s = (f.s + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; f.s = seed >>> 0; return f; }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const D30 = Math.PI / 6;
 
@@ -36,7 +37,8 @@ export function walls() {
 }
 const WALLS = walls();
 
-function mkBall(x, y, vx, vy) { return { x, y, vx, vy, owner: -1, trail: [], fire: 0, warp: 0, id: Math.random() }; }
+// id tất định (online: máy khách mô phỏng lại phải ra y hệt chủ phòng)
+function mkBall(x, y, vx, vy) { return { x, y, vx, vy, owner: -1, trail: [], fire: 0, warp: 0, id: Math.round(x * 31 + y * 17 + vx * 3 + vy) }; }
 export function newRound(match) {
   const a = ARENAS[match.cfg.arena] || ARENAS[0];
   const S = { a, t: 0, rnd: rng((match.seed || 9) + match.round * 31), goals: [0, 0], need: match.cfg.opt && match.cfg.opt.goals || 3, balls: [], serveT: 0.6, serveDir: match.round % 2 ? 1 : -1,

@@ -161,7 +161,7 @@ function drawWorld(c, S, t) {
 
 run({
   drawBack: (c, W, Hh, S, m, t, cfg) => { const a = S ? S.a : ARENAS[cfg.arena] || ARENAS[0]; const g = c.createLinearGradient(0, 0, 0, Hh); g.addColorStop(0, shade(a.sky[0], -0.45)); g.addColorStop(1, shade(a.sky[1], -0.6)); c.fillStyle = g; c.fillRect(0, 0, W, Hh); },
-  world: { w: WW, h: WH }, orient: 'fit', fitWorld: () => ({ w: WW, h: WH }), portraitCrop: 0.5, camWrap: true, camFocus: (S) => (S.p[0] ? S.p[0].x : null), colors: COL, bg: '#120f26',
+  world: { w: WW, h: WH }, orient: 'fit', fitWorld: () => ({ w: WW, h: WH }), portraitCrop: 0.5, camWrap: true, camFocus: (S, i = 0) => (S.p[i] ? S.p[i].x : null), colors: COL, bg: '#120f26',
   tag: ['Vỗ cánh bay lên, đáp xuống chọc vỡ bóng của đối thủ!', 'Flap up high and stomp your rival\'s balloons!'],
   hintKeys: ['P1: A D di chuyển · Space/W vỗ cánh  |  P2: ← → · Enter/↑ vỗ cánh', 'P1: A D move · Space/W flap  |  P2: ← → · Enter/↑ flap'],
   hintTouch: ['Kéo bên trái để lượn · chạm nút 🪽 để vỗ cánh (giữ để vỗ liên tục)', 'Drag on the left to steer · tap 🪽 to flap (hold to keep flapping)'],

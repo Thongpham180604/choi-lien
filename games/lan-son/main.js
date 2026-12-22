@@ -1,5 +1,5 @@
 import { run, T, rr, shade, rgba, txt, ball, shadowEllipse } from './duo.js';
-import { WW, WH, PR, RW, ARENAS, newRound, step, result, ai, setLang, pct } from './logic.js';
+import { WW, WH, PR, RW, CELL, GW, GH, ARENAS, newRound, step, result, ai, setLang, pct } from './logic.js';
 const H = window.Hub; setLang(H.lang());
 const COL = ['#ff4f8b', '#22c3f0'];
 const TAU = Math.PI * 2;
@@ -37,6 +37,23 @@ function applyOps(S) {
     else { c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(x * PK, y * PK, r * PK, 0, TAU); c.fill(); }
   }
   c.globalCompositeOperation = 'source-over';
+}
+// [online] máy khách: trạng thái được dựng lại liên tục từ ảnh chụp → vẽ lớp sơn theo lưới ô (chỉ vẽ lại ô đổi màu và 8 ô quanh nó)
+let gCv = null, gKey = null, gLast = null;
+function gridCanvas(S) {
+  if (!gCv) { gCv = document.createElement('canvas'); gCv.width = WW * PK; gCv.height = WH * PK; }
+  const c = gCv.getContext('2d'), g = S.g;
+  if (gKey !== S.$net || !gLast || gLast.length !== g.length) { gKey = S.$net; gLast = new Uint8Array(g.length); c.clearRect(0, 0, gCv.width, gCv.height); }
+  const dirty = new Set();
+  for (let k = 0; k < g.length; k++) if (g[k] !== gLast[k]) { gLast[k] = g[k]; const cx = k % GW, cy = (k / GW) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = cx + dx, y = cy + dy; if (x >= 0 && y >= 0 && x < GW && y < GH) dirty.add(y * GW + x); } }
+  const s = CELL * PK, R = CELL * 0.8 * PK;
+  for (const k of dirty) {
+    const cx = k % GW, cy = (k / GW) | 0, x0 = Math.floor(cx * s), y0 = Math.floor(cy * s), x1 = Math.floor((cx + 1) * s), y1 = Math.floor((cy + 1) * s);
+    c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.clearRect(x0, y0, x1 - x0, y1 - y0);
+    for (let q = 0; q < 10; q++) { const dx = q === 9 ? 0 : (q % 3) - 1, dy = q === 9 ? 0 : ((q / 3) | 0) - 1, x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= GW || y >= GH || (q === 4)) continue; const v = g[y * GW + x]; if (v !== 1 && v !== 2) continue; c.fillStyle = COL[v - 1]; c.beginPath(); c.arc((x + 0.5) * s, (y + 0.5) * s, R, 0, TAU); c.fill(); }
+    c.restore();
+  }
+  return gCv;
 }
 function obstacles(c, a, S, t) {
   for (const [x, y, w, h] of a.water || []) { c.fillStyle = '#3a9ad9'; rr(c, x, y, w, h, 10); c.fill(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 3; for (let k = 0; k < w / 70; k++) { const xx = x + 20 + ((k * 70 + t * 40) % (w - 40)); c.beginPath(); c.moveTo(xx, y + 40 + (k % 3) * 45); c.quadraticCurveTo(xx + 14, y + 32 + (k % 3) * 45, xx + 28, y + 40 + (k % 3) * 45); c.stroke(); } c.strokeStyle = '#8a6a48'; c.lineWidth = 8; rr(c, x, y, w, h, 10); c.stroke(); }
@@ -83,7 +100,7 @@ let idleS = null, ROT = 0;
 function drawWorld(c, S, t, view) {
   ROT = view ? view.rot : 0;
   c.drawImage(floorCanvas(S.a), 0, 0, WW, WH);
-  const pc = paintCanvas(S); c.globalAlpha = 0.93; c.drawImage(pc, 0, 0, WW, WH); c.globalAlpha = 0.18; c.globalCompositeOperation = 'lighter'; c.drawImage(pc, -3, -3, WW, WH); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  const pc = S.$net ? gridCanvas(S) : paintCanvas(S); c.globalAlpha = 0.93; c.drawImage(pc, 0, 0, WW, WH); c.globalAlpha = 0.18; c.globalCompositeOperation = 'lighter'; c.drawImage(pc, -3, -3, WW, WH); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
   obstacles(c, S.a, S, t);
   for (const it of S.items) itemIcon(c, it.k, it.x, it.y, it.t, ROT);
   const order = S.p.slice().sort((u, v) => u.y - v.y);
@@ -101,7 +118,8 @@ run({
   arenas: ARENAS, firstOpts: [2, 3, 5], firstDef: 2,
   options: [{ id: 'items', vi: 'Vật phẩm', en: 'Power-ups', def: 1, choices: [{ v: 1, vi: 'Bật', en: 'On' }, { v: 0, vi: 'Tắt', en: 'Off' }] }],
   newRound: (m) => { m.seed = m.seed ?? Math.floor(Math.random() * 1e9); const S = newRound(m); paintCanvas(S); return S; },
-  step: (S, inp, dt, fx) => { step(S, inp, dt, fx); applyOps(S); },
+  step: (S, inp, dt, fx) => { step(S, inp, dt, fx); if (S.$net) S.ops.length = 0; else applyOps(S); },
+  net: { local: ['view', 'ox', 'ops'] },
   result, ai,
   timer: (S) => S.time,
   roundHint: () => T('Phủ sơn nhiều nhất trong 45 giây!', 'Cover the most floor in 45 seconds!'),
@@ -109,11 +127,11 @@ run({
   onMatchEnd: (m, r) => { const s = m.stats; if (m.best0 >= 0.6) r.ach('sixty'); if ((s.bomb0 || 0) >= 3) r.ach('bomber'); if ((s.bump0 || 0) >= 5) r.ach('bumper'); },
   draw: (c, S, t, m, v) => { drawWorld(c, S, t, v); if (m && S.res !== -1 && m.human[0]) m.best0 = Math.max(m.best0 || 0, pct(S, 0)); },
   drawIdle: (c, t, cfg) => { if (!idleS || idleS.a !== ARENAS[cfg.arena]) { idleS = newRound({ cfg: { arena: cfg.arena, opt: { items: 0 } }, round: 1, seed: 1 }); paintFor = null; paintCanvas(idleS); } idleS.p.forEach((p, i) => { const e = t * 0.9 + i * Math.PI; p.x = 800 + Math.cos(e) * 520; p.y = 450 + Math.sin(e * 2) * 260; p.face = Math.atan2(Math.cos(e * 2) * 520, -Math.sin(e) * 520); p.roll = t * 10; }); idleS.ops.length = 0; const fx = new Proxy({}, { get: () => () => {} }); void fx; idleS.p.forEach((p) => idleS.ops.push([p.x, p.y, RW, p.i + 1])); applyOps(idleS); drawWorld(c, idleS, t, null); },
-  drawHud: (c, S, W, Hh, y) => {
-    const w = Math.min(300, W - 170), x0 = W / 2 - w / 2, y0 = y + 30, a0 = pct(S, 0), a1 = pct(S, 1);
+  drawHud: (c, S, W, Hh, y, m) => { // online: khách thấy phần của mình bên trái (sân đã xoay về phía khách)
+    const L = m && m.flip ? 1 : 0, w = Math.min(300, W - 170), x0 = W / 2 - w / 2, y0 = y + 30, a0 = pct(S, L), a1 = pct(S, 1 - L);
     rr(c, x0 - 4, y0 - 9, w + 8, 18, 9); c.fillStyle = 'rgba(8,8,24,.6)'; c.fill();
-    rr(c, x0, y0 - 5, Math.max(10, w * a0), 10, 5); c.fillStyle = COL[0]; c.fill();
-    rr(c, x0 + w - Math.max(10, w * a1), y0 - 5, Math.max(10, w * a1), 10, 5); c.fillStyle = COL[1]; c.fill();
+    rr(c, x0, y0 - 5, Math.max(10, w * a0), 10, 5); c.fillStyle = COL[L]; c.fill();
+    rr(c, x0 + w - Math.max(10, w * a1), y0 - 5, Math.max(10, w * a1), 10, 5); c.fillStyle = COL[1 - L]; c.fill();
     txt(c, Math.round(a0 * 100) + '%', x0 - 10, y0 + 1, 13, '#fff', 'right', 900); txt(c, Math.round(a1 * 100) + '%', x0 + w + 10, y0 + 1, 13, '#fff', 'left', 900);
   },
   thumb: (c, w, h, i) => { const S = newRound({ cfg: { arena: i, opt: {} }, round: 1, seed: 1 }); c.save(); c.scale(w / WW, h / WH); c.drawImage(floorCanvas(ARENAS[i]), 0, 0); obstacles(c, ARENAS[i], S, 0); c.restore(); }
