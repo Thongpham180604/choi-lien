@@ -54,7 +54,11 @@ void main(){ vUV=aUV; vTile=aTile; vW=aPos;
   // [world] ô động: thác nước (64) / dung nham (65) cuộn dọc
   if(abs(aTile-64.0)<0.5) vUV.y-=uTimeT*1.7; else if(abs(aTile-65.0)<0.5) vUV.y-=uTimeT*0.45;
   gl_Position=uVP*vec4(aPos,1.0); }`;
-const FS_T = `precision highp float;
+const FS_T = `#ifdef GRAD
+#extension GL_OES_standard_derivatives : enable
+#extension GL_EXT_shader_texture_lod : enable
+#endif
+precision highp float;
 #ifdef GL2
 precision highp sampler2DArray;
 uniform sampler2DArray uArr;
@@ -82,19 +86,26 @@ void main(){
 #endif
 
 #else
-  vec2 tl=vec2(mod(vTile,16.0), floor(vTile/16.0));
+  float ti=floor(vTile+0.5); vec2 tl=vec2(mod(ti,16.0), floor(ti/16.0)); // [tg] làm tròn chỉ số ô (nội suy varying lệch 86.9999 → lấy nhầm ô bên cạnh = nhiễu màu cam)
+#ifdef GRAD
+  // WebGL1: atlas có mipmap riêng + đạo hàm liên tục của vUV (không lấy theo fract → không vệt ở mép ô), giới hạn mức ≤ 4 (1 ô = 1 điểm ảnh) để không lem sang ô khác
+  vec2 gx=dFdx(vUV)*0.0625, gy=dFdy(vUV)*0.0625; float gm=max(length(gx),length(gy)); if(gm>0.0625){ gx*=0.0625/gm; gy*=0.0625/gm; }
+  vec4 c=texture2DGradEXT(uAtlas,(tl*16.0+clamp(fract(vUV)*16.0,0.01,15.99))/256.0,gx,gy);
+#else
   vec4 c=texture2D(uAtlas,(tl*16.0+clamp(fract(vUV)*16.0,0.01,15.99))/256.0);
+#endif
   vec3 n=vec3(0.0,1.0,0.0);
 #endif
   if(uTrans<0.5 && c.a<0.5) discard;
   vec3 col;
   if(vLight>1.5) col=c.rgb*(vLight-0.75);
   else {
+    vec3 lf;
 #ifdef GL2
 #ifdef FAST
-    col=c.rgb*uTint*(vLight*uDay+0.08);
+    lf=uTint*(vLight*uDay+0.08);
 #else
-    if(uPix<0.5){ col=c.rgb*uTint*(vLight*uDay+0.08); } else {
+    if(uPix<0.5){ lf=uTint*(vLight*uDay+0.08); } else {
     vec3 n=cross(dFdx(vW),dFdy(vW)); vec3 an=abs(n); // [world] pháp tuyến chỉ tính ở mức Đẹp+ (mức Mượt không cần)
     n = an.y>=an.x && an.y>=an.z ? vec3(0.0,sign(n.y),0.0) : an.x>=an.z ? vec3(sign(n.x),0.0,0.0) : vec3(0.0,0.0,sign(n.z));
     if(dot(n,rel)>0.0) n=-n;
@@ -105,12 +116,14 @@ void main(){
     vec3 amb = mix(uAmbG,uAmbS,n.y*0.5+0.5) * (abs(n.z)>0.5 ? 0.9 : 1.0);
     vec3 li = amb*ao + uSunC*ndl*sh*(0.55+0.45*ao);
     vec3 bp=floor(vW-n*0.5); float bh=fract(sin(dot(bp,vec3(12.9898,78.233,37.719)))*43758.5453);
-    col = c.rgb*li*uTint*uDay*(0.98+0.04*bh); }
+    lf = li*uTint*uDay*(0.98+0.04*bh); }
 #endif
 #else
-    col=c.rgb*uTint*(vLight*uDay+0.08);
+    lf=uTint*(vLight*uDay+0.08);
 #endif
-    col+=c.rgb*vBL*uBL; // [tggfx] vũng sáng ấm/màu quanh đèn
+    // [tggfx] vũng sáng ấm/màu quanh đèn – cộng vào hệ số chiếu sáng rồi nén phần vượt 0,9 (tường sát đèn không bị cháy trắng)
+    lf+=vBL*uBL*(1.0-0.45*clamp(dot(lf,vec3(0.3333)),0.0,1.0)); vec3 hi=max(lf-vec3(0.85),vec3(0.0)); lf=lf-hi+hi/(1.0+hi*2.2);
+    col=c.rgb*lf;
   }
   float vd=clamp((20.0-vW.y)/22.0,0.0,1.0)*0.55;
   col=mix(col,uVoid,vd);
@@ -332,9 +345,10 @@ export class Renderer {
     if (!gl || !this.PT) { gl2 = false; gl = gl || canvas.getContext('webgl', opt) || canvas.getContext('experimental-webgl', opt); }
     if (!gl) throw new Error('WebGL unavailable');
     this.gl = gl; this.cv = canvas; this.gl2 = gl2;
-    if (!this.PT) this.PT = prog(gl, VS_T, FS_T, gl2);
+    if (!gl2) this.g1x = !!(gl.getExtension('OES_standard_derivatives') && gl.getExtension('EXT_shader_texture_lod')); // [tg] WebGL1: lấy mẫu theo đạo hàm → atlas có mipmap
+    if (!this.PT) this.PT = gl2 ? prog(gl, VS_T, FS_T, gl2) : this.g1x ? prog(gl, '#define GRAD 1\n' + VS_T, '#define GRAD 1\n' + FS_T, false) : prog(gl, VS_T, FS_T, false);
     // [world] bản không discard cho khối đặc: GPU kiểm tra độ sâu sớm (early-Z) + vẽ đoạn gần trước → bớt tô đè điểm ảnh
-    this.cOrd = []; this.pv = new Map(); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), '');
+    this.cOrd = []; this.pv = new Map(); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), this.tdef());
     this.PM = prog(gl, VS_M, FS_M, gl2); this.PS = prog(gl, VS_S, FS_S, gl2); this.PC = prog(gl, VS_C, FS_C, gl2);
     if (gl2) this.PSH = prog(gl, VS_SH, FS_SH, true);
     // [world] biển + hạt thời tiết
@@ -372,7 +386,7 @@ export class Renderer {
   // [flow] làm nóng trước các biến thể shader của các chủ đề (gọi lúc rảnh ở menu): mỗi lần gọi bắt đầu tối đa `max` chương trình; trả về true nếu còn việc
   prewarm(themes, max = 1) {
     if (!this.pend) { this.pend = new Map(); this.pcx = this.gl.getExtension('KHR_parallel_shader_compile'); }
-    const want = [['t', VS_T, FS_T, this.q === 0 && this.gl2 ? 'FAST' : ''], ['to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), this.q === 0 && this.gl2 ? 'FAST' : '']];
+    const want = [['t', VS_T, FS_T, this.tdef()], ['to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), this.tdef()]];
     for (const th of themes) { want.push(['s', VS_S, FS_S, skyDefs(th)]); const sd = seaDefs(th, this.q); if (sd) want.push(['w', VS_W, FS_W, sd]); }
     let started = 0, left = false;
     for (const [key, vs, fs, defs] of want) {
@@ -386,13 +400,14 @@ export class Renderer {
     if (this.pcx) for (const [k, st] of this.pend) { if (this.gl.getProgramParameter(st.p, this.pcx.COMPLETION_STATUS_KHR)) { this.pend.delete(k); try { this.pv.set(k, progEnd(this.gl, st)); } catch (e) { /* */ } } else left = true; }
     return left;
   }
+  tdef() { return this.gl2 ? (this.q === 0 ? 'FAST' : '') : this.g1x ? 'GRAD' : ''; }
   // 0 = mượt (không bóng đổ, lọc dị hướng thấp) · 1 = đẹp · 2 = sắc nét nhất
   setQuality(q) {
     q = q == null ? 1 : q | 0; if (this.soft) q = 0; if (q === this.q) return; this.q = q;
     this.anisoN = this.aniso ? Math.min([1, 4, 16][q] || 4, this.gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
     if (this.arr) this.texParams();
     this.shSize = this.gl2 ? [0, 2048, 3072][q] : 0; this.freeShadow(); this.shDirty = true;
-    if (this.pv) { const f = q === 0 && this.gl2 ? 'FAST' : ''; this.PT = this.variant('t', VS_T, FS_T, f); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), f); if (this.env) this.worldEnv(this.env); }
+    if (this.pv) { const f = this.tdef(); this.PT = this.variant('t', VS_T, FS_T, f); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), f); if (this.env) this.worldEnv(this.env); }
   }
   // mượt: 1 lần đọc vân (gần nhất + mipmap gần nhất) · đẹp/sắc nét: lọc ba chiều + dị hướng + khử răng cưa điểm ảnh
   texParams() {
@@ -412,7 +427,16 @@ export class Renderer {
   updateTexture(t, canvas) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); }
   setAtlas(canvas) {
     this.atlas = this.texture(canvas);
-    if (!this.gl2) return;
+    if (!this.gl2) { // [tg] WebGL1: bản atlas riêng cho địa hình có mipmap (ô 16 px thẳng hàng lưới 2ⁿ → mức 1..4 không lem ô); vật thể vẫn dùng atlas sắc nét
+      if (!this.g1x) return; const gl = this.gl; const cv = document.createElement('canvas'); cv.width = cv.height = 256; const x = cv.getContext('2d'); x.drawImage(canvas, 0, 0);
+      const im = x.getImageData(0, 0, 256, 256), d = im.data; // điểm trong suốt (lá/kính) lấy màu trung bình của ô để mipmap không viền đen
+      for (let t = 0; t < 256; t++) { const tx = (t % 16) * 16, ty = (t >> 4) * 16; let r = 0, g = 0, b = 0, n = 0; for (let y = 0; y < 16; y++) for (let k = 0; k < 16; k++) { const i = ((ty + y) * 256 + tx + k) * 4; if (d[i + 3] > 8) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } } if (!n || n === 256) continue; for (let y = 0; y < 16; y++) for (let k = 0; k < 16; k++) { const i = ((ty + y) * 256 + tx + k) * 4; if (d[i + 3] <= 8) { d[i] = r / n; d[i + 1] = g / n; d[i + 2] = b / n; } } }
+      if (this.atlasT) gl.deleteTexture(this.atlasT); const t = this.atlasT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(d.buffer)); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return;
+    }
     // mảng vân 256 lớp 16×16: mỗi ô là một lớp riêng → lặp REPEAT đúng, mipmap không lem sang ô bên cạnh
     const gl = this.gl; const src = canvas.getContext('2d').getImageData(0, 0, 256, 256).data; const out = new Uint8Array(256 * 256 * 4);
     for (let t = 0; t < 256; t++) { const tx = (t % 16) * 16, ty = (t >> 4) * 16; for (let y = 0; y < 16; y++) { const si = ((ty + y) * 256 + tx) * 4; out.set(src.subarray(si, si + 64), (t * 256 + y * 16) * 4); } }
@@ -646,7 +670,7 @@ export class Renderer {
       if (this.gl2) gl.uniform1i(P.u.uArr, 0); else gl.uniform1i(P.u.uAtlas, 0);
     } else if (this.gl2 && P.u.uShM) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, (this.shOK && this.shSize > 0 && this.shTex) || this.shDummy); }
     gl.activeTexture(gl.TEXTURE0);
-    if (this.gl2) gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); else gl.bindTexture(gl.TEXTURE_2D, this.atlas);
+    if (this.gl2) gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); else gl.bindTexture(gl.TEXTURE_2D, this.atlasT || this.atlas);
     if (P.trans !== (trans ? 1 : 0)) { P.trans = trans ? 1 : 0; gl.uniform1f(P.u.uTrans, P.trans); }
     const A = P.a, V = this.gl2; if (!V) { gl.enableVertexAttribArray(A.aPos); gl.enableVertexAttribArray(A.aUV); gl.enableVertexAttribArray(A.aTile); gl.enableVertexAttribArray(A.aLight); }
     if (trans) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
