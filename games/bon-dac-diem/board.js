@@ -58,7 +58,7 @@ export function boardGame(cfg) {
     const pl = cfg.turn(s); if (human(pl)) return;
     if (!cfg.moves(s).length) { if (cfg.pass) { s = cfg.pass(s); say(); return next(); } return end(3); }
     thinking = true; say();
-    const lvl = mode === 'hard' ? 'hard' : 'easy', [ms0, it0] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lvl], f = mode === 'hard' ? 0.3 + 0.08 * lv : 1, ms = ms0 * Math.min(1.1, f), it = Math.round(it0 * f), t0 = performance.now();
+    const lvl = mode === 'hard' ? 'hard' : 'easy', [ms0, it0] = (cfg.ai || { easy: [250, 400], hard: [1100, 6000] })[lvl], f = mode === 'hard' ? 0.3 + 0.1 * lv : 1, ms = ms0 * Math.min(1.3, f), it = Math.round(it0 * f), t0 = performance.now();
     const blunder = mode === 'hard' ? Math.max(0, 0.3 - 0.033 * lv) : 0;
     const go0 = (m) => { const wait = Math.max(0, 380 - (performance.now() - t0)); setTimeout(() => { thinking = false; cancel = null; if (!over && !Hub.paused) apply(m, 2); else if (!over) { const iv = setInterval(() => { if (!Hub.paused) { clearInterval(iv); apply(m, 2); } }, 200); } }, wait); };
     const go = (m) => { if (blunder && Math.random() < blunder) { const all = cfg.moves(s); if (all.length) m = all[Math.floor(Math.random() * all.length)]; } go0(m); };
@@ -81,7 +81,7 @@ export function boardGame(cfg) {
     if (duo() && mode === 'duo') { const t = tally(); t[w === 3 ? 2 : w - 1]++; Hub.set('tally', t); extra.push(T('Tổng tỉ số: ', 'Overall: ') + t[0] + ' – ' + t[1] + (t[2] ? T(' (hòa ', ' (draws ') + t[2] + ')' : '')); }
     Hub.gameOver({ next: mode === 'hard' && won ? () => reset() : undefined, nextLabel: T('Trận tiếp', 'Next match'), againLabel: T('Chơi lại', 'Play again'), score: points ? Hub.get('wins', 0) : sc ? 0 : null, mode, won, title, lines: (points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : []).concat(extra), delay: 900, format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : w === 3 ? '½ – ½' : duo() ? T('Hết ván', 'Game over') : T('Thua ván này', 'Lost this one')) });
   }
-  function undo() { if (thinking || over || !hist.length) return; if (cfg.canUndo === false) return; s = hist.pop(); if (!duo()) while (hist.length && !human(cfg.turn(s))) s = hist.pop(); ui.sel = null; ui.last = null; say(); Hub.sound.play('click'); }
+  function undo() { if (thinking || over || !hist.length) return; if (cfg.canUndo === false) return; if (mode === 'hard') { Hub.toast(T('Leo hạng không cho đi lại – nghĩ kỹ trước khi đi!', 'No undo in Ranked – think before you move!'), 1600); Hub.sound.play('error'); return; } // [w21] leo hạng: không hoàn tác s = hist.pop(); if (!duo()) while (hist.length && !human(cfg.turn(s))) s = hist.pop(); ui.sel = null; ui.last = null; say(); Hub.sound.play('click'); }
   pointer(C.cv, cfg.W, cfg.H, {
     down(x, y) { if (over || thinking || Hub.paused || !human(cfg.turn(s))) return; const m = cfg.click(x, y, s, ui); if (m != null) { const ok = cfg.moves(s).find((q) => cfg.same ? cfg.same(q, m) : JSON.stringify(q) === JSON.stringify(m)); if (ok !== undefined) apply(ok, cfg.turn(s)); else { ui.sel = null; Hub.sound.tone(200, 0.05, 'square', 0.05); } } },
     move(x, y) { ui.hover = cfg.hoverAt ? cfg.hoverAt(x, y, s) : null; }

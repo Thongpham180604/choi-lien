@@ -21,8 +21,8 @@
   "order": 37,
   "added": "2026-12-17",
   "cardMode": "_best",
-  "help": "Kéo hoặc chạm 2 viên kẹo kề nhau để đổi chỗ. Xếp 3 viên trở lên cùng màu theo hàng/cột để ăn.\n\nXếp 4 viên tạo kẹo sọc (nổ cả hàng hoặc cột). Xếp 5 viên tạo bom màu (ăn hết một màu). Đạt điểm mục tiêu trước khi hết lượt để qua màn; càng nhiều điểm càng nhiều sao.",
-  "help_en": "Drag or tap two neighbouring sweets to swap. Line up 3+ of a colour to clear them.\n\n4 in a row makes a striped sweet (clears a row or column). 5 makes a colour bomb (clears a whole colour). Hit the target score before you run out of moves; more points, more stars.",
+  "help": "Kéo hoặc chạm 2 viên kẹo kề nhau để đổi chỗ. Xếp 3 viên trở lên cùng màu theo hàng/cột để ăn.\n\nXếp 4 viên tạo kẹo sọc (nổ cả hàng hoặc cột). Xếp 5 viên tạo bom màu (ăn hết một màu). Đạt điểm mục tiêu trước khi hết lượt để qua màn; càng nhiều điểm càng nhiều sao.\n\nMàn có nhiệm vụ: cứ 3 màn có 1 màn 🍬 thu thập (đủ số kẹo của 2 loại hiện ở góc trái) và 1 màn 🧊 phá băng (phá kẹo nằm trên ô băng cho tới khi hết băng; từ màn 15 băng giữa bàn dày 2 lớp). Các màn này cần ít điểm hơn nhưng phải hoàn thành nhiệm vụ trước khi hết lượt.",
+  "help_en": "Drag or tap two neighbouring sweets to swap. Line up 3+ of a colour to clear them.\n\n4 in a row makes a striped sweet (clears a row or column). 5 makes a colour bomb (clears a whole colour). Hit the target score before you run out of moves; more points, more stars.\n\nMission levels: in every 3 levels there is a 🍬 collect level (gather the shown number of two sweet types) and an 🧊 ice level (clear sweets on ice tiles until no ice remains; from level 15 the centre ice is 2 layers thick). They need fewer points, but the mission must be done before you run out of moves.",
   "controls": {
     "keyboard": "Dùng chuột: kéo hoặc nhấn 2 viên kẹo",
     "keyboard_en": "Mouse: drag or click two sweets",

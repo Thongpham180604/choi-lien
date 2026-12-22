@@ -47,3 +47,20 @@ test('rot-nuoc: màn đặc biệt + giải được', () => {
 test('o-an-quan: mức khó vẫn trả nước đi hợp lệ', () => {
   const s = newGame(); const m = bestMove(s, 'hard'); assert.ok(m && m.i >= 1 && m.i <= 5);
 });
+
+import * as XK from '../games/xep-khoi/logic.js';
+import * as GK from '../games/ghep-keo/logic.js';
+test('xep-khoi: bom xuất hiện mỗi 5 khối, đếm lùi, gỡ khi xóa hàng, nổ ở 0', () => {
+  const s = XK.newGame(() => 0.3); s.bombs = {};
+  s.placed = 5; let r = XK.bombStep(s, () => 0); assert.ok(r.spawned >= 0); const i = r.spawned; assert.equal(s.grid[i], XK.BOMB); assert.equal(s.bombs[i], 9);
+  s.placed = 6; XK.bombStep(s, () => 0); assert.equal(s.bombs[i], 8);
+  s.grid[i] = 0; s.placed = 7; const sc = s.score; r = XK.bombStep(s, () => 0); assert.equal(r.defused, 1); assert.equal(s.score, sc + 50); assert.equal(s.bombs[i], undefined);
+  s.grid[3] = XK.BOMB; s.bombs[3] = 1; s.placed = 8; r = XK.bombStep(s, () => 0); assert.equal(r.exploded, true); assert.equal(s.over, true);
+});
+test('ghep-keo: màn nhiệm vụ', () => {
+  assert.ok(GK.level(1).collect && GK.level(1).collect.length === 2 && GK.level(1).collect[0].t !== GK.level(1).collect[1].t);
+  assert.ok(GK.level(2).ice && GK.iceLeft(GK.level(2).ice) === 16);
+  assert.ok(GK.iceLeft(GK.level(17).ice) > GK.iceLeft(GK.level(2).ice));
+  for (let n = 0; n < 40; n++) { const L = GK.level(n); assert.ok(L.target > 0 && L.moves >= 14); if (L.collect) assert.notEqual(L.collect[0].t, L.collect[1].t); }
+  assert.ok(!GK.level(0).ice && !GK.level(0).collect && !GK.level(3).ice);
+});

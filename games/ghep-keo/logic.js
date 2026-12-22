@@ -45,4 +45,25 @@ export function collapse(g, r) {
   }
   return moves;
 }
-export const level = (n) => ({ target: Math.round(1200 + n * 650 + n * n * 18), moves: Math.max(14, 26 - Math.floor(n / 4)) });
+export const baseLevel = (n) => ({ target: Math.round(1200 + n * 650 + n * n * 18), moves: Math.max(14, 26 - Math.floor(n / 4)) });
+// [w21] mục tiêu đa dạng: màn n%3==1 thu thập 2 loại kẹo, màn n%3==2 phá hết lớp băng (từ màn 15 băng dày 2 lớp ở giữa); điểm yêu cầu giảm còn 55%.
+export function iceMask(n) {
+  const m = [], thick = n >= 14;
+  const pat = Math.floor(n / 3) % 4;
+  for (let y = 0; y < N; y++) { const row = []; for (let x = 0; x < N; x++) {
+    let on = pat === 0 ? (y >= 3 && y <= 4) || (x >= 3 && x <= 4)        // chữ thập
+      : pat === 1 ? y >= N - 3                                           // ba hàng đáy
+      : pat === 2 ? (x + y) % 2 === 0 && y >= 2 && y <= 5                // bàn cờ giữa
+      : x <= 1 || x >= N - 2;                                            // hai cột mép
+    if (n < 5) on = y === 3 || y === 4; // màn băng đầu tiên: chỉ 2 hàng giữa (làm quen)
+    let v = on ? 1 : 0; if (on && thick && x >= 2 && x <= 5 && y >= 2 && y <= 5) v = 2;
+    row.push(v); } m.push(row); }
+  return m;
+}
+export function level(n) {
+  const b = baseLevel(n);
+  if (n >= 1 && n % 3 === 1) { const t1 = n % K, t2 = (n * 2 + 3) % K === t1 ? (t1 + 2) % K : (n * 2 + 3) % K, k = 16 + Math.round(n * 1.1); return { ...b, moves: b.moves + 2, target: Math.round(b.target * 0.55), collect: [{ t: t1, n: k }, { t: t2, n: k }] }; }
+  if (n >= 2 && n % 3 === 2) return { ...b, moves: b.moves + 2, target: Math.round(b.target * 0.55), ice: iceMask(n) };
+  return b;
+}
+export const iceLeft = (m) => (m ? m.reduce((s, r) => s + r.reduce((a, v) => a + v, 0), 0) : 0);

@@ -20,8 +20,8 @@
   "featured": true,
   "order": 22,
   "added": "2026-12-15",
-  "help": "Mỗi lượt có 3 khối. Kéo từng khối xuống bàn (không xoay được). Khi một hàng ngang hoặc cột dọc đầy thì được xóa và cộng điểm.\n\n• Mỗi ô đặt xuống: +1 điểm.\n• Xóa 1 đường: +10, 2 đường cùng lúc: +30, 3 đường: +60…\n• Xóa ở nhiều lượt liên tiếp (🔥) thì nhân điểm, tối đa ×5.\n• Xóa sạch bàn: +300.\n\nĐặt hết 3 khối thì nhận 3 khối mới. Khi không khối nào còn chỗ đặt thì hết ván. Khối mờ trong khay là khối hiện không còn chỗ.\n\nPhiêu lưu: 40 màn. Bàn có sẵn ô đá và ô ngọc đỏ; xóa hàng hoặc cột chứa ngọc để nhặt. Nhặt hết ngọc là qua màn, dùng ít khối để được 3 sao.",
-  "help_en": "You get 3 blocks at a time. Drag each one onto the board (no rotating). A full row or column is cleared for points.\n\n• Each placed square: +1.\n• 1 line: +10, 2 at once: +30, 3 at once: +60…\n• Clearing on consecutive moves (🔥) multiplies points, up to ×5.\n• Clearing the whole board: +300.\n\nPlace all 3 to get 3 new ones. The game ends when none of your blocks fit. A faded block in the tray has no room right now.\n\nAdventure: 40 levels. The board starts with stones and red gems; clear a row or column holding a gem to collect it. Collect every gem to win; use few pieces for 3 stars.",
+  "help": "Mỗi lượt có 3 khối. Kéo từng khối xuống bàn (không xoay được). Khi một hàng ngang hoặc cột dọc đầy thì được xóa và cộng điểm.\n\n• Mỗi ô đặt xuống: +1 điểm.\n• Xóa 1 đường: +10, 2 đường cùng lúc: +30, 3 đường: +60…\n• Xóa ở nhiều lượt liên tiếp (🔥) thì nhân điểm, tối đa ×5.\n• Xóa sạch bàn: +300.\n\nĐặt hết 3 khối thì nhận 3 khối mới. Khi không khối nào còn chỗ đặt thì hết ván. Khối mờ trong khay là khối hiện không còn chỗ.\n\nPhiêu lưu: 40 màn. Bàn có sẵn ô đá và ô ngọc đỏ; xóa hàng hoặc cột chứa ngọc để nhặt. Nhặt hết ngọc là qua màn, dùng ít khối để được 3 sao.\n\n💣 Bom hẹn giờ: cứ 5 khối bạn đặt, một quả bom đếm ngược (9, sau 40 khối là 7) xuất hiện ở ô trống; mỗi lần đặt khối bom giảm 1. Xóa hàng hoặc cột có bom để gỡ (+50). Bom về 0 là thua.",
+  "help_en": "You get 3 blocks at a time. Drag each one onto the board (no rotating). A full row or column is cleared for points.\n\n• Each placed square: +1.\n• 1 line: +10, 2 at once: +30, 3 at once: +60…\n• Clearing on consecutive moves (🔥) multiplies points, up to ×5.\n• Clearing the whole board: +300.\n\nPlace all 3 to get 3 new ones. The game ends when none of your blocks fit. A faded block in the tray has no room right now.\n\nAdventure: 40 levels. The board starts with stones and red gems; clear a row or column holding a gem to collect it. Collect every gem to win; use few pieces for 3 stars.\n\n💣 Time bombs: every 5 pieces you place, a bomb with a countdown (9, or 7 after 40 pieces) appears on an empty cell; each placement ticks it down by 1. Clear its row or column to defuse it (+50). If a bomb reaches 0 you lose.",
   "controls": {
     "keyboard": "1 2 3 hoặc X chọn khối · Mũi tên di chuyển · Space/Enter đặt",
     "keyboard_en": "1 2 3 or X to pick · Arrows to move · Space/Enter to place",
@@ -38,9 +38,11 @@
       "id": "classic",
       "name": "Cổ điển",
       "name_en": "Classic"
-    }
+    },
+    {"id": "bomb", "name": "Bom hẹn giờ", "name_en": "Time bombs"}
   ],
   "achievements": [
+    { "id": "bomb30", "icon": "💣", "name": "Thợ gỡ bom", "name_en": "Bomb squad", "desc": "Xóa 30 hàng/cột trong một ván Bom hẹn giờ", "desc_en": "Clear 30 lines in one Time bombs game" },
     {
       "id": "double",
       "icon": "✌️",

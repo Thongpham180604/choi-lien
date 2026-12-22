@@ -15,15 +15,19 @@ function zoom() {
   if (TOPB && TOPB.offsetWidth) { const r = TOPB.getBoundingClientRect(), c = C.cv.getBoundingClientRect(); if (r.bottom > c.top + 4 && r.left < c.left + c.width / 3) res = Math.max(0, (r.right - c.left) / css + 6); }
   const z = Math.max(1, Math.min((C.VW - res) / 380, C.VH / 372, 1.7)); Z = z > 1.04 ? z : 1; He = Z > 1 ? C.VH / Z : H; ZX = Z > 1 ? -C.ox + res + (C.VW - res) / 2 : W / 2;
 }
-function reset() { g = deal(Math.random); hist = []; moves = 0; time = 0; t0 = 0; state = 'ready'; drag = null; auto = false; P.clear(); }
+// [w21] 🎯 Thử thách: rút 3 lá, chỉ được lật cọc 3 vòng, không hoàn tác · 📅 Hằng ngày: chia bài giống nhau cho mọi người (rút 1)
+let passes = 1;
+const draw3 = () => mode === 'd3' || mode === 'v3';
+function reset() { passes = 1; g = deal(mode === 'daily' ? Hub.daily.rng() : Math.random); hist = []; moves = 0; time = 0; t0 = 0; state = 'ready'; drag = null; auto = false; P.clear(); }
 const snap = () => { hist.push(JSON.stringify(g)); if (hist.length > 300) hist.shift(); };
-function undo() { if (!hist.length || state === 'over') return; g = JSON.parse(hist.pop()); moves++; Hub.sound.play('move'); }
+function undo() { if (!hist.length || state === 'over') return; if (mode === 'v3') { Hub.toast(T('Chế độ Thử thách không cho hoàn tác', 'No undo in Challenge mode'), 1400); Hub.sound.play('error'); return; } g = JSON.parse(hist.pop()); moves++; Hub.sound.play('move'); }
 function begin() { if (state === 'ready') { state = 'play'; t0 = performance.now(); Hub.started(); } }
 function flipTops() { for (const p of g.tab) if (p.length && !p[p.length - 1].up) { p[p.length - 1].up = true; } }
 function drawStock() {
   begin(); snap(); moves++;
-  if (!g.stock.length) { g.stock = g.waste.reverse().map((c) => ({ ...c, up: false })); g.waste = []; Hub.sound.play('move'); return; }
-  const n = mode === 'd3' ? 3 : 1; for (let i = 0; i < n && g.stock.length; i++) { const c = g.stock.pop(); c.up = true; g.waste.push(c); }
+  if (!g.stock.length && mode === 'v3' && passes >= 3) { hist.pop(); moves--; Hub.sound.play('error'); Hub.toast(T('Hết 3 vòng lật cọc!', 'No passes left!'), 1500); return; }
+  if (!g.stock.length) { passes++; g.stock = g.waste.reverse().map((c) => ({ ...c, up: false })); g.waste = []; Hub.sound.play('move'); return; }
+  const n = draw3() ? 3 : 1; for (let i = 0; i < n && g.stock.length; i++) { const c = g.stock.pop(); c.up = true; g.waste.push(c); }
   Hub.sound.play('open');
 }
 function tabY(p, i) { let y = TY; const pile = g.tab[p]; const down = pile.filter((c) => !c.up).length, upN = pile.length - down; const room = He - TY - CH - 8; let du = 22, dd = 10; if (down * dd + (upN - 1) * du > room) du = Math.max(12, (room - down * dd) / Math.max(1, upN - 1)); for (let k = 0; k < i; k++) y += pile[k].up ? du : dd; return y; }
@@ -57,9 +61,10 @@ function autoStep() {
 }
 function finish() {
   state = 'over'; auto = false; const secs = Math.round(time);
-  Hub.unlock('win1'); if (mode === 'd3') Hub.unlock('win3'); if (secs < 180) Hub.unlock('fast'); Hub.set('wins', Hub.get('wins', 0) + 1); if (Hub.get('wins', 0) >= 10) Hub.unlock('win10');
+  Hub.unlock('win1'); if (draw3()) Hub.unlock('win3'); if (mode === 'v3') Hub.unlock('vegas');
+  const dRep = mode === 'daily' && !!Hub.daily.done(); if (mode === 'daily' && !dRep) Hub.daily.complete({ secs }); if (secs < 180) Hub.unlock('fast'); Hub.set('wins', Hub.get('wins', 0) + 1); if (Hub.get('wins', 0) >= 10) Hub.unlock('win10');
   P.burst(W / 2, H / 2, '#f2c14e', 40, 200);
-  Hub.gameOver({ score: secs, mode, lower: true, won: true, title: T('Thắng rồi!', 'You win!'), lines: [moves + T(' nước đi', ' moves')], format: (v) => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'), delay: 600 });
+  Hub.gameOver({ score: secs, mode, lower: true, won: true, record: !dRep, title: T('Thắng rồi!', 'You win!'), lines: [moves + T(' nước đi', ' moves')], format: (v) => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0'), delay: 600 });
 }
 function card(ctx, c, x, y) {
   ctx.fillStyle = 'rgba(53,45,92,.18)'; ctx.beginPath(); ctx.roundRect(x, y + 1.5, CW, CH, 6); ctx.fill();
@@ -78,14 +83,14 @@ function render() {
   ctx.save(); if (Z > 1) { ctx.translate(ZX, -C.oy); ctx.scale(Z, Z); ctx.translate(-W / 2, 0); }
   const hide = (c) => drag && drag.cards.includes(c);
   g.stock.length ? card(ctx, g.stock[0], px(0), 14) : slot(ctx, px(0), 14, '↻');
-  slot(ctx, px(1), 14); const ws = g.waste.slice(mode === 'd3' ? -3 : -1);
+  slot(ctx, px(1), 14); const ws = g.waste.slice(draw3() ? -3 : -1);
   ws.forEach((c, i) => { if (!hide(c)) card(ctx, c, px(1) + i * 10, 14); });
   for (let i = 0; i < 4; i++) { const f = g.found[i]; f.length && !hide(f[f.length - 1]) ? card(ctx, f[f.length - 1], px(i + 3), 14) : f.length > 1 ? card(ctx, f[f.length - 2], px(i + 3), 14) : slot(ctx, px(i + 3), 14, SU[i]); }
   for (let p = 0; p < 7; p++) { if (!g.tab[p].length) slot(ctx, px(p), TY, 'K'); g.tab[p].forEach((c, k) => { if (!hide(c)) card(ctx, c, px(p), tabY(p, k)); }); }
   if (drag && drag.moved) { /* lá đang kéo được nhấc lên: bóng đổ lớn + hơi nghiêng */ const bx = drag.x - drag.dx, by = drag.y - drag.dy; ctx.fillStyle = 'rgba(20,40,30,.25)'; ctx.beginPath(); ctx.roundRect(bx + 5, by + 8, CW, CH + (drag.cards.length - 1) * 20, 7); ctx.fill(); ctx.save(); ctx.translate(bx + CW / 2, by); ctx.rotate(Math.max(-0.08, Math.min(0.08, (drag.x - downAt[0]) * 0.0015))); drag.cards.forEach((c, i) => card(ctx, c, -CW / 2, i * 20 - 3)); ctx.restore(); }
   else if (drag) drag.cards.forEach((c, i) => card(ctx, c, drag.x - drag.dx, drag.y - drag.dy + i * 20));
   P.draw(ctx);
-  text(ctx, '⏱ ' + Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0') + '   ↔ ' + moves, px(2) + CW / 2, 50, 11, 'rgba(255,255,255,.9)', 'center', 800);
+  text(ctx, '⏱ ' + Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0') + '   ↔ ' + moves + (mode === 'v3' ? '   ⟳ ' + passes + '/3' : ''), px(2) + CW / 2, 50, 11, 'rgba(255,255,255,.9)', 'center', 800);
   text(ctx, '↶', px(2) + CW / 2, 78, 18, hist.length ? '#fff' : 'rgba(255,255,255,.35)', 'center', 900);
   ctx.restore();
 }
@@ -97,7 +102,7 @@ pointer(C.cv, W, H, {
     if (x > px(2) - 2 && x < px(2) + CW + 2 && y > 52 && y < 92) { undo(); return; } // vùng chạm nút hoàn tác rộng hơn
     const p = pileAt(x, y); if (p && p.k === 'stock') { drawStock(); return; }
     const d = take(x, y); if (!d) return; begin();
-    const ox = d.from.k === 'tab' ? px(d.from.i) : d.from.k === 'waste' ? px(1) + (Math.min(g.waste.length, mode === 'd3' ? 3 : 1) - 1) * 10 : px(d.from.i + 3);
+    const ox = d.from.k === 'tab' ? px(d.from.i) : d.from.k === 'waste' ? px(1) + (Math.min(g.waste.length, draw3() ? 3 : 1) - 1) * 10 : px(d.from.i + 3);
     const oy = d.from.k === 'tab' ? tabY(d.from.i, d.k) : 14;
     drag = { ...d, x, y, dx: x - ox, dy: y - oy, moved: false }; downAt = [x, y];
   }),
@@ -110,7 +115,7 @@ pointer(C.cv, W, H, {
   })
 });
 keys((c) => { if (c === 'KeyZ' || c === 'Backspace') undo(); if (c === 'Space') drawStock(); });
-seg([['d1', 'Rút 1 lá', 'Draw 1'], ['d3', 'Rút 3 lá', 'Draw 3']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
+seg([['d1', 'Rút 1 lá', 'Draw 1'], ['d3', 'Rút 3 lá', 'Draw 3'], ['v3', '🎯 Thử thách', '🎯 Challenge'], ['daily', '📅 Hôm nay', '📅 Daily']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);
 reset(); Hub.loop(update, render, 60).start();
 window.__t = { get g() { return g; }, get state() { return state; }, finish, autoStep, setG: (x) => { g = x; }, get zoom() { return { Z, ZX, He }; }, scr(x, y) { const f = C.cv._fit, r = C.cv.getBoundingClientRect(), X = Z > 1 ? ZX + (x - W / 2) * Z : x, Y = Z > 1 ? y * Z - C.oy : y; return [r.left + (X + f.ox) / f.VW * r.width, r.top + (Y + f.oy) / f.VH * r.height]; } };

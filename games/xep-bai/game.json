@@ -33,10 +33,12 @@
       "id": "d3",
       "name": "Rút 3 lá",
       "name_en": "Draw 3"
-    }
+    },
+    {"id": "v3", "name": "Thử thách", "name_en": "Challenge"},
+    {"id": "daily", "name": "Hôm nay", "name_en": "Daily"}
   ],
-  "help": "Mục tiêu: đưa cả 52 lá lên 4 ô đích theo từng chất, từ A đến K.\n\nTrên bàn, xếp lá thấp hơn 1 bậc và khác màu (đỏ trên đen, đen trên đỏ). Có thể kéo cả chuỗi đã xếp. Ô trống chỉ đặt được K. Chạm bộ bài úp để rút; hết bài thì lật lại.\n\nChạm đúp (hoặc chạm một lần) vào lá bài để tự đưa lên ô đích nếu được. Nút hoàn tác ở góc. Thời gian càng ngắn càng tốt.",
-  "help_en": "Goal: move all 52 cards to the four foundations by suit, Ace to King.\n\nOn the table, stack cards one rank lower in the opposite colour. Whole runs can be dragged. Only a King goes into an empty column. Tap the stock to draw; when empty it flips back.\n\nTap a card to send it to a foundation when possible. Undo is in the corner. Faster is better.",
+  "help": "Mục tiêu: đưa cả 52 lá lên 4 ô đích theo từng chất, từ A đến K.\n\nTrên bàn, xếp lá thấp hơn 1 bậc và khác màu (đỏ trên đen, đen trên đỏ). Có thể kéo cả chuỗi đã xếp. Ô trống chỉ đặt được K. Chạm bộ bài úp để rút; hết bài thì lật lại.\n\nChạm đúp (hoặc chạm một lần) vào lá bài để tự đưa lên ô đích nếu được. Nút hoàn tác ở góc. Thời gian càng ngắn càng tốt.\n\n🎯 Thử thách: rút 3 lá, chỉ được lật lại cọc bài 2 lần (tổng 3 vòng) và không được hoàn tác – cần tính trước từng nước. 📅 Hôm nay: một ván chia giống nhau cho mọi người (rút 1 lá).",
+  "help_en": "Goal: move all 52 cards to the four foundations by suit, Ace to King.\n\nOn the table, stack cards one rank lower in the opposite colour. Whole runs can be dragged. Only a King goes into an empty column. Tap the stock to draw; when empty it flips back.\n\nTap a card to send it to a foundation when possible. Undo is in the corner. Faster is better.\n\n🎯 Challenge: draw 3, you may recycle the stock only twice (3 passes in total) and there is no undo – plan every move. 📅 Daily: one deal shared by everyone today (draw 1).",
   "controls": {
     "keyboard": "Chuột: kéo thả lá bài, nhấn để tự đưa lên · Z hoàn tác · Space rút bài",
     "keyboard_en": "Mouse: drag and drop, click to auto-move · Z undo · Space draws",
@@ -44,6 +46,7 @@
     "touch_en": "Drag or tap cards"
   },
   "achievements": [
+    { "id": "vegas", "icon": "🎯", "name": "Không đường lui", "name_en": "No way back", "desc": "Thắng một ván Thử thách", "desc_en": "Win a Challenge game" },
     {
       "id": "win1",
       "icon": "🃏",

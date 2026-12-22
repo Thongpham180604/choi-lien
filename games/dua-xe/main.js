@@ -1,7 +1,8 @@
 // Đua Xe Phố – lách xe trên đường cao tốc, nhặt xu và bình nitro. Chế độ 2 người chia đôi màn hình, cùng một dòng xe công bằng.
 import { Hub, T, canvas, keys, particles, text, prompt, seg, panel, career } from './kit.js';
 const W = 360, H = 600, C = canvas(W, H), P = particles();
-const MODES = [['solo', 'Một mình', 'Solo'], ['duo', '2 người', '2 players']];
+const MODES = [['solo', 'Một mình', 'Solo'], ['hard', '⚠ Hai chiều', '⚠ Two-way'], ['duo', '2 người', '2 players']];
+// [w21] ⚠ Hai chiều (Khó): nửa trái là làn ngược chiều – xe lao thẳng về phía bạn; xuất phát nhanh, xe dày hơn ngay từ đầu, điểm ×1,5
 // Gara: tiêu xu (để dành qua các lượt) nâng cấp xe – nitro lâu hơn, giáp đỡ va chạm, nam châm hút xu
 const UPG = [['nitro', 'Nitro', 'Nitro', 'lâu hơn', 'longer'], ['armor', 'Giáp', 'Armor', 'đỡ va', 'absorbs hits'], ['mag', 'Nam châm', 'Magnet', 'hút xu', 'pulls coins']];
 const COST = [60, 150, 320, 600, 1000];
@@ -23,18 +24,18 @@ const SHOP = (i) => [W / 2 - 150 + i * 102, H / 2 + 60, 96, 78];
 function buy(i) { const k = UPG[i][0], c = COST[up[k]]; if (c == null) return; if (bank < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; } bank -= c; up[k]++; Hub.set('bank', bank); Hub.set('up', up); Hub.sound.play('bonus'); }
 let mode = Hub.get('mode', 'solo'), roads, state, held, tg = 0, seed;
 function mk(seedv) { let s = seedv; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-function road(x0, w, id) { return { x0, w, id, armor: mode === 'duo' ? 0 : up.armor > 0 ? Math.ceil(up.armor / 2) : 0, car: { x: x0 + w / 2, vx: 0 }, dist: 0, sp: mode !== 'duo' && CAR.has(5) ? 320 : 260, smash: 0, nit: 0, cars: [], items: [], next: 300, r: mk(seed), coins: 0, alive: true, nitro: 0, shake: 0, near: 0 }; }
+function road(x0, w, id) { return { x0, w, id, armor: mode === 'duo' ? 0 : up.armor > 0 ? Math.ceil(up.armor / 2) : 0, car: { x: x0 + w / 2, vx: 0 }, dist: 0, sp: mode === 'hard' ? 340 : mode !== 'duo' && CAR.has(5) ? 320 : 260, smash: 0, nit: 0, cars: [], items: [], next: 300, r: mk(seed), coins: 0, alive: true, nitro: 0, shake: 0, near: 0 }; }
 function reset() {
   seed = (Math.random() * 1e9) | 0 || 7; state = 'ready'; P.clear(); CAR.begin();
   roads = mode === 'duo' ? [road(0, 178, 0), road(182, 178, 1)] : [road(30, 300, 0)];
 }
 const lanes = (rd) => (rd.w > 200 ? 4 : 3);
 function spawn(rd) {
-  const n = lanes(rd), lw = rd.w / n, r = rd.r, k = Math.min(n - 1, 1 + (r() < Math.min(0.55, rd.dist / 20000) ? 1 : 0)), used = new Set();
-  for (let i = 0; i < k; i++) { let l; do l = Math.floor(r() * n); while (used.has(l)); used.add(l); rd.cars.push({ x: rd.x0 + lw * (l + 0.5), y: -80, v: 60 + r() * 90, c: TRAFFIC[Math.floor(r() * 7)], truck: r() < 0.2 }); }
+  const two = mode === 'hard', n = lanes(rd), lw = rd.w / n, r = rd.r, k = Math.min(n - 1, 1 + (r() < Math.min(two ? 0.75 : 0.55, (two ? 0.3 : 0) + rd.dist / 20000) ? 1 : 0)), used = new Set();
+  for (let i = 0; i < k; i++) { let l; do l = Math.floor(r() * n); while (used.has(l)); used.add(l); const onc = two && l < n / 2; rd.cars.push({ x: rd.x0 + lw * (l + 0.5), y: onc ? -160 : -80, v: onc ? -(90 + r() * 70) : 60 + r() * 90, onc, c: TRAFFIC[Math.floor(r() * 7)], truck: r() < 0.2 }); }
   const free = [...Array(n).keys()].filter((l) => !used.has(l)); const fl = free[Math.floor(r() * free.length)];
   if (r() < (mode !== 'duo' && CAR.has(9) ? 0.7 : 0.55)) rd.items.push({ x: rd.x0 + lw * (fl + 0.5), y: -40, t: r() < 0.12 ? 'n' : 'c' });
-  rd.next = 170 + r() * 120 - Math.min(70, rd.dist / 300);
+  rd.next = (mode === 'hard' ? 200 : 170) + r() * 120 - Math.min(70, rd.dist / 300);
 }
 function start() { if (state === 'ready') { state = 'run'; Hub.started(); } }
 function input(rd, dir) { rd.car.vx = dir; }
@@ -47,7 +48,8 @@ function end() {
   if (state === 'over') return; state = 'over';
   if (mode === 'duo') { const a = roads[0], b = roads[1], w = a.alive ? 0 : b.alive ? 1 : (a.dist >= b.dist ? 0 : 1); Hub.unlock('duo');
     Hub.gameOver({ score: 0, mode, won: true, title: T('Người ', 'Player ') + (w + 1) + T(' thắng!', ' wins!'), lines: [T('Quãng đường: ', 'Distance: ') + Math.floor(a.dist / 10) + 'm – ' + Math.floor(b.dist / 10) + 'm'], delay: 1000, format: () => '–' }); return; }
-  const rd = roads[0], m = Math.floor(rd.dist / 10), sc = m + rd.coins * 10;
+  const rd = roads[0], m = Math.floor(rd.dist / 10), sc = Math.round((m + rd.coins * 10) * (mode === 'hard' ? 1.5 : 1));
+  if (mode === 'hard' && m >= 1000) Hub.unlock('twoway');
   bank += rd.coins; Hub.set('bank', bank);
   Hub.gameOver({ score: sc, mode, title: T('Đâm xe rồi!', 'Crashed!'), lines: [m + ' m · ' + rd.coins + ' ' + T('xu', 'coins') + ' · ' + T('Gara: ', 'Garage: ') + bank + T(' xu', ' coins')].concat(CAR.end(m / 25 + rd.coins / 2)), delay: 1000 });
 }
@@ -110,7 +112,8 @@ function render() {
     if (state === 'run' && rd.alive && (rd.nitro > 0 || rd.sp > 330) && !Hub.reducedMotion) { const k = rd.nitro > 0 ? 0.5 : Math.min(0.3, (rd.sp - 330) / 600); ctx.fillStyle = 'rgba(255,255,255,' + k.toFixed(2) + ')'; for (let q = 0; q < 6; q++) { const sx = rd.x0 + 14 + ((q * 53 + Math.floor(rd.dist / 7) * 17) % (rd.w - 28)), sy = ((q * 131 + rd.dist * 1.6) % (H + 60)) - 60; ctx.fillRect(sx, sy, 1.6, 34 + k * 40); } }
     const cw = rd.w > 200 ? 30 : 24;
     for (const it of rd.items) { if (it.t === 'c') { const sw = Math.abs(Math.cos(tg * 4 + it.y * 0.02)) * 0.8 + 0.2; ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(it.x + 2, it.y + 4, 9 * sw, 8, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#d99a1c'; ctx.beginPath(); ctx.ellipse(it.x, it.y, 9 * sw, 9, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#ffd45e'; ctx.beginPath(); ctx.ellipse(it.x, it.y - 0.5, 7.5 * sw, 7.5, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(it.x - 2 * sw, it.y - 3, 2.2 * sw, 2.2, 0, 0, 7); ctx.fill(); } else { ctx.fillStyle = '#5ad8d0'; ctx.beginPath(); ctx.roundRect(it.x - 9, it.y - 13, 18, 26, 5); ctx.fill(); text(ctx, 'N', it.x, it.y + 5, 13, '#fff', 'center', 900); } }
-    for (const c of rd.cars) car(ctx, c.x, c.y, cw, c.truck ? 90 : 56, c.c, false);
+    if (mode === 'hard') { const n = lanes(rd), lw = rd.w / n; ctx.fillStyle = '#f2c14e'; for (let y = (rd.dist * 0.5) % 40 - 40; y < H; y += 40) { ctx.fillRect(rd.x0 + lw * (n / 2) - 3, y, 2, 24); ctx.fillRect(rd.x0 + lw * (n / 2) + 1, y, 2, 24); } }
+    for (const c of rd.cars) { if (c.onc) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(Math.PI); car(ctx, 0, 0, cw, c.truck ? 90 : 56, c.c, false); ctx.restore(); } else car(ctx, c.x, c.y, cw, c.truck ? 90 : 56, c.c, false); }
     const pc = rd.id === 0 ? (mode === 'duo' ? '#7b68c8' : paint()) : '#e8536f';
     if (rd.nitro > 0) { ctx.fillStyle = 'rgba(90,216,208,.5)'; ctx.beginPath(); ctx.moveTo(rd.car.x - 8, H - 80); ctx.lineTo(rd.car.x, H - 50 + Math.random() * 20); ctx.lineTo(rd.car.x + 8, H - 80); ctx.fill(); }
     if (rd.alive || state !== 'over' || tg % 0.3 < 0.15) car(ctx, rd.car.x, H - 110, cw, 56, rd.alive ? pc : '#999', true);
