@@ -182,7 +182,8 @@ async function afterJump(j) {
   if (c.kind === 'comp' && medal) { const old = P.medal[H.id] || 9; if (rk < old) P.medal[H.id] = rk; if (rk === 1) ach('gold'); if (HL.every((h) => P.medal[h.id] === 1)) ach('allgold'); }
   if (c.kind === 'wc') { coins *= 2; if (rk === 1) { ach('wc'); P.wc = (P.wc || 0) + 1; } }
   P.coins += coins; P.save();
-  const res = await result({ kicker: c.kind === 'wc' ? 'World Cup' : T(H.name, H.name_en), title: medal ? [T('HUY CHƯƠNG VÀNG!', 'GOLD MEDAL!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương đồng!', 'Bronze medal!')][medal - 1] : T('Hạng ', 'Place ') + rk, stars: medal ? 4 - medal : 0, rows: board, coins, win: medal > 0, buttons: [{ id: 'again', label: T('Thi lại', 'Compete again'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  const res = await result({ kicker: c.kind === 'wc' ? 'World Cup' : T(H.name, H.name_en), title: medal ? [T('HUY CHƯƠNG VÀNG!', 'GOLD MEDAL!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương đồng!', 'Bronze medal!')][medal - 1] : T('Hạng ', 'Place ') + rk, stars: medal ? 4 - medal : 0, rows: board, coins, win: medal > 0, buttons: c.kind === 'comp' && medal && P.hill < HL.length - 1 && unlocked(P.hill + 1) ? [{ id: 'next', label: T('Cầu tiếp ▶', 'Next hill ▶'), primary: true }, { id: 'again', label: T('Thi lại', 'Compete again') }, { id: 'menu', label: 'Menu' }] : [{ id: 'again', label: T('Thi lại', 'Compete again'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  if (res === 'next') { P.hill++; P.save(); return startComp('comp', P.hill); }
   return res === 'again' ? startComp(c.kind, P.hill) : toMenu();
 }
 const landName = (l) => (l === 'tele' ? T('Telemark đẹp!', 'Clean telemark!') : l === 'late' ? T('Telemark muộn', 'Late telemark') : T('Tiếp đất hai chân', 'Two-footed landing'));

@@ -103,3 +103,6 @@ canvas#cv { display: block; touch-action: none; }
 .bigstar { font-size: 3.2rem; line-height: 1; color: rgba(255,255,255,.18); animation: starPop .5s calc(var(--i) * .18s + .2s) both cubic-bezier(.2,1.5,.4,1); }
 .bigstar.on { color: #ffe36a; text-shadow: 0 0 18px rgba(255,227,106,.8), 0 4px 0 #b8860b; }
 @keyframes starPop { from { transform: scale(0) rotate(-60deg); opacity: 0; } }
+@media (min-width: 900px) and (min-height: 620px) { .ui > * { zoom: 1.2; } }
+@media (min-width: 1300px) and (min-height: 760px) { .ui > * { zoom: 1.3; } }
+@media (min-width: 700px) and (min-height: 700px) and (pointer: coarse) { .tp-btn { width: 92px; height: 92px; } .tp-base { width: 150px; height: 150px; margin: -75px 0 0 -75px; } .tp-knob { width: 68px; height: 68px; margin: -34px 0 0 -34px; } }

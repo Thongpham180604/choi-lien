@@ -348,7 +348,10 @@ async function endRun() {
   Hub.saveScore(r.score, { mode: 'run' });
   const pk = PARKS[r.pi], done = pk.goals.filter((g, gi) => goalDone(r.pi, gi)).length;
   if (r.kind === 'career') rows.unshift([T('Mục tiêu', 'Goals'), done + '/5' + (r.newGoals.length ? ' (+' + r.newGoals.length + ')' : '')]);
-  res = await result({ kicker: T(pk.name, pk.name_en), title: r.score > old ? T('Kỷ lục mới!', 'New best!') : T('Hết giờ!', 'Time!'), big: fmt(r.score), rows, coins, win: r.newGoals.length > 0 || r.score > old, buttons: [{ id: 'again', label: T('Trượt tiếp', 'Skate again'), primary: true }, { id: 'menu', label: 'Menu' }] });
+  res = await result({ kicker: T(pk.name, pk.name_en), title: r.score > old ? T('Kỷ lục mới!', 'New best!') : T('Hết giờ!', 'Time!'), big: fmt(r.score), rows, coins, win: r.newGoals.length > 0 || r.score > old, buttons: (() => { const nx = r.kind === 'career' && r.pi < PARKS.length - 1 && totGoals() >= parkNeed(r.pi + 1) && totGoals() - r.newGoals.length < parkNeed(r.pi + 1);
+    // vừa mở khoá sân mới → nút chính "Sân tiếp"
+    return nx ? [{ id: 'next', label: T('Sân tiếp ▶', 'Next park ▶'), primary: true }, { id: 'again', label: T('Trượt lại', 'Skate again') }, { id: 'menu', label: 'Menu' }] : [{ id: 'again', label: T('Trượt tiếp', 'Skate again'), primary: true }, { id: 'menu', label: 'Menu' }]; })() });
+  if (res === 'next') { P.park = r.pi + 1; P.save(); return startRun('career', r.pi + 1); }
   return res === 'again' ? startRun(r.kind, r.pi) : toMenu();
 }
 // ---------- Menu ----------

@@ -90,3 +90,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg1, #
 .k-gorow { position: sticky; bottom: calc(4px + var(--hub-sa-b, 0px)); z-index: 2; margin-top: 12px; }
 @media (max-width: 420px) { .k-seg button { font-size: .85rem; } .k-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-height: 560px) { .k-result { place-items: start center; } .k-rcard { padding: 12px 16px 12px; border-radius: 18px; } .k-rcard h2 { font-size: 1.3rem; margin: 2px 0 4px; } .k-rbig { font-size: 1.7rem; } .k-rstars { font-size: 1.8rem; } .k-rrows { grid-template-columns: 1fr 1fr; gap: 4px 6px; margin: 4px 0; } .k-rrows div { padding: 4px 10px; font-size: .85rem; } .k-rbtns { margin-top: 8px; } .k-rbtns .k-btn { min-height: 44px; } .k-rcoins { margin: 2px 0; padding: 3px 12px; } }
+.k-rbtns .k-btn.k-pri { order: -1; flex-basis: 100%; min-height: 56px; font-size: 1.12rem; }
+.k-rbtns .k-btn:not(.k-pri) { min-height: 48px; }
+@media (min-width: 900px) and (min-height: 620px) { .k-wrap { zoom: 1.22; max-width: 820px; } .k-rcard { zoom: 1.2; } }
+@media (min-width: 1300px) and (min-height: 760px) { .k-wrap { zoom: 1.32; } .k-rcard { zoom: 1.3; } }

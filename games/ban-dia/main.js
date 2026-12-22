@@ -277,4 +277,4 @@ S.handlers.pad = (a) => { if (a === 'a') shoot(aim.x, aim.y); const d = { left: 
 Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
-window.__t = { get scene() { return scene; }, get G() { return G; }, start, shoot, toMenu, L };
+window.__t = { get scene() { return scene; }, get G() { return G; }, start, shoot, toMenu, L, win() { if (G) { G.hits = G.pl.need + 3; end(); } } };
