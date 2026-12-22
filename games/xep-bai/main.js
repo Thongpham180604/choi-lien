@@ -6,6 +6,15 @@ const C = canvas(W, H, [1500, 1100]), P = particles();
 const SU = ['♠', '♥', '♦', '♣'], RK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 let mode = Hub.get('mode', 'd1'), g, hist, moves, t0, time, state, drag = null, auto = false, autoT = 0, tg = 0;
 const px = (i) => GAP + i * (CW + GAP);
+// [w19] màn ngang/iPad: phóng to cả bàn bài (Z) cho lá bài to, dễ kéo – chiều cao còn lại (He) dùng để xòe cột bài
+let Z = 1, He = H, ZX = W / 2;
+const TOPB = document.querySelector('.top');
+function zoom() {
+  // thanh chế độ nằm đè lên mép trái canvas → chừa phần đó, bàn bài canh giữa phần còn lại
+  let res = 0; const css = C.view.css || 1;
+  if (TOPB && TOPB.offsetWidth) { const r = TOPB.getBoundingClientRect(), c = C.cv.getBoundingClientRect(); if (r.bottom > c.top + 4 && r.left < c.left + c.width / 3) res = Math.max(0, (r.right - c.left) / css + 6); }
+  const z = Math.max(1, Math.min((C.VW - res) / 380, C.VH / 372, 1.7)); Z = z > 1.04 ? z : 1; He = Z > 1 ? C.VH / Z : H; ZX = Z > 1 ? -C.ox + res + (C.VW - res) / 2 : W / 2;
+}
 function reset() { g = deal(Math.random); hist = []; moves = 0; time = 0; t0 = 0; state = 'ready'; drag = null; auto = false; P.clear(); }
 const snap = () => { hist.push(JSON.stringify(g)); if (hist.length > 300) hist.shift(); };
 function undo() { if (!hist.length || state === 'over') return; g = JSON.parse(hist.pop()); moves++; Hub.sound.play('move'); }
@@ -17,7 +26,7 @@ function drawStock() {
   const n = mode === 'd3' ? 3 : 1; for (let i = 0; i < n && g.stock.length; i++) { const c = g.stock.pop(); c.up = true; g.waste.push(c); }
   Hub.sound.play('open');
 }
-function tabY(p, i) { let y = TY; const pile = g.tab[p]; const down = pile.filter((c) => !c.up).length, upN = pile.length - down; const room = H - TY - CH - 8; let du = 22, dd = 10; if (down * dd + (upN - 1) * du > room) du = Math.max(12, (room - down * dd) / Math.max(1, upN - 1)); for (let k = 0; k < i; k++) y += pile[k].up ? du : dd; return y; }
+function tabY(p, i) { let y = TY; const pile = g.tab[p]; const down = pile.filter((c) => !c.up).length, upN = pile.length - down; const room = He - TY - CH - 8; let du = 22, dd = 10; if (down * dd + (upN - 1) * du > room) du = Math.max(12, (room - down * dd) / Math.max(1, upN - 1)); for (let k = 0; k < i; k++) y += pile[k].up ? du : dd; return y; }
 function pileAt(x, y) {
   const i = Math.floor((x - GAP / 2) / (CW + GAP)); if (i < 0 || i > 6) return null;
   if (y < TY - 6) return i === 0 ? { k: 'stock' } : i === 1 ? { k: 'waste' } : i >= 3 ? { k: 'found', i: i - 3 } : null;
@@ -63,8 +72,10 @@ function card(ctx, c, x, y) {
 function slot(ctx, x, y, s) { ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x + 1, y + 1, CW - 2, CH - 2, 6); ctx.stroke(); if (s) text(ctx, s, x + CW / 2, y + CH / 2 + 8, 22, 'rgba(255,255,255,.55)'); }
 function update(dt) { tg += dt; P.update(dt); if (state === 'play') time = (performance.now() - t0) / 1000; if (auto && state === 'play') { autoT -= dt; if (autoT <= 0) { autoT = 0.09; autoStep(); } } }
 function render() {
+  zoom();
   const ctx = C.ctx; ctx.fillStyle = '#3f8f6a'; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
-  const gr = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 420); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.15)'); ctx.fillStyle = gr; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
+  const gr = ctx.createRadialGradient(W / 2, H / 2, 50, W / 2, H / 2, 420 * Z); gr.addColorStop(0, 'rgba(255,255,255,.1)'); gr.addColorStop(1, 'rgba(0,0,0,.15)'); ctx.fillStyle = gr; ctx.fillRect(-C.ox, -C.oy, C.VW, C.VH);
+  ctx.save(); if (Z > 1) { ctx.translate(ZX, -C.oy); ctx.scale(Z, Z); ctx.translate(-W / 2, 0); }
   const hide = (c) => drag && drag.cards.includes(c);
   g.stock.length ? card(ctx, g.stock[0], px(0), 14) : slot(ctx, px(0), 14, '↻');
   slot(ctx, px(1), 14); const ws = g.waste.slice(mode === 'd3' ? -3 : -1);
@@ -76,10 +87,12 @@ function render() {
   P.draw(ctx);
   text(ctx, '⏱ ' + Math.floor(time / 60) + ':' + String(Math.floor(time % 60)).padStart(2, '0') + '   ↔ ' + moves, px(2) + CW / 2, 50, 11, 'rgba(255,255,255,.9)', 'center', 800);
   text(ctx, '↶', px(2) + CW / 2, 78, 18, hist.length ? '#fff' : 'rgba(255,255,255,.35)', 'center', 900);
+  ctx.restore();
 }
 let downAt = null;
+const unz = (h) => (x, y) => h(Z > 1 ? W / 2 + (x - ZX) / Z : x, Z > 1 ? (y + C.oy) / Z : y);
 pointer(C.cv, W, H, {
-  down(x, y) {
+  down: unz((x, y) => {
     if (state === 'over' || auto) return;
     if (x > px(2) - 2 && x < px(2) + CW + 2 && y > 52 && y < 92) { undo(); return; } // vùng chạm nút hoàn tác rộng hơn
     const p = pileAt(x, y); if (p && p.k === 'stock') { drawStock(); return; }
@@ -87,17 +100,17 @@ pointer(C.cv, W, H, {
     const ox = d.from.k === 'tab' ? px(d.from.i) : d.from.k === 'waste' ? px(1) + (Math.min(g.waste.length, mode === 'd3' ? 3 : 1) - 1) * 10 : px(d.from.i + 3);
     const oy = d.from.k === 'tab' ? tabY(d.from.i, d.k) : 14;
     drag = { ...d, x, y, dx: x - ox, dy: y - oy, moved: false }; downAt = [x, y];
-  },
-  move(x, y) { if (!drag) return; drag.x = x; drag.y = y; if (Math.hypot(x - downAt[0], y - downAt[1]) > 6) drag.moved = true; },
-  up(x, y) {
+  }),
+  move: unz((x, y) => { if (!drag) return; drag.x = x; drag.y = y; if (Math.hypot(x - downAt[0], y - downAt[1]) > 6 / Z) drag.moved = true; }),
+  up: unz((x, y) => {
     if (!drag) return; const d = drag; drag = null;
     if (!d.moved) { if (!autoMove(d)) Hub.sound.play('error'); return; }
     const cx = x - d.dx + CW / 2, cy = y - d.dy + 10, to = pileAt(cx, cy);
     if (!to || !place(d, to)) { if (!(to && to.k === 'tab') || !place(d, { k: 'tab', i: to.i })) Hub.sound.play('error'); }
-  }
+  })
 });
 keys((c) => { if (c === 'KeyZ' || c === 'Backspace') undo(); if (c === 'Space') drawStock(); });
 seg([['d1', 'Rút 1 lá', 'Draw 1'], ['d3', 'Rút 3 lá', 'Draw 3']], mode, (m) => { mode = m; Hub.set('mode', m); reset(); });
 Hub.on('restart', reset);
 reset(); Hub.loop(update, render, 60).start();
-window.__t = { get g() { return g; }, get state() { return state; }, finish, autoStep, setG: (x) => { g = x; } };
+window.__t = { get g() { return g; }, get state() { return state; }, finish, autoStep, setG: (x) => { g = x; }, get zoom() { return { Z, ZX, He }; }, scr(x, y) { const f = C.cv._fit, r = C.cv.getBoundingClientRect(), X = Z > 1 ? ZX + (x - W / 2) * Z : x, Y = Z > 1 ? y * Z - C.oy : y; return [r.left + (X + f.ox) / f.VW * r.width, r.top + (Y + f.oy) / f.VH * r.height]; } };

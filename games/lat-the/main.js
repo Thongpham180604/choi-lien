@@ -119,8 +119,8 @@ function finishJourney(secs) {
   const total = Object.values(all).reduce((a, b) => a + b, 0);
   if (jl + 1 >= 10) Hub.unlock('j10'); if (jl + 1 >= JOURNEY_LEN) Hub.unlock('j30'); if (k === 3 && spec.pairs >= 12) Hub.unlock('j3big');
   const done = jl;
-  if (jl < JOURNEY_LEN - 1) { jl++; Hub.set('jl', jl); }
-  Hub.gameOver({ won: true, score: total, mode: 'journey', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + st.moves + T(' lượt · ', ' moves · ') + secs + T(' giây', 's'), T('3★ khi ≤ ', '3★ at ≤ ') + spec.three + T(' lượt', ' moves')], delay: 700 });
+  const nx = jl < JOURNEY_LEN - 1; if (nx) Hub.set('jl', jl + 1);
+  Hub.gameOver({ next: nx ? () => { jl++; reset(); } : undefined, won: true, score: total, mode: 'journey', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + st.moves + T(' lượt · ', ' moves · ') + secs + T(' giây', 's'), T('3★ khi ≤ ', '3★ at ≤ ') + spec.three + T(' lượt', ' moves')], delay: 700 });
 }
 function drawJbar() {
   jbar.hidden = mode !== 'journey';

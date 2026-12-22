@@ -15,7 +15,7 @@ function landed() {
   const w = winLine(b);
   if (w) { win = w; state = 'over'; const youWin = w.p === 1;
     if (mode === 'duo') Hub.gameOver({ won: true, title: w.p === 1 ? T('Đỏ thắng!', 'Red wins!') : T('Vàng thắng!', 'Yellow wins!'), delay: 900 });
-    else { if (youWin) Hub.unlock('win_' + (mode === 'ladder' ? (LAD.lv >= 7 ? 'hard' : LAD.lv >= 4 ? 'normal' : 'easy') : mode)); const extra = mode === 'ladder' ? (youWin ? LAD.win() : LAD.lose()) : []; Hub.gameOver({ won: youWin, score: youWin ? 1 : null, mode, title: youWin ? T('Bạn thắng!', 'You win!') : T('Máy thắng!', 'Computer wins!'), lines: extra, delay: 900 }); if (youWin) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); if (n >= 10) Hub.unlock('win10'); } }
+    else { if (youWin) Hub.unlock('win_' + (mode === 'ladder' ? (LAD.lv >= 7 ? 'hard' : LAD.lv >= 4 ? 'normal' : 'easy') : mode)); const extra = mode === 'ladder' ? (youWin ? LAD.win() : LAD.lose()) : []; Hub.gameOver({ next: mode === 'ladder' && youWin ? () => reset() : undefined, nextLabel: T('Trận tiếp', 'Next match'), againLabel: T('Chơi lại', 'Play again'), won: youWin, score: youWin ? 1 : null, mode, title: youWin ? T('Bạn thắng!', 'You win!') : T('Máy thắng!', 'Computer wins!'), lines: extra, delay: 900 }); if (youWin) { const n = Hub.get('wins', 0) + 1; Hub.set('wins', n); if (n >= 10) Hub.unlock('win10'); } }
     return; }
   if (full(b)) { state = 'over'; Hub.gameOver({ title: T('Hòa!', 'Draw!'), delay: 500 }); return; }
   turn = 3 - turn; if (mode !== 'duo' && turn === 2) think = 0.4;

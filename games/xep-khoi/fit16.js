@@ -9,6 +9,8 @@ export function fit16(cv, W, H, o = {}) {
   wrap.className = 'kit-amb'; wrap.setAttribute('aria-hidden', 'true'); amb.width = 40; amb.height = 24; wrap.appendChild(amb); app.insertBefore(wrap, app.firstChild);
   app.classList.add('kit-fit'); box.classList.add('fit-box'); if (top) top.classList.add('fit-top');
   let margin = false, last = '';
+  // [w19] đổi kích thước lõi khi xoay máy (game tự chọn bố cục dọc/ngang)
+  view.setSize = (w, h) => { W = w; H = h; last = ''; resize(); };
   const px = (v) => parseFloat(v) || 0;
   function resize() {
     const aw = app.clientWidth, ah = app.clientHeight; if (!aw || !ah) return;

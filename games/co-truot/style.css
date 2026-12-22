@@ -37,3 +37,12 @@ canvas { border-radius: 18px; box-shadow: 0 0 0 1px rgba(20, 18, 50, .06), 0 2px
 .app { position: relative; isolation: isolate; }
 .app > .amb { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; object-fit: cover; filter: blur(56px) saturate(1.3); opacity: .85; transform: scale(1.12); border-radius: 0; box-shadow: none; }
 @media (prefers-reduced-transparency: reduce) { .app > .amb { display: none; } }
+
+/* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body { padding-left: 52px; box-sizing: border-box; }
+  .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
+  .apad { padding-left: 60px !important; }
+}
+/* [w19 g1] điện thoại xoay ngang: các nút chế độ xếp thành một cột gọn (không vỡ thành 2 hàng lộn xộn) */
+@media (orientation: landscape) and (max-height: 520px) { .app:not(.kit-fit) .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }

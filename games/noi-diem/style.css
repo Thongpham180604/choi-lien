@@ -46,3 +46,10 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
 .play { max-width: none; }
 .pill, .tool { font-size: clamp(.9rem, .5rem + 1vmin, 1.25rem); min-height: clamp(44px, 5.2vmin, 58px); }
 .tool { padding: 0 clamp(12px, 1.6vmin, 22px); }
+
+/* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body { padding-left: 52px; box-sizing: border-box; }
+  .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
+  .apad { padding-left: 60px !important; }
+}

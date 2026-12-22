@@ -43,7 +43,7 @@ function win(p) {
   state = 'over'; Hub.sound.play(p === 0 || duo() ? 'win' : 'lose');
   if (duo()) { Hub.unlock('duo'); Hub.gameOver({ score: 0, mode, won: true, title: T('Người ', 'Player ') + (p + 1) + T(' thắng!', ' wins!'), lines: [], delay: 900, format: () => '–' }); return; }
   if (p === 0) { Hub.unlock('win'); if (mode === 'hard' || (mode === 'ladder' && LAD.lv >= 6)) Hub.unlock('hard'); const acc = Math.round(hitsMade / shots * 100); if (shots <= 45) Hub.unlock('sharp'); 
-    Hub.gameOver({ score: Math.max(1, 120 - shots), mode, won: true, title: T('Bạn đã đánh chìm cả hạm đội!', 'You sank the whole fleet!'), lines: [T('Số phát: ', 'Shots: ') + shots + ' · ' + T('chính xác ', 'accuracy ') + acc + '%'].concat(mode === 'ladder' ? LAD.win() : []), delay: 900 }); }
+    Hub.gameOver({ next: mode === 'ladder' && true ? () => reset() : undefined, nextLabel: T('Trận tiếp', 'Next match'), againLabel: T('Chơi lại', 'Play again'), score: Math.max(1, 120 - shots), mode, won: true, title: T('Bạn đã đánh chìm cả hạm đội!', 'You sank the whole fleet!'), lines: [T('Số phát: ', 'Shots: ') + shots + ' · ' + T('chính xác ', 'accuracy ') + acc + '%'].concat(mode === 'ladder' ? LAD.win() : []), delay: 900 }); }
   else Hub.gameOver({ score: 0, mode, won: false, title: T('Hạm đội của bạn đã chìm', 'Your fleet was sunk'), lines: mode === 'ladder' ? LAD.lose() : [T('Thử lại nhé!', 'Try again!')], delay: 900 });
 }
 function grid(ctx, f, y0, showShips, small) {

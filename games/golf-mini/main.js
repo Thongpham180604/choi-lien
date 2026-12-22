@@ -105,7 +105,7 @@ function finish() {
   Hub.unlock('all18'); if (d <= 0) Hub.unlock('underpar');
   const lines = [T('Tổng gậy: ', 'Strokes: ') + total + ' (par ' + par + ', ' + (d > 0 ? '+' : '') + d + ')'];
   if (newly && cix < 2) lines.push('🔓 ' + T('Mở sân mới: ', 'New course: ') + T(COURSES[cix + 1][1], COURSES[cix + 1][2]));
-  Hub.gameOver({ score: total, mode: cix ? 'c' + cix : undefined, lower: true, won: true, title: T('Xong 18 lỗ!', '18 holes done!'), lines: lines.concat(CAR.end(Math.max(10, 120 - d * 6))), format: (v) => v + T(' gậy', ' strokes') });
+  Hub.gameOver({ next: cix < 2 ? () => { cix++; Hub.set('course', cix); Ls = course(cix); drawSeg(String(cix)); reset(true); } : undefined, nextLabel: T('Sân tiếp', 'Next course'), score: total, mode: cix ? 'c' + cix : undefined, lower: true, won: true, title: T('Xong 18 lỗ!', '18 holes done!'), lines: lines.concat(CAR.end(Math.max(10, 120 - d * 6))), format: (v) => v + T(' gậy', ' strokes') });
 }
 function update(dt) {
   tg += dt; P.update(dt);

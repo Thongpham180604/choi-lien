@@ -42,3 +42,10 @@ canvas { border-radius: 18px; box-shadow: var(--shadow); touch-action: manipulat
   html { font-size: clamp(16px, calc(0.7vmin + 10px), 20px); }
   .app { max-width: min(1240px, 100%); padding: 10px 18px; gap: 10px; }
 }
+
+/* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body { padding-left: 52px; box-sizing: border-box; }
+  .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
+  .apad { padding-left: 60px !important; }
+}

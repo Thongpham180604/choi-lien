@@ -5,10 +5,14 @@ import { fit16 } from './fit16.js';
 const Hub = window.Hub;
 const T = (vi, en) => Hub.t(vi, en);
 const cv = document.getElementById('cv');
-const W = 360, H = 540, C = 32, BX = 20, BY = 16, TY = 360, TH = 170;
+// [w19] hai bố cục: dọc (khay dưới bàn) và ngang (khay thành cột bên phải) – máy ngang/iPad/máy tính bàn chơi to gần gấp rưỡi
+const C = 32, BX = 20, BY = 16, TY = 360, TH = 170;
+const APP = document.querySelector('.app'), isWide = () => APP.clientWidth > APP.clientHeight * 1.15;
+let WIDE = isWide(), W = WIDE ? 590 : 360, H = WIDE ? 352 : 540;
 let s, drag = null, fx = [], pops = [], kb = null, raf = 0, ended = false;
 const view = fit16(cv, W, H, { top: document.querySelector('.hdr'), onResize: () => draw() });
 const ctx = view.ctx;
+new ResizeObserver(() => { const w = isWide(); if (w === WIDE) return; WIDE = w; W = w ? 590 : 360; H = w ? 352 : 540; drag = null; view.setSize(W, H); draw(); }).observe(APP);
 const COLORS = ['#7b68c8', '#ef8aa8', '#5bb8e8', '#f2c14e', '#5cc49a', '#f29c5c', '#a88be8'];
 const CB = ['#0072b2', '#cc79a7', '#56b4e9', '#f0e442', '#009e73', '#d55e00', '#999999'];
 const scoreEl = document.getElementById('score'), bestEl = document.getElementById('best'), streakEl = document.getElementById('streak');
@@ -43,7 +47,7 @@ function hud() {
   document.querySelectorAll('[data-adv]').forEach((el) => { el.textContent = s.adv != null ? T(...el.dataset.adv.split('|')) : T(el.dataset.vi, el.dataset.en); });
   streakEl.textContent = s.streak > 1 ? '🔥 ×' + s.streak : '';
 }
-function slotRect(i) { return { x: i * (W / 3), y: TY, w: W / 3, h: TH }; }
+function slotRect(i) { return WIDE ? { x: 362, y: 4 + i * 115, w: 222, h: 115 } : { x: i * (W / 3), y: TY, w: W / 3, h: TH }; }
 const TS = 22; // cỡ ô trong khay
 function trayOrigin(i, k) {
   const { w, h } = shapeSize(k), r = slotRect(i);
@@ -166,9 +170,9 @@ function advWin() {
   if (k > (all[done] || 0)) { all[done] = k; Hub.set('astars', all); }
   if (done + 1 > Hub.get('amax', 0)) Hub.set('amax', Math.min(ADV_LEN - 1, done + 1));
   if (done + 1 >= 10) Hub.unlock('adv10'); if (done + 1 >= ADV_LEN) Hub.unlock('adv40');
-  if (al < ADV_LEN - 1 && al === done) { al++; Hub.set('al', al); }
+  const nx = done < ADV_LEN - 1; if (nx) Hub.set('al', done + 1); al = done;
   const total = Object.values(all).reduce((a, b) => a + b, 0);
-  Hub.gameOver({ won: true, score: total, mode: 'adv', format: (v) => v + ' ★', title: T('Nhặt đủ ngọc – qua màn ', 'All gems collected – level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + s.placed + T(' khối đã đặt', ' pieces placed')], delay: 700 });
+  Hub.gameOver({ next: nx ? () => { al = done + 1; reset(); } : undefined, won: true, score: total, mode: 'adv', format: (v) => v + ' ★', title: T('Nhặt đủ ngọc – qua màn ', 'All gems collected – level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + s.placed + T(' khối đã đặt', ' pieces placed')], delay: 700 });
 }
 function gameOver() {
   if (ended) return; ended = true;
@@ -180,8 +184,8 @@ function gameOver() {
 cv.addEventListener('pointerdown', (e) => {
   if (!s || s.over || Hub.paused) return;
   const [x, y] = toCanvas(e);
-  if (y < TY - 10) return;
-  const slot = Math.min(2, Math.floor(x / (W / 3))), k = s.tray[slot];
+  if (WIDE ? x < 352 : y < TY - 10) return;
+  const slot = WIDE ? Math.max(0, Math.min(2, Math.floor((y - 4) / 115))) : Math.min(2, Math.floor(x / (W / 3))), k = s.tray[slot];
   if (k == null) return;
   const { w, h } = shapeSize(k);
   // khối nổi lên phía trên ngón tay để không bị che

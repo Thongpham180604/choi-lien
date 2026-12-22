@@ -163,3 +163,10 @@ select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; co
 /* màn lớn (máy tính/iPad Pro): chữ và nút to theo */
 @media (min-width: 1100px) and (min-height: 760px) { html { font-size: 17.5px; } }
 @media (min-width: 1500px) and (min-height: 900px) { html { font-size: 20px; } .top { width: clamp(50%, 100% - 520px, 66%); } }
+
+/* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  body { padding-left: 52px; box-sizing: border-box; }
+  .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
+  .apad { padding-left: 60px !important; }
+}

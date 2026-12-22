@@ -33,8 +33,8 @@ function campWin() {
   if (cl + 1 > Hub.get('cmax', 0)) Hub.set('cmax', Math.min(CAMP_LEN - 1, cl + 1));
   const total = Object.values(all).reduce((a, b) => a + b, 0), done = cl;
   if (done + 1 >= 10) Hub.unlock('camp10'); if (done + 1 >= CAMP_LEN) Hub.unlock('camp30');
-  if (cl < CAMP_LEN - 1) { cl++; Hub.set('cl', cl); }
-  Hub.gameOver({ won: true, score: total, mode: 'camp', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + Math.round(playT) + T(' giây (3★ ≤ ', 's (3★ ≤ ') + Math.round(camp.par) + 's)'], delay: 600 });
+  const nx = cl < CAMP_LEN - 1; if (nx) Hub.set('cl', cl + 1);
+  Hub.gameOver({ next: nx ? () => { Hub.music.stop(); cl++; reset(); } : undefined, won: true, score: total, mode: 'camp', format: (v) => v + ' ★', title: T('Qua màn ', 'Level ') + (done + 1) + '!', lines: ['★'.repeat(k) + '☆'.repeat(3 - k) + ' · ' + Math.round(playT) + T(' giây (3★ ≤ ', 's (3★ ≤ ') + Math.round(camp.par) + 's)'], delay: 600 });
 }
 
 function palette() {
