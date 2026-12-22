@@ -1,9 +1,11 @@
 // Đua Thuyền Buồm – đua thuyền nhìn từ trên: đọc gió, zíc zắc ngược gió, vòng phao, giành điểm mùa giải. 6 địa điểm, 5 loại thuyền, 2 người cùng máy.
-import { Hub, T, $, clamp, lerp, rand, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { TAU, angDiff, deg, rad, BOATS, polar, makeWind, dirX, dirY, bearing, stepBoat, aiHeading, makeCourse, sideOf, onSegment, VENUES, venueOpen, medalFor } from './logic.js';
 
 const ST = makeStage($('cv'));
 const FX = makeFx();
+// w21: độ khó – thuyền máy chọn hướng gió & xuất phát chính xác hơn ở Khó/Ác mộng
+const DF = difficulty();
 const SAILS = ['#ffffff', '#ff4d6d', '#ffd23f', '#3fa9ff', '#2fd07a', '#b06bff', '#ff8a1f', '#1b1b25'];
 const P = store('prog', { coins: 0, boat: 'dinghy', boats: ['dinghy'], sail: 1, res: {}, tab: 'career', vsel: 0, wins: 0, races: 0 });
 const RIV = ['Aria', 'Bao', 'Cleo', 'Dag', 'Eno', 'Finn', 'Gia', 'Hugo'];
@@ -74,7 +76,7 @@ function newRace(vi, ri, opt = {}) {
     const human = i < humans, B = human ? (humans === 2 ? BOATS[1] : myB) : BOATS[Math.min(BOATS.length - 1, Math.floor(vi / 1.5 + (i % 2) * 0.6))];
     const off = (i - (n - 1) / 2) * 17, back = 26 + (i % 2) * 10;
     const x = lineMid.x + C.px * off - C.ux * back, y = lineMid.y + C.py * off - C.uy * back;
-    boats.push({ x, y, h: w.base + (i % 2 ? 1.45 : -1.45), v: 2, B, human, pi: human ? i : -1, name: human ? (humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You')) : RIV[(i * 3 + vi) % RIV.length], col: human ? (humans === 2 ? (i ? '#3fa9ff' : '#ff4d6d') : SAILS[P.sail]) : RCOL.filter((q) => q !== SAILS[P.sail])[i % 5], hullC: human && humans === 1 ? B.hull : B.hull, sk: clamp(V.skill + (r() - 0.5) * 0.16, 0.3, 1), mi: 0, fin: false, finT: 0, ocs: false, crossed: false, tackCool: 0, wake: [], wT: 0, autoH: null, hits: 0, lastAtM1: false, startT: null, prevSide: 0, mark1Place: 0 });
+    boats.push({ x, y, h: w.base + (i % 2 ? 1.45 : -1.45), v: 2, B, human, pi: human ? i : -1, name: human ? (humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You')) : RIV[(i * 3 + vi) % RIV.length], col: human ? (humans === 2 ? (i ? '#3fa9ff' : '#ff4d6d') : SAILS[P.sail]) : RCOL.filter((q) => q !== SAILS[P.sail])[i % 5], hullC: human && humans === 1 ? B.hull : B.hull, sk: clamp((V.skill + (r() - 0.5) * 0.16) * (1 + (DF.d.ai - 1) * 2), 0.25, 1), mi: 0, fin: false, finT: 0, ocs: false, crossed: false, tackCool: 0, wake: [], wT: 0, autoH: null, hits: 0, lastAtM1: false, startT: null, prevSide: 0, mark1Place: 0 });
   }
   return { vi, ri, V, kind, w, C, isl, ice, boats, humans, t: -10, phase: 'pre', seed, cam: { x: lineMid.x - C.ux * 20, y: lineMid.y - C.uy * 20, ppm: 0 }, streaks: [], order: [], horn: 3, finCount: 0 };
 }
@@ -209,8 +211,8 @@ async function finishRace() {
     return res === 'again' ? startRace('duo', r.vi, 0) : toMenu();
   }
   const me = humans[0], place = order.indexOf(me);
-  const coins = Math.round([150, 100, 70, 45, 30, 20][place] * (1 + r.vi * 0.35));
-  P.coins += coins; P.races++;
+  const coins = Math.round([150, 100, 70, 45, 30, 20][place] * (1 + r.vi * 0.35) * DF.d.sc);
+  coins = Math.round(coins * DF.d.sc); P.coins += coins; P.races++;
   if (place === 0) { P.wins++; ach('win1'); if (me.hits === 0) ach('clean'); if (me.mark1Place >= r.boats.length - 1) ach('comeback'); if (V.id === 'storm') ach('storm'); }
   if (me.pstart) ach('pstart');
   if (r.mode === 'quick') {
@@ -422,6 +424,7 @@ function menu() {
   else if (P.tab === 'quick' || P.tab === 'duo') {
     h += '<div class="k-grid">' + VENUES.map((v, i) => vcard(v, i, 'data-vs="' + i + '" aria-pressed="' + (P.vsel === i) + '"')).join('') + '</div>';
     if (P.tab === 'duo') h += '<p class="k-note">' + T('Hai người cùng đua với 4 thuyền máy trên một màn hình. Camera tự thu phóng giữ cả hai thuyền.', 'Two players race 4 AI boats on one screen. The camera zooms to keep both boats in view.') + '</p>';
+    h += DF.html(T('thuyền máy', 'CPU boats'));
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="' + P.tab + '">' + (P.tab === 'duo' ? T('▶ ĐUA 2 NGƯỜI', '▶ 2-PLAYER RACE') : T('▶ RA KHƠI', '▶ SET SAIL')) + '</button></div>';
   } else {
     h += '<div class="k-shop">' + BOATS.map((b) => { const own = P.boats.includes(b.id), on = P.boat === b.id; return '<div class="k-item"><b>⛵ ' + esc(T(b.name, b.name_en)) + '</b>' + (on ? '<button class="k-buy eq" disabled>' + T('Đang dùng', 'Sailing') + '</button>' : own ? '<button class="k-buy" data-boat="' + b.id + '">' + T('Chọn', 'Use') + '</button>' : '<button class="k-buy" data-boat="' + b.id + '"' + (P.coins < b.cost ? ' disabled' : '') + '>' + coinSvg + fmt(b.cost) + '</button>') + '<div class="bstat">' + bar(T('Tốc độ', 'Speed'), (b.speed - 0.9) / 0.7) + bar(T('Bẻ lái', 'Turning'), (b.turn - 0.7) / 0.6) + bar(T('Ép gió', 'Pointing'), (45 - b.point) / 8) + bar(T('Tăng tốc', 'Accel'), (b.accel - 0.8) / 0.9) + '</div></div>'; }).join('') + '</div>';
@@ -431,6 +434,7 @@ function menu() {
   $('note').innerHTML = Hub.isTouch ? T('◀ ▶ bẻ lái · ĐỔI MẠN để tự quay mũi qua gió. Không đi thẳng ngược gió được – hãy zíc zắc!', '◀ ▶ steer · TACK to swing the bow through the wind. You can\'t sail straight into the wind – zig-zag!') : T('<kbd>←</kbd><kbd>→</kbd> bẻ lái · <kbd>Space</kbd> đổi mạn · 2 người: <kbd>A</kbd><kbd>D</kbd>+<kbd>W</kbd> và <kbd>←</kbd><kbd>→</kbd>+<kbd>↑</kbd>', '<kbd>←</kbd><kbd>→</kbd> steer · <kbd>Space</kbd> tack · 2P: <kbd>A</kbd><kbd>D</kbd>+<kbd>W</kbd> and <kbd>←</kbd><kbd>→</kbd>+<kbd>↑</kbd>');
 }
 const bar = (l, f) => '<div class="bs"><span>' + esc(l) + '</span><i><b style="width:' + Math.round(clamp(f, 0.08, 1) * 100) + '%"></b></i></div>';
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;

@@ -1,5 +1,5 @@
 // Đường Đua Hoàng Hôn – đua xe góc nhìn sau xe (giả 3D): Giải đua 15 chặng, Hành trình vượt trạm, 2 người chia đôi màn hình.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, fmtT, seeded, makeStage, sprite, key, pad, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, fmtT, seeded, makeStage, sprite, key, pad, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
 import { SEG, ROAD, RUMBLE, LANES, BASE_MAX, M_PER_U, THEMES, TRACK_COUNT, buildTrack, buildJourney, ranking, CUP, CLS, starsForPos, UPG, upgCost, stats } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -66,6 +66,8 @@ function mkWorld(kind, t) {
   if (kind === 'journey') { const j = buildJourney(1234 + (P.jRuns || 0)); decorate(j.segs, 99); j.cps.forEach((i) => { if (j.segs[i]) j.segs[i].spr = [{ k: 'cp', x: 0, gate: 1 }]; }); return { segs: j.segs, cps: j.cps, len: j.segs.length * SEG }; }
   const segs = buildTrack(t); decorate(segs, t * 31 + 5); return { segs, len: segs.length * SEG };
 }
+// w21: độ khó – tay đua máy nhanh hơn & ít "nhường" hơn ở Khó/Ác mộng; Hành trình ít giờ hơn
+const DF = difficulty();
 function newRacer(name, col, dist, x, isP, skill) { return { name, col, dist, x, speed: 0, isP, skill, lap: 0, nos: 0.5, nosOn: false, done: false, doneT: 0, pos: 0, laneT: x, steer: 0, crash: 0, bounce: 0, finT: 0 }; }
 function startDemo() {
   const w = mkWorld('cup', Math.floor(Math.random() * TRACK_COUNT));
@@ -82,13 +84,13 @@ function startRace(kind, idx) {
   for (let i = 0; i < np; i++) { const r = newRacer(i ? T('Người 2', 'Player 2') : np === 2 ? T('Người 1', 'Player 1') : T('Bạn', 'You'), i ? (P.paint === '#3fc2ff' ? '#ff4d5a' : '#3fc2ff') : P.paint, 0, np === 2 ? (i ? 0.5 : -0.5) : 0.33, true, 1); r.i = i; r.st = st; r.sky = 0; me.push(r); }
   const cars = [...me];
   if (kind !== 'journey') {
-    const skill = cup ? CLS[cup.cls].skill + cup.t * 0.012 : 0.86;
+    const skill = (cup ? CLS[cup.cls].skill + cup.t * 0.012 : 0.86) * (1 + (DF.d.ai - 1) * 0.6);
     const n = kind === 'duo' ? 4 : 5;
     for (let k = 0; k < n; k++) { const R = RIVALS[k]; cars.push(newRacer(T(R[0], R[1]), R[2], (k + 1) * SEG * 4, k % 2 ? 0.5 : -0.5, false, skill - k * 0.012)); }
   }
   const traffic = [];
   if (kind === 'journey') for (let i = 0; i < 40; i++) traffic.push(mkTraffic(4000 + i * 9000 + rand(0, 4000)));
-  race = { kind, idx, cup, t, w, me, cars, traffic, time: -3.2, laps: kind === 'journey' ? 1 : 3, left: kind === 'journey' ? 40 : 0, cpNext: 0, over: false, near: 0, overtakes: 0, worst: 1, nosUsed: 0 };
+  race = { kind, idx, cup, t, w, me, cars, traffic, time: -3.2, laps: kind === 'journey' ? 1 : 3, left: kind === 'journey' ? Math.round(40 * DF.d.time) : 0, di: DF.i, cpNext: 0, over: false, near: 0, overtakes: 0, worst: 1, nosUsed: 0 };
   mode = 'race'; Hub.idle = false; show(null);
   $('back').hidden = np === 2 && ST.portrait && Hub.isTouch;
   buildTouch(np);
@@ -192,7 +194,7 @@ function updateAI(o, dt, r) {
   const w = r.w, seg = segAt(w, o.dist);
   const leader = r.me.reduce((a, b) => (a.dist > b.dist ? a : b));
   let tgt = BASE_MAX * o.skill * (1 - Math.abs(seg.curve) * 0.018);
-  if (r.time >= 0) { const gap = (o.dist - leader.dist) / SEG; tgt *= gap > 60 ? 0.94 : gap < -60 ? 1.06 : 1; }
+  if (r.time >= 0) { const gap = (o.dist - leader.dist) / SEG; tgt *= gap > 60 ? (r.di >= 2 ? 0.99 : r.di === 0 ? 0.9 : 0.94) : gap < -60 ? (r.di === 0 ? 1.02 : r.di >= 2 ? 1.09 : 1.06) : 1; }
   if (r.time < 0) tgt = 0;
   o.speed = lerp(o.speed, o.done ? tgt * 0.6 : tgt, dt * 0.8);
   // né xe phía trước
@@ -223,7 +225,7 @@ function update(dt) {
       else if (m.speed < 60 && !r.ending) { r.ending = true; setTimeout(() => endRace(), 900); }
       const cp = w.cps[r.cpNext];
       if (cp != null && m.dist >= cp * SEG) {
-        r.cpNext++; const bonus = Math.max(18, 34 - r.cpNext * 3); r.left += bonus;
+        r.cpNext++; const bonus = Math.round(Math.max(18, 34 - r.cpNext * 3) * DF.d.time); r.left += bonus;
         FX.text(ST.W / 2, ST.H * 0.3, 'CHECKPOINT +' + bonus + 's', '#7dffb0', 34, 1.6); sfx.chord([523, 659, 784, 1047], 0.25, 'square', 0.08, 0.06); FX.flash = 0.6;
         if (r.cpNext >= w.cps.length) { const extra = mkWorld('journey'); r.w.segs = r.w.segs.concat(extra.segs.map((s, i) => Object.assign(s, { i: r.w.segs.length + i }))); r.w.cps = r.w.cps.concat(extra.cps.map((c) => c + w.segs.length - extra.segs.length)); r.w.len = r.w.segs.length * SEG; }
       }
@@ -410,7 +412,7 @@ async function endRace() {
   }
   const pos = m.finalPos, sN = starsForPos(pos), old = P.stars[r.idx] || 0;
   if (sN > old) P.stars[r.idx] = sN; if (!P.bestPos[r.idx] || pos < P.bestPos[r.idx]) P.bestPos[r.idx] = pos;
-  coins = [0, 500, 320, 200, 100, 60, 40][pos] + Math.max(0, sN - old) * 150 + r.cup.cls * 120;
+  coins = Math.round(([0, 500, 320, 200, 100, 60, 40][pos] + Math.max(0, sN - old) * 150 + r.cup.cls * 120) * DF.d.sc);
   P.coins += coins; P.save();
   if (pos === 1) { ach('win'); if (r.worst >= r.cars.length) ach('comeback'); }
   const tot = totStars(); if (tot >= 45) ach('gold');
@@ -439,9 +441,11 @@ function menu() {
       CUP.forEach((e, i) => { if (e.cls !== ci) return; const th = THEMES[e.t], lock = !unlocked(i); h += '<button class="k-card" data-ev="' + i + '" aria-pressed="' + (i === P.sel) + '"' + (lock ? ' disabled' : '') + ' style="background:linear-gradient(160deg,' + th.sky[1] + '55,' + th.grass[0] + '33)"><span class="k-n">' + T('CHẶNG ', 'RACE ') + (e.t + 1) + '</span><b>' + esc(T(th.name, th.name_en)) + '</b><small>3 ' + T('vòng · 6 xe', 'laps · 6 cars') + (P.bestPos[i] ? ' · ' + T('hạng ', 'best P') + P.bestPos[i] : '') + '</small>' + (lock ? '<span class="k-lock">🔒</span>' : starHtml(P.stars[i] || 0)) + '</button>'; });
       h += '</div>';
     });
+    h += DF.html(T('tay đua máy', 'AI racers'));
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="cup">' + T('▶ ĐUA', '▶ RACE') + '</button></div>';
   } else if (P.tab === 'journey') {
     h += '<p class="k-note">' + T('Băng qua 5 vùng đất liên tiếp trước khi hết giờ. Mỗi trạm kiểm soát cộng thêm thời gian. Né sát xe khác để nạp nitro!', 'Cross 5 lands in a row before the clock runs out. Each checkpoint adds time. Skim past traffic to fill nitro!') + '</p>';
+    h += DF.html(T('thời gian & trạm', 'time & checkpoints'));
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="journey">' + T('▶ KHỞI HÀNH', '▶ GO') + '</button></div>';
   } else if (P.tab === 'duo') {
     h += '<p class="k-h">' + T('Hai người một máy · 3 vòng · 4 tay đua máy', 'Two players, one device · 3 laps · 4 AI racers') + '</p><div class="k-grid">' + THEMES.map((th, i) => '<button class="k-card" data-dt="' + i + '" aria-pressed="' + (i === P.duoT) + '" style="background:linear-gradient(160deg,' + th.sky[1] + '55,' + th.grass[0] + '33)"><span class="k-n">' + T('ĐƯỜNG ', 'TRACK ') + (i + 1) + '</span><b>' + esc(T(th.name, th.name_en)) + '</b></button>').join('') + '</div>';
@@ -454,6 +458,7 @@ function menu() {
   $('panel').innerHTML = h;
   $('note').innerHTML = Hub.isTouch ? T('◀ ▶ lái · NITRO tăng tốc · xe tự ga', '◀ ▶ steer · NITRO to boost · auto-gas') : T('<kbd>←</kbd><kbd>→</kbd> lái · <kbd>↑</kbd> ga · <kbd>↓</kbd> phanh · <kbd>Space</kbd> nitro · 2 người: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>+<kbd>Space</kbd> / mũi tên+<kbd>Enter</kbd>', '<kbd>←</kbd><kbd>→</kbd> steer · <kbd>↑</kbd> gas · <kbd>↓</kbd> brake · <kbd>Space</kbd> nitro · 2P: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>+<kbd>Space</kbd> / arrows+<kbd>Enter</kbd>');
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;

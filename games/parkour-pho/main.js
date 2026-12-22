@@ -1,5 +1,7 @@
 // Chạy Parkour Phố – chạy tự động trên mái nhà: nhảy, trượt, chạy tường, đu dây, lộn nhào tiếp đất, nhào lộn trên không, nhiệm vụ và trang phục.
-import { Hub, T, $, clamp, lerp, rand, irand, pick, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, sprite, shade, ui as mkUI, esc, fmt, rng } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, irand, pick, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, sprite, shade, ui as mkUI, esc, fmt, rng, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – tốc độ xuất phát, độ tăng tốc và tốc độ tối đa (khe nhảy sinh theo tốc độ nên luôn qua được)
+const VD = [[235, 0.7, 440], [250, 1, 470], [270, 1.35, 520], [290, 1.7, 560]];
 
 const S = stage({ minW: 380, minH: 300 });
 const ctx = S.ctx, K = keyboard(), GP = gamepads(), F = fx(), U = mkUI($('ui'));
@@ -57,7 +59,7 @@ function newRun() {
   R.msg = { t: 4, s: Hub.isTouch ? T('NHẢY để nhảy, chạm lại trên không để nhào lộn · TRƯỢT để chui qua ống', 'JUMP to jump, tap again mid-air to flip · SLIDE under pipes') : T('Space/↑ nhảy, nhấn lại trên không để nhào lộn · S/↓ trượt, lộn khi sắp tiếp đất', 'Space/↑ jump, press again mid-air to flip · S/↓ slide, roll just before landing') };
 }
 function playMusic(i) { music.play({ id: 'd' + i, bpm: 150 + i * 4, root: [110, 98, 116.5, 92.5][i], scale: [0, 2, 3, 5, 7, 9, 10], prog: [[0, 5, 3, 4], [0, 3, 4, 5], [0, 4, 5, 3], [0, 6, 3, 4]][i], seed: 90 + i, lead: i % 2 ? 'square' : 'sawtooth', beat: 'k.s.k.s.k.skk.s.', bass: 'x.xox.xox.xox.xo', intensity: 0.9 }); }
-const vAt = (x) => Math.min(470, 250 + x * 0.045);
+const vAt = (x) => { const q = VD[DF.i]; return Math.min(q[2], q[0] + x * 0.045 * q[1]); };
 function gen() {
   const x = R.genX, v = vAt(x), d = clamp(x / 9000, 0, 1), r = Math.random();
   const air = 2 * -JV / G; // thời gian bay
@@ -131,7 +133,7 @@ function update(dt) {
   if (R.over) { R.overT -= dt; if (R.overT <= 0) showOver(); K.end(); pad.end(); return; }
   R.t += dt;
   const inp = input(), wasX = R.x;
-  R.v = Math.min(vAt(R.x) + 0, 480) * (R.stum > 0 ? 0.72 : 1);
+  R.v = Math.min(vAt(R.x) + 0, VD[DF.i][2] + 10) * (R.stum > 0 ? 0.72 : 1);
   if (R.msg) { R.msg.t -= dt; if (R.msg.t <= 0) R.msg = null; }
   R.stum = Math.max(0, R.stum - dt); R.shield = Math.max(0, R.shield - dt); R.magnet = Math.max(0, R.magnet - dt); R.dbl = Math.max(0, R.dbl - dt);
   R.chase = Math.min(230, R.chase + dt * 16);
@@ -430,7 +432,7 @@ function showTitle() {
     <canvas class="u-hero" id="hero" width="300" height="90" aria-hidden="true"></canvas>
     <div class="u-stats"><div><b>${fmt(D.best)}</b><small>${T('Kỷ lục', 'Best')}</small></div><div><b>🪙 ${D.coins}</b><small>${T('Xu', 'Coins')}</small></div><div><b>⭐ ${D.rank}</b><small>${T('Hạng', 'Rank')}</small></div></div>
     ${missionHtml(false)}
-    <div class="u-col"><button class="btn pri" data-act="run" data-focus>▶ ${T('Chạy!', 'Run!')}</button><button class="btn" data-act="wardrobe">👕 ${T('Tủ đồ', 'Wardrobe')}</button></div>
+    <div class="u-col">${DF.html(T('tốc độ chạy', 'run speed'))}<button class="btn pri" data-act="run" data-focus>▶ ${T('Chạy!', 'Run!')}</button><button class="btn" data-act="wardrobe">👕 ${T('Tủ đồ', 'Wardrobe')}</button></div>
     <p class="u-keys">${Hub.isTouch ? T('NHẢY (giữ để nhảy cao, chạm lại trên không để nhào lộn) · TRƯỢT (chạm ngay trước khi tiếp đất để lộn nhào)', 'JUMP (hold for height, tap again mid-air to flip) · SLIDE (tap right before landing to roll)') : T('<kbd>Space</kbd>/<kbd>↑</kbd> nhảy, nhấn lại trên không để nhào lộn · <kbd>S</kbd>/<kbd>↓</kbd> trượt, nhấn ngay trước khi tiếp đất để lộn nhào', '<kbd>Space</kbd>/<kbd>↑</kbd> jump, press again mid-air to flip · <kbd>S</kbd>/<kbd>↓</kbd> slide, press right before landing to roll')}</p><div class="sp"></div>`);
   const cv = $('hero'), g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = 300 * dpr; cv.height = 90 * dpr;
   const o = OUTFITS.find((x) => x.id === D.outfit) || OUTFITS[0];
@@ -444,7 +446,7 @@ function showWardrobe() {
   U.root.querySelectorAll('canvas[data-o]').forEach((c) => { const o = OUTFITS.find((x) => x.id === c.dataset.o), g = c.getContext('2d'), d = 2; c.width = 70 * d; c.height = 70 * d; g.scale(d * 1.9, d * 1.9); drawRunner(g, 18, 33, { o, st: 'run', x: 120, flip: 0, rot: 0, shield: 0 }); g.strokeStyle = o.tr; g.lineWidth = 2; g.globalAlpha = 0.7; g.beginPath(); g.moveTo(2, 18); g.lineTo(10, 18); g.stroke(); });
 }
 U.on('outfit', (id) => { const o = OUTFITS.find((x) => x.id === id); if (!D.owned.includes(id)) { if (D.coins < o.cost) { snd.hurt(); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; } D.coins -= o.cost; D.owned.push(id); snd.power(); if (D.owned.length >= OUTFITS.length) Hub.unlock('closet'); } D.outfit = id; sv.save(); showWardrobe(); });
-U.on('run', newRun); U.on('home', showTitle); U.on('wardrobe', showWardrobe); U.on('rankup', () => { rankUp(); showTitle(); });
+U.on('run', newRun); U.on('diff', (v) => { DF.set(+v); showTitle(); }); U.on('home', showTitle); U.on('wardrobe', showWardrobe); U.on('rankup', () => { rankUp(); showTitle(); });
 Hub.on('restart', () => newRun());
 Hub.onBack(() => { if (mode === 'menu' && !$('hero')) { showTitle(); return true; } return undefined; });
 Hub.loop(update, render, 120).start();

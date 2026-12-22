@@ -200,6 +200,27 @@ export function store(key, def) {
   Object.defineProperty(o, 'save', { value: () => Hub.set(key, o), enumerable: false });
   return o;
 }
+// ---------- Độ khó chung (w21): Dễ thật dễ · Thường công bằng · Khó áp lực thật · Ác mộng cho cao thủ ----------
+// ai: sức mạnh đối thủ máy ×, time: thời gian/mốc ×, win: dung sai ×, spd: tốc độ trò chơi ×, sc: điểm/xu ×
+export const DIFF = [
+  { vi: 'Dễ', en: 'Easy', ai: 0.86, time: 1.3, win: 1.4, spd: 0.88, sc: 0.8, goal: 0.8 },
+  { vi: 'Thường', en: 'Normal', ai: 1, time: 1, win: 1, spd: 1, sc: 1, goal: 1 },
+  { vi: 'Khó', en: 'Hard', ai: 1.1, time: 0.85, win: 0.72, spd: 1.12, sc: 1.4, goal: 1.15 },
+  { vi: 'Ác mộng', en: 'Nightmare', ai: 1.18, time: 0.74, win: 0.55, spd: 1.22, sc: 1.8, goal: 1.28 }
+];
+export function difficulty(key = 'diff') {
+  let i = clamp(Hub.get(key, 1) | 0, 0, 3);
+  const api = {
+    get i() { return i; }, get d() { return DIFF[i]; },
+    set(v) { i = clamp(v | 0, 0, 3); Hub.set(key, i); },
+    label: (v = i) => T(DIFF[v].vi, DIFF[v].en),
+    line: (v = i) => T('Độ khó: ', 'Difficulty: ') + T(DIFF[v].vi, DIFF[v].en) + (DIFF[v].sc !== 1 ? ' · ' + T('xu ×', 'coins ×') + DIFF[v].sc : ''),
+    // hàng chọn độ khó (HTML) – gắn api.bind(root, rerender) một lần
+    html: (note) => '<p class="k-h" style="margin:12px 0 6px">' + T('Độ khó', 'Difficulty') + (note ? ' <small style="opacity:.7;font-weight:700">' + note + '</small>' : '') + '</p><div class="k-seg k-diff" role="group">' + DIFF.map((d, k) => '<button data-diff="' + k + '" aria-pressed="' + (k === i) + '"' + (k === i ? ' style="--acc:' + ['#2f9e6b', '#3b7dd8', '#e0702a', '#c8243f'][k] + ';--accd:' + ['#227a52', '#2b5fae', '#b45318', '#931a2e'][k] + '"' : '') + '>' + T(d.vi, d.en) + '</button>').join('') + '</div>',
+    bind(root, rerender) { root.addEventListener('click', (e) => { const b = e.target.closest('[data-diff]'); if (!b) return; e.stopPropagation(); sfx.click(); api.set(+b.dataset.diff); rerender && rerender(); }, true); }
+  };
+  return api;
+}
 export function ach(id) { try { return Hub.unlock(id); } catch (e) { return false; } }
 
 // ---------- Menu DOM ----------

@@ -16,11 +16,15 @@ function bgCanvas(a) {
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if ((x + y) % 2) { c.fillStyle = g1; c.fillRect(x * CS, y * CS, CS, CS); }
   // chi tiết mặt đất
   let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  // w21: mảng màu loang (đất/cỏ không còn phẳng lì) + lối mòn đất
+  for (let k = 0; k < 34; k++) { const x = R() * WW, y = R() * WH, r = 60 + R() * 140, gr = c.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, rgba(shade(g0, k % 2 ? 0.12 : -0.14), 0.32)); gr.addColorStop(1, rgba(g0, 0)); c.fillStyle = gr; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  if (a.id === 'park' || a.id === 'night') { c.strokeStyle = rgba(a.id === 'night' ? '#4a5a3a' : '#c9b07a', 0.55); c.lineWidth = 34; c.lineCap = 'round'; c.beginPath(); c.moveTo(-20, WH * 0.72); c.bezierCurveTo(WW * 0.3, WH * 0.55, WW * 0.55, WH * 0.95, WW + 20, WH * 0.62); c.stroke(); c.strokeStyle = rgba(a.id === 'night' ? '#5a6a48' : '#dcc690', 0.5); c.lineWidth = 22; c.stroke(); }
   if (a.id === 'park' || a.id === 'maze' || a.id === 'night') { for (let k = 0; k < 260; k++) { const x = R() * WW, y = R() * WH; c.strokeStyle = rgba(shade(g0, a.id === 'night' ? 0.15 : -0.2), 0.7); c.lineWidth = 2; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 3, y - 8); c.moveTo(x + 4, y); c.lineTo(x + 5, y - 9); c.stroke(); } for (let k = 0; k < 40; k++) { const x = R() * WW, y = R() * WH; c.fillStyle = ['#fff', '#ffd166', '#ff9fc4'][k % 3]; c.beginPath(); c.arc(x, y, 3.5, 0, TAU); c.fill(); } }
   if (a.id === 'ice') { c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 2; for (let k = 0; k < 50; k++) { const x = R() * WW, y = R() * WH; c.beginPath(); c.arc(x, y, 30 + R() * 90, R() * 6, R() * 6 + 1.2); c.stroke(); } c.strokeStyle = 'rgba(220,60,80,.35)'; c.lineWidth = 8; c.beginPath(); c.moveTo(800, 0); c.lineTo(800, WH); c.stroke(); c.beginPath(); c.arc(800, 450, 120, 0, TAU); c.stroke(); }
   if (a.id === 'warp') { c.strokeStyle = 'rgba(179,136,255,.18)'; c.lineWidth = 2; for (let x = 0; x <= WW; x += CS) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, WH); c.stroke(); } for (let y = 0; y <= WH; y += CS) { c.beginPath(); c.moveTo(0, y); c.lineTo(WW, y); c.stroke(); } }
   if (a.id === 'factory') { c.strokeStyle = 'rgba(0,0,0,.12)'; c.lineWidth = 3; for (let x = 0; x <= WW; x += 100) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, WH); c.stroke(); } for (let y = 0; y <= WH; y += 100) { c.beginPath(); c.moveTo(0, y); c.lineTo(WW, y); c.stroke(); } c.fillStyle = 'rgba(255,209,102,.5)'; for (let k = 0; k < 16; k++) { c.save(); c.translate(k * 100 + 20, 870); c.rotate(-0.6); c.fillRect(0, 0, 40, 14); c.restore(); } }
   // nước
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (g[y * GW + x] === 3) { c.fillStyle = 'rgba(255,255,255,.55)'; rr(c, x * CS - 7, y * CS - 7, CS + 14, CS + 14, 19); c.fill(); }
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (g[y * GW + x] === 3) { c.fillStyle = '#4fb6e8'; rr(c, x * CS - 4, y * CS - 4, CS + 8, CS + 8, 16); c.fill(); }
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (g[y * GW + x] === 3) { c.fillStyle = '#6fcaf2'; c.fillRect(x * CS + 4, y * CS + 6, CS - 8, CS - 12); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x * CS + 10, y * CS + 16, 16, 3); }
   // tường / hàng rào
@@ -30,7 +34,15 @@ function bgCanvas(a) {
   }
   // cây / cột
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const v = g[y * GW + x], X = x * CS + CS / 2, Y = y * CS + CS / 2;
-    if (v === 2) { shadowEllipse(c, X + 8, Y + 12, 30, 22, 0.22); c.fillStyle = '#6b4a2e'; c.beginPath(); c.arc(X, Y + 6, 8, 0, TAU); c.fill(); ball(c, X, Y - 4, 30, a.id === 'night' ? '#2f7a4a' : '#3fae55', 0.35); c.fillStyle = 'rgba(255,255,255,.18)'; c.beginPath(); c.arc(X - 9, Y - 14, 9, 0, TAU); c.fill(); }
+    if (v === 2) { // w21: tán cây nhiều lớp – bóng đổ, thân, tán tối phía dưới, các chùm lá sáng dần, đốm nắng
+      const base = a.id === 'night' ? '#2f7a4a' : '#3fae55', ph = (x * 7 + y * 13) % 5;
+      shadowEllipse(c, X + 12, Y + 16, 34, 22, 0.28);
+      c.fillStyle = '#5a3c22'; rr(c, X - 5, Y, 10, 16, 4); c.fill(); c.fillStyle = '#7a5434'; rr(c, X - 3, Y + 1, 4, 13, 2); c.fill();
+      c.fillStyle = shade(base, -0.38); c.beginPath(); c.arc(X + 2, Y - 1, 30, 0, TAU); c.fill();
+      for (const [u, v2, r2, k2] of [[-12, -4, 17, -0.12], [12, -3, 17, -0.08], [-2, -16, 19, 0.02], [0, -2, 20, 0.06], [-7, -12, 11, 0.2], [8, -14, 9, 0.26]]) { const gx = X + u + (ph - 2), gy = Y + v2 - 4, gr2 = c.createRadialGradient(gx - r2 * 0.35, gy - r2 * 0.4, r2 * 0.1, gx, gy, r2); gr2.addColorStop(0, shade(base, k2 + 0.22)); gr2.addColorStop(1, shade(base, k2 - 0.08)); c.fillStyle = gr2; c.beginPath(); c.arc(gx, gy, r2, 0, TAU); c.fill(); }
+      c.fillStyle = a.id === 'night' ? 'rgba(200,230,255,.10)' : 'rgba(255,255,220,.22)'; for (const [u, v2] of [[-10, -22], [-1, -27], [6, -19]]) { c.beginPath(); c.arc(X + u, Y + v2, 3.2, 0, TAU); c.fill(); }
+      if (a.id !== 'night' && ph < 2) { c.fillStyle = ph ? '#ff6b6b' : '#ffd166'; for (const [u, v2] of [[10, -8], [-14, -6], [3, -2]]) { c.beginPath(); c.arc(X + u, Y + v2, 2.6, 0, TAU); c.fill(); } }
+    }
     else if (v === 4) { shadowEllipse(c, X + 6, Y + 10, 22, 14, 0.2); ball(c, X, Y, 20, a.id === 'ice' ? '#9fd8f5' : a.id === 'factory' ? '#f2b84b' : '#b388ff', 0.5); }
   }
   // băng chuyền

@@ -6,6 +6,8 @@ const H = window.Hub;
 export const T = (vi, en) => (H.lang() === 'en' ? en : vi);
 export const DIFF = [['Dễ', 'Easy'], ['Vừa', 'Normal'], ['Khó', 'Hard'], ['Siêu khó', 'Insane']];
 export const PTS = [1, 2, 3, 4];
+// Leo hạng (w21): 6 trận liên tiếp với máy mạnh dần, mỗi trận một đấu trường – thua là leo lại từ đầu
+export const TOUR = [0, 1, 1, 2, 2, 3];
 const TAU = Math.PI * 2;
 // ---------- Tự cân hiệu năng (w20): độ nét tối đa DPR 2; nếu máy không giữ nổi ~33 khung/giây liên tục thì hạ dần (2 → 1.5 → 1.25) ----------
 export const GOV = { cap: 2, subs: [] };
@@ -59,8 +61,9 @@ export function run(G) {
   const NP = G.nPlayers || 2;
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
   const area = cv.parentElement;
-  const st = Object.assign({ pts: 0, cpuW: [0, 0, 0, 0], cpuL: 0, duo: 0, beat: [0, 0, 0, 0], streak: 0, best: 0, lv: {} }, H.get('st', {}));
-  let cfg = Object.assign({ mode: 'cpu', diff: 1, arena: 0, first: G.firstDef || 3, opt: {}, level: 0 }, H.get('cfg', {}));
+  const st = Object.assign({ pts: 0, cpuW: [0, 0, 0, 0], cpuL: 0, duo: 0, beat: [0, 0, 0, 0], streak: 0, best: 0, lv: {}, tour: 0, champ: 0 }, H.get('st', {}));
+  let cfg = Object.assign({ mode: 'cpu', diff: 1, arena: 0, first: G.firstDef || 3, opt: {}, level: 0, ts: 0 }, H.get('cfg', {}));
+  if (G.coop && cfg.mode === 'tour') cfg.mode = 'cpu';
   const hasAch = (id) => (H.meta.achievements || []).some((a) => a.id === id);
   const ach = (id) => { if (hasAch(id)) H.unlock(id); };
   const save = () => { H.set('st', st); H.set('cfg', cfg); };
@@ -118,7 +121,7 @@ export function run(G) {
     } else {
       ry += hud; rh -= hud;
       if (touchUI && portrait) { // phần dưới dành cho nút bấm
-        const ch = Math.max(180, Math.min(330, Hh * 0.36));
+        const ch = Math.max(180, Math.min(282, Hh * 0.315)); // w21: vùng nút gọn hơn → sân cao hơn, không còn dải trống
         ctrlRect = { x: 0, y: Hh - ch, w: W, h: ch };
         rh = Hh - ch - ry;
       }
@@ -283,11 +286,12 @@ export function run(G) {
 
   // ----- trận đấu -----
   function startMatch() {
-    const duo = cfg.mode === 'duo';
+    const duo = cfg.mode === 'duo', tour = cfg.mode === 'tour' && !G.coop;
     const human = []; for (let i = 0; i < NP; i++) human.push(i === 0 || (duo && i === 1));
-    match = { cfg: JSON.parse(JSON.stringify(cfg)), human, humans: duo ? 2 : 1, diff: duo ? 1 : cfg.diff, wins: new Array(NP).fill(0), round: 0, stats: {}, lost: new Array(NP).fill(0), t0: Date.now() };
+    const mc = JSON.parse(JSON.stringify(cfg)); if (tour) { mc.ts = Math.min(cfg.ts || 0, TOUR.length - 1); mc.diff = TOUR[mc.ts]; mc.first = Math.min(cfg.first || 3, mc.ts >= 4 ? 3 : 2); if (G.arenas) mc.arena = mc.ts % G.arenas.length; }
+    match = { cfg: mc, human, humans: duo ? 2 : 1, diff: duo ? 1 : mc.diff, wins: new Array(NP).fill(0), round: 0, stats: {}, lost: new Array(NP).fill(0), t0: Date.now(), tour: tour ? mc.ts + 1 : 0 };
     if (G.coop) match.diff = cfg.diff;
-    match.arena = G.arenas ? G.arenas[cfg.arena] || G.arenas[0] : null;
+    match.arena = G.arenas ? G.arenas[mc.arena] || G.arenas[0] : null;
     for (const o of inp) Object.assign(o, mkIn());
     touches.clear(); keys.clear();
     hideMenu(); H.started(); computeView();
@@ -345,7 +349,17 @@ export function run(G) {
     if (!cpu) lines.push('+1 ' + T('điểm hạng', 'rank point'));
     if (after > before) for (let i = before; i < after; i++) { const a = G.arenas[i]; lines.push('🔓 ' + T('Mở khoá đấu trường: ', 'New arena: ') + T(a.vi, a.en)); }
     if (cpu && youWon && m.diff < 3 && st.beat[m.diff] === 1) lines.push('🔓 ' + T('Mở độ khó: ', 'Unlocked: ') + T(...DIFF[m.diff + 1]));
-    const title = cpu ? (youWon ? T('Bạn thắng trận!', 'You win the match!') : T('Máy thắng trận', 'The CPU wins')) : pname(wi) + T(' thắng trận!', ' wins the match!');
+    let title = cpu ? (youWon ? T('Bạn thắng trận!', 'You win the match!') : T('Máy thắng trận', 'The CPU wins')) : pname(wi) + T(' thắng trận!', ' wins the match!');
+    if (m.tour) { // leo hạng: thắng → nút "Trận tiếp"; thua hoặc vô địch → về đầu thang
+      const k = m.tour, N = TOUR.length; let next;
+      if (youWon) st.tour = Math.max(st.tour || 0, k);
+      if (youWon && k < N) { cfg.ts = k; title = T('Qua trận ', 'Won bout ') + k + '/' + N + '!'; lines.unshift('🏆 ' + T('Leo hạng: trận tiếp – máy ', 'Ladder: next – CPU ') + T(...DIFF[TOUR[k]])); next = () => startMatch(); }
+      else if (youWon) { cfg.ts = 0; m.cfg.ts = 0; st.champ = (st.champ || 0) + 1; title = T('VÔ ĐỊCH LEO HẠNG!', 'LADDER CHAMPION!'); lines.unshift('👑 ' + T('Thắng cả ', 'Beat all ') + N + T(' trận · lần vô địch thứ ', ' bouts · title #') + st.champ); ach('insane'); }
+      else { cfg.ts = 0; m.cfg.ts = 0; title = T('Dừng bước ở trận ', 'Knocked out in bout ') + k + '/' + N; lines.unshift('🏆 ' + T('Kỷ lục leo hạng: ', 'Ladder best: ') + (st.tour || 0) + '/' + N); }
+      save();
+      setTimeout(() => H.gameOver({ won: youWon, title, score: st.tour || 0, mode: 'tour', record: youWon && k >= N, lines, format: (v) => v + '/' + N + T(' trận leo hạng', ' ladder bouts'), next, nextLabel: next ? T('Trận tiếp', 'Next bout') : undefined }), 250);
+      return;
+    }
     setTimeout(() => H.gameOver({ won: cpu ? youWon : true, title, score: cpu ? st.cpuW.reduce((a, b) => a + b, 0) : undefined, mode: 'cpu', record: cpu && youWon, lines, format: (v) => v + T(' trận thắng máy', ' CPU wins') }), 250);
   }
   function finishCoop() {
@@ -440,6 +454,7 @@ export function run(G) {
       c.strokeStyle = '#fff'; c.lineWidth = 3; rr(c, -14, -22, 28, 44, 6); c.stroke(); c.beginPath(); c.arc(0, 15, 2.5, 0, TAU); c.fillStyle = '#fff'; c.fill(); c.restore();
       c.globalAlpha = 0.6; txt(c, T('Xoay ngang máy để xem to hơn', 'Turn your phone sideways for a bigger view'), W / 2, my + 26, 13, '#fff', 'center', 700); c.globalAlpha = 1;
     }
+    if (view.ctrlRect) drawDeck(c);
     drawHud(c);
     if (touchUI && phase !== 'over') drawTouch(c);
     for (const f of floats) if (f.screen) { const k = f.life / f.max; c.globalAlpha = 1 - k; const sc = 0.7 + ease.back(Math.min(1, k * 4)) * 0.5; c.save(); c.translate(W / 2, Hh / 2); c.scale(sc, sc); txt(c, f.s, 0, 0, Math.min(f.size, W / 7), f.col, 'center', 900, 'rgba(0,0,0,.5)'); c.restore(); c.globalAlpha = 1; }
@@ -447,7 +462,28 @@ export function run(G) {
     if (banner && phase === 'end') drawBanner(c);
   }
   function applyWorld(c) { const v = view; c.translate(v.cx, v.cy); c.rotate(v.rot); c.scale(v.s, v.s); c.translate(-v.wW / 2 - v.camX, -v.wH / 2); }
-  let camT = 0, vigC = null;
+  let camT = 0, vigC = null, deckC = null, deckK = '';
+  // w21: bàn điều khiển (điện thoại dọc) – tấm nền có chiều sâu thay cho dải màu trơn, kèm dòng thông tin trận
+  function drawDeck(c) {
+    const r = view.ctrlRect, k = W + 'x' + r.h + 'x' + dpr + (G.deck || G.bg);
+    if (deckK !== k) {
+      deckK = k; deckC = deckC || document.createElement('canvas'); deckC.width = Math.round(W * dpr); deckC.height = Math.round((r.h + 18) * dpr);
+      const g = deckC.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, r.h + 18);
+      const sh = g.createLinearGradient(0, 0, 0, 18); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = sh; g.fillRect(0, 0, W, 18);
+      const base = (G.deck || G.bg || '#1b1830'), gr = g.createLinearGradient(0, 18, 0, r.h + 18); gr.addColorStop(0, shade(base, 0.16)); gr.addColorStop(0.35, shade(base, 0.04)); gr.addColorStop(1, shade(base, -0.3));
+      g.fillStyle = gr; rr(g, 0, 18, W, r.h + 30, 22); g.fill();
+      g.save(); rr(g, 0, 18, W, r.h + 30, 22); g.clip(); g.globalAlpha = 0.07; g.fillStyle = '#fff';
+      for (let y = 30; y < r.h + 18; y += 14) for (let x = (y / 14) % 2 ? 7 : 0; x < W; x += 14) { g.beginPath(); g.arc(x, y, 1.3, 0, TAU); g.fill(); }
+      g.globalAlpha = 1; const hl = g.createLinearGradient(0, 18, 0, 60); hl.addColorStop(0, 'rgba(255,255,255,.16)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hl; g.fillRect(0, 18, W, 42); g.restore();
+      g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(20, 19); g.lineTo(W - 20, 19); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, W / 2 - 22, 25, 44, 4, 2); g.fill();
+    }
+    c.drawImage(deckC, 0, r.y - 18, W, r.h + 18);
+    if (match && phase !== 'menu') {
+      const bits = []; if (match.tour) bits.push('🏆 ' + match.tour + '/' + TOUR.length); if (match.arena) bits.push(T(match.arena.vi, match.arena.en)); if (match.humans === 1 && !G.coop) bits.push(T(...DIFF[match.diff])); if (G.levels && G.coop) bits.push(T('Màn ', 'Level ') + ((match.cfg.level || 0) + 1));
+      c.globalAlpha = 0.62; txt(c, bits.join('  ·  '), W / 2, r.y + 22, 12, '#fff', 'center', 800); c.globalAlpha = 1;
+    }
+  }
   function camStep() { const v = view, now = performance.now(), dt = camT ? Math.min(0.1, (now - camT) / 1000) : 1; camT = now; if (!v || !v.crop) { if (v) v.camX = 0; return; } const fx = S && G.camFocus ? G.camFocus(S) : null, tx = fx == null ? 0 : Math.max(-v.crop, Math.min(v.crop, fx - v.wW / 2)); let d = tx - v.camX; if (G.camWrap && Math.abs(d) > v.crop) { v.camX = tx; return; } v.camX += d * (1 - Math.exp(-dt * 5)); }
   function star(c, r) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; c.lineTo(Math.cos(a) * rr2, Math.sin(a) * rr2); } c.closePath(); c.fill(); }
   function drawCount(c) {
@@ -607,9 +643,18 @@ export function run(G) {
     sec(T('Chế độ', 'Mode'), segBtns([
       { v: 'cpu', html: '<b>' + (G.coop ? '🤝' : '🤖') + '</b>' + (G.coop ? T('Cùng máy', 'With CPU') : T('Đấu máy', 'vs CPU')) },
       { v: 'duo', html: '<b>👥</b>' + T('2 người', '2 players') }
-    ], cfg.mode, (v) => { cfg.mode = v; save(); }));
+    ].concat(G.coop ? [] : [{ v: 'tour', html: '<b>🏆</b>' + T('Leo hạng', 'Ladder') }]), cfg.mode, (v) => { cfg.mode = v; save(); }));
+    if (cfg.mode === 'tour' && !G.coop) {
+      const N = TOUR.length, at = Math.min(cfg.ts || 0, N - 1), lad = el('div', 'dm-ladder');
+      lad.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+      TOUR.forEach((d, i) => { const c = el('span', '', (i < at ? '✓ ' : i === at ? '▶ ' : '') + (i + 1) + ' · ' + T(...DIFF[d]) + (G.arenas ? '<br><small style="opacity:.7">' + T(G.arenas[i % G.arenas.length].vi, G.arenas[i % G.arenas.length].en) + '</small>' : '')); c.style.cssText = 'flex:1 1 30%;min-width:84px;padding:7px 8px;border-radius:12px;font-size:12.5px;font-weight:800;line-height:1.25;text-align:center;background:' + (i < at ? 'rgba(80,200,120,.28)' : i === at ? 'rgba(255,200,60,.32)' : 'rgba(255,255,255,.08)') + ';border:1px solid rgba(255,255,255,' + (i === at ? '.5' : '.12') + ')'; lad.appendChild(c); });
+      const note = el('p', '', T('6 trận liên tiếp, máy mạnh dần tới Siêu khó, mỗi trận một đấu trường. Thua một trận là phải leo lại từ đầu!', '6 bouts in a row, the CPU gets stronger up to Insane, a new arena each bout. Lose once and you start over!') + ' <b>' + T('Kỷ lục', 'Best') + ': ' + (st.tour || 0) + '/' + N + (st.champ ? ' · 👑 ×' + st.champ : '') + '</b>');
+      note.style.cssText = 'margin:8px 0 0;font-size:13px;opacity:.85;line-height:1.4';
+      const box = el('div', ''); box.appendChild(lad); box.appendChild(note);
+      sec(T('Thang leo hạng', 'Ladder') + (at ? ' <em>' + T('đang ở trận ', 'at bout ') + (at + 1) + '</em>' : ''), box);
+    }
     if (cfg.mode === 'cpu') sec(G.coop ? T('Bạn đồng hành (máy)', 'CPU partner') : T('Độ khó', 'Difficulty'), segBtns(DIFF.map((d, i) => ({ v: i, html: (G.coop || diffOpen(i) ? '' : '🔒 ') + T(...d) + (st.beat[i] && !G.coop ? ' <i>✓</i>' : ''), locked: !G.coop && !diffOpen(i), lockTip: i ? T('Thắng máy ở mức ', 'Beat the CPU on ') + T(...DIFF[i - 1]) + T(' để mở', ' to unlock') : '' })), cfg.diff, (v) => { cfg.diff = v; save(); }));
-    if (G.arenas) {
+    if (G.arenas && cfg.mode !== 'tour') {
       const g = el('div', 'dm-arenas');
       G.arenas.forEach((a, i) => {
         const open = arenaOpen(i), b = el('button', 'dm-ar' + (open ? '' : ' lock')); b.type = 'button'; b.setAttribute('aria-pressed', String(cfg.arena === i));
@@ -633,7 +678,7 @@ export function run(G) {
       });
       sec(T('Màn chơi', 'Level'), g);
     }
-    if (!G.coop) sec(T('Thắng mấy hiệp?', 'Rounds to win'), segBtns((G.firstOpts || [2, 3, 5]).map((n) => ({ v: n, html: T('Chạm ', 'First to ') + n })), cfg.first, (v) => { cfg.first = v; save(); }));
+    if (!G.coop && cfg.mode !== 'tour') sec(T('Thắng mấy hiệp?', 'Rounds to win'), segBtns((G.firstOpts || [2, 3, 5]).map((n) => ({ v: n, html: T('Chạm ', 'First to ') + n })), cfg.first, (v) => { cfg.first = v; save(); }));
     for (const o of G.options || []) {
       if (cfg.opt[o.id] == null) cfg.opt[o.id] = o.def;
       sec(T(o.vi, o.en), segBtns(o.choices.map((ch) => ({ v: ch.v, html: T(ch.vi, ch.en) })), cfg.opt[o.id], (v) => { cfg.opt[o.id] = v; save(); }));

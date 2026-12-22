@@ -1,5 +1,5 @@
 // Vua Drift – drift góc nhìn từ trên xuống: sự nghiệp 15 sự kiện, drift tự do, song đấu 2 người chia đôi màn hình, gara xe & nâng cấp.
-import { Hub, T, $, clamp, lerp, rand, TAU, angDiff, fmt, fmtT, seeded, FONT, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, angDiff, fmt, fmtT, seeded, FONT, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
 import { TW, RUN, WALL, TRACKS, sampleTrack, nearest, CARS, UPG, upgCost, carStats, newCar, stepCar, wallCollide, driftRate, chainMult, MULT_T, rankName, EVENTS, goalsFor, starsFor, unlockNeed, zonesFor, inZone } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -140,11 +140,14 @@ function aiInput(p, S) {
   return { st: clamp(d * 2.6 - nr.lat * 0.004, -1, 1), gas: 1, brk: Math.abs(k) > 1.1 && c.spd > 360 ? 0.4 : 0, hb: Math.abs(k) > 0.55 && c.spd > 260 && Math.abs(c.slip) < 0.5 };
 }
 // ---------- Bắt đầu cuộc đua ----------
+// w21: độ khó – mốc sao (điểm drift / thời gian) chặt hơn ở Khó/Ác mộng, xu thưởng nhiều hơn
+const DF = difficulty();
+function goalsForD(ev, len) { const g = goalsFor(ev, len), k = DF.d.goal; return ev.type === 'time' ? g.map((v) => v * (1 - (k - 1) * 0.35)) : g.map((v) => Math.round(v * k)); }
 function startRace(kind, idx) {
   closeResult();
   const ti = kind === 'career' ? EVENTS[idx].t : kind === 'duo' ? P.duoTrack : P.freeTrack;
   const tr = TR[ti], S = tr.S, n = S.length, ev = kind === 'career' ? EVENTS[idx] : null;
-  const goal = ev ? goalsFor(ev, S.len) : null;
+  const goal = ev ? goalsForD(ev, S.len) : null;
   const np = kind === 'duo' ? 2 : 1, players = [];
   for (let i = 0; i < np; i++) {
     const s = S[n - 10], lat = np === 2 ? (i ? 45 : -45) : 0;
@@ -308,7 +311,7 @@ async function endRace(aborted) {
     if (ev.type !== 'time') Hub.saveScore(Math.round(v), { mode: 'drift' });
     const tot = totStars(); if (tot >= 20) ach('stars20'); if (tot >= 45) ach('stars45');
     const next = r.idx + 1 < EVENTS.length && totStars() >= unlockNeed(r.idx + 1);
-    P.coins += coins; P.save();
+    coins = Math.round(coins * DF.d.sc); P.coins += coins; P.save();
     const rows = ev.type === 'time' ? [[T('Tổng thời gian', 'Total time'), fmtT(total)], [T('Vòng nhanh nhất', 'Best lap'), fmtT(Math.min(...p.laps))], [T('Va chạm', 'Wall hits'), p.hits], [T('Mốc 3 sao', '3-star target'), fmtT(r.goal[2])]]
       : [[T('Điểm drift', 'Drift score'), fmt(v)], [T('Chuỗi dài nhất', 'Best chain'), fmt(p.bestChain)], [T('Va chạm', 'Wall hits'), p.hits], [T('Mốc 3 sao', '3-star target'), fmt(r.goal[2])]];
     btns = [{ id: 'retry', label: T('Chạy lại', 'Retry') }, { id: 'menu', label: T('Menu', 'Menu') }];
@@ -499,8 +502,9 @@ function menu() {
       const lock = tot < unlockNeed(i), tr = TR[e.t], st = P.stars[i] || 0, b = P.best[i];
       return '<button class="k-card" data-ev="' + i + '" aria-pressed="' + (i === P.sel) + '"' + (lock ? ' disabled' : '') + '><span class="k-n">#' + (i + 1) + ' · ' + esc(typeName(e.type)).toUpperCase() + '</span><b>' + esc(T(tr.name, tr.name_en)) + '</b><small>' + e.laps + T(' vòng', ' laps') + (b != null ? ' · ' + (e.type === 'time' ? fmtT(b) : fmt(b)) : '') + '</small>' + (lock ? '<span class="k-lock">🔒 ' + unlockNeed(i) + '★</span>' : starHtml(st)) + '</button>';
     }).join('') + '</div>';
-    const e = EVENTS[P.sel], g = goalsFor(e, TR[e.t].S.len);
+    const e = EVENTS[P.sel], g = goalsForD(e, TR[e.t].S.len);
     h += '<p class="k-note" style="margin-top:12px">' + esc(typeName(e.type)) + ': ' + (e.type === 'time' ? T('về đích nhanh nhất. ★ ', 'finish fastest. ★ ') + g.map(fmtT).join(' / ') : e.type === 'zone' ? T('chỉ drift trong vùng vàng mới được điểm (×2). ★ ', 'only drifts inside yellow zones score (×2). ★ ') + g.map(fmt).join(' / ') : T('tổng điểm drift. ★ ', 'total drift points. ★ ') + g.map(fmt).join(' / ')) + '</p>';
+    h += DF.html(T('mốc sao chặt hơn, xu nhiều hơn', 'tighter star targets, more coins'));
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="career">' + T('▶ ĐUA', '▶ RACE') + '</button></div>';
   } else if (P.tab === 'free') {
     h += '<p class="k-h">' + T('Chọn đường – drift không giới hạn, có vùng drift ×1.5', 'Pick a track – endless drifting, zones ×1.5') + '</p>' + trackCards(P.freeTrack, 'freeTrack');
@@ -537,6 +541,7 @@ function drawGarageCar() {
   x.scale(4, 4); x.fillStyle = '#121218'; for (const [wx, wy] of [[-14, -14], [-14, 10], [12, -14], [12, 10]]) x.fillRect(wx - 1, wy, 10, 5);
   x.drawImage(s, -29, -17, s.w, s.h); x.restore();
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click();

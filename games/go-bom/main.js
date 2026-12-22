@@ -1,5 +1,5 @@
 // Gỡ Bom Cấp Tốc – mỗi quả bom có nhiều mô-đun nhỏ (cắt dây, bàn phím số, nút giữ, công tắc, đồng hồ kim, mã quay, đèn nhớ, bơm làm mát). Giải hết trước khi đồng hồ về 0!
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, irand, pick, shuffle, TAU, fmt, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, irand, pick, shuffle, TAU, fmt, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(700);
 const BOMBS = 30;
@@ -15,6 +15,7 @@ const KINDS = [
   { id: 'simon', from: 12, vi: 'Đèn nhớ', en: 'Memory lights' },
   { id: 'pump', from: 15, vi: 'Bơm làm mát', en: 'Coolant pump' }
 ];
+const DF = difficulty();
 function plan(i) {
   const n = 3 + Math.floor(i / 5) + (i % 10 === 9 ? 1 : 0);
   return { n, time: Math.round(n * Math.max(5.2, 9.5 - i * 0.15)), d: i / (BOMBS - 1), kinds: KINDS.filter((k) => k.from <= i).map((k) => k.id), boss: i % 10 === 9 };
@@ -98,13 +99,16 @@ function makeModule(kind, d) {
 function start(mode, lv = 0) {
   CAR.begin(); P.clear();
   const pl = mode === 'camp' ? plan(lv) : { n: 999, time: 30, d: 0, kinds: KINDS.map((k) => k.id), boss: false };
-  G = { mode, lv, pl, time: pl.time, max: pl.time, strikes: 0, maxStrikes: 3, idx: 0, solved: 0, mods: [], cur: null, intro: 1.4, over: false, t: 0, score: 0, tickT: 0, slide: 0, dark: 0, darkT: 3,
+  // độ khó (w21): ít giờ hơn, mô-đun khó hơn ngay từ đầu, ít lỗi được phép hơn (Ác mộng: 2 lỗi là nổ), phạt giờ nặng hơn
+  const D = mode === 'duel' ? { time: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = mode === 'duel' ? 1 : DF.i;
+  if (mode !== 'duel') { pl.time = Math.round(pl.time * D.time); pl.d = clamp(pl.d + (di - 1) * 0.2, 0, 1); }
+  G = { mode, lv, pl, D, di, time: pl.time, max: pl.time, strikes: 0, maxStrikes: 3 + D.life, idx: 0, solved: 0, mods: [], cur: null, intro: 1.4, over: false, t: 0, score: 0, tickT: 0, slide: 0, dark: 0, darkT: 3,
     turn: 0, lives: [2, 2], modT: 0, modMax: 8, round: 0, boom: 0, win: 0 };
   if (mode === 'camp') { const ks = []; for (let k = 0; k < pl.n; k++) ks.push(k < pl.kinds.length ? pl.kinds[pl.kinds.length - 1 - k] : pick(pl.kinds)); shuffle(ks); G.queue = ks; }
   nextModule(true);
   scene = 'play'; res = null; S.nav = false; Hub.started();
 }
-function diffNow() { if (G.mode === 'camp') return G.pl.d; if (G.mode === 'endless') return Math.min(1, G.solved / 40); return Math.min(1, G.round / 14); }
+function diffNow() { if (G.mode === 'camp') return G.pl.d; if (G.mode === 'endless') return clamp(G.solved / 40 * G.D.ramp + (G.di - 1) * 0.15, 0, 1); return Math.min(1, G.round / 14); }
 function kindsNow() { if (G.mode === 'camp') return G.pl.kinds; const n = G.mode === 'endless' ? G.solved : G.round * 2; return KINDS.filter((k) => k.from <= n / 1.2).map((k) => k.id); }
 function nextModule(first) {
   let kind;
@@ -122,7 +126,7 @@ function solved() {
   P.burst(b.x + b.w / 2, b.y + b.h / 2, ['#7dffb0', '#c8ffe0', '#fff'], 22, 260, { g: 200, life: 0.7, r: 3 });
   P.text(b.x + b.w / 2, b.y + b.h * 0.4, fast ? T('Nhanh! ', 'Quick! ') + m.t.toFixed(1) + 's' : T('Xong!', 'Clear!'), '#7dffb0', 22);
   sfx.good(G.solved % 8); tone(1568, 0.12, 'sine', 0.1, null, 0.08);
-  if (G.mode === 'endless') { const add = Math.max(2.5, 5 - G.solved * 0.05); G.time = Math.min(G.time + add, 60); G.max = Math.max(G.max, G.time); G.score += 100 + Math.round(Math.max(0, 6 - m.t) * 25); P.text(S.W / 2, 92, '+' + add.toFixed(1) + 's', '#9cff9c', 18); CAR.max('chain', G.solved); }
+  if (G.mode === 'endless') { const add = +(Math.max(2.5, 5 - G.solved * 0.05 * G.D.ramp) * G.D.time).toFixed(1); G.time = Math.min(G.time + add, 60); G.max = Math.max(G.max, G.time); G.score += Math.round((100 + Math.max(0, 6 - m.t) * 25) * G.D.sc); P.text(S.W / 2, 92, '+' + add.toFixed(1) + 's', '#9cff9c', 18); CAR.max('chain', G.solved); }
   if (G.mode === 'duel') { G.round++; G.turn ^= 1; }
   if (G.mode === 'camp' && G.idx >= G.pl.n) { defused(); return; }
   const g0 = G; setTimeout(() => { if (G === g0 && !G.over) nextModule(); }, 380);
@@ -135,8 +139,8 @@ function strike(why) {
     if (G.lives[G.turn] <= 0) { explode(); return; }
     G.round++; G.turn ^= 1; const g0 = G; setTimeout(() => { if (G === g0 && !G.over) nextModule(); }, 500); m.done = true; return;
   }
-  G.strikes++; G.time = Math.max(0, G.time - (G.mode === 'endless' ? 3 : 4));
-  P.text(S.W / 2, 92, T('LỖI! −4s', 'STRIKE! −4s').replace('4', G.mode === 'endless' ? '3' : '4'), '#ff6b6b', 20);
+  const pen = (G.mode === 'endless' ? 3 : 4) + (G.di >= 2 ? G.di - 1 : 0); G.strikes++; G.time = Math.max(0, G.time - pen);
+  P.text(S.W / 2, 92, T('LỖI! −', 'STRIKE! −') + pen + 's', '#ff6b6b', 20);
   if (G.strikes >= G.maxStrikes) explode();
 }
 function defused() {
@@ -157,14 +161,14 @@ function finish(won) {
   setTimeout(() => {
     if (!G || G !== g0) return;
     if (G.mode === 'camp' && won && G.strikes === 0) CAR.add('clean');
-    const cl = CAR.end(G.mode === 'endless' ? G.solved * 4 : G.solved * 3 + (won ? 10 : 0));
+    const cl = CAR.end((G.mode === 'endless' ? G.solved * 4 : G.solved * 3 + (won ? 10 : 0)) * G.D.xp);
     if (G.mode === 'camp') {
       const fr = G.time / G.max, stars = won ? 1 + (fr > 0.3 ? 1 : 0) + (G.strikes === 0 ? 1 : 0) : 0;
       if (won) {
-        L.set(G.lv, stars, Math.round(G.time * 10)); Hub.unlock('first'); if (G.strikes === 0) Hub.unlock('clean'); if (G.time < 1) Hub.unlock('close'); if (G.pl.boss) Hub.unlock('boss');
+        L.set(G.lv, stars, Math.round(G.time * 10), G.di); Hub.unlock('first'); if (G.strikes === 0) Hub.unlock('clean'); if (G.time < 1) Hub.unlock('close'); if (G.pl.boss) Hub.unlock('boss');
         if (L.get(BOMBS - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' });
       }
-      res = { won, stars, title: won ? T('Đã gỡ bom!', 'Bomb defused!') : T('BÙM!', 'BOOM!'), sub: T('Bom ', 'Bomb ') + (G.lv + 1) + ' · ' + G.solved + '/' + G.pl.n + T(' mô-đun', ' modules'), score: won ? G.time.toFixed(2) + 's' : '0:00', lines: [T('Lỗi: ', 'Strikes: ') + G.strikes + ' / 3'].concat(cl.slice(0, 2)) };
+      res = { won, stars, title: won ? T('Đã gỡ bom!', 'Bomb defused!') : T('BÙM!', 'BOOM!'), sub: T('Bom ', 'Bomb ') + (G.lv + 1) + ' · ' + G.solved + '/' + G.pl.n + T(' mô-đun', ' modules'), score: won ? G.time.toFixed(2) + 's' : '0:00', lines: [DF.line(G.di), T('Lỗi: ', 'Strikes: ') + G.strikes + ' / 3'].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#3a3f4b', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#4b5563', icon: icons.retry, def: !won || G.lv >= BOMBS - 1, on: () => start('camp', G.lv) }];
       if (won && G.lv < BOMBS - 1) res.buttons.push({ id: 'r-next', label: T('Bom tiếp', 'Next'), color: '#e85d04', icon: icons.next, def: true, on: () => { sel = G.lv + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else if (G.mode === 'endless') {
@@ -496,7 +500,7 @@ function hud() {
   const s = Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') + '.' + String(Math.floor((t % 1) * 100)).padStart(2, '0');
   led(S.W / 2, 41, 38, s, G.win ? '#5cff8a' : low && Math.floor(S.t * 6) % 2 ? '#ff9a9a' : '#ff3b3b');
   // ô lỗi
-  if (!duel) for (let k = 0; k < 3; k++) { const on = k < G.strikes; S.text('✕', S.W - 26 - k * 24, 30, { size: 20, color: on ? '#ff3b3b' : 'rgba(255,255,255,.15)' }); }
+  if (!duel) for (let k = 0; k < G.maxStrikes; k++) { const on = k < G.strikes; S.text('✕', S.W - 26 - k * 24, 30, { size: 20, color: on ? '#ff3b3b' : 'rgba(255,255,255,.15)' }); }
   // tiến độ
   if (G.mode === 'camp') { const n = G.pl.n, gw = Math.min(14, (tw - 20) / n); for (let k = 0; k < n; k++) { ctx.fillStyle = k < G.idx ? '#5cff8a' : k === G.idx ? '#ffd166' : 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(S.W / 2 + (k - (n - 1) / 2) * gw, 86, 4, 0, TAU); ctx.fill(); } }
   else if (G.mode === 'endless') { S.text(G.solved + T(' mô-đun', ' modules') + '  ·  ' + fmt(G.score), S.W / 2, 88, { size: 13, color: '#ffd166' }); S.text(T('LỖI', 'STRIKES'), S.W - 50, 52, { size: 9, color: 'rgba(255,255,255,.45)' }); }
@@ -559,7 +563,7 @@ function menu() {
   tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: 14, color: tab === id ? '#e85d04' : '#3a3f4b', on: () => { tab = id; Hub.set('tab', id); } }));
   y += 54; const bottom = S.H - 16;
   if (tab === 'camp') {
-    const pl = plan(sel);
+    const pl = plan(sel); pl.time = Math.round(pl.time * DF.d.time);
     S.text(T('Bom ', 'Bomb ') + (sel + 1) + ' / ' + BOMBS + '  ·  ★ ' + L.total() + '/' + BOMBS * 3, rx + col / 2, y + 6, { size: 14, color: '#fff' }); y += 20;
     const avail = bottom - y - 66 - 64 - (wide ? 0 : 150);
     y += levelGrid(S, L, rx, y, col, Math.max(80, avail), sel, (i) => { sel = i; Hub.set('sel', i); }, { cols: 6, rows: 5, boss: (i) => i % 10 === 9, color: '#3a4a5c', bossColor: '#c1121f' }) + 6;
@@ -569,15 +573,17 @@ function menu() {
     S.text(nk && sel > 0 ? '✦ ' + T('Mô-đun mới: ', 'New module: ') + T(nk.vi, nk.en) : T('Mô-đun: ', 'Modules: ') + pl.kinds.map((id) => { const k = KINDS.find((q) => q.id === id); return T(k.vi, k.en); }).join(', '), rx + col / 2, y + 38, { size: 11.5, color: nk && sel > 0 ? '#ffd166' : 'rgba(255,255,255,.7)', maxW: col - 20, weight: 700 });
     y += 64;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#e85d04' });
-    S.btn({ id: 'case', x: rx, y: bottom - 54, w: col * 0.34, h: 52, r: 16, label: T('Vỏ bom', 'Case'), sub: T(CASES[skin][0], CASES[skin][1]), color: CASES[skin][3], size: 14, on: cycleCase });
-    S.btn({ id: 'go', x: rx + col * 0.34 + 10, y: bottom - 54, w: col * 0.66 - 10, h: 52, r: 16, label: T('Gỡ bom!', 'Defuse!'), sub: T('Bom ', 'Bomb ') + (sel + 1), color: '#e85d04', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx + col * 0.28 + 6, bottom - 54, col * 0.26, 52);
+    S.btn({ id: 'case', x: rx, y: bottom - 54, w: col * 0.28, h: 52, r: 16, label: T('Vỏ bom', 'Case'), sub: T(CASES[skin][0], CASES[skin][1]), color: CASES[skin][3], size: 14, on: cycleCase });
+    S.btn({ id: 'go', x: rx + col * 0.54 + 12, y: bottom - 54, w: col * 0.46 - 12, h: 52, r: 16, label: T('Gỡ bom!', 'Defuse!'), sub: T('Bom ', 'Bomb ') + (sel + 1), color: '#e85d04', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     S.panel(rx, y, col, 120, { fill: 'rgba(5,6,10,.85)' });
     S.text(T('Bom nối bom không dừng. Mỗi mô-đun gỡ', 'Endless modules. Each one you solve'), rx + col / 2, y + 24, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('xong được cộng giờ – 3 lỗi là nổ!', 'adds time – 3 strikes and it blows!'), rx + col / 2, y + 44, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0), rx + col / 2, y + 84, { size: 19, color: '#ffd166' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#e85d04' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#e85d04', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#e85d04', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(5,6,10,.85)' });
     const ls = [T('Hai người chuyền tay một thiết bị.', 'Two players share one device.'), T('Lần lượt mỗi người gỡ một mô-đun.', 'Take turns solving one module each.'), T('Sai hoặc hết giờ: mất 1 mạng (có 2).', 'Slip or time out: lose a life (2 each).'), T('Đồng hồ mỗi lượt ngày càng ngắn!', 'The turn clock keeps shrinking!')];
@@ -591,3 +597,4 @@ Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
 window.__t = { get scene() { return scene; }, get G() { return G; }, start, act, toMenu, L, plan, makeModule, explode };
+if (window.__t) window.__t.DF = DF;

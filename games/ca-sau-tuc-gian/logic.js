@@ -86,6 +86,26 @@ export function levelCfg(n) {
   };
 }
 
+// w21: độ khó (Dễ / Thường / Khó / Ác mộng) – áp lên cấu hình màn hoặc vô tận (không dùng cho 2 người)
+export const DIFF = [
+  { vi: 'Dễ', en: 'Easy', win: 1.3, warn: 1.35, fake: -0.12, life: 1, time: 1.25, drain: 0.75 },
+  { vi: 'Thường', en: 'Normal', win: 1, warn: 1, fake: 0, life: 0, time: 1, drain: 1 },
+  { vi: 'Khó', en: 'Hard', win: 0.8, warn: 0.75, fake: 0.08, life: 0, time: 0.88, drain: 1.25 },
+  { vi: 'Ác mộng', en: 'Nightmare', win: 0.65, warn: 0.58, fake: 0.16, life: -1, time: 0.78, drain: 1.5 }
+];
+export function applyDiff(cfg, di) {
+  const D = DIFF[clamp(di | 0, 0, 3)]; if (!cfg || D === DIFF[1]) return cfg;
+  const o = Object.assign({}, cfg);
+  if (o.win) o.win = o.win.map((v) => Math.max(0.6, v * D.win));
+  if (o.warn != null) o.warn = Math.max(0.18, o.warn * D.warn);
+  if (o.gulp != null) o.gulp = Math.max(0.3, o.gulp * D.warn);
+  if (o.rest) o.rest = o.rest.map((v) => Math.max(0.2, v * D.win));
+  if (o.fake != null) o.fake = clamp(o.fake + (o.fake > 0 || D.fake > 0 ? D.fake : 0), 0, 0.75);
+  if (o.time) o.time = Math.round(o.time * D.time / 5) * 5;
+  if (o.drain != null) o.drain *= D.drain;
+  o.strikes = Math.max(1, (o.strikes || 3) + D.life); o.di = di;
+  return o;
+}
 // Vô tận: độ khó tăng theo số lần cho ăn; kiên nhẫn của bầy cá sấu cạn dần, cho ăn để nạp lại.
 export function endlessCfg(feeds) {
   const d = clamp(feeds / 90, 0, 1.25);

@@ -1,5 +1,6 @@
 // Song Súng Neon – bắn súng hai cần điều khiển trong đấu trường neon. 30 đợt, 6 trùm, vũ khí, nâng cấp giữa đợt, chơi 1 người hoặc 2 người hợp sức.
-import { Hub, T, $, clamp, lerp, rand, irand, pick, approach, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, ui as mkUI, esc, fmt } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, irand, pick, approach, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, ui as mkUI, esc, fmt, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – máu/số lượng/tốc độ đạn kẻ địch, máu tàu
 
 const S = stage({ minW: 560, minH: 440, phone: { minW: 420, minH: 340 } });
 const ctx = S.ctx, K = keyboard(), GP = gamepads(), U = mkUI($('ui'));
@@ -99,7 +100,7 @@ function gridUpdate(dt) {
 }
 
 function newPlayer(i, coop) {
-  const hp = 5 + gl('hull');
+  const hp = Math.max(2, 5 + gl('hull') + DF.d.life * 2);
   return { i, x: AW / 2 + (coop ? (i ? 60 : -60) : 0), y: AH / 2, vx: 0, vy: 0, ang: -Math.PI / 2, aim: -Math.PI / 2, hp, max: hp, inv: 1.5, cd: 0, dashT: 0, dashCd: 0, dx: 0, dy: 0, bomb: gl('bomb') ? 1 : 0, wpn: 'blaster', wl: 1, alive: true, firing: false, c: i ? '#ffb13d' : '#36e2ff', c2: i ? '#ff6b4a' : '#b8f6ff', shield: 0, shieldT: 0, heat: 0, laserOn: false, laserLen: 0, mouseT: 0 };
 }
 function newGame(coop) {
@@ -122,7 +123,7 @@ function nextWave() {
   G.wave++; G.waveHit = false;
   const w = G.wave;
   if (w % 5 === 0) { G.state = 'bossIntro'; G.stT = 2.2; spawnBoss(w / 5 - 1); snd.noise(1.2, { vol: 0.2, freq: 120, slide: 60 }); music.play(themeFor(true)); }
-  else { G.state = 'wave'; G.budget = Math.round((6 + w * 3.4) * (G.coop ? 1.45 : 1)); G.spawnT = 1; G.stT = 2; music.play(themeFor(false)); }
+  else { G.state = 'wave'; G.budget = Math.round((6 + w * 3.4) * (G.coop ? 1.45 : 1) * DF.d.n); G.spawnT = 1; G.stT = 2; music.play(themeFor(false)); }
 }
 function themeFor(boss) { const z = Math.floor((G.wave - 1) / 5); return { id: (boss ? 'b' : 'w') + z, bpm: boss ? 150 : 124 + z * 4, root: [110, 98, 123.5, 87.3, 116.5, 82.4][z % 6], scale: boss ? [0, 1, 3, 5, 6, 8, 10] : [0, 2, 3, 5, 7, 8, 10], prog: boss ? [0, 1, 0, 6] : [0, 5, 3, 4], seed: 50 + z * 3 + (boss ? 1 : 0), lead: 'sawtooth', pad: 'square', beat: boss ? 'k.k.s.k.k.kks.k.' : 'k...s...k.k.s...', bass: 'xxoxxxoxxxoxxxox' }; }
 function spawnPoint() {
@@ -134,7 +135,7 @@ function spawnPoint() {
 }
 function queueEnemy(type, x, y) { if (x == null) [x, y] = spawnPoint(); G.spawns.push({ type, x, y, t: 0.9 }); }
 function makeEnemy(type, x, y) {
-  const d = ETYPE[type], hpMul = 1 + Math.max(0, G.wave - 1) * 0.06 + (G.coop ? 0.3 : 0);
+  const d = ETYPE[type], hpMul = (1 + Math.max(0, G.wave - 1) * 0.06 + (G.coop ? 0.3 : 0)) * DF.d.hp;
   const e = { type, x, y, vx: 0, vy: 0, r: d.r, hp: d.hp * hpMul, max: d.hp * hpMul, t: rand(0, 2), st: 0, stT: rand(1, 2), ang: rand(0, TAU), hit: 0, c: d.c };
   G.enemies.push(e); return e;
 }
@@ -153,13 +154,13 @@ function waveSpawn(dt) {
 
 // ---------- trùm ----------
 function spawnBoss(i) {
-  const b = BOSSES[i], hp = b.hp * (G.coop ? 1.5 : 1);
+  const b = BOSSES[i], hp = b.hp * (G.coop ? 1.5 : 1) * DF.d.hp;
   G.boss = { i, x: AW / 2, y: 220, vx: 0, vy: 0, r: b.r, hp, max: hp, t: 0, ph: 0, rot: 0, atk: 2, seg: [], shields: [], lasers: [], hit: 0, c: b.c, enter: 1.5 };
   if (i === 1) for (let k = 0; k < 16; k++) G.boss.seg.push({ x: AW / 2, y: 220 - k * 30, r: 18 - k * 0.5, hp: 1 });
   if (i === 4) for (let k = 0; k < 4; k++) G.boss.shields.push({ a: k * TAU / 4 });
   Hub.toast('⚠ ' + esc(T(b.n, b.e)));
 }
-function eShot(x, y, a, sp, r = 6, c = '#ff4f7a', o = {}) { G.eb.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, c, life: o.life || 6, home: o.home || 0, acc: o.acc || 0 }); }
+function eShot(x, y, a, sp, r = 6, c = '#ff4f7a', o = {}) { sp *= DF.d.spd; G.eb.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, c, life: o.life || 6, home: o.home || 0, acc: o.acc || 0 }); }
 function nearestPlayer(x, y) { let best = null, bd = 1e9; for (const p of G.players) if (p.alive) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } } return best || G.players[0]; }
 function bossUpdate(dt) {
   const B = G.boss; if (!B) return;
@@ -349,7 +350,7 @@ function kill(e) {
   const d = ETYPE[e.type];
   G.mult = Math.min(8, G.mult + 0.1 + (G.mult < 2 ? 0.1 : 0)); G.multT = 2.2; G.maxMult = Math.max(G.maxMult, G.mult);
   if (G.mult >= 8) Hub.unlock('combo8');
-  const pts = Math.round(d.pts * Math.floor(G.mult)); G.score += pts;
+  const pts = Math.round(d.pts * Math.floor(G.mult) * DF.d.sc); G.score += pts;
   F.burst(e.x, e.y, [e.c, '#fff'], 14 + e.r, 240 + e.r * 6, { g: 0, kind: 'spark', life: 0.55, r: 2.4 });
   F.ring(e.x, e.y, e.c, e.r * 3, 0.3, 3);
   if (e.r > 15) F.text(e.x, e.y - 10, '+' + pts, e.c, 12);
@@ -733,6 +734,7 @@ function showTitle() {
   U.show(`<div class="sp"></div><h1 class="u-logo">${T('Song Súng Neon', 'Neon Twin Blasters')}<small>${T('30 đợt · 6 trùm · 2 người hợp sức', '30 waves · 6 bosses · 2-player co-op')}</small></h1>
     <canvas class="u-hero" id="hero" width="420" height="150" aria-hidden="true"></canvas>
     <div class="u-stats"><div><b>${D.bestWave}</b><small>${T('Đợt cao nhất', 'Best wave')}</small></div><div><b>${fmt(Hub.best('solo') || 0)}</b><small>${T('Kỷ lục', 'High score')}</small></div><div><b>⬢ ${D.credits}</b><small>${T('Tín dụng', 'Credits')}</small></div></div>
+    ${DF.html()}
     <div class="u-col"><button class="btn pri" data-act="solo" data-focus>▶ ${T('Chơi 1 người', 'Play solo')}</button><button class="btn" data-act="coop">👥 ${T('2 người hợp sức', '2-player co-op')}</button><button class="btn" data-act="garage">🛠️ ${T('Xưởng nâng cấp', 'Garage')}</button></div>
     <p class="u-keys">${Hub.isTouch ? T('Cần trái chạy, cần phải ngắm và bắn. Không chạm cần phải thì tàu tự ngắm kẻ gần nhất.', 'Left stick moves, right stick aims and fires. Let go and the ship auto-aims.') : T('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> chạy · chuột / <kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> ngắm bắn · <kbd>Shift</kbd> lướt · <kbd>Space</kbd> bom · tay cầm: hai cần', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · mouse / arrows aim & fire · <kbd>Shift</kbd> dash · <kbd>Space</kbd> bomb · gamepad: twin sticks')}</p><div class="sp"></div>`);
   hero();
@@ -763,6 +765,7 @@ function showGarage() {
 }
 U.on('home', showTitle);
 U.on('solo', () => newGame(false));
+U.on('diff', (v) => { DF.set(+v); showTitle(); });
 U.on('coop', () => newGame(true));
 U.on('garage', showGarage);
 U.on('up', (id) => { const g = GARAGE.find((x) => x.id === id), lv = gl(id), cost = g.cost[lv]; if (cost == null) return; if (D.credits < cost) { snd.hurt(); Hub.toast(T('Chưa đủ tín dụng', 'Not enough credits')); return; } D.credits -= cost; D.g[id] = lv + 1; sv.save(); snd.power(); if (GARAGE.every((x) => gl(x.id) >= 1)) Hub.unlock('garage'); showGarage(); });

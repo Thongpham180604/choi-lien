@@ -129,7 +129,7 @@ function startRun(p) {
   run.sides = [];
   for (let i = 0; i < n; i++) {
     const sd = newSide(i, n, p.mode);
-    sd.cfg = p.mode === 'campaign' ? L.levelCfg(p.level) : p.mode === 'duel' ? L.duelCfg(0) : L.endlessCfg(0);
+    sd.cfg = p.mode === 'campaign' ? L.applyDiff(L.levelCfg(p.level), S.diff ?? 1) : p.mode === 'duel' ? L.duelCfg(0) : L.applyDiff(L.endlessCfg(0), S.diff ?? 1);
     sd.crocs = sd.cfg.crocs.map((spec, k) => mkCroc(spec, 0.5 + k * 0.8 + i * 0.3));
     const g = gloveDef(p.mode === 'duel' ? 'bare' : S.glove);
     sd.glove = g.id; sd.coinMul = g.coin; sd.hand.armor = p.mode === 'duel' ? 0 : g.armor;
@@ -366,7 +366,7 @@ function crocEvent(sd, c, e, pts) {
   void hs; void pts;
 }
 function growEndless(sd) {
-  const nc = L.endlessCfg(sd.feeds);
+  const nc = L.applyDiff(L.endlessCfg(sd.feeds), S.diff ?? 1);
   if (nc.crocs.length !== sd.crocs.length) {
     const old = sd.crocs;
     sd.crocs = nc.crocs.map((spec, i) => {
@@ -413,7 +413,7 @@ function lose(sd, why) {
   run.state = 'ending'; run.endT = why === 'bite' ? 2.3 : 1.5;
   if (run.mode === 'duel') { const o = run.sides[1 - sd.i]; o.won = true; }
   if (why === 'time') { sfx('lose'); say(W / 2, H * 0.4, T('Hết giờ!', "Time's up!"), '#fff', 44, 1.5); }
-  if (why === 'strikes') { say(W / 2, H * 0.4, T('3 lỗi – thua rồi!', '3 strikes – out!'), '#ff8a7a', 38, 1.5); sd.crocs.forEach((c) => { c.mood = 1; }); sfx('lose'); }
+  if (why === 'strikes') { say(W / 2, H * 0.4, T(sd.cfg.strikes + ' lỗi – thua rồi!', sd.cfg.strikes + ' strikes – out!'), '#ff8a7a', 38, 1.5); sd.crocs.forEach((c) => { c.mood = 1; }); sfx('lose'); }
   if (why === 'patience') { say(W / 2, H * 0.4, T('Bầy cá sấu hết kiên nhẫn!', 'The crocs lost patience!'), '#ff8a7a', 30, 1.6); sd.crocs.forEach((c) => { c.mood = 1; }); sfx('lose'); }
   ambient(false);
 }
@@ -719,11 +719,13 @@ function showMenu() {
     '<button class="cs-btn pri big" data-a="camp">▶ ' + T('Chiến dịch', 'Campaign') + '<small>' + T('Màn ', 'Level ') + Math.min(S.reach, L.LEVELS) + ' · ★ ' + totalStars() + '/' + L.LEVELS * 3 + '</small></button>' +
     '<button class="cs-btn" data-a="endless">♾️ ' + T('Vô tận', 'Endless') + '<small>' + (best != null ? T('Kỷ lục ', 'Best ') + best : T('Sống sót lâu nhất', 'Last as long as you can')) + '</small></button>' +
     '<button class="cs-btn" data-a="duo">👥 ' + T('2 người', '2 players') + '<small>' + T('Cùng một máy', 'Same device') + '</small></button>' +
+    '<div style="grid-column:1/-1;display:flex;gap:6px;align-items:center"><span style="font-weight:800;font-size:.85rem;opacity:.8;white-space:nowrap">' + T('Độ khó', 'Difficulty') + '</span>' + L.DIFF.map((d, k) => '<button class="cs-btn" data-diff="' + k + '" aria-pressed="' + (k === (S.diff ?? 1)) + '" style="flex:1 1 0;min-width:0;min-height:42px;padding:4px 2px;font-size:.85rem' + (k === (S.diff ?? 1) ? ';background:' + ['#2f9e6b', '#3b7dd8', '#e0702a', '#c8243f'][k] + ';color:#fff;box-shadow:0 0 0 2px #fff inset' : '') + '">' + T(d.vi, d.en) + '</button>').join('') + '</div>' +
     '<button class="cs-btn warm" data-a="shop" style="grid-column:1/-1">🧤 ' + T('Cửa hàng găng tay & da cá sấu', 'Shop: gloves & croc skins') + '</button>' +
     '</div><p class="hint">' + (Hub.isTouch ? T('Kéo ngón tay để cầm đồ ăn', 'Drag your finger to hold the food') : T('Chuột: di chuyển bàn tay · Phím mũi tên cũng được · Space: rụt tay', 'Mouse moves the hand · Arrow keys work too · Space: pull back')) + '</p>';
   show('menu');
 }
 $('menu').addEventListener('click', (e) => {
+  const dd = e.target.closest('[data-diff]'); if (dd) { sfx('click'); S.diff = +dd.dataset.diff; Hub.set('save', S); showMenu(); return; }
   const b = e.target.closest('[data-a]'); if (!b) return; sfx('click');
   const a = b.dataset.a;
   if (a === 'camp') showLevels(); else if (a === 'endless') startRun({ mode: 'endless' }); else if (a === 'duo') showDuo(); else if (a === 'shop') showShop('gl');

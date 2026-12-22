@@ -1,5 +1,5 @@
 // Đỗ Xe Tài Tình – lái xe nhìn từ trên, đỗ chính xác vào ô: lùi chuồng, song song, ô chéo, gara hẹp, lượn cọc. Cảm biến lùi, 30 màn, 4 mẫu xe, 2 người tranh một chỗ đỗ.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { CAR, MODELS, stepCar, corners, obbHit, circleHit, carBox, parkedIn, precision, level, LEVELS, starsFor, KIND_NAME } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -45,9 +45,18 @@ function start(n, humans = 1) {
   closeResult(); FX.clear();
   const L = level(n), cars = [];
   for (let i = 0; i < humans; i++) { const M = humans === 2 ? MODELS[0] : curModel(); cars.push({ x: L.start.x, y: L.start.y + (humans === 2 ? (i ? 2.6 : -2.6) : 0), h: L.start.h, v: 0, steer: 0, C: M.C, col: humans === 2 ? (i ? '#3fa9ff' : '#ff4d6d') : PAINTS[P.paint], pi: i, hits: 0, hitCd: 0, parkT: 0, done: false, skids: [], sense: 0, beepT: 0, name: humans === 2 ? T('Người ', 'Player ') + (i + 1) : T('Bạn', 'You') }); }
-  G = { n, L, cars, humans, t: 0, phase: 'ready', readyT: 1.2, cones: L.cones.map((c) => ({ ...c, vx: 0, vy: 0, down: false, a: 0 })), alarms: [], doneT: 0 };
+  G = { n, L, cars, humans, t: 0, phase: 'ready', readyT: 1.2, cones: L.cones.map((c) => ({ ...c, vx: 0, vy: 0, down: false, a: 0 })), alarms: [], doneT: 0, di: humans === 1 ? DF.i : 1 };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = humans === 2 && ST.portrait && Hub.isTouch;
   buildTouch(humans); Hub.started();
+}
+// w21: độ khó – Dễ: không giới hạn; Thường: giới hạn 3× thời gian chuẩn; Khó: 2× chuẩn & va 3 lần là trượt; Ác mộng: 1.5× chuẩn & va 1 lần là trượt
+const DF = difficulty(), TLIM = [0, 3, 2, 1.5], MAXH = [99, 99, 3, 1];
+function failCheck() {
+  if (!G || G.humans !== 1 || G.phase !== 'play') return;
+  const c = G.cars[0], lim = TLIM[G.di] * G.L.par, why = lim && G.t > lim ? T('Hết giờ!', 'Out of time!') : c.hits >= MAXH[G.di] ? T('Va chạm quá nhiều!', 'Too many bumps!') : null;
+  if (!why) return;
+  G.phase = 'fail'; sfx.lose(); FX.shake = 8; FX.text(ST.W / 2, ST.H * 0.3, why, '#ff7a7a', 32 * ST.u, 1.6);
+  const L = G.L; setTimeout(async () => { if (!G || G.L !== L || G.phase !== 'fail') return; const r = await result({ kicker: T('Màn ', 'Level ') + (L.n + 1) + ' · ' + DF.label(G.di), title: why, win: false, rows: [[T('Thời gian', 'Time'), G.t.toFixed(1) + ' s' + (lim ? ' / ' + lim.toFixed(0) + ' s' : '')], [T('Va chạm', 'Bumps'), c.hits + (MAXH[G.di] < 99 ? ' / ' + MAXH[G.di] : '')]], buttons: [{ id: 'again', label: T('Thử lại', 'Retry'), primary: true }, { id: 'menu', label: 'Menu' }] }); if (r === 'again') start(L.n); else toMenu(); }, 1100);
 }
 function update(dt) {
   FX.update(dt);
@@ -55,6 +64,7 @@ function update(dt) {
   G.t += dt;
   if (G.phase === 'ready') { G.readyT -= dt; if (G.readyT <= 0) { G.phase = 'play'; G.t = 0; sfx.beep(true); } }
   for (const c of G.cars) stepOne(c, dt);
+  failCheck();
   // xe – xe
   if (G.cars.length === 2) { const [a, b] = G.cars, A = carBox(a, a.C), B = carBox(b, b.C), h = obbHit(A, B); if (h) { a.x += h.nx * h.depth / 2; a.y += h.ny * h.depth / 2; b.x -= h.nx * h.depth / 2; b.y -= h.ny * h.depth / 2; const rv = Math.abs(a.v) + Math.abs(b.v); a.v *= -0.3; b.v *= -0.3; if (rv > 1 && a.hitCd <= 0) { a.hitCd = b.hitCd = 0.5; crash(a, rv); } } }
   for (const k of G.cones) { if (!k.vx && !k.vy) continue; k.x += k.vx * dt; k.y += k.vy * dt; const f = Math.exp(-3 * dt); k.vx *= f; k.vy *= f; k.a += dt * 6 * Math.hypot(k.vx, k.vy); if (Math.hypot(k.vx, k.vy) < 0.05) k.vx = k.vy = 0; }
@@ -107,7 +117,7 @@ async function finish() {
   const st = starsFor(c.time, c.hits, L.par), prev = P.stars[L.n] || 0;
   if (st > prev) P.stars[L.n] = st;
   if (!P.best[L.n] || c.time < P.best[L.n]) P.best[L.n] = +c.time.toFixed(2);
-  const coins = 30 + st * 20 + Math.round(c.prec * 30) + (prev ? 0 : 40);
+  const coins = Math.round((30 + st * 20 + Math.round(c.prec * 30) + (prev ? 0 : 40)) * DF.d.sc);
   P.coins += coins; P.streak = c.hits === 0 ? P.streak + 1 : 0; P.save();
   const total = Object.values(P.stars).reduce((s, v) => s + v, 0);
   Hub.saveScore(total, { mode: 'stars' });
@@ -187,11 +197,13 @@ function drawObs(c, o) {
 }
 function drawCarBody(c, L, Wd, col, mine, steer, flash) {
   // bánh xe
-  c.fillStyle = '#111';
-  for (const [x, y, f] of [[L * 0.3, -Wd / 2, 1], [L * 0.3, Wd / 2, 1], [-L * 0.3, -Wd / 2, 0], [-L * 0.3, Wd / 2, 0]]) { c.save(); c.translate(x, y); if (f) c.rotate(steer); c.fillRect(-0.36, -0.13, 0.72, 0.26); c.restore(); }
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.roundRect(-L / 2 + 0.1, -Wd / 2 + 0.15, L, Wd, 0.5); c.fill();
+  // w21: bóng đổ mềm 2 lớp dưới gầm
+  c.fillStyle = 'rgba(0,0,0,.16)'; c.beginPath(); c.roundRect(-L / 2 + 0.05, -Wd / 2 + 0.05, L + 0.35, Wd + 0.35, 0.75); c.fill();
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.roundRect(-L / 2 + 0.12, -Wd / 2 + 0.16, L, Wd, 0.5); c.fill();
+  for (const [x, y, f] of [[L * 0.3, -Wd / 2, 1], [L * 0.3, Wd / 2, 1], [-L * 0.3, -Wd / 2, 0], [-L * 0.3, Wd / 2, 0]]) { c.save(); c.translate(x, y); if (f) c.rotate(steer); c.fillStyle = '#141418'; c.beginPath(); c.roundRect(-0.38, -0.15, 0.76, 0.3, 0.1); c.fill(); c.fillStyle = '#7d828c'; c.fillRect(-0.14, -0.15, 0.28, 0.3); c.fillStyle = 'rgba(255,255,255,.25)'; c.fillRect(-0.3, -0.15, 0.6, 0.06); c.restore(); }
   const g = c.createLinearGradient(0, -Wd / 2, 0, Wd / 2); g.addColorStop(0, shade(col, 0.25)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.25));
   c.fillStyle = g; c.beginPath(); c.roundRect(-L / 2, -Wd / 2, L, Wd, 0.55); c.fill();
+  c.strokeStyle = shade(col, -0.45); c.lineWidth = 0.07; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = 0.05; c.beginPath(); c.roundRect(-L / 2 + 0.12, -Wd / 2 + 0.1, L - 0.24, Wd - 0.2, 0.45); c.stroke();
   // kính & mui
   c.fillStyle = 'rgba(20,30,50,.85)'; c.beginPath(); c.roundRect(L * 0.05, -Wd * 0.4, L * 0.2, Wd * 0.8, 0.15); c.fill(); c.beginPath(); c.roundRect(-L * 0.36, -Wd * 0.38, L * 0.13, Wd * 0.76, 0.12); c.fill();
   c.fillStyle = shade(col, 0.12); c.beginPath(); c.roundRect(-L * 0.23, -Wd * 0.4, L * 0.28, Wd * 0.8, 0.12); c.fill();
@@ -229,7 +241,7 @@ function hud(c, W, H) {
     const car = G.cars[0];
     pill(c, lx, top, 200 * u, 52 * u);
     txt(c, T('Màn ', 'Level ') + (L.n + 1) + ' · ' + T(KIND_NAME[L.kind][0], KIND_NAME[L.kind][1]), lx + 12 * u, top + 18 * u, 12 * u, '#fff', 'left', 900, false);
-    txt(c, '⏱ ' + G.t.toFixed(1) + 's / ' + L.par + 's   ✖ ' + car.hits, lx + 12 * u, top + 38 * u, 12 * u, G.t > L.par ? '#ffb0b0' : '#bfe9ff', 'left', 800, false);
+    txt(c, '⏱ ' + G.t.toFixed(1) + 's / ' + (G.humans === 1 && TLIM[G.di] ? (TLIM[G.di] * L.par).toFixed(0) + 's ⛔' : L.par + 's') + '   ✖ ' + car.hits + (G.humans === 1 && MAXH[G.di] < 99 ? '/' + MAXH[G.di] : ''), lx + 12 * u, top + 38 * u, 12 * u, G.t > L.par ? '#ffb0b0' : '#bfe9ff', 'left', 800, false);
     const gear = car.v < -0.1 ? 'R' : car.v > 0.1 ? 'D' : 'N';
     pill(c, W - 70 * u - sa.r, top, 56 * u, 52 * u); txt(c, gear, W - 42 * u - sa.r, top + 22 * u, 22 * u, gear === 'R' ? '#ff8a8a' : '#7dffb0', 'center', 900, false); txt(c, Math.abs(car.v * 3.6).toFixed(0) + ' km/h', W - 42 * u - sa.r, top + 42 * u, 9 * u, '#dfe6ff', 'center', 800, false);
     if (L.n < 3 && G.t < 6) txt(c, L.spot.dir === -1 ? T('Lùi xe vào ô xanh (đuôi xe vào trước)', 'Reverse into the green bay (tail first)') : T('Lái xe nằm gọn trong ô xanh rồi dừng lại', 'Park fully inside the green bay and stop'), W / 2, H - (Hub.isTouch ? 130 : 22) * u, 14 * u, '#fff', 'center', 800);
@@ -249,6 +261,7 @@ function menu() {
   if (P.tab === 'levels') {
     const open = (n) => n === 0 || P.stars[n - 1] || P.stars[n];
     h += '<div class="lv">' + Array.from({ length: LEVELS }, (_, n) => { const L = level(n), o = open(n); return '<button class="lvb" data-lv="' + n + '"' + (o ? '' : ' disabled') + '><b>' + (n + 1) + '</b><small>' + (o ? esc(T(KIND_NAME[L.kind][0], KIND_NAME[L.kind][1])) : '🔒') + '</small><span>' + [0, 1, 2].map((q) => '<i class="' + (q < (P.stars[n] || 0) ? 'on' : '') + '">★</i>').join('') + '</span></button>'; }).join('') + '</div>';
+    h += DF.html(T('giới hạn giờ & va chạm', 'time & bump limits'));
   } else if (P.tab === 'duo') {
     h += '<p class="k-note">' + T('Hai xe cùng một bãi, tranh MỘT chỗ đỗ duy nhất – ai đỗ gọn trước thắng! Va chạm thoải mái… nhưng mỗi cú va đều được đếm.', 'Two cars, one lot, ONE free space – whoever parks cleanly first wins! Bump all you like… every hit is counted.') + '</p><div class="k-row k-gorow"><button class="k-go" data-go="duo">' + T('▶ TRANH CHỖ ĐỖ', '▶ RACE FOR THE SPOT') + '</button></div>';
   } else {
@@ -258,6 +271,7 @@ function menu() {
   $('panel').innerHTML = h;
   $('note').innerHTML = Hub.isTouch ? T('◀ ▶ đánh lái · TIẾN / LÙI (giữ). Cảm biến kêu càng dồn khi càng gần vật cản.', '◀ ▶ steer · hold DRIVE / REV. The sensor beeps faster as you get close.') : T('<kbd>←</kbd><kbd>→</kbd> đánh lái · <kbd>↑</kbd> tiến · <kbd>↓</kbd> lùi/phanh · 2 người: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> và phím mũi tên', '<kbd>←</kbd><kbd>→</kbd> steer · <kbd>↑</kbd> drive · <kbd>↓</kbd> reverse/brake · 2P: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> and arrows');
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;

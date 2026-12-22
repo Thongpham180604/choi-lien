@@ -1,5 +1,5 @@
 // Nhảy Dây Sân Trường – hai bạn quay dây, chạm để nhảy qua đúng lúc dây đập xuống đất. Giữ lâu để nhảy cao (dây quay đôi). 1 hoặc 2 người cùng một sợi dây.
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(500);
 const GR = 2900, V0 = 640, HOLD_G = 0.38, HOLD_T = 0.2; // trọng lực, vận tốc bật, trọng lực khi giữ, thời gian giữ tối đa
@@ -19,7 +19,7 @@ const SONGS = [];
     SONGS.push(segs);
   }
 })();
-const L = levels(SONGS.length, 'songs');
+const L = levels(SONGS.length, 'songs'), DF = difficulty();
 const SKINS = [['#e63946', '#1d3557', 1, 'Khăn đỏ', 'Red scarf'], ['#ffb703', '#023047', 3, 'Áo thể thao', 'Sportswear'], ['#2a9d8f', '#264653', 5, 'Đội tuyển', 'Team kit'], ['#ff70a6', '#3a0ca3', 8, 'Ngôi sao', 'Pop star'], ['#ffd60a', '#000814', 12, 'Vô địch', 'Champion']];
 const CAR = career({
   missions: [
@@ -45,16 +45,19 @@ function start(mode, lv = 0) {
   CAR.begin(); P.clear();
   const n = mode === 'duel' ? 2 : 1;
   G = { mode, lv, t: 0, intro: 1.6, over: false, phi: Math.PI, bpm: 60, kids: [], seg: 0, segLeft: 0, segs: mode === 'camp' ? SONGS[lv].map((s) => s.slice()) : null, stars: [], total: 0, done: 0, stop: 0, turns: 0, last: 0 };
-  for (let i = 0; i < n; i++) G.kids.push(newKid(i, n));
+  // độ khó (w21): nhịp dây ×tốc độ, cửa sổ Hoàn hảo hẹp hơn, ít mạng hơn; vô tận tăng tốc gắt hơn
+  G.D = mode === 'duel' ? { spd: 1, win: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d; G.di = mode === 'duel' ? 1 : DF.i;
+  if (G.segs) for (const s of G.segs) s[0] *= G.D.spd;
+  for (let i = 0; i < n; i++) { const k = newKid(i, n); k.lives = k.lives0 = 3 + G.D.life; G.kids.push(k); }
   if (mode === 'camp') { G.total = G.segs.reduce((a, s) => a + s[1], 0); G.segLeft = G.segs[0][1]; G.bpm = G.segs[0][0]; G.kind = G.segs[0][2]; }
-  else { G.bpm = 56; G.kind = 'n'; G.segLeft = 12; }
+  else { G.bpm = 56 * G.D.spd; G.kind = 'n'; G.segLeft = 12; }
   scene = 'play'; res = null; S.nav = false; Hub.started();
 }
 function jump(i) {
   if (scene !== 'play' || !G || G.over) return;
   const k = G.kids[i]; if (!k || k.out || k.trip > 0) return;
   if (G.intro > 0) return;
-  if (k.air) return;
+  if (k.air) { k.buf = 0.14; return; } // đệm phím: bấm sớm chút trước khi chạm đất vẫn được tính
   k.air = true; k.vy = -V0; k.hold = 0; k.held = true; k.air0 = G.t; k.passes = 0;
   tone(520, 0.06, 'sine', 0.12, 760);
 }
@@ -70,12 +73,12 @@ function pass() {
     if (k.air && -k.y > 6) {
       k.passes++;
       // hoàn hảo: đỉnh nhảy trùng lúc dây qua
-      const apexT = k.air0 + (V0 / GR) * (k.hold > 0.05 ? 1.6 : 1), d = Math.abs(G.t - apexT), perf = d < 0.075 || (G.kind === 'd' && k.passes === 2);
+      const apexT = k.air0 + (V0 / GR) * (k.hold > 0.05 ? 1.6 : 1), d = Math.abs(G.t - apexT), perf = d < 0.075 * G.D.win || (G.kind === 'd' && k.passes === 2);
       k.jumps++; k.combo++; k.best = Math.max(k.best, k.combo); CAR.add('jumps'); CAR.max('combo', k.combo);
       if (perf) { k.perfect++; CAR.add('perfect'); }
       if (k.passes === 2) { k.dbl++; CAR.add('double'); if (k.dbl >= 10) Hub.unlock('double10'); P.text(kx(k, g), g.gy - 150, T('Quay đôi!', 'Double!'), '#ff9bd2', 18); }
       const pts = (perf ? 20 : 10) * (1 + Math.floor(k.combo / 10) * 0.5) * (k.passes === 2 ? 2 : 1);
-      k.score += Math.round(pts);
+      k.score += Math.round(pts * G.D.sc);
       if (G.mode !== 'duel') CAR.max('score', k.score);
       P.text(kx(k, g), g.gy - 120 + k.y, perf ? T('Hoàn hảo', 'Perfect') : T('Tốt', 'Good'), perf ? '#ffe066' : '#cfe8ff', perf ? 16 : 13);
       if (perf) sfx.good(Math.min(12, k.combo % 13));
@@ -97,8 +100,8 @@ function nextSeg() {
 function endlessSeg() {
   const n = G.turns;
   if (G.kind === 'd') { G.kind = 'n'; G.target = G.base || 70; G.segLeft = 10; return; }
-  G.base = Math.min(150, 58 + n * 0.55);
-  if (n > 30 && Math.random() < 0.35) { G.kind = 'd'; G.target = Math.min(108, 90 + n * 0.05); G.segLeft = 4 + (n > 100 ? 2 : 0); P.text(S.W / 2, S.H * 0.28, T('QUAY ĐÔI!', 'DOUBLE!'), '#ff9bd2', 22); }
+  G.base = Math.min(150, 58 + n * 0.55 * G.D.ramp) * G.D.spd;
+  if (n > 30 && Math.random() < 0.35) { G.kind = 'd'; G.target = Math.min(108, 90 + n * 0.05) * G.D.spd; G.segLeft = 4 + (n > 100 ? 2 : 0); P.text(S.W / 2, S.H * 0.28, T('QUAY ĐÔI!', 'DOUBLE!'), '#ff9bd2', 22); }
   else { G.kind = n > 15 && Math.random() < 0.3 ? 's' : 'n'; G.target = G.base + rand(-6, 10); G.segLeft = 8 + Math.floor(Math.random() * 6); }
 }
 function trip(k) {
@@ -113,11 +116,11 @@ function finish(won, w) {
   const g0 = G;
   setTimeout(() => {
     if (G !== g0) return;
-    const k = G.kids[0], cl = CAR.end(k.score / 10);
+    const k = G.kids[0], cl = CAR.end(k.score / 10 * G.D.xp);
     if (G.mode === 'camp') {
-      const pr = k.jumps ? k.perfect / k.jumps : 0, stars = won ? (k.lives === 3 && pr >= 0.6 ? 3 : k.lives >= 2 ? 2 : 1) : 0;
-      if (won) { L.set(G.lv, stars, k.score); Hub.unlock('first'); if (G.lv >= 9) Hub.unlock('ten'); if (L.get(SONGS.length - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
-      res = { won, stars, title: won ? T('Xuất sắc!', 'Brilliant!') : T('Vấp mất rồi', 'Tangled up'), sub: T('Bài ', 'Routine ') + (G.lv + 1) + ' · ' + k.jumps + '/' + G.total + T(' vòng', ' turns'), score: fmt(k.score), lines: [T('Hoàn hảo: ', 'Perfect: ') + k.perfect + ' · ' + T('Chuỗi: ', 'Streak: ') + k.best + ' · ' + T('Quay đôi: ', 'Doubles: ') + k.dbl].concat(cl.slice(0, 2)) };
+      const pr = k.jumps ? k.perfect / k.jumps : 0, stars = won ? (k.lives === k.lives0 && pr >= 0.6 ? 3 : k.lives >= k.lives0 - 1 ? 2 : 1) : 0;
+      if (won) { L.set(G.lv, stars, k.score, G.di); Hub.unlock('first'); if (G.lv >= 9) Hub.unlock('ten'); if (L.get(SONGS.length - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+      res = { won, stars, title: won ? T('Xuất sắc!', 'Brilliant!') : T('Vấp mất rồi', 'Tangled up'), sub: T('Bài ', 'Routine ') + (G.lv + 1) + ' · ' + k.jumps + '/' + G.total + T(' vòng', ' turns'), score: fmt(k.score), lines: [DF.line(G.di), T('Hoàn hảo: ', 'Perfect: ') + k.perfect + ' · ' + T('Chuỗi: ', 'Streak: ') + k.best + ' · ' + T('Quay đôi: ', 'Doubles: ') + k.dbl].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#34495e', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#3a86ff', icon: icons.retry, def: !won || G.lv >= SONGS.length - 1, on: () => start('camp', G.lv) }];
       if (won && G.lv < SONGS.length - 1) res.buttons.push({ id: 'r-next', label: T('Bài tiếp', 'Next'), color: '#ef476f', icon: icons.next, def: true, on: () => { sel = G.lv + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else if (G.mode === 'endless') {
@@ -146,7 +149,8 @@ function update(dt) {
     if (k.air) {
       const holding = k.held && k.hold < HOLD_T && k.vy < 0; if (holding) k.hold += dt;
       k.vy += GR * (holding ? HOLD_G : 1) * dt; k.y += k.vy * dt;
-      if (k.y >= 0) { k.y = 0; k.vy = 0; k.air = false; tone(200, 0.04, 'sine', 0.1); }
+      if (k.y >= 0) { k.y = 0; k.vy = 0; k.air = false; tone(200, 0.04, 'sine', 0.1); if (k.buf > 0 && !k.out && !(k.trip > 0)) { const h = k.held; k.buf = 0; jump(k.i); k.held = h; } }
+      k.buf = Math.max(0, (k.buf || 0) - dt);
       // sao trên cao
       for (const s of G.stars) if (!s.got && Math.abs(kx(k, g) - s.x) < 30 && Math.abs(g.gy - 70 + k.y - s.y) < 26) { s.got = 1; k.score += 50; CAR.add('stars'); sfx.coin(); P.burst(s.x, s.y, ['#ffe066', '#fff'], 12, 160, { g: 0, life: 0.4 }); }
     }
@@ -249,7 +253,7 @@ function render() {
   S.rr(60, 12, S.W - 72, 44, 14, 'rgba(20,40,70,.55)');
   if (G.mode === 'duel') { G.kids.forEach((k, i) => { const x0 = i ? S.W - 130 : 76; for (let j = 0; j < 3; j++) heart(x0 + j * 20, 34, 7, j < k.lives); S.text(String(k.jumps), i ? S.W - 150 : 150, 34, { size: 18, color: i ? '#8fd0ff' : '#ffb3c1' }); }); }
   else {
-    const k = G.kids[0]; for (let j = 0; j < 3; j++) heart(80 + j * 22, 34, 7.5, j < k.lives);
+    const k = G.kids[0]; for (let j = 0; j < (k.lives0 || 3); j++) heart(80 + j * 22, 34, 7.5, j < k.lives);
     S.text(fmt(k.score), S.W - 22, 34, { size: 20, align: 'right' });
     if (G.mode === 'camp') { const done = G.segs.slice(0, G.seg).reduce((a, s) => a + s[1], 0) + (G.segs[G.seg] ? G.segs[G.seg][1] - G.segLeft : 0), bw = Math.min(160, S.W * 0.3); S.rr(S.W / 2 - bw / 2 + 10, 29, bw, 10, 5, 'rgba(255,255,255,.25)'); S.rr(S.W / 2 - bw / 2 + 10, 29, Math.max(8, bw * done / G.total), 10, 5, '#ffd166'); }
     else S.text(k.jumps + T(' vòng', ' turns'), S.W / 2 + 10, 34, { size: 15 });
@@ -283,15 +287,17 @@ function menu() {
     S.text(tot + T(' vòng · ', ' turns · ') + Math.round(Math.min(...sg.filter((s) => s[2] !== 'd').map((s) => s[0]))) + '–' + Math.round(Math.max(...sg.map((s) => s[0]))) + ' bpm' + (dbl ? T(' · quay đôi ', ' · doubles ') + dbl : ''), rx + col / 2, y + 27, { size: 13, color: '#fff', maxW: col - 20 });
     y += 64;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#ef476f' });
-    S.btn({ id: 'skin', x: rx, y: bottom - 54, w: col * 0.34, h: 52, r: 16, label: T('Đồng phục', 'Outfit'), sub: T(SKINS[skin][3], SKINS[skin][4]), color: '#34495e', size: 13, on: cycleSkin });
-    S.btn({ id: 'go', x: rx + col * 0.34 + 10, y: bottom - 54, w: col * 0.66 - 10, h: 52, r: 16, label: T('Nhảy thôi!', 'Let\'s jump!'), sub: T('Bài ', 'Routine ') + (sel + 1), color: '#ef476f', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx + col * 0.28 + 6, bottom - 54, col * 0.26, 52);
+    S.btn({ id: 'skin', x: rx, y: bottom - 54, w: col * 0.28, h: 52, r: 16, label: T('Đồng phục', 'Outfit'), sub: T(SKINS[skin][3], SKINS[skin][4]), color: '#34495e', size: 13, on: cycleSkin });
+    S.btn({ id: 'go', x: rx + col * 0.54 + 12, y: bottom - 54, w: col * 0.46 - 12, h: 52, r: 16, label: T('Nhảy thôi!', 'Let\'s jump!'), sub: T('Bài ', 'Routine ') + (sel + 1), color: '#ef476f', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     S.panel(rx, y, col, 120, { fill: 'rgba(20,30,60,.8)' });
     S.text(T('Dây quay nhanh dần, thỉnh thoảng quay đôi.', 'The rope speeds up, with surprise doubles.'), rx + col / 2, y + 24, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('3 lần vấp là hết lượt.', 'Three trips and the run ends.'), rx + col / 2, y + 44, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + (Hub.best('endless') || 0) + T(' vòng', ' turns'), rx + col / 2, y + 84, { size: 19, color: '#ffd166' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#ef476f' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#ef476f', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu', 'Start'), color: '#ef476f', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(20,30,60,.8)' });
     const ls = Hub.isTouch ? [T('Hai bạn cùng nhảy một sợi dây!', 'Two jumpers, one rope!'), T('Bạn 1 chạm nửa trái,', 'Player 1 taps the left half,'), T('bạn 2 chạm nửa phải.', 'player 2 the right half.'), T('Ai vấp 3 lần trước thì thua!', 'Three trips and you\'re out!')]
@@ -316,3 +322,4 @@ Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
 window.__t = { get scene() { return scene; }, get G() { return G; }, start, jump, release, toMenu, L, SONGS };
+if (window.__t) window.__t.DF = DF;

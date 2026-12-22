@@ -8,12 +8,37 @@ const THEME = { wall: ['#1c2245', '#0b0f24'], check: ['#24183e', '#0f0a1e'], for
 const PCOL = { wide: '#7cf2c8', multi: '#ffd166', laser: '#ff6b9a', slow: '#8ab4ff', shrink: '#c79bff', fire: '#ff8a3d', guard: '#5affb4' };
 const PICO = { wide: '⟷', multi: '⁘', laser: '⚡', slow: '◷', shrink: '↘', fire: '✹', guard: '▮' };
 
+// w21: lớp trang trí tĩnh được cache (lưới lục giác, sao mờ, vòng tâm, bảng mạch neon) – không tốn FPS
+const DECO = {};
+function decoFor(id) {
+  if (DECO[id]) return DECO[id];
+  const K = 0.6, w = WW - 40, h = WH - 60, cv = document.createElement('canvas'); cv.width = Math.round(w * K); cv.height = Math.round(h * K);
+  const c = cv.getContext('2d'); c.scale(K, K);
+  let sd = id.length * 97 + 13; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  c.save(); rr(c, 0, 0, w, h, 24); c.clip();
+  // lưới lục giác
+  c.strokeStyle = 'rgba(255,255,255,.055)'; c.lineWidth = 2; const r = 34, dx = r * 1.732;
+  c.beginPath(); for (let y = 0, row = 0; y < h + r; y += r * 1.5, row++) for (let x = (row % 2) * dx / 2; x < w + dx; x += dx) { for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3, px = x + Math.cos(an) * r, py = y + Math.sin(an) * r; k ? c.lineTo(px, py) : c.moveTo(px, py); } c.closePath(); } c.stroke();
+  // các ô lục giác phát sáng nhẹ
+  for (let k = 0; k < 26; k++) { const x = R() * w, y = R() * h, gr = c.createRadialGradient(x, y, 0, x, y, 46); gr.addColorStop(0, 'rgba(255,255,255,' + (0.03 + R() * 0.05) + ')'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(x - 46, y - 46, 92, 92); }
+  // đường mạch neon
+  for (let k = 0; k < 14; k++) { const i = k % 2, col = COL[i]; let x = i ? w - 10 - R() * 200 : 10 + R() * 200, y = 40 + R() * (h - 80); c.strokeStyle = rgba(col, 0.16); c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); for (let s2 = 0; s2 < 4; s2++) { if (s2 % 2) y += (R() - 0.5) * 140; else x += (i ? -1 : 1) * (40 + R() * 90); c.lineTo(x, y); } c.stroke(); c.fillStyle = rgba(col, 0.35); c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); }
+  // vòng tâm & vạch giữa
+  c.strokeStyle = 'rgba(255,255,255,.08)'; c.lineWidth = 4; c.setLineDash([18, 16]); c.beginPath(); c.moveTo(w / 2, 10); c.lineTo(w / 2, h - 10); c.stroke(); c.setLineDash([]);
+  c.beginPath(); c.arc(w / 2, h / 2, 120, 0, TAU); c.stroke(); c.lineWidth = 2; c.beginPath(); c.arc(w / 2, h / 2, 150, 0, TAU); c.stroke();
+  // sao bụi
+  for (let k = 0; k < 120; k++) { c.fillStyle = 'rgba(255,255,255,' + (0.06 + R() * 0.22) + ')'; c.fillRect(R() * w, R() * h, 2, 2); }
+  // viền trong (vignette)
+  const vg = c.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, w * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); c.fillStyle = vg; c.fillRect(0, 0, w, h);
+  c.restore();
+  return (DECO[id] = cv);
+}
 function drawField(c, S, a, t, view) {
   const th = THEME[a.id];
   const g = c.createRadialGradient(800, 450, 60, 800, 450, 950); g.addColorStop(0, th[0]); g.addColorStop(1, th[1]);
   c.fillStyle = g; rr(c, 20, 30, WW - 40, WH - 60, 24); c.fill();
   for (const i of [0, 1]) { const gr = c.createLinearGradient(i ? WW : 0, 0, i ? WW - 520 : 520, 0); gr.addColorStop(0, rgba(COL[i], 0.2)); gr.addColorStop(1, rgba(COL[i], 0)); c.fillStyle = gr; c.fillRect(i ? WW - 520 : 20, 40, 500, WH - 80); }
-  c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 2; c.beginPath(); for (let x = 60; x < WW; x += 50) { c.moveTo(x, 42); c.lineTo(x, WH - 42); } c.stroke();
+  c.drawImage(decoFor(a.id), 20, 30, WW - 40, WH - 60);
   // ray trên/dưới
   for (const y of [40, WH - 40]) { const gg = c.createLinearGradient(0, y - 8, 0, y + 8); gg.addColorStop(0, '#59607a'); gg.addColorStop(0.5, '#dfe5f2'); gg.addColorStop(1, '#59607a'); c.fillStyle = gg; c.fillRect(20, y - 6, WW - 40, 12); }
   // vạch khung thành

@@ -1,5 +1,6 @@
 // Siêu Trộm Bóng Đêm – lẻn vào toà nhà, né tầm nhìn lính gác và camera, lấy thẻ khoá, mở két, lấy kim cương rồi thoát ra.
-import { Hub, T, $, clamp, lerp, rand, irand, pick, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, shade, ui as mkUI, esc, fmtTime } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, irand, pick, angDiff, easeOut, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, sprite, shade, ui as mkUI, esc, fmtTime, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – tầm nhìn, tốc độ phát hiện và bước chạy của lính gác/camera
 import { TS, FLOOR, WALL, LOCK, EXIT, CITIES, PER_CITY, generate, levelParams } from './gen.js';
 
 const S = stage({ minW: 420, minH: 420, phone: { minW: 310, minH: 300 } });
@@ -38,7 +39,7 @@ function startLevel(c, l) {
   L = {
     c, l, p, lv, g: lv.g.slice(), W: lv.W, H: lv.H, t: 0,
     P: { x: (st.x + 0.5) * TS, y: (st.y + 0.5) * TS, r: 10, ang: 0, vx: 0, vy: 0, sprint: false, step: 0, noiseT: 0, inSmoke: false, walk: 0 },
-    guards: lv.ents.filter((e) => e.t === 'guard').map((e) => ({ x: (e.x + 0.5) * TS, y: (e.y + 0.5) * TS, wp: e.wp.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]), stops: e.stops.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]), wi: 1, ang: 0, st: 'patrol', sus: 0, wait: 0, path: null, look: 0, ko: false, spd: 62 + p.d * 22, poly: [] })),
+    guards: lv.ents.filter((e) => e.t === 'guard').map((e) => ({ x: (e.x + 0.5) * TS, y: (e.y + 0.5) * TS, wp: e.wp.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]), stops: e.stops.map(([x, y]) => [(x + 0.5) * TS, (y + 0.5) * TS]), wi: 1, ang: 0, st: 'patrol', sus: 0, wait: 0, path: null, look: 0, ko: false, spd: (62 + p.d * 22) * DF.d.spd, poly: [] })),
     cams: lv.ents.filter((e) => e.t === 'cam').map((e) => ({ x: (e.x + 0.5) * TS, y: (e.y + 0.5) * TS, base: e.base, sweep: e.sweep, sp: e.sp, ang: e.base, sus: 0, poly: [] })),
     lasers: lv.ents.filter((e) => e.t === 'laser').map((e) => ({ ...e, on: true })),
     items: lv.ents.filter((e) => ['loot', 'key', 'diamond'].includes(e.t)).map((e) => ({ ...e, px: (e.x + 0.5) * TS, py: (e.y + 0.5) * TS, got: false })),
@@ -246,8 +247,8 @@ function raiseAlarm(x, y) {
 function updateGuard(g, dt) {
   if (g.ko) return;
   const P = L.P;
-  const seen = canSee(g, 0.62, 205);
-  const det = (L.grace > 0 ? 0 : 1) * (1.05 + L.p.d * 0.9) * (1 - ul('cloak') * 0.15) * (P.sprint ? 1.3 : 1);
+  const seen = canSee(g, 0.62, 205 * Math.sqrt(DF.d.vis));
+  const det = (L.grace > 0 ? 0 : 1) * (1.05 + L.p.d * 0.9) * DF.d.vis * (1 - ul('cloak') * 0.15) * (P.sprint ? 1.3 : 1);
   if (seen) { g.sus = Math.min(1, g.sus + seen * det * dt); g.lastP = [P.x, P.y]; L.seen += dt; } else g.sus = Math.max(0, g.sus - dt * (g.st === 'chase' ? 0.05 : 0.18));
   if (seen && g.sus >= 1 && g.st !== 'chase') raiseAlarm(P.x, P.y);
   if (seen && g.st === 'chase') L.lastSeen = [P.x, P.y];
@@ -285,7 +286,7 @@ function updateGuard(g, dt) {
 }
 function updateCam(c, dt) {
   c.ang = c.base + Math.sin(tAll * c.sp) * c.sweep;
-  const s = canSee(c, 0.42, 230);
+  const s = canSee(c, 0.42, 230 * Math.sqrt(DF.d.vis));
   if (s) { c.sus = Math.min(1, c.sus + s * 2.4 * (1 - ul('cloak') * 0.15) * dt); if (c.sus >= 1) { raiseAlarm(L.P.x, L.P.y); c.sus = 0.6; } }
   else c.sus = Math.max(0, c.sus - dt * 0.5);
 }
@@ -358,13 +359,13 @@ function render() {
   ctx.globalCompositeOperation = 'lighter';
   for (const g of L.guards) {
     if (g.ko) continue;
-    const poly = visionPoly(g, 0.62, 205 * (1));
+    const poly = visionPoly(g, 0.62, 205 * Math.sqrt(DF.d.vis));
     const c = g.st === 'chase' ? '255,60,70' : g.sus > 0.3 ? '255,170,60' : '255,230,140';
     const gr = ctx.createRadialGradient(g.x, g.y, 4, g.x, g.y, 205); gr.addColorStop(0, `rgba(${c},.32)`); gr.addColorStop(1, `rgba(${c},.04)`);
     ctx.fillStyle = gr; ctx.beginPath(); poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
   }
   for (const c of L.cams) {
-    const poly = visionPoly(c, 0.42, 230);
+    const poly = visionPoly(c, 0.42, 230 * Math.sqrt(DF.d.vis));
     const gr = ctx.createRadialGradient(c.x, c.y, 4, c.x, c.y, 230); gr.addColorStop(0, `rgba(255,80,100,${0.22 + c.sus * 0.2})`); gr.addColorStop(1, 'rgba(255,80,100,.03)');
     ctx.fillStyle = gr; ctx.beginPath(); poly.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
   }
@@ -493,6 +494,7 @@ function showTitle() {
   U.show(`<div class="sp"></div><h1 class="u-logo">${T('Siêu Trộm Bóng Đêm', 'Night Heist')}<small>${T('Lẻn vào · Lấy trộm · Biến mất', 'Sneak in · Steal · Vanish')}</small></h1>
     <canvas class="u-hero" id="hero" width="420" height="140" aria-hidden="true"></canvas>
     <div class="u-stats"><div><b>★ ${starsAll()}/${CITIES * PER_CITY * 3}</b><small>${T('Sao', 'Stars')}</small></div><div><b>$${D.cash}</b><small>${T('Tiền', 'Cash')}</small></div><div><b>${Object.keys(D.done).length}/${CITIES * PER_CITY}</b><small>${T('Phi vụ', 'Heists')}</small></div></div>
+    ${DF.html(T('lính gác', 'guards'))}
     <div class="u-col"><button class="btn pri" data-act="lv" data-v="${c}-${l}" data-focus>▶ ${T('Phi vụ', 'Heist')} ${c + 1}-${l + 1}</button><button class="btn" data-act="map">🗺️ ${T('Bản đồ phi vụ', 'Heist map')}</button><button class="btn" data-act="shop">🧰 ${T('Đồ nghề', 'Gear')}</button></div>
     <p class="u-keys">${Hub.isTouch ? T('Cần trái để đi (đẩy hết cỡ = chạy, gây tiếng động) · HẠ GỤC từ phía sau · 💨 bom khói · 🔔 chuông mồi', 'Left stick to move (push fully = sprint, noisy) · TAKE DOWN from behind · 💨 smoke · 🔔 decoy') : T('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> đi · <kbd>Shift</kbd> chạy (ồn) · <kbd>Space</kbd> hạ gục · <kbd>Q</kbd> bom khói · <kbd>F</kbd> chuông mồi', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> sprint (noisy) · <kbd>Space</kbd> takedown · <kbd>Q</kbd> smoke · <kbd>F</kbd> decoy')}</p><div class="sp"></div>`);
   const cv = $('hero'), g = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1); cv.width = 420 * dpr; cv.height = 140 * dpr;
@@ -512,7 +514,7 @@ function showShop() {
   U.show(`<div class="u-top"><button class="u-back" data-act="home" aria-label="${T('Quay lại', 'Back')}">‹</button><h2 class="u-h">${T('Đồ nghề', 'Gear')}</h2><span class="pill">$${D.cash}</span></div>
     <div class="u-cards">${UPG.map((u) => { const lv = ul(u.id), mx = u.cost.length; return `<div class="card"><h4>${esc(T(u.n, u.e))}</h4><p>${esc(T(u.d, u.de))}</p><div class="lvl">${u.cost.map((_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('')}</div><button class="btn sm${lv < mx ? ' gold' : ''}" data-act="buy" data-v="${u.id}" ${lv >= mx ? 'disabled' : ''}>${lv >= mx ? T('Tối đa', 'Max') : '$' + u.cost[lv]}</button></div>`; }).join('')}</div>`);
 }
-U.on('home', showTitle); U.on('map', () => showMap()); U.on('city', (v) => showMap(+v)); U.on('shop', showShop);
+U.on('home', showTitle); U.on('diff', (v) => { DF.set(+v); showTitle(); }); U.on('map', () => showMap()); U.on('city', (v) => showMap(+v)); U.on('shop', showShop);
 U.on('lv', (v) => { const [c, l] = v.split('-').map(Number); if (lvOpen(c, l)) startLevel(c, l); });
 U.on('buy', (id) => { const u = UPG.find((x) => x.id === id), lv = ul(id), cost = u.cost[lv]; if (cost == null) return; if (D.cash < cost) { snd.hurt(); Hub.toast(T('Chưa đủ tiền', 'Not enough cash')); return; } D.cash -= cost; D.up[id] = lv + 1; sv.save(); snd.power(); if (UPG.every((x) => ul(x.id) >= 1)) Hub.unlock('gear'); showShop(); });
 Hub.on('restart', () => { if (L) startLevel(L.c, L.l); else showTitle(); });

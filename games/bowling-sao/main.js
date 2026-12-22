@@ -1,9 +1,10 @@
 // Bowling Ngôi Sao – bowling góc nhìn 3D sau lưng, vật lý ki thật, xoáy móc bóng, 10 frame. Giải đấu 7 đối thủ, thử thách strike & cứu ki, 2–4 người chuyền máy.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, key, hit, pad, padHit, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, key, hit, pad, padHit, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { LANE, BALL_R, PIN_POS, BALLS, newRack, makeBall, step, moving, standing, simulate, score, turnState, marks, OPP, SPARES } from './logic.js';
 
 const ST = makeStage($('cv'));
 const FX = makeFx();
+const DF = difficulty(); // w21: độ khó – đối thủ ném chuẩn hơn ở Khó/Ác mộng
 const THEMES = [
   { id: 'classic', name: 'Cổ điển', name_en: 'Classic', wood: ['#e8c48a', '#c99a5a'], wall: ['#2a1a3a', '#120a1e'], neon: '#ffb347', glow: 'rgba(255,180,80,.25)', cost: 0 },
   { id: 'cosmic', name: 'Vũ trụ neon', name_en: 'Cosmic neon', wood: ['#3a2a7a', '#1a1040'], wall: ['#0a0620', '#05030f'], neon: '#ff3df0', glow: 'rgba(255,61,240,.3)', cost: 900, stars: true },
@@ -19,7 +20,7 @@ function newGame(kind, opt = {}) {
   const players = [];
   if (kind === 'party') for (let i = 0; i < opt.np; i++) players.push({ name: T('Người ', 'Player ') + (i + 1), human: true, rolls: [], col: ['#ff4d6d', '#3fa9ff', '#ffd23f', '#2fd07a'][i], ball: i ? BALLS[i % BALLS.length] : curBall() });
   else players.push({ name: T('Bạn', 'You'), human: true, rolls: [], col: '#ffd23f', ball: curBall() });
-  if (kind === 'career') { const o = OPP[opt.lvl]; players.push({ name: T(o.name, o.name_en), human: false, rolls: [], col: '#ff8a5a', sk: o.sk, avatar: o.avatar, ball: BALLS[Math.min(4, Math.floor(opt.lvl * 0.7))] }); }
+  if (kind === 'career') { const o = OPP[opt.lvl]; players.push({ name: T(o.name, o.name_en), human: false, rolls: [], col: '#ff8a5a', sk: Math.min(0.99, o.sk * (1 + (DF.d.ai - 1) * 2.2)), avatar: o.avatar, ball: BALLS[Math.min(4, Math.floor(opt.lvl * 0.7))] }); }
   return { kind, lvl: opt.lvl || 0, players, pi: 0, phase: 'pos', x0: 0, spin: 0, aim: 0, aimT: 0, pow: 0, powT: 0, ball: null, pins: newRack(), t: 0, waitT: 0, camZ: -3.4, camH: 1.25, chal: kind === 'strike' || kind === 'spare' ? { i: 0, n: 10, hits: 0, sets: kind === 'spare' ? shuffle(SPARES.slice()).slice(0, 10) : null } : null, msg: null, path: null, swipe: null, standBefore: 10 };
 }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -198,7 +199,7 @@ async function finishGame() {
   const s = me.s, isBest = s > P.best; if (isBest) P.best = s;
   Hub.saveScore(s, { mode: 'game' });
   if (s >= 200) ach('s200'); if (s === 300) ach('perfect');
-  let coins = Math.round(s / 2), win = true, title = isBest ? T('KỶ LỤC MỚI!', 'NEW BEST!') : T('Kết thúc', 'Game over'), stars = s >= 200 ? 3 : s >= 150 ? 2 : s >= 100 ? 1 : 0, kicker = T('Chơi tự do', 'Free play');
+  let coins = Math.round(s / 2 * DF.d.sc), win = true, title = isBest ? T('KỶ LỤC MỚI!', 'NEW BEST!') : T('Kết thúc', 'Game over'), stars = s >= 200 ? 3 : s >= 150 ? 2 : s >= 100 ? 1 : 0, kicker = T('Chơi tự do', 'Free play');
   if (G.kind === 'career') {
     const op = res[1]; win = s > op.s; kicker = T('Giải đấu · gặp ', 'Tournament · vs ') + op.p.name;
     title = win ? T('THẮNG!', 'YOU WIN!') : s === op.s ? T('Hoà', 'Tie') : T('Thua sát nút', 'Close defeat');
@@ -375,6 +376,7 @@ function menu() {
   let h = '';
   if (P.tab === 'career') {
     h += '<div class="k-grid">' + OPP.map((o, i) => { const open = i <= P.beat; return '<button class="k-card" data-lvl="' + i + '"' + (open ? '' : ' disabled') + '><span class="k-n">' + T('ĐỐI THỦ ', 'RIVAL ') + (i + 1) + '</span><b>' + o.avatar + ' ' + esc(T(o.name, o.name_en)) + '</b><small>' + (open ? T('Trình độ ', 'Skill ') + '★'.repeat(1 + Math.round(o.sk * 4)) : '🔒 ' + T('thắng đối thủ trước', 'beat previous rival')) + '</small>' + (open ? '<span class="k-stars">' + [0, 1, 2].map((q) => '<i class="k-st' + (q < (P.stars[i] || 0) ? ' on' : '') + '">★</i>').join('') + '</span>' : '') + '</button>'; }).join('') + '</div>';
+    h += DF.html(T('đối thủ', 'opponents'));
     h += '<div class="k-row k-gorow"><button class="k-go alt" data-go="free">' + T('🎳 CHƠI TỰ DO', '🎳 FREE GAME') + '</button></div>';
   } else if (P.tab === 'chal') {
     h += '<div class="k-grid"><button class="k-card" data-go="strike"><span class="k-n">10 ' + T('LƯỢT', 'BALLS') + '</span><b>⚡ ' + T('Thử thách Strike', 'Strike challenge') + '</b><small>' + T('Kỷ lục ', 'Best ') + (P.chal.strike || 0) + '/10 · ⭐ 3/5/8</small></button><button class="k-card" data-go="spare"><span class="k-n">10 ' + T('THẾ KI', 'SETUPS') + '</span><b>🎯 ' + T('Cứu ki lẻ', 'Spare pickup') + '</b><small>' + T('Kỷ lục ', 'Best ') + (P.chal.spare || 0) + '/10 · ⭐ 4/6/8</small></button></div>';
@@ -387,6 +389,7 @@ function menu() {
   $('panel').innerHTML = h;
   $('note').innerHTML = Hub.isTouch ? T('Kéo ngang chọn chỗ đứng · ↶ ↷ chọn xoáy · vuốt lên để ném (vuốt nhanh = mạnh, vuốt cong = móc thêm)', 'Drag sideways to position · ↶ ↷ spin · swipe up to bowl (fast = power, curved = extra hook)') : T('<kbd>←</kbd><kbd>→</kbd> đứng · <kbd>↑</kbd><kbd>↓</kbd> xoáy · <kbd>Space</kbd> ngắm → lực · hoặc vuốt chuột lên', '<kbd>←</kbd><kbd>→</kbd> position · <kbd>↑</kbd><kbd>↓</kbd> spin · <kbd>Space</kbd> aim → power · or swipe up with the mouse');
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;

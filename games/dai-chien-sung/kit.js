@@ -394,6 +394,24 @@ export function ui(root) {
     get open() { return !root.hidden; }
   };
 }
+// ---------- Độ khó chung (w21) – dùng: const DF = difficulty(); U.on('diff', (v) => { DF.set(v); vẽ lại menu }); chèn DF.html() vào menu ----------
+// hp: máu kẻ địch ×, dmg: sát thương lên người chơi ×, spd: tốc độ kẻ địch/đạn ×, n: số lượng ×, vis: tầm nhìn/phát hiện ×, sc: điểm ×, life: mạng ±
+export const DIFF = [
+  { vi: 'Dễ', en: 'Easy', col: '#2f9e6b', hp: 0.7, dmg: 0.6, spd: 0.85, n: 0.75, vis: 0.8, sc: 0.75, life: 1 },
+  { vi: 'Thường', en: 'Normal', col: '#3b7dd8', hp: 1, dmg: 1, spd: 1, n: 1, vis: 1, sc: 1, life: 0 },
+  { vi: 'Khó', en: 'Hard', col: '#e0702a', hp: 1.3, dmg: 1.5, spd: 1.12, n: 1.3, vis: 1.2, sc: 1.5, life: 0 },
+  { vi: 'Ác mộng', en: 'Nightmare', col: '#c8243f', hp: 1.6, dmg: 2, spd: 1.22, n: 1.6, vis: 1.38, sc: 2.2, life: -1 }
+];
+export function difficulty(key = 'diff') {
+  let i = Math.max(0, Math.min(3, Hub.get(key, 1) | 0));
+  const api = {
+    get i() { return i; }, get d() { return DIFF[i]; },
+    set(v) { i = Math.max(0, Math.min(3, v | 0)); Hub.set(key, i); },
+    label: (v = i) => T(DIFF[v].vi, DIFF[v].en),
+    html: (note) => '<div class="u-diff" style="width:100%;max-width:440px;margin:6px auto 0"><div style="font-size:.82rem;font-weight:800;opacity:.7;margin-bottom:5px;text-align:center">' + T('Độ khó', 'Difficulty') + (note ? ' · ' + note : '') + '</div><div style="display:flex;gap:6px">' + DIFF.map((d, k) => '<button class="btn" data-act="diff" data-v="' + k + '" aria-pressed="' + (k === i) + '" style="flex:1 1 0;min-width:0;min-height:44px;padding:0 6px;font-size:.92rem' + (k === i ? ';background:' + d.col + ';box-shadow:0 0 0 2px #fff inset' : '') + '">' + T(d.vi, d.en) + '</button>').join('') + '</div></div>'
+  };
+  return api;
+}
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // Di chuyển hộp va chạm trong lưới ô (platformer). solid(tx,ty) → true nếu ô đặc; oneway(tx,ty) → ô một chiều (chỉ chặn khi rơi xuống).

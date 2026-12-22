@@ -1,5 +1,5 @@
 // Cú Vụt Vàng – đứng sau gôn nhà, chạm đúng chỗ và đúng lúc bóng bay qua vùng đánh để vụt bóng ra khỏi sân.
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, slowmo, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, slowmo, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(600);
 const PITCH = {
@@ -17,7 +17,7 @@ function plan(i) {
   return { types, need: Math.min(10, 3 + Math.floor(i / 3)), outs: 10, speed: 1 + i * 0.012, assist: i < 6, balls: Math.min(0.3, 0.08 + i * 0.008), boss: i % 5 === 4 };
 }
 const BATS = [['Gậy gỗ', 'Wood bat', 1, '#c8955a', 1, 1], ['Gậy tre', 'Bamboo bat', 3, '#a9c46c', 1.06, 1], ['Gậy nhôm', 'Aluminium bat', 5, '#c9d3e0', 1.06, 1.05], ['Gậy đen', 'Black bat', 8, '#2b2b33', 1.1, 1.06], ['Gậy vàng', 'Golden bat', 12, '#ffc83d', 1.14, 1.1]];
-const L = levels(LEVELS, 'derby');
+const L = levels(LEVELS, 'derby'), DF = difficulty();
 const CAR = career({
   missions: [
     { id: 'h', stat: 'hr', n: [5, 10, 18, 30], vi: 'Đánh {n} cú home run', en: 'Hit {n} home runs' },
@@ -41,9 +41,12 @@ function geo() {
 function start(mode, lv = 0) {
   CAR.begin(); P.clear();
   const pl = mode === 'camp' ? plan(lv) : mode === 'duel' ? plan(10) : plan(0);
-  G = { mode, lv, pl, t: 0, intro: 1.4, over: false, outs: 0, hr: 0, score: 0, far: 0, streak: 0, ball: null, state: 'wait', wait: 1.2, swing: 0, flight: null, msg: null, pitches: 0, turn: 0, scores: [0, 0], hrs: [0, 0], swings: 0 };
+  // độ khó (w21): bóng nhanh hơn, cửa sổ vụt & điểm chạm nhỏ hơn, nhiều bóng xấu hơn, không vòng gợi ý ở Khó; Dễ luôn có gợi ý và thêm lượt hỏng
+  const D = mode === 'duel' ? { spd: 1, win: 1, n: 1, life: 0, ramp: 1, sc: 1, xp: 1 } : DF.d, di = mode === 'duel' ? 1 : DF.i;
+  pl.speed *= D.spd; pl.balls = Math.min(0.4, pl.balls * D.n); pl.assist = di === 0 || (di === 1 && pl.assist); if (mode === 'camp') pl.outs = 10 + D.life * 2;
+  G = { mode, lv, pl, t: 0, intro: 1.4, over: false, outs: 0, hr: 0, score: 0, far: 0, streak: 0, D, di, ball: null, state: 'wait', wait: 1.2, swing: 0, flight: null, msg: null, pitches: 0, turn: 0, scores: [0, 0], hrs: [0, 0], swings: 0 };
   if (mode === 'duel') { G.pl.outs = 5; G.round = 0; }
-  if (mode === 'endless') G.pl.outs = 10;
+  if (mode === 'endless') G.pl.outs = 10 + D.life * 2;
   scene = 'play'; res = null; S.nav = false; Hub.started();
 }
 function windup() {
@@ -53,7 +56,7 @@ function windup() {
   // điểm qua vùng đánh (chuẩn hoá 0..1 trong vùng, bóng xấu nằm ngoài)
   let u = rand(0.15, 0.85), v = rand(0.15, 0.85);
   if (ball) { if (Math.random() < 0.5) u = Math.random() < 0.5 ? rand(-0.45, -0.18) : rand(1.18, 1.45); else v = Math.random() < 0.5 ? rand(-0.4, -0.15) : rand(1.15, 1.4); }
-  const spd = (G.mode === 'endless' ? 1 + G.pitches * 0.008 : pl.speed);
+  const spd = (G.mode === 'endless' ? (1 + G.pitches * 0.008 * G.D.ramp) * G.D.spd : pl.speed);
   G.ball = { type, ball, u, v, t: 0, T: P0.t / spd, brx: P0.brx * (Math.random() < 0.5 ? -1 : 1), bry: P0.bry, wob: P0.wob ? rand(0, TAU) : 0, done: false };
   G.state = 'windup'; G.wait = 0.65; G.pitches++;
 }
@@ -76,13 +79,13 @@ function swing(px, py, kbd) {
   const g = geo(), k = b.t / b.T, tErr = (b.t - b.T); // âm = sớm
   const pos = ballPos(b, 1);
   if (kbd) { px = pos.x + rand(-6, 6); py = pos.y + rand(-4, 8); }
-  const br = BATS[bat], R = 26 * br[4] * (g.zw / 160);
+  const br = BATS[bat], R = 26 * br[4] * (g.zw / 160) * Math.sqrt(G.D.win), TW = 0.11 * G.D.win;
   const ds = Math.hypot(px - pos.x, (py - pos.y) * 0.8);
-  if (Math.abs(tErr) > 0.11 || ds > R * 1.25 || k < 0.6) { b.swung = true; return; } // trượt: chờ bóng qua rồi tính
+  if (Math.abs(tErr) > TW || ds > R * 1.25 || k < 0.6) { b.swung = true; return; } // trượt: chờ bóng qua rồi tính
   b.done = true;
-  const q = clamp(1 - ds / (R * 1.25), 0, 1) * clamp(1 - Math.abs(tErr) / 0.11, 0, 1);
+  const q = clamp(1 - ds / (R * 1.25), 0, 1) * clamp(1 - Math.abs(tErr) / TW, 0, 1);
   const sweet = q > 0.72;
-  const dir = clamp(tErr / 0.11, -1, 1) * 52 + rand(-6, 6); // độ; âm = sớm = lệch trái
+  const dir = clamp(tErr / TW, -1, 1) * 52 + rand(-6, 6); // độ; âm = sớm = lệch trái
   const launch = clamp(24 + (py - pos.y) / R * 26 + rand(-4, 4), -10, 60);
   const power = (0.55 + q * 0.55) * br[5] * (b.type === 'heat' ? 1.08 : 1) * (sweet ? 1.06 : 1);
   const af = clamp(Math.sin(2 * Math.max(3, launch) * Math.PI / 180) / Math.sin(Math.PI / 3), 0.05, 1), dist = Math.max(4, 150 * (0.3 + 0.7 * q) * af * power / 1.06 + rand(-4, 4));
@@ -125,16 +128,16 @@ function end() {
   const g0 = G;
   setTimeout(() => {
     if (G !== g0) return;
-    const cl = CAR.end(G.score / 20);
+    if (G.mode !== 'duel') G.score = Math.round(G.score * G.D.sc); const cl = CAR.end(G.score / 20 * G.D.xp);
     if (G.mode === 'camp') {
       const won = G.hr >= G.pl.need, stars = won ? (G.hr >= G.pl.need + 3 ? 3 : G.hr >= G.pl.need + 1 ? 2 : 1) : 0;
-      if (won) { L.set(G.lv, stars, G.score); Hub.unlock('first'); if (G.pl.boss) Hub.unlock('ace'); if (L.get(LEVELS - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
-      res = { won, stars, title: won ? T('Thắng trận!', 'You won!') : T('Hết lượt', 'Out of outs'), sub: T('Trận ', 'Game ') + (G.lv + 1) + ' · ' + G.hr + '/' + G.pl.need + ' home run', score: fmt(G.score), lines: [T('Xa nhất: ', 'Longest: ') + G.far + ' m · ' + T('Lượt vụt: ', 'Swings: ') + G.swings].concat(cl.slice(0, 2)) };
+      if (won) { L.set(G.lv, stars, G.score, G.di); Hub.unlock('first'); if (G.pl.boss) Hub.unlock('ace'); if (L.get(LEVELS - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+      res = { won, stars, title: won ? T('Thắng trận!', 'You won!') : T('Hết lượt', 'Out of outs'), sub: T('Trận ', 'Game ') + (G.lv + 1) + ' · ' + G.hr + '/' + G.pl.need + ' home run', score: fmt(G.score), lines: [DF.line(G.di), T('Xa nhất: ', 'Longest: ') + G.far + ' m · ' + T('Lượt vụt: ', 'Swings: ') + G.swings].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#264653', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#457b9d', icon: icons.retry, def: !won || G.lv >= LEVELS - 1, on: () => start('camp', G.lv) }];
       if (won && G.lv < LEVELS - 1) res.buttons.push({ id: 'r-next', label: T('Trận tiếp', 'Next'), color: '#e76f51', icon: icons.next, def: true, on: () => { sel = G.lv + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else if (G.mode === 'endless') {
       const prev = Hub.best('endless') || 0, rec = G.score > prev; Hub.saveScore(G.score, { mode: 'endless' }); if (G.hr >= 20) Hub.unlock('derby20');
-      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : T('Hết 10 lượt hỏng', 'Ten outs – done'), sub: G.hr + ' home run · ' + T('Kỷ lục: ', 'Best: ') + fmt(Math.max(prev, G.score)), score: fmt(G.score), lines: [T('Xa nhất: ', 'Longest: ') + G.far + ' m'].concat(cl.slice(0, 2)) };
+      res = { won: rec, title: rec ? T('Kỷ lục mới!', 'New record!') : T('Hết lượt hỏng', 'Out of outs'), sub: G.hr + ' home run · ' + T('Kỷ lục: ', 'Best: ') + fmt(Math.max(prev, G.score)), score: fmt(G.score), lines: [T('Xa nhất: ', 'Longest: ') + G.far + ' m'].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#264653', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Chơi lại', 'Play again'), color: '#e76f51', icon: icons.retry, def: true, on: () => start('endless') }];
     } else {
       Hub.unlock('duel'); const w = G.scores[0] === G.scores[1] ? -1 : G.scores[0] > G.scores[1] ? 0 : 1;
@@ -288,7 +291,7 @@ function menu() {
   tabs.forEach(([id, vi, en], k) => S.btn({ id: 't-' + id, x: rx + k * (tw + 6), y, w: tw, h: 40, r: 12, label: T(vi, en), size: 14, color: tab === id ? '#e76f51' : '#264653', on: () => { tab = id; Hub.set('tab', id); } }));
   y += 54; const bottom = S.H - 16;
   if (tab === 'camp') {
-    const pl = plan(sel);
+    const pl = plan(sel); pl.outs = 10 + DF.d.life * 2;
     S.text(T('Trận ', 'Game ') + (sel + 1) + ' / ' + LEVELS + '  ·  ★ ' + L.total() + '/' + LEVELS * 3, rx + col / 2, y + 6, { size: 14, color: '#fff' }); y += 20;
     const avail = bottom - y - 66 - 64 - (wide ? 0 : 150);
     y += levelGrid(S, L, rx, y, col, Math.max(80, avail), sel, (i) => { sel = i; Hub.set('sel', i); }, { cols: 6, rows: 5, boss: (i) => i % 5 === 4, color: '#2a6f97', bossColor: '#e76f51' }) + 6;
@@ -298,15 +301,17 @@ function menu() {
     S.text(nw ? '✦ ' + T('Mới: ', 'New: ') + T(PITCH[nw].vi, PITCH[nw].en) : T('Kiểu ném: ', 'Pitches: ') + pl.types.map((k) => T(PITCH[k].vi, PITCH[k].en).split(' (')[0]).join(', '), rx + col / 2, y + 38, { size: 11.5, color: nw ? '#ffd166' : 'rgba(255,255,255,.7)', maxW: col - 20, weight: 700 });
     y += 64;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#e76f51' });
-    S.btn({ id: 'bat', x: rx, y: bottom - 54, w: col * 0.34, h: 52, r: 16, label: T('Gậy', 'Bat'), sub: T(BATS[bat][0], BATS[bat][1]), color: '#264653', size: 14, on: cycleBat });
-    S.btn({ id: 'go', x: rx + col * 0.34 + 10, y: bottom - 54, w: col * 0.66 - 10, h: 52, r: 16, label: T('Ra sân!', 'Play ball!'), sub: T('Trận ', 'Game ') + (sel + 1), color: '#e76f51', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx + col * 0.28 + 6, bottom - 54, col * 0.26, 52);
+    S.btn({ id: 'bat', x: rx, y: bottom - 54, w: col * 0.28, h: 52, r: 16, label: T('Gậy', 'Bat'), sub: T(BATS[bat][0], BATS[bat][1]), color: '#264653', size: 14, on: cycleBat });
+    S.btn({ id: 'go', x: rx + col * 0.54 + 12, y: bottom - 54, w: col * 0.46 - 12, h: 52, r: 16, label: T('Ra sân!', 'Play ball!'), sub: T('Trận ', 'Game ') + (sel + 1), color: '#e76f51', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else if (tab === 'endless') {
     S.panel(rx, y, col, 120, { fill: 'rgba(8,20,40,.85)' });
     S.text(T('Đánh home run tới khi hỏng 10 lượt.', 'Hit homers until you make 10 outs.'), rx + col / 2, y + 24, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Liên tiếp càng nhiều, điểm càng cao!', 'Streaks multiply your score!'), rx + col / 2, y + 44, { size: 12.5, color: '#fff', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0), rx + col / 2, y + 84, { size: 19, color: '#ffd166' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#e76f51' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Bắt đầu Derby', 'Start Derby'), color: '#e76f51', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Bắt đầu Derby', 'Start Derby'), color: '#e76f51', def: true, icon: icons.play, on: () => start('endless') });
   } else {
     S.panel(rx, y, col, 150, { fill: 'rgba(8,20,40,.85)' });
     [T('Hai người thay phiên đánh,', 'Two batters take turns,'), T('mỗi lượt 5 lần hỏng, 2 hiệp.', '5 outs per turn, 2 rounds.'), T('Tổng mét home run cao hơn', 'Most home run metres'), T('là người chiến thắng!', 'wins the derby!')].forEach((l, k) => S.text(l, rx + col / 2, y + 28 + k * 30, { size: 14, color: k >= 2 ? '#ffd166' : '#fff', maxW: col - 20, weight: 700 }));
@@ -324,3 +329,4 @@ Hub.on('restart', () => (G ? start(G.mode, G.lv) : start(tab, sel)));
 Hub.onBack(() => { if (scene === 'result') { toMenu(); return true; } });
 run(S, update, render);
 window.__t = { get scene() { return scene; }, get G() { return G; }, start, swing, toMenu, L, ballPos };
+if (window.__t) window.__t.DF = DF;

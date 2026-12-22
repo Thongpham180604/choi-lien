@@ -1,5 +1,5 @@
 // Kem Xoắn Bông – giữ để rót kem tươi, kéo cốc lên xuống giữ khoảng cách vòi cho vòng kem tròn đẹp; đổi vị, thêm topping, phục vụ khách. Chế độ Tháp kem vô tận.
-import { Hub, T, app, snd, store, particles, rr, txt, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, coin, fmt } from './kit.js';
+import { Hub, T, app, snd, store, particles, rr, txt, pill, IC, star, clamp, lerp, shade, easeOut, easeBack, coin, fmt, difficulty } from './kit.js';
 import { FLAVORS, TOPS, CONT, LEVELS, PER, makeOrder, score, levelStars, GAP, dropQ, rng } from './cream.js';
 
 const P = store('v1', { lv: 1, stars: {}, coins: 0, upg: { slow: 0, steady: 0, tip: 0 }, tower: 0, served: 0 });
@@ -10,6 +10,7 @@ const UPG = [
 ];
 const fx = particles();
 const DW = 360, DH = 600, NX = 180, NY = 150, R0 = 62, TH = 17;
+const DF = difficulty(); // w21: độ khó – dung sai khoảng hở vòi, tốc độ xoay đế
 let S, scene = 'title', mode = 'play', lvl = 1, oi = 0, order = null, results = [], phase = 'pour', cur = null, sum = null, card = null;
 const fl = (id) => FLAVORS.find((f) => f.id === id) || FLAVORS[0];
 const nm = (o) => (Hub.lang() === 'en' ? o.en : o.vi);
@@ -19,7 +20,7 @@ const lvOpen = () => (mode === 'tower' ? 24 : lvl);
 function newCup(cont) {
   return { segs: [], pa: 0, phi: 0, cone: 330, pouring: false, flavor: cur ? cur.flavor : 'van', cont: cont || 'cone', tops: [], spr: [], tilt: 0, fallen: false, rings: [], miss: 0, keyY: 0, done: false, servedT: 0, flow: 0 };
 }
-const omega = () => (Math.PI * 2) / (1.7 * (1 + 0.15 * P.upg.slow));
+const omega = () => (Math.PI * 2) / (1.7 * (1 + 0.15 * P.upg.slow) / Math.sqrt(DF.d.n));
 function ringR(k) { if (mode === 'tower') return Math.max(24, R0 * 0.8 * Math.pow(0.975, k)); const N = Math.max(order.tiers, 1); return Math.max(14, R0 * (1 - 0.72 * Math.min(k, N) / N)); }
 function topH() { const k = cur.pa / (Math.PI * 2); return TH * k + 10; }
 function gap() { return cur.cone - topH() - NY - 12; }
@@ -31,7 +32,7 @@ function pourStep(dt) {
   // tạo giọt kem theo góc
   const step = 0.16; let a0 = Math.ceil(before / step) * step;
   for (let a = a0; a < c.pa; a += step) {
-    const g = gap(), q = dropQ(g, P.upg.steady); const kk = Math.floor(a / (Math.PI * 2)), fr = a / (Math.PI * 2) - kk;
+    const g0 = gap(), g = g0 > GAP.lo ? GAP.lo + (g0 - GAP.lo) / DF.d.tol : g0, q = dropQ(g, P.upg.steady); /* w21: dải khoảng hở đẹp rộng/hẹp theo độ khó */ const kk = Math.floor(a / (Math.PI * 2)), fr = a / (Math.PI * 2) - kk;
     if (g > GAP.max) { c.miss++; fx.burst(S.W / 2, S.H * 0.9, [fl(c.flavor).c], 3, 120, { g: 400, life: 0.5 }); addRingQ(kk, 0, c.flavor); continue; }
     let r = ringR(kk + fr), s = 12.5 - Math.min(kk, 8) * 0.45, dx = 0, dy = 0;
     if (g < GAP.lo) { const sq = (GAP.lo - Math.max(-10, g)) / GAP.lo; s *= 1 + sq * 0.45; r += sq * 9; }
@@ -242,6 +243,7 @@ function titleScreen(ctx, W, H) {
   const tx = land ? W * 0.72 : W / 2; ctx.save(); ctx.shadowColor = '#fff'; ctx.shadowBlur = 14; txt(ctx, T('Kem Xoắn Bông', 'Swirly Scoops'), tx, (land ? H * 0.2 : 50) + sa.t, Math.min(42, (land ? W * 0.45 : W) * 0.1), '#c0306a', 'center', 900); ctx.restore();
   txt(ctx, T('Rót kem tươi xoắn thật đều – khách nào cũng mê', 'Pour the perfect soft-serve swirl'), tx, (land ? H * 0.2 + 34 : 86) + sa.t, 13, '#8a4a6a', 'center', 700, W - 30);
   const bw = Math.min(280, (land ? W * 0.4 : W) - 48), bx = tx - bw / 2; let y = land ? H * 0.36 : H * 0.66;
+  DF.row(S, bx, y - 50, bw, 38);
   if (S.button('play', bx, y, bw, 58, pill(T('Mở tiệm · ngày ', 'Open shop · day ') + P.lv, { color: '#e0306a', size: 18, icon: IC.play }))) { mode = 'play'; scene = 'levels'; }
   y += 68; if (S.button('tower', bx, y, bw, 52, pill(T('Tháp kem', 'Ice-cream tower') + (P.tower ? ' · ' + P.tower : ''), { color: '#8e5bd6', size: 16 }))) startTower();
   y += 64; txt(ctx, '★ ' + Object.values(P.stars).reduce((a, b) => a + b, 0) + ' · ' + T('Đã phục vụ ', 'Served ') + P.served, tx, y, 14, '#8a4a6a', 'center', 800);

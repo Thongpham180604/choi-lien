@@ -1,5 +1,6 @@
 // Giếng Sâu Vô Tận – lao xuống giếng sâu với đôi giày súng: bắn xuống để hãm rơi, giẫm quái, gom ngọc, chọn nâng cấp, hạ 4 trùm.
-import { Hub, T, $, clamp, lerp, rand, irand, pick, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, shade, ui as mkUI, esc, fmt, moveBox, rng } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, irand, pick, store, stage, keyboard, gamepads, touchPad, snd, music, fx, txt, rr, glow, bar, shade, ui as mkUI, esc, fmt, moveBox, rng, difficulty } from './kit.js';
+const DF = difficulty(); // w21: độ khó – máu quái, máu người lặn (thử thách ngày luôn ở mức Thường)
 import { TS, COLS, ZONES, PER_ZONE, E, WALL, BLOCK, HARD, PLAT, levelParams, generate } from './gen.js';
 
 const S = stage({ minW: 320, minH: 400 });
@@ -55,7 +56,7 @@ let mode = 'menu', R = null, L = null, tAll = 0, camY = 0;
 // ---------- ván chơi ----------
 function newRun(daily) {
   const st = STYLES.find((s) => s.id === D.style) || STYLES[0];
-  R = { daily: !!daily, seed: daily ? (Hub.daily.seed >>> 0) : (Math.random() * 1e9) | 0, idx: 0, gems: 0, kills: 0, ups: {}, maxHp: 4 + st.hp, hp: 4 + st.hp, ammoX: st.ammo, gun: 'std', style: st, gemAcc: 0, bestCombo: 0, t: 0 };
+  R = { daily: !!daily, seed: daily ? (Hub.daily.seed >>> 0) : (Math.random() * 1e9) | 0, idx: 0, gems: 0, kills: 0, ups: {}, maxHp: Math.max(1, 4 + st.hp + (daily ? 0 : DF.d.life)), hp: Math.max(1, 4 + st.hp + (daily ? 0 : DF.d.life)), dk: daily ? 1 : DF.d.hp, ammoX: st.ammo, gun: 'std', style: st, gemAcc: 0, bestCombo: 0, t: 0 };
   D.runs++; sv.save();
   startLevel();
 }
@@ -82,7 +83,7 @@ const maxAmmo = () => Math.max(2, GUNS[R.gun].ammo + R.ammoX + up('ammo') * 2);
 const at = (tx, ty) => (tx < 0 || tx >= COLS ? WALL : ty < 0 ? E : ty >= L.H ? WALL : L.g[ty * COLS + tx]);
 const solid = (tx, ty) => { const v = at(tx, ty); return v === WALL || v === BLOCK || v === HARD; };
 const oneway = (tx, ty) => at(tx, ty) === PLAT;
-function spawn(k, x, y) { const d = EN[k], hk = 1 + Math.floor(R.idx / 3) * 0.35; const e = { k, x: x - d.w / 2, y: y - d.h, w: d.w, h: d.h, hp: d.hp * hk, red: d.red, sc: d.sc, vx: k === 'snail' || k === 'spiky' || k === 'turtle' ? (Math.random() < 0.5 ? -1 : 1) * 22 : 0, vy: 0, t: rand(0, 4), cd: rand(1, 3), hf: 0, awake: k !== 'bat', onG: false }; L.en.push(e); return e; }
+function spawn(k, x, y) { const d = EN[k], hk = (1 + Math.floor(R.idx / 3) * 0.35) * (R.dk || 1); const e = { k, x: x - d.w / 2, y: y - d.h, w: d.w, h: d.h, hp: d.hp * hk, red: d.red, sc: d.sc, vx: k === 'snail' || k === 'spiky' || k === 'turtle' ? (Math.random() < 0.5 ? -1 : 1) * 22 : 0, vy: 0, t: rand(0, 4), cd: rand(1, 3), hf: 0, awake: k !== 'bat', onG: false }; L.en.push(e); return e; }
 
 // ---------- điều khiển ----------
 function input() {
@@ -514,7 +515,7 @@ function showTitle() {
   const st = STYLES.find((s) => s.id === D.style) || STYLES[0];
   U.show(`<div class="sp"></div><h1 class="u-logo">${T('Giếng Sâu Vô Tận', 'Endless Well')}<small>${T('Lao xuống · Bắn xuống · Đừng ngừng rơi', 'Dive · Shoot down · Keep falling')}</small></h1>
     <div class="u-stats"><div><b>${fmt(D.best)}</b><small>${T('Kỷ lục', 'Best')}</small></div><div><b>${D.deepest}/12</b><small>${T('Tầng sâu nhất', 'Deepest')}</small></div><div><b>💎 ${D.bank}</b><small>${T('Kho ngọc', 'Bank')}</small></div></div>
-    <div class="u-col"><button class="btn pri" data-act="run" data-focus>▼ ${T('Lao xuống', 'Dive')} · ${esc(T(st.n, st.e))}</button><button class="btn gold" data-act="daily">📅 ${T('Thử thách ngày', 'Daily dive')}</button><button class="btn" data-act="styles">🎨 ${T('Phong cách', 'Styles')}</button></div>
+    ${DF.html(T('lặn thường', 'normal dives'))}<div class="u-col"><button class="btn pri" data-act="run" data-focus>▼ ${T('Lao xuống', 'Dive')} · ${esc(T(st.n, st.e))}</button><button class="btn gold" data-act="daily">📅 ${T('Thử thách ngày', 'Daily dive')}</button><button class="btn" data-act="styles">🎨 ${T('Phong cách', 'Styles')}</button></div>
     <p class="u-keys">${Hub.isTouch ? T('◀ ▶ di chuyển · NHẢY trên mặt đất, chạm lại trên không để bắn xuống · giẫm lên quái (trừ quái đỏ) để nạp đạn', '◀ ▶ move · JUMP on the ground, tap again mid-air to shoot down · stomp foes (not red ones) to reload') : T('<kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> di chuyển · <kbd>Space</kbd> nhảy, nhấn lại trên không để bắn xuống · giẫm quái (trừ quái đỏ) để nạp đạn', '<kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> move · <kbd>Space</kbd> jump, press again mid-air to shoot down · stomp foes (not red ones) to reload')}</p><div class="sp"></div>`);
 }
 function showStyles() {
@@ -523,7 +524,7 @@ function showStyles() {
     <div class="u-cards">${STYLES.map((s) => { const own = D.styles.includes(s.id), on = D.style === s.id; return `<div class="card"><h4><span class="sw" style="background:${s.col}"></span>${esc(T(s.n, s.e))}</h4><p>${esc(T(s.d, s.de))}</p><button class="btn sm${on ? '' : own ? ' pri' : ' gold'}" data-act="style" data-v="${s.id}" ${on ? 'disabled' : ''}>${on ? T('Đang dùng', 'Equipped') : own ? T('Chọn', 'Equip') : '💎 ' + s.cost}</button></div>`; }).join('')}</div>`);
 }
 U.on('style', (id) => { const s = STYLES.find((x) => x.id === id); if (!D.styles.includes(id)) { if (D.bank < s.cost) { snd.hurt(); Hub.toast(T('Chưa đủ ngọc', 'Not enough gems')); return; } D.bank -= s.cost; D.styles.push(id); if (D.styles.length >= STYLES.length) Hub.unlock('styles'); snd.power(); } D.style = id; sv.save(); showStyles(); });
-U.on('run', () => newRun(false)); U.on('daily', () => newRun(true)); U.on('styles', showStyles); U.on('home', showTitle);
+U.on('run', () => newRun(false)); U.on('diff', (v) => { DF.set(+v); showTitle(); }); U.on('daily', () => newRun(true)); U.on('styles', showStyles); U.on('home', showTitle);
 Hub.on('restart', () => newRun(R ? R.daily : false));
 Hub.onBack(() => { if (mode === 'menu' && U.open && !U.root.querySelector('.u-logo')) { if (L && U.root.querySelector('[data-act=sleave]')) { U.root.querySelector('[data-act=sleave]').click(); return true; } if (!R) { showTitle(); return true; } } return undefined; });
 Hub.loop(update, render, 120).start();

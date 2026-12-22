@@ -1,5 +1,5 @@
 // Kiếm Sĩ Đỡ Tên – đứng giữa sân, chém về hướng mũi tên đúng lúc nó chạm vòng kiếm. Đỡ Hoàn hảo sẽ bật tên ngược về hạ cung thủ.
-import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, slowmo, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade } from './ak.js';
+import { Hub, T, stage, run, particles, sfx, tone, noise, shake, hitstop, flash, slowmo, ease, clamp, lerp, rand, pick, TAU, fmt, star, career, levels, levelGrid, resultCard, icons, shade, difficulty } from './ak.js';
 
 const S = stage({ base: 420 }), ctx = S.ctx, P = particles(700);
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // lên, phải, xuống, trái
@@ -28,6 +28,7 @@ let blade = Hub.get('blade', 0); if (!BLADES[blade] || !CAR.has(BLADES[blade][2]
 let scene = 'menu', tab = Hub.get('tab', 'camp'), sel = Math.min(Hub.get('sel', 0), L.reach()), G = null, res = null, resT = 0;
 const leaves = []; for (let i = 0; i < 18; i++) leaves.push({ x: Math.random(), y: Math.random(), r: Math.random() * TAU, s: rand(0.6, 1.2), v: rand(0.02, 0.05) });
 
+const DF = difficulty();
 function plan(s) {
   const boss = s % 5 === 4, nA = boss ? 1 : Math.min(4, 1 + Math.floor((s + 1) / 3));
   const types = Object.keys(TYPES).filter((k) => TYPES[k].from <= s);
@@ -40,8 +41,10 @@ function geo() {
 }
 function start(mode, s = 0) {
   CAR.begin(); P.clear();
-  const pl = mode === 'camp' ? plan(s) : { boss: false, nA: 2, hp: 2, tf: 1.4, draw: 0.6, types: ['arrow'], rate: 1 };
-  G = { mode, s, pl, t: 0, intro: 1.3, over: false, hp: 5, maxHp: 5, arrows: [], archers: [], swing: { dir: 0, t: 0, ok: 0 }, stun: 0, focus: 0, slow: 0, combo: 0, best: 0, score: 0, perfect: 0, good: 0, kills: 0, hurt: 0, lvl: 0 };
+  const D = DF.d, pl = Object.assign({}, mode === 'camp' ? plan(s) : { boss: false, nA: 2, hp: 2, tf: 1.4, draw: 0.6, types: ['arrow'], rate: 1 });
+  // độ khó (w21): tên bay nhanh hơn, cung thủ giương nhanh & bắn dày hơn, vòng đỡ hẹp hơn, ít máu hơn
+  pl.tf /= D.spd; pl.draw /= D.spd; pl.rate *= D.n; if (DF.i >= 2 && mode === 'camp' && !pl.boss) pl.hp += 1;
+  G = { mode, s, pl, t: 0, intro: 1.3, over: false, hp: 5 + D.life * 2, maxHp: 5 + D.life * 2, D, di: DF.i, arrows: [], archers: [], swing: { dir: 0, t: 0, ok: 0 }, stun: 0, focus: 0, slow: 0, combo: 0, best: 0, score: 0, perfect: 0, good: 0, kills: 0, hurt: 0, lvl: 0 };
   const dirs = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
   if (pl.boss) G.archers.push(newArcher(dirs[0], pl.hp, true));
   else for (let i = 0; i < pl.nA; i++) G.archers.push(newArcher(dirs[i], pl.hp, false));
@@ -52,7 +55,7 @@ function arrivals() { const g = geo(); return G.arrows.filter((a) => !a.back && 
 function fire(ar) {
   const g = geo(), D = g.dist[ar.dir], pl = G.pl;
   const type = ar.boss ? pick(pl.types.concat(['double', 'dart'])) : pick(pl.types);
-  const tf = pl.tf * (type === 'dart' ? 0.62 : type === 'heavy' ? 1.15 : 1) * (G.mode === 'endless' ? Math.max(0.55, 1 - G.lvl * 0.03) : 1);
+  const tf = pl.tf * (type === 'dart' ? 0.62 : type === 'heavy' ? 1.15 : 1) * (G.mode === 'endless' ? Math.max(0.55 / G.D.spd, 1 - G.lvl * 0.03 * G.D.ramp) : 1);
   const mk = (delay) => ({ dir: ar.dir, d: D - 18, v: (D - 18 - g.R) / tf, type, delay, t: 0, feintT: type === 'feint' ? 0.55 : 0, back: false, gone: 0, src: ar });
   G.arrows.push(mk(0)); if (type === 'double') G.arrows.push(mk(0.24));
   sfx.whoosh(type === 'dart' ? 1.6 : 1); tone(type === 'heavy' ? 160 : 420, 0.08, 'triangle', 0.08, type === 'heavy' ? 90 : 300);
@@ -66,7 +69,7 @@ function parry(dir) {
   G.swing = { dir, t: 1, ok: 0 };
   let best = null, be = 9;
   for (const a of G.arrows) { if (a.dir !== dir || a.back || a.gone || a.delay > 0) continue; const e = eta(a); if (Math.abs(e) < Math.abs(be)) { be = e; best = a; } }
-  const win = 0.13 * (G.slow > 0 ? 1.6 : 1), pw = 0.05 * (G.slow > 0 ? 1.6 : 1);
+  const win = 0.13 * G.D.win * (G.slow > 0 ? 1.6 : 1), pw = 0.05 * Math.sqrt(G.D.win) * (G.slow > 0 ? 1.6 : 1);
   if (!best || Math.abs(be) > win) { G.stun = 0.24; sfx.whoosh(1.4); G.combo = Math.max(0, G.combo); return; }
   const [dx, dy] = DIRS[dir], px = g.cx + dx * g.R, py = g.cy + dy * g.R, perfect = Math.abs(be) <= pw;
   G.swing.ok = perfect ? 2 : 1; G.combo++; G.best = Math.max(G.best, G.combo); CAR.max('combo', G.combo);
@@ -112,12 +115,12 @@ function end(won) {
   const g0 = G;
   setTimeout(() => {
     if (G !== g0) return;
-    const lost = G.maxHp - Math.max(0, G.hp), cl = CAR.end(G.score / 25);
+    G.score = Math.round(G.score * G.D.sc); const lost = G.maxHp - Math.max(0, G.hp), cl = CAR.end(G.score / 25 * G.D.xp);
     if (G.mode === 'camp') {
       const stars = won ? (lost === 0 ? 3 : lost <= 2 ? 2 : 1) : 0;
-      if (won) { L.set(G.s, stars, G.score); Hub.unlock('first'); if (G.pl.boss) Hub.unlock('boss'); if (stars === 3 && G.s >= 9) Hub.unlock('untouched'); if (L.get(STAGES - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
+      if (won) { L.set(G.s, stars, G.score, G.di); Hub.unlock('first'); if (G.pl.boss) Hub.unlock('boss'); if (stars === 3 && G.s >= 9) Hub.unlock('untouched'); if (L.get(STAGES - 1) > 0) Hub.unlock('all'); Hub.saveScore(L.total(), { mode: 'camp' }); }
       if (G.best >= 50) Hub.unlock('combo50');
-      res = { won, stars, title: won ? T('Thắng trận!', 'Victory!') : T('Gục ngã…', 'Defeated…'), sub: T('Ải ', 'Stage ') + (G.s + 1) + (G.pl.boss ? ' · ' + T('Trùm', 'Boss') : ''), score: fmt(G.score), lines: [T('Hoàn hảo: ', 'Perfect: ') + G.perfect + ' · ' + T('Đỡ: ', 'Blocks: ') + G.good + ' · ' + T('Chuỗi: ', 'Streak: ') + G.best].concat(cl.slice(0, 2)) };
+      res = { won, stars, title: won ? T('Thắng trận!', 'Victory!') : T('Gục ngã…', 'Defeated…'), sub: T('Ải ', 'Stage ') + (G.s + 1) + (G.pl.boss ? ' · ' + T('Trùm', 'Boss') : ''), score: fmt(G.score), lines: [DF.line(G.di), T('Hoàn hảo: ', 'Perfect: ') + G.perfect + ' · ' + T('Đỡ: ', 'Blocks: ') + G.good + ' · ' + T('Chuỗi: ', 'Streak: ') + G.best].concat(cl.slice(0, 2)) };
       res.buttons = [{ id: 'r-menu', label: 'Menu', color: '#2d3a3a', icon: icons.home, on: toMenu }, { id: 'r-retry', label: T('Lại', 'Retry'), color: '#3d5a80', icon: icons.retry, def: !won || G.s >= STAGES - 1, on: () => start('camp', G.s) }];
       if (won && G.s < STAGES - 1) res.buttons.push({ id: 'r-next', label: T('Ải tiếp', 'Next'), color: '#c0392b', icon: icons.next, def: true, on: () => { sel = G.s + 1; Hub.set('sel', sel); start('camp', sel); } });
     } else {
@@ -304,15 +307,17 @@ function menu() {
     S.text(nw ? '✦ ' + T('Mới: ', 'New: ') + T(TYPES[nw].vi, TYPES[nw].en) : T('Đòn: ', 'Attacks: ') + pl.types.map((k) => T(TYPES[k].vi, TYPES[k].en).split(' (')[0]).join(', '), rx + col / 2, y + 42, { size: 11.5, color: nw ? '#ffd45c' : 'rgba(255,255,255,.7)', maxW: col - 20, weight: 700 });
     y += 70;
     if (!wide) CAR.draw(S, rx, y, col, { acc: '#c0392b' });
-    S.btn({ id: 'blade', x: rx, y: bottom - 54, w: col * 0.34, h: 52, r: 16, label: T('Kiếm', 'Blade'), sub: T(BLADES[blade][3], BLADES[blade][4]), color: '#2d3a3a', size: 14, on: cycleBlade });
-    S.btn({ id: 'go', x: rx + col * 0.34 + 10, y: bottom - 54, w: col * 0.66 - 10, h: 52, r: 16, label: T('Xuất kiếm!', 'Draw!'), sub: T('Ải ', 'Stage ') + (sel + 1), color: '#c0392b', def: true, icon: icons.play, on: () => start('camp', sel) });
+    DF.btn(S, rx + col * 0.28 + 6, bottom - 54, col * 0.26, 52);
+    S.btn({ id: 'blade', x: rx, y: bottom - 54, w: col * 0.28, h: 52, r: 16, label: T('Kiếm', 'Blade'), sub: T(BLADES[blade][3], BLADES[blade][4]), color: '#2d3a3a', size: 14, on: cycleBlade });
+    S.btn({ id: 'go', x: rx + col * 0.54 + 12, y: bottom - 54, w: col * 0.46 - 12, h: 52, r: 16, label: T('Xuất kiếm!', 'Draw!'), sub: T('Ải ', 'Stage ') + (sel + 1), color: '#c0392b', def: true, icon: icons.play, on: () => start('camp', sel) });
   } else {
     S.panel(rx, y, col, 120, { fill: 'rgba(12,18,16,.8)' });
     S.text(T('Cung thủ kéo đến không ngừng, ngày càng', 'Archers keep coming, faster and with'), rx + col / 2, y + 24, { size: 12.5, color: '#f4e4c1', maxW: col - 20, weight: 700 });
     S.text(T('nhanh và nhiều đòn lạ. Trụ được bao lâu?', 'trickier attacks. How long can you last?'), rx + col / 2, y + 44, { size: 12.5, color: '#f4e4c1', maxW: col - 20, weight: 700 });
     S.text(T('Kỷ lục: ', 'Best: ') + fmt(Hub.best('endless') || 0), rx + col / 2, y + 84, { size: 19, color: '#ffd45c' });
     if (!wide) CAR.draw(S, rx, y + 134, col, { acc: '#c0392b' });
-    S.btn({ id: 'go', x: rx, y: bottom - 54, w: col, h: 52, r: 16, label: T('Vào trận!', 'Fight!'), color: '#c0392b', def: true, icon: icons.play, on: () => start('endless') });
+    DF.btn(S, rx, bottom - 54, col * 0.36, 52);
+    S.btn({ id: 'go', x: rx + col * 0.36 + 10, y: bottom - 54, w: col * 0.64 - 10, h: 52, r: 16, label: T('Vào trận!', 'Fight!'), color: '#c0392b', def: true, icon: icons.play, on: () => start('endless') });
   }
   if (wide) CAR.draw(S, lx, S.H - 152, col, { acc: '#c0392b' });
 }
@@ -354,3 +359,4 @@ window.__t = {
   get scene() { return scene; }, get G() { return G; }, start, parry, useFocus, toMenu, L,
   auto() { if (!G) return; for (const a of G.arrows) if (!a.back && !a.gone && a.delay <= 0 && Math.abs(eta(a)) < 0.03) parry(a.dir); }
 };
+if (window.__t) window.__t.DF = DF;

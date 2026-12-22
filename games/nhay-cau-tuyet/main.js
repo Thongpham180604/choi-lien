@@ -1,5 +1,5 @@
 // Nhảy Cầu Tuyết – giữ để cúi người lao xuống, thả đúng mép bục để bật, giữ góc bay, tiếp đất kiểu telemark. Thi đấu 4 cầu, World Cup, luyện tập, 2 người.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { GRAV, TABLE_A, HILLS, makeHill, hillAt, flyStep, launch, distPts, stylePts, roundD } from './logic.js';
 
 const ST = makeStage($('cv'));
@@ -7,6 +7,8 @@ const FX = makeFx();
 const P = store('prog', { coins: 0, medal: {}, rec: {}, eq: {}, hill: 0, tab: 'comp', wc: 0, suit: 0 });
 const HL = HILLS.map((h) => { const H = makeHill(h); H.inrun = buildInrun(H); return H; });
 const SUITS = [['#e6262e', '#ffffff'], ['#2a7de0', '#ffd23f'], ['#1fae6a', '#ffffff'], ['#ff8a1f', '#20242e'], ['#7a3cff', '#7dffef']];
+// w21: độ khó – đối thủ mạnh/yếu hơn (Ác mộng: cả 9 người đều nhảy gần mức tối đa)
+const DF = difficulty();
 const AIN = [['Lars', 0.92], ['Kenji', 0.88], ['Anja', 0.85], ['Tomas', 0.8], ['Mika', 0.76], ['Pavel', 0.7], ['Ida', 0.66], ['Rune', 0.6], ['Noa', 0.52]];
 const EQ = [
   { id: 'suit', name: 'Bộ đồ bay', name_en: 'Flight suit', d: '+lực nâng khi bay', d_en: '+lift in flight', base: 300 },
@@ -44,7 +46,7 @@ function startComp(kind, hi) {
   closeResult();
   const humans = kind === 'duo' ? [T('Người 1', 'Player 1'), T('Người 2', 'Player 2')] : [T('Bạn', 'You')];
   const field = humans.map((n, i) => ({ name: n, human: true, i, pts: 0, jumps: [] }));
-  if (kind === 'comp' || kind === 'wc') AIN.forEach(([n, sk]) => field.push({ name: n, human: false, sk: sk + (kind === 'wc' ? 0.04 : 0) + hi * 0.01, pts: 0, jumps: [] }));
+  if (kind === 'comp' || kind === 'wc') AIN.forEach(([n, sk]) => field.push({ name: n, human: false, sk: Math.min(1.02, (sk + (kind === 'wc' ? 0.04 : 0) + hi * 0.01) * (1 + (DF.d.ai - 1) * 0.55)), pts: 0, jumps: [] }));
   comp = { kind, hills: kind === 'wc' ? [0, 1, 2, 3] : [hi], hIdx: 0, round: 0, rounds: kind === 'wc' ? 1 : kind === 'train' ? Infinity : 2, field, turn: 0, over: false, best: 0, falls: 0 };
   mode = 'play'; Hub.idle = false; show(null); $('back').hidden = false;
   nextJump();
@@ -181,7 +183,7 @@ async function afterJump(j) {
   let coins = [0, 600, 400, 250][medal] || 80;
   if (c.kind === 'comp' && medal) { const old = P.medal[H.id] || 9; if (rk < old) P.medal[H.id] = rk; if (rk === 1) ach('gold'); if (HL.every((h) => P.medal[h.id] === 1)) ach('allgold'); }
   if (c.kind === 'wc') { coins *= 2; if (rk === 1) { ach('wc'); P.wc = (P.wc || 0) + 1; } }
-  P.coins += coins; P.save();
+  coins = Math.round(coins * DF.d.sc); P.coins += coins; P.save();
   const res = await result({ kicker: c.kind === 'wc' ? 'World Cup' : T(H.name, H.name_en), title: medal ? [T('HUY CHƯƠNG VÀNG!', 'GOLD MEDAL!'), T('Huy chương bạc!', 'Silver medal!'), T('Huy chương đồng!', 'Bronze medal!')][medal - 1] : T('Hạng ', 'Place ') + rk, stars: medal ? 4 - medal : 0, rows: board, coins, win: medal > 0, buttons: c.kind === 'comp' && medal && P.hill < HL.length - 1 && unlocked(P.hill + 1) ? [{ id: 'next', label: T('Cầu tiếp ▶', 'Next hill ▶'), primary: true }, { id: 'again', label: T('Thi lại', 'Compete again') }, { id: 'menu', label: 'Menu' }] : [{ id: 'again', label: T('Thi lại', 'Compete again'), primary: true }, { id: 'menu', label: 'Menu' }] });
   if (res === 'next') { P.hill++; P.save(); return startComp('comp', P.hill); }
   return res === 'again' ? startComp(c.kind, P.hill) : toMenu();
@@ -381,12 +383,14 @@ function menu() {
   } else {
     h += '<div class="k-grid">' + HL.map((H, i) => { const lock = !unlocked(i); return '<button class="k-card" data-hill="' + i + '" aria-pressed="' + (i === P.hill) + '"' + (lock ? ' disabled' : '') + ' style="background:linear-gradient(160deg,' + (H.night ? '#1a2a5a' : '#4a7bd5') + '99,#ffffff22)"><span class="k-n">K' + H.K + ' · HS' + H.HS + '</span><b>' + esc(T(H.name, H.name_en)) + '</b><small>' + (lock ? '🔒 ' + T('cần huy chương cầu trước', 'medal on previous hill') : T('Kỷ lục ', 'Record ') + (P.rec[H.id] ? P.rec[H.id].toFixed(1) + ' m' : '–') + ' ' + (['', '🥇', '🥈', '🥉'][P.medal[H.id] || 0])) + '</small></button>'; }).join('') + '</div>';
     h += '<p class="k-note" style="margin-top:8px">' + (P.tab === 'comp' ? T('2 vòng nhảy với 9 đối thủ – top 3 nhận huy chương và mở cầu tiếp theo.', '2 rounds against 9 rivals – top 3 win a medal and unlock the next hill.') : P.tab === 'duo' ? T('Hai người thay phiên, 2 vòng mỗi người – tổng điểm cao hơn thắng.', 'Take turns, 2 rounds each – higher total wins.') : T('Nhảy thoải mái, săn kỷ lục cầu.', 'Jump freely and chase hill records.')) + '</p>';
+    if (P.tab !== 'train') h += DF.html(T('9 đối thủ', '9 rivals'));
     h += '<div class="k-row k-gorow"><button class="k-go" data-go="' + P.tab + '">' + T('▶ NHẢY', '▶ JUMP') + '</button></div>';
   }
   $('panel').innerHTML = h;
   $('note').innerHTML = Hub.isTouch ? T('Giữ màn hình để cúi lao xuống · THẢ ở mép bục để bật · chạm nhịp nhàng khi bay · nút TELEMARK ngay trước khi chạm tuyết', 'Hold the screen to tuck · RELEASE at the edge · tap rhythmically in flight · TELEMARK just before touchdown')
     : T('Giữ <kbd>Space</kbd> để cúi lao · thả ở mép bục · khi bay giữ/thả <kbd>Space</kbd> giữ góc · <kbd>↑</kbd>/<kbd>Enter</kbd> telemark', 'Hold <kbd>Space</kbd> to tuck · release at the edge · in flight hold/release <kbd>Space</kbd> to keep the angle · <kbd>↑</kbd>/<kbd>Enter</kbd> telemark');
 }
+DF.bind($('panel'), () => menu());
 $('tabs').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; sfx.click(); P.tab = b.dataset.tab; P.save(); menu(); };
 $('panel').onclick = (e) => {
   const t = e.target.closest('button'); if (!t || t.disabled) return; sfx.click(); const d = t.dataset;
