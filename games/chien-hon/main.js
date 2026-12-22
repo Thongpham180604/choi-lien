@@ -16,6 +16,8 @@ import * as XP from './exp.js'; // Viễn Chinh
 import { drop as gearDrop, SETS as GSETS } from './gear.js'; // trang bị rơi
 import { closeOv as gearClose } from './gearui.js';
 import { UI, drawFoot, drawTouchGlyph, mvName } from './ui.js';
+import { Online } from './online.js'; // chơi online 1–1 (mỗi người một máy)
+import { decay as netDecay } from './netsync.js';
 import { iconCanvas, iconOfSkill, deEmoji, svgIcon, drawIcon } from './icons.js';
 // Phiêu lưu (adv.js + advart.js ~130 KB) và Hướng dẫn (~32 KB) không cần cho menu → nạp sau (import động), tải sẵn lúc rảnh sau khi menu hiện
 // → trang chủ phải tải/biên dịch ít mã hơn trước khi bấm được. Chạy offline bình thường: service worker đã lưu mọi file của game.
@@ -79,6 +81,8 @@ let snapCam = false;
 const ORI = window.ChOrient || { rot: false, toLocal: (x, y) => [x, y], rect: (e) => e.getBoundingClientRect(), get w() { return innerWidth; }, get h() { return innerHeight; }, onChange() {} };
 const toLogical = (cx, cy) => { const r = ORI.rect(cv), p = ORI.toLocal(cx, cy); return [(p[0] - r.left) / r.width * VW, (p[1] - r.top) / r.height * VH]; };
 toLogical.vw = () => VW;
+// ngược lại (cho kiểm thử): toạ độ logic → clientX/Y
+const cliXY = (x, y) => { const r = ORI.rect(cv), lx = r.left + x / VW * r.width, ly = r.top + y / VH * r.height; return ORI.rot ? [ORI.sw - ly, lx] : [lx, ly]; };
 new ResizeObserver(() => resize()).observe(cv.parentElement); window.addEventListener('resize', () => resize());
 
 // ---------- trạng thái trận ----------
@@ -144,6 +148,10 @@ function setupRound() {
   // đấu trường đúng của trận (chiến dịch / trùm / thử thách) phải có từ lúc tạo trận: bề rộng sân, mối nguy và ảnh nền đều theo bản đồ này
   const CF = k === 'camp' ? RU.campFight(c.ch, c.fi, c.alt) : null, BOSS = k === 'boss' ? bossList().find((x) => x.id === (c.tower ? c.tower.list[c.tower.floor] : c.boss)) || bossList()[0] : null;
   if (CF) map = CF.map; else if (BOSS) map = BOSS.map; else if (c.chal) map = c.chal.map; else if (k === 'exp') map = XP.mapFor(c, API);
+  if (k === 'net') { // online: chủ phòng = đội 0 bên trái, khách = đội 1 bên phải; mỗi máy điều khiển võ sĩ của mình (G.p1), đối thủ là G.foe
+    G.b = newBattle(c.map); const A = G.b.add(mkFighter({ ...c.specs[0], id: 'n0', train: {} }, 0, -260, 1, 'human')), B = G.b.add(mkFighter({ ...c.specs[1], id: 'n1', train: {} }, 1, 260, -1, 'human'));
+    G.p1 = c.me ? B : A; G.foe = c.me ? A : B; Online.round(G); return;
+  }
   if (k === 'duo') {
     G.b = newBattle(map); const L2 = validLoad(S.load2, false);
     G.p1 = G.b.add(mkFighter({ ...playerSpec(L1, { progress: false, name: 'P1' }), train: {} }, 0, -260, 1, 'human'));
@@ -280,7 +288,7 @@ function nextWave() {
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#e8dcc0', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  labBar(false); MUI.closeOv(); XP.closeOv(); gearClose(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
+  Online.leave(true); labBar(false); MUI.closeOv(); XP.closeOv(); gearClose(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
 }
 // ---------- xếp hạng: bỏ trận = thua ----------
 const rankLive = () => !!G && G.kind === 'rank' && G.phase !== 'end';
@@ -343,18 +351,20 @@ function demoDrive(dt) {
 // ---------- cập nhật ----------
 function update(dt) {
   if (!G) return; const b = G.b;
-  if (rotHold && G.kind !== 'demo') { Input.endFrame(); return; } // gợi ý xoay ngang đang che màn hình: giữ nguyên trận (cả màn VS) tới khi xoay/đóng gợi ý
+  if (rotHold && G.kind !== 'demo' && G.kind !== 'net') { Input.endFrame(); return; } // gợi ý xoay ngang đang che màn hình: giữ nguyên trận (cả màn VS) tới khi xoay/đóng gợi ý
   if (G.kind !== 'demo') foley(b, G.phase === 'intro' ? 0 : dt); // foley: bước chân theo nền, vải, rút vũ khí đầu hiệp (audio.js)
   if (G.phase === 'intro') { G.phaseT += dt; if (G.phaseT > introLen()) { G.phase = 'fight'; G.phaseT = 0; } const ir = G.phase === 'intro' && G.kind !== 'adv' ? introLen() - G.phaseT : 0; for (const f of b.f) f.intro = ir; Input.endFrame(); return; } // f.intro: vào sàn + trình vũ khí (paint.js introPose)
   if (G.kind !== 'demo') {
     if (G.kind === 'duo') { Input.apply(G.p1, 'p1', 0); Input.apply(G.p2, 'p2', 1); }
     else if (G.p1 && !G.p1.dead) Input.apply(G.p1, 'solo', 0);
   }
+  if (G.kind === 'net') { if (G.netHold) { Input.endFrame(); return; } if (G.net) G.net.pre(); } // mất kết nối: giữ nguyên trận · máy chủ: phím của khách; máy khách: gửi phím của mình
   { const aim = S.opt.aim || 'auto', mouseOn = G.kind !== 'duo' && G.kind !== 'demo' && (aim === 'mouse' || (aim === 'auto' && mouseL && mouseT > touchT)), lk = !mouseOn && aim !== 'free';
     for (let i = 0; i < 2; i++) { const f = i ? G.p2 : G.p1; if (f) { f.lockOn = lk && G.kind !== 'demo'; f.mouseAim = false; } }
-    if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
+    if (G.kind === 'net') { G.p1.lockOn = G.foe.lockOn = true; } // online: cả hai máy phải tính hướng đòn giống nhau
+    else if (mouseOn && G.p1) { G.p1.mouseAim = true; G.p1.mouseX = scene.toWorld(mouseL[0], mouseL[1])[0]; } }
   if (G.p1 && G.p1.lockOn && Input.key('Tab')) cycleTarget(G.p1, b);
-  if (!sandbox() && G.kind !== 'duo' && G.kind !== 'demo' && G.p1 && (G.qT = (G.qT || 0) - dt) <= 0) { G.qT = 0.5; const p = G.p1; if (G.qp !== p) { G.qp = p; G.qc = p.casts || 0; G.qd = p.dealt; }
+  if (!sandbox() && G.kind !== 'duo' && G.kind !== 'net' && G.kind !== 'demo' && G.p1 && (G.qT = (G.qT || 0) - dt) <= 0) { G.qT = 0.5; const p = G.p1; if (G.qp !== p) { G.qp = p; G.qc = p.casts || 0; G.qd = p.dealt; }
     if ((p.casts || 0) > G.qc) { qAdd('skill', p.casts - G.qc); G.qc = p.casts; } if (p.dealt - G.qd >= 50) { qAdd('dealt', Math.round(p.dealt - G.qd)); G.qd = p.dealt; } if (p.maxCombo >= 5) qAdd('combo', p.maxCombo); }
   if (G.kind === 'adv') { if (G.adv.paused) { Input.endFrame(); return; } G.adv.preStep(dt); }
   if (G.kind === 'lab') { if (G.labPaused) { Input.endFrame(); return; } labStep(dt); }
@@ -364,6 +374,7 @@ function update(dt) {
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
+  if (G.net) { G.net.post(true); for (const f of b.f) netDecay(f, dt); } // online: gom sự kiện/ảnh chụp (chủ) · bỏ thứ trận bóng tự sinh, ghi lịch sử dự đoán (khách)
   for (let i = 0; i < b.ev.length; i++) { try { onEvent(b.ev[i]); } catch (err) { fault('event ' + b.ev[i].k, err); } } b.ev.length = 0; // một sự kiện lỗi không được chặn các sự kiện sau / làm hàng đợi phình mãi
   if (G.kind === 'tut') Tut.post(dt);
   if (G.kind !== 'demo' && !sandbox()) musicHint(G.p1, b); // nhạc: trùm/pha 2/máu thấp/đổi vùng
@@ -372,8 +383,8 @@ function update(dt) {
   if (G.kind === 'demo') { scene.nums.length = 0; scene.texts.length = 0; return; }
   if (G.kind === 'surv') { if (G.p1.dead) { if ((G.phaseT += dt) > 2.2 && G.phase !== 'end') endMatch(false); } else if (!b.f.some((f) => f.team === 1 && f.main && !f.dead)) { G.phaseT += dt; if (G.phaseT > 1.6) { G.phaseT = 0; S.best.surv = Math.max(S.best.surv, G.wave); b.f = b.f.filter((f) => f.team === 0 || !f.dead); nextWave(); } } return; }
   if (G.kind === 'adv' || sandbox()) return;
-  if (b.over && G.phase === 'fight') { G.phase = 'ko'; G.phaseT = 0; sfx('ko'); }
-  if (G.phase === 'ko') { G.phaseT += dt; if (G.phaseT > 2.4) endRound(b.winner); }
+  if (b.over && G.phase === 'fight') { G.phase = 'ko'; G.phaseT = 0; sfx('ko'); if (G.kind === 'net') Online.ko(G); }
+  if (G.phase === 'ko') { G.phaseT += dt; if (G.phaseT > 2.4 && !(G.kind === 'net' && !G.host)) endRound(b.winner); } // online: máy khách chờ máy chủ báo hiệp mới
 }
 // đội máy: chỉ 2 kẻ gần nhất được áp sát, số còn lại vờn quanh
 const SQF = []; let sqP = null; const sqCmp = (a, c) => Math.abs(a.x - sqP.x) - Math.abs(c.x - sqP.x);
@@ -391,7 +402,7 @@ function onEvent(e) {
   if (G.kind === 'tut') Tut.event(e);
   if (G.ms && !G.ms.pickOnly) RU.event(G, e);
   if (e.k === 'hit' && G.kind === 'adv') G.adv.onHit(e);
-  const QK = !sandbox() && G.kind !== 'duo';
+  const QK = !sandbox() && G.kind !== 'duo' && G.kind !== 'net';
   if (e.k === 'parry' && G.p1 && (e.f == null || e.f === G.p1.id)) { G.stats.parries++; S.stats.parries++; if (QK) qAdd('parry'); }
   if (e.k === 'pdodge' && G.p1 && e.f === G.p1.id) { S.stats.pdodges = (S.stats.pdodges || 0) + 1; if (QK) qAdd('pdodge'); }
   if (e.k === 'rage' && G.p1 && e.f === G.p1.id && QK) qAdd('rage');
@@ -410,16 +421,17 @@ function audioEvent(e) {
   else if (e.k === 'counter') sfx('counter');
 }
 function endRound(winner) {
-  const need = G.kind === 'camp' || G.kind === 'squad' || G.kind === 'boss' || G.kind === 'exp' ? 1 : G.kind === 'rank' ? 2 : (G.cfg.rounds || S.opt.rounds) === 1 ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
+  const need = G.kind === 'camp' || G.kind === 'squad' || G.kind === 'boss' || G.kind === 'exp' ? 1 : G.kind === 'rank' || G.kind === 'net' ? 2 : (G.cfg.rounds || S.opt.rounds) === 1 ? 1 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2);
   if (winner === 0) G.wins[0]++; else if (winner === 1) G.wins[1]++;
   collect();
-  if (G.wins[0] >= need || G.wins[1] >= need) { endMatch(G.wins[0] >= need); return; }
-  G.round++; setupRound(); sfx('round');
+  if (G.wins[0] >= need || G.wins[1] >= need) { if (G.kind === 'net') Online.end(G); endMatch(G.wins[0] >= need); return; }
+  G.round++; setupRound(); sfx('round'); if (G.kind === 'net') Online.next(G);
 }
 function collect() { const p = G.p1; if (!p) return; G.stats.dealt += p.dealt; G.stats.taken += p.taken; G.stats.combo = Math.max(G.stats.combo, p.maxCombo); S.stats.maxCombo = Math.max(S.stats.maxCombo, p.maxCombo); }
 function endMatch(win) {
   if (G.phase === 'end') return; G.phase = 'end'; Input.active = false;
   const k = G.kind, st = G.stats, c = G.cfg, res = { kind: k, win, stats: st, gold: 0, lines: [] }; st.time = Math.round((performance.now() - (G.t0 || performance.now())) / 1000);
+  if (k === 'net') { collect(); musicMode(win ? 'win' : 'lose'); Hub.sound.play(win ? 'win' : 'lose'); const G0 = G; setTimeout(() => { if (G === G0) Online.result(G0, win); }, 900); return; }
   // Tháp Trùm: thắng tầng giữa → không ra màn kết quả, chọn phúc lành rồi lên tầng tiếp (máu mang theo)
   if (k === 'boss' && c.tower && win && c.tower.floor + 1 < c.tower.list.length) { collect(); S.stats.wins++; S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); qAdd('win'); persist();
     const tw = { ...c.tower, floor: c.tower.floor + 1, hp: Math.min(1, G.p1.hp / G.p1.maxHp + 0.35) }; S.best.tower = Math.max(S.best.tower || 0, tw.floor); musicMode('win'); Hub.sound.play('win');
@@ -483,6 +495,11 @@ API.retry = () => { const k = G && G.kind, c = G && G.cfg; G.foeSpec = null; sta
 // trận tiếp: mở màn chuẩn bị (luật, mục tiêu, chọn lối đi) thay vì ném thẳng vào trận
 API.next = () => { const c = G.cfg; if (c.nm) { const fi = c.fi + 1; G = null; Input.active = false; musicMode('menu'); demo(); if (fi >= CAMPAIGN[c.ch].fights.length) UI.home(), MUI.campMap(c.ch, 1); else MUI.brief(c.ch, fi, 1); return; } let fi = c.fi + 1, ch = c.ch; if (fi >= CAMPAIGN[ch].fights.length) { fi = 0; ch++; } if (ch >= CAMPAIGN.length) { toMenu(); return; } G = null; Input.active = false; musicMode('menu'); demo(); MUI.brief(ch, fi); };
 API.pause = () => Hub.pause();
+API.online = () => Online.open();
+API.set = (g) => { G = g; };
+API.toMenu = () => toMenu();
+API.setupRound = () => setupRound();
+API.endMatch = (w) => endMatch(w);
 API.current = () => G;
 
 // ---------- vòng lặp khung hình + điều chỉnh chất lượng ----------
@@ -538,7 +555,7 @@ function setLv(lv) {
 function tick() {
   frameNo++; const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
   if (document.hidden) return; // tab ẩn: không vẽ, không chạy logic
-  const paused = Hub.paused, t0 = performance.now();
+  const paused = Hub.paused && !(G && G.kind === 'net'), t0 = performance.now(); // online: bảng tạm dừng chỉ là menu – trận vẫn chạy (đối thủ vẫn đang đánh)
   if (!paused) {
     let d = Math.min(raw, MAXSTEP * STEP); const k = Math.round(d / STEP);
     if (k >= 1 && Math.abs(d - k * STEP) < 0.0007 * k) { drift += d - k * STEP; d = k * STEP; if (Math.abs(drift) > STEP * 0.5) { d += drift; drift = 0; } }
@@ -588,7 +605,7 @@ function render(alpha, dt) {
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (!G) { ctx.fillStyle = '#0b0a09'; ctx.fillRect(0, 0, VW, VH); return; }
   const b = G.b, paused = Hub.paused;
-  for (const f of b.f) { if (f.px != null && !paused) { f.rx = f.px + (f.x - f.px) * alpha; f.ry = f.py + (f.y - f.py) * alpha; } else { f.rx = f.x; f.ry = f.y; } }
+  for (const f of b.f) { if (f.px != null && !paused) { f.rx = f.px + (f.x - f.px) * alpha; f.ry = f.py + (f.y - f.py) * alpha; } else { f.rx = f.x; f.ry = f.y; } if (f.nox || f.noy) { f.rx += f.nox || 0; f.ry += f.noy || 0; } } // online: độ lệch sau ảnh chụp trượt dần
   let focus = null; // mảng/đối tượng dùng lại mỗi khung (không tạo rác cho GC)
   if (G.kind === 'adv') focus = G.adv.focus(); else if (G.kind !== 'demo') { focus = FOCUS; focus.length = 0; for (const f of b.f) if (f.main && !f.dead && (f.team === 0 || Math.abs(f.x - G.p1.x) < 900)) focus.push(f); }
   if (!paused || snapCam) scene.frame(b, focus, VW, VH, paused ? 0 : dt, G.kind === 'adv');
@@ -817,7 +834,7 @@ function drawHUD(dt) {
     const w = narrow ? (VW - L - R - 16) / 2 : Math.min(420 * (HK > 1 ? 1.15 : 1), (VW - sa.l - sa.r) * 0.4); panelK(p1, L, TP, w, false, k === 'duo' ? 'P1' : null); const foe = k === 'duo' ? G.p2 : G.foe; if (foe) panelK(foe, VW - R - w, TP, w, true, k === 'duo' ? 'P2' : null);
     if (HK !== 1) { ctx.save(); ctx.translate(VW / 2, sa.t); ctx.scale(HK, HK); ctx.translate(-VW / 2, -sa.t); } // số hiệp phóng theo HK quanh giữa trên
     // số hiệp thắng + tên hiệp: giữa trên (màn dọc: xuống dưới thanh máu)
-    const need = k === 'camp' || k === 'boss' || k === 'exp' ? 1 : k === 'rank' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2), cy = (narrow ? 84 : 20) + sa.t;
+    const need = k === 'camp' || k === 'boss' || k === 'exp' ? 1 : k === 'rank' || k === 'net' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2), cy = (narrow ? 84 : 20) + sa.t;
     const rl = (k === 'camp' ? (G.cfg.nm ? T('ÁC MỘNG ', 'NIGHTMARE ') : T('CHƯƠNG ', 'CH. ')) + (G.cfg.ch + 1) + ' · ' + (G.cfg.fi + 1) + '/' + CAMPAIGN[G.cfg.ch].fights.length : k === 'exp' && XP.XS().run ? T('VIỄN CHINH · TẦNG ', 'EXPEDITION · FLOOR ') + (XP.XS().run.fl + 1) + '/' + XP.FLOORS : T('HIỆP ', 'ROUND ') + G.round).toUpperCase(); // chiến dịch: tên đối thủ đã có ở bảng phải → giữa ghi chương · trận
     ctx.font = '800 10px system-ui, sans-serif'; ls(3); let rs = rl, mw = (narrow ? VW * 0.5 : Math.max(120, VW - 2 * (L + w) - 40)) / HK; while (rs.length > 4 && ctx.measureText(rs).width > mw) rs = rs.slice(0, -2) + '…'; ls(0);
     capsText(rs, VW / 2, cy + 4, 10, 3, 'rgba(236,230,218,0.8)');
@@ -826,6 +843,7 @@ function drawHUD(dt) {
     if (HK !== 1) ctx.restore();
   }
   comboHUD(dt, b);
+  if (k === 'net') Online.hud(ctx, VW, VH, sa, HK, capsText);
   RU.hud(ctx, G, VW, VH, sa); // giờ, mục tiêu sao, đối thủ phụ, biến thể đợt (rules.js)
   // thanh chiêu: góc dưới trái (không che võ sĩ ở giữa màn)
   if (!touch && k !== 'adv' && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, L, VH - 52 - sa.b, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - R - G.p2.skills.length * 44 + 6, VH - 52 - sa.b, ['K', 'L', ';', "'"], true); } else skillBar(p1, L, VH - 58 - sa.b, ['Q', 'E', 'R', 'F']); }
@@ -841,10 +859,11 @@ function drawHUD(dt) {
 }
 // ---------- màn VS trước trận: hai võ sĩ trong bóng tối, tên chữ có chân, chỉ mảnh ở giữa ----------
 const VS_T = 1.9;
-function vsOn() { return G && G.round === 1 && (G.foe || G.p2) && (G.kind === 'solo' || G.kind === 'exp' || G.kind === 'camp' || G.kind === 'boss' || G.kind === 'rank' || G.kind === 'duo'); }
+function vsOn() { return G && G.round === 1 && (G.foe || G.p2) && (G.kind === 'solo' || G.kind === 'exp' || G.kind === 'camp' || G.kind === 'boss' || G.kind === 'rank' || G.kind === 'duo' || G.kind === 'net'); }
 function introLen() { return vsOn() ? VS_T + 1.5 : 1.5; }
 function vsTitle(f, me) { const k = G.kind, c = G.cfg || {}, wn = f.w ? T(f.w.vi, f.w.en || f.w.vi) : '';
   if (k === 'duo') return [me ? T('Người chơi 1', 'Player 1') : T('Người chơi 2', 'Player 2'), wn];
+  if (k === 'net') return [me ? T('Bạn', 'You') : T('Đối thủ online', 'Online rival'), wn];
   if (me) return [k === 'rank' ? T(TIERS[tierOf()].vi, TIERS[tierOf()].en || TIERS[tierOf()].vi) : T('Võ sĩ', 'Fighter'), wn];
   if (k === 'camp') { const ch = CAMPAIGN[c.ch]; return [(f.boss ? T('Trùm · ', 'Boss · ') : '') + T(ch.vi, ch.en), wn]; }
   if (k === 'boss') return [T('Trùm', 'Boss') + ' · LV ' + f.lv, wn];
@@ -917,13 +936,13 @@ function koSpot(w, s, sub, fsz) { const v = scene.view, sa = Touch.safe, P = KOP
   return P; }
 function koHUD(b) { const t = G.phaseT;
   if (t < 0.12) { ctx.save(); ctx.globalAlpha = (1 - t / 0.12) * 0.35; ctx.fillStyle = '#f4efe6'; ctx.fillRect(0, 0, VW, VH); ctx.restore(); }
-  let sub = '', w = null; if (b.winner !== -1) { w = b.winner === 0 ? G.p1 : (G.kind === 'duo' ? G.p2 : b.f.find((f) => f.team === 1 && f.main && !f.dead) || b.f.find((f) => f.team === 1 && f.main)); }
+  let sub = '', w = null; if (b.winner !== -1) { w = G.kind === 'net' ? (G.p1.team === b.winner ? G.p1 : G.foe) : b.winner === 0 ? G.p1 : (G.kind === 'duo' ? G.p2 : b.f.find((f) => f.team === 1 && f.main && !f.dead) || b.f.find((f) => f.team === 1 && f.main)); }
   if (w && t > 0.75) { sub = (w === G.p1 && G.kind !== 'duo' ? T('BẠN THẮNG HIỆP', 'YOU WIN THE ROUND') : (w.name || '') + ' ' + T('THẮNG HIỆP', 'WINS THE ROUND')).toUpperCase(); if (w.hp >= w.maxHp * 0.999) sub = T('HOÀN HẢO  ·  ', 'PERFECT  ·  ') + sub; }
   if (t < 0.02) KOP.on = false;
   const s = b.winner === -1 ? T('HÒA', 'DRAW') : 'K.O.', P = koSpot(w, s, sub || (w ? 'XXXXXXXXXXXXXXXXXXXX' : ''), VW < 700 ? 44 : 60);
   big(s, HC.accL, 1 + Math.max(0, 0.3 - t) * 0.5, t / 2.4, sub, Math.min(1, (t - 0.75) / 0.2), P); }
-cv.addEventListener('pointerdown', (e) => { if (G && G.phase === 'intro' && vsOn() && G.phaseT < VS_T - 0.3) { G.phaseT = VS_T - 0.3; e.stopImmediatePropagation(); } }, true);
-window.addEventListener('keydown', (e) => { if (G && G.phase === 'intro' && vsOn() && G.phaseT < VS_T - 0.3 && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) G.phaseT = VS_T - 0.3; });
+cv.addEventListener('pointerdown', (e) => { if (G && G.phase === 'intro' && G.kind !== 'net' && vsOn() && G.phaseT < VS_T - 0.3) { G.phaseT = VS_T - 0.3; e.stopImmediatePropagation(); } }, true);
+window.addEventListener('keydown', (e) => { if (G && G.phase === 'intro' && G.kind !== 'net' && vsOn() && G.phaseT < VS_T - 0.3 && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) G.phaseT = VS_T - 0.3; });
 // chữ lớn: dải tối mềm ngang màn, hai chỉ mảnh mờ hai đầu, chữ có chân giãn rộng
 let bigG = null, bigK = '';
 function big(s, c, sc, life, sub, subA, P) { const narrow = VW < 700, fsz = narrow ? 44 : 60, a = life > 0.85 ? Math.max(0, 1 - (life - 0.85) / 0.15) : 1, open = Math.min(1, (life || 0) * 6);
@@ -997,11 +1016,11 @@ cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !G.b 
   if (best) G.p1.target = best; }, true);
 bindTouch(cv, toLogical, () => G && G.kind !== 'demo' && G.phase !== 'end');
 
-Hub.on('restart', () => { if (G && G.kind === 'tut') { Tut.restart(); return; } if (G && G.kind !== 'demo' && G.kind !== 'adv' && G.kind !== 'exp') { rankForfeit(); API.retry(); } });
-Hub.on('exit', () => { if (G && G.kind === 'adv') persist(true); rankForfeit(); if (G && G.kind === 'exp' && G.phase !== 'end') XP.forfeit(); });
+Hub.on('restart', () => { if (G && G.kind === 'tut') { Tut.restart(); return; } if (G && G.kind !== 'demo' && G.kind !== 'adv' && G.kind !== 'exp' && G.kind !== 'net') { rankForfeit(); API.retry(); } });
+Hub.on('exit', () => { Online.leave(true); if (G && G.kind === 'adv') persist(true); rankForfeit(); if (G && G.kind === 'exp' && G.phase !== 'end') XP.forfeit(); });
 // tạm dừng: Hub dựng lớp phủ (.hub-ov) ngay sau sự kiện → thay nội dung bằng bảng tạm dừng đầy đủ của game (ui.js pauseMenu)
 let pzTip = Math.floor(Math.random() * 8);
-const MODE_N = { solo: ['Đấu đơn', 'Duel'], camp: ['Chiến dịch', 'Campaign'], rank: ['Xếp hạng', 'Ranked'], squad: ['Một chọi đội', '1 vs Squad'], surv: ['Sinh tồn', 'Survival'], boss: ['Đấu trùm', 'Boss Rush'], duo: ['2 người', '2 Players'], lab: ['Phòng tập', 'Training room'], tut: ['Hướng dẫn', 'Tutorial'], adv: ['Phiêu lưu', 'Adventure'], exp: ['Viễn chinh', 'Expedition'] };
+const MODE_N = { solo: ['Đấu đơn', 'Duel'], camp: ['Chiến dịch', 'Campaign'], rank: ['Xếp hạng', 'Ranked'], squad: ['Một chọi đội', '1 vs Squad'], surv: ['Sinh tồn', 'Survival'], boss: ['Đấu trùm', 'Boss Rush'], duo: ['2 người', '2 Players'], net: ['Online', 'Online'], lab: ['Phòng tập', 'Training room'], tut: ['Hướng dẫn', 'Tutorial'], adv: ['Phiêu lưu', 'Adventure'], exp: ['Viễn chinh', 'Expedition'] };
 function pauseInfo() { const k = G.kind, c = G.cfg || {}, m = scene.map, sub = [];
   if (G.round && (k === 'solo' || k === 'camp' || k === 'rank' || k === 'boss' || k === 'duo')) sub.push(T('Hiệp ', 'Round ') + G.round);
   if (k === 'surv' && G.wave) sub.push(T('Đợt ', 'Wave ') + G.wave);
@@ -1009,8 +1028,8 @@ function pauseInfo() { const k = G.kind, c = G.cfg || {}, m = scene.map, sub = [
   if (c.diff != null && DIFF[c.diff] && (k === 'solo' || k === 'squad' || k === 'surv' || k === 'boss')) sub.push(T(DIFF[c.diff][0], DIFF[c.diff][1]));
   const p = G.p1, st = p && !sandbox() ? { dealt: (G.stats ? G.stats.dealt : 0) + (p.dealt || 0), taken: (G.stats ? G.stats.taken : 0) + (p.taken || 0), combo: Math.max(G.stats ? G.stats.combo : 0, p.maxCombo || 0) } : null;
   const rk = rankLive(), n = MODE_N[k] || ['', ''];
-  return { kind: k, title: T(n[0], n[1]), sub: sub.join(' · '), f: p, stats: st, rk, retry: k !== 'adv' && k !== 'exp' && !rk, inFrame: window.parent !== window, tip: pzTip++,
-    onMenu: () => { Hub.resume(); if (G && G.kind === 'adv') persist(true); rankForfeit(); const ex = G && G.kind === 'exp' && G.phase !== 'end'; if (ex) XP.forfeit(); toMenu(); if (ex) UI.hide(), XP.screen(); } }; }
+  return { kind: k, title: T(n[0], n[1]), sub: sub.join(' · '), f: p, stats: st, rk, retry: k !== 'adv' && k !== 'exp' && k !== 'net' && !rk, inFrame: window.parent !== window, tip: pzTip++,
+    onMenu: () => { Hub.resume(); if (G && G.kind === 'net') { Online.leave(); return; } if (G && G.kind === 'adv') persist(true); rankForfeit(); const ex = G && G.kind === 'exp' && G.phase !== 'end'; if (ex) XP.forfeit(); toMenu(); if (ex) UI.hide(), XP.screen(); } }; }
 Hub.on('pause', () => { music(false); if (!G || G.kind === 'demo') return; setTimeout(() => { const ov = [...document.querySelectorAll('.hub-ov')].pop(); if (!ov || ov.classList.contains('dsq-pause') || !ov.querySelector('[data-a="resume"]') || !Hub.paused) return; UI.pause(ov, pauseInfo()); }, 0); });
 // tiếp tục: phòng tập / hướng dẫn vốn tắt nhạc → không bật nhạc trận
 Hub.on('resume', () => { if (G && G.kind !== 'demo' && G.phase !== 'end') { if (!sandbox()) music(true, { bpm: 132 }); } else if (!G || G.kind === 'demo') musicMode('menu'); });
@@ -1033,7 +1052,7 @@ const armDemo = () => { clearTimeout(demoBootT); demoBootT = setTimeout(bootDemo
 // trận xếp hạng bị bỏ dở lần trước (đóng tab / tải lại giữa trận): tính thua một lần
 if (S.rankLive) { S.rankLive = 0; S.stats.losses++; const r = rankResult(false); matchEnd({ kind: 'rank', win: false, hp: 0 }); persist(true); setTimeout(() => Hub.toast && Hub.toast('🏳 ' + T('Trận xếp hạng bỏ dở lần trước đã tính thua', 'Your unfinished ranked match counted as a loss') + (r && r.d ? ' (' + r.d + ')' : ''), 4000), 800); }
 { const t0 = Hub.toast; if (t0 && !t0._de) { Hub.toast = (h, ms) => t0(deEmoji(h), ms); Hub.toast._de = 1; } }
-UI.init(API); MUI.setApi(API); XP.expApi(API); UI.home(); musicMode('menu');
+UI.init(API); MUI.setApi(API); XP.expApi(API); Online.init(API); UI.home(); musicMode('menu');
 // Hub.loop chỉ dùng để nhận nhịp rAF + đọc tay cầm; bước logic do tick() tự quản (hz = 1 → update rỗng 1 lần/giây)
 Hub.loop(() => {}, tick, 1).start();
 addEventListener('pointerdown', armDemo, true); addEventListener('keydown', armDemo, true);
@@ -1043,8 +1062,30 @@ requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout
 requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.js']) fetch(f, { priority: 'low' }).catch(() => {}); });
 setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); vfxIdle(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
+// online: tab ẩn thì requestAnimationFrame ngừng → trận của chủ phòng sẽ đứng cho cả hai. Đồng hồ trong Worker không bị trình duyệt
+// hãm như setTimeout ở tab ẩn → chạy tiếp logic (không vẽ) ~30 lần/giây cho đến khi tab hiện lại hoặc hết trận.
+let bgW = null, bgLast = 0;
+function netBg() {
+  if (!document.hidden || !G || G.kind !== 'net' || !G.net) { bgStop(); return; }
+  const now = performance.now(), raw = bgLast ? Math.max(0, (now - bgLast) / 1000) : STEP; bgLast = now;
+  acc += Math.min(raw, MAXSTEP * STEP); let s = 0;
+  try { while (acc >= STEP && s < MAXSTEP) { update(STEP); acc -= STEP; s++; } } catch (err) { fault('update', err); acc = 0; }
+  if (s >= MAXSTEP) acc = 0;
+  // không vẽ thì không ai dọn hiệu ứng/số sát thương → giữ mảng gọn
+  if (scene.nums.length > 40) scene.nums.length = 40; if (scene.fx.length > 60) scene.fx.length = 60; if (scene.parts.length > 300) scene.parts.length = 300; if (scene.texts.length > 8) scene.texts.length = 8;
+}
+function bgStop() { if (bgW) { bgW.terminate(); bgW = null; } bgLast = 0; }
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { bgStop(); return; }
+  if (!G || G.kind !== 'net' || !G.net || bgW || typeof Worker === 'undefined') return;
+  try { const u = URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},33)'], { type: 'text/javascript' })); bgW = new Worker(u); URL.revokeObjectURL(u); bgW.onmessage = netBg; } catch (e) { bgW = null; }
+});
 window.__dsq = { get G() { return G; }, API, S, scene, setFps(v) { S.opt.fps = v; }, run(sec) { const n = Math.round(sec / STEP); for (let i = 0; i < n && G; i++) update(STEP); }, // đo đồng bộ (công cụ kiểm thử): n khung logic+vẽ liền nhau, trả ms/khung của từng phần (lấy min nhiều lô để bớt nhiễu máy)
   bench(n) { const r = { up: 0, rn: 0, hud: 0 }; for (let i = 0; i < n && G; i++) { let t = performance.now(); update(STEP); update(STEP); r.up += performance.now() - t; t = performance.now(); render(0, 1 / 60); r.rn += performance.now() - t; } ctx.getImageData(0, 0, 1, 1); for (const k in r) r[k] /= n; return r; },
+  // kiểm thử: toạ độ màn hình (CSS px) của nút cảm ứng · bộ đồng bộ online
+  btnXY(id) { const b = Touch.btns.find((x) => x.id === id && x.side === 0); return b ? cliXY(b.x, b.y) : null; },
+  cliXY: (x, y) => cliXY(x, y), // toạ độ logic → toạ độ chạm (clientX/Y), kể cả khi trang đang xoay 90°
+  get net() { return G && G.net; }, online: Online,
   get pf() { return PF; }, set pf(v) { PF = v && Object.assign(v, { up: 0, rn: 0, steps: 0, draws: 0, frames: 0 }); } };
 
 // ---------- toàn màn hình + gợi ý xoay ngang ----------

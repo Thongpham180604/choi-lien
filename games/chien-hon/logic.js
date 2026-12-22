@@ -42,7 +42,8 @@ export class Battle {
     this.hzT = 3 + this.rand() * 3; this.wind = 0; this.windT = 6; this.grav = this.map.hz === 'void' ? 0.82 : 1; this.plats = o.plats || this.map.plats; this.hz = o.hz !== undefined ? o.hz : this.map.hz;
   }
   add(f) { this.f.push(f); return f; }
-  emit(e) { if (this.ev.length < 500) this.ev.push(e); }
+  // e.$: võ sĩ đang được bước (online: sự kiện do chính hành động của người chơi đó gây ra – máy khách tự dự đoán, không cần máy chủ gửi lại)
+  emit(e) { if (this.ev.length < 500) { if (this.cur) e.$ = this.cur.id; this.ev.push(e); } }
   enemies(f) { const r = []; for (const o of this.f) if (o.team !== f.team && !o.dead) r.push(o); return r; }
   // người chơi không tự nhắm: chỉ nhắm kẻ địch phía trước mặt (hoặc đang sát người)
   aimEnemy(f) { if (f.ctrl === 'ai') return this.nearestEnemy(f); if (f.lockOn && f.lt && !f.lt.dead) return f.lt; let b = null, d = 1e9; for (const o of this.f) { if (o.team === f.team || o.dead) continue; const dx = o.x - f.x; if (Math.sign(dx) !== f.face && Math.abs(dx) > 40) continue; const k = Math.abs(dx) + Math.abs(o.y - f.y) * 0.5 + (o.main ? 0 : 120); if (k < d) { d = k; b = o; } } return b; }
@@ -55,7 +56,7 @@ export class Battle {
     if (this.later.length) { for (const l of this.later) { l.t -= dt; if (l.t <= 0 && !l.done) { l.done = true; l.fn(); } } this.later = this.later.filter((l) => !l.done); }
     this.hazards(dt);
     for (const w of this.walls) w.t -= dt; if (this.walls.length) this.walls = this.walls.filter((w) => { if (w.t > 0 && w.hp > 0) return true; this.emit({ k: 'crumble', x: w.x, c: w.c }); return false; });
-    for (let i = 0; i < this.f.length; i++) { const f = this.f[i]; if (f.ctrl === 'ai' && !f.dead) (f.beast ? beastThink : aiThink)(this, f, dt); stepFighter(this, f, dt); }
+    for (let i = 0; i < this.f.length; i++) { const f = this.f[i]; if (f.ctrl === 'ai' && !f.dead) (f.beast ? beastThink : aiThink)(this, f, dt); this.cur = f; stepFighter(this, f, dt); this.cur = null; }
     for (const p of this.p) stepProj(this, p, dt); this.p = this.p.filter((p) => !p.dead);
     pushApart(this); // sau đạn/chiêu: trúng đòn đổi trạng thái (vd. đang lăn → choáng) cũng được tách thân ngay
     for (const f of this.f) if (f.clone && !f.dead && (f.life -= dt) <= 0) { f.dead = true; f.vanish = true; this.emit({ k: 'poof', x: f.x, y: f.y - 70, c: f.col }); }
@@ -372,6 +373,7 @@ export function pickMove(f, btn, o = {}) {
 }
 // Ném: đi tới sát người địch + đánh. Không đỡ được; hụt nếu địch đang ra đòn, trên không, bất tử, nằm/dậy, đang lướt
 function tryThrow(b, f, rf) {
+  if (b.ghost) return false; // online (máy khách): ném/túm do máy chủ quyết định
   let o = null, bd = 1e9; for (const e of b.f) { if (e.team === f.team || e.dead || Math.abs(e.y - f.y) > 40) continue; const dx = e.x - f.x, d = Math.abs(dx); if (d < (f.hw + e.hw) * f.sc + 34 && (d < 8 || sgn(dx) === rf) && d < bd) { bd = d; o = e; } }
   if (!o || o.beast || o.boss || o.clone || o.hh * o.sc > H * 1.3 || o.st === 'hit') return false;
   f.face = rf;
@@ -447,6 +449,7 @@ function throwTech(b, f, o) {
 // Túm (tay không): không đỡ được, nhưng hụt nếu đối thủ đang trong khung đánh, đang bất tử, trên không, nằm đất; quái/trùm thì chỉ xô đẩy.
 // Trúng: lên gối (khựng) → quật ngã. Kết thúc bằng ngã nên không nối vô hạn được.
 function grab(b, f, o) {
+  if (b.ghost) return false;
   if (o.inv > 0 || !o.ground || o.st === 'down' || o.st === 'getup' || o.st === 'dodge' || (o.st === 'atk' && o.mv && o.t >= o.mv.a0 * 0.7 && o.t <= o.mv.a1)) return false;
   if (o.beast || o.boss || o.hh * o.sc > H * 1.3) { hit(b, f, o, { dmg: BASE_DMG * 0.5 * power(f), kb: [f.face * 300, -40], stun: 0.3, from: f.x, melee: true, unblock: true, c: f.col, w: f.w.id }); return true; }
   setSt(f, 'atk'); f.mv = { id: 'grabT', ...MOVES.bash, pose: 'kick', dur: 0.36, a0: 0.3, a1: 0.32, can: 0.36, hitIds: new Set([o.id]), tick: 0 }; f.vx = 0; f.face = sgn(o.x - f.x) || f.face;
@@ -465,6 +468,7 @@ function swingMomentum(f, m) { return massOf(f) * (1 + (f.w.wt || 0) * 0.9) * (m
 // bật lùi sau va kiếm (không mất máu, không tính combo): người nhẹ bật xa hơn
 function recoil(b, x, stun, push) { setSt(x, 'hit'); x.stun = stun; x.mv = null; x.chg = 0; x.vx = -x.face * push * Math.pow(massOf(x), -0.35); x.clashT = b.t; x.hitDir = -x.face; x.hitForce = 0.35; x.hitT = b.t; x.hitN = (x.hitN || 0) + 1; x.hitLvl = 'mid'; x.hitY = 0.7; x.hitSpin = 0; }
 function clash(b, f, m, o, hb, ho) {
+  if (b.ghost) return;
   const n = o.mv, pa = swingMomentum(f, m), pc = swingMomentum(o, n), r = pa / pc, cx = (Math.max(hb.x0, ho.x0) + Math.min(hb.x1, ho.x1)) / 2, cy = (Math.max(hb.y0, ho.y0) + Math.min(hb.y1, ho.y1)) / 2;
   m.clash = o.id; n.clash = f.id; f.clashes = (f.clashes || 0) + 1; o.clashes = (o.clashes || 0) + 1;
   const win = r > 1.75 ? f : r < 1 / 1.75 ? o : null;
@@ -640,7 +644,9 @@ function explode(b, p) { b.emit({ k: 'boom', x: p.x, y: Math.min(p.y, -10), r: p
 // đã sát mép sàn theo hướng dir (không thể lùi thêm)
 function cornered(b, d, dir) { return dir !== 0 && sgn(d.x) === dir && Math.abs(d.x) >= b.W - 24 - 14; }
 // Xử lý trúng đòn. Trả về true (trúng), 'block', 'parry', 'sub' hoặc false
-export function hit(b, a, d, o) {
+// b.ghost (online, máy khách): trận chạy song song chỉ để dự đoán – mọi trúng đòn do máy chủ quyết định rồi gửi về
+export function hit(b, a, d, o) { if (b.ghost) return true; const c = b.cur; b.cur = null; const r = hit0(b, a, d, o); b.cur = c; return r; }
+function hit0(b, a, d, o) {
   if (d.inv > 0 && !d.dead && d.st === 'dodge' && d.ctrl !== 'ai' && a && a.team !== d.team && d.t < 0.2 && b.t - (d._pd || -9) > 1.2) { // né hoàn hảo: chậm thời gian, tăng sát thương đòn kế
     d._pd = b.t; d.pdodges++; b.slow = Math.max(b.slow, 0.4); d.fx.focus = 2.5; d.en = Math.min(100, d.en + 15); d.rage = Math.min(100, d.rage + 12); d.dodgeCd = 0;
     b.emit({ k: 'text', s: 'NÉ HOÀN HẢO!', en: 'PERFECT DODGE!', x: d.x, y: d.y - d.hh * d.sc - 40, c: '#9fe3ff' }); b.emit({ k: 'pdodge', f: d.id, x: d.x, y: d.y - 70 }); b.emit({ k: 'sfx', s: 'parry' }); }
