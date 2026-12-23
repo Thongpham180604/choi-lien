@@ -9,6 +9,7 @@
 // Chủ phòng xử lý mỗi gói điều khiển của khách bằng đúng một bước playerStep → kết quả trùng với dự đoán của khách.
 import { ITEMS, woolOf } from './data.js';
 import { canBlock, PLACE } from './sim.js';
+const SMOOTH_ENT = new Set(['hawk', 'golem', 'dragon', 'bug']); // [tgA26] thiết bị di chuyển: nội suy mượt trên máy khách
 
 export const TICK = 1 / 60;
 export const SNAP_EVERY = 3;   // chủ phòng: 1 ảnh chụp mỗi 3 nhịp (20/giây)
@@ -310,7 +311,7 @@ export class ClientSync {
       s.type = a.ty; s.x = a.x / 100; s.y = a.y / 100; s.z = a.z / 100; s.vx = a.vx / 10; s.vy = a.vy / 10; s.vz = a.vz / 10; s.grav = a.g ? a.g / 10 : 0; s.mdl = a.m; s.team = a.tm || 0; s.owner = a.o != null ? P[a.o] : null;
       s.fuse = a.fu != null ? a.fu / 100 : null; s.stuck = !!a.st; s.ret = !!a.re; s.sc = a.sc; s.spin = a.sp; s.align = !!a.al; s.ar = a.ar || null; });
     g.ents = sync(m.E, this.entM, (a) => ({ kind: a.k, x: a.x / 100, y: a.y / 100, z: a.z / 100, tx: 0, ty: 0, tz: 0, t: 0 }), (e, a) => {
-      e.kind = a.k; e.web = !!a.w; e.tx = a.x / 100; e.ty = a.y / 100; e.tz = a.z / 100; if (e.kind !== 'hawk' && e.kind !== 'golem') { e.x = e.tx; e.y = e.ty; e.z = e.tz; } e.team = a.tm; e.yaw = a.yw != null ? a.yw / 100 : 0; e.pitch = a.pt != null ? a.pt / 100 : 0; e.fire = a.fi ? a.fi / 100 : 0; e.hurtT = a.h ? a.h / 100 : 0; e.life = a.l != null ? a.l / 10 : 99; e.hp = a.hp != null ? a.hp / 10 : 1; e.max = a.mx; e.st = a.s; e.vx = (a.vx || 0) / 10; e.vy = (a.vy || 0) / 10; e.vz = (a.vz || 0) / 10; });
+      e.kind = a.k; e.web = !!a.w; e.tx = a.x / 100; e.ty = a.y / 100; e.tz = a.z / 100; if (!SMOOTH_ENT.has(e.kind)) { e.x = e.tx; e.y = e.ty; e.z = e.tz; } e.team = a.tm; e.yaw = a.yw != null ? a.yw / 100 : 0; e.pitch = a.pt != null ? a.pt / 100 : 0; e.fire = a.fi ? a.fi / 100 : 0; e.hurtT = a.h ? a.h / 100 : 0; e.life = a.l != null ? a.l / 10 : 99; e.hp = a.hp != null ? a.hp / 10 : 1; e.max = a.mx; e.st = a.s; e.vx = (a.vx || 0) / 10; e.vy = (a.vy || 0) / 10; e.vz = (a.vz || 0) / 10; });
     g.drops = sync(m.D, this.dropM, (a) => ({ id: iid(a[1]), x: a[2] / 100, y: a[3] / 100, z: a[4] / 100, t: 1, vy: 0 }), (d, a) => { d.id = iid(a[1]); d.tx = a[2] / 100; d.ty = a[3] / 100; d.tz = a[4] / 100; d.n = a[5]; d.spin = a[6] / 100; });
     g.tnts = sync(m.X, this.tntM, (a) => ({ x: a[1] / 100, y: a[2] / 100, z: a[3] / 100 }), (t, a) => { t.x = a[1] / 100; t.y = a[2] / 100; t.z = a[3] / 100; t.fuse = a[4] / 100; t.team = a[5]; });
     g.clouds = sync(m.C, this.cloudM, () => ({}), (c, a) => { c.x = a[1] / 100; c.y = a[2] / 100; c.z = a[3] / 100; c.r = a[4] / 100; c.t = a[5] / 100; c.max = a[6] / 100; c.team = a[7]; });
@@ -336,7 +337,7 @@ export class ClientSync {
     // đồng hồ trận chạy liên tục giữa 2 ảnh chụp
     if (this.off != null) { const est = now + this.off; if (est > g.time && est - g.time < 0.5) g.time = est; }
     for (const s of g.projs) { if (s.stuck) continue; s.t = (s.t || 0) + dt; s.vy -= (s.grav || 0) * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.fuse != null) s.fuse -= dt; if (s.type === 'fireball' && Math.random() < 0.5 && this.fx.trail) this.fx.trail(s); }
-    for (const e of g.ents) { e.t += dt; if (e.kind === 'hawk' || e.kind === 'golem') { const kk = 1 - Math.exp(-dt * 12); e.x += (e.tx - e.x) * kk; e.y += (e.ty - e.y) * kk; e.z += (e.tz - e.z) * kk; } if (e.fire > 0) e.fire -= dt; if (e.hurtT > 0) e.hurtT -= dt; }
+    for (const e of g.ents) { e.t += dt; if (SMOOTH_ENT.has(e.kind)) { const kk = 1 - Math.exp(-dt * 12); e.x += (e.tx - e.x) * kk; e.y += (e.ty - e.y) * kk; e.z += (e.tz - e.z) * kk; } if (e.fire > 0) e.fire -= dt; if (e.hurtT > 0) e.hurtT -= dt; }
     for (const d of g.drops) { const kk = 1 - Math.exp(-dt * 14); d.x += (d.tx - d.x) * kk; d.y += (d.ty - d.y) * kk; d.z += (d.tz - d.z) * kk; d.t += dt; }
     for (const t of g.tnts) t.fuse -= dt;
     for (const c of g.clouds) c.t -= dt;

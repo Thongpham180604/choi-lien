@@ -277,13 +277,14 @@ const ITEM_BUILD = {
     }
     V.set(-1, 2, -2, '#6a6e76'); V.set(-1, 2, 1, '#6a6e76');
   },
-  bow(V) {
-    // thân cung trong mặt XY, dây phía +X; nắm giữa
+  bow(V, it) {
+    // thân cung trong mặt XY, dây phía +X; nắm giữa · [tgA26] it.col: màu bịt đầu cung + vân (cung lực / cung lực đấm)
     for (let y = -11; y <= 11; y++) { const t = y / 11; const x = Math.round(3.6 * t * t - (Math.abs(y) < 4 ? 0 : 0)); const c = Math.abs(y) <= 2 ? wrapAt(y) : (Math.abs(y) % 4 === 0 ? WOOD[2] : WOOD[0]);
       V.box(x - 1, y, -1, x, y, 0, c); if (Math.abs(y) > 2 && Math.abs(y) < 10) V.set(x - 2 + (y % 2 === 0 ? 1 : 0), y, -1, null); }
     V.box(-2, -2, -1, -2, 2, 0, '#4a2f1c');
-    for (const s of [1, -1]) { V.box(3, s * 11, -1, 4, s * 11, 0, '#e0b040'); V.set(4, s * 12, -1, '#f2d070'); V.set(4, s * 12, 0, '#c08a24'); }
-    V.set(-3, 0, -1, '#e0b040'); V.set(-3, 0, 0, '#e0b040');
+    const tc = (it && it.col) || '#e0b040';
+    for (const s of [1, -1]) { V.box(3, s * 11, -1, 4, s * 11, 0, tc); V.set(4, s * 12, -1, it && it.col ? kc(tc, 1.2) : '#f2d070'); V.set(4, s * 12, 0, it && it.col ? kc(tc, 0.75) : '#c08a24'); if (it && it.col) { const y = s * 6, x = Math.round(3.6 * (y / 11) ** 2); V.box(x - 1, y, -1, x, y, 0, tc); } }
+    V.set(-3, 0, -1, tc); V.set(-3, 0, 0, tc);
   },
   xbow(V) {
     // báng dọc +Y (mũi), mặt trên +Z
@@ -316,6 +317,7 @@ const ITEM_BUILD = {
   bomb(V) { sphere(V, 0, 0, 0, 3.6, (x, y, z, d) => (x < 0 && y > 0 && z < 0 ? '#5a5f6e' : d > 0.85 ? '#1e2028' : '#2c2f3a')); V.box(-1, 3, -1, 0, 4, 0, '#8a929c'); V.set(0, 5, 0, '#8a6a40'); V.set(1, 6, 0, '#8a6a40'); V.set(1, 7, 0, '#ffd040'); V.set(2, 7, 0, '#ff7020'); V.set(1, 8, 0, '#fff0a0'); },
   seed(V) { sphere(V, 0, 0, 0, 3, (x, y, z, d) => (d < 0.5 ? '#fff7d8' : x + y > 1 ? '#f0cc70' : '#d0a850')); V.box(0, 3, 0, 0, 4, 0, '#4caf50'); V.set(1, 5, 0, '#7ddc6a'); V.set(-1, 5, 0, '#7ddc6a'); V.set(0, 5, 1, '#5ccf4a'); },
   blink(V) { for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) for (let z = -2; z <= 2; z++) { const d = Math.abs(x) + Math.abs(y) + Math.abs(z) * 1.6; if (d <= 4.5) V.set(x, y, z, d < 1.8 ? '#f6e8ff' : d < 3.2 ? '#b26bff' : '#6a2fb8'); } },
+  bugegg(V) { for (let y = -4; y <= 4; y++) for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) { const d = (x / 3.2) ** 2 + (y / (y > 0 ? 4.2 : 3.6)) ** 2 + (z / 3.2) ** 2; if (d <= 1) V.set(x, y, z, hsh(x, y, z) > 0.78 ? '#5a6270' : x + y - z > 2 ? '#eef1f5' : '#b8c0cc'); } }, // [tgA26] trứng bọ gặm
   snowball(V) { sphere(V, 0, 0, 0, 3, (x, y, z) => (x + y - z > 1 ? '#ffffff' : hsh(x, y, z) > 0.6 ? '#dbe8f4' : '#f4f9ff')); },
   potion(V, it) {
     const c = C(it.col || '#ff4a6a');

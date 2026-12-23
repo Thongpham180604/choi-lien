@@ -282,7 +282,7 @@ export function sprite(id, team = 0) {
 const iconCache = new Map();
 // góc nhìn theo loại mô hình: rz xoay trong mặt phẳng (dài → chéo lên phải), ry/rx để lộ độ dày
 const ROUND = { rz: 0, ry: 0.62, rx: 0.42 }, FLAT = { rz: 0, ry: 0.42, rx: 0.16 }, LONG = { rz: -0.785, ry: 0.5, rx: 0.28 };
-const ICON_VIEW = { fireball: ROUND, bomb: ROUND, seed: ROUND, blink: ROUND, snowball: ROUND, potion: ROUND, apple: ROUND, capple: ROUND, sticky: ROUND, smoke: ROUND, flare: ROUND, cluster: ROUND, frostbomb: ROUND,
+const ICON_VIEW = { bugegg: ROUND, fireball: ROUND, bomb: ROUND, seed: ROUND, blink: ROUND, snowball: ROUND, potion: ROUND, apple: ROUND, capple: ROUND, sticky: ROUND, smoke: ROUND, flare: ROUND, cluster: ROUND, frostbomb: ROUND,
   towerkit: { rz: 0, ry: 0.62, rx: 0.36 }, wallkit: { rz: 0, ry: 0.55, rx: 0.4 }, padkit: { rz: 0, ry: 0.6, rx: 0.62 }, turretkit: { rz: 0, ry: 2.4, rx: 0.38 }, gluejar: ROUND, raft: { rz: 0, ry: 0.5, rx: 0.5 }, trapit: { rz: 0, ry: 0.7, rx: 0.6 },
   shield: FLAT, armor: FLAT, ingot_iron: { rz: 0, ry: 0.5, rx: 0.55 }, ingot_gold: { rz: 0, ry: 0.5, rx: 0.55 }, gem_crys: FLAT, gem_em: FLAT, boomer: { rz: -0.3, ry: 0.4, rx: 0.3 }, hawk: { rz: 0, ry: 0.5, rx: 0.9 },
   flail: { rz: -0.6, ry: 0.5, rx: 0.28 }, saw: { rz: -0.5, ry: 0.4, rx: 0.2 }, sling: { rz: -0.5, ry: 0.4, rx: 0.2 },

@@ -1,11 +1,11 @@
 // Thủ Giường – [arsenal] vẽ vũ khí/thiết bị mới: đạn có mô hình voxel, tháp canh, bệ phóng, bẫy keo, chim ưng, vòm giường,
 // mây khói, khối băng quanh người bị đóng băng, bóng mờ chỗ đặt thiết bị; lớp 2D: loá mắt, mù, ống ngắm, thanh máu tháp canh.
 import { ITEMS, TEAMS } from './data.js';
-import { buildGearMeshes, buildDome } from './models.js';
+import { buildGearMeshes, buildDome, Vox } from './models.js';
 import { m4, trs, angDiff } from './math.js';
 
 const T4 = [0, 0, 0, 0];
-const PSC = { trident: 0.62, javelin: 0.8, boomer: 0.85, knife: 0.62, taxe: 0.75, web: 0.85 }; // tỉ lệ mô hình đạn bay
+const PSC = { bug: 0.7, trident: 0.62, javelin: 0.8, boomer: 0.85, knife: 0.62, taxe: 0.75, web: 0.85 }; // tỉ lệ mô hình đạn bay
 const hsh = (a, b, c) => { const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return v - Math.floor(v); };
 function gearOf(S, r) {
   if (S.__gear && S.__gear.r === r) return S.__gear;
@@ -26,6 +26,37 @@ function puffCanvas() {
     const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.55, `rgba(255,255,255,${a * 0.55})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
   }
   return cv;
+}
+// [tgA26] rồng Đột tử (thân + 2 cánh, màu đội) và bọ gặm – mô hình voxel riêng của gear.js
+const hx = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const mixc = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function dragonVox(team, part) {
+  const V = new Vox(), tc = hx((TEAMS[team] || TEAMS[0]).col), dark = mixc([0.12, 0.1, 0.16], tc, 0.28), mid = mixc([0.2, 0.17, 0.26], tc, 0.42), belly = mixc([0.85, 0.78, 0.62], tc, 0.2), eye = [1, 0.92, 0.35], horn = [0.92, 0.88, 0.8];
+  const sc = (x, y, z) => (((x * 3 + y * 5 + z * 7) & 7) === 0 ? mid : dark);
+  if (part === 'body') {
+    for (let z = -8; z <= 8; z++) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = (x / 4.2) ** 2 + (y / 3.6) ** 2 + (z / 8.6) ** 2; if (d <= 1) V.set(x, y, z, y <= -2 ? belly : sc(x, y, z)); }
+    V.box(-2, 0, -13, 1, 4, -8, (x, y, z) => (y === 0 ? belly : sc(x, y, z))); // cổ
+    V.box(-3, 2, -19, 2, 6, -14, (x, y, z) => (y === 2 ? belly : sc(x, y, z))); // đầu
+    V.box(-2, 2, -23, 1, 4, -20, (x, y, z) => (y === 2 ? [0.55, 0.15, 0.12] : sc(x, y, z))); V.set(-2, 4, -23, [0.05, 0.05, 0.05]); V.set(1, 4, -23, [0.05, 0.05, 0.05]); // mõm, lỗ mũi
+    V.box(-3, 5, -18, -3, 5, -17, eye); V.box(2, 5, -18, 2, 5, -17, eye); // mắt sáng
+    for (const sx of [-3, 2]) { V.set(sx, 7, -15, horn); V.set(sx, 8, -14, horn); V.set(sx, 9, -13, horn); }
+    for (let z = 9; z <= 28; z++) { const r = Math.max(0, 2.6 - (z - 9) * 0.13), yo = Math.round(Math.sin((z - 9) * 0.25) * 1.2); for (let y = -2; y <= 2; y++) for (let x = -3; x <= 3; x++) if ((x + 0.5) ** 2 + y * y <= r * r + 0.4) V.set(x, y + yo, z, y < 0 ? belly : sc(x, y, z)); if (z > 26) V.set(0, yo, z, tc); }
+    for (let z = -12; z <= 22; z += 3) { const top = z < -8 ? 5 : z <= 8 ? Math.round(3.6 * Math.sqrt(Math.max(0, 1 - (z / 8.6) ** 2))) + 1 : 2 + Math.round(Math.sin((z - 9) * 0.25) * 1.2); V.set(0, top, z, tc); V.set(0, top + 1, z, mixc(tc, [1, 1, 1], 0.25)); } // gai lưng màu đội
+    for (const [lx, lz] of [[-4, -4], [3, -4], [-4, 5], [3, 5]]) V.box(lx, -6, lz, lx, -4, lz + 1, dark); // chân
+  } else {
+    const sd = part === 'wingL' ? -1 : 1;
+    for (let i = 0; i < 20; i++) { const x = sd * (4 + i), len = Math.round(12 - i * 0.45), z0 = -4 + Math.round(i * 0.25), yy = 2 + Math.round(i * 0.18);
+      V.set(x, yy, z0 - 1, dark); // xương cánh
+      for (let z = z0; z < z0 + len; z++) V.set(x, yy, z, ((z - z0) % 5 === 4 && i % 2) ? dark : mixc(mid, tc, 0.35 + 0.25 * (i / 20))); }
+  }
+  return V.mesh(1 / 10, 0.05);
+}
+function bugVox() {
+  const V = new Vox(), a = [0.62, 0.66, 0.72], b = [0.48, 0.52, 0.58], c = [0.78, 0.82, 0.88];
+  for (let k = 0; k < 4; k++) { const r = [2.4, 2.8, 2.4, 1.6][k], z = -4 + k * 3; for (let y = 0; y <= 3; y++) for (let x = -3; x <= 3; x++) for (let zz = z; zz < z + 3; zz++) if ((x + 0.5) ** 2 + (y - 0.5) ** 2 * 1.4 <= r * r) V.set(x, y, zz, y >= 2 ? (k & 1 ? c : a) : b); }
+  V.set(-2, 2, -5, [0.9, 0.15, 0.15]); V.set(1, 2, -5, [0.9, 0.15, 0.15]); V.box(-1, 0, -6, 0, 0, -6, [0.3, 0.3, 0.35]); // mắt, hàm
+  for (const z of [-3, 0, 3]) { V.set(-4, 0, z, b); V.set(3, 0, z, b); }
+  return V.mesh(1 / 16, 0.06);
 }
 function teamMeshes(G, r, team) { let t = G.team[team]; if (!t) { const d = buildGearMeshes(team); t = G.team[team] = {}; for (const k in d) t[k] = r.mesh(d[k]); } return t; }
 // ma trận: trục Y của mô hình hướng theo vector d (đạn bay thẳng), tỉ lệ s
@@ -79,6 +110,20 @@ export function drawGear(app, v, alpha, cam) {
       const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw);
       for (const [ox, sd] of [[-8 / 12, -1], [7 / 12, 1]]) { const oz = -0.5 / 12; trs(M, e.x + ox * cy + oz * sy, e.y + bob + 17.4 / 12, e.z - ox * sy + oz * cy, e.yaw, sd * sw + pf * 1.9, -sd * 0.06, 1, 1, 1); r.draw(tm.gArm, M, r.atlas); }
       r.model({ tint: T4 });
+    } else if (e.kind === 'dragon') { // [tgA26] rồng: đập cánh chậm khi lượn, khép cánh khi bổ nhào; miệng loé lửa khi phun/cắn
+      const D = G.drag || (G.drag = []); const dm = D[e.team] || (D[e.team] = { body: r.mesh(dragonVox(e.team, 'body')), wl: r.mesh(dragonVox(e.team, 'wingL')), wr: r.mesh(dragonVox(e.team, 'wingR')) });
+      const sp = Math.hypot(e.vx || 0, e.vz || 0), yaw = sp > 0.5 ? Math.atan2(-e.vx, -e.vz) : (e.yaw || 0), dive = e.st === 'dive', pitch = Math.max(-0.6, Math.min(0.5, Math.atan2(e.vy || 0, Math.max(1, sp)))) * 0.8;
+      const ph = t * (dive ? 3 : 4.2) + e.x * 0.1, flap = dive ? 0.25 : Math.sin(ph) * 0.65 + 0.1, bob = dive ? 0 : -Math.sin(ph) * 0.18;
+      r.model({ tint: e.fire > 0 ? [1, 0.5, 0.2, Math.min(0.5, e.fire)] : T4, emis: 0 });
+      trs(M, e.x, e.y + bob, e.z, yaw, pitch, 0, 1, 1, 1); r.draw(dm.body, M, r.atlas);
+      trs(M, e.x, e.y + bob, e.z, yaw, pitch, -flap, 1, 1, 1); r.draw(dm.wl, M, r.atlas);
+      trs(M, e.x, e.y + bob, e.z, yaw, pitch, flap, 1, 1, 1); r.draw(dm.wr, M, r.atlas);
+      r.model({ tint: T4 });
+      if (e.fire > 0 && Math.random() < 0.6) { const fx = -Math.sin(yaw), fz = -Math.cos(yaw); S.burst(e.x + fx * 2.2, e.y + 0.3, e.z + fz * 2.2, [1, 0.55, 0.15], 3, 2.5, 0.12, -0.5, 0.4, true); }
+    } else if (e.kind === 'bug') { // [tgA26] bọ gặm: lắc lư khi bò, bật lên khi cắn
+      const bm = G.bug || (G.bug = r.mesh(bugVox())); const dd = e._lx == null ? 0 : Math.hypot(e.x - e._lx, e.z - e._lz); e._lx = e.x; e._lz = e.z; e._wt = (e._wt || 0) + dd;
+      const blink = e.life < 3 && Math.floor(t * 6) % 2 === 0; r.model({ tint: hurt ? [1, 0.2, 0.15, hurt] : blink ? [1, 1, 1, 0.35] : T4 });
+      trs(M, e.x, e.y + (e.fire > 0 ? 0.15 : 0) + Math.abs(Math.sin(e._wt * 9)) * 0.03, e.z, (e.yaw || 0) + Math.sin(e._wt * 12) * 0.18, e.fire > 0 ? 0.3 : 0, 0, 1, 1, 1); r.draw(bm, M, r.atlas); r.model({ tint: T4 });
     } else if (e.kind === 'hawk') {
       const yaw = Math.atan2(-e.vx, -e.vz), flap = Math.sin(t * (e.st === 'dive' ? 22 : 9) + e.x) * (e.st === 'dive' ? 0.25 : 0.6), bank = e.st === 'dive' ? -0.5 : 0.15;
       trs(M, e.x, e.y, e.z, yaw, bank * 0.6, 0, 1, 1, 1); r.draw(tm.hBody, M, r.atlas);
