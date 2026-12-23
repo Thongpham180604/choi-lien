@@ -10,9 +10,15 @@
 <script src="../../sdk/hub.js"></script>
 </head>
 <body>
-<main class="app">
-  <div class="top"><div class="seg" id="seg" role="group" aria-label="Chế độ"></div><button class="hardt" id="hardt" aria-pressed="false">💀 Khó</button></div>
-  <div class="area"><canvas id="cv" aria-label="Thủ Thành Bông"></canvas></div>
+<main class="app" id="app">
+  <canvas id="cv" aria-label="Thủ Thành Bông"></canvas>
+  <div id="probe"></div>
+  <div id="hud" class="hud" hidden></div>
+  <div id="bar" class="bar" hidden></div>
+  <div id="boss" class="bossbar pnl" hidden></div>
+  <div id="tip" class="tip pnl" hidden></div>
+  <div id="dock" class="dock pnl" hidden></div>
+  <div id="menu" class="menu"></div>
 </main>
 <script type="module" src="main.js"></script>
 </body>
