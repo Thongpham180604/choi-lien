@@ -162,7 +162,7 @@ const statTxt = (st) => Object.entries(st).filter(([, v]) => v).map(([k, v]) => 
 function wStats(w) { if (w.fire) { const F = w.fire; return T('Sát thương', 'Damage') + ' ' + Math.round(F.dmg * F.n * GUN_MUL) + ' · ' + T('Tốc bắn', 'Rate') + ' ' + (1 / F.rate).toFixed(1) + '/s · ' + (F.reload ? T('Băng đạn ', 'Mag ') + F.mag : T('Không cần nạp', 'No reload')); }
   return T('Sát thương', 'Damage') + ' ' + Math.round(w.dmg * 100) + ' · ' + T('Tầm', 'Reach') + ' ' + w.reach + ' · ' + T('Tốc độ', 'Speed') + ' ' + Math.round(w.spd * 100) + (w.block ? ' · ' + T('Đỡ +', 'Block +') + Math.round(w.block * 100) + '%' : ''); }
 // (đợt 29) không còn hiện dòng "ý tưởng từ…": mọi tên/hình là của riêng game. Giữ hàm (adv.js còn gọi) nhưng luôn rỗng.
-const inspTxt = () => '';
+const inspTxt = (s) => s.insp ? '<br><span class="insp">' + T('Ý tưởng từ: ', 'Inspired by: ') + esc(s.insp) + '</span>' : '';
 function sStats(s) { const P = s.p; const parts = []; if (P.dmg) parts.push(T('Sát thương ', 'Damage ') + sNum(s).dmg); parts.push(T('Khí ', 'Ki ') + s.cost); parts.push(T('Hồi ', 'CD ') + s.cd + 's'); parts.push(T('Vận ', 'Cast ') + s.cast + 's'); return parts.join(' · '); }
 
 // ---------- khung màn hình ----------
@@ -415,8 +415,8 @@ function miniBars(kind, it, ref) {
     return `<i class="${low[k] ? 'lw' : ''}"><span>${sl(k)}</span><s><b style="width:${u(k, v)}%"></b>${b ? `<u style="left:${u(k, b[k] || 0)}%"></u>` : ''}</s><em>${v}${k === 'cd' ? 's' : ''}${d ? `<sup class="${good ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</sup>` : ''}</em></i>`; }).join('') + '</span>'; }
 // mô tả trên thẻ (không lặp lại chỉ số đã có ở thanh)
 function cardDesc(kind, it) { if (kind === 'a') { const X = it.set && ASET[it.set]; return '<span class="ast">' + Object.entries(it.st).filter(([, v]) => v).map(([k, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${sl(k)} ${v > 0 ? '+' : ''}${v}${stU(k)}</i>`).join('') + '</span>' + (X ? `<small class="asetn${X.myth ? ' myth' : ''}" style="--sc:${X.c2}">${T('Bộ ', 'Set: ')}${esc(L(X))}</small>` : ''); }
-  const d = it.d ? esc(L({ vi: it.d, en: it.de })) : ''; if (kind === 's') return d ? '<small class="dsc">' + d + '</small>' : '';
-  const F = it.fire; return '<small class="dsc">' + (F ? (F.reload ? '' : T('Không cần nạp đạn. ', 'No reload. ')) : '') + d + '</small>'; }
+  const d = it.d ? esc(L({ vi: it.d, en: it.de })) : ''; const ins = it.insp ? '<small class="insp">' + T('Ý tưởng từ: ', 'Inspired by: ') + esc(it.insp) + '</small>' : ''; if (kind === 's') return (d ? '<small class="dsc">' + d + '</small>' : '') + ins;
+  const F = it.fire; return '<small class="dsc">' + (F ? (F.reload ? '' : T('Không cần nạp đạn. ', 'No reload. ')) : '') + d + '</small>' + ins; }
 // khung thẻ dùng chung (Trang bị, Phụ lục, chọn bản): ảnh + độ hiếm + tên ở hàng đầu, mô tả và thanh chỉ số rộng hết thẻ bên dưới
 function cardBody(kind, it, o) { o = o || {};
   return `<span class="cv">${icon(kind, it)}</span><span class="ch"><span class="cm">${o.noRar ? '' : rarTag(it)}${o.tag || ''}</span><b>${esc(o.name || L(it))}</b>${o.sub || ''}</span><span class="cd">${o.desc != null ? o.desc : cardDesc(kind, it)}${kind === 'a' ? '' : miniBars(kind, it, o.ref)}${o.cmp || ''}${o.extra || ''}</span>`; }
@@ -426,7 +426,7 @@ const FS = { lo: { q: '', sort: 'def', el: 'all', own: 0, n: PG }, cat: { q: '',
 const SORTS = { w: [['def', 'Mặc định', 'Default'], ['dmg', 'Sát thương cao', 'Highest damage'], ['reach', 'Tầm xa nhất', 'Longest reach'], ['spd', 'Nhanh nhất', 'Fastest'], ['rar', 'Hiếm nhất', 'Rarest'], ['name', 'Tên A→Z', 'Name A→Z']],
   s: [['def', 'Mặc định', 'Default'], ['dmg', 'Sát thương cao', 'Highest damage'], ['cost', 'Ít khí nhất', 'Lowest ki'], ['cd', 'Hồi nhanh nhất', 'Shortest cooldown'], ['rar', 'Hiếm nhất', 'Rarest'], ['name', 'Tên A→Z', 'Name A→Z']] };
 const fzC = new WeakMap();
-const fz = (it) => { let v = fzC.get(it); if (v == null) { const e = it.el && ELEMS.find((x) => x.id === it.el); v = fold([it.vi, it.en, it.fvi, it.fen, e && e.vi, e && e.en, e && e.wv].join(' ')); fzC.set(it, v); } return v; };
+const fz = (it) => { let v = fzC.get(it); if (v == null) { const e = it.el && ELEMS.find((x) => x.id === it.el); v = fold([it.vi, it.en, it.insp, it.fvi, it.fen, e && e.vi, e && e.en, e && e.wv].join(' ')); fzC.set(it, v); } return v; };
 function sortVal(kind, k, it) { if (k === 'rar') return (it.r || 0) * 1e5 + (it.price || 0); if (kind === 'w') { const n = wNum(it); return k === 'spd' ? (n.spd || n.rate * 30) : k === 'reach' ? (n.reach || 0) : n.dmg; } const n = sNum(it); return k === 'cost' ? -n.cost : k === 'cd' ? -n.cd : n.dmg; }
 function filtered(kind, list, F) { let out = list.filter((it) => elOk(it, F.el) && (!F.own || owns(kind, it.id))); const q = fold(F.q.trim());
   if (q) { const qs = q.split(/\s+/); out = out.filter((it) => { const h = fz(it); return qs.every((w) => h.includes(w)); }); }

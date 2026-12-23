@@ -538,3 +538,4 @@ html.mcover .app > .stage { visibility: hidden; }
 .aset li.on { color: #8fd3a3; } .aset li.on em { color: var(--sc); }
 .aset li.pas b { font-weight: 800; }
 .asmore > summary { cursor: pointer; padding: 8px 2px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mut, #a89f90); }
+.cd small.insp { display: block; margin-top: 3px; color: #c9b98f; }

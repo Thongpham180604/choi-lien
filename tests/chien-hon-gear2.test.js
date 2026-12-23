@@ -94,11 +94,8 @@ test('cân bằng: nội tại bộ giáp đáng giá nhưng không áp đảo; 
   for (const id of ['frostbrand', 'emberaxe', 'echoblade', 'headsman', 'sunspear', 'stormknuckle', 'moonshield', 'wyrmglaive', 'shadowfang']) { const p = duel({ w: id }, { w: 'sword' }, 30); assert.ok(p >= 0.2 && p <= 0.8, id + ' vs kiếm ' + p); }
 });
 
-// ---------- tên, mô tả, mã nguồn: không nhắc tác phẩm / nhân vật / trò chơi khác ----------
-const BAN = /goku|naruto|bleach|dragon ?ball|one piece|jujutsu|kimetsu|hunter x|jojo|attack on titan|fairy tail|yu ?yu|black clover|chainsaw man|saitama|street fighter|final fantasy|gojo|sukuna|itachi|sasuke|luffy|zoro|ichigo|vegeta|kakashi|kamehameha|rasengan|chidori|susanoo|bankai|saiyan|getsuga|zangetsu tensho|anime|gia cát|kim cô|ngộ không|pokemon|mario|zelda/i;
-test('không còn trường "insp" / tên tác phẩm khác trong dữ liệu và mã nguồn của nội dung', () => {
-  for (const x of [...D.WEAPONS, ...D.SKILLS, ...D.ARMORS]) { assert.ok(!('insp' in x), 'insp: ' + x.id); assert.ok(!BAN.test([x.vi, x.en, x.d, x.de].join(' ')), 'tên/mô tả: ' + x.id); }
-  for (const f of ['data.js', 'xdata.js', 'gen.js', 'skx.js', 'logic.js', 'rules.js', 'state.js', 'progression.js', 'quests.js', 'adv.js', 'exp.js', 'gear.js']) {
-    const src = fs.readFileSync(new URL('../games/chien-hon/' + f, import.meta.url), 'utf8'); const m = src.match(BAN); assert.ok(!m, f + ': ' + (m && m[0])); assert.ok(!/\.insp\b|insp:/.test(src), f + ': insp'); }
+// ---------- chú thích "Ý tưởng từ" (người chơi muốn giữ, 2026-12-23) ----------
+test('chiêu/vũ khí đặc trưng giữ chú thích insp và cờ sig', () => {
+  const ins = [...D.WEAPONS, ...D.SKILLS].filter((x) => x.insp); assert.ok(ins.length > 300, 'insp: ' + ins.length);
   for (const s of D.SKILLS.filter((x) => x.sig)) assert.ok(s.sig === 1);
 });
