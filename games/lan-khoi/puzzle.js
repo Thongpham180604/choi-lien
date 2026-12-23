@@ -52,7 +52,7 @@ export function puzzle(cfg) {
       mx.save(); cfg.draw(mx, s, Object.assign({}, ui, { measure: true }), { W, H, won: false }); mx.restore();
       const d = mx.getImageData(0, 0, MC.width, MC.height).data, w = MC.width, r0 = Math.floor(TOP * q), r1 = Math.ceil((H - BOT) * q); let a = -1, b = -1;
       for (let y = r0; y < r1; y++) { for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) { if (a < 0) a = y; b = y; break; } }
-      if (a < 0) return; let y0 = a / q - 8, y1 = (b + 1) / q + 8;
+      if (a < 0) return; let y0 = a / q - 14, y1 = (b + 1) / q + 12;
       if (!reset && fcs) { y0 = Math.min(y0, fcs[0]); y1 = Math.max(y1, fcs[1]); } fcs = [y0, y1]; C.setFocus(y0, y1); } catch (e) { /* bỏ qua: giữ cả vùng giữa */ } }
   function load(i, dl) { if (!dl && daily) { const pmv = daily.prev; daily = null; if (pmv !== mode) { mode = pmv; if (segDraw) segDraw(mode); } } lv = clamp(i, 0, cfg.count(mode) - 1); if (!daily) { pm().cur = lv; Hub.set('prog', prog); } s = cfg.level(mode, lv); hist = []; moves = 0; hints = 0; clock = 0; lt = 0; failed = false; won = false; wonT = 0; grid = false; ui = { t: 0, sel: null, mode, lv, flash: 0, hintC: null, hintT: 0, timed: timed() }; P.clear(); limit = timed() ? limitOf() : 0; focus(true); }
   function startDaily() { if (!MODES && !cfg.count) return; const prev = daily ? daily.prev : mode, dm = MODES ? MODES[MODES.length - 1][0] : mode; mode = dm; if (segDraw) segDraw(mode); const n = cfg.count(mode), i = (Hub.daily.seed >>> 0) % n;

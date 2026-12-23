@@ -42,4 +42,4 @@ function step(g, api, d) { if (api.state !== 'run') return; more(g); const nx = 
 function over(g, api, title) { api.shake(7); Hub.vibrate(70); api.end(g.score, { title, lines: [T('Số bậc: ', 'Steps: ') + g.i, T('Xu nhặt: ', 'Coins picked: ') + g.coins] }); }
 // [w27] tỉ lệ px thật trên màn / đơn vị game; --ctl-k: hệ số cỡ nút chung
 function tpx(ctx) { const c = ctx.canvas; return Math.max(0.2, (c.clientWidth || W) / W); }
-let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK; }
+let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK * Math.min(1.4, Math.max(1, (Math.min(innerWidth, innerHeight) * 0.07 + 20) / 46)); } // nhân thêm theo cỡ màn: iPad ≈1.4×

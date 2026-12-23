@@ -78,4 +78,4 @@ function heart(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo
 function warn(ctx, x, y, s) { ctx.fillStyle = '#f2b53c'; ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 1.05, y + s * 0.8); ctx.lineTo(x - s * 1.05, y + s * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#352d5c'; ctx.fillRect(x - 1.2, y - s * 0.4, 2.4, s * 0.65); ctx.beginPath(); ctx.arc(x, y + s * 0.5, 1.6, 0, 7); ctx.fill(); }
 // [w27] tỉ lệ px thật trên màn / đơn vị game; --ctl-k: hệ số cỡ nút chung
 function tpx(ctx) { const c = ctx.canvas; return Math.max(0.2, (c.clientWidth || W) / W); }
-let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK; }
+let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK * Math.min(1.4, Math.max(1, (Math.min(innerWidth, innerHeight) * 0.07 + 20) / 46)); } // nhân thêm theo cỡ màn: iPad ≈1.4×

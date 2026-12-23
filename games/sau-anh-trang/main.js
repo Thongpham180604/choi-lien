@@ -95,7 +95,7 @@ function ai(g, w, dt) { w.think -= dt; const [hx, hy] = w.pts[0];
   w.boost = false; }
 function over(g, api, title) { api.shake(8); Hub.vibrate(80); api.end(g.best, { title, lines: [T('Hạ gục: ', 'Knockouts: ') + g.kills], format: (v) => T('dài ', 'length ') + v }); }
 // [w27] nút tăng tốc cảm ứng: bắt ngón chạm trong vòng nút ở pha capture (không lọt xuống canvas → không làm lệch hướng lái), thả ngón đó thì thôi tăng tốc
-const BM = 20; let CK = 0; const BR0 = () => { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return 48 * CK; };
+const BM = 20; let CK = 0; const BR0 = () => { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return 48 * CK * Math.min(1.4, Math.max(1, (Math.min(innerWidth, innerHeight) * 0.07 + 20) / 46)); };
 let BBID = null;
 addEventListener('pointerdown', (e) => { const t = window.__t; if (!Hub.isTouch || !t || t.state !== 'run' || Hub.paused || !t.g) return; const cv = document.getElementById('cv'), r = cv.getBoundingClientRect(), rr = BR0(), cx = r.right - rr - BM, cy = r.bottom - rr - BM;
   if (Math.hypot(e.clientX - cx, e.clientY - cy) > rr * 1.25) return; e.stopPropagation(); e.preventDefault(); BBID = e.pointerId; t.g.bb = true; }, true);

@@ -72,4 +72,4 @@ function over(g, api) { Hub.vibrate(80); api.shake(8); api.P.burst(g.px, g.py, '
 function bomb(g, api) { if (g.bombs <= 0 || api.state !== 'run') return; g.bombs--; const n = g.b.length; for (let i = 0; i < g.b.length; i += 6) api.P.burst(g.b[i].x, g.b[i].y, COL[g.b[i].c], 1, 60, 0); g.b = []; g.sc += n; g.inv = Math.max(g.inv, 1); g.flash = 1; api.shake(6); Hub.sound.play('boom'); api.P.text(g.px, g.py - 24, '+' + n, '#f2c14e'); }
 // [w27] tỉ lệ px thật trên màn / đơn vị game; --ctl-k: hệ số cỡ nút chung
 function tpx(ctx) { const c = ctx.canvas; return Math.max(0.2, (c.clientWidth || W) / W); }
-let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK; }
+let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK * Math.min(1.4, Math.max(1, (Math.min(innerWidth, innerHeight) * 0.07 + 20) / 46)); } // nhân thêm theo cỡ màn: iPad ≈1.4×

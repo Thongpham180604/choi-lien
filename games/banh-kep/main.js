@@ -10,7 +10,7 @@ const FACES = ['#f6d2b8', '#e8b898', '#c99a7a', '#f2dcc8', '#a87a5a'];
 let VW = 360, VH = 600, SC = 1, SX = 0, SY = 0, NI = 8; const BR = [];
 function relay(w, h) { VW = w; VH = h; const land = w > h * 1.15, gap = 10; let ax, ay, aw, ah;
   if (land) { SC = Math.min(h / 444, w * 0.55 / 360); SX = 0; SY = Math.max(0, (h - 444 * SC) / 2); ax = 360 * SC + 14; ay = 12; aw = w - ax - 14; ah = h - 24; }
-  else { SC = w / 360; SX = 0; SY = 0; ax = 10; ay = 444 * SC + 6; aw = w - 20; ah = h - ay - 10; }
+  else { SC = Math.min(w / 360, (h - Math.max(200, h * 0.3)) / 444); SX = (w - 360 * SC) / 2; SY = 0; ax = 10; ay = 444 * SC + 6; aw = w - 20; ah = h - ay - 10; }
   let best = null; for (const cols of [2, 3, 4]) { const rows = Math.ceil(NI / cols), cw = Math.min(160, (aw - (cols - 1) * gap) / cols), ch = Math.min(130, (ah - (rows - 1) * gap) / rows, cw * 1.05), sc = Math.min(cw / 80, ch / 62); if (!best || sc > best.sc) best = { cols, rows, cw, ch, sc }; }
   const { cols, rows, cw, ch } = best, gw = cols * cw + (cols - 1) * gap, gh = rows * ch + (rows - 1) * gap, x0 = ax + (aw - gw) / 2, y0 = ay + ah - gh; /* sát đáy: gần ngón cái */
   for (let i = 0; i < 8; i++) BR[i] = [x0 + (i % cols) * (cw + gap), y0 + Math.floor(Math.min(i, NI - 1) / cols) * (ch + gap), cw, ch]; }
