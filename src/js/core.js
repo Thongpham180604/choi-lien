@@ -45,11 +45,21 @@
     theme: 'system', music: 0.4, sfx: 0.8, vibrate: true, reducedMotion: false,
     colorblind: false, lang: 'vi', name: '', muted: {}, ctlK: 1
   };
+  // [w30-perf] Cài đặt/thống kê được đọc rất nhiều lần (game gọi Hub.settings, Hub.t() trong từng khung hình; trang chủ xếp hạng
+  // hơn 200 game theo lượt chơi) → nhớ bản đã đọc theo đúng chuỗi đang lưu: chuỗi không đổi thì dùng lại, không JSON.parse và
+  // không tạo đối tượng mới mỗi lần. Ghi (ở cửa sổ này hay cửa sổ khác) làm chuỗi đổi → tự đọc lại.
+  var memo = {};
+  function rawOf(key) {
+    try { return storageOK ? localStorage.getItem(P + key) : (memory[key] === undefined ? null : memory[key]); } catch (e) { return null; }
+  }
   function settings() {
-    var s = get('settings', {});
+    var r = rawOf('settings'), c = memo.settings;
+    if (c && c.r === r) return c.v;
+    var s = null; try { s = r == null ? null : JSON.parse(r); } catch (e) { s = null; }
     var out = {};
     for (var k in DEFAULT_SETTINGS) out[k] = (s && s[k] !== undefined) ? s[k] : DEFAULT_SETTINGS[k];
     if (!out.muted || typeof out.muted !== 'object') out.muted = {};
+    memo.settings = { r: r, v: out };
     return out;
   }
   function setSettings(patch) {
@@ -59,10 +69,11 @@
       return s;
     }, {});
   }
+  var rmMQ = null;
   function reducedMotion() {
     var s = settings();
     var mq = false;
-    try { mq = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* */ }
+    try { if (!rmMQ && root.matchMedia) rmMQ = root.matchMedia('(prefers-reduced-motion: reduce)'); mq = !!(rmMQ && rmMQ.matches); } catch (e) { /* */ }
     return !!(s.reducedMotion || mq);
   }
   function applyTheme(doc) {
@@ -195,7 +206,11 @@
     }, null);
   }
   function stats() {
-    var st = get('stats', null) || { games: {}, streak: 0, bestStreak: 0, lastDay: null, days: 0 };
+    var r = rawOf('stats'), dk = dayKey(), c = memo.stats;
+    if (c && c.r === r && c.d === dk) return c.v;
+    var st = null; try { st = r == null ? null : JSON.parse(r); } catch (e) { st = null; }
+    st = st || { games: {}, streak: 0, bestStreak: 0, lastDay: null, days: 0 };
+    memo.stats = { r: r, d: dk, v: st };
     // Chuỗi bị đứt nếu hôm qua không chơi.
     if (st.lastDay && dayDiff(st.lastDay, dayKey()) > 1) st.currentStreak = 0;
     else st.currentStreak = st.streak || 0;

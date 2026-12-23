@@ -2,8 +2,12 @@
    Chiến lược:
    - Vỏ ứng dụng (css/js/sdk/fonts/icons, mã băm trong tên) : tải sẵn khi cài, lấy từ bộ nhớ trước (tức thì).
    - Trang (điều hướng) + games.json + manifest                : mạng trước, chờ tối đa NAV_WAIT ms rồi dùng bản lưu.
-   - Game (/games/…)                                           : LUÔN mạng trước (bản sửa game hiện ngay, không bị file cũ),
-                                                                 bản lưu chỉ để chơi khi mất mạng.
+   - Game (/games/…), có trong bản đồ băm gmap.<băm>.json      : [w30-perf] theo NỘI DUNG – mỗi file game được build gắn mã băm
+                                                                 (sha-256) của chính nó; bản lưu đúng mã băm thì dùng ngay, không
+                                                                 hỏi mạng (không bao giờ cũ: bản build mới = mã băm mới). File
+                                                                 giống hệt nhau ở nhiều game (fit.js, kit.js, duelnet.js…) chỉ tải
+                                                                 và lưu MỘT lần. Tải từ mạng thì kiểm mã băm trước khi lưu.
+   - Game không có trong bản đồ (hoặc nội dung khác mã băm)     : mạng trước như cũ, bản lưu chỉ để chơi khi mất mạng.
    - Mất mạng mà chưa có bản lưu                               : trang offline.html (liệt kê các game chơi được ngay).
    Tin nhắn với trang (postMessage):
    - nhận 'skip' hoặc {type:'SKIP_WAITING'}  → bản mới nhận quyền ngay (trang tải lại khi controllerchange)
@@ -15,20 +19,37 @@
 var VERSION = '__VERSION__';
 var SHELL = 'cl-shell-' + VERSION;
 var GAMES = 'cl-games';
+var BLOB = 'cl-blob';
 var PRECACHE = __PRECACHE__;
+var GMAP = '__GMAP__'; // build điền tên file bản đồ băm; còn nguyên chữ mẫu (bản thử) = không dùng
+var HL = 10; // số ký tự hex của mã băm trong bản đồ
 var NAV_WAIT = 3500;
 var GAME_WAIT = 2500;
 
+// [w30-perf] tải sau, khi trang báo rảnh ({type:'PRECACHE_REST'}): chi tiết mọi game (~1 MB), mô tả tiếng Anh, biểu tượng cài đặt –
+// lần mở đầu tiên không phải tải thêm ~0,5 MB cùng lúc với game người chơi vừa chạm
+var LATER = [/*__LATER__*/];
+var HASHED = /\.[0-9a-f]{8}\.(?:js|css|woff2|json)$/;
 self.addEventListener('install', function (e) {
-  // cache: 'reload' – bỏ qua bộ nhớ đệm HTTP để bản tải sẵn chắc chắn là bản mới nhất
+  // cache: 'reload' – bỏ qua bộ nhớ đệm HTTP để bản tải sẵn chắc chắn là bản mới nhất.
+  // [w30-perf] file có mã băm trong tên mà bản cũ đã lưu thì chép sang luôn (cùng tên = cùng nội dung) – mỗi lần cập nhật chỉ tải phần đổi
   e.waitUntil(caches.open(SHELL).then(function (c) {
-    return c.addAll(PRECACHE.map(function (u) { return new Request(u, { cache: 'reload' }); }));
+    return Promise.all(PRECACHE.map(function (u) {
+      var get = function () { return c.add(new Request(u, { cache: 'reload' })); };
+      if (!HASHED.test(u)) return get();
+      return caches.match(u).then(function (r) { return r ? c.put(u, r) : get(); }, get);
+    }));
   }));
 });
+function precacheRest() {
+  return caches.open(SHELL).then(function (c) {
+    return Promise.all(LATER.map(function (u) { return c.match(u).then(function (r) { if (!r) return c.add(new Request(u, { cache: 'reload' })).catch(function () { /* */ }); }); }));
+  }).catch(function () { /* */ });
+}
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     var old = keys.filter(function (k) { return k.indexOf('cl-shell-') === 0 && k !== SHELL; });
-    return Promise.all(old.map(function (k) { return caches.delete(k); })).then(function () { return old.length; });
+    return Promise.all(old.map(function (k) { return caches.delete(k); })).then(function () { return pruneBlob(); }).then(function () { return old.length; });
   }).then(function (replaced) {
     var np = self.registration.navigationPreload ? self.registration.navigationPreload.enable().catch(function () { /* */ }) : null;
     return Promise.resolve(np).then(function () { return self.clients.claim(); }).then(function () {
@@ -43,20 +64,155 @@ function reply(e, msg) {
   else if (e.source) e.source.postMessage(msg);
 }
 function cachedGames() {
-  return caches.open(GAMES).then(function (c) { return c.keys(); }).then(function (reqs) {
-    var seen = {}, out = [];
-    reqs.forEach(function (r) {
-      var m = /\/games\/([a-z0-9-]+)\/(?:index\.html)?(?:\?.*)?$/.exec(r.url);
-      if (m && !seen[m[1]]) { seen[m[1]] = 1; out.push(m[1]); }
+  return Promise.all([caches.open(GAMES).then(function (c) { return c.keys(); }), blobKeys(), gmap()]).then(function (x) {
+    var seen = {}, out = [], have = x[1], m = x[2];
+    x[0].forEach(function (r) {
+      var mm = /\/games\/([a-z0-9-]+)\/(?:index\.html)?(?:\?.*)?$/.exec(r.url);
+      if (mm && !seen[mm[1]]) { seen[mm[1]] = 1; out.push(mm[1]); }
     });
+    // [w30-perf] game lưu theo mã băm (trang game đã có trên máy)
+    if (m) Object.keys(m.g).forEach(function (slug) { var ix = m.g[slug]['index.html']; if (!seen[slug] && ix && have[ix]) { seen[slug] = 1; out.push(slug); } });
     return out;
   }).catch(function () { return []; });
+}
+
+// ---------- [w30-perf] file game theo nội dung (mã băm) ----------
+// Bản đồ đang dùng: bản mới nhất đã biết (games.json trên mạng cho biết tên bản đồ của bản build đang chạy trên máy chủ – xem learnMap),
+// không thì bản đồ đi cùng service worker này. Nhờ vậy bản sửa game hiện ngay cả khi service worker mới còn chờ người chơi bấm
+// "Tải lại": file đổi có mã băm mới → tải mạng; file không đổi vẫn lấy bản lưu.
+var mapP = null, mapName = GMAP, CUR = '__gmap-current';
+function readMap(u) { return fetch(u).then(function (x) { if (!x.ok) throw 0; return x; }); }
+function gmap() {
+  if (GMAP.indexOf('__') === 0) return Promise.resolve(null);
+  if (!mapP) {
+    mapP = caches.open(SHELL).then(function (c) {
+      return c.match(CUR).then(function (cur) {
+        if (cur) return cur.json().then(function (j) { if (j && j.g && j.name) { mapName = j.name; return j; } throw 0; });
+        throw 0;
+      }).catch(function () {
+        return c.match(GMAP).then(function (r) { return r || readMap(GMAP).then(function (x) { c.put(GMAP, x.clone()).catch(function () { /* */ }); return x; }); })
+          .then(function (r) { return r.json(); }).then(function (j) { mapName = GMAP; return j && j.g ? j : null; });
+      });
+    }).catch(function () { mapP = null; return null; });
+  }
+  return mapP;
+}
+function learnMap(res) {
+  if (GMAP.indexOf('__') === 0 || !res || !res.ok) return;
+  return res.json().then(function (j) {
+    var n = j && j.gm; if (!n || !/^gmap\.[0-9a-f]{8}\.json$/.test(n)) return;
+    return gmap().then(function () {
+      if (n === mapName) return;
+      return readMap(n).then(function (x) { return x.json(); }).then(function (m) {
+        if (!m || !m.g) return;
+        m.name = n; mapName = n; mapP = Promise.resolve(m);
+        return caches.open(SHELL).then(function (c) { return c.put(CUR, new Response(JSON.stringify(m), { headers: { 'Content-Type': 'application/json' } })); });
+      });
+    });
+  }).catch(function () { /* */ });
+}
+function hashOf(m, path) {
+  var mm = /\/games\/([a-z0-9-]+)\/(.*)$/.exec(path); if (!mm) return null;
+  var f = m.g[mm[1]]; if (!f) return null;
+  return f[mm[2] === '' ? 'index.html' : mm[2]] || null;
+}
+function hkey(h) { return new URL('__h/' + h, self.registration.scope).href; }
+function blobKeys() {
+  return caches.open(BLOB).then(function (c) { return c.keys(); }).then(function (ks) {
+    var o = {}; ks.forEach(function (r) { var i = r.url.lastIndexOf('/__h/'); if (i >= 0) o[r.url.slice(i + 5)] = 1; }); return o;
+  }).catch(function () { return {}; });
+}
+// bỏ bản lưu không còn file nào dùng (của các bản build cũ)
+function pruneBlob() {
+  return gmap().then(function (m) {
+    if (!m) return;
+    var live = {}; Object.keys(m.g).forEach(function (s) { var f = m.g[s]; for (var k in f) live[f[k]] = 1; });
+    return caches.open(BLOB).then(function (c) {
+      return c.keys().then(function (ks) { return Promise.all(ks.map(function (r) { var i = r.url.lastIndexOf('/__h/'); if (i >= 0 && !live[r.url.slice(i + 5)]) return c.delete(r); })); });
+    });
+  }).catch(function () { /* */ });
+}
+function hex(buf) { var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16); return s; }
+var KEEP_H = ['content-type', 'content-security-policy', 'x-content-type-options', 'referrer-policy', 'permissions-policy', 'x-frame-options'];
+function keepHeaders(h) { var o = new Headers(); KEEP_H.forEach(function (k) { var v = h.get(k); if (v) o.set(k, v); }); return o; }
+// trả bản lưu thành phản hồi mới (không mang địa chỉ của game khác): module/CSS tính đường dẫn tương đối theo địa chỉ của chính yêu cầu
+function synth(res) { return new Response(res.body, { status: 200, statusText: 'OK', headers: res.headers }); }
+var hflight = {}, updT = 0;
+function netHash(h, req, e) {
+  var p = hflight[h];
+  if (p) return p.then(function (x) { return x.buf ? new Response(x.buf, { status: 200, headers: x.headers }) : fetch(req); }).catch(function () { return fallback(req, new URL(req.url)); });
+  var first = null;
+  p = hflight[h] = Promise.resolve(e && e.preloadResponse).catch(function () { return null; }).then(function (pre) { return pre || fetch(req); }).then(function (res) {
+    first = res;
+    if (!res || !res.ok || res.type !== 'basic' || res.redirected || !self.crypto || !crypto.subtle) return { res: res };
+    return res.clone().arrayBuffer().then(function (buf) {
+      return crypto.subtle.digest('SHA-256', buf).then(function (d) {
+        var hd = keepHeaders(res.headers);
+        if (hex(d).slice(0, HL) !== h) {
+          // nội dung trên mạng khác bản đồ: đã có bản build mới → hỏi bản service worker mới; file này lưu kiểu cũ (theo địa chỉ)
+          if (Date.now() - updT > 60000) { updT = Date.now(); try { self.registration.update(); } catch (er) { /* */ } }
+          put(GAMES, req, res.clone());
+          return { res: res };
+        }
+        return caches.open(BLOB).then(function (c) { return c.put(hkey(h), new Response(buf, { status: 200, headers: hd })); })
+          .catch(function () { /* đầy bộ nhớ */ }).then(function () { return { res: res, buf: buf, headers: hd }; });
+      });
+    });
+  });
+  var done = function () { delete hflight[h]; };
+  p.then(done, done);
+  return p.then(function () { return first; }, function () { return fallback(req, new URL(req.url)); });
+}
+function byHash(h, req, e) {
+  return caches.open(BLOB).then(function (c) { return c.match(hkey(h)); }).catch(function () { return null; }).then(function (hit) {
+    if (hit) { if (e && e.preloadResponse) e.waitUntil(Promise.resolve(e.preloadResponse).catch(function () { /* */ })); return synth(hit); }
+    return netHash(h, req, e);
+  });
+}
+// trang game nạp sẵn (chạm thẻ): tải luôn các file nó dẫn tới (style.css, main.js, modulepreload…) + game.json theo mã băm
+function warmSubs(m, url, html) {
+  var seen = { 'game.json': 1 }, list = ['game.json'], re = /\s(?:src|href)="([a-z0-9_-][a-z0-9_.\/-]*\.(?:js|css))"/gi, x;
+  while ((x = re.exec(html)) && list.length < 60) if (!seen[x[1]]) { seen[x[1]] = 1; list.push(x[1]); }
+  return Promise.all(list.map(function (f) {
+    var u = new URL(f, url), h = hashOf(m, u.pathname);
+    if (!h) return null;
+    return caches.open(BLOB).then(function (c) { return c.match(hkey(h)); }).then(function (hit) { if (!hit && !hflight[h]) return netHash(h, new Request(u.href, { credentials: 'same-origin' }), null); }).catch(function () { /* */ });
+  }));
+}
+// [w30-perf] màn chờ Siêu phẩm đang hiện: tải sẵn MỌI file mã/kiểu/dữ liệu của game (cả phần nạp động) trong lúc người chơi
+// xem giới thiệu – bấm Chơi là game mở từ bộ nhớ. Tối đa 6 file cùng lúc để không chiếm hết đường truyền của trang.
+function warmAll(slug) {
+  return Promise.all([gmap(), blobKeys()]).then(function (x) {
+    var m = x[0], have = x[1], f = m && m.g[slug]; if (!f) return;
+    var q = Object.keys(f).filter(function (k) { return /\.(js|css|json|html)$/.test(k) && !have[f[k]] && !hflight[f[k]]; });
+    var base = new URL('games/' + slug + '/', self.registration.scope);
+    function next() { var k = q.shift(); if (!k) return null; var u = new URL(k, base); return netHash(f[k], new Request(u.href, { credentials: 'same-origin' }), null).catch(function () { /* */ }).then(next); }
+    return Promise.all([next(), next(), next(), next(), next(), next()]);
+  }).catch(function () { /* */ });
+}
+function gameFile(e, req, url) {
+  return gmap().then(function (m) {
+    var h = m && hashOf(m, url.pathname);
+    if (!h) return legacyGame(e, req, url);
+    var isPage = /\/(index\.html)?$/.test(url.pathname);
+    return byHash(h, req, e).then(function (res) {
+      if (isPage && res && res.ok) {
+        // dấu "đã có trên máy" cho trang offline / danh sách game chơi được khi mất mạng (chỉ trang game, rất nhỏ)
+        var mark = res.clone(), key = url.origin + url.pathname;
+        caches.open(GAMES).then(function (c) { return c.put(key, mark); }).catch(function () { /* */ });
+        if (req.headers.get('X-GG-Warm')) { var sub = res.clone(); e.waitUntil(sub.text().then(function (t) { return warmSubs(m, url, t); }).catch(function () { /* */ })); }
+      }
+      return res;
+    });
+  });
 }
 self.addEventListener('message', function (e) {
   var d = e.data;
   if (d === 'skip' || (d && d.type === 'SKIP_WAITING')) { self.skipWaiting(); return; }
   if (!d || typeof d !== 'object') return;
   if (d.type === 'GET_VERSION') reply(e, { type: 'VERSION', version: VERSION });
+  else if (d.type === 'PRECACHE_REST') e.waitUntil(precacheRest());
+  else if (d.type === 'WARM_ALL' && /^[a-z0-9-]+$/.test(d.slug || '')) e.waitUntil(warmAll(d.slug));
   else if (d.type === 'CACHED_GAMES') e.waitUntil(cachedGames().then(function (s) { reply(e, { type: 'CACHED_GAMES', slugs: s }); }));
 });
 
@@ -162,18 +318,27 @@ self.addEventListener('fetch', function (e) {
   if (req.mode === 'navigate' && !inGames) { e.respondWith(networkFirst(e, req, url, SHELL, isAppShellNav(url) ? NAV_WAIT : 0)); return; }
   // [w16-perf] mạng chập chờn (bắt được sóng mà không tải được): có bản lưu thì chỉ chờ mạng GAME_WAIT ms rồi dùng bản lưu –
   // không còn cảnh vào game/mở trang đứng hình hàng chục giây rồi báo lỗi. Mạng tốt thì vẫn luôn lấy bản mới nhất.
-  if (/\/(games\.json|manifest\.webmanifest)$/.test(p)) { e.respondWith(networkFirst(e, req, url, SHELL, GAME_WAIT)); return; }
-  // game files: network first so every update shows at once; cache only as offline fallback
-  if (inGames && /\/games\/[a-z0-9-]+\/(cover\.svg|keyart[a-z0-9-]*\.webp)$/.test(p)) { e.respondWith(staleWhileRevalidate(e, req)); return; }
-  if (inGames) {
+  if (/\/(games\.json|manifest\.webmanifest)$/.test(p)) {
+    var nf = networkFirst(e, req, url, SHELL, GAME_WAIT);
+    if (/\/games\.json$/.test(p)) nf = nf.then(function (r) { if (r && r.ok) { var c = r.clone(); e.waitUntil(Promise.resolve(learnMap(c))); } return r; });
+    e.respondWith(nf); return;
+  }
+  // file game: theo mã băm (gameFile), game ngoài bản đồ thì mạng trước như cũ (legacyGame)
+  if (inGames) { e.respondWith(gameFile(e, req, url)); return; }
+  e.respondWith(cacheFirst(req));
+});
+// game không có trong bản đồ băm: cách cũ (ảnh bìa dùng bản lưu + cập nhật ngầm; file khác mạng trước)
+function legacyGame(e, req, url) {
+  var p = url.pathname;
+  if (/\/games\/[a-z0-9-]+\/(cover\.svg|keyart[a-z0-9-]*\.webp)$/.test(p)) return staleWhileRevalidate(e, req);
+  {
     var hdr = req.headers.get('X-GG-Warm');
-    if (hdr) { e.respondWith(warm(req, url)); return; }
+    if (hdr) return warm(req, url);
     var f = fresh(req);
     if (f) {
       if (e.preloadResponse) e.waitUntil(Promise.resolve(e.preloadResponse).catch(function () { /* */ }));
-      e.respondWith(f.then(function (r) { return r || networkFirst(e, req, url, GAMES, GAME_WAIT); })); return;
+      return f.then(function (r) { return r || networkFirst(e, req, url, GAMES, GAME_WAIT); });
     }
-    e.respondWith(networkFirst(e, req, url, GAMES, GAME_WAIT)); return;
+    return networkFirst(e, req, url, GAMES, GAME_WAIT);
   }
-  e.respondWith(cacheFirst(req));
-});
+}

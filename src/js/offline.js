@@ -76,7 +76,7 @@
       if (seen[s]) return; seen[s] = 1;
       var g = by[s] || { slug: s };
       // ảnh: ưu tiên ảnh bìa lớn đã lưu, rồi cover.svg
-      var img = (g.keyart_sm && f[g.keyart_sm]) ? g.keyart_sm : f['cover.svg'] ? 'cover.svg' : (g.keyart && f[g.keyart]) ? g.keyart : '';
+      var img = (g.keyart_sm && f[g.keyart_sm]) ? g.keyart_sm : (g.keyart && f[g.keyart]) ? g.keyart : 'cover.svg'; // [w30-perf] ảnh bìa lưu theo mã băm (không nằm trong danh sách này); chưa có thì ảnh tự gỡ khi lỗi
       list.push({ slug: s, name: g.name, name_en: g.name_en, img: img ? 'games/' + s + '/' + img : '', last: (st[s] && st[s].last) || 0, order: by[s] ? meta.indexOf(g) : 9999 });
     });
     // game chơi gần đây lên đầu, còn lại theo thứ tự của cổng game

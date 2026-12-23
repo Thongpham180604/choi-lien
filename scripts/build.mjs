@@ -202,6 +202,18 @@ async function main() {
     }
   }
 
+  // 2b) [w30-perf] Bản đồ băm file game cho service worker: { g: { slug: { "main.js": "<sha256 10 hex>" } } }.
+  // SW dùng ngay bản lưu đúng mã băm (không hỏi mạng, không thể cũ), file giống hệt nhau ở nhiều game chỉ tải/lưu một lần.
+  // Băm SAU bước 2 (trang game đã đổi tên hub.<băm>.js…) – đúng từng byte máy chủ trả về.
+  const gmap = { v: 1, g: {} };
+  for (const g of games) {
+    const dir = path.join(DIST, 'games', g.slug), o = {};
+    for (const f of (await walk(dir)).filter((f) => !f.endsWith('.test.js'))) o[f] = sha(await fs.readFile(path.join(dir, f)), 10);
+    gmap.g[g.slug] = o;
+  }
+  const gmapTxt = JSON.stringify(gmap), gmapName = `gmap.${sha(gmapTxt, 8)}.json`;
+  await fs.writeFile(path.join(DIST, gmapName), gmapTxt);
+
   // 3) games.json + phiên bản
   const content = crypto.createHash('sha256');
   for (const f of await walk(DIST)) content.update(f).update(await fs.readFile(path.join(DIST, f)));
@@ -244,14 +256,17 @@ async function main() {
   // Mô tả tiếng Anh tách ra games.en.json, chỉ tải khi chọn English
   const en = {}; for (const g of light) { if (g.desc_en) en[g.slug] = g.desc_en; delete g.desc_en; }
   await fs.writeFile(path.join(DIST, 'games.en.json'), JSON.stringify(en));
-  await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, sets, games: light }));
+  await fs.writeFile(path.join(DIST, 'games.json'), JSON.stringify({ version, totalSize, gm: gmapName, sets, games: light }));
 
   // 4) Service worker
   // ảnh màn hình chờ iOS, ảnh chụp cho hộp thoại cài đặt và biểu tượng lối tắt chỉ hệ điều hành dùng → không tải sẵn
-  const precache = ['./', 'index.html', '404.html', 'offline.html', 'games.json', 'games.en.json', 'details.json', 'search.json', 'manifest.webmanifest',
+  // [w30-perf] tải sẵn ngay khi cài: thứ cần để mở web/trang game/chơi offline; phần còn lại (later) tải khi trang báo rảnh
+  const LATER_RX = /^(details\.json|games\.en\.json|icons\/(icon-(192|512|maskable-512)\.png|logo-96\.png|logo(-gal|-sun)?-240\.webp))$/;
+  const precacheAll = ['./', 'index.html', '404.html', 'offline.html', 'games.json', 'games.en.json', 'details.json', 'search.json', 'manifest.webmanifest', gmapName,
     ...(await walk(DIST)).filter((f) => /^(css|js|sdk|fonts|icons)\//.test(f) && !/^icons\/(splash|shots)\/|^icons\/sc-/.test(f))];
+  const precache = precacheAll.filter((f) => !LATER_RX.test(f)), later = precacheAll.filter((f) => LATER_RX.test(f));
   const swTpl = await fs.readFile(path.join(DIST, 'sw.js'), 'utf8');
-  await fs.writeFile(path.join(DIST, 'sw.js'), swTpl.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)));
+  await fs.writeFile(path.join(DIST, 'sw.js'), swTpl.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache)).replace('__GMAP__', gmapName).replace('/*__LATER__*/', later.map((f) => JSON.stringify(f)).join(',')));
 
   // 5) _headers cho cách đăng kéo thả (khi kéo thả, Netlify không đọc netlify.toml)
   const toml = await fs.readFile(path.join(ROOT, 'netlify.toml'), 'utf8');
