@@ -320,6 +320,7 @@
   function spClose() { if (X) X.spClose(); }
   // ô tìm ở thanh trên: mở bảng gợi ý (mã nạp trễ; gõ trước khi nạp xong vẫn giữ nguyên chữ)
   var q = $('#q'), sp = $('#sp');
+  sp.addEventListener('pointerdown', function (e) { var a = e.target.closest && e.target.closest('a[href^="#/g/"]'); if (a) { if (!GG.play) need(function () { /* */ }); warmGame(a); } }, { passive: true });
   q.addEventListener('focus', function () { sidx(); xLoad(function () { if (document.activeElement === q) X.spOpen(); }); });
   q.addEventListener('input', function () { if (X) X.onInput(); else xLoad(function () { X.onInput(); }); });
   q.addEventListener('keydown', function (e) { if (X) X.onKey(e); else if (e.key === 'Enter') { e.preventDefault(); var v = q.value.trim(); if (v) location.hash = '#/kham-pha?q=' + encodeURIComponent(v); } });
