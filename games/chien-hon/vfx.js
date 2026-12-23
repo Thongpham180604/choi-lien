@@ -45,7 +45,11 @@ function smokeMask(v) { if (SMK[v]) return SMK[v]; const N = 96, A = new Float32
   return (SMK[v] = { A, L, N }); }
 // col: màu khói; v: biến thể 0..3. Phần sáng ngả về màu nhạt hơn, phần tối về màu sậm (khối cuộn)
 // (perf) gọi theo từng hạt khói mỗi khung: tra mảng theo màu thay vì dựng chuỗi khoá + closure mỗi lần (đỡ ~200 KB/s rác)
-const SMC = new Map(); export const smokeS = (col, v) => { let a = SMC.get(col); if (!a) SMC.set(col, a = []); const i = v & 3; return a[i] || (a[i] = smokeS0(col, i)); };
+// (đợt 30) màu khói pha trộn liên tục (#e8f4ee, #e8efe8, #e2ebe4…) → mỗi sắc gần giống lại vẽ một bộ ảnh mới giữa trận (vòng lặp từng điểm ảnh = khựng).
+// Lượng tử hoá kênh màu theo bậc 16: mắt không phân biệt được, bộ đệm dùng chung
+const SMQ = new Map(), q16 = (x) => Math.min(255, Math.round(x / 16) * 16);
+const smQ = (col) => { let q = SMQ.get(col); if (q) return q; const [r, g, b] = hex(col); q = '#' + ((1 << 24) | (q16(r) << 16) | (q16(g) << 8) | q16(b)).toString(16).slice(1); if (SMQ.size > 2000) SMQ.clear(); SMQ.set(col, q); return q; };
+const SMC = new Map(); export const smokeS = (col, v) => { let a = SMC.get(col); if (!a) { if (SMC.size > 3000) SMC.clear(); const qc = smQ(col); a = SMC.get(qc); if (!a) SMC.set(qc, a = []); SMC.set(col, a); } const i = v & 3; return a[i] || (a[i] = smokeS0(smQ(col), i)); };
 const smokeS0 = (col, v) => cache('sm' + col + (v & 3), () => { const M = smokeMask(v & 3), [r, g, b] = hex(col), N = M.N;
   return paintPx(N, N, (i, j, o) => { const k = j * N + i, l = M.L[k], f = 0.55 + l * 0.75, hi = Math.max(0, l - 0.7) * 0.5; o[0] = Math.min(255, r * f + 255 * hi * 0.3); o[1] = Math.min(255, g * f + 255 * hi * 0.3); o[2] = Math.min(255, b * f + 255 * hi * 0.3); o[3] = M.A[k] * 255; }); });
 

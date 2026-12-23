@@ -7,10 +7,12 @@ import { visRar } from './gear.js';
 import * as PNT from './paint.js';
 const TURN_T = 0.13;
 const ZN = 1.8; // zoom danh nghĩa: phông nền được bố cục cho mức zoom này
-import { drawHuman, drawBeast, drawWeapon, visOf, stepPose, rgba, shade } from './paint.js';
+import { drawHuman, drawBeast, drawPost, postStep, drawWeapon, visOf, stepPose, rgba, shade } from './paint.js';
 import { J as PJ, solve as pSolve } from './pose.js';
 import { TW, LH, VIS, GTW, GTH, bakeMap, blitLayer, lightOf, platSprite } from './bg.js';
 import { bloomS, smokeS, flameS, fireBallS, crystS, rockS, spireS, streakS, beamS, ringS, bubS, grainS, boltDraw, toneC, vfxFrame, vfxWarm, vfxWarmSk, slabS, ghostBladeS, beamTurbS, beamFilS, rippleS, beamCapS, scorchS, emberLineS, starS, dropS, vfxQueue, vfxPump, massS, prepBeam, prepMass } from './vfx.js';
+// (đợt 30) mảng hằng cho vòng lặp vẽ mỗi khung – không tạo mảng mới mỗi lần
+const LA0_scene = [16, 20], LA1_scene = [-1, 1], LA2_scene = [0.1, 0.9];
 function lerpC(a, b, t) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
 const OUT = '#14101f';
@@ -496,8 +498,8 @@ export class Scene {
       const fx0 = WX(rg ? rg.P[0] : f.rx != null ? f.rx : f.x), w = 46 * f.sc * z * s * big * flat, h = 11 * z * s;
       ctx.globalAlpha = Math.min(1, 0.5 + s * 0.5) * 0.78; ctx.drawImage(this.shSpr, fx0 - w, gY + 2 - h, w * 2, h * 2);
       // bóng tiếp đất từng bàn chân (theo khớp chân thật của tư thế): nhấc chân lên → bóng nhạt & loang ra
-      let feet = 0; if (vv && !rg && !f.beast && vv.p && hgt < 30 && f.st !== 'down' && !f.dead && Math.abs((vv.dp || vv.p)[12] || 0) < 25) { const pp = vv.dp || vv.p, fl = pSolve(pp), fc = (vv.face != null ? vv.face : f.face) || 1, ox = ((vv.lunge || 0) - (vv.sv || 0) * 0.7) * f.sc;
-        for (const k of [16, 20]) { const lift = Math.max(0, fl - PJ[k + 1]) * f.sc + hgt, a = Math.max(0, 1 - lift / 26); if (a <= 0.02) continue; const px = WX((f.rx != null ? f.rx : f.x) + ox * fc + PJ[k] * f.sc * fc + fc * 4 * f.sc), fw = (15 + lift * 0.35) * f.sc * z, fh = 3.8 * z * (1 + lift * 0.02);
+      let feet = 0; if (vv && !rg && !f.beast && !f.post && vv.p && hgt < 30 && f.st !== 'down' && !f.dead && Math.abs((vv.dp || vv.p)[12] || 0) < 25) { const pp = vv.dp || vv.p, fl = pSolve(pp), fc = (vv.face != null ? vv.face : f.face) || 1, ox = ((vv.lunge || 0) - (vv.sv || 0) * 0.7) * f.sc;
+        for (const k of LA0_scene) { const lift = Math.max(0, fl - PJ[k + 1]) * f.sc + hgt, a = Math.max(0, 1 - lift / 26); if (a <= 0.02) continue; const px = WX((f.rx != null ? f.rx : f.x) + ox * fc + PJ[k] * f.sc * fc + fc * 4 * f.sc), fw = (15 + lift * 0.35) * f.sc * z, fh = 3.8 * z * (1 + lift * 0.02);
           ctx.globalAlpha = a * a; ctx.drawImage(this.shFoot, px - fw, gY + 1 - fh, fw * 2, fh * 2); feet++; } }
       if (!feet && s > 0.55) { const cw = w * 0.5, ch = h * 0.5; ctx.globalAlpha = (s - 0.55) * 1.6; ctx.drawImage(this.shSpr, fx0 - cw, gY + 1 - ch, cw * 2, ch * 2); }
       // mặt đất ướt: phản chiếu mờ của người đứng trên đó – vệt sáng/tối kéo dọc xuống dưới chân (ảnh vẽ sẵn, 1 drawImage)
@@ -548,7 +550,7 @@ export class Scene {
     ctx.restore(); }
   drawRefl(ctx, b, WX, WY, z, gY, vw, vh, wet) {
     const O = this._rflO || (this._rflO = { flash: 0, rim: null, light: null, noWeapon: false, refl: 1 }); O.light = this.light; O.rim = this.map && this.map.fog;
-    for (const f of b.f) { if (f.beast || (f.dead && f.deadT > 2.5 && !f.main)) continue; const v = this.vis.get(f.id); if (!v || !v.p || v.face == null || v.rag || v.pivY != null) continue;
+    for (const f of b.f) { if (f.beast || f.post || (f.dead && f.deadT > 2.5 && !f.main)) continue; const v = this.vis.get(f.id); if (!v || !v.p || v.face == null || v.rag || v.pivY != null) continue;
       const hgt = Math.max(0, -(f.ry != null ? f.ry : f.y)); if (hgt > 160) continue; const s = f.sc * z * (f.fx.titan ? 1.12 : 1), x = WX(f.rx != null ? f.rx : f.x) + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face, y = WY(f.ry != null ? f.ry : f.y) - (v.hop || 0) * s;
       ctx.globalAlpha = (f.clone ? 0.14 : 0.26) * wet * (1 - hgt / 180); ctx.save(); ctx.translate(x, gY + (gY - y) * 0.8); ctx.scale(s * v.face, -s * 0.8); O.noWeapon = !!v.wdrop;
       try { drawHuman(ctx, f, v, this.time, O); } catch (err) { this.noRefl = 1; } ctx.restore(); }
@@ -559,7 +561,7 @@ export class Scene {
     if (this._lkId !== id) { this._lkId = id; this._lkT = 0; } this._lkT = Math.min(1, (this._lkT || 0) + (this._dt || 0.016) * 5); const ap = this._lkT, e = 1 - Math.pow(1 - ap, 3), br = 0.85 + 0.15 * Math.sin(T * 2.4);
     const rx = (40 + 10 * (1 - e)) * f.sc * z, ry = 8.5 * z * (1 + 0.25 * (1 - e)); ctx.save(); ctx.lineCap = 'round';
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.16 * e * br; ctx.drawImage(bloomS('#d88a5e'), x - rx * 0.9, yb - ry * 1.4, rx * 1.8, ry * 2.8); ctx.globalCompositeOperation = 'source-over';
-    for (const sd of [-1, 1]) { const a0 = sd < 0 ? Math.PI : 0; ctx.globalAlpha = 0.55 * e; ctx.strokeStyle = 'rgba(12,8,6,0.55)'; ctx.lineWidth = Math.max(2, 2.6 * z); ctx.beginPath(); ctx.ellipse(x, yb + 1.5 * z, rx, ry, 0, a0 - 0.42, a0 + 0.42); ctx.stroke();
+    for (const sd of LA1_scene) { const a0 = sd < 0 ? Math.PI : 0; ctx.globalAlpha = 0.55 * e; ctx.strokeStyle = 'rgba(12,8,6,0.55)'; ctx.lineWidth = Math.max(2, 2.6 * z); ctx.beginPath(); ctx.ellipse(x, yb + 1.5 * z, rx, ry, 0, a0 - 0.42, a0 + 0.42); ctx.stroke();
       ctx.globalAlpha = 0.7 * e * br; ctx.strokeStyle = '#ece2cf'; ctx.lineWidth = Math.max(1, 1.25 * z); ctx.beginPath(); ctx.ellipse(x, yb + 1 * z, rx, ry, 0, a0 - 0.4, a0 + 0.4); ctx.stroke(); }
     const top = hy - ((f.hh || 150) * f.sc + 20) * z - Math.sin(T * 2.2) * 1.5 * z - (1 - e) * 8 * z, cw = 5.5 * k, chh = 3.6 * k;
     ctx.globalAlpha = 0.85 * e; ctx.strokeStyle = 'rgba(12,8,6,0.6)'; ctx.lineWidth = 3 * k; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - cw, top); ctx.lineTo(x, top + chh); ctx.lineTo(x + cw, top); ctx.stroke();
@@ -673,7 +675,7 @@ export class Scene {
     if (this.shSpr && id !== 'void') { ctx.globalAlpha = id === 'volcano' ? 0.3 : 0.5; ctx.drawImage(this.shSpr, x - w * 0.12, this._gy - 7 * z, w * 1.24, 16 * z); ctx.globalAlpha = 1; }
     else if (this.shSpr) { ctx.globalAlpha = 0.22; ctx.drawImage(this.shSpr, x - w * 0.2, this._gy - 9 * z, w * 1.4, 18 * z); ctx.globalAlpha = 1; }
     if (id === 'volcano') { // xích treo: mắt xích (nét đứt dày tối + nét đứt mảnh sáng lệch nửa nhịp) lên tới mép trên màn hình
-      ctx.lineCap = 'butt'; for (const u of [0.1, 0.9]) { const cx = x + w * u, y0 = y - 18 * z; if (y0 <= 0) continue; ctx.setLineDash([7 * z, 3 * z]); ctx.strokeStyle = '#1a1312'; ctx.lineWidth = 3.4 * z; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + (u - 0.5) * 24 * z, 0); ctx.stroke();
+      ctx.lineCap = 'butt'; for (const u of LA2_scene) { const cx = x + w * u, y0 = y - 18 * z; if (y0 <= 0) continue; ctx.setLineDash([7 * z, 3 * z]); ctx.strokeStyle = '#1a1312'; ctx.lineWidth = 3.4 * z; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + (u - 0.5) * 24 * z, 0); ctx.stroke();
         ctx.setLineDash([2.5 * z, 7.5 * z]); ctx.lineDashOffset = -6 * z; ctx.strokeStyle = 'rgba(255,150,90,0.35)'; ctx.lineWidth = 1.2 * z; ctx.beginPath(); ctx.moveTo(cx + 0.8 * z, y0); ctx.lineTo(cx + 0.8 * z + (u - 0.5) * 24 * z, 0); ctx.stroke(); }
       ctx.setLineDash([]); ctx.lineDashOffset = 0; }
     const Lp = S.L; blitLayer(ctx, Lp, ox, oy + Lp.y0 * z, sw, Lp.c.height / Lp.s * z);
@@ -715,7 +717,8 @@ export class Scene {
   }
   drawFighter(ctx, f, WX, WY, z, dt, opt) {
     const v = visOf(this.vis, f); if (f.dead && f.deadT > 2.5 && !f.main) return;
-    if (!f.beast) { stepPose(f, v, this._b && this._b.slow > 0 ? dt * 0.3 : dt);
+    if (f.post) { const n0 = v.poN || 0; postStep(f, v, dt); if ((v.poN || 0) !== n0) for (let i = 0; i < (this.quality ? 7 : 3); i++) { const R = Math.random; const p = this.sp('rock', f.x + (R() - 0.5) * 24, f.y - 70 - R() * 60, (R() - 0.5) * 260 - (f.hitDir || 0) * -120, -120 - R() * 200, 0.5 + R() * 0.4, R() < 0.5 ? '#d6b56a' : '#b08a42', 1.2 + R() * 1.4, 900); if (p) p.vr = (R() - 0.5) * 24; } }
+    else if (!f.beast) { stepPose(f, v, this._b && this._b.slow > 0 ? dt * 0.3 : dt);
       const b = this._b;
       let thud = 0;
       if (ragWanted(f)) { if (!v.rag || v.rag.blend > 0) ragStart(f, v, b ? b.grav : 1); if (f.dead && !v.wdone) { v.wdone = 1; this.dropWeapon(f, v); } thud = ragStep(f, v, dt, b && b.W); }
@@ -736,7 +739,7 @@ export class Scene {
     const x = WX(f.rx != null ? f.rx : f.x), y = WY(f.ry != null ? f.ry : f.y), s = f.sc * z * (f.fx.titan ? 1.12 : 1);
     // hào quang
     if (f.fx.aura || f.fx.gold || f.fx.titan || f.fx.rage) this.drawAura(ctx, f, x, y, s);
-    if (!f.beast && !f.dead) this.gearAura(ctx, f, v, x, y, s);
+    if (!f.beast && !f.dead && !f.post) this.gearAura(ctx, f, v, x, y, s);
     // vệt chém
     if (v.trail.length > 2 && !f.beast) this.drawTrail(ctx, v, WX, WY, f);
     // quay người: lật dần qua ~0.13 s thay vì lật tức thì
@@ -753,12 +756,13 @@ export class Scene {
     if (f.fx.slow) ctx.filter = 'none';
     let tip = null;
     if (f.beast) drawBeast(ctx, f, v, this.time, { flash: fk, light: this.light });
+    else if (f.post) drawPost(ctx, f, v, this.time, { flash: fk });
     else tip = drawHuman(ctx, f, v, this.time, { flash: fk, rim: this.map && this.map.fog, light: this.light, noWeapon: !!v.wdrop });
     ctx.restore(); ctx.globalAlpha = 1;
     // tay / điểm phát chiêu (toạ độ thế giới) – chiêu tụ khí và phóng ra đúng từ bàn tay (paint.js đặt v.hl theo thế tung chiêu)
     if (!f.beast && v.hl) { const k = 1 / z, H = v.hw || (v.hw = new Float32Array(6)), bx = (f.rx != null ? f.rx : f.x) + (hj + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face) * k, by = (f.ry != null ? f.ry : f.y) - (v.hop || 0) * s * k;
       for (let i = 0; i < 6; i += 2) { H[i] = bx + v.hl[i] * s * fx * k; H[i + 1] = by + v.hl[i + 1] * s * k; } v.hwT = this.time; }
-    if (!f.beast) this.footTrail(ctx, f, v, fx * s, s, z, dt, WX, WY);
+    if (!f.beast && !f.post) this.footTrail(ctx, f, v, fx * s, s, z, dt, WX, WY);
     // lưu vệt chém đầu vũ khí (toạ độ thế giới)
     const atk = f.st === 'atk' && f.mv && !f.mv.dive && f.t > f.mv.a0 * 0.6 && f.t < f.mv.a1 + 0.06, cos = f.look && f.look.cos;
     if (tip && atk && f.w.kind !== 'gun' && !f.mv.leg) { const sx = fx * s, k = 1 / z, hy = -(v.hop || 0) * s * k, ox = ((v.lunge || 0) - (v.sv || 0) * 0.7) * f.sc * f.face;
@@ -1265,10 +1269,10 @@ const PAL = { fire: ['#fff4d0', '#ffb347', '#ff5a1a', '#4a1206'], ice: ['#ffffff
 const CPAL = new Map();
 function colPal(c) { const h = hexOf(c); let p = CPAL.get(h); if (!p) { const h6 = h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h; p = ['#ffffff', lerpC(h6, '#ffffff', 0.5), h6, lerpC(h6, '#000000', 0.75)]; CPAL.set(h, p); } return p; }
 const SKI = new Map();
-// thông tin vẽ của một chiêu: hệ (chất liệu), kiểu chiêu, bản Cực Hạn, chiêu gốc (chiêu lấy ý tưởng anime)
+// thông tin vẽ của một chiêu: hệ (chất liệu), kiểu chiêu, bản Cực Hạn, chiêu gốc (chiêu gốc có hiệu ứng vẽ riêng – data.js s.sig)
 function skInfo(id) { if (!id) return null; let o = SKI.get(id); if (o) return o; const s = SKILL[id]; if (!s) return null;
   const base = s.base || id, b0 = SKILL[base] || s, el = elOfSkill(s) || 'ki', c = hexOf(s.c);
-  o = { id, el, form: s.form || null, max: /_max$/.test(id), swift: /_swift$/.test(id), base, anime: b0.insp ? base : null, ult: s.g === 'ult' || s.form === 'thien', c, P: s.el && PAL[el] ? PAL[el] : el === 'water' ? PAL.water : colPal(c) };
+  o = { id, el, form: s.form || null, max: /_max$/.test(id), swift: /_swift$/.test(id), base, anime: b0.sig ? base : null, ult: s.g === 'ult' || s.form === 'thien', c, P: s.el && PAL[el] ? PAL[el] : el === 'water' ? PAL.water : colPal(c) };
   o.K = o.max ? 1.35 : o.ult ? 1.2 : 1; SKI.set(id, o); return o; }
 // ---- ảnh vẽ sẵn ----
 // lửa, băng, đá, vệt, dải chưởng, bọt: ảnh nhiễu vẽ sẵn trong vfx.js. Vệt thon: đầu sáng ở bên phải
@@ -2000,7 +2004,7 @@ Object.assign(Scene.prototype, {
         ctx.globalAlpha = Math.pow(q, 1.4) * 0.55; ctx.drawImage(bloomS(hexOf(e.c)), x - R * 0.9, y - R * 0.9, R * 1.8, R * 1.8); ctx.globalAlpha = Math.pow(q, 1.2); rimg(ctx, starS(hexOf(e.c)), x, y, e.a || 0, R * 2, R * 2, 0.5, 0.5); return true; }
       case 'xcross': { // hai lưỡi bắt chéo: hai vệt sáng mảnh cắt nhau, kéo dài rồi tắt
         const x = WX(e.x), y = WY(e.y), L = 96 * z * (0.5 + easeO(u) * 0.6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * q * 0.75;
-        for (const sg of [-1, 1]) rimg(ctx, beamS('#fff0d8'), x, y, e.a + sg * 0.62, L, 5 * z * q + 1, 0.5, 0.5); return true; }
+        for (const sg of LA1_scene) rimg(ctx, beamS('#fff0d8'), x, y, e.a + sg * 0.62, L, 5 * z * q + 1, 0.5, 0.5); return true; }
       case 'clashW': { // sóng khí dẹt lan ngang mặt đất-ngực: vành elip mỏng
         const x = WX(e.x), y = WY(e.y), R = e.r * z * (0.25 + easeO(u) * 0.95); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * q * 0.5; ctx.drawImage(ringS('#fff0dc'), x - R, y - R * 0.38, R * 2, R * 0.76);
         ctx.globalAlpha = q * q * 0.22; ctx.drawImage(ringS('#ffd8a0'), x - R * 0.6, y - R * 0.6, R * 1.2, R * 1.2); return true; }

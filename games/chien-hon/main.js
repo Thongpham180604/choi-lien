@@ -201,23 +201,31 @@ function setupRound() {
   }
 }
 // ---------- phòng tập ----------
-const LAB = { n: 1, beh: 'stand', inf: true, nocd: true, map: null, hb: false };
-const BEH = [['stand', 'Đứng yên', 'Stand'], ['block', 'Đỡ đòn', 'Block'], ['walk', 'Đi lại', 'Walk'], ['fight', 'Đánh trả', 'Fight back']];
+const LAB = { n: 1, beh: 'post', inf: true, nocd: true, map: null, hb: false };
+const BEH = [['post', 'Mộc nhân', 'Wooden dummy'], ['stand', 'Đứng yên', 'Stand'], ['block', 'Đỡ đòn', 'Block'], ['walk', 'Đi lại', 'Walk'], ['fight', 'Đánh trả', 'Fight back']];
 function setupLab() {
   const map = LAB.map || 'dojo'; G.b = newBattle(map, { noEnd: true, mode: 'sandbox' }); G.phase = 'fight'; G.phaseT = 0; G.lab = { log: [], combo: 0, last: 0, lastT: -9, best: 0 };
   labPlayer(-220); labDummies(); labBar(true);
 }
 function labPlayer(x) { const b = G.b; if (G.p1) b.f.splice(b.f.indexOf(G.p1), 1); const L1 = validLoad(S.load, false); G.p1 = b.add(mkFighter({ ...playerSpec(L1, { progress: false, name: S.name || T('Bạn', 'You') }), train: {} }, 0, x, 1, 'human')); }
-function labDummies() { const b = G.b; b.f = b.f.filter((f) => f.team === 0); for (let i = 0; i < LAB.n; i++) { const d = b.add(mkFighter({ w: LAB.beh === 'fight' ? 'sword' : 'fist', s: LAB.beh === 'fight' ? ['fire'] : [], lv: 4, hp: 30, name: T('Hình nộm ', 'Dummy ') + (i + 1), col: '#c9a46a', look: { skin: '#d8b07a', hair: 'short', hairC: '#6b4f3a', outfit: '#c9a46a', pants: '#6b4f3a' }, dmgMul: 0.4 }, 1, 160 + i * 150, -1, LAB.beh === 'fight' ? 'ai' : 'none')); d.dummy = true; d.home = d.x; } }
+// hình nộm: 'post' = mộc nhân cọc gỗ (không đi, không ngã, rung lắc khi trúng – paint.js drawPost); còn lại = bạn tập võ phục chàm (đứng yên / đỡ / đi lại / đánh trả)
+function labDummies() { const b = G.b; for (const f of b.f) if (f.team !== 0) scene.vis.delete && scene.vis.delete(f.id); b.f = b.f.filter((f) => f.team === 0 && !(f.clone && f.own !== G.p1.id)); const n = LAB.beh === 'post' ? Math.min(LAB.n, 3) : LAB.n, gap = LAB.beh === 'post' ? 170 : 150;
+  for (let i = 0; i < n; i++) { const post = LAB.beh === 'post', fight = LAB.beh === 'fight';
+    const d = b.add(mkFighter({ w: fight ? 'sword' : 'fist', s: fight ? ['fire'] : [], lv: 4, hp: post ? 300 : 30, name: (post ? T('Mộc nhân ', 'Dummy ') : T('Bạn tập ', 'Partner ')) + (i + 1), col: post ? '#c49a4c' : '#5a6a8a',
+      look: { skin: '#d8b07a', hair: 'short', hairC: '#2e2420', outfit: '#3c4a66', pants: '#2a3044' }, dmgMul: 0.4 }, 1, 160 + i * gap, -1, fight ? 'ai' : 'none')); d.dummy = true; d.home = d.x; if (post) { d.post = true; d.calm = true; } } }
+// mộc nhân cắm cọc: giữ nguyên chỗ sau mỗi bước vật lý (không bị đẩy lùi, hất tung, quật ngã)
+function labPin() { for (const d of G.b.f) { if (!d.post) continue; d.x = d.home; d.y = 0; d.vx = d.vy = 0; d.ground = true; d.dead = false; if (d.hp < d.maxHp * 0.6) d.hp = d.maxHp;
+  if (d.st === 'down' || d.st === 'air' || d.st === 'getup' || d.st === 'dead') { d.st = 'idle'; d.t = 0; d.stun = 0; } } }
 function labStep(dt) {
   const b = G.b, p = G.p1, L = G.lab; if (!p) return;
   if (LAB.inf) p.en = 100; if (LAB.nocd) for (const k in p.cd) p.cd[k] = 0; if (p.dead || p.hp < p.maxHp * 0.25) { p.dead = false; p.hp = p.maxHp; if (p.st === 'dead') p.st = 'idle'; }
   for (const d of b.f) { if (!d.dummy) continue;
-    if (d.dead) { d.deadT = (d.deadT || 0) + dt; if (d.deadT > 1.2) { d.dead = false; d.hp = d.maxHp; d.st = 'idle'; d.x = d.home; d.y = 0; d.vx = d.vy = 0; d.deadT = 0; d.fx.burn = d.fx.slow = d.fx.root = 0; } continue; }
+    if (d.dead) { d.deadT = (d.deadT || 0) + dt; if (d.deadT > 1.4) { b.emit({ k: 'poof', x: d.x, y: d.y - 40, c: '#c9b48a' }); d.dead = false; d.hp = d.maxHp; d.st = 'idle'; d.t = 0; d.x = d.home; d.y = 0; d.vx = d.vy = 0; d.deadT = 0; d.fx.burn = d.fx.slow = d.fx.root = 0; d.inv = 0.4; d.face = Math.sign(p.x - d.x) || -1; scene.vis.delete && scene.vis.delete(d.id); b.emit({ k: 'poof', x: d.x, y: -60, c: '#c9b48a' }); } continue; }
+    if (d.post) continue;
     if (b.t - L.lastT > 2.5 && d.hp < d.maxHp) d.hp = d.maxHp;
     if (d.ctrl === 'none') { const inp = d.in; inp.atk = inp.hvy = inp.jump = false; inp.s.fill(false); inp.block = LAB.beh === 'block'; inp.mx = 0;
       if (LAB.beh === 'walk') { d.wt = (d.wt || 0) + dt; inp.mx = Math.sin(d.wt * 0.9 + d.home) > 0 ? 0.6 : -0.6; }
-      else if (Math.abs(d.x - d.home) > 30 && d.st !== 'hit' && d.st !== 'down' && b.t - L.lastT > 1.5) inp.mx = Math.sign(d.home - d.x) * 0.5;
+      else if (Math.abs(d.x - d.home) > 40 && d.st === 'idle' && b.t - L.lastT > 2.2) inp.mx = Math.sign(d.home - d.x) * 0.45; // bạn tập về chỗ cũ khi đã ngừng đánh
       if (LAB.beh === 'block' || LAB.beh === 'stand') d.face = Math.sign(p.x - d.x) || -1; } }
   L.log = L.log.filter((h) => b.t - h[0] < 3);
 }
@@ -383,6 +391,7 @@ function update(dt) {
   for (const f of b.f) { f.px = f.x; f.py = f.y; }
   if (b.squad) squadThrottle(b);
   b.step(dt);
+  if (G.kind === 'lab') labPin();
   if (G.net) { G.net.post(true); for (const f of b.f) netDecay(f, dt); } // online: gom sự kiện/ảnh chụp (chủ) · bỏ thứ trận bóng tự sinh, ghi lịch sử dự đoán (khách)
   for (let i = 0; i < b.ev.length; i++) { try { onEvent(b.ev[i]); } catch (err) { fault('event ' + b.ev[i].k, err); } } b.ev.length = 0; // một sự kiện lỗi không được chặn các sự kiện sau / làm hàng đợi phình mãi
   if (G.kind === 'tut') Tut.post(dt);
@@ -547,7 +556,8 @@ const QC = (() => {
       // (giữ ảnh nét ở 60 fps còn hơn mờ mà vẫn 60). Dưới ~52 fps mới tắt hiệu ứng / hạ tiếp.
       const L = ladder(), hi = vs < 1 / 75, chase = hi && !noChase && qLv < 2, budget = hi && !chase ? 1 / 52 : vs * 1.25, goal = hi && !chase ? 1 / 60 : vs;
       if (from) { const f = from; from = null; if (avg > f.avg * 0.87) { noChase = true; setLv(f.lv); hold = 1; return; } }
-      if (avg > budget) { good = 0; if (++slow >= 2 && qLv < L.length - 1) { if (t - upT < 5) { back = Math.min(120, back * 2); block = t + back; } if (chase && avg < 1 / 52) from = { lv: qLv, avg }; setLv(qLv + 1); slow = 0; hold = 1; } return; }
+      // (đợt 30) phản ứng nhanh: chậm nặng (> 1,6 × ngân sách) hạ ngay sau 1 cửa sổ (0,5 s); rất nặng (> 2,2 ×, vd. 25 fps trên màn 60 Hz) hạ 2 bậc một lần
+      if (avg > budget) { good = 0; const sev = avg > budget * 1.6 && !chase; if ((++slow >= 2 || sev) && qLv < L.length - 1) { if (t - upT < 5) { back = Math.min(120, back * 2); block = t + back; } if (chase && avg < 1 / 52) from = { lv: qLv, avg }; setLv(qLv + (sev && avg > budget * 2.2 ? 2 : 1)); slow = 0; hold = sev ? 0.5 : 1; } return; }
       slow = 0;
       if (avg <= goal * 1.08 && jsAvg < goal * 0.45 && qLv > 0 && t > block) { if (++good >= 8) { setLv(qLv - 1); upT = t; good = 0; hold = 1; } } else good = 0;
     }
