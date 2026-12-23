@@ -5,6 +5,7 @@ import { DIFF } from './ai.js';
 import { CAMPAIGN, COURSES, dailyCfg, MODS } from './modes.js';
 import { AURAS, KILLFX, xpNeed, nextUnlock } from './prog.js';
 import { resIcon, ICO, uiK } from './hud.js';
+import { ctlK, setCtlK } from './input.js';
 import { ACTIONS, GROUPS, resolveKeys, assignKey, diffKeys, keyName, DEFAULT_KEYS } from './keys.js'; // [keys]
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const L = (o) => T(o.vi, o.en);
@@ -65,9 +66,9 @@ export class UI {
         </section>
       </div>
       <div class="mbot"><div class="lvbar"><b>${T('Cấp', 'Lv')} ${p.level}</b><i><u style="width:${Math.round(p.xp / need * 100)}%"></u></i><small>${p.xp}/${need} XP${nu ? ' · ' + T('Mở khoá tiếp', 'Next unlock') + ': ' + esc(L(nu)) + ' (' + T('cấp', 'lv') + ' ' + nu.lvl + ')' : ''}</small></div>
-      <div class="mfoot"><button class="sb2" data-a="prof">🎖️ <span>${T('Hồ sơ', 'Profile')}</span></button><button class="sb2" data-a="set">⚙️ <span>${T('Cài đặt', 'Settings')}</span></button><button class="sb2" data-a="help">❔ <span>${T('Hướng dẫn', 'How to play')}</span></button></div></div>`);
+      <div class="mfoot"><button class="sb2" data-a="prof">🎖️ <span>${T('Hồ sơ', 'Profile')}</span></button><button class="sb2" data-a="set">⚙️ <span>${T('Cài đặt', 'Settings')}</span></button><button class="sb2" data-a="help">❔ <span>${T('Hướng dẫn', 'How to play')}</span></button>${Hub.inFrame ? `<button class="sb2 mexit" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}">⏏ <span>${T('Thoát', 'Exit')}</span></button>` : ''}</div></div>`);
     const re = () => { a.prof.quick = q; this.main(); };
-    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(),
+    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(), exit: () => { try { Hub.exit(); } catch (e) { /* */ } },
       mode: (v) => { const m = PLAY_MODES.find((x) => x.id === v); if (m) { q.teams = m.teams; q.size = m.size; } re(); },
       map: (v) => { const n = THEMES.length + 1; q.theme = ((q.theme + 1 + (+v) + n) % n) - 1; re(); },
       diff: (v) => { q.diff = +v; re(); }, play: () => a.startQuick(q) });
@@ -198,6 +199,7 @@ export class UI {
       <div class="ph"><button class="back" data-a="back">‹</button><h2>⚙️ ${T('Cài đặt', 'Settings')}</h2></div>
       <div class="form">
         <label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
+        ${Hub.isTouch ? `<label class="rg ctlk">${T('Cỡ nút cảm ứng (chung mọi game)', 'Touch button size (all games)')}<input type="range" min="80" max="140" step="5" value="${Math.round(ctlK() * 100)}" data-g="ctlK"><output>${Math.round(ctlK() * 100)}%</output></label>` : ''}
         ${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
         ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
         <label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[-1, T('Tự động', 'Auto')], [0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
@@ -212,6 +214,7 @@ export class UI {
         <button class="sb2 keysbtn" data-a="keys">⌨️ ${T('Phím điều khiển (đổi phím bàn phím & chuột)', 'Controls (rebind keyboard & mouse)')}</button>
       </div>`);
     this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); }, keys: () => { this.app.saveProf(); this.keysPanel(() => this.settings(back)); }, tedit: () => { this.app.saveProf(); this.touchEdit(() => this.settings(back)); } });
+    box.addEventListener('input', (e) => { const g = e.target.closest('[data-g="ctlK"]'); if (g) { setCtlK(+g.value / 100); g.nextElementSibling.textContent = g.value + '%'; this.app.input && this.app.input.layoutTouch && this.app.input.layoutTouch(); return; } });
     box.addEventListener('input', (e) => { const r = e.target.closest('[data-k]'); if (!r) return; s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.dataset.k === 'sens' ? (+r.value).toFixed(2) : r.value; this.app.applySettings(); });
   }
   // ---------- [keys] bảng đổi phím: bấm ô → bấm phím / nút chuột mới; trùng → đổi chỗ với hành động kia; Esc huỷ; Del/⌫ xoá ô ----------

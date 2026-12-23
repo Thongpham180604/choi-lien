@@ -64,6 +64,7 @@ class App {
     }, true);
     this.cv.addEventListener('click', () => { if (this.state === 'match' && !this.paused && !Hub.isTouch && !this.anyShop()) this.input.lock(); });
     this.last = performance.now(); this.acc = 0;
+    try { Hub.menuBtn = false; } catch (e) { /* */ } // [w28] game có nút ☰ riêng (trong trận) + nút Thoát ở menu chính
     window.__t = this.testApi();
     this.menu();
     if (Hub.net && Hub.net.room) setTimeout(() => this.enterOnline(Hub.net.room), 0);
@@ -274,9 +275,10 @@ class App {
     if (this.state !== 'match' || this.pauseEl) return; this.input.unlock(); if (!this.net) { try { Hub.pause(true); } catch (e) { /* */ } } this.paused = true;
     const el = document.createElement('div'); el.className = 'pause'; this.pauseEl = el;
     if (this.net) { this.paused = false; this.input.release(); this.input.enabled = false; } // [online] menu mở nhưng trận vẫn chạy
-    el.innerHTML = this.net ? `<div class="pcard"><h2>🌐 ${T('Trận online', 'Online match')}</h2><p class="pnote">${T('Trận vẫn đang diễn ra!', 'The match keeps going!')}</p><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="leave">🚪 ${T('Rời phòng', 'Leave room')}</button></div>` : `<div class="pcard"><h2>⏸ ${T('Tạm dừng', 'Paused')}</h2><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="re">↻ ${T('Chơi lại trận này', 'Restart match')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="menu">🏠 ${T('Về menu chính', 'Main menu')}</button></div>`;
+    el.innerHTML = this.net ? `<div class="pcard"><h2>🌐 ${T('Trận online', 'Online match')}</h2><p class="pnote">${T('Trận vẫn đang diễn ra!', 'The match keeps going!')}</p><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="leave">🚪 ${T('Rời phòng', 'Leave room')}</button>${Hub.inFrame ? `<button class="pexit" data-a="exit">⏏ ${T('Thoát game', 'Exit game')}</button>` : ''}</div>` : `<div class="pcard"><h2>⏸ ${T('Tạm dừng', 'Paused')}</h2><button class="go" data-a="res">▶ ${T('Tiếp tục', 'Resume')}</button><button data-a="re">↻ ${T('Chơi lại trận này', 'Restart match')}</button><button data-a="set">⚙️ ${T('Cài đặt', 'Settings')}</button><button data-a="help">❔ ${T('Hướng dẫn', 'How to play')}</button><button data-a="menu">🏠 ${T('Về menu chính', 'Main menu')}</button>${Hub.inFrame ? `<button class="pexit" data-a="exit">⏏ ${T('Thoát game', 'Exit game')}</button>` : ''}</div>`;
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; this.sfx('click'); const a = b.dataset.a;
       if (a === 'leave') { this.closePauseMenu(); this.leaveOnline(); return; }
+      if (a === 'exit') { this.closePauseMenu(); if (this.net) this.leaveOnline(); try { Hub.exit(); } catch (e2) { /* */ } return; }
       if (a === 'res') this.resumeFromMenu(); else if (a === 're') { this.closePauseMenu(); this.startMatch(this.def); } else if (a === 'menu') { this.closePauseMenu(); try { Hub.resume(); } catch (e2) { /* */ } this.menu(); }
       else if (a === 'help') this.showHelp(); else if (a === 'set') { el.hidden = true; this.ui.settings(() => { this.ui.clear(); el.hidden = false; }); } });
     this.uiRoot.appendChild(el);

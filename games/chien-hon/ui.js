@@ -771,7 +771,7 @@ function options(keepY) {
 
   <section class="og"><h3>${T('Nút cảm ứng', 'Touch buttons')}</h3>
   <div class="tpv"><canvas id="tpv" role="img" aria-label="${T('Xem trước nút cảm ứng', 'Touch button preview')}"></canvas></div>
-  ${rng('tbSz', T('Cỡ nút', 'Button size'), 0.8, 1.3, 0.05, o.tbSz || 1, pct)}
+  ${rng('tbSz', T('Cỡ nút', 'Button size'), 0.8, 1.4, 0.05, API.ctlK ? API.ctlK() : 1, pct)}
   ${rng('tbA', T('Độ đậm', 'Opacity'), 0.3, 1, 0.05, o.tbA || 1, pct)}
   <button class="btn" data-a="treset">↺ ${T('Mặc định', 'Reset')}</button>${ORI && ORI.phone ? tgl('arot', ORI.on, T('Tự xoay ngang', 'Auto landscape'), T('Cầm máy dọc vẫn chơi ngang: game tự xoay, không cần xoay máy', 'Hold the phone upright and still play in landscape: the game rotates itself')) : ''}</section>
   <section class="og wide"><h3>${T('Điều khiển', 'Controls')}</h3><div class="chips"><button class="chip ${!S.opt.aim || S.opt.aim === 'auto' ? 'on' : ''}" data-a="aim" data-v="auto">${T('Tự động (chuột trên máy tính, khoá mục tiêu trên điện thoại)', 'Auto (mouse on PC, target lock on touch)')}</button><button class="chip ${S.opt.aim === 'mouse' ? 'on' : ''}" data-a="aim" data-v="mouse">${T('Theo chuột', 'Follow mouse')}</button><button class="chip ${S.opt.aim === 'lock' ? 'on' : ''}" data-a="aim" data-v="lock">${T('Khoá mục tiêu', 'Target lock')}</button><button class="chip ${S.opt.aim === 'free' ? 'on' : ''}" data-a="aim" data-v="free">${T('Tự chọn hướng', 'Manual facing')}</button></div><p class="note">${T('Theo chuột: nhân vật luôn nhìn về phía con trỏ, đánh và chiêu bay theo hướng đó. Khoá mục tiêu: bấm hoặc chạm vào kẻ địch để chọn (Tab để đổi), đánh và chiêu tự quay về phía nó.', 'Follow mouse: your fighter always faces the cursor. Target lock: click or tap an enemy (Tab cycles); attacks and skills turn toward it.')}</p></section>
@@ -784,14 +784,14 @@ function options(keepY) {
   const cv = sc.querySelector('#tpv'), draw = () => touchPreview(cv);
   for (const r of sc.querySelectorAll('input[type=range][data-o]')) { const out = sc.querySelector('output[data-o="' + r.dataset.o + '"]'), k = r.dataset.o, f = k === 'shake' ? (v) => (+v ? pct(+v) : T('Tắt', 'Off')) : pct, fillP = () => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); fillP();
     if (k === 'music' || k === 'sfx') { r.addEventListener('input', () => { fillP(); out.textContent = pct(r.value); if (C && C.setSettings) C.setSettings({ [k]: Math.round(+r.value * 100) / 100 }); }); r.addEventListener('change', () => { if (k === 'sfx') sfx('ui'); }); continue; }
-    r.addEventListener('input', () => { fillP(); S.opt[k] = Math.round(+r.value * 100) / 100; out.textContent = f(r.value); if (k !== 'shake') { API.touchRelayout && API.touchRelayout(); draw(); } });
+    r.addEventListener('input', () => { fillP(); out.textContent = f(r.value); if (k === 'tbSz') { if (API.setCtlK) API.setCtlK(+r.value); draw(); return; } S.opt[k] = Math.round(+r.value * 100) / 100; if (k !== 'shake') { API.touchRelayout && API.touchRelayout(); draw(); } });
     r.addEventListener('change', () => { persist(); if (k === 'shake' && API.scene) API.scene.shake = Math.max(API.scene.shake, 9 * S.opt.shake); }); }
   draw(); addEventListener('resize', draw, { once: true });
 }
 // xem trước cụm nút cảm ứng góc phải đúng như trong trận (lấy từ bố cục thật)
 function touchPreview(c) { if (!c || !c.isConnected) return; const dpr = Math.min(2, devicePixelRatio || 1), w = c.clientWidth || 300, h = c.clientHeight || 170; c.width = w * dpr; c.height = h * dpr; const x = c.getContext('2d');
   API.touchRelayout && API.touchRelayout(); const VW = API.vw(), VH = API.vh(), bs = Touch.btns.filter((b) => b.side === 0 || Touch.sides === 1); if (!bs.length) return;
-  let mx = 1e9, my = 1e9; for (const b of bs) { mx = Math.min(mx, b.x - b.r); my = Math.min(my, b.y - b.r); } const sz = S.opt.tbSz || 1, rw = (VW - mx) / sz * 1.3 + 16, rh = (VH - my) / sz * 1.3 + 16, k = Math.min(w / rw, h / rh), ox = VW - w / k, oy = VH - h / k, A = S.opt.tbA || 1;
+  let mx = 1e9, my = 1e9; for (const b of bs) { mx = Math.min(mx, b.x - b.r); my = Math.min(my, b.y - b.r); } const sz = API.ctlK ? API.ctlK() : 1, rw = (VW - mx) / sz * 1.3 + 16, rh = (VH - my) / sz * 1.3 + 16, k = Math.min(w / rw, h / rh), ox = VW - w / k, oy = VH - h / k, A = S.opt.tbA || 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a2420'); g.addColorStop(0.7, '#4a3a30'); g.addColorStop(0.7, '#1c1815'); g.addColorStop(1, '#100e0c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   x.globalAlpha = A; for (const b of bs) { const px = (b.x - ox) * k, py = (b.y - oy) * k, r = b.r * k; if (px + r < 0 || py + r < 0) continue;
     x.fillStyle = b.id === 'atk' ? 'rgba(120,40,24,0.4)' : 'rgba(10,9,8,0.4)'; x.strokeStyle = b.id === 'atk' ? 'rgba(224,138,110,0.8)' : 'rgba(236,230,218,0.45)'; x.lineWidth = 1; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.stroke();
@@ -800,7 +800,7 @@ function touchPreview(c) { if (!c || !c.isConnected) return; const dpr = Math.mi
   x.globalAlpha = 1; }
 handlers.gfx = (v) => { if (API.setGfx) API.setGfx(v); else API.setQuality(v === 'low' ? 0 : 1); options(true); };
 handlers.nums = () => { S.opt.nums = S.opt.nums === 0 ? 1 : 0; persist(); options(true); };
-handlers.treset = () => { S.opt.tbSz = 1; S.opt.tbA = 1; persist(); API.touchRelayout && API.touchRelayout(); options(true); };
+handlers.treset = () => { S.opt.tbA = 1; persist(); if (API.setCtlK) API.setCtlK(1); API.touchRelayout && API.touchRelayout(); options(true); };
 handlers.aim = (v) => { S.opt.aim = v; persist(); options(true); };
 const ORI = window.ChOrient;
 handlers.arot = () => { if (ORI) ORI.on = !ORI.on; options(true); };
@@ -825,17 +825,19 @@ const TIPS = [['Đỡ đúng lúc đòn sắp trúng để đỡ hoàn hảo: k�
   ['Giữ đòn nặng để tụ lực: đầy lực thì phá thủ và mạnh gần gấp đôi.', 'Hold heavy to charge: a full charge breaks guard and nearly doubles damage.']];
 function pzSettings() { const o = S.opt, gm = API.gfxMode ? API.gfxMode() : (o.quality ? 'high' : 'low'), C = window.Core || window.HubCore, cs = C && C.settings ? C.settings() : { music: 0.4, sfx: 0.8 };
   const r = (k, l, min, max, st, v, f) => `<label class="rng"><span><b>${l}</b><output data-po="${k}">${f(v)}</output></span><input type="range" min="${min}" max="${max}" step="${st}" value="${v}" data-po="${k}" aria-label="${l}"></label>`;
-  return `<div class="pz-set">${seg('pgfx', gm, [['auto', T('Tự động', 'Auto')], ['high', T('Cao', 'High')], ['low', T('Thấp', 'Low')]]).replace(/data-a=/g, 'data-p=')}
+  return `<div class="pz-set">${Touch.on || (window.Hub && Hub.isTouch) ? r('ctlK', T('Cỡ nút cảm ứng', 'Touch button size'), 0.8, 1.4, 0.05, API.ctlK ? API.ctlK() : 1, pct) : ''}${seg('pgfx', gm, [['auto', T('Tự động', 'Auto')], ['high', T('Cao', 'High')], ['low', T('Thấp', 'Low')]]).replace(/data-a=/g, 'data-p=')}
   ${r('music', T('Nhạc', 'Music'), 0, 1, 0.05, cs.music ?? 0.4, pct)}${r('sfx', T('Hiệu ứng âm thanh', 'Sound effects'), 0, 1, 0.05, cs.sfx ?? 0.8, pct)}
   ${r('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}
   ${tgl('pnums', o.nums !== 0, T('Số sát thương', 'Damage numbers')).replace('data-a=', 'data-p=')}${tgl('pflash', o.flash !== 0, T('Chớp sáng màn hình', 'Screen flashes'), T('Tắt nếu nhạy cảm với ánh chớp', 'Turn off if sensitive to flashing')).replace('data-a=', 'data-p=')}
-  ${tgl('pfps', !!o.fps, T('Hiện FPS', 'Show FPS')).replace('data-a=', 'data-p=')}${ORI && ORI.phone ? tgl('parot', ORI.on, T('Tự xoay ngang', 'Auto landscape'), T('Cầm máy dọc vẫn chơi ngang', 'Play landscape while holding the phone upright')).replace('data-a=', 'data-p=') : ''}</div>`; }
+  ${navigator.vibrate ? tgl('pvib', cs.vibrate !== false, T('Rung máy', 'Vibration')).replace('data-a=', 'data-p=') : ''}${tgl('pfps', !!o.fps, T('Hiện FPS', 'Show FPS')).replace('data-a=', 'data-p=')}${ORI && ORI.phone ? tgl('parot', ORI.on, T('Tự xoay ngang', 'Auto landscape'), T('Cầm máy dọc vẫn chơi ngang', 'Play landscape while holding the phone upright')).replace('data-a=', 'data-p=') : ''}</div>`; }
 function pzSkills(f) { const ids = (f && f.skills || []).filter((id) => SKILL[id]); if (!ids.length) return '<p class="note">' + T('Bộ đồ này không mang chiêu.', 'This loadout has no skills.') + '</p>';
   const keys = (Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo).skills.split(' ').filter((k) => /^[A-Z]$/.test(k));
   return '<ul class="pz-sk">' + ids.map((id, i) => { const k = SKILL[id], lv = f.slv && f.slv[id] || 1; return `<li style="--c:${k.c || '#ece6da'}"><span class="pz-si">${skI(k)}</span><span class="pz-st"><b>${esc(L(k))}${lv > 1 ? ' <em>Lv ' + lv + '</em>' : ''}</b><small>${esc(L({ vi: k.d, en: k.de }))}</small></span><span class="pz-sm"><kbd>${Touch.on ? i + 1 : (keys[i] || i + 1)}</kbd><small>${k.cost} ${T('khí', 'ki')} · ${k.cd}s</small></span></li>`; }).join('') + '</ul>'; }
 function pzControls() { const k = Hub.lang() === 'en' ? KEYHELP.soloEn : KEYHELP.solo, P = KEYHELP.pad;
   const row = (l, a, b) => `<tr><th>${l}</th><td>${esc(a)}</td><td>${esc(b)}</td></tr>`;
-  return `<table class="pz-keys"><thead><tr><th></th><th>${T('Bàn phím', 'Keyboard')}</th><th>${T('Tay cầm', 'Gamepad')}</th></tr></thead><tbody>
+  // [w28] cách chơi: đoạn cơ bản về chiến đấu (game.json help, đoạn 2) trước bảng phím
+  const M = (window.Hub && Hub.meta) || {}, h = String((Hub.lang() === 'en' && M.help_en) || M.help || '').split(/\n\s*\n/)[1] || '';
+  return `${h ? '<p class="note pz-how">' + esc(h.trim()) + '</p>' : ''}<table class="pz-keys"><thead><tr><th></th><th>${T('Bàn phím', 'Keyboard')}</th><th>${T('Tay cầm', 'Gamepad')}</th></tr></thead><tbody>
   ${row(T('Di chuyển', 'Move'), k.move, P.move)}${row(T('Nhảy', 'Jump'), k.jump, P.jump)}${row(T('Đỡ', 'Block'), k.block, P.block)}${row(T('Ngồi', 'Crouch'), k.crouch, P.crouch)}
   ${row(T('Đánh', 'Attack'), k.atk, P.atk)}${row(T('Đá', 'Kick'), k.kick, P.kick)}${row(T('Đòn nặng', 'Heavy'), k.hvy, P.hvy)}${row(T('Lướt né', 'Dodge'), k.dodge, P.dodge)}${row(T('Chiêu 1–4', 'Skills 1–4'), k.skills, P.skills)}${row(T('Nộ Hồn', 'Soul Rage'), k.rage, P.rage)}</tbody></table>
   ${Touch.on ? '<p class="note">' + T('Cảm ứng: kéo nửa trái để đi (kéo xuống = ngồi, kéo lên + đánh/đá = đòn hất); nút bên phải: đánh, đá, đòn nặng, đỡ, lướt, nhảy, 4 chiêu và Nộ Hồn.', 'Touch: drag the left half to move (down = crouch, up + attack/kick = launcher); right-hand buttons: attack, kick, heavy, block, dodge, jump, 4 skills and Soul Rage.') + '</p>' : ''}`; }
@@ -845,7 +847,7 @@ function pzBody(info) { const f = info.f, w = f && f.w ? (WEAPON[f.w.id] || f.w)
   if (pzTab === 'set') return pzSettings();
   return w ? `<div class="pz-w"><img alt="" src="${weaponThumb(w.id)}"><span><small>${T('Vũ khí', 'Weapon')}</small><b>${esc(L(w))}</b></span></div>${wSpecial(w)}${dirList(w, !Touch.on)}` : ''; }
 function pzRender(ov, info) {
-  const tabs = [['moves', T('Bộ đòn', 'Move list'), 'sword'], ['skills', T('Chiêu', 'Skills'), 'flame'], ['keys', T('Điều khiển', 'Controls'), 'pad'], ['set', T('Cài đặt', 'Settings'), 'sliders']];
+  const tabs = [['moves', T('Bộ đòn', 'Move list'), 'sword'], ['skills', T('Chiêu', 'Skills'), 'flame'], ['keys', T('Cách chơi', 'How to play'), 'pad'], ['set', T('Cài đặt', 'Settings'), 'sliders']];
   const tip = TIPS[info.tip % TIPS.length], st = info.stats;
   ov.innerHTML = deEmoji(`<div class="pz" role="dialog" aria-modal="true" aria-label="${T('Tạm dừng', 'Paused')}"><div class="pz-l">
     <div class="pz-k"><i class="pz-pi" aria-hidden="true"></i>${T('Tạm dừng', 'Paused')}</div><h2>${esc(info.title)}</h2>${info.sub ? '<p class="pz-sub">' + esc(info.sub) + '</p>' : ''}
@@ -859,7 +861,7 @@ function pzRender(ov, info) {
     <div class="pz-r"><nav class="pz-tabs" role="tablist">${tabs.map(([k, l, g]) => `<button role="tab" aria-selected="${pzTab === k}" class="${pzTab === k ? 'on' : ''}" data-p="tab" data-v="${k}">${gl(g)}<span>${l}</span></button>`).join('')}</nav>
     <div class="pz-body" role="tabpanel">${pzBody(info)}</div></div></div>`);
   for (const r of ov.querySelectorAll('input[type=range][data-po]')) { const k = r.dataset.po, out = ov.querySelector('output[data-po="' + k + '"]'), fmt = k === 'shake' ? (v) => (+v ? pct(+v) : T('Tắt', 'Off')) : pct, fillP = () => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); fillP();
-    r.addEventListener('input', () => { fillP(); out.textContent = fmt(r.value); const v = Math.round(+r.value * 100) / 100; if (k === 'shake') S.opt.shake = v; else { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ [k]: v }); } });
+    r.addEventListener('input', () => { fillP(); out.textContent = fmt(r.value); const v = Math.round(+r.value * 100) / 100; if (k === 'shake') S.opt.shake = v; else if (k === 'ctlK') { if (API.setCtlK) API.setCtlK(v); } else { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ [k]: v }); } });
     r.addEventListener('change', () => { persist(); if (k === 'sfx') sfx('ui'); }); }
 }
 function pauseMenu(ov, info) {
@@ -872,6 +874,7 @@ function pauseMenu(ov, info) {
     else if (p === 'pflash') o.flash = o.flash === 0 ? 1 : 0;
     else if (p === 'pfps') o.fps = !o.fps;
     else if (p === 'parot' && ORI) ORI.on = !ORI.on;
+    else if (p === 'pvib') { const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ vibrate: !(C.settings().vibrate !== false) }); }
     persist(); const y = ov.querySelector('.pz-body') ? ov.querySelector('.pz-body').scrollTop : 0; pzRender(ov, info); const nb = ov.querySelector('.pz-body'); if (nb && p !== 'tab') nb.scrollTop = y;
     const f = ov.querySelector(p === 'tab' ? '.pz-tabs .on' : '[data-p="' + p + '"]'); if (f) try { f.focus({ preventScroll: true, focusVisible: e.detail === 0 }); if (e.detail !== 0) f.blur(); } catch (err) { /* */ } }, true);
   const b = ov.querySelector('.pz-b.pri'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }

@@ -548,3 +548,9 @@ html.touch .sb { touch-action: pan-y; }
 .view.short .sb, .view.rail .sb { padding: calc(8 * var(--u)) calc(14 * var(--u)); } .view.short .sb h3, .view.rail .sb h3 { margin-bottom: calc(4 * var(--u)); font-size: calc(18 * var(--u)); }
 .view.short .sb td, .view.rail .sb td { padding-top: calc(2 * var(--u)); padding-bottom: calc(2 * var(--u)); } .view.short .sb tr.tm td, .view.rail .sb tr.tm td { padding-top: calc(5 * var(--u)); padding-bottom: calc(2 * var(--u)); }
 .view.short .sb .tmh, .view.rail .sb .tmh { padding-top: calc(2 * var(--u)); padding-bottom: calc(2 * var(--u)); }
+/* [w28] menu ☰: nút Thoát game rõ ràng (cả hàng, sắc đỏ nhạt) · nút Thoát ở chân menu chính */
+.pcard .pexit { grid-column: 1 / -1; color: #ffc2b8; border-color: rgba(255,130,110,.38); background: rgba(90,24,24,.42); }
+.mfoot .mexit { color: #ffc2b8; border-color: rgba(255,130,110,.38); }
+.form .rg.ctlk output { min-width: 3.2em; }
+/* [w28] Cài đặt / Phím mở từ menu ☰ giữa trận: ẩn nút cảm ứng (trước đây nút đè lên bảng cài đặt, chạm nhầm) – trình chỉnh bố cục nút (.tedit) vẫn thấy nút */
+.ui:has(> .menus.on.panel) > .touch, .ui:has(.menus.on.panel) .touch { visibility: hidden; }

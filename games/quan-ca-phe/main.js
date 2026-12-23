@@ -219,3 +219,8 @@ Hub.on('settings', () => { if (!$('morning').hidden) morning(); else hud(); });
 const saved = Hub.load();
 if (saved && saved.s && saved.s.day <= DAYS) { s = saved.s; Hub.started(); morning(); } else reset();
 Hub.loop(update, render, 60).start();
+
+// [w28] nút menu ☰ của game: mở thẻ menu của Hub (tạm dừng: Tiếp tục, Chơi lại, Cài đặt nhanh – âm thanh, rung, Cỡ nút –, Hướng dẫn, Thoát game);
+// game đã có ☰ riêng → tắt nút ☰ chung do Hub chèn
+try { Hub.menuBtn = false; } catch (e) { /* */ }
+{ const mb = document.getElementById('gmenu'); if (mb) mb.addEventListener('click', (e) => { e.preventDefault(); if (Hub.paused) return; if (Hub.menu) Hub.menu(); else Hub.pause(); }); }

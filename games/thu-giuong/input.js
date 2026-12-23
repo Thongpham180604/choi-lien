@@ -112,12 +112,13 @@ export class Input {
     st.pm.classList.toggle('wq', !!list); st.pm.innerHTML = list ? `<div class="pqc">${list.map((q, i) => `<div class="pmi qc" data-c="${i}">${window.Hub.t(q[0], q[1])}</div>`).join('')}</div><div class="pcol">${pings}</div>` : pings; } }
   // [ui] bố cục nút cảm ứng: to hơn (≥ 64 px), cụm ngón cái phải-dưới, nút góc máy cạnh bản đồ nhỏ; đặt --tcr (bề rộng cụm nút sát đáy) lên khung nhìn để thanh vật phẩm né sang trái
   layoutTouch() {
-    if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 }; const k = this.uiK || 1;
+    if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 }; const k = this.uiK || 1, gk = ctlK();
     const views = document.querySelectorAll('.views > .view');
     this.zones.forEach((z, i) => {
       const st = this.tz[i]; const el = st.el;
-      const s = Math.max(this.zones.length > 1 ? 0.7 : 0.9, Math.min(1.4, Math.min(z.w / 600, z.h / 400))) * Math.max(0.92, k); z.s = s;
-      const u = hudUnit(z.w, z.h, true, this.zones.length > 1, k);
+      const u = hudUnit(z.w, z.h, true, this.zones.length > 1, k), s0 = Math.max(this.zones.length > 1 ? 0.7 : 0.9, Math.min(1.4, Math.min(z.w / 600, z.h / 400))) * Math.max(0.92, k);
+      // [w28] Cỡ nút chung (Core ctlK): phóng cả cụm nút; cụm cao nhất (nút Ngồi, đỉnh ≈ 242 đơn vị) không được chạm cột nút góc máy/📢 ở góc trên phải
+      const room = (z.h - (sa.t + 12 * u + 2 * Math.max(48, Math.round(54 * u)) + 22) - (sa.b + 12)) / 242; const s = gk > 1 ? Math.max(s0, Math.min(s0 * gk, room)) : s0 * gk; z.s = s;
       el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; el.style.width = z.w + 'px'; el.style.height = z.h + 'px';
       const split = this.zones.length > 1; const sr = z.r ? sa.r : 0, R = sr + 14, Bt = sa.b + 12 + (split ? Math.round(41 * pixelUnit(u, devicePixelRatio, true) + 10) : 0); // chia đôi: cụm nút đứng trên thanh vật phẩm
       // [tlay] bố cục người chơi tự chỉnh (chỉ khi chơi một mình): x/y = phần dịch theo bề rộng/cao khung (phải/lên), k = hệ số cỡ
@@ -234,3 +235,7 @@ export class Input {
   // [keys] sau khi mô phỏng đã chạy ít nhất 1 bước: bỏ các cú nhấn-nhả đã được đọc
   stepped() { if (this.tapped.size) this.tapped.clear(); if (this.tz) for (const st of this.tz) for (const k in st.tap) { st.tap = {}; break; } }
 }
+
+// [w28] cỡ nút cảm ứng dùng chung toàn cổng game: Core.settings().ctlK (0,8–1,4), biến CSS --ctl-k trên <html>; Hub (Cài đặt nhanh) đổi → phát 'resize'
+export function ctlK() { const C = window.Core || window.HubCore; const v = C && C.settings ? +C.settings().ctlK : 1; return v >= 0.6 && v <= 1.6 ? v : 1; }
+export function setCtlK(v) { v = Math.max(0.8, Math.min(1.4, Math.round(+v * 100) / 100)); const C = window.Core || window.HubCore; if (C && C.setSettings) C.setSettings({ ctlK: v }); try { document.documentElement.style.setProperty('--ctl-k', String(v)); } catch (e) { /* */ } }

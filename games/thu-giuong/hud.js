@@ -18,6 +18,7 @@ export const ICO = {
   shield: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1 1h10v5c0 3-3 5-5 6-2-1-5-3-5-6z"/></svg>',
   clock: '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path stroke="currentColor" stroke-width="1.6" d="M6 3v3.4l2 1.4"/></svg>',
   pause: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M3 2h2v8H3zm4 0h2v8H7z"/></svg>',
+  menu: '<svg viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M1.5 2.5h9v1.6h-9zm0 2.7h9v1.6h-9zm0 2.7h9v1.6h-9z"/></svg>',
 };
 // [ui] cỡ giao diện: Nhỏ / Vừa / Lớn (prof.set.ui = 0/1/2, mặc định 1) nhân với tỉ lệ theo khung nhìn
 export const UI_K = [0.85, 1, 1.18];
@@ -77,7 +78,7 @@ export class Hud {
       <div class="hurt"></div><div class="vig"></div>
       <div class="topl"><div class="res"></div><div class="tm">${ICO.clock}<b></b><span></span></div></div>
       <div class="teams"></div>
-      <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">${ICO.pause}</button><canvas class="mm" width="150" height="150"></canvas></div>
+      <div class="topr"><button class="pbtn" aria-label="${T('Menu (tạm dừng)', 'Menu (pause)')}" title="${T('Menu', 'Menu')}">${ICO.menu}</button><canvas class="mm" width="150" height="150"></canvas></div>
       <div class="feed"></div>
       <div class="side" aria-hidden="true"></div>
       <div class="xh"><i></i><b class="hm"></b><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg></div>

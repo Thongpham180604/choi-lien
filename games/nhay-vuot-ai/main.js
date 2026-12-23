@@ -522,7 +522,7 @@ function render() {
   ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(ctx, 6, 6, 186, 22, 11); ctx.fill();
   ctx.fillStyle = '#352d5c'; ctx.font = '800 12px "Be Vietnam Pro",sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillText(lv.code + '  🪙 ' + coinsGot + '/' + lv.coins + '  ⏱ ' + Math.floor(time) + 's  ' + (pl.power >= 2 ? '✦' : pl.power ? '🍃' : ''), 14, 17.5);
-  if (pl.star) { ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(ctx, VW - 66, 6, 60, 22, 11); ctx.fill(); ctx.fillStyle = '#6c58bf'; ctx.textAlign = 'center'; ctx.fillText('🌈 ' + Math.ceil(pl.star) + 's', VW - 36, 17.5); }
+  if (pl.star) { ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(ctx, VW / 2 - 30, 6, 60, 22, 11); ctx.fill(); ctx.fillStyle = '#6c58bf'; ctx.textAlign = 'center'; ctx.fillText('🌈 ' + Math.ceil(pl.star) + 's', VW / 2, 17.5); } // [w28] giữa trên: góc phải trên là chỗ nút ☰
   if (boss && boss.active && boss.state !== 'dead') {
     const w = Math.min(160, VW - 40), x = (VW - w) / 2, y = VH - 16;
     ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, x - 2, y - 2, w + 4, 10, 5); ctx.fill();
@@ -730,3 +730,8 @@ showMenu();
 Hub.loop(update, render, 120).start();
 // Móc kiểm thử tự động (không ảnh hưởng người chơi)
 window.__nva = { start: startLevel, st: () => ({ li, won, deadT, x: pl && pl.x, y: pl && pl.y, power: pl && pl.power, coins: coinsGot, boss: boss && { hp: boss.hp, state: boss.state, x: boss.x, y: boss.y, active: boss.active }, ending: !$('ending').hidden }), set: (o) => Object.assign(pl, o), dmg: () => { if (boss) { boss.inv = 0; damageBoss(); } }, finish: () => finish() };
+
+// [w28] nút menu ☰ của game: mở thẻ menu của Hub (tạm dừng: Tiếp tục, Chơi lại, Cài đặt nhanh – âm thanh, rung, Cỡ nút –, Hướng dẫn, Thoát game);
+// game đã có ☰ riêng → tắt nút ☰ chung do Hub chèn
+try { Hub.menuBtn = false; } catch (e) { /* */ }
+{ const mb = document.getElementById('gmenu'); if (mb) mb.addEventListener('click', (e) => { e.preventDefault(); if (Hub.paused) return; if (Hub.menu) Hub.menu(); else Hub.pause(); }); }
