@@ -91,6 +91,7 @@ export class Hud {
     const q = (s) => view.querySelector(s);
     this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), hhp: q('.hhp'), hab: q('.hab'), arm: q('.arm'), xpb: q('.xpb'), xpf: q('.xpb i'), xpl: q('.xpb b'), hsel: q('.hsel'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead .dp'), deadBy: q('.dead .dby'), deadN: q('.dcd b'), deadR: q('.dcd .fg'), deadC: q('.dcd'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
     this.el.pbtn.addEventListener('click', () => app.openPause());
+    { const tg = (e) => { if (!(app.input && app.input.touchOn)) return; e.preventDefault(); e.stopPropagation(); const n = performance.now(); if (n - (this.sbTg || 0) < 400) return; this.sbTg = n; app.sbOn = !app.sbOn; app.sfx('click'); }; this.el.teams.addEventListener('pointerdown', tg); this.el.sb.addEventListener('click', tg); } // [ui] cảm ứng: chạm hàng đội = mở/đóng bảng điểm (không có phím Tab)
     this.el.pbtn.addEventListener('touchend', (e) => { e.preventDefault(); app.openPause(); });
     // thanh vật phẩm
     this.slots = [];

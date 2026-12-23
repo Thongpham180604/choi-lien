@@ -541,3 +541,10 @@ html.touch .pause { backdrop-filter: none; -webkit-backdrop-filter: none; backgr
 .pmenu .pcol { display: flex; flex-direction: column; align-items: flex-end; gap: calc(6px * var(--u, 1)); }
 .pmenu .pqc { display: grid; grid-template-columns: auto auto; gap: calc(6px * var(--u, 1)); }
 .pmi.qc { padding: 0 14px; min-height: 42px; background: rgba(40,30,70,.86); border-color: rgba(200,170,255,.5); white-space: nowrap; }
+html.touch .teams, html.touch .sb { pointer-events: auto; touch-action: none; }
+/* [ui] bảng điểm không tràn khung (8 đội × 2 trên điện thoại ngang): giới hạn cao, cuộn được; khung thấp thì dòng gọn hơn */
+.sb { max-height: calc(100% - calc(24 * var(--u)) - var(--sa-t) - var(--sa-b)); overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
+html.touch .sb { touch-action: pan-y; }
+.view.short .sb, .view.rail .sb { padding: calc(8 * var(--u)) calc(14 * var(--u)); } .view.short .sb h3, .view.rail .sb h3 { margin-bottom: calc(4 * var(--u)); font-size: calc(18 * var(--u)); }
+.view.short .sb td, .view.rail .sb td { padding-top: calc(2 * var(--u)); padding-bottom: calc(2 * var(--u)); } .view.short .sb tr.tm td, .view.rail .sb tr.tm td { padding-top: calc(5 * var(--u)); padding-bottom: calc(2 * var(--u)); }
+.view.short .sb .tmh, .view.rail .sb .tmh { padding-top: calc(2 * var(--u)); padding-bottom: calc(2 * var(--u)); }
