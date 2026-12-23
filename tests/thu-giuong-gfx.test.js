@@ -60,3 +60,32 @@ test('gfx: hồ sơ cũ chuyển 1 lần sang chất lượng Tự động, lự
     p.set.quality = 2; saveProfile(p); assert.equal(loadProfile().set.quality, 2, 'chọn tay sau khi chuyển → giữ nguyên');
   } finally { window.Hub = prev; }
 });
+
+// [tgB w26] hậu kỳ: giả lập GL ghi lệnh → kiểm tra dựng khung, vẽ vào khung riêng, kết thúc trả về khung mặc định; lỗi khung → tắt êm
+import { Post } from '../games/thu-giuong/post.js';
+function mockGL(complete = true) {
+  const log = []; let id = 0; const mk = () => ({ id: ++id });
+  const gl = new Proxy({ FRAMEBUFFER_COMPLETE: 1, MAX_SAMPLES: 2, log, bound: null,
+    getParameter: () => 4, checkFramebufferStatus: () => (complete ? 1 : 0),
+    createFramebuffer: mk, createRenderbuffer: mk, createTexture: mk,
+    bindFramebuffer(t, fb) { log.push(['fb', t, fb]); if (t === 'FRAMEBUFFER' || t === 'DRAW_FRAMEBUFFER') gl.bound = fb; },
+    drawArrays() { log.push(['draw', gl.bound]); }, blitFramebuffer() { log.push(['blit']); } }, {
+    get(o, k) { if (k in o) return o[k]; if (typeof k === 'string' && /^[A-Z0-9_]+$/.test(k)) return k; return () => {}; } });
+  return gl;
+}
+test('gfx: hậu kỳ – vẽ cảnh vào MSAA, phân giải, 9 lượt nhỏ, lượt cuối ra màn hình', () => {
+  const gl = mockGL(); const r = { gl, quad: {} }; const prog = () => ({ p: {}, u: {}, a: {} });
+  const P = new Post(r, prog); assert.equal(P.begin(800, 450), true); assert.ok(P.msFB);
+  assert.equal(gl.bound, P.msFB, 'cảnh vẽ vào khung MSAA');
+  P.sun([0, 0, 800, 450], 0.5, 0.7, 1, [1, 1, 1]); P.end({});
+  const draws = gl.log.filter((x) => x[0] === 'draw'); assert.equal(draws.length, 9, 'lọc + 2 tầng mờ + tia + ghép');
+  assert.equal(draws[draws.length - 1][1], null, 'lượt ghép vẽ ra khung mặc định');
+  assert.ok(gl.log.some((x) => x[0] === 'blit'));
+  // 2 khung nhìn (chia đôi màn hình) → không tia nắng
+  gl.log.length = 0; P.begin(800, 450); P.sun([0, 0, 400, 450], 0.5, 0.5, 1, [1, 1, 1]); P.sun([400, 0, 400, 450], 0.5, 0.5, 1, [1, 1, 1]); P.end({});
+  assert.equal(gl.log.filter((x) => x[0] === 'draw').length, 8);
+});
+test('gfx: hậu kỳ – khung không hoàn chỉnh → begin trả false và không thử lại mỗi khung', () => {
+  const gl = mockGL(false); const P = new Post({ gl, quad: {} }, () => ({ p: {}, u: {}, a: {} }));
+  assert.equal(P.begin(640, 360), false); assert.equal(P.failed, true); assert.equal(P.begin(640, 360), false); assert.equal(gl.bound, null);
+});

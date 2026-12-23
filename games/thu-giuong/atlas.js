@@ -92,7 +92,19 @@ export function buildAtlas() {
   const CO = pal('#2c2c33', '#3c3c45', '#4d4d57', '#62626d');
   fill(14, (x, y) => pick(CO, vn(x + 0.5, y + 0.5, 2, 141) * 0.6 + N(x, y, 142) * 0.4));
   // 16..19 len đội + 30 len trắng: mũi đan chữ V thành hàng, mềm
-  const wool = (tile, col) => { const b = hx(col); fill(tile, (x, y) => { const sx = x & 3, row = (y + (x >> 2 & 1) * 2) & 3; let k = 1; if (row === 0) k = sx === 0 || sx === 3 ? 0.86 : 1.08; else if (row === 1) k = sx === 1 || sx === 2 ? 1.12 : 0.97; else if (row === 3) k = 0.88; k += (N(x, y, tile * 7) - 0.5) * 0.08 + (vn(x + 0.5, y + 0.5, 8, tile) - 0.5) * 0.08; return shadeC(b, k); }); };
+  // [tgB] len: sợi xoăn mềm (mỗi ô 2×2 là một búi sợi chéo sáng/tối), mảng bông lớn rất nhẹ, mép khối hơi tối như len dày → mềm mại, không ra vảy
+  const wool = (tile, col) => {
+    const b = hx(col), lum = (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) / 255;
+    const amp = lum > 0.8 ? 0.7 : 1; // len trắng/sáng: giảm tương phản để không lấm tấm
+    fill(tile, (x, y) => {
+      const cx = x >> 1, cy = y >> 1, h = N(cx + (cy & 1) * 3, cy, tile * 5 + 1), d = h < 0.5 ? (x & 1) === (y & 1) : (x & 1) !== (y & 1);
+      let k = 0.95 + (fbm(x, y, tile * 3 + 7, [0.6, 0.4, 0]) - 0.5) * 0.16 + (d ? 0.09 : -0.055);
+      const s = N(x, y, tile * 11); if (s > 0.955) k += 0.08; else if (s < 0.05) k -= 0.1;
+      if (x === 0 || y === 0) k += 0.03; if (x === 15 || y === 15) k -= 0.07;
+      k = 1 + (k - 1) * amp;
+      const c = shadeC(b, k); if (k < 1) { const g = (c[0] + c[1] + c[2]) / 3; return mixC(c, [c[0] * 1.06 - g * 0.06, c[1] * 1.06 - g * 0.06, c[2] * 1.06 - g * 0.06], 0.6); } return c;
+    });
+  };
   TEAMS.forEach((t) => wool(BLOCKS[t.wool].t[0], t.col)); wool(30, '#e9ecef');
   // 20 tuyết trên, 21 tuyết cạnh
   // [tgB] tuyết: gờ đụn mềm ánh lam ở chỗ trũng + hạt lấp lánh (trước đây gần như trắng phẳng, cháy sáng dưới nắng)

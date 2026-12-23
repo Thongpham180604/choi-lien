@@ -453,6 +453,7 @@ export class Scene {
     persp(this.Pm, FP_FOV, aspect, 0.01, 20);
     r.beginModels(this.Pm, [0, 0, 0]);
     if (r.PM.u.uL) gl.uniform3f(r.PM.u.uL, -0.32, 0.78, 0.54); // ánh sáng cố định theo máy ảnh
+    { const sc = r.env && r.env.sunC; if (sc && r.PM.u.uSunC) gl.uniform3f(r.PM.u.uSunC, sc[0] * 0.72, sc[1] * 0.72, sc[2] * 0.72); } // [tgB] tay/vật cầm sát mắt: bớt nắng gắt → da, len, kim loại không bị cháy trắng
     const hurtT = p.hurtT > 0 ? 0.2 * Math.min(1, p.hurtT / 0.3) : 0; // [combat]
     r.model({ tint: [1, 0.15, 0.1, hurtT], alpha: 1, emis: 0 });
     const hH = Math.tan(FP_FOV / 2), hW = hH * aspect;
