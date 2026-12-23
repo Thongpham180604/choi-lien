@@ -29,7 +29,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 button:focus-visible, .card:focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
 h2, h3 { margin: 0; }
 .fs { position: absolute;right: max(10px, var(--sa-r));bottom: max(10px, var(--sa-b));z-index: 40;width: 44px;height: 44px;border: 1px solid var(--line2);line-height: 1;transition: opacity .2s }
-.app.fight .fs { left: calc(50% + 40px); right: auto; top: auto; bottom: max(8px, var(--sa-b)); width: 36px; height: 36px; font-size: 15px; opacity: .55; }
+.app.fight .fs { left: calc(50% + 40px); right: auto; top: auto; bottom: max(8px, var(--sa-b)); width: 44px; height: 44px; font-size: 15px; opacity: .55; }
 @container vp (orientation: portrait){ .app.fight .fs { left: auto; right: max(8px, var(--sa-r)); bottom: auto; top: calc(max(8px, var(--sa-t)) + 84px); } }
 .ui:not([hidden]) ~ .fs { top: max(10px, var(--sa-t)); bottom: auto; right: max(10px, var(--sa-r)); }
 .ui { position: absolute;inset: 0;z-index: 30;overflow-y: auto;overflow-x: hidden;overscroll-behavior: contain;-webkit-overflow-scrolling: touch;scrollbar-width: thin;padding: max(12px, var(--sa-t)) max(16px, var(--sa-r)) max(20px, var(--sa-b)) max(16px, var(--sa-l)) }

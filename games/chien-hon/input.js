@@ -62,6 +62,7 @@ function layout(vw, vh, sides) {
   // điện thoại rất nhỏ (iPhone SE đời đầu xoay ngang: 1 đơn vị logic ≈ 0,59 px CSS) → phóng nút tới ~1,2 lần để nút nhỏ nhất vẫn ≥ 40 px CSS
   const phn = !!(window.ChOrient && ChOrient.phone), phys = cw ? (phn ? Math.max(1, Math.min(1.2, 0.68 * k)) : Math.min(1, Math.max(0.5, 0.85 * k))) : 1;
   const R0 = phys * (one ? 1 : tall ? Math.max(0.8, Math.min(1, ((vw - S.l - S.r) / 2 - 6) / 274)) : Math.max(0.8, Math.min(0.94, (vw - S.l - S.r) / 2 / 380)));
+  Touch.stickR = 70;
   for (let s = 0; s < sides; s++) {
     const R = R0, rightSide = one || s === 1, ox = rightSide ? vw - S.r : S.l, dir = rightSide ? -1 : 1;
     const P = (dx, dy) => [ox + dir * dx * R, vh - S.b - dy * R];
@@ -70,6 +71,31 @@ function layout(vw, vh, sides) {
       add('atk', 64, 84, 44, '⚔'); add('kick', 168, 62, 36, '🦶'); add('block', 244, 46, 30, '🛡'); add('hvy', 238, 132, 30, '💥'); add('dodge', 156, 152, 30, '➶'); add('jump', 62, 196, 32, '⤒'); add('rage', 56, 300, 30, '🔥');
       const sk = [[236, 218], [152, 240], [236, 302], [140, 324]];
       for (let i = 0; i < 4; i++) add('s' + i, sk[i][0], sk[i][1], 30, String(i + 1));
+      continue;
+    }
+    // [w27] 1 người: cụm nút kiểu game đối kháng trên điện thoại, đo bằng px CSS thật (không phụ thuộc độ phân giải canvas):
+    // ĐÁNH Ø≈104 ở góc phải dưới, vòng trong ĐÁ / LƯỚT / NHẢY Ø 72–80 ôm quanh, vòng ngoài ĐỠ / NẶNG / 4 CHIÊU Ø 62–68 xếp vòng cung lên trên-trái,
+    // NỘ ở góc trên. Khe giữa các nút ≥ 10 px. Màn càng cao (iPad) nút càng to (tới ×1,28).
+    if (one && cw) {
+      const shortCss = Math.min(vw, vh) / k, G = Math.max(0.92, Math.min(1.28, shortCss / 390)), Rc = k * G;
+      const addC = (id, dx, dy, r, label) => { B.push({ id, side: s, key: s + id, x: ox - dx * Rc, y: vh - S.b - dy * Rc, r: r * Rc, label }); };
+      addC('atk', 78, 76, 52, '⚔'); addC('kick', 182, 64, 40, '🦶'); addC('jump', 74, 184, 36, '⤒'); addC('dodge', 168, 162, 36, '➶');
+      addC('block', 280, 52, 32, '🛡'); addC('hvy', 266, 134, 32, '💥'); addC('rage', 40, 284, 28, '🔥');
+      const sk = [[250, 216], [178, 252], [104, 274], [334, 176]];
+      for (let i = 0; i < 4; i++) addC('s' + i, sk[i][0], sk[i][1], 31, String(i + 1));
+      Touch.stickR = 62 * Rc; // cần nổi bên trái: đế Ø≈124 px
+      continue;
+    }
+    // [w27] 2 người cùng máy (ngang): mỗi người nửa màn → cụm gọn hơn (bề ngang ≈ 70% nửa màn, chừa chỗ đặt cần), nút chính Ø ≥ 86, phụ ≥ 48 px
+    if (!one && !tall && cw) {
+      const shortCss = Math.min(vw, vh) / k, halfCss = (vw - S.l - S.r) / 2 / k;
+      const G = Math.max(0.8, Math.min(1.15, shortCss / 430, halfCss / 470)), Rc = k * G;
+      const addC = (id, dx, dy, r, label) => { B.push({ id, side: s, key: s + id, x: ox + dir * dx * Rc, y: vh - S.b - dy * Rc, r: r * Rc, label }); };
+      addC('atk', 70, 72, 48, '⚔'); addC('kick', 168, 60, 36, '🦶'); addC('jump', 64, 172, 34, '⤒'); addC('dodge', 156, 152, 32, '➶');
+      addC('block', 252, 52, 30, '🛡'); addC('hvy', 244, 128, 30, '💥'); addC('rage', 30, 300, 27, '🔥');
+      const sk = [[228, 204], [160, 238], [92, 260], [300, 168]];
+      for (let i = 0; i < 4; i++) addC('s' + i, sk[i][0], sk[i][1], 28, String(i + 1));
+      Touch.stickR = 56 * Rc;
       continue;
     }
     // cụm nút: ĐÁNH to ở góc, ĐÁ ngay cạnh; nặng / lướt / nhảy / đỡ vòng quanh, chiêu ở vòng ngoài
@@ -90,7 +116,7 @@ export function releaseAll() {
   touches.clear(); Touch.held.clear(); for (const st of Touch.sticks) st.id = null; Touch.step[0] = Touch.step[1] = 0;
 }
 // pad: vùng nhận thêm quanh nút. Trượt tay giữa các nút ở cụm phải (ngón cái chạm lệch) → nhận nút gần nhất trong r + 30 (trừ NỘ: không bật nộ nhầm)
-function hitBtn(x, y, pad = 14) { let best = null, bd = 1e9; for (const b of Touch.btns) { const d = Math.hypot(x - b.x, y - b.y) - b.r; if (d < (b.id === 'rage' ? 14 : pad) && d < bd) { bd = d; best = b; } } return best; }
+function hitBtn(x, y, pad = 14) { let best = null, bd = 1e9; for (const b of Touch.btns) { const d = Math.hypot(x - b.x, y - b.y) - b.r; if (d < (b.id === 'rage' ? 14 : Math.max(pad, b.r * 0.22)) && d < bd) { bd = d; best = b; } } return best; }
 // vuốt ngắn (<0,45 s từ lúc chạm tới lúc nhấc) · lần 2: ngón CHẠM XUỐNG trong 0,34 s sau lần nhấc trước (tính theo lúc chạm, không theo lúc vượt ngưỡng:
 // máy giật khung làm sự kiện move tới trễ vẫn nhận bước lướt – trước đây mất lệnh khi khung hình chậm)
 const FLICK_MS = 450, FLICK_GAP = 340, FLICK_DX = 26;
@@ -111,7 +137,7 @@ export function bindTouch(canvas, toLogical, isActive) {
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : null, last = evs && evs.length ? evs[evs.length - 1] : e;
     const [x, y] = toLogical(last.clientX, last.clientY), st = Touch.sticks[t.stick]; if (st.id !== e.pointerId) return;
     if (st.re) { st.ox = x - (st.x - st.ox); st.oy = y - (st.y - st.oy); st.re = 0; } // khung vừa co giãn: giữ nguyên độ lệch cần, chỉ dời tâm theo ngón
-    st.x = x; st.y = y; const dx = x - st.ox, dy = y - st.oy, d = Math.hypot(dx, dy), m = 70; if (d > m) { st.ox = x - dx / d * m; st.oy = y - dy / d * m; }
+    st.x = x; st.y = y; const dx = x - st.ox, dy = y - st.oy, d = Math.hypot(dx, dy), m = Touch.stickR || 70; if (d > m) { st.ox = x - dx / d * m; st.oy = y - dy / d * m; }
     // vuốt nhanh lần 2 cùng hướng ngay sau lần 1 → bước lướt
     const sd = dx > FLICK_DX ? 1 : dx < -FLICK_DX ? -1 : 0;
     if (sd && !t.fx) { t.fx = sd; const F = Touch.flick[t.stick]; if (t.ch === sd && performance.now() - t.t0 < FLICK_MS) { Touch.step[t.stick] = sd; F.d = 0; F.t = -1e9; t.used = 1; } }

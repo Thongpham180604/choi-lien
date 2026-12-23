@@ -860,7 +860,7 @@ function drawHUD(dt) {
     if (t >= 0) { const s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH', 'FIGHT'); big(s, t < 0.9 ? HC.ink : HC.accL, 1 + Math.max(0, 0.2 - (t % 0.9)) * 0.4, t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6); } }
   if (G.phase === 'ko') koHUD(b);
   // nút tạm dừng (cảm ứng): vòng chỉ mảnh
-  if (touch && !(G.phase === 'intro' && vsOn() && G.phaseT < VS_T)) { const [px, py] = pausePos(), q = HK; ctx.fillStyle = 'rgba(10,9,8,0.42)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 18 * q, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = HC.ink; ctx.fillRect(px - 5 * q, py - 6 * q, 2.5 * q, 12 * q); ctx.fillRect(px + 2.5 * q, py - 6 * q, 2.5 * q, 12 * q); }
+  if (touch && !(G.phase === 'intro' && vsOn() && G.phaseT < VS_T)) { const [px, py] = pausePos(), q = HK; ctx.fillStyle = 'rgba(10,9,8,0.42)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(px, py, 24 * q, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = HC.ink; ctx.fillRect(px - 5 * q, py - 6 * q, 2.5 * q, 12 * q); ctx.fillRect(px + 2.5 * q, py - 6 * q, 2.5 * q, 12 * q); }
   ctx.restore();
 }
 // ---------- màn VS trước trận: hai võ sĩ trong bóng tối, tên chữ có chân, chỉ mảnh ở giữa ----------
@@ -964,7 +964,7 @@ function big(s, c, sc, life, sub, subA, P) { const narrow = VW < 700, fsz = narr
 // nút tạm dừng: tránh tai thỏ và vùng vuốt thanh home (Touch.safe theo đơn vị logic); mảng dùng lại, không tạo rác mỗi khung
 const PP = [0, 0];
 // màn dọc: góc trên trái dưới thanh máu – góc dưới trái là chỗ ngón cái đặt cần di chuyển (chạm nhầm = dừng trận)
-function pausePos() { const sa = Touch.safe; if (VH > VW) { PP[0] = 34 + sa.l; PP[1] = 118 + sa.t; } else { PP[0] = VW / 2; PP[1] = VH - 26 * HK - sa.b; } return PP; }
+function pausePos() { const sa = Touch.safe; if (VH > VW) { PP[0] = 34 + sa.l; PP[1] = 118 + sa.t; } else { PP[0] = VW / 2; PP[1] = VH - 32 * HK - sa.b; } return PP; }
 // nút cảm ứng vẽ sẵn thành ảnh theo (kiểu, màu, bán kính, độ nét màn hình): mỗi khung chỉ còn 2 drawImage/nút thay vì 4–5 đường tròn khử răng cưa + biểu tượng nhiều nét
 // (11 nút × 120 Hz trên điện thoại). Trông y hệt bản vẽ trực tiếp; cache tự xoá khi đổi cỡ / bậc chất lượng.
 const BTC = new Map(); let btcSC = 0;
@@ -983,7 +983,7 @@ function btnGlyph(id, r) { return btnCv('g' + id + r.toFixed(2), r, (x) => { if 
 const TFS = [null, null];
 function drawTouch() {
   const fs = TFS; TFS[0] = G.p1; TFS[1] = G.kind === 'duo' ? G.p2 : null; const now = performance.now(), tA = S.opt.tbA || 1; ctx.save(); ctx.globalAlpha = tA;
-  for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(10,9,8,0.22)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(st.ox, st.oy, 70, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(236,230,218,0.3)'; ctx.beginPath(); ctx.arc(st.x, st.y, 26, 0, 7); ctx.fill(); }
+  for (const st of Touch.sticks) { if (st.id == null) continue; ctx.fillStyle = 'rgba(10,9,8,0.22)'; ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; const sr = Touch.stickR || 70; ctx.beginPath(); ctx.arc(st.ox, st.oy, sr, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = 'rgba(236,230,218,0.3)'; ctx.beginPath(); ctx.arc(st.x, st.y, sr * 0.4, 0, 7); ctx.fill(); }
   if (Touch.sticks[0].id != null) G.moved = true;
   if (Touch.sticks[0].id == null && Touch.sides === 1 && !G.moved) capsText(T('CHẠM & KÉO ĐỂ DI CHUYỂN', 'TOUCH & DRAG TO MOVE'), VW * (VH > VW ? 0.3 : 0.2), VH - (VH > VW ? 90 : 30) - Touch.safe.b, Math.round(9 * HK), 2.5, HK > 1 ? HC.mut : HC.dim);
   const hl = G.kind === 'tut' ? Tut.hl() : null; // hướng dẫn: nút cần bấm nháy vòng sáng
@@ -1010,7 +1010,7 @@ function drawTouch() {
   ctx.restore();
 }
 // chạm nút tạm dừng
-cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 32 * HK) { e.stopImmediatePropagation(); Hub.pause(); } });
+cv.addEventListener('pointerdown', (e) => { if (!G || G.kind === 'demo' || !Touch.on) return; const [x, y] = toLogical(e.clientX, e.clientY); const [px, py] = pausePos(); if (Math.hypot(x - px, y - py) < 36 * HK) { e.stopImmediatePropagation(); Hub.pause(); } });
 // chuột: nhân vật quay theo con trỏ
 let mouseL = null, mouseT = 0, touchT = 0;
 cv.addEventListener('mousemove', (e) => { if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return; mouseL = toLogical(e.clientX, e.clientY); mouseT = performance.now(); });
