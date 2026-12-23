@@ -3,7 +3,7 @@ import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
 import { itemIcon } from './atlas.js';
 import { EFF_LABELS } from './data.js'; // [arsenal]
 import { G } from './world.js';
-import { heartRow, heartSlots, armorPoints, matchXp, xpPreview, durColor, showCount, pixelUnit } from './hudcalc.js'; // [hud2]
+import { heartRow, heartSlots, armorPoints, matchXp, xpPreview, durColor, showCount, pixelUnit, QCHAT } from './hudcalc.js'; // [hud2]
 import { xpNeed } from './prog.js';
 import { keyName } from './keys.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
@@ -79,6 +79,7 @@ export class Hud {
       <div class="teams"></div>
       <div class="topr"><button class="pbtn" aria-label="${T('Tạm dừng', 'Pause')}">${ICO.pause}</button><canvas class="mm" width="150" height="150"></canvas></div>
       <div class="feed"></div>
+      <div class="side" aria-hidden="true"></div>
       <div class="xh"><i></i><b class="hm"></b><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16"/></svg></div>
       <div class="ann"><b></b><span></span></div>
       <div class="pop"></div>
@@ -90,11 +91,13 @@ export class Hud {
     const q = (s) => view.querySelector(s);
     this.el = { res: q('.res'), tm: q('.tm b'), tmn: q('.tm span'), teams: q('.teams'), feed: q('.feed'), xh: q('.xh'), hm: q('.hm'), ring: q('.ring circle'), ann: q('.ann'), annB: q('.ann b'), annS: q('.ann span'), prompt: q('.prompt'), hearts: q('.hearts'), hhp: q('.hhp'), hab: q('.hab'), arm: q('.arm'), xpb: q('.xpb'), xpf: q('.xpb i'), xpl: q('.xpb b'), hsel: q('.hsel'), iname: q('.iname'), hb: q('.hb'), eff: q('.eff'), dead: q('.dead'), deadH: q('.dead h2'), deadP: q('.dead .dp'), deadBy: q('.dead .dby'), deadN: q('.dcd b'), deadR: q('.dcd .fg'), deadC: q('.dcd'), sb: q('.sb'), hurt: q('.hurt'), vig: q('.vig'), pop: q('.pop'), mm: q('.mm'), tip: q('.tip'), pbtn: q('.pbtn') };
     this.el.pbtn.addEventListener('click', () => app.openPause());
+    { const tg = (e) => { if (!(app.input && app.input.touchOn)) return; e.preventDefault(); e.stopPropagation(); const n = performance.now(); if (n - (this.sbTg || 0) < 400) return; this.sbTg = n; app.sbOn = !app.sbOn; app.sfx('click'); }; this.el.teams.addEventListener('pointerdown', tg); this.el.sb.addEventListener('click', tg); } // [ui] cảm ứng: chạm hàng đội = mở/đóng bảng điểm (không có phím Tab)
     this.el.pbtn.addEventListener('touchend', (e) => { e.preventDefault(); app.openPause(); });
     // thanh vật phẩm
     this.slots = [];
     applySprites();
-    for (let i = 0; i < 9; i++) { const s = document.createElement('div'); s.className = 'slot'; s.style.setProperty('--i', i); s.innerHTML = '<img alt="" draggable="false"><b></b><i><s></s></i><em>' + (i + 1) + '</em>'; s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); app.selectSlot(hi, i); }); this.el.hb.appendChild(s); this.slots.push(s); }
+    for (let i = 0; i < 9; i++) { const s = document.createElement('div'); s.className = 'slot'; s.style.setProperty('--i', i); s.innerHTML = '<img alt="" draggable="false"><b></b><i><s></s></i><em>' + (i + 1) + '</em>'; this.el.hb.appendChild(s); this.slots.push(s); }
+    this.wireHotbarDrag(app, hi);
     this.el.res.innerHTML = RES.map((r, i) => `<span class="rc r${i}" title="${T(r.vi, r.en)}"><img src="${resIcon(app.atlas, i)}" alt=""><b>0</b></span>`).join('');
     this.resB = [...this.el.res.querySelectorAll('b')];
     this.el.hhp.innerHTML = '<i></i>'.repeat(10); this.hearts = [...this.el.hhp.children];
@@ -103,12 +106,35 @@ export class Hud {
     this.flashT = 0; this.lostHp = 0; this.shakeT = 0; this.waveT = 0;
     this.mmImg = null; this.hurtV = 0; this.feedItems = [];
   }
+  // [inv] thanh vật phẩm: chạm = chọn ô; giữ rồi kéo sang ô khác = đổi chỗ 2 ô (chuột lẫn cảm ứng, kể cả khi máy xoay 90°)
+  wireHotbarDrag(app, hi) {
+    const hb = this.el.hb; let d = null; const loc = (e) => (window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY) : [e.clientX, e.clientY]);
+    const slotAt = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY); const s = el && el.closest && el.closest('.slot'); return s && s.parentNode === hb ? this.slots.indexOf(s) : -1; };
+    const clear = () => { if (!d) return; const s = this.slots[d.i]; s.classList.remove('drag'); s.firstChild.style.transform = ''; if (d.to >= 0) this.slots[d.to].classList.remove('drop'); };
+    hb.addEventListener('pointerdown', (e) => { const s = e.target.closest && e.target.closest('.slot'); if (!s) return; e.preventDefault(); e.stopPropagation(); const i = this.slots.indexOf(s); if (i < 0) return;
+      app.selectSlot(hi, i); clear(); const [x, y] = loc(e); d = { id: e.pointerId, i, x, y, moved: false, to: -1 }; try { hb.setPointerCapture(e.pointerId); } catch (err) { /* */ } });
+    hb.addEventListener('pointermove', (e) => { if (!d || e.pointerId !== d.id) return; const [x, y] = loc(e); const dx = x - d.x, dy = y - d.y;
+      if (!d.moved) { if (Math.hypot(dx, dy) < 12) return; const p = app.humans[hi]; if (!p || !p.inv[d.i]) { d = null; return; } d.moved = true; this.slots[d.i].classList.add('drag'); }
+      this.slots[d.i].firstChild.style.transform = `translate(${dx}px,${dy}px) scale(1.15)`; const j = slotAt(e); const to = j !== d.i ? j : -1;
+      if (to !== d.to) { if (d.to >= 0) this.slots[d.to].classList.remove('drop'); d.to = to; if (to >= 0) this.slots[to].classList.add('drop'); } });
+    const up = (e) => { if (!d || e.pointerId !== d.id) return; const q = d; clear(); d = null; try { hb.releasePointerCapture(e.pointerId); } catch (err) { /* */ }
+      if (e.type === 'pointerup' && q.moved && q.to >= 0 && app.swapSlots(hi, q.i, q.to)) app.selectSlot(hi, q.to); };
+    hb.addEventListener('pointerup', up); hb.addEventListener('pointercancel', up);
+  }
   feed(html, team, ttl = 6, me = false) {
     const d = document.createElement('div'); d.className = me ? 'fi me' : 'fi'; d.innerHTML = html; if (team != null && TEAMS[team]) d.style.setProperty('--tc', TEAMS[team].col); this.el.feed.appendChild(d);
     while (this.el.feed.children.length > 5) this.el.feed.firstChild.remove();
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ttl * 1000);
   }
   announce(title, sub, col, dur = 2.6) { const a = this.el.ann; this.el.annB.textContent = title; this.el.annS.textContent = sub || ''; a.style.setProperty('--c', col || '#fff'); a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); this.annT = dur; }
+  // [chat] bảng trò chuyện nhanh (máy tính: phím T rồi số 1–8)
+  qchat(on) {
+    this.qcOpen = !!on; clearTimeout(this.qcT); let el = this.v.querySelector('.qcp');
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'qcp'; this.v.appendChild(el); }
+    el.innerHTML = `<b>💬 ${T('Trò chuyện nhanh', 'Quick chat')}</b>` + QCHAT.map((q, i) => `<div><kbd>${i + 1}</kbd> ${esc(T(q[0], q[1]))}</div>`).join('') + `<small>Esc ${T('đóng', 'close')}</small>`;
+    this.qcT = setTimeout(() => this.qchat(false), 6000);
+  }
   popup(html, cls = '') { const d = document.createElement('div'); d.className = 'pp ' + cls; d.innerHTML = html; this.el.pop.appendChild(d); setTimeout(() => d.remove(), 1600); while (this.el.pop.children.length > 4) this.el.pop.firstChild.remove(); }
   hit(crit, kill) { this.hmF = !this.hmF; this.el.hm.className = 'hm ' + (this.hmF ? 'on' : 'on2') + (kill ? ' kill' : crit ? ' crit' : ''); } // [tg] đổi luân phiên 2 tên hoạt ảnh → chạy lại không cần ép bố cục (offsetWidth)
   hurt(a) { this.hurtV = Math.min(1, this.hurtV + 0.25 + a * 0.05); }
@@ -121,6 +147,7 @@ export class Hud {
     // [hud2] 1 điểm ảnh tranh HUD = --px (tròn theo điểm ảnh thiết bị → sắc nét); hẹp (chia đôi màn hình) thì thu cho vừa bề ngang
     let px = pixelUnit(this.u, devicePixelRatio, touch); const maxW = (r.w - 16) / 182; if (px > maxW) px = Math.max(touch ? 2.2 : 1.2, maxW); this.px = px; this.v.style.setProperty('--px', px.toFixed(3) + 'px');
     const nT = a.game && a.game.teams ? a.game.teams.filter(Boolean).length : 4; this.v.classList.toggle('tight', r.w < (620 + 74 * nT) * this.u); this.v.classList.toggle('rail', r.h < 520 && r.w >= 560);
+    this.v.classList.toggle('sideon', !touch && a.rects.length === 1 && r.w >= 960 && r.h >= 560); // [lobby] bảng điểm bên phải kiểu thể loại (máy tính, màn rộng)
     const mw = Math.round((touch ? 132 : 150) * this.u * Math.min(2, devicePixelRatio || 1)); if (this.el.mm.width !== mw) { this.el.mm.width = this.el.mm.height = mw; }
   }
   update(dt, g, p) {
@@ -132,6 +159,9 @@ export class Hud {
     // đội
     const tk = g.teams.map((Tm) => Tm ? Tm.id + ':' + (Tm.bed ? 1 : 0) + ':' + (Tm.alive ? 1 : 0) + ':' + Tm.players.filter((q) => q.alive).length : '').join('|');
     if (L.tk !== tk) { L.tk = tk; el.teams.innerHTML = g.teams.filter(Boolean).map((Tm) => { const n = Tm.players.filter((q) => q.alive).length; const tt = TEAMS[Tm.id]; const ic = Tm.bed ? ICO.bed : Tm.alive ? ICO.bedx : ICO.skull; return `<span class="tp${Tm.alive ? '' : ' out'}${Tm.bed ? '' : ' nobed'}${Tm.id === p.team ? ' me' : ''}" style="--c:${tt.col}" title="${T(tt.vi, tt.en)}"><i>${ic}</i><b>${Tm.alive ? n : ''}</b></span>`; }).join(''); }
+    if (this.v.classList.contains('sideon')) { const sk = tk + '#' + (p.kills | 0) + ',' + (p.finals | 0) + ',' + (p.beds | 0) + ',' + p.team; if (L.sk !== sk) { L.sk = sk; const q = this.v.querySelector('.side');
+      q.innerHTML = `<h4>${T('THỦ GIƯỜNG', 'BED GUARD')}</h4>` + g.teams.filter(Boolean).map((Tm) => { const tt = TEAMS[Tm.id]; const n = Tm.players.filter((x) => x.alive).length; const st = Tm.bed ? '<b class="ok">✓</b>' : Tm.alive && n ? `<b class="n">${n}</b>` : '<b class="x">✗</b>'; return `<div class="sr${Tm.id === p.team ? ' me' : ''}${Tm.alive ? '' : ' out'}" style="--c:${tt.col}"><i>${esc(T(tt.vi, tt.en)).charAt(0)}</i><span>${esc(T(tt.vi, tt.en))}${Tm.id === p.team ? ` <em>${T('BẠN', 'YOU')}</em>` : ''}</span>${st}</div>`; }).join('') +
+        `<div class="sst"><span>${T('Hạ gục', 'Kills')} <b>${p.kills | 0}</b></span><span>${T('Hạ cuối', 'Finals')} <b>${p.finals | 0}</b></span><span>${T('Phá giường', 'Beds')} <b>${p.beds | 0}</b></span></div>`; } }
     // [hud2] máu: 10 tim (nửa tim), chớp trắng khi mất máu, rung khi còn ≤ 2 tim, sóng khi hồi; tim vàng = máu ảo (hấp thụ) ở hàng trên; tim xanh khi trúng độc
     const hp = Math.max(0, p.hp), ab = Math.max(0, p.absorb || 0), venom = !!(p.eff && p.eff.venom);
     if (L.hp != null && p.alive) { if (hp < L.hp - 0.01) { this.lostHp = this.flashT > 0 ? Math.max(this.lostHp, L.hp) : L.hp; this.flashT = 0.55; } else if (hp > L.hp + 0.01 && hp - L.hp < 4) this.waveT = 0.5; }

@@ -33,3 +33,15 @@ export const showCount = (n, kind) => n > 1 || kind === 'block';
 export function pixelUnit(u, dpr, touch) {
   const d = Math.max(1, dpr || 1); let px = Math.round(2.6 * u * d) / d; if (touch) px = Math.max(px, 2.25); return Math.max(1.5, px);
 }
+// [inv] đổi chỗ 2 ô thanh vật phẩm (kéo-thả trên thanh / trong cửa hàng); v = "a,b" hoặc [a, b]; trả về true nếu đã đổi
+export function swapSlots(p, v) {
+  const [a, b] = (Array.isArray(v) ? v : String(v).split(',')).map((x) => Math.floor(+x));
+  if (!p || !Array.isArray(p.inv) || !(a >= 0 && a < p.inv.length) || !(b >= 0 && b < p.inv.length) || a === b) return false;
+  const t = p.inv[a]; p.inv[a] = p.inv[b]; p.inv[b] = t;
+  if (p.sel === a || p.sel === b) { p.equipT = 0.18; p.draw = 0; }
+  return true;
+}
+// [chat] trò chuyện nhanh khi chơi online (câu soạn sẵn → không cần gõ phím, an toàn, ai cũng đọc bằng ngôn ngữ của mình)
+export const QCHAT = [['GG!', 'GG!'], ['Haha 😂', 'Haha 😂'], ['Cảm ơn nha!', 'Thanks!'], ['Xin lỗi 😅', 'Sorry 😅'], ['Hay lắm! 👏', 'Nice one! 👏'], ['Coi chừng đấy 😈', 'Watch out 😈'], ['Chúc may mắn!', 'Good luck!'], ['Thêm ván nữa?', 'Rematch?']];
+// chủ phòng giới hạn: mỗi người tối đa 1 câu / 1.2 s; trả về true nếu được gửi
+export function chatOk(p, now, idx) { if (!p || !(idx >= 0 && idx < QCHAT.length) || (idx | 0) !== +idx) return false; if (p.chatT != null && now - p.chatT < 1.2) return false; p.chatT = now; return true; }

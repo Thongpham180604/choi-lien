@@ -5,6 +5,7 @@
 import { HostSync, ClientSync, SNAP_EVERY } from './netsync.js';
 import { Bot } from './ai.js';
 import { THEMES, TEAMS } from './data.js';
+import { swapSlots, chatOk } from './hudcalc.js'; // [inv] đổi chỗ ô đồ · [chat] trò chuyện nhanh
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 export const TEAM_OPTS = [2, 3, 4, 8];
@@ -130,16 +131,22 @@ export class Online {
     if (k === 'br') { const [pi, kind, v, r] = a; if (pi === this.cs.me) app.shopResult(0, kind, v, r); }
     else if (k === 'pg') { const [bi, kind, at, ei] = a; const p = g.players[bi]; if (p) app.pings.add(p, kind, at, ei != null && ei >= 0 ? g.players[ei] : null); }
     else if (k === 'msg') { app.huds.forEach((h) => h.feed(a[0])); }
+    else if (k === 'qc') { const p = g.players[a[0]]; if (p) app.showChat(p, a[1] | 0); }
   }
   // khách mua đồ: kiểm tra ở chủ phòng (đứng gần người bán, đủ tiền, còn chỗ…)
   hostBuy(p, m) {
     const g = this.g; let r = 'err';
+    if (m.k === 'swap') { swapSlots(p, m.v); return; }
+    if (m.k === 'chat') { this.onChat(p, +m.v); return; } // [chat] // [inv] kéo-thả thanh vật phẩm: không cần đứng gần người bán, kết quả về qua ảnh chụp túi đồ
     if (!p.alive) r = 'dead'; else if (!this.app.nearKiosk(p)) r = 'far';
     else if (m.k === 'buy') r = g.buy(p, String(m.v)); else if (m.k === 'upg') r = g.buyUpgrade(p, String(m.v)); else if (m.k === 'trap') r = g.buyTrap(p, String(m.v));
     this.hs.custom('br', this.hs.idx.get(p), m.k, m.v, r);
   }
   buy(kind, v) { this.send({ t: 'b', k: kind, v, q: ++this.reqN }); return 'wait'; }
   ping(kind) { this.send({ t: 'pg', k: kind }); }
+  // [chat] câu trò chuyện nhanh: khách gửi chỉ số câu → chủ phòng kiểm tra nhịp rồi phát cả phòng (máy cũ không biết 'qc' thì bỏ qua)
+  chat(idx) { if (this.host) this.onChat(this.app.humans[0], idx); else this.send({ t: 'b', k: 'chat', v: idx, q: ++this.reqN }); }
+  onChat(p, idx) { if (!this.hs || !this.g || !chatOk(p, performance.now() / 1000, idx)) return; this.hs.custom('qc', this.hs.idx.get(p), idx); this.app.showChat(p, idx); }
   // chủ phòng: dấu hiệu (của mình hoặc của khách) → gửi cả phòng
   onPing(p, kind, at, ent) { if (!this.hs) return; this.hs.custom('pg', this.hs.idx.get(p), kind, at ? at.map((v) => Math.round(v * 100) / 100) : null, ent ? this.hs.idx.get(ent) : -1); }
   // ---------- mất kết nối / nối lại / rời ----------

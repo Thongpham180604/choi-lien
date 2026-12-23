@@ -56,7 +56,7 @@ export class Input {
       if (a === 'attack') this.click(0); else if (a === 'use') this.use(0);
       else if (a === 'fwd') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
       else if (a.startsWith('slot')) c0.sel = +a.slice(4) - 1;
-      else if (a === 'shop' || a === 'cam' || a === 'prev' || a === 'next' || a === 'pick') c0.act.push(a);
+      else if (a === 'shop' || a === 'cam' || a === 'prev' || a === 'next' || a === 'pick' || a === 'chat') c0.act.push(a);
       else if (a.startsWith('ping:')) { if (!two) c0.act.push(a); }
     }
     this.fresh = true;
@@ -107,6 +107,9 @@ export class Input {
     this.root.addEventListener('touchcancel', (e) => this.tEnd(e), opt);
     this.touches = new Map();
   }
+  // [chat] online: bảng 📢 thêm cột câu trò chuyện nhanh (2 cột × 4) bên trái các lệnh đội
+  setChat(list) { if (!this.tz) return; for (const st of this.tz) { const pings = PING_MENU.map((k) => `<div class="pmi" data-k="${k}"><i>${PINGS[k].ic}</i>${window.Hub.t(PINGS[k].vi, PINGS[k].en)}</div>`).join('');
+    st.pm.classList.toggle('wq', !!list); st.pm.innerHTML = list ? `<div class="pqc">${list.map((q, i) => `<div class="pmi qc" data-c="${i}">${window.Hub.t(q[0], q[1])}</div>`).join('')}</div><div class="pcol">${pings}</div>` : pings; } }
   // [ui] bố cục nút cảm ứng: to hơn (≥ 64 px), cụm ngón cái phải-dưới, nút góc máy cạnh bản đồ nhỏ; đặt --tcr (bề rộng cụm nút sát đáy) lên khung nhìn để thanh vật phẩm né sang trái
   layoutTouch() {
     if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 }; const k = this.uiK || 1;
@@ -117,8 +120,14 @@ export class Input {
       const u = hudUnit(z.w, z.h, true, this.zones.length > 1, k);
       el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; el.style.width = z.w + 'px'; el.style.height = z.h + 'px';
       const split = this.zones.length > 1; const sr = z.r ? sa.r : 0, R = sr + 14, Bt = sa.b + 12 + (split ? Math.round(41 * pixelUnit(u, devicePixelRatio, true) + 10) : 0); // chia đôi: cụm nút đứng trên thanh vật phẩm
-      const pos = (b, r, bt, size) => { const px = Math.round(Math.max(64, size * s)); b.style.right = (R + r * s) + 'px'; b.style.bottom = (Bt + bt * s) + 'px'; b.style.top = ''; b.style.width = b.style.height = px + 'px'; b.style.setProperty('--bs', px + 'px'); };
-      pos(st.btn.jump, 0, 0, 96); pos(st.btn.attack, 104, 50, 108); pos(st.btn.use, 6, 108, 86); pos(st.btn.sneak, 124, 172, 70); pos(st.btn.shop, 206, 160, 72); pos(st.btn.block, 214, 0, 78);
+      // [tlay] bố cục người chơi tự chỉnh (chỉ khi chơi một mình): x/y = phần dịch theo bề rộng/cao khung (phải/lên), k = hệ số cỡ
+      const TLY = !split && this.tlay || null;
+      const pos = (n, r, bt, size) => { const b = st.btn[n], o = TLY && TLY[n]; const px = Math.round(Math.max(56, size * s * (o && o.k ? Math.max(0.6, Math.min(1.8, o.k)) : 1)));
+        let rr = R + r * s - (o ? (o.x || 0) * z.w : 0), bb = Bt + bt * s + (o ? (o.y || 0) * z.h : 0);
+        if (o) { rr = Math.max(sr + 2, Math.min(z.w - px - 2, rr)); bb = Math.max(sa.b + 2, Math.min(z.h - px - 2, bb)); }
+        b.style.right = rr + 'px'; b.style.bottom = bb + 'px'; b.style.top = ''; b.style.width = b.style.height = px + 'px'; b.style.setProperty('--bs', px + 'px'); };
+      pos('jump', 0, 0, 96); pos('attack', 104, 50, 108); pos('use', 6, 108, 86); pos('sneak', 124, 172, 70); pos('shop', 206, 160, 72); pos('block', 214, 0, 78);
+      el.style.setProperty('--tbo', this.tbo == null ? 1 : this.tbo);
       const blk = !!this.blockBtn; st.btn.block.classList.toggle('show', blk);
       // nút góc máy: bên trái nút tạm dừng + bản đồ nhỏ (132u + 8u + 52u, lề 12u)
       const cs = Math.max(48, Math.round(54 * u)); const cb = st.btn.cam; cb.style.bottom = ''; cb.style.top = (sa.t + 12 * u) + 'px'; cb.style.right = (sr + 12 * u + 132 * u + 8 * u + Math.max(44, 52 * u) + 10) + 'px'; cb.style.width = cb.style.height = cs + 'px'; cb.style.setProperty('--bs', cs + 'px');
@@ -129,11 +138,11 @@ export class Input {
   }
   zoneAt(x, y) { for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i]; if (x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h) return i; } return 0; }
   tStart(e) {
-    if (!this.enabled) return; this.prune(e); // [tgplay]
+    if (!this.enabled || this.editing) return; this.prune(e); // [tgplay] [tlay] đang chỉnh bố cục: không điều khiển
     for (const t of e.changedTouches) {
       const [x, y] = O().toLocal(t.clientX, t.clientY); const zi = this.zoneAt(x, y), z = this.zones[zi], st = this.tz[zi];
       const pmi = t.target.closest ? t.target.closest('.pmi') : null; // [ping] chọn lệnh trong bảng
-      if (pmi) { this.ctl[zi].act.push('ping:' + pmi.dataset.k); st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
+      if (pmi) { this.ctl[zi].act.push(pmi.dataset.c != null ? 'chat:' + pmi.dataset.c : 'ping:' + pmi.dataset.k); /* [chat] */ st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
       if (st.pm.classList.contains('on') && !(t.target.closest && t.target.closest('.bping'))) { st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); }
       const b = t.target.closest ? t.target.closest('.tb') : null;
       if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam', bblock: 'block', bping: 'ping' }; const a = map[k];
