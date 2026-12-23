@@ -11,6 +11,8 @@ import { drawHuman, drawBeast, drawPost, postStep, drawWeapon, visOf, stepPose, 
 import { J as PJ, solve as pSolve } from './pose.js';
 import { TW, LH, VIS, GTW, GTH, bakeMap, blitLayer, lightOf, platSprite } from './bg.js';
 import { bloomS, smokeS, flameS, fireBallS, crystS, rockS, spireS, streakS, beamS, ringS, bubS, grainS, boltDraw, toneC, vfxFrame, vfxWarm, vfxWarmSk, slabS, ghostBladeS, beamTurbS, beamFilS, rippleS, beamCapS, scorchS, emberLineS, starS, dropS, vfxQueue, vfxPump, massS, prepBeam, prepMass } from './vfx.js';
+// (đợt 30) mảng hằng cho vòng lặp vẽ mỗi khung – không tạo mảng mới mỗi lần
+const LA0_scene = [16, 20], LA1_scene = [-1, 1], LA2_scene = [0.1, 0.9];
 function lerpC(a, b, t) { const p = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)], A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); }
 
 const OUT = '#14101f';
@@ -497,7 +499,7 @@ export class Scene {
       ctx.globalAlpha = Math.min(1, 0.5 + s * 0.5) * 0.78; ctx.drawImage(this.shSpr, fx0 - w, gY + 2 - h, w * 2, h * 2);
       // bóng tiếp đất từng bàn chân (theo khớp chân thật của tư thế): nhấc chân lên → bóng nhạt & loang ra
       let feet = 0; if (vv && !rg && !f.beast && !f.post && vv.p && hgt < 30 && f.st !== 'down' && !f.dead && Math.abs((vv.dp || vv.p)[12] || 0) < 25) { const pp = vv.dp || vv.p, fl = pSolve(pp), fc = (vv.face != null ? vv.face : f.face) || 1, ox = ((vv.lunge || 0) - (vv.sv || 0) * 0.7) * f.sc;
-        for (const k of [16, 20]) { const lift = Math.max(0, fl - PJ[k + 1]) * f.sc + hgt, a = Math.max(0, 1 - lift / 26); if (a <= 0.02) continue; const px = WX((f.rx != null ? f.rx : f.x) + ox * fc + PJ[k] * f.sc * fc + fc * 4 * f.sc), fw = (15 + lift * 0.35) * f.sc * z, fh = 3.8 * z * (1 + lift * 0.02);
+        for (const k of LA0_scene) { const lift = Math.max(0, fl - PJ[k + 1]) * f.sc + hgt, a = Math.max(0, 1 - lift / 26); if (a <= 0.02) continue; const px = WX((f.rx != null ? f.rx : f.x) + ox * fc + PJ[k] * f.sc * fc + fc * 4 * f.sc), fw = (15 + lift * 0.35) * f.sc * z, fh = 3.8 * z * (1 + lift * 0.02);
           ctx.globalAlpha = a * a; ctx.drawImage(this.shFoot, px - fw, gY + 1 - fh, fw * 2, fh * 2); feet++; } }
       if (!feet && s > 0.55) { const cw = w * 0.5, ch = h * 0.5; ctx.globalAlpha = (s - 0.55) * 1.6; ctx.drawImage(this.shSpr, fx0 - cw, gY + 1 - ch, cw * 2, ch * 2); }
       // mặt đất ướt: phản chiếu mờ của người đứng trên đó – vệt sáng/tối kéo dọc xuống dưới chân (ảnh vẽ sẵn, 1 drawImage)
@@ -559,7 +561,7 @@ export class Scene {
     if (this._lkId !== id) { this._lkId = id; this._lkT = 0; } this._lkT = Math.min(1, (this._lkT || 0) + (this._dt || 0.016) * 5); const ap = this._lkT, e = 1 - Math.pow(1 - ap, 3), br = 0.85 + 0.15 * Math.sin(T * 2.4);
     const rx = (40 + 10 * (1 - e)) * f.sc * z, ry = 8.5 * z * (1 + 0.25 * (1 - e)); ctx.save(); ctx.lineCap = 'round';
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.16 * e * br; ctx.drawImage(bloomS('#d88a5e'), x - rx * 0.9, yb - ry * 1.4, rx * 1.8, ry * 2.8); ctx.globalCompositeOperation = 'source-over';
-    for (const sd of [-1, 1]) { const a0 = sd < 0 ? Math.PI : 0; ctx.globalAlpha = 0.55 * e; ctx.strokeStyle = 'rgba(12,8,6,0.55)'; ctx.lineWidth = Math.max(2, 2.6 * z); ctx.beginPath(); ctx.ellipse(x, yb + 1.5 * z, rx, ry, 0, a0 - 0.42, a0 + 0.42); ctx.stroke();
+    for (const sd of LA1_scene) { const a0 = sd < 0 ? Math.PI : 0; ctx.globalAlpha = 0.55 * e; ctx.strokeStyle = 'rgba(12,8,6,0.55)'; ctx.lineWidth = Math.max(2, 2.6 * z); ctx.beginPath(); ctx.ellipse(x, yb + 1.5 * z, rx, ry, 0, a0 - 0.42, a0 + 0.42); ctx.stroke();
       ctx.globalAlpha = 0.7 * e * br; ctx.strokeStyle = '#ece2cf'; ctx.lineWidth = Math.max(1, 1.25 * z); ctx.beginPath(); ctx.ellipse(x, yb + 1 * z, rx, ry, 0, a0 - 0.4, a0 + 0.4); ctx.stroke(); }
     const top = hy - ((f.hh || 150) * f.sc + 20) * z - Math.sin(T * 2.2) * 1.5 * z - (1 - e) * 8 * z, cw = 5.5 * k, chh = 3.6 * k;
     ctx.globalAlpha = 0.85 * e; ctx.strokeStyle = 'rgba(12,8,6,0.6)'; ctx.lineWidth = 3 * k; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - cw, top); ctx.lineTo(x, top + chh); ctx.lineTo(x + cw, top); ctx.stroke();
@@ -673,7 +675,7 @@ export class Scene {
     if (this.shSpr && id !== 'void') { ctx.globalAlpha = id === 'volcano' ? 0.3 : 0.5; ctx.drawImage(this.shSpr, x - w * 0.12, this._gy - 7 * z, w * 1.24, 16 * z); ctx.globalAlpha = 1; }
     else if (this.shSpr) { ctx.globalAlpha = 0.22; ctx.drawImage(this.shSpr, x - w * 0.2, this._gy - 9 * z, w * 1.4, 18 * z); ctx.globalAlpha = 1; }
     if (id === 'volcano') { // xích treo: mắt xích (nét đứt dày tối + nét đứt mảnh sáng lệch nửa nhịp) lên tới mép trên màn hình
-      ctx.lineCap = 'butt'; for (const u of [0.1, 0.9]) { const cx = x + w * u, y0 = y - 18 * z; if (y0 <= 0) continue; ctx.setLineDash([7 * z, 3 * z]); ctx.strokeStyle = '#1a1312'; ctx.lineWidth = 3.4 * z; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + (u - 0.5) * 24 * z, 0); ctx.stroke();
+      ctx.lineCap = 'butt'; for (const u of LA2_scene) { const cx = x + w * u, y0 = y - 18 * z; if (y0 <= 0) continue; ctx.setLineDash([7 * z, 3 * z]); ctx.strokeStyle = '#1a1312'; ctx.lineWidth = 3.4 * z; ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + (u - 0.5) * 24 * z, 0); ctx.stroke();
         ctx.setLineDash([2.5 * z, 7.5 * z]); ctx.lineDashOffset = -6 * z; ctx.strokeStyle = 'rgba(255,150,90,0.35)'; ctx.lineWidth = 1.2 * z; ctx.beginPath(); ctx.moveTo(cx + 0.8 * z, y0); ctx.lineTo(cx + 0.8 * z + (u - 0.5) * 24 * z, 0); ctx.stroke(); }
       ctx.setLineDash([]); ctx.lineDashOffset = 0; }
     const Lp = S.L; blitLayer(ctx, Lp, ox, oy + Lp.y0 * z, sw, Lp.c.height / Lp.s * z);
@@ -2002,7 +2004,7 @@ Object.assign(Scene.prototype, {
         ctx.globalAlpha = Math.pow(q, 1.4) * 0.55; ctx.drawImage(bloomS(hexOf(e.c)), x - R * 0.9, y - R * 0.9, R * 1.8, R * 1.8); ctx.globalAlpha = Math.pow(q, 1.2); rimg(ctx, starS(hexOf(e.c)), x, y, e.a || 0, R * 2, R * 2, 0.5, 0.5); return true; }
       case 'xcross': { // hai lưỡi bắt chéo: hai vệt sáng mảnh cắt nhau, kéo dài rồi tắt
         const x = WX(e.x), y = WY(e.y), L = 96 * z * (0.5 + easeO(u) * 0.6); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * q * 0.75;
-        for (const sg of [-1, 1]) rimg(ctx, beamS('#fff0d8'), x, y, e.a + sg * 0.62, L, 5 * z * q + 1, 0.5, 0.5); return true; }
+        for (const sg of LA1_scene) rimg(ctx, beamS('#fff0d8'), x, y, e.a + sg * 0.62, L, 5 * z * q + 1, 0.5, 0.5); return true; }
       case 'clashW': { // sóng khí dẹt lan ngang mặt đất-ngực: vành elip mỏng
         const x = WX(e.x), y = WY(e.y), R = e.r * z * (0.25 + easeO(u) * 0.95); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = q * q * 0.5; ctx.drawImage(ringS('#fff0dc'), x - R, y - R * 0.38, R * 2, R * 0.76);
         ctx.globalAlpha = q * q * 0.22; ctx.drawImage(ringS('#ffd8a0'), x - R * 0.6, y - R * 0.6, R * 1.2, R * 1.2); return true; }

@@ -556,7 +556,8 @@ const QC = (() => {
       // (giữ ảnh nét ở 60 fps còn hơn mờ mà vẫn 60). Dưới ~52 fps mới tắt hiệu ứng / hạ tiếp.
       const L = ladder(), hi = vs < 1 / 75, chase = hi && !noChase && qLv < 2, budget = hi && !chase ? 1 / 52 : vs * 1.25, goal = hi && !chase ? 1 / 60 : vs;
       if (from) { const f = from; from = null; if (avg > f.avg * 0.87) { noChase = true; setLv(f.lv); hold = 1; return; } }
-      if (avg > budget) { good = 0; if (++slow >= 2 && qLv < L.length - 1) { if (t - upT < 5) { back = Math.min(120, back * 2); block = t + back; } if (chase && avg < 1 / 52) from = { lv: qLv, avg }; setLv(qLv + 1); slow = 0; hold = 1; } return; }
+      // (đợt 30) phản ứng nhanh: chậm nặng (> 1,6 × ngân sách) hạ ngay sau 1 cửa sổ (0,5 s); rất nặng (> 2,2 ×, vd. 25 fps trên màn 60 Hz) hạ 2 bậc một lần
+      if (avg > budget) { good = 0; const sev = avg > budget * 1.6 && !chase; if ((++slow >= 2 || sev) && qLv < L.length - 1) { if (t - upT < 5) { back = Math.min(120, back * 2); block = t + back; } if (chase && avg < 1 / 52) from = { lv: qLv, avg }; setLv(qLv + (sev && avg > budget * 2.2 ? 2 : 1)); slow = 0; hold = sev ? 0.5 : 1; } return; }
       slow = 0;
       if (avg <= goal * 1.08 && jsAvg < goal * 0.45 && qLv > 0 && t > block) { if (++good >= 8) { setLv(qLv - 1); upT = t; good = 0; hold = 1; } } else good = 0;
     }
