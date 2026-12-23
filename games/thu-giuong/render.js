@@ -5,6 +5,7 @@ import { meshChunk, LIGHT_LEM, LIGHT_HUE } from './mesher.js';
 import { flushLight, emitters } from './light.js';
 const HUE_RGB = [[1.0, 0.66, 0.34], [0.32, 0.78, 1.0], [1.0, 0.36, 0.88], [0.42, 1.0, 0.55]], Z3 = new Float32Array(3); // [tggfx] màu đèn (khớp trình đổ bóng địa hình)
 import { CS, SEA_Y } from './world.js';
+import { Post } from './post.js';
 import { m4, persp, viewYP, mul, invert, ident } from './math.js';
 
 // màu bầu trời theo hướng nhìn – dùng chung cho trời, sương mù địa hình và mô hình (sương luôn khớp đường chân trời)
@@ -223,7 +224,7 @@ void main(){
   if(d.y<0.1 && d.y>-0.16){ float az=atan(d.z,d.x)*7.0+3.0; float ci=floor(az); float hh=h(vec3(ci,7.0,3.0)); if(hh>0.55){ float h2=h(vec3(ci,2.0,9.0)); float fx=fract(az)-0.25-h2*0.5; float wdt=0.08+h2*0.16; float y0=-0.05+hh*0.09+h2*0.03; float k=1.0-(fx/wdt)*(fx/wdt); if(k>0.0){ float top=y0+0.006*sqrt(k); float bot=y0-k*k*wdt*0.55; if(d.y<top && d.y>bot){ col=mix(col,uFar,0.12+0.12*hh); } } } }
   // nhiễu hạt rất nhẹ chống vệt dải màu
   col+= (fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))))-0.5)/255.0; // [world] nhiễu chống dải màu rẻ (không sin)
-  gl_FragColor=vec4(grade(col),1.0);
+  gl_FragColor=vec4(grade(col),0.0); // [tgB] alpha 0 = trời lộ ra (nguồn tia nắng ở hậu kỳ; khung mặc định không có alpha → không ảnh hưởng)
 }`;
 const VS_C = `attribute vec2 aP; uniform mat4 uVP; uniform vec3 uCam; uniform float uY; varying vec2 vW; varying vec3 vRel;
 void main(){ vec3 w=vec3(uCam.x+aP.x*420.0, uY, uCam.z+aP.y*420.0); vW=w.xz; vRel=w-uCam; gl_Position=uVP*vec4(w,1.0); }`;
@@ -446,7 +447,7 @@ export class Renderer {
     q = q == null ? 1 : q | 0; if (this.soft) q = 0; if (q === this.q) return; this.q = q;
     this.anisoN = this.aniso ? Math.min([1, 4, 16][q] || 4, this.gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
     if (this.arr) this.texParams();
-    this.shSize = this.gl2 ? [0, 2048, 3072][q] : 0; this.freeShadow(); this.shDirty = true;
+    this.shSize = this.gl2 ? [0, 2048, 3072][q] : 0; this.freeShadow(); this.shDirty = true; if (q < 2 && this.post) this.post.free();
     if (this.pv) { const f = this.tdef(); this.PT = this.variant('t', VS_T, FS_T, f); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), f); if (this.env) this.worldEnv(this.env); }
   }
   // mượt: 1 lần đọc vân (gần nhất + mipmap gần nhất) · đẹp/sắc nét: lọc ba chiều + dị hướng + khử răng cưa điểm ảnh
@@ -549,11 +550,34 @@ export class Renderer {
     for (let i = 0; i < 6; i++) { const b = i >> 1, s = i & 1 ? -1 : 1; for (let j = 0; j < 4; j++) p[i * 4 + j] = m[j * 4 + 3] + s * m[j * 4 + b]; }
     // ma trận nghịch cho bầu trời (bỏ tịnh tiến)
     const vr = this.vrM || (this.vrM = m4()), pv = this.pvM || (this.pvM = m4()); vr.set(this.V); vr[12] = vr[13] = vr[14] = 0; mul(pv, this.P, vr); invert(this.inv, pv);
+    if (this.sceneFB && this.env) this.postSun(pv);
   }
   boxVisible(x0, y0, z0, x1, y1, z1) {
     const p = this.planes;
     for (let i = 0; i < 6; i++) { const a = p[i * 4], b = p[i * 4 + 1], c = p[i * 4 + 2], d = p[i * 4 + 3]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + d < 0) return false; }
     return true;
+  }
+  // ---- [tgB] hậu kỳ (WebGL2, mức Sắc nét nhất): toả sáng + tia nắng + tối góc; main.js bọc cả khung bằng postBegin/postEnd ----
+  postBegin(w, h) {
+    this.sceneFB = null;
+    if (!this.gl2 || this.q < 2 || this.postOff || this.soft) return false;
+    try { if (!this.post) this.post = new Post(this, (vs, fs) => prog(this.gl, vs, fs, true)); } catch (e) { console.warn('post', e); this.postOff = true; return false; }
+    if (!this.post.begin(w, h)) { this.postOff = true; return false; }
+    this.sceneFB = this.post.msFB; return true;
+  }
+  postEnd() {
+    if (!this.sceneFB) return; this.noVao(); const e = this.env || {};
+    this.post.end({ bloom: e.night ? 0.75 : 0.4, thr: e.night ? 0.62 : 0.76, rays: e.night ? 0.35 : 0.85, vig: 0.24 });
+    this.sceneFB = null;
+  }
+  // vị trí mặt trời trên khung (UV 0..1 của cả canvas) cho tia nắng; độ rõ giảm khi mặt trời ra ngoài khung / thấp dưới chân trời
+  postSun(pv) {
+    const d = this.env.sunN; const cx = pv[0] * d[0] + pv[4] * d[1] + pv[8] * d[2], cy = pv[1] * d[0] + pv[5] * d[1] + pv[9] * d[2], cw = pv[3] * d[0] + pv[7] * d[1] + pv[11] * d[2];
+    const gl = this.gl, vp = gl.getParameter(gl.VIEWPORT), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+    if (cw <= 0.02) { this.post.sun(vp, 0.5, 0.5, 0, Z3); return; }
+    const nx = cx / cw, ny = cy / cw, out = Math.max(Math.abs(nx), Math.abs(ny));
+    const vis = Math.max(0, Math.min(1, (1.6 - out) / 0.6)) * Math.max(0, Math.min(1, d[1] * 4 + 0.3));
+    const g = this.env.sunGlow; this.post.sun(vp, (vp[0] + (nx * 0.5 + 0.5) * vp[2]) / W, (vp[1] + (ny * 0.5 + 0.5) * vp[3]) / H, vis, [g[0] * 0.38, g[1] * 0.34, g[2] * 0.26]);
   }
   // ---- môi trường ----
   // nhận thông số chủ đề từ main.js, suy ra màu nắng / ánh sáng môi trường cho cả địa hình và mô hình
@@ -681,7 +705,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0);
     for (const c of this.chunks.values()) { if (c.buf) { gl.bindVertexArray(c.buf.vao); gl.drawElements(gl.TRIANGLES, c.buf.n, gl.UNSIGNED_SHORT, 0); continue; } for (let j = 0; j < 4; j++) { const m = j === 0 ? c.opq : j === 1 ? c.cut : j === 2 ? c.xp : c.trn; if (!m) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); } }
     gl.bindVertexArray(null); this.curVao = null;
-    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFB || null);
     gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (sc) gl.enable(gl.SCISSOR_TEST);
     this.shOK = true; this.shDirty = false; this.shLast = now; this.stamp = (this.stamp | 0) + 1;
   }

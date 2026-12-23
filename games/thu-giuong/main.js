@@ -702,6 +702,7 @@ class App {
   // ---------- vẽ ----------
   render(alpha, dt) {
     const gl = this.r.gl, g = this.game; const W = this.cv.width, H = this.cv.height; const k = this.dpr;
+    this.r.postBegin(W, H); // [tgB] hậu kỳ (chỉ mức Sắc nét nhất, WebGL2)
     gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const c2 = this.ctx2; c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, this.hud2.width, this.hud2.height);
     this.scene.flushSkins();
@@ -719,7 +720,7 @@ class App {
       if (cam.fp && v.p && v.p.alive && !v.p.zoom) { /* [arsenal] ẩn tay khi ngắm */ gl.clear(gl.DEPTH_BUFFER_BIT); const it = g.heldItem(v.p); const tz = this.input.touchOn && this.input.zones && this.input.zones[v.i]; this.scene.firstPerson(v.p, g, it, this.r.time, vw / vh, v.i, cam.bob || 0, tz ? tz.cr || 0 : 0); this.r.endModels(); }
       this.overlay2d(v, cam);
     }
-    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.SCISSOR_TEST); this.r.postEnd();
     // [flow] mờ dần từ màu chân trời lúc vừa vào trận/menu (che các đoạn xa còn đang dựng) – tính theo khung, không bị khung đầu dài nuốt mất
     if (this.fadeA > 0) { const th = THEMES[this.theme] || THEMES[0], h = th.fog || th.sky[1]; const a = this.fadeA * this.fadeA * (3 - 2 * this.fadeA); if (a > 0.01) { c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = 'rgba(' + (h[0] * 255 | 0) + ',' + (h[1] * 255 | 0) + ',' + (h[2] * 255 | 0) + ',' + a.toFixed(3) + ')'; c2.fillRect(0, 0, this.hud2.width, this.hud2.height); }
       this.fadeA -= Math.min(dt, 0.07) / 0.4; }
