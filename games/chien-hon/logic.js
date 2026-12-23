@@ -258,7 +258,7 @@ export function massOf(f) {
   if (f.boss) m *= 1.5; if (f.fx && f.fx.titan) m *= 1.6; return m;
 }
 // khối lượng "đứng tấn" khi hai thân chạm nhau: đỡ / ngồi trụ chân vững, đang choáng / trên không thì dễ bị xô; người đang lao đòn vào thì tự dừng lại
-function stanceMass(f, dir) {
+function stanceMass(f, dir) { if (f.post) return 1e6; // mộc nhân phòng tập cắm cọc: không bị đẩy
   let m = massOf(f);
   if (!f.ground && !f.fly) m *= 0.5;
   else if (f.st === 'block') m *= f.crouch ? 2.4 : 2.0;
@@ -589,8 +589,10 @@ export function useSkill(b, f, id, tgt) {
         b.emit({ k: 'slashfx', x: T.x, y: T.y - 80, c: S.c, d: f.face, big: i === n - 1 }); b.emit({ k: 'sfx', s: 'slash' }); hit(b, f, T, { sk: id, dmg: D(P.dmg), kb: i === n - 1 ? [f.face * 520, -420] : [0, -40], stun: 0.5, from: f.x, unblock: true, c: S.c, big: i === n - 1, down: i === n - 1 }); } }); }); break;
     case 'fist': go(() => { chan(0.45); b.p.push({ ...base, k: 'fist', x: hx(), y: hy(), ox, oy, len: 0, max: P.len, w: P.w, life: 0.45, dmg: D(P.dmg), kb: [720, -260], stun: 0.7, down: true, anchor: true, once: true, face }); b.emit({ k: 'sfx', s: 'whoosh' }); }); break;
     case 'gatling': go(() => { chan(P.dur); b.p.push({ ...base, k: 'gatling', x: hx(), y: hy(), ox, oy, len: P.len, w: 80, life: P.dur, dmg: D(P.dmg), every: P.every, anchor: true, face, hitAt: {} }); b.emit({ k: 'sfx', s: 'gatling' }); }); break;
-    case 'clone': go(() => { for (let i = 0; i < P.n; i++) { const d = i % 2 ? 1 : -1; const c = fighter({ team: f.team, x: clamp(f.x + d * (50 + i * 20), -b.W + 30, b.W - 30), w: f.w.id, s: [], lv: Math.max(5, f.lv), hp: 0.17 * f.maxHp / 1000 * lm, sc: f.sc * 0.95, col: f.col, main: false, clone: true, life: P.life, dmgMul: 0.55 * f.atkMul, name: f.name, gear: f.gear, look: f.look });
-      c.vy = -500; c.ground = false; c.st = 'air'; c.face = f.face; b.add(c); b.emit({ k: 'poof', x: c.x, y: c.y - 70, c: S.c }); } b.emit({ k: 'sfx', s: 'poof' }); }); break;
+    case 'clone': go(() => { // tối đa P.n bản sao mỗi người: tung lại thì bản sao cũ tan đi (không chồng hàng chục bản khi không hồi chiêu)
+      for (const o of b.f) if (o.clone && o.own === f.id && !o.dead) { o.dead = true; o.vanish = true; b.emit({ k: 'poof', x: o.x, y: o.y - 70, c: o.col }); }
+      for (let i = 0; i < P.n; i++) { const d = i % 2 ? 1 : -1; const c = fighter({ team: f.team, x: clamp(f.x + d * (50 + i * 20), -b.W + 30, b.W - 30), w: f.w.id, s: [], lv: Math.max(5, f.lv), hp: 0.17 * f.maxHp / 1000 * lm, sc: f.sc * 0.95, col: f.col, main: false, clone: true, life: P.life, dmgMul: 0.55 * f.atkMul, name: f.name, gear: f.gear, look: f.look });
+      c.own = f.id; c.vy = -500; c.ground = false; c.st = 'air'; c.face = f.face; b.add(c); b.emit({ k: 'poof', x: c.x, y: c.y - 70, c: S.c }); } b.emit({ k: 'sfx', s: 'poof' }); }); break;
     case 'counter': f.castT = 0.1; go(() => { f.fx.sub = P.dur; b.emit({ k: 'sfx', s: 'shield' }); }); break;
     case 'buff': go(() => { if (P.shield) { f.fx.shield = P.shield; f.fx.shieldHp = P.amt * lm; b.emit({ k: 'sfx', s: 'shield' }); }
       if (P.heal) { f.fx.heal = P.heal * lm; b.emit({ k: 'sfx', s: 'heal' }); }
@@ -736,7 +738,7 @@ function hit0(b, a, d, o) {
   else if (air && !d.fly) { d.vy = Math.min(d.vy * 0.3, o.kb[1] || -200); if (d.ground && (o.down || o.launch)) d.vy = Math.min(d.vy, -260); d.ground = false; d.air = true; } else { d.air = false; if (d.fly) d.vy = (o.kb[1] || 0) * 0.5; }
   // chống khoá choáng (chỉ tính đòn cận chiến, chiêu không bị ngắt): từ đòn thứ 4 liên tiếp choáng ngắn dần; tới đòn thứ 6 (trùm: 5) thì bật thoát combo
   const brk = d.boss ? 5 : 6;
-  if (d.lock >= brk && !d.clone) { d.lock = 0; d.inv = 0.55; d.stun = 0.12; setSt(d, 'hit'); d.vx = sgn(d.x - (a ? a.x : o.from || 0)) * 380; if (d.ground) d.vy = 0;
+  if (d.lock >= brk && !d.clone && !d.dummy) { d.lock = 0; d.inv = 0.55; d.stun = 0.12; setSt(d, 'hit'); d.vx = sgn(d.x - (a ? a.x : o.from || 0)) * 380; if (d.ground) d.vy = 0;
     if (a && !a.dead) { a.vx = sgn(a.x - d.x) * 420; if (a.st === 'atk') { a.mv = null; setSt(a, a.ground ? 'idle' : 'air'); } }
     b.emit({ k: 'text', s: 'THOÁT COMBO!', en: 'COMBO BREAK!', x, y: y - 60, c: '#7affc8' }); b.emit({ k: 'shake', v: 4 }); b.emit({ k: 'sfx', s: 'parry' }); return true; }
   setSt(d, 'hit'); d.stun = o.stun * (0.94 + 0.12 * F) * (d.boss ? 0.7 : 1) * ((d.lock || 0) <= 3 ? 1 : Math.max(0.4, 1 - (d.lock - 3) * 0.2)); return true;
