@@ -67,6 +67,8 @@ function update(dt) {
   const z = Math.max(0.35, Math.min(1, 1.6 / Math.pow(rOf(me.m) / 12, 0.55))); cam.z += (z - cam.z) * Math.min(1, dt * 2); cam.x += (me.x - cam.x) * Math.min(1, dt * 8); cam.y += (me.y - cam.y) * Math.min(1, dt * 8);
 }
 function over(timeUp) { if (state === 'over') return; state = 'over'; Hub.sound.play(timeUp ? 'win' : 'lose'); Hub.gameOver({ score: Math.round(best), mode, title: timeUp ? T('Hết giờ!', "Time's up!") : T('Bạn bị ăn mất rồi!', 'Eaten by a bigger blob!'), lines: [T('Khối lượng lớn nhất: ', 'Peak mass: ') + Math.round(best) + ' · ' + T('đã ăn ', 'ate ') + eaten].concat(CAR.end(best / 6 + eaten * 3)), delay: 900 }); }
+// [w27] nút lướt to hơn (bàn chơi bị thu nhỏ trên điện thoại ngang), vùng chạm rộng hơn hình nút
+const DR = 48, DX = () => W - DR - 14, DY = () => H - DR - 14;
 function dash() { if (state !== 'run' || dashCd > 0 || me.m < 16) return; me.m *= 0.92; dashT = 0.35; dashCd = CAR.has(3) ? 0.9 : 1.4; CAR.add('dashes'); Hub.sound.tone(500, 0.08, 'sawtooth', 0.06); }
 let FLOOR = null; const DSP = {};
 function floorPat(ctx) { const c = document.createElement('canvas'); c.width = 48; c.height = 84; const g = c.getContext('2d'); g.strokeStyle = 'rgba(160,140,210,.22)'; g.lineWidth = 1.2;
@@ -93,7 +95,7 @@ function render() {
   P.draw(ctx);
   ctx.restore();
   // nút lướt (cảm ứng) + hồi chiêu
-  if (state === 'run') { const cx = W - 46, cy = H - 46, k = Math.max(0, dashCd) / (CAR.has(3) ? 0.9 : 1.4); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(cx, cy, 30, 0, 7); ctx.fill(); if (k > 0) { ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, 30, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.fill(); } ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.moveTo(cx - 10, cy - 10); ctx.lineTo(cx + 2, cy); ctx.lineTo(cx - 10, cy + 10); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx + 12, cy); ctx.lineTo(cx, cy + 10); ctx.fill(); }
+  if (state === 'run') { const cx = DX(), cy = DY(), R = DR, k = Math.max(0, dashCd) / (CAR.has(3) ? 0.9 : 1.4); ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); if (k > 0) { ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.fill(); } ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.moveTo(cx - 14, cy - 14); ctx.lineTo(cx + 3, cy); ctx.lineTo(cx - 14, cy + 14); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 17, cy); ctx.lineTo(cx, cy + 14); ctx.fill(); }
   // bảng xếp hạng
   const top = [me, ...bots].sort((a, b) => b.m - a.m).slice(0, 5); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(W - 130, 10, 120, 18 + top.length * 17, 10); ctx.fill();
   top.forEach((b, i) => text(ctx, (i + 1) + '. ' + b.name + ' ' + Math.round(b.m), W - 122, 30 + i * 17, 12, b === me ? '#6c58bf' : '#352d5c', 'left', b === me ? 900 : 700));
@@ -103,7 +105,7 @@ function render() {
   if (state === 'ready') { prompt(ctx, W, H, T('Chạm/di chuột để dẫn đường', 'Touch or move the mouse to steer'), Hub.isTouch ? T('Ăn bóng nhỏ, né bóng to · nút ▸▸ để lướt', 'Eat smaller, avoid bigger · ▸▸ to dash') : T('Ăn bóng nhỏ, né bóng to · Space để lướt', 'Eat smaller, avoid bigger · Space to dash')); CAR.draw(ctx, W / 2, H / 2 + 60, 290); }
 }
 let dashPid = null;
-C.cv.addEventListener('pointerdown', (e) => { const r = C.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; if (state === 'run' && Math.hypot(x - (W - 46), y - (H - 46)) < 34) { dashPid = e.pointerId; e.stopImmediatePropagation(); dash(); } }, true);
+C.cv.addEventListener('pointerdown', (e) => { const r = C.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H; if (state === 'run' && Math.hypot(x - DX(), y - DY()) < DR + 14) { dashPid = e.pointerId; e.stopImmediatePropagation(); dash(); } }, true);
 pointer(C.cv, W, H, { down(x, y, e) { if (Hub.paused || state === 'over' || (e && e.pointerId === dashPid)) return; start(); target = { x, y }; }, move(x, y, d, e) { if (e && e.pointerId === dashPid) return; if (d || !Hub.isTouch) target = { x, y }; }, up(x, y, e) { if (e && e.pointerId === dashPid) { dashPid = null; return; } if (Hub.isTouch) target = null; } });
 held = keys((c) => { if (/Arrow|Key[WASD]/.test(c)) start(); if (c === 'Space') { if (state === 'ready') start(); else dash(); } });
 seg(MODES, mode, (m) => { mode = m; Hub.set('mode', m); reset(); });

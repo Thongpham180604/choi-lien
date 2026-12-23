@@ -1,5 +1,5 @@
 // Đỗ Xe Tài Tình – lái xe nhìn từ trên, đỗ chính xác vào ô: lùi chuồng, song song, ô chéo, gara hẹp, lượn cọc. Cảm biến lùi, 30 màn, 4 mẫu xe, 2 người tranh một chỗ đỗ.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE, TB_EDGE_R, TB_BOT, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { createOnline, Interp, num, lerpAng } from './net2p.js';
 import { CAR, MODELS, stepCar, corners, obbHit, circleHit, carBox, parkedIn, precision, level, LEVELS, starsFor, KIND_NAME } from './logic.js';
 
@@ -15,18 +15,18 @@ const TK = touchKeys(touchEl);
 function buildTouch(humans) {
   if (!Hub.isTouch) { touchEl.hidden = true; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * (humans === 2 ? 0.16 : 0.2), 58, 92)), sb = 'calc(14px + var(--hub-sa-b,0px))';
+  const s = tbSize(ST.W, ST.H, humans === 2), sb = humans === 2 ? 'calc(14px + var(--hub-sa-b,0px))' : TB_BOT;
   const b = (k, lab, css, cl = '') => '<div class="k-tb ' + cl + '" data-k="' + k + '" style="--s:' + s + 'px;' + css + '">' + lab + '</div>';
   const G1 = T('TIẾN', 'DRIVE'), R1 = T('LÙI', 'REV');
   let h = '';
-  if (humans === 1) h = b('l', ICON.l, 'left:calc(14px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', ICON.r, 'left:calc(' + (s + 26) + 'px + var(--hub-sa-l,0px));bottom:' + sb) + b('g', G1, 'right:calc(14px + var(--hub-sa-r,0px));bottom:calc(' + (s + 26) + 'px + var(--hub-sa-b,0px));background:rgba(47,208,122,.36);font-size:.78rem') + b('v', R1, 'right:calc(14px + var(--hub-sa-r,0px));bottom:' + sb + ';background:rgba(255,77,77,.36);font-size:.78rem');
+  if (humans === 1) { const sg = Math.round(s * 1.15), sv = Math.round(s * 0.86); h = b('l', ICON.l, 'left:' + TB_EDGE + ';bottom:' + sb) + b('r', ICON.r, 'left:calc(' + TB_EDGE + ' + ' + (s + 12) + 'px);bottom:' + sb) + b('g', G1, 'right:' + TB_EDGE_R + ';bottom:' + sb + ';--s:' + sg + 'px;background:rgba(47,208,122,.4)') + b('v', R1, 'right:calc(' + TB_EDGE_R + ' + ' + Math.round(sg * 0.62) + 'px);bottom:calc(' + sb + ' + ' + (sg + 12) + 'px);--s:' + sv + 'px;background:rgba(255,77,77,.4)'); }
   else if (ST.portrait) {
     const tp = 'calc(14px + var(--hub-sa-t,0px))';
-    h = b('l', ICON.l, 'left:14px;bottom:' + sb) + b('r', ICON.r, 'left:' + (s + 22) + 'px;bottom:' + sb) + b('g', G1, 'right:' + (s + 22) + 'px;bottom:' + sb + ';background:rgba(47,208,122,.36);font-size:.7rem') + b('v', R1, 'right:14px;bottom:' + sb + ';background:rgba(255,77,77,.36);font-size:.7rem');
-    h += b('l2', ICON.l, 'right:14px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('r2', ICON.r, 'right:' + (s + 22) + 'px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('g2', G1, 'left:' + (s + 22) + 'px;top:' + tp + ';transform:rotate(180deg);background:rgba(47,208,122,.36);font-size:.7rem', 'p2') + b('v2', R1, 'left:14px;top:' + tp + ';transform:rotate(180deg);background:rgba(255,77,77,.36);font-size:.7rem', 'p2');
+    h = b('l', ICON.l, 'left:14px;bottom:' + sb) + b('r', ICON.r, 'left:' + (s + 22) + 'px;bottom:' + sb) + b('g', G1, 'right:' + (s + 22) + 'px;bottom:' + sb + ';background:rgba(47,208,122,.36);font-size:' + Math.round(s * 0.17) + 'px') + b('v', R1, 'right:14px;bottom:' + sb + ';background:rgba(255,77,77,.36);font-size:' + Math.round(s * 0.17) + 'px');
+    h += b('l2', ICON.l, 'right:14px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('r2', ICON.r, 'right:' + (s + 22) + 'px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('g2', G1, 'left:' + (s + 22) + 'px;top:' + tp + ';transform:rotate(180deg);background:rgba(47,208,122,.36);font-size:' + Math.round(s * 0.17) + 'px', 'p2') + b('v2', R1, 'left:14px;top:' + tp + ';transform:rotate(180deg);background:rgba(255,77,77,.36);font-size:' + Math.round(s * 0.17) + 'px', 'p2');
   } else {
-    h = b('l', ICON.l, 'left:calc(12px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', ICON.r, 'left:calc(' + (s + 20) + 'px + var(--hub-sa-l,0px));bottom:' + sb) + b('g', G1, 'left:calc(' + (s + 20) + 'px + var(--hub-sa-l,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(47,208,122,.36);font-size:.7rem') + b('v', R1, 'left:calc(12px + var(--hub-sa-l,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(255,77,77,.36);font-size:.7rem');
-    h += b('l2', ICON.l, 'right:calc(' + (s + 20) + 'px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('r2', ICON.r, 'right:calc(12px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('g2', G1, 'right:calc(' + (s + 20) + 'px + var(--hub-sa-r,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(47,208,122,.36);font-size:.7rem', 'p2') + b('v2', R1, 'right:calc(12px + var(--hub-sa-r,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(255,77,77,.36);font-size:.7rem', 'p2');
+    h = b('l', ICON.l, 'left:calc(12px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', ICON.r, 'left:calc(' + (s + 20) + 'px + var(--hub-sa-l,0px));bottom:' + sb) + b('g', G1, 'left:calc(' + (s + 20) + 'px + var(--hub-sa-l,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(47,208,122,.36);font-size:' + Math.round(s * 0.17) + 'px') + b('v', R1, 'left:calc(12px + var(--hub-sa-l,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(255,77,77,.36);font-size:' + Math.round(s * 0.17) + 'px');
+    h += b('l2', ICON.l, 'right:calc(' + (s + 20) + 'px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('r2', ICON.r, 'right:calc(12px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('g2', G1, 'right:calc(' + (s + 20) + 'px + var(--hub-sa-r,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(47,208,122,.36);font-size:' + Math.round(s * 0.17) + 'px', 'p2') + b('v2', R1, 'right:calc(12px + var(--hub-sa-r,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));background:rgba(255,77,77,.36);font-size:' + Math.round(s * 0.17) + 'px', 'p2');
   }
   touchEl.innerHTML = h;
 }

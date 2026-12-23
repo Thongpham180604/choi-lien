@@ -29,5 +29,5 @@ h3.sub { margin: 6px 0 0; font-size: .95rem; opacity: .8; }
 .w-tabs.modes { margin-top: 4px; }
 .w-tabs.modes .w-tab { flex: 1 1 0; min-width: 0; min-height: 44px; justify-content: center; align-items: center; background: rgba(255,255,255,.08); font-size: .9rem; }
 .w-tabs.modes .w-tab[aria-pressed="true"] { background: linear-gradient(160deg, #ff7a8a, #ff3a6a); color: #1a0008; text-shadow: none; box-shadow: none; }
-.tp-btn[aria-label="bomb"], .tp-btn[aria-label="p1 bomb"], .tp-btn[aria-label="p2 bomb"] { --bc: #c89a1a; font-size: 1.6rem; opacity: .85; }
+.tp-btn[aria-label="bomb"], .tp-btn[aria-label="p1 bomb"], .tp-btn[aria-label="p2 bomb"] { --bc: #c89a1a; font-size: calc(var(--tb) * .3); }
 .play.tp-ov .tp-c { height: 30%; }

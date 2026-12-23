@@ -1,5 +1,5 @@
 // Đường Đua Hoàng Hôn – đua xe góc nhìn sau xe (giả 3D): Giải đua 15 chặng, Hành trình vượt trạm, 2 người chia đôi màn hình.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, fmtT, seeded, makeStage, sprite, key, pad, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE, TB_EDGE_R, TB_BOT, lerp, rand, TAU, fmt, fmtT, seeded, makeStage, sprite, key, pad, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, stars as starHtml, coinSvg, result, closeResult, countLabel, run } from './kit.js';
 import { net2p } from './net2p.js';
 import { SEG, ROAD, RUMBLE, LANES, BASE_MAX, M_PER_U, THEMES, TRACK_COUNT, buildTrack, buildJourney, ranking, CUP, CLS, starsForPos, UPG, upgCost, stats } from './logic.js';
 
@@ -120,19 +120,29 @@ const IC = { l: '<svg viewBox="0 0 24 24"><path d="M15 4 6 12l9 8z"/></svg>', r:
 function buildTouch(np) {
   if (!Hub.isTouch) { touchEl.hidden = true; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * 0.2, 64, 96)), sb = 'calc(14px + var(--hub-sa-b,0px))';
+  const s = tbSize(ST.W, ST.H, np === 2), sb = np === 2 ? 'calc(14px + var(--hub-sa-b,0px))' : TB_BOT;
   const b = (k, lab, css, cl = '') => '<div class="k-tb ' + cl + '" data-k="' + k + '" style="--s:' + s + 'px;' + css + '">' + lab + '</div>';
   let h = '';
   if (np === 1) {
-    h += b('l', IC.l, 'left:calc(14px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', IC.r, 'left:calc(' + (s + 26) + 'px + var(--hub-sa-l,0px));bottom:' + sb);
-    h += b('nos', 'NITRO', 'right:calc(14px + var(--hub-sa-r,0px));bottom:' + sb + ';background:rgba(60,170,255,.35);font-size:.85rem') + b('brk', T('PHANH', 'BRAKE'), 'right:calc(' + (s + 26) + 'px + var(--hub-sa-r,0px));bottom:' + sb + ';font-size:.8rem');
-    if (!P.autoGas) h += b('gas', T('GA', 'GAS'), 'right:calc(14px + var(--hub-sa-r,0px));bottom:calc(' + (s + 26) + 'px + var(--hub-sa-b,0px));background:rgba(80,220,140,.3)');
+    // [w27] như game đua trên điện thoại: ◀ ▶ to bên trái; GA to nhất ở góc phải, PHANH bên trái GA, NITRO chéo phía trên
+    h += b('l', IC.l, 'left:' + TB_EDGE + ';bottom:' + sb) + b('r', IC.r, 'left:calc(' + TB_EDGE + ' + ' + (s + 12) + 'px);bottom:' + sb);
+    const sg = Math.round(s * 1.15), sn = Math.round(s * 0.86), fs = (k) => ';font-size:' + Math.round(s * k) + 'px';
+    // màn hẹp (điện thoại dọc): không đủ chỗ cho 4 nút một hàng → PHANH lên trên nút chính, NITRO cao hơn nữa
+    const narrow = ST.W < 3 * s + sg + 36 + 60, brkPos = narrow ? 'right:calc(' + TB_EDGE_R + ' + ' + Math.round((sg - s) / 2) + 'px);bottom:calc(' + sb + ' + ' + (sg + 14) + 'px)' : 'right:calc(' + TB_EDGE_R + ' + ' + (sg + 12) + 'px);bottom:' + sb;
+    if (!P.autoGas) {
+      h += b('gas', T('GA', 'GAS'), 'right:' + TB_EDGE_R + ';bottom:' + sb + ';--s:' + sg + 'px;background:rgba(80,220,140,.36)' + fs(0.24));
+      h += b('brk', T('PHANH', 'BRAKE'), brkPos + fs(0.17));
+      h += b('nos', 'NITRO', 'right:calc(' + TB_EDGE_R + ' + ' + (narrow ? Math.round((sg - sn) / 2) : Math.round(sg * 0.55)) + 'px);bottom:calc(' + sb + ' + ' + (narrow ? sg + s + 28 : sg + 12) + 'px);--s:' + sn + 'px;background:rgba(60,170,255,.38)' + fs(0.16));
+    } else {
+      h += b('nos', 'NITRO', 'right:' + TB_EDGE_R + ';bottom:' + sb + ';--s:' + sg + 'px;background:rgba(60,170,255,.38)' + fs(0.19));
+      h += b('brk', T('PHANH', 'BRAKE'), brkPos + fs(0.17));
+    }
   } else if (ST.portrait) {
-    const s2 = Math.round(s * 0.85), tp = 'calc(14px + var(--hub-sa-t,0px))';
+    const s2 = s, tp = 'calc(14px + var(--hub-sa-t,0px))';
     h += b('l', IC.l, 'left:14px;bottom:' + sb + ';--s:' + s2 + 'px') + b('r', IC.r, 'left:' + (s2 + 24) + 'px;bottom:' + sb + ';--s:' + s2 + 'px') + b('nos', 'NOS', 'right:14px;bottom:' + sb + ';--s:' + s2 + 'px;background:rgba(60,170,255,.35)');
     h += b('l2', IC.l, 'right:14px;top:' + tp + ';--s:' + s2 + 'px;transform:rotate(180deg)', 'p2') + b('r2', IC.r, 'right:' + (s2 + 24) + 'px;top:' + tp + ';--s:' + s2 + 'px;transform:rotate(180deg)', 'p2') + b('nos2', 'NOS', 'left:14px;top:' + tp + ';--s:' + s2 + 'px;transform:rotate(180deg);background:rgba(60,170,255,.35)', 'p2');
   } else {
-    const s2 = Math.round(s * 0.85);
+    const s2 = s;
     h += b('l', IC.l, 'left:calc(12px + var(--hub-sa-l,0px));bottom:' + sb + ';--s:' + s2 + 'px') + b('r', IC.r, 'left:calc(' + (s2 + 22) + 'px + var(--hub-sa-l,0px));bottom:' + sb + ';--s:' + s2 + 'px') + b('nos', 'NOS', 'left:calc(' + (s2 * 0.5 + 17) + 'px + var(--hub-sa-l,0px));bottom:calc(' + (s2 + 26) + 'px + var(--hub-sa-b,0px));--s:' + s2 + 'px;background:rgba(60,170,255,.35)');
     h += b('l2', IC.l, 'right:calc(' + (s2 + 22) + 'px + var(--hub-sa-r,0px));bottom:' + sb + ';--s:' + s2 + 'px', 'p2') + b('r2', IC.r, 'right:calc(12px + var(--hub-sa-r,0px));bottom:' + sb + ';--s:' + s2 + 'px', 'p2') + b('nos2', 'NOS', 'right:calc(' + (s2 * 0.5 + 17) + 'px + var(--hub-sa-r,0px));bottom:calc(' + (s2 + 26) + 'px + var(--hub-sa-b,0px));--s:' + s2 + 'px;background:rgba(60,170,255,.35)', 'p2');
   }

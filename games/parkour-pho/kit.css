@@ -9,31 +9,34 @@ canvas#cv { display: block; touch-action: none; }
 .app.round canvas#cv { border-radius: 12px; }
 
 /* ---- nút cảm ứng ---- */
-.tp { flex: none; display: flex; justify-content: space-between; align-items: stretch; height: clamp(150px, 26vh, 210px); padding: 6px 10px calc(8px + var(--hub-sa-b, 0px)); gap: 10px; touch-action: none; -webkit-user-select: none; user-select: none; }
+/* [w27] cỡ nút theo chuẩn game di động: to theo màn (vmin), --ctl-k để chỉnh cỡ chung về sau; vùng chạm rộng hơn hình nút */
+.tp { --k: var(--ctl-k, 1); --tb: calc(clamp(80px, 21vmin, 118px) * var(--k)); --tbig: calc(clamp(98px, 26vmin, 140px) * var(--k)); --tsm: calc(clamp(68px, 17.5vmin, 98px) * var(--k)); --tst: calc(clamp(136px, 36vmin, 178px) * var(--k)); --tkn: calc(var(--tst) * .45);
+  flex: none; display: flex; justify-content: space-between; align-items: stretch; height: clamp(170px, 27vh, 250px); padding: 6px calc(14px + var(--hub-sa-r, 0px)) calc(14px + var(--hub-sa-b, 0px)) calc(14px + var(--hub-sa-l, 0px)); gap: 12px; touch-action: none; -webkit-user-select: none; user-select: none; }
 .tp-c { position: relative; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
 .tp-r { justify-content: flex-end; }
-.tp-stick { position: relative; flex: 1; align-self: stretch; min-width: 130px; touch-action: none; }
-.tp-base { position: absolute; left: 50%; top: 50%; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.16)); border: 2px solid rgba(255,255,255,.28); box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 0 18px rgba(255,255,255,.06); pointer-events: none; transition: opacity .15s; }
-.tp-knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--ac, #9d8cff) 70%); box-shadow: 0 4px 14px rgba(0,0,0,.35), 0 0 18px color-mix(in srgb, var(--ac, #9d8cff) 60%, transparent); }
+.tp-stick { position: relative; flex: 1; align-self: stretch; min-width: calc(var(--tst) + 8px); touch-action: none; }
+.tp-base { position: absolute; left: 50%; top: 50%; width: var(--tst); height: var(--tst); margin: calc(var(--tst) / -2) 0 0 calc(var(--tst) / -2); border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.08), rgba(255,255,255,.16)); border: 2px solid rgba(255,255,255,.3); box-shadow: 0 6px 20px rgba(0,0,0,.25), inset 0 0 18px rgba(255,255,255,.06); pointer-events: none; transition: opacity .15s; }
+.tp-knob { position: absolute; left: 50%; top: 50%; width: var(--tkn); height: var(--tkn); margin: calc(var(--tkn) / -2) 0 0 calc(var(--tkn) / -2); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, var(--ac, #9d8cff) 70%); box-shadow: 0 4px 14px rgba(0,0,0,.35), 0 0 18px color-mix(in srgb, var(--ac, #9d8cff) 60%, transparent); }
 .tp-stick.on .tp-base { border-color: color-mix(in srgb, var(--ac, #9d8cff) 80%, #fff); }
 .tp-lb { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .5; pointer-events: none; white-space: nowrap; }
-.tp-btn { flex: none; width: 76px; height: 76px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.35), color-mix(in srgb, var(--bc, var(--ac, #9d8cff)) 85%, #000) 75%); color: #fff; font-weight: 800; font-size: 1.05rem; display: grid; place-items: center; text-shadow: 0 1px 2px rgba(0,0,0,.5); box-shadow: 0 6px 16px rgba(0,0,0,.35); touch-action: none; -webkit-tap-highlight-color: transparent; padding: 0; line-height: 1.05; }
-.tp-btn.big { width: 92px; height: 92px; font-size: 1.25rem; }
-.tp-btn.sm { width: 60px; height: 60px; font-size: .85rem; }
+.tp-btn { position: relative; flex: none; width: var(--tb); height: var(--tb); border-radius: 50%; border: 2px solid rgba(255,255,255,.4); background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.35), color-mix(in srgb, var(--bc, var(--ac, #9d8cff)) 85%, #000) 75%); color: #fff; font-weight: 800; font-size: calc(var(--tb) * .2); display: grid; place-items: center; text-shadow: 0 1px 2px rgba(0,0,0,.5); box-shadow: 0 6px 16px rgba(0,0,0,.35); touch-action: none; -webkit-tap-highlight-color: transparent; padding: 0; line-height: 1.05; transition: transform .06s, filter .06s, opacity .06s; }
+.tp-btn::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+.tp-btn.big { width: var(--tbig); height: var(--tbig); font-size: calc(var(--tbig) * .19); }
+.tp-btn.sm { width: var(--tsm); height: var(--tsm); font-size: calc(var(--tsm) * .21); }
 .tp-btn svg { width: 46%; height: 46%; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
-.tp-btn.on { transform: scale(.9); filter: brightness(1.25); }
+.tp-btn.on { transform: scale(.9); filter: brightness(1.3); transition: none; }
 .tp-btn.off { opacity: .35; }
-.tp-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
-/* khung ngang: nút nổi trên màn chơi */
-.play.tp-ov .tp { position: absolute; inset: 0; height: auto; padding: 0 calc(14px + var(--hub-sa-r, 0px)) calc(12px + var(--hub-sa-b, 0px)) calc(14px + var(--hub-sa-l, 0px)); pointer-events: none; background: none; align-items: flex-end; z-index: 4; }
-.play.tp-ov .tp-c { pointer-events: none; height: 62%; align-items: flex-end; flex: 0 1 46%; }
+.tp-col { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+/* khung ngang: nút nổi trên màn chơi (nền trong mờ để không che nhân vật; đậm lên khi bấm) */
+.play.tp-ov .tp { position: absolute; inset: 0; height: auto; padding: 0 max(22px, calc(12px + var(--hub-sa-r, 0px))) max(16px, calc(8px + var(--hub-sa-b, 0px))) max(22px, calc(12px + var(--hub-sa-l, 0px))); pointer-events: none; background: none; align-items: flex-end; z-index: 4; }
+.play.tp-ov .tp-c { pointer-events: none; height: 66%; align-items: flex-end; flex: 0 1 46%; }
 .play.tp-ov .tp-c > * { pointer-events: auto; }
 .play.tp-ov .tp-stick { height: 100%; }
-.play.tp-ov .tp-base { top: auto; bottom: 10px; margin-top: 0; opacity: .75; }
-.play.tp-ov .tp-l .tp-stick:not(.on) .tp-base { left: 92px; }
-.play.tp-ov .tp-r .tp-stick:not(.on) .tp-base { left: auto; right: 30px; }
-.play.tp-ov .tp-stick.on .tp-base { opacity: 1; margin-top: -62px; bottom: auto; }
-.play.tp-ov .tp-btn { opacity: .82; margin-bottom: 6px; }
+.play.tp-ov .tp-base { top: auto; bottom: 0; margin-top: 0; opacity: .45; }
+.play.tp-ov .tp-l .tp-stick:not(.on) .tp-base { left: calc(var(--tst) / 2 + 4px); }
+.play.tp-ov .tp-r .tp-stick:not(.on) .tp-base { left: auto; right: 0; margin-right: 0; }
+.play.tp-ov .tp-stick.on .tp-base { opacity: 1; margin-top: calc(var(--tst) / -2); bottom: auto; }
+.play.tp-ov .tp-btn { opacity: .72; }
 .play.tp-ov .tp-btn.on { opacity: 1; }
 .play.tp-ov .tp-r { justify-content: flex-end; }
 
@@ -105,4 +108,3 @@ canvas#cv { display: block; touch-action: none; }
 @keyframes starPop { from { transform: scale(0) rotate(-60deg); opacity: 0; } }
 @media (min-width: 900px) and (min-height: 620px) { .ui > * { zoom: 1.2; } }
 @media (min-width: 1300px) and (min-height: 760px) { .ui > * { zoom: 1.3; } }
-@media (min-width: 700px) and (min-height: 700px) and (pointer: coarse) { .tp-btn { width: 92px; height: 92px; } .tp-base { width: 150px; height: 150px; margin: -75px 0 0 -75px; } .tp-knob { width: 68px; height: 68px; margin: -34px 0 0 -34px; } }

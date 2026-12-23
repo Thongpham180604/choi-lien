@@ -118,7 +118,7 @@ export function gamepads() {
 export function touchPad(parent, spec, opts = {}) {
   const st = { sticks: {}, down: {}, hits: {}, el: null, visible: false };
   if (!Hub.isTouch && !opts.always) { st.stick = () => ({ x: 0, y: 0, m: 0, on: false }); st.isDown = () => false; st.tap = () => false; st.end = () => {}; st.show = () => {}; st.reset = () => {}; return st; }
-  const wrap = document.createElement('div'); wrap.className = 'tp' + (opts.cls ? ' ' + opts.cls : '');
+  const wrap = document.createElement('div'); wrap.className = 'tp' + (opts.cls ? ' ' + opts.cls : ''); const clr = [];
   for (const c of spec) {
     const cl = document.createElement('div'); cl.className = 'tp-c tp-' + c.side + (c.cls ? ' ' + c.cls : '');
     for (const it of c.items) {
@@ -152,11 +152,14 @@ export function touchPad(parent, spec, opts = {}) {
         const b = document.createElement('button'); b.className = 'tp-btn' + (it.cls ? ' ' + it.cls : '') + (it.big ? ' big' : '');
         b.innerHTML = it.label || ''; b.setAttribute('aria-label', it.aria || it.id); b.tabIndex = -1;
         st.down[it.id] = false;
-        let n = 0;
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); n++; st.down[it.id] = true; st.hits[it.id] = true; b.classList.add('on'); try { b.releasePointerCapture(e.pointerId); } catch (er) { /* */ } Hub.vibrate(6); });
-        const up = () => { n = Math.max(0, n - 1); if (!n) { st.down[it.id] = false; b.classList.remove('on'); } };
+        // [w27] đếm theo từng ngón (pointerId): trượt ngón từ nút này sang nút bên cạnh vẫn bấm được, nhấc ngón là nhả đúng nút
+        const ids = new Set(); clr.push(() => ids.clear());
+        const press = (e) => { if (ids.has(e.pointerId)) return; const first = !ids.size; ids.add(e.pointerId); st.down[it.id] = true; if (first) { st.hits[it.id] = true; b.classList.add('on'); Hub.vibrate(6); } };
+        b.addEventListener('pointerdown', (e) => { e.preventDefault(); press(e); try { b.releasePointerCapture(e.pointerId); } catch (er) { /* */ } });
+        b.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'mouse' && e.buttons) press(e); });
+        const up = (e) => { ids.delete(e.pointerId); if (!ids.size) { st.down[it.id] = false; b.classList.remove('on'); } };
         b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
-        b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') up(); });
+        b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'mouse') up(e); });
         b.addEventListener('contextmenu', (e) => e.preventDefault());
         cl.appendChild(b);
       }
@@ -173,7 +176,7 @@ export function touchPad(parent, spec, opts = {}) {
   st.tap = (id) => !!st.hits[id];
   st.end = () => { for (const k in st.hits) st.hits[k] = false; };
   st.show = (v) => { wrap.hidden = !v; st.visible = v; if (!v) st.reset(); };
-  st.reset = () => { for (const k in st.down) st.down[k] = false; for (const k in st.sticks) Object.assign(st.sticks[k], { x: 0, y: 0, m: 0, on: false }); wrap.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); };
+  st.reset = () => { clr.forEach((f) => f()); for (const k in st.down) st.down[k] = false; for (const k in st.sticks) Object.assign(st.sticks[k], { x: 0, y: 0, m: 0, on: false }); wrap.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); };
   st.show(false);
   return st;
 }

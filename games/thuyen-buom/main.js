@@ -1,5 +1,5 @@
 // Đua Thuyền Buồm – đua thuyền nhìn từ trên: đọc gió, zíc zắc ngược gió, vòng phao, giành điểm mùa giải. 6 địa điểm, 5 loại thuyền, 2 người cùng máy.
-import { Hub, T, $, clamp, lerp, rand, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE, TB_EDGE_R, TB_BOT, lerp, rand, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { TAU, angDiff, deg, rad, BOATS, polar, makeWind, dirX, dirY, bearing, stepBoat, aiHeading, makeCourse, sideOf, onSegment, VENUES, venueOpen, medalFor } from './logic.js';
 import { Net2P, lerp as nl, lerpAng } from './net2p.js';
 
@@ -35,18 +35,18 @@ function tackOf(i, humans) {
 function buildTouch(humans) {
   if (!Hub.isTouch) { touchEl.hidden = true; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * (humans === 2 ? 0.17 : 0.2), 60, 94)), sb = 'calc(14px + var(--hub-sa-b,0px))';
+  const s = tbSize(ST.W, ST.H, humans === 2), sb = humans === 2 ? 'calc(14px + var(--hub-sa-b,0px))' : TB_BOT, fs = Math.round(s * 0.16) + 'px';
   const b = (k, lab, css, cl = '') => '<div class="k-tb ' + cl + '" data-k="' + k + '" style="--s:' + s + 'px;' + css + '">' + lab + '</div>';
   const tk = T('ĐỔI MẠN', 'TACK');
   let h = '';
-  if (humans === 1) h = b('l', ICON.l, 'left:calc(14px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', ICON.r, 'left:calc(' + (s + 26) + 'px + var(--hub-sa-l,0px));bottom:' + sb) + b('t', tk, 'right:calc(14px + var(--hub-sa-r,0px));bottom:' + sb + ';--s:' + Math.round(s * 1.1) + 'px;font-size:.72rem;background:rgba(63,169,255,.35)');
+  if (humans === 1) h = b('l', ICON.l, 'left:' + TB_EDGE + ';bottom:' + sb) + b('r', ICON.r, 'left:calc(' + TB_EDGE + ' + ' + (s + 12) + 'px);bottom:' + sb) + b('t', tk, 'right:' + TB_EDGE_R + ';bottom:' + sb + ';--s:' + Math.round(s * 1.15) + 'px;font-size:' + Math.round(s * 0.18) + 'px;background:rgba(63,169,255,.38)');
   else if (ST.portrait) {
     const tp = 'calc(14px + var(--hub-sa-t,0px))';
-    h = b('l', ICON.l, 'left:14px;bottom:' + sb) + b('r', ICON.r, 'left:' + (s + 22) + 'px;bottom:' + sb) + b('t', tk, 'right:14px;bottom:' + sb + ';font-size:.66rem;background:rgba(255,77,109,.4)');
-    h += b('l2', ICON.l, 'right:14px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('r2', ICON.r, 'right:' + (s + 22) + 'px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('t2', tk, 'left:14px;top:' + tp + ';transform:rotate(180deg);font-size:.66rem;background:rgba(63,169,255,.4)', 'p2');
+    h = b('l', ICON.l, 'left:14px;bottom:' + sb) + b('r', ICON.r, 'left:' + (s + 22) + 'px;bottom:' + sb) + b('t', tk, 'right:14px;bottom:' + sb + ';font-size:' + fs + ';background:rgba(255,77,109,.4)');
+    h += b('l2', ICON.l, 'right:14px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('r2', ICON.r, 'right:' + (s + 22) + 'px;top:' + tp + ';transform:rotate(180deg)', 'p2') + b('t2', tk, 'left:14px;top:' + tp + ';transform:rotate(180deg);font-size:' + fs + ';background:rgba(63,169,255,.4)', 'p2');
   } else {
-    h = b('l', ICON.l, 'left:calc(12px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', ICON.r, 'left:calc(' + (s + 20) + 'px + var(--hub-sa-l,0px));bottom:' + sb) + b('t', tk, 'left:calc(' + (s * 0.5 + 16) + 'px + var(--hub-sa-l,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));font-size:.66rem;background:rgba(255,77,109,.4)');
-    h += b('l2', ICON.l, 'right:calc(' + (s + 20) + 'px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('r2', ICON.r, 'right:calc(12px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('t2', tk, 'right:calc(' + (s * 0.5 + 16) + 'px + var(--hub-sa-r,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));font-size:.66rem;background:rgba(63,169,255,.4)', 'p2');
+    h = b('l', ICON.l, 'left:calc(12px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', ICON.r, 'left:calc(' + (s + 20) + 'px + var(--hub-sa-l,0px));bottom:' + sb) + b('t', tk, 'left:calc(' + (s * 0.5 + 16) + 'px + var(--hub-sa-l,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));font-size:' + fs + ';background:rgba(255,77,109,.4)');
+    h += b('l2', ICON.l, 'right:calc(' + (s + 20) + 'px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('r2', ICON.r, 'right:calc(12px + var(--hub-sa-r,0px));bottom:' + sb, 'p2') + b('t2', tk, 'right:calc(' + (s * 0.5 + 16) + 'px + var(--hub-sa-r,0px));bottom:calc(' + (s + 24) + 'px + var(--hub-sa-b,0px));font-size:' + fs + ';background:rgba(63,169,255,.4)', 'p2');
   }
   touchEl.innerHTML = h;
 }

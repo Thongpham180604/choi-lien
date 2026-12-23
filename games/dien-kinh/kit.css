@@ -78,8 +78,9 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg1, #
 @keyframes k-star { from { transform: scale(0) rotate(-40deg); } }
 /* Nút chạm trong ván */
 .k-touch { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.k-tb { position: absolute; pointer-events: auto; display: grid; place-items: center; width: var(--s, 76px); height: var(--s, 76px); border-radius: 50%; background: rgba(255, 255, 255, .14); border: 2px solid rgba(255, 255, 255, .3); color: #fff; font-weight: 900; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); touch-action: none; transition: transform .06s, background .06s; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
-.k-tb.on { transform: scale(.92); background: rgba(255, 255, 255, .34); }
+.k-tb { position: absolute; pointer-events: auto; display: grid; place-items: center; width: var(--s, 76px); height: var(--s, 76px); border-radius: 50%; background: rgba(255, 255, 255, .14); border: 2px solid rgba(255, 255, 255, .3); color: #fff; font-weight: 900; font-size: calc(var(--s, 76px) * .21); line-height: 1.05; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); touch-action: none; transition: transform .06s, background .06s; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.k-tb::after { content: ''; position: absolute; inset: -9px; border-radius: inherit; } /* [w27] vùng chạm rộng hơn hình nút */
+.k-tb.on { transform: scale(.9); background: rgba(255, 255, 255, .4); transition: none; }
 .k-tb svg { width: 46%; height: 46%; fill: #fff; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
 .k-tb.wide { border-radius: 24px; }
 .k-tb.p2 { border-color: rgba(120, 190, 255, .6); }

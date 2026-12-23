@@ -4,7 +4,7 @@
 .jers { display: flex; flex-wrap: wrap; gap: 10px; }
 .jer { width: 52px; height: 52px; border-radius: 14px; border: 3px solid rgba(255, 255, 255, .2); background: linear-gradient(90deg, var(--a) 0 35%, var(--b) 35% 50%, var(--a) 50%); cursor: pointer; }
 .jer[aria-pressed="true"] { border-color: var(--acc2); box-shadow: 0 0 0 3px var(--accs); }
-.joy { position: absolute; pointer-events: auto; touch-action: none; }
-.joy i { position: absolute; left: 90px; top: calc(100% - 100px); width: 96px; height: 96px; margin: -48px 0 0 -48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: radial-gradient(circle, rgba(255, 255, 255, .28) 0 26%, rgba(255, 255, 255, .08) 27%); transition: opacity .2s; opacity: .55; }
+.joy { position: absolute; pointer-events: auto; touch-action: none; --js: calc(clamp(128px, 34vmin, 168px) * var(--ctl-k, 1)); }
+.joy i { position: absolute; left: calc(var(--js) / 2 + 22px); top: calc(100% - var(--js) / 2 - 16px); width: var(--js); height: var(--js); margin: calc(var(--js) / -2) 0 0 calc(var(--js) / -2); border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: radial-gradient(circle, rgba(255, 255, 255, .28) 0 26%, rgba(255, 255, 255, .08) 27%); transition: opacity .2s; opacity: .55; }
 .joy.on i { opacity: 1; }
-.joy.p2 i { left: calc(100% - 90px); top: 100px; border-color: rgba(120, 190, 255, .6); }
+.joy.p2 i { left: calc(100% - var(--js) / 2 - 22px); top: calc(var(--js) / 2 + 16px); border-color: rgba(120, 190, 255, .6); }

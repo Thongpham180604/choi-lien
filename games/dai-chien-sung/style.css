@@ -17,13 +17,10 @@
 .tp-btn[aria-label="fire"] { --bc: #ff5a4a; }
 .tp-stick.p1 .tp-knob { background: radial-gradient(circle at 35% 30%, #fff, #e8483a 70%); }
 .tp-stick.p2 .tp-knob { background: radial-gradient(circle at 35% 30%, #fff, #3a8ae8 70%); }
-.tp.duo { gap: 4px; padding-left: 6px; padding-right: 6px; }
+/* [w27] 2 người chung máy: mỗi người vẫn có cần + nút đủ to (≥ 64px trên điện thoại ngang) */
+.tp.duo { --tst: calc(clamp(108px, 28vmin, 150px) * var(--k)); --tsm: calc(clamp(70px, 18vmin, 96px) * var(--k)); gap: 4px; padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); }
 .tp.duo .tp-c { gap: 6px; }
-.tp.duo .tp-stick { min-width: 104px; }
-.tp.duo .tp-base { width: 104px; height: 104px; margin: -52px 0 0 -52px; }
-.tp.duo .tp-knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; }
-.tp.duo .tp-btn.sm { width: 56px; height: 56px; font-size: .72rem; }
-.play.tp-ov .tp.duo .tp-base { margin-top: 0; }
+.play.tp-ov .tp.duo { padding-left: max(14px, calc(8px + var(--hub-sa-l, 0px))); padding-right: max(14px, calc(8px + var(--hub-sa-r, 0px))); }
 .w-tabs.modes .w-tab { flex: 1 1 0; min-width: 0; }
 
 /* màn lớn (máy tính/iPad): menu phủ phóng to theo khung để chữ/nút không bé tí giữa màn hình rộng */
