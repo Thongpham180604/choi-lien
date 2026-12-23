@@ -582,12 +582,13 @@ const PV = new Set(); let pvRAF = 0, pvLast = 0;
 const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 // (đợt 29) hình xem trước khuất khỏi khung nhìn → ngừng vẽ; đang cuộn → vẽ nửa nhịp (nhường khung hình cho cuộn mượt)
 const pvIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) e.target._off = !e.isIntersecting; }) : null;
-let pvOdd = 0, pvAcc = 0;
+let pvAcc = 0;
 function pvLoop(now) { const dt = Math.min(0.05, Math.max(0.001, (now - pvLast) / 1000)); pvLast = now; pvAcc += dt;
-  const skip = menuScrolling && (pvOdd ^= 1); if (!skip) { const d = Math.min(0.08, pvAcc); pvAcc = 0;
-    for (const p of PV) { if (!p.c.isConnected) { PV.delete(p); if (pvIO) pvIO.unobserve(p.c); continue; } if (!p.c._io && pvIO) { p.c._io = 1; pvIO.observe(p.c); } if (!document.hidden && !p.c._off) p.step(d); } }
+  // (w30) đang cuộn: đứng hình hẳn (trước: vẽ nửa nhịp – vẫn ~40% thời gian khung trên máy yếu); thả tay 160 ms là chạy tiếp
+  const skip = menuScrolling; if (!skip) { const d = Math.min(0.08, pvAcc); pvAcc = 0;
+    for (const p of PV) { if (!p.c.isConnected) { PV.delete(p); if (pvIO) pvIO.unobserve(p.c); if (p.ro) p.ro.disconnect(); continue; } if (!p.c._io && pvIO) { p.c._io = 1; pvIO.observe(p.c); } if (!document.hidden && !p.c._off) p.step(d); } }
   pvRAF = PV.size ? requestAnimationFrame(pvLoop) : 0; }
-function stopPreview() { PV.clear(); cancelAnimationFrame(pvRAF); pvRAF = 0; }
+function stopPreview() { for (const p of PV) if (p.ro) p.ro.disconnect(); PV.clear(); cancelAnimationFrame(pvRAF); pvRAF = 0; }
 // thời gian đòn giống hệt logic.startMove (vũ khí nặng ra đòn chậm, nhẹ nối đòn nhanh)
 function mvOf(f, id, chained) { const base = MOVES[id] || MOVES.jab, wt = f.w.wt || 0, fol = chained && wt < 0.25 ? 1 - (0.25 - wt) * 0.4 : 1, k = fol / (f.w.spd || 1), a1 = base.a[1] * k;
   const m = { id, ...base, a0: base.a[0] * k, a1, dur: a1 + (base.dur * k - a1) * (1 + Math.max(0, wt - 0.3) * 0.35) }; m.can = m.a1 + (m.dur - m.a1) * Math.min(0.95, 0.5 + wt * 0.45); return m; }
@@ -613,7 +614,9 @@ function preview(c, spec, o) {
     else if (cur.k === 'cast') { const S0 = SKILL[cur.id]; f.st = 'cast'; f.skillId = cur.id; f.castT = Math.max(0.3, Math.min(0.75, S0.cast || 0.4)); cur.d = f.castT + 0.6; cur.fired = false; }
     else f.st = cur.k;
     if (cur.l && cur.l !== lbl) { lbl = cur.l; o.onLbl && o.onLbl(lbl); } };
-  const fit = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth || 240, h = c.clientHeight || 280; if (w !== cw || h !== ch) { cw = w; ch = h; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } return dpr; };
+  // (w30) cỡ khung đọc qua ResizeObserver (đọc clientWidth mỗi khung hình ép trình duyệt tính lại bố cục khi DOM vừa đổi – ảnh nhỏ đang nạp, cuộn…)
+  let rw = 0, rh = 0, ro = null; if ('ResizeObserver' in window) { ro = new ResizeObserver((es) => { const r = es[es.length - 1].contentRect; rw = Math.round(r.width); rh = Math.round(r.height); }); ro.observe(c); }
+  const fit = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); if (!ro || !rw) { rw = c.clientWidth; rh = c.clientHeight; } const w = rw || 240, h = rh || 280; if (w !== cw || h !== ch) { cw = w; ch = h; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); } return dpr; };
   const draw = () => { const dpr = fit(), s = Math.min(ch / 235, cw / 190), bx = cw * (gun ? 0.38 : 0.4), by = ch * 0.87;
     x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, cw, ch);
     // bệ đứng: vòng sáng theo hệ vũ khí
@@ -628,7 +631,7 @@ function preview(c, spec, o) {
       else if (e.k === 'orb') { const px = e.x + u * 230; x.beginPath(); x.arc(px, e.y, 11, 0, 7); x.fill(); x.globalAlpha *= 0.35; x.beginPath(); x.arc(px - 16, e.y, 8, 0, 7); x.fill(); }
       else if (e.k === 'flash') { x.globalAlpha = (1 - u) * 0.9; x.beginPath(); x.arc(e.x, e.y, 6 + u * 10, 0, 7); x.fill(); } }
     x.globalAlpha = 1; drawHuman(x, f, v, t, {}); x.restore(); };
-  const P = { c, f,
+  const P = { c, f, ro,
     step(dt) { t += dt; pt += dt; if (!cur) next(); const k = cur.k;
       if (k === 'idle' && pt >= cur.d) next();
       else if (k === 'block') { f.t += dt; if ((pt > 0.4 && pt - dt <= 0.4) || (pt > 0.85 && pt - dt <= 0.85)) v.bk = 0.14; if (pt >= cur.d) next(); }
@@ -1082,19 +1085,23 @@ function placeTop(el) { const O = window.ChOrient, R = O && O.rect ? O.rect(el) 
   let b = Math.max(0, H - R.bottom); const sticky = el.querySelector(':scope > .gorow, :scope .setup2 .gorow, :scope > .row.stick'); if (sticky && sticky.offsetHeight) b += sticky.offsetHeight;
   topBtn.style.setProperty('--tt-r', Math.max(0, W - R.right) + 'px'); topBtn.style.setProperty('--tt-b', b + 'px');
   topBtn.classList.toggle('ov', !!el.closest('.sheetbg, .mo-ov')); topBtn.classList.toggle('hov', !!el.closest('.hub-ov')); }
-function topCheck() { topRAF = 0; const el = topEl; if (!el || !el.isConnected || root.hidden && !el.closest('.mo-ov, .hub-ov')) { topBtn.classList.remove('on'); topBtn.hidden = true; topEl = null; return; }
-  const on = el.scrollTop > el.clientHeight * 0.9; if (on) { placeTop(el); if (topBtn.hidden) { topBtn.hidden = false; void topBtn.offsetWidth; } }
+// (w30) chỉ đặt lại vị trí nút khi nút vừa hiện / đổi khung cuộn – trước đây mỗi khung hình lúc cuộn đều đo khung + đổi biến CSS (ép tính lại bố cục)
+let topAt = null, topOn = false;
+function topCheck() { topRAF = 0; const el = topEl; if (!el || !el.isConnected || root.hidden && !el.closest('.mo-ov, .hub-ov')) { topBtn.classList.remove('on'); topBtn.hidden = true; topEl = topAt = null; topOn = false; return; }
+  const on = el.scrollTop > el.clientHeight * 0.9; if (on === topOn && topAt === el) return; topOn = on;
+  if (on) { if (topAt !== el || topBtn.hidden) { placeTop(el); topAt = el; } if (topBtn.hidden) { topBtn.hidden = false; void topBtn.offsetWidth; } }
   topBtn.classList.toggle('on', on); if (!on) topBtn.hidden = true; }
 document.addEventListener('scroll', (e) => { const el = e.target; if (!inMenu(el)) return;
   menuScrolling = true; clearTimeout(scrollIdle); scrollIdle = setTimeout(() => { menuScrolling = false; }, 160);
   if (el !== topEl) { if (el.scrollTop < 8 || !vScroll(el)) return; topEl = el; }
   if (!topRAF) topRAF = requestAnimationFrame(topCheck); }, { capture: true, passive: true });
 topBtn.addEventListener('click', () => { const el = topEl; if (!el) return; sfx('ui'); const reduce = RM2(); try { el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { el.scrollTop = 0; }
-  topBtn.classList.remove('on'); setTimeout(() => { topBtn.hidden = true; }, 200); });
+  topBtn.classList.remove('on'); topOn = false; setTimeout(() => { topBtn.hidden = true; }, 200); });
 const RM2 = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 // màn mới / đóng menu → ẩn nút
-new MutationObserver(() => { if (topEl && !topEl.isConnected) { topEl = null; topBtn.hidden = true; topBtn.classList.remove('on'); } else if (root.hidden && topEl === root) { topBtn.hidden = true; topBtn.classList.remove('on'); } }).observe(root, { childList: true, attributes: true, attributeFilter: ['hidden'] });
+new MutationObserver(() => { if (topEl && !topEl.isConnected) { topEl = topAt = null; topOn = false; topBtn.hidden = true; topBtn.classList.remove('on'); } else if (root.hidden && topEl === root) { topBtn.hidden = true; topBtn.classList.remove('on'); } }).observe(root, { childList: true, attributes: true, attributeFilter: ['hidden'] });
 if (window.ChOrient) ChOrient.onChange(() => { if (topEl && !topBtn.hidden) placeTop(topEl); });
+addEventListener('resize', () => { topAt = null; });
 // (đợt 29) màn phụ che kín cảnh nền → html.mcover (ui2.css ẩn khung vẽ trận mẫu). main.js nên bỏ qua render() khi có lớp này (xem NOTES chui).
 const COVER_OFF = new Set(['home', 'dlg', 'result']);
 function coverSync() { document.documentElement.classList.toggle('mcover', !root.hidden && !COVER_OFF.has(root.dataset.scr || '')); }
