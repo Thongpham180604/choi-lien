@@ -162,3 +162,10 @@ export function autoEquip() { const G = GS(), L = S.loadP; let n = 0;
     if ((!curOn || itemPower(best) > itemPower(cur)) && itemPower(best) > catP && best !== cur) { equip(best.u); n++; } }
   persist(); return n; }
 export const newCount = () => GS().inv.filter((x) => x.nw).length;
+// (đợt 29 · bộ vẽ) độ hiếm của đồ đang mặc để vẽ hào quang: vũ khí rèn đúng món đang cầm (wr), món giáp hiếm nhất đang mặc (ar). Chỉ đọc, không tạo kho.
+export function visRar(wid, gear) {
+  const G = S.gear; if (!G || !G.eq || !Array.isArray(G.inv)) return null; let wr = 0, ar = 0; const W = WEAPON[wid], wb = W && (W.base || W.id);
+  for (const s in G.eq) { const it = G.inv.find((x) => x.u === G.eq[s]); if (!it) continue;
+    if (s === 'wpn') { if (it.b === wid || it.b === wb) wr = it.r | 0; } else if ((s === 'head' || s === 'body' || s === 'feet') && gear && gear.includes(it.b)) ar = Math.max(ar, it.r | 0); }
+  return { wr, ar };
+}

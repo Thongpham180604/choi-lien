@@ -1781,8 +1781,10 @@ export function drawHuman(ctx, f, v, time, opt) {
   const slC = bt === 'vest' ? mute(e.under) : bt === 'mail' ? mute(e.under) : metal ? pants : sleeve ? top : skin;
   const glove = metal ? 2 : bt === 'coat' || bt === 'mail' ? 1 : 0, gloveC = metal ? top : '#3e2c22';
   const bracer = metal ? top : bt === 'mail' || bt === 'leather' || bt === 'fur' ? '#4a3426' : null;
+  // (đợt 29) giáp Sử thi / Huyền thoại (v.gv do scene.js tính từ kho đồ): viền kim loại màu độ hiếm trên vai, cổ áo, đai + ngọc ngực
+  const AR = v.gv ? v.gv.ar : 0, RT = AR >= 4 ? '#d8aa4e' : AR >= 3 ? '#9c82cc' : null;
   const pauK = metal || (boss && !e.bid && bt !== 'fur') ? 'metal' : bt === 'mail' || bt === 'leather' ? 'leather' : bt === 'fur' ? 'fur' : bt === 'vest' ? 'bamboo' : null;
-  const pauC = metal ? top : boss && bt !== 'fur' ? mix(STEEL, acc, 0.22) : bt === 'fur' ? '#e2dacb' : bt === 'vest' ? top : '#4e382a', trim = bt === 'regalia' || boss ? '#c8a04a' : null, pz = boss ? 1.1 : 1;
+  const pauC = metal ? top : boss && bt !== 'fur' ? mix(STEEL, acc, 0.22) : bt === 'fur' ? '#e2dacb' : bt === 'vest' ? top : '#4e382a', trim = RT || (bt === 'regalia' || boss ? '#c8a04a' : null), pz = boss ? 1.1 : 1;
   const legM = feet ? (feet.t === 'sandal' ? 'sandal' : 'boot') : metal ? 'greave' : bt === 'coat' || bt === 'mail' ? 'boot' : 'wrap';
   const bootC = feet ? mix(mute(feet.c), '#2a2420', 0.62) : legM === 'greave' ? top : legM === 'boot' ? '#30261f' : '#262229';
   const armBack = C(shade(slC, -0.36)), skinBack = C(shade(skin, -0.3));
@@ -1849,6 +1851,7 @@ export function drawHuman(ctx, f, v, time, opt) {
     if (!WG) { WG = ctx.createLinearGradient(0, 0, 0.45, 0); WG.addColorStop(0, 'rgba(8,4,16,0.32)'); WG.addColorStop(1, 'rgba(8,4,16,0)'); } ctx.save(); ctx.transform(ux, uy, -uy, ux, x0, y0); ctx.fillStyle = WG; ctx.fill(); ctx.restore();
     torsoDetail(ctx, bt, X, Y, top, acc, skin, e, time, f, v);
     if (WR > 0.1 && HI) torsoWear(ctx, bt, X, Y, skin, metal, v);
+    if (RT && bt !== 'bare') rarTrim(ctx, X, Y, C, RT, AR, HI);
     // bóng đổ của tay trước lên thân (AO), bóng cằm xuống cổ áo
     const sx = J[22], sy = J[23], ak = clip ? 1 : 0.3, ex = sx + (J[6] - sx) * ak, ey = sy + (J[7] - sy) * ak; ctx.strokeStyle = 'rgba(10,4,16,0.22)'; ctx.lineWidth = (clip ? 15 : 11) * bk; ctx.beginPath(); ctx.moveTo(sx - 2.6, sy + 4.4); ctx.lineTo(ex - 2.6, ey + 4.4); ctx.stroke();
     if (HI) { ctx.fillStyle = 'rgba(10,4,16,0.22)'; ctx.beginPath(); ctx.ellipse(X(1, 3), Y(1, 3), 8, 5, Math.atan2(uy, ux), 0, 7); ctx.fill(); }
@@ -2021,6 +2024,16 @@ function bossAura(ctx, f, J, time, seed) {
 }
 // hao mòn trên thân (đã cắt theo thân): bụi; WR>0,3 trầy xước; WR>0,55 vải rách lộ da (áo vải) / móp & xước sáng (giáp kim loại)
 const WEAR_P = [0.62, 6, 0.4, -7, 0.28, 9, 0.78, -2, 0.5, 2];
+// viền giáp hiếm: cổ áo chữ V + đai viền kim loại (nét tối lót dưới, nét màu, chỉ sáng), ngọc hình thoi trên ngực có điểm loé
+function rarTrim(ctx, X, Y, C, c, ar, hi) {
+  const V = (w) => { ctx.beginPath(); ctx.moveTo(X(1.02, -6.5), Y(1.02, -6.5)); ctx.lineTo(X(0.8, w), Y(0.8, w)); ctx.lineTo(X(1.02, 6.5), Y(1.02, 6.5)); ctx.moveTo(X(0.1, -12), Y(0.1, -12)); ctx.lineTo(X(0.1, 12), Y(0.1, 12)); };
+  V(0.6); ctx.strokeStyle = 'rgba(14,8,6,0.55)'; ctx.lineWidth = 2.6; ctx.stroke(); V(0.2); ctx.strokeStyle = C(c); ctx.lineWidth = 1.5; ctx.stroke();
+  if (hi) { V(-0.3); ctx.strokeStyle = C(shade(c, 0.55)); ctx.lineWidth = 0.5; ctx.stroke(); }
+  const gx = X(0.66, 0.6), gy = Y(0.66, 0.6), r = ar >= 4 ? 3.3 : 2.7, gc = ar >= 4 ? '#ffd86a' : '#c69cff';
+  ctx.beginPath(); ctx.moveTo(gx, gy - r * 1.3); ctx.lineTo(gx + r, gy); ctx.lineTo(gx, gy + r * 1.3); ctx.lineTo(gx - r, gy); ctx.closePath(); ctx.fillStyle = C(shade(c, -0.25)); ctx.fill(); ctx.strokeStyle = 'rgba(14,8,6,0.6)'; ctx.lineWidth = 0.7; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(gx, gy - r * 0.8); ctx.lineTo(gx + r * 0.6, gy); ctx.lineTo(gx, gy + r * 0.8); ctx.lineTo(gx - r * 0.6, gy); ctx.closePath(); ctx.fillStyle = C(gc); ctx.fill();
+  ctx.fillStyle = 'rgba(255,252,240,0.9)'; ctx.beginPath(); ctx.arc(gx - r * 0.2, gy - r * 0.35, r * 0.22, 0, 7); ctx.fill();
+}
 function torsoWear(ctx, bt, X, Y, skin, metal, v) {
   const sd = (v.seed || 0) * 0.37; if (bt !== 'bare' && !metal) dustFill(ctx, 1.25); else if (bt === 'bare') dustFill(ctx, 0.7); else dustFill(ctx, 0.55);
   if (WR > 0.3) { const n = WR > 0.7 ? 5 : WR > 0.5 ? 4 : 2; ctx.lineWidth = metal ? 0.6 : 0.8; ctx.beginPath(); ctx.strokeStyle = metal ? 'rgba(255,248,232,0.55)' : bt === 'bare' ? 'rgba(150,60,44,0.4)' : 'rgba(200,184,160,0.28)';
