@@ -1,5 +1,5 @@
 // Chiến Hồn – giao diện DOM: menu, trang bị, phụ lục, thiết lập trận, chiến dịch, kết quả, cửa hàng.
-import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats, MOVES, weaponClass, moveSet } from './data.js';
+import { ELEMS, WEAPONS, SKILLS, ARMORS, WGROUP, SGROUP, SLOTS, MAPS, MAP, DIFF, CAMPAIGN, REGIONS, BEASTS, COLORS, WEAPON, SKILL, ARMOR, TRAIN, trainCost, skillUpCost, SKILL_MAX, gearStats, MOVES, weaponClass, moveSet, ASETS, ASET, asetBonus, asetCounts, PASSIVES } from './data.js';
 import { S, persist, owns, addGold, grant, skLv, wLv, WMAX, wUpCost, validLoad, campReward, campIndex, campTotal, wCos } from './state.js';
 import { drawWeapon, drawHuman, drawBeast, stepPose, visOf, rgba, LOOKS } from './paint.js';
 import { fighter, GUN_MUL } from './logic.js';
@@ -154,7 +154,11 @@ function icon(kind, it) {
   if (kind === 's') return thumbs.has('s:' + it.id) ? '<img class="th" alt="" src="' + thumbs.get('s:' + it.id) + '">' : '<img class="th" alt="" data-th="s:' + it.id + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">';
   return '<span class="ic" style="--c:' + it.look.c + '">' + svgIcon(GI[it.slot] || 'shield') + '</span>';
 }
-const statTxt = (st) => Object.entries(st).map(([k, v]) => ({ hp: T('Máu', 'HP'), def: T('Giáp', 'Def'), spd: T('Tốc', 'Spd'), jump: T('Nhảy', 'Jump'), en: T('Khí', 'Ki'), dmg: T('Công', 'Atk') }[k] + ' ' + (v > 0 ? '+' : '') + v + '%')).join(' · ');
+// (w30) giáp mới có cả chí mạng / hút máu / khí đầu trận (khí đầu là điểm, không phải %)
+const STL = { hp: ['Máu', 'HP'], def: ['Giáp', 'Def'], spd: ['Tốc', 'Spd'], jump: ['Nhảy', 'Jump'], en: ['Hồi khí', 'Ki regen'], dmg: ['Công', 'Atk'], cr: ['Chí mạng', 'Crit'], ls: ['Hút máu', 'Lifesteal'], ki: ['Khí đầu', 'Start ki'] };
+const stU = (k) => (k === 'ki' ? '' : '%');
+const stOne = (k, v) => (STL[k] ? T(STL[k][0], STL[k][1]) : k) + ' ' + (v > 0 ? '+' : '') + (Math.round(v * 10) / 10) + stU(k);
+const statTxt = (st) => Object.entries(st).filter(([, v]) => v).map(([k, v]) => stOne(k, v)).join(' · ');
 function wStats(w) { if (w.fire) { const F = w.fire; return T('Sát thương', 'Damage') + ' ' + Math.round(F.dmg * F.n * GUN_MUL) + ' · ' + T('Tốc bắn', 'Rate') + ' ' + (1 / F.rate).toFixed(1) + '/s · ' + (F.reload ? T('Băng đạn ', 'Mag ') + F.mag : T('Không cần nạp', 'No reload')); }
   return T('Sát thương', 'Damage') + ' ' + Math.round(w.dmg * 100) + ' · ' + T('Tầm', 'Reach') + ' ' + w.reach + ' · ' + T('Tốc độ', 'Speed') + ' ' + Math.round(w.spd * 100) + (w.block ? ' · ' + T('Đỡ +', 'Block +') + Math.round(w.block * 100) + '%' : ''); }
 // (đợt 29) không còn hiện dòng "ý tưởng từ…": mọi tên/hình là của riêng game. Giữ hàm (adv.js còn gọi) nhưng luôn rỗng.
@@ -381,8 +385,8 @@ function chipsEl(cur, act, kind) { return '<div class="chips filt el scroll">' +
 const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase();
 function wNum(w) { if (w.fire) { const F = w.fire; return { dmg: Math.round(F.dmg * F.n * GUN_MUL), rate: Math.round(10 / F.rate) / 10, mag: F.reload ? F.mag : 0 }; } return { dmg: Math.round(w.dmg * 100), reach: w.reach, spd: Math.round(w.spd * 100) }; }
 function sNum(sk) { const P = sk.p; return { dmg: P.dmg ? Math.round(P.dmg * (P.n || 1) * (sk.t === 'beam' ? P.dur / 0.085 : sk.t === 'gatling' ? P.dur / P.every : 1)) : 0, cost: sk.cost, cd: sk.cd }; }
-const SLBL = { dmg: ['Công', 'Dmg'], reach: ['Tầm', 'Reach'], spd: ['Tốc', 'Spd'], rate: ['Tốc bắn', 'Rate'], mag: ['Đạn', 'Mag'], cost: ['Khí', 'Ki'], cd: ['Hồi', 'CD'], hp: ['Máu', 'HP'], def: ['Giáp', 'Def'], jump: ['Nhảy', 'Jump'], en: ['Khí', 'Ki'] };
-const sl = (k) => T(SLBL[k][0], SLBL[k][1]);
+const SLBL = { dmg: ['Công', 'Dmg'], reach: ['Tầm', 'Reach'], spd: ['Tốc', 'Spd'], rate: ['Tốc bắn', 'Rate'], mag: ['Đạn', 'Mag'], cost: ['Khí', 'Ki'], cd: ['Hồi', 'CD'], hp: ['Máu', 'HP'], def: ['Giáp', 'Def'], jump: ['Nhảy', 'Jump'], en: ['Hồi khí', 'Ki regen'], cr: ['Chí mạng', 'Crit'], ls: ['Hút máu', 'Lifesteal'], ki: ['Khí đầu', 'Start ki'] };
+const sl = (k) => (SLBL[k] ? T(SLBL[k][0], SLBL[k][1]) : k);
 let RNG = null;
 function ranges() { if (RNG) return RNG; RNG = { m: {}, g: {} }; for (const w of WEAPONS) { const n = wNum(w), R = RNG[w.fire ? 'g' : 'm']; for (const k in n) { const r = R[k] || (R[k] = [1e9, -1e9]); r[0] = Math.min(r[0], n[k]); r[1] = Math.max(r[1], n[k]); } } return RNG; }
 // thanh chỉ số vũ khí (so với toàn bộ kho vũ khí cùng loại)
@@ -396,7 +400,7 @@ function cmpHTML(kind, it, ref) {
   if (kind === 'w') { if (!!it.fire !== !!ref.fire) return ''; a = wNum(it); b = wNum(ref); keys = it.fire ? ['dmg', 'rate', 'mag'] : ['dmg', 'reach', 'spd']; }
   else if (kind === 's') { a = sNum(it); b = sNum(ref); keys = ['dmg', 'cost', 'cd']; low = { cost: 1, cd: 1 }; }
   else { a = it.st; b = ref.st; keys = [...new Set([...Object.keys(a), ...Object.keys(b)])]; }
-  const out = keys.map((k) => { const d = Math.round(((a[k] || 0) - (b[k] || 0)) * 10) / 10; if (!d) return ''; const good = low[k] ? d < 0 : d > 0; return `<i class="${good ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${sl(k)} ${d > 0 ? '+' : ''}${d}${kind === 'a' ? '%' : ''}</i>`; }).join('');
+  const out = keys.map((k) => { const d = Math.round(((a[k] || 0) - (b[k] || 0)) * 10) / 10; if (!d) return ''; const good = low[k] ? d < 0 : d > 0; return `<i class="${good ? 'up' : 'dn'}">${d > 0 ? '▲' : '▼'}${sl(k)} ${d > 0 ? '+' : ''}${d}${kind === 'a' ? stU(k) : ''}</i>`; }).join('');
   return '<span class="cmpr">' + (out || '<i class="eq">' + T('Ngang bằng', 'Same stats') + '</i>') + '</span>'; }
 // (đợt 29) thanh chỉ số nhỏ trên thẻ: vạch đầy = món này, vạch mảnh = món đang dùng, số chênh lệch xanh/đỏ → so sánh trong nháy mắt
 let SRNG = null;
@@ -410,7 +414,7 @@ function miniBars(kind, it, ref) {
   return '<span class="mb">' + keys.filter((k) => !(k === 'mag' && !n.mag)).map((k) => { const v = n[k], d = b ? Math.round((v - (b[k] || 0)) * 10) / 10 : 0, good = low[k] ? d < 0 : d > 0;
     return `<i class="${low[k] ? 'lw' : ''}"><span>${sl(k)}</span><s><b style="width:${u(k, v)}%"></b>${b ? `<u style="left:${u(k, b[k] || 0)}%"></u>` : ''}</s><em>${v}${k === 'cd' ? 's' : ''}${d ? `<sup class="${good ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${d}</sup>` : ''}</em></i>`; }).join('') + '</span>'; }
 // mô tả trên thẻ (không lặp lại chỉ số đã có ở thanh)
-function cardDesc(kind, it) { if (kind === 'a') return '<span class="ast">' + Object.entries(it.st).filter(([, v]) => v).map(([k, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${sl(k)} ${v > 0 ? '+' : ''}${v}%</i>`).join('') + '</span>';
+function cardDesc(kind, it) { if (kind === 'a') { const X = it.set && ASET[it.set]; return '<span class="ast">' + Object.entries(it.st).filter(([, v]) => v).map(([k, v]) => `<i class="${v > 0 ? 'up' : 'dn'}">${sl(k)} ${v > 0 ? '+' : ''}${v}${stU(k)}</i>`).join('') + '</span>' + (X ? `<small class="asetn${X.myth ? ' myth' : ''}" style="--sc:${X.c2}">${T('Bộ ', 'Set: ')}${esc(L(X))}</small>` : ''); }
   const d = it.d ? esc(L({ vi: it.d, en: it.de })) : ''; if (kind === 's') return d ? '<small class="dsc">' + d + '</small>' : '';
   const F = it.fire; return '<small class="dsc">' + (F ? (F.reload ? '' : T('Không cần nạp đạn. ', 'No reload. ')) : '') + d + '</small>'; }
 // khung thẻ dùng chung (Trang bị, Phụ lục, chọn bản): ảnh + độ hiếm + tên ở hàng đầu, mô tả và thanh chỉ số rộng hết thẻ bên dưới
@@ -458,7 +462,16 @@ function loadout(o) {
   LO.look = LO.look || { skin: '#f3d2b5', hair: 'topknot', hairC: '#1e1a2a' }; LO.gear = LO.gear || [];
   renderLoad();
 }
-const GI = { head: 'helm', body: 'gi', feet: 'boot', charm: 'beads' };
+const GI = { head: 'helm', body: 'gi', hands: 'glove', feet: 'boot', back: 'cape', charm: 'beads' };
+// (w30) bộ giáp: mặc nhiều món cùng bộ (ô khác nhau) → thưởng ở 2 / 3 / 5 món, đủ 5 món mở nội tại (data.js ASETS / asetBonus)
+function asetLine() { const B = asetBonus(LO.gear); if (!B.on.length) return '';
+  return '<div class="pvset">' + B.on.map((o) => { const X = ASET[o.id], P = X.pas && PASSIVES[X.pas], full = o.n >= 5; return `<span class="pvs${X.myth ? ' myth' : ''}" style="--sc:${X.c2}"><b>${esc(L(X))}</b> ${o.n}/${Math.min(5, X.p.length)}${full && P ? ` · <i style="color:${P.c}">${esc(L(P))}</i>` : ''}</span>`; }).join('') + '</div>'; }
+function asetPanel() { const C = asetCounts(LO.gear), worn = ASETS.filter((X) => C[X.id]), rest = ASETS.filter((X) => !C[X.id]);
+  const row = (X) => { const n = C[X.id] || 0, P = X.pas && PASSIVES[X.pas], pcs = X.p.map((id) => ARMOR[id]).filter(Boolean);
+    const tiers = X.b.map(([k, b]) => `<li class="${n >= k ? 'on' : ''}"><em>${k} ${T('món', 'pcs')}</em>${statTxt(b)}</li>`).join('') + (P ? `<li class="pas ${n >= 5 ? 'on' : ''}"><em>5 ${T('món', 'pcs')}</em><b style="color:${P.c}">${esc(L(P))}</b> – ${esc(Hub.lang() === 'en' ? P.de : P.d)}</li>` : '');
+    const dots = pcs.map((a) => `<i class="${LO.gear.includes(a.id) ? 'on' : ''}" title="${esc(L(a))}">${svgIcon(GI[a.slot] || 'shield')}</i>`).join('');
+    return `<details class="aset${n ? ' worn' : ''}${X.myth ? ' myth' : ''}" style="--sc:${X.c2};--sc1:${X.c}"${n ? ' open' : ''}><summary><b>${esc(L(X))}</b>${X.myth ? '<small class="mythk">' + T('Thần thoại', 'Mythic') + '</small>' : ''}<span class="asd">${dots}</span><span class="asn">${n}/${pcs.length}</span></summary><ul>${tiers}</ul></details>`; };
+  return `<section class="asets"><h3>${T('Bộ giáp', 'Armor sets')}</h3>${worn.map(row).join('')}${rest.length ? `<details class="asmore"><summary>${T('Mọi bộ giáp', 'All armor sets')} (${rest.length})</summary>${rest.map(row).join('')}</details>` : ''}</section>`; }
 // bảng nhân vật: hình động + vũ khí, chỉ số, 4 ô chiêu, 4 ô giáp
 function heroPanel() {
   const w = WEAPON[LO.w], R = rar(w), nm = loFoe ? T('Máy', 'CPU') : loWho === 2 ? 'P2' : (S.name || T('Bạn', 'You'));
@@ -468,7 +481,7 @@ function heroPanel() {
   return `<div class="pv"><div class="pvc"><canvas id="pv" role="img" aria-label="${T('Xem trước nhân vật', 'Character preview')}"></canvas><span class="pvst" id="pvst">${T('Thế thủ', 'Guard')}</span></div>
   <div class="pvinfo"><div class="pvn"><small>${loFoe ? T('Đối thủ', 'Opponent') : T('Võ sĩ', 'Fighter')}</small><b>${esc(nm)}</b></div>
   <div class="pvw"><img alt="" src="${weaponThumb(LO.w)}"><span><i class="rt r-${R[0]}">${T(R[1], R[2])}</i><b>${esc(L(w))}</b></span></div>${statBars(w)}
-  <div class="pvrow"><span class="pvl">${T('Chiêu', 'Skills')}</span>${sks}</div>${loFoe ? '' : `<div class="pvrow"><span class="pvl">${T('Giáp', 'Armor')}</span>${gear}</div><small class="pvgs">${gt || T('Chưa mặc giáp', 'No armor')}</small>`}</div>
+  <div class="pvrow"><span class="pvl">${T('Chiêu', 'Skills')}</span>${sks}</div>${loFoe ? '' : `<div class="pvrow"><span class="pvl">${T('Giáp', 'Armor')}</span>${gear}</div><small class="pvgs">${gt || T('Chưa mặc giáp', 'No armor')}</small>${asetLine()}`}</div>
   ${loFoe ? '<button class="btn primary" data-a="foedone">' + T('Xong', 'Done') + '</button>' : ''}</div>`; }
 function loItems() { const kind = loTab, F = FS.lo, base = (kind === 'w' ? WEAPONS : SKILLS).filter((it) => loGroup === 'all' || it.g === loGroup), R = filtered(kind, base, F);
   if (!R.flat) return gcards(kind, R.list);
@@ -483,7 +496,7 @@ function renderLoad(keepY) {
   let body = '';
   if (loTab === 'w') { body = chipsGroups(WGROUP) + toolbar('lo', 'w') + '<div class="grid" id="fgrid">' + loGrid() + '</div>'; }
   else if (loTab === 's') { body = slotsHTML() + chipsGroups(SGROUP) + toolbar('lo', 's') + '<div class="grid" id="fgrid">' + loGrid() + '</div>'; }
-  else if (loTab === 'a') { const gs = gearStats(LO.gear); body = `<p class="note">${loProg ? T('Chiến dịch & Phiêu lưu: chỉ mặc được giáp đã có. Mỗi ô một món.', 'Campaign & Adventure: owned armor only. One per slot.') : T('Chế độ tự do: mặc thử mọi món giáp. Mỗi ô một món.', 'Free modes: try any armor. One per slot.')}<br><b>${statTxt(Object.fromEntries(Object.entries(gs).filter(([, v]) => v))) || T('Chưa mặc giáp', 'No armor')}</b></p>` + '<div class="chips filt scroll">' + [['all', T('Tất cả', 'All')], ...SLOTS.map(([sl, vi, en]) => [sl, T(vi, en)])].map(([k, l]) => `<button class="chip ${loSlot === k ? 'on' : ''}" data-a="lslot" data-v="${k}" aria-pressed="${loSlot === k}">${l}</button>`).join('') + '</div>'
+  else if (loTab === 'a') { const gs = gearStats(LO.gear); body = `<p class="note">${loProg ? T('Chiến dịch & Phiêu lưu: chỉ mặc được giáp đã có. Mỗi ô một món.', 'Campaign & Adventure: owned armor only. One per slot.') : T('Chế độ tự do: mặc thử mọi món giáp. Mỗi ô một món.', 'Free modes: try any armor. One per slot.')}<br><b>${statTxt(Object.fromEntries(Object.entries(gs).filter(([, v]) => v))) || T('Chưa mặc giáp', 'No armor')}</b></p>` + asetPanel() + '<div class="chips filt scroll">' + [['all', T('Tất cả', 'All')], ...SLOTS.map(([sl, vi, en]) => [sl, T(vi, en)])].map(([k, l]) => `<button class="chip ${loSlot === k ? 'on' : ''}" data-a="lslot" data-v="${k}" aria-pressed="${loSlot === k}">${l}</button>`).join('') + '</div>'
     + SLOTS.filter(([sl]) => loSlot === 'all' || loSlot === sl).map(([sl, vi, en]) => '<h3>' + (Hub.lang() === 'en' ? en : vi) + '</h3><div class="grid">' + ARMORS.filter((a) => a.slot === sl).map((a) => card('a', a, LO.gear.includes(a.id))).join('') + '</div>').join(''); }
   else body = '<div class="lookw"><div class="lookf"><div class="lkface"><canvas id="pvface" role="img" aria-label="' + T('Cận cảnh khuôn mặt', 'Face close-up') + '"></canvas></div><p class="lksum" id="lksum">' + lookSum() + '</p></div><div id="lookp">' + lookBody() + '</div></div>';
   const title = loFoe ? T('Đồ cho máy', 'CPU gear') : loProg ? T('Trang bị · Chiến dịch & Phiêu lưu', 'Loadout · Campaign & Adventure') : T('Trang bị · Chế độ tự do', 'Loadout · Free modes') + (loWho === 2 ? ' · P2' : S.opt && setupKind === 'duo' ? ' · P1' : '');

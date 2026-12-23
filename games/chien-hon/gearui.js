@@ -1,9 +1,9 @@
 // Chiến Hồn – màn Bảo khố: 6 ô trang bị (vũ khí, mũ, giáp, giày, bùa, nhẫn), tổng chỉ số + bộ, kho đồ lọc/sắp xếp,
 // bảng chi tiết món (so sánh với món đang mặc, mặc, rèn +1, thăng phẩm, tẩy luyện chỉ số phụ, khoá, phân giải), phân giải hàng loạt.
 // Nối với ui.js: gearInit({ show, hdr, esc, coin, gl, L, handlers, loadout, weaponThumb, validLoad }) · lootHTML(items) · gearName(it)
-import { WEAPON, ARMOR } from './data.js';
+import { WEAPON, ARMOR, ELEMS, PASSIVES } from './data.js';
 import { S, validLoad } from './state.js';
-import { GS, GSLOTS, RARS, STAT, SET, SETS, byU, itemStats, mainStats, affStats, itemPower, power, gearTotal, activeItems, setCounts, equip, unequip, upgrade, ascend, reroll, salvage, salvageMany, lock, autoEquip, upCost, ascCost, rrCost, salvVal, baseOf, starter, newCount, INV_MAX } from './gear.js';
+import { GS, GSLOTS, RARS, STAT, SET, SETS, byU, itemStats, mainStats, affStats, itemPower, power, gearTotal, activeItems, setCounts, equip, unequip, upgrade, ascend, reroll, salvage, salvageMany, lock, autoEquip, upCost, ascCost, rrCost, salvVal, baseOf, starter, newCount, INV_MAX, RMAX, AW_MAX, canAwaken, awCost, awaken, enCost, enchant, preview, itemLook, awPas, AW_PAS } from './gear.js';
 import { svgIcon } from './icons.js';
 import { qAdd } from './quests.js';
 import { sfx } from './audio.js';
@@ -13,7 +13,7 @@ const T = (vi, en) => Hub.t(vi, en);
 const L = (o) => (Hub.lang() === 'en' ? o.en || o.vi : o.vi);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 let C = null, back = null, fSlot = 'all', fSort = 'pow', ovEl = null;
-const GI = { head: 'helm', body: 'gi', feet: 'boot', charm: 'beads' };
+const GI = { head: 'helm', body: 'gi', hands: 'glove', feet: 'boot', back: 'cape', charm: 'beads' };
 const SG = { anvil: 'M4 9h12a4 4 0 0 0 4-4H8 M4 9c0 3 2 4 5 4v3H6v3h12v-3h-3v-3c2 0 3-1 3-4 M4 9V7', up: 'M12 19V5 M6 11l6-6 6 6', gem: 'M6 4h12l3 5-9 11L3 9z M3 9h18 M9 4l3 16 3-16', lock: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3', open: 'M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 6.8-1', dice: 'M4.5 4.5h15v15h-15z M9 9h.01 M15 15h.01 M15 9h.01 M9 15h.01 M12 12h.01', x: 'M6 6l12 12 M18 6L6 18', check: 'M5 12.5l4.5 4.5L19 7.5', star: 'M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z', recycle: 'M4 12a8 8 0 0 1 14-5.3 M20 12a8 8 0 0 1-14 5.3 M18 3v4h-4 M6 21v-4h4' };
 const sg = (k) => '<svg class="mg" viewBox="0 0 24 24" aria-hidden="true"><path d="' + SG[k] + '"/></svg>';
 const RING_SVG = (c) => `<svg class="gring" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="29" rx="13" ry="12" fill="none" stroke="#c9b27a" stroke-width="4"/><ellipse cx="24" cy="29" rx="13" ry="12" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/><path d="M17 15l7-8 7 8-7 6z" fill="${c}" stroke="rgba(0,0,0,.5)"/><path d="M20 14l4-4 2 3" fill="none" stroke="rgba(255,255,255,.6)"/></svg>`;
@@ -34,7 +34,7 @@ export function armory(o) {
   const slots = GSLOTS.map(([s, vi, en]) => { const it = G.eq[s] && byU(G.eq[s]), on = it && actU.has(it.u);
     return `<button class="gslot ${it ? 'has' : ''} ${it && !on ? 'off' : ''}" data-g="${it ? 'item' : 'filt'}" data-v="${it ? it.u : s}" ${it ? `style="--c:${RARS[it.r].c}" data-r="${it.r}"` : ''}><span class="gcv">${it ? gearIcon(it) : `<span class="gic emp">${s === 'wpn' ? sg('anvil') : s === 'ring' ? sg('gem') : svgIcon(GI[s])}</span>`}</span><span class="gt"><small>${T(vi, en)}</small><b>${it ? gearName(it) : T('Trống', 'Empty')}</b>${it ? `<em>${on ? T('Lực ', 'Pow ') + itemPower(it) : T('Không dùng – đổi bộ đồ', 'Inactive – loadout changed')}</em>` : `<em>${T('Chạm để chọn', 'Tap to choose')}</em>`}</span></button>`; }).join('');
   const stats = Object.keys(STAT).filter((k) => tot[k]).map((k) => statLine(k, tot[k])).join('') || `<li><span>${T('Chưa có chỉ số', 'No bonuses yet')}</span></li>`;
-  const sets = SETS.filter((X) => cnt[X.id]).map((X) => `<div class="gset" style="--c:${X.c}"><b>${esc(L(X))} · ${cnt[X.id]}/4</b><small class="${cnt[X.id] >= 2 ? 'on' : ''}">2: ${fmtSt(X.b2)}</small><small class="${cnt[X.id] >= 4 ? 'on' : ''}">4: ${fmtSt(X.b4)}</small></div>`).join('');
+  const sets = SETS.filter((X) => cnt[X.id]).map((X) => `<div class="gset" style="--c:${X.c}"><b>${esc(L(X))} · ${cnt[X.id]}/${X.b6 ? 6 : 4}</b><small class="${cnt[X.id] >= 2 ? 'on' : ''}">2: ${fmtSt(X.b2)}</small><small class="${cnt[X.id] >= 4 ? 'on' : ''}">4: ${fmtSt(X.b4)}</small>${X.b6 ? `<small class="${cnt[X.id] >= 6 ? 'on' : ''}">6: ${fmtSt(X.b6)}</small>` : ''}</div>`).join('');
   const el = C.show(C.hdr(T('Bảo khố', 'Armory') + ' · ' + T('Trang bị Chiến dịch, Viễn chinh, Xếp hạng', 'Gear for Campaign, Expedition, Ranked'), 'gback').replace('</header>', `<span class="gsh" title="${T('Hồn thạch', 'Soul shards')}">${sg('gem')}${G.sh.toLocaleString()}</span></header>`) + `
   <div class="garm">
    <section class="gdoll"><div class="gpow"><small>${T('Lực chiến trang bị', 'Gear power')}</small><b>${power(tot).toLocaleString()}</b></div>
@@ -52,7 +52,7 @@ function grid() {
   const G = GS(), eqd = new Set(Object.values(G.eq)); let list = G.inv.filter((x) => fSlot === 'all' || x.s === fSlot);
   list = list.map((it, i) => ({ it, p: itemPower(it), i: G.inv.indexOf(it) })).sort((a, b) => fSort === 'rar' ? b.it.r - a.it.r || b.p - a.p : fSort === 'new' ? b.i - a.i : b.p - a.p);
   if (!list.length) return `<p class="gempty">${T('Chưa có trang bị ở ô này.', 'No gear for this slot yet.')}</p>`;
-  return list.map(({ it, p }) => `<button class="gcard ${eqd.has(it.u) ? 'eq' : ''}" data-g="item" data-v="${it.u}" data-r="${it.r}" style="--c:${RARS[it.r].c}"><span class="gcv">${gearIcon(it)}</span><span class="gt"><b>${gearName(it)}</b><small>${slotName(it.s)} · ${esc(L(RARS[it.r]))}${it.set ? ` · <i style="color:${SET[it.set].c}">${esc(L(SET[it.set]))}</i>` : ''}</small><em>${T('Lực ', 'Pow ')}${p}</em></span>${eqd.has(it.u) ? `<i class="gbadge">${sg('check')}</i>` : ''}${it.lk ? `<i class="glk">${sg('lock')}</i>` : ''}${it.nw ? '<i class="gnew"></i>' : ''}</button>`).join('');
+  return list.map(({ it, p }) => `<button class="gcard ${eqd.has(it.u) ? 'eq' : ''}" data-g="item" data-v="${it.u}" data-r="${it.r}" style="--c:${RARS[it.r].c}"><span class="gcv glk2" style="${lookStyle(it)}">${gearIcon(it)}${awPips(it)}</span><span class="gt"><b>${gearName(it)}</b><small>${slotName(it.s)} · ${esc(L(RARS[it.r]))}${it.set ? ` · <i style="color:${SET[it.set].c}">${esc(L(SET[it.set]))}</i>` : ''}</small><em>${T('Lực ', 'Pow ')}${p}</em></span>${eqd.has(it.u) ? `<i class="gbadge">${sg('check')}</i>` : ''}${it.lk ? `<i class="glk">${sg('lock')}</i>` : ''}${it.nw ? '<i class="gnew"></i>' : ''}</button>`).join('');
 }
 function onClick(e) {
   const a = e.target.closest('[data-g]'); if (!a) return; e.stopPropagation(); sfx('ui'); const v = a.dataset.v, k = a.dataset.g;
@@ -70,14 +70,15 @@ function detail(u) {
   const affs = it.af.map(([k], i) => `<li><span>${T(STAT[k][0], STAT[k][1])} <b>+${as[k]}${STAT[k][2]}</b></span><button class="btn sm" data-d="rr" data-v="${i}" ${canPay(rc) ? '' : 'disabled'}>${sg('dice')}${T('Tẩy', 'Reroll')}</button></li>`).join('');
   const X = it.set && SET[it.set];
   const html = `<div class="gdet" style="--c:${R.c}"><button class="gx" data-d="close" aria-label="${T('Đóng', 'Close')}">${sg('x')}</button>
-   <div class="gd-hd"><span class="gcv big">${gearIcon(it)}</span><div><div class="gd-k">${slotName(it.s)} · ${rarTag(it.r)} · ${T('Bậc ', 'Tier ')}${it.t + 1}</div><h2>${gearName(it)}</h2><small>${T('Cấp rèn ', 'Forge level ')}${it.lv}/${R.max} · ${T('Lực chiến ', 'Power ')}<b>${itemPower(it)}</b>${cur ? ' · ' + T('đang mặc: ', 'equipped: ') + itemPower(cur) : ''}</small></div></div>
+   <div class="gd-hd"><span class="gcv big glk2" style="${lookStyle(it)}">${gearIcon(it)}${awPips(it)}</span><div><div class="gd-k">${slotName(it.s)} · ${rarTag(it.r)} · ${T('Bậc ', 'Tier ')}${it.t + 1}</div><h2>${gearName(it)}</h2><small>${T('Cấp rèn ', 'Forge level ')}${it.lv}/${R.max} · ${T('Lực chiến ', 'Power ')}<b>${itemPower(it)}</b>${cur ? ' · ' + T('đang mặc: ', 'equipped: ') + itemPower(cur) : ''}</small></div></div>
    <div class="gd-cols"><div><h3>${T('Chỉ số', 'Stats')}${cur ? ' <small>' + T('so với món đang mặc', 'vs equipped') + '</small>' : ''}</h3><ul class="gstats">${lines}</ul>
-     ${X ? `<div class="gset" style="--c:${X.c}"><b>${T('Bộ ', 'Set: ')}${esc(L(X))}</b><small>2: ${fmtSt(X.b2)}</small><small>4: ${fmtSt(X.b4)}</small></div>` : ''}
+     ${X ? `<div class="gset" style="--c:${X.c}"><b>${T('Bộ ', 'Set: ')}${esc(L(X))}</b><small>2: ${fmtSt(X.b2)}</small><small>4: ${fmtSt(X.b4)}</small>${X.b6 ? `<small>6: ${fmtSt(X.b6)}</small>` : ''}</div>` : ''}
      ${it.s === 'wpn' ? `<p class="note">${T('Chỉ có tác dụng khi cầm đúng ', 'Only active while wielding ')}${esc(L(WEAPON[it.b]))}. ${T('Mặc vào sẽ đổi vũ khí của bộ Chiến dịch.', 'Equipping switches your Campaign weapon.')}</p>` : it.s !== 'ring' ? `<p class="note">${T('Thay chỉ số gốc của ', 'Replaces the base stats of ')}${esc(L(ARMOR[it.b]))}.</p>` : ''}</div>
     <div><h3>${T('Chỉ số phụ', 'Affixes')} · ${it.af.length}</h3>${affs ? `<ul class="gaff">${affs}</ul><small class="gcost">${T('Tẩy luyện: ', 'Reroll: ')}${cost(rc)}</small>` : `<p class="note">${T('Món Thường không có chỉ số phụ – thăng phẩm để mở.', 'Commons have no affixes – ascend to add one.')}</p>`}
      <h3>${T('Lò rèn', 'Forge')}</h3>
-     <div class="gforge">${!max ? `<button class="btn primary" data-d="up" ${canPay(uc) ? '' : 'disabled'}>${sg('up')}<span>${T('Rèn lên +', 'Forge to +')}${it.lv + 1}<small>${cost(uc)}</small></span></button>` : it.r < 4 ? `<button class="btn primary" data-d="asc" ${canPay(ac) ? '' : 'disabled'}>${sg('star')}<span>${T('Thăng phẩm → ', 'Ascend → ')}${esc(L(RARS[it.r + 1]))}<small>${cost(ac)}</small></span></button>` : `<p class="note">${T('Đã tối đa.', 'Fully forged.')}</p>`}
-      ${!max && it.r < 4 ? `<small class="gcost">${T('Rèn tới +', 'Forge to +')}${R.max}${T(' để thăng phẩm (thêm 1 chỉ số phụ).', ' to ascend (adds an affix).')}</small>` : ''}</div></div></div>
+     <div class="gforge">${!max ? `<button class="btn primary" data-d="up" ${canPay(uc) ? '' : 'disabled'}>${sg('up')}<span>${T('Rèn lên +', 'Forge to +')}${it.lv + 1}<small>${cost(uc)}</small></span></button>${pvHTML(it, 'up')}` : it.r < RMAX ? `<button class="btn primary" data-d="asc" ${canPay(ac) ? '' : 'disabled'}>${sg('star')}<span>${T('Thăng phẩm → ', 'Ascend → ')}${esc(L(RARS[it.r + 1]))}<small>${cost(ac)}</small></span></button>${pvHTML(it, 'asc')}` : (it.aw || 0) >= AW_MAX ? `<p class="note">${T('Đã tối đa.', 'Fully forged.')}</p>` : ''}
+      ${!max && it.r < RMAX ? `<small class="gcost">${T('Rèn tới +', 'Forge to +')}${R.max}${T(' để thăng phẩm (thêm 1 chỉ số phụ).', ' to ascend (adds an affix).')}</small>` : ''}</div>
+     ${awHTML(it)}${enHTML(it)}</div></div>
    <div class="row gd-act">${isEq ? `<button class="btn" data-d="uneq">${T('Tháo ra', 'Unequip')}</button>` : `<button class="btn primary big" data-d="eq">${T('MẶC', 'EQUIP')}</button>`}
     <button class="btn" data-d="lock">${sg(it.lk ? 'open' : 'lock')}${it.lk ? T('Mở khoá', 'Unlock') : T('Khoá', 'Lock')}</button>
     <button class="btn" data-d="salv" ${it.lk || isEq ? 'disabled' : ''}>${sg('recycle')}${T('Phân giải', 'Salvage')} <small>+${sv.sh} ${sg('gem')} +${sv.g}</small></button></div></div>`;
@@ -88,10 +89,23 @@ function detail(u) {
     if (k === 'lock') { lock(u); detail(u); return; }
     if (k === 'up') { if (upgrade(u)) { sfx('buy'); qAdd('forge'); if (it.lv >= 10) Hub.unlock && Hub.unlock('forger'); flash(); } else sfx('err'); detail(u); return; }
     if (k === 'asc') { if (ascend(u)) { sfx('achieve'); qAdd('forge'); if (it.r >= 4) Hub.unlock && Hub.unlock('legendgear'); Hub.toast && Hub.toast(T('Thăng phẩm: ', 'Ascended: ') + L(RARS[it.r]), 2400); } else sfx('err'); detail(u); return; }
+    if (k === 'aw') { if (awaken(u)) { sfx('achieve'); qAdd('forge'); Hub.toast && Hub.toast(T('Thức tỉnh bậc ', 'Awakened – stage ') + it.aw + (awPas(it) && PASSIVES[awPas(it)] ? ' · ' + L(PASSIVES[awPas(it)]) : ''), 2600); flash(); } else sfx('err'); detail(u); return; }
+    if (k === 'en') { if (enchant(u, v || null)) { sfx(v ? 'buy' : 'ui'); if (v) qAdd('forge'); flash(); } else sfx('err'); detail(u); return; }
     if (k === 'rr') { if (reroll(u, +v)) { sfx('buy'); qAdd('forge'); } else sfx('err'); detail(u); return; }
     if (k === 'salv') { const r = salvage(u); if (r) { sfx('buy'); qAdd('salv'); Hub.toast && Hub.toast(T('Phân giải: +', 'Salvaged: +') + r.sh + T(' Hồn thạch, +', ' shards, +') + r.g + T(' vàng', ' gold'), 2200); } closeOv(); armory(); }
   });
 }
+// (w30) xem trước chỉ số sau khi rèn / thăng / thức tỉnh: "+X → +Y" cho mọi chỉ số đổi + lực chiến
+function pvHTML(it, k) { const P = preview(it, k); if (!P || !P.next) return ''; const ks = Object.keys(STAT).filter((s) => (P.next[s] || 0) !== (P.now[s] || 0));
+  return `<ul class="gpv">${ks.map((s) => `<li><span>${T(STAT[s][0], STAT[s][1])}</span><b>${P.now[s] ? '+' + P.now[s] : '0'}${STAT[s][2]}</b><i>→</i><em>+${P.next[s]}${STAT[s][2]}</em></li>`).join('')}<li class="gpvp"><span>${T('Lực chiến', 'Power')}</span><b>${P.pNow}</b><i>→</i><em>${P.pNext}</em></li></ul>`; }
+// vẻ ngoài món rèn (gear.js itemLook): quầng màu độ hiếm mạnh dần theo cấp rèn, viền hệ phù phép, chấm thức tỉnh
+function lookStyle(it) { const V = itemLook(it); if (!V) return ''; return `--rc:${V.rc};--gl:${(0.25 + V.glow * 0.75).toFixed(2)}${V.ec ? ';--ec:' + V.ec : ''}`; }
+const awPips = (it) => (it.aw ? `<span class="gaw" aria-label="${T('Thức tỉnh ', 'Awakened ')}${it.aw}/${AW_MAX}">${'<i></i>'.repeat(it.aw)}${'<i class="o"></i>'.repeat(AW_MAX - it.aw)}</span>` : '');
+function awHTML(it) { if (it.r < 4) return ''; const R = RARS[it.r], aw = it.aw || 0, ok = canAwaken(it), c = awCost(it), P = it.s === 'wpn' && WEAPON[it.b] ? PASSIVES[AW_PAS[WEAPON[it.b].g]] : null; // Huyền thoại trở lên (gear.js canAwaken)
+  return `<h3>${T('Thức tỉnh', 'Awaken')} · ${aw}/${AW_MAX}</h3><div class="gforge">${aw >= AW_MAX ? `<p class="note">${T('Đã thức tỉnh tối đa.', 'Fully awakened.')}</p>` : ok ? `<button class="btn primary gawb" data-d="aw" ${canPay(c) ? '' : 'disabled'}>${sg('star')}<span>${T('Thức tỉnh bậc ', 'Awaken stage ')}${aw + 1}<small>${cost(c)}</small></span></button>${pvHTML(it, 'aw')}` : `<small class="gcost">${T('Rèn tới +', 'Forge to +')}${R.max}${T(' để thức tỉnh (+8% chỉ số chính, +5% chỉ số phụ mỗi bậc).', ' to awaken (+8% main, +5% affix stats per stage).')}</small>`}
+   ${P ? `<p class="note gawp ${aw ? 'on' : ''}"><b style="color:${P.c}">${esc(L(P))}</b> – ${esc(Hub.lang() === 'en' ? P.de : P.d)}${aw ? '' : ' <i>(' + T('mở ở bậc 1', 'unlocks at stage 1') + ')</i>'}</p>` : ''}</div>`; }
+function enHTML(it) { if (it.s !== 'wpn') return ''; const c = enCost(it), els = ELEMS.filter((e) => e.id !== 'base' && WEAPON[it.b + '_' + e.id]); if (!els.length) return '';
+  return `<h3>${T('Phù phép hệ', 'Enchant')}</h3><div class="gen">${els.map((e) => `<button class="chip gel ${it.en === e.id ? 'on' : ''}" style="--ec:${e.c}" data-d="en" data-v="${e.id}" ${it.en === e.id || !canPay(c) ? 'disabled' : ''}><i></i>${esc(L(e))}</button>`).join('')}${it.en ? `<button class="chip" data-d="en" data-v="">${sg('x')}${T('Gỡ phép', 'Remove')}</button>` : ''}</div><small class="gcost">${T('Mỗi lần phù phép: ', 'Per enchant: ')}${cost(c)} · ${T('trong trận cầm bản hệ của vũ khí.', 'you wield the elemental version in battle.')}</small>`; }
 function flash() { const d = ovEl && ovEl.querySelector('.gdet'); if (d) { d.classList.remove('gflash'); void d.offsetWidth; d.classList.add('gflash'); } }
 function bulk() {
   const G = GS(), eqd = new Set(Object.values(G.eq)), n = (r) => G.inv.filter((x) => !x.lk && !eqd.has(x.u) && x.r <= r).length;
@@ -164,6 +178,12 @@ function css() {
 @media (prefers-reduced-motion:no-preference){.gloot[data-r="3"]::after,.gloot[data-r="4"]::after{animation:gSheen 2.8s ease-in-out infinite .6s}}
 .gpow b{background:linear-gradient(180deg,#f4e6c4,#c8a864);-webkit-background-clip:text;background-clip:text;color:transparent}
 .gdet{background:radial-gradient(70% 60% at 0% 0%,color-mix(in srgb,var(--c,#c8b893) 14%,transparent),transparent 70%),linear-gradient(180deg,#1d1a16,#121010);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,250,240,.06)}
-`;
+
+.gpv{list-style:none;margin:6px 0 2px;padding:6px 8px;display:grid;gap:3px;font-size:.78rem;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:2px;width:100%}.gpv li{display:grid;grid-template-columns:1fr auto 18px auto;gap:6px;align-items:center}.gpv span{color:var(--mut)}.gpv b{font-weight:700;color:var(--dim,#998)}.gpv i{font-style:normal;color:var(--gold);text-align:center}.gpv em{font-style:normal;font-weight:800;color:#8fd3a3}.gpv .gpvp{border-top:1px solid var(--line);padding-top:3px}.gpv .gpvp em{color:var(--gold2)}
+.glk2{position:relative;border-radius:4px;background:radial-gradient(closest-side,color-mix(in srgb,var(--rc,#000) calc(var(--gl,0) * 45%),transparent),transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ec,var(--rc,#555)) 55%,transparent)}
+.gaw{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);display:flex;gap:3px}.gaw i{width:8px;height:8px;transform:rotate(45deg);background:#ffcf5a;box-shadow:0 0 6px #ffcf5a}.gaw i.o{background:rgba(255,255,255,.12);box-shadow:none}
+.gen{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.gel i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ec);margin-right:6px;box-shadow:0 0 6px var(--ec)}.gel.on{border-color:var(--ec);background:color-mix(in srgb,var(--ec) 22%,transparent);opacity:1}
+.gawp{margin-top:6px;opacity:.75}.gawp.on{opacity:1}.gawp i{color:var(--dim)}
+.gcard[data-r="5"],.gslot[data-r="5"]{box-shadow:0 0 0 1px rgba(255,90,122,.35),0 0 14px rgba(255,90,122,.18)}`;
   document.head.appendChild(s);
 }
