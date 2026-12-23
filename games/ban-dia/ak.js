@@ -40,14 +40,15 @@ export function stage(opt = {}) {
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     S.onResize && S.onResize(S);
   }
-  S.resize = resize; GOV.subs.push(resize);
+  S.resize = resize; GOV.subs.push(resize); window.__ak = S; // để công cụ kiểm thử đo vị trí nút vẽ trên canvas
   if (window.ResizeObserver) new ResizeObserver(resize).observe(box);
   addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
   resize();
   S.begin = function () { ctx.setTransform(S.k * S.dpr, 0, 0, S.k * S.dpr, 0, 0); S._ui = S.ui; S.ui = []; };
   // chạm/chuột (nhiều điểm) → toạ độ logic
   const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * S.W, (e.clientY - r.top) / r.height * S.H]; };
-  const hitUI = (x, y) => { for (let i = S._ui.length - 1; i >= 0; i--) { const b = S._ui[i]; if (!b.disabled && x >= b.x - (b.pad || 0) && x <= b.x + b.w + (b.pad || 0) && y >= b.y - (b.pad || 0) && y <= b.y + b.h + (b.pad || 0)) return b; } return null; };
+  // nút trúng thật (trong hình) được ưu tiên; nếu chỉ trúng phần vùng chạm nới rộng thì chọn nút có mép gần ngón tay nhất
+  const hitUI = (x, y) => { let best = null, bd = 1e9; for (let i = S._ui.length - 1; i >= 0; i--) { const b = S._ui[i]; if (b.disabled) continue; const dx = Math.max(b.x - x, 0, x - b.x - b.w), dy = Math.max(b.y - y, 0, y - b.y - b.h), p = b.pad || 0; if (dx > p || dy > p) continue; const d = Math.hypot(dx, dy); if (d === 0) return b; if (d < bd) { bd = d; best = b; } } return best; };
   S.handlers = {}; const ptrs = new Map();
   cv.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return; e.preventDefault(); S.kbd = false;
@@ -127,7 +128,7 @@ export function stage(opt = {}) {
   };
   // nút: { id, x, y, w, h, label, sub, color, ink, on, disabled, def, icon(ctx,cx,cy,s), r, size, sel }
   S.btn = function (b) {
-    b.pad = b.pad ?? 4; S.ui.push(b);
+    b.pad = b.pad ?? Math.max(4, (52 / S.k - Math.min(b.w, b.h)) / 2); S.ui.push(b); // [w27] vùng chạm ≥ ~52 px CSS dù nút vẽ nhỏ hơn
     const a = S.anim[b.id] || (S.anim[b.id] = { p: 0, h: 0 });
     const pressed = S.press === b.id, hov = S.hover === b.id || (S.kbd && S.focusId === b.id);
     a.p += ((pressed ? 1 : 0) - a.p) * 0.4; a.h += ((hov ? 1 : 0) - a.h) * 0.25;
