@@ -74,3 +74,5 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
 .extra { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .pill.low { background: #e8536f; color: #fff; animation: ndPulse .5s infinite alternate; }
 @keyframes ndPulse { to { transform: scale(1.06); } }
+/* [w28] chừa chỗ cho nút ☰ của Hub (góc trên trái); nút chọn màn đổi sang ‹ ▦ cho khỏi trùng biểu tượng menu */
+html[data-hub-mb="tl"] .play > .bar { padding-left: 48px; }

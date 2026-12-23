@@ -173,8 +173,8 @@ function studioBg(ctx, W, H) {
 }
 function topBar(ctx, W, title) {
   const sa = Hub.safe; ctx.fillStyle = 'rgba(70,40,25,.82)'; ctx.fillRect(0, 0, W, 54 + sa.t);
-  if (S.button('back', 8 + sa.l, 5 + sa.t, 44, 44, pill('', { color: '#fff4e4', ink: '#5a3520', icon: IC.back, r: 22, flat: true }))) back();
-  txt(ctx, title, 62 + sa.l, 28 + sa.t, 17, '#fff4e4', 'left', 900, W - 220);
+  if (S.button('back', 8 + sa.l + mbX(), 5 + sa.t, 44, 44, pill('', { color: '#fff4e4', ink: '#5a3520', icon: IC.back, r: 22, flat: true }))) back();
+  txt(ctx, title, 62 + sa.l + mbX(), 28 + sa.t, 17, '#fff4e4', 'left', 900, W - 220);
   coin(ctx, W - 100 - sa.r, 28 + sa.t, 10); txt(ctx, fmt(P.coins), W - 84 - sa.r, 29 + sa.t, 17, '#ffe08a', 'left', 900);
 }
 function back() { if (scene === 'work') { scene = 'title'; pot = null; humOn(false); return true; } if (scene !== 'title') { scene = 'title'; return true; } return undefined; }
@@ -307,3 +307,5 @@ Hub.onBack(() => back());
 Hub.on('pause', () => humOn(false));
 window.__t = { get scene() { return scene; }, get stage() { return stage; }, get pot() { return pot; }, get tgt() { return tgt; }, get result() { return result; }, P, newOrder, fire: () => toKiln(), setStage: (s) => (stage = s), shapeTo: () => { for (let it = 0; it < 200; it++) for (let k = 0; k < 30; k++) { const y = (k + 0.5) / 30 * tgt.H; let w = 0; for (let i = 0; i < N; i++) if (Math.abs((i + 0.5) / N * tgt.H - y) < tgt.H / N) w = tgt.r[i]; doShape(pot, V, w, y * pot.H / tgt.H, 1 / 60); } }, setScene: (s) => (scene = s) };
 if (Hub.race) Hub.race.adapt({ load: () => { freeMode = false; newOrder(); }, score: () => (scene === 'work' && stage !== 'done' && tgt ? Math.round(mBest * 100) : null), fmt: (v) => v + '%', dur: 180 });
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

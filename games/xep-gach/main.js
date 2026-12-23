@@ -749,7 +749,13 @@ const gestUp = (e) => {
 app.addEventListener('pointerup', gestUp); app.addEventListener('pointercancel', gestUp);
 
 // ---------- nút Menu, sự kiện Hub ----------
-menuBtn.addEventListener('click', () => { menuBtn.blur(); toMenu(); });
+// [w28] nút "☰ Menu" của bàn chơi mở menu chung của Hub (tạm dừng, cài đặt, thoát); "Chọn chế độ khác" là một mục trong đó
+// (trước đây bấm là bỏ ván về sảnh ngay). Đang có nút này thì ẩn ☰ của Hub; ở sảnh chọn chế độ ☰ của Hub nằm góc phải (góc trái là logo).
+menuBtn.addEventListener('click', () => { menuBtn.blur(); Hub.menu(); });
+Hub.menuPos = 'tr';
+Hub.menuItems = [{ vi: 'Chọn chế độ khác', en: 'Change mode', icon: 'grid', on: () => toMenu() }];
+const syncMb = () => { Hub.menuBtn = menuBtn.hidden; };
+new MutationObserver(syncMb).observe(menuBtn, { attributes: true, attributeFilter: ['hidden'] }); syncMb();
 Hub.on('restart', () => { if (net.again()) return; if (S) restart(); });
 Hub.on('pause', () => { Hub.music.stop(); if (S) for (const p of S.players) if (p.ctl) p.ctl.releaseAll(); for (const [, b] of padPtr) padPress(b, false); padPtr.clear(); });
 Hub.on('resume', () => { if (S && !S.ended) Hub.music.start(96 + S.players[0].g.level * 3); });

@@ -205,7 +205,7 @@ function playScreen(ctx, W, H) {
   orderCard(ctx, V.card); bar(ctx, V.bar, V.land); contButtons(ctx, V);
   // HUD
   ctx.fillStyle = 'rgba(176,48,106,.92)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#b0306a', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#b0306a', icon: IC.back, r: 22, flat: true }))) back();
   txt(ctx, mode === 'tower' ? T('Tháp kem', 'Ice-cream tower') : T('Ngày ', 'Day ') + lvl, 62 + sa.l, 26 + sa.t, 17, '#fff', 'left', 900); coin(ctx, W - 100 - sa.r, 26 + sa.t, 10); txt(ctx, fmt(P.coins), W - 84 - sa.r, 27 + sa.t, 15, '#ffe9a0', 'left', 900);
   if (!cur.segs.length && phase === 'pour' && !Hub.reducedMotion) { const a = 0.6 + 0.4 * Math.sin(S.t * 4); ctx.globalAlpha = a; txt(ctx, T('Giữ để rót · kéo lên/xuống để chỉnh cốc', 'Hold to pour · drag up/down to move the cone'), W / 2, V.oy + 205 * V.k, 13, '#b0306a', 'center', 900, W - 40); ctx.globalAlpha = 1; }
   if (sum) sumPanel(ctx, W, H);
@@ -225,7 +225,7 @@ function sumPanel(ctx, W, H) {
 }
 function levelsScreen(ctx, W, H) {
   bgShop(ctx, W, H); const sa = Hub.safe; ctx.fillStyle = 'rgba(176,48,106,.92)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#b0306a', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#b0306a', icon: IC.back, r: 22, flat: true }))) back();
   const tot = Object.values(P.stars).reduce((a, b) => a + b, 0); txt(ctx, T('Chọn ngày', 'Pick a day') + ' · ★' + tot + '/' + LEVELS * 3, 62 + sa.l, 26 + sa.t, 16, '#fff', 'left', 900); coin(ctx, W - 100 - sa.r, 26 + sa.t, 10); txt(ctx, fmt(P.coins), W - 84 - sa.r, 27 + sa.t, 15, '#ffe9a0', 'left', 900);
   const land = W > H, cols = land ? 8 : 4, gw = Math.min(W - 24 - sa.l - sa.r, land ? 760 : 420), cw = gw / cols, gx = W / 2 - gw / 2, top = 64 + sa.t, chh = Math.min(cw, (H - top - 200 - sa.b) / (LEVELS / cols));
   for (let i = 1; i <= LEVELS; i++) { const x = gx + ((i - 1) % cols) * cw, y = top + Math.floor((i - 1) / cols) * chh, open = i <= P.lv, st = P.stars[i] || 0, nf = FLAVORS.find((f) => f.lv === i), nt = TOPS.find((t) => t.lv === i);
@@ -279,3 +279,5 @@ Hub.on('restart', () => { if (scene === 'play') { if (mode === 'tower') startTow
 if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS, cur: () => Math.max(0, lvl - 1), label: (i) => T('Ngày ', 'Day ') + (i + 1) }, load: (c) => startLevel(Math.max(1, Math.min(LEVELS, (c.lv | 0) + 1))), score: () => (results.length ? Math.round(results.reduce((a, b) => a + b.total, 0) / results.length) : 0), dur: 300 });
 window.__t = { get scene() { return scene; }, get cur() { return cur; }, get order() { return order; }, get phase() { return phase; }, get results() { return results; }, P, startLevel, startTower, finishPour, serve, addTop, setScene: (s) => (scene = s),
   autoPour: (gapT = 24, flv) => { const o = order; for (let i = 0; i < o.tiers; i++) { cur.flavor = (flv || o.flv)[i]; cur.pouring = true; for (let k = 0; k < 60; k++) { cur.cone = NY + 12 + topH() + gapT; pourStep(1.7 * (1 + 0.15 * P.upg.slow) / 60); } } cur.pouring = false; } };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

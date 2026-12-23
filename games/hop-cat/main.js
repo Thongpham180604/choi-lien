@@ -141,9 +141,9 @@ function win() {
 function bgGrad(ctx, W2, H) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1c1a33'); g.addColorStop(1, '#2d2140'); ctx.fillStyle = g; ctx.fillRect(0, 0, W2, H); }
 function topBar(ctx, W2, title, sub) {
   const sa = Hub.safe; ctx.fillStyle = 'rgba(12,10,26,.75)'; ctx.fillRect(0, 0, W2, 56 + sa.t);
-  if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) back();
-  txt(ctx, title, 62 + sa.l, 21 + sa.t, 16, '#fff', 'left', 900, W2 - 230);
-  if (sub) txt(ctx, sub, 62 + sa.l, 41 + sa.t, 12, '#ffd98a', 'left', 700, W2 - 230);
+  if (S.button('back', 8 + sa.l + mbX(), 6 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) back();
+  txt(ctx, title, 62 + sa.l + mbX(), 21 + sa.t, 16, '#fff', 'left', 900, W2 - 230);
+  if (sub) txt(ctx, sub, 62 + sa.l + mbX(), 41 + sa.t, 12, '#ffd98a', 'left', 700, W2 - 230);
 }
 function back() { if (scene === 'play') { scene = mode === 'chal' ? 'levels' : 'title'; W = null; return true; } if (scene !== 'title') { scene = 'title'; return true; } return undefined; }
 function swatch(ctx, x, y, r, t) {
@@ -187,10 +187,10 @@ function playScreen(ctx, W2, H, dt) {
   } else {
     const lw = sideW(), lx = sa.l + 6, ly = 8 + sa.t, lh = H - ly - 8 - sa.b;
     ctx.fillStyle = 'rgba(12,10,26,.82)'; rr(ctx, lx, ly, lw, lh, 18); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.06)'; ctx.lineWidth = 1; ctx.stroke();
-    if (S.button('back', lx + 8, ly + 8, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) back();
+    if (S.button('back', lx + 8, ly + 8 + mbX(), 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) back();
     if (mode === 'chal') { const st = won ? won.st : starsFor(); for (let k = 0; k < 3; k++) star(ctx, lx + 70 + k * 22, ly + 30, 8, k < st ? '#ffd166' : 'rgba(255,255,255,.18)'); }
     const tx = lx + (Hub.isTouch ? 20 : 12), tw = lw - (Hub.isTouch ? 32 : 24); // chừa mép trái cho nút nổi của cổng game trên máy cảm ứng
-    let ty = ly + 66; ty += wrap(ctx, title, tx, ty, 15, '#fff', tw, 1.25, 'left', 900);
+    let ty = ly + 66 + mbX(); ty += wrap(ctx, title, tx, ty, 15, '#fff', tw, 1.25, 'left', 900);
     ty += 4; ty += wrap(ctx, sub, tx, ty, 12, '#ffd98a', tw, 1.3, 'left', 700);
     if (mode === 'chal' && ty + 60 < ly + lh - 70) { ty += 10; ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(tx, ty - 6, tw, 1); wrap(ctx, T(LEVELS[li].hvi, LEVELS[li].hen), tx, ty + 8, 12, 'rgba(232,222,255,.78)', tw, 1.35, 'left', 600); }
     const n = ctl.length, bsz = Math.min(48, (lw - 16 - (n - 1) * 6) / n), gx = lx + (lw - (n * bsz + (n - 1) * 6)) / 2;
@@ -321,3 +321,5 @@ Hub.onBack(() => back());
 Hub.on('restart', () => { if (scene === 'play' && mode === 'chal') startLevel(li); });
 if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS.length, cur: () => li, label: (i) => T('Màn ', 'Level ') + (i + 1) + ' · ' + T(LEVELS[i].vi, LEVELS[i].en) }, load: (c) => startLevel(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))), rankBy: 'time', dur: 300 });
 window.__t = { get scene() { return scene; }, get W() { return W; }, get won() { return won; }, P, startLevel, startSand, E, paint: (gx, gy, t) => { tool = t; paint(gx, gy); }, step: (n) => { for (let i = 0; i < n; i++) step(W); }, goalOk: () => goalOk(LEVELS[li].goal), setScene: (s) => (scene = s) };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

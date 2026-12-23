@@ -126,7 +126,7 @@ function playScreen(ctx, W, H) {
   const left = clamp(1 - inkUsed / L.ink, 0, 1);
   if (!land) {
     ctx.fillStyle = 'rgba(251,246,234,.92)'; ctx.fillRect(0, 0, W, top - 4); ctx.strokeStyle = 'rgba(36,53,110,.12)'; ctx.beginPath(); ctx.moveTo(0, top - 4); ctx.lineTo(W, top - 4); ctx.stroke();
-    if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) { scene = 'levels'; }
+    if (S.button('back', 8 + sa.l + mbX(), 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) { scene = 'levels'; }
     txt(ctx, (li + 1) + '. ' + T(L.vi, L.en), 62 + sa.l, 20 + sa.t, 16, '#24356e', 'left', 900, W - 200);
     const iw = Math.min(180, W - 210), ix = 62 + sa.l, iy = 34 + sa.t;
     rr(ctx, ix, iy, iw, 10, 5); ctx.fillStyle = 'rgba(36,53,110,.12)'; ctx.fill(); rr(ctx, ix, iy, iw * left, 10, 5); ctx.fillStyle = left > 0.25 ? '#3b56b0' : '#e6464f'; ctx.fill(); txt(ctx, T('Mực', 'Ink'), ix + iw + 8, iy + 5, 11, '#5b5670', 'left', 800);
@@ -182,7 +182,7 @@ function titleScreen(ctx, W, H) {
 }
 function levelsScreen(ctx, W, H) {
   paper(ctx, W, H); const sa = Hub.safe;
-  if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) scene = 'title';
+  if (S.button('back', 8 + sa.l + mbX(), 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) scene = 'title';
   txt(ctx, T('Chọn màn', 'Levels'), W / 2, 28 + sa.t, 20, '#24356e', 'center', 900);
   txt(ctx, '★ ' + sumStars() + '/' + LEVELS.length * 3, W - 16 - sa.r, 28 + sa.t, 15, '#c98a00', 'right', 900);
   const tw = Math.min(130, (W - 30) / 3);
@@ -198,7 +198,7 @@ function levelsScreen(ctx, W, H) {
 }
 function ballsScreen(ctx, W, H) {
   paper(ctx, W, H); const sa = Hub.safe;
-  if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) scene = 'title';
+  if (S.button('back', 8 + sa.l + mbX(), 6 + sa.t, 44, 44, pill('', { color: '#24356e', icon: IC.back, r: 22 }))) scene = 'title';
   txt(ctx, T('Bộ sưu tập bi', 'Marble collection'), W / 2, 28 + sa.t, 20, '#24356e', 'center', 900);
   const cols = 3, cw = Math.min(120, (W - 40) / cols - 10); const tot = sumStars();
   BALLS.forEach((b, i) => { const x = W / 2 - (cols * (cw + 10) - 10) / 2 + (i % cols) * (cw + 10), y = 80 + sa.t + Math.floor(i / cols) * (cw + 46); const open = tot >= b.need;
@@ -231,3 +231,5 @@ Hub.onBack(() => { if (scene === 'play') { scene = 'levels'; return true; } if (
 Hub.on('restart', () => { if (scene === 'play') load(li); });
 if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS.length, cur: () => li, label: (i) => T('Màn ', 'Level ') + (i + 1) }, load: (c) => load(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))), rankBy: 'time', dur: 300 });
 window.__t = { get scene() { return scene; }, get won() { return won; }, get balls() { return balls; }, load, release, setLines: (ls) => { lines = ls.map((l) => l.map((p) => [...p])); inkUsed = lines.reduce((a, l) => a + polyLen(l), 0); }, LEVELS, P, setScene: (s) => (scene = s) };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

@@ -128,7 +128,7 @@ function playScreen(ctx, W, H, dt) {
   drawWash(ctx, w, A, G.sprayP && !w.done ? G.sprayP : null, tl, scan > 0);
   // HUD
   ctx.fillStyle = 'rgba(10,40,60,.78)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22, flat: true }))) back();
   txt(ctx, nm(w.O) + (G.relax ? T(' · thư giãn', ' · relax') : ' · #' + (G.j + 1)), 62 + sa.l, 18 + sa.t, 15, '#fff', 'left', 900, W * 0.5);
   const pw = Math.min(220, W * 0.4); rr(ctx, 62 + sa.l, 32 + sa.t, pw, 10, 5); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); rr(ctx, 62 + sa.l, 32 + sa.t, pw * w.prog.all, 10, 5); ctx.fillStyle = '#7be0ff'; ctx.fill(); txt(ctx, Math.floor(w.prog.all * 100) + '%', 70 + sa.l + pw, 37 + sa.t, 12, '#bfefff', 'left', 900);
   if (!G.relax) { const t = w.time, st = t <= G.par.p3 ? 3 : t <= G.par.p2 ? 2 : 1; txt(ctx, fmtT(t), W - 14 - sa.r, 18 + sa.t, 17, '#fff', 'right', 900); for (let k = 0; k < 3; k++) star(ctx, W - 64 - sa.r + k * 20, 38 + sa.t, 7, k < st ? '#ffd166' : 'rgba(255,255,255,.2)'); }
@@ -177,7 +177,7 @@ function duelScreen(ctx, W, H, dt) {
     const col = i ? '#ff6fb5' : '#4d9fd6', bx = A.ox, by = A.oy - 24; rr(ctx, bx, by, 400 * A.sc, 14, 7); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fill(); rr(ctx, bx, by, 400 * A.sc * w.prog.all, 14, 7); ctx.fillStyle = col; ctx.fill(); txt(ctx, (i ? T('Người 2', 'Player 2') : T('Người 1', 'Player 1')) + ' · ' + Math.floor(w.prog.all * 100) + '%', bx + 6, by - 10, 13, col, 'left', 900);
     ctx.restore(); }
   if (W > H) { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(W / 2 - 1, 60, 2, H - 60); } else { ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(0, H / 2 + sa.t / 2 + 6, W, 2); }
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22 }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22 }))) back();
   if (duel.cd > 0) txt(ctx, String(Math.ceil(duel.cd)), W / 2, H / 2, 90, '#ffffff', 'center', 900);
   if (duel.win >= 0) { ctx.fillStyle = 'rgba(0,20,40,.5)'; ctx.fillRect(0, 0, W, H); S.fit(320, 200, (c, w, h) => { rr(c, 0, 0, w, h, 24); c.fillStyle = '#f4fbff'; c.fill(); txt(c, (duel.win ? T('Người 2', 'Player 2') : T('Người 1', 'Player 1')) + T(' thắng!', ' wins!'), w / 2, 50, 26, duel.win ? '#c0306a' : '#1a6a9a', 'center', 900); txt(c, fmtT(duel.t), w / 2, 86, 15, '#3a7a9a', 'center', 800);
     const bw = (w - 44) / 2; if (S.button('dAgain', 16, h - 66, bw, 48, pill(T('Đấu lại', 'Rematch'), { color: '#4d9fd6', icon: IC.redo, size: 14 }))) startDuel(); if (S.button('dExit', 28 + bw, h - 66, bw, 48, pill(T('Thoát', 'Exit'), { color: '#888', size: 14 }))) back(); }); }
@@ -195,7 +195,7 @@ function duelUpdate(dt) {
 function thumb(c, k, x, y, w, h) { const a = objArt(k).art, s = Math.min(w / 400, h / 300); c.drawImage(a, x + (w - 400 * s) / 2, y + (h - 300 * s) / 2, 400 * s, 300 * s); }
 function jobsScreen(ctx, W, H) {
   bgYard(ctx, W, H); const sa = Hub.safe; ctx.fillStyle = 'rgba(10,40,60,.78)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22, flat: true }))) back();
   txt(ctx, relax ? T('Rửa thư giãn', 'Relax wash') : T('Việc hôm nay', 'Jobs'), 62 + sa.l, 26 + sa.t, 17, '#fff', 'left', 900); coin(ctx, W - 110 - sa.r, 26 + sa.t, 10); txt(ctx, fmt(P.coins) + ' · ★' + totalStars(), W - 96 - sa.r, 27 + sa.t, 14, '#ffd166', 'left', 900);
   const land = W > H, cols = land ? 5 : 2, rows = land ? 2 : 5, per = cols * rows, pages = Math.ceil(JOBS.length / per); page = clamp(page, 0, pages - 1);
   const top = 62 + sa.t, bot = 70 + sa.b, gw = Math.min(W - sa.l - sa.r - 20, land ? 980 : 520), cw = gw / cols, chh = Math.min((H - top - bot) / rows, land ? 220 : 150), gx = W / 2 - gw / 2;
@@ -282,7 +282,7 @@ function netScreen(ctx, W, H) {
   const bar = (y, k, col, lab) => { rr(ctx, bx, y, bw, 12, 6); ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fill(); rr(ctx, bx, y, Math.max(12, bw * k), 12, 6); ctx.fillStyle = col; ctx.fill(); txt(ctx, lab + ' · ' + Math.floor(k * 100) + '%', bx + 4, y - 7, 12, col, 'left', 900, bw); };
   bar(20 + sa.t, w.prog.all, '#1a8ac0', T('Bạn', 'You'));
   bar(46 + sa.t, s ? s.p : 0, '#d0408a', NET.foeName);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22 }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#0e3a52', icon: IC.back, r: 22 }))) back();
   if (duel.cd > 0) txt(ctx, String(Math.ceil(duel.cd)), W / 2, H / 2, 90, '#ffffff', 'center', 900);
   else if (duel.fin && !R0) txt(ctx, T('Sạch bong! Chờ kết quả…', 'Spotless! Waiting…'), W / 2, H / 2, 24, '#0e5a7a', 'center', 900);
   if (R0) { ctx.fillStyle = 'rgba(0,20,40,.5)'; ctx.fillRect(0, 0, W, H); S.fit(320, 210, (c, ww, hh) => { rr(c, 0, 0, ww, hh, 24); c.fillStyle = '#f4fbff'; c.fill();
@@ -292,3 +292,5 @@ function netScreen(ctx, W, H) {
     const b2 = (ww - 44) / 2; if (S.button('dAgain', 16, hh - 66, b2, 48, pill(NET.active ? T('Đấu lại', 'Rematch') : T('Phòng mới', 'New room'), { color: '#4d9fd6', icon: IC.redo, size: 14 }))) netAgain(); if (S.button('dExit', 28 + b2, hh - 66, b2, 48, pill(NET.active ? T('Rời phòng', 'Leave') : T('Thoát', 'Exit'), { color: '#888', size: 14 }))) back(); }); }
 }
 window.__t = { get scene() { return scene; }, get G() { return G; }, get duel() { return duel; }, net: NET, netAgain, cleanDuel: () => { const w = duel.w[0]; for (let i = 0; i < w.mask.length; i++) w.D.amt[i] = 0; w.dirty = true; duel.sp[0] = { x: 200, y: 150 }; }, P, startJob, startDuel, setScene: (s) => { scene = s; G = null; }, cleanAll: (k = 1) => { const w = G.w; for (let i = 0; i < w.mask.length; i++) if (Math.random() < k) w.D.amt[i] = 0; w.dirty = true; }, sprayAt: (x, y) => { G.sprayP = { x, y, gx: 0, gy: 0 }; }, stop: () => { G.sprayP = null; }, finishJob, setShop: (v) => (shop = v) };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

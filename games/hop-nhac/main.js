@@ -157,8 +157,8 @@ function grid(ctx, g, G, opt = {}) {
 }
 function hud(ctx, W, title, sub) {
   const sa = Hub.safe; ctx.fillStyle = 'rgba(20,8,28,.7)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#4a2140', icon: IC.back, r: 22, flat: true }))) back();
-  txt(ctx, title, 62 + sa.l, 19 + sa.t, 16, '#ffe9c4', 'left', 900, W - 190); if (sub) txt(ctx, sub, 62 + sa.l, 38 + sa.t, 12, '#d9b3d0', 'left', 700, W - 190);
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#4a2140', icon: IC.back, r: 22, flat: true }))) back();
+  txt(ctx, title, 62 + sa.l + mbX(), 19 + sa.t, 16, '#ffe9c4', 'left', 900, W - 190); if (sub) txt(ctx, sub, 62 + sa.l + mbX(), 38 + sa.t, 12, '#d9b3d0', 'left', 700, W - 190);
 }
 function ctrlBtn(id, x, y, w, h, icon, label, color, on) {
   return S.button(id, x, y, w, h, (c, X, Y, ww, hh, st) => {
@@ -315,3 +315,5 @@ Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
 Hub.on('restart', () => { if (scene === 'play' && L) startLevel(L.a, L.i); });
 if (Hub.race) Hub.race.adapt({ levels: { count: () => ALBUMS.length * PER, cur: () => (L ? L.a * PER + L.i : 0), label: (i) => T(ALBUMS[Math.floor(i / PER)].vi, ALBUMS[Math.floor(i / PER)].en) + ' · ' + (i % PER + 1) + '/' + PER }, load: (c) => { const i = Math.max(0, Math.min(ALBUMS.length * PER - 1, c.lv | 0)); startLevel(Math.floor(i / PER), i % PER); }, rankBy: 'time', dur: 300 });
 window.__t = { get scene() { return scene; }, get L() { return L; }, get mine() { return mine; }, get solved() { return solved; }, P, startLevel, doCheck, doHint, solve: () => { for (let c = 0; c < L.cols; c++) mine[c] = L.g[c].slice(); }, setScene: (s) => { scene = s; }, setComp: (g) => { comp = g; }, level, play: () => play, showResult };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

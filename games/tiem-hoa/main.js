@@ -133,9 +133,9 @@ function playScreen(ctx, W, H) {
   bins(ctx, l);
   // HUD
   ctx.fillStyle = 'rgba(120,50,80,.88)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#fff', ink: '#7a3a5a', icon: IC.back, r: 22, flat: true }))) { scene = 'title'; }
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#fff', ink: '#7a3a5a', icon: IC.back, r: 22, flat: true }))) { scene = 'title'; }
   const lab = mode === 'day' ? T('Ngày ', 'Day ') + day : T('Vô tận', 'Endless') + ' · ' + T('mất khách ', 'lost ') + lost + '/3';
-  txt(ctx, lab, 60 + sa.l, 18 + sa.t, 15, '#fff', 'left', 900);
+  txt(ctx, lab, 60 + sa.l + mbX(), 18 + sa.t, 15, '#fff', 'left', 900);
   if (mode === 'day') { const k = clamp(1 - time / dur, 0, 1), tw = Math.min(200, W * 0.32); rr(ctx, 60 + sa.l, 32 + sa.t, tw, 9, 5); ctx.fillStyle = 'rgba(255,255,255,.2)'; ctx.fill(); rr(ctx, 60 + sa.l, 32 + sa.t, tw * k, 9, 5); ctx.fillStyle = k > 0.2 ? '#ffd166' : '#ff6b7d'; ctx.fill(); }
   else txt(ctx, T('Đã phục vụ ', 'Served ') + served, 60 + sa.l, 37 + sa.t, 12, '#ffe0ec', 'left', 700);
   coin(ctx, W - 130 - sa.r, 26 + sa.t, 10); txt(ctx, got + (mode === 'day' ? ' / ' + goal : ''), W - 114 - sa.r, 27 + sa.t, 16, got >= goal || mode !== 'day' ? '#ffd166' : '#fff', 'left', 900);
@@ -189,7 +189,7 @@ function titleScreen(ctx, W, H) {
 }
 function daysScreen(ctx, W, H) {
   shopBg(ctx, W, H); const sa = Hub.safe;
-  if (S.button('back', 8 + sa.l, 6 + sa.t, 44, 44, pill('', { color: '#c0306a', icon: IC.back, r: 22 }))) scene = 'title';
+  if (S.button('back', 8 + sa.l + mbX(), 6 + sa.t, 44, 44, pill('', { color: '#c0306a', icon: IC.back, r: 22 }))) scene = 'title';
   txt(ctx, T('Chọn ngày', 'Pick a day'), W / 2, 28 + sa.t, 20, '#7a3a5a', 'center', 900);
   const cols = W > 600 ? 6 : 5, cw = Math.min(80, (W - 30) / cols - 8);
   for (let i = 0; i < DAYS; i++) { const x = W / 2 - (cols * (cw + 8) - 8) / 2 + (i % cols) * (cw + 8), y = 66 + sa.t + Math.floor(i / cols) * (cw + 8); const open = i + 1 <= P.day;
@@ -212,3 +212,5 @@ Hub.onBack(() => { if (scene !== 'title') { scene = 'title'; return true; } });
 Hub.on('restart', () => { if (scene === 'play') startDay(mode, day); });
 if (Hub.race) Hub.race.adapt({ levels: { count: () => DAYS, cur: () => Math.max(0, (mode === 'day' ? day : P.day) - 1), label: (i) => T('Ngày ', 'Day ') + (i + 1) }, load: (c) => startDay('day', Math.max(1, Math.min(DAYS, (c.lv | 0) + 1))), score: () => got, fmt: (v) => v + T(' xu', ' coins'), dur: 180 });
 window.__t = { get scene() { return scene; }, get cust() { return cust; }, get cur() { return cur; }, get sum() { return sum; }, P, startDay, spawn, addStem, setWrap, setRibbon, deliver, endDay, setTime: (v) => (time = v), setScene: (s) => (scene = s) };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

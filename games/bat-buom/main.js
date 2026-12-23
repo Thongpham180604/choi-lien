@@ -148,7 +148,7 @@ function tripScreen(ctx, W, H) {
   nets.forEach((N) => drawNet(ctx, N));
   // HUD
   ctx.fillStyle = meadow === 3 ? 'rgba(10,20,50,.7)' : 'rgba(30,80,40,.62)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a5a3a', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a5a3a', icon: IC.back, r: 22, flat: true }))) back();
   const lim = duel ? DUEL : TRIP, left = Math.max(0, lim - time);
   if (online) { txt(ctx, NET.realName(0) + ' ' + pts[0], 62 + sa.l, 26 + sa.t, 18, '#ffb3d6', 'left', 900, W * 0.36 - 62); txt(ctx, pts[1] + ' ' + NET.realName(1), W - 14 - sa.r, 26 + sa.t, 18, '#9ad0ff', 'right', 900, W * 0.36 - 14); txt(ctx, Math.ceil(left) + 's', W / 2, 26 + sa.t, 18, '#fff', 'center', 900); }
   else if (duel) { txt(ctx, T('Hồng ', 'Pink ') + pts[0], 62 + sa.l, 26 + sa.t, 18, '#ffb3d6', 'left', 900); txt(ctx, pts[1] + T(' Lam', ' Blue'), W - 14 - sa.r, 26 + sa.t, 18, '#9ad0ff', 'right', 900); txt(ctx, Math.ceil(left) + 's', W / 2, 26 + sa.t, 18, '#fff', 'center', 900); }
@@ -175,7 +175,7 @@ function sumPanel(ctx, W, H) {
 function bookScreen(ctx, W, H) {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f6eed8'); g.addColorStop(1, '#e8dcb8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); const sa = Hub.safe;
   ctx.strokeStyle = 'rgba(120,90,40,.12)'; for (let y = 70; y < H; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#8a6a3a', icon: IC.back, r: 22 }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#8a6a3a', icon: IC.back, r: 22 }))) back();
   txt(ctx, T('Sổ tay bươm bướm', 'Butterfly journal') + ' · ' + seenN() + '/' + SPECIES.length, 62 + sa.l, 26 + sa.t, 17, '#5a3a1a', 'left', 900, W - 80);
   const tw = Math.min(140, (W - 24) / 4 - 6); MEADOWS.forEach((M, m) => { const x = W / 2 - (tw + 6) * 2 + m * (tw + 6) + 3, open = seenN() >= M.need; if (S.button('jt' + m, x, 56 + sa.t, tw, 40, pill(open ? nm(M) : '🔒 ' + M.need, { color: jpage === m ? '#8a6a3a' : '#c8b088', size: 11 }))) jpage = m; });
   const list = SPECIES.map((s, i) => [s, i]).filter(([s]) => s.m === jpage), land = W > H, cols = land ? 4 : 2, gw = Math.min(W - 24, land ? 900 : 480), cw = gw / cols, top = 104 + sa.t, chh = Math.min(170, (H - top - sa.b - 10) / Math.ceil(list.length / cols)), gx = W / 2 - gw / 2;
@@ -272,3 +272,5 @@ function netGuest(dt) {
   } else for (const b of bugs) if (b.st === 'caught') b.ct += dt;
 }
 window.__t = { NET, get scene() { return scene; }, get bugs() { return bugs; }, get nets() { return nets; }, get pts() { return pts; }, P, startTrip, endTrip, swoop, setScene: (s) => (scene = s), setTime: (t) => (time = t), spawn: (i, x, y) => { spawnBug(true); const b = bugs[bugs.length - 1]; if (i !== undefined) b.i = i; if (x !== undefined) { b.x = x; b.y = y; } return b; }, seeAll: () => { SPECIES.forEach((s, i) => (P.seen[i] = 1 + (i % 4))); } };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

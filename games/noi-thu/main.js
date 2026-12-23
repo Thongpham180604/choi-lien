@@ -259,8 +259,8 @@ function drawHud() {
   const low = (duo ? S.turnT < 3 : timed() && S.time < Math.min(15, S.maxT * 0.15)) && S.state === 'play';
   if (top) {
     const h = R.h, cy = R.y + h / 2;
-    fitTxt(title(), R.x + 6, cy - 3, clamp(h * 0.36, 14, 20), Math.max(60, R.w * 0.55), '#4b3a99', 'left', 900);
-    fitTxt(sub(), R.x + 6, cy + h * 0.32, clamp(h * 0.24, 10, 14), Math.max(60, R.w * 0.55), '#6d6590', 'left', 700);
+    fitTxt(title(), R.x + 6 + mbX(), cy - 3, clamp(h * 0.36, 14, 20), Math.max(60, R.w * 0.55), '#4b3a99', 'left', 900);
+    fitTxt(sub(), R.x + 6 + mbX(), cy + h * 0.32, clamp(h * 0.24, 10, 14), Math.max(60, R.w * 0.55), '#6d6590', 'left', 700);
     if (duo) duoScore(R.x + R.w * 0.72, cy, clamp(h * 0.42, 16, 26), R.w * 0.5);
     else { const sx = R.x + R.w * 0.72, ss = clamp(h * 0.55, 18, 32); fitTxt(String(S.score), sx, cy + ss * 0.36, ss, R.w * 0.3, '#2b2148', 'center', 900);
       if (S.combo > 1 && S.comboT > 0) { ctx.font = '900 ' + ss + 'px ' + FONT; const a = clamp(S.comboT / S.spec.combo, 0, 1), cw = 44, chh = 20, x0 = Math.min(sx + ctx.measureText(String(S.score)).width / 2 + 6, R.x + R.w - cw), y0 = cy - chh / 2, sx2 = x0 + cw / 2; ctx.fillStyle = '#ffe2c2'; ctx.beginPath(); ctx.roundRect(x0, y0, cw, chh, 10); ctx.fill(); ctx.fillStyle = '#f29c3c'; ctx.beginPath(); ctx.roundRect(x0, y0 + chh - 4, cw * a, 4, 2); ctx.fill(); txt('×' + S.combo, sx2, y0 + 14, 12, '#c4621c', 'center', 900); } }
@@ -606,3 +606,5 @@ window.__t = { net: NET,
   begin: (m, lv = 0, d) => { if (d) S.diff = d; begin(m, lv); S.intro = 0; }, pick: (a, b) => { pick(a); if (b) pick(b); }, anyPair: () => L.anyPair(S.g), menu: (v) => showMenu(v), hint: useHint, mix: useMix,
   setTime: (t) => { S.time = t; }, render: () => render(), update: (dt) => update(dt), solveStep: () => { const p = L.anyPair(S.g); if (p) { S.intro = 0; pick(p[0]); pick(p[1]); } return !!p; }, prog: () => prog
 };
+// [w28] nút ☰ của Hub ở góc trên trái: chừa chỗ cho tên chế độ ở thanh trên
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' && LY.hudR.x < 50 ? 46 : 0; }

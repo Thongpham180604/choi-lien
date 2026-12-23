@@ -282,7 +282,7 @@ function hud(ctx, W, H) {
   // đếm ngược
   const st = songTime(); if (st < 0) { const n = Math.ceil(-st); const k = -st % 1; ctx.save(); ctx.globalAlpha = clamp(k * 2, 0, 1); txt(ctx, n > 2 ? T('Sẵn sàng…', 'Ready…') : String(n), W / 2, cur.players.length > 1 ? H / 2 : cur.players[0].cy, 40 + 20 * k, '#fff', 'center', 900); ctx.restore(); }
   // nút quay lại
-  if (S.button('quit', 10 + sa.l, 8 + sa.t, 40, 40, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 20, flat: true }))) { goMenu(); }
+  if (S.button('quit', 10 + sa.l + mbX(), 8 + sa.t, 40, 40, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 20, flat: true }))) { goMenu(); }
 }
 
 // ---------------- màn hình ----------------
@@ -309,15 +309,17 @@ function titleScreen(ctx, W, H, t) {
   const sw = Math.min(bw, 300), seg = sw / 3;
   for (let i = 0; i < 3; i++) if (S.button('d' + i, bx + i * seg + 2, y, seg - 4, 38, pill(T(...DIFF[i]), { color: P.diff === i ? '#ffd166' : '#3b2f63', ink: P.diff === i ? '#3a2200' : '#fff', size: 15 }))) { P.diff = i; P.$save(); }
   if (S.button('skins', W - 58 - sa.r, 10 + sa.t, 46, 46, pill('', { color: '#3b2f63', icon: (c, x, yy, s) => drumIcon(c, x, yy, s), r: 23 }))) scene = 'skins';
-  if (S.button('set', 12 + sa.l, 10 + sa.t, 46, 46, pill('', { color: '#3b2f63', icon: (c, x, yy, s, k) => gearIcon(c, x, yy, s, k), r: 23 }))) scene = 'settings';
+  if (S.button('set', 12 + sa.l + mbX(), 10 + sa.t, 46, 46, pill('', { color: '#3b2f63', icon: (c, x, yy, s, k) => gearIcon(c, x, yy, s, k), r: 23 }))) scene = 'settings';
   txt(ctx, '★ ' + totalStars(), W / 2, 30 + sa.t, 16, '#ffe066', 'center', 900);
 }
 function drumIcon(ctx, x, y, s) { ctx.fillStyle = '#c8402a'; ctx.beginPath(); ctx.arc(x, y, s * 1.1, 0, 7); ctx.fill(); ctx.fillStyle = '#f3dfb8'; ctx.beginPath(); ctx.arc(x, y, s * 0.8, 0, 7); ctx.fill(); }
 function gearIcon(ctx, x, y, s, c) { ctx.strokeStyle = c; ctx.lineWidth = s * 0.3; ctx.beginPath(); ctx.arc(x, y, s * 0.5, 0, 7); ctx.stroke(); for (let i = 0; i < 8; i++) { const a = i * 0.785; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * s * 0.7, y + Math.sin(a) * s * 0.7); ctx.lineTo(x + Math.cos(a) * s * 1.05, y + Math.sin(a) * s * 1.05); ctx.stroke(); } }
+// [w28] nút ☰ của Hub ở góc trên trái: dời các nút góc trái của game sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }
 function header(ctx, W, title) {
   const sa = Hub.safe; ctx.fillStyle = 'rgba(10,6,30,.5)'; ctx.fillRect(0, 0, W, 60 + sa.t);
   txt(ctx, title, W / 2, 32 + sa.t, 20, '#fff', 'center', 900, W - 140);
-  if (S.button('back', 10 + sa.l, 10 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) { scene = 'title'; }
+  if (S.button('back', 10 + sa.l + mbX(), 10 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a1840', icon: IC.back, r: 22, flat: true }))) { scene = 'title'; }
 }
 function songsScreen(ctx, W, H, t) {
   bg(ctx, W, H, t, fest); header(ctx, W, T('Mùa lễ hội', 'Festival season'));

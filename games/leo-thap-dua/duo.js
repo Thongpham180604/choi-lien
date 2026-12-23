@@ -861,6 +861,9 @@ export function run(G) {
   const back = document.createElement('button'); back.className = 'dm-back'; back.type = 'button'; back.setAttribute('aria-label', T('Về menu', 'Menu'));
   back.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
   document.querySelector('.app').appendChild(back);
+  // [w28] chỉ một lối vào menu: nút ☰ riêng (dm-back) ẩn đi, ☰ của Hub mở menu chung; "Bỏ trận, về menu" thành một mục trong đó (vẫn hỏi lại)
+  back.style.display = 'none';
+  H.menuItems = [{ vi: 'Bỏ trận, về menu', en: 'Quit to menu', icon: 'home', on: () => { if (phase !== 'menu') back.click(); } }];
   back.addEventListener('click', () => {
     if (phase === 'menu') return; held = true;
     const d = document.createElement('div'); d.className = 'dm-confirm';

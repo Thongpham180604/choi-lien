@@ -569,5 +569,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* hàng nút chế độ trên cùng (khung chung main.app > .top): chừa chỗ cho ☰ – hàng ngang thì chừa bên cạnh, cột dọc (màn ngang thấp, .side) thì chừa phía trên */
 html[data-hub-mb="tl"] main.app > .top { padding-left: 48px; }
 html[data-hub-mb="tr"] main.app > .top { padding-right: 48px; }
+html[data-hub-mb="tl"] main.app > :is(.seg:first-child, .fit-amb:first-child + .seg) { margin-left: 46px; max-width: calc(100% - 46px); }
+html[data-hub-mb="tr"] main.app > :is(.seg:first-child, .fit-amb:first-child + .seg) { margin-right: 46px; max-width: calc(100% - 46px); }
 @media (max-height: 520px) { html[data-hub-mb="tl"] main.app > .top { padding-left: 0; padding-top: 46px; } html[data-hub-mb="tr"] main.app > .top { padding-right: 0; } }
 html[data-hub-mb="tl"] main.app.side > .top { padding-left: 0; padding-top: 46px; }
+@media (min-height: 521px) { html[data-hub-mb="tl"] main.app > .hdr { padding-left: 48px; } }

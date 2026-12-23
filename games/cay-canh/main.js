@@ -99,7 +99,7 @@ function playScreen(ctx, W, H) {
   if (path && tool === 'cut' && path.length > 1) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); path.forEach((p, i) => (i ? ctx.lineTo(p.sx, p.sy) : ctx.moveTo(p.sx, p.sy))); ctx.stroke(); ctx.strokeStyle = 'rgba(200,60,60,.5)'; ctx.lineWidth = 1.5; ctx.stroke(); }
   // HUD
   ctx.fillStyle = 'rgba(40,70,40,.85)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a4a2a', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a4a2a', icon: IC.back, r: 22, flat: true }))) back();
   txt(ctx, freeMode ? T('Trồng tự do · ', 'Free grow · ') + nm(KINDS[tree.kind]) : '#' + (li + 1) + ' ' + nm(KINDS[L.kind]) + ' · ' + nm(SHAPES[L.shape]), 62 + sa.l, 18 + sa.t, 14, '#fff', 'left', 900, W - 140);
   txt(ctx, freeMode ? T('Mùa ', 'Season ') + (tree.season - 2) : (left > 0 ? T('Còn ', '') + left + T(' mùa', ' seasons left') : T('Tỉa lần cuối rồi hoàn thành', 'Final trim, then finish')), 62 + sa.l, 37 + sa.t, 12, '#d0f0c0', 'left', 700, W - 140);
   if (!freeMode) matchBar(ctx, W, V);
@@ -148,7 +148,7 @@ function thumb(key, t, si, w, h) {
 }
 function levelsScreen(ctx, W, H) {
   bg(ctx, W, H); const sa = Hub.safe; ctx.fillStyle = 'rgba(40,70,40,.85)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a4a2a', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a4a2a', icon: IC.back, r: 22, flat: true }))) back();
   txt(ctx, T('Chọn cây', 'Pick a tree') + ' · ★' + totalStars() + '/' + LEVELS.length * 3, 62 + sa.l, 26 + sa.t, 16, '#fff', 'left', 900);
   const land = W > H, cols = land ? 6 : 3, gw = Math.min(W - 20 - sa.l - sa.r, land ? 1000 : 520), cw = gw / cols, top = 60 + sa.t, chh = Math.min(cw * 1.25, (H - top - sa.b - 8) / Math.ceil(LEVELS.length / cols)), gx = W / 2 - gw / 2;
   LEVELS.forEach((L, i) => { const x = gx + (i % cols) * cw, y = top + Math.floor(i / cols) * chh, b = P.best[i], open = i === 0 || (P.best[i - 1] && P.best[i - 1].st) || b;
@@ -158,7 +158,7 @@ function levelsScreen(ctx, W, H) {
 }
 function gardenScreen(ctx, W, H) {
   bg(ctx, W, H); const sa = Hub.safe; ctx.fillStyle = 'rgba(40,70,40,.85)'; ctx.fillRect(0, 0, W, 52 + sa.t);
-  if (S.button('back', 8 + sa.l, 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a4a2a', icon: IC.back, r: 22, flat: true }))) back();
+  if (S.button('back', 8 + sa.l + mbX(), 4 + sa.t, 44, 44, pill('', { color: '#ffffff', ink: '#2a4a2a', icon: IC.back, r: 22, flat: true }))) back();
   txt(ctx, T('Vườn trưng bày', 'Display garden'), 62 + sa.l, 26 + sa.t, 16, '#fff', 'left', 900);
   const items = []; P.free.forEach((f, i) => items.push({ key: 'f' + i + JSON.stringify(f.tree.n.length) + f.pot, t: { tree: deserialize(f.tree), pot: f.pot }, label: T('Tự do', 'Free') + ' · ' + nm(KINDS[f.tree.k]) })); Object.keys(P.best).sort((a, b) => a - b).forEach((i) => { const b = P.best[i]; items.push({ key: 'b' + i + ':' + b.m, t: deserialize(b.tree), label: '#' + (+i + 1) + ' · ' + Math.round(b.m * 100) + '%' }); });
   // chậu
@@ -200,3 +200,5 @@ Hub.onBack(() => { if (scene !== 'title') { back(); return true; } });
 Hub.on('restart', () => { if (scene === 'play') { if (freeMode) startFree(freeKind); else startLevel(li); } });
 if (Hub.race) Hub.race.adapt({ levels: { count: () => LEVELS.length, cur: () => li, label: (i) => T('Màn ', 'Level ') + (i + 1) }, load: (c) => startLevel(Math.max(0, Math.min(LEVELS.length - 1, c.lv | 0))), fmt: (v) => Math.round(v * 100) + '%', dur: 300 });
 window.__t = { get scene() { return scene; }, get tree() { return tree; }, get res() { return res; }, P, startLevel, startFree, season, finish, setScene: (s) => (scene = s), cut: (ax, ay, bx, by) => cutAlong({ x: ax, y: ay }, { x: bx, y: by }), match: () => match(tree, LEVELS[li].shape), autoPrune: () => { const L = LEVELS[li]; const pos = layout(tree); for (const f of foliage(tree, pos)) if (tree.nodes[f.id].alive && !inShape(SHAPES[L.shape], f.x, f.y) && tree.nodes[f.id].d > 3) cutNode(tree, f.id); } };
+// [w28] nút ☰ của Hub ở góc trên trái: dời nút quay lại + tiêu đề của thanh trên cùng sang phải cho khỏi chồng
+function mbX() { return Hub.menuBtn && document.documentElement.getAttribute('data-hub-mb') === 'tl' ? 50 : 0; }

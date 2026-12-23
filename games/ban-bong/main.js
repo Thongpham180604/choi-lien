@@ -718,7 +718,7 @@ function drawHud(s) {
   const mb = btns.find((b) => b.id === 'menu');
   drawBtn(mb);
   ctx.fillStyle = '#fff'; ctx.font = '800 15px ' + FONT; ctx.textAlign = 'center';
-  if (o.wide) ctx.fillText('☰  ' + T('Chế độ & màn', 'Modes & levels'), mb.x + mb.w / 2, mb.y + mb.h / 2);
+  if (o.wide) ctx.fillText('☰  ' + T('Menu', 'Menu'), mb.x + mb.w / 2, mb.y + mb.h / 2);
   else { for (let i = -1; i <= 1; i++) { ctx.fillRect(mb.x + 13, mb.y + mb.h / 2 + i * 7 - 1.25, 20, 2.5); } }
   // bóng đặc biệt
   for (const b of btns) {
@@ -789,7 +789,7 @@ cv.addEventListener('pointerdown', (e) => {
   e.preventDefault(); ptrType = e.pointerType;
   const [x, y] = toLocal(e);
   const b = hitBtn(x, y);
-  if (b) { if (b.id === 'menu') openMenu(); else if (b.id === 'swap') swap(); else useBoost(b.id.slice(2)); return; }
+  if (b) { if (b.id === 'menu') Hub.menu(); else if (b.id === 'swap') swap(); else useBoost(b.id.slice(2)); return; }
   if (S.over || Hub.paused || menuOpen) return;
   if (fx.banner && fx.banner.t < fx.banner.life) { fx.banner.t = fx.banner.life; return; }
   aiming = true; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ }
@@ -825,7 +825,11 @@ Hub.input.onDir((d) => { if (d === 'up' && !menuOpen) fire(); });
 
 // ---------- Menu chế độ / chọn màn (DOM, nút to) ----------
 const menu = document.getElementById('menu');
+// [w28] bảng chế độ đang mở (che nút ☰ vẽ trên bàn): hiện ☰ của Hub; đang chơi: dùng nút ☰ trên bàn
+new MutationObserver(() => { Hub.menuBtn = !menu.hidden; }).observe(menu, { attributes: true, attributeFilter: ['hidden'] }); Hub.menuBtn = !menu.hidden;
 let menuView = 'home';
+// [w28] nút ☰ vẽ trên bàn chơi là lối vào menu chung của Hub (tạm dừng, cài đặt, thoát); "Chế độ & màn" là một mục trong đó (phím M vẫn mở thẳng)
+Hub.menuItems = [{ vi: 'Chế độ & màn', en: 'Modes & levels', icon: 'grid', on: () => openMenu() }];
 function openMenu(view = 'home', byKey = false) {
   menuOpen = true; aiming = false; keys.l = keys.r = 0; menuView = view; Hub.music.stop(); renderMenu(); menu.hidden = false;
   if (byKey) { const f = menu.querySelector('.primary') || menu.querySelector('.mode.cur'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 30); }

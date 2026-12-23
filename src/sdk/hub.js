@@ -288,6 +288,7 @@
       '<div class="hub-mg">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
       (racing() ? tile('raceleave', t('Rời cuộc đua', 'Leave race'), 'exit') : tile('restart', t('Chơi lại', 'Restart'), 'restart')) +
       tile('set', t('Cài đặt', 'Settings'), 'gear') + tile('help', t('Hướng dẫn', 'How to play'), 'help') +
+      (Hub.menuItems || []).map(function (m, i) { return m && m.on ? tile('x' + i, esc(t(m.vi || m.label || '', m.en)), m.icon || 'grid') : ''; }).join('') +
       (!racing() && raceOK() ? tile('race', t('Đua online', 'Race online'), 'globe', 'hub-race-b') : '') +
       (inFrame ? tile('fs', fsOn ? t('Thu nhỏ', 'Exit full screen') : t('Toàn màn hình', 'Full screen'), fsOn ? 'shrink' : 'expand') : '') + '</div>' +
       (inFrame ? '<div class="hub-row hub-row-x">' + btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit') + '</div>' : '') +
@@ -301,6 +302,7 @@
       else if (k === 'set') showOverlay(pauseCard('set'), true);
       else if (k === 'back') showOverlay(pauseCard(), true);
       else if (k === 'fs') post('fs');
+      else if (/^x\d+$/.test(k)) { var it = Hub.menuItems[+k.slice(1)]; resume(); try { it.on(); } catch (er) { reportError(er); } }
       else if (k === 'race') race.open();
       else if (k === 'raceleave') race.leave();
     });
@@ -1244,6 +1246,7 @@
     // [w28] nút ☰: Hub.menuBtn = false (game tự có nút gọi Hub.menu()), Hub.menuPos = 'tl'|'tr'|'bl'|'br'|{ corner, x, y }; sự kiện 'menubtn', 'menu'
     get menuBtn() { return mbOn; }, set menuBtn(v) { mbOn = v !== false; mbRender(); },
     get menuPos() { return mbPos; }, set menuPos(v) { mbPos = v || 'tl'; mbRender(); },
+    menuItems: [], // [w28] mục riêng của game trong thẻ menu: [{ vi, en, icon: 'grid'|'home'|'trophy'|…, on() }] (bấm → tiếp tục rồi gọi on)
     get paused() { return paused; }, get over() { return gameIsOver; },
     loop: function (u, r, hz) { Hub._looping = true; return loop(u, r, hz); },
     fitCanvas: fitCanvas, sound: sound, music: music, vibrate: vibrate,
