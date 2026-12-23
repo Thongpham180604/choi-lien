@@ -297,3 +297,45 @@ html.phl .res > .row { display: flex; flex-wrap: nowrap; gap: 6px; }
 html.phl .res > .row .btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 8px; font-size: 12px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html.phl .res > .row .btn.primary { flex: 1.3 1 0; }
 html.phl .res > .row .btn .gl { display: none; }
+
+/* ======================= đợt 29: điện thoại ======================= */
+/* Trang bị: hai cột cuộn RIÊNG (bảng nhân vật trái · danh sách phải), tiêu đề cố định → không còn phần nào bị cắt ở mép, không cuộn cả màn */
+html.phl .ui:has(> .scr > .lo) { overflow: hidden; padding-bottom: 0; }
+html.phl .scr:has(> .lo) { height: 100%; display: flex; flex-direction: column; }
+html.phl .scr:has(> .lo) > .hd { flex: none; position: static; margin: 0 -4px; }
+html.phl .scr > .lo { flex: 1; min-height: 0; display: grid; grid-template-columns: clamp(176px, 27cqw, 230px) minmax(0, 1fr); gap: 0 12px; align-items: stretch; }
+html.phl .lo > .pv { position: static; top: auto; max-height: none; height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding: 8px 8px max(10px, var(--sa-b)); }
+html.phl .lo > .lom { min-height: 0; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 0 2px max(16px, var(--sa-b)); }
+html.phl .lo > .lom::-webkit-scrollbar { display: none; }
+html.phl .lom > .tabs { position: sticky; top: 0; z-index: 3; background: #0b0a09; margin-bottom: 8px; }
+html.phl .lo .chips.scroll { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+html.phl .lo .pvc canvas, html.phl .lo .pv .pvc canvas { width: 100%; max-width: none; height: clamp(110px, 34cqh, 150px); }
+html.phl .lo .pvn b { font-size: 16px; }
+html.phl .lo .pvw { padding: 6px; gap: 8px; } html.phl .lo .pvw img { width: 48px; height: 24px; } html.phl .lo .pvw b { font-size: 14px; }
+html.phl .lo .sb { grid-template-columns: 40px minmax(0, 1fr) 30px; font-size: 13px; gap: 6px; }
+html.phl .lo .pvrow { gap: 3px; } html.phl .lo .pvl { width: 100%; font-size: 12px; }
+html.phl .lo .pvrow .mini { width: 34px; height: 34px; margin: 0; }
+html.phl .lo .pvgs { display: block; font-size: 13px; }
+/* thẻ: chữ to, rõ trên điện thoại */
+html.phl .card.c2 { padding: 10px 10px 12px; gap: 8px 10px; }
+html.phl .card.c2 > .cv { width: 84px; height: 54px; } html.phl .card.c2 > .cv .th { width: 80px; height: 40px; }
+html.phl .card.c2 > .ch b { font-size: 16px; }
+html.phl .card.c2 .dsc { font-size: 13.5px; line-height: 1.42; }
+html.phl .card.c2 .rt { font-size: 11px; letter-spacing: .12em; }
+html.phl .card.c2 em { font-size: 12px; }
+html.phl .mb > i { font-size: 13px; grid-template-columns: 4.2em minmax(0, 1fr) auto; }
+html.phl .ast i { font-size: 13px; }
+html.phl .lom .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 8px; }
+/* tìm kiếm + sắp xếp + "Đã có" trên một hàng */
+html.phl .lom .tools { flex-wrap: nowrap; } html.phl .lom .tools .srch { flex: 1 1 auto; min-width: 0; } html.phl .lom .tools .sel { flex: 0 1 150px; min-width: 0; } html.phl .lom .tools .chip.tog { padding: 0 12px; }
+/* bảng chi tiết (Phụ lục): cuộn trong bảng, không tràn mép */
+html.phl .sheet { max-height: calc(100cqh - 12px); }
+html.phl .totop { width: 54px; height: 54px; }
+html.phl .lom .chips.filt { margin-bottom: 8px; } html.phl .lom .chip { min-height: 42px; padding-top: 4px; padding-bottom: 4px; }
+html.phl .lom .tools { margin-bottom: 8px; }
+html.phl .lo .pvc canvas, html.phl .lo .pv .pvc canvas { height: clamp(100px, 30cqh, 140px); }
+html.phl .lo .pv { gap: 6px; } html.phl .lo .pvinfo { gap: 6px; } html.phl .lo .pvn small { display: none; }
+/* tiêu đề màn phụ nền đặc + nằm trên mọi lớp ảnh trong màn (trước: chữ cảnh Chiến dịch lộ qua tiêu đề) */
+html.phl .hd { z-index: 8; background: linear-gradient(180deg, #0b0a09 0, #0b0a09 calc(100% - 8px), rgba(11,10,9,0)); }
+/* trang chủ: tên chế độ 2 dòng chữ in hoa có dấu – đủ khoảng dòng để dấu không bị cắt ("THÁP THIÊN TẦNG") */
+html.phl .scr.home .mode:not(.hero) b { line-height: 1.28; padding-top: 1px; }

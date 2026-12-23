@@ -429,3 +429,84 @@ html:not(.phl) .res .row .btn.primary { min-width: 168px; }
 /* kết quả: hàng nút luôn trong tầm (dính đáy khung cuộn) – màn hình thấp/điện thoại không phải cuộn mới thấy "Trận tiếp" */
 .res > .row { position: sticky; bottom: 0; z-index: 4; margin-left: -12px; margin-right: -12px; padding: 12px 12px 6px; background: linear-gradient(180deg, rgba(14,12,10,0), rgba(14,12,10,.97) 34%); }
 .scr.home .mode.onl.half { grid-column: auto; }
+
+/* ======================= đợt 29: menu cao cấp + mượt ======================= */
+/* màn phụ che gần kín đấu trường phía sau → ẩn hẳn khung vẽ trận mẫu (trước: vẫn ghép hình mỗi khung dưới lớp menu cuộn → giật khi cuộn) */
+.app:has(> .ui:not([hidden]):not([data-scr="home"]):not([data-scr="dlg"]):not([data-scr="result"])) > .stage { visibility: hidden; }
+.ui:not([data-scr="home"]):not([data-scr="dlg"]):not([data-scr="result"]):not([data-scr="shop"]) {
+  background: radial-gradient(120% 70% at 50% -10%, #241d17 0%, rgba(20,17,14,0) 60%), radial-gradient(80% 60% at 100% 100%, rgba(80,30,20,.16), transparent 70%), #0b0a09; }
+/* thanh tiêu đề màn phụ: nền đặc (không còn chữ thẻ mờ lộ qua phía sau như bị cắt) */
+.hd { background: linear-gradient(180deg, #0b0a09 0, #0b0a09 calc(100% - 10px), rgba(11,10,9,0)); }
+
+/* ---------- thẻ món đồ (vũ khí / chiêu / giáp): ảnh + độ hiếm + tên ở hàng đầu, mô tả & thanh chỉ số rộng hết thẻ ---------- */
+.card.c2 { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "cv ch" "cd cd"; align-items: center; gap: 8px 12px; padding: 10px 12px 12px; min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--rc) 34%, rgba(236,230,218,.08));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 13%, transparent) 0%, transparent 46%), linear-gradient(180deg, rgba(255,250,240,.035), rgba(255,250,240,.012)); }
+.card.c2::before { width: auto; height: 2px; left: 0; right: 0; top: 0; bottom: auto; opacity: .85; background: linear-gradient(90deg, var(--rc), color-mix(in srgb, var(--rc) 20%, transparent) 70%, transparent); }
+.card.c2.r-l { background: linear-gradient(160deg, rgba(195,161,96,.2) 0%, transparent 50%), radial-gradient(60% 80% at 100% 0%, rgba(227,200,140,.08), transparent 70%), linear-gradient(180deg, rgba(255,250,240,.04), rgba(255,250,240,.012)); }
+.card.c2.r-e { background: linear-gradient(160deg, rgba(150,130,184,.18) 0%, transparent 50%), linear-gradient(180deg, rgba(255,250,240,.035), rgba(255,250,240,.012)); }
+.card.c2 > .cv { grid-area: cv; width: 92px; height: 58px; border-color: color-mix(in srgb, var(--rc) 30%, rgba(236,230,218,.08)); }
+.card.c2 > .cv .th { width: 88px; height: 44px; }
+.card.c2 > .ch { grid-area: ch; display: grid; gap: 3px; min-width: 0; align-self: center; }
+.card.c2 > .ch b { font-size: 1rem; line-height: 1.2; font-weight: 800; color: #f4efe6; overflow-wrap: anywhere; }
+.card.c2 > .cd { grid-area: cd; display: grid; gap: 6px; min-width: 0; }
+.card.c2 .dsc { color: var(--mut); font-size: .8rem; line-height: 1.45; overflow-wrap: anywhere; }
+.card.c2 .dsc:empty { display: none; }
+.card.c2 .where { color: var(--dim); font-size: .74rem; }
+.card.c2.on::after { top: 8px; right: 8px; }
+.card.c2.on .ch { padding-right: 22px; }
+.card.c2 .rt { font-size: .62rem; letter-spacing: .16em; padding: 2px 6px 1px; border: 1px solid currentColor; border-radius: 1px; line-height: 1.2; }
+.card.c2 em.eqd { color: #ffd9cc; background: rgba(168,65,44,.45); }
+.card.c2 .vdots { margin-top: 0; }
+.card.c2 .mstl { display: flex; align-items: center; gap: 4px; font-size: .78rem; }
+/* thanh chỉ số nhỏ: vạch đầy = món này, vạch trắng mảnh = món đang dùng, số chênh lệch */
+.mb { display: grid; gap: 4px; }
+.mb > i { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; align-items: center; gap: 8px; font-style: normal; font-size: .72rem; font-weight: 700; color: var(--mut); min-width: 0; }
+.mb > i > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb s { position: relative; height: 5px; border-radius: 3px; background: rgba(255,250,240,.08); overflow: visible; text-decoration: none; }
+.mb s b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--ec, var(--rc)) 55%, #6f6450), color-mix(in srgb, var(--ec, var(--rc)) 35%, #f1e7cf)); }
+.mb > i.lw s b { background: linear-gradient(90deg, #4f6a5a, #a8cdb4); }
+.mb s u { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #fff; opacity: .75; border-radius: 1px; }
+.mb em { font-style: normal; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; min-width: 2.6em; }
+.mb sup { font-size: .82em; margin-left: 4px; vertical-align: 0; }
+.mb sup.up, .ast .up, .cmpr .up { color: #8fd3a3; } .mb sup.dn, .ast .dn, .cmpr .dn { color: #e7907a; }
+.ast { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.ast i { font-style: normal; font-size: .76rem; font-weight: 800; padding: 3px 8px; border-radius: 1px; background: rgba(255,250,240,.05); border: 1px solid rgba(236,230,218,.08); }
+.cv .th { opacity: 1; } .cv .th.in { animation: thIn .25s ease-out both; } @keyframes thIn { from { opacity: 0; } }
+/* danh sách dài: trình duyệt bỏ qua dựng/vẽ thẻ ngoài khung nhìn */
+.grid > .card { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+.grid > .more { width: min(320px, 100%); }
+/* bảng nhân vật (Trang bị) không bao giờ cao hơn khung: cuộn riêng nếu cần (trước: phần Chiêu / Giáp bị cắt mất ở đáy) */
+.lo > .pv { max-height: calc(100cqh - 84px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.lo > .pv::-webkit-scrollbar { display: none; }
+.pvw span { min-width: 0; }
+
+/* ---------- nút ↑ lên đầu ---------- */
+.totop { position: fixed; z-index: 45; right: max(calc(var(--tt-r, 0px) + 14px), calc(var(--sa-r) + 14px)); bottom: max(calc(var(--tt-b, 0px) + 14px), calc(var(--sa-b) + 14px));
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: #fff4ea;
+  border: 1px solid rgba(255,200,170,.4); background: radial-gradient(circle at 35% 30%, #c95a40, #8e3420 70%); box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  opacity: 0; transform: translateY(10px) scale(.9); transition: opacity .18s, transform .18s var(--ease); pointer-events: none; }
+.totop.on { opacity: 1; transform: none; pointer-events: auto; }
+.totop.ov { z-index: 49; } .totop.hov { z-index: 60; }
+.totop svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.totop:active { transform: scale(.92); }
+.totop:focus-visible { outline: 2px solid var(--gold2); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .totop { transition: none; } }
+.card.c2 .mb em { background: none; padding: 0; border-radius: 0; font-size: inherit; color: var(--ink); }
+/* ô ảnh món đồ sáng hơn, ánh màu độ hiếm/hệ → vũ khí tối màu (xích, roi, súng) vẫn nổi rõ */
+.card.c2 > .cv { background: radial-gradient(75% 85% at 50% 58%, color-mix(in srgb, var(--ec, var(--rc)) 26%, #3b342c) 0%, #1a1613 72%), #15120f; box-shadow: inset 0 1px 0 rgba(255,250,240,.07); }
+.card.c2 > .cv .ic { background: none; }
+/* máy tính bảng (cảm ứng, không phải bố cục điện thoại): chữ thẻ to hơn, dễ đọc ở khoảng cách cầm tay */
+@media (pointer: coarse) {
+  html:not(.phl) .card.c2 > .ch b { font-size: 1.1rem; }
+  html:not(.phl) .card.c2 .dsc { font-size: .9rem; }
+  html:not(.phl) .mb > i { font-size: .82rem; }
+  html:not(.phl) .card.c2 .rt { font-size: .7rem; }
+  html:not(.phl) .card.c2 em { font-size: .76rem; }
+  html:not(.phl) .chip { font-size: .8rem; }
+  html:not(.phl) .tabs button { font-size: .86rem; }
+  html:not(.phl) .hd h2 { font-size: 1.45rem; } html:not(.phl) .hd h2 small { font-size: .72rem; }
+  html:not(.phl) .sb { font-size: .82rem; } html:not(.phl) .pvl { font-size: .74rem; }
+}
+/* bảng chi tiết: tên món to, rõ */
+.shd b { font-size: 1.5rem; }
