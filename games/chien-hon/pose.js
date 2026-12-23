@@ -975,6 +975,14 @@ export function castOrigin(sk, w) { const cs = castStyle(sk); if (!cs || !cs.R |
   o = [Math.round(o[0] * 10) / 10, Math.round(o[1] * 10) / 10]; ORG.set(key, o); return o; }
 // đặt một cánh tay của tư thế p để bàn tay tới (x, y) so với hông (y lên) – IK hai đoạn, khuỷu gập đúng chiều. side 0 tay trước, 1 tay sau
 export function armTo(p, side, x, y) { solve(p); const sx = side ? J[24] : J[22], sy = side ? J[25] : J[23], a = armIK(sx, sy, x, J[1] - y, false, null), i = side ? 4 : 2; p[i] = a[0]; p[i + 1] = a[1]; }
+// ---- đợt 26 (chA): khung chạm của đòn hất lên (móc ngược / chém hất) ----
+// Trước đây khung "ra đòn" là điểm CUỐI vòng hất (lưỡi dựng đứng trên đầu) – lúc tính trúng (a0) và suốt khựng hình, lưỡi đã vượt quá đầu đối thủ
+// trông như đánh trượt mà vẫn mất máu. Nay khung chạm nằm giữa vòng hất (lưỡi đang cắt chéo lên qua thân đối thủ), phần còn lại thành theo đà lên cao.
+// Khung chạm đặt theo góc lưỡi: lưỡi chếch lên ~28° qua phía trước (118°), giới hạn 60–90% vòng hất (mỗi phong cách có vòng riêng).
+export const CONTACT_W = { uppercut: 118 };
+for (const S of [POSE, ...Object.values(STYLE)]) for (const k in CONTACT_W) { const t = S && S[k]; if (!Array.isArray(t) || t.length < 3 || t._cu || S === STYLE.dagger) continue; // dao găm cầm ngược: lưỡi dọc cẳng tay, đòn hất vốn là thốc cán – giữ nguyên
+  const cw = S === STYLE.whip ? 96 : CONTACT_W[k]; // roi/xích mềm: dây võng cong lên – góc tay thấp hơn để đầu roi quất qua thân chứ không vắt qua đầu
+  const a = t[0], b = t[1], dw = b[11] - a[11], u = Math.abs(dw) < 1 ? 0.75 : Math.min(0.9, Math.max(0.5, (cw - a[11]) / dw)), c = new Float32Array(N); for (let i = 0; i < N; i++) c[i] = a[i] + (b[i] - a[i]) * u; c[12] = b[12]; t[1] = c; t._cu = 1; }
 // ---- đợt 24 (chB): thế tung của chiêu cơ chế mới (xdata.js) – khối thêm vào, không đổi thế cũ ----
 import { XS_CS, XS_CAST } from './xdata.js';
 Object.assign(CS_ID, XS_CS); Object.assign(CAST_BY_ID, XS_CAST);
