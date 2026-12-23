@@ -95,7 +95,7 @@ function render() {
   P.draw(ctx);
   ctx.restore();
   // nút lướt (cảm ứng) + hồi chiêu
-  if (state === 'run') { const cx = DX(), cy = DY(), R = DR, k = Math.max(0, dashCd) / (CAR.has(3) ? 0.9 : 1.4); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); if (k > 0) { ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.fill(); } ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.moveTo(cx - 14, cy - 14); ctx.lineTo(cx + 3, cy); ctx.lineTo(cx - 14, cy + 14); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 17, cy); ctx.lineTo(cx, cy + 14); ctx.fill(); }
+  if (state === 'run') { const cx = DX(), cy = DY(), R = DR, k = Math.max(0, dashCd) / (CAR.has(3) ? 0.9 : 1.4); ctx.fillStyle = 'rgba(255,255,255,.62)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill(); if (k > 0) { ctx.fillStyle = 'rgba(123,104,200,.25)'; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + 6.283 * k); ctx.fill(); } ctx.fillStyle = '#7b68c8'; ctx.beginPath(); ctx.moveTo(cx - 14, cy - 14); ctx.lineTo(cx + 3, cy); ctx.lineTo(cx - 14, cy + 14); ctx.moveTo(cx, cy - 14); ctx.lineTo(cx + 17, cy); ctx.lineTo(cx, cy + 14); ctx.fill(); }
   // bảng xếp hạng
   const top = [me, ...bots].sort((a, b) => b.m - a.m).slice(0, 5); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(W - 130, 10, 120, 18 + top.length * 17, 10); ctx.fill();
   top.forEach((b, i) => text(ctx, (i + 1) + '. ' + b.name + ' ' + Math.round(b.m), W - 122, 30 + i * 17, 12, b === me ? '#6c58bf' : '#352d5c', 'left', b === me ? 900 : 700));

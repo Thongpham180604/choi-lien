@@ -13,3 +13,5 @@
 .tp.coop { --tst: calc(clamp(108px, 28vmin, 150px) * var(--k)); --tsm: calc(clamp(70px, 18vmin, 96px) * var(--k)); gap: 4px; padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); }
 .tp.coop .tp-c { gap: 6px; }
 .play.tp-ov .tp.coop { padding-left: max(14px, calc(8px + var(--hub-sa-l, 0px))); padding-right: max(14px, calc(8px + var(--hub-sa-r, 0px))); }
+/* [w27] 1 người: BOM/LƯỚT nằm sát cần ngắm (ngón cái phải với tới), không trôi ra giữa màn hình */
+.play.tp-ov .tp:not(.coop) .tp-r .tp-col { position: absolute; right: calc(var(--tst) + 12px); bottom: 0; z-index: 1; }
