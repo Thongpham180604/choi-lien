@@ -45,6 +45,11 @@ export function modesInit(ctx) {
   H.chal = () => chalScreen();
   H.bossm = () => bossMenu();
   H.rank = () => rankScreen();
+  H.tower = () => towerScreen();
+  H.twgo = (v) => twStart(+v || twNext());
+  // trang chủ: "Tiếp theo" mở thẳng màn chuẩn bị của trận kế, nút kiếm vào trận luôn (1 chạm)
+  H.cnext = (v) => { const [ci, fi] = String(v).split('-').map(Number); brief(ci, fi); };
+  H.cgo = (v) => { const [ci, fi] = String(v).split('-').map(Number), key = campKey(ci, fi); api().start('camp', { ch: ci, fi, alt: altSel[key] || 0, assist: assistOn(key) ? 1 : 0 }); };
 }
 export function modesApi(api) { API = api; }
 // gắn sự kiện cho phần tử [data-m] của màn vừa hiện (tách khỏi data-a của ui.js)
@@ -125,7 +130,8 @@ export function brief(ci, fi, nm) {
   const objs = [`<li class="${st ? 'ok' : ''}">${mg(st ? 'check' : 'star')}<span>${T('Chiến thắng', 'Win the fight')}</span></li>`].concat(F.obj.map((o, i) => { const d = campObjDone(key, i, nm); return `<li class="${d ? 'ok' : ''}">${mg(d ? 'check' : 'star')}<span>${esc(RU.objText(o))}</span>${d ? '' : '<em>+' + goldTxt(30 + ci * 10) + '</em>'}</li>`; })).join('');
   const gr = (r, k) => `<div class="mrwd gear" style="--c:${RARS[r].c}">${mg('shield')}<span><small>${k}</small><b style="color:${RARS[r].c}">${T('Trang bị ', 'Gear: ')}${esc(L(RARS[r]))}${T(' trở lên', ' or better')}</b></span></div>`;
   const reward = nm ? (!st ? `<div class="mrwd">${mg('chest')}<span><small>${T('Thắng lần đầu', 'First win')}</small><b>${T('Vàng Ác Mộng', 'Nightmare gold')}</b></span><em>+${goldTxt(180 + ci * 70 + (e.boss ? 300 + ci * 90 : 0))}</em></div>` + gr(e.boss ? 3 : 2, T('Chắc chắn rơi', 'Guaranteed')) : gr(1, T('Đấu lại', 'Replay'))) : (!st && rw ? `<div class="mrwd">${mg('chest')}<span><small>${T('Thắng lần đầu', 'First win')}</small><b>${esc(L(rw.it))}</b></span><em>+${goldTxt(80 + ci * 45 + (e.boss ? 150 + ci * 60 : 0))}</em></div>` : `<div class="mrwd got">${mg('check')}<span><small>${T('Đấu lại', 'Replay')}</small><b>${T('Phần thưởng lần đầu đã nhận', 'First-win reward claimed')}</b></span><em>+${goldTxt(20 + ci * 5)}</em></div>`) + (nm ? '' : gr(!st ? (e.boss ? 2 : 1) : 0, !st ? T('Chắc chắn rơi', 'Guaranteed') : T('Có thể rơi', 'May drop')));
-  const Lo = validLoad(S.loadP, true);
+  const Lo = validLoad(S.loadP, true), fails = nm ? 0 : failN(key), asOn = !nm && assistOn(key);
+  const asx = !nm && fails >= RU.ASSIST.at ? `<button class="masst ${asOn ? 'on' : ''}" data-m="assist" aria-pressed="${asOn}">${mg('heart')}<span><b>${T('Trợ lực', 'Assist')} · ${asOn ? T('ĐANG BẬT', 'ON') : T('TẮT', 'OFF')}</b><small>${T('Đã thua trận này ' + fails + ' lần. Bật để vào trận với +' + Math.round((RU.ASSIST.hp - 1) * 100) + '% máu, +' + Math.round((RU.ASSIST.atk - 1) * 100) + '% sát thương – vẫn nhận sao và phần thưởng.', 'Lost this fight ' + fails + '×. Turn on for +' + Math.round((RU.ASSIST.hp - 1) * 100) + '% health and +' + Math.round((RU.ASSIST.atk - 1) * 100) + '% damage – stars and rewards still count.')}</small></span><i class="tg" aria-hidden="true"></i></button>` : '';
   const el = C.show(C.hdr((nm ? T('Ác Mộng ', 'Nightmare ') : '') + L(CH).replace(' · ', ' · ') + ' · ' + T('Trận ', 'Fight ') + (fi + 1) + '/5', 'camp') + `
   ${first ? `<div class="mprologue"><b>${esc(L2(CH.t))}</b><p>${esc(L2(CH.story.intro))}</p></div>` : ''}
   <section class="mbrief ${e.boss ? 'boss' : ''} ${nm ? 'nmc' : ''}" style="--a:${m.sky[0]};--b:${m.sky[2]};--g:${m.ground}">
@@ -134,10 +140,14 @@ export function brief(ci, fi, nm) {
   </section>
   ${alts}
   <div class="mcols"><div><h3>${T('Mục tiêu', 'Objectives')} · ${stars(st)}</h3><ul class="mobj">${objs}</ul></div><div><h3>${T('Phần thưởng', 'Rewards')}</h3>${reward}</div></div>
-  <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-m="load"')}${gearChip()}</div>
+  ${asx}<div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-m="load"')}${gearChip()}</div>
   <div class="row"><button class="btn primary big" data-m="go">${T('VÀO TRẬN', 'FIGHT')}</button></div>`, 'setup mbriefs');
-  bind(el, { alt: (v) => { altSel[key] = +v; brief(ci, fi); }, go: () => api().start('camp', nm ? { ch: ci, fi, alt: 0, nm: 1 } : { ch: ci, fi, alt: altSel[key] || 0 }), load: () => C.loadout({ prog: true, back: () => brief(ci, fi, nm) }) });
+  bind(el, { alt: (v) => { altSel[key] = +v; brief(ci, fi); }, assist: () => { asSel[key] = !asOn; brief(ci, fi); }, go: () => api().start('camp', nm ? { ch: ci, fi, alt: 0, nm: 1 } : { ch: ci, fi, alt: altSel[key] || 0, assist: asOn ? 1 : 0 }), load: () => C.loadout({ prog: true, back: () => brief(ci, fi, nm) }) });
 }
+// Trợ lực: mở khi thua cùng trận ≥ ASSIST.at lần; mặc định bật khi vừa mở, người chơi tự tắt được (nhớ trong phiên)
+const asSel = {};
+const failN = (key) => (S.camp.fail && S.camp.fail[key]) || 0;
+const assistOn = (key) => failN(key) >= RU.ASSIST.at && asSel[key] !== false;
 // gương soi: đối thủ mang vũ khí của người chơi
 const foeW = (e, R) => (R && R.mirror ? validLoad(S.loadP, true).w : e.w);
 // trong trận: lời thoại của đối thủ thành phụ đề lúc vào trận (rules.hud vẽ)
@@ -170,10 +180,11 @@ function bossMenu() {
   <div class="mbossm">
     <button class="mbm" data-m="one">${mg('crown')}<span><b>${T('Một trùm', 'Single boss')}</b><small>${T('Chọn bất kỳ trùm nào trong ', 'Pick any of the ')}${BL.length}${T(' trùm, mọi đồ đều mở', ' bosses, all gear unlocked')}</small></span><em>${mg('arrow')}</em></button>
     <button class="mbm tower" data-m="tower">${mg('tower')}<span><b>${T('Tháp Trùm', 'Boss Tower')}</b><small>${T('Leo 5 tầng trùm liên tiếp. Máu mang qua tầng (+35% hồi), mỗi tầng chọn 1 phúc lành. Thua là dừng.', 'Climb 5 bosses in a row. Health carries over (+35% heal); pick a boon after each floor. One loss ends the run.')}</small><small class="mtw">${T('Kỷ lục: tầng ', 'Best: floor ')}${best}/${RU.TOWER_N} · ${T('Thưởng tới ', 'Up to ')}${goldTxt(RU.towerGold(RU.TOWER_N, d))}</small></span><em>${mg('arrow')}</em></button>
+    <button class="mbm tower" data-m="etw">${mg('tower')}<span><b>${T('Tháp Thiên Tầng', 'Endless Tower')}</b><small>${T('Tháp vô tận dùng bộ đồ Chiến dịch: mỗi tầng khó hơn, trùm mỗi 10 tầng, tiến độ giữ mãi.', 'A never-ending climb with your Campaign loadout: each floor is harder, a boss every 10 floors, progress kept forever.')}</small><small class="mtw">${T('Kỷ lục: tầng ', 'Best: floor ')}${(S.tw && S.tw.fl) || 0}</small></span><em>${mg('arrow')}</em></button>
   </div>
   <h3>${T('Độ khó', 'Difficulty')}</h3><div class="chips">${DIFF.map((x, i) => `<button class="chip ${d === i ? 'on' : ''}" data-m="diff" data-v="${i}">${Hub.lang() === 'en' ? x[1] : x[0]}</button>`).join('')}</div>
   <h3>${T('Thưởng Tháp Trùm', 'Tower rewards')}</h3><div class="tiers">${[1, 2, 3, 4, 5].map((n) => `<div class="tier ${best >= n ? 'done' : ''}" style="--c:${n === 5 ? '#cdb27a' : '#a59d90'}"><b>${T('Tầng ', 'Floor ')}${n}</b><small>${goldTxt(RU.towerGold(n, d))}</small></div>`).join('')}</div>`, 'setup mbossms');
-  bind(el, { one: () => C.setup('boss'), tower: () => { const list = RU.towerList(BL); api().start('boss', { diff: S.opt.diff, tower: { list, floor: 0, hp: null, boons: [] } }); }, diff: (v) => { S.opt.diff = +v; persist(); bossMenu(); } });
+  bind(el, { etw: () => towerScreen(), one: () => C.setup('boss'), tower: () => { const list = RU.towerList(BL); api().start('boss', { diff: S.opt.diff, tower: { list, floor: 0, hp: null, boons: [] } }); }, diff: (v) => { S.opt.diff = +v; persist(); bossMenu(); } });
 }
 // giữa các tầng: chọn phúc lành rồi lên tầng tiếp
 export function towerStep(tw, go) {
@@ -219,12 +230,18 @@ function rankScreen() {
 
 // ---------- trang chủ: mục tiêu tiếp theo (luôn có việc để làm) ----------
 export function modeHome() {
-  if (!C) return ''; const n = campNext(CAMPAIGN), u = unlockedTo(), D = RU.chalSpec('d', dayKey(), u.ch), dRec = S.chal.d && S.chal.d.key === D.key ? S.chal.d : null; let main;
+  if (!C) return ''; const n = campNext(CAMPAIGN), u = unlockedTo(), D = RU.chalSpec('d', dayKey(), u.ch), dRec = S.chal.d && S.chal.d.key === D.key ? S.chal.d : null; let main, go = '';
   const chest = CAMPAIGN.findIndex((c, i) => i <= u.ch && chestReady(i));
-  if (chest >= 0) main = { a: 'camp', v: chest, k: T('Rương sao đang chờ', 'A star chest is waiting'), t: L(CAMPAIGN[chest]) };
-  else if (n) { const e = CAMPAIGN[n.ch].fights[n.fi]; main = { a: 'camp', v: n.ch, k: T('Tiếp theo · Chiến dịch ', 'Next · Campaign ') + (n.ch + 1) + '-' + (n.fi + 1), t: T(e.name, e.en) + (e.boss ? ' · ' + T('Trùm', 'Boss') : '') }; }
-  else { const miss = CAMPAIGN.findIndex((c, i) => chapStars(i) < 15); main = miss >= 0 ? { a: 'camp', v: miss, k: T('Săn sao còn thiếu', 'Hunt missing stars'), t: L(CAMPAIGN[miss]) + ' · ' + chapStars(miss) + '/15 ★' } : { a: 'bossm', k: T('Thử sức', 'Test yourself'), t: T('Tháp Trùm · kỷ lục tầng ', 'Boss Tower · best floor ') + (S.best.tower || 0) }; }
-  return `<div class="mnext"><button class="mn-main" data-a="${main.a}" ${main.v != null ? 'data-v="' + main.v + '"' : ''}><small>${esc(main.k)}</small><b>${esc(main.t)}</b>${mg('arrow')}</button><button class="mn-chal ${dRec && dRec.won ? 'done' : ''}" data-a="chal">${mg(dRec && dRec.won ? 'check' : 'dice')}<span><small>${T('Thử thách ngày', 'Daily challenge')}</small><b>${dRec && dRec.won ? T('Đã xong', 'Done') : goldTxt(D.gold)}</b></span></button></div>`;
+  if (n) { const CH = CAMPAIGN[n.ch], e = CH.fights[n.fi], v = n.ch + '-' + n.fi;
+    const pips = CH.fights.map((x, fi) => `<i class="${S.camp.stars[campKey(n.ch, fi)] ? 'on' : fi === n.fi ? 'cur' : ''}${x.boss ? ' b' : ''}"></i>`).join('');
+    main = `<button class="mn-main" data-a="cnext" data-v="${v}"><small>${T('Tiếp theo · Chiến dịch ', 'Next · Campaign ')}${n.ch + 1}-${n.fi + 1}</small><span class="mn-row"><b>${esc(T(e.name, e.en))}${e.boss ? ' · ' + T('Trùm', 'Boss') : ''}</b><span class="mn-pips" aria-hidden="true">${pips}</span></span>${mg('arrow')}</button>`;
+    go = `<button class="mn-go" data-a="cgo" data-v="${v}" aria-label="${T('Vào trận ngay', 'Fight now')}">${mg('sword')}<span>${T('Vào trận', 'Fight')}</span></button>`; }
+  else { const miss = CAMPAIGN.findIndex((c, i) => chapStars(i) < 15), tn = twNext();
+    main = `<button class="mn-main" data-a="tower"><small>${T('Tháp Thiên Tầng · kỷ lục ', 'Endless Tower · best ')}${S.tw ? S.tw.fl : 0}</small><b>${T('Leo tầng ', 'Climb floor ')}${tn}${RU.twKind(tn) === 'boss' ? ' · ' + T('Trùm', 'Boss') : RU.twKind(tn) === 'elite' ? ' · ' + T('Tinh anh', 'Elite') : ''}</b>${mg('arrow')}</button>`;
+    go = `<button class="mn-go" data-a="twgo" data-v="${tn}" aria-label="${T('Leo tầng ngay', 'Climb now')}">${mg('tower')}<span>${T('Leo', 'Climb')}</span></button>`;
+    if (miss >= 0) go += `<button class="mn-chal" data-a="camp" data-v="${miss}">${mg('star')}<span><small>${T('Sao còn thiếu', 'Missing stars')}</small><b>${esc(L2(CAMPAIGN[miss].t))}</b></span></button>`; }
+  const cb = chest >= 0 ? `<button class="mn-chest" data-a="camp" data-v="${chest}" title="${T('Rương sao đang chờ', 'A star chest is waiting')}" aria-label="${T('Rương sao đang chờ', 'A star chest is waiting')}">${mg('chest')}<em class="mdot"></em></button>` : '';
+  return `<div class="mnext">${main}${go}${cb}<button class="mn-chal ${dRec && dRec.won ? 'done' : ''}" data-a="chal">${mg(dRec && dRec.won ? 'check' : 'dice')}<span><small>${T('Thử thách ngày', 'Daily challenge')}</small><b>${dRec && dRec.won ? T('Đã xong', 'Done') : goldTxt(D.gold)}</b></span></button></div>`;
 }
 export const campSub = () => { const total = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), n = campNext(CAMPAIGN); return (n ? T('Chương ', 'Chapter ') + (n.ch + 1) + ' · ' : '') + total + ' / 90 ★'; };
 
@@ -234,8 +251,49 @@ export function modeRes(r) {
   if (r.obj && r.obj.length) h += `<ul class="mobj res">${[{ txt: T('Chiến thắng', 'Win'), ok: r.win }].concat(r.obj).map((o) => `<li class="${o.ok ? 'ok' : ''}">${mg(o.ok ? 'check' : 'star')}<span>${esc(o.txt)}</span>${o.isNew ? '<em class="new">' + T('MỚI', 'NEW') + '</em>' : ''}</li>`).join('')}</ul>`;
   if (r.story) h += `<div class="mres-story"><small>${T('Kết chương', 'Chapter end')} · ${esc(r.story.t)}</small><p>${esc(r.story.s)}</p>${r.story.next ? '<small>' + T('Đã mở: ', 'Unlocked: ') + esc(r.story.next) + '</small>' : ''}</div>`;
   if (r.lines && r.lines.length) h += `<div class="mres-lines">${r.lines.map((x) => '<span>' + esc(x) + '</span>').join('')}</div>`;
+  // chiến dịch: đếm số lần thua liền (mở Trợ lực) · thắng thì xoá
+  if (r.camp && !r.camp.nm && !r._fc) { r._fc = 1; const key = campKey(r.camp.ch, r.camp.fi); S.camp.fail = S.camp.fail || {}; if (r.win) delete S.camp.fail[key]; else S.camp.fail[key] = (S.camp.fail[key] || 0) + 1; persist(); }
+  if (r.camp && !r.camp.nm && !r.win) { const f = failN(campKey(r.camp.ch, r.camp.fi)), P = gPower(gearTotal(validLoad(S.loadP, true)));
+    h += `<div class="mres-help"><b>${T('Gợi ý vượt trận', 'How to get past this')}</b><span>${f >= RU.ASSIST.at ? T('Trợ lực đã mở: bấm Đấu lại là vào trận với +25% máu, +15% sát thương.', 'Assist unlocked: Rematch now starts with +25% health and +15% damage.') : T('Thua thêm ' + (RU.ASSIST.at - f) + ' lần nữa sẽ mở Trợ lực (+25% máu, +15% sát thương).', 'Lose ' + (RU.ASSIST.at - f) + ' more time to unlock Assist (+25% health, +15% damage).')}</span><span>${T('Lực trang bị hiện tại ', 'Gear power ')}${P.toLocaleString()} – ${T('rèn, thăng bậc trang bị ở Bảo khố hoặc đổi vũ khí hợp với đối thủ.', 'forge or upgrade gear in the Armory, or pick a weapon that suits this foe.')}</span></div>`; }
+  if (r.tw) h += `<div class="mres-lines"><span>${T('Tháp Thiên Tầng · kỷ lục tầng ', 'Endless Tower · best floor ')}${S.tw.fl}</span>${r.tw.next ? '<span>' + T('Tầng tiếp: ', 'Next floor: ') + r.tw.next + ' · ' + esc(twLabel(r.tw.next)) + '</span>' : ''}</div>`;
   return h;
 }
+// Thử lại trận chiến dịch từ màn kết quả: mang theo Trợ lực nếu đã mở
+export const campAssist = (ch, fi) => assistOn(campKey(ch, fi)) ? 1 : 0;
+
+// ---------- Tháp Thiên Tầng (vô tận): màn tháp, vào tầng, kết quả ----------
+const twNext = () => ((S.tw && S.tw.fl) || 0) + 1;
+const twLabel = (n) => { const k = RU.twKind(n); return k === 'boss' ? T('Trùm', 'Boss') : k === 'elite' ? T('Tinh anh', 'Elite') : T('Thường', 'Normal'); };
+function twStart(n) { const F = RU.twFloor(n); api().start('solo', { rounds: 1, chal: F, map: F.map }); }
+function towerScreen() {
+  const n = twNext(), F = RU.twFloor(n), e = F.foe, m = MAP[F.map], rules = RU.ruleList(F.rule), best = (S.tw && S.tw.fl) || 0, Lo = validLoad(S.loadP, true);
+  const lootTxt = (x) => x ? T('Trang bị ', 'Gear: ') + L(RARS[x.min]) + T(' trở lên', ' or better') : '';
+  // thang tầng: 7 tầng phía trên (cao ở trên), đánh dấu tinh anh / trùm và phần thưởng
+  const lad = []; for (let k = n + 6; k >= Math.max(1, n - 1); k--) { const kd = RU.twKind(k), lt = RU.twLoot(k);
+    lad.push(`<li class="mtw-f ${kd} ${k < n ? 'done' : k === n ? 'cur' : ''}"><i>${k}</i><span><b>${k < n ? mg('check') : kd === 'boss' ? mg('crown') : kd === 'elite' ? mg('pair') : ''}${k === n ? T('Tầng hiện tại', 'Current floor') : twLabel(k)}</b><small>${goldTxt(RU.twGold(k))}${lt ? ' · <span style="color:' + RARS[lt.min].c + '">' + esc(lootTxt(lt)) + '</span>' : ''}</small></span></li>`); }
+  const nb = Math.ceil(n / RU.TW_BOSS) * RU.TW_BOSS;
+  const el = C.show(C.hdr(T('Tháp Thiên Tầng', 'Endless Tower') + ' · ' + T('Kỷ lục tầng ', 'Best floor ') + best) + `
+  <p class="note">${T('Tháp không có đỉnh: mỗi tầng một đối thủ cố định, khó dần đều. Tầng 5, 15, 25… là tinh anh (thêm đồng bọn), tầng 10, 20, 30… là trùm – thắng chắc chắn rơi trang bị. Tiến độ giữ mãi, thua chỉ cần đấu lại tầng đó. Dùng bộ đồ Chiến dịch.', 'A tower with no top: every floor is a fixed foe that gets steadily harder. Floors 5, 15, 25… are elites (with a partner), 10, 20, 30… are bosses – wins there always drop gear. Progress is kept forever; a loss just means retrying that floor. Uses your Campaign loadout.')}</p>
+  <div class="mtw">
+    <section class="mchal-c mtw-cur ${F.fk}" style="--a:${m.sky[0]};--b:${m.sky[2]}"><div class="mch-k">${T('Tầng ', 'Floor ')}${n} · ${esc(twLabel(n))} · ${esc(L(m))}</div>
+      <div class="mb-foe"><img alt="" src="${C.weaponThumb(F.rule.mirror ? Lo.w : e.w)}"><div><h3 class="mch-t">${esc(T(e.name, e.en))}</h3><small>${T('Cấp ', 'Level ')}${e.lv} · ${F.rule.mirror ? T('Vũ khí của bạn', 'Your weapon') : esc(L(WEAPON[e.w]))}</small>${e.say ? `<q>${esc(L2(e.say))}</q>` : ''}</div></div>
+      <div class="mrules">${rules.length ? rules.map((r) => `<div class="mrule">${mg(r.ic)}<span><b>${esc(r.t)}</b><small>${esc(r.d)}</small></span></div>`).join('') : `<div class="mrule plain">${mg('sword')}<span><b>${T('Tay đôi', 'Straight duel')}</b><small>${T('Không luật đặc biệt', 'No special rules')}</small></span></div>`}</div>
+      <div class="mrwd">${mg('chest')}<span><small>${T('Vượt tầng lần đầu', 'First clear')}</small><b>${F.loot ? esc(lootTxt(F.loot)) : T('Vàng', 'Gold')}</b></span><em>+${goldTxt(F.gold)}</em></div>
+</section>
+    <aside class="mtw-side"><h3>${T('Các tầng phía trên', 'Floors ahead')} · ${T('trùm kế: tầng ', 'next boss: ')}${nb}</h3><ol class="mtw-lad">${lad.join('')}</ol></aside>
+  </div>
+  <div class="loadrow">${C.loadChip(Lo, T('Bộ đồ', 'Loadout')).replace('data-a="loadfor"', 'data-m="load"')}${gearChip()}</div>
+  <div class="row"><button class="btn primary big" data-m="go">${T('LEO TẦNG ', 'CLIMB FLOOR ')}${n}</button></div>`, 'setup mtws');
+  bind(el, { go: () => twStart(n), load: () => C.loadout({ prog: true, back: () => towerScreen() }) });
+}
+// main.js gọi khi hết trận tầng tháp (thay phần thưởng thử thách)
+export function twResult(G, win, res) {
+  const F = G.cfg.chal, n = F.n; S.tw = S.tw || { fl: 0 }; res.tw = { n }; res.title = win ? T('VƯỢT TẦNG ', 'FLOOR ') + n + T('!', ' CLEARED!') : T('DỪNG Ở TẦNG ', 'FELL ON FLOOR ') + n;
+  if (win) { if (n > S.tw.fl) { S.tw.fl = n; res.gold += F.gold; if (F.loot) res.loot = [gearDrop(F.loot)]; res.lines.push(T('Kỷ lục mới: tầng ', 'New best: floor ') + n); } else res.gold += Math.round(F.gold * 0.1);
+    res.tw.next = n + 1; if (F.fk === 'boss') { S.stats.bosses = (S.stats.bosses || 0) + 1; } }
+  persist();
+}
+
 
 // ---------- kiểu dáng (đi kèm mô-đun, theo bảng màu của style.css) ----------
 function css() {
@@ -281,9 +339,9 @@ function css() {
 .mobj{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mobj li{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 12px;border:1px solid var(--line);background:rgba(255,250,240,.025);border-radius:2px;font-size:.86rem}.mobj li span{flex:1}.mobj li em{font-style:normal;font-size:.76rem;color:var(--gold2);display:flex;align-items:center;gap:3px}
 .mobj li .mg{color:var(--dim)}.mobj li.ok .mg{color:#b9cf9a}.mobj li.ok{border-color:rgba(185,207,154,.28)}.mobj em.new{background:var(--acc);color:#fff;padding:2px 6px;font-size:.62rem;letter-spacing:.14em;font-weight:800}
 .mobj.res{max-width:440px;margin:10px auto 4px;text-align:left}
-.mbriefs>.row:last-child,.mbossms .row:last-child{position:sticky;bottom:0;z-index:4;margin:12px -4px 0;padding:10px 4px max(10px,var(--sa-b));background:linear-gradient(180deg,rgba(12,11,10,0),rgba(12,11,10,.94) 40%)}
+.mbriefs>.row:last-child,.mtws>.row:last-child,.xexp>.row:last-child,.mchalsc .mchal-c>.row,.mbossms .row:last-child{position:sticky;bottom:0;z-index:4;margin:12px -4px 0;padding:10px 4px max(10px,var(--sa-b));background:linear-gradient(180deg,rgba(12,11,10,0),rgba(12,11,10,.94) 40%)}
 .mrwd{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid rgba(200,184,147,.35);background:rgba(200,184,147,.07);border-radius:2px}.mrwd .mg{width:26px;height:26px;color:var(--gold)}.mrwd span{flex:1;display:grid}.mrwd small{font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}.mrwd b{font-size:.95rem}.mrwd em{font-style:normal;color:var(--gold2);display:flex;align-items:center;gap:3px}.mrwd.got{opacity:.65}
-.mchals{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}.mchal-c .mch-k{margin-bottom:8px}.mchal-c .mobj{margin-top:12px}.mchal-c .row{margin-top:12px}.mchal-c.won{opacity:.85}
+.mchalsc .mchal-c{overflow:clip}.mchals{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}.mchal-c .mch-k{margin-bottom:8px}.mchal-c .mobj{margin-top:12px}.mchal-c .row{margin-top:12px}.mchal-c.won{opacity:.85}
 .mbossm{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:6px}
 .mbm{display:flex;align-items:center;gap:16px;min-height:110px;padding:16px 18px;text-align:left;border:1px solid var(--line);border-radius:2px;background:linear-gradient(160deg,rgba(255,250,240,.05),rgba(12,11,10,.9));transition:border-color .15s,transform .15s var(--ease)}.mbm:hover{border-color:var(--gold);transform:translateY(-2px)}
 .mbm>.mg{width:36px;height:36px;color:var(--gold)}.mbm span{flex:1;display:grid;gap:4px}.mbm b{font:600 1.2rem var(--serif)}.mbm small{color:var(--mut);font-size:.82rem;line-height:1.45}.mbm small.mtw{color:var(--gold2);display:flex;align-items:center;gap:4px}.mbm.tower{background:radial-gradient(100% 80% at 100% 0%,rgba(168,65,44,.22),transparent 60%),linear-gradient(160deg,rgba(255,250,240,.05),rgba(12,11,10,.92))}
@@ -295,7 +353,20 @@ function css() {
 .mtiers{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mtier{padding:10px 6px;text-align:center;border:1px solid var(--line);background:rgba(255,250,240,.025);display:grid;gap:2px;border-radius:2px}.mtier b{color:var(--c);font-size:.8rem}.mtier small{color:var(--dim);font-size:.68rem}.mtier em{font-style:normal;font-size:.74rem;color:var(--gold2);display:flex;justify-content:center;align-items:center;gap:2px}
 .mtier.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,rgba(16,14,12,.9))}.mtier.done{opacity:.55}
 .mswins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mswin{display:grid;gap:2px;padding:10px;border:1px solid var(--line);background:rgba(255,250,240,.025);border-radius:2px}.mswin b{font-size:.8rem}.mswin small{color:var(--mut);display:flex;align-items:center;gap:2px;font-size:.74rem}.mswin.ready{border-color:var(--gold);background:rgba(200,184,147,.12)}.mswin.got{opacity:.5}
-.mnext{display:grid;grid-template-columns:1fr auto;gap:6px;margin:0 0 10px}
+.mnext{display:flex;gap:6px;margin:0 0 10px}.mnext>.mn-main{flex:1;min-width:0}.mnext>button{flex:none}
+.mn-row{display:flex;align-items:center;gap:10px;min-width:0}.mn-row b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.mn-main small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mn-pips{display:flex;gap:3px;flex:none}.mn-pips i{width:10px;height:4px;background:rgba(236,230,218,.16);border-radius:1px}.mn-pips i.on{background:var(--gold)}.mn-pips i.cur{background:var(--acc-h);box-shadow:0 0 6px rgba(191,79,55,.7)}.mn-pips i.b{width:16px}
+.mn-go{display:flex;align-items:center;gap:8px;padding:8px 18px;border:1px solid rgba(220,110,80,.7);background:linear-gradient(180deg,#b9472f,#8a3220);color:#fff3e6;border-radius:2px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;font-size:.8rem;box-shadow:0 6px 18px rgba(150,52,32,.35);transition:filter .15s,transform .15s var(--ease)}.mn-go:hover{filter:brightness(1.12);transform:translateY(-1px)}.mn-go .mg{width:20px;height:20px}
+html:not(.phl) .mnext:has(.mn-go) .mn-main{padding-right:14px}html:not(.phl) .mnext:has(.mn-go) .mn-main>.mg{display:none}html:not(.phl) .mnext:has(.mn-chest) .mn-chal small{display:none}html:not(.phl) .mn-go{padding:8px 14px}
+.mn-chest{position:relative;display:grid;place-items:center;width:48px;border:1px solid rgba(200,184,147,.45);background:rgba(200,184,147,.1);border-radius:2px;color:var(--gold)}.mn-chest .mg{width:22px;height:22px}.mn-chest .mdot{top:5px;right:5px}
+.masst{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:10px 14px;text-align:left;border:1px dashed rgba(142,174,194,.5);background:rgba(142,174,194,.06);border-radius:2px}.masst>.mg{color:#8eaec2;width:24px;height:24px}.masst span{flex:1;display:grid;gap:2px}.masst b{font-size:.8rem;letter-spacing:.1em}.masst small{color:var(--mut);font-size:.78rem;line-height:1.4}
+.masst .tg{width:38px;height:22px;border-radius:11px;background:rgba(236,230,218,.15);position:relative;flex:none;transition:background .15s}.masst .tg::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#d8d0c0;transition:transform .15s var(--ease)}
+.masst.on{border-style:solid;border-color:#8eaec2;background:rgba(142,174,194,.14)}.masst.on .tg{background:#5f8aa6}.masst.on .tg::after{transform:translateX(16px)}
+.mres-help{max-width:560px;margin:10px auto 2px;padding:10px 14px;display:grid;gap:4px;text-align:left;border-left:2px solid #8eaec2;background:linear-gradient(90deg,rgba(142,174,194,.1),transparent);font-size:.84rem;color:var(--mut);line-height:1.45}.mres-help b{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:#a9c4d4}
+.mtw{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:12px;margin-top:6px}.mtw-cur .row{margin-top:12px}.mtw-cur .mrwd{margin-top:10px}.mtw-cur.boss{border-color:rgba(191,79,55,.55)}.mtw-cur.elite{border-color:rgba(165,150,192,.55)}
+.mtw-side h3{margin-top:0}.mtw-lad{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mtw-f{display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);background:rgba(255,250,240,.025);border-radius:2px}.mtw-f>i{font:600 .95rem/1 var(--serif);font-style:normal;color:var(--mut);min-width:30px;text-align:center}.mtw-f span{display:grid;gap:1px;min-width:0}.mtw-f b{font-size:.78rem;display:flex;align-items:center;gap:4px}.mtw-f b .mg{width:14px;height:14px}.mtw-f small{font-size:.7rem;color:var(--mut);display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.mtw-f.cur{border-color:var(--gold);background:rgba(200,184,147,.12)}.mtw-f.cur>i{color:var(--gold)}.mtw-f.boss b{color:#e2a08a}.mtw-f.boss{border-color:rgba(191,79,55,.4)}.mtw-f.elite b{color:#c2b4dc}.mtw-f.done{opacity:.5}
+@container vp (max-width:760px){.mtw{grid-template-columns:1fr}}@container vp (max-height:500px){.mtws>.note,.mchalsc>.note{display:none}.mchalsc .mrule small{display:none}.mtw-f{padding:4px 10px}}
 .mn-main{position:relative;display:grid;gap:1px;padding:9px 40px 9px 14px;text-align:left;border:1px solid rgba(200,184,147,.4);background:linear-gradient(90deg,rgba(200,184,147,.13),rgba(200,184,147,.03));border-radius:2px}.mn-main small{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:800}.mn-main b{font-size:.92rem}.mn-main .mg{position:absolute;right:12px;top:50%;margin-top:-9px;color:var(--gold)}
 .mn-main:hover{border-color:var(--gold)}
 .mn-chal{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);background:rgba(255,250,240,.03);border-radius:2px;text-align:left}.mn-chal span{display:grid}.mn-chal small{font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:var(--mut);font-weight:800}.mn-chal b{font-size:.84rem;display:flex;align-items:center;gap:3px}.mn-chal .mg{color:var(--gold)}.mn-chal.done{opacity:.6}
@@ -322,4 +393,4 @@ function css() {
 `;
   document.head.appendChild(s);
 }
-export const MUI = { brief, campMap, intro, boon, towerStep, modeHome, modeRes, campSub, setApi: modesApi, closeOv };
+export const MUI = { brief, campMap, intro, boon, towerStep, modeHome, modeRes, campSub, setApi: modesApi, closeOv, twResult, campAssist, towerScreen };

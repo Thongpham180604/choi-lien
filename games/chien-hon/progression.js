@@ -27,6 +27,7 @@ export const TITLES = {
   iron: { vi: 'Kỷ Luật Thép', en: 'Iron Discipline', q: 2 },
   unbroken: { vi: 'Bất Khuất', en: 'Unbroken', q: 2 }, allstar: { vi: 'Trọn Sao', en: 'All-Star', q: 2 },
   wander: { vi: 'Du Hiệp', en: 'Wandering Hero', q: 2 }, seeker: { vi: 'Tầm Bí Khách', en: 'Secret Seeker', q: 2 }, warden: { vi: 'Trấn Thủ', en: 'Warden of the Land', q: 1 }, liberator: { vi: 'Bình Định Thiên Hạ', en: 'Pacifier of the Realm', q: 3 }, relic: { vi: 'Tầm Bảo Nhân', en: 'Relic Hunter', q: 2 }, unbeaten: { vi: 'Bất Bại', en: 'Undefeated', q: 3 },
+  climber: { vi: 'Đăng Tháp', en: 'Tower Climber', q: 1 }, skyward: { vi: 'Thiên Tầng Khách', en: 'Skyward Wanderer', q: 3 },
   sz2: { vi: 'Đấu Sĩ Vàng', en: 'Gold Duelist', q: 1, c: TIERS[2].c }, sz3: { vi: 'Đấu Sĩ Bạch Kim', en: 'Platinum Duelist', q: 2, c: TIERS[3].c },
   sz4: { vi: 'Đấu Sĩ Kim Cương', en: 'Diamond Duelist', q: 2, c: TIERS[4].c }, sz5: { vi: 'Cao Thủ Mùa Giải', en: 'Season Master', q: 3, c: TIERS[5].c },
   sz6: { vi: 'Huyền Thoại Mùa Giải', en: 'Season Legend', q: 3, c: TIERS[6].c }
@@ -57,6 +58,7 @@ export const TRACKS = [
   { id: 'boss', ic: '👑', cat: 2, vi: 'Hạ {n} trùm', en: 'Defeat {n} bosses', v: () => st('bosses'), n: [1, 10, 40], g: [150, 500, 1500], t: { 1: 'bossbane', 2: 'dragon' } },
   { id: 'legend', ic: '🐉', cat: 2, vi: 'Thắng {n} trận ở độ khó Huyền thoại', en: 'Win {n} matches on Legend', v: () => st('legendW'), n: [1, 10, 50], g: [300, 800, 2000], t: { 1: 'nemesis' } },
   { id: 'surv', ic: '🌊', cat: 2, vi: 'Trụ {n} đợt Sinh tồn', en: 'Survive {n} waves', v: () => (S.best && S.best.surv) || 0, n: [5, 10, 20], g: [100, 400, 1200], t: { 2: 'unbroken' } },
+  { id: 'tower', ic: '🗼', cat: 2, vi: 'Vượt tầng {n} Tháp Thiên Tầng', en: 'Clear Endless Tower floor {n}', v: () => (S.tw && S.tw.fl) || 0, n: [10, 30, 60], g: [200, 700, 2000], t: { 1: 'climber', 2: 'skyward' } },
   { id: 'camp', ic: '⭐', cat: 2, vi: 'Đạt {n} sao Chiến dịch', en: 'Earn {n} Campaign stars', v: () => sum(S.camp && S.camp.stars), n: [30, 60, CAMPAIGN.length * 15], g: [200, 500, 1200], t: { 2: 'allstar' } },
   { id: 'adv', ic: '🗺️', cat: 2, vi: 'Đạt cấp {n} Phiêu lưu', en: 'Reach Adventure level {n}', v: () => (S.adv && S.adv.lv) || 0, n: [10, 30, 60], g: [200, 600, 1500], t: { 2: 'wander' } },
   { id: 'relic', ic: '🏺', cat: 2, vi: 'Sưu tầm {n} cấp bảo vật Phiêu lưu', en: 'Collect {n} Adventure relic levels', v: () => sum(S.adv && S.adv.relic), n: [5, 20, ADV_RELICS.length * 3], g: [200, 600, 1500], t: { 2: 'relic' } },

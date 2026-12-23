@@ -59,7 +59,7 @@ export function objProg(o, G, win) {
 // e: mục CAMPAIGN (name/en/w/s/lv/hp…) hoặc { beast, lv, hp, dmgMul, name:[vi,en] }
 export function foeSpec(e, extra) {
   if (e.beast) return { beast: e.beast, lv: e.lv || 5, hp: e.hp || 1, dmgMul: e.dmgMul || 0.8, name: L2(e.name || [BEASTS[e.beast].vi, BEASTS[e.beast].en]), ...extra };
-  return { w: e.w, s: e.s, lv: e.lv, hp: e.hp, sc: e.sc || 1, col: e.col, look: e.look, name: T(e.name, e.en || e.name), boss: !!e.boss, slv: Object.fromEntries(e.s.map((s) => [s, Math.min(5, 1 + Math.floor(e.lv / 3))])), dmgMul: 0.85 + e.lv * 0.035, ...extra };
+  return { w: e.w, s: e.s, lv: e.lv, hp: e.hp, sc: e.sc || 1, col: e.col, look: e.look, name: T(e.name, e.en || e.name), boss: !!e.boss, slv: Object.fromEntries(e.s.map((s) => [s, Math.min(5, 1 + Math.floor(e.lv / 3))])), dmgMul: (0.85 + e.lv * 0.035) * (e.dmgK || 1), ...extra };
 }
 // luật của một trận chiến dịch theo lối đi đã chọn (alt)
 export function campFight(ch, fi, alt) { const C = CAMPAIGN[ch], e = C.fights[fi], A = e.alt && e.alt[alt || 0]; return { C, e, map: (A && A.map) || e.map || C.map, rule: { ...(e.rule || {}), ...((A && A.rule) || {}) }, obj: e.obj || [] }; }
@@ -260,3 +260,40 @@ export function towerList(bossList, rand) { const R = rand || Math.random, L = b
   for (const [band, k] of [[0, 2], [1, 2], [2, 1]]) { const pool = thirds[band].slice(); for (let i = 0; i < k && pool.length; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0].id); }
   return out; }
 export const towerGold = (floors, d) => Math.round(floors * (90 + d * 30) + (floors >= TOWER_N ? 400 + d * 150 : 0));
+
+// ---------- Trợ lực (Chiến dịch): thua cùng một trận ≥ 2 lần → được bật trợ lực cho lần đấu sau (vẫn nhận sao) ----------
+export const ASSIST = { at: 2, hp: 1.25, atk: 1.15 };
+export function assist(f) { if (!f) return; const k = Math.round(f.maxHp * (ASSIST.hp - 1)); f.maxHp += k; f.hp += k; f.atkMul = (f.atkMul || 1) * ASSIST.atk; }
+
+// ---------- Tháp Thiên Tầng: tháp vô tận, leo từng tầng, tiến độ giữ mãi ----------
+// mỗi tầng cố định (gieo theo số tầng – ai cũng gặp cùng đề), khó dần đều; tầng 5,15,25…: tinh anh (thêm luật + đồng bọn), tầng 10,20…: trùm chương
+export const TW_BOSS = 10, TW_ELITE = 5;
+const TW_RULES = [{ wound: 0.75 }, { seal: 1 }, { noki: 1 }, { regen: 0.015 }, { aura: 12 }, { mirror: 1 }, { time: 75 }, { narrow: 640 }, { hz: 'storm' }, { hz: 'wind' }];
+const twClash = (a, b) => { const ka = Object.keys(a)[0], kb = Object.keys(b)[0]; return ka === kb || (a.wound && b.duel) || (a.duel && b.wound) || (a.mirror && b.seal) || (a.seal && b.mirror); };
+export const twKind = (n) => (n % TW_BOSS === 0 ? 'boss' : n % TW_ELITE === 0 ? 'elite' : 'norm');
+export function twGold(n) { const k = twKind(n); return Math.round(60 + n * 12 + (k === 'boss' ? 250 + n * 10 : k === 'elite' ? 100 + n * 4 : 0)); }
+// trang bị chắc chắn rơi ở tầng tinh anh / trùm: { t: bậc vật phẩm, min: độ hiếm tối thiểu, luck }
+export function twLoot(n) { const k = twKind(n); if (k === 'norm') return null; return { t: Math.min(9, 1 + Math.floor(n / 6)), min: k === 'boss' ? (n >= 30 ? 3 : 2) : n >= 20 ? 2 : 1, luck: (k === 'boss' ? 0.5 : 0.2) + Math.min(0.6, n * 0.01) }; }
+export function twFloor(n) {
+  n = Math.max(1, Math.floor(+n || 1)); const R = seedRand('tw' + n), pick = (a) => a[Math.floor(R() * a.length)], kind = twKind(n);
+  // đối thủ: tầng thấp lấy từ chương đầu, càng lên càng tới chương sau · trùm: lần lượt trùm chương 1 → 6 rồi lặp lại (mạnh hơn mỗi vòng)
+  const band = clamp(Math.floor((n - 1) / 7), 0, CAMPAIGN.length - 1);
+  let e, map;
+  if (kind === 'boss') { const bi = (n / TW_BOSS - 1) % CAMPAIGN.length, C = CAMPAIGN[bi]; e = C.fights.find((x) => x.boss); map = C.map; }
+  else { const pool = CAMPAIGN.slice(Math.max(0, band - 1), band + 1).flatMap((c) => c.fights.filter((x) => !x.boss)); e = pick(pool); map = pick(CH_MAPS); }
+  // độ khó: cấp 1 → 10 trong 36 tầng đầu, sau đó máu/sát thương tăng đều (không trần)
+  const lv = clamp(1 + Math.floor((n - 1) / 4), 1, 10), over = Math.max(0, n - 36);
+  const hpK = (0.62 + Math.min(n, 36) * 0.014) * (1 + over * 0.04) * (kind === 'elite' ? 1.12 : 1), dmgK = (0.8 + Math.min(n, 36) * 0.006) * (1 + over * 0.025);
+  const foe = { ...e, lv, hp: Math.round(e.hp * hpK * 100) / 100, dmgK: Math.round(dmgK * 100) / 100 }; delete foe.rule; delete foe.alt; delete foe.obj;
+  // luật: 3 tầng đầu tay đôi · tới tầng 15 nửa số tầng có 1 luật · sau đó luôn có 1 luật, từ tầng 30 có 2 luật
+  const nr = n <= 3 ? 0 : n <= 15 ? (R() < 0.5 ? 1 : 0) : n < 30 ? 1 : 2; let rule = {};
+  const used = [];
+  for (let i = 0; i < nr; i++) { let r = pick(TW_RULES), g = 0; while (used.some((u) => twClash(u, r)) && g++ < 30) r = pick(TW_RULES); if (!used.some((u) => twClash(u, r))) { used.push(r); rule = { ...rule, ...r }; } }
+  if (kind === 'boss') rule = { ...(e.rule || {}), ...rule };
+  if (kind === 'elite') { // tinh anh: thêm một đồng bọn (cùng lúc hoặc nối lượt)
+    const pool = CAMPAIGN.slice(0, band + 1).flatMap((c) => c.fights.filter((x) => !x.boss)), m = pick(pool);
+    const mate = { name: m.name, en: m.en, w: m.w, s: [], lv: Math.max(1, lv - 2), hp: Math.round(0.45 * hpK * 100) / 100, col: m.col, dmgK: Math.round(dmgK * 0.85 * 100) / 100 };
+    if (R() < 0.5) rule.pair = [mate]; else rule.tag = [mate]; }
+  if (rule.mirror && rule.seal) delete rule.seal;
+  return { kind: 'tw', key: 'tw' + n, n, fk: kind, map, foe, rule, obj: [], gold: twGold(n), og: 0, prog: band, loot: twLoot(n) };
+}

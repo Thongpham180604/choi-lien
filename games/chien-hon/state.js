@@ -17,7 +17,7 @@ export function fresh() {
     load: { w: 'sword', s: ['beam', 'orb', 'blink'], gear: [], col: '#e8536f', look: { ...LOOK0 } }, lookV: 2,
     loadP: null,
     load2: { w: 'katana', s: ['fire', 'blink', 'shield'], gear: [], col: '#5ad8ff', look: { skin: '#c99a72', hair: 'tied', hairC: '#2e2219', fit: 'shadow', outfitC: '#2a2830', pantsC: '#18171c', scarf: '#5a1a24', belt: '#3a3440' } },
-    camp: { stars: {}, obj: {}, chest: {} }, chal: {}, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
+    camp: { stars: {}, obj: {}, chest: {}, fail: {} }, chal: {}, tw: { fl: 0 }, adv: null, stats: { wins: 0, losses: 0, kills: 0, parries: 0, maxCombo: 0, bosses: 0, played: 0, pdodges: 0, perfect: 0, flaw: 0, hardW: 0, legendW: 0, wst: 0, wstBest: 0, mw: {} },
     best: { surv: 0, squad: 0, tower: 0 },
     opt: { quality: 1, diff: 2, map: 'temple', rounds: 3, squadN: 3, bars: 1 }, name: '',
     wm: {}, cos: {}, ach: {}, titles: {}, title: '', tut: null, daily: null, weekly: null, rank: null, prog: { bestStreak: 0, freeze: 0, weeks: 0, sDays: {} } };
@@ -69,7 +69,9 @@ export function migrate(raw) {
     if (L.hair === 'spiky' && (L.hairC === '#1e1a2a' || !L.fit)) { L.hair = LOOK0.hair; L.hairC = LOOK0.hairC; if (L.skin === '#f3d2b5') L.skin = LOOK0.skin; }
     if (!L.fit && !L.outfitC) { L.fit = LOOK0.fit; L.outfitC = LOOK0.outfitC; L.pantsC = LOOK0.pantsC; if (!L.scarf) L.scarf = LOOK0.scarf; if (!L.belt) L.belt = LOOK0.belt; } }
   s.lookV = 2;
-  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest), ns: numMap(raw.camp && raw.camp.ns), nob: numMap(raw.camp && raw.camp.nob) }; // ns/nob: sao/mục tiêu Ác Mộng
+  s.camp = { ...(isObj(raw.camp) ? raw.camp : {}), stars: numMap(raw.camp && raw.camp.stars), obj: numMap(raw.camp && raw.camp.obj), chest: numMap(raw.camp && raw.camp.chest), ns: numMap(raw.camp && raw.camp.ns), nob: numMap(raw.camp && raw.camp.nob), fail: numMap(raw.camp && raw.camp.fail) }; // fail: số lần thua liền từng trận (mở Trợ lực)
+  // Tháp Thiên Tầng: fl = tầng cao nhất đã vượt
+  s.tw = { fl: Math.floor(num(isObj(raw.tw) ? raw.tw.fl : 0, 0, 0)) }; // ns/nob: sao/mục tiêu Ác Mộng
   s.chal = isObj(raw.chal) ? { ...raw.chal } : {};
   s.adv = isObj(raw.adv) ? { ...ADV0(), ...raw.adv, boss: isObj(raw.adv.boss) ? raw.adv.boss : {}, bounty: isObj(raw.adv.bounty) ? raw.adv.bounty : {} } : null;
   // số của phiêu lưu: save hỏng có chuỗi/null (vd. lv: "x") → so sánh NaN ở progression.achCheck mở trọn thành tựu và cộng vàng oan ngay lúc khởi động

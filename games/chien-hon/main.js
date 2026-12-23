@@ -167,6 +167,7 @@ function setupRound() {
     const spec = RU.foeSpec(CF.e); if (CF.rule.mirror) { spec.w = L1.w; spec.s = L1.s.slice(); spec.slv = Object.fromEntries(L1.s.map((x) => [x, Math.min(5, 1 + Math.floor(CF.e.lv / 3))])); }
     if (c.nm) RU.nmSpec(spec, c.ch); // Ác Mộng: đối thủ mạnh hơn (rules.js)
     G.foe = G.b.add(mkFighter(spec, 1, 260, -1));
+    if (c.assist && !c.nm) RU.assist(G.p1); // Trợ lực sau nhiều lần thua (modeui.js)
     RU.setup(G, c.nm ? RU.nmRule(CF.rule, c.ch, c.fi) : CF.rule, env, { obj: CF.obj }); MUI.intro(G, CF);
   } else if (k === 'boss') {
     const d = c.diff != null ? c.diff : S.opt.diff;
@@ -473,6 +474,7 @@ function endMatch(win) {
       else if (win) { res.gold = 60 + d * 45; S.stats.bosses = (S.stats.bosses || 0) + 1; qAdd('boss'); } }
     else if (k === 'rank') { S.rankLive = 0; const r = rankResult(win); res.gold = r.gold; res.rank = r; if (win && Math.random() < 0.4) res.loot = [gearDrop({ t: Math.min(9, 1 + r.tier), luck: 0.1 * r.tier })]; res.score = G.wins.join(' – '); if (win) qAdd('rank'); if (r.tier >= 6) Hub.unlock('legend');
       const nt = TIERS[r.tier + 1]; res.lines.push(nt ? T('Còn ', '') + (nt.at - r.pts) + T(' điểm tới ', ' pts to ') + T(nt.vi, nt.en) + T(' (thưởng lên hạng ', ' (promotion bonus ') + (200 + (r.tier + 1) * 100) + T(' vàng)', ' gold)') : T('Bậc cao nhất – giữ vững tới cuối mùa', 'Top tier – hold it until the season ends')); }
+    else if (c.chal && c.chal.kind === 'tw') MUI.twResult(G, win, res); // Tháp Thiên Tầng (modeui.js)
     else if (c.chal) { const C = c.chal, J = RU.judge(G, win), rec = S.chal[C.kind] && S.chal[C.kind].key === C.key ? S.chal[C.kind] : (S.chal[C.kind] = { key: C.key, won: 0, bits: 0 });
       res.obj = J.map((r, i) => ({ txt: r.txt, ok: r.ok, isNew: r.ok && !(rec.bits & (1 << i)) })); res.chal = C.kind;
       if (win) { if (!rec.won) { rec.won = 1; res.gold += C.gold; res.loot = [gearDrop({ t: Math.min(9, (C.prog || 0) + (C.kind === 'w' ? 2 : 0)), luck: C.kind === 'w' ? 0.9 : 0.4, min: C.kind === 'w' ? 2 : 1 })]; res.lines.push(T('Phần thưởng thử thách ', 'Challenge reward ') + (C.kind === 'd' ? T('ngày', '(daily)') : T('tuần', '(weekly)'))); } J.forEach((r, i) => { if (r.ok && !(rec.bits & (1 << i))) { rec.bits |= 1 << i; res.gold += C.og; } }); }
@@ -492,7 +494,7 @@ function endMatch(win) {
   if (win && k !== 'duo') Hub.sound.play('win'); else if (!win) Hub.sound.play('lose');
   const G0 = G; setTimeout(() => { if (G === G0) UI.result(res); }, 400); // đã rời trận (Back/Menu) trong 0,4 s → không bật màn kết quả đè lên menu
 }
-API.retry = () => { const k = G && G.kind, c = G && G.cfg; G.foeSpec = null; startMode(k, c); };
+API.retry = () => { const k = G && G.kind; let c = G && G.cfg; if (k === 'camp' && c && !c.nm) c = { ...c, assist: MUI.campAssist(c.ch, c.fi) }; G.foeSpec = null; startMode(k, c); };
 // trận tiếp: mở màn chuẩn bị (luật, mục tiêu, chọn lối đi) thay vì ném thẳng vào trận
 API.next = () => { const c = G.cfg; if (c.nm) { const fi = c.fi + 1; G = null; Input.active = false; musicMode('menu'); demo(); if (fi >= CAMPAIGN[c.ch].fights.length) UI.home(), MUI.campMap(c.ch, 1); else MUI.brief(c.ch, fi, 1); return; } let fi = c.fi + 1, ch = c.ch; if (fi >= CAMPAIGN[ch].fights.length) { fi = 0; ch++; } if (ch >= CAMPAIGN.length) { toMenu(); return; } G = null; Input.active = false; musicMode('menu'); demo(); MUI.brief(ch, fi); };
 API.pause = () => Hub.pause();
@@ -839,7 +841,7 @@ function drawHUD(dt) {
     if (HK !== 1) { ctx.save(); ctx.translate(VW / 2, sa.t); ctx.scale(HK, HK); ctx.translate(-VW / 2, -sa.t); } // số hiệp phóng theo HK quanh giữa trên
     // số hiệp thắng + tên hiệp: giữa trên (màn dọc: xuống dưới thanh máu)
     const need = k === 'camp' || k === 'boss' || k === 'exp' ? 1 : k === 'rank' || k === 'net' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2), cy = (narrow ? 84 : 20) + sa.t;
-    const rl = (k === 'camp' ? (G.cfg.nm ? T('ÁC MỘNG ', 'NIGHTMARE ') : T('CHƯƠNG ', 'CH. ')) + (G.cfg.ch + 1) + ' · ' + (G.cfg.fi + 1) + '/' + CAMPAIGN[G.cfg.ch].fights.length : k === 'exp' && XP.XS().run ? T('VIỄN CHINH · TẦNG ', 'EXPEDITION · FLOOR ') + (XP.XS().run.fl + 1) + '/' + XP.FLOORS : T('HIỆP ', 'ROUND ') + G.round).toUpperCase(); // chiến dịch: tên đối thủ đã có ở bảng phải → giữa ghi chương · trận
+    const rl = (k === 'camp' ? (G.cfg.nm ? T('ÁC MỘNG ', 'NIGHTMARE ') : T('CHƯƠNG ', 'CH. ')) + (G.cfg.ch + 1) + ' · ' + (G.cfg.fi + 1) + '/' + CAMPAIGN[G.cfg.ch].fights.length : k === 'exp' && XP.XS().run ? T('VIỄN CHINH · TẦNG ', 'EXPEDITION · FLOOR ') + (XP.XS().run.fl + 1) + '/' + XP.FLOORS : G.cfg.chal && G.cfg.chal.kind === 'tw' ? T('THÁP · TẦNG ', 'TOWER · FLOOR ') + G.cfg.chal.n : k === 'boss' && G.cfg.tower ? T('THÁP TRÙM · TẦNG ', 'BOSS TOWER · FLOOR ') + (G.cfg.tower.floor + 1) + '/' + G.cfg.tower.list.length : T('HIỆP ', 'ROUND ') + G.round).toUpperCase(); // chiến dịch: tên đối thủ đã có ở bảng phải → giữa ghi chương · trận
     ctx.font = '800 10px system-ui, sans-serif'; ls(3); let rs = rl, mw = (narrow ? VW * 0.5 : Math.max(120, VW - 2 * (L + w) - 40)) / HK; while (rs.length > 4 && ctx.measureText(rs).width > mw) rs = rs.slice(0, -2) + '…'; ls(0);
     capsText(rs, VW / 2, cy + 4, 10, 3, 'rgba(236,230,218,0.8)');
     if (need > 1) for (let t = 0; t < 2; t++) for (let i = 0; i < need; i++) { const x = VW / 2 + (t ? 1 : -1) * (12 + i * 12), yy = cy + 16; ctx.beginPath(); ctx.arc(x, yy, 3, 0, 7); if (i < G.wins[t]) { ctx.fillStyle = HC.ink; ctx.fill(); } else { ctx.fillStyle = 'rgba(6,5,4,0.45)'; ctx.fill(); ctx.strokeStyle = 'rgba(236,230,218,0.5)'; ctx.lineWidth = 1; ctx.stroke(); } }
