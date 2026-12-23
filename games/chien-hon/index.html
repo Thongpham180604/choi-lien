@@ -10,32 +10,47 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ui2.css">
 <link rel="stylesheet" href="phone.css">
-<!-- tải song song cả cây mô-đun (không chờ từng tầng import): vào game nhanh hơn trên mạng chậm -->
-<link rel="modulepreload" href="data.js">
-<link rel="modulepreload" href="gen.js">
-<link rel="modulepreload" href="logic.js">
+<!-- tải song song CẢ cây mô-đun tĩnh của main.js (30 file, lớn trước): trước đây thiếu 12 file → tầng thứ hai chỉ bắt đầu tải sau khi main.js đã về (+~250 ms trên 4G).
+     Thêm/bớt import tĩnh ở main.js hay mô-đun con → cập nhật danh sách này (tests kiểm tra khớp). -->
 <link rel="modulepreload" href="paint.js">
-<link rel="modulepreload" href="pose.js">
-<link rel="modulepreload" href="wpn.js">
-<link rel="modulepreload" href="rag.js">
 <link rel="modulepreload" href="scene.js">
+<link rel="modulepreload" href="logic.js">
 <link rel="modulepreload" href="bg.js">
-<link rel="modulepreload" href="vfx.js">
+<link rel="modulepreload" href="data.js">
 <link rel="modulepreload" href="ui.js">
-<link rel="modulepreload" href="state.js">
-<link rel="modulepreload" href="quests.js">
-<link rel="modulepreload" href="progression.js">
-<link rel="modulepreload" href="icons.js">
+<link rel="modulepreload" href="wpn.js">
+<link rel="modulepreload" href="pose.js">
 <link rel="modulepreload" href="audio.js">
+<link rel="modulepreload" href="gen.js">
+<link rel="modulepreload" href="modeui.js">
 <link rel="modulepreload" href="music.js">
+<link rel="modulepreload" href="exp.js">
+<link rel="modulepreload" href="vfx.js">
+<link rel="modulepreload" href="rules.js">
+<link rel="modulepreload" href="gearui.js">
+<link rel="modulepreload" href="skx.js">
+<link rel="modulepreload" href="progression.js">
 <link rel="modulepreload" href="input.js">
-<script src="../../js/core.js"></script>
-<script src="../../sdk/hub.js"></script>
+<link rel="modulepreload" href="xdata.js">
+<link rel="modulepreload" href="icons.js">
+<link rel="modulepreload" href="state.js">
+<link rel="modulepreload" href="gear.js">
+<link rel="modulepreload" href="skxfx.js">
+<link rel="modulepreload" href="netsync.js">
+<link rel="modulepreload" href="gait.js">
+<link rel="modulepreload" href="online.js">
+<link rel="modulepreload" href="rag.js">
+<link rel="modulepreload" href="react.js">
+<link rel="modulepreload" href="quests.js">
+<script src="../../js/core.js" defer></script>
+<script src="../../sdk/hub.js" defer></script>
 </head>
 <body>
 <main class="app" id="app">
   <div class="stage"><canvas id="cv" aria-label="Đấu trường"></canvas></div>
   <div class="ui" id="ui" hidden></div>
+  <!-- (w30) khung chờ: vẽ ngay khi có CSS (~0,3 s), tự ẩn khi menu thật hiện (.ui hết hidden) – không cần JS -->
+  <div class="boot" aria-hidden="true"><small>Võ đài huyền thoại</small><b>CHIẾN HỒN</b><i></i></div>
   <button class="fs" id="fs" type="button" aria-label="Toàn màn hình" title="Toàn màn hình">⛶</button>
   <div class="rot" id="rot" hidden><div>📱↻</div><p>Xoay ngang điện thoại để chơi đã nhất</p><button type="button" id="rotok">Vẫn chơi dọc</button></div>
 </main>
