@@ -237,13 +237,21 @@
       '<button class="hub-sw" data-a="mute" role="switch" aria-checked="' + !m + '">' + icon(m ? 'mute' : 'vol') + '<span>' + t('Âm thanh', 'Sound') + '</span><i class="hub-tg" aria-hidden="true"></i></button>' +
       (navigator.vibrate && isTouch ? '<button class="hub-sw" data-a="vibe" role="switch" aria-checked="' + !!s.vibrate + '">' + icon('vibe') + '<span>' + t('Rung', 'Vibration') + '</span><i class="hub-tg" aria-hidden="true"></i></button>' : '') +
       rng('sfx', 'spark', t('Hiệu ứng', 'Effects'), s.sfx) + rng('music', 'music', t('Nhạc nền', 'Music'), s.music) +
+      (isTouch ? '<label class="hub-qs-r"><span class="hub-qs-l">' + icon('spark') + '<span>' + t('Cỡ nút', 'Button size') + '</span></span><input type="range" min="80" max="140" step="10" value="' + Math.round(ctlK() * 100) + '" data-qs="ctlK" aria-label="' + t('Cỡ nút', 'Button size') + '"><output>' + Math.round(ctlK() * 100) + '%</output></label>' : '') +
       (keysAvail() ? '<button class="hub-sw hub-kopen" data-a="keys">' + icon('kb') + '<span>' + t('Phím điều khiển', 'Controls') + '</span>' + (keyN() ? '<em>' + t('đã đổi ', '') + keyN() + t('', ' remapped') + '</em>' : '') + icon('chev') + '</button>' : '') + '</div>';
+  }
+  // [w27] cỡ nút cảm ứng chung cho mọi game: biến CSS --ctl-k (game nhân cỡ nút với nó), lưu trong cài đặt chung
+  function ctlK() { var v = +Core.settings().ctlK; return v >= 0.6 && v <= 1.6 ? v : 1; }
+  function applyCtlK() {
+    try { doc.documentElement.style.setProperty('--ctl-k', String(ctlK())); } catch (e) { /* */ }
+    try { root.dispatchEvent(new Event('resize')); } catch (e) { /* */ }
   }
   function bindQuick(box) {
     box.addEventListener('input', function (e) {
       var r = e.target.closest && e.target.closest('[data-qs]'); if (!r) return;
       var o = {}; o[r.dataset.qs] = (+r.value) / 100; Core.setSettings(o); applyVolumes();
-      var out = r.parentNode.querySelector('output'); if (out) out.textContent = r.value;
+      if (r.dataset.qs === 'ctlK') applyCtlK();
+      var out = r.parentNode.querySelector('output'); if (out) out.textContent = r.value + (r.dataset.qs === 'ctlK' ? '%' : '');
     });
     box.addEventListener('change', function (e) { var r = e.target.closest && e.target.closest('[data-qs="sfx"]'); if (r) sound.play('click'); });
   }
@@ -1051,6 +1059,7 @@
     lastTouch = now;
   }, { passive: false });
   doc.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  if (ctlK() !== 1) try { doc.documentElement.style.setProperty('--ctl-k', String(ctlK())); } catch (e) { /* */ }
   // iPhone/iPad (Safari): chạm/bấm nút liên tục trong khung game làm ngón tay xê dịch vài điểm → trình duyệt coi là kéo, và vì trang game
   // không cuộn được nên cú kéo "tràn" ra trang ngoài → cả trang trôi lên/xuống. Chặn kéo ở chỗ không có gì để cuộn (vẫn cho cuộn
   // danh sách/bảng có thanh cuộn thật, ô nhập, thanh trượt).

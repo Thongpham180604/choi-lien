@@ -43,7 +43,7 @@
 
   var DEFAULT_SETTINGS = {
     theme: 'system', music: 0.4, sfx: 0.8, vibrate: true, reducedMotion: false,
-    colorblind: false, lang: 'vi', name: '', muted: {}
+    colorblind: false, lang: 'vi', name: '', muted: {}, ctlK: 1
   };
   function settings() {
     var s = get('settings', {});
