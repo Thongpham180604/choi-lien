@@ -7,7 +7,7 @@ import { G } from './world.js';
 import { Bot, DIFF } from './ai.js';
 import { Input } from './input.js';
 import { Hud, fmtT } from './hud.js';
-import { swapSlots } from './hudcalc.js'; // [inv]
+import { swapSlots, QCHAT } from './hudcalc.js'; // [inv] [chat]
 import { UI, Shop } from './ui.js';
 import { THEMES, TEAMS, ITEMS, BLOCKS, B, RES, UPGRADES, TRAPS, woolOf } from './data.js';
 import { CAMPAIGN, COURSES, courseBuilder, arenaBuilder, tutorialBuilder, dailyCfg } from './modes.js';
@@ -54,6 +54,7 @@ class App {
     addEventListener('keydown', (e) => {
       if (this.state !== 'match') return;
       if (this.input.capture) return; // [keys] đang đổi phím
+      { const h = this.huds[0]; if (h && h.qcOpen) { const m = /^(Digit|Numpad)([1-8])$/.exec(e.code); if (m || e.code === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); if (m && !e.repeat && this.net) this.net.chat(+m[2] - 1); h.qchat(false); return; } } } // [chat] bảng trò chuyện mở: số 1–8 chọn câu (không đổi ô đồ), Esc đóng
       if (e.code === 'Escape' || this.humans.length < 2 && this.input.is(e.code, 'pause')) {
         e.stopImmediatePropagation(); e.preventDefault();
         if (this.shops.some((s) => s && s.open)) { this.shops.forEach((s, i) => s && s.open && this.closeShop(i)); return; }
@@ -265,7 +266,7 @@ class App {
     this.humans.forEach((p, i) => { const v = document.createElement('div'); v.className = 'view'; this.viewRoot.appendChild(v); this.views.push(v); this.huds.push(new Hud(v, i, this)); this.shops.push(new Shop(v, this, i)); });
     this.touchRoot.innerHTML = ''; this.input.touchOn = false;
     this.layout();
-    if (Hub.isTouch) { this.input.buildTouch(this.rects.map((r) => ({ ...r })), { jump: '<span>⤒</span>', attack: '<span>⚔</span>', use: '<span>▣</span>', sneak: '<span>⇩</span>', shop: '<span>🛒</span>', cam: '<span>👁</span>' }); this.layout(); }
+    if (Hub.isTouch) { this.input.buildTouch(this.rects.map((r) => ({ ...r })), { jump: '<span>⤒</span>', attack: '<span>⚔</span>', use: '<span>▣</span>', sneak: '<span>⇩</span>', shop: '<span>🛒</span>', cam: '<span>👁</span>' }); this.input.setChat(this.net ? QCHAT : null); this.layout(); }
   }
   teardownViews() { this.specEnd(); this.slowT = 0; this.views.forEach((v) => v.remove()); this.views = []; this.huds = []; this.shops.forEach((s) => s.close()); this.shops = []; }
   // ---------- tạm dừng ----------
@@ -300,6 +301,8 @@ class App {
     if (this.net && !this.net.host && this.state === 'match') { const cs = this.net.cs; if (cs && cs.inv) swapSlots({ inv: cs.inv }, [a, b]); this.net.buy('swap', a + ',' + b); }
     this.sfx('click'); if (this.shops[hi] && this.shops[hi].open) this.shops[hi].render(); return true;
   }
+  // [chat] hiện câu trò chuyện nhanh của người chơi p ở mọi khung nhìn (bảng tin, màu đội, lâu hơn tin hạ gục)
+  showChat(p, idx) { const q = QCHAT[idx]; if (!q || !p) return; const col = TEAMS[p.team] ? TEAMS[p.team].col : '#fff'; this.huds.forEach((h) => h.feed(`💬 <b style="color:${col}">${esc(p.name)}</b>: ${esc(T(q[0], q[1]))}`, p.team, 8)); this.sfx('click'); }
   selectSlot(hi, i) { const p = this.humans[hi]; if (!p) return; if (p.sel !== i) { p.sel = i; p.equipT = 0.18; p.draw = 0; } }
   // ---------- hiệu ứng (sim gọi) ----------
   makeFx() {
@@ -495,6 +498,8 @@ class App {
         if (a === 'next' || a === 'prev') { this.selectSlot(i, (p.sel + (a === 'next' ? 1 : 8)) % 9); }
         else if (a === 'cam') { this.cams[i].mode = (this.cams[i].mode + 1) % 3; }
         else if (a === 'scores') { this.sbOn = !this.sbOn; }
+        else if (a === 'chat') { if (this.net && this.state === 'match') this.huds[i].qchat(!this.huds[i].qcOpen); else this.huds[i].popup(T('Trò chuyện nhanh dùng khi chơi online', 'Quick chat is for online matches'), ''); }
+        else if (a.startsWith('chat:')) { if (this.net && this.state === 'match') this.net.chat(+a.slice(5)); this.huds[i].qchat(false); }
         else if (a.startsWith('ping:')) { if (!shop) { if (this.net && !this.net.host && this.state === 'match') this.net.ping(a.slice(5)); else this.pings.human(i, a.slice(5)); } }
         else if (a === 'tap') { if (!shop) p.tapN = 2; }
         else if (a === 'shop') { if (shop) this.closeShop(i); else { const k = this.nearKiosk(p); if (k && p.alive) this.openShop(i, k); else this.huds[i].popup(T('Hãy tới gần người bán trên đảo của bạn', 'Walk up to a merchant on your island'), 'bad'); } }

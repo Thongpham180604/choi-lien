@@ -22,6 +22,7 @@ export const ACTIONS = [
   ['ping:attack', 'ping', 'Lệnh: tấn công', 'Ping: attack', ['KeyX', '']],
   ['ping:defend', 'ping', 'Lệnh: phòng thủ', 'Ping: defend', ['KeyC', '']],
   ['ping:help', 'ping', 'Lệnh: cứu', 'Ping: help', ['KeyG', '']],
+  ['chat', 'ping', 'Trò chuyện nhanh (online)', 'Quick chat (online)', ['KeyT', '']], // [chat]
   ['lookL', 'look', 'Nhìn trái', 'Look left', ['ArrowLeft', '']],
   ['lookR', 'look', 'Nhìn phải', 'Look right', ['ArrowRight', '']],
   ['lookU', 'look', 'Nhìn lên', 'Look up', ['ArrowUp', '']],

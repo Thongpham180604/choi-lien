@@ -41,3 +41,7 @@ export function swapSlots(p, v) {
   if (p.sel === a || p.sel === b) { p.equipT = 0.18; p.draw = 0; }
   return true;
 }
+// [chat] trò chuyện nhanh khi chơi online (câu soạn sẵn → không cần gõ phím, an toàn, ai cũng đọc bằng ngôn ngữ của mình)
+export const QCHAT = [['GG!', 'GG!'], ['Haha 😂', 'Haha 😂'], ['Cảm ơn nha!', 'Thanks!'], ['Xin lỗi 😅', 'Sorry 😅'], ['Hay lắm! 👏', 'Nice one! 👏'], ['Coi chừng đấy 😈', 'Watch out 😈'], ['Chúc may mắn!', 'Good luck!'], ['Thêm ván nữa?', 'Rematch?']];
+// chủ phòng giới hạn: mỗi người tối đa 1 câu / 1.2 s; trả về true nếu được gửi
+export function chatOk(p, now, idx) { if (!p || !(idx >= 0 && idx < QCHAT.length) || (idx | 0) !== +idx) return false; if (p.chatT != null && now - p.chatT < 1.2) return false; p.chatT = now; return true; }

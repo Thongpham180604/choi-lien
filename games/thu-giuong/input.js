@@ -56,7 +56,7 @@ export class Input {
       if (a === 'attack') this.click(0); else if (a === 'use') this.use(0);
       else if (a === 'fwd') { const now = performance.now(); if (now - this.lastW < 280) this.sprintTap = true; this.lastW = now; }
       else if (a.startsWith('slot')) c0.sel = +a.slice(4) - 1;
-      else if (a === 'shop' || a === 'cam' || a === 'prev' || a === 'next' || a === 'pick') c0.act.push(a);
+      else if (a === 'shop' || a === 'cam' || a === 'prev' || a === 'next' || a === 'pick' || a === 'chat') c0.act.push(a);
       else if (a.startsWith('ping:')) { if (!two) c0.act.push(a); }
     }
     this.fresh = true;
@@ -107,6 +107,9 @@ export class Input {
     this.root.addEventListener('touchcancel', (e) => this.tEnd(e), opt);
     this.touches = new Map();
   }
+  // [chat] online: bảng 📢 thêm cột câu trò chuyện nhanh (2 cột × 4) bên trái các lệnh đội
+  setChat(list) { if (!this.tz) return; for (const st of this.tz) { const pings = PING_MENU.map((k) => `<div class="pmi" data-k="${k}"><i>${PINGS[k].ic}</i>${window.Hub.t(PINGS[k].vi, PINGS[k].en)}</div>`).join('');
+    st.pm.classList.toggle('wq', !!list); st.pm.innerHTML = list ? `<div class="pqc">${list.map((q, i) => `<div class="pmi qc" data-c="${i}">${window.Hub.t(q[0], q[1])}</div>`).join('')}</div><div class="pcol">${pings}</div>` : pings; } }
   // [ui] bố cục nút cảm ứng: to hơn (≥ 64 px), cụm ngón cái phải-dưới, nút góc máy cạnh bản đồ nhỏ; đặt --tcr (bề rộng cụm nút sát đáy) lên khung nhìn để thanh vật phẩm né sang trái
   layoutTouch() {
     if (!this.tz) return; const sa = this.opts.safe ? this.opts.safe() : { t: 0, r: 0, b: 0, l: 0 }; const k = this.uiK || 1;
@@ -139,7 +142,7 @@ export class Input {
     for (const t of e.changedTouches) {
       const [x, y] = O().toLocal(t.clientX, t.clientY); const zi = this.zoneAt(x, y), z = this.zones[zi], st = this.tz[zi];
       const pmi = t.target.closest ? t.target.closest('.pmi') : null; // [ping] chọn lệnh trong bảng
-      if (pmi) { this.ctl[zi].act.push('ping:' + pmi.dataset.k); st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
+      if (pmi) { this.ctl[zi].act.push(pmi.dataset.c != null ? 'chat:' + pmi.dataset.c : 'ping:' + pmi.dataset.k); /* [chat] */ st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); e.preventDefault(); if (this.opts.haptic) this.opts.haptic(); continue; }
       if (st.pm.classList.contains('on') && !(t.target.closest && t.target.closest('.bping'))) { st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); }
       const b = t.target.closest ? t.target.closest('.tb') : null;
       if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam', bblock: 'block', bping: 'ping' }; const a = map[k];

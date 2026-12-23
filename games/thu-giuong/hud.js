@@ -3,7 +3,7 @@ import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
 import { itemIcon } from './atlas.js';
 import { EFF_LABELS } from './data.js'; // [arsenal]
 import { G } from './world.js';
-import { heartRow, heartSlots, armorPoints, matchXp, xpPreview, durColor, showCount, pixelUnit } from './hudcalc.js'; // [hud2]
+import { heartRow, heartSlots, armorPoints, matchXp, xpPreview, durColor, showCount, pixelUnit, QCHAT } from './hudcalc.js'; // [hud2]
 import { xpNeed } from './prog.js';
 import { keyName } from './keys.js';
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
@@ -126,6 +126,14 @@ export class Hud {
     setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 400); }, ttl * 1000);
   }
   announce(title, sub, col, dur = 2.6) { const a = this.el.ann; this.el.annB.textContent = title; this.el.annS.textContent = sub || ''; a.style.setProperty('--c', col || '#fff'); a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); this.annT = dur; }
+  // [chat] bảng trò chuyện nhanh (máy tính: phím T rồi số 1–8)
+  qchat(on) {
+    this.qcOpen = !!on; clearTimeout(this.qcT); let el = this.v.querySelector('.qcp');
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.className = 'qcp'; this.v.appendChild(el); }
+    el.innerHTML = `<b>💬 ${T('Trò chuyện nhanh', 'Quick chat')}</b>` + QCHAT.map((q, i) => `<div><kbd>${i + 1}</kbd> ${esc(T(q[0], q[1]))}</div>`).join('') + `<small>Esc ${T('đóng', 'close')}</small>`;
+    this.qcT = setTimeout(() => this.qchat(false), 6000);
+  }
   popup(html, cls = '') { const d = document.createElement('div'); d.className = 'pp ' + cls; d.innerHTML = html; this.el.pop.appendChild(d); setTimeout(() => d.remove(), 1600); while (this.el.pop.children.length > 4) this.el.pop.firstChild.remove(); }
   hit(crit, kill) { this.hmF = !this.hmF; this.el.hm.className = 'hm ' + (this.hmF ? 'on' : 'on2') + (kill ? ' kill' : crit ? ' crit' : ''); } // [tg] đổi luân phiên 2 tên hoạt ảnh → chạy lại không cần ép bố cục (offsetWidth)
   hurt(a) { this.hurtV = Math.min(1, this.hurtV + 0.25 + a * 0.05); }
