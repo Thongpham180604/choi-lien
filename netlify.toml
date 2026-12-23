@@ -42,6 +42,25 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
 
+# [w26-perf] Ảnh bìa/ảnh băng rôn game và biểu tượng (không có mã băm): dùng ngay bản đã có, trình duyệt tự cập nhật ngầm
+# (stale-while-revalidate) – trang chủ không phải hỏi lại máy chủ cho từng ảnh trong hơn 70 ảnh mỗi lần mở
+[[headers]]
+  for = "/games/:slug/cover.svg"
+  [headers.values]
+    Cache-Control = "public, max-age=600, stale-while-revalidate=604800"
+[[headers]]
+  for = "/games/:slug/keyart.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=600, stale-while-revalidate=604800"
+[[headers]]
+  for = "/games/:slug/keyart-sm.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=600, stale-while-revalidate=604800"
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
 # Không cache trang chính, danh sách game và service worker
 [[headers]]
   for = "/index.html"

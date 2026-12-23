@@ -15,6 +15,21 @@
   var fastHome = false;
   function isHomeHash(x) { return !x || x === '#' || x === '#/'; }
   function goHome() { var g = history.state && history.state.guard ? 1 : 0; if (backHome) { backHome = false; fastHome = true; route('#/'); history.go(-1 - g); } else location.hash = '#/'; }
+  // [w26-perf] nạp sẵn file của game ngay khi chạm/rê lên thẻ (trước khi nhả tay): index.html, các file nó dẫn tới (style.css,
+  // main.js, các module đã khai báo modulepreload) và game.json. Service worker giữ bản vừa tải, khung game mở ra lấy ngay không chờ mạng.
+  // Chỉ khi có service worker (không thì trình duyệt vẫn hỏi lại mạng → tải hai lần) và không bật tiết kiệm dữ liệu.
+  var warmed = {};
+  function warmGame(x) {
+    var slug = typeof x === 'string' ? x : ((x.getAttribute('href') || '').split('?')[0].split('/')[2] || '');
+    if (!/^[a-z0-9-]+$/.test(slug)) return;
+    try { if (!navigator.serviceWorker || !navigator.serviceWorker.controller || (navigator.connection && navigator.connection.saveData)) return; } catch (e) { return; }
+    var now = Date.now(); if (warmed[slug] && now - warmed[slug] < 25000) return; warmed[slug] = now;
+    var base = 'games/' + slug + '/', o = { headers: { 'X-GG-Warm': '1' }, credentials: 'same-origin' };
+    try { o.priority = 'low'; } catch (e) { /* */ }
+    // service worker tự đọc index.html và tải sẵn các file nó dẫn tới (sw.js – warm)
+    fetch(base + 'index.html', o).catch(function () { /* */ });
+  }
+  if (/^#\/g\/[a-z0-9-]+/.test(location.hash)) warmGame(location.hash.split('?')[0].split('/')[2]);
   // chặn nút quay lại khi đang trong game: hỏi game lùi một bước trước, game không lùi được mới thoát ra
   var backCb = null;
   function pushGuard() { if (history.pushState && !(history.state && history.state.guard)) history.pushState({ gg: 1, guard: 1 }, '', location.href); }
@@ -31,14 +46,17 @@
   var pinT = 0, userT = 0, homeY = 0;
   ['touchstart', 'touchmove', 'touchend', 'wheel', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { userT = Date.now(); }, { passive: true, capture: true }); });
   function coarse() { return matchMedia('(pointer: coarse)').matches; }
-  function pinTop(ms) { pinT = Date.now() + (ms || 2500); userT = 0; if (scrollY || scrollX) scrollTo(0, 0); }
+  function pinTop(ms) { pinT = Date.now() + (ms || 2500); userT = 0; keepY = 0; if (scrollY || scrollX) scrollTo(0, 0); }
   // ngoài ra (điện thoại): trang trôi mà không hề có ngón tay/chuột/phím nào trên trang ngoài trong 3 giây = bị kéo theo từ trong khung game
   // (bấm nút liên tục trên iPhone) → trả về chỗ cũ
-  var keepY = 0;
+  // [w26-perf] hai luật không được giành nhau: trước đây vào game khi trang chủ đang cuộn dở, luật 1 kéo về 0 còn luật 2 kéo về chỗ cũ
+  // của trang chủ → trang giật qua lại mỗi khung hình suốt 2,5 giây đầu (≈250 lần tính lại bố cục, đo được ~0,5 s CPU) → giờ luật 1
+  // đặt mốc giữ chỗ về 0 và luật 2 chỉ chạy sau thời gian ghim
+  var keepY = 0, coarseMQ = null;
   window.addEventListener('scroll', function () {
     var t = Date.now();
-    if (currentSlug && (scrollY || scrollX) && t < pinT && t - userT > 700) { scrollTo(0, 0); return; }
-    if (currentSlug && frameEl && coarse() && t - userT > 3500 && Math.abs(scrollY - keepY) > 2) { scrollTo(0, keepY); return; }
+    if (currentSlug && (scrollY || scrollX) && t < pinT && t - userT > 700) { keepY = 0; scrollTo(0, 0); return; }
+    if (currentSlug && frameEl && t >= pinT && t - userT > 3500 && Math.abs(scrollY - keepY) > 2 && (coarseMQ || (coarseMQ = matchMedia('(pointer: coarse)'))).matches) { scrollTo(0, keepY); return; }
     keepY = scrollY;
   }, { passive: true });
   // đưa bàn phím vào game (máy tính); điện thoại không cần – chạm vào game là đủ, và focus iframe trên iOS làm cuộn trang
@@ -137,7 +155,12 @@
   function gameOfDay() { var pool = GAMES.filter(function (g) { return !g.hidden; }); return pool.length ? pool[Core.hashStr('gotd:' + Core.dayKey()) % pool.length] : null; }
   function fmtDur(sec) { var h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? h + ' ' + t('hours') + ' ' + m + ' ' + t('mins') : m + ' ' + t('mins'); }
   function fmtBytes(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.round(b / 1024) + ' KB'; }
-  function fmtDate(ms) { try { return new Date(ms).toLocaleDateString(en() ? 'en-GB' : 'vi-VN'); } catch (e) { return ''; } }
+  // [w26-perf] dùng lại một bộ định dạng ngày cho mỗi ngôn ngữ (toLocaleDateString tạo bộ mới mỗi lần gọi: ~1 ms/lần trên điện thoại)
+  var dfmt = {};
+  function fmtDate(ms) {
+    var l = en() ? 'en-GB' : 'vi-VN';
+    try { if (!dfmt[l] && window.Intl) dfmt[l] = new Intl.DateTimeFormat(l); return dfmt[l] ? dfmt[l].format(new Date(ms)) : new Date(ms).toLocaleDateString(l); } catch (e) { return ''; }
+  }
   function ago(ms) {
     if (!ms) return '';
     var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
@@ -339,7 +362,11 @@
   var morphEl = null;
   function morphFrom(img) { if (!document.startViewTransition || rm()) return; if (morphEl) morphEl.style.viewTransitionName = ''; morphEl = img; img.style.viewTransitionName = 'gart'; }
   // [w16-perf] chạm/nhấn xuống một thẻ game: nạp sẵn mã trang chơi (play.js…) ngay, trước cả khi nhả tay
-  main.addEventListener('pointerdown', function (e) { if (!GG.play && e.target.closest && e.target.closest('a[href^="#/g/"]')) need(function () { /* */ }); }, { passive: true });
+  main.addEventListener('pointerdown', function (e) { var a = e.target.closest && e.target.closest('a[href^="#/g/"]'); if (!a) return; if (!GG.play) need(function () { /* */ }); warmGame(a); }, { passive: true });
+  // [w26-perf] rê chuột lên thẻ (máy tính) hoặc chọn bằng phím: cũng nạp sẵn file game
+  var hovT = 0;
+  main.addEventListener('mouseover', function (e) { var a = e.target.closest && e.target.closest('a[href^="#/g/"]'); clearTimeout(hovT); if (a) hovT = setTimeout(function () { warmGame(a); }, 110); }, { passive: true });
+  main.addEventListener('focusin', function (e) { var a = e.target.closest && e.target.closest('a[href^="#/g/"]'); if (a) warmGame(a); });
   main.addEventListener('click', function (e) {
     var a = e.target.closest('a.card, a.pcard, a.daily-card, a.gotd'); if (!a) return;
     var im = a.querySelector('img'); if (im) morphFrom(im);
@@ -574,7 +601,7 @@
     if (!list.length) return '';
     return '<section class="prem" id="hero" style="--pc:' + esc(list[0].accent || '#8f7dff') + '" aria-roledescription="carousel" aria-label="' + t('premium') + '"><div class="hc-track" id="hcTrack">' + list.map(premCard).join('') + '</div>' +
       '<div class="hc-thumbs" role="group" aria-label="' + t('premium') + '">' + list.map(function (g, i) {
-        return '<button class="hc-th" data-hi="' + i + '" aria-current="' + (i === 0) + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-label="' + esc(gName(g)) + '"><img src="' + art(g) + '" alt="" width="104" height="58" loading="lazy" decoding="async"></button>';
+        return '<button class="hc-th" data-hi="' + i + '" aria-current="' + (i === 0) + '" style="--pc:' + esc(g.accent || '#8f7dff') + '" aria-label="' + esc(gName(g)) + '"><img src="' + (g.th ? 'icons/th/' + g.slug + '.webp' : art(g)) + '" alt="" width="104" height="58" loading="lazy" decoding="async"></button>';
       }).join('') + (list.length > 1 ? '<button class="hc-pp" id="hcPP" aria-pressed="false">' + ic('pause') + '</button>' : '') + '</div><span class="hc-fx" aria-hidden="true"></span></section>';
   }
   function premCard(g, i) {
@@ -643,6 +670,7 @@
   }
   // các hàng ngang: mũi tên trái/phải tự mờ khi đã cuộn tới đầu/cuối
   // [w16-perf] đọc hết kích thước trước rồi mới ghi (không ép trình duyệt tính lại bố cục cho từng hàng)
+  var rowObs = null;
   function arrows(r) { arrowsAll([r]); }
   function arrowsAll(rows) {
     var w = [];
@@ -664,7 +692,12 @@
     var rows = [].slice.call(main.querySelectorAll('.row'));
     // đo hàng ngang sau khung hình đầu (không ép tính bố cục cả trang ngay khi đang vẽ trang chủ)
     var fresh = rows.filter(function (r) { return !r._ab; });
-    requestAnimationFrame(function () { setTimeout(function () { arrowsAll(fresh.filter(function (r) { return r.isConnected; })); }, 0); });
+    // [w26-perf] hàng ngang ở xa dưới (chưa được vẽ nhờ content-visibility) chỉ đo khi sắp cuộn tới – đo sớm sẽ ép trình duyệt
+    // dàn trang cả những hàng chưa ai nhìn thấy (~150 ms trên điện thoại chậm)
+    if ('IntersectionObserver' in window) {
+      if (!rowObs) rowObs = new IntersectionObserver(function (es) { var v = es.filter(function (e) { return e.isIntersecting; }).map(function (e) { rowObs.unobserve(e.target); return e.target; }); if (v.length) arrowsAll(v); }, { rootMargin: '300px 0px' });
+      fresh.forEach(function (r) { rowObs.observe(r); });
+    } else requestAnimationFrame(function () { setTimeout(function () { arrowsAll(fresh.filter(function (r) { return r.isConnected; })); }, 0); });
     rows.forEach(function (r) { if (r._ab) return; r._ab = 1; r.addEventListener('scroll', function () { arrows(r); }, { passive: true }); });
   }
   function bindHome(partial) {
@@ -855,10 +888,28 @@
     if (netMock) q.push('netmock=1');
     return q.length ? '?' + q.join('&') : '';
   }
+  // [w26-perf] về trang chủ từ game: giữ đúng khối đang xem ở đúng chỗ trên màn hình, kể cả khi phía trên vừa thêm hàng "Chơi tiếp"
+  // hoặc khối ở xa (content-visibility) có chiều cao thật khác ước lượng. Nhớ vài khối đang hiện; khối nào còn trong trang thì dùng.
+  var homeAnc = null;
+  function anchors() {
+    var root = main.querySelector(':scope > .hroot .view.home'); if (!root) return null;
+    var tb = $('#topbar'), top = tb ? tb.getBoundingClientRect().bottom : 0, out = [];
+    var ss = root.querySelectorAll('section');
+    for (var i = 0; i < ss.length && out.length < 4; i++) { var r = ss[i].getBoundingClientRect(); if (r.height && r.bottom > top + 8 && r.top < innerHeight) out.push([ss[i], r.top]); }
+    return out.length ? out : null;
+  }
+  function keepAnchor() {
+    if (!homeAnc) return;
+    for (var i = 0; i < homeAnc.length; i++) {
+      var a = homeAnc[i]; if (!a[0].isConnected || !a[0].closest('.hroot:not(.hkeep)')) continue;
+      var d = a[0].getBoundingClientRect().top - a[1]; if (Math.abs(d) > 1) window.scrollTo(0, Math.max(0, scrollY + d));
+      return;
+    }
+  }
   function route(forced) {
     var nh = forced || location.hash, wasHome = !prevHash || prevHash === '#/' || prevHash === '#', wasGame = /^#\/g\//.test(prevHash);
     backHome = /^#\/g\//.test(nh) && wasHome; prevHash = nh;
-    if (/^#\/g\//.test(nh) && !wasGame) homeY = wasHome ? scrollY : 0;
+    if (/^#\/g\//.test(nh) && !wasGame) { homeY = wasHome ? scrollY : 0; homeAnc = wasHome && scrollY > 0 ? anchors() : null; }
     var h = nh.replace(/^#\/?/, ''), qi = h.indexOf('?'), qs = qi >= 0 ? h.slice(qi + 1) : '';
     if (qi >= 0) h = h.slice(0, qi);
     var parts = h.split('/');
@@ -887,7 +938,7 @@
     else renderNotFound();
     syncChrome(h ? parts[0] : 'home');
     // về trang chủ từ một game: trở lại đúng chỗ đang xem; trang khác: lên đầu trang
-    if (parts[0] !== 'g') { pinT = 0; window.scrollTo(0, !h && wasGame ? homeY : 0); if (booted && document.activeElement !== q) main.focus({ preventScroll: true }); }
+    if (parts[0] !== 'g') { pinT = 0; window.scrollTo(0, !h && wasGame ? homeY : 0); if (!h && wasGame) keepAnchor(); homeAnc = null; if (booted && document.activeElement !== q) main.focus({ preventScroll: true }); }
     else { if (document.activeElement === q) q.blur(); pinTop(); }
     booted = true;
   }

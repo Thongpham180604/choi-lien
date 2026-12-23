@@ -84,11 +84,36 @@ async function inlineImports(file, s) {
   return out;
 }
 
+// Cây module tĩnh của một game: các file .js được import (trực tiếp hoặc gián tiếp) từ <script type="module" src="…">, theo thứ tự
+// tầng (gần trước). Bỏ file đầu vào (trình duyệt tự thấy) và import động import('…') (chỉ tải khi cần).
+// Chiến Hồn / Thủ Giường do nhóm game tự quản lý thẻ nạp sẵn.
+const PRELOAD_SKIP = new Set(['chien-hon', 'thu-giuong']);
+const IMPORT_RX = /(?:^|[;\s})])(?:import|export)\s*(?:[\w*{}\s,$]+?\s*from\s*)?['"](\.{1,2}\/[^'"\s]+\.js)['"]/g;
+function moduleGraph(dir, html) {
+  const entries = [...html.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]).filter((u) => /^(\.\/)?[a-z0-9_\/.-]+\.js$/i.test(u));
+  const seen = new Set(entries.map((e) => path.resolve(dir, e))), out = [], q = [...seen];
+  while (q.length) {
+    const f = q.shift(); let src;
+    try { src = readFileSync(f, 'utf8'); } catch { continue; }
+    src = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const m of src.matchAll(IMPORT_RX)) {
+      const d = path.resolve(path.dirname(f), m[1]);
+      if (seen.has(d) || !d.startsWith(dir + path.sep)) continue;
+      try { readFileSync(d); } catch { continue; }
+      seen.add(d); q.push(d); out.push(path.relative(dir, d).split(path.sep).join('/'));
+    }
+  }
+  return out;
+}
+
 async function main() {
   await fs.rm(DIST, { recursive: true, force: true });
   await fs.cp(SRC, DIST, { recursive: true });
   await fs.cp(GAMES, path.join(DIST, 'games'), { recursive: true });
 
+  let THUMBS = {};
+  try { THUMBS = JSON.parse(await fs.readFile(path.join(SRC, 'icons', 'th', 'index.json'), 'utf8')); } catch { /* chưa có ảnh nhỏ */ }
+  await fs.rm(path.join(DIST, 'icons', 'th', 'index.json'), { force: true });
   // 1) Đọc game.json của từng game
   const games = [];
   for (const slug of (await fs.readdir(GAMES)).sort()) {
@@ -125,12 +150,23 @@ async function main() {
       html = html.replace('</title>', `</title>\n<meta name="description" content="${esc(meta.desc)}">\n<link rel="icon" href="../../icons/favicon-48.png" type="image/png">`);
       await fs.writeFile(ih, html);
     }
+    // [w26-perf] nạp sẵn cả cây module (import tĩnh) ngay khi đọc <head>: trình duyệt không phải đợi tải xong main.js mới biết
+    // cần kit.js, rồi mới biết view.js… (mỗi tầng là một vòng mạng, ~150–300 ms trên 4G). Game nào tự khai báo modulepreload thì để nguyên.
+    if (!PRELOAD_SKIP.has(slug) && !/rel="modulepreload"/.test(html)) {
+      const pre = moduleGraph(dir, html);
+      if (pre.length) { html = html.replace('</head>', pre.map((f) => `<link rel="modulepreload" href="${f}">`).join('\n') + '\n</head>'); await fs.writeFile(ih, html); }
+    }
+    // [w26-perf] ảnh nhỏ cho nút chọn ở băng rôn Siêu phẩm (scripts/thumbs.mjs); chỉ dùng khi đúng là bản thu nhỏ của ảnh hiện tại
+    if (meta.keyart_sm && THUMBS[slug]) {
+      if (THUMBS[slug] === sha(await fs.readFile(path.join(dir, meta.keyart_sm)), 12)) meta.th = 1;
+      else console.warn(`  ! src/icons/th/${slug}.webp cũ hơn ${meta.keyart_sm} – chạy lại scripts/thumbs.mjs (tạm dùng ${meta.keyart_sm})`);
+    }
     games.push({ slug, ...meta, files, size });
   }
   games.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 
   // 1b) Thu gọn CSS/JS của cổng game (bỏ chú thích, khoảng trắng đầu dòng) – an toàn vì mã viết kiểu ES5, không có chuỗi nhiều dòng
-  for (const rel of (await walk(DIST)).filter((f) => /^(css|js)\/.*\.(css|js)$/.test(f) || f === 'sdk/hub.css')) {
+  for (const rel of (await walk(DIST)).filter((f) => /^(css|js|sdk)\/.*\.(css|js)$/.test(f))) {
     const p = path.join(DIST, rel); let s = await fs.readFile(p, 'utf8');
     if (rel.endsWith('.css')) s = minCss(rel === 'css/app.css' ? await inlineImports(p, s) : s);
     else { const t = s.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('//')).join('\n'); s = squeezeJs(t); }
@@ -144,7 +180,8 @@ async function main() {
   const order = [
     ...all.filter((f) => /^fonts\/.*\.woff2$/.test(f)),
     'css/fonts.css', 'sdk/hub.css', ...all.filter((f) => /^css\/.*\.css$/.test(f) && !['css/fonts.css', 'css/app.css'].includes(f)), 'css/app.css',
-    ...all.filter((f) => /^js\/.*\.js$/.test(f) && f !== 'js/app.js'), 'js/app.js', 'sdk/race.js', 'sdk/net.js', 'sdk/hub.js'
+    // sdk trước js/: theme-boot.js nạp sẵn hub.js/hub.css cho link mở thẳng vào game
+    'sdk/race.js', 'sdk/net.js', 'sdk/hub.js', ...all.filter((f) => /^js\/.*\.js$/.test(f) && f !== 'js/app.js'), 'js/app.js'
   ];
   const renamed = {};
   for (const rel of order) {

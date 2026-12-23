@@ -29,6 +29,16 @@
     if (pad) { add(k, '(orientation: portrait)'); add(h + 'x' + w, '(orientation: landscape)'); } else add(k);
   }
   tint();
+  // [w26-perf] content-visibility cho các khối trang chủ ngoài màn hình (app.css .cv): chỉ trình duyệt không phải WebKit
+  try { if (navigator.vendor !== 'Apple Computer, Inc.' && window.CSS && CSS.supports('content-visibility', 'auto')) root.classList.add('cv'); } catch (e) { /* */ }
+  // [w26-perf] link mở thẳng vào trang game (tải lại khi đang chơi, link mời chơi online, lối tắt): tải song song ngay từ đầu
+  // mã trang chơi (app.js nạp trễ chúng) và SDK của khung game – không phải đợi app.js chạy xong mới bắt đầu tải
+  if (/^#\/g\/[a-z0-9-]/.test(location.hash)) {
+    var pl = function (rel, href, as) { var l = d.createElement('link'); l.rel = rel; l.href = href; if (as) l.as = as; head.appendChild(l); };
+    pl('preload', 'css/pages.css', 'style'); pl('preload', 'css/play.css', 'style');
+    pl('preload', 'js/pages.js', 'script'); pl('preload', 'js/play.js', 'script');
+    pl('prefetch', 'sdk/hub.css'); pl('prefetch', 'sdk/hub.js');
+  }
   // đổi chủ đề trong trang (nút mặt trăng/mặt trời, Cài đặt) → đổi màu thanh trạng thái theo
   try { new MutationObserver(tint).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* */ }
 })(document);

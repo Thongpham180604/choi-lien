@@ -62,7 +62,7 @@
       ShiftLeft: ['Shift', 16, 'Shift'], ShiftRight: ['Shift', 16, 'Shift ⇢'], ControlLeft: ['Control', 17, 'Ctrl'], ControlRight: ['Control', 17, 'Ctrl ⇢'],
       AltLeft: ['Alt', 18, 'Alt'], AltRight: ['Alt', 18, 'Alt ⇢'], CapsLock: ['CapsLock', 20, 'Caps'],
       Minus: ['-', 189, '-'], Equal: ['=', 187, '='], BracketLeft: ['[', 219, '['], BracketRight: [']', 221, ']'], Backslash: ['\\', 220, '\\'],
-      Semicolon: [';', 186, ';'], Quote: ["'", 222, "'"], Comma: [',', 188, ','], Period: ['.', 190, '.'], Slash: ['/', 191, '/'], Backquote: ['`', 192, '`'],
+      Semicolon: [';', 186, ';'], Quote: ["'", 222, "'"], Comma: [',', 188, ','], Period: ['.', 190, '.'], Slash: ['/', 191, '/'], Backquote: ['\x60', 192, '\x60'],
       Home: ['Home', 36, 'Home'], End: ['End', 35, 'End'], PageUp: ['PageUp', 33, 'PgUp'], PageDown: ['PageDown', 34, 'PgDn'], Delete: ['Delete', 46, 'Del'], Insert: ['Insert', 45, 'Ins'],
       NumpadEnter: ['Enter', 13, 'Num Enter'], NumpadAdd: ['+', 107, 'Num +'], NumpadSubtract: ['-', 109, 'Num -']
     };

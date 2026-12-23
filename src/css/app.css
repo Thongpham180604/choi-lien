@@ -382,6 +382,13 @@ a.tile:active { transform: scale(.985); }
 
 /* ---------- kệ game (hàng ngang) ---------- */
 .section { margin: 44px 0; }
+/* [w26-perf] các khối trang chủ nằm ngoài màn hình: trình duyệt bỏ qua dàn trang/vẽ cho tới khi sắp cuộn tới (auto = nhớ kích thước thật
+   sau lần vẽ đầu, nên vị trí cuộn khi quay lại từ game vẫn đúng). Cao ước lượng gần với thật để thanh cuộn không nhảy.
+   Chỉ bật cho Chrome/Edge/Firefox (lớp .cv do theme-boot.js gắn): Safari (WebKit) mới hỗ trợ và không có scroll anchoring, máy Apple lại đủ nhanh. */
+.cv .home .section.shelf, .cv .home .section.genres, .cv .home .section.daily { content-visibility: auto; contain-intrinsic-height: auto var(--cis, 300px); overflow-clip-margin: 12px; }
+.home .section.shelf { --cis: 291px; } .home .section.shelf.rank { --cis: 324px; } .home .section.shelf.cx { --cis: 372px; } .home .section.genres { --cis: 238px; }
+@media (max-width: 1399px) { .home .section.genres { --cis: 362px; } }
+@media (max-width: 640px) { .home .section.shelf { --cis: 255px; } .home .section.shelf.rank { --cis: 296px; } .home .section.shelf.cx { --cis: 333px; } .home .section.genres { --cis: 198px; } }
 .section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .section-head h2 { margin: 0; font-size: var(--fs-xl); display: flex; align-items: center; gap: 10px; }
 .section-head .sub { color: var(--muted); font-size: .84rem; font-weight: 400; }

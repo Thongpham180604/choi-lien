@@ -103,6 +103,48 @@ function networkFirst(e, req, url, cacheName, wait) {
     safeNet.then(function (r) { if (!done) { done = true; clearTimeout(timer); resolve(r); } });
   });
 }
+// [w26-perf] trang vừa nạp sẵn file của game (chạm/rê lên thẻ, link mở thẳng vào game) → trong RECENT_MS sau đó khung game
+// lấy luôn bản vừa tải từ bộ nhớ, không hỏi mạng lần nữa (mạng trước vẫn áp dụng cho mọi lần mở sau đó)
+// Lần nạp sẵn còn đang tải dở (chạm nhanh hơn một vòng mạng) thì khung game chờ đúng lần tải đó, không tải lần hai.
+var RECENT_MS = 30000, recent = {}, inflight = {};
+function wkey(req) { return (req.url || req.href).split('#')[0]; }
+function fromCache(req) { return caches.open(GAMES).then(function (c) { return c.match(req, { ignoreSearch: true }); }).then(function (r) { return r && !r.redirected ? r : null; }, function () { return null; }); }
+function fresh(req) {
+  var k = wkey(req), w = inflight[k], t = recent[k];
+  if (w) return w.then(function (ok) { return ok ? fromCache(req) : null; });
+  if (!t || Date.now() - t > RECENT_MS) return null;
+  return fromCache(req);
+}
+function warm(req, url) {
+  var k = wkey(req);
+  var p = fetch(req).then(function (res) {
+    // bị chuyển hướng (vd. máy chủ đổi /index.html → /) thì không lưu: trả bản chuyển hướng cho khung game sẽ bị trình duyệt từ chối
+    if (!res || !res.ok || res.type !== 'basic' || res.redirected || /[?&](room|netmock)=/.test(req.url)) return [res, 0];
+    var copy = res.clone(), page = /\/index\.html$/.test(url.pathname) ? res.clone() : null;
+    // trang game: đọc luôn danh sách file nó dẫn tới (style.css, main.js, modulepreload…) + game.json và tải sẵn ngay tại đây –
+    // xong trước khi khung game kịp hỏi tới (hỏi tới khi đang tải thì chờ đúng lần tải đó)
+    var subs = page ? page.text().then(function (h) {
+      var seen = { 'game.json': 1 }, list = ['game.json'], re = /\s(?:src|href)="([a-z0-9_-][a-z0-9_.\/-]*\.(?:js|css))"/gi, m;
+      while ((m = re.exec(h)) && list.length < 40) if (!seen[m[1]]) { seen[m[1]] = 1; list.push(m[1]); }
+      list.forEach(function (f) { var u = new URL(f, url); if (!inflight[wkey(u)]) warm(new Request(u.href, { credentials: 'same-origin' }), u); });
+    }).catch(function () { /* */ }) : null;
+    return caches.open(GAMES).then(function (c) { return c.put(req, copy); }).then(function () { recent[k] = Date.now(); return subs; }).then(function () { return [res, 1]; }, function () { return [res, 0]; });
+  });
+  inflight[k] = p.then(function (x) { return x[1]; }, function () { return 0; });
+  p.then(function () { delete inflight[k]; }, function () { delete inflight[k]; });
+  return p.then(function (x) { return x[0]; }, function () { return fallback(req, url); });
+}
+// [w26-perf] ảnh bìa / ảnh băng rôn của game (trang chủ có hơn 70 ảnh): có bản lưu thì hiện ngay, cập nhật ngầm cho lần sau –
+// không còn chờ mạng cho từng ảnh mỗi lần mở trang chủ (mạng yếu: ảnh trống tới 2,5 s)
+function staleWhileRevalidate(e, req) {
+  return caches.open(GAMES).then(function (c) {
+    return c.match(req).then(function (hit) {
+      var net = fetch(req).then(function (res) { if (res && res.ok && res.type === 'basic') c.put(req, res.clone()).catch(function () { /* */ }); return res; });
+      if (hit) { e.waitUntil(net.catch(function () { /* */ })); return hit; }
+      return net.catch(function () { return Response.error(); });
+    });
+  });
+}
 function cacheFirst(req) {
   return caches.match(req).then(function (r) {
     return r || fetch(req).then(function (res) { put(GAMES, req, res); return res; });
@@ -122,6 +164,16 @@ self.addEventListener('fetch', function (e) {
   // không còn cảnh vào game/mở trang đứng hình hàng chục giây rồi báo lỗi. Mạng tốt thì vẫn luôn lấy bản mới nhất.
   if (/\/(games\.json|manifest\.webmanifest)$/.test(p)) { e.respondWith(networkFirst(e, req, url, SHELL, GAME_WAIT)); return; }
   // game files: network first so every update shows at once; cache only as offline fallback
-  if (inGames) { e.respondWith(networkFirst(e, req, url, GAMES, GAME_WAIT)); return; }
+  if (inGames && /\/games\/[a-z0-9-]+\/(cover\.svg|keyart[a-z0-9-]*\.webp)$/.test(p)) { e.respondWith(staleWhileRevalidate(e, req)); return; }
+  if (inGames) {
+    var hdr = req.headers.get('X-GG-Warm');
+    if (hdr) { e.respondWith(warm(req, url)); return; }
+    var f = fresh(req);
+    if (f) {
+      if (e.preloadResponse) e.waitUntil(Promise.resolve(e.preloadResponse).catch(function () { /* */ }));
+      e.respondWith(f.then(function (r) { return r || networkFirst(e, req, url, GAMES, GAME_WAIT); })); return;
+    }
+    e.respondWith(networkFirst(e, req, url, GAMES, GAME_WAIT)); return;
+  }
   e.respondWith(cacheFirst(req));
 });
