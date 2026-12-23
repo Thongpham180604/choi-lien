@@ -1,8 +1,8 @@
-Hub.menuPos = 'tr'; // [w28] góc trái có nhãn Online / đối thủ: nút ☰ của Hub sang góc phải
 // Tiến Lên Miền Nam – bạn đấu với 3 máy.
 import { deal, classify, beats, aiChoose, newRound, play, pass, over, rank, suit, label, RANKS, SUITS } from './logic.js';
 
 const Hub = window.Hub;
+Hub.menuPos = 'tr'; // [w28] góc trái có nhãn Online / đối thủ: nút ☰ của Hub sang góc phải
 const T = (vi, en) => Hub.t(vi, en);
 const $ = (id) => document.getElementById(id);
 const handEl = $('hand'), pileEl = $('pile'), msgEl = $('msg');
