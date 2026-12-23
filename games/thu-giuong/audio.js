@@ -109,6 +109,7 @@ export function play(name, x, y, z, arg) {
     case 'alarm': o = spatial(null, 0, 0, 0.6); for (let i = 0; i < 4; i++) { tone(o, 1100, 0.12, 'square', 0.14, null, i * 0.25); tone(o, 880, 0.12, 'square', 0.14, null, i * 0.25 + 0.12); } break;
     case 'spawn': o = spatial(x, y, z, 0.4); if (!o) return; [392, 523, 784, 1047].forEach((f, i) => tone(o, f, 0.16, 'sine', 0.18, f * 1.01, i * 0.05)); noise(o, 0.4, 0.2, 'bandpass', 800, 4000, 0, 2); break;
     case 'count': o = spatial(null, 0, 0, 0.4); tone(o, arg ? 1046 : 523, arg ? 0.4 : 0.15, 'square', 0.15); break;
+    case 'dragon': o = spatial(null, 0, 0, 0.7); noise(o, 1.4, 0.7, 'lowpass', 500, 120, 0, 2); tone(o, 70, 1.3, 'sawtooth', 0.3, 45, 0, 0.05); tone(o, 105, 1.0, 'square', 0.12, 60, 0.15, 0.05); break; // [tgA26] rồng gầm (Đột tử)
     case 'phase': o = spatial(null, 0, 0, 0.5); [659, 880, 1175].forEach((f, i) => tone(o, f, 0.3, 'triangle', 0.2, null, i * 0.1)); break;
     case 'levelup': o = spatial(null, 0, 0, 0.6); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(o, f, 0.22, 'triangle', 0.22, null, i * 0.07)); break;
     case 'win': o = spatial(null, 0, 0, 0.6); [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(o, f, 0.3, 'square', 0.12, null, i * 0.12)); break;

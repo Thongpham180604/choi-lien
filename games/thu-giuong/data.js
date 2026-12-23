@@ -127,6 +127,9 @@ export const ITEMS = {
   stick: { kind: 'melee', vi: 'Gậy hất tung', en: 'Knock stick', dmg: 0.5, cd: 0.4, reach: 3.2, kb: 2.6, sprite: 'stick', uses: 8 },
   hammer: { kind: 'melee', vi: 'Búa sấm', en: 'Thunder hammer', dmg: 6, cd: 1.0, reach: 3.0, kb: 1.6, sprite: 'hammer', slam: true },
   bow: { kind: 'bow', vi: 'Cung', en: 'Bow', sprite: 'bow' },
+  // [tgA26] cung cường hoá: pow = hệ số sát thương tên, punch = hất thêm (giống bùa "đấm")
+  bow2: { kind: 'bow', vi: 'Cung lực', en: 'Power bow', sprite: 'bow', pow: 1.25, col: '#ff5a3a', glow: 0.12 },
+  bow3: { kind: 'bow', vi: 'Cung lực đấm', en: 'Power punch bow', sprite: 'bow', pow: 1.25, punch: 1, col: '#b47cff', glow: 0.22 },
   xbow: { kind: 'xbow', vi: 'Nỏ', en: 'Crossbow', sprite: 'xbow' },
   arrow: { kind: 'arrow', vi: 'Tên', en: 'Arrows', sprite: 'arrow', stack: 64 },
   fireball: { kind: 'throw', vi: 'Cầu lửa', en: 'Fireball', sprite: 'fireball', stack: 16, proj: 'fireball', cd: 0.6 },
@@ -198,6 +201,8 @@ export const ITEMS = {
   raft: { kind: 'gadget', vi: 'Phao mây', en: 'Cloud raft', sprite: 'raft', stack: 4, anim: 'throw' },
   // ---- [gear2] tiện ích / phòng thủ / thuốc mới ----
   web: { kind: 'throw', vi: 'Bom tơ nhện', en: 'Web bomb', sprite: 'web', stack: 8, proj: 'web', cd: 0.7 },
+  // [tgA26] trứng bọ gặm: ném xuống, nở 1 con bọ nhỏ đuổi cắn kẻ địch 15 giây
+  bug: { kind: 'throw', vi: 'Trứng bọ gặm', en: 'Gnawbug egg', sprite: 'bugegg', stack: 8, proj: 'bug', cd: 0.6 },
   golem: { kind: 'deploy', vi: 'Người đá canh', en: 'Stone guardian', sprite: 'golemkit', stack: 1, dep: 'golem', anim: 'place' },
   recall: { kind: 'gadget', vi: 'Ngọc hồi hương', en: 'Homeward gem', sprite: 'recall', stack: 4, gad: 'recall', glow: 0.35 },
   compass: { kind: 'gadget', vi: 'La bàn săn', en: 'Hunter compass', sprite: 'compass', gad: 'compass' },
@@ -261,6 +266,8 @@ export const SHOP = [
   { id: 'shield3', cat: 'shields', n: 1, c: [0, 0, 0, 2], d: ['Phản 40% đòn cận chiến bị chặn, nhẹ', 'Reflects 40% of blocked melee, light'] },
   { id: 'bow', cat: 'ranged', n: 1, c: [0, 12, 0, 0], d: ['Giữ để kéo dây', 'Hold to draw'] },
   { id: 'tribow', cat: 'ranged', n: 1, c: [0, 18, 0, 0], d: ['Bắn 3 tên hình quạt, tốn 1 tên', 'Fires a 3-arrow fan for 1 arrow'] },
+  { id: 'bow2', cat: 'ranged', n: 1, c: [0, 24, 0, 0], d: ['Cung +25% sát thương', 'Bow with +25% damage'] },
+  { id: 'bow3', cat: 'ranged', n: 1, c: [0, 0, 0, 2], d: ['+25% sát thương, tên hất văng xa', '+25% damage, arrows knock foes back'] },
   { id: 'xbow', cat: 'ranged', n: 1, c: [0, 20, 0, 0], d: ['Bắn xuyên, 8 sát thương', 'Piercing bolt, 8 damage'] },
   { id: 'sniper', cat: 'ranged', n: 1, c: [0, 0, 0, 3], d: ['Nút phụ: ống ngắm · 11 sát thương, nạp 2,4 s', 'Alt: scope · 11 damage, 2.4 s reload'] },
   { id: 'repeater', cat: 'ranged', n: 1, c: [0, 22, 0, 0], d: ['Giữ để bắn liên tiếp 4 mũi, nạp 2,2 s', 'Hold: 4 rapid bolts, 2.2 s reload'] },
@@ -307,6 +314,7 @@ export const SHOP = [
   { id: 'turret', cat: 'defense', n: 1, c: [0, 0, 0, 2], d: ['Tự bắn kẻ địch trong 14 khối suốt 60 giây', 'Shoots foes within 14 blocks for 60 s'] },
   { id: 'glue', cat: 'defense', n: 2, c: [0, 3, 0, 0], d: ['Gần như vô hình: giữ chân kẻ địch 2,5 giây', 'Nearly invisible: roots a foe for 2.5 s'] },
   { id: 'golem', cat: 'defense', n: 1, c: [0, 0, 0, 3], d: ['Người đá canh gác 120 giây, đấm hất tung kẻ địch', 'Guards for 120 s, punches foes sky-high'] },
+  { id: 'bug', cat: 'defense', n: 1, c: [24, 0, 0, 0], d: ['Ném: nở bọ gặm đuổi cắn kẻ địch 15 giây', 'Throw: hatches a bug that hunts foes for 15 s'] },
   { id: 'trap', cat: 'defense', n: 2, c: [0, 3, 0, 0], d: ['Gai ẩn: gây sát thương và làm chậm', 'Hidden spikes: damage & slow'] },
   { id: 'heal', cat: 'potion', n: 1, c: [0, 3, 0, 0], d: ['Hồi 8 máu', 'Restores 8 HP'] },
   { id: 'apple', cat: 'potion', n: 1, c: [0, 3, 0, 0], d: ['Hồi 4 máu + 4 máu ảo', 'Heals 4 + 4 bonus HP'] },
@@ -335,6 +343,7 @@ export const UPGRADES = [
   { id: 'thorns', vi: 'Giáp gai', en: 'Thorn mail', d: ['Phản lại 20% sát thương cận chiến', 'Reflects 20% of melee damage'], cost: [3], max: 1, ic: 'mace' },
   { id: 'dome', vi: 'Vòm giường', en: 'Bed dome', d: ['Giường bất khả xâm phạm 90 giây (1 lần)', 'Bed is unbreakable for 90 s (once)'], cost: [3], max: 1, ic: 'shield' },
   { id: 'power', vi: 'Cung lực', en: 'Power draw', d: ['+20% sát thương tên/nỏ mỗi cấp cho cả đội', '+20% arrow & bolt damage per level for your team'], cost: [2, 4], max: 2, ic: 'bow' },
+  { id: 'dragon', vi: 'Rồng hộ mệnh', en: 'Dragon buff', d: ['Khi Đột tử: đội có thêm 1 rồng', 'Sudden death: your team gets an extra dragon'], cost: [5], max: 1, ic: 'fireball' },
   { id: 'hawk', vi: 'Ưng hộ vệ', en: 'Guardian hawk', d: ['Chim ưng canh giường, mổ kẻ địch lại gần', 'A hawk guards your bed and strikes intruders'], cost: [5], max: 1, ic: 'hawk' },
 ];
 export const TRAPS = [
@@ -354,7 +363,9 @@ export const EFF_LABELS = {
   frozen: ['🧊', 'Đóng băng', 'Frozen'], rooted: ['🕸', 'Bị dính', 'Rooted'], sunder: ['💔', 'Vỡ giáp', 'Sundered'], fatigue: ['🥱', 'Mỏi tay', 'Heavy hands'], flash: ['✴', 'Loá mắt', 'Dazzled'],
 };
 // thông số đồ đặt/thiết bị
-export const GEAR = { padV: 17, padF: 9, turretHp: 24, turretLife: 60, turretRange: 14, turretCd: 1.1, padHp: 8, glueHp: 4, raftLife: 10, golemHp: 40, golemLife: 120, golemR: 9, golemDmg: 4, golemCd: 1.15, webLife: 14, recallT: 2.5, domeT: 90, hawkCd: 1.8, hawkR: 10, smokeT: 7, smokeR: 3.6 };
+export const GEAR = { padV: 17, padF: 9, turretHp: 24, turretLife: 60, turretRange: 14, turretCd: 1.1, padHp: 8, glueHp: 4, raftLife: 10, golemHp: 40, golemLife: 120, golemR: 9, golemDmg: 4, golemCd: 1.15, webLife: 14, recallT: 2.5, domeT: 90, hawkCd: 1.8, hawkR: 10, smokeT: 7, smokeR: 3.6,
+  // [tgA26] bọ gặm (nở từ trứng) và rồng Đột tử
+  bugHp: 4, bugLife: 15, bugDmg: 1.5, bugCd: 0.6, bugR: 14, bugV: 5.2, dragonV: 10, dragonDmg: 4, dragonCd: 1.4, dragonFireCd: 5, dragonY: 13 };
 
 // ---- chủ đề bản đồ ----
 // [world] 8 bản đồ chủ đề. top/mid/deep: lớp mặt/đất/lõi · bands: dải vách đá · wall/roof/trim/pillar: vật liệu công trình
@@ -403,6 +414,6 @@ export const PHASES = [
   { t: 600, vi: 'Pha lê cấp III', en: 'Crystal III', ev: 'crys3' },
   { t: 780, vi: 'Ngọc lục cấp III', en: 'Emerald III', ev: 'gem3' },
   { t: 960, vi: 'Giường sụp đổ', en: 'Beds collapse', ev: 'bedsgone' },
-  { t: 1140, vi: 'Đột tử', en: 'Sudden death', ev: 'sudden' },
+  { t: 1140, vi: 'Đột tử · Rồng xuất trận', en: 'Sudden death · Dragons', ev: 'sudden' },
   { t: 1320, vi: 'Hết giờ', en: 'Time up', ev: 'end' },
 ];

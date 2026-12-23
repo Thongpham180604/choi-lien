@@ -98,7 +98,7 @@ export class UI {
       <div class="ph"><button class="back" data-a="back">‹</button><h2>⚔️ ${T('Đấu nhanh', 'Quick match')}</h2></div>
       <div class="form">
         <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2 · ' + T('song đấu', 'duel')], [3, '3'], [4, '4'], [8, '8 · ' + T('vòng tròn', 'ring')]], q.teams)}
-        <label>${T('Cỡ đội', 'Team size')}</label>${this.seg('size', [[1, T('Đơn', 'Solo')], [2, T('Đôi (có đồng đội máy)', 'Duo (bot partner)')]], q.size)}
+        <label>${T('Cỡ đội', 'Team size')}</label>${this.seg('size', [[1, T('Đơn', 'Solo')], [2, T('Đôi', 'Duo')], [3, '3v3'], [4, '4v4']], q.size)}
         <label>${T('Độ khó máy', 'Bot difficulty')}</label>${this.seg('diff', DIFF.map((d, i) => [i, L(d)]), q.diff)}
         <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(q.theme)}
       </div>

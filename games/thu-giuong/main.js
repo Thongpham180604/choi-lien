@@ -122,7 +122,7 @@ class App {
     this.theme = theme;
   }
   // ---------- bắt đầu các chế độ ----------
-  startQuick(q) { this.saveProf(); const theme = q.theme < 0 ? (Math.random() * THEMES.length) | 0 : q.theme; this.startMatch({ kind: 'quick', theme, teams: q.teams, size: q.size, diff: q.diff, humans: 1, seed: (Math.random() * 1e6) | 0 }); }
+  startQuick(q) { this.saveProf(); if (q.teams > 4 && q.size > 2) q = Object.assign({}, q, { size: 2 }); /* [tgA26] 8 đội tối đa đôi (đỡ nặng máy) */ const theme = q.theme < 0 ? (Math.random() * THEMES.length) | 0 : q.theme; this.startMatch({ kind: 'quick', theme, teams: q.teams, size: q.size, diff: q.diff, humans: 1, seed: (Math.random() * 1e6) | 0 }); }
   startTwo(q) { const theme = q.theme < 0 ? (Math.random() * THEMES.length) | 0 : q.theme; this.startMatch({ kind: 'two', mode: q.mode, theme, teams: q.mode === 'coop' ? 4 : 2 + q.bots, size: q.mode === 'coop' ? 2 : 1, diff: q.diff, humans: 2, seed: (Math.random() * 1e6) | 0 }); }
   startCampaign(i) { const c = CAMPAIGN[i]; this.startMatch({ kind: 'camp', ci: i, c, theme: c.theme, teams: c.teams || 2, size: c.size || 1, esize: c.esize, diff: c.diff || 0, humans: 1, seed: 1000 + i * 77, kit: c.kit, res: c.res }); }
   startCourse(i) { this.startMatch({ kind: 'course', course: COURSES[i], ci: i, theme: 0, humans: 1 }); }
@@ -330,7 +330,7 @@ class App {
         if (kf === 'blocks') { const b = woolOf(killer.team); for (let k = 0; k < 5; k++) sc.blockBurst(Math.floor(kx + (Math.random() - 0.5) * 2), Math.floor(ky + 3 + Math.random() * 2), Math.floor(kz + (Math.random() - 0.5) * 2), b, 6); }
         Audio.play('death', q.x, q.y, q.z);
         const how = cause === 'void' ? T('hất xuống vực', 'knocked into the void') : cause === 'arrow' ? T('bắn hạ', 'shot') : cause === 'fireball' || cause === 'tnt' || cause === 'bomb' ? T('thổi bay', 'blew up') : T('hạ gục', 'eliminated');
-        feedAll(killer ? `${nm(killer)} <i>${cause === 'void' ? '🌌' : cause === 'arrow' ? '🏹' : cause === 'fireball' || cause === 'tnt' || cause === 'bomb' ? '💥' : '⚔'}</i> ${nm(q)}${final ? ' <em>' + T('CUỐI', 'FINAL') + '</em>' : ''}` : `${nm(q)} ${cause === 'void' ? T('rơi xuống vực', 'fell into the void') : T('đã chết', 'died')}${final ? ' <em>' + T('CUỐI', 'FINAL') + '</em>' : ''}`, killer ? killer.team : q.team, killer, q);
+        feedAll(killer ? `${nm(killer)} <i>${cause === 'void' ? '🌌' : cause === 'arrow' ? '🏹' : cause === 'fireball' || cause === 'tnt' || cause === 'bomb' ? '💥' : cause === 'dragon' ? '🐉' : cause === 'bug' ? '🐛' : '⚔'}</i> ${nm(q)}${final ? ' <em>' + T('CUỐI', 'FINAL') + '</em>' : ''}` : `${nm(q)} ${cause === 'void' ? T('rơi xuống vực', 'fell into the void') : T('đã chết', 'died')}${final ? ' <em>' + T('CUỐI', 'FINAL') + '</em>' : ''}`, killer ? killer.team : q.team, killer, q);
         q.kstreak = 0; if (killer && killer !== q) killer.kstreak = (killer.kstreak || 0) + 1;
         const hk = hudOf(killer); if (hk && killer !== q) { const ks = killer.kstreak; hk.hit(true, true); hk.popup((final ? '☠ ' + T('HẠ GỤC CUỐI', 'FINAL KILL') : '⚔ ' + T('Hạ gục', 'Kill')) + ' ' + esc(q.name) + (ks >= 2 ? ' <u>' + (ks === 2 ? T('×2 LIÊN TIẾP', 'DOUBLE') : ks === 3 ? T('×3 BỘ BA', 'TRIPLE') : '×' + ks + T(' KHÔNG CẢN NỔI', ' UNSTOPPABLE')) + '</u>' : ''), 'kill'); Audio.play('kill'); if (cause === 'void') killer.voids = (killer.voids || 0) + 1; }
         if (hum(q)) { const c = app.cams[q.human]; if (c) c.deathAt = [q.x, Math.max(q.y, G), q.z]; Hub.vibrate(60); }
