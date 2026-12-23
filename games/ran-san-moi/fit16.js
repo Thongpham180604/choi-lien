@@ -12,14 +12,15 @@ export function fit16(cv, W, H, o = {}) {
   const px = (v) => parseFloat(v) || 0;
   function resize() {
     const aw = app.clientWidth, ah = app.clientHeight; if (!aw || !ah) return;
-    const cs = getComputedStyle(app), pl = px(cs.paddingLeft), pt = px(cs.paddingTop), iw = aw - pl - px(cs.paddingRight), ih = ah - pt - px(cs.paddingBottom);
+    const cs = getComputedStyle(app), pl = px(cs.paddingLeft), pt = px(cs.paddingTop); let iw = aw - pl - px(cs.paddingRight), ih = ah - pt - px(cs.paddingBottom);
     let lay = 'none';
     // điện thoại xoay ngang: cổng game đặt thanh nhỏ (⋮ ✕) ở mép trái giữa màn – chừa chỗ để thanh cột không bị che
     const gut = innerHeight <= 520 && innerWidth > innerHeight ? Math.max(0, 58 - pl) : 0;
     // có phím ảo của Hub (hai góc dưới): thanh cột không được thò xuống vùng phím
-    const padH = document.body.classList.contains('hub-has-pad') ? 240 : 0;
+    const padH = document.body.classList.contains('hub-has-pad') && innerWidth <= innerHeight ? 240 : 0; // [w27] màn ngang: phím ảo nằm bên phải, cột trái trống
     // vùng chơi còn trừ lề dưới chừa cho phím ảo (margin-bottom của .area) – không thì thanh chế độ bị đặt đè lên bàn chơi
-    const mbx = px(getComputedStyle(box).marginBottom), ihb = Math.max(1, ih - mbx);
+    const bcs = getComputedStyle(box), mbx = px(bcs.marginBottom), ihb = Math.max(1, ih - mbx), mr = px(bcs.marginRight); // [w27] lề phải chừa cho phím ảo
+    iw = iw - mr;
     const s0 = Math.min(iw / W, ihb / H), mx = (iw - W * s0) / 2, my = (ihb - H * s0) / 2;
     if (top && top.childElementCount && getComputedStyle(top).display !== 'none') {
       app.dataset.lay = 'm-row'; const rw = top.offsetWidth, rh = top.offsetHeight;
@@ -64,7 +65,7 @@ export function fit16(cv, W, H, o = {}) {
   setInterval(() => { if (margin && !document.hidden) tint(); }, 1200);
   // ResizeObserver: dời sang khung hình kế tiếp (đổi bố cục ngay trong callback gây lỗi "ResizeObserver loop")
   let rq = 0; const later = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; resize(); }); };
-  if (window.ResizeObserver) { const ro = new ResizeObserver(later); ro.observe(app); if (top) ro.observe(top); }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(later); ro.observe(app); ro.observe(box); if (top) ro.observe(top); }
   addEventListener('resize', resize);
   addEventListener('orientationchange', () => setTimeout(resize, 250));
   resize(); requestAnimationFrame(resize);

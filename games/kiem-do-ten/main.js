@@ -272,7 +272,7 @@ function hud(g) {
   else S.text(T('Hạ ', 'Down ') + G.kills, S.W / 2 + 20, 34, { size: 14, color: 'rgba(255,255,255,.8)' });
   if (G.combo >= 3) S.text(T('Chuỗi ', 'Streak ') + G.combo, S.W - 22, 72, { size: 13, align: 'right', color: '#ffd45c' });
   // nút Tâm Kiếm
-  const fs = 74, fx = 16, fy = S.H - fs - 20, full = G.focus >= 1;
+  const fs = Math.max(74, Math.min(110, 96 / S.k)), fx = 20, fy = S.H - fs - 22, /* [w27] ≥ ~96 px CSS trên điện thoại */ full = G.focus >= 1;
   ctx.save(); ctx.beginPath(); ctx.arc(fx + fs / 2, fy + fs / 2, fs / 2, 0, TAU); ctx.fillStyle = full ? 'rgba(60,110,170,.9)' : 'rgba(10,14,20,.7)'; ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(fx + fs / 2, fy + fs / 2, fs / 2 - 5, 0, TAU); ctx.stroke();
   ctx.strokeStyle = full ? '#bfe3ff' : '#7fb3e0'; ctx.beginPath(); ctx.arc(fx + fs / 2, fy + fs / 2, fs / 2 - 5, -Math.PI / 2, -Math.PI / 2 + TAU * (G.slow > 0 ? G.slow / 3.2 : G.focus)); ctx.stroke();

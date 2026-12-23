@@ -226,7 +226,12 @@ function layout(hv) {
   const w = hv.w, h = hv.h, duel = G && G.mode === 'duel';
   const top = duel ? 44 : 92, gh = 34, gy = h - (duel ? 64 : 96);
   const sc = Math.min(w * 0.7, (gy - top) * 1.25, 330), ax = w / 2, ay = top + (gy - top) * 0.6;
-  return { sc, ax, ay, gx: Math.max(18, w / 2 - Math.min(230, w * 0.42)), gw: Math.min(460, w * 0.84), gy, gh, rb: { x: 14, y: gy - 74, s: 58 } };
+  return { sc, ax, ay, gx: Math.max(18, w / 2 - Math.min(230, w * 0.42)), gw: Math.min(460, w * 0.84), gy, gh, rb: rbox(gy) };
+}
+// [w27] nút Nung to theo cỡ thật trên màn hình (≥ ~84 px CSS trên điện thoại) để bấm bằng ngón cái
+function rbox(gy) {
+  const s = Math.max(58, Math.min(96, 84 / S.k));
+  return { x: 16, y: gy - s - 18, s };
 }
 
 // ---------- Cập nhật ----------

@@ -18,24 +18,6 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; }
 .stages button[aria-pressed="true"] { border-color: var(--primary); }
 .stages button:disabled { opacity: .45; }
 .go { border: 0; background: var(--primary); color: var(--primary-ink); font-weight: 800; font-size: 1.1rem; min-height: 50px; padding: 0 36px; border-radius: 99px; box-shadow: var(--shadow); }
-.apad { display: flex; width: 100%; justify-content: space-between; align-items: center; padding: 4px 10px 8px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.apad-d { position: relative; width: 150px; height: 150px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow); touch-action: none; flex: none; }
-.apad-d.two { width: 170px; height: 74px; border-radius: 40px; }
-.apad-k { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; color: var(--primary); font-size: 1.3rem; pointer-events: none; }
-.apad-k.on { background: var(--primary); color: var(--primary-ink); }
-.k-up { left: 51px; top: 6px; } .k-down { left: 51px; bottom: 6px; } .k-left { left: 6px; top: 51px; } .k-right { right: 6px; top: 51px; }
-.two .k-left { left: 14px; top: 13px; } .two .k-right { right: 14px; top: 13px; }
-.apad-ab { display: flex; gap: 12px; align-items: center; }
-.apad-b { width: 80px; height: 80px; border-radius: 50%; border: 0; background: var(--sun); color: #4a3500; font-size: 1.5rem; font-weight: 800; box-shadow: var(--shadow); touch-action: none; -webkit-tap-highlight-color: transparent; }
-.apad-b.alt { width: 64px; height: 64px; background: #a6e0c6; color: #1d5a40; font-size: 1.2rem; }
-.apad-b.on { transform: scale(.93); filter: brightness(.92); }
-@media (max-height: 520px) {
-  .apad { position: absolute; left: 0; right: 0; bottom: 2px; pointer-events: none; z-index: 3; padding: 0 8px; }
-  .apad > * { pointer-events: auto; }
-  .apad-d { width: 124px; height: 124px; opacity: .85; } .k-up { left: 38px; } .k-down { left: 38px; } .k-left, .k-right { top: 38px; }
-  .apad-d.two { width: 150px; height: 64px; } .two .k-left, .two .k-right { top: 8px; }
-  .apad-b { width: 66px; height: 66px; opacity: .85; } .apad-b.alt { width: 54px; height: 54px; }
-}
 
 /* Đợt 16: nút DOM đủ lớn cho ngón tay (≥ 44 px) trên màn cảm ứng, chừa vùng an toàn tai thỏ / thanh home */
 @media (pointer: coarse) { .seg button { min-height: 44px; padding: 0 16px; } .ib { width: 44px; height: 44px; } }
@@ -79,7 +61,7 @@ canvas { border-radius: 14px; box-shadow: var(--shadow); touch-action: none; }
 /* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
-  .apad { padding-left: 60px !important; }
+  .apad { padding-left: max(58px, calc(env(safe-area-inset-left) + 8px)) !important; }
 }
 /* [w19 g1] điện thoại xoay ngang, thanh chế độ thành cột trái (bố cục flow): né thanh ⋮/✕ của cổng game */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .kit-fit[data-lay="flow"] { padding-left: 58px; } .kit-fit[data-lay="flow"] > .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }

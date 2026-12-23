@@ -4,7 +4,12 @@
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .area { flex: 1; width: 100%; min-height: 0; display: grid; place-items: center; touch-action: none; position: relative; }
 canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; grid-area: 1 / 1; }
-.bomb { grid-area: 1 / 1; align-self: end; justify-self: end; margin: 0 max(10px, calc(50% - min(50vw, (100vh - 120px) * .28) + 10px)) 12px 0; border: 0; border-radius: 99px; min-height: 46px; padding: 0 16px; font-weight: 800; background: rgba(255,255,255,.85); color: #352d5c; box-shadow: var(--shadow); touch-action: none; -webkit-tap-highlight-color: transparent; }
+.bomb { position: absolute; z-index: 2; right: max(16px, calc(env(safe-area-inset-right) + 10px)); bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
+  /* [w27] nút bom to như nút kỹ năng trong game bắn máy bay trên điện thoại; mờ để thấy đạn phía sau, đậm khi bấm */
+  width: calc(clamp(78px, 9vmin + 44px, 108px) * var(--ctl-k, 1)); height: calc(clamp(78px, 9vmin + 44px, 108px) * var(--ctl-k, 1)); border: 2px solid rgba(255,255,255,.7); border-radius: 50%; padding: 0;
+  font-weight: 900; font-size: calc(clamp(78px, 9vmin + 44px, 108px) * var(--ctl-k, 1) * .26); line-height: 1; white-space: nowrap; background: rgba(255,255,255,.72); color: #352d5c; box-shadow: var(--shadow); touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .06s; }
+.bomb::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
+.bomb:active { transform: scale(.92); background: #fff; }
 .bomb:disabled { opacity: .45; }
 @media (max-height: 520px) { .seg button { min-height: 32px; } }
 
@@ -42,7 +47,7 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; gri
 }
 .kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }
 .kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }
-.kit-fit .bomb { position: absolute; right: calc(var(--fit-r, 0px) + 10px); bottom: calc(var(--fit-b, 0px) + 12px); margin: 0; z-index: 2; }
+.kit-fit .bomb { --bw: calc(clamp(78px, 9vmin + 44px, 108px) * var(--ctl-k, 1)); position: absolute; right: max(16px, calc((var(--fit-r, 0px) - var(--bw)) / 2)); bottom: calc(var(--fit-b, 0px) + 16px); margin: 0; z-index: 2; } /* [w27] lề phải đủ rộng → nút nằm giữa lề, không che đường bay */
 
 /* [w19 g1-lsbar] điện thoại xoay ngang: cổng game đặt thanh ⋮/✕ đè lên mép trái khung game → chừa chỗ để nút/bảng điều khiển bên trái không bị che */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {

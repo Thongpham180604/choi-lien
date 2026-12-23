@@ -62,21 +62,18 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; }
   .apad { padding-left: 60px !important; }
 }
 
-/* [w19 g1] phím ảo to hơn, dễ bấm bằng ngón cái (Hub.input.pad mặc định 54 px) */
-.hub-dpad { grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(3, 64px); gap: 5px; }
-.hub-dbtn { font-size: 1.45rem; border-radius: 18px; border-width: 1.5px; }
-.hub-abtn { width: 80px; height: 80px; font-size: 1.05rem; }
-.hub-has-pad .area { margin-bottom: 214px; }
-@media (orientation: landscape) and (max-height: 520px) {
-  .hub-dpad { grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
-  .hub-abtn { width: 74px; height: 74px; }
-  .hub-has-pad .area { margin-bottom: 0; width: calc(100% - 2 * 250px); min-width: 300px; }
+/* [w27] phím ảo cỡ game di động: mỗi nút 76–104 px (theo màn hình, --ctl-k để chỉnh chung), vùng chạm nới thêm; điện thoại ngang: cụm phím bên phải (ngón cái phải), bàn chơi dời sang trái */
+:root { --rc: calc(clamp(74px, 12vmin + 30px, 108px) * var(--ctl-k, 1)); }
+.hub-pad { padding: 10px max(20px, calc(env(safe-area-inset-right) + 10px)) calc(14px + env(safe-area-inset-bottom)) max(20px, calc(env(safe-area-inset-left) + 10px)); }
+.hub-dpad { grid-template-columns: repeat(3, var(--rc)); grid-template-rows: repeat(3, var(--rc)); gap: 6px; }
+.hub-dbtn { position: relative; font-size: calc(var(--rc) * .36); border-radius: 22px; border-width: 1.5px; opacity: .92; }
+.hub-dbtn::after { content: ''; position: absolute; inset: -6px; }
+.hub-has-pad .area { margin-bottom: calc(3 * var(--rc) + 40px); }
+@media (orientation: landscape) {
+  .hub-pad { justify-content: flex-end; }
+  .hub-has-pad .area { margin-bottom: 0 !important; width: auto !important; min-width: 0; align-self: stretch !important; margin-right: calc(3 * var(--rc) + 34px); }
 }
-@media (min-aspect-ratio: 5/4) and (min-height: 521px) {
-  .hub-has-pad .area { margin-bottom: 0; width: calc(100% - 2 * 240px); }
-  .hub-dpad { grid-template-columns: repeat(3, 70px); grid-template-rows: repeat(3, 70px); }
-  .hub-abtn { width: 92px; height: 92px; font-size: 1.15rem; }
-}
+@media (orientation: landscape) and (max-height: 520px) { .kit-fit[data-lay="side"] > .fit-top, .kit-fit[data-lay="m-col"] > .fit-top { width: 168px; max-width: 168px; } .kit-fit .fit-top .lvbar span { min-width: 0; flex: 1; } }
 @media (orientation: portrait) { .hub-pad { justify-content: center; } }
 /* [w19 g1] điện thoại xoay ngang, thanh chế độ thành cột trái (bố cục flow): né thanh ⋮/✕ của cổng game */
 @media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) { .kit-fit[data-lay="flow"] { padding-left: 58px; } .kit-fit[data-lay="flow"] > .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }
