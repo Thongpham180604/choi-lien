@@ -4,7 +4,7 @@
 
 // ---------- màu ----------
 const PC = new Map();
-function rgb(h) { let v = PC.get(h); if (!v) { const n = parseInt(h.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; PC.set(h, v); } return v; }
+function rgb(h) { let v = PC.get(h); if (!v) { if (h[0] === '#') { const n = parseInt(h.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; } else v = (h.match(/\d+/g) || [0, 0, 0]).slice(0, 3).map(Number); PC.set(h, v); } return v; }
 export function sh(h, k) { const [r, g, b] = rgb(h); const f = (c) => Math.round(k >= 0 ? c + (255 - c) * k : c * (1 + k)); return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')'; }
 export function rgba(h, a) { const [r, g, b] = rgb(h); return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; }
 const TAU = Math.PI * 2;
@@ -293,9 +293,11 @@ const EP = {
     blade(x, 0.3, -0.1, 0.32, -1.1, 0.035, '#4a3a5a'); glowDot(x, 0.32, -1.14, 0.2, '#9a7aff'); ball(x, 0.32, -1.14, 0.06, '#c8b0ff', { line: false }); x.restore();
   }
 };
+// khung vẽ vừa sát từng loại (ít điểm ảnh trong suốt → vẽ nhanh hơn)
+const ESZ = { slimelet: [0.6, 0.6], slime: [0.85, 0.75], runner: [0.95, 1.0], bat: [1.3, 0.8], imp: [1.0, 1.0], mole: [0.9, 0.8], beetle: [1.0, 0.95], ghost: [0.7, 1.0], wolf: [1.45, 0.9], orc: [1.4, 1.2], shaman: [0.9, 1.35], mother: [1.0, 0.9], warden: [1.0, 1.1], golem: [1.4, 1.15], yeti: [1.2, 1.1], knight: [1.6, 1.4], wyvern: [1.7, 1.1], kingslime: [1.9, 1.9], colossus: [2.6, 2.2], blackdrake: [3.4, 2.2], lich: [1.4, 2.4] };
 export function enemySprite(e, c, f, white) {
-  const big = e === 'kingslime' || e === 'colossus' || e === 'blackdrake' || e === 'lich', w = big ? 3.2 : 1.6, h = big ? 3.4 : 1.6;
-  const base = sprite('e' + e + f, w, h, w / 2, h - (big ? 0.5 : 0.25), (x) => EP[e](x, c, f));
+  const z = ESZ[e] || [1, 1.05], w = z[0], h = z[1];
+  const base = sprite('e' + e + f, w, h, w / 2, h - 0.12, (x) => EP[e](x, c, f));
   if (!white) return base;
   return sprite('w' + e + f + white, w, h, base.ax, base.ay, (x) => { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(base.cv, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = white; x.fillRect(0, 0, 9999, 9999); });
 }

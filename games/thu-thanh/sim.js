@@ -225,7 +225,7 @@ export class Game {
     const D = f.D, c = this.cand;
     if (D.heal) { f.abT = D.boss ? 6 : 3; this.near(f.x, f.y, 1.6, c); let any = false; for (const o of c) if (o.hp < o.max && !(o.hT > this.time)) { o.hT = this.time + 2.5; o.hp = Math.min(o.max, o.hp + D.heal * f.hpm * (o === f ? 0.6 : 1)); any = true; } if (any) this.emit('heal', { x: f.x, y: f.y }); }
     if (D.ward) { f.abT = 5; const v = D.ward * Math.pow(f.hpm, 0.8); this.near(f.x, f.y, 1.6, c); for (const o of c) o.shield = Math.max(o.shield, v); this.emit('ward', { x: f.x, y: f.y }); }
-    if (D.quake) { f.abT = 7; let n = 0; for (const t of this.towers) if (Math.hypot(t.x - f.x, t.y - f.y) < 2.4) { t.dis = 3; n++; } this.emit('quake', { x: f.x, y: f.y, n }); }
+    if (D.quake) { f.abT = 7; let n = 0; for (const t of this.towers) if (Math.hypot(t.x - f.x, t.y - f.y) < 1.9) { t.dis = 2; n++; } this.emit('quake', { x: f.x, y: f.y, n }); }
     if (D.breath) { f.abT = 6; for (const u of this.units) if (!u.dead && Math.hypot(u.x - f.x, u.y - f.y) < 2.2) this.hurtUnit(u, 90 + this.wave * 4); for (const t of this.towers) if (Math.hypot(t.x - f.x, t.y - f.y) < 1.6) t.dis = 2; this.emit('breath', { x: f.x, y: f.y }); }
     if (D.summon) { f.abT = 6; for (let i = 0; i < 3; i++) { const g = this.spawn(D.summon, f.path, false, Math.max(0, f.d - 0.4 - i * 0.3), { hpm: f.hpm * 0.6 }); g.g = 1; } this.emit('summon', { x: f.x, y: f.y }); }
   }

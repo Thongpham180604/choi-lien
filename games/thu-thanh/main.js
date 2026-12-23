@@ -10,7 +10,7 @@ import { Menu, tIcon, eIcon, hIcon, pIcon, COIN, HEART, SKULL } from './ui.js';
 const Hub = window.Hub, T = (vi, en) => Hub.t(vi, en), L2 = (o) => T(o.vi, o.en), D2 = (a) => T(a[0], a[1]);
 const $ = (id) => document.getElementById(id);
 const app = $('app'), cv = $('cv'), hudEl = $('hud'), barEl = $('bar'), dockEl = $('dock'), tipEl = $('tip'), bossEl = $('boss'), menuEl = $('menu'), probe = $('probe');
-const R = new Renderer(cv), F = new FX();
+const R = new Renderer(cv, $('bg')), F = new FX();
 let save = M.load((k, d) => Hub.get(k, d));
 const persist = () => Hub.set('save2', save);
 let g = null, cfg = { map: CAMPAIGN[Math.min(M.reach(save), CAMPAIGN.length - 1)], diff: 1, endless: false }, speed = 1, mode = 'menu', lay = null, ended = false;
@@ -127,7 +127,7 @@ function select(s) {
   if (s && s.type === 'tile') { ui.tile = [s.x, s.y]; ui.grid = true; }
   if (s && s.type === 'tower') ui.tower = s.t;
   if (s && s.type === 'hero') ui.hero = true;
-  if (s) { disarm(); renderDock(); placeDock(); dockEl.hidden = false; } else { dockEl.hidden = true; dockEl.innerHTML = ''; }
+  if (s) { disarm(); tipEl.hidden = true; tipT = 0; renderDock(); placeDock(); dockEl.hidden = false; } else { dockEl.hidden = true; dockEl.innerHTML = ''; }
   dock.key = '';
 }
 function placeDock() {
@@ -167,9 +167,10 @@ function renderDock() {
   const close = '<button class="x" data-a="close" aria-label="' + T('Đóng', 'Close') + '">✕</button>';
   if (sel.type === 'tile') {
     const open = TOWERS.map((t, i) => i).filter((i) => M.towerOpen(save, i));
-    h = '<h3>🔨 ' + T('Xây tháp', 'Build') + close + '</h3><div class="cards">' + TOWERS.map((t, i) => { const lock = !M.towerOpen(save, i), c = g.cost(i), n = open.indexOf(i);
-      return '<button class="card' + (lock ? ' lock' : g.gold < c ? ' no' : '') + (ui.preview === i ? ' on' : '') + '" data-k="' + i + '" aria-label="' + L2(t) + '">' + (n >= 0 && n < 11 ? '<span class="k">' + '1234567890-'[n] + '</span>' : '') + '<img alt="" src="' + tIcon(i, 1) + '"><span>' + L2(t).replace(/^Tháp /, '') + '</span>' + (lock ? '<span>🔒</span>' : '<span class="c">' + c + '💰</span>') + '</button>'; }).join('') + '</div>';
-    if (ui.preview != null) { const t = TOWERS[ui.preview], c = g.cost(ui.preview); h += '<div class="info"><img alt="" src="' + tIcon(ui.preview, 1) + '"><div><b>' + L2(t) + '</b><br>' + D2(t.d) + '</div></div><div class="stats">' + statLine({ k: ui.preview, lv: 1 }, { dt: t.dt, air: t.air, ...t.lv[0] }, 1).join(' · ') + '</div><button class="btn ' + (g.gold >= c ? 'green' : 'off') + '" data-a="build" ' + (g.gold >= c ? '' : 'disabled') + '>✔ ' + T('Xây', 'Build') + ' ' + c + '💰</button>'; }
+    const nLock = TOWERS.length - open.length;
+    h = '<h3>🔨 ' + T('Xây tháp', 'Build') + close + '</h3><div class="cards">' + TOWERS.map((t, i) => { const lock = !M.towerOpen(save, i), c = g.cost(i), n = open.indexOf(i); if (lock) return '';
+      return '<button class="card' + (lock ? ' lock' : g.gold < c ? ' no' : '') + (ui.preview === i ? ' on' : '') + '" data-k="' + i + '" aria-label="' + L2(t) + '">' + (n >= 0 && n < 11 ? '<span class="k">' + '1234567890-'[n] + '</span>' : '') + '<img alt="" src="' + tIcon(i, 1) + '"><span>' + L2(t).replace(/^Tháp /, '') + '</span>' + (lock ? '<span>🔒</span>' : '<span class="c">' + c + '💰</span>') + '</button>'; }).join('') + '</div>' + (nLock ? '<div class="sub">🔒 ' + T('Còn ' + nLock + ' loại tháp mở dần khi thắng các bản đồ tiếp theo.', nLock + ' more towers unlock as you win maps.') + '</div>' : '');
+    if (ui.preview != null) { const t = TOWERS[ui.preview], c = g.cost(ui.preview); h += '<div class="info"><img alt="" src="' + tIcon(ui.preview, 1) + '"><div><b>' + L2(t) + '</b><br>' + D2(t.d) + '</div></div><div class="stats">' + statLine({ k: ui.preview, lv: 1 }, { dt: t.dt, air: t.air, ...t.lv[0] }, 1).join(' · ') + '</div><button class="btn sticky ' + (g.gold >= c ? 'green' : 'off') + '" data-a="build" ' + (g.gold >= c ? '' : 'disabled') + '>✔ ' + T('Xây', 'Build') + ' ' + c + '💰</button>'; }
     else h += '<div class="sub">' + T('Chạm một tháp để xem, chạm lần nữa (hoặc ✔) để xây.', 'Tap a tower to preview, tap again (or ✔) to build.') + '</div>';
   } else if (sel.type === 'tower') {
     const t = sel.t, D = TOWERS[t.k], s = towerStats(t), B = branchOf(t), up = t.lv < 3 ? g.upCost(t) : t.lv === 4 ? g.upCost(t) : 0;
@@ -177,7 +178,7 @@ function renderDock() {
     h += '<div class="sub">' + D2(B ? B.d : D.d) + (t.kills ? ' · ☠ ' + t.kills : '') + (t.buf ? ' · 🚩 +' + Math.round(t.buf.dmg * 100) + '%' : '') + '</div><div class="stats">' + statLine(t, s, t.lv).join(' · ') + '</div>';
     if (!D.support && !D.units) h += '<div class="seg2" role="group" aria-label="' + T('Ưu tiên mục tiêu', 'Targeting') + '">' + TARGETS.map(([id, vi, en]) => '<button data-tg="' + id + '" aria-pressed="' + (t.tgt === id) + '">' + T(vi, en) + '</button>').join('') + '</div>';
     if (t.lv === 3) h += '<div class="brs">' + D.br.map((b, i) => { const c = g.brCost(t, i), ok = g.gold >= c; return '<button class="br' + (ok ? '' : ' no') + '" data-br="' + i + '"><img alt="" src="' + tIcon(t.k, 4, i) + '"><b>' + L2(b) + '</b><span>' + D2(b.d) + '</span><span class="c">' + c + '💰</span></button>'; }).join('') + '</div>';
-    else if (t.lv < 5) { const ns = t.lv < 3 ? { dt: D.dt, air: D.air, ...D.lv[t.lv] } : { dt: D.dt, air: D.air, ...B.lv[1] }; h += '<div class="stats" style="opacity:.85">⬆ ' + statLine(t, ns, t.lv + 1).slice(0, 3).map((x) => x.replace('<b>', '<b class="up">')).join(' · ') + '</div><button class="btn ' + (g.gold >= up ? 'green' : 'off') + '" data-a="up" ' + (g.gold >= up ? '' : 'disabled') + '>⬆ ' + T('Nâng cấp', 'Upgrade') + ' ' + up + '💰</button>'; }
+    else if (t.lv < 5) { const ns = t.lv < 3 ? { dt: D.dt, air: D.air, ...D.lv[t.lv] } : { dt: D.dt, air: D.air, ...B.lv[1] }; h += '<div class="stats" style="opacity:.85">⬆ ' + statLine(t, ns, t.lv + 1).slice(0, 3).map((x) => x.replace('<b>', '<b class="up">')).join(' · ') + '</div><button class="btn sticky ' + (g.gold >= up ? 'green' : 'off') + '" data-a="up" ' + (g.gold >= up ? '' : 'disabled') + '>⬆ ' + T('Nâng cấp', 'Upgrade') + ' ' + up + '💰</button>'; }
     else h += '<div class="sub" style="color:#8aff9a;font-weight:900">★ ' + T('Cấp tối đa', 'Max level') + '</div>';
     h += '<div class="row">' + (D.units ? '<button class="btn" data-a="rally">🚩 ' + T('Dời cờ', 'Rally') + '</button>' : '') + '<button class="btn red" data-a="sell">💰 ' + T('Bán', 'Sell') + ' +' + g.refund(t) + '</button></div>';
   } else if (sel.type === 'hero' && g.hero) {
@@ -206,7 +207,7 @@ dockEl.addEventListener('click', (e) => {
     if (b.dataset.a === 'rally') { ui.rally = true; tip(T('Chạm lên đường trong vòng tròn để dời cờ', 'Tap the road inside the circle to move the flag')); Hub.sound.play('open'); return; }
   }
 });
-function build(k) { if (!sel || sel.type !== 'tile') return; const t = g.build(k, sel.x, sel.y); if (!t) { Hub.sound.play('error'); tip(T('Chưa đủ vàng', 'Not enough gold')); return; } if (g.towers.length >= 10) Hub.unlock('t10'); select({ type: 'tower', t }); }
+function build(k) { if (!sel || sel.type !== 'tile') return; const t = g.build(k, sel.x, sel.y); if (!t) { Hub.sound.play('error'); tip(T('Chưa đủ vàng', 'Not enough gold')); return; } if (g.towers.length >= 10) Hub.unlock('t10'); select(null); }
 function afterUp(t) { if (t.lv === 5) Hub.unlock('max'); dock.key = ''; renderDock(); }
 // kỹ năng chủ động: chọn rồi chạm bản đồ
 function arm(k) {
@@ -302,7 +303,7 @@ let lastT = performance.now(), fpsAcc = 0, fpsN = 0;
 function render() {
   const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
   if (mode !== 'game' || !g) { // nền menu: cảnh bản đồ + thời tiết, vẽ thưa
-    if (now - menuDraw < 50) return; menuDraw = now; const c = R.ctx, v = R.v; if (!v || !R.bg) return; c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); c.drawImage(R.bg, 0, 0, v.W, v.H); R.time += 0.05; R.ambient(c, 0.05); return;
+    if (now - menuDraw < 50) return; menuDraw = now; const c = R.ctx, v = R.v; if (!v) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); R.time += 0.05; R.ambient(c, 0.05); return;
   }
   // tự giảm hiệu ứng khi máy yếu
   fpsAcc += dt; fpsN++; if (fpsAcc > 2) { const fps = fpsN / fpsAcc; F.lite = fps < 45 || F.lite && fps < 55; fpsAcc = 0; fpsN = 0; }

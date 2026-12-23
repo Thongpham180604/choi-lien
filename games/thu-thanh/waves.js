@@ -11,7 +11,7 @@ export const campaignIndex = (mapIdx) => Math.max(0, CAMPAIGN.indexOf(mapIdx));
 // hệ số máu theo đợt / bản đồ / độ khó
 export function hpMul(mapIdx, w, diff = 1, endless = false) {
   const ci = campaignIndex(mapIdx), base = 1 + 0.045 * w + 0.0026 * w * w + (endless && w > 20 ? 0.002 * Math.pow(w - 20, 2.4) : 0);
-  return base * (1 + 0.03 * ci) * DIFFS[diff].hp;
+  return base * (1 + 0.015 * ci) * DIFFS[diff].hp;
 }
 export function budget(mapIdx, w, endless = false) { const ci = campaignIndex(mapIdx); return (8 + 2.4 * w + 0.1 * w * w) * (1 + 0.03 * ci) * (endless ? 1.1 : 1); }
 // quái có thể xuất hiện ở đợt w

@@ -7,13 +7,13 @@ import { paintTerrain, lights, themeOf } from './terrain.js';
 const TAU = Math.PI * 2;
 const HEADS = { cannon: -0.42, mortar: -0.22, sniper: null, flame: -0.5 };
 export class Renderer {
-  constructor(cv) { this.cv = cv; this.ctx = cv.getContext('2d'); this.v = null; this.bg = null; this.bgKey = ''; this.list = []; this.beams = []; this.shake = 0; this.flash = 0; this.time = 0; this.amb = []; }
+  constructor(cv, bg) { this.cv = cv; this.bgEl = bg; this.ctx = cv.getContext('2d'); this.v = null; this.bg = null; this.bgKey = ''; this.list = []; this.beams = []; this.shake = 0; this.flash = 0; this.time = 0; this.amb = []; }
   setView(v, mapIdx) {
     this.v = v; this.mapIdx = mapIdx; const dpr = v.dpr;
     const pw = Math.round(v.W * dpr), ph = Math.round(v.H * dpr); if (this.cv.width !== pw) this.cv.width = pw; if (this.cv.height !== ph) this.cv.height = ph;
     setScale(v.s * dpr);
     const key = [pw, ph, v.s, v.ox, v.oy, v.tr, mapIdx].join();
-    if (key !== this.bgKey) { this.bgKey = key; const b = this.bg || document.createElement('canvas'); b.width = pw; b.height = ph; const c = b.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); paintTerrain(c, v, mapIdx); this.bg = b; this.lights = lights(mapIdx); this.theme = themeOf(mapIdx); this.amb.length = 0; }
+    if (key !== this.bgKey) { this.bgKey = key; const b = this.bgEl; b.width = pw; b.height = ph; const c = b.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); paintTerrain(c, v, mapIdx); this.bg = b; this.lights = lights(mapIdx); this.theme = themeOf(mapIdx); this.amb.length = 0; }
   }
   X(x, y) { const v = this.v; return v.ox + (v.tr ? y : x) * v.s; }
   Y(x, y) { const v = this.v; return v.oy + (v.tr ? x : y) * v.s; }
@@ -65,8 +65,8 @@ export class Renderer {
   draw(g, F, ui, dt) {
     const c = this.ctx, v = this.v, s = v.s, dpr = v.dpr; this.time += dt;
     const sk = this.shake > 0 && !ui.reduced ? this.shake * s * 0.25 : 0; this.shake = Math.max(0, this.shake - dt * 1.5);
-    c.setTransform(dpr, 0, 0, dpr, sk ? (Math.random() - 0.5) * sk * dpr : 0, sk ? (Math.random() - 0.5) * sk * dpr : 0);
-    c.drawImage(this.bg, 0, 0, v.W, v.H);
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.cv.width, this.cv.height); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const tf = sk ? 'translate(' + ((Math.random() - 0.5) * sk).toFixed(1) + 'px,' + ((Math.random() - 0.5) * sk).toFixed(1) + 'px)' : ''; if (tf !== this.tf) { this.tf = tf; this.cv.style.transform = this.bgEl.style.transform = tf; }
     const X = (x, y) => v.ox + (v.tr ? y : x) * s, Y = (x, y) => v.oy + (v.tr ? x : y) * s;
     // ánh sáng động (dung nham, pha lê)
     if (this.lights.length) { c.globalCompositeOperation = 'lighter'; for (const L of this.lights) { const k = 0.55 + 0.25 * Math.sin(this.time * 2 + L.x * 3 + L.y); put(c, glowSprite(L.c), X(L.x, L.y), Y(L.x, L.y), s * L.r * k); } c.globalCompositeOperation = 'source-over'; }
@@ -151,7 +151,8 @@ export class Renderer {
     const sp = enemySprite(f.e, D.c, stun ? 0 : fr);
     if (f.boss) { c.globalCompositeOperation = 'lighter'; put(c, glowSprite('#ff4a6a'), px, py - s * 0.5, s * (1 + 0.1 * Math.sin(this.time * 4))); c.globalCompositeOperation = 'source-over'; }
     put(c, sp, px, py - bob, s, flip);
-    const tint = f.frozen && stun ? ['#c8ecff', 0.65] : f.flash > 0 ? ['#ffffff', 0.85] : f.slowT > 0 ? ['#7ac8ff', 0.3] : f.poisT > 0 ? ['#7aff4a', 0.25] : f.burnT > 0 ? ['#ff7a2a', 0.25] : null;
+    const tint = f.frozen && stun ? ['#c8ecff', 0.65] : f.flash > 0 ? ['#ffffff', 0.8] : null;
+    if (f.slowT > 0 && !stun) { c.strokeStyle = 'rgba(150,215,255,.85)'; c.lineWidth = Math.max(1.5, s * 0.04); c.beginPath(); c.ellipse(px, py, D.r * s * 1.1, D.r * s * 0.45, 0, 0, TAU); c.stroke(); }
     if (tint) { c.globalAlpha = tint[1]; put(c, enemySprite(f.e, D.c, stun ? 0 : fr, tint[0]), px, py - bob, s, flip); c.globalAlpha = 1; }
     if (f.frozen && stun) { c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 1.5; c.strokeRect(px - D.r * s, py - D.r * s * 2.2, D.r * s * 2, D.r * s * 2.2); }
     else if (stun) for (let i = 0; i < 3; i++) { const a = this.time * 5 + i * 2.1; c.fillStyle = '#ffe680'; c.beginPath(); c.arc(px + Math.cos(a) * s * 0.25, py - D.r * s * 2.3 + Math.sin(a) * s * 0.07, s * 0.05, 0, TAU); c.fill(); }
