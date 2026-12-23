@@ -1082,3 +1082,7 @@ const RM2 = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: r
 // màn mới / đóng menu → ẩn nút
 new MutationObserver(() => { if (topEl && !topEl.isConnected) { topEl = null; topBtn.hidden = true; topBtn.classList.remove('on'); } else if (root.hidden && topEl === root) { topBtn.hidden = true; topBtn.classList.remove('on'); } }).observe(root, { childList: true, attributes: true, attributeFilter: ['hidden'] });
 if (window.ChOrient) ChOrient.onChange(() => { if (topEl && !topBtn.hidden) placeTop(topEl); });
+// (đợt 29) màn phụ che kín cảnh nền → html.mcover (ui2.css ẩn khung vẽ trận mẫu). main.js nên bỏ qua render() khi có lớp này (xem NOTES chui).
+const COVER_OFF = new Set(['home', 'dlg', 'result']);
+function coverSync() { document.documentElement.classList.toggle('mcover', !root.hidden && !COVER_OFF.has(root.dataset.scr || '')); }
+new MutationObserver(coverSync).observe(root, { attributes: true, attributeFilter: ['hidden', 'data-scr'] }); coverSync();

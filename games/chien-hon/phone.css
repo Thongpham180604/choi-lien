@@ -339,3 +339,6 @@ html.phl .lo .pv { gap: 6px; } html.phl .lo .pvinfo { gap: 6px; } html.phl .lo .
 html.phl .hd { z-index: 8; background: linear-gradient(180deg, #0b0a09 0, #0b0a09 calc(100% - 8px), rgba(11,10,9,0)); }
 /* trang chủ: tên chế độ 2 dòng chữ in hoa có dấu – đủ khoảng dòng để dấu không bị cắt ("THÁP THIÊN TẦNG") */
 html.phl .scr.home .mode:not(.hero) b { line-height: 1.28; padding-top: 1px; }
+/* điện thoại: bỏ làm mờ nền (backdrop-filter) – rất tốn GPU khi trận/khung cuộn chạy bên dưới; thay bằng nền đặc hơn */
+html.ph .labbar .lbody, html.ph .labbar.tch .ltog { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(12,11,9,.95); }
+html.ph .hub-ov.dsq-pause { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: linear-gradient(90deg, rgba(8,7,6,.97) 0%, rgba(8,7,6,.9) 34%, rgba(8,7,6,.8) 100%) !important; }

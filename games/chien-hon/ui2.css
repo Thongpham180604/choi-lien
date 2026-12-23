@@ -432,7 +432,7 @@ html:not(.phl) .res .row .btn.primary { min-width: 168px; }
 
 /* ======================= đợt 29: menu cao cấp + mượt ======================= */
 /* màn phụ che gần kín đấu trường phía sau → ẩn hẳn khung vẽ trận mẫu (trước: vẫn ghép hình mỗi khung dưới lớp menu cuộn → giật khi cuộn) */
-.app:has(> .ui:not([hidden]):not([data-scr="home"]):not([data-scr="dlg"]):not([data-scr="result"])) > .stage { visibility: hidden; }
+html.mcover .app > .stage { visibility: hidden; }
 .ui:not([data-scr="home"]):not([data-scr="dlg"]):not([data-scr="result"]):not([data-scr="shop"]) {
   background: radial-gradient(120% 70% at 50% -10%, #241d17 0%, rgba(20,17,14,0) 60%), radial-gradient(80% 60% at 100% 100%, rgba(80,30,20,.16), transparent 70%), #0b0a09; }
 /* thanh tiêu đề màn phụ: nền đặc (không còn chữ thẻ mờ lộ qua phía sau như bị cắt) */
@@ -510,3 +510,5 @@ html:not(.phl) .res .row .btn.primary { min-width: 168px; }
 }
 /* bảng chi tiết: tên món to, rõ */
 .shd b { font-size: 1.5rem; }
+/* chừa chỗ cuối danh sách cho nút ↑ (thẻ cuối không bị nút che vĩnh viễn) */
+.lom::after, .scr.cat::after { content: ''; display: block; height: 64px; }
