@@ -95,3 +95,4 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 @media (max-aspect-ratio: 1/1) and (min-width: 740px) and (min-height: 1000px) { .scr { zoom: 1.2; } }
 @media (min-width: 900px) and (min-height: 620px) { .scr > * { zoom: 1.18; } }
 @media (min-width: 1300px) and (min-height: 760px) { .scr > * { zoom: 1.28; } }
+html[data-hub-mb="tl"] .phead { padding-left: 48px; }

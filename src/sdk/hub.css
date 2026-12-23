@@ -574,3 +574,7 @@ html[data-hub-mb="tr"] main.app > :is(.seg:first-child, .fit-amb:first-child + .
 @media (max-height: 520px) { html[data-hub-mb="tl"] main.app > .top { padding-left: 0; padding-top: 46px; } html[data-hub-mb="tr"] main.app > .top { padding-right: 0; } }
 html[data-hub-mb="tl"] main.app.side > .top { padding-left: 0; padding-top: 46px; }
 @media (min-height: 521px) { html[data-hub-mb="tl"] main.app > .hdr { padding-left: 48px; } }
+/* màn chào của khung kit (k-hero: logo chữ lớn) trên điện thoại dọc: chừa hai bên cho ☰ để logo không bị che */
+@media (max-width: 600px) { html[data-hub-mb^="t"] .k-hero { padding-left: 44px; padding-right: 44px; } }
+html[data-hub-mb="tl"] .n2p-pill.tl { left: calc(env(safe-area-inset-left, 0px) + 56px); }
+html[data-hub-mb="tr"] .n2p-pill.tr { right: calc(env(safe-area-inset-right, 0px) + 56px); }
