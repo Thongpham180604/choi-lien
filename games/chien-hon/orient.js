@@ -76,5 +76,92 @@
   // iOS cuộn cả trang để đưa ô nhập lên trên bàn phím → gõ xong kéo trang về gốc (khung game không bị lệch)
   document.addEventListener('focusout', function () { setTimeout(function () { if (window.scrollX || window.scrollY) scrollTo(0, 0); update(); }, 60); });
   // xoay → trang có thể còn bị cuộn lệch (iOS) → kéo về gốc
-  O.onChange(function () { if (window.scrollX || window.scrollY) scrollTo(0, 0); });
+  O.onChange(function () { if (window.scrollX || window.scrollY) scrollTo(0, 0); if (!O.rot) vkClose(); });
+
+  // ---- [w30] bàn phím trong game khi đang xoay 90° ----
+  // Bàn phím của iOS/Android luôn mọc theo hướng MÀN HÌNH (dọc) → nằm ngang so với khung game đã xoay, che nửa game.
+  // Khi html.rot90: không bao giờ để ô nhập chữ / hộp chọn nhận tiêu điểm thật; chạm vào → mở bàn phím vẽ trong khung game
+  // (cùng hướng với game). Ngang thật / máy tính: vẫn dùng ô nhập gốc như cũ. Áp dụng cho MỌI ô trên trang (tìm kiếm, tên,
+  // mã phòng online của Hub, tên trên bảng điểm…) vì bắt sự kiện ở cấp document.
+  var VK = null, vkT = null;
+  var isTxt = function (el) { return !!el && el.nodeType === 1 && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search|tel|url|email|number|)$/.test(el.type || '')) && !el.readOnly && !el.disabled); };
+  var isSel = function (el) { return !!el && el.tagName === 'SELECT' && !el.disabled; };
+  var field = function (tg) { if (!tg || !tg.closest || (VK && VK.el.contains(tg))) return null; if (isTxt(tg) || isSel(tg)) return tg;
+    var lb = tg.closest('label'); if (!lb) return null; var c = lb.control || lb.querySelector('input,select,textarea'); return isTxt(c) || isSel(c) ? c : null; };
+  var tt = function (vi, en) { try { return window.Hub && Hub.t ? Hub.t(vi, en) : vi; } catch (e) { return vi; } };
+  var fire = function (el, k) { el.dispatchEvent(new Event(k, { bubbles: true })); };
+  // dấu thanh / dấu mũ tiếng Việt: thêm vào ký tự nguyên âm cuối của từ đang gõ (gõ lại cùng dấu = bỏ dấu)
+  var TONES = ['\u0301', '\u0300', '\u0309', '\u0303', '\u0323'], VOW = /[aăâeêioôơuưy]/i;
+  var MOD = { a: 'â', 'â': 'ă', 'ă': 'a', e: 'ê', 'ê': 'e', o: 'ô', 'ô': 'ơ', 'ơ': 'o', u: 'ư', 'ư': 'u' };
+  var split = function (ch) { var d = ch.normalize('NFD'), t = ''; for (var i = 0; i < TONES.length; i++) if (d.indexOf(TONES[i]) >= 0) { t = TONES[i]; d = d.replace(t, ''); } return [d.normalize('NFC'), t]; };
+  var tone = function (v, m) { for (var i = v.length - 1; i >= 0 && v[i] !== ' '; i--) { var b = split(v[i]); if (VOW.test(b[0])) return v.slice(0, i) + (b[0] + (b[1] === m ? '' : m)).normalize('NFC') + v.slice(i + 1); } return v; };
+  var hat = function (v) { for (var i = v.length - 1; i >= 0 && v[i] !== ' '; i--) { var b = split(v[i]), lo = b[0].toLowerCase(), n = MOD[lo]; if (n) { if (b[0] !== lo) n = n.toUpperCase(); return v.slice(0, i) + (n + b[1]).normalize('NFC') + v.slice(i + 1); } } return v; };
+  var dd = function (v) { var i = v.length - 1; while (i > 0 && v[i - 1] !== ' ') i--; var c = v[i], n = { d: 'đ', 'đ': 'd', D: 'Đ', 'Đ': 'D' }[c]; return n ? v.slice(0, i) + n + v.slice(i + 1) : v; };
+  var css = function () { if (document.getElementById('vkcss')) return; var st = document.createElement('style'); st.id = 'vkcss'; st.textContent =
+    '.vk{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;background:rgba(14,12,10,.97);border-top:1px solid rgba(255,214,150,.28);box-shadow:0 -10px 30px rgba(0,0,0,.6);' +
+    'padding:6px max(8px,var(--sa-l,0px)) max(6px,var(--sa-b,0px)) max(8px,var(--sa-l,0px));touch-action:none;user-select:none;-webkit-user-select:none;font:600 15px/1 system-ui,-apple-system,sans-serif;color:#f4ead8;animation:vkIn .16s ease-out}' +
+    '@keyframes vkIn{from{transform:translateY(40%);opacity:0}}' +
+    '.vk-top{display:flex;align-items:center;gap:8px;margin:0 0 2px}.vk-d{flex:1;min-width:0;height:32px;display:flex;align-items:center;padding:0 12px;border-radius:9px;background:#000;border:1px solid rgba(255,214,150,.35);overflow:hidden;white-space:pre;font-weight:500;font-size:16px}' +
+    '.vk-d i{display:inline-block;width:2px;height:20px;background:#ffcf7a;margin-left:1px;animation:vkC 1s steps(1) infinite}.vk-d s{text-decoration:none;opacity:.45}@keyframes vkC{50%{opacity:0}}' +
+    '.vk-r{display:flex;gap:5px;margin-top:5px;justify-content:center}.vk b{flex:1 1 0;max-width:64px;height:clamp(28px,calc(var(--lh,400px)*.088),42px);display:grid;place-items:center;border-radius:7px;background:#2c2620;box-shadow:0 2px 0 #0006;font-weight:600;text-transform:none}' +
+    '.vk b.on,.vk b:active{background:#6b4a22}.vk b.w{max-width:none;flex:2.2 1 0}.vk b.sp{max-width:none;flex:5 1 0}.vk b.k2{background:#3a3128;color:#ffd99a}.vk b.go{max-width:none;flex:2 1 0;background:#b0482a;color:#fff}' +
+    '.vk-top b{flex:0 0 auto;max-width:none;padding:0 16px;height:32px}' +
+    '.vk-l{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(0,0,0,.55);touch-action:none}.vk-l ul{list-style:none;margin:0;padding:6px;min-width:240px;max-width:80%;max-height:80%;overflow:auto;border-radius:12px;background:#1b1713;border:1px solid rgba(255,214,150,.3);font:600 16px system-ui,sans-serif;color:#f4ead8}' +
+    '.vk-l li{padding:12px 16px;border-radius:8px}.vk-l li.on{background:#6b4a22;color:#fff}.vk-l li:active{background:#3a3128}';
+    document.head.appendChild(st); };
+  var ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  function vkOpen(inp) {
+    vkClose(); css(); var up = /characters/.test(inp.getAttribute('autocapitalize') || ''), num = inp.type === 'number' || inp.type === 'tel' || inp.inputMode === 'numeric';
+    var acc = !up && !num && inp.type !== 'search', max = inp.maxLength > 0 ? inp.maxLength : 64, shift = up;
+    var el = document.createElement('div'); el.className = 'vk'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tt('Bàn phím', 'Keyboard'));
+    var k = function (c, a, cls) { return '<b data-k="' + a + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + c + '</b>'; };
+    // tìm kiếm: 3 hàng chữ + dấu cách cạnh ⌫ (thấp, còn thấy kết quả lọc phía trên) · tên: thêm hàng số + dấu tiếng Việt · mã phòng: chữ in hoa + số
+    var draw = function () { var h = '<div class="vk-top"><div class="vk-d"></div>' + k(tt('Xóa hết', 'Clear'), 'clr', 'k2') + k(tt('Xong', 'Done'), 'ok', 'go') + '</div>', srch = inp.type === 'search';
+      for (var r = srch ? 1 : 0; r < ROWS.length; r++) { if (num && r) break; h += '<div class="vk-r">' + (r === 3 && !up ? k('⇧', 'sh', 'w k2' + (shift ? ' on' : '')) : '');
+        for (var i = 0; i < ROWS[r].length; i++) { var c = shift ? ROWS[r][i].toUpperCase() : ROWS[r][i]; h += k(c, '_' + c); } h += (r === 3 && (srch || up) ? k('␣', '_ ', 'w') : '') + (r === 3 || num ? k('⌫', 'bs', 'w k2') : '') + '</div>'; }
+      if (acc) h += '<div class="vk-r">' + k('´', 't0', 'k2') + k('`', 't1', 'k2') + k('?', 't2', 'k2') + k('~', 't3', 'k2') + k('.', 't4', 'k2') + k('â ơ ư', 'hat', 'w k2') + k('đ', 'dd', 'k2') + k(tt('dấu cách', 'space'), '_ ', 'sp') + '</div>';
+      el.innerHTML = h; show(); };
+    var show = function () { var d = el.querySelector('.vk-d'); if (!d) return; var v = inp.value; d.textContent = ''; if (v) d.appendChild(document.createTextNode(v)); else { var s = document.createElement('s'); s.textContent = inp.placeholder || ''; d.appendChild(s); }
+      d.insertBefore(document.createElement('i'), v ? null : d.firstChild); };
+    var set = function (v) { if (v.length > max) v = v.slice(0, max); if (v === inp.value) return; inp.value = v; fire(inp, 'input'); show(); };
+    var rep = 0, act = function (a) { var v = inp.value;
+      if (a[0] === '_') { set(v + a.slice(1)); if (shift && !up) { shift = false; draw(); } }
+      else if (a === 'bs') set(Array.from(v).slice(0, -1).join(''));
+      else if (a === 'clr') set('');
+      else if (a === 'sh') { shift = !shift; draw(); }
+      else if (a[0] === 't') set(tone(v, TONES[+a[1]]));
+      else if (a === 'hat') set(hat(v));
+      else if (a === 'dd') set(dd(v));
+      else if (a === 'ok') { vkClose(true); } };
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); var b = e.target.closest && e.target.closest('b[data-k]'); if (!b) return; var a = b.getAttribute('data-k');
+      act(a); if (a === 'bs') { clearTimeout(rep); var go = function (ms) { rep = setTimeout(function () { act('bs'); go(70); }, ms); }; go(420); } });
+    var stop = function () { clearTimeout(rep); }; el.addEventListener('pointerup', stop); el.addEventListener('pointercancel', stop); el.addEventListener('pointerleave', stop);
+    ['click', 'touchstart', 'touchend', 'mousedown'].forEach(function (t) { el.addEventListener(t, function (e) { e.stopPropagation(); if (t !== 'touchstart' || e.cancelable) e.preventDefault(); }, { passive: false }); });
+    VK = { el: el, inp: inp, v0: inp.value }; document.body.appendChild(el); draw();
+    // ô đang gõ bị gỡ khỏi trang (đổi màn) → đóng bàn phím
+    vkT = setInterval(function () { if (VK && !VK.inp.isConnected) vkClose(); }, 400);
+    // đưa ô nhập lên sát mép trên khung cuộn chứa nó → phần còn trống phía trên bàn phím hiện kết quả lọc ngay dưới ô (đệm đáy tạm = cao bàn phím)
+    requestAnimationFrame(function () { if (!VK || VK.el !== el) return; var sc = null; for (var p = inp.parentElement; p && p !== document.body; p = p.parentElement) { var o = getComputedStyle(p).overflowY; if (o === 'auto' || o === 'scroll') { sc = p; break; } }
+      if (!sc) return; var K = O.rect(el), R = O.rect(inp), S = O.rect(sc); VK.sc = sc; VK.pb = sc.style.paddingBottom; sc.style.paddingBottom = Math.round(K.height + 8) + 'px';
+      sc.scrollTop += inp.type === 'search' ? R.top - Math.max(S.top, 0) - 6 : (R.top + R.bottom) / 2 - (Math.max(S.top, 0) + K.top) / 2; });
+  }
+  function vkClose(done) { clearInterval(vkT); if (!VK) return; var v = VK; VK = null; if (v.el.parentNode) v.el.parentNode.removeChild(v.el); if (v.sc) v.sc.style.paddingBottom = v.pb || '';
+    if (v.inp.value !== v.v0) fire(v.inp, 'change'); if (done === true) v.inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); }
+  function selOpen(sel) { vkClose(); css(); var el = document.createElement('div'); el.className = 'vk-l'; var h = '<ul role="listbox">';
+    for (var i = 0; i < sel.options.length; i++) { var o = sel.options[i]; if (o.disabled || o.hidden) continue; h += '<li role="option" data-i="' + i + '"' + (i === sel.selectedIndex ? ' class="on" aria-selected="true"' : '') + '>' + o.textContent.replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) + '</li>'; }
+    el.innerHTML = h + '</ul>'; // vuốt cuộn danh sách: bộ cuộn theo trục khung game ở trên lo (và chặn bấm nhầm khi vừa vuốt)
+    el.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); var li = e.target.closest && e.target.closest('li'); if (li) { var i = +li.getAttribute('data-i'); if (sel.selectedIndex !== i) { sel.selectedIndex = i; fire(sel, 'input'); fire(sel, 'change'); } }
+      if (el.parentNode) el.parentNode.removeChild(el); VK = null; });
+    VK = { el: el, inp: sel, v0: sel.value }; document.body.appendChild(el); var on = el.querySelector('li.on'); if (on) on.scrollIntoView({ block: 'center' }); }
+  // chạm vào ô: chặn tiêu điểm thật ngay từ touchstart (không bật bàn phím máy), nhấc tay không vuốt → mở bàn phím trong game
+  var vs = null;
+  document.addEventListener('touchstart', function (e) { vs = null; if (!O.rot) return; var t = e.target;
+    if (VK && !VK.el.contains(t)) { vkClose(); }
+    var f = field(t); if (!f) return; if (e.cancelable) e.preventDefault(); vs = { f: f, x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { capture: true, passive: false });
+  document.addEventListener('touchmove', function (e) { if (vs && (Math.abs(e.touches[0].clientX - vs.x) > 10 || Math.abs(e.touches[0].clientY - vs.y) > 10)) vs = null; }, { capture: true, passive: true });
+  document.addEventListener('touchend', function (e) { if (!vs || !O.rot) return; var f = vs.f; vs = null; if (e.cancelable) e.preventDefault(); if (isSel(f)) selOpen(f); else vkOpen(f); }, { capture: true, passive: false });
+  // lỡ ô nào vẫn nhận tiêu điểm (bàn phím ngoài, label, mã tự focus…) → bỏ tiêu điểm, dùng bàn phím trong game
+  document.addEventListener('focusin', function (e) { var t = e.target; if (!O.rot || !(isTxt(t) || isSel(t)) || (VK && VK.inp === t)) return; try { t.blur(); } catch (er) { /* */ } if (isSel(t)) selOpen(t); else vkOpen(t); }, true);
+  O.vk = { open: function (el) { if (isSel(el)) selOpen(el); else vkOpen(el); }, close: vkClose, get on() { return !!VK; } };
+  addEventListener('keydown', function (e) { if (!VK || !VK.el.classList.contains('vk')) return; if (e.key === 'Escape') { vkClose(); e.preventDefault(); } });
 })();
