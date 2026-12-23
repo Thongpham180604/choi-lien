@@ -1,172 +1,327 @@
-// Thủ Thành – xây tháp chặn quái theo đường mòn. 3 bản đồ × 30 đợt, 4 loại tháp nâng 3 cấp.
-import { Hub, T, canvas, pointer, keys, particles, text, panel, seg, career, baked, glow, vignette } from './kit.js';
-const TS = 40, COLS = 9, ROWS = 13, W = 360, HUD = 34, MAPH = ROWS * TS, H = HUD + MAPH + 86, C = canvas(W, H), P = particles();
-const MAPS = [
-  { vi: 'Đồng cỏ', en: 'Meadow', g: '#9ed8a8', p: '#e8d2a0', path: [[-1, 1], [7, 1], [7, 4], [1, 4], [1, 7], [7, 7], [7, 10], [4, 10], [4, 13]] },
-  { vi: 'Sa mạc', en: 'Desert', g: '#f0d8a0', p: '#d8b078', path: [[4, -1], [4, 2], [1, 2], [1, 5], [7, 5], [7, 8], [1, 8], [1, 11], [5, 11], [5, 13]] },
-  { vi: 'Tuyết', en: 'Snow', g: '#e6f0fb', p: '#c8d8ea', path: [[-1, 11], [2, 11], [2, 1], [5, 1], [5, 11], [8, 11], [8, 4], [9, 4]] },
-  { vi: 'Núi lửa', en: 'Volcano', g: '#5a4a4a', p: '#c8784a', path: [[4, -1], [4, 1], [7, 1], [7, 3], [1, 3], [1, 6], [4, 6], [4, 8], [7, 8], [7, 11], [2, 11], [2, 13]] }
-];
-const CAR = career({
-  missions: [
-    { id: 'k', stat: 'kills', n: [60, 150, 300, 500], vi: 'Hạ {n} quái', en: 'Defeat {n} monsters' },
-    { id: 'w', stat: 'wave', n: [8, 12, 18, 24, 30], vi: 'Sống tới đợt {n}', en: 'Reach wave {n}' },
-    { id: 'b', stat: 'boss', n: [1, 2, 3], vi: 'Hạ {n} trùm', en: 'Defeat {n} bosses' },
-    { id: 'm', stat: 'maxed', n: [1, 3, 5], vi: 'Nâng {n} tháp lên cấp tối đa', en: 'Max out towers: {n}' },
-    { id: 'e', stat: 'early', n: [3, 8, 15], vi: 'Gọi sớm {n} đợt', en: 'Call {n} waves early' },
-    { id: 'p', stat: 'clean', n: [5, 10, 20], vi: '{n} đợt liền không mất mạng', en: '{n} waves in a row without a leak' }
-  ],
-  unlocks: [{ lv: 2, vi: '+40 vàng khởi đầu', en: '+40 starting gold' }, { lv: 3, vi: 'Bản đồ Núi lửa', en: 'Volcano map' }, { lv: 5, vi: '+3 mạng', en: '+3 lives' }, { lv: 7, vi: 'Tháp rẻ hơn 10%', en: 'Towers 10% cheaper' }, { lv: 10, vi: 'Tốc độ ×4', en: 'Speed ×4' }]
+// Thủ Thành Bông – thủ thành: 11 loại tháp (3 cấp + 2 nhánh), anh hùng, 18+ loại quái, 8 bản đồ × 3 độ khó + Vô tận, cây nâng cấp.
+// Mô-đun: data (số liệu) · waves (đợt) · sim (mô phỏng) · meta (tiến trình) · art/terrain/render/fx (đồ họa) · ui (menu) · main (ghép nối).
+import { TOWERS, ENEMIES, MAPS, CAMPAIGN, DIFFS, HEROES, POWERS, TARGETS, DMG, MW, MH } from './data.js';
+import { Game, towerStats, TIERK, branchOf } from './sim.js';
+import * as M from './meta.js';
+import { Renderer } from './render.js';
+import { FX } from './fx.js';
+import { Menu, tIcon, eIcon, hIcon, pIcon, COIN, HEART, SKULL } from './ui.js';
+
+const Hub = window.Hub, T = (vi, en) => Hub.t(vi, en), L2 = (o) => T(o.vi, o.en), D2 = (a) => T(a[0], a[1]);
+const $ = (id) => document.getElementById(id);
+const app = $('app'), cv = $('cv'), hudEl = $('hud'), barEl = $('bar'), dockEl = $('dock'), tipEl = $('tip'), bossEl = $('boss'), menuEl = $('menu'), probe = $('probe');
+const R = new Renderer(cv, $('bg')), F = new FX();
+let save = M.load((k, d) => Hub.get(k, d));
+const persist = () => Hub.set('save2', save);
+let g = null, cfg = { map: CAMPAIGN[Math.min(M.reach(save), CAMPAIGN.length - 1)], diff: 1, endless: false }, speed = 1, mode = 'menu', lay = null, ended = false;
+const ui = { tile: null, tower: null, hero: false, preview: null, grid: false, rally: false, aim: null, aimR: 1, armed: null, flags: [], game: null, reduced: !!Hub.reducedMotion };
+let sel = null; // { type: 'tile'|'tower'|'hero', ... }
+
+// ---------- âm thanh (giới hạn tần suất) ----------
+const sndT = {};
+function snd(n) {
+  const now = performance.now(), gap = { die: 70, boom: 140, bigboom: 260, clang: 120, zap: 90, flame: 160, ice: 100, splat: 100, pop: 60, snipe: 120 }[n] || 50;
+  if (now - (sndT[n] || 0) < gap) return; sndT[n] = now; const S = Hub.sound, r = Math.random();
+  switch (n) {
+    case 'die': S.tone(480 + r * 260, 0.06, 'triangle', 0.05); break;
+    case 'boom': S.tone(110 + r * 30, 0.16, 'sawtooth', 0.07); break;
+    case 'bigboom': case 'bossdie': case 'thunder': S.play('boom'); break;
+    case 'pop': S.tone(260, 0.05, 'square', 0.035); break;
+    case 'ice': S.tone(1500 + r * 300, 0.07, 'sine', 0.05); break;
+    case 'splat': S.tone(180, 0.08, 'triangle', 0.06); break;
+    case 'zap': S.tone(900 + r * 300, 0.05, 'sawtooth', 0.035); break;
+    case 'snipe': S.tone(1700, 0.04, 'square', 0.05); break;
+    case 'flame': S.tone(140 + r * 40, 0.09, 'sawtooth', 0.025); break;
+    case 'banish': S.tone(700, 0.22, 'sine', 0.08); break;
+    case 'leak': S.play('error'); Hub.vibrate(30); break;
+    case 'build': S.play('flag'); break;
+    case 'upgrade': S.play('bonus'); break;
+    case 'sell': S.play('move'); break;
+    case 'clang': S.tone(1100 + r * 300, 0.035, 'square', 0.025); break;
+    case 'whirl': S.tone(380, 0.2, 'sawtooth', 0.06); break;
+    case 'horn': S.tone(330, 0.3, 'triangle', 0.1); break;
+    case 'wave': S.play('flag'); break;
+    case 'bosswave': S.tone(98, 0.7, 'sawtooth', 0.12); break;
+  }
+}
+
+// ---------- bố cục: hàng (dọc) hay cột (ngang), bản đồ hoán vị khi màn dựng đứng ----------
+function safe() { const cs = getComputedStyle(probe), hs = Hub.safe || {}; const p = (v) => parseFloat(v) || 0; return { t: Math.max(p(cs.paddingTop), hs.t || 0), r: Math.max(p(cs.paddingRight), hs.r || 0), b: Math.max(p(cs.paddingBottom), hs.b || 0), l: Math.max(p(cs.paddingLeft), hs.l || 0) }; }
+const ctlK = () => { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')); return v >= 0.6 && v <= 1.6 ? v : 1; };
+function computeLayout() {
+  const W = app.clientWidth, H = app.clientHeight, sa = safe(), k = ctlK(), big = Math.max(0.9, Math.min(1.3, Math.min(W, H) / 640)), ab = Math.round(Math.max(44, Math.min(80, 54 * k * big)));
+  const fit = (w, h) => { const a = Math.min(w / MW, h / MH), b = Math.min(w / MH, h / MW); return a >= b ? { s: a, tr: false } : { s: b, tr: true }; };
+  const topH = Math.round(44 * k) + 10, botH = ab + 12;
+  const rx0 = sa.l + 4, rx1 = W - sa.r - 4, ry0 = sa.t + topH, ry1 = H - sa.b - botH;
+  const A = fit(rx1 - rx0, ry1 - ry0);
+  const lw = Math.round(96 * k) + 8, rw = Math.max(ab, Math.round(92 * k)) + 10;
+  const cx0 = sa.l + lw, cx1 = W - sa.r - rw, cy0 = sa.t + 4, cy1 = H - sa.b - 4;
+  const B = fit(cx1 - cx0, cy1 - cy0);
+  const cols = B.s > A.s * 1.04;
+  const F0 = cols ? B : A, x0 = cols ? cx0 : rx0, x1 = cols ? cx1 : rx1, y0 = cols ? cy0 : ry0, y1 = cols ? cy1 : ry1;
+  const mw = (F0.tr ? MH : MW) * F0.s, mh = (F0.tr ? MW : MH) * F0.s;
+  return { W, H, sa, k, ab, cols, tr: F0.tr, s: F0.s, ox: x0 + (x1 - x0 - mw) / 2, oy: y0 + (y1 - y0 - mh) / 2, mw, mh, topH, botH, lw, rw, dpr: Math.min(2, devicePixelRatio || 1) };
+}
+function applyLayout() {
+  lay = computeLayout(); const L = lay;
+  R.setView({ tr: L.tr, s: L.s, ox: L.ox, oy: L.oy, W: L.W, H: L.H, dpr: L.dpr }, g ? g.mapIdx : cfg.map);
+  app.style.setProperty('--ab', L.ab + 'px');
+  const st = (el, o) => { for (const k of ['left', 'right', 'top', 'bottom', 'width', 'height']) el.style[k] = o[k] == null ? '' : typeof o[k] === 'number' ? o[k] + 'px' : o[k]; };
+  hudEl.classList.toggle('col', L.cols); barEl.classList.toggle('col', L.cols);
+  if (L.cols) {
+    st(hudEl, { left: L.sa.l + 4, top: L.sa.t + 60, width: L.lw - 10 });
+    st(barEl, { right: L.sa.r + 4, top: L.sa.t + 4, bottom: L.sa.b + 4, width: L.rw - 8 }); barEl.style.justifyContent = 'center';
+    st(bossEl, { bottom: L.sa.b + 8 }); st(tipEl, { top: L.sa.t + 8 });
+  } else {
+    st(hudEl, { left: L.sa.l + 58, right: L.sa.r + 6, top: L.sa.t + 6, height: L.topH - 10 });
+    st(barEl, { left: L.sa.l + 6, right: L.sa.r + 6, bottom: L.sa.b + 6, height: L.ab }); barEl.style.justifyContent = '';
+    st(bossEl, { top: L.sa.t + L.topH + 4 }); st(tipEl, { bottom: L.sa.b + L.ab + 18 });
+  }
+  if (sel) placeDock();
+}
+let rq = 0; const relayout = () => { if (!rq) rq = requestAnimationFrame(() => { rq = 0; applyLayout(); }); };
+addEventListener('resize', relayout); addEventListener('orientationchange', () => setTimeout(relayout, 250)); Hub.on && Hub.on('safearea', relayout);
+if (window.ResizeObserver) new ResizeObserver(relayout).observe(app);
+
+// ---------- HUD ----------
+function buildHud() {
+  hudEl.innerHTML = '<div class="stat pnl" id="sGold"><i>' + COIN + '</i><span></span></div><div class="stat pnl" id="sLife"><i>' + HEART + '</i><span></span></div><div class="stat pnl" id="sWave"><i>' + SKULL + '</i><span></span></div><button class="btn speed" id="bSpeed" aria-label="' + T('Tốc độ', 'Speed') + '">▶ ×1</button>';
+  const H = g.hero ? g.hero.H : null;
+  const ab = (id, img, lbl, key) => '<button class="ab" id="' + id + '" aria-label="' + lbl + '" title="' + lbl + (key ? ' (' + key + ')' : '') + '"><img alt="" src="' + img + '"><span class="cd"></span>' + (key ? '<span class="key">' + key + '</span>' : '') + (id === 'aHero' ? '<span class="hp"><b></b></span>' : '') + '</button>';
+  const call = '<button class="btn gold call" id="bCall"><span class="t"><span id="cT"></span><small id="cS"></small></span><span class="pv" id="cP"></span></button>';
+  const abs = (H ? ab('aHero', hIcon(H.id), T('Anh hùng', 'Hero'), 'H') + ab('aSkill', pIcon(H.sk.id), L2(H.sk), 'Q') : '') + ab('aMeteor', pIcon('meteor'), T('Thiên thạch', 'Meteor'), 'W') + ab('aReinf', pIcon('reinf'), T('Viện binh', 'Militia'), 'E');
+  barEl.innerHTML = lay && lay.cols ? call + abs : abs + call;
+  hud.cache = {};
+  $('bSpeed').onclick = () => cycleSpeed(); $('bCall').onclick = () => callWave();
+  for (const [id, k] of [['aMeteor', 'meteor'], ['aReinf', 'reinf'], ['aSkill', 'skill']]) { const b = $(id); if (b) b.onclick = () => arm(k); }
+  const h = $('aHero'); if (h) h.onclick = () => { if (sel && sel.type === 'hero') select(null); else if (g.hero && !g.hero.dead) select({ type: 'hero' }); else tip(T('Anh hùng đang hồi sinh…', 'Hero is reviving…')); };
+}
+function hud() {
+  const c = hud.cache, set = (id, v, f) => { if (c[id] !== v) { c[id] = v; f(v); } };
+  set('gold', g.gold, (v) => { $('sGold').lastChild.textContent = v; });
+  set('life', g.lives, (v) => { const e = $('sLife'); e.lastChild.textContent = v; e.classList.toggle('low', v <= Math.max(3, g.maxLives * 0.25)); });
+  set('wave', g.wave, (v) => { $('sWave').lastChild.textContent = (g.endless ? v : v + '/' + g.N); });
+  set('speed', speed, (v) => { $('bSpeed').textContent = '▶ ×' + v; });
+  // nút gọi đợt + xem trước
+  const can = g.canCall(), key = can + '|' + g.wave + '|' + (g.next > 0 ? Math.ceil(g.next) : -1);
+  set('call', key, () => {
+    const b = $('bCall'); b.disabled = !can; b.classList.toggle('off', !can);
+    $('cT').textContent = g.wave === 0 ? '▶ ' + T('Bắt đầu', 'Start') : can ? '⏩ ' + T('Đợt ', 'Wave ') + (g.wave + 1) : (g.wave >= g.N ? T('Đợt cuối!', 'Final wave!') : T('Đợt ', 'Wave ') + g.wave);
+    const bonus = g.wave > 0 && g.next > 0 ? Math.round(g.next * (1.2 + g.wave * 0.12) * g.D.bonus) : 0;
+    $('cS').textContent = can ? (bonus ? '+' + bonus + '💰 · ' + Math.ceil(g.next) + 's' : T('Gọi quái', 'Send foes')) : T('Đang tới…', 'Incoming…');
+    const room = lay.cols ? 4 : Math.max(0, Math.floor(($('bCall').parentNode.clientWidth - 4 * (lay.ab + 6) - 130) / (26 * lay.k))), pv = can ? g.nextPreview() : []; $('cP').innerHTML = pv.slice(0, Math.min(3, room)).map(([e, n]) => '<span><img alt="" src="' + eIcon(e) + '"><em>' + n + '</em></span>').join('');
+  });
+  // kỹ năng
+  const cdv = (id, k) => { const b = $(id); if (!b) return; const p = g.pw[k], v = p.cd > 0 ? Math.ceil(p.cd / p.max * 100) : 0; set(id, v + (ui.armed === k ? 'a' : ''), () => { b.style.setProperty('--p', v); b.classList.toggle('ready', v === 0 && g.ready(k)); b.classList.toggle('armed', ui.armed === k); }); };
+  cdv('aMeteor', 'meteor'); cdv('aReinf', 'reinf'); if (g.hero) { cdv('aSkill', 'skill'); const h = g.hero, hb = $('aHero'); set('hero', h.dead ? 'd' + Math.ceil(h.respT) : Math.round(h.hp / h.max * 20) + (sel && sel.type === 'hero' ? 's' : ''), () => { hb.style.setProperty('--h', h.dead ? 0 : h.hp / h.max); hb.style.setProperty('--p', h.dead ? 100 : 0); hb.classList.toggle('armed', !!(sel && sel.type === 'hero')); }); }
+  // thanh máu trùm
+  let boss = null; for (const f of g.foes) if (f.boss && f.D.boss) { boss = f; break; }
+  set('boss', boss ? boss.uid + ':' + Math.ceil(boss.hp / boss.max * 100) : 0, () => { bossEl.hidden = !boss; if (boss) bossEl.innerHTML = '👑 ' + L2(boss.D) + '<div class="b"><i style="--h:' + Math.max(0, boss.hp / boss.max) + '"></i></div>'; });
+}
+let tipT = 0;
+function tip(s, ms = 1800) { tipEl.textContent = s; tipEl.hidden = false; tipT = ms / 1000; }
+
+// ---------- chọn & bảng điều khiển ----------
+function select(s) {
+  sel = s; ui.tile = ui.tower = null; ui.hero = false; ui.preview = null; ui.grid = false; ui.rally = false; ui.nextRng = 0;
+  if (s && s.type === 'tile') { ui.tile = [s.x, s.y]; ui.grid = true; }
+  if (s && s.type === 'tower') ui.tower = s.t;
+  if (s && s.type === 'hero') ui.hero = true;
+  if (s) { disarm(); tipEl.hidden = true; tipT = 0; renderDock(); placeDock(); dockEl.hidden = false; } else { dockEl.hidden = true; dockEl.innerHTML = ''; }
+  dock.key = '';
+}
+function placeDock() {
+  if (!sel || !lay) return; const L = lay;
+  let wx, wy; if (sel.type === 'tile') { wx = sel.x + 0.5; wy = sel.y + 0.5; } else if (sel.type === 'tower') { wx = sel.t.x; wy = sel.t.y; } else if (g.hero) { wx = g.hero.x; wy = g.hero.y; } else { wx = MW / 2; wy = MH / 2; }
+  const px = R.X(wx, wy), py = R.Y(wx, wy), st = dockEl.style; st.left = st.right = st.top = st.bottom = st.width = st.maxHeight = '';
+  if (L.cols) {
+    const w = Math.min(Math.round(330 * L.k), L.W * 0.48), onRight = px < L.W * 0.55;
+    st.width = w + 'px'; st.top = (L.sa.t + 6) + 'px'; st.maxHeight = (L.H - L.sa.t - L.sa.b - 12) + 'px';
+    if (onRight) st.right = (L.sa.r + 6) + 'px'; else st.left = (L.sa.l + 6) + 'px';
+  } else {
+    const w = Math.min(L.W - L.sa.l - L.sa.r - 12, Math.round(560 * L.k)); st.width = w + 'px'; st.left = ((L.W - w) / 2) + 'px';
+    const mid = L.oy + L.mh / 2, low = py > mid;
+    if (low) { st.top = (L.sa.t + L.topH - 4) + 'px'; st.maxHeight = Math.max(160, py - L.s * 0.9 - (L.sa.t + L.topH)) + 'px'; }
+    else { st.bottom = (L.sa.b + 6) + 'px'; st.maxHeight = Math.max(160, L.H - L.sa.b - (py + L.s * 0.9)) + 'px'; }
+  }
+}
+const fmt = (v) => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10);
+function statLine(t, s, lv) {
+  const D = TOWERS[t.k], k = TIERK[lv - 1] * save_mods().dmg[D.id], a = [];
+  if (D.support) { a.push(T('Tăng sát thương ', 'Damage +') + '<b>' + Math.round(s.bDmg * 100) + '%</b>', T('Tầm ', 'Range +') + '<b>' + Math.round(s.bRng * 100) + '%</b>'); if (s.bSpd) a.push(T('Tốc bắn ', 'Speed +') + '<b>' + Math.round(s.bSpd * 100) + '%</b>'); if (s.bGold) a.push(T('Vàng ', 'Gold +') + '<b>' + Math.round(s.bGold * 100) + '%</b>'); if (s.income) a.push(T('Thu nhập ', 'Income ') + '<b>' + s.income + '/' + T('đợt', 'wave') + '</b>'); return a; }
+  if (D.units) { a.push(T('Lính ', 'Soldiers ') + '<b>' + s.n + '</b>', T('Máu ', 'HP ') + '<b>' + Math.round(s.hp * save_mods().soldierHp) + '</b>', T('Đánh ', 'Hit ') + '<b>' + s.dmg + '</b>', T('Giáp ', 'Armor ') + '<b>' + Math.round(s.armor * 100) + '%</b>'); if (s.heal) a.push(T('Hồi ', 'Heal ') + '<b>' + s.heal + '/s</b>'); return a; }
+  const dps = s.rate ? (s.dmg * k) / s.rate : 0;
+  a.push(T('Sát thương ', 'Damage ') + '<b>' + fmt(s.dmg * k) + '</b>', T('DPS ', 'DPS ') + '<b>' + fmt(dps * (s.multi || 1)) + '</b>', T('Tầm ', 'Range ') + '<b>' + s.rng + '</b>', '<span class="res">' + D2(DMG[s.dt || D.dt]) + '</span>');
+  if (s.splash) a.push(T('Nổ lan ', 'Splash ') + '<b>' + s.splash + '</b>'); if (s.slow) a.push(T('Làm chậm ', 'Slow ') + '<b>' + Math.round(s.slow * 100) + '%</b>'); if (s.chain) a.push(T('Nảy ', 'Chains ') + '<b>' + s.chain + '</b>');
+  if (s.burn) a.push(T('Đốt ', 'Burn ') + '<b>' + s.burn + '/s</b>'); if (s.dot) a.push(T('Độc ', 'Poison ') + '<b>' + s.dot + '/s</b>'); if (s.shred) a.push(T('Ăn mòn ', 'Shred ') + '<b>' + Math.round(s.shred * 100) + '%</b>');
+  if (s.stun) a.push(T('Choáng ', 'Stun ') + '<b>' + s.stun + 's</b>'); if (s.freeze) a.push(T('Đóng băng ', 'Freeze ') + '<b>' + Math.round(s.freeze * 100) + '%</b>'); if (s.crit) a.push(T('Chí mạng ', 'Crit ') + '<b>' + Math.round(s.crit * 100) + '%</b>');
+  if (s.multi) a.push(T('Số tên ', 'Arrows ') + '<b>' + s.multi + '</b>'); if (s.pierce) a.push(T('Xuyên giáp ', 'Pierce ') + '<b>' + Math.round(s.pierce * 100) + '%</b>'); if (s.banish) a.push(T('Xóa sổ ', 'Banish ') + '<b>' + Math.round(s.banish * 100) + '%</b>'); if (s.exec) a.push(T('Hạ gục ', 'Execute ') + '<b>' + Math.round(s.exec * 100) + '%</b>');
+  if (s.bomblets) a.push(T('Bom con ', 'Bomblets ') + '<b>' + s.bomblets + '</b>'); if (s.pool) a.push(T('Vũng độc ', 'Pool ') + '<b>' + s.pool + '/s</b>'); if (s.fire) a.push(T('Biển lửa ', 'Fire ') + '<b>' + s.fire + '/s</b>'); if (s.min) a.push(T('Tầm tối thiểu ', 'Min range ') + '<b>' + s.min + '</b>');
+  if (!(s.air ?? D.air)) a.push('<span class="res w">' + T('Không bắn quái bay', 'No flyers') + '</span>');
+  return a;
+}
+let modsCache = null; const save_mods = () => modsCache || (modsCache = M.mods(save));
+const lvPips = (t) => '<span class="lvl">' + [1, 2, 3].map((i) => '<i class="' + (t.lv >= i ? 'on' : '') + '"></i>').join('') + [4, 5].map((i) => '<i class="d' + (t.lv >= i ? ' on' : '') + '"></i>').join('') + '</span>';
+function renderDock() {
+  if (!sel) return; const sc = dockEl.scrollTop; let h = '';
+  const close = '<button class="x" data-a="close" aria-label="' + T('Đóng', 'Close') + '">✕</button>';
+  if (sel.type === 'tile') {
+    const open = TOWERS.map((t, i) => i).filter((i) => M.towerOpen(save, i));
+    const nLock = TOWERS.length - open.length;
+    h = '<h3>🔨 ' + T('Xây tháp', 'Build') + close + '</h3><div class="cards">' + TOWERS.map((t, i) => { const lock = !M.towerOpen(save, i), c = g.cost(i), n = open.indexOf(i); if (lock) return '';
+      return '<button class="card' + (lock ? ' lock' : g.gold < c ? ' no' : '') + (ui.preview === i ? ' on' : '') + '" data-k="' + i + '" aria-label="' + L2(t) + '">' + (n >= 0 && n < 11 ? '<span class="k">' + '1234567890-'[n] + '</span>' : '') + '<img alt="" src="' + tIcon(i, 1) + '"><span>' + L2(t).replace(/^Tháp /, '') + '</span>' + (lock ? '<span>🔒</span>' : '<span class="c">' + c + '💰</span>') + '</button>'; }).join('') + '</div>' + (nLock ? '<div class="sub">🔒 ' + T('Còn ' + nLock + ' loại tháp mở dần khi thắng các bản đồ tiếp theo.', nLock + ' more towers unlock as you win maps.') + '</div>' : '');
+    if (ui.preview != null) { const t = TOWERS[ui.preview], c = g.cost(ui.preview); h += '<div class="info"><img alt="" src="' + tIcon(ui.preview, 1) + '"><div><b>' + L2(t) + '</b><br>' + D2(t.d) + '</div></div><div class="stats">' + statLine({ k: ui.preview, lv: 1 }, { dt: t.dt, air: t.air, ...t.lv[0] }, 1).join(' · ') + '</div><button class="btn sticky ' + (g.gold >= c ? 'green' : 'off') + '" data-a="build" ' + (g.gold >= c ? '' : 'disabled') + '>✔ ' + T('Xây', 'Build') + ' ' + c + '💰</button>'; }
+    else h += '<div class="sub">' + T('Chạm một tháp để xem, chạm lần nữa (hoặc ✔) để xây.', 'Tap a tower to preview, tap again (or ✔) to build.') + '</div>';
+  } else if (sel.type === 'tower') {
+    const t = sel.t, D = TOWERS[t.k], s = towerStats(t), B = branchOf(t), up = t.lv < 3 ? g.upCost(t) : t.lv === 4 ? g.upCost(t) : 0;
+    h = '<h3><img alt="" src="' + tIcon(t.k, Math.min(t.lv, 5), t.br) + '" style="width:calc(44px * var(--k));height:calc(44px * var(--k))"><span>' + (B ? L2(B) : L2(D)) + '<br>' + lvPips(t) + '</span>' + close + '</h3>';
+    h += '<div class="sub">' + D2(B ? B.d : D.d) + (t.kills ? ' · ☠ ' + t.kills : '') + (t.buf ? ' · 🚩 +' + Math.round(t.buf.dmg * 100) + '%' : '') + '</div><div class="stats">' + statLine(t, s, t.lv).join(' · ') + '</div>';
+    if (!D.support && !D.units) h += '<div class="seg2" role="group" aria-label="' + T('Ưu tiên mục tiêu', 'Targeting') + '">' + TARGETS.map(([id, vi, en]) => '<button data-tg="' + id + '" aria-pressed="' + (t.tgt === id) + '">' + T(vi, en) + '</button>').join('') + '</div>';
+    if (t.lv === 3) h += '<div class="brs">' + D.br.map((b, i) => { const c = g.brCost(t, i), ok = g.gold >= c; return '<button class="br' + (ok ? '' : ' no') + '" data-br="' + i + '"><img alt="" src="' + tIcon(t.k, 4, i) + '"><b>' + L2(b) + '</b><span>' + D2(b.d) + '</span><span class="c">' + c + '💰</span></button>'; }).join('') + '</div>';
+    else if (t.lv < 5) { const ns = t.lv < 3 ? { dt: D.dt, air: D.air, ...D.lv[t.lv] } : { dt: D.dt, air: D.air, ...B.lv[1] }; h += '<div class="stats" style="opacity:.85">⬆ ' + statLine(t, ns, t.lv + 1).slice(0, 3).map((x) => x.replace('<b>', '<b class="up">')).join(' · ') + '</div><button class="btn sticky ' + (g.gold >= up ? 'green' : 'off') + '" data-a="up" ' + (g.gold >= up ? '' : 'disabled') + '>⬆ ' + T('Nâng cấp', 'Upgrade') + ' ' + up + '💰</button>'; }
+    else h += '<div class="sub" style="color:#8aff9a;font-weight:900">★ ' + T('Cấp tối đa', 'Max level') + '</div>';
+    h += '<div class="row">' + (D.units ? '<button class="btn" data-a="rally">🚩 ' + T('Dời cờ', 'Rally') + '</button>' : '') + '<button class="btn red" data-a="sell">💰 ' + T('Bán', 'Sell') + ' +' + g.refund(t) + '</button></div>';
+  } else if (sel.type === 'hero' && g.hero) {
+    const u = g.hero, H = u.H; h = '<h3><img alt="" src="' + hIcon(H.id) + '" style="width:calc(44px * var(--k));height:calc(44px * var(--k))"><span>' + L2(H) + ' · Lv ' + u.lvl + '</span>' + close + '</h3><div class="stats">' + T('Máu ', 'HP ') + '<b>' + Math.ceil(u.hp) + '/' + Math.round(u.max) + '</b> · ' + T('Sát thương ', 'Damage ') + '<b>' + Math.round(u.dmg) + '</b> · ' + T('Giáp ', 'Armor ') + '<b>' + Math.round(H.armor * 100) + '%</b></div><div class="sub">👉 ' + T('Chạm bất kỳ đâu trên bản đồ để di chuyển anh hùng.', 'Tap anywhere on the map to move the hero.') + '<br><b>' + L2(H.sk) + '</b>: ' + D2(H.sk.d) + '</div>';
+  }
+  dockEl.innerHTML = h; dockEl.scrollTop = sc;
+}
+function dock() { // vẽ lại khi số vàng làm đổi trạng thái nút
+  if (!sel) return; let key = '';
+  if (sel.type === 'tile') key = TOWERS.map((t, i) => g.gold >= g.cost(i) ? 1 : 0).join('') + ui.preview;
+  else if (sel.type === 'tower') { const t = sel.t; if (!g.towers.includes(t)) { select(null); return; } key = t.lv + '|' + (g.gold >= (t.lv === 3 ? Math.min(g.brCost(t, 0), g.brCost(t, 1)) : g.upCost(t) || 1e9)) + '|' + (t.lv === 3 ? [0, 1].map((b) => g.gold >= g.brCost(t, b)).join() : '') + '|' + g.refund(t) + '|' + t.tgt + '|' + t.kills; }
+  else if (sel.type === 'hero') { if (!g.hero || g.hero.dead) { select(null); return; } key = g.hero.lvl + '|' + Math.ceil(g.hero.hp / 10); }
+  if (key !== dock.key) { dock.key = key; renderDock(); }
+}
+dockEl.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || !g) return; e.stopPropagation();
+  if (b.dataset.a === 'close') { Hub.sound.play('click'); select(null); return; }
+  if (b.dataset.k != null) { const k = +b.dataset.k; if (!M.towerOpen(save, k)) { tip(T('Mở khi tới bản đồ ', 'Unlocks at map ') + L2(MAPS[CAMPAIGN[TOWERS[k].unlock]])); return; } if (ui.preview === k) build(k); else { ui.preview = k; Hub.sound.play('open'); renderDock(); } return; }
+  if (b.dataset.a === 'build' && ui.preview != null) { build(ui.preview); return; }
+  if (sel && sel.type === 'tower') {
+    const t = sel.t;
+    if (b.dataset.tg) { g.setTarget(t, b.dataset.tg); Hub.sound.play('click'); renderDock(); return; }
+    if (b.dataset.a === 'up') { if (g.upgrade(t)) afterUp(t); else Hub.sound.play('error'); return; }
+    if (b.dataset.br != null) { if (g.upgrade(t, +b.dataset.br)) { afterUp(t); Hub.unlock('branch'); } else { Hub.sound.play('error'); tip(T('Chưa đủ vàng', 'Not enough gold')); } return; }
+    if (b.dataset.a === 'sell') { g.sell(t); select(null); return; }
+    if (b.dataset.a === 'rally') { ui.rally = true; tip(T('Chạm lên đường trong vòng tròn để dời cờ', 'Tap the road inside the circle to move the flag')); Hub.sound.play('open'); return; }
+  }
 });
-const cost = (k) => Math.round(TW[k].cost * (CAR.has(7) ? 0.9 : 1));
-const TW = [
-  { vi: 'Cung', en: 'Archer', c: '#b98a5a', cost: 50, rng: 2.6, rate: 0.55, dmg: 11, ic: '🏹' },
-  { vi: 'Pháo', en: 'Cannon', c: '#5a5470', cost: 90, rng: 2.2, rate: 1.4, dmg: 30, splash: 1, ic: '💣' },
-  { vi: 'Băng', en: 'Frost', c: '#5bb8e8', cost: 70, rng: 2.2, rate: 0.9, dmg: 5, slow: 0.5, ic: '❄️' },
-  { vi: 'Sét', en: 'Tesla', c: '#9b59d6', cost: 140, rng: 2.4, rate: 1.1, dmg: 22, chain: 3, ic: '⚡' }
-];
-const EN = [{ hp: 30, sp: 42, g: 6, c: '#7fd39a', r: 10 }, { hp: 20, sp: 80, g: 6, c: '#f6d55c', r: 8 }, { hp: 110, sp: 30, g: 14, c: '#8a8fa8', r: 13 }, { hp: 60, sp: 55, g: 10, c: '#e86a6a', r: 11 }];
-let MAPBG = null;
-let map = Math.min(3, Hub.get('map', 0)), st, state, tg = 0, sel = null, menu = null, speed = 1;
-const pathTiles = new Set(); let pts = [];
-function build() {
-  pathTiles.clear(); const p = MAPS[map].path; pts = p.map(([x, y]) => [x * TS + TS / 2, HUD + y * TS + TS / 2]);
-  for (let i = 0; i < p.length - 1; i++) { let [x, y] = p[i]; const [x2, y2] = p[i + 1]; while (x !== x2 || y !== y2) { pathTiles.add(x + ',' + y); x += Math.sign(x2 - x); y += Math.sign(y2 - y); } pathTiles.add(x2 + ',' + y2); }
+function build(k) { if (!sel || sel.type !== 'tile') return; const t = g.build(k, sel.x, sel.y); if (!t) { Hub.sound.play('error'); tip(T('Chưa đủ vàng', 'Not enough gold')); return; } if (g.towers.length >= 10) Hub.unlock('t10'); select(null); }
+function afterUp(t) { if (t.lv === 5) Hub.unlock('max'); dock.key = ''; renderDock(); }
+// kỹ năng chủ động: chọn rồi chạm bản đồ
+function arm(k) {
+  if (!g || mode !== 'game') return;
+  if (ui.armed === k) { disarm(); return; }
+  if (!g.ready(k)) { Hub.sound.play('error'); tip(k === 'skill' && g.hero && g.hero.dead ? T('Anh hùng đang hồi sinh…', 'Hero is reviving…') : T('Đang hồi chiêu', 'Cooling down')); return; }
+  if (k === 'skill') { if (g.power('skill', 0, 0)) Hub.sound.play('bonus'); else tip(T('Không có quái trong tầm', 'No foes in range')); return; }
+  select(null); ui.armed = k; ui.aimR = k === 'meteor' ? POWERS.meteor.r + 0.55 : 0.6; tip(k === 'meteor' ? T('☄️ Chạm bản đồ để thả thiên thạch', '☄️ Tap the map to drop meteors') : T('🛡️ Chạm lên đường để gọi viện binh', '🛡️ Tap the road to call militia'), 4000); Hub.sound.play('open');
 }
-// [w21] 💀 Khó: quái máu ×1,45 và nhanh hơn 10%, chỉ 10 mạng, ít vàng khởi đầu, thưởng gọi sớm/qua đợt giảm một nửa
-let hard = !!Hub.get('hard', false);
-const HK = () => (hard ? { hp: 1.45, sp: 1.1, lives: 10, gold: -40, bonus: 0.5 } : { hp: 1, sp: 1, lives: 20, gold: 0, bonus: 1 });
-function hardBtn() { const b = document.getElementById('hardt'); if (!b) return; b.setAttribute('aria-pressed', hard); b.textContent = '💀 ' + T('Khó', 'Hard'); }
-function reset() { if (map === 3 && !CAR.has(3)) map = 0; build(); hardBtn(); st = { gold: 180 + HK().gold + (CAR.has(2) ? 40 : 0), lives: HK().lives + (CAR.has(5) ? 3 : 0), wave: 0, towers: [], foes: [], shots: [], spawn: [], spawnT: 0, kills: 0, clean: 0, leak: false }; state = 'ready'; sel = null; menu = null; P.clear(); CAR.begin(); }
-function waveList(w) {
-  const list = [], n = 8 + Math.floor(w * 1.3), hpk = Math.pow(1.14, w) * (1 + map * 0.25);
-  for (let i = 0; i < n; i++) { let t = 0; if (w >= 3 && i % 4 === 1) t = 1; if (w >= 5 && i % 5 === 2) t = 2; if (w >= 8 && i % 6 === 3) t = 3; list.push({ t, hpk, boss: false }); }
-  if ((w + 1) % 10 === 0) list.push({ t: 2, hpk: hpk * 12, boss: true });
-  return list;
+function disarm() { ui.armed = null; ui.aim = null; }
+function cycleSpeed() { speed = speed >= 3 ? 1 : speed + 1; Hub.sound.play('click'); }
+function callWave() {
+  if (!g || !g.canCall()) return; const first = g.wave === 0, b = g.callWave();
+  if (first) Hub.started();
+  if (b > 0) { F.text(MW / 2, MH / 2, 0.5, T('Gọi sớm +', 'Early +') + b + '💰', '#ffe680', 0.5, 1.2); Hub.sound.play('bonus'); }
 }
-function nextWave() {
-  if (state === 'over' || st.spawn.length || st.wave >= 30) return;
-  if (state === 'ready') { state = 'run'; Hub.started(); }
-  if (st.foes.length) { const b = Math.round((10 + st.wave * 2) * HK().bonus); st.gold += b; P.text(W / 2, HUD + 30, T('Gọi sớm +', 'Early +') + b, '#f2c14e'); CAR.add('early'); }
-  if (st.wave > 0) { if (!st.leak) { st.clean++; CAR.max('clean', st.clean); } else st.clean = 0; } st.leak = false;
-  st.spawn = waveList(st.wave); st.wave++; st.spawnT = 0; Hub.sound.play('flag');
-}
-function towerAt(cx, cy) { return st.towers.find((t) => t.cx === cx && t.cy === cy); }
-function up(t) { return Math.round(TW[t.k].cost * (0.8 + t.lv * 0.6)); }
-function update(dtr) {
-  tg += dtr; P.update(dtr); if (state !== 'run') return;
-  for (let k = 0; k < speed; k++) tick(dtr);
-}
-function tick(dt) {
-  if (st.spawn.length) { st.spawnT -= dt; if (st.spawnT <= 0) { const s = st.spawn.shift(), e = EN[s.t]; st.foes.push({ t: s.t, hp: e.hp * s.hpk * HK().hp, max: e.hp * s.hpk * HK().hp, sp: e.sp * HK().sp * (s.boss ? 0.7 : 1), r: e.r * (s.boss ? 1.7 : 1), seg: 0, x: pts[0][0], y: pts[0][1], slow: 0, boss: s.boss, g: Math.round(e.g * (s.boss ? 15 : 1) * (1 + st.wave * 0.04)) }); st.spawnT = s.t === 1 ? 0.5 : 0.85; } }
-  for (const f of st.foes) {
-    f.slow = Math.max(0, f.slow - dt); let mv = f.sp * (f.slow > 0 ? 0.5 : 1) * dt;
-    while (mv > 0 && f.seg < pts.length - 1) { const [tx, ty] = pts[f.seg + 1], d = Math.hypot(tx - f.x, ty - f.y); if (d <= mv) { f.x = tx; f.y = ty; f.seg++; mv -= d; } else { f.x += (tx - f.x) / d * mv; f.y += (ty - f.y) / d * mv; mv = 0; } }
-    if (f.seg >= pts.length - 1) { f.dead = true; st.leak = true; st.lives -= f.boss ? 5 : 1; Hub.sound.play('error'); Hub.vibrate(30); }
+
+// ---------- chạm bản đồ ----------
+let down = null;
+cv.addEventListener('pointerdown', (e) => { if (e.button > 0) return; down = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; });
+cv.addEventListener('pointermove', (e) => { if (!g || mode !== 'game') return; if (ui.armed && e.pointerType === 'mouse') { const r = cv.getBoundingClientRect(); ui.aim = R.toWorld(e.clientX - r.left, e.clientY - r.top); } });
+cv.addEventListener('pointerup', (e) => { if (!down || down.id !== e.pointerId) return; const d = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null; if (d > 14 * Math.max(1, ctlK())) return; const r = cv.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); });
+cv.addEventListener('pointercancel', () => { down = null; });
+function tap(px, py) {
+  if (!g || mode !== 'game' || ended) return;
+  const [wx, wy] = R.toWorld(px, py), inMap = wx >= 0 && wy >= 0 && wx < MW && wy < MH;
+  if (ui.armed) {
+    if (!inMap) { disarm(); return; }
+    if (ui.armed === 'reinf' && !g.nearRoad(wx, wy)) { tip(T('Chọn chỗ trên đường', 'Pick a spot on the road')); Hub.sound.play('error'); return; }
+    if (g.power(ui.armed, wx, wy)) { Hub.sound.play(ui.armed === 'meteor' ? 'flag' : 'click'); tipEl.hidden = true; } disarm(); return;
   }
-  for (const t of st.towers) {
-    t.cd -= dt; if (t.cd > 0) continue; const D = TW[t.k], rg = D.rng * TS * (1 + 0.12 * (t.lv - 1)), x = t.cx * TS + TS / 2, y = HUD + t.cy * TS + TS / 2;
-    let best = null; for (const f of st.foes) if (!f.dead && Math.hypot(f.x - x, f.y - y) <= rg && (!best || f.seg > best.seg)) best = f;
-    if (!best) continue; t.cd = D.rate / (1 + 0.15 * (t.lv - 1)); t.ang = Math.atan2(best.y - y, best.x - x);
-    const dmg = D.dmg * Math.pow(1.7, t.lv - 1);
-    if (D.chain) { let cur = best, hit = [best], px = x, py = y; for (let i = 0; i < D.chain + t.lv - 1 && cur; i++) { st.shots.push({ k: 'bolt', x: px, y: py, x2: cur.x, y2: cur.y, t: 0.12 }); hurt(cur, dmg * Math.pow(0.8, i)); px = cur.x; py = cur.y; cur = st.foes.filter((f) => !f.dead && !hit.includes(f) && Math.hypot(f.x - px, f.y - py) < 70).sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0]; if (cur) hit.push(cur); } Hub.sound.tone(900, 0.04, 'sawtooth', 0.04); }
-    else st.shots.push({ k: t.k, x, y, tg: best, sp: t.k === 1 ? 260 : 420, dmg, lv: t.lv });
-  }
-  for (const s of st.shots) {
-    if (s.k === 'bolt') { s.t -= dt; continue; }
-    const f = s.tg, d = Math.hypot(f.x - s.x, f.y - s.y), mv = s.sp * dt;
-    if (d <= mv || f.dead) { s.done = true; if (s.k === 1) { P.burst(f.x, f.y, '#f29c3c', 8, 80, 0); P.ring(f.x, f.y, '#f29c3c', 44 + s.lv * 6, 0.35); for (const o of st.foes) if (Math.hypot(o.x - f.x, o.y - f.y) < 44 + s.lv * 6) hurt(o, s.dmg); Hub.sound.tone(120, 0.08, 'square', 0.05); } else if (!f.dead) { hurt(f, s.dmg); if (s.k === 2) f.slow = 1.4 + s.lv * 0.4; } }
-    else { s.x += (f.x - s.x) / d * mv; s.y += (f.y - s.y) / d * mv; }
-  }
-  st.shots = st.shots.filter((s) => !s.done && !(s.k === 'bolt' && s.t <= 0)); st.foes = st.foes.filter((f) => !f.dead);
-  CAR.max('wave', st.wave);
-  if (st.lives <= 0) { st.lives = 0; end(false); return; }
-  if (!st.spawn.length && !st.foes.length && st.wave > 0) {
-    if (st.wave >= 30) { end(true); return; }
-    if (!st.bonusGiven) { st.gold += Math.round((20 + st.wave * 2) * HK().bonus); st.bonusGiven = true; }
-  } else st.bonusGiven = false;
+  if (ui.rally && sel && sel.type === 'tower') { if (g.setRally(sel.t, wx, wy)) { ui.rally = false; Hub.sound.play('flag'); tipEl.hidden = true; } else { tip(T('Phải ở trên đường, trong vòng tròn', 'Must be on the road, inside the circle')); Hub.sound.play('error'); } return; }
+  for (const [fx, fy] of ui.flags) if (Math.hypot(fx - wx, fy - wy) < 0.6) { callWave(); return; }
+  const h = g.hero;
+  if (sel && sel.type === 'hero') { if (h && Math.hypot(h.x - wx, h.y - 0.3 - wy) < 0.55) { select(null); return; } if (inMap) { g.heroMove(wx, wy); Hub.sound.play('move'); } select(null); return; }
+  if (h && !h.dead && Math.hypot(h.x - wx, h.y - 0.3 - wy) < 0.55) { select({ type: 'hero' }); Hub.sound.play('open'); return; }
+  const cx = Math.floor(wx), cy = Math.floor(wy), t = inMap ? g.towerAt(cx, cy) : null;
+  if (t) { if (sel && sel.type === 'tower' && sel.t === t) select(null); else { select({ type: 'tower', t }); Hub.sound.play('open'); } return; }
+  if (inMap && g.tileFree(cx, cy)) { if (sel && sel.type === 'tile' && sel.x === cx && sel.y === cy) select(null); else { select({ type: 'tile', x: cx, y: cy }); Hub.sound.play('open'); } return; }
+  select(null);
 }
-function hurt(f, d) { if (f.dead) return; f.hp -= d; if (f.hp <= 0) { f.dead = true; st.gold += f.g; st.kills++; CAR.add('kills'); P.burst(f.x, f.y, EN[f.t].c, 6, 70, 0); P.text(f.x, f.y - 10, '+' + f.g, '#f2c14e', 11); if (f.boss) { CAR.add('boss'); Hub.unlock('boss'); Hub.sound.play('boom'); } } }
-function end(won) {
-  state = 'over'; const sc = st.wave * 100 + st.lives * 20 + st.kills; CAR.max('wave', st.wave);
-  const full = HK().lives, stars = won ? (st.lives >= full * 0.9 ? 3 : st.lives >= full / 2 ? 2 : 1) : 0, sv = Hub.get('stars', [0, 0, 0, 0]); if (stars > (sv[map] || 0)) { sv[map] = stars; Hub.set('stars', sv); }
-  if (won) { Hub.unlock('win' + map); if (st.lives >= 20) Hub.unlock('perfect'); if (hard) Hub.unlock('hardwin'); }
-  if (st.wave >= 10) Hub.unlock('w10');
-  const nx = won && (map < 2 || (map === 2 && CAR.has(3)));
-  Hub.gameOver({ next: nx ? () => { map++; Hub.set('map', map); drawSeg(String(map)); reset(); } : undefined, nextLabel: nx ? T('Bản đồ tiếp', 'Next map') : undefined, score: sc, mode: 'm' + map + (hard ? 'h' : ''), won, title: won ? T('Giữ thành thành công!', 'The castle stands!') : T('Thành đã thất thủ!', 'The castle fell!'), lines: [T('Đợt ', 'Wave ') + st.wave + '/30 · ' + T('Mạng ', 'Lives ') + st.lives + (won ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : '')].concat(CAR.end(st.wave * 6 + st.kills / 5 + (won ? 80 : 0))), delay: 500 });
+// bàn phím
+addEventListener('keydown', (e) => {
+  if (mode !== 'game' || !g || e.repeat || (e.target.closest && e.target.closest('input,textarea'))) return;
+  const c = e.code;
+  if (c === 'Space' || c === 'Enter') { if (sel && sel.type === 'tile' && ui.preview != null) build(ui.preview); else callWave(); e.preventDefault(); return; }
+  if (c === 'Escape') { select(null); disarm(); return; }
+  if (c === 'KeyF') { cycleSpeed(); return; }
+  if (c === 'KeyQ') { arm('skill'); return; } if (c === 'KeyW') { arm('meteor'); return; } if (c === 'KeyE') { arm('reinf'); return; }
+  if (c === 'KeyH' && g.hero) { if (sel && sel.type === 'hero') select(null); else if (!g.hero.dead) select({ type: 'hero' }); return; }
+  if (sel && sel.type === 'tile') { const i = '1234567890-'.indexOf(e.key); if (i >= 0) { const open = TOWERS.map((t, k) => k).filter((k) => M.towerOpen(save, k)), k = open[i]; if (k != null) { if (ui.preview === k) build(k); else { ui.preview = k; renderDock(); } } return; } }
+  if (sel && sel.type === 'tower') { const t = sel.t; if (c === 'KeyU') { if (t.lv !== 3 && g.upgrade(t)) afterUp(t); return; } if (c === 'KeyS') { g.sell(t); select(null); return; } if (c === 'KeyT') { const i = TARGETS.findIndex((x) => x[0] === t.tgt); g.setTarget(t, TARGETS[(i + 1) % TARGETS.length][0]); renderDock(); return; } if (t.lv === 3 && (c === 'Digit1' || c === 'Digit2')) { if (g.upgrade(t, c === 'Digit1' ? 0 : 1)) afterUp(t); return; } }
+  // mũi tên: di chuyển ô chọn
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c]; if (dir) { e.preventDefault(); let [x, y] = sel && sel.type === 'tile' ? [sel.x, sel.y] : sel && sel.type === 'tower' ? [sel.t.cx, sel.t.cy] : [Math.floor(MW / 2), Math.floor(MH / 2)]; let dx = dir[0], dy = dir[1]; if (lay.tr) [dx, dy] = [dy, dx]; x = Math.max(0, Math.min(MW - 1, x + dx)); y = Math.max(0, Math.min(MH - 1, y + dy)); const t = g.towerAt(x, y); if (t) select({ type: 'tower', t }); else if (g.tileFree(x, y)) select({ type: 'tile', x, y }); else { sel = { type: 'tile', x, y }; ui.tile = [x, y]; ui.grid = true; dockEl.hidden = true; } }
+});
+
+// ---------- vòng đời trận ----------
+function start(c) {
+  cfg = { ...c }; modsCache = null; ended = false; speed = 1;
+  g = new Game({ map: c.map, diff: c.diff, endless: c.endless, mods: save_mods(), hero: save.hero }); ui.game = g;
+  F.clear(); R.beams.length = 0; R.flash = R.shake = 0; select(null); disarm();
+  mode = 'game'; menu.hide(); hudEl.hidden = barEl.hidden = false; applyLayout(); buildHud(); hud();
+  Hub.menuItems = [{ vi: 'Chọn bản đồ', en: 'Choose map', icon: 'grid', on: toMenu }];
+  tip((c.endless ? '♾️ ' : '') + L2(MAPS[c.map]) + ' · ' + L2(DIFFS[c.diff]) + ' — ' + T('chạm ô trống để xây tháp', 'tap an empty tile to build'), 2600);
 }
+function toMenu() { mode = 'menu'; g = null; ui.game = null; select(null); hudEl.hidden = barEl.hidden = bossEl.hidden = tipEl.hidden = true; Hub.menuItems = []; applyLayout(); menu.show(); }
+function finish() {
+  ended = true; select(null); disarm(); const won = g.state === 'won', m = g.mapIdx;
+  const stars = won && !g.endless ? M.starsFor(g.lives, g.maxLives) : 0;
+  const rec = M.record(save, m, g.diff, stars, g.endless ? Math.max(0, g.wave - 1) : null); persist();
+  if (g.wave >= 10 && (won || g.wave > 10)) Hub.unlock('w10');
+  if (g.stats.boss) Hub.unlock('boss');
+  if (won) { Hub.unlock('win' + m); if (g.lives >= g.maxLives) Hub.unlock('perfect'); if (g.diff === 2) Hub.unlock('hardwin'); if (CAMPAIGN.every((x) => M.won(save, x))) Hub.unlock('allmaps'); }
+  if (g.hero && g.hero.lvl >= 5) Hub.unlock('hero5');
+  if (g.endless && g.wave - 1 >= 25) Hub.unlock('endless');
+  if (M.totalStars(save) >= 20) Hub.unlock('stars20');
+  const ci = CAMPAIGN.indexOf(m), nx = won && !g.endless && ci < CAMPAIGN.length - 1 ? CAMPAIGN[ci + 1] : null;
+  const lines = [g.endless ? T('Vượt ', 'Survived ') + Math.max(0, g.wave - 1) + T(' đợt', ' waves') : T('Đợt ', 'Wave ') + g.wave + '/' + g.N + ' · ' + T('Mạng ', 'Lives ') + g.lives + '/' + g.maxLives + (won ? ' · ' + '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''),
+    T('Hạ ', 'Defeated ') + g.stats.kills + T(' quái', ' foes') + (g.stats.boss ? ' · 👑 ' + g.stats.boss : '') + ' · ' + T('Tháp ', 'Towers ') + g.towers.length];
+  if (rec.newStars > 0) lines.push('⭐ +' + rec.newStars + ' — ' + T('dùng ở mục Nâng cấp', 'spend them in Upgrades'));
+  Hub.gameOver({ score: g.score(), mode: g.endless ? 'end' : 'm' + m + (g.diff === 2 ? 'h' : ''), won, lines, delay: 900,
+    title: g.endless ? T('Vô tận: đợt ', 'Endless: wave ') + Math.max(0, g.wave - 1) : won ? T('Giữ thành thành công!', 'The castle stands!') : T('Thành đã thất thủ!', 'The castle fell!'),
+    next: nx != null && M.mapOpen(save, nx) ? () => start({ map: nx, diff: cfg.diff, endless: false }) : undefined, nextLabel: nx != null ? T('Bản đồ tiếp: ', 'Next: ') + L2(MAPS[nx]) : undefined });
+}
+
+// ---------- vòng lặp ----------
+let menuDraw = 0;
+function update(dt) {
+  if (mode !== 'game' || !g || ended) return;
+  for (let i = 0; i < speed; i++) { g.step(dt); if (g.state === 'won' || g.state === 'lost') break; }
+}
+let lastT = performance.now(), fpsAcc = 0, fpsN = 0;
 function render() {
-  const ctx = C.ctx; if (!MAPBG) MAPBG = baked(W, H, paintMap); MAPBG(ctx, map);
-  { const [sx, sy] = pts[0], px = Math.max(10, Math.min(W - 10, sx)), py = Math.max(HUD + 10, Math.min(HUD + MAPH - 10, sy)); glow(ctx, px, py, 26, '#b06cff', 0.55 + Math.sin(tg * 4) * 0.2); }
-  if (sel) { const t = towerAt(sel[0], sel[1]); if (t) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.beginPath(); ctx.arc(t.cx * TS + TS / 2, HUD + t.cy * TS + TS / 2, TW[t.k].rng * TS * (1 + 0.12 * (t.lv - 1)), 0, 7); ctx.fill(); } else { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(sel[0] * TS + 2, HUD + sel[1] * TS + 2, TS - 4, TS - 4); } }
-  for (const t of st.towers) { const x = t.cx * TS + TS / 2, y = HUD + t.cy * TS + TS / 2; towerIcon(ctx, t.k, x, y, t.ang || -Math.PI / 2, t.lv); }
-  for (const f of st.foes) { const c = EN[f.t].c, b = Math.sin(tg * 10 + f.x) * 1.5; ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(f.x, f.y + f.r, f.r, 3, 0, 0, 7); ctx.fill(); ctx.fillStyle = f.slow > 0 ? '#bfe6ff' : c; ctx.beginPath(); ctx.arc(f.x, f.y + b, f.r, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(f.x - f.r * 0.35, f.y + b - f.r * 0.4, f.r * 0.35, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.arc(f.x, f.y + b, f.r, 0.3, 2.8); ctx.fill(); if (f.boss) glow(ctx, f.x, f.y + b, f.r * 2.2, '#e8536f', 0.3 + Math.sin(tg * 5) * 0.1); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(f.x - 3, f.y - 1.5 + b, 2.6, 0, 7); ctx.arc(f.x + 3.5, f.y - 1.5 + b, 2.6, 0, 7); ctx.fill(); ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(f.x - 2.5, f.y - 1.2 + b, 1.4, 0, 7); ctx.arc(f.x + 4, f.y - 1.2 + b, 1.4, 0, 7); ctx.fill(); if (f.boss) { ctx.fillStyle = '#f2c14e'; ctx.fillRect(f.x - 8, f.y - f.r - 6 + b, 16, 5); } if (f.hp < f.max) { ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(f.x - 12, f.y - f.r - 10, 24, 3); ctx.fillStyle = '#e8536f'; ctx.fillRect(f.x - 12, f.y - f.r - 10, 24 * f.hp / f.max, 3); } }
-  for (const s of st.shots) { if (s.k === 'bolt') { ctx.strokeStyle = 'rgba(155,89,214,.35)'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x2, s.y2); ctx.stroke(); ctx.strokeStyle = '#efe6ff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo((s.x + s.x2) / 2 + (Math.random() - 0.5) * 10, (s.y + s.y2) / 2 + (Math.random() - 0.5) * 10); ctx.lineTo(s.x2, s.y2); ctx.stroke(); } else { if (s.k === 2) glow(ctx, s.x, s.y, 10, '#bfe6ff', 0.8); else if (s.k === 0) { const a = Math.atan2(s.tg.y - s.y, s.tg.x - s.x); ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(s.x - Math.cos(a) * 9, s.y - Math.sin(a) * 9); ctx.lineTo(s.x, s.y); ctx.stroke(); } ctx.fillStyle = s.k === 1 ? '#352d5c' : s.k === 2 ? '#e8f7ff' : '#c9c3dd'; ctx.beginPath(); ctx.arc(s.x, s.y, s.k === 1 ? 5 : s.k === 0 ? 2 : 3, 0, 7); ctx.fill(); if (s.k === 1) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.arc(s.x - 1.5, s.y - 1.5, 1.6, 0, 7); ctx.fill(); } } }
-  P.draw(ctx);
-  panel(ctx, 0, 0, W, HUD, 0, 'rgba(255,255,255,.88)');
-  coin(ctx, 18, 17, 7); text(ctx, String(st.gold), 30, 22, 14, '#352d5c', 'left', 900); heart(ctx, 104, 17, 7); text(ctx, String(st.lives), 116, 22, 14, '#352d5c', 'left', 900); text(ctx, T('Đợt ', 'Wave ') + st.wave + '/30', 172, 22, 14, '#352d5c', 'left', 900);
-  text(ctx, '×' + speed, W - 14, 22, 14, '#7b68c8', 'right', 900);
-  const by = HUD + MAPH; panel(ctx, 0, by, W, 86, 0, '#fffaf2');
-  const t = sel && towerAt(sel[0], sel[1]);
-  if (sel && !t) TW.forEach((D, i) => { const x = 8 + i * 88, ok = st.gold >= cost(i); panel(ctx, x, by + 8, 82, 70, 12, ok ? '#f3eefb' : '#eee'); ctx.globalAlpha = ok ? 1 : 0.45; towerIcon(ctx, i, x + 41, by + 30, -Math.PI / 4, 1); text(ctx, T(D.vi, D.en), x + 41, by + 58, 11, '#352d5c'); coin(ctx, x + 28, by + 67, 4.5); text(ctx, String(cost(i)), x + 35, by + 71, 11, '#352d5c', 'left'); ctx.globalAlpha = 1; });
-  else if (t) { const D = TW[t.k]; towerIcon(ctx, t.k, 30, by + 22, -Math.PI / 4, t.lv); text(ctx, T(D.vi, D.en) + ' · ' + T('cấp ', 'lv ') + t.lv + ' · ' + T('sát thương ', 'dmg ') + Math.round(D.dmg * Math.pow(1.7, t.lv - 1)), 52, by + 27, 13, '#352d5c', 'left', 900); if (t.lv < 3) { panel(ctx, 14, by + 40, 150, 38, 12, st.gold >= up(t) ? '#7b68c8' : '#ccc'); text(ctx, T('Nâng cấp ', 'Upgrade ') + up(t), 84, by + 64, 13, '#fff'); coin(ctx, 140, by + 59, 6); } else text(ctx, T('Cấp tối đa', 'Max level'), 89, by + 64, 13, '#3fb47a'); panel(ctx, 180, by + 40, 120, 38, 12, '#f6d0d8'); text(ctx, T('Bán ', 'Sell ') + Math.round(t.spent * 0.6), 232, by + 64, 13, '#a8304a'); coin(ctx, 278, by + 59, 6); }
-  else { const busy = st.spawn.length > 0, early = !busy && st.foes.length > 0, fin = st.wave >= 30; panel(ctx, 14, by + 14, 210, 58, 14, busy || fin ? '#ddd' : early ? '#f29c3c' : '#7b68c8'); text(ctx, busy || fin ? T('Quái đang tới...', 'Wave incoming...') : early ? '▶ ' + T('Gọi sớm +', 'Call early +') + (10 + st.wave * 2) : (state === 'ready' ? '▶ ' + T('Bắt đầu đợt 1', 'Start wave 1') : '▶ ' + T('Đợt tiếp theo', 'Next wave')), 119, by + 49, 15, '#fff', 'center', 900); panel(ctx, 236, by + 14, 110, 58, 14, '#f3eefb'); text(ctx, '▶▶ ×' + speed, 291, by + 49, 15, '#7b68c8', 'center', 900); text(ctx, T('Chạm ô trống để xây tháp', 'Tap an empty tile to build'), W / 2, by - 6, 10, map === 3 ? 'rgba(255,255,255,.6)' : 'rgba(53,45,92,.5)'); }
-  if (state === 'ready' && !st.towers.length && !sel) CAR.draw(ctx, W / 2, HUD + 150, 290);
-}
-function paintMap(c) { const M = MAPS[map], D = map === 3; c.fillStyle = M.g; c.fillRect(0, 0, W, H);
-  let sd = 17 + map * 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { if (pathTiles.has(x + ',' + y)) continue; c.fillStyle = (x + y) & 1 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.035)'; c.fillRect(x * TS, HUD + y * TS, TS, TS);
-    for (let k = 0; k < 3; k++) { const px = x * TS + 5 + rnd() * (TS - 10), py = HUD + y * TS + 6 + rnd() * (TS - 10);
-      if (map === 0) { c.strokeStyle = 'rgba(60,130,70,.45)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(px, py); c.lineTo(px - 2, py - 5); c.moveTo(px + 2, py); c.lineTo(px + 3, py - 4.5); c.stroke(); }
-      else if (map === 1) { c.strokeStyle = 'rgba(190,140,70,.35)'; c.lineWidth = 1.2; c.beginPath(); c.arc(px, py + 6, 7, -2.4, -0.7); c.stroke(); }
-      else if (map === 2) { c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(px, py, 1.1, 0, 7); c.fill(); c.fillStyle = 'rgba(150,180,220,.35)'; c.beginPath(); c.arc(px + 2, py + 2, 1.2, 0, 7); c.fill(); }
-      else { c.strokeStyle = 'rgba(255,120,50,' + (0.25 + rnd() * 0.3) + ')'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(px, py); c.lineTo(px + 4, py + 3); c.lineTo(px + 3, py + 7); c.stroke(); } } }
-  // đường đi: viền tối + mặt đường + sỏi
-  const edge = D ? '#3a2a2a' : map === 2 ? '#a9bdd6' : map === 1 ? '#b98f58' : '#c7a86f';
-  c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = edge; c.lineWidth = TS * 0.92; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke();
-  c.strokeStyle = M.p; c.lineWidth = TS * 0.78; c.stroke(); c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = TS * 0.2; c.save(); c.translate(-3, -3); c.stroke(); c.restore();
-  for (const k of pathTiles) { const [x, y] = k.split(',').map(Number); for (let i = 0; i < 3; i++) { c.fillStyle = D ? 'rgba(255,170,90,.4)' : 'rgba(80,60,40,.18)'; c.beginPath(); c.arc(x * TS + 6 + rnd() * (TS - 12), HUD + y * TS + 6 + rnd() * (TS - 12), 1 + rnd() * 1.5, 0, 7); c.fill(); } }
-  // lâu đài ở cuối đường
-  const [ex0, ey0] = pts[pts.length - 1], ex = Math.max(20, Math.min(W - 20, ex0)), ey = Math.max(HUD + 24, Math.min(HUD + MAPH - 14, ey0));
-  c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(ex, ey + 12, 22, 6, 0, 0, 7); c.fill();
-  c.fillStyle = '#b8b0c8'; c.fillRect(ex - 18, ey - 10, 36, 22); c.fillStyle = '#d6d0e2'; c.fillRect(ex - 18, ey - 10, 36, 6);
-  for (const dx of [-18, 10]) { c.fillStyle = '#a39bb6'; c.fillRect(ex + dx, ey - 22, 8, 34); c.fillStyle = '#c84a5a'; c.beginPath(); c.moveTo(ex + dx - 2, ey - 22); c.lineTo(ex + dx + 4, ey - 32); c.lineTo(ex + dx + 10, ey - 22); c.fill(); }
-  c.fillStyle = '#4a3a5a'; c.beginPath(); c.roundRect(ex - 5, ey - 1, 10, 13, [5, 5, 0, 0]); c.fill(); c.fillStyle = '#f2c14e'; c.fillRect(ex - 1, ey - 30, 1.5, 12); c.beginPath(); c.moveTo(ex + 0.5, ey - 30); c.lineTo(ex + 9, ey - 27); c.lineTo(ex + 0.5, ey - 24); c.fill();
-  vignette(c, W, HUD + MAPH, 0.22, D ? '40,10,0' : '30,40,60'); }
-function coin(ctx, x, y, r) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#c8952a'; ctx.lineWidth = Math.max(1, r * 0.25); ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, 7); ctx.stroke(); }
-function heart(ctx, x, y, r) { ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.moveTo(x, y + r); ctx.bezierCurveTo(x - r * 1.6, y - r * 0.2, x - r * 0.6, y - r * 1.4, x, y - r * 0.4); ctx.bezierCurveTo(x + r * 0.6, y - r * 1.4, x + r * 1.6, y - r * 0.2, x, y + r); ctx.fill(); }
-// Tháp vẽ bằng hình: đế đá, thân màu theo loại, nòng/đầu riêng, vạch cấp
-function towerIcon(ctx, k, x, y, ang, lv) {
-  const D = TW[k]; ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x, y + 13, 15, 5, 0, 0, 7); ctx.fill();
-  panel(ctx, x - 15, y - 13, 30, 28, 8, '#e4dccd'); ctx.fillStyle = '#cfc4b0'; ctx.fillRect(x - 15, y + 9, 30, 6);
-  ctx.fillStyle = D.c; ctx.beginPath(); ctx.arc(x, y, 10, 0, 7); ctx.fill();
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  if (k === 0) { ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(2, 0, 9, -1.2, 1.2); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(5, -8.5); ctx.lineTo(5, 8.5); ctx.stroke(); ctx.fillStyle = '#352d5c'; ctx.fillRect(-2, -1, 14, 2); }
-  else if (k === 1) { ctx.fillStyle = '#352d5c'; ctx.fillRect(0, -4.5, 16, 9); ctx.fillStyle = '#2a2440'; ctx.fillRect(13, -5.5, 4, 11); }
-  else if (k === 2) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.stroke(); } }
-  else { ctx.fillStyle = '#f2e14e'; ctx.beginPath(); ctx.moveTo(3, -9); ctx.lineTo(-3, 1); ctx.lineTo(1, 1); ctx.lineTo(-3, 9); ctx.lineTo(5, -2); ctx.lineTo(1, -2); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
-  for (let i = 0; i < lv; i++) { ctx.fillStyle = '#f2c14e'; ctx.beginPath(); ctx.arc(x - 8 + i * 8, y + 12, 2.6, 0, 7); ctx.fill(); }
-}
-function tap(x, y) {
-  const by = HUD + MAPH;
-  if (y >= by) {
-    const t = sel && towerAt(sel[0], sel[1]);
-    if (sel && !t) { const i = Math.floor((x - 8) / 88); if (i >= 0 && i < 4 && st.gold >= cost(i)) { st.gold -= cost(i); st.towers.push({ k: i, lv: 1, cx: sel[0], cy: sel[1], cd: 0, spent: cost(i) }); Hub.sound.play('flag'); if (st.towers.length >= 10) Hub.unlock('t10'); sel = null; } return; }
-    if (t) { if (x < 170 && t.lv < 3 && st.gold >= up(t)) { st.gold -= up(t); t.spent += up(t); t.lv++; Hub.sound.play('bonus'); if (t.lv === 3) { Hub.unlock('max'); CAR.add('maxed'); } } else if (x >= 180) { st.gold += Math.round(t.spent * 0.6); st.towers.splice(st.towers.indexOf(t), 1); sel = null; Hub.sound.play('move'); } return; }
-    if (x < 230) nextWave(); else { speed = speed >= (CAR.has(10) ? 4 : 3) ? 1 : speed + 1; Hub.sound.play('click'); }
-    return;
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (mode !== 'game' || !g) { // nền menu: cảnh bản đồ + thời tiết, vẽ thưa
+    if (now - menuDraw < 50) return; menuDraw = now; const c = R.ctx, v = R.v; if (!v) return; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0); R.time += 0.05; R.ambient(c, 0.05); return;
   }
-  if (y < HUD) { speed = speed >= (CAR.has(10) ? 4 : 3) ? 1 : speed + 1; return; }
-  const cx = Math.floor(x / TS), cy = Math.floor((y - HUD) / TS);
-  if (pathTiles.has(cx + ',' + cy)) { sel = null; return; }
-  sel = sel && sel[0] === cx && sel[1] === cy ? null : [cx, cy]; Hub.sound.play('open');
+  // tự giảm hiệu ứng khi máy yếu
+  fpsAcc += dt; fpsN++; if (fpsAcc > 2) { const fps = fpsN / fpsAcc; F.lite = fps < 45 || F.lite && fps < 55; fpsAcc = 0; fpsN = 0; }
+  R.events(g, F, snd); F.update(dt * (ended ? 0.5 : 1) * Math.min(speed, 2));
+  if (ui.armed && !ui.aim && sel == null) ui.aim = null;
+  R.draw(g, F, ui, dt);
+  hud(); dock();
+  if (tipT > 0) { tipT -= dt; if (tipT <= 0) tipEl.hidden = true; }
+  if (!ended && (g.state === 'won' || g.state === 'lost')) finish();
 }
-pointer(C.cv, W, H, { down: tap });
-keys((c) => { if (c === 'Space' || c === 'Enter') nextWave(); if (c === 'Escape') sel = null; });
-const sv0 = Hub.get('stars', [0, 0, 0, 0]);
-const drawSeg = seg(MAPS.map((m, i) => [String(i), (i === 3 && !CAR.has(3) ? '🔒 ' : '') + m.vi + (sv0[i] ? ' ' + '★'.repeat(sv0[i]) : ''), (i === 3 && !CAR.has(3) ? '🔒 ' : '') + m.en + (sv0[i] ? ' ' + '★'.repeat(sv0[i]) : '')]), String(map), (m) => { if (+m === 3 && !CAR.has(3)) { Hub.toast(T('Lên cấp 3 để mở Núi lửa', 'Reach level 3 to unlock Volcano')); drawSeg(String(map)); return; } map = +m; Hub.set('map', map); reset(); });
-Hub.on('restart', reset);
-document.getElementById('hardt').onclick = () => { if (state === 'run' && st.wave > 0) { Hub.toast(T('Đổi độ khó khi bắt đầu ván mới', 'Change difficulty before a new game'), 1500); return; } hard = !hard; Hub.set('hard', hard); Hub.sound.play('click'); reset(); Hub.toast(hard ? T('💀 Khó: quái máu ×1,45, 10 mạng', '💀 Hard: foes ×1.45 HP, 10 lives') : T('Độ khó thường', 'Normal difficulty'), 1600); };
-reset(); Hub.loop(update, render, 60).start();
-window.__t = { CAR, get st() { return st; }, get state() { return state; }, tap, nextWave, setSpeed: (v) => { speed = v; } };
+const menu = new Menu(menuEl, { save: () => save, persist: () => { persist(); modsCache = null; }, play: (c) => { Hub.sound.play('flag'); start(c); } });
+Hub.on('restart', () => { if (cfg && (mode === 'game' || g)) start(cfg); });
+// Đua online: chọn bản đồ, bắt đầu ngay khi hết đếm ngược, điểm trực tiếp
+if (Hub.race && Hub.race.adapt) Hub.race.adapt({
+  modes: () => CAMPAIGN.map((m) => ['m' + m, MAPS[m].vi, MAPS[m].en]), mode: () => 'm' + cfg.map, setMode: (id) => { cfg.map = parseInt(id.slice(1), 10) || 0; },
+  load: ({ mode: md }) => start({ map: parseInt(String(md || 'm0').slice(1), 10) || 0, diff: String(md).endsWith('h') ? 2 : 1, endless: false }),
+  start: () => { if (g) callWave(); }, score: () => (g ? g.score() : null)
+});
+R.reduced = !!Hub.reducedMotion; applyLayout(); menu.show();
+Hub.loop(update, render, 60).start();
+window.__t = { get g() { return g; }, get save() { return save; }, start, toMenu, tap, callWave, select, arm, R, F, ui, setSpeed: (v) => { speed = v; }, get lay() { return lay; }, menu, persist };

@@ -1,8 +1,8 @@
 {
   "name": "Thủ Thành Bông",
   "name_en": "Puff Defense",
-  "desc": "Đặt và nâng cấp tháp dọc con đường để chặn quái tiến về làng của Bông. 3 bản đồ, 30 đợt, 4 loại tháp, trùm mỗi 10 đợt.",
-  "desc_en": "Build and upgrade towers along the road to stop monsters reaching Puff's village. 3 maps, 30 waves, 4 tower types, a boss every 10 waves.",
+  "desc": "Thủ thành chiến thuật: 11 loại tháp mỗi tháp 3 cấp + 2 nhánh chuyên sâu, anh hùng có kỹ năng, 18 loại quái có kháng riêng, 4 trùm, 8 bản đồ × 3 độ khó, chế độ Vô tận và cây nâng cấp bằng sao.",
+  "desc_en": "Strategic tower defense: 11 tower types with 3 tiers + 2 specialisations each, a hero with skills, 18 monster types with resistances, 4 bosses, 8 maps × 3 difficulties, Endless mode and a star-powered upgrade tree.",
   "cat": "action",
   "tags": [
     "tower defense",
@@ -10,7 +10,7 @@
     "chien thuat",
     "thap"
   ],
-  "duration": "10–20",
+  "duration": "10–25",
   "touch": true,
   "keyboard": true,
   "gamepad": false,
@@ -24,45 +24,113 @@
   "modes": [
     {
       "id": "m0",
-      "name": "Đồng cỏ",
+      "name": "Đồng Cỏ",
       "name_en": "Meadow"
     },
     {
+      "id": "m4",
+      "name": "Rừng Thông",
+      "name_en": "Pinewood"
+    },
+    {
       "id": "m1",
-      "name": "Sa mạc",
+      "name": "Sa Mạc",
       "name_en": "Desert"
     },
     {
+      "id": "m5",
+      "name": "Đầm Lầy",
+      "name_en": "Mire"
+    },
+    {
       "id": "m2",
-      "name": "Tuyết",
-      "name_en": "Snow"
+      "name": "Xứ Tuyết",
+      "name_en": "Snowland"
+    },
+    {
+      "id": "m6",
+      "name": "Hẻm Núi",
+      "name_en": "Canyon"
     },
     {
       "id": "m3",
-      "name": "Núi lửa",
+      "name": "Núi Lửa",
       "name_en": "Volcano"
     },
-    {"id": "m0h", "name": "Đồng cỏ · Khó", "name_en": "Meadow · Hard"},
-    {"id": "m1h", "name": "Sa mạc · Khó", "name_en": "Desert · Hard"},
-    {"id": "m2h", "name": "Tuyết · Khó", "name_en": "Snow · Hard"},
-    {"id": "m3h", "name": "Núi lửa · Khó", "name_en": "Volcano · Hard"}
+    {
+      "id": "m7",
+      "name": "Hang Pha Lê",
+      "name_en": "Crystal Hollow"
+    },
+    {
+      "id": "m0h",
+      "name": "Đồng Cỏ · Khó",
+      "name_en": "Meadow · Hard"
+    },
+    {
+      "id": "m4h",
+      "name": "Rừng Thông · Khó",
+      "name_en": "Pinewood · Hard"
+    },
+    {
+      "id": "m1h",
+      "name": "Sa Mạc · Khó",
+      "name_en": "Desert · Hard"
+    },
+    {
+      "id": "m5h",
+      "name": "Đầm Lầy · Khó",
+      "name_en": "Mire · Hard"
+    },
+    {
+      "id": "m2h",
+      "name": "Xứ Tuyết · Khó",
+      "name_en": "Snowland · Hard"
+    },
+    {
+      "id": "m6h",
+      "name": "Hẻm Núi · Khó",
+      "name_en": "Canyon · Hard"
+    },
+    {
+      "id": "m3h",
+      "name": "Núi Lửa · Khó",
+      "name_en": "Volcano · Hard"
+    },
+    {
+      "id": "m7h",
+      "name": "Hang Pha Lê · Khó",
+      "name_en": "Crystal Hollow · Hard"
+    },
+    {
+      "id": "end",
+      "name": "Vô tận",
+      "name_en": "Endless"
+    }
   ],
-  "help": "Chạm ô trống để xây tháp: Cung (bắn nhanh), Pháo (nổ lan), Băng (làm chậm), Sét (đánh xuyên chuỗi). Chạm tháp đã xây để nâng cấp (tối đa cấp 3) hoặc bán lại 60%.\n\nHạ quái được vàng. Quái lọt vào làng mất mạng; hết mạng là thua. Khi cả đợt đã ra hết, có thể Gọi sớm đợt sau để nhận thêm vàng. Chạm thanh trên cùng hoặc nút ×1/×2/×3 để tăng tốc. Mỗi 10 đợt có trùm. Giữ thành đủ 30 đợt để thắng; còn càng nhiều mạng càng được nhiều sao (tối đa 3).\n\nMỗi ván cho XP lên cấp; 3 nhiệm vụ đang mở thưởng thêm XP. Lên cấp mở thêm vàng khởi đầu, bản đồ Núi lửa, thêm mạng, tháp rẻ hơn và tốc độ ×4.\n\n💀 Khó: quái máu ×1,45 và nhanh hơn 10%, chỉ 10 mạng, ít vàng khởi đầu hơn, thưởng gọi sớm và qua đợt chỉ còn một nửa.",
-  "help_en": "Tap an empty tile to build: Archer (fast), Cannon (splash), Frost (slows), Tesla (chains). Tap a built tower to upgrade (up to level 3) or sell for 60%.\n\nDefeated monsters give gold. Each monster that reaches the village costs a life; lose them all and the castle falls. Once a wave has fully spawned you can Call the next one early for bonus gold. Tap the top bar or the ×1/×2/×3 button to speed up. Every 10th wave has a boss. Survive 30 waves to win; the more lives left, the more stars (up to 3).\n\nEvery game gives XP; the 3 open missions give bonus XP. Levels unlock extra starting gold, the Volcano map, extra lives, cheaper towers and ×4 speed.\n\n💀 Hard: foes have ×1.45 HP and move 10% faster, only 10 lives, less starting gold, and early-call / wave bonuses are halved.",
+  "help": "Chạm ô trống để mở bảng xây: chạm một tháp để xem tầm bắn và chỉ số, chạm lần nữa (hoặc ✔) để xây. Chạm tháp đã xây để nâng cấp, chọn ưu tiên mục tiêu (Đầu/Cuối/Mạnh/Gần) hoặc bán lại. Ở cấp 3 chọn 1 trong 2 nhánh chuyên sâu (cấp 4–5).\n\nTháp: Cung (nhanh, bắn quái bay), Pháo (nổ lan), Pháp sư (phép xuyên giáp), Băng (làm chậm), Doanh trại (lính chặn đường, dời cờ tập kết), Sét (nảy nhiều quái), Độc (độc + ăn mòn giáp), Súng cối (tầm rất xa), Bắn tỉa (chí mạng), Phun lửa (đốt hình nón), Đài chiến kỳ (tăng sức cho tháp quanh). Tháp mới mở dần theo bản đồ.\n\nQuái có kháng riêng: giáp chặn vật lý, kháng phép chặn phép, bóng ma gần như miễn vật lý, quỷ lửa miễn lửa… Pháp sư quỷ hồi máu, lính khiên ma tạo khiên, nhầy mẹ tách đôi, chuột chũi độn thổ, trùm có kỹ năng riêng.\n\nAnh hùng: chạm anh hùng (hoặc nút chân dung) rồi chạm bản đồ để di chuyển; lên cấp trong trận. Kỹ năng: Thiên thạch (chạm bản đồ), Viện binh (chạm đường), kỹ năng riêng của anh hùng.\n\nChạm cờ ở cổng quái hoặc nút Đợt để gọi đợt sớm – nhận thêm vàng và giảm hồi chiêu. Nút ▶ ×1/×2/×3 đổi tốc độ. Còn càng nhiều mạng càng nhiều sao (tối đa 3); thắng mức Khó và đạt đợt 25 Vô tận được thêm sao. Dùng sao ở mục Nâng cấp.",
+  "help_en": "Tap an empty tile to open the build panel: tap a tower to preview its range and stats, tap again (or ✔) to build. Tap a built tower to upgrade, set targeting (First/Last/Strong/Close) or sell. At tier 3 pick one of two specialisations (tiers 4–5).\n\nTowers: Archer (fast, hits flyers), Cannon (splash), Mage (magic ignores armor), Frost (slows), Barracks (soldiers block the road; move the rally flag), Storm (chains), Venom (poison + armor shred), Mortar (huge range), Sniper (crits), Flamethrower (fire cone), War Banner (buffs nearby towers). New towers unlock as you progress.\n\nMonsters have resistances: armor blocks physical, resist blocks magic, wraiths shrug off physical, imps ignore fire… Shamans heal, ward bearers shield, brood slimes split, burrowers dig, bosses have special skills.\n\nHero: tap the hero (or portrait button) then the map to move; heroes level up in battle. Powers: Meteor (tap the map), Militia (tap the road), plus the hero's own skill.\n\nTap the flag at the monster gate or the Wave button to call waves early for bonus gold and shorter cooldowns. ▶ ×1/×2/×3 changes speed. More lives left = more stars (max 3); winning on Hard and reaching Endless wave 25 award extra stars. Spend stars in Upgrades.",
   "controls": {
-    "keyboard": "Chuột: chọn ô và tháp · Space / Enter gọi đợt · Esc bỏ chọn",
-    "keyboard_en": "Mouse: pick tiles and towers · Space / Enter next wave · Esc to deselect",
-    "touch": "Chạm ô và nút",
-    "touch_en": "Tap tiles and buttons"
+    "keyboard": "Chuột: chọn ô, tháp · Space / Enter gọi đợt · 1–9 chọn tháp · U nâng cấp · S bán · T mục tiêu · Q W E kỹ năng · H anh hùng · F tốc độ · Esc bỏ chọn",
+    "keyboard_en": "Mouse: pick tiles and towers · Space / Enter next wave · 1–9 pick tower · U upgrade · S sell · T targeting · Q W E powers · H hero · F speed · Esc deselect",
+    "touch": "Chạm ô, tháp và nút",
+    "touch_en": "Tap tiles, towers and buttons"
   },
   "achievements": [
-    { "id": "hardwin", "icon": "💀", "name": "Thành đồng", "name_en": "Iron walls", "desc": "Giữ thành đủ 30 đợt ở mức Khó", "desc_en": "Survive all 30 waves on Hard" },
+    {
+      "id": "hardwin",
+      "icon": "💀",
+      "name": "Thành đồng",
+      "name_en": "Iron walls",
+      "desc": "Thắng một bản đồ ở mức Khó",
+      "desc_en": "Win a map on Hard"
+    },
     {
       "id": "w10",
       "icon": "🛡️",
       "name": "Trụ vững",
       "name_en": "Holding on",
-      "desc": "Vượt đợt 10",
+      "desc": "Vượt qua đợt 10",
       "desc_en": "Survive wave 10"
     },
     {
@@ -86,8 +154,8 @@
       "icon": "⭐",
       "name": "Cấp tối đa",
       "name_en": "Maxed out",
-      "desc": "Nâng một tháp lên cấp 3",
-      "desc_en": "Upgrade a tower to level 3"
+      "desc": "Nâng một tháp lên cấp tối đa (5)",
+      "desc_en": "Upgrade a tower to tier 5"
     },
     {
       "id": "win0",
@@ -99,7 +167,7 @@
     },
     {
       "id": "win1",
-      "icon": "🏜️",
+      "icon": "🐫",
       "name": "Giữ sa mạc",
       "name_en": "Desert saved",
       "desc": "Thắng bản đồ Sa mạc",
@@ -118,8 +186,96 @@
       "icon": "💖",
       "name": "Không mất tim",
       "name_en": "Flawless",
-      "desc": "Thắng một bản đồ không mất tim nào",
-      "desc_en": "Win a map without losing a heart"
+      "desc": "Thắng một bản đồ không mất mạng nào",
+      "desc_en": "Win a map without losing a life"
+    },
+    {
+      "id": "win3",
+      "icon": "🌋",
+      "name": "Giữ núi lửa",
+      "name_en": "Volcano saved",
+      "desc": "Thắng bản đồ Núi Lửa",
+      "desc_en": "Win the Volcano map"
+    },
+    {
+      "id": "win4",
+      "icon": "🌲",
+      "name": "Giữ rừng thông",
+      "name_en": "Pinewood saved",
+      "desc": "Thắng bản đồ Rừng Thông",
+      "desc_en": "Win the Pinewood map"
+    },
+    {
+      "id": "win5",
+      "icon": "🐸",
+      "name": "Giữ đầm lầy",
+      "name_en": "Mire saved",
+      "desc": "Thắng bản đồ Đầm Lầy",
+      "desc_en": "Win the Mire map"
+    },
+    {
+      "id": "win6",
+      "icon": "🏜️",
+      "name": "Giữ hẻm núi",
+      "name_en": "Canyon saved",
+      "desc": "Thắng bản đồ Hẻm Núi",
+      "desc_en": "Win the Canyon map"
+    },
+    {
+      "id": "win7",
+      "icon": "💎",
+      "name": "Giữ hang pha lê",
+      "name_en": "Crystal saved",
+      "desc": "Thắng bản đồ Hang Pha Lê",
+      "desc_en": "Win the Crystal Hollow map"
+    },
+    {
+      "id": "allmaps",
+      "icon": "🏆",
+      "name": "Thủ thành huyền thoại",
+      "name_en": "Legendary warden",
+      "desc": "Thắng cả 8 bản đồ",
+      "desc_en": "Win all 8 maps"
+    },
+    {
+      "id": "branch",
+      "icon": "🔱",
+      "name": "Chuyên sâu",
+      "name_en": "Specialist",
+      "desc": "Chọn nhánh chuyên sâu cho một tháp",
+      "desc_en": "Pick a tower specialisation"
+    },
+    {
+      "id": "hero5",
+      "icon": "🦸",
+      "name": "Anh hùng cấp 5",
+      "name_en": "Hero level 5",
+      "desc": "Đưa anh hùng lên cấp 5 trong một trận",
+      "desc_en": "Get your hero to level 5 in a battle"
+    },
+    {
+      "id": "endless",
+      "icon": "♾️",
+      "name": "Bất tận",
+      "name_en": "Unending",
+      "desc": "Vượt 25 đợt ở chế độ Vô tận",
+      "desc_en": "Survive 25 waves in Endless"
+    },
+    {
+      "id": "stars20",
+      "icon": "⭐",
+      "name": "Hai mươi sao",
+      "name_en": "Twenty stars",
+      "desc": "Có tổng cộng 20 sao",
+      "desc_en": "Earn 20 stars in total"
+    },
+    {
+      "id": "meta",
+      "icon": "⬆️",
+      "name": "Rèn luyện",
+      "name_en": "Training",
+      "desc": "Mua nâng cấp vĩnh viễn đầu tiên",
+      "desc_en": "Buy your first permanent upgrade"
     }
   ]
 }
