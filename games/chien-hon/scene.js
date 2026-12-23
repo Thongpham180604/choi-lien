@@ -1267,10 +1267,10 @@ const PAL = { fire: ['#fff4d0', '#ffb347', '#ff5a1a', '#4a1206'], ice: ['#ffffff
 const CPAL = new Map();
 function colPal(c) { const h = hexOf(c); let p = CPAL.get(h); if (!p) { const h6 = h.length === 4 ? '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h; p = ['#ffffff', lerpC(h6, '#ffffff', 0.5), h6, lerpC(h6, '#000000', 0.75)]; CPAL.set(h, p); } return p; }
 const SKI = new Map();
-// thông tin vẽ của một chiêu: hệ (chất liệu), kiểu chiêu, bản Cực Hạn, chiêu gốc (chiêu lấy ý tưởng anime)
+// thông tin vẽ của một chiêu: hệ (chất liệu), kiểu chiêu, bản Cực Hạn, chiêu gốc (chiêu gốc có hiệu ứng vẽ riêng – data.js s.sig)
 function skInfo(id) { if (!id) return null; let o = SKI.get(id); if (o) return o; const s = SKILL[id]; if (!s) return null;
   const base = s.base || id, b0 = SKILL[base] || s, el = elOfSkill(s) || 'ki', c = hexOf(s.c);
-  o = { id, el, form: s.form || null, max: /_max$/.test(id), swift: /_swift$/.test(id), base, anime: b0.insp ? base : null, ult: s.g === 'ult' || s.form === 'thien', c, P: s.el && PAL[el] ? PAL[el] : el === 'water' ? PAL.water : colPal(c) };
+  o = { id, el, form: s.form || null, max: /_max$/.test(id), swift: /_swift$/.test(id), base, anime: b0.sig ? base : null, ult: s.g === 'ult' || s.form === 'thien', c, P: s.el && PAL[el] ? PAL[el] : el === 'water' ? PAL.water : colPal(c) };
   o.K = o.max ? 1.35 : o.ult ? 1.2 : 1; SKI.set(id, o); return o; }
 // ---- ảnh vẽ sẵn ----
 // lửa, băng, đá, vệt, dải chưởng, bọt: ảnh nhiễu vẽ sẵn trong vfx.js. Vệt thon: đầu sáng ở bên phải
