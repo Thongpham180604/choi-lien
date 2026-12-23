@@ -7,7 +7,9 @@
   var root = d.documentElement, head = d.head;
   var COL = { dark: '#08080d', light: '#f3f3f7' };
   function tint() {
-    var c = COL[root.getAttribute('data-theme')] || COL.dark;
+    // [w28] đang chơi đắm chìm (play.js đặt html.gp-imm + --gp-bg): thanh trạng thái cùng màu nền tối của game
+    var c = root.classList.contains('gp-imm') ? (root.style.getPropertyValue('--gp-bg').trim() || '#000') : COL[root.getAttribute('data-theme')] || COL.dark;
+    if (c === tint.c) return; tint.c = c;
     var ms = head.querySelectorAll('meta[name="theme-color"]');
     if (!ms.length) { var m = d.createElement('meta'); m.name = 'theme-color'; head.appendChild(m); ms = [m]; }
     for (var i = 0; i < ms.length; i++) { ms[i].removeAttribute('media'); ms[i].content = c; }
@@ -40,5 +42,5 @@
     pl('prefetch', 'sdk/hub.css'); pl('prefetch', 'sdk/hub.js');
   }
   // đổi chủ đề trong trang (nút mặt trăng/mặt trời, Cài đặt) → đổi màu thanh trạng thái theo
-  try { new MutationObserver(tint).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* */ }
+  try { new MutationObserver(tint).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] }); } catch (e) { /* */ }
 })(document);

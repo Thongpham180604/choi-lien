@@ -12,7 +12,7 @@ const pad = touchPad($('play'), [
   { side: 'l', items: [{ id: 'mv', kind: 'stick', label: T('di chuyển', 'move') }] },
   { side: 'r', items: [{ kind: 'col', items: [{ id: 'map', kind: 'btn', label: '🗺️', cls: 'sm', aria: 'map' }, { id: 'dash', kind: 'btn', label: T('LƯỚT', 'DASH'), cls: 'sm', aria: 'dash' }] }, { kind: 'col', items: [{ id: 'atk', kind: 'btn', label: '⚔️', aria: 'attack' }, { id: 'jump', kind: 'btn', label: T('NHẢY', 'JUMP'), big: true, aria: 'jump' }] }] }
 ]);
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 const CEN = census();
 const sv = store('save', { started: false, save: START, sx: 3 * TS, sy: 11 * TS, items: {}, got: [], broken: [], boss: [false, false, false], visited: [], time: 0, deaths: 0, max: 3, done: false, best: 0 });
 const D = sv.data;

@@ -550,8 +550,7 @@ $('area').addEventListener('pointerdown', (e) => {
   const [, y] = S.toLocal(e.clientX, e.clientY);
   if (game.kind === 'vs' && !game.online) tap[y < S.H / 2 ? 0 : 1] = true; else tap[0] = true;
 });
-$('pauseBtn').onclick = (e) => { e.stopPropagation(); Hub.pause(); };
-$('pauseBtn').addEventListener('pointerdown', (e) => e.stopPropagation());
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 Hub.on('restart', () => {
   if (game && game.online) { if (mode === 'over' && NET.active) NET.ready(); else if (mode === 'over') { game = null; NET.open(); } else Hub.toast(T('Đang đấu online – không chơi lại giữa chừng được', 'Online match in progress'), 1500); return; }
   if (!game) return showTitle();

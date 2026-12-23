@@ -837,3 +837,5 @@ body:has(.resume.in) .totop { bottom: max(98px, calc(env(safe-area-inset-bottom)
 @media (max-width: 759px) { body:has(.resume.in) .totop { bottom: calc(166px + env(safe-area-inset-bottom)); } }
 /* lời mời cài ứng dụng đang nổi: điện thoại → nút đứng trên nó; máy tính (lời mời ở góc trái) không vướng */
 @media (max-width: 759px) { body.inst-on .totop { bottom: calc(var(--tab-h) + 104px + env(safe-area-inset-bottom)); } }
+/* [w28] ứng dụng đã cài trên iPhone: thanh trạng thái trong suốt (chữ trắng, game tràn lên tai thỏ) – chủ đề sáng thì lót dải tối dưới chữ */
+@media (display-mode: standalone) { html[data-theme="light"]:not(.gp-imm) body::after { content: ''; position: fixed; z-index: 1000; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: #15142b; pointer-events: none; } }

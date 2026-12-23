@@ -9,7 +9,7 @@ const pad = touchPad($('play'), [
   { side: 'l', items: [{ id: 'slide', kind: 'btn', label: T('TRƯỢT<br>LỘN', 'SLIDE<br>ROLL'), big: true, aria: 'slide' }] },
   { side: 'r', items: [{ id: 'jump', kind: 'btn', label: T('NHẢY<br>NHÀO', 'JUMP<br>FLIP'), big: true, aria: 'jump' }] }
 ]);
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 const TAU = Math.PI * 2, G = 1500, JV = -560;
 const DIST = [
   { n: 'Mái Nhà Hoàng Hôn', e: 'Sunset Rooftops', sky: ['#ff9a5a', '#ffd08a', '#7a4a8a'], b: ['#5a3a5a', '#4a2f4a', '#6a4060'], roof: '#8a5a6a', win: '#ffd88a', far: '#c86a7a', mid: '#8a4a6a', wx: null },

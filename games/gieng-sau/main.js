@@ -9,7 +9,7 @@ const pad = touchPad($('play'), [
   { side: 'l', items: [{ id: 'l', kind: 'btn', label: '◀', big: true, aria: 'left' }, { id: 'r', kind: 'btn', label: '▶', big: true, aria: 'right' }] },
   { side: 'r', items: [{ id: 'j', kind: 'btn', label: T('NHẢY<br>BẮN', 'JUMP<br>FIRE'), big: true, aria: 'jump fire' }] }
 ]);
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 const TAU = Math.PI * 2, WW = COLS * TS;
 const ZN = [
   { n: 'Giếng Rêu Cổ', e: 'Mossy Well', bg: ['#0c1a1c', '#081012'], wall: '#2c5a52', wall2: '#1f4740', lit: '#6fd6a8', blk: '#5a7a6a', acc: '#7dffb0', mus: 98 },

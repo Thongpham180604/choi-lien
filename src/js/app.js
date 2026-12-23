@@ -926,6 +926,8 @@
     clearInterval(heroTimer); spClose(); pvHide(true);
     if (moreObs) moreObs.disconnect();
     if (document.fullscreenElement) try { document.exitFullscreen(); } catch (e) { /* */ }
+    else if (document.webkitFullscreenElement) try { document.webkitExitFullscreen(); } catch (e) { /* */ }
+    document.documentElement.classList.remove('gp-fake-fs', 'gp-imm'); // [w28] rời game khi đang toàn màn hình giả lập (iPhone): trả lại cuộn trang + màu thanh trạng thái
     document.body.classList.toggle('in-game', parts[0] === 'g');
     document.body.classList.remove('in-prem');
     if (parts[0] !== 'kham-pha' && q.value && document.activeElement !== q) { q.value = ''; }

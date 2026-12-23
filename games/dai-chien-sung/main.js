@@ -13,7 +13,7 @@ const pad2 = touchPad($('play'), [
   { side: 'l', items: [{ id: 'm1', kind: 'stick', cls: 'p1', label: 'P1' }, { kind: 'col', items: [{ id: 'f1', kind: 'btn', label: T('BẮN', 'FIRE'), cls: 'sm', aria: 'p1 fire' }, { id: 'j1', kind: 'btn', label: T('NHẢY', 'JUMP'), cls: 'sm', aria: 'p1 jump' }] }] },
   { side: 'r', items: [{ kind: 'col', items: [{ id: 'f2', kind: 'btn', label: T('BẮN', 'FIRE'), cls: 'sm', aria: 'p2 fire' }, { id: 'j2', kind: 'btn', label: T('NHẢY', 'JUMP'), cls: 'sm', aria: 'p2 jump' }] }, { id: 'm2', kind: 'stick', cls: 'p2', label: 'P2' }] }
 ], { cls: 'duo' });
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 const TAU = Math.PI * 2, PW = AW * TS, PH = AH * TS;
 const WP = {
   pistol: { n: 'Súng lục', e: 'Pistol', dmg: 12, rate: 0.32, sp: 560, ammo: Infinity, kb: 90, c: '#fff3b0' },

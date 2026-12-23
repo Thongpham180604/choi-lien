@@ -9,7 +9,7 @@ const pad = touchPad($('play'), [
   { side: 'l', items: [{ id: 'mv', kind: 'stick', label: T('đẩy hết cỡ để chạy', 'push fully to sprint') }] },
   { side: 'r', items: [{ kind: 'col', items: [{ id: 'smoke', kind: 'btn', label: '💨', cls: 'sm', aria: 'smoke' }, { id: 'decoy', kind: 'btn', label: '🔔', cls: 'sm', aria: 'decoy' }] }, { id: 'act', kind: 'btn', label: T('HẠ GỤC', 'TAKE<br>DOWN'), big: true, aria: 'takedown' }] }
 ]);
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 const TAU = Math.PI * 2;
 const CITY = [
   { n: 'Bảo Tàng Ánh Trăng', e: 'Moonlight Museum', floors: [['#5a4636', '#4e3d2f'], ['#d9d4c6', '#b9b3a3'], ['#6b2737', '#5c2130']], wall: '#2b2f45', wallTop: '#454b6b', corr: '#3b3a4a', acc: '#ffd36a' },

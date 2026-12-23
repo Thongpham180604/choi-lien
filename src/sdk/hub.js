@@ -190,6 +190,10 @@
     plus: '<path d="M12 5v14M5 12h14"/>',
     chev: '<path d="m9.5 6 6 6-6 6"/>',
     globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/>',
+    gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.4"/>',
+    expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+    burger: '<path d="M4.5 7h15M4.5 12h15M4.5 17h15"/>',
     medal: '<circle cx="12" cy="14.5" r="5.5"/><path d="M8.5 10 6 3.5h4l2 4.5 2-4.5h4L15.5 10"/><path class="f" d="m12 11.8.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>'
   };
   function icon(n) { return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICONS[n] || '') + '</svg>'; }
@@ -204,6 +208,7 @@
     if (!overlay) return;
     var o = overlay; overlay = null;
     post('ov', false); // [w20] cổng hiện lại tay nắm mép trái
+    doc.documentElement.classList.remove('hub-ov-open'); if (o.classList.contains('hub-menu-ov')) emit('menu', false);
     if (Core.reducedMotion()) { o.remove(); return; }
     o.className = 'hub-ov-out'; o.setAttribute('aria-hidden', 'true');
     setTimeout(function () { o.remove(); }, 170);
@@ -214,6 +219,7 @@
     if (card) { card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); var h = card.querySelector('h2'); if (h) { h.id = 'hub-dlg-' + (++dlgN); card.setAttribute('aria-labelledby', h.id); } }
     Array.prototype.forEach.call(node.querySelectorAll('.hub-cv img'), function (im) { im.addEventListener('error', function () { im.parentNode.classList.add('none'); }); });
     layer.appendChild(node);
+    doc.documentElement.classList.add('hub-ov-open'); if (node.classList.contains('hub-menu-ov')) emit('menu', true);
     post('ov', true); // [w20] cổng ẩn tay nắm mép trái khi thẻ của Hub đang mở (thẻ đã có nút thoát)
     var b = node.querySelector('button'); if (b) try { b.focus({ preventScroll: true }); } catch (e) { /* */ }
   }
@@ -271,28 +277,79 @@
     post('pausestate', true);
     if (!silent) showOverlay(pauseCard());
   }
-  function pauseCard() {
-    var gn = gameName();
-    var box = el('div', 'hub-ov', '<div class="hub-card hub-pause">' + (gn ? head(icon('pause') + t('Tạm dừng', 'Paused'), esc(gn)) : badge('pause') + '<h2>' + t('Tạm dừng', 'Paused') + '</h2>') +
-      '<div class="hub-row">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
-      (racing() ? btn('raceleave', t('Rời cuộc đua', 'Leave race'), 'exit') : btn('restart', t('Chơi lại', 'Restart'), 'restart')) + btn('help', t('Hướng dẫn', 'How to play'), 'help') + '</div>' +
-      (!racing() && raceOK() ? '<div class="hub-row hub-row-x">' + btn('race', t('Đua online với bạn bè', 'Race friends online'), 'globe', 'hub-race-b') + '</div>' : '') +
-      quickSettings() +
-      (inFrame ? '<div class="hub-row hub-row-x">' + btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit hub-ghost') + '</div>' : '') +
-      keysHint([['Esc', t('tiếp tục', 'resume')], ['R', t('chơi lại', 'restart')]]) + '</div>');
+  // [w28] thẻ menu (☰ / Esc / nút quay lại / Hub.menu()): Tiếp tục, Chơi lại, Cài đặt, Hướng dẫn, Đua online, Toàn màn hình, Thoát game.
+  // Ô bấm lớn (≥ 56 px) kiểu game di động; Cài đặt mở ngay trong thẻ (âm thanh, nhạc, rung, cỡ nút, phím).
+  var menuPrev = null, fsOn = false;
+  function tile(a, label, ic, cls) { return '<button class="hub-tl' + (cls ? ' ' + cls : '') + '" data-a="' + a + '">' + icon(ic) + '<span>' + label + '</span></button>'; }
+  function pauseCard(view) {
+    var gn = gameName(), set = view === 'set';
+    var hd = gn ? head(icon(set ? 'gear' : 'pause') + (set ? t('Cài đặt', 'Settings') : t('Tạm dừng', 'Paused')), esc(gn)) : badge(set ? 'gear' : 'pause') + '<h2>' + (set ? t('Cài đặt', 'Settings') : t('Tạm dừng', 'Paused')) + '</h2>';
+    var body = set ? quickSettings() + '<div class="hub-row">' + btn('back', t('Xong', 'Done'), 'check', 'hub-primary') + '</div>' :
+      '<div class="hub-mg">' + btn('resume', t('Tiếp tục', 'Resume'), 'play', 'hub-primary') +
+      (racing() ? tile('raceleave', t('Rời cuộc đua', 'Leave race'), 'exit') : tile('restart', t('Chơi lại', 'Restart'), 'restart')) +
+      tile('set', t('Cài đặt', 'Settings'), 'gear') + tile('help', t('Hướng dẫn', 'How to play'), 'help') +
+      (!racing() && raceOK() ? tile('race', t('Đua online', 'Race online'), 'globe', 'hub-race-b') : '') +
+      (inFrame ? tile('fs', fsOn ? t('Thu nhỏ', 'Exit full screen') : t('Toàn màn hình', 'Full screen'), fsOn ? 'shrink' : 'expand') : '') + '</div>' +
+      (inFrame ? '<div class="hub-row hub-row-x">' + btn('exit', t('Thoát game', 'Exit game'), 'exit', 'hub-exit') + '</div>' : '') +
+      keysHint([['Esc', t('tiếp tục', 'resume')], ['R', t('chơi lại', 'restart')]]);
+    var box = el('div', 'hub-ov hub-menu-ov', '<div class="hub-card hub-pause hub-menu' + (set ? ' hub-set' : '') + '">' + hd + body + '</div>');
     box.addEventListener('click', function (e) {
       var a = e.target.closest('[data-a]'); if (!a) return;
       var k = a.dataset.a;
-      if (k === 'resume') resume(); else if (k === 'exit') exitGame(); else if (k === 'help') showHelp(); else if (k === 'mute' || k === 'vibe') toggleSwitch(a); else if (k === 'restart') restart();
+      if (k === 'resume') resume(); else if (k === 'exit') exitGame(); else if (k === 'help') showHelp(); else if (k === 'mute' || k === 'vibe') toggleSwitch(a); else if (k === 'restart') { menuPrev = null; restart(); }
       else if (k === 'keys') showKeys();
+      else if (k === 'set') showOverlay(pauseCard('set'), true);
+      else if (k === 'back') showOverlay(pauseCard(), true);
+      else if (k === 'fs') post('fs');
       else if (k === 'race') race.open();
       else if (k === 'raceleave') race.leave();
     });
     bindQuick(box);
     return box;
   }
+  // mở menu từ mọi nơi: đang chơi → tạm dừng; đã tạm dừng (không thẻ) / đã thua / đang có thẻ khác → hiện menu đè lên, "Tiếp tục" trả lại thẻ cũ
+  function menu() {
+    if (overlay && overlay.classList.contains('hub-menu-ov')) return;
+    if (overlay && overlay.classList.contains('hub-net-ov')) return;
+    if (!paused && !gameIsOver) { pause(); return; }
+    if (overlay) { menuPrev = overlay; overlay.remove(); overlay = null; } else menuPrev = null;
+    showOverlay(pauseCard());
+  }
   function exitGame() { emit('exit'); post('other'); }
+  // ---------- [w28] nút ☰ chung cho mọi game: góc màn hình, tránh tai thỏ (Hub.safe), mờ nhẹ, vùng chạm 48 px ----------
+  // Hub.menuBtn = false: game tự có nút (phải gọi Hub.menu()); Hub.menuPos = 'tl'|'tr'|'bl'|'br' hoặc { corner, x, y } (dời thêm x/y px vào trong)
+  var mbOn = true, mbPos = 'tl', mbEl = null, mbVis = null, mbDown = 0, mbFire = 0;
+  function mbCorner() { var p = mbPos; return typeof p === 'string' ? p : (p && p.corner) || 'tl'; }
+  function mbGo(e) { if (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } var n = Date.now(); if (n - mbFire < 400) return; mbFire = n; sound.play('click'); menu(); }
+  function mbRender() {
+    if (!doc.body) return;
+    if (!mbEl) {
+      mbEl = el('button', 'hub-mb', icon('burger'));
+      mbEl.type = 'button';
+      mbEl.setAttribute('aria-label', t('Menu: tạm dừng, cài đặt, thoát', 'Menu: pause, settings, exit'));
+      // chạm ☰ không lọt xuống game (game nghe chạm ở document/canvas): chặn lan, kích hoạt ngay khi nhấc tay
+      ['touchstart', 'touchend', 'mousedown', 'mouseup', 'dblclick', 'contextmenu'].forEach(function (ev) { mbEl.addEventListener(ev, function (e) { e.stopPropagation(); if (ev === 'mousedown' || ev === 'contextmenu') e.preventDefault(); }, { passive: false }); });
+      mbEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); mbDown = Date.now(); });
+      mbEl.addEventListener('pointerup', function (e) { e.stopPropagation(); if (Date.now() - mbDown < 900) mbGo(e); mbDown = 0; });
+      mbEl.addEventListener('click', mbGo);
+      layer.appendChild(mbEl);
+    }
+    var c = mbCorner(), p = mbPos && typeof mbPos === 'object' ? mbPos : {};
+    mbEl.setAttribute('data-c', c);
+    mbEl.style.setProperty('--hub-mb-x', (+p.x || 0) + 'px'); mbEl.style.setProperty('--hub-mb-y', (+p.y || 0) + 'px');
+    mbEl.hidden = !mbOn;
+    doc.documentElement.setAttribute('data-hub-mb', mbOn ? c : 'off');
+    if (mbOn !== mbVis) { mbVis = mbOn; emit('menubtn', mbOn); }
+  }
+  ready(mbRender);
+  // màu nền của game (nếu tối) → cổng tô vùng tai thỏ / hai bên khung cùng màu khi chơi toàn màn hình
+  ready(function () { setTimeout(function () {
+    var c = '', m; [doc.body, doc.documentElement].some(function (n) { var v = getComputedStyle(n).backgroundColor; m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v); if (m && (m[4] == null || +m[4] > 0.5)) { c = v; return true; } return false; });
+    if (c && m && (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) < 70) post('bg', c);
+  }, 50); });
   function resume() {
+    // [w28] menu mở đè lên thẻ khác (kết thúc ván, hướng dẫn…) hoặc khi đã thua: trả lại thẻ cũ, không bỏ tạm dừng
+    if (menuPrev || (gameIsOver && overlay && overlay.classList.contains('hub-menu-ov'))) { var pv = menuPrev; menuPrev = null; if (pv) showOverlay(pv); else closeOverlay(); return; }
     if (!paused) return;
     if (raceImpl && raceImpl.hold()) return; // [w25] đang ở thẻ chuẩn bị / kết quả / đếm ngược của Đua online
     paused = false;
@@ -304,7 +361,7 @@
   }
   function restart() {
     if (racing()) { if (paused && !(overlay && overlay.classList.contains('hub-race-ov'))) resume(); toast(t('Đang đua – không chơi lại được giữa chừng', 'Racing – no restarts mid-race'), 2200); return; }
-    paused = false; gameIsOver = false;
+    paused = false; gameIsOver = false; menuPrev = null;
     closeOverlay();
     music.duck(false);
     post('pausestate', false);
@@ -500,7 +557,7 @@
     if (d) { e.preventDefault(); fireDir(d); return; }
     if (e.code === 'Space' || e.code === 'Enter') { if (overlay) return; e.preventDefault(); fireAct('a'); }
     else if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') fireAct('b');
-    else if (e.code === 'Escape' || (e.code === 'KeyP' && !Hub.textInput)) { if (paused) resume(); else pause(); }
+    else if (e.code === 'Escape' || (e.code === 'KeyP' && !Hub.textInput)) { if (paused || (overlay && overlay.classList.contains('hub-menu-ov'))) resume(); else menu(); }
     else if (e.code === 'KeyR' && !overlay && !Hub.textInput) restart();
   });
   // ---------- [w24] Đổi phím: áp dụng (bắt ở pha capture trên window, trước mọi trình nghe của game) ----------
@@ -668,7 +725,7 @@
           }, true);
         });
       } else if (a === 'kreset') { keyMap = {}; saveKeys(); toast(t('Đã trả phím về mặc định', 'Keys reset to default')); showKeys('[data-a="kdone"]'); }
-      else if (a === 'kdone') { stopListen(); if (paused && !gameIsOver) showOverlay(pauseCard()); else closeOverlay(); }
+      else if (a === 'kdone') { stopListen(); if (paused && !gameIsOver) showOverlay(pauseCard('set')); else closeOverlay(); }
     });
     showOverlay(box);
     box._stop = stopListen;
@@ -1005,6 +1062,8 @@
     else if (c === 'settings') { Core.applyTheme(doc); applyVolumes(); emit('settings', Core.settings()); }
     else if (c === 'help') showHelp();
     else if (c === 'race') race.open();
+    else if (c === 'menu') menu();
+    else if (c === 'fsstate') { fsOn = !!e.data.data; var fb = overlay && overlay.querySelector('[data-a="fs"]'); if (fb) fb.innerHTML = icon(fsOn ? 'shrink' : 'expand') + '<span>' + (fsOn ? t('Thu nhỏ', 'Exit full screen') : t('Toàn màn hình', 'Full screen')) + '</span>'; }
     else if (c === 'back') post('backres', handleBack());
     else if (c === 'safe') {
       // vùng tai thỏ / thanh home khi game chạy tràn viền (Siêu phẩm): Hub.safe {t,r,b,l} (px) + biến CSS --hub-sa-t/r/b/l + sự kiện 'safearea'
@@ -1181,7 +1240,10 @@
 
   var Hub = root.Hub = {
     slug: slug, meta: meta, inFrame: inFrame, isTouch: isTouch,
-    form: form, on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart,
+    form: form, on: on, onBack: onBack, started: started, pause: pause, resume: resume, exit: exitGame, restart: restart, menu: menu,
+    // [w28] nút ☰: Hub.menuBtn = false (game tự có nút gọi Hub.menu()), Hub.menuPos = 'tl'|'tr'|'bl'|'br'|{ corner, x, y }; sự kiện 'menubtn', 'menu'
+    get menuBtn() { return mbOn; }, set menuBtn(v) { mbOn = v !== false; mbRender(); },
+    get menuPos() { return mbPos; }, set menuPos(v) { mbPos = v || 'tl'; mbRender(); },
     get paused() { return paused; }, get over() { return gameIsOver; },
     loop: function (u, r, hz) { Hub._looping = true; return loop(u, r, hz); },
     fitCanvas: fitCanvas, sound: sound, music: music, vibrate: vibrate,
@@ -1201,4 +1263,5 @@
     keys: { get map() { var o = {}; for (var k in keyMap) o[k] = keyMap[k]; return o; }, set: function (m) { keyMap = HubKeys.clean(m); saveKeys(); }, open: function () { if (!paused) pause(true); showKeys(); }, label: HubKeys.label, parse: HubKeys.parseControls }
   };
   post('ready');
+  post('menu', 1); // [w28] game có menu ☰ của Hub: cổng bỏ tay nắm mép trái (chỉ một lối vào menu)
 })(window);

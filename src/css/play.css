@@ -326,3 +326,7 @@ html.gp-fake-fs, html.gp-fake-fs body { overflow: hidden; }
 /* bảng chi tiết trượt lên */
 .sh-in { box-shadow: 0 -30px 80px -20px rgba(0, 0, 0, .7); }
 .gd.in-sheet { padding-top: 18px; }
+/* [w28] game có nút ☰: gợi ý nằm ngay dưới góc nút (trên trái) */
+.gp-fshint.mb { top: calc(env(safe-area-inset-top) + 58px); left: max(10px, env(safe-area-inset-left)); transform: none; animation-name: gpHintMb; }
+.gp-fshint.mb.out { transform: translateY(-8px); }
+@keyframes gpHintMb { from { opacity: 0; transform: translateY(-10px) scale(.96); } }

@@ -10,7 +10,7 @@ const FW = 360;
 let FH = 540, OX = 0, OY = 0;
 const padSolo = touchPad($('play'), [{ side: 'l', items: [] }, { side: 'r', items: [{ id: 'bomb', kind: 'btn', label: '💣', aria: 'bomb' }] }], { overlay: true });
 const padCoop = touchPad($('play'), [{ side: 'l', items: [{ id: 'b1', kind: 'btn', label: '💣', cls: 'sm p1', aria: 'p1 bomb' }] }, { side: 'r', items: [{ id: 'b2', kind: 'btn', label: '💣', cls: 'sm p2', aria: 'p2 bomb' }] }], { overlay: true });
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 
 const sv = store('save', { chips: 0, best: 0, reach: 0, ships: ['falcon'], ship: 'falcon', ship2: 'wisp', meta: { dmg: 0, life: 0, bomb: 0 }, medals: {}, hard: false, clears: 0, grazeAll: 0 });
 const D = sv.data;

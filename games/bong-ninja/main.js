@@ -10,7 +10,7 @@ const pad = touchPad($('play'), [
   { side: 'l', items: [{ id: 'mv', kind: 'stick', label: T('di chuyển', 'move') }] },
   { side: 'r', items: [{ id: 'dash', kind: 'btn', label: T('LƯỚT', 'DASH'), cls: 'sm', aria: 'dash' }, { id: 'jump', kind: 'btn', label: T('NHẢY', 'JUMP'), big: true, aria: 'jump' }] }
 ]);
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 
 const WTH = [
   { n: 'Rừng Trúc', e: 'Bamboo Grove', sky: ['#24163f', '#a8476a', '#f4a66a'], moon: '#ffe9b0', far: '#43285a', mid: '#2a1a3c', rock: '#3d3552', rock2: '#28223a', top: '#69c66f', top2: '#3a8f4f', acc: '#ff6b6b', amb: 'fly', boss: ['Hắc Xà', 'Shadow Serpent'], bc: '#ff5d73' },

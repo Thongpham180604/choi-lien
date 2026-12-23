@@ -15,7 +15,7 @@ const padCoop = touchPad($('play'), [
   { side: 'l', items: [{ id: 'm1', kind: 'stick', cls: 'p1', label: 'P1' }, { kind: 'col', items: [{ id: 'g1', kind: 'btn', label: '💣', cls: 'sm', aria: 'p1 grenade' }, { id: 'j1', kind: 'btn', label: T('NHẢY', 'JUMP'), cls: 'sm', aria: 'p1 jump' }] }] },
   { side: 'r', items: [{ kind: 'col', items: [{ id: 'g2', kind: 'btn', label: '💣', cls: 'sm', aria: 'p2 grenade' }, { id: 'j2', kind: 'btn', label: T('NHẢY', 'JUMP'), cls: 'sm', aria: 'p2 jump' }] }, { id: 'm2', kind: 'stick', cls: 'p2', label: 'P2' }] }
 ], { cls: 'coop' });
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 
 const THEMES = [
   { n: 'Rừng Mưa Nhiệt Đới', e: 'Monsoon Jungle', sky: ['#1d3b4a', '#6fa08a'], far: '#2c5248', mid: '#1f3d2e', top: '#5bbf4a', dirt: '#5a3e2b', dirt2: '#4a3222', plat: '#7a5634', deco: 'jungle', wx: 'rain', sun: '#e8f5c8' },

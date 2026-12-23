@@ -906,3 +906,11 @@ body.in-prem main { min-height: 0; }
 .es-fan img:nth-child(2) { top: -6px; opacity: .65; }
 .hb-empty .es-i { width: 60px; height: 60px; border-radius: 19px; color: var(--primary-ink); background: linear-gradient(145deg, var(--primary-2), var(--primary)); box-shadow: 0 14px 30px -10px var(--primary), 0 0 0 6px color-mix(in srgb, var(--bg) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .hb-empty .es-i .i { width: 26px; height: 26px; }
+/* [w28] chơi đắm chìm: nền trang, vùng tai thỏ / thanh trạng thái / hai bên khung game cùng màu nền tối của game (không còn dải trắng) */
+html.gp-imm, html.gp-imm body { background: var(--gp-bg, #000); }
+.stage.fs, .stage:fullscreen { background: var(--gbg, #000); }
+@media (orientation: portrait) and (max-width: 760px) { .stage.landscape { background: var(--gbg, #000); } }
+@media (max-height: 520px) and (orientation: landscape) { body.in-game .stage { background: var(--gbg, #000); } }
+.stage.fs { height: 100vh !important; height: 100dvh !important; }
+/* game có nút ☰ của Hub (menu tạm dừng / cài đặt / thoát ngay trong game): bỏ tay nắm mép trái – chỉ một lối vào menu */
+.stage.hub-menu .prem-bar, .prem-page.hub-menu .prem-bar { display: none !important; }

@@ -117,13 +117,13 @@ test('Hub: Math.random bọc từ đầu, Hub.race / Hub.seed / Hub.score, nạp
   assert.match(hub, /sc\.src = '\.\.\/\.\.\/sdk\/race\.js'/);
   assert.match(hub, /race: race, get seed\(\)/);
   assert.match(hub, /score: function \(v\)/);
-  assert.match(hub, /btn\('race', t\('Đua online với bạn bè'/);
+  assert.match(hub, /tile\('race', t\('Đua online'/);
   assert.match(hub, /else if \(c === 'race'\) race\.open\(\)/);
   assert.match(hub, /r\.mode === 'race'/);
   // đang đua: Hub.gameOver không hiện thẻ kết thúc / không ghi kỷ lục (kể cả khi game tự gọi lúc đang xem kết quả)
   assert.match(hub, /flushTime\(\);\n[^\n]*\n    if \(racing\(\)\) \{ [^\n]*raceImpl\.over\(o, [^\n]*return null; \}/);
   // hub.js không phình quá nhiều: phần lớn mã ở race.js
-  assert.ok(hub.length < 90000, 'hub.js ' + hub.length);
+  assert.ok(hub.length < 96000, 'hub.js ' + hub.length);
 });
 
 test('build băm race.js trước hub.js; cổng game có nút 🌐 Đua online cho game một người', () => {

@@ -136,7 +136,7 @@
     // [w16-perf] phần chi tiết bên dưới (cách chơi, thành tích, bảng điểm…) vẽ sau khi game đã tải và trình duyệt rảnh,
     // hoặc ngay khi người chơi cuộn/bấm tới – không tranh CPU với lúc game đang khởi động
     lazyInfo(g, 6000);
-    G.pinTop();
+    G.pinTop(); imm();
   }
   function skel() { return '<div class="gd-sk"><i></i><i></i><i></i></div>'; }
 
@@ -186,7 +186,7 @@
     if (canFs) $('#psWin').onclick = function () { start(false); };
     $('#psInfo').onclick = function () { openSheet(g, stage, start); };
     bindBar(bar, slug, stage);
-    G.pinTop();
+    G.pinTop(); imm();
     if (invite) setTimeout(function () { if (G.cur() === slug && !G.frame()) start(false); }, 0);
   }
   function rotIc() { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="8" width="17" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 4.5a6 6 0 0 1 8 0m0 0-.3-2.4m.3 2.4-2.4.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
@@ -207,7 +207,18 @@
   }
 
   // ---------- toàn màn hình ----------
-  function fsIcons(on) { document.querySelectorAll('[data-fi]').forEach(function (fi) { fi.innerHTML = ic(on ? 'shrink' : 'expand'); }); }
+  function fsIcons(on) { document.querySelectorAll('[data-fi]').forEach(function (fi) { fi.innerHTML = ic(on ? 'shrink' : 'expand'); }); G.send('fsstate', on); imm(); }
+  function fsNow() { var st = $('#stage'); return !!(document.fullscreenElement || document.webkitFullscreenElement || (st && st.classList.contains('fs'))); }
+  // [w28] chế độ đắm chìm (Siêu phẩm, toàn màn hình thật/giả lập, điện thoại xoay ngang, game ngang khi dựng đứng): nền trang + thanh trạng thái
+  // (theme-color, theme-boot.js đọc --gp-bg) cùng màu nền tối của game → không còn dải trắng ở tai thỏ / thanh trạng thái iPhone
+  var mqL = matchMedia('(max-height: 520px) and (orientation: landscape)'), mqP = matchMedia('(orientation: portrait) and (max-width: 760px)');
+  function imm() {
+    var st = $('#stage'), r = document.documentElement;
+    var on = !!(G.cur() && st && (document.body.classList.contains('in-prem') || fsNow() || mqL.matches || (st.classList.contains('landscape') && mqP.matches)));
+    if (on) r.style.setProperty('--gp-bg', (st.classList.contains('prem-page') ? '#07070e' : st.dataset.gbg) || '#000');
+    if (r.classList.contains('gp-imm') !== on) r.classList.toggle('gp-imm', on);
+  }
+  [mqL, mqP].forEach(function (m) { try { m.addEventListener('change', imm); } catch (e) { /* */ } });
   document.addEventListener('fullscreenchange', function () {
     var on = !!document.fullscreenElement; fsIcons(on);
     if (!on) try { screen.orientation.unlock(); } catch (e) { /* */ }
@@ -231,13 +242,14 @@
     var on = !stage.classList.contains('fs');
     stage.classList.toggle('fs', on); fsIcons(on);
     document.documentElement.classList.toggle('gp-fake-fs', on);
+    G.send('fsstate', on); imm();
     if (on) { scrollTo(0, 0); fsHint(stage); }
     setTimeout(safeArea, 60);
   }
   // gợi ý một lần khi vào lớp toàn màn hình giả lập (iPhone): nút thoát nằm ở mép trái
   function fsHint(stage) {
     if (Core.get('fsHint', 0)) return; Core.set('fsHint', 1);
-    var h = document.createElement('div'); h.className = 'gp-fshint'; h.innerHTML = '<span>' + L('Chạm vạch sáng ở mép trái để mở menu / thoát', 'Tap the glowing line on the left edge for the menu / exit') + '</span>';
+    var h = document.createElement('div'); h.className = 'gp-fshint' + (stage.classList.contains('hub-menu') ? ' mb' : ''); h.innerHTML = '<span>' + (stage.classList.contains('hub-menu') ? L('Bấm nút ☰ trong game để mở menu, thu nhỏ hoặc thoát', 'Tap the ☰ button in the game for the menu, exit full screen or quit') : L('Chạm vạch sáng ở mép trái để mở menu / thoát', 'Tap the glowing line on the left edge for the menu / exit')) + '</span>';
     stage.appendChild(h); setTimeout(function () { h.classList.add('out'); setTimeout(function () { h.remove(); }, 400); }, 3200);
   }
   // vùng tai thỏ / thanh home: gửi cho game chạy tràn viền (Siêu phẩm) để game tự chừa chỗ cho nút bấm (Hub.safe, biến CSS --hub-sa-*)
@@ -280,6 +292,8 @@
       document.querySelectorAll('[data-pi]').forEach(function (pi) { pi.innerHTML = ic(d.data ? 'play' : 'pause'); });
       var pl = $('[data-pl]'); if (pl) pl.textContent = d.data ? t('resume') : t('pause');
     }
+    else if (d.type === 'menu') { var sm = $('#stage'); if (sm && !sm.classList.contains('hub-menu')) { sm.classList.add('hub-menu'); safeArea(); } G.send('fsstate', fsNow()); imm(); }
+    else if (d.type === 'bg') { var sb = $('#stage'); if (sb && d.data) { sb.dataset.gbg = d.data; sb.style.setProperty('--gbg', d.data); imm(); } }
     else if (d.type === 'ov') { var stg = $('#stage'); if (stg) stg.classList.toggle('hub-ov-on', !!d.data); }
     else if (d.type === 'mute') syncMute(!!Core.settings().muted[d.slug]);
     else if (d.type === 'gameover' || d.type === 'unlock' || d.type === 'score') { var bx = $('#info'); if (g && bx && bx.dataset.done) { bx.dataset.dirty = 1; clearTimeout(msg.t); msg.t = setTimeout(function () { if (G.cur() === g.slug) infoIfSeen(g); }, 600); } }

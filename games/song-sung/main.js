@@ -806,7 +806,7 @@ U.on('ship', (id) => { const s = SHIPS.find((x) => x.id === id); if (!D.ships.in
 $('area').addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const [x, y] = S.toLocal(e.clientX, e.clientY); mouse.x = x; mouse.y = y; mouse.t = tAll; });
 $('area').addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') return; mouse.down = true; mouse.t = tAll; });
 addEventListener('pointerup', () => { mouse.down = false; });
-$('pauseBtn').onclick = () => Hub.pause();
+$('pauseBtn').style.display = 'none'; Hub.menuPos = 'tr'; // [w28] nút ☰ của Hub (cùng chỗ góc phải) thay nút tạm dừng riêng – chỉ một lối vào menu
 Hub.on('restart', () => { if (net.again()) return; if (online) { showTitle(); return; } if (G) newGame(G.coop); else showTitle(); });
 Hub.onBack(() => { if (mode === 'menu' && !$('hero')) { showTitle(); return true; } return undefined; });
 // ---------- 🌐 Online hợp sức: chủ phòng chạy toàn bộ trận và gửi ~20 bản/giây (đạn, địch, trùm nén thành mảng số);
