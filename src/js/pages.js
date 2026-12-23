@@ -723,9 +723,13 @@
       G.games().forEach(function (g) { (g.files || []).forEach(function (f) { urls.push('games/' + g.slug + '/' + f); }); });
       var done = 0, label = btn.innerHTML;
       btn.classList.add('dl');
+      // [w30-perf] có service worker: nó tự lưu từng file (theo mã băm – file giống nhau giữa các game chỉ lưu một lần) → trang
+      // không lưu thêm bản thứ hai theo địa chỉ; không có thì lưu thẳng như cũ
+      var swc = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (swc) try { swc.postMessage({ type: 'PRECACHE_REST' }); } catch (e) { /* */ }
       caches.open('cl-games').then(function (c) {
         return Promise.all(urls.map(function (u) {
-          return fetch(u, { cache: 'no-cache' }).then(function (r) { if (r.ok) return c.put(u, r); }).catch(function () { /* */ })
+          return fetch(u, { cache: 'no-cache' }).then(function (r) { if (r.ok && !swc) return c.put(u, r); }).catch(function () { /* */ })
             .then(function () { done++; var p = Math.round(done * 100 / Math.max(1, urls.length)); btn.style.setProperty('--p', p + '%'); btn.textContent = t('offlineWorking') + ' ' + p + '%'; });
         }));
       }).then(function () {

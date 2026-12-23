@@ -799,25 +799,25 @@
   root.addEventListener('gamepadconnected', function () { gpOn = true; });
   root.addEventListener('gamepaddisconnected', function () { setTimeout(gpCheck, 0); });
   setInterval(function () { if (!gpOn && !doc.hidden) gpCheck(); }, 1000);
+  // [w30-perf] đọc tay cầm mỗi khung hình mà không tạo đối tượng/hàm mới (chỉ ghi vào bảng trạng thái dựng sẵn cho từng tay cầm)
+  var GP_DIRS = ['up', 'down', 'left', 'right'];
+  function gpBtn(g, i) { var b = g.buttons[i]; return !!(b && b.pressed); }
   function pollGamepad() {
     if (!gpOn || !navigator.getGamepads) return;
     var pads; try { pads = navigator.getGamepads(); } catch (e) { return; }
     for (var i = 0; pads && i < pads.length; i++) {
       var g = pads[i]; if (!g) continue;
-      var st = {
-        up: (g.buttons[12] && g.buttons[12].pressed) || g.axes[1] < -0.6,
-        down: (g.buttons[13] && g.buttons[13].pressed) || g.axes[1] > 0.6,
-        left: (g.buttons[14] && g.buttons[14].pressed) || g.axes[0] < -0.6,
-        right: (g.buttons[15] && g.buttons[15].pressed) || g.axes[0] > 0.6,
-        a: g.buttons[0] && g.buttons[0].pressed, b: g.buttons[1] && g.buttons[1].pressed,
-        start: g.buttons[9] && g.buttons[9].pressed
-      };
-      var prev = gpPrev[i] || {};
-      ['up', 'down', 'left', 'right'].forEach(function (d) { if (st[d] && !prev[d]) fireDir(d); });
-      if (st.a && !prev.a) { if (paused) resume(); else fireAct('a'); }
-      if (st.b && !prev.b) fireAct('b');
-      if (st.start && !prev.start) { if (paused) resume(); else pause(); }
-      gpPrev[i] = st;
+      var prev = gpPrev[i] || (gpPrev[i] = { up: false, down: false, left: false, right: false, a: false, b: false, start: false });
+      var up = gpBtn(g, 12) || g.axes[1] < -0.6, down = gpBtn(g, 13) || g.axes[1] > 0.6, left = gpBtn(g, 14) || g.axes[0] < -0.6, right = gpBtn(g, 15) || g.axes[0] > 0.6;
+      var a = gpBtn(g, 0), bb = gpBtn(g, 1), start = gpBtn(g, 9);
+      if (up && !prev.up) fireDir(GP_DIRS[0]);
+      if (down && !prev.down) fireDir(GP_DIRS[1]);
+      if (left && !prev.left) fireDir(GP_DIRS[2]);
+      if (right && !prev.right) fireDir(GP_DIRS[3]);
+      if (a && !prev.a) { if (paused) resume(); else fireAct('a'); }
+      if (bb && !prev.b) fireAct('b');
+      if (start && !prev.start) { if (paused) resume(); else pause(); }
+      prev.up = up; prev.down = down; prev.left = left; prev.right = right; prev.a = a; prev.b = bb; prev.start = start;
     }
   }
   // Game không dùng Hub.loop vẫn nhận tay cầm.

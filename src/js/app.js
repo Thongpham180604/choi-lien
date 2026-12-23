@@ -1019,6 +1019,8 @@
           w && w.addEventListener('statechange', function () { if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w); });
         });
         setInterval(function () { reg.update().catch(function () { /* */ }); }, 30 * 60 * 1000);
+        // [w30-perf] phần tải sẵn còn lại (chi tiết game, tiếng Anh, biểu tượng cài đặt) – khi trang đã rảnh, không tranh mạng lúc mới mở
+        setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(function () { navigator.serviceWorker.ready.then(function (r) { if (r.active) r.active.postMessage({ type: 'PRECACHE_REST' }); }).catch(function () { /* */ }); }); }, 12000);
       }).catch(function () { /* */ });
       var reloading = false;
       // chỉ tải lại khi bản mới thay bản cũ (lần mở đầu tiên service worker nhận quyền thì không cần tải lại)

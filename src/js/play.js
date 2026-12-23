@@ -168,6 +168,8 @@
       '<div class="ps-load" aria-hidden="true"><span class="ld-bar"><i></i></span><small>' + t('gameLoading') + '</small></div></div>' +
       miniBar(g, muted, '', false).replace('class="prem-bar ', 'hidden class="prem-bar ') + '</div>';
     var stage = $('#stage'), bar = stage.querySelector('.prem-bar');
+    // [w30-perf] trong lúc màn giới thiệu đang hiện: service worker tải sẵn toàn bộ file của game (bấm Chơi là mở từ bộ nhớ)
+    try { var swc = navigator.serviceWorker && navigator.serviceWorker.controller; if (swc && !(navigator.connection && navigator.connection.saveData)) swc.postMessage({ type: 'WARM_ALL', slug: slug }); } catch (e) { /* */ }
     // [w23] link mời chơi online (#/g/<game>?room=MÃ): bỏ qua màn chờ, vào thẳng sảnh chờ của phòng
     var nq = G.netq ? G.netq(slug) : '', invite = /(?:^|[?&])room=/.test(nq);
     function start(fs) {
@@ -418,7 +420,9 @@
           if (!e.isIntersecting || !e.target.isConnected) return; if (!e.target.dataset.done || e.target.dataset.dirty) ensureInfo(G.by()[G.cur()] || g);
         });
       }, { rootMargin: '300px 0px' });
-      infoObs.observe(box);
+      // [w30-perf] bắt đầu canh sau một nhịp: khung chi tiết nằm ngay dưới khung game (trong vùng 300 px) nên trước đây nó được vẽ
+      // ngay lúc game đang khởi động (~40 ms CPU trên điện thoại chậm); trang còn bị ghim ở đầu 1,5 s nên không ai kịp cuộn tới
+      setTimeout(function () { if (box.isConnected && infoObs) infoObs.observe(box); }, Math.min(ms, 1600));
       // khuất màn hình: dừng mọi hiệu ứng lặp của phần chi tiết (chúng chạy chung luồng với game, gây giật khi đang chơi)
       if (offObs) offObs.disconnect();
       offObs = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('gd-off', !e.isIntersecting); }); }, { rootMargin: '-48px 0px' });

@@ -26,7 +26,7 @@
       Array.prototype.forEach.call(app.children, function (el) { var c = v && cs.indexOf(el) >= 0; el.classList.toggle('fit-c', c); if (c) el.classList.toggle('fit-row', el.childElementCount <= 3 && el.scrollWidth <= 240 && !/seg|modes|tabs/.test(el.className)); });
       if (v !== on) { on = v; app.classList.toggle('fitside', v); }
       var wide = Math.min(w / ar, h) * Math.min(w, h * ar) < w * h * 0.72;
-      if (wide && !amb) { amb = document.createElement('canvas'); amb.className = 'fit-amb'; amb.setAttribute('aria-hidden', 'true'); amb.width = 40; amb.height = Math.max(8, Math.round(40 / ar)); app.insertBefore(amb, app.firstChild); setInterval(function () { if (!tm) tm = requestAnimationFrame(glow); }, 250); }
+      if (wide && !amb) { amb = document.createElement('canvas'); amb.className = 'fit-amb'; amb.setAttribute('aria-hidden', 'true'); amb.width = 40; amb.height = Math.max(8, Math.round(40 / ar)); app.insertBefore(amb, app.firstChild); setInterval(function () { if (!tm) tm = requestAnimationFrame(glow); }, 1000); setTimeout(function () { if (!tm) tm = requestAnimationFrame(glow); }, 300); } // [w30-perf] 1 lần/giây: mỗi lần chép khung hình lớn sang ảnh mờ là một lần đọc ngược GPU (4 lần/giây làm khựng cờ trên điện thoại)
       if (amb) amb.hidden = !wide;
     }
     new ResizeObserver(chk).observe(app); new ResizeObserver(chk).observe(cv);
