@@ -5,6 +5,7 @@
 import { HostSync, ClientSync, SNAP_EVERY } from './netsync.js';
 import { Bot } from './ai.js';
 import { THEMES, TEAMS } from './data.js';
+import { swapSlots } from './hudcalc.js'; // [inv] đổi chỗ ô đồ
 
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 export const TEAM_OPTS = [2, 3, 4, 8];
@@ -134,6 +135,7 @@ export class Online {
   // khách mua đồ: kiểm tra ở chủ phòng (đứng gần người bán, đủ tiền, còn chỗ…)
   hostBuy(p, m) {
     const g = this.g; let r = 'err';
+    if (m.k === 'swap') { swapSlots(p, m.v); return; } // [inv] kéo-thả thanh vật phẩm: không cần đứng gần người bán, kết quả về qua ảnh chụp túi đồ
     if (!p.alive) r = 'dead'; else if (!this.app.nearKiosk(p)) r = 'far';
     else if (m.k === 'buy') r = g.buy(p, String(m.v)); else if (m.k === 'upg') r = g.buyUpgrade(p, String(m.v)); else if (m.k === 'trap') r = g.buyTrap(p, String(m.v));
     this.hs.custom('br', this.hs.idx.get(p), m.k, m.v, r);

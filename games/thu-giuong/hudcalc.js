@@ -33,3 +33,11 @@ export const showCount = (n, kind) => n > 1 || kind === 'block';
 export function pixelUnit(u, dpr, touch) {
   const d = Math.max(1, dpr || 1); let px = Math.round(2.6 * u * d) / d; if (touch) px = Math.max(px, 2.25); return Math.max(1.5, px);
 }
+// [inv] đổi chỗ 2 ô thanh vật phẩm (kéo-thả trên thanh / trong cửa hàng); v = "a,b" hoặc [a, b]; trả về true nếu đã đổi
+export function swapSlots(p, v) {
+  const [a, b] = (Array.isArray(v) ? v : String(v).split(',')).map((x) => Math.floor(+x));
+  if (!p || !Array.isArray(p.inv) || !(a >= 0 && a < p.inv.length) || !(b >= 0 && b < p.inv.length) || a === b) return false;
+  const t = p.inv[a]; p.inv[a] = p.inv[b]; p.inv[b] = t;
+  if (p.sel === a || p.sel === b) { p.equipT = 0.18; p.draw = 0; }
+  return true;
+}
