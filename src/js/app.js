@@ -29,10 +29,18 @@
   // (khu chi tiết dưới khung game). Trang tự quản lý vị trí cuộn; vài giây đầu ở trang game, cuộn không do người dùng bị trả về đầu.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   var pinT = 0, userT = 0, homeY = 0;
-  ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { userT = Date.now(); }, { passive: true, capture: true }); });
+  ['touchstart', 'touchmove', 'touchend', 'wheel', 'keydown', 'mousedown'].forEach(function (ev) { window.addEventListener(ev, function () { userT = Date.now(); }, { passive: true, capture: true }); });
   function coarse() { return matchMedia('(pointer: coarse)').matches; }
   function pinTop(ms) { pinT = Date.now() + (ms || 2500); userT = 0; if (scrollY || scrollX) scrollTo(0, 0); }
-  window.addEventListener('scroll', function () { if (currentSlug && (scrollY || scrollX) && Date.now() < pinT && Date.now() - userT > 700) scrollTo(0, 0); }, { passive: true });
+  // ngoài ra (điện thoại): trang trôi mà không hề có ngón tay/chuột/phím nào trên trang ngoài trong 3 giây = bị kéo theo từ trong khung game
+  // (bấm nút liên tục trên iPhone) → trả về chỗ cũ
+  var keepY = 0;
+  window.addEventListener('scroll', function () {
+    var t = Date.now();
+    if (currentSlug && (scrollY || scrollX) && t < pinT && t - userT > 700) { scrollTo(0, 0); return; }
+    if (currentSlug && frameEl && coarse() && t - userT > 3500 && Math.abs(scrollY - keepY) > 2) { scrollTo(0, keepY); return; }
+    keepY = scrollY;
+  }, { passive: true });
   // đưa bàn phím vào game (máy tính); điện thoại không cần – chạm vào game là đủ, và focus iframe trên iOS làm cuộn trang
   function focusFrame(force) {
     if (!frameEl || (coarse() && !force)) return;

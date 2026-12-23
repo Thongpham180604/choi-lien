@@ -1051,6 +1051,19 @@
     lastTouch = now;
   }, { passive: false });
   doc.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  // iPhone/iPad (Safari): chạm/bấm nút liên tục trong khung game làm ngón tay xê dịch vài điểm → trình duyệt coi là kéo, và vì trang game
+  // không cuộn được nên cú kéo "tràn" ra trang ngoài → cả trang trôi lên/xuống. Chặn kéo ở chỗ không có gì để cuộn (vẫn cho cuộn
+  // danh sách/bảng có thanh cuộn thật, ô nhập, thanh trượt).
+  if (inFrame && isTouch) doc.addEventListener('touchmove', function (e) {
+    if (!e.cancelable) return;
+    for (var el = e.target; el && el.nodeType === 1 && el !== doc.documentElement; el = el.parentNode) {
+      var tg = el.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+      if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) {
+        var cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX)) return;
+      }
+    }
+    e.preventDefault();
+  }, { passive: false });
   // Điện thoại: game gọi focus()/scrollIntoView() có thể kéo cả trang cổng game (khung ngoài) trôi xuống phần chi tiết bên dưới.
   // Giữ nguyên hành vi trong game, chỉ trả trang ngoài về đúng chỗ cũ (cùng nguồn nên đọc/ghi được vị trí cuộn).
   if (inFrame && isTouch) {
