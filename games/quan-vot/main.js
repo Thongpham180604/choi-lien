@@ -14,7 +14,7 @@ const COURT = baked(360, 600, (c, W, H) => { const CL = 30, CR = 330;
   c.fillStyle = '#fff'; c.fillRect(CL - 12, H / 2 - 11, CR - CL + 24, 3.5); c.fillStyle = '#d8dde8'; for (const x of [CL - 16, CR + 10]) { c.beginPath(); c.roundRect(x, H / 2 - 16, 6, 22, 3); c.fill(); }
   vignette(c, W, H, 0.22); });
 const W = 360, H = 600, CL = 30, CR = 330, REACH = 34;
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   W, H, aiSlow: true, stick: false, split: 'tb', rounds: 5,
   hint: (mode) => (mode === 'duo' ? T('Kéo trên nửa sân của mình để chạy · P1 W A S D · P2 mũi tên', 'Drag on your half to run · P1 WASD · P2 arrows') : T('Kéo hoặc dùng phím để chạy, vợt tự đánh', 'Drag or use keys to run – the racket swings itself')),
   init: () => ({ p: [], b: {}, serve: 0, hits: 0 }),

@@ -65,7 +65,7 @@ function aiMove(s, lv, cb) {
   if (s.rolls < 3 && plan.mask !== 31) { for (let i = 0; i < 5; i++) if (!!(plan.mask >> i & 1) !== s.held[i]) return cb(['t', i]); return cb(['r']); }
   plan = null; cb(['s', bestCat(sc, s.d, lv)[0]]);
 }
-boardGame({
+boardGame({ loupe: 25, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove, canUndo: false,
   names: (p, mode) => (mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
   init() { plan = null; return { d: [1, 2, 3, 4, 5], held: [false, false, false, false, false], rolls: 0, p: 1, n: 0, sc: [new Array(13).fill(null), new Array(13).fill(null)], lastCat: null }; },

@@ -3,7 +3,7 @@ import { boardGame, Hub, T, text } from './board.js';
 const W = 360, H = 400, S = 108, O = 18, Y0 = 40;
 const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const line = (a) => { for (const [x, y, z] of L) if (a[x] && a[x] < 3 && a[x] === a[y] && a[x] === a[z]) return a[x]; return a.every(Boolean) ? 3 : 0; };
-boardGame({
+boardGame({ loupe: 36, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [200, 250], hard: [1400, 9000] },
   init: () => ({ c: new Array(81).fill(0), big: new Array(9).fill(0), next: -1, p: 1 }),
   turn: (s) => s.p,

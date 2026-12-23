@@ -103,9 +103,29 @@ export function boardGame(cfg) {
     Hub.gameOver({ score: points ? Hub.get('wins', 0) : 0, mode, won, title, lines: (points ? (sc ? [sc[0] + ' – ' + sc[1]] : []) : []).concat(extra), delay: 900, next: promo ? reset : undefined, nextLabel: T('Đấu bậc ', 'Play tier ') + lv, againLabel: T('Chơi lại', 'Play again'), format: points ? (v) => v + T(' trận thắng', ' wins') : () => (sc ? sc[0] + ' – ' + sc[1] : (w === 3 ? '½ – ½' : '🏁')) });
   }
   function undo() { if (on || thinking || over || !hist.length) return; if (cfg.canUndo === false) return; s = hist.pop(); if (!duo()) while (hist.length && !human(cfg.turn(s))) s = hist.pop(); ui.sel = null; ui.last = null; say(); Hub.sound.play('click'); }
+  // [w27] kính lúp cho bàn cờ dày trên màn cảm ứng: cfg.loupe = cỡ một ô (đơn vị sân, số hoặc hàm (s, ui)). Ô hiện nhỏ hơn ~40 px thì
+  // chạm-giữ hiện kính lúp phóng to ×2,2 phía trên ngón tay (có tâm ngắm), rê để chỉnh, THẢ TAY mới đặt – kiểu ứng dụng cờ vây/caro trên điện thoại. Ô đủ to → chạm là đi như cũ.
+  const LP = (() => { let el = null, act = null, raf = 0; const S = 128;
+    const dense = () => { if (!cfg.loupe) return false; const r = C.cv.getBoundingClientRect(), k = Math.max(r.width, r.height) / Math.max(cfg.W, cfg.H), n = typeof cfg.loupe === 'function' ? cfg.loupe(s, ui) : cfg.loupe; return n > 0 && n * k < 40; };
+    function show() { raf = 0; if (!act) return; if (!el) { el = document.createElement('canvas'); el.setAttribute('aria-hidden', 'true'); el.style.cssText = 'position:fixed;z-index:60;pointer-events:none;border-radius:50%;box-shadow:0 8px 22px rgba(30,20,70,.4),0 0 0 3px #fff;width:' + S + 'px;height:' + S + 'px'; document.body.appendChild(el); }
+      const d = Math.min(window.devicePixelRatio || 1, 2); if (el.width !== Math.round(S * d)) el.width = el.height = Math.round(S * d);
+      const r = C.cv.getBoundingClientRect(), sx = C.cv.width / r.width, sy = C.cv.height / r.height, half = S / 2.2 / 2, cx = act.cx, cy = act.cy, x = el.getContext('2d');
+      x.setTransform(d, 0, 0, d, 0, 0); x.fillStyle = '#f4f1fb'; x.fillRect(0, 0, S, S); x.imageSmoothingQuality = 'high';
+      x.drawImage(C.cv, (cx - r.left - half) * sx, (cy - r.top - half) * sy, half * 2 * sx, half * 2 * sy, 0, 0, S, S);
+      x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 5; x.beginPath(); x.arc(S / 2, S / 2, 12, 0, 7); x.stroke(); x.strokeStyle = 'rgba(40,32,78,.85)'; x.lineWidth = 2.5; x.stroke();
+      x.beginPath(); x.moveTo(S / 2 - 22, S / 2); x.lineTo(S / 2 - 15, S / 2); x.moveTo(S / 2 + 15, S / 2); x.lineTo(S / 2 + 22, S / 2); x.moveTo(S / 2, S / 2 - 22); x.lineTo(S / 2, S / 2 - 15); x.moveTo(S / 2, S / 2 + 15); x.lineTo(S / 2, S / 2 + 22); x.stroke();
+      let lx = cx - S / 2, ly = cy - S - 64; if (ly < 6) { ly = Math.max(6, cy - S / 2); lx = cx > innerWidth / 2 ? cx - S - 64 : cx + 64; }
+      el.style.left = Math.max(4, Math.min(innerWidth - S - 4, lx)) + 'px'; el.style.top = ly + 'px'; el.style.display = 'block'; }
+    const req = () => { if (!raf) raf = requestAnimationFrame(show); };
+    return {
+      down(e) { if (!e || e.pointerType !== 'touch' || !dense()) return false; act = { id: e.pointerId, cx: e.clientX, cy: e.clientY }; req(); return true; },
+      move(e) { if (!act || !e || e.pointerId !== act.id) return; act.cx = e.clientX; act.cy = e.clientY; req(); },
+      up(e) { if (!act || !e || e.pointerId !== act.id) return false; act = null; if (el) el.style.display = 'none'; return e.type === 'pointerup'; } };
+  })();
   pointer(C.cv, cfg.W, cfg.H, {
-    down(x, y) { if (over || thinking || Hub.paused || !human(cfg.turn(s))) return; const m = cfg.click(x, y, s, ui); if (m != null) { const ok = cfg.moves(s).find((q) => cfg.same ? cfg.same(q, m) : JSON.stringify(q) === JSON.stringify(m)); if (ok !== undefined) apply(ok, cfg.turn(s)); else { ui.sel = null; Hub.sound.tone(200, 0.05, 'square', 0.05); } } },
-    move(x, y) { ui.hover = cfg.hoverAt ? cfg.hoverAt(x, y, s) : null; }
+    down(x, y, e) { if (over || thinking || Hub.paused || !human(cfg.turn(s))) return; if (e && LP.down(e)) { ui.hover = cfg.hoverAt ? cfg.hoverAt(x, y, s) : null; return; } const m = cfg.click(x, y, s, ui); if (m != null) { const ok = cfg.moves(s).find((q) => cfg.same ? cfg.same(q, m) : JSON.stringify(q) === JSON.stringify(m)); if (ok !== undefined) apply(ok, cfg.turn(s)); else { ui.sel = null; Hub.sound.tone(200, 0.05, 'square', 0.05); } } },
+    move(x, y, d, e) { LP.move(e); ui.hover = cfg.hoverAt ? cfg.hoverAt(x, y, s) : null; },
+    up(x, y, e) { if (LP.up(e)) this.down(x, y, null); }
   });
   keys((c, e) => { if ((c === 'KeyZ' || c === 'Backspace') && !e.ctrlKey) undo(); if (cfg.key) cfg.key(c, s, ui, (m) => { if (!over && !thinking && human(cfg.turn(s)) && cfg.moves(s).some((q) => JSON.stringify(q) === JSON.stringify(m))) apply(m, cfg.turn(s)); }); });
   const ub = $('undo'); if (ub) ub.onclick = undo;

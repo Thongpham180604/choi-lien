@@ -25,7 +25,7 @@ function pc(ctx, x, y, q, sc = 1, ghost) { const tall = q & 1, dark = q & 2, sq 
   if (hol) { ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.ellipse(x, y - h, r * 0.45, r * 0.22, 0, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
 const cp = (c) => [OX + (c % 4) * CS + CS / 2, OY + (c >> 2) * CS + CS / 2 + 10];
 const trayPos = (q) => [24 + (q % 8) * 44, OY + 4 * CS + 70 + (q >> 3) * 62];
-boardGame({
+boardGame({ loupe: 34, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [300, 400], hard: [1600, 6000] }, maxDepth: 20, rolloutMove,
   names: (p, mode) => (mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
   init: () => ({ b: new Array(16).fill(-1), used: new Array(16).fill(0), give: -1, p: 1, n: 0, w: 0 }),

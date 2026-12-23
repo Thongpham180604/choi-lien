@@ -65,7 +65,7 @@ function drawPiece(ctx, x, y, v, r, ghost) {
   if (pro) { ctx.font = '900 ' + Math.round(r * 0.34) + 'px system-ui'; ctx.fillText('★', 0, (p === 1 ? r * 0.62 : -r * 0.45)); }
   ctx.restore();
 }
-boardGame({
+boardGame({ loupe: 40, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím (dưới)', 'Purple (bottom)') : T('Hồng (trên)', 'Pink (top)')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init: () => { const b = new Array(25).fill(0); [1, 2, 3, 4, 5].forEach((t, x) => { b[20 + x] = 16 + t; b[4 - x] = 32 + t; }); b[15] = 16 + 6; b[9] = 32 + 6; return { b, h: [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]], p: 1, n: 0, w: 0 }; },

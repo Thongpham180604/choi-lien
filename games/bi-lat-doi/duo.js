@@ -116,7 +116,9 @@ export function run(G) {
     computeView();
   }
   const SIDE = { left: Math.PI, right: 0, top: -Math.PI / 2, bottom: Math.PI / 2 };
+  let ctlK = 1;
   function computeView() {
+    ctlK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1;
     const portrait = Hh > W * 1.05, sa = H.safe || { t: 0, r: 0, b: 0, l: 0 };
     const duo = match ? match.humans > 1 : cfg.mode === 'duo';
     const flipMe = match && match.net && match.me === 1 ? Math.PI : 0; // [online] khách (P2) nhìn sân từ phía mình như P1
@@ -160,15 +162,19 @@ export function run(G) {
   }
   // nút trong vùng (toạ độ cục bộ: gốc trên-trái theo hướng người chơi nhìn)
   function layoutZone(z) {
+    // [w27] nút to theo màn hình (điện thoại ≈ 80–100 px, iPad ≈ 120–130 px) × --ctl-k, chừa tai thỏ/thanh home; nút phụ xếp theo cung phía trên-trái nút chính
     const C = G.controls || {}, btns = C.buttons || [];
-    const lw = z.w, lh = z.h, mn = Math.min(lw, lh);
-    const r = Math.max(30, Math.min(48, mn * 0.12));
-    z.r = r; z.btn = [];
+    const lw = z.w, lh = z.h, mn = Math.min(lw, view.ctrlRect && !z.full ? lh * 1.5 : lh), K = ctlK, sa = H.safe || { t: 0, r: 0, b: 0, l: 0 };
+    let r = Math.max(38, Math.min(66, mn * 0.125)) * K;
+    if (btns.length >= 2) r = Math.min(r, Math.max(34, lw / 5.4));
+    z.r = r; z.sr = Math.min(Math.max(50, Math.min(74, mn * 0.15)) * K, lw * 0.24); z.btn = [];
     const cr = view.ctrlRect && !z.full, top = z.flip ? 62 : 0; // vùng lật ngược: chừa chỗ cho thanh điểm phía trên
-    const by = lh - r * 1.55 - (cr ? 0 : 6) - top;
-    if (btns.length === 1) z.btn.push({ id: btns[0].id, x: z.outerL && C.track ? r * 1.7 : lw - r * 1.7, y: by, r });
-    else if (btns.length >= 2) { z.btn.push({ id: btns[0].id, x: lw - r * 1.6, y: by - (cr ? 0 : r * 0.2), r }); z.btn.push({ id: btns[1].id, x: lw - r * 1.6 - r * 2.5, y: by + (cr ? 0 : r * 0.55), r: r * 0.86 }); }
-    z.stickHome = { x: Math.min(lw * 0.24, r * 3), y: lh - Math.min(lh * 0.3, r * 2.7) - top };
+    const atR = z.x + z.w >= W - 1, atL = z.x <= 0;
+    const ir = z.flip ? (atL ? sa.l : 0) : (atR ? sa.r : 0), il = z.flip ? (atR ? sa.r : 0) : (atL ? sa.l : 0), ib = z.flip ? 0 : sa.b;
+    const by = lh - r * 1.5 - (cr ? 0 : 8) - top - ib;
+    if (btns.length === 1) z.btn.push({ id: btns[0].id, x: z.outerL && C.track ? il + r * 1.65 : lw - ir - r * 1.65, y: by, r });
+    else if (btns.length >= 2) { const px = lw - ir - r * 1.6; z.btn.push({ id: btns[0].id, x: px, y: by, r }); const tight = lw < r * 6.4; z.btn.push({ id: btns[1].id, x: tight ? px - r * 0.35 : px - r * 2.05, y: tight ? by - r * 1.95 : by - (cr ? r * 0.35 : r * 0.85), r: r * 0.82 }); }
+    z.stickHome = { x: il + Math.max(z.sr + 14, Math.min(lw * 0.24, r * 3)), y: lh - ib - Math.max(z.sr + 14, Math.min(lh * 0.3, r * 2.7)) - top };
     if (cr && view.ctrlRect.h < r * 4) z.stickHome.y = lh / 2;
   }
   const toLocal = (z, x, y) => (z.flip ? { x: z.x + z.w - x, y: z.y + z.h - y } : { x: x - z.x, y: y - z.y });
@@ -218,7 +224,8 @@ export function run(G) {
   cv.addEventListener('pointermove', (e) => {
     const t = touches.get(e.pointerId); if (!t) return;
     const L = toLocal(t.z, e.offsetX, e.offsetY); t.x = L.x; t.y = L.y; t.sx = e.offsetX; t.sy = e.offsetY;
-    if (t.kind === 'stick') { const R = t.z.r * 1.5, dx = t.x - t.ox, dy = t.y - t.oy, d = Math.hypot(dx, dy); if (d > R * 1.25) { t.ox = t.x - dx / d * R * 1.25; t.oy = t.y - dy / d * R * 1.25; } }
+    if (t.kind === 'btn' && t.z.btn.length > 1 && !(G.controls || {}).split) { let nb = null, bd = 1e9; for (const b of t.z.btn) { const d = Math.hypot(L.x - b.x, L.y - b.y); if (d < b.r * 1.3 && d < bd) { bd = d; nb = b; } } if (nb && nb.id !== t.id) { pressBtn(t.z.p, t.id, false); t.id = nb.id; pressBtn(t.z.p, t.id, true); } } // [w27] trượt ngón sang nút bên cạnh
+    if (t.kind === 'stick') { const R = t.z.sr, dx = t.x - t.ox, dy = t.y - t.oy, d = Math.hypot(dx, dy); if (d > R * 1.25) { t.ox = t.x - dx / d * R * 1.25; t.oy = t.y - dy / d * R * 1.25; } }
   });
   const endT = (e) => { const t = touches.get(e.pointerId); if (!t) return; if (t.kind === 'btn') pressBtn(t.z.p, t.id, false); touches.delete(e.pointerId); };
   cv.addEventListener('pointerup', endT); cv.addEventListener('pointercancel', endT);
@@ -260,7 +267,7 @@ export function run(G) {
       // cảm ứng
       for (const t of touches.values()) {
         if (t.z.p !== humanIdx.indexOf(i) && !(solo && t.z.p === 0)) continue;
-        if (t.kind === 'stick') { const R = t.z.r * 1.5; let dx = (t.x - t.ox) / R, dy = (t.y - t.oy) / R; if (t.z.flip) { dx = -dx; dy = -dy; } const d = Math.hypot(dx, dy); if (d > 0.12) { sx += dx / Math.max(1, d); sy += dy / Math.max(1, d); } o.src = 'touch'; }
+        if (t.kind === 'stick') { const R = t.z.sr; let dx = (t.x - t.ox) / R, dy = (t.y - t.oy) / R; if (t.z.flip) { dx = -dx; dy = -dy; } const d = Math.hypot(dx, dy); if (d > 0.12) { sx += dx / Math.max(1, d); sy += dy / Math.max(1, d); } o.src = 'touch'; }
         else if (t.kind === 'track') { const w = s2w(t.sx, t.sy); o.tx = w.x; o.ty = w.y; o.src = 'touch'; }
       }
       const hb = btnHeld[solo ? 0 : humanIdx.indexOf(i)];
@@ -601,7 +608,7 @@ export function run(G) {
       // cần điều khiển
       if (C.stick !== false && !C.track) {
         let st0 = null; for (const t of touches.values()) if (t.z === z && t.kind === 'stick') st0 = t;
-        const R = z.r * 1.5;
+        const R = z.sr;
         const ox = st0 ? st0.ox : z.stickHome.x, oy = st0 ? st0.oy : z.stickHome.y;
         c.globalAlpha = st0 ? 0.5 : 0.22; c.fillStyle = 'rgba(255,255,255,.25)'; c.strokeStyle = '#fff'; c.lineWidth = 2.5;
         c.beginPath(); c.arc(ox, oy, R, 0, TAU); c.fill(); c.stroke();

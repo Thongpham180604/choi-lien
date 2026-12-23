@@ -40,7 +40,7 @@ function aiMove(s, lv, cb) {
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
 // quân vừa đi trượt mượt từ ô cũ sang ô mới
 const slide = (i, ui) => { const p = pos(i); if (!ui.last || ui.last[1] !== i || ui.t >= 0.22) return p; const q = pos(ui.last[0]), k = 1 - Math.pow(1 - ui.t / 0.22, 3); return [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]; };
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím (phe Vua)', 'Purple (King)') : T('Hồng (vây bắt)', 'Pink (Hunters)')) : p === 1 ? T('Bạn (phe Vua)', 'You (King)') : T('Máy (vây bắt)', 'CPU (Hunters)')),
   init: () => { const b = new Array(81).fill(0); b[TH] = K; for (const [x, y] of [[4, 2], [4, 3], [4, 5], [4, 6], [2, 4], [3, 4], [5, 4], [6, 4]]) b[y * N + x] = 1;

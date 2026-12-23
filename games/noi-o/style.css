@@ -46,3 +46,5 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 }
 /* [w19 g1] điện thoại xoay ngang: các nút chế độ xếp thành một cột gọn (không vỡ thành 2 hàng lộn xộn) */
 @media (orientation: landscape) and (max-height: 520px) { .app:not(.kit-fit) .top .seg { flex-direction: column; flex-wrap: nowrap; align-items: stretch; border-radius: 22px; } }
+/* [w27] màn cảm ứng: nút chọn chế độ/biểu tượng tối thiểu 44 px */
+@media (pointer: coarse) { .seg button { min-height: 44px; } .ib { min-width: 44px; min-height: 44px; } }

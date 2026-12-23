@@ -54,3 +54,5 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
   .kit-fit .status, .kit-fit .lvbar { font-size: 1.1rem; }
 }
 .kit-fit[data-lay="side"] > .fit-box { width: auto; align-self: stretch; }
+/* [w27] màn cảm ứng: nút chọn chế độ/biểu tượng tối thiểu 44 px */
+@media (pointer: coarse) { .seg button { min-height: 44px; } .ib { min-width: 44px; min-height: 44px; } }

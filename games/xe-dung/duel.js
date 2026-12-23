@@ -25,6 +25,11 @@ export function duel(cfg) {
   const rk = () => '🏅 ' + T('Bậc ', 'Tier ') + lv + '/10 · ' + T(...RANKS[lv - 1]);
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter', 'KeyF', 'KeyL'].includes(c)) begin(); press(c); if (state === 'play' && cfg.key) cfg.key(c, g, api); });
   const tap = [false, false], touch = [null, null], tapPos = [null, null];
+  // [w27] cần điều khiển ảo nổi (hiện đúng chỗ ngón cái chạm, to theo màn hình – kiểu game di động) + ngón thứ hai cùng phía = nút hành động tức thì
+  // bán kính cần tính theo px màn hình (52–70 px × --ctl-k) rồi đổi ra đơn vị sân → điện thoại hay iPad đều cùng cảm giác tay
+  let ctlK = 1, ctlKT = -9, pxK = 1; const taps = [];
+  const pxPer = () => { const r = C.cv.getBoundingClientRect(); return Math.max(r.width, r.height) / Math.max(W, H) || 1; };
+  const stickR = () => { const now = performance.now(); if (now - ctlKT > 1000) { ctlKT = now; ctlK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; pxK = pxPer(); } return Math.max(40, Math.max(52, Math.min(70, Math.min(innerWidth, innerHeight) * 0.14)) * ctlK / pxK); };
   function press(c) { if (['Space', 'KeyF'].includes(c) || (cpu() && c === 'Enter')) tap[0] = true; if (!cpu() && ['Enter', 'KeyL', 'ShiftRight'].includes(c)) tap[1] = true; }
   const cpu = () => mode !== 'duo' || NET.on;
   function ctl(i) {
@@ -32,7 +37,7 @@ export function duel(cfg) {
     const K = i === 0 ? (cpu() ? { l: ['KeyA', 'ArrowLeft'], r: ['KeyD', 'ArrowRight'], u: ['KeyW', 'ArrowUp'], d: ['KeyS', 'ArrowDown'], a: ['Space', 'KeyF', 'Enter'] } : { l: ['KeyA'], r: ['KeyD'], u: ['KeyW'], d: ['KeyS'], a: ['Space', 'KeyF'] }) : { l: ['ArrowLeft'], r: ['ArrowRight'], u: ['ArrowUp'], d: ['ArrowDown'], a: ['Enter', 'KeyL', 'ShiftRight'] };
     const h = (a) => a.some((k) => held.has(k));
     o.x = (h(K.r) ? 1 : 0) - (h(K.l) ? 1 : 0); o.y = (h(K.d) ? 1 : 0) - (h(K.u) ? 1 : 0); o.hold = h(K.a);
-    const t = touch[i]; if (t) { const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); if (m > 6) { const k = Math.min(1, m / 40); o.x = dx / m * k; o.y = dy / m * k; } o.hold = true; o.pos = { x: t.x, y: t.y }; }
+    const t = touch[i]; if (t) { const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); const SR = stickR(); if (m > Math.max(6, SR * 0.12)) { const k = Math.min(1, m / SR); o.x = dx / m * k; o.y = dy / m * k; } o.hold = true; o.pos = { x: t.x, y: t.y }; }
     if (tap[i]) { o.a = true; tap[i] = false; o.tap = tapPos[i]; tapPos[i] = null; }
     if (cfg.split === 'tb' && i === 0 && t) { /* nửa dưới: giữ nguyên hướng */ }
     // Kéo theo đúng hướng ngón tay trên màn hình (cả người ngồi đối diện phía trên) – điều khiển trực quan nhất khi dùng chung một máy
@@ -41,9 +46,9 @@ export function duel(cfg) {
   const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
   const owner = new Map();
   const side = (p) => (cpu() ? 0 : cfg.split === 'tb' ? (p.y < H / 2 ? 1 : 0) : (p.x < W / 2 ? 0 : 1));
-  C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready' && !NET.on) { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now() }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
-  C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i]) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
-  const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i]) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
+  C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready' && !NET.on) { begin(); } if (state === 'over') return; const p = at(e), i = side(p); owner.set(e.pointerId, i); if (touch[i] && touch[i].id !== e.pointerId) { tap[i] = true; tapPos[i] = { x: p.x, y: p.y }; taps.push({ x: p.x, y: p.y, i, t: performance.now() }); if (taps.length > 6) taps.shift(); } else touch[i] = { x0: p.x, y0: p.y, x: p.x, y: p.y, t: performance.now(), id: e.pointerId }; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ } });
+  C.cv.addEventListener('pointermove', (e) => { const i = owner.get(e.pointerId); if (i === undefined || !touch[i] || touch[i].id !== e.pointerId) return; const p = at(e); touch[i].x = p.x; touch[i].y = p.y; });
+  const up = (e) => { const i = owner.get(e.pointerId); owner.delete(e.pointerId); if (i === undefined || !touch[i] || touch[i].id !== e.pointerId) return; const t = touch[i]; if (performance.now() - t.t < 250 && Math.hypot(t.x - t.x0, t.y - t.y0) < 12) { tap[i] = true; tapPos[i] = { x: t.x0, y: t.y0 }; } touch[i] = null; };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', up);
   function reset() { setFW(); aiQ = []; aiLast = null; stop = flash = shake = goT = 0; wins = [0, 0]; g = cfg.init(mode); state = 'ready'; P.clear(); msg = ''; tap[0] = tap[1] = false; }
   function begin() { if (state !== 'ready' || NET.hold()) return; if (!startedOnce) { startedOnce = true; Hub.started(); } newRound(); }
@@ -84,6 +89,16 @@ export function duel(cfg) {
         b = aiLast ? { ...aiLast, a: !!fire, tap: fire ? fire.tap : null } : { x: 0, y: 0, a: false }; }
       else b = ctl(1); cfg.update(dt, g, [a, b], api); }
     else { tap[0] = tap[1] = false; if (cfg.idle) cfg.idle(dt, g); }
+  }
+  // [w27] vẽ cần điều khiển nổi: đế tròn mờ ở chỗ ngón cái đặt + núm theo ngón, màu theo người chơi; vòng loé khi chạm ngón thứ hai
+  function sticks(ctx) {
+    if (cfg.stickUI === false || state === 'ready') { taps.length = 0; return; } const SR = stickR(), now = performance.now();
+    for (let i = 0; i < 2; i++) { const t = touch[i]; if (!t) continue; const dx = t.x - t.x0, dy = t.y - t.y0, m = Math.hypot(dx, dy); if (m < SR * 0.12 && now - t.t < 160) continue;
+      const col = i ? '232,83,111' : '123,104,200', k = m > SR ? SR / m : 1; ctx.save(); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(2, 3 / pxK); ctx.beginPath(); ctx.arc(t.x0, t.y0, SR, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(40,32,78,.3)'; ctx.lineWidth = Math.max(3, 5 / pxK); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(1.5, 2 / pxK); ctx.stroke();
+      ctx.strokeStyle = 'rgba(' + col + ',.45)'; ctx.beginPath(); ctx.arc(t.x0, t.y0, SR * 0.62, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(' + col + ',.62)'; ctx.beginPath(); ctx.arc(t.x0 + dx * k, t.y0 + dy * k, SR * 0.44, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.stroke(); ctx.restore(); }
+    for (let j = taps.length - 1; j >= 0; j--) { const q = taps[j], a = 1 - (now - q.t) / 320; if (a <= 0) { taps.splice(j, 1); continue; } ctx.save(); ctx.globalAlpha = a * 0.8; ctx.strokeStyle = q.i ? '#e8536f' : '#7b68c8'; ctx.lineWidth = Math.max(3, 5 / pxK); ctx.beginPath(); ctx.arc(q.x, q.y, SR * (0.5 + (1 - a) * 0.6), 0, 7); ctx.stroke(); ctx.restore(); }
   }
   const R = () => cfg.rounds || 3;
   function pips(ctx, x, y, n, col, dir) { const N = R(); if (N > 7) return text(ctx, String(n), x, y + 5, 15, col, dir > 0 ? 'left' : 'right', 900); for (let k = 0; k < N; k++) { const px = x + dir * (k * 13 + 5); ctx.beginPath(); ctx.arc(px, y, 4.6, 0, 7); if (k < n) { ctx.fillStyle = col; ctx.fill(); } else { ctx.strokeStyle = col; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalAlpha = 1; } } }
@@ -127,7 +142,7 @@ export function duel(cfg) {
   seg(MODES, mode, (m) => { if (NET.pick(m)) return; mode = m; Hub.set('mode', m); reset(); });
   Hub.on('restart', () => { if (!NET.again()) reset(); });
   if (cfg.wide) C.fit(true);
-  reset(); Hub.loop(update, (a) => { render(a); NET.hud(C.ctx); }, 120).start();
+  reset(); Hub.loop(update, (a) => { render(a); sticks(C.ctx); NET.hud(C.ctx); }, 120).start();
   window.__t = api; return api;
 }
 // [w20] Sân chơi co giãn theo màn hình (cfg.wide = chiều rộng logic tối đa): chiều cao logic giữ H, chiều rộng FW ∈ [W, cfg.wide] theo tỉ lệ vùng chơi –

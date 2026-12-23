@@ -30,7 +30,7 @@ function aiMove(s, lv, cb) {
   cb(best);
 }
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove, judge: (s) => { const d1 = sum(s.b, 1), d2 = sum(s.b, 2); return d1 < d2 ? 1 : d2 < d1 ? 2 : 3; },
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init: () => { const b = new Array(64).fill(0); CAMP[1].forEach((c) => (b[c] = 1)); CAMP[2].forEach((c) => (b[c] = 2)); return { b, p: 1, n: 0, w: 0 }; },

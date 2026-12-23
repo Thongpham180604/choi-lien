@@ -18,7 +18,7 @@ function score(b) {
   for (let i = 0; i < NN; i++) { if (b[i] === 1) a++; else if (b[i] === 2) c++; else if (!seen.has(i)) { const reg = [i], st = [i]; seen.add(i); const touch = new Set(); while (st.length) { const q = st.pop(); for (const n of NB[q]) { if (!b[n]) { if (!seen.has(n)) { seen.add(n); reg.push(n); st.push(n); } } else touch.add(b[n]); } } if (touch.size === 1) { if (touch.has(1)) a += reg.length; else c += reg.length; } } }
   return [a, c + KOMI];
 }
-boardGame({
+boardGame({ loupe: G, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [400, 300], hard: [2200, 4000] }, maxDepth: 160,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Đen', 'Black') : T('Trắng', 'White')) : p === 1 ? T('Bạn (Đen)', 'You (Black)') : T('Máy (Trắng)', 'CPU (White)')),
   init: () => ({ b: new Array(NN).fill(0), p: 1, ko: -1, passes: 0, n: 0, cap: [0, 0] }),

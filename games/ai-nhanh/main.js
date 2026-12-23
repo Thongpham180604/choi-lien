@@ -7,7 +7,7 @@ const grads = {};
 function relay() { for (const k in grads) delete grads[k]; } // [w20] sân co giãn
 function bg(ctx, k) { let g = grads[k]; if (!g || g.ctx !== ctx) { g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, H * 0.75); g.addColorStop(0, BG[k][0]); g.addColorStop(1, BG[k][1]); g.ctx = ctx; grads[k] = g; } return g; }
 let lv = 1;
-const api = duel({
+const api = duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   fluid: { minH: 560, maxW: 760, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, split: 'tb', rounds: 5, aiDelay: 0,
   hint: (mode) => (mode === 'duo' ? T('Mỗi người chạm nửa màn của mình · P1 Space · P2 Enter', 'Each player taps their own half · P1 Space · P2 Enter') : T('Chạm hoặc Space khi màn chuyển XANH', 'Tap or press Space when it turns GREEN')),

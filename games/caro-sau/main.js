@@ -22,7 +22,7 @@ function aiMove(s, lvl, cb) { const lv = Hub.get('lv', 1), noise = lvl === 'hard
   (globalThis.FAST ? cb(best) : setTimeout(() => cb(best), 260)); }
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
 const cellAt = (x, y) => { const c = Math.floor((x - OX) / CS), r = Math.floor((y - OY) / CS); return c >= 0 && r >= 0 && c < N && r < N ? r * N + c : null; };
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { return { b: new Array(N * N).fill(0), p: 1, left: 1, n: 0, w: 0, wl: null, full: false }; },

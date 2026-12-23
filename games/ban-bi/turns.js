@@ -31,6 +31,9 @@ export function turns(cfg) {
   const name = (i) => (net() ? (i === NET.me ? T('Bạn', 'You') : String(NET.names[i] || T('Đối thủ', 'Opponent')).slice(0, 14)) : cfg.names ? cfg.names(i, mode) : cpu() ? (i ? T('Máy', 'CPU') : T('Bạn', 'You')) : T('Người ', 'Player ') + (i + 1));
   const held = keys((c) => { if (state === 'ready' && ['Space', 'Enter'].includes(c)) return begin(); if (state === 'aim' && human() && ['Space', 'Enter'].includes(c)) fire(); if (cfg.key) { cfg.key(c, g, api); if (state === 'aim' && human()) dirty = true; } });
   const at = (e) => { const r = C.cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * (W + 2 * OX) - OX, y: (e.clientY - r.top) / r.height * H }; };
+  // [w27] độ dài kéo tối đa tính theo px màn hình (= cfg.pull px × --ctl-k) → điện thoại nhỏ không phải kéo quá xa, iPad không quá nhạy; api.pxs = số px màn hình cho 1 đơn vị sân (để game phóng to nút vẽ trên sân)
+  const pxs = () => { const r = C.cv.getBoundingClientRect(); return r.width / (W + 2 * OX) || 1; };
+  let ctlK = 1, ctlKT = -9; const pullU = () => { const now = performance.now(); if (now - ctlKT > 1000) { ctlKT = now; ctlK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; } return Math.max(40, (cfg.pull || 130) * ctlK / pxs()); };
   const lift = (e) => (e.pointerType === 'touch' ? (cfg.touchLift ?? 46) : 0);
   C.cv.addEventListener('pointerdown', (e) => { e.preventDefault(); if (Hub.paused) return; if (state === 'ready') return begin(); ptrHeld = true; try { C.cv.setPointerCapture(e.pointerId); } catch (x) { /* */ }
     if (state !== 'aim' || !human()) return; const p = at(e);
@@ -38,7 +41,7 @@ export function turns(cfg) {
     if (mode0 === 'point') { drag = { pt: true }; aim.x = p.x; aim.y = p.y - lift(e); clampAim(); } else drag = { x0: p.x, y0: p.y, on: false }; });
   C.cv.addEventListener('pointermove', (e) => { if (!drag || state !== 'aim') return; const p = at(e);
     if (mode0 === 'point') { aim.x = p.x; aim.y = p.y - lift(e); clampAim(); return; }
-    const vx = drag.x0 - p.x, vy = drag.y0 - p.y, m = Math.hypot(vx, vy); if (m > 9) { drag.on = true; aim.ang = Math.atan2(vy, vx); aim.pow = Math.min(1, m / (cfg.pull || 130)); clampAim(); } });
+    const vx = drag.x0 - p.x, vy = drag.y0 - p.y, m = Math.hypot(vx, vy); if (m > 9) { drag.on = true; aim.ang = Math.atan2(vy, vx); aim.pow = Math.min(1, m / pullU()); clampAim(); } });
   const up = () => { ptrHeld = false; if (!drag) return; const d = drag; drag = null; if (state !== 'aim' || !human()) return; if (mode0 === 'point' || (d.on && aim.pow > 0.06)) fire(); };
   C.cv.addEventListener('pointerup', up); C.cv.addEventListener('pointercancel', () => { ptrHeld = false; drag = null; });
   function clampAim() { if (cfg.clamp) cfg.clamp(aim, g, cur, api); }
@@ -127,7 +130,7 @@ export function turns(cfg) {
     if (!SIDE) { const a = ctx.createLinearGradient(-OX, 0, 0, 0); a.addColorStop(0, 'rgba(20,14,40,.55)'); a.addColorStop(0.75, 'rgba(20,14,40,.18)'); a.addColorStop(1, 'rgba(20,14,40,0)'); const b = ctx.createLinearGradient(W, 0, W + OX, 0); b.addColorStop(0, 'rgba(20,14,40,0)'); b.addColorStop(0.25, 'rgba(20,14,40,.18)'); b.addColorStop(1, 'rgba(20,14,40,.55)'); SIDE = [a, b]; }
     ctx.fillStyle = SIDE[0]; ctx.fillRect(-OX, 0, OX, H); ctx.fillStyle = SIDE[1]; ctx.fillRect(W, 0, OX, H);
     ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(-2, 0, 2, H); ctx.fillRect(W, 0, 2, H); }
-  const api = { get lv() { return lvNow(); }, get tour() { return tour; }, get clock() { return clk; }, set clock(v) { clk = v; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, get W() { return W; }, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; }, get net() { return NET; }, get netSc() { return netSc; }, get rdy() { return rdy; }, enterNet: (r) => enterNet(r), snap: (o) => snap(o), unsnap: (o) => unsnap(o) };
+  const api = { get pxs() { return pxs(); }, get lv() { return lvNow(); }, get tour() { return tour; }, get clock() { return clk; }, set clock(v) { clk = v; }, setLv(v) { lv = v; Hub.set('lv', v); }, get g() { return g; }, get state() { return state; }, get cur() { return cur; }, get mode() { return mode; }, get aim() { return aim; }, get holding() { return holding; }, get dragging() { return !!drag; }, human, cpu, name, next, end, P, get W() { return W; }, H, sound: Hub.sound, fire, begin, setMode(m) { mode = m; reset(); }, setAim(a) { Object.assign(aim, a); clampAim(); }, msg(m, s) { msg = m; sub = s || ''; }, get net() { return NET; }, get netSc() { return netSc; }, get rdy() { return rdy; }, enterNet: (r) => enterNet(r), snap: (o) => snap(o), unsnap: (o) => unsnap(o) };
   const drawSeg = seg(MODES, mode, (m) => { if (m === 'net') return goNet(); if (NET) leaveNet(); mode = m; Hub.set('mode', m); reset(); }) || (() => {});
   Hub.on('restart', reset);
   // ———— [w22] Online (Hub.net) ————
