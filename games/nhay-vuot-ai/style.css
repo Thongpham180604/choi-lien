@@ -46,11 +46,13 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; ima
 /* Điện thoại xoay ngang / màn thấp: nút cảm ứng nổi trên khung chơi để không bị che mất */
 @media (max-height: 520px) {
   .play { position: relative; gap: 0; }
-  .touch.on { position: absolute; left: 0; right: 0; bottom: 4px; padding: 0 10px; pointer-events: none; z-index: 3; }
-  .touch button { pointer-events: auto; width: 58px; height: 58px; font-size: 1.4rem; opacity: .82; }
-  .touch .jump { width: 70px; height: 70px; }
-  .touch .fire { width: 52px; height: 52px; }
-  .touch .lr { gap: 10px; }
+  /* [w27] nút to, đặt đúng chỗ ngón cái (như game nền tảng trên điện thoại): cụm ◀▶ bên trái, Nhảy to bên phải, Bắn chéo phía trên Nhảy */
+  .touch.on { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); padding: 0 max(22px, calc(env(safe-area-inset-right) + 10px)) 0 max(22px, calc(env(safe-area-inset-left) + 10px)); pointer-events: none; z-index: 3; align-items: flex-end; }
+  .touch button { pointer-events: auto; width: clamp(78px, 21vh, 96px); height: clamp(78px, 21vh, 96px); font-size: 2rem; opacity: .9; position: relative; }
+  .touch button::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; } /* vùng chạm rộng hơn hình nút */
+  .touch .lr { gap: 12px; align-items: flex-end; }
+  .touch .jump { width: clamp(88px, 24vh, 108px); height: clamp(88px, 24vh, 108px); font-size: 2.3rem; }
+  .touch .fire { width: clamp(64px, 17vh, 78px); height: clamp(64px, 17vh, 78px); margin-bottom: clamp(56px, 15vh, 74px); font-size: 1.7rem; }
   #ecv { height: 150px; }
 }
 /* ==== w16 fit: khung chơi vừa mọi màn hình (fit.js chọn bố cục: thanh ở trên hoặc cột sát bên canvas) ==== */
