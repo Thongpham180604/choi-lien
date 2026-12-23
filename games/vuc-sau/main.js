@@ -912,3 +912,8 @@ Hub.on('restart', () => { startStage(false); });
 Hub.on('settings', () => { barKey = ''; tabsKey = ''; refreshTabs(); renderPanel(); refreshBar(); });
 // móc kiểm thử
 window.__vs = { get st() { return st; }, stats, get B() { return B; }, startStage, dropItem, useSkill, goStage, save, setTab, tick, offline, doRebirth, dirty, get hero() { return hero; } };
+
+// [w28] nút menu ☰ của game: mở thẻ menu của Hub (tạm dừng: Tiếp tục, Chơi lại, Cài đặt nhanh – âm thanh, rung, Cỡ nút –, Hướng dẫn, Thoát game);
+// game đã có ☰ riêng → tắt nút ☰ chung do Hub chèn
+try { Hub.menuBtn = false; } catch (e) { /* */ }
+{ const mb = document.getElementById('gmenu'); if (mb) mb.addEventListener('click', (e) => { e.preventDefault(); if (Hub.paused) return; if (Hub.menu) Hub.menu(); else Hub.pause(); }); }

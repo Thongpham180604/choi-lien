@@ -180,3 +180,14 @@ select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; co
   .chips button { min-height: 46px; min-width: 46px; }
   .tg { min-width: 48px; min-height: 48px; }
 }
+
+/* [w28] nút menu ☰ (tạm dừng → Tiếp tục / Chơi lại / Cài đặt + Cỡ nút / Hướng dẫn / Thoát game) */
+.gmenu { width: 44px; height: 44px; padding: 0; border: 1px solid color-mix(in srgb, var(--text, #352d5c) 10%, transparent); border-radius: 14px; background: var(--surface, #fff); color: var(--text, #352d5c);
+  box-shadow: 0 2px 10px rgba(53, 45, 92, .16); display: grid; place-items: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; z-index: 5; }
+.gmenu svg { width: 22px; height: 22px; display: block; }
+.gmenu:active { transform: scale(.94); } .gmenu:focus-visible { outline: 2px solid var(--primary, #5b45e0); outline-offset: 2px; }
+.res { position: relative; padding: 0 50px; min-height: 30px; align-items: center; }
+.res .gmenu { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+.res .gmenu:active { transform: translateY(-50%) scale(.94); }
+/* [w28] Cỡ nút chung (menu ☰ → Cài đặt → Cỡ nút, biến --ctl-k do Hub đặt trên <html>): phóng các nút bấm chính trên máy cảm ứng */
+@media (pointer: coarse) { .acts .tg { zoom: var(--ctl-k, 1); } }
