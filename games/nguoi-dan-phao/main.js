@@ -1,5 +1,5 @@
 // Người Đạn Pháo – bắn người khỏi khẩu pháo xiếc, bay càng xa càng tốt: bạt nhún, thuốc nổ, vòng tăng tốc, tên lửa, cánh lượn. Nâng cấp, nhiệm vụ, 5 vùng đất, 2 người đấu lượt.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE, TB_EDGE_R, TB_BOT, lerp, rand, TAU, fmt, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { net2p } from './net2p.js';
 import { BIOMES, biomeAt, UPG, upCost, stats, DUEL_UP, MISSIONS, missionText, missionDone, RANKS, RANKS_EN, hash, CHUNK, genChunk, stepFlyer, touch, powerMul } from './logic.js';
 
@@ -42,9 +42,9 @@ function readInput() {
 function buildTouch(on) {
   if (!Hub.isTouch || !on) { touchEl.hidden = true; touchEl.innerHTML = ''; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * 0.22, 70, 100)), sb = 'calc(16px + var(--hub-sa-b,0px))';
-  touchEl.innerHTML = '<div class="k-tb" data-k="gl" style="--s:' + s + 'px;left:calc(16px + var(--hub-sa-l,0px));bottom:' + sb + ';background:rgba(90,200,255,.3)"><span class="tb-i">🪂</span><span class="tb-l" id="glLab"></span></div>' +
-    '<div class="k-tb" data-k="rk" style="--s:' + Math.round(s * 1.08) + 'px;right:calc(16px + var(--hub-sa-r,0px));bottom:' + sb + ';background:rgba(255,120,60,.36)"><span class="tb-i">🚀</span><span class="tb-l" id="rkLab"></span></div>';
+  const s = tbSize(ST.W, ST.H), sb = TB_BOT;
+  touchEl.innerHTML = '<div class="k-tb" data-k="gl" style="--s:' + s + 'px;left:' + TB_EDGE + ';bottom:' + sb + ';background:rgba(90,200,255,.3)"><span class="tb-i">🪂</span><span class="tb-l" id="glLab"></span></div>' +
+    '<div class="k-tb" data-k="rk" style="--s:' + Math.round(s * 1.15) + 'px;right:' + TB_EDGE_R + ';bottom:' + sb + ';background:rgba(255,120,60,.36)"><span class="tb-i">🚀</span><span class="tb-l" id="rkLab"></span></div>';
 }
 function touchLabels() {
   if (touchEl.hidden || !R) return;

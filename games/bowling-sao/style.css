@@ -5,8 +5,8 @@
 .bdot, .tdot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 8px; vertical-align: -3px; background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--a) 30%, var(--b)); box-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .tdot { border-radius: 5px; background: linear-gradient(135deg, var(--a) 0 55%, var(--b) 55%); }
 .spinbox { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--hub-sa-b, 0px)); display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(10, 8, 25, .6); pointer-events: auto; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
-.spinbox button { width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .1); color: #fff; font-size: 1.5rem; font-weight: 900; cursor: pointer; }
-.spinbox span { min-width: 84px; text-align: center; color: #ffd23f; font-weight: 900; font-size: .95rem; }
+.spinbox button { width: clamp(60px, 16vmin, 84px); height: clamp(60px, 16vmin, 84px); touch-action: manipulation; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .1); color: #fff; font-size: 1.5rem; font-weight: 900; cursor: pointer; }
+.spinbox span { min-width: 84px; text-align: center; color: #ffd23f; font-weight: 900; font-size: 1.05rem; }
 
 /* màn lớn (máy tính/iPad): menu phủ phóng to theo khung để chữ/nút không bé tí giữa màn hình rộng */
 @media (min-width: 900px) and (min-height: 740px) { .k-scr { zoom: 1.15; } }

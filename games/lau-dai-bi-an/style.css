@@ -4,9 +4,9 @@
 .abil p { margin: 0; opacity: .9; line-height: 1.45; }
 @keyframes abIn { from { opacity: 0; transform: scale(.7); } }
 .tp-btn[aria-label="jump"] { --bc: #ffb060; }
-.tp-btn[aria-label="attack"] { --bc: #d84a5a; font-size: 1.6rem; }
+.tp-btn[aria-label="attack"] { --bc: #d84a5a; font-size: calc(var(--tb) * .3); }
 .tp-btn[aria-label="dash"] { --bc: #6a5ad8; }
-.tp-btn[aria-label="map"] { --bc: #4a6a8a; font-size: 1.3rem; }
+.tp-btn[aria-label="map"] { --bc: #4a6a8a; font-size: calc(var(--tsm) * .3); }
 /* ==== w16 fit: khung chơi vừa mọi màn hình (fit.js chọn bố cục: thanh ở trên hoặc cột sát bên canvas) ==== */
 .fit-on { gap: clamp(6px, 1.3vmin, 16px); }
 .fit-on.fit-col { flex-direction: column !important; }

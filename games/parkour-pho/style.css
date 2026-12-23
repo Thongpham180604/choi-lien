@@ -13,7 +13,7 @@
 .wcard:hover, .wcard:focus-visible { transform: translateY(-3px); outline: 2px solid #fff; }
 .tp-btn[aria-label="jump"] { --bc: #ff8a3d; }
 .tp-btn[aria-label="slide"] { --bc: #3a8aff; }
-.tp-btn.big { font-size: .8rem; line-height: 1.1; }
+.tp-btn.big { font-size: calc(var(--tbig) * .14); line-height: 1.1; }
 /* ==== w16 fit: khung chơi vừa mọi màn hình (fit.js chọn bố cục: thanh ở trên hoặc cột sát bên canvas) ==== */
 .fit-on { gap: clamp(6px, 1.3vmin, 16px); }
 .fit-on.fit-col { flex-direction: column !important; }

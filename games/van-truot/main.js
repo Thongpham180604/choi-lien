@@ -1,5 +1,5 @@
 // Ván Trượt Lòng Chảo – lấy đà trong lòng chảo, bay khỏi thành ván làm flip, grab, lộn vòng; 6 công viên 30 mục tiêu, 5 ván, 2 người lần lượt.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE, TB_EDGE_R, TB_BOT, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { Net2P, lerp as nl, lerpAng } from './net2p.js';
 import { F, R, V, G, PX_M, L, COPING, surf, FLIPS, GRABS, spinN, spinPts, landOk, variety, BOARDS, PARKS, parkNeed, goalText } from './logic.js';
 
@@ -102,10 +102,11 @@ const IC = { l: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 8 8h-3a5 5 0 
 function buildTouch() {
   if (!Hub.isTouch) { touchEl.hidden = true; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * 0.2, 64, 92)), sb = 'calc(14px + var(--hub-sa-b,0px))';
+  const s = tbSize(ST.W, ST.H), sb = TB_BOT, sf = Math.round(s * 1.15), narrow = ST.W < 3 * s + sf + 36 + 60;
   const b = (k, lab, css) => '<div class="k-tb" data-k="' + k + '" style="--s:' + s + 'px;' + css + '">' + lab + '</div>';
-  touchEl.innerHTML = b('l', IC.l, 'left:calc(14px + var(--hub-sa-l,0px));bottom:' + sb) + b('r', IC.r, 'left:calc(' + (s + 26) + 'px + var(--hub-sa-l,0px));bottom:' + sb) +
-    b('grab', 'GRAB', 'right:calc(14px + var(--hub-sa-r,0px));bottom:' + sb + ';background:rgba(80,220,140,.32);font-size:.9rem') + b('flip', 'FLIP', 'right:calc(' + (s + 26) + 'px + var(--hub-sa-r,0px));bottom:' + sb + ';background:rgba(255,120,80,.35);font-size:.9rem');
+  // [w27] FLIP là nút chính: to nhất ở góc phải; GRAB bên trái nó
+  touchEl.innerHTML = b('l', IC.l, 'left:' + TB_EDGE + ';bottom:' + sb) + b('r', IC.r, 'left:calc(' + TB_EDGE + ' + ' + (s + 12) + 'px);bottom:' + sb) +
+    b('flip', 'FLIP', 'right:' + TB_EDGE_R + ';bottom:' + sb + ';--s:' + sf + 'px;background:rgba(255,120,80,.38);font-size:' + Math.round(sf * 0.21) + 'px') + b('grab', 'GRAB', (narrow ? 'right:calc(' + TB_EDGE_R + ' + ' + Math.round((sf - s) / 2) + 'px);bottom:calc(' + sb + ' + ' + (sf + 14) + 'px)' : 'right:calc(' + TB_EDGE_R + ' + ' + (sf + 12) + 'px);bottom:' + sb) + ';background:rgba(80,220,140,.36);font-size:' + Math.round(s * 0.2) + 'px');
 }
 function input() {
   const gp = pad(0);

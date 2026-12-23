@@ -1,5 +1,5 @@
 // Nhảy Cầu Tuyết – giữ để cúi người lao xuống, thả đúng mép bục để bật, giữ góc bay, tiếp đất kiểu telemark. Thi đấu 4 cầu, World Cup, luyện tập, 2 người.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE_R, TB_BOT, lerp, rand, TAU, fmt, seeded, makeStage, sprite, key, hit, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { net2p } from './net2p.js';
 import { GRAV, TABLE_A, HILLS, makeHill, hillAt, flyStep, launch, distPts, stylePts, roundD } from './logic.js';
 
@@ -74,8 +74,8 @@ function nextJump() {
 function buildTouch() {
   if (!Hub.isTouch) { touchEl.hidden = true; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * 0.22, 70, 100));
-  touchEl.innerHTML = '<div class="k-tb wide" data-k="land" style="--s:' + s + 'px;width:' + Math.round(s * 1.6) + 'px;right:calc(14px + var(--hub-sa-r,0px));bottom:calc(14px + var(--hub-sa-b,0px));background:rgba(80,200,255,.3);font-size:.95rem">TELEMARK</div>';
+  const s = Math.round(tbSize(ST.W, ST.H) * 1.1);
+  touchEl.innerHTML = '<div class="k-tb wide" data-k="land" style="--s:' + s + 'px;width:' + Math.round(s * 1.6) + 'px;right:' + TB_EDGE_R + ';bottom:' + TB_BOT + ';background:rgba(80,200,255,.34);font-size:' + Math.round(s * 0.17) + 'px">TELEMARK</div>';
 }
 // ---------- Cập nhật cú nhảy ----------
 function stepJump(j, dt, auto) {

@@ -9,10 +9,7 @@
 .perk .pi { font-size: 2.4rem; }
 .perk kbd { margin-top: 4px; padding: 1px 8px; border-radius: 6px; background: rgba(255,255,255,.12); font: inherit; font-weight: 800; }
 @keyframes perkIn { from { opacity: 0; transform: translateY(20px) scale(.9); } }
-.tp.coop { gap: 4px; padding-left: 6px; padding-right: 6px; }
+/* [w27] 2 người chung máy: mỗi người vẫn có cần + nút đủ to (≥ 64px trên điện thoại ngang) */
+.tp.coop { --tst: calc(clamp(108px, 28vmin, 150px) * var(--k)); --tsm: calc(clamp(70px, 18vmin, 96px) * var(--k)); gap: 4px; padding-left: max(6px, var(--hub-sa-l, 0px)); padding-right: max(6px, var(--hub-sa-r, 0px)); }
 .tp.coop .tp-c { gap: 6px; }
-.tp.coop .tp-stick { min-width: 104px; }
-.tp.coop .tp-base { width: 108px; height: 108px; margin: -54px 0 0 -54px; }
-.tp.coop .tp-knob { width: 50px; height: 50px; margin: -25px 0 0 -25px; }
-.tp.coop .tp-btn.sm { width: 54px; height: 54px; font-size: .72rem; }
-.play.tp-ov .tp.coop .tp-base { margin-top: 0; }
+.play.tp-ov .tp.coop { padding-left: max(14px, calc(8px + var(--hub-sa-l, 0px))); padding-right: max(14px, calc(8px + var(--hub-sa-r, 0px))); }

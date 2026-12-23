@@ -74,6 +74,11 @@ export function pollPads() {
 }
 export const pad = (i) => gpNow[i] || null;
 export const padHit = (i, k) => !!(gpNow[i] && gpNow[i][k] && !(gpPrev[i] && gpPrev[i][k]));
+// [w27] cỡ nút chạm theo chuẩn game di động: ~90px trên điện thoại ngang, ~120px trên iPad; two = 2 người chung máy (vẫn ≥ 72px)
+// --ctl-k (biến CSS trên <html>) để sau này chỉnh cỡ nút chung cho mọi game
+export function ctlK() { try { const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')); return v > 0.5 && v < 2 ? v : 1; } catch (e) { return 1; } }
+export function tbSize(W, H, two = false) { return Math.round(clamp(Math.min(W, H) * (two ? 0.19 : 0.23), two ? 72 : 84, two ? 108 : 122) * ctlK()); }
+export const TB_EDGE = 'max(22px, calc(12px + var(--hub-sa-l,0px)))', TB_EDGE_R = 'max(22px, calc(12px + var(--hub-sa-r,0px)))', TB_BOT = 'max(16px, calc(8px + var(--hub-sa-b,0px)))';
 // Nút chạm đa điểm: phần tử có data-k="tên" → held[tên] = true khi đang giữ; onTap(tên) khi chạm xuống
 export function touchKeys(root, onTap) {
   const held = {}, owners = new Map();

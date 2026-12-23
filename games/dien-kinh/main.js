@@ -1,5 +1,5 @@
 // Đại Hội Điền Kinh – 5 môn: 100 m, 110 m rào, nhảy xa, ném lao, nhảy cao. Bấm luân phiên để chạy, canh nút hành động. Đại hội 3 cấp, từng môn, 2 người.
-import { Hub, T, $, clamp, lerp, rand, TAU, fmt, seeded, makeStage, sprite, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
+import { Hub, T, $, clamp, tbSize, TB_EDGE, TB_EDGE_R, TB_BOT, lerp, rand, TAU, fmt, seeded, makeStage, sprite, pad, padHit, touchKeys, sfx, fx as makeFx, txt, pill, shade, store, difficulty, ach, esc, show, coinSvg, result, closeResult, run } from './kit.js';
 import { createOnline, rng, num } from './net2p.js';
 import { EVENTS, points, tierOf, longJump, javelin, highJump, tapSpeed, HURDLES, CHAMPS, aiMark } from './logic.js';
 
@@ -34,11 +34,11 @@ function rate(i) { const now = performance.now(), p = pl[i]; p.taps = p.taps.fil
 function buildTouch(humans) {
   if (!Hub.isTouch) { touchEl.hidden = true; return; }
   touchEl.hidden = false;
-  const s = Math.round(clamp(Math.min(ST.W, ST.H) * (humans === 2 ? 0.18 : 0.21), 62, 96)), sb = 'calc(14px + var(--hub-sa-b,0px))';
+  const s = tbSize(ST.W, ST.H, humans === 2), sb = humans === 2 ? 'calc(14px + var(--hub-sa-b,0px))' : TB_BOT;
   const b = (k, lab, css, cl = '') => '<div class="k-tb ' + cl + '" data-k="' + k + '" style="--s:' + s + 'px;' + css + '">' + lab + '</div>';
   const actL = T('NHẢY/NÉM', 'ACTION');
   let h = '';
-  if (humans === 1) h = b('L', 'L', 'left:calc(14px + var(--hub-sa-l,0px));bottom:' + sb + ';font-size:1.4rem') + b('R', 'R', 'left:calc(' + (s + 24) + 'px + var(--hub-sa-l,0px));bottom:' + sb + ';font-size:1.4rem') + b('A', actL, 'right:calc(14px + var(--hub-sa-r,0px));bottom:' + sb + ';--s:' + Math.round(s * 1.15) + 'px;background:rgba(255,200,60,.35);font-size:.75rem');
+  if (humans === 1) h = b('L', 'L', 'left:' + TB_EDGE + ';bottom:' + sb + ';font-size:' + Math.round(s * 0.3) + 'px') + b('R', 'R', 'left:calc(' + TB_EDGE + ' + ' + (s + 12) + 'px);bottom:' + sb + ';font-size:' + Math.round(s * 0.3) + 'px') + b('A', actL, 'right:' + TB_EDGE_R + ';bottom:' + sb + ';--s:' + Math.round(s * 1.18) + 'px;background:rgba(255,200,60,.35);font-size:' + Math.round(s * 0.16) + 'px');
   else if (ST.portrait) {
     const tp = 'calc(14px + var(--hub-sa-t,0px))';
     h = b('L', 'L', 'left:14px;bottom:' + sb) + b('R', 'R', 'left:' + (s + 22) + 'px;bottom:' + sb) + b('A', '▲', 'right:14px;bottom:' + sb + ';background:rgba(255,93,115,.4)');

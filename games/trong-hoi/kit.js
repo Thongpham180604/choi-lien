@@ -155,7 +155,8 @@ export function app(h) {
     const hot = !Hub.isTouch && hotAt(x, y, w, h2);
     const isP = pressed && pressed.id === id;
     const m = ctx.getTransform(), k = 1 / S.dpr;
-    nextBtns.push({ id, x: (m.a * x + m.c * y + m.e) * k, y: (m.b * x + m.d * y + m.f) * k, w: w * m.a * k, h: h2 * m.d * k, disabled: opts.disabled, pad: opts.pad ?? 7 });
+    const bw = w * m.a * k, bh = h2 * m.d * k; // [w27] trên cảm ứng: vùng chạm của nút nhỏ được nới ra ít nhất ~54px
+    nextBtns.push({ id, x: (m.a * x + m.c * y + m.e) * k, y: (m.b * x + m.d * y + m.f) * k, w: bw, h: bh, disabled: opts.disabled, pad: opts.pad ?? (Hub.isTouch ? Math.max(7, (54 - Math.min(bw, bh)) / 2) : 7) });
     ctx.save(); if (isP) { ctx.translate(x + w / 2, y + h2 / 2); ctx.scale(0.95, 0.95); ctx.translate(-x - w / 2, -y - h2 / 2); }
     draw(ctx, x, y, w, h2, { hot, pressed: isP, disabled: opts.disabled }); ctx.restore();
     if (clicked.has(id)) { clicked.delete(id); return !opts.disabled; }
@@ -208,7 +209,7 @@ export function app(h) {
     nextBtns = [];
     if (S.shake > 0 && !Hub.reducedMotion) ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
     h.render(ctx, S.W, S.H, dt);
-    btns = nextBtns;
+    btns = nextBtns; cv.__btns = btns; // (đo cỡ nút khi kiểm thử)
   }
   requestAnimationFrame(frame);
   return S;
