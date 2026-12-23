@@ -3,6 +3,7 @@ import { drawIcon } from './icons.js';
 import { ambThunder } from './audio.js';
 import { ragWanted, ragStart, ragStep, flinch, ragHand } from './rag.js';
 import { MAP, SKILL, WEAPON, ARMOR } from './data.js';
+import { visRar } from './gear.js';
 import * as PNT from './paint.js';
 const TURN_T = 0.13;
 const ZN = 1.8; // zoom danh nghĩa: phông nền được bố cục cho mức zoom này
@@ -52,6 +53,8 @@ function diamond(ctx, x, y, a, L, w) { const c = Math.cos(a), s = Math.sin(a); c
 // ---------- hệ nguyên tố: tra từ vũ khí / chiêu / màu chiêu ----------
 const EL_ID = { hoa: 'fire', bang: 'ice', loi: 'bolt', phong: 'wind', tho: 'earth', am: 'dark', quang: 'light', doc: 'venom', huyet: 'blood', thuy: 'water' };
 const EL_G = { fire: 'fire', ice: 'ice', bolt: 'bolt', wind: 'wind', earth: 'earth', dark: 'dark', ki: 'ki', venom: 'venom', blood: 'blood' };
+const WG0 = { blade: -0.5, saw: -0.5, cleaver: -0.45, saber: -0.6, pole: 0.5, bat: -0.2, pan: 0.2, whip: -0.3, fan: -0.2, chain: 0 }; // (đợt 29) đầu quầng sáng lưỡi, tính theo đoạn trong→mũi
+const RAR_C = ['#b9b2a4', '#86c47e', '#6ea9ea', '#b784ef', '#efb84e']; // màu độ hiếm (gear.js RARS)
 const EL_C = { fire: '#ff9a4a', ice: '#cff2ff', bolt: '#f6ee9a', wind: '#e0fff2', earth: '#d0b07a', dark: '#a67af0', light: '#fff2b8', venom: '#8af2a0', blood: '#ff5a72', water: '#8ad0ff' };
 function elOfSkill(s) { if (!s) return null; if (s.el) return EL_ID[s.el] || null; if (s.id === 'water' || s.c === '#5ab8ff') return 'water'; return EL_G[s.g] || null; }
 let COL_EL = null;
@@ -249,7 +252,7 @@ export class Scene {
         const A0 = b && e.by != null ? b.f.find((f) => f.id === e.by) : null, thr = !!(A0 && A0.mv && A0.mv.id === 'throw'); // quật ngã: thân đập đất ('slam' lo phần lớn), không vệt chém vũ khí
         this._mat = matOf(tf); if (thr) this.fx.push({ t: 'impact', x: e.x, y: e.y, life: 0.1, l0: 0.1, s: 0.9, a: (R() - 0.5) * 0.4, c: '#ffe6c8', blunt: 1 }); else if (e.leg) this.legImpact(e, b); else { this._skHit = !!e.sk; this._dmg = e.dmg || 0; this.impact(e.x, e.y, e.dir || 1, e.big, W, el, e.c, e.team); this._skHit = false; this._dmg = 0; } this.hitExtra(e, b); this.wxHit(e.x, e.y, e.dir || 1, pw, tf);
         // thông thạo 3★+: tia lửa mang màu vệt chém của người chơi
-        if (b && e.by != null && e.w && !e.sk && !e.leg && !thr) { const A = b.f.find((f) => f.id === e.by), cs = A && A.look && A.look.cos; if (cs && cs.spark) this.cosSpark(e.x, e.y, e.dir || 1, e.big, cs); }
+        if (b && e.by != null && e.w && !e.sk && !e.leg && !thr) { const A = b.f.find((f) => f.id === e.by), cs = A && A.look && A.look.cos; if (cs && cs.spark) this.cosSpark(e.x, e.y, e.dir || 1, e.big, cs); else { const gv = A && this.vis.get(A.id), g = gv && gv.gv; if (g && g.wr >= 3) this.rarHit(e, g); } }
         this.addNum(e, tf, crit);
         // ánh sáng trúng đòn: chớp sáng/nhạt màu rất ngắn, mạnh theo lực đánh (không phải khối trắng)
         const vv = this.vis.get(e.f); if (vv) { vv.fl0 = vv.flash = e.big || hv ? 0.1 : 0.065; vv.flK = Math.min(1, 0.3 + pw * 0.18);
@@ -449,7 +452,9 @@ export class Scene {
   toWorld(sx, sy) { const v = this.view; return v ? [(sx - v.cx) / v.z + v.x, (sy - v.gy) / v.z + v.y] : [0, 0]; }
   // ---------- vẽ toàn cảnh ----------
   draw(ctx, b, vw, vh, dt, opt) {
-    this.time += dt; this._dt = dt; vfxFrame(this.time); vfxPump(this.koT > 0 ? 1 : 2.5); this._vw = vw; this._vh = vh; const T = this.time, c = this.cam, m = this.map || MAP.temple;
+    this.time += dt; this._dt = dt; vfxFrame(this.time);
+    // (đợt 29) bậc "siêu" bên trong bậc hiệu ứng: chi tiết thêm (quầng sau thân, vệt sáng lưỡi dày hơn) chỉ bật khi khung hình dư sức (≥ ~52 fps đều); tụt → tắt ngay, chờ 8 s mới bật lại
+    { const e = this._fe = (this._fe || 1 / 60) + (Math.min(0.1, dt) - (this._fe || 1 / 60)) * 0.08; if (e > 1 / 50) this._ulT = this.time + 8; this.ultra = !!this.quality && e < 1 / 52 && this.time > (this._ulT || 0); } vfxPump(this.koT > 0 ? 1 : 2.5); this._vw = vw; this._vh = vh; const T = this.time, c = this.cam, m = this.map || MAP.temple;
     // rung: nhiễu mượt (tổng sin lệch pha) thay vì giật ngẫu nhiên từng khung + cú giật có hướng tắt dần
     const sh = this.shake > 0.2 ? Math.min(10, this.shake) : 0; this.shake *= Math.pow(0.0008, dt); const kd = Math.pow(0.0004, dt); this.kx *= kd; this.ky *= kd;
     // kiềm chế rung: biên độ theo cỡ màn (điện thoại 390 px không rung bằng điểm ảnh của màn 720 px), trần 10
@@ -731,6 +736,7 @@ export class Scene {
     const x = WX(f.rx != null ? f.rx : f.x), y = WY(f.ry != null ? f.ry : f.y), s = f.sc * z * (f.fx.titan ? 1.12 : 1);
     // hào quang
     if (f.fx.aura || f.fx.gold || f.fx.titan || f.fx.rage) this.drawAura(ctx, f, x, y, s);
+    if (!f.beast && !f.dead) this.gearAura(ctx, f, v, x, y, s);
     // vệt chém
     if (v.trail.length > 2 && !f.beast) this.drawTrail(ctx, v, WX, WY, f);
     // quay người: lật dần qua ~0.13 s thay vì lật tức thì
@@ -761,6 +767,7 @@ export class Scene {
       v.trail.push([f.x + (tip[0] * sx) * k + ox, f.y + hy + tip[1] * s * k, f.x + (tip[2] * sx) * k + ox, f.y + hy + tip[3] * s * k, v.trL || 0.11]); if (v.trail.length > (cos ? 18 : 14)) v.trail.shift(); }
     // thông thạo vũ khí (chỉ người chơi): lưỡi toả sáng (ảnh vẽ sẵn) + hạt sáng quanh vũ khí
     if (cos && tip && !f.dead && f.w.kind !== 'gun' && (cos.glow || cos.aura)) this.cosBlade(ctx, f, v, cos, tip, x + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face, y - (v.hop || 0) * s, fx * s, s, z, dt);
+    if (tip && !f.dead && f.w.kind !== 'gun') this.gearFx(ctx, f, v, tip, x + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face, y - (v.hop || 0) * s, fx * s, s, z, dt);
     for (const t of v.trail) t[4] -= dt; while (v.trail.length && v.trail[0][4] <= 0) v.trail.shift();
     // trạng thái
     if (f.fx.shield) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22 + Math.sin(this.time * 6) * 0.06; const rw = 44 * s, rh = f.hh * 0.6 * s; ctx.drawImage(ringS('#bfe8d8'), x - rw, y - f.hh * 0.55 * s - rh, rw * 2, rh * 2); ctx.restore(); }
@@ -804,7 +811,7 @@ export class Scene {
     const t = v.trail, n = t.length, W = f.w, d = W.draw || {}; if (n < 2) return;
     const heavy = W.g === 'heavy' || W.wt >= 0.85, el = W.el ? EL_ID[W.el] : null, mode = v.trM || 0, L0 = v.trL || 0.11;
     // màu vệt thông thạo (người chơi): c1 lõi sáng ở đầu vệt → c2 ở đuôi; trạng thái nộ/kim thân vẫn được ưu tiên
-    const cos = !f.fx.gold && !f.fx.rage && f.look && f.look.cos, CP = cos ? cosPal(cos.c1, cos.c2) : null;
+    const gv = v.gv, cos = !f.fx.gold && !f.fx.rage && ((f.look && f.look.cos) || (gv && gv.wr >= 3 && !gv.el ? (gv.tc || (gv.tc = { c1: '#fff8ea', c2: gv.rc, len: 1.15 })) : null)), CP = cos ? cosPal(cos.c1, cos.c2) : null;
     const c = cos ? cos.c2 : d.t === 'saber' ? d.c : f.fx.gold ? '#ffd34e' : f.fx.rage ? '#ff6a5a' : el ? EL_C[el] : d.glow || (heavy ? '#d8d0c4' : '#dde6f4'), edgeC = cos ? cos.c1 : '#ffffff';
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     if (mode === 1) { // đâm: một vệt thẳng thon dần từ điểm bắt đầu tới mũi, không vẽ cung
@@ -853,6 +860,54 @@ export class Scene {
       const r = Math.max(6, 12 * s) * (0.85 + 0.15 * pul); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 * pul; ctx.drawImage(glowS(cos.c1), tx - r, ty - r, r * 2, r * 2); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
     if (cos.aura && this.quality && R() < dt * (atk ? 26 : 12)) { const u = 0.25 + R() * 0.8, sx0 = bx + dx * u + (R() - 0.5) * 10 * s, sy0 = by + dy * u + (R() - 0.5) * 10 * s, sh = this.view;
       const wx = (sx0 - sh.cx) / sh.z + sh.x, wy = (sy0 - sh.gy) / sh.z + sh.y; this.sp('mote', wx, wy, (R() - 0.5) * 40, -30 - R() * 50, 0.5 + R() * 0.5, R() < 0.55 ? cos.c2 : cos.c1, 1.2 + R() * 1.1, -20); }
+  }
+  // (đợt 29) độ hiếm + hệ của vũ khí / giáp → hào quang (tính một lần mỗi khi đổi vũ khí/giáp; dữ liệu: look.wr/look.ar, kho đồ của người chơi, trùm/cấp đối thủ)
+  gvis(f, v) { const W = f.w, gs = f.gear || [], n = gs.length; let g = v.gv; if (g && g.w === W.id && g.n === n) return g;
+    const L = f.look || {}; let wr = L.wr, ar = L.ar;
+    if (wr == null && f.ctrl === 'human' && f.team === 0) { const r = visRar(W.id, gs); if (r) { wr = r.wr; ar = r.ar; } }
+    if (wr == null && f.ctrl !== 'human') { const lv = f.lv || 0; wr = f.boss ? 4 : lv >= 9 ? 3 : lv >= 6 ? 2 : 0; ar = f.boss ? 3 : lv >= 10 ? 3 : 0; }
+    const el = W.el ? EL_ID[W.el] : null; wr = wr | 0; ar = ar | 0;
+    return (v.gv = { w: W.id, n, wr, ar, el, ec: el ? EL_C[el] : null, rc: RAR_C[wr], ac: RAR_C[ar], sd: Math.random() * 9 }); }
+  // trúng đòn bằng vũ khí Sử thi/Huyền thoại: tia lửa màu độ hiếm + vòng sóng mảnh + chớp sáng (ảnh vẽ sẵn)
+  rarHit(e, g) { const R = Math.random, d = e.dir || 1, n = (this.quality ? 6 : 3) + (g.wr >= 4 ? 3 : 0);
+    for (let i = 0; i < n; i++) { const a = (d > 0 ? 0 : Math.PI) + (R() - 0.5) * 1.6, v = 300 + R() * 520; this.sp('spark', e.x, e.y, Math.cos(a) * v, Math.sin(a) * v - 80, 0.16 + R() * 0.18, R() < 0.5 ? g.rc : '#fff6e0', 1, 700); }
+    if (this.quality) this.fx.push({ t: 'ring', x: e.x, y: e.y, life: 0.22, l0: 0.22, r: g.wr >= 4 ? 70 : 52, c: g.rc }); }
+  // giáp hiếm (Sử thi/Huyền thoại): quầng sáng màu độ hiếm sát mặt đất dưới chân + vầng mờ sau lưng; Huyền thoại: hạt phù văn bốc lên chậm
+  gearAura(ctx, f, v, x, y, s) { const g = this.gvis(f, v); if (g.ar < 3 || !this.quality) return;
+    const T = this.time, h = (f.hh || 150) * s, pul = 0.75 + 0.25 * Math.sin(T * 1.9 + g.sd), c = g.ac, leg = g.ar >= 4;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (leg ? 0.3 : 0.22) * pul; ctx.drawImage(bloomS(c), x - h * 0.42, y - h * 0.06, h * 0.84, h * 0.12);
+    if (this.ultra) { ctx.globalAlpha = (leg ? 0.075 : 0.05) * pul; ctx.drawImage(bloomS(c), x - h * 0.36, y - h * 1.02, h * 0.72, h * 1.04); }
+    ctx.restore();
+    if (Math.random() < this._dt * (leg ? 7 : 3)) { const R = Math.random; this.sp('mote', f.x + (R() - 0.5) * 50 * f.sc, f.y - R() * 30, (R() - 0.5) * 16, -40 - R() * 40, 0.9 + R() * 0.6, R() < 0.6 ? c : '#fff6e0', 1.1 + R(), -12); } }
+  // vũ khí: lưỡi phủ quầng theo hệ (lửa/băng/lôi…) hoặc theo độ hiếm (Sử thi tím, Huyền thoại vàng), vệt loé sáng chạy dọc lưỡi (Hiếm trở lên),
+  // hạt của hệ bay ra từ lưỡi, hồ quang nhỏ (lôi), sao lấp lánh ở mũi (Huyền thoại). Ảnh vẽ sẵn + drawImage, không gradient/shadowBlur mỗi khung.
+  gearFx(ctx, f, v, tip, X0, Y0, sx, s, z, dt) {
+    const g = this.gvis(f, v), wr = g.wr, el = g.el; if (wr < 2 && !el) return;
+    const tx = X0 + tip[0] * sx, ty = Y0 + tip[1] * s, bx = X0 + tip[2] * sx, by = Y0 + tip[3] * s, dx = tx - bx, dy = ty - by, L = Math.hypot(dx, dy); if (L < 4) return;
+    const T = this.time, R = Math.random, atk = f.st === 'atk' ? 1 : 0, pul = 0.8 + 0.2 * Math.sin(T * 2.6 + g.sd), a = Math.atan2(dy, dx), q = this.quality;
+    // điểm trong (tip[2..3]) nằm ở ~35% lưỡi kiếm / giữa cán giáo: lưỡi kiếm sáng tới sát chắn tay, vũ khí cán chỉ sáng phần đầu
+    const t0 = WG0[(f.w.draw || {}).t] ?? 0, gl = 1.08 - t0;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const gc = el ? g.ec : wr >= 3 ? g.rc : null;
+    if (gc) { const th = Math.max(8, 15 * s) * (wr >= 4 || el ? 1.2 : 1); ctx.translate(bx, by); ctx.rotate(a); // lớp nhuộm thường (đọc được cả trên nền sáng, nơi cộng sáng gần như không thấy) + lớp cộng sáng + chỉ sáng dọc sống lưỡi
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(0.5, (0.2 + Math.max(0, wr - 3) * 0.08 + atk * 0.1) * pul); ctx.drawImage(bladeGlowS(gc), L * t0, -th * 0.75, L * gl, th * 1.5);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(0.8, ((el ? 0.32 : 0.3) + Math.max(0, wr - 3) * 0.14 + atk * 0.14) * pul); ctx.drawImage(bladeGlowS(gc), L * t0, -th / 2, L * gl, th);
+      if (this.ultra || wr >= 4) { ctx.globalAlpha = 0.4 * pul; ctx.strokeStyle = gc; ctx.lineWidth = Math.max(0.8, 1.1 * s); ctx.beginPath(); ctx.moveTo(L * Math.max(t0, -0.45), 0); ctx.lineTo(L * 0.98, 0); ctx.stroke(); }
+      if (wr >= 3 && el) { ctx.globalAlpha = 0.18 * pul; ctx.drawImage(bladeGlowS(g.rc), L * t0, -th * 0.9, L * gl, th * 1.8); }
+      ctx.rotate(-a); ctx.translate(-bx, -by); }
+    // loé sáng chạy dọc lưỡi (chu kỳ ~2.6 s; khi vung thì chạy nhanh hơn)
+    if (wr >= 2) { const per = atk ? 0.9 : 2.6, ph = ((T + g.sd) / per) % 1, w0 = 0.32;
+      if (ph < w0) { const u = ph / w0, k = Math.sin(u * Math.PI), px = bx + dx * (t0 + u * (1.02 - t0)), py = by + dy * (t0 + u * (1.02 - t0)), r = Math.max(5, 10 * s) * (0.6 + 0.6 * k) * (wr >= 4 ? 1.3 : 1);
+        ctx.globalAlpha = 0.85 * k; ctx.drawImage(starS('#fffaf0'), px - r, py - r, r * 2, r * 2); ctx.globalAlpha = 0.35 * k; ctx.drawImage(glowS(g.rc), px - r * 1.2, py - r * 1.2, r * 2.4, r * 2.4); } }
+    if (wr >= 4) { const r = Math.max(5, 9 * s) * (0.8 + 0.3 * Math.sin(T * 5.3 + g.sd)); ctx.globalAlpha = 0.55 * pul; ctx.drawImage(glowS(g.rc), tx - r, ty - r, r * 2, r * 2); ctx.globalAlpha = 0.6; rimg(ctx, starS('#fff2c8'), tx, ty, T * 0.8, r * 1.5, r * 1.5, 0.5, 0.5); }
+    // hồ quang nhỏ bò dọc lưỡi (hệ lôi)
+    if (el === 'bolt' && q && (((T * 14) | 0) + (g.sd * 7 | 0)) % 3 === 0) { const rr = srandF(((T * 14) | 0) * 7 + 3), u0 = rr() * 0.6, u1 = u0 + 0.25 + rr() * 0.2, o = (rr() - 0.5) * 10 * s, nx = -dy / L, ny = dx / L;
+      boltDraw(ctx, rr, bx + dx * u0 + nx * o, by + dy * u0 + ny * o, bx + dx * u1 - nx * o, by + dy * u1 - ny * o, Math.max(0.7, 1 * z), g.ec, 0.8, 3); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    if (!q) return; const sh = this.view; if (!sh) return;
+    // hạt của hệ / hạt sáng độ hiếm sinh ra trên lưỡi (toạ độ thế giới)
+    if (el && R() < dt * (atk ? 40 : 18)) { const u = Math.max(0, t0) + R() * (1.02 - Math.max(0, t0)), px = bx + dx * u, py = by + dy * u; this.trailEl({ x: (px - sh.cx) / sh.z + sh.x, y: (py - sh.gy) / sh.z + sh.y, r: 7, vx: 0, vy: 0 }, el, g.ec); }
+    if (wr >= 4 && R() < dt * (atk ? 20 : 8)) { const u = 0.2 + R() * 0.85, px = bx + dx * u + (R() - 0.5) * 8 * s, py = by + dy * u + (R() - 0.5) * 8 * s; this.sp('mote', (px - sh.cx) / sh.z + sh.x, (py - sh.gy) / sh.z + sh.y, (R() - 0.5) * 30, -25 - R() * 40, 0.5 + R() * 0.5, R() < 0.6 ? g.rc : '#fff6dc', 1.1 + R(), -20); }
   }
   // vệt hạt theo hệ phía sau đạn chiêu
   trailEl(p, el, c) { const R = Math.random; if (R() > this._dt * 32) return; const rr = p.r || 12, x = p.x + (R() - 0.5) * rr, y = p.y + (R() - 0.5) * rr, vx = -(p.vx || 0) * 0.08, vy = -(p.vy || 0) * 0.08;
