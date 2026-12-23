@@ -322,6 +322,6 @@ if (Hub.race && Hub.race.adapt) Hub.race.adapt({
   load: ({ mode: md }) => start({ map: parseInt(String(md || 'm0').slice(1), 10) || 0, diff: String(md).endsWith('h') ? 2 : 1, endless: false }),
   start: () => { if (g) callWave(); }, score: () => (g ? g.score() : null)
 });
-applyLayout(); menu.show();
+R.reduced = !!Hub.reducedMotion; applyLayout(); menu.show();
 Hub.loop(update, render, 60).start();
 window.__t = { get g() { return g; }, get save() { return save; }, start, toMenu, tap, callWave, select, arm, R, F, ui, setSpeed: (v) => { speed = v; }, get lay() { return lay; }, menu, persist };

@@ -113,7 +113,7 @@ button:disabled { cursor: default; }
 .mc .ft { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-weight: 800; font-size: calc(13px * var(--k)); background: linear-gradient(180deg, #3a2e66, #2a2248); flex-wrap: wrap; }
 .mc .st { color: #f2c14e; font-size: calc(18px * var(--k)); letter-spacing: 1px; }
 .mc .st i { font-style: normal; color: rgba(255, 255, 255, .25); }
-.mc.lock { filter: grayscale(.85) brightness(.6); }
+.mc.lock { filter: grayscale(.55) brightness(.72); }
 .mc.lock::after { content: "🔒"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; }
 .badge { padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .12); font-size: calc(12px * var(--k)); }
 .badge.on { background: #f2c14e; color: #3a2206; }
