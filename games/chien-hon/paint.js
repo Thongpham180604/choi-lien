@@ -495,6 +495,14 @@ const JLD = new Float32Array(N);
 // lộn người trên không chỉ khi thật sự nhảy qua đầu đối thủ đang đứng sát phía trước, và chỉ với vũ khí nhẹ (búa/đại kiếm/cán dài/súng: nhảy thẳng, không lộn)
 function flipOk(f) { const s = styleOf(f), w = f.w; if (w.kind === 'gun' || w.g === 'heavy' || w.g === 'pole' || s === 'great' || s === 'shield') return false;
   for (const g of REG.values()) if (g !== f && g.team !== f.team && !g.dead && g.ground && (g.x - f.x) * f.face > 0 && Math.abs(g.x - f.x) < 200) return true; return false; }
+// nhảy kép = lộn nhào thật (đợt 30): ôm gối gọn → xoay trọn 360° quanh trọng tâm (nhanh nhất khi co người, chậm lại khi mở người) → duỗi chân đón đất.
+// Lộn trước mặc định; đang lùi (vận tốc ngược hướng nhìn) thì lộn ngửa ra sau. Thời lượng theo thời gian rơi còn lại để mở người xong trước khi chạm đất.
+const FLIPT = Float32Array.from([34, 18, 72, 34, 58, 26, 128, -4, 112, -16, 0, 100, 0]); // ôm gối: đùi sát ngực, tay ôm cẳng chân, đầu cúi
+function flipStart(f, v) { if (f.beast || f.fly) return; const g = 2760, h = Math.max(0, (v.gy != null ? v.gy : 0) - f.y), vy = f.vy || 0, tl = (-vy + Math.sqrt(vy * vy + 2 * g * h)) / g;
+  v.sm = (f.vx || 0) * f.face < -60 ? -1 : 1; v.smT = 0; v.smD = Math.max(0.34, Math.min(0.56, tl * 0.74)) * (f.w.g === 'heavy' ? 1.08 : 1); v.smL = 0; }
+// đường xoay: mở người lúc bật (chậm) → co gối (nhanh nhất, bảo toàn mô-men) → mở người (chậm lại)
+const flipAng = (u) => { const x = clamp01((u - 0.04) / 0.86); return 360 * x * x * x * (x * (x * 6 - 15) + 10); };
+function flipEnd(v, ground) { v.sm = 0; const p = v.p; if (p) { p[12] = ground ? 0 : wrapA(p[12]); if (v.pv) v.pv[12] = 0; } }
 function airPose(f, v, out, dt) {
   const g = guardPose(f), sc = f.sc || 1, s = styleOf(f), heavy = f.w.g === 'heavy' || s === 'great', h = v.gy != null ? Math.max(0, (v.gy - f.y) / sc) : 99;
   const apex = 1 - Math.min(1, Math.abs(f.vy) / 420);
@@ -506,6 +514,8 @@ function airPose(f, v, out, dt) {
   // rơi gần đất: duỗi hai chân xuống đón, gối hơi chùng sẵn để hấp lực; thân hơi đổ tới
   if (f.vy > 120 && h < 70) { const q = ease(clamp01((70 - h) / 60)); out[6] += (16 - out[6]) * q; out[7] += (-4 - out[7]) * q; out[8] += (-18 - out[8]) * q; out[9] += (-30 - out[9]) * q; out[0] += (10 - out[0]) * q * 0.6; k = 30; }
   // nhảy kép: cuộn gối gọn lấy đà lần hai rồi mở người
+  if (v.sm) { const u = clamp01(v.smT / v.smD), tk = u < 0.2 ? easeOut(u / 0.2) : u < 0.64 ? 1 : 1 - ease((u - 0.64) / 0.32), w = out[11];
+    lerpA(out, out, FLIPT, tk); out[11] = w + wrapA(FLIPT[11] - w) * tk * 0.35; out[12] = v.p[12]; return 60; }
   if (v.djT != null && v.djT < 0.34) { const u = v.djT / 0.34, e = Math.sin(Math.PI * Math.min(1, u * 1.15)); lerpA(out, out, POSE.tuck, e * 0.9); out[0] += 10 * e; out[1] += 6 * e; k = 40; }
   // nhảy vượt qua đầu (đà chạy mạnh): ôm gối lộn một vòng trên không, mở người trước khi chạm đất
   if (v.jo) { v.joP = Math.max(v.joP, clamp01((f.vy + v.joV) / (2 * v.joV))); const u = clamp01((v.joP - 0.06) / 0.74), tk = Math.sin(Math.PI * Math.min(1, u * 1.05));
@@ -688,7 +698,7 @@ export function targetPose(f, v, dt) {
     v.jT = st === 'air' && f.vy < -300 && v.gy != null ? 0 : null; v.jJ = f.jumps || 0; v.fallV = 0; }
   if (!airNow || st !== 'air') v.jo = 0; v.inAir = airNow;
   if (!airNow) { v.gy = f.y; v.gx = f.x; v.jT = null; } else { if (v.jT != null) v.jT += dt; if (f.vy > (v.fallV || 0)) v.fallV = f.vy;
-    if ((f.jumps || 0) > (v.jJ || 0)) { v.jJ = f.jumps; v.djT = 0; v.jT = null; } if (v.djT != null) v.djT += dt; }
+    if ((f.jumps || 0) > (v.jJ || 0)) { v.jJ = f.jumps; v.djT = 0; v.jT = null; flipStart(f, v); } if (v.djT != null) v.djT += dt; }
   // thắng hiệp: đồng hồ ăn mừng chạy cả khi đang thu đòn cuối (vào thế ngay khi đứng yên, không chờ thêm)
   if (!f.dead && wonRound(f, performance.now())) v.winT = (v.winT || 0) + (st === 'idle' ? dt : dt * 0.6); else v.winT = 0;
   // ngoài trận (NPC thong thả, không có đối thủ trong ~700 đv – lõi trận ghi f.foeD): thả lỏng – đi bộ tự nhiên thay cho bước thủ
@@ -809,6 +819,7 @@ function applyHitImpulse(v, pv) { const s = 0.45 + (v.hS || 0) * 0.9, b = v.hB =
   pv[10] += 50 * s; pv[11] += 260 * s * (v.seed % 2 > 1 ? 1 : -1); pv[6] -= 40 * s * b; pv[8] -= 30 * s * b; }
 export function stepPose(f, v, dt) {
   roster(f, performance.now()); if (!f.beast) { if (REG.size > 64) REG.clear(); REG.set(f.id, f); }
+  if (v.sm && (f.ground || f.dead || f.fly || f.st === 'hit' || f.st === 'down' || f.st === 'dodge')) flipEnd(v, f.ground || f.st === 'dodge');
   const k0 = targetPose(f, v, dt), p = v.p, t = v.tgt;
   // vào trạng thái mới: tốc độ bám tăng dần trong ~60 ms (không giật tư thế ở khung đầu); trúng đòn thì bật ngay
   if (f.st !== v.rs) { v.rs = f.st; v.rsT = 0; } else v.rsT = (v.rsT || 0) + dt;
@@ -820,9 +831,9 @@ export function stepPose(f, v, dt) {
   if (v.lungeI) v.lunge = v.lungeT; // đi vào sàn: vị trí vẽ bám đúng quãng đi (bước chân không trượt)
   if (v.duckT > 0) v.duckT -= dt; if (v.fnT > 0) v.fnT -= dt; if (v.trnT > 0) v.trnT -= dt; if (v.bkR > 0) v.bkR -= dt; if (v.bk > 0) v.bk -= dt; if (v.parT > 0) v.parT -= dt; if (v.wallS > 0) v.wallS -= dt;
   // quay mặt giữa không trung khi đang lộn: đổi dấu góc lộn để chiều xoay ngoài màn hình liền mạch
-  if (v.face0 != null && v.face0 !== f.face) { if (p[12]) p[12] = -p[12]; if (f.ground && !f.dead && (f.st === 'idle' || f.st === 'run' || f.st === 'block')) v.trnT = 0.2; } v.face0 = f.face;
+  if (v.face0 != null && v.face0 !== f.face) { if (p[12]) p[12] = -p[12]; if (v.sm) v.sm = -v.sm; if (f.ground && !f.dead && (f.st === 'idle' || f.st === 'run' || f.st === 'block')) v.trnT = 0.2; } v.face0 = f.face;
   // tiếp đất: gối khuỵu hấp lực theo tốc độ rơi và sức nặng vũ khí – nén nhanh (~50 ms) rồi đứng lên chậm; thân đổ tới, tay hạ, đầu gục theo quán tính
-  const air = !f.ground && !f.fly; if (v.wasAir && !air && !f.dead && f.st !== 'down') { const a = clamp01(((v.fallV || 600) - 250) / 900) * (1 + (f.w.wt || 0) * 0.35); v.landA = Math.min(1.3, 0.25 + a); v.land0 = v.land = 0.16 + 0.16 * Math.min(1, a); } v.wasAir = air;
+  const air = !f.ground && !f.fly; if (v.wasAir && !air && !f.dead && f.st !== 'down') { const a = clamp01(((v.fallV || 600) - 250) / 900) * (1 + (f.w.wt || 0) * 0.35); v.landA = Math.min(1.3, 0.25 + a); if (v.smL) { v.landA = Math.max(v.landA, 0.8); v.smL = 0; } v.land0 = v.land = 0.16 + 0.16 * Math.min(1, a) + (v.landA >= 0.8 ? 0.04 : 0); } v.wasAir = air;
   if (v.land > 0) { v.land -= dt; const u = 1 - Math.max(0, v.land) / v.land0, pr = u < 0.2 ? easeOut(u / 0.2) : 1 - ease((u - 0.2) / 0.8), d = pr * 26 * v.landA;
     t[6] += d; t[7] -= d * 1.35; t[8] += d * 0.9; t[9] -= d * 1.25; t[0] += d * 0.55; t[1] += d * 0.4; t[2] -= d * 0.5; t[4] -= d * 0.6; t[11] -= d * 0.3; }
   // góc vũ khí: luôn đuổi theo đích bằng đường ngắn nhất (đường vung dài của đòn đã nằm sẵn trong đích từng khung)
@@ -846,6 +857,8 @@ export function stepPose(f, v, dt) {
   if (v.cRel && f.st === 'cast') for (let i = 0; i < N; i++) { p[i] += (t[i] - p[i]) * 0.7; const tv = (i === 11 || (i >= 2 && i <= 5) ? wrapA(t[i] - tp[i]) : t[i] - tp[i]) / Math.max(dt, 1e-3); pv[i] = Math.max(-2400, Math.min(2400, tv)) * 0.6; }
   if (f.st === 'atk' && f.mv && f.t >= (v.ts != null ? v.ts : f.mv.a0) - 0.01 && f.t <= f.mv.a1 + 0.03) for (let i = 0; i < N; i++) { p[i] += (t[i] - p[i]) * 0.85; const tv = (i === 11 || (i >= 2 && i <= 5) ? wrapA(t[i] - tp[i]) : t[i] - tp[i]) / Math.max(dt, 1e-3); pv[i] = Math.max(-2400, Math.min(2400, tv)) * 0.8; }
   for (let i = 0; i < N; i++) { const lim = i === 11 ? 3000 : 1800; if (pv[i] > lim) pv[i] = lim; else if (pv[i] < -lim) pv[i] = -lim; }
+  // lộn nhào: góc xoay theo thời gian (không qua lò xo – đúng 360° rồi về 0 liền mạch); đang ra đòn trên không thì lộn nốt nhanh hơn
+  if (v.sm) { v.smT += dt * (f.st === 'air' ? 1 : 2.4); const u = v.smT / v.smD; if (u >= 1) { v.sm = 0; v.smL = 1; p[12] = t[12] = 0; } else { p[12] = t[12] = v.sm * flipAng(u); } pv[12] = 0; }
   tp.set(t);
   applyPlant(f, v, dt);
   secondary(f, v, dt);
@@ -1113,10 +1126,16 @@ function scarfStep(v, f, ax, ay, time, dux, duy, bw) {
   let mx = (wx - S.wx) * fc / sc, my = (wy - S.wy) / sc; S.wx = wx; S.wy = wy;
   if (S.fc !== fc) { S.fc = fc; mx = 0; } // quay người: khăn giữ phía sau lưng (toạ độ cục bộ đã lật theo thân) – không quét xuyên ngực
   if (Math.abs(mx) > 60 || Math.abs(my) > 60) { mx = 0; my = 0; } // dịch chuyển tức thời (dịch chỗ, hồi sinh) → bỏ qua
+  // thân đang xoay cả người (lộn nhào, bị hất xoay): khăn giữ hướng trong thế giới → quay ngược điểm khăn quanh điểm buộc, trọng lực/đà đổi sang hệ thân
+  const rr = v.sm ? ((v.dp || v.p)[12] || 0) : 0, rd = wrapA(rr - (S.r || 0)); S.r = rr; let gx = 0, gy = 1;
+  if (rr) { const a = -rr * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a); gx = -sn; gy = c; const t0 = mx; mx = c * t0 - sn * my; my = sn * t0 + c * my;
+    if (Math.abs(rd) > 0.01 && Math.abs(rd) < 90) { const b = -rd * Math.PI / 180, cb = Math.cos(b), sb = Math.sin(b); for (let i = 1; i < n; i++) { const k = i * 2;
+      let dx = S.p[k] - ax, dy = S.p[k + 1] - ay; S.p[k] = ax + cb * dx - sb * dy; S.p[k + 1] = ay + sb * dx + cb * dy;
+      dx = S.q[k] - ax; dy = S.q[k + 1] - ay; S.q[k] = ax + cb * dx - sb * dy; S.q[k + 1] = ay + sb * dx + cb * dy; } } }
   const g = 980 * dt * dt, br = Math.sin(time * 1.7 + (v.seed || 0)) * 0.5 + 0.5, wind = (-30 - br * 40) * dt * dt;
   for (let i = 1; i < n; i++) { const k = i * 2, x = S.p[k] - mx, y = S.p[k + 1] - my, qx = S.q[k] - mx, qy = S.q[k + 1] - my;
     const vx = Math.max(-9, Math.min(9, (x - qx) * 0.965)), vy = Math.max(-9, Math.min(9, (y - qy) * 0.965)); S.q[k] = x; S.q[k + 1] = y;
-    S.p[k] = x + vx + wind * (0.6 + i / n) + Math.sin(time * 6.3 + i * 1.1) * 18 * dt * dt * (i / n); S.p[k + 1] = y + vy + g; }
+    S.p[k] = x + vx + wind * (0.6 + i / n) + Math.sin(time * 6.3 + i * 1.1) * 18 * dt * dt * (i / n); S.p[k + 1] = y + vy + g * gy; if (gx) S.p[k] += g * gx; }
   S.p[0] = ax; S.p[1] = ay;
   for (let i = 2; i < n; i++) { const a = (i - 1) * 2, z = (i - 2) * 2, b = i * 2; S.p[b] += (S.p[a] * 2 - S.p[z] - S.p[b]) * 0.1; S.p[b + 1] += (S.p[a + 1] * 2 - S.p[z + 1] - S.p[b + 1]) * 0.1; } // độ cứng uốn nhẹ: vải dày không gập ngược
   for (let it = 0; it < 2; it++) for (let i = 1; i < n; i++) { const a = (i - 1) * 2, b = i * 2; let dx = S.p[b] - S.p[a], dy = S.p[b + 1] - S.p[a + 1]; const d = Math.hypot(dx, dy) || 0.01; S.p[b] = S.p[a] + dx / d * Lk; S.p[b + 1] = S.p[a + 1] + dy / d * Lk;
@@ -1124,14 +1143,19 @@ function scarfStep(v, f, ax, ay, time, dux, duy, bw) {
     const lx = S.p[b] - ax, ly = S.p[b + 1] - ay, wx = -2.5 - Math.max(0, Math.min(1, (ly + 4) / 10)) * 7.5 * bw + dux * ly * 0.5; if (ly < -3) S.p[b + 1] = ay - 3; if (ly > -6 && ly < 46 && lx > wx) S.p[b] = ax + wx; }
   return S;
 }
-let CSW = 0, CSL = 0;
+let CSW = 0, CSL = 0, CRA = 0, CRC = 1, CRS = 0, CRX = 0, CRY = 0;
+// điểm tự do của áo choàng xoay quanh hông theo độ trễ CRA (rad) – vải đi sau thân khi lộn người
+function crx(x, y) { return CRA ? CRX + CRC * (x - CRX) - CRS * (y - CRY) : x; }
+function cry(x, y) { return CRA ? CRY + CRS * (x - CRX) + CRC * (y - CRY) : y; }
 // lò xo vải chung (vạt áo, áo choàng, đuôi đai, đuôi khăn trán): độ lệch theo quán tính hông trong thế giới, tắt dần – thay cho sin cứng
 function clothSpring(v, f, time) {
   const sc = f.sc || 1, fc = f.face || 1, X = (f.rx != null ? f.rx : f.x || 0), Y = (f.ry != null ? f.ry : f.y || 0); let C = v.cs;
   if (!C || Math.abs(time - C.t) > 0.25) C = v.cs = { x: X, y: Y, a: 0, av: 0, b: 0, bv: 0, t: time, out: 0, lift: 0 };
   const dt = Math.min(0.05, time - C.t); if (dt > 0) { const vx = (X - C.x) / dt * fc / sc, vy = (Y - C.y) / dt / sc, ta = Math.max(-22, Math.min(22, -vx * 0.045)), tb = Math.max(-10, Math.min(14, -vy * 0.02));
+    const r = v.sm ? (v.dp || v.p)[12] || 0 : 0, w = v.sm ? wrapA(r - (C.r || 0)) / dt : 0, lt = Math.max(-26, Math.min(26, w * 0.02)); C.r = r; // lộn nhào: vạt áo choàng trễ sau chiều xoay
+    C.rl = (C.rl || 0) + (lt - (C.rl || 0)) * (1 - Math.exp(-dt * (v.sm ? 14 : 8)));
     C.av += ((ta - C.a) * 60 - C.av * 6) * dt; C.a += C.av * dt; C.bv += ((tb - C.b) * 50 - C.bv * 6) * dt; C.b += C.bv * dt; C.x = X; C.y = Y; C.t = time; }
-  C.out = Math.max(-24, Math.min(24, C.a)); C.lift = Math.max(-10, Math.min(14, C.b)); return C;
+  C.out = Math.max(-24, Math.min(24, C.a)); C.lift = Math.max(-10, Math.min(14, C.b)); C.lag = Math.abs(C.rl || 0) > 0.3 ? -(C.rl || 0) * R : 0; return C;
 }
 const SCL = new Float32Array(SC_N * 2), SCR = new Float32Array(SC_N * 2);
 function drawScarf(ctx, S, c, O, flat) {
@@ -1734,25 +1758,26 @@ export function drawHuman(ctx, f, v, time, opt) {
   ctx.save(); const hS = e.hS || 1; if (hS !== 1) ctx.scale(hS, hS); // vóc cao/thấp: phóng quanh gót chân
   const rot = rag || v.pivY != null ? 0 : p[12]; const lift = !rag && (f.ground || f.dead) && v.pivY == null ? -foot : 0; ctx.translate(0, lift > 0 ? 0 : lift);
   if (!(white || sil) && !rag && f.ground && !f.dead && v.pivY == null && f.st !== 'down' && lift <= 0) { footAO(ctx, J[20], J[21], foot); footAO(ctx, J[16], J[17], foot); } // bóng tiếp đất
-  if (rot) { const cy = J[1]; ctx.translate(0, cy + (f.st === 'down' || f.dead ? 62 : 0)); ctx.rotate(rot * R); ctx.translate(0, -cy); }
+  if (rot) { if (v.sm) { const cx = (J[0] + J[2] + J[14] + J[18]) * 0.25, cy = (J[1] + J[3] + J[15] + J[19]) * 0.25; ctx.translate(cx, cy); ctx.rotate(rot * R); ctx.translate(-cx, -cy); }
+    else { const cy = J[1]; ctx.translate(0, cy + (f.st === 'down' || f.dead ? 62 : 0)); ctx.rotate(rot * R); ctx.translate(0, -cy); } }
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const tc = (k) => C(shade(top, k)), flat = white || sil;
   // áo choàng / đuôi áo phía sau
   const boss = f.boss && !f.clone && !sil;
   // trùm: quầng khí u ám toả quanh thân (ảnh đệm sẵn, chỉ một lần vẽ ảnh) + tàn lửa bốc lên
   if (boss && !white && !false) bossAura(ctx, f, J, time, v.seed);
-  { const cs = flat || rag ? null : clothSpring(v, f, time); CSW = cs ? cs.out : 0; CSL = cs ? cs.lift : 0; }
+  { const cs = flat || rag ? null : clothSpring(v, f, time); CSW = cs ? cs.out : 0; CSL = cs ? cs.lift : 0; CRA = cs ? cs.lag : 0; if (CRA) { CRC = Math.cos(CRA); CRS = Math.sin(CRA); CRX = J[0]; CRY = J[1]; } }
   const capeT = body && (bt === 'cloak' || bt === 'regalia') ? bt : boss && e.bid ? (e.cape ? 'cape' : bt === 'cloak' || bt === 'coat' ? bt : null) : boss ? 'cape' : body && bt === 'coat' ? bt : !body && e.body && f.boss && bt !== 'bare' ? 'cape' : null;
   if (capeT === 'cape') { // áo choàng trùm: dài, gấu rách tua, lót trong màu tối
     const sw = Math.sin(time * 1.7 + v.seed) * 1.6 + CSW * 1.5, cc = e.cape || mix(acc, '#100c14', 0.55), hy = J[1] + 46 - CSL * 0.8;
-    ctx.fillStyle = C(cc); ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(J[2] - 2, J[3] + 2); ctx.quadraticCurveTo(J[0] - 24 + sw, J[1] - 4, J[0] - 34 + sw * 1.6, hy - 4);
-    for (let i = 1; i <= 6; i++) { const u = i / 6, x = J[0] - 34 + sw * 1.6 + (34 + 6 - sw * 0.8) * u, y = hy - 4 + Math.sin(u * Math.PI) * 6 + (i % 2 ? 7 : 0) + Math.sin(time * 6 + i * 1.7) * 1.4; ctx.lineTo(x, y); }
+    ctx.fillStyle = C(cc); ctx.strokeStyle = O; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(J[2] - 2, J[3] + 2); { const x = J[0] - 34 + sw * 1.6, y = hy - 4; ctx.quadraticCurveTo(J[0] - 24 + sw, J[1] - 4, crx(x, y), cry(x, y)); }
+    for (let i = 1; i <= 6; i++) { const u = i / 6, x = J[0] - 34 + sw * 1.6 + (34 + 6 - sw * 0.8) * u, y = hy - 4 + Math.sin(u * Math.PI) * 6 + (i % 2 ? 7 : 0) + Math.sin(time * 6 + i * 1.7) * 1.4; ctx.lineTo(crx(x, y), cry(x, y)); }
     ctx.lineTo(J[0] + 6, J[1] + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
     if (!flat) { ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(J[2] - 2, J[3] + 16); ctx.quadraticCurveTo(J[0] - 8 + sw * 0.5, J[1] + 10, J[0] - 8 + sw * 0.9, hy + 4); ctx.stroke();
       if (HI) { ctx.strokeStyle = rgba('#c8a24a', 0.7); ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(J[2] - 2, J[3] + 3); ctx.quadraticCurveTo(J[0] - 22 + sw, J[1] - 3, J[0] - 32 + sw * 1.6, hy - 6); ctx.stroke(); } }
   } else if (capeT) {
     const sw = Math.sin(time * 1.9 + v.seed) * 1.8 + CSW * 1.4, len = capeT === 'coat' ? 46 : 70, cc = capeT === 'coat' ? shade(top, -0.2) : capeT === 'regalia' ? '#6a1622' : capeT === 'cape' ? mix(acc, '#100c14', 0.5) : shade(top, -0.15);
-    const tx = J[0] - 26 + sw * 1.5, ty = J[1] + len - 30 - CSL * 0.9, mx = J[0] - 8 + sw, my = J[1] + len - 26;
+    const tx0 = J[0] - 26 + sw * 1.5, ty0 = J[1] + len - 30 - CSL * 0.9, mx0 = J[0] - 8 + sw, my0 = J[1] + len - 26, tx = crx(tx0, ty0), ty = cry(tx0, ty0), mx = crx(mx0, my0), my = cry(mx0, my0);
     ctx.fillStyle = C(cc); ctx.strokeStyle = O; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(J[2] - 4, J[3] + 4); ctx.quadraticCurveTo(J[0] - 22 + sw, J[1] + 10, tx, ty); ctx.lineTo((tx + mx) / 2 + 1, (ty + my) / 2 + 3); ctx.lineTo(mx, my); ctx.lineTo(J[0] + 4, J[1] + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
     if (!flat) { ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(J[2] - 6, J[3] + 12); ctx.quadraticCurveTo(J[0] - 14 + sw * 0.6, J[1] + 8, (tx + mx) / 2, (ty + my) / 2); ctx.moveTo(J[2] - 2, J[3] + 14); ctx.quadraticCurveTo(J[0] - 6 + sw * 0.4, J[1] + 10, mx + 2, my - 4); ctx.stroke();
