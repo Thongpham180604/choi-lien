@@ -1,5 +1,5 @@
 // Chiến Hồn – tiến trình dài hạn: thành tựu nhiều bậc, danh hiệu, tổng kết trận, màn hình Tiến trình
-import { WEAPON, CAMPAIGN, ADV_RELICS } from './data.js';
+import { WEAPON, CAMPAIGN, ADV_RELICS, ASETS } from './data.js';
 import { S, persist, addGold, hooks, MSTEP, mStars, mPts, mNext, TRAILS, MREW, trailsFor, setTrail, wCos } from './state.js';
 import { qAdd, weekly, wInfo, wText, wClaim, weekLeft, WEEKLY_BONUS, TIERS, tierOf, rankPts, seasonCheck, seasonName, seasonId, seasonDaysLeft, claimSeason, claimSeasonWins, wReady, seasonReady, SEASON_WINS, SEASON_GOLD, daily, STREAK_MS, nextStreakMs, FREEZE_MAX } from './quests.js';
 
@@ -30,7 +30,8 @@ export const TITLES = {
   climber: { vi: 'Đăng Tháp', en: 'Tower Climber', q: 1 }, skyward: { vi: 'Thiên Tầng Khách', en: 'Skyward Wanderer', q: 3 },
   sz2: { vi: 'Đấu Sĩ Vàng', en: 'Gold Duelist', q: 1, c: TIERS[2].c }, sz3: { vi: 'Đấu Sĩ Bạch Kim', en: 'Platinum Duelist', q: 2, c: TIERS[3].c },
   sz4: { vi: 'Đấu Sĩ Kim Cương', en: 'Diamond Duelist', q: 2, c: TIERS[4].c }, sz5: { vi: 'Cao Thủ Mùa Giải', en: 'Season Master', q: 3, c: TIERS[5].c },
-  sz6: { vi: 'Huyền Thoại Mùa Giải', en: 'Season Legend', q: 3, c: TIERS[6].c }
+  sz6: { vi: 'Huyền Thoại Mùa Giải', en: 'Season Legend', q: 3, c: TIERS[6].c },
+  mythsmith: { vi: 'Thần Binh Chủ', en: 'Mythforged', q: 3 }, awakener: { vi: 'Hồn Binh Tỉnh', en: 'Soul Awakener', q: 3 }, regalia: { vi: 'Toàn Giáp', en: 'Full Regalia', q: 2 }
 };
 const tColor = (id) => (TITLES[id] && (TITLES[id].c || QC[TITLES[id].q])) || '#fff';
 export const titleList = () => Object.keys(TITLES).filter((id) => S.titles[id]);
@@ -47,6 +48,9 @@ const starTotal = () => Object.keys(S.wm || {}).reduce((a, k) => a + mStars(k), 
 const soulCount = () => Object.keys(S.wm || {}).filter((k) => mStars(k) >= MSTEP.length).length;
 const st = (k) => S.stats[k] || 0;
 // mỗi nhánh: n = mốc từng bậc, g = vàng thưởng, t = danh hiệu theo chỉ số bậc
+// trang bị (gear.js lưu S.gear.st) và bộ giáp danh mục đã có đủ món
+const gst = (k) => (S.gear && S.gear.st && Number.isFinite(S.gear.st[k]) ? S.gear.st[k] : 0);
+const setsOwned = () => { const own = new Set((S.owned && S.owned.a) || []); return ASETS.filter((X) => X.p.every((id) => own.has(id))).length; };
 export const TRACKS = [
   { id: 'win', ic: '⚔️', cat: 0, vi: 'Thắng {n} trận', en: 'Win {n} matches', v: () => st('wins'), n: [10, 50, 200, 1000], g: [100, 300, 800, 2000], t: { 2: 'vet', 3: 'unc' } },
   { id: 'wst', ic: '🔗', cat: 0, vi: 'Thắng liền {n} trận', en: 'Win {n} matches in a row', v: () => st('wstBest'), n: [5, 10, 20], g: [150, 500, 1500], t: { 2: 'unbeaten' } },
@@ -66,6 +70,9 @@ export const TRACKS = [
   { id: 'conq', ic: '🏯', cat: 2, vi: 'Chinh phục trọn {n} vùng đất', en: 'Fully conquer {n} lands', v: conqCount, n: [1, 6, 12], g: [300, 900, 2500], t: { 1: 'warden', 2: 'liberator' } },
   { id: 'stars', ic: '✦', cat: 3, vi: 'Tổng {n} sao thông thạo', en: '{n} total mastery stars', v: starTotal, n: [5, 25, 60], g: [150, 500, 1500], t: { 2: 'arms' } },
   { id: 'soulw', ic: '🗡️', cat: 3, vi: '{n} vũ khí thông thạo 5★', en: '{n} weapons at 5★ mastery', v: soulCount, n: [1, 3, 10], g: [400, 1000, 2500], t: { 0: 'soul', 2: 'saint' } },
+  { id: 'myth', ic: '🔱', cat: 3, vi: 'Sở hữu {n} trang bị Thần thoại', en: 'Obtain {n} Mythic gear', v: () => gst('myth'), n: [1, 5, 20], g: [500, 1200, 3000], t: { 1: 'mythsmith' } },
+  { id: 'awak', ic: '✴️', cat: 3, vi: 'Thức tỉnh trang bị {n} lần', en: 'Awaken gear {n} times', v: () => gst('aw'), n: [1, 6, 20], g: [400, 1000, 2500], t: { 2: 'awakener' } },
+  { id: 'aset', ic: '🛡', cat: 3, vi: 'Sưu tầm trọn {n} bộ giáp', en: 'Collect {n} complete armor sets', v: setsOwned, n: [1, 4, ASETS.length], g: [300, 800, 2500], t: { 1: 'regalia' } },
   { id: 'rank', ic: '🏆', cat: 4, vi: 'Đạt bậc {n} Xếp hạng', en: 'Reach ranked tier {n}', v: () => (S.rank ? tierOf(S.rank.best || 0, true) : 0), n: [2, 4, 6], g: [300, 800, 2000], t: { 2: 'wargod' }, fmt: (n) => [TIERS[n].vi, TIERS[n].en] },
   { id: 'season', ic: '🗓️', cat: 4, vi: 'Hoàn thành {n} mùa giải', en: 'Finish {n} ranked seasons', v: () => (S.rank && S.rank.seasons) || 0, n: [1, 3, 12], g: [150, 400, 1200], t: { 2: 'guard' } },
   { id: 'streak', ic: '📅', cat: 4, vi: 'Chuỗi {n} ngày chơi', en: 'A {n}-day play streak', v: () => (S.prog && S.prog.bestStreak) || 0, n: [7, 30, 100], g: [200, 800, 2500], t: { 1: 'steady', 2: 'undying' } },

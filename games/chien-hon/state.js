@@ -1,5 +1,5 @@
 // Chiến Hồn – dữ liệu lưu của người chơi
-import { WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, SKILL_MAX, MAP } from './data.js';
+import { WEAPONS, SKILLS, ARMORS, WEAPON, SKILL, ARMOR, TRAIN, SKILL_MAX, MAP, GROUP_PAS } from './data.js';
 // Hub có thể vắng (chạy test bằng node): dùng kho tạm trong bộ nhớ
 const W = typeof window !== 'undefined' ? window : null;
 const MEM = {};
@@ -7,7 +7,7 @@ const Hub = (W && W.Hub) || { get: (k, d) => (k in MEM ? JSON.parse(MEM[k]) : d)
 // v: dấu tương thích cũ – bản cũ chỉ nạp save có v === 1 (khác thì xoá trắng!), nên LUÔN giữ v = 1.
 // sv: phiên bản lược đồ thật; tăng khi đổi cấu trúc và thêm bước nâng cấp vào migrate().
 const VERSION = 1;
-export const SCHEMA = 2;
+export const SCHEMA = 3; // 3: giáp 6 ô (găng, áo choàng) + bộ giáp, đồ rèn Thần thoại / thức tỉnh / phù phép
 // ngoại hình mặc định: võ sĩ thật (búi tóc, áo võ màu chàm sẫm, khăn đỏ sẫm) – không tóc dựng kiểu hoạt hình
 const LOOK0 = { skin: '#d6a57e', hair: 'topknot', hairC: '#1c1816', fit: 'ronin', outfitC: '#3a4058', pantsC: '#22212a', scarf: '#9e1f2a', belt: '#1c1a20' };
 const OLD_LOOK = (L) => L && L.hair === 'spiky' && L.hairC === '#1e1a2a' && L.skin === '#f3d2b5' && !L.fit && !L.outfitC && !L.beard && !L.mark;
@@ -86,6 +86,9 @@ export function migrate(raw) {
   s.prog = { ...b.prog, ...(isObj(raw.prog) ? raw.prog : {}) }; if (!isObj(s.prog.sDays)) s.prog.sDays = {}; for (const k of ['bestStreak', 'freeze', 'weeks']) s.prog[k] = num(s.prog[k], 0, 0);
   // các bước nâng cấp theo lược đồ
   if (from < 2) { s.prog.bestStreak = Math.max(s.prog.bestStreak || 0, (s.daily && s.daily.streak) || 0); }
+  // 3: mỗi ô giáp chỉ một món (bộ đồ cũ có thể mang 2 món cùng ô – giữ món mặc sau cùng, như màn Trang bị vẫn làm); đồ rèn cũ: chưa thức tỉnh, chưa phù phép
+  if (from < 3) { for (const k of ['load', 'load2', 'loadP']) { const L = s[k]; if (!L || !Array.isArray(L.gear)) continue; const by = {}; for (const id of L.gear) by[ARMOR[id].slot] = id; L.gear = L.gear.filter((id) => by[ARMOR[id].slot] === id); }
+    if (isObj(s.gear) && Array.isArray(s.gear.inv)) s.gear = { ...s.gear, inv: s.gear.inv.map((it) => (isObj(it) ? { aw: 0, en: null, ...it } : it)) }; }
   return s;
 }
 function load() {
@@ -131,7 +134,7 @@ export function playerSpec(L, opt) {
   const o = opt || {}, prog = o.progress !== false, lv = (o.level || 1);
   const slv = {}; for (const id of L.s) slv[id] = prog ? skLv(id) : 1;
   const ttl = prog && o.title !== false && hooks.title ? hooks.title() : null;
-  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638', cos: prog ? wCos(L.w) : null, ttl: ttl ? ttl.txt : '', ttlC: ttl ? ttl.c : '' }, gx: o.gear && hooks.gx ? hooks.gx(L) : null, train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
+  return { w: L.w, s: L.s, slv, gear: L.gear, col: L.col, look: { ...L.look, outfit: L.col, pants: '#2a2638', cos: prog ? wCos(L.w) : null, ttl: ttl ? ttl.txt : '', ttlC: ttl ? ttl.c : '' }, gx: o.gear && hooks.gx ? hooks.gx(L) : null, pas: prog ? mPas(L.w) : [], train: prog ? S.train : {}, dmgMul: (prog ? (1 + 0.06 * wLv(L.w)) * (1 + 0.02 * mStars(L.w)) : 1) * (1 + 0.03 * (lv - 1)), hp: 1 + 0.04 * (lv - 1), name: o.name || 'Bạn' };
 }
 // ---------- thông thạo vũ khí: thắng nhiều bằng một loại vũ khí → sao, mỗi sao +2% sát thương ----------
 export const MSTEP = [3, 10, 25, 50, 100];
@@ -140,6 +143,8 @@ export const mPts = (id) => (S.wm && S.wm[mkey(id)]) || 0;
 export const mStars = (id) => { const p = mPts(id); let s = 0; for (const t of MSTEP) if (p >= t) s++; return s; };
 export const mNext = (id) => MSTEP.find((t) => mPts(id) < t) || null;
 export function mAdd(id, v) { if (!S.wm) S.wm = {}; const k = mkey(id), before = mStars(id); S.wm[k] = Math.round(((S.wm[k] || 0) + v) * 10) / 10; persist(); return mStars(id) > before; }
+// thông thạo 5 sao: vũ khí thành Hồn khí – mở nội tại của nhóm vũ khí (data.js GROUP_PAS)
+export const mPas = (id) => { const w = WEAPON[id]; return w && mStars(id) >= 5 && GROUP_PAS[w.g] ? [GROUP_PAS[w.g]] : []; };
 export const mStarTxt = (id) => { const s = mStars(id); return '★'.repeat(s) + '☆'.repeat(5 - s); };
 
 // ---------- phần thưởng thông thạo theo sao: hiệu ứng trang trí (không cộng chỉ số ngoài +2%/sao sẵn có) ----------
@@ -161,7 +166,7 @@ export const MREW = [
   { at: 2, vi: 'Vệt chém dài hơn · màu Than hồng, Sương giá', en: 'Longer trail · Ember, Frost colours' },
   { at: 3, vi: 'Tia lửa khi trúng đòn · màu Ngọc bích, Tử khí', en: 'Impact sparks · Jade, Violet colours' },
   { at: 4, vi: 'Lưỡi vũ khí toả sáng · màu Huyết nguyệt', en: 'Glowing blade · Blood moon colour' },
-  { at: 5, vi: 'Hồn khí: hào quang vũ khí · màu Kim ô, Hư không', en: 'Soul weapon: weapon aura · Golden crow, Void colours' }
+  { at: 5, vi: 'Hồn khí: hào quang vũ khí, mở nội tại nhóm vũ khí · màu Kim ô, Hư không', en: 'Soul weapon: weapon aura and its weapon-group passive · Golden crow, Void colours' }
 ];
 export const trailsFor = (id) => { const st = mStars(id); return TRAILS.filter((t) => t.at <= st); };
 export function setTrail(id, tid) { const k = mkey(id), t = TRAIL[tid]; if (!t || t.at > mStars(id)) return false; S.cos[k] = tid; persist(); return true; }

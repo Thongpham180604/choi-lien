@@ -1,5 +1,5 @@
 // Chiến Hồn – dữ liệu: đòn đánh, vũ khí, chiêu thức, giáp, bản đồ, vùng phiêu lưu, chiến dịch.
-// Tên và thiết kế đều của riêng game; chiêu thức mang phong cách các kiểu chiêu quen thuộc của thể loại anime đối kháng.
+// Tên và thiết kế đều của riêng game; chiêu thức theo các kiểu chiêu quen thuộc của thể loại đối kháng.
 
 // Đòn cận chiến cơ bản (giây ở tốc độ 1). a: khung gây sát thương · hb: [x, y trên, hệ số tầm với, cao] · kb: đẩy [ngang, dọc]
 import { expand } from './gen.js';
@@ -123,7 +123,7 @@ export const WEAPONS = [
   W('sawblade', 'Kiếm Cưa Máy', 'Chainsaw Blade', 'blade', 4, 1200, { reach: 86, spd: 0.9, dmg: 1.15, wt: 0.7, chain: ['saw', 'slash'], heavy: 'smash', draw: { t: 'saw', len: 70, w: 16, c: '#f29c3c' }, d: 'Nghiến liên tục nhiều nhát.', de: 'Grinds through foes with many hits.' }),
   // Vũ khí cán dài
   W('spear', 'Giáo Dài', 'Long Spear', 'pole', 1, 420, { reach: 138, spd: 1, dmg: 0.64, wt: 0.4, chain: ['thrust', 'thrust', 'spin'], draw: { t: 'pole', len: 130, w: 4, c: '#8a6440', tip: 'spear' } }),
-  W('staff', 'Gậy Như Ý', 'Bo Staff', 'pole', 0, 300, { reach: 116, spd: 1.15, dmg: 0.57, wt: 0.3, chain: ['thrust', 'slash', 'spin'], heavy: 'uppercut', draw: { t: 'pole', len: 122, w: 5, c: '#b8862f', both: 1 } }),
+  W('staff', 'Côn Gỗ', 'Bo Staff', 'pole', 0, 300, { reach: 116, spd: 1.15, dmg: 0.57, wt: 0.3, chain: ['thrust', 'slash', 'spin'], heavy: 'uppercut', draw: { t: 'pole', len: 122, w: 5, c: '#b8862f', both: 1 } }),
   W('trident', 'Đinh Ba', 'Trident', 'pole', 6, 900, { reach: 128, spd: 0.9, dmg: 0.8, wt: 0.5, chain: ['thrust', 'thrust', 'spin'], draw: { t: 'pole', len: 126, w: 4, c: '#5a8fb0', tip: 'trident' } }),
   W('halberd', 'Thanh Long Đao', 'Glaive', 'pole', 5, 1100, { reach: 140, spd: 0.85, dmg: 0.81, wt: 0.7, chain: ['slash', 'spin', 'thrust'], draw: { t: 'pole', len: 134, w: 5, c: '#3a5a3a', tip: 'glaive' } }),
   W('scythe', 'Lưỡi Hái', 'Scythe', 'pole', 7, 1000, { reach: 126, spd: 0.9, dmg: 0.77, wt: 0.6, chain: ['slash', 'spin', 'spin'], heavy: 'uppercut', draw: { t: 'pole', len: 112, w: 4, c: '#3d3560', tip: 'scythe' } }),
@@ -167,13 +167,13 @@ export const WGROUP = [['hand', 'Võ tay', 'Hand-to-hand'], ['blade', 'Kiếm & 
 const S = (id, vi, en, g, r, price, cost, cd, cast, c, icon, t, p, d, de) => ({ id, vi, en, g, r, price, cost, cd, cast, c, icon, t, p, d, de });
 export const SKILLS = [
   // Năng lượng – khí công
-  S('beam', 'Chưởng Khí Thần Sóng', 'Ki Wave Cannon', 'ki', 0, 0, 45, 7, 0.55, '#5ad8ff', '≋', 'beam', { dmg: 28, w: 46, dur: 0.95 }, 'Khum hai tay tụ khí rồi phóng luồng sóng năng lượng xuyên màn hình.', 'Cup your hands, gather ki and fire a screen-long energy wave.'),
+  S('beam', 'Chưởng Khí Thần Sóng', 'Ki Wave Cannon', 'ki', 0, 0, 45, 7, 0.55, '#5ad8ff', '≋', 'beam', { dmg: 28, w: 46, dur: 0.95 }, 'Tụ khí giữa hai lòng bàn tay rồi đẩy ra luồng sóng năng lượng xuyên màn hình.', 'Gather ki between your palms and push out a screen-long energy wave.'),
   S('orb', 'Cầu Xoáy', 'Spiral Sphere', 'ki', 0, 0, 35, 6, 0.3, '#7ab8ff', '◉', 'dash', { dmg: 173, spd: 980, dur: 0.42, r: 26, kb: [760, -320], k: 'orb' }, 'Nén khí thành quả cầu xoáy trên lòng bàn tay rồi lao tới ấn thẳng vào đối thủ.', 'Compress energy into a spinning sphere in your palm and drive it into your foe.'),
   S('bigorb', 'Đại Cầu Xoáy', 'Giant Spiral Sphere', 'ki', 3, 900, 60, 12, 0.6, '#9fd0ff', '⬤', 'dash', { dmg: 269, spd: 820, dur: 0.5, r: 48, kb: [980, -420], k: 'orb', big: 1 }, 'Phiên bản khổng lồ của Cầu Xoáy, nổ tung khi chạm.', 'A huge Spiral Sphere that bursts on impact.'),
-  S('ball', 'Nguyên Khí Đại Cầu', 'Spirit Gather Bomb', 'ki', 7, 2200, 90, 28, 0.85, '#9fe3ff', '☀', 'meteor', { dmg: 463, boom: 280, r: 80, k: 'spirit', fall: 1.4, kb: [800, -800] }, 'Giơ hai tay gom năng lượng của trời đất thành quả cầu khổng lồ rồi ném xuống.', 'Raise both hands, gather energy from all around into a giant sphere and hurl it down.'),
+  S('ball', 'Thiên Địa Khí Cầu', 'Skyheart Sphere', 'ki', 7, 2200, 90, 28, 0.85, '#9fe3ff', '☀', 'meteor', { dmg: 463, boom: 280, r: 80, k: 'spirit', fall: 1.4, kb: [800, -800] }, 'Giơ cao hai tay hút khí trời đất thành khối cầu khổng lồ rồi giáng xuống.', 'Raise both hands, draw in the sky and earth’s ki into a giant sphere and bring it down.'),
   S('disc', 'Đĩa Khí Cắt', 'Ki Saw Disc', 'ki', 2, 600, 30, 6, 0.35, '#ffe58a', '◍', 'proj', { k: 'disc', spd: 900, dmg: 89, r: 22, life: 1.4, pierce: 1, kb: [180, -60] }, 'Tạo chiếc đĩa khí sắc lẹm trên đầu ngón tay và phóng đi, xuyên qua mọi thứ.', 'Form a razor ki disc over your fingertip and throw it, slicing through everything.'),
   S('ki', 'Liên Hoàn Khí Đạn', 'Ki Barrage', 'ki', 1, 350, 35, 7, 0.2, '#ffd34e', '⁘', 'proj', { k: 'kiball', spd: 1100, dmg: 17, r: 11, n: 10, gap: 0.07, spread: 0.18, life: 0.9, kb: [80, -20] }, 'Bắn liên tục hàng loạt khí đạn từ hai tay.', 'Fire a rapid stream of ki blasts from both hands.'),
-  S('flare', 'Lóa Quang Chưởng', 'Solar Flash', 'ki', 3, 700, 30, 12, 0.3, '#fff6a8', '✸', 'wave', { r: 340, dmg: 19, stun: 1.6, k: 'flash' }, 'Lóe sáng chói lòa khiến mọi kẻ địch gần đó bị lóa mắt, đứng yên.', 'A blinding flash leaves nearby foes stunned.'),
+  S('flare', 'Lóa Quang Chưởng', 'Blinding Palm', 'ki', 3, 700, 30, 12, 0.3, '#fff6a8', '✸', 'wave', { r: 340, dmg: 19, stun: 1.6, k: 'flash' }, 'Lóe sáng chói lòa khiến mọi kẻ địch gần đó bị lóa mắt, đứng yên.', 'A blinding flash leaves nearby foes stunned.'),
   // Hỏa
   S('fire', 'Hỏa Cầu Liên Hoàn', 'Fireball Volley', 'fire', 0, 250, 30, 5, 0.3, '#ff7a3a', '✺', 'proj', { k: 'fireball', spd: 940, dmg: 47, r: 15, n: 3, gap: 0.13, life: 1.1, burn: 2, kb: [220, -120] }, 'Phun ba quả cầu lửa liên tiếp, trúng thì cháy thêm.', 'Spit three fireballs in a row that leave a burn.'),
   S('firefist', 'Viêm Quyền Bộc', 'Flame Fist', 'fire', 4, 900, 45, 9, 0.4, '#ff6a2a', '✊', 'proj', { k: 'flamefist', spd: 1000, dmg: 138, r: 40, life: 0.9, pierce: 1, burn: 3, kb: [600, -260], down: 1 }, 'Biến nắm đấm thành khối lửa khổng lồ phóng thẳng tới.', 'Turn your fist into a giant blast of flame that roars forward.'),
@@ -182,15 +182,15 @@ export const SKILLS = [
   S('blackfire', 'Hắc Viêm', 'Black Flame', 'fire', 7, 1600, 55, 15, 0.45, '#2a1a3a', '✦', 'strike', { k: 'blackfire', delay: 0.15, w: 90, dmg: 90, burn: 7, burnDps: 32 }, 'Nhìn chằm chằm đối thủ: ngọn lửa đen bùng lên và cháy dai dẳng không tắt.', 'Stare at your foe: black flames erupt and burn on and on.'),
   // Lôi
   S('thunder', 'Lôi Phạt', 'Thunder Strike', 'bolt', 5, 500, 40, 8, 0.35, '#f2e14e', 'ϟ', 'strike', { k: 'bolt', delay: 0.55, w: 80, dmg: 193, stun: 0.8, down: 1 }, 'Gọi sét đánh thẳng xuống chỗ đối thủ.', 'Call a lightning bolt down on your foe.'),
-  S('raikiri', 'Lôi Thủ Xuyên', 'Lightning Hand', 'bolt', 5, 1000, 45, 9, 0.35, '#bfe0ff', '⚡', 'dash', { dmg: 168, spd: 1250, dur: 0.32, r: 22, kb: [520, -200], k: 'raikiri' }, 'Tay phải tụ sét kêu lách tách như ngàn chim hót, lao tới đâm xuyên.', 'Charge your hand with crackling lightning and lunge through your foe.'),
+  S('raikiri', 'Lôi Thủ Xuyên', 'Lightning Hand', 'bolt', 5, 1000, 45, 9, 0.35, '#bfe0ff', '⚡', 'dash', { dmg: 168, spd: 1250, dur: 0.32, r: 22, kb: [520, -200], k: 'raikiri' }, 'Tay phải tụ sét nổ lách tách, lao tới đâm xuyên đối thủ.', 'Charge your hand with crackling lightning and lunge through your foe.'),
   S('storm', 'Lôi Vũ', 'Thunder Storm', 'bolt', 5, 1300, 65, 16, 0.6, '#f2e14e', '☈', 'rain', { k: 'bolt', n: 6, gap: 0.22, w: 70, dmg: 100, spread: 320, delay: 0.4 }, 'Gọi cả cơn bão, sét giáng liên tục quanh đối thủ.', 'Summon a storm that rains bolts around your foe.'),
   // Phong
   S('tornado', 'Lốc Phong', 'Gale Cyclone', 'wind', 1, 300, 35, 7, 0.35, '#bdf2dc', '๑', 'proj', { k: 'tornado', spd: 360, w: 70, h: 170, dmg: 24, life: 2.4, multi: 0.2, lift: 1 }, 'Tạo cơn lốc trôi về phía trước, cuốn đối thủ lên không.', 'Send a cyclone rolling forward that lifts foes into the air.'),
   S('windcut', 'Phong Nhận', 'Wind Blades', 'wind', 6, 600, 30, 5, 0.25, '#d8fff0', '〰', 'proj', { k: 'crescent', spd: 1200, dmg: 39, w: 26, h: 90, n: 3, gap: 0.1, life: 0.8, kb: [160, -40] }, 'Vung tay tạo ba lưỡi gió sắc bén.', 'Slash the air to send out three razor gusts.'),
-  S('sword3', 'Tam Kiếm Lốc Xoáy', 'Triple-Blade Twister', 'wind', 6, 1200, 50, 11, 0.45, '#bdf2dc', '⚔', 'proj', { k: 'twister', spd: 520, w: 110, h: 220, dmg: 40, life: 1.6, multi: 0.15, lift: 1 }, 'Ngậm kiếm, xoay người tạo cơn lốc kiếm khổng lồ.', 'Spin with blades in hand and mouth to whip up a giant blade cyclone.'),
+  S('sword3', 'Tam Kiếm Lốc Xoáy', 'Triple-Blade Twister', 'wind', 6, 1200, 50, 11, 0.45, '#bdf2dc', '⚔', 'proj', { k: 'twister', spd: 520, w: 110, h: 220, dmg: 40, life: 1.6, multi: 0.15, lift: 1 }, 'Xoay người với ba lưỡi kiếm khí, tạo cơn lốc kiếm khổng lồ.', 'Spin with three blades of wind to whip up a giant blade cyclone.'),
   // Băng – Thủy
   S('ice', 'Băng Trụ', 'Frost Spikes', 'ice', 3, 350, 35, 7, 0.35, '#9fe3ff', '❄', 'line', { k: 'ice', n: 8, gap: 62, dmg: 46, slow: 2.5 }, 'Gai băng trồi lên dọc mặt đất, trúng thì bị chậm.', 'Ice spikes erupt along the ground and slow whoever they hit.'),
-  S('water', 'Rồng Nước Cuộn', 'Water Dragon', 'ice', 6, 1000, 50, 11, 0.5, '#5ab8ff', '♒', 'dragon', { dmg: 129, slow: 2, k: 'water' }, 'Kết ấn gọi rồng nước khổng lồ xoáy tới.', 'Weave signs to summon a giant water dragon.'),
+  S('water', 'Rồng Nước Cuộn', 'Water Dragon', 'ice', 6, 1000, 50, 11, 0.5, '#5ab8ff', '♒', 'dragon', { dmg: 129, slow: 2, k: 'water' }, 'Gọi dòng nước cuộn thành rồng khổng lồ xoáy tới.', 'Coil a torrent into a giant water dragon that spirals forward.'),
   S('freeze', 'Băng Phong Ấn', 'Ice Coffin', 'ice', 3, 900, 50, 14, 0.4, '#cfefff', '⬢', 'strike', { k: 'coffin', delay: 0.4, w: 80, dmg: 144, root: 2.2 }, 'Đóng băng đối thủ trong khối băng, không cử động được.', 'Encase your foe in ice so they cannot move.'),
   // Thổ
   S('grimoire', 'Ma Thư Đá', 'Stone Grimoire', 'earth', 1, 600, 40, 9, 0.45, '#c9a46a', '▤', 'strike', { k: 'hand', delay: 0.4, w: 90, dmg: 152, launch: 1, kb: [180, -980] }, 'Mở sách phép cổ: bàn tay đá khổng lồ trồi lên hất tung đối thủ.', 'Open an ancient grimoire: a giant stone hand bursts up and hurls your foe.'),
@@ -207,17 +207,17 @@ export const SKILLS = [
   S('blink', 'Thuấn Bộ', 'Flash Step', 'blade', 0, 0, 20, 4, 0.08, '#ffffff', '➶', 'blink', { dmg: 72 }, 'Biến mất rồi xuất hiện sau lưng đối thủ và chém một nhát.', 'Vanish and reappear behind your foe with a quick strike.'),
   S('omni', 'Vô Ảnh Trảm', 'Phantom Cuts', 'blade', 6, 1500, 60, 14, 0.3, '#ffffff', '✕', 'omni', { n: 6, dmg: 45 }, 'Lướt qua lại quanh đối thủ chém liên tục sáu nhát.', 'Dash back and forth through your foe for six rapid cuts.'),
   // Thể thuật
-  S('fist', 'Quyền Cao Su', 'Rubber Rocket Fist', 'body', 1, 350, 40, 8, 0.4, '#f29c3c', '✊', 'fist', { len: 430, w: 70, dmg: 177 }, 'Cánh tay dẻo như cao su vươn dài thành cú đấm siêu xa.', 'Your rubbery arm stretches into a punch that reaches across the arena.'),
-  S('gatling', 'Liên Hoàn Quyền', 'Gatling Fists', 'body', 2, 700, 45, 9, 0.3, '#f6c08a', '⁂', 'gatling', { len: 260, dmg: 16, dur: 1, every: 0.06 }, 'Tung hàng trăm cú đấm cao su như súng máy.', 'Throw a hundred rubbery punches like a machine gun.'),
+  S('fist', 'Trường Xà Quyền', 'Serpent-Reach Punch', 'body', 1, 350, 40, 8, 0.4, '#f29c3c', '✊', 'fist', { len: 430, w: 70, dmg: 177 }, 'Cú đấm phóng thẳng như rắn lao, vươn tới tận nửa võ đài.', 'A punch that shoots out like a striking snake, reaching halfway across the arena.'),
+  S('gatling', 'Liên Hoàn Quyền', 'Hundred Fists', 'body', 2, 700, 45, 9, 0.3, '#f6c08a', '⁂', 'gatling', { len: 260, dmg: 16, dur: 1, every: 0.06 }, 'Tung hàng trăm cú đấm dồn dập như mưa rào.', 'Throw a hundred punches in a pounding downpour.'),
   S('rush', 'Vô Song Cước', 'Hurricane Kick', 'body', 1, 400, 30, 6, 0.2, '#ffd34e', '↯', 'dash', { dmg: 69, spd: 900, dur: 0.38, r: 30, kb: [520, -380], k: 'kick', multi: 0.08 }, 'Xoay người tung cước như lốc, lao tới đá liên tục.', 'Spin into a whirlwind of kicks that carries you forward.'),
   S('haki', 'Uy Áp Đế Vương', 'Sovereign Will', 'body', 6, 1800, 70, 20, 0.6, '#ff4a6a', '♛', 'wave', { r: 600, dmg: 64, stun: 2, k: 'haki' }, 'Tỏa ra uy áp của bậc đế vương, khiến kẻ yếu đứng hình.', 'Unleash the pressure of a born ruler that freezes foes in place.'),
   // Hỗ trợ – biến hình
-  S('clone', 'Phân Thân', 'Shadow Doubles', 'aid', 2, 400, 50, 14, 0.35, '#a99be0', '⧉', 'clone', { n: 2, life: 7 }, 'Kết ấn chữ thập tách ra hai bản sao cùng chiến đấu.', 'Cross your fingers to split off two doubles that fight with you.'),
-  S('sub', 'Thế Thân Khúc Gỗ', 'Log Swap', 'aid', 1, 450, 20, 10, 0.1, '#b98a5a', '🪵', 'counter', { dur: 1.6 }, 'Trong 1,6 giây, đòn trúng bạn chỉ trúng khúc gỗ – bạn hiện ra sau lưng đối thủ.', 'For 1.6 s, the next hit only strikes a log while you reappear behind the attacker.'),
+  S('clone', 'Phân Thân', 'Shadow Doubles', 'aid', 2, 400, 50, 14, 0.35, '#a99be0', '⧉', 'clone', { n: 2, life: 7 }, 'Tách ra hai bản sao bằng khí cùng chiến đấu.', 'Split off two ki doubles that fight beside you.'),
+  S('sub', 'Ve Sầu Thoát Xác', 'Cicada Shell', 'aid', 1, 450, 20, 10, 0.1, '#b98a5a', '🪵', 'counter', { dur: 1.6 }, 'Trong 1,6 giây, đòn trúng bạn chỉ trúng vật thế thân – bạn hiện ra sau lưng đối thủ.', 'For 1.6 s, the next hit only strikes a decoy while you reappear behind the attacker.'),
   S('shield', 'Kết Giới', 'Ward Barrier', 'aid', 0, 300, 30, 12, 0.2, '#7affc8', '⬡', 'buff', { shield: 4, amt: 280 }, 'Kết giới hấp thụ sát thương trong 4 giây.', 'A barrier absorbs damage for 4 seconds.'),
   S('heal', 'Hồi Nguyên', 'Renewal', 'aid', 6, 450, 40, 16, 0.5, '#7cf29a', '✚', 'buff', { heal: 5 }, 'Hồi máu dần trong 5 giây.', 'Restore health over 5 seconds.'),
   S('aura', 'Bộc Phát Hồng Khí', 'Crimson Overdrive', 'aid', 4, 900, 55, 20, 0.6, '#ff5a5a', '✹', 'buff', { aura: 8 }, 'Thân bốc hào quang đỏ: +40% sát thương, +25% tốc độ trong 8 giây.', 'A red aura erupts: +40% damage, +25% speed for 8 seconds.'),
-  S('gold', 'Hoàng Kim Hóa Thân', 'Golden Ascension', 'aid', 7, 2000, 80, 30, 0.8, '#ffd34e', '✪', 'buff', { aura: 14, gold: 1 }, 'Biến hình tóc vàng rực: mạnh hơn, nhanh hơn, hồi khí cực nhanh trong 14 giây.', 'Transform with blazing golden hair: stronger, faster, rapid ki for 14 seconds.'),
+  S('gold', 'Hoàng Kim Hóa Thân', 'Golden Ascension', 'aid', 7, 2000, 80, 30, 0.8, '#ffd34e', '✪', 'buff', { aura: 14, gold: 1 }, 'Toàn thân bốc hào quang vàng rực: mạnh hơn, nhanh hơn, hồi khí cực nhanh trong 14 giây.', 'Your whole body blazes with golden light: stronger, faster, rapid ki for 14 seconds.'),
   S('titan', 'Thần Hộ Vệ', 'Spectral Guardian', 'aid', 7, 2200, 80, 28, 0.7, '#b48aff', '♜', 'buff', { titan: 8 }, 'Gọi chiến thần bóng ma bao quanh: không bị khựng, đòn đánh to và xa gấp đôi.', 'Summon a spectral warrior around you: unflinching, with attacks twice as big.'),
   // Tối thượng
   S('meteor', 'Thiên Thạch', 'Meteor', 'ult', 4, 1200, 75, 22, 0.8, '#ff5a3a', '☄', 'meteor', { dmg: 307, boom: 230, r: 46, k: 'meteor', fall: 0.95, kb: [700, -760] }, 'Thiên thạch khổng lồ lao xuống, nổ diện rộng.', 'A huge meteor crashes down in a massive blast.'),
@@ -227,6 +227,8 @@ export const SKILLS = [
 export const SGROUP = [['ki', 'Khí công', 'Ki'], ['fire', 'Hỏa', 'Fire'], ['bolt', 'Lôi', 'Lightning'], ['wind', 'Phong', 'Wind'], ['ice', 'Băng & Thủy', 'Ice & Water'], ['earth', 'Thổ', 'Earth'], ['dark', 'Hắc & Không gian', 'Dark & Space'], ['blade', 'Kiếm khí', 'Sword arts'], ['body', 'Thể thuật', 'Martial arts'], ['aid', 'Hỗ trợ & biến hình', 'Support & forms'], ['ult', 'Tối thượng', 'Ultimate']];
 
 // Giáp: slot head/body/feet/charm · hp % máu, def % giảm sát thương, spd % tốc độ, jump % nhảy, en % hồi khí, dmg % sát thương
+// ---------- Giáp: 6 ô (mũ · áo · găng · giày · áo choàng · bùa hộ mệnh) – mỗi món thuộc một bộ (ASETS) ----------
+// look (cho bộ vẽ): t kiểu hình · c màu chính · c2 màu phụ · trim màu viền/đinh tán · mat chất liệu · glow màu phát sáng (null = không) · fx hạt trang trí · set id bộ
 const A = (id, vi, en, slot, r, price, st, look) => ({ id, vi, en, slot, r, price, st, look });
 export const ARMORS = [
   A('h0', 'Băng Đô Vải', 'Cloth Headband', 'head', 0, 80, { en: 4 }, { t: 'band', c: '#e8536f' }),
@@ -236,7 +238,10 @@ export const ARMORS = [
   A('h4', 'Mũ Sừng Lửa', 'Horned Helm', 'head', 4, 900, { hp: 6, def: 5, dmg: 4 }, { t: 'horns', c: '#5a3a3a' }),
   A('h5', 'Vương Miện Sấm', 'Storm Crown', 'head', 5, 1300, { en: 12, dmg: 7, hp: 3 }, { t: 'crown', c: '#a8884a' }),
   A('h6', 'Mũ Samurai', 'Samurai Kabuto', 'head', 6, 1500, { hp: 9, def: 9 }, { t: 'kabuto', c: '#3a2a4a' }),
+  A('h6b', 'Trâm Hoa Ngọc', 'Jade Blossom Circlet', 'head', 6, 1500, { en: 6, hp: 6, def: 3 }, { t: 'crown', c: '#f6a6c5' }),
   A('h7', 'Hào Quang Hư Không', 'Void Halo', 'head', 7, 2400, { en: 14, dmg: 7, hp: 6 }, { t: 'halo', c: '#b48aff' }),
+  A('hD', 'Mũ Long Giác', 'Dragonhorn Helm', 'head', 7, 3400, { hp: 6, def: 5, dmg: 5 }, { t: 'horns', c: '#d8a830' }),
+  A('hS', 'Mũ Sao Băng', 'Starfall Diadem', 'head', 7, 3400, { hp: 6, cr: 3, dmg: 6 }, { t: 'halo', c: '#9fd0ff' }),
   A('b0', 'Áo Võ Sinh', 'Training Gi', 'body', 0, 100, { hp: 5 }, { t: 'gi', c: '#f2f2f2' }),
   A('b1', 'Áo Giáp Tre', 'Bamboo Vest', 'body', 1, 300, { hp: 5, def: 3 }, { t: 'vest', c: '#8fbf6a' }),
   A('b2', 'Áo Khoác Đêm', 'Night Coat', 'body', 2, 500, { spd: 5, def: 5, dmg: 4 }, { t: 'coat', c: '#2c2650' }),
@@ -244,26 +249,107 @@ export const ARMORS = [
   A('b4', 'Giáp Dung Nham', 'Magma Plate', 'body', 4, 1100, { hp: 10, def: 10, spd: -4 }, { t: 'plate', c: '#7a2a1a' }),
   A('b5', 'Giáp Lôi Điện', 'Thunder Mail', 'body', 5, 1400, { hp: 9, def: 8, en: 8 }, { t: 'mail', c: '#c8b84a' }),
   A('b6', 'Áo Choàng Anh Đào', 'Blossom Cloak', 'body', 6, 1500, { spd: 7, en: 9, def: 8, hp: 5 }, { t: 'cloak', c: '#f6a6c5' }),
+  A('b6r', 'Giáp Lá Sơn Mài', 'Lacquered Lamellar', 'body', 6, 1600, { hp: 8, def: 9, dmg: 3 }, { t: 'plate', c: '#3a2a4a' }),
   A('b7', 'Giáp Thần Hư Không', 'Void Regalia', 'body', 7, 2800, { hp: 12, def: 10, dmg: 5 }, { t: 'regalia', c: '#6c58bf' }),
+  A('bD', 'Giáp Vảy Rồng Vàng', 'Golden Scale Cuirass', 'body', 7, 4200, { hp: 12, def: 9, dmg: 4 }, { t: 'regalia', c: '#d8a830' }),
+  A('bS', 'Giáp Thiên Hà', 'Galaxy Plate', 'body', 7, 4200, { hp: 13, def: 10, en: 6, cr: 3 }, { t: 'regalia', c: '#2a3070' }),
+  A('g0', 'Băng Quấn Tay', 'Hand Wraps', 'hands', 0, 70, { dmg: 2 }, { t: 'wrap', c: '#efe6d6' }),
+  A('g1', 'Bao Tay Mây Đan', 'Rattan Bracers', 'hands', 1, 240, { def: 2, dmg: 2 }, { t: 'bracer', c: '#b8925a' }),
+  A('g2', 'Găng Dạ Hành', 'Night Grips', 'hands', 2, 420, { dmg: 3, cr: 2 }, { t: 'glove', c: '#26263a' }),
+  A('g3', 'Găng Lông Tuyết', 'Snowfur Mitts', 'hands', 3, 580, { dmg: 3, def: 1 }, { t: 'glove', c: '#e8f2ff' }),
+  A('g4', 'Găng Rèn Lửa', 'Forge Gauntlets', 'hands', 4, 880, { dmg: 3, def: 1 }, { t: 'gauntlet', c: '#5a2a1a' }),
+  A('g5', 'Găng Sét', 'Stormgrip Gauntlets', 'hands', 5, 1150, { dmg: 5, cr: 2, hp: 3 }, { t: 'gauntlet', c: '#c8b84a' }),
+  A('g6', 'Găng Lụa Hoa', 'Silk Petal Gloves', 'hands', 6, 1350, { cr: 3, dmg: 3, en: 4 }, { t: 'glove', c: '#f6a6c5' }),
+  A('g6r', 'Bao Tay Giáp Lá', 'Lamellar Vambraces', 'hands', 6, 1400, { dmg: 4, cr: 2 }, { t: 'bracer', c: '#3a2a4a' }),
+  A('g7', 'Găng Hư Vô', 'Void Grasp', 'hands', 7, 2100, { dmg: 6, cr: 3 }, { t: 'gauntlet', c: '#6c58bf' }),
+  A('gD', 'Long Trảo', 'Dragon Talons', 'hands', 7, 3200, { dmg: 6, cr: 3, ls: 1 }, { t: 'talon', c: '#d8a830' }),
+  A('gS', 'Găng Tinh Tú', 'Constellation Gloves', 'hands', 7, 3200, { dmg: 6, cr: 4, def: 2 }, { t: 'glove', c: '#2a3070' }),
   A('f0', 'Dép Rơm', 'Straw Sandals', 'feet', 0, 60, { spd: 3 }, { t: 'sandal', c: '#d8b07a' }),
   A('f1', 'Giày Vải Ninja', 'Tabi Boots', 'feet', 1, 260, { spd: 6, jump: 4 }, { t: 'boot', c: '#3a3a44' }),
+  A('f1b', 'Giày Cỏ Bện', 'Woven Grass Shoes', 'feet', 1, 240, { spd: 4, def: 2 }, { t: 'sandal', c: '#8fbf6a' }),
   A('f2', 'Giày Lò Xo', 'Spring Boots', 'feet', 2, 450, { jump: 14, spd: 4 }, { t: 'boot', c: '#4a8fe0' }),
   A('f3', 'Giày Đinh Băng', 'Ice Cleats', 'feet', 3, 550, { spd: 5, def: 3 }, { t: 'boot', c: '#9fe3ff' }),
+  A('f4', 'Giày Đá Nham', 'Basalt Greaves', 'feet', 4, 850, { def: 2, hp: 3, spd: 2 }, { t: 'boot', c: '#5a2a1a' }),
   A('f5', 'Giày Sấm Sét', 'Lightning Treads', 'feet', 5, 1200, { spd: 12, jump: 8, def: 2 }, { t: 'boot', c: '#f2e14e' }),
+  A('f6b', 'Hài Cánh Hoa', 'Petal Slippers', 'feet', 6, 1300, { spd: 8, jump: 6, def: 2 }, { t: 'sandal', c: '#f6a6c5' }),
+  A('f6r', 'Ống Quyển Thép', 'Steel Greaves', 'feet', 6, 1350, { spd: 4, hp: 4, def: 2 }, { t: 'boot', c: '#3a2a4a' }),
   A('f7', 'Giày Bước Không', 'Void Steps', 'feet', 7, 2000, { spd: 13, jump: 14, def: 3 }, { t: 'boot', c: '#b48aff' }),
+  A('fD', 'Giày Vảy Rồng', 'Dragonscale Sabatons', 'feet', 7, 3200, { spd: 9, def: 3, hp: 4 }, { t: 'boot', c: '#d8a830' }),
+  A('fS', 'Giày Bước Sao', 'Starstride Boots', 'feet', 7, 3200, { spd: 10, jump: 10, def: 3, hp: 4 }, { t: 'boot', c: '#2a3070' }),
+  A('k0', 'Khăn Choàng Vải', 'Cloth Shawl', 'back', 0, 70, { hp: 3 }, { t: 'shawl', c: '#c8303a' }),
+  A('k1', 'Áo Tơi Lá', 'Leaf Raincape', 'back', 1, 250, { def: 2, hp: 3 }, { t: 'raincape', c: '#7a9a4a' }),
+  A('k2', 'Khăn Choàng Bóng', 'Shadow Scarf', 'back', 2, 420, { spd: 3, dmg: 2 }, { t: 'scarf', c: '#4a3a7a' }),
+  A('k3', 'Áo Choàng Bão Tuyết', 'Blizzard Cloak', 'back', 3, 600, { hp: 4, def: 2 }, { t: 'cloak', c: '#dfeefc' }),
+  A('k4', 'Áo Choàng Tro Than', 'Cinder Mantle', 'back', 4, 900, { def: 2, hp: 3 }, { t: 'mantle', c: '#3a1a14' }),
+  A('k5', 'Áo Choàng Mây Giông', 'Thundercloud Cape', 'back', 5, 1150, { def: 4, hp: 4, spd: 3 }, { t: 'cape', c: '#3a3a5a' }),
+  A('k6', 'Dải Lụa Bay', 'Floating Silk Sash', 'back', 6, 1350, { def: 3, hp: 5, en: 4 }, { t: 'sash', c: '#fff0f6' }),
+  A('k6r', 'Cờ Lưng Chiến', 'War Banner', 'back', 6, 1400, { dmg: 3, hp: 3, spd: 2 }, { t: 'banner', c: '#c8303a' }),
+  A('k7', 'Áo Choàng Tinh Vân', 'Nebula Mantle', 'back', 7, 2200, { def: 4, hp: 6, ki: 8 }, { t: 'mantle', c: '#2a2040' }),
+  A('kD', 'Áo Choàng Long Dực', 'Dragonwing Cloak', 'back', 7, 3300, { def: 4, hp: 5, dmg: 2 }, { t: 'wings', c: '#c8203a' }),
+  A('kS', 'Áo Choàng Ngân Hà', 'Milky Way Cloak', 'back', 7, 3300, { def: 5, hp: 6, en: 6 }, { t: 'cape', c: '#1a2050' }),
   A('c0', 'Bùa Gỗ', 'Wooden Charm', 'charm', 0, 150, { en: 6 }, { c: '#b98a5a' }),
   A('c1', 'Ngọc Trúc', 'Jade Bead', 'charm', 1, 350, { hp: 5, en: 5 }, { c: '#5fb47a' }),
   A('c2', 'Nhẫn Bóng Đêm', 'Shadow Ring', 'charm', 2, 600, { dmg: 8 }, { c: '#6c58bf' }),
+  A('c3', 'Tinh Thể Sương', 'Frost Crystal', 'charm', 3, 700, { hp: 3, en: 6 }, { c: '#bfe8ff' }),
   A('c4', 'Tim Dung Nham', 'Magma Heart', 'charm', 4, 1000, { dmg: 8, hp: 5 }, { c: '#ff7a3a' }),
   A('c5', 'Hạt Sấm', 'Thunder Seed', 'charm', 5, 1200, { en: 18, hp: 4 }, { c: '#f2e14e' }),
   A('c6', 'Cánh Hoa Vĩnh Cửu', 'Eternal Petal', 'charm', 6, 1400, { hp: 10, en: 8, spd: 4 }, { c: '#f6a6c5' }),
-  A('c7', 'Lõi Hư Không', 'Void Core', 'charm', 7, 2600, { dmg: 10, en: 12, def: 5 }, { c: '#b48aff' })
+  A('c7', 'Lõi Hư Không', 'Void Core', 'charm', 7, 2600, { dmg: 10, en: 12, def: 5 }, { c: '#b48aff' }),
+  A('cD', 'Long Châu', 'Dragon Pearl', 'charm', 7, 3600, { dmg: 7, hp: 6, ls: 1 }, { c: '#ffcf5a' }),
+  A('cS', 'Lõi Sao', 'Star Core', 'charm', 7, 3600, { dmg: 8, hp: 6, cr: 2 }, { c: '#dfe8ff' })
 ];
-export const SLOTS = [['head', 'Mũ', 'Head'], ['body', 'Áo giáp', 'Body'], ['feet', 'Giày', 'Feet'], ['charm', 'Bùa', 'Charm']];
+export const SLOTS = [['head', 'Mũ', 'Head'], ['body', 'Áo giáp', 'Body'], ['hands', 'Găng tay', 'Gloves'], ['feet', 'Giày', 'Feet'], ['back', 'Áo choàng', 'Cape'], ['charm', 'Bùa hộ mệnh', 'Amulet']];
+// Bộ giáp: mặc nhiều món cùng bộ (ô khác nhau) → thưởng chỉ số ở 2 / 3 / 5 món; đủ 5 món mở nội tại (pas – logic.js xử lý trong trận).
+// mat · c · c2 · trim · glow · fx: dữ liệu chung cho bộ vẽ (mọi món của bộ dùng chung bảng màu này, look.c của từng món là màu chính riêng). myth: bộ thần thoại
+export const ASETS = [
+  { id: 'dojo', vi: 'Võ Đường', en: 'Dojo', r: 0, mat: 'cloth', c: '#f2f2f2', c2: '#c8303a', trim: '#1c1a20', glow: null, fx: null, p: ['h0', 'b0', 'g0', 'f0', 'k0', 'c0'], b: [[2, { hp: 4 }], [3, { en: 8 }], [5, { dmg: 3, hp: 4 }]], pas: 'grit' },
+  { id: 'bamboo', vi: 'Trúc Lâm', en: 'Bamboo Grove', r: 1, mat: 'bamboo', c: '#8fbf6a', c2: '#e8c88a', trim: '#5a4a2a', glow: null, fx: 'leaf', p: ['h1', 'b1', 'g1', 'f1b', 'k1', 'c1'], b: [[2, { spd: 3 }], [3, { def: 3 }], [5, { spd: 4, en: 8 }]], pas: 'swift' },
+  { id: 'night', vi: 'Dạ Ảnh', en: 'Nightshade', r: 2, mat: 'leather', c: '#2a2a3a', c2: '#6c58bf', trim: '#8a8aa0', glow: null, fx: 'smoke', p: ['h2', 'b2', 'g2', 'f1', 'k2', 'c2'], b: [[2, { dmg: 3 }], [3, { cr: 3 }], [5, { dmg: 4, cr: 2 }]], pas: 'shadow' },
+  { id: 'frost', vi: 'Băng Nguyên', en: 'Frostfield', r: 3, mat: 'fur', c: '#e8f2ff', c2: '#9fe3ff', trim: '#5a7a9a', glow: '#bfe8ff', fx: 'frost', p: ['h3', 'b3', 'g3', 'f3', 'k3', 'c3'], b: [[2, { hp: 4 }], [3, { def: 2 }], [5, { dmg: 3, hp: 4 }]], pas: 'frostbite' },
+  { id: 'magma', vi: 'Dung Nham', en: 'Magma Forge', r: 4, mat: 'iron', c: '#5a2a1a', c2: '#ff7a3a', trim: '#2a1a14', glow: '#ff7a3a', fx: 'ember', p: ['h4', 'b4', 'g4', 'f4', 'k4', 'c4'], b: [[2, { def: 2 }], [3, { dmg: 3 }], [5, { dmg: 3, hp: 3 }]], pas: 'ember' },
+  { id: 'storm', vi: 'Thiên Lôi', en: 'Skystorm', r: 5, mat: 'bronze', c: '#c8b84a', c2: '#f2e14e', trim: '#3a3a5a', glow: '#f2e14e', fx: 'spark', p: ['h5', 'b5', 'g5', 'f5', 'k5', 'c5'], b: [[2, { hp: 5 }], [3, { def: 3 }], [5, { dmg: 6, en: 6 }]], pas: 'static' },
+  { id: 'blossom', vi: 'Anh Hoa', en: 'Blossom', r: 6, mat: 'silk', c: '#f6a6c5', c2: '#fff0f6', trim: '#c8a04a', glow: '#ffc8dc', fx: 'petal', p: ['h6b', 'b6', 'g6', 'f6b', 'k6', 'c6'], b: [[2, { en: 10 }], [3, { hp: 8, def: 2 }], [5, { dmg: 7, def: 4 }]], pas: 'bloom' },
+  { id: 'ronin', vi: 'Lãng Khách', en: 'Wandering Blade', r: 6, mat: 'lacquer', c: '#3a2a4a', c2: '#c8303a', trim: '#d8b45a', glow: null, fx: null, p: ['h6', 'b6r', 'g6r', 'f6r', 'k6r'], b: [[2, { hp: 5 }], [3, { dmg: 4 }], [5, { dmg: 4, cr: 2 }]], pas: 'iai' },
+  { id: 'void', vi: 'Hư Không', en: 'Voidborn', r: 7, mat: 'voidsteel', c: '#2a2040', c2: '#b48aff', trim: '#6c58bf', glow: '#b48aff', fx: 'void', p: ['h7', 'b7', 'g7', 'f7', 'k7', 'c7'], b: [[2, { ki: 15 }], [3, { dmg: 5 }], [5, { dmg: 5, def: 4 }]], pas: 'phase' },
+  { id: 'dragon', vi: 'Long Hoàng', en: 'Dragon Sovereign', r: 7, myth: 1, mat: 'gold', c: '#d8a830', c2: '#c8203a', trim: '#fff0b0', glow: '#ffcf5a', fx: 'gold', p: ['hD', 'bD', 'gD', 'fD', 'kD', 'cD'], b: [[2, { hp: 6 }], [3, { dmg: 5 }], [5, { dmg: 5, def: 3 }]], pas: 'wrath' },
+  { id: 'star', vi: 'Tinh Hà', en: 'Star River', r: 7, myth: 1, mat: 'starsilver', c: '#1a2050', c2: '#dfe8ff', trim: '#8ab0ff', glow: '#9fd0ff', fx: 'star', p: ['hS', 'bS', 'gS', 'fS', 'kS', 'cS'], b: [[2, { hp: 6 }], [3, { cr: 3 }], [5, { dmg: 5, def: 3 }]], pas: 'starfall' }
+];
+export const ASET = Object.fromEntries(ASETS.map((s) => [s.id, s]));
+// nội tại (bộ giáp đủ 5 món · thức tỉnh vũ khí · thông thạo 5 sao). logic.js: pasOut / pasIn / pasPost
+export const PASSIVES = {
+  grit: { vi: 'Kiên Cường', en: 'Grit', c: '#e8c88a', d: 'Mỗi hiệp một lần: khi máu xuống dưới 30%, hồi ngay 8% máu tối đa.', de: 'Once per round: when health drops below 30%, instantly heal 8% of max health.' },
+  swift: { vi: 'Phong Bộ', en: 'Windstep', c: '#8fbf6a', d: 'Sau mỗi lần né, đòn trúng kế tiếp +30% sát thương và hồi 6 khí.', de: 'After each dodge, your next hit deals +30% damage and restores 6 ki.' },
+  shadow: { vi: 'Ảnh Sát', en: 'Shadowstrike', c: '#6c58bf', d: 'Đánh trúng sau lưng hoặc lúc đối thủ đang choáng: +25% sát thương.', de: 'Hits from behind or on a stunned foe deal +25% damage.' },
+  frostbite: { vi: 'Băng Hàn', en: 'Frostbite', c: '#9fe3ff', d: 'Đòn cận chiến làm chậm 0,6 giây; cứ 4 đòn trúng thì đóng băng chân 0,5 giây.', de: 'Melee hits chill for 0.6 s; every 4th hit freezes the foe’s feet for 0.5 s.' },
+  ember: { vi: 'Hoả Ấn', en: 'Cinderbrand', c: '#ff7a3a', d: 'Đòn cận chiến thiêu đốt 1,5 giây; kẻ đánh cận chiến vào bạn cũng bị bỏng.', de: 'Melee hits burn for 1.5 s; foes who strike you in melee get scorched too.' },
+  static: { vi: 'Tĩnh Điện', en: 'Static Charge', c: '#f2e14e', d: 'Cứ 5 đòn trúng, một tia sét giáng xuống: đòn đó +50% sát thương.', de: 'Every 5th hit calls down a bolt: that hit deals +50% damage.' },
+  bloom: { vi: 'Hồi Xuân', en: 'Rebloom', c: '#f6a6c5', d: 'Đòn trúng hồi 8% sát thương gây ra; chí mạng hồi thêm 2% máu tối đa.', de: 'Hits heal 8% of damage dealt; crits heal another 2% of max health.' },
+  iai: { vi: 'Bạt Đao', en: 'Quickdraw', c: '#d8b45a', d: 'Sau 1,5 giây không đánh trúng, nhát đầu tiên +18% sát thương và phá thủ mạnh hơn.', de: 'After 1.5 s without landing a hit, your first strike deals +18% damage and hits guards harder.' },
+  phase: { vi: 'Hư Hoá', en: 'Phase Shift', c: '#b48aff', d: '9% cơ hội hoá hư không, đòn trúng xuyên qua người (tối đa mỗi 4 giây một lần).', de: '9% chance to turn insubstantial and let a hit pass through (at most once every 4 s).' },
+  wrath: { vi: 'Long Nộ', en: 'Dragon’s Wrath', c: '#ffcf5a', d: 'Khi máu đầy, lớp vảy hộ thân 120 điểm tự hiện (mỗi 15 giây tối đa một lần). Dưới 40% máu: +15% sát thương, hút máu 5%.', de: 'At full health a 120-point scale ward forms (at most once every 15 s). Below 40% health: +15% damage and 5% lifesteal.' },
+  starfall: { vi: 'Tinh Lạc', en: 'Starfall', c: '#9fd0ff', d: 'Cứ 6 đòn trúng, một mảnh sao rơi xuống đối thủ (thêm một đòn) và hồi 10 khí.', de: 'Every 6th hit drops a star shard on the foe (an extra hit) and restores 10 ki.' },
+  // thức tỉnh vũ khí / thông thạo
+  execute: { vi: 'Đoạt Mệnh', en: 'Executioner', c: '#ff5a5a', d: '+25% sát thương lên đối thủ dưới 30% máu.', de: '+25% damage against foes below 30% health.' },
+  momentum: { vi: 'Thế Như Chẻ Tre', en: 'Momentum', c: '#ffb04a', d: 'Mỗi đòn trúng liên tiếp +4% sát thương (tối đa +20%), mất khi ngưng đánh 1,2 giây.', de: 'Each consecutive hit adds +4% damage (max +20%); resets after 1.2 s without hitting.' },
+  echo: { vi: 'Dư Ảnh', en: 'Echo', c: '#dfe6f2', d: 'Cứ 4 đòn cận chiến trúng, một bóng ảnh đánh thêm 40% sát thương.', de: 'Every 4th melee hit, an afterimage strikes again for 40% damage.' },
+  crush: { vi: 'Nghiền Nát', en: 'Crusher', c: '#c8a06a', d: 'Đòn đánh vào thế thủ phá thủ thêm 35%; trúng đối thủ đang choáng +15% sát thương.', de: 'Hits on a guard deal 35% more guard damage; +15% damage on stunned foes.' },
+  bastion: { vi: 'Thành Đồng', en: 'Bastion', c: '#9aa0b5', d: 'Nhận ít hơn 10% sát thương; khi đang đỡ đòn, hồi 3 khí mỗi lần chặn.', de: 'Take 10% less damage; each blocked hit restores 3 ki.' }
+};
+// nội tại theo nhóm vũ khí: mở khi thông thạo vũ khí 5 sao (state.js) hoặc thức tỉnh vũ khí rèn (gear.js)
+export const GROUP_PAS = { blade: 'execute', pole: 'momentum', heavy: 'crush', hand: 'echo', shield: 'bastion', gun: 'execute' };
+// số món mỗi bộ trong danh sách id giáp đang mặc (mỗi ô tính một món)
+export function asetCounts(ids) { const c = {}, seen = new Set(); for (const id of ids || []) { const a = ARMOR[id]; if (!a || !a.set || seen.has(a.slot)) continue; seen.add(a.slot); c[a.set] = (c[a.set] || 0) + 1; } return c; }
+// thưởng bộ: { st: chỉ số cộng thêm, pas: [nội tại], on: [{ id, n, tier }] }
+export function asetBonus(ids) {
+  const c = asetCounts(ids), st = {}, pas = [], on = [];
+  for (const id in c) { const X = ASET[id]; if (!X) continue; let tier = 0; for (const [n, b] of X.b) if (c[id] >= n) { tier++; for (const k in b) st[k] = (st[k] || 0) + b[k]; }
+    if (X.pas && c[id] >= 5) pas.push(X.pas); if (tier) on.push({ id, n: c[id], tier }); }
+  return { st, pas, on };
+}
 
-// Ghi chú riêng của chủ game: chiêu gốc lấy ý tưởng từ đâu (chỉ để nhận diện)
-const INSP = {"beam": "Kamehameha – Goku (Dragon Ball)", "orb": "Rasengan – Naruto (Naruto)", "bigorb": "Odama Rasengan – Naruto (Naruto)", "ball": "Genki Dama – Goku (Dragon Ball)", "disc": "Kienzan – Krillin (Dragon Ball)", "ki": "Khí đạn liên hoàn – Vegeta (Dragon Ball)", "flare": "Taiyoken – Thiên Xin Hăng, Krillin (Dragon Ball)", "fire": "Katon: Gokakyu – Sasuke (Naruto)", "firefist": "Hiken – Ace (One Piece)", "dragon": "Katon: Ryuka – Sasuke (Naruto)", "breath": "Hỏa Long Gầm – Natsu (Fairy Tail)", "blackfire": "Amaterasu – Itachi, Sasuke (Naruto)", "thunder": "Kirin – Sasuke (Naruto)", "raikiri": "Chidori / Raikiri – Kakashi, Sasuke (Naruto)", "storm": "Gọi bão sét – Enel (One Piece)", "tornado": "Thuật gió – Temari (Naruto)", "windcut": "Phong nhận – Temari (Naruto)", "sword3": "Tam kiếm lưu: Tatsumaki – Zoro (One Piece)", "ice": "Gai băng – Aokiji (One Piece)", "water": "Suiryudan – Zabuza, Kakashi (Naruto)", "freeze": "Ice Age – Aokiji (One Piece)", "grimoire": "Phép ma thư – Black Clover", "sand": "Sabaku Kyu – Gaara (Naruto)", "wall": "Doton: tường đất – Kakashi (Naruto)", "quake": "Trái rung chấn – Râu Trắng (One Piece)", "chain": "Kagemane – Shikamaru (Naruto)", "gravity": "Hố trọng lực – Fujitora (One Piece)", "push": "Shinra Tensei – Pain (Naruto)", "anti": "Kiếm phản ma pháp – Asta (Black Clover)", "getsu": "Getsuga Tensho – Ichigo (Bleach)", "blades": "Mưa kiếm – Gilgamesh (Fate)", "blink": "Shunpo – Bleach", "omni": "Omnislash – Cloud (Final Fantasy VII)", "fist": "Gomu Gomu no Pistol – Luffy (One Piece)", "gatling": "Gomu Gomu no Gatling – Luffy (One Piece)", "rush": "Tatsumaki Senpukyaku – Ryu, Ken (Street Fighter)", "haki": "Haki Bá Vương – Luffy, Shanks (One Piece)", "clone": "Kage Bunshin – Naruto (Naruto)", "sub": "Kawarimi – Naruto", "aura": "Kaioken – Goku (Dragon Ball)", "gold": "Super Saiyan – Goku (Dragon Ball)", "titan": "Susanoo – Itachi, Sasuke (Naruto)", "meteor": "Tengai Shinsei – Madara (Naruto)", "starfall": "Mưa thiên thạch – Madara (Naruto)", "omega": "Final Flash – Vegeta (Dragon Ball)"};
-for (const s of SKILLS) if (INSP[s.id]) s.insp = INSP[s.id];
+// chiêu gốc có hiệu ứng vẽ riêng (scene.js đọc s.sig)
+const SIG = new Set(["beam", "orb", "bigorb", "ball", "disc", "ki", "flare", "fire", "firefist", "dragon", "breath", "blackfire", "thunder", "raikiri", "storm", "tornado", "windcut", "sword3", "ice", "water", "freeze", "grimoire", "sand", "wall", "quake", "chain", "gravity", "push", "anti", "getsu", "blades", "blink", "omni", "fist", "gatling", "rush", "haki", "clone", "sub", "aura", "gold", "titan", "meteor", "starfall", "omega"]);
+for (const s of SKILLS) if (SIG.has(s.id)) s.sig = 1;
 expand(WEAPONS, SKILLS, WGROUP, SGROUP);
 export const SKILL = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
 export const WEAPON = Object.fromEntries(WEAPONS.map((w) => [w.id, w]));
@@ -281,6 +367,11 @@ for (const k in HR) MOVES[k].hr = HR[k];
 const DMG_FIX = {"fist":1.14,"gaunt":1.03,"claws":1.19,"katar":1.08,"tonfa":1.07,"katana":0.94,"twin":0.97,"energy":0.94,"sawblade":0.95,"staff":1.09,"trident":1.14,"halberd":0.86,"kusari":1.04,"whip":1.03,"axe":1.06,"mace":0.87,"bat":0.96,"pan":0.93,"sshield":0.9,"duals":0.95,"smg":0.94,"flamer":1.07,"grenade":1.19,"tesla":1.03,"plasma":0.95,"bombs":1.13,"spikek":1.08,"hookc":1.07,"stoneg":1.11,"bracer":1.14,"tekko":1.07,"shortsw":0.85,"broad":0.88,"machete":0.89,"scim":0.88,"longsw":0.89,"bamboo":0.85,"dragonc":0.89,"serrate":1.06,"crystal":0.9,"kukri":0.9,"twinsw":0.96,"lightsab":0.97,"lance":1.04,"longstaff":1.23,"serpent":0.93,"harpoon":1.05,"dscythe":1.2,"leather":1.09,"ironchain":1.08,"oar":0.94,"broom":1.05,"daxe":0.86,"mstar":0.89,"pillar":0.91,"club":0.91,"pick":0.9,"tetsubo":1.08,"tower":0.92,"axeshield":0.88,"ironfan":1.07,"umbrella":1.11,"hunter":1.08,"assault":1.03,"darts":0.97,"firework":1.08,"taxes":1.03,"brassk":1.07,"tigerc":1.11,"mantis":1.18,"pyrog":1.11,"chainf":1.09,"monkstaff":1.06,"gladius":0.84,"falchion":0.85,"claymore":0.83,"zweih":0.87,"flamberge":0.89,"estoc":1.05,"wakizashi":0.93,"dao":0.9,"stiletto":0.95,"obsid":0.93,"bone":0.82,"ninjato":0.94,"vampire":0.96,"tidesw":0.91,"lumbersaw":0.93,"naginata":0.95,"pike":1.05,"bisento":1.06,"reaper":1.05,"bostaff":1.08,"ruyi":1.06,"fork":0.95,"bullwhip":1.1,"meteorh":1.1,"flail":1.08,"sledge":0.95,"warpick":0.95,"tomahawk":0.96,"anvil":0.91,"gada":0.85,"shovel":0.82,"guitar":0.88,"bigwok":0.87,"ship":1.04,"mirror":0.96,"warfan":1.15,"magnum":1.04,"sniper":1.06,"blunder":1.05,"pdw":0.9,"bolas":1.13,"molotov":1.05,"cryo":1.03,"shinso":1.14,"quincyb":0.95,"nichirin":0.93,"yoru":0.87,"powerpole":1.1,"tessen":1.16,"triscythe":1.08,"samehada":0.93,"kusanagi":0.86,"yoyo":1.14,"rodgon":1.14,"antisword":0.86,"chainsaw":1.11,"odm":0.93,"onepunchg":1.07,"spiritfinger":1.05};
 for (const w of WEAPONS) { const m = DMG_FIX[w.el ? w.base : w.id]; if (!m) continue; w.dmgFix = m; if (w.fire) { const o = w.fire.dmg, v = Math.round(o * m); w.fire.dmg = w.fire.boom ? v : o >= 60 ? Math.max(60, v) : Math.min(59, v); } else if (w.dmg) w.dmg = Math.round(w.dmg * m * 1000) / 1000; }
 export const ARMOR = Object.fromEntries(ARMORS.map((a) => [a.id, a]));
+// gắn bộ + dữ liệu vẽ chung của bộ vào từng món (look.set/mat/c2/trim/glow/fx; look.c giữ màu riêng của món). a.myth: món của bộ thần thoại
+for (const X of ASETS) for (const id of X.p) { const a = ARMOR[id]; if (!a) throw new Error('ASETS ' + X.id + ': ' + id); a.set = X.id; if (X.myth) a.myth = 1;
+  a.look = { ...a.look, set: X.id, mat: X.mat, c2: X.c2, trim: X.trim, glow: X.glow, fx: X.fx }; }
+// món lẻ (không thuộc bộ): dữ liệu vẽ mặc định theo kiểu hình
+for (const a of ARMORS) if (!a.set) a.look = { mat: a.look.t === 'boot' || a.look.t === 'sandal' ? 'leather' : 'cloth', c2: '#2a2620', trim: '#8a7a5a', glow: null, fx: null, set: null, ...a.look };
 // Nâng cấp chiêu: cấp 1–5, mỗi cấp +15% sát thương, −6% hồi chiêu
 export const SKILL_MAX = 5;
 export const skillUpCost = (s, lv) => Math.round((s.price || 200) * 0.45 * lv + 120 * lv);
@@ -317,19 +408,19 @@ export const REGIONS = [
   //   aff: thuộc tính tinh anh hay gặp ở vùng · mod: hệ số atk/def/spd cho mọi quái vùng · shop: hàng của cửa hàng vùng (w/s: id gốc, gom mọi bản nguyên tố; a: id giáp)
   { map: 'desert', vi: 'Phế Tích Hoàng Hôn', en: 'Dusk Ruins', len: 3600, lv: 25, mob: [['wolf'], ['golem'], ['bandit', 'scim', ['sand']], ['bandit', 'katar', ['sunbr']], ['bandit', 'sawblade']],
     tint: { wolf: '#a8845a', golem: '#9a7a52', slime: '#8a6a3a', spirit: '#d09060', bat: '#5a4234' }, bn: { wolf: ['Linh Cẩu Cát', 'Sand Jackal'], golem: ['Tượng Đá Cổ', 'Ruin Colossus'] }, aff: ['burn', 'giant', 'swift'], mod: { spd: 1.06 },
-    shop: { w: ['scim', 'katar', 'sawblade', 'serpent', 'bisento', 'claymore', 'flamberge', 'thundermaul', 'pilefist'], s: ['sand', 'sunbr', 'meteor', 'flamek', 'firemine', 'venomflask'], a: ['f7', 'h5', 'c5', 'b6'] },
+    shop: { w: ['scim', 'katar', 'sawblade', 'serpent', 'bisento', 'claymore', 'flamberge', 'thundermaul', 'pilefist'], s: ['sand', 'sunbr', 'meteor', 'flamek', 'firemine', 'venomflask'], a: ['f7', 'h5', 'c5', 'b6', 'g7', 'k7', 'g5', 'k5'] },
     boss: ['bandit', 'bisento', ['sand', 'quake', 'sunbr', 'aura'], 'Thủ Mộ Hoàng Hôn', 'Warden of the Dusk Tomb'] },
   { map: 'cavern', vi: 'Động Pha Lê', en: 'Crystal Cavern', len: 3600, lv: 28, mob: [['bat'], ['golem'], ['spirit'], ['bandit', 'hyorin', ['ice']], ['bandit', 'obsid', ['wall']]],
     tint: { bat: '#3a5a68', golem: '#6a9aa8', spirit: '#a8d0dc', slime: '#3a7a8a', wolf: '#7a9aa4' }, bn: { golem: ['Người Pha Lê', 'Crystal Golem'], bat: ['Dơi Lam Ngọc', 'Sapphire Bat'] }, aff: ['frost', 'ward', 'iron'], mod: { def: 0.92 },
-    shop: { w: ['crystal', 'hyorin', 'obsid', 'freeze', 'tetsubo', 'ji', 'drilllance'], s: ['icedrag', 'ice', 'wall', 'rock', 'freeze', 'avalanche', 'frostdomain'], a: ['h6', 'b4', 'b7', 'c4'] },
+    shop: { w: ['crystal', 'hyorin', 'obsid', 'freeze', 'tetsubo', 'ji', 'drilllance'], s: ['icedrag', 'ice', 'wall', 'rock', 'freeze', 'avalanche', 'frostdomain'], a: ['h6', 'b4', 'b7', 'c4', 'b6r', 'g6r', 'f6r', 'k6r'] },
     boss: ['bandit', 'crystal', ['ice', 'icedrag', 'wall', 'omni'], 'Mẫu Hậu Pha Lê', 'Crystal Matriarch'] },
   { map: 'shrine', vi: 'Đền Mưa Đêm', en: 'Rain Shrine', len: 3700, lv: 31, mob: [['spirit'], ['wolf'], ['bandit', 'nodachi', ['raikiri']], ['bandit', 'kusanagi', ['windcut']], ['bandit', 'reaper', ['blackfire']]],
     tint: { spirit: '#c8604a', wolf: '#2a2e3a', bat: '#3a2a3a', golem: '#4a4e5a', slime: '#7a3a30' }, bn: { spirit: ['Hồn Đèn Lồng', 'Lantern Wraith'], wolf: ['Sói Mưa Đêm', 'Rainnight Wolf'] }, aff: ['vamp', 'summon', 'swift'], mod: { atk: 1.05 },
-    shop: { w: ['nodachi', 'kusanagi', 'reaper', 'senbon', 'santoryu', 'ninjato', 'twindag', 'hookswords'], s: ['raikiri', 'windcut', 'kurotsuki', 'dismantle', 'blackflash', 'kiseal', 'swap'], a: ['h7', 'c5', 'b5', 'f5'] },
+    shop: { w: ['nodachi', 'kusanagi', 'reaper', 'senbon', 'santoryu', 'ninjato', 'twindag', 'hookswords'], s: ['raikiri', 'windcut', 'kurotsuki', 'dismantle', 'blackflash', 'kiseal', 'swap'], a: ['h7', 'c5', 'b5', 'f5', 'hS', 'bS', 'gS', 'fS', 'kS', 'cS'] },
     boss: ['bandit', 'zangetsu', ['raikiri', 'windcut', 'kamui', 'clone'], 'Kiếm Quỷ Vũ Dạ', 'Rainnight Blade Demon'] },
   { map: 'field', vi: 'Cổ Chiến Trường', en: 'Ancient Battlefield', len: 3800, lv: 34, mob: [['golem'], ['spirit'], ['wolf'], ['bandit', 'guandao', ['haki']], ['bandit', 'zweih', ['titan']]],
     tint: { golem: '#6a6254', spirit: '#e8e0c8', wolf: '#4a3a2a', bat: '#5a5048', slime: '#a89a7a' }, bn: { golem: ['Chiến Tượng Rỉ Sét', 'Rusted War Effigy'], spirit: ['Hồn Lính Cổ', 'Ancient Soldier Soul'], wolf: ['Sói Chiến Trường', 'Battlefield Wolf'] }, aff: ['regen', 'thorns', 'summon', 'berserk'], mod: { def: 0.95 },
-    shop: { w: ['guandao', 'zweih', 'gada', 'anchor', 'lightsab', 'dscythe', 'zangetsu', 'cycloneaxe', 'gunblade'], s: ['titan', 'starfall', 'asura', 'haki', 'gold', 'skyfist', 'bladearray'], a: ['h7', 'b7', 'f7', 'c7'] },
+    shop: { w: ['guandao', 'zweih', 'gada', 'anchor', 'lightsab', 'dscythe', 'zangetsu', 'cycloneaxe', 'gunblade'], s: ['titan', 'starfall', 'asura', 'haki', 'gold', 'skyfist', 'bladearray'], a: ['h7', 'b7', 'f7', 'c7', 'hD', 'bD', 'gD', 'fD', 'kD', 'cD'] },
     boss: ['bandit', 'guandao', ['titan', 'gravity', 'starfall', 'haki', 'heal'], 'Chiến Hồn Nguyên Thủy', 'The First War Soul'] }
 ];
 // Quái thú: hp hệ số máu, sp tốc độ, bay, đòn chính
@@ -508,7 +599,12 @@ export const DIFF = [['Tập sự', 'Rookie'], ['Võ sinh', 'Fighter'], ['Cao th
 export const TRAIN = [['hp', 'Thể lực', 'Vitality', '+6% máu', '+6% health', 10, 120], ['atk', 'Sức mạnh', 'Power', '+5% sát thương', '+5% damage', 10, 140], ['en', 'Nội công', 'Focus', '+8% hồi khí', '+8% energy regen', 10, 120], ['def', 'Thiết bố sam', 'Iron Skin', '−4% sát thương nhận', '−4% damage taken', 10, 150]];
 export const trainCost = (base, lv) => Math.round(base * Math.pow(lv + 1, 1.45));
 // Gộp chỉ số từ giáp đang mặc
-export function gearStats(ids) { const s = { hp: 0, def: 0, spd: 0, jump: 0, en: 0, dmg: 0 }; for (const id of ids || []) { const a = ARMOR[id]; if (a) for (const k in a.st) s[k] += a.st[k]; } return s; }
+// tổng chỉ số giáp danh mục + thưởng bộ (mỗi ô một món; trần như Bảo khố để đồ không phá trận). Trả thêm pas (nội tại bộ đủ 5 món) – không đếm như chỉ số
+export const GCAP = { def: 45, cr: 35, ls: 12, spd: 30, ki: 70 };
+export function gearStats(ids) { const s = { hp: 0, def: 0, spd: 0, jump: 0, en: 0, dmg: 0, cr: 0, ls: 0, ki: 0 }, seen = new Set();
+  for (const id of ids || []) { const a = ARMOR[id]; if (!a || seen.has(a.slot)) continue; seen.add(a.slot); for (const k in a.st) s[k] += a.st[k]; }
+  const B = asetBonus(ids); for (const k in B.st) s[k] = (s[k] || 0) + B.st[k]; for (const k in GCAP) s[k] = Math.min(GCAP[k], s[k]);
+  Object.defineProperty(s, 'pas', { value: B.pas, enumerable: false }); return s; }
 
 // ---------- Phiêu lưu: nội dung mở rộng (chỉ chế độ Phiêu lưu đọc) ----------
 // Ấn Trấn Hồn cần để phá kết giới đấu trường trùm mỗi vùng (lần đầu)
