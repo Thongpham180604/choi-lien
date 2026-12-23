@@ -53,7 +53,7 @@ const smokeS0 = (col, v) => cache('sm' + col + (v & 3), () => { const M = smokeM
 // neo chân ở (0.5, 0.78) giống ảnh cũ; ngọn chỉ lên trên
 let FV = 0, CV = 0, TF = 0;
 export function vfxFrame(t) { FV = 0; CV = 0; TF = (t * 13) | 0; }
-function flameTex(c0, c1, v) { const W = 48, H = 96, yb = H * 0.78, s = 7 + v * 53, [r0, g0, b0] = hex(c0), [r1, g1, b1] = hex(c1), dk = [r1 * 0.35, g1 * 0.22, b1 * 0.2];
+function flameTex(c0, c1, v) { const W = 48, H = 96, yb = H * 0.78, s = 7 + v * 53, [r0, g0, b0] = hex(c0), [r1, g1, b1] = hex(c1), dk = [r1 * 0.62, g1 * 0.36, b1 * 0.28];
   return paintPx(W, H, (i, j, o) => { const u = (i + 0.5) / W * 2 - 1, y = (yb - j) / yb; // y: 0 ở chân, 1 ở ngọn
     const wx = (fbm(u * 1.4 + v * 3, y * 2.2 - v, s, 4) - 0.5), sway = wx * 1.25 * Math.max(0, y) + Math.sin(y * 4.2 + v * 1.7) * 0.14 * y;
     let d; if (y >= 0) { const wdt = 0.8 * Math.pow(Math.max(0, 1 - y), 0.85) * (0.7 + 0.6 * fbm(y * 3 + v, u * 0.5, s + 11, 3)) + 0.02; d = Math.abs(u - sway) / wdt; } else d = Math.hypot(u / 0.8, y / 0.32);

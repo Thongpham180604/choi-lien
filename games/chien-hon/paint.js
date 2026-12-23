@@ -926,7 +926,7 @@ function limbPath(ctx) {
   side(ctx, -1, 1, true); const a0 = Math.atan2(-LNY[0], -LNX[0]); ctx.arc(LPX[0], LPY[0], LW[0], a0, a0 - Math.PI, true); ctx.closePath();
 }
 // vẽ một chi 2 đoạn: w = [gốc, bắp trên, khớp, bắp dưới, cuối]
-let RIMS = 'rgba(255,217,170,0.6)', RIMG = 'rgba(255,217,170,0.15)';
+let RIMS = 'rgba(255,217,170,0.6)', RIMG = 'rgba(255,217,170,0.15)', RIMK = '';
 // mức chi tiết: HI khi nhân vật hiện to trên màn hình (≥2 px thiết bị / đơn vị), nhỏ hơn thì bỏ nét li ti không thấy được
 let HI = true;
 // đổi sáng/tối một màu bất kỳ ('#hex' hoặc 'rgb()/rgba()') – có bộ nhớ đệm
@@ -963,7 +963,7 @@ function limb(ctx, ax, ay, bx, by, cx, cy, w, col, dk, O, flat, cloth) {
     // dải màu dựng sẵn theo màu (hệ toạ độ đơn vị), đặt bằng phép biến đổi lúc tô → không tạo gradient mới mỗi khung
     ctx.save(); ctx.transform(nx * W, ny * W, -ny * W, nx * W, mx, my); ctx.fillStyle = limbGrad(ctx, col); ctx.fill(); ctx.restore();
     if (cloth && CLOTH && HI) { ctx.fillStyle = CLOTH; ctx.fill(); if (WR > 0.1) dustFill(ctx, 0.62); } ctx.strokeStyle = O; ctx.lineWidth = 1.2; ctx.stroke(); }
-  const W0 = (sd * 0.86 > 0 ? LWP : LWM)[0]; ctx.strokeStyle = RIMS; ctx.lineWidth = HI ? 0.8 : 1.1; ctx.beginPath(); ctx.moveTo(LPX[0] + LNX[0] * W0 * sd * 0.86, LPY[0] + LNY[0] * W0 * sd * 0.86); side(ctx, sd, 0.86, false); ctx.stroke();
+  const W0 = (sd * 0.86 > 0 ? LWP : LWM)[0]; ctx.strokeStyle = RIMS; ctx.lineWidth = HI ? 1.05 : 1.2; ctx.beginPath(); ctx.moveTo(LPX[0] + LNX[0] * W0 * sd * 0.86, LPY[0] + LNY[0] * W0 * sd * 0.86); side(ctx, sd, 0.86, false); ctx.stroke();
 }
 // hoạ tiết vải (sợi dệt + hạt nhiễu), dựng một lần, phủ mờ lên áo quần để không còn mặt nhựa trơn
 let CLOTH = null, clothTried = false;
@@ -1723,7 +1723,9 @@ export function drawHuman(ctx, f, v, time, opt) {
   const pants = metal ? mix(top, '#000000', 0.5) : mute(look.pantsC || look.pants || '#2a2638');
   const white = opt && opt.flash === true, sil = opt && opt.sil, hk = flK(opt);
   const C = (c) => (white ? '#ffffff' : sil ? sil : hk ? hitTint(c, hk) : c), O = white ? '#ffffff' : sil ? sil : OL;
-  RIMS = rgba(mix((opt && typeof opt.rim === 'string' && opt.rim[0] === '#' ? opt.rim : '#ffd9aa'), '#ffffff', 0.35), 0.16); RIMG = rgba((opt && opt.rim) || '#ffd9aa', 0.14);
+  // (đợt 26) viền sáng theo nguồn sáng của bản đồ (màu rim + độ mạnh rimA): nhân vật tách khỏi nền như tranh vẽ có đèn ngược, mỗi bản đồ một sắc
+  { const Lt = opt && opt.light, rc = Lt && Lt.rim ? Lt.rim : (opt && typeof opt.rim === 'string' && opt.rim[0] === '#' ? opt.rim : '#ffd9aa'), ra0 = Lt && Lt.rimA != null ? Lt.rimA : 0.3, rk = rc + ra0;
+    if (rk !== RIMK) { RIMK = rk; RIMS = rgba(mix(rc, '#ffffff', 0.15), Math.min(0.42, 0.16 + ra0 * 0.36)); RIMG = rgba(rc, Math.min(0.3, 0.1 + ra0 * 0.2)); } }
   WR = 0; if (!(opt && (opt.flash === true || opt.sil)) && !f.dummy && f.maxHp > 0 && !f.clone) { if (f.hp >= f.maxHp) v.wr = 0; v.wr = Math.max(v.wr || 0, Math.min(1, 1 - f.hp / f.maxHp)); WR = v.wr; if (WR > 0.1 && !dustTried) dustPattern(ctx); }
   const bk = e.build; for (let i = 0; i < 10; i++) { AWs[i] = AW[i] * bk; LGWs[i] = LGW[i] * (0.5 + bk * 0.5); }
   // vặn người khi ra đòn: vai/tay xoay theo hông, chân xoay ít hơn
