@@ -582,7 +582,7 @@ function tick() {
   // 12 khung đầu chỉ đo nhịp màn hình (trang vừa hiện, chưa cần vẽ); đo khi khung trước cũng không vẽ thì mới đúng nhịp thật
   let skip = boot > 0; if (skip) boot--;
   const t1 = PF ? performance.now() : 0;
-  if (!skip && !(paused && drawn) && !demoSkip) { try { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); } catch (err) { fault('render', err); if (ctx.reset) ctx.reset(); else cv.width = cv.width; } rdt = 0; drawn = paused; } else skip = true; // lỗi vẽ: xoá ngăn xếp save() dở dang của khung lỗi
+  if (!skip && !(paused && drawn) && !demoSkip && !document.documentElement.classList.contains('mcover')) { try { render(paused ? 1 : acc / STEP, Math.min(0.05, rdt)); } catch (err) { fault('render', err); if (ctx.reset) ctx.reset(); else cv.width = cv.width; } rdt = 0; drawn = paused; } else skip = true; // lỗi vẽ: xoá ngăn xếp save() dở dang của khung lỗi
   if (PF) { if (!skip) { PF.rn += performance.now() - t1; PF.draws++; } PF.frames++; }
   if (skip && idle) QC.probe(raw); idle = skip;
   if (!paused) drawn = false;
