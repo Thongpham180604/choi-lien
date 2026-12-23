@@ -1,14 +1,14 @@
 .app { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); gap: 8px; overflow: auto; }
 .seg { display: flex; background: var(--surface-2); border-radius: 99px; padding: 3px; max-width: 100%; overflow-x: auto; flex-shrink: 0; }
-.seg button { border: 0; background: none; min-height: 40px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
+.seg button { border: 0; background: none; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 99px; font-weight: 700; font-size: .85rem; white-space: nowrap; }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .bar, .tools { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; flex-shrink: 0; }
 .pill { background: var(--surface); border-radius: 12px; padding: 8px 12px; box-shadow: var(--shadow); font-variant-numeric: tabular-nums; }
 .tool { min-height: 44px; border-radius: 12px; border: 2px solid var(--surface-2); background: var(--surface); font-weight: 700; padding: 0 12px; }
 .tool[aria-pressed="true"] { background: var(--accent); color: #fff; border-color: var(--accent); }
 [data-theme="dark"] .tool[aria-pressed="true"] { color: #0f1f1d; }
-.grid { --s: min(calc(100vw - 20px), calc(100vh - 300px), 540px); width: var(--s); height: var(--s); min-width: 260px; min-height: 260px; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--text); border: 3px solid var(--text); border-radius: 12px; overflow: hidden; gap: 3px; flex-shrink: 0; }
-.box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: color-mix(in srgb, var(--text) 35%, var(--surface)); min-width: 0; min-height: 0; }
+.grid { --s: min(calc(100vw - 20px), calc(100vh - 300px), 540px); width: var(--s); height: var(--s); min-width: 260px; min-height: 260px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); background: var(--text); border: 3px solid var(--text); border-radius: 12px; overflow: hidden; gap: 3px; flex-shrink: 0; }
+.box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 1px; background: color-mix(in srgb, var(--text) 35%, var(--surface)); min-width: 0; min-height: 0; }
 .cell { background: var(--surface); display: grid; place-items: center; font-size: calc(var(--s) / 9 * .55); font-weight: 400; color: var(--accent); cursor: pointer; position: relative; min-width: 0; min-height: 0; }
 .cell.given { color: var(--text); font-weight: 800; }
 .cell.peer { background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
@@ -18,7 +18,7 @@
 [data-cb="1"] .cell.bad { text-decoration: underline wavy; }
 .cell.win { animation: winp .5s ease backwards; }
 @keyframes winp { 50% { background: #ffc93c; } }
-.notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, 1fr); font-size: calc(var(--s) / 9 * .24); color: var(--muted); font-weight: 700; }
+.notes { position: absolute; inset: 1px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); font-size: calc(var(--s) / 9 * .24); color: var(--muted); font-weight: 700; }
 .notes span { display: grid; place-items: center; }
 .pad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; width: min(calc(100vw - 20px), 540px); flex-shrink: 0; }
 .pad button { min-height: 52px; border-radius: 12px; border: 0; background: var(--surface); box-shadow: var(--shadow); font-size: 1.4rem; font-weight: 800; color: var(--accent); position: relative; padding: 0; }
@@ -28,17 +28,17 @@
 @media (min-width: 900px) and (min-height: 600px) { .grid { --s: min(calc(100vh - 290px), 540px); } }
 /* Điện thoại xoay ngang: lưới bên trái, bàn số 3×3 và công cụ bên phải */
 @media (orientation: landscape) and (max-height: 560px) {
-  .app { display: grid; grid-template-columns: auto minmax(0, 300px); grid-template-areas: "grid seg" "grid bar" "grid pad" "grid tools"; grid-template-rows: auto auto 1fr auto; justify-content: center; align-content: center; column-gap: 18px; row-gap: 6px; overflow: hidden; padding: 8px 12px; }
+  .app { display: grid; grid-template-columns: auto minmax(0, 300px); grid-template-areas: "grid seg" "grid bar" "grid pad" "grid tools"; grid-template-rows: max-content max-content 1fr max-content; justify-content: center; align-content: center; align-content: safe center; column-gap: 18px; row-gap: 6px; overflow: hidden; padding: 8px 12px; }
   .grid { grid-area: grid; --s: min(calc(100vh - 16px), 540px); min-width: 0; min-height: 0; align-self: center; }
   .seg { grid-area: seg; justify-self: center; }
-  .seg button { min-height: 34px; padding: 0 7px; font-size: .74rem; }
-  .bar { grid-area: bar; }
+  .seg button { min-height: 44px; padding: 0 7px; font-size: .74rem; }
+  .bar { grid-area: bar; flex-wrap: nowrap; }
+  .bar .pill { padding: 8px 9px; }
   .pad { grid-area: pad; grid-template-columns: repeat(3, 1fr); width: 100%; align-self: center; }
-  .pad button { min-height: min(58px, calc((100vh - 200px) / 3)); }
+  .pad button { min-height: max(48px, min(64px, calc((100vh - 210px) / 3))); }
   .tools { grid-area: tools; }
-  .tool { min-height: 40px; }
+  .tool { min-height: 44px; min-width: 48px; }
   .tool span { display: none; }
-  .bar .tool span { display: inline; }
 }
 /* Đợt 16: hiệu ứng sắc nét hơn – ô chọn có viền sáng, số mới điền bật nhẹ, bảng nổi khối, nút số có phản hồi khi nhấn */
 .grid { box-shadow: 0 10px 30px rgba(40,30,90,.18), 0 2px 0 rgba(255,255,255,.4) inset; }
@@ -57,14 +57,14 @@
 /* Đợt 16b – iPad/máy tính ngang: lưới to hết chiều cao bên trái, bàn số 3×3 + công cụ bên phải (như điện thoại ngang nhưng cỡ lớn);
    iPad dọc: lưới và bàn số rộng theo màn hình. Chữ, nút to dần theo khung. */
 @media (min-aspect-ratio: 23/20) and (min-height: 561px) {
-  .app { display: grid; grid-template-columns: auto minmax(0, clamp(280px, 30vw, 420px)); grid-template-areas: "grid seg" "grid bar" "grid pad" "grid tools"; grid-template-rows: auto auto 1fr auto; justify-content: center; align-content: center; column-gap: clamp(18px, 3vw, 40px); row-gap: 10px; overflow: hidden; }
+  .app { display: grid; grid-template-columns: auto minmax(0, clamp(280px, 30vw, 420px)); grid-template-areas: "grid seg" "grid bar" "grid pad" "grid tools"; grid-template-rows: max-content max-content 1fr max-content; justify-content: center; align-content: center; align-content: safe center; column-gap: clamp(18px, 3vw, 40px); row-gap: 10px; overflow: auto; }
   .grid { grid-area: grid; --s: min(calc(100vh - 24px), calc(100vw - 360px), 980px); align-self: center; }
   .seg { grid-area: seg; justify-self: center; }
   .seg button { min-height: 44px; padding: 0 clamp(8px, 1vw, 16px); font-size: clamp(.8rem, 1.6vh, 1rem); }
   .bar { grid-area: bar; }
   .pill { font-size: clamp(.9rem, 1.9vh, 1.15rem); }
   .pad { grid-area: pad; grid-template-columns: repeat(3, 1fr); width: 100%; align-self: center; gap: clamp(6px, 1vh, 12px); }
-  .pad button { min-height: clamp(56px, calc((100vh - 300px) / 3), 120px); font-size: clamp(1.5rem, 4.4vh, 2.6rem); border-radius: 16px; }
+  .pad button { min-height: clamp(56px, calc((100vh - 380px) / 3), 120px); font-size: clamp(1.5rem, 4.4vh, 2.6rem); border-radius: 16px; }
   .pad button small { font-size: clamp(.6rem, 1.4vh, .85rem); }
   .tools { grid-area: tools; }
   .tool { min-height: 48px; font-size: clamp(.85rem, 1.7vh, 1.05rem); }
@@ -83,4 +83,12 @@
   body { padding-left: 52px; box-sizing: border-box; }
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
+}
+/* [w27] điện thoại dọc: bàn số cao hơn (như app Sudoku trên điện thoại), nút công cụ to, cả cụm canh giữa màn hình */
+@media (orientation: portrait) and (max-width: 599px) {
+  .app { justify-content: center; justify-content: safe center; }
+  .pad { margin-top: 6px; gap: 5px; }
+  .pad button { min-height: clamp(56px, 8.5vh, 76px); font-size: 1.7rem; border-radius: 14px; }
+  .tools { gap: 10px; }
+  .tool { min-height: 52px; min-width: 64px; font-size: 1.15rem; }
 }
