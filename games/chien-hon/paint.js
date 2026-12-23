@@ -1892,7 +1892,8 @@ export function drawHuman(ctx, f, v, time, opt) {
   if (flat) ctx.fill(); ctx.strokeStyle = O; ctx.lineWidth = 1.3; ctx.stroke();
   if (!flat) {
     // cắt theo thân chỉ khi cần (chi tiết lớn hoặc giáp có hoạ tiết tràn mép); áo vải ở cỡ nhỏ thì vẽ thẳng cho nhẹ
-    const clip = HI || !(bt === 'gi' || bt === 'cloak' || bt === 'fur' || metal); ctx.save(); if (clip) ctx.clip(); ctx.lineCap = 'round';
+    // giáp kim loại (lá/phiến rộng ±22) luôn cắt theo thân – trước đây ở cỡ nhỏ các hàng vảy tràn qua mép thân thành sọc sáng
+    const clip = HI || !(bt === 'gi' || bt === 'cloak' || bt === 'fur'); ctx.save(); if (clip) ctx.clip(); ctx.lineCap = 'round';
     if (bt === 'mail') { const mp = mailPattern(ctx); if (mp) { ctx.fillStyle = mp; ctx.fill(); } }
     else if (HI && !metal && bt !== 'bare' && clothPattern(ctx)) { ctx.fillStyle = CLOTH; ctx.fill(); }
     // bóng ở eo (khối ngực nhô ra)
