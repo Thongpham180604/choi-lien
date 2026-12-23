@@ -29,9 +29,9 @@ export function xpPreview(level, xp, add, need) {
 export function durColor(frac) { const h = Math.round(Math.max(0, Math.min(1, frac)) * 120); return 'hsl(' + h + ',100%,' + (h < 30 ? 52 : 46) + '%)'; }
 // có hiện số lượng ở ô không (khối luôn hiện, đồ khác chỉ khi > 1)
 export const showCount = (n, kind) => n > 1 || kind === 'block';
-// đơn vị điểm ảnh của HUD (px CSS cho 1 điểm ảnh của tranh): làm tròn theo điểm ảnh thiết bị để luôn sắc nét; cảm ứng: ô ≥ 45 px
+// đơn vị điểm ảnh của HUD (px CSS cho 1 điểm ảnh của tranh): làm tròn theo điểm ảnh thiết bị để luôn sắc nét; cảm ứng: ô ≥ 48 px
 export function pixelUnit(u, dpr, touch) {
-  const d = Math.max(1, dpr || 1); let px = Math.round(2.6 * u * d) / d; if (touch) px = Math.max(px, 2.25); return Math.max(1.5, px);
+  const d = Math.max(1, dpr || 1); let px = Math.round(2.6 * u * d) / d; if (touch) px = Math.max(px, 2.4); /* [w27] ô thanh vật phẩm ≥ 48 px trên điện thoại */ return Math.max(1.5, px);
 }
 // [inv] đổi chỗ 2 ô thanh vật phẩm (kéo-thả trên thanh / trong cửa hàng); v = "a,b" hoặc [a, b]; trả về true nếu đã đổi
 export function swapSlots(p, v) {

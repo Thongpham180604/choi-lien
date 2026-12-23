@@ -160,7 +160,7 @@ kbd { min-width: 1.4em; padding: 1px calc(6 * var(--m)); border-radius: calc(6 *
 /* ---------- cảm ứng ---------- */
 .tz { position: absolute; pointer-events: auto; touch-action: none; }
 .stick { position: absolute; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.04), rgba(255,255,255,.12)); border: 3px solid rgba(255,255,255,.3); box-sizing: border-box; opacity: 0; transition: opacity .15s; pointer-events: none; }
-.stick.on { opacity: 1; } .stick i { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22% 0 0 -22%; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.stick.on { opacity: 1; } .stick.rest:not(.on) { opacity: .42; transition: opacity .25s, left .12s, top .12s; } .stick i { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22% 0 0 -22%; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
 .tb { position: absolute; border-radius: 50%; display: grid; place-items: center; background: rgba(12,18,34,.46); border: 3px solid rgba(255,255,255,.4); box-sizing: border-box; box-shadow: 0 3px 10px rgba(0,0,0,.3); font-size: calc(var(--bs, 80px) * .4); line-height: 1; touch-action: none; z-index: 3; transition: transform .06s, background .1s; color: #fff; }
 .tb span { pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .tb small { position: absolute; left: 0; right: 0; bottom: 9%; text-align: center; font: 800 max(10px, calc(var(--bs, 80px) * .14))/1 var(--f); opacity: .85; pointer-events: none; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
