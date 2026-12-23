@@ -2,7 +2,7 @@
 import { duel, Hub, T, text } from './duel.js';
 const W = 360, H = 600;
 let BG = null;
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   W, H, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Mỗi người chạm nửa màn của mình · P1 Space · P2 Enter', 'Each player taps their half · P1 Space · P2 Enter') : T('Chạm thật nhanh, đúng nhịp xanh để kéo mạnh', 'Tap fast – hit the green zone for a big pull')),
   init: () => ({ x: 0, v: 0, ph: [0, 0.5], fx: [], ai: 0, t: 0, perfect: [0, 0] }),

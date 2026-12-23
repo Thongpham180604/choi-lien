@@ -6,7 +6,7 @@ const BX = [W / 2 - 105, W / 2, W / 2 + 105];
 function relay() { const s = Math.min(130, W * 0.3); BX[0] = W / 2 - s; BX[1] = W / 2; BX[2] = W / 2 + s; } // [w20] sân co giãn
 const beats = (a, b) => (a === 0 && b === 2) || (a === 2 && b === 1) || (a === 1 && b === 0);
 function pickAt(p, i) { const y = i === 0 ? H - 92 : 92; for (let k = 0; k < 3; k++) { const x = i === 0 ? BX[k] : W - BX[k]; if (Math.hypot(p.x - x, p.y - y) < 46) return k; } return -1; }
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   fluid: { minH: 600, maxW: 700, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, split: 'tb', rounds: 5,
   hint: (mode) => (mode === 'duo' ? T('Mỗi người chạm ô của mình · P1: A S D · P2: J K L', 'Tap your own buttons · P1: A S D · P2: J K L') : T('Chạm Búa/Bao/Kéo hoặc phím A S D (1 2 3)', 'Tap Rock/Paper/Scissors or keys A S D (1 2 3)')),

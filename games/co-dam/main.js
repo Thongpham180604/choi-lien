@@ -24,7 +24,7 @@ function gen(s) {
   return caps.length ? caps : steps;
 }
 const cnt = (b, p) => b.filter((v) => own(v, p)).length;
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [250, 300], hard: [1300, 5000] }, maxDepth: 120,
   init() { const b = new Array(64).fill(0); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) { if (y < 3) b[y * 8 + x] = 2; if (y > 4) b[y * 8 + x] = 1; } return { b, p: 1, quiet: 0 }; },
   turn: (s) => s.p, moves: gen,

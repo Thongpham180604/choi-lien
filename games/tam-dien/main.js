@@ -26,7 +26,7 @@ function card(ctx, x, y, c, o = {}) { ctx.save(); ctx.translate(x, y); if (o.lif
   const col = red(suit(c)) ? '#e8536f' : '#352d5c'; ctx.fillStyle = col; ctx.font = '800 15px system-ui'; ctx.textAlign = 'left'; ctx.fillText(RK[rank(c)], 5, 17); ctx.font = '14px system-ui'; ctx.fillText(SU[suit(c)], 5, 32);
   ctx.font = '26px system-ui'; ctx.textAlign = 'center'; ctx.fillText(rank(c) === 7 ? '★' : SU[suit(c)], CW / 2 + 6, CH - 14); ctx.restore(); }
 const handPos = (n, i) => { const sp = Math.min(CW + 4, (W - 30 - CW) / Math.max(1, n - 1)), w = sp * (n - 1) + CW; return W / 2 - w / 2 + i * sp; };
-boardGame({
+boardGame({ loupe: 28, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove, canUndo: false, ai: { easy: [0, 0], hard: [0, 0] },
   names: (p, mode) => (mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
   init() { const d = shuffled(), hands = [d.splice(0, 7), d.splice(0, 7)]; let top = d.pop(); while (rank(top) === 7) { d.unshift(top); top = d.pop(); } return { deck: d, hands, top, suit: suit(top), p: 1, n: 0, act: '', lack: [[false, false, false, false], [false, false, false, false]] }; },

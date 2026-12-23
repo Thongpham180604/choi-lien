@@ -47,7 +47,7 @@ function gen(s) {
     } }
   return o;
 }
-boardGame({
+boardGame({ loupe: G, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [300, 400], hard: [1500, 4000] }, maxDepth: 70,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Đội Tím', 'Purple') : T('Đội Hồng', 'Pink')) : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
   init() { const b = new Array(C * R).fill(0), put = (x, y, v) => (b[y * C + x] = v);

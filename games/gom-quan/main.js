@@ -22,7 +22,7 @@ function aiMove(s, lv, cb) {
   cb(best);
 }
 const pos = (i) => [OX + (i % N) * CS + CS / 2, OY + ((i / N) | 0) * CS + CS / 2];
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { const b = new Array(N * N).fill(0); for (let k = 1; k < N - 1; k++) { b[k] = 1; b[(N - 1) * N + k] = 1; b[k * N] = 2; b[k * N + N - 1] = 2; } return { b, p: 1, n: 0, last: 0 }; },

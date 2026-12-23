@@ -3,7 +3,7 @@ import { duel, Hub, T, text } from './duel.js';
 const W = 360, H = 600, GX = 60, GW = 240, GY = H / 2 - 62, GH = 124;
 const ZB = (i, k) => { const x = 30 + k * 104, y = i === 0 ? H - 108 : H - 108; return [x, y, 92, 64]; };
 const zoneXY = (z) => [GX + 40 + (z % 3) * 80, GY + 34 + Math.floor(z / 3) * 56];
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   W, H, split: 'tb', rounds: 1, countIn: 0.8, tieT: 1.1,
   hint: (mode) => (mode === 'duo' ? T('Sút: chạm 1 trong 6 góc · Bắt: chạm hướng bay người · P1: 1–6 / A S D · P2: 7 8 9 U I O / J K L', 'Kick: tap 1 of 6 spots · Keep: tap a dive · P1: 1–6 / A S D · P2: 7 8 9 U I O / J K L') : T('Sút: chạm 1 trong 6 góc · Bắt: chạm hướng bay', 'Kick: tap one of 6 spots · Keep: tap a dive')),
   init() { return { k: 0, goals: [0, 0], log: [[], []], hist: [[], []], dives: [[], []], phase: 'pick', shot: -1, dive: -1, t: 0, res: '' }; },

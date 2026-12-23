@@ -20,7 +20,7 @@ function question(lv) { const k = Math.random(); let q, a;
   const opts = new Set([a]); while (opts.size < 4) { const d = ri(-10, 10) || 1; const v = Math.random() < 0.5 ? a + d : a + (Math.random() < 0.5 ? 10 : -10) * (d > 0 ? 1 : -1); if (v >= 0) opts.add(v); }
   return { q, a, opts: [...opts].sort(() => Math.random() - 0.5) }; }
 function btnAt(p, i) { for (let k = 0; k < 4; k++) { const [x, y] = BTN[k], px = WIDE ? p.x - (i ? W / 2 : 0) : i === 0 ? p.x : W - p.x, py = WIDE ? p.y : i === 0 ? p.y : H - p.y; if (px >= x - 4 && px <= x + BW + 4 && py >= y - 4 && py <= y + BH + 4) return k; } return -1; }
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   W, H, get split() { return WIDE ? 'lr' : 'tb'; }, rounds: 7, fluid: { minH: 440, maxW: 900, maxH: 820 }, layout,
   bannerY: () => (WIDE ? Q[1] + Q[3] + (BTN[0][1] - Q[1] - Q[3]) / 2 : H / 2),
   drawScore(ctx, wins, name) { if (WIDE) { const y = Q[1] + Q[3] / 2; for (const i of [0, 1]) { const x = i ? W - Q[0] / 2 : Q[0] / 2, c = i ? '#c0405a' : '#6c58bf'; text(ctx, name(i), x, y - 8, 14, c, 'center', 800); text(ctx, String(wins[i]), x, y + 24, 30, c, 'center', 900); } return; }

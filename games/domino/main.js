@@ -31,7 +31,7 @@ function tile(ctx, x, y, a, b, vert, o = {}) { const w = vert ? TH * (o.k || 1) 
 let FELT = null;
 const handX = (n, i) => { const sp = Math.min(HW + 6, (W - 30 - HW) / Math.max(1, n - 1)); return W / 2 - (sp * (n - 1) + HW) / 2 + i * sp; };
 const PER = 6, CY0 = 100;
-boardGame({
+boardGame({ loupe: 30, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove, canUndo: false, ai: { easy: [0, 0], hard: [0, 0] },
   names: (p, mode) => (mode === 'duo' ? T('Người ', 'Player ') + p : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
   init() { const d = [...Array(28).keys()].sort(() => Math.random() - 0.5); const hands = [d.splice(0, 7), d.splice(0, 7)]; return { hands, bone: d, chain: [], L: -1, R: -1, p: 1, n: 0, passes: 0 }; },

@@ -53,7 +53,7 @@ function wallAt(x, y) { const fx = (x - OX) / CS, fy = (y - OY) / CS; if (fx < 0
   return null; }
 const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 function drawWall(ctx, t, g, c, a = 1) { const gx = g % G, gy = (g / G) | 0, x = OX + (gx + 1) * CS, y = OY + (gy + 1) * CS; ctx.globalAlpha = a; ctx.fillStyle = c; ctx.beginPath(); if (t === 'h') ctx.roundRect(x - CS + 3, y - 4, CS * 2 - 6, 8, 4); else ctx.roundRect(x - 4, y - CS + 3, 8, CS * 2 - 6, 4); ctx.fill(); ctx.globalAlpha = 1; }
-boardGame({
+boardGame({ loupe: 30, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { return { q: [(N - 1) * N + 3, 3], h: new Array(G * G).fill(0), v: new Array(G * G).fill(0), w: [WALLS, WALLS], p: 1, n: 0 }; },

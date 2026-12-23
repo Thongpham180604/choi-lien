@@ -20,7 +20,7 @@ function giveaway(s, m) { // số ô đối thủ ăn được ngay sau nước 
   for (let k = 0; k < 40; k++) { const c = moves(t).find((q) => completes(t, q)); if (c == null) break; const before = t.own.filter((v) => v === 3 - me).length; t = play(t, c); n += t.own.filter((v) => v === 3 - me).length - before; }
   return n;
 }
-boardGame({
+boardGame({ loupe: 30, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn', 'You') : T('Máy', 'CPU')),
   init: () => ({ l: new Array(NL).fill(0), own: new Array(B * B).fill(0), p: 1, n: 0 }),

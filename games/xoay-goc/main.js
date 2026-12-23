@@ -28,7 +28,7 @@ const BTN = []; for (let q = 0; q < 4; q++) { const L = q % 2 === 0, Tp = q < 2,
 function arrow(ctx, x, y, d, c, hi) { ctx.fillStyle = hi ? c : '#fff'; ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.strokeStyle = hi ? '#fff' : c; ctx.lineWidth = 3; ctx.beginPath(); const a0 = d > 0 ? -2.4 : -0.7, a1 = d > 0 ? 0.9 : -3.9; ctx.arc(x, y, 8, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
   const ea = d > 0 ? a1 : a1, ex = x + Math.cos(ea) * 8, ey = y + Math.sin(ea) * 8, tx = -Math.sin(ea) * d, ty = Math.cos(ea) * d; ctx.fillStyle = hi ? '#fff' : c; ctx.beginPath(); ctx.moveTo(ex + tx * 5, ey + ty * 5); ctx.lineTo(ex - ty * 4 - tx * 2, ey + tx * 4 - ty * 2); ctx.lineTo(ex + ty * 4 - tx * 2, ey - tx * 4 - ty * 2); ctx.fill(); }
-boardGame({
+boardGame({ loupe: 36, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { return { b: new Array(N * N).fill(0), p: 1, n: 0 }; },

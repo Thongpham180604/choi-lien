@@ -2,7 +2,7 @@
 import { duel, Hub, T, text } from './duel.js';
 import { rand } from './kit.js';
 let W = 360, H = 600;
-const api0 = duel({
+const api0 = duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   fluid: { minH: 520, maxW: 760, maxH: 820 }, layout(w, h) { W = w; H = h; if (typeof relay === 'function') relay(); },
   W, H, split: 'tb', rounds: 3,
   hint: (mode) => (mode === 'duo' ? T('Chạm liên tục vào nửa của mình khi đang cầm bom · P1 Space · P2 Enter', 'Tap your half fast while holding the bomb · P1 Space · P2 Enter') : T('Chạm thật nhanh để ném bom sang máy', 'Tap fast to throw the bomb to the CPU')),

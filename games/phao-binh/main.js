@@ -22,7 +22,7 @@ turns({
   aim0: (g, i) => ({ ang: g.ang[i], pow: g.pow ? g.pow[i] : 0.6 }),
   clamp(a, g, i) { if (i === 0) a.ang = Math.max(-Math.PI / 2 - 0.25, Math.min(-0.02, a.ang)); else { if (a.ang > 0) a.ang -= Math.PI * 2; a.ang = Math.max(-Math.PI + 0.02, Math.min(-Math.PI / 2 + 0.25, a.ang)); } },
   start(g, i) { g.wind = Math.round((Math.random() * 2 - 1) * 60); },
-  tapAt(x, y, g, A) { if (y > H - 38) { const k = Math.floor((x - (W / 2 - 112)) / 56); if (k >= 0 && k < 4 && g.ammo[A.cur][k] > 0) { g.wsel[A.cur] = k; Hub.sound.tone(620, 0.05, 'sine', 0.05); } return true; } return false; },
+  tapAt(x, y, g, A) { const B = wbar(A); if (y > H - 6 - 32 * B.s - 8) { const k = Math.floor((x - B.x0) / (56 * B.s)); if (k >= 0 && k < 4 && g.ammo[A.cur][k] > 0) { g.wsel[A.cur] = k; Hub.sound.tone(620, 0.05, 'sine', 0.05); } return true; } return false; },
   key(c, g, A) { const k = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(c); if (k >= 0 && A.state === 'aim' && A.human() && g.ammo[A.cur][k] > 0) g.wsel[A.cur] = k; },
   score: (g) => g.tk.map((t) => Math.max(0, Math.round(t.hp)) + ' HP'),
   status: (g, A) => (A.state === 'ready' ? T('Tính gió · chọn đạn ở dưới (1–4)', 'Mind the wind · pick ammo below (1–4)') : (g.wind ? (g.wind < 0 ? '◀ ' : '') + T('Gió ', 'Wind ') + Math.abs(g.wind) + (g.wind > 0 ? ' ▶' : '') : T('Lặng gió', 'Calm'))),
@@ -56,11 +56,13 @@ turns({
     for (const f of g.fx) { ctx.fillStyle = 'rgba(242,166,90,' + (0.7 - f.t) + ')'; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + f.t), 0, 7); ctx.fill(); }
     if (A.state === 'aim') { const a = A.aim; ctx.fillStyle = COLS[A.cur]; let n = 0; path(g, A.cur, a.ang, a.pow, 0, (x, y, k) => { if (k % 6 === 0) { ctx.globalAlpha = 0.7 - n / 14; ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill(); n++; } return k > 40; }); ctx.globalAlpha = 1;
       text(ctx, Math.round(Math.abs(A.cur === 0 ? -a.ang : Math.PI + a.ang) * 180 / Math.PI) + '° · ' + Math.round(a.pow * 100) + '%', g.tk[A.cur].x, g.tk[A.cur].y - 46, 12, COLS[A.cur], 'center', 900);
-      if (A.human()) WEAP.forEach((w, k) => { const x = W / 2 - 112 + k * 56, y = H - 36, on = g.wsel[A.cur] === k, n = g.ammo[A.cur][k]; ctx.globalAlpha = n > 0 ? 1 : 0.35; ctx.fillStyle = on ? COLS[A.cur] : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(x + 2, y, 52, 32, 9); ctx.fill(); wicon(ctx, k, x + 15, y + 16, on ? '#fff' : '#352d5c'); text(ctx, n >= 99 ? '∞' : '×' + n, x + 38, y + 14, 10, on ? '#fff' : '#352d5c', 'center', 900); text(ctx, T(w[1], w[2]), x + 38, y + 27, 7.5, on ? '#fff' : '#655e85', 'center', 800); ctx.globalAlpha = 1; }); }
+      if (A.human()) { const B = wbar(A); ctx.save(); ctx.translate(W / 2, H - 4); ctx.scale(B.s, B.s); ctx.translate(-W / 2, -(H - 4)); } if (A.human()) WEAP.forEach((w, k) => { const x = W / 2 - 112 + k * 56, y = H - 36, on = g.wsel[A.cur] === k, n = g.ammo[A.cur][k]; ctx.globalAlpha = n > 0 ? 1 : 0.35; ctx.fillStyle = on ? COLS[A.cur] : 'rgba(255,255,255,.92)'; ctx.beginPath(); ctx.roundRect(x + 2, y, 52, 32, 9); ctx.fill(); wicon(ctx, k, x + 15, y + 16, on ? '#fff' : '#352d5c'); text(ctx, n >= 99 ? '∞' : '×' + n, x + 38, y + 14, 10, on ? '#fff' : '#352d5c', 'center', 900); text(ctx, T(w[1], w[2]), x + 38, y + 27, 7.5, on ? '#fff' : '#655e85', 'center', 800); ctx.globalAlpha = 1; }); if (A.human()) ctx.restore(); }
   }
 });
 
 // Biểu tượng đạn vẽ tay: thường, ba nòng, đào đất, hạng nặng
+// [w27] thanh chọn đạn phóng to trên màn nhỏ (nút ≥ ~40 px, vùng chạm cao hơn nút)
+function wbar(A) { const s = Math.max(1, Math.min(1.35, 46 / (32 * (A.pxs || 1)))); return { s, x0: W / 2 - 112 * s }; }
 function wicon(ctx, k, x, y, c) { ctx.fillStyle = c; ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.lineCap = 'round';
   if (k === 0) { ctx.beginPath(); ctx.arc(x, y + 1, 5.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(x + 3, y - 4); ctx.quadraticCurveTo(x + 6, y - 9, x + 9, y - 7); ctx.stroke(); }
   else if (k === 1) { for (const d of [-1, 0, 1]) { ctx.beginPath(); ctx.arc(x + d * 6, y + 3 - (d ? 0 : 5), 3, 0, 7); ctx.fill(); } }

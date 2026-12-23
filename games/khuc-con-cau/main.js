@@ -14,7 +14,7 @@ function rink() {
   x.strokeStyle = '#bcd6ee'; x.lineWidth = 6; x.strokeRect(3, 3, W - 6, H - 6); x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.5; x.strokeRect(7, 7, W - 14, H - 14);
   return (RINK = c);
 }
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   W, H, split: 'tb', rounds: 5,
   init: () => ({ m: [{ x: W / 2, y: H - 80, vx: 0, vy: 0 }, { x: W / 2, y: 80, vx: 0, vy: 0 }], pk: { x: W / 2, y: H / 2, vx: 0, vy: 0 }, serve: 0, hits: 0 }),
   round(g) { g.trail = []; g.m[0].x = g.m[1].x = W / 2; g.m[0].y = H - 80; g.m[1].y = 80; g.pk = { x: W / 2, y: g.serve ? H / 2 - 70 : H / 2 + 70, vx: 0, vy: 0 }; g.hits = 0; },

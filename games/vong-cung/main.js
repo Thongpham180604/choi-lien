@@ -28,7 +28,7 @@ function arcPts(from, to, k, pts) { const fx = from % N, fy = (from / N) | 0, tx
 function trail(b, a, c) { for (let ci = 0; ci < 2; ci++) { const path = CIR[ci]; for (let q = 0; q < path.length; q++) if (path[q] === a) for (const dir of [1, -1]) { let p = q, loops = 0; const pts = [pos(a)];
   for (let st = 0; st < path.length; st++) { const nx = (p + dir + path.length) % path.length; if (dir === 1 ? nx % N === 0 : p % N === 0) { loops++; arcPts(path[p], path[nx], ci + 1, pts); } const cc = path[nx]; p = nx; pts.push(pos(cc));
     if (cc === a || !b[cc]) continue; if (cc === c && loops > 0) return pts; break; } } } return null; }
-boardGame({
+boardGame({ loupe: 36, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [300, 600], hard: [1500, 8000] }, maxDepth: 40, rolloutMove, judge, same: (q, m) => q[0] === m[0] && q[1] === m[1],
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { const b = new Array(N * N).fill(0); for (let i = 0; i < 12; i++) { b[i] = 2; b[N * N - 1 - i] = 1; } return { b, p: 1, n: 0, k: [0, 0], loops: 0 }; },

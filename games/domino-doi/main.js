@@ -9,7 +9,7 @@ function play(s, i) { const b = s.b.slice(); b[i] = s.p; b[s.p === 1 ? i + N : i
 const winner = (s) => (moves(s).length ? 0 : 3 - s.p);
 function judge(s) { const a = moves({ ...s, p: 1 }).length, b = moves({ ...s, p: 2 }).length; return a > b ? 1 : b > a ? 2 : 3; }
 function rolloutMove(s) { const ms = moves(s); if (!ms.length) return null; if (Math.random() < 0.5) return ms[(Math.random() * ms.length) | 0]; let best = ms[0], bv = -1e9; for (let k = 0; k < Math.min(8, ms.length); k++) { const m = ms[(Math.random() * ms.length) | 0], t = play(s, m), v = moves({ ...t, p: s.p }).length - moves(t).length + Math.random(); if (v > bv) { bv = v; best = m; } } return best; }
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [250, 400], hard: [1500, 7000] }, maxDepth: 40, rolloutMove, judge,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím (dọc)', 'Purple (vertical)') : T('Hồng (ngang)', 'Pink (horizontal)')) : p === 1 ? T('Bạn (dọc)', 'You (vertical)') : T('Máy (ngang)', 'CPU (horizontal)')),
   init: () => ({ b: new Array(N * N).fill(0), p: 1, n: 0, k: [] }),

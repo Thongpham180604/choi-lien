@@ -21,7 +21,7 @@ function aiMove(s, lvl, cb) { const me = s.p, en = 3 - me, ms = moves(s), lv = H
   done(best); }
 function at(x, y) { for (let z = 0; z < 4; z++) { const bx = OX + (z % 2) * (BW + GAP), by = OY + ((z / 2) | 0) * (BW + GAP + 16); const c = Math.floor((x - bx) / CS), r = Math.floor((y - by) / CS); if (c >= 0 && r >= 0 && c < N && r < N) return idx(c, r, z); } return null; }
 const pos = (i) => { const z = (i / 16) | 0, y = ((i % 16) / 4) | 0, x = i % 4; return [OX + (z % 2) * (BW + GAP) + x * CS + CS / 2, OY + ((z / 2) | 0) * (BW + GAP + 16) + y * CS + CS / 2]; };
-boardGame({
+boardGame({ loupe: CS, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, aiMove,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { return { b: new Array(64).fill(0), p: 1, n: 0, w: 0, wl: null }; },

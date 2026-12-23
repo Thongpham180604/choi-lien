@@ -14,7 +14,7 @@ function mole(ctx, x, y, up, kind, hit) { if (up <= 0) return; const h = 30 * up
   ctx.fillStyle = '#352d5c'; if (hit) { ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.beginPath(); for (const sx of [-7, 7]) { ctx.moveTo(x + sx - 3, yy - 3); ctx.lineTo(x + sx + 3, yy + 3); ctx.moveTo(x + sx + 3, yy - 3); ctx.lineTo(x + sx - 3, yy + 3); } ctx.stroke(); } else { ctx.beginPath(); ctx.arc(x - 7, yy, 3, 0, 7); ctx.arc(x + 7, yy, 3, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x - 6, yy - 1, 1, 0, 7); ctx.arc(x + 8, yy - 1, 1, 0, 7); ctx.fill(); } ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.ellipse(x, yy + 10, 4, 3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 3, yy + 17, 2.5, 3.5); ctx.fillRect(x + 0.5, yy + 17, 2.5, 3.5);
   if (kind === 'bomb') { ctx.fillStyle = '#352d5c'; ctx.beginPath(); ctx.arc(x + 15, yy + 22, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#f29c3c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + 18, yy + 12); ctx.lineTo(x + 22, yy + 6); ctx.stroke(); }
   ctx.restore(); }
-duel({
+duel({ stickUI: false, // [w27] điều khiển bằng chạm/vị trí ngón – không vẽ cần ảo
   wide: 900, resize(w) { W = w; }, /* [w20] sân rộng theo màn hình */
   W, H, split: 'tb', rounds: 2,
   hint: (m) => (m === 'duo' ? T('Chạm chuột trong vườn của bạn · P1 phím Q W E / A S D / Z X C · P2 U I O / J K L / M , .', 'Tap the moles in your garden · P1 keys Q W E / A S D / Z X C · P2 U I O / J K L / M , .') : T('Chạm chuột trong vườn phía dưới (hoặc phím Q…C / bàn số) · né chuột ôm bom!', 'Tap moles in the bottom garden (or keys Q…C / numpad) · avoid bomb moles!')),

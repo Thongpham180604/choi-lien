@@ -37,3 +37,5 @@ canvas { border-radius: 16px; box-shadow: var(--shadow); touch-action: none; dis
 .fit-on .lvbar { font-size: clamp(.92rem, .52rem + 1vmin, 1.24rem); }
 .fit-on .lvbar span { min-width: clamp(70px, 9vmin, 120px); }
 /* ==== /w16 fit ==== */
+/* [w27] màn cảm ứng: nút chọn chế độ/biểu tượng tối thiểu 44 px */
+@media (pointer: coarse) { .seg button { min-height: 44px; } .ib { min-width: 44px; min-height: 44px; } }

@@ -19,7 +19,7 @@ function path(b, p) { // các ô trên đường thắng để tô sáng
   return [];
 }
 function hexPath(ctx, x, y, r) { ctx.beginPath(); for (let k = 0; k < 6; k++) { const a = (TALL ? 0 : Math.PI / 6) + k * Math.PI / 3; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); } ctx.closePath(); }
-boardGame({
+boardGame({ loupe: R * 1.7, // [w27] ô nhỏ trên điện thoại → kính lúp khi chạm
   W, H, ai: { easy: [300, 500], hard: [1800, 12000] }, maxDepth: 90,
   names: (p, mode) => (mode === 'duo' ? (p === 1 ? T('Tím', 'Purple') : T('Hồng', 'Pink')) : p === 1 ? T('Bạn (Tím)', 'You (Purple)') : T('Máy (Hồng)', 'CPU (Pink)')),
   init() { ui_win = []; return { b: new Array(N * N).fill(0), p: 1, n: 0 }; },
