@@ -86,6 +86,8 @@ function lightCap(ctx) { if (ctx.__lc) return; let P = Object.getPrototypeOf(ctx
   GA = Object.getOwnPropertyDescriptor(P, 'globalAlpha'); GCO = Object.getOwnPropertyDescriptor(P, 'globalCompositeOperation'); if (!GA || !GA.set || !GCO) return;
   Object.defineProperty(ctx, 'globalAlpha', { configurable: true, get() { return GA.get.call(this); }, set(v) { if (LT && GCO.get.call(this) === 'lighter') { LOAD += v; v *= LK; } GA.set.call(this, v); } }); ctx.__lc = 1; }
 // phản chiếu trên nền ướt: dải tối mềm ở giữa + viền sáng lạnh hai bên, nhạt dần xuống dưới
+// mép bản đồ: dải ngang 64×1, trong suốt ở mép trong → tối dần ra ngoài (vẽ một lần)
+function edgeSpr() { const c = document.createElement('canvas'); c.width = 64; c.height = 1; const x = c.getContext('2d'), g = x.createLinearGradient(64, 0, 0, 0); g.addColorStop(0, 'rgba(8,6,14,0)'); g.addColorStop(0.35, 'rgba(8,6,14,0.3)'); g.addColorStop(1, 'rgba(8,6,14,0.7)'); x.fillStyle = g; x.fillRect(0, 0, 64, 1); return c; }
 function reflSpr() { const c = document.createElement('canvas'); c.width = 32; c.height = 64; const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 64); g.addColorStop(0, 'rgba(8,8,14,0.55)'); g.addColorStop(0.5, 'rgba(8,8,14,0.2)'); g.addColorStop(1, 'rgba(8,8,14,0)'); x.fillStyle = g;
   x.beginPath(); x.moveTo(6, 0); x.lineTo(26, 0); x.lineTo(22, 64); x.lineTo(10, 64); x.closePath(); x.fill(); const g2 = x.createLinearGradient(0, 0, 0, 64); g2.addColorStop(0, 'rgba(200,214,240,0.22)'); g2.addColorStop(1, 'rgba(200,214,240,0)'); x.fillStyle = g2; x.fillRect(4, 0, 2, 54); x.fillRect(26, 0, 2, 54); return c; }
 // bảng chỉnh màu theo bản đồ: [màu bóng (tối, cho viền + nửa dưới), màu sáng (nửa trên), cường độ lớp soft-light]
@@ -491,6 +493,8 @@ export class Scene {
       if (wet && hgt < 60) { const rw = 20 * f.sc * z * big, rh = Math.min(vhh - gY, 70 * f.sc * z); if (rh > 2) { ctx.globalAlpha = 0.5 * wet * s; ctx.drawImage(this.reflS || (this.reflS = reflSpr()), fx0 - rw, gY + 1, rw * 2, rh); } }
       if (ld) { const L = 120 * f.sc * z * Math.abs(ld) * big * (flat > 1 ? 0.6 : 1) * s, th = 10 * z * s, img = this.shL[ld > 0 ? 0 : 1]; ctx.globalAlpha = 0.5 * Math.abs(ld) * s * s; ctx.drawImage(img, ld > 0 ? fx0 - 8 * z : fx0 + 8 * z - L, gY + 1 - th * 0.5, L, th); } }
     ctx.globalAlpha = 1;
+    // (đợt 26) nền ướt: bóng phản chiếu thật của võ sĩ (lật dọc quanh mặt đất, nén phối cảnh, mờ) – dùng tư thế khung trước, không bước trạng thái
+    if (wet && !this.noRefl && !this.pad) this.drawRefl(ctx, b, WX, WY, z, gY, vw, vh, wet);
     // hiệu ứng nền (vòng phép dưới chân, vết nứt…)
     this.drawFx(ctx, b, WX, WY, z, dt, 0);
     // đấu sĩ
@@ -524,6 +528,13 @@ export class Scene {
         g.addColorStop(1, rgba(GD[0], 0.42)); x.fillStyle = g; x.fillRect(0, 0, w, h); this.vig = c; this.vigK = k; }
       ctx.drawImage(this.vig, 0, 0, vw, vh); }
   }
+  drawRefl(ctx, b, WX, WY, z, gY, vw, vh, wet) {
+    const O = this._rflO || (this._rflO = { flash: 0, rim: null, light: null, noWeapon: false, refl: 1 }); O.light = this.light; O.rim = this.map && this.map.fog;
+    for (const f of b.f) { if (f.beast || (f.dead && f.deadT > 2.5 && !f.main)) continue; const v = this.vis.get(f.id); if (!v || !v.p || v.face == null) continue;
+      const hgt = Math.max(0, -(f.ry != null ? f.ry : f.y)); if (hgt > 160) continue; const s = f.sc * z * (f.fx.titan ? 1.12 : 1), x = WX(f.rx != null ? f.rx : f.x) + ((v.lunge || 0) - (v.sv || 0) * 0.7) * s * f.face, y = WY(f.ry != null ? f.ry : f.y) - (v.hop || 0) * s;
+      ctx.globalAlpha = (f.clone ? 0.14 : 0.26) * wet * (1 - hgt / 180); ctx.save(); ctx.translate(x, gY + (gY - y) * 0.8); ctx.scale(s * v.face, -s * 0.8); O.noWeapon = !!v.wdrop;
+      try { drawHuman(ctx, f, v, this.time, O); } catch (err) { this.noRefl = 1; } ctx.restore(); }
+    ctx.globalAlpha = 1; }
   // dấu khoá mục tiêu: không còn vòng elip phẳng – hai cung ngoặc mảnh màu ngà nằm trên mặt đất (theo phối cảnh) quanh chân mục tiêu,
   // ánh than hồng rất nhẹ ở tâm, mũi tên nhỏ hai nét trên đầu. Hiện dần khi vừa khoá, thở nhẹ; không che người.
   drawLock(ctx, f, WX, WY, z, T) { const x = WX(f.rx != null ? f.rx : f.x), yb = WY(0), hy = WY(f.ry != null ? f.ry : f.y), k = Math.min(1.2, Math.max(0.75, z)), id = f.id;
@@ -621,8 +632,11 @@ export class Scene {
     if (id === 'volcano') { ctx.globalCompositeOperation = 'lighter'; const pulse = 0.32 + Math.sin(this.time * 2) * 0.12; ctx.strokeStyle = ra('#ff6e28', pulse); ctx.lineWidth = 2 * z; ctx.beginPath(); for (let x = x0; x < vw; x += step) { ctx.moveTo(x + 10 * z, gy + 8 * z); ctx.lineTo(x + 34 * z, gy + 20 * z); ctx.lineTo(x + 28 * z, gy + 44 * z); } ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
     if (id === 'void') { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = ra('#a078ff', 0.1 + Math.sin(this.time * 1.5) * 0.04); for (let x = x0; x < vw; x += step) ctx.fillRect(x, gy + 4 * z, 30 * z, 1.5); ctx.globalCompositeOperation = 'source-over'; }
     // mép bản đồ
-    const L = WX(-b.W), Rr = WX(b.W); ctx.fillStyle = 'rgba(10,6,24,0.55)'; if (L > 0) ctx.fillRect(0, 0, L, vh); if (Rr < vw) ctx.fillRect(Rr, 0, vw - Rr, vh);
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2; ctx.beginPath(); if (L > 0) { ctx.moveTo(L, 0); ctx.lineTo(L, vh); } if (Rr < vw) { ctx.moveTo(Rr, 0); ctx.lineTo(Rr, vh); } ctx.stroke();
+    // (đợt 26) mép bản đồ: màn sương tối mềm dày dần ra ngoài (ảnh dải vẽ sẵn) thay cho khối tối cắt thẳng + vạch trắng
+    const L = WX(-b.W), Rr = WX(b.W); if (L > 0 || Rr < vw) { const E = this.edgeS || (this.edgeS = edgeSpr()), ew = 56 * z, ec = rgba(V.top || '#0a0618', 0.62);
+      if (L > 0) { ctx.drawImage(E, L - ew, 0, ew + 1, vh); if (L - ew > 0) { ctx.fillStyle = 'rgba(8,6,14,0.6)'; ctx.fillRect(0, 0, L - ew, vh); } }
+      if (Rr < vw) { ctx.save(); ctx.translate(Rr, 0); ctx.scale(-1, 1); ctx.drawImage(E, -ew, 0, ew + 1, vh); ctx.restore(); if (Rr + ew < vw) { ctx.fillStyle = 'rgba(8,6,14,0.6)'; ctx.fillRect(Rr + ew, 0, vw - Rr - ew, vh); } }
+      ctx.fillStyle = ec; if (L > 0) ctx.fillRect(L - 1, gy, 2, vh - gy); if (Rr < vw) ctx.fillRect(Rr - 1, gy, 2, vh - gy); }
   }
   // sương mỏng trôi ngang sát đất: 3 dải ảnh vẽ sẵn, thị sai theo camera
   drawMist(ctx, vw, gy, z, front) {
@@ -1717,6 +1731,9 @@ Object.assign(Scene.prototype, {
     switch (el) {
       case 'fire': for (let i = 0; i < 11; i++) { const ox = (i - 5) / 5 * W * 0.45, f = Math.sin(T * 21 + i * 2.1), h = H * rise * (0.4 + (1 - Math.abs(i - 5) / 5) * 0.6) * (0.85 + f * 0.15) * fo; ctx.globalAlpha = 0.92; rimg(ctx, flameS(P[1], i % 2 ? P[2] : '#c43c14'), x + ox, y + 4 * z, ox / W * 0.4 + f * 0.05, h * 0.42, h, 0.5, 50 / 64); }
         ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; glow(ctx, P[1], x, y - 30 * z, W * 0.7, 0.5 * fo);
+        // (đợt 26) lõi nóng phát sáng: lưỡi lửa hẹp cộng sáng bên trong → lửa rực như cháy thật, không còn mảng phẳng
+        if (this.quality) for (let i = 0; i < 5; i++) { const ox = (i - 2) / 2 * W * 0.22, f = Math.sin(T * 27 + i * 2.7), h = H * rise * (0.5 + (1 - Math.abs(i - 2) / 2) * 0.35) * (0.85 + f * 0.15) * fo; ctx.globalAlpha = 0.42 * fo; rimg(ctx, flameS('#ffe6b0', P[1]), x + ox, y + 2 * z, ox / W * 0.3 + f * 0.06, h * 0.26, h * 0.82, 0.5, 50 / 64); }
+        ctx.globalAlpha = 1;
         if (Math.random() < this._dt * 30) this.sp('smoke', e.x + (Math.random() - 0.5) * e.w * 0.5, -H * 0.8 / z * rise, (Math.random() - 0.5) * 40, -60, 1.2, '#2e2426', 22, 0);
         if (Math.random() < this._dt * 30) this.sp('ember', e.x + (Math.random() - 0.5) * e.w, -20 - Math.random() * 120, (Math.random() - 0.5) * 120, -200 - Math.random() * 200, 0.8, '#ffb04a', 1.4, -60); break;
       case 'ice': for (let i = 0; i < 9; i++) { const t = (i - 4) / 4, h = H * 0.6 * rise * (1 - Math.abs(t) * 0.55) * (0.8 + ((i * 7) % 5) * 0.06); ctx.globalAlpha = fo; rimg(ctx, crystS(P[1], P[3]), x + t * W * 0.45, y + 6 * z, t * 0.5, h * 0.36, h, 0.5, 1); }

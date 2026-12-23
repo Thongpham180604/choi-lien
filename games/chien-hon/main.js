@@ -677,9 +677,12 @@ function slant(x, y, w, h) { ctx.beginPath(); ctx.rect(x, y, Math.max(0, w), h);
 function bar(x, y, w, h, v, max, col, back, f, flip, seg) {
   const k = Math.max(0, Math.min(1, v / max)), lg = f ? (f._lag || (f._lag = {})) : lagG; let L = lg[col]; if (L == null || L < k) L = k; L += (k - L) * 0.035; lg[col] = L;
   ctx.fillStyle = back || 'rgba(8,7,6,0.74)'; ctx.fillRect(x, y, w, h);
-  const lw = w * L, kw = w * k; if (lw > kw + 0.5) { ctx.fillStyle = HC.lag; ctx.fillRect(flip ? x + w - lw : x, y, lw - kw, h); }
+  const lw = w * L, kw = w * k; if (lw > kw + 0.5) { ctx.fillStyle = HC.lag; ctx.fillRect(flip ? x + w - lw : x, y, lw - kw, h);
+    // (đợt 26) vừa trúng đòn: phần máu vừa mất loé trắng rồi tắt dần (phản hồi đòn đánh kiểu game đối kháng)
+    if (h >= 6) { const fk = col + '#', pk = col + '<', now = performance.now(); if (lg[pk] != null && k < lg[pk] - 0.003) lg[fk] = now; const ft = lg[fk] ? (now - lg[fk]) / 260 : 1; if (ft < 1) { ctx.fillStyle = 'rgba(255,248,236,' + (0.85 * (1 - ft)).toFixed(3) + ')'; ctx.fillRect(flip ? x + w - lw : x, y, lw - kw, h); } } }
+  if (h >= 6) lg[col + '<'] = k;
   ctx.fillStyle = col.charCodeAt(0) === 35 && col !== HC.hp && col !== HC.hpLo && col !== HC.en && col !== HC.gd ? mute(col) : col; ctx.fillRect(flip ? x + w - kw : x, y, kw, h);
-  if (h >= 6) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(flip ? x + w - kw : x, y, kw, 1); }
+  if (h >= 6) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(flip ? x + w - kw : x, y, kw, 1); ctx.fillStyle = 'rgba(0,0,0,0.13)'; ctx.fillRect(flip ? x + w - kw : x, y + h * 0.62, kw, h * 0.38); }
   const n = seg || 0; if (n > 1) { ctx.fillStyle = 'rgba(4,4,3,0.55)'; for (let i = 1; i < n; i++) ctx.fillRect(x + (w * i) / n - 0.5, y, 1, h); }
   ctx.strokeStyle = HC.hair; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, w + 1, h + 1);
 }
