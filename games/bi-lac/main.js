@@ -25,8 +25,8 @@ arcade({
   sub: () => T('Chạm nửa trái/phải để gạt (hoặc ← → / Z M) · giữ Space hoặc chạm để bắn bi', 'Tap left/right half to flip (or ← → / Z M) · hold Space or tap to launch'),
   init: (mode, api) => ({ k: DK[mode] || 1, dk: mode, gk: Math.pow(DK[mode] || 1, 0.45), saveT: Math.max(0, 6 + api.perk('save') * 3 + (mode === 'easy' ? 6 : mode === 'hard' ? -3 : mode === 'expert' ? -6 : 0)), bumpK: 1 + api.perk('bump') * 0.25, ball: null, balls: 3 + api.perk('extra') + (mode === 'easy' ? 1 : mode === 'expert' ? -1 : 0), score: 0, mult: 1, lanes: [0, 0, 0], plunge: 0, charging: false, touch: [false, false], lit: 0, bumpHit: [0, 0, 0], save: 6, lastBall: 0, misN: 0, mis: null, misDone: 0 }),
   onStart: (g) => newMission(g),
-  down(x, y, g) { if (!g.ball) { g.charging = true; return; } g.touch[x < W / 2 ? 0 : 1] = true; g.tp = x < W / 2 ? 0 : 1; },
-  up(x, y, g) { if (g.charging) { launch(g); return; } g.touch = [false, false]; },
+  down(x, y, g) { if (!g.ball) { g.charging = true; return; } /* cần gạt: xử lý đa điểm ở cả màn hình (bên dưới) */ },
+  up(x, y, g) { if (g.charging) { launch(g); return; } },
   update(dt, g, api) {
     const h = api.held, L = g.touch[0] || h.has('ArrowLeft') || h.has('KeyZ') || h.has('ShiftLeft') || h.has('KeyA'), R = g.touch[1] || h.has('ArrowRight') || h.has('KeyM') || h.has('ShiftRight') || h.has('KeyL');
     if (!g.ball) { if (h.has('Space') || h.has('ArrowDown')) { g.charging = true; g.kbc = true; } else if (g.kbc) { g.kbc = false; launch(g); } if (g.charging) g.plunge = Math.min(1, g.plunge + dt * 1.2); return; }
@@ -67,3 +67,10 @@ arcade({
 });
 function add(g, v, api) { g.score += v * g.mult; }
 function launch(g) { if (g.ball) return; g.charging = false; const p = Math.max(0.65, g.plunge); g.ball = { x: LANE_X, y: 540, vx: 0, vy: -820 * p - 260 }; g.plunge = 0; g.save = g.saveT; Hub.sound.tone(220, 0.1, 'sawtooth', 0.06); }
+// [w27] cần gạt cảm ứng đa điểm trên CẢ màn hình (kể cả hai dải trống hai bên bàn khi điện thoại xoay ngang): nửa trái màn = cần trái, nửa phải = cần phải; hai ngón giữ cả hai cần cùng lúc
+const PT = new Map();
+function syncT() { const g = window.__t && window.__t.g; if (!g) return; g.touch = [false, false]; for (const v of PT.values()) g.touch[v] = true; }
+addEventListener('pointerdown', (e) => { const t = window.__t; if (!t || t.state !== 'run' || Hub.paused || !t.g || !t.g.ball) return; if (e.button > 0 || (e.target.closest && e.target.closest('button, a, input, select, [role=button], .seg'))) return;
+  const sd = e.clientX < innerWidth / 2 ? 0 : 1; PT.set(e.pointerId, sd); t.g.tp = sd; syncT(); }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (PT.delete(e.pointerId)) syncT(); }, true);
+addEventListener('blur', () => { PT.clear(); syncT(); });

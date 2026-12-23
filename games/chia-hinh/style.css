@@ -33,3 +33,6 @@ canvas { border-radius: 18px; box-shadow: var(--shadow), 0 0 0 1px rgba(60,40,14
 .app { position: relative; isolation: isolate; }
 .app > .amb { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; object-fit: cover; filter: blur(56px) saturate(1.3); opacity: .85; transform: scale(1.12); border-radius: 0; box-shadow: none; }
 @media (prefers-reduced-transparency: reduce) { .app > .amb { display: none; } }
+/* [w27] cỡ nút cảm ứng: --ctl-k (mặc định 1) nhân mọi nút điều khiển; điện thoại/iPad: nút chọn chế độ và nút tròn ≥ 48px */
+:root { --ctl-k: 1; }
+@media (pointer: coarse) { body .app .seg button { min-height: clamp(calc(48px * var(--ctl-k)), 5.6vmin, calc(64px * var(--ctl-k))); min-width: calc(48px * var(--ctl-k)); } body .app .ib { min-width: calc(48px * var(--ctl-k)); min-height: calc(48px * var(--ctl-k)); } }

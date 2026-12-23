@@ -10,7 +10,7 @@ arcade({
   W, H, modes: [['normal', 'Bình thường', 'Normal'], ['fast', 'Thần tốc', 'Turbo']],
   sub: (m) => (m === 'fast' ? T('Thời gian cạn nhanh gấp rưỡi · điểm x1.5', 'Time drains 1.5× faster · score ×1.5') : T('Chạm trái/phải (hoặc ← →) để bước lên', 'Tap left/right (or ← →) to step up')),
   init: (mode, api) => { const g = { mode, st: [{ c: 0, d: 1, coin: false }], i: 0, bar: 1, cam: 0, coins: 0, guard: api.perk('guard'), refill: 0.08 * (1 + api.perk('time') * 0.06), cv: api.perk('coin') ? 2 : 1, hop: 0, face: 1, score: 0, fall: 0 }; more(g); return g; },
-  down(x, y, g, api) { step(g, api, x < W / 2 ? -1 : 1); },
+  down(x, y, g, api) { const d = x < W / 2 ? -1 : 1; g.pd = d; g.pt = api.t; step(g, api, d); },
   key(c, g, api) { if (c === 'ArrowLeft' || c === 'KeyA' || c === 'KeyF') step(g, api, -1); if (c === 'ArrowRight' || c === 'KeyD' || c === 'KeyJ') step(g, api, 1); },
   update(dt, g, api) { const rate = Math.min(0.7, 0.2 + g.i * 0.0008) * (g.mode === 'fast' ? 1.5 : 1); g.bar -= rate * dt * (g.i ? 1 : 0); g.hop = Math.max(0, g.hop - dt * 7); g.cam += (g.i - g.cam) * Math.min(1, dt * 12);
     if (g.bar <= 0) { g.bar = 0; return over(g, api, T('Hết sức rồi!', 'Out of breath!')); } },
@@ -28,7 +28,8 @@ arcade({
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.roundRect(40, 24, W - 80, 16, 8); ctx.fill(); ctx.fillStyle = g.bar < 0.25 ? '#e8536f' : g.bar < 0.5 ? '#f2c14e' : '#3fb47a'; ctx.beginPath(); ctx.roundRect(42, 26, Math.max(6, (W - 84) * clamp(g.bar, 0, 1)), 12, 6); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(48, 28, Math.max(0, (W - 96) * clamp(g.bar, 0, 1)), 3);
     if (g.bar < 0.25 && api.state === 'run') { ctx.strokeStyle = 'rgba(232,83,111,' + (0.4 + 0.4 * Math.sin(api.t * 16)) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(38, 22, W - 76, 20, 10); ctx.stroke(); }
     const dark = z >= 2; text(ctx, String(g.i), W / 2, 86, 40, dark ? 'rgba(255,255,255,.85)' : 'rgba(53,45,92,.75)', 'center', 900); hud(ctx, [['coin', String(g.coins)]].concat(g.guard ? [['chute', String(g.guard)]] : [], [['star', T(s0[2], s0[3])]]), W / 2, 110, 12.5, dark ? '#e6defa' : '#655e85');
-    if (api.state === 'run' && (g.i < 3 || Hub.isTouch)) { const al = g.i < 3 ? 0.6 : 0.3; ctx.globalAlpha = al; for (const [x, ch] of [[46, '◀'], [W - 46, '▶']]) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, H - 64, 34, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(108,88,191,.7)'; ctx.lineWidth = 2.5; ctx.stroke(); text(ctx, ch, x, H - 53, 30, '#6c58bf', 'center', 900); } ctx.globalAlpha = 1; }
+    if (api.state === 'run' && (g.i < 3 || Hub.isTouch)) { const al = g.i < 3 ? 0.6 : 0.3, q = tpx(ctx), r = clamp(46 * ctlK() / q, 34, 90), m = 16 / q, cy = H - r - m; /* [w27] nút gợi ý ≈92px thật, sáng lên khi chạm */
+      for (const [x, ch, d] of [[r + m, '◀', -1], [W - r - m, '▶', 1]]) { const on = g.pd === d && api.t - (g.pt || -9) < 0.14; ctx.globalAlpha = on ? 0.9 : al; ctx.fillStyle = on ? '#ece6fb' : '#fff'; ctx.beginPath(); ctx.arc(x, cy, r * (on ? 0.93 : 1), 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(108,88,191,.7)'; ctx.lineWidth = 3 / q; ctx.stroke(); text(ctx, ch, x, cy + r * 0.3, r * 0.8, '#6c58bf', 'center', 900); } ctx.globalAlpha = 1; }
   }
 });
 function lerpC(g) { const a = Math.floor(g.cam), b = Math.min(g.st.length - 1, a + 1), f = g.cam - a; return g.st[a].c + (g.st[b].c - g.st[a].c) * f; }
@@ -39,3 +40,6 @@ function step(g, api, d) { if (api.state !== 'run') return; more(g); const nx = 
   g.score = Math.floor(g.i * (g.mode === 'fast' ? 1.5 : 1)); if (g.i >= 100) Hub.unlock('s100'); if (g.i >= 500) Hub.unlock('s500'); if (g.i >= 300) Hub.unlock('space');
   if (g.i % 100 === 0) { Hub.sound.play('unlock'); api.P.text(W / 2, 200, '🎉 ' + g.i, '#6c58bf'); } }
 function over(g, api, title) { api.shake(7); Hub.vibrate(70); api.end(g.score, { title, lines: [T('Số bậc: ', 'Steps: ') + g.i, T('Xu nhặt: ', 'Coins picked: ') + g.coins] }); }
+// [w27] tỉ lệ px thật trên màn / đơn vị game; --ctl-k: hệ số cỡ nút chung
+function tpx(ctx) { const c = ctx.canvas; return Math.max(0.2, (c.clientWidth || W) / W); }
+let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK; }

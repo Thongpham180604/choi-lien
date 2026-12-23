@@ -15,12 +15,12 @@ export function arcade(cfg) {
   // Tiến trình lâu dài: xu tích lũy qua các ván + nâng cấp vĩnh viễn (cfg.perks)
   const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {});
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
-  const SHOPB = [W / 2 - 80, H / 2 + 62, 160, 42];
-  function relayout() { const S = [W / 2 - 80, H / 2 + 62, 160, 42]; for (let i = 0; i < 4; i++) SHOPB[i] = S[i]; if (cfg.layout) cfg.layout(W, H); }
+  const SHOPB = [W / 2 - 80, H / 2 + 62, 160, 48];
+  function relayout() { const S = [W / 2 - 80, H / 2 + 62, 160, 48]; for (let i = 0; i < 4; i++) SHOPB[i] = S[i]; if (cfg.layout) cfg.layout(W, H); }
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   function buy(i) { const pk = PERKS[i]; if (!pk) return; const lv = perks[pk[0]] || 0; if (lv >= pk[6]) return; const c = cost(pk); if (coins < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; }
     coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(W / 2, 120 + i * 64, '#f2c14e', 12, 120, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6])) Hub.unlock('maxed'); }
-  function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 96) / 64); if (i >= 0 && i < PERKS.length && x > W - 120) buy(i); }
+  function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 96) / 64); if (i >= 0 && i < PERKS.length && x > 20 && x < W - 20 && y - 96 - i * 64 < 62) buy(i); /* [w27] chạm cả hàng để mua */ }
   const api = { P, get W() { return W; }, get H() { return H; }, held: null, get state() { return state; }, get mode() { return mode; }, get t() { return t; }, sound: Hub.sound,
     shake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); },
     perk: (id) => perks[id] || 0,
@@ -72,7 +72,7 @@ export function arcade(cfg) {
     PERKS.forEach((pk, i) => { const y = 100 + i * 64, lv = perks[pk[0]] || 0, max = lv >= pk[6], c = cost(pk), ok = !max && coins >= c; panel(ctx, 24, y, W - 48, 58, 14, '#fff'); if (ok) { ctx.strokeStyle = 'rgba(63,180,122,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(25, y + 1, W - 50, 56, 13); ctx.stroke(); }
       ctx.fillStyle = max ? '#efe9fb' : '#f4efff'; ctx.beginPath(); ctx.arc(46, y + 29, 17, 0, 7); ctx.fill(); text(ctx, pk[1], 46, y + 37, 20, '#000', 'center', 400); text(ctx, T(pk[2], pk[3]), 72, y + 24, 14, '#352d5c', 'left', 900); text(ctx, T(pk[4], pk[5]), 72, y + 41, 10.5, '#655e85', 'left', 700);
       const pw = Math.min(12, 110 / pk[6]); for (let k = 0; k < pk[6]; k++) { ctx.fillStyle = k < lv ? '#6c58bf' : '#e3dcef'; ctx.beginPath(); ctx.roundRect(72 + k * pw, y + 47, pw - 3, 5, 2); ctx.fill(); }
-      panel(ctx, W - 116, y + 13, 84, 32, 16, max ? '#e3dcef' : ok ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 74, y + 34, 12.5, '#8a83a8', 'center', 900); else { coinIcon(ctx, W - 98, y + 29, 6.5); text(ctx, fmt(c), W - 66, y + 34, 12.5, '#fff', 'center', 900); }
+      panel(ctx, W - 116, y + 9, 84, 40, 20, max ? '#e3dcef' : ok ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 74, y + 34, 12.5, '#8a83a8', 'center', 900); else { coinIcon(ctx, W - 98, y + 29, 6.5); text(ctx, fmt(c), W - 66, y + 34, 12.5, '#fff', 'center', 900); }
       if (!COARSE) text(ctx, String(i + 1), W - 24 - 6, y + 12, 9, '#b5aed0', 'right', 900); });
     panel(ctx, W / 2 - 70, H - 74, 140, 44, 22, '#6c58bf'); text(ctx, T('Xong', 'Done'), W / 2, H - 46, 15, '#fff', 'center', 900); }
   laid = true; relayout();

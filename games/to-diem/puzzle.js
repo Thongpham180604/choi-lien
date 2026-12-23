@@ -44,7 +44,17 @@ export function puzzle(cfg) {
   const starSum = () => { let k = 0; for (let i = 0; i < cfg.count(mode); i++) k += starsOf(i); return k; };
   const parOf = () => (cfg.par ? cfg.par(s, mode, lv) : 0);
   const rate = () => (hints >= 2 ? 1 : hints === 1 ? 2 : parOf() && moves > parOf() ? 2 : 3);
-  function load(i, dl) { if (!dl && daily) { const pmv = daily.prev; daily = null; if (pmv !== mode) { mode = pmv; if (segDraw) segDraw(mode); } } lv = clamp(i, 0, cfg.count(mode) - 1); if (!daily) { pm().cur = lv; Hub.set('prog', prog); } s = cfg.level(mode, lv); hist = []; moves = 0; hints = 0; clock = 0; lt = 0; failed = false; won = false; wonT = 0; grid = false; ui = { t: 0, sel: null, mode, lv, flash: 0, hintC: null, hintT: 0, timed: timed() }; P.clear(); limit = timed() ? limitOf() : 0; }
+  // [w27] màn ngang: đo dải dọc mà bàn chơi thật sự chiếm (vẽ thử lên canvas nhỏ trong suốt) → khung chỉ hiện dải đó, bàn chơi to hơn hẳn trên điện thoại ngang
+  let MC = null, fcs = null, fT = 0;
+  function focus(reset) { if (!s || !ui || !C.setFocus) return; const q = 0.25;
+    try { if (!MC) { MC = document.createElement('canvas'); MC.width = Math.ceil(W * q); MC.height = Math.ceil(H * q); }
+      const mx = MC.getContext('2d', { willReadFrequently: true }); mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, MC.width, MC.height); mx.setTransform(q, 0, 0, q, 0, 0);
+      mx.save(); cfg.draw(mx, s, Object.assign({}, ui, { measure: true }), { W, H, won: false }); mx.restore();
+      const d = mx.getImageData(0, 0, MC.width, MC.height).data, w = MC.width, r0 = Math.floor(TOP * q), r1 = Math.ceil((H - BOT) * q); let a = -1, b = -1;
+      for (let y = r0; y < r1; y++) { for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) { if (a < 0) a = y; b = y; break; } }
+      if (a < 0) return; let y0 = a / q - 8, y1 = (b + 1) / q + 8;
+      if (!reset && fcs) { y0 = Math.min(y0, fcs[0]); y1 = Math.max(y1, fcs[1]); } fcs = [y0, y1]; C.setFocus(y0, y1); } catch (e) { /* bỏ qua: giữ cả vùng giữa */ } }
+  function load(i, dl) { if (!dl && daily) { const pmv = daily.prev; daily = null; if (pmv !== mode) { mode = pmv; if (segDraw) segDraw(mode); } } lv = clamp(i, 0, cfg.count(mode) - 1); if (!daily) { pm().cur = lv; Hub.set('prog', prog); } s = cfg.level(mode, lv); hist = []; moves = 0; hints = 0; clock = 0; lt = 0; failed = false; won = false; wonT = 0; grid = false; ui = { t: 0, sel: null, mode, lv, flash: 0, hintC: null, hintT: 0, timed: timed() }; P.clear(); limit = timed() ? limitOf() : 0; focus(true); }
   function startDaily() { if (!MODES && !cfg.count) return; const prev = daily ? daily.prev : mode, dm = MODES ? MODES[MODES.length - 1][0] : mode; mode = dm; if (segDraw) segDraw(mode); const n = cfg.count(mode), i = (Hub.daily.seed >>> 0) % n;
     daily = { prev, i }; load(i, true); Hub.sound.play('unlock'); Hub.toast(T('Đố hôm nay ', 'Daily puzzle ') + Hub.daily.label() + T(' – giải trước khi hết giờ!', ' – solve it before time runs out!')); }
   function setTc(v) { tc = !!v; Hub.set('tc', tc ? 1 : 0); Hub.sound.play(tc ? 'unlock' : 'click'); if (!won) load(lv, !!daily); Hub.toast(tc ? T('Thử thách giờ: BẬT – giải trước khi hết giờ, không có gợi ý', 'Time challenge ON – beat the clock, no hints') : T('Thử thách giờ: TẮT', 'Time challenge OFF')); }
@@ -139,7 +149,7 @@ export function puzzle(cfg) {
   const segDraw = MODES ? seg(MODES, mode, (m) => { if (daily) daily = null; mode = m; Hub.set('mode', m); load(pm().cur || 0); }) : null;
   Hub.on('restart', restart);
   const WB = { grid: [W / 2 - 130, H / 2 + 58, 120, 40], again: [W / 2 + 10, H / 2 + 58, 120, 40] };
-  Hub.loop((dt) => { t += dt; ui.t += dt; gridT += dt; ui.flash = Math.max(0, ui.flash - dt); ui.hintT = Math.max(0, ui.hintT - dt); P.update(dt); if (won) wonT += dt; else if (!failed && !grid && !Hub.paused) { lt += dt; if (moves > 0 || (timed() && lt > 4)) clock += dt; if (timed() && clock >= limit) fail(); } if (cfg.tick) cfg.tick(dt, s, ui); },
+  Hub.loop((dt) => { t += dt; ui.t += dt; gridT += dt; ui.flash = Math.max(0, ui.flash - dt); ui.hintT = Math.max(0, ui.hintT - dt); P.update(dt); if (won) wonT += dt; else if (!failed && !grid && !Hub.paused) { lt += dt; if (moves > 0 || (timed() && lt > 4)) clock += dt; if (timed() && clock >= limit) fail(); } if (cfg.tick) cfg.tick(dt, s, ui); fT += dt; if (fT > 1.2) { fT = 0; focus(false); } if (C.overlay) C.overlay(grid || failed || (won && wonT > 0.05)); },
     C.wrap(() => { const ctx = C.ctx;
       pzBg(ctx, W, H);
       // thanh trên

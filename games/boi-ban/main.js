@@ -50,7 +50,8 @@ arcade({
     // thanh nghiêng
     panel(ctx, W / 2 - 70, 40, 140, 8, 4, 'rgba(0,0,0,.1)'); ctx.fillStyle = r > 0.7 ? '#e8536f' : r > 0.4 ? '#f2c14e' : '#3fb47a'; const px = W / 2 + clamp(g.th / g.lim, -1, 1) * 66; ctx.beginPath(); ctx.arc(px, 44, 6, 0, 7); ctx.fill();
     if (api.state === 'run' && (g.t < 4 || Hub.isTouch)) { const al = g.t < 4 ? 0.55 : 0.32, L = api.held && (api.held.has('ArrowLeft') || api.held.has('KeyA')) || g.touch === -1, R = api.held && (api.held.has('ArrowRight') || api.held.has('KeyD')) || g.touch === 1;
-      for (const [x, on, ch] of [[44, L, '◀'], [W - 44, R, '▶']]) { ctx.globalAlpha = on ? al + 0.3 : al; ctx.fillStyle = on ? '#ffe9a8' : '#fff'; ctx.beginPath(); ctx.arc(x, H - 56 + (on ? 2 : 0), 36, 0, 7); ctx.fill(); ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2.5; ctx.stroke(); text(ctx, ch, x, H - 45 + (on ? 2 : 0), 30, '#352d5c', 'center', 900); } ctx.globalAlpha = 1; }
+      const q = tpx(ctx), r = clamp(46 * ctlK() / q, 36, 90), m = 16 / q, cy = H - r - m; /* [w27] nút gợi ý to theo px thật (≈92px), sát góc dưới nơi ngón cái chạm */
+      for (const [x, on, ch] of [[r + m, L, '◀'], [W - r - m, R, '▶']]) { ctx.globalAlpha = on ? Math.min(1, al + 0.4) : al; ctx.fillStyle = on ? '#ffe9a8' : '#fff'; ctx.beginPath(); ctx.arc(x, cy, r * (on ? 0.94 : 1), 0, 7); ctx.fill(); ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 3 / q; ctx.stroke(); text(ctx, ch, x, cy + r * 0.3, r * 0.8, '#352d5c', 'center', 900); } ctx.globalAlpha = 1; }
     if (!Hub.isTouch && api.state === 'run' && g.t < 5) text(ctx, T('← → hoặc A D để giữ thăng bằng', '← → or A D to keep balance'), W / 2, H - 14, 12, '#655e85', 'center', 700); }
 });
 
@@ -75,3 +76,6 @@ function face(ctx, id, x, y, r, mood) { const [c, k] = SPEC[id % SPEC.length], i
 function cup(ctx, x, y, s) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#352d5c'; ctx.lineWidth = Math.max(1, s * 0.22); ctx.beginPath(); ctx.moveTo(x - s, y - s * 0.7); ctx.lineTo(x + s, y - s * 0.7); ctx.lineTo(x + s * 0.75, y + s * 0.7); ctx.lineTo(x - s * 0.75, y + s * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(x + s * 1.05, y - s * 0.05, s * 0.4, -1.4, 1.4); ctx.stroke(); ctx.fillStyle = '#a0704f'; ctx.fillRect(x - s * 0.8, y - s * 0.6, s * 1.6, s * 0.3); }
 function heart(ctx, x, y, s, c) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y + s * 0.9); ctx.bezierCurveTo(x - s * 1.3, y, x - s * 0.7, y - s * 0.95, x, y - s * 0.3); ctx.bezierCurveTo(x + s * 0.7, y - s * 0.95, x + s * 1.3, y, x, y + s * 0.9); ctx.fill(); }
 function warn(ctx, x, y, s) { ctx.fillStyle = '#f2b53c'; ctx.strokeStyle = '#352d5c'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 1.05, y + s * 0.8); ctx.lineTo(x - s * 1.05, y + s * 0.8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#352d5c'; ctx.fillRect(x - 1.2, y - s * 0.4, 2.4, s * 0.65); ctx.beginPath(); ctx.arc(x, y + s * 0.5, 1.6, 0, 7); ctx.fill(); }
+// [w27] tỉ lệ px thật trên màn / đơn vị game; --ctl-k: hệ số cỡ nút chung
+function tpx(ctx) { const c = ctx.canvas; return Math.max(0.2, (c.clientWidth || W) / W); }
+let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK; }

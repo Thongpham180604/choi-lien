@@ -48,3 +48,6 @@ canvas { border-radius: 18px; box-shadow: 0 0 0 1px rgba(20, 18, 50, .06), 0 2px
 .app.fluid.side .status { justify-content: center; text-align: center; }
 .app.fluid.side .area { flex: 1 1 0; width: auto; min-width: 0; height: 100%; aspect-ratio: auto; max-width: none; }
 .app.fluid > .amb { display: none; }
+/* [w27] cỡ nút cảm ứng: --ctl-k (mặc định 1) nhân mọi nút điều khiển; điện thoại/iPad: nút chọn chế độ và nút tròn ≥ 48px */
+:root { --ctl-k: 1; }
+@media (pointer: coarse) { body .app .seg button { min-height: clamp(calc(48px * var(--ctl-k)), 5.6vmin, calc(64px * var(--ctl-k))); min-width: calc(48px * var(--ctl-k)); } body .app .ib { min-width: calc(48px * var(--ctl-k)); min-height: calc(48px * var(--ctl-k)); } }

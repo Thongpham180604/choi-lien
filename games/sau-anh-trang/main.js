@@ -26,7 +26,7 @@ arcade({
     g.t += dt; const me = g.ws[0], h = api.held;
     const k = (h.has('ArrowRight') || h.has('KeyD') ? 1 : 0) - (h.has('ArrowLeft') || h.has('KeyA') ? 1 : 0); if (k) { me.want = me.ang + k * 0.6; g.aim = null; }
     else if (g.aim) me.want = Math.atan2(g.aim[1] - H / 2, g.aim[0] - W / 2);
-    me.boost = (h.has('Space') || g.fingers >= 2) && me.len > 12;
+    me.boost = (h.has('Space') || g.fingers >= 2 || !!g.bb) && me.len > 12;
     for (const w of g.ws) { if (!w.alive) { if (w.id && (w.respawn -= dt) <= 0) { const [x, y] = randIn(); Object.assign(w, worm(w.id, x, y, Math.round((10 + Math.floor(rand(0, 20))) * (g.k > 1 ? g.k : 1)))); } continue; }
       if (w.id) ai(g, w, dt);
       let da = ((w.want - w.ang + Math.PI) % 6.283 + 6.283) % 6.283 - Math.PI; w.ang += Math.max(-4.5 * dt, Math.min(4.5 * dt, da));
@@ -65,6 +65,10 @@ arcade({
     panel(ctx, 8, 8, 128, 22 + 5 * 15, 10, 'rgba(255,255,255,.12)'); g.ws.filter((w) => w.alive).sort((a, b) => b.len - a.len).slice(0, 5).forEach((w, i) => text(ctx, (i + 1) + '. ' + (w.id ? T('Sâu ', 'Worm ') + w.id : T('Bạn', 'You')) + '  ' + w.len, 16, 25 + i * 15, 11, w.id ? 'hsl(' + w.hue + ',70%,72%)' : '#fff', 'left', w.id ? 700 : 900));
     const mx = W - 52, my = 52; ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.arc(mx, my, 40, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(mx + g.cam[0] / R * 40, my + g.cam[1] / R * 40, 3, 0, 7); ctx.fill();
     text(ctx, T('Độ dài ', 'Length ') + g.ws[0].len, W / 2, H - 20, 14, '#fff', 'center', 900);
+    // [w27] nút TĂNG TỐC riêng (điện thoại/iPad) ở góc phải dưới, ≈96px thật – giữ để lao nhanh, ngón kia vẫn lái
+    if (Hub.isTouch && api.state === 'run') { const q = Math.max(0.2, (ctx.canvas.clientWidth || W) / W), r = BR0() / q, m = BM / q, bx = W - r - m, by = H - r - m, on = !!g.bb, ok = g.ws[0].len > 12;
+      ctx.globalAlpha = on ? 0.85 : ok ? 0.42 : 0.22; ctx.fillStyle = on ? '#f2c14e' : 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(bx, by, r * (on ? 0.94 : 1), 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+      ctx.strokeStyle = on ? '#fff' : 'rgba(255,255,255,.7)'; ctx.lineWidth = 3 / q; ctx.stroke(); text(ctx, '⚡', bx, by + r * 0.12, r * 0.6, on ? '#352d5c' : '#fff', 'center', 900); text(ctx, T('TĂNG TỐC', 'BOOST'), bx, by + r * 0.62, Math.min(r * 0.24, 13 / q), on ? '#352d5c' : '#fff', 'center', 900); }
   }
 });
 let SPK = 0; const SPR = new Map();
@@ -90,3 +94,9 @@ function ai(g, w, dt) { w.think -= dt; const [hx, hy] = w.pts[0];
   const me = g.ws[0]; if (me.alive && w.len > 25 / (g.k || 1) && Math.random() < 0.15 * (g.k || 1) * (g.k || 1)) { const [px, py] = me.pts[0], d = Math.hypot(px - hx, py - hy); if (d < 220 * Math.sqrt(g.k || 1)) { w.want = Math.atan2(py + Math.sin(me.ang) * 90 - hy, px + Math.cos(me.ang) * 90 - hx); w.boost = Math.random() < 0.5; w.think = 0.8; return; } }
   w.boost = false; }
 function over(g, api, title) { api.shake(8); Hub.vibrate(80); api.end(g.best, { title, lines: [T('Hạ gục: ', 'Knockouts: ') + g.kills], format: (v) => T('dài ', 'length ') + v }); }
+// [w27] nút tăng tốc cảm ứng: bắt ngón chạm trong vòng nút ở pha capture (không lọt xuống canvas → không làm lệch hướng lái), thả ngón đó thì thôi tăng tốc
+const BM = 20; let CK = 0; const BR0 = () => { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return 48 * CK; };
+let BBID = null;
+addEventListener('pointerdown', (e) => { const t = window.__t; if (!Hub.isTouch || !t || t.state !== 'run' || Hub.paused || !t.g) return; const cv = document.getElementById('cv'), r = cv.getBoundingClientRect(), rr = BR0(), cx = r.right - rr - BM, cy = r.bottom - rr - BM;
+  if (Math.hypot(e.clientX - cx, e.clientY - cy) > rr * 1.25) return; e.stopPropagation(); e.preventDefault(); BBID = e.pointerId; t.g.bb = true; }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (e.pointerId !== BBID) return; BBID = null; const t = window.__t; if (t && t.g) t.g.bb = false; e.stopPropagation(); }, true);

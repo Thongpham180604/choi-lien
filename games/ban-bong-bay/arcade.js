@@ -33,13 +33,13 @@ export function arcade(cfg) {
   const PERKS = cfg.perks || null; let coins = Hub.get('coins', 0), perks = Hub.get('perks', {}), ms = Hub.get('ms', 0), msRun = 0;
   const GOAL = cfg.goal || 0, msNeed = (i) => Math.round(GOAL * LADDER[i]), msPrize = (i) => 15 + i * 10;
   const cost = (pk) => Math.round(pk[7] * Math.pow((perks[pk[0]] || 0) + 1, 1.55));
-  const CARD = [24, H / 2 - 150, W - 48, 296], SHOPB = [W / 2 - 92, H / 2 - 150 + 214, 184, 40];
+  const CARD = [24, H / 2 - 150, W - 48, 296], SHOPB = [W / 2 - 92, H / 2 - 150 + 214, 184, 48];
   const inR = (x, y, r) => x >= r[0] && y >= r[1] && x <= r[0] + r[2] && y <= r[1] + r[3];
   const live = () => (g ? (cfg.live ? cfg.live(g) : g.total != null ? g.total : g.score || 0) : 0);
   const bestOf = () => { try { return +Hub.best(MODES ? mode : undefined) || 0; } catch (e) { return 0; } };
   function buy(i) { const pk = PERKS[i]; if (!pk) return; const lv = perks[pk[0]] || 0; if (lv >= pk[6]) return; const c = cost(pk); if (coins < c) { Hub.sound.play('error'); Hub.toast(T('Chưa đủ xu', 'Not enough coins')); return; }
     coins -= c; perks[pk[0]] = lv + 1; Hub.set('coins', coins); Hub.set('perks', perks); Hub.sound.play('unlock'); P.burst(OX + W - 74, 126 + i * 64, '#f2c14e', 14, 130, 100); reset(); if (PERKS.every((q) => (perks[q[0]] || 0) >= q[6])) Hub.unlock('maxed'); }
-  function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 100) / 64); if (i >= 0 && i < PERKS.length && x > W - 128) buy(i); }
+  function shopTap(x, y) { if (y > H - 74 && y < H - 26) { shop = false; Hub.sound.play('click'); return; } const i = Math.floor((y - 100) / 64); if (i >= 0 && i < PERKS.length && x > 20 && x < W - 20 && y - 100 - i * 64 < 62) buy(i); /* [w27] chạm cả hàng để mua */ }
   function banner(s, c = '#6c58bf', sub = '') { banners.push({ s, c, sub, t: 0 }); if (banners.length > 3) banners.shift(); }
   const api = { P, get W() { return FW; }, get ox() { return OX; }, H, held: null, get state() { return state; }, get mode() { return gm(); }, get pro() { return mode === 'pro'; }, get speed() { return spd(); }, get t() { return t; }, sound: Hub.sound, coin, banner,
     shake(v) { if (!Hub.reducedMotion) shake = Math.max(shake, v); },
@@ -110,7 +110,7 @@ export function arcade(cfg) {
       ctx.fillStyle = ['#efe9fd', '#e6f6ee', '#fff1d6', '#fde7ee', '#e5f1fd'][i % 5]; ctx.beginPath(); ctx.arc(48, y + 29, 18, 0, 7); ctx.fill(); text(ctx, pk[1], 48, y + 36, 19, '#000', 'center', 400);
       text(ctx, T(pk[2], pk[3]), 74, y + 24, 14, '#352d5c', 'left', 900); text(ctx, T(pk[4], pk[5]), 74, y + 40, 10.5, '#655e85', 'left', 700);
       for (let k = 0; k < pk[6]; k++) { ctx.fillStyle = k < lv ? '#6c58bf' : '#e3dcef'; ctx.beginPath(); ctx.roundRect(74 + k * 13, y + 47, 10, 5, 2.5); ctx.fill(); }
-      panel(ctx, W - 122, y + 13, 90, 32, 16, max ? '#e3dcef' : coins >= c ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 77, y + 34, 12.5, '#8a83a8', 'center', 900); else { coin(ctx, W - 104, y + 29, 7); text(ctx, fmt(c), W - 70, y + 34, 12.5, '#fff', 'center', 900); } });
+      panel(ctx, W - 122, y + 9, 90, 40, 20, max ? '#e3dcef' : coins >= c ? '#3fb47a' : '#c9c3dd'); if (max) text(ctx, T('Tối đa', 'Max'), W - 77, y + 34, 12.5, '#8a83a8', 'center', 900); else { coin(ctx, W - 104, y + 29, 7); text(ctx, fmt(c), W - 70, y + 34, 12.5, '#fff', 'center', 900); } });
     panel(ctx, W / 2 - 70, H - 74, 140, 44, 22, '#6c58bf'); text(ctx, T('Xong', 'Done'), W / 2, H - 46, 15, '#fff', 'center', 900); }
   if (cfg.wide) C.fit(true);
   reset();

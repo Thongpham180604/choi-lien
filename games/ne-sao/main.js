@@ -1,5 +1,5 @@
 // Né Mưa Sao – lướt Bông qua những màn mưa đạn sao rực rỡ. Chỉ chấm tim nhỏ giữa người mới bị trúng – hãy luồn lách thật khéo!
-import { arcade, Hub, T, text, panel, rand, bong } from './arcade.js';
+import { arcade, Hub, T, text, panel, rand, bong, clamp } from './arcade.js';
 import { layer, icon, hud } from './kit.js';
 let W = 360, H = 600, CX = W / 2; const MAXB = 520, CY = 120;
 // [w20] sân co giãn: bệ phát sao giữa sân, nút bom bám góc dưới phải
@@ -27,7 +27,7 @@ arcade({
   W, H, modes: [['normal', 'Thường', 'Normal'], ['hard', 'Khó', 'Hard'], ['hell', 'Ác mộng', 'Nightmare']],
   sub: () => T('Kéo ở bất kỳ đâu để lướt (hoặc mũi tên) · Shift đi chậm · 3 ngôi sao = 1 bom (X / nút 💥)', 'Drag anywhere to glide (or arrows) · Shift to slow · 3 stars = 1 bomb (X / 💥 button)'),
   init: (mode, api) => ({ bombs: 1, sc: 0, banner: null, flash: 0, em: [{ pat: 'ring', pt: 0, cool: 1, spin: 0, x: CX, y: CY }], shield: api.perk('shield'), hb: 3 * (1 - api.perk('small') * 0.12), starK: 1 - api.perk('star') * 0.2, inv: 0, px: W / 2, py: H - 120, b: [], t: 0, pat: 'ring', pt: 0, cool: 1, spin: 0, ex: CX, ey: CY, drag: null, stars: [], got: 0, graze: 0, wave: 0, hard: mode !== 'normal', hell: mode === 'hell', starT: 2 }),
-  down(x, y, g, api) { if (x > BOMBB[0] && y > BOMBB[1] && g.bombs > 0) return bomb(g, api); g.drag = [x, y, g.px, g.py]; },
+  down(x, y, g, api) { if (x > BOMBB[0] - 10 && y > BOMBB[1] - 10 && g.bombs > 0) return bomb(g, api); g.drag = [x, y, g.px, g.py]; },
   key(c, g, api) { if (c === 'KeyX' || c === 'Space' || c === 'KeyB') bomb(g, api); },
   move(x, y, d, g) { if (d && g.drag) { g.px = Math.max(8, Math.min(W - 8, g.drag[2] + (x - g.drag[0]) * 1.2)); g.py = Math.max(60, Math.min(H - 10, g.drag[3] + (y - g.drag[1]) * 1.2)); } },
   up(x, y, g) { g.drag = null; },
@@ -61,7 +61,7 @@ arcade({
     ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); for (const b of g.b) { ctx.moveTo(b.x + b.r * 0.4, b.y); ctx.arc(b.x, b.y, b.r * 0.4, 0, 6.283); } ctx.fill();
     if (g.shield > 0 || g.inv > 0) { ctx.strokeStyle = 'rgba(90,216,208,' + (g.inv > 0 ? 0.3 + 0.3 * Math.sin(api.t * 20) : 0.6) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(g.px, g.py, 19, 0, 7); ctx.stroke(); } bong(ctx, g.px, g.py, 12, {}); ctx.fillStyle = '#e8536f'; ctx.beginPath(); ctx.arc(g.px, g.py, 3, 0, 7); ctx.fill();
     if (g.flash > 0) { ctx.fillStyle = `rgba(255,255,255,${g.flash * 0.6})`; ctx.fillRect(0, 0, W, H); }
-    if (api.state === 'run') { const [bx, by, bw] = BOMBB; ctx.globalAlpha = g.bombs ? 0.9 : 0.35; ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(bx + bw / 2, by + bw / 2, bw / 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 2; ctx.stroke(); icon(ctx, 'bomb', bx + bw / 2, by + bw / 2 + 3, 12, { c: '#2b2148' }); text(ctx, '×' + g.bombs, bx + 4, by + 6, 12, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
+    if (api.state === 'run') { const q = tpx(ctx); BOMBB[2] = BOMBB[3] = clamp(84 * ctlK() / q, 50, 160); BOMBB[0] = W - BOMBB[2] - 18 / q; BOMBB[1] = H - BOMBB[2] - 18 / q; /* [w27] nút bom ≈84px thật ở góc phải dưới */ const [bx, by, bw] = BOMBB; ctx.globalAlpha = g.bombs ? 0.9 : 0.35; ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.arc(bx + bw / 2, by + bw / 2, bw / 2, 0, 7); ctx.fill(); ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3 / q; ctx.stroke(); icon(ctx, 'bomb', bx + bw / 2, by + bw / 2 + bw * 0.06, bw * 0.26, { c: '#2b2148' }); text(ctx, '×' + g.bombs, bx + bw * 0.12, by + bw * 0.14, bw * 0.24, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
     if (g.banner) { ctx.globalAlpha = Math.min(1, g.banner[1] * 2); text(ctx, g.banner[0], W / 2, 82, 16, '#f2c14e', 'center', 900); ctx.globalAlpha = 1; }
     panel(ctx, 8, 8, W - 16, 34, 12, 'rgba(255,255,255,.12)');
     hud(ctx, [['clock', g.t.toFixed(1) + 's']], 18, 31, 15, '#fff', 'left', 900); hud(ctx, [['star', String(g.got)], ['spread', String(g.graze)]], W - 18, 31, 13, '#fff', 'right', 800);
@@ -70,3 +70,6 @@ arcade({
 function over(g, api) { Hub.vibrate(80); api.shake(8); api.P.burst(g.px, g.py, '#fff', 24, 180, 0); const score = Math.floor(g.t * 10) + g.got * 50 + g.graze + g.sc;
   api.end(score, { title: T('Trúng sao rồi!', 'Hit by a star!'), lines: [T('Trụ được ', 'Survived ') + g.t.toFixed(1) + ' s', T('Sao nhặt: ', 'Stars: ') + g.got + T(' · sượt qua: ', ' · grazes: ') + g.graze] }); }
 function bomb(g, api) { if (g.bombs <= 0 || api.state !== 'run') return; g.bombs--; const n = g.b.length; for (let i = 0; i < g.b.length; i += 6) api.P.burst(g.b[i].x, g.b[i].y, COL[g.b[i].c], 1, 60, 0); g.b = []; g.sc += n; g.inv = Math.max(g.inv, 1); g.flash = 1; api.shake(6); Hub.sound.play('boom'); api.P.text(g.px, g.py - 24, '+' + n, '#f2c14e'); }
+// [w27] tỉ lệ px thật trên màn / đơn vị game; --ctl-k: hệ số cỡ nút chung
+function tpx(ctx) { const c = ctx.canvas; return Math.max(0.2, (c.clientWidth || W) / W); }
+let CK = 0; function ctlK() { if (!CK) CK = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ctl-k')) || 1; return CK; }
