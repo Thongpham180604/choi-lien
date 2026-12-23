@@ -482,9 +482,11 @@ export class Adventure {
   }
   touchBtns() {
     const vw = this.api.vw(), vh = this.api.vh(), bs = Touch.btns, A = this.A;
-    const set = (id, want, x, y, r, label) => { let b = bs.find((q) => q.id === id); if (want && !b) { b = { id, side: 0, x, y, r, label }; bs.push(b); } if (!want && b) bs.splice(bs.indexOf(b), 1); if (b) { b.x = x; b.y = y; b.label = label; } };
+    const set = (id, want, x, y, r, label) => { let b = bs.find((q) => q.id === id); if (want && !b) { b = { id, side: 0, x, y, r, label }; bs.push(b); } if (!want && b) bs.splice(bs.indexOf(b), 1); if (b) { b.x = x; b.y = y; b.r = r; b.label = label; } };
     set('act', !!this.near, vw / 2, vh - 150, 40, '');
-    set('pot', Touch.on && A.potMax > 0, vw - 46, vh - 374, 30, ''); // cao hơn nút nộ một chút: hai đĩa không chạm nhau
+    { const at = bs.find((q) => q.id === 'atk' && q.side === 0), Rc = at ? at.r / 52 : 0; // bình thuốc: ô trống phía trên vòng chiêu (theo cụm nút, không chạm đĩa nào)
+      if (at && Rc * 52 > 0 && Touch.sides === 1) set('pot', Touch.on && A.potMax > 0, at.x - 184 * Rc, at.y - 216 * Rc, 28 * Rc, '');
+      else set('pot', Touch.on && A.potMax > 0, vw - 46, vh - 374, 30, ''); }
     // kí hiệu nút: bình thuốc + số bình còn lại; nút tương tác đổi theo thứ ở gần (rương, miếu, cổng, trò chuyện)
     const sc = this.api.sc ? this.api.sc() : 1, nk = this.near && this.near.k;
     for (const b of bs) { if (b.id !== 'pot' && b.id !== 'act') continue; const held = Touch.held && Touch.held.has(b.key || (b.key = b.side + b.id)), r = b.r * (held ? 0.94 : 1);

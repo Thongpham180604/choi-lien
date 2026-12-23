@@ -24,7 +24,7 @@ export function idle(cfg) {
   (cfg.wide ? (h) => wpointer(C, h) : (h) => pointer(C.cv, W, H, h))({
     down(x, y) { if (Hub.paused) return; if (!started) { started = true; Hub.started(); }
       if (ui.welcome) { ui.welcome = null; Hub.sound.play('click'); return; }
-      for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h) { if (b.o.disabled) { Hub.sound.play('error'); return; } pressId = b.id; pressT = performance.now(); if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
+      for (let pad = 0, TP = Hub.isTouch ? 7 : 0; pad <= TP; pad += TP || 1) for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad) { /* [w27] cảm ứng: chạm hụt mép nút ≤ 7 đơn vị vẫn nhận (vùng chạm ≥ 48 px) */ if (b.o.disabled) { Hub.sound.play('error'); return; } pressId = b.id; pressT = performance.now(); if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
       if (cfg.down) cfg.down(x, y, st, ui, api); },
     move(x, y, d) { if (cfg.move) cfg.move(x, y, d, st, ui, api); },
     up(x, y) { if (cfg.up) cfg.up(x, y, st, ui, api); }

@@ -49,3 +49,11 @@ canvas { border-radius: 18px; box-shadow: var(--shadow); touch-action: manipulat
   .hub-pad { padding-left: max(62px, env(safe-area-inset-left)) !important; }
   .apad { padding-left: 60px !important; }
 }
+/* [w27] cảm ứng: nút ≥ 48 px, công tắc to hơn để bấm trúng */
+@media (pointer: coarse) {
+  .sm { min-width: 48px; min-height: 48px; }
+  .sw { width: 60px; height: 36px; }
+  .sw::after { width: 30px; height: 30px; }
+  .sw[aria-pressed="true"]::after { left: 27px; }
+  .sw::before { content: ""; position: absolute; inset: -6px -4px; } /* vùng chạm 68×48 */
+}

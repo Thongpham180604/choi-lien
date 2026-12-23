@@ -15,6 +15,17 @@ const view = { ctx: cv.getContext('2d'), resize() {
   cv.style.width = Math.floor(VW * s) + 'px'; cv.style.height = Math.floor(VH * s) + 'px';
   cv.width = Math.round(VW * s * dpr); cv.height = Math.round(VH * s * dpr);
   view.ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+  view.s = s; view.zones();
+},
+// [w27] nút nổi trên khung chơi (màn ngang cảm ứng): đo bề rộng cụm nút trái/phải theo đơn vị thế giới để camera chừa chỗ
+padL: 0, padR: 0, s: 1,
+zones() {
+  view.padL = view.padR = 0;
+  const t = $('touch'); if (!t || !t.classList.contains('on') || getComputedStyle(t).position !== 'absolute') return;
+  const c = cv.getBoundingClientRect(); if (!c.width) return;
+  const l = $('br').getBoundingClientRect(), r = $('bf').getBoundingClientRect(), j = $('bj').getBoundingClientRect();
+  view.padL = Math.max(0, (l.right - c.left) / view.s + 4);
+  view.padR = Math.max(0, (c.right - Math.min(r.left, j.left)) / view.s + 4);
 } };
 if (window.ResizeObserver) new ResizeObserver(() => view.resize()).observe(cv.parentElement);
 window.addEventListener('resize', () => view.resize());
@@ -74,7 +85,7 @@ function startLevel(i) {
 function spawn(fresh) {
   const keep = !fresh && pl ? 0 : 0;
   pl = { x: cp.x, y: cp.y, w: 14, h: 18, vx: 0, vy: 0, ground: false, power: keep, inv: 0, star: 0 };
-  camX = Math.max(0, pl.x - VW / 3); deadT = 0; jumpBuf = 0; coyote = 0;
+  camX = camTarget(); deadT = 0; jumpBuf = 0; coyote = 0;
   for (const f of falls) { f.x = f.ox; f.y = f.oy; f.vy = 0; f.t = 0; f.state = 0; }
   enemyShots = []; shots = [];
   for (const e of ents) if (e.t === 'k' && e.shell) { e.slide = 0; }
@@ -169,8 +180,14 @@ function update(dt) {
   updateShots(dt);
   if (boss) updateBoss(dt);
   // camera
-  const tx = Math.max(0, Math.min(lv.w * TILE - VW, pl.x - VW * 0.4));
+  const tx = camTarget();
   camX += (tx - camX) * Math.min(1, dt * 8);
+}
+// Camera theo nhân vật (đứng ở ~40% khung). Khi nút cảm ứng nổi trên khung chơi, camera được phép lùi quá mép đầu màn / tiến quá mép cuối
+// (vẽ thành vách đá) để nhân vật không bao giờ nằm dưới cụm nút ◀▶ hay nút Nhảy.
+function camTarget() {
+  const x = pl.x - VW * 0.4;
+  return Math.max(-view.padL, Math.min(lv.w * TILE - VW + view.padR, x));
 }
 function walker(e, spd, dt, turnAtEdge) {
   const nx = e.px + e.dir * spd * dt;
@@ -641,11 +658,32 @@ function hold(id, on, off) {
     b.addEventListener('pointermove', (e) => { if (e.pointerId !== pid) return; const d = pick(e); if ((d === 'l') !== keys.l || (d === 'r') !== keys.r) { set(d); Hub.vibrate(4); } });
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, (e) => { if (e.pointerId !== pid) return; pid = -1; set(''); });
   }
+  // [w27] cần nổi: đặt ngón cái bất kỳ đâu ở nửa trái màn chơi → cần hiện ngay dưới ngón, kéo trái/phải để chạy (giống game điện thoại).
+  // Kéo quá xa thì tâm cần đi theo ngón, nên đổi hướng chỉ cần kéo ngược lại một chút.
+  const area = $('area'), fp = $('fpad'), knob = fp.firstChild, play = $('play'); let fid = -1, x0 = 0;
+  function fend(e) { if (e.pointerId !== fid) return; fid = -1; fp.classList.remove('on'); knob.style.transform = ''; set(''); }
+  area.addEventListener('pointerdown', (e) => {
+    if (!Hub.isTouch || fid >= 0 || pid >= 0 || $('play').hidden) return;
+    const r = area.getBoundingClientRect(); if (e.clientX > r.left + r.width * 0.45) return;
+    e.preventDefault(); fid = e.pointerId; x0 = e.clientX;
+    const p = play.getBoundingClientRect(); fp.style.left = (e.clientX - p.left) + 'px'; fp.style.top = (e.clientY - p.top) + 'px'; fp.classList.add('on');
+    try { area.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+  });
+  area.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== fid) return;
+    let dx = e.clientX - x0; const M = 34;
+    if (dx > M) { x0 = e.clientX - M; dx = M; } else if (dx < -M) { x0 = e.clientX + M; dx = -M; }
+    const p = play.getBoundingClientRect(); fp.style.left = (x0 - p.left) + 'px';
+    knob.style.transform = 'translateX(' + dx + 'px)';
+    const d = dx > 10 ? 'r' : dx < -10 ? 'l' : '';
+    if ((d === 'l') !== keys.l || (d === 'r') !== keys.r) { set(d); if (d) Hub.vibrate(4); }
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) area.addEventListener(ev, fend);
 })();
 hold('bj', jumpPress, () => { keys.j = false; });
 hold('bf', shoot, () => {});
 function updateFireBtn() { $('bf').classList.toggle('off', !pl || pl.power < 2); }
-if (Hub.isTouch) $('touch').classList.add('on');
+if (Hub.isTouch) { $('touch').classList.add('on'); view.resize(); }
 // Tay cầm
 // [w24] chỉ ghi vào keys khi trạng thái tay cầm ĐỔI: trước đây cứ 16 ms lại ghi đè keys.l/keys.r/keys.j bằng trạng thái tay cầm
 // → có tay cầm cắm sẵn là phím ← → / nút cảm ứng bị "nuốt" (bấm không ăn). Chỉ dò khi trình duyệt báo có tay cầm.

@@ -158,3 +158,9 @@ select.btn { appearance: none; -webkit-appearance: none; padding-right: 12px; co
 @media (min-width: 900px) and (min-height: 640px) and (pointer: coarse) { html { font-size: 18px; } }
 @media (min-width: 1100px) and (min-height: 760px) { html { font-size: 17.5px; } }
 @media (min-width: 1500px) and (min-height: 900px) { html { font-size: 20px; } }
+/* [w27] cảm ứng: mọi nút ≥ 48 px (tab, nút chức năng, nút chuyển phòng) */
+@media (pointer: coarse) {
+  .tabs button, .btn, .aff .row .btn { min-height: 48px; }
+  .chips button { min-height: 46px; min-width: 46px; }
+  .tg { min-width: 48px; min-height: 48px; }
+}

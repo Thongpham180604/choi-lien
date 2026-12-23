@@ -24,7 +24,7 @@ export function idle(cfg) {
   (cfg.wide ? (h) => wpointer(C, h) : (h) => pointer(C.cv, W, H, h))({
     down(x, y) { if (Hub.paused) return; if (!started) { started = true; Hub.started(); }
       if (ui.welcome) { ui.welcome = null; Hub.sound.play('click'); return; }
-      for (let pad = 0; pad <= 6; pad += 6) for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad) { press.id = b.id; press.t = ui.t; if (b.o.disabled) { Hub.sound.play('error'); return; } if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
+      for (let pad = 0, TP = Hub.isTouch ? 8 : 6; pad <= TP; pad += TP) /* [w27] cảm ứng: vùng chạm rộng hơn nút ~8 đơn vị mỗi phía */ for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x - pad && y >= b.y - pad && x <= b.x + b.w + pad && y <= b.y + b.h + pad) { press.id = b.id; press.t = ui.t; if (b.o.disabled) { Hub.sound.play('error'); return; } if (cfg.click) cfg.click(b.id, st, ui, api, x, y); dirty++; return; } }
       if (cfg.down) cfg.down(x, y, st, ui, api); },
     move(x, y, d) { if (cfg.move) cfg.move(x, y, d, st, ui, api); },
     up(x, y) { if (cfg.up) cfg.up(x, y, st, ui, api); }
