@@ -161,3 +161,26 @@ export function newlyOpen(before, after, ach) {
   for (const [kind, list] of [['title', TITLES], ['bedfx', BEDFX], ['dance', DANCES]]) for (const o of list) if (!isOpen(before, o.how, ach) && isOpen(after, o.how, ach)) out.push([kind, o]);
   return out;
 }
+// ---------- [w31] hiệu ứng phá giường / ăn mừng chiến thắng (main.js gọi; sc = Scene của draw.js) ----------
+// sc.sparks(x,y,z,col,n,spd,life,size,grav) · sc.smoke(x,y,z,n,size,spd,life,shade) · sc.blockBurst(x,y,z,b,n,cx,cy,cz,pow)
+// play(name,x,y,z) = Audio.play · flash(o) = app.fx2.push({k:'flash',...}) (main.js thêm t0)
+export function bedFx(kind, sc, x, y, z, col, play, flash) {
+  if (!sc || !kind || kind === 'splinter') return;
+  if (kind === 'confetti') { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3], [0.5, 1, 0.5]]) sc.sparks(x, y + 1, z, c, 14, 6, 1.6, 0.09, 3); play('confetti', x, y, z); }
+  else if (kind === 'flame') { for (let k = 0; k < 7; k++) sc.sparks(x, y + k * 0.55, z, k < 3 ? [1, 0.75, 0.2] : [1, 0.4, 0.12], 10, 1.2, 0.9 + k * 0.05, 0.13, -3); sc.smoke(x, y + 3, z, 6, 0.2, 1.2, 1.2, 0.55); flash({ x, y: y + 1, z, r: 2.2, col: '255,160,60' }); play('fireball', x, y, z); }
+  else if (kind === 'frost') { sc.sparks(x, y + 0.8, z, [0.7, 0.95, 1], 44, 5, 1.2, 0.1, 4); sc.sparks(x, y + 0.8, z, [1, 1, 1], 20, 2, 1.6, 0.06, -0.5); flash({ x, y: y + 0.8, z, r: 1.8, col: '200,240,255' }); play('freeze', x, y, z); }
+  else if (kind === 'thunder') { for (let k = 0; k < 16; k++) sc.sparks(x + (Math.random() - 0.5) * 0.6, y + k * 0.8, z + (Math.random() - 0.5) * 0.6, [0.8, 0.9, 1], 3, 0.4, 0.45, 0.14, 0); sc.sparks(x, y + 0.3, z, [0.8, 0.9, 1], 26, 6, 0.6, 0.07, 6); flash({ x, y: y + 2, z, r: 3, col: '210,225,255' }); play('snipe', x, y, z); play('explode', x, y, z); }
+  else if (kind === 'gold') { sc.sparks(x, y + 3.2, z, [1, 0.85, 0.3], 56, 2.6, 1.6, 0.11, 6); sc.sparks(x, y + 1, z, [1, 1, 0.7], 18, 4, 0.8, 0.06, 2); play('sparkle', x, y, z); play('buy', x, y, z); }
+  else if (kind === 'void') { sc.sparks(x, y + 1, z, [0.6, 0.3, 1], 40, 1.2, 1.8, 0.15, -1); sc.sparks(x, y + 1, z, [0.25, 0.1, 0.45], 30, 0.6, 2, 0.18, -0.4); flash({ x, y: y + 1, z, r: 2, col: '170,110,255' }); play('blink', x, y, z); }
+}
+// i = lượt nổ 0..3 (main.js gọi 4 lần cách nhau ~0,6 s); wool = khối len màu đội
+export function victoryFx(kind, sc, x, y, z, col, play, flash, i, wool) {
+  if (!sc || !kind) return; const hy = y + 2.3;
+  if (kind === 'cheer') { sc.sparks(x, hy, z, [1, 0.95, 0.6], 16, 2.2, 1, 0.07, -1); if (!i) play('sparkle', x, y, z); }
+  else if (kind === 'fireworks') { const a = i * 2.1, fx = x + Math.cos(a) * 2.5, fz = z + Math.sin(a) * 2.5, fy = y + 6 + (i % 2); for (const c of [col, [1, 0.9, 0.3], [0.5, 0.9, 1]]) sc.sparks(fx, fy, fz, c, 22, 6, 1.2, 0.08, 2.5); flash({ x: fx, y: fy, z: fz, r: 1.6, col: '255,230,180' }); play('firework', fx, fy, fz); }
+  else if (kind === 'spin') { for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + i; sc.sparks(x + Math.cos(a) * 1.4, y + 0.3 + i * 0.5, z + Math.sin(a) * 1.4, col, 3, 0.6, 0.9, 0.1, -2); } if (!i) play('dash', x, y, z); }
+  else if (kind === 'hop') { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3]]) sc.sparks(x, y + 0.2, z, c, 10, 4, 1, 0.08, 6); play('pad', x, y, z); }
+  else if (kind === 'rain') { for (let k = 0; k < 3; k++) sc.blockBurst(Math.floor(x + (Math.random() - 0.5) * 4), Math.floor(y + 5 + Math.random() * 2), Math.floor(z + (Math.random() - 0.5) * 4), wool, 6); if (!i) play('confetti', x, y, z); }
+  else if (kind === 'dragon') { for (let k = 0; k < 14; k++) { const a = k * 0.45 + i * 1.6, r = 1.6 - k * 0.05; sc.sparks(x + Math.cos(a) * r, y + 0.4 + k * 0.28, z + Math.sin(a) * r, k < 10 ? [0.92, 0.94, 1] : [1, 0.6, 0.25], 2, 0.25, 1.4, 0.15, -0.6); } sc.sparks(x, y + 4.4, z, [1, 0.5, 0.2], 14, 2, 0.8, 0.1, -1); if (!i) play('dragon', x, y, z); }
+  else if (kind === 'crown') { for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; sc.sparks(x + Math.cos(a) * 0.45, hy + 0.35, z + Math.sin(a) * 0.45, [1, 0.85, 0.3], 2, 0.3, 0.8, 0.09, -0.5); } sc.sparks(x, hy + 0.6, z, [1, 1, 0.8], 10, 1.5, 1, 0.06, -1); if (!i) play('levelup', x, y, z); }
+}
