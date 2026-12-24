@@ -118,12 +118,14 @@ export class Input {
       const st = this.tz[i]; const el = st.el;
       const u = hudUnit(z.w, z.h, true, this.zones.length > 1, k), s0 = Math.max(this.zones.length > 1 ? 0.7 : 0.9, Math.min(1.4, Math.min(z.w / 600, z.h / 400))) * Math.max(0.92, k);
       // [w28] Cỡ nút chung (Core ctlK): phóng cả cụm nút; cụm cao nhất (nút Ngồi, đỉnh ≈ 242 đơn vị) không được chạm cột nút góc máy/📢 ở góc trên phải
-      const room = (z.h - (sa.t + 12 * u + 2 * Math.max(48, Math.round(54 * u)) + 22) - (sa.b + 12)) / 242; const s = gk > 1 ? Math.max(s0, Math.min(s0 * gk, room)) : s0 * gk; z.s = s;
+      const room = (z.h - (sa.t + 12 * u + 2 * Math.max(48, Math.round(54 * u)) + 22) - (sa.b + 12)) / 242; let s = gk > 1 ? Math.max(s0, Math.min(s0 * gk, room)) : s0 * gk;
+      if (this.zones.length > 1) { const cs0 = Math.max(48, Math.round(54 * u)), Bt0 = sa.b + 12 + Math.round(41 * pixelUnit(u, devicePixelRatio, true) + 10), rs = (z.h - (sa.t + 12 * u + 2 * cs0 + 22) - Bt0) / 242; s = Math.max(0.5, Math.min(s, rs, z.w * 0.62 / 300)); } // [qa] chia đôi màn hình trên điện thoại: cụm nút co lại vừa khoảng trống giữa cột nút góc máy/📢 và thanh vật phẩm (trước đây đè bản đồ nhỏ + nút)
+      z.s = s;
       el.style.left = z.x + 'px'; el.style.top = z.y + 'px'; el.style.width = z.w + 'px'; el.style.height = z.h + 'px';
       const split = this.zones.length > 1; const sr = z.r ? sa.r : 0, R = sr + 14, Bt = sa.b + 12 + (split ? Math.round(41 * pixelUnit(u, devicePixelRatio, true) + 10) : 0); // chia đôi: cụm nút đứng trên thanh vật phẩm
       // [tlay] bố cục người chơi tự chỉnh (chỉ khi chơi một mình): x/y = phần dịch theo bề rộng/cao khung (phải/lên), k = hệ số cỡ
       const TLY = !split && this.tlay || null;
-      const pos = (n, r, bt, size) => { const b = st.btn[n], o = TLY && TLY[n]; const px = Math.round(Math.max(56, size * s * (o && o.k ? Math.max(0.6, Math.min(1.8, o.k)) : 1)));
+      const pos = (n, r, bt, size) => { const b = st.btn[n], o = TLY && TLY[n]; const px = Math.round(Math.max(this.zones.length > 1 ? 44 : 56, size * s * (o && o.k ? Math.max(0.6, Math.min(1.8, o.k)) : 1)));
         let rr = R + r * s - (o ? (o.x || 0) * z.w : 0), bb = Bt + bt * s + (o ? (o.y || 0) * z.h : 0);
         if (o) { rr = Math.max(sr + 2, Math.min(z.w - px - 2, rr)); bb = Math.max(sa.b + 2, Math.min(z.h - px - 2, bb)); }
         b.style.right = rr + 'px'; b.style.bottom = bb + 'px'; b.style.top = ''; b.style.width = b.style.height = px + 'px'; b.style.setProperty('--bs', px + 'px'); };
