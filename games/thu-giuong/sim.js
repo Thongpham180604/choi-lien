@@ -1,4 +1,4 @@
-// Thủ Giường – mô phỏng trận đấu: người chơi, vật lý, chiến đấu, đạn, máy tạo tài nguyên, luật thắng thua
+// Bed War – mô phỏng trận đấu: người chơi, vật lý, chiến đấu, đạn, máy tạo tài nguyên, luật thắng thua
 import { World, genMap, G } from './world.js';
 import { B, BLOCKS, ITEMS, SHOP, TOOL_TIERS, ARMOR, UPGRADES, TRAPS, TRAP_COST, TEAMS, PHASES, GEAR, woolOf } from './data.js';
 import { clamp, lookDir, angDiff, rngOf } from './math.js';

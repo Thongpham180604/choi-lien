@@ -1,4 +1,4 @@
-// Thủ Giường – vẽ thủ tục: atlas khối 16×16, hình vật phẩm pixel, da nhân vật, biểu tượng HTML
+// Bed War – vẽ thủ tục: atlas khối 16×16, hình vật phẩm pixel, da nhân vật, biểu tượng HTML
 import { TEAMS, ITEMS, TIER_COL, BLOCKS, B, woolOf } from './data.js';
 import { hash3 } from './math.js';
 import { itemVox } from './models.js'; // [arsenal] biểu tượng 3D từ chính mô hình voxel

@@ -1,4 +1,4 @@
-// Thủ Giường – điện thoại cầm dọc: xoay cả game 90° bằng CSS để luôn chơi ngang (iPhone không khoá hướng được)
+// Bed War – điện thoại cầm dọc: xoay cả game 90° bằng CSS để luôn chơi ngang (iPhone không khoá hướng được)
 (function () {
   var de = document.documentElement;
   var coarse = false; try { coarse = matchMedia('(pointer: coarse)').matches; } catch (e) { coarse = 'ontouchstart' in window; }

@@ -1,4 +1,4 @@
-// Thủ Giường – [arsenal] vẽ vũ khí/thiết bị mới: đạn có mô hình voxel, tháp canh, bệ phóng, bẫy keo, chim ưng, vòm giường,
+// Bed War – [arsenal] vẽ vũ khí/thiết bị mới: đạn có mô hình voxel, tháp canh, bệ phóng, bẫy keo, chim ưng, vòm giường,
 // mây khói, khối băng quanh người bị đóng băng, bóng mờ chỗ đặt thiết bị; lớp 2D: loá mắt, mù, ống ngắm, thanh máu tháp canh.
 import { ITEMS, TEAMS } from './data.js';
 import { buildGearMeshes, buildDome, Vox } from './models.js';

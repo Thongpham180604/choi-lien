@@ -1,4 +1,4 @@
-// Thủ Giường – hậu kỳ (chỉ WebGL2, mức Sắc nét nhất): khử răng cưa MSAA vào khung riêng → toả sáng (bloom 2 tầng) +
+// Bed War – hậu kỳ (chỉ WebGL2, mức Sắc nét nhất): khử răng cưa MSAA vào khung riêng → toả sáng (bloom 2 tầng) +
 // tia nắng xuyên tán lá (làm mờ xuyên tâm từ mặt trời, bị khối che theo kênh alpha: trời ghi alpha 0) + tối góc nhẹ.
 // Mọi bước phụ chạy ở 1/2 – 1/8 độ phân giải → rẻ; tắt hẳn ở Mượt / Đẹp và WebGL1.
 const VS = `attribute vec2 aP; varying vec2 vU; void main(){ vU=aP*0.5+0.5; gl_Position=vec4(aP,0.0,1.0); }`;

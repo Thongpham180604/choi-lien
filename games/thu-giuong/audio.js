@@ -1,4 +1,4 @@
-// Thủ Giường – âm thanh tự sinh (Web Audio): tiếng bước, đặt/phá khối, đòn đánh, nổ, nhạc nền nhẹ
+// Bed War – âm thanh tự sinh (Web Audio): tiếng bước, đặt/phá khối, đòn đánh, nổ, nhạc nền nhẹ
 const SLUG = 'thu-giuong';
 let pickT = 0, pickN = 0;
 let ctx = null, master = null, sfx = null, mus = null, noiseBuf = null, listener = { x: 0, y: 0, z: 0, yaw: 0 }, ok = false;

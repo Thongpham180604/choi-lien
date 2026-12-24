@@ -1,4 +1,4 @@
-// Thủ Giường – dựng lưới mô hình: hộp có UV da, vật phẩm ép khối từ pixel, khối, giường
+// Bed War – dựng lưới mô hình: hộp có UV da, vật phẩm ép khối từ pixel, khối, giường
 import { sprite, SKIN_UV, LID_UV, PAD_UV, WHITE_UV } from './atlas.js';
 import { BLOCKS, B, ITEMS, TEAMS, TIER_COL } from './data.js';
 

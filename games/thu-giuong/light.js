@@ -1,4 +1,4 @@
-// Thủ Giường – [tggfx] ánh sáng khối toàn thế giới (đèn lồng, đèn đá, dung nham, neon, pha lê)
+// Bed War – [tggfx] ánh sáng khối toàn thế giới (đèn lồng, đèn đá, dung nham, neon, pha lê)
 // Trường sáng w._lf (mức 0..12) + w._lh (màu 0 ấm · 1 lam · 2 hồng · 3 lục) tính 1 lần (BFS theo mức, sáng nhất trước),
 // rồi cập nhật cục bộ khi khối đổi: gom các ô đổi, tính lại hộp ± LR quanh chúng (đúng vì ánh sáng không đi xa hơn LR).
 // Bộ dựng lưới chỉ việc đọc mảng → không tốn BFS cho từng đoạn.

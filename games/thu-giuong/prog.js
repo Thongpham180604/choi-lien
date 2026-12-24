@@ -1,4 +1,4 @@
-// Thủ Giường – hồ sơ người chơi: cấp độ, kinh nghiệm, mở khoá trang phục/hào quang, thống kê, thành tích
+// Bed War – hồ sơ người chơi: cấp độ, kinh nghiệm, mở khoá trang phục/hào quang, thống kê, thành tích
 import { SKINS } from './atlas.js';
 const Hub = window.Hub;
 export const AURAS = [

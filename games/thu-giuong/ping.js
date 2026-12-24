@@ -1,4 +1,4 @@
-// Thủ Giường – đánh dấu & lệnh nhanh cho đồng đội (phím Z/X/C/G, nút 📢 trên cảm ứng)
+// Bed War – đánh dấu & lệnh nhanh cho đồng đội (phím Z/X/C/G, nút 📢 trên cảm ứng)
 // Người chơi: đánh dấu điểm đang nhìn (hoặc kẻ địch trong tầm ngắm), hô "Tấn công!", "Về thủ giường!", "Cần giúp!", "Rõ!".
 // Bot cùng đội nghe lệnh: tấn công đảo được đánh dấu, về giữ giường, chạy tới chi viện, dồn đánh kẻ địch bị đánh dấu.
 // Bot cũng tự báo khi giường đội bị tấn công. Dấu hiện cho cả đội (người chơi chia đôi màn hình cùng đội cũng thấy).

@@ -1,4 +1,4 @@
-// Thủ Giường – phím điều khiển đổi được (bàn phím + chuột) cho người chơi 1: danh sách hành động, phím mặc định, tên phím, kiểm tra trùng
+// Bed War – phím điều khiển đổi được (bàn phím + chuột) cho người chơi 1: danh sách hành động, phím mặc định, tên phím, kiểm tra trùng
 // mỗi hành động có 2 ô phím [chính, phụ]; '' = trống. Chuột: Mouse0 (trái) Mouse1 (giữa) Mouse2 (phải) Mouse3/4 (nút bên)
 export const ACTIONS = [
   // [id, nhóm, vi, en, mặc định]

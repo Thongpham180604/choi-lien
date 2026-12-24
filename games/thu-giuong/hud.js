@@ -1,4 +1,4 @@
-// Thủ Giường – giao diện trong trận: thanh vật phẩm, máu, tài nguyên, đội, bảng tin, thông báo lớn, bản đồ nhỏ
+// Bed War – giao diện trong trận: thanh vật phẩm, máu, tài nguyên, đội, bảng tin, thông báo lớn, bản đồ nhỏ
 import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
 import { TITLES } from './prog.js';
 const TITLE_NAME = Object.fromEntries(TITLES.filter((t) => t.id !== 'rookie').map((t) => [t.id, [t.vi, t.en]])); // [w31] danh hiệu cạnh tên trong bảng điểm (p.title do main.js gán)
@@ -163,7 +163,7 @@ export class Hud {
     const tk = g.teams.map((Tm) => Tm ? Tm.id + ':' + (Tm.bed ? 1 : 0) + ':' + (Tm.alive ? 1 : 0) + ':' + Tm.players.filter((q) => q.alive).length : '').join('|');
     if (L.tk !== tk) { L.tk = tk; el.teams.innerHTML = g.teams.filter(Boolean).map((Tm) => { const n = Tm.players.filter((q) => q.alive).length; const tt = TEAMS[Tm.id]; const ic = Tm.bed ? ICO.bed : Tm.alive ? ICO.bedx : ICO.skull; return `<span class="tp${Tm.alive ? '' : ' out'}${Tm.bed ? '' : ' nobed'}${Tm.id === p.team ? ' me' : ''}" style="--c:${tt.col}" title="${T(tt.vi, tt.en)}"><i>${ic}</i><b>${Tm.alive ? n : ''}</b></span>`; }).join(''); }
     if (this.v.classList.contains('sideon')) { const sk = tk + '#' + (p.kills | 0) + ',' + (p.finals | 0) + ',' + (p.beds | 0) + ',' + p.team; if (L.sk !== sk) { L.sk = sk; const q = this.v.querySelector('.side');
-      q.innerHTML = `<h4>${T('THỦ GIƯỜNG', 'BED GUARD')}</h4>` + g.teams.filter(Boolean).map((Tm) => { const tt = TEAMS[Tm.id]; const n = Tm.players.filter((x) => x.alive).length; const st = Tm.bed ? '<b class="ok">✓</b>' : Tm.alive && n ? `<b class="n">${n}</b>` : '<b class="x">✗</b>'; return `<div class="sr${Tm.id === p.team ? ' me' : ''}${Tm.alive ? '' : ' out'}" style="--c:${tt.col}"><i>${esc(T(tt.vi, tt.en)).charAt(0)}</i><span>${esc(T(tt.vi, tt.en))}${Tm.id === p.team ? ` <em>${T('BẠN', 'YOU')}</em>` : ''}</span>${st}</div>`; }).join('') +
+      q.innerHTML = `<h4>${T('BED WAR', 'BED GUARD')}</h4>` + g.teams.filter(Boolean).map((Tm) => { const tt = TEAMS[Tm.id]; const n = Tm.players.filter((x) => x.alive).length; const st = Tm.bed ? '<b class="ok">✓</b>' : Tm.alive && n ? `<b class="n">${n}</b>` : '<b class="x">✗</b>'; return `<div class="sr${Tm.id === p.team ? ' me' : ''}${Tm.alive ? '' : ' out'}" style="--c:${tt.col}"><i>${esc(T(tt.vi, tt.en)).charAt(0)}</i><span>${esc(T(tt.vi, tt.en))}${Tm.id === p.team ? ` <em>${T('BẠN', 'YOU')}</em>` : ''}</span>${st}</div>`; }).join('') +
         `<div class="sst"><span>${T('Hạ gục', 'Kills')} <b>${p.kills | 0}</b></span><span>${T('Hạ cuối', 'Finals')} <b>${p.finals | 0}</b></span><span>${T('Phá giường', 'Beds')} <b>${p.beds | 0}</b></span></div>`; } }
     // [hud2] máu: 10 tim (nửa tim), chớp trắng khi mất máu, rung khi còn ≤ 2 tim, sóng khi hồi; tim vàng = máu ảo (hấp thụ) ở hàng trên; tim xanh khi trúng độc
     const hp = Math.max(0, p.hp), ab = Math.max(0, p.absorb || 0), venom = !!(p.eff && p.eff.venom);

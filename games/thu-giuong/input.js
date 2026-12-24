@@ -1,4 +1,4 @@
-// Thủ Giường – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
+// Bed War – điều khiển: bàn phím + chuột (khoá con trỏ), tay cầm, cảm ứng (cần ảo, kéo nhìn, nút lớn), 2 người
 import { PINGS, PING_MENU } from './ping.js';
 import { hudUnit } from './hud.js'; // [ui]
 import { resolveKeys, keyMap, P2_KEYS } from './keys.js';

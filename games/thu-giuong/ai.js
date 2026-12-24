@@ -1,4 +1,4 @@
-// Thủ Giường – trí tuệ máy: thu thập, mua đồ, xây phòng thủ giường, bắc cầu tấn công, giao chiến
+// Bed War – trí tuệ máy: thu thập, mua đồ, xây phòng thủ giường, bắc cầu tấn công, giao chiến
 import { ITEMS, BLOCKS, B, SHOP, UPGRADES, TRAPS } from './data.js';
 import { angDiff, clamp } from './math.js';
 import { G } from './world.js';

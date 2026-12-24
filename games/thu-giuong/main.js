@@ -1,4 +1,4 @@
-// Thủ Giường: Đại Chiến Khối – điều phối: menu, trận đấu, vòng lặp, máy ảnh, hiệu ứng, kết quả
+// Bed War: Đại Chiến Khối – điều phối: menu, trận đấu, vòng lặp, máy ảnh, hiệu ứng, kết quả
 import { buildAtlas, SKINS, paintSkin, itemIcon } from './atlas.js';
 import { Renderer, autoQualityStep } from './render.js';
 import { Scene, drawPreview } from './draw.js';
@@ -138,7 +138,7 @@ class App {
   openOnline() {
     if (!Hub.net || !Hub.net.supported) { Hub.toast(T('Cần có mạng để chơi online.', 'You need to be online to play online.')); return; }
     this.saveProf();
-    Hub.net.lobby({ min: 2, max: 8, title: T('Thủ Giường online', 'Bed Guard online') }).then((room) => { if (room) this.enterOnline(room); });
+    Hub.net.lobby({ min: 2, max: 8, title: T('Bed War online', 'Bed War online') }).then((room) => { if (room) this.enterOnline(room); });
   }
   enterOnline(room) {
     if (!room || (this.net && this.net.room === room)) return;
@@ -628,7 +628,7 @@ class App {
     Audio.music(false);
     // [tggfx] chiến dịch thắng (chưa phải nhiệm vụ cuối) → nút chính "Nhiệm vụ tiếp"
     const nx = d.kind === 'camp' && won && d.ci + 1 < CAMPAIGN.length ? () => this.startCampaign(d.ci + 1) : null;
-    Hub.gameOver({ title, score, won, mode: d.kind === 'camp' ? 'camp' : d.kind === 'two' ? 'two' : d.kind === 'daily' ? 'daily' : 'match', lines, next: nx || undefined, nextLabel: nx ? T('Nhiệm vụ tiếp', 'Next mission') : undefined, againLabel: nx ? T('Chơi lại nhiệm vụ', 'Replay mission') : undefined, format: (v) => v + T(' điểm', ' pts'), share: T('Mình vừa ', 'I just ') + (won ? T('thắng', 'won') : T('chơi', 'played')) + ' Thủ Giường: ' + p.kills + T(' hạ gục, ', ' kills, ') + p.beds + T(' giường bị phá!', ' beds broken!') });
+    Hub.gameOver({ title, score, won, mode: d.kind === 'camp' ? 'camp' : d.kind === 'two' ? 'two' : d.kind === 'daily' ? 'daily' : 'match', lines, next: nx || undefined, nextLabel: nx ? T('Nhiệm vụ tiếp', 'Next mission') : undefined, againLabel: nx ? T('Chơi lại nhiệm vụ', 'Replay mission') : undefined, format: (v) => v + T(' điểm', ' pts'), share: T('Mình vừa ', 'I just ') + (won ? T('thắng', 'won') : T('chơi', 'played')) + ' Bed War: ' + p.kills + T(' hạ gục, ', ' kills, ') + p.beds + T(' giường bị phá!', ' beds broken!') });
   }
   // ---------- bản đồ nhỏ ----------
   buildMinimap() {

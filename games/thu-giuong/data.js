@@ -1,4 +1,4 @@
-// Thủ Giường – dữ liệu: khối, vật phẩm, cửa hàng, nâng cấp, đội, bản đồ
+// Bed War – dữ liệu: khối, vật phẩm, cửa hàng, nâng cấp, đội, bản đồ
 export const TEAMS = [
   { id: 0, vi: 'Đỏ', en: 'Red', col: '#e5484d', rgb: [0.9, 0.28, 0.3], wool: 13 },
   { id: 1, vi: 'Lam', en: 'Blue', col: '#3d8bff', rgb: [0.24, 0.55, 1], wool: 14 },

@@ -1,4 +1,4 @@
-// Thủ Giường – dựng cảnh: nhân vật khối, vật phẩm, giường, đạn, hạt, tay cầm góc nhìn thứ nhất
+// Bed War – dựng cảnh: nhân vật khối, vật phẩm, giường, đạn, hạt, tay cầm góc nhìn thứ nhất
 import { buildCharacter, buildSprite, buildBlock, buildCrack, buildBed, buildGem, buildUnit, buildShadow, buildOutline, buildItem, buildAccessory, buildCape, Vox, PX } from './models.js';
 import { paintSkin, SKINS, NO_BLINK, skinMask, SKIN_UV } from './atlas.js';
 import { ITEMS, BLOCKS, B, TEAMS, woolOf } from './data.js';

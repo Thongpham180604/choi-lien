@@ -1,4 +1,4 @@
-// Thủ Giường – chế độ chơi: đấu nhanh, chiến dịch 12 màn, bài bắc cầu, sân tập, thử thách ngày
+// Bed War – chế độ chơi: đấu nhanh, chiến dịch 12 màn, bài bắc cầu, sân tập, thử thách ngày
 import { B, THEMES, woolOf } from './data.js';
 import { G } from './world.js';
 import { rngOf, hash3 } from './math.js';

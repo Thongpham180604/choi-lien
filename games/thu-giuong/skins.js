@@ -1,4 +1,4 @@
-// Thủ Giường – trang phục nhân vật: da 64×64 hai lớp (lớp trong + lớp ngoài nổi 3D), giáp theo cấp, mặt có chớp mắt.
+// Bed War – trang phục nhân vật: da 64×64 hai lớp (lớp trong + lớp ngoài nổi 3D), giáp theo cấp, mặt có chớp mắt.
 // Vẽ thẳng vào ImageData (nhanh: ~0,2 ms/bộ) rồi đặt vào ô của bản đồ da.
 import { TEAMS } from './data.js';
 import { hash3 } from './math.js';

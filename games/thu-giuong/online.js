@@ -1,4 +1,4 @@
-// Thủ Giường – [online] chơi mỗi người một máy qua Hub.net (mã phòng / link mời).
+// Bed War – [online] chơi mỗi người một máy qua Hub.net (mã phòng / link mời).
 // Sảnh đội (chọn đội / chia tự động, chủ phòng chọn số đội, cỡ đội, bản đồ, độ khó máy) → trận do chủ phòng chạy (netsync.js)
 // → kết quả → ván mới hoặc rời phòng. Ghế trống: máy chơi thay. Khách rớt mạng: máy giữ chỗ, nối lại thì trả quyền.
 // Chủ phòng rời: trận kết thúc, báo rõ cho mọi người.

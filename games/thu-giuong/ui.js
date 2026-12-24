@@ -1,4 +1,4 @@
-// Thủ Giường – màn hình menu, thiết lập trận, cửa hàng, nâng cấp đội, tạm dừng, cài đặt, hồ sơ
+// Bed War – màn hình menu, thiết lập trận, cửa hàng, nâng cấp đội, tạm dừng, cài đặt, hồ sơ
 import { SHOP, SHOP_CATS, ITEMS, UPGRADES, TRAPS, TRAP_COST, RES, THEMES, TEAMS, TOOL_TIERS } from './data.js';
 import { itemIcon, SKINS, warmIcons } from './atlas.js';
 import { DIFF } from './ai.js';
@@ -59,7 +59,7 @@ export class UI {
       <header class="tbar">
         <button class="pchip" data-a="road" aria-label="${T('Đường thưởng cấp độ', 'Level rewards')}"><span class="lvb"><b>${p.level}</b></span><span class="pcl"><b>${nm}</b><small class="ttl">${esc(L(ti))}</small><i class="bar31"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i></span><small class="xpt">${p.xp}/${need} XP</small></button>
         <button class="rchip" data-a="rank" style="--rc:${rk.r.col}" aria-label="${T('Hạng', 'Rank')}"><span>${rk.r.ic}</span><span class="pcl"><b>${esc(L(rk.r))} ${rk.top && rk.div === 2 ? '' : rk.roman}</b><i class="bar31"><u style="width:${Math.round(rk.k * 100)}%"></u></i></span><small>${rk.rp} RP</small></button>
-        <div class="logo sm"><div class="lg1">${T('THỦ GIƯỜNG', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
+        <div class="logo sm"><div class="lg1">${T('BED WAR', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
         <nav class="tbtn"><button class="ib" data-a="prof" aria-label="${T('Hồ sơ & thành tích', 'Profile & achievements')}">🎖️</button><button class="ib" data-a="set" aria-label="${T('Cài đặt', 'Settings')}">⚙️</button><button class="ib" data-a="help" aria-label="${T('Hướng dẫn', 'How to play')}">❔</button>${Hub.inFrame ? `<button class="ib mexit" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}">⏏</button>` : ''}</nav>
       </header>
       <div class="lob3${net ? ' has-net' : ''}">

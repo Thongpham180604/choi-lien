@@ -1,4 +1,4 @@
-// Thủ Giường – bộ vẽ WebGL thuần: địa hình theo đoạn, mô hình, hạt, bầu trời, biển mây
+// Bed War – bộ vẽ WebGL thuần: địa hình theo đoạn, mô hình, hạt, bầu trời, biển mây
 // WebGL2 (khi có): mảng vân + mipmap + lọc dị hướng (hết nhấp nháy ở xa, không lem ô), bóng đổ mặt trời cho địa hình,
 // sương mù trùng màu bầu trời. WebGL1: đường dự phòng đơn giản.
 import { meshChunk, LIGHT_LEM, LIGHT_HUE } from './mesher.js';

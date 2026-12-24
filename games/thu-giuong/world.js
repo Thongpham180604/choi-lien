@@ -1,4 +1,4 @@
-// Thủ Giường – thế giới khối: lưu trữ, va chạm, dò tia, sinh bản đồ đảo trời
+// Bed War – thế giới khối: lưu trữ, va chạm, dò tia, sinh bản đồ đảo trời
 import { B, BLOCKS, THEMES, woolOf } from './data.js';
 import { rngOf, hash3 } from './math.js';
 import { noteLight } from './light.js'; // [tggfx]

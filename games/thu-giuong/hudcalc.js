@@ -1,4 +1,4 @@
-// Thủ Giường – phép tính thuần cho HUD kiểu "thanh máu / giáp / kinh nghiệm" (không đụng DOM → kiểm thử được bằng node)
+// Bed War – phép tính thuần cho HUD kiểu "thanh máu / giáp / kinh nghiệm" (không đụng DOM → kiểm thử được bằng node)
 // 10 trái tim = 20 máu (mỗi tim 2), nửa tim = 1; giáp 10 biểu tượng = 20 điểm; thanh kinh nghiệm = cấp hồ sơ + XP tạm tính của trận
 export const HEARTS = 10;
 // trạng thái 1 hàng tim: mảng 'f' (đầy) | 'h' (nửa) | '' (rỗng); maxHp > 20 → mỗi tim vẫn 2 máu, cắt ở 10 tim

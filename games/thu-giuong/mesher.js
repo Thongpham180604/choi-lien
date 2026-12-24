@@ -1,4 +1,4 @@
-// Thủ Giường – dựng lưới khối theo đoạn 16³: gộp mặt tham lam + che khuất góc (AO)
+// Bed War – dựng lưới khối theo đoạn 16³: gộp mặt tham lam + che khuất góc (AO)
 // Không cấp phát trong vòng lặp nóng: chép đoạn + viền 1 ô vào mảng đệm 18³, ghi đỉnh vào bộ đệm dùng lại.
 import { B, BLOCKS } from './data.js';
 import { CS } from './world.js';

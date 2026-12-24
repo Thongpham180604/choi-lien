@@ -1,4 +1,4 @@
-// Thủ Giường – [online] đồng bộ trận giữa các máy (không đụng DOM → chạy được trong node để kiểm thử)
+// Bed War – [online] đồng bộ trận giữa các máy (không đụng DOM → chạy được trong node để kiểm thử)
 // Chủ phòng chạy mô phỏng (sim.js) và là nguồn sự thật. Máy khách:
 //  · gửi điều khiển từng nhịp 1/60 s (đánh số seq, gộp 2 nhịp/gói ≈ 30 gói/giây);
 //  · tự đoán trước chuyển động của chính mình (cùng hàm physics với chủ phòng) rồi khớp lại khi ảnh chụp tới
