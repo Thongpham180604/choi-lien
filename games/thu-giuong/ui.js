@@ -281,12 +281,22 @@ export class UI {
     const S = d._s || (d._s = this.settle({ p: me, won: d.won, counts: true, ranked: true, diff: 2, players: d.rows, winner: d.winner, rk: { won: d.won, diff: 2, nT: d.nT, rank: d.rank, kills: me.kills, finals: me.finals, beds: me.beds } }));
     const r1 = rankOf(this.app.prof.rp || 0); const mvp = S.mvp;
     const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${q === mvp ? ic('star', 'mvps') + ' ' : ''}${esc(q.name)}${ttl(q.title)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
-    this.screen('panel ores', `
-      <div class="ph"><h2>${d.won ? ic('trophy') + ' ' + T('CHIẾN THẮNG!', 'VICTORY!') : T('Thua rồi', 'Defeat')}</h2></div>
-      <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp + S.bonus} XP${d.ups ? ' · ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
-      <div class="ores31">${mvp ? `<span class="omvp">${ic('star')} MVP: <b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}</b></span>` : ''}<span class="orank" style="--rc:${r1.r.col}">${rankBadge(r1.r.col, r1.t, r1.roman)} ${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></span>${S.bonus ? `<span>${ic('sun')} ${T('Thắng đầu ngày', 'First win')} +${S.bonus} XP</span>` : ''}${S.ms.map((m) => `<span>${ic('check')} ${esc(missionText(m, T))}</span>`).join('')}${S.opened.map(([, o2]) => `<span class="unl">${ic('gift')} ${esc(L(o2))}</span>`).join('')}</div>
-      <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">${ic('swords')}</th><th title="${T('Hạ gục cuối', 'Final kills')}">${ic('skull')}</th><th title="${T('Giường phá', 'Beds')}">${ic('bed')}</th><th title="${T('Chết', 'Deaths')}">${ic('cross')}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="obtns">${host ? `<button class="go" data-a="again">${ic('play')} ${T('Ván mới', 'New round')}</button>` : `<div class="owait">${ic('hourglass')} ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">${ic('door')} ${T('Rời phòng', 'Leave room')}</button></div>`);
+    // [w38] cùng bố cục thẻ với màn kết thúc offline: tiêu đề lớn · thẻ tóm tắt (MVP, hạng, XP, nhiệm vụ, đồ mới) · bảng người chơi · nút
+    const tcol = tw ? tw.col : '#ffc53d';
+    this.screen('end31 ores8' + (d.won ? ' won' : ' lost'), `
+      <div class="ehead" style="--tc:${tcol}"><small>${T('Trận online', 'Online match')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT}</small><h1>${d.won ? T('CHIẾN THẮNG!', 'VICTORY!') : T('Thất bại', 'Defeat')}</h1><p class="owin">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')}</p></div>
+      <div class="o8grid">
+        <section class="o8sum">
+          ${mvp ? `<div class="o8row"><span class="o8i mvp">${ic('star')}</span><span><small>MVP</small><b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}</b></span></div>` : ''}
+          <div class="o8row"><span class="o8i">${rankBadge(r1.r.col, r1.t, r1.roman)}</span><span><small>${T('Hạng', 'Rank')}</small><b>${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></b></span></div>
+          <div class="o8row"><span class="o8i xp">${ic('up')}</span><span><small>${T('Kinh nghiệm', 'Experience')}</small><b>+${d.xp + S.bonus} XP${d.ups ? ' · ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</b></span></div>
+          ${S.bonus ? `<div class="o8row"><span class="o8i">${ic('sun')}</span><span><b>${T('Thắng đầu ngày', 'First win')} +${S.bonus} XP</b></span></div>` : ''}
+          ${S.ms.map((m) => `<div class="o8row"><span class="o8i ok">${ic('check')}</span><span><b>${esc(missionText(m, T))}</b><small>+${m.xp} XP · ${T('nhận ở sảnh', 'claim in lobby')}</small></span></div>`).join('')}
+          ${S.opened.map(([, o2]) => `<div class="o8row"><span class="o8i gift">${ic('gift')}</span><span><small>${T('Mở khoá mới', 'New unlock')}</small><b>${esc(L(o2))}</b></span></div>`).join('')}
+        </section>
+        <section class="etab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">${ic('swords')}</th><th title="${T('Hạ gục cuối', 'Final kills')}">${ic('skull')}</th><th title="${T('Giường phá', 'Beds')}">${ic('bed')}</th><th title="${T('Chết', 'Deaths')}">${ic('cross')}</th></tr></thead><tbody>${rows}</tbody></table></section>
+      </div>
+      <div class="ebtns">${host ? `<button class="go" data-a="again">${ic('play')} ${T('Ván mới', 'New round')}</button>` : `<div class="owait">${ic('hourglass')} ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">${ic('door')} ${T('Rời phòng', 'Leave room')}</button></div>`);
     this.bind(this.layer, { again: () => net.toLobby(), leave: () => this.app.leaveOnline() });
   }
   // [world] chọn bản đồ bằng thẻ ảnh thu nhỏ (maps/<id>.webp)
