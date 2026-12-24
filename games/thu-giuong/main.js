@@ -13,6 +13,7 @@ import { THEMES, TEAMS, ITEMS, BLOCKS, B, RES, UPGRADES, TRAPS, woolOf } from '.
 import { CAMPAIGN, COURSES, courseBuilder, arenaBuilder, duelArenaBuilder, tutorialBuilder, dailyCfg, RULES, ruleOf, ruleInit, ruleStep } from './modes.js';
 import { loadProfile, saveProfile, addXp, unlockedAt, AURAS, KILLFX } from './prog.js';
 import * as Audio from './audio.js';
+import * as Prog from './prog.js'; // [map] theo yêu cầu ui: hiệu ứng phá giường / điệu nhảy thắng (Prog.bedFx/victoryFx có thể chưa có → kiểm tra trước khi gọi)
 import { drawGear, overlayGear } from './gear.js'; // [arsenal]
 import { buildOutline } from './models.js'; // [tggfx]
 import { Pings } from './ping.js';
@@ -160,7 +161,7 @@ class App {
     for (const r of def.ro) {
       const mine = r.s === def.me;
       const p = g.addPlayer({ name: r.n, team: r.t, human: mine ? 0 : -1, skin: r.sk, tone: r.to, start: RU.kit }); if (RU.res) p.res = RU.res.slice();
-      p.seat = r.s; p.aura = r.au || 'none'; p.killfx = r.kf || 'poof'; p.assist = !!r.as;
+      p.seat = r.s; p.aura = r.au || 'none'; p.killfx = r.kf || 'poof'; p.assist = !!r.as; p.bedfx = r.bf || 'splinter'; p.dance = r.dn || 'cheer'; p.title = r.ti || '';
       if (mine) { p.assist = Hub.isTouch; this.humans.push(p); }
       if (net.host && r.s < 0) p.bot = new Bot(g, p, def.diff, r.r || 'rush');
     }
@@ -230,6 +231,7 @@ class App {
     for (let h = 0; h < def.humans; h++) {
       const p = g.addPlayer({ name: def.humans > 1 ? T('Người ', 'Player ') + (h + 1) : T('Bạn', 'You'), team: htm[h], human: h, skin: h === 0 ? this.prof.skin : 'knight', tone: h === 0 ? this.prof.tone : 2, start: kit });
       p.assist = Hub.isTouch; p.aura = h === 0 ? this.prof.aura : 'none'; p.killfx = h === 0 ? this.prof.killfx : 'poof';
+      p.bedfx = h === 0 ? this.prof.bedfx || 'splinter' : 'splinter'; p.dance = h === 0 ? this.prof.dance || 'cheer' : 'cheer'; p.title = h === 0 ? this.prof.title || '' : '';
       if (res0) p.res = res0.slice();
       this.humans.push(p);
     }
@@ -356,7 +358,7 @@ class App {
         if (hum(q)) { const c = app.cams[q.human]; if (c) c.deathAt = [q.x, Math.max(q.y, G), q.z]; Hub.vibrate(60); }
       },
       bedBroken: (team, by, silent) => {
-        const bd = app.game.map.teams[team].bed; if (bd) { const sc = S(), cx = (bd[0] + bd[3]) / 2 + 0.5, cz = (bd[2] + bd[5]) / 2 + 0.5; sc.blockBurst(bd[0], bd[1], bd[2], woolOf(team), 26, cx, bd[1], cz, 3); sc.blockBurst(bd[3], bd[4], bd[5], B.PLANK, 18, cx, bd[1], cz, 3); sc.sparks(cx, bd[1] + 0.6, cz, [1, 1, 1], 26, 2.2, 1.6, 0.06, 0.6); sc.sparks(cx, bd[1] + 0.6, cz, TEAMS[team].rgb, 16, 4, 0.9, 0.08, 4); sc.smoke(cx, bd[1] + 0.5, cz, 14, 0.28, 2, 1.1, 0.8); app.fx2.push({ k: 'flash', x: cx, y: bd[1] + 0.6, z: cz, t0: app.r.time, r: 1.6, col: '255,240,220' }); Audio.play('bedBreak', cx, bd[1] + 0.5, cz); }
+        const bd = app.game.map.teams[team].bed; if (bd) { const sc = S(), cx = (bd[0] + bd[3]) / 2 + 0.5, cz = (bd[2] + bd[5]) / 2 + 0.5; sc.blockBurst(bd[0], bd[1], bd[2], woolOf(team), 26, cx, bd[1], cz, 3); sc.blockBurst(bd[3], bd[4], bd[5], B.PLANK, 18, cx, bd[1], cz, 3); sc.sparks(cx, bd[1] + 0.6, cz, [1, 1, 1], 26, 2.2, 1.6, 0.06, 0.6); sc.sparks(cx, bd[1] + 0.6, cz, TEAMS[team].rgb, 16, 4, 0.9, 0.08, 4); sc.smoke(cx, bd[1] + 0.5, cz, 14, 0.28, 2, 1.1, 0.8); app.fx2.push({ k: 'flash', x: cx, y: bd[1] + 0.6, z: cz, t0: app.r.time, r: 1.6, col: '255,240,220' }); Audio.play('bedBreak', cx, bd[1] + 0.5, cz); if (by && by.bedfx && Prog.bedFx) Prog.bedFx(by.bedfx, sc, cx, bd[1] + 0.6, cz, TEAMS[by.team].rgb, (n, x, y, z) => Audio.play(n, x, y, z), (o) => app.fx2.push(Object.assign({ k: 'flash', t0: app.r.time }, o))); }
         app.huds.forEach((h, i) => { const p = app.humans[i]; if (p.team === team) { h.announce(T('GIƯỜNG ĐÃ BỊ PHÁ!', 'BED DESTROYED!'), T('Bạn sẽ không hồi sinh nữa', 'You will no longer respawn'), '#ff4d4d', 3.2); Audio.play('bedLost'); if (app.prof.set.shake && app.cams[i]) app.cams[i].shake = Math.min(1.2, app.cams[i].shake + 0.6); Hub.vibrate([40, 60, 40]); } else if (!silent) { h.announce(T('Giường đội ', 'Bed of team ') + L(TEAMS[team]) + T(' bị phá', ' destroyed'), by ? T('bởi ', 'by ') + by.name : '', TEAMS[team].col, 2.6); Audio.play(by && hum(by) ? 'bedWin' : 'phase'); } });
         feedAll(`🛏 ${T('Giường', 'Bed')} <b style="color:${tc(team)}">${L(TEAMS[team])}</b> ${by ? '← ' + nm(by) : T('sụp đổ', 'collapsed')}`, team, by, app.humans.find((h) => h.team === team));
         if (by && hum(by)) { Hub.unlock('bed1'); Hub.vibrate([20, 40, 20]); }
@@ -721,7 +723,9 @@ class App {
     const tm = TEAMS[w]; const camp = this.def && this.def.kind === 'camp';
     this.huds.forEach((h, i) => { const me = this.humans[i]; const mine = me.team === w; h.announce(mine ? T('CHIẾN THẮNG!', 'VICTORY!') : T('KẾT THÚC', 'GAME OVER'), tm ? T('Đội ', 'Team ') + L(tm) + T(' giành chiến thắng', ' wins') : '', mine ? '#ffd24a' : tm ? tm.col : '#fff', 3); });
     if (won && !camp) Audio.play('levelup');
-    const sc = this.scene, g = this.game; if (tm && g) for (const p of g.players) if (p.alive && p.team === w) { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3], [0.5, 1, 0.5]]) sc.sparks(p.x, p.y + 2.2, p.z, c, 10, 5, 1.6, 0.08, 3); }
+    const sc = this.scene, g = this.game; if (tm && g) for (const p of g.players) if (p.alive && p.team === w) {
+      if (!Prog.victoryFx) { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3], [0.5, 1, 0.5]]) sc.sparks(p.x, p.y + 2.2, p.z, c, 10, 5, 1.6, 0.08, 3); continue; }
+      const kind = p.dance || 'cheer'; const fl = (o) => this.fx2.push(Object.assign({ k: 'flash', t0: this.r.time }, o)); for (let i = 0; i < 4; i++) setTimeout(() => { if (this.game === g) Prog.victoryFx(kind, sc, p.x, p.y, p.z, TEAMS[p.team].rgb, (n, x, y, z) => Audio.play(n, x, y, z), fl, i, woolOf(p.team)); }, i * 600); }
   }
   attractCam(dt) { if (this.camOv) return this.camOv; /* [map] máy ảnh cố định cho ảnh chụp/xem trước bản đồ (__t.mapView) */ this.orbit += dt * 0.04; const C = 64, R = 58; const x = C + Math.sin(this.orbit) * R, z = C + Math.cos(this.orbit) * R, y = G + 24 + Math.sin(this.orbit * 1.7) * 4; return { x, y, z, yaw: Math.atan2(-(C - x), -(C - z)), pitch: -0.36, fov: 1.1, fp: false }; }
   // ---------- vẽ ----------
@@ -916,9 +920,9 @@ class App {
     c.save(); c.lineWidth = 3 * tu; c.strokeStyle = col; c.globalAlpha = 0.75; c.beginPath(); let on = false;
     for (let k = 0; k <= 40; k++) { const a = k / 40 * 6.283; const s = this.project(cen[0] + Math.cos(a) * K.r, cen[1] + 2.05, cen[2] + Math.sin(a) * K.r, R); if (!s) { on = false; continue; } if (on) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); on = true; }
     c.stroke(); { const s = this.project(cen[0], cen[1] + 7, cen[2], R); if (s) { c.globalAlpha = 0.95; c.font = `${Math.round(22 * tu)}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('👑', s[0], s[1]); } }
-    const tms = (g.map.order || []).filter((t) => g.teams[t]), w = Math.min(R.w * 0.42, 340 * tu), bh = Math.max(5, 7 * tu), x0 = R.x + (R.w - w) / 2; let y = R.y + Math.max(70 * tu, R.h * 0.14);
-    c.globalAlpha = 0.9; c.textAlign = 'left'; c.font = `bold ${Math.round(11 * tu)}px system-ui,sans-serif`; c.fillStyle = '#fff'; c.fillText('👑 ' + T('Chiếm đảo giữa', 'King of the isle') + (P.c ? ' · ' + T('đang tranh chấp!', 'contested!') : ''), x0, y - 4 * tu);
-    for (const t of tms) { const f = Math.min(1, (P.sc[t] || 0) / K.goal); c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(x0, y, w, bh); c.fillStyle = TEAMS[t].col; c.fillRect(x0, y, w * f, bh); if (t === P.h) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(x0 - 1, y - 1, w + 2, bh + 2); } y += bh + 3 * tu; if (tms.length > 4 && y > R.y + R.h * 0.4) break; }
+    const sa = this.safe(), tms = (g.map.order || []).filter((t) => g.teams[t]), w = Math.min(R.w * 0.3, 170 * tu), bh = Math.max(6, 8 * tu), x0 = R.x + (R.x ? 0 : sa.l) + 16 * tu; let y = R.y + (R.y ? 0 : sa.t) + 104 * tu; // dưới đồng hồ, góc trái (không đè thẻ gợi ý giữa trên)
+    c.globalAlpha = 0.9; c.textAlign = 'left'; c.font = `bold ${Math.round(15 * tu)}px system-ui,sans-serif`; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 3; c.fillText('👑 ' + T('Chiếm đảo', 'King of isle') + ' ' + Math.floor(P.h >= 0 ? P.sc[P.h] : Math.max(...P.sc)) + '/' + K.goal + (P.c ? ' · ⚔' : ''), x0, y - 4 * tu); c.shadowBlur = 0;
+    for (const t of tms) { const f = Math.min(1, (P.sc[t] || 0) / K.goal); c.fillStyle = 'rgba(10,14,24,0.72)'; c.fillRect(x0, y, w, bh); c.fillStyle = TEAMS[t].col; c.fillRect(x0, y, w * f, bh); if (t === P.h) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(x0 - 1, y - 1, w + 2, bh + 2); } y += bh + 3 * tu; if (tms.length > 4 && y > R.y + R.h * 0.4) break; }
     c.restore();
   }
   // xem trước nhân vật trong hồ sơ (góc 3/4, có lớp ngoài + phụ kiện)

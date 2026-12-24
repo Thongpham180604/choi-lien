@@ -24,7 +24,7 @@ export function buildRoster(lb, names, seed) {
   const nT = lb.cfg.teams, plan = planTeams(lb.pick, lb.on, nT, lb.cfg.size); const ro = []; let bi = seed % BOT_NAMES.length;
   for (let t = 0; t < nT; t++) {
     let k = 0;
-    lb.on.forEach((on, s) => { if (!on || plan.team[s] !== t) return; const pr = lb.prof[s] || {}; ro.push({ s, t, n: names[s] || T('Người chơi', 'Player') + ' ' + (s + 1), sk: pr.sk || 'scout', to: pr.to | 0, au: pr.au || 'none', kf: pr.kf || 'poof', as: pr.as ? 1 : 0 }); k++; });
+    lb.on.forEach((on, s) => { if (!on || plan.team[s] !== t) return; const pr = lb.prof[s] || {}; ro.push({ s, t, n: names[s] || T('Người chơi', 'Player') + ' ' + (s + 1), sk: pr.sk || 'scout', to: pr.to | 0, au: pr.au || 'none', kf: pr.kf || 'poof', as: pr.as ? 1 : 0, bf: pr.bf || 'splinter', dn: pr.dn || 'cheer', ti: pr.ti || '' }); k++; });
     for (; k < plan.size; k++) ro.push({ s: -1, t, n: BOT_NAMES[bi++ % BOT_NAMES.length] + ' 🤖', sk: ['scout', 'knight', 'pirate', 'ninja', 'mage', 'golem'][(bi * 7 + t) % 6], to: (bi + t) % 5, au: 'none', kf: 'poof', r: k === 0 && plan.size > 1 ? 'defend' : (bi + t) % 3 ? 'rush' : 'defend' });
   }
   return { ro, size: plan.size };
@@ -36,7 +36,7 @@ export class Online {
     this.state = 'lobby'; this.matchId = 0; this.hs = null; this.cs = null; this.g = null; this.tickN = 0; this.reqN = 0; this.ended = false; this.lostHost = false;
     this.lb = { cfg: { teams: 2, size: Math.max(1, Math.ceil(room.n / 2)), diff: 1, theme: -1, rule: 0 }, pick: new Array(room.n).fill(-1), on: new Array(room.n).fill(true), prof: [] };
     if (this.lb.cfg.size > 4) this.lb.cfg.size = 4;
-    const pr = app.prof; this.myProf = { sk: pr.skin, to: pr.tone | 0, au: pr.aura || 'none', kf: pr.killfx || 'poof', as: Hub.isTouch ? 1 : 0, lv: pr.level | 0 };
+    const pr = app.prof; this.myProf = { sk: pr.skin, to: pr.tone | 0, au: pr.aura || 'none', kf: pr.killfx || 'poof', bf: pr.bedfx || 'splinter', dn: pr.dance || 'cheer', ti: pr.title || '', as: Hub.isTouch ? 1 : 0, lv: pr.level | 0 };
     this.lb.prof[this.me] = this.myProf;
     this.onMsg = (m, from) => this.msg(m, from); room.on('msg', this.onMsg);
     room.on('leave', (s) => this.left(s)); room.on('drop', (s) => this.drop(s)); room.on('back', (s) => this.back(s)); room.on('close', () => this.closed());
