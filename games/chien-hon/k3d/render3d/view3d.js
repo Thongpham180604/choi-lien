@@ -11,6 +11,7 @@ import { Temple } from './temple.js';
 import { Fx } from './fx.js';
 import { Builder, MAT, rgb, xf, G } from './geo.js';
 import { PARTS, loadParts } from './parts.js';
+import { ARMOR } from '../../data.js';
 
 export { QUALITY, LOOKS, PX, loadParts };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), TAU = Math.PI * 2;
@@ -69,6 +70,8 @@ class Beast3 {
 // ---------- đấu trường mặc định: Đền Hoàng Hôn của bộ kit cho mọi bản đồ (env.buildArena thay được) ----------
 function kitArena(stage) { const t = new Temple(stage); return { group: t.g, floorY: 0, bounds: { x0: -11, x1: 11 }, kit: t, update(dt, time, cam, mid) { t.update(time, dt, cam, mid); }, setQ(q) { t.setQ(q); }, setLook(L) { t.setLook(L); }, feet(a, b) { t.feet(a, b); }, dispose() { stage.scene.remove(t.g); } }; }
 
+// có giáp đầu (mũ/mão/vương miện của arm) → thân không kèm nón lá / búi tóc
+const headArmor = (f) => { const A = PARTS.arm; if (!A || !A.isHead) { const g = f.gear; if (!g || !g.length || !ARMOR) return false; return g.some((id) => ARMOR[id] && ARMOR[id].slot === 'head'); } return A.isHead(f); };
 const OWN = { shake: 1, hit: 1, parry: 1, clash: 1, gbreak: 1, rage: 1, counter: 1, die: 1 };
 export function createView3D(canvas, battle, o = {}) { return new View3D(canvas, battle, o); }
 
@@ -107,11 +110,11 @@ export class View3D {
   // ---- rig cho một võ sĩ: lấy từ bể (cùng thân + phe) hoặc dựng mới ----
   slot() { let i = this.slots.indexOf(false); if (i < 0) { i = this.slots.length; this.slots.push(true); } else this.slots[i] = true; const fx = this.kfx; while (fx.tr.length <= i) fx.tr.push(new fx.tr[0].constructor(fx.scene)); return i; }
   ent(f) {
-    let e = this.ents.get(f); if (e) return e; const st = this.stage, side = sideOf(f), beast = !!f.beast, key = beast ? 'B:' + f.beast : clsOf(f) + side; let r = null;
+    let e = this.ents.get(f); if (e) return e; const st = this.stage, side = sideOf(f), beast = !!f.beast, cap = !beast && headArmor(f), key = beast ? 'B:' + f.beast : clsOf(f) + side + (cap ? 'c' : ''); let r = null;
     const pi = this.pool.findIndex((p) => p.key === key && (beast || p.r.side === side)); if (pi >= 0 && !beast) { r = this.pool[pi].r; this.pool.splice(pi, 1); r.retarget(f); }
     if (!r && beast) { const sp = PARTS.arm && PARTS.arm.buildBeast3D; if (sp) { try { const bo = sp({ beast: f.beast, boss: !!f.boss, col: f.col, sc: f.sc }, { look: st.look, stage: st }); if (bo && bo.group) { if (!bo.group.parent) st.scene.add(bo.group); const hip = new T.Vector3(); r = { ext: bo, f, P: { hip, neck: hip, head: hip }, tip: bo.tip || new T.Vector3(), base: hip, hurt(k, c) { if (bo.hurt) bo.hurt(k, c); }, show(on) { bo.group.visible = on; }, setLook(L) { if (bo.setLook) bo.setLook(L); },
       update(X, Y, Z, dt, gdt, now) { bo.update(f, X, Y, Z, 0, dt, gdt, now); hip.set(X, Y + 0.5 * (f.sc || 1), Z); }, dispose() { bo.dispose(); } }; } } catch (er) { console.warn('[3d] beast', er); } } if (!r) r = new Beast3(st, f, st.look); }
-    if (!r) { r = new Rig(st, f, clsOf(f), side, { vis: this.o.vis, wopts: this.o.wopts }); this.dress(r); }
+    if (!r) { r = new Rig(st, f, clsOf(f), side, { vis: this.o.vis, wopts: this.o.wopts, cap }); this.dress(r); }
     else if (!beast && r.dress !== undefined) this.dress(r);
     e = { f, r, key, beast, slot: beast ? -1 : this.slot(), seen: 0 }; if (e.slot >= 0) this.kfx.tr[e.slot].look(st.look, side); this.ents.set(f, e); this.byId.set(f.id, e);
     if (f.clone && r.mat && r.mat.u) { e.ghost = 1; } return e;
@@ -141,9 +144,9 @@ export class View3D {
     // võ sĩ
     let tick = (this._tk = (this._tk || 0) + 1); for (const f of b.f) { if (skipF(f)) continue; const e = this.ent(f); e.seen = tick; const r = e.r, X = (f.rx != null ? f.rx : f.x) * PX, Y = -(f.ry != null ? f.ry : f.y) * PX, Z = (f.z || 0) * PX;
       if (e.beast) { try { r.update(X, Y, Z, rdt, gdt, now); } catch (er) { this.err('beast', er); } continue; }
-      if (f.w && f.w.id !== r.wid) r.setWeapon(f.w);
+      if (f.w && f.w.id !== r.wid) { r.setWeapon(f.w); if (r.dress && r.dress.setWeapon) { try { r.dress.setWeapon(f.w); } catch (er) { this.err('dress.w', er); } } }
       try { r.update(X, Y, Z, 0, rdt * slow, gdt, now); } catch (er) { this.err('rig', er); continue; } if (r.dress && r.dress.update) r.dress.update(rdt, now);
-      if (e.ghost && r.mat.u) r.mat.u.uFlash.value.set(0.25, 0.45, 0.9);
+      if (e.ghost && r.mat.u) r.mat.u.uFlash.value.set(0.1, 0.2, 0.42);
       const m = f.mv, tr = this.kfx.tr[e.slot], on = !frozen && f.st === 'atk' && m && !m.leg && !m.nohit && f.t > m.a0 * 0.55 && f.t < m.a1 + 0.05 && !r.hide;
       if (this.fx2 && this.fx2.trail) { try { this.fx2.trail(f, r, on, now); } catch (er) { this.err('fx.trail', er); } } else { if (on) tr.push(r.tip, r.base, now, r.P.neck); tr.update(now - (frozen ? rdt * 0.6 : 0), r.cls === 'bua' ? 0.17 : 0.13, st.look.toon ? 1 : 0.85); }
       this.kfx.ward(e.slot, r, !!(f.fx && f.fx.shield) && !f.dead && !r.hide, rdt);

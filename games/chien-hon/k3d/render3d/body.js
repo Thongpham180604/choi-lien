@@ -17,7 +17,9 @@ const PAL = {
 };
 export const BUILD = { kiem: { bk: 1, sw: 17, sc: 1 }, thuong: { bk: 1.06, sw: 18.5, sc: 1.02 }, bua: { bk: 1.3, sw: 24, sc: 1.07 } };
 
-export function buildBody(cls, side) {
+// o.cap: đội mũ/giáp đầu của arm (dressRig) → bỏ nón lá, mũ trụ liền thân và búi tóc trên đỉnh để mũ không chồng lên
+export function buildBody(cls, side, o = {}) {
+  const cap = !!o.cap;
   const P = PAL[cls][side], K = BUILD[cls], bk = K.bk, b = new Builder(true), col = {}; for (const k in P) col[k] = rgb(P[k]);
   const mix = (a, c, u) => a.map((v, i) => v + (c[i] - v) * u), dk = (a, u) => a.map((v) => v * (1 - u));
   const chains = []; // dây mềm: { anchor xương, điểm gắn, số đốt, dài đốt, … } – xương của dây nối tiếp sau NB
@@ -51,11 +53,11 @@ export function buildBody(cls, side) {
   b.geo(G.box, xf(10.1, 145.4, 0, 0, 0, 0, 0.9, 0.55, 3.6), rgb('#7a3a30'), MAT.skin, hw);
   // tóc
   const hr = (y, x, rx, rz) => ({ y, x, rx, rz, e: 2.1, c: col.hair, m: MAT.hair, w: hw });
-  const hat = cls === 'kiem' && side === 1, helm = armor;
+  const hat = cls === 'kiem' && side === 1 && !cap, helm = armor && !cap;
   if (!bare || side) b.loft([hr(145, -5.6, 4.8, 6), hr(149, -4.2, 7.4, 8.3), hr(154, -2.6, 9.6, 9.3), hr(159, -1, 10.4, 9.5), hr(163.5, -0.4, 9.7, 8.7), hr(167.4, -0.4, 7, 6.4), hr(170, -0.4, 2.6, 2.4)], 18);
   if (!helm && !(bare && !side)) for (const [z, l, a] of [[-6.6, 10, 0.5], [6.6, 10, 0.5], [-4.2, 7, 0.95], [4.6, 8, 0.85], [-7.8, 13, 0.1], [7.8, 13, 0.1]]) b.geo(G.cone5, xf(7.4 - Math.abs(z) * 0.55 + Math.sin(a) * 2, 160.5 - l * 0.36, z * 1.04, 0, 0, Math.PI + a * 0.55, 1.6, l, 1.5), col.hair, MAT.hair, hw);
   let knot = null;
-  if (cls === 'kiem' && !hat) { b.geo(G.sph, xf(-6, 168, 0, 0, 0, 0.6, 3.6, 4.4, 3.6), col.hair, MAT.hair, hw); b.geo(G.tor, xf(-5.2, 166.4, 0, Math.PI / 2, 0.5, 0, 3.4, 3.4, 4.5), col.trim, MAT.gold, hw); knot = [-8.6, 169, 0]; }
+  if (cls === 'kiem' && !hat && !cap) { b.geo(G.sph, xf(-6, 168, 0, 0, 0, 0.6, 3.6, 4.4, 3.6), col.hair, MAT.hair, hw); b.geo(G.tor, xf(-5.2, 166.4, 0, Math.PI / 2, 0.5, 0, 3.4, 3.4, 4.5), col.trim, MAT.gold, hw); knot = [-8.6, 169, 0]; }
   if (hat) { // nón lá che mặt
     const st = rgb('#c9b184'), s2 = rgb('#a08858'), rg = []; for (let i = 0; i <= 8; i++) { const u = i / 8; rg.push({ y: 158.5 + u * 15, x: 0, rx: 25 * (1 - u) + 0.6, rz: 25 * (1 - u) + 0.6, e: 2, c: i % 2 ? st : s2, m: MAT.wood, w: hw }); }
     b.loft(rg, 26, { open: true }); b.loft(rg.map((q) => ({ ...q, y: q.y - 0.8, c: rgb('#5a4a32') })), 26, { open: true, flip: true }); b.loft([{ y: 157.6, rx: 25.4, rz: 25.4, e: 2, c: s2, m: MAT.wood, w: hw }, { y: 159.2, rx: 25.2, rz: 25.2, e: 2, c: s2, m: MAT.wood, w: hw }], 26, { open: true }); knot = [-9, 157, 0];
@@ -67,7 +69,7 @@ export function buildBody(cls, side) {
     for (const s of [-1, 1]) b.geo(G.cone5, xf(10, 164, s * 4.4, s * 0.55, 0, -0.35, 1.1, 12, 1.1), col.trim, MAT.gold, hw); knot = [-0.6, 176, 0]; }
   if (bare) { // râu rậm + búi tóc chiến binh
     const br = col.hair; for (let i = 0; i < 11; i++) { const a = (i - 5) / 5, l = 13 - Math.abs(a) * 5; b.geo(G.cone5, xf(8.4 - Math.abs(a) * 5.4, 143.4 - l * 0.32 + Math.abs(a) * 3.4, a * 7.4, a * 0.2, 0, Math.PI + 0.28, 2.6, l, 2.4), i % 2 ? br : dk(br, 0.18), MAT.hair, hw); }
-    b.geo(G.box, xf(10.6, 147.3, 0, 0, 0, 0, 1.6, 1.3, 7), br, MAT.hair, hw); if (!side) { b.geo(G.dome, xf(-1, 163, 0, 0, 0, 0.25, 7.4, 5.4, 4), br, MAT.hair, hw); b.geo(G.sph, xf(-5, 170, 0, 0, 0, 0.7, 2.8, 4.6, 2.8), br, MAT.hair, hw); knot = [-7, 171.5, 0]; } else { b.geo(G.tor, xf(0, 158.5, 0, Math.PI / 2, 0, 0, 10.9, 9.8, 7), col.sash, MAT.cloth, hw); knot = [-9.6, 158, 0]; }
+    b.geo(G.box, xf(10.6, 147.3, 0, 0, 0, 0, 1.6, 1.3, 7), br, MAT.hair, hw); if (!side && !cap) { b.geo(G.dome, xf(-1, 163, 0, 0, 0, 0.25, 7.4, 5.4, 4), br, MAT.hair, hw); b.geo(G.sph, xf(-5, 170, 0, 0, 0, 0.7, 2.8, 4.6, 2.8), br, MAT.hair, hw); knot = [-7, 171.5, 0]; } else { b.geo(G.tor, xf(0, 158.5, 0, Math.PI / 2, 0, 0, 10.9, 9.8, 7), col.sash, MAT.cloth, hw); knot = [-9.6, 158, 0]; }
   }
   // ---- cổ áo chéo, đai, dây đeo ----
   const strip = (pts, wid, c, m, off) => { const v0 = b.count, i0 = b.i.length; pts.forEach(([y, a], i) => { const q = pts[Math.min(i + 1, pts.length - 1)], r = pts[Math.max(0, i - 1)], dy = q[0] - r[0], da = (q[1] - r[1]) * 12, l = Math.hypot(dy, da) || 1, ny = -da / l * wid, na = dy / l * wid / 12;
