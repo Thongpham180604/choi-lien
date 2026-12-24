@@ -244,7 +244,7 @@ export class View3D {
     if (env && env !== this.envKit) { try { this.occlude(L, now); } catch (er) { this.err('occ', er); } }
     st.focusSun(MID.x, MID.z); if (this.bd) this.drawBackdrop(now);
     // hậu kỳ: loé màu khi trúng mạnh, đỏ viền khi máu thấp, nhạt màu lúc K.O. thua / hụt hơi
-    this.chroma *= Math.exp(-rdt * 11); st.u.speed = Math.min(0.55, this.chroma * 0.7); // nhoè tốc độ: ngắn và nhẹ hơn (cả khung bị nhoè liên tục khi chiêu dồn dập) const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
+    this.chroma *= Math.exp(-rdt * 11); st.u.speed = Math.min(0.55, this.chroma * 0.7); /* nhoè tốc độ ngắn, nhẹ hơn (trước: cả khung nhoè liên tục khi chiêu dồn dập) */ const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
     st.u.red = lowHp ? 0.3 + 0.14 * Math.sin(now * 5) : 0; const lost = b.over && p1 && b.winner !== p1.team && !b.noEnd; st.u.desat += ((lost ? 0.55 : p1 && p1.tired ? 0.22 : 0) - st.u.desat) * Math.min(1, rdt * 5);
     st.u.fade = opt.fade != null ? opt.fade : 1;
     if (this.rm) st.u.speed = 0; // giảm chuyển động (cài đặt hệ thống): không nhoè tốc độ
