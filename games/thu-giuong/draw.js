@@ -26,9 +26,10 @@ export class Scene {
   block(b) { let m = this.blk.get(b); if (!m) { m = this.r.mesh(buildBlock(b)); this.blk.set(b, m); } return m; }
   // ô da cho một thực thể (theo khoá skin/đội/giáp)
   skinSlot(slot, skin, team, armor, tone) {
-    const key = skin + '|' + team + '|' + armor + '|' + tone;
-    if (this.skinKeys[slot] !== key) { this.skinKeys[slot] = key; paintSkin(this.skinCtx, (slot % 8) * 64, (slot >> 3) * 64, skin, team, armor, tone, slot); this.skinDirty = true; }
-    return [1 / 8, 1 / 8, (slot % 8) / 8, (slot >> 3) / 8];
+    // [w39perf] so từng trường + trả mảng uv dựng sẵn của ô (trước đây mỗi nhân vật mỗi khung tạo 1 chuỗi khoá + 1 mảng)
+    const sk = this.skinKeys[slot];
+    if (!sk || sk.skin !== skin || sk.team !== team || sk.armor !== armor || sk.tone !== tone) { this.skinKeys[slot] = { skin, team, armor, tone }; paintSkin(this.skinCtx, (slot % 8) * 64, (slot >> 3) * 64, skin, team, armor, tone, slot); this.skinDirty = true; }
+    const U = this.skinUV || (this.skinUV = []); return U[slot] || (U[slot] = [1 / 8, 1 / 8, (slot % 8) / 8, (slot >> 3) / 8]);
   }
   flushSkins() { if (this.skinDirty) { this.r.updateTexture(this.skinTex, this.skinCv); this.skinDirty = false; } }
   // ---------- hạt: bể SoA không cấp phát; mỗi hạt là khối nhỏ (chỉ 3 mặt hướng về máy ảnh) ----------
@@ -182,7 +183,7 @@ export class Scene {
   drawDrops(drops) {
     const r = this.r, t0 = r.time, lo = this.lo;
     for (const d of drops) {
-      if (d.dead) continue; const it = ITEMS[d.id]; if (!it || !this.visible(d.x, d.y + 0.4, d.z, 0.6)) continue; const t = t0 + d.spin; const yb = d.y + 0.3 + Math.sin(t * 2.6) * 0.07;
+      if (d.dead || this.far(d.x, d.y, d.z, 56)) continue; const it = ITEMS[d.id]; if (!it || !this.visible(d.x, d.y + 0.4, d.z, 0.6)) continue; const t = t0 + d.spin; /* [w39perf] vật rơi xa > 56 khối (vài điểm ảnh) bỏ qua */ const yb = d.y + 0.3 + Math.sin(t * 2.6) * 0.07;
       const nn = Math.min(3, Math.ceil(d.n / 4)); const res = it.kind === 'res'; const glow = d.id === 'crys' || d.id === 'gem' || d.id === 'gold';
       if (glow) r.model({ emis: d.id === 'gold' ? 0.12 : 0.3 });
       for (let k = 0; k < nn; k++) {
@@ -194,9 +195,10 @@ export class Scene {
     }
   }
   // bóng tròn dưới vật phẩm rơi (gọi trong lượt hoà trộn)
+  far(x, y, z, R) { const c = this.r.cam, dx = x - c[0], dy = y - c[1], dz = z - c[2]; return dx * dx + dy * dy + dz * dz > R * R; } // [w39perf]
   dropShadows(drops) {
     if (this.lo) return; const r = this.r; r.model({ alpha: 0.38, tint: ZT, emis: 0 });
-    for (const d of drops) { if (d.dead || !this.visible(d.x, d.y, d.z, 0.4)) continue; trs(this.M, d.x, d.y + 0.012, d.z, 0, 0, 0, 0.42, 1, 0.42); r.draw(this.shadow, this.M, this.atlasTex); }
+    for (const d of drops) { if (d.dead || this.far(d.x, d.y, d.z, 32) || !this.visible(d.x, d.y, d.z, 0.4)) continue; trs(this.M, d.x, d.y + 0.012, d.z, 0, 0, 0, 0.42, 1, 0.42); r.draw(this.shadow, this.M, this.atlasTex); }
   }
   drawGens(gens) {
     const r = this.r, t = r.time, lo = this.lo; const dt = clamp(t - (this._gt || t), 0, 0.1); this._gt = t; this.emitAcc += dt;
@@ -361,6 +363,7 @@ export class Scene {
     const alpha = ghost ? (opt.ally ? 0.35 : 0) : 1;
     if (alpha <= 0 && !opt.showHeld) return;
     if (!this.visible(p.x, p.y + 1, p.z, 1.6)) return;
+    { const e = r.env, fr = e && e.fogF ? e.fogF + 2 : 0; if (fr && !opt.near && this.far(p.x, p.y + 1, p.z, fr)) return; } // [w39perf] xa hơn tầm sương = đã hoà vào màu trời
     const cs = this.cstate(slot, p, t); const dead = opt.dead != null; const ch = this.chFor(p.skin, (p.armor || 0) > 0, team);
     const mo = this._mo || (this._mo = { uvt: null, tint: ZT, alpha: 1, emis: 0 }), tR = this._tR || (this._tR = [1, 0.15, 0.1, 0]); tR[3] = hurt; mo.uvt = uvt; mo.tint = hurt > 0.02 ? tR : ZT; mo.alpha = alpha; r.model(mo);
     const amp = dead ? 0 : cs.amp, run = cs.run, air = dead ? 0 : cs.air, sneak = cs.sneak;

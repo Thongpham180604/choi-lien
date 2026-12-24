@@ -450,12 +450,53 @@ export function autoQualityStep(a, now, p50, p90, vs, q, res, maxQ) {
 // [w38gfx] độ nét: tỉ lệ điểm ảnh vẽ theo mức đồ hoạ – trần DPR + ngân sách điểm ảnh (thay cho trần cứng 1,25 ở mức Mượt làm điện thoại 3× bị mờ).
 // Điện thoại (844×390 @3×) mức Mượt vẽ ở 2× = 1688×780 (~1,3 MP); máy tính bảng / màn rộng bị giới hạn theo ngân sách để vẫn giữ khung hình.
 // Không bao giờ thấp hơn 1 điểm ảnh vẽ / 1 điểm ảnh CSS khi thiết bị có ≥1×.
-export const DPR_CAP = [2, 2, 3], PX_BUDGET = [2.4e6, 4.2e6, 8.4e6];
-export function dprFor(q, W, H, dev) {
+// [w39perf] máy cảm ứng (điện thoại / máy tính bảng): trần thấp hơn – iPad @2× không bao giờ vẽ đủ 2732×2048 (Sắc nét tối đa 4,2 MP)
+export const DPR_CAP = [2, 2, 3], PX_BUDGET = [2.4e6, 4.2e6, 8.4e6], PX_BUDGET_TOUCH = [2.4e6, 3.2e6, 4.2e6];
+export function dprFor(q, W, H, dev, cls) {
   q = q == null || q < 0 ? 1 : Math.min(2, q | 0); dev = dev > 0 ? dev : 1;
-  let d = Math.min(dev, DPR_CAP[q]); const a = Math.max(1, W * H);
-  if (a * d * d > PX_BUDGET[q]) d = Math.max(Math.min(dev, 1), Math.sqrt(PX_BUDGET[q] / a));
+  let d = Math.min(dev, DPR_CAP[q]); const a = Math.max(1, W * H), B = (cls === 'phone' || cls === 'tablet' ? PX_BUDGET_TOUCH : PX_BUDGET)[q];
+  if (a * d * d > B) d = Math.max(Math.min(dev, 1), Math.sqrt(B / a));
   return d;
+}
+// [w39perf] khởi đầu thông minh theo loại máy: trần dprFor là mức NÉT NHẤT cho phép, còn khung đầu vẽ ở ngân sách điểm ảnh vừa sức
+// GPU tầm trung (điện thoại ~1,1 MP, máy tính bảng ~1,5 MP ở mức Mượt) → 60 khung/giây ngay từ đầu; resStep nâng dần lên trần nếu dư sức.
+// iPad 12,9" (1366×1024 @2): Mượt khởi đầu 1431×1073 (trước: 1789×1341; Sắc nét từng chạy 2732×2048), trần 2,4 MP.
+export const START_MP = { phone: [1.1e6, 1.0e6, 1.3e6], tablet: [1.5e6, 1.4e6, 2.0e6], desk: [2.4e6, 2.6e6, 3.7e6] };
+export function devClass(W, H, touch) { return !touch ? 'desk' : Math.min(W, H) < 600 ? 'phone' : 'tablet'; }
+export function startScale(q, W, H, dev, cls) {
+  q = q == null || q < 0 ? 1 : Math.min(2, q | 0); const d = dprFor(q, W, H, dev, cls), px = Math.max(1, W * H) * d * d;
+  const t = (START_MP[cls] || START_MP.desk)[q]; return px <= t ? 1 : Math.max(0.6, Math.min(1, Math.ceil(100 / d) / 100), Math.round(Math.sqrt(t / px) * 100) / 100); // không dưới 1 điểm ảnh vẽ / 1 điểm ảnh CSS
+}
+// [w39perf] bộ chỉnh độ phân giải nhanh, không dao động. Gọi mỗi khung với khoảng cách khung (ms) và thời gian JS của khung (ms).
+// Cửa sổ ~0,5 s: chậm 2 cửa sổ liền (≈1 s) – hoặc rất chậm 1 cửa sổ – thì hạ theo tỉ lệ điểm ảnh cần (√(mục tiêu/thực tế)), chỉ khi nghẽn GPU
+// (JS chiếm < 70% khung, hạ độ phân giải mới có ích). Nhanh đều 2 s thì nâng +0,06, nhưng không vượt "trần đã biết là chậm" (cap) –
+// cap chỉ nới +0,04 sau mỗi 25 s mượt → không bao giờ nhấp nháy lên/xuống liên tục. Mục tiêu 60 khung/giây (màn 120 Hz không bị ép 120).
+// Trả về độ phân giải mới (hoặc chính s nếu giữ nguyên).
+export function resStep(a, now, iv, js, s, lo, hi = 1) {
+  if (!a.buf) { a.buf = new Float32Array(64); a.jb = new Float32Array(64); a.n = 0; a.t0 = now; a.best = 1e9; a.cap = hi; a.badN = 0; a.good = 0; a.lastDown = -1e9; a.lastUp = -1e9; a.capT = now; a.wait = 25000; a.prev = s; }
+  if (!(iv > 0) || iv > 1000) { a.n = 0; a.t0 = now; return s; } // khung dài bất thường (đổi tab) – bỏ cửa sổ
+  if (iv > 4 && iv < a.best) a.best = iv; else a.best += (16.7 - a.best) * 0.002;
+  if (a.n < 64) { a.buf[a.n] = iv; a.jb[a.n] = js; a.n++; }
+  if (now - a.t0 < 480 || a.n < Math.max(3, 12 - (now - a.t0) / 100)) return s; // ≥ 12 khung (máy rất chậm: ≥ 3 khung sau ~1 s)
+  const n = a.n, B = Array.prototype.slice.call(a.buf, 0, n).sort((x, y) => x - y), J = Array.prototype.slice.call(a.jb, 0, n).sort((x, y) => x - y);
+  const p50 = B[n >> 1], p90 = B[Math.min(n - 1, Math.floor(n * 0.9))], j50 = J[n >> 1]; a.n = 0; a.t0 = now;
+  const T = Math.max(15.2, Math.min(17.5, a.best)); a.T = T; a.p50 = p50; a.p90 = p90;
+  const bad = p50 > T * 1.22, vbad = p50 > T * 1.7, gpu = j50 < p50 * 0.7;
+  if (bad && gpu && s > lo) {
+    if (vbad || ++a.badN >= 2) { a.badN = 0; a.good = 0;
+      // vừa nâng xong mà chậm → mức vừa thử là quá sức: trả về mức trước, trần = dưới mức thử, lần thử sau chờ gấp đôi
+      if (now - a.lastUp < 6000 && a.prev < s) { a.cap = Math.min(a.cap, s - 0.03); a.wait = Math.min(240000, a.wait * 2); a.lastDown = now; a.capT = now; a.lastUp = -1e9; return Math.max(lo, a.prev); }
+      const k = Math.max(0.72, Math.min(0.92, Math.sqrt(T * 1.02 / p50)));
+      a.cap = Math.min(a.cap, s - 0.03); a.lastDown = now; a.capT = now;
+      return Math.max(lo, Math.round(s * k * 100) / 100); }
+    return s;
+  }
+  if (!bad) a.badN = 0;
+  if (p90 < T * 1.12 && p50 < T * 1.05) {
+    if (a.cap < hi && now - a.capT > a.wait) { a.cap = Math.min(hi, a.cap + 0.04); a.capT = now; }
+    if (++a.good >= 4 && s < Math.min(hi, a.cap) - 0.005 && now - a.lastDown > 3000) { a.good = 0; a.lastUp = now; a.prev = s; return Math.min(hi, a.cap, Math.round((s + 0.06) * 100) / 100); }
+  } else a.good = 0;
+  return s;
 }
 // sàn tự hạ độ phân giải: mức Đẹp/Sắc nét không xuống dưới 0,85 (chậm thì hạ hiệu ứng = hạ mức trước), mức Mượt (không còn mức thấp hơn) mới được xuống 0,6
 export function resMin(q) { return q > 0 ? 0.85 : 0.6; }
@@ -583,7 +624,7 @@ export class Renderer {
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY); this.texParams();
   }
   // ---- địa hình ----
-  clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); this.shDirty = true; this.bounds = null; }
+  clearChunks() { for (const c of this.chunks.values()) this.freeChunk(c); this.chunks.clear(); this.shDirty = true; this.shFull = true; this.bounds = null; }
   freeChunk(c) { const gl = this.gl; this.noVao(); const b = c.buf; if (b) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.ib); if (b.vao) gl.deleteVertexArray(b.vao); c.buf = null; return; } for (const k of ['opq', 'trn', 'cut', 'xp']) if (c[k] && c[k].own) { gl.deleteBuffer(c[k].vb); gl.deleteBuffer(c[k].ib); if (c[k].vao) gl.deleteVertexArray(c[k].vao); } }
   // [flow] WebGL2: mỗi lưới có VAO riêng (đặt con trỏ thuộc tính 1 lần lúc tải lên) → mỗi lần vẽ chỉ 1 lệnh bindVertexArray
   noVao() { if (this.curVao) { this.gl.bindVertexArray(null); this.curVao = null; } }
@@ -613,6 +654,7 @@ export class Renderer {
   rebuild(world, budget = 1e9, cam = null, until = 0, view = false) {
     if (world._lq && world._lq.length) flushLight(world); // [tggfx] tính lại ánh sáng khối quanh các ô vừa đổi (đánh dấu thêm đoạn bị ảnh hưởng)
     if (!world.dirty.size) return 0;
+    this.shCX = world.cx; this.shCZ = world.cz;
     let list = this.rbList || (this.rbList = []); list.length = 0; for (const k of world.dirty) list.push(k);
     if (cam && list.length > 1 && (list.length > budget || until)) {
       const cx = world.cx, cz = world.cz, sc = this.rbKey || (this.rbKey = new Map()); sc.clear();
@@ -622,6 +664,7 @@ export class Renderer {
     let n = 0;
     for (const k of list) {
       if (n >= budget || (until && n >= 3 && performance.now() > until)) break; world.dirty.delete(k); n++;
+      (this.shChg || (this.shChg = new Set())).add(k); // [w39perf] bản đồ bóng chỉ vẽ lại vùng của các đoạn đổi
       const cx = k % world.cx, cz = ((k / world.cx) | 0) % world.cz, cy = (k / (world.cx * world.cz)) | 0;
       const old = this.chunks.get(k);
       const m = meshChunk(world, cx, cy, cz);
@@ -683,7 +726,7 @@ export class Renderer {
     e.ambG = scl(mixc([1, 1, 1], night ? [1.0, 0.5, 0.35] : e.hor, 0.45), night ? 0.46 : 0.42);
     e.sunGlow = night ? [0.9, 0.55, 0.5] : [1.0, 0.88, 0.62];
     this.worldEnv(e);
-    this.shDirty = true;
+    this.shDirty = true; this.shFull = true;
   }
   // [world] biển / thời tiết / hiệu ứng trời theo chủ đề bản đồ (e.theme do main.setEnv truyền vào)
   worldEnv(e) {
@@ -756,7 +799,7 @@ export class Renderer {
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
   // ---- bóng đổ mặt trời (WebGL2): một bản đồ độ sâu phủ cả thế giới, chỉ vẽ lại khi khối thay đổi ----
-  freeShadow() { this.stamp = (this.stamp | 0) + 1; const gl = this.gl; if (this.shTex) gl.deleteTexture(this.shTex); if (this.shFB) gl.deleteFramebuffer(this.shFB); this.shTex = this.shFB = null; this.shOK = false; }
+  freeShadow() { this.shFull = true; this.stamp = (this.stamp | 0) + 1; const gl = this.gl; if (this.shTex) gl.deleteTexture(this.shTex); if (this.shFB) gl.deleteFramebuffer(this.shFB); this.shTex = this.shFB = null; this.shOK = false; }
   worldBounds() {
     if (this.bounds) return this.bounds; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
     for (const c of this.chunks.values()) { x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); z0 = Math.min(z0, c.z); x1 = Math.max(x1, c.x + CS); y1 = Math.max(y1, c.y + CS); z1 = Math.max(z1, c.z + CS); }
@@ -764,8 +807,12 @@ export class Renderer {
   }
   shadowPass() {
     if (!this.gl2 || !this.shSize || !this.shDirty || !this.env || !this.arr) return;
-    const now = performance.now(); if (this.shOK && now - this.shLast < (this.q === 0 ? 600 : 300)) return; // [w31gfx] Mượt: vẽ lại bản đồ bóng thưa hơn (bắc cầu liên tục không tốn thêm)
     const b = this.worldBounds(); if (!b) return;
+    // [w39perf] cập nhật từng phần: khung bao (→ ma trận ánh sáng) không đổi và chỉ vài đoạn đổi → chỉ xoá + vẽ lại hình chữ nhật của chúng
+    // trên bản đồ bóng (cắt kéo), vẽ các đoạn chồng lên vùng đó. Bắc cầu / phá khối liên tục không còn vẽ lại toàn bộ thế giới mỗi 0,6 s.
+    const sb = this.shB, chg = this.shChg, same = this.shOK && this.shTex && sb && sb[0] === b[0] && sb[1] === b[1] && sb[2] === b[2] && sb[3] === b[3] && sb[4] === b[4] && sb[5] === b[5];
+    const part = same && !this.shFull && chg && chg.size > 0 && chg.size <= Math.max(6, this.chunks.size * 0.3), q = this.q | 0;
+    const now = performance.now(); if (this.shOK && now - this.shLast < (part ? [400, 250, 160] : [1400, 700, 400])[q]) return; // Mượt: thưa hơn
     const gl = this.gl, S = this.shSize;
     if (!this.shTex) {
       const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -778,35 +825,60 @@ export class Renderer {
       const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       this.shTex = t; this.shFB = fb; if (!ok) { this.shSize = 0; this.freeShadow(); return; }
     }
+    const M = this.LVP;
+    if (!part) {
     // ma trận ánh sáng trực giao ôm khít vùng có khối
     const L = this.env.L, cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
     const f = [-L[0], -L[1], -L[2]]; let up = Math.abs(f[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
     const r = norm3([f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]]); up = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
     let mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9, mnz = 1e9, mxz = -1e9;
     for (let i = 0; i < 8; i++) { const p = [i & 1 ? b[3] : b[0], i & 2 ? b[4] : b[1], i & 4 ? b[5] : b[2]]; const dx = p[0] - cx, dy = p[1] - cy, dz = p[2] - cz; const X = r[0] * dx + r[1] * dy + r[2] * dz, Y = up[0] * dx + up[1] * dy + up[2] * dz, Z = f[0] * dx + f[1] * dy + f[2] * dz; mnx = Math.min(mnx, X); mxx = Math.max(mxx, X); mny = Math.min(mny, Y); mxy = Math.max(mxy, Y); mnz = Math.min(mnz, Z); mxz = Math.max(mxz, Z); }
-    const M = this.LVP, sx = 2 / (mxx - mnx), sy = 2 / (mxy - mny), sz = 2 / (mxz - mnz + 2);
+    const sx = 2 / (mxx - mnx), sy = 2 / (mxy - mny), sz = 2 / (mxz - mnz + 2);
     const ox = -(mxx + mnx) / 2, oy = -(mxy + mny) / 2, oz = -(mnz - 1);
     // hàng: X' = sx*(r·d + ox), Y' = sy*(up·d + oy), Z' = sz*(f·d + oz)*2-1 ; d = p - c
     const rowsM = [[r, sx, ox, 0], [up, sy, oy, 0], [f, sz, oz, -1]];
     rowsM.forEach(([a, s, o, k], j) => { M[j] = a[0] * s; M[4 + j] = a[1] * s; M[8 + j] = a[2] * s; M[12 + j] = s * (o - (a[0] * cx + a[1] * cy + a[2] * cz)) + k; });
     M[3] = M[7] = M[11] = 0; M[15] = 1;
+    this.shB = b.slice(); this.shGen = (this.shGen | 0) + 1;
+    }
+    // vùng cần vẽ lại (điểm ảnh bản đồ bóng): hợp các hình chiếu của đoạn đổi, nới 2 điểm ảnh
+    let rx0 = 0, ry0 = 0, rx1 = S, ry1 = S;
+    if (part) { rx0 = ry0 = 1e9; rx1 = ry1 = -1e9; const cxn = this.shCX || 1, czn = this.shCZ || 1, R = this.shRc || (this.shRc = [0, 0, 0, 0]);
+      for (const k of chg) { this.lsRect((k % cxn) * CS, ((k / (cxn * czn)) | 0) * CS, (((k / cxn) | 0) % czn) * CS, S, R); rx0 = Math.min(rx0, R[0]); ry0 = Math.min(ry0, R[1]); rx1 = Math.max(rx1, R[2]); ry1 = Math.max(ry1, R[3]); }
+      rx0 = Math.max(0, Math.floor(rx0) - 2); ry0 = Math.max(0, Math.floor(ry0) - 2); rx1 = Math.min(S, Math.ceil(rx1) + 2); ry1 = Math.min(S, Math.ceil(ry1) + 2);
+      if (rx1 <= rx0 || ry1 <= ry0) { chg.clear(); this.shDirty = false; this.shLast = now; return; } }
+    if (chg) chg.clear(); this.shFull = false;
     // vẽ độ sâu
     const vp = gl.getParameter(gl.VIEWPORT), sc = gl.isEnabled(gl.SCISSOR_TEST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFB); gl.viewport(0, 0, S, S); gl.disable(gl.SCISSOR_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shFB); gl.viewport(0, 0, S, S);
+    if (part) { gl.enable(gl.SCISSOR_TEST); gl.scissor(rx0, ry0, rx1 - rx0, ry1 - ry0); } else gl.disable(gl.SCISSOR_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-    const P = this.PSH, A = P.a; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uLVP, false, M);
+    const P = this.PSH; gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uLVP, false, M);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr); gl.uniform1i(P.u.uArr, 0);
-    for (const c of this.chunks.values()) { if (c.buf) { gl.bindVertexArray(c.buf.vao); gl.drawElements(gl.TRIANGLES, c.buf.n, gl.UNSIGNED_SHORT, 0); continue; } for (let j = 0; j < 4; j++) { const m = j === 0 ? c.opq : j === 1 ? c.cut : j === 2 ? c.xp : c.trn; if (!m) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); } }
-    gl.bindVertexArray(null); this.curVao = null;
+    const R = this.shRc || (this.shRc = [0, 0, 0, 0]); let nd = 0;
+    for (const c of this.chunks.values()) {
+      if (part) { let cr = c.shR; if (!cr || c.shG !== this.shGen) { cr = c.shR || (c.shR = [0, 0, 0, 0]); this.lsRect(c.x, c.y, c.z, S, cr); c.shG = this.shGen; } if (cr[2] < rx0 || cr[0] > rx1 || cr[3] < ry0 || cr[1] > ry1) continue; }
+      nd++;
+      if (c.buf) { gl.bindVertexArray(c.buf.vao); gl.drawElements(gl.TRIANGLES, c.buf.n, gl.UNSIGNED_SHORT, 0); continue; } for (let j = 0; j < 4; j++) { const m = j === 0 ? c.opq : j === 1 ? c.cut : j === 2 ? c.xp : c.trn; if (!m) continue; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0); } }
+    gl.bindVertexArray(null); this.curVao = null; this.shN = nd; this.shPart = part;
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFB || null);
-    gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (sc) gl.enable(gl.SCISSOR_TEST);
+    gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (sc) gl.enable(gl.SCISSOR_TEST); else gl.disable(gl.SCISSOR_TEST);
     this.shOK = true; this.shDirty = false; this.shLast = now; this.stamp = (this.stamp | 0) + 1;
+  }
+  // [w39perf] hình chiếu (điểm ảnh bản đồ bóng) của hộp đoạn [x..x+CS]³ qua LVP → R = [x0, y0, x1, y1]
+  lsRect(x, y, z, S, R) {
+    const M = this.LVP; let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9;
+    for (let i = 0; i < 8; i++) { const px = i & 1 ? x + CS : x, py = i & 2 ? y + CS : y, pz = i & 4 ? z + CS : z; const u = (M[0] * px + M[4] * py + M[8] * pz + M[12]) * 0.5 + 0.5, v = (M[1] * px + M[5] * py + M[9] * pz + M[13]) * 0.5 + 0.5; if (u < a0) a0 = u; if (u > a1) a1 = u; if (v < b0) b0 = v; if (v > b1) b1 = v; }
+    R[0] = a0 * S; R[1] = b0 * S; R[2] = a1 * S; R[3] = b1 * S; return R;
   }
   terrain(trans) {
     if (trans) { this.terrainPass(this.PT, 'trn', true); return 0; }
     // [world] đặc: không discard, sắp gần → xa; rồi khối cắt alpha (lá, cỏ); cuối cùng là trời ở độ sâu xa nhất
     const cam = this.cam, ord = this.cOrd; ord.length = 0;
-    for (const c of this.chunks.values()) { if (!this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue; const dx = c.x + 8 - cam[0], dy = c.y + 8 - cam[1], dz = c.z + 8 - cam[2]; c.d2 = dx * dx + dy * dy + dz * dz; ord.push(c); }
+    // [w39perf] + cắt theo khoảng cách: đoạn mà điểm gần nhất đã xa hơn tầm sương (màu = màu trời) thì bỏ hẳn (bớt lệnh vẽ ở bản đồ 8 đội / sảnh)
+    const fr = (this.env && this.env.fogF || 1e4) + 1, fr2 = fr * fr; this.cullN = 0;
+    for (const c of this.chunks.values()) { const ex = Math.max(c.x - cam[0], 0, cam[0] - c.x - CS), ey = Math.max(c.y - cam[1], 0, cam[1] - c.y - CS), ez = Math.max(c.z - cam[2], 0, cam[2] - c.z - CS); if (ex * ex + ey * ey + ez * ez > fr2) { this.cullN++; continue; }
+      if (!this.boxVisible(c.x, c.y, c.z, c.x + CS, c.y + CS, c.z + CS)) continue; const dx = c.x + 8 - cam[0], dy = c.y + 8 - cam[1], dz = c.z + 8 - cam[2]; c.d2 = dx * dx + dy * dy + dz * dz; ord.push(c); }
     ord.sort((a, b) => a.d2 - b.d2);
     // khối đặc là bề mặt kín, quay mặt nhất quán → loại mặt sau (GPU khỏi dựng nửa số tam giác)
     const gl = this.gl; gl.enable(gl.CULL_FACE); gl.cullFace(this.cullBack === false ? gl.FRONT : gl.BACK);
