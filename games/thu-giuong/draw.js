@@ -37,12 +37,21 @@ export class Scene {
     const N = 1400; this.PN = N; this.P = new Float32Array(N * 20); this.pn = 0; this.pw = 0;
     const NB = N + 256; this.pv = new Float32Array(NB * 12 * 11); this.pi = new Uint16Array(NB * 18);
     for (let q = 0; q < NB * 3; q++) { const b = q * 4, o = q * 6; this.pi[o] = b; this.pi[o + 1] = b + 1; this.pi[o + 2] = b + 2; this.pi[o + 3] = b; this.pi[o + 4] = b + 2; this.pi[o + 5] = b + 3; }
+    this.SN = 480; this.S = new Float32Array(this.SN * 18); this.sn = 0; this.sw = 0; this.sv = new Float32Array(this.SN * 44); this.sk = new Float64Array(this.SN); // [w31gfx] hạt mềm
     this.corpses = []; this.stuck = []; this.cst = new Map(); this.emitAcc = 0; this.imm = new Float32Array(256 * 7); this.imN = 0;
   }
   get lo() { return this.r.q === 0; }
-  set parts(_) { this.pn = 0; this.pw = 0; this.corpses.length = 0; } // main.newGame: xoá hết hiệu ứng
+  set parts(_) { this.pn = 0; this.pw = 0; this.sn = 0; this.sw = 0; this.corpses.length = 0; } // main.newGame: xoá hết hiệu ứng
   get parts() { return { length: this.pn }; }
+  // [w31gfx] hạt mềm: kind 0 = khói pixel (hoà trộn), 1 = quầng sáng (cộng màu)
+  soft(kind, x, y, z, vx, vy, vz, life, size, grow, r, g, b, a, grav, drag) {
+    const cap = this.lo ? 220 : this.SN; let i; if (this.sn < cap) i = this.sn++; else { i = this.sw; this.sw = (this.sw + 1) % this.sn; }
+    const S = this.S, o = i * 18; S[o] = x; S[o + 1] = y; S[o + 2] = z; S[o + 3] = vx; S[o + 4] = vy; S[o + 5] = vz; S[o + 6] = life; S[o + 7] = life; S[o + 8] = size; S[o + 9] = grow;
+    S[o + 10] = r; S[o + 11] = g; S[o + 12] = b; S[o + 13] = a; S[o + 14] = grav; S[o + 15] = drag; S[o + 16] = kind; S[o + 17] = (Math.random() * 120) | 0;
+  }
+  glow(x, y, z, col, size, life, a = 1) { this.soft(1, x, y, z, 0, 0.3, 0, life, size, 0.6, col[0], col[1], col[2], a, 0, 0); }
   emit(x, y, z, vx, vy, vz, life, size, r, g, b, grav, drag, flags, tile, grow) {
+    if ((flags & 1) && size >= 0.5 && tile < 0) { this.soft(1, x, y, z, vx * 0.3, vy * 0.3, vz * 0.3, life * 1.6, size * 1.5, 1.2, Math.min(1.4, r), Math.min(1.4, g), Math.min(1.4, b), 0.95, 0, 2); return; } // lõi nổ → quầng sáng mềm
     const cap = this.lo ? 520 : this.PN; let i; if (this.pn < cap) i = this.pn++; else { i = this.pw; this.pw = (this.pw + 1) % this.pn; }
     const P = this.P, o = i * 20; P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = vx; P[o + 4] = vy; P[o + 5] = vz; P[o + 6] = life; P[o + 7] = life; P[o + 8] = size; P[o + 9] = grow || 0;
     P[o + 10] = r; P[o + 11] = g; P[o + 12] = b; P[o + 13] = grav; P[o + 14] = drag; P[o + 18] = flags;
@@ -84,10 +93,12 @@ export class Scene {
   // khói: to dần, bay lên, chậm lại
   smoke(x, y, z, n, size, spd, life, shade = 0.42) {
     n = this.nq(n);
-    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, b = Math.random(); const s = spd * (0.3 + Math.random() * 0.8); const c = shade * (0.8 + Math.random() * 0.4); this.emit(x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, z + (Math.random() - 0.5) * 0.4, Math.cos(a) * s, b * s * 0.6 + 0.6, Math.sin(a) * s, life * (0.6 + Math.random() * 0.6), size * (0.6 + Math.random() * 0.6), c, c, c * 1.03, -1.2, 1.6, 0, -1, 1.6); }
+    // [w31gfx] khói = mảng pixel mềm hướng về máy ảnh, mòn dần (thay cho khối lập phương xám)
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, b = Math.random(); const s = spd * (0.3 + Math.random() * 0.8); const c = shade * (0.8 + Math.random() * 0.4); this.soft(0, x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, z + (Math.random() - 0.5) * 0.4, Math.cos(a) * s, b * s * 0.6 + 0.6, Math.sin(a) * s, life * (0.6 + Math.random() * 0.6), size * (0.75 + Math.random() * 0.7), 1.5, c, c, c * 1.03, 0.92, -1.2, 1.6); }
   }
   // tia lửa phát sáng (trúng đòn, ngòi nổ, máy phát)
   sparks(x, y, z, col, n, spd, life = 0.35, size = 0.05, grav = 9) {
+    if (n >= 10) this.glow(x, y, z, col, 0.35 + n * 0.02, 0.22, 0.75); // [w31gfx] chớp sáng mềm ở tâm (chí mạng, nổ, phá giường)
     n = this.nq(n);
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, b = Math.random() * 2 - 1, c = Math.sqrt(1 - b * b), s = spd * (0.5 + Math.random() * 0.7); const k = 0.85 + Math.random() * 0.3; this.emit(x, y, z, Math.cos(a) * c * s, b * s + spd * 0.3, Math.sin(a) * c * s, life * (0.6 + Math.random() * 0.7), size * (0.7 + Math.random() * 0.6), Math.min(1.4, col[0] * k), Math.min(1.4, col[1] * k), Math.min(1.4, col[2] * k), grav, 2.2, 1, -1, 0); }
   }
@@ -107,6 +118,10 @@ export class Scene {
       P[o] = nx; P[o + 1] = ny; P[o + 2] = nz; i++;
     }
     this.pn = n; if (this.pw >= n) this.pw = 0;
+    { const S = this.S; let m = this.sn; // [w31gfx] hạt mềm
+      for (let i = 0; i < m;) { const o = i * 18, life = S[o + 6] - dt; if (life <= 0) { m--; if (i !== m) S.copyWithin(o, m * 18, m * 18 + 18); continue; }
+        S[o + 6] = life; const dr = 1 - Math.min(1, dt * S[o + 15]); S[o + 4] -= S[o + 14] * dt; S[o + 3] *= dr; S[o + 4] *= dr; S[o + 5] *= dr; S[o] += S[o + 3] * dt; S[o + 1] += S[o + 4] * dt; S[o + 2] += S[o + 5] * dt; i++; }
+      this.sn = m; if (this.sw >= m) this.sw = 0; }
     let k = 0; for (const s of this.stuck) { s.t -= dt; if (s.t > 0) this.stuck[k++] = s; } this.stuck.length = k;
   }
   drawParts(emis) {
@@ -130,9 +145,21 @@ export class Scene {
       put(x0, y1, fz, 0, 0, sz, u0, v0, r * ks, g * ks, b * ks); put(x1, y1, fz, 0, 0, sz, u1, v0, r * ks, g * ks, b * ks); put(x1, y0, fz, 0, 0, sz, u1, v1, r * ks, g * ks, b * ks); put(x0, y0, fz, 0, 0, sz, u0, v1, r * ks, g * ks, b * ks);
       nq += 3;
     }
-    if (!nq) return;
-    this.r.model({ emis: emis ? 1 : 0, tint: ZT, alpha: 1, uvt: UVT0 });
-    this.r.drawDyn(v, nv, this.pi, nq * 6, null, this.atlasTex);
+    if (nq) { this.r.model({ emis: emis ? 1 : 0, tint: ZT, alpha: 1, uvt: UVT0 }); this.r.drawDyn(v, nv, this.pi, nq * 6, null, this.atlasTex); }
+    if (emis) this.drawSoft();
+  }
+  // [w31gfx] hạt mềm: khói sắp xa → gần (1 lần sắp mảng số, không cấp phát), quầng sáng cộng màu vẽ sau cùng
+  drawSoft() {
+    const n = this.sn; if (!n || !this.r.drawSoft) return; const S = this.S, K = this.sk, V = this.sv, cam = this.r.cam; let np = 0, ng = 0;
+    for (let i = 0; i < n; i++) { const o = i * 18; if (!this.visible(S[o], S[o + 1], S[o + 2], S[o + 8] * 3)) continue; const dx = S[o] - cam[0], dy = S[o + 1] - cam[1], dz = S[o + 2] - cam[2];
+      const d = Math.min(4000, Math.sqrt(dx * dx + dy * dy + dz * dz) * 8) | 0; if (S[o + 16] > 0.5) ng++; K[np++] = (S[o + 16] > 0.5 ? 1e9 : 4000 - d) * 1024 + i; }
+    if (!np) return; const k = K.subarray(0, np); k.sort(); let q = 0;
+    for (let j = 0; j < np; j++) { const i = k[j] % 1024, o = i * 18, life = S[o + 6], mx = S[o + 7], age = Math.min(0.999, 1 - life / mx), kind = S[o + 16];
+      const sz = S[o + 8] * (kind > 0.5 ? 1 : 0.72) * (1 + S[o + 9] * age) * Math.min(1, (mx - life) / 0.06 + 0.35), a = S[o + 13] * (kind > 0.5 ? (1 - age) * (1 - age) : Math.min(1, (1 - age) * 3.2));
+      const code = kind * 256 + S[o + 17] * 2 + age; let b = q * 44;
+      for (let c = 0; c < 4; c++) { const cx = c === 1 || c === 2 ? 1 : -1, cy = c >= 2 ? -1 : 1; V[b] = S[o]; V[b + 1] = S[o + 1]; V[b + 2] = S[o + 2]; V[b + 3] = cx; V[b + 4] = cy; V[b + 5] = sz; V[b + 6] = code; V[b + 7] = S[o + 10]; V[b + 8] = S[o + 11]; V[b + 9] = S[o + 12]; V[b + 10] = a; b += 11; }
+      q++; }
+    this.r.drawSoft(V, np - ng, ng, this.pi);
   }
   // màu trung bình của ô vân (bản đồ nhỏ)
   tileCol(t) { if (!this._tc) this._tc = {}; if (this._tc[t]) return this._tc[t]; let r = [0.6, 0.6, 0.6]; if (this._actx) { const d = this._actx.getImageData((t % 16) * 16, (t >> 4) * 16, 16, 16).data; let R = 0, G = 0, Bb = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100) { R += d[i]; G += d[i + 1]; Bb += d[i + 2]; n++; } if (n) r = [R / n / 255, G / n / 255, Bb / n / 255]; } this._tc[t] = r; return r; }
