@@ -8,7 +8,7 @@ import { Arena, fighter, rng } from '../core/arena.js';
 import { dressRig } from './arm/armor.js';
 import { buildBeast3D } from './arm/beast.js';
 import { clsOf } from './view3d.js';
-import { hit as hitL } from '../../logic.js';
+import { hit as hitL, startMove } from '../../logic.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), mode = Q.get('mode') || 'strip';
 window.HubCore = window.HubCore || { settings: () => ({ sfx: 0, music: 0, sound: false }) }; window.Hub = window.Hub || { sound: { muted: true, play() {} }, paused: false };
@@ -55,6 +55,42 @@ if (mode === 'tips') { // kiểm tra r.tip = miệng nòng / mũi thật trên l
   const H = sp.length * gy, W = n * gx; cam.fov = 20; const d = Math.max(W / stage.aspect, H) / (2 * Math.tan(10 * Math.PI / 180)) * 1.02; cam.position.set(0, H / 2 - 0.1, d); cam.lookAt(0, H / 2 - 0.1, 0); cam.near = 0.5; cam.far = d + 50; cam.updateProjectionMatrix(); floor.visible = false;
   stage.sun.shadow.camera.left = -W; stage.sun.shadow.camera.right = W; stage.sun.shadow.camera.top = H + 2; stage.sun.shadow.camera.bottom = -4; stage.sun.shadow.camera.updateProjectionMatrix(); stage.focusSun(0, 0);
   lbl.innerHTML = ''; for (const c of cells) { const p = new T.Vector3(c.X, c.Y - 0.05, 0).project(cam), e = document.createElement('div'); e.style.left = (p.x * 0.5 + 0.5) * innerWidth + 'px'; e.style.top = (-p.y * 0.5 + 0.5) * innerHeight + 'px'; e.innerHTML = '<i>' + c.lab + '</i>'; lbl.appendChild(e); }
+} else if (mode === 'metric') { // số đo từng đòn: edge = lưỡi dẫn đường chém (+1 lưỡi đi trước, −1 sống đi trước) · popH = bước nhảy lớn nhất của tay (m/khung) · flip = góc quay lớn nhất của vũ khí (độ/khung) · body = khoảng cách nhỏ nhất cán/lưỡi ↔ cột sống (m)
+  const ms = (Q.get('ms') || 'hammer:smash').split(','), out = [], R0 = Math.random; let sd = 7; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const segD = (a, b, c, d) => { let best = 1e9; for (let i = 0; i <= 8; i++) { const p = a.clone().lerp(b, i / 8); for (let j = 0; j <= 8; j++) { const q = c.clone().lerp(d, j / 8); best = Math.min(best, p.distanceTo(q)); } } return best; };
+  for (const spec of ms) { const [w, id] = spec.split(':'); sd = 7; const c = cell(w, 0, {}), f = c.f, r = c.r, dt = 1 / 60; for (let k = 0; k < 36; k++) stepCell(c, 0, 0, yaw0, dt, 'idle', 0);
+    if (Q.get('air')) { f.y = -260; f.ground = false; f.vy = -200; f.st = 'air'; for (let k = 0; k < 6; k++) stepCell(c, 0, 0, yaw0, dt, 'idle', 0); }
+    startMove(c.b, f, id, 'atk', Q.get('dir') || 'n'); const mv = f.mv, D = mv.dur; const pt = r.tip.clone(), ph = r.handW.clone(), pq = new T.Quaternion(), q = new T.Quaternion(), _p = new T.Vector3(), _s = new T.Vector3(), ex = new T.Vector3(), vv = new T.Vector3(), ax = new T.Vector3();
+    let tipY = 9, es = 0, ea = 0, ew = 0, popH = 0, flip = 0, body = 9, n = 0, bodyT = 0, popT = 0, flT = 0, fl2 = 0; const FL = [];
+    for (let t = 0; t < D; t += dt) { stepCell(c, 0, 0, yaw0, dt, 'atk0', 0); if (f.mv !== mv) break; n++; r.wpn.matrix.decompose(_p, q, _s); if (n === 1) pq.copy(q); { const a = 2 * Math.acos(Math.min(1, Math.abs(q.dot(pq)))) * 180 / Math.PI; FL.push(a.toFixed(0) + '/' + (r.handW.distanceTo(ph) * 100).toFixed(0)); if (a > flip) { flip = a; flT = t; } } pq.copy(q);
+      { const h = r.handW.distanceTo(ph); if (h > popH) { popH = h; popT = t; } } ph.copy(r.handW); vv.subVectors(r.tip, pt); pt.copy(r.tip); ax.copy(r.mdir); vv.addScaledVector(ax, -vv.dot(ax)); const sp = vv.length() / dt;
+      if (sp > 2.5 && t >= (c.r.v.ts != null ? c.r.v.ts : 0) - 1e-4 && t <= mv.a1 + 0.05) { ex.set(1, 0, 0).applyQuaternion(q); const dd = ex.dot(vv.normalize()); es += dd * sp; ea += Math.abs(dd) * sp; ew += sp; }
+      tipY = Math.min(tipY, r.tip.y); const bd = segD(r.base, r.tip, r.P.hip, r.P.neck); if (bd < body) { body = bd; bodyT = t; } }
+    out.push(spec + ' dur=' + D.toFixed(2) + ' a0=' + mv.a0.toFixed(2) + ' edge=' + (ew ? es / ew : 0).toFixed(2) + ' |e|=' + (ew ? ea / ew : 0).toFixed(2) + ' popH=' + popH.toFixed(3) + '@' + popT.toFixed(2) + ' flip=' + flip.toFixed(0) + '@' + flT.toFixed(2) + (Q.get('fl') ? ' [' + FL.join(' ') + ']' : '') + ' body=' + body.toFixed(2) + '@' + bodyT.toFixed(2) + ' tipY=' + tipY.toFixed(2));
+    r.dispose(); if (c.dress && c.dress.dispose) c.dress.dispose(); }
+  Math.random = R0; window.__OUT = out;
+} else if (mode === 'seq') {
+  // dải mảnh nối các điểm (bản three rút gọn không có Line): bề rộng vuông góc trong mặt phẳng nhìn (máy quay nhìn dọc −z)
+  const ribbon = (pts, col) => { const a = [], w = 0.006; for (let i = 0; i < pts.length - 1; i++) { const p = pts[i], q = pts[i + 1]; let dx = q.x - p.x, dy = q.y - p.y; const l = Math.sqrt(dx * dx + dy * dy) || 1; dx = -dy / l * w; dy = (q.x - p.x) / l * w; a.push(p.x - dx, p.y - dy, p.z, p.x + dx, p.y + dy, p.z, q.x + dx, q.y + dy, q.z, p.x - dx, p.y - dy, p.z, q.x + dx, q.y + dy, q.z, q.x - dx, q.y - dy, q.z); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(a), 3)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: col, depthTest: false, side: 2 })); m.frustumCulled = false; return m; }; // chuỗi khung của một đòn (đều theo thời lượng đòn) + vệt mũi vũ khí: ?mode=seq&ms=hammer:smash,katana:slash2&n=10&yaw=-0.5&trail=1&air=1&dir=fwd
+  // Math.random có hạt cố định mỗi ô (biến thể đòn tay không, nhịp thở) → các ô cùng một hàng là cùng một lần ra đòn
+  const ms = (Q.get('ms') || 'hammer:smash').split(','), n = +(Q.get('n') || 10), gx = +(Q.get('gx') || 1.25), gy = 2.3, R0 = Math.random; let sd = 1; const seed = (x) => { sd = x; Math.random = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; };
+  const cells = [], trails = [];
+  const go = (w, id, t, rec) => { seed(7); const c = cell(w, 0, { gear: gearOf(), cls: Q.get('cls') || undefined }), f = c.f, dt = 1 / 60; for (let k = 0; k < 36; k++) stepCell(c, 0, 0, yaw0, dt, 'idle', 0);
+    if (Q.get('air')) { f.y = -260; f.ground = false; f.vy = -200; f.st = 'air'; for (let k = 0; k < 6; k++) stepCell(c, 0, 0, yaw0, dt, 'idle', 0); }
+    startMove(c.b, f, id, 'atk', Q.get('dir') || 'n'); const D = f.mv ? f.mv.dur : 0.5; c.mv = f.mv;
+    if (rec) rec.push(c.r.tip.clone(), c.r.handW.clone()); const N = Math.round(t * 60); for (let k = 0; k < N; k++) { stepCell(c, 0, 0, yaw0, dt, 'atk0', 0); if (rec) rec.push(c.r.tip.clone(), c.r.handW.clone()); } c.D = D; return c; };
+  ms.forEach((spec, ri) => { const [w, id] = spec.split(':'); const probe = go(w, id, 0); const D = probe.D, mv = probe.mv; probe.r.dispose(); if (probe.dress && probe.dress.dispose) probe.dress.dispose();
+    const Y = (ms.length - 1 - ri) * gy; let tr = null; if (Q.get('trail')) { tr = []; const g = go(w, id, D + 0.05, tr); window.TR = tr; g.r.dispose(); if (g.dress && g.dress.dispose) g.dress.dispose(); }
+    const f0 = +(Q.get('t0') || 0), f1 = +(Q.get('t1') || 1); for (let k = 0; k < n; k++) { const t = D * (f0 + (f1 - f0) * k / Math.max(1, n - 1)), c = go(w, id, t); c.X = (k - (n - 1) / 2) * gx; c.Y = Y; c.lab = w + ':' + id + ' ' + t.toFixed(2) + (mv && Math.abs(t - mv.a0) < D / (2 * (n - 1)) ? ' ◆a0' : mv && t > mv.a0 && t <= mv.a1 + 1e-3 ? ' ●' : ''); cells.push(c);
+      if (tr) { const pts = []; for (let i = 0; i < tr.length; i += 2) pts.push(tr[i].clone().add(new T.Vector3(c.X, c.Y, 0))); const hp = []; for (let i = 1; i < tr.length; i += 2) hp.push(tr[i].clone().add(new T.Vector3(c.X, c.Y, 0)));
+        trails.push(ribbon(pts, 0x66ffcc), ribbon(hp, 0xffcc44)); } } });
+  Math.random = R0; for (const l of trails) { l.renderOrder = 9; stage.scene.add(l); }
+  for (const c of cells) { c.r.update(c.X, c.Y - c.f.y * PX, 0, yaw0, 0, 0, c.t); if (c.dress) c.dress.update(0, c.t); }
+  const H = ms.length * gy, W = n * gx; cam.fov = 20; const d = Math.max(W / stage.aspect, H) / (2 * Math.tan(10 * Math.PI / 180)) * 1.02; cam.position.set(0, H / 2 - 0.1, d); cam.lookAt(0, H / 2 - 0.1, 0); cam.near = 0.5; cam.far = d + 50; cam.updateProjectionMatrix(); floor.visible = false;
+  stage.sun.shadow.camera.left = -W; stage.sun.shadow.camera.right = W; stage.sun.shadow.camera.top = H + 2; stage.sun.shadow.camera.bottom = -4; stage.sun.shadow.camera.updateProjectionMatrix(); stage.focusSun(0, 0);
+  lbl.innerHTML = ''; for (const c of cells) { const p = new T.Vector3(c.X, c.Y - 0.05, 0).project(cam), e = document.createElement('div'); e.style.left = (p.x * 0.5 + 0.5) * innerWidth + 'px'; e.style.top = (-p.y * 0.5 + 0.5) * innerHeight + 'px'; e.innerHTML = '<i>' + c.lab + '</i>'; lbl.appendChild(e); }
+  window.LAB = { cells };
 } else if (mode === 'strip') {
   const ws = (Q.get('ws') || 'sword,katana,claymore,spear,halberd,staff,hammer,axe,rifle,smg,pistol,bazooka,bow,sshield,fan,claws,gaunt,katar,twin,duals,kusari,nunchaku,stars,whip').split(','), n = +(Q.get('n') || 6), T0 = +(Q.get('t0') || 0), T1 = +(Q.get('t1') || 0.55);
   const gx = 1.15, gz = 0, rows = ws.length, cols = n; const cells = [];

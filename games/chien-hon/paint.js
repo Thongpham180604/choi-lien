@@ -209,6 +209,13 @@ const wrapA = (d) => d - 360 * Math.round(d / 360);
 const swE = (u) => u * (1.3 - 0.3 * u);
 const outQ = (u) => 1 - (1 - u) * (1 - u), accW = (u) => Math.pow(u, 1.35), clamp01 = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
 const TMPP = new Float32Array(N);
+// chiều chém của đòn (để bản 3D xoay lưỡi đi trước): +1 góc vũ khí tăng (hất lên), −1 giảm (bổ xuống), 0 đâm thẳng
+function cutSign(d) { return Math.abs(d) < 25 ? 0 : d > 0 ? 1 : -1; }
+// tư thế lấy đà thật sự dùng: kéo tư thế đỉnh đà A về phía tư thế chạm B (hệ số k) sao cho nhát vung trong S giây và pha nạp trong ts giây
+// không vượt tốc độ quay rate (°/s) – đòn vũ khí nặng có thời gian nên k = 1 (nạp hết tầm), đòn kiếm nhẹ 4–6 khung nạp ngắn
+function windUp(out, A, B, o, S, ts, rate) { let k = 1; if (rate > 0) { const arc = Math.abs(B[11] - A[11]) || 1, k1 = Math.min(1, rate * S / 1.35 / arc), lim = rate * Math.max(ts, 1 / 60) / 1.5;
+    let best = k1, bv = 1e9; for (let q = k1; q >= 0.3 - 1e-6; q -= 0.05) { const w = B[11] + (A[11] - B[11]) * q, d = Math.abs(w - o[11]) > 200 ? Math.abs(wrapA(w - o[11])) : Math.abs(w - o[11]), x = Math.max(0, d - lim); if (x < bv - 1e-3) { bv = x; best = q; } if (x <= 0) break; } k = Math.max(0.3, best); }
+  for (let i = 0; i < N; i++) { const d = A[i] - B[i]; out[i] = B[i] + (i >= 2 && i <= 5 ? d - 360 * Math.round(d / 360) : d) * k; } out[11] = B[11] + (A[11] - B[11]) * k; return k; }
 // IK chân: bàn chân (x, y) so với khớp hông → góc đùi/cẳng (gối luôn gập về trước)
 function legIK(out, i, x, y) { const d = Math.min(79.2, Math.hypot(x, y)), al = Math.atan2(x, y) / R, be = Math.acos(d / 80) / R; out[i] = al + be; out[i + 1] = al - be; }
 // bám chân sau khi ra đòn: ghi vị trí bàn chân sau (toạ độ thế giới) lúc bắt đầu đòn, giữ nó đứng yên trên đất suốt lúc vung
@@ -343,6 +350,8 @@ function trackSetup(f, v, m, K) { const b = MOVES[m.id]; v.tkA1n = b ? b.a[1] / 
   for (let i = 0; i < K.length; i++) if (kT(v, m, K[i].u) >= m.a0 - 1e-4) { ts = i ? kT(v, m, K[i - 1].u) : 0; break; }
   for (let i = 0; i < K.length; i++) if (kT(v, m, K[i].u) > m.a1 + 1e-4) { rec = kT(v, m, K[i].u); break; }
   v.tkTs = ts; v.tkRec = rec; v.tkL0 = v.lunge || 0; v.tkW0 = v.twist || 0;
+  // chiều chém ở khung chạm (bản 3D xoay lưỡi theo): góc vũ khí khoá trước → khoá chạm
+  { const g = guardPose(f); let i = 0; while (i < K.length - 1 && kT(v, m, K[i].u) < m.a0 - 1e-4) i++; const kb = K[i], ka = i ? K[i - 1] : null; v.cutS = ka ? cutSign(kW(kb, kb.g ? g : kb.p, g) - kW(ka, ka.g ? g : ka.p, g)) : 0; }
   // đòn lướt xa / trên không: chân không bám đất tại chỗ
   if (m.id === 'iai' || m.id === 'backstab' || m.id === 'poke' || m.id === 'crush' || m.id === 'grab' || m.id === 'grabT') v.plant = null; }
 function trackPose(f, v, m, K, t, out, g, heavyW, wpn) {
@@ -711,26 +720,32 @@ export function targetPose(f, v, dt) {
     const m = f.mv, t = f.t;
     // đòn mới: chụp tư thế hiện tại làm điểm khởi lấy đà (nối liền từ thế thủ / chạy / đỡ / theo đà đòn trước – không giật về thế thủ rồi mới vung)
     const trk = f.beast || (f.w.kind === 'gun' && !m.leg) ? null : track(m.id, f.w.kind === 'gun' ? 'gun' : styleOf(f));
-    if (v.mvRef !== m || t < v.lastT) { v.mvRef = m; v.vr = trk || f.beast || f.w.kind === 'gun' ? null : pickVar(m.pose, f.w.g === 'hand', Math.random()); (v.org || (v.org = new Float32Array(N))).set(v.p); v.org[12] = 0; plantStart(f, v); if (trk) trackSetup(f, v, m, trk); }
+    if (v.mvRef !== m || t < v.lastT) { v.mvRef = m; v.wuM = null; v.cutS = 0; v.vr = trk || f.beast || f.w.kind === 'gun' ? null : pickVar(m.pose, f.w.g === 'hand', Math.random()); (v.org || (v.org = new Float32Array(N))).set(v.p); v.org[12] = 0; plantStart(f, v); if (trk) trackSetup(f, v, m, trk); }
     v.lastT = t;
     if (trk) { const g = guardPose(f), heavyW = f.w.g === 'heavy' || styleOf(f) === 'great'; trackPose(f, v, m, trk, t, out, g, heavyW, f.w.g !== 'hand' && f.w.kind !== 'gun'); if (m.leg && !f.beast) kickArms(f, v, m, trk, t, out, g); v.ts = v.tkTs; v.rec = v.tkRec; k = 80; } else {
     const vr = v.vr, st3 = STYLE[styleOf(f)], tri = vr ? vr.tri : st3 && st3[m.pose], pp = tri || POSE[m.pose] || POSE.punch, fo = tri ? tri[2] : follow(pp);
     const a0 = m.a0, a1 = m.a1, rec = a1 + (m.dur - a1) * 0.38, g = guardPose(f), wpn = f.w.kind !== 'gun' && f.w.g !== 'hand', heavyW = f.w.g === 'heavy' || styleOf(f) === 'great';
     // khung giờ hình ảnh khớp khung trúng đòn: lấy đà [0,ts) → vung [ts,a0) chạm đích đúng lúc a0 (lúc sát thương được tính) → xuyên qua [a0,a1) → theo đà → thu về
-    let S = Math.min(0.15, Math.max(0.42 * a0, 0.03)); if (heavyW) S = Math.max(S, Math.min(0.075, 0.6 * a0)); if (m.chgOk) S = Math.min(S, heavyW ? 0.45 * a0 : 0.39 * a0); S = Math.min(S, a0 - Math.min(a0 * 0.4, 1 / 60)); const ts = a0 - S; v.ts = ts; v.rec = rec;
+    let S = Math.min(0.15, Math.max(0.42 * a0, 0.03)); if (heavyW) S = Math.max(S, Math.min(0.075, 0.6 * a0)); if (m.chgOk) S = Math.min(S, heavyW ? 0.45 * a0 : 0.39 * a0);
+    // đòn rất nhanh (vũ khí nhẹ, chạm < ~7 khung): lấy đà ngắn hơn nên dành nhiều thời gian hơn cho nhát vung (như người thật: nạp ít, chém gọn)
+    if (wpn && !heavyW && !m.chgOk && a0 < 0.13) S = Math.max(S, Math.min(0.15, 0.55 * a0));
+    S = Math.min(S, a0 - Math.min(a0 * 0.4, 1 / 60)); const ts = a0 - S; v.ts = ts; v.rec = rec;
     // gồng đòn nặng (giữ phím): siết thêm đà, run tay theo lực gồng
     if (m.chgOk && f.chgT > 0 && f.in && f.in.hvyH && t <= a0 * 0.6 + 1e-4) v.chgM = m;
     const coiled = v.chgM === m, kat = coiled && f.ground && weaponClass(f.w) === 'katana';
-    const o = v.org || g, dW = pp[0][11] - o[11], dWs = Math.abs(dW) > 200 ? wrapA(dW) : dW;
+    // biên độ lấy đà theo thời gian có thật: tốc độ quay vũ khí không vượt sức người (nhẹ ~3000°/s; vũ khí nặng có đủ thời gian nạp hết tầm, trọng lực kéo đầu búa) – đòn nhanh nạp ngắn, đòn nặng nạp hết tầm
+    if (v.wuM !== m) { v.wuM = m; v.cutS = cutSign(pp[1][11] - pp[0][11]); windUp(v.wu || (v.wu = new Float32Array(N)), pp[0], pp[1], v.org || g, S, ts, wpn ? (heavyW ? 2800 : 3000) : /^(chain|claw)$/.test((f.w.draw || {}).t || '') ? 3200 : 0); }
+    const P0 = coiled ? pp[0] : v.wu;
+    const o = v.org || g, dW = P0[11] - o[11], dWs = Math.abs(dW) > 200 ? wrapA(dW) : dW;
     if (coiled && t < ts) { const q = Math.min(1, (f.chgT || 0) / 0.6), n = Math.sin(performance.now() / 1000 * 57 + v.seed) * (0.6 + q) * (m.full ? 1.4 : 1);
       for (let i = 0; i < N; i++) out[i] = pp[0][i] + (i <= 5 || i === 0 ? (pp[0][i] - g[i]) * 0.14 * q : 0);
       out[11] = o[11] + dWs * (1 + 0.12 * q); out[10] += 5 * q; out[6] += 6 * q; out[7] -= 7 * q; out[8] += 5 * q; out[9] -= 6 * q; out[1] += 4 * q;
       if (kat) iaiCoil(out, q);
       out[2] += n * 1.6; out[4] -= n * 1.4; out[3] += n * 2; out[11] += n * 2.4; out[0] += n * 0.5; k = 34; }
-    else if (t < ts) { const u = Math.min(1, t / Math.max(0.01, ts) * 1.2); chain(out, o, pp[0], u, ease); if (wpn) out[11] = o[11] + dWs * ease(u) + dWs * 0.1 * Math.sin(Math.PI * Math.min(1, t / Math.max(0.01, ts))); else out[11] = o[11] + dWs * ease(u); }
-    else if (t < a0) { const us = (t - ts) / S; let src = pp[0];
+    else if (t < ts) { const u = Math.min(1, t / Math.max(0.01, ts) * 1.2); chain(out, o, P0, u, ease); if (wpn) out[11] = o[11] + dWs * ease(u) + dWs * 0.1 * Math.sin(Math.PI * Math.min(1, t / Math.max(0.01, ts))); else out[11] = o[11] + dWs * ease(u); }
+    else if (t < a0) { const us = (t - ts) / S; let src = P0;
       if (coiled) { const q = Math.min(1, (f.chgT || 0) / 0.6); for (let i = 0; i < N; i++) TMPP[i] = pp[0][i] + (i <= 5 ? (pp[0][i] - g[i]) * 0.14 * q : 0); TMPP[10] += 5 * q; if (kat) { TMPP[11] = o[11] + dWs * (1 + 0.12 * q); TMPP[6] += 6 * q; TMPP[7] -= 7 * q; TMPP[8] += 5 * q; TMPP[9] -= 6 * q; TMPP[1] += 4 * q; iaiCoil(TMPP, q); } src = TMPP; }
-      chain(out, src, pp[1], us, wpn ? swE : outQ); const w0 = pp[0][11], wl = clamp01((us - LAG[11]) / (1 - LAG[11])); out[11] = w0 + (pp[1][11] - w0) * (wpn ? accW(wl) : outQ(wl)); }
+      chain(out, src, pp[1], us, wpn ? swE : outQ); const w0 = coiled ? pp[0][11] : src[11], wl = clamp01((us - LAG[11]) / (1 - LAG[11])); out[11] = w0 + (pp[1][11] - w0) * (wpn ? accW(wl) : outQ(wl)); }
     // theo đà một nhịp liền từ khung chạm tới hết theo đà: nhanh nhất ngay sau chạm rồi chậm dần đều (không khựng ở cuối cửa sổ trúng rồi lại tăng tốc)
     else if (!m.multi && t < rec) { const u = (t - a0) / Math.max(0.01, rec - a0); lerpA(out, pp[1], fo, 1 - (1 - u) * (1 - u) * (1 - u)); followOS(f, out, pp[1], fo, u, wpn, heavyW, m); }
     else if (t < a1) { const u = (t - a0) / Math.max(0.01, a1 - a0), kk = 0.8 * outQ(u); lerpA(out, pp[1], fo, kk);
