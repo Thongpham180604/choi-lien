@@ -576,7 +576,7 @@ export class Adventure {
     if (A.kills >= 100) Hub.unlock('hunter'); if (f.elite) Hub.unlock('elite');
   }
   drop(x, total, n) { const each = Math.max(1, Math.round(total / n)); for (let k = 0; k < n; k++) this.coins.push({ x, y: -60, vx: (rnd() - 0.5) * 420, vy: -500 - rnd() * 300, v: k === n - 1 ? Math.max(1, total - each * (n - 1)) : each, t: 0 }); }
-  gainXp(n) { const A = this.A; A.xp += n; if (n > 0) this.feedAdd('xp', (v) => '+' + v + ' XP', '#b8ad96', 'xp', n); let up = false; while (A.xp >= xpNeed(A.lv) && A.lv < 60) { A.xp -= xpNeed(A.lv); A.lv++; up = true; } if (up) { const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, Math.min(1, pct + 0.5)); this.toast(T('LÊN CẤP ', 'LEVEL UP ') + A.lv + '!', 2.2); sfx('level'); this.scene.event({ k: 'aura', x: this.p.x, y: this.p.y - 70, c: '#c8a464' }); if (A.lv >= 20) Hub.unlock('lv20'); } save(); if (up) achCheck(); }
+  gainXp(n) { const A = this.A; A.xp += n; if (n > 0) this.feedAdd('xp', (v) => '+' + v + ' XP', '#b8ad96', 'xp', n); let up = false; while (A.xp >= xpNeed(A.lv) && A.lv < 60) { A.xp -= xpNeed(A.lv); A.lv++; up = true; } if (up) { const pct = this.p.hp / this.p.maxHp; this.makePlayer(this.p.x, Math.min(1, pct + 0.5)); this.toast(T('LÊN CẤP ', 'LEVEL UP ') + A.lv + '!', 2.2); sfx('level'); this.scene.event({ k: 'aura', lvup: 1, f: this.p.id, x: this.p.x, y: this.p.y - 70, c: '#c8a464' }); if (A.lv >= 20) Hub.unlock('lv20'); } save(); if (up) achCheck(); }
   // hồi kết thật: hiện một lần khi hạ trùm vùng cuối lần đầu
   epilogue() {
     this.paused = true; Input.active = false; const done = () => { this.paused = false; Input.active = true; this.makePlayer(this.p.x, this.p.hp / this.p.maxHp); };

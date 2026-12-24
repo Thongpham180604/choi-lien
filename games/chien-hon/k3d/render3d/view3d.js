@@ -22,7 +22,7 @@ const _v = new T.Vector3(), _w = new T.Vector3(), _a = new T.Vector3(), _b = new
 // mức chất lượng khởi đầu theo máy (Tự động); máy yếu → Thấp
 // (đợt 36) theo loại máy thật: iPhone / iPad / Android (tên GPU Adreno/Mali…) / máy tính (card rời, đồ hoạ tích hợp, GPU phần mềm) – gov.js
 export function autoQ(o = {}) { return deviceClass(o).q; }
-const RM = () => { try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+let RMQ = null; const RM = () => { try { if (!RMQ && typeof matchMedia === 'function') RMQ = matchMedia('(prefers-reduced-motion: reduce)'); return !!(RMQ && RMQ.matches); } catch (e) { return false; } }; // đọc mỗi khung: đổi cài đặt hệ thống giữa chừng cũng theo
 // có WebGL2 không (không tạo ngữ cảnh lâu dài)
 export function hasGL2() { try { const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return false; const ok = !!gl.getParameter; const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); return ok; } catch (e) { return false; } }
 
@@ -211,7 +211,7 @@ export class View3D {
     const b = this.b, st = this.stage; if (!b) return; if (st.lost) { if (this.lostAt && performance.now() - this.lostAt > 4000) this.dead = true; return; } const t0 = performance.now();
     const paused = !!opt.paused, frozen = b.hitstop > 0, slow = b.slow > 0 ? 0.3 : 1, rdt = paused ? 0 : dt, gdt = paused || frozen ? 0 : dt * slow; this.now += rdt;
     if (!paused) { st.govern(dt * 1000); if (opt.live) this.gov.tick(opt.raw || dt, this.cpuMs, opt.vs || 0); } this.p1 = opt.p1 || null;
-    this.kfx.frameStart(); const now = this.now, pf = this.pref; this.kfx.blood = pf.blood ? 1 : 0; this.cam.shakeK = pf.shake * (this.rm ? 0.35 : 1);
+    this.kfx.frameStart(); const now = this.now, pf = this.pref; this.kfx.blood = pf.blood ? 1 : 0; this.rm = RM(); this.cam.shakeK = pf.shake * (this.rm ? 0.35 : 1);
     // võ sĩ
     let tick = (this._tk = (this._tk || 0) + 1); for (const f of b.f) { if (skipF(f)) continue; const e = this.ent(f); e.seen = tick; const r = e.r, X = (f.rx != null ? f.rx : f.x) * PX, Y = -(f.ry != null ? f.ry : f.y) * PX, Z = (f.z || 0) * PX;
       if (e.beast) { try { r.update(X, Y, Z, rdt, gdt, now); } catch (er) { this.err('beast', er); } continue; }
@@ -235,7 +235,8 @@ export class View3D {
     // máy quay: khung hai đầu (mảng L dùng lại, không cấp phát mỗi khung) của nhóm đang đánh (1–1: hai người; đám đông: người ngoài cùng hai bên)
     let L = opt.focus; if (!L || !L.length) { L = this._fL || (this._fL = []); L.length = 0; for (const f of b.f) if (f.main && !f.dead) L.push(f); } let x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 0, z0 = 0, z1 = 0, n = 0;
     let tall = 0; for (const f of L) { const e = this.ents.get(f); if (!e) continue; const h = e.r.P.hip, x = h.x; n++; const tt = (f.hh || 150) * (f.sc || 1) * PX; if (tt > tall) tall = tt; if (x < x0) { x0 = x; y0 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z0 = h.z; } if (x > x1) { x1 = x; y1 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z1 = h.z; } }
-    if (!n) { x0 = -1; x1 = 1; } if (x1 - x0 < 0.6) { const m = (x0 + x1) / 2; x0 = m - 0.3; x1 = m + 0.3; } { const sp = x1 - x0 + 1.4; x0 -= sp * (opt.padL || 0); x1 += sp * (opt.padR || 0); } _a.set(x0, 0, z0 * 0.5); _b.set(x1, 0, z1 * 0.5); this.cam.farK = n > 2 ? 1.75 : 1;
+    if (!n) { x0 = -1; x1 = 1; } if (x1 - x0 < 0.6) { const m = (x0 + x1) / 2; x0 = m - 0.3; x1 = m + 0.3; } { const fL = opt.freeL || 0, fR = opt.freeR || 0; if (fL || fR) { // (đợt 36) vùng màn bị nút cảm ứng che (tỉ lệ bề ngang mỗi bên): khung cặp đấu vừa đúng phần trống còn lại
+        const inner = x1 - x0 + 1.6, W = inner / Math.max(0.4, 1 - fL - fR); x0 -= fL * W - 0.45; x1 += fR * W - 0.45; } else { const sp = x1 - x0 + 1.4; x0 -= sp * (opt.padL || 0); x1 += sp * (opt.padR || 0); } } _a.set(x0, 0, z0 * 0.5); _b.set(x1, 0, z1 * 0.5); this.cam.farK = n > 2 ? 1.75 : 1;
     if (b.over && !this.koed && !b.noEnd) { this.koed = true; const lo = b.f.find((f) => f.main && f.dead && f.team !== b.winner) || b.f.find((f) => f.main && f.dead); const le = lo && this.ents.get(lo); if (le) this.cam.koShot(() => le.r.P.hip); if (pf.flash) this.chroma = 1; }
     if (!paused) this.cam.update(_a, _b, y0, y1, 0, rdt, now, tall); MID.x = (x0 + x1) / 2; MID.z = 0;
     // đấu trường
@@ -247,6 +248,9 @@ export class View3D {
     st.u.red = lowHp ? 0.3 + 0.14 * Math.sin(now * 5) : 0; const lost = b.over && p1 && b.winner !== p1.team && !b.noEnd; st.u.desat += ((lost ? 0.55 : p1 && p1.tired ? 0.22 : 0) - st.u.desat) * Math.min(1, rdt * 5);
     st.u.fade = opt.fade != null ? opt.fade : 1;
     if (this.rm) st.u.speed = 0; // giảm chuyển động (cài đặt hệ thống): không nhoè tốc độ
+    // (đợt 36) Thấp (hoặc đang chật vật ở độ phân giải tối thiểu): bản đồ bóng vẽ 1 khung / 2 – lượt bóng là ~40 % thời gian CPU của three
+    // (vẽ lại mọi vật đổ bóng), bóng trễ 16 ms không thấy được ở 60 khung/giây
+    { const sm = st.r.shadowMap, half = st.qid === 'thap' || (st.qid === 'vua' && st.scale <= st.q.minPx + 0.01); if (half) { sm.autoUpdate = false; if ((this._tk & 1) || this.shDirty !== st.qid) { sm.needsUpdate = true; this.shDirty = st.qid; } } else if (!sm.autoUpdate) sm.autoUpdate = true; }
     st.render(now); this.stats0.calls = st.sceneCalls; this.stats0.tris = st.sceneTris; this.cpuMs = performance.now() - t0;
   }
   // phông 2D đứng trong không gian 3D (Phiêu lưu: cổng trại, sạp hàng, lò rèn, NPC… của adv.js): vẽ vào một canvas rồi dán lên tấm phẳng

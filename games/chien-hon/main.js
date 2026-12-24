@@ -708,7 +708,7 @@ function render3(alpha, dt) {
   if (v.b !== b) v.setBattle(b, (b.map && b.map.id) || 'temple', { kind: G.kind, arena: arenaKey(), intro: G.kind !== 'adv' && !sandbox() });
   const P = v.pref; P.shake = S.opt.shake == null ? 1 : S.opt.shake; P.flash = S.opt.flash !== 0; P.blood = S.opt.blood !== 0;
   // cảm ứng: cụm nút bên phải (đấu đôi: hai bên) che võ sĩ → khung máy quay nới thêm phía có nút, võ sĩ dồn vào vùng trống
-  const pad = Touch.on && G.kind !== 'adv' ? (VW / VH > 1.8 ? 0.42 : 0.26) : 0, R3O = render3.o || (render3.o = {}); R3O.focus = focus; R3O.p1 = G.p1; R3O.paused = paused; R3O.padR = pad; R3O.padL = G.kind === 'duo' ? pad : 0;
+  const pad = Touch.on && G.kind !== 'adv' ? (VW / VH > 1.8 ? 0.42 : 0.26) : 0, R3O = render3.o || (render3.o = {}); R3O.focus = focus; R3O.p1 = G.p1; R3O.paused = paused; R3O.padR = pad; R3O.padL = G.kind === 'duo' ? pad : 0; R3O.freeR = pad ? (VW / VH > 1.8 ? 0.36 : 0.3) : 0; R3O.freeL = G.kind === 'duo' ? R3O.freeR : 0;
   // bộ điều chỉnh 3D (gov.js) chỉ đo lúc đang đánh thật; nhịp màn từ QC (đo lúc rảnh); khoảng cách khung thật gồm cả GPU
   R3O.live = !paused && G.kind !== 'demo' && G.phase !== 'end' && uiEl.hidden && !__dsqFix(); R3O.vs = 1 / QC.hz(); R3O.raw = rawDt;
   v.render(alpha, dt, R3O);
