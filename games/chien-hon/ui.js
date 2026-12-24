@@ -606,7 +606,7 @@ const pvSpec = (L) => ({ w: L.w, gear: L.gear || [], col: L.col, look: { ...(L.l
 // (cùng khung vẽ, cùng đối tượng P mà ui.js giữ trong PV / loPV). Máy chọn 2D / không có WebGL2 / lỗi 3D → hình 2D như cũ.
 function preview(c, spec, o) {
   if (!c) return null; o = o || {}; const o3 = RM && !o.still ? { ...o, still: true } : o;
-  const mk3 = (m) => { try { m.config({ look: (S.opt && S.opt.look3) || 'vohiep' }); if (c._p3) c._p3.dispose(); const Q = c._p3 = m.preview(c, spec, o3); return Q; } catch (e) { console.warn('[p3] preview', e); return null; } };
+  const mk3 = (m) => { try { m.config({ look: (S.opt && S.opt.look3) || 'vohiep', wopts: (API && API.wopts3) || null }); /* API.wopts3 (main.js): độ hiếm/hệ/rèn vũ khí như trong trận */ if (c._p3) c._p3.dispose(); const Q = c._p3 = m.preview(c, spec, o3); return Q; } catch (e) { console.warn('[p3] preview', e); return null; } };
   if (P3.ok()) { const Q = mk3(P3.m); if (Q && !Q.fail && o3.still) return Q; if (Q && !Q.fail) { const P = { c, f: Q.f, ro: Q.ro, q: Q, step(dt) { if (P.q.fail) { P.q.dispose(); P.q = null; Object.assign(P, preview2d(c, spec, o, true)); return; } P.q.step(dt); } }; PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } return P; } }
   const P = preview2d(c, spec, o);
   if (P && P3.can() && !o.still && !RM) { P3.load(); P3.when((m) => { if (!c.isConnected || !PV.has(P)) return; const Q = mk3(m); if (!Q) return; const s2 = P.step; P.q = Q; P.f = Q.f; P.step = (dt) => { if (Q.fail) { P.step = s2; return; } Q.step(dt); }; }); }

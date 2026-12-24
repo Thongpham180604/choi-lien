@@ -114,7 +114,7 @@ class PView extends View3D {
 // ---------- một View3D ẩn dùng chung ----------
 let PVDEAD = 0, PVV = null, PVC = null, lastUse = 0, gcT = 0, active = null, yawKeep = 0;
 const OPTS = { wopts: null, vis: null, look: 'vohiep', q: 'auto' };
-export function config(o) { Object.assign(OPTS, o || {}); if (PVV && o && o.look && LOOKS[o.look] && PVV.stage.look.id !== o.look) PVV.setLook(o.look); }
+export function config(o) { Object.assign(OPTS, o || {}); if (PVV && OPTS.wopts) PVV.o.wopts = OPTS.wopts; if (PVV && o && o.look && LOOKS[o.look] && PVV.stage.look.id !== o.look) PVV.setLook(o.look); }
 function pvView(b) {
   if (PVV && !PVV.stage.lost) return PVV;
   const t0 = performance.now(); PVC = document.createElement('canvas'); PVC.width = PVC.height = 2;
