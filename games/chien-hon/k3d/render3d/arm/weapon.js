@@ -266,10 +266,13 @@ function buildPan(m, S) { const wok = S.shape === 'wok', r = wok ? 18 : 14.5, pc
 
 // ---------------- ROI / XÍCH / CÔN ----------------
 function buildWhip(m, S) { const v = S.shape, c = col(S.c), p = S.pal, L = 74;
+  const hd = (m) => {
   // cán cầm
   const hc = v === 'kusari' || v === 'meteor' || v === 'flail' ? woodOf('#6b4f3a') : v === 'chain' ? col('#3a3a40') : tone(c, -0.35);
   if (v === 'kusari') { m.cyl(0, 2, 0, 1.7, 22, hc, M.wood, 0, 0, 0, GX.cyl10); const P = bladeProfile('jp', 18, 2.6 * WSC, 1, 10); for (let i = 0; i <= P.n; i++) { const u = i / P.n; P.top[i] += 7 * u * u; P.bot[i] += 7 * u * u; } m.push(xf(0, 12, 0, PI, 0, PI / 2 + 0.2)); m.blade(P, { y0: 0, th: 0.7, single: true, flat: p.steel, edge: p.edge, spine: p.dark, mat: M.steel, emat: M.edge }); m.pop(); }
   else if (v !== 'yoyo' && v !== 'urumi') { m.lathe([[-9, 0.3], [-8.4, 2.4], [-6, 2], [6, 1.8], [8, 2.3], [9, 1.4]], 10, hc, M.leather); grip(m, -6, 6, 1.9, p.wrap); }
+    if (v === 'urumi') { m.cyl(0, 0, 0, 1.8, 14, '#5a4a3a', M.leather, 0, 0, 0, GX.cyl10); m.box(0, 7.5, 0, 9, 1.6, 2.6, p.fit, M.gold); } };
+  hd(m);
   // đường roi: cong chữ S buông xuống phía trước
   const pts = [], n = 18, y0 = v === 'kusari' ? -8 : 9; for (let i = 0; i <= n; i++) { const u = i / n; pts.push([-Math.sin(u * PI * 1.2) * 10 * u - u * u * 8, y0 + (v === 'kusari' ? -1 : 1) * u * L * 0.9, Math.sin(u * PI * 2) * 3 * u]); }
   if (v === 'chain' || v === 'kusari' || v === 'meteor' || v === 'flail' || v === 'yoyo') { const ln = v === 'yoyo' ? 0 : 1, cc = v === 'yoyo' ? col('#e8e0d0') : mixc('#8a93a8', c, 0.25);
@@ -277,11 +280,12 @@ function buildWhip(m, S) { const v = S.shape, c = col(S.c), p = S.pal, L = 74;
     else m.tube(pts, 0.25, 4, cc, M.cord);
     const e = pts[n]; if (v === 'meteor' || v === 'flail' || v === 'kusari') { const rr = v === 'kusari' ? 2.6 : 5; m.ball(e[0], e[1] + (v === 'kusari' ? -rr : rr) * 0.6, e[2], rr, rr, rr, v === 'kusari' ? '#4a4b50' : mixc('#4a4b50', c, 0.3), M.iron); if (v === 'flail') for (let k = 0; k < 10; k++) { const d = new T.Vector3(Math.cos(k * 2.4), Math.sin(k * 1.7), Math.cos(k * 1.1)).normalize(); m.geo(GX.cone4, new T.Matrix4().compose(new T.Vector3(e[0] + d.x * 5.6, e[1] + 3 + d.y * 5.6, e[2] + d.z * 5.6), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d), new T.Vector3(1, 3, 1)), p.steel, M.steel); } }
     if (v === 'yoyo') { m.geo(GX.disc, xf(e[0], e[1], e[2], PI / 2, 0, 0, 6, 2, 6), c, M.plastic); m.geo(GX.disc, xf(e[0], e[1], e[2] + 2.2, PI / 2, 0, 0, 6, 2, 6), c, M.plastic); m.geo(GX.disc, xf(0, 0, 0, PI / 2, 0, 0, 1.2, 1, 1.2), '#e8e0d0', M.cloth); } }
-  else if (v === 'urumi') { m.cyl(0, 0, 0, 1.8, 14, '#5a4a3a', M.leather, 0, 0, 0, GX.cyl10); m.box(0, 7.5, 0, 9, 1.6, 2.6, p.fit, M.gold); for (const o of [-1.4, 0, 1.4]) m.tube(pts.map(([x, y, z], i) => [x + o * (1 - i / n), y, z + o * 0.6]), (u) => 0.9 * (1 - u * 0.6), 3, p.steel, M.steel, { flat: 0.25 }); }
+  else if (v === 'urumi') { for (const o of [-1.4, 0, 1.4]) m.tube(pts.map(([x, y, z], i) => [x + o * (1 - i / n), y, z + o * 0.6]), (u) => 0.9 * (1 - u * 0.6), 3, p.steel, M.steel, { flat: 0.25 }); }
   else { // roi da / roi gai
     m.tube(pts, (u) => 1.5 * (1 - u * 0.8) + 0.2, 6, v === 'thorn' ? mixc(c, '#2a5a2a', 0.3) : tone(c, -0.2), M.leather); if (v === 'thorn') for (let i = 1; i < n; i++) { const a = pts[i]; m.geo(GX.cone4, xf(a[0], a[1], a[2], 0, 0, (i % 2 ? 1 : -1) * 1.2, 0.5, 2.4, 0.5), '#d8e0a0', M.bone); } }
-  const e = pts[n]; if (v === 'kusari') return { tip: 20, base: 6, back: 9, kind: 'whip', flex: pts, auto: 1 }; // liềm xích: mũi = mũi liềm (vệt chém), quả nặng ở đầu xích phía dưới
-  return { tip: e[1], tipX: e[0], tipZ: e[2] || 0, base: L * 0.3, back: 9, kind: 'whip', flex: pts };
+  const hm = new Mk(false); hd(hm); const rope = ropeWhip(S, v, c, p, hm.build());
+  const e = pts[n]; if (v === 'kusari') return { tip: 20, base: 6, back: 9, kind: 'whip', flex: pts, auto: 1, rope }; // liềm xích: mũi = mũi liềm (vệt chém), quả nặng ở đầu xích phía dưới
+  return { tip: e[1], tipX: e[0], tipZ: e[2] || 0, base: L * 0.3, back: 9, kind: 'whip', flex: pts, rope };
 }
 function buildChain(m, S) { const v = S.shape, c = woodOf(S.c), L = S.L, p = S.pal, n = v === 'three' ? 3 : v === 'links' ? 0 : 2;
   if (v === 'links') { // xích quấn tay + quả tạ
@@ -289,10 +293,43 @@ function buildChain(m, S) { const v = S.shape, c = woodOf(S.c), L = S.L, p = S.p
     for (let i = 0; i < 12; i++) m.geo(GX.tor, xf(0, 10 + i * 2.6, 0, i % 2 ? PI / 2 : 0, 0, 0, 1.3, 1.8, 1.3), '#8a93a8', M.iron); m.ball(0, 44, 0, 4, 4, 4, '#4a4b50', M.iron); return { tip: 48, base: 20, back: 0, kind: 'chain' }; }
   const sl = L * 0.9 * (n === 3 ? 0.75 : 1), rr = Math.max(1.8, (S.W || 6) * 0.34);
   const stick = (y0, y1) => { m.lathe([[y0, rr * 0.8], [y0 + 1, rr], [y1 - 1, rr * 0.92], [y1, rr * 0.7]], 8, c, M.wood); band(m, y0 + 2.4, 1, rr + 0.15, p.fit); band(m, y1 - 2.4, 1, rr + 0.15, p.fit); };
-  stick(-sl * 0.35, sl * 0.65); let y = sl * 0.65;
+  stick(-sl * 0.35, sl * 0.65); let y = sl * 0.65; const hm = new Mk(false); { const m0 = m; m = hm; stick(-sl * 0.35, sl * 0.65); m = m0; }
   for (let k = 1; k < n; k++) { for (let i = 0; i < 4; i++) m.geo(GX.tor, xf(0, y + 1 + i * 1.6, 0, i % 2 ? PI / 2 : 0, 0, 0, 0.8, 1.2, 0.8), '#8a93a8', M.iron); y += 7; m.push(xf(0, y, 0, 0, 0, 0.35 * k)); stick(0, sl); m.pop(); y += sl * Math.cos(0.35 * k); }
-  return { tip: y, base: sl * 0.4, back: sl * 0.35, kind: 'chain' }; }
+  return { tip: y, base: sl * 0.4, back: sl * 0.35, kind: 'chain', rope: ropeNun(n, sl, rr, c, p, stick, hm.build(), (mm) => { m = mm; }) }; }
 
+// ---- dây động (Rig mô phỏng Verlet): lưới thẳng dọc +y từ điểm nối (px), gán xương theo độ cao từng đỉnh ----
+// Y: độ cao các nút (xương j đặt ở nút j, hướng về nút j+1) · rigid: [[y0, y1, j]] đoạn cứng gán trọn một xương (khúc côn, quả nặng)
+function skinRope(g, Y, rigid) { const P = g.attributes.position, n = Y.length - 1, N = P.count, si = new Uint16Array(N * 4), sw = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { const y = P.getY(i); let j = 0; while (j < n - 1 && y >= Y[j + 1]) j++; let r = null; for (const R of rigid) if (y >= R[0] - 1e-3 && y <= R[1] + 1e-3) r = R;
+    if (r) { si[i * 4] = r[2]; sw[i * 4] = 1; continue; } const f = clamp01((y - Y[j]) / (Y[j + 1] - Y[j]));
+    if (f < 0.5 && j > 0) { si[i * 4] = j; sw[i * 4] = 0.5 + f; si[i * 4 + 1] = j - 1; sw[i * 4 + 1] = 0.5 - f; }
+    else if (f >= 0.5 && j < n - 1 && y <= Y[n]) { si[i * 4] = j; sw[i * 4] = 1.5 - f; si[i * 4 + 1] = j + 1; sw[i * 4 + 1] = f - 0.5; }
+    else { si[i * 4] = j; sw[i * 4] = 1; } }
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T.Float32BufferAttribute(sw, 4)); return g; }
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+// roi / xích / liềm xích / chuỳ sao băng / chuỳ xích / yo-yo / kiếm mềm: dây dài theo tầm đánh thật, đầu nặng ở cuối
+// mass: khối lượng nút cuối (so với một mắt dây) · bend: độ cứng uốn từ gốc → ngọn · drag: cản không khí
+function ropeWhip(S, v, c, p, geoH) { const r = new Mk(false), heavy = v === 'meteor' || v === 'flail', chainy = v === 'chain' || v === 'kusari' || heavy,
+    Lr = v === 'flail' ? 46 : v === 'urumi' ? 112 : v === 'yoyo' ? 108 : chainy ? 118 : 128, n = v === 'flail' ? 5 : 12, Y = [], pts = [];
+  for (let j = 0; j <= n; j++) Y.push(Lr * j / n); for (let i = 0; i <= 36; i++) pts.push([0, Lr * i / 36, 0]);
+  const cc = v === 'yoyo' ? col('#e8e0d0') : mixc('#8a93a8', c, 0.25); let head = 1, bend = [0.5, 0.06], rad = 0.6;
+  if (chainy) { const ln = Math.max(2.2, Lr / 44); for (let i = 0; i * ln < Lr - 0.5; i++) { const y = (i + 0.5) * ln; r.geo(GX.tor, new T.Matrix4().compose(new T.Vector3(0, y, 0), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), i % 2 ? PI / 2 : 0), new T.Vector3(ln * 0.42, ln * 0.62, ln * 0.42)).multiply(new T.Matrix4().makeRotationX(PI / 2)), cc, M.iron); }
+    bend = [0.02, 0.0]; rad = 1.2;
+    if (heavy) { const rr = 5; r.ball(0, Lr + rr * 0.8, 0, rr, rr, rr, mixc('#4a4b50', c, 0.3), M.iron); if (v === 'flail') for (let k = 0; k < 10; k++) { const d = new T.Vector3(Math.cos(k * 2.4), Math.sin(k * 1.7), Math.cos(k * 1.1)).normalize(); r.geo(GX.cone4, new T.Matrix4().compose(new T.Vector3(d.x * 5.6, Lr + rr * 0.8 + d.y * 5.6, d.z * 5.6), new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d), new T.Vector3(1, 3, 1)), p.steel, M.steel); } head = v === 'flail' ? 5 : 7; rad = 5; }
+    else if (v === 'kusari') { const rr = 2.6; r.ball(0, Lr + rr * 0.6, 0, rr, rr * 1.3, rr, '#4a4b50', M.iron); head = 3; rad = 2.6; } else { head = 1.4; } }
+  else if (v === 'yoyo') { r.tube(pts, 0.25, 4, cc, M.cord); r.geo(GX.disc, xf(0, Lr + 6, -1.1, PI / 2, 0, 0, 6, 2, 6), c, M.plastic); r.geo(GX.disc, xf(0, Lr + 6, 1.1, PI / 2, 0, 0, 6, 2, 6), c, M.plastic); bend = [0, 0]; head = 3; rad = 6; }
+  else if (v === 'urumi') { for (const o of [-1.4, 0, 1.4]) r.tube(pts.map(([x, y, z], i) => [x + o * (1 - i / 36), y, z + o * 0.6]), (u) => 0.9 * (1 - u * 0.6), 3, p.steel, M.steel, { flat: 0.25 }); bend = [0.55, 0.22]; head = 1; rad = 1; }
+  else { r.tube(pts, (u) => 1.5 * (1 - u * 0.8) + 0.2, 6, v === 'thorn' ? mixc(c, '#2a5a2a', 0.3) : tone(c, -0.2), M.leather); r.tube([[0, Lr, 0], [0, Lr + 4, 0], [0, Lr + 9, 0]], 0.25, 3, '#e8e0d0', M.cord); // ngọn roi + tua nổ (cracker)
+    if (v === 'thorn') for (let i = 1; i < 36; i += 2) r.geo(GX.cone4, xf(0, Lr * i / 36, 0, 0, 0, (i % 4 > 1 ? 1 : -1) * 1.2, 0.5, 2.4, 0.5), '#d8e0a0', M.bone); bend = [0.45, 0.05]; head = 1; rad = 0.5; }
+  const geo = skinRope(r.build(), Y, [[Lr + 0.01, 1e4, n - 1]]);
+  return { geo, geoH, Y, anchor: v === 'kusari' ? [0, -8, 0] : v === 'yoyo' ? [0, 0, 0] : [0, v === 'urumi' ? 7 : 9, 0], dir: v === 'kusari' ? -1 : 1, head, bend, rad: rad, drag: v === 'urumi' ? 0.06 : chainy ? 0.02 : 0.035, kind: v };
+}
+// côn nhị khúc / tam khúc: khúc 1 trong tay (lưới tay cầm), xích ngắn, các khúc sau là đoạn cứng giữa hai nút
+function ropeNun(n, sl, rr, c, p, stick, geoH, setM) { const r = new Mk(false), Y = [0], rigid = []; let y = 0; const lk = 3.6;
+  setM(r); for (let k = 1; k < n; k++) { for (let i = 0; i < 2; i++) { r.geo(GX.tor, xf(0, y + 1 + i * 1.8, 0, i % 2 ? PI / 2 : 0, 0, 0, 0.8, 1.2, 0.8), '#8a93a8', M.iron); y += lk; Y.push(y); }
+    stick(y, y + sl); rigid.push([y, y + sl, Y.length - 1]); y += sl; Y.push(y); }
+  const geo = skinRope(r.build(), Y, rigid); return { geo, geoH, Y, anchor: [0, sl * 0.65, 0], dir: 1, head: 1, bend: [0, 0], rad: rr, drag: 0.015, kind: 'nun', rigid: rigid.map((R) => R[2]) };
+}
 // ---------------- QUẠT ----------------
 function buildFan(m, S) { const v = S.shape, c = col(S.c), p = S.pal, R = 37, a0 = -1.05, a1 = 1.05, nr = v === 'feather' ? 9 : 13;
   if (v === 'umbrella') { m.cyl(0, 20, 0, 1, 60, '#3a3a40', M.steel, 0, 0, 0, GX.cyl6); m.lathe([[-12, 1.4], [-6, 1.6]], 8, '#5a3a2a', M.wood); m.push(xf(0, 48, 0, 0, 0, 0)); m.lathe([[0, 30], [4, 22], [7.5, 10], [8.6, 0.1]], 16, c, M.silk, { open: true }); m.lathe([[0.15, 30], [4.1, 22], [7.6, 10]], 16, tone(c, -0.3), M.silk, { open: true }); for (let k = 0; k < 16; k++) { const a = k / 16 * PI * 2; m.rod([0, 8.6, 0], [Math.cos(a) * 30, 0, Math.sin(a) * 30], 0.25, '#2a2a30', M.steel, GX.cyl6); } m.pop(); return { tip: 57, base: 30, back: 12, kind: 'fan' }; }
@@ -477,7 +514,7 @@ export function weaponGeo(w, opts = {}) {
   else if (S.twin && !S.hands) { off = { geo, mat4: S.mainKind === 'gun' ? OFF_GUN : OFF_BLADE, tris: m.tris, kind: S.mainKind }; }
   if (S.hands) { const o = new Mk(false); buildHandPiece(o, S, -1); const r = new Mk(false); buildHandPiece(r, S, 1); off = { geo: o.build(), mat4: new T.Matrix4(), tris: o.tris, kind: S.mainKind, hand: true, right: { geo: r.build(), tris: r.tris } }; }
   const g = S.g; R = { geo, geoN, str: info.str || null, tip: info.tip, tipX: info.tipX || 0, tipZ: info.tipZ || 0, base: info.base, off2: S.two || info.two ? (S.mainKind === 'gun' ? g.off2 || 20 : g.off2) : 0, back: info.back ?? g.back, kind: S.kind === 'shield' ? 'shield' : info.kind, twoHand: !!(S.two || info.two), tris: m.tris + (off ? off.tris : 0), len: info.tip,
-    hands: S.hands, off, glow: S.pal.gk, glowC: S.pal.glowC, spec: { id: S.wid, shape: S.shape, kind: S.mainKind, el: S.el, r: S.r, aw: S.aw }, flex: info.flex || null };
+    hands: S.hands, off, glow: S.pal.gk, glowC: S.pal.glowC, spec: { id: S.wid, shape: S.shape, kind: S.mainKind, el: S.el, r: S.r, aw: S.aw }, flex: info.flex || null, rope: info.rope || null };
   if (CACHE.size > 600) for (const k of CACHE.keys()) { CACHE.delete(k); if (CACHE.size < 500) break; } // chỉ quên khoá (lưới đang dùng vẫn sống; Rig tự dispose)
   CACHE.set(key, R); TRI += R.tris; return R;
 }
