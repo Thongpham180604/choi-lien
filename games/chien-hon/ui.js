@@ -166,7 +166,9 @@ const inspTxt = (s) => s.insp ? '<br><span class="insp">' + T('Ý tưởng từ:
 function sStats(s) { const P = s.p; const parts = []; if (P.dmg) parts.push(T('Sát thương ', 'Damage ') + sNum(s).dmg); parts.push(T('Khí ', 'Ki ') + s.cost); parts.push(T('Hồi ', 'CD ') + s.cd + 's'); parts.push(T('Vận ', 'Cast ') + s.cast + 's'); return parts.join(' · '); }
 
 // ---------- khung màn hình ----------
-function show(html, cls) { stopPreview(); root.innerHTML = '<div class="scr ' + (cls || '') + '">' + deEmoji(html) + '</div>'; root.dataset.scr = String(cls || '').split(' ')[0]; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); return s; }
+// khung chờ (index.html .boot) chỉ để che lúc tải: menu thật hiện lần đầu thì gỡ hẳn (trước đây CSS chỉ ẩn khi .ui hiện / .app.fight → trận trên máy tính bị che)
+let bootEl = document.querySelector('.boot');
+function show(html, cls) { stopPreview(); if (bootEl) { bootEl.remove(); bootEl = null; } root.innerHTML = '<div class="scr ' + (cls || '') + '">' + deEmoji(html) + '</div>'; root.dataset.scr = String(cls || '').split(' ')[0]; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); return s; }
 const handlers = {};
 function clickHandler(e) { const a = e.target.closest('[data-a]'); if (!a) return; const h = handlers[a.dataset.a]; if (h) { sfx('ui'); h(a.dataset.v, a, e); } }
 function hdr(title, back) { const i = title.indexOf(' · '), h = i > 0 ? title.slice(0, i) + '<small>' + title.slice(i + 3) + '</small>' : title;
@@ -835,11 +837,12 @@ function options(keepY) {
   const C = window.Core || window.HubCore, cs = C && C.settings ? C.settings() : { music: 0.4, sfx: 0.8 };
   const o = S.opt, gm = API.gfxMode ? API.gfxMode() : (o.quality ? 'high' : 'low'), y = keepY ? root.scrollTop : 0;
   const sc = show(hdr(T('Cài đặt', 'Settings')) + `<div class="opts2">
-  <section class="og"><h3>${T('Hình ảnh & trợ năng', 'Display & accessibility')}</h3>${seg('gfx', gm, [['auto', T('Tự động', 'Auto'), T('Theo sức máy', 'Adapts to device')], ['high', T('Cao', 'High'), T('Đầy đủ hiệu ứng', 'All effects')], ['low', T('Thấp', 'Low'), T('Mượt cho máy yếu', 'Smooth on low-end')]])}
+  ${gfx3Sec(false)}
+  <section class="og"><h3>${T('Hình ảnh & trợ năng', 'Display & accessibility')}</h3>${r3dOn() ? '' : '<p class="note">' + T('Chất lượng bản 2D', '2D quality') + '</p>'}${seg('gfx', gm, [['auto', T('Tự động', 'Auto'), T('Theo sức máy', 'Adapts to device')], ['high', T('Cao', 'High'), T('Đầy đủ hiệu ứng', 'All effects')], ['low', T('Thấp', 'Low'), T('Mượt cho máy yếu', 'Smooth on low-end')]])}
   ${tgl('nums', o.nums !== 0, T('Số sát thương', 'Damage numbers'), T('Hiện số khi đánh trúng', 'Pop-up numbers on hit'))}
   ${rng('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}
   ${tgl('flash', o.flash !== 0, T('Chớp sáng màn hình', 'Screen flashes'), T('Tắt nếu nhạy cảm với ánh chớp (sét, đòn mạnh)', 'Turn off if sensitive to flashing (lightning, big hits)'))}
-  ${tgl('fps', !!o.fps, T('Hiện FPS', 'Show FPS'), T('Đo tốc độ khung hình', 'Frame-rate counter'))}</section>
+</section>
   <section class="og"><h3>${T('Âm thanh & ngôn ngữ', 'Audio & language')}</h3>${seg('lang', Hub.lang() === 'en' ? 'en' : 'vi', [['vi', 'Tiếng Việt'], ['en', 'English']])}
   ${rng('music', T('Nhạc', 'Music'), 0, 1, 0.05, cs.music ?? 0.4, pct)}${rng('sfx', T('Hiệu ứng âm thanh', 'Sound effects'), 0, 1, 0.05, cs.sfx ?? 0.8, pct)}
   ${tgl('vib', cs.vibrate !== false, T('Rung máy', 'Vibration'), T('Rung nhẹ khi trúng đòn mạnh (điện thoại)', 'Haptics on heavy hits (phones)'))}</section>
@@ -873,6 +876,30 @@ function touchPreview(c) { if (!c || !c.isConnected) return; const dpr = Math.mi
     if (b.id === 'kick') { drawFoot(x, px + r * 0.04, py + r * 0.02, r * 0.5, '#ece6da'); continue; }
     if (b.id[0] === 's') { x.fillStyle = '#ece6da'; x.font = '700 ' + (r * 0.7 | 0) + 'px system-ui, sans-serif'; x.textAlign = 'center'; x.fillText(String(+b.id[1] + 1), px, py + r * 0.25); } else drawTouchGlyph(x, b.id, px, py, r); }
   x.globalAlpha = 1; }
+// [w33] đồ họa 3D (mặc định khi máy có WebGL2) hay 2D cổ điển + bậc chất lượng 3D + hiện FPS. core (main.js) đọc S.opt.r3d / S.opt.q3.
+const Q3 = [['auto', 'Tự động', 'Auto', 'Theo sức máy', 'Adapts'], ['thap', 'Thấp', 'Low', 'Máy yếu', 'Low-end'], ['vua', 'Vừa', 'Medium', 'Cân bằng', 'Balanced'], ['cao', 'Cao', 'High', 'Bóng đổ nét', 'Sharp shadows'], ['sieu', 'Siêu', 'Ultra', 'Máy mạnh', 'High-end']];
+const has3D = () => (API.r3d ? !!API.r3d().can : API.has3D ? API.has3D() : (() => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })());
+const r3dV = () => { const v = S.opt.r3d; return v === '3d' || v === 1 ? '3d' : v === '2d' || v === 0 ? '2d' : 'auto'; }; // core: S.opt.r3d = 'auto'|'3d'|'2d'
+const r3dOn = () => has3D() && r3dV() !== '2d';
+const setR3d = (v) => { if (API.setR3d) API.setR3d(v); else { S.opt.r3d = v; persist(); } };
+// luật đánh của bộ 3D (core: S.opt.st3 'auto'|1|0, side3 / par3 / face3 1|0)
+const R3 = [['st3', 'Thể lực', 'Stamina', 'Đánh, né, đỡ đều tốn sức; cạn là hụt hơi', 'Attacks, dodges and blocks cost stamina'], ['side3', 'Lách ngang', 'Sidestep', 'Bước sang bên tránh đòn thẳng và đạn', 'Step aside to dodge straight hits and bullets'], ['par3', 'Gạt đòn', 'Parry', 'Đỡ đúng lúc làm đối thủ choáng', 'Well-timed block stuns the attacker'], ['face3', 'Luôn nhìn đối thủ', 'Always face foe', 'Tự quay mặt về phía đối thủ', 'Auto-turn toward your opponent']];
+const R3K = { st3: 'st', side3: 'side', par3: 'par', face3: 'face' };
+const r3On = (k) => { const v = S.opt[k]; if (v === 0 || v === 1) return !!v; const R = API.r3d && API.r3d().rules; return R ? !!R[R3K[k]] : k !== 'st3'; }; // chưa chọn = "tự động" theo chế độ (core rulesFor)
+const setRule = (k, on) => { if (API.setRule3) API.setRule3(k, on); else { S.opt[k] = on ? 1 : 0; persist(); } };
+const LOOK3 = [['vohiep', 'Võ hiệp hoàng hôn', 'Dusk wuxia', 'Nắng chiều, màu ấm', 'Warm sunset light'], ['muc', 'Thủy mặc', 'Ink wash', 'Nét mực, giấy dó', 'Brush ink on paper']];
+function gfx3Sec(pz) { const ok = has3D(), on = r3dOn(), q = S.opt.q3 || 'auto', a = pz ? 'data-p=' : 'data-a=';
+  const sg = (act, cur, opts) => seg(act, cur, opts).replace(/data-a=/g, a);
+  return `<section class="og gfx3"><h3>${T('Đồ họa', 'Graphics')}</h3>${sg(pz ? 'pr3d' : 'r3d', ok ? r3dV() : '2d', [['auto', T('Tự động', 'Auto'), ok ? T('3D nếu máy chạy mượt', '3D when smooth') : T('Máy chưa có WebGL2', 'No WebGL2')], ['3d', T('Đồ họa 3D', '3D graphics'), T('Võ đài 3D, ánh sáng thật', '3D arena, real lighting')], ['2d', T('2D cổ điển', 'Classic 2D'), T('Nhẹ nhất, như bản gốc', 'Lightest, the original look')]])}
+  ${on ? sg(pz ? 'pq3' : 'q3', q, Q3.map(([id, vi, en, dv, de]) => [id, T(vi, en), pz ? '' : T(dv, de)])) : ''}
+  ${on ? sg(pz ? 'plk3' : 'lk3', S.opt.look3 || 'vohiep', LOOK3.map(([id, vi, en, dv, de]) => [id, T(vi, en), pz ? '' : T(dv, de)])) : ''}
+  ${on ? R3.map(([k, vi, en, dv, de]) => tgl((pz ? 'pr3_' : 'r3_') + k, r3On(k), T(vi, en) + (S.opt[k] == null ? ' <em class="auto">' + T('tự động', 'auto') + '</em>' : ''), pz ? '' : T(dv, de)).replace(/data-a=/g, a)).join('') + (pz ? '' : '<button class="btn" data-a="r3auto">↺ ' + T('Luật theo chế độ (mặc định)', 'Rules by mode (default)') + '</button>') : ''}
+  ${pz ? '' : tgl('fps', !!S.opt.fps, T('Hiện FPS', 'Show FPS'), on ? T('Số khung hình / giây, lượt vẽ và bậc chất lượng 3D', 'Frame rate, draw calls and 3D quality tier') : T('Đo tốc độ khung hình', 'Frame-rate counter'))}</section>`; }
+handlers.r3d = (v) => { if (v !== '2d' && !has3D()) { Hub.toast(T('Máy này chưa hỗ trợ đồ họa 3D (WebGL2)', 'This device has no 3D support (WebGL2)')); sfx('err'); return; } setR3d(v); options(true); };
+for (const [k] of R3) handlers['r3_' + k] = () => { setRule(k, !r3On(k)); options(true); };
+handlers.r3auto = () => { for (const [k] of R3) { if (API.setRule3) API.setRule3(k, 'auto'); else delete S.opt[k]; } persist(); options(true); };
+handlers.lk3 = (v) => { S.opt.look3 = v; persist(); if (API.setLook3) API.setLook3(v); options(true); };
+handlers.q3 = (v) => { if (API.setQ3) API.setQ3(v); else { S.opt.q3 = v; persist(); } options(true); };
 handlers.gfx = (v) => { if (API.setGfx) API.setGfx(v); else API.setQuality(v === 'low' ? 0 : 1); options(true); };
 handlers.nums = () => { S.opt.nums = S.opt.nums === 0 ? 1 : 0; persist(); options(true); };
 handlers.treset = () => { S.opt.tbA = 1; persist(); if (API.setCtlK) API.setCtlK(1); API.touchRelayout && API.touchRelayout(); options(true); };
@@ -900,7 +927,7 @@ const TIPS = [['Đỡ đúng lúc đòn sắp trúng để đỡ hoàn hảo: k�
   ['Giữ đòn nặng để tụ lực: đầy lực thì phá thủ và mạnh gần gấp đôi.', 'Hold heavy to charge: a full charge breaks guard and nearly doubles damage.']];
 function pzSettings() { const o = S.opt, gm = API.gfxMode ? API.gfxMode() : (o.quality ? 'high' : 'low'), C = window.Core || window.HubCore, cs = C && C.settings ? C.settings() : { music: 0.4, sfx: 0.8 };
   const r = (k, l, min, max, st, v, f) => `<label class="rng"><span><b>${l}</b><output data-po="${k}">${f(v)}</output></span><input type="range" min="${min}" max="${max}" step="${st}" value="${v}" data-po="${k}" aria-label="${l}"></label>`;
-  return `<div class="pz-set">${Touch.on || (window.Hub && Hub.isTouch) ? r('ctlK', T('Cỡ nút cảm ứng', 'Touch button size'), 0.8, 1.4, 0.05, API.ctlK ? API.ctlK() : 1, pct) : ''}${seg('pgfx', gm, [['auto', T('Tự động', 'Auto')], ['high', T('Cao', 'High')], ['low', T('Thấp', 'Low')]]).replace(/data-a=/g, 'data-p=')}
+  return `<div class="pz-set">${gfx3Sec(true)}${Touch.on || (window.Hub && Hub.isTouch) ? r('ctlK', T('Cỡ nút cảm ứng', 'Touch button size'), 0.8, 1.4, 0.05, API.ctlK ? API.ctlK() : 1, pct) : ''}${seg('pgfx', gm, [['auto', T('Tự động', 'Auto')], ['high', T('Cao', 'High')], ['low', T('Thấp', 'Low')]]).replace(/data-a=/g, 'data-p=')}
   ${r('music', T('Nhạc', 'Music'), 0, 1, 0.05, cs.music ?? 0.4, pct)}${r('sfx', T('Hiệu ứng âm thanh', 'Sound effects'), 0, 1, 0.05, cs.sfx ?? 0.8, pct)}
   ${r('shake', T('Rung màn hình', 'Screen shake'), 0, 1.5, 0.1, o.shake == null ? 1 : o.shake, (v) => (+v ? pct(+v) : T('Tắt', 'Off')))}
   ${tgl('pnums', o.nums !== 0, T('Số sát thương', 'Damage numbers')).replace('data-a=', 'data-p=')}${tgl('pflash', o.flash !== 0, T('Chớp sáng màn hình', 'Screen flashes'), T('Tắt nếu nhạy cảm với ánh chớp', 'Turn off if sensitive to flashing')).replace('data-a=', 'data-p=')}
@@ -945,6 +972,10 @@ function pauseMenu(ov, info) {
     if (p === 'menu') { if (info.rk && Date.now() - (info.arm || 0) > 4000) { info.arm = Date.now(); a.classList.add('dsq-arm'); a.querySelector('span').textContent = T('Bấm lần nữa: bỏ trận = THUA', 'Tap again: forfeit = LOSS'); return; } info.onMenu(); return; }
     if (p === 'tab') pzTab = a.dataset.v;
     else if (p === 'pgfx') { if (API.setGfx) API.setGfx(a.dataset.v); }
+    else if (p === 'pr3d') { const v = a.dataset.v; if (v !== '2d' && !has3D()) { Hub.toast(T('Máy này chưa hỗ trợ đồ họa 3D (WebGL2)', 'This device has no 3D support (WebGL2)')); return; } setR3d(v); }
+    else if (p.startsWith('pr3_')) { const k = p.slice(4); setRule(k, !r3On(k)); }
+    else if (p === 'pq3') { if (API.setQ3) API.setQ3(a.dataset.v); }
+    else if (p === 'plk3') { o.look3 = a.dataset.v; if (API.setLook3) API.setLook3(a.dataset.v); }
     else if (p === 'pnums') o.nums = o.nums === 0 ? 1 : 0;
     else if (p === 'pflash') o.flash = o.flash === 0 ? 1 : 0;
     else if (p === 'pfps') o.fps = !o.fps;
