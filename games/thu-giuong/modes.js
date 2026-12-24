@@ -112,7 +112,7 @@ export const RULES = [
   { id: 'classic', ic: '🛏', vi: 'Cổ điển', en: 'Classic', d: ['Bảo vệ giường, phá giường địch, đội cuối cùng thắng.', 'Guard your bed, break theirs, last team standing wins.'] },
   { id: 'rush', ic: '⚡', vi: 'Tốc chiến', en: 'Rush', d: ['Máy tạo nhanh ×2.5, mốc thời gian nhanh gấp đôi, khởi đầu có len và cuốc.', 'Generators ×2.5, phases twice as fast, start with wool and a pickaxe.'], cfg: { genRate: 2.5, phaseMul: 2 }, kit: [['wool', 24], ['pick0', 1]], res: [16, 4, 0, 0] },
   { id: 'lucky', ic: '🎁', vi: 'Quà may mắn', en: 'Lucky drops', d: ['Mỗi 25 giây quà ngẫu nhiên rơi xuống máy phát mỗi đội; đảo giữa rơi đồ hiếm.', 'Every 25 s a random gift drops on each team generator; rare loot falls mid.'], lucky: { every: 25, mid: 50 } },
-  { id: 'koth', ic: '👑', vi: 'Chiếm đảo giữa', en: 'King of the isle', d: ['Đứng một mình trên đỉnh đảo giữa để ghi điểm. Đủ 180 điểm là thắng (vẫn có giường).', 'Hold the top of the middle island alone to score. 180 points wins (beds still count).'], koth: { goal: 180, r: 6, gem: 20 } },
+  { id: 'koth', ic: '👑', vi: 'Vua đảo', en: 'King of the isle', d: ['Đứng một mình trên đỉnh đảo giữa để ghi điểm. Đủ 180 điểm là thắng (vẫn có giường).', 'Hold the top of the middle island alone to score. 180 points wins (beds still count).'], koth: { goal: 180, r: 6, gem: 20 } },
 ];
 export const ruleOf = (i) => RULES[i | 0] || RULES[0];
 // đồ may mắn: [id, số lượng, trọng số] theo 3 bậc (thường / hiếm / quý)

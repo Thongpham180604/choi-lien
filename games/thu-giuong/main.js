@@ -246,7 +246,11 @@ class App {
       if (def.c && def.c.fortress) this.buildFortress(1);
     }
     if (def.kind === 'arena') { for (const d of g.map.teams[1].dummies) { const q = g.addPlayer({ name: T('Bù nhìn', 'Dummy'), team: 1, dummy: true, skin: 'golem' }); q.dpos = [d[0], d[1], d[2], Math.PI / 2]; g.spawn(q, true); q.maxHp = 40; q.hp = 40; } }
-    if (def.kind === 'pvp') { const b = this.addBot(1, def.diff, 'rush', T('Đấu sĩ', 'Sparring bot')); b.bot.gatherT = 0; for (const q of [this.humans[0], b]) { for (const [id, n] of [['sw2', 1], ['bow', 1], ['arrow', 16], ['heal', 2], ['wool', 32]]) g.give(q, id, n); q.armor = Math.max(q.armor | 0, 2); } }
+    if (def.kind === 'pvp') { const b = this.addBot(1, def.diff, 'rush', T('Đấu sĩ', 'Sparring bot')); b.bot.gatherT = 0;
+      // [glue] bộ đồ đấu tập: phát lúc vào trận VÀ mỗi lần hồi sinh (trước đây chết một lần là mất cung/tên/thuốc, chỉ còn kiếm gỗ + len)
+      const KIT = [['sw2', 1], ['bow', 1], ['arrow', 16], ['heal', 2]]; const kitUp = (q) => { if (q.inv[0] && q.inv[0].id === 'sw0') q.inv[0] = null; for (const [id, n] of KIT) if (!q.inv.some((s) => s && s.id === id)) g.give(q, id, n); q.armor = Math.max(q.armor | 0, 2); q.sel = Math.max(0, q.inv.findIndex((s) => s && s.id === 'sw2')); };
+      const sp0 = g.spawn; g.spawn = function (q, first) { sp0.call(this, q, first); if (!q.dummy && (q === b || q.human >= 0)) kitUp(q); };
+      for (const q of [this.humans[0], b]) kitUp(q); }
     if (def.kind === 'course') { this.courseT = null; this.courseBest = this.prof.prac[def.course.id] || null; this.turretT = 2; }
     ruleInit(g, def.rule);
     this.matchT = 0; this.endT = null; this.tutStep = 0; this.objDone = false;
@@ -531,7 +535,7 @@ class App {
       h.prompt(k && !this.shops[i].open ? (Hub.isTouch ? '' : '<kbd>' + (i === 1 && !this.input.padUsed ? 'H' : 'E') + '</kbd> ' + (k === 'shop' ? T('Cửa hàng', 'Shop') : T('Nâng cấp đội', 'Team upgrades'))) : '');
       h.update(dt, g, p); if (this.shops[i].open && (this.frameN = (this.frameN || 0) + 1) % 15 === 0) this.shops[i].refresh();
       if (this.shops[i].open && !p.alive) this.closeShop(i);
-      h.scoreboard(this.sbOn || (g.over && this.endT != null) || (i === 0 && !this.input.touchOn && this.input.held('scores')), g, p); // [tggfx] bảng điểm hiện lúc kết trận
+      h.scoreboard(this.sbOn || (g.over && this.endT != null && p.team !== g.winner) || /* [glue] thắng: để trống màn hình cho máy ảnh vòng quanh điệu nhảy */ (i === 0 && !this.input.touchOn && this.input.held('scores')), g, p); // [tggfx] bảng điểm hiện lúc kết trận
       if (((this.mmT = (this.mmT || 0) + dt) > 0.1)) h.minimap(g, p, this);
     });
     if (this.mmT > 0.1) this.mmT = 0;
@@ -658,6 +662,16 @@ class App {
       return { x: ex, y: ey, z: ez, yaw: Math.atan2(-(at[0] - ex), -(at[2] - ez)), pitch: -Math.atan2(h, R), fov: 70, fp: false };
     }
     c.deathAt = null;
+    // [glue] kết trận, mình thắng: máy ảnh lùi ra sau lưng rồi vòng ra trước mặt để thấy điệu nhảy chiến thắng của mình
+    if (g.over && this.endT != null && p.team === g.winner && !this.spec) {
+      if (c.vt == null) { c.vt = 0; c.vy0 = p.yaw; } c.vt += dt; const k = Math.min(1, c.vt / 0.6), e = k * k * (3 - 2 * k);
+      const cx = ix, cy = iy + 1.15, cz = iz, a = c.vy0 + Math.min(Math.PI * 0.85, c.vt * 1.5), R0 = 4.6 * e + 0.01, h = 1.2 * e;
+      let ox = Math.sin(a), oy = h / R0, oz = Math.cos(a); const ol = Math.hypot(ox, oy, oz); ox /= ol; oy /= ol; oz /= ol; const want = Math.hypot(R0, h);
+      const hit = g.world.ray(cx, cy, cz, ox, oy, oz, want + 0.4, (b2) => !BLOCKS[b2].glass && !BLOCKS[b2].cut); const dd = hit ? Math.max(0.6, hit.t - 0.35) : want;
+      const ex2 = cx + ox * dd, ey2 = cy + oy * dd, ez2 = cz + oz * dd;
+      return { x: ex2, y: ey2, z: ez2, yaw: Math.atan2(-(cx - ex2), -(cz - ez2)), pitch: -Math.atan2(ey2 - cy + 0.25, Math.hypot(cx - ex2, cz - ez2)), fov: c.fov * Math.PI / 180, fp: dd < 0.7 };
+    }
+    c.vt = null;
     const eyeT = p.sneak ? 1.3 : 1.58; c.eyeH += (eyeT - c.eyeH) * (1 - Math.exp(-dt * 14));
     // nhún khi tiếp đất: mục tiêu tắt dần, độ nhún bám theo mục tiêu (mềm, không giật)
     c.dipT = (c.dipT || 0) * Math.exp(-dt * 9); c.dip = (c.dip || 0) + ((c.dipT || 0) - (c.dip || 0)) * (1 - Math.exp(-dt * 28));
@@ -921,7 +935,7 @@ class App {
     for (let k = 0; k <= 40; k++) { const a = k / 40 * 6.283; const s = this.project(cen[0] + Math.cos(a) * K.r, cen[1] + 2.05, cen[2] + Math.sin(a) * K.r, R); if (!s) { on = false; continue; } if (on) c.lineTo(s[0], s[1]); else c.moveTo(s[0], s[1]); on = true; }
     c.stroke(); { const s = this.project(cen[0], cen[1] + 7, cen[2], R); if (s) { c.globalAlpha = 0.95; c.font = `${Math.round(22 * tu)}px system-ui,sans-serif`; c.textAlign = 'center'; c.fillText('👑', s[0], s[1]); } }
     const sa = this.safe(), tms = (g.map.order || []).filter((t) => g.teams[t]), w = Math.min(R.w * 0.3, 170 * tu), bh = Math.max(6, 8 * tu), x0 = R.x + (R.x ? 0 : sa.l) + 16 * tu; let y = R.y + (R.y ? 0 : sa.t) + 104 * tu; // dưới đồng hồ, góc trái (không đè thẻ gợi ý giữa trên)
-    c.globalAlpha = 0.9; c.textAlign = 'left'; c.font = `bold ${Math.round(15 * tu)}px system-ui,sans-serif`; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 3; c.fillText('👑 ' + T('Chiếm đảo', 'King of isle') + ' ' + Math.floor(P.h >= 0 ? P.sc[P.h] : Math.max(...P.sc)) + '/' + K.goal + (P.c ? ' · ⚔' : ''), x0, y - 4 * tu); c.shadowBlur = 0;
+    c.globalAlpha = 0.9; c.textAlign = 'left'; c.font = `bold ${Math.round(15 * tu)}px system-ui,sans-serif`; c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 3; c.fillText('👑 ' + T('Vua đảo', 'King of the isle') + ' ' + Math.floor(P.h >= 0 ? P.sc[P.h] : Math.max(...P.sc)) + '/' + K.goal + (P.c ? ' · ⚔' : ''), x0, y - 4 * tu); c.shadowBlur = 0;
     for (const t of tms) { const f = Math.min(1, (P.sc[t] || 0) / K.goal); c.fillStyle = 'rgba(10,14,24,0.72)'; c.fillRect(x0, y, w, bh); c.fillStyle = TEAMS[t].col; c.fillRect(x0, y, w * f, bh); if (t === P.h) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.strokeRect(x0 - 1, y - 1, w + 2, bh + 2); } y += bh + 3 * tu; if (tms.length > 4 && y > R.y + R.h * 0.4) break; }
     c.restore();
   }

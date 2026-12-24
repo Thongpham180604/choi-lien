@@ -268,6 +268,17 @@ html.touch .view.tight .feed { top: calc(calc(146 * var(--u)) + var(--sa-t)); ma
 .mcard[aria-pressed="true"] { border-color: #9cc3ff; box-shadow: 0 0 0 3px rgba(61,139,255,.55), 0 6px 18px rgba(0,0,0,.4); }
 .mcard[aria-pressed="true"] img { transform: scale(1.06); }
 @media (hover: hover) { .mcard:hover img { transform: scale(1.06); } }
+/* [glue] chọn luật chơi: 4 thẻ to, viền màu luật khi chọn */
+.rpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(46%, calc(165 * var(--m))), 1fr)); gap: calc(10 * var(--m)); }
+.rcard { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: calc(8 * var(--m)); align-items: center; text-align: left; min-height: max(64px, calc(84 * var(--m))); padding: calc(10 * var(--m)) calc(12 * var(--m)); border-radius: calc(14 * var(--m)); border: 2px solid var(--line); background: rgba(255,255,255,.06); transition: border-color .15s, background .15s, transform .15s; }
+.rcard i { grid-row: 1; font-style: normal; font-size: max(22px, calc(28 * var(--m))); line-height: 1; }
+.rcard b { grid-row: 1; font-size: max(15px, calc(18 * var(--m))); line-height: 1.15; }
+.rcard small { grid-column: 1 / -1; margin-top: calc(5 * var(--m)); font-size: max(11px, calc(13 * var(--m))); line-height: 1.3; opacity: .72; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.rcard[aria-pressed="true"] { border-color: var(--rc); background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 26%, transparent), rgba(255,255,255,.04)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--rc) 45%, transparent), 0 6px 16px rgba(0,0,0,.35); }
+.rcard[aria-pressed="true"] b { color: var(--rc); }
+@media (hover: hover) { .rcard:hover { transform: translateY(-1px); background: rgba(255,255,255,.1); } }
+.osum .orule { display: block; margin-top: calc(8 * var(--m)); font-weight: 800; font-size: max(16px, calc(19 * var(--m))); color: var(--gold); }
+.osum .orule small { display: block; margin-top: calc(3 * var(--m)); font-weight: 500; font-size: max(12px, calc(14 * var(--m))); color: rgba(255,255,255,.75); }
 /* [arsenal] biểu tượng 3D (mô hình voxel) thu nhỏ mượt; ghim mua nhanh; chỉ số vũ khí */
 .si .ic img, .stabs img, .slot img, .rc img, .cost img { image-rendering: auto; }
 .si .qpin { position: absolute; top: calc(2 * var(--u)); right: calc(2 * var(--u)); width: max(40px, calc(44 * var(--u))); height: max(40px, calc(44 * var(--u))); display: grid; place-items: center; font: 900 calc(24 * var(--u))/1 var(--f); font-style: normal; color: rgba(255,255,255,.36); border-radius: calc(11 * var(--u)); transition: color .12s, background .12s; }
@@ -772,3 +783,5 @@ html.touch .sb { touch-action: pan-y; }
 .fwc { margin-left: auto; padding: 1px 8px; border-radius: 99px; background: rgba(255,170,60,.18); color: #ffc46a; font-size: max(10.5px, calc(11.5 * var(--m))); font-weight: 800; white-space: nowrap; } .fwc.got { background: rgba(79,224,138,.15); color: #7dff9a; }
 .menus.main.w31 > .lob3 { margin-top: auto; margin-bottom: auto; } @container ui (min-height: 700px) { .lob3 { max-height: calc(520 * var(--m)); } .stage { min-height: calc(260 * var(--m)); } }
 .msn h4 { white-space: nowrap; } .msn h4 .fwc { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* [glue] danh hiệu cạnh tên */
+.ttl { display: inline-block; margin-left: .45em; padding: .05em .45em; border-radius: .6em; background: rgba(255,210,74,.16); color: var(--gold); font-size: .72em; font-weight: 700; vertical-align: .12em; white-space: nowrap; }
