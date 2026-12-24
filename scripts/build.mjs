@@ -140,7 +140,7 @@ async function main() {
     const files = (await walk(dir)).filter((f) => !f.endsWith('.test.js'));
     let size = 0;
     for (const f of files) size += (await fs.stat(path.join(dir, f))).size;
-    const budget = meta.premium ? 3 * GAME_BUDGET : GAME_BUDGET; // Siêu phẩm được 3 MB
+    const budget = (meta.budgetMB || (meta.premium ? 3 : 1)) * GAME_BUDGET; // Siêu phẩm được 3 MB; game 3D đặt budgetMB riêng
     if (size > budget) fail(`games/${slug} nặng ${(size / 1024).toFixed(0)} KB, vượt giới hạn ${budget / GAME_BUDGET} MB`);
     // thêm thẻ mô tả cho trang game nếu chưa có
     const ih = path.join(DIST, 'games', slug, 'index.html');
