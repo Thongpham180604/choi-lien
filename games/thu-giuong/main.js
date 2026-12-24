@@ -3,6 +3,7 @@ import { buildAtlas, SKINS, paintSkin, itemIcon } from './atlas.js';
 import * as RD from './render.js'; // [qa] dprFor/resMin/lobbyCam của gfx w38 (có dự phòng nếu render.js chưa có)
 const { Renderer, autoQualityStep } = RD;
 const dprFor = RD.dprFor || ((q, W, H, d) => Math.min(d, [1.25, 2, 3][q == null ? 1 : q])); const resMin = RD.resMin || (() => 0.6);
+const startScale = RD.startScale || (() => 1), devClass = RD.devClass || (() => 'desk'), resStep = RD.resStep || ((a, n, i, j, s) => s); // [w39perf]
 import { Scene, drawPreview } from './draw.js';
 import { Game } from './sim.js';
 import { G } from './world.js';
@@ -44,7 +45,7 @@ class App {
     this.ui = new UI(this.uiRoot, this);
     this.input = new Input(this.touchRoot, this.cv, { onUnlock: () => this.onUnlock(), safe: () => this.safe(), autoJump: () => this.prof.set.autoJump, autoSprint: () => this.prof.set.autoSprint, haptic: () => Hub.vibrate(6), onTap: (i, nx, ny) => this.onTap(i, nx, ny) }); // [tgplay]
     this.applySettings();
-    this.dpr = 1; this.resScale = 1; this.ft = 16; this.slowT = 0;
+    this.dpr = 1; this.ft = 16; this.slowT = 0;
     this.resize(); OR().onChange(() => this.resize()); addEventListener('resize', () => this.resize());
     Hub.on('safearea', () => this.layout());
     Hub.on('pause', () => { if (this.net && this.state === 'match') { this.input.unlock(); this.input.release(); return; } this.paused = true; this.input.unlock(); Audio.music(false); }); // [online] trận online không dừng được
@@ -81,17 +82,23 @@ class App {
   }
   safe() { const s = Hub.safe || { t: 0, r: 0, b: 0, l: 0 }; if (OR().rot) return { t: s.r, r: s.b, b: s.l, l: s.t }; return s; }
   sfx(n, a) { Audio.play(n, null, 0, 0, a); }
-  applySettings() { const s = this.prof.set; this.input.setKeys(s.keys); if (this.ui && this.ui.applyScale && this.input.uiK !== undefined) this.ui.applyScale(); this.input.sens = s.sens; this.input.invertY = s.invertY; this.input.tlay = s.tl && typeof s.tl === 'object' ? s.tl : null; this.input.tbo = s.tbo == null ? 1 : Math.max(0.3, Math.min(1, +s.tbo || 1)); if (this.input.tz) this.input.layoutTouch(); /* [tlay] */ this.autoQ = !(s.quality >= 0); if (!this.autoQ) this.quality = s.quality | 0; else { if (this.qAuto == null) this.qAuto = this.autoStartQ(); this.quality = this.qAuto; } if (this.r && this.r.setQuality) this.r.setQuality(this.quality); this.resize(); }
+  applySettings() { const s = this.prof.set; this.input.setKeys(s.keys); if (this.ui && this.ui.applyScale && this.input.uiK !== undefined) this.ui.applyScale(); this.input.sens = s.sens; this.input.invertY = s.invertY; this.input.tlay = s.tl && typeof s.tl === 'object' ? s.tl : null; this.input.tbo = s.tbo == null ? 1 : Math.max(0.3, Math.min(1, +s.tbo || 1)); if (this.input.tz) this.input.layoutTouch(); /* [tlay] */ this.autoQ = !(s.quality >= 0); const q0 = this.quality; if (!this.autoQ) this.quality = s.quality | 0; else { if (this.qAuto == null) this.qAuto = this.autoStartQ(); this.quality = this.qAuto; } if (this.r && this.r.setQuality) this.r.setQuality(this.quality); if (q0 !== this.quality || this.resScale == null) { this.resScale = null; this.rsA = null; } this.resize(); }
   // [tgB] chất lượng Tự động: máy cảm ứng bắt đầu ở Mượt, máy tính ở Đẹp; adaptRes nâng/hạ theo thời gian khung thực tế
   autoStartQ() { if (this.r && this.r.soft) return 0; const touch = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (Hub && Hub.isTouch); return touch ? 0 : 1; }
-  setAutoQ(q) { if (q === this.quality) return; this.quality = this.qAuto = q; this.r.setQuality(q); this.resizeGL(); }
+  setAutoQ(q, keep) { if (q === this.quality) return; this.quality = this.qAuto = q; this.r.setQuality(q); if (!keep) this.resizeGL(); }
   saveProf() { saveProfile(this.prof); }
   anyShop() { return this.shops.some((s) => s && s.open); }
   // ---------- kích thước ----------
+  // [w39perf] loại máy (điện thoại / máy tính bảng / máy tính) theo màn hình thật, không theo khung chia đôi
+  devCls() { const touch = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || !!(Hub && Hub.isTouch); const sw = (screen && screen.width) || this.W, sh = (screen && screen.height) || this.H; return devClass(sw, sh, touch); }
+  startRes() { return startScale(this.quality, this.W, this.H, devicePixelRatio || 1, this.devCls()); }
+  // tỉ lệ vẽ thực: trong trận = resScale (tự chỉnh); sảnh (nền sau bảng chọn) = mức khởi đầu, không bao giờ cao hơn
+  effScale() { if (this.resScale == null) this.resScale = this.startRes(); return this.state === 'menu' ? Math.min(this.resScale, this.startRes()) : this.resScale; }
   resize() {
-    const o = OR(); o.update && o.update(); const W = o.w, H = o.h; this.W = W; this.H = H;
-    this.dpr = dprFor(this.quality, W, H, devicePixelRatio || 1) * this.resScale; // [w38gfx] trần DPR + ngân sách điểm ảnh theo mức
-    this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr);
+    const o = OR(); o.update && o.update(); const W = o.w, H = o.h; const re = this.W && Math.abs(W * H - this.W * this.H) > 0.25 * this.W * this.H; this.W = W; this.H = H;
+    if (re) { this.resScale = null; this.rsA = null; } // [w39perf] cửa sổ đổi diện tích > 25 % (không phải xoay, thanh công cụ Safari ẩn/hiện) → tính lại mức khởi đầu
+    this.dpr = dprFor(this.quality, W, H, devicePixelRatio || 1, this.devCls()) * this.effScale(); // [w38gfx] trần DPR + ngân sách điểm ảnh theo mức · [w39perf] × mức khởi đầu / tự chỉnh
+    this.cv.width = Math.round(W * this.dpr); this.cv.height = Math.round(H * this.dpr); this.h2used = true;
     const d2 = Math.min(devicePixelRatio || 1, 2); this.d2 = d2; this.hud2.width = Math.round(W * d2); this.hud2.height = Math.round(H * d2);
     this.layout();
   }
@@ -409,10 +416,14 @@ class App {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t));
     let dt = (now - this.last) / 1000; this.last = now; if (dt > 0.25) dt = 0.25; if (dt <= 0) return;
-    // [perf] màn thiết lập / cài đặt / sảnh online che gần hết nền 3D → vẽ nền ~20 khung/giây (đỡ nóng máy, pin), menu chính vẫn mượt
-    const dim = this.state === 'menu' && this.ui.layer.classList.contains('panel');
-    if (dim) { this.dimAcc = (this.dimAcc || 0) + dt; if (this.dimAcc < 0.05) return; dt = Math.min(0.25, this.dimAcc); this.dimAcc = 0; }
+    if (document.hidden) return; // [w39perf] tab/ứng dụng ẩn: không vẽ gì
+    if (this.stSeen !== this.state) { this.stSeen = this.state; if (this.state === 'menu' || this.stWas === 'menu') this.resizeGL(); this.stWas = this.state; } // [w39perf] sảnh ↔ trận: đổi tỉ lệ vẽ
+    // [perf] màn thiết lập / cài đặt / sảnh online che gần hết nền 3D → vẽ nền ~20 khung/giây (đỡ nóng máy, pin)
+    // [w39perf] menu chính: nền sảnh (máy ảnh bay rất chậm) vẽ 30 khung/giây ở độ phân giải khởi đầu → GPU còn một nửa việc, nhìn không khác
+    const dim = (this.state === 'menu' && this.ui.layer.classList.contains('panel')) || (this.paused && !!this.pauseEl), lob = this.state === 'menu' && !dim;
+    if (dim || lob) { this.dimAcc = (this.dimAcc || 0) + dt; if (this.dimAcc < (dim ? 0.05 : 1 / 30 - 0.005)) return; dt = Math.min(0.25, this.dimAcc); this.dimAcc = 0; }
     else { this.ft = this.ft * 0.95 + dt * 1000 * 0.05; this.adaptRes(now, dt); }
+    const fT0 = performance.now();
     if (this.warmT > 0) this.warmT -= Math.min(dt, 1 / 30); // [flow]
     const g = this.game; if (!g) return;
     this.r.time += dt;
@@ -436,6 +447,7 @@ class App {
     this.remesh(g.world);
     this.render(alpha, dt);
     Audio.tickMusic();
+    this.lastJs = performance.now() - fT0; // [w39perf] thời gian JS của khung (để biết nghẽn CPU hay GPU)
   }
   remesh(world) {
     if (!world.dirty.size) return;
@@ -462,27 +474,28 @@ class App {
     ric(step);
   }
   adaptRes(now, dt) {
-    // tự chỉnh độ phân giải theo thời gian khung (so với tần số màn hình), có độ trễ để không nhấp nháy
-    const a = this.frs || (this.frs = { buf: new Float32Array(90), n: 0, best: 1e9, t: 0, lastDown: -1e9, hold: 0 });
-    if (this.state !== 'match' || this.paused || document.hidden) { a.n = 0; a.t = 0; return; }
-    const ms = dt * 1000; a.buf[a.n % 90] = ms; a.n++; a.t += dt;
+    // [w39perf] độ phân giải: resStep (cửa sổ 0,5 s, phản ứng ~1 s, có trần chống dao động); mức đồ hoạ (Tự động): cửa sổ dài 90 khung như cũ
+    const a = this.frs || (this.frs = { buf: new Float32Array(90), n: 0, best: 1e9, t: 0, lastDown: -1e9, hold: 0 }), r = this.rsA || (this.rsA = {});
+    if (this.state !== 'match' || this.paused || document.hidden) { a.n = 0; a.t = 0; r.n = 0; r.t0 = now; return; }
+    if (this.resScale == null) this.resScale = this.startRes();
+    const ms = dt * 1000, q = this.quality | 0, lo = resMin(q);
+    let s = resStep(r, now, ms, this.lastJs || 0, this.resScale, lo, 1);
+    a.buf[a.n % 90] = ms; a.n++; a.t += dt;
     if (ms > 4 && ms < a.best) a.best = ms; else a.best += (16.7 - a.best) * 0.0005; // ước lượng chu kỳ màn hình
-    if (a.n < 90 || a.t < 2) return;
-    const srt = Array.prototype.slice.call(a.buf).sort((x, y) => x - y); const p50 = srt[45], p90 = srt[81];
-    const vs = Math.max(6.9, Math.min(17.5, a.best)); a.n = 0; a.t = 0;
-    let s = this.resScale; const lo = resMin(this.quality | 0); // [w38gfx] mức Đẹp+ không hạ dưới 0,85 (hạ mức hiệu ứng trước)
-    if (p50 > vs * 1.45 && p90 > vs * 1.6 && s > lo) { s -= p50 > vs * 2.2 ? 0.15 : 0.1; a.lastDown = now; a.hold = 0; }
-    else if (p90 < vs * 1.12 && s < 1 && now - a.lastDown > 12000) { if (++a.hold >= 2) { s += 0.05; a.hold = 0; } }
-    s = Math.max(lo, Math.min(1, Math.round(s * 100) / 100));
-    // [tgB] Tự động: đã hạ độ phân giải tới sàn mà vẫn chậm → hạ một mức đồ hoạ (giữ độ nét); lâu dài dư sức ở độ phân giải đủ → thử nâng 1 mức,
-    // nếu sau khi nâng khung bị trễ trong 15 s đầu → trả lại ngay và không thử nâng nữa trong phiên này
-    if (this.autoQ && !this.r.soft) {
-      const q = this.quality | 0, o = autoQualityStep(a, now, p50, p90, vs, q, this.resScale, this.autoStartQ() === 0 ? 1 : 2);
-      if (o.q !== q) { this.setAutoQ(o.q); if (o.s != null) s = o.s; }
+    if ((a.n >= 90 && a.t >= 2) || (a.n >= 24 && a.t >= 3)) { // [w39perf] máy rất chậm: không phải chờ đủ 90 khung (~45 s ở 2 khung/giây)
+      const m = Math.min(90, a.n), srt = Array.prototype.slice.call(a.buf, 0, m).sort((x, y) => x - y); const p50 = srt[m >> 1], p90 = srt[Math.floor(m * 0.9)];
+      const vs = Math.max(15.2, Math.min(17.5, a.best)); a.n = 0; a.t = 0; // mục tiêu 60 khung/giây (màn 120 Hz không bị ép lên 120)
+      // [tgB] Tự động: đã hạ độ phân giải tới sàn mà vẫn chậm → hạ một mức đồ hoạ; lâu dài dư sức → thử nâng 1 mức (giữ NGUYÊN số điểm ảnh đang vẽ),
+      // nếu sau khi nâng khung bị trễ trong 15 s đầu → trả lại ngay và không thử nâng nữa trong phiên này
+      if (this.autoQ && !this.r.soft) {
+        const o = autoQualityStep(a, now, p50, p90, vs, q, s, this.autoStartQ() === 0 ? 1 : 2);
+        if (o.q !== q) { const px = this.cv.width * this.cv.height; this.setAutoQ(o.q, true); const d = dprFor(o.q, this.W, this.H, devicePixelRatio || 1, this.devCls()), cp = this.W * this.H * d * d;
+          s = o.q > q ? Math.max(resMin(o.q), Math.min(1, Math.round(Math.sqrt(px / cp) * 100) / 100)) : o.s != null ? o.s : s; this.rsA = null; }
+      }
     }
-    if (s !== this.resScale) { this.resScale = s; this.resizeGL(); }
+    if (Math.abs(s - this.resScale) > 0.005) { this.resScale = s; this.resizeGL(); }
   }
-  resizeGL() { this.dpr = dprFor(this.quality, this.W, this.H, devicePixelRatio || 1) * this.resScale; const w = Math.round(this.W * this.dpr), h = Math.round(this.H * this.dpr); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } }
+  resizeGL() { this.dpr = dprFor(this.quality, this.W, this.H, devicePixelRatio || 1, this.devCls()) * this.effScale(); const w = Math.round(this.W * this.dpr), h = Math.round(this.H * this.dpr); if (this.cv.width !== w || this.cv.height !== h) { this.cv.width = w; this.cv.height = h; } }
   preStep() {
     // bấm nhanh (chạm) = 1 nhịp tấn công
     for (const p of this.humans) { if (p.tapN > 0) { p.ctl.attack = true; p.tapN--; if (!p.tapN) p.tapRel = 1; } else if (p.tapRel) { p.ctl.attack = this.input.ctl[p.human].attack; p.tapRel = 0; } }
@@ -754,7 +767,7 @@ class App {
     const gl = this.r.gl, g = this.game; const W = this.cv.width, H = this.cv.height; const k = this.dpr;
     this.r.postBegin(W, H); // [tgB] hậu kỳ (chỉ mức Sắc nét nhất, WebGL2)
     gl.viewport(0, 0, W, H); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const c2 = this.ctx2; c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, this.hud2.width, this.hud2.height);
+    const c2 = this.ctx2; c2.setTransform(1, 0, 0, 1, 0, 0); if (this.h2used !== false) c2.clearRect(0, 0, this.hud2.width, this.hud2.height); this.h2used = this.state !== 'menu'; // [w39perf] sảnh: lớp 2D trống → khỏi xoá/ghép lại mỗi khung
     this.scene.flushSkins();
     const views = this.state === 'menu' ? [{ rect: { x: 0, y: 0, w: this.W, h: this.H }, cam: this.camOv || this.attractCam(dt), p: null }] : this.humans.map((p, i) => ({ rect: this.rects[i], cam: this.camFor(i, alpha, dt), p, i }));
     for (const v of views) {
@@ -772,7 +785,7 @@ class App {
     }
     gl.disable(gl.SCISSOR_TEST); this.r.postEnd();
     // [flow] mờ dần từ màu chân trời lúc vừa vào trận/menu (che các đoạn xa còn đang dựng) – tính theo khung, không bị khung đầu dài nuốt mất
-    if (this.fadeA > 0) { const th = THEMES[this.theme] || THEMES[0], h = th.fog || th.sky[1]; const a = this.fadeA * this.fadeA * (3 - 2 * this.fadeA); if (a > 0.01) { c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = 'rgba(' + (h[0] * 255 | 0) + ',' + (h[1] * 255 | 0) + ',' + (h[2] * 255 | 0) + ',' + a.toFixed(3) + ')'; c2.fillRect(0, 0, this.hud2.width, this.hud2.height); }
+    if (this.fadeA > 0) { const th = THEMES[this.theme] || THEMES[0], h = th.fog || th.sky[1]; const a = this.fadeA * this.fadeA * (3 - 2 * this.fadeA); if (a > 0.01) { this.h2used = true; c2.setTransform(1, 0, 0, 1, 0, 0); c2.fillStyle = 'rgba(' + (h[0] * 255 | 0) + ',' + (h[1] * 255 | 0) + ',' + (h[2] * 255 | 0) + ',' + a.toFixed(3) + ')'; c2.fillRect(0, 0, this.hud2.width, this.hud2.height); }
       this.fadeA -= Math.min(dt, 0.07) / 0.4; }
   }
   drawEntities(v, alpha, cam) {
@@ -838,12 +851,12 @@ class App {
     // phần chữ + nền được vẽ sẵn vào canvas nhỏ (đổi khi tên/cỡ/đội đổi) → mỗi khung chỉ 1 drawImage
     // [ui] cỡ chữ theo --u của khung nhìn (to hơn, dễ đọc trên máy lớn/điện thoại)
     const fs = Math.round((17 - Math.min(4.5, d / 7)) * u), /* [w32feel] */ k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
-    let tg = p._tag; if (!tg || tg.key !== key) {
-      const cv = (tg && tg.cv) || document.createElement('canvas'); const g = (tg && tg.g) || cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
+    const tgs = p._tags || (p._tags = new Map()); let tg = tgs.get(fs); if (!tg || tg.key !== key) { // [w39perf] giữ sẵn mỗi cỡ chữ 1 ảnh (đi gần/xa không vẽ lại chữ liên tục)
+      if (!tg && tgs.size > 6) tgs.clear(); const cv = (tg && tg.cv) || document.createElement('canvas'); const g = (tg && tg.g) || cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
       const tw = Math.ceil(g.measureText(p.name).width + fs * 1.7), h = Math.round(fs * 1.5); cv.width = Math.ceil(tw * k); cv.height = Math.ceil(h * k); g.setTransform(k, 0, 0, k, 0, 0);
       const col = TEAMS[p.team].col; g.fillStyle = 'rgba(8,12,22,.62)'; rrect(g, 0, 0, tw, h, h / 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(fs * 0.62, h / 2, fs * 0.25, 0, 6.283); g.fill();
       g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name, tw / 2 + fs * 0.38, h / 2 + 0.5);
-      tg = p._tag = { key, cv, g, w: tw, h };
+      tg = { key, cv, g, w: tw, h }; tgs.set(fs, tg);
     }
     const h = tg.h, y0 = y - h / 2; c.drawImage(tg.cv, x - tg.w / 2, y0, tg.w, h);
     if (!ally || p.hp < p.maxHp) {
