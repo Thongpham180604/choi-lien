@@ -3,12 +3,18 @@ import { SHOP, SHOP_CATS, ITEMS, UPGRADES, TRAPS, TRAP_COST, RES, THEMES, TEAMS,
 import { itemIcon, SKINS, warmIcons } from './atlas.js';
 import { DIFF } from './ai.js';
 import { CAMPAIGN, COURSES, dailyCfg, MODS } from './modes.js';
-import { AURAS, KILLFX, xpNeed, nextUnlock } from './prog.js';
+import { AURAS, KILLFX, xpNeed, nextUnlock, addXp, unlockedAt, rankOf, RANKS, TITLES, BEDFX, DANCES, missionsToday, claimMission, missionText, isOpen, howText, howProg, trackMissions, rpDelta, mvpScore, newlyOpen } from './prog.js';
+import { drawPreview } from './draw.js';
+import * as Audio from './audio.js';
 import { resIcon, ICO, uiK } from './hud.js';
 import { ctlK, setCtlK } from './input.js';
 import { ACTIONS, GROUPS, resolveKeys, assignKey, diffKeys, keyName, DEFAULT_KEYS } from './keys.js'; // [keys]
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const L = (o) => T(o.vi, o.en);
+// [w31] khoá ngày (giờ máy) cho nhiệm vụ ngày; tên người chơi lấy từ cài đặt chung của Hub
+const xpBetween = (l0, x0, l1, x1) => { let s = 0; for (let l = l0; l < l1; l++) s += xpNeed(l); return s - x0 + x1; };
+export const dayKey = () => { try { if (Hub.daily && Hub.daily.key) return String(Hub.daily.key); } catch (e) { /* */ } const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const playerName = () => { try { const n = window.HubCore && window.HubCore.settings().name; if (n) return String(n).slice(0, 16); } catch (e) { /* */ } return T('Chiến binh', 'Warrior'); };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // [lobby] chế độ chơi nhanh quen thuộc của thể loại (số đội × người mỗi đội; máy lấp chỗ trống)
 export const PLAY_MODES = [
@@ -22,14 +28,16 @@ export const modeOf = (q) => PLAY_MODES.find((m) => m.teams === q.teams && m.siz
 
 export class UI {
   constructor(root, app) { this.root = root; this.app = app; this.layer = document.createElement('div'); this.layer.className = 'menus'; root.appendChild(this.layer); this.qs = app.prof.quick || { teams: 2, size: 1, diff: 1, theme: -1 };
-    this.applyScale(); addEventListener('resize', () => this.applyScale()); if (window.TGOrient) window.TGOrient.onChange(() => this.applyScale()); }
+    this.applyScale(); addEventListener('resize', () => this.applyScale()); if (window.TGOrient) window.TGOrient.onChange(() => this.applyScale());
+    // [w31] màn kết thúc riêng cho trận đấu: chặn Hub.gameOver (bài bắc cầu, lỗi… vẫn dùng thẻ của Hub)
+    const hg = Hub.gameOver; if (typeof hg === 'function' && !hg.w31) { const self = this; const f = function (o) { if (self.wantEnd(o)) { try { return self.matchEnd(o); } catch (e) { console.error(e); } } return hg.call(Hub, o); }; f.w31 = true; Hub.gameOver = f; } }
   // [ui] --m cho menu/tạm dừng theo cỡ màn hình × cài đặt "Cỡ giao diện"; báo cho phần cảm ứng
   applyScale() {
     const O = window.TGOrient || { w: innerWidth, h: innerHeight }; const k = uiK(this.app.prof.set);
     const m = Math.max(0.9, Math.min(2, Math.min(O.w / 1100, O.h / 620))) * k; document.documentElement.style.setProperty('--m', m.toFixed(3) + 'px');
     const inp = this.app.input; if (inp && inp.uiK !== k) { inp.uiK = k; inp.layoutTouch(); }
   }
-  clear() { this.keysOff(); this.layer.innerHTML = ''; this.layer.className = 'menus'; this._map = null; }
+  clear() { if (this.app.prof && this.app.state !== 'match') this.snap(); this.keysOff(); this.layer.innerHTML = ''; this.layer.className = 'menus'; this._map = null; }
   click() { this.app.sfx('click'); }
   screen(cls, html) { this.keysOff(); this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
   // [fix] một trình nghe duy nhất cho lớp menu, bảng hành động của màn hình đang mở thay thế bảng cũ
@@ -37,41 +45,93 @@ export class UI {
   bind(box, map) { if (box !== this.layer) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); return; }
     this._map = map; if (this._bound) return; this._bound = true;
     box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !this._map) return; const f = this._map[b.dataset.a]; if (!f) return; this.click(); f(b.dataset.v, b); }); }
-  // ---------- menu chính ----------
+  // ---------- menu chính / sảnh ----------
+  // [w31] sảnh kiểu game PvP khối hàng đầu: thanh hồ sơ (cấp, XP, danh hiệu, hạng) · nhân vật 3D xoay · CHƠI NGAY theo chế độ · nhiệm vụ ngày
   main() {
     this.applyScale();
     const a = this.app, p = a.prof; const need = xpNeed(p.level); const q = this.qs;
     const nu = nextUnlock(p.level); const net = !!(Hub.net && Hub.net.supported); // [online]
-    // [lobby] sảnh kiểu các máy chủ cùng thể loại: chọn chế độ (Đơn/Đôi/3v3v3v3/4v4v4v4/1v1) + bản đồ + độ khó → CHƠI NGAY
     const md = modeOf(q); const th = q.theme >= 0 ? THEMES[q.theme] : null;
-    const box = this.screen('main', `
-      <div class="logo"><div class="lg1">${T('THỦ GIƯỜNG', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
-      <div class="lobby${net ? ' has-net' : ''}">
+    const rk = rankOf(p.rp || 0); const ti = TITLES.find((t) => t.id === p.title) || TITLES[0];
+    const ms = missionsToday(p, dayKey()); const ready = ms.filter((x) => x.s.p >= x.m.n && !x.s.c).length;
+    const nm = esc(playerName());
+    const box = this.screen('main w31', `
+      <header class="tbar">
+        <button class="pchip" data-a="road" aria-label="${T('Đường thưởng cấp độ', 'Level rewards')}"><span class="lvb"><b>${p.level}</b></span><span class="pcl"><b>${nm}</b><small class="ttl">${esc(L(ti))}</small><i class="bar31"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i></span><small class="xpt">${p.xp}/${need} XP</small></button>
+        <button class="rchip" data-a="rank" style="--rc:${rk.r.col}" aria-label="${T('Hạng', 'Rank')}"><span>${rk.r.ic}</span><span class="pcl"><b>${esc(L(rk.r))} ${rk.top && rk.div === 2 ? '' : rk.roman}</b><i class="bar31"><u style="width:${Math.round(rk.k * 100)}%"></u></i></span><small>${rk.rp} RP</small></button>
+        <div class="logo sm"><div class="lg1">${T('THỦ GIƯỜNG', 'BED GUARD')}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
+        <nav class="tbtn"><button class="ib" data-a="prof" aria-label="${T('Hồ sơ & thành tích', 'Profile & achievements')}">🎖️</button><button class="ib" data-a="set" aria-label="${T('Cài đặt', 'Settings')}">⚙️</button><button class="ib" data-a="help" aria-label="${T('Hướng dẫn', 'How to play')}">❔</button>${Hub.inFrame ? `<button class="ib mexit" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}">⏏</button>` : ''}</nav>
+      </header>
+      <div class="lob3${net ? ' has-net' : ''}">
+        <section class="hero">
+          <div class="stage" data-a="locker"><canvas class="tt" width="200" height="260" aria-label="${T('Nhân vật của bạn', 'Your character')}"></canvas><span class="ped"></span></div>
+          <button class="lockb" data-a="locker">👕 <b>${T('Tủ đồ', 'Locker')}</b>${nu ? `<small>${T('Tiếp', 'Next')}: ${esc(L(nu))} · ${T('cấp', 'lv')} ${nu.lvl}</small>` : ''}</button>
+        </section>
         <section class="playp">
           <div class="pmodes" role="radiogroup" aria-label="${T('Chế độ', 'Mode')}">${PLAY_MODES.map((m) => `<button class="pm" data-a="mode" data-v="${m.id}" role="radio" aria-checked="${md === m}"><b>${esc(L(m))}</b><small>${m.teams} ${T('đội', 'teams')} × ${m.size}</small></button>`).join('')}${md ? '' : `<button class="pm" data-a="quick" role="radio" aria-checked="true"><b>${T('Tuỳ chỉnh', 'Custom')}</b><small>${q.teams} ${T('đội', 'teams')} × ${q.size}</small></button>`}</div>
           <div class="prow">
             <div class="pmap${th ? '' : ' rnd'}">${th ? `<img src="maps/${th.id}.webp" alt="" decoding="async">` : '<i>🎲</i>'}<button class="pma" data-a="map" data-v="-1" aria-label="${T('Bản đồ trước', 'Previous map')}">‹</button><span><small>${T('Bản đồ', 'Map')}</small><b>${th ? esc(L(th)) : T('Ngẫu nhiên', 'Random')}</b></span><button class="pma" data-a="map" data-v="1" aria-label="${T('Bản đồ sau', 'Next map')}">›</button></div>
             <div class="pdiff"><small>${T('Máy', 'Bots')}</small>${DIFF.map((d, i) => `<button data-a="diff" data-v="${i}" aria-pressed="${q.diff === i}">${esc(L(d))}</button>`).join('')}</div>
           </div>
-          <div class="pgo"><button class="go play" data-a="play">▶ ${T('CHƠI NGAY', 'PLAY')}</button><button class="sb2 cust" data-a="quick" aria-label="${T('Tuỳ chỉnh trận', 'Custom match')}">⚙<span> ${T('Tuỳ chỉnh', 'Custom')}</span></button></div>
+          <div class="pgo"><button class="go play" data-a="play"><span class="shine"></span>▶ ${T('CHƠI NGAY', 'PLAY')}</button><button class="sb2 cust" data-a="quick" aria-label="${T('Tuỳ chỉnh trận', 'Custom match')}">⚙<span> ${T('Tuỳ chỉnh', 'Custom')}</span></button></div>
         </section>
         <section class="sidep">
-          ${net ? `<button class="mb big net" data-a="online"><span>🌐</span><b>${T('Chơi online', 'Play online')}</b><small>${T('Cùng bạn bè · 2–8 người', 'With friends · 2–8 players')}</small></button>` : ''}
+          ${net ? `<button class="mb net" data-a="online"><span>🌐</span><b>${T('Chơi online', 'Play online')}</b><small>${T('Cùng bạn bè · 2–8 người', 'With friends · 2–8 players')}</small></button>` : ''}
           <div class="side4">
             <button class="mb" data-a="camp"><span>📜</span><b>${T('Chiến dịch', 'Campaign')}</b><small>${Object.values(p.camp).reduce((s, v) => s + v, 0)}/36 ★</small></button>
             <button class="mb" data-a="two"><span>👥</span><b>${T('2 người', '2 players')}</b><small>${T('Chia đôi màn hình', 'Split screen')}</small></button>
             <button class="mb" data-a="prac"><span>🧱</span><b>${T('Luyện tập', 'Practice')}</b><small>${T('Bắc cầu · sân tập', 'Bridging · arena')}</small></button>
             <button class="mb" data-a="daily"><span>📅</span><b>${T('Thử thách', 'Daily')}</b><small>${p.daily[Hub.daily.key] ? '✓ ' + T('Đã xong', 'Done') : '×2 XP'}</small></button>
           </div>
+          <div class="msn${ready ? ' ready' : ''}"><h4>📋 ${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}</h4>${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="mi">${m.ic}</span><span class="mt"><b>${esc(missionText(m, T))}</b><i class="bar31"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? '<span class="mdone">✓</span>' : ok ? `<button class="claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="mp">${s.p}/${m.n}<small>+${m.xp} XP</small></span>`}</div>`; }).join('')}</div>
         </section>
-      </div>
-      <div class="mbot"><div class="lvbar"><b>${T('Cấp', 'Lv')} ${p.level}</b><i><u style="width:${Math.round(p.xp / need * 100)}%"></u></i><small>${p.xp}/${need} XP${nu ? ' · ' + T('Mở khoá tiếp', 'Next unlock') + ': ' + esc(L(nu)) + ' (' + T('cấp', 'lv') + ' ' + nu.lvl + ')' : ''}</small></div>
-      <div class="mfoot"><button class="sb2" data-a="prof">🎖️ <span>${T('Hồ sơ', 'Profile')}</span></button><button class="sb2" data-a="set">⚙️ <span>${T('Cài đặt', 'Settings')}</span></button><button class="sb2" data-a="help">❔ <span>${T('Hướng dẫn', 'How to play')}</span></button>${Hub.inFrame ? `<button class="sb2 mexit" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}">⏏ <span>${T('Thoát', 'Exit')}</span></button>` : ''}</div></div>`);
+      </div>`);
     const re = () => { a.prof.quick = q; this.main(); };
-    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile(), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(), exit: () => { try { Hub.exit(); } catch (e) { /* */ } },
+    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile('stats'), locker: () => this.profile('look'), road: () => this.profile('road'), rank: () => this.profile('rank'), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(), exit: () => { try { Hub.exit(); } catch (e) { /* */ } },
       mode: (v) => { const m = PLAY_MODES.find((x) => x.id === v); if (m) { q.teams = m.teams; q.size = m.size; } re(); },
       map: (v) => { const n = THEMES.length + 1; q.theme = ((q.theme + 1 + (+v) + n) % n) - 1; re(); },
-      diff: (v) => { q.diff = +v; re(); }, play: () => a.startQuick(q) });
+      diff: (v) => { q.diff = +v; re(); }, play: () => a.startQuick(q),
+      claim: (v, b) => this.claim(v, b) });
+    this.turntable(box.querySelector('.tt'));
+    if (!p.seen.tut && !p.stats.matches && !p.camp.c1) this.welcome();
+  }
+  // [w31] nhận thưởng nhiệm vụ: +XP bay lên, có thể lên cấp → báo đồ mới mở
+  claim(id, b) {
+    const a = this.app, p = a.prof; const lv0 = p.level; const xp = claimMission(p, dayKey(), id); if (!xp) return;
+    const ups = addXp(p, xp); a.saveProf(); Audio.play('claim');
+    const r = b && b.getBoundingClientRect(); const fl = document.createElement('div'); fl.className = 'xpfly'; fl.textContent = '+' + xp + ' XP';
+    if (r) { const [x, y] = window.TGOrient ? window.TGOrient.toLocal(r.left + r.width / 2, r.top) : [r.left, r.top]; fl.style.left = x + 'px'; fl.style.top = y + 'px'; }
+    this.root.appendChild(fl); setTimeout(() => fl.remove(), 1200);
+    if (ups) { Audio.play('levelup'); const got = []; for (let lv = lv0 + 1; lv <= p.level; lv++) for (const [, o] of unlockedAt(lv)) got.push(L(o)); Hub.toast('⬆ ' + T('Lên cấp', 'Level up') + ' ' + p.level + (got.length ? ' · 🎁 ' + got.join(', ') : '')); }
+    setTimeout(() => { if (this.layer.classList.contains('main')) this.main(); }, 380);
+  }
+  // [w31] nhân vật xoay tròn: vẽ trước 24 góc (mỗi khung hình một góc, không khựng), sau đó chỉ chép ảnh; kéo để xoay tay
+  turntable(cv, skin, tone) {
+    if (!cv) return; const a = this.app, p = a.prof; skin = skin || p.skin; tone = tone == null ? p.tone : tone;
+    const key = skin + ':' + tone; const N = 24; let F = this._tt && this._tt.key === key ? this._tt.f : null;
+    if (!F) { F = []; this._tt = { key, f: F }; }
+    const W = cv.width, H = cv.height; const ctx = cv.getContext('2d'); let i = 0, drag = null, last = 0;
+    const make = (k) => { if (F[k]) return F[k]; const c = document.createElement('canvas'); c.width = W; c.height = H; drawPreview(c, skin, tone, 1, 0, -0.5 + Math.sin(k / N * Math.PI * 2) * 0.62); F[k] = c; return c; };
+    make(0); ctx.clearRect(0, 0, W, H); ctx.drawImage(F[0], 0, 0);
+    const tick = (now) => {
+      if (!cv.isConnected) return; requestAnimationFrame(tick);
+      if (F.length < N || F.includes(undefined)) { for (let k = 0; k < N; k++) if (!F[k]) { make(k); break; } }
+      if (drag || now - last < 115) return; last = now;
+      i = (i + 1) % N; const f = F[i] || make(i); ctx.clearRect(0, 0, W, H); ctx.drawImage(f, 0, 0);
+    };
+    requestAnimationFrame(tick);
+    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, i, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    cv.addEventListener('pointermove', (e) => { if (!drag) return; const [x] = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY) : [e.clientX]; const [x0] = window.TGOrient ? window.TGOrient.toLocal(drag.x, drag.y) : [drag.x]; const d = x - x0; if (Math.abs(d) > 6) drag.moved = true; i = ((drag.i - Math.round(d / 12)) % N + N) % N; const f = make(i); ctx.clearRect(0, 0, W, H); ctx.drawImage(f, 0, 0); });
+    const up = (e) => { if (drag && drag.moved) { e.stopPropagation(); cv.dataset.drag = '1'; setTimeout(() => { delete cv.dataset.drag; }, 50); } drag = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+    cv.addEventListener('click', (e) => { if (cv.dataset.drag) e.stopPropagation(); }, true);
+  }
+  // [w31] lần đầu vào game: mời học nhanh (nhiệm vụ 1 chiến dịch là bài hướng dẫn có từng bước)
+  welcome() {
+    const a = this.app, p = a.prof; const d = document.createElement('div'); d.className = 'wel';
+    d.innerHTML = `<div class="welc"><div class="welh">👋</div><h2>${T('Chào chiến binh mới!', 'Welcome, new warrior!')}</h2><p>${T('Bảo vệ giường của đội, bắc cầu sang đảo địch và phá giường của chúng. Học nhanh trong 2 phút nhé?', 'Guard your team\'s bed, bridge to enemy islands and break their beds. Want a 2-minute lesson?')}</p><div class="welb"><button class="go" data-a="tut">🎓 ${T('Học chơi (2 phút)', 'Quick lesson (2 min)')}</button><button class="sb2" data-a="skip">${T('Bỏ qua, vào trận luôn', 'Skip, I know how')}</button></div></div>`;
+    this.layer.appendChild(d);
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; e.stopPropagation(); this.click(); p.seen.tut = 1; a.saveProf(); d.remove(); if (b.dataset.a === 'tut') a.startCampaign(0); });
   }
   // ---------- [online] sảnh đội: chọn đội, chủ phòng chỉnh trận ----------
   onlineLobby(net) {
@@ -106,12 +166,85 @@ export class UI {
       seg: (v) => { const [k, val] = v.split(':'); net.setCfg(k, +val); }, start: () => net.start(),
     });
   }
+  // ---------- [w31] màn kết thúc trận: MVP · chỉ số đếm lên · XP chạy thanh (lên cấp) · điểm hạng · nhiệm vụ · đồ mới mở ----------
+  // main.js gọi Hub.gameOver(o) ở cuối results(); UI chặn lại với các trận đấu (không phải bài bắc cầu) để hiện màn riêng.
+  snap() { const p = this.app.prof; this._snap = { level: p.level, xp: p.xp, rp: p.rp || 0, stats: Object.assign({}, p.stats) }; }
+  wantEnd(o) { const a = this.app, d = a.def; return !!(d && a.game && a.humans && a.humans[0] && a.state === 'over' && ['quick', 'two', 'daily', 'camp', 'arena'].includes(d.kind) && o && !o.lower); }
+  // dữ liệu thuần cho màn kết quả (cũng dùng cho online): cập nhật nhiệm vụ, thưởng thắng đầu ngày, RP, MVP – trả về tóm tắt
+  settle(m) {
+    const a = this.app, prof = a.prof, b0 = this._snap || { level: prof.level, xp: prof.xp, rp: prof.rp || 0, stats: Object.assign({}, prof.stats) }; this._snap = null;
+    const day = dayKey(); const p = m.p; const out = { b0, xpMatch: 0, bonus: 0, drp: 0, ms: [], opened: [], mvp: null };
+    const lv0 = b0.level, xp0 = b0.xp; out.xpMatch = xpBetween(lv0, xp0, prof.level, prof.xp);
+    if (m.counts) {
+      out.ms = trackMissions(prof, day, { played: 1, won: m.won ? 1 : 0, kills: p.kills | 0, finals: p.finals | 0, beds: p.beds | 0, placed: p.placed | 0, voids: p.voids | 0, flawless: m.won && !p.deaths ? 1 : 0, hardwin: m.won && (m.diff | 0) >= 2 ? 1 : 0 });
+      if (m.won && prof.fw !== day) { prof.fw = day; out.bonus = 50; addXp(prof, 50); }
+    }
+    if (m.ranked) { out.drp = rpDelta(prof.rp || 0, m.rk); prof.rp = Math.max(0, (prof.rp || 0) + out.drp); }
+    const all = (m.players || []).filter((q) => !q.dummy); out.mvp = all.reduce((b, q) => (!b || mvpScore(q) > mvpScore(b) ? q : b), null);
+    if (out.mvp && out.mvp === p && mvpScore(p) > 0) prof.stats.mvps = (prof.stats.mvps || 0) + 1;
+    out.opened = newlyOpen(b0, prof, Hub.unlocked() || {}); for (let lv = lv0 + 1; lv <= prof.level; lv++) for (const x of unlockedAt(lv)) out.opened.push(x);
+    a.saveProf(); return out;
+  }
+  matchEnd(o) {
+    const a = this.app, g = a.game, d = a.def, p = a.humans[0], prof = a.prof; const two = a.humans.length > 1;
+    const nT = g.teams.filter(Boolean).length, place = g.rank(p.team); const won = !!o.won;
+    const counts = d.kind !== 'arena'; const ranked = d.kind === 'quick' || d.kind === 'daily' || (d.kind === 'two' && d.mode === 'coop');
+    const S = this.settle({ p, won, counts, ranked, diff: d.diff, players: g.players, rk: { won, diff: d.diff, nT, rank: place, kills: p.kills, finals: p.finals, beds: p.beds } });
+    let rec = null; try { if (o.score != null && window.HubCore) rec = window.HubCore.saveScore('thu-giuong', o.mode || 'default', o.score, {}); } catch (e) { /* */ }
+    const xpTotal = S.xpMatch + S.bonus;
+    const tcol = TEAMS[g.winner] ? TEAMS[g.winner].col : '#ffd24a';
+    const rows = g.players.filter((q) => !q.dummy).slice().sort((x, y) => mvpScore(y) - mvpScore(x)).slice(0, 8);
+    if (!rows.includes(p)) rows[rows.length - 1] = p;
+    const tile = (ic, v, k, cls = '') => `<div class="et ${cls}"><i>${ic}</i><b data-n="${v}">0</b><small>${k}</small></div>`;
+    const mvp = S.mvp; const r0 = rankOf(S.b0.rp), r1 = rankOf(prof.rp || 0); const up = r1.t > r0.t || (r1.t === r0.t && r1.div > r0.div);
+    const unl = S.opened.map(([k, o2]) => `<span class="unl"><i>${k === 'skin' ? '👕' : k === 'aura' ? '✨' : k === 'killfx' ? '💥' : k === 'title' ? '🏷️' : o2.ic || '🎁'}</i>${esc(L(o2))}</span>`).join('');
+    const box = this.screen('end31' + (won ? ' won' : ' lost'), `
+      ${won ? '<div class="conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.18}s;--c:${['#ffd24a', '#5ee9ff', '#ff6a8a', '#7dff8a', '#c99bff'][i % 5]};--r:${(i * 53) % 360}deg"></i>`).join('') + '</div>' : ''}
+      <div class="ehead" style="--tc:${tcol}"><small>${esc(d.kind === 'camp' ? T('Nhiệm vụ', 'Mission') + ' ' + (d.ci + 1) : d.kind === 'daily' ? T('Thử thách ngày', 'Daily challenge') : T('Kết quả trận', 'Match result'))}${two ? '' : ' · ' + T('Hạng', 'Place') + ' ' + place + '/' + nT}</small><h1>${esc(o.title || (won ? T('CHIẾN THẮNG!', 'VICTORY!') : T('Thất bại', 'Defeat')))}</h1>${rec && rec.best ? `<span class="erec">⭐ ${T('Kỷ lục mới', 'New best')}: ${o.score}</span>` : ''}</div>
+      <div class="egrid">
+        <section class="emvp">${mvp ? `<span class="mvpt">MVP</span><canvas class="mvpc" width="120" height="150"></canvas><b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}${mvp === p ? ' <em>' + T('(bạn)', '(you)') + '</em>' : ''}</b><small>⚔ ${mvp.kills | 0} · ☠ ${mvp.finals | 0} · 🛏 ${mvp.beds | 0}</small>` : ''}</section>
+        <section class="emid">
+          <div class="etiles">${tile('⚔️', p.kills | 0, T('Hạ gục', 'Kills'))}${tile('☠️', p.finals | 0, T('Hạ gục cuối', 'Final kills'), 'f')}${tile('🛏️', p.beds | 0, T('Giường', 'Beds'), 'bd')}${tile('🧱', p.placed | 0, T('Khối đặt', 'Placed'))}${tile('💀', p.deaths | 0, T('Chết', 'Deaths'), 'dd')}</div>
+          <div class="exp"><span class="lvb"><b>${S.b0.level}</b></span><div><div class="exl"><b>+<span data-n="${xpTotal}">0</span> XP</b><small>${[T('Trận', 'Match') + ' +' + S.xpMatch, S.bonus ? '🌅 ' + T('Thắng đầu ngày', 'First win') + ' +' + S.bonus : '', d.kind === 'daily' ? T('Thử thách ×2', 'Daily ×2') : ''].filter(Boolean).join(' · ')}</small></div><i class="bar31"><u style="width:${Math.round(S.b0.xp / xpNeed(S.b0.level) * 100)}%"></u></i><small class="exn">${S.b0.xp}/${xpNeed(S.b0.level)}</small></div></div>
+          ${ranked ? `<div class="erk${up ? ' up' : ''}" style="--rc:${r1.r.col}"><span>${r1.r.ic}</span><div><b>${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></b><i class="bar31"><u style="width:${Math.round(r1.k * 100)}%"></u></i></div>${up ? `<strong>${T('LÊN HẠNG!', 'RANK UP!')}</strong>` : ''}</div>` : ''}
+          ${S.ms.length ? `<div class="ems">${S.ms.map((m) => `<span>✅ ${esc(missionText(m, T))} <b>+${m.xp} XP</b></span>`).join('')}<small>${T('Vào sảnh để nhận thưởng', 'Claim them in the lobby')}</small></div>` : ''}
+          ${unl ? `<div class="eunl"><b>🎁 ${T('Mở khoá mới', 'New unlocks')}</b>${unl}</div>` : ''}
+        </section>
+        <section class="etab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường', 'Beds')}">🛏</th></tr></thead><tbody>${rows.map((q) => `<tr class="${q === p ? 'me' : ''}${q.team === g.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team] ? TEAMS[q.team].col : '#888'}"></i>${q === mvp ? '⭐ ' : ''}${esc(q.name)}</td><td>${q.kills | 0}</td><td>${q.finals | 0}</td><td>${q.beds | 0}</td></tr>`).join('')}</tbody></table></section>
+      </div>
+      <div class="ebtns">${o.next ? `<button class="go" data-a="next">▶ ${esc(o.nextLabel || T('Tiếp', 'Next'))}</button>` : ''}<button class="${o.next ? 'sb2' : 'go'}" data-a="again">↻ ${esc(o.againLabel || T('Chơi lại', 'Play again'))}</button><button class="sb2" data-a="lobby">🏠 ${T('Sảnh', 'Lobby')}</button>${o.share ? `<button class="sb2" data-a="share" aria-label="${T('Chia sẻ', 'Share')}">📤</button>` : ''}</div>`);
+    Audio.play(won ? 'win' : 'lose'); try { Hub.vibrate && Hub.vibrate(won ? [30, 40, 30] : 20); } catch (e) { /* */ }
+    this.bind(box, { again: () => a.startMatch(d), lobby: () => a.menu(), next: () => { try { o.next(); } catch (e) { console.error(e); } }, share: () => { try { Hub.share(typeof o.share === 'function' ? o.share() : o.share); } catch (e) { /* */ } } });
+    const mc = box.querySelector('.mvpc'); if (mc && mvp) drawPreview(mc, mvp.skin || 'scout', mvp.tone | 0, mvp.team, 0);
+    this.animEnd(box, S, prof, up);
+  }
+  // đếm số lên, thanh XP chạy (qua từng cấp), tiếng tích nhỏ; lên cấp → nảy huy hiệu + tiếng lên cấp
+  animEnd(box, S, prof, up) {
+    const rm = Hub.reducedMotion; const nums = [...box.querySelectorAll('[data-n]')]; const t0 = performance.now() + 350; const DUR = rm ? 1 : 900;
+    const bar = box.querySelector('.exp .bar31 u'), lvb = box.querySelector('.exp .lvb b'), exn = box.querySelector('.exn');
+    let lv = S.b0.level, xp = S.b0.xp, left = S.xpMatch + S.bonus; const xpDur = rm ? 1 : Math.min(2200, 700 + left * 6); let lastTick = 0, done = false;
+    if (bar) bar.style.transition = 'none';
+    const step = (now) => {
+      if (!box.isConnected) return; const k = Math.max(0, Math.min(1, (now - t0) / DUR)); const e = 1 - Math.pow(1 - k, 3);
+      for (const n of nums) n.textContent = Math.round(+n.dataset.n * e);
+      const kx = Math.max(0, Math.min(1, (now - t0 - 300) / xpDur)); const want = Math.round((S.xpMatch + S.bonus) * (1 - Math.pow(1 - kx, 2)));
+      let gave = (S.xpMatch + S.bonus) - left; while (gave < want) { const need = xpNeed(lv); const room = need - xp; const add = Math.min(room, want - gave); xp += add; gave += add; left -= add; if (xp >= need) { xp = 0; lv++; if (lvb) { lvb.textContent = lv; lvb.parentNode.classList.remove('lvpop'); void lvb.offsetWidth; lvb.parentNode.classList.add('lvpop'); } Audio.play('levelup'); } }
+      if (bar) bar.style.width = Math.round(xp / xpNeed(lv) * 100) + '%'; if (exn) exn.textContent = xp + '/' + xpNeed(lv);
+      if (now - lastTick > 70 && kx > 0 && kx < 1) { lastTick = now; Audio.play('xptick', null, 0, 0, Math.round(kx * 20)); }
+      if (k < 1 || kx < 1) requestAnimationFrame(step); else if (!done) { done = true; if (up) { Audio.play('rankup'); } if (S.opened.length) setTimeout(() => Audio.play('unlock'), 250); }
+    };
+    requestAnimationFrame(step);
+  }
+  // [w31] màn kết thúc online (giữ cấu trúc cũ: bảng người chơi + nút chủ phòng) + MVP, XP, nhiệm vụ, hạng
   onlineResults(net, d) {
     const host = net.host, me = d.me; const tw = TEAMS[d.winner];
-    const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${esc(q.name)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
+    const S = d._s || (d._s = this.settle({ p: me, won: d.won, counts: true, ranked: true, diff: 2, players: d.rows, rk: { won: d.won, diff: 2, nT: d.nT, rank: d.rank, kills: me.kills, finals: me.finals, beds: me.beds } }));
+    const r1 = rankOf(this.app.prof.rp || 0); const mvp = S.mvp;
+    const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${q === mvp ? '⭐ ' : ''}${esc(q.name)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
     this.screen('panel ores', `
       <div class="ph"><h2>${d.won ? '🏆 ' + T('CHIẾN THẮNG!', 'VICTORY!') : T('Thua rồi', 'Defeat')}</h2></div>
-      <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp} XP${d.ups ? ' · ⬆ ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
+      <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp + S.bonus} XP${d.ups ? ' · ⬆ ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
+      <div class="ores31">${mvp ? `<span class="omvp">⭐ MVP: <b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}</b></span>` : ''}<span class="orank" style="--rc:${r1.r.col}">${r1.r.ic} ${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></span>${S.bonus ? `<span>🌅 ${T('Thắng đầu ngày', 'First win')} +${S.bonus} XP</span>` : ''}${S.ms.map((m) => `<span>✅ ${esc(missionText(m, T))}</span>`).join('')}${S.opened.map(([, o2]) => `<span class="unl">🎁 ${esc(L(o2))}</span>`).join('')}</div>
       <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường phá', 'Beds')}">🛏</th><th title="${T('Chết', 'Deaths')}">✖</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="obtns">${host ? `<button class="go" data-a="again">▶ ${T('Ván mới', 'New round')}</button>` : `<div class="owait">⏳ ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">🚪 ${T('Rời phòng', 'Leave room')}</button></div>`);
     this.bind(this.layer, { again: () => net.toLobby(), leave: () => this.app.leaveOnline() });
@@ -172,50 +305,104 @@ export class UI {
       <button class="go" data-a="go">▶ ${T('Chiến!', 'Fight!')}</button>`);
     this.bind(box, { back: () => this.main(), go: () => this.app.startDaily(d) });
   }
-  profile(tab = 'look') {
-    const a = this.app, p = a.prof, s = p.stats;
-    const lockTxt = (lv) => '🔒 ' + T('Cấp', 'Lv') + ' ' + lv;
+  // ---------- [w31] hồ sơ: Tủ đồ (7 loại đồ trang trí) · Đường thưởng cấp · Hạng · Thống kê · Thành tích ----------
+  profile(tab = 'look', cat) {
+    const a = this.app, p = a.prof, s = p.stats; this._pcat = cat || this._pcat || 'skin';
     const ach = (Hub.meta.achievements || []); const un = Hub.unlocked() || {};
-    const box = this.screen('panel wide', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>🎖️ ${T('Hồ sơ', 'Profile')} · ${T('Cấp', 'Level')} ${p.level}</h2></div>
-      ${this.seg('tab', [['look', T('Trang phục', 'Looks')], ['stats', T('Thống kê', 'Stats')], ['ach', T('Thành tích', 'Achievements')]], tab)}
-      ${tab === 'look' ? `
-      <div class="lookrow"><canvas class="skprev" width="240" height="300"></canvas><div class="looks">
-        <h3>${T('Nhân vật', 'Character')}</h3><div class="chips">${SKINS.map((k) => `<button class="chip${p.skin === k.id ? ' on' : ''}" data-a="${p.level >= k.lvl ? 'skin' : ''}" data-v="${k.id}" ${p.level >= k.lvl ? '' : 'disabled'}>${esc(L(k))}${p.level >= k.lvl ? '' : '<small>' + lockTxt(k.lvl) + '</small>'}</button>`).join('')}</div>
-        <h3>${T('Màu da', 'Skin tone')}</h3><div class="chips">${[0, 1, 2, 3, 4].map((t) => `<button class="chip tone t${t}${p.tone === t ? ' on' : ''}" data-a="tone" data-v="${t}" aria-label="${t + 1}"></button>`).join('')}</div>
-        <h3>${T('Hào quang vũ khí', 'Weapon aura')}</h3><div class="chips">${AURAS.map((k) => `<button class="chip${p.aura === k.id ? ' on' : ''}" data-a="${p.level >= k.lvl ? 'aura' : ''}" data-v="${k.id}" ${p.level >= k.lvl ? '' : 'disabled'}>${esc(L(k))}${p.level >= k.lvl ? '' : '<small>' + lockTxt(k.lvl) + '</small>'}</button>`).join('')}</div>
-        <h3>${T('Hiệu ứng hạ gục', 'Kill effect')}</h3><div class="chips">${KILLFX.map((k) => `<button class="chip${p.killfx === k.id ? ' on' : ''}" data-a="${p.level >= k.lvl ? 'kfx' : ''}" data-v="${k.id}" ${p.level >= k.lvl ? '' : 'disabled'}>${esc(L(k))}${p.level >= k.lvl ? '' : '<small>' + lockTxt(k.lvl) + '</small>'}</button>`).join('')}</div>
-      </div></div>` : tab === 'stats' ? `
-      <div class="stats">${[[T('Trận', 'Matches'), s.matches], [T('Thắng', 'Wins'), s.wins], [T('Tỉ lệ thắng', 'Win rate'), s.matches ? Math.round(s.wins / s.matches * 100) + '%' : '—'], [T('Hạ gục', 'Kills'), s.kills], [T('Hạ gục cuối', 'Final kills'), s.finals], [T('Giường đã phá', 'Beds broken'), s.beds], [T('Số lần chết', 'Deaths'), s.deaths], [T('K/D', 'K/D'), (s.kills / Math.max(1, s.deaths)).toFixed(2)], [T('Đẩy xuống vực', 'Void knockouts'), s.voids], [T('Khối đã đặt', 'Blocks placed'), s.placed], [T('Khối đã phá', 'Blocks broken'), s.broken], [T('Thời gian chơi', 'Time played'), Math.round(s.time / 60) + ' ' + T('phút', 'min')]].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>` : `
-      <div class="achl">${ach.map((x) => `<div class="ac${un[x.id] ? ' on' : ''}"><span>${x.icon}</span><b>${esc(T(x.name, x.name_en))}</b><small>${esc(T(x.desc, x.desc_en))}</small></div>`).join('')}</div>`}`);
-    this.bind(box, { back: () => { a.saveProf(); this.main(); }, seg: (v) => this.profile(v.split(':')[1]), skin: (v) => { p.skin = v; this.profile(); }, tone: (v) => { p.tone = +v; this.profile(); }, aura: (v) => { p.aura = v; this.profile(); }, kfx: (v) => { p.killfx = v; this.profile(); } });
-    const cv = box.querySelector('.skprev'); if (cv) a.previewSkin(cv);
+    const tabs = [['look', '👕 ' + T('Tủ đồ', 'Locker')], ['road', '🎁 ' + T('Đường thưởng', 'Rewards')], ['rank', '🏅 ' + T('Hạng', 'Rank')], ['stats', '📊 ' + T('Thống kê', 'Stats')], ['ach', '🏆 ' + T('Thành tích', 'Achievements')]];
+    let body = '';
+    if (tab === 'look') body = this.lockerHtml(un);
+    else if (tab === 'road') body = this.roadHtml();
+    else if (tab === 'rank') { const rk = rankOf(p.rp || 0);
+      body = `<div class="rkbox" style="--rc:${rk.r.col}"><div class="rkbig"><span>${rk.r.ic}</span><b>${esc(L(rk.r))} ${rk.roman}</b><i class="bar31"><u style="width:${Math.round(rk.k * 100)}%"></u></i><small>${rk.rp} RP${rk.top && rk.div === 2 ? '' : ' · ' + T('còn', '') + ' ' + (rk.hi - rk.rp) + ' RP ' + T('lên bậc', 'to promote')}</small></div>
+        <div class="rkl">${RANKS.map((r, i) => `<div class="rki${i === rk.t ? ' on' : i < rk.t ? ' past' : ''}" style="--rc:${r.col}"><span>${r.ic}</span><b>${esc(L(r))}</b><small>${r.at}+ RP</small></div>`).join('')}</div>
+        <p class="note">${T('Điểm hạng (RP) nhận sau mỗi trận đấu máy hoặc online: thắng được nhiều, thua bị trừ nhẹ; hạ gục, hạ gục cuối và phá giường được cộng thêm. Máy càng khó, càng nhiều đội, thắng càng được nhiều điểm. Đã lên bậc thì không bị tụt bậc.', 'Rank points (RP) come from every bot or online match: wins give a lot, losses take a little; kills, final kills and beds add more. Harder bots and more teams give more for a win. You never drop out of a tier you reached.')}</p></div>`; }
+    else if (tab === 'stats') body = `<div class="stats">${[[T('Trận', 'Matches'), s.matches], [T('Thắng', 'Wins'), s.wins], [T('Tỉ lệ thắng', 'Win rate'), s.matches ? Math.round(s.wins / s.matches * 100) + '%' : '—'], [T('Hạ gục', 'Kills'), s.kills], [T('Hạ gục cuối', 'Final kills'), s.finals], [T('Giường đã phá', 'Beds broken'), s.beds], [T('Số lần chết', 'Deaths'), s.deaths], [T('K/D', 'K/D'), (s.kills / Math.max(1, s.deaths)).toFixed(2)], [T('Đẩy xuống vực', 'Void knockouts'), s.voids], [T('Khối đã đặt', 'Blocks placed'), s.placed], [T('Khối đã phá', 'Blocks broken'), s.broken], ['MVP', s.mvps || 0], [T('Nhiệm vụ đã nhận', 'Missions claimed'), s.missions || 0], [T('Điểm cao nhất', 'Best score'), s.best], [T('Thời gian chơi', 'Time played'), Math.round(s.time / 60) + ' ' + T('phút', 'min')]].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>`;
+    else body = `<div class="achl">${ach.map((x) => `<div class="ac${un[x.id] ? ' on' : ''}"><span>${x.icon}</span><b>${esc(T(x.name, x.name_en))}</b><small>${esc(T(x.desc, x.desc_en))}</small></div>`).join('')}</div>`;
+    const box = this.screen('panel wide prof31', `
+      <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">‹</button><h2>🎖️ ${esc(playerName())} · ${T('Cấp', 'Level')} ${p.level}</h2></div>
+      <div class="ptabs" role="tablist">${tabs.map(([id, lab]) => `<button role="tab" data-a="tab" data-v="${id}" aria-selected="${id === tab}">${lab}</button>`).join('')}</div>
+      ${body}`);
+    const pick = (k, v) => { p[k] = v; a.saveProf(); Audio.play('tab'); const st = this.layer.scrollTop; const g = box.querySelector('.lgrid'); const gs = g ? g.scrollTop : 0; this.profile('look'); this.layer.scrollTop = st; const g2 = this.layer.querySelector('.lgrid'); if (g2) g2.scrollTop = gs; };
+    this.bind(box, { back: () => { a.saveProf(); this.main(); }, tab: (v) => this.profile(v), lcat: (v) => { this._pcat = v; this.profile('look'); },
+      skin: (v) => pick('skin', v), tone: (v) => pick('tone', +v), aura: (v) => pick('aura', v), kfx: (v) => pick('killfx', v), bedfx: (v) => pick('bedfx', v), dance: (v) => pick('dance', v), title: (v) => pick('title', v),
+      locked: (v, b) => { Audio.play('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (this._pcat === 'skin') { const cv2 = box.querySelector('.tt'); if (cv2) { const c3 = cv2.cloneNode(); cv2.replaceWith(c3); this.turntable(c3, v); box.querySelector('.lkname small').textContent = '👁 ' + T('Xem thử', 'Preview') + ' · ' + L(SKINS.find((k) => k.id === v)); } } } });
+    const cv = box.querySelector('.tt'); if (cv) this.turntable(cv);
+    // ảnh nhỏ từng trang phục: vẽ dần mỗi khung hình một ô (không khựng)
+    const minis = [...box.querySelectorAll('canvas.mini')]; const step = () => { const c = minis.shift(); if (!c || !c.isConnected) return; drawPreview(c, c.dataset.s, p.tone, 1, 0); requestAnimationFrame(step); }; requestAnimationFrame(step);
+    if (tab === 'road') { const on = box.querySelector('.rd.cur'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   }
-  settings(back) {
-    const s = this.app.prof.set;
+  // đồ trang trí: danh sách theo loại, ô khoá hiện điều kiện + thanh tiến độ
+  lockerHtml(un) {
+    const p = this.app.prof; const c = this._pcat;
+    const lv = (o) => o.how || { lvl: o.lvl || 0 };
+    const CATS = [
+      ['skin', T('Nhân vật', 'Outfits'), SKINS, 'skin', (o) => `<canvas class="mini" width="60" height="75" data-s="${o.id}"></canvas>`],
+      ['tone', T('Màu da', 'Skin tone'), [0, 1, 2, 3, 4].map((t) => ({ id: t, vi: '', en: '', how: { lvl: 0 } })), 'tone', (o) => `<span class="sw t${o.id}"></span>`],
+      ['aura', T('Hào quang', 'Auras'), AURAS, 'aura', (o) => `<span class="em au" style="--ac:${Array.isArray(o.col) ? 'rgb(' + o.col.map((v) => v * 255 | 0).join(',') + ')' : o.col === 'rainbow' ? 'conic-gradient(red,orange,yellow,lime,cyan,blue,violet,red)' : 'transparent'}">${o.col ? '' : '∅'}</span>`],
+      ['kfx', T('Hạ gục', 'Kill FX'), KILLFX, 'killfx', (o) => `<span class="em">${{ poof: '💨', confetti: '🎊', firework: '🎆', hearts: '💖', lightning: '⚡', blocks: '🧊' }[o.id] || '✨'}</span>`],
+      ['bedfx', T('Phá giường', 'Bed FX'), BEDFX, 'bedfx', (o) => `<span class="em">${o.ic}</span>`],
+      ['dance', T('Ăn mừng', 'Victory'), DANCES, 'dance', (o) => `<span class="em">${o.ic}</span>`],
+      ['title', T('Danh hiệu', 'Titles'), TITLES, 'title', (o) => `<span class="em ttlc">${esc(L(o))}</span>`],
+    ];
+    const cur = CATS.find((x) => x[0] === c) || CATS[0]; const [cid, , list, key, ico] = cur;
+    const cnt = (x) => x[2].filter((o) => isOpen(p, lv(o), un)).length;
+    const sel = (o) => (key === 'tone' ? p.tone === o.id : p[key] === o.id);
+    const items = list.map((o) => { const open = isOpen(p, lv(o), un); const pr = open ? 1 : howProg(p, lv(o));
+      return `<button class="lit${sel(o) ? ' on' : ''}${open ? '' : ' lock'}${cid === 'title' ? ' wide' : ''}" data-a="${open ? (cid === 'kfx' ? 'kfx' : cid) : 'locked'}" data-v="${o.id}">${ico(o)}${cid === 'title' || cid === 'tone' ? '' : `<b>${esc(L(o))}</b>`}${open ? (sel(o) ? `<small class="eq">✓ ${T('Đang dùng', 'Equipped')}</small>` : '') : `<small>🔒 ${esc(howText(lv(o), T))}</small><i class="bar31"><u style="width:${Math.round(pr * 100)}%"></u></i>`}</button>`; }).join('');
+    const ti = TITLES.find((t) => t.id === p.title) || TITLES[0];
+    return `<div class="lookrow lk31"><div class="lkprev"><div class="stage"><canvas class="tt" width="200" height="260"></canvas><span class="ped"></span></div><div class="lkname"><b>${esc(playerName())}</b><small>${esc(L(ti))}</small></div></div>
+      <div class="looks"><div class="lcats">${CATS.map((x) => `<button data-a="lcat" data-v="${x[0]}" aria-pressed="${x[0] === cid}">${esc(x[1])}<small>${cnt(x)}/${x[2].length}</small></button>`).join('')}</div>
+      <div class="lgrid${cid === 'title' ? ' titles' : ''}">${items}</div>
+      ${cid === 'bedfx' || cid === 'dance' ? `<p class="note">${cid === 'bedfx' ? T('Hiệu ứng hiện khi bạn phá giường địch.', 'Plays when you break an enemy bed.') : T('Màn ăn mừng hiện quanh bạn khi đội bạn thắng.', 'Plays around you when your team wins.')}</p>` : ''}</div></div>`;
+  }
+  // đường thưởng: mỗi cấp một ô, hiện phần thưởng mở ở cấp đó
+  roadHtml() {
+    const p = this.app.prof; const max = Math.max(45, p.level + 5); const cells = [];
+    const extra = (lv) => [].concat(BEDFX.filter((o) => o.how.lvl === lv && !o.how.stat), DANCES.filter((o) => o.how.lvl === lv && !o.how.stat), TITLES.filter((o) => o.how.lvl === lv && lv > 0 && !o.how.stat));
+    for (let lv = 2; lv <= max; lv++) {
+      const got = unlockedAt(lv).map(([k, o]) => [k === 'skin' ? '👕' : k === 'aura' ? '✨' : '💥', L(o)]).concat(extra(lv).map((o) => [o.ic || '🏷️', L(o)]));
+      const st = lv < p.level ? 'past' : lv === p.level ? 'cur' : lv === p.level + 1 ? 'next' : '';
+      cells.push(`<div class="rd ${st}${got.length ? ' gift' : ''}"><em>${lv}</em>${got.length ? got.map(([i, n]) => `<span><i>${i}</i>${esc(n)}</span>`).join('') : `<span class="xp"><i>⭐</i>${T('Cấp', 'Level')} ${lv}</span>`}${lv < p.level || lv === p.level ? '<b class="ck">✓</b>' : ''}</div>`);
+    }
+    const need = xpNeed(p.level);
+    return `<div class="road31"><div class="rdtop"><span class="lvb"><b>${p.level}</b></span><div><b>${T('Cấp', 'Level')} ${p.level} → ${p.level + 1}</b><i class="bar31"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i><small>${p.xp}/${need} XP · ${T('Nhận XP từ trận đấu, nhiệm vụ ngày, chiến dịch và luyện tập', 'Earn XP from matches, daily missions, the campaign and practice')}</small></div></div><div class="rdl">${cells.join('')}</div></div>`;
+  }
+  // [w31] cài đặt chia thẻ: Điều khiển · Hình ảnh · Âm thanh · Giao diện (mỗi thẻ vừa một màn hình điện thoại ngang)
+  settings(back, tab) {
+    const s = this.app.prof.set; tab = tab || this._stab || 'ctl'; this._stab = tab;
     const rng = (k, lab, mn, mx, st, fmt) => `<label class="rg">${lab}<input type="range" min="${mn}" max="${mx}" step="${st}" value="${s[k]}" data-k="${k}"><output>${fmt ? fmt(s[k]) : s[k]}</output></label>`;
     const tg = (k, lab) => `<button class="tgl" data-a="tg" data-v="${k}" role="switch" aria-checked="${!!s[k]}">${lab}<i></i></button>`;
-    const box = this.screen('panel', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>⚙️ ${T('Cài đặt', 'Settings')}</h2></div>
-      <div class="form">
-        <label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
-        ${Hub.isTouch ? `<label class="rg ctlk">${T('Cỡ nút cảm ứng (chung mọi game)', 'Touch button size (all games)')}<input type="range" min="80" max="140" step="5" value="${Math.round(ctlK() * 100)}" data-g="ctlK"><output>${Math.round(ctlK() * 100)}%</output></label>` : ''}
-        ${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
-        ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
-        <label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[-1, T('Tự động', 'Auto')], [0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
-        <label>${T('Góc máy mặc định', 'Default camera')}</label>${this.seg('cam', [[0, T('Thứ nhất', 'First person')], [1, T('Thứ ba', 'Third person')]], s.cam)}
+    const hs = (() => { try { return window.HubCore.settings(); } catch (e) { return { sfx: 1, music: 0.6 }; } })();
+    const vol = (k, lab) => { const v = Math.round((hs[k] == null ? (k === 'sfx' ? 1 : 0.6) : hs[k]) * 100); return `<label class="rg">${lab}<input type="range" min="0" max="100" step="5" value="${v}" data-h="${k}"><output>${v}%</output></label>`; };
+    const tabs = [['ctl', '🎮 ' + T('Điều khiển', 'Controls')], ['gfx', '🖥️ ' + T('Hình ảnh', 'Graphics')], ['snd', '🔊 ' + T('Âm thanh', 'Sound')], ['ui', '📐 ' + T('Giao diện', 'Interface')]];
+    let body = '';
+    if (tab === 'ctl') body = `${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
         ${tg('autoJump', T('Tự nhảy bậc (cảm ứng/tay cầm)', 'Auto-jump (touch/gamepad)'))}
         ${tg('autoSprint', T('Luôn chạy nhanh', 'Always sprint'))}
         ${tg('invertY', T('Đảo trục dọc', 'Invert look Y'))}
-        ${tg('bob', T('Lắc góc nhìn khi đi', 'View bobbing'))}
-        ${tg('shake', T('Rung màn hình', 'Screen shake'))}
-        ${tg('hints', T('Gợi ý trong trận', 'In-game hints'))}
         ${this.app.input && this.app.input.tz && this.app.state === 'match' && this.app.humans.length === 1 ? `<button class="sb2 keysbtn" data-a="tedit">📱 ${T('Bố cục nút cảm ứng (kéo đổi chỗ, đổi cỡ, độ rõ)', 'Touch button layout (move, resize, opacity)')}</button>` : Hub.isTouch ? `<p class="note">📱 ${T('Muốn đổi chỗ / cỡ các nút cảm ứng: vào trận → ⏸ Tạm dừng → Cài đặt → Bố cục nút cảm ứng.', 'To move / resize touch buttons: start a match → ⏸ Pause → Settings → Touch button layout.')}</p>` : ''}
-        <button class="sb2 keysbtn" data-a="keys">⌨️ ${T('Phím điều khiển (đổi phím bàn phím & chuột)', 'Controls (rebind keyboard & mouse)')}</button>
-      </div>`);
-    this.bind(box, { back: () => { this.app.saveProf(); back(); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); }, keys: () => { this.app.saveProf(); this.keysPanel(() => this.settings(back)); }, tedit: () => { this.app.saveProf(); this.touchEdit(() => this.settings(back)); } });
+        <button class="sb2 keysbtn" data-a="keys">⌨️ ${T('Phím điều khiển (đổi phím bàn phím & chuột)', 'Controls (rebind keyboard & mouse)')}</button>`;
+    else if (tab === 'gfx') body = `<label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[-1, T('Tự động', 'Auto')], [0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
+        <p class="note">${T('Tự động: giữ 60 khung hình/giây, máy khoẻ thì tự nâng đồ hoạ. Máy nóng hoặc giật → chọn Mượt.', 'Auto keeps 60 fps and raises detail when your device can. Hot or stuttering device → pick Fast.')}</p>
+        ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
+        <label>${T('Góc máy mặc định', 'Default camera')}</label>${this.seg('cam', [[0, T('Thứ nhất', 'First person')], [1, T('Thứ ba', 'Third person')]], s.cam)}
+        ${tg('bob', T('Lắc góc nhìn khi đi', 'View bobbing'))}
+        ${tg('shake', T('Rung màn hình', 'Screen shake'))}`;
+    else if (tab === 'snd') body = `${vol('sfx', T('Hiệu ứng âm thanh', 'Sound effects'))}${vol('music', T('Nhạc nền', 'Music'))}<p class="note">${T('Âm lượng dùng chung cho mọi game trên trang.', 'Volume is shared by every game on the site.')}</p><button class="sb2 keysbtn" data-a="test">🔔 ${T('Nghe thử', 'Test sound')}</button>`;
+    else body = `<label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
+        ${Hub.isTouch ? `<label class="rg ctlk">${T('Cỡ nút cảm ứng (chung mọi game)', 'Touch button size (all games)')}<input type="range" min="80" max="140" step="5" value="${Math.round(ctlK() * 100)}" data-g="ctlK"><output>${Math.round(ctlK() * 100)}%</output></label>` : ''}
+        ${tg('hints', T('Gợi ý trong trận', 'In-game hints'))}
+        <button class="sb2 keysbtn" data-a="tut">🎓 ${T('Chơi lại bài hướng dẫn', 'Replay the tutorial')}</button>`;
+    const box = this.screen('panel set31', `
+      <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">‹</button><h2>⚙️ ${T('Cài đặt', 'Settings')}</h2></div>
+      <div class="ptabs" role="tablist">${tabs.map(([id, lab]) => `<button role="tab" data-a="stab" data-v="${id}" aria-selected="${id === tab}">${lab}</button>`).join('')}</div>
+      <div class="form">${body}</div>`);
+    this.bind(box, { back: () => { this.app.saveProf(); back(); }, stab: (v) => { Audio.play('tab'); this.settings(back, v); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); }, keys: () => { this.app.saveProf(); this.keysPanel(() => this.settings(back)); }, tedit: () => { this.app.saveProf(); this.touchEdit(() => this.settings(back)); },
+      test: () => { Audio.play('claim'); setTimeout(() => Audio.play('hit', null, 0, 0, true), 350); }, tut: () => { this.app.saveProf(); if (this.app.state === 'match') { try { this.app.closePauseMenu(); } catch (e) { /* */ } } this.app.startCampaign(0); } });
     box.addEventListener('input', (e) => { const g = e.target.closest('[data-g="ctlK"]'); if (g) { setCtlK(+g.value / 100); g.nextElementSibling.textContent = g.value + '%'; this.app.input && this.app.input.layoutTouch && this.app.input.layoutTouch(); return; } });
-    box.addEventListener('input', (e) => { const r = e.target.closest('[data-k]'); if (!r) return; s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.dataset.k === 'sens' ? (+r.value).toFixed(2) : r.value; this.app.applySettings(); });
+    box.addEventListener('input', (e) => { const h = e.target.closest('[data-h]'); if (h) { try { window.HubCore.setSettings({ [h.dataset.h]: +h.value / 100 }); } catch (er) { /* */ } h.nextElementSibling.textContent = h.value + '%'; Audio.applyVol(); return; } const r = e.target.closest('[data-k]'); if (!r) return; s[r.dataset.k] = +r.value; r.nextElementSibling.textContent = r.dataset.k === 'sens' ? (+r.value).toFixed(2) : r.value; this.app.applySettings(); });
+    box.addEventListener('change', (e) => { if (e.target.closest('[data-h="sfx"]')) Audio.play('click'); });
   }
   // ---------- [keys] bảng đổi phím: bấm ô → bấm phím / nút chuột mới; trùng → đổi chỗ với hành động kia; Esc huỷ; Del/⌫ xoá ô ----------
   keysOff() { if (this._kOff) { const f = this._kOff; this._kOff = null; f(); } }
@@ -300,6 +487,14 @@ function statChips(it) {
   const dps = it.dmg / Math.max(it.cd, 0.12);
   return `<span class="stat" title="${T('Sát thương / giây', 'Damage per second')}">⚔${it.dmg}${it.rapid ? '×' : ''} · ${dps.toFixed(1)}/s</span>`;
 }
+// [w31] dòng chỉ số đầy đủ cho thẻ chi tiết: sát thương, nhịp đánh, tầm, đẩy lùi, số lượng
+function statLine(it, e) {
+  if (!it) return ''; const out = [];
+  if (it.kind === 'melee' && it.id !== 'fist') { out.push(`⚔ ${it.dmg}`, `⏱ ${(+it.cd).toFixed(2)}s`, `${T('DPS', 'DPS')} ${(it.dmg / Math.max(it.cd, 0.12)).toFixed(1)}`); if (it.reach) out.push(`↔ ${it.reach}`); if (it.kb) out.push(`💨 ${it.kb}`); }
+  else if (it.kind === 'block') out.push(`×${e && e.n || 1}`, `${T('chồng', 'stack')} ${it.stack || 64}`);
+  else if (it.dmg) out.push(`⚔ ${it.dmg}`); if (it.cd && it.kind !== 'melee') out.push(`⏱ ${(+it.cd).toFixed(1)}s`); if (it.multi) out.push(`×${it.multi} ${T('tên', 'arrows')}`);
+  return out.length ? `<span class="tst">${out.map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
+}
 export class Shop {
   constructor(view, app, hi) {
     this.view = view; this.app = app; this.hi = hi; this.el = null; this.cat = 'quick'; this.kind = 'shop';
@@ -313,7 +508,7 @@ export class Shop {
     prof.qb = q; this.app.saveProf && this.app.saveProf(); this.app.sfx('click'); this.render();
   }
   get open() { return !!this.el; }
-  show(kind) { this.kind = kind; if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.wire(this.el); } this.render(); }
+  show(kind) { this.kind = kind; this.keysOn(); if (!this.el) { this.el = document.createElement('div'); this.el.className = 'shop'; this.view.appendChild(this.el); this.wire(this.el); } this.render(); }
   // [shop2] chạm/nhấp = nhả tay tại chỗ (dịch < 10 px) → mua / đổi mục; kéo = cuộn (chuột kéo được cả hàng mục lẫn danh sách, cảm ứng cuộn gốc có quán tính);
   // lăn chuột trên hàng mục → cuộn ngang; nút ‹ › hai đầu hàng mục; phản hồi nhìn thấy ngay lúc nhấn (lớp .press)
   wire(el) {
@@ -324,6 +519,7 @@ export class Shop {
       const b = e.target.closest('[data-a]'); const sc = scroller(e.target);
       d = { id: e.pointerId, x: e.clientX, y: e.clientY, b, sc, sl: sc ? sc.scrollLeft : 0, st: sc ? sc.scrollTop : 0, moved: false, mouse: e.pointerType !== 'touch' };
       if (b) b.classList.add('press');
+      if (b && (b.dataset.a === 'buy' || b.dataset.a === 'upg') && !e.target.closest('.qpin')) this.holdStart(d, b, e);
       // nút đóng / mũi tên phản hồi ngay lúc nhấn (không cần chờ nhả)
       if (b && (b.dataset.a === 'close' || b.dataset.a === 'tabs')) { e.preventDefault(); this.onClick(e, b); d = null; return; }
       if (d.mouse && sc) { try { el.setPointerCapture(e.pointerId); } catch (err) { /* */ } }
@@ -331,10 +527,11 @@ export class Shop {
     el.addEventListener('pointermove', (e) => {
       if (this.sd) { this.slotMove(e); return; }
       if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
-      if (!d.moved && Math.hypot(dx, dy) > TH) { d.moved = true; if (d.b) d.b.classList.remove('press'); }
+      if (!d.moved && Math.hypot(dx, dy) > TH && !d.held) { d.moved = true; if (d.b) d.b.classList.remove('press'); this.holdStop(); }
       if (d.moved && d.mouse && d.sc) { if (d.sc.classList.contains('sbody')) d.sc.scrollTop = d.st - dy; else { d.sc.scrollLeft = d.sl - dx; d.sc.scrollTop = d.st - dy; } this.tabArrows(); }
     });
     const up = (e) => { if (this.sd && e.pointerId === this.sd.id) { this.slotUp(e); return; } if (!d || e.pointerId !== d.id) return; const q = d; d = null; if (q.b) q.b.classList.remove('press'); try { el.releasePointerCapture(e.pointerId); } catch (err) { /* */ }
+      const held = q.held; this.holdStop(); if (held) { e.preventDefault(); return; }
       if (e.type === 'pointerup' && !q.moved && q.b) { e.preventDefault(); this.onClick(e, q.b); } };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('click', (e) => e.preventDefault());
@@ -345,8 +542,33 @@ export class Shop {
     // [shop3] rê chuột lên món → dòng chi tiết dưới cùng: tên, mô tả đầy đủ, giá hoặc còn thiếu bao nhiêu
     el.addEventListener('pointerover', (e) => { if (e.pointerType === 'touch') return; const b = e.target.closest && e.target.closest('.si'); const h = el.querySelector('.shint'); if (!h) return;
       const tp = b && this.tips && this.tips[b.dataset.v]; if (b === this.hov) return; this.hov = b; if (!h.dataset.def) h.dataset.def = h.innerHTML;
-      h.classList.toggle('tip', !!tp); h.innerHTML = tp ? `<b>${esc(tp[0])}</b> · ${esc(tp[1])}${tp[2] ? ' · ' + tp[2] : ''}` : h.dataset.def; });
+      h.classList.toggle('tip', !!tp); h.innerHTML = tp ? `<b>${esc(tp[0])}</b> · ${esc(tp[1])}${tp[3] ? ' ' + tp[3] : ''}${tp[2] ? ' · ' + tp[2] : ''}` : h.dataset.def; });
   }
+  // [w31] giữ để mua liên tục (khối, tên, đồ ném, thuốc…): sau 0,38 s mua lặp, nhanh dần; đồ không xếp chồng (vũ khí, giáp) → giữ hiện thẻ chi tiết
+  holdStart(d, b, ev) {
+    this.holdStop(); const v = b.dataset.v, a = b.dataset.a; const e = a === 'buy' ? SHOP.find((x) => x.id === v) : null; const it = e && ITEMS[e.id];
+    const rep = !!e && !e.arm && (e.n > 1 || (it && ['block', 'throw', 'arrow', 'potion', 'tnt', 'deploy', 'trap'].includes(it.kind)));
+    const H = this.hold = { n: 0, t: 0 };
+    H.t = setTimeout(() => {
+      if (this.hold !== H) return; d.held = true; try { this.el.setPointerCapture(ev.pointerId); } catch (er) { /* */ }
+      if (!rep) { this.bubble(b); return; }
+      const go = () => { if (this.hold !== H || !this.el) return; const bb = this.el.querySelector(`.si[data-v="${CSS.escape(v)}"]`) || b; const r = this.buyOnce(bb, ++H.n); if (r !== 'ok') { this.holdStop(); return; } H.t = setTimeout(go, Math.max(70, 150 - H.n * 8)); };
+      go();
+    }, 380);
+  }
+  holdStop() { const H = this.hold; if (!H) return; clearTimeout(H.t); this.hold = null; if (this.bub) { this.bub.remove(); this.bub = null; } if (H.n) setTimeout(() => this.render(), 60); }
+  buyOnce(b, n) { let r = 'ok'; const ev = { stopPropagation() {}, n }; const was = this.lastR; this.lastR = null; this.onClick(ev, b); r = this.lastR || 'ok'; this.lastR = was; if (r === 'ok' && n > 1) { b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); } return r; }
+  // thẻ chi tiết nổi (cảm ứng: giữ món vũ khí / giáp)
+  bubble(b) { const tp = this.tips && this.tips[b.dataset.v]; if (!tp) return; const x = document.createElement('div'); x.className = 'sbub'; x.innerHTML = `<b>${esc(tp[0])}</b><p>${esc(tp[1])}</p>${tp[3] || ''}${tp[2] ? '<p>' + tp[2] + '</p>' : ''}`; b.appendChild(x); this.bub = x; Audio.play('tab'); }
+  // [w31] bàn phím: 1–9 mua món thứ n của trang đang xem, ← → đổi mục
+  keysOn() {
+    if (this._kd) return; this._kd = (e) => {
+      if (!this.el || this.app.humans.length !== 1 || e.repeat && !/^(Digit|Numpad)/.test(e.code)) return; const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+      if (m) { const list = this.el.querySelectorAll('.sbody .si'); const b = list[+m[1] - 1]; e.preventDefault(); e.stopImmediatePropagation(); if (b) { b.classList.add('press'); setTimeout(() => b.classList.remove('press'), 90); this.buyOnce(b, e.repeat ? 2 : 1); } return; }
+      if ((e.code === 'ArrowRight' || e.code === 'ArrowLeft') && this.kind === 'shop') { e.preventDefault(); e.stopImmediatePropagation(); const cats = ['quick'].concat(SHOP_CATS.map((c) => c.id)); const i = cats.indexOf(this.cat); this.cat = cats[(i + (e.code === 'ArrowRight' ? 1 : -1) + cats.length) % cats.length]; this.tabFocus = true; Audio.play('tab'); this.render(); }
+    }; addEventListener('keydown', this._kd, true);
+  }
+  keysOff() { if (this._kd) { removeEventListener('keydown', this._kd, true); this._kd = null; } }
   // [inv] thanh vật phẩm trong cửa hàng: chạm = chọn ô, kéo sang ô khác = đổi chỗ (chuột + cảm ứng)
   slotDown(e, ss) { const i = +ss.dataset.v; const [x, y] = window.TGOrient.toLocal(e.clientX, e.clientY); this.sd = { id: e.pointerId, i, x, y, moved: false, to: -1, el: ss }; ss.classList.add('press'); try { this.el.setPointerCapture(e.pointerId); } catch (err) { /* */ } }
   slotMove(e) {
@@ -364,10 +586,10 @@ export class Shop {
   }
   // hiện / ẩn mũi tên cuộn ở hai đầu hàng mục khi còn mục bị khuất
   tabArrows() { const t = this.el && this.el.querySelector('.stabs'); if (!t) return; const w = this.el.querySelector('.stw'); if (!w) return; const v = getComputedStyle(t).flexDirection === 'column'; const a = v ? t.scrollTop : t.scrollLeft, m = v ? t.scrollHeight - t.clientHeight : t.scrollWidth - t.clientWidth; w.classList.toggle('cl', a > 4); w.classList.toggle('cr', a < m - 4); }
-  close() { if (this.el) { this.el.remove(); this.el = null; } }
+  close() { this.holdStop(); this.keysOff(); if (this.el) { this.el.remove(); this.el = null; } }
   // chỉ vẽ lại khi tài nguyên/túi đồ/nâng cấp thay đổi (vẽ lại liên tục làm mất vị trí cuộn và nuốt cú bấm)
   sig() { const g = this.app.game, p = this.app.humans[this.hi]; if (!p) return ''; const Tm = g.teams[p.team] || {}; return [this.kind, this.cat, p.res.join(), p.armor, JSON.stringify(p.tiers), p.inv.map((s) => s ? s.id + ':' + s.n : '-').join(), p.sel, JSON.stringify(Tm.upg || {}), (Tm.traps || []).join(), (this.app.prof && this.app.prof.qb || []).join()].join('|'); }
-  refresh() { if (this.el && !this.sd && this.sig() !== this.lastSig) this.render(); }
+  refresh() { if (this.el && !this.sd && !this.hold && this.sig() !== this.lastSig) this.render(); }
   render() {
     const g = this.app.game, p = this.app.humans[this.hi], atlas = this.app.atlas; if (!this.el || !p) return;
     this.lastSig = this.sig(); const ob = this.el.querySelector('.sbody'), keepTop = ob && ob.dataset.cat === this.kind + this.cat ? ob.scrollTop : 0;
@@ -379,8 +601,8 @@ export class Shop {
       const quick = this.cat === 'quick'; const qids = this.quickIds(); const list = quick ? qids.map((id) => SHOP.find((e) => e.id === id)).filter(Boolean) : SHOP.filter((e) => e.cat === this.cat);
       const cats = [{ id: 'quick', vi: 'Mua nhanh', en: 'Quick buy' }].concat(SHOP_CATS);
       body = `<div class="stw"><button class="sarr l" data-a="tabs" data-v="-1" aria-label="${T('Mục trước', 'Previous')}">‹</button><div class="stabs" role="tablist">${cats.map((c) => `<button role="tab" aria-selected="${c.id === this.cat}" data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}">${c.id === 'quick' ? STAR : `<img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt="">`}<span>${esc(L(c))}</span></button>`).join('')}</div><button class="sarr r" data-a="tabs" data-v="1" aria-label="${T('Mục sau', 'Next')}">›</button></div>
-        <div class="sbody"><div class="sgrid${quick ? ' quick' : ''}">${list.map((e) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê', 'Giáp hắc ngọc'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor', 'Darkstone armor'][e.arm]) : L(it);
-          const done = owned || !c; const poor = !done && c && !g.canAfford(p, c) && !g.cfg.freeShop; tips[e.id] = [name, T(e.d[0], e.d[1]), done ? '' : poor ? need(c) : g.cfg.freeShop ? '' : rc(c)]; return `<button class="si${done ? ' own' : ''}${poor ? ' poor' : ''}${!done && !poor ? ' ok' : ''}" data-a="buy" data-v="${e.id}"><span class="ic"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}${e.arm ? `<em class="tier">${['', 'I', 'II', 'III'][e.arm]}</em>` : ''}</span><b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${done ? '<span class="okb">✓ ' + T('Đã có', 'Owned') + '</span>' : g.cfg.freeShop ? '<span class="okb">' + T('Miễn phí', 'Free') + '</span>' : rc(c)}${statChips(it)}</span><i class="qpin${qids.includes(e.id) ? ' on' : ''}" data-a="pin" data-v="${e.id}" role="button" aria-label="${T('Ghim vào Mua nhanh', 'Pin to Quick buy')}">${qids.includes(e.id) ? '★' : '☆'}</i></button>`; }).join('')}</div>${quick ? `<p class="qhelp">${T('Bấm ☆ trên món bất kỳ để ghim / bỏ ghim khỏi trang Mua nhanh.', 'Tap ☆ on any item to pin / unpin it on Quick buy.')}</p>` : ''}</div>`;
+        <div class="sbody"><div class="sgrid${quick ? ' quick' : ''}">${list.map((e, ix) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê', 'Giáp hắc ngọc'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor', 'Darkstone armor'][e.arm]) : L(it);
+          const done = owned || !c; const poor = !done && c && !g.canAfford(p, c) && !g.cfg.freeShop; tips[e.id] = [name, T(e.d[0], e.d[1]), done ? '' : poor ? need(c) : g.cfg.freeShop ? '' : rc(c), statLine(it, e)]; return `<button class="si${done ? ' own' : ''}${poor ? ' poor' : ''}${!done && !poor ? ' ok' : ''}" data-a="buy" data-v="${e.id}">${!Hub.isTouch && ix < 9 && this.app.humans.length === 1 ? `<kbd class="kn">${ix + 1}</kbd>` : ''}<span class="ic"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}${e.arm ? `<em class="tier">${['', 'I', 'II', 'III'][e.arm]}</em>` : ''}</span><b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${done ? '<span class="okb">✓ ' + T('Đã có', 'Owned') + '</span>' : g.cfg.freeShop ? '<span class="okb">' + T('Miễn phí', 'Free') + '</span>' : rc(c)}${statChips(it)}</span><i class="qpin${qids.includes(e.id) ? ' on' : ''}" data-a="pin" data-v="${e.id}" role="button" aria-label="${T('Ghim vào Mua nhanh', 'Pin to Quick buy')}">${qids.includes(e.id) ? '★' : '☆'}</i></button>`; }).join('')}</div>${quick ? `<p class="qhelp">${T('Bấm ☆ trên món bất kỳ để ghim / bỏ ghim khỏi trang Mua nhanh · giữ món khối / tên / đồ ném để mua liên tục', 'Tap ☆ on any item to pin / unpin it on Quick buy · hold blocks / arrows / throwables to keep buying')}${Hub.isTouch ? T(' · giữ vũ khí để xem chỉ số', ' · hold a weapon to see its stats') : ''}.</p>` : ''}</div>`;
     } else {
       const Tm = g.teams[p.team];
       body = `<div class="sbody"><div class="sgrid upg">${UPGRADES.map((u) => { const lv = Tm.upg[u.id], c = g.upgCost(p.team, u.id); const poor = c != null && p.res[2] < c && !g.cfg.freeShop; tips[u.id] = [L(u), T(u.d[0], u.d[1]), c == null ? '' : poor ? need([0, 0, c, 0]) : rc([0, 0, c, 0])]; return `<button class="si${c == null ? ' own' : ''}${poor ? ' poor' : ''}${c != null && !poor ? ' ok' : ''}" data-a="upg" data-v="${u.id}"><span class="ic"><img src="${u.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, u.ic, p.team)}" alt=""></span><b>${esc(L(u))} ${u.max > 1 ? '<i class="lv">' + '●'.repeat(lv) + '○'.repeat(u.max - lv) + '</i>' : ''}</b><small>${esc(T(u.d[0], u.d[1]))}</small><span class="pr">${c == null ? '<span class="okb">✓ ' + T('Tối đa', 'Maxed') + '</span>' : rc([0, 0, c, 0])}</span></button>`; }).join('')}</div>
@@ -390,7 +612,7 @@ export class Shop {
     this.el.className = 'shop ' + this.kind;
     this.el.innerHTML = `<div class="shead"><h3>${this.kind === 'shop' ? T('Cửa hàng', 'Item shop') : T('Nâng cấp đội', 'Team upgrades')}</h3>${resBar}<button class="sx" data-a="close" aria-label="${T('Đóng', 'Close')}">✕</button></div>${body}
       <div class="sfoot"><div class="shb" aria-label="${T('Thanh vật phẩm – kéo để đổi chỗ', 'Hotbar – drag to rearrange')}">${p.inv.map((q, i) => `<button class="ss${p.sel === i ? ' on' : ''}" data-v="${i}">${q ? `<img src="${itemIcon(atlas, q.id, p.team)}" alt="">${q.n > 1 || (ITEMS[q.id] && ITEMS[q.id].kind === 'block') ? `<b>${q.n}</b>` : ''}` : ''}<em>${i + 1}</em></button>`).join('')}</div><small class="shbh">${T('Kéo ô để sắp xếp', 'Drag to rearrange')}</small></div>
-      <p class="shint">${Hub.isTouch ? '' : (() => { const k = this.app.input && this.app.input.binds && this.app.input.binds.shop; const n = k && k[0] ? keyName(k[0], T) + ' ' + T('hoặc', 'or') + ' ' : ''; return n + T('Esc để đóng · kéo / lăn chuột để cuộn · trận đấu vẫn tiếp diễn!', 'Esc to close · drag or scroll to browse · the match keeps going!'); })()}</p>`;
+      <p class="shint">${Hub.isTouch ? '' : (() => { const k = this.app.input && this.app.input.binds && this.app.input.binds.shop; const n = k && k[0] ? keyName(k[0], T) + ' ' + T('hoặc', 'or') + ' ' : ''; return n + T('Esc để đóng · 1–9 mua nhanh · ← → đổi mục · giữ để mua liên tục · trận đấu vẫn tiếp diễn!', 'Esc to close · 1–9 quick buy · ← → switch tab · hold to keep buying · the match keeps going!'); })()}</p>`;
     const nb = this.el.querySelector('.sbody'); if (nb) { nb.dataset.cat = this.kind + this.cat; if (keepTop) nb.scrollTop = keepTop; }
     const tb = this.el.querySelector('.stabs'); if (tb) { if (this.tabX != null) { tb.scrollLeft = this.tabX; tb.scrollTop = this.tabY || 0; } const on = tb.querySelector('.on'); if (on && this.tabFocus) { this.tabFocus = false; on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } this.tabArrows(); requestAnimationFrame(() => this.tabArrows()); }
   }
@@ -406,10 +628,11 @@ export class Shop {
     // [online] khách: gửi yêu cầu mua cho chủ phòng kiểm tra (kết quả về sau qua app.shopResult); hết tiền thì báo ngay
     if (this.app.net && !this.app.net.host && this.app.state === 'match' && (a === 'buy' || a === 'upg' || a === 'trap')) {
       const e2 = a === 'buy' ? SHOP.find((x) => x.id === v) : null; const c2 = e2 ? g.shopCost(p, e2) : a === 'upg' ? [0, 0, g.upgCost(p.team, v) || 0, 0] : [0, 0, TRAP_COST[(g.teams[p.team].traps || []).length] || 99, 0];
-      if (c2 && !g.canAfford(p, c2) && !g.cfg.freeShop) r = 'poor'; else if (e2 && g.owned(p, e2)) r = 'owned'; else { this.app.net.buy(a, v); b.classList.add('flash'); this.app.sfx('click'); return; }
+      if (c2 && !g.canAfford(p, c2) && !g.cfg.freeShop) r = 'poor'; else if (e2 && g.owned(p, e2)) r = 'owned'; else { this.app.net.buy(a, v); b.classList.add('flash'); this.app.sfx('click'); this.lastR = 'ok'; return; }
     } else
     if (a === 'buy') r = g.buy(p, v); else if (a === 'upg') r = g.buyUpgrade(p, v); else if (a === 'trap') r = g.buyTrap(p, v);
-    if (r === 'ok') { b.classList.add('flash'); this.app.onBought(this.hi, v); setTimeout(() => this.render(), 120); }
+    this.lastR = r;
+    if (r === 'ok') { b.classList.add('flash'); this.app.onBought(this.hi, v); if (!this.hold) setTimeout(() => this.render(), 120); }
     else { this.app.sfx('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); const msg = { poor: T('Không đủ tài nguyên', 'Not enough resources'), full: T('Túi đồ đầy', 'Inventory full'), owned: T('Đã sở hữu', 'Already owned'), max: T('Đã tối đa', 'Maxed out') }[r]; if (msg) this.app.huds[this.hi].popup(msg, 'bad'); }
   }
 }
