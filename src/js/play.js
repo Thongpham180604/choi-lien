@@ -83,10 +83,22 @@
   ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (gameOpen() && e.cancelable !== false) e.preventDefault(); }, { passive: false }); });
   document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1 && e.cancelable && gameOpen()) e.preventDefault(); }, { passive: false });
   window.addEventListener('hashchange', function () { setTimeout(vpSync, 0); setTimeout(vpSync, 600); });
+  // [w40-ios] trước đây ghi lại thẻ viewport ở MỖI sự kiện resize của visualViewport (≈ mỗi khung hình trong lúc Safari đang chạy hiệu ứng
+  // phóng to) → hai bên giành nhau: phóng – kéo về – phóng… = trang "nhảy nhảy giật giật rồi trở lại liên tục". Giờ đợi tỉ lệ đứng yên
+  // (không còn resize 160 ms, không còn ngón tay trên màn hình) rồi mới trả về 100 % đúng MỘT lần. Gốc rễ (chạm đúp phóng to) đã chặn
+  // bằng touch-action trên mọi phần tử (app.css, hub.css) – đây chỉ là lưới an toàn.
+  var unzT = 0, fingers = 0;
+  ['touchstart', 'touchend', 'touchcancel'].forEach(function (ev) { document.addEventListener(ev, function (e) { fingers = e.touches ? e.touches.length : 0; }, { passive: true, capture: true }); });
+  function unzoom() {
+    unzT = 0;
+    if (!gameOpen() || !(visualViewport.scale > 1.01) || !vpm) return;
+    if (fingers) { unzT = setTimeout(unzoom, 160); return; }
+    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    vpOn = false; vpm.setAttribute('content', vpBase + ', maximum-scale=1.0001'); setTimeout(function () { vpLock(gameOpen()); }, 60);
+  }
   if (window.visualViewport) visualViewport.addEventListener('resize', function () {
     if (!gameOpen() || !(visualViewport.scale > 1.01) || !vpm) return;
-    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-    vpOn = false; vpm.setAttribute('content', vpBase + ', maximum-scale=1.0001'); setTimeout(function () { vpLock(true); }, 60);
+    clearTimeout(unzT); unzT = setTimeout(unzoom, 160);
   });
   function newFrame(g, q) {
     setTimeout(vpSync, 0);

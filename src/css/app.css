@@ -45,8 +45,12 @@
   --glow: 0 10px 30px -10px color-mix(in srgb, var(--primary) 80%, transparent);
   color-scheme: dark;
 }
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 20px); }
+/* [w40-ios] iPhone/iPad: bấm nút liên tục bị "phóng to rồi bật lại". Safari (WebKit) tính touch-action hiệu lực theo chuỗi cha nhưng
+   ĐẶT LẠI về auto ở mỗi vùng cuộn (overflow auto/scroll: body overflow-x hidden, thanh điều khiển, bảng, danh sách…) → html/body
+   manipulation không với tới nút bên trong → chạm đúp vẫn phóng to. Đặt cho MỌI phần tử: vẫn cuộn/chụm được, chỉ bỏ chạm đúp phóng to
+   (và độ trễ 300 ms). Quy tắc riêng (none, pan-y…) có độ ưu tiên cao hơn * nên vẫn giữ. */
+* { box-sizing: border-box; touch-action: manipulation; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--top-h) + 20px); }
 body {
   margin: 0; color: var(--text); font-family: var(--font); line-height: 1.5; overflow-x: hidden; min-height: 100vh; display: flex; flex-direction: column;
   background: radial-gradient(1100px 560px at 80% -280px, var(--aur-1), transparent 70%), radial-gradient(800px 480px at 0 -200px, var(--aur-2), transparent 70%), var(--bg); background-repeat: no-repeat; background-color: var(--bg);

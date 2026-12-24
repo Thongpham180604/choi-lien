@@ -275,7 +275,7 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
   .game-page { --cbh: calc(54px + env(safe-area-inset-top)); }
   .ctrlbar { height: var(--cbh); padding-top: env(safe-area-inset-top); padding-left: max(var(--pad-g), env(safe-area-inset-left)); padding-right: max(var(--pad-g), env(safe-area-inset-right)); }
   .game-page .stage {
-    margin: 0 max(var(--pad-g), env(safe-area-inset-right)) 0 max(var(--pad-g), env(safe-area-inset-left)); height: calc(100vh - var(--cbh) - var(--pad-g)); height: calc(100dvh - var(--cbh) - var(--pad-g)); border-radius: var(--r-gs); overflow: hidden;
+    margin: 0 max(var(--pad-g), env(safe-area-inset-right)) 0 max(var(--pad-g), env(safe-area-inset-left)); height: calc(100vh - var(--cbh) - var(--pad-g)); height: calc(100svh - var(--cbh) - var(--pad-g)); border-radius: var(--r-gs); overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--hue, var(--primary)) 22%, var(--line-2));
     box-shadow: var(--shadow-3, var(--shadow-2)), 0 0 120px -50px var(--hue, var(--primary));
   }
@@ -293,13 +293,17 @@ table.scores td:last-child { color: var(--muted); font-size: .82rem; }
   .cb-id { margin-left: 6px; }
   .cb-id h1 { font-size: 1.02rem; }
 }
-.stage { position: relative; height: calc(100dvh - 64px - 56px); min-height: 320px; background: radial-gradient(80% 80% at 50% 40%, color-mix(in srgb, var(--hue, var(--primary)) 8%, var(--bg-2)), var(--bg-2)); }
-@media (max-width: 759px) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100vh - var(--cbh)); height: calc(100dvh - var(--cbh)); } }
+.stage { position: relative; height: calc(100vh - 64px - 56px); height: calc(100svh - 64px - 56px); min-height: 320px; background: radial-gradient(80% 80% at 50% 40%, color-mix(in srgb, var(--hue, var(--primary)) 8%, var(--bg-2)), var(--bg-2)); }
+@media (max-width: 759px) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100vh - var(--cbh)); height: calc(100svh - var(--cbh)); } }
 /* [w25] nút Đua online luôn hiện (điện thoại: chỉ biểu tượng, màu nhấn) */
 .cbtn.cb-race { color: var(--primary); }
+/* [w40-ios] bấm nhanh liên tục lên tên game / thanh điều khiển không bôi chọn chữ (khung chọn + kính lúp iOS làm màn hình giật) */
+.ctrlbar, .stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* [w40-ios] chiều cao khung game dùng svh (không đổi) thay cho dvh: trên iPhone thanh công cụ Safari thu/hiện khi trang trôi hay chạm
+   mép dưới → dvh đổi → khung game đổi cỡ, game dựng lại bố cục = màn hình giật. svh cố định bằng lúc thanh công cụ hiện đủ. */
 /* điện thoại xoay ngang: bỏ thanh điều khiển, khung game chiếm trọn chiều cao; nút gọn ở mép trái */
-@media (max-height: 520px) and (orientation: landscape) { body.in-game .topbar, body.in-game .ctrlbar { display: none; } body.in-game .stage { height: 100vh; height: 100dvh; min-height: 0; } .stage .prem-bar.mini { display: flex; } }
-@media (max-height: 520px) and (orientation: portrait) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100dvh - var(--cbh)); min-height: 240px; } }
+@media (max-height: 520px) and (orientation: landscape) { body.in-game .topbar, body.in-game .ctrlbar { display: none; } body.in-game .stage { height: 100vh; height: 100svh; min-height: 0; } .stage .prem-bar.mini { display: flex; } }
+@media (max-height: 520px) and (orientation: portrait) { body.in-game .topbar { display: none; } body.in-game .stage { height: calc(100vh - var(--cbh)); height: calc(100svh - var(--cbh)); min-height: 240px; } }
 .prem-bar.mini { display: none; }
 /* khung game tránh tai thỏ / thanh home (env() bên trong iframe luôn bằng 0 nên trang ngoài phải chừa) */
 .stage iframe { position: absolute; top: var(--st, 0px); left: env(safe-area-inset-left); width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right)); height: calc(100% - var(--st, 0px) - env(safe-area-inset-bottom)); border: 0; display: block; background: var(--bg); }

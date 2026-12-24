@@ -1114,10 +1114,29 @@
   // cảm giác "bấm không ăn / trễ"). Chỉ giữ cách cũ cho trình duyệt rất cũ không hiểu touch-action.
   var lastTouch = 0, taOK = false;
   try { taOK = !!(root.CSS && CSS.supports && CSS.supports('touch-action', 'manipulation')); } catch (e) { /* */ }
-  if (!taOK) doc.addEventListener('touchend', function (e) {
-    var now = Date.now();
-    if (now - lastTouch < 300 && e.cancelable && !(e.target.closest && e.target.closest('input,select,textarea'))) e.preventDefault();
-    lastTouch = now;
+  // [w40-ios] lưới an toàn: hub.css đặt touch-action: manipulation cho MỌI phần tử (WebKit đặt lại touch-action ở mỗi vùng cuộn nên
+  // html/body thôi chưa đủ). Nếu máy vẫn bị phóng to sau một lần chạm (WebView/Safari cũ bỏ qua touch-action trong iframe), bật cách
+  // dự phòng: chặn mặc định lần chạm thứ hai trong 300 ms (= chạm đúp phóng to) NHƯNG tự phát lại click ngay chỗ chạm → nút vẫn ăn
+  // đủ mọi lần bấm (cách cũ trước w24 làm mất click). Ghi nhớ trên máy để lần sau bật sẵn.
+  var dtFix = !taOK, lastXY = null;
+  try { if (root.localStorage.getItem('hub.dtfix') === '1') dtFix = true; } catch (e) { /* */ }
+  var zoomedNow = function () { try { var w = inFrame ? root.parent : root, vv = w.visualViewport; return !!(vv && vv.scale > 1.01); } catch (e) { return false; } };
+  var noDT = function (t) { return !!(t && t.closest && t.closest('input,select,textarea,[contenteditable],[data-hub-dt]')); };
+  // nghe ở window, pha nổi bọt (chạy SAU mọi trình nghe của game): game đã tự chặn chạm (preventDefault) thì trình duyệt vốn không phát
+  // click/chuột → không phát lại (tránh nút ăn 2 lần)
+  var tsPrevented = false;
+  if (isTouch) root.addEventListener('touchstart', function (e) { tsPrevented = e.defaultPrevented; }, { passive: true });
+  if (isTouch) root.addEventListener('touchend', function (e) {
+    var now = Date.now(), p = e.changedTouches && e.changedTouches[0], t = e.target, quick = now - lastTouch < 300;
+    var near = p && lastXY && Math.abs(p.clientX - lastXY[0]) < 40 && Math.abs(p.clientY - lastXY[1]) < 40;
+    lastTouch = now; lastXY = p ? [p.clientX, p.clientY] : null;
+    if (!dtFix) { if (quick && !zoomedNow()) setTimeout(function () { if (zoomedNow()) { dtFix = true; try { root.localStorage.setItem('hub.dtfix', '1'); } catch (er) { /* */ } } }, 450); return; }
+    if (!quick || !near || !e.cancelable || e.defaultPrevented || tsPrevented || e.touches.length || noDT(t)) return;
+    e.preventDefault(); // không phóng to – nhưng trình duyệt cũng bỏ click của lần chạm này → tự phát lại
+    try {
+      var o = { bubbles: true, cancelable: true, view: root, detail: 1, clientX: p.clientX, clientY: p.clientY, screenX: p.screenX, screenY: p.screenY };
+      t.dispatchEvent(new root.MouseEvent('mousedown', o)); t.dispatchEvent(new root.MouseEvent('mouseup', o)); t.dispatchEvent(new root.MouseEvent('click', o));
+    } catch (er) { /* */ }
   }, { passive: false });
   // [w39] iPad: chụm 2 ngón / chạm đúp trong khung game phóng to cả trang ngoài (giữa trận màn hình to ra) → chặn cử chỉ phóng to
   // ngay trong khung game (pha bắt sớm). Không chặn touchstart (mất click của lần chạm ngón thứ hai).

@@ -32,9 +32,9 @@
     var vm = document.querySelector('meta[name=viewport]'), base = vm ? vm.getAttribute('content') : '', fixT = 0;
     var unzoom = function () {
       if (!vm || !(visualViewport.scale > 1.01)) return; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-      var n = Date.now(); if (n - fixT < 400) return; fixT = n;
       vm.setAttribute('content', base.replace(/,?\s*maximum-scale=[^,]*/, '') + ', maximum-scale=1.0001'); setTimeout(function () { vm.setAttribute('content', base); }, 60);
     };
-    visualViewport.addEventListener('resize', unzoom);
+    // [w40-ios] đợi Safari phóng xong (160 ms không còn resize) rồi trả về đúng một lần – ghi thẻ giữa lúc đang phóng làm trang giật qua lại
+    visualViewport.addEventListener('resize', function () { if (!(visualViewport.scale > 1.01)) return; clearTimeout(fixT); fixT = setTimeout(unzoom, 160); });
   }
 })();

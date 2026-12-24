@@ -80,7 +80,10 @@ test('hub.js: bắt phím ở pha capture, sự kiện tổng hợp có keyCode,
 });
 
 test('hub.js: không còn chặn touchend của lần chạm nhanh thứ hai (làm mất click) khi trình duyệt hiểu touch-action', () => {
-  assert.match(hub, /if \(!taOK\) doc\.addEventListener\('touchend'/);
+  // [w40-ios] chỉ chặn khi chưa có touch-action (dtFix = !taOK) hoặc máy vẫn bị phóng to – và khi chặn thì tự phát lại click (không mất lần bấm)
+  assert.match(hub, /var dtFix = !taOK/);
+  assert.match(hub, /if \(!dtFix\) \{/);
+  assert.match(hub, /e\.preventDefault\(\);[^\n]*\n[\s\S]{0,400}new root\.MouseEvent\('click', o\)/);
   assert.match(readFileSync(new URL('../src/sdk/hub.css', import.meta.url), 'utf8'), /html \{[^}]*touch-action: manipulation/);
 });
 

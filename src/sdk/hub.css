@@ -27,10 +27,13 @@
   --hub-scrim: rgba(5, 5, 12, .66);
   --hub-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 40px 90px -24px rgba(0, 0, 0, .85), 0 0 0 1px rgba(143, 125, 255, .06);
 }
-* { box-sizing: border-box; }
+/* [w40-ios] chạm đúp phóng to trên iPhone/iPad: WebKit đặt lại touch-action hiệu lực về auto ở mỗi vùng cuộn (overflow auto/scroll – thẻ
+   .hub-card, menu, danh sách của game) nên html/body manipulation không đủ → bấm nhanh nút "Chơi" / nút trong menu cuộn được vẫn phóng to
+   cả trang. Đặt cho mọi phần tử (độ ưu tiên 0: touch-action riêng của game như none/pan-y vẫn thắng). */
+* { box-sizing: border-box; touch-action: manipulation; }
 html, body { margin: 0; height: 100%; }
 /* trong khung game: không kéo trôi trang ngoài / kéo-để-tải-lại, không bật menu khi nhấn giữ */
-html { overscroll-behavior-y: none; overscroll-behavior-x: auto; touch-action: manipulation; } /* x: cho phép vuốt 2 ngón (Mac) để quay lại */
+html { overscroll-behavior-y: none; overscroll-behavior-x: auto; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* x: cho phép vuốt 2 ngón (Mac) để quay lại */
 body.hub-body {
   background: var(--bg); color: var(--text); font-family: var(--font);
   overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none;

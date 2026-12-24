@@ -54,7 +54,10 @@
   // đặt mốc giữ chỗ về 0 và luật 2 chỉ chạy sau thời gian ghim
   var keepY = 0, coarseMQ = null;
   window.addEventListener('scroll', function () {
-    var t = Date.now();
+    var t = Date.now(), vv = window.visualViewport;
+    // [w40-ios] đang bị phóng to (Safari: cuộn khi phóng làm đổi scrollY) → không kéo trang về, để play.js trả tỉ lệ về 100 % trước;
+    // kéo về giữa lúc đang phóng = trang giật qua lại
+    if (vv && vv.scale > 1.01) { keepY = scrollY; return; }
     if (currentSlug && (scrollY || scrollX) && t < pinT && t - userT > 700) { keepY = 0; scrollTo(0, 0); return; }
     if (currentSlug && frameEl && t >= pinT && t - userT > 3500 && Math.abs(scrollY - keepY) > 2 && (coarseMQ || (coarseMQ = matchMedia('(pointer: coarse)'))).matches) { scrollTo(0, keepY); return; }
     keepY = scrollY;
