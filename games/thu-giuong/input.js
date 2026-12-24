@@ -100,13 +100,21 @@ export class Input {
       return st;
     });
     this.layoutTouch();
-    const opt = { passive: false };
-    this.root.addEventListener('touchstart', (e) => this.tStart(e), opt);
-    this.root.addEventListener('touchmove', (e) => this.tMove(e), opt);
-    this.root.addEventListener('touchend', (e) => this.tEnd(e), opt);
-    this.root.addEventListener('touchcancel', (e) => this.tEnd(e), opt);
+    // [move] mỗi trận gọi lại buildTouch trên CÙNG một khung chạm: trước đây mỗi lần lại gắn thêm một bộ trình nghe → từ trận thứ 2 một cú chạm nút Ngồi
+    // bật rồi tắt ngay (ngồi "không ăn", vẫn rơi khỏi mép), cú đánh / đặt khối bị đếm đôi. Giờ chỉ gắn một lần.
+    if (!this._tBound) { this._tBound = true; const opt = { passive: false };
+      this.root.addEventListener('touchstart', (e) => this.tStart(e), opt);
+      this.root.addEventListener('touchmove', (e) => this.tMove(e), opt);
+      this.root.addEventListener('touchend', (e) => this.tEnd(e), opt);
+      this.root.addEventListener('touchcancel', (e) => this.tEnd(e), opt); }
     this.touches = new Map();
+    // [move] trận mới: tắt ngồi, nút hiện đúng trạng thái (trước đây trạng thái bật còn sót từ trận trước mà nút trông như tắt)
+    this.sneakToggle = [false, false]; this.tz.forEach((st, i) => this.showSneak(i));
   }
+  // [move] nút Ngồi bật/tắt: tô sáng + nhãn đổi "Đang ngồi" + aria-pressed, và cả khung chạm mang lớp sneak-on (hiện chip trên màn)
+  showSneak(i) { const st = this.tz && this.tz[i]; if (!st) return; const on = !!this.sneakToggle[i], b = st.btn.sneak; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const sm = b.querySelector('small'); if (sm) sm.textContent = on ? window.Hub.t('Đang ngồi', 'Sneaking') : TL.sneak(); st.el.classList.toggle('sneak-on', on); st.el.dataset.sn = '⇩ ' + window.Hub.t('ĐANG NGỒI · không rơi khỏi mép', 'SNEAKING · edge-safe'); }
+  setSneak(i, on) { this.sneakToggle[i] = !!on; this.showSneak(i); }
   // [chat] online: bảng 📢 thêm cột câu trò chuyện nhanh (2 cột × 4) bên trái các lệnh đội
   setChat(list) { if (!this.tz) return; for (const st of this.tz) { const pings = PING_MENU.map((k) => `<div class="pmi" data-k="${k}"><i>${PINGS[k].ic}</i>${window.Hub.t(PINGS[k].vi, PINGS[k].en)}</div>`).join('');
     st.pm.classList.toggle('wq', !!list); st.pm.innerHTML = list ? `<div class="pqc">${list.map((q, i) => `<div class="pmi qc" data-c="${i}">${window.Hub.t(q[0], q[1])}</div>`).join('')}</div><div class="pcol">${pings}</div>` : pings; } }
@@ -153,7 +161,7 @@ export class Input {
       if (st.pm.classList.contains('on') && !(t.target.closest && t.target.closest('.bping'))) { st.pm.classList.remove('on'); st.btn.ping.classList.remove('on'); }
       const b = t.target.closest ? t.target.closest('.tb') : null;
       if (b) { const k = b.className.split(' ')[1]; const map = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bcam: 'cam', bblock: 'block', bping: 'ping' }; const a = map[k];
-        if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; b.classList.toggle('on', this.sneakToggle[zi]); }
+        if (a === 'sneak') { this.sneakToggle[zi] = !this.sneakToggle[zi]; this.showSneak(zi); }
         else if (a === 'shop' || a === 'cam') this.ctl[zi].act.push(a);
         else if (a === 'ping') { const on = !st.pm.classList.contains('on'); st.pm.classList.toggle('on', on); b.classList.toggle('on', on); }
         else { st.hold[a] = t.identifier; st.tap[a] = true; this.fresh = true; if (a === 'attack') this.click(zi); if (a === 'use') this.use(zi); } // [combat] [tgplay] tap: nhấn-nhả trong 1 khung vẫn tính

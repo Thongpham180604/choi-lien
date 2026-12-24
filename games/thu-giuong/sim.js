@@ -6,7 +6,8 @@ import { clamp, lookDir, angDiff, rngOf } from './math.js';
 const IDLE = { mx: 0, mz: 0 };
 const STEP = { x: 0, y: 0, z: 0, hw: 0.3, h: 1.8 };
 const NOFX = new Proxy({}, { get: () => () => {} });
-export const GRAV = 28, JUMP = 8.6, WALK = 4.3, SPRINT = 5.7, SNEAK = 1.35, REACH_B = 4.6;
+export const GRAV = 28, JUMP = 8.6, WALK = 4.3, SPRINT = 5.7, SNEAK = WALK * 0.3, REACH_B = 4.6; // [move] ngồi = 30 % tốc độ đi như thể loại gốc
+export const EDGE = { STEP: 0.6, BACK: 0.05 }; // [move] giữ mép khi ngồi: dò khối đỡ trong 0,6 khối dưới chân, lùi từng 0,05 khối theo X rồi Z rồi cả hai
 // [combat] luật đánh kiểu PvP khối cổ điển: bấm = vung (không thanh nạp), miễn thương 0,5 s mỗi nạn nhân,
 // hất = nửa vận tốc cũ + xung đẩy ra xa người đánh + nhấc nhẹ; đòn chạy / phù phép hất cộng thêm theo hướng nhìn người đánh
 export const COMBAT = {
@@ -44,6 +45,7 @@ function keep(a, f) { let n = 0; for (let i = 0; i < a.length; i++) { const v = 
 const notDead = (v) => !v.dead;
 const MB = { hitX: false, hitY: false, hitZ: false, ground: false }, MB2 = { hitX: false, hitY: false, hitZ: false, ground: false };
 const RO = [0, 0, 0], RD = [0, 0, 0];
+const UNST = [1, 0, -1, 0, 0, 1, 0, -1, 0.7071, 0.7071, -0.7071, 0.7071, 0.7071, -0.7071, -0.7071, -0.7071]; // [move] hướng đẩy ra khi kẹt khối
 function slab(oa, da, a0, a1) {
   if (Math.abs(da) < 1e-9) return oa >= a0 && oa <= a1;
   let ta = (a0 - oa) / da, tb = (a1 - oa) / da; if (ta > tb) { const s = ta; ta = tb; tb = s; }
@@ -285,13 +287,21 @@ export class Game {
     p.vy -= GRAV * dt; if (p.vy < -55) p.vy = -55;
     if (c.jump && p.onGround && !idle && !p.eff.rooted && !p.eff.frozen) { p.vy = JUMP * (p.eff.jump || p.eff.boost ? 1.28 : 1) * (T && T.upg.feather ? 1.06 : 1) * (p.boots === 1 ? 1.07 : 1); p.onGround = false; if (p.sprint) { p.vx += fx * 1.2; p.vz += fz * 1.2; } }
     let dx = p.vx * dt, dz = p.vz * dt; const dy = p.vy * dt;
-    // ngồi xổm: không bước khỏi mép
-    if ((p.sneak || c.edge) && p.onGround && !p.grapple) {
-      if (!w.supported(p.x + dx, p.y, p.z, p.hw)) { dx = 0; p.vx = 0; }
-      if (!w.supported(p.x + dx, p.y, p.z + dz, p.hw)) { dz = 0; p.vz = 0; }
+    // [move] ngồi xổm: không bước khỏi mép – thuật toán "lùi khỏi mép" của thể loại gốc: hộp chân phải còn chạm một khối đỡ (trong 0,6 khối dưới chân,
+    // nên bước xuống giường / bẫy thấp được, xuống hẳn 1 khối thì không). Cắt từng trục riêng (X, rồi Z, rồi chéo) theo bước 0,05 → nghiêng ra ngoài
+    // mép tới ~0,3 khối, lùi bắc cầu được, đi chéo / đi ngang vẫn trượt dọc mép. Đang bay lên (nhảy, bị hất) thì không giữ – bị hất vẫn văng khỏi mép được.
+    if ((p.sneak || c.edge) && !p.grapple && !(p.dashT > 0) && dy <= 0 && (dx || dz) && this.aboveGround(p)) {
+      const dx0 = dx, dz0 = dz, E = EDGE.BACK, x = p.x, z = p.z;
+      while (dx !== 0 && !this.edgeSup(p, x + dx, z)) dx = Math.abs(dx) <= E ? 0 : dx - Math.sign(dx) * E;
+      while (dz !== 0 && !this.edgeSup(p, x, z + dz)) dz = Math.abs(dz) <= E ? 0 : dz - Math.sign(dz) * E;
+      while (dx !== 0 && dz !== 0 && !this.edgeSup(p, x + dx, z + dz)) { dx = Math.abs(dx) <= E ? 0 : dx - Math.sign(dx) * E; dz = Math.abs(dz) <= E ? 0 : dz - Math.sign(dz) * E; }
+      if (dx !== dx0) p.vx = dx / dt; if (dz !== dz0) p.vz = dz / dt;
     }
+    // [move] kẹt trong khối (ảnh chụp mạng / khối người khác vừa đặt trùng chỗ mình dự đoán…): đẩy ra chỗ trống gần nhất (lên trên ≤ 1 khối, hoặc
+    // ngang ≤ 0,8 khối); không có chỗ thì cho đi xuyên ra như thể loại gốc (va chạm bỏ qua khối đang chồng lên), không rơi xuyên xuống
+    const ghost = w.boxHits(p.x, p.y, p.z, p.hw, p.h) && !this.unstick(p);
     const wasGround = p.onGround; const y0 = p.y, x0 = p.x, z0 = p.z;
-    const r = w.moveBox(p, dx, dy, dz, MB);
+    const r = ghost ? this.ghostMove(p, dx, dz) : w.moveBox(p, dx, dy, dz, MB);
     // bước lên bậc thấp (giường, bẫy gai…) ≤ 0,6 khối mà không cần nhảy
     if ((r.hitX || r.hitZ) && wasGround && !p.grapple && (dx || dz)) {
       const S = STEP; S.x = x0; S.y = y0 + 0.6; S.z = z0; S.hw = p.hw; S.h = p.h;
@@ -318,6 +328,18 @@ export class Game {
     if (p.y < this.voidY && !idle) this.kill(p, p.lastHit && this.time - p.lastHitT < 12 ? p.lastHit : null, 'void');
     if (p.y > 80) p.vy = Math.min(p.vy, 0);
   }
+  unstick(p) {
+    const w = this.world, hw = p.hw, h = p.h, x = p.x, y = p.y, z = p.z;
+    const up = (k0, k1) => { for (let k = k0; k <= k1; k++) { const ny = y + k * 0.05; if (!w.boxHits(x, ny, z, hw, h)) { p.y = ny; p.vy = Math.max(0, p.vy); return true; } } return false; };
+    if (up(1, 12)) return true; // chân lấn vào khối (≤ 0,6): bước lên
+    for (let k = 1; k <= 16; k++) { const d = k * 0.05; for (let a = 0; a < 8; a++) { const nx = x + UNST[a * 2] * d, nz = z + UNST[a * 2 + 1] * d; if (!w.boxHits(nx, y, nz, hw, h)) { p.x = nx; p.z = nz; return true; } } }
+    return up(13, 21);
+  }
+  ghostMove(p, dx, dz) { p.x += dx; p.z += dz; p.vy = 0; MB.hitX = MB.hitZ = false; MB.hitY = true; MB.ground = true; return MB; }
+  // [move] có khối đặc chạm hộp chân dời tới (x, z), hạ xuống EDGE.STEP (khối đỡ khi ngồi)
+  edgeSup(p, x, z) { return this.world.boxHits(x, p.y - EDGE.STEP, z, p.hw, EDGE.STEP - 1e-4); }
+  // [move] đang "trên mặt đất" theo nghĩa giữ mép: chạm đất, hoặc vừa hụt chân chưa tới 0,6 khối mà dưới chân vẫn có khối
+  aboveGround(p) { return p.onGround || (p.fallFrom != null && p.fallFrom - p.y < EDGE.STEP && p.vy <= 0 && this.edgeSup(p, p.x, p.z)); }
   // trả về mảng dùng lại của từng người chơi (đọc ngay, không giữ lại) – tránh rác bộ nhớ trong vòng lặp nóng
   eye(p) { const e = p._eye || (p._eye = [0, 0, 0]); e[0] = p.x; e[1] = p.y + (p.sneak ? 1.38 : 1.58); e[2] = p.z; return e; }
   look(p) { const d = p._look || (p._look = [0, 0, 0]); const cp = Math.cos(p.pitch); d[0] = -Math.sin(p.yaw) * cp; d[1] = Math.sin(p.pitch); d[2] = -Math.cos(p.yaw) * cp; return d; }
