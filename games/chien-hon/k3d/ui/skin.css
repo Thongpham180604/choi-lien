@@ -373,3 +373,7 @@ html body .vk-l li.on { background: var(--acc); }
 .h3[data-kind="lab"] .h3s, .h3[data-kind="tut"] .h3s, .h3[data-kind="squad"] .h3s, .h3[data-kind="surv"] .h3s { width: min(38%, 380px); }
 @container vp (max-height: 520px) { .h3[data-kind="lab"] .h3s, .h3[data-kind="tut"] .h3s { width: 27%; } .h3[data-kind="squad"] .h3s, .h3[data-kind="surv"] .h3s { width: 40%; } }
 .h3t.sk::before { padding: 2px; opacity: .9; }
+html.phl .scr.home .mode:not(.hero) b { font-size: 15.5px; }
+html.phl .scr.home .mnext b, .mnext b { font-family: var(--disp); letter-spacing: .03em; }
+.mnext .btn, .mnext > button { font-family: var(--disp); letter-spacing: .04em; }
+html.phl .scr.home .mode.hero small { -webkit-line-clamp: 2; }
