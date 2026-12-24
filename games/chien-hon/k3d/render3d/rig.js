@@ -19,12 +19,12 @@ const _m = new T.Matrix4(), _q = new T.Quaternion(), _b4q = new T.Quaternion(), 
 const basis = (up, fwd, out) => { _y.copy(up).normalize(); _x.copy(fwd).addScaledVector(_y, -_y.dot(fwd)); if (_x.lengthSq() < 1e-6) { _x.set(1, 0, 0).addScaledVector(_y, -_y.x); if (_x.lengthSq() < 1e-6) _x.set(0, 0, 1); } _x.normalize(); _z.crossVectors(_x, _y); _m.makeBasis(_x, _y, _z); return out.setFromRotationMatrix(_m); };
 
 const shapes = new Map();
-export function shapeOf(cls, side, cap) { const k = cls + side + (cap ? 'c' : ''); let s = shapes.get(k); if (!s) shapes.set(k, s = buildBody(cls, side, { cap })); return s; }
+export function shapeOf(cls, side, cap, lod = 0) { const k = cls + side + (cap ? 'c' : '') + (lod ? 'L' : ''); let s = shapes.get(k); if (!s) shapes.set(k, s = buildBody(cls, side, { cap, lod })); return s; }
 
 export class Rig {
   // o.vis: Map trạng thái hình của bản 2D (dùng chung để giật người khi trúng đòn, chân dung HUD…) · o.weapon(w, side) → Object3D của arm (không có → kiếm/thương/búa của bộ kit)
   constructor(stage, f, cls, side, o = {}) {
-    this.stage = stage; this.f = f; this.cls = cls; this.side = side; this.o = o; this.cap = !!o.cap; const S = this.S = shapeOf(cls, side, this.cap), W = this.W = this.mkW(f.w); this.K = S.K; this.visM = o.vis || new Map(); this.v = visOf(this.visM, f); this.att = [];
+    this.stage = stage; this.f = f; this.cls = cls; this.side = side; this.o = o; this.cap = !!o.cap; this.lod = o.lod ?? (stage.qid === 'thap' ? 1 : 0); const S = this.S = shapeOf(cls, side, this.cap, this.lod), W = this.W = this.mkW(f.w); this.K = S.K; this.visM = o.vis || new Map(); this.v = visOf(this.visM, f); this.att = [];
     const n = S.bones; this.bones = Array.from({ length: n }, () => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }); this.q = Array.from({ length: n }, () => new T.Quaternion()); this.pos = Array.from({ length: n }, V);
     const inv = [], sw = S.K.sw; const rest = [...REST_P, [0, REST.sh, sw], [0, REST.elb, sw], [0, REST.wri, sw], [0, REST.sh, -sw], [0, REST.elb, -sw], [0, REST.wri, -sw], [0, REST.hip, REST.hipW], [0, REST.knee, REST.hipW], [0, REST.ank, REST.hipW], [0, REST.hip, -REST.hipW], [0, REST.knee, -REST.hipW], [0, REST.ank, -REST.hipW]];
     for (let i = 0; i < NB; i++) inv.push(new T.Matrix4().makeTranslation(-rest[i][0], -rest[i][1], -rest[i][2]));
