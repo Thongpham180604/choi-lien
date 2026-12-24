@@ -90,6 +90,43 @@ export function buildAccessory(skin, team) {
   const out = (V) => (V.m.size ? V.mesh(PX, 0.06, 0.5, 0.5, 0.5) : null);
   return { head: out(H), body: out(Bd) };
 }
+// [w31gfx] áo choàng sau lưng (trang phục cấp cao): tấm vải 1 px, gốc xoay = mép trên sát vai sau (0,0,0), rủ xuống −y.
+// voxel (x,y,z) chiếm [x,x+1]·PX; rộng 8 px ở vai → 10 px ở gấu; UV trỏ vào điểm trắng của da → vẽ chung kết cấu + uvt với nhân vật (không đổi trạng thái)
+const CAPES = {
+  knight: (T) => ({ main: T, dark: kc(T, 0.62), trim: '#c8ccd4', clasp: '#e8c65a', len: 15 }),
+  frost: () => ({ main: '#9ae4ff', dark: '#5bb8e8', trim: '#ffffff', clasp: '#e6fbff', len: 16, flake: '#f4fdff', jag: true }),
+  mage: () => ({ main: '#4a3a8a', dark: '#2e2460', trim: '#ffd24a', clasp: '#ffd24a', len: 16, flake: '#ffe78a' }),
+  sandking: (T) => ({ main: T, dark: kc(T, 0.6), trim: '#ffd24a', clasp: '#ffd24a', len: 15, stripe: '#ffd24a' }),
+  dragon: () => ({ main: '#a8242c', dark: '#5e1218', trim: '#e8b830', clasp: '#e8e0c0', len: 15, jag: true }),
+  phantom: () => ({ main: '#2a2a40', dark: '#15151f', trim: '#4a3a7a', clasp: '#8a7ad8', len: 17, tatter: true }),
+  monarch: () => ({ main: '#b0182a', dark: '#6e0e1a', trim: '#fbf8f0', clasp: '#ffd24a', len: 17, ermine: true }),
+  seraph: () => ({ main: '#fbf8f0', dark: '#d8d2c0', trim: '#ffd24a', clasp: '#fff27a', len: 16 }),
+};
+export function buildCape(skin, team) {
+  const f = CAPES[skin]; if (!f) return null;
+  const T = TEAMS[team] ? TEAMS[team].col : '#e5484d', o = f(T), V = new Vox(), L = o.len;
+  for (let r = 1; r <= L; r++) { // r = hàng thứ r tính từ vai (y = −r)
+    const half = 4 + (r > L * 0.45 ? 1 : 0), y = -r;
+    for (let x = -half; x < half; x++) {
+      const edge = x === -half || x === half - 1, bottom = r >= L - 1;
+      if (o.tatter && r >= L - 3 && hsh(x, r, 7) < (r - L + 4) * 0.28) continue; // gấu rách
+      if (o.jag && r === L && (x & 1)) continue; // gấu răng cưa
+      let c = (x + r) % 5 === 0 ? kc(o.main, 0.92) : o.main; // nếp vải
+      if (Math.abs(x + 0.5) > half - 2.5 && !edge) c = kc(o.main, 0.86);
+      if (o.stripe && (r % 5 === 2)) c = o.stripe;
+      if (o.flake && hsh(x, r, 3) > 0.93 && r > 2 && r < L - 2) c = o.flake;
+      if (edge) c = o.trim;
+      if (bottom) c = o.ermine ? ((x + r) % 3 === 0 ? '#1a1a1e' : o.trim) : o.trim;
+      if (o.ermine && edge && (r % 4 === 1)) c = '#1a1a1e';
+      if (r === 1) c = o.dark;
+      V.set(x, y, 0, c);
+    }
+  }
+  V.set(-3, -1, -1, o.clasp); V.set(2, -1, -1, o.clasp); // khuy cài trên vai
+  const m = V.mesh(PX, 0.05, 0.5, 0.5, 0.5);
+  for (let j = 0; j < m.v.length; j += 11) { m.v[j + 6] = WHITE_UV[0]; m.v[j + 7] = WHITE_UV[1]; }
+  return m;
+}
 // vật phẩm: ép khối hình pixel 16×16 thành lưới dày 1 px, kích thước 1×1
 export function buildSprite(id, team = 0) {
   const Pm = sprite(id, team); const mb = new MB(); const s = 1 / 16, th = 1 / 16;
