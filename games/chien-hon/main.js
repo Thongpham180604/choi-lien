@@ -20,6 +20,7 @@ import { UI, drawFoot, drawTouchGlyph, mvName } from './ui.js';
 import { Online } from './online.js'; // chơi online 1–1 (mỗi người một máy)
 import { decay as netDecay } from './netsync.js';
 import { iconCanvas, iconOfSkill, deEmoji, svgIcon, drawIcon } from './icons.js';
+import { HUD } from './k3d/ui/hud.js'; // [w33-ui] HUD trận bằng DOM kiểu bộ 3D (thanh xiên, combo, vòng hồi chiêu, lớp hình nút cảm ứng)
 // Phiêu lưu (adv.js + advart.js ~130 KB) và Hướng dẫn (~32 KB) không cần cho menu → nạp sau (import động), tải sẵn lúc rảnh sau khi menu hiện
 // → trang chủ phải tải/biên dịch ít mã hơn trước khi bấm được. Chạy offline bình thường: service worker đã lưu mọi file của game.
 let Tut = null, Adventure = null;
@@ -334,7 +335,7 @@ function nextWave() {
 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 function starToast() { scene.texts.push({ s: T('THÔNG THẠO +1 ★', 'MASTERY +1 ★'), x: 0, y: 0, life: 1.6, c: '#e8dcc0', sz: 30, screen: 1 }); sfx('round'); }
 function toMenu() {
-  Online.leave(true); labBar(false); MUI.closeOv(); XP.closeOv(); gearClose(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; demo(); UI.home();
+  Online.leave(true); labBar(false); MUI.closeOv(); XP.closeOv(); gearClose(); if (Tut) Tut.close(); musicMode('menu'); Input.active = false; G = null; HUD.end(); demo(); UI.home();
 }
 // ---------- xếp hạng: bỏ trận = thua ----------
 const rankLive = () => !!G && G.kind === 'rank' && G.phase !== 'end';
@@ -681,9 +682,9 @@ function render(alpha, dt) {
   const o = DOPT, adv = G.kind === 'adv'; o.lt = G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null; o.en = Hub.lang() === 'en'; o.scale = SC; o.bars = G.kind === 'demo' ? 0 : G.kind === 'squad' || G.kind === 'surv' || adv ? 1 : 0; o.names = adv; o.under = adv ? G.adv.under : null; o.over = adv ? G.adv.over : null;
   scene.draw(ctx, b, VW, VH, paused ? 0 : dt, o);
   shPrev = scene.shake; kPrev = Math.hypot(scene.kx, scene.ky);
-  if (G.kind === 'demo') { demoPost(); return; }
+  if (G.kind === 'demo') { if (HUD.on) HUD.end(); demoPost(); return; }
   const th = PF ? performance.now() : 0; drawHUD(dt); if (G.kind === 'lab') labHUD(); if (PF) PF.hud = (PF.hud || 0) + performance.now() - th;
-  if (S.opt.fps) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8 + Touch.safe.l, VH - 8 - Touch.safe.b); }
+  if (S.opt.fps && !HUD.on) { ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS', 8 + Touch.safe.l, VH - 8 - Touch.safe.b); }
 }
 
 // ---------- vẽ trận bằng 3D: lớp WebGL (#gl3) dưới, canvas 2D trong suốt ở trên chỉ còn HUD, số sát thương, chữ, dấu khoá mục tiêu ----------
@@ -697,7 +698,9 @@ function render3(alpha, dt) {
   let focus = null; if (G.kind === 'adv') focus = G.adv.focus(); else { focus = FOCUS; focus.length = 0; for (const f of b.f) if (f.main && !f.dead && (f.team === 0 || !G.p1 || Math.abs(f.x - G.p1.x) < 900)) focus.push(f); }
   if (v.b !== b) v.setBattle(b, (b.map && b.map.id) || 'temple', { kind: G.kind, arena: arenaKey(), intro: G.kind !== 'adv' && !sandbox() });
   const P = v.pref; P.shake = S.opt.shake == null ? 1 : S.opt.shake; P.flash = S.opt.flash !== 0; P.blood = S.opt.blood !== 0;
-  v.render(alpha, dt, { focus, p1: G.p1, paused });
+  // cảm ứng: cụm nút bên phải (đấu đôi: hai bên) che võ sĩ → khung máy quay nới thêm phía có nút, võ sĩ dồn vào vùng trống
+  const pad = Touch.on && G.kind !== 'adv' ? (VW / VH > 1.8 ? 0.42 : 0.26) : 0, R3O = render3.o || (render3.o = {}); R3O.focus = focus; R3O.p1 = G.p1; R3O.paused = paused; R3O.padR = pad; R3O.padL = G.kind === 'duo' ? pad : 0;
+  v.render(alpha, dt, R3O);
   const k = VW / Math.max(1, boxW || cv.parentElement.clientWidth || VW); if (v.view2d(k, V2)) scene.view = V2;
   const d2 = paused ? 0 : dt; scene.time += d2; scene._dt = d2; scene._b = b; scene._vw = VW; scene._vh = VH; scene.parts.length = 0; scene.fx.length = 0; // hạt/hiệu ứng 2D không vẽ ở chế độ 3D
   const z = V2.z, WX = (x) => (x - V2.x) * z + V2.cx, WY = (y) => V2.gy + (y - V2.y) * z, o = DOPT, adv = G.kind === 'adv';
@@ -708,7 +711,7 @@ function render3(alpha, dt) {
   scene.drawNums(ctx, WX, WY, z, d2, o);
   if (o.over) o.over(ctx, WX, WY, z);
   const th = PF ? performance.now() : 0; drawHUD(dt); if (G.kind === 'lab') labHUD(); if (PF) PF.hud = (PF.hud || 0) + performance.now() - th;
-  if (S.opt.fps) { const st = v.stats(); ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS · 3D ' + st.q + ' ' + Math.round(st.scale * 100) + '% · ' + st.calls + ' lượt vẽ · ' + Math.round(st.tris / 1000) + 'k tam giác', 8 + Touch.safe.l, VH - 8 - Touch.safe.b); }
+  if (S.opt.fps && !HUD.on) { const st = v.stats(); ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.fillText(fps + ' FPS · 3D ' + st.q + ' ' + Math.round(st.scale * 100) + '% · ' + st.calls + ' lượt vẽ · ' + Math.round(st.tris / 1000) + 'k tam giác', 8 + Touch.safe.l, VH - 8 - Touch.safe.b); }
 }
 // thanh máu nhỏ trên đầu địch (đội / sinh tồn / phiêu lưu) – vị trí chiếu từ khung xương 3D
 function tags3(b, k) { const v = V3.view; for (const f of b.f) { if (f.team === 0 || f.dead || !f.main || f.vanish || f.gone) continue; const h = (f.hh || 150) * (f.sc || 1) + 22, s = v.toScreen(f.rx != null ? f.rx : f.x, (f.ry != null ? f.ry : f.y) - h, f.z || 0, SCR3); if (!s) continue;
@@ -879,9 +882,10 @@ function skillBar(f, x, y, keys, small) {
 }
 // ---------- combo & dòng chú thích (phản đòn, né / đỡ hoàn hảo, nộ hồn) ----------
 const HFX = { combo: [{ n: 0, t: 9, pop: 0, best: 0 }, { n: 0, t: 9, pop: 0, best: 0 }], ban: [] };
-function hudReset() { for (const c of HFX.combo) { c.n = 0; c.t = 9; c.pop = 0; } HFX.ban.length = 0; for (const f of cdPrev) f._cdp = null; cdPrev.clear(); lagG = {}; }
+function hudReset() { if (G && G.kind !== 'demo') { HUD.mount(document.getElementById('app')); HUD.begin(G); } else HUD.end(); for (const c of HFX.combo) { c.n = 0; c.t = 9; c.pop = 0; } HFX.ban.length = 0; for (const f of cdPrev) f._cdp = null; cdPrev.clear(); lagG = {}; }
 function banner(side, vi, en, c) { HFX.ban = HFX.ban.filter((b) => b.side !== side); HFX.ban.push({ side, s: T(vi, en), c, t: 0 }); }
 function hudEvent(e) {
+  HUD.event(e, G);
   if (!G || !G.p1) return; const p1 = G.p1, p2 = G.kind === 'duo' ? G.p2 : null, side = (id) => (id === p1.id ? 0 : p2 && id === p2.id ? 1 : -1);
   if (e.k === 'counter') { for (const [f, s] of [[p1, 0], [p2, 1]]) if (f && (f.counters || 0) > (f._hc || 0)) { f._hc = f.counters; banner(s, 'PHẢN ĐÒN', 'COUNTER', HC.accL); } }
   else if (e.k === 'parry') { for (const [f, s] of [[p1, 0], [p2, 1]]) if (f && (f.parries || 0) > (f._hp || 0)) { f._hp = f.parries; banner(s, 'ĐỠ HOÀN HẢO', 'PERFECT PARRY', HC.ink); } }
@@ -920,11 +924,14 @@ let scrG = null, scrK = '';
 function topScrim(sa) { const br = Math.round((scene.bright || 0) * 4) / 4, h = Math.min(130, VH * 0.2) * (1 + br * 0.25) + sa.t, key = VW + 'x' + h + 'b' + br; if (scrK !== key) { scrK = key; scrG = ctx.createLinearGradient(0, 0, 0, h); scrG.addColorStop(0, 'rgba(6,5,4,' + (0.62 + br * 0.18).toFixed(2) + ')'); scrG.addColorStop(0.55, 'rgba(6,5,4,' + (0.28 + br * 0.2).toFixed(2) + ')'); scrG.addColorStop(1, 'rgba(6,5,4,0)'); } ctx.fillStyle = scrG; ctx.fillRect(0, 0, VW, h); }
 function drawHUD(dt) {
   HK = hudK(); ADVH.touch = Touch.on; const k = G.kind, b = G.b, p1 = G.p1, touch = Touch.on, narrow = VW < 700, sa = Touch.safe, ML = menuL(), L = 18 + sa.l, R = 18 + sa.r, TP = 14 + sa.t; // lề an toàn: tai thỏ/Dynamic Island/thanh home
+  if (!HUD.on) { HUD.mount(document.getElementById('app')); HUD.begin(G); } // phiêu lưu / phòng tập / hướng dẫn không qua setupRound
+  const H3 = HUD.on, H3o = H3 ? h3Opts(k, touch, ML) : null;
   ctx.save();
   if (k !== 'duo') lowHP(p1);
   topScrim(sa);
   if (G.phase === 'ko') { const t = G.phaseT, lb = Math.min(1, t / 0.35) * (1 - Math.max(0, (t - 2.1) / 0.3)) * VH * 0.09; ctx.fillStyle = 'rgba(4,4,3,0.94)'; ctx.fillRect(0, 0, VW, lb); ctx.fillRect(0, VH - lb, VW, lb); }
   if (k === 'adv') { ctx.save(); ctx.translate(sa.l + ML, sa.t); if (HK !== 1) ctx.scale(HK, HK); G.adv.hud(ctx, (VW - sa.l - sa.r - ML) / HK, (VH - sa.t - sa.b) / HK, ADVH); ctx.restore(); } // điện thoại: cả HUD phiêu lưu phóng theo HK // HUD phiêu lưu vẽ trong khung an toàn
+  else if (H3) { H3o.need = h3Need(k); H3o.label = k === 'lab' || k === 'tut' || k === 'squad' || k === 'surv' ? '' : h3Label(k); }
   else if (k === 'lab' || k === 'tut') panelK(p1, L + ML, TP, Math.min(360 * HK, VW * (HK > 1 ? 0.27 : 0.38)), false);
   else if (k === 'squad' || k === 'surv') {
     panelK(p1, L + ML, TP, Math.min(360 * HK, narrow ? VW * 0.5 : VW * 0.38), false);
@@ -946,21 +953,33 @@ function drawHUD(dt) {
     else { ctx.fillStyle = HC.hair; ctx.fillRect(VW / 2 - 14, cy + 12, 28, 1); }
     if (HK !== 1) ctx.restore();
   }
-  comboHUD(dt, b);
+  if (!H3) comboHUD(dt, b);
   if (k === 'net') Online.hud(ctx, VW, VH, sa, HK, capsText);
   RU.hud(ctx, G, VW, VH, sa); // giờ, mục tiêu sao, đối thủ phụ, biến thể đợt (rules.js)
   // thanh chiêu: góc dưới trái (không che võ sĩ ở giữa màn)
-  if (!touch && k !== 'adv' && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, L, VH - 52 - sa.b, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - R - G.p2.skills.length * 44 + 6, VH - 52 - sa.b, ['K', 'L', ';', "'"], true); } else skillBar(p1, L, VH - 58 - sa.b, ['Q', 'E', 'R', 'F']); }
-  if (touch) drawTouch();
+  if (!H3 && !touch && k !== 'adv' && p1 && p1.skills.length) { if (k === 'duo') { skillBar(p1, L, VH - 52 - sa.b, ['1', '2', '3', '4'], true); skillBar(G.p2, VW - R - G.p2.skills.length * 44 + 6, VH - 52 - sa.b, ['K', 'L', ';', "'"], true); } else skillBar(p1, L, VH - 58 - sa.b, ['Q', 'E', 'R', 'F']); }
+  if (touch && !H3) drawTouch();
   // chữ lớn giữa màn
   if (G.phase === 'intro' && k !== 'surv') { const vs = vsOn(), t = G.phaseT - (vs ? VS_T : 0);
     if (vs && G.phaseT < VS_T + 0.25) vsSplash(G.phaseT);
-    if (t >= 0) { const s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH', 'FIGHT'); big(s, t < 0.9 ? HC.ink : HC.accL, 1 + Math.max(0, 0.2 - (t % 0.9)) * 0.4, t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6); } }
-  if (G.phase === 'ko') koHUD(b);
+    if (t >= 0) { const s = t < 0.9 ? (k === 'camp' ? T('TRẬN ĐẤU', 'FIGHT') + '' : T('HIỆP ', 'ROUND ') + G.round) : T('ĐÁNH', 'FIGHT'); if (H3) H3o.big = { s, hot: t >= 0.9, life: t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6 }; else big(s, t < 0.9 ? HC.ink : HC.accL, 1 + Math.max(0, 0.2 - (t % 0.9)) * 0.4, t < 0.9 ? t / 0.9 : (t - 0.9) / 0.6); } }
+  if (G.phase === 'ko') { if (H3) h3KO(b, H3o); else koHUD(b); }
   // nút menu ☰ (mọi thiết bị: chạm hoặc bấm chuột; bàn phím: Esc)
-  if (!(G.phase === 'intro' && vsOn() && G.phaseT < VS_T)) drawMenuBtn();
+  if (!(G.phase === 'intro' && vsOn() && G.phaseT < VS_T)) { if (H3) H3o.menu = pausePos(); else drawMenuBtn(); }
   ctx.restore();
+  if (H3) HUD.frame(G, dt, H3o);
 }
+// [w33-ui] tham số cho HUD DOM (k3d/ui/hud.js): px CSS / đơn vị logic, cảm ứng, nhãn hiệp, chữ lớn, K.O.
+const H3O = {};
+function h3Opts(k, touch, ML) { const o = H3O, q = boxW && VW ? boxW / VW : 1; o.k = q; o.touch = touch; o.Touch = Touch; o.alpha = S.opt.tbA || 1; o.hl = k === 'tut' && Tut ? Tut.hl() : null; o.kind = k;
+  o.portrait = (f, flip) => portrait(f, 62 / q, flip); o.keys = KEYS4; o.fps = S.opt.fps ? (on3() ? fps3() : fps) : null; o.big = null; o.ko = -1; o.menu = null; o.label = ''; o.need = 0; o.ml = ML * q; return o; }
+const KEYS4 = ['Q', 'E', 'R', 'F'];
+const fps3 = () => { const st = V3.view.stats(); return fps + ' FPS · 3D ' + st.q + ' · ' + st.calls + ' lượt vẽ · ' + Math.round(st.tris / 1000) + 'k ▲'; };
+function h3Need(k) { return k === 'camp' || k === 'boss' || k === 'exp' ? 1 : k === 'rank' || k === 'net' ? 2 : Math.ceil((G.cfg.rounds || S.opt.rounds) / 2); }
+function h3Label(k) { return k === 'camp' ? (G.cfg.nm ? T('Ác Mộng ', 'Nightmare ') : T('Chương ', 'Ch. ')) + (G.cfg.ch + 1) + ' · ' + (G.cfg.fi + 1) + '/' + CAMPAIGN[G.cfg.ch].fights.length : k === 'exp' && XP.XS().run ? T('Viễn Chinh · Tầng ', 'Expedition · Floor ') + (XP.XS().run.fl + 1) + '/' + XP.FLOORS : G.cfg.chal && G.cfg.chal.kind === 'tw' ? T('Tháp · Tầng ', 'Tower · Floor ') + G.cfg.chal.n : k === 'boss' && G.cfg.tower ? T('Tháp Trùm · Tầng ', 'Boss Tower · Floor ') + (G.cfg.tower.floor + 1) + '/' + G.cfg.tower.list.length : T('Hiệp ', 'Round ') + G.round; }
+function h3KO(b, o) { const t = G.phaseT; o.ko = t; let sub = '', w = null; if (b.winner !== -1) { w = G.kind === 'net' ? (G.p1.team === b.winner ? G.p1 : G.foe) : b.winner === 0 ? G.p1 : (G.kind === 'duo' ? G.p2 : b.f.find((f) => f.team === 1 && f.main && !f.dead) || b.f.find((f) => f.team === 1 && f.main)); }
+  if (w) { sub = w === G.p1 && G.kind !== 'duo' ? T('Bạn thắng hiệp', 'You win the round') : (w.name || '') + ' ' + T('thắng hiệp', 'wins the round'); if (w.hp >= w.maxHp * 0.999) sub = T('Hoàn hảo · ', 'Perfect · ') + sub; }
+  o.big = { s: b.winner === -1 ? T('HÒA', 'DRAW') : 'K.O.', hot: true, life: t / 2.4, sub, subA: Math.min(1, (t - 0.75) / 0.2) }; }
 // ---------- màn VS trước trận: hai võ sĩ trong bóng tối, tên chữ có chân, chỉ mảnh ở giữa ----------
 const VS_T = 1.9;
 function vsOn() { return G && G.round === 1 && (G.foe || G.p2) && (G.kind === 'solo' || G.kind === 'exp' || G.kind === 'camp' || G.kind === 'boss' || G.kind === 'rank' || G.kind === 'duo' || G.kind === 'net'); }
