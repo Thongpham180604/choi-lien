@@ -7,6 +7,7 @@ import { AURAS, KILLFX, xpNeed, nextUnlock, addXp, unlockedAt, rankOf, RANKS, TI
 import { drawPreview } from './draw.js';
 import * as Audio from './audio.js';
 import { resIcon, ICO, uiK } from './hud.js';
+import { ic, rankBadge, MISSION_IC, RULE_IC, FX_IC, medal } from './icons.js'; // [w38]
 import { ctlK, setCtlK } from './input.js';
 import { ACTIONS, GROUPS, resolveKeys, assignKey, diffKeys, keyName, DEFAULT_KEYS } from './keys.js'; // [keys]
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
@@ -28,27 +29,40 @@ export const PLAY_MODES = [
 ];
 export const modeOf = (q) => PLAY_MODES.find((m) => m.teams === q.teams && m.size === q.size) || null;
 
+// [w38] canvas đúng mật độ điểm ảnh: đặt cỡ bộ đệm = cỡ hiển thị × devicePixelRatio (tối đa 3) → ảnh nhân vật sắc nét, không bị kéo giãn
+const fitCv = (cv) => { const r = cv.getBoundingClientRect(); const rot = window.TGOrient && window.TGOrient.rot; const w = rot ? r.height : r.width, h = rot ? r.width : r.height; if (w < 2 || h < 2) return; const d = Math.min(3, window.devicePixelRatio || 1); cv.width = Math.round(w * d); cv.height = Math.round(h * d); };
 export class UI {
   constructor(root, app) { this.root = root; this.app = app; this.layer = document.createElement('div'); this.layer.className = 'menus'; root.appendChild(this.layer); this.qs = app.prof.quick || { teams: 2, size: 1, diff: 1, theme: -1 };
     this.applyScale(); addEventListener('resize', () => this.applyScale()); if (window.TGOrient) window.TGOrient.onChange(() => this.applyScale());
     // [w31] màn kết thúc riêng cho trận đấu: chặn Hub.gameOver (bài bắc cầu, lỗi… vẫn dùng thẻ của Hub)
+    // [w38] thẻ tạm dừng (main.js dựng) → thay emoji đầu nút bằng bộ biểu tượng SVG chung, không đổi hành vi
+    try { const PI = { res: 'play', re: 'again', set: 'gear', help: 'help', menu: 'home', leave: 'door', exit: 'exit' }; const fix = (el) => { if (el.dataset.i8) return; el.dataset.i8 = '1'; const h = el.querySelector('h2'); if (h) { const t = h.textContent.replace(/^[^\p{L}\p{N}]+/u, ''); h.innerHTML = ic(this.app.net ? 'globe' : 'pause') + ' ' + esc(t); } el.querySelectorAll('button[data-a]').forEach((b) => { const k = PI[b.dataset.a]; if (!k) return; const t = b.textContent.replace(/^[^\p{L}\p{N}]+/u, ''); b.innerHTML = ic(k) + '<span>' + esc(t) + '</span>'; }); };
+      new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('pause')) fix(n); }).observe(root, { childList: true }); } catch (e) { /* */ }
     const hg = Hub.gameOver; if (typeof hg === 'function' && !hg.w31) { const self = this; const f = function (o) { if (self.wantEnd(o)) { try { return self.matchEnd(o); } catch (e) { console.error(e); } } return hg.call(Hub, o); }; f.w31 = true; Hub.gameOver = f; } }
   // [ui] --m cho menu/tạm dừng theo cỡ màn hình × cài đặt "Cỡ giao diện"; báo cho phần cảm ứng
+  // [w38] thêm bộ số nguyên (px chẵn) cho lớp giao diện mới: khoảng cách --s*, cỡ chữ --f*, chiều cao nút --h* (≥ 44 px), bo góc --r*
   applyScale() {
     const O = window.TGOrient || { w: innerWidth, h: innerHeight }; const k = uiK(this.app.prof.set);
-    const m = Math.max(0.9, Math.min(2, Math.min(O.w / 1100, O.h / 620))) * k; document.documentElement.style.setProperty('--m', m.toFixed(3) + 'px');
+    const m = Math.max(0.9, Math.min(2, Math.min(O.w / 1100, O.h / 620))) * k; const ds = document.documentElement.style; ds.setProperty('--m', m.toFixed(3) + 'px');
+    const q = Math.max(0.84, Math.min(1.6, Math.min(O.w / 1120, O.h / 650))) * k; const R = (n, mn = 0) => Math.max(mn, Math.round(n * q)) + 'px'; ds.setProperty('--q', q.toFixed(3));
+    for (const n of [2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40]) ds.setProperty('--s' + n, R(n, n >= 8 ? 6 : 1));
+    for (const n of [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 40, 48]) ds.setProperty('--f' + n, R(n, n <= 13 ? 11 : 12));
+    for (const n of [36, 44, 48, 56, 64, 72]) ds.setProperty('--h' + n, R(n, Math.min(n, 44)));
+    for (const n of [6, 8, 10, 12, 16, 20]) ds.setProperty('--r' + n, R(n, 4));
+    const de = document.documentElement; de.classList.toggle('short', O.h < 470); de.classList.toggle('tiny', O.h < 360); de.classList.toggle('narrow', O.w < 760);
     const inp = this.app.input; if (inp && inp.uiK !== k) { inp.uiK = k; inp.layoutTouch(); }
   }
   clear() { if (this.app.prof && this.app.state !== 'match') this.snap(); this.keysOff(); this.layer.innerHTML = ''; this.layer.className = 'menus'; this._map = null; }
   click() { this.app.sfx('click'); }
-  screen(cls, html) { this.keysOff(); this.layer.className = 'menus on ' + cls; this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
+  screen(cls, html) { this.keysOff(); this.layer.className = 'menus on ' + cls + (/\b(panel|end31)\b/.test(cls) ? ' p8' : ''); this.layer.innerHTML = html; this.layer.scrollTop = 0; return this.layer; }
   // [fix] một trình nghe duy nhất cho lớp menu, bảng hành động của màn hình đang mở thay thế bảng cũ
   // (trước đây mỗi màn hình gắn thêm một trình nghe → bấm "Vào trận" sau khi đã xem Chiến dịch gọi cả hai hành động)
   bind(box, map) { if (box !== this.layer) { box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; this.click(); const f = map[b.dataset.a]; if (f) f(b.dataset.v, b); }); return; }
     this._map = map; if (this._bound) return; this._bound = true;
     box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !this._map) return; const f = this._map[b.dataset.a]; if (!f) return; this.click(); f(b.dataset.v, b); }); }
   // ---------- menu chính / sảnh ----------
-  // [w31] sảnh kiểu game PvP khối hàng đầu: thanh hồ sơ (cấp, XP, danh hiệu, hạng) · nhân vật 3D xoay · CHƠI NGAY theo chế độ · nhiệm vụ ngày
+  // [w38] sảnh làm lại: thanh trên (logo · hồ sơ · hạng · nút biểu tượng) + 3 cột cùng chiều cao, không khoảng trống:
+  // nhân vật (canvas đúng mật độ điểm ảnh) · khung CHƠI (chế độ → bản đồ ngang 16:9 tên đầy đủ → độ khó → nút chơi) · chế độ khác + nhiệm vụ
   main() {
     this.applyScale();
     const a = this.app, p = a.prof; const need = xpNeed(p.level); const q = this.qs;
@@ -56,37 +70,48 @@ export class UI {
     const md = modeOf(q); const th = q.theme >= 0 ? THEMES[q.theme] : null;
     const rk = rankOf(p.rp || 0); const ti = TITLES.find((t) => t.id === p.title) || TITLES[0];
     const ms = missionsToday(p, dayKey()); const ready = ms.filter((x) => x.s.p >= x.m.n && !x.s.c).length;
-    const nm = esc(playerName());
-    const box = this.screen('main w31', `
-      <header class="tbar">
-        <button class="pchip" data-a="road" aria-label="${T('Đường thưởng cấp độ', 'Level rewards')}"><span class="lvb"><b>${p.level}</b></span><span class="pcl"><b>${nm}</b><small class="ttl">${esc(L(ti))}</small><i class="bar31"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i></span><small class="xpt">${p.xp}/${need} XP</small></button>
-        <button class="rchip" data-a="rank" style="--rc:${rk.r.col}" aria-label="${T('Hạng', 'Rank')}"><span>${rk.r.ic}</span><span class="pcl"><b>${esc(L(rk.r))} ${rk.top && rk.div === 2 ? '' : rk.roman}</b><i class="bar31"><u style="width:${Math.round(rk.k * 100)}%"></u></i></span><small>${rk.rp} RP</small></button>
-        <div class="logo sm"><div class="lg1">${'BED WAR'}</div><div class="lg2">${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</div></div>
-        <nav class="tbtn"><button class="ib" data-a="prof" aria-label="${T('Hồ sơ & thành tích', 'Profile & achievements')}">🎖️</button><button class="ib" data-a="set" aria-label="${T('Cài đặt', 'Settings')}">⚙️</button><button class="ib" data-a="help" aria-label="${T('Hướng dẫn', 'How to play')}">❔</button>${Hub.inFrame ? `<button class="ib mexit" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}">⏏</button>` : ''}</nav>
+    const nm = esc(playerName()); const stars = Object.values(p.camp).reduce((s, v) => s + v, 0);
+    const rkName = `${esc(L(rk.r))}${rk.top && rk.div === 2 ? '' : ' ' + rk.roman}`;
+    const fw = p.fw === dayKey(); const dDone = !!p.daily[Hub.daily.key];
+    const tile = (act, icon, title, sub, cls = '') => `<button class="l8-tile ${cls}" data-a="${act}"><span class="l8-ti">${ic(icon)}</span><span class="l8-tt"><b>${title}</b><small>${sub}</small></span></button>`;
+    const box = this.screen('main w38', `
+      <div class="l8">
+      <header class="l8-top">
+        <div class="l8-logo" aria-label="Bed War: ${T('Đại Chiến Khối', 'Block Battle')}"><b>BED WAR</b><small>${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</small></div>
+        <div class="l8-chips">
+          <button class="l8-chip l8-prof" data-a="road" aria-label="${T('Đường thưởng cấp độ', 'Level rewards')}"><span class="l8-lv"><b>${p.level}</b></span><span class="l8-ct"><b>${nm}</b><small><em>${esc(L(ti))}</em> · ${p.xp}/${need} XP</small><i class="l8-bar"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i></span></button>
+          <button class="l8-chip l8-rank" data-a="rank" style="--rc:${rk.r.col}" aria-label="${T('Hạng', 'Rank')}">${rankBadge(rk.r.col, rk.t, rk.roman)}<span class="l8-ct"><b>${rkName}</b><small>${rk.rp} RP</small><i class="l8-bar"><u style="width:${Math.round(rk.k * 100)}%"></u></i></span></button>
+        </div>
+        <nav class="l8-icons"><button class="l8-ib" data-a="prof" aria-label="${T('Hồ sơ & thành tích', 'Profile & achievements')}" title="${T('Hồ sơ & thành tích', 'Profile & achievements')}">${ic('trophy')}</button><button class="l8-ib" data-a="set" aria-label="${T('Cài đặt', 'Settings')}" title="${T('Cài đặt', 'Settings')}">${ic('gear')}</button><button class="l8-ib" data-a="help" aria-label="${T('Hướng dẫn', 'How to play')}" title="${T('Hướng dẫn', 'How to play')}">${ic('help')}</button>${Hub.inFrame ? `<button class="l8-ib" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}" title="${T('Thoát game', 'Exit game')}">${ic('exit')}</button>` : ''}</nav>
       </header>
-      <div class="lob3${net ? ' has-net' : ''}">
-        <section class="hero">
-          <div class="stage" data-a="locker"><canvas class="tt" width="200" height="260" aria-label="${T('Nhân vật của bạn', 'Your character')}"></canvas><span class="ped"></span></div>
-          <button class="lockb" data-a="locker">👕 <b>${T('Tủ đồ', 'Locker')}</b>${nu ? `<small>${T('Tiếp', 'Next')}: ${esc(L(nu))} · ${T('cấp', 'lv')} ${nu.lvl}</small>` : ''}</button>
+      <div class="l8-grid">
+        <section class="l8-hero l8-card">
+          <div class="l8-stage" data-a="locker"><canvas class="tt" aria-label="${T('Nhân vật của bạn', 'Your character')}"></canvas></div>
+          <button class="l8-lock" data-a="locker"><span class="l8-ti">${ic('shirt')}</span><span class="l8-tt"><b>${T('Tủ đồ', 'Locker')}</b>${nu ? `<small>${T('Tiếp', 'Next')}: ${esc(L(nu))} · ${T('cấp', 'lv')} ${nu.lvl}</small>` : `<small>${T('Trang phục, hiệu ứng, danh hiệu', 'Outfits, effects, titles')}</small>`}</span></button>
         </section>
-        <section class="playp">
-          <div class="pmodes" role="radiogroup" aria-label="${T('Chế độ', 'Mode')}">${PLAY_MODES.map((m) => `<button class="pm" data-a="mode" data-v="${m.id}" role="radio" aria-checked="${md === m}"><b>${esc(L(m))}</b><small>${m.teams} ${T('đội', 'teams')} × ${m.size}</small></button>`).join('')}${md ? '' : `<button class="pm" data-a="quick" role="radio" aria-checked="true"><b>${T('Tuỳ chỉnh', 'Custom')}</b><small>${q.teams} ${T('đội', 'teams')} × ${q.size}</small></button>`}</div>
-          <div class="prow">
-            <div class="pmap${th ? '' : ' rnd'}">${th ? `<img src="maps/${th.id}.webp" alt="" decoding="async">` : '<i>🎲</i>'}<button class="pma" data-a="map" data-v="-1" aria-label="${T('Bản đồ trước', 'Previous map')}">‹</button><span><small>${T('Bản đồ', 'Map')}</small><b>${th ? esc(L(th)) : T('Ngẫu nhiên', 'Random')}</b></span><button class="pma" data-a="map" data-v="1" aria-label="${T('Bản đồ sau', 'Next map')}">›</button></div>
-            <div class="pdiff"><small>${T('Máy', 'Bots')}</small>${DIFF.map((d, i) => `<button data-a="diff" data-v="${i}" aria-pressed="${q.diff === i}">${esc(L(d))}</button>`).join('')}</div>
+        <section class="l8-play l8-card">
+          <div class="l8-modes" role="radiogroup" aria-label="${T('Chế độ', 'Mode')}">${PLAY_MODES.map((m) => `<button class="l8-mode" data-a="mode" data-v="${m.id}" role="radio" aria-checked="${md === m}"><b>${esc(L(m))}</b><small>${m.teams} ${T('đội', 'teams')} × ${m.size}</small></button>`).join('')}${md ? '' : `<button class="l8-mode" data-a="quick" role="radio" aria-checked="true"><b>${T('Tuỳ chỉnh', 'Custom')}</b><small>${q.teams} ${T('đội', 'teams')} × ${q.size}</small></button>`}</div>
+          <div class="l8-map">
+            <div class="l8-mview${th ? '' : ' rnd'}">${th ? `<img src="maps/${th.id}.webp" alt="" decoding="async" draggable="false">` : `<span class="l8-rnd">${ic('dice')}</span>`}</div>
+            <div class="l8-mbar"><button class="l8-arr" data-a="map" data-v="-1" aria-label="${T('Bản đồ trước', 'Previous map')}">${ic('chevL')}</button><span class="l8-mn"><small>${T('Bản đồ', 'Map')} · ${q.theme + 2}/${THEMES.length + 1}</small><b>${th ? esc(L(th)) : T('Ngẫu nhiên', 'Random')}</b></span><button class="l8-arr" data-a="map" data-v="1" aria-label="${T('Bản đồ sau', 'Next map')}">${ic('chevR')}</button></div>
           </div>
-          <div class="pgo"><button class="go play" data-a="play"><span class="shine"></span>▶ ${T('CHƠI NGAY', 'PLAY')}</button><button class="sb2 cust" data-a="quick" aria-label="${T('Tuỳ chỉnh trận', 'Custom match')}">⚙<span> ${T('Tuỳ chỉnh', 'Custom')}</span></button></div>
+          <div class="l8-diff"><span class="l8-lab">${ic('bot')}${T('Máy', 'Bots')}</span><div class="l8-seg" role="radiogroup" aria-label="${T('Độ khó máy', 'Bot difficulty')}">${DIFF.map((d, i) => `<button data-a="diff" data-v="${i}" role="radio" aria-checked="${q.diff === i}">${esc(L(d))}</button>`).join('')}</div></div>
+          <div class="l8-go"><button class="l8-playb" data-a="play">${ic('play')}<span>${T('CHƠI NGAY', 'PLAY')}</span></button><button class="l8-cust" data-a="quick" aria-label="${T('Tuỳ chỉnh trận', 'Custom match')}">${ic('sliders')}<span>${T('Tuỳ chỉnh', 'Custom')}</span></button></div>
         </section>
-        <section class="sidep">
-          ${net ? `<button class="mb net" data-a="online"><span>🌐</span><b>${T('Chơi online', 'Play online')}</b><small>${T('Cùng bạn bè · 2–8 người', 'With friends · 2–8 players')}</small></button>` : ''}
-          <div class="side4">
-            <button class="mb" data-a="camp"><span>📜</span><b>${T('Chiến dịch', 'Campaign')}</b><small>${Object.values(p.camp).reduce((s, v) => s + v, 0)}/36 ★</small></button>
-            <button class="mb" data-a="two"><span>👥</span><b>${T('2 người', '2 players')}</b><small>${T('Chia đôi màn hình', 'Split screen')}</small></button>
-            <button class="mb" data-a="prac"><span>🧱</span><b>${T('Luyện tập', 'Practice')}</b><small>${T('Bắc cầu · sân tập', 'Bridging · arena')}</small></button>
-            <button class="mb" data-a="daily"><span>📅</span><b>${T('Thử thách', 'Daily')}</b><small>${p.daily[Hub.daily.key] ? '✓ ' + T('Đã xong', 'Done') : '×2 XP'}</small></button>
+        <section class="l8-side">
+          ${net ? `<button class="l8-online" data-a="online"><span class="l8-ti">${ic('globe')}</span><span class="l8-tt"><b>${T('Chơi online', 'Play online')}</b><small>${T('Cùng bạn bè · 2–8 người', 'With friends · 2–8 players')}</small></span>${ic('chevR', 'l8-go-ic')}</button>` : ''}
+          <div class="l8-tiles">
+            ${tile('camp', 'flag', T('Chiến dịch', 'Campaign'), `${stars}/36 ★`, 'c-camp')}
+            ${tile('two', 'users', T('2 người', '2 players'), T('Chia đôi màn hình', 'Split screen'), 'c-two')}
+            ${tile('prac', 'target', T('Luyện tập', 'Practice'), T('Bắc cầu · sân tập', 'Bridging · arena'), 'c-prac')}
+            ${tile('daily', 'calendar', T('Thử thách', 'Daily'), dDone ? '✓ ' + T('Đã xong', 'Done') : T('Hôm nay ×2 XP', 'Today ×2 XP'), 'c-daily')}
           </div>
-          <div class="msn${ready ? ' ready' : ''}"><h4>📋 ${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}<span class="fwc${p.fw === dayKey() ? ' got' : ''}" title="${T('Thắng trận đầu tiên trong ngày: +50 XP', 'First win of the day: +50 XP')}">🌅 ${p.fw === dayKey() ? '✓' : T('Thắng đầu +50', 'First win +50')}</span></h4>${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="mi">${m.ic}</span><span class="mt"><b>${esc(missionText(m, T))}</b><i class="bar31"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? '<span class="mdone">✓</span>' : ok ? `<button class="claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="mp">${s.p}/${m.n}<small>+${m.xp} XP</small></span>`}</div>`; }).join('')}</div>
+          <div class="l8-msn l8-card${ready ? ' ready' : ''}">
+            <h4><span class="l8-mh">${ic('list')}${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}</span><span class="l8-fw${fw ? ' got' : ''}" title="${T('Thắng trận đầu tiên trong ngày: +50 XP', 'First win of the day: +50 XP')}">${ic(fw ? 'check' : 'sun')}${fw ? T('Thắng đầu ✓', 'First win ✓') : T('Thắng đầu +50', 'First win +50')}</span></h4>
+            ${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="l8-mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="l8-mi">${ic(MISSION_IC[m.k] || 'star')}</span><span class="l8-mt"><b>${esc(missionText(m, T))}</b><i class="l8-bar"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? `<span class="l8-mdone">${ic('check')}</span>` : ok ? `<button class="l8-claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="l8-mp"><b>${s.p}/${m.n}</b><small>+${m.xp} XP</small></span>`}</div>`; }).join('')}
+          </div>
         </section>
+      </div>
       </div>`);
     const re = () => { a.prof.quick = q; this.main(); };
     this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile('stats'), locker: () => this.profile('look'), road: () => this.profile('road'), rank: () => this.profile('rank'), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(), exit: () => { try { Hub.exit(); } catch (e) { /* */ } },
@@ -94,6 +119,8 @@ export class UI {
       map: (v) => { const n = THEMES.length + 1; q.theme = ((q.theme + 1 + (+v) + n) % n) - 1; re(); },
       diff: (v) => { q.diff = +v; re(); }, play: () => a.startQuick(q),
       claim: (v, b) => this.claim(v, b) });
+    // vuốt ngang trên ảnh bản đồ để đổi bản đồ (điện thoại)
+    const mv = box.querySelector('.l8-mview'); if (mv) { let sx = null; mv.addEventListener('pointerdown', (e) => { sx = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY)[0] : e.clientX; }); mv.addEventListener('pointerup', (e) => { if (sx == null) return; const x = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY)[0] : e.clientX; const d = x - sx; sx = null; if (Math.abs(d) > 40) { this.click(); const n = THEMES.length + 1; q.theme = ((q.theme + 1 + (d < 0 ? 1 : -1) + n) % n) - 1; re(); } }); }
     this.turntable(box.querySelector('.tt'));
     if (!p.seen.tut && !p.stats.matches && !p.camp.c1) this.welcome();
   }
@@ -107,23 +134,30 @@ export class UI {
     if (ups) { Audio.play('levelup'); const got = []; for (let lv = lv0 + 1; lv <= p.level; lv++) for (const [, o] of unlockedAt(lv)) got.push(L(o)); Hub.toast('⬆ ' + T('Lên cấp', 'Level up') + ' ' + p.level + (got.length ? ' · 🎁 ' + got.join(', ') : '')); }
     setTimeout(() => { if (this.layer.classList.contains('main')) this.main(); }, 380);
   }
-  // [w31] nhân vật xoay tròn: vẽ trước 24 góc (mỗi khung hình một góc, không khựng), sau đó chỉ chép ảnh; kéo để xoay tay
+  // [w31] nhân vật xoay tròn: vẽ trước các góc (mỗi khung hình một góc, không khựng), sau đó chỉ chép ảnh; kéo để xoay tay
+  // [w38] canvas đo theo cỡ CSS thật × mật độ điểm ảnh (sắc nét trên màn Retina), khung hẹp đúng tỉ lệ nhân vật (đỡ tốn bộ nhớ), đổi cỡ → vẽ lại
   turntable(cv, skin, tone) {
     if (!cv) return; const a = this.app, p = a.prof; skin = skin || p.skin; tone = tone == null ? p.tone : tone;
-    const key = skin + ':' + tone; const N = 24; let F = this._tt && this._tt.key === key ? this._tt.f : null;
-    if (!F) { F = []; this._tt = { key, f: F }; }
-    const W = cv.width, H = cv.height; const ctx = cv.getContext('2d'); let i = 0, drag = null, last = 0;
+    const N = 20; const ctx = cv.getContext('2d'); let F = [], key = '', i = 0, drag = null, last = 0, W = 0, H = 0;
+    const fit = () => { const host = cv.parentNode; if (!host) return false; const r = host.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return false;
+      const rot = window.TGOrient && window.TGOrient.rot; const cw = rot ? r.height : r.width, ch = rot ? r.width : r.height; // xoay 90° → đo theo trục cục bộ
+      const hh = Math.floor(ch), ww = Math.min(Math.floor(cw), Math.round(hh * 0.62)); const dpr = Math.min(window.devicePixelRatio || 1, 3); const k = Math.min(dpr, 640 / Math.max(1, hh));
+      const pw = Math.max(1, Math.round(ww * k)), ph = Math.max(1, Math.round(hh * k)); cv.style.width = ww + 'px'; cv.style.height = hh + 'px';
+      const nk = skin + ':' + tone + ':' + pw + 'x' + ph; if (nk === key) return true; key = nk; W = cv.width = pw; H = cv.height = ph;
+      const c0 = this._tt && this._tt.key === nk ? this._tt.f : null; F = c0 || []; this._tt = { key: nk, f: F }; draw(make(i)); return true; };
     const make = (k) => { if (F[k]) return F[k]; const c = document.createElement('canvas'); c.width = W; c.height = H; drawPreview(c, skin, tone, 1, 0, -0.5 + Math.sin(k / N * Math.PI * 2) * 0.62); F[k] = c; return c; };
-    make(0); ctx.clearRect(0, 0, W, H); ctx.drawImage(F[0], 0, 0);
+    const draw = (f) => { ctx.clearRect(0, 0, W, H); ctx.drawImage(f, 0, 0); };
+    const ro = window.ResizeObserver ? new ResizeObserver(() => { if (!cv.isConnected) { ro.disconnect(); return; } fit(); }) : null; if (ro && cv.parentNode) ro.observe(cv.parentNode);
+    requestAnimationFrame(() => fit());
     const tick = (now) => {
-      if (!cv.isConnected) return; requestAnimationFrame(tick);
-      if ((F.length < N || F.includes(undefined)) && !this._ttIdle) { this._ttIdle = 1; const ric = window.requestIdleCallback || ((f) => setTimeout(f, 60)); ric((dl) => { this._ttIdle = 0; if (!cv.isConnected) return; let n = 0; for (let k = 0; k < N && n < 4; k++) if (!F[k]) { make(k); n++; if (!dl || !dl.timeRemaining || dl.timeRemaining() < 6) break; } }, { timeout: 250 }); } // vẽ góc còn thiếu lúc rảnh (không tranh khung hình lúc mới tải)
-      if (drag || now - last < 115) return; last = now;
-      const ni = (i + 1) % N; if (!F[ni]) return; i = ni; ctx.clearRect(0, 0, W, H); ctx.drawImage(F[i], 0, 0);
+      if (!cv.isConnected) { if (ro) ro.disconnect(); return; } requestAnimationFrame(tick); if (!W) return;
+      if ((F.length < N || F.includes(undefined)) && !this._ttIdle) { this._ttIdle = 1; const ric = window.requestIdleCallback || ((f) => setTimeout(f, 60)); ric((dl) => { this._ttIdle = 0; if (!cv.isConnected) return; let n = 0; for (let k = 0; k < N && n < 3; k++) if (!F[k]) { make(k); n++; if (!dl || !dl.timeRemaining || dl.timeRemaining() < 6) break; } }, { timeout: 250 }); } // vẽ góc còn thiếu lúc rảnh
+      if (drag || now - last < 110 || Hub.reducedMotion) return; last = now;
+      const ni = (i + 1) % N; if (!F[ni]) return; i = ni; draw(F[i]);
     };
     requestAnimationFrame(tick);
     cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, i, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
-    cv.addEventListener('pointermove', (e) => { if (!drag) return; const [x] = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY) : [e.clientX]; const [x0] = window.TGOrient ? window.TGOrient.toLocal(drag.x, drag.y) : [drag.x]; const d = x - x0; if (Math.abs(d) > 6) drag.moved = true; i = ((drag.i - Math.round(d / 12)) % N + N) % N; const f = make(i); ctx.clearRect(0, 0, W, H); ctx.drawImage(f, 0, 0); });
+    cv.addEventListener('pointermove', (e) => { if (!drag || !W) return; const [x] = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY) : [e.clientX]; const [x0] = window.TGOrient ? window.TGOrient.toLocal(drag.x, drag.y) : [drag.x]; const d = x - x0; if (Math.abs(d) > 6) drag.moved = true; i = ((drag.i - Math.round(d / 12)) % N + N) % N; draw(make(i)); });
     const up = (e) => { if (drag && drag.moved) { e.stopPropagation(); cv.dataset.drag = '1'; setTimeout(() => { delete cv.dataset.drag; }, 50); } drag = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('click', (e) => { if (cv.dataset.drag) e.stopPropagation(); }, true);
@@ -131,7 +165,7 @@ export class UI {
   // [w31] lần đầu vào game: mời học nhanh (nhiệm vụ 1 chiến dịch là bài hướng dẫn có từng bước)
   welcome() {
     const a = this.app, p = a.prof; const d = document.createElement('div'); d.className = 'wel';
-    d.innerHTML = `<div class="welc"><div class="welh">👋</div><h2>${T('Chào chiến binh mới!', 'Welcome, new warrior!')}</h2><p>${T('Bảo vệ giường của đội, bắc cầu sang đảo địch và phá giường của chúng. Học nhanh trong 2 phút nhé?', 'Guard your team\'s bed, bridge to enemy islands and break their beds. Want a 2-minute lesson?')}</p><div class="welb"><button class="go" data-a="tut">🎓 ${T('Học chơi (2 phút)', 'Quick lesson (2 min)')}</button><button class="sb2" data-a="skip">${T('Bỏ qua, vào trận luôn', 'Skip, I know how')}</button></div></div>`;
+    d.innerHTML = `<div class="welc"><div class="welh">${ic('hand')}</div><h2>${T('Chào chiến binh mới!', 'Welcome, new warrior!')}</h2><p>${T('Bảo vệ giường của đội, bắc cầu sang đảo địch và phá giường của chúng. Học nhanh trong 2 phút nhé?', 'Guard your team\'s bed, bridge to enemy islands and break their beds. Want a 2-minute lesson?')}</p><div class="welb"><button class="go" data-a="tut">${ic('cap')} ${T('Học chơi (2 phút)', 'Quick lesson (2 min)')}</button><button class="sb2" data-a="skip">${T('Bỏ qua, vào trận luôn', 'Skip, I know how')}</button></div></div>`;
     this.layer.appendChild(d);
     d.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; e.stopPropagation(); this.click(); p.seen.tut = 1; a.saveProf(); d.remove(); if (b.dataset.a === 'tut') a.startCampaign(0); });
   }
@@ -144,17 +178,17 @@ export class UI {
     const cards = [];
     for (let t = 0; t < c.teams; t++) {
       const tt = TEAMS[t]; const mem = []; let k = 0;
-      lb.on.forEach((on, s) => { if (!on || plan.team[s] !== t) return; k++; mem.push(`<li class="${s === net.me ? 'me' : ''}${lb.pick[s] < 0 ? ' auto' : ''}">${s === 0 ? '👑 ' : ''}${nm(s)}${ttl((lb.prof[s] || {}).ti)}${s === net.me ? ' <em>' + T('bạn', 'you') + '</em>' : ''}${lb.pick[s] < 0 ? ' <i>' + T('tự chia', 'auto') + '</i>' : ''}</li>`); });
-      for (; k < size; k++) mem.push(`<li class="bot">🤖 ${T('Máy', 'Bot')}</li>`);
+      lb.on.forEach((on, s) => { if (!on || plan.team[s] !== t) return; k++; mem.push(`<li class="${s === net.me ? 'me' : ''}${lb.pick[s] < 0 ? ' auto' : ''}">${s === 0 ? ic('crown', 'oc') + ' ' : ''}${nm(s)}${ttl((lb.prof[s] || {}).ti)}${s === net.me ? ' <em>' + T('bạn', 'you') + '</em>' : ''}${lb.pick[s] < 0 ? ' <i>' + T('tự chia', 'auto') + '</i>' : ''}</li>`); });
+      for (; k < size; k++) mem.push(`<li class="bot">${ic('bot')} ${T('Máy', 'Bot')}</li>`);
       const mine = plan.team[net.me] === t;
       cards.push(`<button class="otm${mine ? ' mine' : ''}" data-a="team" data-v="${t}" style="--c:${tt.col}" aria-pressed="${lb.pick[net.me] === t}"><b>${T('Đội', 'Team')} ${esc(L(tt))}</b><ul>${mem.join('')}</ul>${mine ? '' : `<span class="ojoin">${T('Vào đội này', 'Join')}</span>`}</button>`);
     }
-    const sum = `${c.teams} ${T('đội', 'teams')} · ${size} ${T('người/đội', 'per team')} · ${T('máy', 'bots')}: ${L(DIFF[c.diff])} · ${c.theme < 0 ? '🎲 ' + T('ngẫu nhiên', 'random') : esc(L(THEMES[c.theme]))}<span class="orule">${ruleOf(c.rule).ic} ${esc(L(ruleOf(c.rule)))}<small>${esc(T(...ruleOf(c.rule).d))}</small></span>`;
+    const sum = `${c.teams} ${T('đội', 'teams')} · ${size} ${T('người/đội', 'per team')} · ${T('máy', 'bots')}: ${L(DIFF[c.diff])} · ${c.theme < 0 ? T('ngẫu nhiên', 'random') : esc(L(THEMES[c.theme]))}<span class="orule">${ic(RULE_IC[c.rule | 0] || 'star')} ${esc(L(ruleOf(c.rule)))}<small>${esc(T(...ruleOf(c.rule).d))}</small></span>`;
     const box = this.screen('panel online', `
-      <div class="ph"><button class="back" data-a="leave" aria-label="${T('Rời phòng', 'Leave room')}">‹</button><h2>🌐 ${T('Phòng', 'Room')} <span class="rcode">${esc(net.room.code)}</span></h2><span class="onum">👥 ${humans}</span></div>
+      <div class="ph"><button class="back" data-a="leave" aria-label="${T('Rời phòng', 'Leave room')}">${ic('chevL')}</button><h2>${ic('globe')} ${T('Phòng', 'Room')} <span class="rcode">${esc(net.room.code)}</span></h2><span class="onum">${ic('users')} ${humans}</span></div>
       <p class="note">${host ? T('Bạn là chủ phòng. Mỗi người chọn đội (hoặc để tự chia), chỗ trống do máy chơi.', 'You are the host. Everyone picks a team (or stays on auto); empty slots are played by bots.') : T('Chọn đội của bạn – chủ phòng sẽ bắt đầu trận.', 'Pick your team – the host will start the match.')}</p>
       <div class="oteams" style="--n:${Math.min(4, c.teams)}">${cards.join('')}</div>
-      <div class="seg oauto"><button data-a="team" data-v="-1" aria-pressed="${lb.pick[net.me] < 0}">🎲 ${T('Tự chia đội cho tôi', 'Auto-assign me')}</button>${host ? `<button data-a="auto">⚖ ${T('Chia đều tất cả', 'Balance everyone')}</button>` : ''}</div>
+      <div class="seg oauto"><button data-a="team" data-v="-1" aria-pressed="${lb.pick[net.me] < 0}">${ic('dice')} ${T('Tự chia đội cho tôi', 'Auto-assign me')}</button>${host ? `<button data-a="auto">${ic('scale')} ${T('Chia đều tất cả', 'Balance everyone')}</button>` : ''}</div>
       ${host ? `<div class="form">
         <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2'], [3, '3'], [4, '4'], [8, '8']], c.teams)}
         <label>${T('Người mỗi đội (máy lấp chỗ trống)', 'Players per team (bots fill gaps)')}</label>${this.seg('size', [[1, '1'], [2, '2'], [3, '3'], [4, '4']], c.size)}
@@ -162,7 +196,7 @@ export class UI {
         <label>${T('Luật chơi', 'Rules')}</label>${this.rulePick(c.rule | 0)}
         <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(c.theme)}
       </div>` : `<p class="osum">${sum}</p>`}
-      ${host ? `<div class="gobar"><button class="go" data-a="start">▶ ${T('Bắt đầu trận', 'Start match')}</button></div>` : `<div class="owait">⏳ ${T('Chờ chủ phòng bắt đầu…', 'Waiting for the host to start…')}</div>`}`);
+      ${host ? `<div class="gobar"><button class="go" data-a="start">${ic('play')} ${T('Bắt đầu trận', 'Start match')}</button></div>` : `<div class="owait">${ic('hourglass')} ${T('Chờ chủ phòng bắt đầu…', 'Waiting for the host to start…')}</div>`}`);
     if (st) this.layer.scrollTop = st;
     this.bind(box, {
       leave: () => this.app.leaveOnline(), team: (v) => net.pickTeam(+v), auto: () => net.autoTeams(),
@@ -198,30 +232,30 @@ export class UI {
     const tcol = TEAMS[g.winner] ? TEAMS[g.winner].col : '#ffd24a';
     const rows = g.players.filter((q) => !q.dummy).slice().sort((x, y) => mvpScore(y) - mvpScore(x)).slice(0, 8);
     if (!rows.includes(p)) rows[rows.length - 1] = p;
-    const tile = (ic, v, k, cls = '') => `<div class="et ${cls}"><i>${ic}</i><b data-n="${v}">0</b><small>${k}</small></div>`;
+    const tile = (icon, v, k, cls = '') => `<div class="et ${cls}"><i>${icon}</i><b data-n="${v}">0</b><small>${k}</small></div>`;
     const mvp = S.mvp; const r0 = rankOf(S.b0.rp), r1 = rankOf(prof.rp || 0); const up = r1.t > r0.t || (r1.t === r0.t && r1.div > r0.div);
-    const unl = S.opened.map(([k, o2]) => `<span class="unl"><i>${k === 'skin' ? '👕' : k === 'aura' ? '✨' : k === 'killfx' ? '💥' : k === 'title' ? '🏷️' : o2.ic || '🎁'}</i>${esc(L(o2))}</span>`).join('');
+    const unl = S.opened.map(([k, o2]) => `<span class="unl"><i>${ic(k === 'skin' ? 'shirt' : k === 'aura' ? 'sparkle' : k === 'killfx' ? 'burst' : k === 'title' ? 'tag' : FX_IC[o2.id] || 'gift')}</i>${esc(L(o2))}</span>`).join('');
     const box = this.screen('end31' + (won ? ' won' : ' lost'), `
       ${won ? '<div class="conf" aria-hidden="true">' + Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.18}s;--c:${['#ffd24a', '#5ee9ff', '#ff6a8a', '#7dff8a', '#c99bff'][i % 5]};--r:${(i * 53) % 360}deg"></i>`).join('') + '</div>' : ''}
-      <div class="ehead" style="--tc:${tcol}"><small>${esc(d.kind === 'camp' ? T('Nhiệm vụ', 'Mission') + ' ' + (d.ci + 1) : d.kind === 'daily' ? T('Thử thách ngày', 'Daily challenge') : T('Kết quả trận', 'Match result'))}${two ? '' : ' · ' + T('Hạng', 'Place') + ' ' + place + '/' + nT}</small><h1>${esc(o.title || (won ? T('CHIẾN THẮNG!', 'VICTORY!') : T('Thất bại', 'Defeat')))}</h1>${rec && rec.best ? `<span class="erec">⭐ ${T('Kỷ lục mới', 'New best')}: ${o.score}</span>` : ''}</div>
+      <div class="ehead" style="--tc:${tcol}"><small>${esc(d.kind === 'camp' ? T('Nhiệm vụ', 'Mission') + ' ' + (d.ci + 1) : d.kind === 'daily' ? T('Thử thách ngày', 'Daily challenge') : T('Kết quả trận', 'Match result'))}${two ? '' : ' · ' + T('Hạng', 'Place') + ' ' + place + '/' + nT}</small><h1>${esc(o.title || (won ? T('CHIẾN THẮNG!', 'VICTORY!') : T('Thất bại', 'Defeat')))}</h1>${rec && rec.best ? `<span class="erec">${ic('star')} ${T('Kỷ lục mới', 'New best')}: ${o.score}</span>` : ''}</div>
       <div class="egrid">
-        <section class="emvp">${mvp ? `<span class="mvpt">MVP</span><canvas class="mvpc" width="120" height="150"></canvas><b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}${mvp === p ? ' <em>' + T('(bạn)', '(you)') + '</em>' : ''}</b><small>⚔ ${mvp.kills | 0} · ☠ ${mvp.finals | 0} · 🛏 ${mvp.beds | 0}</small>` : ''}</section>
+        <section class="emvp">${mvp ? `<span class="mvpt">MVP</span><canvas class="mvpc" width="120" height="150"></canvas><b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}${mvp === p ? ' <em>' + T('(bạn)', '(you)') + '</em>' : ''}</b><small>${ic('swords')} ${mvp.kills | 0} · ${ic('skull')} ${mvp.finals | 0} · ${ic('bed')} ${mvp.beds | 0}</small>` : ''}</section>
         <section class="emid">
-          <div class="etiles">${tile('⚔️', p.kills | 0, T('Hạ gục', 'Kills'))}${tile('☠️', p.finals | 0, T('Hạ gục cuối', 'Final kills'), 'f')}${tile('🛏️', p.beds | 0, T('Giường', 'Beds'), 'bd')}${tile('🧱', p.placed | 0, T('Khối đặt', 'Placed'))}${tile('💀', p.deaths | 0, T('Chết', 'Deaths'), 'dd')}</div>
-          <div class="exp"><span class="lvb"><b>${S.b0.level}</b></span><div><div class="exl"><b>+<span data-n="${xpTotal}">0</span> XP</b><small>${[T('Trận', 'Match') + ' +' + S.xpMatch, S.bonus ? '🌅 ' + T('Thắng đầu ngày', 'First win') + ' +' + S.bonus : '', d.kind === 'daily' ? T('Thử thách ×2', 'Daily ×2') : ''].filter(Boolean).join(' · ')}</small></div><i class="bar31"><u style="width:${Math.round(S.b0.xp / xpNeed(S.b0.level) * 100)}%"></u></i><small class="exn">${S.b0.xp}/${xpNeed(S.b0.level)}</small></div></div>
-          ${ranked ? `<div class="erk${up ? ' up' : ''}" style="--rc:${r1.r.col}"><span>${r1.r.ic}</span><div><b>${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></b><i class="bar31"><u style="width:${Math.round(r1.k * 100)}%"></u></i></div>${up ? `<strong>${T('LÊN HẠNG!', 'RANK UP!')}</strong>` : ''}</div>` : ''}
-          ${S.ms.length ? `<div class="ems">${S.ms.map((m) => `<span>✅ ${esc(missionText(m, T))} <b>+${m.xp} XP</b></span>`).join('')}<small>${T('Vào sảnh để nhận thưởng', 'Claim them in the lobby')}</small></div>` : ''}
-          ${unl ? `<div class="eunl"><b>🎁 ${T('Mở khoá mới', 'New unlocks')}</b>${unl}</div>` : ''}
+          <div class="etiles">${tile(ic('swords'), p.kills | 0, T('Hạ gục', 'Kills'))}${tile(ic('skull'), p.finals | 0, T('Hạ gục cuối', 'Final kills'), 'f')}${tile(ic('bed'), p.beds | 0, T('Giường', 'Beds'), 'bd')}${tile(ic('cube'), p.placed | 0, T('Khối đặt', 'Placed'))}${tile(ic('cross'), p.deaths | 0, T('Chết', 'Deaths'), 'dd')}</div>
+          <div class="exp"><span class="lvb"><b>${S.b0.level}</b></span><div><div class="exl"><b>+<span data-n="${xpTotal}">0</span> XP</b><small>${[T('Trận', 'Match') + ' +' + S.xpMatch, S.bonus ? T('Thắng đầu ngày', 'First win') + ' +' + S.bonus : '', d.kind === 'daily' ? T('Thử thách ×2', 'Daily ×2') : ''].filter(Boolean).join(' · ')}</small></div><i class="bar31"><u style="width:${Math.round(S.b0.xp / xpNeed(S.b0.level) * 100)}%"></u></i><small class="exn">${S.b0.xp}/${xpNeed(S.b0.level)}</small></div></div>
+          ${ranked ? `<div class="erk${up ? ' up' : ''}" style="--rc:${r1.r.col}"><span>${rankBadge(r1.r.col, r1.t, r1.roman)}</span><div><b>${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></b><i class="bar31"><u style="width:${Math.round(r1.k * 100)}%"></u></i></div>${up ? `<strong>${T('LÊN HẠNG!', 'RANK UP!')}</strong>` : ''}</div>` : ''}
+          ${S.ms.length ? `<div class="ems">${S.ms.map((m) => `<span>${ic('check')} ${esc(missionText(m, T))} <b>+${m.xp} XP</b></span>`).join('')}<small>${T('Vào sảnh để nhận thưởng', 'Claim them in the lobby')}</small></div>` : ''}
+          ${unl ? `<div class="eunl"><b>${ic('gift')} ${T('Mở khoá mới', 'New unlocks')}</b>${unl}</div>` : ''}
         </section>
-        <section class="etab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường', 'Beds')}">🛏</th></tr></thead><tbody>${rows.map((q) => `<tr class="${q === p ? 'me' : ''}${q.team === g.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team] ? TEAMS[q.team].col : '#888'}"></i>${q === mvp ? '⭐ ' : ''}${esc(q.name)}${ttl(q.title)}</td><td>${q.kills | 0}</td><td>${q.finals | 0}</td><td>${q.beds | 0}</td></tr>`).join('')}</tbody></table></section>
+        <section class="etab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">${ic('swords')}</th><th title="${T('Hạ gục cuối', 'Final kills')}">${ic('skull')}</th><th title="${T('Giường', 'Beds')}">${ic('bed')}</th></tr></thead><tbody>${rows.map((q) => `<tr class="${q === p ? 'me' : ''}${q.team === g.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team] ? TEAMS[q.team].col : '#888'}"></i>${q === mvp ? ic('star', 'mvps') + ' ' : ''}${esc(q.name)}${ttl(q.title)}</td><td>${q.kills | 0}</td><td>${q.finals | 0}</td><td>${q.beds | 0}</td></tr>`).join('')}</tbody></table></section>
       </div>
-      <div class="ebtns">${o.next ? `<button class="go" data-a="next">▶ ${esc(o.nextLabel || T('Tiếp', 'Next'))}</button>` : ''}<button class="${o.next ? 'sb2' : 'go'}" data-a="again">↻ ${esc(o.againLabel || T('Chơi lại', 'Play again'))}</button><button class="sb2" data-a="lobby">🏠 ${T('Sảnh', 'Lobby')}</button>${o.share ? `<button class="sb2" data-a="share" aria-label="${T('Chia sẻ', 'Share')}">📤</button>` : ''}</div>`);
+      <div class="ebtns">${o.next ? `<button class="go" data-a="next">${ic('play')} ${esc(o.nextLabel || T('Tiếp', 'Next'))}</button>` : ''}<button class="${o.next ? 'sb2' : 'go'}" data-a="again">${ic('again')} ${esc(o.againLabel || T('Chơi lại', 'Play again'))}</button><button class="sb2" data-a="lobby">${ic('home')} ${T('Sảnh', 'Lobby')}</button>${o.share ? `<button class="sb2" data-a="share" aria-label="${T('Chia sẻ', 'Share')}">${ic('share')}</button>` : ''}</div>`);
     Audio.play(won ? 'win' : 'lose'); try { Hub.vibrate && Hub.vibrate(won ? [30, 40, 30] : 20); } catch (e) { /* */ }
     this.bind(box, { again: () => a.startMatch(d), lobby: () => a.menu(), next: () => { try { o.next(); } catch (e) { console.error(e); } }, share: () => { try { Hub.share(typeof o.share === 'function' ? o.share() : o.share); } catch (e) { /* */ } } });
     // bàn phím: Enter = nút chính (Tiếp / Chơi lại), Esc = về sảnh
     const kd = (e) => { if (e.repeat || !box.isConnected) return; if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); const b = box.querySelector('.ebtns .go'); if (b) b.click(); } else if (e.code === 'Escape') { e.preventDefault(); a.menu(); } };
     setTimeout(() => { if (!box.isConnected || this._kOff) return; addEventListener('keydown', kd); this._kOff = () => removeEventListener('keydown', kd); }, 600);
-    const mc = box.querySelector('.mvpc'); if (mc && mvp) drawPreview(mc, mvp.skin || 'scout', mvp.tone | 0, mvp.team, 0);
+    const mc = box.querySelector('.mvpc'); if (mc && mvp) fitCv(mc); if (mc && mvp) drawPreview(mc, mvp.skin || 'scout', mvp.tone | 0, mvp.team, 0);
     this.animEnd(box, S, prof, up);
   }
   // đếm số lên, thanh XP chạy (qua từng cấp), tiếng tích nhỏ; lên cấp → nảy huy hiệu + tiếng lên cấp
@@ -246,24 +280,24 @@ export class UI {
     const host = net.host, me = d.me; const tw = TEAMS[d.winner];
     const S = d._s || (d._s = this.settle({ p: me, won: d.won, counts: true, ranked: true, diff: 2, players: d.rows, winner: d.winner, rk: { won: d.won, diff: 2, nT: d.nT, rank: d.rank, kills: me.kills, finals: me.finals, beds: me.beds } }));
     const r1 = rankOf(this.app.prof.rp || 0); const mvp = S.mvp;
-    const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${q === mvp ? '⭐ ' : ''}${esc(q.name)}${ttl(q.title)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
+    const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${q === mvp ? ic('star', 'mvps') + ' ' : ''}${esc(q.name)}${ttl(q.title)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
     this.screen('panel ores', `
-      <div class="ph"><h2>${d.won ? '🏆 ' + T('CHIẾN THẮNG!', 'VICTORY!') : T('Thua rồi', 'Defeat')}</h2></div>
-      <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp + S.bonus} XP${d.ups ? ' · ⬆ ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
-      <div class="ores31">${mvp ? `<span class="omvp">⭐ MVP: <b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}</b></span>` : ''}<span class="orank" style="--rc:${r1.r.col}">${r1.r.ic} ${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></span>${S.bonus ? `<span>🌅 ${T('Thắng đầu ngày', 'First win')} +${S.bonus} XP</span>` : ''}${S.ms.map((m) => `<span>✅ ${esc(missionText(m, T))}</span>`).join('')}${S.opened.map(([, o2]) => `<span class="unl">🎁 ${esc(L(o2))}</span>`).join('')}</div>
-      <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường phá', 'Beds')}">🛏</th><th title="${T('Chết', 'Deaths')}">✖</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="obtns">${host ? `<button class="go" data-a="again">▶ ${T('Ván mới', 'New round')}</button>` : `<div class="owait">⏳ ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">🚪 ${T('Rời phòng', 'Leave room')}</button></div>`);
+      <div class="ph"><h2>${d.won ? ic('trophy') + ' ' + T('CHIẾN THẮNG!', 'VICTORY!') : T('Thua rồi', 'Defeat')}</h2></div>
+      <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp + S.bonus} XP${d.ups ? ' · ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
+      <div class="ores31">${mvp ? `<span class="omvp">${ic('star')} MVP: <b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}</b></span>` : ''}<span class="orank" style="--rc:${r1.r.col}">${rankBadge(r1.r.col, r1.t, r1.roman)} ${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></span>${S.bonus ? `<span>${ic('sun')} ${T('Thắng đầu ngày', 'First win')} +${S.bonus} XP</span>` : ''}${S.ms.map((m) => `<span>${ic('check')} ${esc(missionText(m, T))}</span>`).join('')}${S.opened.map(([, o2]) => `<span class="unl">${ic('gift')} ${esc(L(o2))}</span>`).join('')}</div>
+      <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường phá', 'Beds')}">${ic('bed')}</th><th title="${T('Chết', 'Deaths')}">${ic('cross')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="obtns">${host ? `<button class="go" data-a="again">${ic('play')} ${T('Ván mới', 'New round')}</button>` : `<div class="owait">${ic('hourglass')} ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">${ic('door')} ${T('Rời phòng', 'Leave room')}</button></div>`);
     this.bind(this.layer, { again: () => net.toLobby(), leave: () => this.app.leaveOnline() });
   }
   // [world] chọn bản đồ bằng thẻ ảnh thu nhỏ (maps/<id>.webp)
-  mapPick(cur) { return '<div class="mpick" data-seg="theme">' + [[-1, '🎲 ' + T('Ngẫu nhiên', 'Random'), '']].concat(THEMES.map((t, i) => [i, L(t), t.id])).map(([v, lab, id]) => `<button class="mcard${id ? '' : ' rnd'}" data-a="seg" data-v="theme:${v}" aria-pressed="${String(v) === String(cur)}">${id ? `<img src="maps/${id}.webp" alt="" loading="lazy" decoding="async">` : '<i>🎲</i>'}<b>${esc(lab)}</b></button>`).join('') + '</div>'; }
+  mapPick(cur) { return '<div class="mpick" data-seg="theme">' + [[-1, T('Ngẫu nhiên', 'Random'), '']].concat(THEMES.map((t, i) => [i, L(t), t.id])).map(([v, lab, id]) => `<button class="mcard${id ? '' : ' rnd'}" data-a="seg" data-v="theme:${v}" aria-pressed="${String(v) === String(cur)}">${id ? `<img src="maps/${id}.webp" alt="" loading="lazy" decoding="async">` : '<i>' + ic('dice') + '</i>'}<b>${esc(lab)}</b></button>`).join('') + '</div>'; }
   // [glue] chọn luật chơi: thẻ to (biểu tượng + tên + mô tả ngắn) – dùng ở Đấu nhanh và phòng online
-  rulePick(cur) { return '<div class="rpick" data-seg="rule">' + RULES.map((r, i) => `<button class="rcard" data-a="seg" data-v="rule:${i}" aria-pressed="${i === cur}" style="--rc:${['#ffd24a', '#ff8a3d', '#ff7ad9', '#5ee9ff'][i] || '#fff'}"><i>${r.ic}</i><b>${esc(L(r))}</b><small>${esc(T(r.d[0], r.d[1]))}</small></button>`).join('') + '</div>'; }
+  rulePick(cur) { return '<div class="rpick" data-seg="rule">' + RULES.map((r, i) => `<button class="rcard" data-a="seg" data-v="rule:${i}" aria-pressed="${i === cur}" style="--rc:${['#ffd24a', '#ff8a3d', '#ff7ad9', '#5ee9ff'][i] || '#fff'}"><i>${ic(RULE_IC[i] || 'star')}</i><b>${esc(L(r))}</b><small>${esc(T(r.d[0], r.d[1]))}</small></button>`).join('') + '</div>'; }
   seg(name, opts, cur) { return `<div class="seg" data-seg="${name}">` + opts.map(([v, lab]) => `<button data-a="seg" data-v="${name}:${v}" aria-pressed="${String(v) === String(cur)}">${lab}</button>`).join('') + '</div>'; }
   quick() {
     const q = this.qs;
     const box = this.screen('panel', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>⚔️ ${T('Đấu nhanh', 'Quick match')}</h2></div>
+      <div class="ph"><button class="back" data-a="back">${ic('chevL')}</button><h2>${ic('swords')} ${T('Đấu nhanh', 'Quick match')}</h2></div>
       <div class="form">
         <label>${T('Số đội', 'Teams')}</label>${this.seg('teams', [[2, '2 · ' + T('song đấu', 'duel')], [3, '3'], [4, '4'], [8, '8 · ' + T('vòng tròn', 'ring')]], q.teams)}
         <label>${T('Người mỗi đội (đồng đội là máy)', 'Players per team (bot teammates)')}</label>${this.seg('size', [[1, T('Đơn', 'Solo')], [2, T('Đôi', 'Doubles')]].concat(q.teams <= 4 ? [[3, '3'], [4, '4']] : []), q.size)}
@@ -271,13 +305,13 @@ export class UI {
         <label>${T('Luật chơi', 'Rules')}</label>${this.rulePick(q.rule | 0)}
         <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(q.theme)}
       </div>
-      <div class="gobar"><button class="go" data-a="go">▶ ${T('Vào trận', 'Start match')}</button></div>`);
+      <div class="gobar"><button class="go" data-a="go">${ic('play')} ${T('Vào trận', 'Start match')}</button></div>`);
     this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = +val; if (q.teams > 4 && q.size > 2) q.size = 2; this.app.prof.quick = q; const st = this.layer.scrollTop; this.quick(); this.layer.scrollTop = st; }, go: () => this.app.startQuick(q) });
   }
   two() {
     const q = this.qs2 || (this.qs2 = { mode: 'vs', bots: 0, diff: 1, theme: -1 });
     const box = this.screen('panel', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>👥 ${T('2 người cùng máy', '2 players, one device')}</h2></div>
+      <div class="ph"><button class="back" data-a="back">${ic('chevL')}</button><h2>${ic('users')} ${T('2 người cùng máy', '2 players, one device')}</h2></div>
       <div class="form">
         <label>${T('Kiểu chơi', 'Mode')}</label>${this.seg('mode', [['vs', T('Đối đầu', 'Versus')], ['coop', T('Cùng đội đánh máy', 'Co-op vs bots')]], q.mode)}
         ${q.mode === 'vs' ? `<label>${T('Thêm đội máy', 'Extra bot teams')}</label>${this.seg('bots', [[0, '0'], [1, '1'], [2, '2']], q.bots)}` : ''}
@@ -285,61 +319,61 @@ export class UI {
         <label>${T('Bản đồ', 'Map')}</label>${this.mapPick(q.theme)}
         <p class="note">${Hub.isTouch ? T('Mỗi người giữ một nửa màn hình: cần ảo bên trái, nút bấm bên phải của nửa mình.', 'Each player holds one half of the screen: stick on the left, buttons on the right of your half.') : T('Người 1: W A S D + chuột (nhấp để khoá chuột), Space nhảy, Shift ngồi, 1–9 chọn đồ, E cửa hàng.<br>Người 2: phím mũi tên đi, I J K L nhìn, U đánh, O đặt/dùng, Enter nhảy, M ngồi, Y/P đổi đồ, H cửa hàng.<br>Tay cầm: mỗi tay cầm điều khiển một người.', 'Player 1: W A S D + mouse (click to lock), Space jump, Shift sneak, 1–9 items, E shop.<br>Player 2: arrows move, I J K L look, U attack, O place/use, Enter jump, M sneak, Y/P items, H shop.<br>Gamepads: one pad per player.')}</p>
       </div>
-      <div class="gobar"><button class="go" data-a="go">▶ ${T('Bắt đầu', 'Start')}</button></div>`);
+      <div class="gobar"><button class="go" data-a="go">${ic('play')} ${T('Bắt đầu', 'Start')}</button></div>`);
     this.bind(box, { back: () => this.main(), seg: (v) => { const [k, val] = v.split(':'); q[k] = isNaN(+val) ? val : +val; const st = this.layer.scrollTop; this.two(); this.layer.scrollTop = st; }, go: () => this.app.startTwo(q) });
   }
   camp() {
     const p = this.app.prof; let open = true;
     const box = this.screen('panel', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>📜 ${T('Chiến dịch', 'Campaign')}</h2></div>
+      <div class="ph"><button class="back" data-a="back">${ic('chevL')}</button><h2>${ic('flag')} ${T('Chiến dịch', 'Campaign')}</h2></div>
       <p class="note">${T('★ hoàn thành · ★★ không chết lần nào · ★★★ nhanh hơn thời gian chuẩn', '★ complete · ★★ never die · ★★★ beat the par time')}</p>
-      <div class="clist">${CAMPAIGN.map((c, i) => { const st = p.camp[c.id] || 0; const lock = !open; if (!st) open = false; return `<button class="cm${lock ? ' lock' : ''}" data-a="${lock ? '' : 'go'}" data-v="${i}" ${lock ? 'disabled' : ''}><em>${i + 1}</em><span><b>${esc(L(c))}</b><small>${esc(T(c.d[0], c.d[1]))}</small></span><i>${lock ? '🔒' : '★'.repeat(st) + '<s>' + '★'.repeat(3 - st) + '</s>'}</i></button>`; }).join('')}</div>`);
+      <div class="clist">${CAMPAIGN.map((c, i) => { const st = p.camp[c.id] || 0; const lock = !open; if (!st) open = false; return `<button class="cm${lock ? ' lock' : ''}" data-a="${lock ? '' : 'go'}" data-v="${i}" ${lock ? 'disabled' : ''}><em>${i + 1}</em><span><b>${esc(L(c))}</b><small>${esc(T(c.d[0], c.d[1]))}</small></span><i>${lock ? ic('lock') : '★'.repeat(st) + '<s>' + '★'.repeat(3 - st) + '</s>'}</i></button>`; }).join('')}</div>`);
     this.bind(box, { back: () => this.main(), go: (v) => this.app.startCampaign(+v) });
   }
   prac() {
-    const p = this.app.prof; const medal = (c) => { const b = p.prac[c.id]; if (!b) return '—'; return (b <= c.medal[0] ? '🥇' : b <= c.medal[1] ? '🥈' : b <= c.medal[2] ? '🥉' : '') + ' ' + b.toFixed(1) + 's'; };
+    const p = this.app.prof; const medal = (c) => { const b = p.prac[c.id]; if (!b) return '—'; return (b <= c.medal[0] ? medal(0) : b <= c.medal[1] ? medal(1) : b <= c.medal[2] ? medal(2) : '') + ' ' + b.toFixed(1) + 's'; };
     const box = this.screen('panel', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>🧱 ${T('Luyện tập', 'Practice')}</h2></div>
+      <div class="ph"><button class="back" data-a="back">${ic('chevL')}</button><h2>${ic('target')} ${T('Luyện tập', 'Practice')}</h2></div>
       <h3>${T('Bài bắc cầu (khối vô hạn, tính giờ)', 'Bridging courses (infinite blocks, timed)')}</h3>
-      <div class="clist">${COURSES.map((c, i) => `<button class="cm" data-a="course" data-v="${i}"><em>${i + 1}</em><span><b>${esc(L(c))}</b><small>🥇 ${c.medal[0]}s · 🥈 ${c.medal[1]}s · 🥉 ${c.medal[2]}s</small></span><i>${medal(c)}</i></button>`).join('')}</div>
+      <div class="clist">${COURSES.map((c, i) => `<button class="cm" data-a="course" data-v="${i}"><em>${i + 1}</em><span><b>${esc(L(c))}</b><small>${medal(0)} ${c.medal[0]}s · ${medal(1)} ${c.medal[1]}s · ${medal(2)} ${c.medal[2]}s</small></span><i>${medal(c)}</i></button>`).join('')}</div>
       <h3>${T('Sân tập', 'Training arena')}</h3>
-      <div class="clist"><button class="cm" data-a="arena"><em>🎯</em><span><b>${T('Sân tập tự do', 'Free training')}</b><small>${T('Mua miễn phí mọi thứ, thử vũ khí trên bù nhìn, tập phá giường', 'Everything is free – try weapons on dummies, practice breaking beds')}</small></span><i>›</i></button>
-        <button class="cm" data-a="pvp"><em>⚔️</em><span><b>${T('Đấu tập 1v1 với máy', '1v1 sparring vs bot')}</b><small>${T('Sân tròn có vật che, hồi sinh nhanh, đồ miễn phí', 'Round arena with cover, quick respawn, free shop')}</small></span><i>›</i></button></div>`);
+      <div class="clist"><button class="cm" data-a="arena"><em>${ic('target')}</em><span><b>${T('Sân tập tự do', 'Free training')}</b><small>${T('Mua miễn phí mọi thứ, thử vũ khí trên bù nhìn, tập phá giường', 'Everything is free – try weapons on dummies, practice breaking beds')}</small></span><i>›</i></button>
+        <button class="cm" data-a="pvp"><em>${ic('swords')}</em><span><b>${T('Đấu tập 1v1 với máy', '1v1 sparring vs bot')}</b><small>${T('Sân tròn có vật che, hồi sinh nhanh, đồ miễn phí', 'Round arena with cover, quick respawn, free shop')}</small></span><i>›</i></button></div>`);
     this.bind(box, { back: () => this.main(), course: (v) => this.app.startCourse(+v), arena: () => this.app.startArena(), pvp: () => this.app.startPvp(2) });
   }
   daily() {
     const d = dailyCfg(Hub.daily.seed); const done = this.app.prof.daily[Hub.daily.key];
     const box = this.screen('panel', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>📅 ${T('Thử thách ngày', 'Daily challenge')} · ${Hub.daily.label()}</h2></div>
+      <div class="ph"><button class="back" data-a="back">${ic('chevL')}</button><h2>${ic('calendar')} ${T('Thử thách ngày', 'Daily challenge')} · ${Hub.daily.label()}</h2></div>
       <div class="dcard"><p><b>${T('Bản đồ', 'Map')}:</b> ${esc(L(THEMES[d.theme]))}</p><p><b>${T('Biến thể', 'Twist')}:</b> ${esc(L(d.mod))}</p><p><b>${T('Đối thủ', 'Opponents')}:</b> ${d.teams - 1} ${T('đội', 'teams')} · ${esc(L(DIFF[d.diff]))}</p><p>${done ? '✓ ' + T('Bạn đã thắng thử thách hôm nay! Chơi lại để luyện tay.', 'You beat today\'s challenge! Replay for practice.') : T('Thắng để nhận gấp đôi XP.', 'Win to earn double XP.')}</p></div>
-      <button class="go" data-a="go">▶ ${T('Chiến!', 'Fight!')}</button>`);
+      <button class="go" data-a="go">${ic('play')} ${T('Chiến!', 'Fight!')}</button>`);
     this.bind(box, { back: () => this.main(), go: () => this.app.startDaily(d) });
   }
   // ---------- [w31] hồ sơ: Tủ đồ (7 loại đồ trang trí) · Đường thưởng cấp · Hạng · Thống kê · Thành tích ----------
   profile(tab = 'look', cat) {
     const a = this.app, p = a.prof, s = p.stats; this._pcat = cat || this._pcat || 'skin';
     const ach = (Hub.meta.achievements || []); const un = Hub.unlocked() || {};
-    const tabs = [['look', '👕 ' + T('Tủ đồ', 'Locker')], ['road', '🎁 ' + T('Đường thưởng', 'Rewards')], ['rank', '🏅 ' + T('Hạng', 'Rank')], ['stats', '📊 ' + T('Thống kê', 'Stats')], ['ach', '🏆 ' + T('Thành tích', 'Achievements')]];
+    const tabs = [['look', ic('shirt') + T('Tủ đồ', 'Locker')], ['road', ic('gift') + T('Đường thưởng', 'Rewards')], ['rank', ic('medal') + T('Hạng', 'Rank')], ['stats', ic('chart') + T('Thống kê', 'Stats')], ['ach', ic('trophy') + T('Thành tích', 'Achievements')]];
     let body = '';
     if (tab === 'look') body = this.lockerHtml(un);
     else if (tab === 'road') body = this.roadHtml();
     else if (tab === 'rank') { const rk = rankOf(p.rp || 0);
-      body = `<div class="rkbox" style="--rc:${rk.r.col}"><div class="rkbig"><span>${rk.r.ic}</span><b>${esc(L(rk.r))} ${rk.roman}</b><i class="bar31"><u style="width:${Math.round(rk.k * 100)}%"></u></i><small>${rk.rp} RP${rk.top && rk.div === 2 ? '' : ' · ' + T('còn', '') + ' ' + (rk.hi - rk.rp) + ' RP ' + T('lên bậc', 'to promote')}</small></div>
-        <div class="rkl">${RANKS.map((r, i) => `<div class="rki${i === rk.t ? ' on' : i < rk.t ? ' past' : ''}" style="--rc:${r.col}"><span>${r.ic}</span><b>${esc(L(r))}</b><small>${r.at}+ RP</small></div>`).join('')}</div>
+      body = `<div class="rkbox" style="--rc:${rk.r.col}"><div class="rkbig"><span>${rankBadge(rk.r.col, rk.t, rk.roman)}</span><b>${esc(L(rk.r))} ${rk.roman}</b><i class="bar31"><u style="width:${Math.round(rk.k * 100)}%"></u></i><small>${rk.rp} RP${rk.top && rk.div === 2 ? '' : ' · ' + T('còn', '') + ' ' + (rk.hi - rk.rp) + ' RP ' + T('lên bậc', 'to promote')}</small></div>
+        <div class="rkl">${RANKS.map((r, i) => `<div class="rki${i === rk.t ? ' on' : i < rk.t ? ' past' : ''}" style="--rc:${r.col}"><span>${rankBadge(r.col, i, '')}</span><b>${esc(L(r))}</b><small>${r.at}+ RP</small></div>`).join('')}</div>
         <p class="note">${T('Điểm hạng (RP) nhận sau mỗi trận đấu máy hoặc online: thắng được nhiều, thua bị trừ nhẹ; hạ gục, hạ gục cuối và phá giường được cộng thêm. Máy càng khó, càng nhiều đội, thắng càng được nhiều điểm. Đã lên bậc thì không bị tụt bậc.', 'Rank points (RP) come from every bot or online match: wins give a lot, losses take a little; kills, final kills and beds add more. Harder bots and more teams give more for a win. You never drop out of a tier you reached.')}</p></div>`; }
     else if (tab === 'stats') body = `<div class="stats">${[[T('Trận', 'Matches'), s.matches], [T('Thắng', 'Wins'), s.wins], [T('Tỉ lệ thắng', 'Win rate'), s.matches ? Math.round(s.wins / s.matches * 100) + '%' : '—'], [T('Hạ gục', 'Kills'), s.kills], [T('Hạ gục cuối', 'Final kills'), s.finals], [T('Giường đã phá', 'Beds broken'), s.beds], [T('Số lần chết', 'Deaths'), s.deaths], [T('K/D', 'K/D'), (s.kills / Math.max(1, s.deaths)).toFixed(2)], [T('Đẩy xuống vực', 'Void knockouts'), s.voids], [T('Khối đã đặt', 'Blocks placed'), s.placed], [T('Khối đã phá', 'Blocks broken'), s.broken], ['MVP', s.mvps || 0], [T('Nhiệm vụ đã nhận', 'Missions claimed'), s.missions || 0], [T('Điểm cao nhất', 'Best score'), s.best], [T('Thời gian chơi', 'Time played'), Math.round(s.time / 60) + ' ' + T('phút', 'min')]].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>`;
     else body = `<div class="achl">${ach.map((x) => `<div class="ac${un[x.id] ? ' on' : ''}"><span>${x.icon}</span><b>${esc(T(x.name, x.name_en))}</b><small>${esc(T(x.desc, x.desc_en))}</small></div>`).join('')}</div>`;
     const box = this.screen('panel wide prof31', `
-      <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">‹</button><h2>🎖️ ${esc(playerName())} · ${T('Cấp', 'Level')} ${p.level}</h2></div>
+      <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">${ic('chevL')}</button><h2>${ic('user')} ${esc(playerName())} · ${T('Cấp', 'Level')} ${p.level}</h2></div>
       <div class="ptabs" role="tablist">${tabs.map(([id, lab]) => `<button role="tab" data-a="tab" data-v="${id}" aria-selected="${id === tab}">${lab}</button>`).join('')}</div>
       ${body}`);
     const pick = (k, v) => { p[k] = v; a.saveProf(); Audio.play('tab'); const st = this.layer.scrollTop; const g = box.querySelector('.lgrid'); const gs = g ? g.scrollTop : 0; this.profile('look'); this.layer.scrollTop = st; const g2 = this.layer.querySelector('.lgrid'); if (g2) g2.scrollTop = gs; };
     this.bind(box, { back: () => { a.saveProf(); this.main(); }, tab: (v) => this.profile(v), lcat: (v) => { this._pcat = v; this.profile('look'); },
       skin: (v) => pick('skin', v), tone: (v) => pick('tone', +v), aura: (v) => pick('aura', v), kfx: (v) => pick('killfx', v), bedfx: (v) => pick('bedfx', v), dance: (v) => pick('dance', v), title: (v) => pick('title', v),
-      locked: (v, b) => { Audio.play('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (this._pcat === 'skin') { const cv2 = box.querySelector('.tt'); if (cv2) { const c3 = cv2.cloneNode(); cv2.replaceWith(c3); this.turntable(c3, v); box.querySelector('.lkname small').textContent = '👁 ' + T('Xem thử', 'Preview') + ' · ' + L(SKINS.find((k) => k.id === v)); } } } });
+      locked: (v, b) => { Audio.play('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (this._pcat === 'skin') { const cv2 = box.querySelector('.tt'); if (cv2) { const c3 = cv2.cloneNode(); cv2.replaceWith(c3); this.turntable(c3, v); box.querySelector('.lkname small').textContent = T('Xem thử', 'Preview') + ' · ' + L(SKINS.find((k) => k.id === v)); } } } });
     const cv = box.querySelector('.tt'); if (cv) this.turntable(cv);
     // ảnh nhỏ từng trang phục: vẽ dần mỗi khung hình một ô (không khựng)
-    const minis = [...box.querySelectorAll('canvas.mini')]; const step = () => { const c = minis.shift(); if (!c || !c.isConnected) return; drawPreview(c, c.dataset.s, p.tone, 1, 0); requestAnimationFrame(step); }; requestAnimationFrame(step);
+    const minis = [...box.querySelectorAll('canvas.mini')]; const step = () => { const c = minis.shift(); if (!c || !c.isConnected) return; fitCv(c); drawPreview(c, c.dataset.s, p.tone, 1, 0); requestAnimationFrame(step); }; requestAnimationFrame(step);
     if (tab === 'road') { const on = box.querySelector('.rd.cur'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }
   }
   // đồ trang trí: danh sách theo loại, ô khoá hiện điều kiện + thanh tiến độ
@@ -350,7 +384,7 @@ export class UI {
       ['skin', T('Nhân vật', 'Outfits'), SKINS, 'skin', (o) => `<canvas class="mini" width="60" height="75" data-s="${o.id}"></canvas>`],
       ['tone', T('Màu da', 'Skin tone'), [0, 1, 2, 3, 4].map((t) => ({ id: t, vi: '', en: '', how: { lvl: 0 } })), 'tone', (o) => `<span class="sw t${o.id}"></span>`],
       ['aura', T('Hào quang', 'Auras'), AURAS, 'aura', (o) => `<span class="em au" style="--ac:${Array.isArray(o.col) ? 'rgb(' + o.col.map((v) => v * 255 | 0).join(',') + ')' : o.col === 'rainbow' ? 'conic-gradient(red,orange,yellow,lime,cyan,blue,violet,red)' : 'transparent'}">${o.col ? '' : '∅'}</span>`],
-      ['kfx', T('Hạ gục', 'Kill FX'), KILLFX, 'killfx', (o) => `<span class="em">${{ poof: '💨', confetti: '🎊', firework: '🎆', hearts: '💖', lightning: '⚡', blocks: '🧊' }[o.id] || '✨'}</span>`],
+      ['kfx', T('Hạ gục', 'Kill FX'), KILLFX, 'killfx', (o) => `<span class="em">${ic(FX_IC[o.id] || 'sparkle')}</span>`],
       ['bedfx', T('Phá giường', 'Bed FX'), BEDFX, 'bedfx', (o) => `<span class="em">${o.ic}</span>`],
       ['dance', T('Ăn mừng', 'Victory'), DANCES, 'dance', (o) => `<span class="em">${o.ic}</span>`],
       ['title', T('Danh hiệu', 'Titles'), TITLES, 'title', (o) => `<span class="em ttlc">${esc(L(o))}</span>`],
@@ -359,7 +393,7 @@ export class UI {
     const cnt = (x) => x[2].filter((o) => isOpen(p, lv(o), un)).length;
     const sel = (o) => (key === 'tone' ? p.tone === o.id : p[key] === o.id);
     const items = list.map((o) => { const open = isOpen(p, lv(o), un); const pr = open ? 1 : howProg(p, lv(o));
-      return `<button class="lit${sel(o) ? ' on' : ''}${open ? '' : ' lock'}${cid === 'title' ? ' wide' : ''}" data-a="${open ? (cid === 'kfx' ? 'kfx' : cid) : 'locked'}" data-v="${o.id}">${ico(o)}${cid === 'title' || cid === 'tone' ? '' : `<b>${esc(L(o))}</b>`}${open ? (sel(o) ? `<small class="eq">✓ ${T('Đang dùng', 'Equipped')}</small>` : '') : `<small>🔒 ${esc(howText(lv(o), T))}</small><i class="bar31"><u style="width:${Math.round(pr * 100)}%"></u></i>`}</button>`; }).join('');
+      return `<button class="lit${sel(o) ? ' on' : ''}${open ? '' : ' lock'}${cid === 'title' ? ' wide' : ''}" data-a="${open ? (cid === 'kfx' ? 'kfx' : cid) : 'locked'}" data-v="${o.id}">${ico(o)}${cid === 'title' || cid === 'tone' ? '' : `<b>${esc(L(o))}</b>`}${open ? (sel(o) ? `<small class="eq">✓ ${T('Đang dùng', 'Equipped')}</small>` : '') : `<small>${ic('lock')} ${esc(howText(lv(o), T))}</small><i class="bar31"><u style="width:${Math.round(pr * 100)}%"></u></i>`}</button>`; }).join('');
     const ti = TITLES.find((t) => t.id === p.title) || TITLES[0];
     return `<div class="lookrow lk31"><div class="lkprev"><div class="stage"><canvas class="tt" width="200" height="260"></canvas><span class="ped"></span></div><div class="lkname"><b>${esc(playerName())}</b><small>${esc(L(ti))}</small></div></div>
       <div class="looks"><div class="lcats">${CATS.map((x) => `<button data-a="lcat" data-v="${x[0]}" aria-pressed="${x[0] === cid}">${esc(x[1])}<small>${cnt(x)}/${x[2].length}</small></button>`).join('')}</div>
@@ -371,9 +405,9 @@ export class UI {
     const p = this.app.prof; const max = Math.max(45, p.level + 5); const cells = [];
     const extra = (lv) => [].concat(BEDFX.filter((o) => o.how.lvl === lv && !o.how.stat), DANCES.filter((o) => o.how.lvl === lv && !o.how.stat), TITLES.filter((o) => o.how.lvl === lv && lv > 0 && !o.how.stat));
     for (let lv = 2; lv <= max; lv++) {
-      const got = unlockedAt(lv).map(([k, o]) => [k === 'skin' ? '👕' : k === 'aura' ? '✨' : '💥', L(o)]).concat(extra(lv).map((o) => [o.ic || '🏷️', L(o)]));
+      const got = unlockedAt(lv).map(([k, o]) => [ic(k === 'skin' ? 'shirt' : k === 'aura' ? 'sparkle' : 'burst'), L(o)]).concat(extra(lv).map((o) => [ic(FX_IC[o.id] || 'tag'), L(o)]));
       const st = lv < p.level ? 'past' : lv === p.level ? 'cur' : lv === p.level + 1 ? 'next' : '';
-      cells.push(`<div class="rd ${st}${got.length ? ' gift' : ''}"><em>${lv}</em>${got.length ? got.map(([i, n]) => `<span><i>${i}</i>${esc(n)}</span>`).join('') : `<span class="xp"><i>⭐</i>${T('Cấp', 'Level')} ${lv}</span>`}${lv < p.level || lv === p.level ? '<b class="ck">✓</b>' : ''}</div>`);
+      cells.push(`<div class="rd ${st}${got.length ? ' gift' : ''}"><em>${lv}</em>${got.length ? got.map(([i, n]) => `<span><i>${i}</i>${esc(n)}</span>`).join('') : `<span class="xp"><i>${ic('star')}</i>${T('Cấp', 'Level')} ${lv}</span>`}${lv < p.level || lv === p.level ? '<b class="ck">' + ic('check') + '</b>' : ''}</div>`);
     }
     const need = xpNeed(p.level);
     return `<div class="road31"><div class="rdtop"><span class="lvb"><b>${p.level}</b></span><div><b>${T('Cấp', 'Level')} ${p.level} → ${p.level + 1}</b><i class="bar31"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i><small>${p.xp}/${need} XP · ${T('Nhận XP từ trận đấu, nhiệm vụ ngày, chiến dịch và luyện tập', 'Earn XP from matches, daily missions, the campaign and practice')}</small></div></div><div class="rdl">${cells.join('')}</div></div>`;
@@ -385,14 +419,14 @@ export class UI {
     const tg = (k, lab) => `<button class="tgl" data-a="tg" data-v="${k}" role="switch" aria-checked="${!!s[k]}">${lab}<i></i></button>`;
     const hs = (() => { try { return window.HubCore.settings(); } catch (e) { return { sfx: 1, music: 0.6 }; } })();
     const vol = (k, lab) => { const v = Math.round((hs[k] == null ? (k === 'sfx' ? 1 : 0.6) : hs[k]) * 100); return `<label class="rg">${lab}<input type="range" min="0" max="100" step="5" value="${v}" data-h="${k}"><output>${v}%</output></label>`; };
-    const tabs = [['ctl', '🎮 ' + T('Điều khiển', 'Controls')], ['gfx', '🖥️ ' + T('Hình ảnh', 'Graphics')], ['snd', '🔊 ' + T('Âm thanh', 'Sound')], ['ui', '📐 ' + T('Giao diện', 'Interface')]];
+    const tabs = [['ctl', ic('pad') + T('Điều khiển', 'Controls')], ['gfx', ic('monitor') + T('Hình ảnh', 'Graphics')], ['snd', ic('sound') + T('Âm thanh', 'Sound')], ['ui', ic('layout') + T('Giao diện', 'Interface')]];
     let body = '';
     if (tab === 'ctl') body = `${rng('sens', T('Độ nhạy nhìn', 'Look sensitivity'), 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}
         ${tg('autoJump', T('Tự nhảy bậc (cảm ứng/tay cầm)', 'Auto-jump (touch/gamepad)'))}
         ${tg('autoSprint', T('Luôn chạy nhanh', 'Always sprint'))}
         ${tg('invertY', T('Đảo trục dọc', 'Invert look Y'))}
-        ${this.app.input && this.app.input.tz && this.app.state === 'match' && this.app.humans.length === 1 ? `<button class="sb2 keysbtn" data-a="tedit">📱 ${T('Bố cục nút cảm ứng (kéo đổi chỗ, đổi cỡ, độ rõ)', 'Touch button layout (move, resize, opacity)')}</button>` : Hub.isTouch ? `<p class="note">📱 ${T('Muốn đổi chỗ / cỡ các nút cảm ứng: vào trận → ⏸ Tạm dừng → Cài đặt → Bố cục nút cảm ứng.', 'To move / resize touch buttons: start a match → ⏸ Pause → Settings → Touch button layout.')}</p>` : ''}
-        <button class="sb2 keysbtn" data-a="keys">⌨️ ${T('Phím điều khiển (đổi phím bàn phím & chuột)', 'Controls (rebind keyboard & mouse)')}</button>`;
+        ${this.app.input && this.app.input.tz && this.app.state === 'match' && this.app.humans.length === 1 ? `<button class="sb2 keysbtn" data-a="tedit">${ic('phone')} ${T('Bố cục nút cảm ứng (kéo đổi chỗ, đổi cỡ, độ rõ)', 'Touch button layout (move, resize, opacity)')}</button>` : Hub.isTouch ? `<p class="note">${ic('phone')} ${T('Muốn đổi chỗ / cỡ các nút cảm ứng: vào trận → ⏸ Tạm dừng → Cài đặt → Bố cục nút cảm ứng.', 'To move / resize touch buttons: start a match → ⏸ Pause → Settings → Touch button layout.')}</p>` : ''}
+        <button class="sb2 keysbtn" data-a="keys">${ic('key')} ${T('Phím điều khiển (đổi phím bàn phím & chuột)', 'Controls (rebind keyboard & mouse)')}</button>`;
     else if (tab === 'gfx') body = `<label>${T('Chất lượng đồ hoạ', 'Graphics quality')}</label>${this.seg('quality', [[-1, T('Tự động', 'Auto')], [0, T('Mượt', 'Fast')], [1, T('Đẹp', 'Pretty')], [2, T('Sắc nét nhất', 'Sharpest')]], s.quality)}
         <p class="note">${T('Tự động: giữ 60 khung hình/giây, máy khoẻ thì tự nâng đồ hoạ. Máy nóng hoặc giật → chọn Mượt.', 'Auto keeps 60 fps and raises detail when your device can. Hot or stuttering device → pick Fast.')}</p>
         ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
@@ -400,13 +434,13 @@ export class UI {
         ${tg('bob', T('Lắc góc nhìn khi đi', 'View bobbing'))}
         ${tg('shake', T('Rung màn hình', 'Screen shake'))}
         ${tg('dmgNum', T('Số sát thương khi đánh trúng', 'Damage numbers on hit'))}`;
-    else if (tab === 'snd') body = `${vol('sfx', T('Hiệu ứng âm thanh', 'Sound effects'))}${vol('music', T('Nhạc nền', 'Music'))}<p class="note">${T('Âm lượng dùng chung cho mọi game trên trang.', 'Volume is shared by every game on the site.')}</p><button class="sb2 keysbtn" data-a="test">🔔 ${T('Nghe thử', 'Test sound')}</button>`;
+    else if (tab === 'snd') body = `${vol('sfx', T('Hiệu ứng âm thanh', 'Sound effects'))}${vol('music', T('Nhạc nền', 'Music'))}<p class="note">${T('Âm lượng dùng chung cho mọi game trên trang.', 'Volume is shared by every game on the site.')}</p><button class="sb2 keysbtn" data-a="test">${ic('bell')} ${T('Nghe thử', 'Test sound')}</button>`;
     else body = `<label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
         ${Hub.isTouch ? `<label class="rg ctlk">${T('Cỡ nút cảm ứng (chung mọi game)', 'Touch button size (all games)')}<input type="range" min="80" max="140" step="5" value="${Math.round(ctlK() * 100)}" data-g="ctlK"><output>${Math.round(ctlK() * 100)}%</output></label>` : ''}
         ${tg('hints', T('Gợi ý trong trận', 'In-game hints'))}
-        <button class="sb2 keysbtn" data-a="tut">🎓 ${T('Chơi lại bài hướng dẫn', 'Replay the tutorial')}</button>`;
+        <button class="sb2 keysbtn" data-a="tut">${ic('cap')} ${T('Chơi lại bài hướng dẫn', 'Replay the tutorial')}</button>`;
     const box = this.screen('panel set31', `
-      <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">‹</button><h2>⚙️ ${T('Cài đặt', 'Settings')}</h2></div>
+      <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">${ic('chevL')}</button><h2>${ic('gear')} ${T('Cài đặt', 'Settings')}</h2></div>
       <div class="ptabs" role="tablist">${tabs.map(([id, lab]) => `<button role="tab" data-a="stab" data-v="${id}" aria-selected="${id === tab}">${lab}</button>`).join('')}</div>
       <div class="form">${body}</div>`);
     this.bind(box, { back: () => { this.app.saveProf(); back(); }, stab: (v) => { Audio.play('tab'); this.settings(back, v); }, seg: (v) => { const [k, val] = v.split(':'); s[k] = +val; this.app.applySettings(); this.applyScale(); const st = this.layer.scrollTop; this.settings(back); this.layer.scrollTop = st; }, tg: (k, b) => { s[k] = !s[k]; b.setAttribute('aria-checked', s[k]); this.app.applySettings(); }, keys: () => { this.app.saveProf(); this.keysPanel(() => this.settings(back)); }, tedit: () => { this.app.saveProf(); this.touchEdit(() => this.settings(back)); },
@@ -421,7 +455,7 @@ export class UI {
     const a = this.app, s = a.prof.set; const keys = resolveKeys(s.keys);
     const row = ([id, , vi, en]) => `<div class="krow"><span>${esc(T(vi, en))}</span>${[0, 1].map((k) => `<button class="kb${keys[id][k] ? '' : ' empty'}${keys[id][k] !== DEFAULT_KEYS[id][k] ? ' chg' : ''}" data-a="bind" data-v="${id}|${k}" aria-label="${esc(T(vi, en))} ${k + 1}">${esc(keyName(keys[id][k], T))}</button>`).join('')}</div>`;
     const box = this.screen('panel keys', `
-      <div class="ph"><button class="back" data-a="back">‹</button><h2>⌨️ ${T('Phím điều khiển', 'Controls')}</h2><button class="sb2" data-a="reset">↺ ${T('Mặc định', 'Defaults')}</button></div>
+      <div class="ph"><button class="back" data-a="back">${ic('chevL')}</button><h2>${ic('key')} ${T('Phím điều khiển', 'Controls')}</h2><button class="sb2" data-a="reset">${ic('reset')} ${T('Mặc định', 'Defaults')}</button></div>
       <p class="note kmsg${msg ? ' on' : ''}">${msg || T('Bấm vào ô rồi bấm phím hoặc nút chuột mới. Mỗi hành động có 2 phím. Esc = huỷ · Delete/⌫ = xoá ô. Phím đã dùng sẽ được đổi chỗ.', 'Click a box, then press the new key or mouse button. Each action has 2 keys. Esc = cancel · Delete/⌫ = clear. Keys already in use are swapped.')}</p>
       <div class="kgrid">${GROUPS.map(([g, vi, en]) => `<section><h3>${esc(T(vi, en))}</h3>${ACTIONS.filter((x) => x[1] === g).map(row).join('')}</section>`).join('')}</div>
       <p class="note">${T('Chế độ 2 người cùng bàn phím: người 2 dùng phím cố định (mũi tên, I J K L, U, O, Enter…), các phím đó tạm bỏ qua cho người 1.', 'Two players on one keyboard: player 2 uses fixed keys (arrows, I J K L, U, O, Enter…); those keys are ignored for player 1.')}</p>`);
@@ -455,10 +489,10 @@ export class UI {
     const NM = { bjump: 'jump', batk: 'attack', buse: 'use', bsneak: 'sneak', bshop: 'shop', bblock: 'block' };
     let sel = 'attack'; const st = inp.tz[0], z = inp.zones[0];
     const box = this.screen('tedit', `<div class="tebar">
-      <b>✋ ${T('Kéo nút để đổi chỗ · chạm nút rồi chỉnh cỡ', 'Drag buttons to move · tap one, then resize')}</b>
+      <b>${ic('hand')} ${T('Kéo nút để đổi chỗ · chạm nút rồi chỉnh cỡ', 'Drag buttons to move · tap one, then resize')}</b>
       <label>${T('Cỡ nút', 'Size')} <input type="range" min="0.6" max="1.8" step="0.05" data-t="k"></label>
       <label>${T('Độ rõ', 'Opacity')} <input type="range" min="0.3" max="1" step="0.05" data-t="o" value="${s.tbo}"></label>
-      <span class="tebtn"><button class="sb2" data-a="reset">↺ ${T('Mặc định', 'Defaults')}</button><button class="go" data-a="done">✓ ${T('Xong', 'Done')}</button></span></div>`);
+      <span class="tebtn"><button class="sb2" data-a="reset">${ic('reset')} ${T('Mặc định', 'Defaults')}</button><button class="go" data-a="done">✓ ${T('Xong', 'Done')}</button></span></div>`);
     const kIn = box.querySelector('[data-t="k"]');
     const mark = () => { for (const k in st.btn) st.btn[k].classList.toggle('tsel', k === sel); kIn.value = (s.tl[sel] && s.tl[sel].k) || 1; };
     const relay = () => { inp.tlay = s.tl; inp.tbo = s.tbo; inp.layoutTouch(); };
@@ -496,15 +530,16 @@ const TRAP_IC = {
 function statChips(it) {
   if (!it || it.kind !== 'melee' || it.id === 'fist') return '';
   const dps = it.dmg / Math.max(it.cd, 0.12);
-  return `<span class="stat" title="${T('Sát thương / giây', 'Damage per second')}">⚔${it.dmg}${it.rapid ? '×' : ''} · ${dps.toFixed(1)}/s</span>`;
+  return `<span class="stat" title="${T('Sát thương / giây', 'Damage per second')}">${ic('swords')}${it.dmg}${it.rapid ? '×' : ''} · ${dps.toFixed(1)}/s</span>`;
 }
 // [w31] dòng chỉ số đầy đủ cho thẻ chi tiết: sát thương, nhịp đánh, tầm, đẩy lùi, số lượng
 function statLine(it, e) {
   if (!it) return ''; const out = [];
-  if (it.kind === 'melee' && it.id !== 'fist') { out.push(`⚔ ${it.dmg}`, `⏱ ${(+it.cd).toFixed(2)}s`, `${T('DPS', 'DPS')} ${(it.dmg / Math.max(it.cd, 0.12)).toFixed(1)}`); if (it.reach) out.push(`↔ ${it.reach}`); if (it.kb) out.push(`💨 ${it.kb}`); }
-  else if (it.kind === 'block') out.push(`×${e && e.n || 1}`, `${T('chồng', 'stack')} ${it.stack || 64}`);
-  else if (it.dmg) out.push(`⚔ ${it.dmg}`); if (it.cd && it.kind !== 'melee') out.push(`⏱ ${(+it.cd).toFixed(1)}s`); if (it.multi) out.push(`×${it.multi} ${T('tên', 'arrows')}`);
-  return out.length ? `<span class="tst">${out.map((x) => `<i>${esc(x)}</i>`).join('')}</span>` : '';
+  // [w38] biểu tượng SVG thay emoji: [biểu tượng, chữ]
+  if (it.kind === 'melee' && it.id !== 'fist') { out.push(['swords', it.dmg], ['clock', (+it.cd).toFixed(2) + 's'], ['', T('DPS', 'DPS') + ' ' + (it.dmg / Math.max(it.cd, 0.12)).toFixed(1)]); if (it.reach) out.push(['', '↔ ' + it.reach]); if (it.kb) out.push(['wind', it.kb]); }
+  else if (it.kind === 'block') out.push(['', '×' + (e && e.n || 1)], ['', T('chồng', 'stack') + ' ' + (it.stack || 64)]);
+  else if (it.dmg) out.push(['swords', it.dmg]); if (it.cd && it.kind !== 'melee') out.push(['clock', (+it.cd).toFixed(1) + 's']); if (it.multi) out.push(['', '×' + it.multi + ' ' + T('tên', 'arrows')]);
+  return out.length ? `<span class="tst">${out.map(([k, x]) => `<i>${k ? ic(k) + ' ' : ''}${esc(x)}</i>`).join('')}</span>` : '';
 }
 export class Shop {
   constructor(view, app, hi) {
@@ -611,7 +646,7 @@ export class Shop {
     if (this.kind === 'shop') {
       const quick = this.cat === 'quick'; const qids = this.quickIds(); const list = quick ? qids.map((id) => SHOP.find((e) => e.id === id)).filter(Boolean) : SHOP.filter((e) => e.cat === this.cat);
       const cats = [{ id: 'quick', vi: 'Mua nhanh', en: 'Quick buy' }].concat(SHOP_CATS);
-      body = `<div class="stw"><button class="sarr l" data-a="tabs" data-v="-1" aria-label="${T('Mục trước', 'Previous')}">‹</button><div class="stabs" role="tablist">${cats.map((c) => `<button role="tab" aria-selected="${c.id === this.cat}" data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}">${c.id === 'quick' ? STAR : `<img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt="">`}<span>${esc(L(c))}</span></button>`).join('')}</div><button class="sarr r" data-a="tabs" data-v="1" aria-label="${T('Mục sau', 'Next')}">›</button></div>
+      body = `<div class="stw"><button class="sarr l" data-a="tabs" data-v="-1" aria-label="${T('Mục trước', 'Previous')}">${ic('chevL')}</button><div class="stabs" role="tablist">${cats.map((c) => `<button role="tab" aria-selected="${c.id === this.cat}" data-a="cat" data-v="${c.id}" class="${c.id === this.cat ? 'on' : ''}">${c.id === 'quick' ? STAR : `<img src="${c.ic === 'armor' ? itemIcon(atlas, 'armor') : itemIcon(atlas, c.ic, p.team)}" alt="">`}<span>${esc(L(c))}</span></button>`).join('')}</div><button class="sarr r" data-a="tabs" data-v="1" aria-label="${T('Mục sau', 'Next')}">›</button></div>
         <div class="sbody"><div class="sgrid${quick ? ' quick' : ''}">${list.map((e, ix) => { const owned = g.owned(p, e); const c = g.shopCost(p, e); const id = e.arm ? 'armor' : g.shopItemFor(p, e); const it = ITEMS[id]; const name = e.arm ? T(['', 'Giáp xích', 'Giáp sắt', 'Giáp pha lê', 'Giáp hắc ngọc'][e.arm], ['', 'Chain armor', 'Iron armor', 'Crystal armor', 'Darkstone armor'][e.arm]) : L(it);
           const done = owned || !c; const poor = !done && c && !g.canAfford(p, c) && !g.cfg.freeShop; tips[e.id] = [name, T(e.d[0], e.d[1]), done ? '' : poor ? need(c) : g.cfg.freeShop ? '' : rc(c), statLine(it, e)]; return `<button class="si${done ? ' own' : ''}${poor ? ' poor' : ''}${!done && !poor ? ' ok' : ''}" data-a="buy" data-v="${e.id}">${!Hub.isTouch && ix < 9 && this.app.humans.length === 1 ? `<kbd class="kn">${ix + 1}</kbd>` : ''}<span class="ic"><img src="${itemIcon(atlas, id, p.team)}" alt="">${e.n > 1 ? `<em>×${e.n}</em>` : ''}${e.arm ? `<em class="tier">${['', 'I', 'II', 'III'][e.arm]}</em>` : ''}</span><b>${esc(name)}</b><small>${esc(T(e.d[0], e.d[1]))}</small><span class="pr">${done ? '<span class="okb">✓ ' + T('Đã có', 'Owned') + '</span>' : g.cfg.freeShop ? '<span class="okb">' + T('Miễn phí', 'Free') + '</span>' : rc(c)}${statChips(it)}</span><i class="qpin${qids.includes(e.id) ? ' on' : ''}" data-a="pin" data-v="${e.id}" role="button" aria-label="${T('Ghim vào Mua nhanh', 'Pin to Quick buy')}">${qids.includes(e.id) ? '★' : '☆'}</i></button>`; }).join('')}</div>${quick ? `<p class="qhelp">${T('Bấm ☆ trên món bất kỳ để ghim / bỏ ghim khỏi trang Mua nhanh · giữ món khối / tên / đồ ném để mua liên tục', 'Tap ☆ on any item to pin / unpin it on Quick buy · hold blocks / arrows / throwables to keep buying')}${Hub.isTouch ? T(' · giữ vũ khí để xem chỉ số', ' · hold a weapon to see its stats') : ''}.</p>` : ''}</div>`;
     } else {

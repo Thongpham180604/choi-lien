@@ -8,6 +8,7 @@ import { G } from './world.js';
 import { heartRow, heartSlots, armorPoints, matchXp, xpPreview, durColor, showCount, pixelUnit, QCHAT } from './hudcalc.js'; // [hud2]
 import { xpNeed } from './prog.js';
 import { keyName } from './keys.js';
+import { ic } from './icons.js'; // [w38]
 const Hub = window.Hub; const T = (vi, en) => Hub.t(vi, en);
 const sumK = (Tm) => Tm.players.reduce((a, q) => a + q.kills + q.finals * 2, 0);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -135,7 +136,7 @@ export class Hud {
     this.qcOpen = !!on; clearTimeout(this.qcT); let el = this.v.querySelector('.qcp');
     if (!on) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.className = 'qcp'; this.v.appendChild(el); }
-    el.innerHTML = `<b>💬 ${T('Trò chuyện nhanh', 'Quick chat')}</b>` + QCHAT.map((q, i) => `<div><kbd>${i + 1}</kbd> ${esc(T(q[0], q[1]))}</div>`).join('') + `<small>Esc ${T('đóng', 'close')}</small>`;
+    el.innerHTML = `<b>${ic('chat')} ${T('Trò chuyện nhanh', 'Quick chat')}</b>` + QCHAT.map((q, i) => `<div><kbd>${i + 1}</kbd> ${esc(T(q[0], q[1]))}</div>`).join('') + `<small>Esc ${T('đóng', 'close')}</small>`;
     this.qcT = setTimeout(() => this.qchat(false), 6000);
   }
   popup(html, cls = '') { const d = document.createElement('div'); d.className = 'pp ' + cls; d.innerHTML = html; this.el.pop.appendChild(d); setTimeout(() => d.remove(), 1600); while (this.el.pop.children.length > 4) this.el.pop.firstChild.remove(); }
@@ -235,9 +236,9 @@ export class Hud {
     let h = `<h3>${T('Bảng điểm', 'Scoreboard')}</h3><table><tr><th></th><th>${T('Hạ', 'K')}</th><th>${T('Cuối', 'F')}</th><th>${T('Giường', 'B')}</th><th>${T('Chết', 'D')}</th></tr>`;
     for (const Tm of teams) {
       const tc = TEAMS[Tm.id], alive = Tm.players.filter((q) => q.alive || (q.respawnT > 0 && !q.elim)).length, out = !Tm.bed && !alive;
-      h += `<tr class="tm${out ? ' out' : ''}" style="--tc:${tc.col}"><td colspan="5"><div class="tmh"><i></i><b>${esc(T('Đội ' + tc.vi, tc.en + ' team'))}</b><span class="bd ${Tm.bed ? 'ok' : 'x'}">${Tm.bed ? T('🛏 còn giường', '🛏 bed alive') : out ? T('☠ bị loại', '☠ eliminated') : T('✖ mất giường', '✖ bed lost')}</span><span class="al">👤 ${alive}/${Tm.players.length}</span></div></td></tr>`;
+      h += `<tr class="tm${out ? ' out' : ''}" style="--tc:${tc.col}"><td colspan="5"><div class="tmh"><i></i><b>${esc(T('Đội ' + tc.vi, tc.en + ' team'))}</b><span class="bd ${Tm.bed ? 'ok' : 'x'}">${Tm.bed ? ic('bed') + T('còn giường', 'bed alive') : out ? ic('skull') + T('bị loại', 'eliminated') : ic('cross') + T('mất giường', 'bed lost')}</span><span class="al">${ic('user')} ${alive}/${Tm.players.length}</span></div></td></tr>`;
       const ps = Tm.players.slice().sort((a, b) => (b.finals * 3 + b.kills + b.beds * 4) - (a.finals * 3 + a.kills + a.beds * 4));
-      for (const q of ps) h += `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${tc.col}"></i>${esc(q.name)}${q.title && TITLE_NAME[q.title] ? `<small class="sbt">${esc(T(TITLE_NAME[q.title][0], TITLE_NAME[q.title][1]))}</small>` : ''}${q.elim ? ' ☠' : ''}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`;
+      for (const q of ps) h += `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${tc.col}"></i>${esc(q.name)}${q.title && TITLE_NAME[q.title] ? `<small class="sbt">${esc(T(TITLE_NAME[q.title][0], TITLE_NAME[q.title][1]))}</small>` : ''}${q.elim ? ' ' + ic('skull') : ''}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`;
     }
     sb.innerHTML = h + '</table>';
   }
