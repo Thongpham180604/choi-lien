@@ -60,7 +60,7 @@ export function homeFrame(V3, b, alpha, dt) {
   const box = V3.cv && V3.cv.parentElement; if (!box) return 0;
   if (!V3.shown) { V3.cv.style.display = 'block'; V3.shown = true; view.resize(box.clientWidth || 1, box.clientHeight || 1, window.devicePixelRatio || 1); }
   if (view.b !== b || H.b !== b) { hookCam(view); view.setBattle(b, (b.map && b.map.id) || 'temple', { kind: 'demo', arena: (b.map && b.map.id) || 'temple', intro: false }); H.b = b; if (window.__P3LIVE != null) H.static = !window.__P3LIVE; H.init = false; H.n = 0; H.fade = 0; H.sideT = 0; H.slowN = 0; }
-  else if (H.static && H.n >= 30) return 2; // máy yếu: khung tĩnh đã vẽ xong
+  else if (H.static && H.n >= 4) return 2; // máy yếu: khung tĩnh đã vẽ xong
   if (H.busy && H.n > 2) return 2; // đang cuộn menu: giữ khung, nhường máy cho cuộn
   homeLayout(box);
   for (const f of b.f) { if (f.px != null) { f.rx = f.px + (f.x - f.px) * alpha; f.ry = f.py + (f.y - f.py) * alpha; } else { f.rx = f.x; f.ry = f.y; } }
@@ -69,7 +69,7 @@ export function homeFrame(V3, b, alpha, dt) {
   try { view.render(alpha, H.static ? 1 / 60 : dt, { focus: b.f, fade: 0.84 * sm(H.fade) }); } finally { cam.h3 = false; view.o.sfx = sp; }
   H.n++; const ms = performance.now() - t0; H.ft += (ms - H.ft) * 0.1;
   // máy không kham nổi (JS + GPU > ~40 ms mỗi khung suốt 3 giây) → chuyển sang khung tĩnh cho đỡ nóng máy
-  if (!H.static && H.n > 60) { const st = view.stage; if ((st.fps || 60) < 22) { if (++H.slowN > 90) { H.static = true; H.n = 30; } } else H.slowN = Math.max(0, H.slowN - 1); }
+  if (!H.static && H.n > 60) { const st = view.stage; if ((st.fps || 60) < 22) { if (++H.slowN > 90) { H.static = true; H.n = 4; } } else H.slowN = Math.max(0, H.slowN - 1); }
   const s = view.stats(); Object.assign(info.home, { mode: H.static ? 'static' : 'live', frames: H.n, ms: Math.round(H.ft * 10) / 10, fps: s.fps, calls: s.calls, tris: s.tris, static: H.static, q: s.q, side: H.side });
   return 1;
 }
@@ -112,14 +112,14 @@ class PView extends View3D {
 }
 
 // ---------- một View3D ẩn dùng chung ----------
-let PVV = null, PVC = null, lastUse = 0, gcT = 0, active = null, yawKeep = 0;
+let PVDEAD = 0, PVV = null, PVC = null, lastUse = 0, gcT = 0, active = null, yawKeep = 0;
 const OPTS = { wopts: null, vis: null, look: 'vohiep', q: 'auto' };
 export function config(o) { Object.assign(OPTS, o || {}); if (PVV && o && o.look && LOOKS[o.look] && PVV.stage.look.id !== o.look) PVV.setLook(o.look); }
 function pvView(b) {
   if (PVV && !PVV.stage.lost) return PVV;
   const t0 = performance.now(); PVC = document.createElement('canvas'); PVC.width = PVC.height = 2;
   const q = OPTS.q && OPTS.q !== 'auto' ? OPTS.q : PHONE ? 'vua' : autoQ({ weak: WEAK, ios: IOS, phone: PHONE }) === 'thap' ? 'vua' : 'cao';
-  PVV = new PView(PVC, b, { q, look: OPTS.look || 'vohiep', vis: OPTS.vis || undefined, wopts: OPTS.wopts || undefined, dev: { weak: WEAK, ios: IOS, phone: PHONE }, blood: false });
+  if (PVDEAD > 2) throw new Error('p3 off'); try { PVV = new PView(PVC, b, { q, look: OPTS.look || 'vohiep', vis: OPTS.vis || undefined, wopts: OPTS.wopts || undefined, dev: { weak: WEAK, ios: IOS, phone: PHONE }, blood: false }); } catch (e) { PVDEAD++; PVC = null; throw e; }
   PVV.stage.auto = false; PVV.pref.shake = 0.35; PVV.pref.blood = 0; PVV.cam.update = pvCam; PVV.warm(); info.pv.built++; info.pv.ms = Math.round(performance.now() - t0);
   if (!gcT) gcT = setInterval(() => { if (PVV && performance.now() - lastUse > 25000) { try { PVV.dispose(); } catch (e) { /* */ } PVV = null; PVC = null; active = null; } }, 5000);
   return PVV;
@@ -131,7 +131,7 @@ function pvCam(a, b, ya, yb, ax, dt, time) {
   h.cx = h.cx == null || h.snap ? x : h.cx + (x - h.cx) * Math.min(1, dt * 4); h.snap = 0;
   const reach = clamp(((f.w && f.w.reach) || 60) * PX, 0.4, 2.2), wide = h.port ? 1.0 : 1.4, needW = (0.9 + reach * 0.9) * wide / (th * as), needH = (h.bust ? 0.62 : 2.05) / (2 * th) * 1.08, d = h.bust ? needH : clamp(Math.max(needW * 0.62, needH), 3, 9);
   if (!h.drag) h.yv *= Math.exp(-dt * 3); h.yaw += h.yv * dt; if (!h.drag && performance.now() - h.dragT > 3500) h.yaw += (0 - h.yaw) * Math.min(1, dt * 0.9);
-  const yaw = h.base + h.yaw + (h.bust ? 0 : 0.05 * Math.sin(time * 0.4)), sy = Math.sin(yaw), cy = Math.cos(yaw); let ly = h.bust ? 1.43 : 0.9, lx = h.cx + (h.bust ? 0 : reach * 0.22 * cy), lz = 0;
+  const yaw = h.base + h.yaw + (h.bust ? 0 : 0.05 * Math.sin(time * 0.4)), sy = Math.sin(yaw), cy = Math.cos(yaw); let ly = h.bust ? 1.43 : h.short ? 0.72 : 0.9, lx = h.cx + (h.bust ? 0 : reach * 0.22 * cy), lz = 0;
   if (h.bust && PVV) { const e = PVV.byId.get(f.id), hd = e && e.r.P && e.r.P.head; if (hd && hd.lengthSq() > 0) { lx = hd.x; ly = hd.y - 0.1; lz = hd.z; } }
   if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); }
   c.position.set(lx + sy * d, h.bust ? ly + 0.08 : 1.08 + d * 0.04, lz + cy * d); c.up.set(0, 1, 0); c.lookAt(lx, ly, lz); c.updateMatrixWorld();
@@ -141,7 +141,7 @@ const STEP = 1 / 120;
 const T_ = (vi, en) => (window.Hub && Hub.t ? Hub.t(vi, en) : vi), L_ = (o) => (window.Hub && Hub.lang && Hub.lang() === 'en' ? o.en || o.vi : o.vi);
 // spec: { w, gear, col, look, s } như ui.js pvSpec · o: { skill, weaponOnly, onLbl, still, bust }
 export function preview(c, spec, o = {}) {
-  if (!c) return null; const x2 = c.getContext('2d'); if (!x2) return null;
+  if (!c || PVDEAD > 2) return null; const x2 = c.getContext('2d'); if (!x2) return null;
   const W0 = WEAPON[spec.w] || WEAPON.fist, sk = o.skill ? [o.skill] : (spec.s || []).filter((id) => SKILL[id]).slice(0, 4);
   const b = new Battle({ map: 'temple', W: 4000, mode: 'sandbox', noEnd: true, hz: null, plats: [], rand: Math.random });
   const hero = b.add(fighter({ w: W0.id, gear: spec.gear || [], col: spec.col, look: spec.look, name: 'pv', s: sk, team: spec.team || 0, x: 0, face: 1, ctrl: 'pv', lv: 8 }));
@@ -175,7 +175,7 @@ export function preview(c, spec, o = {}) {
   let px0 = 0, pid = null; const pd = (e) => { if (e.button > 0) return; pid = e.pointerId; px0 = e.clientX; h.drag = true; h.yv = 0; try { c.setPointerCapture(pid); } catch (er) { /* */ } }, pm = (e) => { if (!h.drag || e.pointerId !== pid) return; const dx = e.clientX - px0; px0 = e.clientX; h.yaw += dx * 0.012; h.yv = dx * 0.012 * 60; h.dragT = performance.now(); if (o.still || RM) render(1 / 60); }, pu = () => { h.drag = false; h.dragT = performance.now(); yawKeep = h.yaw; };
   c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu); c.style.touchAction = 'pan-y'; c.style.cursor = 'grab'; c.classList.add('p3d');
   const render = (dt) => {
-    const v = pvView(b); lastUse = performance.now(); const dpr = fit(); h.port = cw < ch * 0.8;
+    const v = pvView(b); lastUse = performance.now(); const dpr = fit(); h.port = cw < ch * 0.8; h.short = ch < 190 && !o.bare;
     if (v.b !== b) { v.setBattle(b, 'temple', { kind: 'pv', arena: 'pv', intro: false }); h.snap = 1; v.cam.yaw = 0; if (v.studio) v.studio.setEl(el ? el.c : null); }
     if (v.studio) v.studio.bare(!!o.bare);
     if (v.stage.cw !== cw || v.stage.ch !== ch || v.stage.dpr !== dpr) v.resize(cw, ch, dpr);

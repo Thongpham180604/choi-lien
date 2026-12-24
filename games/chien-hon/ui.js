@@ -234,6 +234,7 @@ export const UI = {
 
 // ---------- trang chủ ----------
 function home() {
+  P3.idle(2500); // (đợt 35) nạp sẵn mã 3D của menu lúc rảnh → Trang bị / ảnh nhỏ / chân dung 3D có ngay
   const st = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), adv = S.adv, tk = TIERS[tierOf()];
   const md = (a, g, t, sub, x) => `<button class="mode${x ? ' ' + x : ''}" data-a="${a}"><i class="mi" aria-hidden="true">${gl(g)}</i><span class="mt"><b>${t}</b><small>${sub}</small></span></button>`;
   const sb = (a, g, t, on, badge) => `<button class="btn hs ${on ? 'primary' : ''}" data-a="${a}">${gl(g)}<span>${t}</span>${badge ? ' <span class="badge">' + badge + '</span>' : ''}</button>`;
