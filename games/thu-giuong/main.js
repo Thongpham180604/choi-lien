@@ -28,6 +28,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const BOT_NAMES = ['Mèo Ú', 'Tí Sún', 'Cò Lửa', 'Bin Bin', 'Gấu Mập', 'Sóc Nâu', 'Kiến Lửa', 'Cáo Bạc', 'Rồng Con', 'Ốc Sên', 'Bắp Rang', 'Củ Cải', 'Na Na', 'Tôm Hùm', 'Mít Tơ', 'Cú Mèo', 'Bò Sữa', 'Chuột Chũi', 'Vịt Bầu', 'Khỉ Con'];
 const OR = () => window.TGOrient;
+const TIC = {}; import('./icons.js').then((m) => { TIC.ic = (n) => '<span class="tsvg" style="display:block;width:calc(var(--bs) * .4);height:calc(var(--bs) * .4)">' + m.ic(n).replace('<svg ', '<svg style="width:100%;height:100%;display:block" ') + '</span>'; }).catch(() => { /* [qa] bộ biểu tượng SVG của ui (w38) – chưa có thì giữ ký tự */ });
 const mkey = (th) => ((th | 0) * 2) % 12; // [map] giọng nhạc theo bản đồ (12 bản đồ → không vượt 1 quãng tám)
 const FONTS = [];
 
@@ -285,7 +286,7 @@ class App {
     this.humans.forEach((p, i) => { const v = document.createElement('div'); v.className = 'view'; this.viewRoot.appendChild(v); this.views.push(v); this.huds.push(new Hud(v, i, this)); this.shops.push(new Shop(v, this, i)); });
     this.touchRoot.innerHTML = ''; this.input.touchOn = false;
     this.layout();
-    if (Hub.isTouch) { this.input.buildTouch(this.rects.map((r) => ({ ...r })), { jump: '<span>⤒</span>', attack: '<span>⚔</span>', use: '<span>▣</span>', sneak: '<span>⇩</span>', shop: '<span>🛒</span>', cam: '<span>👁</span>' }); this.input.setChat(this.net ? QCHAT : null); this.layout(); }
+    if (Hub.isTouch) { this.input.buildTouch(this.rects.map((r) => ({ ...r })), { jump: '<span>⤒</span>', attack: '<span>⚔</span>', use: '<span>▣</span>', sneak: '<span>⇩</span>', shop: TIC.ic ? TIC.ic('tag') : '<span>🛒</span>', cam: TIC.ic ? TIC.ic('eye') : '<span>👁</span>' }); this.input.setChat(this.net ? QCHAT : null); this.layout(); }
   }
   teardownViews() { this.specEnd(); this.slowT = 0; this.views.forEach((v) => v.remove()); this.views = []; this.huds = []; this.shops.forEach((s) => s.close()); this.shops = []; }
   // ---------- tạm dừng ----------
