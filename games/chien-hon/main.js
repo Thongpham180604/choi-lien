@@ -20,6 +20,7 @@ import { UI, drawFoot, drawTouchGlyph, mvName } from './ui.js';
 import { Online } from './online.js'; // chơi online 1–1 (mỗi người một máy)
 import { decay as netDecay } from './netsync.js';
 import { iconCanvas, iconOfSkill, deEmoji, svgIcon, drawIcon } from './icons.js';
+import { P3 } from './k3d/ui/p3.js'; // [w35-menu] menu 3D: trang chủ / xem trước / ảnh nhỏ (nạp lười)
 import { HUD } from './k3d/ui/hud.js'; // [w33-ui] HUD trận bằng DOM kiểu bộ 3D (thanh xiên, combo, vòng hồi chiêu, lớp hình nút cảm ứng)
 // Phiêu lưu (adv.js + advart.js ~130 KB) và Hướng dẫn (~32 KB) không cần cho menu → nạp sau (import động), tải sẵn lúc rảnh sau khi menu hiện
 // → trang chủ phải tải/biên dịch ít mã hơn trước khi bấm được. Chạy offline bình thường: service worker đã lưu mọi file của game.
@@ -163,7 +164,8 @@ export const API = {
   gfxMode, touchRelayout() { layoutTouch(G && G.kind === 'duo' ? 2 : 1); },
   ctlK: () => ctlK(), setCtlK: (v) => setCtlK(v),
   // (perf) dựng trước phông bản đồ trong luồng phụ (gọi khi người chơi đang xem màn chọn chương/trùm/vùng) → vào trận không khựng; Promise(true = sẵn)
-  prebake: (id) => (MAP[id] ? scene.prebake(id, SC) : Promise.resolve(false))
+  prebake: (id) => (MAP[id] ? scene.prebake(id, SC) : Promise.resolve(false)),
+  wopts3: (f, w) => wopts3(f, w) // (w35) xem trước 3D của menu: vũ khí rèn / độ hiếm sáng như trong trận
 };
 
 function newBattle(map, opt) { const b = new Battle({ map, rand: Math.random, ...opt }); scene.reset(); scene.setMap(map, SC); rules3(b); return b; }
@@ -444,7 +446,7 @@ function squadThrottle(b) {
 }
 function onEvent(e) {
   scene.event(e, G.b);
-  if (V3.view && on3()) V3.view.event(e);
+  if (V3.view && (on3() || (G.kind === 'demo' && V3.shown))) V3.view.event(e);
   if (G.kind === 'demo') return; // trận minh hoạ sau menu: im lặng
   if (e.k === 'sfx') { sfx(e.s); return; }
   audioEvent(e); hudEvent(e);
@@ -669,6 +671,7 @@ function render(alpha, dt) {
   ctx.setTransform(SC, 0, 0, SC, 0, 0);
   if (!G) { ctx.fillStyle = '#0b0a09'; ctx.fillRect(0, 0, VW, VH); return; }
   if (V3.hold && G.kind !== 'demo') { drawLoad3(dt); return; }
+  if (G.kind === 'demo' && V3.view) { const h3 = P3.home(V3, G.b, Hub.paused ? 1 : alpha, Hub.paused ? 0 : dt); if (h3) { if (h3 === 1) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } if (HUD.on) HUD.end(); return; } }
   if (on3()) { render3(alpha, dt); return; }
   if (V3.shown) { V3.cv.style.display = 'none'; V3.shown = false; }
   const b = G.b, paused = Hub.paused;
@@ -1014,7 +1017,7 @@ function vsSplash(t) {
     // quầng sáng mờ màu áo phía sau + ánh viền
     const gr = ctx.createRadialGradient(fx, fy - VH * 0.35, 10, fx, fy - VH * 0.35, (tall ? VW * 0.6 : VH * 0.7)); gr.addColorStop(0, rgba(col.length === 7 ? col : '#888888', 0.16)); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
     const fs = (tall ? VH * 0.34 : VH * 0.72) / ((f.hh || 150) * (f.sc || 1) * 1.15) * (f.sc || 1);
-    ctx.globalAlpha = a * Math.min(1, inK * 1.4); ctx.save(); ctx.translate(fx + off, fy); ctx.scale(fs * (me ? 1 : -1), fs); if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, {}); ctx.restore();
+    ctx.globalAlpha = a * Math.min(1, inK * 1.4); ctx.save(); ctx.translate(fx + off, fy); ctx.scale(fs * (me ? 1 : -1), fs); { const fh = (f.hh || 150) * (f.sc || 1) * fs * 1.32, fw = fh * 0.8, fc = !f.beast && P3.ok() ? P3.m.figureLater(f, fw * SC, fh * SC, !me) : null; if (fc) { ctx.restore(); ctx.save(); ctx.globalCompositeOperation = 'lighten'; ctx.drawImage(fc, fx + off - fw / 2, fy - fh * 0.92, fw, fh); } else if (!f.beast) drawHuman(ctx, f, visOf(scene.vis, f), scene.time, {}); } ctx.restore();
     // chân nhân vật chìm vào bóng tối
     const gb = ctx.createLinearGradient(0, fy - VH * (tall ? 0.12 : 0.3), 0, fy); gb.addColorStop(0, 'rgba(7,6,5,0)'); gb.addColorStop(1, 'rgba(7,6,5,0.92)'); ctx.fillStyle = gb; ctx.fillRect(0, fy - VH * (tall ? 0.12 : 0.3), VW, VH * (tall ? 0.12 : 0.3));
     ctx.restore();
@@ -1193,7 +1196,7 @@ document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn =
 // (3D) tải sẵn mã 3D lúc menu rảnh (chưa tạo ngữ cảnh WebGL) → bấm Đấu là vào nhanh; máy chọn 2D hoặc không có WebGL2 thì bỏ qua
 // SW (src/sw.js): {type:'WARM_ALL', only:'k3d/'} tải trước riêng thư mục 3D theo mã băm (đã có thì không tải lại) – cho cả khi mở game không qua màn chờ cổng
 setTimeout(() => { if (!want3()) return; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && !(navigator.connection && navigator.connection.saveData)) c.postMessage({ type: 'WARM_ALL', slug: 'chien-hon', only: 'k3d/' }); } catch (e) { /* */ } }, 1500);
-setTimeout(() => { if (ruleForced()) loadR3().catch(() => {}); if (!want3() || V3.p || V3.view) return; const go = () => { if (!V3.p && !V3.view) import('./k3d/render3d/view3d.js').then((m) => m.loadParts()).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 6000 }); else go(); }, 5000);
+setTimeout(() => { if (ruleForced()) loadR3().catch(() => {}); if (!want3() || V3.p || V3.view) return; const go = () => { if (V3.p || V3.view) return; if (P3.can()) { P3.load(); load3(); } else import('./k3d/render3d/view3d.js').then((m) => m.loadParts()).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 3000 }); else go(); }, 1600);
 // online: tab ẩn thì requestAnimationFrame ngừng → trận của chủ phòng sẽ đứng cho cả hai. Đồng hồ trong Worker không bị trình duyệt
 // hãm như setTimeout ở tab ẩn → chạy tiếp logic (không vẽ) ~30 lần/giây cho đến khi tab hiện lại hoặc hết trận.
 let bgW = null, bgLast = 0;
