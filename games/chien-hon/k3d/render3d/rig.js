@@ -22,8 +22,9 @@ const shapes = new Map();
 export function shapeOf(cls, side) { const k = cls + side; let s = shapes.get(k); if (!s) shapes.set(k, s = buildBody(cls, side)); return s; }
 
 export class Rig {
-  constructor(stage, f, cls, side) {
-    this.stage = stage; this.f = f; this.cls = cls; this.side = side; const S = this.S = shapeOf(cls, side), W = this.W = buildWeapon(f.w, side); this.K = S.K; this.v = visOf(new Map(), f);
+  // o.vis: Map trạng thái hình của bản 2D (dùng chung để giật người khi trúng đòn, chân dung HUD…) · o.weapon(w, side) → Object3D của arm (không có → kiếm/thương/búa của bộ kit)
+  constructor(stage, f, cls, side, o = {}) {
+    this.stage = stage; this.f = f; this.cls = cls; this.side = side; this.o = o; const S = this.S = shapeOf(cls, side), W = this.W = this.mkW(f.w); this.K = S.K; this.visM = o.vis || new Map(); this.v = visOf(this.visM, f); this.att = [];
     const n = S.bones; this.bones = Array.from({ length: n }, () => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }); this.q = Array.from({ length: n }, () => new T.Quaternion()); this.pos = Array.from({ length: n }, V);
     const inv = [], sw = S.K.sw; const rest = [...REST_P, [0, REST.sh, sw], [0, REST.elb, sw], [0, REST.wri, sw], [0, REST.sh, -sw], [0, REST.elb, -sw], [0, REST.wri, -sw], [0, REST.hip, REST.hipW], [0, REST.knee, REST.hipW], [0, REST.ank, REST.hipW], [0, REST.hip, -REST.hipW], [0, REST.knee, -REST.hipW], [0, REST.ank, -REST.hipW]];
     for (let i = 0; i < NB; i++) inv.push(new T.Matrix4().makeTranslation(-rest[i][0], -rest[i][1], -rest[i][2]));
@@ -31,15 +32,30 @@ export class Rig {
       for (let k = 0; k < c.n; k++) inv.push(new T.Matrix4().compose(at.clone().addScaledVector(dir, c.len * k), rq, new T.Vector3(1, 1, 1)).invert());
       return { ...c, dirL: dir, hintL: hint, atL: at.sub(bp), P: Array.from({ length: c.n + 1 }, V), Q: Array.from({ length: c.n + 1 }, V), init: false }; });
     this.skel = new T.Skeleton(this.bones, inv); this.mesh = new T.SkinnedMesh(S.geo, undefined); this.mesh.frustumCulled = false; this.mesh.bind(this.skel, new T.Matrix4()); this.ink = new T.SkinnedMesh(S.geo, undefined); this.ink.frustumCulled = false; this.ink.bind(this.skel, new T.Matrix4());
-    this.wpn = new T.Mesh(W.geo, undefined); this.wpnInk = new T.Mesh(W.geo, undefined); this.wpn.matrixAutoUpdate = this.wpnInk.matrixAutoUpdate = false; this.wpn.frustumCulled = this.wpnInk.frustumCulled = false;
-    for (const m of [this.mesh, this.wpn]) { m.castShadow = true; m.receiveShadow = true; } this.ink.renderOrder = this.wpnInk.renderOrder = -1;
-    stage.scene.add(this.mesh, this.ink, this.wpn, this.wpnInk); this.setLook(stage.look);
+    this.mkWpn(W);
+    for (const m of [this.mesh]) { m.castShadow = true; m.receiveShadow = true; } this.ink.renderOrder = -1;
+    stage.scene.add(this.mesh, this.ink, this.wpn, this.wpnInk); this.wid = f.w && f.w.id; this.setLook(stage.look);
     this.P = {}; for (const k of ['hip', 'neck', 'head', 'shR', 'elR', 'haR', 'shL', 'elL', 'haL', 'hpR', 'knR', 'anR', 'hpL', 'knL', 'anL']) this.P[k] = V();
     this.root = V(); this.prev = V(); this.yaw = null; this.roll = 0; this.lroll = 0; this.tip = V(); this.base = V(); this.handW = V(); this.dir = V(); this.open = 0; this.p = new Float32Array(13); this.flash = 0; this.fl = new T.Vector3(); this.breath = side * 2; this.tire = 0; this.lat = 0; this.chestQ = new T.Quaternion(); this.dropW = null; this.H = new T.Quaternion(); this.fpW = [V(), V()]; this.vis = 1;
   }
+  // vũ khí: hình của arm (Object3D, userData.tip/base/twoHand/off2) hoặc lưới của bộ kit (W.geo)
+  mkW(w) { const ext = this.o && this.o.weapon ? this.o.weapon(w, this.side) : null; if (!ext) return buildWeapon(w, this.side); const u = ext.userData || {}, tp = u.tip ? u.tip.y : u.len || 80, bs = u.base ? u.base.y : Math.min(14, tp * 0.2);
+    return { obj: ext, tip: tp, base: bs, off2: u.twoHand ? u.off2 || 22 : 0, back: u.back || 0, kind: u.kind || 'blade', off: u.offhand || null, tris: 0 }; }
+  mkWpn(W) { const ink = this.stage.look && this.stage.look.toon;
+    if (W.obj) { this.wpn = W.obj; this.wpnInk = new T.Object3D(); W.obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } }); if (W.off) { W.off.matrixAutoUpdate = false; this.stage.scene.add(W.off); } }
+    else { this.wpn = new T.Mesh(W.geo, undefined); this.wpnInk = new T.Mesh(W.geo, undefined); this.wpn.castShadow = true; this.wpnInk.renderOrder = -1; }
+    this.wpn.matrixAutoUpdate = this.wpnInk.matrixAutoUpdate = false; this.wpn.frustumCulled = this.wpnInk.frustumCulled = false; void ink; }
+  // đổi vũ khí giữa trận (nhặt vũ khí, đổi đồ ở phòng tập): dựng lại riêng phần vũ khí
+  setWeapon(w) { const s = this.stage.scene; s.remove(this.wpn, this.wpnInk); if (this.W.off) s.remove(this.W.off); this.dropW0(); this.W = this.mkW(w); this.wid = w.id; this.mkWpn(this.W); s.add(this.wpn, this.wpnInk); this.setLook(this.look || this.stage.look); }
+  dropW0() { const W = this.W; if (W.geo) W.geo.dispose(); else if (W.obj && W.obj.userData.dispose) W.obj.userData.dispose(); }
+  // gắn một khối vào xương (giáp, mũ, áo choàng của arm): mỗi khung chép ma trận xương sang khối
+  attach(bone, obj) { obj.matrixAutoUpdate = false; obj.frustumCulled = false; this.stage.scene.add(obj); this.att.push([bone, obj]); return obj; }
+  // dùng lại khung xương cho võ sĩ khác (bể rig): giữ lưới, đặt lại trạng thái động
+  retarget(f) { this.f = f; this.v = visOf(this.visM, f); this.yaw = null; this.init = false; this.dropW = null; this.flash = 0; this.roll = this.lroll = this.lat = this.open = 0; this.fs = undefined; for (const c of this.chains) c.init = false; if ((f.w && f.w.id) !== this.wid) this.setWeapon(f.w); this.show(true); }
+  show(on) { this.hide = !on; for (const m of [this.mesh, this.ink, this.wpn, this.wpnInk]) m.visible = on && (m !== this.ink || this.look.toon); for (const [, o] of this.att) o.visible = on; if (this.W.off) this.W.off.visible = on; }
   setLook(look) {
-    for (const m of [this.mat, this.wmat, this.imat, this.wimat]) if (m) m.dispose(); this.look = look; this.mat = surface(look, { fab: 1 }); this.wmat = surface(look, { rim: 0.6 }); this.mesh.material = this.mat; this.wpn.material = this.wmat;
-    this.ink.visible = this.wpnInk.visible = look.toon; this.imat = outline(3.1); this.wimat = outline(2.3); this.ink.material = this.imat; this.wpnInk.material = this.wimat;
+    for (const m of [this.mat, this.wmat, this.imat, this.wimat]) if (m) m.dispose(); this.look = look; this.mat = surface(look, { fab: 1 }); this.wmat = surface(look, { rim: 0.6 }); this.mesh.material = this.mat; if (!this.W.obj) this.wpn.material = this.wmat;
+    this.ink.visible = this.wpnInk.visible = look.toon; this.imat = outline(3.1); this.wimat = outline(2.3); this.ink.material = this.imat; if (!this.W.obj) this.wpnInk.material = this.wimat;
   }
   hurt(k, c) { this.flash = Math.max(this.flash, k); if (c) this.fl.set(...c); else this.fl.set(1, 0.95, 0.88); }
   // ---- mỗi khung hình ----  pos: vị trí thế giới (đơn vị Three), axYaw: hướng trục đấu, dt: thời gian thật, gdt: thời gian trận (0 lúc khựng hình)
@@ -121,9 +137,11 @@ export class Rig {
     if (stow && !rk) { this.handW.copy(Ps[2]).addScaledVector(cf, -13 * k * this.K.bk).addScaledVector(cr, (W.off2 ? 24 : 14) * k).addScaledVector(up, 18 * k); _c.copy(up).multiplyScalar(-1).addScaledVector(cr, -0.75).normalize(); basis(_c, cf, _q); this.dir.copy(_c); }
     if (f.dead && rk > 0.6) { if (!this.dropW) this.dropW = { p: this.handW.clone(), q: _q.clone(), v: new T.Vector3((this.rand = Math.sin(time * 91)) * 0.8, 1.6, Math.cos(time * 57) * 0.8), w: 7, y0: 0, t: 0 }; const d = this.dropW, g = gdt || 0; d.t += g; d.v.y -= 12 * g; d.p.addScaledVector(d.v, g); if (d.p.y < 0.05) { d.p.y = 0.05; if (d.v.y < -1) this.clank = 1; d.v.y *= -0.25; d.v.x *= 0.5; d.v.z *= 0.5; d.w *= 0.3; } _c.set(0, 1, 0).applyQuaternion(d.q); _e.copy(_c).setY(0); if (_e.lengthSq() < 0.02) _e.set(1, 0, 0); basis(_e, _d.set(0, 0, 1), _q); d.q.slerp(_q, 1 - Math.exp(-g * (d.p.y < 0.3 ? 14 : 4))); this.handW.copy(d.p); _q.copy(d.q); } else if (!f.dead) this.dropW = null;
     S1.setScalar(k); this.wpn.matrix.compose(this.handW, _q, S1); this.wpnInk.matrix.copy(this.wpn.matrix); this.wpn.matrixWorldNeedsUpdate = this.wpnInk.matrixWorldNeedsUpdate = true;
+    if (W.off) { W.off.matrix.compose(P.haL, Qs[10], S1); W.off.matrixWorldNeedsUpdate = true; W.off.visible = !rk && !(f.vanish || f.gone); }
+    for (const [bi, o] of this.att) { o.matrix.copy(this.bones[bi].matrixWorld); o.matrixWorldNeedsUpdate = true; }
     _c.set(0, 1, 0).applyQuaternion(_q); this.tip.copy(this.handW).addScaledVector(_c, W.tip * k); this.base.copy(this.handW).addScaledVector(_c, W.base * k);
     this.flash = Math.max(0, this.flash - dt * 7); const rg = f.fx.rage > 0 ? 0.16 + 0.07 * Math.sin(time * 9) : 0, sh = f.fx.shield ? 0.1 : 0, u = this.mat.u; u.uFlash.value.copy(this.fl).multiplyScalar(this.flash); if (this.flash < 0.05) u.uFlash.value.set(rg * 1.4, rg * 0.25 + sh, sh * 0.8); this.wmat.u.uFlash.value.copy(u.uFlash.value).multiplyScalar(0.6);
-    this.wmat.u.uGlow.value = 1 + (f.chg || 0) * 3; const as = this.stage.aspect; this.imat.u.uAsp.value = this.wimat.u.uAsp.value = as; const vs = !(f.vanish || f.gone); this.mesh.visible = this.wpn.visible = vs; this.ink.visible = this.wpnInk.visible = vs && this.look.toon;
+    this.wmat.u.uGlow.value = 1 + (f.chg || 0) * 3; const as = this.stage.aspect; this.imat.u.uAsp.value = this.wimat.u.uAsp.value = as; const vs = !(f.vanish || f.gone) && !this.hide; this.mesh.visible = this.wpn.visible = vs; this.ink.visible = this.wpnInk.visible = vs && this.look.toon; for (const [, o] of this.att) o.visible = vs;
   }
   cloth(dt, k, jump, time) {
     const Ps = this.pos, Qs = this.q, P = this.P, h = dt, g = -9.8 * 1.5 * h * h, legs = this.legs || (this.legs = [[P.hpR, P.knR, 9.5], [P.knR, P.anR, 7.6], [P.hpL, P.knL, 9.5], [P.knL, P.anL, 7.6]]), wind = this.stage.wind; const f = this.f; void f;
@@ -140,6 +158,6 @@ export class Rig {
         if (c.torso) { const A = P.hip, B1 = P.neck, abx = B1.x - A.x, aby = B1.y - A.y, abz = B1.z - A.z, t = clamp(((p.x - A.x) * abx + (p.y - A.y) * aby + (p.z - A.z) * abz) / (abx * abx + aby * aby + abz * abz || 1), 0, 1), dx = p.x - A.x - abx * t, dy = p.y - A.y - aby * t, dz = p.z - A.z - abz * t, d = Math.hypot(dx, dy, dz) || 1e-4, m = (14.5 * this.K.bk) * k; if (d < m) { const s = (m - d) / d; p.x += dx * s; p.y += dy * s; p.z += dz * s; } }
         if (p.y < 0.02) p.y = 0.02; const dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z, d = Math.hypot(dx, dy, dz) || 1e-4, s = L / d; p.x = o.x + dx * s; p.y = o.y + dy * s; p.z = o.z + dz * s; } } }
   }
-  dispose() { const s = this.stage.scene; s.remove(this.mesh, this.ink, this.wpn, this.wpnInk); this.skel.dispose(); this.W.geo.dispose(); for (const m of [this.mat, this.wmat, this.imat, this.wimat]) m.dispose(); }
+  dispose() { const s = this.stage.scene; s.remove(this.mesh, this.ink, this.wpn, this.wpnInk); if (this.W.off) s.remove(this.W.off); for (const [, o] of this.att) s.remove(o); this.att.length = 0; if (this.dress && this.dress.dispose) this.dress.dispose(); this.skel.dispose(); this.dropW0(); for (const m of [this.mat, this.wmat, this.imat, this.wimat]) m.dispose(); }
 }
 void B;
