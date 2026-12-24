@@ -4,6 +4,7 @@
 // Chủ phòng rời: trận kết thúc, báo rõ cho mọi người.
 import { HostSync, ClientSync, SNAP_EVERY } from './netsync.js';
 import { Bot } from './ai.js';
+import { ruleStep, RULES } from './modes.js'; // [map] luật chơi
 import { THEMES, TEAMS } from './data.js';
 import { swapSlots, chatOk } from './hudcalc.js'; // [inv] đổi chỗ ô đồ · [chat] trò chuyện nhanh
 
@@ -33,7 +34,7 @@ export class Online {
   constructor(app, room) {
     this.app = app; this.room = room; this.host = room.isHost; this.me = room.me; this.names = room.names.slice(); this.n = room.n;
     this.state = 'lobby'; this.matchId = 0; this.hs = null; this.cs = null; this.g = null; this.tickN = 0; this.reqN = 0; this.ended = false; this.lostHost = false;
-    this.lb = { cfg: { teams: 2, size: Math.max(1, Math.ceil(room.n / 2)), diff: 1, theme: -1 }, pick: new Array(room.n).fill(-1), on: new Array(room.n).fill(true), prof: [] };
+    this.lb = { cfg: { teams: 2, size: Math.max(1, Math.ceil(room.n / 2)), diff: 1, theme: -1, rule: 0 }, pick: new Array(room.n).fill(-1), on: new Array(room.n).fill(true), prof: [] };
     if (this.lb.cfg.size > 4) this.lb.cfg.size = 4;
     const pr = app.prof; this.myProf = { sk: pr.skin, to: pr.tone | 0, au: pr.aura || 'none', kf: pr.killfx || 'poof', as: Hub.isTouch ? 1 : 0, lv: pr.level | 0 };
     this.lb.prof[this.me] = this.myProf;
@@ -59,13 +60,14 @@ export class Online {
     const c = this.lb.cfg, seed = ((Math.random() * 1e6) | 0) + 1, theme = c.theme < 0 ? (Math.random() * THEMES.length) | 0 : c.theme;
     const { ro, size } = buildRoster(this.lb, this.names, seed);
     this.matchId++;
-    const go = { t: 'go', id: this.matchId, cfg: { theme, teams: c.teams, size, diff: c.diff, seed }, ro };
+    const rule = c.rule >= 0 && c.rule < RULES.length ? c.rule | 0 : 0;
+    const go = { t: 'go', id: this.matchId, cfg: { theme, teams: c.teams, size, diff: c.diff, seed, rule }, ro };
     this.lastGo = go; this.send(go); this.begin(go);
   }
   // ---------- trận ----------
   begin(go) {
     this.state = 'match'; this.ended = false; this.matchId = go.id; this.go = go;
-    const app = this.app; app.startOnline({ kind: 'online', theme: go.cfg.theme, teams: go.cfg.teams, size: go.cfg.size, diff: go.cfg.diff, seed: go.cfg.seed, ro: go.ro, me: this.me, humans: 1 }, this);
+    const app = this.app; app.startOnline({ kind: 'online', theme: go.cfg.theme, teams: go.cfg.teams, size: go.cfg.size, diff: go.cfg.diff, seed: go.cfg.seed, rule: go.cfg.rule | 0, ro: go.ro, me: this.me, humans: 1 }, this);
   }
   // main.startOnline gọi sau khi đã thêm người chơi
   attach(g) {
@@ -85,7 +87,7 @@ export class Online {
   step(dt) {
     const g = this.g; if (!g || g !== this.app.game) return;
     if (this.host) {
-      this.hs.step(); g.step(dt);
+      this.hs.step(); g.step(dt); if (g.rs) ruleStep(g, dt);
       if (++this.tickN % SNAP_EVERY === 0) this.send(this.hs.snapshot());
     } else if (this.cs) {
       const m = this.cs.tickInput(performance.now() / 1000); if (m) this.send(m);

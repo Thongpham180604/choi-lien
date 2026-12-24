@@ -168,6 +168,7 @@ export class HostSync {
     m.G = g.gens.map((gn) => (gn.kind === 'team' ? 0 : [r1(gn.t), gn.tier, gn.per || 0]));
     Object.assign(m, this.ents());
     if (this.cells.size) { const w = g.world, B = []; for (const i of this.cells) { const x = i % w.sx, z = ((i / w.sx) | 0) % w.sz, y = (i / (w.sx * w.sz)) | 0; B.push(x, y, z, w.d[i], w.placed[i]); } m.B = B; this.cells.clear(); }
+    if (g.rs && g.rs.pub) { const pub = g.rs.pub, o = pub.sc ? { ...pub, sc: pub.sc.map((v) => Math.floor(v)) } : pub, js = JSON.stringify(o); if (full || js !== this.ruSig) { this.ruSig = js; m.RU = o; } } // [map]
     if (this.ev.length) { m.V = this.ev; this.ev = []; }
     return m;
   }
@@ -245,6 +246,7 @@ export class ClientSync {
     const T = m.T / 100, o = T - now; if (this.off == null || o > this.off) this.off = o; else this.off += (o - this.off) * 0.04;
     g.time = T; g.phase = m.ph; g.sudden = !!m.sd; this.lastT = T;
     if (m.ov && !g.over) { g.over = true; } g.winner = m.w;
+    if (m.RU && g.rs) g.rs.pub = m.RU; // [map] trạng thái luật chơi (điểm Chiếm đảo giữa…)
     // ô thay đổi
     if (m.B) { const w = g.world, B = m.B; for (let k = 0; k < B.length; k += 5) { const i = w.idx(B[k], B[k + 1], B[k + 2]); this.pred.delete(i); w.set(B[k], B[k + 1], B[k + 2], B[k + 3], B[k + 4]); } }
     // đội

@@ -4,6 +4,28 @@ import { rngOf, hash3 } from './math.js';
 import { noteLight } from './light.js'; // [tggfx]
 
 export const CS = 16;
+// [map] 4 bản đồ chủ đề mới (nối vào THEMES của data.js khi nạp module – chỉ số chủ đề cũ giữ nguyên, online/lưu hồ sơ không đổi)
+// build: kiểu công trình riêng trên đảo nhà / đảo giữa · sq: đảo vuông (mái nhà, sàn trạm) · tower: đảo là toà nhà cắm xuống biển
+// crysDY: độ cao đảo pha lê so với đảo nhà (đa dạng độ cao: phải xây cột lên/xuống) · noDrip: không nhũ đá dưới đáy
+const NEW_THEMES = [
+  { id: 'castle', vi: 'Thành Trì Trên Mây', en: 'Cloud Citadel', top: B.GRASS, mid: B.DIRT, deep: B.ROCK, deco: B.MOSS, bands: [B.BRICK, B.ROCK, B.STONE, B.ROCK], tree: true,
+    wall: B.BRICK, roof: B.ROOF, trim: B.ROCK, pillar: B.ROCK, path: B.PATH, rock: B.ROCK, trees: ['oak', 'pine', 'oak', 'birch'], flora: [B.TGRASS, B.FLOWER_Y, B.FLOWER_R, B.TGRASS, B.FLOWER_B], floraK: 0.07,
+    sea: 'cloud', falls: B.WATER, weather: 'petals', sky2: 'rays', vines: B.LEAF, build: 'castle', crysDY: 3,
+    sky: [[0.3, 0.52, 0.95], [0.86, 0.92, 1.0]], fog: [0.86, 0.92, 1.0], sun: [0.6, 0.75, 0.35], amb: 0.55, cloud: [1, 1, 1], clY: 12, sunDir: [-0.55, 0.35, -0.6] },
+  { id: 'jungle', vi: 'Phế Tích Rừng Già', en: 'Jungle Ruins', top: B.GRASS, mid: B.DIRT, deep: B.MOSS, deco: B.MOSS, bands: [B.MOSS, B.DIRT, B.STONE, B.MOSS], tree: true,
+    wall: B.MOSS, roof: B.LEAF, trim: B.GOLDB, pillar: B.MOSS, path: B.PATH, rock: B.MOSS, trees: ['jungle', 'jungle', 'oak', 'jungle'], flora: [B.TGRASS, B.TGRASS, B.FLOWER_R, B.FLOWER_B, B.TGRASS, B.SHROOM], floraK: 0.13,
+    sea: 'swamp', seaCol: [0.1, 0.38, 0.28], falls: B.WATER, weather: 'spores', vines: B.LEAF, build: 'jungle', crysDY: -1,
+    sky: [[0.28, 0.52, 0.5], [0.8, 0.92, 0.72]], fog: [0.64, 0.8, 0.62], sun: [0.55, 0.7, 0.35], amb: 0.52, cloud: [0.94, 1, 0.92], clY: 9, tint: [0.97, 1.04, 0.95], sunDir: [0.5, 0.4, 0.6] },
+  { id: 'city', vi: 'Mái Nhà Thành Phố', en: 'Rooftop City', top: B.ROCK, mid: B.BRICK, deep: B.RBRICK, deco: B.BRICK, bands: [B.RBRICK, B.BRICK], tree: false,
+    wall: B.RBRICK, roof: B.ROCK, trim: B.BRICK, pillar: B.BRICK, path: B.PATH, rock: B.IRONB, trees: ['tank', 'antenna', 'lamp', 'ac'], flora: [], floraK: 0,
+    sea: 'water', seaCol: [0.08, 0.18, 0.3], falls: null, weather: null, sky2: 'stars', night: true, build: 'city', sq: true, tower: true, noDrip: true, crysDY: 2,
+    sky: [[0.07, 0.08, 0.22], [0.66, 0.36, 0.42]], fog: [0.34, 0.24, 0.36], sun: [0.4, 0.6, 0.4], amb: 0.52, cloud: [0.5, 0.38, 0.52], clY: 9, tint: [1.0, 0.95, 1.04] },
+  { id: 'space', vi: 'Trạm Vũ Trụ', en: 'Orbital Station', top: B.IRONB, mid: B.ROCK, deep: B.BASALT, deco: B.NEON_C, bands: [B.BASALT, B.ROCK, B.BASALT], tree: false,
+    wall: B.IRONB, roof: B.GLASS, trim: B.NEON_C, pillar: B.ROCK, path: B.ROCK, rock: B.BASALT, trees: ['antenna', 'dish', 'ac'], flora: [], floraK: 0,
+    sea: 'cloud', falls: null, weather: 'motes', sky2: 'nebula', night: true, build: 'space', sq: true, noDrip: true, crysDY: 0,
+    sky: [[0.02, 0.02, 0.07], [0.2, 0.12, 0.34]], fog: [0.1, 0.07, 0.2], sun: [0.6, 0.7, 0.3], amb: 0.48, cloud: [0.22, 0.14, 0.38], clY: -6, tint: [0.95, 0.97, 1.06] },
+];
+for (const t of NEW_THEMES) if (!THEMES.some((x) => x.id === t.id)) THEMES.push(t);
 const SOLID = new Uint8Array(256), THRU = new Uint8Array(256); for (let i = 0; i < BLOCKS.length; i++) { if (BLOCKS[i] && BLOCKS[i].solid) SOLID[i] = 1; if (BLOCKS[i] && BLOCKS[i].thru) THRU[i] = 1; }
 export class World {
   constructor(sx = 128, sy = 64, sz = 128) {
@@ -139,13 +161,15 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
   // ---- đảo: hình siêu elip có nhiễu theo góc; dày ở giữa, vách nhiều dải, nhũ đá treo; rx/rz trục, ox lệch tâm phía sau ----
   const island = (cx, cz, r, top, depth, o = {}) => {
     const rb = o.rb || r, ax = o.ax || 0, az = o.az || 0; // rb: bán kính phía sau (ngược hướng ax,az)
-    const sd = hash3(cx | 0, 7, cz | 0) * 100;
+    const loc = !!(ax || az), sd = loc ? hash3(3, 7, seed) * 100 : hash3(cx | 0, 7, cz | 0) * 100; // [map] đảo nhà: nhiễu theo toạ độ cục bộ → mọi đội cùng một hình đảo
+    const sq = o.sq != null ? o.sq : th.sq, pe = sq ? 7 : 2.4, wob = sq ? 0.15 : 1; // [map] đảo vuông: góc bo nhẹ, mép thẳng
     const cells = [];
     for (let z = Math.floor(cz - Math.max(r, rb) - 2); z <= cz + Math.max(r, rb) + 2; z++) for (let x = Math.floor(cx - Math.max(r, rb) - 2); x <= cx + Math.max(r, rb) + 2; x++) {
-      const dx = x + 0.5 - cx, dz = z + 0.5 - cz; const ang = Math.atan2(dz, dx);
+      const dx = x + 0.5 - cx, dz = z + 0.5 - cz; const lu = loc ? dx * ax + dz * az : dx, lv = loc ? dz * ax - dx * az : dz; const ang = Math.atan2(lv, lu);
       const back = (ax || az) ? Math.max(0, -(dx * ax + dz * az)) / (Math.hypot(dx, dz) || 1) : 0;
-      const rr = (r + (rb - r) * back) * (1 + 0.07 * Math.sin(ang * 3 + sd) + 0.05 * Math.sin(ang * 5 + sd * 2.3)) + (hash3(x, 0, z + seed) - 0.5) * 0.5;
-      const dd = Math.pow(Math.pow(Math.abs(dx), 2.4) + Math.pow(Math.abs(dz), 2.4), 1 / 2.4);
+      const s4 = o.sym4, au = Math.abs(lu), av = Math.abs(lv); // sym4: đảo giữa – nhiễu đối xứng quay 90° / lật (công bằng cho mọi đội)
+      const rr = (r + (rb - r) * back) * (1 + wob * (s4 ? 0.06 * Math.cos(ang * 4 + 0.3) + 0.035 * Math.cos(ang * 8) : 0.07 * Math.sin(ang * 3 + sd) + 0.05 * Math.sin(ang * 5 + sd * 2.3))) + (hash3(s4 ? Math.floor(Math.min(au, av)) : Math.floor(lu + 64), 0, (s4 ? Math.floor(Math.max(au, av)) : Math.floor(lv + 64)) + seed) - 0.5) * 0.5 * wob;
+      const dd = Math.pow(Math.pow(Math.abs(dx), pe) + Math.pow(Math.abs(dz), pe), 1 / pe);
       if (dd > rr) continue;
       const e = dd / rr, eq = Math.min(1, (Math.floor((rr - dd) / 2) * -2 + rr) / rr); const dep = Math.max(2, 2 * Math.round((depth * (1 - Math.pow(eq, 1.7)) + lowN(x, z) * 2.4 + (e > 0.86 ? -1 : 0)) / 2)); // vòng bậc 2×2 khối: ít bậc thang → ít tam giác
       for (let k = 0; k < dep; k++) {
@@ -155,21 +179,44 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
         S(x, y, z, b);
       }
       // nhũ đá treo dưới đáy
-      if (e < 0.7 && hash3(x, 9, z + seed) > 0.93) { const L = 1 + (hash3(x, 8, z) * 4 | 0); for (let k = 0; k < L; k++) S(x, top - dep - k, z, k === L - 1 && th.deco ? th.deco : bandOf(x, top - dep - k, z)); }
+      if (!th.noDrip && e < 0.7 && hash3(x, 9, z + seed) > 0.93) { const L = 1 + (hash3(x, 8, z) * 4 | 0); for (let k = 0; k < L; k++) S(x, top - dep - k, z, k === L - 1 && th.deco ? th.deco : bandOf(x, top - dep - k, z)); }
       cells.push([x, z, e, dep]);
     }
+    if (th.tower && o.tower !== false) facade(cells, top);
+    else if (th.build === 'space' && o.hull !== false) hull(cells, top);
     return cells;
   };
+  // [map] toà nhà: mọi cột kéo xuống tới mặt biển, mặt ngoài là tường có hàng cửa kính (vài ô sáng đèn), gờ ngang mỗi 4 tầng
+  const facade = (cells, top) => {
+    const set = new Set(); for (const c of cells) set.add(c[0] * 1024 + c[1]);
+    const mats = [B.RBRICK, B.BRICK, B.ROCK, B.SANDSTONE], wm = mats[(hash3(cells[0][0] >> 3, 3, cells[0][1] >> 3) * mats.length) | 0];
+    for (const [x, z] of cells) {
+      const edge = !set.has((x + 1) * 1024 + z) || !set.has((x - 1) * 1024 + z) || !set.has(x * 1024 + z + 1) || !set.has(x * 1024 + z - 1);
+      for (let y = top - 1; y >= SEA_Y - 2; y--) {
+        if (!E(x, y, z) && !edge) continue; const f = top - y; let b = th.deep;
+        if (edge) { b = wm; if (f === 1) b = th.trim || B.BRICK; else if (f % 4 === 0) b = B.ROCK; else if (f > 2 && f % 4 !== 3 && ((x + z) % 3) !== 0) { const h = hash3(x, y >> 2, z); b = h > 0.93 ? B.LAMP : B.GLASS; } }
+        S(x, y, z, b);
+      }
+    }
+  };
+  // [map] sàn trạm vũ trụ: đáy phẳng thân tàu, vòng đèn neon quanh mép dưới, cụm động cơ phát sáng ở tâm đáy
+  const hull = (cells, top) => {
+    let sx = 0, sz = 0; for (const c of cells) { sx += c[0]; sz += c[1]; } const mx = Math.round(sx / cells.length), mz = Math.round(sz / cells.length);
+    for (const [x, z, e] of cells) { for (let y = top - 1; y >= top - 5; y--) S(x, y, z, y > top - 3 ? th.mid : th.deep); for (let y = top - 6; y >= top - 14; y--) S(x, y, z, 0); if (e > 0.86) S(x, top - 5, z, (x + z) % 2 ? B.NEON_C : B.IRONB); }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { S(mx + dx, top - 6, mz + dz, B.IRONB); if (!dx || !dz) S(mx + dx, top - 7, mz + dz, B.ROCK); }
+    S(mx, top - 8, mz, B.LAMP);
+  };
   // dây leo/rễ rủ ở mép, gờ đá thấp nhô ra (vách nhiều tầng)
-  const rimDecor = (cells, top, cx, cz, r) => {
+  const rimDecor = (cells, top, cx, cz, r, fr) => { // fr = [ax, az, khoá]: đảo cùng lớp (đảo nhà / pha lê) có gờ đá giống hệt theo khung cục bộ
+    const rr0 = fr ? rngOf(seed * 131 + fr[2]) : rnd, a0 = fr ? Math.atan2(fr[1], fr[0]) : 0;
     for (const [x, z, e] of cells) {
       if (e < 0.82) continue;
       if (th.vines && hash3(x, 21, z + seed) > 0.8) { const L = 1 + (hash3(x, 22, z) * 4 | 0); for (let k = 1; k <= L; k++) { const y = top - 1 - k; let ox = 0, oz = 0; if (!E(x, y, z)) { const dx = Math.sign(x + 0.5 - cx), dz = Math.sign(z + 0.5 - cz); if (Math.abs(x + 0.5 - cx) > Math.abs(z + 0.5 - cz)) ox = dx; else oz = dz; } if (E(x + ox, y, z + oz)) S(x + ox, y, z + oz, th.vines); } }
     }
     // gờ đá: vài vòng cung ngắn thấp hơn mặt 3–4 khối
-    const n = 2 + (rnd() * 2 | 0);
+    const n = 2 + (rr0() * 2 | 0);
     for (let i = 0; i < n; i++) {
-      const a = rnd() * 6.283, len = 0.5 + rnd() * 0.5, y = top - 3 - (rnd() * 2 | 0);
+      const a = fr ? a0 + fr[3] + (rr0() - 0.5) * 2.2 : rr0() * 6.283, len = 0.5 + rr0() * 0.5, y = top - 3 - (rr0() * 2 | 0);
       for (let t = -len; t <= len; t += 0.08) for (let q = 0.2; q <= 2.2; q += 0.6) {
         const rr = r + q, x = Math.floor(cx + Math.cos(a + t / (r / 6)) * rr), z = Math.floor(cz + Math.sin(a + t / (r / 6)) * rr);
         if (!E(x, y, z) || !E(x, y + 1, z) || !E(x, y + 2, z)) continue;
@@ -228,6 +275,23 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
       case 'lamp': { for (let i = 0; i < 3; i++) S(x, y + i, z, B.PIPE); S(x, y + 3, z, B.LANTERN); break; }
       case 'chimney': { const h = 3 + (rnd() * 2 | 0); for (let i = 0; i < h; i++) S(x, y + i, z, i === 1 ? B.GEAR : B.RBRICK); S(x, y + h, z, B.BRASS); SE(x + 1, y, z, B.BRASS); break; }
       case 'lolli': { const h = 3 + (rnd() * 2 | 0); for (let i = 0; i < h; i++) S(x, y + i, z, B.FENCE); const hb = rnd() < 0.5 ? B.CANDY : B.NEON_M; leafBall(x, y + h + 1, z, 1, hb, 1); S(x, y + h + 1, z, hb); break; }
+      case 'jungle': { // [map] cây rừng già: thân 2×2 cao, tán rộng 2 tầng, rễ nổi, dây leo rủ
+        const h = 8 + (rnd() * 4 | 0);
+        for (let i = 0; i < h; i++) for (const [dx, dz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) S(x + dx, y + i, z + dz, B.LOG);
+        for (const [dx, dz] of [[-1, 0], [2, 1], [0, -1], [1, 2]]) if (rnd() < 0.8) SE(x + dx, y, z + dz, B.LOG);
+        leafBall(x, y + h, z, 3, B.LEAF, 2.2); leafBall(x + 1, y + h - 3, z + 1, 2, B.LEAF, 2.4);
+        for (let k = 0; k < 6; k++) { const a = rnd() * 6.283, vx = Math.round(x + Math.cos(a) * 3), vz = Math.round(z + Math.sin(a) * 3), L = 2 + (rnd() * 4 | 0); for (let j = 1; j <= L; j++) SE(vx, y + h - 1 - j, vz, B.LEAF); }
+        break; }
+      case 'tank': { // bồn nước trên mái: 4 chân, bồn gỗ 3×3, nắp mái dốc
+        for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { S(x + dx, y, z + dz, B.FENCE); S(x + dx, y + 1, z + dz, B.FENCE); }
+        for (let k = 2; k <= 4; k++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(x + dx, y + k, z + dz, k === 3 && (dx + dz) % 2 ? B.LOG : B.PLANK);
+        S(x, y + 5, z, B.ROOF); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) S(x + dx, y + 5, z + dz, B.ROOF); break; }
+      case 'antenna': { const h = 6 + (rnd() * 4 | 0); for (let i = 0; i < h; i++) S(x, y + i, z, B.PIPE); for (const k of [2, 4]) { SE(x + 1, y + h - k, z, B.PIPE); SE(x - 1, y + h - k, z, B.PIPE); } S(x, y + h, z, B.LAMP); S(x, y, z, B.IRONB); break; }
+      case 'dish': { // chảo ăng-ten: chân ống, đĩa 3×3 nghiêng, đèn ở tâm
+        for (let i = 0; i < 3; i++) S(x, y + i, z, B.PIPE);
+        for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dz)); if (d === 2 && Math.abs(dx) === Math.abs(dz)) continue; S(x + dx, y + 3 + (d === 2 ? 1 : 0), z + dz, d === 0 ? B.NEON_C : B.IRONB); }
+        break; }
+      case 'ac': { S(x, y, z, B.IRONB); SE(x + 1, y, z, B.IRONB); SE(x, y + 1, z, B.PIPE); break; }
       case 'candycane': { const h = 5 + (rnd() * 2 | 0); for (let i = 0; i < h; i++) S(x, y + i, z, B.CANDY); const dx = rnd() < 0.5 ? 1 : -1; S(x + dx, y + h, z, B.CANDY); S(x + dx * 2, y + h, z, B.CANDY); S(x + dx * 2, y + h - 1, z, B.CANDY); break; }
     }
   };
@@ -263,52 +327,92 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
   const scatter = (cells, top, k = 1) => { for (const [x, z, e] of cells) { if (!canDeco(x, z, top)) continue; const h = hash3(x, 41, z + seed); if (flora.length && h < (th.floraK || 0) * k) S(x, top + 1, z, flora[(hash3(x, 42, z) * flora.length) | 0]); else if (e > 0.7 && h > 0.985) boulder(x, top + 1, z); } };
 
   // ---- vị trí đảo nhà theo bố cục ----
+  // [map] tâm đảo là điểm thực đối xứng qua tâm bản đồ (C = biên giữa 2 khối 63|64); ô cục bộ (u, v) có tâm tại u+½, v+½
+  // → mọi đội nhận đúng ảnh đối xứng (quay/lật) của cùng một đảo: khoảng cách tới giường, máy, cầu như nhau (trước đây lệch 1 khối)
   const slots = []; // [ti, cx, cz, fx, fz] f = hướng ra ngoài (trục)
   let BR = 8.6, BB = 10.6, Lb = 3, Ls = 3, Lg = 6, Lk = 5, R = opts.R || 38;
   if (layout === 'duel') { BR = 10.2; BB = 12.2; Lg = 7; Lk = 6; R = 46; slots.push([0, C - R, C, -1, 0], [1, C + R, C, 1, 0]); }
   else if (layout === 'ring') {
     BR = 7.6; BB = 9.2; Lb = 2; Ls = 2; Lg = 5; Lk = 4; R = 48;
     const ang = [Math.PI, 0, -Math.PI / 2, Math.PI / 2, -Math.PI * 3 / 4, Math.PI / 4, -Math.PI / 4, Math.PI * 3 / 4];
-    for (let ti = 0; ti < 8; ti++) { const a = ang[ti], dx = Math.cos(a), dz = Math.sin(a); const ax = Math.abs(dx) > Math.abs(dz) + 0.01 || (Math.abs(Math.abs(dx) - Math.abs(dz)) < 0.02 && ti % 2 === 0); slots.push([ti, Math.round(C + dx * R), Math.round(C + dz * R), ax ? Math.sign(dx) : 0, ax ? 0 : Math.sign(dz)]); }
-  } else for (const [ti, fx, fz] of [[0, -1, 0], [1, 1, 0], [2, 0, -1], [3, 0, 1]]) slots.push([ti, Math.round(C + fx * R), Math.round(C + fz * R), fx, fz]);
+    for (let ti = 0; ti < 8; ti++) { const a = ang[ti], dx = Math.cos(a), dz = Math.sin(a); const ax = Math.abs(dx) > Math.abs(dz) + 0.01 || (Math.abs(Math.abs(dx) - Math.abs(dz)) < 0.02 && ti % 2 === 0); slots.push([ti, C + dx * R, C + dz * R, ax ? Math.sign(dx) : 0, ax ? 0 : Math.sign(dz)]); }
+  } else for (const [ti, fx, fz] of [[0, -1, 0], [1, 1, 0], [2, 0, -1], [3, 0, 1]]) slots.push([ti, C + fx * R, C + fz * R, fx, fz]);
   const order = []; for (let i = 0; i < Math.min(nTeams, slots.length); i++) order.push(i);
 
+  // [map] công trình riêng theo chủ đề ở phía sau / hai góc đảo nhà (ngoài vùng giữ trống, chỉ trên nền có đất)
+  const homeBuild = (kind, P, M, wool, ti) => {
+    if (!kind) return;
+    const ok = (u, v) => { const [x, z] = P(u, v); return !K(x, z) && !E(x, G, z) && E(x, G + 1, z); };
+    const put = (u, v, y, b) => { const [x, z] = P(u, v); S(x, y, z, b); };
+    const sideS = 1, bu = -Math.round(BB) + 2, cv = Math.round(BR) - 2;
+    if (kind === 'castle') {
+      // tường thành sau lưng máy phát (có lỗ châu mai) + 2 tháp góc mái nhọn, cờ đội trên đỉnh
+      for (let v = -cv + 1; v <= cv - 2; v++) { if (!ok(bu, v)) continue; for (let y = 1; y <= 3; y++) put(bu, v, G + y, y === 2 && v % 3 === 0 ? B.ROCK : B.BRICK); if (v % 2 === 0) put(bu, v, G + 4, B.BRICK); }
+      for (const sg of [1, -1]) {
+        const u0 = bu + 1, v0 = M(sg, cv - 1); if (!ok(u0, v0)) continue; const H = 7;
+        for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) { const [x, z] = P(u0 + du, v0 + dv); if (K(x, z)) continue; for (let y = G - 3; y <= G + H; y++) S(x, y, z, (du && dv) ? B.ROCK : (y === G + 4 && !du !== !dv ? B.GLASS : B.BRICK)); if ((du + dv + 2) % 2 === 0) S(x, G + H + 1, z, B.BRICK); }
+        for (let du = -1; du <= 1; du++) for (let dv = -1; dv <= 1; dv++) { const [x, z] = P(u0 + du, v0 + dv); if (!K(x, z)) S(x, G + H + 2, z, B.ROOF); }
+        put(u0, v0, G + H + 3, B.ROOF); put(u0, v0, G + H + 4, B.FENCE); put(u0, v0, G + H + 5, B.FENCE); put(u0, v0 + (sg > 0 ? 1 : -1), G + H + 5, wool); put(u0, v0 + (sg > 0 ? 1 : -1), G + H + 4, wool);
+        put(u0 + 2, v0, G + H - 1, B.LANTERN);
+      }
+    } else if (kind === 'jungle') {
+      // cổng đền đổ nát sau lưng máy phát (cột rêu, xà có tượng vàng), cột gãy hai bên, cây rừng già ở góc sau
+      for (const v of [-4, 3]) { if (!ok(bu, v)) continue; for (let y = 1; y <= 5; y++) put(bu, v, G + y, y === 5 ? B.BRICK : B.MOSS); }
+      for (let v = -4; v <= 3; v++) { const [x, z] = P(bu, v); if (K(x, z) || E(x, G, z)) continue; if (v > -4 && v < 3 && hash3(x, 13, z) < 0.2) continue; put(bu, v, G + 6, v === 0 || v === -1 ? B.GOLDB : B.MOSS); }
+      put(bu, 0, G + 7, B.LANTERN); put(bu, -2, G + 5, B.LEAF); put(bu, 2, G + 4, B.LEAF);
+      for (const sg of [1, -1]) { const v0 = M(sg, cv - 1); for (const u of [1, -1]) if (ok(u, v0)) { const h = 1 + ((hash3(u, ti, v0) * 3) | 0); for (let y = 1; y <= h; y++) put(u, v0, G + y, y === h && h > 2 ? B.BRICK : B.MOSS); } }
+      { const v0 = M(sideS, cv - 1); if (ok(bu + 1, v0) && ok(bu + 2, v0)) { const [x, z] = P(bu + 1, v0); tree('jungle', x, G + 1, z); } }
+    } else if (kind === 'city') {
+      // mái nhà: bồn nước một góc, ăng-ten góc kia, bảng neon ở mép bên, cục điều hoà
+      { const v0 = M(sideS, cv - 1); if (ok(bu + 1, v0) && ok(bu + 2, v0)) { const [x, z] = P(bu + 1, v0); tree('tank', x, G + 1, z); } }
+      { const v0 = M(-sideS, cv - 1); if (ok(bu + 1, v0)) { const [x, z] = P(bu + 1, v0); tree('antenna', x, G + 1, z); } }
+      { const v0 = M(-sideS, cv + 1); let n = 0; for (const u of [-1, 0, 1, 2]) if (ok(u, v0)) n++; if (n === 4) { for (const u of [-1, 2]) for (let y = 1; y <= 2; y++) put(u, v0, G + y, B.PIPE); for (let u = -1; u <= 2; u++) for (let y = 3; y <= 4; y++) put(u, v0, G + y, (u + y) % 2 ? B.NEON_M : B.NEON_C); } }
+      for (const [u, v] of [[-1, M(sideS, 3)], [2, M(-sideS, 4)]]) if (ok(u, v)) { const [x, z] = P(u, v); tree('ac', x, G + 1, z); }
+    } else if (kind === 'space') {
+      // vòm kính sau lưng (đèn bên trong), chảo ăng-ten góc kia, cánh pin mặt trời chìa ra phía sau (ra khoảng trống, không rút ngắn cầu sang đội khác)
+      { const v0 = M(sideS, cv - 1), u0 = bu + 1; if (ok(u0, v0)) { for (let du = -2; du <= 2; du++) for (let dv = -2; dv <= 2; dv++) for (let y = 1; y <= 3; y++) { const d = Math.hypot(du, dv, (y - 0.5) * 1.15); if (d > 2.6 || d < 1.6) continue; const [x, z] = P(u0 + du, v0 + dv); if (!K(x, z) && !E(x, G, z)) S(x, G + y, z, B.GLASS); } put(u0, v0, G + 1, B.LAMP); } }
+      { const v0 = M(-sideS, cv - 1); if (ok(bu + 1, v0)) { const [x, z] = P(bu + 1, v0); tree('dish', x, G + 1, z); } }
+      for (let u = bu - 2; u >= bu - 9; u--) { put(u, 0, G - 2, B.PIPE); put(u, -1, G - 2, B.PIPE); if (u < bu - 2) for (const sg of [1, -1]) for (let k = 1; k <= 3; k++) put(u, M(sg, k), G - 2, (u - bu) % 3 === 0 ? B.IRONB : B.GLASS); }
+      put(bu - 10, 0, G - 2, B.NEON_C); put(bu - 10, -1, G - 2, B.NEON_C);
+    }
+  };
   // ---- đảo nhà ----
   for (const [ti, cx, cz, fx, fz] of slots) {
     const active = order.includes(ti), wool = active ? woolOf(ti) : B.WOOLW;
     const ax = -fx, az = -fz, sx = -az, sz = ax; // a: hướng về tâm, s: ngang
-    const P = (u, v) => [cx + ax * u + sx * v, cz + az * u + sz * v]; // toạ độ cục bộ → thế giới
-    const cells = island(cx + 0.5, cz + 0.5, BR, G, layout === 'duel' ? 11 : 9, { rb: BB, ax, az });
-    const tg = { id: ti, active, c: [cx, G, cz], f: [-fx, -fz] };
-    tg.bed = [cx + ax * Lb - sx, G + 1, cz + az * Lb - sz, cx + ax * Lb, G + 1, cz + az * Lb];
-    tg.spawn = [cx - ax * Ls + 0.5, G + 1, cz - az * Ls + 0.5, Math.atan2(-ax, -az)];
-    tg.gen = [cx - ax * Lg, G + 1, cz - az * Lg];
-    tg.shop = [cx - ax * Ls + sx * Lk + 0.5, G + 1, cz - az * Ls + sz * Lk + 0.5];
-    tg.upg = [cx - ax * Ls - sx * Lk + 0.5, G + 1, cz - az * Ls - sz * Lk + 0.5];
+    const P = (u, v) => [Math.floor(cx + ax * (u + 0.5) + sx * (v + 0.5)), Math.floor(cz + az * (u + 0.5) + sz * (v + 0.5))]; // ô cục bộ → khối thế giới
+    const M = (sg, v) => (sg > 0 ? v : -v - 1); // ô đối xứng của v qua trục giữa đảo (v = -½)
+    const Pc = (u, v) => { const [x, z] = P(u, v); return [x + 0.5, z + 0.5]; };
+    const cells = island(cx, cz, BR, G, layout === 'duel' ? 11 : 9, { rb: BB, ax, az });
+    const tg = { id: ti, active, c: [...P(0, 0)], f: [-fx, -fz] }; tg.c.splice(1, 0, G);
+    { const a = P(Lb, -1), b = P(Lb, 0); tg.bed = [a[0], G + 1, a[1], b[0], G + 1, b[1]]; }
+    tg.spawn = [cx + ax * (-Ls + 0.5), G + 1, cz + az * (-Ls + 0.5), Math.atan2(-ax, -az)]; // trên trục giữa (giữa 2 ô lối đi)
+    { const g = P(-Lg, 0); tg.gen = [g[0], G + 1, g[1]]; }
+    { const a = Pc(-Ls, Lk), b = Pc(-Ls, -Lk - 1); tg.shop = [a[0], G + 1, a[1]]; tg.upg = [b[0], G + 1, b[1]]; }
     info.teams[ti] = tg;
     // vùng giữ trống: giường ±3, hồi sinh, máy phát ±2, quầy, lối đi giữa, hành lang ra mép trước
     const kr = (u0, v0, u1, v1) => { const a = P(u0, v0), b = P(u1, v1); keepRect(a[0], a[1], b[0], b[1]); };
-    kr(Lb - 3, -4, Lb + 3, 3); kr(-Ls - 1, -1, -Ls + 1, 1); kr(-Lg - 2, -2, -Lg + 2, 2); kr(-Ls - 1, Lk - 1, -Ls + 1, Lk + 1); kr(-Ls - 1, -Lk - 1, -Ls + 1, -Lk + 1);
-    kr(-Lg, -1, BR + 2, 0); kr(-Ls, -Lk, -Ls, Lk); kr(Lb, -2, BR + 2, 1);
+    kr(Lb - 3, -4, Lb + 3, 3); kr(-Ls - 1, -2, -Ls + 1, 1); kr(-Lg - 2, -3, -Lg + 2, 2); kr(-Ls - 1, Lk - 1, -Ls + 1, Lk + 1); kr(-Ls - 1, -Lk - 2, -Ls + 1, -Lk);
+    kr(-Lg, -1, BR + 2, 0); kr(-Ls, -Lk - 1, -Ls, Lk); kr(Lb, -2, BR + 2, 1);
     // nền: lối lát từ hồi sinh → giường, vòng quanh máy phát, thảm len đội dưới giường
     for (let u = -Lg + 2; u <= Lb + 1; u++) for (const v of [-1, 0]) { const [x, z] = P(u, v); if (!E(x, G, z)) S(x, G, z, th.path || B.PATH); }
-    for (let v = -Lk + 1; v <= Lk - 1; v++) { const [x, z] = P(-Ls, v); if (!E(x, G, z) && hash3(x, 5, z) > 0.25) S(x, G, z, th.path || B.PATH); }
+    for (let v = -Lk; v <= Lk - 1; v++) { const [x, z] = P(-Ls, v); if (!E(x, G, z) && hash3(x, 5, z) > 0.25) S(x, G, z, th.path || B.PATH); }
     for (let u = Lb - 1; u <= Lb + 1; u++) for (let v = -2; v <= 1; v++) { const [x, z] = P(u, v); S(x, G, z, ((u === Lb - 1 || u === Lb + 1) && (v === -2 || v === 1)) ? (th.carpetEdge || B.PLANK) : wool); }
     // viền đảo: chấm len màu đội cách quãng trên mép (nhìn từ xa biết ngay đảo của ai)
     for (const [x, z, e] of cells) if (e > 0.9 && !K(x, z) && (x + z) % 3 === 0 && E(x, G + 1, z)) S(x, G, z, wool);
     // máy phát: bệ 3×3 + cổng vòm 2 cột, xà ngang có len đội và đèn treo
     { const [gx, gz] = P(-Lg, 0); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(gx + dx, G, gz + dz, (dx === 0 && dz === 0) ? B.IRONB : B.PAD);
       const pil = th.pillar || B.LOG, h = 4;
-      for (const v of [-2, 2]) { const [x, z] = P(-Lg - 1, v); for (let y = 1; y <= h; y++) S(x, G + y, z, pil); }
-      for (let v = -2; v <= 2; v++) { const [x, z] = P(-Lg - 1, v); S(x, G + h + 1, z, Math.abs(v) === 2 ? (th.trim || B.LOG) : wool); }
-      { const [x, z] = P(-Lg - 1, 0); S(x, G + h + 2, z, wool); }
-      for (const v of [-1, 1]) { const [x, z] = P(-Lg - 1, v); S(x, G + h, z, B.LANTERN); }
-      for (const v of [-2, 2]) { const [x, z] = P(-Lg - 2, v); if (!E(x, G, z)) S(x, G + 1, z, B.FENCE); }
+      for (const v of [-3, 2]) { const [x, z] = P(-Lg - 1, v); for (let y = 1; y <= h; y++) S(x, G + y, z, pil); }
+      for (let v = -3; v <= 2; v++) { const [x, z] = P(-Lg - 1, v); S(x, G + h + 1, z, v === -3 || v === 2 ? (th.trim || B.LOG) : wool); }
+      for (const v of [-1, 0]) { const [x, z] = P(-Lg - 1, v); S(x, G + h + 2, z, wool); }
+      for (const v of [-2, 1]) { const [x, z] = P(-Lg - 1, v); S(x, G + h, z, B.LANTERN); }
+      for (const v of [-3, 2]) { const [x, z] = P(-Lg - 2, v); if (!E(x, G, z)) S(x, G + 1, z, B.FENCE); }
     }
     // quầy bán & quầy nâng cấp: bệ gạch, quầy gỗ phía sau, cột + mái sọc (len đội / trắng), đèn lồng
     for (const sg of [1, -1]) {
-      const [kx, kz] = P(-Ls, sg * Lk); S(kx, G, kz, B.BRICK);
-      const ub = (u, v) => P(u, sg * v);
+      const [kx, kz] = P(-Ls, M(sg, Lk)); S(kx, G, kz, B.BRICK);
+      const ub = (u, v) => P(u, M(sg, v));
       for (const u of [-Ls - 1, -Ls, -Ls + 1]) { const [x, z] = ub(u, Lk + 1.01); if (!E(x, G, z)) { S(x, G + 1, z, u === -Ls ? (th.wall || B.PLANK) : B.PLANK); if (u !== -Ls) S(x, G + 2, z, B.LOG); } }
       for (const u of [-Ls - 2, -Ls + 2]) { const [x, z] = ub(u, Lk + 1.01); if (!E(x, G, z)) for (let y = 1; y <= 3; y++) S(x, G + y, z, B.FENCE); const [x2, z2] = ub(u, Lk - 1.01); if (!E(x2, G, z2)) for (let y = 1; y <= 3; y++) S(x2, G + y, z2, B.FENCE); }
       for (let u = -Ls - 2; u <= -Ls + 2; u++) for (let v = Lk - 1; v <= Lk + 1; v++) { const [x, z] = ub(u, v + 0.01); S(x, G + 4, z, ((u + 10) % 2) ? wool : B.WOOLW); }
@@ -316,27 +420,36 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
     }
     // cờ đội ở hai góc trước + cột đèn bên lối đi
     for (const sg of [1, -1]) {
-      const [x, z] = P(BR - 3.2, sg * (BR - 4.2)); if (!E(x, G, z) && E(x, G + 1, z)) { for (let y = 1; y <= 4; y++) S(x, G + y, z, B.FENCE); const [bx, bz] = P(BR - 3.2, sg * (BR - 5.2)); S(bx, G + 4, bz, wool); S(bx, G + 3, bz, wool); S(x, G + 5, z, B.LANTERN); }
-      const [lx, lz] = P(0, sg * 2); if (!E(lx, G, lz) && !K(lx, lz)) lampPost(lx, G + 1, lz);
+      const [x, z] = P(BR - 3.2, M(sg, BR - 4.2)); if (!E(x, G, z) && E(x, G + 1, z)) { for (let y = 1; y <= 4; y++) S(x, G + y, z, B.FENCE); const [bx, bz] = P(BR - 3.2, M(sg, BR - 5.2)); S(bx, G + 4, bz, wool); S(bx, G + 3, bz, wool); S(x, G + 5, z, B.LANTERN); }
+      const [lx, lz] = P(0, M(sg, 2)); if (!E(lx, G, lz) && !K(lx, lz)) lampPost(lx, G + 1, lz);
     }
+    // [map] mái che giường: 4 cột mảnh + khung len đội ở tầng 5 (chỗ đứng thủ giường dễ nhận ra, không chắn lối đi/xây lớp bọc)
+    if (active) { const post = th.build === 'space' || th.build === 'city' ? B.PIPE : B.FENCE;
+      for (const [u, v] of [[Lb - 2, -3], [Lb + 2, -3], [Lb - 2, 2], [Lb + 2, 2]]) { const [x, z] = P(u, v); if (E(x, G, z) || !E(x, G + 1, z)) continue; for (let y = 1; y <= 4; y++) S(x, G + y, z, post); }
+      const beam = th.build === 'space' ? B.IRONB : th.build === 'city' ? B.ROCK : (th.trim && th.trim !== B.GOLDB ? th.trim : B.LOG);
+      for (let u = Lb - 2; u <= Lb + 2; u++) for (let v = -3; v <= 2; v++) { if (u !== Lb - 2 && u !== Lb + 2 && v !== -3 && v !== 2) continue; const [x, z] = P(u, v); S(x, G + 5, z, beam); }
+      for (const v of [-3, 2]) { const [x, z] = P(Lb, v); S(x, G + 6, z, wool); S(x, G + 4, z, wool); } // cờ đuôi nheo màu đội ở giữa hai xà
+      for (const u of [Lb - 2, Lb + 2]) { const [x, z] = P(u, -1); S(x, G + 4, z, B.LANTERN); } }
+    homeBuild(th.build, P, M, wool, ti);
     // cây, đá, hoa
     const tk = th.trees || [];
-    if (tk.length) for (const [u, v] of [[1, 6.4], [1, -6.4], [-BB + 2.6, 3.2], [-BB + 2.6, -3.2]]) { if (layout === 'ring' && Math.abs(v) > 5.5) continue; const [x, z] = P(u, v); if (canDeco(x, z, G) && rnd() < 0.7) tree(pickA(tk), x, G + 1, z); }
-    rimDecor(cells, G, cx + 0.5, cz + 0.5, BR);
+    if (tk.length) for (const [u, v] of [[1, 6.4], [1, -7.4], [-BB + 2.6, 3.2], [-BB + 2.6, -4.2]]) { if (layout === 'ring' && Math.abs(v) > 5.5) continue; const [x, z] = P(u, v); if (canDeco(x, z, G) && rnd() < 0.7) tree(pickA(tk), x, G + 1, z); }
+    rimDecor(cells, G, cx, cz, BR, [ax, az, 1, Math.PI]);
     scatter(cells, G);
     // thác đổ từ vách sau (và một bên)
-    { const back = Math.atan2(-az, -ax); fallAt(cx + 0.5, cz + 0.5, back + 0.45, BB, G); if (rnd() < 0.3) fallAt(cx + 0.5, cz + 0.5, back - 0.9, BR, G); }
+    { const back = Math.atan2(-az, -ax); fallAt(cx, cz, back + 0.45, BB, G); if (rnd() < 0.3) fallAt(cx, cz, back - 0.9, BR, G); }
     if (active) { S(tg.bed[0], G + 1, tg.bed[2], B.BED); S(tg.bed[3], G + 1, tg.bed[5], B.BED); }
   }
 
   // ---- đảo pha lê ----
   let cpos;
   if (layout === 'duel') cpos = [[-20, -22], [-20, 22], [20, -22], [20, 22]];
-  else if (layout === 'ring') { cpos = []; for (let k = 0; k < 4; k++) { const a = Math.PI / 8 + k * Math.PI / 2 + Math.PI / 4; cpos.push([Math.round(Math.cos(a) * 29), Math.round(Math.sin(a) * 29)]); } }
+  else if (layout === 'ring') { cpos = []; for (let k = 0; k < 4; k++) { const a = (opts.ringCA != null ? opts.ringCA : 1.2305 /* ≈70.5°: đảo pha lê cách đều đảo trục và đảo chéo (kiểm bằng tests/thu-giuong-maps) */) + k * Math.PI / 2, rc = opts.ringCR || 28; cpos.push([Math.round(Math.cos(a) * rc), Math.round(Math.sin(a) * rc)]); } }
   else { const D = Math.round(R * 0.68); cpos = [[-D, -D], [D, -D], [-D, D], [D, D]]; }
   for (const [qx, qz] of cpos) {
-    const cx = C + qx, cz = C + qz, top = G + 1;
-    const cells = island(cx + 0.5, cz + 0.5, 5.2, top, 7);
+    const cx = Math.floor(C + qx + Math.sign(qx) * 0.5), cz = Math.floor(C + qz + Math.sign(qz) * 0.5), top = G + 1 + (th.crysDY || 0); // [map] tâm đối xứng · đa dạng độ cao
+    const fax = Math.sign(qx) === Math.sign(qz) ? Math.sign(qx) : 0, faz = fax ? 0 : Math.sign(qz); // khung cục bộ quay theo tâm
+    const cells = island(cx + 0.5, cz + 0.5, 5.2, top, 7, { ax: fax, az: faz });
     keepRect(cx - 2, cz - 2, cx + 2, cz + 2);
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(cx + dx, top, cz + dz, (dx === 0 && dz === 0) ? B.CRYS : B.PAD);
     for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) S(cx + dx, top, cz + dz, th.path || B.PATH);
@@ -344,21 +457,21 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
     // đền nhỏ: 4 cột góc, đỉnh cột có cụm pha lê phát sáng; vòng pha lê quanh chân
     for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { if (E(cx + dx, top, cz + dz)) continue; for (let y = 1; y <= 3; y++) S(cx + dx, top + y, cz + dz, th.pillar || B.BRICK); S(cx + dx, top + 4, cz + dz, B.LAMP); SE(cx + dx, top + 5, cz + dz, B.CRYST); }
     for (const [x, z, e] of cells) if (canDeco(x, z, top) && hash3(x, 51, z) > 0.8) S(x, top + 1, z, e > 0.6 ? B.CRYST : pickA(flora.length ? flora : [B.CRYST]));
-    rimDecor(cells, top, cx + 0.5, cz + 0.5, 5.2);
+    rimDecor(cells, top, cx + 0.5, cz + 0.5, 5.2, [fax, faz, 2, 0]);
     if (rnd() < 0.4) fallAt(cx + 0.5, cz + 0.5, Math.atan2(qz, qx), 5.2, top);
   }
 
   // ---- đảo trung tâm: 3 tầng, đài kỷ niệm theo chủ đề, máy ngọc lục ----
   // vòng ngoài chỉ cao hơn đảo nhà 1 khối → máy (và người) bước/nhảy lên được, không vướng vách 2 khối
   const CR = layout === 'duel' ? 15 : 12.5, CY = G + 1;
-  const cc = island(C, C, CR, CY, 12);
-  for (let z = -6; z <= 6; z++) for (let x = -6; x <= 6; x++) { const d = Math.max(Math.abs(x), Math.abs(z)); if (d <= 4) S(C + x, CY + 1, C + z, d === 4 ? (th.path || B.PATH) : th.top); if (d <= 2) S(C + x, CY + 2, C + z, d === 2 ? (th.trim === B.LOG ? B.BRICK : th.trim || B.BRICK) : (th.wall === B.PLANK ? B.BRICK : th.wall || B.BRICK)); }
-  let gp = layout === 'duel' ? [[0, -8], [0, 8]] : layout === 'ring' ? [[-7, 7], [7, -7], [7, 7], [-7, -7]] : [[-7, 7], [7, -7]];
-  for (const [gx, gz] of gp) { const x = C + gx, z = C + gz; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(x + dx, CY, z + dz, (dx === 0 && dz === 0) ? B.EMER : B.PAD); info.gems.push([x, CY + 1, z]); keepRect(x - 2, z - 2, x + 2, z + 2);
+  const cc = island(C, C, CR, CY, 12, { sym4: true });
+  for (let z = -6; z < 6; z++) for (let x = -6; x < 6; x++) { const d = Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)) - 0.5; /* [map] đối xứng qua biên giữa */ if (d <= 4) S(C + x, CY + 1, C + z, d === 4 ? (th.path || B.PATH) : th.top); if (d <= 2) S(C + x, CY + 2, C + z, d === 2 ? (th.trim === B.LOG ? B.BRICK : th.trim || B.BRICK) : (th.wall === B.PLANK ? B.BRICK : th.wall || B.BRICK)); }
+  let gp = layout === 'duel' ? [[0.5, -8.5], [-0.5, 8.5]] : layout === 'ring' ? [[-7.5, 7.5], [7.5, -7.5], [7.5, 7.5], [-7.5, -7.5]] : [[-7.5, 7.5], [7.5, -7.5]];
+  for (const [gx, gz] of gp) { const x = Math.floor(C + gx), z = Math.floor(C + gz); for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(x + dx, CY, z + dz, (dx === 0 && dz === 0) ? B.EMER : B.PAD); info.gems.push([x, CY + 1, z]); keepRect(x - 2, z - 2, x + 2, z + 2);
     for (const [dx, dz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { if (E(x + dx, CY, z + dz) || !E(x + dx, CY + 1, z + dz)) continue; S(x + dx, CY + 1, z + dz, th.pillar || B.BRICK); S(x + dx, CY + 2, z + dz, B.LANTERN); } }
   keepRect(C - 5, C - 5, C + 5, C + 5);
   // cột góc tầng 2 + đèn
-  for (const [lx, lz] of [[-4, -4], [4, 4], [-4, 4], [4, -4]]) { for (let y = 1; y <= 3; y++) S(C + lx, CY + 1 + y, C + lz, th.pillar || B.BRICK); S(C + lx, CY + 5, C + lz, B.LAMP); }
+  for (const [lx, lz] of [[-5, -5], [4, 4], [-5, 4], [4, -5]]) { for (let y = 1; y <= 3; y++) S(C + lx, CY + 1 + y, C + lz, th.pillar || B.BRICK); S(C + lx, CY + 5, C + lz, B.LAMP); }
   // đài giữa
   const mon = th.id;
   const Y4 = CY + 3;
@@ -368,10 +481,26 @@ export function genMap(w, themeIdx, nTeams, seed = 7, opts = {}) {
   else if (mon === 'ember') { for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { S(C + dx, Y4, C + dz, B.OBS); S(C + dx, Y4 + 1, C + dz, B.OBS); } S(C, Y4, C, B.MAGMA); S(C, Y4 + 1, C, B.MAGMA); S(C, Y4 + 2, C, B.LAVA); S(C, Y4 + 3, C, B.LAVA); for (const [dx, dz] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) S(C + dx, Y4, C + dz, B.OBS); }
   else if (mon === 'shroom') tree('shroomB', C, Y4, C);
   else if (mon === 'brass') { for (let y = 0; y < 6; y++) { S(C, Y4 + y, C, y === 3 ? B.GEAR : B.BRASS); } for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { S(C + dx, Y4 + 3, C + dz, B.GEAR); S(C + dx, Y4, C + dz, B.RBRICK); } S(C, Y4 + 6, C, B.COPPER); S(C, Y4 + 7, C, B.LANTERN); }
+  else if (mon === 'castle') { // tháp canh giữa: thân 3×3 gạch, lỗ châu mai, mái ngói nhọn, cờ
+    for (let y = 0; y < 8; y++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(C + dx, Y4 + y, C + dz, dx && dz ? B.ROCK : (y === 4 && (!dx !== !dz) ? B.GLASS : B.BRICK));
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dz)); if (d === 2) { S(C + dx, Y4 + 8, C + dz, B.BRICK); if ((dx + dz) % 2 === 0) S(C + dx, Y4 + 9, C + dz, B.BRICK); } else S(C + dx, Y4 + 8, C + dz, B.ROCK); }
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(C + dx, Y4 + 9, C + dz, B.ROOF); S(C, Y4 + 10, C, B.ROOF); S(C, Y4 + 11, C, B.FENCE); S(C, Y4 + 12, C, B.LAMP); }
+  else if (mon === 'jungle') { // kim tự tháp bậc rêu, đỉnh tượng vàng + đèn, cây rừng già hai bên
+    for (const [r, y, b] of [[2, 0, B.MOSS], [1, 1, B.BRICK], [0, 2, B.GOLDB]]) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) S(C + dx, Y4 + y, C + dz, b);
+    S(C, Y4 + 3, C, B.LANTERN); for (const [dx, dz] of [[2, 2], [-2, -2], [2, -2], [-2, 2]]) SE(C + dx, Y4 + 1, C + dz, B.LEAF); }
+  else if (mon === 'city') { // toà tháp kính giữa: thân kính khung đá, đỉnh ăng-ten đèn đỏ, vòng neon
+    for (let y = 0; y < 9; y++) for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) S(C + dx, Y4 + y, C + dz, dx && dz ? B.ROCK : (y % 3 === 2 ? B.ROCK : B.GLASS));
+    S(C, Y4 + 1, C, B.LAMP); S(C, Y4 + 4, C, B.LAMP); S(C, Y4 + 7, C, B.LAMP);
+    for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) === 2) S(C + dx, Y4 + 6, C + dz, (dx + dz) % 2 ? B.NEON_M : B.NEON_C);
+    tree('antenna', C, Y4 + 9, C); }
+  else if (mon === 'space') { // lò phản ứng: lõi đèn trong ống kính, vòng neon lơ lửng 2 tầng
+    for (let y = 0; y < 7; y++) { S(C, Y4 + y, C, y % 2 ? B.LAMP : B.NEON_C); for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) S(C + dx, Y4 + y, C + dz, B.GLASS); }
+    for (const [ry, rr] of [[3, 3], [6, 2]]) for (let a = 0; a < 32; a++) { const x = Math.round(C + Math.cos(a / 32 * 6.283) * rr), z = Math.round(C + Math.sin(a / 32 * 6.283) * rr); if (Math.abs(x - C) + Math.abs(z - C) > 1) S(x, Y4 + ry, z, B.NEON_C); }
+    S(C, Y4 + 7, C, B.IRONB); S(C, Y4 + 8, C, B.PIPE); S(C, Y4 + 9, C, B.LAMP); }
   else if (mon === 'candy') { for (let y = 0; y < 5; y++) S(C, Y4 + y, C, B.CANDY); leafBall(C, Y4 + 6, C, 2, B.NEON_M, 1); S(C, Y4 + 6, C, B.NEON_C); }
   if (th.statues) for (const [dx, dz] of [[0, -3], [0, 3], [-3, 0], [3, 0]]) statue(C + dx * 2, CY + 1, C + dz * 2, Math.sign(dx), Math.sign(dz));
   // cây quanh trung tâm, hoa cỏ
-  { const tk = th.trees || []; if (tk.length) for (const [dx, dz] of [[9, 3], [-9, -3]]) { const x = C + dx, z = C + dz; const top = surf(x, z, CY); if (top > 0 && canDeco(x, z, top)) tree(pickA(tk), x, top + 1, z); } }
+  { const tk = th.trees || []; if (tk.length) for (const [dx, dz] of [[9, 3], [-10, -4]]) { const x = C + dx, z = C + dz; const top = surf(x, z, CY); if (top > 0 && canDeco(x, z, top)) tree(pickA(tk), x, top + 1, z); } }
   for (const [x, z, e] of cc) { const top = surf(x, z, CY + 1); if (top > 0 && canDeco(x, z, top) && hash3(x, 61, z) < (th.floraK || 0) * 1.2 && flora.length) S(x, top + 1, z, pickA(flora)); }
   rimDecor(cc, CY, C, C, CR);
   for (let k = 0; k < 2; k++) fallAt(C, C, k * 3.1 + 0.4, CR, CY);
