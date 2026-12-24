@@ -102,7 +102,10 @@ test('web: Hub.net nạp trễ net.js, build băm net.js, Netlify có thư mục
   const net = readFileSync(new URL('../src/sdk/net.js', import.meta.url), 'utf8');
   assert.match(net, /stun:stun\.l\.google\.com:19302/);
   assert.match(net, /\/\.netlify\/functions\/net/);
-  assert.doesNotMatch(net, /turn:/);
+  // [w40] TURN duy nhất: Open Relay khoá tĩnh công khai (miễn phí, không tài khoản); có Edge Function chuyển tiếp nhanh
+  for (const m of net.matchAll(/turns?:([\w.-]+)/g)) assert.equal(m[1], 'staticauth.openrelay.metered.ca');
+  assert.match(net, /'\/api\/rl'/);
+  assert.match(readFileSync(new URL('../netlify/edge-functions/rl.mjs', import.meta.url), 'utf8'), /path: '\/api\/rl'/);
   const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8');
   assert.match(build, /'sdk\/net\.js', 'sdk\/hub\.js'/);
   const toml = readFileSync(new URL('../netlify.toml', import.meta.url), 'utf8');

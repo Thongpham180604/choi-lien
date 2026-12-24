@@ -1,4 +1,7 @@
-# Chơi Liền – cấu hình Netlify. Web tĩnh (chơi offline được); riêng chơi online mỗi người một máy dùng MỘT Netlify Function
+# Chơi Liền – cấu hình Netlify.
+# [w40] + Edge Function netlify/edge-functions/rl.mjs: khi hai máy không nối thẳng được, tin đi qua máy chủ biên gần nhất
+# (Singapore với người chơi ở Việt Nam) thay vì Function ở Ohio (Mỹ) → ping chuyển tiếp từ 1,5–3,5 s xuống ~0,1–0,3 s.
+# Web tĩnh (chơi offline được); riêng chơi online mỗi người một máy dùng MỘT Netlify Function
 # nhỏ (netlify/functions/net.mjs + Netlify Blobs) chỉ để hai máy tìm nhau – nước đi đi thẳng giữa hai máy (WebRTC).
 # CSP connect-src 'self' đã đủ cho /.netlify/functions/net; WebRTC (STUN công cộng) không bị CSP chặn.
 [build]
@@ -6,6 +9,8 @@
   publish = "dist"
   # Bỏ qua lần dựng (không tốn credit) khi không cần: nhánh phụ, Deploy Preview, hoặc chỉ sửa tài liệu.
   ignore = "bash scripts/netlify-ignore.sh"
+  # [w40] Edge Function chuyển tiếp nhanh (POST /api/rl, chạy ở máy chủ biên gần người chơi; kho Blobs vùng Singapore)
+  edge_functions = "netlify/edge-functions"
 
 [build.environment]
   NODE_VERSION = "22"

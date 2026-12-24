@@ -35,6 +35,7 @@ export const Online = {
     const c = G.cfg; G.host = c.me === 0; G.netHold = ST.drop;
     if (G.host) { G.net = NH || (NH = new NetHost(send)); NH.begin(G.b, G.foe, G.round); }
     else { G.net = NG || (NG = new NetGuest(send)); NG.begin(G.b, G.p1, G.round); NG.lastSnap = now(); }
+    tune();
   },
   ko(G) { if (!G.host) return; NH.flush(); send({ k: 'ko', w: G.b.winner }); const A = G.nst || (G.nst = [{ dealt: 0, taken: 0, combo: 0 }, { dealt: 0, taken: 0, combo: 0 }]);
     for (const f of [G.p1, G.foe]) { const a = A[f.team]; a.dealt += f.dealt || 0; a.taken += f.taken || 0; a.combo = Math.max(a.combo, f.maxCombo || 0); } }, // số liệu cả hai (máy khách không tự tính được: trúng đòn do máy chủ quyết định)
@@ -42,18 +43,42 @@ export const Online = {
   end(G) { if (G.host) { NH.flush(); send({ k: 'end', w: G.wins, st: G.nst }); } },
   result(G, win) { const me = G.p1.team, ns = G.nst && G.nst[me]; ST.last = { win, wins: G.wins.slice(), st: ns ? { ...ns } : { ...G.stats }, foe: peerName(), forfeit: G.forfeit || 0 }; ST.rdy = false; if (ST.peer) ST.peer.rdy = false; G.netHold = false; screen(); },
   // HUD trong trận: ping + chất lượng mạng (giữa trên, dưới số hiệp)
+  // [w40] ping THẬT của đường truyền (Hub.net đo ngoài hàng đợi) – trước đây là thời gian một tin 'pi' đi qua cả hàng đợi chuyển tiếp
+  // (ảnh chụp trận dồn ứ → hiện 3000+ ms dù đường truyền chỉ ~800 ms). Kèm chấm màu chất lượng + đường đi (TRỰC TIẾP / MÁY CHỦ GẦN…).
   hud(ctx, VW, VH, sa, HK, capsText) {
     const g = inMatch(); if (!g) return; const narrow = VW < 700, y = ((narrow ? 84 : 20) + 34) * HK + sa.t;
-    const lag = stall(g), rtt = Math.round(ST.rtt), c = lag || rtt > 180 ? '#e08a6e' : rtt > 100 ? '#e8c87a' : '#9fd3a8';
+    const lag = stall(g), q = netQ(), c = lag ? '#e08a6e' : QCOL[q.q] || '#cfc6b8';
     ctx.save(); if (HK !== 1) { ctx.translate(VW / 2, y); ctx.scale(HK, HK); ctx.translate(-VW / 2, -y); }
-    capsText(lag ? T('MẠNG CHẬP CHỜN…', 'CONNECTION UNSTABLE…') : (rtt ? rtt + ' MS' : '— MS'), VW / 2, y, 9, 2.2, c);
+    const txt = lag ? T('MẠNG CHẬP CHỜN…', 'CONNECTION UNSTABLE…') : (q.rtt ? q.rtt + ' MS' : '— MS') + (q.path ? ' · ' + q.path : '');
+    capsText(txt, VW / 2 + 6, y, 9, 2.2, c);
+    if (!lag && q.q) { const w = Math.min(220, txt.length * 7.6); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(VW / 2 - w / 2 - 4, y - 3, 3.2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   },
+  quality: () => netQ(),
   stall: (g) => stall(g)
 };
 // máy khách quá lâu không nhận ảnh chụp / máy chủ quá lâu không nhận phím → báo mạng chập chờn
 // [w39] đi qua máy chủ (room.via 'relay'): gói về theo đợt → ngưỡng dài hơn, không báo "chập chờn" suốt trận
 const relay = () => { try { return !!ST.room && ST.room.via === 'relay'; } catch (e) { return false; } };
+// [w40] chất lượng mạng: ping thật (room.rtt, ngoài hàng đợi) – máy cũ chưa có thì ping trong game; chấm xanh/vàng/cam/đỏ
+const QCOL = { good: '#9fd3a8', ok: '#d8d07a', weak: '#e8a86a', bad: '#e0705e' };
+const PATHN = { lan: ['CÙNG MẠNG', 'LAN'], p2p: ['TRỰC TIẾP', 'DIRECT'], turn: ['TURN', 'TURN'], edge: ['MÁY CHỦ GẦN', 'NEAR SERVER'], server: ['QUA MÁY CHỦ', 'VIA SERVER'] };
+function netQ() {
+  const r = ST.room; let rtt = 0, path = '';
+  try { rtt = r && r.rtt ? r.rtt : 0; path = r && r.path ? r.path : ''; } catch (e) { /* */ }
+  if (!rtt) rtt = Math.round(ST.rtt || 0);
+  const q = !rtt ? '' : rtt < 90 ? 'good' : rtt < 180 ? 'ok' : rtt < 350 ? 'weak' : 'bad';
+  const pn = PATHN[path];
+  return { rtt: Math.round(rtt), q, path: pn ? T(pn[0], pn[1]) : '', raw: path };
+}
+// [w40] nhịp gửi ảnh chụp theo đường truyền: nối thẳng 30/giây; qua máy chủ 20/giây (mỗi tin là một lượt gọi máy chủ), dồn ứ → 10/giây
+function tune() {
+  const r = ST.room; if (!r) return;
+  let rl = false, bk = 0; try { rl = r.via === 'relay'; bk = r.backlog || 0; } catch (e) { /* */ }
+  const every = !rl ? 4 : bk > 24000 ? 12 : 6;
+  if (NH) NH.every = every;
+  if (NG) NG.every = rl ? 6 : 4;
+}
 function stall(g) { if (!g || g.phase === 'intro' || g.phase === 'end') return false; if (g.host) return !!(NH && NH.q.idle > (relay() ? 300 : Math.max(72, (NH.q.hold || 30) + 42))); return !!(NG && now() - NG.lastSnap > (relay() ? 2500 : 700)); }
 
 // ---------- vào phòng ----------
@@ -71,7 +96,7 @@ function enter(room) {
   clearInterval(ST.pingT); ST.pingT = setInterval(ping, 1000); ping();
   hello(); screen(); sfx('round');
 }
-function ping() { if (!ST.room) { clearInterval(ST.pingT); return; } send({ k: 'pi', t: Math.round(now()) }); }
+function ping() { if (!ST.room) { clearInterval(ST.pingT); return; } tune(); send({ k: 'pi', t: Math.round(now()) }); }
 function hello() { send({ k: 'hi', L: myLoad(), rdy: ST.rdy, nm: myName(), map: ST.room && ST.room.isHost ? ST.map : undefined }); }
 function leave(silent) {
   const r = ST.room; if (!r) return; ST.room = null; clearInterval(ST.pingT); setDrop(false);
@@ -163,7 +188,7 @@ function screen() {
     <div class="row gorow"><button class="btn primary big" data-a="onlrdy" ${P ? '' : 'disabled'}>${go}</button><button class="btn" data-a="onlload" ${ST.rdy ? 'disabled' : ''}>${UIC.gl('load')}${T('Trang bị', 'Loadout')}</button></div>
     <h3>${T('Đấu trường', 'Arena')}${host ? '' : ' · ' + T('chủ phòng chọn', 'host picks')}</h3>
     ${host ? `<div class="chips scroll">${maps.map((id) => `<button class="chip ${ST.map === id ? 'on' : ''}" data-a="onlmap" data-v="${id}" aria-pressed="${ST.map === id}">${esc(mapName(id))}</button>`).join('')}</div>` : `<p class="note">${esc(mapName(ST.hs || 'rand'))}</p>`}
-    <p class="note">${T('Đồ tự do: mọi vũ khí, chiêu, giáp đều mở; cấp nâng cấp không tính (công bằng). ', 'Free gear: every weapon, skill and armor is unlocked; upgrades do not count (fair play). ')}${ST.rtt ? 'Ping ' + Math.round(ST.rtt) + ' ms · ' : ''}${T('Mã phòng ', 'Room code ')}<b>${esc(r.code)}</b></p>
+    <p class="note">${T('Đồ tự do: mọi vũ khí, chiêu, giáp đều mở; cấp nâng cấp không tính (công bằng). ', 'Free gear: every weapon, skill and armor is unlocked; upgrades do not count (fair play). ')}${(() => { const q = netQ(); return q.rtt ? 'Ping ' + q.rtt + ' ms' + (q.path ? ' (' + q.path.toLowerCase() + ')' : '') + ' · ' : ''; })()}${T('Mã phòng ', 'Room code ')}<b>${esc(r.code)}</b></p>
     <div class="row"><button class="btn" data-a="onlx">${T('Rời phòng', 'Leave room')}</button></div></div>`, 'onl setup');
 }
 function css() {

@@ -16,6 +16,8 @@ function iceServers() {
   return ICE;
 }
 
+function rlRegion() { try { return (globalThis.Netlify && Netlify.env.get('HUBNET_RELAY_REGION')) || process.env.HUBNET_RELAY_REGION || 'ap-southeast-1'; } catch { return 'ap-southeast-1'; } }
+
 export default async (req, context) => {
   if (req.method !== 'POST') return json({ err: 'bad' }, 405);
   const text = await req.text();
@@ -24,7 +26,9 @@ export default async (req, context) => {
   try { body = JSON.parse(text); } catch { return json({ err: 'bad' }, 400); }
   try {
     const store = getStore({ name: 'hubnet', consistency: 'strong' });
-    return json(await handle(body, store, { ip: context && context.ip, ice: iceServers() }));
+    // [w40] kho của đường chuyển tiếp nhanh (netlify/edge-functions/rl.mjs) – chỉ để xoá khi đóng phòng
+    let rlStore = null; try { rlStore = getStore({ name: 'hubrl', consistency: 'strong', region: rlRegion() }); } catch (e) { rlStore = null; }
+    return json(await handle(body, store, { ip: context && context.ip, ice: iceServers(), rlStore }));
   } catch (e) {
     console.error('hubnet', e && e.message);
     return json({ err: 'server' }, 500);

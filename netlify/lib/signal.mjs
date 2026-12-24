@@ -73,8 +73,11 @@ async function mutate(store, code, now, fn) {
   }
   return { err: 'busy' };
 }
+// [w40] kho của đường chuyển tiếp nhanh (Edge Function, vùng khác) – xoá cùng phòng
+let RLS = null;
 async function dropRoom(store, code) {
   RC.delete(code);
+  if (RLS) { const rl = RLS; rl.list({ prefix: 'l/' + code + '/' }).then(({ blobs }) => Promise.all(blobs.map((b) => rl.delete(b.key).catch(() => {})))).catch(() => {}); }
   const { blobs } = await store.list({ prefix: 'm/' + code + '/' });
   await Promise.all(blobs.map((b) => store.delete(b.key)));
   await store.delete(rk(code));
@@ -139,6 +142,7 @@ async function take(store, code, me, del = true) {
 
 export async function handle(body, store, opts = {}) {
   const now = opts.now || Date.now();
+  if (opts.rlStore) RLS = opts.rlStore;
   if (!body || typeof body !== 'object' || typeof body.a !== 'string') return { err: 'bad' };
   const a = body.a;
   if (!['create', 'join', 'send', 'poll', 'start', 'leave', 'x'].includes(a)) return { err: 'bad' };
@@ -242,7 +246,7 @@ export function memoryStore() {
   return {
     _map: m,
     async get(k) { const e = m.get(k); return e ? clone(e.v) : null; },
-    async getWithMetadata(k) { const e = m.get(k); return e ? { data: clone(e.v), etag: e.etag, metadata: {} } : null; },
+    async getWithMetadata(k, o = {}) { const e = m.get(k); if (!e) return null; if (o.etag && o.etag === e.etag) return { data: null, etag: e.etag, metadata: {} }; return { data: clone(e.v), etag: e.etag, metadata: {} }; },
     async setJSON(k, v, o = {}) {
       const e = m.get(k);
       if (o.onlyIfNew && e) return { modified: false };

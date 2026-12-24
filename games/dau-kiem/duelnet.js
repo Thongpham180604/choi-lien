@@ -379,8 +379,10 @@ export function netDuel(cfg) {
     try {
       ctx.save();
       // chấm kết nối + độ trễ
-      const bad = on.drop || on.left, rtt = Math.round(on.rtt), col = bad ? '#e8536f' : !rtt ? '#9aa0b5' : rtt < 110 ? '#3fb47a' : rtt < 220 ? '#f2a93b' : '#e8536f';
-      const label = on.left ? T('Đối thủ đã rời', 'Opponent left') : on.drop ? T('Đang nối lại…', 'Reconnecting…') : (rtt ? rtt + ' ms' : T('Đã kết nối', 'Connected')) + (RL() ? ' · ' + T('qua máy chủ', 'via server') : '');
+      // [w40] ping thật của đường truyền (Hub.net đo ngoài hàng đợi; máy cũ không có thì ping trong game) + đường đi
+      let rr = 0, pt = ''; try { rr = on.room.rtt || 0; pt = on.room.path || ''; } catch (e) { /* */ }
+      const bad = on.drop || on.left, rtt = Math.round(rr || on.rtt), col = bad ? '#e8536f' : !rtt ? '#9aa0b5' : rtt < 110 ? '#3fb47a' : rtt < 220 ? '#f2a93b' : '#e8536f';
+      const label = on.left ? T('Đối thủ đã rời', 'Opponent left') : on.drop ? T('Đang nối lại…', 'Reconnecting…') : (rtt ? rtt + ' ms' : T('Đã kết nối', 'Connected')) + (pt === 'edge' ? ' · ' + T('máy chủ gần', 'near server') : RL() ? ' · ' + T('qua máy chủ', 'via server') : '');
       ctx.font = '800 11px ' + FONT; const lw = ctx.measureText('🌐 ' + label).width + 26, px = cfg.split === 'tb' ? 6 : W / 2 - lw / 2, py = 6; // sân trên/dưới: góc trái (giữa mép trên thường có nhân vật)
       ctx.fillStyle = 'rgba(30,24,60,.55)'; ctx.beginPath(); ctx.roundRect(px, py, lw, 18, 9); ctx.fill();
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px + 11, py + 9, 4, 0, 7); ctx.fill();
