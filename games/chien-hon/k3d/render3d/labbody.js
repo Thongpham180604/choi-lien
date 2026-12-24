@@ -78,7 +78,7 @@ if (mode === 'tips') { // kiểm tra r.tip = miệng nòng / mũi thật trên l
   const cells = [], trails = [];
   const go = (w, id, t, rec) => { seed(7); const c = cell(w, 0, { gear: gearOf(), cls: Q.get('cls') || undefined }), f = c.f, dt = 1 / 60; for (let k = 0; k < 36; k++) stepCell(c, 0, 0, yaw0, dt, 'idle', 0);
     if (Q.get('air')) { f.y = -260; f.ground = false; f.vy = -200; f.st = 'air'; for (let k = 0; k < 6; k++) stepCell(c, 0, 0, yaw0, dt, 'idle', 0); }
-    startMove(c.b, f, id, 'atk', Q.get('dir') || 'n'); const D = f.mv ? f.mv.dur : 0.5; c.mv = f.mv;
+    if (id === 'reload') { f.reload = f.w.fire.reload; f.ammo = 0; } else startMove(c.b, f, id, 'atk', Q.get('dir') || 'n'); const D = id === 'reload' ? f.w.fire.reload : f.mv ? f.mv.dur : 0.5; c.mv = f.mv;
     if (rec) rec.push(c.r.tip.clone(), c.r.handW.clone()); const N = Math.round(t * 60); for (let k = 0; k < N; k++) { stepCell(c, 0, 0, yaw0, dt, 'atk0', 0); if (rec) rec.push(c.r.tip.clone(), c.r.handW.clone()); } c.D = D; return c; };
   ms.forEach((spec, ri) => { const [w, id] = spec.split(':'); const probe = go(w, id, 0); const D = probe.D, mv = probe.mv; probe.r.dispose(); if (probe.dress && probe.dress.dispose) probe.dress.dispose();
     const Y = (ms.length - 1 - ri) * gy; let tr = null; if (Q.get('trail')) { tr = []; const g = go(w, id, D + 0.05, tr); window.TR = tr; g.r.dispose(); if (g.dress && g.dress.dispose) g.dress.dispose(); }
