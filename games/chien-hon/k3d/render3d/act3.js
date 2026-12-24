@@ -83,3 +83,37 @@ export function boxBody(r, f, v, p) { const m = f.mv, B = r.bx; if (!B) return;
   const k = 0.4; for (const i of BODY_I) p[i] = B.p0[i] + (p[i] - B.p0[i]) * k;
   (B.pl || (B.pl = new Float32Array(13))).set(p); B.plive = 1; }
 export function boxBodyOff(r) { if (r.bx) r.bx.plive = 0; }
+
+// ---- ném (phi tiêu, kunai, boomerang, bom…): động tác ném tay trên thật ----
+// nhả tay đúng lúc logic bắn (fireCd nhảy lên = vật bay ra từ r.tip): trước đó nạp (tay ra sau tai, khuỷu ngang vai, tay kia chỉ đích, vai ném lùi),
+// phóng (khuỷu dẫn, cẳng tay quất qua vai, nhả trước trán) → theo đà (tay quét chéo xuống hông đối diện, vai ném đổ tới) → về thế cầm.
+// Nhịp lấy theo thời gian còn lại tới lượt ném kế (fireCd) khi đang giữ nút; lượt đầu tiên không có đà (logic ném ngay khi bấm).
+const _p = new T.Vector3(), _q = new T.Vector3(), _r = new T.Vector3();
+export function throwPre(r, f, dt) { const W = r.W; if (!W || W.kind !== 'throw' || !f.w || !f.w.fire) { if (r.th) r.th.k = 0; return 0; }
+  const th = r.th || (r.th = { s: 9, k: 0, lc: 0, tw: 0, q: 0 }), F = f.w.fire, rate = Math.max(0.12, F.rate || 0.4), FT = Math.min(0.2, rate * 0.45), WU = Math.min(0.26, rate * 0.62);
+  const cd = f.fireCd || 0; if (cd > th.lc + 0.02 && !f.dead) { th.iv = th.s; th.s = 0; } else th.s += dt; th.lc = cd;
+  // đang ném liên tiếp (lượt trước cách lượt này ~ một nhịp) → đoán lượt kế tới khi hết fireCd: nạp đà trước; ngừng ném thì đà tự tan
+  const stream = !f.dead && th.iv != null && th.iv < rate * 1.7 && th.s < rate * 1.25, rem = Math.max(0, cd), wuT = stream && rem < WU && th.s > 0.03 ? 1 - rem / WU : 0;
+  th.wv = th.s < 0.03 ? 0 : wuT >= (th.wv || 0) ? wuT : Math.max(0, th.wv - dt * 5); const wu = th.wv;
+  const on = !f.dead && !v3rag(r) && (f.st === 'shoot' || f.st === 'idle') && f.ground ? 1 : 0;
+  th.k += (on - th.k) * Math.min(1, dt * (on ? 18 : 8)); th.FT = FT; th.wu = wu;
+  // vặn thân: nạp → vai ném lùi; nhả → đổ tới; theo đà → hết cỡ rồi về
+  const s = th.s, base = s < FT ? 0.25 + 0.3 * EO(s / FT) : 0.55 * (1 - S5((s - FT) / 0.2)); let tw = base;
+  if (wu > 0) tw = wu < 0.62 ? lerp(base, -0.62, S5(wu / 0.62)) : lerp(-0.62, 0.25, Math.pow((wu - 0.62) / 0.38, 1.6));
+  th.tw = tw * th.k; return th.tw; }
+const v3rag = (r) => !!(r.v && r.v.rag);
+export function throwHands(r, f, P, hR, hL, eR, eL, wd) { const th = r.th; if (!th || th.k < 0.002) return false;
+  const k = th.k, s = th.s, FT = th.FT, wu = th.wu, S = P.shR, S2 = P.shL, lob = f.w.fire.grav ? 1 : 0;
+  // các mốc (theo vai): nhả – trước trán; theo đà – xuống hông trái; về – thế cầm trước ngực; nạp – sau tai
+  const rx = S.x + 30, ry = S.y + 14 + lob * 8, rz = S.z * 0.2 - 2, fx = S.x + 26, fy = S.y - 46, fz = S2.z + 8, gx = S.x + 20, gy = S.y - 12, gz = S.z * 0.5 - 2, cx = S.x - 16, cy = S.y + 14, cz = S.z + 4;
+  let x, y, z; if (s < FT) { const u = EO(s / FT, 2); x = lerp(rx, fx, u); y = lerp(ry, fy, u); z = lerp(rz, fz, u); }
+  else { const u = S5((s - FT) / 0.2); x = lerp(fx, gx, u); y = lerp(fy, gy, u); z = lerp(fz, gz, u); }
+  if (wu > 0) { if (wu < 0.62) { const u = S5(wu / 0.62); x = lerp(x, cx, u); y = lerp(y, cy, u); z = lerp(z, cz, u); } else { const u = Math.pow((wu - 0.62) / 0.38, 1.7); x = lerp(cx, rx, u); y = lerp(cy, ry, u) + Math.sin(Math.PI * u) * 6; z = lerp(cz, rz, u); } }
+  _p.set(x, y, z); hR.lerp(_p, k);
+  // khuỷu: nạp → khuỷu nâng ngang vai ra ngoài (chữ L); phóng → khuỷu dẫn tới trước; theo đà → khuỷu xuôi
+  const up = wu > 0 ? 1 : s < FT ? 1 - s / FT : 0; _q.set(lerp(S.x + (hR.x - S.x) * 0.45, S.x - 2, up * 0.5), lerp(S.y - 14, S.y + 1, up), S.z + 10 + up * 6); eR.lerp(_q, k);
+  // tay kia: chỉ về đích khi nạp, kéo về ôm ngực khi nhả
+  const aim = wu > 0 ? S5(Math.min(1, wu / 0.5)) * (1 - S5(Math.max(0, (wu - 0.75) / 0.25))) : 0; _r.set(lerp(S2.x + 12, S2.x + 42, aim), lerp(S2.y - 16, S2.y + 2, aim), lerp(S2.z + 8, S2.z + 2, aim)); hL.lerp(_r, k);
+  _q.set(lerp(S2.x + 2, S2.x + 22, aim), lerp(S2.y - 22, S2.y - 6, aim), S2.z - 8); eL.lerp(_q, k);
+  // vật ném nằm giữa các ngón: theo cẳng tay
+  _p.subVectors(hR, eR).normalize(); wd.lerp(_p, k).normalize(); return true; }

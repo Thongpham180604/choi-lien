@@ -7,7 +7,7 @@ import { ragWanted, ragStart, ragStep, ragLocal } from '../../rag.js';
 import { buildBody, B, NB, SKC, REST, GRIP } from './body.js';
 import { buildWeapon, arrowGeo } from './weapons.js';
 import { surface, outline } from './looks.js';
-import { boxPre, boxHands, boxBody } from './act3.js';
+import { boxPre, boxHands, boxBody, throwPre, throwHands } from './act3.js';
 import { Rope } from './rope3.js';
 
 export const PX = 0.01;
@@ -124,12 +124,12 @@ export class Rig {
     // xoay thân 3D theo nhịp đòn: lấy đà (vai phải lùi) → vặn hông vai vào đòn → theo đà rồi thả lỏng; nặng tay (búa) vặn nhiều hơn
     let t3 = 0; if (atk && !leg && !rk) { const a0 = Math.max(0.04, m.a0 || 0.1), a1 = Math.max(a0 + 0.02, m.a1 || a0 + 0.1), du = Math.max(a1 + 0.05, m.dur || a1 + 0.2), u = f.t, E = (q) => q * q * (3 - 2 * q), A = this.cls === 'bua' ? 0.34 : 0.24, Fw = this.cls === 'bua' ? 0.42 : 0.32;
       t3 = u < a0 ? -A * E(clamp(u / a0, 0, 1)) : u < a1 ? lerp(-A, Fw, E(clamp((u - a0) / (a1 - a0), 0, 1))) : Fw * (1 - E(clamp((u - a1) / (du - a1), 0, 1))); if (m.pose === 'thrust' || m.pose === 'punch' || m.pose === 'punch2') t3 *= 0.7; }
-    const bxK = boxPre(this, f, v, m, atk && !leg && !rk, dt); if (bxK) t3 = 0; // quyền: vặn hông/vai theo tay ra đòn (act3)
+    const bxK = boxPre(this, f, v, m, atk && !leg && !rk, dt); if (bxK) t3 = 0; const thw = rk ? 0 : throwPre(this, f, dt); // ném: vặn thân theo nhịp ném // quyền: vặn hông/vai theo tay ra đòn (act3)
     this.tw3 = (this.tw3 || 0) + (t3 - (this.tw3 || 0)) * Math.min(1, dt * 30);
     // nghỉ: dồn trọng tâm qua lại thật chậm, vai nhô theo nhịp thở
     const idl = f.st === 'idle' && f.ground && !rk ? 1 : 0; this.idl = (this.idl || 0) + (idl - (this.idl || 0)) * Math.min(1, dt * 4); this.wsT = (this.wsT || this.side * 3) + dt * 0.85; const wsh = Math.sin(this.wsT) * this.idl;
     const bowK = this.hd && this.hd.mode === 'bow' ? this.gunK : 0; // cung: vai cầm cung chĩa về đích, ngực mở ngang
-    const psi = this.sp.tw + bowK * (0.62 + this.open * fc) - this.open * fc + clamp(tw * 0.95, -1.05, 1.05) + (f.st === 'run' && f.ground ? Math.sin((P.anL.x - P.anR.x) * 0.018) * 0.28 : 0) + this.tw3 + this.bx.tw + wsh * 0.05, psh = bowK * (0.22 + this.open * fc * 0.55) - this.open * fc * 0.55 + tw * 0.35 + this.tw3 * 0.45 + this.bx.tw * 0.6 - wsh * 0.06;
+    const psi = this.sp.tw + bowK * (0.62 + this.open * fc) - this.open * fc + clamp(tw * 0.95, -1.05, 1.05) + (f.st === 'run' && f.ground ? Math.sin((P.anL.x - P.anR.x) * 0.018) * 0.28 : 0) + this.tw3 + this.bx.tw + thw + wsh * 0.05, psh = bowK * (0.22 + this.open * fc * 0.55) - this.open * fc * 0.55 + tw * 0.35 + this.tw3 * 0.45 + this.bx.tw * 0.6 + thw * 0.55 - wsh * 0.06;
     P.hip.z += wsh * 1.6; P.hip.y -= Math.abs(wsh) * 0.4 * this.idl; P.neck.z += wsh * 0.5; P.head.z += wsh * 0.3;
     const fwd = this.fwd || (this.fwd = V()), rt = this.rt || (this.rt = V()); _b.set(0, 0, 1); rt.copy(_b).addScaledVector(up, -up.dot(_b)).normalize(); fwd.crossVectors(up, rt); // fwd ⟂ up trong mặt phẳng đòn
     const cf = this.cf || (this.cf = V()), cr = this.cr || (this.cr = V()); cr.copy(rt).multiplyScalar(Math.cos(psi)).addScaledVector(fwd, Math.sin(psi)); cf.copy(fwd).multiplyScalar(Math.cos(psi)).addScaledVector(rt, -Math.sin(psi));
@@ -149,6 +149,15 @@ export class Rig {
     if (Math.abs(ro) > 0.005) { const cy = P.neck.y - 14, c = Math.cos(ro), s = Math.sin(ro); const rx = (o, piv, pz) => { const y = o.y - piv, z = o.z - pz; o.y = piv + y * c - z * s; o.z = pz + y * s + z * c; }; rx(hR, cy, 6); rx(eR, cy, 6); if (v.gk > 0.3) { rx(hL, cy, 6); rx(eL, cy, 6); } rx(wd, 0, 0); rx(we, 0, 0); }
     else if (!rk) { wd.z = (f.st === 'atk' ? 0 : -0.1); wd.normalize(); }
     if (!rk) boxHands(this, f, v, m, P, hR, hL, eR, eL, wd, we, sc);
+    if (!rk && thw !== undefined) throwHands(this, f, P, hR, hL, eR, eL, wd);
+    // đỡ (3D): cán dài / búa / đao hai tay đưa NGANG trước trán – đỡ bằng phần cán giữa hai tay; kiếm một tay chéo che đầu, mũi chúc sang trái, lưỡi hướng ra ngoài
+    { const g = f.w && f.w.g, d = (f.w && f.w.draw) || {}, fam = !this.hd || this.hd.mode || rk || f.dead ? 0 : g === 'heavy' || d.t === 'pole' || d.t === 'bat' || (this.W.off2 && g === 'blade') ? 2 : g === 'blade' && d.t !== 'whip' && d.t !== 'fan' && !d.twin ? 1 : 0;
+      this.blk = (this.blk || 0) + ((f.st === 'block' && fam ? 1 : 0) - (this.blk || 0)) * Math.min(1, dt * 16); const bk = this.blk * this.blk * (3 - 2 * this.blk);
+      if (bk > 0.002 && fam) { const o2 = this.W.off2 || 0, sg = fam === 2 && o2 < 0 ? -1 : 1, half = fam === 2 ? Math.abs(o2) * 0.5 : 0;
+        // điểm giữa hai tay: trước trán, cao hơn vai; cán nghiêng nhẹ (đầu vũ khí cao hơn) chéo qua thân
+        const _a = this.bkd || (this.bkd = V()); _a.set(fam === 2 ? 0.16 : 0.35, fam === 2 ? 0.22 : 0.42, -1).normalize().multiplyScalar(sg); const cx = P.neck.x + (fam === 2 ? 26 : 22), cyy = P.neck.y + (fam === 2 ? 4 : 15), cz = fam === 2 ? 0 : P.shR.z + 2;
+        hR.set(lerp(hR.x, cx - _a.x * half, bk), lerp(hR.y, cyy - _a.y * half, bk), lerp(hR.z, cz - _a.z * half, bk)); eR.set(lerp(eR.x, P.shR.x + 6, bk), lerp(eR.y, P.shR.y - 6, bk), lerp(eR.z, P.shR.z + 14, bk));
+        wd.lerp(_a, bk).normalize(); we.set(1, 0, 0).addScaledVector(wd, -wd.x).normalize(); if (fam === 2) eL.set(lerp(eL.x, P.shL.x + 6, bk), lerp(eL.y, P.shL.y - 6, bk), lerp(eL.z, P.shL.z - 14, bk)); } }
     if (hR.y < 7) hR.y = 7;
     const Hd = this.hd, gm = Hd && Hd.mode, gun = gm === 'shoulder' || gm === 'hip' || gm === 'tube' || gm === 'pistol';
     if (gun || gm === 'shield' || gm === 'bow') this.hold3(gm, Hd, f, v, P, hR, hL, eR, eL, wd, we, up, cf, cr, rk, dt);
