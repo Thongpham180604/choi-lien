@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chiến Hồn 3D · Phòng thử thân hình &amp; cầm vũ khí</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; background: #100b0b; color: #efe3cc; font: 12px/1.3 system-ui, sans-serif; overflow: hidden; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #lbl { position: fixed; inset: 0; pointer-events: none; }
+  #lbl div { position: absolute; transform: translate(-50%, 0); text-align: center; white-space: nowrap; text-shadow: 0 1px 2px #000, 0 0 4px #000; font-size: 11px; }
+  #lbl div b { display: block; font-size: 12px; color: #fff; }
+  #lbl div i { font-style: normal; color: #c8b890; font-size: 10px; }
+  #bar { position: fixed; left: 8px; top: 8px; right: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; pointer-events: auto; z-index: 3; }
+  #bar button, #bar select { background: #2a1d1a; color: #efe3cc; border: 1px solid #6a4a3a; border-radius: 6px; padding: 4px 8px; font: inherit; }
+  #info { position: fixed; left: 8px; bottom: 8px; background: rgba(20,12,10,.8); padding: 6px 10px; border-radius: 6px; z-index: 3; white-space: pre; font: 11px/1.35 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="lbl"></div>
+<div id="bar"></div>
+<div id="info"></div>
+<script type="module" src="render3d/labbody.js"></script>
+</body>
+</html>
