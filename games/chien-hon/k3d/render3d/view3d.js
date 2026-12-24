@@ -6,6 +6,7 @@ import * as T from '../vendor/three.min.js';
 import { Stage, QUALITY } from './stage.js';
 import { LOOKS, surface } from './looks.js';
 import { Rig, PX } from './rig.js';
+import { lookKey3 } from './look3.js';
 import { Cam } from './camera.js';
 import { Gov, startQ, deviceClass, PXCAP } from './gov.js';
 import { Temple } from './temple.js';
@@ -173,19 +174,22 @@ export class View3D {
   }
   // ---- rig cho một võ sĩ: lấy từ bể (cùng thân + phe) hoặc dựng mới ----
   slot() { let i = this.slots.indexOf(false); if (i < 0) { i = this.slots.length; this.slots.push(true); } else this.slots[i] = true; const fx = this.kfx; while (fx.tr.length <= i) fx.tr.push(new fx.tr[0].constructor(fx.scene)); return i; }
+  // (đợt 40) thân theo ngoại hình: đổi look (thẻ Ngoại hình, xem trước) → dựng lại rig; bể rig chỉ dùng lại khi cùng ngoại hình
   ent(f) {
-    let e = this.ents.get(f); if (e) return e; const st = this.stage, side = sideOf(f), beast = !!f.beast || !!f.post, cap = !beast && headArmor(f), key = beast ? 'B:' + (f.post ? 'post' : f.beast) : clsOf(f) + side + (cap ? 'c' : ''); let r = null;
+    let e = this.ents.get(f); if (e) { if (e.beast || e.lkRef === f.look) return e; e.lkRef = f.look; if (lookKey3(f.look) === e.lk) return e; this.drop(f, e); }
+    const st = this.stage, side = sideOf(f), beast = !!f.beast || !!f.post, cap = !beast && headArmor(f), lk = beast ? '' : lookKey3(f.look), key = beast ? 'B:' + (f.post ? 'post' : f.beast) : clsOf(f) + side + (cap ? 'c' : '') + (lk ? '|' + lk : ''); let r = null;
     const pi = this.pool.findIndex((p) => p.key === key && (beast || p.r.side === side)); if (pi >= 0 && !beast) { r = this.pool[pi].r; this.pool.splice(pi, 1); r.retarget(f); }
     if (!r && f.post) r = new Post3(st, f, st.look);
     if (!r && beast) { const sp = PARTS.arm && PARTS.arm.buildBeast3D; if (sp) { try { const bo = sp({ beast: f.beast, boss: !!f.boss, col: f.col, sc: f.sc }, { look: st.look, stage: st }); if (bo && bo.group) { if (!bo.group.parent) st.scene.add(bo.group); const hip = new T.Vector3(); r = { ext: bo, f, P: { hip, neck: hip, head: hip }, tip: bo.tip || new T.Vector3(), base: hip, hurt(k, c) { if (bo.hurt) bo.hurt(k, c); }, show(on) { bo.group.visible = on; }, setLook(L) { if (bo.setLook) bo.setLook(L); },
       update(X, Y, Z, dt, gdt, now) { bo.update(f, X, Y, Z, 0, dt, gdt, now); hip.set(X, Y + 0.5 * (f.sc || 1), Z); }, dispose() { bo.dispose(); } }; } } catch (er) { console.warn('[3d] beast', er); } } if (!r) r = new Beast3(st, f, st.look); }
     if (!r) { r = new Rig(st, f, clsOf(f), side, { vis: this.o.vis, wopts: this.o.wopts, cap }); this.dress(r); }
     else if (!beast && r.dress !== undefined) this.dress(r);
-    e = { f, r, key, beast, slot: beast ? -1 : this.slot(), seen: 0 }; if (e.slot >= 0) this.kfx.tr[e.slot].look(st.look, side); this.ents.set(f, e); this.byId.set(f.id, e);
+    e = { f, r, key, beast, lk, lkRef: f.look, slot: beast ? -1 : this.slot(), seen: 0 }; if (e.slot >= 0) this.kfx.tr[e.slot].look(st.look, side); this.ents.set(f, e); this.byId.set(f.id, e);
     if (f.clone && r.mat && r.mat.u) { e.ghost = 1; } return e;
   }
   // giáp / khiên tay trái / áo choàng (arm.dressRig): mặc lại mỗi khi rig đổi chủ
   dress(r) { const A = PARTS.arm; if (r.dress && r.dress.dispose) { try { r.dress.dispose(); } catch (er) { /* */ } } r.dress = null; if (!A || !A.dressRig) return; try { r.dress = A.dressRig(r) || null; } catch (er) { this.err('dress', er); } }
+  drop(f, e) { if (e.slot >= 0) { this.slots[e.slot] = false; const t = this.kfx.tr[e.slot]; t.a.length = 0; t.m.visible = false; } if (this.kfx.wards[e.slot]) this.kfx.wards[e.slot].visible = false; try { e.r.dispose(); } catch (er) { this.err('drop', er); } this.ents.delete(f); if (this.byId.get(f.id) === e) this.byId.delete(f.id); }
   free(f, e) { if (e.slot >= 0) { this.slots[e.slot] = false; const t = this.kfx.tr[e.slot]; t.a.length = 0; t.m.visible = false; } if (this.kfx.wards[e.slot]) this.kfx.wards[e.slot].visible = false;
     if (e.beast || e.r.ext) { if (e.r.dispose.length) e.r.dispose(this.stage); else e.r.dispose(); return; } e.r.show(false); const d = e.r.dress; if (d) { try { if (d.dispose) d.dispose(); } catch (er) { /* */ } e.r.dress = null; } // giáp (lưới riêng trong cảnh, không thuộc rig) phải gỡ theo – không thì nằm lại giữa sàn ở tư thế cuối
     if (this.pool.length < 14) this.pool.push(e); else e.r.dispose(); }

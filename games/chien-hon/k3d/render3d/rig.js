@@ -9,6 +9,7 @@ import { buildWeapon, arrowGeo } from './weapons.js';
 import { surface, outline } from './looks.js';
 import { boxPre, boxHands, boxBody, throwPre, throwHands } from './act3.js';
 import { Rope } from './rope3.js';
+import { lookKey3 } from './look3.js';
 
 export const PX = 0.01;
 const D2R = Math.PI / 180, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, u) => a + (b - a) * u;
@@ -30,12 +31,16 @@ const basis = (up, fwd, out) => { _y.copy(up).normalize(); _x.copy(fwd).addScale
 const shapes = new Map();
 // mọi Rig đang sống (ngắm súng/cung vào đối thủ gần nhất phía trước như logic b.aimEnemy, khi chưa khoá mục tiêu)
 const LIVE = new Set(), BYF = new WeakMap();
-export function shapeOf(cls, side, cap, lod = 0) { const k = cls + side + (cap ? 'c' : '') + (lod ? 'L' : ''); let s = shapes.get(k); if (!s) shapes.set(k, s = buildBody(cls, side, { cap, lod })); return s; }
+// look (đợt 40): thân theo ngoại hình (màu, tóc, râu, dấu mặt, vóc). Thân có look giữ tối đa ~24 bản; bản cũ không còn Rig nào dùng (ref 0) thì giải phóng lưới
+export function shapeOf(cls, side, cap, lod = 0, look = null) { const lk = lookKey3(look), k = cls + side + (cap ? 'c' : '') + (lod ? 'L' : '') + (lk ? '|' + lk : ''); let s = shapes.get(k);
+  if (!s) { shapes.set(k, s = buildBody(cls, side, { cap, lod, look: lk ? look : null })); s.key = k; s.ref = 0; s.lk = lk; trimShapes(); } else if (lk) { shapes.delete(k); shapes.set(k, s); } return s; }
+function trimShapes() { if (shapes.size <= 24) return; for (const [k, s] of shapes) { if (shapes.size <= 24) break; if (s.lk && s.ref <= 0) { shapes.delete(k); s.dead = 1; s.geo.dispose(); } } }
+const shapeRel = (S) => { S.ref--; if (S.ref <= 0 && S.lk && !shapes.has(S.key) && !S.dead) { S.dead = 1; S.geo.dispose(); } };
 
 export class Rig {
   // o.vis: Map trạng thái hình của bản 2D (dùng chung để giật người khi trúng đòn, chân dung HUD…) · o.weapon(w, side) → Object3D của arm (không có → kiếm/thương/búa của bộ kit)
   constructor(stage, f, cls, side, o = {}) {
-    this.stage = stage; this.f = f; this.cls = cls; this.side = side; this.o = o; this.cap = !!o.cap; this.lod = o.lod ?? (stage.qid === 'thap' ? 1 : 0); const S = this.S = shapeOf(cls, side, this.cap, this.lod), W = this.W = this.mkW(f.w); this.K = S.K; this.visM = o.vis || new Map(); this.v = visOf(this.visM, f); this.att = [];
+    this.stage = stage; this.f = f; this.cls = cls; this.side = side; this.o = o; this.cap = !!o.cap; this.lod = o.lod ?? (stage.qid === 'thap' ? 1 : 0); const S = this.S = shapeOf(cls, side, this.cap, this.lod, f.look), W = this.W = this.mkW(f.w); S.ref++; this.lk = S.lk || ''; this.K = S.K; this.visM = o.vis || new Map(); this.v = visOf(this.visM, f); this.att = [];
     const n = S.bones; this.bones = Array.from({ length: n }, () => { const b = new T.Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; }); this.q = Array.from({ length: n }, () => new T.Quaternion()); this.pos = Array.from({ length: n }, V);
     const inv = [], sw = S.K.sw; const rest = [...REST_P, [0, REST.sh, sw], [0, REST.elb, sw], [0, REST.wri, sw], [0, REST.sh, -sw], [0, REST.elb, -sw], [0, REST.wri, -sw], [0, REST.hip, REST.hipW], [0, REST.knee, REST.hipW], [0, REST.ank, REST.hipW], [0, REST.hip, -REST.hipW], [0, REST.knee, -REST.hipW], [0, REST.ank, -REST.hipW]];
     for (let i = 0; i < NB; i++) inv.push(new T.Matrix4().makeTranslation(-rest[i][0], -rest[i][1], -rest[i][2]));
@@ -404,6 +409,6 @@ export class Rig {
         if (c.torso) { const A = P.hip, B1 = P.neck, abx = B1.x - A.x, aby = B1.y - A.y, abz = B1.z - A.z, t = clamp(((p.x - A.x) * abx + (p.y - A.y) * aby + (p.z - A.z) * abz) / (abx * abx + aby * aby + abz * abz || 1), 0, 1), dx = p.x - A.x - abx * t, dy = p.y - A.y - aby * t, dz = p.z - A.z - abz * t, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, m = (14.5 * this.K.bk) * k; if (d < m) { const s = (m - d) / d; p.x += dx * s; p.y += dy * s; p.z += dz * s; } }
         if (p.y < 0.02) p.y = 0.02; const dx = p.x - o.x, dy = p.y - o.y, dz = p.z - o.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4, s = L / d; p.x = o.x + dx * s; p.y = o.y + dy * s; p.z = o.z + dz * s; } } }
   }
-  dispose() { LIVE.delete(this); this.dropBow(); if (this.rope) { this.rope.dispose(); this.rope = null; } const s = this.stage.scene; s.remove(this.mesh, this.ink, this.wpn, this.wpnInk); if (this.W.off) s.remove(this.W.off); for (const [, o] of this.att) s.remove(o); this.att.length = 0; if (this.dress && this.dress.dispose) this.dress.dispose(); this.skel.dispose(); this.dropW0(); for (const m of [this.mat, this.wmat, this.imat, this.wimat]) m.dispose(); }
+  dispose() { LIVE.delete(this); if (!this.relS) { this.relS = 1; shapeRel(this.S); } this.dropBow(); if (this.rope) { this.rope.dispose(); this.rope = null; } const s = this.stage.scene; s.remove(this.mesh, this.ink, this.wpn, this.wpnInk); if (this.W.off) s.remove(this.W.off); for (const [, o] of this.att) s.remove(o); this.att.length = 0; if (this.dress && this.dress.dispose) this.dress.dispose(); this.skel.dispose(); this.dropW0(); for (const m of [this.mat, this.wmat, this.imat, this.wimat]) m.dispose(); }
 }
 void B;

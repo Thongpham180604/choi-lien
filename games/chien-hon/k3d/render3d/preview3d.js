@@ -129,12 +129,12 @@ let PC = null;
 function pvCam(a, b, ya, yb, ax, dt, time) {
   const h = PC; if (!h) return; const c = this.c, as = this.st.aspect, fov = 30, th = Math.tan(fov * Math.PI / 360), f = h.hero, x = (f.rx != null ? f.rx : f.x) * PX;
   h.cx = h.cx == null || h.snap ? x : h.cx + (x - h.cx) * Math.min(1, dt * 4); h.snap = 0;
-  const reach = clamp(((f.w && f.w.reach) || 60) * PX, 0.4, 2.2), wide = h.port ? 1.0 : 1.4, needW = (0.9 + reach * 0.9) * wide / (th * as), needH = (h.bust ? 0.62 : 2.05) / (2 * th) * 1.08, d = h.bust ? needH : clamp(Math.max(needW * 0.62, needH), 3, 9);
-  if (!h.drag) h.yv *= Math.exp(-dt * 3); h.yaw += h.yv * dt; if (!h.drag && performance.now() - h.dragT > 3500) h.yaw += (0 - h.yaw) * Math.min(1, dt * 0.9);
-  const yaw = h.base + h.yaw + (h.bust ? 0 : 0.05 * Math.sin(time * 0.4)), sy = Math.sin(yaw), cy = Math.cos(yaw); let ly = h.bust ? 1.43 : h.short ? 0.72 : 0.9, lx = h.cx + (h.bust ? 0 : reach * 0.22 * cy), lz = 0;
-  if (h.bust && PVV) { const e = PVV.byId.get(f.id), hd = e && e.r.P && e.r.P.head; if (hd && hd.lengthSq() > 0) { lx = hd.x; ly = hd.y - 0.1; lz = hd.z; } }
+  const reach = clamp(((f.w && f.w.reach) || 60) * PX, 0.4, 2.2), wide = h.port ? 1.0 : 1.4, needW = (0.9 + reach * 0.9) * wide / (th * as), needH = (h.bust ? (h.tight ? 0.46 : h.hold ? 0.74 : 0.62) : h.mid ? 1.05 : 2.05) / (2 * th) * 1.08, d = h.bust || h.mid ? needH : clamp(Math.max(needW * 0.62, needH), 3, 9);
+  if (!h.drag) h.yv *= Math.exp(-dt * 3); h.yaw += h.yv * dt; if (!h.drag && !h.hold && performance.now() - h.dragT > 3500) h.yaw += (0 - h.yaw) * Math.min(1, dt * 0.9);
+  const yaw = h.base + h.yaw + (h.bust ? 0 : 0.05 * Math.sin(time * 0.4)), sy = Math.sin(yaw), cy = Math.cos(yaw); let ly = h.bust ? 1.43 : h.mid ? 1.2 : h.short ? 0.72 : 0.9, lx = h.cx + (h.bust || h.mid ? 0 : reach * 0.22 * cy), lz = 0;
+  if ((h.bust || h.mid) && PVV) { const e = PVV.byId.get(f.id), hd = e && e.r.P && e.r.P.head; if (hd && hd.lengthSq() > 0) { h.hx = h.hx == null || h.snap2 ? hd.x : h.hx + (hd.x - h.hx) * Math.min(1, dt * 6); h.hy = h.hy == null || h.snap2 ? hd.y : h.hy + (hd.y - h.hy) * Math.min(1, dt * 6); h.hz = h.hz == null || h.snap2 ? hd.z : h.hz + (hd.z - h.hz) * Math.min(1, dt * 6); h.snap2 = 0; lx = h.hx; lz = h.hz; ly = h.bust ? h.hy - 0.1 : h.hy - 0.42; } }
   if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); }
-  c.position.set(lx + sy * d, h.bust ? ly + 0.08 : 1.08 + d * 0.04, lz + cy * d); c.up.set(0, 1, 0); c.lookAt(lx, ly, lz); c.updateMatrixWorld();
+  c.position.set(lx + sy * d, h.bust ? ly + 0.08 : h.mid ? ly + 0.16 : 1.08 + d * 0.04, lz + cy * d); c.up.set(0, 1, 0); c.lookAt(lx, ly, lz); c.updateMatrixWorld();
 }
 
 const STEP = 1 / 120;
@@ -148,8 +148,9 @@ export function preview(c, spec, o = {}) {
   const dummy = b.add(fighter({ w: 'fist', team: spec.team ? 0 : 1, x: 1900, face: -1, ctrl: 'pv', hp: 80, name: 'pvdummy', col: '#3a3430', look: { skin: '#5a4a40', hair: 'shaved', outfit: '#2a2420', pants: '#1a1614' } })); dummy.dummy = true; dummy.post = true; dummy.calm = true;
   const el = W0.el && ELEMS.find((e) => e.id === W0.el), gun = W0.kind === 'gun';
   let steps = [], si = -1, cur = null, pt = 0, ci = 0, kSkill = 0, lbl = '', acc = 0, cw = 0, ch = 0, rw = 0, rh = 0, ro = null, drawn = 0;
-  const h = { c, hero, b, fig: !!o.bare, base: o.bust ? 0.75 : o.bare ? -0.4 : -0.62, yaw: yawKeep, yv: 0, drag: false, dragT: -1e9, cx: null, snap: 1, bust: !!o.bust, port: false };
+  const h = { c, hero, b, fig: !!o.bare, base: o.bust ? 0.75 : o.bare ? -0.4 : -0.62, yaw: o.yaw != null ? o.yaw : yawKeep, yv: 0, drag: false, dragT: -1e9, cx: null, snap: 1, bust: !!o.bust, mid: false, port: false, hold: !!o.hold, tight: !!o.tight };
   const build = () => { const S2 = [];
+    if (o.idle) { S2.push({ k: 'idle', d: 6, l: T_('Thế thủ', 'Guard') }); return S2; } // thẻ Ngoại hình: đứng yên thế thủ, chỉ thở
     if (o.skill) { S2.push({ k: 'idle', d: 0.7, l: T_('Thế thủ', 'Guard') }, { k: 'cast', id: o.skill, l: L_(SKILL[o.skill]) }, { k: 'idle', d: 1.1, l: T_('Thế thủ', 'Guard') }); return S2; }
     S2.push({ k: 'idle', d: 1.4, l: T_('Thế thủ', 'Guard') });
     S2.push(gun ? { k: 'shoot', n: 3, l: T_('Bắn', 'Fire') } : { k: 'combo', n: Math.min(3, (W0.chain && W0.chain.length) || 3), l: T_('Liên hoàn', 'Combo') });
@@ -173,7 +174,7 @@ export function preview(c, spec, o = {}) {
   if (!o.size && 'ResizeObserver' in window) { ro = new ResizeObserver((es) => { const r = es[es.length - 1].contentRect; rw = Math.round(r.width); rh = Math.round(r.height); }); ro.observe(c); }
   // kéo để xoay (chuột / chạm ngang); cuộn dọc trên điện thoại vẫn hoạt động (touch-action: pan-y)
   let px0 = 0, pid = null; const pd = (e) => { if (e.button > 0) return; pid = e.pointerId; px0 = e.clientX; h.drag = true; h.yv = 0; try { c.setPointerCapture(pid); } catch (er) { /* */ } }, pm = (e) => { if (!h.drag || e.pointerId !== pid) return; const dx = e.clientX - px0; px0 = e.clientX; h.yaw += dx * 0.012; h.yv = dx * 0.012 * 60; h.dragT = performance.now(); if (o.still || RM) render(1 / 60); }, pu = () => { h.drag = false; h.dragT = performance.now(); yawKeep = h.yaw; };
-  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu); c.style.touchAction = 'pan-y'; c.style.cursor = 'grab'; c.classList.add('p3d');
+  c.addEventListener('pointerdown', pd); c.addEventListener('pointermove', pm); c.addEventListener('pointerup', pu); c.addEventListener('pointercancel', pu); c.style.touchAction = o.touch || 'pan-y'; c.style.cursor = 'grab'; c.classList.add('p3d');
   const render = (dt) => {
     const v = pvView(b); lastUse = performance.now(); const dpr = fit(); h.port = cw < ch * 0.8; h.short = ch < 190 && !o.bare;
     if (v.b !== b) { v.setBattle(b, 'temple', { kind: 'pv', arena: 'pv', intro: false }); h.snap = 1; v.cam.yaw = 0; if (v.studio) v.studio.setEl(el ? el.c : null); }
@@ -185,6 +186,10 @@ export function preview(c, spec, o = {}) {
     x2.setTransform(1, 0, 0, 1, 0, 0); x2.clearRect(0, 0, c.width, c.height); x2.drawImage(PVC, 0, 0, c.width, c.height); drawn++; if (o.size) return;
     const ms = performance.now() - t0; info.pv.n++; info.pv.fms = Math.round(((info.pv.fms || ms) * 0.9 + ms * 0.1) * 10) / 10; const s = v.stats(); info.pv.calls = s.calls; info.pv.tris = s.tris; info.pv.fps = s.fps; };
   const P = { c, f: hero, ro, is3d: true,
+    // thẻ Ngoại hình: khung toàn thân / nửa người / cận mặt, xoay theo nút
+    zoom(m) { h.bust = m === 'face'; h.mid = m === 'body'; h.base = m === 'face' ? 1.05 : m === 'body' ? 0.35 : -0.62; h.snap2 = 1; if (o.still || RM) render(1 / 60); },
+    spin(a) { h.yaw += a; h.dragT = performance.now(); if (o.still || RM) render(1 / 60); },
+    redraw() { render(1 / 60); render(1 / 60); },
     step(dt) {
       if (!c.isConnected) return; if (active !== P && (!active || !active.c.isConnected || active.c._off || active.born < P.born)) active = P; if (active !== P) return;
       acc += Math.min(0.08, dt); let n = 0; while (acc >= STEP && n < 12) { tick(); acc -= STEP; n++; } if (n >= 12) acc = 0;
@@ -270,4 +275,25 @@ export function figureLater(f, w, hh, flip) {
   if (!f || f.beast || !w || !hh) return null; w = Math.min(1024, Math.round(w)); hh = Math.min(1400, Math.round(hh)); const k = 'F' + portKey(f, w + 'x' + hh, flip), c = figC.get(k); if (c) return c; if (figQ.has(k)) return null; figQ.set(k, [f, w, hh, flip]);
   if (!figBusy) { figBusy = true; const go = () => { const it = figQ.entries().next().value; if (!it) { figBusy = false; return; } figQ.delete(it[0]); try { figure(...it[1]); } catch (e) { /* */ } if (figQ.size) setTimeout(go, 30); else figBusy = false; }; setTimeout(go, 0); }
   return null;
+}
+
+// =====================================================================================================================
+// 5) ẢNH MẪU cho thẻ Ngoại hình (đợt 40): mỗi lựa chọn (kiểu tóc, râu, dấu mặt, vóc, bộ mẫu) vẽ bằng chính thân 3D với ngoại hình hiện tại
+//    mode 'face' (cận mặt) | 'full' (toàn thân, nền trong). Vẽ lúc rảnh, một ảnh mỗi lượt; thumbClear() bỏ hàng đợi cũ khi đổi trang / đổi màu
+// =====================================================================================================================
+const thC = new Map(), thQ = []; let thBusy = false;
+const thKey = (spec, px, mode) => mode + px + '|' + (spec.w || '') + '|' + (spec.gear || []).join(',') + '|' + JSON.stringify(spec.look || {}) + '|' + spec.col;
+export function thumbClear() { for (const it of thQ) it.res(null); thQ.length = 0; }
+export function thumb(spec, px, mode = 'face', yaw) {
+  const k = thKey(spec, px, mode) + '|' + (yaw == null ? '' : yaw), c0 = thC.get(k); if (c0) return Promise.resolve(c0);
+  return new Promise((res) => { thQ.push({ k, spec, px, mode, res, yaw }); pumpTh(); });
+}
+function pumpTh() {
+  if (thBusy || !thQ.length) return; thBusy = true;
+  const go = (dl) => { const t0 = performance.now(); try { while (thQ.length && performance.now() - t0 < 24 && (!dl || dl.timeRemaining() > 3 || dl.didTimeout)) { const it = thQ.shift(); let c = thC.get(it.k);
+      if (!c) { c = document.createElement('canvas'); const face = it.mode === 'face', w = it.px, hh = face ? it.px : Math.round(it.px * 1.35); c.width = w; c.height = hh;
+        try { const P = preview(c, { w: it.spec.w || 'sword', gear: it.spec.gear || [], col: it.spec.col, look: it.spec.look || {}, s: [], team: 0 }, { still: true, bust: face, bare: !face, tight: face, size: w, sizeH: hh, yaw: face ? (it.yaw != null ? it.yaw : 0.25) : 0.85 }); if (P) P.dispose(); } catch (e) { c = null; }
+        if (c) { if (thC.size > 96) thC.delete(thC.keys().next().value); thC.set(it.k, c); } }
+      it.res(c); } } finally { thBusy = false; if (thQ.length) setTimeout(pumpTh, 16); } };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 400 }); else setTimeout(go, 16);
 }
