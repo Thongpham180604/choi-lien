@@ -26,7 +26,7 @@ BLOCKS[B.LOG] = blk('Thân cây', 'Log', [7, 6, 7], 2.6, 'axe', 0, { map: true }
 BLOCKS[B.LEAF] = blk('Lá', 'Leaves', [8, 8, 8], 0.4, 'shears', 0, { cut: true, map: true });
 BLOCKS[B.SAND] = blk('Cát', 'Sand', [9, 9, 9], 0.9, 'axe', 0, { map: true });
 BLOCKS[B.SANDSTONE] = blk('Sa thạch', 'Sandstone', [10, 11, 10], 3.6, 'pick', 1);
-BLOCKS[B.OBS] = blk('Hắc ngọc', 'Darkstone', [12, 12, 12], 14, 'pick', 9);
+BLOCKS[B.OBS] = blk('Hắc ngọc', 'Darkstone', [12, 12, 12], 30, 'pick', 9); // [cmb] cuốc pha lê ~3,8 s, cuốc vàng 5 s, cuốc sắt 7,5 s, tay không gần như không thể (trước 14: phá dễ như đá)
 BLOCKS[B.GLASS] = blk('Kính chống nổ', 'Blast glass', [13, 13, 13], 0.7, null, 9, { glass: true });
 BLOCKS[B.CORE] = blk('Lõi đảo', 'Island core', [14, 14, 14], -1, null, 9, { map: true });
 BLOCKS[B.WOOL0] = blk('Len đỏ', 'Red wool', [16, 16, 16], 1.0, 'shears', 0, { wool: 0 });
@@ -118,14 +118,14 @@ export const ITEMS = {
   glass: { kind: 'block', vi: 'Kính chống nổ', en: 'Blast glass', block: B.GLASS, stack: 64 },
   obs: { kind: 'block', vi: 'Hắc ngọc', en: 'Darkstone', block: B.OBS, stack: 64 },
   fist: { kind: 'melee', vi: 'Tay không', en: 'Fist', dmg: 1, cd: 0.32, reach: 3.0, kb: 0.9, sprite: null },
-  sw0: { kind: 'melee', vi: 'Kiếm gỗ', en: 'Wooden sword', dmg: 4, cd: 0.42, reach: 3.2, kb: 1, sprite: 'sword', tier: 0, slot: 'sword' },
-  sw1: { kind: 'melee', vi: 'Kiếm đá', en: 'Stone sword', dmg: 5, cd: 0.42, reach: 3.2, kb: 1, sprite: 'sword', tier: 1, slot: 'sword' },
-  sw2: { kind: 'melee', vi: 'Kiếm sắt', en: 'Iron sword', dmg: 6, cd: 0.42, reach: 3.25, kb: 1, sprite: 'sword', tier: 2, slot: 'sword' },
-  sw3: { kind: 'melee', vi: 'Kiếm pha lê', en: 'Crystal sword', dmg: 7.5, cd: 0.42, reach: 3.3, kb: 1.05, sprite: 'sword', tier: 3, slot: 'sword' },
-  spear: { kind: 'melee', vi: 'Giáo dài', en: 'Long spear', dmg: 5.5, cd: 0.62, reach: 4.4, kb: 1.25, sprite: 'spear' },
-  baxe: { kind: 'melee', vi: 'Rìu chiến', en: 'Battle axe', dmg: 8, cd: 0.85, reach: 3.1, kb: 1.15, sprite: 'baxe', axe: 3 },
+  sw0: { kind: 'melee', vi: 'Kiếm gỗ', en: 'Wooden sword', dmg: 4, cd: 0.42, reach: 3.0, kb: 1, sprite: 'sword', tier: 0, slot: 'sword' },
+  sw1: { kind: 'melee', vi: 'Kiếm đá', en: 'Stone sword', dmg: 5, cd: 0.42, reach: 3.0, kb: 1, sprite: 'sword', tier: 1, slot: 'sword' },
+  sw2: { kind: 'melee', vi: 'Kiếm sắt', en: 'Iron sword', dmg: 6, cd: 0.42, reach: 3.0, kb: 1, sprite: 'sword', tier: 2, slot: 'sword' },
+  sw3: { kind: 'melee', vi: 'Kiếm pha lê', en: 'Crystal sword', dmg: 7.5, cd: 0.42, reach: 3.0, kb: 1.05, sprite: 'sword', tier: 3, slot: 'sword' },
+  spear: { kind: 'melee', vi: 'Giáo dài', en: 'Long spear', dmg: 5.5, cd: 0.62, reach: 3.8, kb: 1.25, sprite: 'spear' },
+  baxe: { kind: 'melee', vi: 'Rìu chiến', en: 'Battle axe', dmg: 9.5, cd: 0.8, reach: 3.1, kb: 1.15, sprite: 'baxe', axe: 3 },
   stick: { kind: 'melee', vi: 'Gậy hất tung', en: 'Knock stick', dmg: 0.5, cd: 0.4, reach: 3.2, kb: 2.6, sprite: 'stick', uses: 8 },
-  hammer: { kind: 'melee', vi: 'Búa sấm', en: 'Thunder hammer', dmg: 6, cd: 1.0, reach: 3.0, kb: 1.6, sprite: 'hammer', slam: true },
+  hammer: { kind: 'melee', vi: 'Búa sấm', en: 'Thunder hammer', dmg: 8, cd: 0.75, reach: 3.0, kb: 1.6, sprite: 'hammer', slam: true },
   bow: { kind: 'bow', vi: 'Cung', en: 'Bow', sprite: 'bow' },
   // [tgA26] cung cường hoá: pow = hệ số sát thương tên, punch = hất thêm (giống bùa "đấm")
   bow2: { kind: 'bow', vi: 'Cung lực', en: 'Power bow', sprite: 'bow', pow: 1.25, col: '#ff5a3a', glow: 0.12 },
@@ -158,19 +158,19 @@ export const ITEMS = {
   axe1: { kind: 'axe', vi: 'Rìu đá', en: 'Stone axe', sprite: 'axe', tier: 1, speed: 3.5, slot: 'axe', dmg: 3 },
   axe2: { kind: 'axe', vi: 'Rìu sắt', en: 'Iron axe', sprite: 'axe', tier: 2, speed: 5, slot: 'axe', dmg: 3.5 },
   axe3: { kind: 'axe', vi: 'Rìu pha lê', en: 'Crystal axe', sprite: 'axe', tier: 3, speed: 7, slot: 'axe', dmg: 4 },
-  shears: { kind: 'shears', vi: 'Kéo', en: 'Shears', sprite: 'shears', speed: 6 },
+  shears: { kind: 'shears', vi: 'Kéo', en: 'Shears', sprite: 'shears', speed: 4 },
   trap: { kind: 'trap', vi: 'Bẫy gai', en: 'Spike trap', sprite: 'trapit', block: B.TRAP, stack: 8 },
   // ---- [arsenal] vũ khí cận chiến mới ----
-  dagger: { kind: 'melee', vi: 'Dao găm', en: 'Dagger', dmg: 3.5, cd: 0.26, reach: 2.9, kb: 0.7, sprite: 'dagger', backstab: 2, anim: 'stab' },
-  katana: { kind: 'melee', vi: 'Đao gió', en: 'Wind blade', dmg: 5.5, cd: 0.5, reach: 3.35, kb: 0.95, sprite: 'katana', dash: true },
-  scythe: { kind: 'melee', vi: 'Lưỡi hái trăng', en: 'Moon scythe', dmg: 5, cd: 0.8, reach: 3.7, kb: 1.15, sprite: 'scythe', sweep: 0.45, hold: 'tool', glow: 0.2 },
-  mace: { kind: 'melee', vi: 'Chuỳ phá giáp', en: 'Sunder mace', dmg: 5.5, cd: 0.72, reach: 3.0, kb: 1.05, sprite: 'mace', pierceArm: 0.6, sunder: 5, hold: 'tool' },
+  dagger: { kind: 'melee', vi: 'Dao găm', en: 'Dagger', dmg: 5.5, cd: 0.26, reach: 3.0, kb: 0.6, ifr: 0.34, sprite: 'dagger', backstab: 2, anim: 'stab' },
+  katana: { kind: 'melee', vi: 'Đao gió', en: 'Wind blade', dmg: 6, cd: 0.5, reach: 3.35, kb: 0.95, sprite: 'katana', dash: true },
+  scythe: { kind: 'melee', vi: 'Lưỡi hái trăng', en: 'Moon scythe', dmg: 6.5, cd: 0.7, reach: 3.7, kb: 1.15, sprite: 'scythe', sweep: 0.45, hold: 'tool', glow: 0.2 },
+  mace: { kind: 'melee', vi: 'Chuỳ phá giáp', en: 'Sunder mace', dmg: 5.5, cd: 0.6, reach: 3.0, kb: 1.05, sprite: 'mace', pierceArm: 0.6, sunder: 5, hold: 'tool' },
   flail: { kind: 'melee', vi: 'Chuỳ xích sao', en: 'Star flail', dmg: 6, cd: 0.85, reach: 3.9, kb: 1.4, sprite: 'flail', shieldBreak: true, hold: 'tool' },
-  trident: { kind: 'melee', vi: 'Đinh ba sóng', en: 'Tide trident', dmg: 6, cd: 0.62, reach: 3.8, kb: 1.0, sprite: 'trident', throwDmg: 8, anim: 'stab', glow: 0.15 },
-  saw: { kind: 'melee', vi: 'Cưa đĩa', en: 'Buzz saw', dmg: 1.0, cd: 0.12, reach: 2.8, kb: 0.14, sprite: 'saw', rapid: true, axe: 7, cutter: 6, uses: 140, hold: 'tool', anim: 'mine' },
+  trident: { kind: 'melee', vi: 'Đinh ba sóng', en: 'Tide trident', dmg: 6.5, cd: 0.62, reach: 3.8, kb: 1.0, sprite: 'trident', throwDmg: 8, anim: 'stab', glow: 0.15 },
+  saw: { kind: 'melee', vi: 'Cưa đĩa', en: 'Buzz saw', dmg: 1.2, cd: 0.12, reach: 2.8, kb: 0.14, sprite: 'saw', rapid: true, axe: 7, cutter: 6, uses: 140, hold: 'tool', anim: 'mine' },
   // ---- [gear2] cận chiến mới ----
-  lance: { kind: 'melee', vi: 'Thương kỵ sĩ', en: 'Charge lance', dmg: 4, cd: 0.7, reach: 4.1, kb: 1.1, sprite: 'lance', charge: 4, anim: 'stab' },
-  whip: { kind: 'melee', vi: 'Roi xích', en: 'Chain whip', dmg: 3, cd: 0.6, reach: 5.2, kb: 0.4, sprite: 'whip', pull: 9, hold: 'tool' },
+  lance: { kind: 'melee', vi: 'Thương kỵ sĩ', en: 'Charge lance', dmg: 4.5, cd: 0.65, reach: 4.1, kb: 1.1, sprite: 'lance', charge: 4, anim: 'stab' },
+  whip: { kind: 'melee', vi: 'Roi xích', en: 'Chain whip', dmg: 4.5, cd: 0.55, reach: 5.2, kb: 0.9, sprite: 'whip', pull: 9, hold: 'tool' },
   fang: { kind: 'melee', vi: 'Kiếm huyết nha', en: 'Bloodfang', dmg: 5, cd: 0.45, reach: 3.2, kb: 0.95, sprite: 'fang', leech: 0.35, glow: 0.2 },
   // ---- [arsenal] tầm xa mới ----
   tribow: { kind: 'bow', vi: 'Cung ba tên', en: 'Tri-bow', sprite: 'tribow', multi: 3 },
@@ -247,19 +247,19 @@ export const SHOP = [
   { id: 'sw1', cat: 'melee', n: 1, c: [10, 0, 0, 0], d: ['Sát thương 5', 'Damage 5'] },
   { id: 'sw2', cat: 'melee', n: 1, c: [0, 7, 0, 0], d: ['Sát thương 6', 'Damage 6'] },
   { id: 'sw3', cat: 'melee', n: 1, c: [0, 0, 0, 4], d: ['Sát thương 7.5', 'Damage 7.5'] },
-  { id: 'dagger', cat: 'melee', n: 1, c: [0, 5, 0, 0], d: ['Đâm cực nhanh · đâm sau lưng ×2', 'Very fast stabs · ×2 from behind'] },
+  { id: 'dagger', cat: 'melee', n: 1, c: [0, 5, 0, 0], d: ['Đâm cực nhanh (nạn nhân hồi ngắn) · sau lưng ×2', 'Rapid stabs (short hit-recovery) · ×2 from behind'] },
   { id: 'katana', cat: 'melee', n: 1, c: [0, 9, 0, 0], d: ['Nút phụ: lướt chém 5 khối (hồi 3,5 s)', 'Alt: dash-slash 5 blocks (3.5 s)'] },
   { id: 'scythe', cat: 'melee', n: 1, c: [0, 10, 0, 0], d: ['Quét vòng cung trúng nhiều người', 'Wide sweep hits every foe in front'] },
   { id: 'mace', cat: 'melee', n: 1, c: [0, 0, 0, 2], d: ['Xuyên 60% giáp, làm vỡ giáp 5 giây', 'Pierces 60% armor, sunders it 5 s'] },
   { id: 'flail', cat: 'melee', n: 1, c: [0, 12, 0, 0], d: ['Tầm 3,9 · xuyên khiên · hất mạnh', 'Reach 3.9 · ignores shields · big knockback'] },
   { id: 'trident', cat: 'melee', n: 1, c: [0, 0, 0, 3], d: ['Đâm xa; nút phụ ném 8 sát thương rồi tự bay về', 'Long thrust; alt throws for 8 and it returns'] },
   { id: 'saw', cat: 'melee', n: 1, c: [0, 8, 0, 0], d: ['Giữ để cưa liên tục · cắt gỗ/len cực nhanh', 'Hold to grind · shreds wood & wool'] },
-  { id: 'spear', cat: 'melee', n: 1, c: [0, 8, 0, 0], d: ['Tầm với 4.4 khối', 'Reach 4.4 blocks'] },
+  { id: 'spear', cat: 'melee', n: 1, c: [0, 8, 0, 0], d: ['Tầm với 3,8 khối', 'Reach 3.8 blocks'] },
   { id: 'baxe', cat: 'melee', n: 1, c: [0, 10, 0, 0], d: ['Chém chậm, 8 sát thương, chặt gỗ', 'Slow, 8 damage, chops wood'] },
   { id: 'hammer', cat: 'melee', n: 1, c: [0, 0, 0, 3], d: ['Nhảy xuống đập: sóng chấn', 'Jump-slam shockwave'] },
   { id: 'stick', cat: 'melee', n: 1, c: [0, 5, 0, 0], d: ['Hất văng cực mạnh (8 lần)', 'Huge knockback (8 hits)'] },
   { id: 'lance', cat: 'melee', n: 1, c: [0, 9, 0, 0], d: ['Tầm 4,1 · đâm khi đang chạy +4 sát thương, hất xa', 'Reach 4.1 · sprint-thrust +4 damage, big knockback'] },
-  { id: 'whip', cat: 'melee', n: 1, c: [0, 7, 0, 0], d: ['Tầm 5,2 · kéo kẻ địch về phía mình', 'Reach 5.2 · yanks foes toward you'] },
+  { id: 'whip', cat: 'melee', n: 1, c: [0, 7, 0, 0], d: ['Tầm 5,2 · quất xa thì kéo kẻ địch về phía mình', 'Reach 5.2 · long lashes yank foes toward you'] },
   { id: 'fang', cat: 'melee', n: 1, c: [0, 0, 0, 3], d: ['Hút máu: hồi 35% sát thương gây ra', 'Lifesteal: heals 35% of damage dealt'] },
   { id: 'shield', cat: 'shields', n: 1, c: [0, 6, 0, 0], d: ['Giữ nút phụ: chặn hết đòn & tên phía trước (bền 60)', 'Hold alt: blocks frontal hits & arrows (60 durability)'] },
   { id: 'shield2', cat: 'shields', n: 1, c: [0, 14, 0, 0], d: ['Chặn góc rộng, bền 120, đi chậm hơn', 'Wide block arc, 120 durability, slower'] },
@@ -292,7 +292,7 @@ export const SHOP = [
   { id: 'boots_a', cat: 'armor', n: 1, c: [0, 10, 0, 0], boots: 2, d: ['Bị hất văng ít hơn 35%', 'Take 35% less knockback'] },
   { id: 'pick0', cat: 'tools', n: 1, c: [10, 0, 0, 0], up: 'pick', d: ['Đào đá nhanh hơn · lên cấp', 'Mine stone faster · upgrades'] },
   { id: 'axe0', cat: 'tools', n: 1, c: [10, 0, 0, 0], up: 'axe', d: ['Chặt gỗ nhanh hơn · lên cấp', 'Chop wood faster · upgrades'] },
-  { id: 'shears', cat: 'tools', n: 1, c: [20, 0, 0, 0], d: ['Cắt len tức thì', 'Cuts wool instantly'] },
+  { id: 'shears', cat: 'tools', n: 1, c: [20, 0, 0, 0], d: ['Cắt len rất nhanh (giữ lại khi chết)', 'Cuts wool fast (kept on death)'] },
   { id: 'fireball', cat: 'boom', n: 1, c: [40, 0, 0, 0], d: ['Nổ hất tung, phá len và gỗ', 'Blast knockback, breaks wool & wood'] },
   { id: 'tnt', cat: 'boom', n: 1, c: [0, 4, 0, 0], d: ['Đặt xuống, nổ sau 3 giây', 'Place it, explodes after 3 s'] },
   { id: 'bomb', cat: 'boom', n: 2, c: [0, 3, 0, 0], d: ['Ném vòng cung, nổ sau 1.5 giây', 'Lob it, 1.5 s fuse'] },
@@ -408,12 +408,13 @@ export const THEMES = [
 
 // ---- mốc thời gian trận ----
 export const PHASES = [
+  // [cmb] nhịp trận gọn hơn (mô phỏng máy đấu máy: trận đội trước đây hay kéo tới 16,5 phút): giường sụp 13:00, Đột tử 15:00, hết giờ 18:00
   { t: 0, vi: 'Bắt đầu', en: 'Start' },
-  { t: 240, vi: 'Pha lê cấp II', en: 'Crystal II', ev: 'crys2' },
-  { t: 420, vi: 'Ngọc lục cấp II', en: 'Emerald II', ev: 'gem2' },
-  { t: 600, vi: 'Pha lê cấp III', en: 'Crystal III', ev: 'crys3' },
-  { t: 780, vi: 'Ngọc lục cấp III', en: 'Emerald III', ev: 'gem3' },
-  { t: 960, vi: 'Giường sụp đổ', en: 'Beds collapse', ev: 'bedsgone' },
-  { t: 1140, vi: 'Đột tử · Rồng xuất trận', en: 'Sudden death · Dragons', ev: 'sudden' },
-  { t: 1320, vi: 'Hết giờ', en: 'Time up', ev: 'end' },
+  { t: 210, vi: 'Pha lê cấp II', en: 'Crystal II', ev: 'crys2' },
+  { t: 360, vi: 'Ngọc lục cấp II', en: 'Emerald II', ev: 'gem2' },
+  { t: 510, vi: 'Pha lê cấp III', en: 'Crystal III', ev: 'crys3' },
+  { t: 660, vi: 'Ngọc lục cấp III', en: 'Emerald III', ev: 'gem3' },
+  { t: 780, vi: 'Giường sụp đổ', en: 'Beds collapse', ev: 'bedsgone' },
+  { t: 900, vi: 'Đột tử · Rồng xuất trận', en: 'Sudden death · Dragons', ev: 'sudden' },
+  { t: 1080, vi: 'Hết giờ', en: 'Time up', ev: 'end' },
 ];

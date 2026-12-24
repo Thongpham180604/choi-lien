@@ -38,6 +38,18 @@ const STYLES = ['dagger', 'katana', 'scythe', 'mace', 'flail', 'trident', 'lance
 const GADGETS = ['javelin', 'sticky', 'frostbomb', 'tribow', 'knife', 'cluster', 'taxe', 'web', 'repeater'];
 const has = (p, id) => p.inv.some((s) => s && s.id === id);
 const PLAN2 = [
+  // [cmb] đủ khối cho cả cây cầu trước khi đi đánh (ước từ đường A* có cầu tới giường địch) – trước đây hết len giữa đường rồi kẹt
+  [0, () => 'wool', (g, p, d, b) => b.needB > 0 && b.blocks() < b.needB],
+  // [cmb] lớp bọc trong cùng bằng đá khối (kiếm phá rất lâu, cần cuốc) – máy thường+ chờ đủ tiền mua trước khi bọc giường
+  [1, () => 'rock', (g, p, d, b) => d.idx >= 1 && g.teams[p.team].bed && b.defended < 2 && g.time < 150 && g.count(p, 'rock') + g.count(p, 'plank') < 8, true],
+  [7, () => 'fireball', (g, p, d, b) => b.role === 'defend' && d.idx >= 1 && g.count(p, 'fireball') < 2],
+  [9, () => 'bow', (g, p, d, b) => b.role === 'defend' && d.bow >= 0.5 && !has(p, 'bow') && !has(p, 'bow2') && !has(p, 'bow3') && !has(p, 'tribow')],
+  [9, () => 'arrow', (g, p, d, b) => b.role === 'defend' && (has(p, 'bow') || has(p, 'bow2') || has(p, 'bow3')) && g.count(p, 'arrow') < 16],
+  [12, () => 'speed', (g, p, d, b) => d.idx >= 2 && b.role !== 'defend' && p.res[3] >= 2 && g.count(p, 'speed') < 1],
+  [12, () => 'bridge', (g, p, d, b) => d.idx >= 2 && b.role !== 'defend' && p.res[3] >= 1 && g.count(p, 'bridge') < 1],
+  [14, () => 'invis', (g, p, d, b) => d.idx >= 3 && b.role !== 'defend' && p.res[3] >= 3 && g.count(p, 'invis') < 1],
+  [14, () => 'tnt', (g, p, d, b) => d.idx >= 1 && b.role !== 'defend' && b.hardBed && g.count(p, 'tnt') < 2],
+  [14, () => 'pick0', (g, p, d, b) => b.hardBed && p.tiers.pick < 2],
   [3, (b) => b.style, (g, p, d, b) => d.idx >= 1 && g.bestSword(p) >= 1 && !has(p, b.style)],
   [6, () => 'raft', (g, p, d) => d.clutch > 0.2 && g.count(p, 'raft') < 1],
   [8, (b) => b.gadget, (g, p, d, b) => d.idx >= 1 && (b.gadget === 'tribow' || b.gadget === 'repeater' ? !has(p, b.gadget) : g.count(p, b.gadget) < 2)],
@@ -58,7 +70,7 @@ const PLAN2 = [
   [15, () => 'capple', (g, p, d) => d.idx >= 2 && g.count(p, 'capple') < 1],
   [15, () => 'arrow_fire', (g, p, d) => d.idx >= 2 && (has(p, 'tribow') || has(p, 'bow')) && g.count(p, 'arrow_fire') < 4],
 ];
-const FULL_PLAN = (() => { const out = PLAN.map(([id, cond]) => [() => id, cond, false]); for (const [at, idf, cond] of PLAN2.slice().reverse()) out.splice(at, 0, [idf, cond, true]); return out; })(); // true = tuỳ chọn: chưa đủ tiền thì bỏ qua, không chặn kế hoạch
+const FULL_PLAN = (() => { const out = PLAN.map(([id, cond]) => [() => id, cond, false]); for (const [at, idf, cond, must] of PLAN2.slice().reverse()) out.splice(at, 0, [idf, cond, !must]); return out; })(); // true = tuỳ chọn: chưa đủ tiền thì bỏ qua, không chặn kế hoạch
 
 
 // ---------- tìm đường (A*) ----------
@@ -147,10 +159,15 @@ export class Bot {
     // [gear2] sắp vào đảo địch còn bẫy: uống sữa thanh tẩy; mắc hiệu ứng xấu nặng cũng uống
     if (p.useCd <= 0 && !p.eff.trapImm && (this.state === 'rush' || p.eff.slow > 2 || p.eff.venom || p.eff.frozen) && this.tick2() && this.milkNow()) { const i = p.inv.findIndex((s) => s && s.id === 'milk'); if (i >= 0) { p.sel = i; c.use = true; this.turn(dt); return; } }
     // kẻ địch gần
+    // [cmb] vừa hồi sinh: về máy phát gom đồ lại từ đầu (trước đây giữ trạng thái cũ, chạy đi đánh tay không)
+    if (p.deaths !== this.seenDeaths) { const first = this.seenDeaths == null; this.seenDeaths = p.deaths; if (!first) { this.state = 'gather'; this.gatherT = this.t + 6; this.path = null; this.rushOK = null; this.homeBest = null; this.tntT = 0; this.holdSince = null; } }
+    if (this.state === 'gather' && this.prevState !== 'gather') this.gatherStart = this.t; this.prevState = this.state;
     if (this.thinkT <= 0) { this.thinkT = 0.25; this.enemy = this.findEnemy(); this.decide(); }
     if (this.enemy && this.enemy.alive) { const e = this.enemy; const dist = Math.hypot(e.x - p.x, e.z - p.z); if (dist < (this.state === 'defend' ? 16 : 11) || this.state === 'hunt' || (this.focus && this.focus.q === e)) { this.fight(e, dist, dt); this.turn(dt); return; } }
     // [ping] lệnh "Cần giúp!" của đồng đội: chạy tới chi viện
     const cm = this.cmd; if (cm && cm.kind === 'help') { const q = cm.p; if (g.time > cm.until || !q.alive) this.cmd = null; else if (Math.hypot(q.x - p.x, q.z - p.z) > 3.5) { this.moveTo(q.x, q.y, q.z, dt, 2.5); this.lookAhead(); this.turn(dt); return; } }
+    // [cmb] thủ nhà: kẻ địch đang bắc cầu tới → cầu lửa / cung hất khỏi cầu (đòn kinh điển của thể loại)
+    if ((this.state === 'defend' || this.state === 'gather' || this.state === 'shop') && this.antiBridge(dt)) { this.turn(dt); return; }
     switch (this.state) {
       case 'gather': this.gather(dt); break;
       case 'shop': this.goShop(dt); break;
@@ -158,7 +175,11 @@ export class Bot {
       case 'rush': this.rush(dt); break;
       case 'hunt': this.rush(dt); break;
       case 'crys': this.goCrys(dt); break;
-      case 'home': { const sp = this.home.spawn; if (this.useRecall(dt)) break; if (this.moveTo(sp[0], sp[1], sp[2], dt, 2, false)) { this.state = 'gather'; this.gatherT = this.t + 8; } break; }
+      case 'home': { const sp = this.home.spawn; if (this.useRecall(dt)) break;
+        // [cmb] mắc kẹt (hết khối, không đường về): còn giường thì nhảy xuống vực để hồi sinh ở nhà – như người chơi thật
+        const dh = this.dist2(sp); if (this.homeBest == null || dh < this.homeBest - 1) { this.homeBest = dh; this.homeT = this.t; }
+        if (dh > 14 && !this.hasBlocks() && this.t - this.homeT > 6 && this.leap(dt)) break;
+        if (this.moveTo(sp[0], sp[1], sp[2], dt, 2, false)) { this.state = 'gather'; this.gatherT = this.t + 8; this.homeBest = null; } break; }
     }
     this.turn(dt);
   }
@@ -176,12 +197,17 @@ export class Bot {
   // ---------- quyết định ----------
   decide() {
     const g = this.g, p = this.p, T = g.teams[p.team];
+    // [cmb] đội ≥ 3 người: thêm một máy thủ (người cuối đội) – đội đông mà chỉ 1 người canh thì giường mất trong phút đầu
+    if (!this.roleSet) { this.roleSet = true; const P = T.players.filter((q) => q.bot); if (P.length >= 3 && this.role === 'rush' && P[P.length - 1] === p && P.filter((q) => q.bot.role === 'defend').length < 2) this.role = 'defend'; }
     const wool = g.count(p, 'wool') + g.count(p, 'plank') + g.count(p, 'rock');
     const want = this.nextBuy();
     const nearHome = this.dist2(this.home.c) < 14;
-    if (this.state === 'gather' && this.t > this.gatherT) this.state = (want && nearHome) ? 'shop' : 'rush';
+    // [cmb] máy thường+ chỉ đi đánh khi trang bị theo kịp nhịp trận (kiếm + giáp theo mốc thời gian), chờ tối đa 50 s mỗi lượt
+    const ready = this.gearReady(); if (ready) this.holdSince = null; else if (this.holdSince == null) this.holdSince = this.t;
+    const holdOn = this.d.idx >= 1 && !ready && this.t - this.holdSince < 70 && (T.bed || g.time < 780);
+    if (this.state === 'gather' && this.t > this.gatherT) { if (want && nearHome) this.state = 'shop'; else if (holdOn && nearHome) this.gatherT = this.t + 2; else this.state = 'rush'; }
     if (this.state !== 'shop' && want && nearHome && this.buyT <= 0) this.state = 'shop';
-    if (this.state === 'shop' && !want) this.state = T.bed && this.defended < 2 && wool >= 16 ? 'defend' : (this.role === 'defend' ? 'defend' : 'rush');
+    if (this.state === 'shop' && !want) { this.state = T.bed && this.defended < 2 && wool >= 16 ? 'defend' : (this.role === 'defend' ? 'defend' : holdOn ? 'gather' : 'rush'); if (this.state === 'gather') this.gatherT = this.t + 3; }
     if (this.state === 'rush' && wool < 6 && !g.cfg.infinite) { this.state = nearHome ? 'gather' : 'home'; this.gatherT = this.t + 8; }
     if (this.state === 'home') { if (nearHome) { this.state = 'gather'; this.gatherT = this.t + 10; } }
     // giường nhà bị tấn công
@@ -190,12 +216,20 @@ export class Bot {
     if (this.state === 'defend' && this.role !== 'defend' && this.defended >= 2 && g.time > this.d.rushAt) this.state = 'rush';
     // mục tiêu tấn công
     if ((this.state === 'rush' || this.state === 'hunt') && (this.target == null || !this.validTarget(this.target))) this.target = this.pickTarget();
+    // [cmb] chỉ xuất phát khi đủ khối cho cây cầu (ước theo đường A*), thiếu thì gom tiền mua thêm len
+    if (this.state === 'rush' && holdOn && nearHome && this.rushOK == null && !(this.cmd && this.cmd.kind === 'attack')) { this.state = 'gather'; this.gatherT = this.t + 2; }
+    if (this.state !== 'rush') this.rushOK = null;
+    else if (this.target != null && !g.cfg.infinite && this.rushOK !== this.target && nearHome) {
+      const need = this.bridgeNeed(this.target); this.needB = need;
+      if (wool < need && g.time < 780) { this.state = 'gather'; this.gatherT = this.t + 5; } else { this.rushOK = this.target; this.needB = 0; this.rushT0 = this.t; this.holdSince = null; }
+    }
     if (this.state === 'rush' && this.target == null) this.state = this.role === 'defend' ? 'defend' : 'gather';
     if (this.state === 'gather' && T.upg && p.res[2] >= 2 && nearHome) this.buyUpgrades();
     // [tgA26] chạy mỏ pha lê lấy tài nguyên nâng cấp đội (máy thủ trong đội, hoặc máy đơn khó+) rồi về mua nâng cấp
     const crs = g.map.crys; if (crs && crs.length && !g.cfg.noGens && this.d.idx >= 1) {
       if (this.crysAt == null) this.crysAt = 35 + Math.random() * 30;
-      const who = this.role === 'defend' || (T.players.length === 1 && this.d.idx >= 2);
+      // [cmb] đội ≥ 2: máy tấn công thứ nhất chạy mỏ (máy thủ ở lại canh giường); đơn: máy khó+ tự đi
+      const who = T.players.length === 1 ? this.d.idx >= 2 : (this.role !== 'defend' && T.players.find((q) => q !== p && q.bot && q.bot.role !== 'defend') !== undefined && T.players.filter((q) => q.bot && q.bot.role !== 'defend').indexOf(p) === 0);
       if (who && this.t > this.crysAt && (this.state === 'gather' || (this.state === 'defend' && this.defended >= 2)) && (wool >= 12 || g.cfg.infinite) && !(this.enemy && this.enemy.alive)) {
         let bc = null, bs = 1e9; for (const c of crs) { const d2 = this.dist2(c); if (d2 < bs) { bs = d2; bc = c; } }
         if (bc && bs < 70) { this.state = 'crys'; this.crysG = bc; this.crysUntil = this.t + 45; } this.crysAt = this.t + 80 + Math.random() * 40; }
@@ -210,9 +244,24 @@ export class Bot {
   }
   nextBuy() { const g = this.g, p = this.p; for (const [idf, cond, opt] of FULL_PLAN) { if (!cond(g, p, this.d, this)) continue; const id = idf(this); const e = SHOP.find((x) => x.id === id); if (!e) continue; const c = g.shopCost(p, e); if (!c || g.owned(p, e)) continue; if (g.canAfford(p, c) && g.roomFor(p, g.shopItemFor(p, e), e.n)) return id; if (opt) continue; return null; } return null; }
   buyUpgrades() { const g = this.g, p = this.p; const T = g.teams[p.team]; if (T.bed && !T.upg.dome && p.res[2] >= 3 && g.players.some((q) => q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 7)) { g.buyUpgrade(p, 'dome'); return; }
-    const late = g.time * (g.cfg.phaseMul || 1) > 800; // [tgA26] sắp Đột tử: ưu tiên rồng hộ mệnh
+    const late = g.time * (g.cfg.phaseMul || 1) > 660; // [tgA26] sắp Đột tử: ưu tiên rồng hộ mệnh
     for (const u of late ? ['dragon', 'sharp', 'prot', 'forge', 'hawk', 'haste', 'thorns', 'pool'] : ['sharp', 'prot', 'forge', 'hawk', 'haste', 'pool', 'thorns', 'dragon']) { const c = g.upgCost(p.team, u); if (c != null && p.res[2] >= c) { g.buyUpgrade(p, u); return; } }
     const nt = g.teams[p.team].traps.length; if (T.bed && nt < (p.res[2] >= 6 ? 3 : 1) && p.res[2] >= [1, 2, 4][nt]) g.buyTrap(p, ['slow', 'alarm', 'fatigue', 'freeze', 'counter'][(nt + (Math.random() * 2 | 0)) % 5]); }
+  // [cmb] mốc trang bị tối thiểu trước khi đi đánh (giống người chơi: đủ kiếm + giáp mới qua đảo địch)
+  gearReady() {
+    const g = this.g, p = this.p, t = g.time * (g.cfg.phaseMul || 1), sw = g.bestSword(p), ar = p.armor;
+    if (t < 75) return this.d.idx >= 3 || sw >= 1; if (t < 270) return sw >= 1 && ar >= 1; if (t < 520) return sw >= 2 && ar >= 1; return sw >= 2 && ar >= 2;
+  }
+  blocks() { const g = this.g, p = this.p; let n = 0; for (const s of p.inv) if (s && ITEMS[s.id].kind === 'block') n += s.n; return n; }
+  // [cmb] số khối cần để tới giường địch: đếm bước "cầu"/"cột" trên đường A* có xây (lưu 20 s); không tìm thấy đường trọn → ước theo khoảng cách
+  bridgeNeed(t) {
+    const g = this.g, p = this.p; const c = this.needC || (this.needC = {}); const e = c[t]; if (e && g.time - e.t < 20) return e.n;
+    const tg = g.map.teams[t], goal = tg.bed || tg.spawn; let n;
+    const r = findPath(g.world, Math.floor(p.x), Math.floor(p.y + 0.01), Math.floor(p.z), Math.floor(goal[0]), Math.floor(goal[1]), Math.floor(goal[2]), { build: true, maxY: g.cfg.buildMax || G + 22, lim: 3000 });
+    if (r && r.full) { n = 0; for (const q of r.path) if (q[3]) n++; n = Math.min(64, Math.ceil(n * 1.25) + 6); }
+    else n = Math.min(64, Math.max(16, Math.round(Math.hypot(goal[0] - p.x, goal[2] - p.z) * 0.6)));
+    c[t] = { t: g.time, n }; return n;
+  }
   validTarget(t) { const g = this.g; const T = g.teams[t]; return T && T.alive && t !== this.p.team; }
   pickTarget() {
     const g = this.g, p = this.p; let best = null, bs = 1e9;
@@ -261,12 +310,20 @@ export class Bot {
     if (!this.dCells || this.t - this.dCellsT > 0.3 || this.dPlaced !== p.placed) { this.dCells = this.defenseCells(); this.dCellsT = this.t; this.dPlaced = p.placed; }
     const cells = this.dCells;
     if ((this.defended >= 2 || !cells.length) && this.deployGear(dt)) return; // [arsenal]
+    // [cmb] máy thường+: lớp trong cùng cần khối cứng – chưa có thì đi gom sắt mua đá khối một lần (giường bọc toàn len bị phá trong 3 giây)
+    if (this.waitHard == null) this.waitHard = this.t + 30;
+    if (cells.length && this.d.idx >= 1 && this.t < this.waitHard && g.time < 150 && !g.cfg.infinite && !this.hasHard() && cells.some((q) => q[3] === 1) && !g.players.some((q) => q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], bd) < 14)) { this.state = 'gather'; this.gatherT = this.t + 3; return; }
     if (cells.length && this.hasBlocks()) {
       // tới gần giường rồi xây
-      const c = cells.find((q) => q[1] <= bd[1] + 1 && g.hasNeighbor(q[0], q[1], q[2])) || cells.find((q) => g.hasNeighbor(q[0], q[1], q[2]));
-      if (!c) { this.defended = 2; return; }
+      // [cmb] ô mình đang đứng chắn thì bỏ qua (trước đây máy đứng đúng ô cần đặt → kẹt mãi, giường bỏ ngỏ)
+      const mine = (q) => q[0] + 1 > p.x - p.hw && q[0] < p.x + p.hw && q[2] + 1 > p.z - p.hw && q[2] < p.z + p.hw && q[1] + 1 > p.y && q[1] < p.y + p.h;
+      const ok = (q) => g.hasNeighbor(q[0], q[1], q[2]) && !mine(q);
+      const c = cells.find((q) => q[1] <= bd[1] + 1 && ok(q)) || cells.find(ok);
+      if (!c) { if (cells.some(mine)) { this.stepOffBed(dt); return; } this.defended = 2; return; }
+      // [cmb] canh tiến độ: 7 s không đặt được khối nào → thôi xây (tránh kẹt vĩnh viễn), đi gom/mua tiếp
+      if (this.dLastP !== p.placed) { this.dLastP = p.placed; this.dStall = 0; } else if ((this.dStall = (this.dStall || 0) + dt) > 7) { this.dStall = 0; this.defended = 2; this.state = 'gather'; this.gatherT = this.t + 6; return; }
       const d = Math.hypot(c[0] + 0.5 - p.x, c[2] + 0.5 - p.z);
-      if (d > 3.4 || d < 1.1) { const away = d < 1.1; const tx = away ? p.x + (p.x - c[0] - 0.5) * 2 : c[0] + 0.5, tz = away ? p.z + (p.z - c[2] - 0.5) * 2 : c[2] + 0.5; this.moveTo(tx, p.y, tz, dt, 0.3); this.lookAhead(); }
+      if (d > 3.4 || d < 1.1) { if (d < 1.1) this.stepOffBed(dt); else { this.moveTo(c[0] + 0.5, p.y, c[2] + 0.5, dt, 0.3); this.lookAhead(); } }
       else { this.aimAt(c[0] + 0.5, c[1] + 0.5, c[2] + 0.5, 0); if (this.placeT <= 0 && g.canPlaceAt(c[0], c[1], c[2], p)) { this.selBlock(c[3] === 2 ? 'wool' : 'hard'); this.place(c[0], c[1], c[2]); } }
     } else {
       this.defended = Math.max(this.defended, cells.length ? 1 : 2); if (!cells.length) this.defended = 2;
@@ -281,6 +338,40 @@ export class Bot {
       if (this.thinkT >= 0.24 && this.nextBuy() && this.dist2(this.home.c) < 14) this.state = 'shop';
     }
   }
+  // [cmb] nhảy xuống vực gần nhất (chỉ khi giường còn – chết không phải chết hẳn)
+  leap(dt) {
+    const g = this.g, p = this.p, T = g.teams[p.team]; if (!T || !T.bed) { this.homeT = this.t; return false; }
+    if (!this.leapDir || this.t - this.leapT > 4) { let best = null, bd = 1e9;
+      for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a); for (let r = 1; r <= 8; r++) if (this.noGround(p.x + dx * r, p.y, p.z + dz * r, 14)) { if (r < bd) { bd = r; best = [dx, dz]; } break; } }
+      this.leapDir = best; this.leapT = this.t; }
+    if (!this.leapDir) return false;
+    this.dropping = true; this.walkWorld(this.leapDir[0], this.leapDir[1], dt); this.dropping = false; p.ctl.sprint = true; this.wantYaw = Math.atan2(-this.leapDir[0], -this.leapDir[1]); this.wantPitch = 0;
+    return true;
+  }
+  antiBridge(dt) {
+    const g = this.g, p = this.p, c = p.ctl, d = this.d; if (d.idx < 1 || !p.onGround) { this.abQ = null; return false; }
+    this.abT = (this.abT || 0) - dt;
+    const fb = p.inv.findIndex((s) => s && s.id === 'fireball'), bw = ['bow3', 'bow2', 'bow'].map((id) => p.inv.findIndex((s) => s && s.id === id)).find((i) => i >= 0);
+    const canBow = bw != null && g.hasAmmo(p); if (fb < 0 && !canBow) return false;
+    // chọn mục tiêu mỗi 0,5 s: đứng trên khối đặt (cầu), cách 7–30 khối, gần đảo nhà, nhìn thấy
+    if (this.abT <= 0) { this.abT = 0.5; this.abQ = null; let bd = 1e9; const hc = this.home.c;
+      for (const q of g.players) { if (!q.alive || q.team === p.team || q.dummy || (q.eff.invis && !q.eff.revealed)) continue; const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < 7 || dd > 30 || Math.hypot(q.x - hc[0], q.z - hc[2]) > 40) continue;
+        if (!this.isBridge(q) && q.onGround) continue; if (!g.world.los(p.x, p.y + 1.5, p.z, q.x, q.y + 1.2, q.z)) continue; if (dd < bd) { bd = dd; this.abQ = q; } } }
+    const q = this.abQ; if (!q || !q.alive) return false;
+    const dist = Math.hypot(q.x - p.x, q.z - p.z), useFb = fb >= 0 && (this.fbT || 0) <= g.time && (dist < 22 || !canBow);
+    if (!useFb && !canBow) return false;
+    const v = useFb ? 15 : 55, tt = dist / v, drop = useFb ? 0 : 0.5 * 17 * tt * tt;
+    this.aimAt(q.x + (q.vx || 0) * tt, q.y + (useFb ? 0.9 : 1.1) + drop, q.z + (q.vz || 0) * tt, 1);
+    const err = Math.abs(angDiff(p.yaw, this.wantYaw)) + Math.abs(p.pitch - this.wantPitch);
+    if (useFb) { p.sel = fb; if (err < 0.07 && p.useCd <= 0) { c.use = true; this.fbT = g.time + 3 + Math.random() * 2; } return true; }
+    p.sel = bw; c.use = !(p.draw >= 0.95 && err < 0.05); return true;
+  }
+  // [cmb] bước ra xa giường ~2,8 khối (đang đứng đúng ô cần bọc / quá sát để nhắm)
+  stepOffBed(dt) {
+    const p = this.p, bd = this.home.bed, sp = this.home.spawn; const bx = (bd[0] + bd[3]) / 2 + 0.5, bz = (bd[2] + bd[5]) / 2 + 0.5;
+    let dx = p.x - bx, dz = p.z - bz; let l = Math.hypot(dx, dz); if (l < 0.2) { dx = sp[0] - bx; dz = sp[2] - bz; l = Math.hypot(dx, dz) || 1; }
+    this.moveTo(bx + dx / l * 2.8, p.y, bz + dz / l * 2.8, dt, 0.3); this.lookAhead(); void dt;
+  }
   rush(dt) {
     const g = this.g, p = this.p; if (this.target == null) return;
     const tg = g.map.teams[this.target], T = g.teams[this.target];
@@ -291,8 +382,23 @@ export class Bot {
       goal = best ? [best.x, best.y, best.z] : [tg.spawn[0], tg.spawn[1], tg.spawn[2]];
     }
     const d = Math.hypot(goal[0] - p.x, goal[2] - p.z);
+    // [cmb] vừa đặt thùng nổ cạnh giường: lùi ra xa chờ nổ
+    if (this.tntT > 0) { this.tntT -= dt; const ax = p.x - goal[0], az = p.z - goal[2], al = Math.hypot(ax, az) || 1; if (al < 6.5) { this.walkWorld(ax / al, az / al, dt); p.ctl.sprint = true; this.wantYaw = Math.atan2(ax / al, az / al); } return; }
+    if (this.rushGear(d, T, dt)) return;
     if (T.bed && d < 3.4 && Math.abs(goal[1] - p.y) < 3) { this.breakBed(tg, dt); return; }
     this.moveTo(goal[0], goal[1], goal[2], dt, T.bed ? 2.2 : 1.0, true);
+  }
+  // [cmb] đồ hỗ trợ khi đi đánh: bình tốc độ lúc còn xa, bình tàng hình (máy điên cuồng) khi sắp tới, hạt bắc cầu khi phải bắc cầu dài
+  rushGear(d, T, dt) {
+    const g = this.g, p = this.p, c = p.ctl; if (p.useCd > 0 || !p.onGround) return false;
+    const idx = (id) => p.inv.findIndex((s) => s && s.id === id);
+    let i = idx('speed'); if (i >= 0 && d > 25 && !p.eff.speed) { p.sel = i; c.use = true; return true; }
+    i = idx('invis'); if (i >= 0 && T.bed && d > 14 && d < 45 && !p.eff.invis) { p.sel = i; c.use = true; return true; }
+    i = idx('bridge'); if (i >= 0 && this.bridging && d > 14 && this.t - (this.seedAt ?? -99) > 4) {
+      p.sel = i; this.wantPitch = 0.22; c.mx = 0; c.mz = 0; c.edge = true;
+      if (Math.abs(p.pitch - 0.22) < 0.06) { g.useItem(p, ITEMS.bridge, p.inv[i]); this.seedAt = this.t; this.pathT = 0; this.bridging = false; }
+      return true; }
+    void dt; return false;
   }
   breakBed(tg, dt) {
     const g = this.g, p = this.p; const bd = tg.bed;
@@ -300,7 +406,10 @@ export class Bot {
     const halves = [[bd[0], bd[1], bd[2]], [bd[3], bd[4], bd[5]]].sort((a, b) => Math.hypot(a[0] + 0.5 - p.x, a[2] + 0.5 - p.z) - Math.hypot(b[0] + 0.5 - p.x, b[2] + 0.5 - p.z));
     const h = halves[0]; this.aimAt(h[0] + 0.5, h[1] + 0.3, h[2] + 0.5, 0);
     const o = g.eye(p), dir = g.look(p); const hit = g.world.ray(o[0], o[1], o[2], dir[0], dir[1], dir[2], 4.6);
-    if (hit) { const b = hit.b; this.selTool(b); c(p).attack = true; if (!g.breakable(p, hit.x, hit.y, hit.z)) { // không phá được: lên trên mà đào
+    if (hit) { const b = hit.b; this.selTool(b);
+      // [cmb] lớp bọc cứng (đá khối/sa thạch) mà đào lâu: đặt thùng nổ rồi lùi ra
+      if (b !== B.BED && g.breakable(p, hit.x, hit.y, hit.z)) { const need = g.breakTime(p, b, g.heldItem(p)); if (need > 2.2) { this.hardBed = true; const ti = p.inv.findIndex((s) => s && s.id === 'tnt'); if (ti >= 0 && BLOCKS[b].br <= 1) { p.sel = ti; g.placeTnt(p, p.inv[ti], null); this.tntT = 3.8; return; } } }
+      c(p).attack = true; if (!g.breakable(p, hit.x, hit.y, hit.z)) { // không phá được: lên trên mà đào
         c(p).jump = true; } }
     else { // ngoài tầm: tiến lại
       this.moveTo(h[0] + 0.5, h[1], h[2] + 0.5, dt, 1.2, true); }
@@ -509,6 +618,7 @@ export class Bot {
     return false;
   }
   noGround(x, y, z, depth) { const w = this.g.world; const fy = Math.floor(y + 0.01); for (let k = 1; k <= depth; k++) if (w.solidAt(Math.floor(x), fy - k, Math.floor(z))) return false; return true; }
+  hasHard() { return this.p.inv.some((s) => s && (s.id === 'rock' || s.id === 'plank' || s.id === 'sandstone' || s.id === 'obs')); }
   hasBlocks() { const p = this.p; if (this.g.cfg.infinite) return true; return p.inv.some((s) => s && ITEMS[s.id].kind === 'block'); }
   selBlock(pref) {
     const p = this.p; let idx = -1;
