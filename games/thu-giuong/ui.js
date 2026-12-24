@@ -115,9 +115,9 @@ export class UI {
     make(0); ctx.clearRect(0, 0, W, H); ctx.drawImage(F[0], 0, 0);
     const tick = (now) => {
       if (!cv.isConnected) return; requestAnimationFrame(tick);
-      if (F.length < N || F.includes(undefined)) { for (let k = 0; k < N; k++) if (!F[k]) { make(k); break; } }
+      if ((F.length < N || F.includes(undefined)) && !this._ttIdle) { this._ttIdle = 1; const ric = window.requestIdleCallback || ((f) => setTimeout(f, 60)); ric((dl) => { this._ttIdle = 0; if (!cv.isConnected) return; let n = 0; for (let k = 0; k < N && n < 4; k++) if (!F[k]) { make(k); n++; if (!dl || !dl.timeRemaining || dl.timeRemaining() < 6) break; } }, { timeout: 250 }); } // vẽ góc còn thiếu lúc rảnh (không tranh khung hình lúc mới tải)
       if (drag || now - last < 115) return; last = now;
-      i = (i + 1) % N; const f = F[i] || make(i); ctx.clearRect(0, 0, W, H); ctx.drawImage(f, 0, 0);
+      const ni = (i + 1) % N; if (!F[ni]) return; i = ni; ctx.clearRect(0, 0, W, H); ctx.drawImage(F[i], 0, 0);
     };
     requestAnimationFrame(tick);
     cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, i, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
