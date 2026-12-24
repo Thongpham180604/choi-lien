@@ -76,7 +76,7 @@ export const HUD = {
     put(c, 'h', Math.round(h * 500), (v) => { const was = c.h0; c.h0 = v; p.hu.style.transform = `scaleX(${v / 500})`; p.hp.classList.toggle('low', v < 150 && v > 0); if (was != null && v < was - 2) { p.hf.style.transform = p.hs.style.transform; p.hp.classList.remove('fl'); void p.hp.offsetWidth; p.hp.classList.add('fl'); } });
     put(c, 'l', Math.round(p.lag * 500), (v) => { p.hs.style.transform = `scaleX(${v / 500})`; });
     // thể lực (bộ 3D: f.st3 0–100; bản 2D không có → ẩn)
-    const has = f.st3 != null; put(c, 'sv', has, (v) => { p.st.hidden = !v; });
+    const has = f.st3 != null && !!o.stOn && !f.beast; // luật thể lực của bộ 3D đang bật (k3d/core/rules3.js: b.r3.st) put(c, 'sv', has, (v) => { p.st.hidden = !v; });
     if (has) { const s = clamp(f.st3 / 100, 0, 1); if (!(f.stWait > 0) || s > p.sl) p.sl += (s - p.sl) * Math.min(1, (o.dt || 0.016) * 7);
       put(c, 's', Math.round(s * 200), (v) => { p.su.style.transform = `scaleX(${v / 200})`; }); put(c, 'sl', Math.round(p.sl * 200), (v) => { p.ss.style.transform = `scaleX(${v / 200})`; });
       put(c, 'ti', !!f.tired, (v) => p.st.classList.toggle('tired', v)); }
@@ -129,7 +129,7 @@ export const HUD = {
   // gọi mỗi khung vẽ. o: { k: px CSS / đơn vị logic, dt, touch, Touch, alpha, hl, label, need, kind, portrait(f, flip) → canvas,
   //   big: {s, sub, subA, life, hot} | null, ko: phaseT | -1, menu: [x, y] | null, keys: ['Q','E','R','F'], fps: số | null }
   frame(G, dt, o) {
-    if (!this.on || !G) return; o.dt = dt; const k = G.kind, b = G.b, c = this.c, duo = k === 'duo';
+    if (!this.on || !G) return; o.dt = dt; o.stOn = !!(G.b && G.b.r3 && G.b.r3.st); const k = G.kind, b = G.b, c = this.c, duo = k === 'duo';
     put(c, 'kind', k, (v) => { this.root.dataset.kind = v; });
     put(c, 'ml', Math.round(o.ml || 0), (v) => this.root.style.setProperty('--ml', v + 'px'));
     const squad = k === 'squad' || k === 'surv', solo = k === 'lab' || k === 'tut' || squad;

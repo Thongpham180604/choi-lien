@@ -363,3 +363,13 @@ html body .vk-l li { border-radius: 0; font-family: var(--disp); font-weight: 70
 html body .vk-l li.on { background: var(--acc); }
 /* nút về đầu trang (danh sách dài) */
 .totop { border-radius: 0 !important; background: var(--acc) !important; box-shadow: 0 6px 20px rgba(0,0,0,.5) !important; border: 0 !important; color: #fff !important; }
+.tgl em.auto { font-style: normal; font: 700 .72rem/1 "Be Vietnam Pro", sans-serif; color: var(--jade); margin-left: 6px; text-transform: none; letter-spacing: 0; }
+.gfx3 .seg:has(> button:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.gfx3 .seg:has(> button:nth-child(5)) small { display: none; }
+/* văn kể chuyện (nghiêng): Phudu chỉ có chữ hoa → dùng Be Vietnam Pro nghiêng cho đoạn văn dài, Phudu giữ cho tiêu đề/số */
+.mstory, .mprologue p, .mb-foe q, .mres-story p, .advmap .amd, .advdlg .dt, .advmap .amr b small { font-family: "Be Vietnam Pro", system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
+.mch-t, .mo-box h2, .gd-hd h2 { font-family: var(--disp); font-weight: 900; letter-spacing: .02em; }
+/* phòng tập / hướng dẫn / một chọi đội / sinh tồn: chỉ bảng của người chơi, hẹp như bản canvas (chừa chỗ thanh phòng tập, danh sách địch) */
+.h3[data-kind="lab"] .h3s, .h3[data-kind="tut"] .h3s, .h3[data-kind="squad"] .h3s, .h3[data-kind="surv"] .h3s { width: min(38%, 380px); }
+@container vp (max-height: 520px) { .h3[data-kind="lab"] .h3s, .h3[data-kind="tut"] .h3s { width: 27%; } .h3[data-kind="squad"] .h3s, .h3[data-kind="surv"] .h3s { width: 40%; } }
+.h3t.sk::before { padding: 2px; opacity: .9; }
