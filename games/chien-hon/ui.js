@@ -174,7 +174,16 @@ function sStats(s) { const P = s.p; const parts = []; if (P.dmg) parts.push(T('S
 // ---------- khung màn hình ----------
 // khung chờ (index.html .boot) chỉ để che lúc tải: menu thật hiện lần đầu thì gỡ hẳn (trước đây CSS chỉ ẩn khi .ui hiện / .app.fight → trận trên máy tính bị che)
 let bootEl = document.querySelector('.boot');
-function show(html, cls) { stopPreview(); if (bootEl) { bootEl.remove(); bootEl = null; } root.innerHTML = '<div class="scr ' + (cls || '') + '">' + deEmoji(html) + '</div>'; root.dataset.scr = String(cls || '').split(' ')[0]; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); return s; }
+function show(html, cls) { stopPreview(); if (bootEl) { bootEl.remove(); bootEl = null; } root.innerHTML = '<div class="scr ' + (cls || '') + '">' + deEmoji(html) + '</div>'; root.dataset.scr = String(cls || '').split(' ')[0]; root.hidden = false; root.scrollTop = 0; const s = root.firstChild; s.addEventListener('click', clickHandler); motion(s); return s; }
+// (w36) chuyển động số: vàng ở tiêu đề/trang chủ chạy từ số cũ tới số mới (mua/nhận thưởng thấy rõ), phần thưởng vàng ở màn kết quả đếm lên
+let goldShown = null; const fmtN = (n) => Math.round(n).toLocaleString();
+function tick(el, from, to, ms, delay = 0) { const tn = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && /\d/.test(n.nodeValue)); if (!tn || from === to) return; const pre = tn.nodeValue.match(/^[^\d]*/)[0];
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { tn.nodeValue = pre + fmtN(to); return; } tn.nodeValue = pre + fmtN(from); let t0 = 0; el.classList.add('tick');
+  const st = (now) => { if (!el.isConnected) return; if (!t0) t0 = now + delay; const u = Math.max(0, Math.min(1, (now - t0) / ms)), e = 1 - Math.pow(1 - u, 3); tn.nodeValue = pre + fmtN(from + (to - from) * e); if (u < 1) requestAnimationFrame(st); else el.classList.remove('tick'); }; requestAnimationFrame(st); }
+function motion(s) { try {
+  const g = S.gold | 0; if (goldShown != null && goldShown !== g) for (const el of s.querySelectorAll('.hd .gold, .gold.big')) tick(el, goldShown, g, Math.min(1100, 380 + Math.abs(g - goldShown) * 0.6)); goldShown = g;
+  for (const el of s.querySelectorAll('.reward.gold b')) { const v = +String(el.textContent).replace(/[^\d]/g, ''); if (v > 0) tick(el, 0, v, 900, 380); }
+} catch (e) { /* trang trí – không bao giờ chặn màn hình */ } }
 const handlers = {};
 function clickHandler(e) { const a = e.target.closest('[data-a]'); if (!a) return; const h = handlers[a.dataset.a]; if (h) { sfx('ui'); h(a.dataset.v, a, e); } }
 function hdr(title, back) { const i = title.indexOf(' · '), h = i > 0 ? title.slice(0, i) + '<small>' + title.slice(i + 3) + '</small>' : title;

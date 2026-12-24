@@ -95,7 +95,7 @@ export function campMap(ci, nm) {
   bind(el, { chap: (v) => campMap(+v), brief: (v) => brief(ci, +v), mode: (v) => campMap(ci, +v), chest: (v) => { const r = chestClaim(ci, +v); if (r) { sfx('buy'); const it = gearDrop({ t: ci, luck: 0.25 * +v, min: +v === 2 ? 2 : 1, set: GSETS[ci % GSETS.length].id });
     Hub.toast && Hub.toast(T('Rương: ', 'Chest: ') + '+' + r.gold + ' ' + T('vàng', 'gold') + (r.train ? ' · ' + T('Bí kíp +1', 'Manual +1') : '') + ' · ' + T('trang bị ', 'gear: ') + L(RARS[it.r]), 3200); } campMap(ci); }, chal: () => chalScreen() });
   // cuộn khung menu (không dùng scrollIntoView: trong iframe nó cuộn cả trang cổng game) · toạ độ theo khung game (có thể đang xoay 90°)
-  const cur = el.querySelector('.mnode.cur'), O = window.ChOrient; if (cur && (O ? O.h : innerHeight) < 600) setTimeout(() => { const sc = cur.closest('.ui'); if (!sc || !cur.isConnected) return; const R = O ? O.rect : (e) => e.getBoundingClientRect(), a = R(cur), b = R(sc); sc.scrollTop += (a.top + a.height / 2) - (b.top + b.height / 2); }, 50);
+  const cur = el.querySelector('.mnode.cur'), O = window.ChOrient; if (cur && (O ? O.h : innerHeight) < 600) setTimeout(() => { const sc = cur.closest('.ui'); if (!sc || !cur.isConnected) return; const R = O ? O.rect : (e) => e.getBoundingClientRect(), a = R(cur), b = R(sc); let d = (a.top + a.height / 2) - (b.top + b.height / 2); const ch = cur.closest('.mchap'), hd = sc.querySelector('.hd'); if (ch) { const c = R(ch), hh = hd ? R(hd).height : 60; d = Math.min(d, c.top - b.top - hh - 6); } sc.scrollTop += Math.max(0, d); }, 50); // (w36) không cuộn tên chương vào dưới tiêu đề dính
 }
 
 // Thường / Ác Mộng (mở khi phá xong chương)
