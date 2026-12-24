@@ -398,7 +398,8 @@ export class UI {
         ${rng('fov', T('Góc nhìn (FOV)', 'Field of view'), 60, 100, 1)}
         <label>${T('Góc máy mặc định', 'Default camera')}</label>${this.seg('cam', [[0, T('Thứ nhất', 'First person')], [1, T('Thứ ba', 'Third person')]], s.cam)}
         ${tg('bob', T('Lắc góc nhìn khi đi', 'View bobbing'))}
-        ${tg('shake', T('Rung màn hình', 'Screen shake'))}`;
+        ${tg('shake', T('Rung màn hình', 'Screen shake'))}
+        ${tg('dmgNum', T('Số sát thương khi đánh trúng', 'Damage numbers on hit'))}`;
     else if (tab === 'snd') body = `${vol('sfx', T('Hiệu ứng âm thanh', 'Sound effects'))}${vol('music', T('Nhạc nền', 'Music'))}<p class="note">${T('Âm lượng dùng chung cho mọi game trên trang.', 'Volume is shared by every game on the site.')}</p><button class="sb2 keysbtn" data-a="test">🔔 ${T('Nghe thử', 'Test sound')}</button>`;
     else body = `<label>${T('Cỡ giao diện (nút, chữ, thanh vật phẩm)', 'UI size (buttons, text, hotbar)')}</label>${this.seg('ui', [[0, T('Nhỏ', 'Small')], [1, T('Vừa', 'Normal')], [2, T('Lớn', 'Large')]], s.ui == null ? 1 : s.ui)}
         ${Hub.isTouch ? `<label class="rg ctlk">${T('Cỡ nút cảm ứng (chung mọi game)', 'Touch button size (all games)')}<input type="range" min="80" max="140" step="5" value="${Math.round(ctlK() * 100)}" data-g="ctlK"><output>${Math.round(ctlK() * 100)}%</output></label>` : ''}

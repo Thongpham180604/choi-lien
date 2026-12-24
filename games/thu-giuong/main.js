@@ -333,13 +333,13 @@ class App {
         if (kind !== 'void') {
           // điểm trúng: phía người đánh, ngang ngực
           let hx = q.x, hz = q.z; if (src && src !== q) { const dx = src.x - q.x, dz = src.z - q.z, d = Math.hypot(dx, dz) || 1; hx += dx / d * 0.32; hz += dz / d * 0.32; }
-          S().burst(hx, q.y + 1.15, hz, blocked ? [0.8, 0.85, 0.9] : [0.82, 0.07, 0.09], crit ? 9 : 5, 2.6, 0.08, 1, 0.45);
-          S().sparks(hx, q.y + 1.2, hz, blocked ? [0.85, 0.92, 1] : [1, 0.97, 0.85], blocked ? 10 : 5, blocked ? 4.5 : 3.2, 0.2, 0.045, 2);
-          if (crit) { S().sparks(hx, q.y + 1.4, hz, [1, 0.85, 0.3], 12, 4.5, 0.5, 0.065, 3); app.fx2.push({ k: 'crit', x: hx, y: q.y + 1.5, z: hz, t0: app.r.time }); }
+          S().burst(hx, q.y + 1.15, hz, blocked ? [0.8, 0.85, 0.9] : [0.82, 0.07, 0.09], crit ? 14 : 8, 3.2, 0.1, 1, 0.5); // [w32feel] to + nhiều hơn
+          S().sparks(hx, q.y + 1.2, hz, blocked ? [0.85, 0.92, 1] : [1, 0.97, 0.85], blocked ? 12 : 9, blocked ? 4.8 : 4, 0.24, 0.06, 2);
+          if (crit) { S().sparks(hx, q.y + 1.4, hz, [1, 0.85, 0.3], 22, 5.5, 0.55, 0.08, 3); app.fx2.push({ k: 'crit', x: hx, y: q.y + 1.5, z: hz, t0: app.r.time }); }
           else if (src && src.human >= 0 && !blocked) app.fx2.push({ k: 'hit', x: hx, y: q.y + 1.2, z: hz, t0: app.r.time, owner: src.human });
         }
         const h = hudOf(q); if (h) { h.hurt(a); const c = app.cams[q.human]; if (c && app.prof.set.shake) c.shake = Math.min(1, c.shake + 0.25 + a * 0.04); if (src) { const ang = Math.atan2(-(src.x - q.x), -(src.z - q.z)); c.hurtDir = ang; c.hurtT = 0.8; c.hroll = (angDiff(q.yaw, ang) > 0 ? 1 : -1) * Math.min(0.09, 0.035 + a * 0.008); } else c.hroll = (Math.random() < 0.5 ? -1 : 1) * 0.04; Hub.vibrate(a > 4 ? 30 : 12); }
-        const hs = hudOf(src); if (hs && src !== q) { hs.hit(crit); app.dmgNums.push({ x: q.x + (Math.random() - 0.5) * 0.5, y: q.y + 2.0, z: q.z + (Math.random() - 0.5) * 0.5, t: 0, vx: (Math.random() - 0.5) * 40, txt: (crit ? '✦' : '') + (Math.round(a * 10) / 10).toString(), col: crit ? '#ffd24a' : a >= 6 ? '#ff9a3c' : '#fff', big: crit || a >= 6, owner: src.human }); }
+        const hs = hudOf(src); if (hs && src !== q) { hs.hit(crit); src.hitConfN = (src.hitConfN || 0) + 1; src.hitConfC = !!crit; /* [w32feel] tay góc nhìn thứ nhất khựng + giật khi trúng */ { const ca = app.cams[src.human]; if (ca && app.prof.set.shake && !blocked) ca.kickT = Math.min(1.3, (ca.kickT || 0) + (crit ? 1 : 0.6)); } /* [w32feel] giật máy ảnh nhẹ khi đánh trúng */ if (app.prof.set.dmgNum !== false) app.dmgNums.push({ x: q.x + (Math.random() - 0.5) * 0.5, y: q.y + 2.0, z: q.z + (Math.random() - 0.5) * 0.5, t: 0, vx: (Math.random() - 0.5) * 40, txt: (crit ? '✦' : '') + (Math.round(a * 10) / 10).toString(), col: crit ? '#ffd24a' : a >= 6 ? '#ff9a3c' : '#fff', big: crit || a >= 6, owner: src.human }); }
       },
       botPing: (q, kind, ent) => app.pings.bot(q, kind, ent),
       hitmark: (p) => { const h = hudOf(p); if (h) { h.hit(false); Audio.play('hitmark'); } },
@@ -676,13 +676,14 @@ class App {
     // nhún khi tiếp đất: mục tiêu tắt dần, độ nhún bám theo mục tiêu (mềm, không giật)
     c.dipT = (c.dipT || 0) * Math.exp(-dt * 9); c.dip = (c.dip || 0) + ((c.dipT || 0) - (c.dip || 0)) * (1 - Math.exp(-dt * 28));
     c.hroll = (c.hroll || 0) * Math.exp(-dt * 7);
+    c.kickT = (c.kickT || 0) * Math.exp(-dt * 13); c.kick = (c.kick || 0) + (c.kickT - (c.kick || 0)) * (1 - Math.exp(-dt * 45)); // [w32feel] giật khi trúng: lên nhanh, tắt mềm
     // bước lên bậc: máy ảnh trượt lên mềm thay vì nhảy cóc
     if (p.stepUp) { c.stepOff = (c.stepOff || 0) - p.stepUp; p.stepUp = 0; } c.stepOff = (c.stepOff || 0) * Math.exp(-dt * 14); if (c.stepOff > -0.002) c.stepOff = 0;
     let ex = ix, ey = iy + c.eyeH - c.dip + c.stepOff, ez = iz;
     const sp = Math.hypot(p.vx, p.vz); if (p.onGround && sp > 0.5) c.bob += dt * sp * 1.9; else c.bob += (Math.round(c.bob / Math.PI) * Math.PI - c.bob) * Math.min(1, dt * 6);
     const fovT = (p.sprint && sp > 3 ? 1.1 : 1) * (1 - (p.draw || 0) * 0.16) * (p.eff.speed || p.eff.boost ? 1.05 : 1) * (p.zoom ? 0.42 : 1); // [arsenal] ống ngắm c.fovK += (fovT - c.fovK) * (1 - Math.exp(-dt * 7));
     let fov = c.fov * c.fovK * Math.PI / 180;
-    const yaw = p.yaw + syaw, pitch = p.pitch + spit;
+    const yaw = p.yaw + syaw, pitch = p.pitch + spit + (c.kick || 0) * 0.011; fov *= 1 - (c.kick || 0) * 0.012;
     if (c.mode === 0) { if (this.prof.set.bob) { ey += Math.abs(Math.sin(c.bob)) * 0.06 * Math.min(1, sp / 4); } return { x: ex, y: ey, z: ez, yaw, pitch, fov, fp: true, bob: c.bob, roll: (this.prof.set.bob ? Math.sin(c.bob) * 0.006 * Math.min(1, sp / 4) : 0) + (this.prof.set.shake ? c.hroll : 0) }; }
     // góc nhìn thứ ba (sau lưng / trước mặt), tránh xuyên tường
     const front = c.mode === 2; const d = lookDir(yaw, pitch); const dist = 3.8; const dir = front ? 1 : -1;
@@ -811,9 +812,9 @@ class App {
       const it = g.heldItem(v.p); const o = g.eye(v.p), dl = g.look(v.p); const h = g.world.ray(o[0], o[1], o[2], dl[0], dl[1], dl[2], 4.6 + (v.p.assist ? 0.5 : 0));
       if (h && h.b !== B.BED) { // [tggfx] viền mảnh cố định ~2 px: chọn bản dày theo khoảng cách + độ phân giải khung nhìn
         const OL = this.olMesh || (this.olMesh = [0.004, 0.006, 0.009, 0.013, 0.019, 0.027, 0.04].map((w) => ({ w, m: r.mesh(buildOutline(w)) })));
-        const dd = Math.max(0.35, Math.hypot(h.x + 0.5 - cam.x, h.y + 0.5 - cam.y, h.z + 0.5 - cam.z) - 0.5), fv = typeof cam.fov === 'number' && cam.fov > 3 ? cam.fov * Math.PI / 180 : cam.fov, want = 2.2 * 2 * dd * Math.tan(fv / 2) / Math.max(200, v.rect.h);
+        const dd = Math.max(0.35, Math.hypot(h.x + 0.5 - cam.x, h.y + 0.5 - cam.y, h.z + 0.5 - cam.z) - 0.5), fv = typeof cam.fov === 'number' && cam.fov > 3 ? cam.fov * Math.PI / 180 : cam.fov, want = (this.input.touchOn ? 3.2 : 2.7) * 2 * dd * Math.tan(fv / 2) / Math.max(200, v.rect.h); // [w32feel] viền dày, rõ hơn
         let om = OL[0]; for (const o of OL) if (Math.abs(Math.log(o.w / want)) < Math.abs(Math.log(om.w / want))) om = o;
-        r.model(this.olSt || (this.olSt = { tint: [0, 0, 0, 0], alpha: 0.72 })); gl.enable(gl.BLEND); trs(M, h.x, h.y, h.z, 0, 0, 0, 1, (BLOCKS[h.b].low || 1), 1); r.draw(om.m, M, r.atlas); gl.disable(gl.BLEND); }
+        r.model(this.olSt || (this.olSt = { tint: [0, 0, 0, 0], alpha: 0.86 })); gl.enable(gl.BLEND); trs(M, h.x, h.y, h.z, 0, 0, 0, 1, (BLOCKS[h.b].low || 1), 1); r.draw(om.m, M, r.atlas); gl.disable(gl.BLEND); }
       else if ((it.kind === 'block') && v.p.assist) { const a = g.placeCell(v.p); if (a && a.assisted) { /* [tgplay] xem trước = đúng ô sẽ đặt */ gl.enable(gl.BLEND); gl.depthMask(false); r.model({ alpha: 0.35, tint: [1, 1, 1, 0.3] }); trs(M, a.x + 0.5, a.y + 0.5, a.z + 0.5, 0, 0, 0, 1, 1, 1); const b = it.block === 'team' ? woolOf(v.p.team) : it.block; r.draw(S.block(b), M, r.atlas); gl.depthMask(true); gl.disable(gl.BLEND); } }
     }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
@@ -830,7 +831,7 @@ class App {
   nameTag(c, p, x, y, d, ally, u = 1) {
     // phần chữ + nền được vẽ sẵn vào canvas nhỏ (đổi khi tên/cỡ/đội đổi) → mỗi khung chỉ 1 drawImage
     // [ui] cỡ chữ theo --u của khung nhìn (to hơn, dễ đọc trên máy lớn/điện thoại)
-    const fs = Math.round((15.5 - Math.min(4.5, d / 7)) * u), k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
+    const fs = Math.round((17 - Math.min(4.5, d / 7)) * u), /* [w32feel] */ k = this.d2 || 1, key = p.name + '|' + p.team + '|' + fs + '|' + k;
     let tg = p._tag; if (!tg || tg.key !== key) {
       const cv = (tg && tg.cv) || document.createElement('canvas'); const g = (tg && tg.g) || cv.getContext('2d'); const font = '700 ' + fs + 'px system-ui,sans-serif'; g.font = font;
       const tw = Math.ceil(g.measureText(p.name).width + fs * 1.7), h = Math.round(fs * 1.5); cv.width = Math.ceil(tw * k); cv.height = Math.ceil(h * k); g.setTransform(k, 0, 0, k, 0, 0);
@@ -840,7 +841,7 @@ class App {
     }
     const h = tg.h, y0 = y - h / 2; c.drawImage(tg.cv, x - tg.w / 2, y0, tg.w, h);
     if (!ally || p.hp < p.maxHp) {
-      const bw = Math.round(50 * u), bh = Math.max(4, Math.round(6 * u)), bx = x - bw / 2, by = y0 + h + 3 * u; const f = Math.max(0, p.hp) / p.maxHp;
+      const bw = Math.round(58 * u), bh = Math.max(5, Math.round(7 * u)), /* [w32feel] */ bx = x - bw / 2, by = y0 + h + 3 * u; const f = Math.max(0, p.hp) / p.maxHp;
       p._hpS = p._hpS == null || p._hpS < f ? f : p._hpS + (f - p._hpS) * 0.06;
       c.fillStyle = 'rgba(0,0,0,.65)'; c.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
       if (p._hpS > f) { c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(bx, by, bw * p._hpS, bh); }
@@ -869,9 +870,9 @@ class App {
     const t = this.r.time, lo = this.scene.lo;
     for (const d of this.dmgNums) {
       if (v.i != null && d.owner !== v.i) continue; const k = d.t; const s = this.project(d.x, d.y + (1 - Math.pow(1 - Math.min(1, k / 0.9), 2)) * 0.9, d.z, R); if (!s) continue;
-      const pop = k < 0.12 ? 1.6 - (k / 0.12) * 0.6 : 1; const fs = Math.round((d.big ? 24 : 18) * pop * (this.tagU || 1)); // [ui]
+      const pop = k < 0.12 ? 1.8 - (k / 0.12) * 0.8 : 1; const fs = Math.round((d.big ? 31 : 23) * pop * (this.tagU || 1)); // [w32feel] to hơn // [ui]
       c.globalAlpha = Math.max(0, Math.min(1, (0.9 - k) / 0.3)); c.font = FONTS['d' + fs] || (FONTS['d' + fs] = '900 ' + fs + 'px system-ui,sans-serif');
-      const x = s[0] + (d.vx || 0) * k; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 4; c.strokeText(d.txt, x, s[1]); c.fillStyle = d.col; c.fillText(d.txt, x, s[1]);
+      const x = s[0] + (d.vx || 0) * k; c.strokeStyle = 'rgba(0,0,0,.85)'; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeText(d.txt, x, s[1]); c.fillStyle = d.col; c.fillText(d.txt, x, s[1]);
     }
     c.globalAlpha = 1;
     const L = this.fx2; if (!L || !L.length) return; let n = 0;
@@ -884,10 +885,10 @@ class App {
         c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(s[0] - rad, s[1] - rad, rad * 2, rad * 2); c.globalCompositeOperation = 'source-over';
         const dd = Math.hypot(e.x - cam.x, e.y - cam.y, e.z - cam.z); if (dd < 10 && !this.scene.lo) { c.fillStyle = 'rgba(' + e.col + ',' + (0.22 * (1 - f) * (1 - dd / 14)) + ')'; c.fillRect(R.x, R.y, R.w, R.h); }
       } else if (e.k === 'crit') {
-        c.save(); c.translate(s[0], s[1]); c.rotate(a * 3); c.strokeStyle = 'rgba(255,214,80,' + (1 - f) + ')'; c.lineWidth = 2.5; const r0 = (6 + f * 18) * px, r1 = r0 + 10 * px * (1 - f);
+        c.save(); c.translate(s[0], s[1]); c.rotate(a * 3); c.strokeStyle = 'rgba(255,214,80,' + (1 - f) + ')'; c.lineWidth = 3.5; const r0 = (8 + f * 24) * px, r1 = r0 + 14 * px * (1 - f);
         c.beginPath(); for (let i = 0; i < 8; i++) { const an = i * 0.785; c.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); c.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); } c.stroke(); c.restore();
       } else if (e.k === 'hit') {
-        const r1 = (5 + f * 10) * px; c.strokeStyle = 'rgba(255,255,255,' + (1 - f) * 0.9 + ')'; c.lineWidth = 2; c.beginPath(); c.moveTo(s[0] - r1, s[1] - r1 * 0.6); c.lineTo(s[0] + r1, s[1] + r1 * 0.6); c.stroke();
+        const r1 = (8 + f * 14) * px; c.strokeStyle = 'rgba(255,255,255,' + (1 - f) * 0.95 + ')'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(s[0] - r1, s[1] - r1 * 0.6); c.lineTo(s[0] + r1, s[1] + r1 * 0.6); c.stroke();
       } else if (e.k === 'ring') {
         const rr = (10 + f * 46) * px; c.strokeStyle = e.col; c.globalAlpha = 1 - f; c.lineWidth = 3; c.beginPath(); c.ellipse(s[0], s[1], rr, rr * 0.32, 0, 0, 6.283); c.stroke(); c.globalAlpha = 1;
       } else if (e.k === 'hearts') {
