@@ -60,7 +60,7 @@ export class Battle {
     if (this.later.length) { for (const l of this.later) { l.t -= dt; if (l.t <= 0 && !l.done) { l.done = true; l.fn(); } } this.later = this.later.filter((l) => !l.done); }
     this.hazards(dt);
     for (const w of this.walls) w.t -= dt; if (this.walls.length) this.walls = this.walls.filter((w) => { if (w.t > 0 && w.hp > 0) return true; this.emit({ k: 'crumble', x: w.x, c: w.c }); return false; });
-    for (let i = 0; i < this.f.length; i++) { const f = this.f[i]; if (f.ctrl === 'ai' && !f.dead) (f.beast ? beastThink : aiThink)(this, f, dt); this.cur = f; stepFighter(this, f, dt); xFighter(this, f, dt); this.cur = null; }
+    for (let i = 0; i < this.f.length; i++) { const f = this.f[i]; if (f.ctrl === 'ai' && !f.dead) (f.beast ? beastThink : aiThink)(this, f, dt); if (this.pre) this.pre(f, dt); /* bản 3D: cổng thể lực */ this.cur = f; stepFighter(this, f, dt); xFighter(this, f, dt); this.cur = null; }
     for (const p of this.p) stepProj(this, p, dt); this.p = this.p.filter((p) => !p.dead);
     pushApart(this); // sau đạn/chiêu: trúng đòn đổi trạng thái (vd. đang lăn → choáng) cũng được tách thân ngay
     for (const f of this.f) if (f.clone && !f.dead && (f.life -= dt) <= 0) { f.dead = true; f.vanish = true; this.emit({ k: 'poof', x: f.x, y: f.y - 70, c: f.col }); }
@@ -198,6 +198,7 @@ function stepFighter(b, f, dt) {
   if (canAct(f) && !(fx.root > 0 && f.st !== 'atk')) {
     // máy tự quay về đối thủ; người chơi tự chọn hướng bằng phím di chuyển
     if (f.ctrl === 'ai') { if (tgt && free(f)) aiFace(b, f, tgt, dt); }
+    else if (f.keepFace) { if (free(f) || f.st === 'block') faceT(); } // bản 3D: luôn nhìn đối thủ, bấm lùi là lùi bước chứ không quay lưng
     // đang giữ đỡ mà địch gần ngay trước mặt: phím hướng chỉ để nhích lên / lùi trong thế thủ, không quay lưng lại đòn đánh
     else if (f.st === 'block' && tgt && f.foeD < 450 && Math.abs(tgt.y - f.y) < 160 && sgn((f.lt || tgt).x - f.x) === f.face && !(f.mouseAim && f.mouseX != null)) { /* địch trước mặt: giữ hướng (địch nhảy qua đầu ra sau lưng thì vẫn phải bấm quay lại) */ }
     else if (Math.abs(inp.mx) > 0.2 && (free(f) || f.st === 'block' || canAct(f)) && !(f.mouseAim && f.mouseX != null)) f.face = sgn(inp.mx); // người chơi quay mặt bất cứ lúc nào có thể hành động (cả lúc đỡ, lúc thu đòn)
@@ -496,9 +497,10 @@ function rangeMul(f, m, o, hb) {
 function meleeCheck(b, f, m, dt) {
   const hb = hitbox(f, m), again = m.multi && m.tick <= 0;
   if (again) { m.hitIds.clear(); m.tick = (m.a1 - m.a0) / m.multi; }
-  if (bladeMv(f, m) && !m.hitIds.size) for (const o of b.f) { if (o.team === f.team || o.dead || o.st !== 'atk' || !bladeMv(o, o.mv) || o.mv.hitIds.has(f.id) || o.t < o.mv.a0 * 0.62 || o.t > o.mv.a1 || o.face !== -f.face || sgn(o.x - f.x) !== f.face || Math.abs(o.y - f.y) > 60) continue;
+  if (bladeMv(f, m) && !m.hitIds.size) for (const o of b.f) { if (o.team === f.team || o.dead || o.st !== 'atk' || !bladeMv(o, o.mv) || o.mv.hitIds.has(f.id) || o.t < o.mv.a0 * 0.62 || o.t > o.mv.a1 || o.face !== -f.face || sgn(o.x - f.x) !== f.face || Math.abs(o.y - f.y) > 60 || (b.zGate && !b.zGate(f, o, m))) continue;
     const ho = hitbox(o, o.mv); if (over(hb, ho)) { clash(b, f, m, o, hb, ho); if (f.st !== 'atk') return; break; } }
   for (const o of b.f) { if (o.team === f.team || o.dead || m.hitIds.has(o.id)) continue; if (!over(hb, hurtbox(o))) continue;
+    if (b.zGate && !b.zGate(f, o, m)) continue; // bản 3D (chien-hon-3d): chiều sâu – đối thủ đã lách khỏi đường đòn
     // đòn cao lướt qua đầu kẻ đang ngồi / đang ra đòn thấp (vẫn có thể trúng nếu họ đứng dậy trong khung đánh)
     if (m.lvl === 'high' && isLow(o)) { if (!m.ducked) { m.ducked = 1; b.emit({ k: 'duck', f: o.id, x: o.x, y: o.y - o.hh * o.sc * 0.7 }); } continue; }
     m.hitIds.add(o.id); const heavy = m.id === 'smash' || m.id === 'uppercut' || m.id === 'dive' || m.id === 'slam' || !!m.big;
@@ -631,7 +633,7 @@ function stepProj(b, p, dt) {
     if (p.len !== undefined) { const x0 = p.face > 0 ? p.x : p.x - p.len, x1 = p.face > 0 ? p.x + p.len : p.x; touch = over({ x0, x1, y0: p.y - p.w / 2, y1: p.y + p.w / 2 }, hb); }
     else if (p.w) touch = over({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - p.h / 2, y1: p.y + p.h / 2 }, hb);
     else touch = p.x + p.r > hb.x0 && p.x - p.r < hb.x1 && p.y + p.r > hb.y0 && p.y - p.r < hb.y1;
-    if (!touch) continue;
+    if (!touch || (b.zProj && !b.zProj(p, e))) continue;
     if (p.k === 'beam' || p.k === 'omega') { if (p.tick > 0) continue; hit(b, o, e, { sk: p.sk, dmg: p.dmg, kb: [p.face * 120, -30], stun: 0.25, from: o.x, c: p.c, guardDmg: 0.7, proj: true }); continue; }
     if (p.multi || p.k === 'gatling') { const hA = p.hitAt || (p.hitAt = {}); if (hA[e.id] > b.t) continue; hA[e.id] = b.t + p.every;
       if (p.k === 'gatling') { hit(b, o, e, { sk: p.sk, dmg: p.dmg, kb: [p.face * 50, -20], stun: 0.2, from: o.x, c: p.c, proj: true }); continue; }
@@ -660,7 +662,7 @@ function cornered(b, d, dir) { return dir !== 0 && sgn(d.x) === dir && Math.abs(
 // (nổ lớn 0,12 s), đạn thường của súng khựng ngắn (≤ 1,5 khung); đòn cận chiến giữ nguyên cảm giác nặng tay.
 export function rangedHs(b, o, hs) { if (o.melee) return hs; const big = !!(o.big || o.boom), last = b.rhsT != null ? b.rhsT : -9;
   if (b.t - last < (big ? 0.12 : 0.22)) return 0; b.rhsT = b.t; return o.won && !big ? Math.min(hs, 1.5 / 60) : hs; }
-export function hit(b, a, d, o) { if (b.ghost) return true; const c = b.cur; b.cur = null; const r = hit0(b, a, d, o); b.cur = c; return r; }
+export function hit(b, a, d, o) { if (b.ghost) return true; if (b.zHit && !b.zHit(a, d, o)) return false; const c = b.cur; b.cur = null; const r = hit0(b, a, d, o); b.cur = c; return r; }
 function hit0(b, a, d, o) {
   if (d.inv > 0 && !d.dead && d.st === 'dodge' && d.ctrl !== 'ai' && a && a.team !== d.team && d.t < 0.2 && b.t - (d._pd || -9) > 1.2) { // né hoàn hảo: chậm thời gian, tăng sát thương đòn kế
     d._pd = b.t; d.pdodges++; b.slow = Math.max(b.slow, 0.4); d.fx.focus = 2.5; d.en = Math.min(100, d.en + 15); d.rage = Math.min(100, d.rage + 12); d.dodgeCd = 0;

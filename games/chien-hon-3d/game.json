@@ -1,0 +1,19 @@
+{
+  "name": "Chiến Hồn 3D: Đền Hoàng Hôn",
+  "name_en": "Battle Soul 3D: Sunset Temple",
+  "desc": "Bản 3D thử nghiệm của Chiến Hồn: đấu đơn kiếm, thương, búa trên sàn tròn, né ngang, thanh thể lực.",
+  "desc_en": "Experimental 3D version of Battle Soul: 1v1 duels with sword, spear and hammer, sidesteps and stamina.",
+  "cat": "action",
+  "tags": ["doi khang", "3d", "vo thuat"],
+  "duration": "3–10",
+  "touch": true,
+  "keyboard": true,
+  "gamepad": true,
+  "players": [1],
+  "orientation": "landscape",
+  "accent": "#d9482b",
+  "hidden": true,
+  "order": 999,
+  "added": "2026-12-24",
+  "help": "Hạ gục đối thủ trong hai hiệp. Đánh, né, đỡ đều tốn thể lực; cạn thể lực là hụt hơi, không ra đòn được. Đỡ đúng lúc để gạt đòn, lách ngang để tránh đòn thẳng."
+}
