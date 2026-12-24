@@ -41,7 +41,12 @@ export function atlas() {
 const QUAD = () => { const g = new T.InstancedBufferGeometry(); g.index = new T.BufferAttribute(new Uint16Array([0, 1, 2, 2, 1, 3]), 1); g.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3)); return g; };
 const inst = (g, name, n, k) => { const a = new T.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(name, a); return a; };
 const UVC = 'vec2 cellUv(float cell, vec2 p){ return (vec2(mod(cell,4.), 3.-floor(cell/4.)) + p*.48+.5)/4.; }';
-const blendOf = (add) => (add ? T.AdditiveBlending : T.NormalBlending);
+// (w36) "cộng sáng mềm" thay cho AdditiveBlending: màu đã nhân alpha (premultiplied) + hệ số che SOFT → chồng nhiều lớp hội tụ về
+// màu/SOFT (giữ sắc độ) thay vì bết trắng; màu mỗi mảnh giới hạn theo kênh lớn nhất (không xén từng kênh → không lệch màu).
+export const SOFT = 0.8, CAP = 1.7;
+const blendOf = (add) => (add ? T.CustomBlending : T.NormalBlending);
+const BL = (m, add) => { m.blending = blendOf(add); m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; m.blendSrcAlpha = T.OneFactor; m.blendDstAlpha = T.OneMinusSrcAlphaFactor; if (m.uniforms) { if (!m.uniforms.uAdd) m.uniforms.uAdd = { value: 0 }; m.uniforms.uAdd.value = add ? SOFT : 0; } m.needsUpdate = true; return m; };
+const FXO = `uniform float uAdd; vec4 fxo(vec3 c, float a){ if (uAdd > 0.) { vec3 o = max(c, 0.)*a; float m = max(max(o.r, o.g), o.b); o = max(vec3(0.), m - (m - o)*(1. + .9*smoothstep(.25, 1.2, m))); o *= min(1., ${CAP.toFixed(2)}/max(m, 1e-4)); return vec4(o, clamp(a, 0., 1.)*uAdd); } return vec4(c, clamp(a, 0., 1.)); }`;
 
 // ---------- hạt GPU ----------
 const PART_V = `uniform float uT; attribute vec4 iA, iB, iC, iD, iE; varying vec2 vU; varying vec4 vC; ${UVC}
@@ -52,13 +57,13 @@ void main(){ float age = uT - iA.w, u = age / iB.w; if (u < 0. || u >= 1.) { gl_
  if (iE.y > 0.) { vec3 vv = mat3(viewMatrix)*v; float l = length(vv.xy)+1e-4; vec2 d = vv.xy/l; q = d*q.x*s*(1.+l*iE.y) + vec2(-d.y, d.x)*q.y*s; }
  else { float a = iE.z*age + iA.x*13.7 + iA.z*7.1; float c = cos(a), sn = sin(a); q = mat2(c, sn, -sn, c)*q*s; }
  m.xy += q; vU = cellUv(iE.x, position.xy); float fa = (u < .1 ? .55 + 4.5*u : 1.)*(1.-u*u); vC = vec4(iC.rgb, iC.a*fa); gl_Position = projectionMatrix*m; }`;
-const TEX_F = 'uniform sampler2D uTex; varying vec2 vU; varying vec4 vC; void main(){ float a = texture2D(uTex, vU).a*vC.a; if (a < .004) discard; gl_FragColor = vec4(vC.rgb, a); }';
+const TEX_F = 'uniform sampler2D uTex; varying vec2 vU; varying vec4 vC; ' + FXO + ' void main(){ float a = texture2D(uTex, vU).a*vC.a; if (a < .004) discard; gl_FragColor = fxo(vC.rgb, a); }';
 export class Parts {
   constructor(parent, max, add) {
     this.max = max; this.w = 0; this.lo = 1e9; this.hi = -1; this.t = 0; const g = this.g = QUAD();
     this.A = inst(g, 'iA', max, 4); this.B = inst(g, 'iB', max, 4); this.C = inst(g, 'iC', max, 4); this.D = inst(g, 'iD', max, 4); this.E = inst(g, 'iE', max, 4); g.instanceCount = max;
     for (let i = 0; i < max; i++) this.B.array[i * 4 + 3] = 1, this.A.array[i * 4 + 3] = -99; // khởi tạo: đã chết
-    this.m = new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uTex: { value: atlas() } }, vertexShader: PART_V, fragmentShader: TEX_F, transparent: true, depthWrite: false, blending: blendOf(add) });
+    this.m = BL(new T.ShaderMaterial({ uniforms: { uT: { value: 0 }, uTex: { value: atlas() } }, vertexShader: PART_V, fragmentShader: TEX_F, transparent: true, depthWrite: false }), add);
     this.mesh = new T.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = add ? 24 : 22; parent.add(this.mesh); this.live = 0; this.add = add; this.uhi = -1; this.mesh.onAfterRender = () => this.sent();
   }
   // x,y,z vị trí · v vận tốc · life · s0→s1 cỡ · màu rgb a · cell · drag · grav · stretch (0 = xoay) · spin · air (1 = không chạm đất)
@@ -76,7 +81,7 @@ export class Parts {
   }
   sent() { if (this.uhi < 0) return; if (this.hi <= this.uhi) { this.lo = 1e9; this.hi = -1; } else this.lo = this.uhi + 1; this.uhi = -1; }
   clear() { const A = this.A.array; for (let i = 0; i < this.max; i++) A[i * 4 + 3] = -99; this.lo = 0; this.hi = this.max - 1; this.live = 0; }
-  setLook(add) { this.add = add; this.m.blending = blendOf(add); this.m.needsUpdate = true; }
+  setLook(add) { this.add = add; BL(this.m, add); }
 }
 
 // ---------- ô sáng ghi mỗi khung ----------
@@ -87,7 +92,7 @@ void main(){ vec4 m = viewMatrix*vec4(iP.xyz, 1.); vec2 q = position.xy; float s
 export class Sprites {
   constructor(parent, max, add) {
     this.max = max; this.n = 0; const g = this.g = QUAD(); this.P = inst(g, 'iP', max, 4); this.C = inst(g, 'iC', max, 4); this.D = inst(g, 'iD', max, 4); g.instanceCount = 0;
-    this.m = new T.ShaderMaterial({ uniforms: { uTex: { value: atlas() } }, vertexShader: SPR_V, fragmentShader: TEX_F, transparent: true, depthWrite: false, blending: blendOf(add) });
+    this.m = BL(new T.ShaderMaterial({ uniforms: { uTex: { value: atlas() } }, vertexShader: SPR_V, fragmentShader: TEX_F, transparent: true, depthWrite: false }), add);
     this.mesh = new T.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = add ? 25 : 21; parent.add(this.mesh);
   }
   // rot: góc xoay trên màn hình; hoặc stretch > 0 với hướng (dx, dz) trên mặt ngang → kéo dài theo hướng đó
@@ -96,19 +101,19 @@ export class Sprites {
     P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = s; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = a; D[o] = cell; D[o + 1] = stretch; if (stretch > 0) { D[o + 2] = dx; D[o + 3] = dz; } else D[o + 2] = rot;
   }
   flush() { const n = this.n; this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of this.at || (this.at = [this.P, this.C, this.D])) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.n = 0; }
-  setLook(add) { this.m.blending = blendOf(add); this.m.needsUpdate = true; }
+  setLook(add) { BL(this.m, add); }
 }
 
 // ---------- đoạn sáng (tia sét, vệt đạn, xích) ----------
 const STR_V = `attribute vec4 iA, iB, iC, iD; varying vec2 vU; varying vec4 vC;
 void main(){ vec3 P = mix(iA.xyz, iB.xyz, position.x); vec3 d = iB.xyz - iA.xyz; vec3 vw = cameraPosition - P; vec3 s = cross(d, vw); float l = length(s); s = l > 1e-6 ? s/l : vec3(0., 1., 0.);
  float w = mix(iA.w, iB.w, position.x); P += s*position.y*w; vU = vec2(position.x, position.y); vC = iC; vC.a *= mix(1., iD.y, position.x); gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`;
-const STR_F = 'varying vec2 vU; varying vec4 vC; void main(){ float y = abs(vU.y), k = pow(1.-y, 1.6); float core = smoothstep(.55, .0, y); gl_FragColor = vec4(vC.rgb*(1.+core*1.4), vC.a*k); }';
+const STR_F = 'varying vec2 vU; varying vec4 vC; ' + FXO + ' void main(){ float y = abs(vU.y), k = pow(1.-y, 1.6); float core = smoothstep(.55, .0, y); gl_FragColor = fxo(vC.rgb*(1.+core*1.4), vC.a*k); }';
 export class Streaks {
   constructor(parent, max, add) {
     this.max = max; this.n = 0; const g = this.g = new T.InstancedBufferGeometry(); g.index = new T.BufferAttribute(new Uint16Array([0, 1, 2, 2, 1, 3]), 1); g.setAttribute('position', new T.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0]), 3));
     this.A = inst(g, 'iA', max, 4); this.B = inst(g, 'iB', max, 4); this.C = inst(g, 'iC', max, 4); this.D = inst(g, 'iD', max, 4); g.instanceCount = 0;
-    this.m = new T.ShaderMaterial({ vertexShader: STR_V, fragmentShader: STR_F, transparent: true, depthWrite: false, blending: blendOf(add) });
+    this.m = BL(new T.ShaderMaterial({ uniforms: {}, vertexShader: STR_V, fragmentShader: STR_F, transparent: true, depthWrite: false, side: T.DoubleSide }), add);
     this.mesh = new T.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 25; parent.add(this.mesh);
   }
   // a→b, độ rộng w0→w1, màu, tail = độ trong ở đầu b (0..1)
@@ -117,7 +122,7 @@ export class Streaks {
     A[o] = ax; A[o + 1] = ay; A[o + 2] = az; A[o + 3] = w0; B[o] = bx; B[o + 1] = by; B[o + 2] = bz; B[o + 3] = w1; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = a; D[o + 1] = tail;
   }
   flush() { const n = this.n; this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of this.at || (this.at = [this.A, this.B, this.C, this.D])) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.n = 0; }
-  setLook(add) { this.m.blending = blendOf(add); this.m.needsUpdate = true; }
+  setLook(add) { BL(this.m, add); }
 }
 
 // ---------- vệt mặt đất (thời gian GPU) ----------
@@ -128,7 +133,7 @@ void main(){ float age = uT - iB.x, u = age/iB.y; if (u < 0. || u >= 1.) { gl_Po
  float c = cos(iB.z), s = sin(iB.z); vec2 q = mat2(c, s, -s, c)*position.xy*r; vP = position.xy; vC = iC; vK = vec4(u, k, iD.x, r);
  gl_Position = projectionMatrix*viewMatrix*vec4(iA.x + q.x, iD.y, iA.y + q.y, 1.); }`;
 const NOISE = 'float h1(vec2 p){ return fract(sin(dot(p, vec2(12.98, 78.23)))*43758.5); } float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h1(i), h1(i+vec2(1, 0)), f.x), mix(h1(i+vec2(0, 1)), h1(i+vec2(1, 1)), f.x), f.y); }';
-const DEC_F = `varying vec2 vP; varying vec4 vC; varying vec4 vK; ${NOISE}
+const DEC_F = `varying vec2 vP; varying vec4 vC; varying vec4 vK; ${NOISE} ${FXO}
 void main(){ float u = vK.x, k = vK.y, sd = vK.z, r = length(vP), a = atan(vP.y, vP.x), o = 0.; vec3 col = vC.rgb;
  if (k < .5) { float w = .14*(1.-u) + .03; o = smoothstep(w, 0., abs(r - (.92 - w)))*(1.-u)*(.55 + .45*nz(vec2(a*5., sd*9.))); }
  else if (k < 1.5) { float s = nz(vec2(a*3.2 + sd*9., 1.)), cr = abs(fract(a*1.75 + sd + .22*nz(vec2(r*7., sd*5.))) - .5)*2.; o = smoothstep(.10*(1.1 - r), 0., cr)*step(r, .55 + .45*s) + smoothstep(.34, .1, r)*.45; o *= 1. - smoothstep(.65, 1., u); float hot = (1.-smoothstep(0., .25, u))*smoothstep(.5, 0., r); col = mix(col, vec3(2.6, 1.1, .35), hot); }
@@ -138,13 +143,13 @@ void main(){ float u = vK.x, k = vK.y, sd = vK.z, r = length(vP), a = atan(vP.y,
  else if (k < 5.5) { float d = nz(vP*6. + sd*13.), cr = abs(fract(a*2.2 + d*.6) - .5); o = (smoothstep(.9, .3, r + .25*(d - .5))*.55 + smoothstep(.05, 0., cr)*step(r, .8)*.6)*(1. - smoothstep(.7, 1., u)); }
  else if (k < 6.5) { o = smoothstep(1., 0., r)*(1. - u)*(1.-u); o *= o; }
  else { float d = nz(vec2(a*7., r*3. + sd*5.)); float w = .25*(1.-u) + .06; o = smoothstep(w, 0., abs(r - (.85 - w)))*d*(1. - u); }
- o *= vC.a; if (o < .004) discard; gl_FragColor = vec4(col, clamp(o, 0., 1.)); }`;
+ o *= vC.a; if (o < .004) discard; gl_FragColor = fxo(col, clamp(o, 0., 1.)); }`;
 export class Decals {
   constructor(parent, max, add) {
     this.max = max; this.w = 0; this.lo = 1e9; this.hi = -1; this.t = 0; this.live = 0; const g = this.g = QUAD();
     this.A = inst(g, 'iA', max, 4); this.B = inst(g, 'iB', max, 4); this.C = inst(g, 'iC', max, 4); this.D = inst(g, 'iD', max, 4); g.instanceCount = max;
     for (let i = 0; i < max; i++) { this.B.array[i * 4] = -99; this.B.array[i * 4 + 1] = 1; }
-    this.m = new T.ShaderMaterial({ uniforms: { uT: { value: 0 } }, vertexShader: DEC_V, fragmentShader: DEC_F, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, blending: blendOf(add) });
+    this.m = new T.ShaderMaterial({ uniforms: { uT: { value: 0 } }, vertexShader: DEC_V, fragmentShader: DEC_F, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }); BL(this.m, add);
     this.mesh = new T.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; parent.add(this.mesh); this.uhi = -1; this.mesh.onAfterRender = () => this.sent();
   }
   spawn(kind, x, z, r0, r1, life, r, g, b, a, rot, y = 0.015) {
@@ -156,7 +161,7 @@ export class Decals {
     for (const a of this.at || (this.at = [this.A, this.B, this.C, this.D])) { a.clearUpdateRanges(); if (n >= this.max) a.addUpdateRange(0, this.max * 4); else { const s = this.lo % this.max, e = this.hi % this.max; if (s <= e) a.addUpdateRange(s * 4, n * 4); else { a.addUpdateRange(s * 4, (this.max - s) * 4); a.addUpdateRange(0, (e + 1) * 4); } } a.needsUpdate = true; } this.uhi = this.hi; }
   sent() { if (this.uhi < 0) return; if (this.hi <= this.uhi) { this.lo = 1e9; this.hi = -1; } else this.lo = this.uhi + 1; this.uhi = -1; }
   clear() { for (let i = 0; i < this.max; i++) this.B.array[i * 4] = -99; this.lo = 0; this.hi = this.max - 1; this.live = 0; }
-  setLook(add) { this.m.blending = blendOf(add); this.m.needsUpdate = true; }
+  setLook(add) { BL(this.m, add); }
 }
 
 // ---------- khối 3D dùng chung hình ----------
@@ -171,7 +176,7 @@ void main(){ vU = uv; vX = iX; vL = position; vec4 w = instanceMatrix*vec4(posit
  vCol = vec3(1.);
 #endif
  gl_Position = projectionMatrix*m; }`;
-const EN_F = `uniform float uT, uInk; uniform float uMode; varying vec2 vU; varying vec3 vN, vV, vL; varying vec4 vX; varying vec3 vCol; ${NOISE}
+const EN_F = `uniform float uT, uInk; uniform float uMode; varying vec2 vU; varying vec3 vN, vV, vL; varying vec4 vX; varying vec3 vCol; ${NOISE} ${FXO}
 void main(){ vec3 c = vCol; float al = vX.x, ph = vX.y, sk = vX.z, sd = vX.w, o = 0.; vec3 q = c; float fr = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.); int M = int(uMode + .5);
  if (M == 0) { float n = nz(vU*vec2(12., 6.) + vec2(uT*3. + sd*9., -uT*2.)); o = mix(.10 + fr*1.25, .85, step(.5, sk)) * (.7 + .6*n); q = c*(1. + (1.-fr)*.55*(1. - step(.5, sk))); if (sk > 1.5) { o = fr*1.5 + .03; q = c; } }
  else if (M == 1) { float s = pow(sin(3.14159*vU.x), .8), k = pow(vU.y, 2.4)*s, e = smoothstep(.84, 1., vU.y)*s; float n = nz(vec2(vU.x*8. - ph*6., vU.y*3. + sd)); o = (k*.9*(.7 + .5*n) + e); q = c*k*1.2 + vec3(1.8)*e*.75; q /= max(o, .001); }
@@ -187,7 +192,7 @@ void main(){ vec3 c = vCol; float al = vX.x, ph = vX.y, sk = vX.z, sd = vX.w, o 
  else if (M == 6) { o = fr*1.15 + .03; float n = nz(vec2(vU.y*10. - uT*3., vU.x*6. + sd*7.)); o *= .6 + .6*n; q = c*(.7 + fr); }
  else if (M == 7) { vec2 a2 = vec2(atan(vL.z, vL.x)*3., vL.y*4.); float h = smoothstep(.42, .5, max(abs(fract(a2.x + uT*.2) - .5), abs(fract(a2.y) - .5))); o = fr*1.3 + h*.28 + ph*1.2*fr; q = c*(1. + ph); }
  else { float y = vU.y, n = nz(vec2(vU.x*9. + sd*3., y*4. - uT*5.)), n2 = nz(vec2(vU.x*21. + 5., y*9. - uT*8.)); float tg = (n*.65 + n2*.35); float f = smoothstep(.42 + y*.4, .62 + y*.4, tg)*smoothstep(0., .08, y)*(1. - smoothstep(.55, 1., y)); o = f*(.12 + fr*1.0); q = mix(c, vec3(1.4, 1.3, 1.15), f*fr*.4); }
- o *= al; if (uInk > .5) { o = clamp(o*1.15, 0., .92); q = q*.6; } if (o < .004) discard; gl_FragColor = vec4(q, clamp(o, 0., 4.)); }`;
+ o *= al; if (uInk > .5) { o = clamp(o*1.15, 0., .92); q = q*.6; } if (o < .004) discard; if (uAdd > 0.) { vec4 r = fxo(q, clamp(o, 0., 4.)); r.a = min(r.a, uAdd); gl_FragColor = r; } else gl_FragColor = vec4(q, clamp(o, 0., 1.)); }`;
 // khối đặc có ánh sáng (băng, đá, đầu rồng, vỏ đạn…): MeshStandard + phát sáng theo từng bản (iX.x)
 function solidMat(look) {
   const m = look.toon ? new T.MeshToonMaterial({ color: 0xffffff }) : new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0.15, flatShading: true });
@@ -210,7 +215,7 @@ export class Inst {
   }
   material(look) {
     if (this.mode === 'solid') { const m = solidMat(look); return m; }
-    const add = !look.toon; return new T.ShaderMaterial({ uniforms: { uT: this.U.uT, uInk: { value: look.toon ? 1 : 0 }, uMode: { value: this.mode } }, vertexShader: EN_V, fragmentShader: EN_F, transparent: true, depthWrite: false, side: T.DoubleSide, blending: blendOf(add) });
+    const add = !look.toon, m = new T.ShaderMaterial({ uniforms: { uT: this.U.uT, uInk: { value: look.toon ? 1 : 0 }, uMode: { value: this.mode } }, vertexShader: EN_V, fragmentShader: EN_F, transparent: true, depthWrite: false, side: T.DoubleSide }); return BL(m, add);
   }
   setLook(look) { this.mesh.material.dispose(); this.mesh.material = this.material(look); }
   // x,y,z · rx,ry,rz (Euler YXZ… theo Object3D) · sx,sy,sz · màu (r,g,b) · a/phase/sub/seed (năng lượng) hoặc a=_, glow, rough, metal (đặc)
@@ -225,20 +230,20 @@ export class Inst {
 // ---------- vệt vũ khí: mọi vệt gộp một lưới ----------
 const RN = 64; // điểm mỗi vệt
 const RIB_V = 'attribute vec3 aC; attribute vec2 aU; varying vec3 vC; varying vec2 vU; void main(){ vC = aC; vU = aU; gl_Position = projectionMatrix*viewMatrix*vec4(position, 1.); }';
-const RIB_F = `uniform float uInk; varying vec3 vC; varying vec2 vU; ${NOISE}
+const RIB_F = `uniform float uInk; varying vec3 vC; varying vec2 vU; ${NOISE} ${FXO}
 void main(){ float a = 1. - vU.x, e = vU.y; if (a <= 0.) discard;
  if (uInk > .5) { float d = nz(vec2(vU.x*9., e*26.)); float k = smoothstep(.12, .55, a*(.35 + e*.9) - (1. - d)*.52*(1. - e*.35)); if (k < .01) discard; gl_FragColor = vec4(vC*(.7 + .5*d), k*.92); return; }
- float n = nz(vec2(vU.x*18., e*5.)); float k = a*a*(pow(e, 2.2)*.95 + .08)*(.75 + .45*n); float ed = smoothstep(.80, 1., e)*a; vec3 q = vC*(k*1.3) + vec3(1.)*ed*a*1.6 + vC*ed*1.6; gl_FragColor = vec4(q, 1.); }`;
+ float n = nz(vec2(vU.x*18., e*5.)); float k = a*a*(pow(e, 2.2)*.95 + .08)*(.75 + .45*n); float ed = smoothstep(.80, 1., e)*a; vec3 q = vC*(k*1.3) + vec3(1.)*ed*a*1.1 + vC*ed*1.8; float m = max(max(q.r, q.g), q.b); if (m < .004) discard; vec4 r = fxo(q/max(m, 1e-4), m); gl_FragColor = r; }`;
 export class Ribbons {
   constructor(parent, slots, look) {
     this.slots = slots; const nv = slots * RN * 2, g = this.g = new T.BufferGeometry(); this.P = new T.BufferAttribute(new Float32Array(nv * 3), 3); this.C = new T.BufferAttribute(new Float32Array(nv * 3), 3); this.U = new T.BufferAttribute(new Float32Array(nv * 2), 2);
     for (const a of [this.P, this.C, this.U]) a.setUsage(T.DynamicDrawUsage); g.setAttribute('position', this.P); g.setAttribute('aC', this.C); g.setAttribute('aU', this.U);
     const I = []; for (let s = 0; s < slots; s++) for (let i = 0; i < RN - 1; i++) { const b = (s * RN + i) * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } g.setIndex(I);
-    this.m = new T.ShaderMaterial({ uniforms: { uInk: { value: 0 } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending });
+    this.m = new T.ShaderMaterial({ uniforms: { uInk: { value: 0 }, uAdd: { value: SOFT } }, vertexShader: RIB_V, fragmentShader: RIB_F, transparent: true, depthWrite: false, side: T.DoubleSide });
     this.mesh = new T.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 21; parent.add(this.mesh); this.setLook(look); this.used = 0;
     this.T = Array.from({ length: slots }, () => ({ pts: [], key: null, seen: -1, c: [1, 1, 1], life: 0.13, w: 1 }));
   }
-  setLook(look) { this.m.uniforms.uInk.value = look.toon ? 1 : 0; this.m.blending = look.toon ? T.NormalBlending : T.AdditiveBlending; this.m.needsUpdate = true; }
+  setLook(look) { this.m.uniforms.uInk.value = look.toon ? 1 : 0; BL(this.m, !look.toon); }
   slot(key, frame) { let f = null; for (const t of this.T) { if (t.key === key) { t.seen = frame; return t; } if (!f && (t.key === null || (frame - t.seen > 30 && !t.pts.length))) f = t; } if (!f) return null; f.key = key; f.seen = frame; f.pts.length = 0; f.w0 = undefined; return f; }
   // tip/base: Vector3 thế giới; c: tâm xoay (cổ) để chèn điểm theo cung khi vung quá nhanh
   push(t, tip, base, now, c) { const A = t.pts, L = A[0]; const put = (v) => { A.unshift(v); if (A.length > 40) A.pop(); };
