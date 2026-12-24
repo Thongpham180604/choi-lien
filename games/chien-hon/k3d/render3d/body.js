@@ -4,6 +4,8 @@ import { Builder, MAT, rgb, xf, seg, G } from './geo.js';
 export const B = { pelvis: 0, spine: 1, chest: 2, neck: 3, head: 4, uaR: 5, faR: 6, haR: 7, uaL: 8, faL: 9, haL: 10, thR: 11, shR: 12, ftR: 13, thL: 14, shL: 15, ftL: 16 };
 export const NB = 17;
 export const SKC = 10; // số dây xương quanh vạt áo
+// tâm nắm tay (trục cầm chạy theo +x của xương bàn tay) so với cổ tay, px trong tư thế nghỉ – rig.js đặt vũ khí đúng vào lòng nắm
+export const GRIP = { x: 0.8, y: -5.6 };
 export const REST = { hip: 85, neck: 138, sh: 133, elb: 103, wri: 76, knee: 45, ank: 6, hipW: 8 };
 
 // màu hai phe: ta (đỏ thẫm – ngà) và địch (chàm đen – ngọc)
@@ -19,12 +21,37 @@ export const BUILD = { kiem: { bk: 1, sw: 17, sc: 1 }, thuong: { bk: 1.06, sw: 1
 
 // o.cap: đội mũ/giáp đầu của arm (dressRig) → bỏ nón lá, mũ trụ liền thân và búi tóc trên đỉnh để mũ không chồng lên
 export function buildBody(cls, side, o = {}) {
-  const cap = !!o.cap;
+  const cap = !!o.cap, lod = o.lod | 0, SG = (n) => (lod ? Math.max(6, Math.round(n * 0.62)) : n);
   const P = PAL[cls][side], K = BUILD[cls], bk = K.bk, b = new Builder(true), col = {}; for (const k in P) col[k] = rgb(P[k]);
   const mix = (a, c, u) => a.map((v, i) => v + (c[i] - v) * u), dk = (a, u) => a.map((v) => v * (1 - u));
   const chains = []; // dây mềm: { anchor xương, điểm gắn, số đốt, dài đốt, … } – xương của dây nối tiếp sau NB
   let nb = NB; const chain = (o) => { o.b0 = nb; nb += o.n; chains.push(o); return o; };
   const W1 = (i) => [[i, 1]];
+  // ống trơn theo đường cong (ngón tay, ngón cái, lông mày): pts [[x,y,z]…], r(u) bán kính, đầu bo tròn
+  const tubeP = (pts, rr, c, m, w, sides = 7) => { const v0 = b.count, i0 = b.i.length, n = pts.length, T3 = [0, 0, 0], U = [0, 0, 0], W3 = [0, 0, 0];
+    for (let i = 0; i < n; i++) { const p = pts[i], q = pts[Math.min(n - 1, i + 1)], r0 = pts[Math.max(0, i - 1)]; for (let k = 0; k < 3; k++) T3[k] = q[k] - r0[k]; let l = Math.hypot(...T3) || 1; for (let k = 0; k < 3; k++) T3[k] /= l;
+      const ref = Math.abs(T3[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0]; U[0] = T3[1] * ref[2] - T3[2] * ref[1]; U[1] = T3[2] * ref[0] - T3[0] * ref[2]; U[2] = T3[0] * ref[1] - T3[1] * ref[0]; l = Math.hypot(...U); for (let k = 0; k < 3; k++) U[k] /= l;
+      W3[0] = T3[1] * U[2] - T3[2] * U[1]; W3[1] = T3[2] * U[0] - T3[0] * U[2]; W3[2] = T3[0] * U[1] - T3[1] * U[0]; const r = rr(i / (n - 1));
+      for (let k = 0; k < sides; k++) { const a = k / sides * Math.PI * 2, ca = Math.cos(a) * r, sa = Math.sin(a) * r; b.vert(p[0] + U[0] * ca + W3[0] * sa, p[1] + U[1] * ca + W3[1] * sa, p[2] + U[2] * ca + W3[2] * sa, c, m, w); } }
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < sides; k++) { const a = v0 + i * sides + k, e = v0 + i * sides + (k + 1) % sides; b.i.push(a, e, a + sides, e, e + sides, a + sides); }
+    for (const end of [0, 1]) { const p = pts[end ? n - 1 : 0], q = pts[end ? n - 2 : 1], d = [p[0] - q[0], p[1] - q[1], p[2] - q[2]], l = Math.hypot(...d) || 1, r = rr(end) * 0.85, ct = b.vert(p[0] + d[0] / l * r, p[1] + d[1] / l * r, p[2] + d[2] / l * r, c, m, w), base = v0 + (end ? n - 1 : 0) * sides;
+      for (let k = 0; k < sides; k++) { const a = base + k, e = base + (k + 1) % sides; if (end) b.i.push(a, ct, e); else b.i.push(a, e, ct); } }
+    b.smooth(v0, i0);
+    // hướng mặt: tam giác đầu tiên phải quay ra ngoài trục
+    { const I = b.i, P = b.p, a = I[i0] * 3, c1 = I[i0 + 1] * 3, d1 = I[i0 + 2] * 3, nx = (P[c1 + 1] - P[a + 1]) * (P[d1 + 2] - P[a + 2]) - (P[c1 + 2] - P[a + 2]) * (P[d1 + 1] - P[a + 1]), ny = (P[c1 + 2] - P[a + 2]) * (P[d1] - P[a]) - (P[c1] - P[a]) * (P[d1 + 2] - P[a + 2]), nz = (P[c1] - P[a]) * (P[d1 + 1] - P[a + 1]) - (P[c1 + 1] - P[a + 1]) * (P[d1] - P[a]), p0 = pts[0];
+      if (nx * (P[a] - p0[0]) + ny * (P[a + 1] - p0[1]) + nz * (P[a + 2] - p0[2]) < 0) { for (let k = i0; k < I.length; k += 3) { const t = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = t; } b.smooth(v0, i0); } } };
+  // bàn tay nắm quanh một cán tròn chạy dọc +x (ngón trỏ phía mũi vũ khí), mu bàn tay quay ra ngoài, ngón cái ôm phía trong
+  const fist = (z, s, hs, hc, hm, ha) => { const fx = GRIP.x, fy = REST.wri + GRIP.y, w = W1(ha), R = 2.55 * hs;
+    b.geo(G.sphL, xf(fx + 0.2, fy + 0.3, z + s * 0.5 * hs, 0, 0, 0, 4.5 * hs, 2.9 * hs, 2.6 * hs), hc, hm, w); // lõi nắm
+    b.loft([{ y: REST.wri + 0.9, x: 0.3, z: z + s * 0.2, rx: 2.9 * hs, rz: 2.1 * hs, e: 2.2, c: hc, m: hm, w }, { y: REST.wri - 2, x: 0.5, z: z + s * 1.1 * hs, rx: 3.9 * hs, rz: 2.2 * hs, e: 2.4, c: hc, m: hm, w }, { y: fy + 0.9, x: fx, z: z + s * 1.8 * hs, rx: 4.4 * hs, rz: 1.7 * hs, e: 2.6, c: hc, m: hm, w }], SG(12)); // mu bàn tay
+    b.geo(G.sphL, xf(fx - 0.2, fy + 2.4 * hs, z - s * 1.5 * hs, 0, 0, 0, 3.8 * hs, 2.8 * hs, 1.7 * hs), hc, hm, w); // gò lòng bàn tay
+    if (lod) { b.geo(G.sphL, xf(fx, fy - 0.6, z, 0, 0, 0, 4.4 * hs, 3 * hs, 3 * hs), hc, hm, w); return; }
+    const knk = dk(hc, 0.1);
+    for (let i = 0; i < 4; i++) { const x = fx + (1.5 - i) * 2.12 * hs, th1 = [1.72, 1.8, 1.74, 1.6][i] * Math.PI, rf = (i === 3 ? 0.86 : 1.02) * hs, pts = [];
+      for (let k = 0; k <= 8; k++) { const th = 0.56 * Math.PI + (th1 - 0.56 * Math.PI) * k / 8, rr = R * (1 - 0.1 * Math.sin(k / 8 * Math.PI)); pts.push([x + (k / 8) * 0.25 * (1.5 - i), fy + rr * Math.cos(th), z + s * rr * Math.sin(th)]); }
+      tubeP(pts, (u) => rf * (1.05 - 0.2 * u) * (u < 0.12 ? 1.1 : 1), i % 2 ? hc : knk, hm, w, 7); }
+    tubeP([[fx + 0.4, fy + 4.4 * hs, z - s * 2.2 * hs], [fx + 2.2 * hs, fy + 2.7 * hs, z - s * 3.1 * hs], [fx + 3.6 * hs, fy + 0.9 * hs, z - s * 3.0 * hs], [fx + 4.4 * hs, fy - 0.5 * hs, z - s * 2.0 * hs], [fx + 4.6 * hs, fy - 1.2 * hs, z - s * 0.9 * hs]], (u) => (1.35 - 0.45 * u) * hs, hc, hm, w, 7); // ngón cái
+  };
   // ---- thân ----
   const tw = (y) => { const h = (a, c, i, j) => { const u = Math.max(0, Math.min(1, (y - a) / (c - a))); return [[i, 1 - u], [j, u]]; }; return y < 98 ? h(84, 98, 0, 1) : y < 114 ? h(98, 114, 1, 2) : [[2, 1]]; };
   const bare = cls === 'bua', armor = cls === 'thuong', tc = bare ? col.skin : col.main, tm = bare ? MAT.skin : armor ? MAT.iron : MAT.cloth;
@@ -40,22 +67,33 @@ export function buildBody(cls, side, o = {}) {
   // cổ + đầu
   b.loft([{ y: 132, x: -1.5, rx: 5.2 * Math.sqrt(bk), rz: 5.4 * Math.sqrt(bk), c: col.skin, m: MAT.skin, w: [[2, 1]] }, { y: 138, x: -0.6, rx: 4.6 * Math.sqrt(bk), rz: 4.8 * Math.sqrt(bk), c: col.skin, m: MAT.skin, w: [[3, 1]] }, { y: 146, x: 0.8, rx: 4.6 * Math.sqrt(bk), rz: 4.8 * Math.sqrt(bk), c: col.skin, m: MAT.skin, w: [[4, 1]] }], 12);
   const hw = W1(B.head), sk = (y, x, rx, rz, e) => ({ y, x, rx, rz, e: e || 2.2, c: col.skin, m: MAT.skin, w: hw }), jw = bare ? 1.14 : 1;
-  b.loft([sk(140.6, 5, 2.8 * jw, 2.6 * jw), sk(142.4, 4.8, 4.9 * jw, 4.6 * jw, 2.5), sk(146, 3.4, 7.4 * jw, 6.7 * jw, 2.4), sk(150, 2.2, 9 * jw, 7.9), sk(154.5, 1.4, 9.6, 8.3), sk(159.5, 0.8, 9.6, 8.4), sk(164, 0.2, 7.9, 7.1), sk(167, 0, 4.4, 4)], 20);
-  const ink = rgb('#17110f'), white = rgb('#f4ece0'), iris = rgb(side ? '#7fe0c4' : '#5a2a1a');
+  // đầu: nhiều vòng hơn, cằm thon chữ V, gò má; màu da có má ửng, hốc mắt và dưới cằm tối hơn (AO theo đỉnh)
+  { const v0 = b.count, blush = rgb(side ? '#c98a78' : '#e08b78'), jawF = (k) => (a) => { const c0 = Math.cos(a); return c0 > 0 ? 1 - k * c0 * c0 * Math.sin(a) * Math.sin(a) * 3.2 : 1 - k * 0.15 * c0 * c0; };
+    const hk = (y, x, rx, rz, e, k) => ({ y, x, rx, rz, e: e || 2.2, c: (a) => { const ca = Math.cos(a), sa = Math.abs(Math.sin(a)); const bl = ca > 0 ? Math.max(0, 1 - Math.abs(sa - 0.62) * 3.2) * Math.max(0, 1 - Math.abs(y - 150) / 4.5) : 0; return mix(col.skin, blush, bl * 0.3); }, m: MAT.skin, w: hw, f: k ? jawF(k) : undefined });
+    b.loft([hk(140.4, 5.2, 2.4 * jw, 2.2 * jw, 2.2, 0.05), hk(141.4, 5.3, 3.9 * jw, 3.6 * jw, 2.3, 0.12), hk(143, 4.7, 5.6 * jw, 5.2 * jw, 2.4, 0.2), hk(145.4, 3.8, 7.2 * jw, 6.7 * jw, 2.4, 0.2), hk(148, 2.9, 8.5 * jw, 7.6 * jw, 2.35, 0.13), hk(150.6, 2.1, 9.3, 8.1, 2.3, 0.06),
+      hk(153.6, 1.5, 9.7, 8.4, 2.25), hk(157, 1, 9.8, 8.5, 2.2), hk(160.2, 0.6, 9.4, 8.2, 2.15), hk(163, 0.3, 8.3, 7.4, 2.1), hk(165.2, 0.1, 6.6, 6, 2.05), hk(166.7, 0, 4.4, 4, 2), hk(167.5, 0, 1.8, 1.6, 2)], SG(28));
+    const AO = [[10, 153.2, 3.9, 3.4, 0.16], [10, 153.2, -3.9, 3.4, 0.16], [11.8, 147.4, 0, 2.6, 0.18], [8.6, 141.2, 0, 6.5, 0.3], [10.6, 145.4, 2.4, 1.6, 0.14], [10.6, 145.4, -2.4, 1.6, 0.14]];
+    for (let k = v0; k < b.count; k++) { const x = b.p[k * 3], y = b.p[k * 3 + 1], z = b.p[k * 3 + 2]; let d = 0; for (const [ax, ay, az, r, kk] of AO) { const q = Math.hypot(x - ax, y - ay, z - az) / r; if (q < 1) d += kk * (1 - q * q); } if (d > 0) { const f = Math.max(0.6, 1 - d); b.c[k * 3] *= f; b.c[k * 3 + 1] *= f; b.c[k * 3 + 2] *= f * 0.97; } } }
+  const ink = rgb('#17110f'), white = rgb('#efe6da'), iris = rgb(side ? '#5fd0b4' : '#5a2a1a'), pup = rgb('#0c0808'), lip = mix(col.skin, rgb('#a04a40'), 0.45);
   for (const s of [-1, 1]) {
-    b.geo(G.sphL, xf(10.1, 152.8, s * 3.7, 0, -s * 0.3, 0, 0.9, 1.25, 2.1), white, MAT.skin, hw);
-    b.geo(G.sphL, xf(10.55, 152.8, s * 3.5, 0, -s * 0.3, 0, 0.8, 1.3, 1.05), iris, side ? [0, 0.5, 0.5] : MAT.skin, hw);
-    b.geo(G.box, xf(10.5, 154.2, s * 3.8, s * 0.16, -s * 0.32, 0, 1.2, 0.6, 4.8), ink, MAT.hair, hw);           // mi trên
-    b.geo(G.box, xf(10.7, 156.1, s * 3.9, s * 0.3, -s * 0.32, 0, 1.3, bare ? 1.5 : 0.95, 5), col.hair, MAT.hair, hw); // lông mày xếch
-    b.geo(G.sphL, xf(1, 151.6, s * 8.6, 0, 0, 0, 1.9, 2.8, 1.1), col.skin, MAT.skin, hw);
+    b.geo(G.sph, xf(9.45, 152.9, s * 3.75, 0, -s * 0.32, 0, 0.95, 1.22, 1.8), white, MAT.skin, hw); // nhãn cầu lún vào mặt
+    b.geo(G.sphL, xf(10.32, 152.8, s * 3.5, 0, -s * 0.32, 0, 0.5, 1.08, 0.98), iris, side ? [0, 0.4, 0.55] : [0, 0.3, 0], hw);
+    b.geo(G.sphL, xf(10.62, 152.8, s * 3.42, 0, -s * 0.32, 0, 0.3, 0.58, 0.52), pup, [0, 0.2, 0], hw);
+    b.geo(G.sphL, xf(10.84, 153.3, s * 3.15, 0, 0, 0, 0.15, 0.24, 0.24), rgb('#ffffff'), [0, 0.2, 0.9], hw); // ánh mắt
+    const lid = []; for (let i = 0; i <= 6; i++) { const t = i / 3 - 1; lid.push([10.55 - 0.75 * t * t, 154.05 + 0.55 * (1 - t * t) + (t * s > 0.5 ? 0.25 : 0), s * (3.75 + t * 1.95)]); } tubeP(lid, (u) => 0.44 * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.05))), ink, MAT.hair, hw, 6); // mi trên
+    const lo = []; for (let i = 0; i <= 4; i++) { const t = i / 2 - 1; lo.push([10.35 - 0.6 * t * t, 151.55 - 0.3 * (1 - t * t), s * (3.75 + t * 1.6)]); } tubeP(lo, () => 0.2, dk(col.skin, 0.18), MAT.skin, hw, 5); // bọng mắt dưới
+    const bw = bare ? 1.35 : 1, br = []; for (let i = 0; i <= 6; i++) { const t = i / 6; br.push([11.05 - t * t * 1.9, 155.7 + t * 1.3 - t * t * 0.3 + (bare ? -0.2 : 0), s * (1.25 + t * 5.1)]); } tubeP(br, (u) => (0.78 - 0.42 * u) * bw, col.hair, MAT.hair, hw, 6); // lông mày xếch
+    b.geo(G.sphL, xf(0.8, 151.6, s * 8.75, 0, s * 0.25, 0, 1.9, 2.9, 1.05), dk(col.skin, 0.06), MAT.skin, hw); b.geo(G.sphL, xf(0.9, 151.4, s * 9.3, 0, 0, 0, 1.1, 1.8, 0.4), dk(col.skin, 0.25), MAT.skin, hw); // tai
+    b.geo(G.sphL, xf(11.15, 148.45, s * 0.95, 0, 0, 0, 0.55, 0.5, 0.62), dk(col.skin, 0.05), MAT.skin, hw); // cánh mũi
   }
-  b.geo(G.cone5, xf(11.4, 149.8, 0, 0, 0, -0.32, 1.35, 5, 1.25), mix(col.skin, rgb('#b06a4a'), 0.15), MAT.skin, hw);
-  b.geo(G.box, xf(10.1, 145.4, 0, 0, 0, 0, 0.9, 0.55, 3.6), rgb('#7a3a30'), MAT.skin, hw);
+  tubeP([[10.6, 154.4, 0], [11.2, 152.4, 0], [11.8, 150.3, 0], [12.15, 149.2, 0]], (u) => 0.5 + 0.42 * u, mix(col.skin, rgb('#b06a4a'), 0.08), MAT.skin, hw, 8); b.geo(G.sph, xf(11.85, 148.9, 0, 0, 0, 0, 0.92, 0.9, 0.95), mix(col.skin, rgb('#b06a4a'), 0.12), MAT.skin, hw); // sống mũi + đầu mũi
+  { const ml = []; for (let i = 0; i <= 8; i++) { const zz = (i / 4 - 1) * 2.15; ml.push([10.95 - 0.2 * zz * zz, 145.55 + 0.1 * zz * zz - (Math.abs(zz) > 1.8 ? 0.15 : 0), zz]); } tubeP(ml, () => 0.27, rgb('#6a2e28'), MAT.skin, hw, 5); b.geo(G.sphL, xf(10.6, 144.75, 0, 0, 0, 0, 0.65, 0.5, 1.6), lip, MAT.skin, hw); } // miệng
   // tóc
   const hr = (y, x, rx, rz) => ({ y, x, rx, rz, e: 2.1, c: col.hair, m: MAT.hair, w: hw });
   const hat = cls === 'kiem' && side === 1 && !cap, helm = armor && !cap;
-  if (!bare || side) b.loft([hr(145, -5.6, 4.8, 6), hr(149, -4.2, 7.4, 8.3), hr(154, -2.6, 9.6, 9.3), hr(159, -1, 10.4, 9.5), hr(163.5, -0.4, 9.7, 8.7), hr(167.4, -0.4, 7, 6.4), hr(170, -0.4, 2.6, 2.4)], 18);
-  if (!helm && !(bare && !side)) for (const [z, l, a] of [[-6.6, 10, 0.5], [6.6, 10, 0.5], [-4.2, 7, 0.95], [4.6, 8, 0.85], [-7.8, 13, 0.1], [7.8, 13, 0.1]]) b.geo(G.cone5, xf(7.4 - Math.abs(z) * 0.55 + Math.sin(a) * 2, 160.5 - l * 0.36, z * 1.04, 0, 0, Math.PI + a * 0.55, 1.6, l, 1.5), col.hair, MAT.hair, hw);
+  if (!bare || side) b.loft([hr(144.6, -5.8, 4.6, 5.8), hr(147, -5, 6.4, 7.6), hr(150, -3.9, 8.2, 8.9), hr(153.5, -2.7, 9.7, 9.4), hr(157, -1.6, 10.5, 9.6), hr(160.5, -0.8, 10.6, 9.5), hr(163.8, -0.4, 9.8, 8.8), hr(166.4, -0.4, 8.1, 7.4), hr(168.6, -0.4, 5.6, 5.1), hr(170.2, -0.4, 2.4, 2.2)].map((r, i) => ({ ...r, f: (a) => 1 + 0.025 * Math.sin(a * 9 + i) * (i > 1 ? 1 : 0), c: (a) => (Math.cos(a * 9 + i * 0.7) > 0.6 ? dk(col.hair, -0.25).map((v) => Math.min(1, v + 0.03)) : col.hair) })), SG(30));
+  if ((!bare || side) && !hat && !helm) { const hl = []; for (let i = 0; i <= 14; i++) { const ph = (i / 14 * 2 - 1) * 1.35, yy = 161.6 - 3.2 * Math.pow(Math.abs(ph) / 1.35, 1.6), r = 9.55 - (yy - 158) * 0.25; hl.push([0.7 + Math.cos(ph) * (r + 0.15), yy, Math.sin(ph) * (r * 0.87 + 0.15)]); } tubeP(hl, (u) => 0.95 + 0.35 * Math.sin(u * Math.PI), col.hair, MAT.hair, hw, 6); } // chân tóc trơn che đường cắt
+  if (!helm && !(bare && !side)) for (const [z, l, a] of [[-6.4, 10, 0.5], [6.4, 10, 0.5], [-3.6, 7.5, 0.95], [4.2, 8.5, 0.85], [-1, 6.5, 1.1], [-8, 13, 0.1], [8, 13, 0.1]]) { const x0 = 7.6 - Math.abs(z) * 0.55, y0 = 163.4 - Math.abs(z) * 0.3, pts = []; for (let i = 0; i <= 5; i++) { const t = i / 5; pts.push([x0 + Math.sin(a) * l * 0.55 * t - t * t * 1.2, y0 - l * t * (0.7 + 0.3 * Math.cos(a)), z * (1.06 + t * 0.1)]); } tubeP(pts, (u) => 1.3 * (1 - u * 0.85), col.hair, MAT.hair, hw, 6); } // tóc mái rủ, thuôn
   let knot = null;
   if (cls === 'kiem' && !hat && !cap) { b.geo(G.sph, xf(-6, 168, 0, 0, 0, 0.6, 3.6, 4.4, 3.6), col.hair, MAT.hair, hw); b.geo(G.tor, xf(-5.2, 166.4, 0, Math.PI / 2, 0.5, 0, 3.4, 3.4, 4.5), col.trim, MAT.gold, hw); knot = [-8.6, 169, 0]; }
   if (hat) { // nón lá che mặt
@@ -68,8 +106,8 @@ export function buildBody(cls, side, o = {}) {
     for (let i = 0; i < 3; i++) b.loft([{ y: 157 - i * 4, x: -4.4 - i, rx: 9 + i * 1.3, rz: 10.4 + i * 1.6, e: 2.2, c: i % 2 ? dk(col.main, 0.25) : col.main, m: MAT.lacquer, w: hw, f: (a) => (Math.cos(a) > 0.35 ? 0.7 : 1) }, { y: 152.4 - i * 4, x: -5 - i, rx: 10 + i * 1.3, rz: 11.4 + i * 1.6, e: 2.2, c: col.trim, m: MAT.gold, w: hw, f: (a) => (Math.cos(a) > 0.35 ? 0.7 : 1) }], 16, { open: true });
     for (const s of [-1, 1]) b.geo(G.cone5, xf(10, 164, s * 4.4, s * 0.55, 0, -0.35, 1.1, 12, 1.1), col.trim, MAT.gold, hw); knot = [-0.6, 176, 0]; }
   if (bare) { // râu rậm + búi tóc chiến binh
-    const br = col.hair; for (let i = 0; i < 11; i++) { const a = (i - 5) / 5, l = 13 - Math.abs(a) * 5; b.geo(G.cone5, xf(8.4 - Math.abs(a) * 5.4, 143.4 - l * 0.32 + Math.abs(a) * 3.4, a * 7.4, a * 0.2, 0, Math.PI + 0.28, 2.6, l, 2.4), i % 2 ? br : dk(br, 0.18), MAT.hair, hw); }
-    b.geo(G.box, xf(10.6, 147.3, 0, 0, 0, 0, 1.6, 1.3, 7), br, MAT.hair, hw); if (!side && !cap) { b.geo(G.dome, xf(-1, 163, 0, 0, 0, 0.25, 7.4, 5.4, 4), br, MAT.hair, hw); b.geo(G.sph, xf(-5, 170, 0, 0, 0, 0.7, 2.8, 4.6, 2.8), br, MAT.hair, hw); knot = [-7, 171.5, 0]; } else { b.geo(G.tor, xf(0, 158.5, 0, Math.PI / 2, 0, 0, 10.9, 9.8, 7), col.sash, MAT.cloth, hw); knot = [-9.6, 158, 0]; }
+    const br = col.hair; for (let i = 0; i < 13; i++) { const a = (i - 6) / 6, l = 13 - Math.abs(a) * 5.5, x0 = 9.4 - Math.abs(a) * 5.6, y0 = 146.4 - Math.abs(a) * 0.6 + Math.abs(a) ** 2 * 4.6, pts = []; for (let k = 0; k <= 5; k++) { const t = k / 5; pts.push([x0 + t * 1.6 - t * t * 2.6, y0 - l * t, a * 7.6 * (1 - t * 0.25)]); } tubeP(pts, (u) => 2.7 * (1 - u * 0.75), i % 2 ? br : dk(br, 0.18), MAT.hair, hw, 6); }
+    for (const sg of [-1, 1]) tubeP([[12, 147.4, 0], [11.6, 147.1, sg * 1.8], [10.6, 146.2, sg * 3.4], [9.6, 144.2, sg * 4.3]], (u) => 1.05 - u * 0.55, br, MAT.hair, hw, 6);; if (!side && !cap) { b.geo(G.dome, xf(-1, 163, 0, 0, 0, 0.25, 7.4, 5.4, 4), br, MAT.hair, hw); b.geo(G.sph, xf(-5, 170, 0, 0, 0, 0.7, 2.8, 4.6, 2.8), br, MAT.hair, hw); knot = [-7, 171.5, 0]; } else { b.geo(G.tor, xf(0, 158.5, 0, Math.PI / 2, 0, 0, 10.9, 9.8, 7), col.sash, MAT.cloth, hw); knot = [-9.6, 158, 0]; }
   }
   // ---- cổ áo chéo, đai, dây đeo ----
   const strip = (pts, wid, c, m, off) => { const v0 = b.count, i0 = b.i.length; pts.forEach(([y, a], i) => { const q = pts[Math.min(i + 1, pts.length - 1)], r = pts[Math.max(0, i - 1)], dy = q[0] - r[0], da = (q[1] - r[1]) * 12, l = Math.hypot(dy, da) || 1, ny = -da / l * wid, na = dy / l * wid / 12;
@@ -97,7 +135,7 @@ export function buildBody(cls, side, o = {}) {
     if (bare) for (let i = 0; i < 4; i++) b.geo(G.tor, xf(0, 92.5 - i * 3.6, z, Math.PI / 2, 0.1 * (i % 2 ? 1 : -1), 0, 6.6 - i * 0.35, 6.6 - i * 0.35, 4), dk(col.sub, 0.14), MAT.cloth, W1(fa));
     // bàn tay nắm
     const hc = bare ? col.skin : armor ? col.dark : col.skin, hm = armor ? MAT.leather : MAT.skin, hs = bare ? 1.28 : 1;
-    b.geo(G.sph, xf(0.2, 71.6, z, 0, 0, 0, 4.1 * hs, 5 * hs, 3.3 * hs), hc, hm, W1(ha)); for (let i = 0; i < 4; i++) b.geo(G.sphL, xf(2.8 * hs * (1 - i * 0.08) - 1.2, 71.4 - (i - 1.5) * 2 * hs, z - s * 2.2 * hs, 0, 0, 0, 2.7 * hs, 1.25 * hs, 1.8 * hs), hc, hm, W1(ha)); b.geo(G.sphL, xf(3.2 * hs, 74, z + s * 0.6, 0.3 * s, 0, 0.5, 1.4 * hs, 2.9 * hs, 1.4 * hs), hc, hm, W1(ha));
+    fist(z, s, hs, hc, hm, ha);
     // giáp vai
     if (armor) for (let i = 0; i < 3; i++) b.loft([{ y: 139 - i * 5.4, z: z + s * (1.4 + i * 1), rx: 6 + i * 1.6, rz: 4.6 + i * 1.3, e: 2.2, c: i % 2 ? dk(col.main, 0.2) : col.main, m: MAT.lacquer, w: W1(ua) }, { y: 134.4 - i * 5.4, z: z + s * (2.2 + i * 1), rx: 9.8 + i * 0.9, rz: 8 + i * 0.7, e: 2.2, c: i % 2 ? dk(col.main, 0.2) : col.main, m: MAT.lacquer, w: W1(ua) }, { y: 133 - i * 5.4, z: z + s * (2.2 + i * 1), rx: 10 + i * 0.9, rz: 8.2 + i * 0.7, e: 2.2, c: col.trim, m: MAT.gold, w: W1(ua) }], 16, { open: 'bottom' });
     if (bare && s < 0) { b.geo(G.dome, xf(0, 128.5, z - 1.5, -0.35, 0, 0, 13, 12, 12), mix(rgb('#7c7f88'), col.main, 0.35), MAT.iron, W1(ua)); b.geo(G.tor, xf(0, 129, z - 1.5, Math.PI / 2 - 0.35, 0, 0, 12.8, 12, 6), col.trim, MAT.gold, W1(ua)); for (const [x, y, zz, rx] of [[0, 142, -5, -0.4], [6, 138, -8, -0.8], [-6, 138, -8, -0.8]]) b.geo(G.cone5, xf(x, y, z + zz, rx, 0, x ? -Math.sign(x) * 0.4 : 0, 2.2, 9, 2.2), col.trim, MAT.gold, W1(ua)); }

@@ -51,7 +51,7 @@ if (mode === 'strip') {
 } else {
   const c = cell(Q.get('w') || 'rifle', +(Q.get('side') || 0), { gear: gearOf(), cls: Q.get('cls') || undefined }); runTo(c, 0, 0, yaw0, ACT, +(Q.get('t') || 0.3));
   const dist = +(Q.get('d') || 2.6), hy = +(Q.get('hy') || 1.05), cy = +(Q.get('cy') || 0); cam.fov = 30; const R = c.r;
-  const place = () => { const a = cy; cam.position.set(Math.sin(a) * dist, hy + +(Q.get('up') || 0.15), Math.cos(a) * dist); cam.lookAt(0, hy, 0); cam.updateProjectionMatrix(); stage.focusSun(0, 0); };
+  const place = () => { const a = cy, at = Q.get('at') ? R.P[Q.get('at')] : null, ox = at ? at.x : 0, oy = at ? at.y : hy, oz = at ? at.z : 0; cam.position.set(ox + Math.sin(a) * dist, oy + +(Q.get('up') || 0.15), oz + Math.cos(a) * dist); cam.lookAt(ox, oy, oz); cam.updateProjectionMatrix(); stage.focusSun(0, 0); };
   place(); window.LAB = { c, R, step(dt, a) { stepCell(c, 0, 0, yaw0, dt, a || 'idle', 0); } };
   if (Q.get('live')) tick = (dt) => { stepCell(c, 0, 0, yaw0, dt, ACT === 'run' ? 'run' : 'idle', 0); };
 }
