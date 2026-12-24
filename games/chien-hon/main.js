@@ -368,13 +368,17 @@ const DEMO_SETS = [
 let demoN = Math.floor(Math.random() * DEMO_SETS.length);
 function demo() {
   const D = DEMO_SETS[demoN++ % DEMO_SETS.length], b = newBattle(MAP[D.map] ? D.map : pick(MAPS).id, { noEnd: true });
-  const mk = (o, team, x, face, nm) => { const f = b.add(mkFighter({ ...o, s: [], lv: 8, hp: 1, col: o.look.outfitC, name: nm }, team, x, face, 'demo')); f.en = 0; return f; };
-  const a = mk(D.a, 0, -150, 1, 'Demo A'), c = mk(D.c, 1, 150, -1, 'Demo B');
+  const mk = (o, team, x, face, nm) => { const f = b.add(mkFighter({ ...o, s: [], lv: 8, hp: 1, col: o.look.outfitC || o.look.outfit || '#3a4058', name: nm }, team, x, face, 'demo')); f.en = 0; return f; };
+  // (đợt 40) võ sĩ bên trái của cảnh nền mang ngoại hình của người chơi (thẻ Ngoại hình) → đổi ngoại hình là thấy ngay ở trang chủ
+  const PL = S.load && S.load.look, A0 = PL && typeof PL === 'object' ? { ...D.a, look: { ...PL, outfit: S.load.col } } : D.a;
+  const a = mk(A0, 0, -150, 1, 'Demo A'), c = mk(D.c, 1, 150, -1, 'Demo B');
   G = { kind: 'demo', b, phase: 'fight', phaseT: 0, dm: { att: Math.random() < 0.5 ? a : c, ph: 'feel', t: 1.2, n: 0, hits: 0, parry: false, cx: 0, cz: 0, ct: 0 }, set: D };
 }
 // biên đạo đối luyện: 'feel' (dò khoảng cách, nhích chân) → 'in' (người công áp sát) → 'atk' (1–3 nhát, người thủ đỡ / gạt đúng lúc) → 'out' (cả hai lùi bước) → đổi vai
 function demoDrive(dt) {
   const b = G.b, D = G.dm, [p, q] = b.f, R = Math.random; if (!p || !q) return;
+  // ngoại hình người chơi đổi (thẻ Ngoại hình) khi cảnh nền đang chạy → võ sĩ trái đổi theo (đối tượng look mới → thân 3D dựng lại)
+  if ((G.lkT = (G.lkT || 0) - dt) <= 0) { G.lkT = 0.5; const PL = S.load && S.load.look; if (PL && typeof PL === 'object') { const k = JSON.stringify(PL) + S.load.col; if (G.lkK && k !== G.lkK) p.look = { ...PL, outfit: S.load.col }; G.lkK = k; } }
   for (const f of b.f) { f.hp = f.maxHp; f.guard = 100; f.rage = 0; f.en = 0; const i = f.in; i.mx = 0; i.block = false; i.crouch = false; const o = f === p ? q : p; if (f.st === 'idle' || f.st === 'run' || f.st === 'block') f.face = Math.sign(o.x - f.x) || f.face; }
   const A = D.att, B = A === p ? q : p, dist = Math.abs(A.x - B.x), dir = Math.sign(B.x - A.x) || 1, reach = Math.max(70, A.w.reach * A.sc);
   D.t -= dt;

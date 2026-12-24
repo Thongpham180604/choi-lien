@@ -539,3 +539,87 @@ html.mcover .app > .stage { visibility: hidden; }
 .aset li.pas b { font-weight: 800; }
 .asmore > summary { cursor: pointer; padding: 8px 2px; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mut, #a89f90); }
 .cd small.insp { display: block; margin-top: 3px; color: #c9b98f; }
+
+/* ---------- (đợt 40) thẻ Ngoại hình: trình sửa ngoại hình 3D (lookui.js) ---------- */
+.lo.lkmode { grid-template-columns: minmax(0, 1fr); }
+.lkx { display: grid; grid-template-columns: minmax(280px, 40%) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
+.lkv { position: sticky; top: 64px; display: grid; gap: 8px; min-width: 0; }
+.lkcv { position: relative; height: min(72cqh, 660px); min-height: 300px; border: 1px solid var(--line2); overflow: hidden;
+  background: radial-gradient(60% 40% at 50% 92%, rgba(236,222,200,.12), transparent 70%), radial-gradient(70% 60% at 50% 30%, rgba(236,222,200,.06), transparent 72%), linear-gradient(180deg, #171310, #090807); }
+.lkcv canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.lkcv canvas:active { cursor: grabbing; }
+.lkzm { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px; background: rgba(10,9,8,.78); border: 1px solid var(--line); border-radius: 2px; max-width: calc(100% - 16px); }
+.lkzm button, .lkcat button { border: 0; background: none; }
+.lkzm button, .lkrt button { min-height: 36px; padding: 0 12px; font: 800 .64rem/1 inherit; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); white-space: nowrap; border-radius: 1px; }
+.lkzm button.on { color: #fff; background: rgba(168,65,44,.62); }
+.scr:not(.lk3) .lkzm, .scr:not(.lk3) .lkrt button[data-a="lkrot"], .scr:not(.lk3) .lkhint { display: none; }
+.lkrt { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; pointer-events: none; }
+.lkrt button { pointer-events: auto; min-width: 44px; min-height: 40px; display: grid; place-items: center; background: rgba(10,9,8,.78); border: 1px solid var(--line); }
+.lkrt button .gl { width: 20px; height: 20px; }
+.lkrt .lkarm.on { color: #fff; border-color: rgba(205,98,72,.75); background: rgba(168,65,44,.4); }
+.lkhint { position: absolute; left: 10px; bottom: 58px; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(236,230,218,.45); pointer-events: none; }
+.lkv .lksum { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; font-size: .78rem; color: #b9b0a6; }
+.lkv .lksum b { font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold2); }
+.lkp { min-width: 0; }
+.lkbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.lkb { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 2px; background: rgba(255,250,240,.03); color: #e6ddd0; font: 800 .68rem/1 inherit; letter-spacing: .1em; text-transform: uppercase; }
+.lkb:hover { border-color: var(--line2); background: rgba(255,250,240,.07); }
+.lkb:disabled { opacity: .38; pointer-events: none; }
+.lkb .gl { width: 18px; height: 18px; color: var(--gold); }
+.lkdone { margin-left: auto; }
+.lkcat { display: flex; border-bottom: 1px solid var(--line); margin-bottom: 4px; overflow-x: auto; scrollbar-width: none; }
+.lkcat::-webkit-scrollbar { display: none; }
+.lkcat button { flex: 1 0 auto; min-height: 44px; padding: 0 14px; font: 800 .7rem/1 inherit; letter-spacing: .1em; text-transform: uppercase; color: var(--mut); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.lkcat button.on { color: #fff; border-bottom-color: var(--acc); }
+.lks h3 { margin: 16px 0 9px; font-size: .68rem; letter-spacing: .18em; color: var(--gold); }
+.lks h3::after { background: var(--line); }
+.lsws { display: flex; flex-wrap: wrap; gap: 9px; }
+.lsw { position: relative; width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--c); border: 1px solid rgba(255,255,255,.2); box-shadow: inset 0 -7px 10px rgba(0,0,0,.3), inset 0 2px 3px rgba(255,255,255,.12); }
+.lsw.on { box-shadow: 0 0 0 2px var(--bg0), 0 0 0 4px var(--ink), inset 0 -7px 10px rgba(0,0,0,.3); }
+.lsw.on::after { content: ''; position: absolute; inset: 38% 38%; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,.55); }
+.lsw.nn { background: #15120f; }
+.lsw.nn::before { content: ''; position: absolute; left: 18%; right: 18%; top: 50%; height: 2px; margin-top: -1px; background: rgba(236,230,218,.55); transform: rotate(-45deg); }
+.lkg { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.lkg.wide { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+.lkt { display: grid; align-content: start; gap: 5px; padding: 5px 5px 7px; border: 1px solid var(--line); border-radius: 2px; background: rgba(255,250,240,.025); color: #ddd5e6; text-align: center; }
+.lkt:hover { border-color: var(--line2); background: rgba(255,250,240,.06); }
+.lkt.on { color: #fff; border-color: rgba(205,98,72,.85); background: rgba(168,65,44,.18); box-shadow: inset 0 -2px 0 var(--acc); }
+.lkti { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: radial-gradient(70% 60% at 50% 40%, rgba(255,240,220,.07), transparent 72%), #0f0c0a; }
+.lkt.tall .lkti { aspect-ratio: 72 / 97; }
+.lkti canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .25s; }
+.lkt.ok .lkti canvas { opacity: 1; }
+.lkti::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; border: 2px solid rgba(236,230,218,.08); border-top-color: rgba(236,230,218,.35); animation: lkspin .9s linear infinite; }
+.lkt.ok .lkti::after { display: none; }
+@keyframes lkspin { to { transform: rotate(360deg); } }
+.lkt b { font-size: .62rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; line-height: 1.2; overflow-wrap: anywhere; }
+.lkt small { font-size: .62rem; color: var(--mut); line-height: 1.2; }
+.no3 .lkti { display: none; }
+.no3 .lkt { min-height: 44px; place-content: center; }
+.lkx .fits { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+@container vp (max-width: 760px) and (orientation: portrait) {
+  .lkx { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .lkv { top: 50px; z-index: 4; background: var(--bg0); padding-bottom: 6px; }
+  .lkcv { height: 40cqh; min-height: 220px; }
+}
+/* điện thoại ngang (html.phl): mô hình cố định bên trái, cột lựa chọn cuộn riêng bên phải */
+html.phl .scr > .lo.lkmode { grid-template-columns: minmax(0, 1fr); }
+html.phl .lo.lkmode > .lom { overflow: hidden; display: flex; flex-direction: column; padding-bottom: 0; }
+html.phl .lo.lkmode > .lom::after { display: none; }
+html.phl .lkx { flex: 1; min-height: 0; margin-top: 0; grid-template-columns: minmax(190px, 38%) minmax(0, 1fr); gap: 10px; align-items: stretch; }
+html.phl .lkv { position: static; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; gap: 4px; padding-bottom: max(6px, var(--sa-b)); }
+html.phl .lkcv { height: auto; min-height: 0; }
+html.phl .lkv .lksum { font-size: 12px; } html.phl .lkv .lksum b { font-size: 11px; }
+html.phl .lkzm button { min-height: 34px; padding: 0 9px; font-size: 11px; letter-spacing: .04em; }
+html.phl .lkrt button { min-height: 38px; font-size: 11px; }
+html.phl .lkhint { display: none; }
+html.phl .lkp { min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: max(18px, var(--sa-b)); }
+html.phl .lkp::-webkit-scrollbar { display: none; }
+html.phl .lkbar { gap: 6px; margin-bottom: 6px; } html.phl .lkb { min-height: 40px; padding: 0 10px; font-size: 11px; letter-spacing: .06em; }
+html.phl .lkcat { position: sticky; top: 0; z-index: 3; background: #0b0a09; }
+html.phl .lkcat button { min-height: 42px; padding: 0 10px; font-size: 12px; letter-spacing: .06em; }
+html.phl .lks h3 { margin: 12px 0 7px; font-size: 11px; }
+html.phl .lsws { gap: 8px; } html.phl .lsw { width: 38px; height: 38px; }
+html.phl .lkg { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; } html.phl .lkg.wide { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+html.phl .lkt b { font-size: 11px; letter-spacing: .02em; } html.phl .lkt small { display: none; }
+html.phl .lkx .fits { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .lkti::after { animation: none; } }
