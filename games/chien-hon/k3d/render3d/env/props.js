@@ -9,9 +9,16 @@ const M = { ...MAT, paper: [0, 0.8, 0], ice: [0.1, 0.12, 0], crystal: [0.2, 0.1,
 export { M };
 // đá lởm chởm (mặt phẳng, kiểu điêu khắc) – dùng chung
 const ROCKS = [];
-export function rockGeo(i = 0) { if (ROCKS[i]) return ROCKS[i]; const r = rng(91 + i * 13), g = new T.IcosahedronGeometry(1, 1).toNonIndexed(), p = g.attributes.position, key = (x, y, z) => `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`, off = new Map();
-  for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), id = key(x, y, z); if (!off.has(id)) off.set(id, 0.72 + r() * 0.5); const s = off.get(id); p.setXYZ(k, x * s, y * s * (y < 0 ? 0.55 : 1), z * s); }
-  g.computeVertexNormals(); ROCKS[i] = g; return g; }
+// đá: khối cầu chia nhỏ, méo theo nhiễu 3 chiều (khối lớn + vân lớp đá), pháp tuyến gần trơn (giữ chút cạnh) → đá phong hoá thay vì khối đa giác
+const h3 = (x, y, z) => { let h = Math.imul(x * 374761393 + y * 668265263 + z * 1442695041 | 0, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; };
+function n3(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz), L = (a, b, t) => a + (b - a) * t;
+  return L(L(L(h3(ix, iy, iz), h3(ix + 1, iy, iz), u), L(h3(ix, iy + 1, iz), h3(ix + 1, iy + 1, iz), u), v), L(L(h3(ix, iy, iz + 1), h3(ix + 1, iy, iz + 1), u), L(h3(ix, iy + 1, iz + 1), h3(ix + 1, iy + 1, iz + 1), u), v), w); }
+export function rockGeo(i = 0) { if (ROCKS[i]) return ROCKS[i]; const r = rng(91 + i * 13), g = new T.IcosahedronGeometry(1, 2), p = g.attributes.position, key = (x, y, z) => `${x.toFixed(3)},${y.toFixed(3)},${z.toFixed(3)}`, off = new Map(), o = [r() * 50, r() * 50, r() * 50], st = 6 + r() * 6;
+  for (let k = 0; k < p.count; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k), id = key(x, y, z); if (!off.has(id)) { const a = n3(x * 1.4 + o[0], y * 1.4 + o[1], z * 1.4 + o[2]), b = n3(x * 3.3 + o[1], y * 3.3 + o[2], z * 3.3 + o[0]), sv = 0.72 + a * 0.5 + (b - 0.5) * 0.16 + Math.sin(y * st + a * 4) * 0.025; off.set(id, sv); } const s = off.get(id); p.setXYZ(k, x * s, y * s * (y < 0 ? 0.55 : 1), z * s); }
+  g.computeVertexNormals(); const nn = g.attributes.normal, acc = new Map();
+  for (let k = 0; k < p.count; k++) { const id = key(p.getX(k), p.getY(k), p.getZ(k)), a = acc.get(id) || [0, 0, 0]; a[0] += nn.getX(k); a[1] += nn.getY(k); a[2] += nn.getZ(k); acc.set(id, a); }
+  for (let k = 0; k < p.count; k++) { const a = acc.get(key(p.getX(k), p.getY(k), p.getZ(k))), l = Math.hypot(a[0], a[1], a[2]) || 1, f = 0.82; const x = a[0] / l * f + nn.getX(k) * (1 - f), y = a[1] / l * f + nn.getY(k) * (1 - f), z = a[2] / l * f + nn.getZ(k) * (1 - f), m = Math.hypot(x, y, z) || 1; nn.setXYZ(k, x / m, y / m, z / m); }
+  ROCKS[i] = g; return g; }
 const CRY = new T.CylinderGeometry(1, 1, 1, 6, 1, true), CRYT = new T.ConeGeometry(1, 1, 6);
 // ống theo đường cong (rồng cuộn, dây, cành): pts [[x,y,z]], rad(u) bán kính
 export function tube(b, pts, rad, col, mat, n = 8) {

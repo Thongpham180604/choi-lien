@@ -27,3 +27,12 @@ test('sàn tròn và sàn dài: điểm mép đúng khoảng cách, u = 0.75 n�
 test('ánh sáng: đủ trường cho cả hai phong cách', () => {
   for (const id of Object.keys(THEMES)) for (const L of Object.values(LOOKS)) { const l = lightsFor(id, L, { boss: 1 }); for (const k of ['sun', 'sunI', 'sky', 'gnd', 'hemiI', 'fog', 'fogN', 'fogF', 'exposure', 'bloom', 'vig']) assert.ok(l[k] !== undefined, id + k); assert.equal(l.sunDir.length, 3); assert.ok(l.fogF > l.fogN); }
 });
+test('w36: mức chất lượng tăng dần (che khuất, tia nắng, sương, chi tiết), hậu kỳ theo chủ đề hợp lệ, mẫu rải mặt đất có đủ', async () => {
+  const { QUALITY, GRADE0 } = await import('../games/chien-hon/k3d/render3d/stage.js'); const { SCATTER } = await import('../games/chien-hon/k3d/render3d/env/index.js');
+  const ks = ['thap', 'vua', 'cao', 'sieu']; for (const f of ['ao', 'rays', 'hfog', 'det', 'bloom', 'sh']) for (let i = 1; i < ks.length; i++) assert.ok(QUALITY[ks[i]][f] >= QUALITY[ks[i - 1]][f], f + ' ' + ks[i]);
+  assert.equal(QUALITY.thap.ao + QUALITY.thap.rays + QUALITY.thap.hfog + QUALITY.thap.det, 0, 'Thấp: không hậu kỳ nặng');
+  for (const [id, th] of Object.entries(THEMES)) { if (th.grade) for (const k of Object.keys(th.grade)) assert.ok(k in GRADE0, id + ' grade.' + k); if (th.grade && th.grade.hf) assert.equal(th.grade.hf.length, 4, id);
+    for (const [kind, n, pal] of th.scatter || []) { assert.ok(SCATTER[kind], id + ' scatter ' + kind); assert.ok(n > 0 && n < 400 && pal.length, id); }
+    if (th.det) for (const k of Object.keys(th.det)) assert.ok(['moss', 'mossK', 'wet', 'pud', 'grain'].includes(k), id + ' det.' + k);
+    const l = lightsFor(id, LOOKS.vohiep); assert.ok(!th.grade || l.grade === th.grade, id); }
+});

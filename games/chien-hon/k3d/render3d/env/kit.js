@@ -3,6 +3,8 @@
 import * as T from '../../vendor/three.min.js';
 import { Builder, xf, seg, rgb, G } from '../geo.js';
 import { surface } from '../looks.js';
+import { DET_V, DET_VB, DET_F, DET_C } from './detail.js';
+export { detailMat, floorDet } from './detail.js';
 
 export const TAU = Math.PI * 2;
 export const rng = (seed) => { let s = (seed | 0) % 2147483647 || 7; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
@@ -15,7 +17,7 @@ export const lin = (hex, k = 1) => { C0.set(hex); return new T.Vector3(C0.r * k,
 
 // ---------- vật liệu cảnh ----------
 // uniform chung cho mọi vật liệu của một đấu trường
-export function sharedU() { return { uCam: { value: new T.Vector3(0, 3, 12) }, uMid: { value: new T.Vector3(0, 1, 0) }, uTimeE: { value: 0 }, uWindE: { value: new T.Vector2(1, 0.3) }, uBlob: { value: [new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0)] } }; }
+export function sharedU() { return { uCam: { value: new T.Vector3(0, 3, 12) }, uMid: { value: new T.Vector3(0, 1, 0) }, uTimeE: { value: 0 }, uWindE: { value: new T.Vector2(1, 0.3) }, uBlob: { value: [new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0), new T.Vector3(0, 0, 0)] }, uMoss: { value: new T.Vector4(0.3, 0.38, 0.18, 0) }, uDet: { value: new T.Vector3(0, 1, 0) }, uSun: { value: new T.Vector3(0, 1, 0) }, det: 0 }; }
 // Vật cản giữa máy quay và hai võ sĩ được làm mờ bằng chấm (dither) – bóng đổ vẫn giữ. aAnc = (x, z, bán kính, chiều cao) của từng món.
 // aSway: trọng số đung đưa theo gió (cây, trúc, cờ). Lô (InstancedMesh): toạ độ lấy từ ma trận lô, aAnc.zw theo từng lô.
 const OCC_V = `
@@ -35,14 +37,18 @@ const OCC_B = `
 const OCC_F = `
 if (vOcc > .01) { float dz = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715)))); if (dz < vOcc) discard; }`;
 export function occlude(m, U, key) {
-  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey;
+  const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, det = U.det || 0;
   m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.uniforms.uCam = U.uCam; s.uniforms.uMid = U.uMid; s.uniforms.uTimeE = U.uTimeE; s.uniforms.uWindE = U.uWindE;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + OCC_V).replace('#include <begin_vertex>', '#include <begin_vertex>' + OCC_B);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOcc;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + OCC_F); };
-  m.customProgramCacheKey = () => pk.call(m) + '|occ' + (key || ''); return m;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOcc;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + OCC_F);
+    if (det) { s.uniforms.uMoss = U.uMoss; s.uniforms.uDet = U.uDet; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + DET_V).replace('#include <project_vertex>', DET_VB + '\n#include <project_vertex>');
+      s.fragmentShader = '#define DETL ' + det + '\n' + s.fragmentShader.replace('#include <common>', '#include <common>' + DET_F).replace('#include <color_fragment>', '#include <color_fragment>' + DET_C)
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.roughness = mix(material.roughness, .14, eWet*.8);')
+        .replace('vMat.z * uGlow', 'vMat.z * uGlow * (1. + .22*(dN(vec2(uTimeE*7.3 + vWp.x*3.1, vWp.z*2.3 + vWp.y)) - .5) + .1*sin(uTimeE*17. + vWp.x*5.))'); } };
+  m.customProgramCacheKey = () => pk.call(m) + '|occ' + (key || '') + '|d' + det; return m;
 }
-// vật liệu cảnh chuẩn: surface() của bộ (một lượt vẽ cho cả khối gom) + làm mờ khi che
-export function sceneMat(look, U, o = {}) { const m = surface(look, { scene: 1, rim: 0.4, ...o }); return occlude(m, U, (o.double ? 'd' : '') + (o.map ? 'm' : '')); }
+// vật liệu cảnh chuẩn: surface() của bộ (một lượt vẽ cho cả khối gom) + làm mờ khi che + chi tiết thủ tục
+export function sceneMat(look, U, o = {}) { const m = surface(look, { scene: 1, rim: 0.4, ...o }); if ((look.toon || o.nodet) && U.det) { const d = U.det; U.det = 0; occlude(m, U, (o.double ? 'd' : '') + (o.map ? 'm' : '')); U.det = d; return m; } return occlude(m, U, (o.double ? 'd' : '') + (o.map ? 'm' : '')); }
 
 // Builder gắn "neo" (aAnc) và trọng số gió (aSway) cho từng món
 export class SB extends Builder {
@@ -159,9 +165,13 @@ void main(){ vec3 d = normalize(vP); float y = d.y, a = atan(d.z,d.x); vec3 sd3 
   if (stars > 0.) { vec3 q = d*180.; vec3 iq = floor(q); float hs = h(iq.xy + iq.z*17.31); float st = step(.985, hs) * smoothstep(.55,.0,length(fract(q)-.5)) * (.5+.5*sin(time*2.+hs*90.)); c += vec3(.85,.9,1.)*st*stars*smoothstep(.0,.2,y)*2.2; float mw = fb(vec2(a*3.+1.7, y*6.))*smoothstep(.5,0.,abs(y-.42+.25*sin(a))); c += nebA*mw*stars*.35; }
   if (neb > 0.) { float nb = fb(vec2(a*2.4+time*.003, y*4.)), nb2 = fb(vec2(a*5.-time*.002, y*9.+2.)); c += mix(nebA, nebB, nb2)*smoothstep(.35,.8,nb)*neb*smoothstep(-.1,.4,y); }
   if (aur > 0.) { float w = sin(a*3.+time*.08 + fb(vec2(a*4., time*.05))*3.); float band = smoothstep(.12,.0,abs(y-.32-.08*w))*fb(vec2(a*20., y*3.+time*.1)); c += nebA*band*aur*2.; }
-  float cl = fb(vec2(a*2.2+time*.006*cloudS, y*7.-time*.002)), c2 = fb(vec2(a*5.+4.-time*.004*cloudS, y*17.)); float cm = smoothstep(.44,.78,cl*.8+c2*.3)*smoothstep(.01,.14,y)*smoothstep(.95,.35,y)*cloudA; c = mix(c, mix(cloudC, cloudL, pow(sd,2.2)*.85+.16) + flash*vec3(1.4,1.5,1.9)*cl, cm*.82);
+  // mây trên mặt phẳng trời (thu nhỏ dần về chân trời), uốn miền, tự che theo hướng mặt trời → bụng mây tối, mép phía nắng sáng viền bạc
+  vec2 cp = d.xz/(max(y, 0.) + .1)*.42 + vec2(time*.010*cloudS, time*.004); float wq = fb(cp*.6 + 9.); float cl = fb(cp + wq*.9)*.72 + fb(cp*2.7 - wq*1.3)*.28;
+  float cm = smoothstep(.4, .74, cl)*smoothstep(.005, .12, y)*smoothstep(1.02, .6, y)*cloudA; vec2 sp = normalize(sd3.xz + 1e-4)*.16; float dl = fb(cp + sp + wq*.9)*.72 + fb((cp + sp)*2.7 - wq*1.3)*.28;
+  float lit = clamp(.5 + (cl - dl)*3.2, 0., 1.); vec3 cc = mix(cloudC, cloudL, clamp(lit*(.45 + .55*pow(sd, 1.6)) + .12, 0., 1.)); cc += cloudL*pow(sd, 7.)*(1. - smoothstep(.45, .85, cl))*1.2; cc = mix(cc, cHz, smoothstep(.16, .0, y)*.55);
+  c = mix(c, cc + flash*vec3(1.4,1.5,1.9)*cl, cm*.9);
   c += flash*vec3(.18,.2,.28)*smoothstep(-.1,.5,y);
-  if (sunS > 0.) { float cs = dot(d, sd3); if (moon > .5) { float disc = smoothstep(cos(sunS), cos(sunS*.92), cs); vec3 mc = sunC*(.78 + .22*smoothstep(.35,.7,fb(d.xz*70.+d.y*30.))); c = mix(c, mc, disc); } else if (env < .5) { float disc = smoothstep(cos(sunS), cos(sunS*.85), cs); c = mix(c, sunC, disc); } else c += sunC*3.*pow(sd, 300.); }
+  if (sunS > 0.) { float cs = dot(d, sd3); if (moon > .5) { float disc = smoothstep(cos(sunS), cos(sunS*.92), cs); vec3 mc = sunC*(.78 + .22*smoothstep(.35,.7,fb(d.xz*70.+d.y*30.))); c = mix(c, mc, disc); } else if (env < .5) { float disc = smoothstep(cos(sunS), cos(sunS*.85), cs); c = mix(c, sunC, disc); c += sunC*(.0035*pow(sd, 60.) + .0008*pow(sd, 12.)); } else c += sunC*3.*pow(sd, 300.); }
   for (int i=0;i<4;i++){ float k = float(i); if (k >= ridN) break; float r = (.215-.045*k)*ridH*ridge(a, 2.1+k*1.3, 3.+k*11.)*1.2-.012-.012*k, e = smoothstep(r+.002, r-.002, y), t = clamp((r-y)/.12,0.,1.); vec3 m = mix(mix(ridA, ridB, k/3.4), cHz*.92, .30+.62*smoothstep(0.,1.,t)-.05*k); m += glowC*.3*pow(sd,5.)*(1.-k*.2); c = mix(c, m, e); }
   float s = smoothstep(.015,-.05, y - .012*fb(vec2(a*6.+time*.01,1.))); vec3 ms = mistC*(1.02+.16*fb(vec2(a*7.-time*.01, y*30.))); c = mix(c, ms, s*mist);
   if (mist < .5) c = mix(c, cHz*.6, smoothstep(.0,-.25,y));
