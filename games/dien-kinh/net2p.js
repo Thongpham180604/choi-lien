@@ -1,3 +1,4 @@
+let baseDelay = 110;
 // net2p.js – chơi online 2 người, mỗi người một máy (dùng chung cho các game 2 người; mỗi game giữ một bản sao giống hệt).
 // Bọc Hub.net: sảnh chờ → bảng phòng (tên hai bên, sẵn sàng, tỉ số các ván) → ván đấu → bảng kết quả (Đấu lại / Rời phòng).
 // Có sẵn: đo ping + ước lượng đồng hồ máy bên kia, tạm dừng/nối lại, đối thủ rời = thắng xử thua, đồng bộ lại sau khi nối lại.
@@ -116,7 +117,8 @@ export function createOnline(o) {
   const N = {
     get M() { return M; }, clock, opp: null, oppPaused: false, stalled: false,
     // [w39] độ trễ vẽ bên kia: 110 ms khi nối thẳng; đi qua máy chủ (gói về theo đợt) → dài hơn theo độ trễ đo được
-    get idelay() { let v = ''; try { v = room ? room.via : ''; } catch (e) { /* */ } return v === 'relay' ? Math.min(900, 260 + clock.rtt * 0.35) : 110; },
+    get idelay() { let v = ''; try { v = room ? room.via : ''; } catch (e) { /* */ } return v === 'relay' ? Math.min(900, Math.max(baseDelay, 260 + clock.rtt * 0.35)) : baseDelay; },
+    set idelay(v) { if (v > 0) baseDelay = +v; },
     get supported() { return !!(Hub && Hub.net && Hub.net.supported); },
     get active() { return !!room; },
     get playing() { return !!room && M.playing; },
