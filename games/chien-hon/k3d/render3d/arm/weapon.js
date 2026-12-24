@@ -280,7 +280,8 @@ function buildWhip(m, S) { const v = S.shape, c = col(S.c), p = S.pal, L = 74;
   else if (v === 'urumi') { m.cyl(0, 0, 0, 1.8, 14, '#5a4a3a', M.leather, 0, 0, 0, GX.cyl10); m.box(0, 7.5, 0, 9, 1.6, 2.6, p.fit, M.gold); for (const o of [-1.4, 0, 1.4]) m.tube(pts.map(([x, y, z], i) => [x + o * (1 - i / n), y, z + o * 0.6]), (u) => 0.9 * (1 - u * 0.6), 3, p.steel, M.steel, { flat: 0.25 }); }
   else { // roi da / roi gai
     m.tube(pts, (u) => 1.5 * (1 - u * 0.8) + 0.2, 6, v === 'thorn' ? mixc(c, '#2a5a2a', 0.3) : tone(c, -0.2), M.leather); if (v === 'thorn') for (let i = 1; i < n; i++) { const a = pts[i]; m.geo(GX.cone4, xf(a[0], a[1], a[2], 0, 0, (i % 2 ? 1 : -1) * 1.2, 0.5, 2.4, 0.5), '#d8e0a0', M.bone); } }
-  const e = pts[n]; return { tip: Math.hypot(e[0], e[1]), base: L * 0.3, back: 9, kind: 'whip', flex: pts };
+  const e = pts[n]; if (v === 'kusari') return { tip: 20, base: 6, back: 9, kind: 'whip', flex: pts, auto: 1 }; // liềm xích: mũi = mũi liềm (vệt chém), quả nặng ở đầu xích phía dưới
+  return { tip: e[1], tipX: e[0], tipZ: e[2] || 0, base: L * 0.3, back: 9, kind: 'whip', flex: pts };
 }
 function buildChain(m, S) { const v = S.shape, c = woodOf(S.c), L = S.L, p = S.pal, n = v === 'three' ? 3 : v === 'links' ? 0 : 2;
   if (v === 'links') { // xích quấn tay + quả tạ
@@ -314,48 +315,72 @@ function buildGun(m, S) {
   const barrel = (y0, y1, r, x = 3.6, cc = met, z = 0) => { m.cyl(x, (y0 + y1) / 2, z, r, y1 - y0, cc, M.dsteel, 0, 0, 0, GX.cyl10); m.cyl(x, y1 - 0.2, z, r * 0.55, 0.6, '#08080a', M.rubber, 0, 0, 0, GX.cyl10); };
   const pgrip = (y = 0, cc = '#2a2420', ang = 0.28) => { m.box(-3.2, y - 1, 0, 6.4, 3.6, 2.6, cc, M.plastic, 0, 0, ang); m.box(-1.6, y - 0.4, 0, 3, 3.8, 2.8, cc, M.plastic, 0, 0, ang); m.tube([[1.6, y + 2.4, 0], [-0.4, y + 3.6, 0], [-1.4, y + 2.2, 0]], 0.35, 5, dk, M.dsteel); };
   const stock = (y0, len, cc, mat) => m.slab([[0, 0], [-len, -1.6], [-len, -6.4], [-len + 3, -6.6], [-6, -2.6], [0, -2.6]], 3, 0.8, cc, mat, xf(4.6, y0, 0, 0, 0, -PI / 2, -1, 1, 1)); // báng súng chĩa RA SAU tay cầm (trước đây lật nhầm ra trước, chồng lên nòng)
-  let tip = L, two = false;
+  let tip = L, two = false, tx = 3.6; // tx: trục nòng (x) – r.tip của Rig là ĐÚNG miệng nòng (đạn/lửa đầu nòng bay ra từ đây)
   switch (v) {
-    case 'pistol': case 'derringer': { const l = v === 'derringer' ? 12 : 18; m.box(3.2, l / 2 - 3, 0, 3.6, l + 2, 2.6, met, M.dsteel); barrel(l - 4, l + 0.6, 1.2, 3.4); pgrip(-3, v === 'derringer' ? '#c9a46a' : '#2a2420'); m.box(5.2, l - 1, 0, 0.8, 1, 0.6, dk, M.dsteel); tip = l + 0.6; break; }
-    case 'revolver': { barrel(2, 21, 1.5, 3.4); m.box(4.6, 11, 0, 0.9, 19, 1.6, met, M.dsteel); m.cyl(3.4, 2, 0, 3.2, 6, met, M.dsteel, 0, 0, 0, G.cyl8); for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; m.cyl(3.4 + Math.cos(a) * 2, 5.1, Math.sin(a) * 2, 0.6, 0.4, '#08080a', M.rubber); } m.box(2.6, -2, 0, 4.4, 4, 2.6, met, M.dsteel); pgrip(-3, wd); m.box(6, -2.6, 0, 1.6, 1.6, 1, dk, M.dsteel, 0, 0, 0.6); tip = 21; break; }
+    case 'pistol': case 'derringer': { const l = v === 'derringer' ? 12 : 18; m.box(3.2, l / 2 - 3, 0, 3.6, l + 2, 2.6, met, M.dsteel); barrel(l - 4, l + 0.6, 1.2, 3.4); pgrip(-3, v === 'derringer' ? '#c9a46a' : '#2a2420'); m.box(5.2, l - 1, 0, 0.8, 1, 0.6, dk, M.dsteel); tip = l + 0.6; tx = 3.4; break; }
+    case 'revolver': { barrel(2, 21, 1.5, 3.4); m.box(4.6, 11, 0, 0.9, 19, 1.6, met, M.dsteel); m.cyl(3.4, 2, 0, 3.2, 6, met, M.dsteel, 0, 0, 0, G.cyl8); for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; m.cyl(3.4 + Math.cos(a) * 2, 5.1, Math.sin(a) * 2, 0.6, 0.4, '#08080a', M.rubber); } m.box(2.6, -2, 0, 4.4, 4, 2.6, met, M.dsteel); pgrip(-3, wd); m.box(6, -2.6, 0, 1.6, 1.6, 1, dk, M.dsteel, 0, 0, 0.6); tip = 21; tx = 3.4; break; }
     case 'smg': case 'assault': { const l = v === 'assault' ? 34 : 24; m.box(3.6, l * 0.35, 0, 5, l * 0.9, 3, met, M.dsteel); barrel(l * 0.75, l + 2, 1.1, 3.6); pgrip(-2); m.box(-4, 5, 0, 7, 3.2, 2.4, dk, M.dsteel, 0, 0, -0.18); m.box(6.8, l * 0.3, 0, 1.2, 8, 1.2, dk, M.dsteel); stock(-4, v === 'assault' ? 22 : 14, dk, M.dsteel); if (v === 'assault') m.box(1, l * 0.6, 0, 3, 12, 3.6, dk, M.plastic); tip = l + 2; two = true; break; }
     case 'rifle': case 'hunter': case 'pump': case 'double': case 'blunder': {
-      const l = L * 0.95, wide = v === 'pump' || v === 'double' || v === 'blunder'; m.box(3.4, 6, 0, 5.4, 18, 3, met, M.dsteel); if (v === 'double') { barrel(8, l, 1.5, 3.2, met, -1.5); barrel(8, l, 1.5, 3.2, met, 1.5); } else if (v === 'blunder') { m.lathe([[8, 1.6], [l - 6, 1.8], [l, 3.6]], 10, BRASS, M.gold); } else barrel(8, l, wide ? 1.7 : 1.15, 3.6);
+      const l = L * 0.95, wide = v === 'pump' || v === 'double' || v === 'blunder'; m.box(3.4, 6, 0, 5.4, 18, 3, met, M.dsteel); if (v === 'double') { barrel(8, l, 1.5, 3.2, met, -1.5); barrel(8, l, 1.5, 3.2, met, 1.5); } else if (v === 'blunder') { m.at(3.6, 0, 0); m.lathe([[8, 1.6], [l - 6, 1.8], [l, 3.6]], 10, BRASS, M.gold); m.lathe([[l - 0.3, 2.9], [l - 4, 1.4]], 10, '#08080a', M.rubber, { open: true }); m.pop(); } else barrel(8, l, wide ? 1.7 : 1.15, 3.6);
       m.slab([[0, 0], [-26, -1.4], [-27, -7], [-22, -7.4], [-9, -3.4], [-2, -4.6], [0, -2]], 3.2, 0.9, v === 'rifle' && lumc(c) < 0.3 ? dk : wd, v === 'rifle' && lumc(c) < 0.3 ? M.plastic : M.wood, xf(4.6, -2, 0, 0, 0, -PI / 2, -1, 1, 1));
       m.box(1.6, l * 0.5, 0, 3, l * 0.38, 3.2, v === 'pump' ? tone(wd, -0.2) : wd, M.wood); m.tube([[1.4, 1.2, 0], [-0.6, 2.6, 0], [-1.6, 1.4, 0]], 0.35, 5, dk, M.dsteel);
       if (S.d.scope || v === 'hunter') { m.cyl(7.6, 10, 0, 1.5, 14, '#1a1a1e', M.dsteel, 0, 0, 0, GX.cyl10); for (const y of [3, 17]) m.cyl(7.6, y, 0, 2, 2.4, '#1a1a1e', M.dsteel, 0, 0, 0, GX.cyl10); m.geo(GX.disc, xf(7.6, 18.3, 0, 0, 0, 0, 1.6, 0.2, 1.6), '#5ab8ff', glowM(0.8)); }
-      tip = l; two = true; break; }
+      tip = l; tx = v === 'double' ? 3.2 : 3.6; two = true; break; }
     case 'mini': { for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; barrel(10, L, 0.95, 3.6 + Math.cos(a) * 2.6, met, Math.sin(a) * 2.6); } for (const y of [14, L - 4]) m.cyl(3.6, y, 0, 3.8, 1.6, dk, M.dsteel, 0, 0, 0, GX.cyl10); m.box(3.6, 3, 0, 9, 14, 8, dk, M.dsteel); m.cyl(-3, 6, 4.6, 3.6, 8, '#4a5a3a', M.plastic, 0, 0, PI / 2, GX.cyl10); m.tube([[0, -4, 0], [-6, -2, 0], [-7, 6, 0], [-3, 10, 0]], 0.8, 6, '#2a2a2c', M.rubber); pgrip(-3); tip = L; two = true; break; }
     case 'flame': { m.cyl(3.6, 14, 0, 2.4, 26, met, M.dsteel, 0, 0, 0, GX.cyl10); m.lathe([[26, 2.4], [L - 6, 2], [L - 2, 3], [L, 2.6]], 10, dk, M.dsteel); m.cyl(3.6, L - 1, 0, 1.8, 1, '#ff7a3a', M.hot, 0, 0, 0, GX.cyl10); m.cyl(-2.4, 8, 0, 4, 18, '#7a3a2a', M.lacq, 0, 0, 0, GX.cyl10); m.ball(-2.4, 17, 0, 4, 2.2, 4, '#7a3a2a', M.lacq); m.tube([[-2.4, 17.5, 0], [1, 20, 0], [3.6, 22, 0]], 0.7, 5, '#2a2a2c', M.rubber); pgrip(-3); stock(-4, 14, dk, M.dsteel); tip = L; two = true; break; }
     case 'tube': case 'drum': case 'cannon': {
-      if (v === 'drum') { m.cyl(3.4, 14, 0, 2.6, 30, met, M.dsteel, 0, 0, 0, GX.cyl10); m.cyl(3.4, 4, 0, 5.6, 7, dk, M.dsteel, 0, 0, PI / 2, GX.cyl10); for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; m.cyl(3.4 + Math.cos(a) * 3.6, 7.6, Math.sin(a) * 3.6, 1, 0.4, '#08080a', M.rubber); } pgrip(-3); stock(-4, 14, dk, M.dsteel); tip = 30; }
-      else if (v === 'cannon') { m.lathe([[-8, 3.6], [-4, 4.2], [20, 3.4], [L * 0.8, 3.8], [L * 0.8 + 2, 4.6]], 12, '#3a3a44', M.iron); m.cyl(3.6, 6, 0, 1.2, 8, wd, M.wood, PI / 2, 0, 0); m.tube([[-4, -6, 0], [-5, -10, 0.6]], 0.4, 4, '#e8c88a', M.cord); tip = L * 0.8 + 2; }
-      else { m.cyl(4, L * 0.4, 0, 4.2, L * 1.1, c, M.plastic, 0, 0, 0, GX.cyl10); m.cyl(4, L * 0.95, 0, 4.8, 3, dk, M.dsteel, 0, 0, 0, GX.cyl10); m.cyl(4, -L * 0.15, 0, 4.8, 3, dk, M.dsteel, 0, 0, 0, GX.cyl10); m.geo(GX.disc, xf(4, L * 0.97 + 1.6, 0, 0, 0, 0, 3.6, 0.3, 3.6), '#08080a', M.rubber); m.box(9, 6, 0, 2.4, 6, 1.6, '#1a1a1e', M.dsteel); pgrip(-3); m.box(-1.6, 14, 0, 6, 3, 2.6, dk, M.plastic); if (S.id === 'firework') for (let i = 0; i < 5; i++) m.box(4 + (i - 2) * 1.6, L * 0.4, 4.4, 0.8, 4, 0.4, i % 2 ? '#f2e14e' : '#5ad8ff', M.cloth); tip = L * 0.97; }
+      if (v === 'drum') { m.cyl(3.4, 14, 0, 2.6, 30, met, M.dsteel, 0, 0, 0, GX.cyl10); m.cyl(3.4, 4, 0, 5.6, 7, dk, M.dsteel, 0, 0, PI / 2, GX.cyl10); for (let k = 0; k < 6; k++) { const a = k / 6 * PI * 2; m.cyl(3.4 + Math.cos(a) * 3.6, 7.6, Math.sin(a) * 3.6, 1, 0.4, '#08080a', M.rubber); } pgrip(-3); stock(-4, 14, dk, M.dsteel); tip = 29; tx = 3.4; }
+      else if (v === 'cannon') { m.lathe([[-8, 3.6], [-4, 4.2], [20, 3.4], [L * 0.8, 3.8], [L * 0.8 + 2, 4.6]], 12, '#3a3a44', M.iron); m.cyl(3.6, 6, 0, 1.2, 8, wd, M.wood, PI / 2, 0, 0); m.tube([[-4, -6, 0], [-5, -10, 0.6]], 0.4, 4, '#e8c88a', M.cord); tip = L * 0.8 + 2; tx = 0; }
+      else { m.cyl(4, L * 0.4, 0, 4.2, L * 1.1, c, M.plastic, 0, 0, 0, GX.cyl10); m.cyl(4, L * 0.95, 0, 4.8, 3, dk, M.dsteel, 0, 0, 0, GX.cyl10); m.cyl(4, -L * 0.15, 0, 4.8, 3, dk, M.dsteel, 0, 0, 0, GX.cyl10); m.geo(GX.disc, xf(4, L * 0.97 + 1.6, 0, 0, 0, 0, 3.6, 0.3, 3.6), '#08080a', M.rubber); m.box(9, 6, 0, 2.4, 6, 1.6, '#1a1a1e', M.dsteel); pgrip(-3); m.box(-1.6, 14, 0, 6, 3, 2.6, dk, M.plastic); if (S.id === 'firework') for (let i = 0; i < 5; i++) m.box(4 + (i - 2) * 1.6, L * 0.4, 4.4, 0.8, 4, 0.4, i % 2 ? '#f2e14e' : '#5ad8ff', M.cloth); tip = L * 0.97 + 1.75; tx = 4; }
       two = true; break; }
     case 'sci': { // súng khoa học: thân bo tròn, cuộn dây phát sáng
       const g2 = gl || col(S.c); m.lathe([[-4, 1.6], [-2, 3.6], [8, 3.8], [16, 3.2], [L * 0.75, 2.2], [L * 0.8, 2.6], [L * 0.85, 1.4]], 12, mixc('#e8ecf2', c, 0.3), M.plastic, { rz: 0.8 });
       for (let i = 0; i < 4; i++) m.geo(GX.torL, xf(0, 18 + i * 3.4, 0, PI / 2, 0, 0, 3.2, 3.2, 2.6), g2, glowM(1.6)); m.cyl(0, L * 0.8, 0, 1, 6, tone(g2, 0.6), glowM(2.4), 0, 0, 0, GX.cyl6); pgrip(-6, '#2a2a34');
       if (S.id === 'laser' || S.id === 'railg') { m.box(0, L * 0.4, 3, 2, L * 0.5, 1.2, '#1a1a24', M.dsteel); m.rod([0, 10, 3.6], [0, L * 0.7, 3.6], 0.4, g2, glowM(2)); }
-      if (S.id === 'tesla') for (let k = 0; k < 3; k++) m.geo(GX.cone4, xf(Math.cos(k * 2.1) * 2.6, L * 0.84, Math.sin(k * 2.1) * 2.6, 0, 0, Math.cos(k * 2.1) * -0.4, 0.6, 5, 0.6), '#c8c8d0', M.steel); tip = L * 0.85; two = (L >= 50); // cụm nòng nằm ở x=0 (sci)
+      if (S.id === 'tesla') for (let k = 0; k < 3; k++) m.geo(GX.cone4, xf(Math.cos(k * 2.1) * 2.6, L * 0.84, Math.sin(k * 2.1) * 2.6, 0, 0, Math.cos(k * 2.1) * -0.4, 0.6, 5, 0.6), '#c8c8d0', M.steel); tip = L * 0.85; tx = 0; two = (L >= 50); // cụm nòng nằm ở x=0 (sci)
       break; }
     case 'xbow': case 'repeater': {
       m.box(2.8, 10, 0, 3.4, 34, 3, wd, M.wood); m.box(2.8, -9, 0, 3.4, 8, 3, tone(wd, -0.2), M.wood); m.rod([2.8, 20, -15], [2.8, 22, 0], 1, tone(wd, -0.1), M.wood); m.rod([2.8, 22, 0], [2.8, 20, 15], 1, tone(wd, -0.1), M.wood); m.rod([2.8, 20, -15], [2.8, 6, 0], 0.18, '#e8e0d0', M.cord, GX.cyl6); m.rod([2.8, 6, 0], [2.8, 20, 15], 0.18, '#e8e0d0', M.cord, GX.cyl6);
-      m.box(4.6, 13, 0, 0.6, 16, 0.6, '#3a3a40', M.iron); m.geo(GX.cone4, xf(4.6, 22, 0, 0, 0, 0, 0.8, 2.4, 0.8), p.steel, M.steel); pgrip(-2, wd);
-      if (v === 'repeater') m.box(7.6, 8, 0, 4, 14, 2.6, tone(wd, -0.25), M.wood); tip = 24; two = S.id !== 'wristbow'; break; }
+      m.box(4.6, 17.5, 0, 0.6, 21, 0.6, '#3a3a40', M.iron); m.geo(GX.cone4, xf(4.6, 29.2, 0, 0, 0, 0, 0.8, 2.4, 0.8), p.steel, M.steel); for (const sz of [-1, 1]) m.box(4.6, 8.4, sz * 0.7, 0.2, 2.4, 1, '#b8302a', M.feather); pgrip(-2, wd);
+      if (v === 'repeater') m.box(7.6, 8, 0, 4, 14, 2.6, tone(wd, -0.25), M.wood); m.geo(GX.torL, xf(2.8, 28.6, 0, PI / 2, 0, 0, 2.4, 2.4, 3), '#3a3a40', M.iron); m.box(4.8, 6, 0, 1.2, 1.6, 2, '#3a3a40', M.iron); m.box(0.6, 3.6, 0, 2.6, 0.6, 0.6, '#3a3a40', M.iron, 0, 0, 0.3); for (const z of [-15, 15]) m.ball(2.8, 20, z, 1.2, 1.2, 1.2, '#3a3a40', M.iron); tip = 30.4; tx = 4.6; two = S.id !== 'wristbow'; break; }
     default: { m.box(3, 8, 0, 4, 20, 2.6, met, M.dsteel); barrel(14, 22, 1.2); pgrip(-3); tip = 22; }
   }
+  gunDetail(m, S, v, tip, tx, met, dk, wd);
   if (gl && v !== 'sci') m.rod([5.8, 2, 1.6], [5.8, tip * 0.7, 1.6], 0.3, gl, gm(1.2 + p.gk)); if (S.r >= 3) m.gem(0.6, 2, 1.8, 0.8, p.gem, p.gemM);
-  return { tip, base: tip * 0.5, back: 0, kind: 'gun', two };
+  return { tip, tipX: tx, base: tip * 0.5, back: 0, kind: 'gun', two };
+}
+// chi tiết cơ khí chung cho súng (vòng cò, cò, đầu ruồi/thước ngắm, miệng nòng, khoá nòng, băng đạn, ray, vòng đai nòng, dây đeo…) – vài trăm tam giác, đúng hệ trục nòng (x = trên)
+function gunDetail(m, S, v, tip, tx, met, dk, wd) { const bl = '#0b0b0d', hi = tone(met, 0.25);
+  if (v === 'flame' || v === 'cannon' || v === 'sci' || v === 'xbow' || v === 'repeater') { if (v === 'flame' || v === 'sci') { m.geo(GX.torL, xf(-1.6, 2.3, 0, 0, 0, 0, 2.1, 2.3, 2.6), dk, M.dsteel); m.box(-1, 2.6, 0, 1.6, 0.5, 0.5, bl, M.dsteel, 0, 0, 0.5); } return; }
+  // vòng cò + cò
+  m.geo(GX.torL, xf(-1.3, 2.1, 0, 0, 0, 0, 1.45, 1.6, 1.8), dk, M.dsteel); m.box(-0.8, 2.2, 0, 1.5, 0.4, 0.4, bl, M.dsteel, 0, 0, 0.45);
+  // miệng nòng: vành tiện + lỗ tối
+  const mr = v === 'mini' ? 0 : v === 'double' ? 0 : v === 'tube' ? 4.9 : v === 'drum' ? 2.9 : v === 'blunder' ? 0 : v === 'pistol' || v === 'derringer' ? 1.35 : v === 'revolver' ? 1.65 : 1.35;
+  if (mr) { m.cyl(tx, tip - 0.7, 0, mr, 1.4, hi, M.steel, 0, 0, 0, GX.cyl10); m.geo(GX.disc, xf(tx, tip + 0.02, 0, 0, 0, 0, mr * 0.55, 0.06, mr * 0.55), bl, M.rubber); }
+  // đầu ruồi + thước ngắm
+  if (v !== 'tube' && v !== 'mini' && v !== 'drum') { m.box(tx + 1.6, tip - 2, 0, 1.4, 1, 0.5, dk, M.dsteel); m.box(tx + 2.4, v === 'pistol' || v === 'derringer' || v === 'revolver' ? 1 : 4.5, 0, 1, 1.2, 1.8, dk, M.dsteel); m.box(tx + 2.9, v === 'pistol' || v === 'derringer' || v === 'revolver' ? 1 : 4.5, 0, 0.6, 1.2, 0.5, bl, M.rubber); }
+  if (v === 'pistol' || v === 'derringer') { for (let i = 0; i < 5; i++) m.box(4.4, -1.2 + i * 0.9, 0, 0.5, 0.35, 2.7, dk, M.dsteel); m.box(4.2, -2.6, 0, 1.4, 1.4, 1.2, dk, M.dsteel, 0, 0, 0.5); for (const z of [-1.45, 1.45]) m.box(-3.2, -3.8, z, 4.6, 2.6, 0.3, v === 'derringer' ? '#e8d6a8' : tone(wd, -0.2), M.wood, 0, 0, 0.28); m.box(3.2, 4, 1.35, 1.6, 2.2, 0.2, bl, M.rubber); } // khe bấm, búa, ốp báng, cửa thoát vỏ
+  if (v === 'revolver') { m.box(4.4, -1.6, 0, 1.6, 1.2, 1, dk, M.dsteel, 0, 0, 0.6); for (const z of [-1.4, 1.4]) m.box(-3.4, -4, z, 4.8, 2.8, 0.3, tone(wd, -0.15), M.wood, 0, 0, 0.28); m.rod([2.2, 12, 0], [2.2, 19.6, 0], 0.5, met, M.dsteel, GX.cyl6); }
+  if (v === 'smg' || v === 'assault') { const l = v === 'assault' ? 34 : 24, curved = v === 'assault'; m.box(-4.2, 8.5, 0, 7.5, 3.2, 2.1, dk, M.dsteel, 0, 0, curved ? 0.2 : 0.06); if (curved) m.box(-9, 9.8, 0, 3.4, 3.4, 2.1, dk, M.dsteel, 0, 0, 0.4);
+    for (let i = 0; i < Math.round(l * 0.35); i++) m.box(6.3, 2 + i * 1.3, 0, 0.5, 0.6, 2.2, bl, M.dsteel); m.box(5.4, 6, 1.6, 1.4, 3.6, 0.2, bl, M.rubber); m.rod([4.6, 4.5, 1.5], [4.6, 4.5, 3.2], 0.35, hi, M.steel, GX.cyl6); m.cyl(tx, l * 0.75, 0, 1.6, 0.9, dk, M.dsteel, 0, 0, 0, GX.cyl10); }
+  if (v === 'rifle' || v === 'hunter' || v === 'pump' || v === 'double') { const l = S.L * 0.95; m.rod([5, 3.6, 1.5], [4.4, 4.4, 3.4], 0.35, hi, M.steel, GX.cyl6); m.ball(4.3, 4.5, 3.6, 0.7, 0.7, 0.7, hi, M.steel); // tay khoá nòng
+    for (const y of [l * 0.42, l * 0.72]) m.cyl(2.7, y, 0, 2.3, 1, '#9a8a5a', M.bronze, 0, 0, PI / 2 * 0, GX.cyl10); m.geo(GX.torL, xf(-0.6, l * 0.42, 0, 0, PI / 2, 0, 0.9, 0.9, 0.9), dk, M.dsteel); m.geo(GX.torL, xf(-2, -16, 0, 0, PI / 2, 0, 0.9, 0.9, 0.9), dk, M.dsteel); // đai nòng, khuyên dây đeo
+    m.box(0.4, -18, 0, 2, 7, 3.4, tone(wd, -0.25), M.leather); if (v === 'pump') for (let i = 0; i < 6; i++) m.cyl(1.6, l * 0.38 + i * 1.6, 0, 1.95, 0.5, tone(wd, -0.35), M.wood, 0, 0, 0, GX.cyl10); } // đệm má, rãnh tay bơm
+  if (v === 'tube') { m.box(-2.6, S.L * 0.3, 0, 5, 2.4, 2.4, '#1a1a1e', M.plastic, 0, 0, 0.3); for (const y of [S.L * 0.15, S.L * 0.62]) m.cyl(4, y, 0, 4.4, 1.6, '#e8c040', M.plastic, 0, 0, 0, GX.cyl10); m.box(8.6, S.L * 0.5, 0, 1.6, 4, 1, '#1a1a1e', M.dsteel); }
+  if (v === 'mini') { m.rod([8, 6, -3], [8, 6, 3], 0.5, '#2a2a2c', M.rubber, GX.cyl6); for (const z of [-3, 3]) m.rod([3.6, 6, z], [8, 6, z], 0.45, dk, M.dsteel, GX.cyl6); }
+  if (v === 'drum') { m.box(-2.6, 12, 0, 4.4, 2.2, 2.2, '#1a1a1e', M.plastic, 0, 0, 0.3); }
 }
 // ---------------- CUNG ----------------
 function buildBow(m, S) { const v = S.shape, c = col(S.c), L = (S.L || 60) * 1.05, h = L / 2, p = S.pal, wd = woodOf(S.c), gl = p.glowC;
   if (v === 'sling') { m.tube([[0, -2, 0], [3, 8, 0], [5, 14, 0]], 1, 6, wd, M.wood); m.tube([[0, -2, 0], [-3, 8, 0], [-5, 14, 0]], 1, 6, wd, M.wood); m.cyl(0, -7, 0, 1.3, 10, wd, M.wood); m.tube([[5, 14, 0], [2, 8, -1], [0, 4, -1.5], [-2, 8, -1], [-5, 14, 0]], 0.4, 4, '#c97a3a', M.leather); return { tip: 16, base: 8, back: 12, kind: 'bow' }; }
   const lim = []; const n = 12; for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, a = Math.abs(u); let y = 0; if (v === 'compound') y = 4 * a - a * a * 2; else if (v === 'long') y = a * a * 6; else y = a * a * 7 - (a > 0.8 ? (a - 0.8) * 14 : 0) * (v === 'spirit' ? 0 : 1); lim.push([u * h, y * (v === 'spirit' ? 1.4 : 1), 0]); }
   const lc = v === 'spirit' ? (gl || c) : v === 'compound' ? col('#3a3a44') : wd; m.tube(lim, (u) => (Math.abs(u - 0.5) < 0.1 ? 1.8 : 1.15 - Math.abs(u - 0.5) * 0.9), 6, lc, v === 'spirit' ? glowM(2) : v === 'compound' ? M.plastic : M.wood, { up: [0, 0, 1], flat: 0.55 });
-  m.cyl(0, 0, 0, 1.9, 8, p.wrap, M.leather, 0, 0, PI / 2, GX.cyl10); const e0 = lim[0], e1 = lim[n]; m.rod([e0[0], e0[1], 0], [0, -4, 0], 0.16, v === 'spirit' ? tone(gl || c, 0.6) : '#e8e0d0', v === 'spirit' ? glowM(2.4) : M.cord, GX.cyl6); m.rod([0, -4, 0], [e1[0], e1[1], 0], 0.16, v === 'spirit' ? tone(gl || c, 0.6) : '#e8e0d0', v === 'spirit' ? glowM(2.4) : M.cord, GX.cyl6);
+  m.cyl(0, 0, 0, 1.9, 8, p.wrap, M.leather, 0, 0, PI / 2, GX.cyl10); const e0 = lim[0], e1 = lim[n], str = { a: [e0[0], e0[1], 0], b: [e1[0], e1[1], 0], rest: [0, -4, 0], c: v === 'spirit' ? tone(gl || c, 0.6) : col('#e8e0d0'), glow: v === 'spirit' ? 2.4 : 0 }; // dây cung: Rig dựng dây động (kéo cong về tay), ảnh tĩnh thêm ở weaponGeo
   if (v === 'compound') for (const s of [-1, 1]) { m.geo(GX.disc, xf(s * h, lim[s < 0 ? 0 : n][1], 0, PI / 2, 0, 0, 2.4, 0.8, 2.4), '#9aa0aa', M.steel); m.box(s * 3, 1.5, 0, 2, 6, 1.6, '#9aa0aa', M.steel); }
+  for (const sx of [-1, 1]) { const e = lim[sx < 0 ? 0 : n]; m.ball(e[0], e[1], 0, 0.9, 1.4, 0.9, v === 'spirit' ? (gl || c) : col('#e8dcc0'), v === 'spirit' ? glowM(2) : M.horn); m.cyl(sx * 4.6, 0.2, 0, 1.6, 0.6, '#c9a24c', M.gold, 0, 0, PI / 2, GX.cyl10); } // mấu cánh (sừng), đai kim loại hai đầu tay cầm
+  m.box(0.6, 1.6, 1.4, 3, 1.2, 0.6, '#3a2a22', M.leather); m.geo(GX.cone4, xf(1.4, 1.6, 1.7, 0, 0, -PI / 2, 0.5, 1.2, 0.5), '#e8dcc0', M.horn); // đế tựa tên
   if (gl && v !== 'spirit') for (const s of [-1, 1]) m.rod([s * 3, 0.6, 1.2], [s * h * 0.8, lim[Math.round(n / 2 + s * n * 0.4)][1] + 0.2, 1.2], 0.22, gl, gm(1.2 + p.gk));
-  if (v === 'recurve3' || S.id === 'tribow') void 0; return { tip: 6, base: 0, back: 0, kind: 'bow' }; }
+  if (v === 'recurve3' || S.id === 'tribow') void 0; return { tip: 6, base: 0, back: 0, kind: 'bow', str }; }
 
 // ---------------- VŨ KHÍ NÉM ----------------
 function buildThrow(m, S) { const v = S.shape, p = S.pal, st = p.steel;
@@ -442,16 +467,26 @@ export function weaponGeo(w, opts = {}) {
     case 'gun': info = buildGun(m, S); break; case 'bow': info = buildBow(m, S); break; case 'throw': info = buildThrow(m, S); break;
     default: info = { tip: 4, base: 0, back: 0, kind: 'fist' };
   }
-  const geo = m.tris ? m.build() : EMPTY;
+  let geo = m.tris ? m.build() : EMPTY, geoN = null;
+  if (info.str) { const t = info.str; geoN = geo; m.rod(t.a, t.rest, 0.16, t.c, t.glow ? glowM(t.glow) : M.cord, GX.cyl6); m.rod(t.rest, t.b, 0.16, t.c, t.glow ? glowM(t.glow) : M.cord, GX.cyl6); geo = m.build(); } // geoN: cung không dây (Rig tự vẽ dây động)
+  // mũi thật: lưỡi cong (katana, đao, liềm), rìu, quạt… → điểm xa nhất theo trục +y của lưới (r.tip của Rig = mũi lưỡi thật cho vệt chém)
+  if (geo !== EMPTY && info.tipX == null && (/^(blade|pierce|pole|blunt|fan|throw|chain)$/.test(info.kind || S.mainKind) && !info.flex || info.auto)) { const P = geo.attributes.position.array; let my = -1e9; for (let i = 1; i < P.length; i += 3) if (P[i] > my) my = P[i]; let sx = 0, sz = 0, n = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > my - 1) { sx += P[i]; sz += P[i + 2]; n++; } if (n && my > info.tip * 0.6) { info.tip = my; info.tipX = sx / n; info.tipZ = sz / n; } }
   // tay trái
   let off = null;
   if (S.shield) { const o = new Mk(false); buildShield(o, S); off = { geo: o.build(), mat4: OFF_SHIELD, tris: o.tris, kind: 'shield' }; }
   else if (S.twin && !S.hands) { off = { geo, mat4: S.mainKind === 'gun' ? OFF_GUN : OFF_BLADE, tris: m.tris, kind: S.mainKind }; }
   if (S.hands) { const o = new Mk(false); buildHandPiece(o, S, -1); const r = new Mk(false); buildHandPiece(r, S, 1); off = { geo: o.build(), mat4: new T.Matrix4(), tris: o.tris, kind: S.mainKind, hand: true, right: { geo: r.build(), tris: r.tris } }; }
-  const g = S.g; R = { geo, tip: info.tip, base: info.base, off2: S.two || info.two ? (S.mainKind === 'gun' ? g.off2 || 20 : g.off2) : 0, back: info.back ?? g.back, kind: S.kind === 'shield' ? 'shield' : info.kind, twoHand: !!(S.two || info.two), tris: m.tris + (off ? off.tris : 0), len: info.tip,
+  const g = S.g; R = { geo, geoN, str: info.str || null, tip: info.tip, tipX: info.tipX || 0, tipZ: info.tipZ || 0, base: info.base, off2: S.two || info.two ? (S.mainKind === 'gun' ? g.off2 || 20 : g.off2) : 0, back: info.back ?? g.back, kind: S.kind === 'shield' ? 'shield' : info.kind, twoHand: !!(S.two || info.two), tris: m.tris + (off ? off.tris : 0), len: info.tip,
     hands: S.hands, off, glow: S.pal.gk, glowC: S.pal.glowC, spec: { id: S.wid, shape: S.shape, kind: S.mainKind, el: S.el, r: S.r, aw: S.aw }, flex: info.flex || null };
   if (CACHE.size > 600) for (const k of CACHE.keys()) { CACHE.delete(k); if (CACHE.size < 500) break; } // chỉ quên khoá (lưới đang dùng vẫn sống; Rig tự dispose)
   CACHE.set(key, R); TRI += R.tris; return R;
 }
+// mũi tên đặt trên dây (Rig): gốc = khấc tên ở dây, +y về mũi; dài L px. Một lưới cho mọi cung (màu lông theo hệ)
+const ARROWS = new Map();
+export function arrowGeo(L = 66, glowC = null) { const k = L + '|' + (glowC ? glowC.join(',') : ''); let g = ARROWS.get(k); if (g) return g; const m = new Mk(false), fl = glowC || col('#b8302a');
+  m.cyl(0, L / 2, 0, 0.42, L, '#a8865a', M.wood, 0, 0, 0, GX.cyl6); m.cyl(0, 0.6, 0, 0.55, 1.4, '#2a2420', M.horn, 0, 0, 0, GX.cyl6); // thân tre + khấc
+  m.geo(GX.cone4, xf(0, L + 2.4, 0, 0, PI / 4, 0, 1.25, 5, 0.5), '#8a8e96', M.steel); m.cyl(0, L - 0.4, 0, 0.6, 1.2, '#3a3a40', M.iron, 0, 0, 0, GX.cyl6); // mũi thép dẹt + đai
+  for (let i = 0; i < 3; i++) { const a = i / 3 * PI * 2; m.slab([[0, 0], [1.6, 1.4], [1.9, 8], [0, 9.5]], 0.12, 0.05, i ? '#e8dcc0' : fl, glowC ? glowM(1.4) : M.feather, xf(Math.cos(a) * 0.4, 2.4, Math.sin(a) * 0.4, 0, -a, 0, 1, 1, 1)); } // ba lông đuôi
+  g = m.build(); ARROWS.set(k, g); return g; }
 export function weaponCacheStats() { return { n: CACHE.size, tris: TRI }; }
 export { EMPTY };
