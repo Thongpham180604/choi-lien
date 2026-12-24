@@ -682,7 +682,7 @@ function holdKind(it) {
 }
 // ---------- tiện ích ma trận (nhân phải tại chỗ, không cấp phát) ----------
 // [w32feel] cỡ vật cầm góc nhìn thứ nhất theo thiết bị (máy tính / điện thoại / máy tính bảng) + dời trên cảm ứng
-const FP_BIG_PC = 1.1, FP_BIG_PH = 1.16, FP_BIG_TAB = 1.12, FP_CRX = 0.78, FP_CRX_TAB = 1.08, FP_PC_X = -0.05, FP_PC_Y = 0.07, FP_CRY = 0.1, FP_CRT = 0.85;
+const FP_BIG_PC = 1.02, FP_BIG_PH = 1.06, FP_BIG_TAB = 1.04, FP_CRX = 0.78, FP_CRX_TAB = 1.08, FP_PC_X = -0.05, FP_PC_Y = 0.07, FP_CRY = 0.1, FP_CRT = 0.85;
 const FPM0 = { tint: [1, 0.15, 0.1, 0], alpha: 1, emis: 0 }, UVM0 = { uvt: [1, 1, 0, 0] }, EM0 = { emis: 0 };
 // [w32feel] khung hình cú chém: mỗi khoá 8 số = [thời điểm, x, y, z, rx°, ry°, rz°, kiểu dễ của đoạn TỚI khoá này]
 // kiểu dễ: 0 tuyến tính · 1 chậm dần (lấy đà) · 2 nhanh dần rồi chậm (chém) · 3 chậm dần mạnh (vung quá) · 4 mượt hai đầu (thu về)

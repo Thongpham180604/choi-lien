@@ -442,10 +442,29 @@ const scl = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 export function autoQualityStep(a, now, p50, p90, vs, q, res, maxQ) {
   const slow = p50 > vs * 1.35 && p90 > vs * 1.5;
   if (a.trial && now - a.trial < 15000 && slow) { a.noUp = true; a.trial = 0; a.good = 0; return { q: Math.max(0, q - 1), s: 1 }; }
-  if (slow && res <= 0.7 && q > 0) { a.noUp = true; a.good = 0; return { q: q - 1, s: 0.85 }; }
+  if (slow && res <= resMin(q) + 0.01 && q > 0) { a.noUp = true; a.good = 0; return { q: q - 1, s: 0.85 }; }
   if (!slow && p90 < vs * 1.08 && p50 < vs * 1.04 && res >= 1) { a.good = (a.good | 0) + 1; if (a.good >= 5 && q < maxQ && !a.noUp) { a.good = 0; a.trial = now; return { q: q + 1, s: null }; } }
   else a.good = 0;
   return { q, s: null };
+}
+// [w38gfx] độ nét: tỉ lệ điểm ảnh vẽ theo mức đồ hoạ – trần DPR + ngân sách điểm ảnh (thay cho trần cứng 1,25 ở mức Mượt làm điện thoại 3× bị mờ).
+// Điện thoại (844×390 @3×) mức Mượt vẽ ở 2× = 1688×780 (~1,3 MP); máy tính bảng / màn rộng bị giới hạn theo ngân sách để vẫn giữ khung hình.
+// Không bao giờ thấp hơn 1 điểm ảnh vẽ / 1 điểm ảnh CSS khi thiết bị có ≥1×.
+export const DPR_CAP = [2, 2, 3], PX_BUDGET = [2.4e6, 4.2e6, 8.4e6];
+export function dprFor(q, W, H, dev) {
+  q = q == null || q < 0 ? 1 : Math.min(2, q | 0); dev = dev > 0 ? dev : 1;
+  let d = Math.min(dev, DPR_CAP[q]); const a = Math.max(1, W * H);
+  if (a * d * d > PX_BUDGET[q]) d = Math.max(Math.min(dev, 1), Math.sqrt(PX_BUDGET[q] / a));
+  return d;
+}
+// sàn tự hạ độ phân giải: mức Đẹp/Sắc nét không xuống dưới 0,85 (chậm thì hạ hiệu ứng = hạ mức trước), mức Mượt (không còn mức thấp hơn) mới được xuống 0,6
+export function resMin(q) { return q > 0 ? 0.85 : 0.6; }
+// [w38gfx] máy ảnh nền sảnh: bay vòng rất chậm, cao và xa hơn, góc nhìn hẹp → cảnh gọn, ít chi tiết vụn tranh chỗ với giao diện; không lắc.
+// t = thời gian (giây) tích luỹ; (cx, cz) tâm bản đồ; gy = mặt đất (G). Trả về object dùng lại (đọc ngay, không giữ).
+const LCAM = { x: 0, y: 0, z: 0, yaw: 0, pitch: -0.42, fov: 0.92, fp: false, lobby: true };
+export function lobbyCam(t, cx = 64, cz = 64, gy = 40, o = LCAM) {
+  const a = t * 0.022 + 0.6, R = 74, x = cx + Math.sin(a) * R, z = cz + Math.cos(a) * R;
+  o.x = x; o.z = z; o.y = gy + 34 + Math.sin(t * 0.05) * 2; o.yaw = Math.atan2(-(cx - x), -(cz - z)); o.pitch = -0.42; o.fov = 0.92; o.fp = false; o.lobby = true; return o;
 }
 export class Renderer {
   constructor(canvas) {
@@ -519,7 +538,7 @@ export class Renderer {
   // 0 = mượt (không bóng đổ, lọc dị hướng thấp) · 1 = đẹp · 2 = sắc nét nhất
   setQuality(q) {
     q = q == null ? 1 : q | 0; if (this.soft) q = 0; if (q === this.q) return; this.q = q;
-    this.anisoN = this.aniso ? Math.min([1, 4, 16][q] || 4, this.gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
+    this.anisoN = this.aniso ? Math.min([1, 8, 16][q] || 8, this.gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 0;
     if (this.arr) this.texParams();
     this.shSize = this.gl2 ? [this.noFastSh ? 0 : 1024, 2048, 3072][q] : 0; this.freeShadow(); this.shDirty = true; if (q < 2 && this.post) this.post.free();
     if (this.pv) { const f = this.tdef(); this.PT = this.variant('t', VS_T, FS_T, f); this.PTO = this.variant('to', VS_T, FS_T.replace('if(uTrans<0.5 && c.a<0.5) discard;', ''), f); if (this.env) this.worldEnv(this.env); }
@@ -527,7 +546,7 @@ export class Renderer {
   // mượt: 1 lần đọc vân (gần nhất + mipmap gần nhất) · đẹp/sắc nét: lọc ba chiều + dị hướng + khử răng cưa điểm ảnh
   texParams() {
     const gl = this.gl, lo = this.q === 0; gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.arr);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, lo ? gl.NEAREST_MIPMAP_NEAREST : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, lo ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, lo ? gl.NEAREST_MIPMAP_LINEAR : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, lo ? gl.NEAREST : gl.LINEAR);
     if (this.aniso) gl.texParameterf(gl.TEXTURE_2D_ARRAY, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.max(1, this.anisoN));
   }
   texture(canvas, nearest = true) {
@@ -641,7 +660,7 @@ export class Renderer {
   }
   postEnd() {
     if (!this.sceneFB) return; this.noVao(); const e = this.env || {};
-    this.post.end({ bloom: e.night ? 0.75 : 0.4, thr: e.night ? 0.62 : 0.76, rays: e.night ? 0.35 : 0.85, vig: 0.24 });
+    this.post.end({ bloom: e.night ? 0.5 : 0.22, thr: e.night ? 0.68 : 0.82, rays: e.night ? 0.2 : 0.45, vig: 0.14 }); // [w38gfx] nhẹ tay: toả sáng/tia nắng/tối góc vừa đủ, không làm mờ đục cảnh
     this.sceneFB = null;
   }
   // vị trí mặt trời trên khung (UV 0..1 của cả canvas) cho tia nắng; độ rõ giảm khi mặt trời ra ngoài khung / thấp dưới chân trời

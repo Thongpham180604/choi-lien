@@ -70,7 +70,7 @@ export function buildAtlas() {
   fill(7, (x, y) => { if (Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)) > 6.6) return pick(BK, N(x, y, 65)); const d = Math.hypot(x - 7.5, y - 7.5) + (vn(x + 0.5, y + 0.5, 4, 66) - 0.5) * 0.9; const ring = Math.floor(d * 0.85) % 2; let c = ring ? RG[1] : RG[2]; if (Math.floor(d * 0.85) !== Math.floor((d + 0.45) * 0.85)) c = shadeC(RG[0], 0.86); if (d < 1) c = shadeC(RG[0], 0.9); return shadeC(c, 0.97 + N(x, y, 67) * 0.06); });
   // 8 lá: chùm lá 4 sắc, lỗ thủng thưa
   const LF = pal('#2f6a2a', '#3b7d32', '#4a913b', '#5ea547');
-  fill(8, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, 81); const h = N(x, y, 82); if (h < 0.09 && k < 0.5) return [0, 0, 0, 0]; let c = pick(LF, k * 0.7 + h * 0.3); if (h > 0.92) c = shadeC(LF[3], 1.15); return c; });
+  fill(8, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, 81); const h = N(x, y, 82); if (h < 0.025 && k < 0.5) return [0, 0, 0, 0]; let c = pick(LF, k * 0.7 + h * 0.3); if (h > 0.92) c = shadeC(LF[3], 1.15); return c; });
   // 9 cát: hạt mịn + gợn sóng nhẹ
   const SA = pal('#d8be84', '#e0c78f', '#e7d09b', '#eed9a8');
   fill(9, (x, y) => { const w = Math.sin((x * 0.5 + y + vn(x + 0.5, y + 0.5, 8, 91) * 3) * 1.1) * 0.12; return pick(SA, N(x, y, 92) * 0.55 + w + 0.25); });
@@ -176,7 +176,7 @@ export function buildAtlas() {
     clear(73); for (let y = 8; y < 16; y++) putc(73, 7, y, hx('#f6f2ea')); for (let y = 0; y < 9; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 4.5); if (d < 4.4) { const a = Math.atan2(y - 4.5, x - 7.5) + d * 0.9; putc(73, x, y, (Math.floor(a / 1.05 + 6) % 2) ? hx('#ff5fa8') : hx('#fff4fa')); } }
     // 74 đường lát đá cuội
     { const seeds = []; for (let k = 0; k < 9; k++) seeds.push([N(k, 0, 741) * 16, N(k, 1, 741) * 16, k]);
-      fill(74, (x, y) => { let d1 = 1e9, d2 = 1e9, id = 0; for (const [sx, sy, k] of seeds) for (let ox = -16; ox <= 16; ox += 16) for (let oy = -16; oy <= 16; oy += 16) { const d = Math.hypot(x + 0.5 - sx - ox, y + 0.5 - sy - oy); if (d < d1) { d2 = d1; d1 = d; id = k; } else if (d < d2) d2 = d; } if (d2 - d1 < 1) return hx('#4e4a44'); const c = pick(pal('#8a857c', '#979288', '#a39e93', '#b0aa9e'), N(id, 2, 742) * 0.7 + N(x, y, 743) * 0.3); return d1 < 1.6 ? shadeC(c, 1.1) : c; }); }
+      fill(74, (x, y) => { let d1 = 1e9, d2 = 1e9, id = 0; for (const [sx, sy, k] of seeds) for (let ox = -16; ox <= 16; ox += 16) for (let oy = -16; oy <= 16; oy += 16) { const d = Math.hypot(x + 0.5 - sx - ox, y + 0.5 - sy - oy); if (d < d1) { d2 = d1; d1 = d; id = k; } else if (d < d2) d2 = d; } if (d2 - d1 < 1) return hx('#67625a'); const c = pick(pal('#8a857c', '#979288', '#a39e93', '#b0aa9e'), N(id, 2, 742) * 0.7 + N(x, y, 743) * 0.3); return d1 < 1.6 ? shadeC(c, 1.1) : c; }); }
     // 75 cẩm thạch trắng có vân xám, 76 cột rãnh dọc
     fill(75, (x, y) => { const v = Math.abs(vn(x + 0.5 + y * 0.6, y + 0.5, 4, 751) - 0.5); let c = pick(pal('#e6e2da', '#eeeae3', '#f5f2ec', '#fbf9f5'), N(x, y, 752) * 0.6 + 0.3); if (v < 0.04) c = hx('#b9b4ad'); else if (v < 0.07) c = hx('#d3cec6'); return c; }); bevel(75, 1.04, 0.86);
     fill(76, (x, y) => { const f = x % 4; let c = get(75, x, y); if (f === 0) c = shadeC(c, 0.8); else if (f === 1) c = shadeC(c, 1.06); if (y < 2 || y > 13) c = y === 0 || y === 15 ? hx('#d9b44a') : get(75, x, y); return c; });
@@ -218,9 +218,9 @@ export function buildAtlas() {
     fill(100, (x, y) => (x < 2 || x > 13 || y < 2 || y > 13) ? hx('#3a383e') : hx('#4a474f'));
     // 101 lá hoa đào, 102 lá kim, 103 lá vàng
     const leaves = (tile, P, hole, s) => fill(tile, (x, y) => { const k = vn(x + 0.5, y + 0.5, 2, s); const h = N(x, y, s + 1); if (h < hole && k < 0.5) return [0, 0, 0, 0]; let c = pick(P, k * 0.7 + h * 0.3); if (h > 0.93) c = shadeC(P[P.length - 1], 1.12); return c; });
-    leaves(101, pal('#d86c9c', '#e884b0', '#f29cc2', '#fbb8d4'), 0.08, 1011);
-    leaves(102, pal('#1f4a2e', '#275a37', '#2f6a40', '#3a7a4a'), 0.06, 1021);
-    leaves(103, pal('#c9861c', '#dc9e26', '#ecb835', '#f8d258'), 0.08, 1031);
+    leaves(101, pal('#d86c9c', '#e884b0', '#f29cc2', '#fbb8d4'), 0.015, 1011);
+    leaves(102, pal('#1f4a2e', '#275a37', '#2f6a40', '#3a7a4a'), 0.012, 1021);
+    leaves(103, pal('#c9861c', '#dc9e26', '#ecb835', '#f8d258'), 0.015, 1031);
   }
   // 254 bóng tròn mờ
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; put(254, x, y, 0, 0, 0, cl(Math.max(0, 1 - d) * 1.6 * 150)); }
