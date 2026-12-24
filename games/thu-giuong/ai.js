@@ -175,6 +175,7 @@ export class Bot {
       case 'rush': this.rush(dt); break;
       case 'hunt': this.rush(dt); break;
       case 'crys': this.goCrys(dt); break;
+      case 'hill': this.hill(dt); break;
       case 'home': { const sp = this.home.spawn; if (this.useRecall(dt)) break;
         // [cmb] mắc kẹt (hết khối, không đường về): còn giường thì nhảy xuống vực để hồi sinh ở nhà – như người chơi thật
         const dh = this.dist2(sp); if (this.homeBest == null || dh < this.homeBest - 1) { this.homeBest = dh; this.homeT = this.t; }
@@ -226,6 +227,8 @@ export class Bot {
     }
     if (this.state === 'rush' && this.target == null) this.state = this.role === 'defend' ? 'defend' : 'gather';
     if (this.state === 'gather' && T.upg && p.res[2] >= 2 && nearHome) this.buyUpgrades();
+    // [glue] luật Vua đảo: máy tấn công lần lượt lên chiếm đỉnh đảo giữa (mỗi ~40 s giữ 20 s; đội khác đang ghi điểm thì đi sớm hơn)
+    if (g.rs && g.rs.pub && g.rs.pub.sc && g.map.center) this.kothDecide(wool);
     // [tgA26] chạy mỏ pha lê lấy tài nguyên nâng cấp đội (máy thủ trong đội, hoặc máy đơn khó+) rồi về mua nâng cấp
     const crs = g.map.crys; if (crs && crs.length && !g.cfg.noGens && this.d.idx >= 1) {
       if (this.crysAt == null) this.crysAt = 35 + Math.random() * 30;
@@ -242,6 +245,32 @@ export class Bot {
       else if (cm.kind === 'defend') { if (T.bed && this.state !== 'shop') this.state = 'defend'; else if (!T.bed) this.cmd = null; }
       else if (cm.kind === 'attack' && (this.state === 'defend' || this.state === 'rush' || this.state === 'hunt') && (wool >= 6 || g.cfg.infinite)) { this.state = 'rush'; if (cm.team != null && this.validTarget(cm.team)) this.target = cm.team; }
     }
+  }
+  // ---------- [glue] Vua đảo ----------
+  onHill(r = 5) { const c = this.g.map.center, p = this.p; return Math.hypot(p.x - (c[0] + 0.5), p.z - (c[2] + 0.5)) <= r && p.y >= c[1] - 1 && p.y <= c[1] + 9; }
+  kothDecide(wool) {
+    const g = this.g, p = this.p, P = g.rs.pub, T = g.teams[p.team];
+    if (this.hillAt == null) this.hillAt = 12 + (p.id % 4) * 7 + Math.random() * 8;
+    if (this.state === 'hill') {
+      // hết lượt giữ / hết khối mà chưa tới nơi / giường nhà đang bị phá → bỏ đồi
+      if (this.t > this.hillUntil || (!g.cfg.infinite && wool < 3 && !this.onHill(6))) { this.state = 'gather'; this.gatherT = this.t + 4; this.hillAt = this.t + 25 + Math.random() * 15; }
+      return;
+    }
+    if (this.role === 'defend' && T.bed) return; // máy thủ ở nhà canh giường
+    const foe = P.h >= 0 && P.h !== p.team; // đội khác đang đứng một mình trên đồi → đi giành lại sớm
+    const soon = foe && (P.sc[P.h] || 0) >= (P.sc[p.team] || 0);
+    const due = this.t >= this.hillAt || (soon && this.t >= this.hillAt - 25);
+    if (!due || !['gather', 'rush', 'hunt'].includes(this.state) || this.state === 'shop') return;
+    if (!g.cfg.infinite && wool < 10 && !this.onHill(8)) return; // cần đủ khối bắc cầu ra đảo giữa
+    this.state = 'hill'; this.hillUntil = this.t + 20 + (soon ? 8 : 0); this.hillAt = this.t + 40; this.path = null; this.rushOK = null;
+  }
+  hill(dt) {
+    const c = this.g.map.center, p = this.p, cx = c[0] + 0.5, cz = c[2] + 0.5;
+    if (!this.onHill(4.5)) { this.moveTo(cx, c[1], cz, dt, 2, true); this.lookAhead(); return; }
+    // đã lên đỉnh: đi vòng nhỏ quanh tâm (khó bị hất rơi, nhìn quanh tìm địch – giao chiến do think() lo)
+    this.hillA = (this.hillA == null ? Math.random() * 6.283 : this.hillA) + dt * 0.5;
+    const r = 1.6, tx = cx + Math.cos(this.hillA) * r, tz = cz + Math.sin(this.hillA) * r;
+    this.moveTo(tx, c[1], tz, dt, 0.5, false); this.lookAhead();
   }
   nextBuy() { const g = this.g, p = this.p; for (const [idf, cond, opt] of FULL_PLAN) { if (!cond(g, p, this.d, this)) continue; const id = idf(this); const e = SHOP.find((x) => x.id === id); if (!e) continue; const c = g.shopCost(p, e); if (!c || g.owned(p, e)) continue; if (g.canAfford(p, c) && g.roomFor(p, g.shopItemFor(p, e), e.n)) return id; if (opt) continue; return null; } return null; }
   buyUpgrades() { const g = this.g, p = this.p; const T = g.teams[p.team]; if (T.bed && !T.upg.dome && p.res[2] >= 3 && g.players.some((q) => q.alive && q.team !== p.team && this.dist2([q.x, q.y, q.z], this.home.bed) < 7)) { g.buyUpgrade(p, 'dome'); return; }

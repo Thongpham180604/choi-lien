@@ -102,6 +102,7 @@ export class HostSync {
   dropRemote(p) { p.netCtl = false; p.inq = []; }
   onInput(p, m) {
     if (!p || !p.netCtl || !Array.isArray(m.a)) return;
+    if (typeof m.v === 'number' && isFinite(m.v)) p.lagComp = Math.max(0, Math.min(0.3, this.g.time - m.v / 1000)); // [glue] khách cũ không gửi v → mặc định 0,1 s
     let s = m.s | 0; if (s <= p.ack) { const skip = p.ack + 1 - s; if (skip >= m.a.length) return; s += skip; m.a = m.a.slice(skip); }
     for (const a of m.a) { if (p.inq.length > 90) p.inq.shift(); p.inq.push([s++, a]); }
   }
@@ -208,7 +209,8 @@ export class ClientSync {
     const d = decInput(a, this.din);
     if (p.alive) this.predict(p, d, false);
     let msg = null;
-    if (this.out.length >= SEND_EVERY) { msg = { t: 'i', s: seq - this.out.length + 1, a: this.out }; this.out = []; }
+    // [glue] v = giờ chủ phòng (ms) của hình người khác đang vẽ trên máy mình → chủ phòng bù trễ đúng từng người
+    if (this.out.length >= SEND_EVERY) { msg = { t: 'i', s: seq - this.out.length + 1, a: this.out }; if (this.off != null) msg.v = Math.round((now + this.off - INTERP) * 1000); this.out = []; }
     return msg;
   }
   // phần chuyển động của playerStep (không gây sát thương, không đánh) – replay = chạy lại khi khớp ảnh chụp
@@ -227,7 +229,7 @@ export class ClientSync {
       // cung: kéo dây ngay trên máy mình (chủ phòng tự tính lực bắn)
       if (it.kind === 'bow') { if ((c.attack || c.use) && g.hasAmmo(p)) p.draw = Math.min(1, p.draw + dt); else p.draw = 0; } else p.draw = 0;
       // vung tay ngay khi bấm (cảm giác nhạy); trúng hay không do chủ phòng quyết định
-      if (d.clicks && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = 0.05; if (this.fx.sound) this.fx.sound('swing', p.x, p.y, p.z, p); }
+      if (d.clicks && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = 0.0625; /* [glue] = COMBAT.GAP (1/16 s) */ if (this.fx.sound) this.fx.sound('swing', p.x, p.y, p.z, p); }
       // đặt khối ngay (dự đoán) – giống useHold của sim
       if ((it.kind === 'block') && (c.use || d.uses || p.useBuf > 0) && !p.blocking) {
         if (d.uses) { p.useBuf = PLACE.BUF; p.aimDir = d.aim || null; }
