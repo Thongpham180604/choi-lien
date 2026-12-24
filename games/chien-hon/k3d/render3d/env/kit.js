@@ -204,25 +204,25 @@ export function ridges(layers, ink) {
 
 // ---------- hạt thời tiết (GPU) ----------
 // type: leaf | petal | snow | rain | ember | mote | ash | firefly | spark | dust. Mọi chuyển động tính trong shader → mỗi loại một lượt vẽ.
-const PV = `attribute vec4 s; uniform float time, size, spin; uniform vec3 c, box, vel, sway; uniform vec2 wind; varying float k, sh; varying vec2 vU;
+const PV = `attribute vec4 s; uniform float time, size, spin; uniform vec3 c, box, vel, sway; uniform vec2 wind; varying float k, sh, vFd; varying vec2 vU;
 mat3 rx(float a){float x=cos(a),y=sin(a);return mat3(1.,0.,0.,0.,x,y,0.,-y,x);} mat3 rz(float a){float x=cos(a),y=sin(a);return mat3(x,y,0.,-y,x,0.,0.,0.,1.);}
 void main(){ float t = time*(.6+s.w*.6); vec3 v = vel + vec3(wind.x, 0., wind.y); vec3 o = vec3(s.x, s.y, s.z)*box; o += v*t*(.7+s.w*.6); o.x += sin(t*sway.z+s.y*20.)*sway.x; o.z += cos(t*sway.z*.8+s.x*20.)*sway.y; o.y += sin(t*1.3+s.z*30.)*sway.y*.3;
-  o = mod(o - (c - box*.5), box) + (c - box*.5); k = s.w; vU = position.xy*2.;
+  o = mod(o - (c - box*.5), box) + (c - box*.5); k = s.w; vU = position.xy*2.; vFd = 1.;
   #ifdef STREAK
   vec3 vw = (viewMatrix*vec4(o,1.)).xyz; vec3 vd = normalize((viewMatrix*vec4(v,0.)).xyz); vec2 side = normalize(vec2(-vd.y, vd.x)); vec3 p = vw + vec3(side*position.x*size, 0.) + vd*position.y*size*14.; sh = 1.; gl_Position = projectionMatrix*vec4(p,1.);
   #elif defined(BILL)
-  vec3 vw = (viewMatrix*vec4(o,1.)).xyz; float fl = .6+.4*sin(time*(3.+s.w*5.)+s.x*40.); sh = fl; vec3 p = vw + vec3(position.xy*size*(.6+s.w*.8)*(.7+.3*fl), 0.); if (-vw.z < .6) p *= 0.; gl_Position = projectionMatrix*vec4(p,1.);
+  vec3 vw = (viewMatrix*vec4(o,1.)).xyz; float fl = .6+.4*sin(time*(3.+s.w*5.)+s.x*40.); sh = fl; vFd = smoothstep(.7, 3., -vw.z); vec3 p = vw + vec3(position.xy*size*(.6+s.w*.8)*(.7+.3*fl), 0.); if (-vw.z < .6) p *= 0.; gl_Position = projectionMatrix*vec4(p,1.);
   #else
   vec3 p = rz(t*spin+s.x*9.)*rx(t*spin*1.5+s.y*9.)*(position*size*(.7+s.w*.6)); sh = .65+.35*sin(t*3.1+s.y*9.); p *= smoothstep(2.5, 5.5, -(viewMatrix*vec4(o,1.)).z); vec4 m = viewMatrix*vec4(o+p,1.); if (-m.z < 1.2) m.xyz *= 0.; gl_Position = projectionMatrix*m;
   #endif
 }`;
-const PF = `uniform vec3 c1, c2; uniform float alpha; varying float k, sh; varying vec2 vU; void main(){
+const PF = `uniform vec3 c1, c2; uniform float alpha; varying float k, sh, vFd; varying vec2 vU; void main(){
   #ifdef ROUND
   float r = length(vU); if (r > 1.) discard;
   #endif
   vec3 col = mix(c1, c2, k)*sh;
   #ifdef BILL
-  float r2 = length(vU); float a = smoothstep(1., 0., r2); a = a*a; gl_FragColor = vec4(col*a*alpha, a*alpha);
+  float r2 = length(vU); float a = smoothstep(1., 0., r2); a = a*a*vFd; gl_FragColor = vec4(col*a*alpha, a*alpha);
   #elif defined(STREAK)
   float a = (1.-abs(vU.x))*smoothstep(1.,-.2,vU.y)*smoothstep(-1.,-.4,vU.y); gl_FragColor = vec4(col, a*alpha);
   #else

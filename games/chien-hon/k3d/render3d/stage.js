@@ -22,7 +22,7 @@ const RAYS = HEAD + `uniform sampler2D tDepth; uniform vec2 sun; uniform float l
 float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 void main(){ vec2 d = (sun - vUv)*len/float(RN); vec2 uv = vUv + d*hash(gl_FragCoord.xy); float a = 0., w = 1.;
   for (int i = 0; i < RN; i++) { uv += d; vec2 e = step(vec2(0.), uv)*step(uv, vec2(1.)); float m = step(.99995, texture(tDepth, uv).r)*e.x*e.y; vec3 c = texture(tA, uv).rgb; a += m*min(dot(c, vec3(.3,.59,.11)), 5.)*w; w *= .94; }
-  float f = smoothstep(1.25, .1, length((vUv - sun)*vec2(1.6, 1.))); o = vec4(vec3(a/float(RN)*f), 1.); }`;
+  float f = smoothstep(1.6, .1, length((vUv - sun)*vec2(1.3, 1.))); o = vec4(vec3(a/float(RN)*f), 1.); }`;
 const COMP = HEAD + `uniform sampler2D tBloom, tDepth, tRays; uniform vec2 px, projK; uniform float bloom, expo, vig, time, near, far, red, fade, desat, speed, aoK, aoR, hp, gSat, gCon, gShK, rayK; uniform vec2 focus; uniform vec3 hfC, hfS, sunV, rayC, gSh, gHi; uniform vec4 hf; uniform mat4 camW;
 float ld(vec2 u){ float z = texture(tDepth, u).r*2.-1.; return 2.*near*far/(far+near - z*(far-near)); }
 float hash(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
@@ -41,7 +41,7 @@ void main(){ vec2 uv = vUv; vec3 c = texture(tA, uv).rgb;
 #ifdef AO
   if (z0 < 60.) { vec3 n = normalize(cross(dFdx(P), dFdy(P))); if (dot(n, P) > 0.) n = -n; float an = hash(gl_FragCoord.xy)*6.283, ao = 0.; vec2 r = aoR/(2.*z0*projK); r = min(r, vec2(.07)*vec2(projK.y/projK.x, 1.));
     for (int i = 0; i < AO; i++) { float t = (float(i) + .5)/float(AO); an += 2.39996; vec2 su = uv + vec2(cos(an), sin(an))*r*sqrt(t); vec3 v = vpos(su, ld(su)) - P; float l = length(v); ao += max(dot(v, n)/(l + 1e-4) - .12, 0.)*smoothstep(aoR*2.4, aoR*.6, l); }
-    c *= 1. - aoK*clamp(ao/float(AO)*1.6, 0., .85); }
+    c *= 1. - aoK*clamp(ao/float(AO)*2.8, 0., .9); }
 #endif
 #ifdef BLOOM
   c += texture(tBloom, uv).rgb*bloom;
@@ -69,7 +69,7 @@ void main(){ vec2 uv = vUv; vec3 c = texture(tA, uv).rgb;
   float l2 = dot(c, vec3(.3,.59,.11)); c = mix(c, vec3(l2), desat); c = mix(c, vec3(.62,.05,.03), red*smoothstep(.34,.85,v)); c *= fade; c += (hash(gl_FragCoord.xy + fract(time)*61.) - .5)/255.; o = vec4(c, 1.); }`;
 // Hậu kỳ theo đấu trường (env.applyLights → stage.setGrade): hp giữ sắc vùng sáng, con/sat tương phản–bão hoà, sh/hi sắc vùng tối/sáng,
 // ao độ đậm che khuất, hf sương tầng thấp [mật độ, độ cao gốc, độ giảm theo cao, tầm xa], hfC màu sương (null = màu sương cảnh), rays độ mạnh tia nắng
-export const GRADE0 = { hp: 0.6, con: 0.3, sat: 1.1, sh: [0.985, 0.93, 1.04], shK: 0.12, hi: [1, 1, 1], ao: 0.8, aoR: 0.55, hf: [0.018, 0, 0.45, 90], hfC: null, hfK: 1, hfS: null, rays: 0.5 };
+export const GRADE0 = { hp: 0.6, con: 0.3, sat: 1.1, sh: [0.985, 0.93, 1.04], shK: 0.12, hi: [1, 1, 1], ao: 0.85, aoR: 0.7, hf: [0.018, 0, 0.45, 90], hfC: null, hfK: 1, hfS: null, rays: 0.5 };
 
 export class Stage {
   constructor(canvas) {
@@ -102,7 +102,8 @@ export class Stage {
   alloc() {
     if (!this.cw) return; const px = Math.min(this.dpr, this.q.px) * this.scale, cap = Math.sqrt(Math.min(1, 3.7e6 / (this.cw * this.ch * px * px))); const w = Math.max(2, Math.round(this.cw * px * cap)), h = Math.max(2, Math.round(this.ch * px * cap)); if (w === this.w && h === this.h && this.rt && this.rt.samples === this.q.ms && this.rtL === this.look.id + this.qid) return;
     this.w = w; this.h = h; this.rtL = this.look.id + this.qid; this.r.setSize(w, h, false); if (this.rt) { if (this.rt.depthTexture) this.rt.depthTexture.dispose(); this.rt.dispose(); } for (const m of this.mips) m.dispose(); for (const m of this.ups) m.dispose(); this.mips = []; this.ups = []; if (this.rtRays) { this.rtRays.dispose(); this.rtRays = null; }
-    const o = { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }; this.rt = new T.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: this.q.ms }); if (this.q.depth && (this.look.toon || this.q.ao || this.q.hfog || this.q.rays)) { this.rt.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType); }
+    if (this.hdr === undefined) { const gl = this.r.getContext(); this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); } // không có bộ đệm số thực → LDR (toả sáng yếu hơn) thay vì hỏng
+    const o = { type: this.hdr ? T.HalfFloatType : T.UnsignedByteType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter }; this.rt = new T.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: this.q.ms }); if (this.q.depth && (this.look.toon || this.q.ao || this.q.hfog || this.q.rays)) { this.rt.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType); }
     let a = w >> 1, b = h >> 1; for (let i = 0; i < this.q.bloom && a > 6 && b > 6; i++) { this.mips.push(new T.WebGLRenderTarget(a, b, o)); if (i) this.ups.push(new T.WebGLRenderTarget(this.mips[i - 1].width, this.mips[i - 1].height, o)); a >>= 1; b >>= 1; }
     if (this.q.rays && !this.look.toon) this.rtRays = new T.WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), o);
   }
@@ -122,6 +123,6 @@ export class Stage {
     const u = this.mC.uniforms; u.tA.value = this.rt.texture; if (this.rt.depthTexture) u.tDepth.value = this.rt.depthTexture; const cm = this.cam;
     if (!L.toon && this.rt.depthTexture) { const ty = Math.tan(cm.fov * Math.PI / 360) / (cm.zoom || 1); u.projK.value.set(ty * cm.aspect, ty); u.camW.value.copy(cm.matrixWorld); u.sunV.value.copy(this.sunDir); }
     u.rayK.value = 0; if (this.mRays && this.rtRays && this.rayK > 0) { const p = this._v.copy(this.sunDir).multiplyScalar(100).add(cm.position).project(cm), fw = this._v2 || (this._v2 = new T.Vector3()); cm.getWorldDirection(fw); const vis = fw.dot(this.sunDir);
-      if (vis > 0.05 && Math.abs(p.x) < 1.8 && Math.abs(p.y) < 1.8) { const m = this.mRays.uniforms; m.tA.value = this.rt.texture; m.tDepth.value = this.rt.depthTexture; m.sun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); this.pass(this.mRays, this.rtRays); u.tRays.value = this.rtRays.texture; u.rayK.value = this.rayK * Math.min(1, (vis - 0.05) * 4) * (1 - Math.max(0, Math.max(Math.abs(p.x), Math.abs(p.y)) - 1) / 0.8); } } u.px.value.set(1 / this.w, 1 / this.h); u.time.value = time % 97; u.near.value = this.cam.near; u.far.value = this.cam.far; u.red.value = this.u.red; u.fade.value = this.u.fade; u.desat.value = this.u.desat; u.speed.value = this.u.speed; this.pass(this.mC, null);
+      if (vis > 0.05 && Math.abs(p.x) < 5 && Math.abs(p.y) < 5) { const m = this.mRays.uniforms; m.tA.value = this.rt.texture; m.tDepth.value = this.rt.depthTexture; m.sun.value.set(p.x * 0.5 + 0.5, p.y * 0.5 + 0.5); this.pass(this.mRays, this.rtRays); u.tRays.value = this.rtRays.texture; u.rayK.value = this.rayK * Math.min(1, (vis - 0.05) * 4) * (1 - Math.max(0, Math.max(Math.abs(p.x), Math.abs(p.y)) - 1) / 4.2); } } u.px.value.set(1 / this.w, 1 / this.h); u.time.value = time % 97; u.near.value = this.cam.near; u.far.value = this.cam.far; u.red.value = this.u.red; u.fade.value = this.u.fade; u.desat.value = this.u.desat; u.speed.value = this.u.speed; this.pass(this.mC, null);
   }
 }

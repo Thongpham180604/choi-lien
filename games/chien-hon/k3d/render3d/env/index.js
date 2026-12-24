@@ -97,7 +97,7 @@ export const SCATTER = {
 // Gương phẳng cho vũng nước (Cao+, chủ đề có vũng): dựng máy quay ảo đối xứng qua mặt sàn (lộn ngược, không lật mặt tam giác),
 // cắt chéo mặt phẳng gần để bỏ mọi thứ dưới sàn, vẽ cảnh ở nửa độ phân giải vào ảnh; sàn lấy mẫu theo phép chiếu của máy quay ảo.
 function mirror(stage, U, fy, hide) {
-  const r = stage.r, cam = new T.PerspectiveCamera(), rt = new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), V = new T.Vector3(), Tg = new T.Vector3(), D = new T.Vector3(), Up = new T.Vector3(), q = new T.Vector4(), cp = new T.Vector4(), N = new T.Vector3(), P0 = new T.Vector3();
+  const r = stage.r, cam = new T.PerspectiveCamera(), rt = new T.WebGLRenderTarget(2, 2, { type: stage.hdr === false ? T.UnsignedByteType : T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter }), V = new T.Vector3(), Tg = new T.Vector3(), D = new T.Vector3(), Up = new T.Vector3(), q = new T.Vector4(), cp = new T.Vector4(), N = new T.Vector3(), P0 = new T.Vector3();
   U.uRef.value = rt.texture; let calls = 0;
   return { rt, get calls() { return calls; },
     render() { const c = stage.cam, w = Math.max(2, stage.w >> 1), h = Math.max(2, stage.h >> 1); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
