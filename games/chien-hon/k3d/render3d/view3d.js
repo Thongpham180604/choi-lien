@@ -123,6 +123,9 @@ export class View3D {
   dress(r) { const A = PARTS.arm; if (r.dress && r.dress.dispose) { try { r.dress.dispose(); } catch (er) { /* */ } } r.dress = null; if (!A || !A.dressRig) return; try { r.dress = A.dressRig(r) || null; } catch (er) { this.err('dress', er); } }
   free(f, e) { if (e.slot >= 0) { this.slots[e.slot] = false; const t = this.kfx.tr[e.slot]; t.a.length = 0; t.m.visible = false; } if (this.kfx.wards[e.slot]) this.kfx.wards[e.slot].visible = false;
     if (e.beast || e.r.ext) { if (e.r.dispose.length) e.r.dispose(this.stage); else e.r.dispose(); return; } e.r.show(false); if (this.pool.length < 14) this.pool.push(e); else e.r.dispose(); }
+  // đám đông (> 5 võ sĩ): chỉ người chơi + 4 người gần nhất đổ bóng → giữ < 300k tam giác, < 150 lượt vẽ khi đội/sinh tồn đông
+  lod(p1) { const n = this.ents.size, cx = p1 ? p1.x : 0; let L = this._lod || (this._lod = []); L.length = 0; for (const [f, e] of this.ents) if (!e.beast) L.push(e); if (n > 5) L.sort((a, b) => Math.abs(a.f.x - cx) - Math.abs(b.f.x - cx));
+    for (let i = 0; i < L.length; i++) { const e = L[i], on = n <= 5 || i < 5 || e.f === p1; if (e.sh === on) continue; e.sh = on; const r = e.r; for (const m of [r.mesh, r.wpn, r.dress && r.dress.mesh]) if (m) m.traverse((o) => { if (o.isMesh) o.castShadow = on; }); } }
   // ---- sự kiện từ lõi trận (gọi cho mọi phần tử b.ev sau mỗi bước) ----
   event(e) {
     const b = this.b; if (!b) return; let hint = null; if (this.fx2) { try { hint = this.fx2.ev(e); } catch (er) { this.err('fx.ev', er); } } if (this.env && this.env.ev && this.env !== this.envKit) { try { this.env.ev(e); } catch (er) { this.err('env.ev', er); } }
@@ -153,6 +156,7 @@ export class View3D {
       if (r.thud > 0) { this.kfx.dust(r.P.hip.x, r.P.hip.z, 8, 1.4); r.thud = 0; if (this.o.sfx) this.o.sfx('fall'); } if (r.clank) { r.clank = 0; if (this.o.sfx) this.o.sfx('block'); }
       if (f.fx && f.fx.rage > 0 && Math.random() < rdt * 26) { const c = this.kfx.col('#ff6a3a', 2.4); this.kfx.glow(r.P.hip.x + (Math.random() - 0.5) * 0.5, 0.2 + Math.random(), r.P.hip.z + (Math.random() - 0.5) * 0.5, 0, 1.6, 0, 0.5, 0.05, 0.01, c[0], c[1], c[2], 0.9, 1, 0.5, 0, 5); } }
     for (const [f, e] of this.ents) if (e.seen !== tick) { this.ents.delete(f); this.byId.delete(f.id); this.free(f, e); }
+    this.lod(opt.p1);
     // đạn / chiêu bay
     for (const p of b.p) { _v.set((p.x || 0) * PX, -(p.y || 0) * PX, (p.z || 0) * PX); if (this.fx2 && this.fx2.proj) { try { this.fx2.proj(p, _v, gdt); } catch (er) { this.err('fx.proj', er); } } else { try { this.kfx.proj(p, _v, 0, gdt); } catch (er) { this.err('kfx.proj', er); } } }
     this.drawMarks(b, now); this.drawWalls(b);
