@@ -313,7 +313,7 @@ function buildGun(m, S) {
   const v = S.shape, c = col(S.c), L = S.L, p = S.pal, met = mixc('#2e3036', c, 0.35), dk = tone(met, -0.35), wd = woodOf(lumc(c) > 0.25 && c[0] > c[2] ? S.c : '#7a5434'), gl = p.glowC;
   const barrel = (y0, y1, r, x = 3.6, cc = met, z = 0) => { m.cyl(x, (y0 + y1) / 2, z, r, y1 - y0, cc, M.dsteel, 0, 0, 0, GX.cyl10); m.cyl(x, y1 - 0.2, z, r * 0.55, 0.6, '#08080a', M.rubber, 0, 0, 0, GX.cyl10); };
   const pgrip = (y = 0, cc = '#2a2420', ang = 0.28) => { m.box(-3.2, y - 1, 0, 6.4, 3.6, 2.6, cc, M.plastic, 0, 0, ang); m.box(-1.6, y - 0.4, 0, 3, 3.8, 2.8, cc, M.plastic, 0, 0, ang); m.tube([[1.6, y + 2.4, 0], [-0.4, y + 3.6, 0], [-1.4, y + 2.2, 0]], 0.35, 5, dk, M.dsteel); };
-  const stock = (y0, len, cc, mat) => m.slab([[0, 0], [-len, -1.6], [-len, -6.4], [-len + 3, -6.6], [-6, -2.6], [0, -2.6]], 3, 0.8, cc, mat, xf(4.6, y0, 0, 0, 0, -PI / 2));
+  const stock = (y0, len, cc, mat) => m.slab([[0, 0], [-len, -1.6], [-len, -6.4], [-len + 3, -6.6], [-6, -2.6], [0, -2.6]], 3, 0.8, cc, mat, xf(4.6, y0, 0, 0, 0, -PI / 2, -1, 1, 1)); // báng súng chĩa RA SAU tay cầm (trước đây lật nhầm ra trước, chồng lên nòng)
   let tip = L, two = false;
   switch (v) {
     case 'pistol': case 'derringer': { const l = v === 'derringer' ? 12 : 18; m.box(3.2, l / 2 - 3, 0, 3.6, l + 2, 2.6, met, M.dsteel); barrel(l - 4, l + 0.6, 1.2, 3.4); pgrip(-3, v === 'derringer' ? '#c9a46a' : '#2a2420'); m.box(5.2, l - 1, 0, 0.8, 1, 0.6, dk, M.dsteel); tip = l + 0.6; break; }
@@ -321,7 +321,7 @@ function buildGun(m, S) {
     case 'smg': case 'assault': { const l = v === 'assault' ? 34 : 24; m.box(3.6, l * 0.35, 0, 5, l * 0.9, 3, met, M.dsteel); barrel(l * 0.75, l + 2, 1.1, 3.6); pgrip(-2); m.box(-4, 5, 0, 7, 3.2, 2.4, dk, M.dsteel, 0, 0, -0.18); m.box(6.8, l * 0.3, 0, 1.2, 8, 1.2, dk, M.dsteel); stock(-4, v === 'assault' ? 22 : 14, dk, M.dsteel); if (v === 'assault') m.box(1, l * 0.6, 0, 3, 12, 3.6, dk, M.plastic); tip = l + 2; two = true; break; }
     case 'rifle': case 'hunter': case 'pump': case 'double': case 'blunder': {
       const l = L * 0.95, wide = v === 'pump' || v === 'double' || v === 'blunder'; m.box(3.4, 6, 0, 5.4, 18, 3, met, M.dsteel); if (v === 'double') { barrel(8, l, 1.5, 3.2, met, -1.5); barrel(8, l, 1.5, 3.2, met, 1.5); } else if (v === 'blunder') { m.lathe([[8, 1.6], [l - 6, 1.8], [l, 3.6]], 10, BRASS, M.gold); } else barrel(8, l, wide ? 1.7 : 1.15, 3.6);
-      m.slab([[0, 0], [-26, -1.4], [-27, -7], [-22, -7.4], [-9, -3.4], [-2, -4.6], [0, -2]], 3.2, 0.9, v === 'rifle' && lumc(c) < 0.3 ? dk : wd, v === 'rifle' && lumc(c) < 0.3 ? M.plastic : M.wood, xf(4.6, -2, 0, 0, 0, -PI / 2));
+      m.slab([[0, 0], [-26, -1.4], [-27, -7], [-22, -7.4], [-9, -3.4], [-2, -4.6], [0, -2]], 3.2, 0.9, v === 'rifle' && lumc(c) < 0.3 ? dk : wd, v === 'rifle' && lumc(c) < 0.3 ? M.plastic : M.wood, xf(4.6, -2, 0, 0, 0, -PI / 2, -1, 1, 1));
       m.box(1.6, l * 0.5, 0, 3, l * 0.38, 3.2, v === 'pump' ? tone(wd, -0.2) : wd, M.wood); m.tube([[1.4, 1.2, 0], [-0.6, 2.6, 0], [-1.6, 1.4, 0]], 0.35, 5, dk, M.dsteel);
       if (S.d.scope || v === 'hunter') { m.cyl(7.6, 10, 0, 1.5, 14, '#1a1a1e', M.dsteel, 0, 0, 0, GX.cyl10); for (const y of [3, 17]) m.cyl(7.6, y, 0, 2, 2.4, '#1a1a1e', M.dsteel, 0, 0, 0, GX.cyl10); m.geo(GX.disc, xf(7.6, 18.3, 0, 0, 0, 0, 1.6, 0.2, 1.6), '#5ab8ff', glowM(0.8)); }
       tip = l; two = true; break; }
