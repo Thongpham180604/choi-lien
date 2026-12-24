@@ -220,8 +220,9 @@ export class Bot {
     if (this.state === 'rush' && holdOn && nearHome && this.rushOK == null && !(this.cmd && this.cmd.kind === 'attack')) { this.state = 'gather'; this.gatherT = this.t + 2; }
     if (this.state !== 'rush') this.rushOK = null;
     else if (this.target != null && !g.cfg.infinite && this.rushOK !== this.target && nearHome) {
-      const need = this.bridgeNeed(this.target); this.needB = need;
-      if (wool < need && g.time < 780) { this.state = 'gather'; this.gatherT = this.t + 5; } else { this.rushOK = this.target; this.needB = 0; this.rushT0 = this.t; this.holdSince = null; }
+      const need = this.bridgeNeed(this.target);
+      if (need === 999) { /* chưa tính được (hết ngân sách nhịp này): đứng chờ 1 nhịp */ this.state = 'gather'; this.gatherT = this.t + 0.3; }
+      else if (this.needB = need, wool < need && g.time < 780) { this.state = 'gather'; this.gatherT = this.t + 5; } else { this.rushOK = this.target; this.needB = 0; this.rushT0 = this.t; this.holdSince = null; }
     }
     if (this.state === 'rush' && this.target == null) this.state = this.role === 'defend' ? 'defend' : 'gather';
     if (this.state === 'gather' && T.upg && p.res[2] >= 2 && nearHome) this.buyUpgrades();
@@ -257,7 +258,9 @@ export class Bot {
   bridgeNeed(t) {
     const g = this.g, p = this.p; const c = this.needC || (this.needC = {}); const e = c[t]; if (e && g.time - e.t < 20) return e.n;
     const tg = g.map.teams[t], goal = tg.bed || tg.spawn; let n;
-    const r = findPath(g.world, Math.floor(p.x), Math.floor(p.y + 0.01), Math.floor(p.z), Math.floor(goal[0]), Math.floor(goal[1]), Math.floor(goal[2]), { build: true, maxY: g.cfg.buildMax || G + 22, lim: 3000 });
+    // ngân sách tìm đường chung mỗi bước (như moveTo): hết ngân sách thì chờ nhịp sau (trả số lớn = chưa đi)
+    if (g.navTick !== g.time) { g.navTick = g.time; g.navN = 0; } if (g.navN > 600) return 999;
+    const r = findPath(g.world, Math.floor(p.x), Math.floor(p.y + 0.01), Math.floor(p.z), Math.floor(goal[0]), Math.floor(goal[1]), Math.floor(goal[2]), { build: true, maxY: g.cfg.buildMax || G + 22, lim: 1500 }); if (r) g.navN += r.n;
     if (r && r.full) { n = 0; for (const q of r.path) if (q[3]) n++; n = Math.min(64, Math.ceil(n * 1.25) + 6); }
     else n = Math.min(64, Math.max(16, Math.round(Math.hypot(goal[0] - p.x, goal[2] - p.z) * 0.6)));
     c[t] = { t: g.time, n }; return n;
@@ -265,7 +268,9 @@ export class Bot {
   validTarget(t) { const g = this.g; const T = g.teams[t]; return T && T.alive && t !== this.p.team; }
   pickTarget() {
     const g = this.g, p = this.p; let best = null, bs = 1e9;
-    for (const T of g.teams) { if (!T || !T.alive || T.id === p.team) continue; const c = g.map.teams[T.id].c; const s = this.dist2(c) * (T.bed ? 1 : 1.6) + Math.random() * 20; if (s < bs) { bs = s; best = T.id; } }
+    // [cmb] ưu tiên giường ít người canh (mỗi kẻ địch còn sống đứng gần giường = +14 "khối" khoảng cách)
+    for (const T of g.teams) { if (!T || !T.alive || T.id === p.team) continue; const tg = g.map.teams[T.id], c = tg.c; let guard = 0; if (T.bed && tg.bed) for (const q of T.players) if (q.alive && Math.hypot(q.x - tg.bed[0], q.z - tg.bed[2]) < 12) guard++;
+      const s = this.dist2(c) * (T.bed ? 1 : 1.6) + guard * 14 + Math.random() * 20; if (s < bs) { bs = s; best = T.id; } }
     return best;
   }
   findEnemy() {
