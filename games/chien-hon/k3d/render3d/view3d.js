@@ -122,7 +122,8 @@ export class View3D {
   // giáp / khiên tay trái / áo choàng (arm.dressRig): mặc lại mỗi khi rig đổi chủ
   dress(r) { const A = PARTS.arm; if (r.dress && r.dress.dispose) { try { r.dress.dispose(); } catch (er) { /* */ } } r.dress = null; if (!A || !A.dressRig) return; try { r.dress = A.dressRig(r) || null; } catch (er) { this.err('dress', er); } }
   free(f, e) { if (e.slot >= 0) { this.slots[e.slot] = false; const t = this.kfx.tr[e.slot]; t.a.length = 0; t.m.visible = false; } if (this.kfx.wards[e.slot]) this.kfx.wards[e.slot].visible = false;
-    if (e.beast || e.r.ext) { if (e.r.dispose.length) e.r.dispose(this.stage); else e.r.dispose(); return; } e.r.show(false); if (this.pool.length < 14) this.pool.push(e); else e.r.dispose(); }
+    if (e.beast || e.r.ext) { if (e.r.dispose.length) e.r.dispose(this.stage); else e.r.dispose(); return; } e.r.show(false); const d = e.r.dress; if (d) { try { if (d.dispose) d.dispose(); } catch (er) { /* */ } e.r.dress = null; } // giáp (lưới riêng trong cảnh, không thuộc rig) phải gỡ theo – không thì nằm lại giữa sàn ở tư thế cuối
+    if (this.pool.length < 14) this.pool.push(e); else e.r.dispose(); }
   // đám đông (> 5 võ sĩ): chỉ người chơi + 4 người gần nhất đổ bóng → giữ < 300k tam giác, < 150 lượt vẽ khi đội/sinh tồn đông
   lod(p1) { const n = this.ents.size, cx = p1 ? p1.x : 0; let L = this._lod || (this._lod = []); L.length = 0; for (const [f, e] of this.ents) if (!e.beast) L.push(e); if (n > 5) L.sort((a, b) => Math.abs(a.f.x - cx) - Math.abs(b.f.x - cx));
     for (let i = 0; i < L.length; i++) { const e = L[i], on = n <= 5 || i < 5 || e.f === p1; if (e.sh === on) continue; e.sh = on; const r = e.r; for (const m of [r.mesh, r.wpn, r.dress && r.dress.mesh]) if (m) m.traverse((o) => { if (o.isMesh) o.castShadow = on; }); } }
@@ -148,6 +149,9 @@ export class View3D {
     let tick = (this._tk = (this._tk || 0) + 1); for (const f of b.f) { if (skipF(f)) continue; const e = this.ent(f); e.seen = tick; const r = e.r, X = (f.rx != null ? f.rx : f.x) * PX, Y = -(f.ry != null ? f.ry : f.y) * PX, Z = (f.z || 0) * PX;
       if (e.beast) { try { r.update(X, Y, Z, rdt, gdt, now); } catch (er) { this.err('beast', er); } continue; }
       if (f.w && f.w.id !== r.wid) { r.setWeapon(f.w); if (r.dress && r.dress.setWeapon) { try { r.dress.setWeapon(f.w); } catch (er) { this.err('dress.w', er); } } }
+      // chiêu xong (paint.js castRecover đặt v.cid = null, v.wS về 0) nhưng v.cStow vẫn giữ chỗ cất → rig.js cứ để vũ khí ở hông/sau lưng
+      // trong khi võ sĩ đánh như đang cầm. Bản 2D chỉ vẽ chỗ cất khi v.wS > 0,01 → xoá dấu cất khi chiêu đã hết hẳn.
+      { const v = r.v; if (v && v.cStow && (v.cid == null || v.castPh === 4) && !(v.wS > 0.01)) v.cStow = null; }
       try { r.update(X, Y, Z, 0, rdt * slow, gdt, now); } catch (er) { this.err('rig', er); continue; } if (r.dress && r.dress.update) r.dress.update(rdt, now);
       if (e.ghost && r.mat.u) r.mat.u.uFlash.value.set(0.1, 0.2, 0.42);
       const m = f.mv, tr = this.kfx.tr[e.slot], on = !frozen && f.st === 'atk' && m && !m.leg && !m.nohit && f.t > m.a0 * 0.55 && f.t < m.a1 + 0.05 && !r.hide;
