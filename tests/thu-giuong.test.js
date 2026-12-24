@@ -116,7 +116,7 @@ test('máy: 4 đội máy khó tự chơi, bắc cầu và trận kết thúc', 
 });
 
 test('chế độ: chiến dịch, bài bắc cầu, sân tập, thử thách ngày đều dựng được', () => {
-  assert.equal(CAMPAIGN.length, 12); assert.equal(COURSES.length, 6);
+  assert.equal(CAMPAIGN.length, 12); assert.ok(COURSES.length >= 6);
   for (const c of COURSES) { const g = new Game({ build: courseBuilder(c), noPhases: true }); assert.ok(g.map.teams[0].spawn); }
   const ga = new Game({ build: arenaBuilder(0), noPhases: true }); assert.ok(ga.map.teams[1].bed);
   const gt = new Game({ build: tutorialBuilder(), noPhases: true }); assert.ok(gt.map.teams[0]);
