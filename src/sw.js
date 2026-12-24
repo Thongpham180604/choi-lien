@@ -114,7 +114,7 @@ function learnMap(res) {
 function hashOf(m, path) {
   var mm = /\/games\/([a-z0-9-]+)\/(.*)$/.exec(path); if (!mm) return null;
   var f = m.g[mm[1]]; if (!f) return null;
-  return f[mm[2] === '' ? 'index.html' : mm[2]] || null;
+  return f[mm[2] === '' || /\/$/.test(mm[2]) ? mm[2] + 'index.html' : mm[2]] || null; // thư mục con (…/k3d/) = index.html của nó
 }
 function hkey(h) { return new URL('__h/' + h, self.registration.scope).href; }
 function blobKeys() {
@@ -180,14 +180,39 @@ function warmSubs(m, url, html) {
   }));
 }
 // [w30-perf] màn chờ Siêu phẩm đang hiện: tải sẵn MỌI file mã/kiểu/dữ liệu của game (cả phần nạp động) trong lúc người chơi
-// xem giới thiệu – bấm Chơi là game mở từ bộ nhớ. Tối đa 6 file cùng lúc để không chiếm hết đường truyền của trang.
-function warmAll(slug) {
+// xem giới thiệu – bấm Chơi là game mở từ bộ nhớ.
+// [w33-build] Thứ tự: trước hết trang game + file nó dẫn tới (modulepreload… – thứ cần để hiện menu), rồi mã/dữ liệu còn lại
+// (vd. Chiến Hồn 3D: k3d/vendor/three.min.js + module k3d/), cuối cùng font/ảnh của game. Phần đầu 6 file cùng lúc, phần sau
+// 3 file (game đang mở vẫn còn đường truyền). Không tải trang thử nghiệm (lab-*.html, trang phụ *.html) và file kiểm thử.
+// Game gọi lại {type:'WARM_ALL', slug, only:'k3d/'} khi menu đã hiện: chỉ tải phần đó (không có bản lưu đúng mã băm thì mới tải).
+// Lưu theo mã băm nên bản cập nhật sau chỉ tải file thật sự đổi.
+var WARM_RX = /\.(js|mjs|css|json|html|woff2|webp|png|jpg|svg)$/, WARM_LATE = /\.(woff2|webp|png|jpg|svg)$/;
+function warmAll(slug, only) {
   return Promise.all([gmap(), blobKeys()]).then(function (x) {
     var m = x[0], have = x[1], f = m && m.g[slug]; if (!f) return;
-    var q = Object.keys(f).filter(function (k) { return /\.(js|css|json|html)$/.test(k) && !have[f[k]] && !hflight[f[k]]; });
     var base = new URL('games/' + slug + '/', self.registration.scope);
-    function next() { var k = q.shift(); if (!k) return null; var u = new URL(k, base); return netHash(f[k], new Request(u.href, { credentials: 'same-origin' }), null).catch(function () { /* */ }).then(next); }
-    return Promise.all([next(), next(), next(), next(), next(), next()]);
+    var need = function (k) { return !have[f[k]] && !hflight[f[k]]; };
+    var all = Object.keys(f).filter(function (k) {
+      if (only && k.indexOf(only) !== 0) return false;
+      if (!WARM_RX.test(k) || /(^|\/)lab-[^\/]*\.html$/.test(k) || /\.test\.js$/.test(k)) return false;
+      if (/\.html$/.test(k) && k !== 'index.html') return false;
+      return !/^(cover\.svg|keyart[a-z0-9-]*\.webp)$/.test(k); // ảnh bìa: cổng game đã tải
+    });
+    function get(k) { var u = new URL(k, base); return netHash(f[k], new Request(u.href, { credentials: 'same-origin' }), null).catch(function () { /* */ }); }
+    function pool(q, n) { function next() { var k = q.shift(); if (!k) return null; return (need(k) ? get(k) : Promise.resolve()).then(next); } var w = []; for (var i = 0; i < n; i++) w.push(next()); return Promise.all(w); }
+    // trang game (bản lưu hoặc mạng) → danh sách file nó dẫn tới
+    var page = only || !f['index.html'] ? Promise.resolve('') : caches.open(BLOB).then(function (c) { return c.match(hkey(f['index.html'])); })
+      .then(function (r) { return r || get('index.html'); }).then(function (r) { return r && r.ok ? r.clone().text() : ''; }).catch(function () { return ''; });
+    return page.then(function (html) {
+      var first = {}, re = /\s(?:src|href)="([a-z0-9_-][a-z0-9_.\/-]*\.(?:js|css|json))"/gi, y;
+      while ((y = re.exec(html))) { var k = new URL(y[1], base).href.slice(base.href.length); if (f[k]) first[k] = 1; }
+      first['game.json'] = 1;
+      var q1 = all.filter(function (k) { return first[k]; });
+      var rest = all.filter(function (k) { return !first[k] && k !== 'index.html'; });
+      // tệp lớn trước trong cùng nhóm (three.min.js ~600 KB bắt đầu sớm nhất)
+      rest.sort(function (a, b) { return (WARM_LATE.test(a) - WARM_LATE.test(b)) || (/vendor\//.test(b) - /vendor\//.test(a)) || (a < b ? -1 : 1); });
+      return pool(q1, 6).then(function () { return pool(rest, 3); });
+    });
   }).catch(function () { /* */ });
 }
 function gameFile(e, req, url) {
@@ -212,7 +237,7 @@ self.addEventListener('message', function (e) {
   if (!d || typeof d !== 'object') return;
   if (d.type === 'GET_VERSION') reply(e, { type: 'VERSION', version: VERSION });
   else if (d.type === 'PRECACHE_REST') e.waitUntil(precacheRest());
-  else if (d.type === 'WARM_ALL' && /^[a-z0-9-]+$/.test(d.slug || '')) e.waitUntil(warmAll(d.slug));
+  else if (d.type === 'WARM_ALL' && /^[a-z0-9-]+$/.test(d.slug || '')) e.waitUntil(warmAll(d.slug, typeof d.only === 'string' && /^[a-z0-9_-]+\/$/.test(d.only) ? d.only : ''));
   else if (d.type === 'CACHED_GAMES') e.waitUntil(cachedGames().then(function (s) { reply(e, { type: 'CACHED_GAMES', slugs: s }); }));
 });
 
