@@ -8,7 +8,7 @@ import { weaponSpec } from './spec.js';
 
 export { weaponGeo, dressRig, dressGeo, buildBeast3D, beastAtk, beastSpecies, weaponSpec };
 const MATS = new Map();
-const matFor = (look) => { const k = look.id; let m = MATS.get(k); if (!m) MATS.set(k, m = surface(look, { rim: 0.6 })); return m; };
+const matFor = (look) => { const k = look.id; let m = MATS.get(k); if (!m) MATS.set(k, m = surface(look, { rim: 0.6, eng: 1 })); return m; };
 // Vũ khí thành vật thể 3D độc lập (phòng đồ, cửa hàng, rơi đồ, lab). Khung: gốc = nắm tay phải, +y mũi, +x lưỡi/nóc súng, z mặt phẳng; đơn vị px 2D (×0.01 = mét).
 // userData: { grip, tip, len, kind, twoHand, base, back, off2, hands, glow, glowC, tris }
 export function buildWeapon3D(w, opts = {}) {

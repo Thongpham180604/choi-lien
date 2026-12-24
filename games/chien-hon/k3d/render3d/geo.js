@@ -2,7 +2,8 @@
 import * as T from '../vendor/three.min.js';
 
 const C = new T.Color(), V = new T.Vector3(), NM = new T.Matrix3(), M4 = new T.Matrix4();
-export const MAT = { cloth: [0, 0.86, 0], skin: [0, 0.62, 0], hair: [0, 0.5, 0], leather: [0, 0.66, 0], steel: [0.92, 0.3, 0], iron: [0.85, 0.48, 0], gold: [0.95, 0.34, 0], stone: [0, 0.9, 0], wood: [0, 0.74, 0], roof: [0.1, 0.55, 0], glow: [0, 0.6, 1.6], fur: [0, 0.96, 0], lacquer: [0.05, 0.34, 0] };
+// aMat.x âm = mã chất cho ánh sáng riêng (looks.js): −0.1 da, −0.2 vải, −0.3 da thuộc, −0.4 tóc/lông, −0.5 lụa (kim loại = 0 với vật liệu phi kim)
+export const MAT = { cloth: [-0.2, 0.86, 0], skin: [-0.1, 0.62, 0], hair: [-0.4, 0.5, 0], leather: [-0.3, 0.66, 0], steel: [0.92, 0.3, 0], iron: [0.85, 0.48, 0], gold: [0.95, 0.34, 0], stone: [0, 0.9, 0], wood: [0, 0.74, 0], roof: [0.1, 0.55, 0], glow: [0, 0.6, 1.6], fur: [-0.4, 0.96, 0], lacquer: [0.05, 0.34, 0] };
 export const rgb = (c) => { C.set(c); return [C.r, C.g, C.b]; };
 
 export class Builder {

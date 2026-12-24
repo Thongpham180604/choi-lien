@@ -6,7 +6,9 @@ import { Stage } from './stage.js';
 import { Rig, PX } from './rig.js';
 import { Arena, fighter, rng } from '../core/arena.js';
 import { dressRig } from './arm/armor.js';
+import { buildBeast3D } from './arm/beast.js';
 import { clsOf } from './view3d.js';
+import { hit as hitL } from '../../logic.js';
 
 const Q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), mode = Q.get('mode') || 'strip';
 window.HubCore = window.HubCore || { settings: () => ({ sfx: 0, music: 0, sound: false }) }; window.Hub = window.Hub || { sound: { muted: true, play() {} }, paused: false };
@@ -30,15 +32,30 @@ function stepCell(c, X, Z, yaw, dt, a, t0) {
   const f = c.f; if (a === 'run') f.in.mx = 1; if (a === 'block') f.in.block = true; if (a === 'hit' && c.t < 1e-6 + t0 && !c.hitDone && c.t >= t0) { }
   c.b.step(dt); c.b.ev.length = 0; f.en = 100; f.cd = {}; c.t += dt; if (a === 'run' && Math.abs(f.x) > 300) f.x = 0;
   f.in.atk = f.in.hvy = f.in.kick = f.in.jump = f.in.dodge = false; f.in.s.fill(false);
-  c.r.update(X, -f.y * PX, Z, yaw, dt, dt, c.t); if (c.dress) c.dress.update(dt, c.t);
+  c.r.update(X, -f.y * PX, Z, yaw, dt, dt, c.t); if (c.dress) c.dress.update(dt, c.t); if (c.foeUp) c.foeUp();
 }
 // chạy một ô tới thời điểm t (giây sau lệnh)
 function runTo(c, X, Z, yaw, a, t, pre = 0.6) { const dt = 1 / 60; for (let k = 0; k < pre * 60; k++) stepCell(c, X, Z, yaw, dt, a === 'run' || a === 'block' ? a : 'idle', 0);
-  if (a === 'hit') { const e = c.b.f[1]; c.f.hp = 1e5; c.b.hit && 0; c.f.st = 'hit'; c.f.t = 0; c.f.stun = 0.4; c.f.vx = -200; void e; }
+  if (a === 'hit') { const e = c.b.f[1]; c.f.hp = 1e5; e.x = c.f.x + 60; try { hitL(c.b, e, c.f, { dmg: 1, kb: [-260, 0], stun: 0.4, from: e.x, hy: +(Q.get('hy0') || 0.85), force: +(Q.get('force') || 0.8), lvl: Q.get('lvl') || 'high' }); } catch (er) { console.warn('hit', er); c.f.st = 'hit'; c.f.t = 0; c.f.stun = 0.4; c.f.vx = -200; } }
   else if (a !== 'idle' && a !== 'run' && a !== 'block') act(c, a);
   for (let k = 0; k < Math.round(t * 60); k++) { if (a === 'atk' && Q.get('hold')) act(c, a); stepCell(c, X, Z, yaw, dt, a, 0); } }
 const cam = stage.cam; let tick = null;
-if (mode === 'strip') {
+if (mode === 'tips') { // kiểm tra r.tip = miệng nòng / mũi thật trên lưới đã đặt vào tay (mọi vũ khí gốc): ?mode=tips&act=idle|atk
+  const out = []; const ids = Q.get('ws') ? Q.get('ws').split(',') : Object.keys(WEAPON).filter((k) => !WEAPON[k].el);
+  for (const id of ids) { let c; try { c = cell(id, 0, {}); runTo(c, 0, 0, 0, ACT, 0.25, 0.3); } catch (e) { out.push(id + ' ERR ' + e.message); continue; } const r = c.r, W = r.W, g = (W.geoN || W.geo);
+    r.wpn.updateMatrixWorld(true); const P = g.attributes.position.array; let my = -1e9; for (let i = 1; i < P.length; i += 3) if (P[i] > my) my = P[i]; const v = new T.Vector3(), a = new T.Vector3(); let n = 0; for (let i = 0; i < P.length; i += 3) if (P[i + 1] > my - 1) { a.add(v.set(P[i], P[i + 1], P[i + 2])); n++; } a.divideScalar(Math.max(1, n)).applyMatrix4(r.wpn.matrixWorld);
+    const d = a.distanceTo(r.tip), dir = r.mdir.clone();
+    out.push([id, W.kind, (W.spec && W.spec.shape) || '', 'd=' + (d * 100).toFixed(1) + 'cm', 'dirDot=' + dir.dot(new T.Vector3().setFromMatrixColumn(r.wpn.matrixWorld, 1).normalize()).toFixed(3)].join(' '));
+    r.dispose(); if (c.dress && c.dress.dispose) c.dress.dispose(); }
+  window.__OUT = out;
+} else if (mode === 'beast') { // dải khung hình quái thú: ?mode=beast&sp=wolf,golem,bat,slime,spirit&st=run|idle|atk|hit|dead&n=8&t1=0.6&yaw=-0.5
+  const sp = (Q.get('sp') || 'wolf,golem,bat,slime,spirit').split(','), n = +(Q.get('n') || 8), T1 = +(Q.get('t1') || 0.6), st = Q.get('st') || 'run', gx = 1.5, gy = 2.1, yaw = Q.get('yaw') ? +Q.get('yaw') : -0.5; const cells = [];
+  sp.forEach((s, ri) => { for (let k = 0; k < n; k++) { const B = buildBeast3D(s, { look: stage.look, stage }), t = T1 * k / Math.max(1, n - 1), f = { st, t: 0, face: 1, mv: st === 'atk' ? { a0: 0.2, a1: 0.35, dur: 0.6 } : null, fly: s === 'bat' || s === 'spirit', vx: st === 'run' ? +(Q.get('vx') || 260) : 0, dead: st === 'dead', ground: true, fx: {}, hitN: 0 };
+    const X = (k - (n - 1) / 2) * gx, Y = (sp.length - 1 - ri) * gy + (f.fly ? 0.5 : 0); for (let i = 0; i <= Math.round((t + 0.4) * 60); i++) { f.t = Math.max(0, i / 60 - 0.4); if (st === 'hit' && i === 24) f.hitN = 1; B.update(f, X, Y, 0, yaw, 1 / 60, 1 / 60, i / 60); } cells.push({ X, Y, lab: s + ' ' + t.toFixed(2) + 's ' + st }); } });
+  const H = sp.length * gy, W = n * gx; cam.fov = 20; const d = Math.max(W / stage.aspect, H) / (2 * Math.tan(10 * Math.PI / 180)) * 1.02; cam.position.set(0, H / 2 - 0.1, d); cam.lookAt(0, H / 2 - 0.1, 0); cam.near = 0.5; cam.far = d + 50; cam.updateProjectionMatrix(); floor.visible = false;
+  stage.sun.shadow.camera.left = -W; stage.sun.shadow.camera.right = W; stage.sun.shadow.camera.top = H + 2; stage.sun.shadow.camera.bottom = -4; stage.sun.shadow.camera.updateProjectionMatrix(); stage.focusSun(0, 0);
+  lbl.innerHTML = ''; for (const c of cells) { const p = new T.Vector3(c.X, c.Y - 0.05, 0).project(cam), e = document.createElement('div'); e.style.left = (p.x * 0.5 + 0.5) * innerWidth + 'px'; e.style.top = (-p.y * 0.5 + 0.5) * innerHeight + 'px'; e.innerHTML = '<i>' + c.lab + '</i>'; lbl.appendChild(e); }
+} else if (mode === 'strip') {
   const ws = (Q.get('ws') || 'sword,katana,claymore,spear,halberd,staff,hammer,axe,rifle,smg,pistol,bazooka,bow,sshield,fan,claws,gaunt,katar,twin,duals,kusari,nunchaku,stars,whip').split(','), n = +(Q.get('n') || 6), T0 = +(Q.get('t0') || 0), T1 = +(Q.get('t1') || 0.55);
   const gx = 1.15, gz = 0, rows = ws.length, cols = n; const cells = [];
   ws.forEach((w, ri) => { for (let k = 0; k < cols; k++) { const c = cell(w, +(Q.get('side') || 0), { gear: gearOf(), cls: Q.get('cls') || undefined }); const X = (k - (cols - 1) / 2) * gx, Z = -ri * 0; const t = T0 + (T1 - T0) * (cols > 1 ? k / (cols - 1) : 0); c.X = X; c.Y = (rows - 1 - ri) * 2.15; runTo(c, 0, 0, yaw0, ACT, t); c.lab = w + ' ' + t.toFixed(2) + 's ' + c.f.st + (c.f.mv ? ':' + c.f.mv.id : ''); cells.push(c); } });
@@ -49,7 +66,10 @@ if (mode === 'strip') {
   const lab = () => { lbl.innerHTML = ''; for (const c of cells) { const p = new T.Vector3(c.X, c.Y - 0.05, 0).project(cam), e = document.createElement('div'); e.style.left = (p.x * 0.5 + 0.5) * innerWidth + 'px'; e.style.top = (-p.y * 0.5 + 0.5) * innerHeight + 'px'; e.innerHTML = '<i>' + c.lab + '</i>'; lbl.appendChild(e); } };
   lab(); window.LAB = { cells };
 } else {
-  const c = cell(Q.get('w') || 'rifle', +(Q.get('side') || 0), { gear: gearOf(), cls: Q.get('cls') || undefined }); runTo(c, 0, 0, yaw0, ACT, +(Q.get('t') || 0.3));
+  const c = cell(Q.get('w') || 'rifle', +(Q.get('side') || 0), { gear: gearOf(), cls: Q.get('cls') || undefined });
+  // &foe=X,Y,Z: đặt một hình nhân đối thủ (Rig thật) để thử ngắm súng/cung vào đích (cả cao thấp, lệch sâu)
+  if (Q.get('foe')) { const [fx, fy, fz] = Q.get('foe').split(',').map(Number), d = c.b.f[1], fr = new Rig(stage, d, 'kiem', 1, { cap: false }); d.x = c.f.x + fx / PX; d.y = -(fy || 0) / PX; d.z = (fz || 0) / PX; c.f.lt = d; c.f.lockOn = true; const up = () => fr.update(fx, fy || 0, fz || 0, Math.PI, 1 / 60, 1 / 60, c.t); for (let i = 0; i < 30; i++) up(); c.foeUp = up; }
+  runTo(c, 0, 0, yaw0, ACT, +(Q.get('t') || 0.3));
   const dist = +(Q.get('d') || 2.6), hy = +(Q.get('hy') || 1.05), cy = +(Q.get('cy') || 0); cam.fov = 30; const R = c.r;
   const place = () => { const a = cy, at = Q.get('at') ? R.P[Q.get('at')] : null, ox = at ? at.x : 0, oy = at ? at.y : hy, oz = at ? at.z : 0; cam.position.set(ox + Math.sin(a) * dist, oy + +(Q.get('up') || 0.15), oz + Math.cos(a) * dist); cam.lookAt(ox, oy, oz); cam.updateProjectionMatrix(); stage.focusSun(0, 0); };
   place(); window.LAB = { c, R, step(dt, a) { stepCell(c, 0, 0, yaw0, dt, a || 'idle', 0); } };

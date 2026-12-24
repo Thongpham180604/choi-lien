@@ -6,8 +6,8 @@ import { Builder, rgb, xf, seg, G } from '../geo.js';
 
 export { rgb, xf, seg, G };
 export const M = { steel: [0.95, 0.24, 0], edge: [1, 0.1, 0], dsteel: [0.9, 0.42, 0], iron: [0.85, 0.55, 0], gold: [0.97, 0.3, 0], bronze: [0.92, 0.38, 0], silver: [0.97, 0.2, 0],
-  wood: [0, 0.72, 0], lacq: [0.05, 0.3, 0], leather: [0, 0.66, 0], cord: [0, 0.82, 0], cloth: [0, 0.86, 0], fur: [0, 0.96, 0], bone: [0, 0.5, 0], horn: [0.05, 0.38, 0], stone: [0, 0.92, 0],
-  plastic: [0.05, 0.42, 0], rubber: [0, 0.9, 0], glass: [0.3, 0.06, 0.15], crystal: [0.2, 0.08, 0.55], paper: [0, 0.9, 0.05], silk: [0.05, 0.45, 0.02], feather: [0, 0.8, 0], skin: [0, 0.62, 0],
+  wood: [0, 0.72, 0], lacq: [0.05, 0.3, 0], leather: [-0.3, 0.66, 0], cord: [-0.2, 0.82, 0], cloth: [-0.2, 0.86, 0], fur: [-0.4, 0.96, 0], bone: [0, 0.5, 0], horn: [0.05, 0.38, 0], stone: [0, 0.92, 0],
+  plastic: [0.05, 0.42, 0], rubber: [0, 0.9, 0], glass: [0.3, 0.06, 0.15], crystal: [0.2, 0.08, 0.55], paper: [0, 0.9, 0.05], silk: [-0.5, 0.45, 0.02], feather: [-0.4, 0.8, 0], skin: [-0.1, 0.62, 0],
   gem: [0.2, 0.12, 1.1], glow: [0, 0.6, 1.6], hot: [0, 0.7, 2.6], energy: [0, 0.5, 3.2] };
 export const glowM = (k) => [0, 0.5, k];
 const C = new T.Color();
