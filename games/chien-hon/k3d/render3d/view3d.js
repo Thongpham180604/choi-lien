@@ -155,12 +155,24 @@ export class View3D {
     if (!paused) this.cam.update(_a, _b, y0, y1, 0, rdt, now); MID.x = (x0 + x1) / 2; MID.z = 0;
     // đấu trường
     const env = this.env; if (env) { if (env.feet) { const m = L.filter((f) => this.ents.get(f)).slice(0, 2), h = (f) => { const e = this.ents.get(f), p = e.r.P.hip; return { x: p.x, z: p.z, y: Math.max(0, -(f.ry != null ? f.ry : f.y) * PX) }; }; if (m.length) env.feet(h(m[0]), m[1] ? h(m[1]) : { x: 99, z: 0, y: 0 }); } try { env.update(rdt, now, st.cam, MID); } catch (er) { this.err('env.update', er); } }
-    st.focusSun(MID.x, MID.z);
+    st.focusSun(MID.x, MID.z); if (this.bd) this.drawBackdrop(now);
     // hậu kỳ: loé màu khi trúng mạnh, đỏ viền khi máu thấp, nhạt màu lúc K.O. thua / hụt hơi
     this.chroma *= Math.exp(-rdt * 9); st.u.speed = this.chroma; const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
     st.u.red = lowHp ? 0.3 + 0.14 * Math.sin(now * 5) : 0; const lost = b.over && p1 && b.winner !== p1.team && !b.noEnd; st.u.desat += ((lost ? 0.55 : p1 && p1.tired ? 0.22 : 0) - st.u.desat) * Math.min(1, rdt * 5);
     st.u.fade = opt.fade != null ? opt.fade : 1;
     st.render(now); this.stats0.calls = st.sceneCalls; this.stats0.tris = st.sceneTris;
+  }
+  // phông 2D đứng trong không gian 3D (Phiêu lưu: cổng trại, sạp hàng, lò rèn, NPC… của adv.js): vẽ vào một canvas rồi dán lên tấm phẳng
+  // đặt sau đường đấu (Z = −0,6) → võ sĩ đứng TRƯỚC sạp/NPC, không bị hình 2D che. fn(ctx, WX, WY, z) như opt.under của bản 2D; vw(w) báo bề ngang canvas cho hàm cắt.
+  setBackdrop(fn, vw) { this.bd = fn; this.bdVw = vw; if (!fn && this.bdM) this.bdM.visible = false; }
+  drawBackdrop(now) {
+    const st = this.stage; if (!this.bd) return; const hi = st.q.part >= 0.8, W = hi ? 2048 : 1024, H = hi ? 640 : 320;
+    if (!this.bdM || this.bdC.width !== W) { if (this.bdM) { st.scene.remove(this.bdM); this.bdM.material.map.dispose(); this.bdM.material.dispose(); this.bdM.geometry.dispose(); } const c = this.bdC = document.createElement('canvas'); c.width = W; c.height = H; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+      this.bdM = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); this.bdM.renderOrder = 4; this.bdM.frustumCulled = false; st.scene.add(this.bdM); this.bdT = -1; }
+    this.bdM.visible = true; if (now - this.bdT < (hi ? 1 / 24 : 1 / 14)) return; this.bdT = now;
+    const span = 24, s = W / span, hgt = H / s, Ytop = hgt - 0.6, X0 = Math.round((MID.x - span / 2) * 4) / 4, g = this.bdC.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    const WX = (x) => (x * PX - X0) * s, WY = (y) => (Ytop + y * PX) * s; if (this.bdVw) this.bdVw(W); try { this.bd(g, WX, WY, s * PX); } catch (e) { this.err('backdrop', e); } if (this.bdVw) this.bdVw(0);
+    this.bdM.material.map.needsUpdate = true; this.bdM.position.set(X0 + span / 2, Ytop - hgt / 2, -0.6); this.bdM.scale.set(span, hgt, 1);
   }
   // vạch cảnh báo (thiên thạch, nhảy giáng, vùng nổ…): vòng sáng đập trên sàn
   drawMarks(b, now) {

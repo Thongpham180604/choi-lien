@@ -151,7 +151,7 @@ export const API = {
   start(kind, cfg) { lazyTok++; const need = kind === 'adv' && !Adventure ? 'adv' : kind === 'tut' && !Tut ? 'tut' : null; if (!need) { startMode(kind, cfg || {}); return; }
     const tok = ++lazyTok; return lazy(need).then(() => { if (tok === lazyTok) startMode(kind, cfg || {}); }, (e) => { console.warn('lazy load', need, e); Hub.toast && Hub.toast(T('Không tải được – thử lại', 'Could not load – try again')); }); },
   menu() { toMenu(); },
-  resize, sc: () => SC, vw: () => VW, vh: () => VH,
+  resize, sc: () => SC, vw: () => vwOv || VW, vh: () => VH,
   setQuality(q) { S.opt.gfx = q ? 'high' : 'low'; API.setGfx(S.opt.gfx); },
   setGfx(m) { S.opt.gfx = m; S.opt.gfxLv = null; qLv = startLv(); resK = ladder()[qLv][1]; const q = gfxQ(); S.opt.quality = q; scene.quality = q; QC.reset(); persist(); resize(false); scene.mapId = null; if (scene.map) scene.setMap(scene.map.id, SC); },
   gfxLevel: () => ({ lv: qLv, q: scene.quality, resK, dpr: DPR, hz: QC.hz() }),
@@ -680,7 +680,7 @@ function render(alpha, dt) {
 }
 
 // ---------- vẽ trận bằng 3D: lớp WebGL (#gl3) dưới, canvas 2D trong suốt ở trên chỉ còn HUD, số sát thương, chữ, dấu khoá mục tiêu ----------
-const V2 = { z: 1, gy: 0, cx: 0, x: 0, y: 0 }, SCR3 = { x: 0, y: 0 };
+const V2 = { z: 1, gy: 0, cx: 0, x: 0, y: 0 }, SCR3 = { x: 0, y: 0 }; let vwOv = 0; const setVwOv = (w) => { vwOv = w; };
 function arenaKey() { const b = G.b, m = (b.map && b.map.id) || 'temple'; if (G.kind === 'adv' && G.adv) return 'adv:' + (G.adv.ri | 0) + ':' + m; if (G.kind === 'boss' && G.cfg && G.cfg.tower) return 'tower:' + G.cfg.tower.floor + ':' + m; if (G.kind === 'boss') return 'boss:' + (G.cfg.boss || '') + ':' + m; return m; }
 function render3(alpha, dt) {
   const b = G.b, paused = Hub.paused && G.kind !== 'net', v = V3.view;
@@ -695,7 +695,7 @@ function render3(alpha, dt) {
   const d2 = paused ? 0 : dt; scene.time += d2; scene._dt = d2; scene._b = b; scene._vw = VW; scene._vh = VH; scene.parts.length = 0; scene.fx.length = 0; // hạt/hiệu ứng 2D không vẽ ở chế độ 3D
   const z = V2.z, WX = (x) => (x - V2.x) * z + V2.cx, WY = (y) => V2.gy + (y - V2.y) * z, o = DOPT, adv = G.kind === 'adv';
   o.lt = G.p1 && G.p1.lockOn && G.kind !== 'duo' ? G.p1.lt : null; o.en = Hub.lang() === 'en'; o.scale = SC; o.under = adv ? G.adv.under : null; o.over = adv ? G.adv.over : null;
-  if (o.under) o.under(ctx, WX, WY, z);
+  v.setBackdrop(o.under, setVwOv); // phông Phiêu lưu: dán vào không gian 3D sau đường đấu (không che võ sĩ)
   if (G.kind === 'squad' || G.kind === 'surv' || adv) tags3(b, k);
   if (o.lt && !o.lt.dead) scene.drawLock(ctx, o.lt, WX, WY, z, scene.time);
   scene.drawNums(ctx, WX, WY, z, d2, o);
