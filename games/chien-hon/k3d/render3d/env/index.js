@@ -92,7 +92,7 @@ export function buildArena(id, look, opts = {}) {
   th.build(ctx);
   // ---- bệ (plats) ----
   const plat = new T.Group(); plat.name = 'plats'; group.add(plat); let platMesh = null;
-  if (plats && plats.length) { const pb = new SB(), style = th.plat || {}; for (const [x, y, w] of plats) { pb.at(x * PX, -y * PX, 0, 0, 1, w * PX / 2, 0.3); (style.fn || defaultPlat)(pb, w * PX, -y * PX, style, r); } const pm = own(sceneMat(look, U)), pg = own(pb.build()); platMesh = new T.Mesh(pg, pm); platMesh.castShadow = true; platMesh.receiveShadow = true; plat.add(platMesh); tris += pb.tris; }
+  if (plats && plats.length) { const pb = new SB(), style = th.plat || {}; for (const [x, y, w] of plats) { pb.at(x * PX, -y * PX, -0.1 - (style.depth || 2) / 2, 0, 1, w * PX / 2, 0.3); /* bệ lùi ra sau: mép trước ngay trước làn đấu, không che người đứng dưới */ (style.fn || defaultPlat)(pb, w * PX, -y * PX, style, r); } const pm = own(sceneMat(look, U)), pg = own(pb.build()); platMesh = new T.Mesh(pg, pm); platMesh.castShadow = true; platMesh.receiveShadow = true; plat.add(platMesh); tris += pb.tris; }
   // ---- gom lưới ----
   const baseM = own(sceneMat(look, U)); const statics = [];
   for (const [b, sh] of [[near, true], [far, false]]) if (b.count) { const g = own(b.build()), m = new T.Mesh(g, baseM); m.castShadow = sh; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); statics.push(m); tris += b.tris; }
@@ -135,7 +135,7 @@ const BOX = new T.BoxGeometry(1, 1, 1);
 // Đền Hoàng Hôn của bộ (bản gốc, chất lượng chuẩn) bọc theo cùng giao kèo
 function templeArena(stage, look, W, flags, t0, plats) {
   const st0 = stage.look; stage.look = look; const tp = new Temple(stage); stage.look = st0; const group = new T.Group(); group.name = 'arena:temple'; group.add(tp.g); const lights = lightsFor('temple', look, flags), U = sharedU();
-  const plat = new T.Group(); group.add(plat); if (plats && plats.length) { const pb = new SB(); for (const [x, y, w] of plats) { pb.at(x * PX, -y * PX, 0); defaultPlat(pb, w * PX, -y * PX, {}, Math.random); } const m = new T.Mesh(pb.build(), sceneMat(look, U)); m.castShadow = m.receiveShadow = true; plat.add(m); }
+  const plat = new T.Group(); group.add(plat); if (plats && plats.length) { const pb = new SB(); for (const [x, y, w] of plats) { pb.at(x * PX, -y * PX, -0.1 - 1); defaultPlat(pb, w * PX, -y * PX, {}, Math.random); } const m = new T.Mesh(pb.build(), sceneMat(look, U)); m.castShadow = m.receiveShadow = true; plat.add(m); }
   let tris = 0; tp.g.traverse((o) => { if (o.isMesh && o.geometry.index) tris += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); });
   const A = { id: 'temple', theme: 'temple', flags, group, floorY: 0, bounds: { x0: -W * PX, x1: W * PX, r: 11.4, shape: 'ring', zr: 11.4, hx: 11.4, hz: 11.4 }, lights, env: tp.env, plat, plats: !!(plats && plats.length), temple: tp, name: 'Đền Hoàng Hôn', stats: { tris: Math.round(tris), ms: 0, calls: 0 },
     axis(yaw, cx = 0, cz = 0) { plat.rotation.y = yaw; plat.position.set(cx, 0, cz); }, feet(list, b2) { if (b2 || (list && !Array.isArray(list))) list = [list, b2]; const a = (list && list[0]) || { x: 99, y: 0, z: 99 }, b = (list && list[1]) || { x: 99, y: 0, z: 99 }; tp.feet(a, b); }, wind() {}, ev() {},

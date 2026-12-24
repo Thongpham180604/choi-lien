@@ -203,7 +203,7 @@ void main(){ float t = time*(.6+s.w*.6); vec3 v = vel + vec3(wind.x, 0., wind.y)
   #elif defined(BILL)
   vec3 vw = (viewMatrix*vec4(o,1.)).xyz; float fl = .6+.4*sin(time*(3.+s.w*5.)+s.x*40.); sh = fl; vec3 p = vw + vec3(position.xy*size*(.6+s.w*.8)*(.7+.3*fl), 0.); if (-vw.z < .6) p *= 0.; gl_Position = projectionMatrix*vec4(p,1.);
   #else
-  vec3 p = rz(t*spin+s.x*9.)*rx(t*spin*1.5+s.y*9.)*(position*size*(.7+s.w*.6)); sh = .65+.35*sin(t*3.1+s.y*9.); vec4 m = viewMatrix*vec4(o+p,1.); if (-m.z < 1.2) m.xyz *= 0.; gl_Position = projectionMatrix*m;
+  vec3 p = rz(t*spin+s.x*9.)*rx(t*spin*1.5+s.y*9.)*(position*size*(.7+s.w*.6)); sh = .65+.35*sin(t*3.1+s.y*9.); p *= smoothstep(2.5, 5.5, -(viewMatrix*vec4(o,1.)).z); vec4 m = viewMatrix*vec4(o+p,1.); if (-m.z < 1.2) m.xyz *= 0.; gl_Position = projectionMatrix*m;
   #endif
 }`;
 const PF = `uniform vec3 c1, c2; uniform float alpha; varying float k, sh; varying vec2 vU; void main(){
