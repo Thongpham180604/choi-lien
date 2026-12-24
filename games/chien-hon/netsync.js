@@ -132,7 +132,7 @@ const HITK = new Set(['hit', 'block', 'parry', 'die', 'clash', 'gbreak', 'throw'
 
 // ================= MÁY CHỦ =================
 export class NetHost {
-  constructor(send) { this.send = send; this.q = new InQ(); this.pid = 0; this.b = null; }
+  constructor(send) { this.send = send; this.q = new InQ(); this.pid = 0; this.b = null; this.every = 4; } // every: số bước 120 Hz giữa hai ảnh chụp (online.js chỉnh theo đường truyền)
   begin(b, rem, round) { this.b = b; this.rem = rem; this.round = round; this.q.reset(round); this.prev = new Map(); this.full = true; this.ev = []; this.steps = 0; this.lw = ''; this.lm = ''; this.lp = 0; this.urg = false; this.sent = new Set(); }
   onInput(m) { if (m && m.k === 'i') this.q.push(m.r | 0, m.s | 0, unrle(m.f)); }
   pre() { const f = this.rem; if (!f) return; decIn(this.q.pop(), f.in); }
@@ -140,7 +140,7 @@ export class NetHost {
   post() {
     const b = this.b, rid = this.rem && this.rem.id;
     for (const e of b.ev) { if (e.$ && e.$ === rid) continue; if (this.ev.length < 80) this.ev.push(cleanEv(e)); if (HITK.has(e.k)) this.urg = true; }
-    if (++this.steps >= 4 || this.urg) this.flush();
+    if (++this.steps >= (this.every || 4) || this.urg) this.flush();
   }
   keyframe() { this.full = true; }
   snap() {
@@ -171,7 +171,7 @@ export class NetHost {
 // ================= MÁY KHÁCH =================
 const HN = 512;
 export class NetGuest {
-  constructor(send) { this.send = send; this.out = new OutQ(); this.b = null; this.stats = { snaps: 0, hard: 0, soft: 0 }; }
+  constructor(send) { this.send = send; this.out = new OutQ(); this.b = null; this.stats = { snaps: 0, hard: 0, soft: 0 }; this.every = 4; }
   begin(b, me, round) {
     this.b = b; this.me = me; this.round = round; b.ghost = true; b.noEnd = true;
     if (b.hz === 'wind') b.windT = 1e9; else if (b.hz && b.hz !== 'ice' && b.hz !== 'void') b.hz = null; // mối nguy do máy chủ gieo (vạch cảnh báo + sự kiện được gửi sang)
@@ -182,7 +182,7 @@ export class NetGuest {
     this.out.buf = [];
   }
   // sau Input.apply cho võ sĩ của mình (bước 'fight')
-  pre() { const fr = encIn(this.me.in); this.cur = this.out.add(fr); if (hasEdge(fr) || this.out.buf.length >= 4) this.flushIn(); }
+  pre() { const fr = encIn(this.me.in); this.cur = this.out.add(fr); if (hasEdge(fr) || this.out.buf.length >= (this.every || 4)) this.flushIn(); }
   flushIn() { if (this.out.buf.length) this.send(this.out.take(this.round)); }
   // sau b.step: ghi lịch sử, bỏ thứ trận bóng tự sinh (đạn, tường, phân thân) và sự kiện không phải của mình
   post(stepped) {

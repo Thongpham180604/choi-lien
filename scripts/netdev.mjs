@@ -12,6 +12,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handle, memoryStore, MAX_BODY } from '../netlify/lib/signal.mjs';
+import { relaySend, relayRecv, RL_MAX_BODY } from '../netlify/lib/relay.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.NETDEV_DIST ? path.resolve(process.env.NETDEV_DIST) : path.join(ROOT, 'dist'); // thử bản dựng khác (so trước/sau)
@@ -21,6 +22,14 @@ function opt(name) {
   return +process.env['NETDEV_' + name.toUpperCase()] || 0;
 }
 const LAG = opt('lat') || opt('lag'), JIT = opt('jit'), COLD = opt('cold'), STALE = opt('stale'), FAIL = opt('fail');
+// [w40] đường chuyển tiếp nhanh /api/rl (Edge Function): --elat/--ejit trễ khứ hồi tới máy chủ biên (mặc định 40 ± 15 ms – Việt Nam →
+// Singapore), --noedge: không có Edge Function (bản cũ / kéo thả) → 404, máy khách quay về chuyển tiếp qua Function
+const NOEDGE = process.argv.includes('--noedge') || !!process.env.NETDEV_NOEDGE;
+const ELAT = process.argv.some((a) => a.startsWith('--elat')) ? opt('elat') : 40, EJIT = process.argv.some((a) => a.startsWith('--ejit')) ? opt('ejit') : 15;
+// kho Blobs cùng vùng với máy biên: mỗi lượt đọc/ghi ~BLOB ms (--blob, mặc định 10)
+const BLOB = process.argv.some((a) => a.startsWith('--blob')) ? opt('blob') : 10;
+const rlStore = ((b) => ({ _map: b._map, list: b.list, delete: b.delete, getWithMetadata: async (k, o) => { await sleep(BLOB * (0.6 + Math.random() * 0.8)); return b.getWithMetadata(k, o); }, setJSON: async (k, v, o) => { await sleep(BLOB * (0.6 + Math.random() * 0.8)); return b.setJSON(k, v, o); } }))(memoryStore());
+let rlCalls = 0;
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'";
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
 const store = STALE ? staleStore(memoryStore(), STALE) : memoryStore();
@@ -47,6 +56,30 @@ export function staleStore(base, ms) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Edge Function giả: cùng logic netlify/lib/relay.mjs; trễ mạng một chiều ELAT/2 (+ ngẫu nhiên) cho lời gọi lẫn từng dòng của luồng (giữ thứ tự)
+async function edge(req, res) {
+  rlCalls++;
+  const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  const half = () => (ELAT + Math.random() * EJIT) / 2;
+  await sleep(half());
+  if (NOEDGE) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('Not found'); }
+  if (req.method !== 'POST') { res.writeHead(405, head); return res.end('{"err":"bad"}'); }
+  let text = ''; for await (const c of req) { text += c; if (text.length > RL_MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } }
+  let body; try { body = JSON.parse(text); } catch { res.writeHead(400, head); return res.end('{"err":"bad"}'); }
+  if (FAIL && Math.random() < FAIL / 2) { await sleep(half()); res.writeHead(500, head); return res.end('{"err":"server"}'); }
+  if (body.op === 'p') { await sleep(half()); res.writeHead(200, head); return res.end('{"ok":1,"v":1,"rg":"netdev"}'); }
+  if (body.op === 's') { const out = await relaySend(body, rlStore, { ip: req.socket.remoteAddress }).catch(() => ({ err: 'server' })); await sleep(half()); res.writeHead(200, head); return res.end(JSON.stringify(out)); }
+  if (body.op === 'r') {
+    res.writeHead(200, { ...head, 'Content-Type': 'application/x-ndjson; charset=utf-8' });
+    const ac = new AbortController(); res.on('close', () => ac.abort());
+    let chain = Promise.resolve(), at = 0;
+    const write = (s) => { const due = Math.max(at, Date.now() + half()); at = due; chain = chain.then(() => sleep(due - Date.now())).then(() => { if (!res.writableEnded) res.write(s); }); };
+    await relayRecv(body, rlStore, write, { ip: req.socket.remoteAddress, signal: ac.signal }).catch(() => {});
+    await chain; return res.end();
+  }
+  res.writeHead(400, head); return res.end('{"err":"bad"}');
+}
+
 export function createServer() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://x');
@@ -65,7 +98,8 @@ export function createServer() {
       if (delay) await sleep(delay / 2); // nửa trễ lúc về
       res.writeHead(200, head); return res.end(JSON.stringify(out));
     }
-    if (url.pathname === '/__netdev') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ calls, keys: [...store._map.keys()] })); }
+    if (url.pathname === '/api/rl') return edge(req, res);
+    if (url.pathname === '/__netdev') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ calls, rlCalls, keys: [...store._map.keys()], rlKeys: [...rlStore._map.keys()] })); }
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith('/')) p += 'index.html';
     const file = path.join(DIST, path.normalize(p));
@@ -82,5 +116,5 @@ export function createServer() {
   });
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  createServer().listen(PORT, () => console.log(`Chơi online thử: http://localhost:${PORT}  (API /.netlify/functions/net trong bộ nhớ${LAG ? ', trễ ' + LAG + ' ms' : ''}${JIT ? ' ±' + JIT : ''}${COLD ? ', nguội ' + COLD + ' ms' : ''}${STALE ? ', kho cũ ≤ ' + STALE + ' ms' : ''}${FAIL ? ', lỗi ' + FAIL : ''})`));
+  createServer().listen(PORT, () => console.log(`Chơi online thử: http://localhost:${PORT}  (API /.netlify/functions/net trong bộ nhớ${LAG ? ', trễ ' + LAG + ' ms' : ''}${JIT ? ' ±' + JIT : ''}${COLD ? ', nguội ' + COLD + ' ms' : ''}${STALE ? ', kho cũ ≤ ' + STALE + ' ms' : ''}${FAIL ? ', lỗi ' + FAIL : ''}; chuyển tiếp nhanh /api/rl ${NOEDGE ? 'TẮT' : 'trễ ' + ELAT + ' ±' + EJIT + ' ms'})`));
 }
