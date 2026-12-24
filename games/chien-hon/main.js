@@ -47,9 +47,14 @@ function load3() { if (V3.view) return Promise.resolve(V3.view); if (V3.p) retur
   V3.p = Promise.all([import('./k3d/render3d/view3d.js').then((m) => m.loadParts().then(() => m)), loadR3()]).then(([m]) => { V3.mod = m; const c = V3.cv = document.createElement('canvas'); c.id = 'gl3'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:0'; cv.parentElement.insertBefore(c, cv); cv.style.position = 'relative'; cv.style.zIndex = '1';
     const b = G && G.b ? G.b : new Battle({ map: 'temple', rand: Math.random });
     V3.view = m.createView3D(c, b, { vis: scene.vis, wopts: wopts3, q: S.opt.q3 || 'auto', look: S.opt.look3 || 'vohiep', dev: { weak: weakDev(), ios: IOS, phone: PHONE }, sfx, map: b.map && b.map.id, kind: G && G.kind, intro: true });
-    size3(); V3.view.warm(); V3.ms = Math.round(performance.now() - V3.t0); return V3.view; })
-    .catch((e) => { console.warn('[chien-hon] 3D tắt, dùng 2D', e); V3.err = String(e && e.message || e); V3.fail = true; V3.p = null; if (V3.cv) { V3.cv.remove(); V3.cv = null; } V3.view = null; return null; });
+    size3(); return V3.view.prep(); }).then(() => { if (!V3.view) return null; V3.ms = Math.round(performance.now() - V3.t0);
+    // (đợt 36) bộ đệm HDR không dựng được / shader lỗi ngay lúc dựng → không để màn đen: về 2D
+    if (V3.view.fbErr || V3.view.shaderErr) throw new Error('3D: ' + (V3.view.fbErr ? 'framebuffer ' + V3.view.fbErr : V3.view.shaderErr));
+    return V3.view; })
+    .catch((e) => { console.warn('[chien-hon] 3D tắt, dùng 2D', e); V3.err = String(e && e.message || e); V3.fail = true; V3.p = null; if (V3.view) { try { V3.view.dispose(); } catch (er) { /* */ } } if (V3.cv) { V3.cv.remove(); V3.cv = null; } V3.view = null; return null; });
   return V3.p; }
+// (đợt 36) mất ngữ cảnh WebGL quá 4 s (máy thu hồi GPU, hết bộ nhớ) → bỏ 3D giữa trận, vẽ tiếp bằng 2D (trận không dừng). Lần mở game sau thử 3D lại.
+function drop3(why) { console.warn('[chien-hon] 3D → 2D', why); V3.err = why; V3.fail = true; const v = V3.view; V3.view = null; V3.p = null; V3.shown = false; if (V3.cv) { V3.cv.style.display = 'none'; V3.cv.remove(); V3.cv = null; } try { if (v) v.dispose(); } catch (e) { /* */ } scene.view = null; drawn = false; if (G && G.b && scene.map) scene.setMap(scene.mapId, SC); }
 // độ hiếm / hệ / rèn của vũ khí cho hình 3D (cùng nguồn với hào quang bản 2D: scene.gvis)
 const wItem = (w) => { const G0 = S.gear; if (!w || !G0 || !G0.eq || !Array.isArray(G0.inv)) return null; const it = G0.inv.find((x) => x.u === G0.eq.wpn); return it && (it.b === w.id || it.b === w.base) ? it : null; };
 function wopts3(f, w) { try { const g = scene.gvis(f, visOf(scene.vis, f)), o = { r: g.wr | 0, el: (w && w.el) || null }; const it = f.ctrl === 'human' && f.team === 0 ? wItem(w) : null; if (it) { o.vis = itemLook(it); o.r = it.r | 0; o.aw = it.aw || 0; o.ench = it.en || null; } return o; } catch (e) { return undefined; } }
@@ -573,7 +578,7 @@ API.current = () => G;
 // và trả dần → không còn xen kẽ 0/2 bước mỗi khung trên màn 120 Hz. Tối đa 12 bước/khung (máy quá chậm → chậm lại chứ không xoắn ốc).
 const STEP = 1 / 120, MAXSTEP = 12;
 let demoEma = 1 / 60, demoN2 = 0, demoSlow = false, demoSkipped = false;
-let last = 0, acc = 0, drift = 0, fps = 0, fpsN = 0, fpsT = 0, rdt = 0, odd = false, boot = 12, idle = false;
+let rawDt = 0, last = 0, acc = 0, drift = 0, fps = 0, fpsN = 0, fpsT = 0, rdt = 0, odd = false, boot = 12, idle = false;
 const nowT = () => { const t = document.timeline && document.timeline.currentTime; return typeof t === 'number' ? t : performance.now(); };
 // Bộ điều chỉnh chất lượng: đo khoảng cách khung (gồm cả thời gian GPU/raster) và thời gian JS mỗi khung theo cửa sổ 0.5 s.
 // Hạ bậc khi 2 cửa sổ liền (≈1 s) chậm hơn ngân sách; nâng bậc khi 8 cửa sổ liền (≈4 s) đạt nhịp màn hình và JS dùng < 45% ngân sách;
@@ -619,7 +624,7 @@ function setLv(lv) {
   if (gfxMode() === 'auto') { S.opt.gfxLv = qLv; const n = performance.now(); if (n - lvSaveT > 5000) { lvSaveT = n; persist(); } }
 }
 function tick() {
-  frameNo++; const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now;
+  frameNo++; const now = nowT(); const raw = last ? Math.max(0, (now - last) / 1000) : STEP; last = now; rawDt = raw;
   if (document.hidden) return; // tab ẩn: không vẽ, không chạy logic
   const paused = Hub.paused && !(G && G.kind === 'net'), t0 = performance.now(); // online: bảng tạm dừng chỉ là menu – trận vẫn chạy (đối thủ vẫn đang đánh)
   if (!paused) {
@@ -643,7 +648,7 @@ function tick() {
   if (skip && idle) QC.probe(raw); idle = skip;
   if (!paused) drawn = false;
   fpsN++; fpsT += raw; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
-  QC.frame(raw, (performance.now() - t0) / 1000, !paused && !!G && G.kind !== 'demo' && G.phase !== 'end' && !!$('ui').hidden);
+  QC.frame(raw, (performance.now() - t0) / 1000, !paused && !!G && G.kind !== 'demo' && G.phase !== 'end' && !!$('ui').hidden && !on3()); // 3D: gov.js lo (không hai bộ cùng hạ)
   if ((preT += raw) > 0.7) { preT = 0; preLoop(); }
 }
 // (perf) dựng trước phông trong luồng phụ: ở menu → bản đồ trận đang chọn (bấm Đấu là vào ngay); hết trận → bản đồ cảnh minh hoạ kế tiếp (về menu không khựng)
@@ -672,6 +677,7 @@ function render(alpha, dt) {
   if (!G) { ctx.fillStyle = '#0b0a09'; ctx.fillRect(0, 0, VW, VH); return; }
   if (V3.hold && G.kind !== 'demo') { drawLoad3(dt); return; }
   if (G.kind === 'demo' && V3.view) { const h3 = P3.home(V3, G.b, Hub.paused ? 1 : alpha, Hub.paused ? 0 : dt); if (h3) { if (h3 === 1) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } if (HUD.on) HUD.end(); return; } }
+  if (V3.view && V3.view.dead) drop3('context');
   if (on3()) { render3(alpha, dt); return; }
   if (V3.shown) { V3.cv.style.display = 'none'; V3.shown = false; }
   const b = G.b, paused = Hub.paused;
@@ -702,7 +708,9 @@ function render3(alpha, dt) {
   if (v.b !== b) v.setBattle(b, (b.map && b.map.id) || 'temple', { kind: G.kind, arena: arenaKey(), intro: G.kind !== 'adv' && !sandbox() });
   const P = v.pref; P.shake = S.opt.shake == null ? 1 : S.opt.shake; P.flash = S.opt.flash !== 0; P.blood = S.opt.blood !== 0;
   // cảm ứng: cụm nút bên phải (đấu đôi: hai bên) che võ sĩ → khung máy quay nới thêm phía có nút, võ sĩ dồn vào vùng trống
-  const pad = Touch.on && G.kind !== 'adv' ? (VW / VH > 1.8 ? 0.42 : 0.26) : 0, R3O = render3.o || (render3.o = {}); R3O.focus = focus; R3O.p1 = G.p1; R3O.paused = paused; R3O.padR = pad; R3O.padL = G.kind === 'duo' ? pad : 0;
+  const pad = Touch.on && G.kind !== 'adv' ? (VW / VH > 1.8 ? 0.42 : 0.26) : 0, R3O = render3.o || (render3.o = {}); R3O.focus = focus; R3O.p1 = G.p1; R3O.paused = paused; R3O.padR = pad; R3O.padL = G.kind === 'duo' ? pad : 0; R3O.freeR = pad ? (VW / VH > 1.8 ? 0.36 : 0.3) : 0; R3O.freeL = G.kind === 'duo' ? R3O.freeR : 0;
+  // bộ điều chỉnh 3D (gov.js) chỉ đo lúc đang đánh thật; nhịp màn từ QC (đo lúc rảnh); khoảng cách khung thật gồm cả GPU
+  R3O.live = !paused && G.kind !== 'demo' && G.phase !== 'end' && uiEl.hidden && !__dsqFix(); R3O.vs = 1 / QC.hz(); R3O.raw = rawDt;
   v.render(alpha, dt, R3O);
   const k = VW / Math.max(1, boxW || cv.parentElement.clientWidth || VW); if (v.view2d(k, V2)) scene.view = V2;
   const d2 = paused ? 0 : dt; scene.time += d2; scene._dt = d2; scene._b = b; scene._vw = VW; scene._vh = VH; scene.parts.length = 0; scene.fx.length = 0; // hạt/hiệu ứng 2D không vẽ ở chế độ 3D
@@ -1192,7 +1200,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout
 // tải tệp ngay (ưu tiên thấp, chưa biên dịch) để service worker lưu lại: mở game vài giây rồi mất mạng vẫn vào được Phiêu lưu / Hướng dẫn
 requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.js']) fetch(f, { priority: 'low' }).catch(() => {}); });
 setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); vfxIdle(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
-document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
+document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); if (V3.view && V3.view.gov) V3.view.gov.reset(2); });
 // (3D) tải sẵn mã 3D lúc menu rảnh (chưa tạo ngữ cảnh WebGL) → bấm Đấu là vào nhanh; máy chọn 2D hoặc không có WebGL2 thì bỏ qua
 // SW (src/sw.js): {type:'WARM_ALL', only:'k3d/'} tải trước riêng thư mục 3D theo mã băm (đã có thì không tải lại) – cho cả khi mở game không qua màn chờ cổng
 setTimeout(() => { if (!want3()) return; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && !(navigator.connection && navigator.connection.saveData)) c.postMessage({ type: 'WARM_ALL', slug: 'chien-hon', only: 'k3d/' }); } catch (e) { /* */ } }, 1500);

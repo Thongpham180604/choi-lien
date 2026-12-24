@@ -7,6 +7,7 @@ import { Stage, QUALITY } from './stage.js';
 import { LOOKS, surface } from './looks.js';
 import { Rig, PX } from './rig.js';
 import { Cam } from './camera.js';
+import { Gov, startQ, deviceClass, PXCAP } from './gov.js';
 import { Temple } from './temple.js';
 import { Fx } from './fx.js';
 import { Builder, MAT, rgb, xf, G } from './geo.js';
@@ -19,10 +20,9 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), TAU = Math.PI * 2;
 const _v = new T.Vector3(), _w = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), O = { x: 0, z: 0 }, DIR = { x: 1, z: 0 }, CTX = { yaw: 0 }, MID = { x: 0, z: 0 };
 
 // mức chất lượng khởi đầu theo máy (Tự động); máy yếu → Thấp
-export function autoQ(o = {}) {
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, c = (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4, g = (typeof navigator !== 'undefined' && navigator.deviceMemory) || 4;
-  if (o.weak) return 'thap'; if (o.ios) return o.phone ? 'vua' : 'cao'; return coarse ? (c >= 8 && g >= 6 ? 'vua' : 'thap') : c >= 8 ? 'cao' : 'vua';
-}
+// (đợt 36) theo loại máy thật: iPhone / iPad / Android (tên GPU Adreno/Mali…) / máy tính (card rời, đồ hoạ tích hợp, GPU phần mềm) – gov.js
+export function autoQ(o = {}) { return deviceClass(o).q; }
+let RMQ = null; const RM = () => { try { if (!RMQ && typeof matchMedia === 'function') RMQ = matchMedia('(prefers-reduced-motion: reduce)'); return !!(RMQ && RMQ.matches); } catch (e) { return false; } }; // đọc mỗi khung: đổi cài đặt hệ thống giữa chừng cũng theo
 // có WebGL2 không (không tạo ngữ cảnh lâu dài)
 export function hasGL2() { try { const c = document.createElement('canvas'), gl = c.getContext('webgl2'); if (!gl) return false; const ok = !!gl.getParameter; const ext = gl.getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); return ok; } catch (e) { return false; } }
 
@@ -114,13 +114,22 @@ function kitArena(stage) { const t = new Temple(stage); return { group: t.g, flo
 
 // có giáp đầu (mũ/mão/vương miện của arm) → thân không kèm nón lá / búi tóc
 const headArmor = (f) => { const A = PARTS.arm; if (!A || !A.isHead) { const g = f.gear; if (!g || !g.length || !ARMOR) return false; return g.some((id) => ARMOR[id] && ARMOR[id].slot === 'head'); } return A.isHead(f); };
+const ZM = new T.Matrix4().makeScale(0, 0, 0);
+// đoạn thẳng a→b cắt hộp (phép thử phiến, không cấp phát)
+function segBox(a, b, bb) { let t0 = 0, t1 = 1; for (let i = 0; i < 3; i++) { const k = i === 0 ? 'x' : i === 1 ? 'y' : 'z', d = b[k] - a[k], lo = bb.min[k], hi = bb.max[k]; if (Math.abs(d) < 1e-6) { if (a[k] < lo || a[k] > hi) return false; continue; } let u = (lo - a[k]) / d, v = (hi - a[k]) / d; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; } return t1 > 0.02 && t0 < 0.95; }
 const OWN = { shake: 1, hit: 1, parry: 1, clash: 1, gbreak: 1, rage: 1, counter: 1, die: 1 };
 export function createView3D(canvas, battle, o = {}) { return new View3D(canvas, battle, o); }
 
 export class View3D {
   constructor(canvas, b, o = {}) {
     this.o = o; this.canvas = canvas; const st = this.stage = new Stage(canvas); // ném lỗi khi không có WebGL2 → main.js giữ bản 2D
-    st.look = null; st.setLook(o.look && LOOKS[o.look] ? o.look : 'vohiep'); this.qAuto = !o.q || o.q === 'auto'; st.setQuality(this.qAuto ? autoQ(o.dev) : o.q); st.auto = true; st.onDrop = (q) => { if (this.qAuto) this.setQuality(q, true); };
+    st.look = null; st.setLook(o.look && LOOKS[o.look] ? o.look : 'vohiep'); this.qAuto = !o.q || o.q === 'auto';
+    // bậc khởi đầu theo loại máy (đã học từ phiên trước nếu có); bộ điều chỉnh riêng (gov.js) thay cho Stage.govern: hạ độ phân giải trước, hạ bậc sau, không tự nâng bậc
+    const dc = this.dev = startQ({ ...(o.dev || {}), gl: st.r.getContext() }); st.setQuality(this.qAuto ? dc.q : o.q); st.auto = false; if (this.qAuto && dc.learned) st.scale = Math.max(st.q.minPx, dc.scale);
+    this.gov = new Gov(st, { cls: dc.cls }); this.gov.onDrop = (q) => { if (this.qAuto) this.setQuality(q, true); }; this.cpuMs = 0; this.lostT = 0; this.dead = false; this.shaderErr = null; this.rm = RM();
+    // WebGL: mất ngữ cảnh (máy thu hồi GPU khi nền / hết bộ nhớ) → chờ khôi phục; quá 4 s không về → main.js chuyển sang 2D. Lỗi biên dịch shader → ghi lại (main.js về 2D nếu lúc dựng)
+    canvas.addEventListener('webglcontextlost', () => { this.lostAt = performance.now(); }); canvas.addEventListener('webglcontextrestored', () => { this.lostAt = 0; this.restored = (this.restored || 0) + 1; this.envDirty = 1; });
+    try { st.r.debug.onShaderError = (gl, prog, vs, fs) => { let m = ''; try { m = (gl.getShaderInfoLog(fs) || '') + (gl.getShaderInfoLog(vs) || '') + (gl.getProgramInfoLog(prog) || ''); } catch (e) { /* */ } this.shaderErr = (m || 'shader').slice(0, 300); console.warn('[3d] shader', this.shaderErr); }; } catch (e) { /* */ }
     this.cam = new Cam(st); this.kfx = new Fx(st); this.fx2 = null; this.env = null; this.envKey = null; this.envKit = null;
     if (PARTS.fx && PARTS.fx.createFx) { try { const WV = new T.Vector3(); this.fx2 = PARTS.fx.createFx(st.scene, { stage: st, PX, look: st.look, world: (x, y, z) => WV.set(x * PX, -y * PX, (z || 0) * PX), rigOf: (id) => { const e = this.byId.get(id); return e ? e.r : null; }, fighter: (id) => { const e = this.byId.get(id); return e ? e.f : null; }, battle: () => this.b, quality: st.qid, blood: o.blood !== false }); } catch (e) { console.warn('[3d] fx', e); this.fx2 = null; } }
     this.ents = new Map(); this.byId = new Map(); this.pool = []; this.slots = []; this.now = 0; this.chroma = 0; this.koed = false; this.marks = []; this.walls = []; this.platM = null; this.stats0 = { calls: 0, tris: 0 };
@@ -139,7 +148,20 @@ export class View3D {
     if (PARTS.env && PARTS.env.buildArena) { try { this.env = PARTS.env.buildArena(key, st.look, { stage: st, W: b.W, plats: b.plats || [], hz: b.hz, quality: st.q }); if (this.env && this.env.group && !this.env.group.parent) st.scene.add(this.env.group); if (this.env && PARTS.env.applyLights) this.relight(); } catch (e) { console.warn('[3d] env', key, e); this.env = null; } }
     if (this.envKit) this.envKit.group.visible = !this.env;
     if (!this.env) { if (!this.envKit) this.envKit = kitArena(st); this.envKit.group.visible = true; this.env = this.envKit; }
-    this.envKey = key; if (this.warmed) this.warm();
+    this.envKey = key; this.occ = null; if (this.warmed) this.warm();
+  }
+  // (đợt 36) vật cảnh tiền cảnh (miếu, cột, cây… nằm giữa máy quay và đường đấu) che võ sĩ → tạm ẩn khi đang che, hiện lại khi hết che 0,4 s.
+  // Chỉ xét lưới đứng trước đường đấu (tâm z > 1,6 m), không phải lưới gộp cả sân; kiểm mỗi khung (nhiều vật: 2 khung một lần), tia tới cổ + hông ≤ 4 võ sĩ đang đánh.
+  occlude(L, now) {
+    const env = this.env; if (!env || !env.group) return; let O = this.occ;
+    if (!O) { O = this.occ = []; env.group.updateMatrixWorld(true); const bb = new T.Box3(), m = new T.Matrix4(); const ok = (b) => !b.isEmpty() && (b.min.z + b.max.z) / 2 > 1.6 && b.max.y > 0.6 && b.max.x - b.min.x < 14 && b.min.z < 9;
+      env.group.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || !o.visible) return;
+        if (o.isInstancedMesh) { if (o.count > 400) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); bb.copy(o.geometry.boundingBox).applyMatrix4(m); if (ok(bb)) O.push({ o, i, bb: bb.clone(), off: 0, t: 0, m0: new T.Matrix4() }); } return; }
+        bb.setFromObject(o); if (ok(bb)) O.push({ o, bb: bb.clone(), off: 0, t: 0 }); }); }
+    if (!O.length || (O.length > 40 && (this._tk & 1))) return; const c = this.stage.cam.position; let k = 0;
+    for (const it of O) { let hit = false; for (const f of L) { const e = this.ents.get(f); if (!e || !e.r.P) continue; const P = e.r.P; if ((P.neck && segBox(c, P.neck, it.bb)) || (P.hip && segBox(c, P.hip, it.bb))) hit = true; if (hit || ++k > 3) break; } k = 0;
+      if (hit) { it.t = now; if (!it.off) { it.off = 1; if (it.m0) { it.o.getMatrixAt(it.i, it.m0); it.o.setMatrixAt(it.i, ZM); it.o.instanceMatrix.needsUpdate = true; } else { it.vis = it.o.visible; it.o.visible = false; } } }
+      else if (it.off && now - it.t > 0.4) { it.off = 0; if (it.m0) { it.o.setMatrixAt(it.i, it.m0); it.o.instanceMatrix.needsUpdate = true; } else it.o.visible = it.vis !== false; } }
   }
   // ánh sáng riêng từng đấu trường (env.applyLights) → dựng lại vật liệu rig/hiệu ứng cho viền sáng đúng màu
   relight() { const st = this.stage, A = this.env; st.look = PARTS.env.applyLights(st, A.lights, A.env) || st.look; const L = st.look; for (const [, e] of this.ents) e.r.setLook(L); for (const p of this.pool) p.r.setLook(L); this.kfx.setLook(L); if (this.fx2 && this.fx2.setLook) this.fx2.setLook(L); this.lit = 1; }
@@ -177,7 +199,7 @@ export class View3D {
     if (hint) { if (hint.hurt && pf.flash) { const h = this.byId.get(hint.hurt.f); if (h && h.r.hurt) h.r.hurt(hint.hurt.k || 0.5, hint.hurt.c); } if (hint.flash && pf.flash) this.chroma = Math.max(this.chroma, hint.flash * 0.8); if (hint.chroma && pf.flash) this.chroma = Math.max(this.chroma, hint.chroma); if (!OWN[e.k]) { if (hint.shake) cam.shake(hint.shake); if (hint.kick) cam.kick(hint.kick); } }
     switch (e.k) {
       case 'shake': cam.shake(e.v || 3); return;
-      case 'hit': { const F = e.force || (e.big ? 0.7 : 0.3), y = clamp(-(e.y || -90) * PX, 0.1, 4), d = e.dir || 1; if (!this.fx2) this.kfx.hit(P.x, y, P.z, d, 0, F, e.ch || e.pun, e.leg, e.c); if (src && pf.flash) src.r.hurt(0.35 + F * 0.5); cam.shake(2 + F * 9); cam.kick(F * 0.9); if ((e.big || F > 0.6) && pf.flash) this.chroma = 0.5 + F * 0.5; return; }
+      case 'hit': { const F = e.force || (e.big ? 0.7 : 0.3), y = clamp(-(e.y || -90) * PX, 0.1, 4), d = e.dir || 1; if (!this.fx2) this.kfx.hit(P.x, y, P.z, d, 0, F, e.ch || e.pun, e.leg, e.c); if (src && pf.flash) src.r.hurt(0.35 + F * 0.5); cam.shake(2 + F * 9); cam.kick(F * 0.9); if ((e.big || F > 0.6) && pf.flash) { const k = this.ents.size > 2 && sf && this.p1 && sf !== this.p1 && e.by !== (this.p1 && this.p1.id) ? 0.35 : 1; this.chroma = Math.max(this.chroma, (0.5 + F * 0.5) * k); } return; }
       case 'parry': cam.shake(7); cam.kick(0.8); break; case 'clash': cam.shake(6); break; case 'gbreak': cam.shake(8); break; case 'rage': cam.kick(1); break; case 'counter': cam.kick(0.6); break;
       case 'die': if (src && src.f.main) cam.shake(6); break;
     }
@@ -186,8 +208,10 @@ export class View3D {
   err(w, e) { const k = w + (e && e.message); if (!this._er) this._er = new Set(); if (this._er.has(k) || this._er.size > 10) return; this._er.add(k); console.warn('[3d] ' + w, e); }
   // ---- một khung hình. opt: { focus:[f], p1, paused, slowmo } ----
   render(alpha, dt, opt = {}) {
-    const b = this.b, st = this.stage; if (!b || st.lost) return; const paused = !!opt.paused, frozen = b.hitstop > 0, slow = b.slow > 0 ? 0.3 : 1, rdt = paused ? 0 : dt, gdt = paused || frozen ? 0 : dt * slow; this.now += rdt; if (!paused) st.govern(dt * 1000);
-    this.kfx.frameStart(); const now = this.now, pf = this.pref; this.kfx.blood = pf.blood ? 1 : 0; this.cam.shakeK = pf.shake;
+    const b = this.b, st = this.stage; if (!b) return; if (st.lost) { if (this.lostAt && performance.now() - this.lostAt > 4000) this.dead = true; return; } const t0 = performance.now();
+    const paused = !!opt.paused, frozen = b.hitstop > 0, slow = b.slow > 0 ? 0.3 : 1, rdt = paused ? 0 : dt, gdt = paused || frozen ? 0 : dt * slow; this.now += rdt;
+    if (!paused) { st.govern(dt * 1000); if (opt.live) this.gov.tick(opt.raw || dt, this.cpuMs, opt.vs || 0); } this.p1 = opt.p1 || null;
+    this.kfx.frameStart(); const now = this.now, pf = this.pref; this.kfx.blood = pf.blood ? 1 : 0; this.rm = RM(); this.cam.shakeK = pf.shake * (this.rm ? 0.35 : 1);
     // võ sĩ
     let tick = (this._tk = (this._tk || 0) + 1); for (const f of b.f) { if (skipF(f)) continue; const e = this.ent(f); e.seen = tick; const r = e.r, X = (f.rx != null ? f.rx : f.x) * PX, Y = -(f.ry != null ? f.ry : f.y) * PX, Z = (f.z || 0) * PX;
       if (e.beast) { try { r.update(X, Y, Z, rdt, gdt, now); } catch (er) { this.err('beast', er); } continue; }
@@ -210,18 +234,24 @@ export class View3D {
     if (this.fx2 && this.fx2.update) { try { this.fx2.update(gdt, rdt); } catch (er) { this.err('fx.update', er); } } this.kfx.frameEnd(gdt, rdt);
     // máy quay: khung hai đầu (mảng L dùng lại, không cấp phát mỗi khung) của nhóm đang đánh (1–1: hai người; đám đông: người ngoài cùng hai bên)
     let L = opt.focus; if (!L || !L.length) { L = this._fL || (this._fL = []); L.length = 0; for (const f of b.f) if (f.main && !f.dead) L.push(f); } let x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 0, z0 = 0, z1 = 0, n = 0;
-    for (const f of L) { const e = this.ents.get(f); if (!e) continue; const h = e.r.P.hip, x = h.x; n++; if (x < x0) { x0 = x; y0 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z0 = h.z; } if (x > x1) { x1 = x; y1 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z1 = h.z; } }
-    if (!n) { x0 = -1; x1 = 1; } if (x1 - x0 < 0.6) { const m = (x0 + x1) / 2; x0 = m - 0.3; x1 = m + 0.3; } { const sp = x1 - x0 + 1.4; x0 -= sp * (opt.padL || 0); x1 += sp * (opt.padR || 0); } _a.set(x0, 0, z0 * 0.5); _b.set(x1, 0, z1 * 0.5); this.cam.farK = n > 2 ? 1.75 : 1;
+    let tall = 0; for (const f of L) { const e = this.ents.get(f); if (!e) continue; const h = e.r.P.hip, x = h.x; n++; const tt = (f.hh || 150) * (f.sc || 1) * PX; if (tt > tall) tall = tt; if (x < x0) { x0 = x; y0 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z0 = h.z; } if (x > x1) { x1 = x; y1 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z1 = h.z; } }
+    if (!n) { x0 = -1; x1 = 1; } if (x1 - x0 < 0.6) { const m = (x0 + x1) / 2; x0 = m - 0.3; x1 = m + 0.3; } { const fL = opt.freeL || 0, fR = opt.freeR || 0; if (fL || fR) { // (đợt 36) vùng màn bị nút cảm ứng che (tỉ lệ bề ngang mỗi bên): khung cặp đấu vừa đúng phần trống còn lại
+        const inner = x1 - x0 + 1.6, W = inner / Math.max(0.4, 1 - fL - fR); x0 -= fL * W - 0.45; x1 += fR * W - 0.45; } else { const sp = x1 - x0 + 1.4; x0 -= sp * (opt.padL || 0); x1 += sp * (opt.padR || 0); } } _a.set(x0, 0, z0 * 0.5); _b.set(x1, 0, z1 * 0.5); this.cam.farK = n > 2 ? 1.75 : 1;
     if (b.over && !this.koed && !b.noEnd) { this.koed = true; const lo = b.f.find((f) => f.main && f.dead && f.team !== b.winner) || b.f.find((f) => f.main && f.dead); const le = lo && this.ents.get(lo); if (le) this.cam.koShot(() => le.r.P.hip); if (pf.flash) this.chroma = 1; }
-    if (!paused) this.cam.update(_a, _b, y0, y1, 0, rdt, now); MID.x = (x0 + x1) / 2; MID.z = 0;
+    if (!paused) this.cam.update(_a, _b, y0, y1, 0, rdt, now, tall); MID.x = (x0 + x1) / 2; MID.z = 0;
     // đấu trường
     const env = this.env; if (env) { if (env.feet) { const F = this._ft || (this._ft = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }]); let n2 = 0; for (const f of L) { const e = this.ents.get(f); if (!e) continue; const p = e.r.P.hip, o = F[n2]; o.x = p.x; o.z = p.z; o.y = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); if (++n2 === 2) break; } if (n2) { if (n2 < 2) { F[1].x = 99; F[1].y = F[1].z = 0; } env.feet(F[0], F[1]); } } try { env.update(rdt, now, st.cam, MID); if (env.wind && b.wind != null) env.wind(b.wind); } catch (er) { this.err('env.update', er); } }
+    if (env && env !== this.envKit) { try { this.occlude(L, now); } catch (er) { this.err('occ', er); } }
     st.focusSun(MID.x, MID.z); if (this.bd) this.drawBackdrop(now);
     // hậu kỳ: loé màu khi trúng mạnh, đỏ viền khi máu thấp, nhạt màu lúc K.O. thua / hụt hơi
-    this.chroma *= Math.exp(-rdt * 9); st.u.speed = this.chroma; const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
+    this.chroma *= Math.exp(-rdt * 11); st.u.speed = Math.min(0.55, this.chroma * 0.7); /* nhoè tốc độ ngắn, nhẹ hơn (trước: cả khung nhoè liên tục khi chiêu dồn dập) */ const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
     st.u.red = lowHp ? 0.3 + 0.14 * Math.sin(now * 5) : 0; const lost = b.over && p1 && b.winner !== p1.team && !b.noEnd; st.u.desat += ((lost ? 0.55 : p1 && p1.tired ? 0.22 : 0) - st.u.desat) * Math.min(1, rdt * 5);
     st.u.fade = opt.fade != null ? opt.fade : 1;
-    st.render(now); this.stats0.calls = st.sceneCalls; this.stats0.tris = st.sceneTris;
+    if (this.rm) st.u.speed = 0; // giảm chuyển động (cài đặt hệ thống): không nhoè tốc độ
+    // (đợt 36) Thấp (hoặc đang chật vật ở độ phân giải tối thiểu): bản đồ bóng vẽ 1 khung / 2 – lượt bóng là ~40 % thời gian CPU của three
+    // (vẽ lại mọi vật đổ bóng), bóng trễ 16 ms không thấy được ở 60 khung/giây
+    { const sm = st.r.shadowMap, half = st.qid === 'thap' || (st.qid === 'vua' && st.scale <= st.q.minPx + 0.01); if (half) { sm.autoUpdate = false; if ((this._tk & 1) || this.shDirty !== st.qid) { sm.needsUpdate = true; this.shDirty = st.qid; } } else if (!sm.autoUpdate) sm.autoUpdate = true; }
+    st.render(now); this.stats0.calls = st.sceneCalls; this.stats0.tris = st.sceneTris; this.cpuMs = performance.now() - t0;
   }
   // phông 2D đứng trong không gian 3D (Phiêu lưu: cổng trại, sạp hàng, lò rèn, NPC… của adv.js): vẽ vào một canvas rồi dán lên tấm phẳng
   // đặt sau đường đấu (Z = −0,6) → võ sĩ đứng TRƯỚC sạp/NPC, không bị hình 2D che. fn(ctx, WX, WY, z) như opt.under của bản 2D; vw(w) báo bề ngang canvas cho hàm cắt.
@@ -256,16 +286,24 @@ export class View3D {
   toScreen(x, y, z, out = {}) { const c = this.stage.cam; _w.set(x * PX, -y * PX, (z || 0) * PX).project(c); if (_w.z > 1) return null; out.x = (_w.x * 0.5 + 0.5) * this.stage.cw; out.y = (-_w.y * 0.5 + 0.5) * this.stage.ch; return out; }
   // khung 2D gần đúng quanh tâm trận (cho số sát thương, chữ, dấu khoá mục tiêu, chạm chọn mục tiêu của bản 2D)
   view2d(k, out = {}) { const m = MID.x / PX, a = this.toScreen(m, 0, 0, {}), c = this.toScreen(m + 100, 0, 0, {}), d = this.toScreen(m, -100, 0, {}); if (!a || !c || !d) return null; const zx = (c.x - a.x) / 100, zy = (a.y - d.y) / 100; out.z = ((zx + zy) / 2) * k; out.gy = a.y * k; out.cx = a.x * k; out.x = m; out.y = 0; return out; }
-  resize(w, h, dpr) { this.stage.resize(w, h, dpr); }
-  setQuality(q, auto) { const st = this.stage; if (!auto) this.qAuto = !q || q === 'auto'; st.setQuality(this.qAuto && !auto ? autoQ(this.o.dev) : q); if (this.envKit) this.envKit.setQ(st.q); if (this.env && this.env !== this.envKit && this.env.setQ) this.env.setQ(st.q); this.kfx.k = st.q.part; }
+  // trần điểm ảnh theo bậc (gov.js PXCAP): iPad / màn lớn / điện thoại DPR 3 không vẽ quá nhiều điểm ảnh (GPU + bộ nhớ). Đổi khung (xoay máy,
+  // toàn màn hình) → máy quay nhảy thẳng tới khung mới, bộ điều chỉnh bỏ số đo cũ.
+  resize(w, h, dpr) { const st = this.stage, a0 = st.aspect; this.sz = [w, h, dpr || 1]; const cap = PXCAP[st.qid] || 3.7e6, d = Math.max(0.5, Math.min(dpr || 1, Math.sqrt(cap / Math.max(1, w * h)))); st.resize(w, h, d);
+    if (Math.abs(st.aspect - a0) > 0.05) { this.cam.snap = 1; if (this.gov) this.gov.reset(1); } }
+  setQuality(q, auto) { const st = this.stage; if (!auto) this.qAuto = !q || q === 'auto'; st.setQuality(this.qAuto && !auto ? (this.dev ? this.dev.q : autoQ(this.o.dev)) : q); if (this.sz) this.resize(...this.sz); if (this.gov) this.gov.reset(1.5); if (this.envKit) this.envKit.setQ(st.q); if (this.env && this.env !== this.envKit && this.env.setQ) this.env.setQ(st.q); this.kfx.k = st.q.part; }
   setLook(id) { const st = this.stage; st.setLook(id); if (this.env && this.env !== this.envKit && this.b) { const k = this.envKey; this.envKey = null; this.buildEnv(k, this.b); } const L = st.look; if (this.envKit) this.envKit.setLook(L); this.kfx.setLook(L); this.kfx.tr.forEach((t, i) => t.look(L, i % 2)); for (const [, e] of this.ents) e.r.setLook(L); for (const p of this.pool) p.r.setLook(L); if (this.fx2 && this.fx2.setLook) this.fx2.setLook(L); if (this.platM) this.buildPlats(this.b); this.warm(); }
+  // (đợt 36) biên dịch shader song song (KHR_parallel_shader_compile, có ở Chrome/Android/Safari mới) trước khi warm(): luồng chính không đứng
+  // chờ từng chương trình (màn "Đang dựng sàn đấu 3D…" vẫn chạy); máy không có phần mở rộng → bỏ qua, warm() biên dịch như cũ
+  async prep() { const st = this.stage, r = st.r; try { if (r.compileAsync && r.getContext().getExtension('KHR_parallel_shader_compile')) await Promise.race([r.compileAsync(st.scene, st.cam), new Promise((ok) => setTimeout(ok, 6000))]); } catch (e) { /* */ } if (!this.b) return; this.warm(); }
   // dựng sẵn mọi chương trình đổ bóng (lần ra chiêu đầu không khựng)
   warm() { this.warmed = 1;
     const st = this.stage, s = this.kfx; try { const r0 = [...this.ents.values()].find((e) => !e.beast); if (r0) s.ward(0, r0.r, true, 1);
       const fk = [{ k: 'crescent', c: '#d8fff0', r: 20 }, { k: 'beam', c: '#fff', len: 90 }, { k: 'meteor', r: 40 }, { k: 'ice', c: '#9fe3ff', r: 20 }, { k: 'dragon', c: '#ffd34e', r: 30 }, { k: 'orb', c: '#fff', r: 10 }]; s.frameStart(); fk.forEach((p) => s.proj(p, { x: 0, y: -40, z: 0 }, 0, 0.001)); s.flat(0, 0, 0, 0.01, 0.01, 0.1, '#fff'); s.spike(0, 0, '#fff', 0.01, 0.1, 0, 0); s.glow(0, -30, 0, 0, 0, 0, 0.1, 0.01, 0.01, 1, 1, 1, 1, 0); s.nor.add(0, -30, 0, 0, 0, 0, 0.1, 0.01, 0.01, 1, 1, 1, 1, 0); for (const t of s.tr) t.m.visible = true; s.light.intensity = 0.001;
       this.drawMarks({ marks: [{ x: 0, w: 1, c: '#fff' }] }, 0); this.drawWalls({ walls: [{ x: 0, h: 1 }] }); if (this.fx2 && this.fx2.warm) this.fx2.warm(st.r, st.cam); st.r.compile(st.scene, st.cam); st.render(this.now); s.reset(); this.drawMarks({ marks: [] }, 0); this.drawWalls({ walls: [] }); if (r0) s.ward(0, r0.r, false, 1); } catch (e) { this.err('warm', e); }
+    // bộ đệm HDR (16-bit float + khử răng cưa) không dựng được trên máy/trình duyệt cũ → báo để main.js về 2D thay vì màn đen
+    try { const gl = st.r.getContext(); if (st.rt) { st.r.setRenderTarget(st.rt); const fb = gl.checkFramebufferStatus(gl.FRAMEBUFFER); st.r.setRenderTarget(null); this.fbErr = fb !== gl.FRAMEBUFFER_COMPLETE ? fb : 0; } } catch (e) { /* */ }
   }
-  stats() { const st = this.stage; return { calls: st.sceneCalls || 0, tris: st.sceneTris || 0, fps: Math.round(st.fps || 0), q: st.qid, scale: st.scale, rigs: this.ents.size, pool: this.pool.length, w: st.w, h: st.h, parts: { arm: !!PARTS.arm, fx: !!this.fx2, env: !!(this.env && this.env !== this.envKit), err: PARTS.err } }; }
+  stats() { const st = this.stage; return { calls: st.sceneCalls || 0, tris: st.sceneTris || 0, fps: Math.round(st.fps || 0), q: st.qid, scale: st.scale, dev: this.dev && this.dev.cls, px: st.w * st.h, cpu: +this.cpuMs.toFixed(2), gov: this.gov && this.gov.log.slice(-6), lost: !!st.lost, dead: this.dead, rigs: this.ents.size, pool: this.pool.length, w: st.w, h: st.h, parts: { arm: !!PARTS.arm, fx: !!this.fx2, env: !!(this.env && this.env !== this.envKit), err: PARTS.err } }; }
   dispose() { for (const [f, e] of this.ents) { e.r.show && e.r.show(false); void f; } for (const e of this.pool) e.r.dispose(); for (const [, e] of this.ents) { if (e.beast) e.r.dispose(this.stage); else e.r.dispose(); } this.ents.clear(); this.pool = []; if (this.fx2 && this.fx2.dispose) this.fx2.dispose(); if (this.env && this.env.dispose) this.env.dispose(); const r = this.stage.r; r.dispose(); const ext = r.getContext().getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); this.b = null; }
 }
 void TAU;
