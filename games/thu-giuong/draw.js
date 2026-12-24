@@ -1,5 +1,5 @@
 // Thủ Giường – dựng cảnh: nhân vật khối, vật phẩm, giường, đạn, hạt, tay cầm góc nhìn thứ nhất
-import { buildCharacter, buildSprite, buildBlock, buildCrack, buildBed, buildGem, buildUnit, buildShadow, buildOutline, buildItem, buildAccessory, Vox, PX } from './models.js';
+import { buildCharacter, buildSprite, buildBlock, buildCrack, buildBed, buildGem, buildUnit, buildShadow, buildOutline, buildItem, buildAccessory, buildCape, Vox, PX } from './models.js';
 import { paintSkin, SKINS, NO_BLINK, skinMask, SKIN_UV } from './atlas.js';
 import { ITEMS, BLOCKS, B, TEAMS, woolOf } from './data.js';
 import { m4, trs, mul, persp, ident, clamp } from './math.js';
@@ -297,6 +297,13 @@ export class Scene {
     if (sp > 0.6) c.by += d * k(9); else { if (Math.abs(d) > 0.85) c.by += d - Math.sign(d) * 0.85; c.by += d * k(1.5); }
     const hu = p.hurtT || 0; if (hu > c.hurtP + 0.1) { c.hurt0 = t; c.hs = Math.random() < 0.5 ? -1 : 1; } c.hurtP = hu;
     if (t > c.blinkAt + 0.14) c.blinkAt = t + 1.6 + Math.random() * 3.6;
+    // [w31gfx] áo choàng: lò xo tắt dần theo tốc độ tiến (gió thổi tung ra sau), rơi thì bay ngược lên, nhảy lên thì ép xuống, lắc theo bước
+    if (c.capA == null) { c.capA = 0.12; c.capV = 0; c.capR = 0; }
+    { const sb = Math.sin(c.by), cb = Math.cos(c.by), vx = p.vx || 0, vz = p.vz || 0, fw = -(vx * sb + vz * cb), sd = vx * cb - vz * sb, vy = p.vy || 0;
+      const tg = 0.12 + clamp(fw / 4.3, -0.15, 1.35) * 0.62 + (onG ? 0 : clamp(-vy / 12, -0.45, 1) * 0.7) + Math.sin(t * 8.5 + (p.id | 0)) * 0.05 * (c.amp + c.air);
+      for (let h = dt; h > 1e-4; h -= 1 / 60) { const s = Math.min(h, 1 / 60); c.capV += ((tg - c.capA) * 70 - c.capV * 8.5) * s; c.capA += c.capV * s; }
+      if (c.capA < 0.05) { c.capA = 0.05; if (c.capV < 0) c.capV = 0; } else if (c.capA > 1.45) { c.capA = 1.45; if (c.capV > 0) c.capV = 0; }
+      c.capR += (clamp(-sd * 0.05, -0.22, 0.22) - c.capR) * k(6); }
     return c;
   }
   // lưới nhân vật theo bộ trang phục (lớp ngoài bỏ mặt trống)
@@ -306,6 +313,7 @@ export class Scene {
     if (!c) { const d = buildCharacter(skinMask(skin, armored), buildAccessory(skin, team)); c = {}; for (const q in d) c[q] = this.r.mesh(d[q]);
       // [tg] bậc chi tiết xa: thân + đầu + 2 tay ghép sẵn thành 1 lưới (gốc = hông) → nhân vật ở xa chỉ 3 lệnh vẽ thay vì 7–8
       c.up = this.r.mesh(mergeParts([[d.body, 0, 0, 0], [d.head, 0, 12 * P, 0], [armored ? d.armA : d.arm, 6 * P, 10 * P, 0], [armored ? d.larmA : d.larm, -6 * P, 10 * P, 0]]));
+      { const cp = buildCape(skin, team); c.cape = cp ? this.r.mesh(cp) : null; } // [w31gfx] áo choàng
       this.chm.set(k, c); }
     return c;
   }
@@ -337,6 +345,7 @@ export class Scene {
       const lg = Math.sin((p.walkT || 0) * 2.4) * (0.62 + 0.32 * run) * amp, sn = sneak * 0.3;
       draw(ch.leg, 2 * P, 12 * P, 0, 0, lg - sn, 0); draw(ch.lleg, -2 * P, 12 * P, 0, 0, -lg - sn, 0);
       draw(ch.up, 0, 12 * P, 0, 0, -(sneak * 0.45 + run * 0.13), 0);
+      if (ch.cape) { trs(tmp, 0, 12 * P, 0, 0, -(sneak * 0.45 + run * 0.13), 0, 1, 1, 1); mul(this.body, root, tmp); this.cape(ch.cape, cs, sneak * 0.45 + run * 0.13); }
       if (hurt > 0.02) r.model({ tint: ZT });
       return;
     }
@@ -358,6 +367,7 @@ export class Scene {
     let twist = 0; if (stabA) twist = -0.22 * Math.max(0, stabA); else if (classic) twist = -bY;
     const lean = sneak * 0.45 + run * 0.13 - hk0 * 0.32 + air * 0.05;
     trs(tmp, 0, 12 * P, 0, twist + Math.sin(ph) * 0.06 * amp, -lean, Math.sin(ph) * 0.025 * amp + (hk0 * 0.12 * (cs.hs || 1)), 1, 1, 1); const body = this.body; mul(body, root, tmp); r.draw(ch.body, body, this.skinTex);
+    if (ch.cape) this.cape(ch.cape, cs, dead ? 0 : lean);
     // đầu (giữ hướng nhìn: bù độ xoay/ngả của thân)
     const headY = 12 * P; const hp = dead ? 0.2 : clamp(p.pitch || 0, -1.3, 1.3);
     trs(tmp, 0, headY, 0, (p.yaw - yawB) - twist * 0.8, hp + lean * 0.6 - hk0 * 0.25, 0, 1, 1, 1); const head = this.head; mul(head, body, tmp);
@@ -394,6 +404,11 @@ export class Scene {
       this.heldModel(showIt, p, arm, larm, st, hk);
     }
     if (hurt > 0.02) r.model({ tint: ZT });
+  }
+  // [w31gfx] áo choàng gắn ở vai sau của thân (this.body), góc tương đối = góc lò xo (theo thế giới) + độ cúi của thân
+  cape(mesh, cs, lean) {
+    const tmp = this.C, M = this.M; const a = Math.max(0.05, cs.capA + lean * 0.85);
+    trs(tmp, 0, 12 * P, 2.35 * P, 0, CAPE_S * a, cs.capR, 1, 1, 1); mul(M, this.body, tmp); this.r.draw(mesh, M, this.skinTex);
   }
   // xác ngã (sau khi bị hạ): giữ ảnh chụp người chơi, vẽ ~0,8 s rồi nổ thành khói
   corpse(q, slot, killer) {
@@ -569,6 +584,7 @@ export class Scene {
 }
 
 const kExp = (r) => 1 - Math.exp(-kExp.dt * r); kExp.dt = 0;
+const CAPE_S = 1; // chiều xoay trục X để gấu áo choàng hất ra sau lưng (+z)
 const GC = [0.37, 0.91, 1], GE = [0.22, 0.88, 0.48];
 const ZT = [0, 0, 0, 0], UVT0 = [1, 1, 0, 0], WU = (15 * 16 + 8) / 256, IDM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 // ---------- mô hình tài nguyên rơi (thỏi kim loại, tinh thể) ----------
@@ -644,7 +660,9 @@ export function drawPreview(cv, skinId, tone = 0, team = 1, armor = 0, yaw = -0.
   box([-4, 24, -4, 4, 32, 4], 'head'); box([-4, 24, -4, 4, 32, 4], 'hat', 0.5);
   // phụ kiện voxel: tô từng tứ giác theo màu đỉnh + ánh sáng
   const acc = buildAccessory(skinId, team); const L = [0.45, 0.8, -0.4];
-  for (const [m, oy] of [[acc.head, 24], [acc.body, 12]]) {
+  const cape = buildCape(skinId, team), CA = 0.14, cc = Math.cos(CA), cs2 = Math.sin(CA); // [w31gfx] áo choàng (nghiêng nhẹ ra sau)
+  if (cape) for (let j = 0; j < cape.v.length; j += 11) { const y = cape.v[j + 1], z = cape.v[j + 2]; cape.v[j + 1] = y * cc - z * cs2 + 12 * PX; cape.v[j + 2] = -y * cs2 + z * cc + 2.35 * PX; const ny = cape.v[j + 4], nz = cape.v[j + 5]; cape.v[j + 4] = ny * cc - nz * cs2; cape.v[j + 5] = -ny * cs2 + nz * cc; }
+  for (const [m, oy] of [[acc.head, 24], [acc.body, 12], [cape, 12]]) {
     if (!m) continue; const v = m.v;
     for (let q = 0; q < v.length / 44; q++) {
       const o = q * 44; const n = [v[o + 3], v[o + 4], v[o + 5]]; const nz = (-n[0] * sf + n[2] * cf) * ca - n[1] * sa; if (nz >= -0.01) continue;
