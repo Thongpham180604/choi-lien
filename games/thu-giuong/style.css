@@ -768,3 +768,5 @@ html.touch .sb { touch-action: pan-y; }
 
 .fi { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; box-sizing: border-box; }
 @media (prefers-reduced-motion: reduce) { .go.play .shine, .claim, .mcard h4 em, .msn h4 em, .conf, .mvpc { animation: none !important; } }
+.sb .sbt { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: rgba(255,210,74,.16); color: var(--gold); font-size: .72em; font-weight: 800; vertical-align: middle; }
+.fwc { margin-left: auto; padding: 1px 8px; border-radius: 99px; background: rgba(255,170,60,.18); color: #ffc46a; font-size: max(10.5px, calc(11.5 * var(--m))); font-weight: 800; white-space: nowrap; } .fwc.got { background: rgba(79,224,138,.15); color: #7dff9a; }

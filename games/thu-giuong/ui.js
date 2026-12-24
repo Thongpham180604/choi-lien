@@ -83,7 +83,7 @@ export class UI {
             <button class="mb" data-a="prac"><span>🧱</span><b>${T('Luyện tập', 'Practice')}</b><small>${T('Bắc cầu · sân tập', 'Bridging · arena')}</small></button>
             <button class="mb" data-a="daily"><span>📅</span><b>${T('Thử thách', 'Daily')}</b><small>${p.daily[Hub.daily.key] ? '✓ ' + T('Đã xong', 'Done') : '×2 XP'}</small></button>
           </div>
-          <div class="msn${ready ? ' ready' : ''}"><h4>📋 ${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}</h4>${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="mi">${m.ic}</span><span class="mt"><b>${esc(missionText(m, T))}</b><i class="bar31"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? '<span class="mdone">✓</span>' : ok ? `<button class="claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="mp">${s.p}/${m.n}<small>+${m.xp} XP</small></span>`}</div>`; }).join('')}</div>
+          <div class="msn${ready ? ' ready' : ''}"><h4>📋 ${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}<span class="fwc${p.fw === dayKey() ? ' got' : ''}" title="${T('Thắng trận đầu tiên trong ngày: +50 XP', 'First win of the day: +50 XP')}">🌅 ${p.fw === dayKey() ? '✓' : T('Thắng đầu ngày +50', 'First win +50')}</span></h4>${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="mi">${m.ic}</span><span class="mt"><b>${esc(missionText(m, T))}</b><i class="bar31"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? '<span class="mdone">✓</span>' : ok ? `<button class="claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="mp">${s.p}/${m.n}<small>+${m.xp} XP</small></span>`}</div>`; }).join('')}</div>
         </section>
       </div>`);
     const re = () => { a.prof.quick = q; this.main(); };
@@ -180,7 +180,7 @@ export class UI {
       if (m.won && prof.fw !== day) { prof.fw = day; out.bonus = 50; addXp(prof, 50); }
     }
     if (m.ranked) { out.drp = rpDelta(prof.rp || 0, m.rk); prof.rp = Math.max(0, (prof.rp || 0) + out.drp); }
-    const all = (m.players || []).filter((q) => !q.dummy); out.mvp = all.reduce((b, q) => (!b || mvpScore(q) > mvpScore(b) ? q : b), null);
+    const all = (m.players || []).filter((q) => !q.dummy); const ms = (q) => mvpScore(q) + (q.team === m.winner ? 0.5 : 0) + (q.alive ? 0.1 : 0); out.mvp = all.reduce((b, q) => (!b || ms(q) > ms(b) ? q : b), null);
     if (out.mvp && out.mvp === p && mvpScore(p) > 0) prof.stats.mvps = (prof.stats.mvps || 0) + 1;
     out.opened = newlyOpen(b0, prof, Hub.unlocked() || {}); for (let lv = lv0 + 1; lv <= prof.level; lv++) for (const x of unlockedAt(lv)) out.opened.push(x);
     a.saveProf(); return out;
@@ -189,7 +189,7 @@ export class UI {
     const a = this.app, g = a.game, d = a.def, p = a.humans[0], prof = a.prof; const two = a.humans.length > 1;
     const nT = g.teams.filter(Boolean).length, place = g.rank(p.team); const won = !!o.won;
     const counts = d.kind !== 'arena'; const ranked = d.kind === 'quick' || d.kind === 'daily' || (d.kind === 'two' && d.mode === 'coop');
-    const S = this.settle({ p, won, counts, ranked, diff: d.diff, players: g.players, rk: { won, diff: d.diff, nT, rank: place, kills: p.kills, finals: p.finals, beds: p.beds } });
+    const S = this.settle({ p, won, counts, ranked, diff: d.diff, players: g.players, winner: g.winner, rk: { won, diff: d.diff, nT, rank: place, kills: p.kills, finals: p.finals, beds: p.beds } });
     let rec = null; try { if (o.score != null && window.HubCore) rec = window.HubCore.saveScore('thu-giuong', o.mode || 'default', o.score, {}); } catch (e) { /* */ }
     const xpTotal = S.xpMatch + S.bonus;
     const tcol = TEAMS[g.winner] ? TEAMS[g.winner].col : '#ffd24a';
@@ -215,6 +215,9 @@ export class UI {
       <div class="ebtns">${o.next ? `<button class="go" data-a="next">▶ ${esc(o.nextLabel || T('Tiếp', 'Next'))}</button>` : ''}<button class="${o.next ? 'sb2' : 'go'}" data-a="again">↻ ${esc(o.againLabel || T('Chơi lại', 'Play again'))}</button><button class="sb2" data-a="lobby">🏠 ${T('Sảnh', 'Lobby')}</button>${o.share ? `<button class="sb2" data-a="share" aria-label="${T('Chia sẻ', 'Share')}">📤</button>` : ''}</div>`);
     Audio.play(won ? 'win' : 'lose'); try { Hub.vibrate && Hub.vibrate(won ? [30, 40, 30] : 20); } catch (e) { /* */ }
     this.bind(box, { again: () => a.startMatch(d), lobby: () => a.menu(), next: () => { try { o.next(); } catch (e) { console.error(e); } }, share: () => { try { Hub.share(typeof o.share === 'function' ? o.share() : o.share); } catch (e) { /* */ } } });
+    // bàn phím: Enter = nút chính (Tiếp / Chơi lại), Esc = về sảnh
+    const kd = (e) => { if (e.repeat || !box.isConnected) return; if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); const b = box.querySelector('.ebtns .go'); if (b) b.click(); } else if (e.code === 'Escape') { e.preventDefault(); a.menu(); } };
+    setTimeout(() => { if (!box.isConnected || this._kOff) return; addEventListener('keydown', kd); this._kOff = () => removeEventListener('keydown', kd); }, 600);
     const mc = box.querySelector('.mvpc'); if (mc && mvp) drawPreview(mc, mvp.skin || 'scout', mvp.tone | 0, mvp.team, 0);
     this.animEnd(box, S, prof, up);
   }
@@ -238,7 +241,7 @@ export class UI {
   // [w31] màn kết thúc online (giữ cấu trúc cũ: bảng người chơi + nút chủ phòng) + MVP, XP, nhiệm vụ, hạng
   onlineResults(net, d) {
     const host = net.host, me = d.me; const tw = TEAMS[d.winner];
-    const S = d._s || (d._s = this.settle({ p: me, won: d.won, counts: true, ranked: true, diff: 2, players: d.rows, rk: { won: d.won, diff: 2, nT: d.nT, rank: d.rank, kills: me.kills, finals: me.finals, beds: me.beds } }));
+    const S = d._s || (d._s = this.settle({ p: me, won: d.won, counts: true, ranked: true, diff: 2, players: d.rows, winner: d.winner, rk: { won: d.won, diff: 2, nT: d.nT, rank: d.rank, kills: me.kills, finals: me.finals, beds: me.beds } }));
     const r1 = rankOf(this.app.prof.rp || 0); const mvp = S.mvp;
     const rows = d.rows.map((q) => `<tr class="${q === me ? 'me' : ''}${q.team === d.winner ? ' win' : ''}"><td><i style="background:${TEAMS[q.team].col}"></i>${q === mvp ? '⭐ ' : ''}${esc(q.name)}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`).join('');
     this.screen('panel ores', `
