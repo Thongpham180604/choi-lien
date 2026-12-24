@@ -65,7 +65,10 @@ export function play(name, x, y, z, arg) {
     case 'death': { o = spatial(x, y, z, 0.6); if (!o) return; tone(o, 180 * R(), 0.25, 'sine', 0.5, 60, 0, 0.003); noise(o, 0.2, 0.45, 'lowpass', 900, 200); [392, 311, 233].forEach((f, i) => tone(o, f, 0.2, 'triangle', 0.1, f * 0.8, 0.05 + i * 0.08)); break; }
     case 'poof': { o = spatial(x, y, z, 0.4); if (!o) return; noise(o, 0.3, 0.6, 'bandpass', 600, 2400, 0, 0.8); tone(o, 500 * R(), 0.12, 'sine', 0.12, 900); break; }
     case 'gen': { o = spatial(x, y, z, 0.35); if (!o) return; const b = arg ? 1568 : 1319; [b, b * 1.25, b * 1.5].forEach((f, i) => tone(o, f, 0.22, 'sine', 0.12, null, i * 0.05)); break; }
-    case 'bedBreak': { o = spatial(x, y, z, 0.9); if (!o) return; noise(o, 0.35, 0.8, 'bandpass', 900, 300, 0, 0.9); noise(o, 0.5, 0.5, 'highpass', 2500, 900, 0.05); tone(o, 120, 0.3, 'triangle', 0.4, 50); for (let i = 0; i < 4; i++) noise(o, 0.05, 0.35, 'bandpass', 600 + Math.random() * 900, null, 0.12 + i * 0.07 + Math.random() * 0.04, 2); break; }
+    case 'bedBreak': { // [w31] gỗ gãy "rắc" + bùm trầm + vải xé + vụn rơi lộp độp
+      o = spatial(x, y, z, 0.95); if (!o) return; noise(o, 0.04, 0.9, 'highpass', 3000); noise(o, 0.35, 0.8, 'bandpass', 900, 300, 0, 0.9); noise(o, 0.5, 0.5, 'highpass', 2500, 900, 0.05);
+      tone(o, 120, 0.3, 'triangle', 0.4, 50); tone(o, 70, 0.55, 'sine', 0.55, 32, 0.02, 0.003); noise(o, 0.3, 0.4, 'bandpass', 2200, 700, 0.08, 1.4);
+      for (let i = 0; i < 6; i++) noise(o, 0.05, 0.35, 'bandpass', 600 + Math.random() * 900, null, 0.12 + i * 0.07 + Math.random() * 0.04, 2); break; }
     case 'firework': { o = spatial(x, y, z, 0.6); if (!o) return; tone(o, 900, 0.5, 'sine', 0.08, 2400); noise(o, 0.6, 0.8, 'lowpass', 3000, 200, 0.5); for (let i = 0; i < 6; i++) noise(o, 0.04, 0.3, 'highpass', 5000, null, 0.6 + i * 0.06 + Math.random() * 0.05); break; }
     case 'confetti': { o = spatial(x, y, z, 0.55); if (!o) return; noise(o, 0.08, 0.8, 'highpass', 1500); [784, 988, 1175].forEach((f, i) => tone(o, f, 0.1, 'square', 0.06, null, 0.04 + i * 0.05)); break; }
     case 'sparkle': { o = spatial(x, y, z, 0.4); if (!o) return; [1568, 2093, 2637, 3136].forEach((f, i) => tone(o, f, 0.18, 'sine', 0.08, null, i * 0.06)); break; }
@@ -92,7 +95,10 @@ export function play(name, x, y, z, arg) {
     case 'breakTool': { o = spatial(x, y, z, 0.4); if (!o) return; noise(o, 0.2, 0.6, 'highpass', 2000); tone(o, 900, 0.15, 'square', 0.12, 300); break; }
     case 'land': { o = spatial(x, y, z, Math.min(0.5, 0.1 + arg * 0.05)); if (!o) return; noise(o, 0.1, 0.6, 'lowpass', 500); break; }
     // giao diện (không vị trí)
-    case 'buy': o = spatial(null, 0, 0, 0.45); tone(o, 988, 0.08, 'square', 0.15); tone(o, 1319, 0.16, 'square', 0.15, null, 0.07); break;
+    case 'buy': { // [w31] tiếng xu "keng-keng": hai bồi âm kim loại + tiếng lách cách ngắn; mua giữ liên tục (arg) nhỏ và cao dần
+      const k = arg ? Math.min(1.5, 1 + arg * 0.04) : 1; o = spatial(null, 0, 0, arg ? 0.3 : 0.45);
+      noise(o, 0.03, 0.35, 'highpass', 5000); tone(o, 1568 * k, 0.09, 'sine', 0.22, null, 0, 0.002); tone(o, 2349 * k, 0.07, 'sine', 0.09, null, 0, 0.002);
+      tone(o, 2093 * k, 0.22, 'sine', 0.2, null, 0.065, 0.002); tone(o, 3136 * k, 0.16, 'sine', 0.07, null, 0.065, 0.002); break; }
     case 'poor': o = spatial(null, 0, 0, 0.4); tone(o, 220, 0.18, 'square', 0.15, 160); break;
     case 'upgrade': o = spatial(null, 0, 0, 0.45); [523, 659, 784, 1047].forEach((f, i) => tone(o, f, 0.14, 'triangle', 0.25, null, i * 0.06)); break;
     case 'pickup': { // nhặt liên tiếp: cao dần từng nửa cung (vui tai khi đứng ở máy phát)
@@ -101,9 +107,15 @@ export function play(name, x, y, z, arg) {
       o = spatial(null, 0, 0, 0.2); const f = [660, 880, 1175, 1400][arg || 0] * Math.pow(2, pickN / 12); tone(o, f, 0.07, 'sine', 0.3, f * 1.4); tone(o, f * 2, 0.05, 'sine', 0.06, null, 0.015); break; }
     case 'ping': o = spatial(null, 0, 0, 0.4); tone(o, 1319, 0.09, 'sine', 0.22); tone(o, 1760, 0.16, 'sine', 0.18, null, 0.07); break;
     case 'pingWarn': o = spatial(null, 0, 0, 0.45); tone(o, 988, 0.1, 'triangle', 0.22); tone(o, 740, 0.1, 'triangle', 0.22, null, 0.11); tone(o, 988, 0.14, 'triangle', 0.2, null, 0.22); break;
-    case 'click': o = spatial(null, 0, 0, 0.3); tone(o, 760, 0.04, 'square', 0.1); break;
-    case 'hitmark': o = spatial(null, 0, 0, 0.35); tone(o, 1500, 0.05, 'square', 0.12, 1100); break;
-    case 'kill': o = spatial(null, 0, 0, 0.5); tone(o, 784, 0.1, 'square', 0.15); tone(o, 1175, 0.18, 'square', 0.15, null, 0.08); break;
+    case 'click': o = spatial(null, 0, 0, 0.3); noise(o, 0.018, 0.5, 'bandpass', 3800, null, 0, 1.5); tone(o, 880, 0.045, 'sine', 0.22, 620, 0, 0.002); break; // [w31] tiếng bấm "tách" giòn, mềm tai
+    case 'tab': o = spatial(null, 0, 0, 0.22); noise(o, 0.014, 0.45, 'bandpass', 5200, null, 0, 2); tone(o, 1320, 0.03, 'sine', 0.14, null, 0, 0.002); break;
+    case 'claim': o = spatial(null, 0, 0, 0.55); [784, 988, 1175, 1568, 1976].forEach((f, i) => { tone(o, f, 0.2, 'sine', 0.2, null, i * 0.045, 0.003); tone(o, f * 2, 0.12, 'sine', 0.05, null, i * 0.045, 0.003); }); noise(o, 0.25, 0.25, 'highpass', 6000, 9000, 0.12); break;
+    case 'xptick': o = spatial(null, 0, 0, 0.16); tone(o, 660 + (arg || 0) * 18, 0.035, 'triangle', 0.18, null, 0, 0.002); break;
+    case 'unlock': o = spatial(null, 0, 0, 0.55); [1047, 1319, 1568, 2093].forEach((f, i) => tone(o, f, 0.35, 'sine', 0.14, f * 1.01, i * 0.05)); noise(o, 0.5, 0.25, 'highpass', 4000, 9000, 0.05); tone(o, 523, 0.5, 'triangle', 0.15, null, 0); break;
+    case 'rankup': o = spatial(null, 0, 0, 0.65); [[392, 0], [523, 0.1], [659, 0.2], [784, 0.3], [1047, 0.45]].forEach(([f, d]) => { tone(o, f, 0.35, 'square', 0.08, null, d); tone(o, f, 0.4, 'triangle', 0.2, null, d); }); tone(o, 131, 0.8, 'sine', 0.35, null, 0.45); noise(o, 0.6, 0.2, 'highpass', 5000, null, 0.45); break;
+    case 'mvp': o = spatial(null, 0, 0, 0.55); [659, 831, 988].forEach((f) => tone(o, f, 0.6, 'triangle', 0.15, null, 0.02)); [1319, 1661, 1976].forEach((f, i) => tone(o, f, 0.3, 'sine', 0.08, null, 0.12 + i * 0.05)); break;
+    case 'hitmark': o = spatial(null, 0, 0, 0.35); tone(o, 1500, 0.05, 'square', 0.1, 1100); noise(o, 0.03, 0.3, 'bandpass', 3500, null, 0, 2); break;
+    case 'kill': o = spatial(null, 0, 0, 0.5); noise(o, 0.05, 0.4, 'highpass', 4000); tone(o, 784, 0.1, 'square', 0.13); tone(o, 1175, 0.2, 'square', 0.13, null, 0.08); tone(o, 1568, 0.25, 'sine', 0.12, null, 0.08); tone(o, 98, 0.25, 'sine', 0.35, 45); break; // [w31] thêm tiếng trầm "bụp" cho đã tay
     case 'bedLost': o = spatial(null, 0, 0, 0.8); [392, 370, 311, 233].forEach((f, i) => tone(o, f, 0.5, 'sawtooth', 0.12, null, i * 0.16)); noise(o, 0.8, 0.5, 'lowpass', 900, 100); break;
     case 'bedWin': o = spatial(null, 0, 0, 0.7); noise(o, 0.5, 0.6, 'lowpass', 2000, 200); [523, 659, 784, 1047, 1319].forEach((f, i) => tone(o, f, 0.25, 'square', 0.12, null, i * 0.07)); break;
     case 'alarm': o = spatial(null, 0, 0, 0.6); for (let i = 0; i < 4; i++) { tone(o, 1100, 0.12, 'square', 0.14, null, i * 0.25); tone(o, 880, 0.12, 'square', 0.14, null, i * 0.25 + 0.12); } break;

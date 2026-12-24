@@ -1,5 +1,7 @@
 // Thủ Giường – giao diện trong trận: thanh vật phẩm, máu, tài nguyên, đội, bảng tin, thông báo lớn, bản đồ nhỏ
 import { ITEMS, RES, TEAMS, PHASES, ARMOR } from './data.js';
+import { TITLES } from './prog.js';
+const TITLE_NAME = Object.fromEntries(TITLES.filter((t) => t.id !== 'rookie').map((t) => [t.id, [t.vi, t.en]])); // [w31] danh hiệu cạnh tên trong bảng điểm (p.title do main.js gán)
 import { itemIcon } from './atlas.js';
 import { EFF_LABELS } from './data.js'; // [arsenal]
 import { G } from './world.js';
@@ -235,7 +237,7 @@ export class Hud {
       const tc = TEAMS[Tm.id], alive = Tm.players.filter((q) => q.alive || (q.respawnT > 0 && !q.elim)).length, out = !Tm.bed && !alive;
       h += `<tr class="tm${out ? ' out' : ''}" style="--tc:${tc.col}"><td colspan="5"><div class="tmh"><i></i><b>${esc(T('Đội ' + tc.vi, tc.en + ' team'))}</b><span class="bd ${Tm.bed ? 'ok' : 'x'}">${Tm.bed ? T('🛏 còn giường', '🛏 bed alive') : out ? T('☠ bị loại', '☠ eliminated') : T('✖ mất giường', '✖ bed lost')}</span><span class="al">👤 ${alive}/${Tm.players.length}</span></div></td></tr>`;
       const ps = Tm.players.slice().sort((a, b) => (b.finals * 3 + b.kills + b.beds * 4) - (a.finals * 3 + a.kills + a.beds * 4));
-      for (const q of ps) h += `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${tc.col}"></i>${esc(q.name)}${q.elim ? ' ☠' : ''}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`;
+      for (const q of ps) h += `<tr class="${q === p ? 'me' : ''}${q.alive ? '' : ' dd'}"><td><i style="background:${tc.col}"></i>${esc(q.name)}${q.title && TITLE_NAME[q.title] ? `<small class="sbt">${esc(T(TITLE_NAME[q.title][0], TITLE_NAME[q.title][1]))}</small>` : ''}${q.elim ? ' ☠' : ''}</td><td>${q.kills}</td><td>${q.finals}</td><td>${q.beds}</td><td>${q.deaths}</td></tr>`;
     }
     sb.innerHTML = h + '</table>';
   }
