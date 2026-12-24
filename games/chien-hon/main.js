@@ -14,7 +14,7 @@ import { S, persist, addGold, validLoad, playerSpec, grant, owns, campReward, ca
 import * as RU from './rules.js';
 import { MUI } from './modeui.js';
 import * as XP from './exp.js'; // Viễn Chinh
-import { drop as gearDrop, SETS as GSETS } from './gear.js'; // trang bị rơi
+import { drop as gearDrop, SETS as GSETS, itemLook } from './gear.js'; // trang bị rơi
 import { closeOv as gearClose } from './gearui.js';
 import { UI, drawFoot, drawTouchGlyph, mvName } from './ui.js';
 import { Online } from './online.js'; // chơi online 1–1 (mỗi người một máy)
@@ -42,12 +42,15 @@ const r3dMode = () => S.opt.r3d || 'auto';
 function want3() { if (V3.fail) return false; const m = r3dMode(); if (m === '2d') return false; if (!gl2()) return false; return m === '3d' || !veryWeak(); }
 const on3 = () => !!(V3.view && G && G.kind !== 'demo' && want3());
 function load3() { if (V3.view) return Promise.resolve(V3.view); if (V3.p) return V3.p; V3.t0 = performance.now();
-  V3.p = Promise.all([import('./k3d/render3d/view3d.js'), loadR3()]).then(([m]) => { V3.mod = m; const c = V3.cv = document.createElement('canvas'); c.id = 'gl3'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:0'; cv.parentElement.insertBefore(c, cv); cv.style.position = 'relative'; cv.style.zIndex = '1';
+  V3.p = Promise.all([import('./k3d/render3d/view3d.js').then((m) => m.loadParts().then(() => m)), loadR3()]).then(([m]) => { V3.mod = m; const c = V3.cv = document.createElement('canvas'); c.id = 'gl3'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:0'; cv.parentElement.insertBefore(c, cv); cv.style.position = 'relative'; cv.style.zIndex = '1';
     const b = G && G.b ? G.b : new Battle({ map: 'temple', rand: Math.random });
-    V3.view = m.createView3D(c, b, { vis: scene.vis, q: S.opt.q3 || 'auto', look: S.opt.look3 || 'vohiep', dev: { weak: weakDev(), ios: IOS, phone: PHONE }, sfx, map: b.map && b.map.id, kind: G && G.kind, intro: true });
+    V3.view = m.createView3D(c, b, { vis: scene.vis, wopts: wopts3, q: S.opt.q3 || 'auto', look: S.opt.look3 || 'vohiep', dev: { weak: weakDev(), ios: IOS, phone: PHONE }, sfx, map: b.map && b.map.id, kind: G && G.kind, intro: true });
     size3(); V3.view.warm(); V3.ms = Math.round(performance.now() - V3.t0); return V3.view; })
     .catch((e) => { console.warn('[chien-hon] 3D tắt, dùng 2D', e); V3.err = String(e && e.message || e); V3.fail = true; V3.p = null; if (V3.cv) { V3.cv.remove(); V3.cv = null; } V3.view = null; return null; });
   return V3.p; }
+// độ hiếm / hệ / rèn của vũ khí cho hình 3D (cùng nguồn với hào quang bản 2D: scene.gvis)
+const wItem = (w) => { const G0 = S.gear; if (!w || !G0 || !G0.eq || !Array.isArray(G0.inv)) return null; const it = G0.inv.find((x) => x.u === G0.eq.wpn); return it && (it.b === w.id || it.b === w.base) ? it : null; };
+function wopts3(f, w) { try { const g = scene.gvis(f, visOf(scene.vis, f)), o = { r: g.wr | 0, el: (w && w.el) || null }; const it = f.ctrl === 'human' && f.team === 0 ? wItem(w) : null; if (it) { o.vis = itemLook(it); o.r = it.r | 0; o.aw = it.aw || 0; o.ench = it.en || null; } return o; } catch (e) { return undefined; } }
 function size3() { if (!V3.view) return; const box = cv.parentElement; V3.view.resize(box.clientWidth || 1, box.clientHeight || 1, window.devicePixelRatio || 1); }
 // vào trận mà 3D chưa nạp: giữ trận (không chạy logic), vẽ màn chờ ngắn, nạp xong thì chạy tiếp từ đầu hiệp
 function need3() { if (!want3() || V3.view || !G || G.kind === 'demo') return; V3.hold = true; load3().then(() => { V3.hold = false; last = 0; acc = 0; if (G && G.b && !V3.view) { G.b._r3n = 0; } }); }
@@ -547,6 +550,10 @@ API.pause = () => Hub.pause();
 API.r3d = () => ({ mode: r3dMode(), on: on3(), can: gl2(), loaded: !!V3.view, fail: V3.fail, q: S.opt.q3 || 'auto', look: S.opt.look3 || 'vohiep', stats: V3.view ? V3.view.stats() : null, rules: G && G.b && G.b.r3 ? { ...G.b.r3 } : rulesFor(G ? G.kind : 'duel', S.opt, want3()) });
 API.setR3d = (m) => { S.opt.r3d = m === '3d' || m === '2d' ? m : 'auto'; if (m !== '2d') V3.fail = false; persist(); if (want3() && G && G.kind !== 'demo' && !V3.view) need3(); };
 API.setQ3 = (q) => { S.opt.q3 = q; persist(); if (V3.view) V3.view.setQuality(q || 'auto'); };
+API.has3D = () => gl2() && !V3.fail;
+API.setRender3D = (on) => API.setR3d(on ? '3d' : '2d');
+API.r3dInfo = () => { const s = V3.view ? V3.view.stats() : null; return s ? { fps: s.fps, calls: s.calls, tris: s.tris, q: s.q } : null; };
+API.setRules3 = () => { for (const k of ['st3', 'side3', 'par3', 'face3']) API.setRule3(k, S.opt[k] == null ? 'auto' : S.opt[k]); };
 API.setLook3 = (id) => { S.opt.look3 = id; persist(); if (V3.view) V3.view.setLook(id); };
 API.setRule3 = (k, v) => { if (!['st3', 'side3', 'par3', 'face3'].includes(k)) return; if (v == null || v === 'auto') delete S.opt[k]; else S.opt[k] = v ? 1 : 0; persist(); if (G && G.b && G.kind !== 'demo') { const R = rulesFor(G.kind, S.opt, want3()); Input.side3 = !!R.side; if (G.b._r3 && R3M) R3M.update3(G.b, R); else { G.b._r3n = 0; rules3(G.b); } } };
 API.load3 = () => load3();
@@ -681,7 +688,7 @@ function render(alpha, dt) {
 
 // ---------- vẽ trận bằng 3D: lớp WebGL (#gl3) dưới, canvas 2D trong suốt ở trên chỉ còn HUD, số sát thương, chữ, dấu khoá mục tiêu ----------
 const V2 = { z: 1, gy: 0, cx: 0, x: 0, y: 0 }, SCR3 = { x: 0, y: 0 }; let vwOv = 0; const setVwOv = (w) => { vwOv = w; };
-function arenaKey() { const b = G.b, m = (b.map && b.map.id) || 'temple'; if (G.kind === 'adv' && G.adv) return 'adv:' + (G.adv.ri | 0) + ':' + m; if (G.kind === 'boss' && G.cfg && G.cfg.tower) return 'tower:' + G.cfg.tower.floor + ':' + m; if (G.kind === 'boss') return 'boss:' + (G.cfg.boss || '') + ':' + m; return m; }
+function arenaKey() { const b = G.b, m = (b.map && b.map.id) || 'temple'; if (G.kind === 'adv' && G.adv) return 'adv:' + (G.adv.ri | 0) + ':' + m; if (G.kind === 'boss' && G.cfg && G.cfg.tower) return 'tower:' + G.cfg.tower.floor + ':' + m; if (G.kind === 'boss') return 'boss:' + (G.cfg.boss || '') + ':' + m; if (G.kind === 'lab') return 'lab'; if (G.kind === 'tut') return 'tutorial'; return m; }
 function render3(alpha, dt) {
   const b = G.b, paused = Hub.paused && G.kind !== 'net', v = V3.view;
   if (!V3.shown) { V3.cv.style.display = 'block'; V3.shown = true; size3(); }
@@ -1165,7 +1172,9 @@ requestAnimationFrame(() => { for (const f of ['adv.js', 'advart.js', 'tutorial.
 setTimeout(() => { const go = () => { lazy('tut').catch(() => {}); lazy('adv').catch(() => {}); vfxIdle(); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else go(); }, 2500);
 document.addEventListener('visibilitychange', () => { last = 0; acc = 0; drawn = false; QC.reset(); });
 // (3D) tải sẵn mã 3D lúc menu rảnh (chưa tạo ngữ cảnh WebGL) → bấm Đấu là vào nhanh; máy chọn 2D hoặc không có WebGL2 thì bỏ qua
-setTimeout(() => { if (ruleForced()) loadR3().catch(() => {}); if (!want3() || V3.p || V3.view) return; const go = () => { if (!V3.p && !V3.view) import('./k3d/render3d/view3d.js').catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 6000 }); else go(); }, 5000);
+// SW (src/sw.js): {type:'WARM_ALL', only:'k3d/'} tải trước riêng thư mục 3D theo mã băm (đã có thì không tải lại) – cho cả khi mở game không qua màn chờ cổng
+setTimeout(() => { if (!want3()) return; try { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c && !(navigator.connection && navigator.connection.saveData)) c.postMessage({ type: 'WARM_ALL', slug: 'chien-hon', only: 'k3d/' }); } catch (e) { /* */ } }, 1500);
+setTimeout(() => { if (ruleForced()) loadR3().catch(() => {}); if (!want3() || V3.p || V3.view) return; const go = () => { if (!V3.p && !V3.view) import('./k3d/render3d/view3d.js').then((m) => m.loadParts()).catch(() => {}); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 6000 }); else go(); }, 5000);
 // online: tab ẩn thì requestAnimationFrame ngừng → trận của chủ phòng sẽ đứng cho cả hai. Đồng hồ trong Worker không bị trình duyệt
 // hãm như setTimeout ở tab ẩn → chạy tiếp logic (không vẽ) ~30 lần/giây cho đến khi tab hiện lại hoặc hết trận.
 let bgW = null, bgLast = 0;

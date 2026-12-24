@@ -10,9 +10,9 @@ import { Cam } from './camera.js';
 import { Temple } from './temple.js';
 import { Fx } from './fx.js';
 import { Builder, MAT, rgb, xf, G } from './geo.js';
-import * as PARTS from './parts.js';
+import { PARTS, loadParts } from './parts.js';
 
-export { QUALITY, LOOKS, PX };
+export { QUALITY, LOOKS, PX, loadParts };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), TAU = Math.PI * 2;
 const _v = new T.Vector3(), _w = new T.Vector3(), _a = new T.Vector3(), _b = new T.Vector3(), O = { x: 0, z: 0 }, DIR = { x: 1, z: 0 }, CTX = { yaw: 0 }, MID = { x: 0, z: 0 };
 
@@ -69,6 +69,7 @@ class Beast3 {
 // ---------- đấu trường mặc định: Đền Hoàng Hôn của bộ kit cho mọi bản đồ (env.buildArena thay được) ----------
 function kitArena(stage) { const t = new Temple(stage); return { group: t.g, floorY: 0, bounds: { x0: -11, x1: 11 }, kit: t, update(dt, time, cam, mid) { t.update(time, dt, cam, mid); }, setQ(q) { t.setQ(q); }, setLook(L) { t.setLook(L); }, feet(a, b) { t.feet(a, b); }, dispose() { stage.scene.remove(t.g); } }; }
 
+const OWN = { shake: 1, hit: 1, parry: 1, clash: 1, gbreak: 1, rage: 1, counter: 1, die: 1 };
 export function createView3D(canvas, battle, o = {}) { return new View3D(canvas, battle, o); }
 
 export class View3D {
@@ -76,7 +77,7 @@ export class View3D {
     this.o = o; this.canvas = canvas; const st = this.stage = new Stage(canvas); // ném lỗi khi không có WebGL2 → main.js giữ bản 2D
     st.look = null; st.setLook(o.look && LOOKS[o.look] ? o.look : 'vohiep'); this.qAuto = !o.q || o.q === 'auto'; st.setQuality(this.qAuto ? autoQ(o.dev) : o.q); st.auto = true; st.onDrop = (q) => { if (this.qAuto) this.setQuality(q, true); };
     this.cam = new Cam(st); this.kfx = new Fx(st); this.fx2 = null; this.env = null; this.envKey = null; this.envKit = null;
-    if (PARTS.fx && PARTS.fx.createFx) { try { this.fx2 = PARTS.fx.createFx(st.scene, { stage: st, world: (x, y, z) => new T.Vector3(x * PX, -y * PX, (z || 0) * PX), rigOf: (id) => { const e = this.byId.get(id); return e ? e.r : null; }, fighter: (id) => { const e = this.byId.get(id); return e ? e.f : null; }, battle: () => this.b, quality: () => st.q, blood: o.blood !== false }); } catch (e) { console.warn('[3d] fx', e); this.fx2 = null; } }
+    if (PARTS.fx && PARTS.fx.createFx) { try { const WV = new T.Vector3(); this.fx2 = PARTS.fx.createFx(st.scene, { stage: st, PX, look: st.look, world: (x, y, z) => WV.set(x * PX, -y * PX, (z || 0) * PX), rigOf: (id) => { const e = this.byId.get(id); return e ? e.r : null; }, fighter: (id) => { const e = this.byId.get(id); return e ? e.f : null; }, battle: () => this.b, quality: st.qid, blood: o.blood !== false }); } catch (e) { console.warn('[3d] fx', e); this.fx2 = null; } }
     this.ents = new Map(); this.byId = new Map(); this.pool = []; this.slots = []; this.now = 0; this.chroma = 0; this.koed = false; this.marks = []; this.walls = []; this.platM = null; this.stats0 = { calls: 0, tris: 0 };
     this.pref = { shake: 1, flash: 1, blood: 1, nums: 1 }; this.kfx.k = st.q.part; this.setBattle(b, o.map, o);
   }
@@ -90,11 +91,13 @@ export class View3D {
   }
   buildEnv(key, b) {
     const st = this.stage; if (this.env && this.env !== this.envKit) { try { this.env.dispose(); } catch (e) { /* */ } } this.env = null;
-    if (PARTS.env && PARTS.env.buildArena) { try { this.env = PARTS.env.buildArena(key, st.look, { stage: st, W: b.W, plats: b.plats || [], hz: b.hz, quality: st.q }); if (this.env && this.env.group && !this.env.group.parent) st.scene.add(this.env.group); } catch (e) { console.warn('[3d] env', key, e); this.env = null; } }
+    if (PARTS.env && PARTS.env.buildArena) { try { this.env = PARTS.env.buildArena(key, st.look, { stage: st, W: b.W, plats: b.plats || [], hz: b.hz, quality: st.q }); if (this.env && this.env.group && !this.env.group.parent) st.scene.add(this.env.group); if (this.env && PARTS.env.applyLights) this.relight(); } catch (e) { console.warn('[3d] env', key, e); this.env = null; } }
     if (this.envKit) this.envKit.group.visible = !this.env;
     if (!this.env) { if (!this.envKit) this.envKit = kitArena(st); this.envKit.group.visible = true; this.env = this.envKit; }
-    this.envKey = key;
+    this.envKey = key; if (this.warmed) this.warm();
   }
+  // ánh sáng riêng từng đấu trường (env.applyLights) → dựng lại vật liệu rig/hiệu ứng cho viền sáng đúng màu
+  relight() { const st = this.stage, A = this.env; st.look = PARTS.env.applyLights(st, A.lights, A.env) || st.look; const L = st.look; for (const [, e] of this.ents) e.r.setLook(L); for (const p of this.pool) p.r.setLook(L); this.kfx.setLook(L); if (this.fx2 && this.fx2.setLook) this.fx2.setLook(L); this.lit = 1; }
   // bệ đứng: khối đá đơn giản nếu đấu trường không tự dựng (env trả về plats: true)
   buildPlats(b) {
     const st = this.stage; if (this.platM) { st.scene.remove(this.platM); this.platM.geometry.dispose(); this.platM = null; } const P = b.plats || []; if (!P.length || (this.env && this.env.plats)) return;
@@ -106,18 +109,22 @@ export class View3D {
   ent(f) {
     let e = this.ents.get(f); if (e) return e; const st = this.stage, side = sideOf(f), beast = !!f.beast, key = beast ? 'B:' + f.beast : clsOf(f) + side; let r = null;
     const pi = this.pool.findIndex((p) => p.key === key && (beast || p.r.side === side)); if (pi >= 0 && !beast) { r = this.pool[pi].r; this.pool.splice(pi, 1); r.retarget(f); }
-    if (!r && beast) { const sp = PARTS.arm && PARTS.arm.buildBeast3D; if (sp) { try { const bo = sp({ kind: f.beast, f, side, look: st.look }); if (bo && bo.obj) { st.scene.add(bo.obj); r = { ext: bo, f, P: { hip: new T.Vector3() }, tip: bo.tip || new T.Vector3(), base: new T.Vector3(), hurt() {}, show(on) { bo.obj.visible = on; }, setLook() {}, dispose: () => { st.scene.remove(bo.obj); if (bo.dispose) bo.dispose(); } }; } } catch (er) { console.warn('[3d] beast', er); } } if (!r) r = new Beast3(st, f, st.look); }
-    if (!r) { const A = PARTS.arm; r = new Rig(st, f, clsOf(f), side, { vis: this.o.vis, weapon: A && A.buildWeapon3D ? (w, sd) => { try { return A.buildWeapon3D(w, { side: sd, look: st.look, tier: st.qid, rar: f.wr, forge: f.wf, el: w.el || null }); } catch (er) { console.warn('[3d] weapon', w && w.id, er); return null; } } : null });
-      if (A && A.dressRig) { try { r.dress = A.dressRig(r, { ...(f.look || {}), gear: f.gear, armor: f.armor }, { side, look: st.look }) || null; } catch (er) { console.warn('[3d] dress', er); } } }
+    if (!r && beast) { const sp = PARTS.arm && PARTS.arm.buildBeast3D; if (sp) { try { const bo = sp({ beast: f.beast, boss: !!f.boss, col: f.col, sc: f.sc }, { look: st.look, stage: st }); if (bo && bo.group) { if (!bo.group.parent) st.scene.add(bo.group); const hip = new T.Vector3(); r = { ext: bo, f, P: { hip, neck: hip, head: hip }, tip: bo.tip || new T.Vector3(), base: hip, hurt(k, c) { if (bo.hurt) bo.hurt(k, c); }, show(on) { bo.group.visible = on; }, setLook(L) { if (bo.setLook) bo.setLook(L); },
+      update(X, Y, Z, dt, gdt, now) { bo.update(f, X, Y, Z, 0, dt, gdt, now); hip.set(X, Y + 0.5 * (f.sc || 1), Z); }, dispose() { bo.dispose(); } }; } } catch (er) { console.warn('[3d] beast', er); } } if (!r) r = new Beast3(st, f, st.look); }
+    if (!r) { r = new Rig(st, f, clsOf(f), side, { vis: this.o.vis, wopts: this.o.wopts }); this.dress(r); }
+    else if (!beast && r.dress !== undefined) this.dress(r);
     e = { f, r, key, beast, slot: beast ? -1 : this.slot(), seen: 0 }; if (e.slot >= 0) this.kfx.tr[e.slot].look(st.look, side); this.ents.set(f, e); this.byId.set(f.id, e);
     if (f.clone && r.mat && r.mat.u) { e.ghost = 1; } return e;
   }
+  // giáp / khiên tay trái / áo choàng (arm.dressRig): mặc lại mỗi khi rig đổi chủ
+  dress(r) { const A = PARTS.arm; if (r.dress && r.dress.dispose) { try { r.dress.dispose(); } catch (er) { /* */ } } r.dress = null; if (!A || !A.dressRig) return; try { r.dress = A.dressRig(r) || null; } catch (er) { this.err('dress', er); } }
   free(f, e) { if (e.slot >= 0) { this.slots[e.slot] = false; const t = this.kfx.tr[e.slot]; t.a.length = 0; t.m.visible = false; } if (this.kfx.wards[e.slot]) this.kfx.wards[e.slot].visible = false;
     if (e.beast || e.r.ext) { if (e.r.dispose.length) e.r.dispose(this.stage); else e.r.dispose(); return; } e.r.show(false); if (this.pool.length < 14) this.pool.push(e); else e.r.dispose(); }
   // ---- sự kiện từ lõi trận (gọi cho mọi phần tử b.ev sau mỗi bước) ----
   event(e) {
-    const b = this.b; if (!b) return; if (this.fx2) { try { this.fx2.ev(e); } catch (er) { this.err('fx.ev', er); } }
+    const b = this.b; if (!b) return; let hint = null; if (this.fx2) { try { hint = this.fx2.ev(e); } catch (er) { this.err('fx.ev', er); } } if (this.env && this.env.ev && this.env !== this.envKit) { try { this.env.ev(e); } catch (er) { this.err('env.ev', er); } }
     const src = e.f != null ? this.byId.get(e.f) : null, sf = src ? src.f : null, z = e.z !== undefined ? e.z : sf ? sf.z || 0 : 0, x = e.x !== undefined ? e.x : sf ? sf.x : 0, P = O; P.x = x * PX; P.z = z * PX; DIR.x = 1; DIR.z = 0; CTX.yaw = 0; const cam = this.cam, pf = this.pref;
+    if (hint) { if (hint.hurt && pf.flash) { const h = this.byId.get(hint.hurt.f); if (h && h.r.hurt) h.r.hurt(hint.hurt.k || 0.5, hint.hurt.c); } if (hint.flash && pf.flash) this.chroma = Math.max(this.chroma, hint.flash * 0.8); if (hint.chroma && pf.flash) this.chroma = Math.max(this.chroma, hint.chroma); if (!OWN[e.k]) { if (hint.shake) cam.shake(hint.shake); if (hint.kick) cam.kick(hint.kick); } }
     switch (e.k) {
       case 'shake': cam.shake(e.v || 3); return;
       case 'hit': { const F = e.force || (e.big ? 0.7 : 0.3), y = clamp(-(e.y || -90) * PX, 0.1, 4), d = e.dir || 1; if (!this.fx2) this.kfx.hit(P.x, y, P.z, d, 0, F, e.ch || e.pun, e.leg, e.c); if (src && pf.flash) src.r.hurt(0.35 + F * 0.5); cam.shake(2 + F * 9); cam.kick(F * 0.9); if ((e.big || F > 0.6) && pf.flash) this.chroma = 0.5 + F * 0.5; return; }
@@ -133,9 +140,9 @@ export class View3D {
     this.kfx.frameStart(); const now = this.now, pf = this.pref; this.kfx.blood = pf.blood ? 1 : 0; this.cam.shakeK = pf.shake;
     // võ sĩ
     let tick = (this._tk = (this._tk || 0) + 1); for (const f of b.f) { if (skipF(f)) continue; const e = this.ent(f); e.seen = tick; const r = e.r, X = (f.rx != null ? f.rx : f.x) * PX, Y = -(f.ry != null ? f.ry : f.y) * PX, Z = (f.z || 0) * PX;
-      if (e.beast) { if (r.ext) { r.ext.obj.position.set(X, Y, Z); r.ext.obj.rotation.y = f.face < 0 ? Math.PI : 0; r.ext.update(f, gdt, now); r.P.hip.set(X, Y + 0.5, Z); } else r.update(X, Y, Z, rdt, gdt, now); continue; }
+      if (e.beast) { try { r.update(X, Y, Z, rdt, gdt, now); } catch (er) { this.err('beast', er); } continue; }
       if (f.w && f.w.id !== r.wid) r.setWeapon(f.w);
-      try { r.update(X, Y, Z, 0, rdt * slow, gdt, now); } catch (er) { this.err('rig', er); continue; } if (r.dress && r.dress.update) r.dress.update(gdt);
+      try { r.update(X, Y, Z, 0, rdt * slow, gdt, now); } catch (er) { this.err('rig', er); continue; } if (r.dress && r.dress.update) r.dress.update(rdt, now);
       if (e.ghost && r.mat.u) r.mat.u.uFlash.value.set(0.25, 0.45, 0.9);
       const m = f.mv, tr = this.kfx.tr[e.slot], on = !frozen && f.st === 'atk' && m && !m.leg && !m.nohit && f.t > m.a0 * 0.55 && f.t < m.a1 + 0.05 && !r.hide;
       if (this.fx2 && this.fx2.trail) { try { this.fx2.trail(f, r, on, now); } catch (er) { this.err('fx.trail', er); } } else { if (on) tr.push(r.tip, r.base, now, r.P.neck); tr.update(now - (frozen ? rdt * 0.6 : 0), r.cls === 'bua' ? 0.17 : 0.13, st.look.toon ? 1 : 0.85); }
@@ -154,7 +161,7 @@ export class View3D {
     if (b.over && !this.koed && !b.noEnd) { this.koed = true; const lo = b.f.find((f) => f.main && f.dead && f.team !== b.winner) || b.f.find((f) => f.main && f.dead); const le = lo && this.ents.get(lo); if (le) this.cam.koShot(() => le.r.P.hip); if (pf.flash) this.chroma = 1; }
     if (!paused) this.cam.update(_a, _b, y0, y1, 0, rdt, now); MID.x = (x0 + x1) / 2; MID.z = 0;
     // đấu trường
-    const env = this.env; if (env) { if (env.feet) { const m = L.filter((f) => this.ents.get(f)).slice(0, 2), h = (f) => { const e = this.ents.get(f), p = e.r.P.hip; return { x: p.x, z: p.z, y: Math.max(0, -(f.ry != null ? f.ry : f.y) * PX) }; }; if (m.length) env.feet(h(m[0]), m[1] ? h(m[1]) : { x: 99, z: 0, y: 0 }); } try { env.update(rdt, now, st.cam, MID); } catch (er) { this.err('env.update', er); } }
+    const env = this.env; if (env) { if (env.feet) { const m = L.filter((f) => this.ents.get(f)).slice(0, 2), h = (f) => { const e = this.ents.get(f), p = e.r.P.hip; return { x: p.x, z: p.z, y: Math.max(0, -(f.ry != null ? f.ry : f.y) * PX) }; }; if (m.length) env.feet(h(m[0]), m[1] ? h(m[1]) : { x: 99, z: 0, y: 0 }); } try { env.update(rdt, now, st.cam, MID); if (env.wind && b.wind != null) env.wind(b.wind); } catch (er) { this.err('env.update', er); } }
     st.focusSun(MID.x, MID.z); if (this.bd) this.drawBackdrop(now);
     // hậu kỳ: loé màu khi trúng mạnh, đỏ viền khi máu thấp, nhạt màu lúc K.O. thua / hụt hơi
     this.chroma *= Math.exp(-rdt * 9); st.u.speed = this.chroma; const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
@@ -192,14 +199,14 @@ export class View3D {
   view2d(k, out = {}) { const m = MID.x / PX, a = this.toScreen(m, 0, 0, {}), c = this.toScreen(m + 100, 0, 0, {}), d = this.toScreen(m, -100, 0, {}); if (!a || !c || !d) return null; const zx = (c.x - a.x) / 100, zy = (a.y - d.y) / 100; out.z = ((zx + zy) / 2) * k; out.gy = a.y * k; out.cx = a.x * k; out.x = m; out.y = 0; return out; }
   resize(w, h, dpr) { this.stage.resize(w, h, dpr); }
   setQuality(q, auto) { const st = this.stage; if (!auto) this.qAuto = !q || q === 'auto'; st.setQuality(this.qAuto && !auto ? autoQ(this.o.dev) : q); if (this.envKit) this.envKit.setQ(st.q); if (this.env && this.env !== this.envKit && this.env.setQ) this.env.setQ(st.q); this.kfx.k = st.q.part; }
-  setLook(id) { const st = this.stage; st.setLook(id); const L = st.look; if (this.envKit) this.envKit.setLook(L); this.kfx.setLook(L); this.kfx.tr.forEach((t, i) => t.look(L, i % 2)); for (const [, e] of this.ents) e.r.setLook(L); for (const p of this.pool) p.r.setLook(L); if (this.fx2 && this.fx2.setLook) this.fx2.setLook(L); if (this.platM) this.buildPlats(this.b); this.warm(); }
+  setLook(id) { const st = this.stage; st.setLook(id); if (this.env && this.env !== this.envKit && this.b) { const k = this.envKey; this.envKey = null; this.buildEnv(k, this.b); } const L = st.look; if (this.envKit) this.envKit.setLook(L); this.kfx.setLook(L); this.kfx.tr.forEach((t, i) => t.look(L, i % 2)); for (const [, e] of this.ents) e.r.setLook(L); for (const p of this.pool) p.r.setLook(L); if (this.fx2 && this.fx2.setLook) this.fx2.setLook(L); if (this.platM) this.buildPlats(this.b); this.warm(); }
   // dựng sẵn mọi chương trình đổ bóng (lần ra chiêu đầu không khựng)
-  warm() {
+  warm() { this.warmed = 1;
     const st = this.stage, s = this.kfx; try { const r0 = [...this.ents.values()].find((e) => !e.beast); if (r0) s.ward(0, r0.r, true, 1);
       const fk = [{ k: 'crescent', c: '#d8fff0', r: 20 }, { k: 'beam', c: '#fff', len: 90 }, { k: 'meteor', r: 40 }, { k: 'ice', c: '#9fe3ff', r: 20 }, { k: 'dragon', c: '#ffd34e', r: 30 }, { k: 'orb', c: '#fff', r: 10 }]; s.frameStart(); fk.forEach((p) => s.proj(p, { x: 0, y: -40, z: 0 }, 0, 0.001)); s.flat(0, 0, 0, 0.01, 0.01, 0.1, '#fff'); s.spike(0, 0, '#fff', 0.01, 0.1, 0, 0); s.glow(0, -30, 0, 0, 0, 0, 0.1, 0.01, 0.01, 1, 1, 1, 1, 0); s.nor.add(0, -30, 0, 0, 0, 0, 0.1, 0.01, 0.01, 1, 1, 1, 1, 0); for (const t of s.tr) t.m.visible = true; s.light.intensity = 0.001;
-      this.drawMarks({ marks: [{ x: 0, w: 1, c: '#fff' }] }, 0); this.drawWalls({ walls: [{ x: 0, h: 1 }] }); if (this.fx2 && this.fx2.warm) this.fx2.warm(); st.r.compile(st.scene, st.cam); st.render(this.now); s.reset(); this.drawMarks({ marks: [] }, 0); this.drawWalls({ walls: [] }); if (r0) s.ward(0, r0.r, false, 1); } catch (e) { this.err('warm', e); }
+      this.drawMarks({ marks: [{ x: 0, w: 1, c: '#fff' }] }, 0); this.drawWalls({ walls: [{ x: 0, h: 1 }] }); if (this.fx2 && this.fx2.warm) this.fx2.warm(st.r, st.cam); st.r.compile(st.scene, st.cam); st.render(this.now); s.reset(); this.drawMarks({ marks: [] }, 0); this.drawWalls({ walls: [] }); if (r0) s.ward(0, r0.r, false, 1); } catch (e) { this.err('warm', e); }
   }
-  stats() { const st = this.stage; return { calls: st.sceneCalls || 0, tris: st.sceneTris || 0, fps: Math.round(st.fps || 0), q: st.qid, scale: st.scale, rigs: this.ents.size, pool: this.pool.length, w: st.w, h: st.h, parts: { arm: !!PARTS.arm, fx: !!this.fx2, env: !!(this.env && this.env !== this.envKit) } }; }
+  stats() { const st = this.stage; return { calls: st.sceneCalls || 0, tris: st.sceneTris || 0, fps: Math.round(st.fps || 0), q: st.qid, scale: st.scale, rigs: this.ents.size, pool: this.pool.length, w: st.w, h: st.h, parts: { arm: !!PARTS.arm, fx: !!this.fx2, env: !!(this.env && this.env !== this.envKit), err: PARTS.err } }; }
   dispose() { for (const [f, e] of this.ents) { e.r.show && e.r.show(false); void f; } for (const e of this.pool) e.r.dispose(); for (const [, e] of this.ents) { if (e.beast) e.r.dispose(this.stage); else e.r.dispose(); } this.ents.clear(); this.pool = []; if (this.fx2 && this.fx2.dispose) this.fx2.dispose(); if (this.env && this.env.dispose) this.env.dispose(); const r = this.stage.r; r.dispose(); const ext = r.getContext().getExtension('WEBGL_lose_context'); if (ext) ext.loseContext(); this.b = null; }
 }
 void TAU;
