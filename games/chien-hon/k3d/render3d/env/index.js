@@ -8,6 +8,7 @@ import { LOOKS } from '../looks.js';
 import { Temple } from '../temple.js';
 import { TAU, rng, hash, SB, batch, sceneMat, sharedU, floorTex, cardTex, skyMat, bakeEnv, ridges, weather, waterMat, lin, occlude } from './kit.js';
 import { THEMES, MAPMETA } from './themes.js';
+const FT2 = [null, null]; // feet(a, b): mảng dùng lại, không cấp phát mỗi khung
 import { surface } from '../looks.js';
 
 export const PX = 0.01;
@@ -111,7 +112,7 @@ export function buildArena(id, look, opts = {}) {
   const A = { id, theme, flags, group, floorY: F.y || 0, bounds: { x0: -W * PX, x1: W * PX, r: S.R, shape, zr: S.lane ? S.hz - 0.4 : S.R, hx: S.hx, hz: S.hz }, lights, env, plat, U,
     name: th.name, stats: { tris: Math.round(tris), ms: 0, calls: 0 },
     axis(yaw, cx = 0, cz = 0) { plat.rotation.y = yaw; plat.position.set(cx, 0, cz); },
-    plats: !!(plats && plats.length), feet(list, b2) { if (b2 || (list && !Array.isArray(list))) list = [list, b2]; for (let i = 0; i < 4; i++) { const p = list && list[i], v = U.uBlob.value[i]; if (p) v.set(p.x, p.z, Math.max(0, 1 - (p.y || 0) * 0.55)); else v.set(0, 0, 0); } },
+    plats: !!(plats && plats.length), feet(list, b2) { if (b2 || (list && !Array.isArray(list))) { FT2[0] = list; FT2[1] = b2; list = FT2; } for (let i = 0; i < 4; i++) { const p = list && list[i], v = U.uBlob.value[i]; if (p) v.set(p.x, p.z, Math.max(0, 1 - (p.y || 0) * 0.55)); else v.set(0, 0, 0); } },
     wind(v) { A._wind = v || 0; },
     flash: 0, ev(e) { if (!e) return; if (e.k === 'bolt') A.flash = 1; else if (e.k === 'geyser') A.surge = 1; },
     update(dt, time, cam, mid) { U.uTimeE.value = time; if (cam) U.uCam.value.copy(cam.position); if (mid) U.uMid.value.set(mid.x, mid.y ?? 1.1, mid.z); const wv = (A._wind || 0) * PX * 0.35; U.uWindE.value.set(0.6 + wv, 0.25); skyM.uniforms.time.value = time;
@@ -138,7 +139,7 @@ function templeArena(stage, look, W, flags, t0, plats) {
   const plat = new T.Group(); group.add(plat); if (plats && plats.length) { const pb = new SB(); for (const [x, y, w] of plats) { pb.at(x * PX, -y * PX, -0.1 - 1); defaultPlat(pb, w * PX, -y * PX, {}, Math.random); } const m = new T.Mesh(pb.build(), sceneMat(look, U)); m.castShadow = m.receiveShadow = true; plat.add(m); }
   let tris = 0; tp.g.traverse((o) => { if (o.isMesh && o.geometry.index) tris += o.geometry.index.count / 3 * (o.isInstancedMesh ? o.count : 1); });
   const A = { id: 'temple', theme: 'temple', flags, group, floorY: 0, bounds: { x0: -W * PX, x1: W * PX, r: 11.4, shape: 'ring', zr: 11.4, hx: 11.4, hz: 11.4 }, lights, env: tp.env, plat, plats: !!(plats && plats.length), temple: tp, name: 'Đền Hoàng Hôn', stats: { tris: Math.round(tris), ms: 0, calls: 0 },
-    axis(yaw, cx = 0, cz = 0) { plat.rotation.y = yaw; plat.position.set(cx, 0, cz); }, feet(list, b2) { if (b2 || (list && !Array.isArray(list))) list = [list, b2]; const a = (list && list[0]) || { x: 99, y: 0, z: 99 }, b = (list && list[1]) || { x: 99, y: 0, z: 99 }; tp.feet(a, b); }, wind() {}, ev() {},
+    axis(yaw, cx = 0, cz = 0) { plat.rotation.y = yaw; plat.position.set(cx, 0, cz); }, feet(list, b2) { if (b2 || (list && !Array.isArray(list))) { FT2[0] = list; FT2[1] = b2; list = FT2; } const a = (list && list[0]) || { x: 99, y: 0, z: 99 }, b = (list && list[1]) || { x: 99, y: 0, z: 99 }; tp.feet(a, b); }, wind() {}, ev() {},
     update(dt, time, cam, mid) { tp.update(time, dt, cam, mid || { x: 0, z: 0 }); }, setQ(q) { tp.setQ(q); }, setLook(L2) { tp.setLook(L2); return A; },
     dispose() { group.removeFromParent(); for (const m of tp.mats) m.dispose(); tp.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const k in tp.tex) for (const t of tp.tex[k]) t.dispose(); if (tp.leafT) tp.leafT.dispose(); } };
   A.stats.ms = Math.round(performance.now() - t0); return A;

@@ -70,7 +70,7 @@ export class Parts {
   }
   step(gdt) {
     this.t += gdt; this.m.uniforms.uT.value = this.t; this.mesh.visible = this.live > this.t; if (this.hi < 0) return;
-    const n = this.hi - this.lo + 1, at = [this.A, this.B, this.C, this.D, this.E];
+    const n = this.hi - this.lo + 1, at = this.at || (this.at = [this.A, this.B, this.C, this.D, this.E]);
     for (const a of at) { a.clearUpdateRanges(); if (n >= this.max) a.addUpdateRange(0, this.max * 4); else { const s = this.lo % this.max, e = this.hi % this.max; if (s <= e) a.addUpdateRange(s * 4, n * 4); else { a.addUpdateRange(s * 4, (this.max - s) * 4); a.addUpdateRange(0, (e + 1) * 4); } } a.needsUpdate = true; }
     this.uhi = this.hi; // giữ dải chờ tới khi thực sự vẽ (nhiều bước mô phỏng / 1 lần vẽ không mất hạt)
   }
@@ -95,7 +95,7 @@ export class Sprites {
     if (this.n >= this.max) return; const o = this.n++ * 4, P = this.P.array, C = this.C.array, D = this.D.array;
     P[o] = x; P[o + 1] = y; P[o + 2] = z; P[o + 3] = s; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = a; D[o] = cell; D[o + 1] = stretch; if (stretch > 0) { D[o + 2] = dx; D[o + 3] = dz; } else D[o + 2] = rot;
   }
-  flush() { const n = this.n; this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of [this.P, this.C, this.D]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.n = 0; }
+  flush() { const n = this.n; this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of this.at || (this.at = [this.P, this.C, this.D])) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.n = 0; }
   setLook(add) { this.m.blending = blendOf(add); this.m.needsUpdate = true; }
 }
 
@@ -116,7 +116,7 @@ export class Streaks {
     if (this.n >= this.max) return; const o = this.n++ * 4, A = this.A.array, B = this.B.array, C = this.C.array, D = this.D.array;
     A[o] = ax; A[o + 1] = ay; A[o + 2] = az; A[o + 3] = w0; B[o] = bx; B[o + 1] = by; B[o + 2] = bz; B[o + 3] = w1; C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = a; D[o + 1] = tail;
   }
-  flush() { const n = this.n; this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of [this.A, this.B, this.C, this.D]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.n = 0; }
+  flush() { const n = this.n; this.g.instanceCount = n; this.mesh.visible = n > 0; if (n) for (const a of this.at || (this.at = [this.A, this.B, this.C, this.D])) { a.clearUpdateRanges(); a.addUpdateRange(0, n * 4); a.needsUpdate = true; } this.n = 0; }
   setLook(add) { this.m.blending = blendOf(add); this.m.needsUpdate = true; }
 }
 
@@ -153,7 +153,7 @@ export class Decals {
     C[o] = r; C[o + 1] = g; C[o + 2] = b; C[o + 3] = a; D[o] = Math.random(); D[o + 1] = y + (i % 7) * 0.0009; this.live = this.t + Math.max(this.live - this.t, life);
   }
   step(gdt) { this.t += gdt; this.m.uniforms.uT.value = this.t; this.mesh.visible = this.live > this.t; if (this.hi < 0) return; const n = this.hi - this.lo + 1;
-    for (const a of [this.A, this.B, this.C, this.D]) { a.clearUpdateRanges(); if (n >= this.max) a.addUpdateRange(0, this.max * 4); else { const s = this.lo % this.max, e = this.hi % this.max; if (s <= e) a.addUpdateRange(s * 4, n * 4); else { a.addUpdateRange(s * 4, (this.max - s) * 4); a.addUpdateRange(0, (e + 1) * 4); } } a.needsUpdate = true; } this.uhi = this.hi; }
+    for (const a of this.at || (this.at = [this.A, this.B, this.C, this.D])) { a.clearUpdateRanges(); if (n >= this.max) a.addUpdateRange(0, this.max * 4); else { const s = this.lo % this.max, e = this.hi % this.max; if (s <= e) a.addUpdateRange(s * 4, n * 4); else { a.addUpdateRange(s * 4, (this.max - s) * 4); a.addUpdateRange(0, (e + 1) * 4); } } a.needsUpdate = true; } this.uhi = this.hi; }
   sent() { if (this.uhi < 0) return; if (this.hi <= this.uhi) { this.lo = 1e9; this.hi = -1; } else this.lo = this.uhi + 1; this.uhi = -1; }
   clear() { for (let i = 0; i < this.max; i++) this.B.array[i * 4] = -99; this.lo = 0; this.hi = this.max - 1; this.live = 0; }
   setLook(add) { this.m.blending = blendOf(add); this.m.needsUpdate = true; }

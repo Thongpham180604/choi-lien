@@ -12,6 +12,7 @@ import { Fx } from './fx.js';
 import { Builder, MAT, rgb, xf, G } from './geo.js';
 import { PARTS, loadParts } from './parts.js';
 import { ARMOR } from '../../data.js';
+import { postStep } from '../../paint.js';
 
 export { QUALITY, LOOKS, PX, loadParts };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), TAU = Math.PI * 2;
@@ -67,6 +68,47 @@ class Beast3 {
   dispose(stage) { stage.scene.remove(this.g); this.g.traverse((m) => { if (m.isMesh) m.geometry.dispose(); }); this.mat.dispose(); }
 }
 
+// ---------- mộc nhân phòng tập (f.post): cọc gỗ + thân rơm + tay đòn, lắc khi trúng như paint.js drawPost/postStep ----------
+// (trước đây dùng thân người võ phục chàm như "bạn tập" → không giống bản 2D; cọc dựng lại hình ở đây, lưới chung cho mọi mộc nhân)
+let POSTG = null;
+function postGeo() {
+  if (POSTG) return POSTG; const mk = (fn) => { const b = new Builder(false); fn(b); return b.build(); };
+  const wood = rgb('#6a4a30'), woodD = rgb('#4a3626'), woodB = rgb('#5a4230'), straw = rgb('#b8985a'), strawD = rgb('#9a7a40'), rope = rgb('#5a3e22'), red = rgb('#8a2a24'), cream = rgb('#d8c8a0'), ind = rgb('#2e3a56'), STRAW = [0, 0.95, 0];
+  const base = mk((b) => { b.geo(G.box, xf(0, 3, 0, 0, 0, 0, 84, 6, 12), woodB, MAT.wood); b.geo(G.box, xf(0, 3.2, 0, 0, Math.PI / 2, 0, 66, 6.4, 11), woodD, MAT.wood); b.geo(G.cyl8, xf(0, 11, 0, 0, 0, 0, 9, 10, 9), woodD, MAT.wood); });
+  const body = mk((b) => { b.geo(G.cyl, xf(0, 72, 0, 0, 0, 0, 4.6, 122, 4.6), wood, MAT.wood); // cọc (gốc ở pivot y = 14 → đặt tương đối)
+    b.loft([{ y: 46, rx: 12, rz: 11, c: strawD, m: STRAW }, { y: 50, rx: 14.5, rz: 13, c: straw, m: STRAW }, { y: 70, rx: 15.5, rz: 14, c: straw, m: STRAW }, { y: 94, rx: 18.5, rz: 16, c: straw, m: STRAW }, { y: 110, rx: 19, rz: 16.5, c: straw, m: STRAW }, { y: 118, rx: 12, rz: 11, c: strawD, m: STRAW }], 16);
+    for (const [y, r] of [[107, 18.9], [86, 17.6], [64, 15.4]]) b.geo(G.tor, xf(0, y, 0, Math.PI / 2, 0, 0, r, r, 9), rope, MAT.leather);
+    b.geo(G.box, xf(17.2, 75, 0, 0, 0, -0.08, 1.4, 15, 15), red, MAT.cloth); b.geo(G.cyl8, xf(18.2, 75.5, 0, 0, 0, Math.PI / 2, 3.4, 1, 3.4), cream, MAT.cloth); b.geo(G.cyl8, xf(18.8, 75.5, 0, 0, 0, Math.PI / 2, 1.6, 1, 1.6), red, MAT.cloth);
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; b.geo(G.cone5, xf(Math.cos(a) * 11, 42, Math.sin(a) * 10, Math.PI, 0, 0, 2.2, 9, 2.2), strawD, STRAW); }
+    b.geo(G.box, xf(0, 120, 0, 0, 0, 0, 10, 5, 10), rope, MAT.wood); });
+  const head = mk((b) => { b.geo(G.sph, xf(0, 16, 0, 0, 0, 0, 12, 13.5, 12), straw, STRAW); b.geo(G.tor, xf(0, 20, 0, Math.PI / 2, 0, 0, 12.4, 12.4, 14), ind, MAT.cloth); b.geo(G.box, xf(0, 2, 0, 0, 0, 0, 10, 5, 10), rope, MAT.wood); });
+  const tail = mk((b) => { b.geo(G.box, xf(-8, 0, 0, 0, 0, 0, 16, 3.2, 1.4), ind, MAT.cloth); b.geo(G.box, xf(-6, -4, 2, 0, 0, -0.5, 12, 2.6, 1.2), ind, MAT.cloth); });
+  const arm = mk((b) => { b.geo(G.cyl8, xf(17, 0, 0, 0, 0, Math.PI / 2, 3, 34, 3), wood, MAT.wood); b.geo(G.sph, xf(29, 0, 0, 0, 0, 0, 7.5, 5.6, 5.6), straw, STRAW); for (const x of [25, 31]) b.geo(G.tor, xf(x, 0, 0, 0, Math.PI / 2, 0, 5.4, 5.4, 6), rope, MAT.leather); });
+  return (POSTG = { base, body, head, tail, arm });
+}
+class Post3 {
+  constructor(stage, f, look) {
+    this.f = f; this.v = {}; const Gm = postGeo(); this.mat = surface(look, { rim: 0.5 }); const M = (g) => { const m = new T.Mesh(g, this.mat); m.castShadow = true; m.receiveShadow = true; return m; };
+    this.g = new T.Group(); this.g.add(M(Gm.base)); const piv = this.piv = new T.Group(); piv.position.y = 14; this.g.add(piv); const body = M(Gm.body); body.position.y = 0; piv.add(body);
+    const hd = this.hd = new T.Group(); hd.position.y = 120; hd.add(M(Gm.head)); piv.add(hd); this.tails = []; for (const z of [-3, 3]) { const t = new T.Group(); t.position.set(-11, 20, z); t.add(M(Gm.tail)); hd.add(t); this.tails.push(t); }
+    this.arms = []; for (const s of [-1, 1]) { const a = new T.Group(); a.position.set(6, 100, s * 7); a.rotation.y = s * 0.32; a.add(M(Gm.arm)); piv.add(a); this.arms.push(a); }
+    stage.scene.add(this.g); this.hip = new T.Vector3(); this.head = new T.Vector3(); this.tip = new T.Vector3(); this.P = { hip: this.hip, neck: this.head, head: this.head }; this.flash = 0; this.fl = new T.Vector3(1, 0.9, 0.8);
+  }
+  hurt(k) { this.flash = Math.max(this.flash, k); }
+  update(X, Y, Z, dt, gdt, time) {
+    const f = this.f, v = this.v, s = PX * (f.sc || 1); try { postStep(f, v, gdt || 0); } catch (e) { /* */ } const pw = v.pw || 0, pa = v.pa || 0, g = this.g;
+    g.position.set(X, Y, Z); g.scale.setScalar(s); g.rotation.y = f.face >= 0 ? 0 : Math.PI;
+    this.piv.rotation.z = -pw; this.arms[0].rotation.z = pa * 0.5 + 0.08; this.arms[1].rotation.z = -pa * 0.5 + 0.04; this.hd.rotation.z = -(pw * 0.6 + pa * 0.1);
+    const sw = Math.sin(time * 2.2 + (f.home || 0)) * 0.12 + pw * 1.6 + pa * 0.3; for (let i = 0; i < 2; i++) { this.tails[i].rotation.z = -0.35 + sw * (i ? 0.8 : 1); this.tails[i].rotation.y = (i ? -0.25 : 0.25); }
+    this.hip.set(X, Y + 0.9 * (f.sc || 1), Z); this.head.set(X, Y + 1.4 * (f.sc || 1), Z); this.tip.set(X + (f.face || 1) * 0.3, Y + 1, Z);
+    this.flash = Math.max(this.flash - dt * 7, (v.poH || 0) * 0.4); const U = this.mat.u; if (U && U.uFlash) U.uFlash.value.copy(this.fl).multiplyScalar(this.flash);
+    g.visible = !this.hide && !(f.vanish || f.gone);
+  }
+  show(on) { this.g.visible = on; this.hide = !on; }
+  setLook(look) { if (this.mat) this.mat.dispose(); this.mat = surface(look, { rim: 0.5 }); this.g.traverse((m) => { if (m.isMesh) m.material = this.mat; }); }
+  dispose(stage) { stage.scene.remove(this.g); this.mat.dispose(); } // lưới dùng chung (postGeo) – không huỷ
+}
+
 // ---------- đấu trường mặc định: Đền Hoàng Hôn của bộ kit cho mọi bản đồ (env.buildArena thay được) ----------
 function kitArena(stage) { const t = new Temple(stage); return { group: t.g, floorY: 0, bounds: { x0: -11, x1: 11 }, kit: t, update(dt, time, cam, mid) { t.update(time, dt, cam, mid); }, setQ(q) { t.setQ(q); }, setLook(L) { t.setLook(L); }, feet(a, b) { t.feet(a, b); }, dispose() { stage.scene.remove(t.g); } }; }
 
@@ -110,8 +152,9 @@ export class View3D {
   // ---- rig cho một võ sĩ: lấy từ bể (cùng thân + phe) hoặc dựng mới ----
   slot() { let i = this.slots.indexOf(false); if (i < 0) { i = this.slots.length; this.slots.push(true); } else this.slots[i] = true; const fx = this.kfx; while (fx.tr.length <= i) fx.tr.push(new fx.tr[0].constructor(fx.scene)); return i; }
   ent(f) {
-    let e = this.ents.get(f); if (e) return e; const st = this.stage, side = sideOf(f), beast = !!f.beast, cap = !beast && headArmor(f), key = beast ? 'B:' + f.beast : clsOf(f) + side + (cap ? 'c' : ''); let r = null;
+    let e = this.ents.get(f); if (e) return e; const st = this.stage, side = sideOf(f), beast = !!f.beast || !!f.post, cap = !beast && headArmor(f), key = beast ? 'B:' + (f.post ? 'post' : f.beast) : clsOf(f) + side + (cap ? 'c' : ''); let r = null;
     const pi = this.pool.findIndex((p) => p.key === key && (beast || p.r.side === side)); if (pi >= 0 && !beast) { r = this.pool[pi].r; this.pool.splice(pi, 1); r.retarget(f); }
+    if (!r && f.post) r = new Post3(st, f, st.look);
     if (!r && beast) { const sp = PARTS.arm && PARTS.arm.buildBeast3D; if (sp) { try { const bo = sp({ beast: f.beast, boss: !!f.boss, col: f.col, sc: f.sc }, { look: st.look, stage: st }); if (bo && bo.group) { if (!bo.group.parent) st.scene.add(bo.group); const hip = new T.Vector3(); r = { ext: bo, f, P: { hip, neck: hip, head: hip }, tip: bo.tip || new T.Vector3(), base: hip, hurt(k, c) { if (bo.hurt) bo.hurt(k, c); }, show(on) { bo.group.visible = on; }, setLook(L) { if (bo.setLook) bo.setLook(L); },
       update(X, Y, Z, dt, gdt, now) { bo.update(f, X, Y, Z, 0, dt, gdt, now); hip.set(X, Y + 0.5 * (f.sc || 1), Z); }, dispose() { bo.dispose(); } }; } } catch (er) { console.warn('[3d] beast', er); } } if (!r) r = new Beast3(st, f, st.look); }
     if (!r) { r = new Rig(st, f, clsOf(f), side, { vis: this.o.vis, wopts: this.o.wopts, cap }); this.dress(r); }
@@ -165,14 +208,14 @@ export class View3D {
     for (const p of b.p) { _v.set((p.x || 0) * PX, -(p.y || 0) * PX, (p.z || 0) * PX); if (this.fx2 && this.fx2.proj) { try { this.fx2.proj(p, _v, gdt); } catch (er) { this.err('fx.proj', er); } } else { try { this.kfx.proj(p, _v, 0, gdt); } catch (er) { this.err('kfx.proj', er); } } }
     this.drawMarks(b, now); this.drawWalls(b);
     if (this.fx2 && this.fx2.update) { try { this.fx2.update(gdt, rdt); } catch (er) { this.err('fx.update', er); } } this.kfx.frameEnd(gdt, rdt);
-    // máy quay: khung hai đầu của nhóm đang đánh (1–1: hai người; đám đông: người ngoài cùng hai bên)
-    const L = opt.focus && opt.focus.length ? opt.focus : b.f.filter((f) => f.main && !f.dead); let x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 0, z0 = 0, z1 = 0, n = 0;
+    // máy quay: khung hai đầu (mảng L dùng lại, không cấp phát mỗi khung) của nhóm đang đánh (1–1: hai người; đám đông: người ngoài cùng hai bên)
+    let L = opt.focus; if (!L || !L.length) { L = this._fL || (this._fL = []); L.length = 0; for (const f of b.f) if (f.main && !f.dead) L.push(f); } let x0 = 1e9, x1 = -1e9, y0 = 0, y1 = 0, z0 = 0, z1 = 0, n = 0;
     for (const f of L) { const e = this.ents.get(f); if (!e) continue; const h = e.r.P.hip, x = h.x; n++; if (x < x0) { x0 = x; y0 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z0 = h.z; } if (x > x1) { x1 = x; y1 = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); z1 = h.z; } }
     if (!n) { x0 = -1; x1 = 1; } if (x1 - x0 < 0.6) { const m = (x0 + x1) / 2; x0 = m - 0.3; x1 = m + 0.3; } { const sp = x1 - x0 + 1.4; x0 -= sp * (opt.padL || 0); x1 += sp * (opt.padR || 0); } _a.set(x0, 0, z0 * 0.5); _b.set(x1, 0, z1 * 0.5); this.cam.farK = n > 2 ? 1.75 : 1;
     if (b.over && !this.koed && !b.noEnd) { this.koed = true; const lo = b.f.find((f) => f.main && f.dead && f.team !== b.winner) || b.f.find((f) => f.main && f.dead); const le = lo && this.ents.get(lo); if (le) this.cam.koShot(() => le.r.P.hip); if (pf.flash) this.chroma = 1; }
     if (!paused) this.cam.update(_a, _b, y0, y1, 0, rdt, now); MID.x = (x0 + x1) / 2; MID.z = 0;
     // đấu trường
-    const env = this.env; if (env) { if (env.feet) { const m = L.filter((f) => this.ents.get(f)).slice(0, 2), h = (f) => { const e = this.ents.get(f), p = e.r.P.hip; return { x: p.x, z: p.z, y: Math.max(0, -(f.ry != null ? f.ry : f.y) * PX) }; }; if (m.length) env.feet(h(m[0]), m[1] ? h(m[1]) : { x: 99, z: 0, y: 0 }); } try { env.update(rdt, now, st.cam, MID); if (env.wind && b.wind != null) env.wind(b.wind); } catch (er) { this.err('env.update', er); } }
+    const env = this.env; if (env) { if (env.feet) { const F = this._ft || (this._ft = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }]); let n2 = 0; for (const f of L) { const e = this.ents.get(f); if (!e) continue; const p = e.r.P.hip, o = F[n2]; o.x = p.x; o.z = p.z; o.y = Math.max(0, -(f.ry != null ? f.ry : f.y) * PX); if (++n2 === 2) break; } if (n2) { if (n2 < 2) { F[1].x = 99; F[1].y = F[1].z = 0; } env.feet(F[0], F[1]); } } try { env.update(rdt, now, st.cam, MID); if (env.wind && b.wind != null) env.wind(b.wind); } catch (er) { this.err('env.update', er); } }
     st.focusSun(MID.x, MID.z); if (this.bd) this.drawBackdrop(now);
     // hậu kỳ: loé màu khi trúng mạnh, đỏ viền khi máu thấp, nhạt màu lúc K.O. thua / hụt hơi
     this.chroma *= Math.exp(-rdt * 9); st.u.speed = this.chroma; const p1 = opt.p1, lowHp = p1 && !p1.dead && p1.hp < p1.maxHp * 0.25 && !b.over;
