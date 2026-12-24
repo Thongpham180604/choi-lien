@@ -205,7 +205,7 @@ export class View3D {
     for (const [f, e] of this.ents) if (e.seen !== tick) { this.ents.delete(f); this.byId.delete(f.id); this.free(f, e); }
     this.lod(opt.p1);
     // đạn / chiêu bay
-    for (const p of b.p) { _v.set((p.x || 0) * PX, -(p.y || 0) * PX, (p.z || 0) * PX); if (this.fx2 && this.fx2.proj) { try { this.fx2.proj(p, _v, gdt); } catch (er) { this.err('fx.proj', er); } } else { try { this.kfx.proj(p, _v, 0, gdt); } catch (er) { this.err('kfx.proj', er); } } }
+    for (const p of b.p) { _v.set((p.x || 0) * PX, -(p.y || 0) * PX, (p.z || 0) * PX); this.muzzleFix(p); if (this.fx2 && this.fx2.proj) { try { this.fx2.proj(p, _v, gdt); } catch (er) { this.err('fx.proj', er); } } else { try { this.kfx.proj(p, _v, 0, gdt); } catch (er) { this.err('kfx.proj', er); } } }
     this.drawMarks(b, now); this.drawWalls(b);
     if (this.fx2 && this.fx2.update) { try { this.fx2.update(gdt, rdt); } catch (er) { this.err('fx.update', er); } } this.kfx.frameEnd(gdt, rdt);
     // máy quay: khung hai đầu (mảng L dùng lại, không cấp phát mỗi khung) của nhóm đang đánh (1–1: hai người; đám đông: người ngoài cùng hai bên)
@@ -248,6 +248,11 @@ export class View3D {
     for (; i < W.length; i++) W[i].visible = false;
   }
   // logic (x, y, z px) → toạ độ màn hình CSS trong khung canvas; null khi ở sau máy quay
+  // đạn bắn từ tay (lõi 2D: điểm cố định trước ngực) → hình 3D bắt đầu ở đầu nòng/đầu vũ khí thật rồi nhập dần vào đường bay của lõi (va chạm không đổi)
+  muzzleFix(p) { const o = p.owner, e = o && this.ents.get(o); if (p._m3 === 0 || !e || !e.r.tip || e.r.hide || o.beast || o.post) { if (p._m3 === undefined) p._m3 = 0; return; } const t = e.r.tip;
+    if (p.anchor) { if (p.k !== 'beam' && p.k !== 'omega' && p.k !== 'gatling') { p._m3 = 0; return; } _v.lerp(t, 0.85); return; }
+    if (p._m3 === undefined) { const dx = t.x - _v.x, dy = t.y - _v.y, dz = t.z - _v.z; if (dx * dx + dy * dy + dz * dz > 2.6 || p.xk === 'sum' || p.xk === 'zone' || p.xk === 'trap') { p._m3 = 0; return; } p._m3 = 1; p._mx = dx; p._my = dy; p._mz = dz; p._sx = p.x; p._sy = p.y; }
+    const d = Math.hypot(p.x - p._sx, p.y - p._sy), u = Math.min(1, d / 260), k = 1 - u * u * (3 - 2 * u); if (k <= 0) { p._m3 = 0; return; } _v.x += p._mx * k; _v.y += p._my * k; _v.z += p._mz * k; }
   toScreen(x, y, z, out = {}) { const c = this.stage.cam; _w.set(x * PX, -y * PX, (z || 0) * PX).project(c); if (_w.z > 1) return null; out.x = (_w.x * 0.5 + 0.5) * this.stage.cw; out.y = (-_w.y * 0.5 + 0.5) * this.stage.ch; return out; }
   // khung 2D gần đúng quanh tâm trận (cho số sát thương, chữ, dấu khoá mục tiêu, chạm chọn mục tiêu của bản 2D)
   view2d(k, out = {}) { const m = MID.x / PX, a = this.toScreen(m, 0, 0, {}), c = this.toScreen(m + 100, 0, 0, {}), d = this.toScreen(m, -100, 0, {}); if (!a || !c || !d) return null; const zx = (c.x - a.x) / 100, zy = (a.y - d.y) / 100; out.z = ((zx + zy) / 2) * k; out.gy = a.y * k; out.cx = a.x * k; out.x = m; out.y = 0; return out; }

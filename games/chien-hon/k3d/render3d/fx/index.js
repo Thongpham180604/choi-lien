@@ -299,7 +299,7 @@ export class Fx3 {
     if (id === 'phase') { this.bloomP(P, 0.3, 1.4, 0.35, c, 0.6); return; }
     this.ringP(P, 0.1, 1, 0.3, c, 0.8); this.sparks(P, 10, c, 3); }
   // ---------- nòng súng ----------
-  muzzle(e) { const P = this.at(e, this.P0), f = this.fighter(e.f), D = this.dir(e.d || (f && f.face) || 1, new T.Vector3()), k = e.p;
+  muzzle(e) { const r0 = this.o.rigOf && this.o.rigOf(e.f), P = r0 && r0.tip && !r0.hide ? this.P0.copy(r0.tip) : this.at(e, this.P0), f = this.fighter(e.f), D = this.dir(e.d || (f && f.face) || 1, new T.Vector3()), k = e.p;
     if (k === 'arrow' || k === 'star' || k === 'kunai' || k === 'boomerang' || k === 'bomb') { this.smoke(P, 2, '#e8e0d8', 0.1, 0.2, 0.3, 0.3, 0.15); return; }
     const fl = k === 'flame' ? '#ff9a3a' : k === 'frost' ? '#9fe3ff' : k === 'plasma' ? '#b48aff' : k === 'rail' ? '#8adcff' : k === 'zap' ? '#bfe0ff' : '#ffc060', big = k === 'pellet' || k === 'rocket' || k === 'grenade';
     const q = this.col(fl, 3, [0, 0, 0]); this.sa.put(P.x + D.x * 0.12, P.y, P.z + D.z * 0.12, big ? 0.5 : 0.32, q[0], q[1], q[2], 1, CELL.star, R() * 3); this.flare(_v.copy(P).addScaledVector(D, 0.1), big ? 0.7 : 0.45, fl, 0.06, 3.4);
