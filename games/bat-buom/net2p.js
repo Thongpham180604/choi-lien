@@ -114,7 +114,9 @@ export function createOnline(o) {
   let sayText = '';
   let room = null, panel = null, pstate = '', hud = null, ban = null, pingT = 0, pingN = 0, progT = 0, progLast = null, myRes = null, gone = false, iv = 0, lastEndMsg = null, myPaused = false;
   const N = {
-    get M() { return M; }, clock, opp: null, oppPaused: false, stalled: false, idelay: 110,
+    get M() { return M; }, clock, opp: null, oppPaused: false, stalled: false,
+    // [w39] độ trễ vẽ bên kia: 110 ms khi nối thẳng; đi qua máy chủ (gói về theo đợt) → dài hơn theo độ trễ đo được
+    get idelay() { let v = ''; try { v = room ? room.via : ''; } catch (e) { /* */ } return v === 'relay' ? Math.min(900, 260 + clock.rtt * 0.35) : 110; },
     get supported() { return !!(Hub && Hub.net && Hub.net.supported); },
     get active() { return !!room; },
     get playing() { return !!room && M.playing; },

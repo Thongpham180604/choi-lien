@@ -51,8 +51,14 @@ export function unrle(list) { const out = []; for (const x of list || []) { if (
 // hàng phím của máy khách trên máy chủ: mỗi bước 120 Hz lấy 1 khung; dư nhiều thì gộp để đuổi kịp, thiếu thì lặp phím giữ
 export class InQ {
   constructor() { this.reset(0); }
-  reset(round) { this.round = round; this.q = []; this.head = 0; this.next = -1; this.ack = -1; this.last = [0]; this.idle = 0; }
+  reset(round) { this.round = round; this.q = []; this.head = 0; this.next = -1; this.ack = -1; this.last = [0]; this.idle = 0; if (this.cap == null) { this.cap = 24; this.gap = 0; this.tAt = 0; } }
+  // [w39] gói phím về theo đợt thưa (đường qua máy chủ: 150–500 ms/đợt) → hàng chờ được dài bằng một đợt (tối đa 1,25 s), không gộp/bỏ phím
+  // của khách và không thả phím giữa hai đợt; nối thẳng (gói đều) → như cũ (24 khung = 0,2 s)
+  get hold() { return Math.max(30, this.cap + 6); }
   push(round, s, frames) {
+    const t = globalThis.performance ? performance.now() : Date.now();
+    if (this.tAt && t - this.tAt < 1500) { const g = t - this.tAt; this.gap = g > this.gap ? g : this.gap * 0.97 + g * 0.03; this.cap = Math.max(24, Math.min(150, Math.ceil(this.gap * 0.12 * 1.3))); }
+    this.tAt = t;
     if (round !== this.round || !frames.length) return;
     let i = 0; if (this.next >= 0 && s < this.next) i = this.next - s; // trùng (gửi lại) → bỏ phần đã có
     if (i >= frames.length) return;
@@ -63,8 +69,8 @@ export class InQ {
   get size() { return this.q.length; }
   pop() {
     const Q = this.q;
-    if (!Q.length) { this.idle++; const L = this.last; return this.idle > 30 ? [0] : [L[0] & HELD_M, L[1] || 0]; }
-    while (Q.length > 24) { Q[1] = mergeIn(Q[0], Q[1]); Q.shift(); this.head++; } // trễ > 0,2 s: gộp bớt (giữ mọi lần bấm)
+    if (!Q.length) { this.idle++; const L = this.last; return this.idle > this.hold ? [0] : [L[0] & HELD_M, L[1] || 0]; }
+    while (Q.length > this.cap) { Q[1] = mergeIn(Q[0], Q[1]); Q.shift(); this.head++; } // trễ > 0,2 s: gộp bớt (giữ mọi lần bấm)
     const f = Q.shift(); this.ack = this.head++; this.idle = 0; this.last = f; return f;
   }
 }

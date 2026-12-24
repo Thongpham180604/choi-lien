@@ -52,7 +52,9 @@ export const Online = {
   stall: (g) => stall(g)
 };
 // máy khách quá lâu không nhận ảnh chụp / máy chủ quá lâu không nhận phím → báo mạng chập chờn
-function stall(g) { if (!g || g.phase === 'intro' || g.phase === 'end') return false; if (g.host) return !!(NH && NH.q.idle > 72); return !!(NG && now() - NG.lastSnap > 700); }
+// [w39] đi qua máy chủ (room.via 'relay'): gói về theo đợt → ngưỡng dài hơn, không báo "chập chờn" suốt trận
+const relay = () => { try { return !!ST.room && ST.room.via === 'relay'; } catch (e) { return false; } };
+function stall(g) { if (!g || g.phase === 'intro' || g.phase === 'end') return false; if (g.host) return !!(NH && NH.q.idle > (relay() ? 300 : Math.max(72, (NH.q.hold || 30) + 42))); return !!(NG && now() - NG.lastSnap > (relay() ? 2500 : 700)); }
 
 // ---------- vào phòng ----------
 function enter(room) {

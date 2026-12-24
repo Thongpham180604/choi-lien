@@ -9,8 +9,11 @@
   var STUN = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' }];
   var API = '/.netlify/functions/net';
   var HB_EVERY = 2000, HB_DEAD = 6500, BACK_WIN = 20000, CONNECT_WAIT = 15000;
-  var RTC_WAIT = 6000;   // nối trực tiếp chưa xong sau ngần này giây (kể từ khi chủ phòng trả lời) → chuyển sang chuyển tiếp qua máy chủ
-  var RELAY_GAP = 150;   // hỏi máy chủ mỗi ~0,1 giây khi đang chuyển tiếp
+  var RTC_WAIT = 5500;   // nối trực tiếp chưa xong sau ngần này giây (kể từ khi chủ phòng trả lời) → chuyển sang chuyển tiếp qua máy chủ
+  // [w39] chuyển tiếp qua máy chủ: mỗi lượt gọi 'x' vừa gửi vừa nhận; tối đa 3 lượt cùng lúc, cách nhau ≥ RELAY_GAP ms
+  // (≈ 8 lượt/giây/máy khi đang có tin – đủ cho game hành động, không vượt giới hạn tần suất); hộp thư trống thì máy chủ chờ thư mới tới RELAY_WAIT ms
+  var RELAY_PAR = 3, RELAY_GAP = 110, RELAY_WAIT = 1200, RELAY_DEAD = 10000, RELAY_BACK = 22000, RELAY_BATCH = 40000;
+  var OFFER_AGAIN = 6000; // [w39] chủ phòng chưa trả lời lời mời sau ngần này → gửi lại CHÍNH lời mời đó (không tạo đường nối mới)
   var CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
   // ---- [w24] gửi có đích (thuần, có kiểm thử: tests/net-route.test.js) ----
@@ -59,11 +62,14 @@
     function cleanCode(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').split('').filter(function (c) { return CODE_CH.indexOf(c) >= 0; }).join('').slice(0, 6); }
 
     // ================= Máy chủ mai mối =================
-    function call(body) {
+    function call(body, keep) {
       if (mock) return Promise.resolve().then(function () { return mockApi(body); });
-      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'omit' })
+      // [w39] lượt gọi treo (mạng di động chập chờn) không được giữ vòng hỏi máy chủ mãi: bỏ sau 12 giây
+      var ac = root.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { /* */ } }, 12000) : 0;
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', keepalive: !!keep, signal: ac ? ac.signal : undefined })
         .then(function (r) { if (r.status === 404) return { err: 'noserver' }; return r.json().catch(function () { return { err: 'server' }; }); })
-        .catch(function () { return { err: navigator.onLine === false ? 'offline' : 'net' }; });
+        .catch(function () { return { err: navigator.onLine === false ? 'offline' : 'net' }; })
+        .then(function (r) { clearTimeout(tm); return r; });
     }
     // Bản giả trong localStorage (cùng hành vi với netlify/lib/signal.mjs, chỉ để thử trên một trình duyệt)
     function mockApi(b) {
@@ -116,10 +122,11 @@
     function waitIce(pc, ms) {
       return new Promise(function (res) {
         if (pc.iceGatheringState === 'complete') return res();
-        var done = false, tm = setTimeout(fin, ms);
-        function fin() { if (done) return; done = true; clearTimeout(tm); res(); }
+        var done = false, tm = setTimeout(fin, ms), soon = 0;
+        function fin() { if (done) return; done = true; clearTimeout(tm); clearTimeout(soon); res(); }
         pc.addEventListener('icegatheringstatechange', function () { if (pc.iceGatheringState === 'complete') fin(); });
-        pc.addEventListener('icecandidate', function (e) { if (!e.candidate) fin(); });
+        // [w39] đã có địa chỉ công khai (srflx) hoặc TURN → chờ thêm chút cho đủ rồi gửi luôn (một máy chủ STUN không trả lời không làm chậm 3 giây)
+        pc.addEventListener('icecandidate', function (e) { if (!e.candidate) return fin(); if (!soon && / typ (srflx|relay)/.test(e.candidate.candidate || '')) soon = setTimeout(fin, 350); });
       });
     }
     function rtcLink() {
@@ -134,7 +141,7 @@
       pc.addEventListener('connectionstatechange', function () { if (pc.connectionState === 'failed') { L.failed = true; gone(); } });
       pc.addEventListener('iceconnectionstatechange', function () { if (pc.iceConnectionState === 'failed') { L.failed = true; gone(); } });
       pc.ondatachannel = function (e) { bindDc(e.channel); };
-      function local() { return waitIce(pc, 3000).then(function () { var d = pc.localDescription; return { type: d.type, sdp: d.sdp }; }); }
+      function local() { return waitIce(pc, 2500).then(function () { var d = pc.localDescription; return { type: d.type, sdp: d.sdp }; }); }
       L.offer = function () { bindDc(pc.createDataChannel('hub', { ordered: true })); return pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(local); };
       L.answer = function (d) { return pc.setRemoteDescription(d).then(function () { return pc.createAnswer(); }).then(function (a) { return pc.setLocalDescription(a); }).then(local); };
       L.accept = function (d) { return pc.setRemoteDescription(d); };
@@ -164,49 +171,141 @@
       return L;
     }
     // Chuyển tiếp qua máy chủ (khi mạng chặn nối trực tiếp, ví dụ 4G nhà mạng, Wi-Fi công ty): tin đi qua hộp thư của
-    // máy chủ mai mối. Chậm hơn nối trực tiếp (~0,2–0,5 giây) nhưng luôn chạy được. Gửi tuần tự từng gói (giữ thứ tự).
+    // máy chủ mai mối. [w39] Mọi đường chuyển tiếp của phiên dùng chung một vòng gọi 'x' (pump) – gói có số thứ tự q:
+    // bên nhận bỏ gói trùng, xếp lại gói đến lệch thứ tự (hai lượt gọi chạy song song), nên vẫn tin cậy + đúng thứ tự.
     function relayLink(to, lid) {
-      var L = { open: false, closed: false, relay: true, lid: lid }, q = [], busy = false, wait = 0;
-      function flush() {
-        if (busy || L.closed || !q.length || !S) return;
-        var b = [], n = 0;
-        while (q.length && (!b.length || n + q[0].length < 12000)) { n += q[0].length; b.push(q.shift()); }
-        busy = true; var s = S;
-        call({ a: 'send', code: s.code, tok: s.tok, to: to, d: { type: 'rl', lid: lid, b: b } }).then(function (r) {
-          busy = false;
-          if (L.closed || S !== s) return;
-          if (r && r.err && r.err !== 'nf' && r.err !== 'auth' && r.err !== 'gone') { q = b.concat(q); wait = Math.min(1500, (wait || 150) * 1.6); setTimeout(flush, wait); return; }
-          wait = 0; if (q.length) setTimeout(flush, 15);
-        });
-      }
+      var L = { open: false, closed: false, relay: true, lid: lid, to: to, q: [], qb: 0, retry: [], oseq: 0, rin: 0, hold: {}, holdAt: 0 };
       L.openNow = function () { if (L.open || L.closed) return; L.open = true; if (L.onopen) L.onopen(); };
-      L.recv = function (b) { if (!L.open || L.closed || !b || !b.length) return; for (var i = 0; i < b.length; i++) if (typeof b[i] === 'string' && L.onmsg) L.onmsg(b[i]); };
-      L.send = function (str) { if (!L.open || L.closed) return false; q.push(str); setTimeout(flush, 0); return true; };
-      L.close = function (silent) { if (silent) L.onclose = null; if (L.closed) return; L.closed = true; L.open = false; q = []; if (L.onclose) L.onclose(); };
-      L.kill = function () { L.onclose = null; L.closed = true; L.open = false; q = []; };
+      // gói d = {q, b:[chuỗi…]} (máy cũ không có q → giao ngay)
+      L.recv = function (d) {
+        if (L.closed || !d || !d.b || !d.b.length) return;
+        if (!L.open) L.openNow(); // gói chuyển tiếp đúng mã đường nối = bên kia đã nhận lời (lời 'relayok' có thể đến sau)
+        if (typeof d.q !== 'number') return give(d.b);
+        if (d.q <= L.rin || L.hold[d.q]) return; // trùng
+        L.hold[d.q] = d.b; if (!L.holdAt) L.holdAt = now();
+        drain();
+      };
+      function drain() {
+        while (L.hold[L.rin + 1]) { var b = L.hold[L.rin + 1]; delete L.hold[++L.rin]; give(b); if (L.closed) return; }
+        var left = false; for (var k in L.hold) { left = true; break; }
+        if (!left) { L.holdAt = 0; return; }
+        if (now() - L.holdAt > 15000) { var mn = Infinity; for (var k2 in L.hold) mn = Math.min(mn, +k2); L.rin = mn - 1; L.holdAt = now(); drain(); } // bên gửi luôn gửi lại gói hỏng → chỉ bỏ qua khi thiếu quá 15 giây (an toàn)
+      }
+      L.tickHold = function () { if (L.holdAt) drain(); };
+      function give(b) { for (var i = 0; i < b.length; i++) if (typeof b[i] === 'string' && L.onmsg && !L.closed) L.onmsg(b[i]); }
+      // lấy một gói để gửi (gói gửi hỏng trước, rồi tin mới gộp tới RELAY_BATCH byte)
+      L.take = function () {
+        if (L.retry.length) return L.retry.shift();
+        if (!L.q.length) return null;
+        var b = [], n = 0;
+        while (L.q.length && (!b.length || n + L.q[0].length < RELAY_BATCH)) { n += L.q[0].length; b.push(L.q.shift()); }
+        L.qb -= n; if (L.qb < 0 || !L.q.length) L.qb = Math.max(0, L.qb);
+        return { type: 'rl', lid: lid, q: ++L.oseq, b: b };
+      };
+      L.backlog = function () { return L.qb + L.retry.length * 1000; };
+      L.send = function (str) { if (!L.open || L.closed) return false; L.q.push(str); L.qb += str.length; pumpSoon(); return true; };
+      L.close = function (silent) { if (silent) L.onclose = null; if (L.closed) return; L.closed = true; L.open = false; L.q = []; L.retry = []; if (L.onclose) L.onclose(); };
+      L.kill = function () { L.onclose = null; L.closed = true; L.open = false; L.q = []; L.retry = []; };
       L.offer = L.answer = L.accept = function () { return Promise.resolve(null); };
       return L;
+    }
+    function flushNow(keep) {
+      if (!S || mock) return Promise.resolve();
+      var out = []; relayLinks().forEach(function (L) { var b; while (out.length < 8 && (b = L.take())) out.push({ to: L.to, d: b }); });
+      if (!out.length) return Promise.resolve();
+      var s = S, body = { a: 'x', code: s.code, tok: s.tok, out: out };
+      return call(body, keep).then(function (r) { if (!keep && r && (r.err === 'net' || r.err === 'server')) return call(body); }); // lỗi tạm: thử lại một lần
+    }
+    function relayLinks() { var a = []; if (!S) return a; for (var k in S.peers) { var p = S.peers[k]; if (p.link && p.link.relay && !p.link.closed) a.push(p.link); } return a; }
+    // ---- [w39] vòng chuyển tiếp: gửi + nhận trong một lượt gọi ----
+    var pumpT = 0;
+    function pumpSoon() { if (!pumpT) pumpT = setTimeout(function () { pumpT = 0; pump(); }, 0); }
+    function pump() {
+      var s = S; if (!s || s.ended || mock) return;
+      var links = relayLinks(); if (!links.length) return;
+      var t = now(), out = [], sent = [];
+      if (s.xIn >= RELAY_PAR) return;
+      if (t - (s.xAt || 0) < RELAY_GAP) { if (!s.xT) s.xT = setTimeout(function () { s.xT = 0; pump(); }, RELAY_GAP - (t - s.xAt) + 2); return; }
+      if (s.offUntil && t < s.offUntil) { if (!s.xT) s.xT = setTimeout(function () { s.xT = 0; pump(); }, s.offUntil - t); return; }
+      if (s.xWait && t < s.xWait) { if (!s.xT) s.xT = setTimeout(function () { s.xT = 0; pump(); }, s.xWait - t); return; }
+      for (var i = 0; i < links.length; i++) { var L = links[i]; if (!L.open) continue; var b = L.take(); if (b) { out.push({ to: L.to, d: b }); sent.push([L, b]); } }
+      if (!out.length && s.xIn) return; // đã có lượt đang chạy (lượt đó cũng nhận thư)
+      s.xIn++; s.xAt = t;
+      var acks = s.ackQ.splice(0, 120);
+      var body = { a: 'x', code: s.code, tok: s.tok, out: out };
+      if (acks.length) body.ack = acks; // thư đã nhận → máy chủ xoá (thư chỉ bị xoá khi chắc chắn đã tới)
+      if (!out.length) body.w = RELAY_WAIT;
+      call(body).then(function (r) {
+        s.xIn--;
+        if (S !== s || s.ended) return;
+        if (!r || r.err || r.werr) {
+          // gửi chưa chắc tới: trả gói về đầu hàng đợi, gửi lại đúng gói đó (bên nhận bỏ gói trùng)
+          for (var j = sent.length - 1; j >= 0; j--) if (!sent[j][0].closed) sent[j][0].retry.unshift(sent[j][1]);
+          if (!r || r.err) s.ackQ = acks.concat(s.ackQ);
+          if (r && (r.err === 'nf' || r.err === 'gone' || r.err === 'auth')) return roomGone(r.err);
+          s.xFail = (s.xFail || 0) + 1; s.xWait = now() + Math.min(2000, 150 * Math.pow(1.6, s.xFail));
+        } else { s.xFail = 0; s.xWait = 0; s.srvOk = now(); }
+        if (r && !r.err) gotSrv(r, true);
+        pump();
+      });
+      // còn tin chờ gửi → lượt thứ hai song song
+      if (s.xIn < RELAY_PAR) for (var m = 0; m < links.length; m++) if (links[m].q.length || links[m].retry.length) { pumpSoon(); break; }
+    }
+    // thư từ máy chủ (poll hoặc x): bỏ thư trùng theo mã k
+    function gotSrv(r, needAck) {
+      var s = S; if (!s) return;
+      if (r.names) for (var i = 0; i < r.names.length; i++) if (r.names[i]) s.names[i] = r.names[i];
+      if (s.isHost && r.on) {
+        // khách không còn ghế trên máy chủ → bỏ khỏi danh sách (trước khi bắt đầu) / báo rời (đang chơi, lời chào cuối không tới).
+        // [w39] máy chủ có thể trả danh sách ghế cũ vài giây (bản nhớ tạm của lượt gọi 'x') → chỉ tin khi vắng liên tục > 5 giây
+        for (var k in s.peers) {
+          var pk = s.peers[k];
+          if (r.on[k]) { pk.offSrv = 0; continue; }
+          if (!pk.offSrv) pk.offSrv = now();
+          if (now() - pk.offSrv < 5000) continue;
+          if (!s.started) { pk.link && pk.link.close(true); delete s.peers[k]; }
+          else if (pk.link && pk.link.relay) onLinkMsg(pk, { k: 'bye' });
+        }
+        s.onSrv = r.on;
+      }
+      (r.msgs || []).forEach(function (m) {
+        if (m.k && needAck) s.ackQ.push(m.k); // nhận lại thư cũ (lần trước mất câu trả lời / chưa kịp ack) → vẫn ack lại
+        if (m.k) { if (s.seen[m.k]) return; s.seen[m.k] = 1; s.seenQ.push(m.k); if (s.seenQ.length > 1500) delete s.seen[s.seenQ.shift()]; }
+        if (S === s && !s.ended) onSignal(m.f, m.d);
+      });
+      renderLobby();
     }
     function forceRelay() { try { return root.localStorage.getItem('hubnet:relay') === '1' || /[?&#]netrelay=1/.test(root.location.href) || /[?&#]netrelay=1/.test(root.parent.location.href); } catch (e) { return false; } }
     function anyRelay() { if (!S) return false; for (var k in S.peers) { var p = S.peers[k]; if (p.link && p.link.relay && !p.link.closed) return true; } return false; }
     // khách: đổi đường nối với chủ phòng sang chuyển tiếp
     function goRelay(p) {
       if (!S || S.isHost || p.relayAsk) return;
-      p.relayAsk = now();
-      var lid = p.lid || rid();
+      p.relayAsk = now(); p.useRelay = true; // [w39] lần sau nối lại đi thẳng đường máy chủ (mạng này chặn nối trực tiếp)
+      var lid = (p.link && p.link.relay && p.lid) || rid();
       if (p.link && !p.link.relay) p.link.close(true);
       var L = p.link = relayLink(0, lid); p.lid = lid; p.openBy = 0;
       bindLink(p, L);
       setStatus(t('Mạng chặn nối trực tiếp – đang nối qua máy chủ…', 'Direct link blocked – connecting through the server…'));
-      call({ a: 'send', code: S.code, tok: S.tok, to: 0, d: { type: 'relay', lid: lid, name: myName() } });
+      sig(0, { type: 'relay', lid: lid, name: myName() });
       schedulePoll(true);
+      if (S.started) renderBar();
+    }
+    // [w39] gửi thư mai mối (lời đáp, xin/nhận chuyển tiếp) – máy chủ lỗi tạm thời thì thử lại tối đa 4 lần
+    function sig(to, d, n) {
+      var s = S; if (!s) return Promise.resolve();
+      return call({ a: 'send', code: s.code, tok: s.tok, to: to, d: d }).then(function (r) {
+        if (S !== s || s.ended || !r || !r.err) return r;
+        if (r.err === 'nf' || r.err === 'gone' || r.err === 'auth' || r.err === 'bad' || (n | 0) >= 4) return r;
+        return new Promise(function (res) { setTimeout(res, 400 + 400 * (n | 0)); }).then(function () { return sig(to, d, (n | 0) + 1); });
+      });
     }
     function newLink() { return mock ? mockLink() : rtcLink(); }
 
     // ================= Phiên phòng =================
     function Session(o) {
       return { code: o.code, tok: o.tok, sid: o.seat, isHost: o.seat === 0, max: o.max || 2, min: o.min || 2, mode: o.mode || '', slug: o.slug || H.slug,
-        names: o.names || [], peers: {}, started: false, ended: false, me: 0, n: 0, seed: 0, map: {}, pollT: 0, pollGap: 700, polling: false, tick: 0, lostAt: 0 };
+        names: o.names || [], peers: {}, started: false, ended: false, me: 0, n: 0, seed: 0, map: {}, pollT: 0, pollGap: 500, polling: false, tick: 0, lostAt: 0,
+        seen: {}, seenQ: [], ackQ: [], xIn: 0, xAt: 0, xT: 0, xWait: 0, xFail: 0 };
     }
     function peerName(sid) { return (S && S.names[sid]) || (sid === 0 ? t('Chủ phòng', 'Host') : t('Khách', 'Guest') + ' ' + sid); }
     function gseat(sid) { return S && S.started ? (S.map[sid] != null ? S.map[sid] : -1) : sid; }
@@ -220,16 +319,27 @@
       if (S.isHost) { if (!S.started) return true; for (var k in S.peers) if (!S.peers[k].alive) return true; return false; }
       return !S.peers[0] || !S.peers[0].alive;
     }
+    // [w39] đang chờ nối (khách đã vào nhưng chưa thông) → hỏi dày (0,4 s); sảnh chờ trống → thưa dần tới 1,5 s (trước: 2,5 s –
+    // lời mời/đáp WebRTC phải chờ lâu, khách tưởng hỏng và mời lại liên tục → "Đang kết nối…" mãi)
+    function pending() {
+      if (!S) return false;
+      if (!S.isHost) return !S.peers[0] || !S.peers[0].alive;
+      for (var k in S.peers) if (!S.peers[k].alive) return true;
+      if (S.onSrv) for (var i = 1; i < S.onSrv.length; i++) if (S.onSrv[i] && !(S.peers[i] && S.peers[i].alive)) return true;
+      return false;
+    }
     function schedulePoll(fast) {
       if (!S || S.ended) return;
-      if (fast) S.pollGap = 700;
-      clearTimeout(S.pollT);
-      if (!needPoll()) { S.pollT = 0; return; }
-      S.pollT = setTimeout(doPoll, fast ? 60 : anyRelay() ? RELAY_GAP : S.pollGap);
+      if (fast) S.pollGap = 400;
+      clearTimeout(S.pollT); S.pollT = 0;
+      if (anyRelay()) { pump(); return; } // vòng chuyển tiếp nhận luôn thư mai mối
+      if (!needPoll()) return;
+      S.pollT = setTimeout(doPoll, fast ? 60 : pending() ? Math.min(400, S.pollGap) : S.pollGap);
     }
     function doPoll() {
       var s = S; if (!s || s.ended || s.polling) return;
-      if (doc.hidden && !mock && !anyRelay()) { s.pollT = setTimeout(doPoll, 1500); return; }
+      if (anyRelay()) return pump();
+      if (doc.hidden && !mock) { s.pollT = setTimeout(doPoll, 1500); return; }
       s.polling = true;
       call({ a: 'poll', code: s.code, tok: s.tok }).then(function (r) {
         s.polling = false;
@@ -238,30 +348,26 @@
           if (r.err === 'nf' || r.err === 'gone' || r.err === 'auth') return roomGone(r.err);
           s.pollGap = Math.min(5000, s.pollGap * 1.6); return schedulePoll();
         }
-        if (r.names) for (var i = 0; i < r.names.length; i++) if (r.names[i]) s.names[i] = r.names[i];
-        if (s.isHost && r.on) {
-          // khách đã rời phòng trên máy chủ (trước khi bắt đầu) → bỏ khỏi danh sách
-          for (var k in s.peers) if (!r.on[k] && !s.started) { s.peers[k].link && s.peers[k].link.close(true); delete s.peers[k]; }
-          s.onSrv = r.on;
-        }
-        (r.msgs || []).forEach(function (m) { onSignal(m.f, m.d); });
-        s.pollGap = (r.msgs && r.msgs.length) ? 700 : Math.min(2500, s.pollGap * 1.25);
-        renderLobby();
+        s.srvOk = now();
+        gotSrv(r);
+        if (S !== s || s.ended) return;
+        s.pollGap = (r.msgs && r.msgs.length) ? 400 : Math.min(1500, s.pollGap * 1.25);
         schedulePoll();
       });
     }
     // ---- lời mời / lời đáp WebRTC ----
     function onSignal(from, d) {
       if (!d || typeof d !== 'object') return;
-      if (d.type === 'rl') { var rp = S.isHost ? S.peers[from] : (from === 0 ? S.peers[0] : null); if (rp && rp.link && rp.link.relay && rp.link.lid === d.lid) { rp.last = now(); rp.link.recv(d.b); } return; }
+      if (d.type === 'rl') { var rp = S.isHost ? S.peers[from] : (from === 0 ? S.peers[0] : null); if (rp && rp.link && rp.link.relay && rp.link.lid === d.lid) { rp.last = now(); rp.link.recv(d); if (rp.link && rp.link.open && !rp.alive && rp.link.onopen) rp.link.onopen(); } return; }
       if (S.isHost && d.type === 'relay' && from > 0) {
         if (S.started && S.map[from] == null) return;
         var q = S.peers[from] || (S.peers[from] = { sid: from, alive: false, last: 0 });
         if (d.name) S.names[from] = String(d.name).slice(0, 16);
+        if (q.link && q.link.relay && q.lid === d.lid && !q.link.closed) { sig(from, { type: 'relayok', lid: d.lid }); return; } // hỏi lại: đường cũ vẫn dùng được
         if (q.link) q.link.close(true);
         var R = q.link = relayLink(from, d.lid); q.lid = d.lid; q.openBy = 0;
         bindLink(q, R);
-        call({ a: 'send', code: S.code, tok: S.tok, to: from, d: { type: 'relayok', lid: d.lid } });
+        sig(from, { type: 'relayok', lid: d.lid });
         R.openNow(); schedulePoll(true);
         return;
       }
@@ -270,12 +376,18 @@
         if (S.started && S.map[from] == null) return; // ghế không thuộc ván đang chơi
         var p = S.peers[from] || (S.peers[from] = { sid: from, alive: false, last: 0 });
         if (d.name) S.names[from] = String(d.name).slice(0, 16);
+        // [w39] khách gửi lại cùng lời mời (chưa nhận được lời đáp): gửi lại lời đáp cũ, giữ nguyên đường nối đang dựng
+        if (p.link && !p.link.closed && !p.link.relay && p.lid === d.lid) {
+          if (p.ans) sig(from, { type: 'answer', lid: d.lid, desc: p.ans });
+          return;
+        }
         if (p.link) p.link.close(true);
-        var L = p.link = newLink(); p.lid = d.lid; p.tries = (p.tries || 0) + 1; p.openBy = now() + CONNECT_WAIT;
+        var L = p.link = newLink(); p.lid = d.lid; p.ans = null; p.tries = (p.tries || 0) + 1; p.openBy = now() + CONNECT_WAIT;
         bindLink(p, L);
         L.answer(d.desc).then(function (ans) {
           if (p.link !== L) return;
-          return call({ a: 'send', code: S.code, tok: S.tok, to: from, d: { type: 'answer', lid: d.lid, desc: ans } });
+          p.ans = ans;
+          return sig(from, { type: 'answer', lid: d.lid, desc: ans });
         }).catch(function () { if (p.link === L) L.close(); });
       } else if (!S.isHost && d.type === 'answer' && from === 0) {
         var hp = S.peers[0];
@@ -289,7 +401,8 @@
       L.onopen = function () {
         if (p.link !== L || !S) return;
         var wasDead = p.wasAlive && !p.alive;
-        p.alive = true; p.wasAlive = true; p.last = now(); p.dropAt = 0; p.openBy = 0;
+        p.alive = true; p.wasAlive = true; p.last = now(); p.dropAt = 0; p.openBy = 0; p.via = L.relay ? 'relay' : mock ? 'local' : 'direct';
+        sendLink(p, { k: 'hb', c: Math.round(now()) }); // đo độ trễ ngay
         if (S.isHost) {
           if (S.started) {
             var g = S.map[p.sid];
@@ -298,10 +411,11 @@
           } else { lobbyChanged(); maybeAutoStart(); }
         } else {
           setStatus(t('Đã vào phòng – đang chờ chủ phòng bắt đầu…', 'Joined – waiting for the host to start…'));
+          if (L.relay) p.useRelay = true;
           if (S.started && wasDead) { evt('back', 0); H.toast(esc(S.gnames[0]) + t(' – đã kết nối lại', ' – reconnected')); }
           S.lostAt = 0;
         }
-        schedulePoll();
+        schedulePoll(); renderBar();
       };
       L.onmsg = function (s) { if (p.link !== L || !S) return; p.last = now(); var m; try { m = JSON.parse(s); } catch (e) { return; } onLinkMsg(p, m); };
       L.onclose = function () { if (p.link !== L || !S) return; lost(p, L.failed); };
@@ -310,7 +424,8 @@
     function onLinkMsg(p, m) {
       if (!m || typeof m !== 'object') return;
       var k = m.k;
-      if (k === 'hb') return;
+      if (k === 'hb') { if (m.c != null) sendLink(p, { k: 'ha', c: m.c }); return; }
+      if (k === 'ha') { var r = now() - m.c; if (r >= 0 && r < 30000) { p.rtt = p.rtt ? p.rtt * 0.7 + r * 0.3 : r; renderBar(); } return; }
       if (S.isHost) {
         if (k === 'm') {
           var g = S.map[p.sid]; if (!S.started || g == null) return;
@@ -378,40 +493,70 @@
     function offerToHost() {
       var s = S, p = s.peers[0] || (s.peers[0] = { sid: 0, alive: false, last: 0 });
       if (p.link) p.link.close(true);
-      if (!mock && forceRelay()) { p.link = null; p.relayAsk = 0; p.lid = rid(); return goRelay(p); } // thử: ép đi đường máy chủ
-      var L = p.link = newLink(); p.lid = rid(); p.answered = false; p.answeredAt = 0; p.relayAsk = 0; p.openBy = 0; p.offerAt = now();
+      // thử: ép đi đường máy chủ; [w39] đã phải chuyển tiếp một lần trong phiên này → nối lại thẳng bằng đường máy chủ
+      if (!mock && (forceRelay() || p.useRelay)) { p.link = null; p.relayAsk = 0; p.lid = rid(); return goRelay(p); }
+      var L = p.link = newLink(); p.lid = rid(); p.answered = false; p.answeredAt = 0; p.relayAsk = 0; p.openBy = 0; p.offerAt = 0; p.offerN = 0; p.offerD = null;
       bindLink(p, L);
       var lid = p.lid;
       L.offer().then(function (desc) {
         if (S !== s || p.link !== L) return;
-        return call({ a: 'send', code: s.code, tok: s.tok, to: 0, d: { type: 'offer', lid: lid, desc: desc, name: myName() } }).then(function (r) {
-          if (r && r.err === 'nf') return roomGone('nf');
-          schedulePoll(true);
-        });
+        p.offerD = { type: 'offer', lid: lid, desc: desc, name: myName() };
+        return sendOffer(p);
       }).catch(function (e) { try { console.warn('[Hub.net] offer', e); } catch (er) { /* */ } failNet(); });
+    }
+    // gửi (hoặc gửi lại) lời mời WebRTC; hạn chờ lời đáp tính từ lúc máy chủ đã nhận lời mời
+    function sendOffer(p) {
+      var s = S; if (!s || !p.offerD) return;
+      p.offerN = (p.offerN || 0) + 1; p.offerAt = now() + 60000; // đang gửi: chưa tính giờ
+      return call({ a: 'send', code: s.code, tok: s.tok, to: 0, d: p.offerD }).then(function (r) {
+        if (S !== s) return;
+        if (r && r.err === 'nf') return roomGone('nf');
+        p.offerAt = r && r.err ? now() - OFFER_AGAIN + 1500 : now();
+        schedulePoll(true);
+      });
     }
     // ---- nhịp tim + hạn chờ ----
     function tick() {
       if (!S || S.ended) return;
-      var tm = now();
+      var tm = now(); S.tick2 = (S.tick2 | 0) + 1;
       for (var k in S.peers) {
-        var p = S.peers[k];
+        var p = S.peers[k], L = p.link, rl = L && L.relay;
+        if (rl && L.tickHold) L.tickHold();
         if (p.alive) {
-          sendLink(p, { k: 'hb' });
-          if (tm - p.last > HB_DEAD && !(doc.hidden && !S.started)) lost(p);
-        } else if (!S.isHost && !mock && p.link && !p.link.relay && !p.relayAsk && (forceRelay() || (p.answeredAt && tm - p.answeredAt > RTC_WAIT))) {
+          if (!rl || !(S.tick2 % 3)) sendLink(p, { k: 'hb', c: Math.round(tm) }); // chuyển tiếp: 3 giây một nhịp (đỡ tốn lượt gọi)
+          if (rl) { if (tm - p.last > RELAY_DEAD && !(doc.hidden && !S.started)) softDrop(p); } // chuyển tiếp: không đóng đường, tin về lại là nối lại
+          else if (tm - p.last > HB_DEAD && !(doc.hidden && !S.started)) lost(p);
+        } else if (!S.isHost && !mock && L && !rl && !p.relayAsk && (forceRelay() || (p.answeredAt && tm - p.answeredAt > RTC_WAIT))) {
           goRelay(p); // đã có lời đáp mà vẫn chưa nối thẳng được → đi đường máy chủ
-        } else if (!S.isHost && p.link && p.link.relay && !p.link.open && p.relayAsk && tm - p.relayAsk > 12000) {
-          p.relayAsk = 0; p.relayFail = (p.relayFail || 0) + 1; if (p.relayFail > 3) failNet(); else goRelay(p);
-        } else if (p.link && p.openBy && tm > p.openBy && !p.wasAlive && !p.link.relay) {
-          var L = p.link; L.failed = true; L.close(); // mở không nổi sau 15 giây
-        } else if (!S.isHost && p.dropAt && !p.link && !S.reconnecting) reconnect();
-        else if (!S.isHost && p.link && !p.link.relay && p.offerAt && tm - p.offerAt > 8000 && !p.answered) { // chủ phòng chưa trả lời (có thể đang ở ứng dụng khác): mời lại, không bỏ cuộc
-          if (!p.wasAlive) setStatus(t('Đang chờ chủ phòng… (chủ phòng cần mở lại trang game)', 'Waiting for the host… (the host needs to have the game open)'));
-          offerToHost();
+        } else if (!S.isHost && rl && !L.open && p.relayAsk && tm - p.relayAsk > 12000) {
+          p.relayAsk = 0; p.relayFail = (p.relayFail || 0) + 1; if (p.relayFail > 4) failNet(); else goRelay(p);
+        } else if (L && p.openBy && tm > p.openBy && !p.wasAlive && !rl) {
+          L.failed = true; L.close(); // mở không nổi sau 15 giây
+        } else if (!S.isHost && p.dropAt && !L && !S.reconnecting) reconnect();
+        else if (!S.isHost && L && !rl && p.offerD && !p.answered && tm - p.offerAt > OFFER_AGAIN) {
+          // chủ phòng chưa trả lời (máy chủ chậm, hoặc chủ phòng đang ở ứng dụng khác): gửi lại cùng lời mời, không dựng lại đường nối
+          if (!p.wasAlive && p.offerN >= 2) setStatus(t('Đang chờ chủ phòng… (chủ phòng cần mở trang game)', 'Waiting for the host… (the host needs to have the game open)'));
+          sendOffer(p);
         }
-        if (p.dropAt && !p.alive && tm - p.dropAt > BACK_WIN) giveUp(p);
+        if (p.dropAt && !p.alive && tm - p.dropAt > (rl ? RELAY_BACK : BACK_WIN)) giveUp(p);
       }
+      if (S && !S.ended && anyRelay()) pump(); // vòng chuyển tiếp lỡ dừng (lỗi bất ngờ) → chạy lại
+      renderBar();
+    }
+    // đường chuyển tiếp im lặng quá lâu: báo mất kết nối nhưng vẫn giữ đường (máy chủ vẫn giữ thư) – tin về là 'back'
+    function softDrop(p) {
+      if (!S || S.ended || !p.alive) return;
+      p.alive = false;
+      if (!p.dropAt) {
+        p.dropAt = now();
+        if (S.started) {
+          var g = S.isHost ? S.map[p.sid] : 0;
+          if (S.isHost) toGuests({ k: 'dr', s: g }, p.sid);
+          evt('drop', g);
+          H.toast(t('Mất kết nối với ', 'Lost connection to ') + esc((S.gnames || [])[g] || '') + t(' – đang nối lại…', ' – reconnecting…'), 3200);
+        } else renderLobby();
+      }
+      renderBar();
     }
     function giveUp(p) {
       if (!S) return;
@@ -515,10 +660,17 @@
         close: function () {
           if (S !== s || s.ended) return;
           if (s.isHost) { toGuests({ k: 'cl' }); call({ a: 'leave', code: s.code, tok: s.tok }); }
-          else { sendLink(s.peers[0], { k: 'bye' }); call({ a: 'leave', code: s.code, tok: s.tok }); }
+          else { sendLink(s.peers[0], { k: 'bye' }); flushNow().then(function () { call({ a: 'leave', code: s.code, tok: s.tok }); }); } // [w39] chuyển tiếp: lời chào cuối đi trước (rời ghế trước thì máy chủ từ chối gửi)
+          if (s.isHost) flushNow();
           setTimeout(function () { end(false); }, 120);
         },
-        get connected() { if (S !== s || s.ended) return false; if (s.isHost) { for (var k in s.peers) if (!s.peers[k].alive) return false; return true; } return !!(s.peers[0] && s.peers[0].alive); }
+        get connected() { if (S !== s || s.ended) return false; if (s.isHost) { for (var k in s.peers) if (!s.peers[k].alive) return false; return true; } return !!(s.peers[0] && s.peers[0].alive); },
+        // [w39] đường đi của dữ liệu: 'direct' (WebRTC) | 'relay' (qua máy chủ – chậm hơn, game nên gửi thưa hơn) | 'local' (?netmock)
+        get via() { if (S !== s || s.ended) return ''; var v = 'direct'; for (var k in s.peers) { var p = s.peers[k]; if (p.via === 'relay' || (p.link && p.link.relay)) return 'relay'; if (p.via) v = p.via; } return v; },
+        // độ trễ khứ hồi (ms) đo bằng nhịp tim của Hub.net – lớn nhất trong các đường nối; 0 = chưa đo
+        get rtt() { if (S !== s || s.ended) return 0; var m = 0; for (var k in s.peers) m = Math.max(m, s.peers[k].rtt || 0); return Math.round(m); },
+        // số byte đang chờ gửi qua máy chủ (chuyển tiếp nghẽn → game nên bớt gửi)
+        get backlog() { if (S !== s || s.ended) return 0; var b = 0; for (var k in s.peers) { var L = s.peers[k].link; if (L && L.relay && L.backlog) b += L.backlog(); } return b; }
       };
       return r;
     }
@@ -630,6 +782,13 @@
         '<button class="hub-btn hub-ghost" data-a="cancel">' + H.icon('exit') + '<span>' + t('Đóng', 'Close') + '</span></button></div>');
       H.sound.play('error');
     }
+    function renderBar() { if (S && !S.ended && !S.started) renderLobby(); }
+    // [w39] chữ trạng thái đường nối của một ghế: Đã kết nối · trực tiếp/qua máy chủ · ping
+    function linkTxt(p) {
+      if (!p || !p.alive) return p && p.link && p.link.relay ? t('Đang nối qua máy chủ…', 'Connecting via server…') : t('Đang kết nối…', 'Connecting…');
+      var via = p.via === 'relay' ? t('qua máy chủ', 'via server') : p.via === 'local' ? t('cùng máy', 'local') : t('trực tiếp', 'direct');
+      return t('Đã kết nối', 'Connected') + ' · ' + via + (p.rtt ? ' · ' + Math.round(p.rtt) + ' ms' : '');
+    }
     function setStatus(s) { statusTxt = s; var e = ui && ui.querySelector('[data-st]'); if (e) e.innerHTML = s; }
     function seatList() {
       var hl = !S.isHost && S.peers[0] && S.peers[0].alive, on = S.isHost ? connectedSids() : (hl ? (S.lobOn || [0, S.sid]) : []), out = '';
@@ -638,7 +797,7 @@
         var me = i === S.sid;
         out += '<li class="' + (live ? 'on' : joined ? 'wait' : 'free') + (me ? ' me' : '') + '"><i class="nt-av" aria-hidden="true">' + (nm ? esc(nm.charAt(0).toUpperCase()) : '') + '</i><span>' +
           (nm && (live || joined) ? esc(nm) + (me ? ' <em>' + t('bạn', 'you') + '</em>' : '') + (i === 0 ? ' <em class="h">' + t('chủ phòng', 'host') + '</em>' : '') : t('Đang chờ…', 'Waiting…')) +
-          '</span><small>' + (live ? t('Sẵn sàng', 'Ready') : joined ? t('Đang kết nối…', 'Connecting…') : '') + '</small></li>';
+          '</span><small>' + (me ? (live ? t('Sẵn sàng', 'Ready') : '') : S.isHost ? (live || joined ? linkTxt(S.peers[i]) : '') : i === 0 ? linkTxt(S.peers[0]) : live ? t('Sẵn sàng', 'Ready') : '') + '</small></li>';
       }
       return '<ul class="nt-seats">' + out + '</ul>';
     }
@@ -721,8 +880,13 @@
       join(code);
     }
     // thử mất mạng (kiểm thử): ngắt mọi đường nối mà không báo cho bên kia
-    function drop() { if (!S) return; for (var k in S.peers) { var p = S.peers[k]; if (p.link) { p.link.kill(); p.link = null; } } }
-    root.addEventListener('pagehide', function () { if (S && !S.ended && S.started) { if (S.isHost) toGuests({ k: 'cl' }); else sendLink(S.peers[0], { k: 'bye' }); } });
+    // đường chuyển tiếp: giả mất mạng ms (mặc định 17 s) – vòng gọi máy chủ dừng, tin chờ trong hàng đợi, có mạng lại thì gửi tiếp
+    function drop(ms) { if (!S) return; for (var k in S.peers) { var p = S.peers[k]; if (p.link && p.link.relay) { S.offUntil = now() + (ms || 17000); continue; } if (p.link) { p.link.kill(); p.link = null; } } }
+    root.addEventListener('pagehide', function () {
+      if (!S || S.ended || !S.started) return;
+      if (S.isHost) toGuests({ k: 'cl' }); else sendLink(S.peers[0], { k: 'bye' });
+      flushNow(true); // chuyển tiếp: gửi ngay lời chào cuối (keepalive – trang đóng vẫn đi), bên kia không phải chờ hết hạn mới biết
+    });
     doc.addEventListener('visibilitychange', function () { if (!doc.hidden && S && !S.ended) { schedulePoll(true); tick(); } });
     return { lobby: lobby, autoJoin: autoJoin, drop: drop, get room() { return room; }, get state() { return S ? { code: S.code, started: S.started, host: S.isHost, peers: Object.keys(S.peers).map(function (k) { return { sid: +k, alive: !!S.peers[k].alive }; }) } : null; } };
   };
@@ -737,7 +901,7 @@
       '.nt-opt svg,.nt-note svg,.nt-err svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nt-opt svg .f,.nt-err svg .f{fill:currentColor;stroke:none}',
       '.nt-opt>svg{color:var(--hub-acc,#8f7dff)}.nt-join b svg{color:var(--hub-acc,#8f7dff)}',
       '.nt-name{display:flex;align-items:center;gap:.7em;margin:.2em 0 1em;font-weight:700;font-size:.95rem}',
-      '.nt-name input,.nt-jrow input{flex:1;min-width:0;font:inherit;font-size:1.05rem;padding:.7em .9em;border-radius:14px;border:1.5px solid var(--hub-line-2);background:var(--hub-card-2);color:inherit;outline:none}',
+      '.nt-name input,.nt-jrow input{flex:1;min-width:0;font:inherit;font-size:max(16px,1.05rem);padding:.7em .9em;border-radius:14px;border:1.5px solid var(--hub-line-2);background:var(--hub-card-2);color:inherit;outline:none}',
       '.nt-name input:focus,.nt-jrow input:focus{border-color:var(--hub-acc,#8f7dff);box-shadow:0 0 0 4px color-mix(in srgb,var(--hub-acc,#8f7dff) 25%,transparent)}',
       '.nt-opts{display:grid;gap:.8em;grid-template-columns:minmax(0,1fr)}',
       '.nt-opt{min-width:0;white-space:normal;display:flex;flex-direction:column;align-items:flex-start;gap:.35em;text-align:left;padding:1.05em 1.15em;border-radius:20px;border:1.5px solid var(--hub-line-2);background:var(--hub-card-2);color:inherit;font:inherit}',
@@ -746,7 +910,7 @@
       '.nt-create{background:linear-gradient(150deg,color-mix(in srgb,var(--hub-acc,#8f7dff) 34%,transparent),color-mix(in srgb,var(--hub-acc,#8f7dff) 8%,transparent));border-color:color-mix(in srgb,var(--hub-acc,#8f7dff) 55%,transparent)}',
       '.nt-opt>svg{width:30px;height:30px}.nt-opt b{font-size:1.2rem;display:flex;align-items:center;gap:.4em}.nt-opt b svg{width:24px;height:24px}.nt-opt small{opacity:.78;font-size:.9rem;line-height:1.35}',
       '.nt-jrow{display:flex;flex-wrap:wrap;gap:.6em;width:100%;margin-top:.4em}',
-      '.nt-jrow input{flex:1 1 7.5em;font-size:1.45rem;font-weight:800;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;text-align:center;padding:.45em .3em}',
+      '.nt-jrow input{flex:1 1 7.5em;font-size:max(18px,1.45rem);font-weight:800;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;text-align:center;padding:.45em .3em}',
       '.nt-jrow input::placeholder{opacity:.28;letter-spacing:.2em}',
       '.nt-jrow .hub-btn{flex:1 0 auto;min-height:52px}',
       '.nt-note{display:flex;gap:.5em;align-items:flex-start;font-size:.82rem;opacity:.7;margin:1em .2em 0;text-align:left}.nt-note svg{width:18px;height:18px;flex:0 0 auto}',

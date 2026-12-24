@@ -8,7 +8,10 @@
 //   create {slug, max, min?, mode?, name}         → {code, tok, seat:0, exp}
 //   join   {code, name, tok?}                      → {seat, tok, slug, max, min, mode, names, started, exp} | {err}
 //   send   {code, tok, to, d}                      → {ok:1}            (d: đối tượng ≤ 16 KB, gửi vào hộp thư của ghế `to`)
-//   poll   {code, tok}                             → {msgs:[{f, d}], names, on, started} | {err}
+//   poll   {code, tok}                             → {msgs:[{f, d, k}], names, on, started} | {err}   (k: mã thư – khách bỏ thư trùng)
+//   x      {code, tok, out?:[{to, d}], ack?:[k], w?} → {msgs, names, on, started, ok}  [w39] gửi + nhận trong MỘT lần gọi (chuyển tiếp
+//          trong trận: ít lượt gọi hơn một nửa, trễ thấp hơn); w = chờ thư mới tối đa w ms (≤ 1500) khi hộp thư đang trống.
+//          Thư KHÔNG bị xoá khi đọc: lượt gọi sau gửi ack (các mã k đã nhận) mới xoá → câu trả lời mất giữa đường không làm mất thư.
 //   start  {code, tok}                (chủ phòng)  → {ok:1}            (khóa phòng: chỉ người cũ vào lại bằng tok)
 //   leave  {code, tok, seat?}         (chủ phòng không có seat = đóng phòng; có seat = mời ghế đó ra) → {ok:1}
 // Lỗi: {err: 'bad' | 'nf' (không có phòng / hết hạn) | 'full' | 'started' | 'gone' (ghế đã bị mời ra) | 'auth' | 'busy' | 'rate'}
@@ -17,6 +20,8 @@ export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // không có I, L, O
 export const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
 export const ROOM_TTL = 2 * 60 * 60 * 1000; // phòng sống 2 giờ (tính từ lần vào phòng gần nhất)
 export const MAX_MSG = 16 * 1024;
+export const MAX_OUT = 48 * 1024; // [w39] một gói chuyển tiếp (nhiều tin gộp lại) trong 'x'
+export const MAX_BODY = 8 * MAX_OUT + 4096;
 const MAX_BOX = 120; // tối đa thư chờ trong một hộp thư
 const SLUG_RE = /^[a-z0-9-]{1,40}$/;
 const TOK_RE = /^[a-f0-9]{32}$/;
@@ -39,6 +44,10 @@ export function rateOk(ip, cost = 1, now = Date.now()) {
 }
 
 const rk = (code) => 'r/' + code;
+// [w39] nhớ phòng vài giây trong máy chạy hàm (chỉ cho 'x' – chuyển tiếp liên tục): bớt một lần đọc kho mỗi lượt gọi
+const RC = new Map(), RC_TTL = 4000;
+function rcGet(code, now) { const e = RC.get(code); return e && now - e.t < RC_TTL && e.room.exp >= now ? e.room : null; }
+function rcPut(code, room, now) { if (RC.size > 2000) RC.clear(); RC.set(code, { room, t: now }); }
 const box = (code, seat) => 'm/' + code + '/' + seat + '/';
 let seq = 0;
 
@@ -59,12 +68,13 @@ async function mutate(store, code, now, fn) {
     if (!cur) return { err: 'nf' };
     const out = fn(cur.room);
     if (out && out.err) return out;
-    if (await writeRoom(store, code, cur.room, cur.etag)) return out || { ok: 1 };
+    if (await writeRoom(store, code, cur.room, cur.etag)) { RC.delete(code); return out || { ok: 1 }; }
     await new Promise((r) => setTimeout(r, 20 + Math.random() * 60));
   }
   return { err: 'busy' };
 }
 async function dropRoom(store, code) {
+  RC.delete(code);
   const { blobs } = await store.list({ prefix: 'm/' + code + '/' });
   await Promise.all(blobs.map((b) => store.delete(b.key)));
   await store.delete(rk(code));
@@ -105,11 +115,33 @@ async function joinOnce(store, code, body, now) {
   return out.err ? out : res;
 }
 
+async function put(store, code, me, to, d, now) {
+  const { blobs } = await store.list({ prefix: box(code, to) });
+  if (blobs.length >= MAX_BOX) return { err: 'rate' };
+  const key = box(code, to) + now.toString(36).padStart(9, '0') + '-' + (seq = (seq + 1) % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
+  await store.setJSON(key, { f: me, d });
+  return { ok: 1 };
+}
+// lấy (đọc + xoá) tối đa 40 thư cũ nhất trong hộp thư; k = phần cuối của khoá – khách dùng để bỏ thư nhận trùng
+// (kho có thể liệt kê chậm/trùng giữa hai lượt gọi chạy song song)
+const ACK_RE = /^[0-9a-z]{9}-[0-9a-z]{4}$/;
+async function take(store, code, me, del = true) {
+  const { blobs } = await store.list({ prefix: box(code, me) });
+  const keys = blobs.map((b) => b.key).sort().slice(0, 40);
+  const got = await Promise.all(keys.map(async (k) => {
+    const v = await store.get(k, { type: 'json' }).catch(() => undefined);
+    if (v === undefined || v === null) return null; // chưa đọc được (kho nhất quán dần / lỗi): để lại cho lượt sau, không xoá mất thư
+    if (del) await store.delete(k).catch(() => {});
+    return typeof v === 'object' ? { f: v.f, d: v.d, k: k.slice(k.lastIndexOf('/') + 1) } : null;
+  }));
+  return got.filter(Boolean);
+}
+
 export async function handle(body, store, opts = {}) {
   const now = opts.now || Date.now();
   if (!body || typeof body !== 'object' || typeof body.a !== 'string') return { err: 'bad' };
   const a = body.a;
-  if (!['create', 'join', 'send', 'poll', 'start', 'leave'].includes(a)) return { err: 'bad' };
+  if (!['create', 'join', 'send', 'poll', 'start', 'leave', 'x'].includes(a)) return { err: 'bad' };
   if (!rateOk(opts.ip, a === 'create' ? 10 : 1, now)) return { err: 'rate' };
   const code = typeof body.code === 'string' ? body.code.toUpperCase() : '';
   if (a !== 'create' && !CODE_RE.test(code)) return { err: 'bad' };
@@ -150,9 +182,9 @@ export async function handle(body, store, opts = {}) {
     return { err: 'busy' };
   }
 
-  const cur = await readRoom(store, code, now);
-  if (!cur) return { err: 'nf' };
-  const room = cur.room, me = seatOf(room, body.tok);
+  let room = a === 'x' ? rcGet(code, now) : null;
+  if (!room) { const cur = await readRoom(store, code, now); if (!cur) { RC.delete(code); return { err: 'nf' }; } room = cur.room; rcPut(code, room, now); }
+  const me = seatOf(room, body.tok);
   if (me < 0) return { err: body.tok && room.gone && room.gone.includes(body.tok) ? 'gone' : 'auth' };
 
   if (a === 'send') {
@@ -163,18 +195,24 @@ export async function handle(body, store, opts = {}) {
     if (!body.d || typeof body.d !== 'object') return { err: 'bad' };
     const s = JSON.stringify(body.d);
     if (s.length > MAX_MSG) return { err: 'bad' };
-    const { blobs } = await store.list({ prefix: box(code, to) });
-    if (blobs.length >= MAX_BOX) return { err: 'rate' };
-    const key = box(code, to) + now.toString(36).padStart(9, '0') + '-' + (seq = (seq + 1) % 1296).toString(36).padStart(2, '0') + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
-    await store.setJSON(key, { f: me, d: body.d });
-    return { ok: 1 };
+    return put(store, code, me, to, body.d, now);
   }
-  if (a === 'poll') {
-    const { blobs } = await store.list({ prefix: box(code, me) });
-    const keys = blobs.map((b) => b.key).sort().slice(0, 40);
-    const got = await Promise.all(keys.map((k) => store.get(k, { type: 'json' }).catch(() => null)));
-    await Promise.all(keys.map((k) => store.delete(k).catch(() => {})));
-    return { msgs: got.filter(Boolean), ...pub(room) };
+  if (a === 'poll') return { msgs: await take(store, code, me), ...pub(room) };
+  if (a === 'x') {
+    const out = Array.isArray(body.out) ? body.out.slice(0, 8) : [];
+    for (const o of out) {
+      const to = o && o.to | 0;
+      if (!o || to < 0 || to >= room.max || to === me || !room.seats[to] || (me !== 0 && to !== 0) || !o.d || typeof o.d !== 'object') return { err: 'bad' };
+      if (JSON.stringify(o.d).length > MAX_OUT) return { err: 'bad' };
+    }
+    const ack = (Array.isArray(body.ack) ? body.ack.slice(0, 120) : []).filter((k) => typeof k === 'string' && ACK_RE.test(k));
+    // xoá thư đã nhận + gửi, song song; rồi đọc hộp thư của mình (thư mình vừa gửi nằm ở hộp thư người khác)
+    const [res] = await Promise.all([Promise.all(out.map((o) => put(store, code, me, o.to | 0, o.d, now))), Promise.all(ack.map((k) => store.delete(box(code, me) + k).catch(() => {})))]);
+    let msgs = await take(store, code, me, false);
+    const w = Math.min(1500, Math.max(0, body.w | 0)), end = Date.now() + w, step = opts.waitStep || 120;
+    while (!msgs.length && w && Date.now() + step < end) { await new Promise((r) => setTimeout(r, step)); msgs = await take(store, code, me, false); }
+    const bad = res.find((r) => r.err);
+    return { msgs, ...pub(room), ok: res.length - (bad ? 1 : 0), ...(bad ? { werr: bad.err } : {}) };
   }
   if (a === 'start') {
     if (me !== 0) return { err: 'auth' };

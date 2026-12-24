@@ -1119,7 +1119,11 @@
     if (now - lastTouch < 300 && e.cancelable && !(e.target.closest && e.target.closest('input,select,textarea'))) e.preventDefault();
     lastTouch = now;
   }, { passive: false });
-  doc.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  // [w39] iPad: chụm 2 ngón / chạm đúp trong khung game phóng to cả trang ngoài (giữa trận màn hình to ra) → chặn cử chỉ phóng to
+  // ngay trong khung game (pha bắt sớm). Không chặn touchstart (mất click của lần chạm ngón thứ hai).
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { doc.addEventListener(ev, function (e) { if (e.cancelable !== false) e.preventDefault(); }, { passive: false, capture: true }); });
+  doc.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  doc.addEventListener('dblclick', function (e) { if (!(e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) e.preventDefault(); }, { passive: false, capture: true });
   if (ctlK() !== 1) try { doc.documentElement.style.setProperty('--ctl-k', String(ctlK())); } catch (e) { /* */ }
   // iPhone/iPad (Safari): chạm/bấm nút liên tục trong khung game làm ngón tay xê dịch vài điểm → trình duyệt coi là kéo, và vì trang game
   // không cuộn được nên cú kéo "tràn" ra trang ngoài → cả trang trôi lên/xuống. Chặn kéo ở chỗ không có gì để cuộn (vẫn cho cuộn

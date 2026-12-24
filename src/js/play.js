@@ -74,7 +74,22 @@
     syncMute(m[slug]);
     G.send('settings');
   }
+  // [w39] iPad: chụm/chạm đúp lúc đang chơi phóng to cả trang (game to ra, lệch khỏi màn hình). Khi có khung game: khoá phóng to
+  // (viewport + chặn cử chỉ), lỡ bị phóng to (cử chỉ bắt đầu ở viền/thanh điều khiển) thì tự trả về 100 %. Rời game → mở lại phóng to.
+  var vpm = document.querySelector('meta[name=viewport]'), vpBase = vpm ? vpm.getAttribute('content') : '', vpOn = false;
+  function gameOpen() { var f = G.frame && G.frame(); return !!(f && f.isConnected); }
+  function vpLock(on) { if (!vpm || on === vpOn) return; vpOn = on; vpm.setAttribute('content', on ? vpBase + ', minimum-scale=1, maximum-scale=1, user-scalable=no' : vpBase); }
+  function vpSync() { vpLock(gameOpen()); }
+  ['gesturestart', 'gesturechange'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (gameOpen() && e.cancelable !== false) e.preventDefault(); }, { passive: false }); });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1 && e.cancelable && gameOpen()) e.preventDefault(); }, { passive: false });
+  window.addEventListener('hashchange', function () { setTimeout(vpSync, 0); setTimeout(vpSync, 600); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', function () {
+    if (!gameOpen() || !(visualViewport.scale > 1.01) || !vpm) return;
+    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+    vpOn = false; vpm.setAttribute('content', vpBase + ', maximum-scale=1.0001'); setTimeout(function () { vpLock(true); }, 60);
+  });
   function newFrame(g, q) {
+    setTimeout(vpSync, 0);
     var f = document.createElement('iframe');
     f.title = G.gName(g);
     f.setAttribute('allow', 'fullscreen; gamepad; autoplay');
@@ -130,6 +145,7 @@
       G.pushGuard(); hideLoader(); G.pinTop(1500); G.focusFrame(); safeArea(); lazyInfo(g, 900);
     };
     stage.insertBefore(frameEl, stage.firstChild);
+    stage.style.touchAction = 'pan-x pan-y'; // viền/thanh của khung game: cuộn được, không chạm đúp/chụm phóng to
     bindBar(main.querySelector('.ctrlbar'), slug, stage);
     bindBar(stage.querySelector('.prem-bar'), slug, stage);
     main.querySelector('.gp-down').onclick = function () { var inf = $('#info'); G.unpin(); ensureInfo(g); if (inf) inf.scrollIntoView({ behavior: G.smooth(), block: 'start' }); };

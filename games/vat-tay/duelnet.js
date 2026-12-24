@@ -11,6 +11,10 @@
 //   tag(), view(v, tag), fx(loại, tên, đối số, tag), toNet(c), fromNet(c) }.
 // Phần thuần (chuẩn hoá, so khác, áp dụng, nội suy, mã hoá điều khiển) không đụng DOM → kiểm thử được trong node.
 export const SNAP_EVERY = 2, KEY_EVERY = 120, MAXFX = 48; // 120 nhịp/giây → 60 ảnh chụp/giây, ảnh đầy đủ mỗi 2 giây
+// [w39] đi qua máy chủ (room.via === 'relay', mạng chặn nối thẳng): 20 ảnh/giây, nghẽn thì thưa hơn; khách gửi điều khiển ≤ 20 gói/giây;
+// đồng hồ vẽ cho phép trễ tới ~1,2 s (gói tới theo đợt), ngưỡng "mạng chậm" dài hơn
+export const RELAY = { snapEvery: 6, slowEvery: 12, backlog: 24000, inGap: 50, maxD: 1200, quiet: 3500, slow: 3500 };
+export const relayOf = (room) => { try { return !!room && room.via === 'relay'; } catch (e) { return false; } };
 const ANG = new Set(['a', 'an', 'ang', 'angle', 'rot', 'th', 'theta', 'heading', 'yaw', 'aim', 'spin', 'dir', 'r0']);
 const isObj = (v) => v !== null && typeof v === 'object';
 export function qn(v) { return Math.abs(v) < 10 ? Math.round(v * 1000) / 1000 : Math.round(v * 100) / 100; }
@@ -105,18 +109,20 @@ export function keyFor(c, slot, map) {
   return p2 && !(c in map) ? null : c;
 }
 // đồng hồ vẽ của khách: off = (giờ nhận − giờ chủ phòng) nhỏ nhất gần đây, D = độ trễ vẽ theo độ giật
-export function clock() {
+export function clock(big) {
   // D = khoảng giữa 2 ảnh + mức trễ thêm lớn thứ 2/24 gần nhất (≈ phân vị 92 của độ giật) – ít khi phải đứng chờ ảnh mới
+  // big() = true khi đi qua máy chủ: trần độ trễ vẽ RELAY.maxD thay cho 250 ms, chỉ đồng bộ lại khi lệch > 3 s
   const E = new Float32Array(48); let n = 0;
+  const cap = () => (big && big() ? RELAY.maxD : 250), jump = () => (big && big() ? 3000 : 400);
   const k = { off: null, jit: 8, D: 60, base: 50, extra: 0,
     // khung hình phải chờ ảnh mới → tăng độ trễ vẽ thêm một chút; lâu không phải chờ → giảm dần (mạng/máy chủ phòng ổn định lại)
-    starve() { k.extra = Math.min(160, k.extra + 4); k.D = Math.min(250, k.base + k.extra); },
-    relax(dt) { if (k.extra > 0) { k.extra = Math.max(0, k.extra - dt * 0.01); k.D = Math.min(250, k.base + k.extra); } },
+    starve() { k.extra = Math.min(cap() * 0.64, k.extra + 4); k.D = Math.min(cap(), k.base + k.extra); },
+    relax(dt) { if (k.extra > 0) { k.extra = Math.max(0, k.extra - dt * 0.01); k.D = Math.min(cap(), k.base + k.extra); } },
     feed(recv, tm) { const s = recv - tm; if (k.off === null) { k.off = s; return; } let e = s - k.off;
-      if (e < 0) { for (let i = 0; i < E.length; i++) E[i] = Math.max(0, E[i] + e); k.off = s; e = 0; } else if (e > 400) { k.off = s; E.fill(0); e = 0; } else k.off += e * 0.01;
+      if (e < 0) { for (let i = 0; i < E.length; i++) E[i] = Math.max(0, E[i] + e); k.off = s; e = 0; } else if (e > jump()) { k.off = s; E.fill(0); e = 0; } else k.off += e * 0.01;
       E[n++ % E.length] = e; k.jit = k.jit * 0.9 + e * 0.1;
       const a = Array.from(E.subarray(0, Math.min(n, E.length))).sort((x, y) => y - x), p = a[Math.min(a.length - 1, Math.floor(a.length * 0.06))] || 0;
-      k.base = Math.max(30, 1000 / 60 + p + 10); k.D = Math.min(250, k.base + k.extra); },
+      k.base = Math.max(30, 1000 / 60 + p + 10); k.D = Math.min(cap(), k.base + k.extra); },
     at(now) { return k.off === null ? 0 : now - k.off - k.D; } };
   return k;
 }
@@ -148,6 +154,7 @@ export function netDuel(cfg) {
     rctl, tick, hud, finish, again() { return again(); }
   };
   const opp = () => (on && on.room.names && on.room.names[on.host ? 1 : 0]) || T('Đối thủ', 'Opponent');
+  const RL = () => !!on && relayOf(on.room);
   const send = (m) => { if (!on) return; const r = on.room; if (!LAG) { try { r.send(m); } catch (e) { warn(e); } return; }
     const due = Math.max(on.lagT || 0, now() + LAG / 2 + Math.random() * LAG * 0.15); on.lagT = due; setTimeout(() => { if (on && on.room === r) try { r.send(m); } catch (e) { warn(e); } }, due - now()); };
   let warned = 0; const warn = (e) => { if (warned++ < 3) console.warn('duelnet', e && e.message); };
@@ -179,7 +186,7 @@ export function netDuel(cfg) {
   function start(room) {
     if (!room || (on && on.room === room)) return; if (on) leave(true);
     const prev = E.mode === 'duo' || E.mode === 'net' ? Hub.get('mode', 'cpu') : E.mode;
-    on = { room, host: !!room.isHost, slot: room.isHost ? 0 : 1, go: false, prev, m: 0, simT: 0, tick: 0, sn: 0, base: null, buf: [], ck: clock(), pn: 0, pi: -1, pw: '',
+    on = { room, host: !!room.isHost, slot: room.isHost ? 0 : 1, go: false, prev, m: 0, simT: 0, tick: 0, sn: 0, base: null, buf: [], ck: clock(RL), pn: 0, pi: -1, pw: '',
       rin: { c: { x: 0, y: 0, hold: false }, t: 0 }, taps: [], keys: [], rkeys: [], seq: 0, lastIn: null, lastSend: 0, ended: false, left: false, drop: false, pzMe: 0, pzPeer: 0,
       want: 0, peerWant: 0, tally: [0, 0], st: { n: 0, b: 0, max: 0, k: 0 }, vf: 0, vs: 0, rtt: 0, lastMsg: now(), pingT: 0, meta: null, kfAsk: 0, fxq: [], shown: false, h: {} };
     E.setMode('duo'); segMark();
@@ -225,11 +232,11 @@ export function netDuel(cfg) {
   function keyframe() { if (on && on.host) snap(true); }
   // chủ phòng: điều khiển của khách cho nhịp này (chạm: mỗi nhịp một lần; quá 0,4 s không có tin → đứng yên)
   function rctl() {
-    const r = on.rin, stale = now() - r.t > 400, c = stale ? { x: 0, y: 0, hold: false } : Object.assign({}, r.c, r.c.pos ? { pos: Object.assign({}, r.c.pos) } : null);
+    const r = on.rin, stale = now() - r.t > (RL() ? 1500 : 400), c = stale ? { x: 0, y: 0, hold: false } : Object.assign({}, r.c, r.c.pos ? { pos: Object.assign({}, r.c.pos) } : null);
     c.a = false; if (on.taps.length) { const p = on.taps.shift(); c.a = true; c.tap = p ? { x: p[0], y: p[1] } : null; }
     return c;
   }
-  const quiet = () => !!on && on.host && E.state === 'play' && !on.ended && now() - on.lastMsg > 1200;
+  const quiet = () => !!on && on.host && E.state === 'play' && !on.ended && now() - on.lastMsg > (RL() ? RELAY.quiet : 1200);
   // gọi đầu mỗi nhịp 1/120 s của khung (sau phần giảm hiệu ứng). true = bỏ qua mô phỏng nhịp này
   function tick(dt) {
     if (!on) return false;
@@ -239,7 +246,8 @@ export function netDuel(cfg) {
       on.simT += dt * 1000; on.tick++;
       if (on.rkeys.length && E.state === 'play' && on0.key) { const ks = on.rkeys.splice(0); cap++; try { for (const c of ks) { const c2 = keyFor(c, on.slot ^ 1, KM); if (c2) on0.key(c2, E.g, E.api); } } finally { cap--; } }
       else if (E.state !== 'play') on.rkeys.length = 0;
-      if (on.tick % SNAP_EVERY === 0) snap(false);
+      const se = !RL() ? SNAP_EVERY : (on.room.backlog || 0) > RELAY.backlog ? RELAY.slowEvery : RELAY.snapEvery;
+      if (on.tick % se === 0) snap(false);
       return false;
     }
     gtick(dt, t); return true;
@@ -251,7 +259,7 @@ export function netDuel(cfg) {
       let c = window.__netbot ? bot(dt) : xf(E.ctl(0)); if (opt.toNet) c = opt.toNet(c) || c;
       const m = encIn(c); if (c.a) on.taps.push(c.tap ? [r1(c.tap.x), r1(c.tap.y)] : 0);
       if (!sameIn(m, on.lastIn) || on.taps.length || on.keys.length || t - on.lastSend > 90) {
-        if (t - on.lastSend > 14 || on.taps.length || on.keys.length) { const o = { t: 'i', q: ++on.seq, c: m }; if (on.taps.length) o.tp = on.taps.splice(0); if (on.keys.length) o.k = on.keys.splice(0); send(o); on.lastIn = m; on.lastSend = t; } }
+        if (t - on.lastSend > (RL() ? RELAY.inGap : 14) || ((on.taps.length || on.keys.length) && t - on.lastSend > (RL() ? 25 : 0))) { const o = { t: 'i', q: ++on.seq, c: m }; if (on.taps.length) o.tp = on.taps.splice(0); if (on.keys.length) o.k = on.keys.splice(0); send(o); on.lastIn = m; on.lastSend = t; } }
     } else { E.ctl(0); on.keys.length = 0; on.taps.length = 0; }
     // trạng thái khung (đếm ngược / ghi điểm…) theo đồng hồ vẽ
     const rt = on.ck.at(t), s = pickSnap(rt);
@@ -272,7 +280,7 @@ export function netDuel(cfg) {
     const L = b[b.length - 1];
     if (rt >= L.tm) { // ảnh mới chưa tới: đoán tiếp theo đà tối đa 20 ms rồi đứng chờ
       const P = b[b.length - 2], dt = P ? L.tm - P.tm : 0;
-      return P && dt > 0 && dt < 70 && rt - L.tm < 20 ? { e: L.e, a: (rt - P.tm) / dt, s0: P, s1: L } : { e: L.e, a: 1, s0: L, s1: L }; }
+      return P && dt > 0 && dt < (RL() ? 260 : 70) && rt - L.tm < (RL() ? 60 : 20) ? { e: L.e, a: (rt - P.tm) / dt, s0: P, s1: L } : { e: L.e, a: 1, s0: L, s1: L }; }
     if (i === 0) return { e: b[0].e, a: 1, s0: b[0], s1: b[0] };
     const s0 = b[i - 1], s1 = b[i], a = Math.max(0, Math.min(1, (rt - s0.tm) / Math.max(1, s1.tm - s0.tm)));
     return { e: a < 0.5 ? s0.e : s1.e, a, s0, s1 };
@@ -331,7 +339,7 @@ export function netDuel(cfg) {
       case 'st': if (!on.host) {
         const fresh = m.m !== on.m; on.waitSt = false; on.slot = m.s === 0 ? 0 : 1; on.htag = m.tg; E.size(m.w, m.h);
         if (Array.isArray(m.tl)) on.tally = [m.tl[0] | 0, m.tl[1] | 0];
-        if (fresh) { on.m = m.m; on.buf = []; on.base = null; on.sn = 0; on.meta = null; on.fxq = []; on.ended = !!m.e; on.want = on.peerWant = 0; on.ck = clock(); E.P.clear(); if (!on.shown) { on.shown = true; try { Hub.started(); } catch (e) { /* */ } } }
+        if (fresh) { on.m = m.m; on.buf = []; on.base = null; on.sn = 0; on.meta = null; on.fxq = []; on.ended = !!m.e; on.want = on.peerWant = 0; on.ck = clock(RL); E.P.clear(); if (!on.shown) { on.shown = true; try { Hub.started(); } catch (e) { /* */ } } }
         break; }
       case 's': if (!on.host) onSnap(m); break;
     }
@@ -372,7 +380,7 @@ export function netDuel(cfg) {
       ctx.save();
       // chấm kết nối + độ trễ
       const bad = on.drop || on.left, rtt = Math.round(on.rtt), col = bad ? '#e8536f' : !rtt ? '#9aa0b5' : rtt < 110 ? '#3fb47a' : rtt < 220 ? '#f2a93b' : '#e8536f';
-      const label = on.left ? T('Đối thủ đã rời', 'Opponent left') : on.drop ? T('Đang nối lại…', 'Reconnecting…') : rtt ? rtt + ' ms' : '…';
+      const label = on.left ? T('Đối thủ đã rời', 'Opponent left') : on.drop ? T('Đang nối lại…', 'Reconnecting…') : (rtt ? rtt + ' ms' : T('Đã kết nối', 'Connected')) + (RL() ? ' · ' + T('qua máy chủ', 'via server') : '');
       ctx.font = '800 11px ' + FONT; const lw = ctx.measureText('🌐 ' + label).width + 26, px = cfg.split === 'tb' ? 6 : W / 2 - lw / 2, py = 6; // sân trên/dưới: góc trái (giữa mép trên thường có nhân vật)
       ctx.fillStyle = 'rgba(30,24,60,.55)'; ctx.beginPath(); ctx.roundRect(px, py, lw, 18, 9); ctx.fill();
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px + 11, py + 9, 4, 0, 7); ctx.fill();
@@ -388,7 +396,7 @@ export function netDuel(cfg) {
       else if (on.drop) card(ctx, W, H, T('Mất kết nối – đang nối lại…', 'Connection lost – reconnecting…'), T('Trận đấu tạm dừng', 'The match is paused'), '#f2a93b');
       else if (!on.host && (on.waitSt || !on.buf.length)) card(ctx, W, H, T('Đang chờ chủ phòng…', 'Waiting for the host…'), T('Đấu với ', 'Playing ') + opp(), '#7b68c8');
       else if (on.pzPeer) card(ctx, W, H, opp() + T(' đang tạm dừng', ' paused the game'), T('Trận đấu tiếp tục khi đối thủ quay lại', 'The match resumes when they are back'), '#f2a93b');
-      else if (quiet() || (!on.host && !on.ended && on.buf.length && t - on.lastMsg > 1500)) card(ctx, W, H, T('Mạng chậm…', 'Slow connection…'), T('Đang chờ dữ liệu từ đối thủ', 'Waiting for data from your opponent'), '#f2a93b');
+      else if (quiet() || (!on.host && !on.ended && on.buf.length && t - on.lastMsg > (RL() ? RELAY.slow : 1500))) card(ctx, W, H, T('Mạng chậm…', 'Slow connection…'), T('Đang chờ dữ liệu từ đối thủ', 'Waiting for data from your opponent'), '#f2a93b');
       else if (on.ended && on.want && !Hub.over) card(ctx, W, H, T('Chờ ', 'Waiting for ') + opp() + T(' đồng ý đấu lại…', ' to accept the rematch…'), T('Trận mới sẽ đổi bên', 'Sides swap in the new match'), '#7b68c8');
       ctx.restore();
     } catch (e) { try { ctx.restore(); } catch (x) { /* */ } }

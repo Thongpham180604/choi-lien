@@ -188,6 +188,7 @@ export class ClientSync {
   constructor(game, me, fx, onCustom) {
     this.g = game; this.me = me; this.meP = game.players[me]; this.fx = fx; this.onCustom = onCustom || (() => {});
     this.seq = 0; this.pend = []; this.out = []; this.buf = game.players.map(() => []); this.off = null; this.lastT = 0; this.ack = 0;
+    this.interp = INTERP; this.late = []; // [w39] độ trễ vẽ người khác tự chỉnh theo độ giật (đi qua máy chủ: ảnh về theo đợt)
     this.projM = new Map(); this.entM = new Map(); this.dropM = new Map(); this.tntM = new Map(); this.cloudM = new Map();
     this.pred = new Map(); this.vo = [0, 0, 0]; this.snaps = 0; this.err = 0; this.corr = 0; this.inv = null; this.din = {};
     // máy khách không tự gây sát thương / hạ gục (chủ phòng quyết định)
@@ -210,7 +211,7 @@ export class ClientSync {
     if (p.alive) this.predict(p, d, false);
     let msg = null;
     // [glue] v = giờ chủ phòng (ms) của hình người khác đang vẽ trên máy mình → chủ phòng bù trễ đúng từng người
-    if (this.out.length >= SEND_EVERY) { msg = { t: 'i', s: seq - this.out.length + 1, a: this.out }; if (this.off != null) msg.v = Math.round((now + this.off - INTERP) * 1000); this.out = []; }
+    if (this.out.length >= SEND_EVERY) { msg = { t: 'i', s: seq - this.out.length + 1, a: this.out }; if (this.off != null) msg.v = Math.round((now + this.off - this.interp) * 1000); this.out = []; }
     return msg;
   }
   // phần chuyển động của playerStep (không gây sát thương, không đánh) – replay = chạy lại khi khớp ảnh chụp
@@ -230,22 +231,26 @@ export class ClientSync {
       if (it.kind === 'bow') { if ((c.attack || c.use) && g.hasAmmo(p)) p.draw = Math.min(1, p.draw + dt); else p.draw = 0; } else p.draw = 0;
       // vung tay ngay khi bấm (cảm giác nhạy); trúng hay không do chủ phòng quyết định
       if (d.clicks && p.cd <= 0) { p.swingT = 0.25; p.swingN++; p.cd = 0.0625; /* [glue] = COMBAT.GAP (1/16 s) */ if (this.fx.sound) this.fx.sound('swing', p.x, p.y, p.z, p); }
-      // đặt khối ngay (dự đoán) – giống useHold của sim
-      if ((it.kind === 'block') && (c.use || d.uses || p.useBuf > 0) && !p.blocking) {
-        if (d.uses) { p.useBuf = PLACE.BUF; p.aimDir = d.aim || null; }
-        const want = p.useBuf > 0 ? p.placeAge >= PLACE.GAP : (c.use && p.placeCd <= 0.004);
-        if (want) { const slot = g.held(p); if (slot && slot.n > 0 && g.placeFromLook(p, slot, it, p.useBuf > 0 ? p.aimDir : null)) { p.placeCd = p.useBuf > 0 ? PLACE.FIRST : PLACE.REPEAT; p.placeAge = 0; p.useBuf = 0; p.aimDir = null; } else if (p.useBuf <= 0) p.placeCd = 0.05; }
-      }
     }
     if (p.dashT > 0 && p.dashDir) { p.dashT -= dt; p.vx = p.dashDir[0] * 21; p.vz = p.dashDir[1] * 21; if (p.vy < 0) p.vy = 0; if (p.dashT <= 0) { p.vx *= 0.35; p.vz *= 0.35; p.dashT = 0; } }
     g.physics(p, dt);
+    // đặt khối ngay (dự đoán) – giống useHold của sim; [w39] SAU khi di chuyển, đúng thứ tự playerStep của chủ phòng (vật lý rồi mới
+    // đặt khối) → lùi bắc cầu không lệch một nhịp (đỡ bị kéo giật vị trí khi khớp lại)
+    if (!replay && (it.kind === 'block') && (c.use || d.uses || p.useBuf > 0) && !p.blocking) {
+      if (d.uses) { p.useBuf = PLACE.BUF; p.aimDir = d.aim || null; }
+      const want = p.useBuf > 0 ? p.placeAge >= PLACE.GAP : (c.use && p.placeCd <= 0.004);
+      if (want) { const slot = g.held(p); if (slot && slot.n > 0 && g.placeFromLook(p, slot, it, p.useBuf > 0 ? p.aimDir : null)) { p.placeCd = p.useBuf > 0 ? PLACE.FIRST : PLACE.REPEAT; p.placeAge = 0; p.useBuf = 0; p.aimDir = null; } else if (p.useBuf <= 0) p.placeCd = 0.05; }
+    }
     if (replay) { p.yaw = yaw; p.pitch = pitch; }
   }
   // ---- ảnh chụp từ chủ phòng ----
   apply(m, now) {
     const g = this.g, P = g.players; this.now = now; this.snaps++;
     // đồng hồ: ước lượng giờ chủ phòng = now + off (ưu tiên gói tới sớm, trôi chậm khi trễ)
-    const T = m.T / 100, o = T - now; if (this.off == null || o > this.off) this.off = o; else this.off += (o - this.off) * 0.04;
+    const T = m.T / 100, o = T - now;
+    if (this.off != null) { this.late.push(Math.max(0, this.off - o)); if (this.late.length > 60) this.late.shift();
+      if (this.late.length >= 8) { const a = this.late.slice().sort((x, y) => x - y), p = a[Math.floor((a.length - 1) * 0.9)]; const want = Math.min(1, Math.max(INTERP, p + 0.035)); this.interp = want > this.interp ? want : this.interp + (want - this.interp) * 0.05; } }
+    if (this.off == null || o > this.off) this.off = o; else this.off += (o - this.off) * 0.04;
     g.time = T; g.phase = m.ph; g.sudden = !!m.sd; this.lastT = T;
     if (m.ov && !g.over) { g.over = true; } g.winner = m.w;
     if (m.RU && g.rs) g.rs.pub = m.RU; // [map] trạng thái luật chơi (điểm Chiếm đảo giữa…)
@@ -323,7 +328,7 @@ export class ClientSync {
   // ---- mỗi khung hình: nội suy người khác, ngoại suy đạn, hạ dần sai lệch ----
   frame(now, dt) {
     const g = this.g, P = g.players; this.now = now;
-    const rt = now + (this.off || 0) - INTERP;
+    const rt = now + (this.off || 0) - this.interp;
     for (let i = 0; i < P.length; i++) {
       if (i === this.me) continue; const p = P[i], b = this.buf[i]; if (!b.length) continue;
       let a = b[0], c = b[0];
@@ -347,7 +352,7 @@ export class ClientSync {
     for (const c of g.clouds) c.t -= dt;
     for (const gn of g.gens) if (gn.kind !== 'team' && gn.t > 0) gn.t = Math.max(0, gn.t - dt * (g.genRate || 1));
     // khối dự đoán không được xác nhận → trả lại
-    if (this.pred.size) { const w = g.world; for (const [i, o] of this.pred) if (now - o.t > 1.2) { this.pred.delete(i); const x = i % w.sx, z = ((i / w.sx) | 0) % w.sz, y = (i / (w.sx * w.sz)) | 0; w.set(x, y, z, o.v, o.pl); } }
+    if (this.pred.size) { const w = g.world; for (const [i, o] of this.pred) if (now - o.t > 1.2 + 2 * this.interp) { this.pred.delete(i); const x = i % w.sx, z = ((i / w.sx) | 0) % w.sz, y = (i / (w.sx * w.sz)) | 0; w.set(x, y, z, o.v, o.pl); } }
   }
   applyWorld(cells) { const w = this.g.world; for (let k = 0; k < cells.length; k += 3) { const i = cells[k], x = i % w.sx, z = ((i / w.sx) | 0) % w.sz, y = (i / (w.sx * w.sz)) | 0; this.pred.delete(i); w.set(x, y, z, cells[k + 1], cells[k + 2]); } }
 }

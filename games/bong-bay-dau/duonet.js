@@ -9,7 +9,7 @@ export const TICK = 1 / 60;
 export const SNAP_MS = 33;           // chủ phòng: ~30 ảnh chụp/giây
 export const SEND_EVERY = 2;         // khách: 1 gói điều khiển mỗi 2 nhịp (30 gói/giây)
 export const QMAX = 8;
-export const PRED_MAX = 45;          // khách chạy lại tối đa 45 nhịp (0,75 s) – cũ hơn là gói đã mất (rớt mạng) → không đoán xa               // hàng chờ điều khiển ở chủ phòng: dài hơn thì bỏ bớt nhịp cũ (giữ lại phím vừa bấm)
+export const PRED_MAX = 90;          // khách chạy lại tối đa 90 nhịp (1,5 s – [w39] đủ cho đường qua máy chủ) – cũ hơn là gói đã mất (rớt mạng) → không đoán xa               // hàng chờ điều khiển ở chủ phòng: dài hơn thì bỏ bớt nhịp cũ (giữ lại phím vừa bấm)
 export const KEEP = ['a', 'lv'];     // khoá trỏ tới dữ liệu tĩnh (đấu trường/màn) – máy khách tự dựng bằng newRound
 export const LOCAL = ['view', 'ox']; // trạng thái riêng của phần vẽ (camera…) – không gửi, giữ nguyên ở mỗi máy
 export const SKIP = ['mem'];         // bộ nhớ AI – mỗi máy tự giữ
@@ -116,18 +116,25 @@ export function decHeld(e, o = {}) { o.x = cl1(e[0]); o.y = cl1(e[1]); o.a = !!(
 
 // hàng chờ điều khiển của khách ở chủ phòng: nhận gói [[q,…],…] (bỏ nhịp cũ/trùng), mỗi bước lấy một nhịp
 export function inQueue() {
-  const Q = { list: [], last: 0, ack: 0, cur: { x: 0, y: 0, a: false, b: false, ap: false, bp: false, ar: false, br: false, tx: null, ty: null } };
-  Q.push = (entries) => { for (const e of entries || []) if (Array.isArray(e) && e[0] > Q.last) { Q.list.push(e); Q.last = e[0]; } };
+  // [w39] bộ đệm chống giật tự chỉnh: gói điều khiển về theo đợt thưa (đi qua máy chủ: 150–500 ms một đợt) → cho hàng chờ dài
+  // bằng khoảng giữa hai đợt (tối đa 40 nhịp), không bỏ nhịp của khách; mạng nối thẳng (gói đều) → giữ QMAX như cũ
+  const Q = { list: [], last: 0, ack: 0, max: QMAX, tAt: 0, gap: 0, cur: { x: 0, y: 0, a: false, b: false, ap: false, bp: false, ar: false, br: false, tx: null, ty: null } };
+  Q.push = (entries) => {
+    const t = globalThis.performance ? performance.now() : Date.now();
+    if (Q.tAt && t - Q.tAt < 1000) { const g = t - Q.tAt; Q.gap = g > Q.gap ? g : Q.gap * 0.97 + g * 0.03; Q.max = Math.max(QMAX, Math.min(40, Math.ceil(Q.gap / 16.7 * 1.3))); }
+    Q.tAt = t;
+    for (const e of entries || []) if (Array.isArray(e) && e[0] > Q.last) { Q.list.push(e); Q.last = e[0]; }
+  };
   Q.take = () => {
     // quá dài (mạng dồn gói) → gộp bớt nhịp cũ nhưng giữ các lần bấm/nhả
     let carry = 0;
-    while (Q.list.length > QMAX) { const e = Q.list.shift(); carry |= (e[3] | 0) & 60; Q.ack = e[0]; }
+    while (Q.list.length > Q.max) { const e = Q.list.shift(); carry |= (e[3] | 0) & 60; Q.ack = e[0]; }
     const e = Q.list.shift();
     if (e) { decIn(e, Q.cur); if (carry) { Q.cur.ap = Q.cur.ap || !!(carry & 4); Q.cur.bp = Q.cur.bp || !!(carry & 8); Q.cur.ar = Q.cur.ar || !!(carry & 16); Q.cur.br = Q.cur.br || !!(carry & 32); } Q.ack = e[0]; }
     else { Q.cur.ap = Q.cur.bp = Q.cur.ar = Q.cur.br = false; }
     return Q.cur;
   };
-  Q.reset = () => { Q.list.length = 0; Q.last = 0; Q.ack = 0; Object.assign(Q.cur, { x: 0, y: 0, a: false, b: false, ap: false, bp: false, ar: false, br: false, tx: null, ty: null }); };
+  Q.reset = () => { Q.list.length = 0; Q.last = 0; Q.ack = 0; Q.max = QMAX; Q.tAt = 0; Q.gap = 0; Object.assign(Q.cur, { x: 0, y: 0, a: false, b: false, ap: false, bp: false, ar: false, br: false, tx: null, ty: null }); };
   return Q;
 }
 

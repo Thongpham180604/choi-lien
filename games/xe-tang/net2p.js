@@ -21,8 +21,8 @@ export const q3 = (v) => Math.round(v * 1000) / 1000;
 // sample(at): trả { a, b, k, ex } – nội suy giữa hai bản a, b tại giờ (at - lệch - trễ); quá bản mới nhất thì a = b = mới nhất, ex = số giây vượt.
 export class Stream {
   constructor(hz = 20) { this.setHz(hz); this.reset(); }
-  setHz(hz) { this.iv = 1000 / Math.max(1, hz); this.delay = this.iv * 1.35 + 18; }
-  reset() { this.buf = []; this.offs = []; this.off = null; this.last = null; this.n = 0; }
+  setHz(hz) { this.iv = 1000 / Math.max(1, hz); this.base = this.delay = this.iv * 1.35 + 18; }
+  reset() { this.buf = []; this.offs = []; this.off = null; this.last = null; this.n = 0; this.late = []; if (this.base) this.delay = this.base; }
   add(t, s, at = now()) {
     if (typeof t !== 'number' || !isFinite(t)) return false;
     const L = this.buf[this.buf.length - 1];
@@ -31,6 +31,9 @@ export class Stream {
     while (this.offs.length > 2 && this.offs[0][0] < at - 3000) this.offs.shift();
     let m = Infinity; for (const x of this.offs) if (x[1] < m) m = x[1];
     this.off = this.off == null ? m : m < this.off ? m : this.off + (m - this.off) * 0.08;
+    // [w39] trễ vẽ tự chỉnh theo độ giật thật (đi qua máy chủ: gói về theo đợt cách nhau vài trăm ms) – không giật/đứng hình
+    this.late.push(o - this.off); if (this.late.length > 40) this.late.shift();
+    if (this.late.length >= 5) { const a = this.late.slice().sort((x, y) => x - y), p = a[Math.floor((a.length - 1) * 0.9)]; this.delay = Math.min(1500, Math.max(this.base, p + this.iv * 0.4 + 10)); }
     this.buf.push({ t, s }); if (this.buf.length > 40) this.buf.shift();
     this.last = s; this.n++; return true;
   }

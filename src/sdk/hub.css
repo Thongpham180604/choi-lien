@@ -460,7 +460,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 .hub-help .hub-scroll { align-items: stretch; }
 /* điện thoại: ô nhập < 16px làm iOS phóng to cả trang */
-@media (pointer: coarse) { .hub-name input { font-size: max(16px, 1em); } }
+.hub-name input { font-size: max(16px, 1rem); } /* [w39] < 16px: iPhone/iPad tự phóng to khi chạm vào ô */
 
 /* ---------- [w24] đổi phím: mục trong thẻ tạm dừng + bảng "Phím điều khiển" ---------- */
 .hub-kopen em { font-style: normal; font-size: .74rem; font-weight: 800; padding: 2px 8px; border-radius: 99px; color: var(--hub-acc); background: color-mix(in srgb, var(--hub-acc) 14%, transparent); }

@@ -2,7 +2,7 @@
 // Lưu phòng trong Netlify Blobs (kho "hubnet", đọc/ghi nhất quán mạnh). Không có tài khoản, không dịch vụ ngoài.
 // Logic nằm ở netlify/lib/signal.mjs (dùng chung với máy chủ thử scripts/netdev.mjs).
 import { getStore } from '@netlify/blobs';
-import { handle, MAX_MSG } from '../lib/signal.mjs';
+import { handle, MAX_BODY } from '../lib/signal.mjs';
 
 const HEAD = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: HEAD });
@@ -19,7 +19,7 @@ function iceServers() {
 export default async (req, context) => {
   if (req.method !== 'POST') return json({ err: 'bad' }, 405);
   const text = await req.text();
-  if (text.length > MAX_MSG + 2048) return json({ err: 'bad' }, 413);
+  if (text.length > MAX_BODY) return json({ err: 'bad' }, 413);
   let body;
   try { body = JSON.parse(text); } catch { return json({ err: 'bad' }, 400); }
   try {

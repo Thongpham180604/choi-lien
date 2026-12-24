@@ -88,7 +88,9 @@ export class Online {
     const g = this.g; if (!g || g !== this.app.game) return;
     if (this.host) {
       this.hs.step(); g.step(dt); if (g.rs) ruleStep(g, dt);
-      if (++this.tickN % SNAP_EVERY === 0) this.send(this.hs.snapshot());
+      // [w39] có máy đi qua máy chủ (mạng chặn nối thẳng): 10 ảnh/giây, hàng đợi gửi nghẽn thì 5 ảnh/giây (máy khách tự tăng độ trễ vẽ)
+      let se = SNAP_EVERY; try { if (this.room.via === 'relay') se = (this.room.backlog || 0) > 60000 ? SNAP_EVERY * 4 : SNAP_EVERY * 2; } catch (e) { /* */ }
+      if (++this.tickN % se === 0) this.send(this.hs.snapshot());
     } else if (this.cs) {
       const m = this.cs.tickInput(performance.now() / 1000); if (m) this.send(m);
     }
