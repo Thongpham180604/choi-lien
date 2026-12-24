@@ -1058,3 +1058,7 @@ html.short .l8-mode b { font-size: var(--f14); letter-spacing: -.01em; }
 .sb .tmh .bd, .sb .tmh .al { display: inline-flex; align-items: center; gap: .35em; } .sb .i8 { flex: none; }
 /* [w38] HUD: nền gợi ý / lời nhắc đặc hơn (không còn kính mờ) */
 .prompt, .tip { background: rgba(14,20,36,.92); }
+.wel .welb button { min-height: max(48px, var(--h48)) !important; }
+/* [w38] chạm ≥ 44 px trong cửa hàng điện thoại */
+.view.rail .ss { width: 44px; height: 44px; } .sarr { min-width: 44px; min-height: 44px; }
+.l8-mh { white-space: nowrap; } html.short .l8-fw span { display: none; } .l8-fw span { display: inline; }

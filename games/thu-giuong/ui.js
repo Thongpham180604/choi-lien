@@ -107,7 +107,7 @@ export class UI {
             ${tile('daily', 'calendar', T('Thử thách', 'Daily'), dDone ? '✓ ' + T('Đã xong', 'Done') : T('Hôm nay ×2 XP', 'Today ×2 XP'), 'c-daily')}
           </div>
           <div class="l8-msn l8-card${ready ? ' ready' : ''}">
-            <h4><span class="l8-mh">${ic('list')}${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}</span><span class="l8-fw${fw ? ' got' : ''}" title="${T('Thắng trận đầu tiên trong ngày: +50 XP', 'First win of the day: +50 XP')}">${ic(fw ? 'check' : 'sun')}${fw ? T('Thắng đầu ✓', 'First win ✓') : T('Thắng đầu +50', 'First win +50')}</span></h4>
+            <h4><span class="l8-mh">${ic('list')}${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}</span><span class="l8-fw${fw ? ' got' : ''}" title="${T('Thắng trận đầu tiên trong ngày: +50 XP', 'First win of the day: +50 XP')}">${ic(fw ? 'check' : 'sun')}<span>${T('Thắng đầu', 'First win')}</span>${fw ? '' : ' +50'}</span></h4>
             ${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="l8-mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="l8-mi">${ic(MISSION_IC[m.k] || 'star')}</span><span class="l8-mt"><b>${esc(missionText(m, T))}</b><i class="l8-bar"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? `<span class="l8-mdone">${ic('check')}</span>` : ok ? `<button class="l8-claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="l8-mp"><b>${s.p}/${m.n}</b><small>+${m.xp} XP</small></span>`}</div>`; }).join('')}
           </div>
         </section>
@@ -131,7 +131,7 @@ export class UI {
     const r = b && b.getBoundingClientRect(); const fl = document.createElement('div'); fl.className = 'xpfly'; fl.textContent = '+' + xp + ' XP';
     if (r) { const [x, y] = window.TGOrient ? window.TGOrient.toLocal(r.left + r.width / 2, r.top) : [r.left, r.top]; fl.style.left = x + 'px'; fl.style.top = y + 'px'; }
     this.root.appendChild(fl); setTimeout(() => fl.remove(), 1200);
-    if (ups) { Audio.play('levelup'); const got = []; for (let lv = lv0 + 1; lv <= p.level; lv++) for (const [, o] of unlockedAt(lv)) got.push(L(o)); Hub.toast('⬆ ' + T('Lên cấp', 'Level up') + ' ' + p.level + (got.length ? ' · 🎁 ' + got.join(', ') : '')); }
+    if (ups) { Audio.play('levelup'); const got = []; for (let lv = lv0 + 1; lv <= p.level; lv++) for (const [, o] of unlockedAt(lv)) got.push(L(o)); Hub.toast(T('Lên cấp', 'Level up') + ' ' + p.level + (got.length ? ' · ' + T('Mở khoá', 'Unlocked') + ': ' + got.join(', ') : '')); }
     setTimeout(() => { if (this.layer.classList.contains('main')) this.main(); }, 380);
   }
   // [w31] nhân vật xoay tròn: vẽ trước các góc (mỗi khung hình một góc, không khựng), sau đó chỉ chép ảnh; kéo để xoay tay
@@ -285,7 +285,7 @@ export class UI {
       <div class="ph"><h2>${d.won ? ic('trophy') + ' ' + T('CHIẾN THẮNG!', 'VICTORY!') : T('Thua rồi', 'Defeat')}</h2></div>
       <p class="note">${tw ? T('Đội ', 'Team ') + `<b style="color:${tw.col}">${esc(L(tw))}</b>` + T(' giành chiến thắng', ' wins') : T('Hoà', 'Draw')} · ${T('Hạng', 'Place')} ${d.rank}/${d.nT} · +${d.xp + S.bonus} XP${d.ups ? ' · ' + T('Cấp', 'Lv') + ' ' + this.app.prof.level : ''}</p>
       <div class="ores31">${mvp ? `<span class="omvp">${ic('star')} MVP: <b style="color:${TEAMS[mvp.team] ? TEAMS[mvp.team].col : '#fff'}">${esc(mvp.name)}</b></span>` : ''}<span class="orank" style="--rc:${r1.r.col}">${rankBadge(r1.r.col, r1.t, r1.roman)} ${esc(L(r1.r))} ${r1.roman} <em class="${S.drp >= 0 ? 'pos' : 'neg'}">${S.drp >= 0 ? '+' : ''}${S.drp} RP</em></span>${S.bonus ? `<span>${ic('sun')} ${T('Thắng đầu ngày', 'First win')} +${S.bonus} XP</span>` : ''}${S.ms.map((m) => `<span>${ic('check')} ${esc(missionText(m, T))}</span>`).join('')}${S.opened.map(([, o2]) => `<span class="unl">${ic('gift')} ${esc(L(o2))}</span>`).join('')}</div>
-      <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">⚔</th><th title="${T('Hạ gục cuối', 'Final kills')}">☠</th><th title="${T('Giường phá', 'Beds')}">${ic('bed')}</th><th title="${T('Chết', 'Deaths')}">${ic('cross')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="otab"><table><thead><tr><th>${T('Người chơi', 'Player')}</th><th title="${T('Hạ gục', 'Kills')}">${ic('swords')}</th><th title="${T('Hạ gục cuối', 'Final kills')}">${ic('skull')}</th><th title="${T('Giường phá', 'Beds')}">${ic('bed')}</th><th title="${T('Chết', 'Deaths')}">${ic('cross')}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="obtns">${host ? `<button class="go" data-a="again">${ic('play')} ${T('Ván mới', 'New round')}</button>` : `<div class="owait">${ic('hourglass')} ${T('Chờ chủ phòng mở ván mới…', 'Waiting for the host to start a new round…')}</div>`}<button class="sb2" data-a="leave">${ic('door')} ${T('Rời phòng', 'Leave room')}</button></div>`);
     this.bind(this.layer, { again: () => net.toLobby(), leave: () => this.app.leaveOnline() });
   }
