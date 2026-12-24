@@ -11,6 +11,7 @@ import { gearInit, lootHTML, gearBadge, gearName } from './gearui.js'; // Bảo 
 import { expInit, expSub } from './exp.js'; // Viễn Chinh (roguelike) – exp.js // màn chế độ (chiến dịch, thử thách, tháp trùm, xếp hạng) – modeui.js
 import { progUI, progReady, trackText, TITLE_DB } from './progression.js';
 import { svgIcon, deEmoji, iconOfSkill, drawIcon } from './icons.js';
+import { P3 } from './k3d/ui/p3.js'; // (đợt 35) hình 3D ở menu: xem trước nhân vật, ảnh nhỏ vũ khí, chân dung – nạp lười, lỗi → 2D
 const skI = (s, cls) => svgIcon(iconOfSkill(s), cls);
 
 const Hub = window.Hub;
@@ -29,11 +30,16 @@ const THK = (window.devicePixelRatio || 1) > 2.2 ? 3 : 2;
 // (đợt 29) không vẽ dồn trong một khung hình: xếp hàng, mỗi khung chỉ vẽ trong ~6 ms (ảnh đã có trong bộ nhớ thì gắn ngay) → cuộn nhanh không khựng
 const thQ = []; let thRAF = 0;
 function thPump() { thRAF = 0; const t0 = performance.now();
-  while (thQ.length && performance.now() - t0 < 6) { const im = thQ.shift(); if (!im.isConnected || !im.dataset.th) continue; im.src = thumbOf(im.dataset.th); im.removeAttribute('data-th'); im.classList.add('in'); }
+  while (thQ.length && performance.now() - t0 < 6) { const im = thQ.shift(); if (!im.isConnected || !im.dataset.th) continue; im.src = (im.dataset.tw && th3.get(im.dataset.tw)) || thumbOf(im.dataset.th); im.removeAttribute('data-th'); im.classList.add('in'); }
   if (thQ.length) thRAF = requestAnimationFrame(thPump); }
 function thWant(im) { const k = im.dataset.th; if (!k) return; const u = thumbs.get(k); if (u) { im.src = u; im.removeAttribute('data-th'); return; } thQ.push(im); if (!thRAF) thRAF = requestAnimationFrame(thPump); }
-const thIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { thIO.unobserve(e.target); thWant(e.target); } }, { rootMargin: '400px' }) : null;
-function hydrateThumbs(el) { for (const im of el.querySelectorAll('img[data-th]')) { if (thIO) thIO.observe(im); else { im.src = thumbOf(im.dataset.th); im.removeAttribute('data-th'); } } }
+const thIO = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { thIO.unobserve(e.target); thWant(e.target); th3Want(e.target); } }, { rootMargin: '400px' }) : null;
+function hydrateThumbs(el) { for (const im of el.querySelectorAll('img[data-th], img[data-tw]')) { if (!im.dataset.th && (th3.has(im.dataset.tw) || !P3.ok())) continue; if (thIO) thIO.observe(im); else if (im.dataset.th) { im.src = thumbOf(im.dataset.th); im.removeAttribute('data-th'); } } }
+// (đợt 35) ảnh nhỏ 3D của vũ khí: cùng mô hình với trận, vẽ lúc rảnh trong khung 3D dùng chung, lưu IndexedDB (lần sau mở là có ngay). Chưa có → ảnh 2D.
+const th3 = new Map(), th3P = new Set(), NO3 = new Set(['none', 'gaunt', 'claw', 'katar', 'tonfa']); // găng/vuốt/tay không: ảnh 2D vẽ cả bàn tay rõ hơn
+function th3Want(im) { const id = im.dataset.tw; if (!id || th3.has(id) || th3P.has(id) || !P3.ok() || !WEAPON[id] || NO3.has((WEAPON[id].draw || {}).t) || (S.opt && S.opt.icon3 === 0)) return; th3P.add(id);
+  P3.m.icon('w', id).then((u) => { th3P.delete(id); if (!u) return; th3.set(id, u); for (const x of document.querySelectorAll('img[data-tw="' + id + '"]')) { x.removeAttribute('data-th'); x.src = u; x.classList.add('in', 'th3'); } }); }
+P3.when(() => { if (thIO) for (const im of document.querySelectorAll('#ui img[data-tw]')) { if (th3.has(im.dataset.tw)) continue; thIO.unobserve(im); thIO.observe(im); } });
 new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('img[data-th]')) hydrateThumbs(n.parentNode || n); else if (n.querySelector && n.querySelector('img[data-th]')) hydrateThumbs(n); } }).observe(document.documentElement, { childList: true, subtree: true });
 const thumbOf = (k) => (k.startsWith('s:') ? skillThumb(k.slice(2)) : weaponThumb(k));
 // màu chiêu dịu lại theo tông điện ảnh (pha 35% xám ấm, bớt rực neon)
@@ -150,7 +156,7 @@ export function weaponThumb(id) {
   const url = c.toDataURL(); thumbs.set(id, url); return url;
 }
 function icon(kind, it) {
-  if (kind === 'w') return thumbs.has(it.id) ? '<img class="th" alt="" src="' + thumbs.get(it.id) + '">' : '<img class="th" alt="" data-th="' + it.id + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">';
+  if (kind === 'w') { const u = th3.get(it.id) || thumbs.get(it.id); return u ? '<img class="th" alt="" data-tw="' + it.id + '" src="' + u + '">' : '<img class="th" alt="" data-tw="' + it.id + '" data-th="' + it.id + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">'; }
   if (kind === 's') return thumbs.has('s:' + it.id) ? '<img class="th" alt="" src="' + thumbs.get('s:' + it.id) + '">' : '<img class="th" alt="" data-th="s:' + it.id + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">';
   return '<span class="ic" style="--c:' + it.look.c + '">' + svgIcon(GI[it.slot] || 'shield') + '</span>';
 }
@@ -228,6 +234,7 @@ export const UI = {
 
 // ---------- trang chủ ----------
 function home() {
+  P3.idle(2500); // (đợt 35) nạp sẵn mã 3D của menu lúc rảnh → Trang bị / ảnh nhỏ / chân dung 3D có ngay
   const st = Object.values(S.camp.stars).reduce((a, b) => a + b, 0), adv = S.adv, tk = TIERS[tierOf()];
   const md = (a, g, t, sub, x) => `<button class="mode${x ? ' ' + x : ''}" data-a="${a}"><i class="mi" aria-hidden="true">${gl(g)}</i><span class="mt"><b>${t}</b><small>${sub}</small></span></button>`;
   const sb = (a, g, t, on, badge) => `<button class="btn hs ${on ? 'primary' : ''}" data-a="${a}">${gl(g)}<span>${t}</span>${badge ? ' <span class="badge">' + badge + '</span>' : ''}</button>`;
@@ -595,8 +602,18 @@ function stopPreview() { for (const p of PV) if (p.ro) p.ro.disconnect(); PV.cle
 function mvOf(f, id, chained) { const base = MOVES[id] || MOVES.jab, wt = f.w.wt || 0, fol = chained && wt < 0.25 ? 1 - (0.25 - wt) * 0.4 : 1, k = fol / (f.w.spd || 1), a1 = base.a[1] * k;
   const m = { id, ...base, a0: base.a[0] * k, a1, dur: a1 + (base.dur * k - a1) * (1 + Math.max(0, wt - 0.3) * 0.35) }; m.can = m.a1 + (m.dur - m.a1) * Math.min(0.95, 0.5 + wt * 0.45); return m; }
 const pvSpec = (L) => ({ w: L.w, gear: L.gear || [], col: L.col, look: { ...(L.look || {}), outfit: L.col, pants: '#2a2638' }, s: (L.s || []).slice() });
-// o: { skill: id (chỉ diễn chiêu), weaponOnly, onLbl(text), still }
+// (đợt 35) xem trước 3D: cùng thân/giáp/vũ khí/hiệu ứng chiêu với trận (k3d/render3d/preview3d.js). Chưa nạp xong → hình 2D trước, nạp xong thay tại chỗ
+// (cùng khung vẽ, cùng đối tượng P mà ui.js giữ trong PV / loPV). Máy chọn 2D / không có WebGL2 / lỗi 3D → hình 2D như cũ.
 function preview(c, spec, o) {
+  if (!c) return null; o = o || {}; const o3 = RM && !o.still ? { ...o, still: true } : o;
+  const mk3 = (m) => { try { m.config({ look: (S.opt && S.opt.look3) || 'vohiep', wopts: (API && API.wopts3) || null }); /* API.wopts3 (main.js): độ hiếm/hệ/rèn vũ khí như trong trận */ if (c._p3) c._p3.dispose(); const Q = c._p3 = m.preview(c, spec, o3); return Q; } catch (e) { console.warn('[p3] preview', e); return null; } };
+  if (P3.ok()) { const Q = mk3(P3.m); if (Q && !Q.fail && o3.still) return Q; if (Q && !Q.fail) { const P = { c, f: Q.f, ro: Q.ro, q: Q, step(dt) { if (P.q.fail) { P.q.dispose(); P.q = null; Object.assign(P, preview2d(c, spec, o, true)); return; } P.q.step(dt); } }; PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } return P; } }
+  const P = preview2d(c, spec, o);
+  if (P && P3.can() && !o.still && !RM) { P3.load(); P3.when((m) => { if (!c.isConnected || !PV.has(P)) return; const Q = mk3(m); if (!Q) return; const s2 = P.step; P.q = Q; P.f = Q.f; P.step = (dt) => { if (Q.fail) { P.step = s2; return; } Q.step(dt); }; }); }
+  return P;
+}
+// o: { skill: id (chỉ diễn chiêu), weaponOnly, onLbl(text), still }
+function preview2d(c, spec, o, raw) {
   if (!c) return null; o = o || {}; const x = c.getContext('2d');
   const f = fighter({ w: spec.w, gear: spec.gear, col: spec.col, look: spec.look, name: 'pv', s: spec.s }); f.ground = true;
   const v = visOf(new Map(), f); v.seed = 1.3;
@@ -649,7 +666,7 @@ function preview(c, spec, o) {
       for (const e of fx) e.t += dt; if (fx.length) fx = fx.filter((e) => e.t < e.l);
       stepPose(f, v, dt); draw(); } };
   if (o.still || RM) { P.step(0.016); for (let i = 0; i < 30; i++) stepPose(f, v, 0.016); draw(); return P; }
-  PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } return P;
+  if (!raw) { PV.add(P); if (!pvRAF) { pvLast = performance.now(); pvRAF = requestAnimationFrame(pvLoop); } } return P;
 }
 // cận cảnh khuôn mặt cho thẻ Ngoại hình: thở, chớp mắt; vẽ lại ở ~30 khung/giây là đủ
 function facePreview(c) {
@@ -670,7 +687,7 @@ function hoverTry(s) { if (loTab !== 'w' || loFoe) return; const c = s.querySele
     if (pc) { pc.classList.toggle('try', !!id); pc.dataset.try = id && WEAPON[id] ? T('Cầm thử', 'Trying') + ': ' + L(WEAPON[id]) : ''; } }, id ? 140 : 260); };
   box.addEventListener('pointerover', (e) => { const b = e.target.closest('[data-pw]'); if (b && e.pointerType === 'mouse') set(b.dataset.pw); });
   box.addEventListener('pointerleave', () => set(null)); }
-function startPreview(c) { const lb = root.querySelector('#pvst'); return preview(c, pvSpec(LO), { weaponOnly: loFoe, onLbl: (s) => { if (lb) lb.textContent = s; } }); }
+function startPreview(c) { const lb = root.querySelector('#pvst'); return preview(c, loFoe ? { ...pvSpec(LO), team: 1 } : pvSpec(LO), { weaponOnly: loFoe, onLbl: (s) => { if (lb) lb.textContent = s; } }); }
 
 // ---------- phụ lục ----------
 let catTab = 'w', catGroup = 'all';
@@ -1123,7 +1140,7 @@ function topCheck() { topRAF = 0; const el = topEl; if (!el || !el.isConnected |
   if (on) { if (topAt !== el || topBtn.hidden) { placeTop(el); topAt = el; } if (topBtn.hidden) { topBtn.hidden = false; void topBtn.offsetWidth; } }
   topBtn.classList.toggle('on', on); if (!on) topBtn.hidden = true; }
 document.addEventListener('scroll', (e) => { const el = e.target; if (!inMenu(el)) return;
-  menuScrolling = true; clearTimeout(scrollIdle); scrollIdle = setTimeout(() => { menuScrolling = false; }, 160);
+  if (!menuScrolling) P3.busy(true); menuScrolling = true; clearTimeout(scrollIdle); scrollIdle = setTimeout(() => { menuScrolling = false; P3.busy(false); }, 160);
   if (el !== topEl) { if (el.scrollTop < 8 || !vScroll(el)) return; topEl = el; }
   if (!topRAF) topRAF = requestAnimationFrame(topCheck); }, { capture: true, passive: true });
 topBtn.addEventListener('click', () => { const el = topEl; if (!el) return; sfx('ui'); const reduce = RM2(); try { el.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); } catch (e) { el.scrollTop = 0; }

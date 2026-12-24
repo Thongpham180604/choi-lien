@@ -5,6 +5,8 @@
 // Nguyên tắc hiệu năng: mỗi giá trị chỉ ghi vào DOM khi đổi (put), chỉ dùng transform/opacity/biến CSS → không tính lại bố cục mỗi khung.
 import { SKILL } from '../../data.js';
 import { iconOfSkill, svgIcon } from '../../icons.js';
+import { P3 } from '../ui/p3.js';
+import { S as S3 } from '../../state.js'; // (w35) chân dung 3D bán thân (vẽ lúc rảnh, cùng mô hình trận); chưa có → chân dung 2D
 
 const T = (vi, en) => (window.Hub && Hub.t ? Hub.t(vi, en) : vi);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -66,7 +68,7 @@ export const HUD = {
     if (p.f !== f) { p.f = f; p.c = {}; p.lag = p.sl = 1; return this.side(i, f, o, label); }
     const h = clamp(f.hp / f.maxHp, 0, 1);
     if (f.st !== 'hit' || (f.combo || 0) < 2) p.lag += (h - p.lag) * Math.min(1, (o.dt || 0.016) * 4); if (p.lag < h) p.lag = h;
-    if (o.portrait) { const pc = o.portrait(f, i === 1); if (pc && pc !== p.pc) { p.pc = pc; pc.className = 'pt'; p.face.querySelector('i').replaceChildren(pc); } }
+    if (o.portrait) { let pc = o.portrait(f, i === 1); if (pc && !f.beast && P3.ok() && (S3.opt.port3 !== 0)) pc = P3.m.portraitLater(f, pc.width, i === 1) || pc; if (pc && pc !== p.pc) { p.pc = pc; pc.className = 'pt'; p.face.querySelector('i').replaceChildren(pc); } }
     put(c, 'nm', (label || f.name || '') + '', (v) => { p.nm.textContent = v; });
     put(c, 'tt', f.look && f.look.ttl ? f.look.ttl : '', (v) => { p.ttl.textContent = v; p.ttl.style.color = f.look && f.look.ttlC || ''; });
     put(c, 'num', Math.ceil(f.hp) + (f.ctrl === 'ai' && f.lv ? '  ·  LV ' + f.lv : ''), (v) => { p.num.textContent = v; });
