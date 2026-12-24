@@ -7,7 +7,7 @@ export const ACTIONS = [
   ['left', 'move', 'Sang trái', 'Strafe left', ['KeyA', '']],
   ['right', 'move', 'Sang phải', 'Strafe right', ['KeyD', '']],
   ['jump', 'move', 'Nhảy', 'Jump', ['Space', '']],
-  ['sneak', 'move', 'Ngồi (bắc cầu an toàn)', 'Sneak (safe bridging)', ['ShiftLeft', '']],
+  ['sneak', 'move', 'Ngồi (bắc cầu an toàn)', 'Sneak (safe bridging)', ['ShiftLeft', 'ShiftRight']],
   ['sprint', 'move', 'Chạy nhanh', 'Sprint', ['ControlLeft', '']],
   ['attack', 'act', 'Đánh / đào', 'Attack / mine', ['Mouse0', 'KeyJ']],
   ['use', 'act', 'Đặt khối / dùng / đỡ', 'Place / use / block', ['Mouse2', 'KeyK']],

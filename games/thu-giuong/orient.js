@@ -18,5 +18,23 @@
   var later = function () { update(); setTimeout(update, 120); setTimeout(update, 400); };
   addEventListener('resize', later); addEventListener('orientationchange', later);
   if (window.visualViewport) visualViewport.addEventListener('resize', update);
-  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  // [move] chống phóng to giữa trận (iPad/iPhone): Safari bỏ qua user-scalable=no → chặn tận gốc mọi đường phóng to trong khung game:
+  //  · cử chỉ chụm 2 ngón (gesturestart/change/end của WebKit) và mọi touchmove có ≥ 2 ngón (ngón cái giữ cần + ngón kia vuốt trên thanh đồ,
+  //    bản đồ nhỏ, cửa hàng… trước đây lọt ra trang ngoài thành phóng to) – không chặn touchstart nên chạm nút / click vẫn ăn
+  //  · chạm đúp: dblclick (touch-action đã là none/pan ở CSS)
+  //  · chạy thẳng (không trong cổng game): thẻ viewport khoá tỉ lệ; nếu vẫn bị phóng (visualViewport.scale > 1) thì ghi lại thẻ để Safari trả về 1
+  var noZoom = function (e) { if (e.cancelable) e.preventDefault(); };
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (ev) { document.addEventListener(ev, noZoom, { passive: false, capture: true }); });
+  document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false, capture: true });
+  document.addEventListener('dblclick', function (e) { var t = e.target; if (!(t && t.closest && t.closest('input,textarea,select,[contenteditable]'))) noZoom(e); }, { passive: false, capture: true });
+  var top = false; try { top = window.top === window; } catch (e) { /* */ }
+  if (top && window.visualViewport) {
+    var vm = document.querySelector('meta[name=viewport]'), base = vm ? vm.getAttribute('content') : '', fixT = 0;
+    var unzoom = function () {
+      if (!vm || !(visualViewport.scale > 1.01)) return; var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      var n = Date.now(); if (n - fixT < 400) return; fixT = n;
+      vm.setAttribute('content', base.replace(/,?\s*maximum-scale=[^,]*/, '') + ', maximum-scale=1.0001'); setTimeout(function () { vm.setAttribute('content', base); }, 60);
+    };
+    visualViewport.addEventListener('resize', unzoom);
+  }
 })();
