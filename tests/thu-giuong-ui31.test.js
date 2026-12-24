@@ -5,7 +5,7 @@ globalThis.window = globalThis.window || {};
 if (!window.Hub) window.Hub = { get: () => null, set: () => {}, t: (a) => a };
 const P = await import('../games/thu-giuong/prog.js?ui31');
 const T = (vi) => vi;
-const prof = () => ({{ level: 1, xp: 0, rp: 0, stats: { matches: 0, wins: 0, kills: 0, finals: 0, beds: 0, deaths: 0, placed: 0, broken: 0, voids: 0, time: 0, best: 0, mvps: 0, missions: 0 }, seen: {} });
+const prof = () => ({ level: 1, xp: 0, rp: 0, stats: { matches: 0, wins: 0, kills: 0, finals: 0, beds: 0, deaths: 0, placed: 0, broken: 0, voids: 0, time: 0, best: 0, mvps: 0, missions: 0 }, seen: {} });
 
 test('ui31: bậc hạng + phân hạng, không tụt khỏi bậc đã đạt', () => {
   assert.equal(P.rankOf(0).t, 0); assert.equal(P.rankOf(0).roman, 'III');
