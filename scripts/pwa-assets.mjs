@@ -71,7 +71,7 @@ for (const [n, a, c] of sc) { await p.setContent(iconHtml(ICON_GLYPH[n], a, c));
 // biểu tượng lối tắt Siêu phẩm: cắt từ ảnh bìa thật của game
 const kaFile = path.join(ROOT, 'games', 'chien-hon', 'keyart-sm.webp');
 const ka = 'data:image/webp;base64,' + (await fs.readFile(kaFile)).toString('base64');
-await p.setContent(`<!doctype html><style>html,body{margin:0;width:96px;height:96px}div{width:96px;height:96px;border-radius:24px;background:url(${ka}) 50% 62%/auto 150%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}</style><div></div>`, { waitUntil: 'load' });
+await p.setContent(`<!doctype html><style>html,body{margin:0;width:96px;height:96px}div{width:96px;height:96px;border-radius:24px;background:url(${ka}) 66% 60%/auto 150%;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18)}</style><div></div>`, { waitUntil: 'load' });
 const ch = path.join(ICONS, 'sc-chien-hon.png'); await p.screenshot({ path: ch, omitBackground: true }); icons.push(ch);
 quant(icons);
 // ảnh chụp màn hình thật: hẹp (điện thoại) và rộng (máy tính), chủ đề tối

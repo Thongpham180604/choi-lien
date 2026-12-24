@@ -233,7 +233,8 @@ h1, h2, h3 { line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
 .pcard > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -2; transform: scale(1.06); transition: transform 1.6s cubic-bezier(.2, .6, .3, 1); }
 .pcard.svg > img { object-position: 50% 40%; }
 .pcard.on > img { transform: scale(1.0); }
-.pcard::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(var(--scrim), .92) 0%, rgba(var(--scrim), .6) 32%, rgba(var(--scrim), 0) 62%, rgba(var(--scrim), .35) 100%), linear-gradient(0deg, rgba(var(--scrim), .85), rgba(var(--scrim), 0) 48%); }
+/* [w34-art] màn che dồn về góc dưới-trái (chỗ chữ), góc trên-trái để lộ logo trong ảnh bìa; mép phải tối nhẹ cho hàng ảnh nhỏ */
+.pcard::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(85% 125% at 0% 100%, rgba(var(--scrim), .9) 0%, rgba(var(--scrim), .74) 30%, rgba(var(--scrim), .3) 58%, rgba(var(--scrim), 0) 78%), linear-gradient(0deg, rgba(var(--scrim), .62), rgba(var(--scrim), 0) 38%), linear-gradient(90deg, rgba(var(--scrim), .32) 0%, rgba(var(--scrim), 0) 46%, rgba(var(--scrim), 0) 78%, rgba(var(--scrim), .42) 100%); }
 .pc-body { position: absolute; left: clamp(24px, 4vw, 64px); bottom: clamp(24px, 4vw, 60px); width: min(580px, 50%); display: grid; gap: 12px; justify-items: start; }
 .pcard .pc-body > * { transition: opacity .6s var(--ease), transform .6s var(--ease); }
 .pcard:not(.on) .pc-body > * { opacity: 0; transform: translateY(14px); }
@@ -242,6 +243,8 @@ h1, h2, h3 { line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
 .pc-tag .i { width: 14px; height: 14px; }
 .pc-name { font-size: var(--fs-d); line-height: 1; letter-spacing: -.035em; text-shadow: 0 4px 30px rgba(0, 0, 0, .55); text-wrap: balance; }
 .pc-line { color: rgba(255, 255, 255, .84); font-size: clamp(.92rem, .8rem + .4vw, 1.1rem); line-height: 1.5; max-width: 46ch; text-wrap: pretty; }
+/* [w34-art] ảnh bìa có logo ở góc trên-trái: trên máy tính/iPad ngang (băng rôn thấp ~41vw) thu tên game theo bề ngang để khối chữ không chồng lên logo */
+@media (min-width: 1001px) { .pc-name { font-size: clamp(2.1rem, 7.6vw - 50px, var(--fs-d)); } .pc-line { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
 .pc-meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-meta span, .ps-meta span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: rgba(20, 20, 32, .5); border: 1px solid rgba(255, 255, 255, .16); font-size: .76rem; font-weight: 800; color: rgba(255, 255, 255, .92); }
 .pc-meta .i, .ps-meta .i { width: 15px; height: 15px; }
@@ -252,10 +255,10 @@ h1, h2, h3 { line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
 .pc-cta .btn { pointer-events: none; }
 .pcard:hover .pc-cta .light, .pcard:focus-visible .pc-cta .light { background: #f2f0ff; transform: translateY(-2px); box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .8); }
 .hc-thumbs { position: absolute; right: clamp(16px, 2vw, 28px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; z-index: 2; }
-.hc-th { position: relative; display: block; width: clamp(92px, 8.4vw, 140px); aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #000; opacity: .62; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(255, 255, 255, .14); transition: opacity var(--d2), transform var(--d3) var(--spring), box-shadow var(--d2); }
+.hc-th { position: relative; display: block; width: clamp(92px, 8.4vw, 140px); aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #000; opacity: .72; filter: saturate(.8) brightness(.92); box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 255, 255, .16); transition: opacity var(--d2), filter var(--d2), transform var(--d3) var(--spring), box-shadow var(--d2); }
 .hc-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hc-th:hover { opacity: .92; transform: translateX(-3px); }
-.hc-th[aria-current="true"] { opacity: 1; transform: translateX(-6px) scale(1.04); box-shadow: 0 12px 28px -8px rgba(0, 0, 0, .9), 0 0 0 2px #fff; }
+.hc-th:hover { opacity: .95; filter: none; transform: translateX(-3px); }
+.hc-th[aria-current="true"] { opacity: 1; filter: none; transform: translateX(-6px) scale(1.04); box-shadow: 0 12px 28px -8px rgba(0, 0, 0, .9), 0 0 0 2px #fff; }
 .hc-th::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; transform: scaleX(0); transform-origin: 0 50%; background: var(--pc, var(--primary)); box-shadow: 0 0 10px var(--pc); }
 .hc-th[aria-current="true"]::after { animation: hcProg var(--hc-t, 7s) linear forwards; }
 .prem.paused .hc-th::after { animation-play-state: paused; }
@@ -296,7 +299,7 @@ h1, h2, h3 { line-height: 1.1; font-weight: 800; letter-spacing: -.025em; }
   .hc-track { height: auto; aspect-ratio: 16 / 9; }
   .pc-body { width: min(560px, 70%); }
   .hc-thumbs { position: static; transform: none; flex-direction: row; justify-content: center; gap: 6px; margin-top: 6px; }
-  .hc-th, .hc-th:hover, .hc-th[aria-current="true"] { width: 22px; height: 32px; aspect-ratio: auto; background: none; opacity: 1; transform: none; box-shadow: none; overflow: visible; border-radius: 99px; transition: width var(--d3) var(--ease); }
+  .hc-th, .hc-th:hover, .hc-th[aria-current="true"] { width: 22px; height: 32px; aspect-ratio: auto; background: none; opacity: 1; filter: none; transform: none; box-shadow: none; overflow: visible; border-radius: 99px; transition: width var(--d3) var(--ease); }
   .hc-th[aria-current="true"] { width: 44px; }
   .hc-th::before, .hc-th::after { content: ''; position: absolute; left: 7px; top: 12px; height: 8px; width: 8px; border-radius: 99px; background: var(--line-2); transition: width var(--d3) var(--ease); }
   .hc-th[aria-current="true"]::before { width: 30px; }

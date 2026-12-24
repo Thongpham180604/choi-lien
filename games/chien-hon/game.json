@@ -1,8 +1,8 @@
 {
   "name": "Chiến Hồn: Võ Đài Huyền Thoại",
   "name_en": "Battle Soul: Legend Arena",
-  "desc": "Game đối kháng chiều sâu: 200 loại vũ khí (2200 bản theo 10 hệ nguyên tố) (kiếm, thương, búa, khiên, súng, bom…), 392 tuyệt chiêu, 29 món giáp, 13 bản đồ. Chiến dịch 30 trận, đấu đơn, 1 chọi cả nhóm, sinh tồn, 2 người, võ đài xếp hạng 7 bậc, nhiệm vụ hằng ngày, phòng tập thử vũ khí và chiêu, chế độ Phiêu lưu 12 vùng đất với cửa hàng riêng, quái, trùm và lò rèn. Mới: Bảo khố trang bị (5 độ hiếm, chỉ số phụ, bộ đồ, rèn/thăng bậc/tẩy luyện/phân giải), Viễn Chinh roguelike 15 tầng với cổ vật và 8 bậc Nhiệt, và Chiến dịch Ác Mộng.",
-  "desc_en": "Deep fighting game: 200 weapon types (swords, spears, hammers, shields, guns, bombs…), 392 special moves, 29 armor pieces, 13 maps. 30-fight campaign, duel, 1-vs-squad, survival, 2 players, a 7-tier ranked arena, daily quests, a training room to test weapons and moves, a 12-land Adventure with regional shops, monsters, bosses and a forge. New: an Armory of gear (5 rarities, affixes, sets, forging/ascending/rerolling/salvage), a 15-floor roguelike Expedition with relics and 8 Heat levels, and Nightmare Campaign.",
+  "desc": "Game đối kháng 3D chiều sâu: 230 loại vũ khí – 2530 bản kể cả biến thể 10 hệ nguyên tố (kiếm, thương, búa, khiên, súng, bom…), 464 tuyệt chiêu, 29 món giáp, 13 bản đồ. Chiến dịch 30 trận, đấu đơn, 1 chọi cả nhóm, sinh tồn, 2 người, võ đài xếp hạng 7 bậc, nhiệm vụ hằng ngày, phòng tập thử vũ khí và chiêu, chế độ Phiêu lưu 12 vùng đất với cửa hàng riêng, quái, trùm và lò rèn. Mới: Bảo khố trang bị (5 độ hiếm, chỉ số phụ, bộ đồ, rèn/thăng bậc/tẩy luyện/phân giải), Viễn Chinh roguelike 15 tầng với cổ vật và 8 bậc Nhiệt, và Chiến dịch Ác Mộng.",
+  "desc_en": "Deep 3D fighting game: 230 weapon types (2530 with their 10-element variants: swords, spears, hammers, shields, guns, bombs…), 464 special moves, 29 armor pieces, 13 maps. 30-fight campaign, duel, 1-vs-squad, survival, 2 players, a 7-tier ranked arena, daily quests, a training room to test weapons and moves, a 12-land Adventure with regional shops, monsters, bosses and a forge. New: an Armory of gear (5 rarities, affixes, sets, forging/ascending/rerolling/salvage), a 15-floor roguelike Expedition with relics and 8 Heat levels, and Nightmare Campaign.",
   "cat": "action",
   "tags": [
     "doi khang",
@@ -29,8 +29,8 @@
   ],
   "orientation": "landscape",
   "premium": 1,
-  "tagline": "Đối kháng võ thuật tả thực: 2200 vũ khí, 392 tuyệt chiêu, phiêu lưu 12 vùng đất",
-  "tagline_en": "Realistic martial-arts fighter: 2200 weapons, 392 moves, a 12-land adventure",
+  "tagline": "Đối kháng võ thuật 3D tả thực: 2530 vũ khí, 464 tuyệt chiêu, phiêu lưu 12 vùng đất",
+  "tagline_en": "Realistic 3D martial-arts fighter: 2530 weapons, 464 moves, a 12-land adventure",
   "accent": "#ff4a6a",
   "keyart": "keyart.webp",
   "keyart_sm": "keyart-sm.webp",
