@@ -61,67 +61,91 @@ export class UI {
     this._map = map; if (this._bound) return; this._bound = true;
     box.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b || b.disabled || !this._map) return; const f = this._map[b.dataset.a]; if (!f) return; this.click(); f(b.dataset.v, b); }); }
   // ---------- menu chính / sảnh ----------
-  // [w38] sảnh làm lại: thanh trên (logo · hồ sơ · hạng · nút biểu tượng) + 3 cột cùng chiều cao, không khoảng trống:
-  // nhân vật (canvas đúng mật độ điểm ảnh) · khung CHƠI (chế độ → bản đồ ngang 16:9 tên đầy đủ → độ khó → nút chơi) · chế độ khác + nhiệm vụ
+  // [w43] sảnh kiểu game hiện đại: cảnh 3D thật toàn màn hình (nhân vật của bạn đứng cạnh giường đội – main.js lobbyScene/heroCam),
+  // giao diện nổi tối giản: thanh trên mảnh (hồ sơ · hạng · cài đặt) · menu dọc bên trái (chữ + biểu tượng; điện thoại: cột biểu tượng)
+  // · nhiệm vụ thu gọn được · nút CHƠI lớn góc phải dưới + thẻ chọn trận (chế độ · bản đồ · máy) mở bảng trượt từ phải
   main() {
     this.applyScale();
     const a = this.app, p = a.prof; const need = xpNeed(p.level); const q = this.qs;
-    const nu = nextUnlock(p.level); const net = !!(Hub.net && Hub.net.supported); // [online]
+    const net = !!(Hub.net && Hub.net.supported); // [online]
     const md = modeOf(q); const th = q.theme >= 0 ? THEMES[q.theme] : null;
     const rk = rankOf(p.rp || 0); const ti = TITLES.find((t) => t.id === p.title) || TITLES[0];
-    const ms = missionsToday(p, dayKey()); const ready = ms.filter((x) => x.s.p >= x.m.n && !x.s.c).length;
+    const ms = missionsToday(p, dayKey()); const ready = ms.filter((x) => x.s.p >= x.m.n && !x.s.c).length; const done = ms.filter((x) => x.s.p >= x.m.n).length;
     const nm = esc(playerName()); const stars = Object.values(p.camp).reduce((s, v) => s + v, 0);
     const rkName = `${esc(L(rk.r))}${rk.top && rk.div === 2 ? '' : ' ' + rk.roman}`;
-    const fw = p.fw === dayKey(); const dDone = !!p.daily[Hub.daily.key];
-    const tile = (act, icon, title, sub, cls = '') => `<button class="l8-tile ${cls}" data-a="${act}"><span class="l8-ti">${ic(icon)}</span><span class="l8-tt"><b>${title}</b><small>${sub}</small></span></button>`;
-    const box = this.screen('main w38', `
-      <div class="l8">
-      <header class="l8-top">
-        <div class="l8-logo" aria-label="Bed War: ${T('Đại Chiến Khối', 'Block Battle')}"><b>BED WAR</b><small>${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</small></div>
-        <div class="l8-chips">
-          <button class="l8-chip l8-prof" data-a="road" aria-label="${T('Đường thưởng cấp độ', 'Level rewards')}"><span class="l8-lv"><b>${p.level}</b></span><span class="l8-ct"><b>${nm}</b><small><em>${esc(L(ti))}</em> · ${p.xp}/${need} XP</small><i class="l8-bar"><u style="width:${Math.round(p.xp / need * 100)}%"></u></i></span></button>
-          <button class="l8-chip l8-rank" data-a="rank" style="--rc:${rk.r.col}" aria-label="${T('Hạng', 'Rank')}">${rankBadge(rk.r.col, rk.t, rk.roman)}<span class="l8-ct"><b>${rkName}</b><small>${rk.rp} RP</small><i class="l8-bar"><u style="width:${Math.round(rk.k * 100)}%"></u></i></span></button>
+    const fw = p.fw === dayKey(); const dDone = !!p.daily[Hub.daily.key]; const nu = nextUnlock(p.level);
+    const was = this.layer.classList.contains('main'); const lp = !!this._lp; const lpIn = lp && !this._lpWas; this._lpWas = lp;
+    const qo = this._qo != null ? this._qo : ready > 0 && !document.documentElement.classList.contains('short'); // gọn mặc định; mở sẵn khi có thưởng chờ nhận
+    const sc0 = this.layer.querySelector('.l9-pb'); const pScroll = sc0 ? sc0.scrollTop : 0;
+    const modeName = md ? L(md) : T('Tuỳ chỉnh', 'Custom'); const mapName = th ? L(th) : T('Ngẫu nhiên', 'Random');
+    const nav = (act, icon, title, sub, cls = '') => `<button class="l9-nv ${cls}" data-a="${act}" aria-label="${title}" title="${title}"><span class="l9-ni">${ic(icon)}</span><span class="l9-nt"><b>${title}</b><small>${sub}</small></span></button>`;
+    const thumb = (t) => t ? `<img src="maps/${t.id}.webp" alt="" decoding="async" draggable="false">` : `<span class="l9-rnd">${ic('dice')}</span>`;
+    const box = this.screen('main w43' + (was ? '' : ' l9-intro') + (lp ? ' l9-lp' : ''), `
+      <div class="l9">
+      <div class="l9-scrim" aria-hidden="true"></div>
+      <header class="l9-top">
+        <div class="l9-logo" aria-label="Bed War: ${T('Đại Chiến Khối', 'Block Battle')}"><b>BED WAR</b><small>${T('ĐẠI CHIẾN KHỐI', 'BLOCK BATTLE')}</small></div>
+        <div class="l9-tr">
+          <button class="l9-chip l9-pc" data-a="road" aria-label="${T('Cấp', 'Level')} ${p.level} · ${T('Đường thưởng cấp độ', 'Level rewards')}"><span class="l9-lv" style="--k:${Math.round(p.xp / need * 100)}"><b>${p.level}</b></span><span class="l9-ct"><b>${nm}</b><small>${p.xp}/${need} XP</small></span></button>
+          <button class="l9-chip l9-rk" data-a="rank" style="--rc:${rk.r.col}" aria-label="${T('Hạng', 'Rank')} ${rkName}">${rankBadge(rk.r.col, rk.t, rk.roman)}<span class="l9-ct"><b>${rkName}</b><small>${rk.rp} RP</small></span></button>
+          <span class="l9-sep" aria-hidden="true"></span>
+          <button class="l9-ib" data-a="ach" aria-label="${T('Thành tích', 'Achievements')}" title="${T('Thành tích', 'Achievements')}">${ic('trophy')}</button><button class="l9-ib" data-a="set" aria-label="${T('Cài đặt', 'Settings')}" title="${T('Cài đặt', 'Settings')}">${ic('gear')}</button><button class="l9-ib" data-a="help" aria-label="${T('Hướng dẫn', 'How to play')}" title="${T('Hướng dẫn', 'How to play')}">${ic('help')}</button>${Hub.inFrame ? `<button class="l9-ib" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}" title="${T('Thoát game', 'Exit game')}">${ic('exit')}</button>` : ''}
         </div>
-        <nav class="l8-icons"><button class="l8-ib" data-a="prof" aria-label="${T('Hồ sơ & thành tích', 'Profile & achievements')}" title="${T('Hồ sơ & thành tích', 'Profile & achievements')}">${ic('trophy')}</button><button class="l8-ib" data-a="set" aria-label="${T('Cài đặt', 'Settings')}" title="${T('Cài đặt', 'Settings')}">${ic('gear')}</button><button class="l8-ib" data-a="help" aria-label="${T('Hướng dẫn', 'How to play')}" title="${T('Hướng dẫn', 'How to play')}">${ic('help')}</button>${Hub.inFrame ? `<button class="l8-ib" data-a="exit" aria-label="${T('Thoát game', 'Exit game')}" title="${T('Thoát game', 'Exit game')}">${ic('exit')}</button>` : ''}</nav>
       </header>
-      <div class="l8-grid">
-        <section class="l8-hero l8-card">
-          <div class="l8-stage" data-a="locker"><canvas class="tt" aria-label="${T('Nhân vật của bạn', 'Your character')}"></canvas></div>
-          <button class="l8-lock" data-a="locker"><span class="l8-ti">${ic('shirt')}</span><span class="l8-tt"><b>${T('Tủ đồ', 'Locker')}</b>${nu ? `<small>${T('Tiếp', 'Next')}: ${esc(L(nu))} · ${T('cấp', 'lv')} ${nu.lvl}</small>` : `<small>${T('Trang phục, hiệu ứng, danh hiệu', 'Outfits, effects, titles')}</small>`}</span></button>
-        </section>
-        <section class="l8-play l8-card">
-          <div class="l8-modes" role="radiogroup" aria-label="${T('Chế độ', 'Mode')}">${PLAY_MODES.map((m) => `<button class="l8-mode" data-a="mode" data-v="${m.id}" role="radio" aria-checked="${md === m}"><b>${esc(L(m))}</b><small>${m.teams} ${T('đội', 'teams')} × ${m.size}</small></button>`).join('')}${md ? '' : `<button class="l8-mode" data-a="quick" role="radio" aria-checked="true"><b>${T('Tuỳ chỉnh', 'Custom')}</b><small>${q.teams} ${T('đội', 'teams')} × ${q.size}</small></button>`}</div>
-          <div class="l8-map">
-            <div class="l8-mview${th ? '' : ' rnd'}">${th ? `<img src="maps/${th.id}.webp" alt="" decoding="async" draggable="false">` : `<span class="l8-rnd">${ic('dice')}</span>`}</div>
-            <div class="l8-mbar"><button class="l8-arr" data-a="map" data-v="-1" aria-label="${T('Bản đồ trước', 'Previous map')}">${ic('chevL')}</button><span class="l8-mn"><small>${T('Bản đồ', 'Map')} · ${q.theme + 2}/${THEMES.length + 1}</small><b>${th ? esc(L(th)) : T('Ngẫu nhiên', 'Random')}</b></span><button class="l8-arr" data-a="map" data-v="1" aria-label="${T('Bản đồ sau', 'Next map')}">${ic('chevR')}</button></div>
-          </div>
-          <div class="l8-diff"><span class="l8-lab">${ic('bot')}${T('Máy', 'Bots')}</span><div class="l8-seg" role="radiogroup" aria-label="${T('Độ khó máy', 'Bot difficulty')}">${DIFF.map((d, i) => `<button data-a="diff" data-v="${i}" role="radio" aria-checked="${q.diff === i}">${esc(L(d))}</button>`).join('')}</div></div>
-          <div class="l8-go"><button class="l8-playb" data-a="play">${ic('play')}<span>${T('CHƠI NGAY', 'PLAY')}</span></button><button class="l8-cust" data-a="quick" aria-label="${T('Tuỳ chỉnh trận', 'Custom match')}">${ic('sliders')}<span>${T('Tuỳ chỉnh', 'Custom')}</span></button></div>
-        </section>
-        <section class="l8-side">
-          ${net ? `<button class="l8-online" data-a="online"><span class="l8-ti">${ic('globe')}</span><span class="l8-tt"><b>${T('Chơi online', 'Play online')}</b><small>${T('Cùng bạn bè · 2–8 người', 'With friends · 2–8 players')}</small></span>${ic('chevR', 'l8-go-ic')}</button>` : ''}
-          <div class="l8-tiles">
-            ${tile('camp', 'flag', T('Chiến dịch', 'Campaign'), `${stars}/36 ★`, 'c-camp')}
-            ${tile('two', 'users', T('2 người', '2 players'), T('Chia đôi màn hình', 'Split screen'), 'c-two')}
-            ${tile('prac', 'target', T('Luyện tập', 'Practice'), T('Bắc cầu · sân tập', 'Bridging · arena'), 'c-prac')}
-            ${tile('daily', 'calendar', T('Thử thách', 'Daily'), dDone ? '✓ ' + T('Đã xong', 'Done') : T('Hôm nay ×2 XP', 'Today ×2 XP'), 'c-daily')}
-          </div>
-          <div class="l8-msn l8-card${ready ? ' ready' : ''}">
-            <h4><span class="l8-mh">${ic('list')}${T('Nhiệm vụ hôm nay', 'Today\'s missions')}${ready ? `<em>${ready}</em>` : ''}</span><span class="l8-fw${fw ? ' got' : ''}" title="${T('Thắng trận đầu tiên trong ngày: +50 XP', 'First win of the day: +50 XP')}">${ic(fw ? 'check' : 'sun')}<span>${T('Thắng đầu', 'First win')}</span>${fw ? '' : ' +50'}</span></h4>
-            ${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="l8-mrow${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="l8-mi">${ic(MISSION_IC[m.k] || 'star')}</span><span class="l8-mt"><b>${esc(missionText(m, T))}</b><i class="l8-bar"><u style="width:${Math.round(s.p / m.n * 100)}%"></u></i></span>${s.c ? `<span class="l8-mdone">${ic('check')}</span>` : ok ? `<button class="l8-claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')}<small>+${m.xp}</small></button>` : `<span class="l8-mp"><b>${s.p}/${m.n}</b><small>+${m.xp} XP</small></span>`}</div>`; }).join('')}
-          </div>
-        </section>
+      <nav class="l9-nav" aria-label="${T('Chế độ chơi', 'Game modes')}">
+        ${net ? nav('online', 'globe', T('Chơi online', 'Play online'), T('Cùng bạn bè · 2–8 người', 'With friends · 2–8 players'), 'l9-on') : ''}
+        ${nav('camp', 'flag', T('Chiến dịch', 'Campaign'), `${stars}/${CAMPAIGN.length * 3} ★`)}
+        ${nav('two', 'users', T('2 người', '2 players'), T('Chia đôi màn hình', 'Split screen'))}
+        ${nav('prac', 'target', T('Luyện tập', 'Practice'), T('Bắc cầu · sân tập', 'Bridging · arena'))}
+        ${nav('daily', 'calendar', T('Thử thách ngày', 'Daily challenge'), dDone ? T('Đã xong hôm nay', 'Done today') : T('×2 XP hôm nay', '×2 XP today'), dDone ? '' : 'l9-dot')}
+        <i class="l9-div" aria-hidden="true"></i>
+        ${nav('locker', 'shirt', T('Tủ đồ', 'Locker'), nu ? `${T('Tiếp', 'Next')}: ${esc(L(nu))} · ${T('cấp', 'lv')} ${nu.lvl}` : T('Trang phục, hiệu ứng', 'Outfits, effects'))}
+        ${nav('prof', 'chart', T('Hồ sơ & hạng', 'Profile & rank'), `${p.stats.matches} ${T('trận', 'matches')} · ${p.stats.wins} ${T('thắng', 'wins')}`)}
+      </nav>
+      <aside class="l9-q${qo ? ' open' : ''}${ready ? ' ready' : ''}">
+        <button class="l9-qh" data-a="qt" aria-expanded="${qo}"><span class="l9-qi">${ic('list')}</span><b>${T('Nhiệm vụ hôm nay', 'Daily missions')}</b><em class="${ready ? 'rd' : ''}">${ready ? ready + ' ' + T('nhận', 'claim') : done + '/' + ms.length}</em>${ic('chevR', 'l9-qc')}<i class="l9-bar l9-qb"><u style="width:${Math.round(ms.reduce((t, x) => t + Math.min(1, x.s.p / x.m.n), 0) / Math.max(1, ms.length) * 100)}%"></u></i></button>
+        <div class="l9-ql">
+          ${ms.map(({ s, m }) => { const ok = s.p >= m.n; return `<div class="l9-mr${ok ? ' ok' : ''}${s.c ? ' got' : ''}"><span class="l9-mi">${ic(s.c ? 'check' : MISSION_IC[m.k] || 'star')}</span><span class="l9-mt"><b>${esc(missionText(m, T))}</b><i class="l9-bar"><u style="width:${Math.round(Math.min(1, s.p / m.n) * 100)}%"></u></i></span>${s.c ? `<span class="l9-mp"><small>${T('Đã nhận', 'Claimed')}</small></span>` : ok ? `<button class="l9-claim" data-a="claim" data-v="${m.id}">${T('Nhận', 'Claim')} <small>+${m.xp}</small></button>` : `<span class="l9-mp"><b>${Math.min(s.p, m.n)}/${m.n}</b><small>+${m.xp} XP</small></span>`}</div>`; }).join('')}
+          <div class="l9-fw${fw ? ' got' : ''}">${ic(fw ? 'check' : 'sun')}<span>${fw ? T('Đã thắng trận đầu hôm nay', 'First win of the day done') : T('Thắng trận đầu trong ngày', 'First win of the day')}</span>${fw ? '' : '<b>+50 XP</b>'}</div>
+        </div>
+      </aside>
+      <button class="l9-name" data-a="locker" aria-label="${T('Tủ đồ', 'Locker')}"><b>${nm}</b><small>${esc(L(ti))} · ${T('Đổi trang phục', 'Change outfit')}</small></button>
+      <div class="l9-play">
+        <button class="l9-sel" data-a="lp" aria-expanded="${lp}" aria-label="${T('Chọn trận', 'Match setup')}: ${esc(modeName)} · ${esc(mapName)} · ${esc(L(DIFF[q.diff] || DIFF[1]))}">
+          <span class="l9-th">${thumb(th)}</span>
+          <span class="l9-st"><small>${q.teams} ${T('đội', 'teams')} × ${q.size}</small><b>${esc(modeName)}</b><em>${esc(mapName)} · ${esc(L(DIFF[q.diff] || DIFF[1]))}</em></span>
+          <span class="l9-ch">${ic('sliders')}</span>
+        </button>
+        <button class="l9-go" data-a="play">${ic('play')}<span>${T('CHƠI', 'PLAY')}</span></button>
       </div>
+      <div class="l9-veil" data-a="lpx" aria-hidden="true"></div>
+      <section class="l9-panel${lpIn ? ' in' : ''}" role="dialog" aria-modal="false" aria-label="${T('Chọn trận', 'Match setup')}"${lp ? '' : ' inert'}>
+        <header class="l9-ph"><h3>${T('Chọn trận', 'Match setup')}</h3><button class="l9-x" data-a="lpx" aria-label="${T('Đóng', 'Close')}">${ic('close')}</button></header>
+        <div class="l9-pb">
+          <h4>${T('Chế độ', 'Mode')}</h4>
+          <div class="l9-modes" role="radiogroup" aria-label="${T('Chế độ', 'Mode')}">${PLAY_MODES.map((m) => `<button data-a="mode" data-v="${m.id}" role="radio" aria-checked="${md === m}"><b>${esc(L(m))}</b><small>${m.teams} ${T('đội', 'teams')} × ${m.size}</small></button>`).join('')}${md ? '' : `<button data-a="quick" role="radio" aria-checked="true"><b>${T('Tuỳ chỉnh', 'Custom')}</b><small>${q.teams} ${T('đội', 'teams')} × ${q.size}</small></button>`}</div>
+          <h4>${T('Độ khó máy', 'Bot difficulty')}</h4>
+          <div class="l9-seg" role="radiogroup" aria-label="${T('Độ khó máy', 'Bot difficulty')}">${DIFF.map((d, i) => `<button data-a="diff" data-v="${i}" role="radio" aria-checked="${q.diff === i}">${esc(L(d))}</button>`).join('')}</div>
+          <h4>${T('Bản đồ', 'Map')} <small>${q.theme + 2}/${THEMES.length + 1}</small></h4>
+          <div class="l9-maps" role="radiogroup" aria-label="${T('Bản đồ', 'Map')}">${[-1].concat(THEMES.map((t, i) => i)).map((i) => { const t = i >= 0 ? THEMES[i] : null; return `<button data-a="mapv" data-v="${i}" role="radio" aria-checked="${q.theme === i}"><span class="l9-th">${thumb(t)}</span><b>${esc(t ? L(t) : T('Ngẫu nhiên', 'Random'))}</b></button>`; }).join('')}</div>
+        </div>
+        <footer class="l9-pf"><button class="l9-adv" data-a="quick">${ic('sliders')}<span>${T('Tuỳ chỉnh nâng cao', 'Advanced setup')}</span></button><button class="l9-go sm" data-a="play">${ic('play')}<span>${T('CHƠI', 'PLAY')}</span></button></footer>
+      </section>
       </div>`);
     const re = () => { a.prof.quick = q; this.main(); };
-    this.bind(box, { quick: () => this.quick(), camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile('stats'), locker: () => this.profile('look'), road: () => this.profile('road'), rank: () => this.profile('rank'), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(), exit: () => { try { Hub.exit(); } catch (e) { /* */ } },
+    const lpSet = (v) => { this._lp = v; this.main(); if (v) { const f = this.layer.querySelector('.l9-modes [aria-checked="true"]'); if (f) f.focus({ preventScroll: true }); } else { const f = this.layer.querySelector('.l9-sel'); if (f) f.focus({ preventScroll: true }); } };
+    this.bind(box, { quick: () => { this._lp = false; this.quick(); }, camp: () => this.camp(), two: () => this.two(), prac: () => this.prac(), daily: () => this.daily(), prof: () => this.profile('rank'), ach: () => this.profile('ach'), locker: () => this.profile('look'), road: () => this.profile('road'), rank: () => this.profile('rank'), set: () => this.settings(() => this.main()), help: () => a.showHelp(), online: () => a.openOnline(), exit: () => { try { Hub.exit(); } catch (e) { /* */ } },
+      lp: () => lpSet(!this._lp), lpx: () => lpSet(false), qt: () => { this._qo = !qo; this.main(); },
       mode: (v) => { const m = PLAY_MODES.find((x) => x.id === v); if (m) { q.teams = m.teams; q.size = m.size; } re(); },
+      mapv: (v) => { q.theme = +v; re(); },
       map: (v) => { const n = THEMES.length + 1; q.theme = ((q.theme + 1 + (+v) + n) % n) - 1; re(); },
-      diff: (v) => { q.diff = +v; re(); }, play: () => a.startQuick(q),
+      diff: (v) => { q.diff = +v; re(); }, play: () => { this._lp = false; a.startQuick(q); },
       claim: (v, b) => this.claim(v, b) });
-    // vuốt ngang trên ảnh bản đồ để đổi bản đồ (điện thoại)
-    const mv = box.querySelector('.l8-mview'); if (mv) { let sx = null; mv.addEventListener('pointerdown', (e) => { sx = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY)[0] : e.clientX; }); mv.addEventListener('pointerup', (e) => { if (sx == null) return; const x = window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY)[0] : e.clientX; const d = x - sx; sx = null; if (Math.abs(d) > 40) { this.click(); const n = THEMES.length + 1; q.theme = ((q.theme + 1 + (d < 0 ? 1 : -1) + n) % n) - 1; re(); } }); }
-    this.turntable(box.querySelector('.tt'));
+    const sc = box.querySelector('.l9-pb'); if (sc && lp && !lpIn) sc.scrollTop = pScroll;
+    // Esc đóng bảng chọn trận · phím ← → đổi bản đồ khi bảng mở
+    const kd = (e) => { if (!this.layer.classList.contains('main') || document.querySelector('.wel')) return; if (e.key === 'Escape' && this._lp) { e.preventDefault(); e.stopPropagation(); lpSet(false); } };
+    addEventListener('keydown', kd, true); this._kOff = () => removeEventListener('keydown', kd, true);
+    if (a.hero) a.hero.spin = 0; if (a.heroLook) a.heroLook();
     if (!p.seen.tut && !p.stats.matches && !p.camp.c1) this.welcome();
   }
   // [w31] nhận thưởng nhiệm vụ: +XP bay lên, có thể lên cấp → báo đồ mới mở
@@ -161,6 +185,13 @@ export class UI {
     const up = (e) => { if (drag && drag.moved) { e.stopPropagation(); cv.dataset.drag = '1'; setTimeout(() => { delete cv.dataset.drag; }, 50); } drag = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('click', (e) => { if (cv.dataset.drag) e.stopPropagation(); }, true);
+  }
+  // [w43] kéo ngang trong khung xem tủ đồ → xoay nhân vật 3D của sảnh (main.js cộng hero.spin vào hướng quay)
+  spin3d(st) {
+    const h = this.app.hero; if (!st || !h) return; let d = null; const X = (e) => (window.TGOrient ? window.TGOrient.toLocal(e.clientX, e.clientY)[0] : e.clientX);
+    st.addEventListener('pointerdown', (e) => { d = { x: X(e), s: h.spin || 0, id: e.pointerId }; try { st.setPointerCapture(e.pointerId); } catch (er) { /* */ } });
+    st.addEventListener('pointermove', (e) => { if (!d || e.pointerId !== d.id) return; h.spin = d.s + (X(e) - d.x) * 0.012; });
+    const up = () => { d = null; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
   }
   // [w31] lần đầu vào game: mời học nhanh (nhiệm vụ 1 chiến dịch là bài hướng dẫn có từng bước)
   welcome() {
@@ -373,15 +404,16 @@ export class UI {
         <p class="note">${T('Điểm hạng (RP) nhận sau mỗi trận đấu máy hoặc online: thắng được nhiều, thua bị trừ nhẹ; hạ gục, hạ gục cuối và phá giường được cộng thêm. Máy càng khó, càng nhiều đội, thắng càng được nhiều điểm. Đã lên bậc thì không bị tụt bậc.', 'Rank points (RP) come from every bot or online match: wins give a lot, losses take a little; kills, final kills and beds add more. Harder bots and more teams give more for a win. You never drop out of a tier you reached.')}</p></div>`; }
     else if (tab === 'stats') body = `<div class="stats">${[[T('Trận', 'Matches'), s.matches], [T('Thắng', 'Wins'), s.wins], [T('Tỉ lệ thắng', 'Win rate'), s.matches ? Math.round(s.wins / s.matches * 100) + '%' : '—'], [T('Hạ gục', 'Kills'), s.kills], [T('Hạ gục cuối', 'Final kills'), s.finals], [T('Giường đã phá', 'Beds broken'), s.beds], [T('Số lần chết', 'Deaths'), s.deaths], [T('K/D', 'K/D'), (s.kills / Math.max(1, s.deaths)).toFixed(2)], [T('Đẩy xuống vực', 'Void knockouts'), s.voids], [T('Khối đã đặt', 'Blocks placed'), s.placed], [T('Khối đã phá', 'Blocks broken'), s.broken], ['MVP', s.mvps || 0], [T('Nhiệm vụ đã nhận', 'Missions claimed'), s.missions || 0], [T('Điểm cao nhất', 'Best score'), s.best], [T('Thời gian chơi', 'Time played'), Math.round(s.time / 60) + ' ' + T('phút', 'min')]].map(([k, v]) => `<div><b>${v}</b><small>${k}</small></div>`).join('')}</div>`;
     else body = `<div class="achl">${ach.map((x) => `<div class="ac${un[x.id] ? ' on' : ''}"><span>${x.icon}</span><b>${esc(T(x.name, x.name_en))}</b><small>${esc(T(x.desc, x.desc_en))}</small></div>`).join('')}</div>`;
-    const box = this.screen('panel wide prof31', `
+    const h3 = tab === 'look' && !!a.hero && a.state === 'menu' && !a.camOv; // [w43] tủ đồ: nhân vật 3D thật của sảnh đứng trong khung xem (đổi đồ thấy ngay), kéo để xoay
+    const box = this.screen('panel wide prof31' + (h3 ? ' lk3d' : ''), `
       <div class="ph"><button class="back" data-a="back" aria-label="${T('Quay lại', 'Back')}">${ic('chevL')}</button><h2>${ic('user')} ${esc(playerName())} · ${T('Cấp', 'Level')} ${p.level}</h2></div>
       <div class="ptabs" role="tablist">${tabs.map(([id, lab]) => `<button role="tab" data-a="tab" data-v="${id}" aria-selected="${id === tab}">${lab}</button>`).join('')}</div>
       ${body}`);
     const pick = (k, v) => { p[k] = v; a.saveProf(); Audio.play('tab'); const st = this.layer.scrollTop; const g = box.querySelector('.lgrid'); const gs = g ? g.scrollTop : 0; this.profile('look'); this.layer.scrollTop = st; const g2 = this.layer.querySelector('.lgrid'); if (g2) g2.scrollTop = gs; };
     this.bind(box, { back: () => { a.saveProf(); this.main(); }, tab: (v) => this.profile(v), lcat: (v) => { this._pcat = v; this.profile('look'); },
       skin: (v) => pick('skin', v), tone: (v) => pick('tone', +v), aura: (v) => pick('aura', v), kfx: (v) => pick('killfx', v), bedfx: (v) => pick('bedfx', v), dance: (v) => pick('dance', v), title: (v) => pick('title', v),
-      locked: (v, b) => { Audio.play('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (this._pcat === 'skin') { const cv2 = box.querySelector('.tt'); if (cv2) { const c3 = cv2.cloneNode(); cv2.replaceWith(c3); this.turntable(c3, v); box.querySelector('.lkname small').textContent = T('Xem thử', 'Preview') + ' · ' + L(SKINS.find((k) => k.id === v)); } } } });
-    const cv = box.querySelector('.tt'); if (cv) this.turntable(cv);
+      locked: (v, b) => { Audio.play('poor'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); if (this._pcat === 'skin' && h3) { a.hero.skin = v; box.querySelector('.lkname small').textContent = T('Xem thử', 'Preview') + ' · ' + L(SKINS.find((k) => k.id === v)); } else if (this._pcat === 'skin') { const cv2 = box.querySelector('.tt'); if (cv2) { const c3 = cv2.cloneNode(); cv2.replaceWith(c3); this.turntable(c3, v); box.querySelector('.lkname small').textContent = T('Xem thử', 'Preview') + ' · ' + L(SKINS.find((k) => k.id === v)); } } } });
+    const cv = box.querySelector('.tt'); if (h3) { a.heroLook(); this.spin3d(box.querySelector('.lkprev .stage')); } else if (cv) this.turntable(cv);
     // ảnh nhỏ từng trang phục: vẽ dần mỗi khung hình một ô (không khựng)
     const minis = [...box.querySelectorAll('canvas.mini')]; const step = () => { const c = minis.shift(); if (!c || !c.isConnected) return; fitCv(c); drawPreview(c, c.dataset.s, p.tone, 1, 0); requestAnimationFrame(step); }; requestAnimationFrame(step);
     if (tab === 'road') { const on = box.querySelector('.rd.cur'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' }); }

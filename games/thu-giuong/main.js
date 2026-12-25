@@ -72,6 +72,7 @@ class App {
       }
       if (e.code === 'KeyR' || e.code === 'KeyP') { if (!e.repeat) this.input.key(e, true); e.stopImmediatePropagation(); } // [keys] chặn phím tắt của cổng game (R chơi lại, P dừng) nhưng vẫn giao cho điều khiển nếu được gán
     }, true);
+    addEventListener('pointermove', (e) => { if (this.state !== 'menu' || e.pointerType === 'touch') return; const O = window.TGOrient; const [x, y] = O ? O.toLocal(e.clientX, e.clientY) : [e.clientX, e.clientY]; const w = O ? O.w : innerWidth, h = O ? O.h : innerHeight; this.lobbyPtr = [clamp(x / w * 2 - 1, -1, 1), clamp(y / h * 2 - 1, -1, 1)]; }, { passive: true }); // [w43] sảnh: thị sai theo con trỏ
     this.cv.addEventListener('click', () => { if (this.state === 'match' && !this.paused && !Hub.isTouch && !this.anyShop()) this.input.lock(); });
     this.last = performance.now(); this.acc = 0;
     try { Hub.menuBtn = false; } catch (e) { /* */ } // [w28] game có nút ☰ riêng (trong trận) + nút Thoát ở menu chính
@@ -115,7 +116,7 @@ class App {
     this.teardownViews(); this.touchRoot.innerHTML = ''; this.input.touchOn = false; this.input.tz = null;
     const theme = (Math.random() * THEMES.length) | 0;
     this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true });
-    for (let t = 0; t < 4; t++) this.addBot(t, 1 + (t % 2), t % 2 ? 'rush' : 'defend', BOT_NAMES[t]);
+    this.lobbyScene(); // [w43] sảnh: không còn trận máy đánh nhau phía sau – nhân vật của bạn đứng cạnh giường đội, cảnh yên tĩnh
     this.orbit = Math.random() * 280; this.ui.main(); Audio.music(true, mkey(theme)); this.musicKey = mkey(theme);
     this.setEnv(theme); this.idleWarm();
   }
@@ -123,7 +124,7 @@ class App {
     this.game = new Game(cfg, this.makeFx()); this.pings.reset(); this.r.clearChunks(); this.game.world.markAll();
     // [flow] vào trận nhanh: chỉ dựng ngay các đoạn quanh điểm nhìn đầu (đảo nhà / tâm bản đồ ở menu), phần còn lại dựng dần trong vài khung đầu
     // (ưu tiên đoạn trong khung nhìn, ngân sách lớn hơn lúc khởi động) và được che bằng lớp mờ dần màu trời
-    { const w = this.game.world, tg = !cfg.attract && this.game.map.teams[0], sp = tg && tg.spawn; const f = sp ? [sp[0] + 0.5, sp[1] + 1.6, sp[2] + 0.5] : [w.sx / 2, G + 10, w.sz / 2];
+    { const w = this.game.world, tg = this.game.map.teams[0], sp = tg && tg.spawn; /* [w43] sảnh cũng dựng trước đảo nhà (nhân vật sảnh đứng ở đó) */ const f = sp ? [sp[0] + 0.5, sp[1] + 1.6, sp[2] + 0.5] : [w.sx / 2, G + 10, w.sz / 2];
       let near = 0; for (const k of w.dirty) { const x = (k % w.cx) * 16 + 8, z = (((k / w.cx) | 0) % w.cz) * 16 + 8, y = ((k / (w.cx * w.cz)) | 0) * 16 + 8; if (Math.hypot(x - f[0], (y - f[1]) * 1.5, z - f[2]) < 30) near++; }
       this.r.rebuild(w, near, f); this.r.rebuild(w, 1e9, f, performance.now() + 6); this.warmT = 1.5; this.fadeA = 1; this.camPos = f.slice(); }
     this.pruneModels();
@@ -576,7 +577,32 @@ class App {
   attractLogic(dt) {
     const g = this.game; if (g.over && !this.attractEnd) this.attractEnd = 4; if (this.attractEnd) { this.attractEnd -= dt; if (this.attractEnd <= 0) { this.attractEnd = 0; const keep = this.ui.layer.innerHTML; this.menuGameOnly(); } }
   }
-  menuGameOnly() { const theme = (Math.random() * THEMES.length) | 0; this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true }); for (let t = 0; t < 4; t++) this.addBot(t, 1 + (t % 2), t % 2 ? 'rush' : 'defend'); this.setEnv(theme); }
+  menuGameOnly() { const theme = (Math.random() * THEMES.length) | 0; this.newGame({ theme, nTeams: 4, seed: (Math.random() * 1e6) | 0, attract: true }); this.lobbyScene(); this.setEnv(theme); }
+  // [w43] nhân vật sảnh: đứng trước giường đội 0 (hướng về tâm bản đồ), không thuộc mô phỏng (không ai đánh, không rơi) – main.js vẽ riêng trong drawEntities
+  lobbyScene() {
+    const g = this.game, tg = g && g.map && g.map.teams[0]; if (!tg || !tg.bed) { this.hero = null; return; }
+    const b = tg.bed, bx = (b[0] + b[3]) / 2 + 0.5, bz = (b[2] + b[5]) / 2 + 0.5, ax = tg.f[0], az = tg.f[1], sx = -az, sz = ax;
+    const h = this.hero || (this.hero = { id: 'hero', name: '', team: 1, armor: 0, eff: {}, vx: 0, vy: 0, vz: 0, walkT: 0, swingT: 0, swingN: 0, hurtT: 0, onGround: true, pitch: 0, sneak: false, ptr: [0, 0], nextSw: 6 });
+    // đứng gần mép trước của đảo, quay lưng về phía tâm bản đồ → phía sau là bầu trời + các đảo xa; giường đội đặt cạnh người (mô hình riêng của sảnh)
+    h.x = bx + ax * 3.4 + sx * 0.5; h.y = b[1]; h.z = bz + az * 3.4 + sz * 0.5; h.fx = -ax; h.fz = -az; h.yaw0 = Math.atan2(ax, az); h.yaw = h.yaw0;
+    h.bed = [h.x + sx * 2.6 + ax * 1.3, h.y, h.z + sz * 2.6 + az * 1.3, Math.atan2(-ax, -az) + 0.5];
+    this.heroLook();
+    // dọn cây / đồ trang trí chắn giữa máy ảnh và nhân vật (chỉ thế giới nền sảnh): quét phần khung nhìn từ trước mặt người tới sau máy ảnh, mọi góc / khoảng cách máy có thể có
+    const w = g.world; for (let a = 0.26; a <= 0.6; a += 0.04) { const c = Math.cos(a), s = Math.sin(a), dx = h.fx * c - h.fz * s, dz = h.fx * s + h.fz * c;
+      for (let d = 0; d <= 10.5; d += 0.5) { const cx = h.x + dx * d, cz = h.z + dz * d, r = Math.min(3.8, 3 + d * 0.15);
+        for (let x = Math.floor(cx - r); x <= cx + r; x++) for (let z = Math.floor(cz - r); z <= cz + r; z++) { if ((x + 0.5 - cx) ** 2 + (z + 0.5 - cz) ** 2 > r * r) continue; for (let y = h.y; y < h.y + 14; y++) if (w.get(x, y, z)) w.set(x, y, z, 0); } } }
+    for (let x = Math.floor(h.bed[0] - 2); x <= h.bed[0] + 2; x++) for (let z = Math.floor(h.bed[2] - 2); z <= h.bed[2] + 2; z++) for (let y = h.y; y < h.y + 4; y++) if (w.get(x, y, z)) w.set(x, y, z, 0);
+  }
+  heroLook() { const h = this.hero, p = this.prof; if (!h || !p) return; h.skin = p.skin; h.tone = p.tone | 0; h.aura = p.aura; }
+  // khung hình theo bố cục giao diện: x = vị trí ngang (0..1), y = tâm người theo chiều dọc, h = chiều cao người / chiều cao màn hình
+  heroFrame() { const W = this.W || innerWidth, H = this.H || innerHeight, a = W / H; 
+    const f = this.heroFr || (this.heroFr = { x: 0.5, y: 0.5, h: 0.6 });
+    if (a < 1.05) { f.x = 0.5; f.y = 0.42; f.h = 0.34; } else if (H < 470) { f.x = 0.46; f.y = 0.55; f.h = 0.62; } else if (a < 1.6) { f.x = 0.5; f.y = 0.55; f.h = 0.5; } else { f.x = 0.5; f.y = 0.55; f.h = 0.56; }
+    const L = this.ui && this.ui.layer; const lp = L && this.ui._lp && L.classList.contains('main'); if (lp && a >= 1.05) f.x = H < 470 ? 0.24 : 0.3; // bảng chọn trận mở bên phải → người sang trái
+    const st = L && L.classList.contains('lk3d') && L.querySelector('.lkprev .stage'); // tủ đồ: đặt người vào giữa khung xem
+    if (st) { const r = st.getBoundingClientRect(), O = window.TGOrient, rot = O && O.rot; const [cx, cy] = O ? O.toLocal(r.left + r.width / 2, r.top + r.height / 2) : [r.left + r.width / 2, r.top + r.height / 2]; const hh = rot ? r.width : r.height;
+      if (hh > 20) { f.x = cx / W; f.y = cy / H + hh * 0.02 / H; f.h = hh * 0.66 / H; } }
+    return f; }
   // ---------- bài bắc cầu ----------
   courseLogic(dt) {
     const g = this.game, p = this.humans[0], c = this.def.course, gl = g.map.goal, st = g.map.start; const h = this.huds[0];
@@ -761,7 +787,13 @@ class App {
       if (!Prog.victoryFx) { for (const c of [[1, 0.35, 0.6], [0.3, 0.8, 1], [1, 0.9, 0.3], [0.5, 1, 0.5]]) sc.sparks(p.x, p.y + 2.2, p.z, c, 10, 5, 1.6, 0.08, 3); continue; }
       const kind = p.dance || 'cheer'; const fl = (o) => this.fx2.push(Object.assign({ k: 'flash', t0: this.r.time }, o)); for (let i = 0; i < 4; i++) setTimeout(() => { if (this.game === g) Prog.victoryFx(kind, sc, p.x, p.y, p.z, TEAMS[p.team].rgb, (n, x, y, z) => Audio.play(n, x, y, z), fl, i, woolOf(p.team)); }, i * 600); }
   }
-  attractCam(dt) { if (this.camOv) return this.camOv; /* [map] máy ảnh cố định cho ảnh chụp/xem trước bản đồ (__t.mapView) */ this.orbit += dt; if (RD.lobbyCam) return RD.lobbyCam(this.orbit, 64, 64, G); const o = this.orbit * 0.04, C = 64, R = 58; const x = C + Math.sin(o) * R, z = C + Math.cos(o) * R, y = G + 24 + Math.sin(o * 1.7) * 4; return { x, y, z, yaw: Math.atan2(-(C - x), -(C - z)), pitch: -0.36, fov: 1.1, fp: false }; } // [w38gfx] nền sảnh: bay vòng chậm, cao, gọn
+  attractCam(dt) { if (this.camOv) return this.camOv; /* [map] máy ảnh cố định cho ảnh chụp/xem trước bản đồ (__t.mapView) */ this.orbit += dt;
+    const h = this.hero; if (h && RD.heroCam) { // [w43] khung chân dung nhân vật, thị sai nhẹ theo con trỏ, nhìn theo con trỏ, thỉnh thoảng vung kiếm
+      const lp = this.lobbyPtr || [0, 0], k = 1 - Math.exp(-dt * 3); h.ptr[0] += (lp[0] - h.ptr[0]) * k; h.ptr[1] += (lp[1] - h.ptr[1]) * k;
+      const fr = this.heroFrame(); const frS = this.heroFrS || (this.heroFrS = { x: fr.x, y: fr.y, h: fr.h }); const kf = 1 - Math.exp(-dt * 6); frS.x += (fr.x - frS.x) * kf; frS.y += (fr.y - frS.y) * kf; frS.h += (fr.h - frS.h) * kf; h.fxS = frS.x; const look = Hub.reducedMotion ? 0 : 1;
+      h.yaw = h.yaw0 - 0.26 + (h.spin || 0) - (h.ptr[0] - (h.fxS * 2 - 1)) * 0.42 * look + Math.sin(this.orbit * 0.23) * 0.12 * look; h.pitch = -h.ptr[1] * 0.22 * look - 0.04;
+      if (look && this.orbit > h.nextSw) { h.swingN++; h.nextSw = this.orbit + 7 + Math.random() * 6; }
+      return RD.heroCam(h, look ? this.orbit : 0, h.ptr[0] * look, h.ptr[1] * look, this.W / Math.max(1, this.H), frS); } if (RD.lobbyCam) return RD.lobbyCam(this.orbit, 64, 64, G); const o = this.orbit * 0.04, C = 64, R = 58; const x = C + Math.sin(o) * R, z = C + Math.cos(o) * R, y = G + 24 + Math.sin(o * 1.7) * 4; return { x, y, z, yaw: Math.atan2(-(C - x), -(C - z)), pitch: -0.36, fov: 1.1, fp: false }; } // [w38gfx] nền sảnh: bay vòng chậm, cao, gọn
   // ---------- vẽ ----------
   render(alpha, dt) {
     const gl = this.r.gl, g = this.game; const W = this.cv.width, H = this.cv.height; const k = this.dpr;
@@ -795,7 +827,7 @@ class App {
     r.model(base);
     // giường
     let off = this.bedOff; if (!off) { off = this.bedOff = m4(); trs(off, -0.5, 0, -1, 0, 0, 0, 1, 1, 1); }
-    for (const Tm of g.teams) { if (!Tm || !Tm.bed) continue; const bd = g.map.teams[Tm.id].bed; const yaw = Math.atan2(bd[3] - bd[0], bd[5] - bd[2]); trs(tmp, (bd[0] + bd[3]) / 2 + 0.5, bd[1], (bd[2] + bd[5]) / 2 + 0.5, yaw, 0, 0, 1, 1, 1); mul(M, tmp, off); r.draw(S.beds[Tm.id], M, r.atlas); }
+    const lobH = this.state === 'menu' && this.hero && !this.camOv; for (const Tm of g.teams) { if (!Tm || !Tm.bed || (lobH && Tm.id === 0)) continue; const bd = g.map.teams[Tm.id].bed; const yaw = Math.atan2(bd[3] - bd[0], bd[5] - bd[2]); trs(tmp, (bd[0] + bd[3]) / 2 + 0.5, bd[1], (bd[2] + bd[5]) / 2 + 0.5, yaw, 0, 0, 1, 1, 1); mul(M, tmp, off); r.draw(S.beds[Tm.id], M, r.atlas); }
     // giường không thuộc đội (bài hướng dẫn / sân tập)
     for (let ti = 0; ti < g.map.teams.length; ti++) { const tg = g.map.teams[ti]; if (!tg || !tg.bed || g.teams[ti]) continue; }
     // người bán
@@ -821,6 +853,7 @@ class App {
         if (p.swingT > 0.1) { const dl = lookDir(p.yaw, p.pitch); S.burst(ipx + dl[0] * 1.2, ipy + 1.3 + dl[1], ipz + dl[2] * 1.2, col, 3, 1.5, 0.08, -0.1, 0.4, true); }
         if (Math.random() < (S.lo ? 0.03 : 0.1)) { const an = Math.random() * 6.283; S.sparks(ipx + Math.cos(an) * 0.45, ipy + 0.1 + Math.random() * 0.6, ipz + Math.sin(an) * 0.45, col, 1, 0.3, 0.9, 0.05, -1.2); } } }
     });
+    if (this.state === 'menu' && this.hero && !this.camOv) { const h = this.hero, ho = this.heroOpt || (this.heroOpt = { held: ITEMS.sw3, ally: true, near: true }); S.character(h, g, 63, ho); const bd = h.bed, bm = S.beds[h.team] || S.beds[0]; if (bd && bm) { trs(tmp, bd[0], bd[1], bd[2], bd[3], 0, 0, 1, 1, 1); mul(M, tmp, off); r.model(base); r.draw(bm, M, r.atlas); } } // [w43] nhân vật sảnh
     r.model(base);
     // xác ngã, vật phẩm rơi (mô hình khối xoay), máy phát, thùng nổ, đạn, mũi tên cắm
     S.drawCorpses(); r.model(base);

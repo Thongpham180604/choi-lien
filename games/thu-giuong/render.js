@@ -507,6 +507,19 @@ export function lobbyCam(t, cx = 64, cz = 64, gy = 40, o = LCAM) {
   const a = t * 0.022 + 0.6, R = 74, x = cx + Math.sin(a) * R, z = cz + Math.cos(a) * R;
   o.x = x; o.z = z; o.y = gy + 34 + Math.sin(t * 0.05) * 2; o.yaw = Math.atan2(-(cx - x), -(cz - z)); o.pitch = -0.42; o.fov = 0.92; o.fp = false; o.lobby = true; return o;
 }
+// [w43] máy ảnh sảnh mới: khung chân dung nhân vật đứng trên đảo nhà. h = { x, y, z, fx, fz (hướng mặt, đơn vị) }, t = giây (trôi nhẹ),
+// px/py = con trỏ đã làm mượt (-1..1, thị sai), asp = rộng/cao, fr = { x: vị trí ngang của người (0..1), y: tâm người theo chiều dọc (0..1), h: chiều cao người / chiều cao khung }.
+// Ống kính hẹp (≈32°) → người không méo, nền phía sau gọn. Trả về object dùng lại.
+const HCAM = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, fov: 0.56, fp: false, lobby: true };
+export function heroCam(h, t, px, py, asp, fr, o = HCAM) {
+  const fov = 0.56, th = Math.tan(fov / 2), D = 1.85 / (2 * Math.max(0.15, fr.h) * th);
+  const ang = 0.42 + px * 0.08 + Math.sin(t * 0.11) * 0.035, c = Math.cos(ang), s = Math.sin(ang);
+  const dx = h.fx * c - h.fz * s, dz = h.fx * s + h.fz * c; // hướng từ người tới máy ảnh (xoay 3/4)
+  const ty = h.y + 0.98, lift = 0.62 + py * 0.18 + Math.sin(t * 0.17) * 0.04;
+  o.x = h.x + dx * D; o.z = h.z + dz * D; o.y = ty + lift;
+  const dl = Math.atan((fr.x * 2 - 1) * th * asp), dp = Math.atan((fr.y * 2 - 1) * th);
+  o.yaw = Math.atan2(dx, dz) + dl; o.pitch = -Math.atan2(lift, D) + dp; o.fov = fov; o.fp = false; o.lobby = true; return o;
+}
 export class Renderer {
   constructor(canvas) {
     const opt = { antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: false };
