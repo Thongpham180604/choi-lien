@@ -364,7 +364,7 @@ export class ClientSync {
     const g = this.g, P = g.players; this.now = now; this.snaps++;
     // [w42] ảnh chỉ có phần đổi: phải liền số với ảnh trước (lỡ ảnh → xin ảnh đầy đủ, tạm bỏ phần người chơi chưa có mốc)
     if (m.full || !m.dl) { this.wantFull = false; if (m.full) this.bP = []; }
-    else if (this.lastN == null || m.n !== this.lastN + 1) { if (!this.wantFull) this.stat.gap++; this.wantFull = true; }
+    else if (this.lastN == null || m.n !== this.lastN + 1) { if (!this.wantFull) { this.stat.gap++; this.stat.gapAt = [this.lastN, m.n, this.snaps]; } this.wantFull = true; }
     if (m.n != null) this.lastN = m.n;
     // đồng hồ: ước lượng giờ chủ phòng = now + off (ưu tiên gói tới sớm, trôi chậm khi trễ)
     const T = m.T / 100, o = T - now;

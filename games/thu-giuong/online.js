@@ -104,7 +104,7 @@ export class Online {
     for (let s = 1; s < this.n; s++) {
       if (!this.lb.on[s]) continue;
       const p = g.players.find((q) => q.seat === s) || null, m = hs.snapshotFor(p, s);
-      if (!this.sendTo(m, s)) hs.markFull(s); // không gửi được (đang mất kết nối) → lần sau gửi đầy đủ
+      if (!this.sendTo(m, s)) { hs.markFull(s); this.sendFail = (this.sendFail || 0) + 1; } // không gửi được (đang mất kết nối) → lần sau gửi đầy đủ
     }
     hs.endSnap();
   }
