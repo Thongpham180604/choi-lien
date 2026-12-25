@@ -19,7 +19,7 @@ export const COMBAT = {
   GAP: 0.0625, HOLD_TOUCH: 0.11, HOLD_MOUSE: 0.2, // khoảng cách tối thiểu giữa 2 cú vung; giữ nút = tự vung (cảm ứng ~9/s, chuột ~5/s)
   REACH_ASSIST: 0.35, BOW_T: 1.0, SPRINT_LOCK: 0.8, // tầm với thêm (cảm ứng); thời gian kéo cung căng; khoá chạy sau đòn chạy (nhả tiến = chạy lại)
   // [cmb] bù trễ mạng (chủ phòng): đòn của người ở máy khác được xét theo vị trí kẻ địch lúc người đó NHÌN thấy (lùi lại tối đa LAG_MAX giây)
-  LAG_DEF: 0.1, LAG_MAX: 0.3, HIST: 24, // mặc định = độ trễ vẽ người khác (INTERP); lịch sử vị trí 24 nhịp (0,4 s)
+  LAG_DEF: 0.1, LAG_MAX: 0.7, HIST: 50, // mặc định = độ trễ vẽ người khác (INTERP); [w42] tối đa 0,7 s (mạng xa ~250 ms giật + mất gói + độ trễ vẽ), lịch sử 50 nhịp (0,83 s)
 };
 // [tgplay] đặt khối như thể loại gốc: mỗi cú bấm đặt ngay 1 khối (bấm nhanh liên tiếp vẫn đặt đủ, cách nhau ≥ GAP), giữ nút = tự đặt mỗi REPEAT giây (5 khối/giây)
 export const PLACE = { FIRST: 0.3, REPEAT: 0.2, GAP: 0.06, BUF: 0.15 }; // FIRST: chờ trước lần lặp đầu (chạm hơi lâu không ra 2 khối)
@@ -371,12 +371,17 @@ export class Game {
   lagTarget(p, reach, assist) {
     if (!p.netCtl || !this.lagOn) return this.meleeTarget(p, reach, assist);
     const lag = clamp(p.lagComp != null ? p.lagComp : COMBAT.LAG_DEF, 0, COMBAT.LAG_MAX); if (lag < 0.01) return this.meleeTarget(p, reach, assist);
-    const t = this.time - lag, S = this._lagS || (this._lagS = []), P = this._lagP || (this._lagP = [0, 0, 0]); let n = 0;
-    for (const q of this.players) { if (q === p || !q.alive || !this.posAt(q, t, P)) continue; if (Math.abs(P[0] - q.x) + Math.abs(P[1] - q.y) + Math.abs(P[2] - q.z) > 4) continue; S[n++] = q; S[n++] = q.x; S[n++] = q.y; S[n++] = q.z; q.x = P[0]; q.y = P[1]; q.z = P[2]; }
-    const tgt = this.meleeTarget(p, reach, assist);
-    for (let i = 0; i < n; i += 4) { const q = S[i]; q.x = S[i + 1]; q.y = S[i + 2]; q.z = S[i + 3]; S[i] = null; }
+    const n = this.rewind(this.time - lag, p), tgt = this.meleeTarget(p, reach, assist); this.unwind(n);
     return tgt;
   }
+  // [w42] lùi mọi người (trừ skip) về vị trí lúc t (bỏ qua người vừa dịch chuyển / hồi sinh > 4 khối); unwind(n) trả lại vị trí thật
+  rewind(t, skip) {
+    const S = this._lagS || (this._lagS = []), P = this._lagP || (this._lagP = [0, 0, 0]); let n = 0;
+    const lim = 1.5 + Math.max(0, this.time - t) * 16; // xa hơn mức chạy + bị hất trong khoảng lùi → vừa dịch chuyển / hồi sinh ([w42] trước: cố định 4 khối → lùi 0,4 s khi chạy nhanh bị bỏ)
+    for (const q of this.players) { if (q === skip || !q.alive || !this.posAt(q, t, P)) continue; if (Math.hypot(P[0] - q.x, P[1] - q.y, P[2] - q.z) > lim) continue; S[n++] = q; S[n++] = q.x; S[n++] = q.y; S[n++] = q.z; q.x = P[0]; q.y = P[1]; q.z = P[2]; }
+    return n;
+  }
+  unwind(n) { const S = this._lagS; for (let i = 0; i < n; i += 4) { const q = S[i]; q.x = S[i + 1]; q.y = S[i + 2]; q.z = S[i + 3]; S[i] = null; } }
   // chọn mục tiêu cận chiến (có hỗ trợ ngắm cho cảm ứng/bot)
   meleeTarget(p, reach, assist) {
     const o = this.eye(p), d = this.look(p);
@@ -707,6 +712,7 @@ export class Game {
     const w = this.world;
     for (const s of this.projs) {
       if (s.dead) continue; s.t += dt; s.life -= dt;
+      if (s.lag === undefined) s.lag = s.owner && s.owner.netCtl && this.lagOn ? clamp(s.owner.lagComp != null ? s.owner.lagComp : COMBAT.LAG_DEF, 0, COMBAT.LAG_MAX) : 0; // [w42]
       if (s.fuse != null) { s.fuse -= dt; if (s.fuse <= 0) { this.fuseOut(s); s.dead = true; continue; } }
       if (s.life <= 0) { if (s.type === 'blink') this.blinkTo(s); if (s.slot) s.slot.out = false; s.dead = true; continue; }
       // [arsenal] bom dính: bám theo người/khối
@@ -722,7 +728,10 @@ export class Game {
       const dx = nx - ox, dy = ny - oy, dz = nz - oz, len = Math.hypot(dx, dy, dz) || 1e-6;
       // trúng người
       RO[0] = ox; RO[1] = oy; RO[2] = oz; RD[0] = dx / len; RD[1] = dy / len; RD[2] = dz / len;
+      // [w42] tên/đạn của người ở máy khác: xét trúng theo vị trí kẻ địch lúc người bắn NHÌN thấy (bù trễ như cận chiến)
+      const lagN = s.lag > 0.01 && this.lagOn ? this.rewind(this.time - s.lag, s.owner) : 0;
       const he = (s.t > 0.05 || s.type !== 'hook') ? this.rayEnt(RO, RD, len, s.type === 'snow' || s.type === 'hook' ? null : s.team, 0.08, s.t < 0.15 || s.ret ? s.owner : null) : null;
+      if (lagN) this.unwind(lagN);
       const hb = s.ret ? null : w.ray(ox, oy, oz, dx / len, dy / len, dz / len, len);
       // [arsenal] trúng thiết bị địch
       if (this.ents.length && s.type !== 'hook' && s.type !== 'seed') { const ge = this.entRay(RO, RD, len, s.team); if (ge && (!hb || ge.t < hb.t) && (!he || ge.t < he.t)) { s.x = ox + dx / len * ge.t; s.y = oy + dy / len * ge.t; s.z = oz + dz / len * ge.t; this.hurtEnt(ge.e, s.dmg || 4, s.owner); if (s.fuse != null || s.type === 'fireball' || s.type === 'frost') { this.fuseOut(s); s.dead = true; continue; } if (s.slot) { s.ret = true; } else { s.dead = true; continue; } } }
