@@ -560,7 +560,7 @@ export function useSkill(b, f, id, tgt) {
   const chan = (dur, end) => { setSt(f, 'chan'); f.castT = dur; f.chanEnd = end || null; };
   const mark = (x, t, w, k) => b.marks.push({ k: k || S.t, x, t, w, c: S.c });
   const go = (fn) => { f.castFn = () => { if (f.ctrl !== 'ai') { if (f.lockOn && f.lt && !f.lt.dead) { if (Math.abs(f.lt.x - f.x) > 6) f.face = sgn(f.lt.x - f.x); T = f.lt; } if (f.face !== face) { face = f.face; T = b.aimEnemy(f); } } fn(); }; }; // người chơi quay người lúc gồng chiêu: chiêu bắn theo hướng mới
-  const base = { team: f.team, owner: f, c: S.c, hit: new Set(), sk: id };
+  const base = { team: f.team, owner: f, c: S.c, get hit() { return new Set(); }, sk: id }; // mỗi đạn một bộ 'đã trúng' riêng (…base chép giá trị getter) – trước đây các đạn của một lần tung dùng chung một Set, online quay lại khung cũng không xoá được
   switch (S.t) {
     case 'beam': go(() => { chan(P.dur); b.p.push({ ...base, k: P.w > 80 ? 'omega' : 'beam', x: hx(), y: hy(), ox, oy, len: 0, w: P.w, life: P.dur, tick: 0, dmg: D(P.dmg), anchor: true, face }); b.emit({ k: 'shake', v: P.w > 80 ? 9 : 4 }); b.emit({ k: 'sfx', s: 'beam' }); }); break;
     case 'dash': go(() => { f.dash = face * P.spd; f.inv = Math.max(f.inv, 0.1); chan(P.dur); b.p.push({ ...base, k: P.k, x: hx(), y: hy(), ox, oy, r: P.r, life: P.dur + 0.02, dmg: D(P.dmg), kb: P.kb, stun: 0.7, down: !P.multi, anchor: true, once: !P.multi, every: P.multi, multi: !!P.multi, dashStop: !P.multi, big: P.big, boomOnHit: P.big ? 120 : 0 }); b.emit({ k: 'sfx', s: P.k === 'raikiri' ? 'zap' : 'whoosh' }); }); break;
@@ -593,7 +593,7 @@ export function useSkill(b, f, id, tgt) {
     case 'gatling': go(() => { chan(P.dur); b.p.push({ ...base, k: 'gatling', x: hx(), y: hy(), ox, oy, len: P.len, w: 80, life: P.dur, dmg: D(P.dmg), every: P.every, anchor: true, face, hitAt: {} }); b.emit({ k: 'sfx', s: 'gatling' }); }); break;
     case 'clone': go(() => { // tối đa P.n bản sao mỗi người: tung lại thì bản sao cũ tan đi (không chồng hàng chục bản khi không hồi chiêu)
       for (const o of b.f) if (o.clone && o.own === f.id && !o.dead) { o.dead = true; o.vanish = true; b.emit({ k: 'poof', x: o.x, y: o.y - 70, c: o.col }); }
-      for (let i = 0; i < P.n; i++) { const d = i % 2 ? 1 : -1; const c = fighter({ team: f.team, x: clamp(f.x + d * (50 + i * 20), -b.W + 30, b.W - 30), w: f.w.id, s: [], lv: Math.max(5, f.lv), hp: 0.17 * f.maxHp / 1000 * lm, sc: f.sc * 0.95, col: f.col, main: false, clone: true, life: P.life, dmgMul: 0.55 * f.atkMul, name: f.name, gear: f.gear, look: f.look });
+      for (let i = 0; i < P.n; i++) { const d = i % 2 ? 1 : -1; const c = fighter({ id: f.id + '~' + (b.cn = (b.cn || 0) + 1), team: f.team, x: clamp(f.x + d * (50 + i * 20), -b.W + 30, b.W - 30), w: f.w.id, s: [], lv: Math.max(5, f.lv), hp: 0.17 * f.maxHp / 1000 * lm, sc: f.sc * 0.95, col: f.col, main: false, clone: true, life: P.life, dmgMul: 0.55 * f.atkMul, name: f.name, gear: f.gear, look: f.look });
       c.own = f.id; c.vy = -500; c.ground = false; c.st = 'air'; c.face = f.face; b.add(c); b.emit({ k: 'poof', x: c.x, y: c.y - 70, c: S.c }); } b.emit({ k: 'sfx', s: 'poof' }); }); break;
     case 'counter': f.castT = 0.1; go(() => { f.fx.sub = P.dur; b.emit({ k: 'sfx', s: 'shield' }); }); break;
     case 'buff': go(() => { if (P.shield) { f.fx.shield = P.shield; f.fx.shieldHp = P.amt * lm; b.emit({ k: 'sfx', s: 'shield' }); }
