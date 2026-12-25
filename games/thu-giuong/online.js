@@ -93,21 +93,26 @@ export class Online {
       let se = SNAP_EVERY; try { if (this.room.via === 'relay') { const bl = this.room.backlog || 0; se = bl > 60000 ? SNAP_EVERY * 4 : bl > 24000 ? SNAP_EVERY * 2 : 4; } } catch (e) { /* */ }
       if (++this.tickN % se === 0) this.sendSnaps();
     } else if (this.cs) {
-      const now = performance.now() / 1000, m = this.cs.tickInput(now); if (m) this.send(m);
+      // [w42] kênh nhanh (nối thẳng, Hub.net mới): điều khiển đi kênh không chặn đầu hàng, mỗi gói kèm lại 8 nhịp gần nhất
+      const now = performance.now() / 1000, fast = this.fastOk(), m = this.cs.tickInput(now, fast); if (m) { if (fast) { try { this.room.sendFast(m, 0, 'in'); } catch (e) { this.send(m); } } else this.send(m); }
       // [w42] lỡ một ảnh chụp (mất mạng giây lát…) → xin chủ phòng ảnh đầy đủ (tối đa 1 lần/giây)
       if (this.cs.wantFull && !(now - (this.rfT || 0) < 1)) { this.rfT = now; this.send({ t: 'rf' }); }
     }
   }
   // [w42] mỗi máy khách một ảnh chụp riêng (phần chung tính 1 lần): túi đồ / trạng thái riêng chỉ gửi cho chính người đó, người ở xa gửi thưa hơn
   sendSnaps() {
-    const hs = this.hs, g = this.g; hs.beginSnap();
+    const hs = this.hs, g = this.g, fast = this.fastOk(); hs.beginSnap();
     for (let s = 1; s < this.n; s++) {
       if (!this.lb.on[s]) continue;
-      const p = g.players.find((q) => q.seat === s) || null, m = hs.snapshotFor(p, s);
+      const p = g.players.find((q) => q.seat === s) || null;
+      // [w42] có kênh nhanh: vị trí/trạng thái riêng đi kênh nhanh (mất thì gói sau thay, không chặn đầu hàng), phần còn lại đi kênh tin cậy
+      if (fast) { const { f, r } = hs.snapshotSplit(p, s); try { this.room.sendFast(f, s, 'sn'); } catch (e) { /* */ } if (r && !this.sendTo(r, s)) { hs.markFull(s); this.sendFail = (this.sendFail || 0) + 1; } continue; }
+      const m = hs.snapshotFor(p, s);
       if (!this.sendTo(m, s)) { hs.markFull(s); this.sendFail = (this.sendFail || 0) + 1; } // không gửi được (đang mất kết nối) → lần sau gửi đầy đủ
     }
     hs.endSnap();
   }
+  fastOk() { try { return !!(this.room.sendFast && this.room.fast); } catch (e) { return false; } }
   sendTo(m, seat) { try { return this.room.send(m, seat) !== false; } catch (e) { Hub.error && Hub.error(e); return false; } }
   frame(dt) {
     if (this.g !== this.app.game) return;
@@ -140,7 +145,7 @@ export class Online {
     switch (m.t) {
       case 'lb': this.lb = m.lb; if (this.lb.prof) this.lb.prof[this.me] = this.myProf; if (this.state === 'lobby' || (this.state === 'match' && m.id === this.matchId && this.ended)) { if (this.state !== 'lobby') { this.state = 'lobby'; this.app.leaveOnlineMatch(); } this.app.ui.onlineLobby(this); } break;
       case 'go': if (m.id !== this.matchId || this.state !== 'match') { this.pendSnap = null; this.begin(m); } break;
-      case 's': if (this.cs && this.state === 'match') this.cs.apply(m, performance.now() / 1000); else if (this.state === 'match') (this.pendSnap || (this.pendSnap = [])).push(m); break;
+      case 's': case 'sf': if (this.cs && this.state === 'match') this.cs.apply(m, performance.now() / 1000); else if (this.state === 'match') (this.pendSnap || (this.pendSnap = [])).push(m); break;
       case 'wc': if (this.cs && m.id === this.matchId) this.cs.applyWorld(m.c); break;
       case 'lobby': this.toLobby(); break;
     }

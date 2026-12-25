@@ -124,8 +124,9 @@ export class HostSync {
     let s = m.s | 0, a = m.a; const last = s + a.length - 1;
     // [w42] giờ chủ phòng của hình khách đang nhìn (bù trễ đòn đánh/tên) – từng nhịp trong gói: lùi 1/60 s mỗi nhịp
     const v = typeof m.v === 'number' && isFinite(m.v) ? m.v / 1000 : null;
-    if (s <= p.ack) { const skip = p.ack + 1 - s; if (skip >= a.length) return; s += skip; a = a.slice(skip); }
-    for (let k = 0; k < a.length; k++) { if (p.inq.length > 240) p.inq.shift(); const sq = s + k; p.inq.push([sq, a[k], v == null ? null : v - (last - sq) * TICK]); }
+    if (last + 600 < p.ack) { p.ack = 0; p.inTop = null; p.inq.length = 0; } // khách mở lại trang (đếm nhịp lại từ đầu)
+    const top = Math.max(p.ack, p.inTop != null && p.inTop <= last + 240 ? p.inTop : -1); /* [w42] gói kèm lại (kênh nhanh): bỏ nhịp đã xếp hàng */ if (s <= top) { const skip = top + 1 - s; if (skip >= a.length) return; s += skip; a = a.slice(skip); }
+    for (let k = 0; k < a.length; k++) { if (p.inq.length > 240) p.inq.shift(); const sq = s + k; p.inq.push([sq, a[k], v == null ? null : v - (last - sq) * TICK]); } p.inTop = last;
     // đồng hồ hàng chờ: off = nhịp chủ phòng lúc nhận − seq cuối; gói tới sớm nhất (cửa sổ) = mốc, độ trễ thêm = p90(off − mốc) + 1
     const po = p.po || (p.po = { offs: [], D: null, tgt: 1, late: 0 });
     po.offs.push(this.tick - last); if (po.offs.length > PO_WIN) po.offs.shift();
@@ -239,6 +240,18 @@ export class HostSync {
     if (c.V) m.V = c.V;
     return m;
   }
+  // [w42] tách 2 luồng khi có kênh nhanh (nối thẳng): f = 'sf' (vị trí đầy đủ, trạng thái riêng, đạn – gói mất thì gói sau thay, không
+  // chặn đầu hàng), r = 's' tin cậy (khối đổi, hiệu ứng, túi đồ, đội, đồ rơi – phần đổi; null nếu không có gì, 1 lần/0,5 s vẫn gửi)
+  snapshotSplit(rp, key = rp) {
+    const g = this.g, c = this._c || this.beginSnap(), cl = this.client(key), ri = rp ? this.idx.get(rp) : -1, near = rp && rp.alive && !rp.elim;
+    const f = { t: 'sf', T: c.T, P: c.F.map((x, i) => { if (near && i !== ri && (this.round + i) % 2) { const q = g.players[i]; if (q && Math.hypot(q.x - rp.x, q.z - rp.z) > NEAR) return -1; } return x; }), R: c.R, E: c.E, X: c.X, C: c.C };
+    if (rp && rp.netCtl && ri >= 0) f.Q = { [ri]: this.priv(rp) };
+    const m = this.snapshotFor(rp, key); delete m.P; delete m.Q; delete m.R; delete m.E; delete m.X; delete m.C; if (rp && rp.netCtl) m.a = rp.ack;
+    cl.P = []; // (P không đi luồng này)
+    const busy = m.full || m.S || m.TM || m.G || m.D || m.Dr || m.B || m.RU || m.V;
+    if (!busy && this.round % 10) { cl.n--; return { f, r: null }; }
+    return { f, r: m };
+  }
   // ảnh chụp đầy đủ chung (mọi khách cùng nhận – kiểu cũ, dùng cho kiểm thử / máy chưa rõ)
   snapshot(full) {
     const g = this.g, c = this.beginSnap();
@@ -268,7 +281,8 @@ export class HostSync {
 const NOFX = new Proxy({}, { get: () => () => {} });
 function me2inv(p, inv) { p.inv = inv.map((s) => (s ? { id: s.id, n: s.n, uses: s.uses, out: s.out } : null)); }
 export const PRED_SLACK = 6;   // [w42] khối đặt/phá dự đoán: chủ phòng đã chạy quá nhịp đó 6 nhịp mà không xác nhận → trả lại ngay (không chờ hết giờ)
-export const EXTRA = 0.3;     // [w42] người khác: ảnh chụp tới muộn → đi tiếp theo vận tốc tối đa 0,12 s (không đứng hình), rồi trượt mềm về
+export const RED_N = 8;        // [w42] kênh nhanh: mỗi gói điều khiển kèm 8 nhịp gần nhất (mất 3 gói liền vẫn đủ)
+export const EXTRA = 0.3;      // [w42] người khác: ảnh chụp tới muộn → đi tiếp theo vận tốc tối đa 0,3 s (không đứng hình), rồi trượt mềm về
 const RANGED = new Set(['bow', 'xbow', 'throw', 'wand', 'hook']);
 export class ClientSync {
   constructor(game, me, fx, onCustom) {
@@ -298,7 +312,7 @@ export class ClientSync {
   mark(i, nv, npl, brk) { const w = this.g.world; let o = this.pred.get(i); if (!o) { o = { v: w.d[i], pl: w.placed[i] }; this.pred.set(i, o); } o.s = this.curS || this.seq; o.brk = !!brk; o.t = this.now || 0; o.nv = nv; o.npl = nv ? npl : 0; }
   unpred(i, o) { const w = this.g.world, x = i % w.sx, z = ((i / w.sx) | 0) % w.sz, y = (i / (w.sx * w.sz)) | 0; this.pred.delete(i); w.set(x, y, z, o.v, o.pl); if (o.v === o.nv) this.stat.conf++; else this.stat.roll++; }
   // ---- mỗi nhịp 1/60 s: ghi điều khiển, tự đoán chuyển động ----
-  tickInput(now) {
+  tickInput(now, red) {
     const p = this.meP, c = p.ctl; this.now = now;
     const a = encInput(c, p.yaw, p.pitch, p.sel); c.clicks = 0; c.uses = 0; c.aim = null;
     const seq = ++this.seq; this.curS = seq; this.out.push(a); const e = { s: seq, a, dr: p.draw, b0: !!p.blocking }; this.pend.push(e); if (this.pend.length > 240) this.pend.shift();
@@ -307,7 +321,8 @@ export class ClientSync {
     p.mine = this.mine;
     let msg = null;
     // [glue] v = giờ chủ phòng (ms) của hình người khác đang vẽ trên máy mình → chủ phòng bù trễ đúng từng người
-    if (this.out.length >= SEND_EVERY) { msg = { t: 'i', s: seq - this.out.length + 1, a: this.out }; if (this.off != null) msg.v = Math.round((this.rt != null ? this.rt + (now - this.rtAt) : now + this.off - this.interp) * 1000); this.out = []; }
+    if (this.out.length >= SEND_EVERY) { msg = { t: 'i', s: seq - this.out.length + 1, a: this.out };
+      if (red) { const n = Math.min(this.pend.length, RED_N), P0 = this.pend.length - n; if (n > this.out.length) { msg.s = this.pend[P0].s; msg.a = this.pend.slice(P0).map((e) => e.a); } } /* [w42] kênh nhanh (gói mất không gửi lại): kèm lại các nhịp gần nhất */ if (this.off != null) msg.v = Math.round((this.rt != null ? this.rt + (now - this.rtAt) : now + this.off - this.interp) * 1000); this.out = []; }
     return msg;
   }
   // phần chuyển động của playerStep (không gây sát thương, không đánh) – replay = chạy lại khi khớp ảnh chụp.
@@ -362,19 +377,29 @@ export class ClientSync {
   // ---- ảnh chụp từ chủ phòng ----
   apply(m, now) {
     const g = this.g, P = g.players; this.now = now; this.snaps++;
-    // [w42] ảnh chỉ có phần đổi: phải liền số với ảnh trước (lỡ ảnh → xin ảnh đầy đủ, tạm bỏ phần người chơi chưa có mốc)
-    if (m.full || !m.dl) { this.wantFull = false; if (m.full) this.bP = []; }
-    else if (this.lastN == null || m.n !== this.lastN + 1) { if (!this.wantFull) { this.stat.gap++; this.stat.gapAt = [this.lastN, m.n, this.snaps]; } this.wantFull = true; }
-    if (m.n != null) this.lastN = m.n;
-    // đồng hồ: ước lượng giờ chủ phòng = now + off (ưu tiên gói tới sớm, trôi chậm khi trễ)
+    // [w42] kênh nhanh (nối thẳng, không thứ tự / không gửi lại): 'sf' = vị trí, trạng thái riêng, đạn… (gói mới nhất thắng);
+    // 's' tin cậy = khối đổi, hiệu ứng, túi đồ, đội… kèm a = nhịp của mình chủ phòng đã chạy lúc gửi (để xác nhận / trả khối đúng lúc)
+    const fast = m.t === 'sf'; if (fast) this.split = true;
+    if (!fast) {
+      // [w42] ảnh chỉ có phần đổi: phải liền số với ảnh trước (lỡ ảnh → xin ảnh đầy đủ, tạm bỏ phần người chơi chưa có mốc)
+      if (m.full || !m.dl) { this.wantFull = false; if (m.full) this.bP = []; }
+      else if (this.lastN == null || m.n !== this.lastN + 1) { if (!this.wantFull) { this.stat.gap++; this.stat.gapAt = [this.lastN, m.n, this.snaps]; } this.wantFull = true; }
+      if (m.n != null) this.lastN = m.n;
+    }
+    // đồng hồ: ước lượng giờ chủ phòng = now + off (ưu tiên gói tới sớm, trôi chậm khi trễ) – chỉ theo gói có vị trí người chơi
     const T = m.T / 100, o = T - now;
+    if (m.P) {
     if (this.off != null) { this.late.push(Math.max(0, this.off - o)); if (this.late.length > 60) this.late.shift();
       if (this.late.length >= 8) { const a = this.late.slice().sort((x, y) => x - y), p = a[Math.floor((a.length - 1) * 0.9)]; const want = Math.min(1, Math.max(INTERP, p + 0.035)); this.interp = want > this.interp ? want : this.interp + (want - this.interp) * 0.05; } }
     if (this.off == null || o > this.off) this.off = o; else this.off += (o - this.off) * 0.04;
-    g.time = T; g.phase = m.ph; g.sudden = !!m.sd; this.lastT = T;
-    if (m.ov && !g.over) { g.over = true; } g.winner = m.w;
+    g.time = T; this.lastT = T;
+    }
+    if (!fast) { if (m.ph != null) g.phase = m.ph; g.sudden = !!m.sd; if (m.ov && !g.over) { g.over = true; } if (m.w != null) g.winner = m.w; }
     if (m.RU && g.rs) g.rs.pub = m.RU; // [map] trạng thái luật chơi (điểm Chiếm đảo giữa…)
-    const myQ = m.Q && m.Q[this.me], ack = myQ ? myQ[0] : this.ack;
+    const myQ = m.Q && m.Q[this.me];
+    // ackR = nhịp của mình mà chủ phòng đã chạy, tính theo luồng tin cậy (khối đổi / túi đồ đi cùng luồng này)
+    if (!fast) { const a = m.a != null ? m.a : myQ ? myQ[0] : null; if (a != null && a > (this.ackR || 0)) this.ackR = a; }
+    const ack = fast ? (this.ackR || 0) : m.a != null ? m.a : myQ ? myQ[0] : this.ack;
     // ô thay đổi – ô mình dự đoán mà chủ phòng chưa chạy tới nhịp đó: giữ dự đoán, chỉ cập nhật giá trị gốc
     if (m.B) { const w = g.world, B = m.B; for (let k = 0; k < B.length; k += 5) { const i = w.idx(B[k], B[k + 1], B[k + 2]), pr = this.pred.get(i);
       if (pr && pr.s > ack) { pr.v = B[k + 3]; pr.pl = B[k + 4]; continue; }
@@ -388,10 +413,9 @@ export class ClientSync {
       if (s.ti) { p.tiers.pick = s.ti[0]; p.tiers.axe = s.ti[1]; p.hasShears = !!s.hs; } if (s.pl != null) { p.placed = s.pl; p.brokenB = s.bk; p.voids = s.vd; } }
     // túi đồ của mình: bản chủ phòng + trừ lại các khối đã đặt dự đoán mà chủ phòng chưa xử lý (số khối không nhảy lên/xuống)
     const me = this.meP; const prevAlive = me.alive;
-    if (this.inv) { me.inv = this.inv.map((s) => (s ? { id: s.id, n: s.n, uses: s.uses, out: s.out } : null)); let k = 0; while (k < this.cons.length && this.cons[k][0] <= ack) k++; if (k) this.cons.splice(0, k);
-      for (const [, id] of this.cons) { let j = me.sel; if (!me.inv[j] || me.inv[j].id !== id) j = me.inv.findIndex((s) => s && s.id === id); if (j >= 0) { if (--me.inv[j].n <= 0) me.inv[j] = null; } } }
+    this.invFix();
     // người chơi
-    m.P.forEach((e, i) => {
+    if (m.P) m.P.forEach((e, i) => {
       const p = P[i]; if (!p || e === -1 || e == null) return;
       let f; if (Array.isArray(e)) f = e; else if (!this.bP[i]) return; else if (e === 0) f = this.bP[i]; else { f = this.bP[i].slice(); for (const j in e) f[j] = e[j]; }
       this.bP[i] = f; const fl = f[8];
@@ -425,6 +449,12 @@ export class ClientSync {
     }
     if (this.brk.size > 64) this.brk.clear();
   }
+  // túi đồ của mình: bản chủ phòng (theo ackR) + trừ lại các khối đã đặt dự đoán mà chủ phòng chưa xử lý (số khối không nhảy lên/xuống)
+  invFix() {
+    if (!this.inv) return; const me = this.meP, ackR = this.ackR || 0; me2inv(me, this.inv);
+    let k = 0; while (k < this.cons.length && this.cons[k][0] <= ackR) k++; if (k) this.cons.splice(0, k);
+    for (const [, id] of this.cons) { let j = me.sel; if (!me.inv[j] || me.inv[j].id !== id) j = me.inv.findIndex((s) => s && s.id === id); if (j >= 0) { if (--me.inv[j].n <= 0) me.inv[j] = null; } }
+  }
   reconcile(q, wasAlive) {
     const p = this.meP, g = this.g; const ack = q[0]; this.ack = ack;
     const ox = p.x, oy = p.y, oz = p.z;
@@ -433,7 +463,8 @@ export class ClientSync {
     p.dashT = q[11] / 1000; p.dashDir = q[11] ? [q[12] / 1000, q[13] / 1000] : null; p.bridgeT = q[14] / 1000; p.padSafe = !!q[15]; p.onGround = !!q[16]; p.blockOff = q[17] / 100;
     if (q.length > 20) { p.placeCd = q[18] / 1000; p.placeAge = q[19] / 1000; p.useBuf = q[20] / 1000; } // nhịp đặt khối của chủ phòng (chạy lại quyết định đặt khối từ đây)
     // khối dự đoán chủ phòng đã chạy qua mà không có → trả lại ngay
-    for (const [i, o] of this.pred) if (o.s + PRED_SLACK <= ack) this.unpred(i, o);
+    const ackR = this.split ? (this.ackR || 0) : ack; if (!this.split) this.ackR = ack;
+    for (const [i, o] of this.pred) if (o.s + PRED_SLACK <= ackR) this.unpred(i, o);
     // bỏ các nhịp đã được xác nhận, chạy lại phần còn lại
     let k = 0; while (k < this.pend.length && this.pend[k].s <= ack) k++; if (k) this.pend.splice(0, k);
     if (p.alive && this.pend.length) {
@@ -441,7 +472,8 @@ export class ClientSync {
       // (túi đồ = bản chủ phòng, trừ dần khi đặt lại) → khối dự đoán luôn khớp nhịp chủ phòng sẽ đặt; khối phá dự đoán phát lại đúng nhịp
       const w = g.world, R = this._R || (this._R = []), old = this._old || (this._old = new Map()); R.length = 0; old.clear();
       for (const [i, o] of this.pred) if (o.s > ack) { R.push(i, o); w.d[i] = o.v; w.placed[i] = o.v ? o.pl : 0; if (!o.brk) { this.pred.delete(i); old.set(i, o); } }
-      if (this.inv) me2inv(p, this.inv); this.cons.length = 0;
+      // túi đồ = bản chủ phòng (lúc ackR) trừ các khối mình đặt trong (ackR, ack]; các nhịp sau ack đặt lại khi chạy lại
+      let k = 0; while (k < this.cons.length && this.cons[k][0] <= ack) k++; this.cons.length = k; this.invFix();
       const fx = g.fx, su = p.stepUp, dr = p.draw; g.fx = NOFX; const d = this.din2 || (this.din2 = {});
       const blk = p.blocking; p.blocking = this.pend[0].b0; this.replaying = true;
       for (const e of this.pend) { this.curS = e.s; this.predict(p, decInput(e.a, d), true, e); }
@@ -461,10 +493,10 @@ export class ClientSync {
   syncEnts(m) {
     const g = this.g, P = g.players;
     const sync = (list, map, mk, upd) => { const seen = new Set(); for (const a of list || []) { const id = Array.isArray(a) ? a[0] : a.i; seen.add(id); let o = map.get(id); if (!o) { o = mk(a); map.set(id, o); } upd(o, a); } for (const [id, o] of map) if (!seen.has(id)) { o.dead = true; map.delete(id); } return [...map.values()]; };
-    g.projs = sync(m.R, this.projM, (a) => ({ type: a.ty, t: 0 }), (s, a) => {
+    if (m.R !== undefined) g.projs = sync(m.R, this.projM, (a) => ({ type: a.ty, t: 0 }), (s, a) => {
       s.type = a.ty; s.x = a.x / 100; s.y = a.y / 100; s.z = a.z / 100; s.vx = a.vx / 10; s.vy = a.vy / 10; s.vz = a.vz / 10; s.grav = a.g ? a.g / 10 : 0; s.mdl = a.m; s.team = a.tm || 0; s.owner = a.o != null ? P[a.o] : null;
       s.fuse = a.fu != null ? a.fu / 100 : null; s.stuck = !!a.st; s.ret = !!a.re; s.sc = a.sc; s.spin = a.sp; s.align = !!a.al; s.ar = a.ar || null; });
-    g.ents = sync(m.E, this.entM, (a) => ({ kind: a.k, x: a.x / 100, y: a.y / 100, z: a.z / 100, tx: 0, ty: 0, tz: 0, t: 0 }), (e, a) => {
+    if (m.E !== undefined) g.ents = sync(m.E, this.entM, (a) => ({ kind: a.k, x: a.x / 100, y: a.y / 100, z: a.z / 100, tx: 0, ty: 0, tz: 0, t: 0 }), (e, a) => {
       e.kind = a.k; e.web = !!a.w; e.tx = a.x / 100; e.ty = a.y / 100; e.tz = a.z / 100; if (!SMOOTH_ENT.has(e.kind)) { e.x = e.tx; e.y = e.ty; e.z = e.tz; } e.team = a.tm; e.yaw = a.yw != null ? a.yw / 100 : 0; e.pitch = a.pt != null ? a.pt / 100 : 0; e.fire = a.fi ? a.fi / 100 : 0; e.hurtT = a.h ? a.h / 100 : 0; e.life = a.l != null ? a.l / 10 : 99; e.hp = a.hp != null ? a.hp / 10 : 1; e.max = a.mx; e.st = a.s; e.vx = (a.vx || 0) / 10; e.vy = (a.vy || 0) / 10; e.vz = (a.vz || 0) / 10; });
     const mkD = (a) => ({ id: iid(a[1]), x: a[2] / 100, y: a[3] / 100, z: a[4] / 100, t: 1, vy: 0 }), upD = (d, a) => { d.id = iid(a[1]); d.tx = a[2] / 100; d.ty = a[3] / 100; d.tz = a[4] / 100; d.n = a[5]; d.spin = a[6] / 100; };
     if (m.dl) { // [w42] đồ rơi: chỉ phần thêm/đổi (D) và phần mất (Dr)
@@ -472,9 +504,9 @@ export class ClientSync {
       for (const a of m.D || []) { let o = this.dropM.get(a[0]); if (!o) { o = mkD(a); this.dropM.set(a[0], o); ch = true; } upD(o, a); }
       for (const id of m.Dr || []) { const o = this.dropM.get(id); if (o) { o.dead = true; this.dropM.delete(id); ch = true; } }
       if (ch || g.drops.length !== this.dropM.size) g.drops = [...this.dropM.values()];
-    } else g.drops = sync(m.D, this.dropM, mkD, upD);
-    g.tnts = sync(m.X, this.tntM, (a) => ({ x: a[1] / 100, y: a[2] / 100, z: a[3] / 100 }), (t, a) => { t.x = a[1] / 100; t.y = a[2] / 100; t.z = a[3] / 100; t.fuse = a[4] / 100; t.team = a[5]; });
-    g.clouds = sync(m.C, this.cloudM, () => ({}), (c, a) => { c.x = a[1] / 100; c.y = a[2] / 100; c.z = a[3] / 100; c.r = a[4] / 100; c.t = a[5] / 100; c.max = a[6] / 100; c.team = a[7]; });
+    } else if (m.D !== undefined) g.drops = sync(m.D, this.dropM, mkD, upD);
+    if (m.X !== undefined) g.tnts = sync(m.X, this.tntM, (a) => ({ x: a[1] / 100, y: a[2] / 100, z: a[3] / 100 }), (t, a) => { t.x = a[1] / 100; t.y = a[2] / 100; t.z = a[3] / 100; t.fuse = a[4] / 100; t.team = a[5]; });
+    if (m.C !== undefined) g.clouds = sync(m.C, this.cloudM, () => ({}), (c, a) => { c.x = a[1] / 100; c.y = a[2] / 100; c.z = a[3] / 100; c.r = a[4] / 100; c.t = a[5] / 100; c.max = a[6] / 100; c.team = a[7]; });
   }
   // ---- mỗi khung hình: nội suy người khác, ngoại suy đạn, hạ dần sai lệch ----
   frame(now, dt) {

@@ -133,3 +133,22 @@ test('[w42] bù trễ: người chạy nhanh lùi 0,45 s vẫn được lùi (tr
   assert.ok(shoot(true) < 20, 'tên của người ở máy khác: trúng theo hình họ thấy');
   assert.equal(shoot(false), 20, 'người tại máy chủ phòng: không bù, trượt');
 });
+
+test('[w42] kênh nhanh: gói điều khiển kèm lại nhịp cũ (mất gói) → chủ phòng không chạy trùng nhịp nào; khách mở lại trang (đếm lại từ 0) vẫn nhận', () => {
+  const cfg = { theme: 0, nTeams: 2, seed: 4242, noPhases: true };
+  const H = new Game(cfg, mkfx()); H.addPlayer({ name: 'Host', team: 0 }); H.addPlayer({ name: 'Guest', team: 1 });
+  const hs = new HostSync(H); hs.addRemote(H.players[1]); const hp = H.players[1];
+  const C = new Game(cfg, mkfx()); C.addPlayer({ name: 'Host', team: 0 }); C.addPlayer({ name: 'Guest', team: 1 }); C.players[1].human = 0;
+  const cs = new ClientSync(C, 1, C.fx); let now = 0; const sent = [];
+  for (let t = 0; t < 120; t++) { now += TICK; C.players[1].ctl.mx = 1; const m = cs.tickInput(now, true); if (m) sent.push(m); }
+  assert.ok(sent.some((m) => m.a.length > 2), 'gói có kèm lại nhịp cũ');
+  sent.forEach((m, k) => { if (k % 5 !== 2) hs.onInput(hp, m); }); // mất 1/5 gói
+  const seqs = hp.inq.map((e) => e[0]);
+  assert.equal(new Set(seqs).size, seqs.length, 'không trùng nhịp');
+  for (let k = 1; k < seqs.length; k++) assert.equal(seqs[k], seqs[k - 1] + 1, 'liền nhịp (gói kèm lại bù chỗ mất)');
+  assert.equal(seqs[seqs.length - 1], cs.seq);
+  for (let t = 0; t < 200; t++) { hs.step(); H.step(TICK); }
+  assert.equal(hp.ack, cs.seq); hp.ack = 5000; hp.inTop = 5000; // giả như khách cũ đã chạy rất xa
+  hs.onInput(hp, { t: 'i', s: 1, a: sent[0].a.slice(0, 2) });
+  assert.equal(hp.inq.length, 2, 'đếm lại từ đầu → nhận lại');
+});
