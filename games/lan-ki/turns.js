@@ -166,6 +166,7 @@ export function turns(cfg) {
     if (t === 'again') { rdy[from] = 1; wantW[from] = d.w || cfg.W; hostTry(); return; }
     if (t === 'aim') { if (state === 'aim' && cur === from) { netAim = d.a; if (d.g) loadG(d.g); } return; }
     if (t === 'hold') { netHold = !!d.v; return; }
+    if (t === 'hi') { if (NET.isHost && state !== 'ready' && state !== 'over') NET.send({ t: 'begin', k: netK, W: W, first: cur, g: snap(g) }); return; }
     if (t === 'res') { if (state === 'fly' && cur === from) { pendRes = d; pendT = 0; } else applyRes(d); return; }
     if (pendRes) applyRes(pendRes);
     if (t === 'begin') { netK = d.k; if (cfg.wide && !cfg.center) { pendW = d.W; setFW(); } g = cfg.init(mode, api); loadG(d.g); state = 'ready'; go(d.first); }
@@ -178,6 +179,7 @@ export function turns(cfg) {
   function onClose() { if (NET && !oppGone) { oppGone = true; if (state !== 'over' && state !== 'ready') { applying = true; try { end(-1, [T('Mất kết nối phòng chơi', 'Connection to the room was lost')]); } finally { applying = false; } } } }
   function enterNet(r) { if (!r) return; if (NET && NET !== r) leaveNet(); if (NET === r) return; NET = r; mode = 'net'; drawSeg('net'); netK = 0; rdy = [0, 0]; wantW = [0, 0]; netSc = [0, 0]; oppGone = false; pendRes = null;
     r.on('msg', onMsg); r.on('leave', onLeave); r.on('back', onBack); r.on('close', onClose); state = 'ready'; reset();
+    if (!r.isHost) try { r.send({ t: 'hi' }); } catch (e) { /* */ } // [w42] khách chào (cả khi tải lại trang rồi vào lại đúng ghế) → chủ phòng đang đấu thì gửi lại ván
     Hub.toast(T('Đã vào phòng ', 'Joined room ') + r.code + ' · ' + T('chạm để sẵn sàng', 'tap when ready')); }
   function leaveNet() { const r = NET; if (!r) return; NET = null; for (const [k, f] of [['msg', onMsg], ['leave', onLeave], ['back', onBack], ['close', onClose]]) try { r.off(k, f); } catch (e) { /* */ } try { r.close(); } catch (e) { /* */ } pendW = devW; }
   function goNet() { drawSeg(mode); if (!NETOK || !Hub.net.lobby) return; const nm = Hub.meta && Hub.meta.name ? T(Hub.meta.name, Hub.meta.name_en || Hub.meta.name) : '';

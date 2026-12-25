@@ -14,6 +14,11 @@ export const SNAP_EVERY = 2, KEY_EVERY = 120, MAXFX = 48; // 120 nhịp/giây �
 // [w39] đi qua máy chủ (room.via === 'relay', mạng chặn nối thẳng): 20 ảnh/giây, nghẽn thì thưa hơn; khách gửi điều khiển ≤ 20 gói/giây;
 // đồng hồ vẽ cho phép trễ tới ~1,2 s (gói tới theo đợt), ngưỡng "mạng chậm" dài hơn
 export const RELAY = { snapEvery: 6, slowEvery: 12, backlog: 24000, inGap: 50, maxD: 1200, quiet: 3500, slow: 3500 };
+// [w42] khách tự đoán trước (dự đoán phía khách): dựng lại trận từ ảnh chụp mới nhất rồi tự chạy tiếp cfg.update bằng chính điều khiển
+// của mình chưa được chủ phòng áp dụng (chủ phòng báo số thứ tự điều khiển đang dùng q + đã dùng bao lâu qa) → nhân vật của mình phản
+// hồi ngay khi bấm (như chơi một mình) thay vì trễ ping + độ trễ vẽ. Đối thủ được đoán giữ nguyên điều khiển gần nhất; ảnh mới về thì
+// làm mượt phần lệch. Tắt: cfg.net.pred = false hoặc ?nopred=1. Lỗi khi chạy thử → tự tắt, quay về nội suy.
+export const PRED = { max: 320, maxRelay: 450, step: 1000 / 120, tau: 26, maxSteps: 64 };
 export const relayOf = (room) => { try { return !!room && room.via === 'relay'; } catch (e) { return false; } };
 const ANG = new Set(['a', 'an', 'ang', 'angle', 'rot', 'th', 'theta', 'heading', 'yaw', 'aim', 'spin', 'dir', 'r0']);
 const isObj = (v) => v !== null && typeof v === 'object';
@@ -127,19 +132,56 @@ export function clock(big) {
   return k;
 }
 
+// [w42] làm mượt hai cây chuẩn hoá: số lẻ đi dần về giá trị mới (k = 0..1), số nguyên nhỏ / chữ / cờ lấy ngay giá trị mới,
+// chênh quá `jump` (dịch chuyển thật: giao bóng lại, hồi sinh) lấy ngay; khác cấu trúc → lấy cây mới. Mảng vật có x, y (đạn, bóng tuyết…)
+// ghép theo id hoặc vị trí gần nhất (vật mới sinh / biến mất không làm vật khác trượt sang chỗ của nó)
+const XY = (e) => isObj(e) && !Array.isArray(e) && typeof e.x === 'number' && typeof e.y === 'number';
+function pair(a, b, i, used, jump) {
+  const bi = b[i]; let best = -1, bd = jump * jump;
+  for (let j = Math.max(0, i - 4); j < Math.min(a.length, i + 5); j++) { const aj = a[j]; if (used[j] || !XY(aj) || (bi.id != null && aj.id !== bi.id)) continue; const dd = (aj.x - bi.x) ** 2 + (aj.y - bi.y) ** 2; if (dd < bd) { bd = dd; best = j; } }
+  return best;
+}
+export function blend(a, b, k, key, jump) {
+  if (typeof b === 'number') {
+    if (typeof a !== 'number' || a === b || (Number.isInteger(a) && Number.isInteger(b) && Math.abs(b - a) <= 3)) return b;
+    let d = b - a; if (ANG.has(key) && Math.abs(d) > Math.PI && Math.abs(d) < 7) d -= Math.sign(d) * 2 * Math.PI;
+    if (Math.abs(d) > jump) return b;
+    const v = qn(a + d * k); return v === a || Math.abs(b - v) < 1e-3 ? b : v; // làm tròn không còn nhích được → tới đích luôn
+  }
+  if (!isObj(b) || !isObj(a) || b.$n || b.$t || Array.isArray(a) !== Array.isArray(b)) return b;
+  if (Array.isArray(b)) {
+    if (b.length && XY(b[0])) { const used = new Uint8Array(a.length), o = new Array(b.length); for (let i = 0; i < b.length; i++) { if (!XY(b[i])) { o[i] = b[i]; continue; } const j = pair(a, b, i, used, jump); if (j >= 0) { used[j] = 1; o[i] = blend(a[j], b[i], k, key, jump); } else o[i] = b[i]; } return o; }
+    if (a.length !== b.length) return b; const o = new Array(b.length); for (let i = 0; i < b.length; i++) o[i] = blend(a[i], b[i], k, key, jump); return o;
+  }
+  const o = {}; for (const kk in b) o[kk] = blend(a[kk], b[kk], k, kk, jump); return o;
+}
+// độ lệch vị trí lớn nhất (các khoá x, y) giữa hai cây – mảng vật ghép như blend, bỏ qua dịch chuyển > 400 – đo chất lượng đoán trước
+export function numErr(a, b, d, key) {
+  if (typeof b === 'number') { if (key !== 'x' && key !== 'y') return 0; const e = typeof a === 'number' ? Math.abs(a - b) : 0; return e > 400 ? 0 : e; }
+  if (!isObj(a) || !isObj(b) || d > 8 || b.$t || b.$n) return 0;
+  let m = 0;
+  if (Array.isArray(b) && Array.isArray(a) && b.length && XY(b[0])) { const used = new Uint8Array(a.length); for (let i = 0; i < b.length; i++) { if (!XY(b[i])) continue; const j = pair(a, b, i, used, 120); if (j >= 0) { used[j] = 1; const e = numErr(a[j], b[i], d + 1, ''); if (e > m) m = e; } } return m; }
+  for (const k in b) { const e = numErr(a[k], b[k], d + 1, k); if (e > m) m = e; } return m;
+}
+// (kiểm thử) đường dẫn của độ lệch lớn nhất
+export function errAt(a, b, p) {
+  if (typeof b === 'number') return [typeof a === 'number' && /\.[xy]$/.test(p) ? Math.abs(a - b) : 0, p];
+  let m = [0, p]; if (!isObj(a) || !isObj(b)) return m;
+  for (const k in b) { const r = errAt(a[k], b[k], p + '.' + k); if (r[0] > m[0] && r[0] <= 400) m = r; } return m;
+}
 // ================= gắn vào khung duel.js =================
 export function netDuel(cfg) {
   const Hub = globalThis.Hub, T = (vi, en) => Hub.t(vi, en), FONT = '"Be Vietnam Pro",system-ui,sans-serif';
   const opt = cfg.net || {}, KM = opt.keys || null, FLIP = () => (opt.flip != null ? !!opt.flip : cfg.split === 'tb');
   const qs = (() => { try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); } })();
-  const LAG = Math.max(0, +qs.get('netlag') || 0);
-  let E = null, on = null, cap = 0, fx = []; const on0 = {};
+  const LAG = Math.max(0, +qs.get('netlag') || 0), NOPRED = qs.get('nopred') === '1' || opt.pred === false;
+  let E = null, on = null, cap = 0, fx = [], upd0 = null; const on0 = {};
   const now = () => performance.now();
   const N = {
     get on() { return !!on; }, get host() { return !!on && on.host; }, get guest() { return !!on && !on.host; },
     get flip() { return !!on && on.slot === 1 && FLIP(); }, get slot() { return on ? on.slot : 0; }, get info() { return on; },
     modes(M) { try { if (Hub.net && Hub.net.supported && !M.some((m) => m[0] === 'net')) M.push(['net', '🌐 Online', '🌐 Online']); } catch (e) { /* */ } },
-    bind(e) { E = e; try { e.api.net = N; } catch (x) { /* */ } wrap(); if (window.__netRounds) cfg.rounds = window.__netRounds; Hub.on('netjoin', (room) => start(room)); Hub.on('pause', () => pz(1)); Hub.on('resume', () => pz(0)); window.__net = N; },
+    bind(e) { E = e; try { e.api.net = N; } catch (x) { /* */ } wrap(); for (const k of ['point', 'tie']) { const f = e.api[k]; if (typeof f === 'function') e.api[k] = function (...a) { if (on && on.pdRun) { on.pd.hit = 1; return; } return f.apply(this, a); }; } if (window.__netRounds) cfg.rounds = window.__netRounds; Hub.on('netjoin', (room) => start(room)); Hub.on('pause', () => pz(1)); Hub.on('resume', () => pz(0)); window.__net = N; },
     // chọn chế độ trên thanh chế độ: true = đã xử lý (không đổi chế độ thường)
     pick(m) {
       if (m === 'net') { if (!on) lobby(); return true; }
@@ -153,6 +195,8 @@ export function netDuel(cfg) {
     snd(nm, i) { if (on && i != null && i >= 0 && nm !== 'click') nm = i === on.slot ? 'bonus' : 'lose'; const c = cap; cap = 0; try { Hub.sound.play(nm); } finally { cap = c; } },
     rctl, tick, hud, finish, again() { return again(); }
   };
+  const newPd = () => ({ live: null, base: null, tau: 0, j: -1, taps: [], hc: null, hit: 0, off: '', used: false, lastC: null, gap: 40, n: 0, errs: new Float32Array(120), en: 0, lead: 0,
+    get err() { const a = Array.from(this.errs.subarray(0, Math.min(this.en, 120))).sort((x, y) => x - y); return a.length ? [Math.round(a[a.length >> 1] * 10) / 10, Math.round(a[Math.floor(a.length * 0.95)] * 10) / 10] : null; } });
   const opp = () => (on && on.room.names && on.room.names[on.host ? 1 : 0]) || T('Đối thủ', 'Opponent');
   const RL = () => !!on && relayOf(on.room);
   const send = (m) => { if (!on) return; const r = on.room; if (!LAG) { try { r.send(m); } catch (e) { warn(e); } return; }
@@ -165,10 +209,10 @@ export function netDuel(cfg) {
   function wrap() {
     const P = E.P;
     for (const k of Object.keys(P)) { const f = P[k]; if (typeof f !== 'function' || k === 'update' || k === 'draw' || k === 'clear') continue;
-      P[k] = function (...a) { if (cap) rec('P', k, a); if (N.flip && typeof a[0] === 'number' && typeof a[1] === 'number') { a[0] = GW() - a[0]; a[1] = GH() - a[1]; } return f.apply(this, a); }; }
-    const S = Hub.sound; for (const k of Object.keys(S)) { const f = S[k]; if (typeof f !== 'function') continue; S[k] = function (...a) { if (cap) rec('S', k, a); return f.apply(this, a); }; }
+      P[k] = function (...a) { if (on && on.pdRun) return; if (cap) rec('P', k, a); if (N.flip && typeof a[0] === 'number' && typeof a[1] === 'number') { a[0] = GW() - a[0]; a[1] = GH() - a[1]; } return f.apply(this, a); }; }
+    const S = Hub.sound; for (const k of Object.keys(S)) { const f = S[k]; if (typeof f !== 'function') continue; S[k] = function (...a) { if (on && on.pdRun) return; if (cap) rec('S', k, a); return f.apply(this, a); }; }
     const run = (f) => function (...a) { if (!on || !on.host) return f.apply(this, a); cap++; try { return f.apply(this, a); } finally { cap--; } };
-    const up = cfg.update; cfg.update = function (dt, g, c, api) { if (!on) return up.call(this, dt, g, c, api); const me = window.__netbot ? bot(dt) : xf(c[0]), rm = c[1]; cap++; try { return up.call(this, dt, g, on.slot ? [rm, me] : [me, rm], api); } finally { cap--; } };
+    const up = cfg.update; upd0 = up; cfg.update = function (dt, g, c, api) { if (!on) return up.call(this, dt, g, c, api); const me = window.__netbot ? bot(dt) : xf(c[0]), rm = c[1]; on.hc = me; cap++; try { return up.call(this, dt, g, on.slot ? [rm, me] : [me, rm], api); } finally { cap--; } };
     cfg.round = run(cfg.round);
     if (cfg.key) { const k0 = cfg.key; on0.key = k0; cfg.key = function (c, g, api) { if (!on) return k0.call(this, c, g, api); if (!on.host) { on.keys.push(c); return; } const c2 = keyFor(c, on.slot, KM); if (c2) { cap++; try { k0.call(this, c2, g, api); } finally { cap--; } } }; }
     // xoay 180°: vẽ bình thường rồi lật cả khung ảnh tại chỗ (không dùng ctx.rotate – các lớp nền vẽ sẵn của game đọc tỉ lệ từ getTransform().a)
@@ -188,7 +232,7 @@ export function netDuel(cfg) {
     const prev = E.mode === 'duo' || E.mode === 'net' ? Hub.get('mode', 'cpu') : E.mode;
     on = { room, host: !!room.isHost, slot: room.isHost ? 0 : 1, go: false, prev, m: 0, simT: 0, tick: 0, sn: 0, base: null, buf: [], ck: clock(RL), pn: 0, pi: -1, pw: '',
       rin: { c: { x: 0, y: 0, hold: false }, t: 0 }, taps: [], keys: [], rkeys: [], seq: 0, lastIn: null, lastSend: 0, ended: false, left: false, drop: false, pzMe: 0, pzPeer: 0,
-      want: 0, peerWant: 0, tally: [0, 0], st: { n: 0, b: 0, max: 0, k: 0 }, vf: 0, vs: 0, rtt: 0, lastMsg: now(), pingT: 0, meta: null, kfAsk: 0, fxq: [], shown: false, h: {} };
+      want: 0, peerWant: 0, tally: [0, 0], st: { n: 0, b: 0, max: 0, k: 0 }, vf: 0, vs: 0, hist: [], pd: newPd(), rtt: 0, lastMsg: now(), pingT: 0, meta: null, kfAsk: 0, fxq: [], shown: false, h: {} };
     E.setMode('duo'); segMark();
     on.h.msg = (m) => msg(m); on.h.leave = () => left(); on.h.close = () => left();
     on.h.drop = () => { if (!on) return; on.drop = true; };
@@ -222,6 +266,7 @@ export function netDuel(cfg) {
     let g = canon(E.g) || {}; if (opt.mask) g = opt.mask(g, on.slot ^ 1) || g; // lựa chọn bí mật của chủ phòng không rời máy
     const e = [E.state, E.wins[0], E.wins[1], qn(E.cd || 0), qn(E.banner || 0), on.pn, on.pi, on.pw];
     const m = { t: 's', n: ++on.sn, tm: Math.round(on.simT), e };
+    if (on.rq) { m.q = on.rq; m.qa = Math.round(on.simT - on.rqT); } if (on.hc) m.hc = encIn(on.hc); // [w42] cho khách tự đoán trước
     if (kf || !on.base || on.sn % KEY_EVERY === 0) { m.k = 1; m.g = g; } else { const d = diff(on.base, g); if (d !== undefined) m.d = d; }
     on.base = g; if (fx.length) { m.f = fx; fx = []; }
     let s = ''; try { s = JSON.stringify(m); } catch (er) { warn(er); return; }
@@ -259,10 +304,10 @@ export function netDuel(cfg) {
       let c = window.__netbot ? bot(dt) : xf(E.ctl(0)); if (opt.toNet) c = opt.toNet(c) || c;
       const m = encIn(c); if (c.a) on.taps.push(c.tap ? [r1(c.tap.x), r1(c.tap.y)] : 0);
       if (!sameIn(m, on.lastIn) || on.taps.length || on.keys.length || t - on.lastSend > 90) {
-        if (t - on.lastSend > (RL() ? RELAY.inGap : 14) || ((on.taps.length || on.keys.length) && t - on.lastSend > (RL() ? 25 : 0))) { const o = { t: 'i', q: ++on.seq, c: m }; if (on.taps.length) o.tp = on.taps.splice(0); if (on.keys.length) o.k = on.keys.splice(0); send(o); on.lastIn = m; on.lastSend = t; } }
+        if (t - on.lastSend > (RL() ? RELAY.inGap : 14) || ((on.taps.length || on.keys.length) && t - on.lastSend > (RL() ? 25 : 0))) { const o = { t: 'i', q: ++on.seq, c: m }; on.hist.push({ q: o.q, t, c: m, tp: on.taps.length ? on.taps.slice() : null }); if (on.hist.length > 400) { on.hist.splice(0, 100); on.pd.j = Math.max(-1, on.pd.j - 100); } if (on.taps.length) o.tp = on.taps.splice(0); if (on.keys.length) o.k = on.keys.splice(0); send(o); on.lastIn = m; on.lastSend = t; } }
     } else { E.ctl(0); on.keys.length = 0; on.taps.length = 0; }
     // trạng thái khung (đếm ngược / ghi điểm…) theo đồng hồ vẽ
-    const rt = on.ck.at(t), s = pickSnap(rt);
+    const rt = rtNow(t), s = pickSnap(rt);
     if (s) applyMeta(s);
     while (on.fxq.length && on.fxq[0][0] <= rt + 5) { const e = on.fxq.shift(); if (rt - e[0] > 1500) continue; play(e); }
   }
@@ -285,12 +330,56 @@ export function netDuel(cfg) {
     const s0 = b[i - 1], s1 = b[i], a = Math.max(0, Math.min(1, (rt - s0.tm) / Math.max(1, s1.tm - s0.tm)));
     return { e: a < 0.5 ? s0.e : s1.e, a, s0, s1 };
   }
+  // [w42] giờ chủ phòng dùng cho phần trạng thái khung + hiệu ứng + ảnh nội suy khi đã tự đoán trong trận: bỏ phần đệm chống giật
+  // (chỉ chậm hơn ảnh mới nhất khoảng một nhịp gửi) → tiếng/hạt/điểm hiện gần đúng lúc với hình đoán trước, không bị kéo lùi về quá khứ
+  const rtNow = (t) => { const r = on.ck.at(t); return on.pd && on.pd.used ? r + Math.max(0, on.ck.D - on.pd.gap) : r; };
+  const SBX = ['unlock', 'vibrate', 'score', 'toast', 'gameOver', 'started', 'set'];
+  function sandbox(f) { // chạy thử cfg.update ở máy khách: không tiếng, không hạt, không thành tích/điểm/rung, không đổi trạng thái khung
+    const sv = {}; for (const k of SBX) { const v = Hub[k]; if (typeof v === 'function') { sv[k] = v; try { Hub[k] = () => undefined; } catch (e) { /* */ } } }
+    const st = E.state; on.pdRun = true;
+    try { E.state = 'play'; f(); } catch (er) { on.pd.off = 'err: ' + (er && er.message); warn(er); } finally { on.pdRun = false; E.state = st; for (const k in sv) try { Hub[k] = sv[k]; } catch (e) { /* */ } }
+  }
+  function sim1(tau) {
+    const pd = on.pd, h = on.hist;
+    while (pd.j + 1 < h.length && h[pd.j + 1].t <= tau) { pd.j++; const e = h[pd.j]; if (e.tp) for (const q of e.tp) pd.taps.push(q); }
+    const e = pd.j >= 0 ? h[pd.j] : null; let c = e ? decIn(e.c) : { x: 0, y: 0, hold: false };
+    if (opt.fromNet) c = opt.fromNet(c) || c;
+    c.a = false; if (pd.taps.length) { const q = pd.taps.shift(); c.a = true; c.tap = q ? { x: q[0], y: q[1] } : null; }
+    const hc = Object.assign({}, pd.hc, { a: false }), arr = on.slot ? [hc, c] : [c, hc];
+    upd0.call(cfg, PRED.step / 1000, pd.live, arr, E.api);
+  }
+  function stepTo(t) { const pd = on.pd; let n = 0; sandbox(() => { while (pd.tau + PRED.step <= t && n < PRED.maxSteps && !pd.hit && !pd.off) { sim1(pd.tau); pd.tau += PRED.step; n++; } }); if (n >= PRED.maxSteps || pd.hit) pd.tau = Math.max(pd.tau, t - PRED.step); return n; }
+  function predict(t) {
+    const pd = on.pd, b = on.buf, L = b[b.length - 1];
+    if (NOPRED || pd.off || !upd0 || !L || !L.e || L.e[0] !== 'play' || on.ended || on.left || on.drop || on.pzPeer || Hub.paused || window.__netbot === 'nopred') { pd.live = null; pd.base = null; return null; }
+    if (pd.base !== L) { // ảnh mới: dựng lại từ ảnh rồi chạy lại các điều khiển của mình chưa được áp dụng
+      const h = on.hist; let i = -1; if (L.q) for (let j = h.length - 1; j >= 0 && h[j].q >= L.q; j--) if (h[j].q === L.q) { i = j; break; }
+      let rtt = 0; try { rtt = on.room.rtt || 0; } catch (e) { /* */ } rtt = rtt || on.rtt || 60;
+      let t0 = i >= 0 ? h[i].t + (L.qa || 0) : L.rv - rtt / 2; // giờ máy này ứng với trạng thái trong ảnh L
+      t0 = Math.min(t, Math.max(t0, t - (RL() ? PRED.maxRelay : PRED.max)));
+      const prev = pd.live ? canon(pd.live) : null;
+      pd.live = live(L.g); pd.tau = t0; pd.hc = L.hc ? decIn(L.hc) : { x: 0, y: 0, hold: false }; pd.hit = 0; pd.taps = []; pd.j = i;
+      if (i < 0) { pd.j = -1; while (pd.j + 1 < h.length && h[pd.j + 1].t <= t0) pd.j++; }
+      const P0 = b[b.length - 2]; if (P0 && L.tm > P0.tm) pd.gap = pd.gap * 0.9 + Math.min(400, L.tm - P0.tm + 6) * 0.1;
+      pd.base = L; stepTo(t); if (pd.off) return null;
+      if (prev) { const nc = canon(pd.live), e = numErr(prev, nc, 0); pd.errs[pd.en++ % pd.errs.length] = e; if (window.__pdDbg && e > window.__pdDbg) (pd.dbg || (pd.dbg = [])).push(errAt(prev, nc, '')); }
+      pd.lead = Math.round(t - t0); pd.used = true;
+    } else stepTo(t);
+    return pd.off ? null : pd.live;
+  }
   function view() {
     if (!on || !on.buf.length) return null;
-    const t = now(), rt = on.ck.at(t), p = pickSnap(rt), last = on.buf[on.buf.length - 1].tm;
+    const t = now(), rt = on.ck.at(t), last = on.buf[on.buf.length - 1].tm;
     // chỉ tính là "đói" khi ảnh vẫn đang về đều (chủ phòng dừng hẳn – mất mạng, tạm dừng – không làm tăng độ trễ vẽ)
-    if (rt > last + 4) { if (t - on.lastSnapT < 120) { on.vs++; on.ck.starve(); } } else on.ck.relax(on.lastV ? Math.min(100, t - on.lastV) : 16); if (t - on.lastSnapT < 120) on.vf++; on.lastV = t;
-    let v = p.s0 === p.s1 ? live(p.s1.g) : mix(p.s0.g, p.s1.g, p.a, '');
+    if (rt > last + 4) { if (t - on.lastSnapT < 120) { on.vs++; on.ck.starve(); } } else on.ck.relax(on.lastV ? Math.min(100, t - on.lastV) : 16); if (t - on.lastSnapT < 120) on.vf++;
+    const pd = on.pd, pv = predict(t), dtv = on.lastV ? Math.min(100, t - on.lastV) : 16; on.lastV = t;
+    let c;
+    if (pv) { c = canon(pv); pd.n++; }
+    else { const p = pickSnap(pd.used ? rtNow(t) : rt); c = p.s0 === p.s1 ? p.s1.g : canon(mix(p.s0.g, p.s1.g, p.a, '')); }
+    // làm mượt phần lệch khi ảnh mới sửa lại phần đoán (số lẻ trôi dần, nhảy xa = dịch chuyển thật → đặt luôn)
+    if (pd.used && pd.lastC) c = blend(pd.lastC, c, 1 - Math.exp(-dtv / PRED.tau), '', Math.max(GW(), GH()) * 0.18);
+    pd.lastC = pd.used ? c : null;
+    let v = live(c);
     if (opt.view) v = opt.view(v, on.htag) || v;
     E.g = v; return v;
   }
@@ -317,7 +406,7 @@ export function netDuel(cfg) {
     if (m.k) on.base = m.g; else { if (!on.base || m.n !== on.sn + 1) { if (rv - on.kfAsk > 300) { on.kfAsk = rv; send({ t: 'kf' }); } on.sn = m.n; on.base = null; return; } on.base = patch(on.base, m.d); }
     on.sn = m.n; on.ck.feed(rv, m.tm); on.lastSnapT = rv;
     const b = on.buf; if (b.length && m.tm < b[b.length - 1].tm) b.length = 0; // trận mới / chủ phòng đặt lại đồng hồ
-    b.push({ tm: m.tm, g: on.base, e: m.e }); if (b.length > 40) b.splice(0, b.length - 40);
+    b.push({ tm: m.tm, g: on.base, e: m.e, q: m.q | 0, qa: +m.qa || 0, hc: Array.isArray(m.hc) ? m.hc : null, rv }); if (b.length > 40) b.splice(0, b.length - 40);
     if (m.f) for (const e of m.f) on.fxq.push(e);
     if (on.fxq.length > 200) on.fxq.splice(0, on.fxq.length - 200);
   }
@@ -334,12 +423,12 @@ export function netDuel(cfg) {
       // chủ phòng
       case 'hi': if (on.host) { sendStart(true); keyframe(); } break;
       case 'kf': if (on.host) keyframe(); break;
-      case 'i': if (on.host && Array.isArray(m.c)) { on.rin = { c: opt.fromNet ? opt.fromNet(decIn(m.c)) || decIn(m.c) : decIn(m.c), t: now() }; if (Array.isArray(m.tp)) for (const p of m.tp.slice(0, 8)) on.taps.push(Array.isArray(p) ? p : null); if (on.taps.length > 12) on.taps.splice(0, on.taps.length - 12); if (Array.isArray(m.k)) for (const c of m.k.slice(0, 8)) if (typeof c === 'string') on.rkeys.push(c); } break;
+      case 'i': if (on.host && Array.isArray(m.c)) { on.rin = { c: opt.fromNet ? opt.fromNet(decIn(m.c)) || decIn(m.c) : decIn(m.c), t: now() }; if (m.q > (on.rq || 0)) { on.rq = m.q; on.rqT = on.simT; } if (Array.isArray(m.tp)) for (const p of m.tp.slice(0, 8)) on.taps.push(Array.isArray(p) ? p : null); if (on.taps.length > 12) on.taps.splice(0, on.taps.length - 12); if (Array.isArray(m.k)) for (const c of m.k.slice(0, 8)) if (typeof c === 'string') on.rkeys.push(c); } break;
       // khách
       case 'st': if (!on.host) {
         const fresh = m.m !== on.m; on.waitSt = false; on.slot = m.s === 0 ? 0 : 1; on.htag = m.tg; E.size(m.w, m.h);
         if (Array.isArray(m.tl)) on.tally = [m.tl[0] | 0, m.tl[1] | 0];
-        if (fresh) { on.m = m.m; on.buf = []; on.base = null; on.sn = 0; on.meta = null; on.fxq = []; on.ended = !!m.e; on.want = on.peerWant = 0; on.ck = clock(RL); E.P.clear(); if (!on.shown) { on.shown = true; try { Hub.started(); } catch (e) { /* */ } } }
+        if (fresh) { on.m = m.m; on.buf = []; on.base = null; on.sn = 0; on.meta = null; on.fxq = []; on.ended = !!m.e; on.want = on.peerWant = 0; on.ck = clock(RL); on.pd = newPd(); E.P.clear(); if (!on.shown) { on.shown = true; try { Hub.started(); } catch (e) { /* */ } } }
         break; }
       case 's': if (!on.host) onSnap(m); break;
     }

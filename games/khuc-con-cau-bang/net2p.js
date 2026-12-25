@@ -22,10 +22,14 @@ export function judge(fins, decide, early) {
   return { done: false };
 }
 // đệm trạng thái đối thủ: lấy mẫu trễ `delay` ms, các trường số được nội suy tuyến tính, trường khác lấy theo mẫu mới hơn
+// [w42] gói về không đều (đi qua máy chủ: theo đợt vài trăm ms) → need = phần trễ thêm cần có để vẫn nội suy được (khoảng cách giữa hai gói
+// lớn thứ 3/30 gần nhất trừ nhịp gửi thường) – sample(delay ≥ 0) tự cộng vào nên hình đối thủ không đứng rồi giật
 export class Interp {
-  constructor(max = 12) { this.buf = []; this.max = max; }
-  clear() { this.buf.length = 0; }
-  push(o, at) { const B = this.buf; if (B.length && at < B[B.length - 1].at) at = B[B.length - 1].at; B.push({ at, o }); if (B.length > this.max) B.shift(); }
+  constructor(max = 12) { this.buf = []; this.max = max; this.gaps = []; this.need = 0; }
+  clear() { this.buf.length = 0; this.gaps.length = 0; this.need = 0; }
+  push(o, at) { const B = this.buf; if (B.length && at < B[B.length - 1].at) at = B[B.length - 1].at;
+    if (B.length) { const G = this.gaps; G.push(at - B[B.length - 1].at); if (G.length > 30) G.shift(); if (G.length >= 6) { const a = G.slice().sort((x, y) => y - x), med = a[a.length >> 1]; this.need = Math.min(900, Math.max(0, a[Math.min(2, a.length - 1)] - med)); } }
+    B.push({ at, o }); if (B.length > this.max) B.shift(); }
   get last() { const B = this.buf; return B.length ? B[B.length - 1].o : null; }
   sample(at, wrap) {
     const B = this.buf; if (!B.length) return null;
@@ -74,7 +78,7 @@ export function net2p(opt) {
     get me() { return seat; },
     get myName() { return names[seat] || T('Bạn', 'You'); },
     get foeName() { return names[1 - seat] || T('Đối thủ', 'Rival'); },
-    open, attach, send, state, fin, result, ready, leave, wait, hideWait, chip: updChip, sample: (delay = 110, wrap) => N.peer.sample(now() - delay, wrap)
+    open, attach, send, state, fin, result, ready, leave, wait, hideWait, chip: updChip, sample: (delay = 110, wrap) => N.peer.sample(now() - (delay >= 0 ? delay + N.peer.need : delay), wrap)
   };
   let seat = 0, names = [], pingT = 0, chipEl = null, ovEl = null, stT = 0, graceT = 0, chipT = 0;
   function raw(m) {
@@ -200,10 +204,11 @@ export function net2p(opt) {
     if (!N.room || opt.chip === false) { if (chipEl) { chipEl.remove(); chipEl = null; } return; }
     css();
     if (!chipEl) { chipEl = document.createElement('div'); chipEl.className = 'n2-chip' + (typeof opt.chip === 'string' ? ' ' + opt.chip : ''); chipEl.setAttribute('role', 'status'); document.body.appendChild(chipEl); }
-    const rtt = Math.round(N.rtt), cl = rtt > 180 ? 'bad' : rtt > 100 ? 'mid' : '', me = N.me;
+    let rr = 0, pt = ''; try { rr = N.room.rtt || 0; pt = N.room.path || ''; } catch (e) { /* */ } // [w42] ping thật của đường truyền (không tính hàng đợi)
+    const rtt = Math.round(rr || N.rtt), cl = rtt > 180 ? 'bad' : rtt > 100 ? 'mid' : '', me = N.me;
     const a = me === 0 ? N.myName : N.foeName, b = me === 0 ? N.foeName : N.myName, sc = N.wins[0] + N.wins[1] ? ' <i>' + N.wins[0] + '–' + N.wins[1] + '</i>' : '';
     chipEl.innerHTML = '🌐 <b class="n2-a">' + esc(a) + (me === 0 ? ' (' + T('bạn', 'you') + ')' : '') + '</b>' + sc + ' <i>vs</i> <b class="n2-b">' + esc(b) + (me === 1 ? ' (' + T('bạn', 'you') + ')' : '') + '</b> ' +
-      (N.dropped ? '<span class="n2-p bad">' + T('đang nối lại…', 'reconnecting…') + '</span>' : '<span class="n2-p ' + cl + '">' + (rtt ? rtt + ' ms' : '…') + '</span>');
+      (N.dropped ? '<span class="n2-p bad">' + T('đang nối lại…', 'reconnecting…') + '</span>' : '<span class="n2-p ' + cl + '">' + (rtt ? rtt + ' ms' : '…') + (pt === 'edge' || pt === 'server' ? ' · ' + T('qua máy chủ', 'via server') : '') + '</span>');
   }
   function wait() {
     if (typeof document === 'undefined' || !N.room) return;

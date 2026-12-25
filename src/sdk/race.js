@@ -342,7 +342,7 @@
       if (!C.valid(m) || !room) return;
       if (m.r === 'cfg') { if (from !== 0) return; cfg = C.cleanCfg(m.c, DURS); if (phase === 'setup' || phase === 'none') viewSetup(); }
       else if (m.r === 'setup') { if (from !== 0) return; toSetup(); }
-      else if (m.r === 'go') { if (from !== 0) return; begin(m.id, m.seed, C.cleanCfg(m.c, DURS)); }
+      else if (m.r === 'go') { if (from !== 0) return; var rt = 0; try { rt = room.rtt || 0; } catch (e) { /* */ } begin(m.id, m.seed, C.cleanCfg(m.c, DURS), Math.min(600, rt / 2)); } // [w42] tin 'go' tới muộn nửa ping → đếm ngược ngắn lại đúng ngần ấy: mọi máy cùng 'ĐUA!'
       else if (m.r === 'p') {
         if (m.id !== raceId || from === room.me || from < 0 || from >= room.n) return;
         var p = C.decode(m.d), q = players[from] || {};
@@ -375,7 +375,7 @@
     }
 
     // ---------- vòng đua ----------
-    function begin(id, sd, c) {
+    function begin(id, sd, c, late) {
       clearTimeout(countTimer); clearTimeout(endTimer); endTimer = 0;
       raceId = id; seed = sd >>> 0; cfg = c; myFin = null; lastSent = ''; lastSentAt = 0;
       for (var i = 0; i < room.n; i++) { var q = players[i]; players[i] = { seat: i, st: q && q.st === 'left' ? 'left' : 'wait' }; }
@@ -388,7 +388,7 @@
       try { load(); } catch (e) { try { console.error('[Hub.race] load', e); } catch (er) { /* */ } }
       H.pause();
       drawPanel();
-      countdown(function () {
+      countdown(late || 0, function () {
         if (phase !== 'count' || raceId !== id) return;
         H.rand.seed(H.Rand.mix(seed, 77));
         phase = 'run'; t0 = now();
@@ -406,7 +406,7 @@
       H.reset();
     }
     var cdEl = null;
-    function countdown(done) {
+    function countdown(late, done) {
       css();
       if (cdEl) cdEl.remove();
       cdEl = doc.createElement('div'); cdEl.className = 'rc-count'; cdEl.setAttribute('aria-live', 'assertive');
@@ -414,7 +414,7 @@
       var k = 3, ms = modes(), mn = ms.filter(function (m) { return m.id === cfg.m; })[0], sub = (mn ? mn.name : '') + (lvCount() > 1 ? (mn ? ' · ' : '') + lvLabel(cfg.l) : '');
       (function step() {
         if (!cdEl || phase !== 'count') { if (cdEl) { cdEl.remove(); cdEl = null; } return; }
-        if (k > 0) { cdEl.innerHTML = '<b>' + k + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : ''); H.sound.play('click'); H.vibrate(20); k--; countTimer = setTimeout(step, COUNT / 3); return; }
+        if (k > 0) { cdEl.innerHTML = '<b>' + k + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : ''); H.sound.play('click'); H.vibrate(20); k--; countTimer = setTimeout(step, Math.max(120, COUNT / 3 - late)); late = 0; return; }
         cdEl.innerHTML = '<b>' + t('ĐUA!', 'GO!') + '</b>'; H.sound.play('bonus'); H.vibrate(40);
         var el = cdEl; cdEl = null; setTimeout(function () { el.remove(); }, 600);
         done();

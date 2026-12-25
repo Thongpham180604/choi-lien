@@ -117,13 +117,14 @@ export class Net2P {
     this.ui();
     if (this.cfg.joined) this.cfg.joined(this);
     if (this.host) setTimeout(() => { if (this.room === r && this.phase === 'wait' && this.cfg.autoGo !== false) this.go(); }, 250);
+    else this.send0({ $: 'hi' }); // [w42] khách chào (cả khi tải lại trang rồi vào lại đúng ghế) → chủ phòng đang đấu thì gửi lại lệnh bắt đầu
   }
   // chủ phòng bắt đầu trận (opt: lựa chọn của chủ phòng gửi kèm)
   go(opt) {
     if (!this.host || !this.room) return;
     if (opt === undefined && this.cfg.opt) opt = this.cfg.opt();
     const m = { $: 'go', seed: (Math.random() * 0x7ffffffe | 0) + 1, opt: opt == null ? null : opt, r: this.round + 1 };
-    this.send0(m); this.begin(m);
+    this.lastGo = m; this.send0(m); this.begin(m);
   }
   begin(m) {
     this.round = m.r | 0; this.phase = 'play'; this.votes = [false, false]; this.st.reset(); this.dq = []; this.lastPush = -1e9; this.banner(null);
@@ -178,9 +179,10 @@ export class Net2P {
     if (this.host ? from !== 1 : from !== 0) return;
     switch (m.$) {
       case 's': if (m.r === this.round && this.phase === 'play' && this.st.add(m.t, m.s)) { if (this.dq.length > 200) this.dq.shift(); this.dq.push(m); if (this.cfg.recv) try { this.cfg.recv(m.s); } catch (e) { this.err(e); } } return;
-      case 'go': if (!this.host) this.begin(m); return;
+      case 'go': if (!this.host && !(this.phase === 'play' && (m.r | 0) === this.round)) this.begin(m); return;
+      case 'hi': if (this.host && this.phase === 'play' && this.lastGo) this.send0(this.lastGo); return;
       case 'ov': if (this.phase === 'play' && m.r === this.round) this.ended(m.res); return;
-      case 'ag': this.votes[1 - this.me] = true; if (this.phase === 'over') { if (this.host && this.votes[this.me]) this.go(); else if (this.H && !this.votes[this.me]) this.H.toast(this.T(this.peerName + ' muốn đấu lại', this.peerName + ' wants a rematch'), 2600); } return;
+      case 'ag': this.votes[1 - this.me] = true; if (!this.host && this.phase === 'wait') { this.votes[this.me] = true; this.send0({ $: 'ag' }); return; } if (this.phase === 'over') { if (this.host && this.votes[this.me]) this.go(); else if (this.H && !this.votes[this.me]) this.H.toast(this.T(this.peerName + ' muốn đấu lại', this.peerName + ' wants a rematch'), 2600); } return;
       case 'pz': this.peerPause = !!m.v; if (this.cfg.pauseBanner !== false) this.banner(this.peerPause ? 'pause' : null); this.ui(); if (this.cfg.wait) this.cfg.wait(this.hold); return;
       case 'pg': this.send0({ $: 'po', t: m.t }); return;
       case 'po': { const r = now() - m.t; if (r >= 0 && r < 30000) this.rtt = this.rtt ? this.rtt * 0.6 + r * 0.4 : r; this.ui(); return; }
@@ -194,8 +196,9 @@ export class Net2P {
     if (!this.active) { if (this.pill) { this.pill.remove(); this.pill = null; } return; }
     if (!this.pill) { this.pill = document.createElement('div'); this.pill.className = 'n2p-pill' + ({ bottom: ' bot', tl: ' tl', tr: ' tr', bl: ' bl', br: ' br' }[this.cfg.pill] || ''); this.pill.setAttribute('aria-live', 'polite'); if (this.cfg.pillY) this.pill.style.top = 'calc(env(safe-area-inset-top,0px) + ' + this.cfg.pillY + 'px)'; document.body.appendChild(this.pill); }
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const st = this.dropped ? 'b' : this.peerPause || this.rtt > 220 ? 'w' : '';
-    const ping = this.dropped ? this.T('mất kết nối', 'reconnecting') : this.rtt ? Math.round(this.rtt) + ' ms' : '…';
+    let rr = 0, pt = ''; try { rr = this.room.rtt || 0; pt = this.room.path || ''; } catch (e) { /* */ } rr = rr || this.rtt; // [w42] ping thật của đường truyền (không tính hàng đợi)
+    const st = this.dropped ? 'b' : this.peerPause || rr > 220 ? 'w' : '';
+    const ping = this.dropped ? this.T('mất kết nối', 'reconnecting') : rr ? Math.round(rr) + ' ms' + (pt === 'edge' || pt === 'server' ? ' · ' + this.T('qua máy chủ', 'via server') : '') : '…';
     const html = '<i class="' + st + '"></i><b class="me">' + esc(this.myName) + '</b>⟷<b>' + esc(this.peerName) + '</b><span>· ' + ping + '</span>';
     if (this.pill._h !== html) { this.pill.innerHTML = html; this.pill._h = html; }
   }
