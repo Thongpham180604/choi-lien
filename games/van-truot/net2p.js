@@ -194,8 +194,9 @@ export class Net2P {
     if (!this.active) { if (this.pill) { this.pill.remove(); this.pill = null; } return; }
     if (!this.pill) { this.pill = document.createElement('div'); this.pill.className = 'n2p-pill' + ({ bottom: ' bot', tl: ' tl', tr: ' tr', bl: ' bl', br: ' br' }[this.cfg.pill] || ''); this.pill.setAttribute('aria-live', 'polite'); if (this.cfg.pillY) this.pill.style.top = 'calc(env(safe-area-inset-top,0px) + ' + this.cfg.pillY + 'px)'; document.body.appendChild(this.pill); }
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const st = this.dropped ? 'b' : this.peerPause || this.rtt > 220 ? 'w' : '';
-    const ping = this.dropped ? this.T('mất kết nối', 'reconnecting') : this.rtt ? Math.round(this.rtt) + ' ms' : '…';
+    let rr = 0, pt = ''; try { rr = this.room.rtt || 0; pt = this.room.path || ''; } catch (e) { /* */ } rr = rr || this.rtt; // [w42] ping thật của đường truyền (không tính hàng đợi)
+    const st = this.dropped ? 'b' : this.peerPause || rr > 220 ? 'w' : '';
+    const ping = this.dropped ? this.T('mất kết nối', 'reconnecting') : rr ? Math.round(rr) + ' ms' + (pt === 'edge' || pt === 'server' ? ' · ' + this.T('qua máy chủ', 'via server') : '') : '…';
     const html = '<i class="' + st + '"></i><b class="me">' + esc(this.myName) + '</b>⟷<b>' + esc(this.peerName) + '</b><span>· ' + ping + '</span>';
     if (this.pill._h !== html) { this.pill.innerHTML = html; this.pill._h = html; }
   }

@@ -26,10 +26,15 @@ export const q = (v, n = 1) => { const m = Math.pow(10, n); return Math.round((+
 export const num = (v, lo, hi, d = 0) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
 
 // Bộ đệm ảnh chụp có mốc thời gian (đồng hồ chủ phòng) → lấy cặp (a, b, f) để nội suy tại thời điểm t
+// [w42] mỗi lần nhận một mẫu: "tuổi" của mẫu mới nhất ngay trước khi mẫu này tới (giờ chủ phòng lúc nhận − mốc mẫu trước) → độ trễ vẽ cần
+// có để luôn còn mẫu mới hơn mà nội suy (xem LAT / createOnline.idelay). Interp.now: giờ chủ phòng ước lượng (createOnline gán)
+export const LAT = { a: new Float32Array(64), n: 0, need() { const k = Math.min(LAT.n, 64); if (k < 12) return 0; const s = Array.from(LAT.a.subarray(0, k)).sort((x, y) => x - y); return s[Math.floor(k * 0.94)]; } };
 export class Interp {
   constructor(max = 40) { this.max = max; this.b = []; }
   clear() { this.b.length = 0; }
-  push(t, s) { const b = this.b; if (b.length && t <= b[b.length - 1].t) { if (t === b[b.length - 1].t) b[b.length - 1].s = s; return false; } b.push({ t, s }); if (b.length > this.max) b.shift(); return true; }
+  push(t, s) { const b = this.b; if (b.length && t <= b[b.length - 1].t) { if (t === b[b.length - 1].t) b[b.length - 1].s = s; return false; }
+    if (b.length && Interp.now) { const age = Interp.now() - b[b.length - 1].t; if (age >= 0 && age < 3000) LAT.a[LAT.n++ % 64] = age; }
+    b.push({ t, s }); if (b.length > this.max) b.shift(); return true; }
   get latest() { return this.b.length ? this.b[this.b.length - 1].s : null; }
   get latestT() { return this.b.length ? this.b[this.b.length - 1].t : -Infinity; }
   at(t) {
@@ -117,7 +122,9 @@ export function createOnline(o) {
   const N = {
     get M() { return M; }, clock, opp: null, oppPaused: false, stalled: false,
     // [w39] độ trễ vẽ bên kia: 110 ms khi nối thẳng; đi qua máy chủ (gói về theo đợt) → dài hơn theo độ trễ đo được
-    get idelay() { let v = ''; try { v = room ? room.via : ''; } catch (e) { /* */ } return v === 'relay' ? Math.min(900, Math.max(baseDelay, 260 + clock.rtt * 0.35)) : baseDelay; },
+    // [w42] tự chỉnh theo tuổi mẫu thật đo được (phân vị 94 + một khung hình): nối thẳng cùng mạng ~45–60 ms thay vì cố định 110–140 ms,
+    // đi qua máy chủ thì dài ra đúng bằng độ giật của đường truyền; chưa đủ mẫu thì dùng mức cũ
+    get idelay() { const nd = LAT.need(); if (nd > 0) return Math.min(900, Math.max(40, nd + 14)); let v = ''; try { v = room ? room.via : ''; } catch (e) { /* */ } return v === 'relay' ? Math.min(900, Math.max(baseDelay, 260 + clock.rtt * 0.35)) : baseDelay; },
     set idelay(v) { if (v > 0) baseDelay = +v; },
     get supported() { return !!(Hub && Hub.net && Hub.net.supported); },
     get active() { return !!room; },
@@ -138,7 +145,7 @@ export function createOnline(o) {
     renderT: () => N.hostNow() - N.idelay,
     open, leave, ready, send, prog, done, finish, attach, panelShow: show, hudText, say: (t) => { sayText = t || ''; banners(); }
   };
-  W.__n2p = N;
+  W.__n2p = N; Interp.now = () => N.hostNow();
   function open() {
     if (room) { show(M.playing ? '' : 'room'); return Promise.resolve(room); }
     return Hub.net.lobby({ min: 2, max: 2, title: o.title, mode: 'net' }).then((r) => { if (r) attach(r); return r; }, () => null);
@@ -193,7 +200,7 @@ export function createOnline(o) {
   }
   function begin(m) {
     if (!M.start(m.k)) return;
-    lastGo = { t: '~g', k: m.k, seed: m.seed, c: m.c };
+    lastGo = { t: '~g', k: m.k, seed: m.seed, c: m.c }; LAT.n = 0;
     myRes = null; N.opp = null; lastEndMsg = null; sayText = ''; hide(); hudOn();
     try { o.onStart && o.onStart({ k: m.k, seed: m.seed >>> 0, cfg: m.c || [null, null], me: room.me, host: room.isHost, rnd: rng(m.seed) }); } catch (e) { report(e); }
   }
@@ -351,9 +358,10 @@ export function createOnline(o) {
   function hudOff() { if (hud) { hud.remove(); hud = null; } }
   function hudDraw() {
     if (!hud || !room) return;
-    const th = 1 - room.me, r = Math.round(clock.rtt), col = N.stalled ? '#ff6b6b' : r > 180 ? '#ffb347' : '#7dffb0';
+    let rr = 0, pt = ''; try { rr = room.rtt || 0; pt = room.path || ''; } catch (e) { /* */ } // [w42] ping thật của đường truyền
+    const th = 1 - room.me, r = Math.round(rr || clock.rtt), col = N.stalled ? '#ff6b6b' : r > 180 ? '#ffb347' : '#7dffb0';
     const pg = hudExtra || (N.opp && o.oppText ? o.oppText(N.opp) : '');
-    hud.innerHTML = '<span class="d" style="background:' + N.color(th) + '"></span>' + esc(N.realName(th)) + ' · ' + M.wins[room.me] + '–' + M.wins[th] + (pg ? ' <span class="pg">· ' + esc(pg) + '</span>' : '') + ' · <span style="color:' + col + '">' + (N.stalled ? '⚠' : clock.ok ? r + 'ms' : '…') + '</span>';
+    hud.innerHTML = '<span class="d" style="background:' + N.color(th) + '"></span>' + esc(N.realName(th)) + ' · ' + M.wins[room.me] + '–' + M.wins[th] + (pg ? ' <span class="pg">· ' + esc(pg) + '</span>' : '') + ' · <span style="color:' + col + '">' + (N.stalled ? '⚠' : rr || clock.ok ? r + 'ms' + (pt === 'edge' || pt === 'server' ? ' · ' + T('qua máy chủ', 'via server') : '') : '…') + '</span>';
   }
   function banner(s) {
     if (!W.document) return;

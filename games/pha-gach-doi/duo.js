@@ -413,7 +413,7 @@ export function run(G) {
     if (G.orient === 'rotate' || G.fitWorld) { /* view tự cập nhật khi đổi kích thước */ }
     readInputs();
     const ri = match.net && net ? net.q.take() : null; // online: đúng một nhịp điều khiển của khách mỗi bước
-    if (ri && performance.now() - net.lastIn > 400) { ri.x = ri.y = 0; ri.a = ri.b = false; } // khách im lặng (tạm dừng/mất mạng) → thả phím
+    if (ri && performance.now() - net.lastIn > (netRelay() ? 1500 : 400)) { ri.x = ri.y = 0; ri.a = ri.b = false; } // khách im lặng (tạm dừng/mất mạng) → thả phím
     if (phase === 'count') {
       tPh -= dt; const n = Math.ceil(tPh / ((G.countdown ?? 2.4) / 3));
       if (n !== lastCount && n > 0) { lastCount = n; SFX.count(); }
@@ -715,9 +715,14 @@ export function run(G) {
     nextRound(); // khách: dựng hiệp 1 giống hệt chủ phòng (cùng hạt giống) – ảnh chụp sẽ ghi đè
     try { H.music.start(G.bpm || 112); } catch (_) { /* */ }
   }
-  function netSnap() { // chủ phòng: ~30 ảnh chụp/giây, chỉ gửi phần thay đổi
+  // [w42] đường đi qua máy chủ (room.via 'relay'): gói về theo đợt → gửi thưa hơn (15 ảnh/giây, nghẽn > 24 KB: 10), chờ lâu hơn trước khi
+  // coi là im lặng (thả phím của khách / khách dừng đoán); ping hiển thị là ping thật của đường truyền (room.rtt, không tính hàng đợi)
+  const netRelay = () => { try { return !!(net && net.room && net.room.via === 'relay'); } catch (_) { return false; } };
+  const netBack = () => { try { return (net && net.room && net.room.backlog) || 0; } catch (_) { return 0; } };
+  function netSnap() { // chủ phòng: ~30 ảnh chụp/giây (nối thẳng), chỉ gửi phần thay đổi
     const n = net; n.tick++;
-    if (n.tick % 2 && !n.needFull) return;
+    const ev = !netRelay() ? 2 : netBack() > 24000 ? 6 : 4;
+    if (n.tick % ev && !n.needFull) return;
     const tree = S ? N.enc(S, NETO) : null;
     const msg = { t: 's', n: ++n.sn, k: n.q.ack, ph: phase, tp: Math.round(tPh * 1000) / 1000, sl: slow, rd: match.round, w: match.wins.slice(), I: inp.map(N.encHeld) };
     if (n.needFull || !n.sent || n.sentRd !== match.round) { msg.f = tree; n.needFull = false; }
@@ -768,7 +773,7 @@ export function run(G) {
       if (n.log.length > 900) n.log.splice(0, n.log.length - 900);
       if (n.pend.length >= N.SEND_EVERY) { netSend({ t: 'i', L: n.pend }); n.pend = []; }
     }
-    const live = !netHold && !n.peerPause && performance.now() - n.lastRx < 350; // không có ảnh chụp mới → đứng yên chờ thay vì đoán xa
+    const live = !netHold && !n.peerPause && performance.now() - n.lastRx < (netRelay() ? 1200 : 350); // không có ảnh chụp mới → đứng yên chờ thay vì đoán xa
     if (phase === 'count') {
       tPh -= dt; const k = Math.ceil(tPh / ((G.countdown ?? 2.4) / 3));
       if (k !== lastCount && k > 0) { lastCount = k; SFX.count(); }
@@ -843,7 +848,8 @@ export function run(G) {
     waitEl.querySelector('[data-k="leave"]').addEventListener('click', () => { SFX.click(); netLeave(); showMenu(); });
   }
   function drawNet(c, x, y, al) {
-    const rtt = Math.round(net.rtt || 0);
+    let rr = 0; try { rr = net.room.rtt || 0; } catch (_) { /* */ }
+    const rtt = Math.round(rr || net.rtt || 0);
     const col = netHold ? '#ff6b6b' : !rtt ? '#cfd6ff' : rtt < 100 ? '#7cf29a' : rtt < 200 ? '#ffd166' : '#ff8a5c';
     txt(c, netHold ? '⚠' : '📶 ' + (rtt ? rtt + 'ms' : '…'), x, y + 1, 11, col, al, 800, 'rgba(0,0,0,.55)', 3);
     if (net.peerPause && !netHold && phase !== 'over') { const s = '⏸ ' + peerName() + T(' đang tạm dừng', ' paused the game'); c.font = '800 14px ' + FONT; const w = c.measureText(s).width + 28; rr(c, W / 2 - w / 2, Hh * 0.22 - 16, w, 32, 16); c.fillStyle = 'rgba(8,8,24,.75)'; c.fill(); txt(c, s, W / 2, Hh * 0.22, 14, '#ffd166', 'center', 800); }
