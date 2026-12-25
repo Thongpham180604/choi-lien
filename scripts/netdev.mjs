@@ -12,7 +12,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handle, memoryStore, MAX_BODY } from '../netlify/lib/signal.mjs';
-import { relaySend, relayRecv, RL_MAX_BODY } from '../netlify/lib/relay.mjs';
+import { relaySend, relayRecv, relayProbe, RL_MAX_BODY } from '../netlify/lib/relay.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.NETDEV_DIST ? path.resolve(process.env.NETDEV_DIST) : path.join(ROOT, 'dist'); // thử bản dựng khác (so trước/sau)
@@ -28,7 +28,28 @@ const NOEDGE = process.argv.includes('--noedge') || !!process.env.NETDEV_NOEDGE;
 const ELAT = process.argv.some((a) => a.startsWith('--elat')) ? opt('elat') : 40, EJIT = process.argv.some((a) => a.startsWith('--ejit')) ? opt('ejit') : 15;
 // kho Blobs cùng vùng với máy biên: mỗi lượt đọc/ghi ~BLOB ms (--blob, mặc định 10)
 const BLOB = process.argv.some((a) => a.startsWith('--blob')) ? opt('blob') : 10;
-const rlStore = ((b) => ({ _map: b._map, list: b.list, delete: b.delete, getWithMetadata: async (k, o) => { await sleep(BLOB * (0.6 + Math.random() * 0.8)); return b.getWithMetadata(k, o); }, setJSON: async (k, v, o) => { await sleep(BLOB * (0.6 + Math.random() * 0.8)); return b.setJSON(k, v, o); } }))(memoryStore());
+// [w44] giả các kiểu hỏng của Edge Function / Netlify Blobs thật (netdev không giả được mặc định):
+//   --edge500            mọi lượt gọi /api/rl trả 500 trang HTML (hàm biên lỗi khi nạp / ném lỗi)
+//   --edge502            502 trang HTML (máy biên quá tải / hết giờ)
+//   --edgehtml           200 nhưng là trang HTML (luật chuyển hướng SPA nuốt đường dẫn)
+//   --edgehang           không bao giờ trả lời (máy khách tự bỏ theo hạn giờ)
+//   --edgereset          cắt kết nối (giống CORS/CSP/mạng chặn: fetch ném TypeError)
+//   --edgebuffer         luồng nhận bị CDN gom: không có byte nào tới khi luồng 4,5 s kết thúc
+//   --edgedie ms         chạy tốt ms đầu rồi trả 502 mãi (hỏng giữa trận)
+//   --eblobfail [p]      mỗi lượt đọc/ghi Blobs ném lỗi với xác suất p (mặc định 1 = kho hỏng hẳn: MissingBlobsEnvironmentError,
+//                        BlobsConsistencyError…) – lời hỏi {op:'p'} bản cũ không đụng kho nên vẫn báo "có đường nhanh"
+//   --eblob429 [p]       mỗi lượt đọc/ghi Blobs với xác suất p (mặc định 0.3) bị 429/5xx → thư viện @netlify/blobs tự chờ 5 s rồi thử lại
+function flag(name, def) { const A = process.argv; for (let i = 0; i < A.length; i++) { if (A[i].startsWith('--' + name + '=')) return +A[i].slice(name.length + 3); if (A[i] === '--' + name) return A[i + 1] != null && /^[\d.]+$/.test(A[i + 1]) ? +A[i + 1] : def; } const e = process.env['NETDEV_' + name.toUpperCase()]; return e != null ? (+e || def) : null; }
+const EF = { e500: flag('edge500', 1), e502: flag('edge502', 1), html: flag('edgehtml', 1), hang: flag('edgehang', 1), reset: flag('edgereset', 1), buffer: flag('edgebuffer', 1), die: flag('edgedie', 0), bfail: flag('eblobfail', 1), b429: flag('eblob429', 0.3) };
+const T0 = Date.now();
+let blobOps = 0, blobStalls = 0, blobErrs = 0;
+async function blobOp(f) {
+  blobOps++;
+  if (EF.bfail != null && Math.random() < EF.bfail) { blobErrs++; await sleep(BLOB); throw new Error('MissingBlobsEnvironmentError (netdev)'); }
+  if (EF.b429 != null && Math.random() < EF.b429) { blobStalls++; await sleep(5000); } // thư viện Blobs: 429/5xx → chờ 5 s rồi thử lại
+  await sleep(BLOB * (0.6 + Math.random() * 0.8)); return f();
+}
+const rlStore = ((b) => ({ _map: b._map, list: b.list, delete: b.delete, getWithMetadata: (k, o) => blobOp(() => b.getWithMetadata(k, o)), setJSON: (k, v, o) => blobOp(() => b.setJSON(k, v, o)) }))(memoryStore());
 let rlCalls = 0;
 const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'";
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' };
@@ -63,20 +84,26 @@ async function edge(req, res) {
   const half = () => (ELAT + Math.random() * EJIT) / 2;
   await sleep(half());
   if (NOEDGE) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('Not found'); }
+  const page = (st) => { res.writeHead(st, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<!doctype html><html><body><h1>' + st + ' – This edge function has crashed</h1></body></html>'); };
+  if (EF.e500 != null) return page(500);
+  if (EF.e502 != null || (EF.die && Date.now() - T0 > EF.die)) return page(502);
+  if (EF.html != null) return page(200);
+  if (EF.reset != null) { req.socket.destroy(); return; }
+  if (EF.hang != null) { req.on('close', () => {}); return; } // không trả lời
   if (req.method !== 'POST') { res.writeHead(405, head); return res.end('{"err":"bad"}'); }
   let text = '';
   try { for await (const c of req) { text += c; if (text.length > RL_MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } } } catch (e) { try { res.destroy(); } catch (x) { /* */ } return; } // [w42] trình duyệt đóng giữa chừng
   let body; try { body = JSON.parse(text); } catch { res.writeHead(400, head); return res.end('{"err":"bad"}'); }
   if (FAIL && Math.random() < FAIL / 2) { await sleep(half()); res.writeHead(500, head); return res.end('{"err":"server"}'); }
-  if (body.op === 'p') { await sleep(half()); res.writeHead(200, head); return res.end('{"ok":1,"v":1,"rg":"netdev"}'); }
+  if (body.op === 'p') { const o = await relayProbe(rlStore, { region: 'netdev', old: !!process.env.NETDEV_OLDPROBE }); await sleep(half()); res.writeHead(200, head); return res.end(JSON.stringify(o)); }
   if (body.op === 's') { const out = await relaySend(body, rlStore, { ip: req.socket.remoteAddress }).catch(() => ({ err: 'server' })); await sleep(half()); res.writeHead(200, head); return res.end(JSON.stringify(out)); }
   if (body.op === 'r') {
     res.writeHead(200, { ...head, 'Content-Type': 'application/x-ndjson; charset=utf-8' });
     const ac = new AbortController(); res.on('close', () => ac.abort());
-    let chain = Promise.resolve(), at = 0;
-    const write = (s) => { const due = Math.max(at, Date.now() + half()); at = due; chain = chain.then(() => sleep(due - Date.now())).then(() => { if (!res.writableEnded) res.write(s); }); };
+    let chain = Promise.resolve(), at = 0, held = '';
+    const write = EF.buffer != null ? (s) => { held += s; } : (s) => { const due = Math.max(at, Date.now() + half()); at = due; chain = chain.then(() => sleep(due - Date.now())).then(() => { if (!res.writableEnded) res.write(s); }); };
     await relayRecv(body, rlStore, write, { ip: req.socket.remoteAddress, signal: ac.signal }).catch(() => {});
-    await chain; return res.end();
+    await chain; return res.end(held || undefined);
   }
   res.writeHead(400, head); return res.end('{"err":"bad"}');
 }
@@ -95,12 +122,12 @@ export function createServer() {
       try { for await (const c of req) { text += c; if (text.length > MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } } } catch (e) { try { res.destroy(); } catch (x) { /* */ } return; }
       let out;
       if (FAIL && Math.random() < FAIL) { await sleep(delay / 2); res.writeHead(500, head); return res.end('{"err":"server"}'); }
-      try { out = await handle(JSON.parse(text), store, { ip: req.socket.remoteAddress, waitStep: 60 }); } catch { out = { err: 'bad' }; }
+      try { out = await handle(JSON.parse(text), store, { ip: req.socket.remoteAddress, waitStep: 60, simple: !!process.env.HUBNET_SIMPLE }); } catch { out = { err: 'bad' }; }
       if (delay) await sleep(delay / 2); // nửa trễ lúc về
       res.writeHead(200, head); return res.end(JSON.stringify(out));
     }
     if (url.pathname === '/api/rl') return edge(req, res);
-    if (url.pathname === '/__netdev') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ calls, rlCalls, keys: [...store._map.keys()], rlKeys: [...rlStore._map.keys()] })); }
+    if (url.pathname === '/__netdev') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ calls, rlCalls, blobOps, blobStalls, blobErrs, keys: [...store._map.keys()], rlKeys: [...rlStore._map.keys()] })); }
     let p = decodeURIComponent(url.pathname);
     if (p.endsWith('/')) p += 'index.html';
     const file = path.join(DIST, path.normalize(p));
@@ -120,5 +147,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   // [w42] máy chủ thử không được chết vì một kết nối bị cắt ngang (trình duyệt đóng khi đang gửi)
   process.on('unhandledRejection', (e) => console.warn('netdev', e && e.message));
   process.on('uncaughtException', (e) => console.warn('netdev', e && e.message));
-  createServer().listen(PORT, () => console.log(`Chơi online thử: http://localhost:${PORT}  (API /.netlify/functions/net trong bộ nhớ${LAG ? ', trễ ' + LAG + ' ms' : ''}${JIT ? ' ±' + JIT : ''}${COLD ? ', nguội ' + COLD + ' ms' : ''}${STALE ? ', kho cũ ≤ ' + STALE + ' ms' : ''}${FAIL ? ', lỗi ' + FAIL : ''}; chuyển tiếp nhanh /api/rl ${NOEDGE ? 'TẮT' : 'trễ ' + ELAT + ' ±' + EJIT + ' ms'})`));
+  createServer().listen(PORT, () => console.log(`Chơi online thử: http://localhost:${PORT}  (API /.netlify/functions/net trong bộ nhớ${LAG ? ', trễ ' + LAG + ' ms' : ''}${JIT ? ' ±' + JIT : ''}${COLD ? ', nguội ' + COLD + ' ms' : ''}${STALE ? ', kho cũ ≤ ' + STALE + ' ms' : ''}${FAIL ? ', lỗi ' + FAIL : ''}; chuyển tiếp nhanh /api/rl ${NOEDGE ? 'TẮT' : 'trễ ' + ELAT + ' ±' + EJIT + ' ms'}${Object.keys(EF).filter((k) => EF[k] != null && (k !== 'die' || EF.die)).map((k) => ' ' + k + '=' + EF[k]).join('')})`));
 }

@@ -6,7 +6,8 @@
 //
 // API: POST JSON { a: <hành động>, ... } → JSON
 //   create {slug, max, min?, mode?, name}         → {code, tok, seat:0, exp, sl:[null, lid1, lid2…]}
-//   join   {code, name, tok?}                      → {seat, tok, slug, max, min, mode, names, started, exp, sl} | {err}
+//   join   {code, name, tok?}                      → {seat, tok, slug, max, min, mode, names, started, exp, sl, simple?} | {err}
+//          [w44] simple:1 khi chủ web bật công tắc khẩn HUBNET_SIMPLE=1 → máy khách dùng đường w39 (không Edge, không gom sẵn)
 //          [w42] sl = mã đường mai mối nhanh của ghế (Edge Function /api/rl): lời mời/đáp WebRTC đi qua máy chủ biên gần (~50 ms)
 //          song song với hộp thư ở đây (Function xa, chậm) – đến trước thì dùng trước.
 //   send   {code, tok, to, d}                      → {ok:1}            (d: đối tượng ≤ 16 KB, gửi vào hộp thư của ghế `to`)
@@ -170,7 +171,7 @@ export async function handle(body, store, opts = {}) {
       if (old) await dropRoom(store, c).catch(() => {});
       if (!(await writeRoom(store, c, room))) continue;
       await store.setJSON('x/' + room.exp + '-' + c, 0).catch(() => {});
-      return { code: c, tok, seat: 0, exp: room.exp, sl: room.sl, ...(opts.ice ? { ice: opts.ice } : {}) };
+      return { code: c, tok, seat: 0, exp: room.exp, sl: room.sl, ...(opts.ice ? { ice: opts.ice } : {}), ...(opts.simple ? { simple: 1 } : {}) };
     }
     return { err: 'busy' };
   }
@@ -183,7 +184,7 @@ export async function handle(body, store, opts = {}) {
       const chk = await store.get(rk(code), { type: 'json' }).catch(() => null);
       if (chk && chk.seats[out.seat] && chk.seats[out.seat].tok === out.tok) {
         await store.setJSON('x/' + out.exp + '-' + code, 0).catch(() => {});
-        return opts.ice ? { ...out, ice: opts.ice } : out;
+        return { ...out, ...(opts.ice ? { ice: opts.ice } : {}), ...(opts.simple ? { simple: 1 } : {}) }; // [w44] simple: công tắc khẩn (HUBNET_SIMPLE)
       }
       await new Promise((r) => setTimeout(r, 30 + Math.random() * 120));
     }

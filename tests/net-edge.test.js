@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { handle, memoryStore } from '../netlify/lib/signal.mjs';
-import { relaySend, relayRecv, relayHttp, rlKey } from '../netlify/lib/relay.mjs';
+import { relayProbe, _probeReset, relaySend, relayRecv, relayHttp, rlKey } from '../netlify/lib/relay.mjs';
 
 const NETJS = readFileSync(new URL('../src/sdk/net.js', import.meta.url), 'utf8');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -70,7 +70,7 @@ function el() {
 function machine(W, name, ip) {
   const { store, rl, fn, edge } = W;
   const doc = { hidden: false, head: el(), body: el(), activeElement: null, createElement: () => el(), addEventListener() {}, querySelector: () => null, execCommand() {} };
-  const ls = new Map([['hubnet:relay', '1']]);
+  const ls = new Map([['hubnet:relay', '1'], ...(W.ls || [])]);
   const jit = (n) => (n.lat + Math.random() * n.jit) / 2;
   const fetch = async (url, o) => {
     const body = JSON.parse(o.body), sig = o.signal;
@@ -78,7 +78,8 @@ function machine(W, name, ip) {
       W.ecalls++;
       await sleep(jit(edge));
       if (edge.off) return { status: 404, ok: false, json: async () => ({}), text: async () => 'nf' };
-      if (body.op === 'p') { await sleep(jit(edge)); return { status: 200, ok: true, json: async () => ({ ok: 1, v: 1 }) }; }
+      if (body.op === 'p') { await sleep(jit(edge)); const po = edge.probe ? await edge.probe() : { ok: 1, v: 1 }; return { status: 200, ok: true, json: async () => po }; }
+      W.edata = (W.edata | 0) + 1;
       if (body.op === 's') {
         if (Math.random() < edge.fail) { await sleep(jit(edge)); return { status: 500, ok: false, json: async () => ({ err: 'server' }) }; }
         const out = await relaySend(body, rl, { ip });
@@ -98,7 +99,7 @@ function machine(W, name, ip) {
     W.fcalls++;
     const d = fn.lat + Math.random() * fn.jit;
     await sleep(d / 2);
-    const out = await handle(body, store, { ip, waitStep: 15 });
+    const out = await handle(body, store, { ip, waitStep: 15, simple: !!W.simple });
     await sleep(d / 2);
     return { status: 200, json: async () => JSON.parse(JSON.stringify(out)) };
   };
@@ -162,4 +163,72 @@ test('không có Edge Function (404): tự đi đường Function cũ', { timeou
   const { got } = await exchange(roomA, roomB, 60);
   assert.deepEqual(got.B, [...Array(60).keys()]); assert.deepEqual(got.A, [...Array(60).keys()]);
   roomB.close(); roomA.close(); await sleep(300);
+});
+
+// [w44] kho Blobs trên Edge hỏng (MissingBlobsEnvironmentError / BlobsConsistencyError…) mà lời hỏi kiểu cũ vẫn báo "có Edge":
+// trước đây khách mở đường Edge, coi 'relayok' là đã thông → kẹt mãi "đang chờ chủ phòng bắt đầu…". Giờ: ≤ vài giây đổi sang Function.
+const brokenStore = () => ({ async getWithMetadata() { throw new Error('MissingBlobsEnvironmentError'); }, async setJSON() { throw new Error('MissingBlobsEnvironmentError'); }, async get() { throw new Error('x'); }, async delete() {}, async list() { return { blobs: [] }; } });
+test('kho Edge hỏng nhưng lời hỏi cũ báo có Edge: tự đổi sang đường Function, tin đủ + đúng thứ tự', { timeout: 60000 }, async () => {
+  const W = { store: memoryStore(), rl: brokenStore(), fn: { lat: 120, jit: 60 }, edge: { lat: 20, jit: 5, fail: 0, lost: 0, probe: () => ({ ok: 1, v: 2 }) }, ecalls: 0, fcalls: 0 };
+  const t0 = Date.now();
+  const { roomA, roomB, B } = await pair(W);
+  const ms = Date.now() - t0;
+  assert.equal(roomB.path, 'server'); assert.equal(roomA.path, 'server');
+  assert.ok(ms < 15000, 'nối trong ' + ms + ' ms');
+  const tl = B.impl.state.tl.map((e) => e[0]).join(',');
+  assert.match(tl, /edge-off/, 'đã tắt Edge: ' + tl);
+  const { got } = await exchange(roomA, roomB, 60);
+  assert.deepEqual(got.B, [...Array(60).keys()]); assert.deepEqual(got.A, [...Array(60).keys()]);
+  roomB.close(); roomA.close(); await sleep(300);
+});
+test('lời hỏi mới thử kho thật: kho hỏng (bl:0) → không dùng Edge từ đầu (không gửi/nhận qua /api/rl)', { timeout: 60000 }, async () => {
+  _probeReset();
+  const rl = brokenStore();
+  const W = { store: memoryStore(), rl, fn: { lat: 60, jit: 30 }, edge: { lat: 20, jit: 5, fail: 0, lost: 0, probe: () => relayProbe(rl, { region: 't' }) }, ecalls: 0, fcalls: 0 };
+  const { roomA, roomB, B } = await pair(W);
+  assert.equal(roomB.path, 'server');
+  assert.equal(W.edata | 0, 0, 'không lượt gửi/nhận nào qua Edge');
+  B.impl.diag(); await sleep(30);
+  const txt = B.impl.diagText();
+  assert.match(txt, /Mã bước: RF\+·E-store:Error/, txt);
+  assert.match(txt, /Đường nhanh \(Edge\): không dùng \(store:Error\)/);
+  B.H._ui._h.click[0]({ target: { closest: () => ({ dataset: { a: 'diagx' }, disabled: false }) } }); // đóng bảng (dừng hẹn giờ của bảng)
+  _probeReset();
+  roomB.close(); roomA.close(); await sleep(300);
+});
+test('công tắc khẩn: localStorage hubnet:simple=1 hoặc máy chủ trả simple:1 → đường w39 (không gọi Edge)', { timeout: 60000 }, async () => {
+  for (const mode of ['ls', 'srv']) {
+    const W = { store: memoryStore(), rl: memoryStore(), fn: { lat: 40, jit: 20 }, edge: { lat: 20, jit: 5, fail: 0, lost: 0 }, ecalls: 0, fcalls: 0, ...(mode === 'ls' ? { ls: [['hubnet:simple', '1']] } : { simple: true }) };
+    const { roomA, roomB } = await pair(W);
+    assert.equal(roomB.path, 'server', mode); assert.equal(roomA.path, 'server', mode);
+    assert.equal(W.edata | 0, 0, mode + ': không gửi/nhận qua Edge');
+    if (mode === 'ls') assert.equal(W.ecalls, 0, 'không cả lời hỏi');
+    const { got } = await exchange(roomA, roomB, 30);
+    assert.deepEqual(got.B, [...Array(30).keys()]);
+    roomB.close(); roomA.close(); await sleep(300);
+  }
+});
+// [w44] relay.mjs: lời hỏi thử kho (có hạn giờ), mỗi lượt đọc/ghi kho có hạn giờ (thư viện Blobs tự chờ 5 s khi gặp 429/5xx)
+test('relay.mjs: lời hỏi thử kho; kho treo/hỏng → trả lỗi nhanh, luồng nhận báo se', { timeout: 20000 }, async () => {
+  _probeReset();
+  const ok = await relayProbe(memoryStore(), { region: 'sg' });
+  assert.equal(ok.ok, 1); assert.equal(ok.bl, 1); assert.equal(ok.v, 3);
+  _probeReset();
+  const hang = { getWithMetadata: () => new Promise(() => {}), setJSON: () => new Promise(() => {}) };
+  let t = Date.now(); const pr = await relayProbe(hang, { probeMs: 200 });
+  assert.equal(pr.bl, 0); assert.equal(pr.be, 'slow'); assert.ok(Date.now() - t < 1000);
+  _probeReset();
+  assert.equal((await relayProbe(brokenStore())).bl, 0);
+  _probeReset();
+  assert.equal((await relayProbe(null, { storeErr: 'MissingBlobsEnvironmentError' })).be, 'MissingBlobsEnvironmentError');
+  assert.equal((await relayProbe(memoryStore(), { off: true })).ok, 0);
+  _probeReset();
+  const B = { c: 'ABCDEF', l: 'abcdefghij12', s: 'h' };
+  t = Date.now();
+  await assert.rejects(relaySend({ op: 's', ...B, q: [[1, 'x']], a: 0 }, hang, { opMs: 200 }), (e) => e.name === 'StoreSlow');
+  assert.ok(Date.now() - t < 1000, 'lượt gửi không treo theo kho');
+  const r = await relayHttp(new Request('http://x/api/rl', { method: 'POST', body: JSON.stringify({ op: 's', ...B, q: [], a: 0 }) }), null);
+  assert.equal(r.status, 503); assert.equal((await r.json()).err, 'store');
+  const lines = []; await relayRecv({ op: 'r', ...B, a: 0 }, brokenStore(), (x) => lines.push(x), { streamMs: 1300, step: 20 });
+  assert.ok(lines.some((x) => /"se":1/.test(x)), 'luồng báo kho lỗi: ' + lines.join(''));
 });

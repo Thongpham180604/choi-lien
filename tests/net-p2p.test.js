@@ -12,6 +12,16 @@ import { handle, memoryStore } from '../netlify/lib/signal.mjs';
 import { relaySend, relayRecv, rlKey } from '../netlify/lib/relay.mjs';
 
 const NETJS = readFileSync(new URL('../src/sdk/net.js', import.meta.url), 'utf8');
+// [w44] mọi hẹn giờ của các "máy" trong vm được ghi lại và xoá hết sau cùng: một phép thử hỏng giữa chừng (máy chạy chậm khi cả bộ
+// kiểm thử chạy song song) để lại vòng tick/luồng nhận sống mãi → tiến trình của file không thoát → `npm test` treo
+const TIMERS = new Set();
+const vt = {
+  setTimeout: (f, ms, ...a) => { const h = setTimeout((...x) => { TIMERS.delete(h); f(...x); }, ms, ...a); TIMERS.add(h); return h; },
+  clearTimeout: (h) => { TIMERS.delete(h); clearTimeout(h); },
+  setInterval: (f, ms, ...a) => { const h = setInterval(f, ms, ...a); TIMERS.add(h); return h; },
+  clearInterval: (h) => { TIMERS.delete(h); clearInterval(h); }
+};
+test.after(() => { for (const h of TIMERS) { clearTimeout(h); clearInterval(h); } TIMERS.clear(); });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 15000, step = 20, what = '') { const t = Date.now(); while (Date.now() - t < ms) { const v = fn(); if (v) return v; await sleep(step); } throw new Error('timeout ' + what + ' ' + String(fn).slice(0, 90)); }
 
@@ -149,7 +159,7 @@ function machine(W, name, ip) {
   };
   const win = { document: doc, localStorage: { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k) },
     location: { href: 'http://x/games/co-caro/index.html', origin: 'http://x', pathname: '/games/co-caro/index.html' }, navigator: { onLine: true, userAgent: 'test' },
-    fetch, AbortController, setTimeout, clearTimeout, setInterval, clearInterval, console: { ...console, info() {} }, JSON, Math, Date, Promise, Array, Object, String, Number, Error, TypeError,
+    fetch, AbortController, ...vt, console: { ...console, info() {} }, JSON, Math, Date, Promise, Array, Object, String, Number, Error, TypeError,
     TextDecoder, TextEncoder, Uint8Array, ArrayBuffer, crypto: globalThis.crypto, btoa: globalThis.btoa, atob: globalThis.atob, performance: globalThis.performance,
     RTCPeerConnection: W.PC, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, addEventListener() {} };
   win.parent = win; win.window = win;

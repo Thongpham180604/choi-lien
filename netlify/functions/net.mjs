@@ -16,6 +16,8 @@ function iceServers() {
   return ICE;
 }
 
+// [w44] công tắc khẩn: HUBNET_SIMPLE=1 → mọi máy khách dùng đường w39 (mai mối + chuyển tiếp qua Function này, không Edge)
+function simpleOn() { try { return /^(1|on|true|yes)$/i.test((globalThis.Netlify && Netlify.env.get('HUBNET_SIMPLE')) || process.env.HUBNET_SIMPLE || ''); } catch { return false; } }
 function rlRegion() { try { return (globalThis.Netlify && Netlify.env.get('HUBNET_RELAY_REGION')) || process.env.HUBNET_RELAY_REGION || 'ap-southeast-1'; } catch { return 'ap-southeast-1'; } }
 
 export default async (req, context) => {
@@ -28,7 +30,7 @@ export default async (req, context) => {
     const store = getStore({ name: 'hubnet', consistency: 'strong' });
     // [w40] kho của đường chuyển tiếp nhanh (netlify/edge-functions/rl.mjs) – chỉ để xoá khi đóng phòng
     let rlStore = null; try { rlStore = getStore({ name: 'hubrl', consistency: 'strong', region: rlRegion() }); } catch (e) { rlStore = null; }
-    return json(await handle(body, store, { ip: context && context.ip, ice: iceServers(), rlStore }));
+    return json(await handle(body, store, { ip: context && context.ip, ice: iceServers(), rlStore, simple: simpleOn() }));
   } catch (e) {
     console.error('hubnet', e && e.message);
     return json({ err: 'server' }, 500);
