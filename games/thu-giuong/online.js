@@ -88,13 +88,27 @@ export class Online {
     const g = this.g; if (!g || g !== this.app.game) return;
     if (this.host) {
       this.hs.step(); g.step(dt); if (g.rs) ruleStep(g, dt);
-      // [w39] có máy đi qua máy chủ (mạng chặn nối thẳng): 10 ảnh/giây, hàng đợi gửi nghẽn thì 5 ảnh/giây (máy khách tự tăng độ trễ vẽ)
-      let se = SNAP_EVERY; try { if (this.room.via === 'relay') se = (this.room.backlog || 0) > 60000 ? SNAP_EVERY * 4 : SNAP_EVERY * 2; } catch (e) { /* */ }
-      if (++this.tickN % se === 0) this.send(this.hs.snapshot());
+      // [w39] có máy đi qua máy chủ (mạng chặn nối thẳng): thưa hơn, hàng đợi gửi nghẽn thì thưa nữa (máy khách tự tăng độ trễ vẽ)
+      // [w42] ảnh chụp nhỏ hơn ~3 lần (riêng từng máy, chỉ phần đổi) → qua máy chủ vẫn 15 ảnh/giây khi không nghẽn
+      let se = SNAP_EVERY; try { if (this.room.via === 'relay') { const bl = this.room.backlog || 0; se = bl > 60000 ? SNAP_EVERY * 4 : bl > 24000 ? SNAP_EVERY * 2 : 4; } } catch (e) { /* */ }
+      if (++this.tickN % se === 0) this.sendSnaps();
     } else if (this.cs) {
-      const m = this.cs.tickInput(performance.now() / 1000); if (m) this.send(m);
+      const now = performance.now() / 1000, m = this.cs.tickInput(now); if (m) this.send(m);
+      // [w42] lỡ một ảnh chụp (mất mạng giây lát…) → xin chủ phòng ảnh đầy đủ (tối đa 1 lần/giây)
+      if (this.cs.wantFull && !(now - (this.rfT || 0) < 1)) { this.rfT = now; this.send({ t: 'rf' }); }
     }
   }
+  // [w42] mỗi máy khách một ảnh chụp riêng (phần chung tính 1 lần): túi đồ / trạng thái riêng chỉ gửi cho chính người đó, người ở xa gửi thưa hơn
+  sendSnaps() {
+    const hs = this.hs, g = this.g; hs.beginSnap();
+    for (let s = 1; s < this.n; s++) {
+      if (!this.lb.on[s]) continue;
+      const p = g.players.find((q) => q.seat === s) || null, m = hs.snapshotFor(p, s);
+      if (!this.sendTo(m, s)) hs.markFull(s); // không gửi được (đang mất kết nối) → lần sau gửi đầy đủ
+    }
+    hs.endSnap();
+  }
+  sendTo(m, seat) { try { return this.room.send(m, seat) !== false; } catch (e) { Hub.error && Hub.error(e); return false; } }
   frame(dt) {
     if (this.g !== this.app.game) return;
     if (this.cs) { this.cs.frame(performance.now() / 1000, dt); return; }
@@ -113,7 +127,8 @@ export class Online {
       const p = this.g && this.state === 'match' ? this.g.players.find((q) => q.seat === from) : null;
       switch (m.t) {
         case 'i': if (p && p.netCtl) this.hs.onInput(p, m); break;
-        case 'hi': this.lb.prof[from] = m.p || {}; this.pushLobby(); if (this.state === 'match') this.resync(); break;
+        case 'hi': this.lb.prof[from] = m.p || {}; this.pushLobby(); if (this.state === 'match') this.resync(from); break;
+        case 'rf': if (this.state === 'match') this.resync(from); break;
         case 'tm': if (this.state === 'lobby' && Number.isInteger(m.v) && m.v >= -1 && m.v < this.lb.cfg.teams) { this.lb.pick[from] = m.v; this.pushLobby(); } break;
         case 'b': if (p) this.hostBuy(p, m); break;
         case 'pg': if (p && p.alive && typeof m.k === 'string') this.app.pings.fromPlayer(p, m.k); break;
@@ -170,17 +185,20 @@ export class Online {
   back(s) {
     if (this.host) {
       if (this.state === 'match' && this.g) { const p = this.g.players.find((q) => q.seat === s); if (p && p.botTemp) { p.bot = null; p.botTemp = false; this.hs.addRemote(p); } }
-      if (this.state === 'match') this.resync(); else this.pushLobby();
+      if (this.state === 'match') this.resync(s); else this.pushLobby();
       return;
     }
     if (s === 0) this.app.netBanner(null);
   }
   // gửi lại toàn bộ cho máy vừa nối lại: thông tin trận + mọi ô đã đổi + ảnh chụp đầy đủ
-  resync() {
+  // [w42] chỉ gửi cho máy cần (trước đây gửi cả phòng); ảnh chụp kế tiếp cho máy đó là ảnh đầy đủ
+  resync(seat) {
     if (!this.host || !this.hs || !this.lastGo) return;
-    this.send(this.lastGo);
-    for (const c of this.hs.worldChunks()) this.send({ t: 'wc', id: this.matchId, c });
-    this.send(this.hs.snapshot(true));
+    if (!(seat > 0)) { for (let s = 1; s < this.n; s++) if (this.lb.on[s]) this.resync(s); return; }
+    const t = performance.now(); if (this.rsT && this.rsT[seat] && t - this.rsT[seat] < 400) { this.hs.markFull(seat); return; } (this.rsT || (this.rsT = []))[seat] = t; // (nhiều yêu cầu dồn: gửi 1 lần)
+    this.sendTo(this.lastGo, seat);
+    for (const c of this.hs.worldChunks()) this.sendTo({ t: 'wc', id: this.matchId, c }, seat);
+    this.hs.markFull(seat);
   }
   hostGone() {
     if (this.lostHost) return; this.lostHost = true;
