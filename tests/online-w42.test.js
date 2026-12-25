@@ -78,3 +78,12 @@ test('race.js: khách nhận lệnh đua muộn nửa ping → đếm ngược n
   assert.ok(s.includes('begin(m.id, m.seed, C.cleanCfg(m.c, DURS), Math.min(600, rt / 2))'));
   assert.ok(s.includes('Math.max(120, COUNT / 3 - late)'));
 });
+
+test('vào lại đúng ghế sau khi tải lại trang (lời chào cuối không kịp đi): khách chào → chủ phòng đang đấu gửi lại trận', () => {
+  const duo = rd('games/lan-son/duo.js'), st = rd('games/san-trum/net2p.js'), tu = rd('games/bi-a/turns.js');
+  assert.ok(duo.includes("netSend({ t: 'hi' })") && duo.includes("case 'hi': if (net.host && match && match.net && phase !== 'menu' && phase !== 'over') { netSend({ t: 'go', cfg: match.cfg, seed: match.seed }); net.needFull = true; }"), 'duo: hi → go + ảnh đầy đủ');
+  assert.ok(duo.includes('match.seed === m.seed && phase !== \'over\''), 'duo: go trùng trận đang chơi bị bỏ qua');
+  assert.ok(st.includes("else this.send0({ $: 'hi' });") && st.includes("case 'hi': if (this.host && this.phase === 'play' && this.lastGo) this.send0(this.lastGo); return;"), 'Stream: hi → go');
+  assert.ok(st.includes("if (!this.host && !(this.phase === 'play' && (m.r | 0) === this.round)) this.begin(m);"), 'Stream: go trùng bị bỏ qua');
+  assert.ok(tu.includes("if (t === 'hi') { if (NET.isHost && state !== 'ready' && state !== 'over') NET.send({ t: 'begin', k: netK, W: W, first: cur, g: snap(g) }); return; }"), 'turns.js: hi → begin');
+});

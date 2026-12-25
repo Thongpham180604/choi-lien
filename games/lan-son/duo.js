@@ -660,7 +660,7 @@ export function run(G) {
     room.on('drop', () => { if (live()) netHold = true; });
     room.on('back', () => { if (!live()) return; netHold = false; n.peerPause = false; n.lastRx = performance.now(); if (n.host) n.needFull = true; else netSend({ t: 'full' }); });
     n.ping = setInterval(() => { if (live()) netSend({ t: 'pi', c: Math.round(performance.now()) }); }, 1000);
-    if (n.host) netStart(); else netWait(T('Đã vào phòng! Đang chờ chủ phòng bắt đầu…', 'Joined! Waiting for the host to start…'));
+    if (n.host) netStart(); else { netWait(T('Đã vào phòng! Đang chờ chủ phòng bắt đầu…', 'Joined! Waiting for the host to start…')); netSend({ t: 'hi' }); } // [w42] khách (cả khi tải lại trang rồi vào lại đúng ghế) chào → chủ phòng gửi lại trận đang chơi
   }
   function netSend(o) {
     if (!net) return false;
@@ -679,7 +679,8 @@ export function run(G) {
       case 'ch': { const c = net.chunks[m.id] || (net.chunks[m.id] = []); c[m.i] = m.p; let k = 0; for (const x of c) if (x != null) k++; if (k === m.n) { delete net.chunks[m.id]; try { netMsg(JSON.parse(c.join('')), from); } catch (_) { /* */ } } break; }
       case 'pi': netSend({ t: 'po', c: m.c }); break;
       case 'po': { const r = Math.max(0, performance.now() - m.c); net.rtt = net.rtt ? net.rtt * 0.7 + r * 0.3 : r; break; }
-      case 'go': if (!net.host && m.cfg) netBegin(m.cfg, m.seed); break;
+      case 'go': if (!net.host && m.cfg && !(match && match.net && match.seed === m.seed && phase !== 'over')) netBegin(m.cfg, m.seed); break; // trùng trận đang chơi → bỏ qua
+      case 'hi': if (net.host && match && match.net && phase !== 'menu' && phase !== 'over') { netSend({ t: 'go', cfg: match.cfg, seed: match.seed }); net.needFull = true; } break;
       case 'i': if (net.host && Array.isArray(m.L)) { net.q.push(m.L); net.lastIn = performance.now(); } break;
       case 's': if (!net.host) netSnapIn(m); break;
       case 'full': if (net.host) net.needFull = true; break;
@@ -689,6 +690,7 @@ export function run(G) {
         net.ready[net.peer] = true;
         if (net.host && net.ready[0] && net.ready[1]) netStart();
         else if (phase === 'over' && !net.ready[net.me]) H.toast('🌐 ' + peerName() + T(' muốn đấu lại!', ' wants a rematch!'));
+        else if (!net.host && !(match && match.net)) { net.ready[net.me] = true; netSend({ t: 'rm' }); } // khách vừa vào lại phòng (chưa có trận) → đồng ý luôn
         break;
     }
   }

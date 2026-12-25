@@ -304,7 +304,7 @@ export function netDuel(cfg) {
       let c = window.__netbot ? bot(dt) : xf(E.ctl(0)); if (opt.toNet) c = opt.toNet(c) || c;
       const m = encIn(c); if (c.a) on.taps.push(c.tap ? [r1(c.tap.x), r1(c.tap.y)] : 0);
       if (!sameIn(m, on.lastIn) || on.taps.length || on.keys.length || t - on.lastSend > 90) {
-        if (t - on.lastSend > (RL() ? RELAY.inGap : 14) || ((on.taps.length || on.keys.length) && t - on.lastSend > (RL() ? 25 : 0))) { const o = { t: 'i', q: ++on.seq, c: m }; on.hist.push({ q: o.q, t, c: m, tp: on.taps.length ? on.taps.slice() : null }); if (on.hist.length > 400) on.hist.splice(0, 100); if (on.taps.length) o.tp = on.taps.splice(0); if (on.keys.length) o.k = on.keys.splice(0); send(o); on.lastIn = m; on.lastSend = t; } }
+        if (t - on.lastSend > (RL() ? RELAY.inGap : 14) || ((on.taps.length || on.keys.length) && t - on.lastSend > (RL() ? 25 : 0))) { const o = { t: 'i', q: ++on.seq, c: m }; on.hist.push({ q: o.q, t, c: m, tp: on.taps.length ? on.taps.slice() : null }); if (on.hist.length > 400) { on.hist.splice(0, 100); on.pd.j = Math.max(-1, on.pd.j - 100); } if (on.taps.length) o.tp = on.taps.splice(0); if (on.keys.length) o.k = on.keys.splice(0); send(o); on.lastIn = m; on.lastSend = t; } }
     } else { E.ctl(0); on.keys.length = 0; on.taps.length = 0; }
     // trạng thái khung (đếm ngược / ghi điểm…) theo đồng hồ vẽ
     const rt = rtNow(t), s = pickSnap(rt);
