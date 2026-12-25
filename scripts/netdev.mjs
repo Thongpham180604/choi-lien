@@ -64,7 +64,8 @@ async function edge(req, res) {
   await sleep(half());
   if (NOEDGE) { res.writeHead(404, { 'Content-Type': 'text/html' }); return res.end('Not found'); }
   if (req.method !== 'POST') { res.writeHead(405, head); return res.end('{"err":"bad"}'); }
-  let text = ''; for await (const c of req) { text += c; if (text.length > RL_MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } }
+  let text = '';
+  try { for await (const c of req) { text += c; if (text.length > RL_MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } } } catch (e) { try { res.destroy(); } catch (x) { /* */ } return; } // [w42] trình duyệt đóng giữa chừng
   let body; try { body = JSON.parse(text); } catch { res.writeHead(400, head); return res.end('{"err":"bad"}'); }
   if (FAIL && Math.random() < FAIL / 2) { await sleep(half()); res.writeHead(500, head); return res.end('{"err":"server"}'); }
   if (body.op === 'p') { await sleep(half()); res.writeHead(200, head); return res.end('{"ok":1,"v":1,"rg":"netdev"}'); }
@@ -91,7 +92,7 @@ export function createServer() {
       const head = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
       if (req.method !== 'POST') { res.writeHead(405, head); return res.end('{"err":"bad"}'); }
       let text = '';
-      for await (const c of req) { text += c; if (text.length > MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } }
+      try { for await (const c of req) { text += c; if (text.length > MAX_BODY) { res.writeHead(413, head); return res.end('{"err":"bad"}'); } } } catch (e) { try { res.destroy(); } catch (x) { /* */ } return; }
       let out;
       if (FAIL && Math.random() < FAIL) { await sleep(delay / 2); res.writeHead(500, head); return res.end('{"err":"server"}'); }
       try { out = await handle(JSON.parse(text), store, { ip: req.socket.remoteAddress, waitStep: 60 }); } catch { out = { err: 'bad' }; }
@@ -116,5 +117,8 @@ export function createServer() {
   });
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // [w42] máy chủ thử không được chết vì một kết nối bị cắt ngang (trình duyệt đóng khi đang gửi)
+  process.on('unhandledRejection', (e) => console.warn('netdev', e && e.message));
+  process.on('uncaughtException', (e) => console.warn('netdev', e && e.message));
   createServer().listen(PORT, () => console.log(`Chơi online thử: http://localhost:${PORT}  (API /.netlify/functions/net trong bộ nhớ${LAG ? ', trễ ' + LAG + ' ms' : ''}${JIT ? ' ±' + JIT : ''}${COLD ? ', nguội ' + COLD + ' ms' : ''}${STALE ? ', kho cũ ≤ ' + STALE + ' ms' : ''}${FAIL ? ', lỗi ' + FAIL : ''}; chuyển tiếp nhanh /api/rl ${NOEDGE ? 'TẮT' : 'trễ ' + ELAT + ' ±' + EJIT + ' ms'})`));
 }
