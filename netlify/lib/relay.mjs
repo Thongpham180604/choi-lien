@@ -18,17 +18,33 @@ export const RL_CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
 export const RL_LID = /^[a-z0-9]{10,24}$/;
 export const RL_MAX_BODY = 96 * 1024;      // một lần gửi
 export const RL_MAX_BLOB = 640 * 1024;     // tin chưa được xác nhận của một chiều (bên kia im quá lâu → báo đầy, máy khách đổi đường)
-export const STREAM_MS = 7000;             // độ dài một luồng nhận (giới hạn CPU 50 ms/lượt gọi của Edge Functions: ~150 lần đọc kho)
+// [w42] luồng ngắn hơn + đọc dày hơn (7 s/45 ms → 4,5 s/25 ms: cùng ~180 lần đọc mỗi luồng – vẫn trong giới hạn CPU 50 ms; tin mới
+// tới chậm nhất ~25 ms thay ~45 ms); bên kia im > 2 s thì đọc thưa dần (tới 90 ms) cho đỡ tốn, có tin là dày lại ngay.
+// Cùng một máy biên phục vụ cả hai người: lượt gửi đánh thức luồng nhận NGAY (không chờ lượt đọc kho tiếp theo).
+export const STREAM_MS = 4500;
 export const LP_MS = 1500;
-export const STEP_MS = 45;
+export const STEP_MS = 25;
+export const STEP_IDLE = 90;
 export const rlKey = (code, lid, side) => 'l/' + code + '/' + lid + '/' + side;
 const other = (s) => (s === 'h' ? 'g' : 'h');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // bản nhớ trong máy chạy (cùng một máy biên phục vụ cả hai người → thấy tin ngay, không chờ lượt đọc kho tiếp theo)
-const MEM = new Map();
-function memPut(k, v, etag) { if (MEM.size > 4000) MEM.clear(); const o = MEM.get(k); if (!o || o.v.w < v.w) MEM.set(k, { v, etag, t: Date.now() }); }
-function memGet(k) { const o = MEM.get(k); return o && Date.now() - o.t < 30000 ? o : null; }
+const MEM = new Map(), WAKE = new Map();
+function memPut(k, v, etag) {
+  if (MEM.size > 4000) MEM.clear();
+  const o = MEM.get(k); if (!o || o.v.w < v.w) MEM.set(k, { v, etag, t: Date.now() });
+  const ws = WAKE.get(k); if (ws) { WAKE.delete(k); for (const f of ws) f(); } // luồng nhận đang chờ khoá này → đẩy xuống ngay
+}
+function memGet(k, maxAge = 30000) { const o = MEM.get(k); return o && Date.now() - o.t < maxAge ? o : null; }
+// ngủ tối đa ms, dậy sớm khi khoá k vừa được ghi trong máy này
+function nap(k, ms) {
+  return new Promise((res) => {
+    let set = WAKE.get(k); if (!set) { if (WAKE.size > 4000) WAKE.clear(); set = new Set(); WAKE.set(k, set); }
+    const f = () => { clearTimeout(tm); set.delete(f); res(); };
+    const tm = setTimeout(f, ms); set.add(f);
+  });
+}
 
 const buckets = new Map();
 function rate(ip, cost, now) {
@@ -66,7 +82,11 @@ export async function relaySend(body, store, opts = {}) {
   for (const x of q) if (!Array.isArray(x) || typeof x[0] !== 'number' || typeof x[1] !== 'string') return { err: 'bad' };
   const a = Math.max(0, +body.a || 0);
   for (let tries = 0; tries < 5; tries++) {
-    const [mine, oth] = await Promise.all([read(store, K.me), read(store, K.oth)]);
+    // [w42] đường nóng: máy biên này vừa ghi blob của mình (≤ 10 s) → dùng luôn bản nhớ + ETag (ghi có điều kiện: máy khác đã ghi
+    // chen vào thì ETag lệch → lượt sau đọc kho như cũ); blob bên kia trong bộ nhớ ≤ 1,5 s → không đọc lại (chỉ dùng để bỏ tin đã
+    // xác nhận + gửi kèm – cũ một chút cũng an toàn). Hai lần đọc kho → 0, chỉ còn một lần ghi.
+    const mc = tries === 0 ? memGet(K.me, 10000) : null, oc = tries === 0 && mc ? memGet(K.oth, 1500) : null;
+    const [mine, oth] = await Promise.all([mc && mc.etag ? { v: mc.v, etag: mc.etag } : read(store, K.me), oc ? { v: oc.v, etag: oc.etag } : read(store, K.oth)]);
     const o = mine && mine.v ? mine.v : { w: 0, s: 0, a: 0, m: [] };
     const ackd = oth && oth.v ? oth.v.a | 0 : 0;
     let m = (o.m || []).filter((x) => x[0] > ackd), s = o.s | 0;
@@ -91,8 +111,10 @@ export async function relayRecv(body, store, write, opts = {}) {
   const K = check(body); const t0 = Date.now();
   if (!K) { write(JSON.stringify({ err: 'bad' }) + '\n'); return; }
   if (!rate(opts.ip, 1, t0)) { write(JSON.stringify({ err: 'rate' }) + '\n'); return; }
-  const lp = !!body.lp, dur = Math.min(opts.streamMs || STREAM_MS, lp ? (opts.lpMs || LP_MS) : 1e9), step = opts.step || STEP_MS;
-  let a = Math.max(0, +body.a || 0), etag = null, cur = null, sentW = -1, lastOut = 0, ka = 0;
+  const lp = !!body.lp, dur = Math.min(opts.streamMs || STREAM_MS, lp ? (opts.lpMs || LP_MS) : 1e9);
+  // bước đọc: máy khách xin thưa hơn (đường mai mối: st 60) – không cho dày hơn mặc định
+  const step = Math.max(opts.step || STEP_MS, Math.min(200, +body.st || 0)), idle = Math.max(step, opts.stepIdle || STEP_IDLE);
+  let a = Math.max(0, +body.a || 0), etag = null, cur = null, sentW = -1, lastOut = 0, ka = 0, lastNew = Date.now();
   if (!lp) write(JSON.stringify({ hi: 1, d: dur }) + '\n'); // dòng đầu ngay: máy khách biết luồng chạy được (không bị gom)
   while (Date.now() - t0 < dur) {
     if (opts.signal && opts.signal.aborted) return;
@@ -104,10 +126,10 @@ export async function relayRecv(body, store, write, opts = {}) {
     if (cur && cur.w !== sentW && (!lp || view(cur, a).m.length)) { // long-poll: chỉ trả khi có tin mới (hoặc hết giờ)
       const v = view(cur, a); sentW = cur.w;
       if (v.m.length) a = v.m[v.m.length - 1][0];
-      write(JSON.stringify(v) + '\n'); lastOut = Date.now();
+      write(JSON.stringify(v) + '\n'); lastOut = lastNew = Date.now();
       if (lp && v.m.length) return;
     } else if (!lp && Date.now() - lastOut > 2000) { write('{"k":' + (++ka) + '}\n'); lastOut = Date.now(); } // giữ luồng (máy khách biết còn sống)
-    await sleep(step);
+    await nap(K.oth, Date.now() - lastNew > 2000 ? idle : step);
   }
   if (lp) write(JSON.stringify(view(cur, a)) + '\n');
 }
@@ -119,7 +141,10 @@ export async function relayHttp(req, store, opts = {}) {
   const text = await req.text();
   if (text.length > RL_MAX_BODY) return new Response('{"err":"bad"}', { status: 413, headers: head });
   let body; try { body = JSON.parse(text); } catch { return new Response('{"err":"bad"}', { status: 400, headers: head }); }
-  if (body && body.op === 'p') return new Response(JSON.stringify({ ok: 1, v: 1, rg: opts.region || '' }), { headers: head }); // máy khách hỏi: có đường nhanh không
+  if (body && body.op === 'p') { // máy khách hỏi: có đường nhanh không (+ [w42] TURN gần, nếu chủ web bật – netlify/lib/ice.mjs)
+    const ice = opts.ice ? await opts.ice().catch(() => null) : null;
+    return new Response(JSON.stringify({ ok: 1, v: 2, rg: opts.region || '', ...(ice ? { ice } : {}) }), { headers: head });
+  }
   if (body && body.op === 's') {
     try { return new Response(JSON.stringify(await relaySend(body, store, opts)), { headers: head }); }
     catch (e) { return new Response('{"err":"server"}', { status: 500, headers: head }); }

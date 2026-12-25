@@ -5,8 +5,10 @@
 // setJSON(key, value, {onlyIfMatch?, onlyIfNew?}) → {modified}, get(key,{type:'json'}), delete(key), list({prefix}) → {blobs:[{key}]}.
 //
 // API: POST JSON { a: <hành động>, ... } → JSON
-//   create {slug, max, min?, mode?, name}         → {code, tok, seat:0, exp}
-//   join   {code, name, tok?}                      → {seat, tok, slug, max, min, mode, names, started, exp} | {err}
+//   create {slug, max, min?, mode?, name}         → {code, tok, seat:0, exp, sl:[null, lid1, lid2…]}
+//   join   {code, name, tok?}                      → {seat, tok, slug, max, min, mode, names, started, exp, sl} | {err}
+//          [w42] sl = mã đường mai mối nhanh của ghế (Edge Function /api/rl): lời mời/đáp WebRTC đi qua máy chủ biên gần (~50 ms)
+//          song song với hộp thư ở đây (Function xa, chậm) – đến trước thì dùng trước.
 //   send   {code, tok, to, d}                      → {ok:1}            (d: đối tượng ≤ 16 KB, gửi vào hộp thư của ghế `to`)
 //   poll   {code, tok}                             → {msgs:[{f, d, k}], names, on, started} | {err}   (k: mã thư – khách bỏ thư trùng)
 //   x      {code, tok, out?:[{to, d}], ack?:[k], w?} → {msgs, names, on, started, ok}  [w39] gửi + nhận trong MỘT lần gọi (chuyển tiếp
@@ -29,6 +31,8 @@ const TOK_RE = /^[a-f0-9]{32}$/;
 function rnd(n) { const a = new Uint8Array(n); globalThis.crypto.getRandomValues(a); return a; }
 export function newCode() { const b = rnd(6); let s = ''; for (let i = 0; i < 6; i++) s += ALPHABET[b[i] % ALPHABET.length]; return s; }
 function newTok() { return Array.from(rnd(16), (x) => x.toString(16).padStart(2, '0')).join(''); }
+// [w42] mã đường mai mối nhanh của từng ghế (qua Edge Function gần người chơi – netlify/lib/relay.mjs): chỉ chủ phòng + người ngồi ghế đó biết
+export function newLid() { return Array.from(rnd(18), (x) => (x % 36).toString(36)).join(''); }
 function cleanName(s) { return String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) || 'Người chơi'; }
 function cleanMode(s) { return s == null ? '' : String(s).replace(/[^\w.-]/g, '').slice(0, 24); }
 
@@ -112,7 +116,7 @@ async function joinOnce(store, code, body, now) {
       room.seats[s] = { tok: newTok(), name: cleanName(body.name) };
     } else if (body.name) room.seats[s].name = cleanName(body.name);
     room.exp = Math.max(room.exp, now + ROOM_TTL);
-    res = { seat: s, tok: room.seats[s].tok, slug: room.slug, max: room.max, min: room.min, mode: room.mode, exp: room.exp, ...pub(room) };
+    res = { seat: s, tok: room.seats[s].tok, slug: room.slug, max: room.max, min: room.min, mode: room.mode, exp: room.exp, ...pub(room), ...(room.sl && room.sl[s] ? { sl: room.sl[s] } : {}) };
     return res;
   });
   return out.err ? out : res;
@@ -158,15 +162,15 @@ export async function handle(body, store, opts = {}) {
     const tok = newTok();
     for (let i = 0; i < 8; i++) {
       const c = newCode();
-      const room = { v: 1, slug, max, min, mode: cleanMode(body.mode), t: now, exp: now + ROOM_TTL, started: false, seats: [{ tok, name: cleanName(body.name) }] };
-      for (let k = 1; k < max; k++) room.seats.push(null);
+      const room = { v: 1, slug, max, min, mode: cleanMode(body.mode), t: now, exp: now + ROOM_TTL, started: false, seats: [{ tok, name: cleanName(body.name) }], sl: [null] };
+      for (let k = 1; k < max; k++) { room.seats.push(null); room.sl.push(newLid()); }
       // mã trùng phòng cũ đã hết hạn: dọn rồi dùng lại
       const old = await store.get(rk(c), { type: 'json' }).catch(() => null);
       if (old && old.exp >= now) continue;
       if (old) await dropRoom(store, c).catch(() => {});
       if (!(await writeRoom(store, c, room))) continue;
       await store.setJSON('x/' + room.exp + '-' + c, 0).catch(() => {});
-      return { code: c, tok, seat: 0, exp: room.exp, ...(opts.ice ? { ice: opts.ice } : {}) };
+      return { code: c, tok, seat: 0, exp: room.exp, sl: room.sl, ...(opts.ice ? { ice: opts.ice } : {}) };
     }
     return { err: 'busy' };
   }
@@ -201,7 +205,8 @@ export async function handle(body, store, opts = {}) {
     if (s.length > MAX_MSG) return { err: 'bad' };
     return put(store, code, me, to, body.d, now);
   }
-  if (a === 'poll') return { msgs: await take(store, code, me), ...pub(room) };
+  const hs = me === 0 && room.sl ? { sl: room.sl } : {}; // [w42] chủ phòng: mã đường mai mối nhanh của các ghế
+  if (a === 'poll') return { msgs: await take(store, code, me), ...pub(room), ...hs };
   if (a === 'x') {
     const out = Array.isArray(body.out) ? body.out.slice(0, 8) : [];
     for (const o of out) {
@@ -216,7 +221,7 @@ export async function handle(body, store, opts = {}) {
     const w = Math.min(1500, Math.max(0, body.w | 0)), end = Date.now() + w, step = opts.waitStep || 120;
     while (!msgs.length && w && Date.now() + step < end) { await new Promise((r) => setTimeout(r, step)); msgs = await take(store, code, me, false); }
     const bad = res.find((r) => r.err);
-    return { msgs, ...pub(room), ok: res.length - (bad ? 1 : 0), ...(bad ? { werr: bad.err } : {}) };
+    return { msgs, ...pub(room), ...hs, ok: res.length - (bad ? 1 : 0), ...(bad ? { werr: bad.err } : {}) };
   }
   if (a === 'start') {
     if (me !== 0) return { err: 'auth' };
@@ -228,7 +233,7 @@ export async function handle(body, store, opts = {}) {
     if (s <= 0 || s >= room.max) return { err: 'bad' };
     const out = await mutate(store, code, now, (r) => {
       const x = r.seats[s];
-      if (x) { if (r.started) (r.gone = r.gone || []).push(x.tok); r.seats[s] = null; }
+      if (x) { if (r.started) (r.gone = r.gone || []).push(x.tok); r.seats[s] = null; if (r.sl) r.sl[s] = newLid(); } // ghế trống: mã mai mối mới (người cũ không giả được thư của người sau)
     });
     if (!out.err) {
       const { blobs } = await store.list({ prefix: box(code, s) });

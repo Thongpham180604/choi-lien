@@ -1200,6 +1200,8 @@
     function fail() { toast(t('Không tải được phần chơi online – kiểm tra mạng rồi thử lại.', 'Could not load online play – check your connection.'), 3600); return null; }
     var code = String(qs.room || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     if (code.length === 6 && supported()) ready(function () { setTimeout(function () { load().then(function (i) { i.autoJoin(code); }, fail); }, 0); });
+    // [w42] ?netdiag=1: mở bảng Kiểm tra mạng (đường nối, ping, mất gói, loại địa chỉ ICE, kiểu NAT) – người chơi chép gửi cho chúng tôi
+    if (qs.netdiag === '1' && supported()) ready(function () { setTimeout(function () { load().then(function (i) { if (i.diag) i.diag(); }, fail); }, 300); });
     return {
       get supported() { return supported(); },
       get room() { return impl ? impl.room : null; },
@@ -1208,6 +1210,8 @@
         if (!supported()) { toast(navigator.onLine === false ? t('Cần có mạng để chơi online.', 'You need to be online to play online.') : t('Trình duyệt này chưa hỗ trợ chơi online.', 'This browser does not support online play.'), 3200); return Promise.resolve(null); }
         return load().then(function (i) { return i.lobby(o || {}); }, fail);
       },
+      // [w42] bảng Kiểm tra mạng – game có màn phòng online riêng gọi Hub.net.diag() từ nút của mình
+      diag: function () { if (!supported()) return Promise.resolve(null); return load().then(function (i) { if (i.diag) i.diag(); return i; }, fail); },
       _impl: function () { return load(); }
     };
   })();

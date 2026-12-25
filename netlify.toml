@@ -11,6 +11,9 @@
   ignore = "bash scripts/netlify-ignore.sh"
   # [w40] Edge Function chuyển tiếp nhanh (POST /api/rl, chạy ở máy chủ biên gần người chơi; kho Blobs vùng Singapore)
   edge_functions = "netlify/edge-functions"
+  # [w42] Tuỳ chọn – TURN gần người chơi (Cloudflare Realtime TURN, có điểm ở Hà Nội/TP.HCM): khi hai máy không nối thẳng được
+  # (4G/5G hai đầu), đi qua TURN gần chỉ thêm ~10–30 ms thay vì 60–250 ms qua máy chủ chuyển tiếp. Đặt 2 biến môi trường trong
+  # Netlify (Site settings → Environment variables): HUBNET_CF_TURN_ID, HUBNET_CF_TURN_TOKEN (xem netlify/lib/ice.mjs). Không đặt: như cũ.
 
 [build.environment]
   NODE_VERSION = "22"
