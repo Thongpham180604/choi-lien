@@ -38,6 +38,10 @@ class App {
     this.prof = fixProf(loadProfile()); this.cv = $('cv'); this.hud2 = $('hud'); this.uiRoot = $('ui');
     this.atlas = buildAtlas(); this.r = new Renderer(this.cv); this.r.setAtlas(this.atlas);
     this.scene = new Scene(this.r); this.scene.setAtlasCanvas(this.atlas);
+    // [w43-crash] mất ngữ cảnh WebGL (GPU/trình điều khiển khởi động lại, hết bộ nhớ GPU, máy ngủ dậy…): trước đây không xử lý → nền 3D đen/đứng
+    // vĩnh viễn (trình duyệt chỉ trả lại ngữ cảnh khi trang gọi preventDefault). Giờ: chờ trả lại, dựng lại bộ vẽ + toàn bộ lưới; mất lần 2 → mức Nhanh
+    this.cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.glLost = performance.now(); this.glLoss = (this.glLoss || 0) + 1; console.warn('[thu-giuong] WebGL lost', this.glLoss); });
+    this.cv.addEventListener('webglcontextrestored', () => this.glRestore());
     this.ctx2 = this.hud2.getContext('2d');
     this.twC = new Map(); this.views = []; this.huds = []; this.shops = []; this.humans = []; this.cams = []; this.dmgNums = []; this.pings = new Pings(this); this.state = 'menu'; this.paused = false; this.def = null; this.game = null;
     this.touchRoot = document.createElement('div'); this.touchRoot.className = 'touch'; this.uiRoot.appendChild(this.touchRoot);
@@ -86,6 +90,16 @@ class App {
   applySettings() { const s = this.prof.set; this.input.setKeys(s.keys); if (this.ui && this.ui.applyScale && this.input.uiK !== undefined) this.ui.applyScale(); this.input.sens = s.sens; this.input.invertY = s.invertY; this.input.tlay = s.tl && typeof s.tl === 'object' ? s.tl : null; this.input.tbo = s.tbo == null ? 1 : Math.max(0.3, Math.min(1, +s.tbo || 1)); if (this.input.tz) this.input.layoutTouch(); /* [tlay] */ this.autoQ = !(s.quality >= 0); const q0 = this.quality; if (!this.autoQ) this.quality = s.quality | 0; else { if (this.qAuto == null) this.qAuto = this.autoStartQ(); this.quality = this.qAuto; } if (this.r && this.r.setQuality) this.r.setQuality(this.quality); if (q0 !== this.quality || this.resScale == null) { this.resScale = null; this.rsA = null; } this.resize(); }
   // [tgB] chất lượng Tự động: máy cảm ứng bắt đầu ở Mượt, máy tính ở Đẹp; adaptRes nâng/hạ theo thời gian khung thực tế
   autoStartQ() { if (this.r && this.r.soft) return 0; const touch = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (Hub && Hub.isTouch); return touch ? 0 : 1; }
+  // [w43-crash] ngữ cảnh WebGL đã được trả lại: mọi chương trình/lưới/kết cấu cũ đã mất → dựng lại bộ vẽ + cảnh (bộ đệm lưới nhân vật, vật phẩm…), dựng lại các đoạn
+  glRestore() {
+    try {
+      this.r = new Renderer(this.cv); this.r.setAtlas(this.atlas); this.scene = new Scene(this.r); this.scene.setAtlasCanvas(this.atlas); this.olMesh = null;
+      if (this.glLoss >= 2 && this.quality > 0) { this.quality = 0; if (this.qAuto != null) this.qAuto = 0; } // mất lặp lại → GPU quá sức: mức nhẹ nhất
+      this.r.setQuality(this.quality); if (this.envTheme != null) this.setEnv(this.envTheme);
+      this.r.clearChunks(); if (this.game) { this.game.world.markAll(); this.warmT = 1; }
+      this.glLost = 0; this.resizeGL();
+    } catch (e) { console.warn('[thu-giuong] WebGL restore', e); }
+  }
   setAutoQ(q, keep) { if (q === this.quality) return; this.quality = this.qAuto = q; this.r.setQuality(q); if (!keep) this.resizeGL(); }
   saveProf() { saveProfile(this.prof); }
   anyShop() { return this.shops.some((s) => s && s.open); }
@@ -134,6 +148,7 @@ class App {
   }
   addBot(team, diff, role, name, kit, res) { const g = this.game; const p = g.addPlayer({ name: name || BOT_NAMES[(Math.random() * BOT_NAMES.length) | 0], team, skin: SKINS[(Math.random() * SKINS.length) | 0].id, tone: (Math.random() * 5) | 0, start: kit }); if (res) p.res = res.slice(); p.bot = new Bot(g, p, diff, role); return p; }
   setEnv(theme) {
+    this.envTheme = theme; // [w43-crash] dựng lại sau khi mất ngữ cảnh WebGL
     const th = THEMES[theme] || THEMES[0]; const s = th.sky; const night = !!th.night;
     // [world] hướng nắng/sắc ánh sáng theo chủ đề; truyền cả chủ đề để bộ vẽ dựng biển, thời tiết, hiệu ứng trời
     const sd = th.sunDir || (night ? [-0.3, 0.6, 0.5] : [0.45, 0.55, -0.6]); const li = th.sunDir ? [sd[0], Math.max(0.62, sd[1] * 1.6), sd[2]] : (night ? [-0.35, 0.65, 0.55] : [0.45, 0.72, -0.5]);
@@ -445,6 +460,7 @@ class App {
     }
     const alpha = this.paused ? 1 : Math.max(0, this.acc / (1 / 60));
     // dựng lại đoạn bị đổi (ưu tiên gần máy ảnh), giới hạn theo thời gian để không giật khi nổ / phá nhiều khối
+    if (this.glLost) { this.lastJs = performance.now() - fT0; return; } // [w43-crash] đang mất ngữ cảnh WebGL: trận vẫn chạy, không vẽ (lệnh GL vô hiệu, chương trình dựng lười có thể ném lỗi)
     this.remesh(g.world);
     this.render(alpha, dt);
     Audio.tickMusic();

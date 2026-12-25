@@ -52,7 +52,7 @@ export function startQ(o = {}) { const d = deviceClass(o), L = load(); if (L && 
 export class Gov {
   constructor(st, o = {}) {
     this.st = st; this.o = o; this.off = 0; this.auto = true; this.cls = o.cls || '';
-    this.win = new Float32Array(64); this.n = 0; this.wt = 0; this.cpu = 0; this.hold = 1.2; this.slow = 0; this.good = 0; this.upT = -1e9; this.back = 10; this.block = 0; this.t = 0; this.ceil = 1; this.vs = 1 / 60; this.drops = 0; this.log = [];
+    this.win = new Float32Array(64); this.n = 0; this.wt = 0; this.cpu = 0; this.hold = 1.2; this.slow = 0; this.good = 0; this.upT = -1e9; this.back = 10; this.block = 0; this.t = 0; this.ceil = 1; this.vs = 1 / 60; this.drops = 0; this.big = 0; this.pin = 0; this.log = [];
   }
   // sau đổi bậc / đổi cỡ: bỏ dữ liệu cũ, chờ một chút
   reset(h = 1) { this.n = 0; this.wt = 0; this.cpu = 0; this.slow = 0; this.good = 0; this.hold = Math.max(this.hold, h); }
@@ -60,7 +60,10 @@ export class Gov {
   // vs: khoảng khung của màn (main.js đo lúc rảnh); dt: khoảng cách khung thật (gồm GPU), cpu: ms JS của khung
   tick(dt, cpu, vs) {
     if (this.off || !this.auto) return; if (vs > 0.004 && vs < 0.045) this.vs = vs;
-    this.t += dt; if (dt > 0.25 || dt <= 0) { this.hold = Math.max(this.hold, 0.6); return; } // khựng lớn (nạp, GC, tab ẩn): bỏ qua
+    this.t += dt; if (dt <= 0) return;
+    // khựng lớn (nạp, GC, tab ẩn): bỏ qua một khung lẻ. (đợt 43) Nhưng nếu khung nào cũng > 250 ms (máy quá tải, < 4 khung/giây) thì đó KHÔNG phải
+    // khựng lẻ – trước đây bộ điều chỉnh bỏ qua hết nên không bao giờ hạ độ phân giải, trang đứng ở 3 khung/giây mãi → tính như khung 250 ms
+    if (dt > 0.25) { if (dt < 3 && ++this.big >= 3) dt = 0.25; else { this.hold = Math.max(this.hold, 0.6); return; } } else this.big = 0;
     if (this.n < 64) this.win[this.n++] = dt; this.wt += dt; this.cpu += cpu || 0; if (this.wt < 0.5) return;
     const n = this.n, a = this.win.subarray(0, n); a.sort(); const med = a[n >> 1], p10 = a[Math.floor(n * 0.1)], p90 = a[Math.floor(n * 0.9)], cpuAvg = this.cpu / n / 1000;
     let sum = 0; for (let i = 0; i < n; i++) sum += Math.min(a[i], 0.1); const avg = sum / n; this.n = 0; this.wt = 0; this.cpu = 0;
@@ -76,7 +79,11 @@ export class Gov {
       // hạ độ phân giải trước (diện tích điểm ảnh ~ thời gian GPU), từng bước 6–20 %, tối thiểu minPx của bậc
       if (st.scale > st.q.minPx + 0.004) { const k = Math.max(0.8, Math.min(0.94, Math.sqrt(budget / avg))); this.setScale(st.scale * k); this.hold = 0.5; this.note('px', st.scale); return; }
       // đã hạ hết mà vẫn chậm rõ → hạ một bậc (bậc mới bắt đầu ở 85 % độ phân giải: không nhảy lên rồi lại hạ)
-      const i = ORDER.indexOf(st.qid); if (i > 0 && (avg > budget * 1.12 || sev)) { this.drops++; this.hold = 1.5; this.ceil = 1; this.note('q', ORDER[i - 1]); if (this.onDrop) this.onDrop(ORDER[i - 1]); this.setScale(0.85); this.learn(); } } return; }
+      const i = ORDER.indexOf(st.qid); if (i > 0 && (avg > budget * 1.12 || sev)) {
+        // (đợt 43) bậc do người chơi chọn (Cao/Vừa…, onDrop trả false): không hạ bậc được → GIỮ độ phân giải tối thiểu. Trước đây vẫn đặt lại 85 %
+        // như vừa hạ bậc → 1 s sau lại hạ về tối thiểu → lặp mãi: canvas đổi cỡ + dựng lại mọi bộ đệm ~1 lần/giây (hình nhoè–nét nhấp nháy, giật)
+        if (!this.onDrop || this.onDrop(ORDER[i - 1]) === false) { this.hold = 4; if (!this.pin) { this.pin = 1; this.note('min', st.scale); } return; }
+        this.drops++; this.hold = 1.5; this.ceil = 1; this.note('q', ORDER[i - 1]); this.setScale(0.85); this.learn(); } } return; }
     this.slow = 0;
     // dư sức: nâng độ phân giải từng chút (≤ trần đã học, không tự nâng bậc), cần 6 cửa sổ (3 s) liền mượt và CPU < 55% ngân sách
     if (st.scale < this.ceil - 0.01 && avg <= goal * 1.06 && cpuAvg < goal * 0.55 && this.t > this.block) { if (++this.good >= 6) { this.good = 0; this.upT = this.t; this.setScale(Math.min(this.ceil, st.scale * 1.06)); this.hold = 1; this.note('px+', st.scale); this.learn(); } } else this.good = 0;

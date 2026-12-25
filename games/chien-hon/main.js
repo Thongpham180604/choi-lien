@@ -1198,6 +1198,8 @@ if (S.rankLive) { S.rankLive = 0; S.stats.losses++; const r = rankResult(false);
 UI.init(API); MUI.setApi(API); XP.expApi(API); Online.init(API); UI.home(); musicMode('menu');
 // Hub.loop chỉ dùng để nhận nhịp rAF + đọc tay cầm; bước logic do tick() tự quản (hz = 1 → update rỗng 1 lần/giây)
 Hub.loop(() => {}, tick, 1).start();
+// (đợt 43) chân dung 3D trên HUD dựng bằng một View3D ẩn thứ hai – đang đánh online thì hoãn (xem preview3d.js portraitLater)
+P3.when((m) => { try { m.config({ busy: () => !!(G && G.kind === 'net' && G.phase === 'fight' && on3()) }); } catch (e) { /* */ } });
 addEventListener('pointerdown', armDemo, true); addEventListener('keydown', armDemo, true);
 requestAnimationFrame(() => requestAnimationFrame(() => { demoBootT = setTimeout(bootDemo, 250); }));
 // tải sẵn mô-đun nạp sau khi máy rảnh (bấm vào Phiêu lưu / Hướng dẫn là vào ngay)

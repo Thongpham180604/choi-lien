@@ -262,7 +262,7 @@ const portQ = new Map(); let portBusy = false;
 const portKey = (f, px, flip) => px + '|' + (flip ? 1 : 0) + '|' + (f.team === 0 ? 0 : 1) + '|' + (f.w && f.w.id) + '|' + (f.gear || []).join(',') + '|' + JSON.stringify(f.look || {}) + '|' + f.col;
 export function portraitLater(f, px, flip) {
   if (!f || f.beast || !px) return null; const k = portKey(f, px, flip), c = portC.get(k); if (c) return c; if (portQ.has(k)) return null; portQ.set(k, [f, px, flip]);
-  if (!portBusy) { portBusy = true; const go = () => { const it = portQ.entries().next().value; if (!it) { portBusy = false; return; } portQ.delete(it[0]); try { portrait(...it[1]); } catch (e) { /* */ } if (portQ.size) setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2500 }) : go()), 60); else portBusy = false; }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 300); }
+  if (!portBusy) { portBusy = true; const go = () => { if (!PVV && OPTS.busy && OPTS.busy()) { setTimeout(go, 1500); return; } /* (đợt 43) đang đánh online: không dựng View3D thứ hai giữa trận (biên dịch ~30 chương trình đổ bóng = khựng 0,2–1 s → hai máy lệch, quay lại nhiều); HUD giữ chân dung 2D tới lúc hết trận */ const it = portQ.entries().next().value; if (!it) { portBusy = false; return; } portQ.delete(it[0]); try { portrait(...it[1]); } catch (e) { /* */ } if (portQ.size) setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2500 }) : go()), 60); else portBusy = false; }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2500 }); else setTimeout(go, 300); }
   return null;
 }
 // dáng toàn thân nền đen (màn VS: vẽ bằng globalCompositeOperation 'lighten' lên nền tối → không thấy khung), vẽ lúc rảnh

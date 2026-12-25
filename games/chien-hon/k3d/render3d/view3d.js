@@ -118,6 +118,7 @@ const headArmor = (f) => { const A = PARTS.arm; if (!A || !A.isHead) { const g =
 const ZM = new T.Matrix4().makeScale(0, 0, 0);
 // đoạn thẳng a→b cắt hộp (phép thử phiến, không cấp phát)
 function segBox(a, b, bb) { let t0 = 0, t1 = 1; for (let i = 0; i < 3; i++) { const k = i === 0 ? 'x' : i === 1 ? 'y' : 'z', d = b[k] - a[k], lo = bb.min[k], hi = bb.max[k]; if (Math.abs(d) < 1e-6) { if (a[k] < lo || a[k] > hi) return false; continue; } let u = (lo - a[k]) / d, v = (hi - a[k]) / d; if (u > v) { const w = u; u = v; v = w; } if (u > t0) t0 = u; if (v < t1) t1 = v; if (t0 > t1) return false; } return t1 > 0.02 && t0 < 0.95; }
+const Q_ORDER = ['thap', 'vua', 'cao', 'sieu'];
 const OWN = { shake: 1, hit: 1, parry: 1, clash: 1, gbreak: 1, rage: 1, counter: 1, die: 1 };
 export function createView3D(canvas, battle, o = {}) { return new View3D(canvas, battle, o); }
 
@@ -127,9 +128,11 @@ export class View3D {
     st.look = null; st.setLook(o.look && LOOKS[o.look] ? o.look : 'vohiep'); this.qAuto = !o.q || o.q === 'auto';
     // bậc khởi đầu theo loại máy (đã học từ phiên trước nếu có); bộ điều chỉnh riêng (gov.js) thay cho Stage.govern: hạ độ phân giải trước, hạ bậc sau, không tự nâng bậc
     const dc = this.dev = startQ({ ...(o.dev || {}), gl: st.r.getContext() }); st.setQuality(this.qAuto ? dc.q : o.q); st.auto = false; if (this.qAuto && dc.learned) st.scale = Math.max(st.q.minPx, dc.scale);
-    this.gov = new Gov(st, { cls: dc.cls }); this.gov.onDrop = (q) => { if (this.qAuto) this.setQuality(q, true); }; this.cpuMs = 0; this.lostT = 0; this.dead = false; this.shaderErr = null; this.rm = RM();
+    this.gov = new Gov(st, { cls: dc.cls }); this.gov.onDrop = (q) => { if (!this.qAuto) return false; this.setQuality(q, true); return true; }; // (đợt 43) bậc chọn tay → không hạ bậc, báo false để gov không nhảy độ phân giải lên lại this.cpuMs = 0; this.lostT = 0; this.dead = false; this.shaderErr = null; this.rm = RM();
     // WebGL: mất ngữ cảnh (máy thu hồi GPU khi nền / hết bộ nhớ) → chờ khôi phục; quá 4 s không về → main.js chuyển sang 2D. Lỗi biên dịch shader → ghi lại (main.js về 2D nếu lúc dựng)
-    canvas.addEventListener('webglcontextlost', () => { this.lostAt = performance.now(); }); canvas.addEventListener('webglcontextrestored', () => { this.lostAt = 0; this.restored = (this.restored || 0) + 1; this.envDirty = 1; });
+    // (đợt 43) mất ngữ cảnh lặp lại (GPU/trình điều khiển sập vì quá tải – cả màn hình chớp, có khi trình duyệt đóng thẻ): lần 2 trong 3 phút → hạ một bậc, lần 3 → bỏ 3D (main.js về 2D)
+    canvas.addEventListener('webglcontextlost', () => { const n = performance.now(); this.lostAt = n; this.lossT = (this.lossT || []).filter((t) => n - t < 180000); this.lossT.push(n); });
+    canvas.addEventListener('webglcontextrestored', () => { this.lostAt = 0; this.restored = (this.restored || 0) + 1; this.envDirty = 1; if (this.lossT && this.lossT.length >= 2) this.degrade = this.lossT.length; });
     try { st.r.debug.onShaderError = (gl, prog, vs, fs) => { let m = ''; try { m = (gl.getShaderInfoLog(fs) || '') + (gl.getShaderInfoLog(vs) || '') + (gl.getProgramInfoLog(prog) || ''); } catch (e) { /* */ } this.shaderErr = (m || 'shader').slice(0, 300); console.warn('[3d] shader', this.shaderErr); }; } catch (e) { /* */ }
     this.cam = new Cam(st); this.kfx = new Fx(st); this.fx2 = null; this.env = null; this.envKey = null; this.envKit = null;
     if (PARTS.fx && PARTS.fx.createFx) { try { const WV = new T.Vector3(); this.fx2 = PARTS.fx.createFx(st.scene, { stage: st, PX, look: st.look, world: (x, y, z) => WV.set(x * PX, -y * PX, (z || 0) * PX), rigOf: (id) => { const e = this.byId.get(id); return e ? e.r : null; }, fighter: (id) => { const e = this.byId.get(id); return e ? e.f : null; }, battle: () => this.b, quality: st.qid, blood: o.blood !== false }); } catch (e) { console.warn('[3d] fx', e); this.fx2 = null; } }
@@ -212,7 +215,9 @@ export class View3D {
   err(w, e) { const k = w + (e && e.message); if (!this._er) this._er = new Set(); if (this._er.has(k) || this._er.size > 10) return; this._er.add(k); console.warn('[3d] ' + w, e); }
   // ---- một khung hình. opt: { focus:[f], p1, paused, slowmo } ----
   render(alpha, dt, opt = {}) {
-    const b = this.b, st = this.stage; if (!b) return; if (st.lost) { if (this.lostAt && performance.now() - this.lostAt > 4000) this.dead = true; return; } const t0 = performance.now();
+    const b = this.b, st = this.stage; if (!b) return; if (st.lost) { if (this.lostAt && performance.now() - this.lostAt > 4000) this.dead = true; return; }
+    if (this.degrade) { const k = this.degrade, i = Q_ORDER.indexOf(st.qid); this.degrade = 0; if (k >= 3) { this.dead = true; return; } if (i > 0) { console.warn('[3d] mất ngữ cảnh WebGL lặp lại → hạ bậc', Q_ORDER[i - 1]); this.setQuality(Q_ORDER[i - 1], true); if (this.qAuto && this.gov) this.gov.learn(); } }
+    const t0 = performance.now();
     const paused = !!opt.paused, frozen = b.hitstop > 0, slow = b.slow > 0 ? 0.3 : 1, rdt = paused ? 0 : dt, gdt = paused || frozen ? 0 : dt * slow; this.now += rdt;
     if (!paused) { st.govern(dt * 1000); if (opt.live) this.gov.tick(opt.raw || dt, this.cpuMs, opt.vs || 0); } this.p1 = opt.p1 || null;
     this.kfx.frameStart(); const now = this.now, pf = this.pref; this.kfx.blood = pf.blood ? 1 : 0; this.rm = RM(); this.cam.shakeK = pf.shake * (this.rm ? 0.35 : 1);

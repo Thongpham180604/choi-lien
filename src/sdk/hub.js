@@ -25,6 +25,18 @@
       if (dx > 90 && dy < dx * 0.5 && Date.now() - st < 700) { if (inFrame) post('swipeback'); else try { history.back(); } catch (er) { /* */ } }
     }, { passive: true, capture: true });
   })();
+  // [w43-crash] nút hông chuột (Lùi/Tiến của chuột chơi game): Chrome/Edge lùi trang khi NHẢ nút, trừ khi trang chặn ở mouseup/pointerup
+  // (chặn ở mousedown không đủ – đã thử). Trước đây đang chơi mà bấm nhầm / gán nút hông làm phím trong game: lần 1 hiện thẻ tạm dừng
+  // (trận online vẫn chạy phía sau), lần 2 thoát game (rời phòng online), bấm tiếp → rời luôn trang web. Giờ: đang chơi (chưa tạm dừng,
+  // chưa hết ván) hoặc đang ở phòng online/đua → nút hông chỉ là phím của game; ở menu / thẻ tạm dừng vẫn lùi như cũ.
+  (function sideButtons() {
+    function up(e) {
+      if (e.button !== 3 && e.button !== 4) return;
+      var H = root.Hub, net = false; try { net = !!(H && ((H.net && H.net.room) || (H.race && H.race.room))); } catch (er) { /* */ }
+      if (net || (hasStarted && !paused && !gameIsOver)) e.preventDefault();
+    }
+    addEventListener('mouseup', up, true); addEventListener('pointerup', up, true);
+  })();
   function handleBack() { for (var i = backFns.length - 1; i >= 0; i--) { try { var r = backFns[i](); if (r === true) return true; if (r === false) return false; } catch (e) { /* */ } } if (hasStarted && !paused && !gameIsOver) { pause(); return true; } return false; }
   var sessionUnlocks = [];
 
