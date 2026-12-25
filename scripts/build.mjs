@@ -310,6 +310,7 @@ async function main() {
 
   // 5b) Thẻ <head> cho bản cài iOS (mở toàn màn hình, tên dưới biểu tượng); màn hình chờ do theme-boot.js chọn đúng máy
   let html = await fs.readFile(path.join(DIST, 'index.html'), 'utf8');
+  { const ver = (await fs.readFile(path.join(ROOT, 'VERSION'), 'utf8').catch(() => '')).trim(); const d = new Date(); const dt = String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); html = html.replace(/__VER__/g, ver ? ver + ' · ' + dt : dt); await fs.writeFile(path.join(DIST, 'index.html'), html); }
   const headAdd = [];
   if (!/apple-mobile-web-app-capable/.test(html)) headAdd.push('<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-title" content="GameGame">');
   // Đã thử nạp sớm ảnh băng rôn Siêu phẩm (ảnh LCP, 51 KB): trên mạng chậm 1.6 Mbps + CPU chậm 4x nó tranh băng thông với
